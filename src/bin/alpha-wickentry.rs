@@ -105,6 +105,9 @@ enum RetuneCmd {
         /// the tape kept after a window's end, seconds (default 600): a lot still open at its end is closed by the end of the tape (the D6 measurement)
         #[arg(long)]
         timeout_s: Option<u32>,
+        /// with `--marks`: also write `fills.tsv` and `positions-all.tsv` — every lot as the engine walked it and every position with its margin label (the pages that draw the book's trades read them)
+        #[arg(long)]
+        dump_fills: bool,
     },
 }
 
@@ -241,6 +244,7 @@ fn main() -> Result<()> {
                 pilot,
                 marks,
                 timeout_s,
+                dump_fills,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -255,6 +259,7 @@ fn main() -> Result<()> {
                 pilot,
                 marks,
                 timeout_s,
+                dump_fills,
             }),
         },
         Cmd::Run {

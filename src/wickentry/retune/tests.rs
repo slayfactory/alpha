@@ -1184,6 +1184,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         ms1: blocks.last().map_or(0, |b| b.t_hi()),
         bi: 0,
         marks_ms0: None,
+        dump: false,
     };
     let win = Win {
         coin: 1,
@@ -1275,4 +1276,144 @@ fn marks_of_sums_the_coins_and_cuts_the_blocks() {
     assert!((r[1].out.worst.dd_mtm - 5.0).abs() < 1e-12);
     assert!((r[1].out.close.final_real - 7.0).abs() < 1e-12);
     assert!(g.mk.is_empty());
+}
+
+// ---------------------------------------------------------------- `--dump-fills` (the site layer of the retune books)
+
+/// The lots of two positions of one coin come out as `fills.tsv` rows and two `positions-all.tsv` rows; the label of the first position is joined by `(job, coin, pos)`, the second carries none; the money of the position is the sum of its lots; the end-of-tape lot is counted.
+#[test]
+fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
+    use super::driver::{write_dump, CpData, DumpLot, RunArgs};
+    use super::margin::{LabelledPos, MarginOut};
+    let fill =
+        |sd: f64, ie: usize, t_in: i64, p_in: f64, t_out: i64, p_out: f64, how: u8, net: f64| {
+            Fill {
+                rung: 2,
+                sd,
+                ie,
+                t_in,
+                p_in,
+                level: p_in,
+                centre: 1.5,
+                sigma: 0.0,
+                unit: 0.0,
+                target: 0.0,
+                sec: 0,
+                kx: ie,
+                t_out,
+                p_out,
+                how,
+                net,
+                mfe: 4.0,
+                mae: -3.0,
+                nth: 0,
+                share: 0.0,
+                nsame: 0,
+            }
+        };
+    let cells = vec![(
+        7u32,
+        "r3:0.33:0:1:0;np=1".to_string(),
+        parse_base("r3:0.33:0:1:0;np=1").unwrap(),
+    )];
+    let plan = plan_cells(&cells).unwrap();
+    let blocks = parse_blocks("a:2026-10-01:2026-10-01").unwrap();
+    let out = tmp("dump");
+    std::fs::create_dir_all(&out).unwrap();
+    let args = RunArgs {
+        stage: "t".to_string(),
+        cells: out.join("none.tsv"),
+        ctx_root: out.clone(),
+        blocks,
+        phases: vec![0],
+        threads: 1,
+        d0: 10_000.0,
+        out: out.clone(),
+        root: None,
+        only: Vec::new(),
+        pilot: false,
+        marks: true,
+        timeout_s: None,
+        dump_fills: true,
+    };
+    let t0 = args.blocks[0].t_lo() + 1_000;
+    let lot = |pos: u32, f: Fill| DumpLot {
+        coin: 0,
+        job: 0,
+        pos,
+        win_d: t0 - 500,
+        f,
+    };
+    let mut g = CpData::default();
+    // position 1 (a long, two lots, the second closed by the end of the tape) opens at t0; position 2 (a short, one lot, a netted exit) opens later
+    g.fd.push(lot(
+        2,
+        fill(-1.0, 9, t0 + 50_000, 10.0, t0 + 60_000, 9.9, 21, 99.0),
+    ));
+    g.fd.push(lot(
+        1,
+        fill(1.0, 5, t0 + 4_000, 9.5, t0 + 9_000, 10.0, 3, -10.0),
+    ));
+    g.fd.push(lot(1, fill(1.0, 3, t0, 10.0, t0 + 7_000, 10.5, 0, 200.0)));
+    g.mg = MarginOut {
+        blocks: Vec::new(),
+        pos: vec![LabelledPos {
+            coin: 0,
+            job: 0,
+            pos: 1,
+            side: 1.0,
+            block: 0,
+            t_open_ms: t0,
+            t_close_ms: t0 + 9_000,
+            lots: 2,
+            notional_max: 1_000.0,
+            worst_move: 0.5,
+            t_worst_ms: t0 + 2_000,
+            net_usd: 0.0,
+            exit_pct: 0.0,
+            liq: [None, None, None, Some(-123.5), Some(-98.0), Some(-45.0)],
+        }],
+    };
+    let mut cps = vec![g];
+    write_dump(&args, &plan, &mut cps, &["AAAUSDT".to_string()]).unwrap();
+    let f = std::fs::read_to_string(out.join("fills.tsv")).unwrap();
+    let p = std::fs::read_to_string(out.join("positions-all.tsv")).unwrap();
+    let fr: Vec<Vec<&str>> = f.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    let pr: Vec<Vec<&str>> = p.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    assert_eq!((fr.len(), pr.len()), (3, 2));
+    assert!(f.lines().all(|l| l.split('\t').count() == 22), "{f}");
+    assert!(p.lines().all(|l| l.split('\t').count() == 25), "{p}");
+    // the lots of position 1 are in the order of their entry index: ep 1, lots 1 and 2; position 2 is ep 2
+    assert_eq!(
+        (fr[0][3], fr[0][5], fr[0][6], fr[0][17]),
+        ("1", "1", "1", "0")
+    );
+    assert_eq!((fr[1][3], fr[1][6], fr[1][17]), ("1", "2", "3"));
+    assert_eq!((fr[2][3], fr[2][5], fr[2][17]), ("2", "2", "21"));
+    // net $ = bps x 500 / 1e4: 200 bps = 10 $, -10 bps = -0.5 $
+    assert_eq!(fr[0][19], "10");
+    assert_eq!(fr[1][19], "-0.5");
+    // position 1: long, 2 lots, max 2 open, average entry (10 + 9.5) / 2, average exit (10.5 + 10) / 2, 9.5 $, one end-of-tape lot, last exit code 3, labelled with the isolated labels
+    assert_eq!(
+        (pr[0][3], pr[0][4], pr[0][5], pr[0][8], pr[0][10]),
+        ("1", "AAAUSDT", "long", "2", "2")
+    );
+    assert_eq!(pr[0][11], "9.75");
+    assert_eq!(pr[0][12], "10.25");
+    assert_eq!(
+        (pr[0][13], pr[0][14], pr[0][15], pr[0][16]),
+        ("9.5", "1", "3", "a")
+    );
+    assert_eq!((pr[0][17], pr[0][18]), ("1", "50"));
+    assert_eq!(
+        (pr[0][19], pr[0][20], pr[0][21], pr[0][22], pr[0][23], pr[0][24]),
+        ("", "", "", "-123.5", "-98", "-45")
+    );
+    // position 2: a short with one lot, no label
+    assert_eq!(
+        (pr[1][3], pr[1][5], pr[1][8], pr[1][17]),
+        ("2", "short", "1", "0")
+    );
+    assert!(pr[1][18..].iter().all(|x| x.is_empty()));
+    let _ = std::fs::remove_dir_all(&out);
 }

@@ -64,6 +64,14 @@ WALK_PART = "r0-ph0"
 WALK_MONTH = {"A": dict(lo="2026-10-14", hi="2026-11-13", period="входы 14.10.2026 00:00 UTC – 13.11.2026 23:59 UTC"), "B": dict(lo="2026-09-14", hi="2026-10-13", period="входы 14.09.2026 00:00 UTC – 13.10.2026 23:59 UTC"),
               "C": dict(lo="2026-11-14", hi="2026-12-18", period="входы 14.11.2026 00:00 UTC – 18.12.2026 23:59 UTC")}
 WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forced taker", 8: "hard stop taker", 9: "hard stop taker", 17: "hard stop taker", 19: "hard stop taker", 20: "hard stop taker"}   # `how` of the walker's rows
+# TK-1125 (owner «нужно перевыкладывать» / «нужно помечать сделки которые привели к маржин колу»): the retune books of `alpha-wickentry retune run --marks --dump-fills` (one cell, one phase, the calendar blocks of the tune months only).
+# One position (all lots of one coin and side until flat) = one row of the tab, its lots = the fills; the margin labels are the engine's (margin-positions: cross A, isolated B2 / B3 / B5 / B10), the open tail = lots closed by the end of the tape (how 3).
+# `dir` = the engine's output (fills.tsv, positions-all.tsv, positions.tsv, marks.tsv); `ref` = the stored run-J files the page is checked against (book.tsv, ddm-months.tsv, ddm-j.md).
+RETUNE_ROOT = [""]                  # --retune-root (set in main)
+RETUNE = {"rh": dict(cell=32, phase=0, book="edge:32", period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=(("2026-10", "Октябрь"), ("2026-11", "Ноябрь"), ("2026-12", "Декабрь 1–18")))}
+RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill"}   # `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
+MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
+MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
 EVENT_LAYERS = {"r1"}               # layers on event clocks: no 1-s grid, the page gets the centre at every print and the placements of the ladder (wick_r1_page.py)
 PER = "C5N"                      # the period code the tab shows in a run (the tab reads `per` of the rows through TR_PER[c5n])
@@ -108,6 +116,7 @@ LAYERS = {
     "e2": ("wk-e2", "Фитили · E2 · база + центр заморожен на 30 с", "E2: ступени и вход как в E1 (одна ступень — один вход в окне; цель уже пройдена — вход отклонён; одна позиция на цену по всем открытым позициям монеты); выход — лимит на центре, замороженном за 30 с до решения (не живой), без таймаута; что не вышло — тейкером в конце ленты"),
     "r1": ("wk-r1", "Фитили · R1 · события вместо секундной сетки", "R1: ступени H6c на часах событий (без секундной сетки): центр обновляется на каждой печати с памятью 5 с, ворота (диапазон за 1 с не меньше 1,5 σ) проверяются на каждой печати, лимиты ставятся на печати, открывшей ворота, плюс 4 мс, и держатся 8 с; одна ступень — один вход в окне; цель уже пройдена — вход отклонён; одна позиция на цену по всем открытым позициям монеты; выход — лимит на живом центре того же часа, без таймаута; что не вышло — тейкером в конце ленты"),
     "r2": ("wk-r2", "Фитили · R2 · глубина в %, окно ноги, ворота подхода", "R2: ступени H6c на секундной сетке E1 с тремя изменениями: окно ноги 60 с вместо 10 с (экстремум и единица V ступеней), нижняя граница — 2 % цены вместо p15 монеты (ступень ближе 2 % цены к центру не ставится), ворота подхода — доля хода за 5 с в ходе за 30 с не меньше 0,33 (иначе секунда выключена); одна ступень — один вход в окне; цель уже пройдена — вход отклонён; одна позиция на цену по всем открытым позициям монеты; выход — лимит на живом центре, без таймаута; что не вышло — тейкером в конце ленты"),
+    "rh": ("wk-rh", "Фитили · retune · run H best (edge:32) · 01.10 – 18.12.2026", "retune run H best (edge:32), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -123,13 +132,14 @@ KIND = {
     "stall / trail cut taker": ("scut", "тейкер: застой или трейл", "застой или трейл (тейкер)", "market"),
     "window-end forced taker": ("forced", "принудительное закрытие: конец окна + 660 с, тейкер", "принудительное закрытие (тейкер)", "market"),
     "maker at the pulled target": ("pull", "лимит на ближайшем отскоке", "take1", "limit"),
+    "netted by the opposite fill": ("net", "сведена встречной заявкой (по цене встречной)", "netted (по встречной)", "market"),
 }
 
 
 def usd_parts(sd, p_in, p_out, kind, pos=POS):
     """gross $ and the two $ the stored value may equal (entry leg maker / taker; the exit leg maker only for the target) -> (gross, usd with a maker entry, usd with a taker entry). pos = the $ of the position (500; H7 sizes a fill)."""
     gross = sd * (p_out - p_in) / p_in * pos
-    fo = MK if kind in ("maker at the target", "maker at the pulled target") else TK
+    fo = MK if kind in ("maker at the target", "maker at the pulled target", "netted by the opposite fill") else TK
     return gross, gross - (MK + fo) * pos / 1e4, gross - (TK + fo) * pos / 1e4
 
 
@@ -377,7 +387,7 @@ def band_spec_of(layer, spec):
     """The rung family of a layer: kind sg (centre -/+ m x sigma), V (the 10-s extreme -/+ j x V10), E (centre -/+ m x the excursion of the 60-s extreme), the multiples, the gate of the setting, the floor mode."""
     if layer == "base":
         return dict(kind="sg", mult=None, gate=None, floor="none", dfloor=0.0)
-    if layer in WALK:                                                    # no rung band: the walker's fills carry the level and the centre, not the per-second rungs of an armed selector
+    if layer in WALK or layer in RETUNE:                                 # no rung band: the walker's fills carry the level and the centre, not the per-second rungs of an armed selector
         return dict(kind="none", mult=None, gate=None, floor="none", dfloor=0.0)
     rg = spec["rungs"]
     if layer in EVENT_LAYERS:
@@ -642,7 +652,8 @@ def coin_job(job):
         pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw)
         left[f["D"]] -= 1
         if left[f["D"]] == 0:
-            ecache.pop(int(f["D"]), None)
+            if f["D"] == f["D"]:                                           # a retune layer has no window start (no centre grid): D is NaN
+                ecache.pop(int(f["D"]), None)
             cache.pop(f["D"], None)                                        # the grid of a window with no fill left is not needed again
         d = os.path.join(stage, LAYERS[f["layer"]][0], "trades")
         os.makedirs(d, exist_ok=True)
@@ -669,6 +680,8 @@ def load_layer(layer, run_root, base_fills):
     import pandas as pd
     if layer in WALK:
         return load_walk(layer, base_fills)
+    if layer in RETUNE:
+        return load_retune(layer, RETUNE_ROOT[0])
     import wick_page_runs as runs
     specs = runs.load_specs()
     if layer == "base":
@@ -699,6 +712,148 @@ def load_walk(layer, eq_dir):
     return F.reset_index(drop=True), dict(dir=d, recon=dict(file="equity.json", col=f"{w['cell']} / {WALK_PART}"), walk=layer)
 
 
+def retune_files(layer, root):
+    d = os.path.join(root, "dump")
+    return d, os.path.join(root, "ref")
+
+
+def load_retune(layer, root):
+    """The lots of a retune book: `<root>/dump/fills.tsv` of `alpha-wickentry retune run --marks --dump-fills` -> the vocabulary of a run's fills; only the positions that CLOSE inside the calendar blocks (the book's own rule: `positions.tsv`) are shown.
+    The spec carries the dump dir and the stored files the per-coin $ and the block totals are reconciled with."""
+    import pandas as pd
+    r = RETUNE[layer]
+    d, ref = retune_files(layer, root)
+    T = pd.read_csv(os.path.join(d, "fills.tsv"), sep="\t", float_precision="round_trip")
+    P = pd.read_csv(os.path.join(d, "positions-all.tsv"), sep="\t", float_precision="round_trip", dtype={"block_close": str, "job": str}, keep_default_na=False, na_values=[""])
+    T, P = T[(T["cell"] == r["cell"]) & (T["phase"] == r["phase"])], P[(P["cell"] == r["cell"]) & (P["phase"] == r["phase"])]
+    bad = sorted({int(h) for h in T["how"]} - set(RETUNE_KIND))
+    if bad:
+        raise SystemExit(f"{layer}: exit codes without a kind: {bad}")
+    inside = set(P.loc[P["block_close"].fillna("") != "", "ep"].astype(int))
+    T = T[T["ep"].isin(inside)]
+    F = pd.DataFrame(dict(coin=T["coin"], sd=T["sd"], rung=T["rung"], price_in=T["p_in"], price_out=T["p_out"], t_in_ms=T["t_in_ms"].astype(float), t_out_ms=T["t_out_ms"].astype(float), usd=T["net_usd"],
+                          exit_kind=[RETUNE_KIND[int(h)] for h in T["how"]], centre=T["centre"], vid=0, mult=1.0, level=T["level"], window_ms=np.nan, pos=POS, how=T["how"].astype(int), ep=T["ep"].astype(int)))
+    return F.reset_index(drop=True), dict(dir=d, ref=ref, recon=dict(file="positions.tsv + book.tsv", col=f"cell {r['cell']} / phase {r['phase']}"), retune=layer, positions=P, shown_eps=inside)
+
+
+def reconcile_retune(spec, F):
+    """The per-coin $ of the rows against the engine's own `positions.tsv` (the positions of the blocks by the block of their close, written by the same run) -> (ok, rows [(coin, page $, stored $)], worst abs diff)."""
+    import pandas as pd
+    r = RETUNE[spec["retune"]]
+    Q = pd.read_csv(os.path.join(spec["dir"], "positions.tsv"), sep="\t", float_precision="round_trip")
+    Q = Q[(Q["cell"] == r["cell"]) & (Q["phase"] == r["phase"])]
+    stored = Q.groupby("coin")["usd"].sum().to_dict()
+    page = F.groupby("coin")["usd"].sum().to_dict()
+    rows = [(c, page.get(c, 0.0), stored.get(c, 0.0)) for c in sorted(set(page) | set(stored))]
+    worst = max([abs(a - b) for _c, a, b in rows] or [0.0])
+    return worst < 0.005, rows, worst
+
+
+def retune_book_check(spec, F):
+    """The page against the stored book (`ref/book.tsv`, run J, the cell and the phase): the net of the lots by the block of their exit, and the number of positions / lots per block -> dict per block + the total."""
+    import pandas as pd
+    r = RETUNE[spec["retune"]]
+    B = pd.read_csv(os.path.join(spec["ref"], "book.tsv"), sep="\t", comment="#", float_precision="round_trip")
+    B = B[(B["cell"] == r["cell"]) & (B["part"] == r["phase"])]
+    blocks = {k: ms for k, ms in retune_block_ms(spec)}
+    out = {}
+    for k, (lo, hi) in blocks.items():
+        m = (F["t_out_ms"] >= lo) & (F["t_out_ms"] < hi)
+        b = B[B["block"] == k]
+        out[k] = dict(page_usd=float(F.loc[m, "usd"].sum()), book_net=float(b["net"].iloc[0]) if len(b) else None, page_lots=int(m.sum()), book_n_fills=int(b["n_fills"].iloc[0]) if len(b) else None)
+    return out
+
+
+def retune_block_ms(spec):
+    """(block key, (lo ms, hi ms)) of the three tune blocks, GMT+4 days as the engine's `--blocks` (2026-10-01 .. 2026-12-18)."""
+    out = []
+    for k, a, b in (("2026-10", "2026-10-01", "2026-10-31"), ("2026-11", "2026-11-01", "2026-11-30"), ("2026-12", "2026-12-01", "2026-12-18")):
+        lo = int(dt.datetime.strptime(a, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+        hi = int(dt.datetime.strptime(b, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() * 1000) + DAY_MS
+        out.append((k, (lo, hi)))
+    return out
+
+
+MARGIN_LEVELS = [("liq_B2", "m2", "с 2×"), ("liq_B3", "m3", "с 3×"), ("liq_B5", "m5", "с 5×"), ("liq_B10", "m10", "только при 10×")]   # the isolated lines nest: 2× = 49 %, 3× = 32.3 %, 5× = 19 %, 10× = 9 % of the open notional (mmr 1 %); a position is named by the smallest leverage that liquidates it
+
+
+def margin_level(row):
+    """-> (code, text) of a position's margin label from the engine's liq_* columns: the cross label first (none in run J), else the smallest isolated leverage that liquidates it, None when it carries none; + whether the isolated labels nest."""
+    import pandas as pd
+    has = {c: not pd.isna(row[c]) for c in MARGIN_COLS}
+    iso = [has[c] for c, _k, _t in MARGIN_LEVELS]
+    nested = all(iso[i] <= iso[i + 1] for i in range(len(iso) - 1))          # a hit at a lower leverage is a hit at every higher one
+    if has["liq_A1"] or has["liq_A2.5"]:
+        return "mx", "кросс-маржа " + ("1 % и 2,5 %" if has["liq_A1"] and has["liq_A2.5"] else "1 %" if has["liq_A1"] else "2,5 %"), nested
+    for c, k, t in MARGIN_LEVELS:
+        if has[c]:
+            return k, t, nested
+    return None, "", nested
+
+
+def retune_episodes(layer, spec, F):
+    """The engine's positions of a retune layer as the rows of the tab's position table (`episodes`: EP_COLS) + the exit-kind labels they use (the margin label is part of the «Как вышли» text) + the counts of the labels. The $ of every position is checked against its lots."""
+    import pandas as pd
+    P = spec["positions"]
+    P = P[P["ep"].isin(spec["shown_eps"])].sort_values(["t_open_ms", "coin", "ep"], kind="stable")
+    by_ep = {}
+    for r in F.itertuples():
+        by_ep.setdefault(int(r.ep), []).append(int(r.i))
+    if set(by_ep) != set(int(e) for e in P["ep"]) or sum(len(v) for v in by_ep.values()) != int(P["lots"].sum()):
+        raise SystemExit(f"{layer}: the positions file and the fills file disagree")
+    usd_ep = F.groupby("ep")["usd"].sum().to_dict()
+    kinds, rows, cnt = {}, [], dict(positions=int(len(P)), m2=0, m3=0, m5=0, m10=0, mx=0, labelled=0, not_nested=0, open_tail=0, by_label={c: 0 for c in MARGIN_COLS})
+    for _i, row in P.iterrows():
+        ep = int(row["ep"])
+        if abs(float(row["net_usd"]) - float(usd_ep[ep])) > 1e-6:
+            raise SystemExit(f"{layer}: position {ep}: the engine's $ {row['net_usd']} differ from its lots' {usd_ep[ep]}")
+        code, text, nested = margin_level(row)
+        cnt["not_nested"] += int(not nested)
+        for c in MARGIN_COLS:
+            cnt["by_label"][c] += int(not pd.isna(row[c]))
+        base = KIND[RETUNE_KIND[int(row["last_how"])]]
+        kind = base[0] if code is None else f"{base[0]}|{code}"
+        kinds[kind] = base[1] if code is None else f"{base[1]} · маржин-кол {text}"
+        cnt["labelled"] += int(code is not None)
+        if code is not None:
+            cnt[code] += 1
+        cnt["open_tail"] += int(row["n_end_of_tape"] > 0)
+        rows.append([ep, row["coin"], 1 if row["side"] == "long" else 0, int(row["t_open_ms"]), int(row["t_close_ms"]), int(row["lots"]), round(float(row["max_lots"]) * POS, 2), float(row["avg_in"]), float(row["avg_out"]),
+                     float(row["net_usd"]), kind, int(row["n_end_of_tape"]), 0, by_ep[ep]])
+    cnt["cross_1"], cnt["cross_2_5"] = cnt["by_label"]["liq_A1"], cnt["by_label"]["liq_A2.5"]
+    return rows, kinds, cnt
+
+
+def ddm_rows(ref, book):
+    """The rows of § 1 of `ddm-j.md` of one book (the README's month table: realised dd median · worst, marked at the worst print median · worst, % of the own peak open, the worst phase), as the file prints them -> {month: [cells]}; nothing is computed here."""
+    import re
+    out = {}
+    for ln in open(os.path.join(ref, "ddm-j.md"), encoding="utf-8"):
+        c = [x.strip() for x in ln.strip().strip("|").split("|")]
+        if len(c) >= 11 and c[0] == book and re.match(r"^[\d.]+$", c[1]) and c[4] in ("October", "November", "Dec 1-18") and "·" in c[5]:
+            out[c[4]] = c
+    return out
+
+
+def retune_note(layer, spec, F):
+    """The header line of the layer (`sub`): what a row is, the margin label, the open tail, the drawdown of every calendar month from 0 (the README's numbers of run J, and the shown phase 0 from `ddm-months.tsv`)."""
+    import pandas as pd
+    r = RETUNE[layer]
+    rows = ddm_rows(spec["ref"], r["book"])
+    D = pd.read_csv(os.path.join(spec["ref"], "ddm-months.tsv"), sep="\t", float_precision="round_trip")
+    D = D[(D["book"] == r["book"]) & (D["phase"] == r["phase"])].set_index("block")
+    ru = lambda x: str(x).replace(".", ",")
+    parts = []
+    for (key, name), mon in zip(r["months"], ("October", "November", "Dec 1-18")):
+        c = rows[mon]
+        parts.append(f"{name}: реальная {ru(c[5])}, по рынку {ru(c[7])} (худшая фаза {c[10].replace('phase ', '')} мс; фаза 0: {ru('%.2f' % D.loc[key, 'dd_real_pct_D0'])} / {ru('%.2f' % D.loc[key, 'dd_mtm_worst_pct_D0'])})")
+    return (f"retune run H best (ячейка {r['book']}: E6 0,5, E1 120 с, K2 0,125, K3 2), фаза 0, {r['period']}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
+            "метки маржи (только метки, ни одна позиция не убрана): «маржин-кол с L×» = позиция была бы ликвидирована при изолированной марже с плечом L× и выше (линия 1/L − 1 % хода от входного номинала); кросс-маржа 1 % и 2,5 %: 0 вызовов · "
+            "«принудительно» = открытый хвост: лот закрыт концом ленты (600 с после окна) · "
+            "просадка с обнулением каждый месяц, % от 10 000 $ (медианная фаза · худшая из четырёх; по рынку = по худшей цене секунды): " + "; ".join(parts) + " · "
+            "линия центра и лесенка на графиках не нарисованы: центр движка (kg 0,035, taux 228,6 с) страницей не пересчитывается")
+
+
 def reconcile_walk(spec, F, eq_dir):
     """The per-coin $ of the rows against the final equity $ of `alpha-wick equity` (the same run, the same part) -> (ok, rows [(coin, page $, stored $)], worst abs diff)."""
     w = WALK[spec["walk"]]
@@ -714,6 +869,8 @@ def reconcile_walk(spec, F, eq_dir):
 def reconcile_layer(layer, spec, run_root, F):
     if layer in WALK:
         return reconcile_walk(spec, F, run_root)
+    if layer in RETUNE:
+        return reconcile_retune(spec, F)
     import wick_page_runs as runs
     return runs.reconcile(spec, run_root, F)
 
@@ -813,9 +970,11 @@ def main():
     ap.add_argument("--events", default="/data/tk1125/setups/tape/events.npz", help="the wick events (event-clock layers: the selector of the R1 run)")
     ap.add_argument("--watch", default="/data/tk1125/levers/watch/watch.npz", help="the hourly rank of the coins (event-clock layers)")
     ap.add_argument("--srcd", default="/data/tk1125/wick-k1", help="frozen.npz / skipped.npz: the windows of the R1 run (event-clock layers)")
+    ap.add_argument("--retune-root", default="/data/tk1125/retune-site-rh", help="the retune layers: <root>/dump (engine output of `alpha-wickentry retune run --marks --dump-fills`) and <root>/ref (the stored run-J files: book.tsv, ddm-j.md)")
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0, help="a smoke: the first N fills of each layer; the result goes to wk-<layer>-smoke, nothing to the page's data/book")
     a = ap.parse_args()
+    RETUNE_ROOT[0] = a.retune_root
     t_all = time.time()
     import pandas as pd
     import coin_fit as cf
@@ -832,6 +991,12 @@ def main():
             print(f"  {L}: {n_mk + n_tk} fills read as «end of tape» by the layer builder: {n_mk} maker exit after a taker entry, {n_tk} taker exit of a rule not stored", flush=True)
         relab[L] = (n_mk, n_tk)
         ok, rows, worst = reconcile_layer(L, spec, a.base_fills if L in WALK else a.run_root, F)
+        if L in RETUNE:
+            bk = retune_book_check(spec, F)
+            print(f"  {L}: book.tsv per block: " + "; ".join(f"{k} page {v['page_usd']:.6f} book {v['book_net']:.6f}" for k, v in bk.items()), flush=True)
+            if any(v["book_net"] is None or abs(v["page_usd"] - v["book_net"]) >= 0.005 for v in bk.values()) and not a.limit:
+                print("FAIL: the block totals of the page differ from the stored book: nothing written", flush=True)
+                sys.exit(3)
         print(f"{L}: {len(F)} fills, Σ ${F['usd'].sum():.2f}, {len(rows)} coins, reconcile {spec['recon']['col']}: max |page $ - csv $| = {worst:.9f}", flush=True)
         if not ok and not a.limit:
             for c_, pg_, cs_ in rows:
@@ -848,7 +1013,7 @@ def main():
     specs = runs.load_specs()
     bspecs = {L: band_spec_of(L, specs.get(L)) for L in layers}
     needs = {"G"} | {"V10" for b in bspecs.values() if b["kind"] == "V"} | {"E60" for b in bspecs.values() if b["kind"] == "E"} | {"trig" for b in bspecs.values() if b["gate"] and b["gate"].get("kind") == "trig"}
-    ctx_all = load_ctx(a, {(r.coin, int(r.window_ms)) for L_, F in fills.items() if L_ not in WALK for r in F.itertuples()})
+    ctx_all = load_ctx(a, {(r.coin, int(r.window_ms)) for L_, F in fills.items() if L_ not in WALK and L_ not in RETUNE for r in F.itertuples()})
     print(f"band context: {len(ctx_all)} windows (tick, end, selector intervals, floor)", flush=True)
     by_coin, wctx = {}, {}
     for L, F in fills.items():
@@ -856,7 +1021,7 @@ def main():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
                                                        usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms),
                                                        vid=int(r.vid), mult=float(r.mult), level=float(r.level), lad=[float(getattr(r, f"r{q}")) for q in range(5)] if L == "base" else None))
-            cx = ctx_all.get((r.coin, int(r.window_ms))) if L not in WALK else None
+            cx = ctx_all.get((r.coin, int(r.window_ms))) if L not in WALK and L not in RETUNE else None
             if cx is not None:
                 wctx.setdefault(r.coin, {})[int(r.window_ms)] = cx
     run_id = time.strftime("%Y%m%d-%H%M%S")
@@ -888,13 +1053,15 @@ def main():
     for L in layers:
         label, tab, note = LAYERS[L]
         F = fills[L]
+        if L in RETUNE:
+            note = retune_note(L, spec_of[L], F)
         rows, kinds_used = [], {}
         for r in F.itertuples():
             ex = extras[L][int(r.i)]
             code, lab, _role, _t = KIND[r.exit_kind]
             kinds_used[code] = lab
             rows.append([int(r.i), PER, r.coin, int(r.t_in_ms), int(r.t_out_ms), float(r.price_in), float(r.price_out), float(r.centre), code, float(r.usd), 0, [], ex["c_t0"], ex["c_n"], ex["be_px"], ex["be"],
-                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.ep)] if L in WALK else []))
+                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.ep)] if L in WALK or L in RETUNE else []))
         page_by_coin = {}
         for x in rows:
             page_by_coin[x[2]] = page_by_coin.get(x[2], 0.0) + x[9]
@@ -919,10 +1086,17 @@ def main():
                                    centre_at_placement_equals_stored_page=sum(x["cen_page"] for x in evs), level_equals_stored_exact=sum(x["lvl_exact"] for x in evs), level_equals_stored_page=sum(x["lvl_page"] for x in evs),
                                    level_within_1_tick_page=sum(x["lvl_near"] for x in evs), entry_print_in_tape=sum(x["ent_print"] for x in evs), knots_total=sum(x["n_knots"] for x in evs), knots_max=max([x["n_knots"] for x in evs] or [0]),
                                    placements_total=sum(x["n_pl"] for x in evs))
-        mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
+        mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-10-01", hi="2026-12-18", period=RETUNE[L]["period"]) if L in RETUNE else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo=mo["lo"], hi=mo["hi"], live_hi=None, live_ms=None, note=note,
-                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK else []), trades=rows, margin=500, lev=1,
+                   sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK or L in RETUNE else []), trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period=mo["period"]), checks=checks)
+        if L in RETUNE:                                                        # one row per engine position, its lots = the fills; the margin labels in the exit-kind column
+            ep_rows, ep_kinds, lab_counts = retune_episodes(L, spec_of[L], F)
+            idx["episodes"] = dict(cols=EP_COLS, rows=ep_rows)
+            idx["kinds"].update(ep_kinds)
+            checks["margin_labels"] = lab_counts
+            checks["book_blocks"] = retune_book_check(spec_of[L], F)
+            checks["zero_money_pairs"] = int(((F["how"] == 21) & (F["usd"] == 0.0)).sum())
         if L in WALK:                                                          # per-coin equity and table: `equity.json` beside index.json (the app asks for it only when `eq` is set)
             idx["episodes"] = dict(cols=EP_COLS, rows=walk_episodes(L, a.base_fills, F))
             eq = walk_equity_doc(L, a.base_fills)

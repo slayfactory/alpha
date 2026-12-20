@@ -104,6 +104,9 @@ impl Default for MarginBlock {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LabelledPos {
     pub coin: u16,
+    /// the position's key inside its coin job: `(coin, job, pos)` is the key of `--dump-fills` (the job = the calendar block of the coin job, `pos` restarts at 1 in every coin job)
+    pub job: usize,
+    pub pos: u32,
     /// +1 long, -1 short
     pub side: f64,
     /// the calendar block of its close
@@ -222,7 +225,7 @@ pub fn label(
     let fee = MK_BPS * 1e-4 * POS;
     let th: [f64; 4] = ISO_L.map(theta);
     let mut listed: Vec<LabelledPos> = Vec::new();
-    for ((coin, _, _), lots) in &by {
+    for ((coin, job, pos), lots) in &by {
         let close = lots.iter().map(|r| r.s_out).max().unwrap_or(0);
         let Some(bc) = blk_of(close) else {
             continue; // the position closes outside the blocks: not in `positions.tsv` either
@@ -331,6 +334,8 @@ pub fn label(
             let t_open = lots.iter().map(|r| r.s_in).min().unwrap_or(0);
             listed.push(LabelledPos {
                 coin: *coin,
+                job: *job,
+                pos: *pos,
                 side: lots.first().map_or(0.0, |r| r.sd),
                 block: bc,
                 t_open_ms: ms0 + t_open * 1000,
