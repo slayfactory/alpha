@@ -11,7 +11,7 @@ use super::book::{
 };
 use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, run_coin_job, CoinCp,
-    GroupArrays, JobCtx,
+    GroupArrays, JobCtx, NatIn, PosNat,
 };
 use super::stages::{
     edge_cells, fine_levels, joint_cells, neigh_cells, parse_collapse, parse_levels, region_cells,
@@ -20,9 +20,11 @@ use super::stages::{
 use super::{generate, GenArgs};
 use crate::wickentry::drops::{Drops, DROP_COLUMNS};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
-use crate::wickentry::filter::filter_from_y_fp;
+use crate::wickentry::filter::{filter_from_y_fp, STEP};
 use crate::wickentry::io::{CoinCtx, Win};
-use crate::wickentry::run::{arm_of, parse_base, run_phase_ext, Config, Prof, TapeWin, LAT, T0_MS};
+use crate::wickentry::run::{
+    arm_of, natr_at, parse_base, run_phase_ext, Config, Prof, TapeWin, LAT, T0_MS, WARM,
+};
 use crate::wickentry::NH;
 use crate::wickwalk::calmonth::{span_row, Lot, Pos, Span};
 use std::cell::OnceCell;
@@ -367,6 +369,7 @@ fn ctx_of(tk: Vec<i64>, rank: Vec<i16>, wins: Vec<Win>) -> CoinCtx {
         tk,
         rank,
         natr: Vec::new(),
+        natr24: Vec::new(),
     }
 }
 
@@ -501,6 +504,7 @@ fn driver_fills_equal_run_phase_ext() {
                     &mut memo,
                     &mut out,
                     &mut dr,
+                    &mut -1i64,
                 );
                 assert_eq!(
                     status, want.status,
@@ -571,6 +575,175 @@ fn driver_fills_equal_run_phase_ext() {
     assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
 }
 
+// ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
+
+/// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.
+fn run_with_natr(
+    base: &str,
+    natr: Vec<f32>,
+    natr24: Vec<f32>,
+) -> (u8, Vec<Fill>, i64, Vec<PosNat>, i64) {
+    let (t, p) = synth_tape();
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[usize::try_from(h_off).unwrap()] = 25;
+    let w = Win {
+        coin: 1,
+        d: WIN2.0,
+        wend: WIN2.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let mut ctx = ctx_of(vec![T0 + 3_600_000], rank, vec![w.clone()]);
+    ctx.natr = natr;
+    ctx.natr24 = natr24;
+    let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
+    let plan = plan_cells(&cells).unwrap();
+    let i0 = t.partition_point(|&x| x < w.d);
+    let i1 = t.partition_point(|&x| x <= w.wend);
+    let tw = TapeWin {
+        t,
+        p,
+        i0,
+        i1,
+        tick: 0.01,
+    };
+    let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
+    let g = &plan.groups[0];
+    let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+    let ga = GroupArrays {
+        c,
+        sg,
+        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
+        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
+    };
+    let mut out = Vec::new();
+    let mut first_arm = -2i64;
+    let st = run_cell(
+        &plan,
+        &plan.cells[0],
+        &tw,
+        &ctx,
+        w.dfl,
+        &pb,
+        &ga,
+        &mut Ledger::lazy(),
+        &mut WalkMemo::new(),
+        &mut out,
+        &mut Drops::default(),
+        &mut first_arm,
+    );
+    let w0 = ((w.d - WARM).div_euclid(STEP)) * STEP;
+    let blocks = vec![Block {
+        key: "all".into(),
+        lo: (T0 / DAY_MS) - 1,
+        hi: (T0 / DAY_MS) + 3,
+    }];
+    let mut cp = CoinCp::default();
+    cp.agg = vec![LotAgg::default(); 1];
+    let nat = NatIn {
+        n3: &ctx.natr,
+        n24: &ctx.natr24,
+        rank: &ctx.rank,
+        w0,
+    };
+    account(
+        &mut cp,
+        &out,
+        &w,
+        0,
+        false,
+        i64::MAX,
+        &blocks,
+        &mut Vec::new(),
+        Some(&nat),
+    );
+    assert_eq!(
+        cp.nat.len(),
+        cp.pos.len(),
+        "one volatility record per position"
+    );
+    (st, out, w0, cp.nat, first_arm)
+}
+
+#[test]
+fn the_natr_bounds_arm_only_seconds_inside_the_band() {
+    const BASE: &str = "r2:10:p15:a0.2@1;np=1;topn=30;ls=0.5;taux=40";
+    let nmin = usize::try_from((T0 + 12 * 3_600_000 - T0_MS) / 60_000).unwrap();
+    let mid = usize::try_from(((WIN2.0 + WIN2.1) / 2 - T0_MS) / 60_000).unwrap();
+    let flat = |v: f32| vec![v; nmin];
+    // a flat 1 % NATR: a band that holds it changes nothing, bit for bit
+    let (st0, plain, _, _, fa0) = run_with_natr(BASE, flat(0.01), flat(0.02));
+    assert_eq!(st0, 0);
+    assert!(fa0 >= 0, "an armed window reports its first armed second");
+    assert!(plain.len() > 5, "{} fills", plain.len());
+    let (st1, inside, _, _, fa1) =
+        run_with_natr(&format!("{BASE};nlo=0.5;nhi=2"), flat(0.01), flat(0.02));
+    assert_eq!((st1, fa1), (0, fa0));
+    assert_eq!(
+        inside
+            .iter()
+            .map(|f| (f.t_in, f.ie, f.sd.to_bits()))
+            .collect::<Vec<_>>(),
+        plain
+            .iter()
+            .map(|f| (f.t_in, f.ie, f.sd.to_bits()))
+            .collect::<Vec<_>>()
+    );
+    // the bounds are strict, a band that misses the value arms nothing (status 5), also an unknown NATR
+    for b in ["nlo=1", "nlo=1.5", "nhi=1", "nhi=0.5", "nlo=2;nhi=3"] {
+        let (st, out, _, _, fa) = run_with_natr(&format!("{BASE};{b}"), flat(0.01), flat(0.02));
+        assert_eq!((st, out.len(), fa), (5, 0, -1), "{b}");
+    }
+    let (stn, outn, _, _, _) = run_with_natr(&format!("{BASE};nlo=0.5"), Vec::new(), flat(0.02));
+    assert_eq!((stn, outn.len()), (5, 0), "an unknown NATR is never inside");
+    // the 24-h series is read by nsrc=24 only: 2 % there
+    let (st24, out24, _, _, _) = run_with_natr(
+        &format!("{BASE};nsrc=24;nlo=1.5;nhi=2.5"),
+        flat(0.01),
+        flat(0.02),
+    );
+    assert_eq!(st24, 0);
+    assert!(!out24.is_empty());
+    let (st3, out3, _, _, _) =
+        run_with_natr(&format!("{BASE};nlo=1.5;nhi=2.5"), flat(0.01), flat(0.02));
+    assert_eq!((st3, out3.len()), (5, 0));
+    // a step: 3 % before the middle of the window, 1 % after; the band 0.5 - 2 keeps only fills of the second half, and their volatility is in the position records
+    let step: Vec<f32> = (0..nmin)
+        .map(|m| if m < mid { 0.03 } else { 0.01 })
+        .collect();
+    let (sts, outs, w0, nat, fas) =
+        run_with_natr(&format!("{BASE};nlo=0.5;nhi=2"), step.clone(), flat(0.02));
+    assert_eq!(sts, 0);
+    assert!(!outs.is_empty());
+    assert!(
+        fas >= 0 && natr_at(&step, w0, fas) * 100.0 < 2.0,
+        "the first armed second is inside the band"
+    );
+    for f in &outs {
+        let v = natr_at(&step, w0, f.sec) * 100.0;
+        assert!(
+            v > 0.5 && v < 2.0,
+            "fill at second {} has NATR {v} %",
+            f.sec
+        );
+    }
+    assert!(!nat.is_empty());
+    for n in &nat {
+        assert!(
+            (n.n3 - 1.0).abs() < 1e-5 && (n.n24 - 2.0).abs() < 1e-5,
+            "{} {}",
+            n.n3,
+            n.n24
+        );
+        assert!(
+            n.rank == 5 || n.rank == 25,
+            "the hour rank of the fill is read: {}",
+            n.rank
+        );
+    }
+}
+
 // ---------------------------------------------------------------- positions and lots
 
 #[test]
@@ -626,7 +799,8 @@ fn account_conserves_money_and_counts() {
             &mut led,
             &mut WalkMemo::new(),
             &mut out,
-            &mut Drops::default()
+            &mut Drops::default(),
+            &mut -1i64
         ),
         0
     );
@@ -647,6 +821,7 @@ fn account_conserves_money_and_counts() {
         i64::MAX,
         &blocks,
         &mut Vec::new(),
+        None,
     );
     let money: f64 = out.iter().map(|f| f.net * 500.0 * 1e-4).sum();
     let pos_money: f64 = cp.pos.iter().map(|q| q.usd).sum();
@@ -678,6 +853,7 @@ fn account_conserves_money_and_counts() {
         out[out.len() / 2].t_in,
         &blocks,
         &mut Vec::new(),
+        None,
     );
     assert!(cp2.agg[0].n < cp.agg[0].n);
     // the entry fingerprint does not depend on the exit side, the book fingerprint does
@@ -1183,6 +1359,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         blocks: &blocks,
         ms1: blocks.last().map_or(0, |b| b.t_hi()),
         bi: 0,
+        dump: false,
     };
     let win = Win {
         coin: 1,

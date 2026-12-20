@@ -22,8 +22,8 @@ use crate::wickentry::grid::{
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
 use crate::wickentry::run::{
-    arm_of, coin_weight, default_root, Arm, Base, Extras, TapeWin, LAT, RUNG_W, SHP, T0_MS,
-    TIMEOUT, WARM,
+    arm_of, coin_weight, default_root, natr_at, natr_band_mask, Arm, Base, Extras, TapeWin, LAT,
+    RUNG_W, SHP, T0_MS, TIMEOUT, WARM,
 };
 use crate::wickentry::scan::{next_armed, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of, CoinTape};
@@ -80,6 +80,47 @@ pub struct RunArgs {
     pub only: Vec<String>,
     /// SPEC § 4.3: counts and timings only, no book rows; nothing of the money is written or printed
     pub pilot: bool,
+    /// TK-1125 volatility cut-off study: also write `positions.tsv` (every closed position with the coin's NATR and hour rank at its first fill)
+    pub dump_pos: bool,
+}
+
+/// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PosNat {
+    pub(super) coin: u16,
+    pub(super) t_in: i64,
+    pub(super) t_close: i64,
+    pub(super) usd: f64,
+    pub(super) n3: f64,
+    pub(super) n24: f64,
+    pub(super) rank: i16,
+}
+
+/// What `account` needs to read the volatility of a position's first fill: the coin's two NATR series and hour ranks, and the grid start of the window and phase.
+pub(super) struct NatIn<'a> {
+    pub(super) n3: &'a [f32],
+    pub(super) n24: &'a [f32],
+    pub(super) rank: &'a [i16],
+    pub(super) w0: i64,
+}
+
+impl NatIn<'_> {
+    fn at(&self, f: &Fill, coin: u16) -> PosNat {
+        let h = (self.w0 + f.sec * STEP - T0_MS).div_euclid(3_600_000);
+        PosNat {
+            coin,
+            t_in: f.t_in,
+            t_close: i64::MIN,
+            usd: 0.0,
+            n3: natr_at(self.n3, self.w0, f.sec) * 100.0,
+            n24: natr_at(self.n24, self.w0, f.sec) * 100.0,
+            rank: usize::try_from(h)
+                .ok()
+                .and_then(|hu| self.rank.get(hu))
+                .copied()
+                .unwrap_or(0),
+        }
+    }
 }
 
 /// What a cell reads, fixed for the run.
@@ -330,8 +371,10 @@ pub(super) fn run_cell(
     memo: &mut WalkMemo,
     out: &mut Vec<Fill>,
     dr: &mut Drops,
+    first_arm: &mut i64,
 ) -> u8 {
     out.clear();
+    *first_arm = -1;
     dr.calls += 1;
     let (Some(&(topn, arm)), Some(sel_slot)) =
         (plan.sels.get(cell.sel_ix), pb.sels.get(cell.sel_ix))
@@ -355,7 +398,20 @@ pub(super) fn run_cell(
             T0_MS,
         )
     });
-    let act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
+    let mut act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
+    // TK-1125 volatility cut-off: the NATR bounds of the cell (nlo / nhi, series nsrc) come after the range gate and refuse their seconds in the gate's counters (`rg_s`, `rg_pr`, `st5_rg`), so that the funnel
+    // identity `sel_s = rg_s + sh_s + arm_s` of the book holds for every cell; the seconds the bounds alone refuse = `d_rg_s` of the cell minus `d_rg_s` of the same base without the bounds (the study's reference cell)
+    if cell.ex.natr_cut() {
+        let natr = if cell.ex.nsrc == 24 {
+            &ctx.natr24
+        } else {
+            &ctx.natr
+        };
+        let band = natr_band_mask(natr, pb.w0, pb.lo, pb.hi, ns1, cell.ex.nlo, cell.ex.nhi);
+        for (a, b) in act.iter_mut().zip(&band) {
+            *a = *a && *b;
+        }
+    }
     // F3: the seconds the selector arms and the 1-s range gate refuses
     let (n_sel, n_act) = (count_true(sel), count_true(&act));
     dr.sel_s += n_sel;
@@ -411,6 +467,12 @@ pub(super) fn run_cell(
         dr.st5_sh += 1;
         return 5;
     }
+    // the first armed second of the window (TK-1125: the volatility of the coin when the window arms)
+    *first_arm = act_c
+        .iter()
+        .position(|&a| a)
+        .and_then(|s| i64::try_from(s).ok())
+        .unwrap_or(-1);
     let nact = next_armed(&act_c);
     let (dfloor, gs): (f64, &[f64]) = match cell.floor {
         Floor::P15 => (dfl, ga.sg.as_slice()),
@@ -479,6 +541,24 @@ pub(super) struct CoinCp {
     pub(super) pos: Vec<PosRec>,
     ev: Vec<u64>,
     pub(super) agg: Vec<LotAgg>,
+    /// the same positions with their volatility (only when `positions.tsv` is asked for)
+    pub(super) nat: Vec<PosNat>,
+    /// every window run through the cell, with the coin's volatility at its first armed second (only when asked for: `windows-nat.tsv`)
+    pub(super) wnat: Vec<WinNat>,
+}
+
+/// One window run through one (cell, phase): the coin's NATR (% of the price, 3 h and 24 h) at the window's first armed second, the armed seconds and the fills (TK-1125 label: the share of armed windows by absolute NATR bin).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct WinNat {
+    pub(super) bi: usize,
+    pub(super) coin: u16,
+    pub(super) d: i64,
+    pub(super) wend: i64,
+    pub(super) status: u8,
+    pub(super) n_arm: u64,
+    pub(super) n3: f64,
+    pub(super) n24: f64,
+    pub(super) n_fills: usize,
 }
 
 /// The windows of a coin that overlap another window of the same coin (the windows are sorted by `D`).
@@ -557,19 +637,27 @@ pub(super) fn account(
     ms1: i64,
     blocks: &[Block],
     open: &mut Vec<usize>,
+    nat: Option<&NatIn>,
 ) {
     open.clear();
     let mut side = 0.0f64;
     let mut cur: Option<(i64, f64)> = None;
+    let mut cur_nat: Option<PosNat> = None;
     for f in fills.iter().filter(|f| f.t_in < ms1) {
         let tied = open.iter().filter(|&&kx| kx == f.ie).count();
         open.retain(|&kx| kx >= f.ie);
         if open.is_empty() {
             if let Some((t_close, usd)) = cur.take() {
                 cp.pos.push(PosRec { t_close, usd, coin });
+                if let Some(mut n) = cur_nat.take() {
+                    n.t_close = t_close;
+                    n.usd = usd;
+                    cp.nat.push(n);
+                }
             }
             side = f.sd;
             cur = Some((i64::MIN, 0.0));
+            cur_nat = nat.map(|x| x.at(f, coin));
             open.push(f.kx);
         } else if f.sd.to_bits() == side.to_bits() {
             open.push(f.kx);
@@ -632,6 +720,11 @@ pub(super) fn account(
     }
     if let Some((t_close, usd)) = cur.take() {
         cp.pos.push(PosRec { t_close, usd, coin });
+        if let Some(mut n) = cur_nat.take() {
+            n.t_close = t_close;
+            n.usd = usd;
+            cp.nat.push(n);
+        }
     }
 }
 
@@ -643,6 +736,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) ms1: i64,
     /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
     pub(super) bi: usize,
+    /// keep the volatility of every position's first fill (`positions.tsv`)
+    pub(super) dump: bool,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -654,6 +749,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             pos: Vec::new(),
             ev: Vec::new(),
             agg: vec![LotAgg::default(); jc.blocks.len()],
+            nat: Vec::new(),
+            wnat: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -737,8 +834,20 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     };
                     let t_c = Instant::now();
                     let mut dr = Drops::default();
+                    let mut first_arm = -1i64;
                     let status = run_cell(
-                        plan, cell, &tw, ctx, w.dfl, &pb, &ga, led, memo, &mut fills, &mut dr,
+                        plan,
+                        cell,
+                        &tw,
+                        ctx,
+                        w.dfl,
+                        &pb,
+                        &ga,
+                        led,
+                        memo,
+                        &mut fills,
+                        &mut dr,
+                        &mut first_arm,
                     );
                     let dt = t_c.elapsed().as_secs_f64();
                     st.cell += dt;
@@ -752,11 +861,48 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
+                    if jc.dump && (status == 0 || status == 5) {
+                        if let Some(cp) = cps.get_mut(cpi) {
+                            let (n3, n24) = if first_arm >= 0 {
+                                (
+                                    natr_at(&ctx.natr, pb.w0, first_arm) * 100.0,
+                                    natr_at(&ctx.natr24, pb.w0, first_arm) * 100.0,
+                                )
+                            } else {
+                                (f64::NAN, f64::NAN)
+                            };
+                            cp.wnat.push(WinNat {
+                                bi: jc.bi,
+                                coin,
+                                d: w.d,
+                                wend: w.wend,
+                                status,
+                                n_arm: dr.arm_s,
+                                n3,
+                                n24,
+                                n_fills: fills.len(),
+                            });
+                        }
+                    }
                     if status == 0 {
                         st.n_ran += 1;
                         if let Some(cp) = cps.get_mut(cpi) {
+                            let nat_in = jc.dump.then_some(NatIn {
+                                n3: &ctx.natr,
+                                n24: &ctx.natr24,
+                                rank: &ctx.rank,
+                                w0: pb.w0,
+                            });
                             account(
-                                cp, &fills, w, coin, overlapped, jc.ms1, jc.blocks, &mut open,
+                                cp,
+                                &fills,
+                                w,
+                                coin,
+                                overlapped,
+                                jc.ms1,
+                                jc.blocks,
+                                &mut open,
+                                nat_in.as_ref(),
                             );
                         }
                     }
@@ -771,6 +917,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
 #[derive(Default)]
 struct CpData {
     pos: Vec<PosRec>,
+    nat: Vec<PosNat>,
+    wnat: Vec<WinNat>,
     ev: Vec<u64>,
     agg: Vec<LotAgg>,
     /// per block: the most lots of ONE coin at one instant and the coin (the lowest id among equals; ids follow the names)
@@ -790,6 +938,8 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
             g.ev.append(&mut c.ev);
         }
         g.pos.append(&mut c.pos);
+        g.nat.append(&mut c.nat);
+        g.wnat.append(&mut c.wnat);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -859,6 +1009,15 @@ fn run_context(
             );
         }
     }
+    if plan.cells.iter().any(|c| c.ex.nsrc == 24)
+        && coins.iter().filter(|c| c.natr24.is_empty()).count()
+            > coins.iter().filter(|c| c.natr.is_empty()).count()
+    {
+        bail!(
+            "block {}: a cell reads the 24-h NATR (nsrc=24) but the context has no `natr24/` files for every coin that has `natr/`",
+            blk.key
+        );
+    }
     let n_wins: usize = coins.iter().map(|c| c.wins.len()).sum();
     let jc = JobCtx {
         plan,
@@ -867,6 +1026,7 @@ fn run_context(
         blocks: &args.blocks,
         ms1,
         bi,
+        dump: args.dump_pos,
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
@@ -959,6 +1119,8 @@ pub fn run(args: &RunArgs) -> Result<()> {
         (0..ncp)
             .map(|_| CpData {
                 pos: Vec::new(),
+                nat: Vec::new(),
+                wnat: Vec::new(),
                 ev: Vec::new(),
                 agg: vec![LotAgg::default(); nb],
                 max_lots: vec![(0, 0); nb],
@@ -1126,6 +1288,44 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
     std::fs::write(args.out.join("coin3.tsv"), c3text)?;
+    if args.dump_pos {
+        let mut ptxt = String::from(
+            "cell\tphase\tblock\tcoin\tt_in\tt_close\tusd\tnatr3_pct\tnatr24_pct\trank\n",
+        );
+        for (cpi, g) in cps.iter_mut().enumerate() {
+            g.nat.sort_by_key(|n| (n.t_close, n.coin, n.t_in));
+            let id = plan.cells.get(cpi / nph.max(1)).map_or(0, |c| c.id);
+            let ph = args.phases.get(cpi % nph.max(1)).copied().unwrap_or(0);
+            for n in &g.nat {
+                let blk = block_of(&args.blocks, n.t_close)
+                    .and_then(|k| args.blocks.get(k))
+                    .map_or("-", |b| b.key.as_str());
+                let sym = syms.get(usize::from(n.coin)).map_or("?", String::as_str);
+                ptxt.push_str(&format!(
+                    "{id}\t{ph}\t{blk}\t{sym}\t{}\t{}\t{:.6}\t{:.6}\t{:.6}\t{}\n",
+                    n.t_in, n.t_close, n.usd, n.n3, n.n24, n.rank
+                ));
+            }
+        }
+        std::fs::write(args.out.join("positions.tsv"), ptxt)?;
+        let mut wtxt = String::from(
+            "cell\tphase\tblock\tcoin\tD\twend\tstatus\tarmed_s\tnatr3_pct\tnatr24_pct\tfills\n",
+        );
+        for (cpi, g) in cps.iter_mut().enumerate() {
+            g.wnat.sort_by_key(|n| (n.bi, n.coin, n.d));
+            let id = plan.cells.get(cpi / nph.max(1)).map_or(0, |c| c.id);
+            let ph = args.phases.get(cpi % nph.max(1)).copied().unwrap_or(0);
+            for n in &g.wnat {
+                let blk = args.blocks.get(n.bi).map_or("-", |b| b.key.as_str());
+                let sym = syms.get(usize::from(n.coin)).map_or("?", String::as_str);
+                wtxt.push_str(&format!(
+                    "{id}\t{ph}\t{blk}\t{sym}\t{}\t{}\t{}\t{}\t{:.6}\t{:.6}\t{}\n",
+                    n.d, n.wend, n.status, n.n_arm, n.n3, n.n24, n.n_fills
+                ));
+            }
+        }
+        std::fs::write(args.out.join("windows-nat.tsv"), wtxt)?;
+    }
     std::fs::copy(&args.cells, args.out.join("cells.tsv"))?;
     let wall = t_all.elapsed().as_secs_f64();
     if let Some(o) = json.as_object_mut() {

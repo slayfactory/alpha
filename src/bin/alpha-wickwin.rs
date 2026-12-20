@@ -109,6 +109,11 @@ enum Cmd {
         rank: Option<PathBuf>,
         #[arg(long, default_value = M42_ROOT)]
         m42: PathBuf,
+        /// the candles of the NATR files (default 180 = the stored `natr/`); another value writes the same series to `--natr-dir` (TK-1125: 1440 -> `natr24`)
+        #[arg(long, default_value_t = 180)]
+        natr_look: usize,
+        #[arg(long, default_value = "natr")]
+        natr_dir: String,
         /// the last day of the run (the NATR files hold `(day1 - 2025-12-12 + 1) * 1440` minutes)
         #[arg(long, default_value = "2026-11-13")]
         day1: String,
@@ -210,6 +215,8 @@ fn main() -> Result<()> {
             out,
             rank,
             m42,
+            natr_look,
+            natr_dir,
             day1,
             ms0,
             ms1,
@@ -227,6 +234,8 @@ fn main() -> Result<()> {
                 only,
                 threads,
                 out,
+                natr_look,
+                natr_dir,
             };
             print!("{}", run_ctx(&o)?.text);
             Ok(())

@@ -9,7 +9,7 @@
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{driver, generate, GenArgs};
-use alpha::wickentry::run::{default_root, parse_base, run_lats, Month};
+use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -99,6 +99,9 @@ enum RetuneCmd {
         /// counts and timings only: no book rows, no money
         #[arg(long)]
         pilot: bool,
+        /// also write `positions.tsv`: one row per closed position of every (cell, phase) with the coin's NATR (3 h and 24 h, % of the price) and hour rank at its first fill (TK-1125 volatility cut-off study)
+        #[arg(long)]
+        dump_pos: bool,
     },
 }
 
@@ -233,6 +236,7 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                dump_pos,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -245,6 +249,7 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                dump_pos,
             }),
         },
         Cmd::Run {
@@ -262,7 +267,7 @@ fn main() -> Result<()> {
         } => {
             let bs = bases
                 .iter()
-                .map(|b| parse_base(b))
+                .map(|b| parse_plain_base(b))
                 .collect::<Result<Vec<_>>>()?;
             run_lats(
                 &ctx,

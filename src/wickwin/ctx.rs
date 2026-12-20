@@ -10,7 +10,7 @@
 
 use super::io::{read_inputs, Inputs};
 use super::windows::Span;
-use crate::wickfit::bars::{natr_window, read_minutes_into_span, Minutes};
+use crate::wickfit::bars::{natr_window_look, read_minutes_into_span, Minutes};
 use crate::wickfit::levers::{known_mask, ladder_of};
 use crate::wickfit::{DM, MINKNOWN};
 use crate::wicknull::stats::percentile_sorted;
@@ -42,6 +42,9 @@ pub struct CtxOpts {
     pub only: Vec<String>,
     pub threads: usize,
     pub out: PathBuf,
+    /// the candles of the NATR files: `LOOK` (180 = 3 h) writes the stored `natr/`; another value (TK-1125: 1 440 = 24 h) writes the same series over that many candles to `natr_dir`
+    pub natr_look: usize,
+    pub natr_dir: String,
 }
 
 pub struct CtxSummary {
@@ -190,7 +193,7 @@ fn lines_text(lines: &[String]) -> String {
 
 /// `natr/<SYM>.f32` of every coin of `syms` that has minute bars in `[DAY0 - 1, day1]`; returns the number of files written.
 fn write_natr(o: &CtxOpts, syms: &[String]) -> Result<usize> {
-    let dir = o.out.join("natr");
+    let dir = o.out.join(&o.natr_dir);
     fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
     let npos = usize::try_from((o.span.day1 - o.span.day0 + 2) * i64::try_from(DM)?).unwrap_or(0);
     let next = AtomicUsize::new(0);
@@ -209,7 +212,7 @@ fn write_natr(o: &CtxOpts, syms: &[String]) -> Result<usize> {
                         if !read_minutes_into_span(&path, &mut m, o.span.day1)? {
                             return Ok(false);
                         }
-                        let bytes: Vec<u8> = natr_window(&m)
+                        let bytes: Vec<u8> = natr_window_look(&m, o.natr_look)
                             .iter()
                             .flat_map(|x| x.to_le_bytes())
                             .collect();
