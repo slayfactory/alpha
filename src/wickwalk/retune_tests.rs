@@ -972,6 +972,31 @@ fn cells_text(rows: &[&str]) -> String {
     t
 }
 
+/// V2 (verifier RETURN on run H): `alpha-wickentry retune gen --kind joint` without `--group` writes `joint:<stage>:<id>`; the reducer read only `edge:` and refused it.
+#[test]
+fn the_default_joint_group_is_read_as_the_edge_stage() {
+    let dir = tmp("joint-group");
+    let rows = [
+        "0\tjoint:s2:3916\tr2:75:2.5;np=1\tr2:75\t-1\t-1\t\t6\t75\t0\t0.035\t1\tr2",
+        "1\tedge:s2:3916\tr2:120:2.5;np=1\tr2:120\t-1\t-1\t\t8\t120\t0\t0.035\t1\tr2",
+    ];
+    fs::write(dir.join("cells.tsv"), cells_text(&rows)).unwrap();
+    let c = read_cells(&dir.join("cells.tsv"), &[], "").unwrap();
+    assert_eq!(
+        c.defs.iter().map(|d| d.stage.as_str()).collect::<Vec<_>>(),
+        ["edge", "edge"]
+    );
+    // a group of no known kind is still refused, and the message names `joint`
+    fs::write(
+        dir.join("bad.tsv"),
+        cells_text(&["0\tjoin:s2:1\tr2:75:2.5;np=1\tr2:75\t-1\t-1\t\t6\t75\t0\t0.035\t1\tr2"]),
+    )
+    .unwrap();
+    let e = read_cells(&dir.join("bad.tsv"), &[], "").unwrap_err().to_string();
+    assert!(e.contains("joint:<centre>"), "{e}");
+    fs::remove_dir_all(&dir).ok();
+}
+
 #[test]
 fn the_report_runs_end_to_end_and_names_every_axis() {
     let dir = tmp("e2e");

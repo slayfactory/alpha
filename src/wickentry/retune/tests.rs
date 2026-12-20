@@ -1183,6 +1183,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         blocks: &blocks,
         ms1: blocks.last().map_or(0, |b| b.t_hi()),
         bi: 0,
+        marks_ms0: None,
     };
     let win = Win {
         coin: 1,
@@ -1216,4 +1217,38 @@ fn a_window_without_a_floor_is_skipped_only_by_the_cells_that_read_it_and_counte
     // a window with a floor (the stored contexts: every window has one): reaches the tape, no counter moves
     assert_eq!(floor_job(&[r3, r2p], 3.0), (0, 1, 0, 0, 0));
     assert_eq!(floor_job(&[r3, r2n], 3.0), (0, 1, 0, 0, 0));
+}
+
+/// `--marks`: the portfolio series of one (cell, phase) is the sum over coins; positions count only inside the span; the marks are freed.
+#[test]
+fn marks_of_sums_the_coins_and_counts_the_positions_of_the_span() {
+    use super::driver::{marks_of, CpData};
+    use crate::wickentry::marks::MarkRun;
+    let mut g = CpData::default();
+    for (coin, s_in, u, net) in [
+        (1u16, 0i64, vec![-10.0, -20.0, -30.0], -5.0),
+        (2, 1, vec![-5.0, -5.0], 20.0),
+    ] {
+        g.mk.push(MarkRun {
+            coin,
+            s_in,
+            s_out: 3,
+            u,
+            net_usd: net,
+        });
+    }
+    // positions: two inside [1000 ms, 6000 ms), one before, one after
+    for (t_close, usd) in [(500, -99.0), (2_000, -7.5), (3_000, 12.0), (6_000, -50.0)] {
+        g.pos.push(PosRec {
+            t_close,
+            usd,
+            coin: 1,
+        });
+    }
+    let r = marks_of(&mut g, 6, 1_000, 6_000);
+    assert_eq!(r.n_pos, 2);
+    assert_eq!(r.worst_pos_usd, -7.5);
+    assert!((r.out.dd_mtm - 35.0).abs() < 1e-12);
+    assert!((r.out.final_real - 15.0).abs() < 1e-12);
+    assert!(g.mk.is_empty());
 }

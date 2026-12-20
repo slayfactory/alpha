@@ -99,6 +99,9 @@ enum RetuneCmd {
         /// counts and timings only: no book rows, no money
         #[arg(long)]
         pilot: bool,
+        /// also write `marks.tsv`: the drawdown of every (cell, phase) with every lot marked at each 1-s close, one continuous series over all blocks (the book's `dd` is realised and resets at a block)
+        #[arg(long)]
+        marks: bool,
     },
 }
 
@@ -233,6 +236,7 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                marks,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -245,6 +249,7 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                marks,
             }),
         },
         Cmd::Run {
