@@ -156,3 +156,34 @@ fn the_month_defaults_are_the_a_month() {
     assert_eq!(MS0_A, 1_791_936_000_000);
     assert_eq!(MS1_A - MS0_A, 31 * 86_400_000);
 }
+
+#[test]
+fn the_open_selector_columns_go_to_a_sidecar_and_windows_tsv_stays() {
+    let plain = fixture("ctx-open-a");
+    run(&opts(&plain, &[])).unwrap();
+    assert!(!plain.3.join("windows-open.tsv").exists());
+    // the same sets with a `selmask` column (the open build's files): the six columns of windows.tsv and the other files are byte for byte the same
+    let f = fixture("ctx-open-b");
+    for (file, sels) in [
+        ("frozen.tsv", ["3", "1", "3", "2"].as_slice()),
+        ("skipped.tsv", ["0", "1", "3"].as_slice()),
+    ] {
+        let text = read(&f.1.join(file));
+        let mut out = String::new();
+        for (k, l) in text.lines().enumerate() {
+            let add = if k == 0 { "selmask" } else { sels[k - 1] };
+            out += &format!("{l}\t{add}\n");
+        }
+        fs::write(f.1.join(file), out).unwrap();
+    }
+    let s = run(&opts(&f, &[])).unwrap();
+    assert_eq!((s.coins, s.windows), (2, 5));
+    for name in ["windows.tsv", "tk.tsv", "rank.tsv"] {
+        assert_eq!(read(&f.3.join(name)), read(&plain.3.join(name)), "{name}");
+    }
+    // the sidecar, in the row order of windows.tsv: known bursts at D, catalogue wicks before D, the selector mask
+    assert_eq!(
+        read(&f.3.join("windows-open.tsv")),
+        "coin\tsym\tD\twend\tnk\tnw\tselmask\n0\tAAA\t1600000\t2200000\t2\t3\t0\n0\tAAA\t2800000\t3400000\t5\t3\t1\n0\tAAA\t4900000\t5500000\t9\t3\t3\n1\tBBB\t1100000\t1700000\t0\t0\t3\n1\tBBB\t2000000\t2600000\t6\t0\t2\n"
+    );
+}

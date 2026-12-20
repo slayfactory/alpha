@@ -56,10 +56,12 @@ struct Win {
     d: f64,
     wend: f64,
     src: i64,
+    /// the selector mask of the open variant (`selmask` of `frozen.tsv` / `skipped.tsv`), `None` for the stored files
+    sel: Option<u16>,
 }
 
 /// The named columns of a tab separated table with a header, as `f64` rows in the order of `want`.
-fn read_table(path: &Path, want: &[&str]) -> Result<Vec<Vec<f64>>> {
+pub(super) fn read_table(path: &Path, want: &[&str]) -> Result<Vec<Vec<f64>>> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
     let head: Vec<&str> = lines
@@ -93,6 +95,14 @@ fn read_table(path: &Path, want: &[&str]) -> Result<Vec<Vec<f64>>> {
     Ok(rows)
 }
 
+/// Whether the header of a tab separated table names a column.
+fn has_col(path: &Path, name: &str) -> bool {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|t| t.lines().next().map(|l| l.split('\t').any(|h| h == name)))
+        .unwrap_or(false)
+}
+
 /// `wick_burst.coin_floor(depth_known, q=15)`: the 15 % quantile (numpy `percentile`, `linear`) of the finite positive depths; NaN when there are none.
 pub fn coin_floor(depth_known: &[f64]) -> f64 {
     let mut d: Vec<f64> = depth_known
@@ -107,23 +117,42 @@ pub fn coin_floor(depth_known: &[f64]) -> f64 {
 /// The windows `U` of the frozen and the skipped sets (`frozen.tsv`, `skipped.tsv`): coin, `D`, `wend`, `src`; a window must not be in both sets.
 fn read_windows(dir: &Path) -> Result<Vec<Win>> {
     let mut u = Vec::new();
-    for r in read_table(&dir.join("frozen.tsv"), &["coin", "D", "wend"])? {
-        if let &[coin, d, wend] = r.as_slice() {
+    let sel_of = |x: Option<&f64>| x.map(|&v| u16::try_from(i64_from_f64(v)).unwrap_or(0));
+    let (fz, sk) = (dir.join("frozen.tsv"), dir.join("skipped.tsv"));
+    let open = has_col(&fz, "selmask") && has_col(&sk, "selmask");
+    for r in read_table(
+        &fz,
+        if open {
+            &["coin", "D", "wend", "selmask"]
+        } else {
+            &["coin", "D", "wend"]
+        },
+    )? {
+        if let [coin, d, wend, rest @ ..] = r.as_slice() {
             u.push(Win {
-                coin: usize_from_f64(coin),
-                d,
-                wend,
+                coin: usize_from_f64(*coin),
+                d: *d,
+                wend: *wend,
                 src: 0,
+                sel: sel_of(rest.first()),
             });
         }
     }
-    for r in read_table(&dir.join("skipped.tsv"), &["coin", "D", "wend", "why"])? {
-        if let &[coin, d, wend, why] = r.as_slice() {
+    for r in read_table(
+        &sk,
+        if open {
+            &["coin", "D", "wend", "why", "selmask"]
+        } else {
+            &["coin", "D", "wend", "why"]
+        },
+    )? {
+        if let [coin, d, wend, why, rest @ ..] = r.as_slice() {
             u.push(Win {
-                coin: usize_from_f64(coin),
-                d,
-                wend,
-                src: 1 + i64_from_f64(why),
+                coin: usize_from_f64(*coin),
+                d: *d,
+                wend: *wend,
+                src: 1 + i64_from_f64(*why),
+                sel: sel_of(rest.first()),
             });
         }
     }
@@ -234,6 +263,9 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
     let bursts = bursts_of(&inp);
     let (no_t, no_d): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
     let mut wl = vec!["coin\tsym\tD\twend\tsrc\tdfl".to_string()];
+    // the open variant: a sidecar with the known bursts, the known wicks and the selector mask of every window, in the row order of `windows.tsv` (its own six columns stay as the entry engines read them)
+    let mut ol = vec!["coin\tsym\tD\twend\tnk\tnw\tselmask".to_string()];
+    let mut open = false;
     let (mut tl, mut rl): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let mut done: Vec<String> = Vec::new();
     let mut nwin = 0usize;
@@ -246,6 +278,12 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
             continue;
         }
         let (t_last, depth) = bursts.get(&c).map_or((&no_t, &no_d), |b| (&b.0, &b.1));
+        let mut tk = inp
+            .events
+            .get(sym)
+            .map(|e| e.tk.clone())
+            .unwrap_or_default();
+        tk.sort_unstable();
         ws.sort_by(|a, b| a.d.total_cmp(&b.d));
         for w in &ws {
             if w.d != w.d.trunc() || w.wend != w.wend.trunc() {
@@ -272,14 +310,17 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
                 w.src,
                 py_repr(dfl)
             ));
+            if let Some(m) = w.sel {
+                open = true;
+                let nw = tk.partition_point(|&x| f64_from_i64(x) < w.d);
+                ol.push(format!(
+                    "{c}\t{sym}\t{}\t{}\t{nk}\t{nw}\t{m}",
+                    i64_from_f64(w.d),
+                    i64_from_f64(w.wend)
+                ));
+            }
             nwin += 1;
         }
-        let mut tk = inp
-            .events
-            .get(sym)
-            .map(|e| e.tk.clone())
-            .unwrap_or_default();
-        tk.sort_unstable();
         tl.push(format!("{sym}\t{}", join(&tk)));
         rl.push(format!("{sym}\t{}", join(&inp.rank.column(sym))));
         done.push(sym.clone());
@@ -287,6 +328,10 @@ pub fn run(o: &CtxOpts) -> Result<CtxSummary> {
     fs::create_dir_all(&o.out).with_context(|| format!("create {}", o.out.display()))?;
     for (name, lines) in [("windows.tsv", &wl), ("tk.tsv", &tl), ("rank.tsv", &rl)] {
         fs::write(o.out.join(name), lines_text(lines)).with_context(|| format!("write {name}"))?;
+    }
+    if open {
+        fs::write(o.out.join("windows-open.tsv"), lines_text(&ol))
+            .context("write windows-open.tsv")?;
     }
     let natr_files = write_natr(o, &done)?;
     let text = format!(
