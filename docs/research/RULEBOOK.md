@@ -31,7 +31,7 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Report opens with a data sheet: source, symbols, bounds, gaps, checks; the raw series was looked at. [B23]
 - Deviations from the prereg are written, never silent (the verifier is another model than the executor: `.claude/agents/verifier.md`). [X02, B09]
 
-- Hold-out (В-348, owner 20.12: «оптимизируй будущее смотри прошлое»): tune on the newest days, check on past calendar months no tuning has read; count which months are clean before the check.
+- Hold-out (В-348, owner 20.12: «оптимизируй будущее смотри прошлое»): tune on the newest days, check on past months no tuning has read (our addition: count which months are clean before the check).
 
 ## 3. The run
 - Fee: Bybit VIP 3 futures maker 1,4 / taker 3,5 bps per leg by order type, Binance too (В-269: «у нас по дефолту можно считать что комиссия вип 3 байбита. ну такая же на бинансе эквивалент»); the 10 % rebate stays where the engine applies it; VIP 0 = side row; every brief states the fee. Spot: В-269 names derivatives only, so В-47 stands (his account rate, maker 6,25 / taker 7,5 bps, minus the 10 % refund); no spot study runs now. [T01]
