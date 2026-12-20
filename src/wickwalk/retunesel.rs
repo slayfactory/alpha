@@ -154,7 +154,8 @@ pub fn read_cells(path: &Path, r3_inert: &[String], prefix: &str) -> Result<Cell
         };
         match stage.as_str() {
             "s2" | "s3" => d.region = tail,
-            "s1b" | "ring" => d.parent = format!("{prefix}{tail}"),
+            // the raw text of the group: resolved against the other stage files by `merge_cells`
+            "s1b" | "ring" => d.parent = tail,
             _ => {}
         }
         if stage == "ctrl" && d.ctrl.is_empty() {
@@ -302,7 +303,8 @@ pub fn merge_cells(parts: Vec<Cells>) -> Cells {
         }
         out.notes.extend(p.notes);
     }
-    // a `parent` that names no cell: the one cell of another stage file whose plain id it is (`<stage>:<id>`)
+    // a `parent` (the text after `prof:` / `ring:`) names a cell of a stage file: `<stage>:<id>` as it stands, or a plain id. The plain ids of two stages collide, so a plain id is looked up among the
+    // cells that can be a centre / candidate (`prof`: s1, ctrl, s2; `ring`: s2) of every file first, and only when that is not one cell the own file's id is taken
     let ids: HashMap<String, usize> = out
         .defs
         .iter()
@@ -310,23 +312,54 @@ pub fn merge_cells(parts: Vec<Cells>) -> Cells {
         .map(|(i, d)| (d.id.clone(), i))
         .collect();
     let mut fixes: Vec<(usize, String)> = Vec::new();
+    let mut ambiguous: Vec<String> = Vec::new();
     for (i, d) in out.defs.iter().enumerate() {
-        if d.parent.is_empty() || ids.contains_key(&d.parent) {
+        if d.parent.is_empty() {
             continue;
         }
-        let tail = d.parent.rsplit(':').next().unwrap_or("");
-        let hits: Vec<&String> = ids
-            .keys()
-            .filter(|k| k.as_str() == tail || k.ends_with(&format!(":{tail}")))
+        let tail = d.parent.clone();
+        let own =
+            d.id.rsplit_once(':')
+                .map(|(a, _)| format!("{a}:"))
+                .unwrap_or_default();
+        let kinds: &[&str] = if d.stage == "ring" {
+            &["s2"]
+        } else {
+            &["s1", "ctrl", "s2"]
+        };
+        let hits: Vec<&CellDef> = out
+            .defs
+            .iter()
+            .filter(|c| {
+                kinds.contains(&c.stage.as_str())
+                    && (c.id == tail || c.id.ends_with(&format!(":{tail}")))
+            })
             .collect();
-        if let [one] = hits.as_slice() {
-            fixes.push((i, (*one).clone()));
-        }
+        let own_id = format!("{own}{tail}");
+        let resolved = if tail.contains(':') && ids.contains_key(&tail) {
+            tail.clone()
+        } else if let [one] = hits.as_slice() {
+            one.id.clone()
+        } else {
+            if hits.len() > 1 {
+                ambiguous.push(tail.clone());
+            }
+            own_id
+        };
+        fixes.push((i, resolved));
     }
     for (i, p) in fixes {
         if let Some(d) = out.defs.get_mut(i) {
             d.parent = p;
         }
+    }
+    ambiguous.sort();
+    ambiguous.dedup();
+    if !ambiguous.is_empty() {
+        out.notes.push(format!(
+            "the centre / candidate id(s) {} of `prof:` / `ring:` match cells of several stage files: write `prof:<stage>:<id>` (the stage = the book's `stage=`); the own file's cell is taken meanwhile",
+            ambiguous.join(", ")
+        ));
     }
     resolve_profiles(&mut out);
     out

@@ -917,7 +917,7 @@ fn two_stage_files_are_namespaced_profiles_find_their_axis_and_stage_two_gets_a_
     fs::write(
         dir.join("b.tsv"),
         cells_text(&[
-            "1\tprof:5\tr2:5:p15:a0.33@1;np=1\tk1\t-1\t-1\t\t0\t5\t1\t0.035\t1\tr2",
+            "5\tprof:5\tr2:5:p15:a0.33@1;np=1\tk1\t-1\t-1\t\t0\t5\t1\t0.035\t1\tr2",
             "2\tprof:5\tr2:10:p15:a0.33@1;np=1\tk2\t-1\t-1\t\t2\t10\t2\t0.07\t1\tr2",
             "3\tprof:99\tr2:10:p15:a0.33@1;np=1\tk3\t-1\t-1\t\t2\t10\t0\t0.025\t1\tr2",
             "10\ts2:A\tr2:10:p15:a0.33@1;np=1\tk4\t-1\t-1\t\t3\t8\t1\t0.03\t1\tr2",
@@ -931,7 +931,10 @@ fn two_stage_files_are_namespaced_profiles_find_their_axis_and_stage_two_gets_a_
     let c = merge_cells(vec![a, b]);
     let ids: Vec<&str> = c.defs.iter().map(|d| d.id.as_str()).collect();
     assert_eq!(ids[0], "s1:5");
-    assert_eq!(ids[1], "s1b:1");
+    assert_eq!(
+        ids[1], "s1b:5",
+        "a profile id that equals its centre id (ids are per stage)"
+    );
     // the profile cells point at the centre of the OTHER file; the varied axis is the one that differs
     assert_eq!(c.defs[1].parent, "s1:5");
     assert_eq!(c.defs[1].paxis, "E1");

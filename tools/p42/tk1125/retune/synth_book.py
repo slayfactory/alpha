@@ -182,7 +182,7 @@ def main():
             lv[ax] = L
             vals = {x: levels[x][v] for x, v in lv.items() if v >= 0 and x != "B0"}
             vals["B0"] = kind
-            stages["s1b"].append(cell_line(pid, "prof:5", base_of(kind, lv["K1"]), f"prof-{pid}", -1, -1, lv, vals))
+            stages["s1b"].append(cell_line(pid, "prof:s1:5", base_of(kind, lv["K1"]), f"prof-{pid}", -1, -1, lv, vals))
             emit("s1b", pid, 6.0)
             pid += 1
     # stage 2: region A of the centre cell 5, three axes (E7, E9, K1) on 5 fine points each (the level index stays that of the nearest stage-1 level)

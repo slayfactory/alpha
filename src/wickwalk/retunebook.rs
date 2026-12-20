@@ -251,15 +251,6 @@ pub fn parse_num(s: &str) -> Result<f64> {
     t.parse::<f64>().with_context(|| format!("number {t:?}"))
 }
 
-/// The larger of two numbers where NaN is infectious (an absent column never reads as 0).
-fn nan_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.max(b)
-    }
-}
-
 /// Per (cell, part, block) numbers the selection reads (`StatMap`): one row of the book, nothing else is kept for the ~10⁶ rows of a stage.
 #[derive(Clone, Debug)]
 pub struct BlockStat {
