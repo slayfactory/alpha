@@ -859,7 +859,7 @@ pub(super) struct JobCtx<'a> {
     /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
     pub(super) bi: usize,
     /// keep the volatility of every position's first fill (`positions.tsv`)
-    pub(super) dump: bool,
+    pub(super) dump_pos: bool,
     /// `--marks`: the origin of the portfolio series in ms (the first block's start); `None` = no marks
     pub(super) marks_ms0: Option<i64>,
     /// `--dump-fills`: every lot of the coin job is also kept as a `DumpLot`
@@ -1005,7 +1005,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
-                    if jc.dump && (status == 0 || status == 5) {
+                    if jc.dump_pos && (status == 0 || status == 5) {
                         if let Some(cp) = cps.get_mut(cpi) {
                             let (n3, n24) = if first_arm >= 0 {
                                 (
@@ -1031,7 +1031,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if status == 0 {
                         st.n_ran += 1;
                         if let Some(cp) = cps.get_mut(cpi) {
-                            let nat_in = jc.dump.then_some(NatIn {
+                            let nat_in = jc.dump_pos.then_some(NatIn {
                                 n3: &ctx.natr,
                                 n24: &ctx.natr24,
                                 rank: &ctx.rank,
@@ -1726,7 +1726,7 @@ fn run_context(
         blocks: &args.blocks,
         ms1,
         bi,
-        dump: args.dump_pos,
+        dump_pos: args.dump_pos,
         marks_ms0: args
             .marks
             .then(|| args.blocks.first().map_or(0, Block::t_lo)),

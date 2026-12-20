@@ -1375,7 +1375,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         blocks: &blocks,
         ms1: blocks.last().map_or(0, |b| b.t_hi()),
         bi: 0,
-        dump: false,
+        dump_pos: false,
         marks_ms0: None,
         dump: false,
     };
@@ -1527,6 +1527,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         pilot: false,
         marks: true,
         timeout_s: None,
+        dump_pos: false,
         dump_fills: true,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
@@ -1715,6 +1716,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         pilot: false,
         marks: true,
         timeout_s: None,
+        dump_pos: false,
         dump_fills: true,
     };
     let mut cp = CpData::default();
