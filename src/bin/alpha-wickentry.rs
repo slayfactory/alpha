@@ -8,7 +8,7 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate};
+use alpha::wickentry::retune::{driver, generate, GenArgs};
 use alpha::wickentry::run::{default_root, parse_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -26,19 +26,19 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum RetuneCmd {
-    /// write a cell file: stage 1, the pilot sample, the controls, a one-axis profile
+    /// write a cell file: stage 1, the pilot sample, the controls, a one-axis profile, a stage-2 region, the ring of a candidate, the stage-3 neighbourhood, a subset of ids
     Gen {
         #[arg(long)]
         axes: PathBuf,
-        /// stage1 | pilot | controls | profile
+        /// stage1 | pilot | controls | profile | region | ring | neigh | subset
         #[arg(long)]
         kind: String,
         #[arg(long)]
         out: PathBuf,
-        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>
+        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
         #[arg(long)]
         centre: Option<String>,
-        /// the group label of the cells (default: the kind)
+        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, s3:<region>)
         #[arg(long)]
         group: Option<String>,
         #[arg(long, default_value_t = 0)]
@@ -49,6 +49,18 @@ enum RetuneCmd {
         /// pilot: the first N filter points
         #[arg(long, default_value_t = 2)]
         pilot_fp: i32,
+        /// region / ring / neigh: the varied axes, e.g. E1,E9,K1
+        #[arg(long)]
+        vary: Option<String>,
+        /// region / neigh: the region's label
+        #[arg(long)]
+        region: Option<String>,
+        /// profile / ring: the stage label (`stage=` of the book) of the file that holds the centre; `ctrl` for the controls
+        #[arg(long)]
+        centre_stage: Option<String>,
+        /// subset: a file of cell ids (whitespace separated)
+        #[arg(long)]
+        ids: Option<PathBuf>,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -172,17 +184,25 @@ fn main() -> Result<()> {
                 first_id,
                 pilot_ep,
                 pilot_fp,
+                vary,
+                region,
+                centre_stage,
+                ids,
             } => {
-                let n = generate(
-                    &axes,
-                    &kind,
-                    &out,
-                    centre.as_deref(),
-                    group.as_deref(),
+                let n = generate(&GenArgs {
+                    axes: &axes,
+                    kind: &kind,
+                    out: &out,
+                    centre: centre.as_deref(),
+                    group: group.as_deref(),
                     first_id,
                     pilot_ep,
                     pilot_fp,
-                )?;
+                    vary: vary.as_deref(),
+                    region: region.as_deref(),
+                    centre_stage: centre_stage.as_deref(),
+                    ids: ids.as_deref(),
+                })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
             }

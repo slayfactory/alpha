@@ -9,8 +9,8 @@
 
 use super::axes::read_cells;
 use super::book::{
-    block_of, block_peaks, block_row, header_line, mix, pack_ev, row_line, Block, BlockIn, LotAgg,
-    PosRec, DAY_MS, LOT_USD,
+    block_of, block_peaks, block_row, coin3, coin3_line, header_line, mix, pack_ev, row_line,
+    Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
 };
 use crate::wickentry::cell::Floor;
 use crate::wickentry::engine::{gen_with, net_one_position, Fill, Ledger, Params, WalkMemo};
@@ -522,6 +522,7 @@ pub(super) fn account(
     let mut side = 0.0f64;
     let mut cur: Option<(i64, f64)> = None;
     for f in fills.iter().filter(|f| f.t_in < ms1) {
+        let tied = open.iter().filter(|&&kx| kx == f.ie).count();
         open.retain(|&kx| kx >= f.ie);
         if open.is_empty() {
             if let Some((t_close, usd)) = cur.take() {
@@ -579,6 +580,7 @@ pub(super) fn account(
                 if overlapped {
                     a.n_ov += 1;
                 }
+                a.n_tie += u64::try_from(tied).unwrap_or(0);
                 a.fp_in = a.fp_in.wrapping_add(h_in);
                 a.fp_all = a.fp_all.wrapping_add(h_all);
             }
@@ -979,7 +981,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
     let t_fin = Instant::now();
     let nthreads = args.threads.max(1);
     let per = ncp.div_ceil(nthreads).max(1);
-    let mut lines: Vec<Vec<String>> = Vec::new();
+    let mut lines: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     let blocks = &args.blocks;
     let (phases, d0) = (&args.phases, args.d0);
     let syms_ref = &syms;
@@ -988,7 +990,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         let mut handles = Vec::new();
         for (ti, part) in cps.chunks_mut(per).enumerate() {
             handles.push(s.spawn(move || {
-                let mut out: Vec<Vec<String>> = Vec::with_capacity(part.len());
+                let mut out: Vec<(Vec<String>, Vec<String>)> = Vec::with_capacity(part.len());
                 for (k, g) in part.iter_mut().enumerate() {
                     let cpi = ti * per + k;
                     g.pos.sort_by_key(|p| (p.t_close, p.coin));
@@ -1011,7 +1013,15 @@ pub fn run(args: &RunArgs) -> Result<()> {
                         });
                         ls.push(row_line(id, ph, &blk.key, &row));
                     }
-                    out.push(ls);
+                    // the per-coin nets of the pooled tune span and of every block (`coin3.tsv`)
+                    let mut c3 = Vec::with_capacity(blocks.len() + 1);
+                    let tune = coin3(&g.pos, |t| block_of(blocks, t).is_some(), syms_ref);
+                    c3.push(coin3_line(id, ph, "tune", &tune));
+                    for blk in blocks {
+                        let c = coin3(&g.pos, |t| t >= blk.t_lo() && t < blk.t_hi(), syms_ref);
+                        c3.push(coin3_line(id, ph, &blk.key, &c));
+                    }
+                    out.push((ls, c3));
                 }
                 out
             }));
@@ -1023,7 +1033,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         }
     });
     let mut text = format!(
-        "# d0={} blocks={} phases={} stage={}\n{}\n",
+        "# d0={} blocks={} phases={} stage={} schema=2\n{}\n",
         args.d0,
         args.blocks
             .iter()
@@ -1039,17 +1049,24 @@ pub fn run(args: &RunArgs) -> Result<()> {
         header_line()
     );
     let mut n_rows = 0usize;
-    for ls in &lines {
+    let mut c3text = format!("{COIN3_HEAD}\n");
+    for (ls, c3) in &lines {
         for l in ls {
             text.push_str(l);
             text.push('\n');
             n_rows += 1;
+        }
+        for l in c3 {
+            c3text.push_str(l);
+            c3text.push('\n');
         }
     }
     if n_rows != ncp * nb {
         bail!("book: {n_rows} rows written, {} expected", ncp * nb);
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
+    std::fs::write(args.out.join("coin3.tsv"), c3text)?;
+    std::fs::copy(&args.cells, args.out.join("cells.tsv"))?;
     let wall = t_all.elapsed().as_secs_f64();
     if let Some(o) = json.as_object_mut() {
         o.insert(

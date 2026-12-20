@@ -1,14 +1,19 @@
 //! Tests of the retune driver: the axes and the cells, the account book against `wickwalk::calmonth::span_row`, the driver's cell runner against `run::run_phase_ext`, the block / event helpers.
 
 use super::axes::{
-    control_cells, control_levels, profile_cells, stage1_cells, Axes, B0, E1, E2, E4, N_AXES,
+    control_cells, control_levels, profile_cells, stage1_cells, Axes, Centre, B0, E1, E2, E4,
+    N_AXES,
 };
+use super::axes::{read_centre, write_cells, E9, K1};
 use super::book::{
-    block_levels, block_of, block_peaks, block_row, pack_ev, Block, BlockIn, LotAgg, PosRec, DAY_MS,
+    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, pack_ev, Block, BlockIn,
+    LotAgg, PosRec, DAY_MS,
 };
 use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, CoinCp, GroupArrays,
 };
+use super::stages::{fine_levels, neigh_cells, region_cells, ring_cells, subset_file};
+use super::{generate, GenArgs};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
 use crate::wickentry::filter::filter_from_y_fp;
 use crate::wickentry::io::{CoinCtx, Win};
@@ -92,7 +97,7 @@ fn profiles_hold_one_axis_at_a_time() {
     let ax = axes();
     for (name, want) in [("ctrl-r2best", 82usize), ("ctrl-r2", 83), ("ctrl-r3", 64)] {
         let lv = control_levels(&ax, name).unwrap();
-        let rows = profile_cells(&ax, &lv, name, 100).unwrap();
+        let rows = profile_cells(&ax, &Centre::on_grid(lv), name, 100).unwrap();
         assert_eq!(rows.len(), want, "{name}");
         let bases: std::collections::HashSet<&str> = rows.iter().map(|r| r.base.as_str()).collect();
         assert_eq!(bases.len(), rows.len(), "{name}: no duplicate cell");
@@ -647,4 +652,227 @@ fn overlapping_windows_are_flagged_on_both_sides() {
         overlap_flags(&wins),
         vec![true, true, false, true, true, true]
     );
+}
+
+// ---------------------------------------------------------------- schema v2: names, groups, finer levels, ring, neighbourhood, subset, the new columns
+
+fn tmp(name: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("tk1125-retune-test-{}-{name}", std::process::id()))
+}
+
+fn texts(v: &[(i32, String)]) -> Vec<String> {
+    v.iter().map(|x| x.1.clone()).collect()
+}
+
+#[test]
+fn controls_carry_names_and_the_group_ctrl() {
+    let ax = axes();
+    let cs = control_cells(&ax).unwrap();
+    assert_eq!(
+        cs.iter()
+            .map(|c| (c.group.as_str(), c.name.as_str()))
+            .collect::<Vec<_>>(),
+        vec![
+            ("ctrl", "live-r3"),
+            ("ctrl", "live-r2"),
+            ("ctrl", "best-r2-w60")
+        ]
+    );
+    let f = tmp("controls.tsv");
+    write_cells(&f, &cs, &ax).unwrap();
+    let text = std::fs::read_to_string(&f).unwrap();
+    let head: Vec<&str> = text.lines().next().unwrap().split('\t').collect();
+    assert_eq!(
+        &head[..7],
+        &["cell", "group", "base", "canon", "ep", "fpt", "name"]
+    );
+    assert!(text.lines().nth(1).unwrap().contains("\tlive-r3\t"));
+    let _ = std::fs::remove_file(f);
+}
+
+#[test]
+fn finer_levels_follow_the_half_step_lattice() {
+    let ax = axes();
+    // E9 = top-N 8,12,16,20,30,40,60: centre 20 -> 16, 18, 20, 25, 30
+    assert_eq!(
+        texts(&fine_levels(&ax, E9, 3).unwrap()),
+        ["16", "18", "20", "25", "30"]
+    );
+    // the window shifts at the ends of the list
+    assert_eq!(
+        texts(&fine_levels(&ax, K1, 5).unwrap()),
+        ["0.07", "0.085", "0.1", "0.12", "0.14"]
+    );
+    assert_eq!(
+        texts(&fine_levels(&ax, K1, 0).unwrap()),
+        ["0.025", "0.03", "0.035", "0.0425", "0.05"]
+    );
+    // an integer axis rounds the midpoint half up
+    assert_eq!(
+        texts(&fine_levels(&ax, E1, 0).unwrap()),
+        ["5", "8", "10", "13", "15"]
+    );
+    // an axis with a non-numeric level takes five consecutive list levels
+    assert_eq!(
+        texts(&fine_levels(&ax, E2, 4).unwrap()),
+        ["1", "1.5", "2", "2.5", "3"]
+    );
+    // an axis with at most five levels enters with all of them
+    assert_eq!(fine_levels(&ax, E4, 1).unwrap().len(), 3);
+    assert_eq!(fine_levels(&ax, super::axes::K3, 2).unwrap().len(), 5);
+}
+
+#[test]
+fn region_ring_neigh_and_subset_round_trip_through_a_cell_file() {
+    let ax = axes();
+    let s1 = stage1_cells(&ax).unwrap();
+    // an R2 cell of stage 1 as the region's centre
+    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
+    let f1 = tmp("s1.tsv");
+    write_cells(&f1, &s1, &ax).unwrap();
+    let (c, g) = read_centre(&ax, &f1, cen.id).unwrap();
+    assert_eq!(g, "s1");
+    assert!(c.ov.is_empty(), "a stage-1 cell sits on the lists");
+    let vary = [E9, K1];
+    let reg = region_cells(&ax, &c, &vary, "s2:r1", 7000).unwrap();
+    assert_eq!(reg.len(), 25);
+    assert!(reg.iter().all(|r| parse_base(&r.base).unwrap().extras().np));
+    assert_eq!(reg.first().unwrap().id, 7000);
+    let f2 = tmp("s2.tsv");
+    write_cells(&f2, &reg, &ax).unwrap();
+    // the centre's own cell is in the region, and the file holds the finer values
+    assert!(
+        reg.iter().any(|r| r.base == cen.base),
+        "the region contains its centre"
+    );
+    let mid = reg.iter().find(|r| r.base == cen.base).unwrap();
+    let (cm, gm) = read_centre(&ax, &f2, mid.id).unwrap();
+    assert_eq!(gm, "s2:r1");
+    // the ring: the 14 fixed axes one level up and down (B0 included), the six varied axes untouched
+    let (cc, _) = read_centre(&ax, &f2, reg[0].id).unwrap();
+    assert!(!cc.ov.is_empty() || reg[0].ov.is_empty());
+    let ring = ring_cells(&ax, &cm, &vary, "ring:s2:x", 9000).unwrap();
+    assert!(
+        !ring.is_empty() && ring.len() <= 2 * 18,
+        "ring {}",
+        ring.len()
+    );
+    for r in &ring {
+        assert_ne!(r.base, mid.base);
+        let diff = (0..N_AXES).filter(|&a| r.lv[a] != mid.lv[a]).count();
+        assert!(
+            (1..=4).contains(&diff),
+            "{} axes differ (B0 unhides E1 / E2 / E4)",
+            diff
+        );
+        assert!(!vary
+            .iter()
+            .any(|&a| r.lv[a] != mid.lv[a] && !r.ov.iter().any(|x| x.0 == a)));
+    }
+    // the stage-3 neighbourhood: 3 x 3 values of the two varied axes around the middle of the grid
+    let mid_cell = reg
+        .iter()
+        .find(|r| r.ov.iter().any(|x| x.0 == E9) && r.ov.iter().any(|x| x.0 == K1))
+        .unwrap();
+    let nb = neigh_cells(&ax, &f2, mid_cell.id, &vary, "s3:r1", 100).unwrap();
+    assert!(nb.len() <= 9 && nb.len() >= 4, "{}", nb.len());
+    assert!(
+        nb.iter().any(|r| r.base == mid_cell.base),
+        "the neighbourhood contains the centre"
+    );
+    // the subset keeps the ids and replaces the group
+    let ids = tmp("ids.txt");
+    std::fs::write(&ids, format!("{} {}\n", s1[3].id, s1[10].id)).unwrap();
+    let f3 = tmp("sub.tsv");
+    let n = subset_file(&f1, &[s1[3].id, s1[10].id], "s3:cal", &f3).unwrap();
+    assert_eq!(n, 2);
+    let t3 = std::fs::read_to_string(&f3).unwrap();
+    assert_eq!(t3.lines().count(), 3);
+    assert!(t3
+        .lines()
+        .skip(1)
+        .all(|l| l.split('\t').nth(1) == Some("s3:cal")));
+    assert!(subset_file(&f1, &[u32::MAX], "x", &f3).is_err());
+    for f in [f1, f2, f3, ids] {
+        let _ = std::fs::remove_file(f);
+    }
+}
+
+#[test]
+fn the_default_groups_are_stage_qualified() {
+    let ax_path = std::path::Path::new("kb/task/TK-1125/retune/axes.tsv");
+    let out = tmp("prof.tsv");
+    let n = generate(&GenArgs {
+        axes: ax_path,
+        kind: "profile",
+        out: &out,
+        centre: Some("ctrl-r2"),
+        group: None,
+        first_id: 1000,
+        pilot_ep: 0,
+        pilot_fp: 0,
+        vary: None,
+        region: None,
+        centre_stage: None,
+        ids: None,
+    })
+    .unwrap();
+    assert_eq!(n, 83);
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(text
+        .lines()
+        .skip(1)
+        .all(|l| l.split('\t').nth(1) == Some("prof:ctrl:1")));
+    let _ = std::fs::remove_file(out);
+}
+
+#[test]
+fn the_book_has_block_equity_loss_run_ends_and_coin_nets() {
+    let sy = syms();
+    let blk = Block {
+        key: "m".into(),
+        lo: 20_700,
+        hi: 20_703,
+    };
+    let t = blk.t_lo();
+    // exits at 1 s, 2 s, 3 s (a tie at 3 s), 4 s, 5 s, 6 s: -1 -2 +5 +1 -3 -4 ($)
+    let pos: Vec<PosRec> = [
+        (1, -1.0, 0u16),
+        (2, -2.0, 1),
+        (3, 5.0, 2),
+        (3, 1.0, 0),
+        (4, -3.0, 1),
+        (5, -4.0, 2),
+    ]
+    .iter()
+    .map(|&(s, usd, coin)| PosRec {
+        t_close: t + s * 1000,
+        usd,
+        coin,
+    })
+    .collect();
+    let agg = LotAgg::default();
+    let r = block_row(&BlockIn {
+        blk: &blk,
+        pos: &pos,
+        ev: &[],
+        agg: &agg,
+        max_lots: (0, 0),
+        syms: &sy,
+        d0: 10_000.0,
+    });
+    // equity at the end of each second: -1, -3, +3 (the two exits of the third second together), 0, -4
+    assert!((r.eq_hi - 3.0).abs() < 1e-9, "{}", r.eq_hi);
+    assert!((r.eq_lo - (-4.0)).abs() < 1e-9, "{}", r.eq_lo);
+    assert_eq!((r.lr_head, r.lr_tail), (2, 2));
+    assert_eq!(r.loss_run, 2);
+    // the best three coins of the span: coin 2 (+1), coin 0 (0), coin 1 (-5)
+    let c = coin3(&pos, |t| t >= blk.t_lo() && t < blk.t_hi(), &sy);
+    assert_eq!(c.coins, 3);
+    assert_eq!(c.top[0].0, "CCCUSDT");
+    assert!((c.top[0].1 - 1.0).abs() < 1e-9);
+    let line = coin3_line(5, 500, "tune", &c);
+    assert!(line.starts_with("5\t500\ttune\t3\tCCCUSDT\t1\t"), "{line}");
+    let none = coin3(&[], |_| true, &sy);
+    assert_eq!(coin3_line(1, 0, "x", &none), "1\t0\tx\t0\t-\t0\t-\t0\t-\t0");
 }

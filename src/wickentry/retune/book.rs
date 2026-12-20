@@ -27,6 +27,8 @@ pub struct LotAgg {
     pub n_net: u64,
     pub netted_net: f64,
     pub n_ov: u64,
+    /// the lots whose exit print equals the next fill's print (counted as open, § 5 of the SPEC: ties counted)
+    pub n_tie: u64,
     pub sum_net: f64,
     pub fp_in: u64,
     pub fp_all: u64,
@@ -40,6 +42,7 @@ impl LotAgg {
         self.n_net += o.n_net;
         self.netted_net += o.netted_net;
         self.n_ov += o.n_ov;
+        self.n_tie += o.n_tie;
         self.sum_net += o.sum_net;
         self.fp_in = self.fp_in.wrapping_add(o.fp_in);
         self.fp_all = self.fp_all.wrapping_add(o.fp_all);
@@ -209,6 +212,12 @@ pub struct Row {
     pub best: f64,
     pub worst: f64,
     pub loss_run: usize,
+    /// the realised equity of the block relative to its start (steps of one second, the start 0 included): the highest and the lowest value
+    pub eq_hi: f64,
+    pub eq_lo: f64,
+    /// the losing positions in a row at the block's start and at its end
+    pub lr_head: usize,
+    pub lr_tail: usize,
     pub sharpe: f64,
     pub perehai: i64,
     pub perehai_open: bool,
@@ -263,7 +272,7 @@ pub fn block_row(inp: &BlockIn) -> Row {
     let (mut usd, mut usd_win, mut usd_loss) = (0.0f64, 0.0f64, 0.0f64);
     let (mut n_win, mut n_loss, mut run, mut loss_run) = (0usize, 0usize, 0usize, 0usize);
     let (mut best, mut worst) = (0.0f64, 0.0f64);
-    let (mut eq, mut peak_eq, mut dd) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut eq, mut peak_eq, mut dd, mut eq_lo) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     // the deepest fall: the index of the position that set it and the high it fell from
     let (mut trough_i, mut trough_hi) = (0usize, 0.0f64);
     let mut eqs: Vec<f64> = Vec::with_capacity(mine.len());
@@ -297,6 +306,7 @@ pub fn block_row(inp: &BlockIn) -> Row {
             .is_some_and(|q| q.t_close.div_euclid(1000) == p.t_close.div_euclid(1000));
         if !same_second {
             peak_eq = peak_eq.max(eq);
+            eq_lo = eq_lo.min(eq);
             if peak_eq - eq > dd {
                 dd = peak_eq - eq;
                 trough_i = i;
@@ -305,6 +315,8 @@ pub fn block_row(inp: &BlockIn) -> Row {
         }
     }
     let n_pos = mine.len();
+    let lr_head = mine.iter().take_while(|p| p.usd < 0.0).count();
+    let lr_tail = mine.iter().rev().take_while(|p| p.usd < 0.0).count();
     let avg_win = if n_win > 0 {
         usd_win / f64_from_usize(n_win)
     } else {
@@ -428,6 +440,10 @@ pub fn block_row(inp: &BlockIn) -> Row {
         best,
         worst,
         loss_run,
+        eq_hi: peak_eq,
+        eq_lo,
+        lr_head,
+        lr_tail,
         sharpe,
         perehai,
         perehai_open,
@@ -469,7 +485,7 @@ fn nan(x: f64) -> String {
 }
 
 /// The column names of `book.tsv`, in order.
-pub const COLUMNS: [&str; 49] = [
+pub const COLUMNS: [&str; 54] = [
     "cell",
     "part",
     "block",
@@ -518,6 +534,11 @@ pub const COLUMNS: [&str; 49] = [
     "n_ov",
     "fp_in",
     "fp_all",
+    "ties",
+    "eq_hi",
+    "eq_lo",
+    "lr_head",
+    "lr_tail",
     "daily",
 ];
 
@@ -573,6 +594,11 @@ pub fn row_line(cell: u32, part: i64, key: &str, r: &Row) -> String {
         r.agg.n_ov.to_string(),
         format!("{:016x}", r.agg.fp_in),
         format!("{:016x}", r.agg.fp_all),
+        r.agg.n_tie.to_string(),
+        nan(r.eq_hi),
+        nan(r.eq_lo),
+        r.lr_head.to_string(),
+        r.lr_tail.to_string(),
         daily.join(","),
     ];
     v.join("\t")
@@ -589,4 +615,59 @@ pub fn mix(a: u64, b: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     z ^ (z >> 31)
+}
+
+/// The coins of one span of a cell-part: how many traded and the three best by net (ties: the lower symbol), for `coin3.tsv`.
+pub struct Coin3 {
+    pub coins: usize,
+    pub top: Vec<(String, f64)>,
+}
+
+/// `pos` = the cell-part's positions; `keep` picks the ones whose exit instant lies in the span.
+pub fn coin3(pos: &[PosRec], keep: impl Fn(i64) -> bool, syms: &[String]) -> Coin3 {
+    let mut by_coin: BTreeMap<u16, f64> = BTreeMap::new();
+    for p in pos.iter().filter(|p| keep(p.t_close)) {
+        *by_coin.entry(p.coin).or_insert(0.0) += p.usd;
+    }
+    let coins = by_coin.len();
+    let mut nets: Vec<(u16, f64)> = by_coin.into_iter().collect();
+    nets.sort_by(|a, c| {
+        c.1.total_cmp(&a.1)
+            .then_with(|| sym_of(syms, a.0).cmp(&sym_of(syms, c.0)))
+    });
+    Coin3 {
+        coins,
+        top: nets
+            .into_iter()
+            .take(3)
+            .map(|(c, n)| (sym_of(syms, c), n))
+            .collect(),
+    }
+}
+
+/// The header of `coin3.tsv`.
+pub const COIN3_HEAD: &str =
+    "cell\tphase\tspan\tcoins\tc1_sym\tc1_net\tc2_sym\tc2_net\tc3_sym\tc3_net";
+
+/// One line of `coin3.tsv`; a missing 2nd / 3rd coin is `-` with net 0.
+pub fn coin3_line(cell: u32, part: i64, span: &str, c: &Coin3) -> String {
+    let mut v = vec![
+        cell.to_string(),
+        part.to_string(),
+        span.to_string(),
+        c.coins.to_string(),
+    ];
+    for k in 0..3 {
+        match c.top.get(k) {
+            Some((s, n)) => {
+                v.push(s.clone());
+                v.push(nan(*n));
+            }
+            None => {
+                v.push("-".to_string());
+                v.push("0".to_string());
+            }
+        }
+    }
+    v.join("\t")
 }
