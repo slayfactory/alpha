@@ -347,3 +347,152 @@ For scale, in run E (b) alone removed 79 / 145 / 86 of the 729 cells around the 
 **Not done:** stage 3 and the check months (the order); a ring or a 729-block around any edge cell (the registered way to carry a new centre); the label reading of (a), (d), (e); levels between the old end and the new ones (E1 120 – 150 s, K4 3 600 – 5 400 s) and beyond them (E1 above 240 s, E12 above 5 760 min, K4 above 7 200 s: the code caps NW at 7 200 s); pairs other than E1 × E11 (E11 = 0 with K2 / K3 / E12 inert); leave-one-month-out for the edge cells; no critic / verifier record.
 
 **Code and files:** `src/wickentry/retune/stages.rs` (`edge_cells`, `parse_levels`), `mod.rs` + `src/bin/alpha-wickentry.rs` (`gen --kind edge --levels --pair`), `src/wickentry/run.rs` (`parse_arm` k = 0), `src/wickwalk/retunesel.rs` + `retunereport.rs` + `src/bin/alpha-wick.rs` (stage `edge`, `--finalist-stage`); tests `edge_cells_move_one_axis_past_the_list_and_cross_the_pair`, `an_arm_of_zero_wicks_parses_and_a_negative_one_does_not`; checks `bash tools/vps-check.sh . all retune` on the srv runner: `cargo fmt --check`, `clippy -D warnings`, lint gate, 1 612 lib tests passed, 0 failed (exit 0). Glue `tools/p42/tk1125/retune/run_f.sh` (gen, reducer twice), `edge_f.py` (tables); tables `result/run-f/` (`run-f.md` holds all of them, `cells-edge-scored.tsv`, `moves.tsv`, `labels.tsv`, `equality.tsv`, `cells-scored-edge-centres-controls.{registered,label}.tsv`, `calmonth-finalists-edge-controls.label.tsv`, `{registered,label}/retune-report.md`, `cells-edge.tsv`, `run.json`, `stdout.json`, `wall.txt`).
+
+## Run H (executor H, 20.12.2026, branch `t3/tk1125-retune-run-h` = run F @ 5b55c3bc1; tune months only, Feb – Jul NOT read, no stage 3)
+
+Owner words: «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · В-349 «делай, прогоняй на скорость надо быстро чтобы». Rule: В-350 (a bar «ours» and «not checked» may only label; in this run (b), (c), (d), (h) label, (a), (e), (p) reject). Question: run F moved ONE axis at a time around `s2:3916` and found E11 = 0 (no arming by known wicks), E12 = 4 320 min and K2 f = 0.25 beyond the lists; do the winners add up when they sit in one cell?
+
+**Result (измерено, tune months; a tune score of the best of 120 distinct books picked on the same three months that picked the centre and the levels: a direction, not a result):**
+- **The combination adds, and K2 carries most of it.** Best distinct book `E11 0 · E1 120 s · K2 f 0.125 · K3 2 sigma`: **S 29.01** against the centre 7.28, run F's best single axis (E11 = 0) 18.91, ctrl:0 2.38, ctrl:1 3.15; +10.10 over run F's best, above the larger phase band (3.91 / 7.06), so «adds» by the rule written before the numbers (a label). 150 of 240 cells beat 18.91. Median S by level: **K2 f 0.125 / 0.25 / 0.5 / 1 = 23.8 / 22.4 / 17.5 / 17.1** (K2 0.5 and 1 sit below E11 = 0 alone); E1 120 / 180 / 240 / 300 / 360 s = 23.8 / 20.1 / 20.1 / 19.8 / 17.4; K3 1.5 / 2 / 2.5 sigma = 19.3 / 20.6 / 21.2.
+- **120 distinct books in 240 cells (измерено, `fp_in` / `fp_all`; `run.json`: 121 fill sets with the centre).** E11 = 1 with E12 = 4 320 or 5 760 min is bit-equal to E11 = 0 in **120 of 120 pairs**: with a window of 3 days or more every armed second of our windows already has a known wick, so the arming reads the hour rank alone. E11 = 1 at 2 880 min is a different book in 60 of 60 pairs (median S 19.7 against 20.4). The pair E11 × E12 carries two results, not four; the literal first 10 cells by S are 4 books, so the tables below give the top 10 DISTINCT books.
+- **The best sits at the low edge of the new ranges on K2 (f 0.125: 6 of the top 10 books), E1 (120 s, the bottom of 120 … 360 s: 6 of 10) and E11 (0: 9 of 10); K3 = 2 is inside 1.5 … 2.5.** The edge moved again: K2 below 0.125 and E1 between 75 and 120 s were not run.
+- **Calendar months, % of D0 = 10 000 $ (best book / centre / ctrl:0 / ctrl:1): October 40.8 / 24.0 / 27.9 / 32.5; November 31.0 / 9.0 / 10.2 / 6.0; Dec 1 – 18 23.4 / 15.6 / 5.3 / 10.6.** Positions 370 / 302 / 204 against ctrl:0 592 / 688 / 359 (about half). Drawdown October **9.68 %** against 4.07 / 4.84 / 4.88 (twice the controls'), November 5.96 against 3.65 / 6.58 / 8.24, Dec 4.60 against 2.67 / 7.15 / 5.53. Win rate 76.7 / 74.4 / 77.2 against 74.2 / 69.9 / 71.4 (ctrl:0).
+- **Labels: (b) 0 and (c) 0 of 240; (d) 60 of 240 = every K2 = 0.125 cell; (h) 100 of 240 = every K2 = 0.125 and 40 of the 60 K2 = 0.25 cells; (a), (e), (p) 0 of 240, so nothing is rejected.** The top 5 books (K2 = 0.125) carry (d)(h). 140 of 240 cells (70 books) carry no label; the best of them: S 25.99 (E11 0 · E1 180 s · K2 0.25 · K3 2.5; 828 positions, 9 209 $ against the best book's 874 and 9 853 $). Peak open notional is 0.50 – 0.55 of D0 in every cell (ctrl:0 and ctrl:1 0.90).
+- **Equality and carry:** the re-run centre has S 7.2814 as stored; 6 of 12 book rows byte-equal, the other 6 differ in `net_bps_fill` only (max 2.84e-14 bps, float summation order). The 44 798 earlier rows of `cells-scored.tsv` are byte-equal to run F's (md5 b340c20f… registered, dc757864… label); reducer carried 0 registered / 3 label, the three centres of run E, unchanged (the `edge` stage is not read by the selection).
+
+### Chronicle and cells (before the run)
+- **Amendment `L-1045`** (kind amend, linked to PS-1432, L-1041, L-1043, L-1044, TK-1125), recorded 20.12.2026 20:20 (GMT+4), the run queued after it: the grid **decided AFTER reading run F (post hoc, said in the entry)**; the five axes and their levels with units in words; E12 at E11 = 0 inert by code (`sel_mask`: `count >= k`); the «Drop basis» table of (b), (c), (h), **(d) moved from reject to label** (В-350: levels ours, F10, not checked), (a), (e), (p) (reject), with the counts of runs E and F; the reading rule (top 10, «edge», «adds»); the trial count and caveats. The В-350 card is on master, not in this branch, so it is named in the text, not linked (the Chronicle refused the link). **The entry said «240 new trials / 45 077 distinct cells» by base strings; by books the run has 120 + the centre (see the Result), so every later label reads the book count (`L-1046`, kind measure, records the realised counts).**
+- **Cells:** `alpha-wickentry retune gen --kind joint --centre s2/cells.tsv:3916 --levels 'E11=0,1;E12=2880,4320,5760;E1=120,180,240,300,360;K2=0.125,0.25,0.5,1;K3=1.5,2,2.5' --collapse E12@E11=0 --group edge:s2:3916` (`run_h.sh gen`): row 0 = the centre re-run; E11 = 0: 5 × 4 × 3 = 60 cells (E12 left at the centre's 2 880, inert); E11 = 1: 3 × 5 × 4 × 3 = 180 cells; **240 grid cells + 1 re-run = 241 rows, 241 distinct base strings**; none equals a run-F cell (every grid cell moves E1 off 75 s and K3 off 5); `cells-joint.tsv` sha256 fcee6b416f6bb72178175ccb804b7fa4d79a0d7e270b94935df1a7f5cb1610f1; axes.tsv sha256 d490fe25… unchanged; `alpha-wickentry` md5 e5e03f7d55a761d12dd04eebfa4439d6 (built on srv from this branch, before the last test-only edit), the reducer `alpha-wick` md5 821b8fe97c9f55e6a6356ff188f0cc0d (run F's, unchanged). The stage label is `edge` (the reducer binary knows no other non-selecting stage), the group `edge:s2:3916`; the cells differ from run F's by the directory `/data/tk1125/retune-h/`.
+- **Run (srv, unit `tk1125-retune-h`, `flock /data/p42-engine.lock`, `MemoryMax=40G`, 8 threads, 4 phases × 3 tune blocks; the lock was free, no queue):** wall **162.0 s** (Oct 66.7, Nov 60.7, Dec 34.4), 241 cells, 964 cell-parts, 2 892 rows, RSS peak 3.0 GB, **4.46 cells·months/s** (run F 0.76, run E 1.47); thread-s: cell 994, filter 107, decode 96, tape arrays 58; 4 windows dropped at the Nov 30 tape end (as in runs E and F); load 5.7 – 7.5 of 8 during the run (another unit on srv). `distinct_fp_cell_parts` 484 of 964 (50.2 %), `distinct_fp_cells` 121. Against the base 201.9 s (51 cells, run F): 0.80× the wall for 4.7× the cells (0.17× per cell; the long-window E11 = 0 cells of run F cost 15.6 thread-s per cell, these 4.1). Outputs `/data/tk1125/retune-h/edge/`.
+- **Reducer** (`run_h.sh reduce`): `alpha-wick retune-report` on `ctrl + s1 + s1b + s2 + s2r3 + ring + edge` (this run's), `--finalist-stage edge`, twice (`--min-pos-per30 100` 31.1 s, `0` 28.7 s); 45 039 cells = 44 798 + 241; the tables by `joint_h.py` (glue over the stored columns: § 1 – § 7, `result/run-h/run-h.md`).
+
+### Which bars reject and which label (В-350; `result/run-h/labels.tsv`; positions = closed one-position walks of the cells in the 3 tune blocks, median phase; net $ = the reducer's tune net, the cells are alternatives, so the sum is a size indicator only)
+
+| bar | in this run | cells failing | positions in those cells (3 tune months, median phase) | net $ in those cells (tune; alternatives, a size indicator) | highest S among them |
+|---|---|---|---|---|---|
+| (a) net $ < 0 in a tune block of some phase (owner «not minus» per month; every phase / block is ours) | REJECTS | 0 of 240 | 0 of 186088 | 0 of 1,956,486 | — |
+| (e) peak open notional above D0 = 10 000 $ (his «без плеча», our value) | REJECTS | 0 of 240 | 0 of 186088 | 0 of 1,956,486 | — |
+| (p) a phase the header lists has no rows (structural) | REJECTS | 0 of 240 | 0 of 186088 | 0 of 1,956,486 | — |
+| (b) positions per 30 days < 100 in some tune block of some phase (ours) | label | 0 of 240 | 0 of 186088 | 0 of 1,956,486 | — |
+| (c) net $ without the 3 best coins < 0 (ours) | label | 0 of 240 | 0 of 186088 | 0 of 1,956,486 | — |
+| (d) end-of-tape exits too many: > 5 % of fills or > 10 % of |net| (levels ours, F10; MOVED to a label in this run) | label | 60 of 240 | 45964 of 186088 | 535,923 of 1,956,486 | 29.01 |
+| (h) net $ per 1 000 $ of mean open notional < 0.9 x the live control's (ours) | label | 100 of 240 | 76274 of 186088 | 853,340 of 1,956,486 | 29.01 |
+
+### Does the combination of E11 = 1 and a long arming window repeat E11 = 0? (cells paired by E1, K2, K3)
+
+| cells | pairs | same fill set as the E11 = 0 cell | same book as the E11 = 0 cell |
+|---|---|---|---|
+| E11 = 1, E12 = 2880 min | 60 | 0 of 60 | 0 of 60 |
+| E11 = 1, E12 = 4320 min | 60 | 60 of 60 | 60 of 60 |
+| E11 = 1, E12 = 5760 min | 60 | 60 of 60 | 60 of 60 |
+
+### Top 10 DISTINCT books by S (registered reading of S, which is the same in the label reading; the cells that carry the same book are named in the last column; the centre and both controls below; `result/run-h/top10.tsv`)
+
+| rank | E11 (wicks) | E12 (min) | E1 (s) | K2 (f) | K3 (sigma) | S | lowest block | phase band of it, % | positions (3 tune months) | net $ (tune) | pos/30d min | October | November | Dec 1-18 | labels failing | peak open / D0 | equal cells (E11·E12) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 2880 | 120 | 0.125 | 2 | 29.01 | November | 3.91 | 874 | 9853 | 288 | 370 · 40.82 · 9.68 · 76.7 · 4 | 302 · 30.97 · 5.96 · 74.4 · 4 | 204 · 23.43 · 4.60 · 77.2 · 4 | (d) (h) | 0.50 | 1·4320, 1·5760 |
+| 2 | 0 | 2880 | 120 | 0.125 | 2.5 | 27.72 | November | 6.39 | 884 | 10127 | 293 | 373 · 42.09 · 9.68 · 77.1 · 3 | 304 · 30.91 · 6.28 · 73.4 · 4 | 204 · 25.22 · 4.64 · 76.9 · 4 | (d) (h) | 0.50 | 1·4320, 1·5760 |
+| 3 | 0 | 2880 | 120 | 0.125 | 1.5 | 26.91 | November | 5.96 | 832 | 9427 | 282 | 354 · 40.79 · 8.68 · 78.8 · 3 | 293 · 30.39 · 6.17 · 76.9 · 4 | 194 · 22.72 · 4.35 · 76.2 · 4 | (d) (h) | 0.50 | 1·4320, 1·5760 |
+| 4 | 0 | 2880 | 180 | 0.125 | 2 | 26.35 | November | 5.75 | 814 | 9383 | 270 | 342 · 40.22 · 9.94 · 77.7 · 3 | 281 · 29.22 · 5.74 · 75.6 · 4 | 191 · 22.35 · 4.51 · 78.0 · 4 | (d) (h) | 0.50 | 1·4320, 1·5760 |
+| 5 | 1 | 2880 | 120 | 0.125 | 2 | 26.32 | November | 5.53 | 866 | 9382 | 284 | 366 · 38.73 · 9.68 · 76.5 · 4 | 297 · 29.08 · 5.96 · 74.1 · 4 | 203 · 23.07 · 4.60 · 77.1 · 4 | (d) (h) | 0.50 | — |
+| 6 | 0 | 2880 | 120 | 0.25 | 2 | 26.13 | November | 7.20 | 873 | 9426 | 292 | 372 · 41.34 · 13.00 · 76.9 · 4 | 300 · 32.66 · 4.57 · 77.2 · 4 | 204 · 19.86 · 4.68 · 77.6 · 3 | (h) | 0.50 | 1·4320, 1·5760 |
+| 7 | 0 | 2880 | 180 | 0.25 | 2.5 | 25.99 | November | 7.21 | 828 | 9209 | 276 | 352 · 40.52 · 10.96 · 77.3 · 4 | 286 · 29.60 · 4.66 · 75.7 · 4 | 193 · 20.63 · 4.21 · 77.9 · 3 | none | 0.50 | 1·4320, 1·5760 |
+| 8 | 0 | 2880 | 180 | 0.25 | 2 | 25.68 | December | 7.10 | 815 | 8880 | 271 | 346 · 38.16 · 12.30 · 77.5 · 4 | 280 · 31.96 · 4.59 · 77.6 · 4 | 190 · 18.67 · 4.63 · 77.9 · 3 | none | 0.50 | 1·4320, 1·5760 |
+| 9 | 0 | 2880 | 120 | 0.25 | 2.5 | 25.56 | November | 7.86 | 890 | 9566 | 296 | 380 · 43.98 · 11.28 · 75.6 · 4 | 308 · 29.49 · 4.95 · 76.0 · 4 | 206 · 21.33 · 4.34 · 77.4 · 3 | (h) | 0.50 | 1·4320, 1·5760 |
+| 10 | 0 | 2880 | 300 | 0.125 | 2 | 25.24 | November | 2.72 | 728 | 8714 | 242 | 305 · 39.64 · 9.59 · 77.4 · 4 | 255 · 26.61 · 7.15 · 76.7 · 4 | 167 · 20.57 · 4.69 · 76.7 · 4 | (d) (h) | 0.55 | 1·4320, 1·5760 |
+| centre `s2:3916` (re-run) | 2 | 2880 | 75 | 1 | 5 | 7.28 | November | 3.46 | 607 | 5213 | 180 | 288 · 24.02 · 4.07 · 79.1 · 3 | 188 · 9.01 · 3.65 · 72.8 · 4 | 130 · 15.61 · 2.67 · 72.8 · 2 | none | 0.50 | — |
+| ctrl:0 (live R3) | — | — | — | — | — | 2.38 | December | 7.93 |  | 4408 | 560 | 592 · 27.87 · 4.84 · 74.2 · 4 | 688 · 10.15 · 6.58 · 69.9 · 4 | 359 · 5.32 · 7.15 · 71.4 · 4 | none | 0.90 | — |
+| ctrl:1 (live R2) | — | — | — | — | — | 3.15 | November | 5.76 |  | 5003 | 618 | 644 · 32.47 · 4.88 · 74.7 · 5 | 752 · 6.03 · 8.24 · 69.3 · 4 | 396 · 10.55 · 5.53 · 72.5 · 4 | none | 0.90 | — |
+
+### Calendar months of the same cells (% of D0 = 10 000 $ with the min … max over the 4 phases; dd = realised drawdown % of D0; wr = win rate %; loss run = longest run of losing positions, median (max); `result/run-h/months-top10.tsv`)
+
+| cell | E11 · E12 · E1 · K2 · K3 | October positions | October % of D0 (band) | dd % | wr % | loss run | November positions | November % of D0 (band) | dd % | wr % | loss run | Dec 1-18 positions | Dec 1-18 % of D0 (band) | dd % | wr % | loss run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0·2880·120·0.125·2 | 370 | 40.82 (36.4 … 48.6) | 9.68 | 76.7 | 4 (4) | 302 | 30.97 (29.2 … 33.1) | 5.96 | 74.4 | 4 (5) | 204 | 23.43 (22.7 … 33.1) | 4.60 | 77.2 | 4 (5) |
+| 2 | 0·2880·120·0.125·2.5 | 373 | 42.09 (36.0 … 51.2) | 9.68 | 77.1 | 3 (3) | 304 | 30.91 (27.0 … 33.4) | 6.28 | 73.4 | 4 (4) | 204 | 25.22 (24.5 … 32.9) | 4.64 | 76.9 | 4 (4) |
+| 3 | 0·2880·120·0.125·1.5 | 354 | 40.79 (37.8 … 48.8) | 8.68 | 78.8 | 3 (4) | 293 | 30.39 (24.8 … 30.8) | 6.17 | 76.9 | 4 (4) | 194 | 22.72 (17.8 … 30.0) | 4.35 | 76.2 | 4 (5) |
+| 4 | 0·2880·180·0.125·2 | 342 | 40.22 (34.7 … 43.4) | 9.94 | 77.7 | 3 (4) | 281 | 29.22 (27.7 … 33.5) | 5.74 | 75.6 | 4 (5) | 191 | 22.35 (21.8 … 31.9) | 4.51 | 78.0 | 4 (5) |
+| 5 | 1·2880·120·0.125·2 | 366 | 38.73 (34.6 … 46.9) | 9.68 | 76.5 | 4 (4) | 297 | 29.08 (26.1 … 31.7) | 5.96 | 74.1 | 4 (5) | 203 | 23.07 (22.2 … 33.0) | 4.60 | 77.1 | 4 (5) |
+| 6 | 0·2880·120·0.25·2 | 372 | 41.34 (29.3 … 42.5) | 13.00 | 76.9 | 4 (5) | 300 | 32.66 (30.7 … 37.0) | 4.57 | 77.2 | 4 (4) | 204 | 19.86 (14.8 … 31.0) | 4.68 | 77.6 | 3 (4) |
+| 7 | 0·2880·180·0.25·2.5 | 352 | 40.52 (33.3 … 43.6) | 10.96 | 77.3 | 4 (4) | 286 | 29.60 (25.0 … 33.2) | 4.66 | 75.7 | 4 (5) | 193 | 20.63 (15.4 … 31.1) | 4.21 | 77.9 | 3 (3) |
+| 8 | 0·2880·180·0.25·2 | 346 | 38.16 (31.1 … 41.0) | 12.30 | 77.5 | 4 (5) | 280 | 31.96 (29.0 … 34.6) | 4.59 | 77.6 | 4 (4) | 190 | 18.67 (13.9 … 29.5) | 4.63 | 77.9 | 3 (4) |
+| 9 | 0·2880·120·0.25·2.5 | 380 | 43.98 (32.9 … 46.1) | 11.28 | 75.6 | 4 (4) | 308 | 29.49 (26.8 … 35.8) | 4.95 | 76.0 | 4 (7) | 206 | 21.33 (16.0 … 32.0) | 4.34 | 77.4 | 3 (3) |
+| 10 | 0·2880·300·0.125·2 | 305 | 39.64 (36.5 … 40.8) | 9.59 | 77.4 | 4 (4) | 255 | 26.61 (24.7 … 27.5) | 7.15 | 76.7 | 4 (5) | 167 | 20.57 (19.1 … 29.1) | 4.69 | 76.7 | 4 (5) |
+| centre | 2·2880·75·1·5 | 288 | 24.02 (21.0 … 33.6) | 4.07 | 79.1 | 3 (3) | 188 | 9.01 (7.7 … 11.2) | 3.65 | 72.8 | 4 (5) | 130 | 15.61 (10.7 … 19.1) | 2.67 | 72.8 | 2 (3) |
+| ctrl:0 | live | 592 | 27.87 (26.1 … 29.4) | 4.84 | 74.2 | 4 (7) | 688 | 10.15 (6.1 … 14.1) | 6.58 | 69.9 | 4 (6) | 359 | 5.32 (3.3 … 13.4) | 7.15 | 71.4 | 4 (4) |
+| ctrl:1 | live | 644 | 32.47 (29.3 … 35.8) | 4.88 | 74.7 | 5 (6) | 752 | 6.03 (2.0 … 7.8) | 8.24 | 69.3 | 4 (5) | 396 | 10.55 (6.9 … 17.5) | 5.53 | 72.5 | 4 (5) |
+
+### Does the best sit at an edge of the new ranges (top 10 distinct books; `result/run-h/edges.tsv`)
+
+| axis | range of this grid (low … high) | level of the best cell | the best cell sits at | top 10: levels at edge / interior | levels present in the top 10 |
+|---|---|---|---|---|---|
+| E11 — known wicks to arm (count) | 0 … 1 (2 levels) | 0 | low edge | 1 high edge, 9 low edge | 0, 1 |
+| E12 — arming window (min) | 2880 … 5760 (3 levels) | 2880 | low edge | 10 low edge | 2880 |
+| E1 — burst window W (s) | 120 … 360 (5 levels) | 120 | low edge | 4 interior, 6 low edge | 120, 180, 300 |
+| K2 — exit-memory factor f | 0.125 … 1 (4 levels) | 0.125 | low edge | 4 interior, 6 low edge | 0.125, 0.25 |
+| K3 — innovation clip (sigma) | 1.5 … 2.5 (3 levels) | 2 | interior | 3 high edge, 6 interior, 1 low edge | 1.5, 2, 2.5 |
+
+### S by level (eligible cells; E12 only over E11 = 1; `result/run-h/levels.tsv`)
+
+| axis | level | eligible cells | distinct books | median S | best S | best cell id | cells with S above run F's best single (18.91) |
+|---|---|---|---|---|---|---|---|
+| E11 | 0 | 60 | 60 | 20.37 | 29.01 | 2 | 39 |
+| E11 | 1 | 180 | 120 | 20.03 | 29.01 | 122 | 111 |
+| E12 | 2880 | 60 | 60 | 19.68 | 26.32 | 62 | 33 |
+| E12 | 4320 | 60 | 60 | 20.37 | 29.01 | 122 | 39 |
+| E12 | 5760 | 60 | 60 | 20.37 | 29.01 | 182 | 39 |
+| E1 | 120 | 48 | 24 | 23.80 | 29.01 | 2 | 45 |
+| E1 | 180 | 48 | 24 | 20.11 | 26.35 | 14 | 27 |
+| E1 | 240 | 48 | 24 | 20.11 | 25.06 | 26 | 32 |
+| E1 | 300 | 48 | 24 | 19.76 | 25.24 | 38 | 31 |
+| E1 | 360 | 48 | 24 | 17.37 | 23.74 | 50 | 15 |
+| K2 | 0.125 | 60 | 30 | 23.83 | 29.01 | 2 | 56 |
+| K2 | 0.25 | 60 | 30 | 22.42 | 26.13 | 5 | 54 |
+| K2 | 0.5 | 60 | 30 | 17.54 | 23.80 | 9 | 23 |
+| K2 | 1 | 60 | 30 | 17.06 | 22.45 | 10 | 17 |
+| K3 | 1.5 | 80 | 40 | 19.34 | 26.91 | 1 | 45 |
+| K3 | 2 | 80 | 40 | 20.57 | 29.01 | 2 | 47 |
+| K3 | 2.5 | 80 | 40 | 21.21 | 27.72 | 3 | 58 |
+
+### Labels (d) and (h) of the top 10 books: end-of-tape exits and money per open notional (3 tune months, median phase; the guard of (h) is 0.9 × the control's median: 197 350 (R3) / 189 319 (R2); `result/run-h/labels-d-h-top10.tsv`)
+
+| rank | E11·E12·E1·K2·K3 | fills | end-of-tape exits | % of fills | net $ | net $ of the end-of-tape exits | % of |net| | net $ per 1 000 $ of mean open notional | labels (d) (h) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0·2880·120·0.125·2 | 1746 | 64 | 3.7 | 9,853 | -1,325 | 13.4 | 122,090 | (d)(h) |
+| 2 | 0·2880·120·0.125·2.5 | 1754 | 76 | 4.4 | 10,127 | -1,663 | 16.4 | 117,144 | (d)(h) |
+| 3 | 0·2880·120·0.125·1.5 | 1688 | 56 | 3.3 | 9,427 | -1,153 | 12.2 | 125,080 | (d)(h) |
+| 4 | 0·2880·180·0.125·2 | 1626 | 62 | 3.8 | 9,383 | -1,210 | 12.9 | 126,301 | (d)(h) |
+| 5 | 1·2880·120·0.125·2 | 1718 | 64 | 3.7 | 9,382 | -1,325 | 14.1 | 118,673 | (d)(h) |
+| 6 | 0·2880·120·0.25·2 | 1760 | 12 | 0.7 | 9,426 | -579 | 6.1 | 188,843 | (h) |
+| 7 | 0·2880·180·0.25·2.5 | 1656 | 16 | 0.9 | 9,209 | -565 | 6.1 | 192,877 |  |
+| 8 | 0·2880·180·0.25·2 | 1635 | 12 | 0.7 | 8,880 | -545 | 6.1 | 194,549 |  |
+| 9 | 0·2880·120·0.25·2.5 | 1778 | 16 | 0.9 | 9,566 | -647 | 6.8 | 184,438 | (h) |
+| 10 | 0·2880·300·0.125·2 | 1454 | 56 | 3.8 | 8,714 | -1,182 | 13.6 | 129,534 | (d)(h) |
+| ctrl:0 | live |  |  |  |  |  |  | 219,277 |  |
+| ctrl:1 | live |  |  |  |  |  |  | 210,354 |  |
+| centre | 2·2880·75·1·5 | 1190 | 0 | 0.0 | 5,213 | 0 | 0.0 | 559,243 |  |
+
+### Run F's single-axis cells at the same centre against the best grid cell (`result/run-h/run-h.md` § 5)
+
+| run F single-axis cell at `s2:3916` | S | lowest block | phase band, % | net $ (tune) | pos/30d min |
+|---|---|---|---|---|---|
+| E11 = 0 | 18.91 | November | 7.06 | 8504 | 344 |
+| E12 = 4320 | 15.10 | November | 4.07 | 6658 | 222 |
+| K2 = 0.25 | 13.71 | November | 11.32 | 7070 | 170 |
+| E12 = 5760 | 11.95 | November | 5.57 | 6461 | 237 |
+| K3 = 2 | 10.41 | November | 10.93 | 6010 | 167 |
+| E1 = 240 | 9.56 | November | 2.22 | 4736 | 149 |
+| centre (run F re-run) | 7.28 | November |  |  |  |
+
+### Attack on the result (the seven moves, ours; no critic record yet)
+- **What the table answers:** «does a cell that holds run F's winners together have a higher tune S than the best of them alone»; the grid was chosen after reading run F on these same three months, the centre was picked among 44 741 cells on them too; the best of 120 distinct books is a tune score, not a test on new months and not a carried centre: no ring, no 729-block, no leave-one-month-out was run. The levels beyond run F's (E1 300 / 360 s, K2 0.125, K3 1.5) are new to every table.
+- **120 books, not 240:** a reader of the cell count would see 240 trials; the cells at E11 = 1 with E12 ≥ 4 320 min are copies of E11 = 0. The top 10 cells are 4 books; the top 10 books differ by one level in E1, K2 or K3 and share the same coin windows, so they are one finding in several variants, not ten.
+- **K2 carries it, and K2 is where the labels sit.** K2 f 0.125 / 0.25 is an exit-centre memory of 229 / 114 s (kg 0.035): the exit order follows the filter slowly, positions stay open longer. The best books earn 117 – 126 k $ per 1 000 $ of mean open notional against the controls' 210 – 219 k (label (h)), and their end-of-tape exits lose 1 153 – 1 663 $, 12 – 16 % of |net| (label (d)): both would remove the cell whole. K2 = 0.25 without labels still has S 25.99, so the gain is not only the end-of-tape cut; whether the extra money is a better exit or more exposure × time is not decided by a tune table.
+- **The best book trades half the controls' positions with twice their October drawdown (9.7 % against 4.8 – 4.9 %).** A shorter table (3 tune months, Dec 1 – 18 = 18 days) and S = the minimum block less half the phase band: November is the lowest block of 9 of the 10 books, December of the 8th, so the 18-day block is not what sets S; the three best coins of November hold 46 – 58 % of its net against 66 % at the centre (`result/run-h/run-h.md` § 6).
+- **E11 = 0 is run F's finding in a new form:** the equality of E11 = 1 at 3 days and E11 = 0 says the known-wick arming adds nothing inside our windows at windows of 3 days or more (the window builder already needs ≥ 5 earlier known wicks); the arming rule is our formula for the owner's notion and was never checked as a detector (audit item 5), so «no arming» is a statement about our formula, not about «a wick».
+- **One centre of three, one cluster** (L-1043): the other two centres were not run in this grid.
+- **The wall** (162.0 s under load 5.7 – 7.5 of 8, another unit on srv) is not comparable one-to-one with run F's 201.9 s; the cells share fills (50 % distinct cell-parts), so the per-cell cost is lower than a grid of independent cells.
+
+**Not done:** stage 3 and the check months (the order); a ring, a 729-block or leave-one-month-out around any grid cell; the label reading of (a), (e), (p); K2 below 0.125, E1 between 75 and 120 s and above 360 s, K3 below 1.5, E12 above 5 760 min (E12 has no effect at E11 = 0 and none above 3 days at E11 = 1); the axes K4, K5, E6 and the other 10 at the centre's values; the other two centres; no critic / verifier record.
+
+**Code and files:** `src/wickentry/retune/stages.rs` (`joint_cells`, `parse_collapse`), `mod.rs` + `src/bin/alpha-wickentry.rs` (`gen --kind joint --collapse`); tests `joint_cells_cross_every_level_and_leave_an_inert_axis_at_the_centre`, `the_arming_window_is_inert_at_zero_wicks` (checks `bash tools/vps-check.sh . all retune` on the srv runner: `cargo fmt --check`, `clippy -D warnings`, lint gate, tests filtered `retune`, exit 0). Glue `tools/p42/tk1125/retune/run_h.sh` (gen, reducer twice), `joint_h.py` (tables); tables `result/run-h/` (`run-h.md` holds all of them, `top10.tsv`, `months-top10.tsv`, `edges.tsv`, `levels.tsv`, `labels.tsv`, `labels-d-h-top10.tsv`, `equality.tsv`, `cells-joint-scored.tsv` (every cell with flags and months), `cells-scored-joint-centres-controls.{registered,label}.tsv`, `calmonth-finalists-joint-controls.label.tsv`, `{registered,label}/retune-report.md`, `cells-joint.tsv`, `run.json`, `stdout.json`, `wall.txt`).
