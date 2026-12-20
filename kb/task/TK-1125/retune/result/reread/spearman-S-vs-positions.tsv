@@ -1,0 +1,5 @@
+region	cells	spearman_S_pos30min_all	cells_passing_all_but_b	spearman_S_pos30min_those
+R1	9375	+0.578	9321	+0.579
+R2	9375	+0.752	7121	+0.844
+R3	9375	+0.685	4922	+0.741
+all	28125	+0.757	21364	+0.737

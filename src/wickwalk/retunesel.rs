@@ -493,6 +493,9 @@ pub struct Scored {
     pub netted_pct: f64,
     pub coins: f64,
     pub net: f64,
+    /// positions per 30 days of every (phase, tune block) of the cell: the lowest and the median (bar (b) reads the lowest; printed whatever the bar is)
+    pub pos30_min: f64,
+    pub pos30_med: f64,
     pub adm: Adm,
 }
 
@@ -546,6 +549,8 @@ fn known(ok: bool, x: f64) -> Option<bool> {
 
 struct PhaseOut {
     m: Vec<f64>,
+    /// positions per 30 days of each tune block
+    pos30: Vec<f64>,
     a: Option<bool>,
     b: Option<bool>,
     c: Option<bool>,
@@ -576,6 +581,10 @@ fn phase_out(
         .collect();
     let sum =
         |f: &dyn Fn(&super::retunebook::BlockStat) -> f64| bl.iter().map(|b| f(b)).sum::<f64>();
+    let pos30: Vec<f64> = bl
+        .iter()
+        .map(|b| b.pos * 30.0 / f64_from_i64(b.days.max(1)))
+        .collect();
     let (pos_ok, a_ok) = (
         bl.iter()
             .all(|b| b.pos * 30.0 >= cfg.min_pos_per30 * f64_from_i64(b.days)),
@@ -611,6 +620,7 @@ fn phase_out(
     };
     Some(PhaseOut {
         m,
+        pos30,
         a: Some(a_ok),
         b: Some(pos_ok),
         c,
@@ -662,6 +672,7 @@ pub fn score_cell(
     if outs.is_empty() || cfg.d0 <= 0.0 {
         return None;
     }
+    let all_pos30: Vec<f64> = outs.iter().flat_map(|o| o.pos30.iter().copied()).collect();
     let mut mins: Vec<f64> = outs
         .iter()
         .map(|o| o.m.iter().copied().fold(f64::INFINITY, f64::min))
@@ -761,6 +772,8 @@ pub fn score_cell(
         netted_pct: median(&outs.iter().map(|o| o.netted_pct).collect::<Vec<_>>()),
         coins,
         net: median(&outs.iter().map(|o| o.net).collect::<Vec<_>>()),
+        pos30_min: all_pos30.iter().copied().fold(f64::INFINITY, f64::min),
+        pos30_med: median(&all_pos30),
         adm,
     })
 }

@@ -1,0 +1,103 @@
+{
+  "blocks": [
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "cell_calls": {
+    "r2": 156975000,
+    "r3": 0
+  },
+  "cell_parts": 37500,
+  "cell_us_per_call": {
+    "r2": 105.07076205987255,
+    "r3": 0.0
+  },
+  "cells": 9375,
+  "cells_months_per_s": 13.337520197051873,
+  "cells_r2": 9375,
+  "cells_r3": 0,
+  "compute_s": 2105.921148725,
+  "contexts": [
+    {
+      "block": "2026-10",
+      "cell_calls": 56962500,
+      "cell_runs_with_fills_or_armed": 16124875,
+      "cell_s": 6302.808483175368,
+      "decode_s": 34.24224834600001,
+      "filter_s": 11.144862075000002,
+      "tape_arrays_s": 24.523723138999998,
+      "wall_s": 806.969706581,
+      "windows": 1519,
+      "wins_dropped_at_tape_end": 0,
+      "wins_no_ladder": 0,
+      "wins_ran": 1519,
+      "wins_short": 0,
+      "wins_tape_missing": 0
+    },
+    {
+      "block": "2026-11",
+      "cell_calls": 61312500,
+      "cell_runs_with_fills_or_armed": 16299750,
+      "cell_s": 6229.953683961279,
+      "decode_s": 32.351289992,
+      "filter_s": 11.350855939000004,
+      "tape_arrays_s": 18.919091397000017,
+      "wall_s": 792.777246521,
+      "windows": 1639,
+      "wins_dropped_at_tape_end": 4,
+      "wins_no_ladder": 0,
+      "wins_ran": 1635,
+      "wins_short": 0,
+      "wins_tape_missing": 4
+    },
+    {
+      "block": "2026-12",
+      "cell_calls": 38700000,
+      "cell_runs_with_fills_or_armed": 11933875,
+      "cell_s": 3960.720707211848,
+      "decode_s": 19.87091812899999,
+      "filter_s": 7.121664673999999,
+      "tape_arrays_s": 11.010542061999999,
+      "wall_s": 506.002684099,
+      "windows": 1032,
+      "wins_dropped_at_tape_end": 0,
+      "wins_no_ladder": 0,
+      "wins_ran": 1032,
+      "wins_short": 0,
+      "wins_tape_missing": 0
+    }
+  ],
+  "cores": 8,
+  "distinct_canon": 9375,
+  "distinct_fp_cell_parts": 24499,
+  "distinct_fp_cells": 7578,
+  "distinct_share_cell_parts": 0.6533066666666667,
+  "filter_groups": 1,
+  "finalize_s": 2.7769265069999998,
+  "guard": {
+    "last_readable_day": 20805,
+    "tape_missing_inside_readable_days": 0,
+    "wins_dropped_at_tape_end": 4
+  },
+  "load": "load 7.60/8 cores",
+  "phases": [
+    0,
+    250,
+    500,
+    750
+  ],
+  "pilot": false,
+  "rows": 112500,
+  "rss_peak_gb": 3.456012725830078,
+  "stage": "s2r3",
+  "thread_s": {
+    "cell": 16493.482874348494,
+    "decode": 86.46445646699999,
+    "filter": 29.617382688000003,
+    "tape_arrays": 54.45335659800001
+  },
+  "threads": 8,
+  "wall_s": 2108.712833006,
+  "windows": 4190
+}

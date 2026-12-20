@@ -1,0 +1,1 @@
+{"stage":"retune-report","cells":44798,"scored":44798,"admitted":13792,"book_rows":439272,"finalists":21,"carried":0,"seeds_picked":3}
