@@ -21,7 +21,7 @@ fn lcg(n: usize, seed: u64, f: impl Fn(usize, f64) -> f64) -> Vec<f64> {
 }
 
 fn spread(i: usize, x: f64) -> f64 {
-    x * 1e-3 + if i % 5 == 0 { 1e9 } else { 0.0 }
+    x * 1e-3 + if i.is_multiple_of(5) { 1e9 } else { 0.0 }
 }
 
 #[test]

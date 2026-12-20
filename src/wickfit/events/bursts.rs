@@ -66,12 +66,15 @@ fn col(head: &[String], name: &str) -> Result<usize> {
         .with_context(|| format!("column {name} missing"))
 }
 
+/// The bursts per symbol, in the order of the sorted symbols.
+pub type BurstsBySym = Vec<(String, Vec<Burst>)>;
+
 /// `setups.load_events` (the sort, the burst id) + `stage_bursts` (the events with a tape, the bursts, the coin index of the sorted symbols): the symbols of the file and the bursts per symbol.
 pub fn bursts_of(
     head: &[String],
     rows: &[Vec<f64>],
     ev_syms: &[String],
-) -> Result<(Vec<String>, Vec<(String, Vec<Burst>)>)> {
+) -> Result<(Vec<String>, BurstsBySym)> {
     let (ic, is, im, it, ip) = (
         col(head, "coin")?,
         col(head, "side")?,
