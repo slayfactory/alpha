@@ -172,7 +172,16 @@ pub fn position_walk_with(
         .map(|f| Lot {
             ep: f.ep,
             q: POS / f.ep,
-            tgt0: f.tgt,
+            // the first exit order: the stored target of the base centre, or (an exit centre with its own memory, `own_gc` false) the target rounded from that centre at the decision second, as `stack_walk_ext` does
+            tgt0: if w.own_gc {
+                f.tgt
+            } else {
+                tick_round(
+                    f.level + 1.0 * (grid_at(w.gcx, f.sec) - f.level),
+                    f.sd,
+                    tick,
+                )
+            },
             arrj: 0,
             st: 0,
             exk: -1,

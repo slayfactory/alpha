@@ -1401,6 +1401,7 @@ fn scan_of<'a>(
         tick: 0.01,
         gy: &d.gy,
         gc: &d.gc,
+        gx: &d.gc,
         gs: &d.gs,
         lbase: [&d.low, &d.high],
         lunit: [&d.v, &d.v],

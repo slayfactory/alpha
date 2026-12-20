@@ -224,8 +224,8 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>> {
         }
         let tau = pf(tau, "tau")?;
         let use_natf = pf(natf, "natf")? > 0.0;
-        if onepos && (tau != 0.0 || use_natf || par.iter().any(|&v| v != 0.0)) {
-            bail!("cell {name}: the onepos mode takes only the ctrl-live row (tau 0, natf 0, every parameter 0)");
+        if onepos && (tau < 0.0 || use_natf || par.iter().any(|&v| v != 0.0)) {
+            bail!("cell {name}: the onepos mode takes only the ctrl-live row (natf 0, every parameter 0; tau is the exit centre's memory in seconds, 0 = the base centre)");
         }
         out.push(Cell {
             name: (*name).to_string(),

@@ -6,8 +6,9 @@
 //! price within half a tick, re-armed at the next decision second) -> cap (`cap_n` same-side positions open; `cap_mode` 1 re-armed, 0 dropped). Re-entry (a): after a centre exit the same rung is re-armed at the next print.
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
+use super::filter::tick_round;
 use super::scan::{sec_of, Entry, Scan};
-use super::walk::{walk_centre, Exit};
+use super::walk::{walk_centre, Exit, MK};
 use std::collections::HashMap;
 
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
@@ -189,8 +190,8 @@ impl WalkMemo {
             sc.t.len(),
             sc.p.as_ptr().addr(),
             sc.p.len(),
-            sc.gc.as_ptr().addr(),
-            sc.gc.len(),
+            sc.gx.as_ptr().addr(),
+            sc.gx.len(),
             sc.w0,
             sc.lat,
             sc.tick.to_bits(),
@@ -212,10 +213,82 @@ impl WalkMemo {
             return x;
         }
         let x = walk_centre(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
+            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt,
         );
         self.map.insert(key, x);
         x
+    }
+}
+
+/// `how` of a lot closed by an opposite fill (`wickwalk::position::HOW_NET`).
+pub const HOW_NET: u8 = 21;
+
+/// mfe / mae (bps, running extremes from 0) of a lot over the prints from the arrival of its order to its exit print, as `wickwalk::position` writes them.
+fn excursion(t: &[i64], p: &[f64], lat: i64, ie: usize, sd: f64, ep: f64, kx: usize) -> (f64, f64) {
+    let (mut mfe, mut mae) = (0.0f64, 0.0f64);
+    let Some(&tie) = t.get(ie) else {
+        return (mfe, mae);
+    };
+    let j0 = t.partition_point(|&x| x < tie + lat);
+    for &pm in p.get(j0..=kx).unwrap_or(&[]) {
+        let r = sd * (pm - ep) / ep * 1e4;
+        if r > mfe {
+            mfe = r;
+        }
+        if r < mae {
+            mae = r;
+        }
+    }
+    (mfe, mae)
+}
+
+/// The one-position accounting of the `onepos` walker (`wickwalk::position::position_walk`) applied to the fills of ONE window (sorted by entry print) that already carry their own exits: while a position is open
+/// (a lot with an exit print at or after this print), a same-side fill adds a lot, and an OPPOSITE fill reduces the position by its oldest open lot, at the opposite fill's own price, both fees maker; the lot leaves at that
+/// print with `how` 21 and the opposite fill is the zero-money pair of that lot. The other lots keep their exits (the exit order of the walker is the same for every lot), so the netting is a pass over the exits, not a new walk.
+/// Windows are not joined, as in the walker.
+pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
+    let mut open: Vec<usize> = Vec::new();
+    let mut side = 0.0f64;
+    for i in 0..fills.len() {
+        let Some(&f) = fills.get(i) else {
+            continue;
+        };
+        let k = f.ie;
+        open.retain(|&l| fills.get(l).is_some_and(|g| g.kx >= k));
+        if open.is_empty() {
+            side = f.sd;
+            open.push(i);
+            continue;
+        }
+        if f.sd.to_bits() == side.to_bits() {
+            open.push(i);
+            continue;
+        }
+        let o = open.remove(0);
+        let (Some(&tk), Some(&g)) = (t.get(k), fills.get(o)) else {
+            continue;
+        };
+        let xp = f.p_in;
+        let (mfe, mae) = excursion(t, p, lat, g.ie, g.sd, g.p_in, k);
+        if let Some(g) = fills.get_mut(o) {
+            g.kx = k;
+            g.t_out = tk;
+            g.p_out = xp;
+            g.how = HOW_NET;
+            g.net = side * (xp - g.p_in) / g.p_in * 1e4 - MK - MK;
+            g.mfe = mfe;
+            g.mae = mae;
+        }
+        let (mfe, mae) = excursion(t, p, lat, f.ie, f.sd, f.p_in, k);
+        if let Some(g) = fills.get_mut(i) {
+            g.kx = k;
+            g.t_out = tk;
+            g.p_out = xp;
+            g.how = HOW_NET;
+            g.net = 0.0;
+            g.mfe = mfe;
+            g.mae = mae;
+        }
     }
 }
 
@@ -411,10 +484,17 @@ fn gen_core(
             }
             continue;
         }
+        // the first exit order sits at the exit centre of the decision second: the entry's own target when the exit centre is the entry's (`gx` is `gc`), else rounded from `gx` as the walker does (`own_gc` false)
+        let tgt_x = if std::ptr::eq(sc.gx, sc.gc) {
+            e.target
+        } else {
+            let gk = sc.gx.get(sfu).copied().unwrap_or(f64::NAN);
+            tick_round(e.price + 1.0 * (gk - e.price), sd, sc.tick)
+        };
         let walked = match memo.as_deref_mut() {
-            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, e.target),
+            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x),
             None => walk_centre(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, e.price, e.target,
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x,
             ),
         };
         let Some(x) = walked else {
