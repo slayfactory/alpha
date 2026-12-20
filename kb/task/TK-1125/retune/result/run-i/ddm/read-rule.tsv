@@ -1,0 +1,7 @@
+book	d1	d2	ratio	max_month_ratio	d4_max	d6_fall	label
+`2004` run-H best (= run-I edge:0)	2,756	1,228	2.25	2.85	-199.5	-85	the small drawdown is the realised measure's, the book carries an open tail
+`2010` run-H rank 7 (run-H cell 18)	2,279	1,196	1.91	2.12	-199.5	-167	the small drawdown is the realised measure's, the book carries an open tail
+`2012` centre s2:3916	1,247	548	2.27	3.61	-44.4	-78	the small drawdown is the realised measure's, the book carries an open tail
+`0` ctrl:0 (live R3)	1,192	1,014	1.18	1.62	-38.2	-33	between (neither rule fires)
+`1` ctrl:1 (live R2)	1,238	901	1.37	2.23	-38.2	-68	between (neither rule fires)
+`2000` run-I best (edge:36)	5,512	2,431	2.27	2.48	-206.3	-380	the small drawdown is the realised measure's, the book carries an open tail

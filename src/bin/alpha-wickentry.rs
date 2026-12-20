@@ -99,7 +99,7 @@ enum RetuneCmd {
         /// counts and timings only: no book rows, no money
         #[arg(long)]
         pilot: bool,
-        /// also write `marks.tsv`: the drawdown of every (cell, phase) with every lot marked at each 1-s close, one continuous series over all blocks (the book's `dd` is realised and resets at a block)
+        /// also write `marks.tsv`, `positions.tsv`, `endlots.tsv`: the drawdown of every (cell, phase, block) with every lot marked at each 1-s close and at the worst print of the second, each block (month) restarted at 0 (the book's `dd` is realised and resets at a block too)
         #[arg(long)]
         marks: bool,
         /// the tape kept after a window's end, seconds (default 600): a lot still open at its end is closed by the end of the tape (the D6 measurement)

@@ -1,0 +1,109 @@
+{
+  "blocks": [
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "cell_calls": {
+    "r2": 83060,
+    "r3": 16612
+  },
+  "cell_parts": 24,
+  "cell_us_per_call": {
+    "r2": 6751.233530821094,
+    "r3": 15482.31927486154
+  },
+  "cells": 6,
+  "cells_months_per_s": 0.07712721259184416,
+  "cells_r2": 5,
+  "cells_r3": 1,
+  "compute_s": 231.270205181,
+  "contexts": [
+    {
+      "block": "2026-10",
+      "cell_calls": 36456,
+      "cell_runs_with_fills_or_armed": 33162,
+      "cell_s": 323.1565671959999,
+      "cells_skipped_floor_unknown": 0,
+      "decode_s": 54.618146392999996,
+      "filter_s": 210.387211297,
+      "tape_arrays_s": 119.93857754599993,
+      "wall_s": 94.958768561,
+      "windows": 1519,
+      "wins_dropped_at_tape_end": 0,
+      "wins_floor_unknown": 0,
+      "wins_no_ladder": 0,
+      "wins_ran": 1519,
+      "wins_short": 0,
+      "wins_tape_missing": 0
+    },
+    {
+      "block": "2026-11",
+      "cell_calls": 38928,
+      "cell_runs_with_fills_or_armed": 35235,
+      "cell_s": 331.1151486859997,
+      "cells_skipped_floor_unknown": 0,
+      "decode_s": 44.48348871800003,
+      "filter_s": 219.40149536400014,
+      "tape_arrays_s": 98.72894207900006,
+      "wall_s": 91.459659136,
+      "windows": 1639,
+      "wins_dropped_at_tape_end": 17,
+      "wins_floor_unknown": 0,
+      "wins_no_ladder": 0,
+      "wins_ran": 1622,
+      "wins_short": 0,
+      "wins_tape_missing": 17
+    },
+    {
+      "block": "2026-12",
+      "cell_calls": 24288,
+      "cell_runs_with_fills_or_armed": 22017,
+      "cell_s": 163.6780289820001,
+      "cells_skipped_floor_unknown": 0,
+      "decode_s": 22.198274570000017,
+      "filter_s": 108.46776921699993,
+      "tape_arrays_s": 44.72462753600001,
+      "wall_s": 44.790655702,
+      "windows": 1032,
+      "wins_dropped_at_tape_end": 20,
+      "wins_floor_unknown": 0,
+      "wins_no_ladder": 0,
+      "wins_ran": 1012,
+      "wins_short": 0,
+      "wins_tape_missing": 20
+    }
+  ],
+  "cores": 8,
+  "distinct_canon": 6,
+  "distinct_fp_cell_parts": 24,
+  "distinct_fp_cells": 6,
+  "distinct_share_cell_parts": 1.0,
+  "filter_groups": 4,
+  "finalize_s": 0.032369462,
+  "guard": {
+    "last_readable_day": 20805,
+    "tape_missing_inside_readable_days": 0,
+    "wins_dropped_at_tape_end": 37
+  },
+  "load": "load 11.61/8 cores",
+  "phases": [
+    0,
+    250,
+    500,
+    750
+  ],
+  "pilot": false,
+  "rows": 72,
+  "rss_peak_gb": 3.671154022216797,
+  "stage": "ddm-21600",
+  "thread_s": {
+    "cell": 817.9497448639997,
+    "decode": 121.29990968100006,
+    "filter": 538.2564758780001,
+    "tape_arrays": 263.392147161
+  },
+  "threads": 8,
+  "wall_s": 233.38066287,
+  "windows": 4190
+}

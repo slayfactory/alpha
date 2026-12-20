@@ -607,10 +607,108 @@ Drawdown % of D0 / win rate % / longest run of losing positions, median (max ove
 - Branch merges: `origin/t3/tk1125-retune-run-e` merged cleanly; `origin/t3/tk1125-refusal-counters` had ONE conflict, the end of this README (both sides appended a section), resolved by keeping both.
 - **Not done:** a critic / verifier record; the label reading of the cuts beyond the ones above; any bar, selection or verdict (the order).
 
-## Run I (executor I, 20.12.2026, branch `t3/tk1125-retune-run-i` = run H @ 9be1d4af7 + master 892ffd495 (merge c6146e3d4); tune months only, Feb – Jul NOT read, no stage 3) — STATE (WIP, resume from here)
+## Run I (executor I, 20.12.2026, branch `t3/tk1125-retune-run-i` = run H @ 9be1d4af7 + master 892ffd495 (merge c6146e3d4); tune months only, Feb – Jul NOT read, no stage 3)
 
-Owner words: «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · В-349 «делай, прогоняй на скорость надо быстро чтобы» · «а как так просадка такая небольшая. это реально? причем аж на 3х месяцах» · «почему реальная просадка не посчитана?) по нереализованной прибыли же можно смаржинколиться тоже».
+Owner words: «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · В-349 «делай, прогоняй на скорость надо быстро чтобы» · «а как так просадка такая небольшая. это реально? причем аж на 3х месяцах» · «почему реальная просадка не посчитана?) по нереализованной прибыли же можно смаржинколиться тоже» · «не мы пока считаем по месяцам. с обнулением».
 
-- **Done:** merge (README conflict: both endings kept; the master section «Refusal counters» became a level-2 heading); V2 fix (`split_group` reads `joint:` as stage `edge` + test `the_default_joint_group_is_read_as_the_edge_stage`); Chronicle amendment **L-1047** (Drop basis, 40 rows / 37 new trials, reading rule) recorded BEFORE the run; engine run of the 40 cells (stage `edge`, 4 phases, 3 tune blocks, kept windows): wall **188.3 s** (srv load 11 – 13 of 8 during it: my own `alpha-wick` build), 160 cell-parts, 480 rows, 40 distinct books, RSS peak 3.05 GB; `/data/tk1125/retune-i/edge/`; `cells-i.tsv` sha256 522382b5…; `alpha-wickentry` md5 5f91fc36…
-- **Open (next):** reducer `run_i.sh reduce` (binary `alpha-wick` building on srv) → top 5 distinct books by S → open-window run per class (reuse run G's `ctx-cls`) → tables → the turbo-critic list D1 – D7 / FIX 1, 4, 5, 6 (`docs/research/reviews/tk1125-turbo-critic-2026-12-20-runh-dd-vol.md` in the main checkout) → this section's results.
-- **Code in progress (uncommitted before this commit):** `src/wickentry/marks.rs` (`add_marks`, `MarkRun`, `PortSeries`, `drawdown_of`), `retune/driver.rs` (`--marks` → `marks.tsv`), tests `marks_tests.rs`, `retune/tests.rs`.
+**Result (измерено, tune months; the best of 40 cells chosen on the same three months that chose the centre and the axes: a direction, not a result):**
+- **The best book is `edge:36` = E1 120 s · K2 f 0.125 · K3 2 σ · E6 0.25 · K4 1 800 s, S 41.85** against run H's best re-run (row 0) 29.01, the centre 7.28, ctrl:0 2.38, ctrl:1 3.15: +12.84, above the larger phase band of the lowest block (2.73 / 3.91), so the label «improves on run H's best» (the rule of L-1047). **It sits at the LOW edge of E6 and below the registered list:** S by E6 0.75 → 0.5 → 0.25 = 12.97 → 29.01 → 41.85, monotone; 0.25 is not on the axis list (0.5 … 2). The E6 optimum is not located; the three other axes were not re-crossed at E6 0.25.
+- **The gain is mostly more money at risk, not more money per unit at risk.** Peak open notional 8 000 $ against 5 000 $ for run H's best (1.60×; 0.80 of D0, so (e) passes). Month net above run H's best on D0 = 10 000 $: +7.5 / +13.6 / +17.3 pp (Oct / Nov / Dec 1 – 18); on each book's own peak open: −21.2 / −6.2 / +4.0 pp. End-of-tape lots 142 against 64, their net −3 664 $ (27 % of |net|) against −1 325 $ (13 %); net per 1 000 $ of mean open notional 72 700 against 122 090 (the controls 219 277 / 210 354): labels (d) and (h).
+- **E1, K2, K3, K4 at run H's best (row 0):** E1 90 s (S 30.48) ≥ 120 s (29.01) ≥ 60 s (22.66) ≥ 45 s (19.06): E1 is interior at 90 – 120; K2 0.125 is the top of this run's range (0.03 → 13.65, 0.06 → 14.21), run H's levels above it (0.25 and more) scored lower; K3 2 is interior (1.5 → 26.91, 2.5 → 27.72); K4 1 800 is interior at 1 200 (27.59) and 3 600 (S 30.48 but peak open 1.35 of D0, rejected by (e)).
+- **Bars over the 40 cells (В-350):** (a) rejects 9 (9 of the 12 cells with E1 ≤ 60 s and K2 ≤ 0.06; the 3 that pass have K3 2.5), (e) rejects 1 (`edge:39`, K4 3 600), (p) 0; (b) 0, (c) 0; **(d) 40 of 40 and (h) 40 of 40** (every cell carries them: the end-of-tape exits are above 10 % of |net| or the exposure ratio is below 0.9 × the live control's). Eligible 30; 40 distinct books.
+- **N = 20 twins beside every finalist (FIX 6):** the same order of the five (36 > 26 > 0 > 35 > 38); S is lower by 0.71 – 4.86 (36: 41.85 → 36.99; run H's best 29.01 → 28.30; rank 7 25.99 → 24.60; centre 7.28 → 6.53).
+- **Drawdown, marked, each calendar month from 0 (the engine's `--marks`): the realised drawdown is the smaller number.** Run H's best: realised 9.68 % of D0 in October (median phase; 12.28 % in the worst phase), marked at the worst print of the second 23.52 % (27.56 % in the worst phase, October, phase 750 = 55 % of the book's own peak open); one position went −199.5 % of its notional against us (IRYSUSDT short, 2026-10-23) and was closed at −58 %. By the written rule (D1 / D2 > 2 or D4 beyond −50 %) **run H's best, rank 7, the centre and run I's best carry «the small drawdown is the realised measure's, the book carries an open tail»; the live controls «between»** (a label; no book removed). D6: with the tape kept 3 600 s and 21 600 s after the window end **no lot is closed by the end of the tape and the net moves −28 / −85 $** (37 windows dropped at the tape end at 21 600 s against 4): the forced close does not hide a 322 $ tail.
+- **Open windows (no top-20 selector):** the 5 books and both controls on run G's classes; class i equals the stored books (6 312 values, 0 differences beyond float sums ≤ 5.8e-16), i + ii + iii = open (420 values, 0 differing). The five books earn on the whole open set (run I best 17 301 $ against 13 433 $ on the kept windows) but with the largest month drawdown 1.5 – 2.7× the kept windows' (run H's best 22.0 % against 9.7 %, run I's best 33.4 % against 23.0 %).
+
+### Chronicle and cells (before the run)
+- **Amendment `L-1047`** (kind amend, linked PS-1432, L-1043 … L-1046, TK-1125), recorded 20.12.2026 BEFORE the engine run: the grid post hoc after runs G and H, «Drop basis» (labels b, c, d, h; rejects a, e, p; window rules D7 / D4 / `fl_n`), the reading rule («improves» = S above run H's best by more than the larger phase band), 40 rows = 1 + 35 + 4, 37 new trials, the trial count 45 114 distinct base strings. **Measure `L-1048`** (kind measure, the counts, the binaries, the open-window and drawdown numbers).
+- **Cells:** `run_i.sh gen` (`retune gen --kind joint --centre edge/cells.tsv:2 …` of run H + `--kind edge` for E6 0.25 / 0.75 and K4 1 200 / 3 600): 40 rows, ids 0 … 39, 40 distinct base strings; sha256 `522382b5…`. Row 0 = run H's best; rows 34 / 35 = run H's cells 1 / 3.
+- **Run (srv, unit `tk1125-retune-i`, `flock /data/p42-engine.lock`, `MemoryMax=40G`, 8 threads, 4 phases × 3 tune blocks, binary md5 `5f91fc36…`):** wall **188.3 s** (Oct 52.6, Nov 77.1, Dec 58.4) for 40 cells, 160 cell-parts, 480 rows, 4 190 windows (4 dropped at the Nov 30 tape end), RSS peak 3.05 GB. Base 162.0 s for 241 cells (run H) → 1.16× with srv load 11 – 13 of 8 cores from this executor's own build.
+- **Reducer** (`run_i.sh reduce`, twice: bar 100 25.8 s, bar 0 26.4 s): 44 838 cells = 44 798 + 40, admitted 13 792 / 29 979, finalists 61, carried 0 / 3 (unchanged). **Equality with run H:** rows 0 / 34 / 35 against run H's cells 2 / 1 / 3 on the 53 shared columns: S equal to 4 digits, differences only in float sums (≤ 1.14e-13 absolute); run H wrote book schema v2, run I v3 (31 refusal counters).
+
+### Top 5 DISTINCT books by S among the cells that pass (a), (e), (p) (`result/run-i/top5.tsv`, `run-i.md` § 2)
+| book | E1 s | K2 f | K3 σ | E6 s | K4 s | S | lowest block | band % | positions | net $ | pos/30d min | labels | peak open / D0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1: edge:36 | 120 | 0.125 | 2 | 0.25 | 1800 | 41.85 | November | 2.73 | 1557 | 13433 | 546 | (d) (h) | 0.80 |
+| 2: edge:26 | 90 | 0.125 | 2 | 0.5 | 1800 | 30.48 | November | 2.74 | 915 | 9938 | 300 | (d) (h) | 0.60 |
+| 3: edge:0 (= run H's best) | 120 | 0.125 | 2 | 0.5 | 1800 | 29.01 | November | 3.91 | 874 | 9853 | 288 | (d) (h) | 0.50 |
+| 4: edge:35 | 120 | 0.125 | 2.5 | 0.5 | 1800 | 27.72 | November | 6.39 | 884 | 10127 | 293 | (d) (h) | 0.50 |
+| 5: edge:38 | 120 | 0.125 | 2 | 0.5 | 1200 | 27.59 | November | 6.44 | 830 | 9506 | 281 | (d) (h) | 0.55 |
+| ctrl:0 (live R3) | — | — | — | — | — | 2.38 | December | 7.93 |  | 4408 | 560 |  |  |
+| ctrl:1 (live R2) | — | — | — | — | — | 3.15 | November | 5.76 |  | 5003 | 618 |  |  |
+| `s2:3916` (the centre of run H) | — | — | — | — | — | 7.28 | November | 3.46 |  | 5213 | 180 |  |  |
+
+Month cell = positions · % of D0 = 10 000 $ · realised drawdown % of D0 (median phase; the worst phase in brackets) · win rate % · longest loss run (median over the 4 phases): **the drawdown here is realised, median phase, each month from 0 — a floor** (FIX 1); the marked measures are below.
+
+| book | October | November | Dec 1-18 |
+|---|---|---|---|
+| 1: edge:36 | 642 · 48.31 · 22.98 (24.31) · 74.2 · 5 | 560 · 44.57 · 13.12 (14.44) · 72.7 · 4 | 356 · 40.69 · 11.62 (12.92) · 76.0 · 4 |
+| 2: edge:26 | 388 · 38.44 · 9.64 (12.22) · 76.8 · 3 | 317 · 31.85 · 5.91 (6.42) · 73.6 · 4 | 212 · 25.44 · 5.57 (7.62) · 76.4 · 4 |
+| 3: edge:0 (= run H's best) | 370 · 40.82 · 9.68 (12.28) · 76.7 · 4 | 302 · 30.97 · 5.96 (6.55) · 74.4 · 4 | 204 · 23.43 · 4.60 (7.40) · 77.2 · 4 |
+| 4: edge:35 | 373 · 42.09 · 9.68 (10.19) · 77.1 · 3 | 304 · 30.91 · 6.28 (8.57) · 73.4 · 4 | 204 · 25.22 · 4.64 (6.73) · 76.9 · 4 |
+| 5: edge:38 | 354 · 39.00 · 9.56 (10.77) · 76.3 · 4 | 288 · 30.81 · 5.91 (7.85) · 77.0 · 4 | 188 · 19.82 · 4.83 (5.80) · 74.9 · 4 |
+| ctrl:0 (live R3) | 592 · 27.87 · 4.84 (5.41) · 74.2 · 4 | 688 · 10.15 · 6.58 (7.51) · 69.9 · 4 | 359 · 5.32 · 7.15 (10.14) · 71.4 · 4 |
+| ctrl:1 (live R2) | 644 · 32.47 · 4.88 (5.01) · 74.7 · 5 | 752 · 6.03 · 8.24 (9.01) · 69.3 · 4 | 396 · 10.55 · 5.53 (8.78) · 72.5 · 4 |
+| `s2:3916` (the centre of run H) | 288 · 24.02 · 4.07 (4.94) · 79.1 · 3 | 188 · 9.01 · 3.65 (3.93) · 72.8 · 4 | 130 · 15.61 · 2.67 (5.48) · 72.8 · 2 |
+
+### Does the best sit at an edge (`result/run-i/edges.tsv`; the cross at run H's best, row 0, and E6 at the best cell)
+| axis | range tried | level | sits at | cells differing in this axis only (level: S, flags a e p) |
+|---|---|---|---|---|
+| E1 — burst window W (s) | 45 … 120 (4 levels) | 120 | high edge | 45: S 19.06 111, 60: S 22.66 111, 90: S 30.48 111, 120: S 29.01 111 |
+| K2 — exit-memory factor f | 0.03 … 0.125 (3 levels) | 0.125 | high edge | 0.03: S 13.65 111, 0.06: S 14.21 111, 0.125: S 29.01 111 |
+| K3 — innovation clip (sigma) | 1.5 … 2.5 (3 levels) | 2 | interior | 1.5: S 26.91 111, 2: S 29.01 111, 2.5: S 27.72 111 |
+| E6 — ladder scale s | 0.25 … 0.75 (3 levels) | 0.5 | interior | 0.25: S 41.85 111, 0.5: S 29.01 111, 0.75: S 12.97 111 |
+| K4 — sigma window NW (s) | 1200 … 3600 (3 levels) | 1800 | interior | 1200: S 27.59 111, 1800: S 29.01 111, 3600: S 30.48 101 |
+| E6 — ladder scale s | 0.25 … 0.75 (3 levels) | 0.25 | low edge | 0.25: S 41.85, 0.5: S 29.01, 0.75: S 12.97 |
+
+### N = 20 twin beside every finalist (`result/run-i/twins-n20.tsv`; E9 = topn 20 instead of 25, every other axis equal; own pass 90.2 s)
+| finalist | S N = 25 | S N = 20 | difference | net $ N = 25 | net $ N = 20 | labels at N = 20 |
+|---|---|---|---|---|---|---|
+| edge:36 | 41.85 | 36.99 | -4.86 | 13433 | 12956 | (d) (h) |
+| edge:26 | 30.48 | 29.08 | -1.40 | 9938 | 9640 | (d) (h) |
+| edge:0 | 29.01 | 28.30 | -0.71 | 9853 | 9549 | (d) (h) |
+| edge:35 | 27.72 | 26.83 | -0.89 | 10127 | 9749 | (d) (h) |
+| edge:38 | 27.59 | 26.35 | -1.24 | 9506 | 9238 | (d) (h) |
+| run H rank 7 (run H cell 18) | 25.99 | 24.60 | -1.39 | 9209 | 8860 | none |
+| `s2:3916` | 7.28 | 6.53 | -0.75 | 5213 | 4893 | none |
+
+### Open windows: the books on run G's classes (positions · net $ · win rate %; median over the 4 phases; `result/run-i/open/`)
+| book | kept: positions · net $ · wr % | D7 only: positions · net $ · wr % | D4: positions · net $ · wr % | floor unknown: positions · net $ · wr % | open: positions · net $ · wr % |
+|---|---|---|---|---|---|
+| ctrl:0 (live R3) | 1654 · 4408 · 71.6 | 0 · 0 · nan | 174 · 23 · 72.8 | 118 · -146 · 72.8 | 1829 · 4459 · 71.9 |
+| ctrl:1 (live R2) | 1804 · 5003 · 72.0 | 0 · 0 · nan | 193 · 41 · 72.7 | 130 · -134 · 72.2 | 1994 · 5044 · 71.9 |
+| edge:36 | 1557 · 13433 · 74.3 | 790 · 1792 · 70.9 | 240 · 1888 · 74.2 | 112 · 242 · 70.3 | 2588 · 17301 · 73.3 |
+| edge:26 | 915 · 9938 · 76.0 | 436 · 789 · 70.5 | 129 · 962 · 72.6 | 56 · 337 · 70.5 | 1468 · 11282 · 74.0 |
+| edge:0 | 874 · 9853 · 76.1 | 422 · 806 · 70.8 | 126 · 898 · 73.4 | 54 · 285 · 70.0 | 1412 · 11074 · 74.2 |
+| edge:35 | 884 · 10127 · 75.8 | 432 · 836 · 70.3 | 126 · 859 · 74.3 | 53 · 276 · 71.5 | 1430 · 11466 · 74.2 |
+| edge:38 | 830 · 9506 · 76.3 | 396 · -82 · 70.2 | 116 · 1062 · 76.7 | 53 · 342 · 71.8 | 1340 · 10035 · 74.5 |
+
+Class ii (dropped by D7 only) adds +1 792 $ to run I's best and +789 … +836 $ to three more, −82 $ to `edge:38`, and nothing to the controls (0 positions: their selector is the stored top 20). Equality, additivity, windows per class, concentration and load: `open/run-i-open.md`.
+
+### The drawdown measured (D1 – D7 of the turbo-critic list, FIX 1, 2, 3, 5; each calendar month from 0, 4 phases, kept windows; `result/run-i/ddm/ddm-i.md`)
+| book | D2 realised, worst phase of 3 months, % of D0 | D1 marked at 1-s closes, worst, % | D1 marked at the worst print, worst, % of D0 | D4 deepest position % | positions beyond −50 % / −100 % | D5 D_min at mmr 1 % $ | end-of-tape lots at 600 s → at 3 600 / 21 600 s | net $ at 3 600 / 21 600 s minus at 600 s | label (the read rule) |
+|---|---|---|---|---|---|---|---|---|---|
+| 2004 run-H best (= run-I edge:0) | 12.28 | 27.39 | 27.56 (55.1 % of peak) | -199.5 | 4 / 1 | 2,166 | 64 → 0 / 0 | -28 / -85 | OPEN TAIL |
+| 2010 run-H rank 7 (run-H cell 18) | 11.96 | 22.69 | 22.79 (45.6 % of peak) | -199.5 | 3 / 1 | 2,081 | 16 → 0 / 0 | -62 / -166 | OPEN TAIL |
+| 2012 centre s2:3916 | 5.48 | 11.79 | 12.47 (24.9 % of peak) | -44.4 | 0 / 0 | 1,274 | 0 → 0 / 0 | +0 / -78 | OPEN TAIL |
+| 0 ctrl:0 (live R3) | 10.14 | 11.40 | 11.92 (13.2 % of peak) | -38.2 | 0 / 0 | 780 | 0 → 0 / 0 | -6 / -33 | between |
+| 1 ctrl:1 (live R2) | 9.01 | 11.75 | 12.38 (13.8 % of peak) | -38.2 | 0 / 0 | 1,137 | 0 → 0 / 0 | -6 / -68 | between |
+| 2000 run-I best (edge:36) | 24.31 | 54.80 | 55.12 (68.9 % of peak) | -206.3 | 5 / 1 | 4,425 | 142 → 0 / 0 | -112 / -380 | OPEN TAIL |
+
+The 72 of 72 (cell, phase, month) rows of the marks series equal the book's realised `dd` and positions (largest difference 0.0000 $), so the marks and the book share one realised measure. D3 (the worst instant, run H's best): 2026-10-23 19:23:56 UTC, 8 lots on AGTUSDT / IRYSUSDT / QUSDT / XNYUSDT, open notional 4 000 $, U_min −2 126 $ = −21.3 % of D0 = −53 % of that notional. D5: the smallest deposit that never falls below a 1 % maintenance margin is 2 166 $ for run H's best (21.7 % of D0; peak open / D_min = 2.31×), 4 425 $ for run I's best, 780 / 1 137 $ for the controls. D7: run H's best has the marked open result below −1 % of D0 for 8.9 / 10.6 / 7.9 % of its in-market seconds (Oct / Nov / Dec), the controls 7.0 / 4.4 / 8.1 and 7.3 / 6.2 / 7.8 %. Each % also on the own peak open notional: `ddm-i.md`.
+
+### Attack on the result (the seven moves, ours; no critic record yet)
+1. **Speaker off the sentence:** every S, month %, drawdown is the reducer's / the engine's own column; the glue only filters, counts, takes medians (`edge_i.py`, `open_i.py`, `ddm_i.py`).
+2. **The question the number answers:** S ranks the monthly % of D0 and its floor; it does not ask what the book risks. On the own peak open the best book is below run H's best in two of three months.
+3. **Object and what the data see:** kept windows (the stored rules) for the grid, the marks and the twins; the open windows show the same books with a 1.5 – 2.7× larger month drawdown.
+4. **Whose words:** the grid, E6 0.25 and K4 are ours (post hoc after run H); «топ 20» is his, the twins show it costs 0.7 – 4.9 S and changes no order.
+5. **What the bar could see:** the marks use the engine's 1-s close and the worst print of the second; no liquidation engine, no funding, no maintenance margin in the series (D5 adds it as a deposit), no order-book slippage on exit. The deepest position (−199.5 %, IRYSUSDT) rests on one coin's prints and is not checked against another feed; its realised exit (−58 %) fits a real pump.
+6. **Open the sum:** the best book's 3 best coins hold 5 316 of 15 338 $ in phase 0 (35 %); positions 1 557 against 874 (1.8×); on the open set the best coin alone is AINUSDT 2 784 $ of 18 475 $.
+7. **Push the other way:** the 40-cell grid is one lattice cluster of one centre: E6 0.25 is not an interior point, so the S 41.85 may be a boundary artefact of the E6 list, not an optimum; the controls and the centre have no end-of-tape lots and a D4 of −38 … −44 %: the tail may come with the long holds of K2 0.125 (a hypothesis, not tested alone).
+
+### Code, wall and files
+- **V1 / V2 (verifier RETURN on run H):** the README conflict with master kept both endings (the master section «Refusal counters» is now a level-2 heading); `split_group` reads `joint:<centre>` as the stage `edge` (test `the_default_joint_group_is_read_as_the_edge_stage`). Runs C – H land through this branch.
+- **Code:** `src/wickentry/marks.rs` (+ `marks_tests.rs`: per-second closes and worst print, `PortSeries`, spans restarted at 0, drawdown, D_min), `retune/driver.rs` (`--marks`: `marks.tsv`, `positions.tsv`, `endlots.tsv`; `--timeout-s`), `run.rs` (`timeout_ms()`), `tools/p42/tk1125/retune/run_i.sh` (gen / reduce, also for the twins), `run_i_open.sh`, `run_i_ddm.sh`, `run_i_twins.sh`, glue `edge_i.py`, `open_i.py`, `ddm_i.py`.
+- **Wall (измерено, srv, engine lock, one unit at a time):** edge run 188.3 s; open windows 117.3 + 85.9 + 18.2 + 12.8 + 163.0 = 397.2 s (7 cells × 5 classes); N = 20 twins 90.2 s; marks runs 97.2 + 112.7 + 233.5 = 443.4 s (6 cells × 3 tape lengths, binary md5 `67e00f64…`); reducers 23 – 27 s each. Tables `result/run-i/` (`run-i.md`, `open/run-i-open.md`, `ddm/ddm-i.md`).
+- **Pre-check:** `vps-check . all "retune marks"` on srv: 1 636 passed, 0 failed, 7 ignored, exit 0 (clippy `-D warnings`, fmt, lint-gate in the same call).
+- **Not done:** a critic / verifier record; stage 3; any verdict; E6 below 0.25 and the other axes re-crossed at E6 0.25 (the next step the edge asks for); the dd of the marks beyond the tune months.

@@ -187,7 +187,7 @@ tsv("d3.tsv", ["book", "month_phase", "second", "coins", "lots", "notional", "u_
 
 # ---- D4: adverse move per position
 P("## D4 — the adverse move of each position (the engine's `mae`: the worst print against the entry before the exit, in % of the entry notional; a position's value = the mean over its lots, equal lots)\n")
-P("Counts of positions beyond −10 / −20 / −33 / −50 % of notional (≙ liquidated at an isolated 10× / 5× / 3× / 2×; maintenance margin ignored, so these are the earliest liquidation moves). Median over the 4 phases; the worst phase is the one with the deepest single position.\n")
+P("Counts of positions beyond −10 / −20 / −33 / −50 / −100 % of notional (≙ liquidated at an isolated 10× / 5× / 3× / 2× / 1×; maintenance margin ignored, so these are the earliest liquidation moves; for a short the −100 % is the price doubling). Median over the 4 phases; the worst phase is the one with the deepest single position.\n")
 rows4, tsv4 = [], []
 d4max = {}
 for c in IDS:
@@ -204,15 +204,15 @@ for c in IDS:
     p99 = q(lambda v: -pct([-x for x in v], 0.99))
     mxm = min(min(per[p][0]) if per[p][0] else 0.0 for p in PHASES)
     mxl = min(min(per[p][1]) if per[p][1] else 0.0 for p in PHASES)
-    cnt = {th: med([sum(1 for x in per[p][0] if x <= -th) for p in PHASES]) for th in (10, 20, 33, 50)}
-    cnt_w = {th: max(sum(1 for x in per[p][0] if x <= -th) for p in PHASES) for th in (10, 20, 33, 50)}
+    cnt = {th: med([sum(1 for x in per[p][0] if x <= -th) for p in PHASES]) for th in (10, 20, 33, 50, 100)}
+    cnt_w = {th: max(sum(1 for x in per[p][0] if x <= -th) for p in PHASES) for th in (10, 20, 33, 50, 100)}
     n = med([len(per[p][0]) for p in PHASES])
     d4max[c] = mxm
-    rows4.append([f"`{c}` {LABEL[c]}", f"{n:.0f}", f"{p50:.2f}", f"{p90:.2f}", f"{p99:.2f}", f"{mxm:.1f} (phase {ph_w})", f"{mxl:.1f}"] + [f"{cnt[t]:.0f} ({cnt_w[t]})" for t in (10, 20, 33, 50)])
-    tsv4.append([c, LABEL[c], n, p50, p90, p99, mxm, mxl] + [cnt[t] for t in (10, 20, 33, 50)])
-table(["book", "positions per phase (median)", "p50 %", "p90 %", "p99 %", "max % (the deepest position of the 4 phases)", "deepest single lot %", "beyond −10 %", "beyond −20 %", "beyond −33 %", "beyond −50 %"], rows4)
-P("The four count columns: median over the phases (the most in any phase).\n")
-tsv("d4.tsv", ["cell", "book", "positions_per_phase", "p50", "p90", "p99", "max_position", "max_lot", "n_lt_10", "n_lt_20", "n_lt_33", "n_lt_50"], tsv4)
+    rows4.append([f"`{c}` {LABEL[c]}", f"{n:.0f}", f"{p50:.2f}", f"{p90:.2f}", f"{p99:.2f}", f"{mxm:.1f} (phase {ph_w})", f"{mxl:.1f}"] + [f"{cnt[t]:.0f} ({cnt_w[t]})" for t in (10, 20, 33, 50, 100)])
+    tsv4.append([c, LABEL[c], n, p50, p90, p99, mxm, mxl] + [cnt[t] for t in (10, 20, 33, 50, 100)])
+table(["book", "positions per phase (median)", "p50 %", "p90 %", "p99 %", "max % (the deepest position of the 4 phases)", "deepest single lot %", "beyond −10 %", "beyond −20 %", "beyond −33 %", "beyond −50 %", "beyond −100 % (a short at 1× isolated is gone)"], rows4)
+P("The five count columns: median over the phases (the most in any phase).\n")
+tsv("d4.tsv", ["cell", "book", "positions_per_phase", "p50", "p90", "p99", "max_position", "max_lot", "n_lt_10", "n_lt_20", "n_lt_33", "n_lt_50", "n_lt_100"], tsv4)
 
 # ---- D5: the smallest deposit
 P("## D5 — the smallest deposit that never falls below the maintenance margin (profits are not a cushion: D_min = max over time of [−U(t) + mmr × N(t)], U = the marked result of the open lots at the worst print, N = the open notional)\n")
@@ -250,7 +250,7 @@ for c in IDS:
             net_all.append(sum(num(dT["bk"][(c, p, b)], "net") for b in BLOCKS))
         wo = max(num(dT["mk"][(c, p, b)], "dd_mtm_worst_usd") for p in PHASES for b in BLOCKS)
         d6net[(c, T)] = (med(net_all), med(net_end), med(n_end))
-        rows6.append([f"`{c}` {LABEL[c]}", T, f"{med(n_end):.0f}", f"{med(net_end):,.0f}", f"{med(net_all):,.0f}", f"{pct(secs, 0.5):,.0f}" if T == 600 or secs else "—", f"{min(secs):,.0f}" if secs else "—",
+        rows6.append([f"`{c}` {LABEL[c]}", T, f"{med(n_end):.0f}", f"{med(net_end):,.0f}", f"{med(net_all):,.0f}", f"{pct(secs, 0.5):,.0f}" if secs else "—", f"{min(secs):,.0f}" if secs else "—",
                       f"{med(nets):,.1f}" if nets else "—", f"{100 * wo / D0:.2f}"])
         tsv6.append(rows6[-1])
 table(["book", "tape kept after the window end, s", "end-of-tape lots (median phase)", "their net $ (median phase)", "net $ of the book (3 months, median phase)", "seconds fill → forced close, p50", "min", "net $ per lot, median", "D1 worst print, worst month × phase, % of D0"], rows6)
@@ -259,8 +259,9 @@ rjl = []
 for T in TO:
     if T in data:
         rj = data[T]["rj"]
-        rjl.append(f"{T} s: " + ", ".join(f"{k} {rj[k]}" for k in rj if "drop" in k or "wins" in k or "windows" in k))
-P("Windows the run read (the engine drops a window whose tape need runs past the last readable day, so a longer kept tape drops a few more windows at the end of the tape): " + "; ".join(rjl) + ".\n")
+        dr = {c["block"]: c.get("wins_dropped_at_tape_end", 0) for c in rj.get("contexts", [])}
+        rjl.append(f"{T} s: {rj.get('windows')} windows in the three blocks, dropped at the end of the tape " + ", ".join(f"{BN[b]} {dr.get(b, 0)}" for b in BLOCKS) + f" (total {sum(dr.values())})")
+P("Windows the runs read (the engine drops a window whose tape need runs past the last readable day, so a longer kept tape drops more windows at the end of the tape, and their net leaves the book: part of any fall of the net below is that, not the tail): " + "; ".join(rjl) + ".\n")
 
 # ---- D7: time under water
 P("## D7 — the time under water: the share of the in-market seconds with the marked open result below −1 % / −5 % of D0 (worst print; each month from 0; median over the phases and the worst phase)\n")

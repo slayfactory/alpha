@@ -1,0 +1,11 @@
+centre	axis	range	level	sits_at	one_axis_neighbours
+edge:36 (best cell)	E1 — burst window W (s)	45 … 120 (4 levels)	120	high edge	not run (the one-axis cells of this run are cut at the row-0 plane: E6 0.5, K4 1 800)
+edge:36 (best cell)	K2 — exit-memory factor f	0.03 … 0.125 (3 levels)	0.125	high edge	not run (the one-axis cells of this run are cut at the row-0 plane: E6 0.5, K4 1 800)
+edge:36 (best cell)	K3 — innovation clip (sigma)	1.5 … 2.5 (3 levels)	2	interior	not run (the one-axis cells of this run are cut at the row-0 plane: E6 0.5, K4 1 800)
+edge:36 (best cell)	E6 — ladder scale s	0.25 … 0.75 (3 levels)	0.25	low edge	0.25: S 41.85 111, 0.5: S 29.01 111, 0.75: S 12.97 111
+edge:36 (best cell)	K4 — sigma window NW (s)	1200 … 3600 (3 levels)	1800	interior	not run (the one-axis cells of this run are cut at the row-0 plane: E6 0.5, K4 1 800)
+edge:0 (run H's best, row 0)	E1 — burst window W (s)	45 … 120 (4 levels)	120	high edge	45: S 19.06 111, 60: S 22.66 111, 90: S 30.48 111, 120: S 29.01 111
+edge:0 (run H's best, row 0)	K2 — exit-memory factor f	0.03 … 0.125 (3 levels)	0.125	high edge	0.03: S 13.65 111, 0.06: S 14.21 111, 0.125: S 29.01 111
+edge:0 (run H's best, row 0)	K3 — innovation clip (sigma)	1.5 … 2.5 (3 levels)	2	interior	1.5: S 26.91 111, 2: S 29.01 111, 2.5: S 27.72 111
+edge:0 (run H's best, row 0)	E6 — ladder scale s	0.25 … 0.75 (3 levels)	0.5	interior	0.25: S 41.85 111, 0.5: S 29.01 111, 0.75: S 12.97 111
+edge:0 (run H's best, row 0)	K4 — sigma window NW (s)	1200 … 3600 (3 levels)	1800	interior	1200: S 27.59 111, 1800: S 29.01 111, 3600: S 30.48 101

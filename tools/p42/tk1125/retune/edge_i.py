@@ -379,7 +379,7 @@ if n20:
         fl = failing(b, LABEL)
         trows20.append([tag, fnum(a["S"]), fnum(b["S"]), f"{float(b['S']) - float(a['S']):+.2f}", fnum(a["net_usd"], 0), fnum(b["net_usd"], 0), fnum(b["pos30_min"], 0), b["min_block"].split()[0]]
                         + mcompact(tfin, tk) + ["(" + ") (".join(fl) + ")" if fl else "none", "".join(b[x] for x in REJECT)])
-    P(f"Twin cells: every base string equals the finalist's with `topn=20` in place of `topn=25`: {'yes' if ok else 'NO (see the cells files)'} (checked for the 6 finalists whose base string this run holds). The reducer pass over the twins only: srv `/data/tk1125/retune-i/n20/{registered,label}` (the same pool and bars as the main pass; the twins are the only cells of the `edge` stage there).\n")
+    P(f"Twin cells: every base string equals the finalist's with `topn=20` in place of `topn=25`: {'yes' if ok else 'NO (see the cells files)'} (checked for the 6 finalists whose base string this run holds). The reducer pass over the twins only: srv `/data/tk1125/retune-i/n20/(registered, label)` (the same pool and bars as the main pass; the twins are the only cells of the `edge` stage there).\n")
     table(["finalist", "S (N = 25)", "S (N = 20)", "difference", "net $ N = 25", "net $ N = 20", "pos/30d min (N = 20)", "lowest block (N = 20)", "October (N = 20)", "November (N = 20)", "Dec 1-18 (N = 20)", "labels failing (N = 20)", "(a)(e)(p) at N = 20, 1 = pass"], trows20)
     rk25 = [r[0] for r in sorted(trows20[:5], key=lambda r: -float(r[1]))]
     rk20 = [r[0] for r in sorted(trows20[:5], key=lambda r: -float(r[2]))]
