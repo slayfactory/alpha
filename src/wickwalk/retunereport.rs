@@ -48,6 +48,8 @@ pub struct Args {
     pub min_pos_per30: f64,
     /// the first N stage-2 candidates in plateau order (those that qualify first) get a calendar-month table
     pub top_plateau: usize,
+    /// every cell of these stages also gets a calendar-month table (run F: the `edge` cells); a stage that selects nothing here (the selection reads s1 / s2 / ring only)
+    pub finalist_stages: Vec<String>,
     pub out: PathBuf,
 }
 
@@ -965,6 +967,11 @@ pub fn run(a: &Args) -> Result<()> {
             );
         }
     }
+    for (i, d) in cells.defs.iter().enumerate() {
+        if a.finalist_stages.contains(&d.stage) {
+            add(i, &format!("cell of stage {}", d.stage), &mut fin);
+        }
+    }
     for stage in ["s1", "s2", "s3"] {
         let mut v: Vec<(usize, f64)> = cells
             .defs
@@ -1004,7 +1011,12 @@ pub fn run(a: &Args) -> Result<()> {
     let n_tune_cells = cells
         .defs
         .iter()
-        .filter(|d| matches!(d.stage.as_str(), "s1" | "s1b" | "s2" | "ring" | "ctrl"))
+        .filter(|d| {
+            matches!(
+                d.stage.as_str(),
+                "s1" | "s1b" | "s2" | "ring" | "ctrl" | "edge"
+            )
+        })
         .count();
     let fillsets: BTreeSet<&str> = cells
         .defs
@@ -1249,7 +1261,7 @@ pub fn run(a: &Args) -> Result<()> {
     md.push_str(&robust);
     md.push_str("\n## 10. Trial count and the label\n\n");
     md.push_str(&format!(
-        "Trial count of the registration: {} (stage 1 16 384 + 1b 492 + 2 46 875 + stage 3 4 190, SPEC § 2). Realised in `cells.tsv`: {} cells of the tune stages (s1, s1b, s2, ring, controls), {} of stage 3; distinct fill sets (hash of the `fp_in` series) among the tune cells: {}; distinct `canon` strings (the same trial counted once): {}. Label: «best of ≤ 3 carried, selected from {n_tune_cells} tune cells (distinct fill sets: {})».\n",
+        "Trial count of the registration: {} (stage 1 16 384 + 1b 492 + 2 46 875 + stage 3 4 190, SPEC § 2). Realised in `cells.tsv`: {} cells of the tune stages (s1, s1b, s2, ring, controls, edge), {} of stage 3; distinct fill sets (hash of the `fp_in` series) among the tune cells: {}; distinct `canon` strings (the same trial counted once): {}. Label: «best of ≤ 3 carried, selected from {n_tune_cells} tune cells (distinct fill sets: {})».\n",
         a.trials,
         n_tune_cells,
         cells.defs.iter().filter(|d| d.stage == "s3").count(),

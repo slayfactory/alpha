@@ -1,0 +1,4 @@
+edge_cell	stored_cell	rows	equal_rows	differing_columns	S_edge	S_stored
+edge:0	s2:3916	12	10	net_bps_fill: 2 rows, max abs diff 2.84e-14	7.2814	7.2814
+edge:30	s2:3917	12	10	net_bps_fill: 2 rows, max abs diff 1.42e-14	3.8898	3.8898
+edge:60	s2:3941	12	8	net_bps_fill: 4 rows, max abs diff 2.84e-14	6.9845	6.9845

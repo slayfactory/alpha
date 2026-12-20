@@ -1,0 +1,9 @@
+axis	unit	beats	clears_band	word	best_at_top_of_new_range	best_new_level	band
+E1	burst window W, seconds	3 of 3	0 of 3	inside the band	yes	s2:3916:240:+2.28 · s2:3917:240:+2.64 · s2:3941:240:+2.41	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+E11	known wicks needed to arm (count)	3 of 3	3 of 3	yes	one level	s2:3916:0:+11.63 · s2:3917:0:+12.12 · s2:3941:0:+12.43	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+E12	arming window, minutes	3 of 3	3 of 3	yes	yes	s2:3916:4320:+7.81 · s2:3917:4320:+7.87 · s2:3941:4320:+7.58	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+K2	factor f on the exit-centre gain (memory 1/(f·kg) seconds, f = 1 is the base's own centre)	3 of 3	3 of 3	yes	one level	s2:3916:0.25:+6.43 · s2:3917:0.25:+7.58 · s2:3941:0.25:+5.83	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+K3	innovation clip, in sigma	3 of 3	0 of 3	inside the band	one level	s2:3916:2:+3.12 · s2:3917:2:+4.77 · s2:3941:2:+2.73	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+K4	sigma window NW, seconds	2 of 3	0 of 3	partly	yes	s2:3916:7200:+1.95 · s2:3917:7200:-1.22 · s2:3941:7200:+1.43	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+K5	sigma floor, share of the price	3 of 3	0 of 3	inside the band	yes	s2:3916:0.00005:+0.03 · s2:3917:0.00005:+0.03 · s2:3941:0.00005:+0.03	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55
+E6	ladder scale (a factor on every rung multiple)	0 of 3	0 of 3	no	one level	s2:3916:0.25:-2.04 · s2:3917:0.25:-1.58 · s2:3941:0.25:-2.19	s2:3916:3.46 · s2:3917:7.12 · s2:3941:3.55

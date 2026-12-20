@@ -4,7 +4,7 @@ use super::axes::{
     control_cells, control_levels, profile_cells, stage1_cells, Axes, Centre, B0, E1, E2, E4,
     N_AXES,
 };
-use super::axes::{read_centre, write_cells, E9, K1};
+use super::axes::{read_centre, write_cells, E11, E9, K1, K2};
 use super::book::{
     block_levels, block_of, block_peaks, block_row, coin3, coin3_line, pack_ev, Block, BlockIn,
     LotAgg, PosRec, DAY_MS,
@@ -12,12 +12,14 @@ use super::book::{
 use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, CoinCp, GroupArrays,
 };
-use super::stages::{fine_levels, neigh_cells, region_cells, ring_cells, subset_file};
+use super::stages::{
+    edge_cells, fine_levels, neigh_cells, parse_levels, region_cells, ring_cells, subset_file,
+};
 use super::{generate, GenArgs};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
 use crate::wickentry::filter::filter_from_y_fp;
 use crate::wickentry::io::{CoinCtx, Win};
-use crate::wickentry::run::{parse_base, run_phase_ext, Config, Prof, TapeWin, LAT, T0_MS};
+use crate::wickentry::run::{arm_of, parse_base, run_phase_ext, Config, Prof, TapeWin, LAT, T0_MS};
 use crate::wickentry::NH;
 use crate::wickwalk::calmonth::{span_row, Lot, Pos, Span};
 use std::cell::OnceCell;
@@ -799,6 +801,72 @@ fn region_ring_neigh_and_subset_round_trip_through_a_cell_file() {
 }
 
 #[test]
+fn edge_cells_move_one_axis_past_the_list_and_cross_the_pair() {
+    let ax = axes();
+    let s1 = stage1_cells(&ax).unwrap();
+    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
+    let f1 = tmp("edge-s1.tsv");
+    write_cells(&f1, &s1, &ax).unwrap();
+    let (c, _) = read_centre(&ax, &f1, cen.id).unwrap();
+    let lv = parse_levels("E1=150,180,240; E11=0 ;K2=0.25;K5=0.00005;K4=5400,7200").unwrap();
+    assert_eq!(lv.len(), 5);
+    assert!(parse_levels("B0=r3").is_err() && parse_levels("E1=a").is_err());
+    assert!(parse_levels("E1=1;E1=2").is_err() && parse_levels("").is_err());
+    let rows = edge_cells(&ax, &c, &lv, Some((E1, E11)), "edge:s2:x", 500).unwrap();
+    // the centre, 3 + 1 + 1 + 1 + 2 single cells, the 3 x 1 pair
+    assert_eq!(rows.len(), 1 + 8 + 3, "{}", rows.len());
+    assert_eq!(rows[0].id, 500);
+    assert_eq!(rows[0].base, cen.base, "row 0 is the centre itself");
+    for r in &rows {
+        assert!(parse_base(&r.base).unwrap().extras().np);
+        assert_eq!(r.group, "edge:s2:x");
+    }
+    // a single-axis cell differs from the centre in that axis' text only; E11 = 0 carries `:0` as the wick count
+    let k0 = rows.iter().find(|r| r.base.contains(":0;np=1")).unwrap();
+    assert!(k0.base.contains("r2:") && k0.ov.iter().any(|(a, t)| *a == E11 && t == "0"));
+    let e1 = rows
+        .iter()
+        .find(|r| r.base.starts_with("r2:240:") && r.ov.len() == 1)
+        .unwrap();
+    assert_ne!(e1.base, cen.base);
+    let pair = rows
+        .iter()
+        .filter(|r| r.ov.iter().any(|(a, _)| *a == E1) && r.ov.iter().any(|(a, _)| *a == E11))
+        .count();
+    assert_eq!(pair, 3);
+    // the file round-trips: an edge cell read back as a centre keeps the off-list value
+    let f2 = tmp("edge-out.tsv");
+    write_cells(&f2, &rows, &ax).unwrap();
+    let (back, _) = read_centre(&ax, &f2, e1.id).unwrap();
+    assert!(back.ov.iter().any(|(a, t)| *a == E1 && t == "240"));
+    // K2 f = 0.25 turns into the exit-centre memory 1 / (f kg) seconds; K4 5400 stays under the 7200 s cap
+    assert!(rows.iter().any(|r| r.base.contains("taux=")
+        && !r.base.contains("taux=0;")
+        && r.ov.iter().any(|(a, t)| *a == K2 && t == "0.25")));
+    assert!(parse_levels("K4=7201")
+        .and_then(|l| edge_cells(&ax, &c, &l, None, "g", 0))
+        .is_err());
+    // an R3 centre: E1 is inert, the cells that hold it are left out
+    let r3 = s1.iter().find(|c| c.base.starts_with("r3:")).unwrap();
+    write_cells(&f1, &s1, &ax).unwrap();
+    let (c3, _) = read_centre(&ax, &f1, r3.id).unwrap();
+    let rows3 = edge_cells(&ax, &c3, &lv, Some((E1, E11)), "edge:s2:y", 0).unwrap();
+    assert_eq!(rows3.len(), 1 + 5, "{}", rows3.len());
+    for f in [f1, f2] {
+        let _ = std::fs::remove_file(f);
+    }
+}
+
+#[test]
+fn an_arm_of_zero_wicks_parses_and_a_negative_one_does_not() {
+    let b = parse_base("r2:75:2.5:a0.275@2:10:1:1:2880:0").unwrap();
+    assert_eq!(arm_of(&b), (2880, 0));
+    assert!(parse_base("r3:0.33:0:1:0:1440:0").is_ok());
+    assert!(parse_base("r3:0.33:0:1:0:1440:-1").is_err());
+    assert!(parse_base("r3:0.33:0:1:0:0:1").is_err());
+}
+
+#[test]
 fn the_default_groups_are_stage_qualified() {
     let ax_path = std::path::Path::new("kb/task/TK-1125/retune/axes.tsv");
     let out = tmp("prof.tsv");
@@ -815,6 +883,8 @@ fn the_default_groups_are_stage_qualified() {
         region: None,
         centre_stage: None,
         ids: None,
+        levels: None,
+        pair: None,
     })
     .unwrap();
     assert_eq!(n, 83);

@@ -262,6 +262,98 @@ pub fn ring_cells(
     numbered(rows, first_id)
 }
 
+/// The value lists of `--levels`: `E1=150,180,240;E11=0;K5=0.00005` (axis = value texts that the base string carries; every text is a number, B0 is not an axis of it).
+pub fn parse_levels(spec: &str) -> Result<Vec<(usize, Vec<String>)>> {
+    let mut out: Vec<(usize, Vec<String>)> = Vec::new();
+    for part in spec.split(';').map(str::trim).filter(|x| !x.is_empty()) {
+        let (name, vals) = part
+            .split_once('=')
+            .ok_or_else(|| anyhow!("levels {part:?}: `AXIS=v1,v2,…`"))?;
+        let a = parse_axes(name)?
+            .first()
+            .copied()
+            .ok_or_else(|| anyhow!("levels {part:?}: no axis"))?;
+        if a == B0 {
+            bail!("levels: B0 has no numeric level");
+        }
+        if out.iter().any(|(x, _)| *x == a) {
+            bail!("levels: axis {name} twice");
+        }
+        let v: Vec<String> = vals
+            .split(',')
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+            .collect();
+        if v.is_empty() || v.iter().any(|t| t.parse::<f64>().is_err()) {
+            bail!("levels {part:?}: numbers only");
+        }
+        out.push((a, v));
+    }
+    if out.is_empty() {
+        bail!("levels: nothing to vary");
+    }
+    Ok(out)
+}
+
+/// Run F (TK-1125): the cells that move ONE axis of a centre to a value BEYOND the stage-1 list (or anywhere the caller names), the other axes at the centre's own values (its finer values kept).
+/// Row 0 is the centre itself (the equality control: its book rows must equal the stored ones), then every (axis, value) of `levels` in the order given, then for `pair = (a, b)` the cross product of the
+/// NEW values of both axes (the single-axis cells are not repeated). The axes E1 / E2 / E4 are inert under an R3 centre and left out there (a pair that holds one of them is left out too).
+pub fn edge_cells(
+    ax: &Axes,
+    cand: &Centre,
+    levels: &[(usize, Vec<String>)],
+    pair: Option<(usize, usize)>,
+    group: &str,
+    first_id: u32,
+) -> Result<Vec<CellRow>> {
+    let c = cand.clone();
+    let r3 = ax.value(B0, lvl(&c.lv, B0)).is_ok_and(|v| v == "r3");
+    let inert = |a: usize| r3 && [E1, E2, E4].contains(&a);
+    let values_of = |a: usize| -> Result<&Vec<String>> {
+        levels
+            .iter()
+            .find(|(x, _)| *x == a)
+            .map(|(_, v)| v)
+            .ok_or_else(|| anyhow!("pair: axis {} is not in the levels", nm(a)))
+    };
+    // the centre with some axes moved to the value texts
+    let with = |moves: &[(usize, &str)]| -> Result<CellRow> {
+        let mut lv = c.lv;
+        let mut ov: Vec<(usize, String)> =
+            c.ov.iter()
+                .filter(|(x, _)| !moves.iter().any(|(a, _)| a == x))
+                .cloned()
+                .collect();
+        for &(a, t) in moves {
+            set_lvl(&mut lv, a, nearest_level(ax, a, t, lvl(&c.lv, a)));
+            ov.push((a, t.to_string()));
+        }
+        make(ax, &lv, &ov, group)
+    };
+    let mut rows: Vec<CellRow> = vec![make(ax, &c.lv, &c.ov, group)?];
+    for (a, vals) in levels {
+        if inert(*a) {
+            continue;
+        }
+        for t in vals {
+            rows.push(with(&[(*a, t.as_str())])?);
+        }
+    }
+    if let Some((a, b)) = pair {
+        if a == b {
+            bail!("pair: two different axes");
+        }
+        if !inert(a) && !inert(b) {
+            for ta in values_of(a)? {
+                for tb in values_of(b)? {
+                    rows.push(with(&[(a, ta.as_str()), (b, tb.as_str())])?);
+                }
+            }
+        }
+    }
+    numbered(rows, first_id)
+}
+
 /// The distinct values of the `vary` axes among the cells of one group of a cell file, in value order (numeric when the axis is numeric, else by level).
 fn region_values(
     ax: &Axes,

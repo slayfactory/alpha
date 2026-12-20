@@ -244,3 +244,106 @@ So (b) was the only bar between the best R1 blocks and the 90 % line: 74 / 140 /
 **Not done:** stage 3 and the check months (the order); the ring of any candidate beyond the first three (the registered continuation to 10 candidates is not run: all three rings are positive, so nothing asks for it); the label reading of (a), (c), (d), (e), (h), the 90 % block and the spike bar; the leave-one-month-out (reducer only, § 6.4) was not read for these centres; no critic / verifier record.
 
 **Code and files:** `tools/p42/tk1125/retune/run_e.sh` (reducer twice), `ring_e.py` (glue over the reducer's stored columns: rings, (b)-removed, months); tables `result/run-e/` (`run-e.md` holds all of them, `rings.tsv`, `b-removed.tsv`, `months.tsv`, `cells-scored-ring-centres-controls.{registered,label}.tsv`, `{registered,label}/retune-report.md` + `rings-to-run.tsv`, `calmonth-finalists.tsv` (label reading), `cells-ring-e.tsv`, `run.json`, `wall.txt`).
+
+## Run F (executor F, 20.12.2026, branch `t3/tk1125-retune-run-f` = run E @ 2e8cd2067; tune months only, Feb – Jul NOT read, no stage 3)
+
+Owner words: «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · «Я говорил тестить другие окна». Rule: В-350 (a bar «ours» and «not checked» may only label). Question: the carried centres of run E sit where our own lists end (turbo-critic audit § 2: E1, E11, E12, K2, K3, K4, K5, E6 on R2); is a value BEYOND the list end better?
+
+**Result (измерено, tune months; a tune score of cells picked among 44 837 distinct strings on the same months: a direction, not a result):**
+- **Three levels beat their centre by more than the centre's own phase band in 3 of 3 centres: E11 = 0 (no known-wick arming: S +11.6 / +12.1 / +12.4), E12 = 4 320 min (+7.8 / +7.9 / +7.6), K2 f = 0.25 (+6.4 / +7.6 / +5.8; refused by bar (d) in 3 of 3).** E1 (150 / 180 / 240 s) and K3 (2 sigma) rise in 3 of 3 but inside the band (+0.8 … +4.8 against a band of 3.5 / 7.1 / 3.6), K4 (5 400 / 7 200 s) in 2 of 3 (+0.3 … +2.0; −1.6 / −1.2 at `s2:3917`); K5 is flat (+0.03; 0.08 % is −0.3 … −0.4); E6 = 0.25 is worse in 3 of 3 (−1.6 … −2.2). The question per axis is in the table «Does the best value move past the old end».
+- **Of the three axes where the centres really sit AT a list end, one moves:** E12 (top end 2 880 min → 4 320 min better, 5 760 min lower: an interior optimum of the new range); K5 (top end 0.0004: 0.0008 is worse, the lower side is flat) and E6 (bottom end 0.5: 0.25 is worse) do not. The other five axes (E1, E11, K2, K3, K4) have the centres INSIDE their lists, so their new levels are jumps to the far side, not steps from a boundary.
+- **E11 = 0 doubles S and adds positions (607 / 524 / 597 → 1 024 / 874 / 1 009, +69 / +67 / +69 %).** October, November and Dec 1 – 18 all rise (`s2:3916`: 24.0 / 9.0 / 15.6 → 39.3 / 22.5 / 19.8 % of D0); the lowest block (November) keeps +838 of its +1 343 $ with its 3 best coins taken out. The same holds for E12 = 4 320 min (+437 of +812 $). K2 = 0.25 (+188 of +1 035 $), K3 = 2 (+91 of +686 $) and K4 = 7 200 s (−158 of +283 $) keep little without their 3 best coins.
+- **E1 × E11 at the new ends: no pair beats E11 = 0 alone** (S 11.3 … 18.6 against 18.9 / 16.0 / 19.4 alone; −0.4 … −1.9): the window does not add to the loosened arming.
+- **Labels (b), (c), (h) would remove 0 of the 48 new cells (0 of 32 850 positions, 0 of 290 817 $ summed over alternatives; lowest pos/30 d among them 127 against the bar 100); (a) and (e) 0; (d) rejects 3 of 48** (K2 = 0.25, 1 640 positions, 20 816 $): their end-of-tape exits are 1.8 – 2.1 % of fills and 13.2 – 14.4 % of |net| and lose 926 – 967 $. Admitted 45 of 48 in both readings. Reducer: carried 0 registered / 3 label, the three centres of run E, unchanged (the `edge` stage is not read by the selection).
+- **The re-run centres equal their stored rows:** S 7.2814 / 3.8898 / 6.9845 as stored; book rows byte-equal in 28 of 36 (part × block); the other 8 differ in the last digits of `net_bps_fill` only (max |Δ| 2.84e-14 bps, a float summation order); every money, fill, position column is equal. The 44 798 earlier rows of `cells-scored.tsv` are byte-equal to run E's (md5 b340c20f… registered, dc757864… label).
+
+### Chronicle and cells (before the run)
+- **Amendment `L-1044`** (kind amend, linked to PS-1432, L-1043, L-1041, TK-1125), recorded 20.12.2026 19:48 (GMT+4), the run queued 19:49:31: the new levels **decided AFTER reading the stage tables and the audit (post hoc, said in the entry)**; the levels with units in words, where the centres sit; the «Drop basis» table of (b), (c), (h) (labels), (a), (d), (e) (reject), with the counts of run E; the K4 warm-up statement; the trial count (+48); caveats. The K5 level 0.0008 (0.08 %) is an addition of the executor: the centres sit at the TOP end of K5 and the order names only the lower side (0.005 %).
+- **Cells:** `alpha-wickentry retune gen --kind edge --centre s2/cells.tsv:<id> --levels 'E1=150,180,240;E11=0;E12=4320,5760;K2=0.25;K3=2;K4=5400,7200;K5=0.00005,0.0008;E6=0.25' --pair E1,E11 --first-id 0 / 30 / 60` (`run_f.sh gen`): per centre 1 re-run of the centre + 13 one-axis cells + 3 pair cells = 17, **51 cells (48 new trials)**; group `edge:s2:<id>`; `cells-edge.tsv` sha256 d2c3645866eb0f8412589224671984db0a6ebe3a21c407b243905a0e1c9488a3 (equal to `edge/cells.tsv` on srv); axes.tsv sha256 d490fe25… unchanged; `alpha-wickentry` md5 7d1c470bef522819fde5d34cfb8f9299 (rebuilt from this branch), the reducer `alpha-wick` md5 821b8fe97c9f55e6a6356ff188f0cc0d.
+- **E11 = 0 in code:** one condition in `parse_arm` (`src/wickentry/run.rs`: a wick count `k < 0` is refused, 0 is accepted); `sel_mask` already counts `known wicks in the window >= k`, so k = 0 arms a second by the hour rank alone. The window builder's own «≥ 5 earlier known wicks» rule stays: the windows are the same 4 190 as in run E; only the arming inside them changes. E12 is not read at k = 0 (no cell was run to show it).
+- **K4 warm-up effect:** the tape slice starts WARM = 7 200 s before the window start and the filter runs from its start, so NW ≤ 7 200 s is a full window at every armed second (NW = 7 200 s exactly at the window start; the code cap is 7 200 s): nothing is cut at 5 400 / 7 200 s. A longer window carries the wick's own aftermath into sigma (догадка for the positions: 607 → 754 / 809 at 5 400 / 7 200 s).
+- **Run (srv, unit `tk1125-retune-edge`, `flock /data/p42-engine.lock`, `MemoryMax=40G`, 8 threads, 4 phases × 3 tune blocks):** wall **201.9 s** (Oct 83.2, Nov 77.5, Dec 41.0), 51 cells, 204 cell-parts, 612 rows, RSS peak 2.83 GB, 0.76 cells·months/s; 4 windows dropped at the Nov 30 tape end (as in run E). Against run E's 116.2 s for 57 cells: 1.74× the wall, 1.94× per cell. **Slow: srv load 13 – 14 on 8 cores during the run (my own `alpha-wick` release build and another run), and the cell thread-seconds are 798 against 310 (long burst windows E1, NW up to 7 200 s, E11 = 0 arms every second of a window); the share of each is not measured («не посчитано»).** Outputs `/data/tk1125/retune-f/edge/` (`book.tsv`, `cells.tsv`, `coin3.tsv`, `run.json`).
+- **Reducer** (`run_f.sh reduce`): `alpha-wick retune-report` on `ctrl + s1 + s1b + s2 + s2r3 + ring + edge`, `--finalist-stage edge` (new: calendar-month tables for every edge cell), twice (`--min-pos-per30 100` 26.6 s, `0` 24.6 s); 44 849 cells = 44 798 + 51, distinct canon strings 44 837 (+48), distinct fill sets 41 445 (+48). Outputs `/data/tk1125/retune-f/{registered,label,tables}/`.
+
+### S of every level (registered reading; S is the same in the label reading; dS in brackets; the three centres are one lattice cluster; `result/run-f/cells-edge-scored.tsv`)
+
+| axis (unit) | level | where the centres sit | S `s2:3916` | S `s2:3917` | S `s2:3941` | positions, 3 tune months | bars that reject |
+|---|---|---|---|---|---|---|---|
+| E1 (seconds) | **75 (centre)** | inside (list 5…120) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 150 | | 8.11 (+0.83) | 5.29 (+1.40) | 7.81 (+0.82) | 517 / 454 / 508 | none |
+| | 180 | | 8.84 (+1.56) | 5.61 (+1.72) | 8.59 (+1.60) | 496 / 437 / 489 | none |
+| | 240 | | 9.56 (+2.28) | 6.53 (+2.64) | 9.40 (+2.41) | 465 / 411 / 457 | none |
+| E11 (wicks) | **2 (centre)** | inside (1…3) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 0 | | 18.91 (+11.63) | 16.01 (+12.12) | 19.41 (+12.43) | 1024 / 874 / 1009 | none |
+| E12 (minutes) | **2 880 (centre)** | TOP end (360…2 880) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 4320 | | 15.10 (+7.81) | 11.76 (+7.87) | 14.57 (+7.58) | 702 / 607 / 690 | none |
+| | 5760 | | 11.95 (+4.67) | 10.22 (+6.33) | 11.89 (+4.91) | 736 / 636 / 724 | none |
+| K2 (f) | **1 (centre)** | inside (0.5…2) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 0.25 | | 13.71 (+6.43) | 11.47 (+7.58) | 12.82 (+5.83) | 574 / 500 / 566 | (d) |
+| K3 (sigma) | **5 (centre)** | inside (2.5…6) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 2 | | 10.41 (+3.12) | 8.66 (+4.77) | 9.71 (+2.73) | 552 / 478 / 544 | none |
+| K4 (seconds) | **1 800 (centre)** | inside (600…3 600) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 5400 | | 7.76 (+0.48) | 2.32 (-1.57) | 7.32 (+0.34) | 754 / 662 / 739 | none |
+| | 7200 | | 9.23 (+1.95) | 2.67 (-1.22) | 8.41 (+1.43) | 809 / 702 / 794 | none |
+| K5 (share of price) | **0.0004 (centre)** | TOP end (0.0001…0.0004) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 0.00005 | | 7.32 (+0.03) | 3.92 (+0.03) | 7.02 (+0.03) | 608 / 526 / 598 | none |
+| | 0.0008 | | 6.87 (-0.41) | 3.60 (-0.29) | 6.58 (-0.41) | 606 / 522 / 596 | none |
+| E6 (factor) | **0.5 (centre)** | BOTTOM end (0.5…2) | 7.28 | 3.89 | 6.98 | 607 / 524 / 597 | — |
+| | 0.25 | | 5.24 (-2.04) | 2.31 (-1.58) | 4.79 (-2.19) | 1100 / 958 / 1084 | none |
+
+### Calendar months of `s2:3916` at each level (positions · % of D0 = 10 000 $ · realised drawdown % of D0 · win rate % · longest loss run; median over the 4 phases; Dec 1 – 18 is 18 days; the other two centres in `result/run-f/run-f.md`)
+
+| axis | level | S | October | November | Dec 1 – 18 |
+|---|---|---|---|---|---|
+| — | **centre** | 7.28 | 288 · 24.02 · 4.07 · 79.1 · 3 | 188 · 9.01 · 3.65 · 72.8 · 4 | 130 · 15.61 · 2.67 · 72.8 · 2 |
+| E1 | 150 s | 8.11 | 244 · 24.15 · 3.69 · 80.6 · 3 | 166 · 10.18 · 2.55 · 74.3 · 4 | 108 · 10.43 · 2.82 · 72.2 · 2 |
+| E1 | 180 s | 8.84 | 232 · 23.64 · 3.69 · 81.1 · 3 | 158 · 10.17 · 2.56 · 74.4 · 4 | 105 · 10.53 · 2.82 · 72.0 · 2 |
+| E1 | 240 s | 9.56 | 216 · 23.72 · 3.33 · 81.9 · 2 | 152 · 10.67 · 3.75 · 76.1 · 4 | 98 · 11.31 · 1.52 · 75.0 · 2 |
+| E11 | 0 wicks | 18.91 | 446 · 39.32 · 4.59 · 77.5 · 6 | 348 · 22.45 · 5.44 · 75.4 · 4 | 226 · 19.82 · 4.68 · 73.1 · 3 |
+| E12 | 4320 min | 15.10 | 322 · 29.18 · 4.07 · 80.0 · 3 | 233 · 17.13 · 3.77 · 73.8 · 4 | 146 · 17.13 · 2.67 · 72.8 · 2 |
+| E12 | 5760 min | 11.95 | 326 · 31.32 · 4.07 · 80.2 · 3 | 256 · 14.74 · 5.44 · 72.9 · 5 | 154 · 15.28 · 4.26 · 72.7 · 2 |
+| K2 | f = 0.25 | 13.71 | 268 · 31.52 · 5.72 · 79.8 · 4 | 179 · 19.37 · 5.29 · 73.2 · 4 | 126 · 20.20 · 3.89 · 78.3 · 2 |
+| K3 | 2 sigma | 10.41 | 260 · 28.92 · 3.97 · 80.0 · 4 | 172 · 15.87 · 3.47 · 76.3 · 3 | 124 · 17.59 · 2.98 · 75.3 · 2 |
+| K4 | 5400 s | 7.76 | 352 · 33.01 · 7.73 · 78.6 · 4 | 241 · 12.01 · 4.26 · 75.6 · 4 | 167 · 9.36 · 5.54 · 72.4 · 4 |
+| K4 | 7200 s | 9.23 | 382 · 35.52 · 6.58 · 78.8 · 3 | 257 · 11.84 · 4.97 · 74.8 · 4 | 170 · 10.34 · 6.76 · 73.6 · 4 |
+| K5 | 0.00005 (0.005 % of the price) | 7.32 | 289 · 24.97 · 4.07 · 79.2 · 3 | 188 · 9.04 · 3.65 · 72.8 · 4 | 130 · 15.61 · 2.67 · 72.8 · 2 |
+| K5 | 0.0008 (0.08 % of the price) | 6.87 | 286 · 23.81 · 4.13 · 79.1 · 3 | 189 · 8.74 · 3.65 · 72.9 · 4 | 130 · 15.58 · 2.67 · 72.7 · 2 |
+| E6 | 0.25 x | 5.24 | 516 · 50.28 · 6.46 · 79.6 · 4 | 334 · 7.34 · 6.74 · 70.3 · 8 | 241 · 18.53 · 7.02 · 71.2 · 4 |
+
+### Does the best value move past the old end (label, not a verdict; the rule was written before the numbers: «beats» = S above the centre's own, «clears the band» = the gain above the centre's phase band of its lowest block, 3.46 / 7.12 / 3.55 % — the only noise yardstick the book has; `result/run-f/moves.tsv`)
+
+| axis | beats the centre | clears the phase band | moves past the old end | best level at the top of the new range |
+|---|---|---|---|---|
+| E1 | 3 of 3 | 0 of 3 | **inside the band** | yes |
+| E11 | 3 of 3 | 3 of 3 | **yes** | one level |
+| E12 | 3 of 3 | 3 of 3 | **yes** | yes |
+| K2 | 3 of 3 | 3 of 3 | **yes** | one level |
+| K3 | 3 of 3 | 0 of 3 | **inside the band** | one level |
+| K4 | 2 of 3 | 0 of 3 | **partly** | yes |
+| K5 | 3 of 3 | 0 of 3 | **inside the band** | yes |
+| E6 | 0 of 3 | 0 of 3 | **no** | one level |
+
+### Labels (b), (c), (h) and the rejecting bars over the 48 new cells (`result/run-f/labels.tsv`; a cell is removed whole)
+
+| bar | cells failing | positions in them | net $ in them |
+|---|---|---|---|
+| (b) < 100 positions per 30 days in some block of some phase (ours, label) | 0 of 48 | 0 of 32 850 | 0 of 290 817 |
+| (c) net without the 3 best coins < 0 (ours, label) | 0 of 48 | 0 | 0 |
+| (h) net per 1 000 $ of mean open notional < 0.9 × the live control's (ours, label) | 0 of 48 | 0 | 0 |
+| (a) net < 0 in a block of some phase (rejects) | 0 of 48 | 0 | 0 |
+| (d) end-of-tape exits too many (ours F10 levels; rejects as ordered) | 3 of 48 (K2 = 0.25 at the three centres) | 1 640 | 20 816 |
+| (e) peak open notional above D0 (rejects) | 0 of 48 | 0 | 0 |
+
+For scale, in run E (b) alone removed 79 / 145 / 86 of the 729 cells around the three centres (4.8 / 10.0 / 5.3 % of the block's positions): the new cells sit near the centres, so none of them is that thin.
+
+### Attack on the result (the seven moves, ours; no critic record yet)
+- **What the table answers:** «does a value outside the stage-1 list give a higher tune S than the centre»; the same three tune months that chose the centres and the lists; 48 more trials added post hoc. It is not a test on new months and not a carried centre: no ring, no 729-block, no leave-one-month-out was run for any edge cell.
+- **One cluster:** the three centres are lattice neighbours (L-1043), so «3 of 3» is one finding with three names.
+- **The gain is not the same size of finding everywhere:** E11 = 0 and E12 = 4 320 clear the band and hold without the 3 best coins; K2 = 0.25, K3 = 2 and K4 = 7 200 rest mostly on the 3 best coins of November (the share of the block's net held by them 72 – 92 % against 66 / 85 / 66 % at the centres). Two axes (E1 up to 240 s, K4 up to 7 200 s) have the best level at the top of the new range again: the edge moved, not found.
+- **E11 = 0 turns the known-wick arming off inside the windows we have;** the arming rule («≥ k known wicks in the last w minutes») is our formula for the owner's notion and was never checked as a detector (audit item 5): its removal makes the strategy trade every window of a top-N coin, 69 % more positions with a higher S; whether those windows are the ones he means is not decided by a tune table.
+- **(d) is the only bar that rejects any of the new cells, and it is «ours»:** under В-350 it may only label; the order for this run keeps it rejecting, so the K2 = 0.25 cells (S 13.7 / 11.5 / 12.8, the strongest K2 level) are outside the admitted set; their end-of-tape exits lose 926 – 967 $ (13 – 14 % of |net|), so the label reading of (d) would move S down by an amount that is not computed.
+- **The wall and the load:** 201.9 s is not comparable one-to-one with run E's 116.2 s (load, cell cost).
+
+**Not done:** stage 3 and the check months (the order); a ring or a 729-block around any edge cell (the registered way to carry a new centre); the label reading of (a), (d), (e); levels between the old end and the new ones (E1 120 – 150 s, K4 3 600 – 5 400 s) and beyond them (E1 above 240 s, E12 above 5 760 min, K4 above 7 200 s: the code caps NW at 7 200 s); pairs other than E1 × E11 (E11 = 0 with K2 / K3 / E12 inert); leave-one-month-out for the edge cells; no critic / verifier record.
+
+**Code and files:** `src/wickentry/retune/stages.rs` (`edge_cells`, `parse_levels`), `mod.rs` + `src/bin/alpha-wickentry.rs` (`gen --kind edge --levels --pair`), `src/wickentry/run.rs` (`parse_arm` k = 0), `src/wickwalk/retunesel.rs` + `retunereport.rs` + `src/bin/alpha-wick.rs` (stage `edge`, `--finalist-stage`); tests `edge_cells_move_one_axis_past_the_list_and_cross_the_pair`, `an_arm_of_zero_wicks_parses_and_a_negative_one_does_not`; checks `bash tools/vps-check.sh . all retune` on the srv runner: `cargo fmt --check`, `clippy -D warnings`, lint gate, 1 612 lib tests passed, 0 failed (exit 0). Glue `tools/p42/tk1125/retune/run_f.sh` (gen, reducer twice), `edge_f.py` (tables); tables `result/run-f/` (`run-f.md` holds all of them, `cells-edge-scored.tsv`, `moves.tsv`, `labels.tsv`, `equality.tsv`, `cells-scored-edge-centres-controls.{registered,label}.tsv`, `calmonth-finalists-edge-controls.label.tsv`, `{registered,label}/retune-report.md`, `cells-edge.tsv`, `run.json`, `stdout.json`, `wall.txt`).

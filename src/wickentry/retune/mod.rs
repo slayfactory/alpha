@@ -26,7 +26,7 @@ use std::path::Path;
 /// What `alpha-wickentry retune gen` reads.
 pub struct GenArgs<'a> {
     pub axes: &'a Path,
-    /// `stage1`, `pilot`, `controls`, `profile`, `region`, `ring`, `neigh`, `subset`
+    /// `stage1`, `pilot`, `controls`, `profile`, `region`, `ring`, `edge`, `neigh`, `subset`
     pub kind: &'a str,
     pub out: &'a Path,
     /// profile: `ctrl-r3` | `ctrl-r2` | `ctrl-r2best` | `<cells.tsv>:<cell id>`; region / ring / neigh: `<cells.tsv>:<cell id>`; subset: `<cells.tsv>`
@@ -44,6 +44,10 @@ pub struct GenArgs<'a> {
     pub centre_stage: Option<&'a str>,
     /// subset: the file of ids (one per line)
     pub ids: Option<&'a Path>,
+    /// edge: the new values, `E1=150,180,240;E11=0;K5=0.00005`
+    pub levels: Option<&'a str>,
+    /// edge: the pair of axes whose new values are crossed, `E1,E11`
+    pub pair: Option<&'a str>,
 }
 
 fn need<'a>(o: Option<&'a str>, kind: &str, what: &str) -> Result<&'a str> {
@@ -103,6 +107,23 @@ pub fn generate(g: &GenArgs) -> Result<usize> {
             );
             stages::ring_cells(&ax, &cen, &vary()?, &group, g.first_id)?
         }
+        "edge" => {
+            let (file, id) = split_centre(need(g.centre, g.kind, "centre")?)?;
+            let (cen, _) = read_centre(&ax, Path::new(file), id)?;
+            let group = g.group.map_or_else(
+                || format!("edge:{}:{id}", g.centre_stage.unwrap_or("s2")),
+                str::to_string,
+            );
+            let levels = stages::parse_levels(need(g.levels, g.kind, "levels")?)?;
+            let pair = match g.pair {
+                Some(p) => match stages::parse_axes(p)?.as_slice() {
+                    [a, b] => Some((*a, *b)),
+                    _ => bail!("edge: --pair is two axes, `E1,E11`"),
+                },
+                None => None,
+            };
+            stages::edge_cells(&ax, &cen, &levels, pair, &group, g.first_id)?
+        }
         "neigh" => {
             let (file, id) = split_centre(need(g.centre, g.kind, "centre")?)?;
             let group = g
@@ -120,7 +141,7 @@ pub fn generate(g: &GenArgs) -> Result<usize> {
             return stages::subset_file(Path::new(src), &ids, g.group.unwrap_or("s3:cal"), g.out);
         }
         other => {
-            bail!("kind {other:?}: stage1, pilot, controls, profile, region, ring, neigh or subset")
+            bail!("kind {other:?}: stage1, pilot, controls, profile, region, ring, edge, neigh or subset")
         }
     };
     write_cells(g.out, &rows, &ax)?;

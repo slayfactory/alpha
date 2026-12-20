@@ -30,15 +30,15 @@ enum RetuneCmd {
     Gen {
         #[arg(long)]
         axes: PathBuf,
-        /// stage1 | pilot | controls | profile | region | ring | neigh | subset
+        /// stage1 | pilot | controls | profile | region | ring | edge | neigh | subset
         #[arg(long)]
         kind: String,
         #[arg(long)]
         out: PathBuf,
-        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
+        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / edge / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
         #[arg(long)]
         centre: Option<String>,
-        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, s3:<region>)
+        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, edge:<stage>:<id>, s3:<region>)
         #[arg(long)]
         group: Option<String>,
         #[arg(long, default_value_t = 0)]
@@ -61,6 +61,12 @@ enum RetuneCmd {
         /// subset: a file of cell ids (whitespace separated)
         #[arg(long)]
         ids: Option<PathBuf>,
+        /// edge: the new values of the axes, e.g. `E1=150,180,240;E11=0;K5=0.00005` (one axis at a time around the centre)
+        #[arg(long)]
+        levels: Option<String>,
+        /// edge: two axes whose new values are crossed, e.g. `E1,E11`
+        #[arg(long)]
+        pair: Option<String>,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -188,6 +194,8 @@ fn main() -> Result<()> {
                 region,
                 centre_stage,
                 ids,
+                levels,
+                pair,
             } => {
                 let n = generate(&GenArgs {
                     axes: &axes,
@@ -202,6 +210,8 @@ fn main() -> Result<()> {
                     region: region.as_deref(),
                     centre_stage: centre_stage.as_deref(),
                     ids: ids.as_deref(),
+                    levels: levels.as_deref(),
+                    pair: pair.as_deref(),
                 })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
