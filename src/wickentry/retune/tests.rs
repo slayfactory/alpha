@@ -1579,8 +1579,8 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         let side = if f.sd > 0.0 { "1" } else { "-1" };
         let last = sr
             .iter()
-            .filter(|r| &r[2] == ep && r[4] == side && r[3].parse::<i64>().unwrap() <= at.0)
-            .last()
+            .rev()
+            .find(|r| &r[2] == ep && r[4] == side && r[3].parse::<i64>().unwrap() <= at.0)
             .expect("an arm event before the fill");
         assert_eq!(last[5], "arm");
         // the limit order of the fill

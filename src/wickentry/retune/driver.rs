@@ -329,6 +329,7 @@ fn status6(dr: &mut Drops) -> u8 {
 
 /// The status of a cell on a window and phase: 0 ran (the fills are in `out`, sorted by `ie`, netted), 5 no armed second, 6 the arrays disagree. `dr` gets the refusal counters of the call (`drops.rs`): they are plain adds on
 /// the branches that exist and change no decision.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run_cell(
     plan: &Plan,
