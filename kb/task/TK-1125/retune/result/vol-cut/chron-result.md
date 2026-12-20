@@ -1,0 +1,9 @@
+TK-1125 volatility cut-off study, result (descriptive, no verdict, no critic record yet). Protocol PS-1433 + PS-1434, step 0 L-1052. Tune months only (Oct 1-31, Nov 1-30, Dec 1-18 2026); Feb - Jul not read; nothing dropped.
+
+Counts: 9 fixed NATR3 bins (0.18 0.25 0.35 0.5 0.71 1.0 1.5 2.0 % of the price), 44 forms (8 «>», 8 «<», 28 bands), 3 centres (run-H best, run-H rank 7, live R2 ctrl:1), window sets i and open (label words) and ii, iii, iv (tables only), 4 phases, 1 000 re-deals a centre with one permutation shared by the 4 phases, month drawdown reset to 0 each month. 135 form cells + 60 profile cells a window set; trial counter +189 distinct base strings.
+
+Result: 0 of 44 forms has Z > 0 (money saved in the worst of the 3 months) in the 4 phases, in any of the 3 centres, on class i and on the open set; best Z 0.00 (forms that throw nothing), then -0.3 ... -1.5 % of D0 per 30 days; 0 of 1 000 re-deals beaten; every label «not distinguishable at this step». His four edges, run-H best, class i, S per 30 days in % of D0 = 10 000 $ (Oct / Nov / Dec 1-18): «>0.5» -3.8 / -1.4 / +0.6; «>1» -26.3 / -9.6 / -8.1; «>1.5» -32.7 / -27.3 / -22.7; «>2» -41.6 / -30.9 / -31.1; «<0.5» -35.3 / -29.7 / -43.4. Only ctrl:1 saves money in two months («>0.5»: -3.9 / +6.2 / +6.3). The relative filters leave NATR3 >= 0.22 %, so the bins below 0.25 are empty. Profiles S-A / S-B / S-K5: all «not distinguishable, the widest level stays»; the widest level carries the most money because it takes more positions.
+
+Mechanism (mine, hypothesis): the rank and top-N filters already keep the volatile coins in absolute terms, what is thrown below 0.5 % is 16 - 39 positions a month with net +397 / +140 / -35 $ (run-H best, class i). Not tested: another candle / period for his NATR (question to him open), Feb - Jul.
+
+Files: kb/task/TK-1125/retune/result/vol-cut/README.md and its tables-* and scan/ directories.

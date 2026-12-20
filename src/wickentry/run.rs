@@ -98,7 +98,7 @@ pub struct ExBase {
     pub ex: Extras,
 }
 
-/// The axes of the retune (TK-1125) that the stored engines hold as constants: the 1-s filter (`fp`: gain `kg`, clip `cl`, sigma window `nw`, sigma floor `sf`), the exit-centre memory `taux` in seconds (K2; 0 = the live centre of the filter), the top-N coins of the hour rank (`topn`), the range gate in sigma (`rg`), the depth gate of the R2 / R3 bases (`dmax` units, 0 = off: the share gate AND depth), the ladder (`LAD_WIDE` from rung `lk`, `ln` rungs, every multiple times `ls`).
+/// The axes of the retune (TK-1125) that the stored engines hold as constants: the 1-s filter (`fp`: gain `kg`, clip `cl`, sigma window `nw`, sigma floor `sf`), the exit-centre memory `taux` in seconds (K2; 0 = the live centre of the filter), the top-N coins of the hour rank (`topn`), the range gate in sigma (`rg`, 0 = off), the depth gate of the R2 / R3 bases (`dmax` units, 0 = off: the share gate AND depth), the ladder (`LAD_WIDE` from rung `lk`, `ln` rungs, every multiple times `ls`).
 /// `Extras::LIVE` is the stored engine: with it every number is the one the constants gave.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Extras {
@@ -112,6 +112,11 @@ pub struct Extras {
     pub ln: usize,
     /// `np=1`: the one-position accounting of the `onepos` walker applied to the fills of a window (`engine::net_one_position`): an opposite-side fill reduces the position by its oldest lot at its own price (`how` 21). Off: every fill keeps its own exit (the stored engines).
     pub np: bool,
+    /// TK-1125 volatility cut-off study (the owner's «какой натр лучше работает»): a second is armed only if the coin's NATR at that second (% of the price, `natr` over `nsrc` hours of one-minute candles) is above `nlo` and below `nhi`; 0 = no bound
+    pub nlo: f64,
+    pub nhi: f64,
+    /// the NATR series the bounds read: 3 = the stored 180 candles (`natr/`), 24 = 1 440 candles (`natr24/`)
+    pub nsrc: u8,
 }
 
 impl Extras {
@@ -125,7 +130,15 @@ impl Extras {
         lk: 0,
         ln: LAD.len(),
         np: false,
+        nlo: 0.0,
+        nhi: 0.0,
+        nsrc: 3,
     };
+
+    /// Whether the cell cuts seconds by the coin's NATR.
+    pub fn natr_cut(&self) -> bool {
+        self.nlo > 0.0 || self.nhi > 0.0
+    }
 
     /// The ladder multiples of the burst unit.
     pub fn ladder(&self) -> Vec<f64> {
@@ -186,7 +199,12 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             "topn" => ex.topn = v.parse()?,
-            "rg" => ex.rg = pos_f(k, v.parse()?)?,
+            "rg" => {
+                ex.rg = v.parse()?;
+                if ex.rg.is_nan() || ex.rg < 0.0 {
+                    bail!("extras rg: sigma units, 0 = the gate is off (every armed second with a known sigma)");
+                }
+            }
             "dmax" => {
                 ex.dmax = v.parse()?;
                 if ex.dmax.is_nan() || ex.dmax < 0.0 {
@@ -203,7 +221,27 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     _ => bail!("extras np: 0 or 1"),
                 }
             }
-            _ => bail!("extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np"),
+            "nlo" | "nhi" => {
+                let x: f64 = v.parse()?;
+                if !x.is_finite() || x < 0.0 {
+                    bail!("extras {k}: the NATR bound in % of the price, 0 = no bound");
+                }
+                if k == "nlo" {
+                    ex.nlo = x;
+                } else {
+                    ex.nhi = x;
+                }
+            }
+            "nsrc" => {
+                ex.nsrc = match v {
+                    "3" => 3,
+                    "24" => 24,
+                    _ => bail!("extras nsrc: 3 (180 candles) or 24 (1 440 candles)"),
+                }
+            }
+            _ => bail!(
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc"
+            ),
         }
     }
     if ex.fp.kg > 1.0 {
@@ -214,6 +252,9 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     if ex.topn < 1 {
         bail!("extras topn: at least 1");
+    }
+    if ex.nlo > 0.0 && ex.nhi > 0.0 && ex.nlo >= ex.nhi {
+        bail!("extras nlo / nhi: the lower bound must be below the upper");
     }
     if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
         bail!(
@@ -264,6 +305,15 @@ fn extras_suffix(e: &Extras) -> String {
     if e.np != l.np {
         s.push_str(&format!(";np={}", u8::from(e.np)));
     }
+    if e.nlo.to_bits() != l.nlo.to_bits() {
+        s.push_str(&format!(";nlo={}", e.nlo));
+    }
+    if e.nhi.to_bits() != l.nhi.to_bits() {
+        s.push_str(&format!(";nhi={}", e.nhi));
+    }
+    if e.nsrc != l.nsrc {
+        s.push_str(&format!(";nsrc={}", e.nsrc));
+    }
     s
 }
 
@@ -294,6 +344,34 @@ pub fn parse_base(s: &str) -> Result<Base> {
     } else {
         Ok(Base::Ex(Box::new(ExBase { inner, ex })))
     }
+}
+
+/// [`parse_base`] for the engines that do not read the NATR cut (the plain `run`, the traced run): a base with `nlo`, `nhi` or `nsrc` is refused there, so a cut is never silently ignored.
+pub fn parse_plain_base(s: &str) -> Result<Base> {
+    let b = parse_base(s)?;
+    let e = b.extras();
+    if e.natr_cut() || e.nsrc != Extras::LIVE.nsrc {
+        bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
+    }
+    Ok(b)
+}
+
+/// TK-1125: the seconds `lo..hi` of the grid that starts at `w0` whose coin NATR (the minute series `natr`, a fraction of the price) lies strictly above `nlo` and strictly below `nhi` percent (0 = no bound); false elsewhere and wherever the NATR is unknown (NaN: no cut-off can say it is inside).
+pub fn natr_band_mask(
+    natr: &[f32],
+    w0: i64,
+    lo: usize,
+    hi: usize,
+    ns1: usize,
+    nlo: f64,
+    nhi: f64,
+) -> Vec<bool> {
+    let mut m = vec![false; ns1];
+    for (s, slot) in m.iter_mut().enumerate().take(hi.min(ns1)).skip(lo) {
+        let v = natr_at(natr, w0, i64::try_from(s).unwrap_or(0)) * 100.0;
+        *slot = v.is_finite() && (nlo <= 0.0 || v > nlo) && (nhi <= 0.0 || v < nhi);
+    }
+    m
 }
 
 fn parse_core(s: &str) -> Result<Base> {

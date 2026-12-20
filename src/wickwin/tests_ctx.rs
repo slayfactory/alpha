@@ -75,6 +75,8 @@ fn opts(f: &(PathBuf, PathBuf, PathBuf, PathBuf), only: &[&str]) -> CtxOpts {
         only: only.iter().map(ToString::to_string).collect(),
         threads: 2,
         out: f.3.clone(),
+        natr_look: crate::wickfit::LOOK,
+        natr_dir: "natr".to_string(),
     }
 }
 

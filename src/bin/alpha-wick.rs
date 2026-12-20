@@ -40,7 +40,7 @@
 
 use alpha::wickentry::filter::FilterParams;
 use alpha::wickentry::msgs::write_report;
-use alpha::wickentry::run::{parse_base, run_traced, Month};
+use alpha::wickentry::run::{parse_plain_base, run_traced, Month};
 use alpha::wickfit::regime::grid_named;
 use alpha::wickwalk::agg::run_agg;
 use alpha::wickwalk::audit;
@@ -1561,7 +1561,7 @@ fn main() -> Result<()> {
         } => {
             let bs = bases
                 .iter()
-                .map(|b| parse_base(b))
+                .map(|b| parse_plain_base(b))
                 .collect::<Result<Vec<_>>>()?;
             let parts = run_traced(
                 &ctx,

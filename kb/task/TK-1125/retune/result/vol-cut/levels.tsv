@@ -1,0 +1,70 @@
+centre	axis	level	cell	note
+hbest	centre	-	1000	/data/tk1125/retune-h/cells-joint.tsv:2
+hbest	S-A	5	1011	
+hbest	S-A	10	1012	
+hbest	S-A	15	1013	
+hbest	S-A	20	1014	
+hbest	S-A	25	1000	same base as cell 1000
+hbest	S-A	30	1016	
+hbest	S-A	40	1017	
+hbest	S-A	60	1018	
+hbest	S-A	1000	1019	
+hbest	S-B	0	1021	
+hbest	S-B	1	1022	
+hbest	S-B	1.25	1023	
+hbest	S-B	1.5	1024	
+hbest	S-B	1.75	1000	same base as cell 1000
+hbest	S-B	2	1026	
+hbest	S-B	2.5	1027	
+hbest	S-B	3	1028	
+hbest	S-B	4	1029	
+hbest	S-K5	0.0001	1031	
+hbest	S-K5	0.0002	1032	
+hbest	S-K5	0.0004	1000	same base as cell 1000
+hbest	S-K5	0.0008	1034	
+hr7	centre	-	2000	/data/tk1125/retune-h/cells-joint.tsv:18
+hr7	S-A	5	2011	
+hr7	S-A	10	2012	
+hr7	S-A	15	2013	
+hr7	S-A	20	2014	
+hr7	S-A	25	2000	same base as cell 2000
+hr7	S-A	30	2016	
+hr7	S-A	40	2017	
+hr7	S-A	60	2018	
+hr7	S-A	1000	2019	
+hr7	S-B	0	2021	
+hr7	S-B	1	2022	
+hr7	S-B	1.25	2023	
+hr7	S-B	1.5	2024	
+hr7	S-B	1.75	2000	same base as cell 2000
+hr7	S-B	2	2026	
+hr7	S-B	2.5	2027	
+hr7	S-B	3	2028	
+hr7	S-B	4	2029	
+hr7	S-K5	0.0001	2031	
+hr7	S-K5	0.0002	2032	
+hr7	S-K5	0.0004	2000	same base as cell 2000
+hr7	S-K5	0.0008	2034	
+ctrl1	centre	-	3000	/data/tk1125/retune/ctrl/cells.tsv:1
+ctrl1	S-A	5	3011	
+ctrl1	S-A	10	3012	
+ctrl1	S-A	15	3013	
+ctrl1	S-A	20	3000	same base as cell 3000
+ctrl1	S-A	25	3015	
+ctrl1	S-A	30	3016	
+ctrl1	S-A	40	3017	
+ctrl1	S-A	60	3018	
+ctrl1	S-A	1000	3019	
+ctrl1	S-B	0	3021	
+ctrl1	S-B	1	3022	
+ctrl1	S-B	1.25	3023	
+ctrl1	S-B	1.5	3000	same base as cell 3000
+ctrl1	S-B	1.75	3025	
+ctrl1	S-B	2	3026	
+ctrl1	S-B	2.5	3027	
+ctrl1	S-B	3	3028	
+ctrl1	S-B	4	3029	
+ctrl1	S-K5	0.0001	3031	
+ctrl1	S-K5	0.0002	3000	same base as cell 3000
+ctrl1	S-K5	0.0004	3033	
+ctrl1	S-K5	0.0008	3034	
