@@ -154,3 +154,90 @@ fn write_refs_cuts_at_end() {
     assert_eq!(f.len(), 1);
     assert_eq!((f[0].min, f[0].rate_e8, f[0].mark), (10, 7, 8));
 }
+
+/// TK-1125 `bars-fund`: the rows after the store's last row are appended, the day chunks and the old rows stay byte-identical, a second run changes nothing,
+/// a csv row before the last row that the store lacks is counted and not inserted.
+#[test]
+fn add_funding_appends_after_last_row() {
+    use super::bars42::add_funding;
+    let tmp = tempfile::tempdir().expect("tmp");
+    let (st, fd) = (tmp.path().join("store"), tmp.path().join("fund"));
+    std::fs::create_dir_all(&st).expect("mkdir");
+    std::fs::create_dir_all(&fd).expect("mkdir");
+    let days: Vec<(i32, Vec<u8>)> = (0..2)
+        .map(|k| (20_000 + k, encode_day(&day(i64::from(k)), 3).expect("enc")))
+        .collect();
+    let (m0, m1, m2, m3) = (
+        28_800_000_i64,
+        28_800_480_i64,
+        28_800_960_i64,
+        28_801_440_i64,
+    );
+    let old = [(m0, 100, 1_000_000_000), (m2, -5, 2_000_000_000)];
+    std::fs::write(st.join("AAA.m42"), store_bytes(&days, &old)).expect("w");
+    std::fs::write(st.join("BBB.m42"), store_bytes(&days, &[])).expect("w");
+    let ms = |m: i64| m * 60_000;
+    // AAA: m0 equal, m1 missing inside the old block, m2 equal, m3 new; header and a CRLF line on purpose. CCC: no store file.
+    let csv = format!(
+        "funding_time,funding_rate,mark_price,rate_type\n{},0.00000100,10.00000000,Regular\n{},0.00000200,11.00000000,Regular\r\n{},-0.00000005,20.00000000,Regular\n{},0.00000007,30.00000001,Regular\n",
+        ms(m0), ms(m1), ms(m2), ms(m3)
+    );
+    std::fs::write(fd.join("AAA.csv"), &csv).expect("w");
+    std::fs::write(
+        fd.join("BBB.csv"),
+        format!("{},0.00000001,5.00000000,Regular\n", ms(m0)),
+    )
+    .expect("w");
+    std::fs::write(fd.join("CCC.csv"), &csv).expect("w");
+    let r = add_funding(&fd, &st, 2).expect("fund");
+    let (a, b, c) = (&r[0], &r[1], &r[2]);
+    assert_eq!(
+        (a.name.as_str(), a.appended, a.same, a.inside_missing),
+        ("AAA", 1, 2, 1)
+    );
+    assert_eq!((b.appended, b.same, b.no_store), (1, 0, false));
+    assert!(c.no_store && c.appended == 0);
+    let mut want = old.to_vec();
+    want.push((m3, 7, 3_000_000_001));
+    assert_eq!(
+        std::fs::read(st.join("AAA.m42")).expect("r"),
+        store_bytes(&days, &want)
+    );
+    assert_eq!(
+        std::fs::read(st.join("BBB.m42")).expect("r"),
+        store_bytes(&days, &[(m0, 1, 500_000_000)])
+    );
+    let before = std::fs::read(st.join("AAA.m42")).expect("r");
+    let r2 = add_funding(&fd, &st, 2).expect("fund again");
+    assert_eq!(r2.iter().map(|s| s.appended).sum::<usize>(), 0);
+    assert_eq!(std::fs::read(st.join("AAA.m42")).expect("r"), before);
+}
+
+/// A csv row at a minute the store holds with another rate or mark stops the run (the source and the store disagree) and writes nothing.
+#[test]
+fn add_funding_stops_on_a_differing_row() {
+    use super::bars42::add_funding;
+    let tmp = tempfile::tempdir().expect("tmp");
+    let (st, fd) = (tmp.path().join("store"), tmp.path().join("fund"));
+    std::fs::create_dir_all(&st).expect("mkdir");
+    std::fs::create_dir_all(&fd).expect("mkdir");
+    let days = [(20_000, encode_day(&day(3), 3).expect("enc"))];
+    std::fs::write(
+        st.join("AAA.m42"),
+        store_bytes(&days, &[(28_800_000, 100, 7)]),
+    )
+    .expect("w");
+    let before = std::fs::read(st.join("AAA.m42")).expect("r");
+    std::fs::write(
+        fd.join("AAA.csv"),
+        format!(
+            "{},0.00000100,0.00000008,Regular\n{},0.00000001,1.00000000,Regular\n",
+            28_800_000_i64 * 60_000,
+            28_800_480_i64 * 60_000
+        ),
+    )
+    .expect("w");
+    let e = add_funding(&fd, &st, 1).expect_err("must stop");
+    assert!(format!("{e:#}").contains("the store has"), "{e:#}");
+    assert_eq!(std::fs::read(st.join("AAA.m42")).expect("r"), before);
+}
