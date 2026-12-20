@@ -5,7 +5,7 @@
 //! (top-N, arming) are built on demand and shared too; per filter setting the centre and sigma. A cell then needs its gate mask, its share mask and the entry scan. The per-cell part is the body of `run::run_phase_ext` for R2 / R3
 //! bases with the same expressions; the test `driver_fills_equal_run_phase_ext` compares the two fill by fill, and the controls' book against `calmonth` (README) is the gate on srv.
 //!
-//! The tape guard (v4): a context window that ends after the tape's last readable day, a context that has windows and decodes in 0 s, and a window whose tape is missing inside the readable range stop the run with an error.
+//! The tape guard (v4): a context window that starts after the tape's last readable day, a context that has windows and decodes in 0 s, and a window whose tape is missing inside the readable range stop the run with an error.
 
 use super::axes::read_cells;
 use super::book::{
@@ -782,17 +782,18 @@ fn run_context(
     let coins = read_ctx(&dir, &args.only)?;
     let ms1 = blk.t_hi();
     extend_last_day_to_month(ms1);
-    // the tape guard (v4): no window may end after the last readable day of the tape
+    // the tape guard (v4): no window may START after the last readable day of the tape (the engine bug: a binary that read no day after 13.11 gave 0 fills silently); a window that starts inside
+    // the readable days and needs the tape past the block's last day is dropped by the engine's own rule, as in the stored calendar tables, and counted (`wins_dropped_at_tape_end`)
     let last_day = last_readable_day();
     let max_day = coins
         .iter()
         .flat_map(|c| c.wins.iter())
-        .map(|w| (w.wend - 1).div_euclid(DAY_MS))
+        .map(|w| w.d.div_euclid(DAY_MS))
         .max();
     if let Some(md) = max_day {
         if md > last_day {
             bail!(
-                "tape guard: block {}: a window ends on day {md}, the tape's last readable day is {last_day}",
+                "tape guard: block {}: a window starts on day {md}, the tape's last readable day is {last_day}",
                 blk.key
             );
         }
