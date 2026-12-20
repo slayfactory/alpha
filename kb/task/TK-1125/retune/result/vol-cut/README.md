@@ -2,7 +2,7 @@
 
 Owner words: «пр отсечку по волатильности имел в виду какой натр лучше работает … или И меньше И больше, если в диапазоне натра будут лучшие варики» · «нельзя делать процентили» · «не мы пока считаем по месяцам. с обнулением». Branch `t3/tk1125-vol-cut`; protocol Chronicle PS-1433 + amendment PS-1434 (registered before any NATR money was read); step 0 L-1052. Tune months only: Oct 1-31, Nov 1-30, Dec 1-18 2026; Feb - Jul NOT read. No trade is dropped by this study; every word below is a label, not a verdict (no critic record on the result yet).
 
-## STATE (executor 4, 20.12.2026 night): step-0 FIX X1 - X5 done, FINE bins done; tests: see the last line
+## STATE (executor 4, 20.12.2026 night): step-0 FIX X1 - X5 done, FINE bins done, tests green
 Record `docs/research/reviews/tk1125-turbo-critic-2026-12-20-natr-step0.md`: L-1052 stays as measured, nothing is a wrong number; the FIX is about moments and wording. Owner words behind it: «а че за сделки на первых двух 025 и 035 почему статистика именно в таких метриках и параметрах? что за окна? что за доля окон? как мне это понять?» · «я чет нихуя не понимаю отдай это супер критику на разъеб какая то странная херня пусть проверит». No engine run, no cell, no rule changed: the dumps `/data/tk1125/vol-cut/l-i` and `l-open` re-read on srv, glue only.
 - **X1 done:** positions and windows at ONE moment (the decision second of the first fill), arming kept as a second table: `step0/onemoment-tables.md` (every class i / open, centre, month: A at the first fill, B at arming), the headline per month with the 4-phase band `step0/onemoment-headline.md`; glue `volcut_onemoment.py` (mode `onemoment`, 4.8 s on srv). Headline item 7, Table 2c.
 - **X2 done** (earlier): the header of the money table reads «NATR at the entry = the decision second of the first fill».
@@ -11,6 +11,7 @@ Record `docs/research/reviews/tk1125-turbo-critic-2026-12-20-natr-step0.md`: L-1
 - **X5 done:** windows with >= 1 position, positions per coin-day, top-3 coin-days per bin: Table 2c, `step0/onemoment-tables.md`, `step0/onemoment-topcoindays.tsv`.
 - **X6 done:** his four edges per month with the control book beside run-H best: Table 1 (unchanged) and «His four edges, what the form throws» in the fine-bin section; the thrown net $ equals -S of Headline item 2 (checked: run-H best class i «>1» Oct 2 715 $ = 26.3 % of D0 per 30 days in a 31-day month).
 - **FINE done** (owner via the coordinator: «надо изменить шаг отсечек. видишь больше 1 и больше 2 огромные минусы. надо понять где» · «по 025 считай»): amendment PS-1435 registered BEFORE the fine-bin money was read, its correction PS-1436 (the cumulative line is the KEPT book of «> X») after the lines were first seen; section «NATR money per fine bin», files `fine/`; glue `volcut_finebins.py` (mode `fine`, 0.7 s). Header of the step-0 table «at arming» is gone from every sentence.
+- **Tests:** `CHECK_HOST=srv bash tools/vps-check.sh . test wickentry::retune` once on this tree (Rust unchanged by this executor): 36 passed, 0 failed, 1 614 filtered out (log `%TEMP%/vc/test5.log` on the PC; the earlier queued run `test4.log` never finished). The earlier clippy `-D warnings` rc 0 was on 1e585d836.
 
 ## Headline (read first)
 
