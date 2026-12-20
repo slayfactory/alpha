@@ -1,0 +1,7 @@
+reading	centre	ring_cells_made	ring_cells_scored	ring_admitted	p25_S_all_ring_cells	ring_positive_registered_rule	p25_S_admitted_ring_cells	positive_if_only_admitted_count	min_S	cells_S_le_0	fail_a	fail_b	fail_b_only	fail_c	fail_h	pos30_min_lowest	pos30_min_median
+registered	s2:3916	19	19	19	4.3431	yes	4.3431	yes	2.1483	0	0	0	0	0	0	101	179
+label	s2:3916	19	19	19	4.3431	yes	4.3431	yes	2.1483	0	0	0	0	0	0	101	179
+registered	s2:3917	19	19	16	1.9573	yes	2.0772	yes	-0.6458	1	0	2	2	0	0	86	156
+label	s2:3917	19	19	18	1.9573	yes	1.8391	yes	-0.6458	1	0	0	0	0	0	86	156
+registered	s2:3941	19	19	18	4.2441	yes	4.1644	yes	1.1841	0	0	1	1	0	0	97	178
+label	s2:3941	19	19	19	4.2441	yes	4.2441	yes	1.1841	0	0	0	0	0	0	97	178

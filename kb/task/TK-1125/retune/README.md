@@ -182,3 +182,65 @@ Against the controls the five earn less in October, about the same in November (
 `alpha-wick retune-report` got `--min-pos-per30 <bar>` (default 100 = registered; 0 = never rejects; a not-100 value puts «READING NOT REGISTERED» on top of the report), the columns `pos30_min`, `pos30_med` at the end of `cells-scored.tsv` (columns 1 – 26 are byte-equal to run D's: md5 e1051590…), and `--top-plateau N` (calendar-month tables for the first N plateau candidates, qualifying ones first). Test `bar_b_is_a_switch_and_the_positions_per_30_days_are_a_column`; `tools/vps-check.sh . all retune` (srv / Sofia): lib tests 1 610 passed, 0 failed, lint gate 8 of 8. Binary `/data/tk1125/retune-reread/bin/alpha-wick` (md5 0eeebc8c…), four runs 22.9 – 25.5 s each (`reread.sh`, outputs `/data/tk1125/retune-reread/{registered,b0,b50,b25}/`); glue `tools/p42/tk1125/retune/reread.py` filters and groups the reducer's stored columns (the block rule of § 6 recomputed from `cells-scored.tsv`: its top-40 list equals the reducer's § 6 table in cell, rank, plateau, block % and qualifies for all four readings; no money is computed in Python); tables `result/reread/` (`reread.md` holds all of them).
 
 **Not done:** the ring (an engine run) — no centre is «carried» in any reading; (a), (c), (h) and the 90 % block bar were not varied (counted only, item 1; the ≥ 85 / 80 / 70 / 50 % block counts are in `plateau-readings.tsv`); R2 / R3 calendar-month tables of their first candidates (only S, positions and m per block are in `plateau-top3-per-region.tsv`); stage 3 and the check months.
+
+## Run E (executor E, 20.12.2026, branch `t3/tk1125-retune-run-e` = re-read @ 3e01f2e08; tune months only, Feb – Jul NOT read, no stage 3)
+
+Owner words: «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки» · «То есть эта синтетика по которой ты отбраковываешь но по самой синтетике нет вердикта?». Rule: В-350 (a bar «ours» and «not checked» may only label).
+
+**Result (измерено, tune months; a tune score of cells chosen among 44 798 on the same months: a direction, not a result):**
+- **The three rings are positive, in both readings of (b).** Registered reading ((b) = 100 rejects): 0 centres carried (block shares 89.2 / 80.1 / 88.2 % < 90). Label reading ((b) = 0): **3 of 3 carried** (block shares 99.3 / 99.3 / 99.5 %, ring positive, no spike). The ring rule reads S of every ring cell, admitted or not, and S does not read (b), so (b) cannot change the ring verdict; the stricter p25 over the admitted ring cells only is printed too.
+- **The three are lattice neighbours, so this is one cluster, not three regions** (`s2:3917` differs from `s2:3916` in E13 1.75 → 2, `s2:3941` in E3 0.275 → 0.3; said in L-1043 before the run). The first qualifying R2 candidate `s2:13341` (plateau 1.17) was not run (not among the first three).
+- **(b) removes from their blocks 79 / 145 / 86 of 729 cells = 4.8 / 10.0 / 5.3 % of the block's positions**; from the rings 0 / 2 / 1 of 19 cells. The centres themselves pass (b) at 100 (pos30_min 180 / 158 / 179).
+- They trade about **⅓ of the live controls' positions** (`s2:3916`: 288 / 188 / 130 against 592 / 688 / 359 for ctrl:0) at a lower drawdown; October % of D0 is lower than both controls', November is between them, Dec 1 – 18 is higher (table below).
+
+### Chronicle and cells (before the run)
+- **Amendment `L-1043`** (kind amend, linked to PS-1432, L-1041, L-1042, TK-1125; the В-350 card is on master, not yet in this branch, so it is named in the text, not linked), recorded 20.12.2026 19:06 (GMT+4) BEFORE any ring cell ran: (b) turned from a rejection into a label **decided AFTER reading the stage-2 tables (post hoc, said in the entry)**; a «Drop basis» table of (a), (b), (c), (d), (e), (h), (p), the 90 % block and the spike bar with whose / formula / checked / cells removed; the centres named (`s2:3916`, `s2:3917`, `s2:3941` = the first three in plateau order among the 258 candidates that qualify before the ring under the label reading: R1 243 + R2 15); the ring as registered; the other bars unchanged; Feb – Jul unread. **By the letter of В-350 the other «ours» / «not checked» bars ((c), (h), the (d) levels, the (e) value, the 90 % block, the spike) may only label too; the order for this run named only (b), so they stay as registered and their label reading was NOT run** (said in L-1043).
+- **Ring cells:** `alpha-wickentry retune gen --kind ring --centre s2/cells.tsv:<id> --vary E11,E2,E1,E3,E9,E13 --first-id 0 / 30 / 60` (axes.tsv sha256 d490fe25…, binary md5 ea471ea1…): **19 cells per centre, 57 in all** (the registered ring is ≤ 28 cells per centre; the brief's «729 cells per centre» is the stage-3 neighbourhood, not the ring); `cells-ring-e.tsv` sha256 f320f5fe71b6d04c87263bd65651c5545b355aaeaa68eb4a79064942f7bdf3e1 (equal to `ring/cells.tsv` on srv), group `ring:s2:<id>`.
+- **Run (srv, unit `tk1125-retune-ring`, `flock /data/p42-engine.lock`, `MemoryMax=40G`, 8 threads, 4 phases × 3 tune blocks):** wall **116.2 s** (Oct 37.1, Nov 47.4, Dec 31.5), 57 cells, 228 cell-parts, 684 rows, RSS peak 2.85 GB, **1.47 cells·months/s** (run D: 13.3 — every ring cell has its own filter point, 57 of 57 distinct fill sets, filter time 352 thread-s against cell time 310), 4 windows dropped at the Nov 30 tape end (counted, as in stage 2). Against the base 2 109 s (9 375 cells) it is 5.5 %. Outputs `/data/tk1125/retune/ring/` (`book.tsv`, `cells.tsv`, `coin3.tsv`, `run.json`).
+- **Reducer** `alpha-wick retune-report` (md5 0eeebc8c…, the re-read binary) on `ctrl + s1 + s1b + s2 + s2r3 + ring`, `--live ctrl:0,ctrl:1`, `coin3-all4.tsv` (= `coin3-all3.tsv` + the ring coin3 with ids qualified `ring:`), `--top-plateau 5`, twice (`run_e.sh`): `--min-pos-per30 100` (registered) 25.8 s, `0` (label) 23.2 s; 44 798 cells = 44 741 + 57 ring; admitted 13 792 (registered; +53 ring cells) / 29 979 (label; +56). **The rows of the 44 741 earlier cells are byte-equal to the re-read's** (`cells-scored.tsv` without the ring rows: md5 51e0f497… registered, abc3aefa… label). Outputs `/data/tk1125/retune-e/{registered,label,tables}/`.
+
+### Rings (p25 of S over the ring cells > 0; `result/run-e/rings.tsv`, `run-e/{registered,label}/retune-report.md` § 6)
+
+| centre | S | plateau p25 | block admitted % registered → label | ring p25 S (the rule) | ring positive | ring cells admitted reg. → label | p25 over admitted ring cells reg. / label | (b) fails in ring | pos30_min of ring, lowest / median |
+|---|---|---|---|---|---|---|---|---|---|
+| `s2:3916` | 7.28 | 4.45 | 89.2 → 99.3 | 4.34 of 19 (min 2.15) | **yes** | 19 → 19 | 4.34 / 4.34 | 0 | 101 / 179 |
+| `s2:3917` | 3.89 | 4.40 | 80.1 → 99.3 | 1.96 of 19 (min −0.65; 1 cell ≤ 0) | **yes** | 16 → 18 | 2.08 / 1.84 | 2 | 86 / 156 |
+| `s2:3941` | 6.98 | 4.24 | 88.2 → 99.5 | 4.24 of 19 (min 1.18) | **yes** | 18 → 19 | 4.16 / 4.24 | 1 | 97 / 178 |
+
+Carried by the reducer: registered **0**, label **3**. Spike test pass for all three. No ring cell fails (a), (c) or (h) in either reading. **One ring cell is refused by (d) in both readings: `ring:42` of `s2:3917` (the timeout axis `taux` 0 → 57.14; S 7.48, above the centre's 3.89; the best ring cell of each centre has S 11.52 / 7.94 / 10.83, all above their centres)**; (d) is ours (F10 levels, not checked) and removed 0 of the 28 125 stage-2 cells, so this is its first refusal in these runs; the ring p25 as registered counts the cell either way. Ring cells refused by (b) alone: `ring:33`, `ring:37` (`s2:3917`) and `ring:63` (`s2:3941`).
+
+### Calendar months on D0 = 10 000 $ (median over the 4 phases; band = min … max of the month %; dd = realised drawdown % of D0; loss run = longest run of losing positions, median (max) over phases; `result/run-e/months.tsv`)
+
+| cell | Oct positions | % of D0 (band) | dd % | wr % | loss run | Nov positions | % of D0 (band) | dd % | wr % | loss run | Dec 1 – 18 positions | % of D0 (band) | dd % | wr % | loss run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `s2:3916` | 288 | 24.02 (21.0 … 33.6) | 4.07 | 79.1 | 3 (3) | 188 | 9.01 (7.7 … 11.2) | 3.65 | 72.8 | 4 (5) | 130 | 15.61 (10.7 … 19.1) | 2.67 | 72.8 | 2 (3) |
+| `s2:3917` | 245 | 24.19 (18.7 … 27.8) | 3.71 | 78.2 | 3 (3) | 161 | 7.45 (3.3 … 10.4) | 3.40 | 72.1 | 4 (5) | 116 | 16.21 (10.2 … 18.1) | 2.00 | 74.8 | 2 (2) |
+| `s2:3941` | 285 | 23.46 (20.6 … 33.2) | 4.19 | 78.6 | 3 (3) | 185 | 8.76 (7.7 … 11.2) | 3.65 | 72.9 | 4 (5) | 128 | 16.20 (11.5 … 18.9) | 2.37 | 73.1 | 2 (3) |
+| ctrl:0 (live R3) | 592 | 27.87 (26.1 … 29.4) | 4.84 | 74.2 | 4 (7) | 688 | 10.15 (6.1 … 14.1) | 6.58 | 69.9 | 4 (6) | 359 | 5.32 (3.3 … 13.4) | 7.15 | 71.4 | 4 (4) |
+| ctrl:1 (live R2) | 644 | 32.47 (29.3 … 35.8) | 4.88 | 74.7 | 5 (6) | 752 | 6.03 (2.0 … 7.8) | 8.24 | 69.3 | 4 (5) | 396 | 10.55 (6.9 … 17.5) | 5.53 | 72.5 | 4 (5) |
+
+Per 30 days the Dec 1 – 18 column is 26.0 / 27.0 / 27.0 % for the three centres against 8.86 (ctrl:0) and 17.59 (ctrl:1). October: the centres earn 3.7 – 4.4 points less than ctrl:0 and 8.3 – 9.0 less than ctrl:1; November: 1.1 – 2.7 less than ctrl:0 and 1.4 – 3.0 more than ctrl:1; Dec 1 – 18: 10.3 – 10.9 more than ctrl:0 and 5.1 – 5.7 more than ctrl:1. Their drawdown is below both controls' in all three months; the win rate is 3.5 – 4.9 points higher in October, 2.2 – 3.6 in November, 0.3 – 3.4 in Dec 1 – 18. The phase band of Dec 1 – 18 (10.7 … 19.1 %) is wide: 18 days.
+
+### What bar (b) would remove, with and without it (`result/run-e/b-removed.tsv`; positions = closed one-position walks of the cells in the 3 tune blocks, median phase; net $ = the reducer's per-cell tune net summed over the cells — the cells are alternatives, not a portfolio, so the sum is a size indicator only)
+
+| centre | set | cells failing (b) (alone) | positions: all → failing (b) | net $: all → failing (b) | admitted: (b) = 100 → (b) off | p25 S: all → without the (b)-failing cells |
+|---|---|---|---|---|---|---|
+| `s2:3916` | block 729 | 79 (74) | 514 652 → 24 779 (4.8 %) | 3 932 868 → 252 161 (6.4 %) | 650 → 724 | 4.45 → 5.08 |
+| `s2:3916` | ring 19 | 0 | 11 186 → 0 | 93 774 → 0 | 19 → 19 | 4.34 → 4.34 |
+| `s2:3917` | block 729 | 145 (140) | 433 853 → 43 532 (10.0 %) | 3 662 386 → 465 980 (12.7 %) | 584 → 724 | 4.40 → 5.53 |
+| `s2:3917` | ring 19 | 2 (2) | 9 617 → 633 (6.6 %) | 83 447 → 4 974 (6.0 %) | 16 → 18 | 1.96 → 2.20 |
+| `s2:3941` | block 729 | 86 (82) | 509 467 → 27 056 (5.3 %) | 3 901 146 → 274 761 (7.0 %) | 643 → 725 | 4.24 → 4.83 |
+| `s2:3941` | ring 19 | 1 (1) | 10 972 → 347 (3.2 %) | 92 808 → 3 177 (3.4 %) | 18 → 19 | 4.24 → 4.16 |
+
+So (b) was the only bar between the best R1 blocks and the 90 % line: 74 / 140 / 82 of the cells it removes from the three blocks fail nothing else. The cells it removes are the ones with the fewest positions: they are 10.8 – 19.9 % of a block's cells and hold 4.8 – 10.0 % of its positions and 6.4 – 12.7 % of its net (less than an average cell, more per position); removing them RAISES the block's p25 S (4.45 → 5.08, 4.40 → 5.53, 4.24 → 4.83).
+
+### Attack on the result (the seven moves, ours; no critic record yet)
+- **What the ring answers:** «does S stay positive when one of the 14 fixed axes moves one level», on the same three tune months the centres were chosen on (post hoc); it is not a test on new months. The check months are unread.
+- **One cluster:** three neighbouring cells with 4.4 plateau score each are one finding with three names; the 3 carried are not 3 confirmations.
+- **The ring's p25 is over 19 cells** and the registered rule reads every ring cell, admitted or not; the stricter admitted-only p25 gives the same sign for all three in both readings.
+- **S** = median over phases of the minimum month % per 30 days, minus ½ the phase band; November (9.0 / 7.5 / 8.8 % of D0) is the minimum block of all three centres, so the 18-day December block is not what sets their S (Dec 26.0 / 27.0 / 27.0 per 30 days).
+- **The three trade ⅓ of the control's positions**, so their month % comes from fewer, larger-win trades (win rate 3.5 – 4.9 points higher in October): whether that is a better rule or a smaller sample of the same edge is not decided by a tune table.
+
+**Not done:** stage 3 and the check months (the order); the ring of any candidate beyond the first three (the registered continuation to 10 candidates is not run: all three rings are positive, so nothing asks for it); the label reading of (a), (c), (d), (e), (h), the 90 % block and the spike bar; the leave-one-month-out (reducer only, § 6.4) was not read for these centres; no critic / verifier record.
+
+**Code and files:** `tools/p42/tk1125/retune/run_e.sh` (reducer twice), `ring_e.py` (glue over the reducer's stored columns: rings, (b)-removed, months); tables `result/run-e/` (`run-e.md` holds all of them, `rings.tsv`, `b-removed.tsv`, `months.tsv`, `cells-scored-ring-centres-controls.{registered,label}.tsv`, `{registered,label}/retune-report.md` + `rings-to-run.tsv`, `calmonth-finalists.tsv` (label reading), `cells-ring-e.tsv`, `run.json`, `wall.txt`).
