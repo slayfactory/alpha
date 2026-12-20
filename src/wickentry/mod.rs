@@ -26,6 +26,7 @@ pub mod io;
 pub mod marks;
 pub mod msgs;
 pub mod rank;
+pub mod retune;
 pub mod run;
 pub mod scan;
 pub mod tape;

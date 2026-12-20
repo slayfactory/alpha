@@ -38,6 +38,10 @@ impl Ledger {
             pos: Vec::with_capacity(LEDGER),
         }
     }
+    /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
+    pub fn lazy() -> Ledger {
+        Ledger { pos: Vec::new() }
+    }
     pub fn len(&self) -> usize {
         self.pos.len()
     }

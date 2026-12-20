@@ -297,6 +297,8 @@ fn parse_core(s: &str) -> Result<Base> {
         ["r2", w, floor, gate, rest @ ..] => {
             let floor = if *floor == "p15" {
                 Floor::P15
+            } else if *floor == "none" {
+                Floor::None
             } else {
                 let x: f64 = floor.parse().map_err(|_| {
                     anyhow!("r2 floor {floor:?}: `p15` or a floor in percent of the price")
@@ -408,7 +410,7 @@ pub fn base_name(b: &Base) -> String {
     }
 }
 
-fn arm_of(b: &Base) -> Arm {
+pub(crate) fn arm_of(b: &Base) -> Arm {
     match b {
         Base::R3 { arm, .. } | Base::R2 { arm, .. } => *arm,
         Base::G2(_) => ARM0,
@@ -478,7 +480,7 @@ impl Prof {
     }
 }
 
-fn blank(status: u8) -> WinOut {
+pub(crate) fn blank(status: u8) -> WinOut {
     WinOut {
         status,
         n_act: 0,

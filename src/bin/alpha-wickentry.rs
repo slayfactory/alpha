@@ -3,10 +3,12 @@
 //! — decode the tape of every window once and write, for every (base, phase), `fills-<engine>-ph<P>.tsv` (the walker's fills format) and `windows-<engine>-ph<P>.tsv` into the out directory.
 //! `alpha-wickentry grid --ctx DIR --out DIR [--phases 0,250,500,750] [--threads N] [--month FIRST:LAST]` — the whole R2 grid (17 floor-only passes + 128 gate-inside runs = 273 cells) at every phase in one pass over each window's tape: `percoin-ph<P>.tsv`, `cells.tsv`.
 //! `alpha-wickentry rank --grid DIR --caps base-per-coin.csv --out DIR [--stored per-coin-all-cells-final.csv] [--choice NAME]` — the tables by cell and phase, the rank by the worst phase, the equality of phase +0 with the stored tables.
+//! `alpha-wickentry retune gen|run` — the joint re-tune (SPEC `kb/task/TK-1125/retune/SPEC.md`): `gen` writes a cell file, `run` runs the cells over the calendar blocks and writes the account book (`book-schema.md`).
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
+use alpha::wickentry::retune::{driver, generate, GenArgs};
 use alpha::wickentry::run::{default_root, parse_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -23,7 +25,81 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+enum RetuneCmd {
+    /// write a cell file: stage 1, the pilot sample, the controls, a one-axis profile, a stage-2 region, the ring of a candidate, the stage-3 neighbourhood, a subset of ids
+    Gen {
+        #[arg(long)]
+        axes: PathBuf,
+        /// stage1 | pilot | controls | profile | region | ring | neigh | subset
+        #[arg(long)]
+        kind: String,
+        #[arg(long)]
+        out: PathBuf,
+        /// profile: ctrl-r3 | ctrl-r2 | ctrl-r2best | <cells.tsv>:<cell id>; region / ring / neigh: <cells.tsv>:<cell id>; subset: <cells.tsv>
+        #[arg(long)]
+        centre: Option<String>,
+        /// the group of the cells (default by kind: s1, ctrl, prof:<stage>:<id>, s2:<region>, ring:<stage>:<id>, s3:<region>)
+        #[arg(long)]
+        group: Option<String>,
+        #[arg(long, default_value_t = 0)]
+        first_id: u32,
+        /// pilot: the first N entry points
+        #[arg(long, default_value_t = 150)]
+        pilot_ep: i32,
+        /// pilot: the first N filter points
+        #[arg(long, default_value_t = 2)]
+        pilot_fp: i32,
+        /// region / ring / neigh: the varied axes, e.g. E1,E9,K1
+        #[arg(long)]
+        vary: Option<String>,
+        /// region / neigh: the region's label
+        #[arg(long)]
+        region: Option<String>,
+        /// profile / ring: the stage label (`stage=` of the book) of the file that holds the centre; `ctrl` for the controls
+        #[arg(long)]
+        centre_stage: Option<String>,
+        /// subset: a file of cell ids (whitespace separated)
+        #[arg(long)]
+        ids: Option<PathBuf>,
+    },
+    /// run a cell file over the calendar blocks: one book row per cell, phase and block
+    Run {
+        #[arg(long)]
+        stage: String,
+        #[arg(long)]
+        cells: PathBuf,
+        /// the context directories, one per block key: `<ctx-root>/<key>`
+        #[arg(long)]
+        ctx_root: PathBuf,
+        /// `key:first-day:last-day,...` (UTC days, both inclusive)
+        #[arg(long)]
+        blocks: String,
+        #[arg(long, value_delimiter = ',', default_values_t = [0i64, 500])]
+        phases: Vec<i64>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// the deposit D0 in $
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+        /// counts and timings only: no book rows, no money
+        #[arg(long)]
+        pilot: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum Cmd {
+    /// the joint re-tune of the one-position base: cell files and the account book
+    Retune {
+        #[command(subcommand)]
+        cmd: RetuneCmd,
+    },
     /// run the entry engines over the windows of a context directory
     Run {
         #[arg(long)]
@@ -98,6 +174,64 @@ enum Cmd {
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::Retune { cmd } => match cmd {
+            RetuneCmd::Gen {
+                axes,
+                kind,
+                out,
+                centre,
+                group,
+                first_id,
+                pilot_ep,
+                pilot_fp,
+                vary,
+                region,
+                centre_stage,
+                ids,
+            } => {
+                let n = generate(&GenArgs {
+                    axes: &axes,
+                    kind: &kind,
+                    out: &out,
+                    centre: centre.as_deref(),
+                    group: group.as_deref(),
+                    first_id,
+                    pilot_ep,
+                    pilot_fp,
+                    vary: vary.as_deref(),
+                    region: region.as_deref(),
+                    centre_stage: centre_stage.as_deref(),
+                    ids: ids.as_deref(),
+                })?;
+                println!("{n} cells -> {}", out.display());
+                Ok(())
+            }
+            RetuneCmd::Run {
+                stage,
+                cells,
+                ctx_root,
+                blocks,
+                phases,
+                threads,
+                d0,
+                out,
+                root,
+                only,
+                pilot,
+            } => driver::run(&driver::RunArgs {
+                stage,
+                cells,
+                ctx_root,
+                blocks: driver::parse_blocks(&blocks)?,
+                phases,
+                threads,
+                d0,
+                out,
+                root,
+                only,
+                pilot,
+            }),
+        },
         Cmd::Run {
             ctx,
             out,

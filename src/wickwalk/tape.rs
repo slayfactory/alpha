@@ -23,6 +23,11 @@ pub fn last_day_for(month_ms1: i64) -> i64 {
     DAY1.max((month_ms1 - 1).div_euclid(DAY_MS))
 }
 
+/// The last readable day of this process now (an epoch day): `DAY1` or the lifted one; the retune driver's tape guard reads it.
+pub fn last_readable_day() -> i64 {
+    LAST_DAY.load(Ordering::Relaxed)
+}
+
 /// Lift the last readable day to the month's end (never lowers it); the entry engine and the cache builder call it once, before any tape is read.
 pub fn extend_last_day_to_month(month_ms1: i64) {
     LAST_DAY.fetch_max(last_day_for(month_ms1), Ordering::Relaxed);
