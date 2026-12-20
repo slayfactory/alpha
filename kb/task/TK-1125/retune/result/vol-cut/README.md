@@ -2,28 +2,31 @@
 
 Owner words: «пр отсечку по волатильности имел в виду какой натр лучше работает … или И меньше И больше, если в диапазоне натра будут лучшие варики» · «нельзя делать процентили» · «не мы пока считаем по месяцам. с обнулением». Branch `t3/tk1125-vol-cut`; protocol Chronicle PS-1433 + amendment PS-1434 (registered before any NATR money was read); step 0 L-1052. Tune months only: Oct 1-31, Nov 1-30, Dec 1-18 2026; Feb - Jul NOT read. No trade is dropped by this study; every word below is a label, not a verdict (no critic record on the result yet).
 
-## STATE AFTER THE TURBO-CRITIC OF STEP 0 (executor 3 stopped at context 265k; resume from this block)
-Record `docs/research/reviews/tk1125-turbo-critic-2026-12-20-natr-step0.md` (copied here): L-1052 stays as measured, nothing is a wrong number; FIX is about moments and wording. Owner's relay to this executor: (1) positions are binned at the decision second of the first fill, windows at arming, and 31 / 26 / 26 % of positions sit one bin higher: print BOTH tables at ONE moment, the decision second of the first fill, keep arming as a second column; (2) repeats inflate the bin above 2 %: 3 coin-days hold 24 of 69 positions: print positions per coin-day and the top-3 coin-days per bin; (3) the header «at arming» of the position table is wrong. Also: the skew of the low bins comes from the run-H 2.5 % entry floor (`r2:120:2.5:...`, E2, OURS: 8 ordinary minutes of range at NATR 0.3 %), next to the empty bins say so beside Table 1 (the catalogue and the top-25 hour list are the other two causes, counts in § 2 of the record).
-Done in this commit: (3) / X2 the header of the position table in `volcut_labels.py` line 110 and in the generated tables now reads «NATR at the entry = the decision second of the first fill»; the record is copied into `docs/research/reviews/`.
-NOT done (resume here, no engine rerun needed for 2 - 5; the dumps are on srv `/data/tk1125/vol-cut/l-<class>/positions.tsv` and `windows-nat.tsv`):
-- X1 / (1): the armed-window share table needs the NATR at the first fill: join `windows-nat.tsv` (cell, phase, block, coin, D = window start, wend, fills) with `positions.tsv` (coin, t_in, natr3_pct) by coin and t_in inside [D, wend); print positions and armed windows per bin at that one moment, arming NATR as a second column; the sentence «share of positions against share of windows» must name the moment of each (the Headline items 4 and Table 2 note in this README use the arming share: rewrite).
-- X3: every «above X» sentence carries three months and the phase spread, never October alone (Headline items 2 - 4).
-- X4: the explanation of the empty low bins names the three causes of § 2 of the record with their counts, and says the 2.5 % entry floor is ours (Headline item 4).
-- X5: beside positions print windows with >= 1 position and the top coin-day share per bin (repeats: 35 - 47 % of the bin above 2 % in 3 coin-days); positions per coin-day and the top-3 coin-days per bin, in Table 2 (glue only, from the dumps).
-- X6: show him money: Table 1 of PS-1433 on his four edges with the control book (`ctrl:1`) beside run-H best: already in Table 1 above; put the six numbers per month in the report.
-Tables to regenerate after the glue change: `tables-label/` (run `run_volcut.sh tables` on srv with the new `volcut_labels.py`; copy `code/` first), then `tables-natr/table2`; do not touch `scan/` or any engine result.
-Not done by me: re-running `wickentry::retune` tests on the final code (queued on srv, log `%TEMP%/vc/test4.log`, result unread); the earlier run on 008e2e4aa passed 94 and clippy `-D warnings` rc 0 on 1e585d836.
+## STATE (executor 4, 20.12.2026 night): step-0 FIX X1 - X5 done, FINE bins done; tests: see the last line
+Record `docs/research/reviews/tk1125-turbo-critic-2026-12-20-natr-step0.md`: L-1052 stays as measured, nothing is a wrong number; the FIX is about moments and wording. Owner words behind it: «а че за сделки на первых двух 025 и 035 почему статистика именно в таких метриках и параметрах? что за окна? что за доля окон? как мне это понять?» · «я чет нихуя не понимаю отдай это супер критику на разъеб какая то странная херня пусть проверит». No engine run, no cell, no rule changed: the dumps `/data/tk1125/vol-cut/l-i` and `l-open` re-read on srv, glue only.
+- **X1 done:** positions and windows at ONE moment (the decision second of the first fill), arming kept as a second table: `step0/onemoment-tables.md` (every class i / open, centre, month: A at the first fill, B at arming), the headline per month with the 4-phase band `step0/onemoment-headline.md`; glue `volcut_onemoment.py` (mode `onemoment`, 4.8 s on srv). Headline item 7, Table 2c.
+- **X2 done** (earlier): the header of the money table reads «NATR at the entry = the decision second of the first fill».
+- **X3 done:** every «above X» sentence in Headline items 7 - 8 carries the three months and the phase band.
+- **X4 done:** Headline item 4 names the three causes with their counts and says the 2.5 % entry floor (E2) is ours; the note stands beside Table 1 and Table 2c.
+- **X5 done:** windows with >= 1 position, positions per coin-day, top-3 coin-days per bin: Table 2c, `step0/onemoment-tables.md`, `step0/onemoment-topcoindays.tsv`.
+- **X6 done:** his four edges per month with the control book beside run-H best: Table 1 (unchanged) and «His four edges, what the form throws» in the fine-bin section; the thrown net $ equals -S of Headline item 2 (checked: run-H best class i «>1» Oct 2 715 $ = 26.3 % of D0 per 30 days in a 31-day month).
+- **FINE done** (owner via the coordinator: «надо изменить шаг отсечек. видишь больше 1 и больше 2 огромные минусы. надо понять где» · «по 025 считай»): amendment PS-1435 registered BEFORE the fine-bin money was read, its correction PS-1436 (the cumulative line is the KEPT book of «> X») after the lines were first seen; section «NATR money per fine bin», files `fine/`; glue `volcut_finebins.py` (mode `fine`, 0.7 s). Header of the step-0 table «at arming» is gone from every sentence.
 
 ## Headline (read first)
 
 1. **No NATR cut saves money in all three months.** On class i and on the whole open set, in each of the three centres (run-H best, run-H rank 7, live R2 `ctrl:1`), 0 of the 44 forms has Z > 0 (Z = the money the cut saves in its worst month) in the 4 phases; the best Z is 0.00 (the forms «>0.18» and «>0.25» throw nothing), then −0.3 … −1.5 % of D0 per 30 days («>0.25» and «>0.35»). Every form: «not distinguishable at this step» (loss and drawdown labels). The re-deal null (1 000 draws, one permutation shared by the 4 phases) is 0.00 at its median, 95th percentile and maximum, so the bar is Z > 0 and no form reaches it.
 2. **His four edges, per month** (run-H best, class i, S = net $ the cut saves per 30 days, % of D0 = 10 000 $; negative = the cut loses money): «>0.5» (throws NATR ≤ 0.5): −3.8 / −1.4 / +0.6 (Oct / Nov / Dec 1-18); «>1»: −26.3 / −9.6 / −8.1; «>1.5»: −32.7 / −27.3 / −22.7; «>2»: −41.6 / −30.9 / −31.1; «<0.5»: −35.3 / −29.7 / −43.4; «<1»: −12.9 / −21.9 / −33.5; band «0.5-2»: −3.2 / −2.4 / −11.2. Whole open set, run-H best: «>0.5» −4.2 / −2.3 / +0.1; «0.5-2» +12.8 / −2.3 / −12.3. Table 1 below has positions, net $, win rate and month drawdown.
 3. **The only cuts that save money in two months** belong to the live R2 control `ctrl:1`: «>0.5» +6.2 (Nov) and +6.3 (Dec), but −3.9 (Oct); band «0.5-2» +4.4 / +4.0 and −13.3 (class i). Forms with S > 0 in 2 of 3 months: class i 6 / 1 / 0 of 44, open set 4 / 3 / 0 (ctrl:1 / run-H best / run-H rank 7); in 3 of 3 months: 0 everywhere. The sign of October flips them: not a stable cut.
-4. **Why (my mechanism, not tested further):** the relative filters (catalogue rank >= 90 %, top 20 / 25 by hour rank) already leave no calm coin: the lowest NATR3 of an armed window is 0.22 - 0.27 % in every month and centre, so the bins (0, 0.18] and (0.18, 0.25] hold 0 positions, and (0.25, 0.35] holds 1 - 5 positions a month for run-H best. The money of run-H best sits at NATR 0.5 - 2 % (Table 2); what is thrown below 0.5 is 16 - 39 positions a month with net +397 / +140 / −35 $, too few and too sign-unstable to save money in all months.
+4. **Why the low bins are empty (my mechanism; counts from the turbo-critic's recount, § 2 of its record; the study cannot say «low NATR works» or «does not»):** bins (0, 0.18] and (0.18, 0.25] hold 0 positions in every month, (0.25, 0.35] holds 5 / 4 / 1 (run-H best, class i, Oct / Nov / Dec 1-18). Three causes, the third is OURS. (a) The list of the 25 most volatile coins of the hour (his «топ 20», N = 25 ours): a second is armed only for a listed coin; over the 141 / 123 / 114 window coins the whole set is below 0.35 % in 86.9 / 82.4 / 77.6 % of the coin-minutes, the listed coins at or below 0.18 % in 0.0 %, at 0.18 - 0.25 % in 0.8 / 0.6 / 0.2 %, at 0.25 - 0.35 % in 12.0 / 10.4 / 5.1 %: the list alone gives the floor. (b) The catalogue (rank >= 90 %, depth >= 2 % and >= 5 x NATR; ours) takes the bin 0.25 - 0.35 from 12.0 / 10.4 / 5.1 % of the list's time to 5.0 / 5.9 / 2.6 % of the windows and lifts «above 1 %» from 15.3 / 15.6 / 21.3 % to 22.1 / 20.7 / 29.5 % (which of its two rules does it: not counted, the dumps hold only windows that passed both). (c) The 2.5 % ENTRY FLOOR of the run-H best book (`r2:120:2.5:...`, E2, a value tuned in run H: ours): the rungs stand no nearer than 2.5 % of the price, 8 ordinary minutes of range at NATR 0.3 %, 1.25 at 2 %. The control book (live R2, an own-history floor `p15`) has 15.4 % of its windows in (0.25, 0.35] giving a position against 6.6 % for run-H best (October), and 99 positions at or below 0.5 % against 28; the books differ in more than the floor, so the floor alone is не посчитано. The money of run-H best sits at NATR 0.5 - 2 % (Table 2); what is thrown below 0.5 is 16 - 39 positions a month with net +397 / +140 / -35 $, too few and too sign-unstable to save money in all months.
 5. **The sigma-floor, rank and gate profiles** (S-A top N, S-B 1-s range gate, S-K5 sigma floor; 3 centres, 5 window sets): every axis «not distinguishable at this step, the widest level stays»; on S-A and S-B the widest level carries the most money in the three tune months (run-H best, open set: top-N all 12 763 $ against top-25 11 478 $; gate off 28 581 $ from 5 393 positions against the live gate 1.75 11 478 $ from 1 419, month drawdown 2 861 / 2 200 / 1 160 $ against 2 201 / 748 / 519 $), the sigma floor is flat (11 591 / 11 480 / 11 478 / 11 330 $). A level that earns more because it takes more positions is not a better filter; no level is proposed.
 6. **Open for him** («твой NATR 0.5 / 1 / 1.5 / 2 — на какой свече и за какой период?»): our ruler is the mean true range of the last 180 one-minute candles (3 h) at the decision second; the 24-h column (1 440 candles) is a second label column in the files. If he reads NATR on another candle (5-minute) or period, the edges are the same numbers on another ruler.
 
+7. **One moment (step-0 FIX; run-H best, class i, phase 0 counts; shares median [min - max] over the 4 phases; Oct / Nov / Dec 1-18):** the first table put positions at their first fill and windows at arming (31 / 26 / 26 % of the positions sit one bin higher at the fill than at the arming of their window): two measurements in one sentence. Now each side at one moment. At the FIRST FILL, above 1 % NATR3: 56 [51 - 59] / 46 [42 - 47] / 53 [48 - 55] % of the positions, 50 [48 - 52] / 40 [37 - 41] / 49 [47 - 52] % of the windows that have a position, 35 [31 - 40] / 69 [61 - 76] / 79 [71 - 87] % of the net $. At ARMING: 22 / 21 / 30 % of the armed windows, 30 / 23 / 31 % of the armed seconds, 47 [45 - 49] / 38 [36 - 41] / 49 [44 - 52] % of the positions (by the arming NATR of their window): x1.6 over the armed seconds in each month. The control book `ctrl:1` on the same windows: 35 / 27 / 36 % of the positions on 31 / 26 / 34 % of the armed seconds, proportional. So the excess is the book's, not the market's (its 2.5 % entry floor E2 is ours, item 4), and the first fill tilts it further (the move that fills the order is already inside the 180 candles). 82 / 85 / 85 % of the armed windows hold no position at all (no fill moment, counted apart). Whole open set, run-H best: the net above 1 % is 0 [-4 - 7] / 52 [51 - 55] / 75 [72 - 88] % of the net: October's money sits below 1 %, the later months at or above it. Repeats: in the bin above 2 %, 3 coin-days hold 24 of 69 positions in October (35 %), 15 of 32 (47 %) in November, 10 of 26 (38 %) in December (Table 2c, `step0/`). The money is a label; the registered reading rule (PS-1433) is not applied here.
+8. **FINE bins (the owner's order, step 0.25 % of the price; PS-1435 + PS-1436; run-H best, rank 7, `ctrl:1` x class i, open x 3 months; median over the 4 phases; section «NATR money per fine bin»):** (a) what his «>1» and «>2» throw, run-H best class i, net $ Oct / Nov / Dec 1-18: «>1» +2 715 / +964 / +485, «>2» +4 293 / +3 092 / +1 867 (equal to -S of item 2); the money is in the bulk bins, not in the tail: the kept book above 2 holds 64 / 28 / 29 of 370 / 302 / 204 positions and -58 / +30 / +759 $. (b) Run-H best class i money by bin: October (0.5, 1] holds +2 327 of 4 082 $; November (1, 1.5] +1 756 of 3 097; December (1, 1.25] +587, (0.5, 0.75] +400, (1.5, 1.75] +350 of 2 343: the best bin moves by month, no bin or edge carries all three; above 2 the bins hold 4 - 18 positions and flip sign by month ((2.25, 2.5]: +160 / -22 / -180; (2.75, 3]: -23 / -84 / +387). (c) The big minus above 2 on the open set in October (kept above 2: -1 710 $ run-H best, -1 868 $ rank 7) is ONE position: PUMPBTCUSDT 2026-10-05 08:30 UTC, NATR3 2.65 %, -1 910 $ (run-H best), -2 208 $ (rank 7), in all 4 phases; class i does not hold it. (d) Only `ctrl:1` throws a loss in two months with a band below 0: «>0.5» throws -621 [-870 .. -494] / -375 [-716 .. -172] $ in Nov / Dec (+406 in Oct); run-H best and rank 7 throw -35 / -89 $ in December with a band across 0. (e) Bins up to 0.25 hold 0 positions in class i in every month; (0.25, 0.5] holds 28 / 39 / 16 (run-H best). A table, no verdict, no rule changed, nothing dropped.
+
 ## Stage log (newest first)
+- **Stage 7 done (FINE bins, owner's order):** PS-1435 registered before the money, PS-1436 correction; `fine/` (13 bins x 3 centres x 2 window sets x 3 months, median over 4 phases, check: bins add to the dump and the engine book in 72 of 72 cells); no engine, 0.7 s on srv.
+- **Stage 6 done (step-0 FIX X1 - X5, no engine):** one-moment tables `step0/onemoment-*`, 4.8 s on srv; the dumps' positions all join an armed window (871 of 871 in run-H best class i phase 0); distinct coin-days 117 / 117 / 86 (awk recount equal).
 - **Stage 5 done:** README results (this page); tables in `tables-natr/`, `tables-label/`, `tables-prof/`, `scan/`; Chronicle result entry L-1053 (descriptive, no verdict).
 - **Stage 4 done:** 60 profile cells (57 new base strings + 3 centres) on i, ii, iii, iv, open: engine wall 139.8 / 145.5 / 47.9 / 31.8 / 318.0 s, rc 0; `tables-prof/`.
 - **Stage 3 done:** 135 form cells on i, ii, iii, iv, open (engine wall 134.7 / 133.1 / 45.8 / 30.3 / 299.2 s, rc 0; class-i base of the brief 162.0 s for 241 cells = 0.67 s a cell, here 1.0 s a cell); `retune natr-scan` for the 5 window sets, 1 000 re-deals a centre, seed 1125 (8.0 / 2.2 / 1.5 / 0.8 / 11.3 s); engine-cell comparison in `scan/engine-<class>.tsv`.
@@ -35,6 +38,8 @@ Not done by me: re-running `wickentry::retune` tests on the final code (queued o
 % of D0 = 10 000 $ (the book's start capital); S(R, m) = − (net $ of the positions the form throws in month m) × 30 / days of the month, in % of D0: the money the cut saves per 30 days (negative = the cut costs money); Z = the lowest of the three months of S (median of the 4 phases for a form, per phase in rule (a)). Month figures start from 0 at each calendar month (Oct 31 days, Nov 30, Dec 1-18 = 18 days); the drawdown is realised, in exit order, exits of one second together. «>e» keeps NATR3 strictly above e and throws the rest; «<e» keeps strictly below e; bands keep (e1, e2) strictly. NATR3 = mean true range of the 180 one-minute candles before the decision second of the position's first fill, in % of the price. Units of the table cells are in the header of each table. The control that the Python realised drawdown of all positions equals the engine book's `dd`: 324 of 324 (cell, phase, month) rows equal (`tables-label/label-control.txt`).
 
 ## Table 1: his four edges 0.5 / 1 / 1.5 / 2 % of the price (always printed; per month, month drawdown from 0)
+
+**Empty low bins, read this first:** the bins up to 0.35 hold 0 - 5 positions a month not because low NATR is bad but because of the list of 25, the catalogue and the 2.5 % entry floor of the run-H best book (E2, ours): Headline item 4; the study cannot say «low NATR works» or «does not».
 
 Each cell is `Oct . Nov . Dec 1-18`; «kept» = the positions inside the form, «thrown» = outside; positions are those of the no-cut cell, median of the 4 phases. The full per-phase rows: `scan/forms-detail-<class>.tsv`; the same for classes ii, iii, iv: `tables-natr/summary-<class>.md`.
 ### Window set i (class i: 4 190 windows kept by the stored rules)
@@ -209,7 +214,286 @@ Cell = positions | net $ | win rate % | realised drawdown $ of the bin's own pos
 | > 2 | 96 \| -1710 \| 74.7 \| 2807 | 49.5 \| -43 \| 75.8 \| 605 | 36 \| 791 \| 83.2 \| 425 |
 | unknown | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 | 0 \| 0 \|  \| 0 |
 
-The same for run-H rank 7 and `ctrl:1`, the nine classes and the 24-h column: `tables-label/label-<class>-3h.md`, `-24h.md`; the share of the month's armed windows per bin: `tables-label/armed-<class>-3h.md` (run-H best, class i, share of the month's armed windows Oct / Nov / Dec: (0.25, 0.35] 5.0 / 5.9 / 2.6 %, (0.35, 0.5] 21.8 / 24.4 / 15.1 %, (0.5, 0.71] 29.0 / 28.2 / 28.9 %, (0.71, 1] 21.9 / 20.8 / 23.9 %, (1, 1.5] 12.9 / 11.8 / 16.9 %, (1.5, 2] 5.0 / 5.5 / 8.0 %, above 2 4.2 / 3.4 / 4.6 %; bins up to 0.25 hold 0.1 %).
+The same for run-H rank 7 and `ctrl:1`, the nine classes and the 24-h column: `tables-label/label-<class>-3h.md`, `-24h.md`; the share of the month's armed windows per bin, binned at the window's first ARMED second (the arming moment, not the fill; the same-moment pairs are in Table 2c): `tables-label/armed-<class>-3h.md` (run-H best, class i, share of the month's armed windows Oct / Nov / Dec: (0.25, 0.35] 5.0 / 5.9 / 2.6 %, (0.35, 0.5] 21.8 / 24.4 / 15.1 %, (0.5, 0.71] 29.0 / 28.2 / 28.9 %, (0.71, 1] 21.9 / 20.8 / 23.9 %, (1, 1.5] 12.9 / 11.8 / 16.9 %, (1.5, 2] 5.0 / 5.5 / 8.0 %, above 2 4.2 / 3.4 / 4.6 %; bins up to 0.25 hold 0.1 %).
+
+### Table 2c: the same bins at ONE moment, counts (run-H best, class i, phase 0; the other centres and classes: `step0/onemoment-tables.md`; per-month headline with the 4-phase band: `step0/onemoment-headline.md`)
+A bin of the table A is the NATR3 at the first fill (a window with a position by its first position's first fill; a window with no position has no fill moment and is counted apart); a bin of the table B is the NATR3 at the first armed second (a position by the arming NATR of its own window). Coin-day = coin x UTC day of the entry. **The low bins are thin because of the list of 25, the catalogue and the run-H 2.5 % entry floor E2 (OURS), Headline item 4.** Repeats: positions per coin-day mean / max and the top-3 coin-days per bin are printed; 3 coin-days hold 35 / 47 / 38 % of the bin above 2 %.
+#### hbest, class i, Oct: 372 positions, 1508 armed windows, 270 windows with >= 1 position, 1238 armed windows with no position; distinct coin-days 117 by the day of the entry, 117 by the day of the close (step 0 used the close; a coin-day may sit in two bins, so the bin rows can add to more)
+
+**A. at the FIRST FILL** (a position by its own first fill; a window with a position by its first position's first fill; a window with no position has no fill moment)
+
+| NATR at the first fill | positions | % of positions | windows with >= 1 position | % of those windows | coin-days | positions per coin-day: mean / max | top-3 coin-days: positions (% of the bin) |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.18, 0.25] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.25, 0.35] | 5 | 1.3 | 5 | 1.9 | 5 | 1.00 / 1 | 1 + 1 + 1 = 3 (60 %) |
+| (0.35, 0.5] | 23 | 6.2 | 22 | 8.1 | 18 | 1.28 / 2 | 2 + 2 + 2 = 6 (26 %) |
+| (0.5, 0.71] | 52 | 14.0 | 48 | 17.8 | 43 | 1.21 / 3 | 3 + 3 + 2 = 8 (15 %) |
+| (0.71, 1] | 82 | 22.0 | 59 | 21.9 | 53 | 1.55 / 6 | 6 + 5 + 4 = 15 (18 %) |
+| (1, 1.5] | 85 | 22.8 | 64 | 23.7 | 50 | 1.70 / 4 | 4 + 4 + 4 = 12 (14 %) |
+| (1.5, 2] | 56 | 15.1 | 37 | 13.7 | 34 | 1.65 / 7 | 7 + 5 + 3 = 15 (27 %) |
+| > 2 | 69 | 18.5 | 35 | 13.0 | 19 | 3.63 / 9 | 9 + 8 + 7 = 24 (35 %) |
+| unknown | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| all | 372 | 100.0 | 270 | 100.0 | 117 | 3.18 | |
+| armed windows with no position (no fill moment) | 0 | | 1238 | | | | |
+
+**B. at ARMING** (a window by the NATR at its first armed second; a position by the arming NATR of its own window)
+
+| NATR at arming | armed windows | % of armed windows | % of armed seconds | windows with >= 1 position | % of the bin's windows that give a position | positions in these windows | % of positions |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+| (0.18, 0.25] | 2 | 0.1 | 0.1 | 1 | 50.0 | 1 | 0.3 |
+| (0.25, 0.35] | 76 | 5.0 | 3.6 | 5 | 6.6 | 5 | 1.3 |
+| (0.35, 0.5] | 329 | 21.8 | 17.5 | 26 | 7.9 | 31 | 8.3 |
+| (0.5, 0.71] | 437 | 29.0 | 26.6 | 53 | 12.1 | 74 | 19.9 |
+| (0.71, 1] | 331 | 21.9 | 22.2 | 66 | 19.9 | 82 | 22.0 |
+| (1, 1.5] | 194 | 12.9 | 14.7 | 53 | 27.3 | 71 | 19.1 |
+| (1.5, 2] | 76 | 5.0 | 7.8 | 33 | 43.4 | 50 | 13.4 |
+| > 2 | 63 | 4.2 | 7.5 | 33 | 52.4 | 58 | 15.6 |
+| unknown | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+
+#### hbest, class i, Nov: 312 positions, 1633 armed windows, 249 windows with >= 1 position, 1384 armed windows with no position; distinct coin-days 117 by the day of the entry, 117 by the day of the close (step 0 used the close; a coin-day may sit in two bins, so the bin rows can add to more)
+
+**A. at the FIRST FILL** (a position by its own first fill; a window with a position by its first position's first fill; a window with no position has no fill moment)
+
+| NATR at the first fill | positions | % of positions | windows with >= 1 position | % of those windows | coin-days | positions per coin-day: mean / max | top-3 coin-days: positions (% of the bin) |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.18, 0.25] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.25, 0.35] | 4 | 1.3 | 4 | 1.6 | 4 | 1.00 / 1 | 1 + 1 + 1 = 3 (75 %) |
+| (0.35, 0.5] | 31 | 9.9 | 31 | 12.4 | 26 | 1.19 / 3 | 3 + 2 + 2 = 7 (23 %) |
+| (0.5, 0.71] | 56 | 17.9 | 49 | 19.7 | 44 | 1.27 / 4 | 4 + 3 + 3 = 10 (18 %) |
+| (0.71, 1] | 74 | 23.7 | 62 | 24.9 | 54 | 1.37 / 4 | 4 + 3 + 3 = 10 (14 %) |
+| (1, 1.5] | 74 | 23.7 | 54 | 21.7 | 42 | 1.76 / 7 | 7 + 4 + 3 = 14 (19 %) |
+| (1.5, 2] | 41 | 13.1 | 30 | 12.0 | 24 | 1.71 / 4 | 4 + 3 + 3 = 10 (24 %) |
+| > 2 | 32 | 10.3 | 19 | 7.6 | 16 | 2.00 / 7 | 7 + 5 + 3 = 15 (47 %) |
+| unknown | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| all | 312 | 100.0 | 249 | 100.0 | 117 | 2.67 | |
+| armed windows with no position (no fill moment) | 0 | | 1384 | | | | |
+
+**B. at ARMING** (a window by the NATR at its first armed second; a position by the arming NATR of its own window)
+
+| NATR at arming | armed windows | % of armed windows | % of armed seconds | windows with >= 1 position | % of the bin's windows that give a position | positions in these windows | % of positions |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+| (0.18, 0.25] | 1 | 0.1 | 0.1 | 1 | 100.0 | 1 | 0.3 |
+| (0.25, 0.35] | 96 | 5.9 | 4.7 | 5 | 5.2 | 5 | 1.6 |
+| (0.35, 0.5] | 398 | 24.4 | 23.3 | 38 | 9.5 | 45 | 14.4 |
+| (0.5, 0.71] | 460 | 28.2 | 26.7 | 49 | 10.7 | 56 | 17.9 |
+| (0.71, 1] | 340 | 20.8 | 22.3 | 63 | 18.5 | 76 | 24.4 |
+| (1, 1.5] | 192 | 11.8 | 12.8 | 46 | 24.0 | 65 | 20.8 |
+| (1.5, 2] | 90 | 5.5 | 6.2 | 23 | 25.6 | 30 | 9.6 |
+| > 2 | 56 | 3.4 | 4.0 | 24 | 42.9 | 34 | 10.9 |
+| unknown | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+
+#### hbest, class i, Dec 1-18: 187 positions, 1019 armed windows, 152 windows with >= 1 position, 867 armed windows with no position; distinct coin-days 86 by the day of the entry, 86 by the day of the close (step 0 used the close; a coin-day may sit in two bins, so the bin rows can add to more)
+
+**A. at the FIRST FILL** (a position by its own first fill; a window with a position by its first position's first fill; a window with no position has no fill moment)
+
+| NATR at the first fill | positions | % of positions | windows with >= 1 position | % of those windows | coin-days | positions per coin-day: mean / max | top-3 coin-days: positions (% of the bin) |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.18, 0.25] | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| (0.25, 0.35] | 1 | 0.5 | 1 | 0.7 | 1 | 1.00 / 1 | 1 = 1 (100 %) |
+| (0.35, 0.5] | 14 | 7.5 | 13 | 8.6 | 11 | 1.27 / 3 | 3 + 2 + 1 = 6 (43 %) |
+| (0.5, 0.71] | 39 | 20.9 | 32 | 21.1 | 31 | 1.26 / 2 | 2 + 2 + 2 = 6 (15 %) |
+| (0.71, 1] | 33 | 17.6 | 31 | 20.4 | 28 | 1.18 / 3 | 3 + 2 + 2 = 7 (21 %) |
+| (1, 1.5] | 47 | 25.1 | 35 | 23.0 | 28 | 1.68 / 6 | 6 + 4 + 3 = 13 (28 %) |
+| (1.5, 2] | 27 | 14.4 | 21 | 13.8 | 18 | 1.50 / 6 | 6 + 3 + 3 = 12 (44 %) |
+| > 2 | 26 | 13.9 | 19 | 12.5 | 14 | 1.86 / 4 | 4 + 3 + 3 = 10 (38 %) |
+| unknown | 0 | 0.0 | 0 | 0.0 | 0 |  / 0 |  |
+| all | 187 | 100.0 | 152 | 100.0 | 86 | 2.17 | |
+| armed windows with no position (no fill moment) | 0 | | 867 | | | | |
+
+**B. at ARMING** (a window by the NATR at its first armed second; a position by the arming NATR of its own window)
+
+| NATR at arming | armed windows | % of armed windows | % of armed seconds | windows with >= 1 position | % of the bin's windows that give a position | positions in these windows | % of positions |
+|---|---|---|---|---|---|---|---|
+| (0, 0.18] | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+| (0.18, 0.25] | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+| (0.25, 0.35] | 26 | 2.6 | 2.0 | 1 | 3.8 | 1 | 0.5 |
+| (0.35, 0.5] | 154 | 15.1 | 13.9 | 14 | 9.1 | 19 | 10.2 |
+| (0.5, 0.71] | 294 | 28.9 | 29.0 | 37 | 12.6 | 42 | 22.5 |
+| (0.71, 1] | 244 | 23.9 | 23.9 | 30 | 12.3 | 35 | 18.7 |
+| (1, 1.5] | 172 | 16.9 | 18.2 | 34 | 19.8 | 45 | 24.1 |
+| (1.5, 2] | 82 | 8.0 | 8.1 | 19 | 23.2 | 22 | 11.8 |
+| > 2 | 47 | 4.6 | 4.8 | 17 | 36.2 | 23 | 12.3 |
+| unknown | 0 | 0.0 | 0.0 | 0 |  | 0 | 0.0 |
+
+## NATR money per fine bin (the owner's order; Chronicle amendment PS-1435, corrected by PS-1436; label only, no rule changed, nothing dropped, `Drop basis: none`)
+Owner words: «надо изменить шаг отсечек. видишь больше 1 и больше 2 огромные минусы. надо понять где» · «по 025 считай» (the 0.1 step first relayed was REPLACED; no 0.1 money was computed). The 13 bins are fixed in PS-1435 before the money was read and never merged or moved: <= 0.25, (0.25, 0.5], (0.5, 0.75], (0.75, 1], (1, 1.25], (1.25, 1.5], (1.5, 1.75], (1.75, 2], (2, 2.25], (2.25, 2.5], (2.5, 2.75], (2.75, 3], > 3 (% of the price; NATR3 = the mean true range of the last 180 one-minute candles at the decision second of the first fill; ruler ours, edges his). Per centre (run-H best = 1000, run-H rank 7 = 2000, live R2 `ctrl:1` = 3000) x class (i, the whole open set) x month (Oct, Nov, Dec 1-18; the month = the block of the position) x 4 phases; the cells below are the median over the 4 phases (the min - max band is in `fine/fine-bins.md`). Per bin `fine/fine-bins.md` has positions, net $, net % of D0 (10 000 $) per 30 days, net $ per position, win rate, the worst position $, coin-days, the top coin-day (largest |net|) with its net $ and its share of the bin's net; a bin whose median phase has fewer than 10 positions is marked thin. Check: the bins add to the dump's positions and to the engine book's `n_pos` in 72 of 72 (class, centre, month, phase) cells. **In his notation «> X» KEEPS NATR3 above X and THROWS NATR3 <= X (the cumulative line below is the KEPT book; PS-1435 had labelled it «what the cut would throw»: corrected by PS-1436, the numbers did not change).**
+
+### Money per bin (positions / net $ / net $ per position / worst position $; median over the 4 phases; `thin` = fewer than 10 positions in the median phase)
+#### hbest, class i
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 0 / 0 / - / - thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 28 / 397 / 14.8 / -86 | 39 / 140 / 3.6 / -151 | 16 / -35 / -1.6 / -223 |
+| (0.5, 0.75] | 64 / 1204 / 18.8 / -114 | 66 / 289 / 4.8 / -387 | 48 / 400 / 8.0 / -143 |
+| (0.75, 1] | 70 / 1123 / 15.6 / -344 | 60 / 465 / 8.3 / -241 | 33 / 211 / 7.9 / -99 |
+| (1, 1.25] | 48 / 386 / 8.1 / -236 | 48 / 1068 / 22.5 / -87 | 26 / 587 / 22.6 / -144 |
+| (1.25, 1.5] | 34 / 127 / 4.2 / -260 | 25 / 688 / 29.0 / -22 | 22 / 174 / 8.3 / -125 |
+| (1.5, 1.75] | 33 / 582 / 17.6 / -166 | 18 / 236 / 14.8 / -75 | 20 / 350 / 18.9 / -65 |
+| (1.75, 2] | 28 / 329 / 11.5 / -263 | 17 / 133 / 7.6 / -118 | 10 / 148 / 15.7 / -131 |
+| (2, 2.25] | 14 / 72 / 4.3 / -129 | 8 / 119 / 17.3 / -4 thin | 10 / 200 / 19.2 / -18 |
+| (2.25, 2.5] | 8 / 160 / 19.6 / -145 thin | 6 / -22 / -2.9 / -126 thin | 4 / -180 / -42.1 / -267 thin |
+| (2.5, 2.75] | 10 / 182 / 18.0 / -176 | 4 / -42 / -10.5 / -195 thin | 4 / 178 / 43.6 / 8 thin |
+| (2.75, 3] | 14 / -23 / -1.6 / -122 | 6 / -84 / -17.1 / -206 thin | 4 / 387 / 120.5 / 13 thin |
+| > 3 | 18 / -361 / -21.6 / -553 | 4 / 109 / 24.1 / 3 thin | 9 / 268 / 29.7 / -83 thin |
+
+#### hr7, class i
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 0 / 0 / - / - thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 25 / 397 / 15.6 / -63 | 36 / 80 / 2.3 / -199 | 17 / -89 / -4.4 / -217 |
+| (0.5, 0.75] | 70 / 1161 / 16.8 / -80 | 62 / 591 / 10.0 / -201 | 45 / 269 / 6.0 / -118 |
+| (0.75, 1] | 68 / 1240 / 18.9 / -114 | 58 / 309 / 5.0 / -317 | 29 / 190 / 7.5 / -90 |
+| (1, 1.25] | 42 / 426 / 10.3 / -236 | 46 / 795 / 17.3 / -114 | 25 / 644 / 24.8 / -54 |
+| (1.25, 1.5] | 32 / 181 / 6.1 / -95 | 22 / 523 / 26.5 / -24 | 22 / 213 / 10.3 / -113 |
+| (1.5, 1.75] | 30 / 599 / 19.6 / -71 | 16 / 161 / 10.9 / -149 | 18 / 329 / 17.8 / -24 |
+| (1.75, 2] | 24 / -91 / -3.5 / -561 | 16 / 230 / 15.8 / -52 | 10 / 258 / 25.5 / -9 |
+| (2, 2.25] | 12 / -214 / -18.7 / -171 | 8 / 174 / 20.8 / -4 thin | 8 / 89 / 11.5 / -14 thin |
+| (2.25, 2.5] | 9 / 200 / 21.9 / -50 thin | 6 / -46 / -7.6 / -156 thin | 4 / -195 / -45.2 / -264 thin |
+| (2.5, 2.75] | 10 / 321 / 30.6 / -11 | 4 / 158 / 40.1 / -5 thin | 4 / 164 / 41.2 / 13 thin |
+| (2.75, 3] | 12 / 32 / 2.7 / -180 | 4 / -48 / -10.9 / -119 thin | 4 / 357 / 103.1 / 13 thin |
+| > 3 | 19 / -435 / -23.8 / -794 | 5 / 58 / 12.5 / -5 thin | 6 / 117 / 17.3 / -77 thin |
+
+#### ctrl1, class i
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 0 / 0 / - / - thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 100 / 406 / 4.0 / -56 | 159 / -621 / -3.9 / -407 | 52 / -375 / -6.9 / -301 |
+| (0.5, 0.75] | 202 / 883 / 4.4 / -159 | 242 / 143 / 0.6 / -450 | 134 / 99 / 0.8 / -161 |
+| (0.75, 1] | 108 / 465 / 4.4 / -160 | 155 / 435 / 2.8 / -246 | 74 / 241 / 3.4 / -104 |
+| (1, 1.25] | 67 / 77 / 1.2 / -134 | 79 / 564 / 7.8 / -61 | 48 / 342 / 8.0 / -54 |
+| (1.25, 1.5] | 50 / -258 / -5.2 / -225 | 36 / -192 / -5.2 / -190 | 32 / 364 / 11.6 / -51 |
+| (1.5, 1.75] | 41 / 393 / 10.2 / -112 | 33 / 17 / 0.6 / -130 | 16 / -38 / -2.3 / -73 |
+| (1.75, 2] | 23 / 299 / 13.0 / -53 | 14 / 28 / 1.8 / -74 | 10 / 154 / 17.2 / -3 thin |
+| (2, 2.25] | 15 / 177 / 12.2 / -55 | 12 / 68 / 6.4 / -27 | 9 / -16 / -1.5 / -46 thin |
+| (2.25, 2.5] | 4 / 38 / 9.8 / -20 thin | 6 / 22 / 3.7 / -22 thin | 5 / -130 / -23.0 / -179 thin |
+| (2.5, 2.75] | 10 / 185 / 20.2 / 4 | 4 / 17 / 3.1 / -31 thin | 4 / -62 / -15.6 / -211 thin |
+| (2.75, 3] | 12 / 294 / 24.5 / -38 | 6 / 76 / 17.0 / -4 thin | 2 / 191 / 139.9 / 102 thin |
+| > 3 | 14 / 293 / 20.2 / -25 | 4 / -23 / -5.1 / -32 thin | 8 / 278 / 26.9 / -30 thin |
+
+#### hbest, class open
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 1 / 39 / 64.9 / 65 thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 47 / 434 / 9.1 / -86 | 58 / 198 / 3.3 / -175 | 23 / -5 / -0.6 / -223 |
+| (0.5, 0.75] | 127 / 2061 / 16.2 / -114 | 130 / 865 / 6.4 / -387 | 72 / 424 / 5.9 / -144 |
+| (0.75, 1] | 112 / 1467 / 13.0 / -344 | 99 / 1034 / 10.6 / -241 | 52 / 298 / 6.4 / -123 |
+| (1, 1.25] | 75 / 386 / 5.2 / -243 | 77 / 1756 / 22.2 / -87 | 40 / 792 / 19.2 / -144 |
+| (1.25, 1.5] | 54 / 303 / 6.4 / -260 | 52 / 530 / 10.0 / -188 | 33 / 299 / 9.1 / -125 |
+| (1.5, 1.75] | 42 / 765 / 17.2 / -166 | 36 / -289 / -8.0 / -538 | 30 / 325 / 10.8 / -67 |
+| (1.75, 2] | 42 / 307 / 8.0 / -263 | 29 / 419 / 14.8 / -118 | 14 / 220 / 15.9 / -135 |
+| (2, 2.25] | 22 / 12 / 0.3 / -223 | 20 / -70 / -7.9 / -335 | 14 / 256 / 16.9 / -24 |
+| (2.25, 2.5] | 20 / 437 / 22.2 / -145 | 8 / 21 / 2.5 / -126 thin | 6 / -143 / -23.9 / -267 thin |
+| (2.5, 2.75] | 14 / -1717 / -120.3 / -1908 | 5 / -20 / -4.0 / -195 thin | 4 / 178 / 43.6 / 8 thin |
+| (2.75, 3] | 16 / -1 / -0.1 / -122 | 8 / -94 / -13.1 / -212 thin | 4 / 387 / 120.5 / 13 thin |
+| > 3 | 25 / -400 / -16.0 / -553 | 9 / 230 / 24.4 / -23 thin | 10 / 211 / 20.9 / -100 thin |
+
+#### hr7, class open
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 1 / 33 / 51.0 / 51 thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 44 / 473 / 10.5 / -68 | 56 / 282 / 5.3 / -199 | 24 / -16 / -0.4 / -217 |
+| (0.5, 0.75] | 130 / 1722 / 13.2 / -116 | 124 / 1274 / 10.0 / -201 | 70 / 424 / 5.9 / -118 |
+| (0.75, 1] | 106 / 1717 / 16.4 / -114 | 95 / 721 / 7.3 / -317 | 49 / 347 / 7.1 / -138 |
+| (1, 1.25] | 66 / 470 / 7.4 / -250 | 75 / 1134 / 15.1 / -114 | 40 / 1012 / 24.6 / -54 |
+| (1.25, 1.5] | 49 / 288 / 6.3 / -152 | 47 / 552 / 12.9 / -110 | 32 / 319 / 10.6 / -113 |
+| (1.5, 1.75] | 42 / 719 / 17.3 / -75 | 34 / 392 / 12.3 / -149 | 24 / 155 / 6.3 / -254 |
+| (1.75, 2] | 38 / -85 / -2.2 / -561 | 29 / 609 / 21.7 / -52 | 14 / 288 / 21.4 / -34 |
+| (2, 2.25] | 23 / -228 / -9.3 / -201 | 23 / 104 / 4.4 / -172 | 12 / 139 / 12.4 / -37 |
+| (2.25, 2.5] | 20 / 509 / 28.3 / -53 | 8 / -4 / -0.5 / -156 thin | 5 / -172 / -32.1 / -264 thin |
+| (2.5, 2.75] | 14 / -1869 / -129.6 / -2203 | 5 / 172 / 31.7 / -5 thin | 4 / 164 / 41.2 / 13 thin |
+| (2.75, 3] | 13 / 44 / 3.3 / -180 | 8 / -19 / -3.6 / -122 thin | 4 / 357 / 103.1 / 13 thin |
+| > 3 | 26 / -446 / -17.5 / -794 | 9 / 110 / 12.5 / -37 thin | 8 / 66 / 9.7 / -100 thin |
+
+#### ctrl1, class open
+
+| NATR3 at the first fill (% of the price) | Oct: positions / net $ / net per position / worst $ | Nov: positions / net $ / net per position / worst $ | Dec 1-18: positions / net $ / net per position / worst $ |
+|---|---|---|---|
+| <= 0.25 | 0 / 0 / - / - thin | 0 / 0 / - / - thin | 0 / 0 / - / - thin |
+| (0.25, 0.5] | 121 / 482 / 4.0 / -56 | 176 / -596 / -3.4 / -407 | 57 / -373 / -6.5 / -301 |
+| (0.5, 0.75] | 250 / 533 / 2.2 / -305 | 258 / 174 / 0.7 / -450 | 149 / 123 / 0.8 / -161 |
+| (0.75, 1] | 123 / 452 / 3.7 / -160 | 158 / 466 / 2.9 / -246 | 78 / 234 / 3.1 / -104 |
+| (1, 1.25] | 78 / 62 / 0.8 / -134 | 81 / 578 / 7.8 / -61 | 54 / 384 / 7.8 / -54 |
+| (1.25, 1.5] | 55 / -242 / -4.4 / -225 | 36 / -192 / -5.2 / -190 | 32 / 372 / 11.5 / -51 |
+| (1.5, 1.75] | 46 / 402 / 9.3 / -112 | 34 / 34 / 1.1 / -130 | 18 / -19 / -1.1 / -73 |
+| (1.75, 2] | 28 / 333 / 12.0 / -53 | 16 / 50 / 3.0 / -74 | 11 / 169 / 16.1 / -3 |
+| (2, 2.25] | 22 / 134 / 6.1 / -65 | 12 / 68 / 6.4 / -27 | 12 / 24 / 1.9 / -46 |
+| (2.25, 2.5] | 6 / 61 / 10.6 / -20 thin | 6 / 22 / 3.7 / -22 thin | 5 / -130 / -23.0 / -179 thin |
+| (2.5, 2.75] | 11 / 185 / 19.8 / 4 | 4 / 17 / 3.1 / -31 thin | 4 / -63 / -13.3 / -211 thin |
+| (2.75, 3] | 12 / 294 / 24.5 / -38 | 6 / 76 / 17.0 / -4 thin | 2 / 191 / 139.9 / 102 thin |
+| > 3 | 16 / 346 / 21.8 / -25 | 4 / -23 / -5.1 / -32 thin | 8 / 278 / 26.9 / -30 thin |
+
+#### One line per month: the KEPT book of «> X» from the top bin down (net $ median over the 4 phases, positions kept in brackets); «> 0.25» is the whole book
+
+**hbest, class i**
+
+- Oct: 3: -361 (18) · 2.75: -399 (30) · 2.5: -195 (41) · 2.25: -135 (50) · 2: -58 (64) · 1.75: +258 (92) · 1.5: +840 (125) · 1.25: +1172 (160) · 1: +1338 (208) · 0.75: +2460 (278) · 0.5: +3644 (341) · 0.25: +4082 (370)
+- Nov: 3: +109 (4) · 2.75: +6 (10) · 2.5: -107 (14) · 2.25: -67 (20) · 2: +30 (28) · 1.75: +260 (46) · 1.5: +380 (62) · 1.25: +1063 (86) · 1: +2192 (134) · 0.75: +2735 (194) · 0.5: +2972 (262) · 0.25: +3097 (302)
+- Dec 1-18: 3: +268 (9) · 2.75: +614 (12) · 2.5: +764 (16) · 2.25: +570 (20) · 2: +759 (29) · 1.75: +880 (41) · 1.5: +1273 (58) · 1.25: +1495 (80) · 1: +2013 (106) · 0.75: +2223 (140) · 0.5: +2603 (187) · 0.25: +2343 (204)
+
+**hr7, class i**
+
+- Oct: 3: -435 (19) · 2.75: -351 (30) · 2.5: -31 (42) · 2.25: +200 (52) · 2: +54 (64) · 1.75: +6 (88) · 1.5: +618 (118) · 1.25: +819 (150) · 1: +1222 (192) · 0.75: +2473 (260) · 0.5: +3633 (326) · 0.25: +4052 (352)
+- Nov: 3: +58 (5) · 2.75: +15 (9) · 2.5: +163 (14) · 2.25: +171 (20) · 2: +316 (28) · 1.75: +531 (42) · 1.5: +582 (58) · 1.25: +1072 (80) · 1: +1876 (127) · 0.75: +2188 (188) · 0.5: +2988 (250) · 0.25: +2960 (286)
+- Dec 1-18: 3: +117 (6) · 2.75: +445 (10) · 2.5: +641 (14) · 2.25: +354 (18) · 2: +444 (27) · 1.75: +719 (37) · 1.5: +1019 (54) · 1.25: +1175 (75) · 1: +1754 (100) · 0.75: +1941 (133) · 0.5: +2152 (176) · 0.25: +2063 (193)
+
+**ctrl1, class i**
+
+- Oct: 3: +293 (14) · 2.75: +567 (26) · 2.5: +748 (36) · 2.25: +782 (40) · 2: +960 (54) · 1.75: +1273 (78) · 1.5: +1664 (118) · 1.25: +1376 (168) · 1: +1380 (236) · 0.75: +1960 (343) · 0.5: +2841 (544) · 0.25: +3247 (644)
+- Nov: 3: -23 (4) · 2.75: +63 (10) · 2.5: +79 (14) · 2.25: +101 (20) · 2: +166 (32) · 1.75: +171 (46) · 1.5: +178 (79) · 1.25: +33 (115) · 1: +575 (196) · 0.75: +1036 (353) · 0.5: +1111 (593) · 0.25: +603 (752)
+- Dec 1-18: 3: +278 (8) · 2.75: +468 (10) · 2.5: +412 (14) · 2.25: +338 (20) · 2: +255 (30) · 1.75: +468 (39) · 1.5: +421 (55) · 1.25: +777 (86) · 1: +1154 (134) · 0.75: +1395 (210) · 0.5: +1609 (343) · 0.25: +1055 (396)
+
+**hbest, class open**
+
+- Oct: 3: -400 (25) · 2.75: -314 (39) · 2.5: -2181 (52) · 2.25: -1722 (72) · 2: -1710 (96) · 1.75: -1403 (134) · 1.5: -553 (178) · 1.25: -361 (231) · 1: +25 (306) · 0.75: +1487 (419) · 0.5: +3535 (544) · 0.25: +3994 (592)
+- Nov: 3: +230 (9) · 2.75: +52 (16) · 2.5: -9 (22) · 2.25: +38 (30) · 2: -43 (50) · 1.75: +382 (78) · 1.5: +119 (114) · 1.25: +587 (166) · 1: +2382 (242) · 0.75: +3376 (341) · 0.5: +4314 (476) · 0.25: +4552 (534)
+- Dec 1-18: 3: +211 (10) · 2.75: +558 (13) · 2.5: +708 (16) · 2.25: +533 (21) · 2: +791 (36) · 1.75: +909 (51) · 1.5: +1224 (78) · 1.25: +1606 (111) · 1: +2334 (152) · 0.75: +2495 (200) · 0.5: +2927 (270) · 0.25: +2899 (292)
+
+**hr7, class open**
+
+- Oct: 3: -446 (26) · 2.75: -328 (38) · 2.5: -2205 (52) · 2.25: -1652 (70) · 2: -1868 (92) · 1.75: -1953 (128) · 1.5: -1263 (173) · 1.25: -888 (218) · 1: -518 (284) · 0.75: +1165 (392) · 0.5: +2942 (518) · 0.25: +3402 (564)
+- Nov: 3: +110 (9) · 2.75: +101 (17) · 2.5: +288 (23) · 2.25: +318 (30) · 2: +369 (52) · 1.75: +993 (81) · 1.5: +1399 (111) · 1.25: +1951 (158) · 1: +3048 (234) · 0.75: +3886 (327) · 0.5: +5159 (450) · 0.25: +5351 (511)
+- Dec 1-18: 3: +66 (8) · 2.75: +423 (12) · 2.5: +558 (15) · 2.25: +276 (19) · 2: +415 (32) · 1.75: +716 (46) · 1.5: +974 (66) · 1.25: +1238 (98) · 1: +2142 (138) · 0.75: +2488 (186) · 0.5: +2886 (252) · 0.25: +2870 (276)
+
+**ctrl1, class open**
+
+- Oct: 3: +346 (16) · 2.75: +585 (28) · 2.5: +789 (38) · 2.25: +850 (44) · 2: +984 (65) · 1.75: +1342 (94) · 1.5: +1737 (138) · 1.25: +1456 (194) · 1: +1434 (271) · 0.75: +2016 (395) · 0.5: +2548 (644) · 0.25: +3020 (764)
+- Nov: 3: -23 (4) · 2.75: +63 (10) · 2.5: +79 (14) · 2.25: +101 (20) · 2: +166 (32) · 1.75: +192 (47) · 1.5: +217 (81) · 1.25: +71 (117) · 1: +628 (200) · 0.75: +1126 (361) · 0.5: +1252 (617) · 0.25: +783 (792)
+- Dec 1-18: 3: +278 (8) · 2.75: +468 (10) · 2.5: +412 (15) · 2.25: +338 (20) · 2: +294 (34) · 1.75: +525 (44) · 1.5: +488 (62) · 1.25: +847 (94) · 1: +1232 (148) · 0.75: +1465 (227) · 0.5: +1726 (374) · 0.25: +1163 (432)
+
+#### His four edges, what the form «> X» THROWS (NATR3 <= X): net $ median [min - max over the 4 phases], positions thrown / kept
+
+| centre, class | month | > 0.5 | > 1 | > 1.5 | > 2 |
+|---|---|---|---|---|---|
+| hbest, i | Oct | +397 [+386 .. +475], 28 / 341 | +2715 [+2365 .. +2997], 162 / 208 | +3374 [+2849 .. +3460], 240 / 125 | +4293 [+3637 .. +4673], 304 / 64 |
+| hbest, i | Nov | +140 [-67 .. +235], 39 / 262 | +964 [+756 .. +1148], 160 / 134 | +2732 [+2659 .. +2852], 234 / 62 | +3092 [+2706 .. +3342], 272 / 28 |
+| hbest, i | Dec 1-18 | -35 [-296 .. +199], 16 / 187 | +485 [+304 .. +974], 100 / 106 | +1361 [+838 .. +1766], 146 / 58 | +1867 [+1324 .. +2275], 174 / 29 |
+| hr7, i | Oct | +397 [+349 .. +440], 25 / 326 | +2771 [+2567 .. +3096], 160 / 192 | +3410 [+3084 .. +3589], 234 / 118 | +3929 [+3283 .. +4601], 287 / 64 |
+| hr7, i | Nov | +80 [-193 .. +138], 36 / 250 | +912 [+752 .. +1187], 154 / 127 | +2310 [+1967 .. +2587], 224 / 58 | +2776 [+2067 .. +3016], 258 / 28 |
+| hr7, i | Dec 1-18 | -89 [-411 .. +72], 17 / 176 | +308 [-41 .. +806], 93 / 100 | +1060 [+798 .. +1757], 140 / 54 | +1619 [+1298 .. +2389], 166 / 27 |
+| ctrl1, i | Oct | +406 [+321 .. +440], 100 / 544 | +1672 [+1659 .. +2072], 411 / 236 | +1611 [+1271 .. +1849], 527 / 118 | +2307 [+2001 .. +2546], 592 / 54 |
+| ctrl1, i | Nov | -621 [-870 .. -494], 159 / 593 | +37 [-366 .. +67], 557 / 196 | +386 [+143 .. +510], 671 / 79 | +407 [+215 .. +612], 718 / 32 |
+| ctrl1, i | Dec 1-18 | -375 [-716 .. -172], 52 / 343 | -64 [-412 .. +542], 264 / 134 | +727 [+243 .. +1310], 344 / 55 | +921 [+320 .. +1554], 369 / 30 |
+| hbest, open | Oct | +434 [+373 .. +546], 47 / 544 | +3892 [+3523 .. +4306], 285 / 306 | +4430 [+4307 .. +5031], 414 / 178 | +5493 [+5178 .. +6177], 496 / 96 |
+| hbest, open | Nov | +231 [-121 .. +430], 59 / 476 | +2150 [+1782 .. +2351], 292 / 242 | +4438 [+3817 .. +4718], 420 / 114 | +4450 [+3885 .. +5216], 482 / 50 |
+| hbest, open | Dec 1-18 | -5 [-312 .. +256], 23 / 270 | +682 [+337 .. +1197], 146 / 152 | +1867 [+1004 .. +2428], 216 / 78 | +2394 [+1363 .. +3049], 256 / 36 |
+| hr7, open | Oct | +473 [+437 .. +495], 44 / 518 | +3920 [+3518 .. +4068], 279 / 284 | +4587 [+4326 .. +5043], 394 / 173 | +5242 [+4704 .. +6025], 473 / 92 |
+| hr7, open | Nov | +307 [-13 .. +461], 56 / 450 | +2272 [+1813 .. +2681], 280 / 234 | +3984 [+3471 .. +4633], 401 / 111 | +5026 [+4079 .. +5793], 460 / 52 |
+| hr7, open | Dec 1-18 | -16 [-348 .. +165], 24 / 252 | +728 [+180 .. +1255], 141 / 138 | +1896 [+1469 .. +2730], 210 / 66 | +2455 [+1751 .. +3312], 244 / 32 |
+| ctrl1, open | Oct | +482 [+433 .. +529], 121 / 644 | +1426 [+1372 .. +1725], 490 / 271 | +1318 [+1008 .. +1544], 626 / 138 | +2090 [+1776 .. +2247], 700 / 65 |
+| ctrl1, open | Nov | -596 [-860 .. -453], 176 / 617 | +145 [-319 .. +166], 590 / 200 | +502 [+200 .. +656], 710 / 81 | +586 [+315 .. +752], 759 / 32 |
+| ctrl1, open | Dec 1-18 | -373 [-709 .. -165], 57 / 374 | -67 [-386 .. +510], 286 / 148 | +767 [+304 .. +1274], 372 / 62 | +994 [+385 .. +1564], 400 / 34 |
+
+Files: `fine/fine-bins.md` (every statistic, with the band, per centre x class x month), `fine/fine-cum.md` and `fine/fine-cum.tsv` (kept and thrown per threshold with the band), glue `tools/p42/tk1125/volcut/volcut_finebins.py` (mode `fine`; reads only the existing dumps `l-i/positions.tsv`, `l-open/positions.tsv`). Three tune months, 0 untuned days; read as a map of where the money sits, not as a cut: a threshold the table suggests is a new hypothesis that needs its own registered cell.
 
 ## Table 3: the 44 forms
 Per centre, class i and open: Z per phase, Z median, Z', the re-deal count, the neighbours, rules a - f and the label words: `tables-natr/table3-i.md`, `table3-open.md` (classes ii, iii, iv: the same tables without a label word, PS-1434 W). Counts: forms with Z > 0 in the 4 phases: 0 of 44 in all 6 (centre, window set) pairs; forms with median Z' > 0 (net / drawdown ratio above the whole book's in all 3 months): 0 of 44; re-deals beaten by the best real form: 0 of 1 000. The month floor of the drawdown in Z' (the worst single position of the whole book of the month; PS-1434 iii'): run-H best, class i, phase 0: 583 / 344 / 448 $; open set 1 910 / 430 / 448 $ (`scan/floor-<class>.tsv`). Caveat that changes how to read the null: the two forms «>0.18» and «>0.25» throw (almost) nothing and equal the no-cut book, so Z = 0 in every real and every re-dealt dataset; the null's largest Z is therefore 0.00 and the bar of rule (b) is Z > 0 plus beating 0 of 1 000: «no form beats the re-deals» and «no form has Z > 0» are the same fact here.
@@ -330,7 +614,7 @@ Branch `t3/tk1125-vol-cut` (the same commits are on `t3/tk1125-volatility-cutoff
 ## Code in this branch (commit after 38a45cd7a)
 - `src/wickentry/retune/natr.rs` (NEW, Rust, В-339): `retune natr-cells` (form cells from the no-cut rows), `retune natr-guard` (ruler guard, step 0 iii: odd against even minutes of the 180 candles at every phase-0 position's first fill, `--cell 0` = all cells of the file; s = rms relative difference; s > 0.41 drops 0.18 / 0.35 / 0.71), `retune natr-scan` (bins x month x phase x 3 h / 24 h, 44 forms, S, Z, Z', seeded re-deal, leave one month out, labels (a) - (f), engine-cell comparison; writes `bins-<class>.tsv forms-detail-<class>.tsv forms-<class>.tsv null-<class>.tsv lomo-<class>.tsv engine-<class>.tsv`); tests `natr_tests.rs` (44 / 20 forms, edge ties, neighbours, date arithmetic, a planted loss that must be labelled and become «slot-driven» when the engine disagrees, shuffled NATR in <= 3 of 24 datasets). Wired in `src/bin/alpha-wickentry.rs`. **NEVER COMPILED CLEAN YET:** the first compile found one format-string error (fixed), the closure annotation of `parse_centres` was added blind; expect 1 - 3 more compile / clippy errors (lint-gate: no indexing, unwrap, `as` casts, float `==`; they count against the budget).
 - Two red tests of the predecessor fixed (my cause: `0.01f32` widened to f64 is 0.00999999977, so «< 1 %» was true on the tie): `extras_tests.rs natr_band_mask_...` and `retune/tests.rs the_natr_bounds_arm_only_seconds_inside_the_band` now use powers of two (0.78125 / 1.5625 / 3.125 %). Result of the other 83 `wickentry::` tests in that run: passed. Not yet rerun after the fix: `wickentry::`, `wickfit::tests::natr_window_look`, `wickwin::tests_ctx`.
-- Glue (`tools/p42/tk1125/volcut/`): `volcut_cells.py` (cells), `run_volcut.sh` (modes `cells ctx24 label prof [pilot] guard natrcells natr scan tables`), `volcut_labels.py` (md tables of positions by bin + armed-window share per bin by month + a control that the Python realised drawdown of ALL positions equals the engine book's `dd`), `volcut_profiles.py` (curves, what each level throws away against the widest, read rule for profiles). Files written on Windows must be LF (`sed -i 's/\r$//'`) before `scp` to srv.
+- Glue (`tools/p42/tk1125/volcut/`): `volcut_cells.py` (cells), `run_volcut.sh` (modes `cells ctx24 label prof [pilot] guard natrcells natr scan tables`), `volcut_labels.py` (md tables of positions by bin + armed-window share per bin by month + a control that the Python realised drawdown of ALL positions equals the engine book's `dd`), `volcut_onemoment.py` (positions and windows at one moment, mode `onemoment`), `volcut_finebins.py` (fine bins, mode `fine`), `volcut_profiles.py` (curves, what each level throws away against the widest, read rule for profiles). Files written on Windows must be LF (`sed -i 's/\r$//'`) before `scp` to srv.
 
 ## Brief items, honest account
 1 tests: NOT done (compile error found and fixed once; rerun the three filters). 2 pre-registration: done, PS-1433. 3 label table: NOT done (code and glue written, nothing run). 4 profiles: NOT done. 5 report, trial counter: NOT done (trials in PS-1433: 57 + 132 distinct base strings, 117 if edges are dropped). «NATR: done» NOT done.
