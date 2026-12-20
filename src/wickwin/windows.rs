@@ -12,7 +12,7 @@ use crate::wickfit::levers::{
     known_mask, ladder_of, predict_class, px, return_flags, second_arrays, Extra, Selector,
     MAIN_SEL, SELECTORS,
 };
-use crate::wickfit::{DAY0, MINKNOWN, TIMEOUT, WARM};
+use crate::wickfit::{DAY0, DAY1, MINKNOWN, TIMEOUT, WARM};
 use crate::wickwalk::kernel::grid_filter;
 use crate::wickwalk::num::{f64_from_i64, i64_from_f64, usize_from_f64};
 use crate::wickwalk::tape::tick_of;
@@ -31,16 +31,28 @@ const H72: i64 = 72 * 60;
 /// `coin_fit.POS`: dollars a position.
 const POS: f64 = 500.0;
 
-/// The seen days of a run: `DAY0 ..= day1` (epoch days).
+/// The seen days of a run: `DAY0 ..= day1` (epoch days), and how many bursts an armed window needs known at its start.
 #[derive(Clone, Copy, Debug)]
 pub struct Span {
     pub day0: i64,
     pub day1: i64,
+    /// Bursts known at `D` an armed window needs (`levers.build_windows` `nk < MINKNOWN`: 5, the stored A / B run). The coin list of `levers.stage_run` keeps a coin with `MINKNOWN + 1` bursts over the WHOLE run, so a
+    /// window with exactly `MINKNOWN` known at `D` exists only because a later burst made the coin count (a look-ahead, TK-1125 verifier): the strict value is `MINKNOWN + 1`.
+    pub min_known: usize,
 }
 
 impl Span {
+    /// The run `DAY0 ..= day1`; the stored A / B run (`day1` up to 13.11.2026) keeps the Python rule (5 known), a run past 13.11 is strict (6 known at `D`).
     pub fn new(day1: i64) -> Span {
-        Span { day0: DAY0, day1 }
+        Span::new_with(day1, day1 > DAY1)
+    }
+    /// `strict` = an armed window needs `MINKNOWN + 1` bursts known at `D` (the verified rule of month C), otherwise `MINKNOWN` (the stored rule).
+    pub fn new_with(day1: i64, strict: bool) -> Span {
+        Span {
+            day0: DAY0,
+            day1,
+            min_known: if strict { MINKNOWN + 1 } else { MINKNOWN },
+        }
     }
     /// `levers.NH`.
     pub fn nh(&self) -> usize {
@@ -294,7 +306,7 @@ pub fn coin_job(job: &Job, span: Span, root: &Path, want_fills: bool) -> Vec<Win
             .map(|(&x, _)| x)
             .collect();
         let ladder = if nk >= 2 { ladder_of(&depth_kn) } else { None };
-        if it.fam == 1 && nk < MINKNOWN {
+        if it.fam == 1 && nk < span.min_known {
             continue;
         }
         let Some(ladder) = ladder else {
