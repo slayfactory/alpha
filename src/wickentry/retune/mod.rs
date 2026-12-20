@@ -11,14 +11,26 @@ pub mod axes;
 pub mod book;
 pub mod driver;
 pub mod margin;
+pub mod natr;
 pub mod overlay;
 pub mod sobol;
 pub mod stages;
+pub mod volcut;
+pub mod volcut_reduce;
+pub mod volcut_tables;
 
 #[cfg(test)]
 mod margin_tests;
 #[cfg(test)]
+mod natr_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod volcut_reduce_tests;
+#[cfg(test)]
+mod volcut_tables_tests;
+#[cfg(test)]
+mod volcut_tests;
 
 use anyhow::{anyhow, bail, Result};
 use axes::{

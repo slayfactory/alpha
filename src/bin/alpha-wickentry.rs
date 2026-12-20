@@ -8,8 +8,10 @@
 
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
-use alpha::wickentry::retune::{driver, generate, GenArgs};
-use alpha::wickentry::run::{default_root, parse_base, run_lats, Month};
+use alpha::wickentry::retune::{
+    driver, generate, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+};
+use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -99,6 +101,9 @@ enum RetuneCmd {
         /// counts and timings only: no book rows, no money
         #[arg(long)]
         pilot: bool,
+        /// also write `positions.tsv`: one row per closed position of every (cell, phase) with the coin's NATR (3 h and 24 h, % of the price) and hour rank at its first fill (TK-1125 volatility cut-off study)
+        #[arg(long)]
+        dump_pos: bool,
         /// also write `marks.tsv`, `positions.tsv`, `endlots.tsv`: the drawdown of every (cell, phase, block) with every lot marked at each 1-s close and at the worst print of the second, each block (month) restarted at 0 (the book's `dd` is realised and resets at a block too)
         #[arg(long)]
         marks: bool,
@@ -109,6 +114,138 @@ enum RetuneCmd {
         #[arg(long)]
         dump_fills: bool,
     },
+    /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
+    NatrCells {
+        #[arg(long)]
+        label_cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 NATR cut-off, step 0 (iii): the ruler guard, counts only (the odd against the even minutes of the 180 candles at every position's decision minute)
+    NatrGuard {
+        #[arg(long, default_value = alpha::wickfit::M42_ROOT)]
+        m42: PathBuf,
+        #[arg(long)]
+        day1: String,
+        #[arg(long)]
+        positions: PathBuf,
+        #[arg(long)]
+        cell: u32,
+    },
+    /// TK-1125 NATR cut-off: bins, the 44 forms, Z / Z', the seeded re-deal, leave one month out and the labels, from the `positions.tsv` of the no-cut cells and the book of the form cells
+    NatrScan {
+        #[arg(long)]
+        label_dir: PathBuf,
+        #[arg(long)]
+        forms_book: Option<PathBuf>,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        centres: String,
+        #[arg(long)]
+        class: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 1000)]
+        redeals: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// edges that carry «below ruler resolution» when the guard says so, e.g. `0.18,0.35,0.71` (a label, nothing is dropped)
+        #[arg(long, default_value = "")]
+        low_res: String,
+        /// the re-deal bar, out of 1 000 (975 on class i and the open set)
+        #[arg(long, default_value_t = 975)]
+        bar: usize,
+        /// no label word on this window set (classes ii, iii, iv): tables with Z, Z' and the re-deal count only
+        #[arg(long)]
+        no_label: bool,
+    },
+    /// TK-1125 volatility cut-off, part 2: the label tables by absolute NATR bin (positions, net, win rate, realised drawdown per month and phase; the armed windows by bin) from `retune run --dump-pos`
+    VolcutLabels {
+        /// the run root holding `l-<class>/{positions.tsv,windows-nat.tsv,book.tsv}`
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+        /// edges dropped by the ruler guard, e.g. `0.18,0.35` (none unless the guard says so)
+        #[arg(long, default_value = "")]
+        drop: String,
+    },
+    /// TK-1125 volatility cut-off, part 3: the one-axis profiles S-A / S-B / S-K5 per centre and class, the read rules and the label words, from the books `p-<class>/book.tsv`
+    VolcutProfiles {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        levels: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window classes (default `i,ii,iii,iv,open`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the money per FINE NATR bin (step 0.25 %), the cumulative kept / thrown lines, from `l-<class>/positions.tsv` (and the engine book as a control)
+    VolcutFinebins {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+        /// the Chronicle amendment named in the table header
+        #[arg(long, default_value = "PS-1435")]
+        amend: String,
+    },
+    /// TK-1125 volatility cut-off: positions and armed windows binned at ONE moment (the first fill, the arming), the headline shares above 1 %
+    VolcutOnemoment {
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+    },
+    /// TK-1125 volatility cut-off, step 0: counts only (positions, coin-days, share of armed windows per NATR bin); the table goes to stdout, the `usd` column is never read
+    VolcutStep0 {
+        #[arg(long)]
+        root: PathBuf,
+        /// `1000=hbest,2000=hr7,3000=ctrl1`
+        #[arg(long)]
+        cells: String,
+    },
+    /// TK-1125 volatility cut-off: the compact README tables of the form scan (`summary-<class>.md`) from `forms-detail-`, `forms-` and `null-<class>.tsv`
+    VolcutSummary {
+        #[arg(long)]
+        scan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window sets (default `i,open`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: tables 1 and 3 of the form scan (`table1-<class>.md`, `table3-<class>.md`) from `forms-detail-<class>.tsv` and `forms-<class>.tsv`
+    VolcutNatrTables {
+        #[arg(long)]
+        scan: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// window sets (default `i,open,ii,iii,iv`)
+        #[arg(long, value_delimiter = ',')]
+        classes: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the cell files of the label run and the one-axis profiles (`cells-label.tsv`, `cells-prof.tsv`, `levels.tsv`, `trials.txt`) from the base strings of the centres
+    VolcutCells {
+        #[arg(long)]
+        out: PathBuf,
+        /// `name=<cells.tsv>:<cell id>`, one per centre (e.g. `hbest=/data/tk1125/retune-h/cells-joint.tsv:2`)
+        #[arg(required = true)]
+        centres: Vec<String>,
+    },
+    /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
+    VolcutMonthMs { month: String },
 }
 
 #[derive(Subcommand)]
@@ -242,6 +379,7 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                dump_pos,
                 marks,
                 timeout_s,
                 dump_fills,
@@ -257,10 +395,97 @@ fn main() -> Result<()> {
                 root,
                 only,
                 pilot,
+                dump_pos,
                 marks,
                 timeout_s,
                 dump_fills,
             }),
+            RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
+            RetuneCmd::NatrGuard {
+                m42,
+                day1,
+                positions,
+                cell,
+            } => {
+                let g = natr::cmd_guard(&m42, &day1, &positions, cell)?;
+                println!(
+                    "guard cell {cell}: positions read {}, without 180 finite candles {}, relative odd-even difference: rms {:.4}, median |.| {:.4} (the ladder step is 0.41)",
+                    g.n, g.missing, g.rms_rel, g.median_abs_rel
+                );
+                Ok(())
+            }
+            RetuneCmd::NatrScan {
+                label_dir,
+                forms_book,
+                centres,
+                class,
+                out,
+                redeals,
+                seed,
+                low_res,
+                bar,
+                no_label,
+            } => natr::cmd_scan(&natr::ScanArgs {
+                label_dir,
+                forms_book,
+                centres,
+                class,
+                out,
+                redeals,
+                seed,
+                low_res,
+                bar,
+                give_labels: !no_label,
+            }),
+            RetuneCmd::VolcutLabels {
+                root,
+                out,
+                cells,
+                drop,
+            } => volcut::cmd_labels(&volcut::LabelArgs {
+                root,
+                out,
+                cells,
+                drop,
+            }),
+            RetuneCmd::VolcutProfiles {
+                root,
+                levels,
+                out,
+                classes,
+            } => volcut::cmd_profiles(&volcut::ProfArgs {
+                root,
+                levels,
+                out,
+                classes,
+            }),
+            RetuneCmd::VolcutFinebins {
+                root,
+                out,
+                cells,
+                amend,
+            } => volcut_reduce::cmd_finebins(&volcut_reduce::FineArgs {
+                root,
+                out,
+                cells,
+                amend,
+            }),
+            RetuneCmd::VolcutOnemoment { root, out, cells } => {
+                volcut_reduce::cmd_onemoment(&volcut_reduce::MomentArgs { root, out, cells })
+            }
+            RetuneCmd::VolcutStep0 { root, cells } => {
+                volcut_reduce::cmd_step0(&volcut_reduce::Step0Args { root, cells })
+            }
+            RetuneCmd::VolcutSummary { scan, out, classes } => {
+                volcut_reduce::cmd_summary(&volcut_reduce::SummaryArgs { scan, out, classes })
+            }
+            RetuneCmd::VolcutNatrTables { scan, out, classes } => {
+                volcut_tables::cmd_natr_tables(&volcut_tables::TablesArgs { scan, out, classes })
+            }
+            RetuneCmd::VolcutCells { out, centres } => {
+                volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
+            }
+            RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
         },
         Cmd::Run {
             ctx,
@@ -277,7 +502,7 @@ fn main() -> Result<()> {
         } => {
             let bs = bases
                 .iter()
-                .map(|b| parse_base(b))
+                .map(|b| parse_plain_base(b))
                 .collect::<Result<Vec<_>>>()?;
             run_lats(
                 &ctx,

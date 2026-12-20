@@ -32,6 +32,8 @@ pub struct CoinCtx {
     pub tk: Vec<i64>,
     pub rank: Vec<i16>,
     pub natr: Vec<f32>,
+    /// TK-1125: the same series over 1 440 candles (`natr24/<SYM>.f32`, optional; empty without the file)
+    pub natr24: Vec<f32>,
 }
 
 fn parse_list<T: std::str::FromStr>(s: &str, what: &str) -> Result<Vec<T>>
@@ -98,6 +100,7 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
                 tk: Vec::new(),
                 rank: Vec::new(),
                 natr: Vec::new(),
+                natr24: Vec::new(),
             });
             by_sym.len() - 1
         });
@@ -119,13 +122,15 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
             .get(&c.sym)
             .cloned()
             .unwrap_or_else(|| vec![0; super::NH]);
-        let np = dir.join("natr").join(format!("{}.f32", c.sym));
-        if np.exists() {
-            let b = fs::read(&np).with_context(|| format!("read {}", np.display()))?;
-            c.natr = b
-                .chunks_exact(4)
-                .filter_map(|x| <[u8; 4]>::try_from(x).ok().map(f32::from_le_bytes))
-                .collect();
+        for (sub, slot) in [("natr", &mut c.natr), ("natr24", &mut c.natr24)] {
+            let np = dir.join(sub).join(format!("{}.f32", c.sym));
+            if np.exists() {
+                let b = fs::read(&np).with_context(|| format!("read {}", np.display()))?;
+                *slot = b
+                    .chunks_exact(4)
+                    .filter_map(|x| <[u8; 4]>::try_from(x).ok().map(f32::from_le_bytes))
+                    .collect();
+            }
         }
     }
     by_sym.sort_by_key(|c| c.coin);

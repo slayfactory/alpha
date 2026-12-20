@@ -219,7 +219,12 @@ pub fn natr_full(h: &[f64], l: &[f64], c: &[f64]) -> Vec<f64> {
 
 /// `setups.coin_bars()[0]`: the NATR of the `NMIN` candles of the window as `f32` (the Python stores `astype(np.float32)`); `None` when the coin has no minute data.
 pub fn natr_window(m: &Minutes) -> Vec<f32> {
-    let full = natr_full(&m.h, &m.l, &m.c);
+    natr_window_look(m, LOOK)
+}
+
+/// [`natr_window`] over `look` candles (TK-1125 volatility cut-off study: 1 440 candles = the 24-h NATR); `look = LOOK` is the stored series bit for bit.
+pub fn natr_window_look(m: &Minutes, look: usize) -> Vec<f32> {
+    let full = natr_full_look(&m.h, &m.l, &m.c, look);
     full.get(DM..)
         .unwrap_or(&[])
         .iter()

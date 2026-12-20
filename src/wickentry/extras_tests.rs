@@ -1,7 +1,8 @@
 //! Tests of the retune axes (`run::Extras`, `filter::FilterParams`, `filter::centre_tau`): the live values give the stored numbers bit for bit, the entry engine's filter equals the walker's own copy at other constants, the base grammar.
 
 use super::filter::{centre_tau, grid_filter, grid_filter_fp, FilterParams, STEP};
-use super::run::{base_name, parse_base, Base, Extras, LAD};
+use super::grid::gate_mask;
+use super::run::{base_name, natr_band_mask, parse_base, parse_plain_base, Base, Extras, LAD};
 use crate::wickwalk::kernel;
 
 const T0: i64 = 1_790_000_000_000;
@@ -138,7 +139,36 @@ fn extras_grammar() {
         "r2:10:p15:a0.33@1;np=1".replace("r2:10:p15:a0.33@1", &base_name(&live))
     );
     assert_eq!(parse_base("r2:10:p15:a0.33@1;np=0").unwrap(), live);
+    // TK-1125 volatility cut-off study: `rg=0` is the gate off, it keeps its own name
+    let off = parse_base("r2:10:p15:a0.33@1;rg=0").unwrap();
+    assert_eq!(off.extras().rg, 0.0);
+    assert!(base_name(&off).ends_with(";rg=0"));
+    assert_ne!(off, live);
+    // the NATR bounds (TK-1125): % of the price, 0 = none; a base at the stored values stays the plain base, a base with a bound keeps its own name
+    let nb = parse_base("r2:10:p15:a0.33@1;np=1;nlo=0.5;nhi=2;nsrc=24").unwrap();
+    let e = nb.extras();
+    assert_eq!((e.nlo, e.nhi, e.nsrc), (0.5, 2.0, 24));
+    assert!(e.natr_cut() && !live.extras().natr_cut());
+    assert!(base_name(&nb).ends_with(";np=1;nlo=0.5;nhi=2;nsrc=24"));
+    assert_eq!(
+        parse_base("r2:10:p15:a0.33@1;nlo=0;nhi=0;nsrc=3").unwrap(),
+        live
+    );
+    assert!(parse_plain_base("r2:10:p15:a0.33@1;np=1").is_ok());
+    for refused in ["nlo=0.5", "nhi=2", "nsrc=24"] {
+        assert!(
+            parse_plain_base(&format!("r2:10:p15:a0.33@1;{refused}")).is_err(),
+            "{refused}"
+        );
+    }
     for bad in [
+        "r3:0.33:0:1:0;nlo=-1",
+        "r3:0.33:0:1:0;nhi=nan",
+        "r3:0.33:0:1:0;nlo=2;nhi=2",
+        "r3:0.33:0:1:0;nlo=3;nhi=2",
+        "r3:0.33:0:1:0;nsrc=5",
+        "r3:0.33:0:1:0;rg=-0.5",
+        "r3:0.33:0:1:0;rg=nan",
         "r3:0.33:0:1:0;kg=0",
         "r3:0.33:0:1:0;kg=2",
         "r3:0.33:0:1:0;nw=300",
@@ -153,6 +183,45 @@ fn extras_grammar() {
     ] {
         assert!(parse_base(bad).is_err(), "{bad}");
     }
+}
+
+/// TK-1125: the gate at 0 sigma is off: every armed second whose sigma is known passes, also one with no print before it (range 0); an unknown sigma still blocks it.
+#[test]
+fn range_gate_zero_arms_every_selector_second_with_a_known_sigma() {
+    let sel = [true, true, true, true, false];
+    let r = [0.0, 0.5, 2.0, 0.0, 9.0];
+    let sg = [1.0, 1.0, 1.0, f64::NAN, 1.0];
+    assert_eq!(
+        gate_mask(&sel, &r, &sg, 0.0),
+        vec![true, true, true, false, false]
+    );
+    assert_eq!(
+        gate_mask(&sel, &r, &sg, 1.0),
+        vec![false, false, true, false, false]
+    );
+}
+
+/// TK-1125: the NATR band is strict on both sides, 0 = no bound, an unknown NATR is never inside, seconds outside `lo..hi` are false.
+#[test]
+fn natr_band_mask_is_strict_and_reads_the_minute_of_the_second() {
+    use super::run::T0_MS;
+    // minutes 0.. of T0_MS: 0.390625 %, 0.78125 %, 1.5625 %, 3.125 %, NaN (powers of two: exact in f32, so that the strict bounds are tested on a tie)
+    let natr = [0.00390625f32, 0.0078125, 0.015625, 0.03125, f32::NAN];
+    // a grid that starts at the minute 1 (T0_MS + 60 s), 1 s steps: seconds 0 - 59 are minute 1, 60 - 119 minute 2, ...
+    let w0 = T0_MS + 60_000;
+    let at = |nlo: f64, nhi: f64| natr_band_mask(&natr, w0, 0, 300, 300, nlo, nhi);
+    let first_true = |m: &[bool]| (m.iter().position(|&b| b), m.iter().filter(|&&b| b).count());
+    // no bound: every second whose NATR is known (minutes 1 - 3 = 180 seconds)
+    assert_eq!(first_true(&at(0.0, 0.0)), (Some(0), 180));
+    // > 0.78125 %: minute 1 (equal) is out (strict), minutes 2 and 3 are in
+    assert_eq!(first_true(&at(0.78125, 0.0)), (Some(60), 120));
+    // < 1.5625 %: only minute 1 (0.78125 %); minute 2 (equal) is out
+    assert_eq!(first_true(&at(0.0, 1.5625)), (Some(0), 60));
+    // 0.78125 < NATR < 3.125: minute 2 only
+    assert_eq!(first_true(&at(0.78125, 3.125)), (Some(60), 60));
+    // outside the asked range of seconds nothing is armed
+    let m = natr_band_mask(&natr, w0, 30, 90, 300, 0.0, 0.0);
+    assert_eq!(first_true(&m), (Some(30), 60));
 }
 
 #[test]

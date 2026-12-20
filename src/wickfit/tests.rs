@@ -2,7 +2,8 @@
 //! The equality on the stored runs (the P5c `natf` column, the stored watchlist table) is the CLI `alpha-wickfit` + `wickfit_ref.py` on srv, see the card.
 
 use super::bars::{
-    hour_series_look, natr_full, natr_full_look, natr_window, prefix_sums, read_minutes, true_range,
+    hour_series_look, natr_full, natr_full_look, natr_window, natr_window_look, prefix_sums,
+    read_minutes, true_range,
 };
 use super::io::{compare, read_fills, recompute_natf, rewrite_natf};
 use super::levers::*;
@@ -465,6 +466,37 @@ fn the_store_is_read_into_the_window_and_a_missing_day_is_nan() {
     assert_eq!(nat.len(), NMIN);
     assert!(nat[0].is_finite() && nat[3 * DM - 1].is_finite());
     assert!(nat[3 * DM + 200].is_nan());
+}
+
+/// TK-1125: the 24-h series is the mean true range of the 1 440 candles before the minute; at 180 candles it is the stored series bit for bit.
+#[test]
+fn natr_window_look_is_the_stored_series_at_180_and_the_longer_mean_at_1440() {
+    let dir = tempfile::tempdir().unwrap();
+    write_store(dir.path(), "TESTUSDT", 4);
+    let m = read_minutes(&dir.path().join("TESTUSDT.m42"))
+        .unwrap()
+        .unwrap();
+    let stored = natr_window(&m);
+    let same = natr_window_look(&m, 180);
+    assert_eq!(stored.len(), same.len());
+    assert!(stored
+        .iter()
+        .zip(&same)
+        .all(|(a, b)| a.to_bits() == b.to_bits()));
+    let n24 = natr_window_look(&m, 1440);
+    assert_eq!(n24.len(), NMIN);
+    let tr = true_range(&m.h, &m.l, &m.c);
+    for k in [10usize, 700, DM + 3] {
+        // window minute k is candle DM + k; its NATR is the mean TR of the candles [k, DM + k)
+        let want: f64 = tr[k..DM + k].iter().sum::<f64>() / 1440.0;
+        assert!(
+            (f64::from(n24[k]) - want).abs() <= 1e-6 * want.abs() + 1e-9,
+            "minute {k}: {} against {want}",
+            n24[k]
+        );
+    }
+    // the first candle has no previous close, so its TR is NaN and minute 0 has no 24-h NATR
+    assert!(n24[0].is_nan());
 }
 
 #[test]

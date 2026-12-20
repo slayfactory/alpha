@@ -1,0 +1,28 @@
+# TK-1125 verifier: t3/tk1125-vol-cut @ 1cc2b8473 (NATR cut-off study), 21.12.2026
+
+Verdict: **RETURN** (2 blocking fixes; the study's numbers and protocol order check out).
+
+Owner words: «пр отсечку по волатильности имел в виду какой натр лучше работает … или И меньше И больше, если в диапазоне натра будут лучшие варики» · «нельзя делать процентили» · «по 025 считай» · «не мы пока считаем по месяцам. с обнулением»
+
+## Scope vs owner words
+- «какой натр лучше работает … И меньше И больше»: 44 forms (8 «>», 8 «<», 28 bands) on fixed edges, 3 centres, classes i and open: in scope.
+- «нельзя делать процентили»: edges are absolute % of the price (0.18 … 2.0; fine bins 0.25 step), no decile or percentile anywhere in `natr.rs` or the glue: in scope.
+- «по 025 считай»: 13 fine bins at 0.25 (PS-1435); no 0.1 money computed (PS-1435 says so): in scope.
+- «по месяцам. с обнулением»: month drawdown reset to 0 at each month (`natr.rs` header lines 8-9, `volcut_labels.py`, profiles); Table 1 prints per month: in scope.
+
+## Speed first
+- The form scan, guard and cells are Rust (`retune natr-cells / natr-guard / natr-scan`); measured walls (`wall.txt`): form cells 30-299 s a window set, scan 0.8-11.3 s, fine bins 0.7 s. No speed lever is missed at this size.
+- Python glue that computes (fix 2 below) is small in time; the finding is the language rule В-339, not speed.
+
+## Items
+1. **Order of amendments: done, PASS.** PS-1433 21:47 and PS-1434 22:01 precede the code that dumps (008e2e4aa 22:13) and step 0 (L-1052 23:07, counts only; `volcut_step0.py` never reads `usd`); forms ran 23:07-23:34, result L-1053 23:37. PS-1435 23:52 precedes the fine-bin commit f689afbb2 (23:55) and states what was read before it (9-bin money, 44 forms, one-moment shares above 1 %). PS-1436 23:54 discloses plainly that it was written AFTER the cumulative lines were seen. Harmless: the KEPT numbers are unchanged and equal the Rust `natr-scan` kept book (e.g. hbest i Oct «>1» kept 208 pos / 1 338 $, «>2» 64 / −58 $); THROWN is the complement and equals Rust's thrown (2 715 / 4 293 $). Nit: PS-1436 carries the Chronicle mark «до счёта» while its body says «after»; the body is correct, a one-line note in the next amendment would remove the mismatch.
+2. **Numbers: done, PASS.** README Table 1: 84 of 84 rows equal `tables-natr/summary-i.md` + `summary-open.md` byte for byte. Label words: `scan/forms-i.tsv` and `forms-open.tsv` hold 132 of 132 (44 × 3 centres) «not distinguishable at this step» for loss and drawdown; forms with Z > 0 in all 4 phases = 0, max median Z = −0.00. «>1» Oct 2 715 $: `fine-cum.md` thrown median 2 715 [2 365 .. 2 997]; 2 715 / 10 000 × 30 / 31 = 26.27 % = Table 1 S −26.27. PUMPBTCUSDT: srv `/data/tk1125/vol-cut/l-open/positions.tsv` cell 1000 holds it in all 4 phases (−1 909.7 / −1 936.0 / −1 482.0 / −1 906.0 $; t_in = 2026-10-05 08:30 UTC; NATR3 2.650 %); cell 2000 −2 208 $ phase 0; class i has no position below −1 000 $ (as the README says). Fine-bin README rows equal `fine/fine-bins.md` (hbest open Oct (2.5, 2.75]: 14 / −1 717 / −120.3 / −1 908). One-moment headline equals `step0/onemoment-headline.md` (56/46/53 %, 35/69/79 %, 22/21/30 %, 30/23/31 %, 47/38/49 %; ×1.6 = 47/30, 38/23, 49/31).
+3. **В-350 and months: done, PASS.** `natr.rs` skips a row only for another cell id or a block outside Oct / Nov / Dec (`MONTHS`); `active = [true; 8]` (PS-1434 ix': nothing dropped, 135 cells a window set); fine bins check 72 of 72 cells against the dump and the engine book; PS-1435 / PS-1436 carry `## Drop basis: none`. Contexts built for 2026-10 / 11 / 12 only; Feb-Jul unread.
+4. **Code: done, PASS.** Bounds inert at defaults: `Extras::LIVE` has nlo = nhi = 0, nsrc = 3; the mask is applied only under `natr_cut()`, `extras_suffix` adds nothing at defaults, `parse_plain_base` refuses bounds in the engines that do not read them; test `the_natr_bounds_arm_only_seconds_inside_the_band` checks a band that holds the value gives fills bit-equal to the plain base. No look-ahead: `natr_one` averages TR over candles `[idx − look, idx − 1]`, `natr_at` takes index = the minute of the decision second, so only closed candles before that minute (test `natr_at_picks_the_minute_before_the_decision`). `rg = 0` now means gate off; the stored value is unchanged.
+5. **Merge with master 69419c4ea: not clean.** `git merge-tree`: CONFLICT in 5 files — `src/wickentry/retune/driver.rs` (12 hunks), `src/bin/alpha-wickentry.rs` (3), `src/wickentry/retune/mod.rs` (2: `margin` vs `natr` modules), `src/wickentry/retune/tests.rs` (1), `kb/task/TK-1125/retune/README.md` (2). Runs I and J landed after the branch's base.
+
+## Fixes (RETURN)
+1. Merge master (69419c4ea) into the branch, resolve the 5 conflicts keeping both sides (run J's margin step and this study's NATR bounds / dumps), then run the `wickentry::retune` tests and clippy once for the touched module; report the counts.
+2. В-339 (verifier rule: new Python computing code is a RETURN finding): `tools/p42/tk1125/volcut/volcut_profiles.py` computes the profile read rules that decide the label words (`beats`, `single_peaked`, `lomo_ok`, «works better» / «not distinguishable»), and `volcut_labels.py` computes the realised drawdown per bin (`dd_of`). Move these into Rust (`natr.rs` or a `retune` subcommand, as the form labels already are) and keep Python for tables only — or record a coordinator / owner ruling that these count as «tables». The fine-bin and one-moment scripts (sums, medians, joins, with Rust cross-checks 72 of 72) are table glue.
+
+Not a fix: the README keeps old «Next» / «Brief items» sections under «Predecessor state (… history)»; marked as history, fine.
