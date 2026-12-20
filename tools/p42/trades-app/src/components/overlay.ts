@@ -2,26 +2,27 @@
 // Заявка = отрезки по цене от выставления до исполнения / снятия (пересчёт цены — новый отрезок), отметка исполнения — круг размером по доле ставки; уровни сетапа — линии со времени рождения / пивота.
 import type {ISeriesPrimitivePaneRenderer, ISeriesPrimitivePaneView, ISeriesApi, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time} from 'lightweight-charts';
 import {GMT4} from '@/lib/bars';
-import {trPx, trPxF} from '@/lib/fmt';
+import {trDTs, trPx, trPxF} from '@/lib/fmt';
 import {FILL_SHORT, GRPS, lvLabel, lvTip, ordTip, type Grp, type Lv, type Ord} from '@/lib/orders';
 import {lowerBound, type Book} from '@/lib/book';
-import type {Centre} from '@/lib/bars';
+import type {Centre, LimitRaw, SignalRaw} from '@/lib/bars';
 import {rungSeries, type Band} from '@/lib/bands';
 
-export type OvColors = {grp: Record<Grp, string>; setup: string; pivot: string; card: string; fg: string; buy: string; sell: string; ctr: string; band: string};      // buy / sell — цвета агрессора на ленте (TK-753)
+export type OvColors = {grp: Record<Grp, string>; setup: string; pivot: string; card: string; fg: string; buy: string; sell: string; ctr: string; band: string; kal: string; sig: string};      // buy / sell — цвета агрессора на ленте (TK-753)
 export const ovColors = (dark: boolean): OvColors => dark
-  ? {grp: {e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', other: '#94a3b8'}, setup: '#94a3b8', pivot: '#2dd4bf', card: '', fg: '', buy: '#4ade80', sell: '#f87171', ctr: '#fbbf24', band: '#a78bfa'}
-  : {grp: {e1: '#0891b2', e2: '#db2777', take: '#16a34a', stop: '#dc2626', rt: '#ca8a04', other: '#64748b'}, setup: '#64748b', pivot: '#0f766e', card: '', fg: '', buy: '#16a34a', sell: '#dc2626', ctr: '#b45309', band: '#7c3aed'};
+  ? {grp: {e1: '#22d3ee', e2: '#f472b6', take: '#4ade80', stop: '#f87171', rt: '#facc15', other: '#94a3b8'}, setup: '#94a3b8', pivot: '#2dd4bf', card: '', fg: '', buy: '#4ade80', sell: '#f87171', ctr: '#fbbf24', band: '#a78bfa', kal: '#38bdf8', sig: '#f5f5f4'}
+  : {grp: {e1: '#0891b2', e2: '#db2777', take: '#16a34a', stop: '#dc2626', rt: '#ca8a04', other: '#64748b'}, setup: '#64748b', pivot: '#0f766e', card: '', fg: '', buy: '#16a34a', sell: '#dc2626', ctr: '#b45309', band: '#7c3aed', kal: '#0284c7', sig: '#18181b'};
 
 // TK-753: book — тики и bid/ask окна сделки (null — не загружены); tick — секундный таймфрейм (1с / 10с / тики): рисуем bid/ask и спред; dots — режим «тики»: точки по сделкам ленты
 // arrows — стрелка входа позиции (TK-1125): в секундных таймфреймах рисуется здесь по времени в мс (маркер серии привязан к свече); px — кромка свечи секунды входа, от неё стрелка отступает наружу
 export type Arrow = {ms: number; px: number; lg: boolean; text: string; color: string};
-export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors; book?: Book | null; tick?: boolean; dots?: boolean; ctr?: Centre | null; bd?: Band | null; arrows?: Arrow[]};
-export type Drawn = {seg: Record<string, number>; fill: Record<string, number>; cancel: Record<string, number>; lv: Record<string, number>; frames: number; book: {dots: number; buy: number; sell: number; steps: number; range: number}; ctr: number; bd: number};
+export type OvData = {ords: Ord[]; lvs: Lv[]; show: Record<string, boolean>; b0: number; tfSec: number; exitMs: number; colors: OvColors; book?: Book | null; tick?: boolean; dots?: boolean; ctr?: Centre | null; bd?: Band | null; arrows?: Arrow[]; kal?: [number, number][] | null; sigs?: SignalRaw[] | null; lims?: LimitRaw[] | null};      // TK-1125 UX: kal / sigs / lims — the wk-rh per-trade keys (UTC ms), drawn only when present; show.kal / show.sig / show.lim — legend buttons
+export type Drawn = {seg: Record<string, number>; fill: Record<string, number>; cancel: Record<string, number>; lv: Record<string, number>; frames: number; book: {dots: number; buy: number; sell: number; steps: number; range: number}; ctr: number; bd: number; kal: number; sig: number; lim: number};
 export type Hit = {title: string[]; d: number};
 
 const rgba = (hex: string, a: number) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
 const R_FILL = (pm: number) => 3 + 5 * Math.sqrt(Math.min(1, pm / 500));      // радиус отметки исполнения: доля ставки 500 ‰ = 8 px, тейк 31 ‰ ≈ 4,2 px
+const isBuySide = (s: unknown) => /^(b|buy|bid|long|l|1|\+1)$/i.test(String(s));      // сторона лимитки: buy / b / bid / long / 1 — покупка, остальное — продажа
 const MINW = 5;                                                                  // минимальная длина отрезка на экране (рыночные заявки живут миллисекунды)
 
 type Seg2 = {o: Ord; si: number; x0: number; x1: number; y: number};
@@ -31,7 +32,7 @@ type Lay = {W: number; H: number; segs: Seg2[]; fills: Fill2[]; ends: Fill2[]; l
 
 export class Overlay implements ISeriesPrimitive<Time> {
   data: OvData | null = null;
-  drawn: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: 0, book: {dots: 0, buy: 0, sell: 0, steps: 0, range: 0}, ctr: 0, bd: 0};
+  drawn: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: 0, book: {dots: 0, buy: 0, sell: 0, steps: 0, range: 0}, ctr: 0, bd: 0, kal: 0, sig: 0, lim: 0};
   private p: SeriesAttachedParameter<Time> | null = null;
   private series: ISeriesApi<'Candlestick'> | null = null;
   private W = 0;
@@ -230,12 +231,66 @@ export class Overlay implements ISeriesPrimitive<Time> {
     return n;
   }
 
+  /** TK-1125 UX: x по непрерывному времени (мс UTC) на любом таймфрейме — как центр; null — шкала ещё не готова */
+  private xc(ms: number, W: number): number | null {
+    const d = this.data!, lin = this.lin(); if (!lin) return null;
+    return Math.max(-60, Math.min(W + 60, lin.c0 + ((ms / 1000 + GMT4 - d.b0) / d.tfSec - 0.5) * lin.k));
+  }
+
+  /** TK-1125 UX: линия «Калман» — ломаная по точкам [t_ms, цена]; возвращает число нарисованных точек */
+  private paintKal(c: CanvasRenderingContext2D, W: number): number {
+    const d = this.data!, k = d.kal!; let n = 0, on = false;
+    c.strokeStyle = d.colors.kal; c.lineWidth = 1.8; c.lineJoin = 'round'; c.beginPath();
+    for (const [t, px] of k) {
+      const x = this.xc(t, W), y = this.y(px); if (x == null || y == null) { on = false; continue; }
+      if (x < -50 || x > W + 50) { on = false; continue; }
+      if (on) c.lineTo(x, y); else { c.moveTo(x, y); on = true; }
+      n++;
+    }
+    c.stroke();
+    return n;
+  }
+
+  /** TK-1125 UX: лимитные заявки — отрезок от t_from до t_to по своей цене (покупка зелёным, продажа красным), точка там, где заявка исполнилась */
+  private limXY(q: LimitRaw, W: number, exitMs: number) {
+    const y = this.y(q.price), x0 = this.xc(q.t_from_ms, W), x1 = this.xc(q.t_to_ms == null || !(q.t_to_ms > 0) ? exitMs : q.t_to_ms, W);
+    return y == null || x0 == null || x1 == null ? null : {y, x0, x1: Math.max(x1, x0 + MINW), xf: q.filled_t_ms != null ? this.xc(q.filled_t_ms, W) : null};
+  }
+  private paintLims(c: CanvasRenderingContext2D, W: number): number {
+    const d = this.data!, col = d.colors; let n = 0;
+    for (const q of d.lims!) {
+      const g = this.limXY(q, W, d.exitMs); if (!g) continue;
+      const color = isBuySide(q.side) ? col.buy : col.sell;
+      c.strokeStyle = rgba(color, 0.85); c.lineWidth = 2; c.setLineDash(q.filled_t_ms != null ? [] : [6, 3]); c.beginPath(); c.moveTo(g.x0, g.y); c.lineTo(g.x1, g.y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = color; c.beginPath(); c.arc(g.x0, g.y, 2, 0, Math.PI * 2); c.fill();      // начало отрезка — где лимитка выставлена
+      if (g.xf != null) { c.fillStyle = color; c.strokeStyle = col.card; c.lineWidth = 1.5; c.beginPath(); c.arc(g.xf, g.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      n++;
+    }
+    return n;
+  }
+
+  /** TK-1125 UX: сигнал — вертикаль на весь график: «сигнал» на arm, бледнее «снят» на disarm */
+  private paintSigs(c: CanvasRenderingContext2D, W: number, H: number): number {
+    const d = this.data!, col = d.colors, base = col.sig || col.setup; let n = 0;
+    c.font = '11px Inter, ui-sans-serif, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.lineJoin = 'round';
+    for (const q of d.sigs!) {
+      const x = this.xc(q.t_ms, W); if (x == null || x < -4 || x > W + 4) continue;
+      const arm = q.kind !== 'disarm';
+      c.strokeStyle = rgba(base, arm ? 0.85 : 0.4); c.lineWidth = arm ? 1.6 : 1; c.setLineDash(arm ? [] : [4, 3]); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); c.setLineDash([]);
+      const text = arm ? 'сигнал' : 'снят', tx = x + 4 + c.measureText(text).width > W ? x - 4 - c.measureText(text).width : x + 4;
+      c.strokeStyle = col.card; c.lineWidth = 3; c.strokeText(text, tx, 4); c.fillStyle = rgba(base, arm ? 1 : 0.6); c.fillText(text, tx, 4);
+      n++;
+    }
+    return n;
+  }
+
   /** все цены заявок и уровней сетапа — для автомасштаба цены; НЕ зависят от кнопок групп (TK-752: переключение кнопок не двигает масштаб цены) */
   prices(): number[] {
     const d = this.data; if (!d) return [];
     const out: number[] = [];
     for (const o of d.ords) { for (const s of o.segs) out.push(s.px); if (o.kind === 'f') out.push(o.endPx); }
     for (const l of d.lvs) { if (l.k === 'L' || l.k === 'T') out.push(l.px); else if (l.k === 'Z') out.push(l.px, l.x.entry, l.x.far); }
+    for (const q of d.lims || []) out.push(q.price);
     return out.filter(v => Number.isFinite(v) && v > 0);
   }
 
@@ -278,14 +333,17 @@ export class Overlay implements ISeriesPrimitive<Time> {
 
   private paintMain(c: CanvasRenderingContext2D) {
     const L = this.layout(), d = this.data;
-    const dr: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: this.drawn.frames + 1, book: {dots: 0, buy: 0, sell: 0, steps: 0, range: 0}, ctr: 0, bd: 0};
+    const dr: Drawn = {seg: {}, fill: {}, cancel: {}, lv: {}, frames: this.drawn.frames + 1, book: {dots: 0, buy: 0, sell: 0, steps: 0, range: 0}, ctr: 0, bd: 0, kal: 0, sig: 0, lim: 0};
     if (!L || !d) { this.drawn = dr; return; }
     const col = d.colors, inc = (m: Record<string, number>, k: string) => { m[k] = (m[k] || 0) + 1; };
     c.save(); c.beginPath(); c.rect(0, 0, L.W, L.H); c.clip();
     if (d.tick && d.book) dr.book = this.paintBook(c, L.W);      // TK-753: спред, bid/ask и точки ленты — под уровнями и заявками
     if (d.bd && d.show.bd && d.bd.kind === 'P') dr.bd = this.paintPlacements(c, L.W);      // слой на событиях: ступени не зависят от центра и секундной сетки
     else if (d.bd && d.ctr && d.show.bd) dr.bd = this.paintBand(c, L.W);      // TK-1125: диапазоны (ступени слоя) — над лентой, под центром и заявками
+    if (d.sigs && d.show.sig) dr.sig = this.paintSigs(c, L.W, L.H);      // TK-1125 UX: сигналы — под линиями, над лентой
     if (d.ctr && d.show.ctr) dr.ctr = this.paintCentre(c, L.W);      // TK-1125: живой центр Калмана — над лентой, под заявками
+    if (d.kal && d.show.kal) dr.kal = this.paintKal(c, L.W);
+    if (d.lims && d.show.lim) dr.lim = this.paintLims(c, L.W);
     // уровни сетапа (под заявками)
     const labels: {y: number; x: number; text: string; color: string}[] = [];
     for (const n of L.lines) {
@@ -370,6 +428,8 @@ export class Overlay implements ISeriesPrimitive<Time> {
     if (!L) return out;
     for (const f of L.fills) { const dd = Math.hypot(px - f.x, py - f.y); if (dd <= f.r + 3) out.push({title: ordTip(f.o, f.o.segs[f.o.segs.length - 1], f.o.segs.length - 1, true), d: dd - 6}); }
     for (const s of L.segs) { const dy = Math.abs(py - s.y); if (dy <= 5 && px >= s.x0 - 3 && px <= s.x1 + 3) out.push({title: ordTip(s.o, s.o.segs[s.si], s.si, false), d: dy}); }
+    const dd0 = this.data!;
+    if (dd0.lims && dd0.show.lim) for (const q of dd0.lims) { const g = this.limXY(q, L.W, dd0.exitMs); if (!g) continue; const dy = Math.abs(py - g.y); if (dy <= 5 && px >= g.x0 - 3 && px <= g.x1 + 3) out.push({title: [`лимитка ${isBuySide(q.side) ? 'на покупку' : 'на продажу'} ${trPx(q.price)}`, `ступень ${q.rung ?? '—'}`, `стоит: ${trDTs(q.t_from_ms)} – ${q.t_to_ms > 0 ? trDTs(q.t_to_ms) : 'до выхода'}`, q.filled_t_ms != null ? `исполнена: ${trDTs(q.filled_t_ms)}` : 'не исполнена'], d: dy}); }
     for (const n of L.lines) {
       if (n.l.k === 'Z') { if (n.y3 != null && px >= n.x0 && px <= n.x1 && py >= Math.min(n.y, n.y3) - 3 && py <= Math.max(n.y, n.y3) + 3) out.push({title: lvTip(n.l), d: 8}); continue; }
       const dy = Math.abs(py - n.y); if (dy <= 4 && px >= n.x0 - 3 && px <= n.x1 + 3) out.push({title: lvTip(n.l), d: dy + 2});

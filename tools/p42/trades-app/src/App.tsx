@@ -1,4 +1,4 @@
-import {memo, useEffect, useMemo, useRef, useState} from 'react';
+import {Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
@@ -163,7 +163,9 @@ const sortRows = (idx: any, rows: Row[], sk: string, sd: string, rvm: RvMap) => 
 // TK-758: строка таблицы перерисовывается, только если сменилась её сделка или выделение (смена открытой сделки не перерисовывает все строки);
 // наведение / нажатие заранее качает минутки сделки (к клику файл уже идёт или в памяти)
 const NEW_I = 100000;      // TK-775: сделки, которых нет в наборе движка (графика нет)
-const openTrade = (i: number) => { if (i < NEW_I) update({open: i}); };
+// TK-1125 UX (owner: «выбор сделок отвратительный. не выпадание из строчки сделки а перенос вверх»): the trade opens INLINE under its row (accordion), a second click closes it; the clicked row keeps its place on the screen (anchor, see App's layout effect)
+let anchor: {el?: Element | null; sel?: string; top: number} | null = null;
+const openTrade = (i: number, el?: Element | null) => { if (i >= NEW_I) return; anchor = el ? {el, top: el.getBoundingClientRect().top} : null; update({open: shared.state.open === i ? null : i}); };
 let hoverT: ReturnType<typeof setTimeout> | undefined;      // наведение качает файл, только если курсор задержался на строке 120 мс: проход мышью по списку не ставит в очередь десятки файлов впереди нужного
 const hoverOn = (i: number, v: number) => { clearTimeout(hoverT); hoverT = setTimeout(() => prefetch(i, v), 120); }, hoverOff = () => clearTimeout(hoverT);
 const pctOf = (v: number) => v / POS.margin * 100;      // В-238: % от маржи 500 $
@@ -171,7 +173,7 @@ const pnlCls = (v: number) => v < 0 ? 'text-red-700 dark:text-red-400' : '';
 // TK-805: строка набора с «Разбором» — по макету: время, монета, выход, $, %, класс минуса, первая строка текста (полный — в открытой сделке над графиком)
 const RvRow = memo(function RvRow({x, rv, cls, sel, v}: {x: Row; rv: Rv; cls: Record<string, string>; sel: boolean; v: number}) {
   return (
-    <TableRow data-i={x.i} data-cl={x.cluster} data-rv="1" className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, v)}>
+    <TableRow data-i={x.i} data-cl={x.cluster} data-rv="1" className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={ev => openTrade(x.i, ev.currentTarget)} onPointerEnter={() => hoverOn(x.i, v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, v)}>
       <TableCell data-f="time" data-lab="Время (GMT+4)" className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="xk" data-lab="Выход" className={cn(cellLab, mobCell)}>{XK_RU[rv.xk] || rv.xk}</TableCell>
@@ -186,7 +188,7 @@ const holdOf = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 
 const BaseRow = memo(function BaseRow({idx, x, sel}: {idx: any; x: Row; sel: boolean}) {      // TK-856: строка «Базы (бот)» — без кластера и признаков; цвет плюс / минус
   const td = (f: string, lab: string, v: number, t: string) => <TableCell data-f={f} data-lab={lab} data-v={v} className={cn('text-right tabular-nums', posCls(v), cellLab, mobCell)}>{t}</TableCell>;
   return (
-    <TableRow data-i={x.i} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
+    <TableRow data-i={x.i} className={cn('cursor-pointer', sel && 'sel bg-hi', mobRow)} onClick={ev => openTrade(x.i, ev.currentTarget)} onPointerEnter={() => hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => prefetch(x.i, idx.v)}>
       <TableCell data-f="time" data-lab="Время (GMT+4)" title={x.live ? 'день без архива, заменится архивом ~11:00 GMT+4' : undefined} className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
@@ -205,7 +207,7 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
   const ix = (k: string) => idx.feats.indexOf(k);
   if (hasMp(idx)) return <BaseRow idx={idx} x={x} sel={sel} />;
   return (
-    <TableRow data-i={x.i} data-cl={x.cluster} className={cn(x.i < NEW_I ? 'cursor-pointer' : 'opacity-80', sel && 'sel bg-hi', mobRow)} onClick={() => openTrade(x.i)} onPointerEnter={() => x.i < NEW_I && hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => x.i < NEW_I && prefetch(x.i, idx.v)}>
+    <TableRow data-i={x.i} data-cl={x.cluster} className={cn(x.i < NEW_I ? 'cursor-pointer' : 'opacity-80', sel && 'sel bg-hi', mobRow)} onClick={ev => openTrade(x.i, ev.currentTarget)} onPointerEnter={() => x.i < NEW_I && hoverOn(x.i, idx.v)} onPointerLeave={hoverOff} onPointerDown={() => x.i < NEW_I && prefetch(x.i, idx.v)}>
       <TableCell data-f="time" data-lab="Время (GMT+4)" title={x.live ? 'день без архива, заменится архивом ~11:00 GMT+4' : undefined} className={cn(cellLab, mobCell)}>{trDT(x.entry_ms)}</TableCell>
       <TableCell data-f="sym" data-lab="Монета" className={cn(cellLab, mobCell)}>{x.sym.replace(/USDT$/, '')}</TableCell>
       <TableCell data-f="ep" data-lab="Вход" className={cn('text-right', cellLab, mobCell)}>{trPx(x.entry_px)}</TableCell>
@@ -219,7 +221,9 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
 });
 
 // порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
-function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; rv: ReviewSet | null}) {
+// TK-1125 UX: the opened trade's detail is one more table row right under the trade's row; the box has width 0 / min-width 100% so a fixed-size chart canvas never widens the table
+const InlineRow = ({children}: {children: ReactNode}) => <TableRow data-f="inline" className="hover:bg-transparent"><TableCell colSpan={99} className="p-0"><div id="tr-detail-box" className="w-0 min-w-full">{children}</div></TableCell></TableRow>;
+function TradesTable({idx, sorted, open, sk, sd, onSort, rv, detail}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; rv: ReviewSet | null; detail: ReactNode}) {
   const cols: [string, string][] = rv ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['xk', 'Выход'], ['pnl', '$'], ['pct', '% маржи'], ['cls', 'Класс'], ['rv', 'Разбор']]
     : hasMp(idx) ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['pct', '% маржи'], ['mfe', 'МПП'], ['mae', 'МПУ'], ['hold', 'Удержание'], ['lot2', '2-я часть']]
     : [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['cl', 'Кластер'], ...TR_F.map(f => [f[0], f[1]] as [string, string])];
@@ -234,7 +238,7 @@ function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted:
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sorted.map(x => rv ? <RvRow key={x.i} x={x} rv={rv.trades[String(x.i)]} cls={rv.cls} sel={open === x.i} v={idx.v} /> : <TrRow key={x.i} idx={idx} x={x} sel={open === x.i} />)}
+        {sorted.map(x => <Fragment key={x.i}>{rv ? <RvRow x={x} rv={rv.trades[String(x.i)]} cls={rv.cls} sel={open === x.i} v={idx.v} /> : <TrRow idx={idx} x={x} sel={open === x.i} />}{open === x.i && detail ? <InlineRow>{detail}</InlineRow> : null}</Fragment>)}
       </TableBody>
     </Table>
   );
@@ -244,7 +248,7 @@ function TradesTable({idx, sorted, open, sk, sd, onSort, rv}: {idx: any; sorted:
 // TK-758: в памяти — обещание (наведение, клик и соседи не качают один файл дважды) и готовые минутки (открытие из памяти — без кадра «загрузка минуток…»)
 // TK-776 M2: каталог сделок — data/trades («Сделки») или data/runs/<метка>/trades (прогон «Конструктора», #trades/<метка>); ключ памяти — каталог + №
 // В-341: a wick layer's table — one row per position episode (net flat to net flat); a row opens to its fills (the adds / reduces of the position), a fill opens its chart; every column sorts
-function EpTable({idx, sorted, byI, open, sk, sd, onSort}: {idx: any; sorted: Row[]; byI: Map<number, Row>; open: number | null; sk: string; sd: string; onSort: (k: string) => void}) {
+function EpTable({idx, sorted, byI, open, sk, sd, onSort, detail}: {idx: any; sorted: Row[]; byI: Map<number, Row>; open: number | null; sk: string; sd: string; onSort: (k: string) => void; detail: ReactNode}) {
   const [ex, setEx] = useState<Set<number>>(() => new Set());
   const cols: [string, string, string][] = [['time', 'Открыта (GMT+4)', 'Время первой заявки позиции'], ['sym', 'Монета', ''], ['side', 'Сторона', 'Лонг или шорт'], ['close', 'Закрыта (GMT+4)', 'Время, когда позиция вернулась в ноль (или сменила знак)'],
     ['nf', 'Заявок', 'Сколько заявок (покупок / продаж) вошло в позицию; строка раскрывается'], ['maxsz', 'Макс. размер, $', 'Наибольший размер чистой позиции, $ номинала'], ['ep', 'Вход (средн.)', 'Средняя цена входа, взвешенная по количеству монет'],
@@ -279,9 +283,9 @@ function EpTable({idx, sorted, byI, open, sk, sd, onSort}: {idx: any; sorted: Ro
         {sorted.flatMap(e => {
           const isOpen = ex.has(e.ep), single = e.nf === 1;
           const head = <TableRow key={'e' + e.ep} data-ep-row={e.ep} data-nf={e.nf} className={cn('cursor-pointer', (open != null && e.fills.includes(open)) && 'sel bg-hi', mobRow)}
-            onClick={() => { openTrade(e.fills[0]); if (!single) setEx(p => p.has(e.ep) ? p : new Set(p).add(e.ep)); }} onPointerEnter={() => hoverOn(e.fills[0], idx.v)} onPointerLeave={hoverOff}>{cols.map(c => cell(c[0], e, false))}</TableRow>;
+            onClick={ev => openTrade(e.fills[0], ev.currentTarget)} onPointerEnter={() => hoverOn(e.fills[0], idx.v)} onPointerLeave={hoverOff}>{cols.map(c => cell(c[0], e, false))}</TableRow>;
           const kids = isOpen && !single ? e.fills.map((i: number) => byI.get(i)).filter(Boolean).map((f: Row) => <TableRow key={'f' + f.i} data-i={f.i} data-fill="1" className={cn('bg-muted/30 text-[13px]', mobRow)}>{cols.map(c => cell(c[0], {...f, ep: e.ep, nf: 1, nstop: f.kind === 'stop' ? 1 : 0}, true))}</TableRow>) : [];
-          return [head, ...kids];
+          return [head, ...(open != null && e.fills.includes(open) && detail ? [<InlineRow key={'d' + e.ep}>{detail}</InlineRow>] : []), ...kids];
         })}
       </TableBody>
     </Table>
@@ -291,7 +295,7 @@ function EpTable({idx, sorted, byI, open, sk, sd, onSort}: {idx: any; sorted: Ro
 export const tradesBase = (run?: string, per?: string) => (run ? `data/runs/${run}/trades` : perOf(per || TR_PER[0][0])[3]);
 const minutesCache = new Map<string, Promise<Minutes>>(), minutesDone = new Map<string, Minutes>();
 const mk = (i: number) => tradesBase(shared.state.run, shared.state.per) + '/' + i;
-let TF = '1m';                                           // выбранный таймфрейм переживает смену сделки
+let TF = 'tk';                                           // выбранный таймфрейм переживает смену сделки; TK-1125 UX (owner: «на графике по дефолту сразу выбраны должны быть тики»): по умолчанию — тики для любого слоя (нет файла тиков — график остаётся на минутках с пометкой)
 function loadMinutes(i: number, v: number): Promise<Minutes> {
   const k = mk(i), hit = minutesCache.get(k), sc = POS.scale;      // TK-861: размеры исполнений — в $ позиции прогона, с которого качаем (его плечо)
   if (hit) return hit;
@@ -324,7 +328,7 @@ async function loadBook(sym: string, entryMs: number, v: number): Promise<Book |
 }
 
 // заявки и уровни сетапа (TK-745): видимость групп переживает смену сделки; данные — в файле сделки (`ord`, `lv`)
-const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true, ctr: true, bd: true};
+const SHOW: Record<string, boolean> = {e1: true, e2: true, take: true, stop: true, rt: true, other: true, lv: true, ctr: true, bd: true, kal: true, sig: true, lim: true};
 const SHORT: Record<string, string> = {e1: 'e1', e2: 'e2', take: 'тейки', stop: 'стоп', rt: 'rt', other: 'прочие'};      // подписи кнопок заявок в шапке графика (полные — в подсказке)
 
 function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean; show: Record<string, boolean>; onToggle: (k: string) => void}) {
@@ -345,6 +349,9 @@ function OrdLegend({m, dark, show, onToggle}: {m: Minutes | null; dark: boolean;
       {GRPS.filter(g => g !== 'other' || n(g) > 0).map(g => btn(g, SHORT[g] || GRP_RU[g], c.grp[g], n(g), GRP_TIP[g]))}
       {m.ctr ? btn('ctr', 'центр', c.ctr, m.ctr.v.length, (m.ctr.lab ? m.ctr.lab + ' ' : 'Живой центр движка (фильтр Калмана на последней цене, шаг 1 с, усиление 0,05; уровень, решённый на секунде, действует до следующей): та же линия, по которой движок ставил ступени и цель выхода. ') + 'Рисуется на окне сделки: 5 мин до входа … 2 мин после выхода.') : null}
       {m.bd ? btn('bd', 'диапазоны', c.band, m.bd.armed, m.bd.lab + ' Покупки — ниже центра, продажи — выше; ступень этой сделки толще и подписана' + (m.bd.kind === 'P' ? ', лестница этой сделки ярче. Число на кнопке — лестниц в окне сделки.' : '. Число на кнопке — секунды окна, в которые ступени стояли.')) : null}
+      {m.kal ? btn('kal', 'Калман', c.kal, m.kal.length, 'Живой центр Калмана движка: линия по точкам [время, цена] файла сделки.') : null}
+      {m.sigs ? btn('sig', 'сигнал', c.sig, m.sigs.filter(q => q.kind !== 'disarm').length, 'Вертикаль «сигнал» — момент, когда сигнал сработал (arm); бледная пунктирная «снят» — сигнал снят (disarm). Время GMT+4.') : null}
+      {m.lims ? btn('lim', 'лимитки', c.buy, m.lims.length, 'Лимитные заявки: отрезок от выставления до снятия по своей цене, зелёные — на покупку, красные — на продажу; сплошной — исполнена, пунктир — нет; кружок — где исполнена; точка слева — где выставлена. Наведи курсор на отрезок — ступень и времена.') : null}
       {btn('lv', 'уровни', c.pivot, m.lvs.length, 'Торгуемый уровень и версии его цены, зона входа, каждый пивот-член (своя цена, от времени пивота), следующий уровень и прочие уровни монеты на сигнале с причиной (жив / убит проколом, сделкой на уровне, запретом / уже торговался).', true)}
     </div>
   );
@@ -404,12 +411,12 @@ function Detail({idx, x, ep, rv, dark, nav, fs, setFs}: {idx: any; x: Row; ep?: 
     return () => { live = false; };
   }, [x.i, wantBook]);
   const navBtn = (d: number, label: string, dis: boolean) => (
-    <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (d < 0 ? '←' : '→') + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
+    <Button size="icon" variant="outline" data-nav={d < 0 ? 'prev' : 'next'} aria-label={label} title={label + ' (' + (fs ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')) + ')'} disabled={dis} className="h-8 w-8 shrink-0 text-lg leading-none mob:h-10 mob:w-10" onClick={() => nav.go(d)}>{d < 0 ? '‹' : '›'}</Button>);
   // TK-752: вся шапка графика — одна строка (на 390 переносится): [‹ N из M ›] заголовок · таймфреймы · ⌖ ⤢ · кнопки заявок и значения линий · ×; TK-753: 1с / 10с / тики — одна кнопка-меню (на 390 во второй строке, шапка по-прежнему две строки)
   return (
-    <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('mt-5', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
+    <Card id="tr-detail" data-i={x.i} data-fs={fs ? '1' : '0'} className={cn('my-2 shadow-sm', fs && 'fixed inset-0 z-50 m-0 overflow-y-auto rounded-none border-0')}>
       <CardHeader data-f="toolbar" className={cn("relative items-center gap-x-1.5 gap-y-1.5 pb-0", fs && "pr-9")}>
-        {fs ? <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div> : null}
+        <div data-f="nav" className="inline-flex items-center gap-1.5 mob:order-0">{navBtn(-1, 'предыдущая сделка', nav.pos <= 0)}<span data-f="navpos" className="min-w-[64px] text-center text-[13px] tabular-nums">{nav.pos >= 0 ? `${nav.pos + 1} из ${nav.total}` : '—'}</span>{navBtn(1, 'следующая сделка', nav.pos < 0 || nav.pos >= nav.total - 1)}</div>
         <CardTitle data-f="title" className="whitespace-nowrap mob:order-1 mob:min-w-0 mob:flex-1 mob:basis-0 mob:truncate mob:text-[13px]">{x.sym.replace(/USDT$/, '')}{x.sym.endsWith('USDT') ? <span className="mob:hidden">USDT</span> : null}{` · ${trDT(x.entry_ms)}`}{ep && ep.nf > 1 ? <span data-f="nf" className="ml-2 text-xs font-normal text-muted-foreground">{`${ints(ep.nf)} заявок`}</span> : null}</CardTitle>
         <div className="relative mob:order-4" data-tfmenu="1">      {/* TK-753: 1с / 10с / тики — одна кнопка-меню (8 кнопок не влезали в шапку); на 390 — во второй строке, чтобы шапка осталась в две */}
           <Button size="sm" variant={wantBook ? 'default' : 'outline'} data-tf-group="tick" aria-haspopup="menu" aria-expanded={menu} aria-pressed={wantBook} title="Короче минуты: 1 с, 10 с, тики (Binance)" className="h-7 min-w-5 px-0.5 text-xs tracking-tighter mob:h-8 mob:min-w-7 mob:px-1 mob:tracking-normal" onClick={() => setMenu(m => !m)}>{TFS.find(t => t[0] === tf && isTick(t[0]))?.[1] ?? 'тики'}<span aria-hidden className="ml-0.5 text-[9px] leading-none">▾</span></Button>
@@ -481,16 +488,20 @@ function Switches({SW, s, set, rows, base}: {SW: any; s: Sw; set: (s: Sw) => voi
 }
 
 // TK-805 + В-341: ONE filter bar — month, result ±, side, exit kind, forced close, coin (searchable multi-select), date range, «сбросить»; a count beside every option (the trades left by the other filters); the summary line counts the rows shown (episodes in a wick layer)
-function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep}: {rows: Row[]; rvm: RvMap; rv: ReviewSet | null; f: Flt; set: (f: Flt) => void; wk: boolean; kinds: Record<string, string>; caps: Map<string, number> | null; ep: boolean}) {
+function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[]; rvm: RvMap; rv: ReviewSet | null; f: Flt; set: (f: Flt) => void; wk: boolean; kinds: Record<string, string>; caps: Map<string, number> | null; ep: boolean; lead?: ReactNode}) {
   const cnt = (k: keyof Flt, v: any) => rows.filter(x => pass({...f, [k]: v}, x, rvm?.get(x.i))).length;
   const months = [...new Set(rows.map(x => monthOf(x, rvm?.get(x.i))))].sort((a, b) => a - b);
   const xks = ['stop', 'rt', 'trail', 'take', 'other'].filter(k => k === f.x || rows.some(x => xkOf(x, rvm?.get(x.i)) === k));
   const kks = Object.keys(kinds).filter(k => k === f.k || rows.some(x => x.kind === k));
-  const grp = (lab: string, key: keyof Flt, opts: [any, string][]) => (
-    <span className="inline-flex flex-wrap items-center gap-1" data-flt={key} role="group" aria-label={lab}>
-      <span className="mr-0.5 text-muted-foreground">{lab}</span>
-      {opts.map(([v, t]) => <button key={String(v)} data-v={String(v)} aria-pressed={f[key] === v} className={chip(f[key] === v)} onClick={() => set({...f, [key]: v})}>{t}{v === FLT0[key] ? null : <span className="ml-1">{cnt(key, v)}</span>}</button>)}
-    </span>);
+  // TK-1125 UX (owner: «верхняя навигация хуета»): every filter is one compact drop-down in the one row (label, value, the trades left by the other filters beside each option); a filter with nothing to choose is not shown
+  const grp = (lab: string, key: keyof Flt, opts: [any, string][]) => opts.length < 2 ? null : (
+    <label className="inline-flex items-center gap-1" data-f={'flt-' + key}>
+      <span className="text-muted-foreground">{lab}</span>
+      <select data-flt={key} aria-label={lab} className={cn('h-8 max-w-[170px] rounded-md border bg-card px-1.5 text-[13px]', f[key] !== FLT0[key] && 'border-primary')} value={String(f[key])}
+        onChange={e => { const o = opts.find(q => String(q[0]) === e.target.value); if (o) set({...f, [key]: o[0]}); }}>
+        {opts.map(([v, t]) => <option key={String(v)} value={String(v)}>{t}{v === FLT0[key] ? '' : ` · ${cnt(key, v)}`}</option>)}
+      </select>
+    </label>);
   const byCoin = new Map<string, number>();
   rows.forEach(x => { if (pass(f, x, rvm?.get(x.i), 'coins')) byCoin.set(x.sym, (byCoin.get(x.sym) || 0) + 1); });
   const coinList: [string, number][] = [...new Set(rows.map(x => x.sym))].sort().map(s => [s, byCoin.get(s) || 0]);
@@ -500,25 +511,26 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep}: {rows: Row[]; rvm
   const dirty = JSON.stringify(f) !== JSON.stringify(FLT0);
   const days = rows.map(dayOf).sort(), d0 = days[0] || '', d1 = days[days.length - 1] || '';
   const dt = (key: 'from' | 'to', lab: string) => <label className="inline-flex items-center gap-1"><span className="text-muted-foreground">{lab}</span>
-    <input data-flt={key} type="date" min={d0} max={d1} className="h-7 rounded border bg-card px-1 text-[13px]" value={f[key]} onChange={e => set({...f, [key]: e.target.value})} /></label>;
+    <input data-flt={key} type="date" min={d0} max={d1} className="h-8 rounded-md border bg-card px-1.5 text-[13px]" value={f[key]} onChange={e => set({...f, [key]: e.target.value})} /></label>;
   return (
-    <Card className="mt-5" data-f="flt">
-      <CardContent className="flex flex-col gap-2 pt-4 text-[13px]">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <Card className="mt-2" data-f="flt">
+      <CardContent className="p-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {lead}
           {grp('Месяц', 'm', [[0, 'все'], ...months.map(m => [m, monthName(m)] as [number, string])])}
           {grp('Итог', 's', [['', 'все'], ['+', '+'], ['-', '−']])}
           {wk ? grp('Сторона', 'side', [['', 'все'], ['l', 'лонг'], ['s', 'шорт']]) : null}
           {wk ? grp('Выход', 'k', [['', 'все'], ...kks.map(k => [k, kinds[k]] as [string, string])]) : grp('Выход', 'x', [['', 'все'], ...xks.map(k => [k, XK_RU[k]] as [string, string])])}
           {wk ? grp('Принудительное закрытие', 'fc', [['', 'все'], ['y', 'да'], ['n', 'нет']]) : null}
           {rv ? <label className="inline-flex items-center gap-1"><span className="text-muted-foreground">Класс минуса</span>
-            <select data-flt="c" className="h-7 max-w-[260px] rounded border bg-card px-1 text-[13px]" value={f.c} onChange={e => set({...f, c: e.target.value})}>
+            <select data-flt="c" className="h-8 max-w-[260px] rounded-md border bg-card px-1.5 text-[13px]" value={f.c} onChange={e => set({...f, c: e.target.value})}>
               <option value="">все</option>
               <option value="+">{`плюс или ноль · ${cnt('c', '+')}`}</option>
               {Object.entries(rv.cls).map(([k, t]) => <option key={k} value={k}>{`${k} — ${t} · ${cnt('c', k)}`}</option>)}
             </select></label> : null}
           <CoinPick coins={coinList} sel={f.coins} onChange={c => set({...f, coins: c})} />
           {dt('from', 'С')}{dt('to', 'по')}
-          {dirty ? <Button size="sm" variant="outline" data-flt="reset" className="h-7" onClick={() => set(FLT0)}>сбросить</Button> : null}
+          {dirty ? <Button size="sm" variant="outline" data-flt="reset" className="h-8" onClick={() => set(FLT0)}>сбросить</Button> : null}
         </div>
       </CardContent>
     </Card>
@@ -598,8 +610,15 @@ export function App() {
   const [fs, setFs] = useState(false);      // TK-752: график на весь экран (фиксированный слой поверх страницы; живёт здесь, чтобы переживать смену сделки)
   const goRef = useRef<(d: number) => void>(() => {}), atRef = useRef<(d: number) => number | null>(() => null);
   useEffect(() => { document.documentElement.style.overflowAnchor = 'none'; }, []);      // TK-752: карточка на миг сжимается при смене сделки (загрузка минуток) — якорение прокрутки обрывало плавный переход к ней, и она оставалась выше окна
-  useEffect(() => {
-    if (S.open != null && S.open !== wasOpen.current && !fs) requestAnimationFrame(() => document.getElementById('tr-detail')?.scrollIntoView({block: 'start', behavior: 'auto'}));
+  useLayoutEffect(() => {      // TK-1125 UX: the row the owner clicked (or the arrow key moved to) keeps its screen position when the detail above it collapses; a row too close to the bottom edge (or above the top) is brought to 90 px from the top
+    const a = anchor; anchor = null;
+    if (S.open !== wasOpen.current && !fs && a) {
+      const el = a.el && a.el.isConnected ? a.el : a.sel ? document.querySelector(a.sel) : null;
+      if (el) {
+        let d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) > 1) window.scrollBy(0, d);
+        if (S.open != null) { d = el.getBoundingClientRect().top; if (d < 60 || d > window.innerHeight - 220) window.scrollBy(0, d - 90); }
+      }
+    }
     wasOpen.current = S.open;
     if (S.open == null && fs) setFs(false);      // сделка закрыта или период сменился — выйти с полного экрана
   });
@@ -615,6 +634,16 @@ export function App() {
     window.addEventListener('keydown', kd);
     return () => { window.removeEventListener('keydown', kd); document.body.style.overflow = ''; };
   }, [fs]);
+  useEffect(() => {      // TK-1125 UX: ↑ / ↓ — previous / next trade of the table while a trade is open (not in a field, not with a modifier; the detail's × gives the arrows back to the page scroll)
+    const kd = (e: KeyboardEvent) => {
+      if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || shared.state.open == null) return;
+      const t = e.target as HTMLElement | null;
+      if (t && /^(input|textarea|select|button)$/i.test(t.tagName)) return;
+      goRef.current(e.key === 'ArrowUp' ? -1 : 1); e.preventDefault();
+    };
+    window.addEventListener('keydown', kd);
+    return () => window.removeEventListener('keydown', kd);
+  }, []);
   if (!idx) return <div className="my-4 text-[13px] text-muted-foreground"><div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1"><h2 className="text-xl font-bold tracking-tight text-foreground">Сделки</h2><span className="text-xs">{sub()}</span></div><div className="mt-4">{err ? 'не загрузилось: ' + err : 'загрузка…'}</div></div>;
   const unit: Row[] = epRows || rows, per = unit.filter(x => perOf(S.per)[2].includes(x.per)), flr = per.filter(x => pass(flt, x, rvm?.get(x.i))), view = S.cl ? flr.filter(x => x.cluster === S.cl) : flr;
   if (S.open != null && !rows.some(r => r.i === S.open)) S.open = null;
@@ -627,50 +656,55 @@ export function App() {
   const perC = per.filter(x => pass(fltC, x, rvm?.get(x.i))), coinsC = new Set(perC.map(x => x.sym)).size;
   const eqList: [string, number][] = [...new Set(per.map(x => x.sym))].sort().map(c => [c, per.filter(x => x.sym === c).length]);
   const pos = open ? navRows.findIndex(r => r.i === open.i || (r.fills && r.fills.includes(open.i))) : -1;
-  goRef.current = d => { const j = pos + d; if (pos >= 0 && j >= 0 && j < navRows.length) update({open: navRows[j].i}); };
+  const rowSel = (r: Row) => tabbed ? `tr[data-ep-row="${r.ep}"]` : `tr[data-i="${r.i}"]`;
+  goRef.current = d => {
+    const j = pos + d; if (!(pos >= 0 && j >= 0 && j < navRows.length)) return;
+    const cur = document.querySelector(rowSel(navRows[pos]));
+    anchor = cur ? {sel: rowSel(navRows[j]), top: cur.getBoundingClientRect().top} : null;
+    update({open: navRows[j].i});
+  };
   atRef.current = d => { const j = pos + d; return pos >= 0 && j >= 0 && j < navRows.length ? navRows[j].i : null; };
+  // TK-1125 UX (owner: «верхняя навигация хуета»): ONE row — layer, tabs, filters (period = month and date range), then reset; the long subtitle is behind ⓘ (it stays in the DOM as #tr-sub for the checks)
+  const layerSel = S.run && !isWk(S.run)
+    ? <span id="tr-run" data-run={S.run} className="text-[13px] text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span>
+    : <select id="tr-strategy" data-sel="strategy" aria-label="Слой" title="Слой — стратегия и период прогона" className="h-8 w-[300px] max-w-full rounded-md border bg-card px-2 text-[13px]" value={S.run || S.per}
+      onChange={e => { const k = e.target.value; update(isWk(k) ? {run: k, open: null, cl: 0} : {run: '', per: k, open: null, cl: 0}); }}>
+      <optgroup label="Текущая: фитили">{CUR_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
+      <optgroup label="Старые опыты фитилей">{OLD_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
+      <optgroup label="Пробои (c5n)">{TR_VIS.map(p => <option key={p[0]} value={p[0]}>{p[0] === S.per && !S.run ? perLabel(base, p) : labs[p[0]] || p[1]}</option>)}</optgroup>
+    </select>;
+  const tabsEl = tabbed ? <div id="tr-tabs" role="tablist" className="inline-flex gap-1">
+    {([['all', 'Все сделки', ints(view.length)], ['coins', 'По монетам', ints(coinsC)], ...(idx.eq ? [['eq', 'Эквити', '']] : [])] as [string, string, string][]).map(([k, t, n]) =>
+      <Button key={k} role="tab" size="sm" variant={tb === k ? 'default' : 'outline'} className="h-8" aria-selected={tb === k} data-tab={k} data-n={n || undefined} onClick={() => { setTab(k as 'all' | 'coins' | 'eq'); if (S.open != null) update({open: null}); }}>{t}{n ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}</Button>)}
+  </div> : null;
+  const subTxt = sub(idx);
+  const subEl = <Tooltip><TooltipTrigger asChild><span data-f="info" tabIndex={0} aria-label="О наборе" className="inline-flex h-8 w-6 cursor-help items-center justify-center text-muted-foreground">ⓘ</span></TooltipTrigger><TooltipContent className="max-w-[360px]">{subTxt}</TooltipContent></Tooltip>;
+  const lead = <>{layerSel}{tabsEl}{subEl}<span id="tr-sub" className="sr-only">{subTxt}</span></>;
+  const detailEl = xOpen ? <Detail key={xOpen.i} idx={idx} x={xOpen} ep={openEp} rv={rvm?.get(xOpen.i)} dark={dark} nav={{pos, total: navRows.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null;
   return (
     <TooltipProvider delayDuration={250}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1">
-        <h2 className="text-xl font-bold tracking-tight">Сделки{S.run && !isWk(S.run) ? <span id="tr-run" data-run={S.run} className="ml-2 text-sm font-normal text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span> : null}</h2>
-        {tabbed ? null : <span id="tr-sub" className="text-xs text-muted-foreground">{sub(idx)}</span>}
-      </div>
-      {S.run && !isWk(S.run) ? null : <div id="tr-per" className="my-3 flex flex-wrap items-center gap-2 text-[13px]">
-        <label htmlFor="tr-strategy" className="text-muted-foreground">Стратегия</label>
-        <select id="tr-strategy" data-sel="strategy" className="h-9 max-w-full rounded-md border bg-card px-2 text-sm" value={S.run || S.per}
-          onChange={e => { const k = e.target.value; update(isWk(k) ? {run: k, open: null, cl: 0} : {run: '', per: k, open: null, cl: 0}); }}>
-          <optgroup label="Текущая: фитили">{CUR_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
-          <optgroup label="Старые опыты фитилей">{OLD_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
-          <optgroup label="Пробои (c5n)">{TR_VIS.map(p => <option key={p[0]} value={p[0]}>{p[0] === S.per && !S.run ? perLabel(base, p) : labs[p[0]] || p[1]}</option>)}</optgroup>
-        </select>
-      </div>}
       {SW && sw ? <Switches SW={SW} s={sw} set={v => { setSw(v); update({open: null}); }} rows={per} base={base} /> : null}
-      {tabbed ? <div id="tr-tabs" role="tablist" className="mb-1 mt-4 flex flex-wrap gap-1.5">
-        {([['all', 'Все сделки', ints(view.length)], ['coins', 'По монетам', ints(coinsC)], ...(idx.eq ? [['eq', 'Эквити', '']] : [])] as [string, string, string][]).map(([k, t, n]) =>
-          <Button key={k} role="tab" size="sm" variant={tb === k ? 'default' : 'outline'} aria-selected={tb === k} data-tab={k} data-n={n || undefined} onClick={() => { setTab(k as 'all' | 'coins' | 'eq'); if (S.open != null) update({open: null}); }}>{t}{n ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}</Button>)}
-      </div> : null}
       {tb === 'all' ? <>
-        <Filters rows={per} rvm={rvm} rv={rv} f={flt} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} set={v => { setFlt(v); if (S.open != null) update({open: null}); }} />
+        <Filters rows={per} rvm={rvm} rv={rv} f={flt} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} lead={lead} set={v => { setFlt(v); if (S.open != null) update({open: null}); }} />
         {tabbed ? null : <Card className="mt-5"><CardContent><Summary idx={idx} rows={flr} cl={S.cl} /></CardContent></Card>}
         {tabbed ? null : idx.eq ? <CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={[]} /> : null}
-        <div id="tr-detail-box">{xOpen ? <Detail key={xOpen.i} idx={idx} x={xOpen} ep={openEp} rv={rvm?.get(xOpen.i)} dark={dark} nav={{pos, total: navRows.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null}</div>
         <Card className="mt-5">
           {tabbed && !S.cl ? null : <CardHeader>
             <CardTitle>{S.cl ? `К${S.cl} · ${idx.clusters.find((c: any) => c.id === S.cl).name}` : 'Все сделки'}</CardTitle>
             {tabbed ? null : <span id="tr-cnt" className="text-xs text-muted-foreground">{`${ints(view.length)} сделок`}</span>}
           </CardHeader>}
           <CardContent className={tabbed ? 'pt-4' : undefined}>
-            {epRows ? <EpTable idx={idx} sorted={sorted} byI={byI} open={S.open} sk={sk} sd={sd} onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' || k === 'side' ? 'a' : 'd'); } }} /> : <TradesTable idx={idx} sorted={sorted} open={S.open} sk={sk} sd={sd} rv={rv}
+            {epRows ? <EpTable idx={idx} sorted={sorted} byI={byI} open={S.open} detail={detailEl} sk={sk} sd={sd} onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' || k === 'side' ? 'a' : 'd'); } }} /> : <TradesTable idx={idx} sorted={sorted} open={S.open} detail={detailEl} sk={sk} sd={sd} rv={rv}
               onSort={k => { if (sk === k) setSd(sd === 'a' ? 'd' : 'a'); else { setSk(k); setSd(k === 'sym' || k === 'kind' ? 'a' : 'd'); } }} />}
           </CardContent>
         </Card>
       </> : null}
       {tb === 'coins' ? <>
-        <Filters rows={per} rvm={rvm} rv={rv} f={fltC} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} set={setFltC} />
+        <Filters rows={per} rvm={rvm} rv={rv} f={fltC} wk={isWk(S.run)} kinds={idx.kinds || {}} caps={CAPS} ep={tabbed} lead={lead} set={setFltC} />
         <Card className="mt-5"><CardContent className="pt-4"><CoinsTable rows={perC} doc={eqDoc} eq={idx.eq} caps={CAPS} /></CardContent></Card>
       </> : null}
       {tb === 'eq' && idx.eq ? <>
-        <Card className="mt-5" data-f="flt"><CardContent className="pt-4 text-[13px]"><CoinPick coins={eqList} sel={eqCoins} onChange={setEqCoins} /></CardContent></Card>
+        <Card className="mt-2" data-f="flt"><CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-2.5 text-[13px]">{lead}<CoinPick coins={eqList} sel={eqCoins} onChange={setEqCoins} /></CardContent></Card>
         <Card className="mt-5"><CardContent className="pt-4"><CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={eqCoins} /></CardContent></Card>
       </> : null}
     </TooltipProvider>
