@@ -290,7 +290,7 @@ export class Overlay implements ISeriesPrimitive<Time> {
     const out: number[] = [];
     for (const o of d.ords) { for (const s of o.segs) out.push(s.px); if (o.kind === 'f') out.push(o.endPx); }
     for (const l of d.lvs) { if (l.k === 'L' || l.k === 'T') out.push(l.px); else if (l.k === 'Z') out.push(l.px, l.x.entry, l.x.far); }
-    for (const q of d.lims || []) out.push(q.price);
+    for (const q of d.lims || []) if (q.filled_t_ms != null) out.push(q.price);      // only the filled limit orders widen the price scale (they lie in the trade's own price range); resting rungs far from the price must not flatten the candles
     return out.filter(v => Number.isFinite(v) && v > 0);
   }
 

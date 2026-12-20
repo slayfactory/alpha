@@ -222,7 +222,7 @@ const TrRow = memo(function TrRow({idx, x, sel}: {idx: any; x: Row; sel: boolean
 
 // порядок строк таблицы приходит готовым (sorted): им же пользуется переход «предыдущая / следующая сделка» на полном экране
 // TK-1125 UX: the opened trade's detail is one more table row right under the trade's row; the box has width 0 / min-width 100% so a fixed-size chart canvas never widens the table
-const InlineRow = ({children}: {children: ReactNode}) => <TableRow data-f="inline" className="hover:bg-transparent"><TableCell colSpan={99} className="p-0"><div id="tr-detail-box" className="w-0 min-w-full">{children}</div></TableCell></TableRow>;
+const InlineRow = ({children}: {children: ReactNode}) => <TableRow data-f="inline" className="hover:bg-transparent mob:block"><TableCell colSpan={99} className="p-0 mob:block"><div id="tr-detail-box" className="w-0 min-w-full">{children}</div></TableCell></TableRow>;
 function TradesTable({idx, sorted, open, sk, sd, onSort, rv, detail}: {idx: any; sorted: Row[]; open: number | null; sk: string; sd: string; onSort: (k: string) => void; rv: ReviewSet | null; detail: ReactNode}) {
   const cols: [string, string][] = rv ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['xk', 'Выход'], ['pnl', '$'], ['pct', '% маржи'], ['cls', 'Класс'], ['rv', 'Разбор']]
     : hasMp(idx) ? [['time', 'Время (GMT+4)'], ['sym', 'Монета'], ['ep', 'Вход'], ['xp', 'Выход (ср.)'], ['kind', 'Как вышли'], ['pnl', '$'], ['pct', '% маржи'], ['mfe', 'МПП'], ['mae', 'МПУ'], ['hold', 'Удержание'], ['lot2', '2-я часть']]
@@ -494,14 +494,12 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[
   const xks = ['stop', 'rt', 'trail', 'take', 'other'].filter(k => k === f.x || rows.some(x => xkOf(x, rvm?.get(x.i)) === k));
   const kks = Object.keys(kinds).filter(k => k === f.k || rows.some(x => x.kind === k));
   // TK-1125 UX (owner: «верхняя навигация хуета»): every filter is one compact drop-down in the one row (label, value, the trades left by the other filters beside each option); a filter with nothing to choose is not shown
+  const short: Record<string, string> = {fc: 'Принуд.'}, FLT_W: Record<string, string> = {m: 'w-[100px]', s: 'w-[88px]', side: 'w-[112px]', k: 'w-[120px]', x: 'w-[120px]', fc: 'w-[104px]'};
   const grp = (lab: string, key: keyof Flt, opts: [any, string][]) => opts.length < 2 ? null : (
-    <label className="inline-flex items-center gap-1" data-f={'flt-' + key}>
-      <span className="text-muted-foreground">{lab}</span>
-      <select data-flt={key} aria-label={lab} className={cn('h-8 max-w-[170px] rounded-md border bg-card px-1.5 text-[13px]', f[key] !== FLT0[key] && 'border-primary')} value={String(f[key])}
-        onChange={e => { const o = opts.find(q => String(q[0]) === e.target.value); if (o) set({...f, [key]: o[0]}); }}>
-        {opts.map(([v, t]) => <option key={String(v)} value={String(v)}>{t}{v === FLT0[key] ? '' : ` · ${cnt(key, v)}`}</option>)}
-      </select>
-    </label>);
+    <select data-flt={key} data-f={'flt-' + key} aria-label={lab} title={lab} className={cn('h-8 rounded-md border bg-card px-1.5 text-[13px]', FLT_W[key] || 'w-[110px]', f[key] !== FLT0[key] && 'border-primary')} value={String(f[key])}
+      onChange={e => { const o = opts.find(q => String(q[0]) === e.target.value); if (o) set({...f, [key]: o[0]}); }}>
+      {opts.map(([v, t]) => <option key={String(v)} value={String(v)}>{v === FLT0[key] ? `${short[key] || lab}: все` : `${t} · ${cnt(key, v)}`}</option>)}
+    </select>);
   const byCoin = new Map<string, number>();
   rows.forEach(x => { if (pass(f, x, rvm?.get(x.i), 'coins')) byCoin.set(x.sym, (byCoin.get(x.sym) || 0) + 1); });
   const coinList: [string, number][] = [...new Set(rows.map(x => x.sym))].sort().map(s => [s, byCoin.get(s) || 0]);
@@ -510,12 +508,10 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[
   const syms = new Set(sel.map(x => x.sym)), cap = caps ? [...syms].reduce((z, s) => z + (caps.get(s) || 0), 0) : 0;
   const dirty = JSON.stringify(f) !== JSON.stringify(FLT0);
   const days = rows.map(dayOf).sort(), d0 = days[0] || '', d1 = days[days.length - 1] || '';
-  const dt = (key: 'from' | 'to', lab: string) => <label className="inline-flex items-center gap-1"><span className="text-muted-foreground">{lab}</span>
-    <input data-flt={key} type="date" min={d0} max={d1} className="h-8 rounded-md border bg-card px-1.5 text-[13px]" value={f[key]} onChange={e => set({...f, [key]: e.target.value})} /></label>;
   return (
     <Card className="mt-2" data-f="flt">
       <CardContent className="p-2.5 text-[13px]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {lead}
           {grp('Месяц', 'm', [[0, 'все'], ...months.map(m => [m, monthName(m)] as [number, string])])}
           {grp('Итог', 's', [['', 'все'], ['+', '+'], ['-', '−']])}
@@ -529,11 +525,32 @@ function Filters({rows, rvm, rv, f, set, wk, kinds, caps, ep, lead}: {rows: Row[
               {Object.entries(rv.cls).map(([k, t]) => <option key={k} value={k}>{`${k} — ${t} · ${cnt('c', k)}`}</option>)}
             </select></label> : null}
           <CoinPick coins={coinList} sel={f.coins} onChange={c => set({...f, coins: c})} />
-          {dt('from', 'С')}{dt('to', 'по')}
-          {dirty ? <Button size="sm" variant="outline" data-flt="reset" className="h-8" onClick={() => set(FLT0)}>сбросить</Button> : null}
+          <DateRange f={f} set={set} d0={d0} d1={d1} />
+          {dirty ? <Button size="sm" variant="outline" data-flt="reset" title="Сбросить все фильтры" aria-label="сбросить" className="h-8 px-2" onClick={() => set(FLT0)}>✕ сброс</Button> : null}
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// TK-1125 UX: the date range is one button («Даты» / «18.12 – …») with the two inputs in a drop-down, like the coin pick: the filter row stays one row
+function DateRange({f, set, d0, d1}: {f: Flt; set: (f: Flt) => void; d0: string; d1: string}) {
+  const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+  const dm = (d: string) => d ? d.slice(8, 10) + '.' + d.slice(5, 7) : '…', on = !!(f.from || f.to);
+  const inp = (key: 'from' | 'to', lab: string) => <label className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{lab}</span>
+    <input data-flt={key} type="date" min={d0} max={d1} className="h-8 rounded-md border bg-card px-1.5 text-[13px]" value={f[key]} onChange={e => set({...f, [key]: e.target.value})} /></label>;
+  return (
+    <div ref={ref} className="relative inline-flex" data-flt="dates">
+      <button type="button" className={chip(on)} aria-expanded={open} title="Диапазон дат открытия (GMT+4)" onClick={() => setOpen(!open)}>{on ? `${dm(f.from)} – ${dm(f.to)}` : 'Даты'} ▾</button>
+      {open ? <div className="absolute left-0 top-10 z-30 flex w-56 flex-col gap-2 rounded-md border bg-card p-2 text-[13px] shadow-lg">{inp('from', 'С')}{inp('to', 'по')}
+        <button type="button" className={chip(false)} onClick={() => set({...f, from: '', to: ''})}>очистить</button></div> : null}
+    </div>
   );
 }
 
@@ -664,22 +681,21 @@ export function App() {
     update({open: navRows[j].i});
   };
   atRef.current = d => { const j = pos + d; return pos >= 0 && j >= 0 && j < navRows.length ? navRows[j].i : null; };
-  // TK-1125 UX (owner: «верхняя навигация хуета»): ONE row — layer, tabs, filters (period = month and date range), then reset; the long subtitle is behind ⓘ (it stays in the DOM as #tr-sub for the checks)
+  // TK-1125 UX (owner: «верхняя навигация хуета»): ONE row — layer, tabs, filters (period = month and date range), then reset; the long subtitle is the layer select's tooltip (it stays in the DOM as #tr-sub for the checks)
+  const subTxt = sub(idx);
   const layerSel = S.run && !isWk(S.run)
     ? <span id="tr-run" data-run={S.run} className="text-[13px] text-muted-foreground">прогон {S.run} · <a className="underline" href="#trades/d30/0" onClick={() => update({run: '', open: null, cl: 0})}>к «Сделкам»</a></span>
-    : <select id="tr-strategy" data-sel="strategy" aria-label="Слой" title="Слой — стратегия и период прогона" className="h-8 w-[300px] max-w-full rounded-md border bg-card px-2 text-[13px]" value={S.run || S.per}
+    : <select id="tr-strategy" data-sel="strategy" aria-label="Слой" title={subTxt} className="h-8 w-[210px] max-w-full rounded-md border bg-card px-2 text-[13px]" value={S.run || S.per}
       onChange={e => { const k = e.target.value; update(isWk(k) ? {run: k, open: null, cl: 0} : {run: '', per: k, open: null, cl: 0}); }}>
       <optgroup label="Текущая: фитили">{CUR_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
       <optgroup label="Старые опыты фитилей">{OLD_RUNS.map(r => <option key={r[0]} value={r[0]}>{r[1]}</option>)}</optgroup>
       <optgroup label="Пробои (c5n)">{TR_VIS.map(p => <option key={p[0]} value={p[0]}>{p[0] === S.per && !S.run ? perLabel(base, p) : labs[p[0]] || p[1]}</option>)}</optgroup>
     </select>;
   const tabsEl = tabbed ? <div id="tr-tabs" role="tablist" className="inline-flex gap-1">
-    {([['all', 'Все сделки', ints(view.length)], ['coins', 'По монетам', ints(coinsC)], ...(idx.eq ? [['eq', 'Эквити', '']] : [])] as [string, string, string][]).map(([k, t, n]) =>
+    {([['all', 'Сделки', ints(view.length)], ['coins', 'Монеты', ints(coinsC)], ...(idx.eq ? [['eq', 'Эквити', '']] : [])] as [string, string, string][]).map(([k, t, n]) =>
       <Button key={k} role="tab" size="sm" variant={tb === k ? 'default' : 'outline'} className="h-8" aria-selected={tb === k} data-tab={k} data-n={n || undefined} onClick={() => { setTab(k as 'all' | 'coins' | 'eq'); if (S.open != null) update({open: null}); }}>{t}{n ? <span className="ml-1.5 tabular-nums opacity-80">{n}</span> : null}</Button>)}
   </div> : null;
-  const subTxt = sub(idx);
-  const subEl = <Tooltip><TooltipTrigger asChild><span data-f="info" tabIndex={0} aria-label="О наборе" className="inline-flex h-8 w-6 cursor-help items-center justify-center text-muted-foreground">ⓘ</span></TooltipTrigger><TooltipContent className="max-w-[360px]">{subTxt}</TooltipContent></Tooltip>;
-  const lead = <>{layerSel}{tabsEl}{subEl}<span id="tr-sub" className="sr-only">{subTxt}</span></>;
+  const lead = <>{layerSel}{tabsEl}<span id="tr-sub" className="sr-only">{subTxt}</span></>;
   const detailEl = xOpen ? <Detail key={xOpen.i} idx={idx} x={xOpen} ep={openEp} rv={rvm?.get(xOpen.i)} dark={dark} nav={{pos, total: navRows.length, go: d => goRef.current(d), at: d => atRef.current(d)}} fs={fs} setFs={setFs} /> : null;
   return (
     <TooltipProvider delayDuration={250}>
@@ -704,7 +720,7 @@ export function App() {
         <Card className="mt-5"><CardContent className="pt-4"><CoinsTable rows={perC} doc={eqDoc} eq={idx.eq} caps={CAPS} /></CardContent></Card>
       </> : null}
       {tb === 'eq' && idx.eq ? <>
-        <Card className="mt-2" data-f="flt"><CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-2.5 text-[13px]">{lead}<CoinPick coins={eqList} sel={eqCoins} onChange={setEqCoins} /></CardContent></Card>
+        <Card className="mt-2" data-f="flt"><CardContent className="flex flex-wrap items-center gap-x-2 gap-y-1.5 p-2.5 text-[13px]">{lead}<CoinPick coins={eqList} sel={eqCoins} onChange={setEqCoins} /></CardContent></Card>
         <Card className="mt-5"><CardContent className="pt-4"><CoinEquity eq={idx.eq} dark={dark} doc={eqDoc} err={eqErr} coins={eqCoins} /></CardContent></Card>
       </> : null}
     </TooltipProvider>
