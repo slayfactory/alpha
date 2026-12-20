@@ -1,0 +1,4 @@
+region	cells	admitted	fail_a	fail_b	fail_c	fail_d	fail_e	fail_h	fail_p	levels	complete_blocks	best_share_pct	best_cell	blocks_ge90	blocks_ge85
+s2:R1	9375	4683	54	4692	0	0	0	0	0	3/5/5/5/5/5	243	89.2	s2:3916	0	15
+s2:R2	9375	3373	1189	5995	1484	0	0	0	0	3/5/5/5/5/5	243	47.3	s2:13291	0	0
+s2:R3	9375	2204	2559	6755	3650	0	0	77	0	3/5/5/5/5/5	243	36.5	s2r3:22791	0	0
