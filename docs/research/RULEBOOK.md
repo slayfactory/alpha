@@ -31,6 +31,8 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Report opens with a data sheet: source, symbols, bounds, gaps, checks; the raw series was looked at. [B23]
 - Deviations from the prereg are written, never silent (the verifier is another model than the executor: `.claude/agents/verifier.md`). [X02, B09]
 
+- Hold-out (В-348, owner 20.12: «оптимизируй будущее смотри прошлое»): tune on the newest days, check on past calendar months no tuning has read; count which months are clean before the check.
+
 ## 3. The run
 - Fee: Bybit VIP 3 futures maker 1,4 / taker 3,5 bps per leg by order type, Binance too (В-269: «у нас по дефолту можно считать что комиссия вип 3 байбита. ну такая же на бинансе эквивалент»); the 10 % rebate stays where the engine applies it; VIP 0 = side row; every brief states the fee. Spot: В-269 names derivatives only, so В-47 stands (his account rate, maker 6,25 / taker 7,5 bps, minus the 10 % refund); no spot study runs now. [T01]
 - Window: all data for all participants (history from 28.06.2025, В-266); shorter only with a named reason on top. Per year, per month, per coin and per side; pooled = an extra column (В-77, В-78). [T02, T03]
@@ -77,6 +79,8 @@ Map: frame — `VESSELS.md` · thinking moves + brief checklist — `CRITICAL-TH
 - Labels измерено (measured) / модель (model) / догадка (guess), unscored → «не посчитано» (Core 10); a number without its label is not a result (a time estimate: one number, no label — the Stop hook, 13.12); no back-of-envelope or subtraction estimates to the owner, even marked «на проверке» (09.10: «Давай все прикидки уберем и нормально сделаем»). No number without its interval and trial count; «найдено на этих данных» and «by construction» at first mention; drawdown = «one realization». [P01, P09, P08]
 - Every claim: n vs the expected count; split chosen after outcomes?; splits looked at; what the sum rests on — else «фрейминг». [V03]
 - Tables to the srv DB, run-keyed; the Chronicle entry via `chron.py add` with `--metric` + src; the card holds «Weak points»; `chron.py check` before a merge. [P10, P11, P14]
+
+- A month is a calendar month (В-347, owner 20.12: «МЕСЯЦ а не рандомный набор дат или не 30 ДНЕЙ»): every table to the owner splits by calendar month (UTC); a partial month carries its days; a research slice (14.10 – 13.11) is never called «месяц» to him.
 
 ## 6. Files
 Stay: VESSELS.md · CRITICAL-THINKING.md · CHRONICLE.md · skill references 01 03 04 05 07 08 10 and `scripts/` (generic method). The skill body keeps the procedure only. Replaced and archived 12.12 (`docs/archive/alpha-research-2026-12-12/`): the old skill body («data contract», «statistics», «refusals», «roles»), `owner-rules.md`, the three old templates.
