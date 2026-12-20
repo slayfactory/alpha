@@ -120,3 +120,65 @@ Option C of the critic record (`docs/research/reviews/tk1125-critic-2026-12-20-s
 - **§ 6.3 as registered (unchanged):** 0 candidates qualify before the ring → rings to run **0**, carried centres **0**; nothing is carried by the best single cell. The label count is the realised one: «selected from 44 741 tune cells (distinct fill sets 41 340)»; trials realised in stage 2 are 28 125 of the registered 46 875.
 - **Not run (item 4, order of the coordinator):** the ring (no candidate to ring), stage 3 (controls + calibration + neighbourhoods), `retune-report --check`. The check months Feb – Jul stay unread, so the one look at them (F12f) is unspent. The ready commands of run C « Next » (above) are unchanged; whether stage 3 is run at all waits for the owner-ordered audit of the whole spec («пройдись по всей спеке выясни где говно вот такое же»).
 - **What this changes for the decision (our reading, не вердикт):** all three seeds are now read by the registered rule; the best block shares are R1 89.2 %, R2 47.3 %, R3 36.5 %, so the nearest miss stays the 7 cells of R1 at E11 = 3 (critic Q3); a further widening of stage 2 inside PS-1432 does not exist (3 of 3 regions run).
+
+## Re-read without bar (b) (executor, 20.12.2026, branch `t3/tk1125-retune-reread` = run D @ f11c41009; tune months only, no engine run, Feb – Jul NOT read, no Chronicle verdict, no stage 3)
+
+Owner words: «То есть эта синтетика по которой ты отбраковываешь но по самой синтетике нет вердикта?» · «Нужно прям доебаться я не хочу опять напороться на синтетическое говно без обоснований которое выкидывает сделки». Rows J1 – J3 of `docs/research/reviews/tk1125-turbo-critic-2026-12-20-code-drop-audit.md`. Every reading but the first is **label only, not registered**.
+
+**Result (измерено, stored book of run D):**
+- **Bar (b) is the bar that decides R1.** The best R1 block (`s2:3916`, 650 of 729 admitted): **all 79 missing cells fail (b); 74 fail (b) only, 5 fail (b) and another bar** (the earlier line «all 79 fail (b) only» was too strong by 5). The 79 trade 73 – 99 positions per 30 days (none below 50).
+- **With (b) not rejecting (bar 0): R1 243 of 243 complete blocks are ≥ 90 % (best 99.6 %), R2 15 of 243 (best 97.1 %), R3 0 (best 81.6 %).** Bar 50: R1 99, R2 0 (best 66.3 %), R3 0 (best 61.9 %). Bar 25: R1 243, R2 0 (best 76.5 %), R3 0 (best 63.9 %). Registered (100): R1 0 (best 89.2 %), R2 0 (47.3 %), R3 0 (36.5 %).
+- **Carried centres: 0 in every reading, because the ring is an engine run and was NOT run** (not done). Candidates that pass the plateau rule before the ring (≥ 90 % block admitted, plateau S25 > 0, spike ≤ 1.5, 729-block): registered 0; bar 0: R1 243 + R2 15; bar 50: R1 99; bar 25: R1 243. Stage-1 seeds, six axes and `sensitivity.tsv` are byte-identical in all four readings (same three seeds), so stage 2 as run does not change.
+- **S does not read (b): max |S − S registered| = 0 over 44 741 cells in every reading; no sign or rank change.** The cells with few positions score LOWER, not higher: ρ(S, pos30_min) = +0.76 (stage 2); median S 0.54 below 25 positions per 30 days, 6.87 from 100. The top 5 admitted stage-2 cells by S are the same five in all readings and trade 568 – 603 positions per 30 days (live controls 560 / 618).
+- **The top plateau centres are not thin cells but are ≈ ⅓ of the control's trading:** `s2:3916` 288 / 188 / 130 positions in Oct / Nov / Dec 1 – 18 against 592 / 688 / 359 (ctrl:0) and 644 / 752 / 396 (ctrl:1). In R2 and R3 the blocks that (b) leaves out hold cells with 7 – 12 positions per 30 days: bar 0 admits them into the block.
+
+### 1. Every admission condition (SPEC § 6.1; registered reading; cells that FAIL it (cells that fail ONLY it); a cell can fail several; ids and counts, `result/reread/conditions.tsv`)
+
+| cond | in plain words (unit) | whose | s1 16 384 | s1b 229 | s2 R1 9 375 | s2 R2 9 375 | s2 R3 9 375 |
+|---|---|---|---|---|---|---|---|
+| (a) | net ≥ 0 in each of the 3 tune blocks (Oct 31 d, Nov 30 d, Dec 1 – 18), every phase (net $ per block) | owner 28.09 «not minus» in each month (RULEBOOK § 4 line 52; no decision card found by `kb.py find`); «every phase, every block» ours | 6 777 (917) | 37 (11) | 54 (0) | 1 189 (7) | 2 559 (297) |
+| (b) | ≥ 100 positions per 30 days in every tune block of every phase (closed one-position walks × 30 ÷ block days) | **ours** (SPEC § 6.1 F12b); the same RULEBOOK line records the owner's «no ≥ 30 trades» for the selection | **10 405 (5 080)** | 2 (0) | **4 692 (4 638)** | **5 995 (3 748)** | **6 755 (2 718)** |
+| (c) | net without the 3 best coins ≥ 0 (net $ over the tune blocks) | **ours** (SPEC § 6.1; RULEBOOK § 5 prints it as a robustness line); no owner quote found | 4 500 (54) | 5 (0) | 0 (0) | 1 484 (0) | 3 650 (29) |
+| (d) | end-of-tape exits (`how` 3) ≤ 5 % of fills and their net ≤ 10 % of the cell's \|net\| | levels **ours** (F10); the topic is В-333 «нужно четкое обоснование для таймаута» | 369 (58) | 2 (0) | 0 | 0 | 0 |
+| (e) | peak open notional ≤ D0 = 10 000 $ (no leverage) | «без плеча» В-274 (and В-268); the value 10 000 $ ours (F2: the control's 9 000 $ rounded up) | 83 (9) | 4 (0) | 0 | 0 | 0 |
+| (h) | net $ per 1 000 $ of mean open notional ≥ 0.9 × the same-base live control's median (median over phases) | **ours** (H3) | 2 066 (281) | 46 (17) | 0 | 0 | 77 (54) |
+| (p) | every part the book header lists has rows | bookkeeping, no trading content | 0 | 0 | 0 | 0 | 0 |
+| (f), (g) | (f) marks windows not joined (> 2 % of fills), (g) prints the netted share: marks, never bars | ours | 0 marked | 0 | 0 | 0 | 0 |
+| admitted | all of (a) – (e), (h), (p) hold | | 3 305 | 171 | 4 683 | 3 373 | 2 204 |
+
+Stage 2 together (28 125 cells): (a) 3 802 (304), **(b) 17 442 (11 104 = 39.5 % of the cells)**, (c) 5 134 (29), (h) 77 (54), (d) (e) (p) 0; admitted 10 260. Of the 17 865 cells refused in stage 2, 11 104 (62.2 %) are refused by (b) alone.
+
+### 2. The plateau, three readings (`result/reread/plateau-readings.tsv`, `plateau-top3-per-region.tsv`, `best-block-positions.tsv`, `best-block-refusals.tsv`, `plateau-candidates-top40.tsv`)
+
+| reading | admitted s2 (28 125) | R1 complete / best block % / ≥ 90 % | R2 | R3 | qualify before the ring |
+|---|---|---|---|---|---|
+| **registered**: (b) = 100 | 10 260 | 243 / 89.2 / 0 | 243 / 47.3 / 0 | 243 / 36.5 / 0 | 0 |
+| *label only, not registered*: (b) not rejecting (a column) | 21 364 | 243 / 99.6 / **243** | 243 / 97.1 / **15** | 243 / 81.6 / 0 | R1 243, R2 15 |
+| *label only*: (b) = 50 | 15 891 | 243 / 99.6 / 99 | 243 / 66.3 / 0 | 243 / 61.9 / 0 | R1 99 |
+| *label only*: (b) = 25 | 18 177 | 243 / 99.6 / 243 | 243 / 76.5 / 0 | 243 / 63.9 / 0 | R1 243 |
+
+Positions per 30 days (`pos30_min` = a cell's lowest (phase, block) value; `pos30_med` = their median) over the 729 cells of the best block: R1 `s2:3916` pos30_min lowest 73 / median 181 (79 cells < 100, 0 < 50); R2 `s2:13291` lowest 10 / median 94 (384 < 100, 243 < 50, 129 < 25); R3 `s2r3:22791` lowest 12 / median 71 (463 < 100, 258 < 50, 225 < 25). Under bar 0 the best R2 block (`s2:13342`, 97.1 %) holds cells down to 6.7 per 30 days (168 below 25); its candidates `s2:13341` (90.1 %, S 2.97, plateau 1.17) are the first R2 pass. Who refuses the best block's missing cells (registered): R1 74 by (b) only + 5 by (b) and another; R2 277 + 107; R3 311 + 152; **0 by a bar other than (b) in all three** (so in R2 and R3 the 90 % bar fails with (b) off for another reason: (a) and (c) remove 2 559 and 3 650 cells of R3).
+
+The top 5 centres by plateau score (month % of D0 = 10 000 $, median of the 4 phases; Dec 1 – 18 is 18 days, per 30 days in the tsv; dd = realised drawdown % of D0; wr = win rate %) — the ranking by plateau does not read (b), so the five are the same in the registered, bar 0 and bar 25 readings, and in bar 50 `s2:5416` leaves and `s2:3942` enters (`result/reread/top5-by-month.tsv`):
+
+| centre (S) | block adm % reg. / bar 0 | pos30 min / med | October: pos · % · dd · wr | November | Dec 1 – 18 (% per 30 d) |
+|---|---|---|---|---|---|
+| `s2:3916` (7.28) | 89.2 / 99.3 | 180 / 217 | 288 · 24.02 · 4.07 · 79.1 | 188 · 9.01 · 3.65 · 72.8 | 130 · 15.61 (26.01) · 2.67 · 72.8 |
+| `s2:3917` (3.89) | 80.1 / 99.3 | 158 / 192 | 245 · 24.19 · 3.71 · 78.2 | 161 · 7.45 · 3.40 · 72.1 | 116 · 16.21 (27.01) · 2.00 · 74.8 |
+| `s2:3941` (6.98) | 88.2 / 99.5 | 179 / 212 | 285 · 23.46 · 4.19 · 78.6 | 185 · 8.76 · 3.65 · 72.9 | 128 · 16.20 (27.00) · 2.37 · 73.1 |
+| `s2:5416` (8.10) | 38.8 / 99.6 | 81 / 108 | 132 · 18.78 · 3.16 · 79.0 | 88 · 8.56 · 1.56 · 74.6 | 65 · 9.33 (15.55) · 3.03 · 70.9 |
+| `s2:4042` (3.25) | 78.6 / 99.3 | 155 / 182 | 240 · 22.93 · 3.70 · 77.7 | 158 · 6.56 · 3.39 · 72.0 | 109 · 14.60 (24.33) · 2.10 · 72.5 |
+| ctrl:0 live R3 (2.38) | | 560 / 598 | 592 · 27.87 · 4.84 · 74.2 | 688 · 10.15 · 6.58 · 69.9 | 359 · 5.32 (8.87) · 7.15 · 71.4 |
+| ctrl:1 live R2 (3.15) | | 618 / 661 | 644 · 32.47 · 4.88 · 74.7 | 752 · 6.03 · 8.24 · 69.3 | 396 · 10.55 (17.58) · 5.53 · 72.5 |
+
+Against the controls the five earn less in October, about the same in November (6.6 – 9.0 % against 10.2 / 6.0) and more in December 1 – 18; the realised drawdown is lower (3.2 – 4.2 against 4.8 / 4.9 in October, 1.6 – 3.7 against 6.6 / 8.2 in November, 2.0 – 3.0 against 7.2 / 5.5 in December); the win rate is 3 – 5 points higher in October, 2 – 5 in November and about equal in December — at one third of the positions. **A tune score of cells chosen among 44 741 on the same months: a direction, not a result; the check months are unread.**
+
+### 3. Is a centre good only because it trades little?
+- S is a function of the month % only: the cross-check (`crosscheck.tsv`) shows 0 admission mismatches between the glue and each reducer run and max |ΔS| = 0, so S neither changes sign nor rank between readings; only the admitted set changes (13 739 → 29 923 cells of all stages at bar 0; 20 806 at 50; 24 227 at 25).
+- ρ(S, pos30_min), stage 2: R1 +0.58, R2 +0.75, R3 +0.69, all +0.76 (only the 21 364 cells that pass every bar but (b): +0.74). Cells by pos30_min (stage 2): < 25 → 6 797 cells, 73.2 % with S > 0, median S 0.54; 25 – 50 → 3 911, 83.4 %, 1.16; 50 – 100 → 6 734, 92.6 %, 2.61; ≥ 100 → 10 683, 97.0 %, 6.87 (`pos30-buckets.tsv`). Of the 11 104 cells refused by (b) alone, 99.8 % (< 25), 95.6 % (25 – 50) and 98.3 % (50 – 100) have S > 0.
+- Positions per month of the top centres against the live control: above (⅓ of the control in R1; in R2 / R3 the first three candidates have pos30_min 68 – 100).
+
+### 4. Code and files
+`alpha-wick retune-report` got `--min-pos-per30 <bar>` (default 100 = registered; 0 = never rejects; a not-100 value puts «READING NOT REGISTERED» on top of the report), the columns `pos30_min`, `pos30_med` at the end of `cells-scored.tsv` (columns 1 – 26 are byte-equal to run D's: md5 e1051590…), and `--top-plateau N` (calendar-month tables for the first N plateau candidates, qualifying ones first). Test `bar_b_is_a_switch_and_the_positions_per_30_days_are_a_column`; `tools/vps-check.sh . all retune` (srv / Sofia): lib tests 1 610 passed, 0 failed, lint gate 8 of 8. Binary `/data/tk1125/retune-reread/bin/alpha-wick` (md5 0eeebc8c…), four runs 22.9 – 25.5 s each (`reread.sh`, outputs `/data/tk1125/retune-reread/{registered,b0,b50,b25}/`); glue `tools/p42/tk1125/retune/reread.py` filters and groups the reducer's stored columns (the block rule of § 6 recomputed from `cells-scored.tsv`: its top-40 list equals the reducer's § 6 table in cell, rank, plateau, block % and qualifies for all four readings; no money is computed in Python); tables `result/reread/` (`reread.md` holds all of them).
+
+**Not done:** the ring (an engine run) — no centre is «carried» in any reading; (a), (c), (h) and the 90 % block bar were not varied (counted only, item 1; the ≥ 85 / 80 / 70 / 50 % block counts are in `plateau-readings.tsv`); R2 / R3 calendar-month tables of their first candidates (only S, positions and m per block are in `plateau-top3-per-region.tsv`); stage 3 and the check months.

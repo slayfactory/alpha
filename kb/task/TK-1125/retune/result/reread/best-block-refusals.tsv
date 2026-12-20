@@ -1,0 +1,4 @@
+region	best_cell	block_cells	admitted	refused	refused_by_b_only	refused_by_b_and_others	refused_not_by_b	S_min_median_of_b_only	pos30_min_min_median_of_b_only
+R1	s2:3916	729	650	79	74	5	0	1.03 / 3.11	73 / 88.33
+R2	s2:13291	729	345	384	277	107	0	-0.27 / 1.36	10 / 33.33
+R3	s2r3:22791	729	266	463	311	152	0	-0.16 / 1.19	12 / 59.00

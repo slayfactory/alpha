@@ -572,6 +572,12 @@ enum Cmd {
         /// the axes whose level is ignored on an R3 cell
         #[arg(long, value_delimiter = ',', default_value = "E1,E2,E4")]
         r3_inert: Vec<String>,
+        /// bar (b) of § 6.1: positions per 30 days in every tune block of every phase (registered 100; 0 = (b) never rejects, `pos30_min` / `pos30_med` stay columns of `cells-scored.tsv`)
+        #[arg(long, default_value_t = 100.0)]
+        min_pos_per30: f64,
+        /// give the first N stage-2 candidates in plateau order (the ones that qualify first) a calendar-month table
+        #[arg(long, default_value_t = 0)]
+        top_plateau: usize,
         #[arg(long)]
         out: PathBuf,
     },
@@ -1074,6 +1080,8 @@ fn main() -> Result<()> {
             cand_min_l1,
             filter_axes,
             r3_inert,
+            min_pos_per30,
+            top_plateau,
             out,
         } => retunereport::run(&retunereport::Args {
             cells,
@@ -1093,6 +1101,8 @@ fn main() -> Result<()> {
             cand_min_l1,
             filter_axes,
             r3_inert,
+            min_pos_per30,
+            top_plateau,
             out,
         }),
         Cmd::Exitaudit { parts, cell, out } => {
