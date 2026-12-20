@@ -64,10 +64,9 @@ fn detail_file(dir: &std::path::Path, name: &str, s: [&str; 4]) -> Tsv {
     let mut t = String::from("# a comment line\ncentre\tform\tmonth\tphase\tkept_n\tthrown_n\tkept_net\tthrown_net\tkept_wr\tthrown_wr\tdd_whole\tdd_kept\tS_per30d\n");
     let kept_n = ["10", "12", "15", "20"];
     let kept_net = ["-100.0", "200.5", "300.0", "100.0"];
-    for ph in 0..4 {
+    for (ph, ((n, net), sv)) in kept_n.iter().zip(kept_net).zip(s).enumerate() {
         t.push_str(&format!(
-            "hbest\t>1\t2026-10\t{ph}\t{}\t5\t{}\t-40.0\t55.5\t40.0\t-800\t-300\t{}\n",
-            kept_n[ph], kept_net[ph], s[ph]
+            "hbest\t>1\t2026-10\t{ph}\t{n}\t5\t{net}\t-40.0\t55.5\t40.0\t-800\t-300\t{sv}\n"
         ));
     }
     // a month with no row for the form is skipped; another centre sorts after
@@ -206,7 +205,7 @@ const BASE_B: &str = "x=2;topn=10;rg=0;sf=0.0004";
 
 #[test]
 fn cell_ids_follow_the_slot_and_level_and_equal_bases_point_to_the_earlier_cell() {
-    let centres = vec![
+    let centres = [
         (
             "hbest".to_string(),
             BASE_A.to_string(),
@@ -222,7 +221,7 @@ fn cell_ids_follow_the_slot_and_level_and_equal_bases_point_to_the_earlier_cell(
     // label: the centres as they are, cells 1000 and 2000
     assert_eq!(
         c.label,
-        vec![
+        [
             (1000, "label:hbest".to_string(), BASE_A.to_string()),
             (2000, "label:hr7".to_string(), BASE_B.to_string()),
         ]
@@ -262,7 +261,7 @@ fn cell_ids_follow_the_slot_and_level_and_equal_bases_point_to_the_earlier_cell(
 
 #[test]
 fn identical_bases_of_two_centres_keep_the_later_cell_as_the_pointer() {
-    let centres = vec![
+    let centres = [
         ("a".to_string(), BASE_A.to_string(), "f:1".to_string()),
         ("b".to_string(), BASE_A.to_string(), "f:1".to_string()),
     ];
@@ -348,4 +347,45 @@ fn month_bounds_roll_the_year_over_in_december() {
     assert!(month_ms("2026-13").is_err());
     assert!(month_ms("2026").is_err());
     assert!(month_ms("2026-00").is_err());
+}
+
+/// The three centres of the study from the committed cell files (run H's `cells-joint.tsv`, the control cells): the four files are the committed ones (the three cell files hash to `cells.sha256` of the study; the
+/// `levels.tsv` names the server paths the study ran with).
+#[test]
+fn cell_files_of_the_committed_inputs_equal_the_committed_files() {
+    let root = std::path::Path::new("kb/task/TK-1125/retune/result/vol-cut");
+    let h = "kb/task/TK-1125/retune/result/run-h/cells-joint.tsv";
+    let c = "kb/task/TK-1125/retune/drops-ctrl/cells.tsv";
+    let out = tmp("cells-committed");
+    cmd_cells(&CellsArgs {
+        out: out.clone(),
+        centres: vec![
+            format!("hbest={h}:2"),
+            format!("hr7={h}:18"),
+            format!("ctrl1={c}:1"),
+        ],
+    })
+    .unwrap();
+    let mut equal = 0;
+    for name in [
+        "cells-label.tsv",
+        "cells-prof.tsv",
+        "levels.tsv",
+        "trials.txt",
+    ] {
+        let got = std::fs::read_to_string(out.join(name))
+            .unwrap()
+            .replace(h, "/data/tk1125/retune-h/cells-joint.tsv")
+            .replace(c, "/data/tk1125/retune/ctrl/cells.tsv");
+        let want = std::fs::read_to_string(root.join(name))
+            .unwrap()
+            .replace("\r\n", "\n");
+        assert_eq!(got, want, "{name}");
+        equal += 1;
+    }
+    assert_eq!(
+        equal, 4,
+        "{equal} of 4 cell files equal the committed files"
+    );
+    let _ = std::fs::remove_dir_all(&out);
 }
