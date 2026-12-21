@@ -772,7 +772,8 @@ fn net_one_position_with_the_range_table_equals_the_plain_pass() {
                 }
             }
         }
-        // the table was built (or refused) once per tape and is the one a second call reuses
+        // the table was built from this tape (a finite one) and is the one a second call reuses
+        assert_eq!(cell.get().is_some(), round % 10 != 9, "round {round}");
         let mut again = fills.clone();
         net_one_position_mm(&t, &p, lat, &mut again, Some(&cell));
         assert_eq!(format!("{again:?}"), format!("{fast:?}"));

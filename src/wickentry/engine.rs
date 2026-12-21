@@ -403,20 +403,18 @@ impl RangeMm {
             let (Some(pl), Some(ph)) = (mn.last(), mx.last()) else {
                 break;
             };
-            if pl.len() < 2 * half {
+            // level k holds `blocks - 2^k + 1` entries: the least print of the blocks `i .. i + 2^k`, from the two halves of `2^(k-1)` blocks of the level below
+            if pl.len() <= half {
                 break;
             }
-            let n = pl.len() + 1 - 2 * half;
             let l: Vec<f64> = pl
                 .iter()
                 .zip(pl.iter().skip(half))
-                .take(n)
                 .map(|(&a, &b)| if b < a { b } else { a })
                 .collect();
             let h: Vec<f64> = ph
                 .iter()
                 .zip(ph.iter().skip(half))
-                .take(n)
                 .map(|(&a, &b)| if b > a { b } else { a })
                 .collect();
             mn.push(l);
