@@ -538,7 +538,12 @@ fn a_geometric_ladder_may_hold_more_rungs_than_the_stored_list() {
     for ln in [9usize, 11, 13, 15, LN_MAX_GEO] {
         let s = format!("{b};ls=0.45;lk=1;ln={ln};lr=1.1");
         let p = parse_base(&s).unwrap();
-        assert!(base_name(&p).ends_with(&format!(";ln={ln};lr=1.1")), "{ln}");
+        let name = base_name(&p);
+        assert!(
+            name.contains(&format!(";ln={ln};")) && name.ends_with(";lr=1.1"),
+            "{name}"
+        );
+        assert_eq!(parse_base(&name).unwrap(), p, "prints back: {name}");
         let l = p.extras().ladder();
         assert_eq!(l.len(), ln);
         assert!(l.first().is_some_and(|x| x.to_bits() == 0.45f64.to_bits()));
