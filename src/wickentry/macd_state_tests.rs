@@ -506,8 +506,10 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;mf=16;ms=64;mg=32;mq=f",
     ] {
         let a = go(tail).expect(tail);
-        let b = super::run::parse_base(&a.name()).expect(tail);
-        assert_eq!(a.extras().macd, b.extras().macd, "{tail} -> {}", a.name());
+        let name = super::run::base_name(&a);
+        let (_, keys) = name.split_once(';').expect(tail);
+        let back = super::run::parse_base(&format!("{base};{keys}")).expect(tail);
+        assert_eq!(a, back, "{tail} -> {name}");
         assert!(a.extras().macd.keyed(), "{tail}");
     }
     for bad in [
