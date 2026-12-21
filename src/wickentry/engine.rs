@@ -325,6 +325,20 @@ fn walk_lot(
     }
 }
 
+/// The print a rung is re-armed from after its lot's exit at print `kx`: the next print, or, with `rn` (В-361: a repeated entry only on a new impulse), the print after the first one at or through the live centre (the exit's, `gx`)
+/// that follows the exit. An exit at the centre itself (`how` 0 / 1) is that return. `None`: the price does not come back in this window. Causal: the scan starts after a print already seen, whatever comes later.
+pub(crate) fn rearm_from(sc: &Scan, prm: &Params, kx: usize, how: u8, sd: f64) -> Option<usize> {
+    if !prm.macd.renew || how <= 1 {
+        return Some(kx + 1);
+    }
+    let last = i64::try_from(sc.gx.len()).ok()? - 1;
+    (kx + 1..sc.t.len().min(sc.p.len())).find_map(|k| {
+        let s = sec_of(*sc.t.get(k)?, sc.lat, sc.w0).clamp(0, last);
+        let c = *sc.gx.get(usize::try_from(s).ok()?)?;
+        (sd * (*sc.p.get(k)? - c) >= 0.0).then_some(k + 1)
+    })
+}
+
 /// One rung of one side: its multiple, the pending entry (`None`: dropped or none left), where its current scan started and how many fills it has taken.
 struct Slot {
     sdi: usize,
@@ -1522,8 +1536,10 @@ fn gen_core(
                     k += 1;
                 } else {
                     if prm.reentry && (x2.how == 0 || is_signal_how(x2.how)) {
-                        rearm.push((l.slot, x2.kx));
-                        cnt.spent = cnt.spent.saturating_sub(1);
+                        if let Some(from) = rearm_from(sc, prm, x2.kx, x2.how, l.sd) {
+                            rearm.push((l.slot, from));
+                            cnt.spent = cnt.spent.saturating_sub(1);
+                        }
                     }
                     stop_lots.swap_remove(k);
                 }
@@ -1554,16 +1570,19 @@ fn gen_core(
                 end: SegEnd::Fill,
             });
         }
-        if prm.reentry && (x.how == 0 || is_signal_how(x.how)) {
+        let again = (prm.reentry && (x.how == 0 || is_signal_how(x.how)))
+            .then(|| rearm_from(sc, prm, x.kx, x.how, sd))
+            .flatten();
+        if let Some(from) = again {
             slot.nth += 1;
-            slot.entry = rung_entry(&mut ents, sc, x.kx + 1, i1, sdi, r, sd, d, cnt);
-            slot.from = x.kx + 1;
+            slot.entry = rung_entry(&mut ents, sc, from, i1, sdi, r, sd, d, cnt);
+            slot.from = from;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
                     tr.push(Seg {
                         sdi,
                         rung: r,
-                        from: x.kx + 1,
+                        from,
                         to: i1,
                         end: SegEnd::Open,
                     });
@@ -1574,17 +1593,17 @@ fn gen_core(
             slot.entry = None;
         }
         // the rungs whose lot no longer ends on its stop: as after a take, the same rung is re-armed at the print after the lot's new exit (the lot's slot is spent while its exit is a stop, so it is never the slot above)
-        for (key, kx) in rearm {
+        for (key, from) in rearm {
             if let Some(sl) = slots.get_mut(key) {
                 sl.nth += 1;
-                sl.entry = rung_entry(&mut ents, sc, kx + 1, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt);
-                sl.from = kx + 1;
+                sl.entry = rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt);
+                sl.from = from;
                 if sl.entry.is_none() {
                     if let Some(tr) = trace.as_deref_mut() {
                         tr.push(Seg {
                             sdi: sl.sdi,
                             rung: sl.rung,
-                            from: kx + 1,
+                            from,
                             to: i1,
                             end: SegEnd::Open,
                         });
