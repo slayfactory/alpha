@@ -283,7 +283,7 @@ pub fn read_pre_arm(p: &Path, g_ms: i64) -> Result<HashMap<u32, f64>> {
 /// `fills.tsv` of a pass -> `fillstat.tsv` next to it; returns the number of cells.
 pub fn cmd_fillstat(pass: &Path, g_s: f64) -> Result<usize> {
     let fills = pass.join("out/fills.tsv");
-    let fs = read_fills(&fills)?;
+    let fs = read_fills(&fills, &HashMap::new())?;
     let g_ms: i64 = format!("{:.0}", g_s * 1000.0).parse().unwrap_or(10_000);
     let arm = read_pre_arm(&fills, g_ms)?;
     let mut ids: Vec<u32> = fs.keys().copied().collect();
@@ -360,6 +360,11 @@ pub fn read_fillstat(p: &Path) -> Result<HashMap<u32, (FillStat, f64)>> {
             sl_p90: g(14),
             sl_max: g(15),
             pos_loss: g(12),
+            unarmed: 0.0,
+            mae_p90: f64::NAN,
+            mae_max: f64::NAN,
+            gap_med: f64::NAN,
+            gap_max: f64::NAN,
         };
         out.insert(
             id_of(parse_f(r.get(icell).map_or("", String::as_str))),
