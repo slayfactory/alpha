@@ -8,6 +8,7 @@ Scope vs owner words: his order is the spec re-checked for sabotage and syntheti
 Speed first: n/a — reads only (`git show` of 2 commits, grep, 3 small column counts on 2 stored TSV files, under 1 s each); no engine run.
 False positive: the combos' «wins» (drawdown, liquidations) stand on fills with zero taker slippage and a 4-ms delay: break-even exit slippage is 9.6 – 24 bps a lot on H-J and 22 – 37 bps on H-H (F9); the «best» settings are in-sample (lattice edge, same months).
 False negative: the label «not» for 15 of 16 MACD combos comes from the bar, not from the books: 16 of 16 are below OFF on drawdown (523 – 1 213 $ against 5 244 / 2 354 $) and on isolated liquidations at 2× – 5× (0 against 6 / 13 / 54 and 4 / 8 / 30), and neither can make a label (F1, F2).
+Drop basis: 3 conditions, 0 checked as detectors, 5 only label — the three that remove cells: the cap axis left out of run M-MACD on a model (160 of 240 ladder cells, F7), the choice of 8 of 352 exit cells a host by stage-B net $ (F6), the refusal of run K's own stop beside the MACD exit (0 rows at G = 0, § 3); none is checked as a detector of a notion of his. The five axes B1 – B5 remove nothing: labels only (F1 – F3).
 
 ## 1. Findings (S = sabotage: handicaps the MACD hypothesis or departs from his words; Y = synthetic: a proxy or model in place of measured data)
 
