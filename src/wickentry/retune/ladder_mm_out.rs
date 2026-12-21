@@ -29,10 +29,6 @@ fn fx(x: f64, d: usize) -> String {
     }
 }
 
-fn nf(n: usize) -> f64 {
-    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
-}
-
 fn med(v: &[f64]) -> f64 {
     let mut w: Vec<f64> = v.iter().copied().filter(|x| !x.is_nan()).collect();
     w.sort_by(f64::total_cmp);
@@ -249,7 +245,7 @@ fn slices_md(t: &Table, rd: &Reading, a: &LadderMmArgs) -> String {
         };
         let _ = writeln!(
             s,
-            "| {} X {} % | **{}** | {} | {} | {}{} | {} | {} | {} | {} | {} | {} / {} | {} |",
+            "| {} X {} % | **{}** | {} | {} | {}{} | {} | {} | {} | {} | {} | {} ({}) / {} ({}) | {} |",
             sl.combo,
             sl.x,
             sl.label,
@@ -266,8 +262,10 @@ fn slices_md(t: &Table, rd: &Reading, a: &LadderMmArgs) -> String {
             q4,
             on,
             edge,
-            format!("{} ({})", sl.dd95_r1.0, sl.dd95_r1.1),
-            format!("{} ({})", sl.dd95_r2.0, sl.dd95_r2.1),
+            sl.dd95_r1.0,
+            sl.dd95_r1.1,
+            sl.dd95_r2.0,
+            sl.dd95_r2.1,
             sl.why.join("; ")
         );
     }
@@ -442,7 +440,7 @@ fn curves_md(t: &Table, rd: &Reading, a: &LadderMmArgs) -> String {
     );
     for sl in &rd.slices {
         let _ = writeln!(s, "## {} X {} % (label **{}**)\n", sl.combo, sl.x, sl.label);
-        let cell: Vec<(usize, usize, usize, f64)> = sl
+        let cell: Vec<Cell4> = sl
             .hosts
             .iter()
             .filter_map(|h| {
@@ -451,7 +449,7 @@ fn curves_md(t: &Table, rd: &Reading, a: &LadderMmArgs) -> String {
                 Some((c.0, c.1, c.2, h.cal))
             })
             .collect();
-        let pooled = |f: &dyn Fn(&(usize, usize, usize, f64)) -> usize, k: usize| {
+        let pooled = |f: &dyn Fn(&Cell4) -> usize, k: usize| {
             med(&cell
                 .iter()
                 .filter(|c| f(c) == k)
@@ -733,8 +731,12 @@ pub fn cmd_tables(a: &LadderMmArgs) -> Result<()> {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the equality of § 2
 
+type BookKey = (String, String, String);
+type Book = (Vec<String>, HashMap<BookKey, Vec<String>>);
+type Cell4 = (usize, usize, usize, f64);
+
 /// A `book.tsv` (the comment line skipped): the header and the rows by (cell, part, block).
-fn read_book(p: &Path) -> Result<(Vec<String>, HashMap<(String, String, String), Vec<String>>)> {
+fn read_book(p: &Path) -> Result<Book> {
     let f = std::fs::File::open(p).with_context(|| format!("open {}", p.display()))?;
     let mut head: Vec<String> = Vec::new();
     let mut rows = HashMap::new();

@@ -493,12 +493,12 @@ fn the_book_key_changes_with_the_lots() {
 fn the_boot_composes_the_resampled_days() {
     let d = days(2, 5.0, 3.0);
     let idxs = crate::wickentry::retune::combos_tables::draws_of(79, 5, 10, 3);
-    let bt = boot_of(&[d.clone()], &idxs, 10_000.0);
+    let bt = boot_of(std::slice::from_ref(&d), &idxs, 10_000.0);
     assert_eq!(bt.len(), 10);
     assert_eq!(bt[0].len(), 1);
     // the identity resample is the full series
     let ident: Vec<Vec<usize>> = vec![(0..79).collect()];
-    let one = boot_of(&[d.clone()], &ident, 10_000.0);
+    let one = boot_of(std::slice::from_ref(&d), &ident, 10_000.0);
     assert_eq!(one[0][0], compose(&d, 10_000.0));
 }
 

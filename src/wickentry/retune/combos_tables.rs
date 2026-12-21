@@ -70,7 +70,7 @@ impl Def {
 pub(super) type Rec = HashMap<String, Vec<f64>>;
 
 #[derive(Clone, Debug, Default)]
-pub(super) struct FillStat {
+pub struct FillStat {
     pub(super) lots: f64,
     pub(super) net: f64,
     pub(super) stop_n: f64,
