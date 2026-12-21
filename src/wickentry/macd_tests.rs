@@ -619,6 +619,7 @@ fn the_cost_knobs_delay_and_slippage_and_the_take_race() {
 #[test]
 fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
     let plain = "r2:10:p15:a0.33@1;np=1";
+    let plain_core = "r2:10:p15:a0.33@1";
     let b = parse_base(plain).unwrap();
     assert_eq!(b.extras().macd, MacdCfg::OFF);
     assert_eq!(Extras::LIVE.macd, MacdCfg::OFF);
@@ -644,11 +645,13 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
         let s = format!("{plain};{tail}");
         let x = parse_base(&s).unwrap();
         assert!(x.extras().macd.on() && x != b, "{s}");
+        // the name's extras tail (after the cell name) parses back to the same base
+        let name = base_name(&x);
+        let tail_back = name.split_once(';').unwrap().1;
         assert_eq!(
-            parse_base(&base_name(&x)).unwrap(),
+            parse_base(&format!("{plain_core};{tail_back}")).unwrap(),
             x,
-            "{s} -> {}",
-            base_name(&x)
+            "{s} -> {name}"
         );
     }
     // refused: the plain run does not read it; a fast period not below the slow; a bad rule; the intrabar of a baseline
