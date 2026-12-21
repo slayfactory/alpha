@@ -331,6 +331,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         dump_pos: false,
         dump_fills: true,
         no_overlays: true,
+        coin_ban: None,
         dump_bars: true,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;

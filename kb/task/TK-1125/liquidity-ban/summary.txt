@@ -1,0 +1,1 @@
+rules 17, coins 133, coin-hours 277704; compared: have, 4 medians, prev_hour, prev_day and 17 flags per row; mismatches 0; coin-days with fewer than 7 prior days in the store (the table bans them; the critic pools what exists): 210, of which his pooled median would be 2 000 $ or more: 0
