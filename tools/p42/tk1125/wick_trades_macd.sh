@@ -6,6 +6,7 @@
 #   bash tools/p42/tk1125/wick_trades_macd.sh test      # test_wick_trades.py + test_wick_page.py on srv (unit tk1125-site-macd-test)
 #   bash tools/p42/tk1125/wick_trades_macd.sh all       # dump + export
 # Env: BIN = the alpha-wickentry binary on srv (built by `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh <BIN_OUT> build`); PROCS (default 8).
+# OVERLAYS= (empty) also dumps the centre, the signals and the resting limits (the served layer wk-macd-p needs them); the default keeps --no-overlays.
 # Units: tk1125-site-macd-dump (under flock /data/p42-engine.lock, MemoryMax 40G), tk1125-site-macd-export (Nice 19, MemoryMax 30G). The cell rows are the stored grid's own (cells.tsv of /data/tk1125/retune-macd/combos-grid and combos-grid2, pass H-J-p0).
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../../_ssh.sh"
@@ -29,7 +30,7 @@ dump() {
     awk -F'\t' '/^#/ || \$1==\"cell\" || \$1==0 || \$1==1001 || \$1==26 || \$1==52' $REFBOOK > $R/ref/book.tsv
     wc -l $R/cells-macd.tsv $R/ref/book.tsv | head -2"
   ssh "${KEY[@]}" "$HOST" "systemctl reset-failed tk1125-site-macd-dump 2>/dev/null; flock /data/p42-engine.lock systemd-run --quiet --unit=tk1125-site-macd-dump --collect --wait --pipe -p MemoryMax=40G \
-    $BIN retune run --stage dump-site --cells $R/cells-macd.tsv --ctx-root /data/tk1125/retune-v3/ctx/one --blocks $BLOCKS $ONLY --phases 0 --threads 8 --d0 10000 --marks --dump-fills --dump-bars --no-overlays --timeout-s 600 --out $R/dump > $R/dump.stdout.json 2> $R/dump.stderr.log; echo rc=\$?; tail -2 $R/dump.stderr.log; wc -l $R/dump/fills.tsv $R/dump/positions-all.tsv $R/dump/positions.tsv $R/dump/bars.tsv; ls -la $R/dump/bars.tsv | cut -c1-80"
+    $BIN retune run --stage dump-site --cells $R/cells-macd.tsv --ctx-root /data/tk1125/retune-v3/ctx/one --blocks $BLOCKS $ONLY --phases 0 --threads 8 --d0 10000 --marks --dump-fills --dump-bars ${OVERLAYS---no-overlays} --timeout-s 600 --out $R/dump > $R/dump.stdout.json 2> $R/dump.stderr.log; echo rc=\$?; tail -2 $R/dump.stderr.log; wc -l $R/dump/fills.tsv $R/dump/positions-all.tsv $R/dump/positions.tsv $R/dump/bars.tsv; ls -la $R/dump/bars.tsv | cut -c1-80"
   bookcheck
 }
 # the gate: the dump's own book.tsv (cells 0 / 26 / 52 / 1001, phase 0) equals the stored no-LYN book (REFBOOK) of the same cells in every column (numbers to 1e-9 relative; the text columns exactly)

@@ -858,7 +858,12 @@ def overlay_of(ov, f):
     kalman [[t_ms, price]] one point per second at the second the level is decided (the order is live 4 ms later); signals [{t_ms, side, kind}] the changes of the armed mask, per side, and the rise that still holds at the window's start (its true time, before the window);
     limits [{t_from_ms, t_to_ms, price, side, rung, filled_t_ms}] every resting order that overlaps the window (true times; filled_t_ms = the fill print, null = it never filled)."""
     if "parts" in ov:                                                                  # a MACD layer: the series of the engine's `--dump-bars`
-        return macd_of(ov, f)
+        key, chk = macd_of(ov, f)
+        if "kt" in ov:                                                                 # the dump carries the engine's overlays too: the centre, the armed mask and the resting limits beside the series
+            k2, c2 = overlay_of({x: ov[x] for x in ("kt", "kp", "s", "l")}, f)
+            key.update(k2)
+            chk.update(c2)
+        return key, chk
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     lo, hi = t_in - BK_PRE_MS, t_out + BK_POST_MS
     kt, kp = ov["kt"], ov["kp"]
@@ -887,6 +892,10 @@ def macd_series(layer, spec, F):
     for ep, g in F.groupby("ep"):
         if int(ep) in ov:
             ov[int(ep)]["lots"] = sorted(int(x) for x in g["t_in_ms"])
+    lines = load_overlay(layer, spec)                                                  # empty in a dump made with `--no-overlays`
+    for ep, o in lines.items():
+        if ep in ov:
+            ov[ep].update(o)
     return ov
 
 
@@ -894,6 +903,12 @@ def macd_checks(layer, oc, limit):
     """What the page may claim about the series: every lot has its slice, from 60 s before the entry to 60 s after the exit (cut only where the stretch ends)."""
     c = [x for x in oc if x is not None]
     out = dict(lots=len(oc), with_series=sum(x["found"] for x in c), starts_60s_before_entry=sum(x["from_pre"] for x in c), ends_60s_after_exit=sum(x["to_post"] for x in c), bars_total=sum(x["n"] for x in c), bars_max=max([x["n"] for x in c] or [0]))
+    if any("n_limits" in x for x in c):                                                # the dump has overlays: every lot must show its own limit and the engine's centre at the fill
+        for k, name in (("fill_limit", "fill_has_its_limit"), ("centre_equals", "centre_at_fill_equals_engine")):
+            out[name] = sum(x.get(k, 0) for x in c)
+            if not limit and out[name] != out["lots"]:
+                print(f"FAIL {layer}: {name} {out[name]} of {out['lots']} lots: nothing written", flush=True)
+                sys.exit(3)
     if not limit and out["with_series"] != out["lots"]:
         print(f"FAIL {layer}: {out['lots'] - out['with_series']} lots have no MACD series in bars.tsv: nothing written", flush=True)
         sys.exit(3)
