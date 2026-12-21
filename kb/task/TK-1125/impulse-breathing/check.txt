@@ -1,0 +1,6 @@
+lots	45751
+lots_print_at_t_in	45751
+mae_equal_1bp	38181
+netting_fills_left_out	836
+positions	15770
+missing_days	0
