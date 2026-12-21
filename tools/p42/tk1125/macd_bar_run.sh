@@ -15,6 +15,8 @@ have() { if [ -n "$REF" ]; then git grep -q -e "$1" "$REF" -- "$2"; else grep -q
 exists() { if [ -n "$REF" ]; then git cat-file -e "$REF:$1" 2>/dev/null; else [ -s "$1" ]; fi; }
 MISS=()
 have '"mw" => ex.macd.bar_ms' src/wickentry/run.rs || MISS+=("the bar key mw (run.rs)")
+have "'P' => RULE_P" src/wickentry/run.rs || MISS+=("the peak rule P (В-354, run.rs)")
+have 'p_newhigh_pct' src/wickentry/retune/combos_tables.rs || MISS+=("combos_tables rule-P labels")
 have "pub struct TakerFill" src/wickentry/walk.rs || MISS+=("walk::TakerFill (cost rows c1 / c2)")
 have "_dd_lower_pct" src/wickentry/retune/combos_tables.rs || MISS+=("combos_tables drawdown axis D")
 ! have "share <= 1.0 - DD_SHARE" src/wickentry/retune/combos_tables.rs || MISS+=("the DdV tie fix")
@@ -45,7 +47,7 @@ for p in sorted(os.listdir(root)):
         ok = w in (100, 250) and 0 <= int(kv.get("mo", 0)) < w and int(kv.get("ml", -1)) in (-1, 100, 250) and int(kv.get("mt", 0)) in (0, 2)
         if r["role"] != "off":
             f, s, g = int(kv["mf"]), int(kv["ms"]), int(kv["mg"])
-            ok = ok and 1 <= f < s <= 2000 and 1 <= g <= 2000 and kv["mr"] in ("R", "T") and kv["mx"] in ("1", "2") and kv["mi"] == "0"
+            ok = ok and 1 <= f < s <= 2000 and 1 <= g <= 2000 and kv["mr"] in ("R", "T", "P") and kv["mx"] in ("1", "2") and kv["mi"] == "0"
             ok = ok and (w, (f, s, g)) in ((250, (2, 39, 15)), (100, (2, 39, 15)), (100, (5, 98, 38))) and int(r["bar_ms"]) == w
         else:
             ok = ok and not ({"mx", "mr", "mw", "mo"} & set(kv))

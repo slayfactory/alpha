@@ -36,10 +36,15 @@ def ids(cellmap, cost):
     return out
 
 
+# this run's combo -> the stored combos grid's combo of the same rule and mode (В-354: the stored C2 / C4 ran rule T, here C2T / C4T; this run's C2 / C4 run
+# the peak rule P, which the stored grid does not have: no stored row, printed and skipped)
+STORED = {"C1": "C1", "C3": "C3", "C2T": "C2", "C4T": "C4"}
+
+
 def main():
     stored, root = sys.argv[1], sys.argv[2]
     hosts = sys.argv[3:] or ["H-J", "H-H"]
-    bad = n = 0
+    bad = n = skipped = 0
     for h in hosts:
         for p in PHASES:
             ps = os.path.join(stored, "%s-p%d" % (h, p))
@@ -47,11 +52,15 @@ def main():
             want_id, got_id = ids(os.path.join(ps, "cellmap.tsv"), None), ids(os.path.join(pr, "cellmap.tsv"), "c0")
             want_b, got_b = read(os.path.join(ps, "out", "book.tsv")), read(os.path.join(pr, "out", "book.tsv"))
             for combo in sorted(got_id):
-                if combo not in want_id:
-                    print("MISSING stored row", h, p, combo)
+                if combo not in STORED:
+                    skipped += 1
+                    continue
+                sc = STORED[combo]
+                if sc not in want_id:
+                    print("MISSING stored row", h, p, combo, sc)
                     bad += 1
                     continue
-                w = {r["block"]: r for r in want_b if r["cell"] == want_id[combo] and r["part"] == str(p)}
+                w = {r["block"]: r for r in want_b if r["cell"] == want_id[sc] and r["part"] == str(p)}
                 g = {r["block"]: r for r in got_b if r["cell"] == got_id[combo] and r["part"] == str(p)}
                 for blk, wr in sorted(w.items()):
                     gr = g.get(blk)
@@ -59,7 +68,7 @@ def main():
                     if gr is None or any(gr.get(c) != wr.get(c) for c in COLS):
                         bad += 1
                         print("DIFF", h, p, combo, blk, [(c, gr.get(c) if gr else None, wr.get(c)) for c in COLS if not gr or gr.get(c) != wr.get(c)])
-    print("bar gate: %d blocks compared (250-ms c0 rows vs the stored combos grid), %d differ" % (n, bad))
+    print("bar gate: %d blocks compared (250-ms c0 rows R / T vs the stored combos grid), %d differ; %d rule-P rows have no stored twin" % (n, bad, skipped))
     sys.exit(1 if bad or n == 0 else 0)
 
 

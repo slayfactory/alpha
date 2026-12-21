@@ -5,9 +5,10 @@ GLUE ONLY (В-339): it appends exit tails to the host's base and canon columns o
 
   python macd_bar_cells.py <cells-j.tsv> <out root>
 
-Writes, per pass <host>-p<phase>: cells.tsv (39 rows), cellmap.tsv (all rows, with the cost row and the bar) and views/<view>.tsv (the cellmap of one
-table view); <out root>/views.txt lists the 6 views. Rows per cost row (c0, c1, c2), 13 each: OFF; per combo C1 - C4 (the owner's setting, no stop)
-the three bars: (c) 250 ms at 2 / 39 / 15 (today), (a) 100 ms at 2 / 39 / 15 (the owner's «faster»), (b) 100 ms at 5 / 98 / 38 (the same span in time).
+Writes, per pass <host>-p<phase>: cells.tsv (57 rows), cellmap.tsv (all rows, with the cost row and the bar) and views/<view>.tsv (the cellmap of one
+table view); <out root>/views.txt lists the 6 views. Rows per cost row (c0, c1, c2), 19 each: OFF; per combo (the owner's setting, no stop) C1 = R Only,
+C2 = P Only, C3 = R OrTake, C4 = P OrTake (decision В-354: «трейл макди» is the peak rule P), and the reference rows of the old reading C2T = T Only,
+C4T = T OrTake, the three bars: (c) 250 ms at 2 / 39 / 15 (today), (a) 100 ms at 2 / 39 / 15 (the owner's «faster»), (b) 100 ms at 5 / 98 / 38 (the same span in time).
 The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
 Views (one cost row, one reference): `<cost>-vs250` = OFF (role off), (c) as the no-stop twin (role combo0), (a) and (b) as role combo with the bar in
 the stop slot (`mw100`, `mw100x2.5`): `retune combos-tables` gives (a) and (b) their bands against OFF (`off_*`) and against (c) (`twin_*`);
@@ -20,7 +21,8 @@ HOSTS = {"H-J": "0", "H-H": "32"}  # run J cell ids of the host books (as combos
 PHASES = [0, 250, 500, 750]
 # the bucket offset paired with the phase: the same quarter of the bar (combos grid: 0 / 62 / 125 / 187 on 250 ms; 0 / 25 / 50 / 75 on 100 ms)
 MO = {250: {0: 0, 250: 62, 500: 125, 750: 187}, 100: {0: 0, 250: 25, 500: 50, 750: 75}}
-COMBOS = [("C1", "R", 1), ("C2", "T", 1), ("C3", "R", 2), ("C4", "T", 2)]
+# (combo, rule, mode): В-354 - C2 / C4 run the peak rule P; C2T / C4T keep rule T as the reference «old reading» (the stored combos grid's C2 / C4)
+COMBOS = [("C1", "R", 1), ("C2", "P", 1), ("C3", "R", 2), ("C4", "P", 2), ("C2T", "T", 1), ("C4T", "T", 2)]
 # (name in the stop slot of the views, bar ms, periods)
 BARS = [("-", 250, (2, 39, 15)), ("mw100", 100, (2, 39, 15)), ("mw100x2.5", 100, (5, 98, 38))]
 # the cost rows (as offstop_cells.py c0 - c2): ml = exit order delay ms (-1 = stored), mt = ticks against the position on a taker exit

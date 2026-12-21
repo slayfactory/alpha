@@ -17,7 +17,7 @@ ONLY=$(tail -q -n +2 "$CTX"/2026-10/windows.tsv "$CTX"/2026-11/windows.tsv "$CTX
 echo "coin-out set: $(echo "$ONLY" | tr ',' '\n' | grep -c .) coins (LYNUSDT, AKEUSDT out)" | tee -a "$R/run.log"
 mkdir -p "$R/coinout"
 for P in $PASSES; do mkdir -p "$R/coinout/$P" && cp "$R/main/$P/cells.tsv" "$R/main/$P/cellmap.tsv" "$R/coinout/$P/" && cp -r "$R/main/$P/views" "$R/coinout/$P/"; done
-# the stop rule of macd_pass.sh: a pass over 2 x (36 s + 0.91 s a row) = 143 s for 39 rows stops the run for a re-plan (the offstop model)
+# the stop rule of macd_pass.sh: a pass over 2 x (36 s + 0.91 s a row) = 176 s for 57 rows stops the run for a re-plan (the offstop model)
 export MODEL_FIXED=36 MODEL_ROW=0.91
 bash "$R/macd_pass.sh" "$R/main" "$BIN" $PASSES || { echo "PASSES FAILED main rc=$?" | tee -a "$R/run.log"; exit 3; }
 python3 "$R/combos_gate.py" "$R/run-j-book.tsv" "$R/main" H-J H-H > "$R/gate-off.txt" 2>&1 || { echo "GATE FAILED (gate-off.txt)" | tee -a "$R/run.log"; exit 4; }
