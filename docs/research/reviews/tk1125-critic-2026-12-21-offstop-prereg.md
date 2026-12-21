@@ -86,6 +86,10 @@ Object: Chronicle PS-1452; branch `t3/tk1125-macd-off-stop-prereg` @ 8200cece0 (
 Scope vs owner words: «в процентах, просадке и перехаях речь тут» — the main label is unchanged and keeps all three. «по лин … нет такого объёма», «ake такая же хуйня» — answered by two sensitivity rows; S-coin is fully fixed, S-part is not (N3).
 Speed first: 4 new views are table steps on stored passes; the sensitivity set is one more set of 8 passes (model 13 – 21 min), both filters in one set. No objection.
 
+False positive: the add-on pick at c1 needs `twin_eq_lo` > 0 on both hosts, best of 4, disclosed; under no effect about 0.05² ≈ 0.0025 a row if hosts were independent (model; hosts share days, so higher); S-part with an exit window would also produce a false «stop above» (N3).
+False negative: n/a — the sensitivity rows cannot move the main label; the add-on needs a 5 % band end on both hosts, so a small real add-on is missed (no number, no run yet).
+Drop basis: 2 conditions (S-part participation > 100 %, S-coin LYN + AKE), 0 checked as detectors, 2 only label (sensitivity rows, printed beside the main label).
+
 ### N1 — closed
 `combos-tables` (`combos_tables.rs:975-990`) gives a `combo` row `stop_ref` = the `stop` row of the same tail and `twin` = the `combo0` row of the same combo and setting, so the `<cost>-off` view already yields the twin and OFF + same-stop bands; the `<cost>-sstar` view (S* as role `off`, the 4 `combo` rows, nothing else; there `twin` / `stop_ref` find nothing, so `off_*` is the only band) adds S*. `offstop_cells.py` asserts the references exist in each view and that S* and the MACD stops are tails of the grid. `pair_plan` pairs exactly these.
 
