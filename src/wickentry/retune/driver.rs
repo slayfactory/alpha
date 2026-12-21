@@ -1878,6 +1878,34 @@ fn margin_row(id: u32, ph: i64, key: &str, book_net: f64, m: &margin::MarginBloc
     r
 }
 
+/// The coins of a block that have finished and wait for their turn in the global sums (`slots` by rank of the coin order; `next` = the first rank not merged yet).
+pub(super) struct MergeQueue<T> {
+    next: usize,
+    slots: Vec<Option<T>>,
+}
+
+impl<T> MergeQueue<T> {
+    pub(super) fn new(n: usize) -> Self {
+        MergeQueue {
+            next: 0,
+            slots: (0..n).map(|_| None).collect(),
+        }
+    }
+
+    /// Rank `k` has finished: files it and returns every result that can now be merged, in rank order (none while an earlier rank is still running).
+    pub(super) fn put(&mut self, k: usize, item: T) -> Vec<T> {
+        if let Some(slot) = self.slots.get_mut(k) {
+            *slot = Some(item);
+        }
+        let mut out = Vec::new();
+        while let Some(Some(x)) = self.slots.get_mut(self.next).map(Option::take) {
+            out.push(x);
+            self.next += 1;
+        }
+        out
+    }
+}
+
 fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &[Block]) {
     for (g, mut c) in global.iter_mut().zip(coin_cps) {
         if !c.ev.is_empty() {
@@ -1996,6 +2024,9 @@ fn run_context(
     let next = AtomicUsize::new(0);
     let total = Mutex::new(JobStats::default());
     let failed: Mutex<Option<String>> = Mutex::new(None);
+    // the coins' results enter the global sums in the rank of `order`, not in the order the threads finish (TK-1125 engine speed-up: the float sums `end_net`, `netted_net`, `sum_net` were added in finish order, so two runs
+    // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in, at most a few coins ahead
+    let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(order.len()));
     eprintln!(
         "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads",
         blk.key,
@@ -2022,8 +2053,12 @@ fn run_context(
                     break;
                 };
                 let (cps, st) = run_coin_job(&jc, c, cid);
-                if let Ok(mut g) = global.lock() {
-                    merge_coin(&mut g, cps, cid, &args.blocks);
+                if let Ok(mut q) = ready.lock() {
+                    for (cid, cps) in q.put(k, (cid, cps)) {
+                        if let Ok(mut g) = global.lock() {
+                            merge_coin(&mut g, cps, cid, &args.blocks);
+                        }
+                    }
                 }
                 if let Ok(mut t) = total.lock() {
                     t.add(&st);

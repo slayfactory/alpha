@@ -1942,3 +1942,40 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         })));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The coins of a block enter the global sums in the rank of the coin order whatever order the threads finish them (TK-1125 engine speed-up): every arrival order of 7 ranks drains 0..7 in order, nothing early, nothing lost.
+#[test]
+fn the_merge_queue_drains_in_rank_order_for_every_arrival_order() {
+    use super::driver::MergeQueue;
+    fn perms(v: &mut Vec<usize>, k: usize, out: &mut Vec<Vec<usize>>) {
+        if k == v.len() {
+            out.push(v.clone());
+            return;
+        }
+        for i in k..v.len() {
+            v.swap(k, i);
+            perms(v, k + 1, out);
+            v.swap(k, i);
+        }
+    }
+    let mut all = Vec::new();
+    perms(&mut (0..7).collect(), 0, &mut all);
+    assert_eq!(all.len(), 5040);
+    for arrival in all {
+        let mut q = MergeQueue::new(7);
+        let mut drained = Vec::new();
+        let mut seen = [false; 7];
+        for &k in &arrival {
+            seen[k] = true;
+            let got = q.put(k, k);
+            drained.extend(got);
+            // what is out is exactly the run of ranks 0, 1, 2 .. that have all arrived
+            assert_eq!(drained.len(), seen.iter().take_while(|&&s| s).count());
+        }
+        assert_eq!(drained, (0..7).collect::<Vec<_>>(), "arrival {arrival:?}");
+    }
+    // a rank that never finishes holds back every later one
+    let mut q = MergeQueue::new(4);
+    assert!(q.put(1, 1).is_empty() && q.put(2, 2).is_empty() && q.put(3, 3).is_empty());
+    assert_eq!(q.put(0, 0), vec![0, 1, 2, 3]);
+}
