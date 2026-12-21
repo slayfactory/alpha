@@ -36,21 +36,22 @@ run)
   cat "$K/time-engine.txt"
   ;;
 perf)
-  # the sample waits until the engine process burns at least 600 % CPU (the cells, not the tape decode), then 60 s at 99 Hz with call graphs
+  # the sample waits until the engine process has burnt at least 300 % CPU on average (the cells, not the start-up), then 60 s at 99 Hz with call graphs
   mkdir -p "$K"
   pid=""
   for _ in $(seq 1 1800); do
     pid=$(pgrep -f 'alpha-wickentry retune run' | head -1 || true)
     if [ -n "$pid" ]; then
       c=$(ps -o pcpu= -p "$pid" | awk '{printf "%d", $1}')
-      [ "${c:-0}" -ge 600 ] && break
+      [ "${c:-0}" -ge 300 ] && break
     fi
     sleep 5
   done
   [ -n "$pid" ] || { echo "no engine process"; exit 1; }
   perf record -F 99 -g -p "$pid" -o "$K/perf.data" -- sleep 60 > "$K/perf-record.log" 2>&1
-  perf report -i "$K/perf.data" --no-children --sort symbol --stdio 2> /dev/null | grep -v '^#' | grep -v '^$' | grep -E '^ +[0-9]' | head -15 \
-    | awk 'BEGIN{OFS="\t"; print "self %", "symbol"} {p=$1; $1=""; $2=""; sub(/^ +/, ""); print p, $0}' > "$K/perf-top.tsv"
+  { printf 'self time\tsamples\tsymbol\n'
+    perf report -i "$K/perf.data" -n --no-children --sort symbol --stdio -g none 2> /dev/null | grep -E '^ +[0-9.]+%' | head -15 \
+      | sed -E 's/^ *([0-9.]+%) +([0-9]+) +\[.\] +(.*[^ ]) *$/\1\t\2\t\3/; s/ +- +- *$//'; } > "$K/perf-top.tsv"
   cat "$K/perf-top.tsv"
   ;;
 reduce)
@@ -71,7 +72,7 @@ reduce)
 tables)
   # every number of the report is computed by the Rust subcommand; md_k.py only formats. FILLS = the dump pass's fills.tsv (second call), SPEED = the walls TSV
   mkdir -p "$TB"; s=$(date +%s.%N)
-  "$BE" retune ladder-tables --edge "$EDGE" --scored "$OUT/registered/cells-scored.tsv" --ref-scored "$HERE/../../../../kb/task/TK-1125/retune/result/run-j/cells-j-scored.tsv" \
+  "$BE" retune ladder-tables --edge "$EDGE" --scored "$OUT/registered/cells-scored.tsv" --ref-scored "${RJS:-$K/ref/cells-j-scored.tsv}" \
     --ref-edge "$PJ/edge" --eq 0=0,1=15,4=23 --dump-first 51 ${FILLS:+--fills "$FILLS"} ${SPEED:+--speed-in "$SPEED"} --out "$TB"
   echo "WALL run-k tables $(awk -v a="$s" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s" | tee -a "$OUT/wall.txt"
   ;;
