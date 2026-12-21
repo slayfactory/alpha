@@ -27,7 +27,7 @@
 //! Shape of the series (`Shape`, one per lot; labels only, the turbo-critic's M1 - M4 and the first measures; the owner chooses a setting by the look of the histogram as well as by the money). The hook for more: a field of `Shape`, its column in `Shape::COLS` / `Shape::tsv`, one line in `shape_of`.
 
 use super::filter::tick_round;
-use super::walk::{Exit, StopCfg, HOW_STOP, MK, TK};
+use super::walk::{taker_fill_at, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
 /// The bar of the series, ms.
@@ -455,6 +455,8 @@ pub struct Shape {
     pub lag_adv_s: f64,
     /// bps of the entry price the exit price is below the best one (>= 0): what the exit gave back
     pub giveback_bps: f64,
+    /// ms from the print that sent the stop order to the print that filled it (`Exit::kt` to `Exit::kx`; 0 with the stored zero delay); NaN when the exit is not a stop (set by the engine)
+    pub stop_gap_ms: f64,
 }
 
 impl Shape {
@@ -475,10 +477,11 @@ impl Shape {
         lag_fav_s: f64::NAN,
         lag_adv_s: f64::NAN,
         giveback_bps: f64::NAN,
+        stop_gap_ms: f64::NAN,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
-    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps";
+    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms";
 
     /// The shape as tab-separated fields (an unknown number is an empty field).
     pub fn tsv(&self, out: &mut String) {
@@ -492,7 +495,7 @@ impl Shape {
         };
         let _ = write!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             self.kind,
             self.bars,
             self.flips,
@@ -509,6 +512,7 @@ impl Shape {
             num(self.lag_fav_s),
             num(self.lag_adv_s),
             num(self.giveback_bps),
+            num(self.stop_gap_ms),
         );
     }
 }
@@ -634,15 +638,20 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat };
     let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
-    // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed. `OrTake`: the base walk already holds the stop inside `x0`
-    let stop_k = if take.is_none() && stop > 0.0 {
-        (j0..=last).find(|&k| {
-            matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
-        })
+    // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
+    // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick);
+    // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
+    let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
+        (j0..=last)
+            .find(|&k| {
+                matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
+            })
+            .and_then(|k| taker_fill_at(t, p, k, sd, &tf).map(|(m, px)| (k, m, px)))
     } else {
         None
     };
-    let cap = take.or(stop_k);
+    let cap = take.or(stop_k.map(|s| s.1));
     let k_end = cap.unwrap_or(last).min(last);
     let b0 = bar_of(te, cfg.off_ms);
     let mut sc = Scanner::new(cfg, sd, b0);
@@ -651,7 +660,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     if cfg.kind == ExitKind::Target {
         let tgt = tick_round(entry_p * (1.0 + sd * cfg.tgt_pct / 100.0), sd, tick);
         if let Some((k, xp, maker)) = target_hit(t, p, j0, sd, tgt, 0.5 * tick, k_end) {
-            let beats = stop_k.is_none_or(|s| k < s)
+            let beats = stop_k.is_none_or(|s| k < s.1)
                 && take.is_none_or(|tk| k < tk || (k == tk && x0.how == 0 && sd * xp < sd * x0.xp));
             if beats {
                 hit = Some((k, xp, maker, *t.get(k)?, KIND_TGT, HOW_TGT));
@@ -714,8 +723,8 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         Some((m, px, maker, tr, kind, how)) => (m, px, how, if maker { MK } else { TK }, kind, tr),
         None if take.is_some() => (x0.kx, x0.xp, x0.how, 0.0, 0, *t.get(x0.kx)?),
         None if stop_k.is_some() => {
-            let k = stop_k.unwrap_or(last);
-            (k, *p.get(k)?, HOW_STOP, TK, 0, *t.get(k)?)
+            let (_, k, px) = stop_k.unwrap_or((last, last, f64::NAN));
+            (k, px, HOW_STOP, TK, 0, *t.get(k)?)
         }
         None => (last, *p.get(last)?, HOW_END, TK, 0, *t.get(last)?),
     };
@@ -723,6 +732,10 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let exit = if hit.is_some() || take.is_none() {
         Exit {
             kx,
+            kt: match stop_k {
+                Some((kt, _, _)) if hit.is_none() => kt,
+                _ => kx,
+            },
             xp,
             how,
             net: sd * (xp - entry_p) / entry_p * 1e4 - MK - fee,
@@ -795,5 +808,6 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         lag_fav_s: lag(at.k_fav),
         lag_adv_s: lag(at.k_adv),
         giveback_bps: giveback,
+        stop_gap_ms: f64::NAN,
     }
 }

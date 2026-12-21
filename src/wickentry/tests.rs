@@ -2899,3 +2899,166 @@ fn the_signal_exit_off_is_the_stored_walk_and_on_races_the_take() {
         "{n_off} {n_sig} {n_take} {n_diff}"
     );
 }
+
+/// TK-1125 sabotage audit (F9 / F10 / F13): the stop is an order. Through the engine, with the position's grace window: (1) a walk memo shared by cells that differ only in the order's cost gives, for each cell, the fills of the plain
+/// run (the cost is part of the memo key); (2) each lot's exit is its own walk with the arming time = the last fill of its side before its stop order was SENT (a fill that lands while the order is in flight does not disarm it) + the
+/// window, the order filled `ml` ms after its trigger, `mt` ticks worse; (3) the defaults (`ml` -1, `mt` 0) are the stored run, fill for fill.
+#[test]
+fn the_stop_order_pays_its_delay_through_the_engine() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, gen_with, Params, WalkMemo};
+    use super::macd::MacdCfg;
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{walk_centre_stop_fill, StopCfg, StopRef, TakerFill, HOW_STOP};
+    let (mut fills_n, mut stop_n, mut delayed, mut cases, mut in_flight) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    for seed in 0..6u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let x = 0.0004;
+        let grace_ms = 3_000i64;
+        let prm = |lat_ms: i64, slip: u32| Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: true,
+            lad: &LAD,
+            macd: MacdCfg {
+                stop: StopCfg {
+                    x,
+                    refr: StopRef::Fill,
+                    grace_ms,
+                    restart: true,
+                },
+                lat_ms,
+                slip,
+                ..MacdCfg::OFF
+            },
+        };
+        let run = |lat_ms: i64, slip: u32| {
+            let mut led = Ledger::new();
+            let mut out = Vec::new();
+            let mut dr = Drops::default();
+            gen_counted(
+                &sc,
+                i0,
+                i1,
+                &prm(lat_ms, slip),
+                &mut led,
+                &mut out,
+                None,
+                &mut dr,
+            );
+            out
+        };
+        let stored = run(-1, 0);
+        // (3) the defaults and a zero delay are the stored run
+        assert_eq!(
+            format!("{stored:?}"),
+            format!("{:?}", run(0, 0)),
+            "seed {seed}: ml 0"
+        );
+        let mut memo = WalkMemo::new();
+        let mut last_diff = 0usize;
+        for (lat_ms, slip) in [
+            (-1i64, 0u32),
+            (500, 2),
+            (2_500, 0),
+            (0, 3),
+            (500, 2),
+            (-1, 0),
+        ] {
+            let plain = run(lat_ms, slip);
+            // (1) one memo for every cost: the fills of the plain run
+            let (mut lm, mut fm) = (Ledger::new(), Vec::new());
+            gen_with(
+                &sc,
+                i0,
+                i1,
+                &prm(lat_ms, slip),
+                &mut lm,
+                &mut fm,
+                Some(&mut memo),
+            );
+            assert_eq!(
+                format!("{plain:?}"),
+                format!("{fm:?}"),
+                "seed {seed} ml {lat_ms} mt {slip}: the memo mixed two costs"
+            );
+            if plain.len() != stored.len() || format!("{plain:?}") != format!("{stored:?}") {
+                last_diff += 1;
+            }
+            if lat_ms < 0 && slip == 0 {
+                assert_eq!(format!("{plain:?}"), format!("{stored:?}"));
+                continue;
+            }
+            // (2) the oracle: each lot's own walk with the arming time read from the fills of its side
+            let tf = TakerFill::new(lat_ms, slip, sc.tick);
+            for f in &plain {
+                let stop = f.p_in * (1.0 - f.sd * x);
+                let walk = |arm_t: i64| {
+                    walk_centre_stop_fill(
+                        sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level,
+                        f.target, stop, arm_t, tf,
+                    )
+                    .unwrap()
+                };
+                let mut last = f.t_in;
+                let (w, until) = loop {
+                    let w = walk(last + grace_ms);
+                    // the lot is closed, or its stop order sent, at this print: a fill of the side before it re-arms the window
+                    let until = if w.how == HOW_STOP {
+                        sc.t[w.kt]
+                    } else {
+                        sc.t[w.kx]
+                    };
+                    let nl = plain
+                        .iter()
+                        .filter(|g| {
+                            g.sd.to_bits() == f.sd.to_bits() && g.t_in >= f.t_in && g.t_in < until
+                        })
+                        .map(|g| g.t_in)
+                        .max()
+                        .unwrap_or(f.t_in);
+                    if nl == last {
+                        break (w, until);
+                    }
+                    last = nl;
+                };
+                assert!(
+                    (w.kx, w.how) == (f.kx, f.how)
+                        && w.net.to_bits() == f.net.to_bits()
+                        && w.xp.to_bits() == f.p_out.to_bits()
+                        && sc.t[f.kx] == f.t_out,
+                    "seed {seed} ml {lat_ms} mt {slip} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    f.ie,
+                    f.kx,
+                    f.how,
+                    f.net
+                );
+                if f.how == HOW_STOP {
+                    stop_n += 1;
+                    delayed += usize::from(f.kx != w.kt);
+                    // a fill of the side landed after the order was sent and before it filled: it did not disarm it
+                    in_flight += usize::from(plain.iter().any(|g| {
+                        g.sd.to_bits() == f.sd.to_bits() && g.t_in > until && g.t_in < f.t_out
+                    }));
+                }
+                fills_n += 1;
+            }
+            cases += 1;
+        }
+        assert!(last_diff > 0, "seed {seed}: the cost changed nothing");
+    }
+    assert!(
+        cases == 24 && fills_n > 800 && stop_n > 50 && delayed > 20,
+        "FAILED {cases} {fills_n} {stop_n} {delayed} {in_flight}"
+    );
+}

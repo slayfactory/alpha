@@ -11,8 +11,10 @@ use super::filter::tick_round;
 use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
-    walk_centre_stop_at, walk_centre_stop_secs_at, Exit, SecIdx, StopCfg, StopRef, HOW_STOP, MK,
+    walk_centre_stop_fill, walk_centre_stop_secs_fill, Exit, SecIdx, StopCfg, StopRef, TakerFill,
+    HOW_STOP, MK,
 };
+use crate::wickwalk::num::f64_from_i64;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -247,6 +249,8 @@ struct StopLot {
     stop: f64,
     base: f64,
     t_out: i64,
+    /// the time the stop order was sent (= `t_out` unless the stop has a delay, `ml`): a later fill never disarms an order already sent
+    t_trig: i64,
 }
 
 /// The walk of one lot with the stop disarmed before `arm_t`, and the MACD exit over it when it is on: the one place both the fill and its later re-walk read.
@@ -263,14 +267,26 @@ fn walk_lot(
     stop: f64,
     arm_t: i64,
 ) -> (Option<Exit>, Shape) {
+    // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
+    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
     let walked = match memo {
-        Some(m) => m.walk_at(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t),
-        None => walk_centre_stop_at(
+        Some(m) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
+        None => walk_centre_stop_fill(
             sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, level, tgt_x, stop, arm_t,
+            tf,
         ),
     };
+    // the stop's order gap: from the print that sent it to the print that filled it (NaN for any other exit)
+    let gap = |x: &Exit| match (x.how == HOW_STOP, sc.t.get(x.kt), sc.t.get(x.kx)) {
+        (true, Some(&a), Some(&b)) => f64_from_i64(b - a),
+        _ => f64::NAN,
+    };
     if !prm.macd.on() {
-        return (walked, Shape::NONE);
+        let mut sh = Shape::NONE;
+        if let Some(x) = &walked {
+            sh.stop_gap_ms = gap(x);
+        }
+        return (walked, sh);
     }
     let pos = PosIn {
         t: sc.t,
@@ -284,7 +300,10 @@ fn walk_lot(
         arm_t,
     };
     match macd_exit(&pos, &prm.macd, walked) {
-        Some((x, sh)) => (Some(x), sh),
+        Some((x, mut sh)) => {
+            sh.stop_gap_ms = gap(&x);
+            (Some(x), sh)
+        }
         None => (None, Shape::NONE),
     }
 }
@@ -346,7 +365,7 @@ type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
 
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64, u64, i64);
+type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -377,10 +396,20 @@ impl WalkMemo {
         tgt: f64,
         stop: f64,
     ) -> Option<Exit> {
-        self.walk_at(sc, ie, entry_p, sd, lref, tgt, stop, i64::MIN)
+        self.walk_fill(
+            sc,
+            ie,
+            entry_p,
+            sd,
+            lref,
+            tgt,
+            stop,
+            i64::MIN,
+            TakerFill::NONE,
+        )
     }
-    /// `walk` whose stop is disarmed before `arm_t` (the grace window after the fill).
-    pub fn walk_at(
+    /// `walk` whose stop is disarmed before `arm_t` (the grace window after the fill), and whose taker exit orders fill as `tf` says (the cost is part of the key: the cells of one memo may differ in it).
+    pub fn walk_fill(
         &mut self,
         sc: &Scan,
         ie: usize,
@@ -390,6 +419,7 @@ impl WalkMemo {
         tgt: f64,
         stop: f64,
         arm_t: i64,
+        tf: TakerFill,
     ) -> Option<Exit> {
         let id: ScanId = (
             sc.t.as_ptr().addr(),
@@ -415,6 +445,8 @@ impl WalkMemo {
             tgt.to_bits(),
             stop.to_bits(),
             arm_t,
+            tf.delay_ms,
+            tf.slip.to_bits(),
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;
@@ -422,7 +454,7 @@ impl WalkMemo {
         }
         // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
         let x = if sc.lens_match() {
-            walk_centre_stop_secs_at(
+            walk_centre_stop_secs_fill(
                 sc.t,
                 sc.p,
                 ie,
@@ -436,6 +468,7 @@ impl WalkMemo {
                 tgt,
                 stop,
                 arm_t,
+                tf,
                 SecIdx {
                     send: sc.send,
                     smin: sc.smin,
@@ -443,8 +476,9 @@ impl WalkMemo {
                 },
             )
         } else {
-            walk_centre_stop_at(
+            walk_centre_stop_fill(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
+                tf,
             )
         };
         self.map.insert(key, x);
@@ -1256,7 +1290,7 @@ fn gen_core(
         let scfg = prm.macd.stop;
         if scfg.on() && scfg.restart && scfg.grace_ms > 0 {
             let arm_new = te.saturating_add(scfg.grace_ms);
-            stop_lots.retain(|l| l.t_out > te);
+            stop_lots.retain(|l| l.t_trig > te);
             let mut k = 0usize;
             while let Some(l) = stop_lots.get_mut(k) {
                 if l.sdi != sdi {
@@ -1271,7 +1305,7 @@ fn gen_core(
                 } else {
                     l.stop
                 };
-                if l.t_out >= arm_new && lvl.to_bits() == l.stop.to_bits() {
+                if l.t_trig >= arm_new && lvl.to_bits() == l.stop.to_bits() {
                     k += 1;
                     continue;
                 }
@@ -1305,6 +1339,7 @@ fn gen_core(
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if x2.how == HOW_STOP {
                     l.t_out = t2;
+                    l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
                     k += 1;
                 } else {
                     if prm.reentry && (x2.how == 0 || is_signal_how(x2.how)) {
@@ -1327,6 +1362,7 @@ fn gen_core(
                     stop,
                     base: e.base,
                     t_out,
+                    t_trig: sc.t.get(x.kt).copied().unwrap_or(t_out),
                 });
             }
         }
