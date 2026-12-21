@@ -1,0 +1,1051 @@
+book	coin	kind	fills	valid	other	none	unread	ms_zero_matching_usd
+c2	1000000BOBUSDT	entry	2	2	0	0	0	0
+c2	1000000BOBUSDT	exit how 30 taker	2	2	0	0	0	0
+c2	1000RATSUSDT	entry	62	62	0	0	0	0
+c2	1000RATSUSDT	exit how 30 taker	62	45	17	0	0	17
+c2	4USDT	entry	5	5	0	0	0	0
+c2	4USDT	exit how 30 taker	5	5	0	0	0	0
+c2	ACEUSDT	entry	31	31	0	0	0	0
+c2	ACEUSDT	exit how 30 taker	31	9	22	0	0	22
+c2	ACTUSDT	entry	12	12	0	0	0	0
+c2	ACTUSDT	exit how 30 taker	12	8	4	0	0	4
+c2	AGTUSDT	entry	409	409	0	0	0	0
+c2	AGTUSDT	exit how 30 taker	407	185	222	0	0	222
+c2	AINUSDT	entry	424	424	0	0	0	0
+c2	AINUSDT	exit how 30 taker	424	206	218	0	0	218
+c2	AIOTUSDT	entry	67	67	0	0	0	0
+c2	AIOTUSDT	exit how 30 taker	67	35	32	0	0	30
+c2	AKEUSDT	entry	259	259	0	0	0	0
+c2	AKEUSDT	exit how 30 taker	259	141	118	0	0	118
+c2	APRUSDT	entry	12	12	0	0	0	0
+c2	APRUSDT	exit how 30 taker	12	4	8	0	0	8
+c2	ARCUSDT	entry	30	30	0	0	0	0
+c2	ARCUSDT	exit how 30 taker	30	18	12	0	0	12
+c2	ARIAUSDT	entry	37	37	0	0	0	0
+c2	ARIAUSDT	exit how 30 taker	37	26	11	0	0	11
+c2	ARPAUSDT	entry	7	7	0	0	0	0
+c2	ARPAUSDT	exit how 30 taker	7	2	5	0	0	5
+c2	ATUSDT	entry	70	70	0	0	0	0
+c2	ATUSDT	exit how 30 taker	70	37	33	0	0	33
+c2	AVAAIUSDT	entry	60	60	0	0	0	0
+c2	AVAAIUSDT	exit how 30 taker	60	16	44	0	0	44
+c2	BEATUSDT	entry	16	16	0	0	0	0
+c2	BEATUSDT	exit how 30 taker	16	9	7	0	0	7
+c2	BELUSDT	entry	1	1	0	0	0	0
+c2	BELUSDT	exit how 30 taker	1	1	0	0	0	0
+c2	BLESSUSDT	entry	70	70	0	0	0	0
+c2	BLESSUSDT	exit how 30 taker	70	19	51	0	0	51
+c2	BLURUSDT	entry	3	3	0	0	0	0
+c2	BLURUSDT	exit how 30 taker	3	0	3	0	0	3
+c2	BRUSDT	entry	98	97	1	0	0	1
+c2	BRUSDT	exit how 30 taker	98	38	60	0	0	60
+c2	BTRUSDT	entry	31	31	0	0	0	0
+c2	BTRUSDT	exit how 30 taker	31	23	8	0	0	8
+c2	BULLAUSDT	entry	256	256	0	0	0	0
+c2	BULLAUSDT	exit how 30 taker	254	111	143	0	0	143
+c2	CLOUSDT	entry	42	42	0	0	0	0
+c2	CLOUSDT	exit how 30 taker	42	11	31	0	0	31
+c2	CUSDT	entry	4	4	0	0	0	0
+c2	CUSDT	exit how 30 taker	4	0	4	0	0	4
+c2	CVCUSDT	entry	2	2	0	0	0	0
+c2	CVCUSDT	exit how 30 taker	2	2	0	0	0	0
+c2	CYBERUSDT	entry	8	8	0	0	0	0
+c2	CYBERUSDT	exit how 30 taker	8	5	3	0	0	3
+c2	EDENUSDT	entry	36	36	0	0	0	0
+c2	EDENUSDT	exit how 30 taker	36	19	17	0	0	17
+c2	EPICUSDT	entry	7	7	0	0	0	0
+c2	EPICUSDT	exit how 30 taker	7	7	0	0	0	0
+c2	ERAUSDT	entry	9	9	0	0	0	0
+c2	ERAUSDT	exit how 30 taker	9	4	5	0	0	5
+c2	ESPORTSUSDT	entry	41	41	0	0	0	0
+c2	ESPORTSUSDT	exit how 30 taker	41	20	21	0	0	21
+c2	EVAAUSDT	entry	205	205	0	0	0	0
+c2	EVAAUSDT	exit how 30 taker	201	98	103	0	0	103
+c2	FHEUSDT	entry	2	2	0	0	0	0
+c2	FHEUSDT	exit how 30 taker	2	0	2	0	0	2
+c2	FLOCKUSDT	entry	18	18	0	0	0	0
+c2	FLOCKUSDT	exit how 30 taker	18	11	7	0	0	7
+c2	FLUIDUSDT	entry	6	6	0	0	0	0
+c2	FLUIDUSDT	exit how 30 taker	6	4	2	0	0	2
+c2	FOLKSUSDT	entry	15	15	0	0	0	0
+c2	FOLKSUSDT	exit how 30 taker	15	4	11	0	0	11
+c2	GTCUSDT	entry	24	22	2	0	0	2
+c2	GTCUSDT	exit how 30 taker	24	4	20	0	0	20
+c2	GUSDT	entry	4	4	0	0	0	0
+c2	GUSDT	exit how 30 taker	4	4	0	0	0	0
+c2	HAEDALUSDT	entry	1	1	0	0	0	0
+c2	HAEDALUSDT	exit how 30 taker	1	1	0	0	0	0
+c2	HANAUSDT	entry	4	4	0	0	0	0
+c2	HANAUSDT	exit how 30 taker	4	0	4	0	0	4
+c2	HEIUSDT	entry	3	3	0	0	0	0
+c2	HEIUSDT	exit how 30 taker	3	0	3	0	0	3
+c2	HMSTRUSDT	entry	2	2	0	0	0	0
+c2	HMSTRUSDT	exit how 30 taker	2	0	2	0	0	2
+c2	HOTUSDT	entry	6	6	0	0	0	0
+c2	HOTUSDT	exit how 30 taker	6	3	3	0	0	3
+c2	ICNTUSDT	entry	52	52	0	0	0	0
+c2	ICNTUSDT	exit how 30 taker	52	19	33	0	0	33
+c2	IDOLUSDT	entry	215	213	2	0	0	2
+c2	IDOLUSDT	exit how 30 taker	215	93	122	0	0	122
+c2	INITUSDT	entry	48	48	0	0	0	0
+c2	INITUSDT	exit how 30 taker	48	22	26	0	0	26
+c2	IOTXUSDT	entry	25	25	0	0	0	0
+c2	IOTXUSDT	exit how 30 taker	25	13	12	0	0	12
+c2	IRYSUSDT	entry	126	126	0	0	0	0
+c2	IRYSUSDT	exit how 30 taker	126	69	57	0	0	57
+c2	JCTUSDT	entry	84	84	0	0	0	0
+c2	JCTUSDT	exit how 30 taker	84	55	29	0	0	29
+c2	JELLYJELLYUSDT	entry	14	14	0	0	0	0
+c2	JELLYJELLYUSDT	exit how 30 taker	14	7	7	0	0	7
+c2	KOMAUSDT	entry	13	13	0	0	0	0
+c2	KOMAUSDT	exit how 30 taker	13	7	6	0	0	6
+c2	LIGHTUSDT	entry	13	13	0	0	0	0
+c2	LIGHTUSDT	exit how 30 taker	13	9	4	0	0	4
+c2	LUMIAUSDT	entry	52	52	0	0	0	0
+c2	LUMIAUSDT	exit how 30 taker	52	21	31	0	0	31
+c2	LYNUSDT	entry	151	145	6	0	0	6
+c2	LYNUSDT	exit how 30 taker	151	89	62	0	0	62
+c2	MMTUSDT	entry	33	33	0	0	0	0
+c2	MMTUSDT	exit how 30 taker	33	16	17	0	0	17
+c2	MOVEUSDT	entry	2	2	0	0	0	0
+c2	MOVEUSDT	exit how 30 taker	2	0	2	0	0	2
+c2	MOVRUSDT	entry	15	15	0	0	0	0
+c2	MOVRUSDT	exit how 30 taker	15	7	8	0	0	8
+c2	MUSDT	entry	2	2	0	0	0	0
+c2	MUSDT	exit how 30 taker	2	0	2	0	0	2
+c2	MYXUSDT	entry	2	2	0	0	0	0
+c2	MYXUSDT	exit how 30 taker	2	2	0	0	0	0
+c2	NAORISUSDT	entry	42	42	0	0	0	0
+c2	NAORISUSDT	exit how 30 taker	42	14	28	0	0	28
+c2	NILUSDT	entry	4	4	0	0	0	0
+c2	NILUSDT	exit how 30 taker	4	1	3	0	0	3
+c2	ONEUSDT	entry	4	4	0	0	0	0
+c2	ONEUSDT	exit how 30 taker	4	0	4	0	0	4
+c2	ONUSDT	entry	43	43	0	0	0	0
+c2	ONUSDT	exit how 30 taker	43	13	30	0	0	30
+c2	PARTIUSDT	entry	143	143	0	0	0	0
+c2	PARTIUSDT	exit how 30 taker	143	69	74	0	0	74
+c2	PIPPINUSDT	entry	30	30	0	0	0	0
+c2	PIPPINUSDT	exit how 30 taker	30	15	15	0	0	15
+c2	PLAYUSDT	entry	9	9	0	0	0	0
+c2	PLAYUSDT	exit how 30 taker	9	0	9	0	0	9
+c2	PORTALUSDT	entry	114	113	1	0	0	1
+c2	PORTALUSDT	exit how 30 taker	114	58	56	0	0	56
+c2	POWERUSDT	entry	148	148	0	0	0	0
+c2	POWERUSDT	exit how 30 taker	148	55	93	0	0	93
+c2	PROMPTUSDT	entry	6	6	0	0	0	0
+c2	PROMPTUSDT	exit how 30 taker	6	1	5	0	0	5
+c2	PROMUSDT	entry	28	28	0	0	0	0
+c2	PROMUSDT	exit how 30 taker	28	7	21	0	0	21
+c2	PTBUSDT	entry	54	54	0	0	0	0
+c2	PTBUSDT	exit how 30 taker	54	28	26	0	0	26
+c2	PUMPBTCUSDT	entry	36	34	2	0	0	2
+c2	PUMPBTCUSDT	exit how 30 taker	36	25	11	0	0	11
+c2	QUSDT	entry	353	351	2	0	0	2
+c2	QUSDT	exit how 30 taker	353	153	200	0	0	200
+c2	RIVERUSDT	entry	2	2	0	0	0	0
+c2	RIVERUSDT	exit how 30 taker	2	2	0	0	0	0
+c2	SAHARAUSDT	entry	5	5	0	0	0	0
+c2	SAHARAUSDT	exit how 30 taker	5	0	5	0	0	5
+c2	SHELLUSDT	entry	12	12	0	0	0	0
+c2	SHELLUSDT	exit how 30 taker	12	12	0	0	0	0
+c2	SIRENUSDT	entry	62	61	1	0	0	1
+c2	SIRENUSDT	exit how 30 taker	62	22	40	0	0	40
+c2	SKYAIUSDT	entry	76	76	0	0	0	0
+c2	SKYAIUSDT	exit how 30 taker	76	49	27	0	0	27
+c2	SOLVUSDT	entry	1	1	0	0	0	0
+c2	SOLVUSDT	exit how 30 taker	1	1	0	0	0	0
+c2	SOPHUSDT	entry	12	12	0	0	0	0
+c2	SOPHUSDT	exit how 30 taker	12	6	6	0	0	6
+c2	SWARMSUSDT	entry	17	17	0	0	0	0
+c2	SWARMSUSDT	exit how 30 taker	17	1	16	0	0	16
+c2	SYNUSDT	entry	16	16	0	0	0	0
+c2	SYNUSDT	exit how 30 taker	16	5	11	0	0	11
+c2	TAGUSDT	entry	31	31	0	0	0	0
+c2	TAGUSDT	exit how 30 taker	31	12	19	0	0	19
+c2	TAIKOUSDT	entry	11	11	0	0	0	0
+c2	TAIKOUSDT	exit how 30 taker	11	2	9	0	0	9
+c2	TAKEUSDT	entry	113	113	0	0	0	0
+c2	TAKEUSDT	exit how 30 taker	113	38	75	0	0	75
+c2	TAUSDT	entry	26	26	0	0	0	0
+c2	TAUSDT	exit how 30 taker	26	15	11	0	0	11
+c2	THEUSDT	entry	5	5	0	0	0	0
+c2	THEUSDT	exit how 30 taker	5	4	1	0	0	1
+c2	TLMUSDT	entry	3	3	0	0	0	0
+c2	TLMUSDT	exit how 30 taker	3	2	1	0	0	1
+c2	TOWNSUSDT	entry	14	14	0	0	0	0
+c2	TOWNSUSDT	exit how 30 taker	14	2	12	0	0	12
+c2	TRUTHUSDT	entry	51	51	0	0	0	0
+c2	TRUTHUSDT	exit how 30 taker	51	27	24	0	0	24
+c2	TSTUSDT	entry	2	2	0	0	0	0
+c2	TSTUSDT	exit how 30 taker	2	0	2	0	0	2
+c2	UAIUSDT	entry	113	113	0	0	0	0
+c2	UAIUSDT	exit how 30 taker	113	43	70	0	0	70
+c2	VELVETUSDT	entry	9	9	0	0	0	0
+c2	VELVETUSDT	exit how 30 taker	9	3	6	0	0	6
+c2	VTHOUSDT	entry	7	7	0	0	0	0
+c2	VTHOUSDT	exit how 30 taker	7	5	2	0	0	2
+c2	WLFIUSDT	entry	3	3	0	0	0	0
+c2	WLFIUSDT	exit how 30 taker	3	0	3	0	0	3
+c2	XANUSDT	entry	38	38	0	0	0	0
+c2	XANUSDT	exit how 30 taker	38	11	27	0	0	27
+c2	XNYUSDT	entry	17	17	0	0	0	0
+c2	XNYUSDT	exit how 30 taker	17	10	7	0	0	7
+c2	XPINUSDT	entry	6	6	0	0	0	0
+c2	XPINUSDT	exit how 30 taker	6	3	3	0	0	3
+c2	YBUSDT	entry	3	3	0	0	0	0
+c2	YBUSDT	exit how 30 taker	3	0	3	0	0	3
+c2	ZEREBROUSDT	entry	12	12	0	0	0	0
+c2	ZEREBROUSDT	exit how 30 taker	12	1	11	0	0	11
+c2	ZILUSDT	entry	6	6	0	0	0	0
+c2	ZILUSDT	exit how 30 taker	6	1	5	0	0	5
+c2	all	entry	4935	4918	17	0	0	17
+c2	all	exit how 30 taker	4927	2282	2645	0	0	2643
+c4	1000000BOBUSDT	entry	2	2	0	0	0	0
+c4	1000000BOBUSDT	exit how 30 taker	2	1	1	0	0	1
+c4	1000RATSUSDT	entry	62	62	0	0	0	0
+c4	1000RATSUSDT	exit how 30 taker	62	42	20	0	0	20
+c4	4USDT	entry	5	5	0	0	0	0
+c4	4USDT	exit how 30 taker	5	5	0	0	0	0
+c4	ACEUSDT	entry	31	31	0	0	0	0
+c4	ACEUSDT	exit how 0 maker	7	7	0	0	0	0
+c4	ACEUSDT	exit how 1 taker	2	1	1	0	0	1
+c4	ACEUSDT	exit how 30 taker	22	13	9	0	0	9
+c4	ACTUSDT	entry	12	12	0	0	0	0
+c4	ACTUSDT	exit how 30 taker	12	11	1	0	0	1
+c4	AGTUSDT	entry	406	406	0	0	0	0
+c4	AGTUSDT	exit how 0 maker	8	8	0	0	0	0
+c4	AGTUSDT	exit how 1 taker	16	8	8	0	0	8
+c4	AGTUSDT	exit how 30 taker	382	161	221	0	0	221
+c4	AINUSDT	entry	430	429	1	0	0	1
+c4	AINUSDT	exit how 0 maker	36	35	1	0	0	1
+c4	AINUSDT	exit how 1 taker	24	18	6	0	0	6
+c4	AINUSDT	exit how 30 taker	370	192	178	0	0	178
+c4	AIOTUSDT	entry	67	67	0	0	0	0
+c4	AIOTUSDT	exit how 30 taker	67	38	29	0	0	27
+c4	AKEUSDT	entry	260	260	0	0	0	0
+c4	AKEUSDT	exit how 0 maker	7	7	0	0	0	0
+c4	AKEUSDT	exit how 1 taker	7	2	5	0	0	5
+c4	AKEUSDT	exit how 30 taker	246	119	127	0	0	127
+c4	APRUSDT	entry	12	12	0	0	0	0
+c4	APRUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	APRUSDT	exit how 30 taker	11	4	7	0	0	7
+c4	ARCUSDT	entry	30	30	0	0	0	0
+c4	ARCUSDT	exit how 1 taker	3	1	2	0	0	2
+c4	ARCUSDT	exit how 30 taker	27	11	16	0	0	16
+c4	ARIAUSDT	entry	37	37	0	0	0	0
+c4	ARIAUSDT	exit how 30 taker	37	17	20	0	0	20
+c4	ARPAUSDT	entry	7	7	0	0	0	0
+c4	ARPAUSDT	exit how 30 taker	7	5	2	0	0	2
+c4	ATUSDT	entry	70	70	0	0	0	0
+c4	ATUSDT	exit how 1 taker	1	0	1	0	0	0
+c4	ATUSDT	exit how 30 taker	69	31	38	0	0	38
+c4	AVAAIUSDT	entry	55	55	0	0	0	0
+c4	AVAAIUSDT	exit how 0 maker	7	7	0	0	0	0
+c4	AVAAIUSDT	exit how 1 taker	6	1	5	0	0	4
+c4	AVAAIUSDT	exit how 30 taker	42	7	35	0	0	35
+c4	BEATUSDT	entry	16	16	0	0	0	0
+c4	BEATUSDT	exit how 0 maker	2	2	0	0	0	0
+c4	BEATUSDT	exit how 30 taker	14	9	5	0	0	5
+c4	BELUSDT	entry	1	1	0	0	0	0
+c4	BELUSDT	exit how 30 taker	1	0	1	0	0	1
+c4	BLESSUSDT	entry	65	65	0	0	0	0
+c4	BLESSUSDT	exit how 0 maker	2	2	0	0	0	0
+c4	BLESSUSDT	exit how 1 taker	6	2	4	0	0	4
+c4	BLESSUSDT	exit how 30 taker	57	23	34	0	0	34
+c4	BLURUSDT	entry	3	3	0	0	0	0
+c4	BLURUSDT	exit how 30 taker	3	3	0	0	0	0
+c4	BRUSDT	entry	94	93	1	0	0	1
+c4	BRUSDT	exit how 1 taker	10	5	5	0	0	4
+c4	BRUSDT	exit how 30 taker	84	40	44	0	0	44
+c4	BTRUSDT	entry	31	31	0	0	0	0
+c4	BTRUSDT	exit how 0 maker	2	2	0	0	0	0
+c4	BTRUSDT	exit how 1 taker	1	1	0	0	0	0
+c4	BTRUSDT	exit how 30 taker	28	16	12	0	0	12
+c4	BULLAUSDT	entry	260	259	1	0	0	1
+c4	BULLAUSDT	exit how 0 maker	8	8	0	0	0	0
+c4	BULLAUSDT	exit how 1 taker	12	5	7	0	0	7
+c4	BULLAUSDT	exit how 30 taker	240	105	135	0	0	135
+c4	CLOUSDT	entry	42	42	0	0	0	0
+c4	CLOUSDT	exit how 1 taker	2	1	1	0	0	1
+c4	CLOUSDT	exit how 30 taker	40	12	28	0	0	28
+c4	CUSDT	entry	4	4	0	0	0	0
+c4	CUSDT	exit how 30 taker	4	0	4	0	0	4
+c4	CVCUSDT	entry	2	2	0	0	0	0
+c4	CVCUSDT	exit how 30 taker	2	2	0	0	0	0
+c4	CYBERUSDT	entry	8	8	0	0	0	0
+c4	CYBERUSDT	exit how 30 taker	8	5	3	0	0	3
+c4	EDENUSDT	entry	36	36	0	0	0	0
+c4	EDENUSDT	exit how 0 maker	2	2	0	0	0	0
+c4	EDENUSDT	exit how 1 taker	2	1	1	0	0	1
+c4	EDENUSDT	exit how 30 taker	32	6	26	0	0	26
+c4	EPICUSDT	entry	7	7	0	0	0	0
+c4	EPICUSDT	exit how 30 taker	7	0	7	0	0	7
+c4	ERAUSDT	entry	9	9	0	0	0	0
+c4	ERAUSDT	exit how 1 taker	1	0	1	0	0	1
+c4	ERAUSDT	exit how 30 taker	8	4	4	0	0	4
+c4	ESPORTSUSDT	entry	41	41	0	0	0	0
+c4	ESPORTSUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	ESPORTSUSDT	exit how 30 taker	40	27	13	0	0	13
+c4	EVAAUSDT	entry	205	202	3	0	0	3
+c4	EVAAUSDT	exit how 0 maker	27	27	0	0	0	0
+c4	EVAAUSDT	exit how 1 taker	13	3	10	0	0	10
+c4	EVAAUSDT	exit how 30 taker	161	69	92	0	0	92
+c4	FHEUSDT	entry	2	2	0	0	0	0
+c4	FHEUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	FLOCKUSDT	entry	18	18	0	0	0	0
+c4	FLOCKUSDT	exit how 30 taker	18	12	6	0	0	6
+c4	FLUIDUSDT	entry	6	6	0	0	0	0
+c4	FLUIDUSDT	exit how 30 taker	6	4	2	0	0	2
+c4	FOLKSUSDT	entry	15	15	0	0	0	0
+c4	FOLKSUSDT	exit how 30 taker	15	4	11	0	0	11
+c4	GTCUSDT	entry	24	22	2	0	0	2
+c4	GTCUSDT	exit how 30 taker	24	11	13	0	0	13
+c4	GUSDT	entry	4	4	0	0	0	0
+c4	GUSDT	exit how 30 taker	4	4	0	0	0	0
+c4	HAEDALUSDT	entry	1	1	0	0	0	0
+c4	HAEDALUSDT	exit how 30 taker	1	0	1	0	0	1
+c4	HANAUSDT	entry	4	4	0	0	0	0
+c4	HANAUSDT	exit how 30 taker	4	4	0	0	0	0
+c4	HEIUSDT	entry	3	3	0	0	0	0
+c4	HEIUSDT	exit how 30 taker	3	3	0	0	0	0
+c4	HMSTRUSDT	entry	2	2	0	0	0	0
+c4	HMSTRUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	HOTUSDT	entry	6	6	0	0	0	0
+c4	HOTUSDT	exit how 30 taker	6	1	5	0	0	5
+c4	ICNTUSDT	entry	55	55	0	0	0	0
+c4	ICNTUSDT	exit how 0 maker	3	3	0	0	0	0
+c4	ICNTUSDT	exit how 1 taker	2	2	0	0	0	0
+c4	ICNTUSDT	exit how 30 taker	50	28	22	0	0	22
+c4	IDOLUSDT	entry	210	206	4	0	0	4
+c4	IDOLUSDT	exit how 0 maker	5	5	0	0	0	0
+c4	IDOLUSDT	exit how 1 taker	6	3	3	0	0	3
+c4	IDOLUSDT	exit how 30 taker	199	96	103	0	0	103
+c4	INITUSDT	entry	48	48	0	0	0	0
+c4	INITUSDT	exit how 1 taker	2	2	0	0	0	0
+c4	INITUSDT	exit how 30 taker	46	24	22	0	0	22
+c4	IOTXUSDT	entry	25	25	0	0	0	0
+c4	IOTXUSDT	exit how 1 taker	2	0	2	0	0	2
+c4	IOTXUSDT	exit how 30 taker	23	19	4	0	0	4
+c4	IRYSUSDT	entry	126	126	0	0	0	0
+c4	IRYSUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	IRYSUSDT	exit how 1 taker	4	4	0	0	0	0
+c4	IRYSUSDT	exit how 30 taker	121	56	65	0	0	65
+c4	JCTUSDT	entry	84	84	0	0	0	0
+c4	JCTUSDT	exit how 0 maker	8	8	0	0	0	0
+c4	JCTUSDT	exit how 1 taker	3	1	2	0	0	2
+c4	JCTUSDT	exit how 30 taker	73	31	42	0	0	42
+c4	JELLYJELLYUSDT	entry	14	14	0	0	0	0
+c4	JELLYJELLYUSDT	exit how 30 taker	14	7	7	0	0	7
+c4	KOMAUSDT	entry	13	13	0	0	0	0
+c4	KOMAUSDT	exit how 30 taker	13	4	9	0	0	9
+c4	LIGHTUSDT	entry	13	13	0	0	0	0
+c4	LIGHTUSDT	exit how 30 taker	13	8	5	0	0	5
+c4	LUMIAUSDT	entry	52	52	0	0	0	0
+c4	LUMIAUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	LUMIAUSDT	exit how 1 taker	1	0	1	0	0	1
+c4	LUMIAUSDT	exit how 30 taker	50	24	26	0	0	26
+c4	LYNUSDT	entry	151	145	6	0	0	6
+c4	LYNUSDT	exit how 0 maker	13	10	3	0	0	3
+c4	LYNUSDT	exit how 30 taker	138	77	61	0	0	61
+c4	MMTUSDT	entry	33	33	0	0	0	0
+c4	MMTUSDT	exit how 1 taker	4	2	2	0	0	2
+c4	MMTUSDT	exit how 30 taker	29	16	13	0	0	13
+c4	MOVEUSDT	entry	2	2	0	0	0	0
+c4	MOVEUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	MOVRUSDT	entry	15	15	0	0	0	0
+c4	MOVRUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	MOVRUSDT	exit how 30 taker	14	5	9	0	0	9
+c4	MUSDT	entry	2	2	0	0	0	0
+c4	MUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	MYXUSDT	entry	2	2	0	0	0	0
+c4	MYXUSDT	exit how 30 taker	2	2	0	0	0	0
+c4	NAORISUSDT	entry	36	36	0	0	0	0
+c4	NAORISUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	NAORISUSDT	exit how 1 taker	2	2	0	0	0	0
+c4	NAORISUSDT	exit how 30 taker	33	10	23	0	0	23
+c4	NILUSDT	entry	4	4	0	0	0	0
+c4	NILUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	NILUSDT	exit how 30 taker	3	0	3	0	0	3
+c4	ONEUSDT	entry	4	4	0	0	0	0
+c4	ONEUSDT	exit how 30 taker	4	3	1	0	0	1
+c4	ONUSDT	entry	43	43	0	0	0	0
+c4	ONUSDT	exit how 1 taker	5	1	4	0	0	4
+c4	ONUSDT	exit how 30 taker	38	15	23	0	0	23
+c4	PARTIUSDT	entry	140	140	0	0	0	0
+c4	PARTIUSDT	exit how 0 maker	8	8	0	0	0	0
+c4	PARTIUSDT	exit how 1 taker	8	4	4	0	0	4
+c4	PARTIUSDT	exit how 30 taker	124	61	63	0	0	63
+c4	PIPPINUSDT	entry	32	32	0	0	0	0
+c4	PIPPINUSDT	exit how 0 maker	5	5	0	0	0	0
+c4	PIPPINUSDT	exit how 1 taker	1	1	0	0	0	0
+c4	PIPPINUSDT	exit how 30 taker	26	8	18	0	0	18
+c4	PLAYUSDT	entry	9	9	0	0	0	0
+c4	PLAYUSDT	exit how 1 taker	1	1	0	0	0	0
+c4	PLAYUSDT	exit how 30 taker	8	2	6	0	0	6
+c4	PORTALUSDT	entry	114	113	1	0	0	1
+c4	PORTALUSDT	exit how 0 maker	3	3	0	0	0	0
+c4	PORTALUSDT	exit how 30 taker	111	40	71	0	0	71
+c4	POWERUSDT	entry	155	150	5	0	0	5
+c4	POWERUSDT	exit how 0 maker	18	18	0	0	0	0
+c4	POWERUSDT	exit how 1 taker	8	8	0	0	0	0
+c4	POWERUSDT	exit how 30 taker	129	65	64	0	0	64
+c4	PROMPTUSDT	entry	6	6	0	0	0	0
+c4	PROMPTUSDT	exit how 30 taker	6	0	6	0	0	6
+c4	PROMUSDT	entry	29	28	1	0	0	1
+c4	PROMUSDT	exit how 1 taker	3	1	2	0	0	2
+c4	PROMUSDT	exit how 30 taker	26	15	11	0	0	11
+c4	PTBUSDT	entry	57	57	0	0	0	0
+c4	PTBUSDT	exit how 0 maker	10	8	2	0	0	2
+c4	PTBUSDT	exit how 1 taker	6	4	2	0	0	2
+c4	PTBUSDT	exit how 30 taker	41	28	13	0	0	13
+c4	PUMPBTCUSDT	entry	36	34	2	0	0	2
+c4	PUMPBTCUSDT	exit how 1 taker	2	2	0	0	0	0
+c4	PUMPBTCUSDT	exit how 30 taker	34	7	27	0	0	27
+c4	QUSDT	entry	345	344	1	0	0	1
+c4	QUSDT	exit how 0 maker	20	20	0	0	0	0
+c4	QUSDT	exit how 1 taker	13	6	7	0	0	6
+c4	QUSDT	exit how 30 taker	312	141	171	0	0	171
+c4	RIVERUSDT	entry	2	2	0	0	0	0
+c4	RIVERUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	SAHARAUSDT	entry	5	5	0	0	0	0
+c4	SAHARAUSDT	exit how 30 taker	5	0	5	0	0	5
+c4	SHELLUSDT	entry	12	12	0	0	0	0
+c4	SHELLUSDT	exit how 30 taker	12	2	10	0	0	10
+c4	SIRENUSDT	entry	62	61	1	0	0	1
+c4	SIRENUSDT	exit how 0 maker	4	4	0	0	0	0
+c4	SIRENUSDT	exit how 30 taker	58	17	41	0	0	41
+c4	SKYAIUSDT	entry	74	74	0	0	0	0
+c4	SKYAIUSDT	exit how 0 maker	9	9	0	0	0	0
+c4	SKYAIUSDT	exit how 1 taker	4	2	2	0	0	2
+c4	SKYAIUSDT	exit how 30 taker	61	37	24	0	0	24
+c4	SOLVUSDT	entry	1	1	0	0	0	0
+c4	SOLVUSDT	exit how 30 taker	1	1	0	0	0	0
+c4	SOPHUSDT	entry	12	12	0	0	0	0
+c4	SOPHUSDT	exit how 30 taker	12	7	5	0	0	5
+c4	SWARMSUSDT	entry	17	17	0	0	0	0
+c4	SWARMSUSDT	exit how 30 taker	17	10	7	0	0	7
+c4	SYNUSDT	entry	17	17	0	0	0	0
+c4	SYNUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	SYNUSDT	exit how 30 taker	16	5	11	0	0	11
+c4	TAGUSDT	entry	28	28	0	0	0	0
+c4	TAGUSDT	exit how 1 taker	2	2	0	0	0	0
+c4	TAGUSDT	exit how 30 taker	26	15	11	0	0	11
+c4	TAIKOUSDT	entry	11	11	0	0	0	0
+c4	TAIKOUSDT	exit how 30 taker	11	4	7	0	0	7
+c4	TAKEUSDT	entry	113	113	0	0	0	0
+c4	TAKEUSDT	exit how 0 maker	1	1	0	0	0	0
+c4	TAKEUSDT	exit how 1 taker	6	1	5	0	0	5
+c4	TAKEUSDT	exit how 30 taker	106	38	68	0	0	68
+c4	TAUSDT	entry	26	26	0	0	0	0
+c4	TAUSDT	exit how 30 taker	26	10	16	0	0	16
+c4	THEUSDT	entry	5	5	0	0	0	0
+c4	THEUSDT	exit how 30 taker	5	4	1	0	0	1
+c4	TLMUSDT	entry	3	3	0	0	0	0
+c4	TLMUSDT	exit how 30 taker	3	0	3	0	0	3
+c4	TOWNSUSDT	entry	14	14	0	0	0	0
+c4	TOWNSUSDT	exit how 30 taker	14	2	12	0	0	12
+c4	TRUTHUSDT	entry	51	51	0	0	0	0
+c4	TRUTHUSDT	exit how 1 taker	4	2	2	0	0	0
+c4	TRUTHUSDT	exit how 30 taker	47	19	28	0	0	28
+c4	TSTUSDT	entry	2	2	0	0	0	0
+c4	TSTUSDT	exit how 30 taker	2	0	2	0	0	2
+c4	UAIUSDT	entry	113	113	0	0	0	0
+c4	UAIUSDT	exit how 30 taker	113	49	64	0	0	64
+c4	VELVETUSDT	entry	9	9	0	0	0	0
+c4	VELVETUSDT	exit how 30 taker	9	2	7	0	0	7
+c4	VTHOUSDT	entry	7	7	0	0	0	0
+c4	VTHOUSDT	exit how 30 taker	7	5	2	0	0	2
+c4	WLFIUSDT	entry	3	3	0	0	0	0
+c4	WLFIUSDT	exit how 30 taker	3	0	3	0	0	3
+c4	XANUSDT	entry	38	38	0	0	0	0
+c4	XANUSDT	exit how 0 maker	6	6	0	0	0	0
+c4	XANUSDT	exit how 30 taker	32	19	13	0	0	13
+c4	XNYUSDT	entry	17	17	0	0	0	0
+c4	XNYUSDT	exit how 30 taker	17	3	14	0	0	14
+c4	XPINUSDT	entry	6	6	0	0	0	0
+c4	XPINUSDT	exit how 30 taker	6	3	3	0	0	3
+c4	YBUSDT	entry	3	3	0	0	0	0
+c4	YBUSDT	exit how 30 taker	3	3	0	0	0	0
+c4	ZEREBROUSDT	entry	12	12	0	0	0	0
+c4	ZEREBROUSDT	exit how 30 taker	12	1	11	0	0	11
+c4	ZILUSDT	entry	6	6	0	0	0	0
+c4	ZILUSDT	exit how 30 taker	6	1	5	0	0	5
+c4	all	entry	4919	4890	29	0	0	29
+c4	all	exit how 0 maker	229	223	6	0	0	6
+c4	all	exit how 1 taker	195	100	95	0	0	89
+c4	all	exit how 30 taker	4491	2070	2421	0	0	2419
+off	1000000BOBUSDT	entry	1	1	0	0	0	0
+off	1000000BOBUSDT	exit how 0 maker	1	1	0	0	0	0
+off	1000RATSUSDT	entry	40	40	0	0	0	0
+off	1000RATSUSDT	exit how 0 maker	35	35	0	0	0	0
+off	1000RATSUSDT	exit how 3 taker	5	0	5	0	0	5
+off	4USDT	entry	3	3	0	0	0	0
+off	4USDT	exit how 0 maker	3	3	0	0	0	0
+off	ACEUSDT	entry	29	29	0	0	0	0
+off	ACEUSDT	exit how 0 maker	25	25	0	0	0	0
+off	ACTUSDT	entry	8	8	0	0	0	0
+off	ACTUSDT	exit how 0 maker	8	8	0	0	0	0
+off	AGTUSDT	entry	325	325	0	0	0	0
+off	AGTUSDT	exit how 0 maker	294	294	0	0	0	0
+off	AGTUSDT	exit how 1 taker	10	5	5	0	0	5
+off	AGTUSDT	exit how 3 taker	9	2	7	0	0	7
+off	AINUSDT	entry	358	357	1	0	0	1
+off	AINUSDT	exit how 0 maker	309	308	1	0	0	1
+off	AINUSDT	exit how 1 taker	11	9	2	0	0	2
+off	AINUSDT	exit how 3 taker	10	8	2	0	0	2
+off	AIOTUSDT	entry	47	47	0	0	0	0
+off	AIOTUSDT	exit how 0 maker	42	42	0	0	0	0
+off	AIOTUSDT	exit how 3 taker	5	5	0	0	0	0
+off	AKEUSDT	entry	189	189	0	0	0	0
+off	AKEUSDT	exit how 0 maker	170	170	0	0	0	0
+off	AKEUSDT	exit how 1 taker	4	1	3	0	0	3
+off	AKEUSDT	exit how 3 taker	9	3	6	0	0	6
+off	APRUSDT	entry	11	11	0	0	0	0
+off	APRUSDT	exit how 0 maker	11	11	0	0	0	0
+off	ARCUSDT	entry	22	22	0	0	0	0
+off	ARCUSDT	exit how 0 maker	16	16	0	0	0	0
+off	ARIAUSDT	entry	32	32	0	0	0	0
+off	ARIAUSDT	exit how 0 maker	32	32	0	0	0	0
+off	ARPAUSDT	entry	4	4	0	0	0	0
+off	ARPAUSDT	exit how 0 maker	4	4	0	0	0	0
+off	ATUSDT	entry	64	64	0	0	0	0
+off	ATUSDT	exit how 0 maker	59	59	0	0	0	0
+off	ATUSDT	exit how 3 taker	3	0	3	0	0	3
+off	AVAAIUSDT	entry	49	49	0	0	0	0
+off	AVAAIUSDT	exit how 0 maker	40	40	0	0	0	0
+off	AVAAIUSDT	exit how 1 taker	3	1	2	0	0	1
+off	BEATUSDT	entry	16	16	0	0	0	0
+off	BEATUSDT	exit how 0 maker	12	12	0	0	0	0
+off	BEATUSDT	exit how 3 taker	4	0	4	0	0	4
+off	BELUSDT	entry	1	1	0	0	0	0
+off	BELUSDT	exit how 0 maker	1	1	0	0	0	0
+off	BLESSUSDT	entry	60	60	0	0	0	0
+off	BLESSUSDT	exit how 0 maker	50	50	0	0	0	0
+off	BLESSUSDT	exit how 1 taker	6	2	4	0	0	4
+off	BLESSUSDT	exit how 3 taker	4	4	0	0	0	0
+off	BLURUSDT	entry	3	3	0	0	0	0
+off	BLURUSDT	exit how 0 maker	3	3	0	0	0	0
+off	BRUSDT	entry	83	83	0	0	0	0
+off	BRUSDT	exit how 0 maker	65	65	0	0	0	0
+off	BRUSDT	exit how 1 taker	4	2	2	0	0	1
+off	BRUSDT	exit how 3 taker	2	0	2	0	0	2
+off	BTRUSDT	entry	27	27	0	0	0	0
+off	BTRUSDT	exit how 0 maker	26	26	0	0	0	0
+off	BTRUSDT	exit how 1 taker	1	1	0	0	0	0
+off	BULLAUSDT	entry	213	212	1	0	0	1
+off	BULLAUSDT	exit how 0 maker	196	192	4	0	0	4
+off	BULLAUSDT	exit how 1 taker	10	4	6	0	0	6
+off	BULLAUSDT	exit how 3 taker	3	0	3	0	0	3
+off	CLOUSDT	entry	41	41	0	0	0	0
+off	CLOUSDT	exit how 0 maker	39	39	0	0	0	0
+off	CLOUSDT	exit how 1 taker	2	1	1	0	0	1
+off	CUSDT	entry	3	3	0	0	0	0
+off	CUSDT	exit how 3 taker	3	0	3	0	0	3
+off	CVCUSDT	entry	2	2	0	0	0	0
+off	CVCUSDT	exit how 0 maker	2	2	0	0	0	0
+off	CYBERUSDT	entry	8	8	0	0	0	0
+off	CYBERUSDT	exit how 0 maker	8	8	0	0	0	0
+off	EDENUSDT	entry	31	31	0	0	0	0
+off	EDENUSDT	exit how 0 maker	29	29	0	0	0	0
+off	EDENUSDT	exit how 1 taker	2	1	1	0	0	1
+off	EPICUSDT	entry	7	7	0	0	0	0
+off	EPICUSDT	exit how 0 maker	7	7	0	0	0	0
+off	ERAUSDT	entry	8	8	0	0	0	0
+off	ERAUSDT	exit how 0 maker	6	6	0	0	0	0
+off	ESPORTSUSDT	entry	33	33	0	0	0	0
+off	ESPORTSUSDT	exit how 0 maker	31	31	0	0	0	0
+off	ESPORTSUSDT	exit how 3 taker	2	0	2	0	0	2
+off	EVAAUSDT	entry	172	169	3	0	0	3
+off	EVAAUSDT	exit how 0 maker	151	151	0	0	0	0
+off	EVAAUSDT	exit how 1 taker	11	2	9	0	0	9
+off	FHEUSDT	entry	2	2	0	0	0	0
+off	FHEUSDT	exit how 0 maker	2	2	0	0	0	0
+off	FLOCKUSDT	entry	3	3	0	0	0	0
+off	FLOCKUSDT	exit how 0 maker	3	3	0	0	0	0
+off	FLUIDUSDT	entry	5	5	0	0	0	0
+off	FLUIDUSDT	exit how 0 maker	5	5	0	0	0	0
+off	FOLKSUSDT	entry	14	14	0	0	0	0
+off	FOLKSUSDT	exit how 0 maker	10	10	0	0	0	0
+off	FOLKSUSDT	exit how 3 taker	4	0	4	0	0	4
+off	GTCUSDT	entry	20	20	0	0	0	0
+off	GTCUSDT	exit how 0 maker	20	20	0	0	0	0
+off	GUSDT	entry	4	4	0	0	0	0
+off	GUSDT	exit how 0 maker	4	4	0	0	0	0
+off	HAEDALUSDT	entry	1	1	0	0	0	0
+off	HAEDALUSDT	exit how 0 maker	1	1	0	0	0	0
+off	HANAUSDT	entry	4	4	0	0	0	0
+off	HANAUSDT	exit how 0 maker	4	4	0	0	0	0
+off	HEIUSDT	entry	3	3	0	0	0	0
+off	HEIUSDT	exit how 0 maker	3	3	0	0	0	0
+off	HMSTRUSDT	entry	2	2	0	0	0	0
+off	HMSTRUSDT	exit how 0 maker	2	2	0	0	0	0
+off	HOTUSDT	entry	6	6	0	0	0	0
+off	HOTUSDT	exit how 0 maker	6	6	0	0	0	0
+off	ICNTUSDT	entry	47	47	0	0	0	0
+off	ICNTUSDT	exit how 0 maker	41	41	0	0	0	0
+off	ICNTUSDT	exit how 1 taker	2	2	0	0	0	0
+off	ICNTUSDT	exit how 3 taker	4	4	0	0	0	0
+off	IDOLUSDT	entry	177	177	0	0	0	0
+off	IDOLUSDT	exit how 0 maker	168	164	4	0	0	4
+off	IDOLUSDT	exit how 1 taker	5	3	2	0	0	2
+off	IDOLUSDT	exit how 3 taker	2	0	2	0	0	2
+off	INITUSDT	entry	40	40	0	0	0	0
+off	INITUSDT	exit how 0 maker	36	36	0	0	0	0
+off	IOTXUSDT	entry	25	25	0	0	0	0
+off	IOTXUSDT	exit how 0 maker	21	21	0	0	0	0
+off	IRYSUSDT	entry	65	65	0	0	0	0
+off	IRYSUSDT	exit how 0 maker	58	58	0	0	0	0
+off	IRYSUSDT	exit how 1 taker	1	1	0	0	0	0
+off	JCTUSDT	entry	79	79	0	0	0	0
+off	JCTUSDT	exit how 0 maker	70	70	0	0	0	0
+off	JCTUSDT	exit how 1 taker	2	1	1	0	0	1
+off	JCTUSDT	exit how 3 taker	5	5	0	0	0	0
+off	JELLYJELLYUSDT	entry	14	14	0	0	0	0
+off	JELLYJELLYUSDT	exit how 0 maker	14	14	0	0	0	0
+off	KOMAUSDT	entry	12	12	0	0	0	0
+off	KOMAUSDT	exit how 0 maker	12	12	0	0	0	0
+off	LIGHTUSDT	entry	13	13	0	0	0	0
+off	LIGHTUSDT	exit how 0 maker	13	13	0	0	0	0
+off	LUMIAUSDT	entry	43	43	0	0	0	0
+off	LUMIAUSDT	exit how 0 maker	41	41	0	0	0	0
+off	LYNUSDT	entry	113	108	5	0	0	5
+off	LYNUSDT	exit how 0 maker	105	99	6	0	0	6
+off	LYNUSDT	exit how 3 taker	8	0	8	0	0	8
+off	MMTUSDT	entry	24	24	0	0	0	0
+off	MMTUSDT	exit how 0 maker	18	18	0	0	0	0
+off	MMTUSDT	exit how 1 taker	2	1	1	0	0	1
+off	MOVEUSDT	entry	2	2	0	0	0	0
+off	MOVEUSDT	exit how 0 maker	2	2	0	0	0	0
+off	MOVRUSDT	entry	15	15	0	0	0	0
+off	MOVRUSDT	exit how 0 maker	15	15	0	0	0	0
+off	MUSDT	entry	2	2	0	0	0	0
+off	MUSDT	exit how 0 maker	2	2	0	0	0	0
+off	MYXUSDT	entry	2	2	0	0	0	0
+off	MYXUSDT	exit how 0 maker	2	2	0	0	0	0
+off	NAORISUSDT	entry	30	30	0	0	0	0
+off	NAORISUSDT	exit how 0 maker	28	28	0	0	0	0
+off	NAORISUSDT	exit how 1 taker	2	2	0	0	0	0
+off	NILUSDT	entry	3	3	0	0	0	0
+off	NILUSDT	exit how 0 maker	3	3	0	0	0	0
+off	ONEUSDT	entry	4	4	0	0	0	0
+off	ONEUSDT	exit how 0 maker	4	4	0	0	0	0
+off	ONUSDT	entry	36	36	0	0	0	0
+off	ONUSDT	exit how 0 maker	28	28	0	0	0	0
+off	ONUSDT	exit how 1 taker	2	0	2	0	0	2
+off	PARTIUSDT	entry	113	113	0	0	0	0
+off	PARTIUSDT	exit how 0 maker	95	95	0	0	0	0
+off	PARTIUSDT	exit how 1 taker	3	2	1	0	0	1
+off	PARTIUSDT	exit how 3 taker	5	4	1	0	0	1
+off	PIPPINUSDT	entry	29	29	0	0	0	0
+off	PIPPINUSDT	exit how 0 maker	24	24	0	0	0	0
+off	PIPPINUSDT	exit how 1 taker	1	1	0	0	0	0
+off	PIPPINUSDT	exit how 3 taker	4	0	4	0	0	4
+off	PLAYUSDT	entry	9	9	0	0	0	0
+off	PLAYUSDT	exit how 0 maker	8	3	5	0	0	5
+off	PLAYUSDT	exit how 1 taker	1	1	0	0	0	0
+off	PORTALUSDT	entry	93	93	0	0	0	0
+off	PORTALUSDT	exit how 0 maker	91	91	0	0	0	0
+off	PORTALUSDT	exit how 3 taker	2	0	2	0	0	2
+off	POWERUSDT	entry	140	135	5	0	0	5
+off	POWERUSDT	exit how 0 maker	114	114	0	0	0	0
+off	POWERUSDT	exit how 1 taker	4	4	0	0	0	0
+off	POWERUSDT	exit how 3 taker	14	10	4	0	0	4
+off	PROMPTUSDT	entry	4	4	0	0	0	0
+off	PROMPTUSDT	exit how 0 maker	1	1	0	0	0	0
+off	PROMPTUSDT	exit how 3 taker	3	0	3	0	0	3
+off	PROMUSDT	entry	21	21	0	0	0	0
+off	PROMUSDT	exit how 0 maker	18	18	0	0	0	0
+off	PROMUSDT	exit how 1 taker	3	1	2	0	0	2
+off	PTBUSDT	entry	48	48	0	0	0	0
+off	PTBUSDT	exit how 0 maker	36	34	2	0	0	2
+off	PTBUSDT	exit how 1 taker	2	0	2	0	0	2
+off	PTBUSDT	exit how 3 taker	2	0	2	0	0	2
+off	PUMPBTCUSDT	entry	24	24	0	0	0	0
+off	PUMPBTCUSDT	exit how 0 maker	14	14	0	0	0	0
+off	PUMPBTCUSDT	exit how 3 taker	6	6	0	0	0	0
+off	QUSDT	entry	264	264	0	0	0	0
+off	QUSDT	exit how 0 maker	230	230	0	0	0	0
+off	QUSDT	exit how 1 taker	8	5	3	0	0	2
+off	QUSDT	exit how 3 taker	16	0	16	0	0	16
+off	RIVERUSDT	entry	2	2	0	0	0	0
+off	RIVERUSDT	exit how 0 maker	2	2	0	0	0	0
+off	SAHARAUSDT	entry	5	5	0	0	0	0
+off	SAHARAUSDT	exit how 0 maker	5	5	0	0	0	0
+off	SHELLUSDT	entry	8	8	0	0	0	0
+off	SHELLUSDT	exit how 0 maker	8	8	0	0	0	0
+off	SIRENUSDT	entry	53	53	0	0	0	0
+off	SIRENUSDT	exit how 0 maker	53	53	0	0	0	0
+off	SKYAIUSDT	entry	62	62	0	0	0	0
+off	SKYAIUSDT	exit how 0 maker	56	56	0	0	0	0
+off	SKYAIUSDT	exit how 1 taker	2	2	0	0	0	0
+off	SOLVUSDT	entry	1	1	0	0	0	0
+off	SOLVUSDT	exit how 0 maker	1	1	0	0	0	0
+off	SOPHUSDT	entry	8	8	0	0	0	0
+off	SOPHUSDT	exit how 0 maker	8	8	0	0	0	0
+off	SWARMSUSDT	entry	16	16	0	0	0	0
+off	SWARMSUSDT	exit how 0 maker	16	16	0	0	0	0
+off	SYNUSDT	entry	17	17	0	0	0	0
+off	SYNUSDT	exit how 0 maker	15	15	0	0	0	0
+off	SYNUSDT	exit how 3 taker	2	0	2	0	0	2
+off	TAGUSDT	entry	25	25	0	0	0	0
+off	TAGUSDT	exit how 0 maker	21	21	0	0	0	0
+off	TAIKOUSDT	entry	10	10	0	0	0	0
+off	TAIKOUSDT	exit how 0 maker	10	10	0	0	0	0
+off	TAKEUSDT	entry	70	70	0	0	0	0
+off	TAKEUSDT	exit how 0 maker	51	51	0	0	0	0
+off	TAKEUSDT	exit how 1 taker	2	0	2	0	0	2
+off	TAKEUSDT	exit how 3 taker	9	9	0	0	0	0
+off	TAUSDT	entry	26	26	0	0	0	0
+off	TAUSDT	exit how 0 maker	26	26	0	0	0	0
+off	THEUSDT	entry	5	5	0	0	0	0
+off	THEUSDT	exit how 0 maker	5	5	0	0	0	0
+off	TLMUSDT	entry	3	3	0	0	0	0
+off	TLMUSDT	exit how 0 maker	3	3	0	0	0	0
+off	TOWNSUSDT	entry	12	12	0	0	0	0
+off	TOWNSUSDT	exit how 0 maker	12	12	0	0	0	0
+off	TRUTHUSDT	entry	36	36	0	0	0	0
+off	TRUTHUSDT	exit how 0 maker	29	29	0	0	0	0
+off	TRUTHUSDT	exit how 1 taker	1	1	0	0	0	0
+off	TSTUSDT	entry	2	2	0	0	0	0
+off	TSTUSDT	exit how 3 taker	2	0	2	0	0	2
+off	UAIUSDT	entry	108	108	0	0	0	0
+off	UAIUSDT	exit how 0 maker	105	105	0	0	0	0
+off	UAIUSDT	exit how 3 taker	3	0	3	0	0	3
+off	VELVETUSDT	entry	9	9	0	0	0	0
+off	VELVETUSDT	exit how 0 maker	9	9	0	0	0	0
+off	VTHOUSDT	entry	6	6	0	0	0	0
+off	VTHOUSDT	exit how 0 maker	6	6	0	0	0	0
+off	WLFIUSDT	entry	3	3	0	0	0	0
+off	WLFIUSDT	exit how 0 maker	3	3	0	0	0	0
+off	XANUSDT	entry	34	34	0	0	0	0
+off	XANUSDT	exit how 0 maker	34	34	0	0	0	0
+off	XNYUSDT	entry	15	15	0	0	0	0
+off	XNYUSDT	exit how 0 maker	15	15	0	0	0	0
+off	XPINUSDT	entry	4	4	0	0	0	0
+off	XPINUSDT	exit how 0 maker	4	4	0	0	0	0
+off	YBUSDT	entry	3	3	0	0	0	0
+off	YBUSDT	exit how 0 maker	3	3	0	0	0	0
+off	ZEREBROUSDT	entry	12	12	0	0	0	0
+off	ZEREBROUSDT	exit how 0 maker	12	12	0	0	0	0
+off	ZILUSDT	entry	6	6	0	0	0	0
+off	ZILUSDT	exit how 0 maker	6	6	0	0	0	0
+off	all	entry	4006	3991	15	0	0	15
+off	all	exit how 0 maker	3565	3543	22	0	0	22
+off	all	exit how 1 taker	107	56	51	0	0	48
+off	all	exit how 3 taker	150	60	90	0	0	90
+stop	1000000BOBUSDT	entry	1	1	0	0	0	0
+stop	1000000BOBUSDT	exit how 4 taker	1	1	0	0	0	0
+stop	1000RATSUSDT	entry	36	36	0	0	0	0
+stop	1000RATSUSDT	exit how 0 maker	18	18	0	0	0	0
+stop	1000RATSUSDT	exit how 4 taker	18	18	0	0	0	0
+stop	4USDT	entry	3	3	0	0	0	0
+stop	4USDT	exit how 4 taker	3	3	0	0	0	0
+stop	ACEUSDT	entry	27	27	0	0	0	0
+stop	ACEUSDT	exit how 0 maker	12	12	0	0	0	0
+stop	ACEUSDT	exit how 1 taker	1	1	0	0	0	0
+stop	ACEUSDT	exit how 4 taker	12	12	0	0	0	0
+stop	ACTUSDT	entry	7	7	0	0	0	0
+stop	ACTUSDT	exit how 4 taker	7	7	0	0	0	0
+stop	AGTUSDT	entry	317	317	0	0	0	0
+stop	AGTUSDT	exit how 0 maker	123	123	0	0	0	0
+stop	AGTUSDT	exit how 1 taker	14	7	7	0	0	7
+stop	AGTUSDT	exit how 4 taker	178	178	0	0	0	0
+stop	AINUSDT	entry	348	347	1	0	0	1
+stop	AINUSDT	exit how 0 maker	146	145	1	0	0	1
+stop	AINUSDT	exit how 1 taker	24	18	6	0	0	6
+stop	AINUSDT	exit how 4 taker	178	178	0	0	0	0
+stop	AIOTUSDT	entry	47	47	0	0	0	0
+stop	AIOTUSDT	exit how 0 maker	22	22	0	0	0	0
+stop	AIOTUSDT	exit how 4 taker	25	25	0	0	0	0
+stop	AKEUSDT	entry	181	181	0	0	0	0
+stop	AKEUSDT	exit how 0 maker	75	75	0	0	0	0
+stop	AKEUSDT	exit how 1 taker	7	2	5	0	0	5
+stop	AKEUSDT	exit how 4 taker	99	99	0	0	0	0
+stop	APRUSDT	entry	11	11	0	0	0	0
+stop	APRUSDT	exit how 0 maker	7	7	0	0	0	0
+stop	APRUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	ARCUSDT	entry	22	22	0	0	0	0
+stop	ARCUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	ARCUSDT	exit how 1 taker	3	1	2	0	0	2
+stop	ARCUSDT	exit how 4 taker	13	13	0	0	0	0
+stop	ARIAUSDT	entry	32	32	0	0	0	0
+stop	ARIAUSDT	exit how 0 maker	16	16	0	0	0	0
+stop	ARIAUSDT	exit how 4 taker	16	16	0	0	0	0
+stop	ARPAUSDT	entry	4	4	0	0	0	0
+stop	ARPAUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	ATUSDT	entry	56	56	0	0	0	0
+stop	ATUSDT	exit how 0 maker	18	18	0	0	0	0
+stop	ATUSDT	exit how 4 taker	36	36	0	0	0	0
+stop	AVAAIUSDT	entry	48	48	0	0	0	0
+stop	AVAAIUSDT	exit how 0 maker	26	26	0	0	0	0
+stop	AVAAIUSDT	exit how 1 taker	3	1	2	0	0	1
+stop	AVAAIUSDT	exit how 4 taker	13	13	0	0	0	0
+stop	BEATUSDT	entry	14	14	0	0	0	0
+stop	BEATUSDT	exit how 0 maker	5	5	0	0	0	0
+stop	BEATUSDT	exit how 4 taker	9	9	0	0	0	0
+stop	BELUSDT	entry	1	1	0	0	0	0
+stop	BELUSDT	exit how 4 taker	1	1	0	0	0	0
+stop	BLESSUSDT	entry	56	56	0	0	0	0
+stop	BLESSUSDT	exit how 0 maker	29	29	0	0	0	0
+stop	BLESSUSDT	exit how 1 taker	6	2	4	0	0	4
+stop	BLESSUSDT	exit how 4 taker	21	21	0	0	0	0
+stop	BLURUSDT	entry	3	3	0	0	0	0
+stop	BLURUSDT	exit how 0 maker	3	3	0	0	0	0
+stop	BRUSDT	entry	83	83	0	0	0	0
+stop	BRUSDT	exit how 0 maker	24	24	0	0	0	0
+stop	BRUSDT	exit how 1 taker	10	5	5	0	0	4
+stop	BRUSDT	exit how 4 taker	49	49	0	0	0	0
+stop	BTRUSDT	entry	25	25	0	0	0	0
+stop	BTRUSDT	exit how 0 maker	8	8	0	0	0	0
+stop	BTRUSDT	exit how 1 taker	1	1	0	0	0	0
+stop	BTRUSDT	exit how 4 taker	16	16	0	0	0	0
+stop	BULLAUSDT	entry	189	188	1	0	0	1
+stop	BULLAUSDT	exit how 0 maker	85	85	0	0	0	0
+stop	BULLAUSDT	exit how 1 taker	7	3	4	0	0	4
+stop	BULLAUSDT	exit how 4 taker	97	97	0	0	0	0
+stop	CLOUSDT	entry	32	32	0	0	0	0
+stop	CLOUSDT	exit how 0 maker	16	16	0	0	0	0
+stop	CLOUSDT	exit how 1 taker	1	0	1	0	0	1
+stop	CLOUSDT	exit how 4 taker	15	15	0	0	0	0
+stop	CUSDT	entry	3	3	0	0	0	0
+stop	CUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	CVCUSDT	entry	2	2	0	0	0	0
+stop	CVCUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	CYBERUSDT	entry	8	8	0	0	0	0
+stop	CYBERUSDT	exit how 0 maker	5	5	0	0	0	0
+stop	CYBERUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	EDENUSDT	entry	31	31	0	0	0	0
+stop	EDENUSDT	exit how 0 maker	15	15	0	0	0	0
+stop	EDENUSDT	exit how 1 taker	2	1	1	0	0	1
+stop	EDENUSDT	exit how 4 taker	14	14	0	0	0	0
+stop	EPICUSDT	entry	7	7	0	0	0	0
+stop	EPICUSDT	exit how 0 maker	7	7	0	0	0	0
+stop	ERAUSDT	entry	8	8	0	0	0	0
+stop	ERAUSDT	exit how 0 maker	3	3	0	0	0	0
+stop	ERAUSDT	exit how 1 taker	1	0	1	0	0	1
+stop	ERAUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	ESPORTSUSDT	entry	33	33	0	0	0	0
+stop	ESPORTSUSDT	exit how 0 maker	23	23	0	0	0	0
+stop	ESPORTSUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	EVAAUSDT	entry	171	168	3	0	0	3
+stop	EVAAUSDT	exit how 0 maker	73	73	0	0	0	0
+stop	EVAAUSDT	exit how 1 taker	13	3	10	0	0	10
+stop	EVAAUSDT	exit how 4 taker	81	81	0	0	0	0
+stop	FHEUSDT	entry	2	2	0	0	0	0
+stop	FHEUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	FLOCKUSDT	entry	3	3	0	0	0	0
+stop	FLOCKUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	FLUIDUSDT	entry	5	5	0	0	0	0
+stop	FLUIDUSDT	exit how 0 maker	1	1	0	0	0	0
+stop	FLUIDUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	FOLKSUSDT	entry	14	14	0	0	0	0
+stop	FOLKSUSDT	exit how 0 maker	8	8	0	0	0	0
+stop	FOLKSUSDT	exit how 4 taker	6	6	0	0	0	0
+stop	GTCUSDT	entry	18	18	0	0	0	0
+stop	GTCUSDT	exit how 0 maker	8	8	0	0	0	0
+stop	GTCUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	GUSDT	entry	4	4	0	0	0	0
+stop	GUSDT	exit how 0 maker	1	1	0	0	0	0
+stop	GUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	HAEDALUSDT	entry	1	1	0	0	0	0
+stop	HAEDALUSDT	exit how 4 taker	1	1	0	0	0	0
+stop	HANAUSDT	entry	4	4	0	0	0	0
+stop	HANAUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	HEIUSDT	entry	3	3	0	0	0	0
+stop	HEIUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	HMSTRUSDT	entry	2	2	0	0	0	0
+stop	HMSTRUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	HOTUSDT	entry	6	6	0	0	0	0
+stop	HOTUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	ICNTUSDT	entry	47	47	0	0	0	0
+stop	ICNTUSDT	exit how 0 maker	19	19	0	0	0	0
+stop	ICNTUSDT	exit how 1 taker	2	2	0	0	0	0
+stop	ICNTUSDT	exit how 4 taker	26	26	0	0	0	0
+stop	IDOLUSDT	entry	165	165	0	0	0	0
+stop	IDOLUSDT	exit how 0 maker	61	57	4	0	0	4
+stop	IDOLUSDT	exit how 1 taker	6	3	3	0	0	3
+stop	IDOLUSDT	exit how 4 taker	98	98	0	0	0	0
+stop	INITUSDT	entry	34	34	0	0	0	0
+stop	INITUSDT	exit how 0 maker	8	8	0	0	0	0
+stop	INITUSDT	exit how 1 taker	2	2	0	0	0	0
+stop	INITUSDT	exit how 4 taker	24	24	0	0	0	0
+stop	IOTXUSDT	entry	24	24	0	0	0	0
+stop	IOTXUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	IOTXUSDT	exit how 1 taker	2	0	2	0	0	2
+stop	IOTXUSDT	exit how 4 taker	16	16	0	0	0	0
+stop	IRYSUSDT	entry	56	56	0	0	0	0
+stop	IRYSUSDT	exit how 0 maker	15	15	0	0	0	0
+stop	IRYSUSDT	exit how 1 taker	4	4	0	0	0	0
+stop	IRYSUSDT	exit how 4 taker	37	37	0	0	0	0
+stop	JCTUSDT	entry	69	69	0	0	0	0
+stop	JCTUSDT	exit how 0 maker	27	27	0	0	0	0
+stop	JCTUSDT	exit how 1 taker	3	1	2	0	0	2
+stop	JCTUSDT	exit how 4 taker	39	39	0	0	0	0
+stop	JELLYJELLYUSDT	entry	14	14	0	0	0	0
+stop	JELLYJELLYUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	JELLYJELLYUSDT	exit how 4 taker	8	8	0	0	0	0
+stop	KOMAUSDT	entry	10	10	0	0	0	0
+stop	KOMAUSDT	exit how 0 maker	3	3	0	0	0	0
+stop	KOMAUSDT	exit how 4 taker	7	7	0	0	0	0
+stop	LIGHTUSDT	entry	13	13	0	0	0	0
+stop	LIGHTUSDT	exit how 4 taker	13	13	0	0	0	0
+stop	LUMIAUSDT	entry	43	43	0	0	0	0
+stop	LUMIAUSDT	exit how 0 maker	24	24	0	0	0	0
+stop	LUMIAUSDT	exit how 1 taker	1	0	1	0	0	1
+stop	LUMIAUSDT	exit how 4 taker	18	18	0	0	0	0
+stop	LYNUSDT	entry	108	103	5	0	0	5
+stop	LYNUSDT	exit how 0 maker	46	44	2	0	0	2
+stop	LYNUSDT	exit how 4 taker	62	62	0	0	0	0
+stop	MMTUSDT	entry	24	24	0	0	0	0
+stop	MMTUSDT	exit how 0 maker	5	5	0	0	0	0
+stop	MMTUSDT	exit how 1 taker	4	2	2	0	0	2
+stop	MMTUSDT	exit how 4 taker	15	15	0	0	0	0
+stop	MOVEUSDT	entry	2	2	0	0	0	0
+stop	MOVEUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	MOVRUSDT	entry	15	15	0	0	0	0
+stop	MOVRUSDT	exit how 0 maker	11	11	0	0	0	0
+stop	MOVRUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	MUSDT	entry	2	2	0	0	0	0
+stop	MUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	MYXUSDT	entry	2	2	0	0	0	0
+stop	MYXUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	NAORISUSDT	entry	30	30	0	0	0	0
+stop	NAORISUSDT	exit how 0 maker	11	11	0	0	0	0
+stop	NAORISUSDT	exit how 1 taker	2	2	0	0	0	0
+stop	NAORISUSDT	exit how 4 taker	17	17	0	0	0	0
+stop	NILUSDT	entry	3	3	0	0	0	0
+stop	NILUSDT	exit how 0 maker	1	1	0	0	0	0
+stop	NILUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	ONEUSDT	entry	4	4	0	0	0	0
+stop	ONEUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	ONUSDT	entry	36	36	0	0	0	0
+stop	ONUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	ONUSDT	exit how 1 taker	5	1	4	0	0	4
+stop	ONUSDT	exit how 4 taker	25	25	0	0	0	0
+stop	PARTIUSDT	entry	104	104	0	0	0	0
+stop	PARTIUSDT	exit how 0 maker	38	38	0	0	0	0
+stop	PARTIUSDT	exit how 1 taker	6	3	3	0	0	3
+stop	PARTIUSDT	exit how 4 taker	56	56	0	0	0	0
+stop	PIPPINUSDT	entry	26	26	0	0	0	0
+stop	PIPPINUSDT	exit how 0 maker	10	10	0	0	0	0
+stop	PIPPINUSDT	exit how 1 taker	1	1	0	0	0	0
+stop	PIPPINUSDT	exit how 4 taker	15	15	0	0	0	0
+stop	PLAYUSDT	entry	9	9	0	0	0	0
+stop	PLAYUSDT	exit how 0 maker	6	1	5	0	0	5
+stop	PLAYUSDT	exit how 1 taker	1	1	0	0	0	0
+stop	PLAYUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	PORTALUSDT	entry	87	87	0	0	0	0
+stop	PORTALUSDT	exit how 0 maker	44	44	0	0	0	0
+stop	PORTALUSDT	exit how 3 taker	2	0	2	0	0	2
+stop	PORTALUSDT	exit how 4 taker	41	41	0	0	0	0
+stop	POWERUSDT	entry	135	130	5	0	0	5
+stop	POWERUSDT	exit how 0 maker	72	72	0	0	0	0
+stop	POWERUSDT	exit how 1 taker	8	8	0	0	0	0
+stop	POWERUSDT	exit how 3 taker	8	8	0	0	0	0
+stop	POWERUSDT	exit how 4 taker	47	47	0	0	0	0
+stop	PROMPTUSDT	entry	4	4	0	0	0	0
+stop	PROMPTUSDT	exit how 0 maker	1	1	0	0	0	0
+stop	PROMPTUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	PROMUSDT	entry	18	18	0	0	0	0
+stop	PROMUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	PROMUSDT	exit how 1 taker	3	1	2	0	0	2
+stop	PROMUSDT	exit how 4 taker	13	13	0	0	0	0
+stop	PTBUSDT	entry	45	45	0	0	0	0
+stop	PTBUSDT	exit how 0 maker	19	17	2	0	0	2
+stop	PTBUSDT	exit how 1 taker	6	4	2	0	0	2
+stop	PTBUSDT	exit how 4 taker	20	20	0	0	0	0
+stop	PUMPBTCUSDT	entry	23	23	0	0	0	0
+stop	PUMPBTCUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	PUMPBTCUSDT	exit how 1 taker	2	2	0	0	0	0
+stop	PUMPBTCUSDT	exit how 4 taker	17	17	0	0	0	0
+stop	QUSDT	entry	248	248	0	0	0	0
+stop	QUSDT	exit how 0 maker	114	114	0	0	0	0
+stop	QUSDT	exit how 1 taker	9	5	4	0	0	3
+stop	QUSDT	exit how 3 taker	8	0	8	0	0	8
+stop	QUSDT	exit how 4 taker	115	115	0	0	0	0
+stop	RIVERUSDT	entry	2	2	0	0	0	0
+stop	RIVERUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	SAHARAUSDT	entry	5	5	0	0	0	0
+stop	SAHARAUSDT	exit how 4 taker	5	5	0	0	0	0
+stop	SHELLUSDT	entry	8	8	0	0	0	0
+stop	SHELLUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	SHELLUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	SIRENUSDT	entry	48	48	0	0	0	0
+stop	SIRENUSDT	exit how 0 maker	12	12	0	0	0	0
+stop	SIRENUSDT	exit how 4 taker	36	36	0	0	0	0
+stop	SKYAIUSDT	entry	53	53	0	0	0	0
+stop	SKYAIUSDT	exit how 0 maker	17	17	0	0	0	0
+stop	SKYAIUSDT	exit how 1 taker	4	2	2	0	0	2
+stop	SKYAIUSDT	exit how 4 taker	32	32	0	0	0	0
+stop	SOLVUSDT	entry	1	1	0	0	0	0
+stop	SOLVUSDT	exit how 4 taker	1	1	0	0	0	0
+stop	SOPHUSDT	entry	8	8	0	0	0	0
+stop	SOPHUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	SOPHUSDT	exit how 4 taker	6	6	0	0	0	0
+stop	SWARMSUSDT	entry	16	16	0	0	0	0
+stop	SWARMSUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	SWARMSUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	SYNUSDT	entry	14	14	0	0	0	0
+stop	SYNUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	SYNUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	TAGUSDT	entry	24	24	0	0	0	0
+stop	TAGUSDT	exit how 0 maker	10	10	0	0	0	0
+stop	TAGUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	TAIKOUSDT	entry	10	10	0	0	0	0
+stop	TAIKOUSDT	exit how 0 maker	7	7	0	0	0	0
+stop	TAIKOUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	TAKEUSDT	entry	63	63	0	0	0	0
+stop	TAKEUSDT	exit how 0 maker	14	14	0	0	0	0
+stop	TAKEUSDT	exit how 1 taker	2	0	2	0	0	2
+stop	TAKEUSDT	exit how 3 taker	1	1	0	0	0	0
+stop	TAKEUSDT	exit how 4 taker	44	44	0	0	0	0
+stop	TAUSDT	entry	26	26	0	0	0	0
+stop	TAUSDT	exit how 0 maker	7	7	0	0	0	0
+stop	TAUSDT	exit how 4 taker	19	19	0	0	0	0
+stop	THEUSDT	entry	5	5	0	0	0	0
+stop	THEUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	THEUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	TLMUSDT	entry	3	3	0	0	0	0
+stop	TLMUSDT	exit how 0 maker	3	3	0	0	0	0
+stop	TOWNSUSDT	entry	12	12	0	0	0	0
+stop	TOWNSUSDT	exit how 0 maker	8	8	0	0	0	0
+stop	TOWNSUSDT	exit how 4 taker	4	4	0	0	0	0
+stop	TRUTHUSDT	entry	34	34	0	0	0	0
+stop	TRUTHUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	TRUTHUSDT	exit how 1 taker	2	2	0	0	0	0
+stop	TRUTHUSDT	exit how 4 taker	28	28	0	0	0	0
+stop	TSTUSDT	entry	2	2	0	0	0	0
+stop	TSTUSDT	exit how 3 taker	2	0	2	0	0	2
+stop	UAIUSDT	entry	105	105	0	0	0	0
+stop	UAIUSDT	exit how 0 maker	65	65	0	0	0	0
+stop	UAIUSDT	exit how 4 taker	40	40	0	0	0	0
+stop	VELVETUSDT	entry	9	9	0	0	0	0
+stop	VELVETUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	VELVETUSDT	exit how 4 taker	5	5	0	0	0	0
+stop	VTHOUSDT	entry	5	5	0	0	0	0
+stop	VTHOUSDT	exit how 4 taker	5	5	0	0	0	0
+stop	WLFIUSDT	entry	3	3	0	0	0	0
+stop	WLFIUSDT	exit how 0 maker	2	2	0	0	0	0
+stop	WLFIUSDT	exit how 4 taker	1	1	0	0	0	0
+stop	XANUSDT	entry	33	33	0	0	0	0
+stop	XANUSDT	exit how 0 maker	20	20	0	0	0	0
+stop	XANUSDT	exit how 4 taker	13	13	0	0	0	0
+stop	XNYUSDT	entry	15	15	0	0	0	0
+stop	XNYUSDT	exit how 0 maker	5	5	0	0	0	0
+stop	XNYUSDT	exit how 4 taker	10	10	0	0	0	0
+stop	XPINUSDT	entry	4	4	0	0	0	0
+stop	XPINUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	YBUSDT	entry	3	3	0	0	0	0
+stop	YBUSDT	exit how 4 taker	3	3	0	0	0	0
+stop	ZEREBROUSDT	entry	12	12	0	0	0	0
+stop	ZEREBROUSDT	exit how 0 maker	6	6	0	0	0	0
+stop	ZEREBROUSDT	exit how 4 taker	6	6	0	0	0	0
+stop	ZILUSDT	entry	6	6	0	0	0	0
+stop	ZILUSDT	exit how 0 maker	4	4	0	0	0	0
+stop	ZILUSDT	exit how 4 taker	2	2	0	0	0	0
+stop	all	entry	3797	3782	15	0	0	15
+stop	all	exit how 0 maker	1574	1560	14	0	0	14
+stop	all	exit how 1 taker	168	91	77	0	0	74
+stop	all	exit how 3 taker	21	9	12	0	0	12
+stop	all	exit how 4 taker	2006	2006	0	0	0	0

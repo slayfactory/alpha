@@ -92,12 +92,25 @@ impl CoinTape {
         (s, v)
     }
 
-    fn slice_inner(
+    /// `slice_usd` and the aggressor flag of every print beside it (`true`: the buyer was the maker, a sell hit the bid), for the fill realism of TK-1125: the slice and the notionals are the ones of `slice_usd`, bit for bit.
+    pub fn slice_usd_bm(&mut self, a: i64, b: i64, need_a: i64) -> (Slice, Vec<f64>, Vec<bool>) {
+        let mut v = Vec::new();
+        let mut m = Vec::new();
+        let s = self.slice_inner_bm(a, b, need_a, Some(&mut v), Some(&mut m));
+        (s, v, m)
+    }
+
+    fn slice_inner(&mut self, a: i64, b: i64, need_a: i64, usd: Option<&mut Vec<f64>>) -> Slice {
+        self.slice_inner_bm(a, b, need_a, usd, None)
+    }
+
+    fn slice_inner_bm(
         &mut self,
         a: i64,
         b: i64,
         need_a: i64,
         mut usd: Option<&mut Vec<f64>>,
+        mut bm: Option<&mut Vec<bool>>,
     ) -> Slice {
         let mut t = Vec::new();
         let mut pe8 = Vec::new();
@@ -118,6 +131,9 @@ impl CoinTape {
                     pe8.extend_from_slice(x.p.get(i..j).unwrap_or(&[]));
                     if let Some(u) = usd.as_deref_mut() {
                         u.extend_from_slice(x.v.get(i..j).unwrap_or(&[]));
+                    }
+                    if let Some(m) = bm.as_deref_mut() {
+                        m.extend_from_slice(x.bm.get(i..j).unwrap_or(&[]));
                     }
                 }
             }
