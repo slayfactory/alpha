@@ -4,6 +4,9 @@
 //! (`fills.tsv`, `macd-shape.tsv`, `risk.tsv`, `risk-days.tsv`, `marks.tsv`, `margin.tsv`; also found under `DIR/out/`). Writes `gate.txt`, `two-set.md` (labels, comparisons), `two-set-cmp.tsv` (with months and phases),
 //! `two-set-live.tsv`, `two-set-cells.tsv`. The gate: cell 4060 equals cell 4000 in phase 0 lot by lot; a difference = `Ok(false)` (the binary exits 3) and no labels are written.
 //!
+//! Per lot, from the dump: the entry colour (`mx_p_entry_fav`), the seconds from the middle to the exit print (`mx_t_sig_ms` less `mx_p_nrun` bars; P-kind exits only), the granted share `w` (`fills-cap.tsv`), the re-entry gap.
+//! What the dump does not carry is printed as `not in the dump`. LYNUSDT in the input, or a lot whose money is not a number, is an error.
+//!
 //! The paired lots are matched within a phase by (coin, side, window, rung, entry print). The band is a day-block bootstrap of the pooled mean (the day of the entry print, UTC): the same drawn days for every phase and comparison.
 
 use super::combos_tables::{draws_of, id_of, parse_f, read_days, read_risk, read_tsv, sc, Rec};
@@ -18,6 +21,10 @@ use std::path::{Path, PathBuf};
 
 pub const PHASES: [i64; 4] = [0, 250, 500, 750];
 const POS_USD: f64 = 500.0;
+const EXCLUDED_COIN: &str = "LYNUSDT";
+const NOT_IN_DUMP: &str = "not in the dump";
+/// The label of § 3 B: this long since the rung's exit.
+const REENTRY_MS: i64 = 120_000;
 const DAY_MS: i64 = 86_400_000;
 const HOW_STOP: u8 = 4;
 const KIND_P: u8 = 8;
@@ -167,6 +174,13 @@ pub struct Lot {
     pub kind: u8,
     /// `mx_brk_new`, NaN = empty
     pub brk_new: f64,
+    /// `mx_p_entry_fav` 1 / 0, NaN = not in the dump
+    pub entry_fav: f64,
+    /// seconds from the middle to the exit print, NaN = not in the dump
+    pub mid_s: f64,
+    /// the granted share of the 500 $ lot and the pieces of its maker exit (`fills-cap.tsv`)
+    pub w: f64,
+    pub parts: u32,
 }
 
 type Key = (u32, bool, i64, u32, i64);
@@ -272,6 +286,7 @@ fn num<T: std::str::FromStr>(f: &[&str], i: usize, what: &str) -> Result<T> {
 fn read_lots(dir: &Path) -> Result<(HashMap<u32, Vec<Lot>>, Intern)> {
     let mut f = Reader::open(file_of(dir, "fills.tsv"))?;
     let mut s = Reader::open(file_of(dir, "macd-shape.tsv"))?;
+    let mut k = Reader::open(file_of(dir, "fills-cap.tsv"))?;
     let c = |n: &str| f.col(n);
     let (ic, ij, iep, icoin, ipos, ilot) = (
         c("cell")?,
@@ -292,40 +307,97 @@ fn read_lots(dir: &Path) -> Result<(HashMap<u32, Vec<Lot>>, Intern)> {
     let (ihow, ibps, iusd) = (c("how")?, c("net_bps")?, c("net_usd")?);
     let (sc_, sj, sep, slot) = (s.col("cell")?, s.col("job")?, s.col("ep")?, s.col("lot")?);
     let (skind, snew) = (s.col("mx_kind")?, s.col("mx_brk_new")?);
+    let (sfav, snrun, stsig) = (
+        s.col("mx_p_entry_fav")?,
+        s.col("mx_p_nrun")?,
+        s.col("mx_t_sig_ms")?,
+    );
+    let (kc, kj, kep, klot) = (k.col("cell")?, k.col("job")?, k.col("ep")?, k.col("lot")?);
+    let (kw, kparts) = (k.col("w")?, k.col("parts")?);
     let (mut coins, mut jobs) = (Intern::default(), Intern::default());
     let mut out: HashMap<u32, Vec<Lot>> = HashMap::new();
     while f.next()? {
         if !s.next()? {
             bail!("{}: fewer rows than fills.tsv", s.path.display());
         }
+        if !k.next()? {
+            bail!("{}: fewer rows than fills.tsv", k.path.display());
+        }
         let v = f.fields();
         let w = s.fields();
+        let cap = k.fields();
         for (a, b) in [(ic, sc_), (ij, sj), (iep, sep), (ilot, slot)] {
             if v.get(a) != w.get(b) {
                 bail!("{}: the rows are not those of fills.tsv", s.path.display());
             }
         }
+        for (a, b) in [(ic, kc), (ij, kj), (iep, kep), (ilot, klot)] {
+            if v.get(a) != cap.get(b) {
+                bail!("{}: the rows are not those of fills.tsv", k.path.display());
+            }
+        }
         let get = |i: usize| v.get(i).copied().unwrap_or("");
+        let shape = |i: usize| w.get(i).copied().unwrap_or("");
+        let cell: u32 = num(&v, ic, "cell")?;
+        let name = || {
+            format!(
+                "{}: cell {cell} coin {} side {} rung {} entry {} ms",
+                f.path.display(),
+                get(icoin),
+                get(isd),
+                get(irung),
+                get(itin)
+            )
+        };
+        if get(icoin) == EXCLUDED_COIN {
+            bail!("{}: {EXCLUDED_COIN} is excluded from this run", name());
+        }
+        let (net_bps, net_usd): (f64, f64) = (num(&v, ibps, "net_bps")?, num(&v, iusd, "net_usd")?);
+        if !net_bps.is_finite() || !net_usd.is_finite() {
+            bail!(
+                "{}: net_bps {net_bps}, net_usd {net_usd}: not a number",
+                name()
+            );
+        }
+        let (t_out, kind): (i64, u8) = (
+            num(&v, itout, "t_out_ms")?,
+            shape(skind).parse().unwrap_or(255),
+        );
+        // the bar of the cell's block: the middle is `mx_p_nrun` bars before the end of the signal's bar
+        let bar_ms = if cell >= SECOND.base { 100.0 } else { 250.0 };
+        let nrun = parse_f(shape(snrun));
+        let t_sig = parse_f(shape(stsig));
+        let mid_s = if kind == KIND_P && t_sig > 0.0 {
+            (f64_from_i64(t_out) - (t_sig - nrun * bar_ms)) / 1000.0
+        } else {
+            f64::NAN
+        };
         let lot = Lot {
             coin: coins.id(get(icoin)),
             long: !get(isd).starts_with('-'),
             rung: num(&v, irung, "rung")?,
             win_d: num(&v, iwin, "win_d_ms")?,
             t_in: num(&v, itin, "t_in_ms")?,
-            t_out: num(&v, itout, "t_out_ms")?,
+            t_out,
             p_out: num(&v, ipout, "p_out")?,
-            net_bps: num(&v, ibps, "net_bps")?,
-            net_usd: num(&v, iusd, "net_usd")?,
+            net_bps,
+            net_usd,
             how: num(&v, ihow, "how")?,
             job: jobs.id(get(ij)),
             pos: num(&v, ipos, "pos")?,
-            kind: w.get(skind).and_then(|x| x.parse().ok()).unwrap_or(255),
-            brk_new: parse_f(w.get(snew).copied().unwrap_or("")),
+            kind,
+            brk_new: parse_f(shape(snew)),
+            entry_fav: parse_f(shape(sfav)),
+            mid_s,
+            w: num(&cap, kw, "w")?,
+            parts: num(&cap, kparts, "parts")?,
         };
-        out.entry(num(&v, ic, "cell")?).or_default().push(lot);
+        out.entry(cell).or_default().push(lot);
     }
-    if s.next()? {
-        bail!("{}: more rows than fills.tsv", s.path.display());
+    for r in [&mut s, &mut k] {
+        if r.next()? {
+            bail!("{}: more rows than fills.tsv", r.path.display());
+        }
     }
     Ok((out, coins))
 }
@@ -904,17 +976,33 @@ pub fn main_line(main: &BlockLabel, second: &BlockLabel) -> String {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the live part and the per-cell table
 
-/// The worst position (the coin's lots of one job and position number): its loss as a share of its notional, over `lots`.
+/// The worst position (the coin's lots of one job and position number): its loss as a share of its filled notional (500 $ x `w` a lot), over `lots`.
 #[must_use]
 pub fn worst_pos_frac<'a>(lots: impl Iterator<Item = &'a Lot>) -> f64 {
     let mut m: HashMap<(u32, u32, u32), (f64, f64)> = HashMap::new();
     for l in lots {
         let e = m.entry((l.job, l.coin, l.pos)).or_insert((0.0, 0.0));
         e.0 += l.net_usd;
-        e.1 += 1.0;
+        e.1 += POS_USD * l.w;
     }
     m.values()
-        .fold(0.0, |a, &(net, n)| f64::max(a, -net / (n * POS_USD)))
+        .filter(|&&(_, size)| size > 0.0)
+        .fold(0.0, |a, &(net, size)| f64::max(a, -net / size))
+}
+
+/// The repeats among one (cell, phase)'s lots — every lot after the first of its rung (coin, side, window) — with the label «120 s passed since the rung's previous exit».
+#[must_use]
+pub fn repeats(lots: &[Lot]) -> Vec<(&Lot, bool)> {
+    let mut v: Vec<&Lot> = lots.iter().collect();
+    v.sort_by_key(|l| (l.coin, l.long, l.win_d, l.rung, l.t_in));
+    v.windows(2)
+        .filter_map(|p| match p {
+            [a, b] if (a.coin, a.long, a.win_d, a.rung) == (b.coin, b.long, b.win_d, b.rung) => {
+                Some((*b, b.t_in - a.t_out >= REENTRY_MS))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// Per block of the run: (marked drawdown % of `d0` within the block, days without a new high of the whole-run equity). The day rows chain from `d0`.
@@ -1052,30 +1140,35 @@ fn live_tsv(data: &Data, d0: f64) -> String {
     t
 }
 
-/// Refused repeats: lots of plain P live with free re-entry (4034) less with the new-impulse rule (4030), per phase and month (by the entry day).
+/// Refused repeats: lots of plain P live with free re-entry (4034) less with the new-impulse rule (4030), per phase and month (by the entry day); beside them the repeats of both with the 120 s label.
 fn repeats_md(data: &Data) -> String {
-    let mut t = String::from("## Refused repeats (main plain P live: free re-entry lots less new-impulse lots)\n\n| phase | month | free | new impulse | difference |\n|---|---|---|---|---|\n");
+    let mut t = String::from("## Refused repeats (main plain P live: free re-entry lots less new-impulse lots)\n\n| phase | month | free | new impulse | difference | free repeats | of them 120 s+ after the exit | new-impulse repeats | of them 120 s+ |\n|---|---|---|---|---|---|---|---|---|\n");
     for (pi, ph) in PHASES.iter().enumerate() {
+        let (free_r, new_r) = (repeats(data.cell(pi, 4034)), repeats(data.cell(pi, 4030)));
         for (mi, m) in data.months.iter().enumerate() {
-            let n = |id: u32| {
-                data.cell(pi, id)
-                    .iter()
-                    .filter(|l| data.month_of(data.day_of(l.t_in)) == mi)
-                    .count()
+            let here = |l: &Lot| data.month_of(data.day_of(l.t_in)) == mi;
+            let n = |id: u32| data.cell(pi, id).iter().filter(|l| here(l)).count();
+            let r = |v: &[(&Lot, bool)]| {
+                let all = v.iter().filter(|x| here(x.0)).count();
+                (all, v.iter().filter(|x| here(x.0) && x.1).count())
             };
-            let (free, new) = (n(4034), n(4030));
+            let (free, new, fr, nr) = (n(4034), n(4030), r(&free_r), r(&new_r));
             let _ = writeln!(
                 t,
-                "| {ph} | {} | {free} | {new} | {} |",
+                "| {ph} | {} | {free} | {new} | {} | {} | {} | {} | {} |",
                 m.0,
-                i64::try_from(free).unwrap_or(0) - i64::try_from(new).unwrap_or(0)
+                i64::try_from(free).unwrap_or(0) - i64::try_from(new).unwrap_or(0),
+                fr.0,
+                fr.1,
+                nr.0,
+                nr.1
             );
         }
     }
     t
 }
 
-const CELLS_HEAD: &str = "cell\twhat\tlots\tlots_p0\tlots_p250\tlots_p500\tlots_p750\thold_p25_s\thold_med_s\thold_p75_s\thold_p90_s\texit_take\texit_end\texit_netted\texit_macd\texit_timer\texit_low\texit_target\texit_stop\texit_other\talive_past_10s\tp_exits\tp_empty_run_labels_pct\tp_new_high_after_pct";
+const CELLS_HEAD: &str = "cell\twhat\tlots\tlots_p0\tlots_p250\tlots_p500\tlots_p750\thold_p25_s\thold_med_s\thold_p75_s\thold_p90_s\texit_take\texit_end\texit_netted\texit_macd\texit_timer\texit_low\texit_target\texit_stop\texit_other\talive_past_10s\tp_exits\tp_empty_run_labels_pct\tp_new_high_after_pct\tentry_fav_colour_pct\tmid_to_exit_n\tmid_to_exit_med_s\tmid_to_exit_p75_s\tmid_to_exit_p90_s\tcap_part_filled\tcap_cut_usd\tcap_split_exits\trepeats\trepeats_120s_after_exit";
 
 /// The `how` columns of `two-set-cells.tsv`: take, end of tape, netted, MACD, timer, low, target, stop, other.
 #[must_use]
@@ -1131,13 +1224,52 @@ fn cells_tsv(data: &Data) -> String {
         for c in how {
             let _ = write!(t, "\t{c}");
         }
-        let _ = writeln!(
+        let _ = write!(
             t,
             "\t{}\t{}\t{}\t{}",
             holds.iter().filter(|&&h| h > 10.0).count(),
             p.len(),
             pct(empty, p.len()),
             pct(new, known)
+        );
+        let coloured = lots.iter().filter(|l| l.entry_fav.is_finite()).count();
+        if coloured > 0 {
+            let fav = lots.iter().filter(|l| l.entry_fav > 0.5).count();
+            let _ = write!(t, "\t{}", pct(fav, coloured));
+        } else {
+            let _ = write!(t, "\t{NOT_IN_DUMP}");
+        }
+        let mut mid: Vec<f64> = lots
+            .iter()
+            .map(|l| l.mid_s)
+            .filter(|x| x.is_finite())
+            .collect();
+        mid.sort_by(f64::total_cmp);
+        if mid.is_empty() {
+            let _ = write!(t, "\t0\t{NOT_IN_DUMP}\t{NOT_IN_DUMP}\t{NOT_IN_DUMP}");
+        } else {
+            let _ = write!(
+                t,
+                "\t{}\t{}\t{}\t{}",
+                mid.len(),
+                f2(median(&mid)),
+                f2(quant(&mid, 75)),
+                f2(quant(&mid, 90))
+            );
+        }
+        let cut = lots.iter().filter(|l| l.w < 1.0);
+        let rep: Vec<bool> = (0..data.passes.len())
+            .flat_map(|ph| repeats(data.cell(ph, id)))
+            .map(|x| x.1)
+            .collect();
+        let _ = writeln!(
+            t,
+            "\t{}\t{}\t{}\t{}\t{}",
+            cut.clone().count(),
+            f2(cut.map(|l| POS_USD * (1.0 - l.w)).sum::<f64>()),
+            lots.iter().filter(|l| l.parts > 1).count(),
+            rep.len(),
+            rep.iter().filter(|&&x| x).count()
         );
     }
     t
@@ -1334,6 +1466,7 @@ fn md(data: &Data, r: &Read) -> String {
         );
     }
     let _ = write!(t, "\n{}", repeats_md(data));
+    t.push_str("\n## Per-lot labels (two-set-cells.tsv)\n\nEntry colour, seconds from the middle to the exit print, fill cap, repeats. Not in the dump: the second set's colour at the middle; the middle of a zero-line, T or timer exit; entries the fill cap refused in full.\n");
     t
 }
 

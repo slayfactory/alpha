@@ -4,8 +4,8 @@ use super::combos_tables::draws_of;
 use super::risk::DayRow;
 use super::two_set_tables::{
     block_label, boot, bracket, cell_names, cmd_two_set_tables, gate, how_col, main_line,
-    month_days, pair_phase, parse_runs, words, worst_pos_frac, BlockLabel, Cmp, Diff, Lot, Paired,
-    SetCmps, TwoSetArgs, PHASES,
+    month_days, pair_phase, parse_runs, repeats, words, worst_pos_frac, BlockLabel, Cmp, Diff, Lot,
+    Paired, SetCmps, TwoSetArgs, PHASES,
 };
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -33,6 +33,10 @@ fn lot(coin: u32, t_in: i64, rung: u32, net: f64) -> Lot {
         pos: 1,
         kind: 8,
         brk_new: f64::NAN,
+        entry_fav: f64::NAN,
+        mid_s: f64::NAN,
+        w: 1.0,
+        parts: 1,
     }
 }
 
@@ -61,6 +65,33 @@ fn lots_pair_by_coin_side_window_rung_and_entry_and_the_rest_is_counted() {
         .map(|d| (d.d, d.day, d.phase, d.coin))
         .collect();
     assert_eq!(got, vec![(5.0, 0, 2, 1), (-1.0, 1, 2, 1)]);
+}
+
+#[test]
+fn another_side_or_window_is_no_partner() {
+    let arm = [lot(1, 10, 0, 7.0)];
+    let mut short = lot(1, 10, 0, 2.0);
+    short.long = false;
+    let mut window = lot(1, 10, 0, 2.0);
+    window.win_d += 1;
+    for other in [short, window] {
+        let mut p = Paired::default();
+        pair_phase(&arm, &[&[other]], 0.0, 0, &|_| 0, &mut p);
+        assert_eq!((p.diffs.len(), p.un_arm, p.un_ref), (0, 1, 1));
+    }
+}
+
+#[test]
+fn a_repeat_is_a_later_lot_of_the_rung_and_is_labelled_by_120_s() {
+    // exits are 1 000 ms after the entries
+    let a = lot(1, 0, 0, 0.0);
+    let b = lot(1, 120_999, 0, 0.0); // 119.999 s after a's exit
+    let c = lot(1, 241_999, 0, 0.0); // 120 s after b's
+    let mut other = lot(1, 500_000, 0, 0.0);
+    other.long = false;
+    let v = [c, a, b, other, lot(1, 10, 1, 0.0)];
+    let got: Vec<(i64, bool)> = repeats(&v).iter().map(|x| (x.0.t_in, x.1)).collect();
+    assert_eq!(got, vec![(120_999, false), (241_999, true)]);
 }
 
 #[test]
@@ -237,6 +268,9 @@ fn worst_position_month_days_and_exit_columns() {
     a[2].pos = 2;
     // position 1 of coin 1: -20 $ on 1000 $; position 2 of coin 2: -15 $ on 500 $
     assert!((worst_pos_frac(a.iter()) - 0.03).abs() < 1e-12);
+    // a quarter of the lot granted: -15 $ on 125 $
+    a[2].w = 0.25;
+    assert!((worst_pos_frac(a.iter()) - 0.12).abs() < 1e-12);
     let d = |e: f64, up: f64, dn: f64| DayRow {
         e,
         up,
@@ -256,7 +290,40 @@ fn worst_position_month_days_and_exit_columns() {
 
 const FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
 
-/// A synthetic pass of one phase: 3 days, every cell has the same 6 entries; the timers hold 1 .. 6 s and earn their hold, plain P holds 2.5 s, Z holds 3.5 s and earns `z_gain` more than the timer of its hold.
+/// The hold of a cell of the synthetic passes, ms: the timers hold 1 .. 6 s (5 s in the second block), Z 3.5 s, the delayed plain P 3 / 4 / 6 s, everything else 2.5 s.
+fn hold_of(id: u32) -> i64 {
+    match id {
+        4010..=4015 => i64::from(id - 4009) * 1000,
+        4110..=4114 => i64::from(id - 4109) * 1000,
+        4001..=4003 | 4101..=4103 => 3500,
+        4041 => 3000,
+        4042 => 4000,
+        4043 => 6000,
+        _ => 2500,
+    }
+}
+
+/// The net of every lot of a cell, bps: no two cells are equal (but the gate cell and its reference).
+fn net_of(id: u32) -> f64 {
+    if id == 4060 {
+        return net_of(4000);
+    }
+    let block = if id >= 4100 { 0.0625 } else { 0.0 };
+    let k = if id >= 4100 { id - 4100 } else { id - 4000 };
+    block
+        + match k {
+            0 => 0.0,
+            1..=3 => 10.0 + f64::from(k) / 8.0,
+            4..=6 => 1.0 + f64::from(k) / 8.0,
+            10..=15 => -1.0 - f64::from(k - 10) / 8.0,
+            20 => 2.0,
+            21..=23 => 20.0 + f64::from(k) / 8.0,
+            41..=43 => 3.0 + f64::from(k) / 64.0,
+            _ => 30.0 + f64::from(k) / 8.0,
+        }
+}
+
+/// A synthetic pass of one phase: 3 days, every cell has the same 6 entries (coins C0 .. C3), all leaving by rule P, 4 bars after the middle.
 fn write_pass(dir: &Path, phase: i64, gate_off: bool) {
     let day0 = chrono::NaiveDate::from_ymd_opt(2026, 10, 1)
         .unwrap()
@@ -264,59 +331,42 @@ fn write_pass(dir: &Path, phase: i64, gate_off: bool) {
         .unwrap()
         .and_utc()
         .timestamp_millis();
-    let (mut f, mut s) = (
-        FILLS_HEAD.to_string(),
-        String::from("cell\tphase\tjob\tep\tlot\tmx_kind\tmx_brk_new\n"),
+    let mut f = FILLS_HEAD.to_string();
+    let mut s = String::from(
+        "cell\tphase\tjob\tep\tlot\tmx_kind\tmx_brk_new\tmx_p_entry_fav\tmx_p_nrun\tmx_t_sig_ms\n",
     );
+    let mut cap = String::from("cell\tphase\tjob\tep\tlot\tw\tparts\n");
     let mut risk = String::from("cell\tphase\tret_pct\tdd_pct\thi_days\tdays\tgap_max_h\tmonth_pct\tliq_iso2\tliq_iso3\tliq_iso5\tliq_iso10\tliq_eq0\tliq_cross1\n");
     let mut days = String::from("cell\tphase\tday\te\tup\tdn\tdd_in\n");
     let mut marks = String::from("cell\tphase\tblock\tseconds\n");
     let mut margin = String::from("cell\tphase\tblock\tB2_n\tB3_n\tB5_n\tB10_n\n");
     for (id, _) in cell_names(phase) {
-        let timer = [
-            (4010, 1),
-            (4011, 2),
-            (4012, 3),
-            (4013, 4),
-            (4014, 5),
-            (4015, 6),
-            (4110, 1),
-            (4111, 2),
-            (4112, 3),
-            (4113, 4),
-            (4114, 5),
-        ]
-        .iter()
-        .find(|x| x.0 == id)
-        .map(|x| x.1);
-        let is_z = matches!(id, 4001..=4003 | 4101..=4103);
-        let (hold_ms, base) = match timer {
-            Some(h) => (i64::from(h) * 1000, f64::from(h)),
-            None if is_z => (3500, 3.5 + 5.0),
-            // the delayed plain P: the same money, held longer
-            None if id == 4041 => (3000, 0.0),
-            None if id == 4042 => (4000, 0.0),
-            None if id == 4043 => (6000, 0.0),
-            None => (2500, 0.0),
-        };
         for i in 0..6i64 {
             let t_in = day0 + (i % 3) * 86_400_000 + i * 1000;
-            let mut net = base;
+            let t_out = t_in + hold_of(id);
+            let mut net = net_of(id);
             if gate_off && id == 4060 && i == 0 {
                 net += 1.0;
             }
             writeln!(
                 f,
-                "{id}\t{phase}\t2026-10\t{i}\tC{}\t{i}\t1\t1\t0\t0\t0\t{t_in}\t1\t1\t1\t{}\t1\t30\t{net}\t{}\t0\t0",
+                "{id}\t{phase}\t2026-10\t{i}\tC{}\t{i}\t1\t1\t0\t0\t0\t{t_in}\t1\t1\t1\t{t_out}\t1\t30\t{net}\t{}\t0\t0",
                 i % 4,
-                t_in + hold_ms,
                 net / 20.0
             )
             .unwrap();
             writeln!(
                 s,
-                "{id}\t{phase}\t2026-10\t{i}\t1\t8\t{}",
-                if i == 0 { "" } else { "1" }
+                "{id}\t{phase}\t2026-10\t{i}\t1\t8\t{}\t{}\t4\t{}",
+                if i == 0 { "" } else { "1" },
+                i32::from(i == 1),
+                t_out - 100
+            )
+            .unwrap();
+            writeln!(
+                cap,
+                "{id}\t{phase}\t2026-10\t{i}\t1\t{}\t1",
+                if i == 2 { 0.5 } else { 1.0 }
             )
             .unwrap();
         }
@@ -331,6 +381,7 @@ fn write_pass(dir: &Path, phase: i64, gate_off: bool) {
     for (n, t) in [
         ("fills.tsv", f),
         ("macd-shape.tsv", s),
+        ("fills-cap.tsv", cap),
         ("risk.tsv", risk),
         ("risk-days.tsv", days),
         ("marks.tsv", marks),
@@ -340,26 +391,41 @@ fn write_pass(dir: &Path, phase: i64, gate_off: bool) {
     }
 }
 
-fn run(tag: &str, gate_off: bool) -> (bool, PathBuf) {
+/// Write the four passes; `spoil` = (the text of one field of the first lot of phase 250, its replacement column).
+fn passes(tag: &str, gate_off: bool, spoil: Option<(usize, &str)>) -> TwoSetArgs {
     let d = tmp(tag);
     let mut spec = Vec::new();
     for ph in PHASES {
         let p = d.join(format!("p{ph}"));
         write_pass(&p, ph, gate_off);
+        if let (250, Some((col, text))) = (ph, spoil) {
+            let file = p.join("fills.tsv");
+            let mut rows: Vec<String> = std::fs::read_to_string(&file)
+                .unwrap()
+                .lines()
+                .map(str::to_string)
+                .collect();
+            let mut v: Vec<&str> = rows[1].split('\t').collect();
+            v[col] = text;
+            rows[1] = v.join("\t");
+            std::fs::write(&file, rows.join("\n") + "\n").unwrap();
+        }
         spec.push(format!("p{ph}={}", p.display()));
     }
-    let out = d.join("out");
-    let ok = cmd_two_set_tables(&TwoSetArgs {
+    TwoSetArgs {
         runs: parse_runs(&spec.join(",")).unwrap(),
-        out: out.clone(),
+        out: d.join("out"),
         from: None,
         d0: 10_000.0,
         draws: 200,
         block: 2,
         seed: 1,
-    })
-    .unwrap();
-    (ok, out)
+    }
+}
+
+fn run(tag: &str, gate_off: bool) -> (bool, PathBuf) {
+    let a = passes(tag, gate_off, None);
+    (cmd_two_set_tables(&a).unwrap(), a.out)
 }
 
 #[test]
@@ -367,23 +433,139 @@ fn the_command_reads_the_passes_and_prints_the_labels() {
     let (ok, out) = run("ok", false);
     assert!(ok);
     let md = std::fs::read_to_string(out.join("two-set.md")).unwrap();
-    // Z earns 5 bps over the timer of its hold (3.5) and 8.5 over plain P and the set alone, so every comparison is above 0
     assert!(md.contains("Main block (6/52/21, 0.25 s): supports; two settings matter; the wider second set matters"), "{md}");
-    assert!(md.contains("| main 9/78/32 | 8.50 [8.50 .. 8.50]"), "{md}");
-    assert!(md.contains("| 0 | 2026-10 | 6 | 6 | 0 |"), "{md}");
+    assert!(
+        md.contains("| main 9/78/32 | 10.12 [10.12 .. 10.12]"),
+        "{md}"
+    );
+    // per month: 6 lots, the first of the repeats 120 s+ after the exit
+    assert!(
+        md.contains("| 0 | 2026-10 | 6 | 6 | 0 | 2 | 2 | 2 | 2 |"),
+        "{md}"
+    );
+    let cmp = std::fs::read_to_string(out.join("two-set-cmp.tsv")).unwrap();
+    let got: Vec<(String, String, String)> = cmp
+        .lines()
+        .skip(1)
+        .map(|l| {
+            let v: Vec<&str> = l.split('\t').collect();
+            (v[0].to_string(), v[2].to_string(), v[3].to_string())
+        })
+        .collect();
+    let want = expected();
+    assert_eq!(got.len(), want.len());
+    for w in &want {
+        assert!(got.contains(w), "{w:?} not in {cmp}");
+    }
     let cells = std::fs::read_to_string(out.join("two-set-cells.tsv")).unwrap();
     let z = cells.lines().find(|l| l.starts_with("4001\t")).unwrap();
-    // 24 lots, all rule P, one empty label a phase, every known one a new high
-    assert!(z.ends_with("\t24\t16.67\t100.00"), "{z}");
-    let cmp = std::fs::read_to_string(out.join("two-set-cmp.tsv")).unwrap();
+    // 24 lots, all rule P, one empty label a phase, every known one a new high; 1 of 6 entries in the favourable colour; the exit 100 ms after the signal, 4 bars of 250 ms after the middle;
+    // one lot a phase half filled; two repeats a phase
     assert!(
-        cmp.contains("main Z 9/78/32 - timer at its hold\t4001\t4012+4013 w=0.500\t5.00"),
-        "{cmp}"
+        z.ends_with("\t24\t16.67\t100.00\t16.67\t24\t1.10\t1.10\t1.10\t4\t1000.00\t0\t8\t8"),
+        "{z}"
     );
+    let second = cells.lines().find(|l| l.starts_with("4101\t")).unwrap();
+    assert!(second.contains("\t24\t0.50\t0.50\t0.50\t"), "{second}");
     assert!(std::fs::read_to_string(out.join("gate.txt"))
         .unwrap()
         .contains("PASS"));
     assert!(out.join("two-set-live.tsv").exists());
+}
+
+/// Every comparison of `two-set-cmp.tsv` on the synthetic passes: (name, reference, mean).
+fn expected() -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    let mut add = |name: String, refs: String, mean: f64| {
+        out.push((name, refs, format!("{mean:.2}")));
+    };
+    let mix = |a: u32, b: u32, w: f64| (1.0 - w) * net_of(a) + w * net_of(b);
+    for (block, base, sets, zero_base) in [
+        (
+            "main",
+            4000u32,
+            ["9/78/32", "12/104/42", "15/130/53"],
+            4020u32,
+        ),
+        ("second", 4100, ["3/58/22", "4/78/30", "5/98/38"], 4100),
+    ] {
+        for (j, set) in (1u32..).zip(sets) {
+            for (label, arm, first, base_word) in [
+                ("Z", base + j, base, "plain P"),
+                ("Z0", base + 20 + j, zero_base, "base"),
+            ] {
+                let n = |what: &str| format!("{block} {label} {set} - {what}");
+                let m = net_of(arm);
+                add(n(base_word), first.to_string(), m - net_of(first));
+                add(
+                    n("the set alone"),
+                    (base + 3 + j).to_string(),
+                    m - net_of(base + 3 + j),
+                );
+                // the timer at the arm's hold: 3.5 s (Z) is between the 3 s and 4 s timers, 2.5 s between the 2 s and 3 s ones
+                let (lo, hi) = if label == "Z" {
+                    (base + 12, base + 13)
+                } else {
+                    (base + 11, base + 12)
+                };
+                add(
+                    n("timer at its hold"),
+                    format!("{lo}+{hi} w=0.500"),
+                    m - mix(lo, hi, 0.5),
+                );
+                if block == "main" {
+                    let (lo, hi, w) = if label == "Z" {
+                        (4041, 4042, 0.5)
+                    } else {
+                        // 2.5 s is the hold of plain P itself
+                        (4000, 4041, 0.0)
+                    };
+                    add(
+                        n("delayed P at its hold"),
+                        format!("{lo}+{hi} w={w:.3}"),
+                        m - mix(lo, hi, w),
+                    );
+                }
+            }
+        }
+    }
+    for (j, set) in (1u32..).zip(["9/78/32", "12/104/42", "15/130/53"]) {
+        add(
+            format!("main Z {set} - T"),
+            "4050".into(),
+            net_of(4000 + j) - net_of(4050),
+        );
+    }
+    add(
+        "main T - plain P".into(),
+        "4000".into(),
+        net_of(4050) - net_of(4000),
+    );
+    add(
+        "main T - timer at its hold".into(),
+        "4011+4012 w=0.500".into(),
+        net_of(4050) - mix(4011, 4012, 0.5),
+    );
+    add(
+        "2/39/15 then 6/52/21 - main plain P".into(),
+        "4000".into(),
+        net_of(4052) - net_of(4000),
+    );
+    out
+}
+
+#[test]
+fn an_excluded_coin_or_a_money_that_is_not_a_number_stops_the_command() {
+    // columns of fills.tsv: 4 = coin, 18 = net_bps
+    let a = passes("lyn", false, Some((4, "LYNUSDT")));
+    let e = cmd_two_set_tables(&a).unwrap_err().to_string();
+    assert!(e.contains("LYNUSDT is excluded"), "{e}");
+    let a = passes("nan", false, Some((18, "NaN")));
+    let e = cmd_two_set_tables(&a).unwrap_err().to_string();
+    assert!(
+        e.contains("not a number") && e.contains("coin C0") && e.contains("cell 4000"),
+        "{e}"
+    );
 }
 
 #[test]
