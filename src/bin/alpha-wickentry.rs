@@ -9,7 +9,7 @@
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    driver, generate, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    driver, generate, ladder, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -243,6 +243,35 @@ enum RetuneCmd {
         /// `name=<cells.tsv>:<cell id>`, one per centre (e.g. `hbest=/data/tk1125/retune-h/cells-joint.tsv:2`)
         #[arg(required = true)]
         centres: Vec<String>,
+    },
+    /// TK-1125 run K (limit-ladder grid, impulse-extreme stop): every table of the report from the book, the reducer's scored file and the dump pass (TSV; the Python glue only formats)
+    LadderTables {
+        /// run K's stage dir (`cells.tsv`, `book.tsv`)
+        #[arg(long)]
+        edge: PathBuf,
+        /// the reducer's `cells-scored.tsv` (the `edge:<id>` rows)
+        #[arg(long)]
+        scored: PathBuf,
+        /// run J's `cells-j-scored.tsv` (cell 0 = run J's best, cell 32 = run H's best)
+        #[arg(long)]
+        ref_scored: PathBuf,
+        /// run J's stage dir (`book.tsv`) for the equality of the re-run cells
+        #[arg(long)]
+        ref_edge: PathBuf,
+        /// run K's cell = run J's cell, `0=0,1=15,4=23`
+        #[arg(long, default_value = "")]
+        eq: String,
+        /// the dump pass's `fills.tsv`
+        #[arg(long)]
+        fills: Option<PathBuf>,
+        /// the cells below this id go to the dump pass (`dump-ids.txt`)
+        #[arg(long, default_value_t = 51)]
+        dump_first: u32,
+        /// `stage wall_s cpu_s threads cells base_wall_s base_cells` (TSV with a header)
+        #[arg(long)]
+        speed_in: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
@@ -486,6 +515,27 @@ fn main() -> Result<()> {
                 volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
             }
             RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
+            RetuneCmd::LadderTables {
+                edge,
+                scored,
+                ref_scored,
+                ref_edge,
+                eq,
+                fills,
+                dump_first,
+                speed_in,
+                out,
+            } => ladder::cmd_ladder_tables(&ladder::LadderArgs {
+                edge,
+                scored,
+                ref_scored,
+                ref_edge,
+                eq,
+                fills,
+                dump_first,
+                speed_in,
+                out,
+            }),
         },
         Cmd::Run {
             ctx,
