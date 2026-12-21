@@ -395,6 +395,45 @@ fn the_impulse_stop_and_the_macd_exit_are_refused_together() {
     assert!(parse_base(&format!("{plain};ihs=0.1")).is_ok());
 }
 
+/// TK-1125 combos: the stop's window keys. `sp` (default 1: the window belongs to the position and restarts at every fill of the side; 0: the lot's own window) is printed only when it is not the default, needs the stop distance, and
+/// round-trips through the name.
+#[test]
+fn the_stop_window_keys_parse_and_print_back() {
+    let plain = "r2:120:2.5:a0.275@2:10:1:1:2880:0;np=1;kg=0.035;cl=2;nw=1800;sf=0.0004;taux=228.57142857142856;topn=25;rg=1.75;dmax=0;ls=0.25;lk=2;ln=10";
+    let k = parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2")).unwrap();
+    assert!(k.extras().sp && k.extras().stop_cfg().restart);
+    assert!(
+        base_name(&k).ends_with(";ihs=0.3;sr=f;sg=2"),
+        "{}",
+        base_name(&k)
+    );
+    // the default written out is the same cell
+    assert_eq!(
+        parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2;sp=1")).unwrap(),
+        k
+    );
+    let l = parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2;sp=0")).unwrap();
+    assert!(!l.extras().sp && !l.extras().stop_cfg().restart && l != k);
+    assert!(
+        base_name(&l).ends_with(";ihs=0.3;sr=f;sg=2;sp=0"),
+        "{}",
+        base_name(&l)
+    );
+    // the name's extras tail (after the cell name) parses back to the same base
+    let plain_core = plain.split_once(';').unwrap().0;
+    let name = base_name(&l);
+    let tail_back = name.split_once(';').unwrap().1;
+    assert_eq!(
+        parse_base(&format!("{plain_core};{tail_back}")).unwrap(),
+        l,
+        "{name}"
+    );
+    // the window needs the stop distance; the flag is 0 or 1
+    assert!(parse_base(&format!("{plain};sp=0")).is_err());
+    assert!(parse_base(&format!("{plain};sp=1")).is_ok());
+    assert!(parse_base(&format!("{plain};ihs=0.3;sg=2;sp=2")).is_err());
+}
+
 /// The geometric ladder starts at the stored multiple of rung `lk`, multiplies by `lr` per rung, takes `ln` rungs and scales by `ls`.
 #[test]
 fn the_geometric_ladder_starts_at_the_stored_multiple() {
@@ -507,6 +546,101 @@ fn the_walk_with_a_stop_closes_at_the_first_print_through_it() {
     assert!(
         cases > 300 && stops > 40 && equal > 40,
         "{cases} {stops} {equal}"
+    );
+}
+
+/// TK-1125 combos: the stop with a grace window (`walk_centre_stop_at`). A stop print is never earlier than `arm_t`; with no window (`arm_t` at the fill) or none (`i64::MIN`) the exit is `walk_centre_stop`'s bit for bit; a window that
+/// outlasts the tape is `walk_centre` (no stop); a stop that fires after the window is the first print through it from the window's end.
+#[test]
+fn the_stop_is_disarmed_for_the_grace_window_after_the_fill() {
+    use super::filter::tick_round;
+    use super::walk::{walk_centre, walk_centre_stop, walk_centre_stop_at, HOW_STOP};
+    let (t, p) = tape();
+    let w0 = T0 - 3_600_000;
+    let ns = usize::try_from((t[t.len() - 1] - w0).div_euclid(STEP) + 1).unwrap_or(0);
+    let (_, c, _) = grid_filter(&t, &p, w0, ns);
+    let (tick, lat) = (0.01f64, 4i64);
+    let mut s: u64 = 41;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    let (mut late_stops, mut cases, mut shifted) = (0usize, 0usize, 0usize);
+    let mut ie = 50usize;
+    while ie < t.len() - 600 {
+        let sd = if next(2) == 0 { 1.0 } else { -1.0 };
+        let ep = p[ie];
+        let off = f64::from(i32::try_from(next(30)).unwrap_or(0)) + 1.0;
+        let tgt = tick_round(ep + sd * off * tick, sd, tick);
+        let stop = ep - sd * (f64::from(i32::try_from(next(15)).unwrap_or(0)) + 1.0) * tick;
+        let grace = i64::try_from(next(4_000)).unwrap_or(0);
+        let arm_t = t[ie] + grace;
+        let j = ie + t[ie..].iter().take_while(|&&v| v < t[ie] + lat).count();
+        let hit = |k: usize| sd * (stop - p[k]) >= 0.0;
+        let (Some(x), Some(u), Some(y), Some(z)) = (
+            walk_centre_stop_at(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop, arm_t),
+            walk_centre_stop(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop),
+            walk_centre(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt),
+            walk_centre_stop_at(
+                &t,
+                &p,
+                ie,
+                ep,
+                sd,
+                tick,
+                lat,
+                &c,
+                w0,
+                ep,
+                tgt,
+                stop,
+                i64::MAX,
+            ),
+        ) else {
+            ie += 1;
+            continue;
+        };
+        cases += 1;
+        // a stop print is armed: no earlier than the window's end, through the stop, and no armed print before it is
+        if x.how == HOW_STOP {
+            assert!(
+                t[x.kx] >= arm_t && hit(x.kx),
+                "ie {ie}: the stop print is not armed or not through"
+            );
+            assert!(
+                (j..x.kx).all(|k| t[k] < arm_t || !hit(k)),
+                "ie {ie}: an armed print before the stop print was through the stop"
+            );
+            assert!(same(x.xp, p[x.kx]));
+            if u.how != HOW_STOP || u.kx != x.kx {
+                late_stops += 1;
+            }
+        } else if x.how == 0 {
+            assert!(
+                (j..=x.kx).all(|k| t[k] < arm_t || !hit(k)),
+                "ie {ie}: the centre exit came after an armed print through the stop"
+            );
+        }
+        // the window can only move the exit later or turn a stop into the centre exit / the end, never make a stop earlier
+        if x.how != u.how || x.kx != u.kx {
+            shifted += 1;
+            assert!(
+                u.how == HOW_STOP,
+                "ie {ie}: only a stop that fell inside the window is moved: {u:?} vs {x:?}"
+            );
+        }
+        // no window (the window ends at the fill's print): the plain stop; a window past the tape: no stop at all
+        let z0 = walk_centre_stop_at(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop, t[ie])
+            .unwrap();
+        assert!(z0.kx == u.kx && z0.how == u.how && same(z0.net, u.net));
+        assert!(z.kx == y.kx && z.how == y.how && same(z.net, y.net) && same(z.xp, y.xp));
+        ie += 7 + usize::try_from(next(60)).unwrap_or(0);
+    }
+    assert!(
+        cases > 300 && late_stops > 10 && shifted > 10,
+        "{cases} {late_stops} {shifted}"
     );
 }
 
