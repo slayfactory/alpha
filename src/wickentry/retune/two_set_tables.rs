@@ -205,7 +205,6 @@ impl Intern {
 struct Pass {
     lots: HashMap<u32, Vec<Lot>>,
     coins: Intern,
-    jobs: Intern,
     risk: HashMap<u32, Rec>,
     days: HashMap<u32, Vec<DayRow>>,
     /// the blocks of the run: (key, days)
@@ -270,7 +269,7 @@ fn num<T: std::str::FromStr>(f: &[&str], i: usize, what: &str) -> Result<T> {
 }
 
 /// `fills.tsv` and `macd-shape.tsv` of one pass, read side by side (the driver writes a row of each per lot in the same order).
-fn read_lots(dir: &Path) -> Result<(HashMap<u32, Vec<Lot>>, Intern, Intern)> {
+fn read_lots(dir: &Path) -> Result<(HashMap<u32, Vec<Lot>>, Intern)> {
     let mut f = Reader::open(file_of(dir, "fills.tsv"))?;
     let mut s = Reader::open(file_of(dir, "macd-shape.tsv"))?;
     let c = |n: &str| f.col(n);
@@ -328,7 +327,7 @@ fn read_lots(dir: &Path) -> Result<(HashMap<u32, Vec<Lot>>, Intern, Intern)> {
     if s.next()? {
         bail!("{}: more rows than fills.tsv", s.path.display());
     }
-    Ok((out, coins, jobs))
+    Ok((out, coins))
 }
 
 fn read_marks_blocks(p: &Path, cell: u32) -> Result<Vec<(String, usize)>> {
@@ -373,7 +372,7 @@ fn read_liq(p: &Path) -> Result<HashMap<(u32, String), [f64; 4]>> {
 }
 
 fn read_pass(phase: i64, dir: &Path) -> Result<Pass> {
-    let (lots, coins, jobs) = read_lots(dir)?;
+    let (lots, coins) = read_lots(dir)?;
     let risk = read_risk(&file_of(dir, "risk.tsv"))?;
     for (id, name) in cell_names(phase) {
         let r = risk
@@ -390,7 +389,6 @@ fn read_pass(phase: i64, dir: &Path) -> Result<Pass> {
     Ok(Pass {
         lots,
         coins,
-        jobs,
         days: read_days(&file_of(dir, "risk-days.tsv"))?,
         blocks: read_marks_blocks(&file_of(dir, "marks.tsv"), GATE_REF)?,
         liq: read_liq(&file_of(dir, "margin.tsv"))?,

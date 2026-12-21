@@ -230,7 +230,7 @@ fn the_gate_needs_the_same_lots_exit_print_price_and_net() {
 
 #[test]
 fn worst_position_month_days_and_exit_columns() {
-    let mut a = vec![lot(1, 10, 0, 0.0), lot(1, 11, 1, 0.0), lot(2, 10, 0, 0.0)];
+    let mut a = [lot(1, 10, 0, 0.0), lot(1, 11, 1, 0.0), lot(2, 10, 0, 0.0)];
     a[0].net_usd = -30.0;
     a[1].net_usd = 10.0;
     a[2].net_usd = -15.0;
@@ -293,6 +293,10 @@ fn write_pass(dir: &Path, phase: i64, gate_off: bool) {
         let (hold_ms, base) = match timer {
             Some(h) => (i64::from(h) * 1000, f64::from(h)),
             None if is_z => (3500, 3.5 + 5.0),
+            // the delayed plain P: the same money, held longer
+            None if id == 4041 => (3000, 0.0),
+            None if id == 4042 => (4000, 0.0),
+            None if id == 4043 => (6000, 0.0),
             None => (2500, 0.0),
         };
         for i in 0..6i64 {
