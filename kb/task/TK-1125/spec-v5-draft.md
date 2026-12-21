@@ -3,6 +3,8 @@
 What is left once every rule of ours without a basis is removed. Not registered, not run, no new grid. Source of each number: `docs/research/reviews/tk1125-critic-2026-12-22-spec-teardown.md` (R-numbers).
 Mark: **[his]** his word · **[fact]** measured · **[start]** our value, titrated on Oct – Dec 18 2026 only, a starting point and not a finding · **[Q]** question.
 
+**Scope [his], В-360:** «ну вот мы сейчас изучаем ТОЛЬКО макди стратегию с импульсами»; books without MACD are a reference only.
+
 **Idea [his].** Volatile coins shoot wicks and come back. A ladder of limits stands beyond the deviation from a live Kalman centre, follows the price, catches the wick and leaves on the return.
 
 | part | rule | mark |
@@ -25,7 +27,7 @@ Mark: **[his]** his word · **[fact]** measured · **[start]** our value, titrat
 | | which extreme: before the ladder, or the one after the fill (today's; median loss 1.04 % from entry) | [Q3] |
 | | no stop of 2 % of capital, no 5 %, no «none» as a candidate; the no-stop book is a reference only | [his] |
 | **Time** | no time-out and no close by the end of the tape: a lot lives until its exit | [his] |
-| **Size** | 500 $ per limit, no cap in lots; the limit is the margin | [Q4] |
+| **Size** | 500 $ per limit («500 одна лимитка», [his]), no cap in lots; the limit is the margin | [Q4] |
 | **Costs** | latency 4 ms [his]; fees 1.4 / 3.5 bps [fact]; every taker exit +100 ms and 2 ticks; funding charged; a fill never exceeds the traded second | [fact] for fees and cap, [start] for the slip |
 
 **How a book is read (no score, no bar of ours).** Side by side, per month: return %, marked drawdown %, days without a new high; then the loss of one position (median, worst, % of margin) and the number of liquidations against **zero**. One rejection: a minus month [his]. Printed and never rejecting: number of trades, phase spread, best-3-coin share, peak open, coin liquidity, trial count.
