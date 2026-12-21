@@ -29,6 +29,9 @@ fn fill(sd: f64, rung: usize, t_in: i64, net: f64) -> Fill {
         share: 0.0,
         nsame: 0,
         shape: Shape::NONE,
+        w: 1.0,
+        m_in: f64::NAN,
+        parts: 0,
     }
 }
 
