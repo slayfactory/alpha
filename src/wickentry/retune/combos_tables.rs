@@ -682,7 +682,12 @@ fn set_labels(h: &Host, rows: &mut [Row], other: Option<&HashMap<String, B1>>, k
             None => true,
             Some(m) => m.get(&h.defs[r.ci].ident()) == Some(&B1::Better),
         };
-        let lab = label_of(sc(&r.m, "ret_pct"), ax.b1, other_ok, ax.months_ok, &ax.ok);
+        // a combo + stop row equal to its no-stop twin has nothing to compare with the twin: «same»
+        let lab = if kind == 2 && r.same_as_twin {
+            "same"
+        } else {
+            label_of(sc(&r.m, "ret_pct"), ax.b1, other_ok, ax.months_ok, &ax.ok)
+        };
         if let Some(l) = r.labels.get_mut(kind) {
             *l = lab;
         }
@@ -953,12 +958,18 @@ fn md_host(h: &Host, rows: &[Row]) -> String {
         t.push_str(&md_row(h, r));
     }
     // label counts among distinct books
-    t.push_str("\n### Label counts (among distinct books; vs OFF / vs OFF + stop / vs no-stop twin)\n\n| label | vs OFF | vs OFF + stop | vs twin |\n|---|---|---|---|\n");
-    let mut seen: [HashSet<[u64; NP]>; 3] = [HashSet::new(), HashSet::new(), HashSet::new()];
+    t.push_str("\n### Label counts (among distinct (book, reference) pairs; vs OFF / vs OFF + stop / vs no-stop twin; a stop row equal to its twin is «same» and not counted)\n\n| label | vs OFF | vs OFF + stop | vs twin |\n|---|---|---|---|\n");
+    let mut seen: [HashSet<([u64; NP], usize)>; 3] =
+        [HashSet::new(), HashSet::new(), HashSet::new()];
     let mut cnt: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
     for r in rows {
         for (k, &lab) in r.labels.iter().enumerate() {
-            if lab != "-" && seen[k].insert(r.key) {
+            let ri = r
+                .refs
+                .get(k)
+                .and_then(Option::as_ref)
+                .map_or(usize::MAX, |(ri, _)| *ri);
+            if lab != "-" && lab != "same" && seen[k].insert((r.key, ri)) {
                 cnt.entry(lab).or_insert([0; 3])[k] += 1;
             }
         }
