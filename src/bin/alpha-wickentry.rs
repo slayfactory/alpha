@@ -10,8 +10,8 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    combos_tables, driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce,
-    volcut_tables, GenArgs,
+    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_out, macd_tables, natr, volcut,
+    volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -341,6 +341,59 @@ enum RetuneCmd {
         block: usize,
         #[arg(long, default_value_t = 1_125_021)]
         seed: u64,
+    },
+    /// TK-1125 run M-MACD: `fills.tsv` of a pass -> `fillstat.tsv` (the lot statistics, the worst position loss, the lots closed before the stop arms), BEFORE the fills are removed
+    LadderMmFillstat {
+        /// the pass directory (holds `out/fills.tsv`)
+        #[arg(long)]
+        pass: PathBuf,
+        /// the stop's grace window G in seconds
+        #[arg(long, default_value_t = 10.0)]
+        g_s: f64,
+    },
+    /// TK-1125 run M-MACD: the tables of the 84-host ladder titration (PS-1443 + amendments PS-1444 - PS-1446)
+    LadderMmTables {
+        /// the pass root holding `M<chunk>-p<phase>`
+        #[arg(long)]
+        dir: PathBuf,
+        /// `cells-m-macd.tsv` of the generator
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        #[arg(long, default_value_t = 5)]
+        block: usize,
+        #[arg(long, default_value_t = 1_125_021)]
+        seed: u64,
+        /// the phases read, comma-separated (0 = the provisional p0 table)
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
+        /// the references: R1 (run L's best) and R2 (the run J ladder, host 0)
+        #[arg(long, default_value_t = 111)]
+        r1: u32,
+        #[arg(long, default_value_t = 0)]
+        r2: u32,
+    },
+    /// TK-1125 run M-MACD: the equality of PS-1443 § 2 (1) and (2)
+    LadderMmEqual {
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long, default_value = "0")]
+        phases: String,
+        /// run M's edge directory (`book.tsv`, `cells.tsv`)
+        #[arg(long)]
+        ref_m: PathBuf,
+        /// the combos grid directory holding `H-J-p<phase>`
+        #[arg(long)]
+        ref_hj: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
@@ -687,6 +740,62 @@ fn main() -> Result<()> {
                 block,
                 seed,
             }),
+            RetuneCmd::LadderMmFillstat { pass, g_s } => {
+                let n = ladder_mm::cmd_fillstat(&pass, g_s)?;
+                println!(
+                    "ladder-mm-fillstat: {n} cells -> {}",
+                    pass.join("out/fillstat.tsv").display()
+                );
+                Ok(())
+            }
+            RetuneCmd::LadderMmTables {
+                dir,
+                cells,
+                out,
+                d0,
+                draws,
+                block,
+                seed,
+                phases,
+                r1,
+                r2,
+            } => ladder_mm_out::cmd_tables(&ladder_mm::LadderMmArgs {
+                dir,
+                cells,
+                out,
+                d0,
+                draws,
+                block,
+                seed,
+                phases: phases
+                    .split(',')
+                    .filter_map(|p| p.trim().parse().ok())
+                    .collect(),
+                r1,
+                r2,
+            }),
+            RetuneCmd::LadderMmEqual {
+                dir,
+                cells,
+                phases,
+                ref_m,
+                ref_hj,
+                out,
+            } => {
+                let s = ladder_mm_out::cmd_equal(&ladder_mm_out::EqualArgs {
+                    dir,
+                    cells,
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
+                    ref_m,
+                    ref_hj,
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
             RetuneCmd::Liquidity {
                 fills,
                 out,
