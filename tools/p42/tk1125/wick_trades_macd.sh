@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 (site, MACD combo trades): the four H-J books of the combos grid (kb/task/TK-1125/macd-exit.md § 8) as layers of the «Сделки» tab (`#trades/wk-macd-off|stop|c2|c4/0`): ONE engine pass for four cells and one phase with `--dump-fills --dump-bars`
-# (the lots as the engine walked them, every position with its margin label, the 0.25-s MACD series around every position), then `wick_trades_export.py --layers mo,ms,mc2,mc4` (own units, nothing killed by name), then the app registration via publish.sh.
+# (the lots as the engine walked them, every position with its margin label, the 0.25-s MACD series around every position), then `wick_trades_export.py --layers ${LAYERS:-mo,ms,mc2,mc4}` (own units, nothing killed by name), then the app registration via publish.sh.
 #   bash tools/p42/tk1125/wick_trades_macd.sh dump      # engine pass: cells 0 (OFF), 1001 (OFF + stop ihs=0.1;sg=10, grid 2 id 1), 26 (C2 best), 52 (C4 best), phase 0, the tune blocks 2026-10 / 2026-11 / 2026-12 (1-18) -> /data/tk1125/retune-site-macd-nolyn/dump (without LYNUSDT, В-356); then the gate: the dump's book.tsv equals the stored no-LYN book (REFBOOK) of the same cells
 #   bash tools/p42/tk1125/wick_trades_macd.sh export    # the stored book rows + the repo's tk1125 modules to srv, the exporter -> /data/pages/ml/data/runs/wk-macd-* + data/book (static files, no restart)
 #   bash tools/p42/tk1125/wick_trades_macd.sh test      # test_wick_trades.py + test_wick_page.py on srv (unit tk1125-site-macd-test)
@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes)
 HOST=root@5.231.25.224
-R=/data/tk1125/retune-site-macd-nolyn; CODE=/data/tk1125/code-site-macd; PAGE=/data/pages/ml; M=/data/tk1125/retune-macd
+R=${R:-/data/tk1125/retune-site-macd-nolyn}; CODE=/data/tk1125/code-site-macd; PAGE=/data/pages/ml; M=/data/tk1125/retune-macd
 BIN=${BIN:-/data/tk1125/retune-site-macd/bin/alpha-wickentry}
 EXCL=${EXCL:-LYNUSDT}   # В-356 «лин не может быть в выборке. это неторгуемо»: out of the coin list (`--only`, as fill_cap.sh); the with-LYN dump of 21.12 stays in /data/tk1125/retune-site-macd
 REFBOOK=/data/tk1125/fill-cap/dump-nolyn/book.tsv   # the stored no-LYN pass of another binary; its rows without a cap = cells 0 / 1001 / 26 / 52
@@ -61,7 +61,7 @@ export_() {
   ssh "${KEY[@]}" "$HOST" "mkdir -p $R/ref $CODE; df -BG /data | tail -1; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge 10 ] || { echo 'refused: less than 10 GB free on /data'; exit 4; }"
   put_code
   ssh "${KEY[@]}" "$HOST" "systemctl reset-failed tk1125-site-macd-export 2>/dev/null; systemd-run --quiet --unit=tk1125-site-macd-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 \
-    /data/tk592/venv/bin/python $CODE/tk1125/wick_trades_export.py --page $PAGE --layers mo,ms,mc2,mc4 --retune-root $R --procs $PROCS 2>&1 | tail -24; df -BG /data | tail -1"
+    /data/tk592/venv/bin/python $CODE/tk1125/wick_trades_export.py --page $PAGE --layers ${LAYERS:-mo,ms,mc2,mc4} --retune-root $R --procs $PROCS 2>&1 | tail -24; df -BG /data | tail -1"
 }
 tests() {
   put_code
