@@ -207,7 +207,7 @@ fn deep_fills_count_the_rung_index_11_and_up_per_cell_and_phase() {
     assert_eq!(m[&7]["0"], 1);
     assert_eq!(m[&7]["250"], 1);
     assert_eq!(m[&8]["0"], 0); // seen, no deep lot
-    assert!(m.get(&9).is_none());
+    assert!(!m.contains_key(&9));
 }
 
 const BOOK_HEAD: &str = "cell\tpart\tblock\tdays\tn_pos\tnet\tnet_pct30\tdd\tpeak_open\tfp_all\td_rs_unit\td_rs_floor\td_rs_depth\td_rs_thru\td_rs_touch\td_rs_far\td_rs_none\td_att\td_rej_cap\n";
