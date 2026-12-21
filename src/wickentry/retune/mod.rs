@@ -82,6 +82,8 @@ pub struct GenArgs<'a> {
     pub pair: Option<&'a str>,
     /// joint: the axis that is not moved where another axis carries a number, `E12@E11=0` (inert there)
     pub collapse: Option<&'a str>,
+    /// TK-1125 run M: do not clip `ln` to `12 - lk` (the cells are for a geometric ladder: the caller appends `;lr=<ratio>`)
+    pub ln_wide: bool,
 }
 
 fn need<'a>(o: Option<&'a str>, kind: &str, what: &str) -> Result<&'a str> {
@@ -97,7 +99,8 @@ fn split_centre(c: &str) -> Result<(&str, u32)> {
 
 /// `alpha-wickentry retune gen`: write a cell file; returns the number of cells.
 pub fn generate(g: &GenArgs) -> Result<usize> {
-    let ax = Axes::read(g.axes)?;
+    let mut ax = Axes::read(g.axes)?;
+    ax.ln_wide = g.ln_wide;
     let vary = || -> Result<Vec<usize>> { stages::parse_axes(need(g.vary, g.kind, "vary")?) };
     let rows: Vec<CellRow> = match g.kind {
         "stage1" => stage1_cells(&ax)?,

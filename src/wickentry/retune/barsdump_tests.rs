@@ -137,6 +137,7 @@ fn the_exit_bar_of_a_macd_exit_is_in_the_dumped_series() {
             for ie in [20_000usize, 22_500, 25_000, 27_500, 30_000] {
                 let walked = Some(Exit {
                     kx: last,
+                    kt: last,
                     xp: p[last],
                     how: 3,
                     net: 0.0,

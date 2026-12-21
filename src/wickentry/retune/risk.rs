@@ -135,6 +135,68 @@ pub fn compose(days: &[DayRow], d0: f64) -> (f64, f64) {
     (ec - d0, dd)
 }
 
+/// The length in days of the book's max-drawdown episode: from the day that set the peak the trough fell under to the day of the trough, both counted (a drawdown inside one day is 1). The block of a day bootstrap shorter than this cuts the episode:
+/// in a draw OFF's one episode is whole or gone. `0` without days or without a drawdown.
+#[must_use]
+pub fn dd_episode_days(days: &[DayRow], d0: f64) -> usize {
+    let (mut ec, mut peak, mut dd) = (d0, d0, 0.0f64);
+    let (mut pk, mut best) = (0usize, 0usize);
+    for (i, d) in days.iter().enumerate() {
+        let under = peak - (ec + d.dn);
+        if under.max(d.dd_in) > dd {
+            dd = under.max(d.dd_in);
+            // the peak of the day's own dip is inside the day when the in-day fall is the larger one
+            best = if under >= d.dd_in { i - pk + 1 } else { 1 };
+        }
+        if ec + d.up > peak {
+            peak = ec + d.up;
+            pk = i;
+        }
+        ec += d.e;
+    }
+    best
+}
+
+/// The single worst day of a book: the day with the lowest close-to-close change `e` (the first of equal ones); `None` without days.
+#[must_use]
+pub fn worst_day(days: &[DayRow]) -> Option<usize> {
+    days.iter()
+        .enumerate()
+        .min_by(|a, b| a.1.e.total_cmp(&b.1.e))
+        .map(|(i, _)| i)
+}
+
+/// `compose` of the days without the day `skip` (the book without its single worst day: the tuples are relative to the day before, so the rest chains on).
+#[must_use]
+pub fn compose_without(days: &[DayRow], d0: f64, skip: usize) -> (f64, f64) {
+    let kept: Vec<DayRow> = days
+        .iter()
+        .enumerate()
+        .filter(|&(i, _)| i != skip)
+        .map(|(_, d)| *d)
+        .collect();
+    compose(&kept, d0)
+}
+
+/// `(return, max drawdown)` of a book without its own single worst day: what is left of the return per drawdown when the one day that hurts most is not there (a book whose drawdown is one day stands or falls with it).
+#[must_use]
+pub fn without_worst_day(days: &[DayRow], d0: f64) -> (f64, f64) {
+    match worst_day(days) {
+        Some(i) => compose_without(days, d0, i),
+        None => compose(days, d0),
+    }
+}
+
+/// The return a fixed-lot book would make at the reference's maximum drawdown: the lot scales the return and the drawdown alike (no compounding), so `ret x dd_ref / dd`; `NaN` when the book has no drawdown to scale.
+#[must_use]
+pub fn ret_at_dd(ret: f64, dd: f64, dd_ref: f64) -> f64 {
+    if dd > EPS && dd_ref.is_finite() {
+        ret * dd_ref / dd
+    } else {
+        f64::NAN
+    }
+}
+
 /// The drawdown-based block statistic of the block's own equity path: `(marked result, calmar)` of the seconds `[a, b)`, the account starting at 0 before the first second.
 fn block_calmar(u: &[f64], w: &[f64], s: &[f64], a: usize, b: usize) -> (f64, f64) {
     let at = |v: &[f64], k: usize| v.get(k).copied().unwrap_or(0.0);

@@ -45,6 +45,7 @@ fn cfg(rule: u8) -> MacdCfg {
 fn walked(_t: &[i64], p: &[f64], kx: usize) -> Option<Exit> {
     Some(Exit {
         kx,
+        kt: kx,
         xp: p[kx],
         how: 0,
         net: 0.0,
@@ -721,6 +722,7 @@ fn the_stop_races_the_signal_in_only_mode() {
     };
     let stopped = Exit {
         kx: k1,
+        kt: k1,
         xp: p[k1],
         how: HOW_STOP,
         net,

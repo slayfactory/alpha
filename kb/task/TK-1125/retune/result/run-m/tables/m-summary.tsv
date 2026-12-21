@@ -1,0 +1,10 @@
+item	value
+rows in the edge stage	244
+grid rows (ids 1 - 240)	240
+distinct base strings	244
+distinct books among the grid rows	216
+grid candidates WITH (e)	94
+grid candidates WITHOUT (e)	240
+ln 13 / 15 grid cells	120
+ln 13 / 15 cells with fills in the dump pass	not computed: no fills.tsv yet
+ln 13 / 15 cells with 0 deep fills (rung index >= 11)	not computed: no fills.tsv yet
