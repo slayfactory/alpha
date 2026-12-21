@@ -102,10 +102,10 @@ pub struct RunArgs {
     pub dump_fills: bool,
     /// `--no-overlays` (with `--dump-fills`): the lots and positions only, no `overlay-*.tsv` (≈ 50 MB a cell on the wk-rh books; the MACD grid runs hundreds of cells a pass); default off = the stored behaviour
     pub no_overlays: bool,
-    /// `--dump-bars` (with `--dump-fills`): also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots (`barsdump.rs`; the page of the MACD combo trades draws the histogram)
-    pub dump_bars: bool,
     /// `--coin-ban-file`: the table of `retune coin-ban` (`ban.tsv`); required by a cell with the key `cb` != 0, never read otherwise
     pub coin_ban: Option<PathBuf>,
+    /// `--dump-bars` (with `--dump-fills`): also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots (`barsdump.rs`; the page of the MACD combo trades draws the histogram)
+    pub dump_bars: bool,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).

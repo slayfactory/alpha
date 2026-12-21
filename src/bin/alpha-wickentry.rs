@@ -125,12 +125,12 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
-        /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
-        #[arg(long)]
-        dump_bars: bool,
         /// TK-1125 liquidity ban (В-352): the `ban.tsv` of `retune coin-ban`; required by a cell with the key `cb` = k (the k-th rule of the table), ignored (never read) otherwise
         #[arg(long)]
         coin_ban_file: Option<PathBuf>,
+        /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
+        #[arg(long)]
+        dump_bars: bool,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -671,8 +671,8 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
-                dump_bars,
                 coin_ban_file,
+                dump_bars,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -690,8 +690,8 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
-                dump_bars,
                 coin_ban: coin_ban_file,
+                dump_bars,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -850,6 +850,56 @@ fn main() -> Result<()> {
                 block,
                 seed,
             }),
+            RetuneCmd::CoinBan {
+                m42,
+                out,
+                from,
+                to,
+                rules,
+                mut coins,
+                coins_from,
+                threads,
+            } => {
+                if let Some(f) = coins_from {
+                    coins.extend(
+                        std::fs::read_to_string(&f)?
+                            .lines()
+                            .map(str::trim)
+                            .filter(|l| !l.is_empty())
+                            .map(str::to_string),
+                    );
+                }
+                let rules = coinban::parse_rules(&rules)?;
+                let (read, missing, n) = coinban::cmd_coin_ban(&coinban::BanArgs {
+                    m42,
+                    out: out.clone(),
+                    from,
+                    to,
+                    rules: rules.clone(),
+                    coins,
+                    threads,
+                })?;
+                let per: Vec<String> = rules
+                    .iter()
+                    .zip(&n)
+                    .map(|(r, k)| format!("{} {k}", r.name))
+                    .collect();
+                eprintln!(
+                    "coin-ban: {read} coins read, {missing} without a minute file; banned coin-hours per rule: {} -> {}",
+                    per.join(" / "),
+                    out.join("ban.tsv").display()
+                );
+                Ok(())
+            }
+            RetuneCmd::CoinBanTables { dir, ban, out } => {
+                let n = coinban_tables::cmd_tables(&coinban_tables::TablesArgs {
+                    dir,
+                    ban,
+                    out: out.clone(),
+                })?;
+                eprintln!("coin-ban-tables: {n} gate differences -> {}", out.display());
+                Ok(())
+            }
             RetuneCmd::LadderMmFillstat { pass, g_s } => {
                 let n = ladder_mm::cmd_fillstat(&pass, g_s)?;
                 println!(
@@ -948,56 +998,6 @@ fn main() -> Result<()> {
                     out,
                 })?;
                 println!("{s}");
-                Ok(())
-            }
-            RetuneCmd::CoinBan {
-                m42,
-                out,
-                from,
-                to,
-                rules,
-                mut coins,
-                coins_from,
-                threads,
-            } => {
-                if let Some(f) = coins_from {
-                    coins.extend(
-                        std::fs::read_to_string(&f)?
-                            .lines()
-                            .map(str::trim)
-                            .filter(|l| !l.is_empty())
-                            .map(str::to_string),
-                    );
-                }
-                let rules = coinban::parse_rules(&rules)?;
-                let (read, missing, n) = coinban::cmd_coin_ban(&coinban::BanArgs {
-                    m42,
-                    out: out.clone(),
-                    from,
-                    to,
-                    rules: rules.clone(),
-                    coins,
-                    threads,
-                })?;
-                let per: Vec<String> = rules
-                    .iter()
-                    .zip(&n)
-                    .map(|(r, k)| format!("{} {k}", r.name))
-                    .collect();
-                eprintln!(
-                    "coin-ban: {read} coins read, {missing} without a minute file; banned coin-hours per rule: {} -> {}",
-                    per.join(" / "),
-                    out.join("ban.tsv").display()
-                );
-                Ok(())
-            }
-            RetuneCmd::CoinBanTables { dir, ban, out } => {
-                let n = coinban_tables::cmd_tables(&coinban_tables::TablesArgs {
-                    dir,
-                    ban,
-                    out: out.clone(),
-                })?;
-                eprintln!("coin-ban-tables: {n} gate differences -> {}", out.display());
                 Ok(())
             }
             RetuneCmd::FillCapTables { dir, out } => {

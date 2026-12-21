@@ -336,6 +336,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         dump_pos: false,
         dump_fills: true,
         no_overlays: true,
+        coin_ban: None,
         dump_bars: true,
         coin_ban: None,
     };
