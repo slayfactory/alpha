@@ -5,6 +5,12 @@ Owner words: «я думаю что надо протитровать сетку
 
 **Verdict: FIX (text only; the numbers check out).** The registered label is right for its own question and must not reach the owner alone: against the run J ladder the same rule reads «partly» in 20 of 20 slices.
 
+Scope vs owner words: the owner asked to titrate against the run J ladder in %, DD and new highs; the registered label answers only «beyond run L's ladder» — FIX 1 adds the R2 row; the LYN / AKE row is estimated (§ 3), marked DD open.
+Speed first: n/a — a reading; the load changed walls only (equality 4 of 4 phases), my R2 re-read 12 s.
+False positive: the «1.4 – 1.6× vs run J» read as a titration gain — R1 alone gives 36.7 – 41.5 % at R2's DD; best beyond R1 0 of 20 slices separable (5 % ends −0.04 … −0.58).
+False negative: «not on these axes» read as «the ladder does not matter» — vs R2 27 – 75 of 84 hosts beat it, R2 rank 74 – 84 of 84 (0 family-wise).
+Drop basis: n/a — no condition is dropped in this reading; the LYN / AKE exclusion is an estimate row, not a filter.
+
 ## Scope vs owner words
 The owner asked to titrate the limit ladder (against what he trades now, the run J ladder R2), in %, drawdown and new highs. The registered label (PS-1443 § 4) answers a narrower question: does a cell beyond run L's ladder R1 (host 111) beat R1. Both readings are needed; the result text gives R2 only as columns, not as a label. The LYNUSDT / AKEUSDT row he asked for is not built (estimate below).
 
