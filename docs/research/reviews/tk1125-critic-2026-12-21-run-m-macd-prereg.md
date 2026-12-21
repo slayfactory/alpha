@@ -52,3 +52,6 @@ Nothing is dropped and no new drop condition is added. (a), (e) and (p) are prin
 ## Record lines
 Scope vs owner words: in scope (MACD on every reading row, the 80-ladder titration, the five stops of the order). The deposit-loss measure is an F1 fix.
 Speed first: cost 60 – 106 min (модель, from the combos pass walls); lever: phase-major order (F6), first read at about ¼ of the wall.
+False positive: 3 (best-of-N ≈ 4 chance beaters per slice of 83, a weak-R1 draw, 20 correlated slices); fixed by F2.
+False negative: 1 open (an unbracketed edge, fixed by F5) + 2 accepted (one MACD setting, cap none / `lk` 1 only).
+Drop basis: 2 conditions, 0 checked as detectors, 2 only label (run M's (a)/(e)/(p) and the combos' B1 – B5 are printed, not filters; nothing dropped).
