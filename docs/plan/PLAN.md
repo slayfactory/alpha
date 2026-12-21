@@ -10,14 +10,14 @@ This page is the one plan. `docs/plan/coord-handoff.md` holds the state of the m
 |---|---|---|---|
 | 1 | Intake: owner idea, third-party material (`kb/source/SRC-NNN`, В-296), our own result | coordinator | a hypothesis row H-NNN (`chron.py hyp`) |
 | 2 | Frame: which vessel it moves (fewer coins / size down / size up / long profit / cut long loss / small minuses), thesis line, MFE/MAE first for stop / take levers (В-293) | coordinator | a task card TK-NNN with Thesis + Split |
-| 3 | Protocol: pre-registration in the Chronicle | executor (xhigh) | PS-NNN |
+| 3 | Protocol: pre-registration in the Chronicle | executor (high) | PS-NNN |
 | 4 | Protocol attack | critic | PASS / FIX |
 | 5 | Run (srv, one engine at a time) | executor | data in `kb/task/TK-NNN/` |
 | 6 | Result attack: two axes, development paths, no closure (В-282) | critic | record in `docs/research/reviews/` |
 | 7 | Land | verifier → coordinator merge + tag | master |
 | 8 | Owner line: number first, vessels, paths | coordinator | the next H / TK |
 
-Limits: coordinator + 4 children, a 5th if the PC has ≥ 4 GB free and CPU < 70 % (В-103, В-302); a big task is split before the spawn (В-297); code / doc edits at effort high, research at xhigh (В-295). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
+Limits: coordinator + 4 children, a 5th if the PC has ≥ 4 GB free and CPU < 70 % (В-103, В-302); a big task is split before the spawn (В-297); executor effort high, never above (В-357). Nothing lives outside a card: an idea without H-NNN or a thread without TK-NNN does not exist.
 
 ## B. Track to money
 

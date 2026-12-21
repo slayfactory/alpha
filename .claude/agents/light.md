@@ -2,7 +2,7 @@
 name: light
 description: "Trivial edits and lookups (one file, an obvious change, a fact to find)."
 model: claude-haiku-5-5
-effort: xhigh
+effort: high
 disallowedTools: Agent, Workflow, Skill, mcp__claude-artifacts, mcp__t3-code
 omitClaudeMd: true
 ---
