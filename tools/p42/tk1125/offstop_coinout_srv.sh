@@ -20,9 +20,18 @@ for P in $PASSES; do mkdir -p "$D/$P" && cp "$M/$P/cells.tsv" "$M/$P/cellmap.tsv
 cp "$M/views.txt" "$M/macd_pass.sh" "$D/"
 export MODEL_FIXED=36 MODEL_ROW=0.91
 ONLY_COINS="$ONLY" bash "$D/macd_pass.sh" "$D" "$BIN" $PASSES || { echo "PASSES FAILED rc=$?" | tee -a "$D/run.log"; exit 3; }
-# printed, not a stop: the LYN-out fills = the main fills without LYNUSDT (column 5 = coin), `ep` (column 4, the window episode ordinal) dropped on both sides
+# printed, not a stop: the coin-out fills = the main fills without the coins taken out (column 5 = coin), `ep` (column 4, the window episode ordinal) dropped on both sides.
+# With LOT_DROP_DIR (S-part, PS-1453 N3): the reference is <M>'s fills without the lots of the pass's drop file (key coin, sd, rung, t_in = columns 5, 8, 9, 12); `ep`, `pos`, `lot` (columns 4, 6, 7)
+# are dropped on both sides, a lot that is out leaves its position and the positions are numbered again by the engine.
 for P in $PASSES; do
   A="$M/$P/out/fills.tsv"; B="$D/$P/out/fills.tsv"
+  if [ -n "${LOT_DROP_DIR:-}" ]; then
+    REF() { awk -F'\t' -v o="$OUTC" -v df="$LOT_DROP_DIR/$P.tsv" 'BEGIN{n=split(o,a,",");for(i=1;i<=n;i++)x[a[i]]=1; while((getline l < df)>0){split(l,k,"\t"); d[k[1] "\t" k[2] "\t" k[3] "\t" k[4]]=1}} FNR==1 || (!($5 in x) && !(($5 "\t" $8 "\t" $9 "\t" $12) in d))' "$A" | cut --complement -f4,6,7; }
+    if cmp -s <(REF) <(cut --complement -f4,6,7 "$B"); then echo "spart $P: fills equal to the reference without the lots that are out (ep, pos, lot dropped)"
+    elif cmp -s <(REF | sort) <(cut --complement -f4,6,7 "$B" | sort); then echo "spart $P: fills equal as sets to the reference without the lots that are out (order differs, ep, pos, lot dropped)"
+    else echo "spart $P: fills DIFFER from the reference (a code effect, printed before any reading)"; fi
+    continue
+  fi
   if cmp -s <(awk -F'\t' -v o="$OUTC" 'BEGIN{n=split(o,a,",");for(i=1;i<=n;i++)x[a[i]]=1} !($5 in x)' "$A" | cut --complement -f4) <(cut --complement -f4 "$B"); then echo "coinout $P: fills equal (ep dropped)"
   elif cmp -s <(awk -F'\t' -v o="$OUTC" 'BEGIN{n=split(o,a,",");for(i=1;i<=n;i++)x[a[i]]=1} !($5 in x)' "$A" | cut --complement -f4 | sort) <(cut --complement -f4 "$B" | sort); then echo "coinout $P: fills equal as sets (order differs, ep dropped)"
   else echo "coinout $P: fills DIFFER (a code effect, printed before any reading)"; fi

@@ -28,3 +28,17 @@ for c, rule in (("C2P", "P"), ("C4P", "P"), ("C2", "T"), ("C4", "T")):
         ob = " / ".join(SHORT[m[(c, s, k)]["label"]] for k in ("c0", "c2", "c3"))
         moved = [k for k in ("c0", "c1", "c2", "c3") if n[(c, s, k)]["label"] != m[(c, s, k)]["label"]]
         print("| %s%s | %s | %s | %s | %s | %s | %s |" % (c, " (old reading)" if rule == "T" else "", s, SHORT[a], SHORT[b], oa, ob, ("yes: " + ", ".join(moved)) if moved else "no"))
+
+# the sensitivity rows (PS-1452 / PS-1459 § 3): the primary (LYN out) beside S-coin (LYN, AKE out) and S-part (LYN out and the thin lots out); «the label moves» is written when a sensitivity label differs from the primary of the same (C, cost row)
+sens = [(t, load("labels-%s.tsv" % t)) for t in ("scoin", "spart") if os.path.exists(os.path.join(D, "labels-%s.tsv" % t))]
+if sens:
+    print()
+    print("| C | setting | c1 primary (LYN out) | " + " | ".join("c1 %s | c0 / c2 / c3 %s | moves vs primary" % (t, t) for t, _ in sens) + " |")
+    print("|---|---|---|" + "---|---|---|" * len(sens))
+    for c, rule in (("C2P", "P"), ("C4P", "P"), ("C2", "T"), ("C4", "T")):
+        for s in ("default", "best"):
+            cells = ["%s%s" % (c, " (old reading)" if rule == "T" else ""), s, SHORT[n[(c, s, "c1")]["label"]]]
+            for t, d in sens:
+                moved = [k for k in ("c0", "c1", "c2", "c3") if d[(c, s, k)]["label"] != n[(c, s, k)]["label"]]
+                cells += [SHORT[d[(c, s, "c1")]["label"]], " / ".join(SHORT[d[(c, s, k)]["label"]] for k in ("c0", "c2", "c3")), ("yes: " + ", ".join(moved)) if moved else "no"]
+            print("| " + " | ".join(cells) + " |")
