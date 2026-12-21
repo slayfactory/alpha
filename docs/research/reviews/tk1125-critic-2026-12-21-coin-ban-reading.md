@@ -8,6 +8,10 @@ Owner words: «ненене. есть монеты в которые в цело
 
 Scope vs owner words: his object is the coin we cannot fill or exit at our price; «best by $ kept» picks the row that bans least (h1h@1000: 40 of 4 006 `off` lots), which is not his object. Hourly vs daily (his titration question) is answered in § 3. AKE (his named coin) cannot be reached by any coin-turnover rule — told plainly in § 4, a gap against his words, not a fix inside this task.
 
+False positive: P removes fillable lots `off` 1 239 (3 266 $), `stop` 1 359 (924 $), `c2` 2 034 (2 265 $), `c4` 2 001 (2 024 $); S1 `off` 826 (1 828 $), `stop` 909 (162 $).
+False negative: P keeps unfillable lots `off` 620 of 1 115 (1 400 $), `stop` 279 of 557 (3 258 $), `c2` 54 of 167 (133 $), `c4` 76 of 210 (312 $); AKE 0 of its lots in every rule.
+Drop basis: 17 conditions, 17 checked as detectors (only LYN December separates; ex-LYN every one is at the base rate), 0 only label.
+
 Speed first: the engine pass is 58 s for 72 cells; this scoring is two pandas joins on srv, < 2 min each. No lever needed.
 
 ## 1. Method (one way, independent of the executor's tables)
