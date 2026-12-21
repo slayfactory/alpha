@@ -6,6 +6,12 @@ Owner words (relayed by the coordinator): «лин не может быть в �
 
 **Verdict: FIX** (F1 one label rule gap, 6 label lines, one of them primary; F2 – F3 README text). No rerun, no code change in Rust.
 
+Scope vs owner words: LYN-out primary follows «лин не может быть в выборке. это неторгуемо»; his reason «это свойственно пустым монетам» is a class, the primary removes 1 coin of it (F2).
+Speed first: the LYN-out set took 23 min srv wall (measured), passes 74 – 145 s under the 341 s stop rule; this review needs no rerun; S-coin costs about one more 23-min set (R1).
+False positive: S* is best of 15 on H-J; the trial correction holds C2P / C4P best at «partly» (counts 2 / 1 of 15 without LYN, 7 / 4 with); C2P default «stop above» stands against a weak reference (calmar 0.37 / 1.78); under no effect 1.2 of 24 tails are expected «stop above»; the routing carries no S-coin veto yet (не посчитано).
+False negative: F1 reads 6 «selected only» lines as «undecided» where the written rule gives «partly, toward the stop» (1 primary, C4P best c1 without LYN); the day bootstrap cannot see the thin-coin objection (coins and lots are not resampled).
+Drop basis: 6 conditions (5 of PS-1448 § 7: stop level, G, cost rows, equal-drawdown scale, the row without 23 Oct; + LYN out on the owner's order), 0 checked as detectors, 6 only label.
+
 ## Scope vs owner words
 
 The owner's order removes LYNUSDT from the sample because it is untradeable. The run makes LYN-out the primary and keeps the registered sample (LYN in) as the second line, marked «registered sample, includes LYN (owner: untradeable)». That matches his first sentence. His second sentence gives the reason as a class («это свойственно пустым монетам»): LYN-out removes one member of that class, the rest (AKEUSDT, the registered S-coin partner; the thin lots of S-part) is still in the primary. See F2.
