@@ -1530,6 +1530,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         dump: false,
         overlays: true,
         dump_bars: false,
+        last_day: None,
     };
     let win = Win {
         coin: 1,
