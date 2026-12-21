@@ -1,0 +1,11 @@
+variant	M_star	axis	level	position	edge	reading
+with_e	111	ls	0.6	3 of 5	inside	bracketed
+with_e	111	lr	1.2	3 of 4	inside	bracketed
+with_e	111	ln	11	2 of 4	inside	bracketed
+with_e	111	cap	0	1 of 3	lowest	not bracketed
+with_e	111	all				bracketed on 3 of 4 axes
+without_e	111	ls	0.6	3 of 5	inside	bracketed
+without_e	111	lr	1.2	3 of 4	inside	bracketed
+without_e	111	ln	11	2 of 4	inside	bracketed
+without_e	111	cap	0	1 of 3	lowest	not bracketed
+without_e	111	all				bracketed on 3 of 4 axes

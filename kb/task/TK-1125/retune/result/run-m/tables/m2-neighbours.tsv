@@ -1,0 +1,15 @@
+variant	M_star	axis	step	cell	S_own	passes_variant
+with_e	111	ls	+	159	60.82	yes
+with_e	111	ls	-	63	58.76	no
+with_e	111	lr	+	112	61.70	yes
+with_e	111	lr	-	110	57.01	no
+with_e	111	ln	+	123	62.40	yes
+with_e	111	ln	-	99	60.31	yes
+with_e	111	cap	+	119	65.92	yes
+without_e	111	ls	+	159	60.82	yes
+without_e	111	ls	-	63	58.76	yes
+without_e	111	lr	+	112	61.70	yes
+without_e	111	lr	-	110	57.01	yes
+without_e	111	ln	+	123	62.40	yes
+without_e	111	ln	-	99	60.31	yes
+without_e	111	cap	+	119	65.92	yes
