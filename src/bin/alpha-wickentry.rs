@@ -14,7 +14,8 @@ use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
-    ladder_mm_out, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    ladder_mm_out, macd_tables, natr, offstop_tables, volcut, volcut_reduce, volcut_tables,
+    GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -432,6 +433,24 @@ enum RetuneCmd {
         d0: f64,
         #[arg(long)]
         out: PathBuf,
+    },
+    /// TK-1125 OFF + tight stop vs MACD (PS-1448, amendment 1): the row without a drop day, months, new highs, taker exits and slip against the zero-cost twin (`offstop-cells-<host>.tsv`, `offstop-pairs-<host>.tsv`, `offstop.md`)
+    OffstopTables {
+        /// the pass root: `<dir>/<host>-p<phase>/{cellmap.tsv, out/}`
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long, default_value = "H-J,H-H")]
+        hosts: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        /// the UTC day taken out of every day path
+        #[arg(long, default_value = "2026-10-23")]
+        drop_day: String,
+        /// the UTC day of the first day row (the first block's start)
+        #[arg(long, default_value = "2026-10-01")]
+        first_day: String,
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
@@ -991,6 +1010,21 @@ fn main() -> Result<()> {
                 println!("{s}");
                 Ok(())
             }
+            RetuneCmd::OffstopTables {
+                dir,
+                hosts,
+                out,
+                d0,
+                drop_day,
+                first_day,
+            } => offstop_tables::cmd_offstop_tables(&offstop_tables::OffstopTablesArgs {
+                dir,
+                hosts: hosts.split(',').map(str::to_string).collect(),
+                out,
+                d0,
+                drop_day,
+                first_day,
+            }),
             RetuneCmd::Liquidity {
                 fills,
                 out,

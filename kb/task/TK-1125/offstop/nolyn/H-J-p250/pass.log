@@ -1,0 +1,3 @@
+H-J-p250 rows=148 cores=8 load_at_start=6.87 6.33 6.32 waited_for_lock_s=55
+rc=0 wall_s=141 wall_per_row_s=0.953 load_at_end=5.98 6.39 6.36 fills_bytes=133708047 dir_bytes=292678048
+rss_peak_gb=4.437877655029297
