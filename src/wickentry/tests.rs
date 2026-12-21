@@ -1571,6 +1571,7 @@ fn the_impulse_stop_gates_the_rungs_and_closes_at_the_trigger_print() {
             cap_mode: 1,
             reentry: true,
             lad: &LAD,
+            macd: super::macd::MacdCfg::OFF,
         };
         let run = |sc: &super::scan::Scan| {
             let mut led = Ledger::new();
