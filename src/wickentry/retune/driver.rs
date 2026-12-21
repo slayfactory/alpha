@@ -95,6 +95,8 @@ pub struct RunArgs {
     pub timeout_s: Option<u32>,
     /// `--dump-fills` (needs `--marks`): also write `fills.tsv` (every lot as the engine walked it: prices, times, exit code, $) and `positions-all.tsv` (every position with its margin label); for the pages that draw the book's trades
     pub dump_fills: bool,
+    /// `--no-overlays` (with `--dump-fills`): the lots and positions only, no `overlay-*.tsv` (≈ 50 MB a cell on the wk-rh books; the MACD grid runs hundreds of cells a pass); default off = the stored behaviour
+    pub no_overlays: bool,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
@@ -867,6 +869,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) marks_ms0: Option<i64>,
     /// `--dump-fills`: every lot of the coin job is also kept as a `DumpLot`
     pub(super) dump: bool,
+    /// `--dump-fills` without `--no-overlays`: the overlay stretches of the window runs are kept
+    pub(super) overlays: bool,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -979,7 +983,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     let t_c = Instant::now();
                     let mut dr = Drops::default();
                     let mut first_arm = -1i64;
-                    let mut sink = (jc.dump && jc.marks_ms0.is_some())
+                    let mut sink = (jc.dump && jc.overlays && jc.marks_ms0.is_some())
                         .then(|| OvSink::new(jc.bi, coin, w.d, jc.ms1));
                     let status = run_cell_with(
                         plan,
@@ -1764,6 +1768,7 @@ fn run_context(
             .marks
             .then(|| args.blocks.first().map_or(0, Block::t_lo)),
         dump: args.dump_fills,
+        overlays: !args.no_overlays,
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
