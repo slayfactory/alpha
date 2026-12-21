@@ -52,6 +52,7 @@ fn the_portfolio_series_of_one_coin_equals_the_coin_series() {
             sd: if rnd(2) == 0 { 1.0 } else { -1.0 },
             pin,
             net_bps: f64::from(i32::try_from(rnd(80)).unwrap_or(0)) - 30.0,
+            w: 1.0,
         });
     }
     fills.sort_by_key(|f| f.s_in);
@@ -102,6 +103,7 @@ fn the_worst_print_of_a_second_and_the_marks_at_it() {
             sd: 1.0,
             pin: 10.0,
             net_bps: 0.0,
+            w: 1.0,
         },
     );
     assert!(near(long.u[0], 50.0 - fee) && near(long.u[1], 25.0 - fee));
@@ -116,6 +118,7 @@ fn the_worst_print_of_a_second_and_the_marks_at_it() {
             sd: -1.0,
             pin: 10.0,
             net_bps: 0.0,
+            w: 1.0,
         },
     );
     assert!(near(short.u[0], -50.0 - fee) && near(short.u[1], -25.0 - fee));

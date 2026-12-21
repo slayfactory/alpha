@@ -180,6 +180,7 @@ fn golden_fills_equal_the_numba_kernels() {
                 i1,
                 tick: TICK,
                 mm: Default::default(),
+                fill: None,
             };
             let res = run_phase(
                 &tw,
@@ -739,6 +740,7 @@ fn r2_arm_cap_and_percent_floor() {
             i1,
             tick: TICK,
             mm: Default::default(),
+            fill: None,
         };
         let res = run_phase(
             &tw,
@@ -1045,6 +1047,7 @@ fn g2_p15_share_equals_the_r2_base() {
         p,
         tick: TICK,
         mm: Default::default(),
+        fill: None,
     };
     let res = run_phase(
         &tw,
@@ -1081,6 +1084,7 @@ fn the_depth_gate_refuses_deep_rungs() {
         p,
         tick: TICK,
         mm: Default::default(),
+        fill: None,
     };
     let run = |names: &[String]| {
         let cfgs: Vec<Config> = names
@@ -1262,6 +1266,7 @@ fn streaming_series_equal_the_walker() {
                     sd: f.3,
                     pin: f.4,
                     net_bps: f.5,
+                    w: 1.0,
                 },
             );
         }
@@ -1418,6 +1423,7 @@ fn scan_of<'a>(
         smin: &d.sa.smin,
         smax: &d.sa.smax,
         cands,
+        fill: None,
     }
 }
 
@@ -2727,6 +2733,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
             i1,
             tick: TICK,
             mm: Default::default(),
+            fill: None,
         };
         let base = (d - WARM).div_euclid(STEP) * STEP;
         let idx = TapeIndex::build(&tw.t, &tw.p, base, LAT);

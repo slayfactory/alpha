@@ -154,6 +154,8 @@ pub struct Scan<'a> {
     pub smax: &'a [f64],
     /// the candidate seconds of the rungs (`build_cands`), shared by the passes of one W and floor; `None` = every scan walks the seconds itself (`next_entry`)
     pub cands: Option<&'a Cands>,
+    /// TK-1125 fill cap (`fillcap`): the window's prints with their $ and aggressor side, and the cap; `None` = the stored fills (a print of either side fills a resting order or a taker exit, every fill is a whole lot)
+    pub fill: Option<super::fillcap::FillView<'a>>,
 }
 
 /// `res` of the Python: the entry print, the level (= the entry price of a resting maker), the centre and the sigma of the decision second, the target and the unit; `base` = the extreme the level was measured from (`lbase` of the
