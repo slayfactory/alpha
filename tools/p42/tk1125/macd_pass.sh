@@ -13,10 +13,14 @@ for ID in "$@"; do
   T0=$(date +%s); flock 9; T1=$(date +%s)
   echo "$ID rows=$ROWS cores=$(nproc) load_at_start=$(cut -d' ' -f1-3 /proc/loadavg) waited_for_lock_s=$((T1-T0))" > "$D/pass.log"
   mkdir -p "$D/out"
-  "$BIN" retune run --stage dump-site --cells "$D/cells.tsv" --ctx-root /data/tk1125/retune-v3/ctx/one --blocks "$BLOCKS" --phases "$PH" --threads 8 --d0 10000 --marks --dump-fills --timeout-s 600 --out "$D/out" > "$D/stdout.json" 2> "$D/stderr.log"
+  "$BIN" retune run --stage dump-site --cells "$D/cells.tsv" --ctx-root /data/tk1125/retune-v3/ctx/one --blocks "$BLOCKS" --phases "$PH" --threads 8 --d0 10000 --marks --dump-fills --no-overlays --timeout-s 600 --out "$D/out" > "$D/stdout.json" 2> "$D/stderr.log"
   RC=$?; T2=$(date +%s)
   echo "rc=$RC wall_s=$((T2-T1)) wall_per_row_s=$(awk -v w=$((T2-T1)) -v r=$ROWS 'BEGIN{printf "%.3f", w/r}') load_at_end=$(cut -d' ' -f1-3 /proc/loadavg) fills_bytes=$(stat -c %s "$D/out/fills.tsv" 2>/dev/null) dir_bytes=$(du -sb "$D/out" 2>/dev/null | cut -f1)" >> "$D/pass.log"
+  echo "rss_peak_gb=$(grep -o 'rss_peak_gb": [0-9.]*' "$D/out/run.json" 2>/dev/null | head -1 | grep -o '[0-9.]*$')" >> "$D/pass.log"
   flock -u 9; exec 9>&-
   [ "$RC" -eq 0 ] || { echo "FAILED $ID rc=$RC"; exit "$RC"; }
+  # the stop rule of the entry (§ 8): a pass over 2 x the model (36 + 0.75 s a row = 325 s for 385 rows) stops the run for a re-plan
+  LIM=$(awk -v r="$ROWS" -v m="${MODEL_FIXED:-36}" -v k="${MODEL_ROW:-0.75}" 'BEGIN{printf "%d", 2*(m+k*r)}')
+  [ -n "${NO_STOP_RULE:-}" ] || [ $((T2-T1)) -le "$LIM" ] || { echo "SLOW $ID wall=$((T2-T1))s limit=${LIM}s: re-plan" | tee -a "$D/pass.log"; exit 3; }
 done
 echo done
