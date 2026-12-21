@@ -916,7 +916,8 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
     let act: Vec<bool> = (0..ns1)
         .map(|s| s < 4 || s % 7 == 3 || s % 1000 == 999)
         .collect();
-    for w in [1usize, 5, 10, 30, 60, 120] {
+    // the widths around a block of the running extreme: 1, a few, as long as the grid and longer
+    for w in [1usize, 2, 5, 7, 10, 30, 60, 120, 999, ns1 - 1, ns1, ns1 + 5] {
         let full = burst_features(&bb, &y, w);
         let sp = burst_features_at(&bb, &y, w, &act);
         let mut n = 0;
