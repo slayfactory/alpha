@@ -8,10 +8,12 @@
 //!   netted / signal) and by side;
 //! * `levels-<host>.tsv`: by level of rule, mode, bar reading, fast, slow, signal;
 //! * `summary-<host>.tsv`: the counts of the report (all exit cells and by mode);
+//! * `pairs-<host>.tsv`: the paired same-entries table of `macd_pairs.rs` (the cell's lots paired with OFF's lots of the same pass: $ on the same entries, OFF's winners and losers, the hold);
 //! * `gates-<host>.txt`: the OFF row against run J's book (every block and phase), S of the OFF row, the sum of the lots' $ against the book's net, rows per pass, the distinct fill sets.
 //!
 //! No word of the read rule is printed here: X-a … X-e and X-g need stage A (frozen entries, `mh`), which is not built; the words column is the md's line «not read: stage A missing».
 
+use super::macd_pairs;
 use super::volcut::{fld, fmt_f, median, num, write_file, Tsv};
 use anyhow::{anyhow, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -127,6 +129,8 @@ pub struct Lot {
     pub key: Key,
     pub net: f64,
     pub how: u8,
+    /// `t_out_ms − t_in_ms`, seconds (the pairing table of `macd_pairs` reads it)
+    pub hold_s: f64,
 }
 
 /// The lots of one (cell, phase) against the OFF row of the same phase.
@@ -399,7 +403,7 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
             .position(|c| *c == n)
             .ok_or_else(|| anyhow!("fills.tsv: no column {n}"))
     };
-    let (ic, icoin, isd, irung, itin, ihow, inet) = (
+    let (ic, icoin, isd, irung, itin, ihow, inet, itout) = (
         ix("cell")?,
         ix("coin")?,
         ix("sd")?,
@@ -407,8 +411,9 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
         ix("t_in_ms")?,
         ix("how")?,
         ix("net_usd")?,
+        ix("t_out_ms")?,
     );
-    let need = [ic, icoin, isd, irung, itin, ihow, inet]
+    let need = [ic, icoin, isd, irung, itin, ihow, inet, itout]
         .into_iter()
         .max()
         .unwrap_or(0);
@@ -441,6 +446,9 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
             ),
             net: parse(field(&f, inet), "net_usd")?,
             how: parse(field(&f, ihow), "how")?,
+            hold_s: (parse::<f64>(field(&f, itout), "t_out_ms")?
+                - parse::<f64>(field(&f, itin), "t_in_ms")?)
+                / 1000.0,
         };
         out.entry(parse(field(&f, ic), "cell")?)
             .or_default()
@@ -926,7 +934,14 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
             fmt(bn, 2)
         );
     }
+    // the paired same-entries table (the lots of every pass are already in memory)
+    let ids: Vec<u32> = defs.iter().map(|d| d.id).collect();
+    let passes: Vec<(i64, &HashMap<u32, Vec<Lot>>)> =
+        pds.iter().map(|pd| (pd.ph, &pd.fills)).collect();
+    let (pairs, pair_gates) = macd_pairs::pairs_tsv(&ids, off_id, &passes);
+    g.push_str(&pair_gates);
     std::fs::create_dir_all(&a.out)?;
+    write_file(&a.out.join(format!("pairs-{host}.tsv")), &pairs)?;
     write_file(&a.out.join(format!("cells-{host}.tsv")), &t)?;
     write_file(&a.out.join(format!("levels-{host}.tsv")), &lv)?;
     write_file(&a.out.join(format!("summary-{host}.tsv")), &sm)?;

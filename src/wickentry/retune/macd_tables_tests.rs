@@ -40,6 +40,7 @@ fn lot(coin: u32, sd: i8, t: i64, net: f64, how: u8) -> Lot {
         key: (coin, sd, t, 0),
         net,
         how,
+        hold_s: 0.0,
     }
 }
 
@@ -173,6 +174,14 @@ fn the_command_reads_four_passes_and_writes_the_three_files() {
     assert_eq!(rows[2][col("sig_n")], "2.0");
     assert_eq!(rows[1][col("take_n")], "2.0");
     assert!(out.join("levels-H-X.tsv").exists() && out.join("gates-H-X.txt").exists());
+    // the paired table: 3 cells x (4 phases + the median) rows and the header; the cell 1 pairs both of its lots with OFF's
+    let pairs = std::fs::read_to_string(out.join("pairs-H-X.tsv")).unwrap();
+    let prow: Vec<Vec<&str>> = pairs.lines().map(|l| l.split('\t').collect()).collect();
+    assert_eq!(prow.len(), 1 + 3 * 5);
+    let pc = |n: &str| prow[0].iter().position(|c| *c == n).unwrap();
+    assert_eq!(prow[6][pc("id")], "1");
+    assert_eq!(prow[6][pc("paired_n")], "2.0");
+    assert_eq!(prow[6][pc("diff")], "0.00");
     let gates = std::fs::read_to_string(out.join("gates-H-X.txt")).unwrap();
     assert!(gates.contains("OFF H-X"));
 }

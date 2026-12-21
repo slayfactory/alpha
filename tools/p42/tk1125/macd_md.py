@@ -131,6 +131,51 @@ def host_section(host, desc, tdir, pdir):
     for r in [off] + sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"]))) + srt[:5] + fam:
         out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
             label(r), f(r["net_p0"]), f(r["net_p250"]), f(r["net_p500"]), f(r["net_p750"]), f(r["band"]), f(r["net_oct"]), f(r["net_nov"]), f(r["net_dec"])))
+    pp = os.path.join(tdir, "pairs-%s.tsv" % host)
+    if os.path.exists(pp):
+        out.append(pairs_section(host, rd(pp), off, pre, srt, fam, base))
+    return "".join(out)
+
+
+PAIR_HEAD = "| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+
+
+def pair_row(name, q):
+    return "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
+        name, f(q["paired_n"]), f(q["paired_pct_of_off"], 1), f(q["cell_net"]), f(q["off_net"]), f(q["diff"]), f(q["better_n"]),
+        f(q["win_n"]), f(q["win_off"]), f(q["win_cell"]), f(q["win_diff"]), f(q["los_n"]), f(q["los_off"]), f(q["los_cell"]), f(q["los_diff"]),
+        f(q["hold_mean_s"], 1), f(q["hold_med_s"], 1))
+
+
+def pairs_section(host, pairs, off, pre, srt, fam, base):
+    """The paired same-entries tables: every number is a column of pairs-<host>.tsv (Rust); here only rows are picked and printed."""
+    by = {(r["id"], r["phase"]): r for r in pairs}
+    pre_s = sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"])))
+    out = []
+    out.append("\n### %s.8 The same entries: every cell's lots paired with the host's OFF lots of the same pass (stage B live ledger; written by `retune macd-tables`, `pairs-%s.tsv`)\n" % (host, host))
+    out.append("The key is (coin, side, entry print, rung): a lot of the cell is the same entry as a lot of OFF. «Cell $ / OFF $ on them» are over the paired lots only; OFF's winners / losers are the paired lots whose OFF net is >= 0 / < 0. «cell - OFF» on the losers is what the exit cuts (positive = a smaller loss), on the winners what it gives up (negative). The hold is the cell's, on the paired lots. Not a rule: counts and sums; the lots a live book took only because a slot was free are in `.5`, not here.\n\n")
+    out.append("**OFF's whole book by outcome** (all of OFF's lots, paired or not; per pass; duplicate keys are in the gates):\n\n| pass | OFF lots | winners | their $ | losers | their $ |\n|---|---|---|---|---|---|\n")
+    for ph in ("p0", "p250", "p500", "p750"):
+        q = by.get((off["id"], ph))
+        if q:
+            out.append("| %s | %s | %s | %s | %s | %s |\n" % (ph, f(q["lots"]), f(q["off_win_n_all"]), f(q["off_win_net_all"]), f(q["off_los_n_all"]), f(q["off_los_net_all"])))
+    out.append("\n**Median over the 4 phases** (the cells of `.7`):\n\n" + PAIR_HEAD)
+    for r in [off] + pre_s + srt[:5] + fam:
+        q = by.get((r["id"], "med"))
+        if q:
+            out.append(pair_row(label(r), q))
+    heads = [srt[0]]
+    heads += [r for r in pre if r["rule"] == "R" and r["mode"] == "1" and r["intrabar"] == "0"]
+    heads += [r for r in pre if r["rule"] == "T" and r["mode"] == "1" and r["intrabar"] == "0"]
+    for k in ("0", "40", "240"):
+        heads += [r for r in base if r["role"] == "timer" and r["mode"] == "1" and r["timer_k"] == k]
+    heads += [r for r in base if r["role"] == "target" and r["mode"] == "1" and r["target"] == "2"]
+    out.append("\n**Per pass** (the headline cells: the best exit cell by net, the owner's default R and T closed in mode 1, the timers k = 0 / 40 / 240 (0 s, 10 s, 60 s), the target 2 %):\n\n" + PAIR_HEAD)
+    for ph in ("p0", "p250", "p500", "p750"):
+        for r in [off] + heads:
+            q = by.get((r["id"], ph))
+            if q:
+                out.append(pair_row("%s %s" % (ph, label(r)), q))
     return "".join(out)
 
 
