@@ -337,6 +337,21 @@ pub fn gen_counted(
     gen_core(sc, i0, i1, prm, led, out, memo, None, cnt)
 }
 
+/// `gen_counted` that also records the scans of the rungs (`Seg`) into `segs`: the fills and the counters are those of `gen_counted` bit for bit (the record only reads the loop's own decisions). The retune's `--dump-fills` overlays read the scans.
+pub fn gen_counted_traced(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+    cnt: &mut Drops,
+    segs: &mut Vec<Seg>,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt)
+}
+
 /// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions). Its counters go to a throwaway `Drops`
 /// (see `gen_with`).
 pub fn gen_traced(

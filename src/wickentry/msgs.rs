@@ -77,7 +77,7 @@ impl TraceStats {
 }
 
 /// The order of the rung `d` (side `sdi`, `sd` = +1 buy / −1 sell) wanted at second `s`: its level, or `None` (`scan::next_entry`'s tests but the reach of the second's prints).
-fn wanted(sc: &Scan, sdi: usize, sd: f64, d: f64, s: usize) -> Option<f64> {
+pub(crate) fn wanted(sc: &Scan, sdi: usize, sd: f64, d: f64, s: usize) -> Option<f64> {
     if !*sc.act.get(s)? {
         return None;
     }

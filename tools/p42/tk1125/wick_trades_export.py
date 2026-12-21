@@ -544,7 +544,7 @@ def band_checks(bd, ctr, g, act_full, f, s_lo, s_hi):
     return o
 
 
-def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=(), evwin=None):
+def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=(), evwin=None, ov=None):
     """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre, D, vid, mult, level, lad)."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     em, xm = t_in // MIN_MS, t_out // MIN_MS
@@ -595,6 +595,10 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
                 bchk = band_checks(bd, ctr, grid, act_full, f, s_lo, s_hi)
             else:
                 band_ctx = 0
+    ovc = None
+    if ov is not None:                                                     # a retune layer: what the engine held around the fill (Kalman centre, the burst signal, the resting limit orders)
+        keys, ovc = overlay_of(ov, f)
+        pk.update(keys)
     fees = gross - f["usd"]
     # the page's sum from the stored rows
     ok_sum = int(abs(fill_sum(pk["ord"], fees, f["sd"] > 0) - f["usd"]) <= 0.005)
@@ -614,7 +618,7 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
     be_px = pin * (1.0 - fees / pos)                  # the fees carrier of the page: (1 - be_px / entry) * stake = fees
     be = pin * (1.0 + fees / pos) if lg else be_px    # the true breakeven line
     ex = dict(c_t0=t0, c_n=len(pk["c"]), be_px=be_px, be=be, mfe=None if mfe is None else round(mfe, 6), mae=None if mae is None else round(mae, 6), lg=lg, ok_sum=ok_sum, ok_t=ok_t,
-              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr, n_band=n_band, band_ctx=band_ctx, ev=evchk, **{"b_" + k: v for k, v in bchk.items()})
+              ok_usd=int(min(abs(ua - f["usd"]), abs(ub - f["usd"])) < 0.005 + 1e-9), n_ord=len(pk["ord"]), ok_ctr=ok_ctr, n_ctr=n_ctr, n_band=n_band, band_ctx=band_ctx, ev=evchk, ovc=ovc, **{"b_" + k: v for k, v in bchk.items()})
     win = (t_in - BK_PRE_MS, t_out + BK_POST_MS) if with_book else None
     return pk, ex, win
 
@@ -629,6 +633,7 @@ def coin_job(job):
     """All fills of one coin (all layers) -> [(layer, i, extras)], the trade files and the tick files go to the stage."""
     os.nice(19)
     sym, fills, stage, smoke, wctx, bspecs, needs = job[:7]
+    ovl = job[8] if len(job) > 8 else {}                                    # retune layers: {(layer, ep): overlays of the position}
     evi = job[7] if len(job) > 7 else None                                  # event clocks: this coin's inputs of the R1 run (wick_r1_page.load_inputs) and the window ends
     t_job = time.time()
     cd = CoinDays(sym)
@@ -649,7 +654,7 @@ def coin_job(job):
                 we = evi["wend"].get(Di)
                 ecache[Di] = r1p.window_events(tape, evi["inp"], Di, we) if we is not None else None
             evw = ecache[Di]
-        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw)
+        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw, ovl.get((f['layer'], f.get('ep'))))
         left[f["D"]] -= 1
         if left[f["D"]] == 0:
             if f["D"] == f["D"]:                                           # a retune layer has no window start (no centre grid): D is NaN
@@ -747,6 +752,59 @@ def reconcile_retune(spec, F):
     rows = [(c, page.get(c, 0.0), stored.get(c, 0.0)) for c in sorted(set(page) | set(stored))]
     worst = max([abs(a - b) for _c, a, b in rows] or [0.0])
     return worst < 0.005, rows, worst
+
+
+def load_overlay(layer, spec):
+    """The engine's own overlays of a retune layer: `<dump>/overlay-kalman.tsv`, `overlay-signals.tsv`, `overlay-limits.tsv` of `--dump-fills` (the Kalman centre per second, the arm / disarm of the burst signal, every resting limit order) -> {ep: dict(kt, kp, s, l)}.
+    Nothing is computed here: the rows are the engine's, times UTC ms, prices as the engine printed them."""
+    import pandas as pd
+    r = RETUNE[layer]
+    out = {}
+
+    def part(name):
+        path = os.path.join(spec["dir"], name)
+        if not os.path.exists(path):
+            raise SystemExit(f"{layer}: {name} is missing in the dump: run `wick_trades_rh.sh dump` with an alpha-wickentry that writes the overlays")
+        T = pd.read_csv(path, sep="\t", float_precision="round_trip")
+        return T[(T["cell"] == r["cell"]) & (T["phase"] == r["phase"])]
+
+    side = lambda x: "buy" if int(x) > 0 else "sell"
+    for ep, g in part("overlay-kalman.tsv").groupby("ep"):
+        o = out.setdefault(int(ep), dict(kt=np.zeros(0, np.int64), kp=np.zeros(0), s=[], l=[]))
+        o["kt"], o["kp"] = g["t_ms"].to_numpy(np.int64), g["price"].to_numpy(np.float64)
+    for ep, g in part("overlay-signals.tsv").groupby("ep"):
+        o = out.setdefault(int(ep), dict(kt=np.zeros(0, np.int64), kp=np.zeros(0), s=[], l=[]))
+        o["s"] = sorted((int(t), side(sd), str(k)) for t, sd, k in zip(g["t_ms"], g["side"], g["kind"]))
+    for ep, g in part("overlay-limits.tsv").groupby("ep"):
+        o = out.setdefault(int(ep), dict(kt=np.zeros(0, np.int64), kp=np.zeros(0), s=[], l=[]))
+        o["l"] = sorted((int(a), int(b), float(p), side(sd), int(rg), None if pd.isna(fl) else int(fl)) for a, b, p, sd, rg, fl in zip(g["t_from_ms"], g["t_to_ms"], g["price"], g["side"], g["rung"], g["filled_t_ms"]))
+    return out
+
+
+def overlay_of(ov, f):
+    """The overlays of the lot's position clipped to the lot's chart window (the tick window: BK_PRE_MS before the entry .. BK_POST_MS after the exit) -> (the three keys of the trade file, the checks of this lot).
+    kalman [[t_ms, price]] one point per second at the second the level is decided (the order is live 4 ms later); signals [{t_ms, side, kind}] the changes of the armed mask, per side, and the rise that still holds at the window's start (its true time, before the window);
+    limits [{t_from_ms, t_to_ms, price, side, rung, filled_t_ms}] every resting order that overlaps the window (true times; filled_t_ms = the fill print, null = it never filled)."""
+    t_in, t_out = int(f["t_in"]), int(f["t_out"])
+    lo, hi = t_in - BK_PRE_MS, t_out + BK_POST_MS
+    kt, kp = ov["kt"], ov["kp"]
+    m = (kt >= lo) & (kt <= hi)
+    kal = [[int(a), float(b)] for a, b in zip(kt[m], kp[m])]
+    sig = [dict(t_ms=t, side=sd, kind=k) for t, sd, k in ov["s"] if lo <= t <= hi]
+    for sd in ("buy", "sell"):                                                        # the armed state at the window's start: the latest change before it, when it is a rise
+        before = [(t, k) for t, s_, k in ov["s"] if s_ == sd and t < lo]
+        if before and before[-1][1] == "arm":
+            sig.append(dict(t_ms=before[-1][0], side=sd, kind="arm"))
+    sig.sort(key=lambda x: (x["t_ms"], x["side"]))
+    lim = [dict(t_from_ms=a, t_to_ms=b, price=p, side=sd, rung=rg, filled_t_ms=fl) for a, b, p, sd, rg, fl in ov["l"] if b >= lo and a <= hi]
+    side = "buy" if f["sd"] > 0 else "sell"
+    chk = dict(n_kalman=len(kal), n_signals=len(sig), n_limits=len(lim))
+    chk["fill_limit"] = int(sum(1 for x in lim if x["filled_t_ms"] == t_in and x["price"] == f["pin"] and x["side"] == side and x["rung"] == f["rung"]) == 1)
+    j = int(np.searchsorted(kt, t_in - 4, side="right")) - 1                         # the decision second of the fill: the last point at or before the entry print less the latency
+    chk["centre_equals"] = int(j >= 0 and t_in - 4 - int(kt[j]) < 1000 and float(kp[j]) == f["centre"])
+    st = [k for t, s_, k in ov["s"] if s_ == side and j >= 0 and t <= int(kt[j])]
+    chk["armed_at_fill"] = int(bool(st) and st[-1] == "arm")
+    return dict(kalman=kal, signals=sig, limits=lim), chk
 
 
 def retune_book_check(spec, F):
@@ -1009,6 +1067,7 @@ def main():
             F = F.iloc[:a.limit]
         F["i"] = np.arange(1, len(F) + 1)
         fills[L], spec_of[L] = F, spec
+    ovl_all = {L: load_overlay(L, spec_of[L]) for L in layers if L in RETUNE}              # the engine's Kalman centre, burst signal and resting limits of every position (retune layers)
     # 2. the tape, one pass per coin for all layers
     specs = runs.load_specs()
     bspecs = {L: band_spec_of(L, specs.get(L)) for L in layers}
@@ -1019,7 +1078,7 @@ def main():
     for L, F in fills.items():
         for r in F.itertuples():
             by_coin.setdefault(r.coin, []).append(dict(layer=L, i=int(r.i), sym=r.coin, sd=float(r.sd), pin=float(r.price_in), pout=float(r.price_out), t_in=float(r.t_in_ms), t_out=float(r.t_out_ms),
-                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms),
+                                                       usd=float(r.usd), kind=r.exit_kind, centre=float(r.centre), pos=float(getattr(r, "pos", POS)), D=float(r.window_ms), ep=int(getattr(r, "ep", -1)), rung=int(getattr(r, "rung", -1)),
                                                        vid=int(r.vid), mult=float(r.mult), level=float(r.level), lad=[float(getattr(r, f"r{q}")) for q in range(5)] if L == "base" else None))
             cx = ctx_all.get((r.coin, int(r.window_ms))) if L not in WALK and L not in RETUNE else None
             if cx is not None:
@@ -1037,7 +1096,8 @@ def main():
                 evi[s_] = dict(inp=inp[s_], wend={D_: w_ for (c_, D_), w_ in wend_all.items() if c_ == cid[s_]})
         r1p.warm_up()
         print(f"event-clock context: {len(evi)} coins of {len(syms_ev)}", flush=True)
-    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s)) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
+    ovl_job = {s: {(f["layer"], f["ep"]): ovl_all[f["layer"]][f["ep"]] for f in fl if f["layer"] in ovl_all and f["ep"] in ovl_all[f["layer"]]} for s, fl in by_coin.items()}
+    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s), ovl_job[s]) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
     extras = {L: {} for L in layers}
     nbook = nticks = 0
     with mp.Pool(a.procs) as pool:
@@ -1097,6 +1157,17 @@ def main():
             checks["margin_labels"] = lab_counts
             checks["book_blocks"] = retune_book_check(spec_of[L], F)
             checks["zero_money_pairs"] = int(((F["how"] == 21) & (F["usd"] == 0.0)).sum())
+            oc = [e["ovc"] for e in ck]
+            n_ov = sum(c is not None for c in oc)
+            checks["overlay"] = dict(lots=len(oc), with_overlay=n_ov, fill_has_its_limit=sum(c["fill_limit"] for c in oc if c), centre_at_fill_equals_engine=sum(c["centre_equals"] for c in oc if c), armed_at_fill=sum(c["armed_at_fill"] for c in oc if c),
+                                     lots_with_kalman=sum(c["n_kalman"] > 0 for c in oc if c), lots_with_signals=sum(c["n_signals"] > 0 for c in oc if c), lots_with_limits=sum(c["n_limits"] > 0 for c in oc if c),
+                                     kalman_points=sum(c["n_kalman"] for c in oc if c), signals=sum(c["n_signals"] for c in oc if c), limits=sum(c["n_limits"] for c in oc if c),
+                                     max_kalman=max([c["n_kalman"] for c in oc if c] or [0]), max_limits=max([c["n_limits"] for c in oc if c] or [0]))
+            o_ = checks["overlay"]
+            print(f"  {L}: overlay {json.dumps(o_)}", flush=True)
+            if not a.limit and not (n_ov == len(oc) == o_["fill_has_its_limit"] == o_["centre_at_fill_equals_engine"] == o_["lots_with_kalman"] == o_["lots_with_limits"]):
+                print("FAIL: a lot has no overlay, no limit with its fill, or a centre that differs from the engine's: nothing written", flush=True)
+                sys.exit(3)
         if L in WALK:                                                          # per-coin equity and table: `equity.json` beside index.json (the app asks for it only when `eq` is set)
             idx["episodes"] = dict(cols=EP_COLS, rows=walk_episodes(L, a.base_fills, F))
             eq = walk_equity_doc(L, a.base_fills)

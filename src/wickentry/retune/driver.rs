@@ -13,9 +13,12 @@ use super::book::{
     Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
 };
 use super::margin::{self, MarginOut};
+use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
-use crate::wickentry::engine::{gen_counted, net_one_position, Fill, Ledger, Params, WalkMemo};
+use crate::wickentry::engine::{
+    gen_counted, gen_counted_traced, net_one_position, Fill, Ledger, Params, Seg, WalkMemo,
+};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
@@ -367,6 +370,7 @@ fn status6(dr: &mut Drops) -> u8 {
 
 /// The status of a cell on a window and phase: 0 ran (the fills are in `out`, sorted by `ie`, netted), 5 no armed second, 6 the arrays disagree. `dr` gets the refusal counters of the call (`drops.rs`): they are plain adds on
 /// the branches that exist and change no decision.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run_cell(
     plan: &Plan,
@@ -381,6 +385,28 @@ pub(super) fn run_cell(
     out: &mut Vec<Fill>,
     dr: &mut Drops,
     first_arm: &mut i64,
+) -> u8 {
+    run_cell_with(
+        plan, cell, tw, ctx, dfl, pb, ga, led, memo, out, dr, first_arm, None,
+    )
+}
+
+/// `run_cell` that, given `ov`, also keeps what the engine held around the fills (`overlay.rs`: the centre, the armed mask, the scans of the rungs); the fills, the counters and the status are those of `run_cell` bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn run_cell_with(
+    plan: &Plan,
+    cell: &CellDef,
+    tw: &TapeWin,
+    ctx: &CoinCtx,
+    dfl: f64,
+    pb: &PhaseBase,
+    ga: &GroupArrays,
+    led: &mut Ledger,
+    memo: &mut WalkMemo,
+    out: &mut Vec<Fill>,
+    dr: &mut Drops,
+    first_arm: &mut i64,
+    ov: Option<&mut OvSink>,
 ) -> u8 {
     out.clear();
     *first_arm = -1;
@@ -538,9 +564,17 @@ pub(super) fn run_cell(
     if !sc.lens_match() {
         return status6(dr);
     }
-    gen_counted(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr);
+    let mut segs: Vec<Seg> = Vec::new();
+    if ov.is_some() {
+        gen_counted_traced(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, &mut segs);
+    } else {
+        gen_counted(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr);
+    }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
     net_one_position(&tw.t, &tw.p, LAT, out);
+    if let Some(o) = ov {
+        o.capture(&sc, &cell.lad, &segs, out, tw.i1);
+    }
     0
 }
 
@@ -565,6 +599,8 @@ pub(super) struct CoinCp {
     /// `--dump-fills` only: the lots as walked (`write_dump`)
     dump: bool,
     fd: Vec<DumpLot>,
+    /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
+    ov: Vec<WinOv>,
 }
 
 /// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
@@ -823,7 +859,7 @@ pub(super) struct JobCtx<'a> {
     /// the index of the context's own block in `blocks`: the refusal counters of its windows belong to it (the lots belong to the block of their exit)
     pub(super) bi: usize,
     /// keep the volatility of every position's first fill (`positions.tsv`)
-    pub(super) dump: bool,
+    pub(super) dump_pos: bool,
     /// `--marks`: the origin of the portfolio series in ms (the first block's start); `None` = no marks
     pub(super) marks_ms0: Option<i64>,
     /// `--dump-fills`: every lot of the coin job is also kept as a `DumpLot`
@@ -849,6 +885,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             lot_pos: Vec::new(),
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
+            ov: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -939,7 +976,9 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     let t_c = Instant::now();
                     let mut dr = Drops::default();
                     let mut first_arm = -1i64;
-                    let status = run_cell(
+                    let mut sink = (jc.dump && jc.marks_ms0.is_some())
+                        .then(|| OvSink::new(jc.bi, coin, w.d, jc.ms1));
+                    let status = run_cell_with(
                         plan,
                         cell,
                         &tw,
@@ -952,6 +991,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                         &mut fills,
                         &mut dr,
                         &mut first_arm,
+                        sink.as_mut(),
                     );
                     let dt = t_c.elapsed().as_secs_f64();
                     st.cell += dt;
@@ -965,7 +1005,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
-                    if jc.dump && (status == 0 || status == 5) {
+                    if jc.dump_pos && (status == 0 || status == 5) {
                         if let Some(cp) = cps.get_mut(cpi) {
                             let (n3, n24) = if first_arm >= 0 {
                                 (
@@ -991,7 +1031,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if status == 0 {
                         st.n_ran += 1;
                         if let Some(cp) = cps.get_mut(cpi) {
-                            let nat_in = jc.dump.then_some(NatIn {
+                            let nat_in = jc.dump_pos.then_some(NatIn {
                                 n3: &ctx.natr,
                                 n24: &ctx.natr24,
                                 rank: &ctx.rank,
@@ -1041,6 +1081,9 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                 }
                                 cp.lot_pos.truncate(lot0);
                             }
+                            if let Some(mut k) = sink.take() {
+                                cp.ov.append(&mut k.parts);
+                            }
                         }
                     }
                 }
@@ -1068,6 +1111,8 @@ pub(super) struct CpData {
     pub(super) mg: MarginOut,
     /// `--dump-fills` only
     pub(super) fd: Vec<DumpLot>,
+    /// `--dump-fills` only: the overlays of the window runs
+    pub(super) ov: Vec<WinOv>,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -1369,6 +1414,7 @@ pub(super) fn write_dump(
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
+    let mut otext = OverlayText::new();
     for (cpi, g) in cps.iter_mut().enumerate() {
         let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
         let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
@@ -1407,6 +1453,11 @@ pub(super) fn write_dump(
                 k.map_or(0, |d| d.pos),
             )
         });
+        // the overlay stretches of the window runs, by the key `DumpLot` carries
+        let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
+        for (i, o) in g.ov.iter().enumerate() {
+            ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
+        }
         let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
             g.mg.pos
                 .iter()
@@ -1460,6 +1511,37 @@ pub(super) fn write_dump(
                 None => ptext.push_str("0\t\t\t\t\t\t\t"),
             }
             ptext.push('\n');
+            // the overlays of the position: the stretch each lot was walked in, in the order of the entries
+            let mut by_in: Vec<&DumpLot> = lots.iter().collect();
+            by_in.sort_by_key(|d| (d.f.t_in, d.f.ie));
+            let mut chain_ix: Vec<(usize, i64)> = Vec::new();
+            for d in by_in {
+                let part = ovx.get(&(d.job, d.coin, d.win_d)).and_then(|v| {
+                    v.iter().copied().find(|&i| {
+                        g.ov.get(i).is_some_and(|o| {
+                            let (lo, hi) = o.span_ms();
+                            d.f.t_in >= lo && d.f.t_in <= hi
+                        })
+                    })
+                });
+                if let Some(i) = part {
+                    if !chain_ix.iter().any(|c| c.0 == i) {
+                        chain_ix.push((i, d.f.t_in));
+                    }
+                }
+            }
+            let chain: Vec<(&WinOv, i64)> = chain_ix
+                .iter()
+                .filter_map(|&(i, t)| g.ov.get(i).map(|o| (o, t)))
+                .collect();
+            if !chain.is_empty() {
+                let t_lo = lots.iter().map(|d| d.f.t_in).min().unwrap_or(0) - PRE_S * 1000;
+                otext.position(
+                    &format!("{id}\t{ph}\t{ep}"),
+                    &chain,
+                    (t_lo, t_close + POST_S * 1000),
+                );
+            }
             for (li, d) in lots.iter().enumerate() {
                 let f = &d.f;
                 let _ = writeln!(
@@ -1489,6 +1571,9 @@ pub(super) fn write_dump(
     }
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
+    std::fs::write(args.out.join("overlay-kalman.tsv"), otext.kalman)?;
+    std::fs::write(args.out.join("overlay-signals.tsv"), otext.signals)?;
+    std::fs::write(args.out.join("overlay-limits.tsv"), otext.limits)?;
     Ok(())
 }
 
@@ -1554,6 +1639,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.pm.append(&mut c.pm);
         g.el.append(&mut c.el);
         g.fd.append(&mut c.fd);
+        g.ov.append(&mut c.ov);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -1640,7 +1726,7 @@ fn run_context(
         blocks: &args.blocks,
         ms1,
         bi,
-        dump: args.dump_pos,
+        dump_pos: args.dump_pos,
         marks_ms0: args
             .marks
             .then(|| args.blocks.first().map_or(0, Block::t_lo)),
@@ -1758,6 +1844,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 el: Vec::new(),
                 mg: MarginOut::default(),
                 fd: Vec::new(),
+                ov: Vec::new(),
             })
             .collect(),
     );

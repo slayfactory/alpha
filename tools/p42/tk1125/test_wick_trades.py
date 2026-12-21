@@ -281,3 +281,27 @@ def test_ddm_rows_are_copied_from_the_readme_table():
         open(os.path.join(d, "ddm-j.md"), "w", encoding="utf-8").write(md)
         r = w.ddm_rows(d, "edge:32")
     assert list(r) == ["October"] and r["October"][5] == "9.68 · 12.28" and r["October"][7] == "23.52 · 27.56" and r["October"][10] == "phase 750"
+
+
+def test_overlay_of_clips_to_the_lot_window_and_checks_the_fill_against_the_engine_rows():
+    """The engine's overlays of a position, clipped to the lot's tick window: the keys, the carried arm, the limit of the fill, the centre at the fill."""
+    t_in, t_out = 10_000_000, 10_060_000
+    kt = np.arange(t_in - 400_000, t_out + 200_000, 1000, dtype=np.int64)
+    kp = 100.0 + 0.001 * np.arange(len(kt))
+    j = int(np.searchsorted(kt, t_in - 4, side="right")) - 1
+    ov = dict(kt=kt, kp=kp,
+              s=[(t_in - 900_000, "buy", "arm"), (t_in - 900_000, "sell", "arm"), (t_in - 100_000, "buy", "disarm"), (t_in - 50_000, "buy", "arm")],
+              l=[(t_in - 80_000, t_in, 99.5, "buy", 3, t_in), (t_in - 80_000, t_in + 5_000, 99.0, "buy", 4, None), (t_in - 900_000, t_in - 800_000, 98.0, "sell", 1, None)])
+    f = dict(t_in=t_in, t_out=t_out, sd=1.0, pin=99.5, rung=3, centre=float(kp[j]))
+    keys, chk = w.overlay_of(ov, f)
+    assert set(keys) == {"kalman", "signals", "limits"}
+    assert keys["kalman"][0][0] == t_in - w.BK_PRE_MS and keys["kalman"][-1][0] == t_out + w.BK_POST_MS
+    assert all(b - a == 1000 for (a, _), (b, _) in zip(keys["kalman"], keys["kalman"][1:]))
+    # both sides are armed at the window's start by a rise before it (its true time); the buy side then disarms and arms inside the window
+    assert dict(t_ms=t_in - 900_000, side="sell", kind="arm") in keys["signals"]
+    assert [x["kind"] for x in keys["signals"] if x["side"] == "buy"] == ["arm", "disarm", "arm"]
+    assert [x["rung"] for x in keys["limits"]] == [3, 4]                                  # the third order ended before the window
+    assert chk == dict(n_kalman=len(keys["kalman"]), n_signals=4, n_limits=2, fill_limit=1, centre_equals=1, armed_at_fill=1)
+    # a centre that differs from the engine's, or a limit at another price, is counted as a miss
+    _, bad = w.overlay_of(ov, dict(f, centre=f["centre"] + 1e-9, pin=99.4))
+    assert (bad["fill_limit"], bad["centre_equals"]) == (0, 0)
