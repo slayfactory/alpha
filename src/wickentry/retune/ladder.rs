@@ -966,7 +966,7 @@ fn stop_pairs(a: &LadderArgs, cells: &[Cell]) -> Result<()> {
         let (mut both, mut pos, mut big, mut only_on, mut only_off) =
             (0usize, 0usize, 0usize, 0usize, 0usize);
         let (mut ds, mut down, mut dpk, mut gs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for c in cells.iter().filter(|c| c.ax[IHS] == h) {
+        for c in cells.iter().filter(|c| c.ax[IHS].to_bits() == h.to_bits()) {
             let Some(o) = off.get(&key(c)) else {
                 continue;
             };
@@ -1033,11 +1033,13 @@ pub(crate) fn edge_label(v: f64, lv: &[f64], zero_is_off: bool) -> &'static str 
     } else {
         lo
     };
-    if v == lo {
+    // the levels and the best cell come from the same strings: the same bits
+    let same = |x: f64, y: f64| x.to_bits() == y.to_bits();
+    if same(v, lo) {
         "low edge"
-    } else if v == hi {
+    } else if same(v, hi) {
         "high edge"
-    } else if v == lo_geo {
+    } else if same(v, lo_geo) {
         "low edge of the geometric levels (0 = the stored list, a different family)"
     } else {
         "interior"
@@ -1210,7 +1212,7 @@ fn rule_table(
     ));
     // rule 5: the stop, per level, against run J's best by the rule of (2)
     for h in levels_of(cells, IHS) {
-        let b = sorted.iter().find(|c| c.ax[IHS] == h);
+        let b = sorted.iter().find(|c| c.ax[IHS].to_bits() == h.to_bits());
         match b {
             Some(c) => {
                 let t = c.band.max(j.band);
