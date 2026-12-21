@@ -16,6 +16,7 @@ use super::book::{
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
+use super::stageclock;
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
@@ -42,7 +43,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -1500,6 +1501,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
             }
         }
     });
+    stageclock::lap("marks_of");
     rows.sort_by_key(|r| r.0);
     if rows.len() != cps.len() {
         bail!(
@@ -1643,6 +1645,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
             qtext.push('\n');
         }
     }
+    stageclock::lap("marks_format");
     std::fs::write(args.out.join("marks.tsv"), text)?;
     std::fs::write(args.out.join("positions.tsv"), ptext)?;
     std::fs::write(args.out.join("endlots.tsv"), etext)?;
@@ -1650,6 +1653,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     std::fs::write(args.out.join("margin-positions.tsv"), qtext)?;
     std::fs::write(args.out.join("risk.tsv"), rtext)?;
     std::fs::write(args.out.join("risk-days.tsv"), dtext)?;
+    stageclock::lap("marks_write");
     if args.dump_fills {
         write_dump(args, plan, cps, syms)?;
     }
@@ -1899,6 +1903,7 @@ pub(super) fn write_dump(
             }
         }
     }
+    stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
@@ -1910,6 +1915,7 @@ pub(super) fn write_dump(
     std::fs::write(args.out.join("overlay-kalman.tsv"), otext.kalman)?;
     std::fs::write(args.out.join("overlay-signals.tsv"), otext.signals)?;
     std::fs::write(args.out.join("overlay-limits.tsv"), otext.limits)?;
+    stageclock::lap("dump_write");
     Ok(())
 }
 
@@ -2039,6 +2045,15 @@ fn rss_gb() -> Option<f64> {
     Some(kb / 1_048_576.0)
 }
 
+/// Nanoseconds since `t`, saturated into a u64 (the counters of the stage clock).
+fn nanos(t: Instant) -> u64 {
+    u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX)
+}
+
+fn secs(ns: u64) -> f64 {
+    f64_from_i64(i64::try_from(ns).unwrap_or(i64::MAX)) / 1e9
+}
+
 fn load_line() -> String {
     let cores = std::thread::available_parallelism().map_or(0, std::num::NonZeroUsize::get);
     let la = std::fs::read_to_string("/proc/loadavg")
@@ -2113,6 +2128,8 @@ fn run_context(
     // the coins' results enter the global sums in the rank of `order`, not in the order the threads finish (TK-1125 engine speed-up: the float sums `end_net`, `netted_net`, `sum_net` were added in finish order, so two runs
     // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in, at most a few coins ahead
     let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(order.len()));
+    let (job_ns, merge_ns) = (AtomicU64::new(0), AtomicU64::new(0));
+    stageclock::lap("ctx_load");
     eprintln!(
         "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads",
         blk.key,
@@ -2138,7 +2155,10 @@ fn run_context(
                     }
                     break;
                 };
+                let t_job = Instant::now();
                 let (cps, st) = run_coin_job(&jc, c, cid);
+                job_ns.fetch_add(nanos(t_job), Ordering::Relaxed);
+                let t_mg = Instant::now();
                 if let Ok(mut q) = ready.lock() {
                     for (cid, cps) in q.put(k, (cid, cps)) {
                         if let Ok(mut g) = global.lock() {
@@ -2146,12 +2166,20 @@ fn run_context(
                         }
                     }
                 }
+                merge_ns.fetch_add(nanos(t_mg), Ordering::Relaxed);
                 if let Ok(mut t) = total.lock() {
                     t.add(&st);
                 }
             });
         }
     });
+    stageclock::lap("coin_loop");
+    eprintln!(
+        "retune: block {}: coin jobs {:.1} thread-s, merge (lock wait included) {:.1} thread-s",
+        blk.key,
+        secs(job_ns.load(Ordering::Relaxed)),
+        secs(merge_ns.load(Ordering::Relaxed))
+    );
     if let Ok(f) = failed.lock() {
         if let Some(m) = f.as_ref() {
             bail!("{m}");
@@ -2191,6 +2219,7 @@ fn run_context(
 /// `alpha-wickentry retune run`.
 pub fn run(args: &RunArgs) -> Result<()> {
     let t_all = Instant::now();
+    stageclock::start();
     if args.marks && args.dump_pos {
         bail!("--marks and --dump-pos both write `positions.tsv`: ask for one at a time");
     }
@@ -2243,6 +2272,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
             })
             .collect(),
     );
+    stageclock::lap("setup");
     let mut ctx_json: Vec<serde_json::Value> = Vec::new();
     let mut total = JobStats::default();
     let mut n_windows = 0usize;
@@ -2264,6 +2294,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         n_windows += nw;
     }
     let compute_s = t_all.elapsed().as_secs_f64();
+    stageclock::lap("block_checks");
     let mut cps = global
         .into_inner()
         .map_err(|_| anyhow!("a worker thread panicked"))?;
@@ -2307,6 +2338,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 "cells_months_per_s".into(),
                 serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
             );
+            o.insert("stages_s".into(), stageclock::json());
         }
         std::fs::write(
             args.out.join("run.json"),
@@ -2378,6 +2410,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
             }
         }
     });
+    stageclock::lap("book_rows");
     let mut text = format!(
         "# d0={} blocks={} phases={} stage={} schema=3\n{}\n",
         args.d0,
@@ -2412,6 +2445,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
     std::fs::write(args.out.join("coin3.tsv"), c3text)?;
+    stageclock::lap("book_write");
     if args.dump_pos {
         let mut ptxt = String::from(
             "cell\tphase\tblock\tcoin\tt_in\tt_close\tusd\tnatr3_pct\tnatr24_pct\trank\n",
@@ -2463,7 +2497,10 @@ pub fn run(args: &RunArgs) -> Result<()> {
             serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
         );
         o.insert("rows".into(), serde_json::json!(n_rows));
+        stageclock::lap("finalize_files");
+        o.insert("stages_s".into(), stageclock::json());
     }
+    stageclock::print(args.threads);
     std::fs::write(
         args.out.join("run.json"),
         serde_json::to_string_pretty(&json)?,

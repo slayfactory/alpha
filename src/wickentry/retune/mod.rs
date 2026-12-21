@@ -24,6 +24,7 @@ pub mod natr;
 pub mod overlay;
 pub mod risk;
 pub mod sobol;
+pub mod stageclock;
 pub mod stages;
 pub mod volcut;
 pub mod volcut_reduce;
