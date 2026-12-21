@@ -5,7 +5,9 @@
 //! re-placed every second, so a second is the life of the order at that price) whose aggressor can trade against it (our buy: a seller hit the bid, `bm` true; our sell: a buyer lifted the ask) at a price that is ours or better for us.
 //! `M` = their notional. The orders that only the same prints can fill (the same side, our price or deeper, in one window) share them (Hall's condition, as `fillreal` counts it: the sum of our $ in the window <= the market $): the
 //! fills are granted one by one in the engine's order (price priority at one print), each one `min(wanted, cap x M - what the earlier and the known later ones of the window already hold)`. `cap` 1.0 = P (nobody fills more than traded),
-//! 0.25 = S1 (three quarters of the prints go to the queue ahead of us). The part not granted is cancelled (an entry) or stays in the position (a maker exit: it is walked on from the next second).
+//! 0.25 = S1 (three quarters of the prints go to the queue ahead of us). The part not granted is cancelled (an entry) or stays in the position (a maker exit: it is walked on from the next second; the rest of a split exit that the live
+//! centre meets already through at its re-placement leaves as a TAKER piece that is capped the same way, by the prints of its own aggressor side at its price or better, every following second until it is filled: critic F1 of
+//! `docs/research/reviews/tk1125-critic-2026-12-21-fill-cap-reading.md`).
 //! The predicate `matches_at` is the one `fillreal::matches` calls, so the measure and the engine cannot disagree. Nothing here reads the future: `M` only sets how much of an already-decided order the exchange gave.
 //!
 //! A taker exit is not capped (resting depth is not in the prints); with the cell key `fs` / `fc` it fills at the first print of its own aggressor side (`walk::exit_side_ok`), and a resting order is filled only when its own millisecond holds
@@ -102,12 +104,14 @@ pub fn ms_has_match(
     })
 }
 
-/// One resting-order fill the cap knows: its time, price (x1e8), side, the $ granted, the most its window may hold (`cap x M`) and what the window holds now.
+/// One fill the cap knows: its time, price (x1e8), side, role, the $ granted, the most its window may hold (`cap x M`) and what the window holds now.
 #[derive(Clone, Copy, Debug)]
 struct CapEv {
     t: i64,
     e8: i64,
     buy: bool,
+    /// a resting order (an entry, a maker exit piece) or a taker piece of the rest of an exit: the two roles are filled by different prints, so they are different pools
+    maker: bool,
     usd: f64,
     lim: f64,
     ours: f64,
@@ -135,21 +139,28 @@ impl CapBook {
         self.evs.retain(|e| e.t.saturating_add(LIFE_MS) > now);
     }
 
-    /// Grant a fill: `want` $ at `e8` / `buy` at time `t`, whose own window may hold `lim` $ (`cap x M`). Returns the $ granted, `0 <= g <= want`: the window of this fill (the known fills of the same side, as deep or deeper, from `t` on) and
-    /// the window of every earlier fill that the new one falls into (as deep or deeper than that fill) stay within their limits. The grant is booked.
-    pub fn grant(&mut self, t: i64, e8: i64, buy: bool, want: f64, lim: f64) -> f64 {
+    /// Grant a fill: `want` $ at `e8` / `buy` / `maker` at time `t`, whose own window may hold `lim` $ (`cap x M`). Returns the $ granted, `0 <= g <= want`: the window of this fill (the known fills of the same side and role, as deep or deeper,
+    /// from `t` on) and the window of every earlier fill that the new one falls into (as deep or deeper than that fill) stay within their limits. The grant is booked. A resting order (`maker`) and a taker order of one side are
+    /// different pools: the prints that fill the one are of the other aggressor than the prints that serve the other (`fillreal` groups them by side and role as well).
+    pub fn grant(&mut self, t: i64, e8: i64, buy: bool, maker: bool, want: f64, lim: f64) -> f64 {
         let end = t.saturating_add(LIFE_MS);
         // the known fills in this fill's window, as deep or deeper than it
         let own: f64 = self
             .evs
             .iter()
-            .filter(|e| e.buy == buy && e.t >= t && e.t < end && deeper(buy, e.e8, e8))
+            .filter(|e| {
+                e.buy == buy && e.maker == maker && e.t >= t && e.t < end && deeper(buy, e.e8, e8)
+            })
             .map(|e| e.usd)
             .sum();
         let mut g = want.min(lim - own);
         // the earlier fills whose window holds this one (this fill is as deep or deeper than theirs)
         let holds = |e: &CapEv| {
-            e.buy == buy && e.t <= t && t < e.t.saturating_add(LIFE_MS) && deeper(buy, e8, e.e8)
+            e.buy == buy
+                && e.maker == maker
+                && e.t <= t
+                && t < e.t.saturating_add(LIFE_MS)
+                && deeper(buy, e8, e.e8)
         };
         for e in self.evs.iter().filter(|e| holds(e)) {
             g = g.min(e.lim - e.ours);
@@ -162,6 +173,7 @@ impl CapBook {
             t,
             e8,
             buy,
+            maker,
             usd: g,
             lim,
             ours: g + own,

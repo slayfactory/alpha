@@ -90,19 +90,22 @@ fn the_matching_usd_counts_the_window_the_aggressor_and_the_price() {
 fn an_entry_against_45_dollars_gets_0904_of_its_lot() {
     // the LYN 17.12 entry: 500 $ of ours against 45.2 $ that traded in its second
     let mut b = CapBook::default();
-    let g = b.grant(1_000, e8(99.98), true, 500.0, 1.0 * 45.2);
+    let g = b.grant(1_000, e8(99.98), true, true, 500.0, 1.0 * 45.2);
     assert!(close(g / 500.0, 0.0904), "{g}");
     // the 25 % row: a quarter of the same prints
     let mut b = CapBook::default();
-    let g = b.grant(1_000, e8(99.98), true, 500.0, 0.25 * 45.2);
+    let g = b.grant(1_000, e8(99.98), true, true, 500.0, 0.25 * 45.2);
     assert!(close(g, 11.3));
     // nothing traded: nothing is granted
     let mut b = CapBook::default();
-    assert!(close(b.grant(1_000, e8(99.98), true, 500.0, 0.0), 0.0));
+    assert!(close(
+        b.grant(1_000, e8(99.98), true, true, 500.0, 0.0),
+        0.0
+    ));
     // plenty traded: the whole lot
     let mut b = CapBook::default();
     assert!(close(
-        b.grant(1_000, e8(99.98), true, 500.0, 5_000.0),
+        b.grant(1_000, e8(99.98), true, true, 500.0, 5_000.0),
         500.0
     ));
 }
@@ -116,7 +119,7 @@ fn seven_lots_on_one_print_share_what_traded() {
     let mut got = Vec::new();
     for (k, l) in lim.iter().enumerate() {
         let px = e8(99.98 - 0.01 * (k as f64));
-        got.push(b.grant(1_000, px, true, 500.0, *l));
+        got.push(b.grant(1_000, px, true, true, 500.0, *l));
     }
     // price priority: the shallowest takes what it can; the deeper ones find the window used
     assert!(close(got[0], 484.0), "{got:?}");
@@ -125,23 +128,41 @@ fn seven_lots_on_one_print_share_what_traded() {
     assert!(total <= 484.0 + 1e-9, "{total}");
     // the window of each earlier fill holds at most its own limit (Hall's condition)
     let mut b = CapBook::default();
-    let g1 = b.grant(1_000, e8(99.98), true, 300.0, 400.0); // 300 of 400
-    let g2 = b.grant(1_500, e8(99.97), true, 300.0, 1_000.0); // deeper, 500 ms later: the first window has 100 left
+    let g1 = b.grant(1_000, e8(99.98), true, true, 300.0, 400.0); // 300 of 400
+    let g2 = b.grant(1_500, e8(99.97), true, true, 300.0, 1_000.0); // deeper, 500 ms later: the first window has 100 left
     assert!(close(g1, 300.0) && close(g2, 100.0), "{g1} {g2}");
     // a fill after the first one's second does not share its prints
-    let g3 = b.grant(2_000, e8(99.97), true, 300.0, 1_000.0);
+    let g3 = b.grant(2_000, e8(99.97), true, true, 300.0, 1_000.0);
     assert!(close(g3, 300.0), "{g3}");
     // a shallower later fill is not inside the deeper one's window: only its own limit binds it
     let mut b = CapBook::default();
-    b.grant(1_000, e8(99.97), true, 100.0, 100.0);
-    let g = b.grant(1_200, e8(99.98), true, 500.0, 1_000.0);
+    b.grant(1_000, e8(99.97), true, true, 100.0, 100.0);
+    let g = b.grant(1_200, e8(99.98), true, true, 500.0, 1_000.0);
     assert!(close(g, 500.0), "{g}");
     // the other side is another pool
     let mut b = CapBook::default();
-    b.grant(1_000, e8(100.02), false, 100.0, 100.0);
-    assert!(close(b.grant(1_000, e8(99.98), true, 500.0, 500.0), 500.0));
+    b.grant(1_000, e8(100.02), false, true, 100.0, 100.0);
+    assert!(close(
+        b.grant(1_000, e8(99.98), true, true, 500.0, 500.0),
+        500.0
+    ));
     b.prune(10_000);
     assert!(b.is_empty());
+    // a taker piece and a resting order of one side are filled by different prints: two pools; two taker pieces of one window share
+    let mut b = CapBook::default();
+    b.grant(1_000, e8(100.02), false, true, 100.0, 100.0);
+    assert!(close(
+        b.grant(1_000, e8(100.02), false, false, 500.0, 500.0),
+        500.0
+    ));
+    assert!(close(
+        b.grant(1_200, e8(100.02), false, false, 500.0, 500.0),
+        0.0
+    ));
+    assert!(close(
+        b.grant(1_200, e8(100.02), false, true, 500.0, 500.0),
+        0.0
+    ));
 }
 
 /// A hand tape of one coin: `ns` seconds from `w0` = 0, the live centre `gc`, one buy rung (multiple 0.5, base 100, unit 0.04: the level is 99.98), armed only in the seconds `armed`.
@@ -543,4 +564,55 @@ fn the_walk_of_the_rest_starts_at_its_print_with_that_seconds_target() {
     .unwrap();
     assert_eq!((x.t[rest.kx], rest.how), (9_100, 0));
     assert!(close(rest.xp, 100.10), "{}", rest.xp);
+}
+
+/// The tape of the rest test: the entry and the first exit piece as `rows_a`, but the market runs away: the buyer's print at 8 800 ms (100.20) is above the next centre (100.10), so the rest is marketable at its re-placement (`how` 1).
+fn rows_rest() -> Vec<(i64, f64, f64, bool)> {
+    vec![
+        (3_010, 100.00, 10.0, false),
+        (5_010, 99.97, 20.0, true),
+        (5_300, 99.98, 25.2, true),
+        (5_600, 99.99, 100.0, true),
+        (5_900, 99.97, 30.0, false),
+        (6_100, 99.97, 500.0, true),
+        (8_010, 100.06, 10.0, false), // through the centre 100.05: the first piece, 10 + 5 + 7 = 22 $ of buyers at 100.05 or higher
+        (8_500, 100.07, 5.0, false),
+        (8_800, 100.20, 7.0, false),
+        (9_100, 100.15, 8.0, true), // second 9: the first seller's print, our taker sell at 100.15; the seller's $ at 100.15 or better in its second: 8 + 6
+        (9_400, 100.16, 6.0, true),
+        (9_500, 100.20, 100.0, false), // a buyer's print: no depth for a sell
+        (9_600, 100.12, 50.0, true),   // a seller's print below the piece's price: not counted
+        (10_300, 100.18, 500.0, true), // second 10: the rest is marketable again, the seller's $ cover it
+    ]
+}
+
+#[test]
+fn the_rest_that_meets_the_centre_through_is_capped_every_second_until_it_is_filled() {
+    // critic F1: the rest of a split exit that left as an uncapped taker carried 89 % / 71 % of the net; now each following second is capped by the $ that traded at its price or better
+    let x = fx(&rows_rest(), &GC, &[5]);
+    let on = run(&x, Some(1.0));
+    assert_eq!(on.len(), 1);
+    let f = &on[0];
+    let w = 45.2 / 500.0;
+    assert!(close(f.w, w), "{}", f.w);
+    // piece 1 (maker at 100.05): 22 $ of 45.23 $
+    let d1 = 22.0 / (w * 500.0 * 100.05 / 99.98);
+    // piece 2 (taker at 100.15 in second 9): 14 $ of the rest's 0.5136 x 45.2 x 100.15 / 99.98
+    let r1 = 1.0 - d1;
+    let d2 = 14.0 / (r1 * w * 500.0 * 100.15 / 99.98);
+    let r2 = r1 * (1.0 - d2);
+    // piece 3 (taker at 100.18 in second 10): 500 $ of prints, the whole rest leaves
+    assert_eq!(f.parts, 2, "{} {}", f.parts, f.how);
+    assert_eq!((f.t_out, f.how), (10_300, 1));
+    let xp = d1 * 100.05 + r1 * d2 * 100.15 + r2 * 100.18;
+    assert!(close(f.p_out, xp), "{} vs {xp}", f.p_out);
+    let n = |px: f64, fee: f64| (px - 99.98) / 99.98 * 1e4 - 1.4 - fee;
+    let net = d1 * n(100.05, 1.4) + r1 * d2 * n(100.15, 3.5) + r2 * n(100.18, 3.5);
+    assert!((f.net - net).abs() < 1e-6, "{} vs {net}", f.net);
+    // the 25 % row holds the rest to a quarter of the same prints: the rest needs more seconds, never fewer
+    let q = run(&x, Some(0.25));
+    assert!(q[0].parts >= f.parts, "{} {}", q[0].parts, f.parts);
+    // the side rules alone (no cap) keep the stored shape: the whole lot leaves at the first print through the centre
+    let s = run(&x, Some(0.0));
+    assert_eq!((s[0].parts, s[0].how, s[0].t_out), (0, 0, 8_010));
 }

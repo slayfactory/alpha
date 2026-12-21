@@ -1037,13 +1037,17 @@ pub fn gen_traced(
     )
 }
 
-/// The most pieces a lot's maker exit is split into (every piece is a later second, so the loop ends by itself; this only bounds a degenerate tape).
-const MAX_PARTS: u32 = 64;
+/// The most pieces a lot's exit is split into (every piece is a later second, so the loop ends by itself; this only bounds a degenerate tape: a rest that the prints fill a few dollars a second can take minutes, and the tape after a
+/// window's end is 600 s).
+const MAX_PARTS: u32 = 1_000;
 
-/// The maker exit of a lot under the fill cap (`fillcap`, design § 4): the exit order (the other side of the position, a limit at the live centre) is granted the $ that traded against it in the second after its print, shared with the
+/// The exit of a lot under the fill cap (`fillcap`, design § 4): the exit order (the other side of the position, a limit at the live centre) is granted the $ that traded against it in the second after its print, shared with the
 /// resting fills of the same side that only the same prints can fill; the share granted leaves at that print and the rest stays in the position and is walked on from the first print of the next second (the centre limit is re-placed
-/// every second), as a maker again or by whatever ends the lot (the stop, the signal, the target through, the end of the tape: those are taker exits and are not capped). The lot stays ONE row: `net` and `p_out` are the blend of the pieces
-/// by their shares (each piece's `net` carries the entry fee and its own exit fee), `kx` / `t_out` / `how` are the last piece's, `mfe` / `mae` the widest. Returns the exit, its shape and the number of splits.
+/// every second). The rest is capped every following second until it is filled (critic F1, `docs/research/reviews/tk1125-critic-2026-12-21-fill-cap-reading.md`): as a maker piece (`how` 0) by the prints that traded against a resting
+/// order at its price, and, when the live centre is already through at the re-placement (`how` 1: the order is marketable and leaves as a taker at the first print of its own aggressor side), by the $ those prints traded at its price or better
+/// in that second (`fillreal`'s reading of a taker exit), shared only with the other taker pieces of the same side. What is not capped: the exit of the FIRST walk when it is a taker (a target already through at the arrival, the signal,
+/// the stop: no depth in the prints), the stop and the end of the tape inside a rest. The lot stays ONE row: `net` and `p_out` are the blend of the pieces by their shares (each piece's `net` carries the entry fee and its own exit fee),
+/// `kx` / `t_out` / `how` are the last piece's, `mfe` / `mae` the widest. Returns the exit, its shape and the number of splits.
 #[allow(clippy::too_many_arguments)]
 fn cap_exit(
     sc: &Scan,
@@ -1071,14 +1075,20 @@ fn cap_exit(
         mae = mae.min(cur.mae);
         let mut done = 1.0f64;
         let tx = sc.t.get(cur.kx).copied();
-        if cur.how == 0 && parts < MAX_PARTS {
-            if let Some(tx) = tx {
-                let buy_x = sd < 0.0;
-                let want = rem * w_in * fv.lot_usd * cur.xp / entry_p;
-                let m = matching_usd(fv, sc.t, sc.p, tx, LIFE_MS, buy_x, true, cur.xp);
-                let g = led.cap.grant(tx, e8(cur.xp), buy_x, want, fv.cap * m);
-                done = if want > 0.0 { (g / want).min(1.0) } else { 1.0 };
-            }
+        // the piece's role: a maker piece rests at its limit; a rest piece that met the centre already through left as a taker (`how` 1, only after a split: the first walk's taker exit is the stored kind, uncapped)
+        let role = match cur.how {
+            0 => Some(true),
+            1 if parts > 0 => Some(false),
+            _ => None,
+        };
+        if let (Some(maker), Some(tx), true) = (role, tx, parts < MAX_PARTS) {
+            let buy_x = sd < 0.0;
+            let want = rem * w_in * fv.lot_usd * cur.xp / entry_p;
+            let m = matching_usd(fv, sc.t, sc.p, tx, LIFE_MS, buy_x, maker, cur.xp);
+            let g = led
+                .cap
+                .grant(tx, e8(cur.xp), buy_x, maker, want, fv.cap * m);
+            done = if want > 0.0 { (g / want).min(1.0) } else { 1.0 };
         }
         if done >= 1.0 - 1e-12 {
             net += rem * cur.net;
@@ -1291,7 +1301,7 @@ fn gen_core(
                 m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, true, entry_p);
                 let g = led
                     .cap
-                    .grant(te, e8(entry_p), buy, fv.lot_usd, fv.cap * m_in);
+                    .grant(te, e8(entry_p), buy, true, fv.lot_usd, fv.cap * m_in);
                 if g > 0.0 {
                     w_in = g / fv.lot_usd;
                 } else {

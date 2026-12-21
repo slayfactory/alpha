@@ -3,12 +3,14 @@
 //!
 //! Input: the dump of ONE `retune run --dump-fills --marks` pass over the cells of each registered MACD book in five rows — cell id = `k * 100000 + book cell`, `k` = 0 none, 1 `fs=1` (the side rules, no cap), 2 `fc=100` (cap = 100 % of the traded $), 3 `fc=25`, 4 `fc=100;cb=1`
 //! (the cap and the coin ban P, a label) — `fills.tsv` (its `net_usd` is the lot's weighted $), `fills-cap.tsv` (the share `w` of the lot the entry was granted, the matching $ of its fill, the pieces of its maker exit), `book.tsv`, `marks.tsv`.
-//! Output (`--out`): `books.tsv`, `coins.tsv` (LYNUSDT, AKEUSDT), `cut.tsv` (every coin of the none row or of the row, with its net $ in both and the cut), `tables.md` (top 10 coins by net $ cut per row).
+//! Output (`--out`): `books.tsv`, `coins.tsv` (LYNUSDT, AKEUSDT), `cut.tsv` (every coin of the none row or of the row, with its net $ in both and the cut), `top-lots.tsv` (the three biggest winning and losing lots of every book and row,
+//! over all coins and for LYNUSDT and AKEUSDT: the owner's «по лин самая большая прибыль и один из самых больших убытков … ake такая же хуйня какой там объём то вообще»), `tables.md` (top 10 coins by net $ cut per row, the lots).
 
 use crate::wickentry::coinban_tables::{
     col, fmt, month_ix, read_by_block, worst, BOOKS, FOCUS, ID_STEP,
 };
 use crate::wickentry::retune::book::LOT_USD;
+use crate::wickwalk::calmonth::civil_from_days;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -35,8 +37,13 @@ struct Lot {
     net: f64,
     /// the share of the lot the entry was granted (1.0 without a cap)
     w: f64,
-    /// the splits of the maker exit (0 = a whole exit, n = the lot left in n + 1 pieces)
+    /// the splits of the exit (0 = a whole exit, n = the lot left in n + 1 pieces)
     parts: u32,
+    /// the entry's time, ms; the side (+1 a long); how the lot ended; the $ that traded against its entry in its second (NaN without a cap)
+    t_in: i64,
+    sd: i64,
+    how: u32,
+    m_in: f64,
 }
 
 /// The lots of (book cell, row k).
@@ -75,7 +82,16 @@ fn read_lots(dir: &Path) -> Result<Lots> {
         col(&fh, "coin", &fp)?,
     );
     let inet = col(&fh, "net_usd", &fp)?;
-    let (iw, ip) = (col(&ch, "w", &cp)?, col(&ch, "parts", &cp)?);
+    let (it, isd, ihow) = (
+        col(&fh, "t_in_ms", &fp)?,
+        col(&fh, "sd", &fp)?,
+        col(&fh, "how", &fp)?,
+    );
+    let (iw, ip, im) = (
+        col(&ch, "w", &cp)?,
+        col(&ch, "parts", &cp)?,
+        col(&ch, "m_in_usd", &cp)?,
+    );
     let mut out: Lots = BTreeMap::new();
     let mut n = 1usize;
     loop {
@@ -111,6 +127,14 @@ fn read_lots(dir: &Path) -> Result<Lots> {
             net: at(&ff, inet)?.parse()?,
             w: at(&cf, iw)?.parse()?,
             parts: at(&cf, ip)?.parse()?,
+            t_in: at(&ff, it)?.parse()?,
+            sd: if at(&ff, isd)?.parse::<f64>()? > 0.0 {
+                1
+            } else {
+                -1
+            },
+            how: at(&ff, ihow)?.parse()?,
+            m_in: at(&cf, im)?.parse()?,
         });
     }
     Ok(out)
@@ -160,6 +184,45 @@ fn sum_of<'a>(ls: impl Iterator<Item = &'a Lot>) -> Sum {
         }
     }
     s
+}
+
+/// `MM-DD HH:MM:SS` (UTC) of an epoch ms.
+fn utc(ms: i64) -> String {
+    let (_, m, d) = civil_from_days(ms.div_euclid(86_400_000));
+    let s = ms.rem_euclid(86_400_000) / 1_000;
+    format!(
+        "{m:02}-{d:02} {:02}:{:02}:{:02}",
+        s / 3_600,
+        s % 3_600 / 60,
+        s % 60
+    )
+}
+
+/// The `n` biggest wins and the `n` biggest losses (net $ > 0 / < 0) of the lots, optionally of one coin: the biggest first, ties by the earlier entry.
+fn extremes<'a>(ls: &'a [Lot], coin: Option<&str>, n: usize) -> (Vec<&'a Lot>, Vec<&'a Lot>) {
+    let mut v: Vec<&Lot> = ls
+        .iter()
+        .filter(|l| coin.is_none_or(|c| l.coin == c))
+        .collect();
+    v.sort_by(|a, b| b.net.total_cmp(&a.net).then(a.t_in.cmp(&b.t_in)));
+    let wins = v.iter().copied().take(n).filter(|l| l.net > 0.0).collect();
+    v.sort_by(|a, b| a.net.total_cmp(&b.net).then(a.t_in.cmp(&b.t_in)));
+    let losses = v.iter().copied().take(n).filter(|l| l.net < 0.0).collect();
+    (wins, losses)
+}
+
+/// One lot as a table cell: `COIN MM-DD HH:MM:SS L|S how w net $`.
+fn lot_cell(l: &Lot) -> String {
+    format!(
+        "{} {} {} how {} w {:.2} parts {} {:+.0} $",
+        l.coin.trim_end_matches("USDT"),
+        utc(l.t_in),
+        if l.sd > 0 { "L" } else { "S" },
+        l.how,
+        l.w,
+        l.parts,
+        l.net
+    )
 }
 
 fn join<T>(v: &[T], f: impl Fn(&T) -> String, sep: &str) -> String {
@@ -314,6 +377,40 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
     }
     fs::write(a.out.join("cut.tsv"), &cut)?;
 
+    // ---- top-lots.tsv: the biggest lots of every (book, row), over all coins and for the owner's coins
+    let mut tl = String::from(
+        "book\trow\tset\tkind\trank\tcoin\tutc\tside\thow\tw\tparts\tm_in_usd\tnet_usd\n",
+    );
+    for &(cell, book) in &BOOKS {
+        for &(k, label) in &ROWS {
+            let ls = row_of(&lots, cell, k);
+            let sets: Vec<(&str, Option<&str>)> = std::iter::once(("all", None))
+                .chain(FOCUS.iter().map(|c| (*c, Some(*c))))
+                .collect();
+            for (name, coin) in sets {
+                let (wins, losses) = extremes(ls, coin, 3);
+                for (kind, v) in [("win", wins), ("loss", losses)] {
+                    for (rank, l) in v.iter().enumerate() {
+                        let _ = writeln!(
+                            tl,
+                            "{book}\t{label}\t{name}\t{kind}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\t{}\t{}",
+                            rank + 1,
+                            l.coin,
+                            utc(l.t_in),
+                            if l.sd > 0 { "long" } else { "short" },
+                            l.how,
+                            l.w,
+                            l.parts,
+                            fmt(l.m_in),
+                            fmt(l.net)
+                        );
+                    }
+                }
+            }
+        }
+    }
+    fs::write(a.out.join("top-lots.tsv"), &tl)?;
+
     // ---- tables.md
     let mut md = String::from("# Per-lot fill cap on the four MACD books (TK-1125)\n\nGenerated by `alpha-wickentry retune fill-cap-tables`; every number is read from the engine dump of one pass: 4 books x 5 rows = **20 cells tried**. `fs` = the side rules alone (no cap); `cap100` = each resting fill capped at 100 % of the $ traded on our side at our price or better (a partial fill: the unfilled part is not a drop, nothing is re-entered); `cap25` = 25 %; `cap100+P` = the cap and the coin ban P (a label, not a bar). Lots = rows with a granted share; filled $ = sum of share x 500 $; net $ is the weighted $; DD $ = the worst month (`real` = the book's `dd`, `mtm` = the marked `dd_mtm_close_usd`).\n\n");
     md.push_str("| book | row | lots | lots part-filled | lots with a split exit | filled $ | net $ | DD real $ | DD mtm $ | lots Oct / Nov / Dec | net $ Oct / Nov / Dec | net / none | filled / none |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
@@ -348,6 +445,29 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
             );
         }
     }
+    md.push_str("\n## The biggest lots (net $ of the lot, weighted by its granted share; L / S = long / short; `how` 0 the live centre, 1 a taker at a centre already through, 3 end of tape, 4 stop, 30 - 32 MACD; `parts` = splits of the exit)\n\nThree biggest wins and three biggest losses of each book, over all coins and for LYNUSDT and AKEUSDT, in the none, cap100 and cap25 rows.\n\n");
+    for &(cell, book) in &BOOKS {
+        for set in std::iter::once("all").chain(FOCUS) {
+            let coin = if set == "all" { None } else { Some(set) };
+            let _ = writeln!(
+                md,
+                "### {book} / {set}\n\n| row | wins 1 / 2 / 3 | losses 1 / 2 / 3 |\n|---|---|---|"
+            );
+            for &(k, label) in &ROWS {
+                if !matches!(label, "none" | "cap100" | "cap25") {
+                    continue;
+                }
+                let (wins, losses) = extremes(row_of(&lots, cell, k), coin, 3);
+                let _ = writeln!(
+                    md,
+                    "| {label} | {} | {} |",
+                    join(&wins, |l| lot_cell(l), " ; "),
+                    join(&losses, |l| lot_cell(l), " ; ")
+                );
+            }
+            md.push('\n');
+        }
+    }
     md.push_str("\n## Top 10 coins by net $ cut against the none row\n\ncut = net $ of the coin without a cap - with it; the total over all coins is the row's cut.\n\n");
     for CutRow {
         book,
@@ -378,4 +498,51 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
     }
     fs::write(a.out.join("tables.md"), &md)?;
     Ok(n_lots)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{extremes, lot_cell, utc, Lot};
+
+    fn lot(coin: &str, t_in: i64, net: f64) -> Lot {
+        Lot {
+            month: 0,
+            coin: coin.to_string(),
+            net,
+            w: 1.0,
+            parts: 0,
+            t_in,
+            sd: 1,
+            how: 0,
+            m_in: f64::NAN,
+        }
+    }
+
+    #[test]
+    fn the_time_is_utc_month_day_clock() {
+        assert_eq!(utc(1_790_815_648_301), "10-01 00:47:28");
+        assert_eq!(utc(0), "01-01 00:00:00");
+    }
+
+    #[test]
+    fn the_extremes_are_the_biggest_wins_and_losses_of_the_coin() {
+        let ls = vec![
+            lot("LYNUSDT", 1, 173.0),
+            lot("AAAUSDT", 2, 95.0),
+            lot("LYNUSDT", 3, -65.0),
+            lot("AAAUSDT", 4, -10.0),
+            lot("LYNUSDT", 5, 0.0),
+            lot("LYNUSDT", 6, 150.0),
+        ];
+        let (w, l) = extremes(&ls, None, 3);
+        let wn: Vec<f64> = w.iter().map(|x| x.net).collect();
+        let ln: Vec<f64> = l.iter().map(|x| x.net).collect();
+        assert_eq!(wn, vec![173.0, 150.0, 95.0]);
+        assert_eq!(ln, vec![-65.0, -10.0]);
+        let (w, l) = extremes(&ls, Some("LYNUSDT"), 3);
+        assert_eq!(w.len(), 2);
+        assert_eq!(l.len(), 1);
+        let top = w.first().map(|x| lot_cell(x)).unwrap_or_default();
+        assert_eq!(top, "LYN 01-01 00:00:00 L how 0 w 1.00 parts 0 +173 $");
+    }
 }
