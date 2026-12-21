@@ -1719,8 +1719,6 @@ pub(super) fn write_dump(
     cps: &mut [CpData],
     syms: &[String],
 ) -> Result<()> {
-    let nph = args.phases.len().max(1);
-    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
@@ -1735,195 +1733,37 @@ pub(super) fn write_dump(
     }
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
-    for (cpi, g) in cps.iter_mut().enumerate() {
-        let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
-        let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
-        g.fd.sort_by(|a, b| {
-            (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
-        });
-        let fd = &g.fd;
-        let mut spans: Vec<(usize, usize)> = Vec::new();
-        let mut lo = 0usize;
-        for i in 1..=fd.len() {
-            let same = match (fd.get(i), fd.get(lo)) {
-                (Some(a), Some(b)) => (a.job, a.coin, a.pos) == (b.job, b.coin, b.pos),
-                _ => false,
-            };
-            if !same {
-                if i > lo {
-                    spans.push((lo, i));
+    // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
+    let todo = Mutex::new(cps.iter_mut().enumerate());
+    let mut cells: Vec<(usize, CellDump)> = Vec::new();
+    std::thread::scope(|s| {
+        let mut handles = Vec::new();
+        for _ in 0..args.threads.max(1) {
+            handles.push(s.spawn(|| {
+                let mut out = Vec::new();
+                loop {
+                    let item = todo.lock().ok().and_then(|mut it| it.next());
+                    let Some((cpi, g)) = item else { break };
+                    out.push((cpi, dump_cell(args, plan, cpi, g, syms, want_shape)));
                 }
-                lo = i;
+                out
+            }));
+        }
+        for h in handles {
+            if let Ok(v) = h.join() {
+                cells.extend(v);
             }
         }
-        let t_open_of = |s: &(usize, usize)| {
-            fd.get(s.0..s.1)
-                .unwrap_or_default()
-                .iter()
-                .map(|d| d.f.t_in)
-                .min()
-                .unwrap_or(0)
-        };
-        spans.sort_by_key(|s| {
-            let k = fd.get(s.0);
-            (
-                t_open_of(s),
-                k.map_or(0, |d| d.coin),
-                k.map_or(0, |d| d.job),
-                k.map_or(0, |d| d.pos),
-            )
-        });
-        // the overlay stretches of the window runs, by the key `DumpLot` carries
-        let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
-        for (i, o) in g.ov.iter().enumerate() {
-            ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
-        }
-        // the MACD series of the positions (`--dump-bars`), by the key `DumpLot` carries
-        let mut bx: HashMap<(usize, u16, u32), Vec<usize>> = HashMap::new();
-        for (i, b) in g.fb.iter().enumerate() {
-            bx.entry((b.job, b.coin, b.pos)).or_default().push(i);
-        }
-        let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
-            g.mg.pos
-                .iter()
-                .map(|p| ((p.coin, p.job, p.pos), p))
-                .collect();
-        for (k, s) in spans.iter().enumerate() {
-            let ep = k + 1;
-            let lots = fd.get(s.0..s.1).unwrap_or_default();
-            let Some(first) = lots.first() else { continue };
-            let side = first.f.sd;
-            let same: Vec<&DumpLot> = lots
-                .iter()
-                .filter(|d| d.f.sd.to_bits() == side.to_bits())
-                .collect();
-            let n_same = f64_from_usize(same.len().max(1));
-            let avg_in = same.iter().map(|d| d.f.p_in).sum::<f64>() / n_same;
-            let avg_out = same.iter().map(|d| d.f.p_out).sum::<f64>() / n_same;
-            let net: f64 = lots.iter().map(|d| lot_usd(&d.f)).sum();
-            let n_end = lots.iter().filter(|d| d.f.how == 3).count();
-            let last_how = lots.iter().max_by_key(|d| d.f.t_out).map_or(0, |d| d.f.how);
-            let t_close = lots.iter().map(|d| d.f.t_out).max().unwrap_or(0);
-            let key = (first.coin, first.job, first.pos);
-            let block_close = args
-                .blocks
-                .iter()
-                .find(|b| t_close >= b.t_lo() && t_close < b.t_hi())
-                .map_or("", |b| b.key.as_str());
-            let job_key = args.blocks.get(first.job).map_or("?", |b| b.key.as_str());
-            let _ = write!(
-                ptext,
-                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{t_close}\t{}\t{}\t{}\t{avg_in}\t{avg_out}\t{net}\t{n_end}\t{last_how}\t{block_close}\t",
-                name(first.coin),
-                if side > 0.0 { "long" } else { "short" },
-                t_open_of(s),
-                lots.len(),
-                same.len(),
-                max_open(lots, side),
-            );
-            match lab.get(&key) {
-                Some(p) => {
-                    let _ = write!(ptext, "1\t{}", 100.0 * p.worst_move);
-                    for l in p.liq {
-                        match l {
-                            Some(v) => {
-                                let _ = write!(ptext, "\t{v}");
-                            }
-                            None => ptext.push('\t'),
-                        }
-                    }
-                }
-                None => ptext.push_str("0\t\t\t\t\t\t\t"),
-            }
-            ptext.push('\n');
-            // the overlays of the position: the stretch each lot was walked in, in the order of the entries
-            let mut by_in: Vec<&DumpLot> = lots.iter().collect();
-            by_in.sort_by_key(|d| (d.f.t_in, d.f.ie));
-            let mut chain_ix: Vec<(usize, i64)> = Vec::new();
-            for d in by_in {
-                let part = ovx.get(&(d.job, d.coin, d.win_d)).and_then(|v| {
-                    v.iter().copied().find(|&i| {
-                        g.ov.get(i).is_some_and(|o| {
-                            let (lo, hi) = o.span_ms();
-                            d.f.t_in >= lo && d.f.t_in <= hi
-                        })
-                    })
-                });
-                if let Some(i) = part {
-                    if !chain_ix.iter().any(|c| c.0 == i) {
-                        chain_ix.push((i, d.f.t_in));
-                    }
-                }
-            }
-            let chain: Vec<(&WinOv, i64)> = chain_ix
-                .iter()
-                .filter_map(|&(i, t)| g.ov.get(i).map(|o| (o, t)))
-                .collect();
-            if !chain.is_empty() {
-                let t_lo = lots.iter().map(|d| d.f.t_in).min().unwrap_or(0) - PRE_S * 1000;
-                otext.position(
-                    &format!("{id}\t{ph}\t{ep}"),
-                    &chain,
-                    (t_lo, t_close + POST_S * 1000),
-                );
-            }
-            if let Some(ix) = bx.get(&(first.job, first.coin, first.pos)) {
-                let prefix = format!(
-                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}",
-                    name(first.coin),
-                    first.pos
-                );
-                let mut ix = ix.clone();
-                ix.sort_by_key(|&i| g.fb.get(i).map_or(0, |b| b.bar0_ms));
-                for i in ix {
-                    if let Some(b) = g.fb.get(i) {
-                        barsdump::line(&prefix, b, &mut btext);
-                    }
-                }
-            }
-            for (li, d) in lots.iter().enumerate() {
-                let f = &d.f;
-                let _ = writeln!(
-                    ftext,
-                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    name(d.coin),
-                    d.pos,
-                    li + 1,
-                    f.sd,
-                    f.rung,
-                    f.ie,
-                    d.win_d,
-                    f.t_in,
-                    f.p_in,
-                    f.level,
-                    f.centre,
-                    f.t_out,
-                    f.p_out,
-                    f.how,
-                    f.net,
-                    lot_usd(f),
-                    f.mfe,
-                    f.mae
-                );
-                if want_shape {
-                    let _ = write!(
-                        stext,
-                        "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t",
-                        name(d.coin),
-                        d.pos,
-                        li + 1,
-                        f.sd,
-                        f.t_in,
-                        f.t_out,
-                        f.p_out,
-                        f.how,
-                        f.net
-                    );
-                    f.shape.tsv(&mut stext);
-                    stext.push('\n');
-                }
-            }
-        }
+    });
+    cells.sort_by_key(|c| c.0);
+    for (_, c) in &cells {
+        ftext.push_str(&c.fills);
+        ptext.push_str(&c.pos);
+        stext.push_str(&c.shape);
+        btext.push_str(&c.bars);
+        otext.kalman.push_str(&c.ov.kalman);
+        otext.signals.push_str(&c.ov.signals);
+        otext.limits.push_str(&c.ov.limits);
     }
     stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
@@ -1939,6 +1779,227 @@ pub(super) fn write_dump(
     std::fs::write(args.out.join("overlay-limits.tsv"), otext.limits)?;
     stageclock::lap("dump_write");
     Ok(())
+}
+
+/// The text one (cell, phase) adds to each file of the dump (no header), in the order of its positions.
+#[derive(Default)]
+struct CellDump {
+    fills: String,
+    pos: String,
+    shape: String,
+    bars: String,
+    ov: OverlayText,
+}
+
+/// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
+fn dump_cell(
+    args: &RunArgs,
+    plan: &Plan,
+    cpi: usize,
+    g: &mut CpData,
+    syms: &[String],
+    want_shape: bool,
+) -> CellDump {
+    let nph = args.phases.len().max(1);
+    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
+    let (mut ftext, mut ptext, mut stext) = (String::new(), String::new(), String::new());
+    let mut otext = OverlayText::default();
+    let mut btext = String::new();
+    let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+    let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+    g.fd.sort_by(|a, b| {
+        (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
+    });
+    let fd = &g.fd;
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut lo = 0usize;
+    for i in 1..=fd.len() {
+        let same = match (fd.get(i), fd.get(lo)) {
+            (Some(a), Some(b)) => (a.job, a.coin, a.pos) == (b.job, b.coin, b.pos),
+            _ => false,
+        };
+        if !same {
+            if i > lo {
+                spans.push((lo, i));
+            }
+            lo = i;
+        }
+    }
+    let t_open_of = |s: &(usize, usize)| {
+        fd.get(s.0..s.1)
+            .unwrap_or_default()
+            .iter()
+            .map(|d| d.f.t_in)
+            .min()
+            .unwrap_or(0)
+    };
+    spans.sort_by_key(|s| {
+        let k = fd.get(s.0);
+        (
+            t_open_of(s),
+            k.map_or(0, |d| d.coin),
+            k.map_or(0, |d| d.job),
+            k.map_or(0, |d| d.pos),
+        )
+    });
+    // the overlay stretches of the window runs, by the key `DumpLot` carries
+    let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
+    for (i, o) in g.ov.iter().enumerate() {
+        ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
+    }
+    // the MACD series of the positions (`--dump-bars`), by the key `DumpLot` carries
+    let mut bx: HashMap<(usize, u16, u32), Vec<usize>> = HashMap::new();
+    for (i, b) in g.fb.iter().enumerate() {
+        bx.entry((b.job, b.coin, b.pos)).or_default().push(i);
+    }
+    let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
+        g.mg.pos
+            .iter()
+            .map(|p| ((p.coin, p.job, p.pos), p))
+            .collect();
+    for (k, s) in spans.iter().enumerate() {
+        let ep = k + 1;
+        let lots = fd.get(s.0..s.1).unwrap_or_default();
+        let Some(first) = lots.first() else { continue };
+        let side = first.f.sd;
+        let same: Vec<&DumpLot> = lots
+            .iter()
+            .filter(|d| d.f.sd.to_bits() == side.to_bits())
+            .collect();
+        let n_same = f64_from_usize(same.len().max(1));
+        let avg_in = same.iter().map(|d| d.f.p_in).sum::<f64>() / n_same;
+        let avg_out = same.iter().map(|d| d.f.p_out).sum::<f64>() / n_same;
+        let net: f64 = lots.iter().map(|d| lot_usd(&d.f)).sum();
+        let n_end = lots.iter().filter(|d| d.f.how == 3).count();
+        let last_how = lots.iter().max_by_key(|d| d.f.t_out).map_or(0, |d| d.f.how);
+        let t_close = lots.iter().map(|d| d.f.t_out).max().unwrap_or(0);
+        let key = (first.coin, first.job, first.pos);
+        let block_close = args
+            .blocks
+            .iter()
+            .find(|b| t_close >= b.t_lo() && t_close < b.t_hi())
+            .map_or("", |b| b.key.as_str());
+        let job_key = args.blocks.get(first.job).map_or("?", |b| b.key.as_str());
+        let _ = write!(
+            ptext,
+            "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{t_close}\t{}\t{}\t{}\t{avg_in}\t{avg_out}\t{net}\t{n_end}\t{last_how}\t{block_close}\t",
+            name(first.coin),
+            if side > 0.0 { "long" } else { "short" },
+            t_open_of(s),
+            lots.len(),
+            same.len(),
+            max_open(lots, side),
+        );
+        match lab.get(&key) {
+            Some(p) => {
+                let _ = write!(ptext, "1\t{}", 100.0 * p.worst_move);
+                for l in p.liq {
+                    match l {
+                        Some(v) => {
+                            let _ = write!(ptext, "\t{v}");
+                        }
+                        None => ptext.push('\t'),
+                    }
+                }
+            }
+            None => ptext.push_str("0\t\t\t\t\t\t\t"),
+        }
+        ptext.push('\n');
+        // the overlays of the position: the stretch each lot was walked in, in the order of the entries
+        let mut by_in: Vec<&DumpLot> = lots.iter().collect();
+        by_in.sort_by_key(|d| (d.f.t_in, d.f.ie));
+        let mut chain_ix: Vec<(usize, i64)> = Vec::new();
+        for d in by_in {
+            let part = ovx.get(&(d.job, d.coin, d.win_d)).and_then(|v| {
+                v.iter().copied().find(|&i| {
+                    g.ov.get(i).is_some_and(|o| {
+                        let (lo, hi) = o.span_ms();
+                        d.f.t_in >= lo && d.f.t_in <= hi
+                    })
+                })
+            });
+            if let Some(i) = part {
+                if !chain_ix.iter().any(|c| c.0 == i) {
+                    chain_ix.push((i, d.f.t_in));
+                }
+            }
+        }
+        let chain: Vec<(&WinOv, i64)> = chain_ix
+            .iter()
+            .filter_map(|&(i, t)| g.ov.get(i).map(|o| (o, t)))
+            .collect();
+        if !chain.is_empty() {
+            let t_lo = lots.iter().map(|d| d.f.t_in).min().unwrap_or(0) - PRE_S * 1000;
+            otext.position(
+                &format!("{id}\t{ph}\t{ep}"),
+                &chain,
+                (t_lo, t_close + POST_S * 1000),
+            );
+        }
+        if let Some(ix) = bx.get(&(first.job, first.coin, first.pos)) {
+            let prefix = format!(
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}",
+                name(first.coin),
+                first.pos
+            );
+            let mut ix = ix.clone();
+            ix.sort_by_key(|&i| g.fb.get(i).map_or(0, |b| b.bar0_ms));
+            for i in ix {
+                if let Some(b) = g.fb.get(i) {
+                    barsdump::line(&prefix, b, &mut btext);
+                }
+            }
+        }
+        for (li, d) in lots.iter().enumerate() {
+            let f = &d.f;
+            let _ = writeln!(
+                ftext,
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                name(d.coin),
+                d.pos,
+                li + 1,
+                f.sd,
+                f.rung,
+                f.ie,
+                d.win_d,
+                f.t_in,
+                f.p_in,
+                f.level,
+                f.centre,
+                f.t_out,
+                f.p_out,
+                f.how,
+                f.net,
+                lot_usd(f),
+                f.mfe,
+                f.mae
+            );
+            if want_shape {
+                let _ = write!(
+                    stext,
+                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t",
+                    name(d.coin),
+                    d.pos,
+                    li + 1,
+                    f.sd,
+                    f.t_in,
+                    f.t_out,
+                    f.p_out,
+                    f.how,
+                    f.net
+                );
+                f.shape.tsv(&mut stext);
+                stext.push('\n');
+            }
+        }
+    }
+    CellDump {
+        fills: ftext,
+        pos: ptext,
+        shape: stext,
+        bars: btext,
+        ov: otext,
+    }
 }
 
 const MARGIN_POS_HEAD: &str = "cell\tphase\tblock\tcoin\tside\tt_open_gmt4\tt_close_gmt4\tlots\tnotional_max_usd\tworst_move_pct\tt_worst_gmt4\tnet_usd\texit_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
