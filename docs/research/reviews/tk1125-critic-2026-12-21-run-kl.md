@@ -6,6 +6,10 @@ Critic, 21.12.2026. Read: branch `t3/tk1125-run-l-2` @ c702ead2c — `kb/task/TK
 
 **Speed first:** this review ran nothing. The runs: engine K 2 572.6 s = 0.860 s per cell, L 359.9 s = 0.733 s per cell (CPU 93.1 % of 8 threads). Run M below at ≈ 260 cells ≈ 190 s engine (модель: 0.733 s × 260).
 
+**False positive:** «run L improves on run K» — 2 of 313 eligible cells clear the phase band 4.26; on S_own the gain is +0.99 (66.97 vs 65.98) and +4.05 < bar 4.73 for 373: a likely false positive of rule 2 (Q1).
+**False negative:** the impulse stop — 0 of 1 994 stop cells eligible by construction (stop inside the ladder, Q3), and the `lr` 1.1 cells (S 71 – 81) dropped by bar (e) with no notional-binding cap tried: two possible real effects the runs could not see.
+**Drop basis:** 7 conditions (rejecting (a), (e), (p); labels (b), (c), (d), (h)), 0 checked as detectors, 4 only label. Bar (e) is a capital limit (D0 = 10 000 $), not a detector; (a) and (p) were not checked against a known-good set either. (d) and (h) flag 491 of 491 cells in run L, so as labels they carry no information there.
+
 ## Definitions the reading rests on (SPEC / README)
 
 - S = median over the 4 grid phases (+0 / 250 / 500 / 750 ms) of the minimum month % of D0 per 30 days, minus ½ the phase band. The «band» = min … max over the 4 phases of ONE cell: it measures the 250-ms phase jitter only, not cell-to-cell or month sampling noise, and carries no best-of-N term.
