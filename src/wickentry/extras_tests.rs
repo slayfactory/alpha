@@ -289,6 +289,7 @@ fn net_one_position_equals_the_onepos_walker_row_by_row() {
             nth: 0,
             share: 0.0,
             nsame: 0,
+            shape: super::macd::Shape::NONE,
         });
         wf.push(WFill {
             sd,
@@ -370,6 +371,28 @@ fn spacing_and_stop_keys_parse_validate_and_print_back() {
     }
     // lr = 0 and ihs = 0 are the stored values
     assert_eq!(parse_base(&format!("{plain};lr=0;ihs=0")).unwrap(), b);
+}
+
+/// TK-1125 run K: the impulse-extreme stop `ihs` and the MACD exit `mx` are refused together (the MACD exit overrides the stop exits); each alone, and `ihs=0` with `mx`, still parse.
+#[test]
+fn the_impulse_stop_and_the_macd_exit_are_refused_together() {
+    let plain = "r2:120:2.5:a0.275@2:10:1:1:2880:0;np=1;kg=0.035;cl=2;nw=1800;sf=0.0004;taux=228.57142857142856;topn=25;rg=1.75;dmax=0;ls=0.25;lk=2;ln=10";
+    for mx in ["mx=1", "mx=2"] {
+        let err = parse_base(&format!("{plain};ihs=0.1;{mx}"))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("ihs") && err.contains("MACD"), "{mx}: {err}");
+        // the order of the keys does not matter
+        assert!(
+            parse_base(&format!("{plain};{mx};ihs=0.2")).is_err(),
+            "{mx}"
+        );
+        // ihs = 0 is off: no conflict
+        assert!(parse_base(&format!("{plain};{mx};ihs=0")).is_ok(), "{mx}");
+        assert!(parse_base(&format!("{plain};{mx}")).is_ok(), "{mx}");
+    }
+    assert!(parse_base(&format!("{plain};mx=0;ihs=0.1")).is_ok());
+    assert!(parse_base(&format!("{plain};ihs=0.1")).is_ok());
 }
 
 /// The geometric ladder starts at the stored multiple of rung `lk`, multiplies by `lr` per rung, takes `ln` rungs and scales by `ls`.

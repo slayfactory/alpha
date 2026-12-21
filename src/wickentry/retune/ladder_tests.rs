@@ -1,7 +1,7 @@
 //! Tests of the run K tables (`ladder.rs`): S recomputed from the book against the reducer's, the axes read from the base strings, the stop against its own twin, the distinct books, the rule labels, the equality of
 //! re-run cells column by column, the lots per rung and the stop exits of a dump pass, the speed columns.
 
-use super::ladder::{cmd_ladder_tables, LadderArgs};
+use super::ladder::{cmd_ladder_tables, edge_label, LadderArgs};
 use std::path::{Path, PathBuf};
 
 fn tmp(tag: &str) -> PathBuf {
@@ -275,5 +275,22 @@ fn the_dump_pass_counts_lots_per_rung_and_the_stop_exits() {
     assert_eq!(
         v(&sp[1]),
         ["engine", "200.0", "400", "2.000", "0.5000", "1000.0", "62.5", "0.6722", "0.74"]
+    );
+}
+
+/// Run K: `lr` 0 is the stored list, so the lowest positive ratio is the edge of the geometric levels (not «interior»); every other axis keeps the plain rule.
+#[test]
+fn the_lowest_geometric_ratio_is_an_edge_not_interior() {
+    let lr = [0.0, 1.25, 1.4, 1.6, 2.0];
+    assert_eq!(edge_label(0.0, &lr, true), "low edge");
+    assert!(edge_label(1.25, &lr, true).starts_with("low edge of the geometric levels"));
+    assert_eq!(edge_label(1.4, &lr, true), "interior");
+    assert_eq!(edge_label(2.0, &lr, true), "high edge");
+    // an axis where 0 is a plain level: 0.1 is interior
+    assert_eq!(edge_label(0.1, &[0.0, 0.1, 0.2], false), "interior");
+    // the stop axis of the fixture: 0.2 the highest, 0.1 interior
+    assert_eq!(
+        edge_label(0.15, &[0.15, 0.2, 0.225, 0.25], false),
+        "low edge"
     );
 }

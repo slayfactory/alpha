@@ -15,6 +15,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
+use super::macd::{ExitKind, MacdCfg, MacdMode, RULE_G, RULE_R, RULE_T};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -122,6 +123,8 @@ pub struct Extras {
     /// TK-1125 run K, the impulse-extreme stop in % of the price: a position is closed (taker, at the print) when the price trades `ihs` % beyond the extreme its rung was measured from (the running low of a buy ladder, the running high of a sell ladder, `lbase` at
     /// the decision second of the fill); a rung at or beyond its own stop is not placed. 0 = off (the stored engines)
     pub ihs: f64,
+    /// TK-1125 MACD exit (`wickentry::macd`; owner «давай внедрять выход по макди с периодом макди 0.25»): `mx` 0 off / 1 MACD only / 2 MACD or take, `mr` rule R / G / RG, `mf` `ms` `mg` the periods (default 2 / 39 / 15), `mb` bars skipped after the entry bar. Off = the stored exits.
+    pub macd: MacdCfg,
 }
 
 impl Extras {
@@ -140,6 +143,7 @@ impl Extras {
         nsrc: 3,
         lr: 0.0,
         ihs: 0.0,
+        macd: MacdCfg::OFF,
     };
 
     /// Whether the cell cuts seconds by the coin's NATR.
@@ -273,8 +277,56 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     bail!("extras ihs: % of the price beyond the impulse extreme, in [0, 100); 0 = off");
                 }
             }
+            "mx" => {
+                ex.macd.mode = match v {
+                    "0" => MacdMode::Off,
+                    "1" => MacdMode::Only,
+                    "2" => MacdMode::OrTake,
+                    _ => bail!("extras mx: 0 off, 1 the MACD exit replaces the take, 2 the MACD exit or the take"),
+                }
+            }
+            "mr" => {
+                let mut rule = 0u8;
+                for ch in v.chars() {
+                    rule |= match ch {
+                        'R' => RULE_R,
+                        'G' => RULE_G,
+                        'T' => RULE_T,
+                        _ => bail!("extras mr: letters R, G, T (a union: RG, RT, GT, RGT)"),
+                    };
+                }
+                if rule == 0 {
+                    bail!("extras mr: R, G, T or a union");
+                }
+                ex.macd.rule = rule;
+            }
+            "mk" => {
+                ex.macd.kind = match v {
+                    "m" => ExitKind::Macd,
+                    "t" => ExitKind::Timer,
+                    "d" => ExitKind::Low,
+                    "p" => ExitKind::Target,
+                    _ => bail!("extras mk: m MACD, t timer, d first lower close, p fixed target"),
+                }
+            }
+            "mo" => ex.macd.off_ms = v.parse()?,
+            "mn" => ex.macd.timer_k = v.parse()?,
+            "mp" => ex.macd.tgt_pct = v.parse()?,
+            "ml" => ex.macd.lat_ms = v.parse()?,
+            "mt" => ex.macd.slip = v.parse()?,
+            "mi" => {
+                ex.macd.intrabar = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras mi: 0 on the closed bars, 1 on every print (the forming bar's provisional close)"),
+                }
+            }
+            "mf" => ex.macd.fast = v.parse()?,
+            "ms" => ex.macd.slow = v.parse()?,
+            "mg" => ex.macd.sig = v.parse()?,
+            "mb" => ex.macd.skip = v.parse()?,
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
             ),
         }
     }
@@ -289,6 +341,29 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     if ex.nlo > 0.0 && ex.nhi > 0.0 && ex.nlo >= ex.nhi {
         bail!("extras nlo / nhi: the lower bound must be below the upper");
+    }
+    // the MACD exit replaces the stop exits of a position (`wickentry::macd`), so a stop key beside it would be read as armed and never act
+    if ex.ihs > 0.0 && ex.macd.mode != MacdMode::Off {
+        bail!("extras ihs / mx: the impulse-extreme stop (ihs > 0) cannot be combined with the MACD exit (mx = 1 or 2): the MACD exit overrides the stop exits");
+    }
+    let m = &ex.macd;
+    if m.fast < 1 || m.fast >= m.slow || m.sig < 1 || m.slow > 2000 || m.sig > 2000 || m.skip > 1000
+    {
+        bail!(
+            "extras mf / ms / mg / mb: 1 <= fast < slow <= 2000, 1 <= signal <= 2000, skip <= 1000"
+        );
+    }
+    if m.intrabar && m.kind != ExitKind::Macd {
+        bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
+    }
+    if !(0..250).contains(&m.off_ms)
+        || m.timer_k > 100_000
+        || !m.tgt_pct.is_finite()
+        || m.tgt_pct <= 0.0
+        || !(-1..=10_000).contains(&m.lat_ms)
+        || m.slip > 100
+    {
+        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < 250 ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
     }
     if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
         bail!(
@@ -354,6 +429,57 @@ fn extras_suffix(e: &Extras) -> String {
     if e.ihs.to_bits() != l.ihs.to_bits() {
         s.push_str(&format!(";ihs={}", e.ihs));
     }
+    let (m, lm) = (&e.macd, &l.macd);
+    if m.mode != lm.mode {
+        let v = match m.mode {
+            MacdMode::Off => 0,
+            MacdMode::Only => 1,
+            MacdMode::OrTake => 2,
+        };
+        s.push_str(&format!(";mx={v}"));
+    }
+    if m.rule != lm.rule {
+        s.push_str(&format!(";mr={}", m.rule_name()));
+    }
+    if m.fast != lm.fast {
+        s.push_str(&format!(";mf={}", m.fast));
+    }
+    if m.slow != lm.slow {
+        s.push_str(&format!(";ms={}", m.slow));
+    }
+    if m.sig != lm.sig {
+        s.push_str(&format!(";mg={}", m.sig));
+    }
+    if m.skip != lm.skip {
+        s.push_str(&format!(";mb={}", m.skip));
+    }
+    if m.kind != lm.kind {
+        let v = match m.kind {
+            ExitKind::Macd => "m",
+            ExitKind::Timer => "t",
+            ExitKind::Low => "d",
+            ExitKind::Target => "p",
+        };
+        s.push_str(&format!(";mk={v}"));
+    }
+    if m.off_ms != lm.off_ms {
+        s.push_str(&format!(";mo={}", m.off_ms));
+    }
+    if m.timer_k != lm.timer_k {
+        s.push_str(&format!(";mn={}", m.timer_k));
+    }
+    if m.tgt_pct.to_bits() != lm.tgt_pct.to_bits() {
+        s.push_str(&format!(";mp={}", m.tgt_pct));
+    }
+    if m.lat_ms != lm.lat_ms {
+        s.push_str(&format!(";ml={}", m.lat_ms));
+    }
+    if m.slip != lm.slip {
+        s.push_str(&format!(";mt={}", m.slip));
+    }
+    if m.intrabar != lm.intrabar {
+        s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
+    }
     s
 }
 
@@ -392,6 +518,9 @@ pub fn parse_plain_base(s: &str) -> Result<Base> {
     let e = b.extras();
     if e.natr_cut() || e.nsrc != Extras::LIVE.nsrc {
         bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
+    }
+    if e.macd != Extras::LIVE.macd {
+        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mn / mp / ml / mt / mi) is read by `retune run` only");
     }
     Ok(b)
 }
@@ -1055,6 +1184,7 @@ pub fn run_phase_ext(
                 cap_mode: *cap_mode,
                 reentry: *reentry,
                 lad: &lad_v,
+                macd: MacdCfg::OFF,
             },
             Base::R2 {
                 cap_n,
@@ -1069,6 +1199,7 @@ pub fn run_phase_ext(
                 cap_mode: *cap_mode,
                 reentry: *reentry,
                 lad: &lad_v,
+                macd: MacdCfg::OFF,
             },
             Base::G2(_) | Base::Ex(_) => Params {
                 share_min: 0.0,
@@ -1078,6 +1209,7 @@ pub fn run_phase_ext(
                 cap_mode: 1,
                 reentry: false,
                 lad: &lad_v,
+                macd: MacdCfg::OFF,
             },
         };
         if !sc.lens_match() {

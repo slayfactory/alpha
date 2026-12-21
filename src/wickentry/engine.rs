@@ -8,6 +8,7 @@
 
 use super::drops::Drops;
 use super::filter::tick_round;
+use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
 use super::scan::{sec_of, Entry, Scan};
 use super::walk::{walk_centre_stop, Exit, MK};
 use std::collections::HashMap;
@@ -89,6 +90,8 @@ pub struct Params<'a> {
     pub reentry: bool,
     /// the ladder multiples of the burst unit
     pub lad: &'a [f64],
+    /// the MACD exit (`macd.rs`); `MacdCfg::OFF` = the stored exits
+    pub macd: MacdCfg,
 }
 
 /// One accepted fill with its base exit (the columns of `gen_r3`'s `out` row, plus the exit price).
@@ -115,6 +118,8 @@ pub struct Fill {
     pub nth: u32,
     pub share: f64,
     pub nsame: u32,
+    /// the histogram's shape over the lot's life (`Shape::NONE` unless the MACD exit is on and the exit is the lot's own)
+    pub shape: Shape,
 }
 
 /// Refusal counters (target guard, gate, one price, cap).
@@ -285,6 +290,7 @@ pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
             g.net = side * (xp - g.p_in) / g.p_in * 1e4 - MK - MK;
             g.mfe = mfe;
             g.mae = mae;
+            g.shape = Shape::NONE; // the exit is the opposite fill's now, the shape was measured to another one
         }
         let (mfe, mae) = excursion(t, p, lat, f.ie, f.sd, f.p_in, k);
         if let Some(g) = fills.get_mut(i) {
@@ -295,6 +301,7 @@ pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
             g.net = 0.0;
             g.mfe = mfe;
             g.mae = mae;
+            g.shape = Shape::NONE;
         }
     }
 }
@@ -565,6 +572,24 @@ fn gen_core(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x, stop,
             ),
         };
+        // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
+        let (walked, shape) = if prm.macd.on() {
+            let pos = PosIn {
+                t: sc.t,
+                p: sc.p,
+                ie,
+                entry_p,
+                sd,
+                lat: sc.lat,
+                tick: sc.tick,
+            };
+            match macd_exit(&pos, &prm.macd, walked) {
+                Some((x, s)) => (Some(x), s),
+                None => (None, Shape::NONE),
+            }
+        } else {
+            (walked, Shape::NONE)
+        };
         let Some(x) = walked else {
             cnt.noexit += 1;
             slot.entry = None;
@@ -615,6 +640,7 @@ fn gen_core(
             nth: slot.nth,
             share,
             nsame,
+            shape,
         });
         cnt.acc += 1;
         led.push(t_out, entry_p, sdi == 1);
@@ -627,7 +653,7 @@ fn gen_core(
                 end: SegEnd::Fill,
             });
         }
-        if prm.reentry && x.how == 0 {
+        if prm.reentry && (x.how == 0 || is_signal_how(x.how)) {
             slot.nth += 1;
             slot.entry = sc.entry_cnt(x.kx + 1, i1, sdi, r, sd, d, cnt);
             slot.from = x.kx + 1;

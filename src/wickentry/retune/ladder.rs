@@ -1022,6 +1022,28 @@ fn stop_pairs(a: &LadderArgs, cells: &[Cell]) -> Result<()> {
     )
 }
 
+/// Where a level sits in the sorted levels of its axis. With `zero_is_off` (the spacing `lr`: 0 = the stored list, not a ratio) the lowest POSITIVE level is the edge of the geometric levels, not an interior point.
+pub(crate) fn edge_label(v: f64, lv: &[f64], zero_is_off: bool) -> &'static str {
+    let (lo, hi) = (
+        lv.first().copied().unwrap_or(f64::NAN),
+        lv.last().copied().unwrap_or(f64::NAN),
+    );
+    let lo_geo = if zero_is_off {
+        lv.iter().copied().find(|x| *x > 0.0).unwrap_or(lo)
+    } else {
+        lo
+    };
+    if v == lo {
+        "low edge"
+    } else if v == hi {
+        "high edge"
+    } else if v == lo_geo {
+        "low edge of the geometric levels (0 = the stored list, a different family)"
+    } else {
+        "interior"
+    }
+}
+
 fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
     let mut rows: Vec<Vec<String>> = Vec::new();
     for (ai, name) in AXES.iter().enumerate() {
@@ -1031,13 +1053,7 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
             lv.first().copied().unwrap_or(f64::NAN),
             lv.last().copied().unwrap_or(f64::NAN),
         );
-        let at = if v == lo {
-            "low edge"
-        } else if v == hi {
-            "high edge"
-        } else {
-            "interior"
-        };
+        let at = edge_label(v, &lv, *name == "lr");
         let mut nb: Vec<&Cell> = cells
             .iter()
             .filter(|c| {
