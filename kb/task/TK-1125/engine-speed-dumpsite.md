@@ -35,11 +35,11 @@ Why: each block's loop ends on ONE coin: block 2026-10 loop 14.2 s = QUSDT alone
 | run | wall s | load at start | note |
 |---|---|---|---|
 | old, quiet (prof2 instrumented old) | 38.9 | 1.0 | the profile above |
-| old, bench 1 / 2 | 52.8 / 44.3 | 5.5 / 7.0 | load from other jobs |
-| new2, bench 1 / 2 | 46.7 / 29.0 | 11.8 / 3.7 | bench 1 ran at load 11.8 |
+| old, bench 1 / 2 / 3 | 52.8 / 44.3 / 47.6 | 5.5 / 7.0 / 6.6 | load from other jobs; min 44.3, median 47.6 |
+| new2, bench 1 / 2 / 3 | 46.7 / 29.0 / 27.9 | 11.8 / 3.7 / 6.4 | bench 1 ran at load 11.8; min 27.9, median 29.0 |
 | new2 bench 2 stages | pool 22.6 (tail idle 0.2 of 180.6 thread-s, busy 84 %), marks_of 4.41 (80 %), dump text 0.17 | | sampler: mean 6.39 busy threads, 0 of 51 samples under 1.5 |
 
-Expected on a quiet machine: 0.6 (load) + 18.9 to 19.5 (pool) + 4.2 (marks_of) + 0.3 = about 25 s against 38.9 s. Bench round 3: see Next.
+Expected on a quiet machine: 0.6 (load) + 18.9 to 19.5 (pool) + 4.2 (marks_of) + 0.3 = about 25 s against 38.9 s. Paired rounds at similar load: old 44.3 to 47.6 s against new 27.9 to 29.0 s (-37 %, measured, shared machine); the quiet-machine old figure is 38.9 s.
 
 ## Equiv
 
@@ -49,5 +49,5 @@ Expected on a quiet machine: 0.6 (load) + 18.9 to 19.5 (pool) + 4.2 (marks_of) +
 
 ## Next (resume from here)
 
-1. `/data/tk1125/dumpsite/bench.sh` was still running its third round (`pass-bench-old-3`, `pass-bench-new-3` on srv: `pass.log` wall_s, `cpu.txt`): add the two rows to the Results table (min and median; the srv load is shared with other jobs). Nothing else is open except the CI check of the final head.
+1. Nothing open except the verifier. The real 57-cell pass (`mw=100`, rule P) is not on master: after the rule-P branches land, one `bench.sh` round on `bar100/coinout/H-H-p0` gives the real old / new wall (55 s old).
 2. Levers left, by size: (a) decode is 74 of 151 thread-s of the pool: `read_day_file` decodes the quantity block and builds the `v` / `bm` columns that `CoinTape::slice` never reads (a slice-only reader would be exact for `t`, `p` but drops the quantity-stream validity check: owner decision); (b) `marks_of` = 4.4 s: `risk::label` 19.8 and `ps.span` 9.1 thread-s of 39 cells, one cell per thread, per-block split would cut the last round; (c) ctx load 0.6 to 1.5 s could overlap the first jobs.
