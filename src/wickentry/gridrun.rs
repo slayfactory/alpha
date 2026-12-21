@@ -15,6 +15,7 @@ use super::engine::{gen_with, Fill, Ledger, Params, WalkMemo};
 use super::filter::STEP;
 use super::grid::TapeIndex;
 use super::io::{ff, read_ctx, CoinCtx};
+use super::macd::MacdCfg;
 use super::marks::{realised, Closes, MarkFill, Realised, SeriesAcc, SeriesOut};
 use super::run::{
     coin_weight, phase_arrays_with, share_at, FeatCache, Month, Prof, TapeWin, ARM0, LAD, LAT, OFF,
@@ -437,6 +438,7 @@ pub fn run_coin_grid(
                         cap_mode: 1,
                         reentry: false,
                         lad: &LAD,
+                        macd: MacdCfg::OFF,
                     };
                     gen_with(&sc, tw.i0, tw.i1, &prm, led, &mut fills, Some(&mut walks));
                     fills.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
