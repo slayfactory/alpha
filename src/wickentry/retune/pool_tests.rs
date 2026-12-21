@@ -191,6 +191,9 @@ fn dump_of_many_cells_is_the_same_for_one_thread_and_four() {
         share: 0.0,
         nsame: 0,
         shape: crate::wickentry::macd::Shape::NONE,
+        w: 1.0,
+        m_in: f64::NAN,
+        parts: 0,
     };
     let specs = [
         "r3:0.33:0:1:0;np=1",
