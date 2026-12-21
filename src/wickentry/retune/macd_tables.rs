@@ -317,10 +317,10 @@ fn read_book(p: &Path) -> Result<BookMap> {
     Ok(m)
 }
 
-/// `coin3.tsv`, the span `tune`: (cell, part) -> the sum of the three best coins' nets.
+/// `coin3.tsv` (the column is `phase`, as the driver writes it), the span `tune`: (cell, phase) -> the sum of the three best coins' nets.
 fn read_coin3(p: &Path) -> Result<HashMap<(u32, i64), f64>> {
     let t = Tsv::read(p)?;
-    let (ic, ip, isp) = (t.col("cell")?, t.col("part")?, t.col("span")?);
+    let (ic, ip, isp) = (t.col("cell")?, t.col("phase")?, t.col("span")?);
     let (a, b, c) = (t.col("c1_net")?, t.col("c2_net")?, t.col("c3_net")?);
     let mut m = HashMap::new();
     for r in &t.rows {
@@ -329,7 +329,7 @@ fn read_coin3(p: &Path) -> Result<HashMap<(u32, i64), f64>> {
         }
         let v = |i: usize| num(fld(r, i)).unwrap_or(0.0);
         m.insert(
-            (parse(fld(r, ic), "cell")?, parse(fld(r, ip), "part")?),
+            (parse(fld(r, ic), "cell")?, parse(fld(r, ip), "phase")?),
             v(a) + v(b) + v(c),
         );
     }

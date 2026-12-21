@@ -128,7 +128,7 @@ fn the_command_reads_four_passes_and_writes_the_three_files() {
         std::fs::write(o.join("book.tsv"), book).unwrap();
         std::fs::write(
             o.join("coin3.tsv"),
-            "cell\tpart\tspan\tcoins\tc1_sym\tc1_net\tc2_sym\tc2_net\tc3_sym\tc3_net\n0\t0\ttune\t3\tA\t10\tB\t5\tC\t1\n",
+            "cell\tphase\tspan\tcoins\tc1_sym\tc1_net\tc2_sym\tc2_net\tc3_sym\tc3_net\n0\t0\ttune\t3\tA\t10\tB\t5\tC\t1\n",
         )
         .unwrap();
         let mut f = String::from("cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n");
