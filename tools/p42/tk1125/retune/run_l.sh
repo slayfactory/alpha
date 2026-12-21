@@ -51,7 +51,7 @@ tables)
   # every number of the report is computed by the Rust subcommand; md_l.py only formats. FILLS = the dump pass's fills.tsv (second call), SPEED = the walls TSV
   mkdir -p "$TB"; s=$(date +%s.%N)
   "$BE" retune ladder-tables --edge "$EDGE" --scored "$OUT/registered/cells-scored.tsv" --ref-scored "${RKS:-$K/ref/cells-k-scored.tsv}" --ref-best 2874 --ref-best2 2901 --run l \
-    --ref-edge "$PJ/edge" --eq 0=0 --ref-edge2 "$PK/edge" --eq2 "$(cat "$K/eq-k.txt")" --dump-first 1 ${FILLS:+--fills "$FILLS"} ${SPEED:+--speed-in "$SPEED"} --out "$TB"
+    --ref-edge "$PJ/edge" --eq 0=0 --ref-edge2 "$PK/edge" --eq2 "$(cat "$K/eq-k.txt")" --dump-first 1 --dump-top "${DUMP_TOP:-12}" ${FILLS:+--fills "$FILLS"} ${SPEED:+--speed-in "$SPEED"} --out "$TB"
   echo "WALL run-l tables $(awk -v a="$s" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s" | tee -a "$OUT/wall.txt"
   ;;
 dump)

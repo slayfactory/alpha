@@ -578,16 +578,21 @@ pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
         }
     }
     months_table(a, &mk, &g)?;
-    levels_tables(a, &cells)?;
+    // run L: row 0 is the centre re-run (the equality control), not a cell of the grid: the levels, the pairs and the edges are those of the grid rows
+    let grid: &[Cell] = match cells.split_first() {
+        Some((c, rest)) if a.run == "l" && c.id == 0 => rest,
+        _ => &cells,
+    };
+    levels_tables(a, grid)?;
     stop_pairs(a, &cells)?;
-    edges_table(a, &cells, best, "edges.tsv")?;
-    edges_table(a, &cells, best_own, "edges-own.tsv")?;
+    edges_table(a, grid, best, "edges.tsv")?;
+    edges_table(a, grid, best_own, "edges-own.tsv")?;
     for (i, j, name) in [(0, 3, "ls-lr"), (1, 2, "lk-ln")] {
-        pair_table(a, &cells, (i, j), name, true)?;
-        pair_table(a, &cells, (i, j), &format!("{name}-all"), false)?;
+        pair_table(a, grid, (i, j), name, true)?;
+        pair_table(a, grid, (i, j), &format!("{name}-all"), false)?;
     }
     rule_table(a, &cells, &sorted, &elig, (best, best_own), (&jref, &href))?;
-    dump_ids(a, &cells, &top, best_own, best_stop)?;
+    dump_ids(a, &cells, (&top, &top_all), best_own, best_stop)?;
     if let Some(f) = &a.fills {
         fills_tables(a, f, &cells)?;
     }
@@ -1038,7 +1043,11 @@ fn pair_table(
     elig_only: bool,
 ) -> Result<()> {
     let (li, lj) = (levels_of(cells, i), levels_of(cells, j));
-    let mut head: Vec<String> = vec![format!("{}\\{}", AXES[i], AXES[j])];
+    let mut head: Vec<String> = vec![format!(
+        "{}\\{}",
+        AXES.get(i).copied().unwrap_or(""),
+        AXES.get(j).copied().unwrap_or("")
+    )];
     head.extend(lj.iter().map(|x| fmt_g(*x, 6)));
     let mut rows: Vec<Vec<String>> = Vec::new();
     for &x in &li {
@@ -1046,7 +1055,10 @@ fn pair_table(
         for &y in &lj {
             let cs: Vec<&Cell> = cells
                 .iter()
-                .filter(|c| c.ax[i].to_bits() == x.to_bits() && c.ax[j].to_bits() == y.to_bits())
+                .filter(|c| {
+                    let at = |k: usize| c.ax.get(k).map(|v| v.to_bits());
+                    at(i) == Some(x.to_bits()) && at(j) == Some(y.to_bits())
+                })
                 .filter(|c| !elig_only || c.elig())
                 .collect();
             let best = cs
@@ -1478,7 +1490,7 @@ fn rule_table(
 fn dump_ids(
     a: &LadderArgs,
     cells: &[Cell],
-    top: &[&Cell],
+    (top, top_all): (&[&Cell], &[&Cell]),
     best_own: &Cell,
     best_stop: Option<&Cell>,
 ) -> Result<()> {
@@ -1488,6 +1500,10 @@ fn dump_ids(
         .map(|c| c.id)
         .collect();
     ids.extend(top.iter().take(a.dump_top).map(|c| c.id));
+    // run L: the top books WITHOUT the bars (rejected ones among them): their rungs show what the rejected ladders do
+    if a.run == "l" {
+        ids.extend(top_all.iter().take(3).map(|c| c.id));
+    }
     ids.insert(best_own.id);
     if let Some(c) = best_stop {
         ids.insert(c.id);

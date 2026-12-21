@@ -358,9 +358,13 @@ fn run_l_reads_run_ks_rows_two_equalities_the_top_without_bars_and_the_thesis_la
     let p = read_tsv(&a.out, "pair-ls-lr.tsv");
     assert_eq!(p[0][0], "ls\\lr");
     assert!(a.out.join("pair-ls-lr-all.tsv").exists() && a.out.join("pair-lk-ln.tsv").exists());
-    // the dump pass takes the cells below dump_first and the top 1
+    // the dump pass takes the cells below dump_first, the top 1 and the top 3 WITHOUT the bars (cell 3 is rejected by (e))
     let ids = std::fs::read_to_string(a.out.join("dump-ids.txt")).unwrap();
-    assert_eq!(ids.split_whitespace().collect::<Vec<_>>(), ["0", "1"]);
+    assert_eq!(ids.split_whitespace().collect::<Vec<_>>(), ["0", "1", "3"]);
+    // the centre row 0 is the equality control, not a cell of the grid: the stop-off level has the one cell 2 here (the run K reading counts cell 0 too: 2)
+    let lv = read_tsv(&a.out, "levels.tsv");
+    let off = lv.iter().find(|r| r[0] == "ihs" && r[1] == "0").unwrap();
+    assert_eq!(off[2], "1");
     // a reference best above every cell here: the label turns
     write(
         &d,
