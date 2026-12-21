@@ -39,3 +39,30 @@ The lock was held 208.0 s. The head is slower on every probe. That is one round 
 Not covered:
 - Runs with a new key on (`ml` / `mt` set, `sr` / `sg` / `sp`, `lr` with `ln` past 12, the combos tables); these change the output by design.
 - The merge result with master: this is the branch head, as `land.sh` anchors it.
+
+## Re-anchored to the master merge (21.12.2026, 12:48 – 12:53 UTC)
+
+Equiv: 7f9b4225b d7055c554560d1785ad399056506235b
+
+Why: `land.sh` refused the merge of 5daab65a5 with a conflict, so master was merged into the branch (7f9b4225b). The only conflict was this card: both sides had appended a block, and both blocks are kept. The code auto-merged: master's run M ladder (`ladder_m`, `lr` up to `ln` 16) and the branch's stop fill (`sr` / `sg` / `sp`, `TakerFill`).
+
+Gate on 7f9b4225b:
+- `vps-check . all wickentry`: rc 0; lint-gate 8 hits, budget 8; 1 782 passed, 0 failed.
+- `vps-check . clippy` (`-D warnings`): rc 0.
+- `cargo fmt --check`: rc 0.
+
+How: the same driver, cells and settings as above.
+- Old: the same master binary, md5 129b6fb0c032517cdbe995e360bb86a0 from master 3d04f14a6, which is still `origin/master`.
+- New: `/data/tk1125/equiv-probe/bin/alpha-wickentry-sab.7f9b4225b`, md5 ff11c5c8f6dedd0cc2d16cb79bdf7dd8, built from the merge commit.
+
+Result: 24 of 24 files byte-equal (j 8 of 8, stop 8 of 8, macd 8 of 8), and the digest is the same as for 5daab65a5. The master output on probe j again equals the stored output of master 45c22f351 (8 of 8).
+
+Wall (one round, measured): srv load was 6.1 at the start because another build was running.
+
+| probe | master | head |
+|---|---|---|
+| j | 170.0 s | 229.5 s |
+| stop | 175.1 s | 279.2 s |
+| macd | 96.8 s | 127.6 s |
+
+The lock was held 279.4 s. The head is again slower on every probe (1.3 – 1.6×). It is a flag, not a speed number.
