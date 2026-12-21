@@ -1,0 +1,9 @@
+H-J OFF ret / mean of 5 worst in-day dd: 6.07 mean5 2201
+  C1b: ratio  6.50 mean5   525  x OFF 1.04  band 0.34x..2.11x  P(>1) 0.48
+  C2b: ratio 10.55 mean5   575  x OFF 1.72  band 0.83x..3.30x  P(>1) 0.85
+  C3b: ratio  6.64 mean5   479  x OFF 1.09  band 0.34x..2.59x  P(>1) 0.52
+  C4b: ratio 10.79 mean5   539  x OFF 1.76  band 0.69x..4.16x  P(>1) 0.80
+  C1d: ratio  4.90 mean5   510  x OFF 0.76  band 0.09x..2.01x  P(>1) 0.36
+  C2d: ratio  4.60 mean5   627  x OFF 0.77  band 0.09x..1.81x  P(>1) 0.27
+  C3d: ratio  5.43 mean5   451  x OFF 0.86  band 0.15x..2.50x  P(>1) 0.44
+  C4d: ratio  4.81 mean5   596  x OFF 0.82  band 0.12x..2.28x  P(>1) 0.33
