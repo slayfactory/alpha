@@ -27,13 +27,13 @@ fn tape(s: &mut u64, n: usize) -> (Vec<i64>, Vec<f64>, Vec<bool>) {
     let (mut ts, mut ps, mut bm) = (Vec::new(), Vec::new(), Vec::new());
     for _ in 0..n {
         t += i64::try_from(lcg(s) % gap).unwrap();
-        if lcg(s) % 700 == 0 {
+        if lcg(s).is_multiple_of(700) {
             t += 200_000;
         }
         k += i64::try_from(lcg(s) % 7).unwrap() - 3;
         ts.push(t);
         ps.push(f64::from(i32::try_from(k).unwrap()) * TICK);
-        bm.push(lcg(s) % 2 == 0);
+        bm.push(lcg(s).is_multiple_of(2));
     }
     (ts, ps, bm)
 }
@@ -135,9 +135,9 @@ fn cfgs(s: &mut u64) -> Vec<MacdCfg> {
             let (fast, slow, sig) = sets[below(s, 3)];
             let two = i % 3 == 0;
             let z = sets[below(s, 3)];
-            let w = if lcg(s) % 2 == 0 { 100 } else { 250 };
+            let w = if lcg(s).is_multiple_of(2) { 100 } else { 250 };
             MacdCfg {
-                mode: if lcg(s) % 2 == 0 {
+                mode: if lcg(s).is_multiple_of(2) {
                     MacdMode::Only
                 } else {
                     MacdMode::OrTake
@@ -162,7 +162,7 @@ fn cfgs(s: &mut u64) -> Vec<MacdCfg> {
                     fast: z.0,
                     slow: z.1,
                     sig: z.2,
-                    zero: lcg(s) % 2 == 0,
+                    zero: lcg(s).is_multiple_of(2),
                 }),
                 ..MacdCfg::OFF
             }
@@ -184,9 +184,13 @@ fn the_shared_series_give_the_exit_and_shape_of_the_print_by_print_copy() {
         for _ in 0..400 {
             let cfg = cfgs[below(&mut s, cfgs.len() as u64)];
             let ie = entries[below(&mut s, 12)];
-            let sd = if lcg(&mut s) % 2 == 0 { 1.0 } else { -1.0 };
+            let sd = if lcg(&mut s).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
             let kx = (ie + below(&mut s, 2_000)).min(n - 1);
-            let stop = if lcg(&mut s) % 3 == 0 {
+            let stop = if lcg(&mut s).is_multiple_of(3) {
                 p[ie] - sd * f64::from(u32::try_from(below(&mut s, 40)).unwrap()) * TICK
             } else {
                 0.0
@@ -200,12 +204,12 @@ fn the_shared_series_give_the_exit_and_shape_of_the_print_by_print_copy() {
                 lat: 4,
                 tick: TICK,
                 stop,
-                arm_t: if lcg(&mut s) % 2 == 0 {
+                arm_t: if lcg(&mut s).is_multiple_of(2) {
                     i64::MIN
                 } else {
                     t[ie] + 500
                 },
-                bm: (lcg(&mut s) % 2 == 0).then_some(bm.as_slice()),
+                bm: (lcg(&mut s).is_multiple_of(2)).then_some(bm.as_slice()),
             };
             let walked = Some(Exit {
                 kx,
