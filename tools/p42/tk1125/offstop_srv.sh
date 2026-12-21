@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 OFF + tight stop vs MACD C2 / C4 at equal drawdown, runs ON SRV (pre-registration kb/task/TK-1125/macd-exit/offstop-prereg.md § 7): the 8 passes (each under
-# /data/p42-engine.lock via macd_pass.sh, with its stop rule), the OFF gate, then the 20 table views (`retune combos-tables`) and `retune offstop-tables`
+# /data/p42-engine.lock via macd_pass.sh, with its stop rule), the OFF gate, then the 24 table views (`retune combos-tables`) and `retune offstop-tables`
 # (the row without 2026-10-23, months, new highs, taker slip; and its check (a): a day outside the window = the full path); no engine, no lock after the passes.
 #   offstop_srv.sh <root> <bin>        <root> holds <host>-p<phase>/{cells.tsv,cellmap.tsv,views/}, views.txt, macd_pass.sh, combos_gate.py, run-j-book.tsv
 set -u

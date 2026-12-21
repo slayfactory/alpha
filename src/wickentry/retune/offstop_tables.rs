@@ -12,9 +12,11 @@
 //!
 //! One drawdown everywhere: `dd_usd`, the marked worst-print drawdown in $. One aggregation: every quantity per phase first, then the median over the phases (the
 //! mean of the two middle ones), as the paired band of `combos-tables` does. A difference within 1e-9 is a tie and counts for neither side.
-//! References of a cost row: the OFF row (role `off`) and every MACD row without a stop (role `combo0`). The zero-cost twin of a row is the row of cost `c0` with the
-//! same role, combo, setting and stop; the slip of a taker exit is the exit price against the twin's exit price of the same lot (coin, side, rung, entry time),
-//! both taker, in bps against the position.
+//! The pairs of a cost row (`pair_plan`, amendment 3 of PS-1448): every row against OFF (role `off`); each OFF + stop row (role `stop`) against each MACD row
+//! without a stop (role `combo0`); each MACD + stop row (role `combo`) against its no-stop twin (role `combo0`, the same combo and setting), against OFF + the same
+//! stop and against S* (`S_STAR`). Nothing else is paired, so the pairs file holds exactly the counted comparisons. The zero-cost twin of a row is the row of cost
+//! `c0` with the same role, combo, setting and stop; the slip of a taker exit is the exit price against the twin's exit price of the same lot (coin, side, rung,
+//! entry time), both taker, in bps against the position.
 
 use super::natr::days_from_civil;
 use super::risk::{compose, compose_without, ret_at_dd, DayRow};
@@ -30,6 +32,8 @@ use std::path::{Path, PathBuf};
 pub const PHASES: [i64; 4] = [0, 250, 500, 750];
 /// A difference at most this large is a tie.
 pub const TIE: f64 = 1e-9;
+/// S*, the one stop tail named before the run (PS-1448 § 3): X 0.1 %, G 10 s.
+pub const S_STAR: &str = "ihs=0.1;sg=10";
 
 /// What `alpha-wickentry retune offstop-tables` reads.
 pub struct OffstopTablesArgs {
@@ -148,14 +152,100 @@ fn med(v: &[f64]) -> f64 {
     median(&f)
 }
 
+/// One row of the cellmap: its id, role (`off`, `stop`, `combo0`, `combo`), combo, setting, stop tail and cost row.
 #[derive(Clone, Debug)]
-struct Def {
-    id: u32,
-    role: String,
-    combo: String,
-    setting: String,
-    stop: String,
-    cost: String,
+pub struct Def {
+    pub id: u32,
+    pub role: String,
+    pub combo: String,
+    pub setting: String,
+    pub stop: String,
+    pub cost: String,
+}
+
+/// What a reference is to the cell it is paired with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RefKind {
+    /// OFF of the same cost row
+    Off,
+    /// a MACD row without a stop, the reference of an OFF + stop row (the E-labels of the C views)
+    Macd,
+    /// the no-stop twin of a MACD + stop row
+    Twin,
+    /// OFF + the same stop as a MACD + stop row
+    OffStop,
+    /// S*, against a MACD + stop row
+    SStar,
+}
+
+impl RefKind {
+    pub const ALL: [RefKind; 5] = [
+        RefKind::Off,
+        RefKind::Macd,
+        RefKind::Twin,
+        RefKind::OffStop,
+        RefKind::SStar,
+    ];
+
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            RefKind::Off => "off",
+            RefKind::Macd => "macd",
+            RefKind::Twin => "twin",
+            RefKind::OffStop => "off_stop",
+            RefKind::SStar => "s_star",
+        }
+    }
+}
+
+/// The pairs `(cell, reference, kind)` of the cellmap, every pair inside one cost row, in the order of the cells: an OFF + stop row against OFF and each MACD row
+/// without a stop; a MACD row without a stop against OFF; a MACD + stop row against OFF, its no-stop twin, OFF + the same stop and S*. A reference that is not
+/// in the cellmap is left out.
+#[must_use]
+pub fn pair_plan(defs: &[Def]) -> Vec<(usize, usize, RefKind)> {
+    let find =
+        |cost: &str, f: &dyn Fn(&Def) -> bool| defs.iter().position(|r| r.cost == cost && f(r));
+    let mut out = Vec::new();
+    for (ci, d) in defs.iter().enumerate() {
+        let off = find(&d.cost, &|r| r.role == "off");
+        let mut refs: Vec<(Option<usize>, RefKind)> = Vec::new();
+        match d.role.as_str() {
+            "stop" => {
+                refs.push((off, RefKind::Off));
+                refs.extend(
+                    defs.iter()
+                        .enumerate()
+                        .filter(|(_, r)| r.cost == d.cost && r.role == "combo0")
+                        .map(|(ri, _)| (Some(ri), RefKind::Macd)),
+                );
+            }
+            "combo0" => refs.push((off, RefKind::Off)),
+            "combo" => {
+                refs.push((off, RefKind::Off));
+                refs.push((
+                    find(&d.cost, &|r| {
+                        r.role == "combo0" && r.combo == d.combo && r.setting == d.setting
+                    }),
+                    RefKind::Twin,
+                ));
+                refs.push((
+                    find(&d.cost, &|r| r.role == "stop" && r.stop == d.stop),
+                    RefKind::OffStop,
+                ));
+                refs.push((
+                    find(&d.cost, &|r| r.role == "stop" && r.stop == S_STAR),
+                    RefKind::SStar,
+                ));
+            }
+            _ => {}
+        }
+        out.extend(
+            refs.into_iter()
+                .filter_map(|(r, k)| r.filter(|&r| r != ci).map(|r| (ci, r, k))),
+        );
+    }
+    out
 }
 
 impl Def {
@@ -175,10 +265,6 @@ impl Def {
             self.setting.clone(),
             self.stop.clone(),
         )
-    }
-
-    fn is_ref(&self) -> bool {
-        self.role == "off" || self.role == "combo0"
     }
 }
 
@@ -588,7 +674,10 @@ fn nh_side(p: &Pair) -> Side {
     }
 }
 
-fn host_tables(h: &Host, a: &OffstopTablesArgs, idx: i64) -> (String, String, f64) {
+/// The pairs per reference kind, in the order of `RefKind::ALL`.
+type KindCounts = [usize; 5];
+
+fn host_tables(h: &Host, a: &OffstopTablesArgs, idx: i64) -> (String, String, f64, KindCounts) {
     let by_key: HashMap<(RowKey, String), usize> = h
         .defs
         .iter()
@@ -649,53 +738,59 @@ fn host_tables(h: &Host, a: &OffstopTablesArgs, idx: i64) -> (String, String, f6
             f4(c.slip_p95)
         );
     }
-    let mut pt = String::from("cost\tcell\tcell_name\tref\tref_name\te_pt_pct\tk_med\te_side\tx_e_pt_pct\tx_calmar_cell\tx_calmar_ref\tx_side\tmonths_cell\tmonths_ref\tmonths_tie\thi_days_cell\thi_days_ref\thi_side\tgap_max_h_cell\tgap_max_h_ref\tgap_side\tnew_highs_side\tnew_highs_vs_e\n");
-    for (ri, rd) in h.defs.iter().enumerate().filter(|(_, d)| d.is_ref()) {
-        for (ci, cd) in h.defs.iter().enumerate() {
-            if ci == ri || cd.cost != rd.cost {
-                continue;
-            }
-            let (Some(cs), Some(rs)) = (cells.get(ci), cells.get(ri)) else {
-                continue;
-            };
-            let p = pair(h, ci, ri, cs, rs, a.d0, idx);
-            let es = side(p.e_pt, 0.0);
-            let nh = nh_side(&p);
-            let agree = match (nh, es) {
-                (Side::Na, _) | (_, Side::Na) => "split",
-                (x, y) if x == y => "agree",
-                _ => "disagree",
-            };
-            let _ = writeln!(
-                pt,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                cd.cost,
-                cd.id,
-                cd.name(),
-                rd.id,
-                rd.name(),
-                f4(p.e_pt),
-                f4(p.k_med),
-                es.word(),
-                f4(p.x_e_pt),
-                f4(cs.x_calmar),
-                f4(rs.x_calmar),
-                p.x_side.word(),
-                p.m_cell,
-                p.m_ref,
-                p.m_tie,
-                f4(cs.hi_days),
-                f4(rs.hi_days),
-                p.hi_side.word(),
-                f4(cs.gap_max_h),
-                f4(rs.gap_max_h),
-                p.gap_side.word(),
-                nh.word(),
-                agree
-            );
+    let mut pt = String::from("cost\tcell\tcell_name\tref\tref_name\tref_kind\te_pt_pct\tk_med\te_side\tx_e_pt_pct\tx_calmar_cell\tx_calmar_ref\tx_side\tmonths_cell\tmonths_ref\tmonths_tie\thi_days_cell\thi_days_ref\thi_side\tgap_max_h_cell\tgap_max_h_ref\tgap_side\tnew_highs_side\tnew_highs_vs_e\n");
+    let mut counts: KindCounts = [0; 5];
+    for (ci, ri, kind) in pair_plan(&h.defs) {
+        let (Some(cd), Some(rd), Some(cs), Some(rs)) =
+            (h.defs.get(ci), h.defs.get(ri), cells.get(ci), cells.get(ri))
+        else {
+            continue;
+        };
+        if let Some(n) = RefKind::ALL
+            .iter()
+            .position(|k| *k == kind)
+            .and_then(|i| counts.get_mut(i))
+        {
+            *n += 1;
         }
+        let p = pair(h, ci, ri, cs, rs, a.d0, idx);
+        let es = side(p.e_pt, 0.0);
+        let nh = nh_side(&p);
+        let agree = match (nh, es) {
+            (Side::Na, _) | (_, Side::Na) => "split",
+            (x, y) if x == y => "agree",
+            _ => "disagree",
+        };
+        let _ = writeln!(
+            pt,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            cd.cost,
+            cd.id,
+            cd.name(),
+            rd.id,
+            rd.name(),
+            kind.word(),
+            f4(p.e_pt),
+            f4(p.k_med),
+            es.word(),
+            f4(p.x_e_pt),
+            f4(cs.x_calmar),
+            f4(rs.x_calmar),
+            p.x_side.word(),
+            p.m_cell,
+            p.m_ref,
+            p.m_tie,
+            f4(cs.hi_days),
+            f4(rs.hi_days),
+            p.hi_side.word(),
+            f4(cs.gap_max_h),
+            f4(rs.gap_max_h),
+            p.gap_side.word(),
+            nh.word(),
+            agree
+        );
     }
-    (ct, pt, recon)
+    (ct, pt, recon, counts)
 }
 
 /// `alpha-wickentry retune offstop-tables`.
@@ -706,19 +801,24 @@ pub fn cmd_offstop_tables(a: &OffstopTablesArgs) -> Result<()> {
     let idx = day_index(&a.first_day, &a.drop_day)?;
     std::fs::create_dir_all(&a.out)?;
     let mut md = format!(
-        "# TK-1125 OFF + tight stop vs MACD: offstop-tables\n\nDrop day {} = day index {} of the path that starts {} (an index outside the path leaves every path whole: the `x_*` columns then equal the full path).\n\n| host | cells | pairs | max abs(calmar - calmar_days) |\n|---|---|---|---|\n",
-        a.drop_day, idx, a.first_day
+        "# TK-1125 OFF + tight stop vs MACD: offstop-tables\n\nDrop day {} = day index {} of the path that starts {} (an index outside the path leaves every path whole: the `x_*` columns then equal the full path).\n\nPairs by reference kind (`pair_plan`, amendment 3): off = every row against OFF, macd = OFF + stop against each MACD row without a stop, twin / off_stop / s_star = each MACD + stop row against its no-stop twin, OFF + the same stop and S* ({}).\n\n| host | cells | pairs | off | macd | twin | off_stop | s_star | max abs(calmar - calmar_days) |\n|---|---|---|---|---|---|---|---|---|\n",
+        a.drop_day, idx, a.first_day, S_STAR
     );
     for name in &a.hosts {
         let h = read_host(&a.dir, name)?;
-        let (ct, pt, recon) = host_tables(&h, a, idx);
+        let (ct, pt, recon, [n_off, n_macd, n_twin, n_offstop, n_sstar]) = host_tables(&h, a, idx);
         std::fs::write(a.out.join(format!("offstop-cells-{name}.tsv")), &ct)?;
         std::fs::write(a.out.join(format!("offstop-pairs-{name}.tsv")), &pt)?;
         let _ = writeln!(
             md,
-            "| {name} | {} | {} | {} |",
+            "| {name} | {} | {} | {} | {} | {} | {} | {} | {} |",
             h.defs.len(),
             pt.lines().count().saturating_sub(1),
+            n_off,
+            n_macd,
+            n_twin,
+            n_offstop,
+            n_sstar,
             f4(recon)
         );
     }

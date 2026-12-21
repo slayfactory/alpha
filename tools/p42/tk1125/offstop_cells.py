@@ -6,11 +6,13 @@ views (cellmap subsets); no number is computed here.
   python offstop_cells.py <cells-j.tsv> <out root>
 
 Writes, per pass <host>-p<phase>: cells.tsv (132 rows), cellmap.tsv (all rows, with the cost row) and views/<view>.tsv (the cellmap of one
-table view); <out root>/views.txt lists the 20 views. Rows per cost row (c0, c1, c2, c3), 33 each: OFF; OFF + stop at 24 tails; C2 / C4 at the
+table view); <out root>/views.txt lists the 24 views. Rows per cost row (c0, c1, c2, c3), 33 each: OFF; OFF + stop at 24 tails; C2 / C4 at the
 best and the default setting, no stop; C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 % (amendment 1, the owner's «макди + стоп» where the stop
 can arm under a MACD hold). The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
-A view = one cost row and one reference: `<cost>-off` (reference OFF: the stop rows and the four MACD rows) or `<cost>-<combo>-<setting>`
-(reference = that MACD row, written with role «off» so that `retune combos-tables` compares every stop row with it; OFF is not in it).
+A view = one cost row and one reference: `<cost>-off` (reference OFF: every row of the cost row; `retune combos-tables` also gives each MACD + stop row
+its band against its no-stop twin, `twin_*`, and against OFF + the same stop, `stop_*`), `<cost>-<combo>-<setting>` (reference = that MACD row, written
+with role «off» so that `retune combos-tables` compares every stop row with it; OFF is not in it) or `<cost>-sstar` (amendment 3: reference = S*,
+written with role «off», and the four MACD + stop rows, role «combo», so that each gets its band against S* as `off_*`; nothing else is in it).
 """
 import os
 import sys
@@ -33,10 +35,15 @@ XS = ["0.05", "0.1", "0.3", "0.5", "0.7", "1"]
 COSTS = [("c0", ""), ("c1", "ml=100;mt=2"), ("c2", "ml=250;mt=2"), ("c3", "ml=100;mt=5")]
 # amendment 1: MACD + stop rows (best setting only), the stop at the shortest grace
 MACD_STOPS = ["ihs=0.1;sg=5", "ihs=0.3;sg=5"]
+# S*, the one tail named before the run (pre-registration § 3); amendment 3 reads the MACD + stop rows against it in the view <cost>-sstar
+S_STAR = "ihs=0.1;sg=10"
 
 
 def tails():
     return ["ihs=%s;sg=%d" % (x, g) for g in GRACE for x in XS]
+
+
+assert S_STAR in tails() and all(s in tails() for s in MACD_STOPS), "S* and the MACD stops are tails of the grid"
 
 
 def check_keys(t):
@@ -95,6 +102,7 @@ def views():
         for setting in ("best", "default"):
             for c, _, _ in COMBOS:
                 v.append("%s-%s-%s" % (cl, c, setting))
+        v.append(cl + "-sstar")
     return v
 
 
@@ -108,6 +116,11 @@ def view_rows(cells, view):
             continue
         if ref == "off":
             out.append((i, role, combo, setting, stop or "-"))
+        elif ref == "sstar":
+            if role == "stop" and stop == S_STAR:
+                out.append((i, "off", "-", "-", stop))
+            elif role == "combo":
+                out.append((i, "combo", combo, setting, stop))
         elif role == "stop":
             out.append((i, "stop", "-", "-", stop))
         elif role == "combo0" and "%s-%s" % (combo, setting) == ref:
@@ -147,6 +160,14 @@ def main():
             for v in vs:
                 vr = view_rows(cells, v)
                 assert sum(1 for r in vr if r[1] == "off") == 1, "view %s: one reference" % v
+                if v.endswith("-off"):
+                    # each MACD + stop row finds its no-stop twin and OFF + the same stop (the twin_* and stop_* bands of combos-tables)
+                    keys = {(r[1], r[2], r[3], r[4]) for r in vr}
+                    for r in vr:
+                        if r[1] == "combo":
+                            assert ("combo0", r[2], r[3], "-") in keys and ("stop", "-", "-", r[4]) in keys, "view %s: refs of %s" % (v, r)
+                if v.endswith("-sstar"):
+                    assert len(vr) == 1 + len(COMBOS) * len(MACD_STOPS) and vr[0][4] == S_STAR, "view %s: S* and the MACD + stop rows" % v
                 with open(os.path.join(d, "views", v + ".tsv"), "w", encoding="utf-8", newline="\n") as fh:
                     fh.write("id\trole\tcombo\tsetting\tstop\n")
                     for r in vr:

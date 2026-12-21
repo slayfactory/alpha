@@ -1,10 +1,13 @@
 //! Tests of `offstop_tables` (TK-1125, PS-1448 amendment 1: the acceptance checks of `--drop-day`, the tie rule, the taker slip against the zero-cost twin).
 
+use super::combos_tables::{cmd_combos_tables, CombosTablesArgs};
+use super::margin::MarginOut;
 use super::offstop_tables::{
-    cmd_offstop_tables, day_index, eq_ret, is_taker, quantile, side, slip_bps, without_day,
-    OffstopTablesArgs, Side,
+    cmd_offstop_tables, day_index, eq_ret, is_taker, pair_plan, quantile, side, slip_bps,
+    without_day, Def, OffstopTablesArgs, RefKind, Side, S_STAR,
 };
-use super::risk::{compose, DayRow};
+use super::risk::{self, compose, DayRow};
+use crate::wickentry::marks::{MarkRun, PortSeries};
 use std::path::Path;
 
 fn d(e: f64, up: f64, dn: f64, dd_in: f64) -> DayRow {
@@ -191,6 +194,7 @@ fn the_tables_drop_the_day_pair_the_twin_and_read_one_cost_row() {
     assert_eq!(prow.len(), 1);
     let p = &prow[0];
     assert_eq!(get(&ph, p, "cell"), "1");
+    assert_eq!(get(&ph, p, "ref_kind"), "off");
     // E: 3 % at a 100 $ drawdown scaled to OFF's 600 $ = 18 %, minus OFF's -2 % = 20 %
     assert_eq!(get(&ph, p, "e_pt_pct"), "20.0000");
     assert_eq!(get(&ph, p, "e_side"), "cell");
@@ -205,5 +209,243 @@ fn the_tables_drop_the_day_pair_the_twin_and_read_one_cost_row() {
     for r in &rows {
         assert_eq!(get(&h, r, "x_calmar"), get(&h, r, "calmar_days"));
     }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The rows of one pass as `offstop_cells.py` writes them (amendment 1): per cost row OFF, 24 OFF + stop tails, C2 / C4 at the best and the default setting
+/// without a stop, C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 %.
+fn layout() -> Vec<Def> {
+    let mut v = Vec::new();
+    let mut push = |role: &str, combo: &str, setting: &str, stop: &str, cost: &str| {
+        v.push(Def {
+            id: u32::try_from(v.len()).unwrap(),
+            role: role.to_string(),
+            combo: combo.to_string(),
+            setting: setting.to_string(),
+            stop: stop.to_string(),
+            cost: cost.to_string(),
+        });
+    };
+    for cost in ["c0", "c1", "c2", "c3"] {
+        push("off", "-", "-", "-", cost);
+        for g in [5, 10, 30, 60] {
+            for x in ["0.05", "0.1", "0.3", "0.5", "0.7", "1"] {
+                push("stop", "-", "-", &format!("ihs={x};sg={g}"), cost);
+            }
+        }
+        for setting in ["best", "default"] {
+            for c in ["C2", "C4"] {
+                push("combo0", c, setting, "-", cost);
+            }
+        }
+        for c in ["C2", "C4"] {
+            for st in ["ihs=0.1;sg=5", "ihs=0.3;sg=5"] {
+                push("combo", c, "best", st, cost);
+            }
+        }
+    }
+    v
+}
+
+#[test]
+fn the_pair_plan_holds_exactly_the_counted_comparisons() {
+    let defs = layout();
+    assert_eq!(defs.len(), 132);
+    let plan = pair_plan(&defs);
+    let n = |k: RefKind| plan.iter().filter(|p| p.2 == k).count();
+    // per host: 32 rows x 4 costs against OFF, 24 tails x 4 C x 4 costs, 4 MACD + stop rows x 4 costs against each of twin, OFF + stop, S*
+    assert_eq!(
+        (
+            n(RefKind::Off),
+            n(RefKind::Macd),
+            n(RefKind::Twin),
+            n(RefKind::OffStop),
+            n(RefKind::SStar)
+        ),
+        (128, 384, 16, 16, 16)
+    );
+    assert_eq!(plan.len(), 560, "1 120 over the two hosts");
+    // every pair stays inside its cost row and never pairs a row with itself
+    assert!(plan
+        .iter()
+        .all(|&(c, r, _)| c != r && defs[c].cost == defs[r].cost));
+    // C4 best + X 0.3 % at c1: OFF, its no-stop twin, OFF + the same stop, S*
+    let ci = defs
+        .iter()
+        .position(|d| {
+            d.cost == "c1" && d.role == "combo" && d.combo == "C4" && d.stop == "ihs=0.3;sg=5"
+        })
+        .unwrap();
+    let refs: Vec<(&str, &str, &str, &str, RefKind)> = plan
+        .iter()
+        .filter(|p| p.0 == ci)
+        .map(|&(_, r, k)| {
+            let d = &defs[r];
+            (
+                d.role.as_str(),
+                d.combo.as_str(),
+                d.setting.as_str(),
+                d.stop.as_str(),
+                k,
+            )
+        })
+        .collect();
+    assert_eq!(
+        refs,
+        vec![
+            ("off", "-", "-", "-", RefKind::Off),
+            ("combo0", "C4", "best", "-", RefKind::Twin),
+            ("stop", "-", "-", "ihs=0.3;sg=5", RefKind::OffStop),
+            ("stop", "-", "-", S_STAR, RefKind::SStar),
+        ]
+    );
+    // a MACD row without a stop is read against OFF only; OFF against nothing
+    assert_eq!(
+        plan.iter().filter(|p| defs[p.0].role == "combo0").count(),
+        16
+    );
+    assert_eq!(plan.iter().filter(|p| defs[p.0].role == "off").count(), 0);
+    // S* itself is an OFF + stop row: against OFF and the 4 MACD rows (the primary)
+    let s = defs
+        .iter()
+        .position(|d| d.cost == "c1" && d.stop == S_STAR)
+        .unwrap();
+    assert_eq!(plan.iter().filter(|p| p.0 == s).count(), 5);
+}
+
+fn mark_lot(coin: u16, s_in: i64, u: f64, len: usize, net: f64) -> MarkRun {
+    MarkRun {
+        coin,
+        pos: 1,
+        blk: 0,
+        sd: 1.0,
+        s_in,
+        s_out: s_in + i64::try_from(len).unwrap(),
+        u: vec![u; len],
+        w: vec![u - 2.0; len],
+        net_usd: net,
+    }
+}
+
+/// One pass of a table view with the real writers of `risk.rs`: the cellmap text and per cell (id, the lots' net, the worst mark below the close).
+fn view_pass(dir: &Path, cellmap: &str, books: &[(u32, f64, f64)]) {
+    std::fs::create_dir_all(dir.join("out")).unwrap();
+    std::fs::write(dir.join("cellmap.tsv"), cellmap).unwrap();
+    let day = 86_400usize;
+    let mut rtext = format!("{}\n", risk::HEAD);
+    let mut dtext = format!("{}\n", risk::DAYS_HEAD);
+    let mut ftext = String::from(
+        "cell\tjob\tcoin\tpos\tsd\trung\tt_in_ms\tp_in\tp_out\thow\tnet_usd\tt_out_ms\n",
+    );
+    for &(id, net, dip) in books {
+        let mk: Vec<MarkRun> = (0..4u16)
+            .map(|c| {
+                let mut r = mark_lot(c, 1_000 + i64::from(c) * 90_000, net / 2.0, 600, net);
+                r.w = vec![net / 2.0 - dip * f64::from(c + 1); 600];
+                r
+            })
+            .collect();
+        let mut ps = PortSeries::new(4 * day);
+        for r in &mk {
+            ps.add(r);
+        }
+        let o = risk::label(
+            &ps,
+            0,
+            &[(0, 2 * day), (2 * day, 4 * day)],
+            10_000.0,
+            &MarginOut::default(),
+            &mk,
+        );
+        rtext.push_str(&risk::row(id, 0, mk.len(), &o));
+        dtext.push_str(&risk::days_rows(id, 0, &o));
+        for (i, r) in mk.iter().enumerate() {
+            ftext.push_str(&format!(
+                "{id}\t2026-10\tBTCUSDT\t{i}\t1\t{i}\t{}\t100\t99\t30\t{net}\t{}\n",
+                r.s_in * 1000,
+                r.s_out * 1000
+            ));
+        }
+    }
+    std::fs::write(dir.join("out/risk.tsv"), rtext).unwrap();
+    std::fs::write(dir.join("out/risk-days.tsv"), dtext).unwrap();
+    std::fs::write(dir.join("out/fills.tsv"), ftext).unwrap();
+}
+
+/// The bands of the MACD + stop rows (amendment 3, N1): in `<cost>-off` against OFF (`off_*`), its no-stop twin (`twin_*`) and OFF + the same stop (`stop_*`);
+/// in `<cost>-sstar` against S* (`off_*`), with no other reference.
+#[test]
+fn each_macd_stop_row_gets_a_band_against_its_twin_off_stop_and_s_star() {
+    let root = std::env::temp_dir().join(format!("offstop-views-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let head = "id\trole\tcombo\tsetting\tstop\n";
+    let off_view = format!(
+        "{head}0\toff\t-\t-\t-\n1\tstop\t-\t-\tihs=0.1;sg=5\n2\tstop\t-\t-\t{S_STAR}\n3\tcombo0\tC2\tbest\t-\n4\tcombo\tC2\tbest\tihs=0.1;sg=5\n"
+    );
+    let sstar_view = format!("{head}2\toff\t-\t-\t{S_STAR}\n4\tcombo\tC2\tbest\tihs=0.1;sg=5\n");
+    let books = [
+        (0, -60.0, 30.0),
+        (1, 20.0, 6.0),
+        (2, 25.0, 5.0),
+        (3, 15.0, 8.0),
+        (4, 18.0, 4.0),
+    ];
+    for (v, map) in [("c1-off", &off_view), ("c1-sstar", &sstar_view)] {
+        for host in ["H-J", "H-H"] {
+            for ph in [0, 250, 500, 750] {
+                view_pass(&root.join(v).join(format!("{host}-p{ph}")), map, &books);
+            }
+        }
+        cmd_combos_tables(&CombosTablesArgs {
+            dirs: vec![root.join(v)],
+            hosts: vec!["H-J".to_string(), "H-H".to_string()],
+            out: root.join("tables").join(v),
+            d0: 10_000.0,
+            draws: 200,
+            block: 2,
+            seed: 7,
+        })
+        .unwrap();
+    }
+    let (h, rows) = tsv(&root.join("tables/c1-off/combos-cells-H-J.tsv"));
+    let combo = rows.iter().find(|r| get(&h, r, "id") == "4").unwrap();
+    assert_eq!(
+        (
+            get(&h, combo, "off_ref"),
+            get(&h, combo, "stop_ref"),
+            get(&h, combo, "twin_ref")
+        ),
+        ("0", "1", "3")
+    );
+    for k in ["off", "stop", "twin"] {
+        let (lo, hi) = (
+            get(&h, combo, &format!("{k}_eq_lo")),
+            get(&h, combo, &format!("{k}_eq_hi")),
+        );
+        let (lo, hi) = (lo.parse::<f64>().unwrap(), hi.parse::<f64>().unwrap());
+        assert!(
+            lo.is_finite() && hi.is_finite() && lo <= hi,
+            "{k}: {lo} {hi}"
+        );
+    }
+    let (h, rows) = tsv(&root.join("tables/c1-sstar/combos-cells-H-J.tsv"));
+    assert_eq!(rows.len(), 2);
+    let combo = rows.iter().find(|r| get(&h, r, "id") == "4").unwrap();
+    assert_eq!(
+        (
+            get(&h, combo, "off_ref"),
+            get(&h, combo, "stop_ref"),
+            get(&h, combo, "twin_ref")
+        ),
+        ("2", "-", "-")
+    );
+    let (lo, hi) = (
+        get(&h, combo, "off_eq_lo").parse::<f64>().unwrap(),
+        get(&h, combo, "off_eq_hi").parse::<f64>().unwrap(),
+    );
+    assert!(
+        lo.is_finite() && hi.is_finite() && lo <= hi,
+        "s_star: {lo} {hi}"
+    );
     let _ = std::fs::remove_dir_all(&root);
 }
