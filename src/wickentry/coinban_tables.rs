@@ -208,8 +208,7 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
         let b = base_of(r.book);
         let (rl, rn) = b.map_or((0, 0.0), |b| (b.lots.saturating_sub(r.lots), b.net - r.net));
         let ratio = b.map_or(f64::NAN, |b| r.net / b.net);
-        let _ =
-            writeln!(
+        let _ = writeln!(
             t,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}",
             r.book,
@@ -218,10 +217,26 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
             fmt(r.net),
             fmt(worst(&r.dd_real)),
             fmt(worst(&r.dd_mtm)),
-            r.m_lots.iter().map(ToString::to_string).collect::<Vec<_>>().join("\t"),
-            r.m_net.iter().map(|x| fmt(*x)).collect::<Vec<_>>().join("\t"),
-            r.dd_real.iter().map(|x| fmt(*x)).collect::<Vec<_>>().join("\t"),
-            r.dd_mtm.iter().map(|x| fmt(*x)).collect::<Vec<_>>().join("\t"),
+            r.m_lots
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\t"),
+            r.m_net
+                .iter()
+                .map(|x| fmt(*x))
+                .collect::<Vec<_>>()
+                .join("\t"),
+            r.dd_real
+                .iter()
+                .map(|x| fmt(*x))
+                .collect::<Vec<_>>()
+                .join("\t"),
+            r.dd_mtm
+                .iter()
+                .map(|x| fmt(*x))
+                .collect::<Vec<_>>()
+                .join("\t"),
             rl,
             fmt(rn),
             ratio
