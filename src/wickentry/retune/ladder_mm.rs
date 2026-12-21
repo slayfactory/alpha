@@ -12,6 +12,7 @@
 //! quantile of that maximum is family-wise. The best plateau host = the plateau-supported beater (≥ half of its one-axis grid neighbours also beat R1) with the highest `calmar`; «the ladder matters» = it is family-wise, (R1 weak: it also beats
 //! the slice's median host), Q4 ≥ 4 of 5 (B2 liquidations, B3 15-day gaps, B4 positive months and weeks, B5 highs, B6 worst position loss in % of the deposit at 5×) and it holds outside November (October and December `calmar_month` at least R1's).
 
+use super::book::LOT_USD;
 use super::combos_tables::{
     cal_of, id_of, medians, month_cal, parse_f, read_days, read_fills, read_risk, read_tsv, sc,
     FillStat, Rec,
@@ -78,6 +79,15 @@ fn quant(sorted: &[f64], p: usize) -> f64 {
 fn med(v: &[f64]) -> f64 {
     let w: Vec<f64> = v.iter().copied().filter(|x| !x.is_nan()).collect();
     median(&w)
+}
+
+/// The net per lot in bps of the lot's notional: `book.rs`'s `net_bps_fill` over a whole run (sum of net $ / (LOT_USD x lots)).
+pub fn net_bps_of(net_usd: f64, lots: f64) -> f64 {
+    if lots > 0.0 {
+        1e4 * net_usd / (LOT_USD * lots)
+    } else {
+        f64::NAN
+    }
 }
 
 fn pct_of(num: f64, den: f64) -> f64 {
@@ -537,7 +547,12 @@ pub fn mx(r: &RowD, d0: f64) -> Mx {
         .zip(&r.fs)
         .map(|(a, f)| pct_of(*a, f.lots))
         .collect::<Vec<f64>>());
-    o.net_bps = sc(m, "net_bps_fill");
+    // the book's `net_bps_fill` over the whole run = 1e4 x the lots' net / (LOT_USD x lots); `risk.tsv` has no such column, the fill statistics carry both sums (the same $ as the book's blocks)
+    o.net_bps = med(&r
+        .fs
+        .iter()
+        .map(|f| net_bps_of(f.net, f.lots))
+        .collect::<Vec<f64>>());
     o
 }
 

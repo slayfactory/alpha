@@ -10,8 +10,8 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_out, macd_tables, natr, volcut,
-    volcut_reduce, volcut_tables, GenArgs,
+    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_out, macd_tables,
+    natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -392,6 +392,18 @@ enum RetuneCmd {
         /// the combos grid directory holding `H-J-p<phase>`
         #[arg(long)]
         ref_hj: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 run M-MACD: the cost-pass table of PS-1446 (f): the pick rows at `mt` 0 / 1 / 2 / 4 ticks, the model break-even
+    LadderMmCost {
+        #[arg(long)]
+        dir: PathBuf,
+        /// `mm-cost-pick.tsv` of `ladder-mm-tables`
+        #[arg(long)]
+        pick: PathBuf,
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
         #[arg(long)]
         out: PathBuf,
     },
@@ -791,6 +803,24 @@ fn main() -> Result<()> {
                         .collect(),
                     ref_m,
                     ref_hj,
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
+            RetuneCmd::LadderMmCost {
+                dir,
+                pick,
+                phases,
+                out,
+            } => {
+                let s = ladder_mm_cost::cmd_cost(&ladder_mm_cost::CostArgs {
+                    dir,
+                    pick,
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
                     out,
                 })?;
                 println!("{s}");
