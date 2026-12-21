@@ -14,13 +14,16 @@
 # CI GATE (В-355, owner 21.12: «а зачем проверять код на сервере? этим же занимается гитхаб»): a diff that touches Rust / Cargo / the toolchain / .github needs every workflow of CI_NEEDS (GC, Quality)
 #   completed with success on the HEAD SHA of the branch (`gh run list --branch <b>`, runs on every branch push). Red, still running, missing (the branch was not pushed) or gh unreachable = a refusal naming the cure.
 #   A diff with no Rust (hooks, rules, python tools, docs) needs no CI: the landing's own suite is its check. No environment variable changes this gate.
+#   Two false waits are gone (audit tk1125-critic-2026-12-21-speed-levers-process.md, levers 6a and 8): (a) a head that adds only paths under docs/research/reviews/ or kb/task/ to a first-parent ancestor whose
+#   GC + Quality are green inherits that result (nothing is waited for; an own red run is never inherited); (b) a head whose CI is still RUNNING does not refuse: the merge, the kb check and the suite run NOW on the
+#   pinned head SHA, the landing then waits for CI (poll 5 s, at most 20 min) and moves the trunk only after it is green (red / timeout / a gh failure = a refusal, nothing moved; the temporary worktree is dropped).
 # DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
 #   research ...) and every rule file keeps the verifier. A diff with no code (only kb/ docs/) skips gates 3-5.
 # The python of every script step is the first of `python python3 py` that can import pytest (land_lib.sh); none = a refusal naming the candidates.
 # Refuses (exit 1, one line «land.sh REFUSED: …») on any missing precondition.
-# Env read by this script: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_NO_PUSH=1 (no remote steps), LAND_LIVE_DAYS (--cleanup only), HOME (the LAND records path). NO environment variable replaces, skips or loosens a check: the commands are files committed on the TRUNK
+# Env read by this script: LAND_TRUNK (master), LAND_REMOTE (origin), LAND_NO_PUSH=1 (no remote steps), LAND_LIVE_DAYS (--cleanup only), LAND_CI_POLLS (only LOWERS the CI wait of 240 polls), HOME (the LAND records path). NO environment variable replaces, skips or loosens a check: the commands are files committed on the TRUNK
 # (read with `git show <trunk>:.claude/<file>`, never from the working tree, the branch being landed or the environment; the first non-comment line is run with bash -c):
 #   .claude/land-card         the kb card gate (before the merge and the suite)        .claude/land-kb      the kb check on the merged tree
 #   .claude/land-check        the suite on the merged tree (land_pytest.py: -n auto + the `serial` group) over $LAND_TESTS, default the whole of tools/tests/
@@ -43,6 +46,7 @@ die() { echo "land.sh REFUSED: $*" >&2; exit 1; }
 warn() { echo "land.sh warning: $*" >&2; }
 LW=$(cd "$(dirname "$0")" && pwd)/portable-workflow/bin   # the shared core: land_weight.py, land_pytest.py
 DOCSALLOW=(--allow '^kb/task/TK-[0-9]+\.md$')   # alpha's docs-weight allowlist (the helper adds the docs/plan/ handoff files); a constant, never environment
+TAILFREE=(--tail-free '^(docs/research/reviews|kb/task)/')   # record-only follow-up: a LAND on an ancestor holds over a tail that touches only these paths (the rule anchored_line applies to Equiv lines); a constant, never environment
 [ -f "$LW/land_lib.sh" ] || die "land_lib.sh missing ($LW)"
 . "$LW/land_lib.sh"   # land_pick_python: PY = the first of python python3 py that can import pytest (the suite runner needs it), else one refusal naming the candidates
 trunk_file() { git show "$TRUNK:.claude/$1" 2>/dev/null | tr -d '\r'; }   # a committed file of the trunk, never the working tree
@@ -181,6 +185,7 @@ fi
 #    The evidence is a row the verifier-stop HOOK appended to the records file outside git (land_gate.py record_verdict: «LAND <branch> <sha>» in a
 #    `verifier` agent's final report); nobody's shell writes it, the PreToolUse gate refuses any command naming it. The LAST row for this branch + head
 #    wins (land_weight.py record). A committed review record in docs/research/reviews/ is documentation only.
+#    A record-only follow-up keeps the LAND too: every path after the LAND sha is under docs/research/reviews/ or kb/task/ (TAILFREE, any size; the same rule anchored_line applies to Equiv lines). A commit with any other path voids it.
 #    A diff of DOCS WEIGHT as a whole needs no verifier at all.
 [ -n "$PY" ] && [ -f "$LW/land_weight.py" ] || die "land_weight.py or python missing ($LW)"
 REC="$HOME/.claude/alpha-land-records.jsonl"   # fixed path, no override variable (an env-set file would be a forgery)
@@ -188,7 +193,7 @@ DOCSW=0; NOCODE=0
 WHY=$("$PY" -S "$LW/land_weight.py" weight "$TRUNK" "$B" --merge-base "${DOCSALLOW[@]}") && DOCSW=1
 "$PY" -S "$LW/land_weight.py" docs-only "$TRUNK" "$B" --merge-base >/dev/null && NOCODE=1
 if [ $DOCSW = 1 ]; then LAND_LINES="no verifier needed: $WHY"
-else LAND_LINES=$("$PY" -S "$LW/land_weight.py" record "$B" --records "$REC" "${DOCSALLOW[@]}") || die "$LAND_LINES"; fi
+else LAND_LINES=$("$PY" -S "$LW/land_weight.py" record "$B" --records "$REC" "${DOCSALLOW[@]}" "${TAILFREE[@]}") || die "$LAND_LINES"; fi
 
 # the committed-record helper stays for the «Equiv:» lines: a line whose sha is the head, or an ancestor with only review / card files after it
 REV=docs/research/reviews
@@ -207,12 +212,14 @@ anchored_line() {
 # the CI of ONE head SHA (В-355): sets CI_STATE = green | pending | red | missing | unknown and CI_WHY (one line). Every workflow of CI_NEEDS must have its newest run on that SHA
 # completed with success; the rows are `sha|workflow|status|conclusion` (gh lists the newest run first). No variable replaces the query or the names.
 CI_NEEDS="GC Quality"   # the `name:` of .github/workflows/gc.yml and quality.yml
-ci_state() {   # $1 branch, $2 head sha
+ci_fetch() {   # $1 branch: CI_ALL = the rows of its newest runs (sha|workflow|status|conclusion, newest first); returns 1 when gh failed
+  CI_ALL=$("$GH" run list --branch "$1" --limit 60 --json headSha,workflowName,status,conclusion \
+    -q '.[] | "\(.headSha)|\(.workflowName)|\(.status)|\(.conclusion)"' 2>/dev/null) || { CI_ALL=""; return 1; }
+  CI_ALL=$(printf '%s\n' "$CI_ALL" | tr -d '\r')
+}
+ci_eval() {   # $1 sha: the state of that sha from CI_ALL
   local rows w line st co red="" pend="" miss=""
-  CI_STATE=unknown; CI_WHY="gh unavailable, not logged in, or the branch is unknown to GitHub"
-  rows=$("$GH" run list --branch "$1" --limit 30 --json headSha,workflowName,status,conclusion \
-    -q '.[] | "\(.headSha)|\(.workflowName)|\(.status)|\(.conclusion)"' 2>/dev/null) || return 0
-  rows=$(printf '%s\n' "$rows" | tr -d '\r' | awk -F'|' -v s="$2" '$1==s && !seen[$2]++')
+  rows=$(printf '%s\n' "$CI_ALL" | awk -F'|' -v s="$1" '$1==s && !seen[$2]++')
   for w in $CI_NEEDS; do
     line=$(printf '%s\n' "$rows" | awk -F'|' -v w="$w" '$2==w {print; exit}')
     if [ -z "$line" ]; then miss="$miss $w"; continue; fi
@@ -223,6 +230,41 @@ ci_state() {   # $1 branch, $2 head sha
   elif [ -n "$miss" ]; then CI_STATE=missing; CI_WHY="no run on the head of:$miss"
   elif [ -n "$pend" ]; then CI_STATE=pending; CI_WHY="not finished:$pend"
   else CI_STATE=green; CI_WHY="$CI_NEEDS"; fi
+}
+ci_state() {   # $1 branch, $2 head sha
+  CI_STATE=unknown; CI_WHY="gh unavailable, not logged in, or the branch is unknown to GitHub"
+  ci_fetch "$1" || return 0
+  ci_eval "$2"
+}
+# a head whose own CI is missing / still running may inherit the green of a FIRST-PARENT ancestor of the branch when every path between them is under docs/research/reviews/ or kb/task/ (the anchored_line
+# rule): nearest ancestor first; the first non-record path stops the walk (a code commit, a master merge or a CI file after it needs its own run). Uses CI_ALL of the last ci_fetch. Sets CI_INH.
+ci_inherit() {   # $1 head sha
+  local c names
+  for c in $(git rev-list --first-parent --max-count=40 "$TRUNK..$1" | tail -n +2); do
+    names=$(git diff --name-only "$c" "$1") || return 1
+    if [ -n "$names" ] && printf '%s\n' "$names" | grep -qvE "^($REV|kb/task)/"; then return 1; fi
+    ci_eval "$c"
+    if [ "$CI_STATE" = green ]; then CI_INH=$c; return 0; fi
+  done
+  return 1
+}
+# the wait for a RUNNING CI after the local checks (item 8 of the audit): poll every 5 s, at most CI_POLLS polls (LAND_CI_POLLS can only lower it); 0 = green, 1 = a refusal reason in CI_WHY
+CI_POLLS=240
+case "${LAND_CI_POLLS:-}" in ''|*[!0-9]*) ;; *) [ "$LAND_CI_POLLS" -ge "$CI_POLLS" ] || CI_POLLS=$LAND_CI_POLLS;; esac
+ci_wait() {   # $1 branch, $2 head sha
+  local n=0 unk=0
+  while :; do
+    ci_state "$1" "$2"
+    case "$CI_STATE" in
+      green) return 0;;
+      pending) unk=0;;
+      unknown) unk=$((unk+1)); [ $unk -lt 3 ] || return 1;;   # one failed gh call in the middle of a wait is not a verdict, three in a row is
+      *) return 1;;
+    esac
+    n=$((n+1))
+    [ $n -lt $CI_POLLS ] || { CI_STATE=timeout; CI_WHY="still not green after $n polls of 5 s: $CI_WHY"; return 1; }
+    sleep 5
+  done
 }
 
 # 2. master CI (row #5): a red trunk run means a fix first
@@ -239,13 +281,18 @@ case "$CI" in
 esac
 
 # 2a. the code gate is GitHub CI (В-355): a diff with Rust / Cargo / toolchain / .github files needs every workflow green on the head SHA of the branch (loud refusal: red, running, missing or unreachable)
-CI_LINE="CI: not needed (no Rust / Cargo / .github path in the diff)"
+CI_LINE="CI: not needed (no Rust / Cargo / .github path in the diff)"; CI_WAIT=0
 if git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'; then
   ci_state "$B" "$SHA"
+  if [ "$CI_STATE" = pending ] || [ "$CI_STATE" = missing ]; then   # an own red run is never inherited over; the own state is restored when nothing is inherited
+    OWN_STATE=$CI_STATE; OWN_WHY=$CI_WHY
+    if ci_inherit "$SHA"; then CI_STATE=inherited; else CI_STATE=$OWN_STATE; CI_WHY=$OWN_WHY; fi
+  fi
   case "$CI_STATE" in
     green) CI_LINE="CI: green on $S9 ($CI_WHY)";;
+    inherited) CI_LINE="CI: green on ${CI_INH:0:9} ($CI_NEEDS), inherited by $S9 (only docs/research/reviews/ and kb/task/ paths after it)";;
     red) die "CI is red on the head $S9 ($CI_WHY) - gh run list --branch $B --limit 4; gh run view <id> --log-failed | tail; fix, push, re-verify";;
-    pending) die "CI is still running on the head $S9 ($CI_WHY) - wait for it: gh run watch <id> (gh run list --branch $B --limit 4)";;
+    pending) CI_WAIT=1; CI_LINE="CI: running on $S9 ($CI_WHY) - the local checks run first, the landing then waits for it (poll 5 s, at most $CI_POLLS polls)";;
     missing) die "no CI result for the head $S9 ($CI_WHY) - push the branch (git push origin $B), then gh run list --branch $B --limit 4";;
     *) die "CI of the head $S9 is unknown ($CI_WHY) - read it by hand: gh run list --branch $B --limit 4";;
   esac
@@ -255,11 +302,13 @@ SUBJ=$(git log --format=%s "$TRUNK..$B")
 card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
 if [ $NOCODE = 0 ]; then   # gates 3-5 read a diff that holds code; a card / doc diff has none (a «fixes» in a subject refused a read-only audit)
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
-# a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs
+# a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs. The words are read from the branch name and from the subjects of the commits that
+# THEMSELVES touch Rust / Cargo / src (a critic or notes commit that says «speed» but touches only docs / kb never arms the gate: 45 min lost on 21.12 to «record lines (scope, speed, FP / FN …)»)
+SUBJ_ENG=$(git log --format=%s "$TRUNK..$B" -- '*.rs' 'Cargo.toml' 'Cargo.lock' '*/Cargo.toml' '*/Cargo.lock' 'src/')
 if echo "$B
-$SUBJ" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/'; then
+$SUBJ_ENG" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/'; then
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
-    || die "a speedup (perf/speed/быстр/pgo) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
+    || die "a speedup (perf/speed/быстр/pgo in the branch name or in a commit that touches Rust / Cargo / src) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
 # 4. a fix has a failing test in the diff or a «Repro:» in the card (row #97); a test file is tests/, test_*, *_test.* and *_tests.* (Rust foo_tests.rs), a *_test/ or *_tests/ directory, *.test.*
 if echo "$SUBJ" | grep -qiE '(^|[^a-z])fix'; then
@@ -320,6 +369,11 @@ if ! land_suite_step run_check "$SUITECMD"; then   # the ONE test entry point (l
   warn "the full suite fails only on allowlisted ids: $FAILED"
 fi
 land_suite_report   # the count and the wall seconds into the log (TK-1091)
+fi
+if [ "$CI_WAIT" = 1 ]; then   # the checks above ran while CI ran on the same pinned head SHA; the trunk moves only after CI is green
+  t_ci=$SECONDS
+  ci_wait "$B" "$SHA" || die "CI did not go green on the head $S9 ($CI_STATE: $CI_WHY) - nothing moved; gh run list --branch $B --limit 4; gh run view <id> --log-failed | tail"
+  echo "land.sh: CI went green on $S9 after the local checks (waited $((SECONDS - t_ci)) s more)"
 fi
 git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)

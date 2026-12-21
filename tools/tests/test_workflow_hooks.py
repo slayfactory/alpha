@@ -314,22 +314,14 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("verifier", "пров · parser-cache · v1", "Owner words: n/a — own task\ncheck it"), [])
         self.assertEqual(spawn("reader", "read", "read it"), [])  # the cheap helpers carry no title / brief gate
 
-    def test_executor_effort(self):  # TK-1076 / В-315: xhigh default, high only without computing code; the Type: line still decides the rest
+    def test_executor_effort(self):  # В-357: high for every Type:, never above
         d = "исп · parser-cache · v1"
-        for e in (None, "xhigh", "max", "high"):  # a document / config / hook edit: the default and high both pass (no forced high)
-            self.assertEqual(spawn("executor", d, effort=e), [], e)
-        self.assertEqual(spawn("executor", d, effort="medium"), ["spawn-effort"])
-        for named in ("Files: src/breakout/tick/mod.rs", "Files: tools/p42/tk9/rr.py", "compute the indicators", "the P&L and fills", "bootstrap statistics"):
-            comp = BRIEF + "\n" + named
-            self.assertEqual(spawn("executor", d, comp, effort="high"), ["spawn-effort"], named)  # computing code: high is refused
-            self.assertEqual(spawn("executor", d, comp, effort=None), [], named)
-            self.assertEqual(spawn("executor", d, comp, effort="xhigh"), [], named)
-        self.assertEqual(spawn("executor", d, BRIEF + "\nFiles: tools/portable-workflow/hooks/workflow_hooks.py, .claude/agents/executor.md", effort="high"), [])
-        run = BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs")  # TK-1098: a run carries a base; a run / analysis keeps the frontmatter xhigh: no parameter, or xhigh
-        self.assertEqual(spawn("executor", d, run, effort=None), [])
-        self.assertEqual(spawn("executor", d, run, effort="xhigh"), [])
-        self.assertEqual(spawn("executor", d, run, effort="high"), ["spawn-effort"])  # the loosening closed: run + high = denied
-        self.assertEqual(spawn("executor", d, run + "\nEffort: frontmatter — run", effort="high"), ["spawn-effort"])  # the old escape line changes nothing
+        run = BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs")  # TK-1098: a run carries a base
+        for brief in (BRIEF, run, BRIEF + "\nFiles: src/breakout/tick/mod.rs"):  # computing code carries the same rule
+            for e in (None, "high"):  # the frontmatter is high
+                self.assertEqual(spawn("executor", d, brief, effort=e), [], e)
+            for e in ("medium", "xhigh", "max"):
+                self.assertEqual(spawn("executor", d, brief, effort=e), ["spawn-effort"], e)
         read = BRIEF.replace("Type: edit", "Type: read")  # a read-only audit: no effort rule
         for e in (None, "medium", "high", "xhigh"):
             self.assertEqual(spawn("executor", d, read, effort=e), [])
@@ -355,7 +347,7 @@ class Spawn(unittest.TestCase):
     def test_t3_spawn_tools(self):
         v = lambda tool, inp, **kw: [h[0] for h in H.pretool_verdict({"tool_name": "mcp__t3-code__" + tool, "tool_input": inp, **kw})]
         self.assertEqual(v("delegate_task", {"task": "do it", "role": "implementation"}), ["spawn-child", "spawn-quote", "spawn-type", "spawn-split", "spawn-speed"])
-        self.assertEqual(v("delegate_task", {"task": "Child: executor\n" + BRIEF, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}}), [])  # TK-1120: the Child line + a worktree
+        self.assertEqual(v("delegate_task", {"task": "Child: executor\n" + BRIEF, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "high"}}}), [])  # TK-1120: the Child line + a worktree
         self.assertEqual(v("t3_thread_launch", {"message": "Role: executor\nOwner words: n/a — own\nType: read\nSpeed: n/a — audit"}), ["spawn-split"])
         self.assertEqual(v("create_threads", {"threads": [{"prompt": BRIEF}, {"prompt": ""}]}), [])
         self.assertEqual(v("delegate_task", {"task": BRIEF}, agent_id="a1"), ["child-spawn"])  # a child never spawns
@@ -2552,7 +2544,7 @@ class DelegateChild(unittest.TestCase):
         return [h[0] for h in H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": inp, **kw})]
 
     def ok(self, **kw):
-        return {"task": brief_of(), "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}, **kw}
+        return {"task": brief_of(), "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "high"}}, **kw}
 
     def test_the_brief_starts_with_the_child_line(self):
         self.assertEqual(self.v(self.ok()), [])
@@ -2596,26 +2588,22 @@ class DelegateChild(unittest.TestCase):
     def test_the_effort_is_read_from_the_target_options(self):
         run = brief_of(body=BRIEF.replace("Type: edit", "Type: run").replace("Speed: n/a — one file", "Speed: base 2 min analysis (measured); lever: --jobs"))
         eff = lambda e, task=None, **kw: self.v(self.ok(task=task or brief_of(), target={"options": {"effort": e}}, **kw))
-        for e in ("xhigh", "max", "high"):  # an edit of a document: xhigh and high both pass
-            self.assertEqual(eff(e), [], e)
-        self.assertEqual(eff("medium"), ["spawn-effort"])
-        self.assertEqual(eff("high", run), ["spawn-effort"])  # a run keeps xhigh
-        self.assertEqual(eff("xhigh", run), [])
-        for e in (None, ""):  # no value: a delegate child loads no agent file, so there is no frontmatter xhigh to fall back on (edit and run alike)
+        for task in (brief_of(), run, brief_of(body=BRIEF + "\nFiles: src/breakout/tick/mod.rs")):  # В-357: high for every brief, never above
+            self.assertEqual(eff("high", task), [], task)
+            for e in ("medium", "xhigh", "max"):
+                self.assertEqual(eff(e, task), ["spawn-effort"], (e, task))
+        for e in (None, ""):  # no value: a delegate child loads no agent file, so there is no frontmatter value to fall back on (edit and run alike)
             for task in (brief_of(), run):
                 self.assertEqual(eff(e, task), ["spawn-effort"], (e, task))
         read = brief_of(body=BRIEF.replace("Type: edit", "Type: read"))
         self.assertEqual(eff(None, read), [])  # a read-only audit carries no effort rule
         self.assertEqual(eff("medium", read), [])
-        comp = brief_of(body=BRIEF + "\nFiles: src/breakout/tick/mod.rs")
-        self.assertEqual(eff("high", comp), ["spawn-effort"])  # computing code: high is refused
-        self.assertEqual(eff("xhigh", comp), [])
-        msg = H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": self.ok(task=run, target={"options": {"effort": "high"}})})[0][1]
+        msg = H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": self.ok(task=run, target={"options": {"effort": "xhigh"}})})[0][1]
         self.assertIn("target.options.effort", msg)
         missing = H.pretool_verdict({"tool_name": self.T3 + "delegate_task", "tool_input": self.ok(task=run, target={"options": {}})})[0][1]
-        self.assertIn("set target.options.effort to xhigh", missing)
-        self.assertEqual(self.v(self.ok(task=run, effort="xhigh", target={"options": {}})), ["spawn-effort"])  # the Agent's top-level `effort` is no field of delegate_task
-        for bad in (None, "xhigh", {"options": "high"}, {"model": "m"}, {"options": None}):  # a malformed target never breaks the gate: no usable value = refused
+        self.assertIn("set target.options.effort to high", missing)
+        self.assertEqual(self.v(self.ok(task=run, effort="high", target={"options": {}})), ["spawn-effort"])  # the Agent's top-level `effort` is no field of delegate_task
+        for bad in (None, "high", {"options": "high"}, {"model": "m"}, {"options": None}):  # a malformed target never breaks the gate: no usable value = refused
             self.assertEqual(self.v(self.ok(task=run, target=bad)), ["spawn-effort"], bad)
         self.assertEqual(self.v(self.ok(task="Child: verifier\nOwner words: «x»", target={"options": {"effort": "low"}})), [])  # only an executor carries the effort rule
 

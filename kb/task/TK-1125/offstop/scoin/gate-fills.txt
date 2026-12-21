@@ -1,0 +1,8 @@
+coinout H-J-p0: fills equal (ep dropped)
+coinout H-J-p250: fills equal (ep dropped)
+coinout H-J-p500: fills equal (ep dropped)
+coinout H-J-p750: fills equal (ep dropped)
+coinout H-H-p0: fills equal (ep dropped)
+coinout H-H-p250: fills equal (ep dropped)
+coinout H-H-p500: fills equal (ep dropped)
+coinout H-H-p750: fills equal (ep dropped)

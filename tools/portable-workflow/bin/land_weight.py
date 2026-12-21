@@ -3,9 +3,10 @@
 
   land_weight.py weight <rev-a> <rev-b> [--merge-base] [--allow REGEX]...   exit 0 = DOCS WEIGHT, one line why; exit 1 = not, one line why
   land_weight.py docs-only <rev-a> <rev-b> [--merge-base]                    exit 0 = every changed path is under docs/ or kb/ (the diff holds no code)
-  land_weight.py record <branch> (--records FILE | --gate land_gate.py) [--root DIR] [--allow REGEX]...
+  land_weight.py record <branch> (--records FILE | --gate land_gate.py) [--root DIR] [--allow REGEX]... [--tail-free REGEX]...
                                                           exit 0 + the row = the last record for the branch is a LAND whose sha is the head, or an
-                                                          ancestor with only docs weight after it; exit 1 + the reason
+                                                          ancestor with only docs weight after it, or (with --tail-free) an ancestor with every
+                                                          path after it matching a --tail-free regex (any size, a record-only follow-up); exit 1 + the reason
 
 DOCS WEIGHT (owner 14.12, «делай» to the plan; verifier RETURN: the gate is code, never environment): every changed path is on the ALLOWLIST (constants
 here; the calling script adds its own with --allow), nothing is deleted, <= 40 changed lines (add + delete), no binary. Default allowlist: handoff files
@@ -86,8 +87,18 @@ def load_gate(path):
     return m
 
 
-def record(root, branch, records, repo_key=None, allow=ALLOW):
-    """(ok, text): the LAST row for the branch whose sha is the head, or an ancestor of it with only docs weight after it; it must be a LAND."""
+def tail_free(ch, patterns):
+    """(ok, why): every path changed after the LAND matches a --tail-free regex. An empty diff counts (same tree)."""
+    if not patterns:
+        return False, "no --tail-free pattern"
+    bad = [p for _, p, _, _ in ch if not any(re.match(r, p) for r in patterns)]
+    if bad:
+        return False, "not a record-only path: %s" % bad[0]
+    return True, "record-only tail: %d file(s)" % len(ch)
+
+
+def record(root, branch, records, repo_key=None, allow=ALLOW, free=()):
+    """(ok, text): the LAST row for the branch whose sha is the head, or an ancestor of it with only docs weight (or only `free` record-only paths) after it; it must be a LAND."""
     head = (git(root, "rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % branch) or "").strip()
     if not head:
         return False, "no local branch %s" % branch
@@ -115,12 +126,19 @@ def record(root, branch, records, repo_key=None, allow=ALLOW):
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", v, head], cwd=root, capture_output=True).returncode == 0
         if not anc:
             continue
-        ok, why = docs_weight(changes(root, v, head) or [], allow)
+        ch = changes(root, v, head)
+        ok, why = docs_weight(ch or [], allow)
+        if not ok and free and ch is not None:
+            ok, why = tail_free(ch, free)
         if ok:
             last, via = r, " (record sha %s + %s)" % (v[:9], why)
     if not last or last.get("verdict") != "LAND":
         return False, "no verifier LAND record for %s @ %s - the verifier's final report must carry `LAND %s <head sha>` (the hook records it; a code commit voids it)" % (branch, head[:9], branch)
     return True, "LAND %s @ %s (agent %s, %s)%s" % (branch, head[:9], last.get("agent_id") or "?", last.get("time") or "?", via)
+
+
+def free_args(a):
+    return tuple(a[i + 1] for i, x in enumerate(a) if x == "--tail-free" and i + 1 < len(a))
 
 
 def allow_args(a):
@@ -145,11 +163,11 @@ def main(argv):
         a = argv[2:]
         root = a[a.index("--root") + 1] if "--root" in a else os.getcwd()
         if "--records" in a:
-            ok, text = record(root, a[0], a[a.index("--records") + 1], None, allow_args(a))
+            ok, text = record(root, a[0], a[a.index("--records") + 1], None, allow_args(a), free_args(a))
         elif "--gate" in a:
             g = load_gate(a[a.index("--gate") + 1])
             key = g.common_dir(root)
-            ok, text = record(root, a[0], g.RECORDS, key, allow_args(a))
+            ok, text = record(root, a[0], g.RECORDS, key, allow_args(a), free_args(a))
         else:
             print("record needs --records FILE or --gate land_gate.py")
             return 2

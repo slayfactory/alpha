@@ -72,7 +72,7 @@ RETUNE = {"rh": dict(cell=32, phase=0, book="edge:32", period="закрытия 
 RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill", 4: "hard stop taker", 30: "macd exit taker"}   # `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
 # TK-1125 (owner «очень хочу сделки посмотреть на сайт их надо выгрузить» · «также на сайте надо чтоб был график гистограммы»): the MACD combo books of the host H-J (run J `edge:0`), phase 0, as layers of the same tab; one lot = a trade, its trade file carries
 # the 0.25-s MACD series the engine dumped (`--dump-bars`: close, macd, signal, hist) from 60 s before the entry to 60 s after the exit. The cell ids are the combos' (`kb/task/TK-1125/macd-exit/combos/combos-cells-H-J.tsv`; the stop cell 1001 = grid 2, id 1).
-MACD_BARS_MS = 250                    # the bar of the series, ms (macd.rs BUCKET_MS)
+MACD_BARS_MS = 250                    # the default bar of the series, ms (macd.rs BUCKET_MS); a layer with `mw` names its own in `bar_ms`
 MACD_PRE_MS, MACD_POST_MS = 60_000, 60_000   # a lot's slice of the stretch: 60 s before its entry .. 60 s after its exit (barsdump.rs PRE_MS / POST_MS)
 MACD_SPEC = dict(macd=True, phase=0, period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=())
 RETUNE.update({
@@ -80,6 +80,7 @@ RETUNE.update({
     "ms": dict(MACD_SPEC, cell=1001, book="OFF + stop 0,1 % / 10 с", what="OFF + стоп (лучший из стопов по доходности / просадке): стоп на 0,1 % за экстремумом окна позиции, окно без стопа 10 с после каждой лимитки стороны"),
     "mc2": dict(MACD_SPEC, cell=26, book="C2 best", what="C2 best: MACD как трейл (правило T) вместо тейка, периоды 6 / 52 / 21"),
     "mc4": dict(MACD_SPEC, cell=52, book="C4 best", what="C4 best: MACD как трейл (правило T) или тейк, что раньше, периоды 6 / 39 / 21"),
+    "mp": dict(MACD_SPEC, cell=3007, bar_ms=250, book="правило P", what="выход по слому тренда гистограммы (правило P, В-354), свечи 0,25 с, периоды 6 / 52 / 21; стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
 })
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
@@ -132,6 +133,7 @@ LAYERS = {
     "ms": ("wk-macd-stop", "Фитили · MACD · H-J OFF + стоп 0,1 % · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: OFF + стоп 0,1 % / 10 с, фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mc2": ("wk-macd-c2", "Фитили · MACD · H-J C2 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C2 best (трейл MACD 6/52/21), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mc4": ("wk-macd-c4", "Фитили · MACD · H-J C4 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C4 best (трейл MACD 6/39/21 или тейк), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
+    "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -816,7 +818,7 @@ def load_bars(layer, spec):
             if ep not in spec["shown_eps"]:
                 continue
             n = int(c[ix["n"]])
-            part = dict(win=int(c[ix["win_d_ms"]]), bar0=int(c[ix["bar0_ms"]]), n=n, per=(int(c[ix["fast"]]), int(c[ix["slow"]]), int(c[ix["sig"]])), off=int(c[ix["off_ms"]]), grace=int(c[ix["grace_ms"]]),
+            part = dict(bar=r.get("bar_ms", MACD_BARS_MS), win=int(c[ix["win_d_ms"]]), bar0=int(c[ix["bar0_ms"]]), n=n, per=(int(c[ix["fast"]]), int(c[ix["slow"]]), int(c[ix["sig"]])), off=int(c[ix["off_ms"]]), grace=int(c[ix["grace_ms"]]),
                         **{k: np.array(c[ix[col]].split(","), dtype=np.float64) for k, col in (("c", "close"), ("m", "macd"), ("s", "signal"), ("h", "hist"))})
             if any(len(part[k]) != n for k in "cmsh"):
                 raise SystemExit(f"{layer}: ep {ep}: a series of bars.tsv does not have n = {n} numbers")
@@ -836,18 +838,19 @@ def macd_of(ov, f):
     in units of `sc` (the largest |value| of the slice / 32767), the sign of every bar kept; `gr` = the ends of the stop's grace windows inside the lot's life (the window of every fill of the position that happens while the lot is open: its entry + the grace); `t0` = the start of the first bar."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     lo, hi = t_in - MACD_PRE_MS, t_out + MACD_POST_MS
-    got = [p for p in ov["parts"] if p["bar0"] <= t_in < p["bar0"] + p["n"] * MACD_BARS_MS]
+    got = [p for p in ov["parts"] if p["bar0"] <= t_in < p["bar0"] + p["n"] * p["bar"]]
     if len(got) != 1:
         return {}, dict(found=0, n=0, from_pre=0, to_post=0)
     p = got[0]
-    i0, i1 = max(0, (lo - p["bar0"]) // MACD_BARS_MS), min(p["n"], (hi - p["bar0"]) // MACD_BARS_MS + 1)
+    bar = p["bar"]
+    i0, i1 = max(0, (lo - p["bar0"]) // bar), min(p["n"], (hi - p["bar0"]) // bar + 1)
     h, m, s = p["h"][i0:i1], p["m"][i0:i1], p["s"][i0:i1]
     big = float(max(np.abs(h).max(), np.abs(m).max(), np.abs(s).max())) if len(h) else 0.0
     sc = big / 32767.0 if big > 0 else 1.0
-    t0 = p["bar0"] + i0 * MACD_BARS_MS
+    t0 = p["bar0"] + i0 * bar
     gr = sorted(tj + p["grace"] for tj in ov["lots"] if p["grace"] > 0 and t_in <= tj <= t_out and tj + p["grace"] <= hi)
-    key = dict(macd=dict(t0=t0, n=int(i1 - i0), sc=sc, per=list(p["per"]), off=p["off"], grace=p["grace"], gr=gr, h=macd_quant(h, sc), m=macd_quant(m, sc), s=macd_quant(s, sc)))
-    return key, dict(found=1, n=int(i1 - i0), from_pre=int(t0 <= lo + MACD_BARS_MS), to_post=int(t0 + (i1 - i0) * MACD_BARS_MS >= hi - MACD_BARS_MS))
+    key = dict(macd=dict(t0=t0, bar=bar, n=int(i1 - i0), sc=sc, per=list(p["per"]), off=p["off"], grace=p["grace"], gr=gr, h=macd_quant(h, sc), m=macd_quant(m, sc), s=macd_quant(s, sc)))
+    return key, dict(found=1, n=int(i1 - i0), from_pre=int(t0 <= lo + bar), to_post=int(t0 + (i1 - i0) * bar >= hi - bar))
 
 
 def overlay_of(ov, f):
@@ -900,8 +903,8 @@ def macd_checks(layer, oc, limit):
 def macd_note(layer):
     """The header line of a MACD layer (`sub`): what the book is, what a row is, what the histogram is."""
     r = RETUNE[layer]
-    return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
-            "под ценой лота — гистограмма MACD на 0,25-с свечах (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
+    return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; без LYNUSDT (весь период){'' if 'fc=' in r['what'] else ', лимит на объём исполнения не применён'}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
+            f"под ценой лота — гистограмма MACD на свечах {str(r.get('bar_ms', MACD_BARS_MS) / 1000).replace('.', ',')} с (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
             "метки: вход, выход, конец окна без стопа (только у ячейки со стопом) · метки маржи и «принудительно» — как в wk-rh · "
             "центр Калмана и лесенка лимиток на этих слоях не нарисованы")
 
