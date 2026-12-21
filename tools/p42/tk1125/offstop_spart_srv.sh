@@ -31,7 +31,8 @@ for P in $PASSES; do
   "$BIN" retune fill-real --fills "$NOLYN/$P/out/fills.tsv" --out "$LISTS/fr/$P" --books "$BOOKS" --threads 8 --focus AKEUSDT > "$LISTS/fr/$P.log" 2>&1; RC=$?
   flock -u 9; exec 9>&-
   [ $RC -eq 0 ] || { echo "FILLREAL FAILED $P rc=$RC" | tee -a "$LOG"; exit 4; }
-  python3 -I "$HERE/offstop_spart_list.py" "$NOLYN/$P/out" "$LISTS/fr/$P" "$LISTS/drop/$P.tsv" "$LISTS/drop/$P.stats.tsv" | tee -a "$LOG" || { echo "LIST FAILED $P" | tee -a "$LOG"; exit 4; }
+  python3 -I "$HERE/offstop_spart_list.py" "$NOLYN/$P/out" "$LISTS/fr/$P" "$LISTS/drop/$P.tsv" "$LISTS/drop/$P.stats.tsv" > "$LISTS/drop/$P.log" 2>&1 || { echo "LIST FAILED $P: $(tail -1 "$LISTS/drop/$P.log")" | tee -a "$LOG"; exit 4; }
+  cat "$LISTS/drop/$P.log" | tee -a "$LOG"
   rm -f "$LISTS/fr/$P/lots.tsv" "$LISTS/fr/$P/liquidity-lots.tsv"
 done
 # 2. acceptance
