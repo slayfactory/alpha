@@ -723,7 +723,7 @@ fn the_stop_races_the_signal_in_only_mode() {
         kx: k1,
         xp: p[k1],
         how: HOW_STOP,
-        net: net,
+        net,
         mfe: 0.0,
         mae: 0.0,
     };
