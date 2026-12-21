@@ -152,7 +152,7 @@ pub(super) struct CellDef {
     sel_ix: usize,
     fw: [usize; 3],
     /// the index into its group's lists of exit-centre memories and percent floors
-    taux_ix: usize,
+    pub(super) taux_ix: usize,
     pct_ix: usize,
     /// the index into its group's list of armings (`ArmKey`): cells with the same one share the armed seconds of a window
     arm_ix: usize,
