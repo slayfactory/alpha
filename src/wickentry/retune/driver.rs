@@ -17,8 +17,8 @@ use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_counted_memo, gen_counted_traced_memo, net_one_position, EntryMemo, Fill, Ledger, Params,
-    ScanClass, Seg, WalkMemo,
+    gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
+    Params, ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
@@ -459,14 +459,29 @@ pub(super) struct GroupArrays {
 
 impl GroupArrays {
     pub(super) fn new(c: Vec<f64>, sg: Vec<f64>, g: &FpGroup) -> GroupArrays {
+        GroupArrays::with_memo(c, sg, g, EntryMemo::new())
+    }
+
+    /// `new` with a recycled entry memo (`EntryMemo::reset` was called on it): the table of the last group is reused (TK-1125 engine speed-up 3).
+    pub(super) fn with_memo(
+        c: Vec<f64>,
+        sg: Vec<f64>,
+        g: &FpGroup,
+        ents: EntryMemo,
+    ) -> GroupArrays {
         GroupArrays {
             c,
             sg,
             k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
             pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
             arms: (0..g.n_arm).map(|_| OnceCell::new()).collect(),
-            ents: RefCell::new(EntryMemo::new()),
+            ents: RefCell::new(ents),
         }
+    }
+
+    /// The entry memo of the group, to be reset and handed to the next group.
+    pub(super) fn into_memo(self) -> EntryMemo {
+        self.ents.into_inner()
     }
 
     /// The rung scans asked of the group's memo and the ones it served (`EntryMemo`), and the armings built (`ArmData`) of the group's cells.
@@ -802,7 +817,7 @@ pub(super) fn run_cell_with(
         gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    net_one_position(&tw.t, &tw.p, LAT, out);
+    net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
     }
@@ -1126,6 +1141,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
     let mut st = JobStats::default();
     let ov = overlap_flags(&ctx.wins);
     let mut fills: Vec<Fill> = Vec::new();
+    // the entry memo of the last group, emptied: its table serves the next group (`EntryMemo::reset`)
+    let mut ents_pool = EntryMemo::new();
     let mut open: Vec<usize> = Vec::new();
     let last_day = last_readable_day();
     // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
@@ -1168,6 +1185,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             i0,
             i1,
             tick,
+            mm: Default::default(),
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
         // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
@@ -1190,7 +1208,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                 let t_f = Instant::now();
                 let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
                 st.filter += t_f.elapsed().as_secs_f64();
-                let ga = GroupArrays::new(c, sg, g);
+                let ga = GroupArrays::with_memo(c, sg, g, std::mem::take(&mut ents_pool));
                 let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
                 for &ci in &g.cells {
                     let Some(cell) = plan.cells.get(ci) else {
@@ -1319,6 +1337,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                         }
                     }
                 }
+                ents_pool = ga.into_memo();
+                ents_pool.reset();
             }
         }
     }
