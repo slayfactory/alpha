@@ -5,9 +5,10 @@ views (cellmap subsets); no number is computed here.
 
   python offstop_cells.py <cells-j.tsv> <out root>
 
-Writes, per pass <host>-p<phase>: cells.tsv (87 rows), cellmap.tsv (all rows) and views/<view>.tsv (the cellmap of one table view);
-<out root>/views.txt lists the 15 views. Rows per cost row (c0, c1, c2), 29 each: OFF; OFF + stop at 24 tails; C2 / C4 at the best and
-the default setting, no stop. The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
+Writes, per pass <host>-p<phase>: cells.tsv (132 rows), cellmap.tsv (all rows, with the cost row) and views/<view>.tsv (the cellmap of one
+table view); <out root>/views.txt lists the 20 views. Rows per cost row (c0, c1, c2, c3), 33 each: OFF; OFF + stop at 24 tails; C2 / C4 at the
+best and the default setting, no stop; C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 % (amendment 1, the owner's «макди + стоп» where the stop
+can arm under a MACD hold). The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
 A view = one cost row and one reference: `<cost>-off` (reference OFF: the stop rows and the four MACD rows) or `<cost>-<combo>-<setting>`
 (reference = that MACD row, written with role «off» so that `retune combos-tables` compares every stop row with it; OFF is not in it).
 """
@@ -27,8 +28,11 @@ COMBOS = [("C2", "T", 1), ("C4", "T", 2)]
 # the stop grid (pre-registration § 3): G in s x X in %, the reference sr=w and sp=1 (engine defaults, not printed)
 GRACE = [5, 10, 30, 60]
 XS = ["0.05", "0.1", "0.3", "0.5", "0.7", "1"]
-# the cost rows (pre-registration § 4): ml = exit order delay ms (-1 = stored: zero for the stop, the engine's for a signal), mt = ticks against the position
-COSTS = [("c0", ""), ("c1", "ml=100;mt=2"), ("c2", "ml=250;mt=2")]
+# the cost rows (pre-registration § 4, amendment 1 adds c3 = the slip stress): ml = exit order delay ms (-1 = stored: zero for the stop, the engine's
+# for a signal), mt = ticks against the position
+COSTS = [("c0", ""), ("c1", "ml=100;mt=2"), ("c2", "ml=250;mt=2"), ("c3", "ml=100;mt=5")]
+# amendment 1: MACD + stop rows (best setting only), the stop at the shortest grace
+MACD_STOPS = ["ihs=0.1;sg=5", "ihs=0.3;sg=5"]
 
 
 def tails():
@@ -68,13 +72,16 @@ def rows(host):
             for c, r, m in COMBOS:
                 fsg = BEST[host][(r, m)] if setting == "best" else DEFAULT
                 out.append(("combo0", c, r, m, setting, fsg, "", cl, ck))
+        for c, r, m in COMBOS:
+            for s in MACD_STOPS:
+                out.append(("combo", c, r, m, "best", BEST[host][(r, m)], s, cl, ck))
     return list(enumerate(out))
 
 
 def tail(c, mo):
     role, combo, rule, mode, setting, (f, s, g), stop, cl, ck = c
     t = ";" + stop if stop else ""  # the stop keys first (as combos_cells.py: the identity with the combos grid's rows at c0)
-    if role == "combo0":
+    if role in ("combo0", "combo"):
         t += ";mx=%d;mr=%s;mi=0;mf=%d;ms=%d;mg=%d;mo=%d" % (mode, rule, f, s, g, mo)
     if ck:
         t += ";" + ck

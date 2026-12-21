@@ -18,6 +18,7 @@ have "_dd_lower_pct" src/wickentry/retune/combos_tables.rs || MISS+=("combos_tab
 # the verifier's RETURN of 464a911f7: DdV::of called an equal drawdown «higher» (share of lower draws <= 5 %); the fixed head counts the higher draws on their own
 ! have "share <= 1.0 - DD_SHARE" src/wickentry/retune/combos_tables.rs || MISS+=("the DdV tie fix (464a911f7 labels an equal drawdown higher)")
 exists tools/p42/tk1125/combos_gate.py || MISS+=("tools/p42/tk1125/combos_gate.py")
+exists src/wickentry/retune/offstop_tables.rs || MISS+=("retune offstop-tables (PS-1448 amendment 1)")
 exists tools/p42/tk1125/macd_pass.sh || MISS+=("tools/p42/tk1125/macd_pass.sh")
 GUARD="guard on ${REF:-working tree $(git rev-parse --short=9 HEAD)}: ${#MISS[@]} missing${MISS[*]:+ - ${MISS[*]}}"
 echo "$GUARD"

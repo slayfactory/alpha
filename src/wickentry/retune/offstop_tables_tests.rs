@@ -108,13 +108,13 @@ fn get<'a>(h: &[String], r: &'a [String], c: &str) -> &'a str {
 /// Three rows a phase: OFF (c0), OFF + stop (c0) and the same stop at c1 (its zero-cost twin is row 1); one lot each, the c1 stop exit 0.1 % lower.
 fn fixture(root: &Path) {
     for ph in [0, 250, 500, 750] {
-        let d = root.join(format!("H-T-p{ph}"));
+        let dir = root.join(format!("H-T-p{ph}"));
         write(
-            &d.join("cellmap.tsv"),
+            &dir.join("cellmap.tsv"),
             "id\trole\tcombo\tsetting\tstop\tcost\n0\toff\t-\t-\t-\tc0\n1\tstop\t-\t-\tihs=0.1;sg=10\tc0\n2\tstop\t-\t-\tihs=0.1;sg=10\tc1\n",
         );
         write(
-            &d.join("out/risk.tsv"),
+            &dir.join("out/risk.tsv"),
             "cell\tphase\tret_pct\tdd_usd\tcalmar\thi_days\tgap_max_h\tmonth_pct\tcalmar_month\n\
              0\t0\t-2\t600\t-0.3333\t1\t48\t-2|0|0\t-0.33|nan|nan\n\
              1\t0\t3\t100\t3\t2\t24\t3|0|0\t3|nan|nan\n\
@@ -147,9 +147,9 @@ fn fixture(root: &Path) {
                 ));
             }
         }
-        write(&d.join("out/risk-days.tsv"), &days);
+        write(&dir.join("out/risk-days.tsv"), &days);
         write(
-            &d.join("out/fills.tsv"),
+            &dir.join("out/fills.tsv"),
             "cell\tphase\tcoin\tsd\trung\tt_in_ms\tp_out\thow\n0\t0\tAUSDT\t1\t1\t1000\t101\t0\n1\t0\tAUSDT\t1\t1\t1000\t100\t4\n2\t0\tAUSDT\t1\t1\t1000\t99.9\t4\n",
         );
     }
