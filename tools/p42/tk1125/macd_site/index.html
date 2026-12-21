@@ -116,7 +116,7 @@ function facts(){
   const e=cur,mv=(e.lg?1:-1)*(e.avg_out/e.avg_in-1)*100,F=[['',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')],['',sgn(e.pnl)+' $',cls(e.pnl)],['',sgn(mv)+' %'],['вход',px(e.avg_in)],['выход',px(e.avg_out)],['держали',dur(e.close_ms-e.open_ms)]];
   if(e.nf>1)F.push(['лимиток',e.nf]);
   if(e.gap!=null&&e.gap<3e5)F.push(['повтор через',dur(e.gap)]);
-  if(e.kind!=='macd')F.push(['закрыта',idx.kinds[e.kind]||e.kind]);
+  if(!e.kind.startsWith('macd'))F.push(['закрыта',idx.kinds[e.kind]||e.kind]);
   $('#head').replaceChildren(...F.map(([a,b,c])=>{const s=el('span','',a&&a+' ');s.append(el('b',c||'',b));return s}));
 }
 function ticks(j){const n=j.tr.n,t=new Float64Array(n),p=new Float64Array(n);let a=j.lo,b=j.tr.px0;for(let i=0;i<n;i++){a+=j.tr.t[i];b+=j.tr.p[i]*j.tr.g;t[i]=a;p[i]=b/1e8}return{lo:j.lo,hi:j.hi,t,p}}
@@ -130,7 +130,7 @@ async function load(e){
   const h=new Map();for(const m of M)for(let i=0;i<m.n;i++){const k=m.t0+i*(m.bar||250);if(!h.has(k))h.set(k,m.h[i]*m.sc)}
   const H=[...h].sort((a,b)=>a[0]-b[0]);
   const bar=M[0]?.bar||250;tr={e,t,p,H,bar};
-  const d=e.lg?1:-1;  tr.mid=null;for(let i=1;i<H.length;i++)if(H[i][0]>e.open_ms&&H[i][0]<=e.close_ms&&d*H[i][1]>0&&d*H[i-1][1]<=0){tr.mid=H[i][0]+bar;break}
+  const d=e.lg?1:-1;tr.mid=null;for(let i=1;i<H.length;i++)if(H[i][0]+bar>e.open_ms&&H[i][0]<=e.close_ms&&d*H[i][1]>0&&d*H[i-1][1]<=0){tr.mid=H[i][0]+bar;break}
   $('#msg').textContent=t.length?'':'Для этой сделки нет ленты тиков';
   facts();fit();
   const i=view.indexOf(e);for(const n of[view[i+1],view[i-1]])if(n)for(const l of n.lots.slice(0,3)){js(`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${v}`).catch(()=>{});js(`data/runs/${book}/trades/${l.i}.json?v=${v}`).catch(()=>{})}
@@ -160,15 +160,14 @@ function draw(){
     const bw=Math.max(1,X(a+bar)-(X(a+bar)>5?1:0));
     if(q)for(const[t,v]of tr.H)if(t>=a-bar&&t<=b){g.fillStyle=v>0?up:dn;const h=v/q*(mid-T);g.fillRect(X(t),Math.min(mid,mid-h),bw,Math.max(1,Math.abs(h)))}
   }
-  const vl=(t,txt,c,y)=>{const x=X(t);g.strokeStyle=g.fillStyle=c;g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,hP+hM);g.stroke();g.setLineDash([]);const w=g.measureText(txt).width;g.fillText(txt,x+w+8>R?x-w-6:x+6,y)};
+  const vl=t=>{const x=X(t);g.strokeStyle=dim;g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,hP+hM);g.stroke();g.setLineDash([])};
   g.font='13px "Segoe UI",sans-serif';
-  if(tr.mid&&e.kind==='macd'){vl(tr.mid,'',dim,0)}vl(e.close_ms,'',dim,0);
-  const tri=(x,y,upw,c,f)=>{g.beginPath();const s=upw?1:-1;g.moveTo(x,y);g.lineTo(x-5,y+9*s);g.lineTo(x+5,y+9*s);g.closePath();g.lineWidth=2;g.fillStyle=f?c:css('--pane');g.strokeStyle=c;g.fill();g.stroke()};
-  const c1=ink,c2=ink;
-  for(const l of e.lots){const y=Y(l.entry_px),x=X(l.entry_ms);g.strokeStyle=c1;g.lineWidth=1.5;g.beginPath();g.moveTo(x-14,y);g.lineTo(x,y);g.stroke();tri(x,y,!!e.lg,c1,true)}
-  const ex=new Map(e.lots.map(l=>[l.exit_ms+'|'+l.exit_px,l]));for(const l of ex.values())tri(X(l.exit_ms),Y(l.exit_px),!e.lg,c2,true);
-  g.fillStyle=c1;g.font='13px "Segoe UI",sans-serif';const xe=X(e.open_ms),t1=e.lg?'купили':'продали',w1=g.measureText(t1).width;g.fillText(t1,Math.max(4,xe-w1-20),Y(e.lots[0].entry_px));
-  g.fillStyle=c2;const t2=e.lg?'продали':'откупили',xo=X(e.close_ms)+12,w2=g.measureText(t2).width;g.fillText(t2,Math.min(R-w2-4,xo),Math.max(12,Math.min(hP-12,Y(e.avg_out)+(e.lg?-22:24))));
+  if(tr.mid)vl(tr.mid);vl(e.close_ms);
+  const tri=(x,y,upw)=>{g.beginPath();const s=upw?1:-1;g.moveTo(x,y);g.lineTo(x-5,y+9*s);g.lineTo(x+5,y+9*s);g.closePath();g.lineWidth=2;g.fillStyle=g.strokeStyle=ink;g.fill();g.stroke()};
+  for(const l of e.lots){const y=Y(l.entry_px),x=X(l.entry_ms);g.strokeStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(x-14,y);g.lineTo(x,y);g.stroke();tri(x,y,!!e.lg)}
+  const ex=new Map(e.lots.map(l=>[l.exit_ms+'|'+l.exit_px,l]));for(const l of ex.values())tri(X(l.exit_ms),Y(l.exit_px),!e.lg);
+  g.fillStyle=ink;g.font='13px "Segoe UI",sans-serif';const xe=X(e.open_ms),t1=e.lg?'купили':'продали',w1=g.measureText(t1).width;g.fillText(t1,Math.max(4,xe-w1-20),Y(e.lots[0].entry_px));
+  g.fillStyle=ink;const t2=e.lg?'продали':'откупили',xo=X(e.close_ms)+12,w2=g.measureText(t2).width;g.fillText(t2,Math.min(R-w2-4,xo),Math.max(12,Math.min(hP-12,Y(e.avg_out)+(e.lg?-22:24))));
   if(hov){const x=hov[0];g.strokeStyle=dim;g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,hP+hM);if(hov[1]<hP){g.moveTo(0,hov[1]);g.lineTo(R,hov[1])}g.stroke()}
   g.restore();g.font='13px "Segoe UI",sans-serif';
   if(hM){g.fillStyle=dim;g.fillText('MACD',R+8,hP+hM/2)}
