@@ -156,6 +156,7 @@ fn cfgs(s: &mut u64) -> Vec<MacdCfg> {
                 bar_ms: w,
                 timer_k: 4,
                 lat_ms: [-1, 0, 100][below(s, 3)],
+                sig_delay_ms: [0, 0, 250, 1_000][below(s, 4)],
                 slip: u32::try_from(below(s, 3)).unwrap(),
                 intrabar: i == 21,
                 second: two.then_some(SecondSet {
