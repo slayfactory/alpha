@@ -1,0 +1,5 @@
+stage	wall_s	cells	cells_per_s	s_per_cell	cpu_s	threads_busy_pct	base_s_per_cell	ratio_to_base
+engine	2572.6	2991	1.163	0.8601	13404.6	65.1	0.6722	1.28
+reducer (both bars, 47 789 cells scored)	147.6	47789	323.822	0.0031	146.8	99.5		
+dump pass (57 cells, marks + fills)	308.4	57	0.185	5.4105				
+tables (Rust, with the dump pass fills)	3.9	2991	766.923	0.0013				

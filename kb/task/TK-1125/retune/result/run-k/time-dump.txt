@@ -1,0 +1,7 @@
+Running as unit: tk1125-retune-k-dump.service; invocation ID: 00706e0fe2df4e4da2b094f0c2df2163
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 5min 8.214s
+CPU time consumed: 12min 56.911s
+Memory peak: 24.4G (swap: 0B)
+308.399 0.065 0.048

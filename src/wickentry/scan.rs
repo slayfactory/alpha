@@ -66,6 +66,63 @@ impl RungCnt for Drops {
     }
 }
 
+/// The refusals of one rung scan as numbers (`RungCnt` that keeps them instead of adding them to a `Drops`): a scan served from a memo adds them back, so the counters are those of the scan walked (TK-1125 engine speed-up, `engine::EntryMemo`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RungDelta {
+    pub unit: u64,
+    pub floor: u64,
+    pub depth: u64,
+    pub thru: u64,
+    pub touch: u64,
+    pub far: u64,
+    pub none: u64,
+}
+
+impl RungCnt for RungDelta {
+    #[inline]
+    fn unit(&mut self) {
+        self.unit += 1;
+    }
+    #[inline]
+    fn floor(&mut self) {
+        self.floor += 1;
+    }
+    #[inline]
+    fn depth(&mut self) {
+        self.depth += 1;
+    }
+    #[inline]
+    fn thru(&mut self) {
+        self.thru += 1;
+    }
+    #[inline]
+    fn touch(&mut self) {
+        self.touch += 1;
+    }
+    #[inline]
+    fn far(&mut self) {
+        self.far += 1;
+    }
+    #[inline]
+    fn none(&mut self) {
+        self.none += 1;
+    }
+}
+
+impl Drops {
+    /// Add the refusals of one rung scan (`RungDelta`): the same adds `RungCnt for Drops` makes one at a time.
+    #[inline]
+    pub fn add_rung(&mut self, d: &RungDelta) {
+        self.rs_unit += d.unit;
+        self.rs_floor += d.floor;
+        self.rs_depth += d.depth;
+        self.rs_thru += d.thru;
+        self.rs_touch += d.touch;
+        self.rs_far += d.far;
+        self.rs_none += d.none;
+    }
+}
+
 /// The per-window arrays and numbers the scan reads.
 pub struct Scan<'a> {
     pub t: &'a [i64],
@@ -86,6 +143,9 @@ pub struct Scan<'a> {
     pub dfloor: f64,
     /// the depth gate of R2: a rung farther than `dmaxv` units from the live centre is not placed (0 = off)
     pub dmaxv: f64,
+    /// TK-1125 run K, the impulse-extreme stop `ihs`: the distance of the stop from the extreme the rung is measured from (`lbase`), as a fraction of that extreme's price (0 = off). A rung whose level lies at or beyond its own stop is not placed
+    /// (the plain scan skips the second and counts it in `rs_depth`); the candidate-list scan does not know the gate, so with `ihs > 0` `next_entry_cands` is `next_entry`.
+    pub ihs: f64,
     pub act: &'a [bool],
     /// `nact[s]` = the first armed second `>= s` (`act.len()` when none): an unarmed run of seconds is crossed in one step (`next_armed`)
     pub nact: &'a [u32],
@@ -96,7 +156,8 @@ pub struct Scan<'a> {
     pub cands: Option<&'a Cands>,
 }
 
-/// `res` of the Python: the entry print, the level (= the entry price of a resting maker), the centre and the sigma of the decision second, the target and the unit.
+/// `res` of the Python: the entry print, the level (= the entry price of a resting maker), the centre and the sigma of the decision second, the target and the unit; `base` = the extreme the level was measured from (`lbase` of the
+/// decision second: the running low of a buy, the running high of a sell), which the impulse-extreme stop reads.
 #[derive(Clone, Copy, Debug)]
 pub struct Entry {
     pub i: usize,
@@ -105,6 +166,7 @@ pub struct Entry {
     pub target: f64,
     pub sigma: f64,
     pub unit: f64,
+    pub base: f64,
 }
 
 /// One second of one rung where a fill is possible whatever the arming mask and the depth gate of the pass: the rung is placed (the unit and the base are numbers, the coin's floor is met), the last print before the second is
@@ -240,6 +302,12 @@ impl Scan<'_> {
                 i = nxt;
                 continue;
             }
+            // the impulse-extreme stop (run K): the rung sits as far from the extreme as its own stop or farther, so a fill would be stopped out at once; the rung is not placed this second (counted with the depth refusals)
+            if self.ihs > 0.0 && sd * (bs - l) >= self.ihs * bs {
+                c.depth();
+                i = nxt;
+                continue;
+            }
             if sd * (*self.gy.get(s)? - l) <= half {
                 c.thru();
                 i = nxt;
@@ -280,6 +348,7 @@ impl Scan<'_> {
                     target: tgt,
                     sigma: ss,
                     unit: un,
+                    base: bs,
                 });
             }
             i += 1;
@@ -422,6 +491,9 @@ impl Scan<'_> {
         let Some(list) = cd.lists.get(sdi).and_then(|l| l.get(rung)) else {
             return self.next_entry(i, i1, sdi, sd, d);
         };
+        if self.ihs > 0.0 {
+            return self.next_entry(i, i1, sdi, sd, d);
+        }
         if i < cd.lo || i1 != cd.hi {
             return self.next_entry(i, i1, sdi, sd, d);
         }
@@ -466,6 +538,7 @@ impl Scan<'_> {
                 target: tick_round(c.l + 1.0 * (cc - c.l), sd, self.tick),
                 sigma: *self.gs.get(c.s)?,
                 unit: c.un,
+                base: *self.lbase.get(sdi)?.get(c.s)?,
             });
         }
         None

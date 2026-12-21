@@ -1,0 +1,4 @@
+run_k_cell	run_j_cell	rows	equal_rows	differing_columns	S_run_k	S_run_j
+edge:0	edge:0	12	0	end_net: 3 rows, max abs diff 9.09e-13, net_bps_fill: 7 rows, max abs diff 2.84e-14, netted_net: 8 rows, max abs diff 2.27e-13	41.8515	41.8515
+edge:1	edge:15	12	0	end_net: 5 rows, max abs diff 9.09e-13, net_bps_fill: 10 rows, max abs diff 1.42e-14, netted_net: 5 rows, max abs diff 4.55e-13	37.1381	37.1381
+edge:4	edge:23	12	1	end_net: 5 rows, max abs diff 4.55e-13, net_bps_fill: 7 rows, max abs diff 4.26e-14, netted_net: 8 rows, max abs diff 4.55e-13	37.7995	37.7995
