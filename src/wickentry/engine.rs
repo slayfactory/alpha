@@ -305,6 +305,9 @@ impl WalkMemo {
 /// the depth gate and the impulse-extreme stop as bit patterns). The driver builds it from the cell; two cells with the same class and the same window run the same scan.
 pub type ScanClass = (u32, u32, u32, u64, u64, u64);
 
+/// The most entries of a memo table kept between two groups (`EntryMemo::reset`).
+const MEMO_KEEP: usize = 1 << 16;
+
 /// A rung scan by its full key: the scan class, the first print, the end, the side and the rung multiple (bits).
 type EntryKey = (ScanClass, usize, usize, usize, u64);
 
@@ -314,6 +317,12 @@ type EntryKey = (ScanClass, usize, usize, usize, u64);
 #[derive(Default)]
 pub struct EntryMemo {
     map: FxMap<EntryKey, (Option<Entry>, RungDelta)>,
+    /// scratch of `first_scans`: the multiples not in the memo, where each rung of the ladder reads its answer, the answers of the walked ones, the answers in rung order, the live rungs of the pass
+    miss: Vec<f64>,
+    pend: Vec<(usize, usize)>,
+    res: Vec<(Option<Entry>, RungDelta)>,
+    tmp: Vec<(Option<Entry>, RungDelta)>,
+    live: Vec<usize>,
     /// scans asked for / scans served from the memo
     pub asked: u64,
     pub hits: u64,
@@ -322,6 +331,83 @@ pub struct EntryMemo {
 impl EntryMemo {
     pub fn new() -> EntryMemo {
         EntryMemo::default()
+    }
+
+    /// Empty the memo for the next window / phase / filter setting and keep its table: the allocation and the growth steps of the next group's scans are not paid again (a table above `MEMO_KEEP` entries is dropped so that one
+    /// busy group does not keep its memory for the whole coin job). The counters restart.
+    pub fn reset(&mut self) {
+        if self.map.capacity() > MEMO_KEEP {
+            self.map = FxMap::default();
+        } else {
+            self.map.clear();
+        }
+        self.asked = 0;
+        self.hits = 0;
+    }
+
+    /// The first entries of all the rungs `ds` of one side, scanning from `i` to `i1`, into `out` (rung order): each rung already in the memo is read, the rest are walked together in ONE pass over the seconds (`Scan::first_entries`,
+    /// each distinct multiple once) and stored. The entries and the refusal counters added to `cnt` are those of `scan` rung by rung, bit for bit; `false` (nothing changed) when the arrays do not allow the pass: the caller
+    /// asks `scan` for each rung (`sc.cands` must be `None`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn first_scans(
+        &mut self,
+        class: ScanClass,
+        sc: &Scan,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        sd: f64,
+        ds: &[f64],
+        cnt: &mut Drops,
+        out: &mut Vec<Option<Entry>>,
+    ) -> bool {
+        self.miss.clear();
+        self.pend.clear();
+        self.tmp.clear();
+        let mut hits = 0u64;
+        for (k, &d) in ds.iter().enumerate() {
+            match self.map.get(&(class, i, i1, sdi, d.to_bits())) {
+                Some(&v) => {
+                    hits += 1;
+                    self.tmp.push(v);
+                }
+                None => {
+                    self.tmp.push((None, RungDelta::default()));
+                    let m = match self.miss.iter().position(|x| x.to_bits() == d.to_bits()) {
+                        Some(m) => {
+                            hits += 1;
+                            m
+                        }
+                        None => {
+                            self.miss.push(d);
+                            self.miss.len() - 1
+                        }
+                    };
+                    self.pend.push((k, m));
+                }
+            }
+        }
+        if !self.miss.is_empty() {
+            if !sc.first_entries(i, i1, sdi, sd, &self.miss, &mut self.res, &mut self.live) {
+                return false;
+            }
+            for (&d, &v) in self.miss.iter().zip(self.res.iter()) {
+                self.map.insert((class, i, i1, sdi, d.to_bits()), v);
+            }
+            for &(k, m) in &self.pend {
+                if let (Some(t), Some(&v)) = (self.tmp.get_mut(k), self.res.get(m)) {
+                    *t = v;
+                }
+            }
+        }
+        self.asked += u64::try_from(ds.len()).unwrap_or(0);
+        self.hits += hits;
+        out.clear();
+        for &(e, dl) in &self.tmp {
+            cnt.add_rung(&dl);
+            out.push(e);
+        }
+        true
     }
 
     /// `sc.next_entry_cnt(i, i1, sdi, sd, d, cnt)` from the memo when this scan was walked before (`sc.cands` must be `None`: the plain scan).
@@ -761,10 +847,22 @@ fn gen_core(
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
     let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
+    let mut firsts: Vec<Option<Entry>> = Vec::new();
     for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
+        // the first scans of the rungs of the side from the window start: the ones the memo lacks are walked in one pass (`EntryMemo::first_scans`)
+        let batched = match &mut ents {
+            Some((m, class)) if sc.cands.is_none() => {
+                m.first_scans(*class, sc, i0, i1, sdi, sd, prm.lad, cnt, &mut firsts)
+            }
+            _ => false,
+        };
         for (rung, &d) in prm.lad.iter().enumerate() {
-            let entry = rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt);
+            let entry = if batched {
+                firsts.get(rung).copied().flatten()
+            } else {
+                rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt)
+            };
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
                     tr.push(Seg {

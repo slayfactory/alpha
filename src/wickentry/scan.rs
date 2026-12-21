@@ -359,6 +359,173 @@ impl Scan<'_> {
         None
     }
 
+    /// The first fills of SEVERAL rungs of one side (multiples `ds`) scanning from the same print `i` to `i1`: one pass over the seconds in which every live rung is tested by the expressions of `next_entry_cnt`, so the loads of a second
+    /// (the print, the arming, the centre, the unit, the base, the sigma, the last print, the extremes) and the jumps over the unarmed seconds are paid once for all the rungs (TK-1125 engine speed-up 3: 98 % of the loop
+    /// iterations of a retune pass are first scans of the rungs). `out[k]` is what `next_entry_cnt(i, i1, sdi, sd, ds[k], &mut RungDelta)` returns and the counters it leaves, bit for bit. The visited seconds are those of the
+    /// single-rung scan (the seconds that hold a print, from print `i`); a second a rung passes is walked print by print for the first print through its level, and a second without a fill is counted (`none`) at once, where the
+    /// single-rung scan counts it when it moves on, which is the same count. `false` (and `out` to be ignored) when the arrays do not match, or `i1` is beyond the tape: the caller scans rung by rung.
+    #[allow(clippy::too_many_arguments)]
+    pub fn first_entries(
+        &self,
+        mut i: usize,
+        i1: usize,
+        sdi: usize,
+        sd: f64,
+        ds: &[f64],
+        out: &mut Vec<(Option<Entry>, RungDelta)>,
+        live: &mut Vec<usize>,
+    ) -> bool {
+        out.clear();
+        out.resize(ds.len(), (None, RungDelta::default()));
+        if !self.lens_match() || i1 > self.t.len() || i1 > self.p.len() {
+            return false;
+        }
+        let (Some(&lunit), Some(&lbase)) = (self.lunit.get(sdi), self.lbase.get(sdi)) else {
+            return false;
+        };
+        let n_s = i64::try_from(self.gc.len()).unwrap_or(i64::MAX);
+        let half = 0.5 * self.tick;
+        let tick = self.tick;
+        live.clear();
+        live.extend(0..ds.len());
+        while i < i1 && !live.is_empty() {
+            let Some(&ti) = self.t.get(i) else {
+                return false;
+            };
+            let s = sec_of(ti, self.lat, self.w0);
+            if s < 0 || s >= n_s {
+                i += 1;
+                continue;
+            }
+            let Ok(s) = usize::try_from(s) else {
+                return false;
+            };
+            let (Some(&nxt), Some(&armed)) = (self.send.get(s), self.act.get(s)) else {
+                return false;
+            };
+            if !armed {
+                let Some(&s2) = self.nact.get(s) else {
+                    return false;
+                };
+                let s2 = s2 as usize;
+                if s2 >= self.act.len() {
+                    break;
+                }
+                let Some(&to) = s2.checked_sub(1).and_then(|k| self.send.get(k)) else {
+                    return false;
+                };
+                i = to;
+                continue;
+            }
+            let (Some(&cc), Some(&un), Some(&bs), Some(&ss)) =
+                (self.gc.get(s), lunit.get(s), lbase.get(s), self.gs.get(s))
+            else {
+                return false;
+            };
+            if un.is_nan() || bs.is_nan() || ss.is_nan() || un <= 0.0 {
+                for &j in live.iter() {
+                    if let Some(o) = out.get_mut(j) {
+                        o.1.unit += 1;
+                    }
+                }
+                i = nxt;
+                continue;
+            }
+            let (Some(&gy), Some(&lo), Some(&hi)) =
+                (self.gy.get(s), self.smin.get(s), self.smax.get(s))
+            else {
+                return false;
+            };
+            let end = nxt.min(i1);
+            let mut k = 0;
+            while k < live.len() {
+                let Some(&j) = live.get(k) else {
+                    return false;
+                };
+                let (Some(&d), Some(o)) = (ds.get(j), out.get_mut(j)) else {
+                    return false;
+                };
+                let raw = bs - sd * d * un;
+                let l = if sd > 0.0 {
+                    floor_f(raw / tick + 1e-9) * tick
+                } else {
+                    ceil_f(raw / tick - 1e-9) * tick
+                };
+                let dl = &mut o.1;
+                if self.dfloor > 0.0 && sd * (cc - l) < self.dfloor * ss {
+                    dl.floor += 1;
+                    k += 1;
+                    continue;
+                }
+                if self.dmaxv > 0.0 && sd * (cc - l) > self.dmaxv * un {
+                    dl.depth += 1;
+                    k += 1;
+                    continue;
+                }
+                if self.ihs > 0.0 && sd * (bs - l) >= self.ihs * bs {
+                    dl.depth += 1;
+                    k += 1;
+                    continue;
+                }
+                if sd * (gy - l) <= half {
+                    dl.thru += 1;
+                    k += 1;
+                    continue;
+                }
+                if sd > 0.0 {
+                    if lo >= l - half {
+                        if lo <= l + half {
+                            dl.touch += 1;
+                        } else {
+                            dl.far += 1;
+                        }
+                        k += 1;
+                        continue;
+                    }
+                } else if hi <= l + half {
+                    if hi >= l - half {
+                        dl.touch += 1;
+                    } else {
+                        dl.far += 1;
+                    }
+                    k += 1;
+                    continue;
+                }
+                // the rung is placed this second: the first print from `i` to the end of the second through the level by more than half a tick is the fill
+                let mut fill = None;
+                for x in i..end {
+                    let Some(&px) = self.p.get(x) else {
+                        return false;
+                    };
+                    if sd * (l - px) > half {
+                        fill = Some(x);
+                        break;
+                    }
+                }
+                match fill {
+                    Some(x) => {
+                        o.0 = Some(Entry {
+                            i: x,
+                            price: l,
+                            centre: cc,
+                            target: tick_round(l + 1.0 * (cc - l), sd, tick),
+                            sigma: ss,
+                            unit: un,
+                            base: bs,
+                        });
+                        live.swap_remove(k);
+                    }
+                    None => {
+                        dl.none += 1;
+                        k += 1;
+                    }
+                }
+            }
+            i = nxt;
+        }
+        true
+    }
+
     /// The index of the first print of second `s` (`second_arrays`: the prints before the grid, `t < w0 + lat`, belong to no second).
     fn sec_start(&self, s: usize, first_in_grid: usize) -> Option<usize> {
         match s.checked_sub(1) {

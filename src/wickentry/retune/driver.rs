@@ -457,14 +457,29 @@ pub(super) struct GroupArrays {
 
 impl GroupArrays {
     pub(super) fn new(c: Vec<f64>, sg: Vec<f64>, g: &FpGroup) -> GroupArrays {
+        GroupArrays::with_memo(c, sg, g, EntryMemo::new())
+    }
+
+    /// `new` with a recycled entry memo (`EntryMemo::reset` was called on it): the table of the last group is reused (TK-1125 engine speed-up 3).
+    pub(super) fn with_memo(
+        c: Vec<f64>,
+        sg: Vec<f64>,
+        g: &FpGroup,
+        ents: EntryMemo,
+    ) -> GroupArrays {
         GroupArrays {
             c,
             sg,
             k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
             pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
             arms: (0..g.n_arm).map(|_| OnceCell::new()).collect(),
-            ents: RefCell::new(EntryMemo::new()),
+            ents: RefCell::new(ents),
         }
+    }
+
+    /// The entry memo of the group, to be reset and handed to the next group.
+    pub(super) fn into_memo(self) -> EntryMemo {
+        self.ents.into_inner()
     }
 
     /// The rung scans asked of the group's memo and the ones it served (`EntryMemo`), and the armings built (`ArmData`) of the group's cells.
@@ -1122,6 +1137,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
     let mut st = JobStats::default();
     let ov = overlap_flags(&ctx.wins);
     let mut fills: Vec<Fill> = Vec::new();
+    // the entry memo of the last group, emptied: its table serves the next group (`EntryMemo::reset`)
+    let mut ents_pool = EntryMemo::new();
     let mut open: Vec<usize> = Vec::new();
     let last_day = last_readable_day();
     // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
@@ -1187,7 +1204,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                 let t_f = Instant::now();
                 let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
                 st.filter += t_f.elapsed().as_secs_f64();
-                let ga = GroupArrays::new(c, sg, g);
+                let ga = GroupArrays::with_memo(c, sg, g, std::mem::take(&mut ents_pool));
                 let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
                 for &ci in &g.cells {
                     let Some(cell) = plan.cells.get(ci) else {
@@ -1316,6 +1333,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                         }
                     }
                 }
+                ents_pool = ga.into_memo();
+                ents_pool.reset();
             }
         }
     }
