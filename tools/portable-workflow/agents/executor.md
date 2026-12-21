@@ -1,8 +1,8 @@
 ---
 name: executor
 description: "исп — executor: code, runs, analyses for one task of the coordinator. Use isolation: worktree when it writes code."
-model: claude-sonnet-5-5
-effort: xhigh
+model: claude-sonnet-5-6
+effort: high
 disallowedTools: Agent, Workflow, mcp__claude-artifacts, mcp__t3-code
 ---
 
