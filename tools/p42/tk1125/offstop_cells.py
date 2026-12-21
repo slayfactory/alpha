@@ -5,8 +5,9 @@ views (cellmap subsets); no number is computed here.
 
   python offstop_cells.py <cells-j.tsv> <out root>
 
-Writes, per pass <host>-p<phase>: cells.tsv (132 rows), cellmap.tsv (all rows, with the cost row) and views/<view>.tsv (the cellmap of one
-table view); <out root>/views.txt lists the 24 views. Rows per cost row (c0, c1, c2, c3), 33 each: OFF; OFF + stop at 24 tails; C2 / C4 at the
+Writes, per pass <host>-p<phase>: cells.tsv (148 rows), cellmap.tsv (all rows, with the cost row) and views/<view>.tsv (the cellmap of one
+table view); <out root>/views.txt lists the 40 views. Rows per cost row (c0, c1, c2, c3), 37 each: OFF; OFF + stop at 24 tails; C2 / C4 (rule T, the old reading) and C2G / C4G
+(rule G, amendment 5: the owner's «трейл макди») at the
 best and the default setting, no stop; C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 % (amendment 1, the owner's «макди + стоп» where the stop
 can arm under a MACD hold). The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
 A view = one cost row and one reference: `<cost>-off` (reference OFF: every row of the cost row; `retune combos-tables` also gives each MACD + stop row
@@ -21,12 +22,16 @@ HOSTS = {"H-J": "0", "H-H": "32"}  # run J cell ids of the host books (as combos
 PHASES = [0, 250, 500, 750]
 MO = {0: 0, 250: 62, 500: 125, 750: 187}  # the bucket offset paired with the phase (as combos_cells.py)
 # the best stage-B cells (as combos_cells.py, named before the combos grid): (fast, slow, signal) per (rule, mode)
+# amendment 5: rule G named by the same rule (the stage-B cells, closed bars, intrabar 0, the largest median-phase net; it reproduces the T cells above)
 BEST = {
-    "H-J": {("T", 1): (6, 52, 21), ("T", 2): (6, 39, 21)},
-    "H-H": {("T", 1): (6, 52, 21), ("T", 2): (6, 52, 21)},
+    "H-J": {("T", 1): (6, 52, 21), ("T", 2): (6, 39, 21), ("G", 1): (6, 52, 21), ("G", 2): (6, 52, 21)},
+    "H-H": {("T", 1): (6, 52, 21), ("T", 2): (6, 52, 21), ("G", 1): (6, 52, 21), ("G", 2): (6, 52, 21)},
 }
 DEFAULT = (2, 39, 15)
-COMBOS = [("C2", "T", 1), ("C4", "T", 2)]
+# the MACD references: T (the old reading of «трейл макди») and G (amendment 5, the owner 21.12: «выход должжен был быть как только тренд зеленых прервется»)
+COMBOS = [("C2", "T", 1), ("C4", "T", 2), ("C2G", "G", 1), ("C4G", "G", 2)]
+# the MACD + stop rows exist for the T references only (amendment 1)
+STOP_COMBOS = [c for c in COMBOS if c[1] == "T"]
 # the stop grid (pre-registration § 3): G in s x X in %, the reference sr=w and sp=1 (engine defaults, not printed)
 GRACE = [5, 10, 30, 60]
 XS = ["0.05", "0.1", "0.3", "0.5", "0.7", "1"]
@@ -79,7 +84,7 @@ def rows(host):
             for c, r, m in COMBOS:
                 fsg = BEST[host][(r, m)] if setting == "best" else DEFAULT
                 out.append(("combo0", c, r, m, setting, fsg, "", cl, ck))
-        for c, r, m in COMBOS:
+        for c, r, m in STOP_COMBOS:
             for s in MACD_STOPS:
                 out.append(("combo", c, r, m, "best", BEST[host][(r, m)], s, cl, ck))
     return list(enumerate(out))
@@ -167,7 +172,7 @@ def main():
                         if r[1] == "combo":
                             assert ("combo0", r[2], r[3], "-") in keys and ("stop", "-", "-", r[4]) in keys, "view %s: refs of %s" % (v, r)
                 if v.endswith("-sstar"):
-                    assert len(vr) == 1 + len(COMBOS) * len(MACD_STOPS) and vr[0][4] == S_STAR, "view %s: S* and the MACD + stop rows" % v
+                    assert len(vr) == 1 + len(STOP_COMBOS) * len(MACD_STOPS) and vr[0][4] == S_STAR, "view %s: S* and the MACD + stop rows" % v
                 with open(os.path.join(d, "views", v + ".tsv"), "w", encoding="utf-8", newline="\n") as fh:
                     fh.write("id\trole\tcombo\tsetting\tstop\n")
                     for r in vr:
