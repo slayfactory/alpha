@@ -2047,7 +2047,13 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
         let nact = next_armed(&d.act);
         let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
         let x = 0.0004;
-        for (reentry, grace_ms) in [(true, 3_000i64), (false, 3_000), (true, 9_000)] {
+        for (reentry, grace_ms, refr) in [
+            (true, 3_000i64, StopRef::Fill),
+            (false, 3_000, StopRef::Fill),
+            (true, 9_000, StopRef::Fill),
+            (true, 3_000, StopRef::Wick),
+            (false, 9_000, StopRef::Wick),
+        ] {
             let prm = |restart: bool| Params {
                 share_min: 0.0,
                 r10: &d.r10,
@@ -2059,7 +2065,7 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
                 macd: MacdCfg {
                     stop: StopCfg {
                         x,
-                        refr: StopRef::Fill,
+                        refr,
                         grace_ms,
                         restart,
                     },
@@ -2099,11 +2105,33 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
                     .map(|g| g.t_in)
                     .max()
                     .unwrap_or(f.t_in);
-                let stop = f.p_in * (1.0 - f.sd * x);
+                // the level: the fill's price, or the adverse extreme of the tape from the fill to the end of the window (the fill's own print is through the limit, so the rung's wick is never the extreme)
                 let walk = |arm_t: i64| {
+                    let mut r = f.p_in;
+                    if refr == StopRef::Wick {
+                        for (&tk, &pk) in sc.t.iter().zip(sc.p).skip(f.ie) {
+                            if tk > arm_t {
+                                break;
+                            }
+                            if f.sd * (pk - r) < 0.0 {
+                                r = pk;
+                            }
+                        }
+                    }
                     walk_centre_stop_at(
-                        sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level,
-                        f.target, stop, arm_t,
+                        sc.t,
+                        sc.p,
+                        f.ie,
+                        f.p_in,
+                        f.sd,
+                        sc.tick,
+                        sc.lat,
+                        sc.gx,
+                        sc.w0,
+                        f.level,
+                        f.target,
+                        r * (1.0 - f.sd * x),
+                        arm_t,
                     )
                     .unwrap()
                 };
@@ -2113,7 +2141,7 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
                         && w.net.to_bits() == f.net.to_bits()
                         && w.xp.to_bits() == f.p_out.to_bits()
                         && sc.t[f.kx] == f.t_out,
-                    "seed {seed} reentry {reentry} g {grace_ms} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    "seed {seed} reentry {reentry} g {grace_ms} {refr:?} ie {}: {w:?} vs fill kx {} how {} net {}",
                     f.ie,
                     f.kx,
                     f.how,
@@ -2172,7 +2200,7 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
         }
     }
     assert!(
-        cases == 30 && fills_n > 500 && stop_n > 50 && moved > 5 && rearmed > 0,
+        cases == 50 && fills_n > 800 && stop_n > 50 && moved > 5 && rearmed > 0,
         "{cases} {fills_n} {stop_n} {moved} {rearmed}"
     );
 }

@@ -116,6 +116,27 @@ pub fn grace_stop(
     }
     let te = t.get(ie).copied().unwrap_or(0);
     let arm_t = te.saturating_add(cfg.grace_ms);
+    (
+        grace_level(cfg, sd, t, p, ie, entry_p, base, deep, arm_t),
+        arm_t,
+    )
+}
+
+/// The level of `grace_stop` for a window that ends at `arm_t` (the position's window moves when a later fill of the side restarts it): the wick reference is the extreme of the tape from the fill to `arm_t`, the fill's price and
+/// the deepest open fill do not depend on the window.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+fn grace_level(
+    cfg: &StopCfg,
+    sd: f64,
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    base: f64,
+    deep: f64,
+    arm_t: i64,
+) -> f64 {
     let r = match cfg.refr {
         StopRef::Fill => entry_p,
         StopRef::Deep => deep,
@@ -134,7 +155,7 @@ pub fn grace_stop(
             ext
         }
     };
-    (r * (1.0 - sd * cfg.x), arm_t)
+    r * (1.0 - sd * cfg.x)
 }
 
 /// The engine's own arguments beyond the window arrays.
@@ -223,6 +244,7 @@ struct StopLot {
     level: f64,
     tgt_x: f64,
     stop: f64,
+    base: f64,
     t_out: i64,
 }
 
@@ -963,10 +985,23 @@ fn gen_core(
             stop_lots.retain(|l| l.t_out > te);
             let mut k = 0usize;
             while let Some(l) = stop_lots.get_mut(k) {
-                if l.sdi != sdi || l.t_out >= arm_new {
+                if l.sdi != sdi {
                     k += 1;
                     continue;
                 }
+                // the wick reference reads the tape to the end of the window, so a longer window can move the level (only further away); a lot whose stop print is past the window and whose level did not move stays
+                let lvl = if scfg.refr == StopRef::Wick {
+                    grace_level(
+                        &scfg, l.sd, sc.t, sc.p, l.ie, l.entry_p, l.base, l.entry_p, arm_new,
+                    )
+                } else {
+                    l.stop
+                };
+                if l.t_out >= arm_new && lvl.to_bits() == l.stop.to_bits() {
+                    k += 1;
+                    continue;
+                }
+                l.stop = lvl;
                 let (w, sh) = walk_lot(
                     sc,
                     prm,
@@ -1016,6 +1051,7 @@ fn gen_core(
                     level: e.price,
                     tgt_x,
                     stop,
+                    base: e.base,
                     t_out,
                 });
             }
