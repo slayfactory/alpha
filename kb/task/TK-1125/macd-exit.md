@@ -41,7 +41,7 @@ Not done: the checks of the last `macd_tables.rs` rewrite (a rewrite without ind
 
 ## Stage B result (executor 3, 21.12.2026; branch `t3/tk1125-macd-run-2`; measured; labels only, no word of the read rule: stage A missing)
 
-Report `kb/task/TK-1125/macd-exit/stage-b.md`; tables `kb/task/TK-1125/macd-exit/stage-b/` (cells / levels / summary / gates TSVs per host, per-pass logs). All 8 passes of unit `tk1125-macd-stageb` finished (rc 0, 139 - 435 s a pass, stop rule never hit); gates green on both hosts: OFF row = run J's book 12 of 12, S 41.8515 / 29.0108 equal to 4 digits, lots vs book 0.000000. The three smoked cells reproduce to the dollar at phase 0.
+Chronicle **L-1062** (result, linked L-1058, the В-351 card file; the `В-351` node itself is missing until `chron.py sync-kb` runs on a tree that holds it). Report `kb/task/TK-1125/macd-exit/stage-b.md`; tables `kb/task/TK-1125/macd-exit/stage-b/` (cells / levels / summary / gates TSVs per host, per-pass logs). All 8 passes of unit `tk1125-macd-stageb` finished (rc 0, 139 - 435 s a pass, stop rule never hit); gates green on both hosts: OFF row = run J's book 12 of 12, S 41.8515 / 29.0108 equal to 4 digits, lots vs book 0.000000. The three smoked cells reproduce to the dollar at phase 0.
 
 Median phase, 3 tune months (net $ / positions / $ per position):
 | | OFF | best MACD cell | best timer (k = 240, 60 s) | best fixed target (2 %) |
