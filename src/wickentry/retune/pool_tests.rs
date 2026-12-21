@@ -37,6 +37,7 @@ fn args(
         dump_fills: true,
         no_overlays: false,
         dump_bars: false,
+        coin_ban: None,
     }
 }
 
