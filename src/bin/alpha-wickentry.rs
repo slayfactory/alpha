@@ -73,6 +73,9 @@ enum RetuneCmd {
         /// joint: the axis that is not moved where another axis carries a number, e.g. `E12@E11=0`
         #[arg(long)]
         collapse: Option<String>,
+        /// run M: `ln` is not clipped to `12 - lk` (the cells are for a geometric ladder; append `;lr=<ratio>` to every base string)
+        #[arg(long)]
+        ln_wide: bool,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -265,7 +268,7 @@ enum RetuneCmd {
         /// this run's cell = the reference run's cell, `0=0,1=15,4=23`
         #[arg(long, default_value = "")]
         eq: String,
-        /// `k` (run K against run J) or `l` (run L against run K): the names of the references and the scored file
+        /// `k` (run K against run J), `l` (run L against run K) or `m` (run M: the tables M1 - M6 of PS-1437 / PS-1438): the names of the references and the scored file
         #[arg(long, default_value = "k")]
         run: String,
         /// the cell of `--ref-scored` that is the reference best by S (run K: 0 = run J's best; run L: 2874 = run K's best)
@@ -279,6 +282,11 @@ enum RetuneCmd {
         ref_edge2: Option<PathBuf>,
         #[arg(long, default_value = "")]
         eq2: String,
+        /// a third reference stage dir (run M: run L's `edge`) and its pairs `<this run's cell>=<that run's cell>`
+        #[arg(long)]
+        ref_edge3: Option<PathBuf>,
+        #[arg(long, default_value = "")]
+        eq3: String,
         /// how many of the top distinct books by S go to the dump pass
         #[arg(long, default_value_t = 5)]
         dump_top: usize,
@@ -443,6 +451,7 @@ fn main() -> Result<()> {
                 levels,
                 pair,
                 collapse,
+                ln_wide,
             } => {
                 let n = generate(&GenArgs {
                     axes: &axes,
@@ -460,6 +469,7 @@ fn main() -> Result<()> {
                     levels: levels.as_deref(),
                     pair: pair.as_deref(),
                     collapse: collapse.as_deref(),
+                    ln_wide,
                 })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
@@ -596,6 +606,8 @@ fn main() -> Result<()> {
                 ref_best2,
                 ref_edge2,
                 eq2,
+                ref_edge3,
+                eq3,
                 dump_top,
                 fills,
                 dump_first,
@@ -616,6 +628,8 @@ fn main() -> Result<()> {
                 ref_best2,
                 ref_edge2,
                 eq2,
+                ref_edge3,
+                eq3,
                 dump_top,
             }),
             RetuneCmd::MacdTables {
