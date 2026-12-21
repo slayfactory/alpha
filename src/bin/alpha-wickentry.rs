@@ -6,6 +6,7 @@
 //! `alpha-wickentry retune gen|run` — the joint re-tune (SPEC `kb/task/TK-1125/retune/SPEC.md`): `gen` writes a cell file, `run` runs the cells over the calendar blocks and writes the account book (`book-schema.md`).
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
+use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
@@ -351,6 +352,31 @@ enum RetuneCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// TK-1125 fill realism: our lot's notional against the market's traded $ at our side and price or better around every fill of a `--dump-fills` layer (`lots.tsv`, `coins.tsv`, `minutes.tsv`, `tables.md`); a measure, nothing is removed
+    FillReal {
+        /// the `fills.tsv` of `retune run --dump-fills`
+        #[arg(long)]
+        fills: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store (default: the research store)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// cell:name of every book, in the order of the tables
+        #[arg(long, default_value = "0:off,1001:stop,26:c2,52:c4")]
+        books: String,
+        /// our lot's notional in $
+        #[arg(long, default_value_t = 500.0)]
+        lot_usd: f64,
+        /// the coins shown first
+        #[arg(long, value_delimiter = ',', default_value = "LYNUSDT,AKEUSDT")]
+        focus: Vec<String>,
+        /// the coins with the largest |net| per book in `tables.md`
+        #[arg(long, default_value_t = 15)]
+        top: usize,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 #[derive(Subcommand)]
@@ -674,6 +700,32 @@ fn main() -> Result<()> {
                 eprintln!(
                     "liquidity: {} lots, {} coins, {} lots with an unread look-back, the median notional of a lot {:.2} $, {} focus lots",
                     s.lots, s.coins, s.unread, s.notional_median, s.focus_lots
+                );
+                Ok(())
+            }
+            RetuneCmd::FillReal {
+                fills,
+                out,
+                root,
+                books,
+                lot_usd,
+                focus,
+                top,
+                threads,
+            } => {
+                let s = fillreal::run(&fillreal::Args {
+                    fills,
+                    root: root.unwrap_or_else(default_root),
+                    out,
+                    books: fillreal::parse_books(&books)?,
+                    lot_usd,
+                    focus,
+                    top,
+                    threads,
+                })?;
+                eprintln!(
+                    "fill realism: {} lots, {} fills, {} netted exits, {} lots with an unread window, {} lots whose net is not lot x bps, {} coins",
+                    s.lots, s.events, s.netted, s.unread, s.notional_mismatch, s.coins
                 );
                 Ok(())
             }
