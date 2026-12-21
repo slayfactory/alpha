@@ -17,12 +17,14 @@ have "pub struct TakerFill" src/wickentry/walk.rs || MISS+=("walk::TakerFill (st
 have "_dd_lower_pct" src/wickentry/retune/combos_tables.rs || MISS+=("combos_tables drawdown axis D")
 # the verifier's RETURN of 464a911f7: DdV::of called an equal drawdown «higher» (share of lower draws <= 5 %); the fixed head counts the higher draws on their own
 ! have "share <= 1.0 - DD_SHARE" src/wickentry/retune/combos_tables.rs || MISS+=("the DdV tie fix (464a911f7 labels an equal drawdown higher)")
+# the code to run (PS-1451): the fixed head 45167a829 of t3/tk1125-macd-sabotage-fixes or its LAND successor
+git merge-base --is-ancestor 45167a829 "${REF:-HEAD}" 2>/dev/null || MISS+=("45167a829 (the DdV tie fix head) not in the tree")
 exists tools/p42/tk1125/combos_gate.py || MISS+=("tools/p42/tk1125/combos_gate.py")
 exists src/wickentry/retune/offstop_tables.rs || MISS+=("retune offstop-tables (PS-1448 amendment 1)")
 exists tools/p42/tk1125/macd_pass.sh || MISS+=("tools/p42/tk1125/macd_pass.sh")
 GUARD="guard on ${REF:-working tree $(git rev-parse --short=9 HEAD)}: ${#MISS[@]} missing${MISS[*]:+ - ${MISS[*]}}"
 echo "$GUARD"
-[ ${#MISS[@]} -eq 0 ] || [ -n "${DRY:-}" ] || { echo "REFUSED: land the fixed head of t3/tk1125-macd-sabotage-fixes (with the DdV tie fix, not 464a911f7) first"; exit 2; }
+[ ${#MISS[@]} -eq 0 ] || [ -n "${DRY:-}" ] || { echo "REFUSED: land 45167a829 of t3/tk1125-macd-sabotage-fixes (or its LAND successor; not 464a911f7) first"; exit 2; }
 T="${TEMP:-/tmp}/offstop-run-$$"; mkdir -p "$T"
 python "$HERE/offstop_cells.py" "$RJ/cells-j.tsv" "$T"
 N=$(($(wc -l < "$T/H-J-p0/cells.tsv") - 1)); NV=$(wc -l < "$T/views.txt")
