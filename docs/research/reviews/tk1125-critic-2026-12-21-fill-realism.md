@@ -7,6 +7,9 @@ Owner words: «по лин самая большая прибыль и один 
 
 Scope vs owner words: in scope — LYN biggest win and loss, AKE volume answered directly; the all-book extension is extra, useful, but its headline sum (+13 508 $) is the wrong object (F3).
 Speed first: wall 26 s (measured) for 17 657 lots, 0 unread; no speed finding.
+False positive: up to 437 of `stop`'s 557 maker lots over 100 % in the fill second are under 100 % in the 1-min window (557 − 120; the window choice, not the volume); on the taker side, the c2 / c4 over-100 % share mixes depth with the price-side defect (F1).
+False negative: n/a — not measured: the queue ahead is not counted, so lots under 100 % that would not fill are not flagged (this pushes towards the owner).
+Drop basis: n/a — a measure; nothing is dropped from a book, no condition acts as a filter.
 
 ## 1. What holds (checked)
 
