@@ -369,6 +369,7 @@ fn ctx_of(tk: Vec<i64>, rank: Vec<i16>, wins: Vec<Win>) -> CoinCtx {
         rank,
         natr: Vec::new(),
         natr24: Vec::new(),
+        ban: None,
     }
 }
 
@@ -568,6 +569,150 @@ fn driver_fills_equal_run_phase_ext() {
         "{tot:?}"
     );
     assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
+}
+
+/// TK-1125 liquidity ban (В-352): the key `cb` is off by default and a cell without it (or with `cb=0`) is the stored cell bit for bit, whatever the coin's ban codes are; a cell with `cb` = 1 / 2 / 3 on a coin-day that is
+/// not banned under ITS rule gives the same fills and the same counters; in a banned block (or a coin without a table row) not one second is armed, so no fill and `sel_s` = 0.
+#[test]
+fn coinban_off_is_bit_equal_and_a_banned_block_arms_nothing() {
+    use crate::wickentry::coinban::BanCodes;
+    // the bit of rule k in the code of an hour: 1 P, 2 S1, 3 S2
+    const BIT_P: u32 = 1;
+    const BIT_S1: u32 = 2;
+    const BIT_S2: u32 = 4;
+    use crate::wickentry::run::base_name;
+    let (t, p) = synth_tape();
+    let tk = vec![T0 + 3_600_000];
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[usize::try_from(h_off).unwrap()] = 25;
+    let wins: Vec<Win> = [WIN1, WIN2]
+        .iter()
+        .map(|&(d, wend)| Win {
+            coin: 1,
+            d,
+            wend,
+            src: 0,
+            dfl: DFL,
+        })
+        .collect();
+    let base = "r2:10:p15:a0.33@1;np=1";
+    // `cb=0` is the stored base: it parses to the plain base and prints back without the key
+    assert_eq!(
+        parse_base(&format!("{base};cb=0")).unwrap(),
+        parse_base(base).unwrap()
+    );
+    assert!(!base_name(&parse_base(&format!("{base};cb=0")).unwrap()).contains("cb="));
+    assert!(base_name(&parse_base(&format!("{base};cb=2")).unwrap()).ends_with(";cb=2"));
+    assert!(parse_base(&format!("{base};cb=33")).is_err());
+    let specs = [
+        base.to_string(),
+        format!("{base};cb=1"),
+        format!("{base};cb=2"),
+        format!("{base};cb=3"),
+    ];
+    let cells: Vec<(u32, String, _)> = specs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (u32::try_from(i).unwrap(), s.clone(), parse_base(s).unwrap()))
+        .collect();
+    let plan = plan_cells(&cells).unwrap();
+    // one arming per ArmKey: the ban rule is part of the key
+    assert_eq!(plan.groups.iter().map(|g| g.n_arm).sum::<usize>(), 4);
+    let (d_lo, d_hi) = (WIN1.0.div_euclid(DAY_MS) - 2, WIN2.1.div_euclid(DAY_MS) + 2);
+    let n_days = usize::try_from(d_hi - d_lo + 1).unwrap();
+    let ctx_with = |ban: Option<u32>| {
+        let mut c = ctx_of(tk.clone(), rank.clone(), wins.clone());
+        c.ban = ban.map(|code| BanCodes {
+            hour0: d_lo * 24,
+            codes: vec![code; n_days * 24],
+        });
+        c
+    };
+    let run = |ci: usize, ctx: &CoinCtx| -> (Vec<Vec<u64>>, Drops, Vec<u8>) {
+        let mut led = Ledger::lazy();
+        let (mut bits, mut tot, mut sts) = (Vec::new(), Drops::default(), Vec::new());
+        for w in &wins {
+            let i0 = t.partition_point(|&x| x < w.d);
+            let i1 = t.partition_point(|&x| x <= w.wend);
+            let tw = TapeWin {
+                t: t.clone(),
+                p: p.clone(),
+                i0,
+                i1,
+                tick: 0.01,
+                mm: Default::default(),
+            };
+            let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
+            let cell = &plan.cells[ci];
+            let g = plan.groups.iter().find(|g| g.cells.contains(&ci)).unwrap();
+            let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+            let ga = GroupArrays::new(c, sg, g);
+            let mut memo = WalkMemo::new();
+            let mut out = Vec::new();
+            let mut dr = Drops::default();
+            let st = run_cell(
+                &plan, cell, &tw, ctx, w.dfl, &pb, &ga, &mut led, &mut memo, &mut out, &mut dr,
+                &mut -1i64,
+            );
+            bits.extend(out.iter().map(fill_bits));
+            tot.add(&dr);
+            sts.push(st);
+        }
+        (bits, tot, sts)
+    };
+    let none = ctx_with(None);
+    let reference = run(0, &none);
+    assert!(
+        reference.0.len() >= 5,
+        "the test has fills to compare ({})",
+        reference.0.len()
+    );
+    assert!(reference.1.sel_s > 0);
+    // the stored cell never reads the codes: every table gives its own result
+    for code in [0, BIT_P, BIT_S1, BIT_S2, BIT_P | BIT_S1 | BIT_S2] {
+        assert_eq!(
+            run(0, &ctx_with(Some(code))),
+            reference,
+            "cb off, code {code}"
+        );
+    }
+    // a ban rule on a block that is not banned under it: the same fills, the same counters, the same statuses
+    for (ci, code) in [
+        (1, 0),
+        (2, 0),
+        (3, 0),
+        (1, BIT_S1 | BIT_S2),
+        (2, BIT_P | BIT_S2),
+        (3, BIT_P | BIT_S1),
+    ] {
+        assert_eq!(
+            run(ci, &ctx_with(Some(code))),
+            reference,
+            "cell {ci}, code {code}"
+        );
+    }
+    // a banned block: nothing is armed (the selector's seconds are refused before the range gate)
+    for (ci, code) in [
+        (1, BIT_P),
+        (2, BIT_S1),
+        (3, BIT_S2),
+        (1, BIT_P | BIT_S1 | BIT_S2),
+    ] {
+        let (bits, dr, sts) = run(ci, &ctx_with(Some(code)));
+        assert!(
+            bits.is_empty(),
+            "cell {ci}, code {code}: {} fills",
+            bits.len()
+        );
+        assert_eq!(dr.sel_s, 0, "cell {ci}, code {code}: {dr:?}");
+        assert!(sts.iter().all(|&s| s == 5), "cell {ci}: {sts:?}");
+    }
+    // a coin without a row in the table is banned in every block for a cell that asks
+    for ci in [1, 2, 3] {
+        let (bits, dr, _) = run(ci, &none);
+        assert!(bits.is_empty() && dr.sel_s == 0, "cell {ci}");
+    }
 }
 
 /// TK-1125 engine speed-up: the cells of one filter group that share one `GroupArrays` (one arming per `ArmKey`, the first entries of the rungs in the `EntryMemo`) give, fill by fill and counter by counter, what the same
@@ -1684,6 +1829,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         dump_pos: false,
         dump_fills: true,
         no_overlays: false,
+        coin_ban: None,
         dump_bars: false,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
@@ -1871,6 +2017,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         dump_pos: false,
         dump_fills: true,
         no_overlays: false,
+        coin_ban: None,
         dump_bars: false,
     };
     let mut cp = CpData::default();

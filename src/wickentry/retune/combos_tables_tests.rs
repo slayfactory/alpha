@@ -259,3 +259,92 @@ fn the_drawdown_axis_reads_the_paired_draws_and_the_label_keeps_a_lower_drawdown
     assert_eq!(label_dd("partly", DdV::Lower, true, 1.0), "partly");
     assert_eq!(label_dd("supports", DdV::Lower, true, 1.0), "supports");
 }
+
+/// Rule P's labels (В-354) from `macd-shape.tsv`: only the lots whose `mx_kind` is 8 count; the mean breaks and the % of one-bar dips and of new highs over the known labels; the stop gaps as before; a file
+/// of an older binary without the columns gives no P exits.
+#[test]
+fn shape_file_gives_rule_p_labels_per_cell() {
+    let dir = std::env::temp_dir().join(format!("combos-shape-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join("macd-shape.tsv");
+    let head = "cell\thow\tmx_kind\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\n";
+    let rows = [
+        "3\t30\t8\t\t4\t1\t1",
+        "3\t30\t8\t\t2\t0\t1",
+        "3\t30\t8\t\t6\t0\t",
+        "3\t30\t6\t\t\t\t",
+        "3\t4\t0\t120\t\t\t",
+        "5\t4\t0\t40\t\t\t",
+        "5\t4\t0\t60\t\t\t",
+    ];
+    std::fs::write(&p, format!("{head}{}\n", rows.join("\n"))).unwrap();
+    let m = read_shape(&p).unwrap();
+    let c3 = m.get(&3).copied().unwrap();
+    assert_eq!(
+        (c3.p_n, c3.p_brk, c3.gap_med, c3.gap_max),
+        (3.0, 4.0, 120.0, 120.0)
+    );
+    assert!((c3.p_x1 - 100.0 / 3.0).abs() < 1e-9 && (c3.p_new - 100.0).abs() < 1e-9);
+    let c5 = m.get(&5).copied().unwrap();
+    assert_eq!((c5.p_n, c5.gap_med, c5.gap_max), (0.0, 50.0, 60.0));
+    assert!(c5.p_brk.is_nan() && c5.p_x1.is_nan() && c5.p_new.is_nan());
+    std::fs::write(&p, "cell\thow\tmx_stop_gap_ms\n3\t4\t10\n").unwrap();
+    let old = read_shape(&p).unwrap();
+    assert_eq!(old.get(&3).map(|s| (s.p_n, s.gap_med)), Some((0.0, 10.0)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// PS-1455 amendment 1 (the critic's FIX F1 – F3): the bar-free break share, the silent breaks and the two readings of ours per lot, from the optional columns of `macd-shape.tsv`: pooled ratios over the P exits,
+/// the lots with a known entry colour (any exit) split by that colour; a file of the first binary (no such columns) gives NaN labels, the three old labels as before.
+#[test]
+fn shape_file_gives_the_amendment_labels_per_cell() {
+    let dir = std::env::temp_dir().join(format!("combos-shape-amend-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join("macd-shape.tsv");
+    let head = "cell\thow\tmx_kind\tmx_hold_s\tnet_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\tmx_brk_bars\tmx_brk_s\tmx_brk_silent\tmx_brk_x_silent\tmx_p_entry_fav\tmx_p_nrun\n";
+    let rows = [
+        // P exits: 4 breaks in 10 bars (2 silent, the break bar silent, entered on the opposite colour, 3 bars before the break), 2 in 5 (1-bar trend, favourable entry), 6 in 15
+        "3\t30\t8\t4\t10\t\t4\t1\t1\t10\t1.0\t2\t1\t0\t3",
+        "3\t30\t8\t6\t20\t\t2\t0\t1\t5\t0.5\t0\t0\t1\t1",
+        "3\t30\t8\t8\t30\t\t6\t0\t\t15\t1.5\t3\t1\t0\t2",
+        // lots that left by the take (no P exit): a favourable and an opposite entry, and one with no known colour
+        "3\t0\t0\t20\t5\t\t\t\t\t\t\t\t\t1\t",
+        "3\t0\t0\t30\t15\t\t\t\t\t\t\t\t\t0\t",
+        "3\t0\t255\t99\t99\t\t\t\t\t\t\t\t\t\t",
+        // a cell with lots but no P exit
+        "5\t0\t0\t10\t1\t\t\t\t\t\t\t\t\t1\t",
+    ];
+    std::fs::write(&p, format!("{head}{}\n", rows.join("\n"))).unwrap();
+    let m = read_shape(&p).unwrap();
+    let c3 = m.get(&3).copied().unwrap();
+    let q = c3.pl;
+    let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert_eq!((c3.p_n, c3.p_brk), (3.0, 4.0));
+    assert!(close(q.run_bars, 10.0), "{}", q.run_bars);
+    // the breaks over the bars of all runs (12 / 30), per second of all runs (12 / 3.0)
+    assert!(close(q.brk_bar, 0.4) && close(q.brk_s, 4.0));
+    // the break bar silent in 2 of 3 exits; 5 of the 12 breaks on silent bars; 5 / 3 a run
+    assert!(close(q.sil_x, 200.0 / 3.0) && close(q.sil_brk, 100.0 * 5.0 / 12.0));
+    assert!(close(q.sil_n, 5.0 / 3.0));
+    assert!(close(q.trend1, 100.0 / 3.0), "{}", q.trend1);
+    // 5 lots with a known colour: 2 favourable (one left by P, one by the take), 3 opposite (two by P, one by the take)
+    assert!(close(q.lots, 5.0) && close(q.fav, 40.0));
+    assert!(close(q.fav_px, 50.0) && close(q.opp_px, 200.0 / 3.0));
+    assert!(close(q.fav_hold, 13.0) && close(q.fav_net, 12.5));
+    assert!(close(q.opp_hold, 8.0) && close(q.opp_net, 15.0));
+    let c5 = m.get(&5).copied().unwrap();
+    assert_eq!(c5.p_n, 0.0);
+    assert!(close(c5.pl.lots, 1.0) && close(c5.pl.fav, 100.0));
+    assert!(c5.pl.run_bars.is_nan() && c5.pl.brk_bar.is_nan() && c5.pl.sil_x.is_nan());
+    assert!(c5.pl.opp_px.is_nan() && c5.pl.opp_hold.is_nan());
+    // a file of the first binary: the three old labels, nothing of the amendment
+    std::fs::write(
+        &p,
+        "cell\thow\tmx_kind\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\n3\t30\t8\t\t4\t1\t1\n",
+    )
+    .unwrap();
+    let old = read_shape(&p).unwrap().get(&3).copied().unwrap();
+    assert_eq!((old.p_n, old.p_brk), (1.0, 4.0));
+    assert!(old.pl.cols().iter().all(|v| v.is_nan()));
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -1,0 +1,13 @@
+bin=/data/tk1125/retune-macd/bin/alpha-wickentry-bar100.a1e7d9e7 md5=a1e7d9e7 start=2026-12-21T15:26:44Z
+coin-out set: 131 coins (LYNUSDT, AKEUSDT out)
+coinout H-J-p0: fills DIFFER (a code effect, printed before any reading)
+coinout H-J-p250: fills DIFFER (a code effect, printed before any reading)
+coinout H-J-p500: fills DIFFER (a code effect, printed before any reading)
+coinout H-J-p750: fills DIFFER (a code effect, printed before any reading)
+coinout H-H-p0: fills DIFFER (a code effect, printed before any reading)
+coinout H-H-p250: fills DIFFER (a code effect, printed before any reading)
+coinout H-H-p500: fills DIFFER (a code effect, printed before any reading)
+coinout H-H-p750: fills DIFFER (a code effect, printed before any reading)
+NOT RUN main offstop-tables: not in this binary (the row without 2026-10-23 waits for it; no engine needed)
+NOT RUN coinout offstop-tables: not in this binary (the row without 2026-10-23 waits for it; no engine needed)
+done 2026-12-21T15:47:45Z

@@ -1,0 +1,1 @@
+bar gate: 96 blocks compared (250-ms c0 rows R / T vs the stored combos grid), 0 differ; 16 rule-P rows have no stored twin

@@ -21,6 +21,7 @@
 
 use super::risk::{compose, dd_episode_days, ret_at_dd, without_worst_day, DayRow};
 use super::volcut::median;
+use crate::wickentry::macd::RULE_P;
 use crate::wickwalk::num::{f64_from_usize, i64_from_f64};
 use anyhow::{anyhow, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -105,6 +106,234 @@ pub struct FillStat {
     /// the stop order's gap, ms from the print that sent it to the print that filled it (`macd-shape.tsv`, `mx_stop_gap_ms`), median and maximum over the stop exits (NaN without them)
     pub(super) gap_med: f64,
     pub(super) gap_max: f64,
+    /// rule P (В-354) exits of the cell (`mx_kind` 8) and their labels from `macd-shape.tsv`: the mean of `mx_brk` (the trend's breaks from the exit's on, each a P trigger), the % with `mx_brk_x1` 1 (the exit's
+    /// break was a one-bar dip) and with `mx_brk_new` 1 (the trend made a new high after the exit), over the lots where the label is known (NaN without them)
+    pub(super) p_n: f64,
+    pub(super) p_brk: f64,
+    pub(super) p_x1: f64,
+    pub(super) p_new: f64,
+    /// rule P's labels of PS-1455 amendment 1 (the critic's FIX F1 – F3)
+    pub(super) pl: PLab,
+}
+
+/// Rule P's labels added by PS-1455 amendment 1, of one cell in one phase (the median of the 4 phases in the table); NaN for none.
+/// F1, bar-free: `run_bars` the mean bars of the favourable run after the exit's break (the break bar to the run's end), `brk_bar` the breaks of all runs over the bars of all runs (the share of the run's bars that
+/// were breaks), `brk_s` the breaks per second of the runs. F2: `sil_x` the % of P exits whose break bar had no print, `sil_brk` the % of the runs' breaks that fell on a bar without a print, `sil_n` their mean
+/// number a run. F3, our readings, per lot: `trend1` the % of P exits that fired on the 2nd bar (a one-bar «trend»); `lots` the lots of the cell with a known entry colour, `fav` the % of them filled in the favourable
+/// colour (P waits for a new cross), `fav_px` / `opp_px` the % of the favourable- / opposite-colour lots that left by P, `fav_hold` / `opp_hold` (s) and `fav_net` / `opp_net` (bps) their medians.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PLab {
+    run_bars: f64,
+    brk_bar: f64,
+    brk_s: f64,
+    sil_x: f64,
+    sil_brk: f64,
+    sil_n: f64,
+    trend1: f64,
+    lots: f64,
+    fav: f64,
+    fav_px: f64,
+    opp_px: f64,
+    fav_hold: f64,
+    fav_net: f64,
+    opp_hold: f64,
+    opp_net: f64,
+}
+
+impl PLab {
+    const NAN: PLab = PLab {
+        run_bars: f64::NAN,
+        brk_bar: f64::NAN,
+        brk_s: f64::NAN,
+        sil_x: f64::NAN,
+        sil_brk: f64::NAN,
+        sil_n: f64::NAN,
+        trend1: f64::NAN,
+        lots: f64::NAN,
+        fav: f64::NAN,
+        fav_px: f64::NAN,
+        opp_px: f64::NAN,
+        fav_hold: f64::NAN,
+        fav_net: f64::NAN,
+        opp_hold: f64::NAN,
+        opp_net: f64::NAN,
+    };
+
+    /// The label columns in the order of the table.
+    fn cols(&self) -> [f64; 15] {
+        [
+            self.run_bars,
+            self.brk_bar,
+            self.brk_s,
+            self.sil_x,
+            self.sil_brk,
+            self.sil_n,
+            self.trend1,
+            self.lots,
+            self.fav,
+            self.fav_px,
+            self.opp_px,
+            self.fav_hold,
+            self.fav_net,
+            self.opp_hold,
+            self.opp_net,
+        ]
+    }
+
+    /// The median over the phases of every label (a phase without one does not count).
+    fn med(v: &[FillStat]) -> PLab {
+        let m = |f: fn(&PLab) -> f64| fmed_fin(v, |x| f(&x.pl));
+        PLab {
+            run_bars: m(|q| q.run_bars),
+            brk_bar: m(|q| q.brk_bar),
+            brk_s: m(|q| q.brk_s),
+            sil_x: m(|q| q.sil_x),
+            sil_brk: m(|q| q.sil_brk),
+            sil_n: m(|q| q.sil_n),
+            trend1: m(|q| q.trend1),
+            lots: m(|q| q.lots),
+            fav: m(|q| q.fav),
+            fav_px: m(|q| q.fav_px),
+            opp_px: m(|q| q.opp_px),
+            fav_hold: m(|q| q.fav_hold),
+            fav_net: m(|q| q.fav_net),
+            opp_hold: m(|q| q.opp_hold),
+            opp_net: m(|q| q.opp_net),
+        }
+    }
+}
+
+impl Default for PLab {
+    fn default() -> PLab {
+        PLab::NAN
+    }
+}
+
+/// The `macd-shape.tsv` statistics of one cell in one phase.
+#[derive(Clone, Copy)]
+struct ShapeStat {
+    gap_med: f64,
+    gap_max: f64,
+    p_n: f64,
+    p_brk: f64,
+    p_x1: f64,
+    p_new: f64,
+    pl: PLab,
+}
+
+/// The P exits' columns of one cell in one phase (one entry a lot that left by rule P).
+#[derive(Default)]
+struct PCols {
+    brk: Vec<f64>,
+    x1: Vec<f64>,
+    new: Vec<f64>,
+    bars: Vec<f64>,
+    secs: Vec<f64>,
+    sil: Vec<f64>,
+    xsil: Vec<f64>,
+    nrun: Vec<f64>,
+}
+
+/// One lot of a rule-P cell with a known entry colour: (filled in the favourable colour, left by rule P, hold s, net bps).
+type PLot = (bool, bool, f64, f64);
+
+/// The sum of `num` over the sum of `den` on the entries where both are finite; NaN for none.
+fn pooled(num: &[f64], den: &[f64]) -> f64 {
+    let (mut n, mut d) = (0.0, 0.0);
+    for (a, b) in num.iter().zip(den) {
+        if a.is_finite() && b.is_finite() {
+            n += a;
+            d += b;
+        }
+    }
+    if d > 0.0 {
+        n / d
+    } else {
+        f64::NAN
+    }
+}
+
+/// The share of the lots in `g` that left by rule P (%) and the medians of their hold (s) and net (bps); NaN for an empty group.
+fn plot_group(g: &[&PLot]) -> (f64, f64, f64) {
+    if g.is_empty() {
+        return (f64::NAN, f64::NAN, f64::NAN);
+    }
+    let med = |f: fn(&&PLot) -> f64| {
+        let x: Vec<f64> = g.iter().map(f).filter(|y| y.is_finite()).collect();
+        if x.is_empty() {
+            f64::NAN
+        } else {
+            median(&x)
+        }
+    };
+    (
+        100.0 * f64_from_usize(g.iter().filter(|l| l.1).count()) / f64_from_usize(g.len()),
+        med(|l| l.2),
+        med(|l| l.3),
+    )
+}
+
+/// The labels of PS-1455 amendment 1 of one cell in one phase from its P exits and its lots with a known entry colour.
+fn plab_of(c: &PCols, lots: &[PLot]) -> PLab {
+    let one_bar: Vec<f64> = c
+        .nrun
+        .iter()
+        .map(|&n| {
+            if n.is_finite() {
+                f64::from(u8::from(n < 1.5))
+            } else {
+                f64::NAN
+            }
+        })
+        .collect();
+    let fav: Vec<&PLot> = lots.iter().filter(|l| l.0).collect();
+    let opp: Vec<&PLot> = lots.iter().filter(|l| !l.0).collect();
+    let (fav_px, fav_hold, fav_net) = plot_group(&fav);
+    let (opp_px, opp_hold, opp_net) = plot_group(&opp);
+    PLab {
+        run_bars: mean_fin(&c.bars),
+        brk_bar: pooled(&c.brk, &c.bars),
+        brk_s: pooled(&c.brk, &c.secs),
+        sil_x: pct_one(&c.xsil),
+        sil_brk: 100.0 * pooled(&c.sil, &c.brk),
+        sil_n: mean_fin(&c.sil),
+        trend1: pct_one(&one_bar),
+        lots: if lots.is_empty() {
+            f64::NAN
+        } else {
+            f64_from_usize(lots.len())
+        },
+        fav: if lots.is_empty() {
+            f64::NAN
+        } else {
+            100.0 * f64_from_usize(fav.len()) / f64_from_usize(lots.len())
+        },
+        fav_px,
+        opp_px,
+        fav_hold,
+        fav_net,
+        opp_hold,
+        opp_net,
+    }
+}
+
+/// The mean of the finite values and the % of them above one half (a 1 / 0 label); NaN for none.
+fn mean_fin(v: &[f64]) -> f64 {
+    let x: Vec<f64> = v.iter().copied().filter(|y| y.is_finite()).collect();
+    if x.is_empty() {
+        f64::NAN
+    } else {
+        x.iter().sum::<f64>() / f64_from_usize(x.len())
+    }
+}
+
+fn pct_one(v: &[f64]) -> f64 {
+    let x: Vec<f64> = v.iter().copied().filter(|y| y.is_finite()).collect();
+    if x.is_empty() {
+        f64::NAN
+    } else {
+        100.0 * f64_from_usize(x.iter().filter(|&&y| y > 0.5).count()) / f64_from_usize(x.len())
+    }
 }
 
 /// One host: its cells and, per cell and phase, the risk record, the day rows and the fills statistics.
@@ -379,8 +608,9 @@ pub(super) fn read_fills(
     Ok(out)
 }
 
-/// The stop order's gap of every cell from `macd-shape.tsv` (`mx_stop_gap_ms` of the lots whose `how` is 4): `(median, maximum)` in ms; the cells without a stop exit are absent, so is every cell of a pass without the file.
-fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
+/// The stop order's gap of every cell from `macd-shape.tsv` (`mx_stop_gap_ms` of the lots whose `how` is 4): median and maximum in ms; rule P's exits and their labels (`mx_kind` 8: `mx_brk`, `mx_brk_x1`,
+/// `mx_brk_new`, the columns are optional: a pass of an older binary has none); a cell with neither is absent, so is every cell of a pass without the file.
+fn read_shape(p: &Path) -> Result<HashMap<u32, ShapeStat>> {
     let Ok(f) = std::fs::File::open(p) else {
         return Ok(HashMap::new());
     };
@@ -395,7 +625,30 @@ fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
     ) else {
         return Ok(HashMap::new());
     };
+    let col = |name: &str| h.iter().position(|c| *c == name);
+    let (ik, ib, ix, inew) = (
+        col("mx_kind"),
+        col("mx_brk"),
+        col("mx_brk_x1"),
+        col("mx_brk_new"),
+    );
+    // amendment 1 (the columns are optional too): the run in bars and seconds, the silent breaks, the entry colour, the bars before the break; a lot's hold and net
+    let (ibars, isecs, isil, ixsil) = (
+        col("mx_brk_bars"),
+        col("mx_brk_s"),
+        col("mx_brk_silent"),
+        col("mx_brk_x_silent"),
+    );
+    let (ifav, inrun, ihold, inet) = (
+        col("mx_p_entry_fav"),
+        col("mx_p_nrun"),
+        col("mx_hold_s"),
+        col("net_bps"),
+    );
     let mut gaps: HashMap<u32, Vec<f64>> = HashMap::new();
+    // per cell: the P exits' columns, and the lots whose entry colour is known
+    let mut pl: HashMap<u32, PCols> = HashMap::new();
+    let mut plots: HashMap<u32, Vec<PLot>> = HashMap::new();
     let mut line = String::new();
     loop {
         line.clear();
@@ -404,18 +657,65 @@ fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
         }
         let f: Vec<&str> = line.trim_end().split('\t').collect();
         let g = |i: usize| f.get(i).copied().unwrap_or("");
+        let gi = |i: Option<usize>| i.map_or(f64::NAN, |i| parse_f(g(i)));
         let gap = parse_f(g(ig));
+        let id = id_of(parse_f(g(ic)));
         if g(ihow).parse::<u8>().ok() == Some(HOW_STOP) && gap.is_finite() {
-            gaps.entry(id_of(parse_f(g(ic)))).or_default().push(gap);
+            gaps.entry(id).or_default().push(gap);
+        }
+        let is_p = ik.and_then(|i| g(i).parse::<u8>().ok()) == Some(RULE_P);
+        if is_p {
+            let e = pl.entry(id).or_default();
+            for (v, i) in [
+                (&mut e.brk, ib),
+                (&mut e.x1, ix),
+                (&mut e.new, inew),
+                (&mut e.bars, ibars),
+                (&mut e.secs, isecs),
+                (&mut e.sil, isil),
+                (&mut e.xsil, ixsil),
+                (&mut e.nrun, inrun),
+            ] {
+                v.push(gi(i));
+            }
+        }
+        let fav = gi(ifav);
+        if fav.is_finite() {
+            plots
+                .entry(id)
+                .or_default()
+                .push((fav > 0.5, is_p, gi(ihold), gi(inet)));
         }
     }
-    Ok(gaps
-        .into_iter()
-        .map(|(c, v)| {
-            let mx = v.iter().copied().fold(f64::NAN, f64::max);
-            (c, (median(&v), mx))
-        })
-        .collect())
+    let mut out: HashMap<u32, ShapeStat> = HashMap::new();
+    let none = ShapeStat {
+        gap_med: f64::NAN,
+        gap_max: f64::NAN,
+        p_n: 0.0,
+        p_brk: f64::NAN,
+        p_x1: f64::NAN,
+        p_new: f64::NAN,
+        pl: PLab::NAN,
+    };
+    for (c, v) in gaps {
+        let e = out.entry(c).or_insert(none);
+        e.gap_med = median(&v);
+        e.gap_max = v.iter().copied().fold(f64::NAN, f64::max);
+    }
+    let cells: std::collections::BTreeSet<u32> = pl.keys().chain(plots.keys()).copied().collect();
+    for c in cells {
+        let cols = pl.remove(&c).unwrap_or_default();
+        let lots = plots.remove(&c).unwrap_or_default();
+        let e = out.entry(c).or_insert(none);
+        if !cols.brk.is_empty() {
+            e.p_n = f64_from_usize(cols.brk.len());
+            e.p_brk = mean_fin(&cols.brk);
+            e.p_x1 = pct_one(&cols.x1);
+            e.p_new = pct_one(&cols.new);
+        }
+        e.pl = plab_of(&cols, &lots);
+    }
+    Ok(out)
 }
 
 /// The grace window of a cell's stop in ms and whether it restarts at every fill of the side (`sp`, default yes): `None` for a cell without a stop tail.
@@ -448,7 +748,7 @@ fn read_host(dir: &Path, name: &str) -> Result<Host> {
             .filter_map(|d| grace_of(&d.stop).map(|g| (d.id, g)))
             .collect();
         let fl = read_fills(&d.join("out/fills.tsv"), &graces)?;
-        let gp = read_gaps(&d.join("out/macd-shape.tsv"))?;
+        let gp = read_shape(&d.join("out/macd-shape.tsv"))?;
         for (ci, def) in defs.iter().enumerate() {
             risk.get_mut(ci)
                 .ok_or_else(|| anyhow!("cell index"))?
@@ -458,7 +758,14 @@ fn read_host(dir: &Path, name: &str) -> Result<Host> {
                 .push(dy.get(&def.id).cloned().unwrap_or_default());
             fs.get_mut(ci).ok_or_else(|| anyhow!("cell index"))?.push({
                 let mut f = fl.get(&def.id).cloned().unwrap_or_default();
-                (f.gap_med, f.gap_max) = gp.get(&def.id).copied().unwrap_or((f64::NAN, f64::NAN));
+                (f.gap_med, f.gap_max, f.p_brk, f.p_x1, f.p_new) =
+                    (f64::NAN, f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+                f.pl = PLab::NAN;
+                if let Some(sh) = gp.get(&def.id) {
+                    (f.gap_med, f.gap_max) = (sh.gap_med, sh.gap_max);
+                    (f.p_n, f.p_brk, f.p_x1, f.p_new) = (sh.p_n, sh.p_brk, sh.p_x1, sh.p_new);
+                    f.pl = sh.pl;
+                }
                 f
             });
         }
@@ -1079,6 +1386,11 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
                 mae_max: fmax(fsc, |f| f.mae_max),
                 gap_med: fmed_fin(fsc, |f| f.gap_med),
                 gap_max: fmax(fsc, |f| f.gap_max),
+                p_n: fmed(fsc, |f| f.p_n),
+                p_brk: fmed_fin(fsc, |f| f.p_brk),
+                p_x1: fmed_fin(fsc, |f| f.p_x1),
+                p_new: fmed_fin(fsc, |f| f.p_new),
+                pl: PLab::med(fsc),
             },
             refs,
             labels: ["-", "-", "-"],
@@ -1210,7 +1522,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
     for k in ["off", "stop", "twin"] {
         let _ = write!(t, "\t{k}_ref\t{k}_b1\t{k}_diff\t{k}_lo\t{k}_hi\t{k}_months\t{k}_b2\t{k}_b3\t{k}_b4\t{k}_b5\t{k}_ph_b2\t{k}_ph_b3\t{k}_ph_b4\t{k}_ph_b5\t{k}_label\t{k}_b6_mae\t{k}_dd\t{k}_dd_lower_pct\t{k}_dd_lo\t{k}_dd_hi\t{k}_eq_ret_pct\t{k}_ref_ret_pct\t{k}_eq_lo\t{k}_eq_hi\t{k}_cal_xw\t{k}_cal_xw_ref");
     }
-    t.push_str("\tstop_never_armed\tstop_never_armed_pct\tstop_gap_med_ms\tstop_gap_max_ms\tmae_p90_bps\tmae_max_bps\tbar_gap_le_15d\tbar_all_months_pos");
+    t.push_str("\tstop_never_armed\tstop_never_armed_pct\tstop_gap_med_ms\tstop_gap_max_ms\tmae_p90_bps\tmae_max_bps\tbar_gap_le_15d\tbar_all_months_pos\tp_exits\tp_brk_mean\tp_dip1_pct\tp_newhigh_pct\tp_run_bars\tp_brk_per_bar\tp_brk_per_s\tp_brk_silent_pct\tp_brk_silent_share_pct\tp_brk_silent_mean\tp_trend1_pct\tp_lots_known\tp_fav_entry_pct\tp_fav_pexit_pct\tp_opp_pexit_pct\tp_fav_hold_med_s\tp_fav_net_med_bps\tp_opp_hold_med_s\tp_opp_net_med_bps");
     t.push('\n');
     for r in rows {
         let d = &r.def;
@@ -1302,7 +1614,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
         let f = &r.fs_med;
         let _ = write!(
             t,
-            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             f2(f.unarmed),
             f2(100.0 * f.unarmed / f.lots.max(1.0)),
             f2(f.gap_med),
@@ -1311,7 +1623,14 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
             f2(f.mae_max),
             u8::from(sc(&r.m, "gap_over_15d") == 0.0),
             u8::from(months > 0 && sc(&r.m, "pos_months") >= f64_from_usize(months)),
+            f2(f.p_n),
+            f2(f.p_brk),
+            f2(f.p_x1),
+            f2(f.p_new),
         );
+        for v in f.pl.cols() {
+            let _ = write!(t, "\t{}", f2(v));
+        }
         t.push('\n');
     }
     t

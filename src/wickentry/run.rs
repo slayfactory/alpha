@@ -15,7 +15,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
-use super::macd::{ExitKind, MacdCfg, MacdMode, RULE_G, RULE_R, RULE_T};
+use super::macd::{ExitKind, MacdCfg, MacdMode, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -135,6 +135,8 @@ pub struct Extras {
     pub sp: bool,
     /// TK-1125 MACD exit (`wickentry::macd`; owner «давай внедрять выход по макди с периодом макди 0.25»): `mx` 0 off / 1 MACD only / 2 MACD or take, `mr` rule R / G / RG, `mf` `ms` `mg` the periods (default 2 / 39 / 15), `mb` bars skipped after the entry bar. Off = the stored exits.
     pub macd: MacdCfg,
+    /// TK-1125 liquidity ban (В-352, `wickentry::coinban`): 0 = off (the stored engines); k = the k-th rule of the ban table (`retune run --coin-ban-file`; 1 P, 2 S1, 3 S2 of the critic): a second of a coin in a banned block (hour or UTC day) is not armed
+    pub cb: u8,
 }
 
 impl Extras {
@@ -157,6 +159,7 @@ impl Extras {
         sg: 0.0,
         sp: true,
         macd: MacdCfg::OFF,
+        cb: 0,
     };
 
     /// Whether the cell cuts seconds by the coin's NATR.
@@ -345,11 +348,12 @@ fn parse_extras(s: &str) -> Result<Extras> {
                         'R' => RULE_R,
                         'G' => RULE_G,
                         'T' => RULE_T,
-                        _ => bail!("extras mr: letters R, G, T (a union: RG, RT, GT, RGT)"),
+                        'P' => RULE_P,
+                        _ => bail!("extras mr: letters R, G, T, P (a union: RG, RT, GT, RGT, GP ...); P = the peak armed by the zero cross (В-354)"),
                     };
                 }
                 if rule == 0 {
-                    bail!("extras mr: R, G, T or a union");
+                    bail!("extras mr: R, G, T, P or a union");
                 }
                 ex.macd.rule = rule;
             }
@@ -363,6 +367,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             "mo" => ex.macd.off_ms = v.parse()?,
+            "mw" => ex.macd.bar_ms = v.parse()?,
             "mn" => ex.macd.timer_k = v.parse()?,
             "mp" => ex.macd.tgt_pct = v.parse()?,
             "ml" => ex.macd.lat_ms = v.parse()?,
@@ -378,8 +383,13 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ms" => ex.macd.slow = v.parse()?,
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
+            "cb" => {
+                ex.cb = v.parse::<u8>().ok().filter(|&x| usize::from(x) <= crate::wickentry::coinban::MAX_RULES).ok_or_else(|| {
+                    anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
+                })?
+            }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, cb"
             ),
         }
     }
@@ -414,14 +424,17 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if m.intrabar && m.kind != ExitKind::Macd {
         bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
     }
-    if !(0..250).contains(&m.off_ms)
+    if !BAR_MS_ALLOWED.contains(&m.bar_ms) {
+        bail!("extras mw: the MACD bar is 100 or 250 ms");
+    }
+    if !(0..m.bar_ms).contains(&m.off_ms)
         || m.timer_k > 100_000
         || !m.tgt_pct.is_finite()
         || m.tgt_pct <= 0.0
         || !(-1..=10_000).contains(&m.lat_ms)
         || m.slip > 100
     {
-        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < 250 ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
+        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
     }
     if ex.lr > 0.0 {
         // a geometric ladder reads one stored multiple (`LAD_WIDE[lk]`) and then multiplies: its rung count is not bounded by the stored list (TK-1125 run M)
@@ -544,6 +557,9 @@ fn extras_suffix(e: &Extras) -> String {
     if m.off_ms != lm.off_ms {
         s.push_str(&format!(";mo={}", m.off_ms));
     }
+    if m.bar_ms != lm.bar_ms {
+        s.push_str(&format!(";mw={}", m.bar_ms));
+    }
     if m.timer_k != lm.timer_k {
         s.push_str(&format!(";mn={}", m.timer_k));
     }
@@ -558,6 +574,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
+    }
+    if e.cb != l.cb {
+        s.push_str(&format!(";cb={}", e.cb));
     }
     s
 }
@@ -599,7 +618,7 @@ pub fn parse_plain_base(s: &str) -> Result<Base> {
         bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
     }
     if e.macd != Extras::LIVE.macd {
-        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mn / mp / ml / mt / mi) is read by `retune run` only");
+        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / mt / mi) is read by `retune run` only");
     }
     Ok(b)
 }
@@ -1635,6 +1654,12 @@ fn run_inner(
 ) -> Result<Vec<CfgMsgs>> {
     let t0 = Instant::now();
     super::tape::extend_last_day_to_month(month.ms1);
+    if let Some(b) = bases.iter().find(|b| b.extras().cb != 0) {
+        bail!(
+            "base {}: the coin-day ban `cb` is read by `retune run` only (this engine would ignore it)",
+            base_name(b)
+        );
+    }
     let coins = read_ctx(ctx_dir, only)?;
     let caps: HashMap<String, f64> = match caps_csv {
         Some(p) => super::io::read_caps(p)?,

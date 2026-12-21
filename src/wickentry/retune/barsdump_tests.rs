@@ -61,7 +61,7 @@ fn pos_in<'a>(t: &'a [i64], p: &'a [f64], ie: usize, sd: f64) -> PosIn<'a> {
 fn full_series(t: &[i64], p: &[f64], off: i64, c: &MacdCfg) -> Vec<(i64, BarRow)> {
     let mut st = MacdState::new(c.fast, c.slow, c.sig);
     let mut out = Vec::new();
-    each_bar(t, p, off, 0, t.len() - 1, |gb, close, _, _| {
+    each_bar(t, p, off, BUCKET_MS, 0, t.len() - 1, |gb, close, _, _| {
         let (macd, signal, hist) = st.push_full(close);
         out.push((
             gb,
@@ -86,7 +86,7 @@ fn push_full_gives_the_histogram_of_push() {
         MacdState::new(c.fast, c.slow, c.sig),
         MacdState::new(c.fast, c.slow, c.sig),
     );
-    each_bar(&t, &p, 0, 0, t.len() - 1, |_, close, _, _| {
+    each_bar(&t, &p, 0, BUCKET_MS, 0, t.len() - 1, |_, close, _, _| {
         let h = a.push(close);
         let (m, s, h2) = b.push_full(close);
         assert_eq!(h.to_bits(), h2.to_bits());
@@ -104,12 +104,12 @@ fn the_stretch_equals_the_whole_tape_recursion() {
         let full = full_series(&t, &p, off, &c);
         let (lo, hi) = (t[40_000], t[46_000]);
         let (bar0, rows) = series(&t, &p, &c, lo, hi).unwrap();
-        assert_eq!(bar0, bar_of(lo, off) * BUCKET_MS + off);
+        assert_eq!(bar0, bar_of(lo, off, BUCKET_MS) * BUCKET_MS + off);
         assert_eq!(
             i64::try_from(rows.len()).unwrap(),
-            bar_of(hi, off) - bar_of(lo, off) + 1
+            bar_of(hi, off, BUCKET_MS) - bar_of(lo, off, BUCKET_MS) + 1
         );
-        let g0 = bar_of(lo, off);
+        let g0 = bar_of(lo, off, BUCKET_MS);
         for (k, r) in rows.iter().enumerate() {
             let gb = g0 + i64::try_from(k).unwrap();
             let (_, f) = full.iter().find(|x| x.0 == gb).unwrap();
@@ -150,19 +150,19 @@ fn the_exit_bar_of_a_macd_exit_is_in_the_dumped_series() {
                     continue;
                 }
                 let (bar0, rows) = series(&t, &p, &c, t[ie], t[x.kx]).unwrap();
-                let b0 = bar_of(t[ie], off);
+                let b0 = bar_of(t[ie], off, BUCKET_MS);
                 let first = rows
                     .iter()
                     .enumerate()
                     .find(|(k, r)| {
-                        let gb = bar_of(bar0, off) + i64::try_from(*k).unwrap();
+                        let gb = bar_of(bar0, off, BUCKET_MS) + i64::try_from(*k).unwrap();
                         gb > b0 && sd * r.hist > 0.0
                     })
                     .map(|(k, _)| k)
                     .expect("a signal bar in the dump");
-                let sig_bar = bar_of(bar0, off) + i64::try_from(first).unwrap();
+                let sig_bar = bar_of(bar0, off, BUCKET_MS) + i64::try_from(first).unwrap();
                 // a short exits on a red bar (hist < 0): `sd * hist > 0` with sd = -1 is hist < 0; a long on a green one
-                let e = bar_end(sig_bar, off);
+                let e = bar_end(sig_bar, off, BUCKET_MS);
                 let m = t.iter().position(|&v| v >= e + LAT).unwrap();
                 assert_eq!(x.kx, m, "off {off} sd {sd} ie {ie}");
                 checked += 1;
@@ -232,10 +232,10 @@ fn a_stretch_per_position_spans_its_lots_with_the_margins() {
     );
     assert_eq!((a.fast, a.slow, a.sig, a.off_ms), (2, 39, 15, 0));
     let (lo, hi) = (t[30_000] - PRE_MS, t[31_000] + POST_MS);
-    assert_eq!(a.bar0_ms, bar_of(lo, 0) * BUCKET_MS);
+    assert_eq!(a.bar0_ms, bar_of(lo, 0, BUCKET_MS) * BUCKET_MS);
     assert_eq!(
         i64::try_from(a.rows.len()).unwrap(),
-        bar_of(hi, 0) - bar_of(lo, 0) + 1
+        bar_of(hi, 0, BUCKET_MS) - bar_of(lo, 0, BUCKET_MS) + 1
     );
     assert_eq!(parts[1].pos, 2);
 }
@@ -253,7 +253,7 @@ fn a_stretch_outside_the_tape_is_none() {
         t[t.len() - 1] + 10_100_000
     )
     .is_none());
-    let k0 = warm_start(&t, bar_of(t[100], 0), &c);
+    let k0 = warm_start(&t, bar_of(t[100], 0, BUCKET_MS), &c);
     assert_eq!(k0, 0);
     let (_, rows) = series(&t, &p, &c, t[100], t[400]).unwrap();
     assert!(!rows.is_empty());
@@ -331,6 +331,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         dump_pos: false,
         dump_fills: true,
         no_overlays: true,
+        coin_ban: None,
         dump_bars: true,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;

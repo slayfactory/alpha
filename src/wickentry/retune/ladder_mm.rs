@@ -365,6 +365,7 @@ pub fn read_fillstat(p: &Path) -> Result<HashMap<u32, (FillStat, f64)>> {
             mae_max: f64::NAN,
             gap_med: f64::NAN,
             gap_max: f64::NAN,
+            ..FillStat::default()
         };
         out.insert(
             id_of(parse_f(r.get(icell).map_or("", String::as_str))),

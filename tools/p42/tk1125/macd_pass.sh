@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # TK-1125 MACD exit, runs ON SRV (the pre-registration L-1058, prereg-draft § 8 - 9): the passes of one list, each under the engine lock, one driver pass per (host, stage, phase).
 #   macd_pass.sh <root> <bin> <pass id>...      pass id = <host>-p<phase ms>, e.g. H-H-p0 ; the cells of a pass: <root>/<id>/cells.tsv (written by macd_cells.py)
+# ONLY_COINS=<comma list> (optional, TK-1125 bar100 coin-out row): the passes read only these coins (`retune run --only`); unset = every coin, as before.
 # A pass whose out/run.json exists is skipped (resume). Output <root>/<id>/out/ (book.tsv, coin3.tsv, run.json, fills.tsv, positions-all.tsv, macd-shape.tsv), <root>/<id>/pass.log (wall, rows, load, RSS - no money).
 set -u
 ROOT=$1; BIN=$2; shift 2
@@ -13,7 +14,7 @@ for ID in "$@"; do
   T0=$(date +%s); flock 9; T1=$(date +%s)
   echo "$ID rows=$ROWS cores=$(nproc) load_at_start=$(cut -d' ' -f1-3 /proc/loadavg) waited_for_lock_s=$((T1-T0))" > "$D/pass.log"
   mkdir -p "$D/out"
-  "$BIN" retune run --stage dump-site --cells "$D/cells.tsv" --ctx-root /data/tk1125/retune-v3/ctx/one --blocks "$BLOCKS" --phases "$PH" --threads 8 --d0 10000 --marks --dump-fills --no-overlays --timeout-s 600 --out "$D/out" > "$D/stdout.json" 2> "$D/stderr.log"
+  "$BIN" retune run --stage dump-site --cells "$D/cells.tsv" --ctx-root /data/tk1125/retune-v3/ctx/one --blocks "$BLOCKS" --phases "$PH" --threads 8 --d0 10000 --marks --dump-fills --no-overlays --timeout-s 600 ${ONLY_COINS:+--only "$ONLY_COINS"} --out "$D/out" > "$D/stdout.json" 2> "$D/stderr.log"
   RC=$?; T2=$(date +%s)
   echo "rc=$RC wall_s=$((T2-T1)) wall_per_row_s=$(awk -v w=$((T2-T1)) -v r=$ROWS 'BEGIN{printf "%.3f", w/r}') load_at_end=$(cut -d' ' -f1-3 /proc/loadavg) fills_bytes=$(stat -c %s "$D/out/fills.tsv" 2>/dev/null) dir_bytes=$(du -sb "$D/out" 2>/dev/null | cut -f1)" >> "$D/pass.log"
   echo "rss_peak_gb=$(grep -o 'rss_peak_gb": [0-9.]*' "$D/out/run.json" 2>/dev/null | head -1 | grep -o '[0-9.]*$')" >> "$D/pass.log"
