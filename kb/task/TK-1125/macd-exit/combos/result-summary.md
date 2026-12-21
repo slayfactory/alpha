@@ -1,0 +1,16 @@
+# TK-1125 MACD exit combos: result summary (the body of the Chronicle entry; labels by the pre-written rule, no verdict)
+
+Corrects L-1064, whose body was the whole card by a command slip of the executor; the card is `kb/task/TK-1125/macd-exit.md` § 8, the tables `kb/task/TK-1125/macd-exit/combos/`.
+
+Protocol: PS-1441 (pre-registered before the run) + PS-1442 (amendment 1, owner-ordered stop levels 0.1 / 0.3 / 0.5 / 0.7 / 1 %, post hoc: ordered after the grid-1 tables were read). Cells: 252 rows a pass × 4 phases × 2 hosts = 2 016 (distinct books 75 / 72); tune months Oct 1 - Dec 18, D0 10 000 $, lot 500 $. Gate: OFF equals run J's book 24 of 24 blocks in each grid; the 9 repeated rows are byte-equal across the grids.
+
+Result (median of the 4 phases; return % is marked, a $ line; R / DD = return / max drawdown in $; label vs OFF):
+- OFF: H-J return 134.3 %, max DD 38.5 %, R / DD 2.60, positive months 3 of 3, isolated liquidations 2× / 3× / 5× / 10× = 6 / 13 / 54 / 194; H-H 98.5 %, 18.3 %, 4.15, 4 / 8 / 30 / 109.
+- The 8 MACD combos (C1 - C4 × best / default): return 22 - 61 %, max DD 4.5 - 10.3 %, R / DD 2.2 - 7.2 (H-J) and 2.5 - 6.2 (H-H), positive months 2.5 - 3, isolated liquidations at 2× - 5× zero, 10×: 2 - 13. B1 (R / DD against OFF outside the paired day-block bootstrap band) is a TIE for all 8 on both hosts; labels vs OFF: «not» 7 of 8 and «partly» 1 of 8 on H-J (C2 best), «not» 8 of 8 on H-H (L-1065 said 6 / 2 by a counting slip; corrected in L-1066).
+- Label counts among distinct (book, reference) pairs vs OFF: H-J not 58 / partly 16 / supports 0; H-H not 61 / partly 9 / supports 1. The one «supports» is OFF + stop at G 60 s, X 5 % on H-H, flagged: its worst position loss is 152 % of the margin at 5×.
+- The stop on OFF (the stop alone): X 0.1 %, G 10 s on H-J gives return 95.0 %, max DD 6.4 %, R / DD 9.45 at 2 040 stop exits; labels «partly» / «not». A wider stop is never an improvement by itself: at the same G 10 s the drawdown goes 6.4 % (X 0.1 %) → 20.0 % (X 10 %).
+- The owner's order on the loss columns: every one of the 27 stop tails has a worst position loss above the margin at 10× (both hosts); 14 of 27 above the margin at 5×; the loss from entry to the stop on the lots stopped out: median 1.1 - 12.9 %, p90 3.6 - 20 %, max 13.8 - 40 % of the entry price (the stop level is the adverse extreme inside the position's window plus X). The MACD combos' worst position loss is 43 - 81 % of the margin at 5× (none above) and 85 - 162 % at 10×.
+- The stop does not bind on the combos: 165 / 180 of 216 combo + stop rows are byte-equal to the no-stop twin; at the tight tails 28 of 120 rows fire (at most 202 exits a pass).
+- Combos against OFF on the other axes: positive weeks 71 - 92 % (OFF 92 / 96 %), new-high days 23.5 - 52.5 (OFF 46.5 / 52.5), longest gap between highs 228 - 482 h (OFF 188 / 209 h): above the owner's 15 days (360 h) for C1 / C3 best on H-J and every default combo.
+
+Not measured: the stop's slippage row, the cascade count, the stop exits' gap against the tape, a book-level stop, the split reading of «+ трейл макди». In-sample best settings (stage B's selection on the same months), 79 days, one market phase; the band resamples days, not coins. The deposit and leverage the owner trades are his (money / risk); the tables print 2 / 3 / 5 / 10× and the 2 500 $ line.
