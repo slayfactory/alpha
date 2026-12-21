@@ -508,6 +508,11 @@ fn sc(r: &Rec, k: &str) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
+/// The per-phase risk records of cell `c` (none for an index outside the host).
+fn risk_of(h: &Host, c: usize) -> &[Rec] {
+    h.risk.get(c).map_or(&[][..], Vec::as_slice)
+}
+
 /// A block's `calmar` for the month rule: no drawdown in the block counts as above every finite value when the block's result is positive, below when it is not.
 fn month_cal(r: &Rec, b: usize) -> f64 {
     let c = r
@@ -598,13 +603,19 @@ fn boot_draws(h: &Host, a: &CombosTablesArgs) -> Vec<Vec<Draw>> {
             idxs.iter()
                 .map(|idx| {
                     let mut o = Draw::default();
-                    for (ph, ds) in per_phase.iter().take(NP).enumerate() {
+                    // the arrays hold NP phases: the zip stops at the first NP phases
+                    for (((ds, oc), or), od) in per_phase
+                        .iter()
+                        .zip(&mut o.cal)
+                        .zip(&mut o.ret)
+                        .zip(&mut o.dd)
+                    {
                         buf.clear();
                         buf.extend(idx.iter().filter_map(|&i| ds.get(i).copied()));
                         let (ret, dd) = compose(&buf, a.d0);
-                        o.cal[ph] = cal_of(ret, dd);
-                        o.ret[ph] = ret;
-                        o.dd[ph] = dd;
+                        *oc = cal_of(ret, dd);
+                        *or = ret;
+                        *od = dd;
                     }
                     o
                 })
@@ -676,9 +687,13 @@ fn dd_band(boot: &[Vec<Draw>], c: usize, r: usize, d0: f64) -> DdBand {
     for (x, y) in bc.iter().zip(br) {
         let d: Vec<f64> = x.dd.iter().zip(&y.dd).map(|(p, q)| p - q).collect();
         dd.push(median(&d));
-        let e: Vec<f64> = (0..NP)
-            .filter_map(|i| {
-                let v = ret_at_dd(x.ret[i], x.dd[i], y.dd[i]) - y.ret[i];
+        let e: Vec<f64> = x
+            .ret
+            .iter()
+            .zip(&x.dd)
+            .zip(y.ret.iter().zip(&y.dd))
+            .filter_map(|((&xr, &xd), (&yr, &yd))| {
+                let v = ret_at_dd(xr, xd, yd) - yr;
                 v.is_finite().then_some(v)
             })
             .collect();
@@ -773,6 +788,8 @@ impl B1 {
 /// The axes of a cell against one reference.
 #[derive(Clone, Debug)]
 struct Axes {
+    /// the reference's cell id
+    ref_id: u32,
     b1: B1,
     lo: f64,
     hi: f64,
@@ -805,7 +822,14 @@ fn axes_ok(c: &Rec, r: &Rec) -> [bool; 4] {
     ]
 }
 
-fn axes(h: &Host, mc: &Rec, mr: &Rec, (c, r): (usize, usize), boot: &[Vec<Draw>], d0: f64) -> Axes {
+fn axes(
+    h: &Host,
+    (mc, mr): (&Rec, &Rec),
+    (c, r): (usize, usize),
+    ref_id: u32,
+    boot: &[Vec<Draw>],
+    d0: f64,
+) -> Axes {
     let (lo, hi) = band(boot, c, r);
     let ddb = dd_band(boot, c, r, d0);
     let diff = sc(mc, "calmar") - sc(mr, "calmar");
@@ -816,26 +840,27 @@ fn axes(h: &Host, mc: &Rec, mr: &Rec, (c, r): (usize, usize), boot: &[Vec<Draw>]
     } else {
         B1::Tie
     };
-    let nb = h
-        .risk
-        .get(c)
-        .and_then(|v| v.first())
+    // `read_host` gives every cell its risk records; a missing one reads as no phases
+    let (rc, rr) = (risk_of(h, c), risk_of(h, r));
+    let nb = rc
+        .first()
         .and_then(|rec| rec.get("calmar_month"))
         .map_or(0, Vec::len);
     let months_ok = (0..nb)
         .filter(|&b| {
-            let cm: Vec<f64> = h.risk[c].iter().map(|x| month_cal(x, b)).collect();
-            let rm: Vec<f64> = h.risk[r].iter().map(|x| month_cal(x, b)).collect();
+            let cm: Vec<f64> = rc.iter().map(|x| month_cal(x, b)).collect();
+            let rm: Vec<f64> = rr.iter().map(|x| month_cal(x, b)).collect();
             median(&cm) >= median(&rm)
         })
         .count();
     let mut ph = [0usize; 4];
-    for (pc, pr) in h.risk[c].iter().zip(&h.risk[r]) {
+    for (pc, pr) in rc.iter().zip(rr) {
         for (n, ok) in ph.iter_mut().zip(axes_ok(pc, pr)) {
             *n += usize::from(ok);
         }
     }
     Axes {
+        ref_id,
         b1,
         lo,
         hi,
@@ -927,6 +952,9 @@ fn label_dd(base: &'static str, dd: DdV, other_dd_lower: bool, ret_med: f64) -> 
 /// One output row: the cell, its medians, its fills statistics and its readings against the three references.
 struct Row {
     ci: usize,
+    /// the cell's definition and its per-phase fills statistics (copies of `Host::defs[ci]`, `Host::fs[ci]`)
+    def: Def,
+    fs: Vec<FillStat>,
     m: Rec,
     fs_med: FillStat,
     /// the reference kinds: 0 OFF, 1 OFF + the same stop tail, 2 the combo without the stop
@@ -980,7 +1008,8 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
     let off = h.defs.iter().position(|d| d.role == "off").unwrap_or(0);
     let meds: Vec<Rec> = h.risk.iter().map(|rs| medians(rs)).collect();
     let mut rows = Vec::new();
-    for (ci, d) in h.defs.iter().enumerate() {
+    // `read_host` / `merge` keep `defs`, `risk` (hence `meds`) and `fs` the same length: one entry per cell
+    for (ci, ((d, mc), fsc)) in h.defs.iter().zip(&meds).zip(&h.fs).enumerate() {
         let twin = if d.role == "combo" {
             find("combo0", &d.combo, &d.setting, "-")
         } else if d.role == "stop" {
@@ -996,11 +1025,12 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
         let rf = [if ci == off { None } else { Some(off) }, stop_ref, twin];
         let mut refs: [Option<(usize, Axes)>; 3] = [None, None, None];
         for (slot, r) in refs.iter_mut().zip(rf) {
-            if let Some(r) = r {
-                *slot = Some((r, axes(h, &meds[ci], &meds[r], (ci, r), &boot, a.d0)));
+            // a reference index is a position in `defs`, so it has its definition and medians
+            if let Some((r, mr, rd)) = r.and_then(|r| Some((r, meds.get(r)?, h.defs.get(r)?))) {
+                *slot = Some((r, axes(h, (mc, mr), (ci, r), rd.id, &boot, a.d0)));
             }
         }
-        let fsc = h.fs.get(ci).map_or(&[][..], Vec::as_slice);
+        let fsc = fsc.as_slice();
         let key = {
             let mut k = [0u64; NP];
             for (s, f) in k.iter_mut().zip(fsc) {
@@ -1017,7 +1047,9 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
         });
         rows.push(Row {
             ci,
-            m: meds[ci].clone(),
+            def: d.clone(),
+            fs: fsc.to_vec(),
+            m: mc.clone(),
             fs_med: FillStat {
                 lots: fmed(fsc, |f| f.lots),
                 net: fmed(fsc, |f| f.net),
@@ -1054,18 +1086,18 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
 /// The readings of the other host a label needs: B1 and the drawdown axis of every row by its identity.
 type OtherHost = HashMap<String, (B1, DdV)>;
 
-fn ident_b1(h: &Host, rows: &[Row], kind: usize) -> OtherHost {
+fn ident_b1(rows: &[Row], kind: usize) -> OtherHost {
     rows.iter()
         .filter_map(|r| {
             r.refs
                 .get(kind)
                 .and_then(Option::as_ref)
-                .map(|(_, ax)| (h.defs[r.ci].ident(), (ax.b1, ax.dd)))
+                .map(|(_, ax)| (r.def.ident(), (ax.b1, ax.dd)))
         })
         .collect()
 }
 
-fn set_labels(h: &Host, rows: &mut [Row], other: Option<&OtherHost>, kind: usize) {
+fn set_labels(rows: &mut [Row], other: Option<&OtherHost>, kind: usize) {
     for r in rows.iter_mut() {
         let Some((_, ax)) = r.refs.get(kind).and_then(Option::as_ref) else {
             continue;
@@ -1073,7 +1105,7 @@ fn set_labels(h: &Host, rows: &mut [Row], other: Option<&OtherHost>, kind: usize
         let (other_ok, other_dd) = match other {
             None => (true, true),
             Some(m) => {
-                let o = m.get(&h.defs[r.ci].ident());
+                let o = m.get(&r.def.ident());
                 (
                     o.is_some_and(|x| x.0 == B1::Better),
                     o.is_some_and(|x| x.1 == DdV::Lower),
@@ -1162,7 +1194,7 @@ fn at_off_dd(r: &Row, off: &Row) -> (f64, f64) {
 }
 
 fn cells_tsv(h: &Host, rows: &[Row]) -> String {
-    let off = rows.iter().find(|r| h.defs[r.ci].role == "off");
+    let off = rows.iter().find(|r| r.def.role == "off");
     let mut t = String::from("id\trole\tcombo\tsetting\tstop");
     for c in &CELL_COLS {
         let _ = write!(t, "\t{c}");
@@ -1174,7 +1206,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
     t.push_str("\tstop_never_armed\tstop_never_armed_pct\tstop_gap_med_ms\tstop_gap_max_ms\tmae_p90_bps\tmae_max_bps\tbar_gap_le_15d\tbar_all_months_pos");
     t.push('\n');
     for r in rows {
-        let d = &h.defs[r.ci];
+        let d = &r.def;
         let _ = write!(
             t,
             "{}\t{}\t{}\t{}\t{}",
@@ -1193,7 +1225,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
             f2(f.net),
             f2(f.stop_n),
             f2(f.stop_net),
-            u8::from(h.fs[r.ci].iter().any(|x| x.stop_n > 0.0)),
+            u8::from(r.fs.iter().any(|x| x.stop_n > 0.0)),
             u8::from(r.same_as_twin),
             f2(f.h10),
             f2(f.h30),
@@ -1218,11 +1250,11 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
         );
         for (rf, lab) in r.refs.iter().zip(r.labels) {
             match rf {
-                Some((ri, ax)) => {
+                Some((_, ax)) => {
                     let _ = write!(
                         t,
                         "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                        h.defs[*ri].id,
+                        ax.ref_id,
                         ax.b1.word(),
                         f4(ax.diff),
                         f4(ax.lo),
@@ -1316,12 +1348,12 @@ fn md_tails(h: &Host, rows: &[Row]) -> String {
     tails.dedup_by(|a, b| a.2 == b.2);
     let find = |role: &str, combo: &str, setting: &str, stop: &str| {
         rows.iter().find(|r| {
-            let d = &h.defs[r.ci];
+            let d = &r.def;
             d.role == role && d.combo == combo && d.setting == setting && d.stop == stop
         })
     };
     let mut t = String::from("### Stop tails: OFF + stop (median of 4 phases; worst = the worst of the 4 phases)\n\nLoss to the stop = the adverse move from the lot's entry price to its exit price on the lots stopped out (`how` 4), % of the entry price. Worst lot / position loss in % of the margin at leverage L (margin = notional / L; a position = the coin's lots of one side in one job; above 100 % the margin is gone). Flag: the worst position loss exceeds the margin at 5x (`!5x`) or at 10x (`!10x`).\n\n| G s | X % beyond the stop reference (sr=w: the window's adverse extreme, sr=f: the fill price) | stop exits | loss to stop % median / p90 / max | worst lot % of margin 2x / 3x / 5x / 10x | worst position % of margin 2x / 3x / 5x / 10x | flag | return % | max DD % | return / max DD |\n|---|---|---|---|---|---|---|---|---|---|\n");
-    if let Some(r) = rows.iter().find(|r| h.defs[r.ci].role == "off") {
+    if let Some(r) = rows.iter().find(|r| r.def.role == "off") {
         t.push_str(&tail_row(r, "OFF (no stop)", "-", "-"));
     }
     for (g, x, stop) in &tails {
@@ -1402,8 +1434,8 @@ fn name_of(d: &Def) -> String {
 }
 
 /// One line of a markdown table.
-fn md_row(h: &Host, r: &Row) -> String {
-    let d = &h.defs[r.ci];
+fn md_row(r: &Row) -> String {
+    let d = &r.def;
     let m = |k: &str| sc(&r.m, k);
     let lab = |i: usize| r.labels.get(i).copied().unwrap_or("-");
     format!(
@@ -1456,11 +1488,14 @@ fn md_power(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         if ax.b1 == B1::Better {
             better.push(ax.diff);
         }
-        dd[match ax.dd {
+        let k = match ax.dd {
             DdV::Lower => 0,
             DdV::Tie => 1,
             DdV::Higher => 2,
-        }] += 1;
+        };
+        if let Some(n) = dd.get_mut(k) {
+            *n += 1;
+        }
     }
     let rng = |v: &[f64]| {
         let mn = v.iter().copied().fold(f64::NAN, f64::min);
@@ -1489,7 +1524,7 @@ fn md_power(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         dd[2]
     );
     // the block of the bootstrap against OFF's drawdown episode: a block shorter than the episode cuts it, so in a draw the episode is whole or gone
-    if let Some(o) = rows.iter().find(|r| h.defs[r.ci].role == "off") {
+    if let Some(o) = rows.iter().find(|r| r.def.role == "off") {
         let eps: Vec<usize> = h.days.get(o.ci).map_or_else(Vec::new, |ph| {
             ph.iter().map(|d| dd_episode_days(d, d0)).collect()
         });
@@ -1510,16 +1545,16 @@ fn md_power(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
 const MD_DD_HEAD: &str = "| id | cell | max DD $ | DD lower than OFF's in % of draws | paired DD difference $ (5 % - 95 %) | return % at OFF's max DD (OFF's return %) | that minus OFF's % (5 % - 95 %) | return / max DD | without the worst day (OFF's) | label vs OFF |\n|---|---|---|---|---|---|---|---|---|---|\n";
 
 /// The drawdown rows of the ranking against OFF: the share of paired draws with a lower drawdown, the return at OFF's drawdown, the return per drawdown without the book's single worst day.
-fn md_dd(h: &Host, rows: &[Row], order: &[&Row]) -> String {
+fn md_dd(rows: &[Row], order: &[&Row]) -> String {
     let mut t = String::from("\n### Drawdown axis vs OFF (the ranking's top 25 and OFF; median of the 4 phases, the band over the paired draws)\n\n");
     t.push_str(MD_DD_HEAD);
-    let off = rows.iter().find(|r| h.defs[r.ci].role == "off");
+    let off = rows.iter().find(|r| r.def.role == "off");
     if let Some(o) = off {
         let _ = writeln!(
             t,
             "| {} | {} | {} | - | - | {} | - | {} | {} | - |",
-            h.defs[o.ci].id,
-            name_of(&h.defs[o.ci]),
+            o.def.id,
+            name_of(&o.def),
             f2(sc(&o.m, "dd_usd")),
             f2(sc(&o.m, "ret_pct")),
             f2(sc(&o.m, "calmar")),
@@ -1533,8 +1568,8 @@ fn md_dd(h: &Host, rows: &[Row], order: &[&Row]) -> String {
         let _ = writeln!(
             t,
             "| {} | {} | {} | {} | {} .. {} | {} ({}) | {} .. {} | {} | {} ({}) | {} |",
-            h.defs[r.ci].id,
-            name_of(&h.defs[r.ci]),
+            r.def.id,
+            name_of(&r.def),
             f2(sc(&r.m, "dd_usd")),
             f2(100.0 * ax.ddb.lower),
             f2(ax.ddb.lo),
@@ -1559,12 +1594,12 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
     let books: HashSet<[u64; NP]> = rows.iter().map(|r| r.key).collect();
     let copies = rows
         .iter()
-        .filter(|r| r.same_as_twin && h.defs[r.ci].role == "combo")
+        .filter(|r| r.same_as_twin && r.def.role == "combo")
         .count();
-    let combo_stop = rows.iter().filter(|r| h.defs[r.ci].role == "combo").count();
+    let combo_stop = rows.iter().filter(|r| r.def.role == "combo").count();
     let not_binding = rows
         .iter()
-        .filter(|r| h.defs[r.ci].role == "combo" && h.fs[r.ci].iter().all(|x| x.stop_n == 0.0))
+        .filter(|r| r.def.role == "combo" && r.fs.iter().all(|x| x.stop_n == 0.0))
         .count();
     let _ = writeln!(
         t,
@@ -1581,20 +1616,20 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
     if h.repeats.0 > 0 {
         let _ = writeln!(t, "Repeated rows of the second grid (OFF and the no-stop twins): {} of {} byte-equal to the first grid's in all 4 phases.\n", h.repeats.1, h.repeats.0);
     }
-    let off = rows.iter().find(|r| h.defs[r.ci].role == "off");
+    let off = rows.iter().find(|r| r.def.role == "off");
     // headline: the references, per combo and setting the twin and the best stop row by calmar
     t.push_str("### Headline (median of the 4 phases)\n\n");
     t.push_str(MD_HEAD);
     if let Some(o) = off {
-        t.push_str(&md_row(h, o));
+        t.push_str(&md_row(o));
     }
     let best = |sel: &dyn Fn(&Def) -> bool| {
         rows.iter()
-            .filter(|r| sel(&h.defs[r.ci]) && sc(&r.m, "calmar").is_finite())
+            .filter(|r| sel(&r.def) && sc(&r.m, "calmar").is_finite())
             .max_by(|a, b| sc(&a.m, "calmar").total_cmp(&sc(&b.m, "calmar")))
     };
     if let Some(r) = best(&|d| d.role == "stop") {
-        t.push_str(&md_row(h, r));
+        t.push_str(&md_row(r));
     }
     let mut notes = String::new();
     for combo in ["C1", "C2", "C3", "C4"] {
@@ -1602,13 +1637,13 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
             if let Some(r) =
                 best(&|d| d.role == "combo0" && d.combo == combo && d.setting == setting)
             {
-                t.push_str(&md_row(h, r));
+                t.push_str(&md_row(r));
             }
             // the best stop tail among the tails whose book differs from the no-stop twin («stop binding»)
             let tails: Vec<&Row> = rows
                 .iter()
                 .filter(|r| {
-                    let d = &h.defs[r.ci];
+                    let d = &r.def;
                     d.role == "combo" && d.combo == combo && d.setting == setting
                 })
                 .collect();
@@ -1619,7 +1654,7 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
                 .filter(|r| sc(&r.m, "calmar").is_finite())
                 .max_by(|a, b| sc(&a.m, "calmar").total_cmp(&sc(&b.m, "calmar")));
             match pick {
-                Some(r) => t.push_str(&md_row(h, r)),
+                Some(r) => t.push_str(&md_row(r)),
                 None => {
                     let _ = writeln!(notes, "- {combo} {setting}: the stop is not binding at any of the {} tails (byte-equal to the no-stop row in all 4 phases).", tails.len());
                 }
@@ -1642,7 +1677,7 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         .collect();
     order.sort_by(|a, b| sc(&b.m, "calmar").total_cmp(&sc(&a.m, "calmar")));
     for r in order.iter().take(25) {
-        t.push_str(&md_row(h, r));
+        t.push_str(&md_row(r));
     }
     // label counts among distinct books
     t.push_str("\n### Label counts (among distinct (book, reference) pairs; vs OFF / vs OFF + stop / vs no-stop twin; a stop row equal to its twin is «same» and not counted)\n\n| label | vs OFF | vs OFF + stop | vs twin |\n|---|---|---|---|\n");
@@ -1650,14 +1685,19 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         [HashSet::new(), HashSet::new(), HashSet::new()];
     let mut cnt: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
     for r in rows {
-        for (k, &lab) in r.labels.iter().enumerate() {
-            let ri = r
-                .refs
-                .get(k)
-                .and_then(Option::as_ref)
-                .map_or(usize::MAX, |(ri, _)| *ri);
-            if lab != "-" && lab != "same" && seen[k].insert((r.key, ri)) {
-                cnt.entry(lab).or_insert([0; 3])[k] += 1;
+        for (k, ((&lab, rf), sk)) in r
+            .labels
+            .iter()
+            .zip(&r.refs)
+            .zip(seen.iter_mut())
+            .enumerate()
+        {
+            let ri = rf.as_ref().map_or(usize::MAX, |(ri, _)| *ri);
+            if lab == "-" || lab == "same" || !sk.insert((r.key, ri)) {
+                continue;
+            }
+            if let Some(n) = cnt.entry(lab).or_insert([0; 3]).get_mut(k) {
+                *n += 1;
             }
         }
     }
@@ -1665,14 +1705,12 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         let _ = writeln!(t, "| {lab} | {} | {} | {} |", c[0], c[1], c[2]);
     }
     t.push_str(&md_power(h, rows, block, d0));
-    t.push_str(&md_dd(h, rows, &order));
+    t.push_str(&md_dd(rows, &order));
     // concentration and the stop's cost, per combo with a stop
     t.push_str("\n### Concentration, hold and the stop's cost (median of the 4 phases)\n\n| id | cell | top-5 coins' share of the result % | top-5 share of the DD episode % | return % without the best coin | hold > 10 / 30 / 60 s % | lots under -10 % (n / $ / worst lot $) | stop exits / stop $ | return at OFF's DD % (peak open $) |\n|---|---|---|---|---|---|---|---|---|\n");
     let pick: Vec<&Row> = rows
         .iter()
-        .filter(|r| {
-            matches!(h.defs[r.ci].role.as_str(), "off" | "stop") || (h.defs[r.ci].role == "combo0")
-        })
+        .filter(|r| matches!(r.def.role.as_str(), "off" | "stop") || (r.def.role == "combo0"))
         .chain(order.iter().take(10).copied())
         .collect();
     let mut shown = HashSet::new();
@@ -1686,8 +1724,8 @@ fn md_host(h: &Host, rows: &[Row], block: usize, d0: f64) -> String {
         let _ = writeln!(
             t,
             "| {} | {} | {} | {} | {} | {} / {} / {} | {} / {} / {} | {} / {} | {} ({}) |",
-            h.defs[r.ci].id,
-            name_of(&h.defs[r.ci]),
+            r.def.id,
+            name_of(&r.def),
             f2(m("top5_share_pct")),
             f2(m("top5_dd_share_pct")),
             f2(m("ret_ex_top1_pct")),
@@ -1731,18 +1769,14 @@ pub fn cmd_combos_tables(a: &CombosTablesArgs) -> Result<()> {
         .collect::<Result<_>>()?;
     let mut all: Vec<Vec<Row>> = hosts.iter().map(|h| host_rows(h, a)).collect();
     for kind in 0..3 {
-        let b1s: Vec<OtherHost> = hosts
-            .iter()
-            .zip(&all)
-            .map(|(h, rows)| ident_b1(h, rows, kind))
-            .collect();
-        for (i, (h, rows)) in hosts.iter().zip(all.iter_mut()).enumerate() {
+        let b1s: Vec<OtherHost> = all.iter().map(|rows| ident_b1(rows, kind)).collect();
+        for (i, rows) in all.iter_mut().enumerate() {
             let other = if hosts.len() == 2 {
                 b1s.get(1 - i)
             } else {
                 None
             };
-            set_labels(h, rows, other, kind);
+            set_labels(rows, other, kind);
         }
     }
     for (h, rows) in hosts.iter().zip(&all) {
