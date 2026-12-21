@@ -462,6 +462,7 @@ fn driver_fills_equal_run_phase_ext() {
                 i0,
                 i1,
                 tick: 0.01,
+                mm: Default::default(),
             };
             let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
             for (ci, cell) in plan.cells.iter().enumerate() {
@@ -626,6 +627,7 @@ fn shared_group_arrays_equal_own_arrays() {
                 i0,
                 i1,
                 tick: 0.01,
+                mm: Default::default(),
             };
             let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
             for g in &plan.groups {
@@ -716,6 +718,7 @@ fn phase_base_from_the_tape_index_equals_the_scans() {
             i0,
             i1,
             tick: 0.01,
+            mm: Default::default(),
         };
         let idx = TapeIndex::build(&tw.t, &tw.p, (d - WARM).div_euclid(STEP) * STEP, LAT);
         for phase in [0i64, 250, 500, 750, 100] {
@@ -761,6 +764,7 @@ fn run_with_natr(
         i0,
         i1,
         tick: 0.01,
+        mm: Default::default(),
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
@@ -940,6 +944,7 @@ fn account_conserves_money_and_counts() {
         i0,
         i1,
         tick: 0.01,
+        mm: Default::default(),
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
@@ -1795,6 +1800,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         i0,
         i1,
         tick: 0.01,
+        mm: Default::default(),
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
