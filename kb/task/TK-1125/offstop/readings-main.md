@@ -90,18 +90,18 @@ Rule P is the reading, rule T is printed as «old reading» and routes nothing. 
 | C2P | default | c1 | tight stop above MACD at equal drawdown | stop above 47.24..189.03 | stop above 11.82..66.93 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2P | default | c2 | tight stop above MACD at equal drawdown | stop above 39.75..158.19 | stop above 11.58..59.25 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2P | default | c3 | tight stop above MACD at equal drawdown | stop above 82.16..256.50 | stop above 20.39..85.67 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
-| C2P | best | c0 | partly, toward the stop | stop above 24.26..109.20 | stop above 12.09..55.85 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C2P | best | c1 | partly, toward the stop | stop above 15.41..88.37 | stop above 6.60..43.42 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C2P | best | c2 | partly, toward the stop | stop above 14.89..74.14 | stop above 6.85..42.26 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C2P | best | c3 | partly, toward the stop | stop above 33.92..126.59 | stop above 11.91..57.66 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C2P | best | c0 | partly, toward the stop | stop above 24.26..109.20 | stop above 12.09..55.85 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C2P | best | c1 | partly, toward the stop | stop above 15.41..88.37 | stop above 6.60..43.42 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C2P | best | c2 | partly, toward the stop | stop above 14.89..74.14 | stop above 6.85..42.26 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C2P | best | c3 | partly, toward the stop | stop above 33.92..126.59 | stop above 11.91..57.66 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (7 of the 15 PS-1442 tails have E «stop above» against C2P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
 | C4P | default | c0 | tight stop above MACD at equal drawdown | stop above 43.27..189.77 | stop above 9.00..65.61 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C4P | default | c1 | tight stop above MACD at equal drawdown | stop above 40.78..185.92 | stop above 5.30..56.91 | 3/0/0 | 2/1/0 | cell / cell | agree / agree |  |
 | C4P | default | c2 | tight stop above MACD at equal drawdown | stop above 35.63..159.73 | stop above 6.79..51.34 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C4P | default | c3 | tight stop above MACD at equal drawdown | stop above 70.75..270.73 | stop above 12.17..77.69 | 3/0/0 | 2/1/0 | cell / cell | agree / agree |  |
-| C4P | best | c0 | partly, toward the stop | stop above 20.34..119.40 | stop above 6.83..50.98 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C4P | best | c1 | partly, toward the stop | stop above 12.47..90.98 | stop above 3.12..36.26 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C4P | best | c2 | partly, toward the stop | stop above 10.99..77.83 | stop above 3.17..32.93 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
-| C4P | best | c3 | partly, toward the stop | stop above 32.32..128.64 | stop above 7.84..48.98 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8); best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C4P | best | c0 | partly, toward the stop | stop above 20.34..119.40 | stop above 6.83..50.98 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C4P | best | c1 | partly, toward the stop | stop above 12.47..90.98 | stop above 3.12..36.26 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C4P | best | c2 | partly, toward the stop | stop above 10.99..77.83 | stop above 3.17..32.93 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
+| C4P | best | c3 | partly, toward the stop | stop above 32.32..128.64 | stop above 7.84..48.98 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (4 of the 15 PS-1442 tails have E «stop above» against C4P best at c1, below 8): the label is capped at «partly»; best = the chart setting (6, 52, 21), T-selected, not tuned on P |
 | C2 (old reading) | default | c0 | tight stop above MACD at equal drawdown | stop above 38.72..150.51 | stop above 16.09..85.54 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2 (old reading) | default | c1 | tight stop above MACD at equal drawdown | stop above 26.41..127.24 | stop above 10.25..69.28 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2 (old reading) | default | c2 | tight stop above MACD at equal drawdown | stop above 21.64..112.48 | stop above 9.24..58.94 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
@@ -109,7 +109,7 @@ Rule P is the reading, rule T is printed as «old reading» and routes nothing. 
 | C2 (old reading) | best | c0 | partly, toward the stop | inside -5.53..58.33 | stop above 0.35..41.54 | 2/1/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2 (old reading) | best | c1 | undecided on 79 days | inside -11.21..47.68 | inside -5.77..31.02 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C2 (old reading) | best | c2 | undecided on 79 days | inside -5.83..61.62 | inside -1.94..34.01 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
-| C2 (old reading) | best | c3 | partly, toward the stop | stop above 5.35..84.64 | stop above 0.67..44.97 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (0 of the 15 PS-1442 tails have E «stop above» against C2 best at c1, below 8) |
+| C2 (old reading) | best | c3 | partly, toward the stop | stop above 5.35..84.64 | stop above 0.67..44.97 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (0 of the 15 PS-1442 tails have E «stop above» against C2 best at c1, below 8): the label is capped at «partly» |
 | C4 (old reading) | default | c0 | tight stop above MACD at equal drawdown | stop above 33.65..155.54 | stop above 10.26..74.71 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C4 (old reading) | default | c1 | tight stop above MACD at equal drawdown | stop above 18.91..129.84 | stop above 2.45..60.84 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
 | C4 (old reading) | default | c2 | tight stop above MACD at equal drawdown | stop above 15.65..116.45 | stop above 2.22..52.41 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
@@ -117,7 +117,7 @@ Rule P is the reading, rule T is printed as «old reading» and routes nothing. 
 | C4 (old reading) | best | c0 | undecided on 79 days | inside -3.18..57.06 | inside -2.81..37.27 | 3/0/0 | 3/0/0 | cell / cell | agree / split |  |
 | C4 (old reading) | best | c1 | undecided on 79 days | inside -8.18..53.13 | inside -8.52..27.23 | 2/1/0 | 3/0/0 | cell / cell | agree / split |  |
 | C4 (old reading) | best | c2 | undecided on 79 days | inside -5.14..51.57 | inside -4.65..28.63 | 3/0/0 | 3/0/0 | cell / cell | agree / agree |  |
-| C4 (old reading) | best | c3 | undecided on 79 days | stop above 7.70..92.55 | inside -3.21..38.46 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg «selected only» (0 of the 15 PS-1442 tails have E «stop above» against C4 best at c1, below 8) |
+| C4 (old reading) | best | c3 | partly, toward the stop | stop above 7.70..92.55 | inside -3.21..38.46 | 3/0/0 | 3/0/0 | cell / cell | agree / agree | H-J leg selected only (0 of the 15 PS-1442 tails have E «stop above» against C4 best at c1, below 8): the label is capped at «partly» |
 
 «The cost moves the label» (c1 against c0 / c2 / c3):
 
@@ -128,7 +128,7 @@ Rule P is the reading, rule T is printed as «old reading» and routes nothing. 
 - C2 default (old reading): c1 «tight stop above MACD at equal drawdown»; no cost row moves it
 - C2 best (old reading): c1 «undecided on 79 days»; the cost moves the label: c0 «partly, toward the stop», c3 «partly, toward the stop»
 - C4 default (old reading): c1 «tight stop above MACD at equal drawdown»; no cost row moves it
-- C4 best (old reading): c1 «undecided on 79 days»; no cost row moves it
+- C4 best (old reading): c1 «undecided on 79 days»; the cost moves the label: c3 «partly, toward the stop»
 
 ## 3. S* against C: the numbers behind the primary row (c1)
 

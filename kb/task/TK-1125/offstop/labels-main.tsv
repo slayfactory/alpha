@@ -30,4 +30,4 @@ main	C4	T	default	c3	tight stop above MACD at equal drawdown	stop above	stop abo
 main	C4	T	best	c0	undecided on 79 days	inside	inside	0
 main	C4	T	best	c1	undecided on 79 days	inside	inside	0
 main	C4	T	best	c2	undecided on 79 days	inside	inside	0
-main	C4	T	best	c3	undecided on 79 days	stop above	inside	0
+main	C4	T	best	c3	partly, toward the stop	stop above	inside	0

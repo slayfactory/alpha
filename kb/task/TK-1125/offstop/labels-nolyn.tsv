@@ -12,9 +12,9 @@ nolyn	C4P	P	default	c1	partly, toward the stop	stop above	inside	15
 nolyn	C4P	P	default	c2	partly, toward the stop	stop above	inside	15
 nolyn	C4P	P	default	c3	tight stop above MACD at equal drawdown	stop above	stop above	15
 nolyn	C4P	P	best	c0	partly, toward the stop	stop above	stop above	1
-nolyn	C4P	P	best	c1	undecided on 79 days	stop above	inside	1
-nolyn	C4P	P	best	c2	undecided on 79 days	stop above	inside	1
-nolyn	C4P	P	best	c3	undecided on 79 days	stop above	inside	1
+nolyn	C4P	P	best	c1	partly, toward the stop	stop above	inside	1
+nolyn	C4P	P	best	c2	partly, toward the stop	stop above	inside	1
+nolyn	C4P	P	best	c3	partly, toward the stop	stop above	inside	1
 nolyn	C2	T	default	c0	tight stop above MACD at equal drawdown	stop above	stop above	12
 nolyn	C2	T	default	c1	tight stop above MACD at equal drawdown	stop above	stop above	12
 nolyn	C2	T	default	c2	tight stop above MACD at equal drawdown	stop above	stop above	12
@@ -24,8 +24,8 @@ nolyn	C2	T	best	c1	undecided on 79 days	inside	inside	0
 nolyn	C2	T	best	c2	undecided on 79 days	inside	inside	0
 nolyn	C2	T	best	c3	undecided on 79 days	inside	inside	0
 nolyn	C4	T	default	c0	partly, toward the stop	stop above	stop above	4
-nolyn	C4	T	default	c1	undecided on 79 days	stop above	inside	4
-nolyn	C4	T	default	c2	undecided on 79 days	stop above	inside	4
+nolyn	C4	T	default	c1	partly, toward the stop	stop above	inside	4
+nolyn	C4	T	default	c2	partly, toward the stop	stop above	inside	4
 nolyn	C4	T	default	c3	partly, toward the stop	stop above	stop above	4
 nolyn	C4	T	best	c0	undecided on 79 days	inside	inside	0
 nolyn	C4	T	best	c1	undecided on 79 days	inside	inside	0

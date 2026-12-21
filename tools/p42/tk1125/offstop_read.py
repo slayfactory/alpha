@@ -144,15 +144,17 @@ def label(c, setting, cost, corr):
         return "не посчитано: row missing", L, []
     notes = []
     eff = {}
+    capped = False
     for h in HOSTS:
         e = L[h]["E"]
+        eff[h] = e
         if h == "H-J" and e == "stop above" and not corr:
-            eff[h] = "inside"   # printed as «selected only»: the leg does not count as «stop above» (PS-1450 C)
-            notes.append("H-J leg «selected only» (%d of the 15 PS-1442 tails have E «stop above» against %s %s at c1, below %d)" % (n15_of(c, setting)[0], c, setting, CORRECTION_MIN))
-        else:
-            eff[h] = e
+            # PS-1450 C: the H-J leg is printed as «selected only» and the label for that C cannot be above «partly» (a cap, not a move of the leg into the band;
+            # the critic's F1 of 21.12: the first version read the leg as «inside», which gave «undecided» where the written rule gives «partly, toward the stop»)
+            capped = True
+            notes.append("H-J leg selected only (%d of the 15 PS-1442 tails have E «stop above» against %s %s at c1, below %d): the label is capped at «partly»" % (n15_of(c, setting)[0], c, setting, CORRECTION_MIN))
     nh_bad = {h: L[h]["nh_vs_e"] == "disagree" for h in HOSTS}
-    stop_full = (all(eff[h] == "stop above" for h in HOSTS) and all(L[h]["mc"] >= 2 for h in HOSTS)
+    stop_full = (not capped and all(eff[h] == "stop above" for h in HOSTS) and all(L[h]["mc"] >= 2 for h in HOSTS)
                  and all(L[h]["x_side"] == "cell" for h in HOSTS) and not any(nh_bad.values()))
     macd_full = (all(eff[h] == "MACD above" for h in HOSTS) and all(L[h]["mr"] >= 2 for h in HOSTS)
                  and all(L[h]["x_side"] == "ref" for h in HOSTS) and not any(nh_bad.values()))
