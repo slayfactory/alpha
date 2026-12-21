@@ -458,6 +458,7 @@ pub(super) struct GroupArrays {
 }
 
 impl GroupArrays {
+    #[cfg(test)]
     pub(super) fn new(c: Vec<f64>, sg: Vec<f64>, g: &FpGroup) -> GroupArrays {
         GroupArrays::with_memo(c, sg, g, EntryMemo::new())
     }
