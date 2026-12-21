@@ -1,0 +1,1 @@
+hosts 84, chunks 4 (sizes 21/21/21/21), phases 4, rows (all passes) 10176, rows per phase 2544, distinct base strings 2544

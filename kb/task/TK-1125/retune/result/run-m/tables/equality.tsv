@@ -1,0 +1,20 @@
+run_l_cell	ref_run	ref_cell	rows	equal_rows	differing_columns	S_run_l	S_ref_from_book
+edge:0	run J	edge:0	12	0	end_net: 6 rows, max abs diff 2.27e-13, net_bps_fill: 9 rows, max abs diff 2.84e-14, netted_net: 6 rows, max abs diff 1.14e-13	41.8515	41.8515
+edge:0	run K	edge:0	12	2	end_net: 5 rows, max abs diff 9.09e-13, net_bps_fill: 7 rows, max abs diff 2.13e-14, netted_net: 6 rows, max abs diff 2.27e-13	41.8515	41.8515
+edge:243	run K	edge:2874	12	3	end_net: 4 rows, max abs diff 2.27e-13, net_bps_fill: 7 rows, max abs diff 2.84e-14, netted_net: 5 rows, max abs diff 1.14e-13	55.6864	55.6864
+edge:0	run L	edge:0	12	0	end_net: 6 rows, max abs diff 4.55e-13, net_bps_fill: 9 rows, max abs diff 2.84e-14, netted_net: 7 rows, max abs diff 1.14e-13	41.8515	41.8515
+edge:13	run L	edge:231	12	0	end_net: 7 rows, max abs diff 4.55e-13, net_bps_fill: 8 rows, max abs diff 8.53e-14, netted_net: 9 rows, max abs diff 2.27e-13	69.1995	69.1995
+edge:14	run L	edge:232	12	0	end_net: 8 rows, max abs diff 4.55e-13, net_bps_fill: 9 rows, max abs diff 7.11e-14, netted_net: 5 rows, max abs diff 2.27e-13	73.9243	73.9243
+edge:15	run L	edge:233	12	1	end_net: 7 rows, max abs diff 9.09e-13, net_bps_fill: 8 rows, max abs diff 4.26e-14, netted_net: 8 rows, max abs diff 1.14e-13	69.8814	69.8814
+edge:16	run L	edge:234	12	1	end_net: 9 rows, max abs diff 4.55e-13, net_bps_fill: 10 rows, max abs diff 4.97e-14, netted_net: 7 rows, max abs diff 1.14e-13	58.5300	58.5300
+edge:109	run L	edge:371	12	0	end_net: 8 rows, max abs diff 9.09e-13, net_bps_fill: 9 rows, max abs diff 5.68e-14, netted_net: 6 rows, max abs diff 1.14e-13	81.0436	81.0436
+edge:110	run L	edge:372	12	5	end_net: 1 rows, max abs diff 2.27e-13, net_bps_fill: 6 rows, max abs diff 4.26e-14, netted_net: 5 rows, max abs diff 1.14e-13	71.2582	71.2582
+edge:111	run L	edge:373	12	1	end_net: 7 rows, max abs diff 2.27e-13, net_bps_fill: 8 rows, max abs diff 5.68e-14, netted_net: 7 rows, max abs diff 1.14e-13	62.6237	62.6237
+edge:112	run L	edge:374	12	0	end_net: 5 rows, max abs diff 2.27e-13, net_bps_fill: 7 rows, max abs diff 4.26e-14, netted_net: 8 rows, max abs diff 1.14e-13	49.3626	49.3626
+edge:157	run L	edge:441	12	1	end_net: 10 rows, max abs diff 4.55e-13, net_bps_fill: 9 rows, max abs diff 4.26e-14, netted_net: 4 rows, max abs diff 5.68e-14	77.5927	77.5927
+edge:158	run L	edge:442	12	4	end_net: 7 rows, max abs diff 4.55e-13, net_bps_fill: 6 rows, max abs diff 8.53e-14, netted_net: 3 rows, max abs diff 2.84e-14	68.3175	68.3175
+edge:159	run L	edge:443	12	2	end_net: 6 rows, max abs diff 2.27e-13, net_bps_fill: 8 rows, max abs diff 1.14e-13, netted_net: 3 rows, max abs diff 1.14e-13	54.7414	54.7414
+edge:160	run L	edge:444	12	1	end_net: 2 rows, max abs diff 1.14e-13, net_bps_fill: 8 rows, max abs diff 5.68e-14, netted_net: 5 rows, max abs diff 2.84e-14	42.0767	42.0767
+edge:241	run L	edge:183	12	0	end_net: 8 rows, max abs diff 2.27e-13, net_bps_fill: 8 rows, max abs diff 5.68e-14, netted_net: 7 rows, max abs diff 1.14e-13	60.5843	60.5843
+edge:242	run L	edge:245	12	4	end_net: 4 rows, max abs diff 1.14e-13, net_bps_fill: 7 rows, max abs diff 5.68e-14, netted_net: 5 rows, max abs diff 5.68e-14	40.1809	40.1809
+edge:243	run L	edge:114	12	0	end_net: 6 rows, max abs diff 2.27e-13, net_bps_fill: 8 rows, max abs diff 2.84e-14, netted_net: 4 rows, max abs diff 1.14e-13	55.6864	55.6864

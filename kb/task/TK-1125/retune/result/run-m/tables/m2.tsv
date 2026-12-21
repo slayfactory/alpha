@@ -1,0 +1,5 @@
+variant	R	M_star	neighbours	Y	gain	gain_gt_Y	neighbours_above_R	M1_holds	holds_beyond_best_of_N	note
+with_e	373	111	7 of 8	8.91	-0.00	no	0 of 7	no	no	M2 on 7 of 8 neighbours, not bracketed
+with_e	245	111	7 of 8	8.91	-1.05	no	0 of 7	no	no	M2 on 7 of 8 neighbours, not bracketed
+without_e	373	111	7 of 8	8.91	-0.00	no	0 of 7	no	no	M2 on 7 of 8 neighbours, not bracketed
+without_e	245	111	7 of 8	8.91	-1.05	no	0 of 7	no	no	M2 on 7 of 8 neighbours, not bracketed
