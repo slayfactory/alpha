@@ -21,6 +21,7 @@
 
 use super::risk::{compose, dd_episode_days, ret_at_dd, without_worst_day, DayRow};
 use super::volcut::median;
+use crate::wickentry::macd::RULE_P;
 use crate::wickwalk::num::{f64_from_usize, i64_from_f64};
 use anyhow::{anyhow, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -103,6 +104,42 @@ struct FillStat {
     /// the stop order's gap, ms from the print that sent it to the print that filled it (`macd-shape.tsv`, `mx_stop_gap_ms`), median and maximum over the stop exits (NaN without them)
     gap_med: f64,
     gap_max: f64,
+    /// rule P (В-354) exits of the cell (`mx_kind` 8) and their labels from `macd-shape.tsv`: the mean of `mx_brk` (the trend's breaks from the exit's on, each a P trigger), the % with `mx_brk_x1` 1 (the exit's
+    /// break was a one-bar dip) and with `mx_brk_new` 1 (the trend made a new high after the exit), over the lots where the label is known (NaN without them)
+    p_n: f64,
+    p_brk: f64,
+    p_x1: f64,
+    p_new: f64,
+}
+
+/// The `macd-shape.tsv` statistics of one cell in one phase.
+#[derive(Clone, Copy)]
+struct ShapeStat {
+    gap_med: f64,
+    gap_max: f64,
+    p_n: f64,
+    p_brk: f64,
+    p_x1: f64,
+    p_new: f64,
+}
+
+/// The mean of the finite values and the % of them above one half (a 1 / 0 label); NaN for none.
+fn mean_fin(v: &[f64]) -> f64 {
+    let x: Vec<f64> = v.iter().copied().filter(|y| y.is_finite()).collect();
+    if x.is_empty() {
+        f64::NAN
+    } else {
+        x.iter().sum::<f64>() / f64_from_usize(x.len())
+    }
+}
+
+fn pct_one(v: &[f64]) -> f64 {
+    let x: Vec<f64> = v.iter().copied().filter(|y| y.is_finite()).collect();
+    if x.is_empty() {
+        f64::NAN
+    } else {
+        100.0 * f64_from_usize(x.iter().filter(|&&y| y > 0.5).count()) / f64_from_usize(x.len())
+    }
 }
 
 /// One host: its cells and, per cell and phase, the risk record, the day rows and the fills statistics.
@@ -373,8 +410,9 @@ fn read_fills(p: &Path, graces: &HashMap<u32, (i64, bool)>) -> Result<HashMap<u3
     Ok(out)
 }
 
-/// The stop order's gap of every cell from `macd-shape.tsv` (`mx_stop_gap_ms` of the lots whose `how` is 4): `(median, maximum)` in ms; the cells without a stop exit are absent, so is every cell of a pass without the file.
-fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
+/// The stop order's gap of every cell from `macd-shape.tsv` (`mx_stop_gap_ms` of the lots whose `how` is 4): median and maximum in ms; rule P's exits and their labels (`mx_kind` 8: `mx_brk`, `mx_brk_x1`,
+/// `mx_brk_new`, the columns are optional: a pass of an older binary has none); a cell with neither is absent, so is every cell of a pass without the file.
+fn read_shape(p: &Path) -> Result<HashMap<u32, ShapeStat>> {
     let Ok(f) = std::fs::File::open(p) else {
         return Ok(HashMap::new());
     };
@@ -389,7 +427,16 @@ fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
     ) else {
         return Ok(HashMap::new());
     };
+    let col = |name: &str| h.iter().position(|c| *c == name);
+    let (ik, ib, ix, inew) = (
+        col("mx_kind"),
+        col("mx_brk"),
+        col("mx_brk_x1"),
+        col("mx_brk_new"),
+    );
     let mut gaps: HashMap<u32, Vec<f64>> = HashMap::new();
+    // per cell: the P exits' (brk, x1, new)
+    let mut pl: HashMap<u32, [Vec<f64>; 3]> = HashMap::new();
     let mut line = String::new();
     loop {
         line.clear();
@@ -398,18 +445,41 @@ fn read_gaps(p: &Path) -> Result<HashMap<u32, (f64, f64)>> {
         }
         let f: Vec<&str> = line.trim_end().split('\t').collect();
         let g = |i: usize| f.get(i).copied().unwrap_or("");
+        let gi = |i: Option<usize>| i.map_or(f64::NAN, |i| parse_f(g(i)));
         let gap = parse_f(g(ig));
+        let id = id_of(parse_f(g(ic)));
         if g(ihow).parse::<u8>().ok() == Some(HOW_STOP) && gap.is_finite() {
-            gaps.entry(id_of(parse_f(g(ic)))).or_default().push(gap);
+            gaps.entry(id).or_default().push(gap);
+        }
+        if ik.and_then(|i| g(i).parse::<u8>().ok()) == Some(RULE_P) {
+            let e = pl.entry(id).or_default();
+            for (v, i) in e.iter_mut().zip([ib, ix, inew]) {
+                v.push(gi(i));
+            }
         }
     }
-    Ok(gaps
-        .into_iter()
-        .map(|(c, v)| {
-            let mx = v.iter().copied().fold(f64::NAN, f64::max);
-            (c, (median(&v), mx))
-        })
-        .collect())
+    let mut out: HashMap<u32, ShapeStat> = HashMap::new();
+    let none = ShapeStat {
+        gap_med: f64::NAN,
+        gap_max: f64::NAN,
+        p_n: 0.0,
+        p_brk: f64::NAN,
+        p_x1: f64::NAN,
+        p_new: f64::NAN,
+    };
+    for (c, v) in gaps {
+        let e = out.entry(c).or_insert(none);
+        e.gap_med = median(&v);
+        e.gap_max = v.iter().copied().fold(f64::NAN, f64::max);
+    }
+    for (c, [b, x, n]) in pl {
+        let e = out.entry(c).or_insert(none);
+        e.p_n = f64_from_usize(b.len());
+        e.p_brk = mean_fin(&b);
+        e.p_x1 = pct_one(&x);
+        e.p_new = pct_one(&n);
+    }
+    Ok(out)
 }
 
 /// The grace window of a cell's stop in ms and whether it restarts at every fill of the side (`sp`, default yes): `None` for a cell without a stop tail.
@@ -442,7 +512,7 @@ fn read_host(dir: &Path, name: &str) -> Result<Host> {
             .filter_map(|d| grace_of(&d.stop).map(|g| (d.id, g)))
             .collect();
         let fl = read_fills(&d.join("out/fills.tsv"), &graces)?;
-        let gp = read_gaps(&d.join("out/macd-shape.tsv"))?;
+        let gp = read_shape(&d.join("out/macd-shape.tsv"))?;
         for (ci, def) in defs.iter().enumerate() {
             risk.get_mut(ci)
                 .ok_or_else(|| anyhow!("cell index"))?
@@ -452,7 +522,12 @@ fn read_host(dir: &Path, name: &str) -> Result<Host> {
                 .push(dy.get(&def.id).cloned().unwrap_or_default());
             fs.get_mut(ci).ok_or_else(|| anyhow!("cell index"))?.push({
                 let mut f = fl.get(&def.id).cloned().unwrap_or_default();
-                (f.gap_med, f.gap_max) = gp.get(&def.id).copied().unwrap_or((f64::NAN, f64::NAN));
+                (f.gap_med, f.gap_max, f.p_brk, f.p_x1, f.p_new) =
+                    (f64::NAN, f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+                if let Some(sh) = gp.get(&def.id) {
+                    (f.gap_med, f.gap_max) = (sh.gap_med, sh.gap_max);
+                    (f.p_n, f.p_brk, f.p_x1, f.p_new) = (sh.p_n, sh.p_brk, sh.p_x1, sh.p_new);
+                }
                 f
             });
         }
@@ -1072,6 +1147,10 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
                 mae_max: fmax(fsc, |f| f.mae_max),
                 gap_med: fmed_fin(fsc, |f| f.gap_med),
                 gap_max: fmax(fsc, |f| f.gap_max),
+                p_n: fmed(fsc, |f| f.p_n),
+                p_brk: fmed_fin(fsc, |f| f.p_brk),
+                p_x1: fmed_fin(fsc, |f| f.p_x1),
+                p_new: fmed_fin(fsc, |f| f.p_new),
             },
             refs,
             labels: ["-", "-", "-"],
@@ -1203,7 +1282,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
     for k in ["off", "stop", "twin"] {
         let _ = write!(t, "\t{k}_ref\t{k}_b1\t{k}_diff\t{k}_lo\t{k}_hi\t{k}_months\t{k}_b2\t{k}_b3\t{k}_b4\t{k}_b5\t{k}_ph_b2\t{k}_ph_b3\t{k}_ph_b4\t{k}_ph_b5\t{k}_label\t{k}_b6_mae\t{k}_dd\t{k}_dd_lower_pct\t{k}_dd_lo\t{k}_dd_hi\t{k}_eq_ret_pct\t{k}_ref_ret_pct\t{k}_eq_lo\t{k}_eq_hi\t{k}_cal_xw\t{k}_cal_xw_ref");
     }
-    t.push_str("\tstop_never_armed\tstop_never_armed_pct\tstop_gap_med_ms\tstop_gap_max_ms\tmae_p90_bps\tmae_max_bps\tbar_gap_le_15d\tbar_all_months_pos");
+    t.push_str("\tstop_never_armed\tstop_never_armed_pct\tstop_gap_med_ms\tstop_gap_max_ms\tmae_p90_bps\tmae_max_bps\tbar_gap_le_15d\tbar_all_months_pos\tp_exits\tp_brk_mean\tp_dip1_pct\tp_newhigh_pct");
     t.push('\n');
     for r in rows {
         let d = &r.def;
@@ -1295,7 +1374,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
         let f = &r.fs_med;
         let _ = write!(
             t,
-            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             f2(f.unarmed),
             f2(100.0 * f.unarmed / f.lots.max(1.0)),
             f2(f.gap_med),
@@ -1304,6 +1383,10 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
             f2(f.mae_max),
             u8::from(sc(&r.m, "gap_over_15d") == 0.0),
             u8::from(months > 0 && sc(&r.m, "pos_months") >= f64_from_usize(months)),
+            f2(f.p_n),
+            f2(f.p_brk),
+            f2(f.p_x1),
+            f2(f.p_new),
         );
         t.push('\n');
     }

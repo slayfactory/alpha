@@ -42,6 +42,8 @@ mod liquidity_tests;
 #[cfg(test)]
 mod macd_bar_tests;
 #[cfg(test)]
+mod macd_peak_tests;
+#[cfg(test)]
 mod macd_tests;
 #[cfg(test)]
 mod marks_tests;

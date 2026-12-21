@@ -2780,7 +2780,7 @@ fn tick_of_without_the_sort_equals_the_sorted_gcd() {
 #[test]
 fn the_signal_exit_off_is_the_stored_walk_and_on_races_the_take() {
     use super::engine::{gen, Params};
-    use super::macd::{is_signal_how, MacdCfg, MacdMode, Shape, RULE_G, RULE_R, RULE_T};
+    use super::macd::{is_signal_how, MacdCfg, MacdMode, Shape, RULE_G, RULE_P, RULE_R, RULE_T};
     use super::run::LAD;
     use super::scan::next_armed;
     let (mut n_off, mut n_sig, mut n_take, mut n_diff) = (0usize, 0usize, 0usize, 0usize);
@@ -2837,7 +2837,7 @@ fn the_signal_exit_off_is_the_stored_walk_and_on_races_the_take() {
             assert_eq!(f.shape.kind, Shape::NONE.kind);
             n_off += 1;
         }
-        for rule in [RULE_R, RULE_G, RULE_T] {
+        for rule in [RULE_R, RULE_G, RULE_T, RULE_P] {
             for mode in [MacdMode::Only, MacdMode::OrTake] {
                 for intrabar in [false, true] {
                     let c = MacdCfg {

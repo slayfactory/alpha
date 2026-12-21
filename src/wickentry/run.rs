@@ -15,7 +15,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
-use super::macd::{ExitKind, MacdCfg, MacdMode, BAR_MS_ALLOWED, RULE_G, RULE_R, RULE_T};
+use super::macd::{ExitKind, MacdCfg, MacdMode, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -345,11 +345,12 @@ fn parse_extras(s: &str) -> Result<Extras> {
                         'R' => RULE_R,
                         'G' => RULE_G,
                         'T' => RULE_T,
-                        _ => bail!("extras mr: letters R, G, T (a union: RG, RT, GT, RGT)"),
+                        'P' => RULE_P,
+                        _ => bail!("extras mr: letters R, G, T, P (a union: RG, RT, GT, RGT, GP ...); P = the peak armed by the zero cross (В-354)"),
                     };
                 }
                 if rule == 0 {
-                    bail!("extras mr: R, G, T or a union");
+                    bail!("extras mr: R, G, T, P or a union");
                 }
                 ex.macd.rule = rule;
             }

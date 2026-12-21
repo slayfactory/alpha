@@ -10,7 +10,13 @@
 //! * R: the first red bar after the entry;
 //! * G: the first green bar lower than the previous green bar (the trend of the greens turns; the previous bar may be the one before the entry);
 //! * T, the MACD as a trail (owner: «а можно использовать макди как трейл! ... тянем до нуля макди условно. Но если идёт дальше в другую сторону то тянем!!»): wait until the histogram turns red (in the position's favour), hold while it stays red, exit at the first bar whose
-//!   histogram is back at >= 0 (a long: wait for green, hold while green, exit at <= 0).
+//!   histogram is back at >= 0 (a long: wait for green, hold while green, exit at <= 0);
+//! * P, the peak of the trend in the position's favour (decision В-354, owner: «выход должжен был быть как только тренд зеленых прервется» · «да идея пика была такаова, что сначала из зоны выходим в ноль, потом в
+//!   противоположной идет тренд, и когда в противоположной тренд нарушается - то выход»): ARMED when the histogram crosses zero into the position's favour (a bar at or after the fill's bar in the favourable colour,
+//!   a long's green, while the bar before it is not; an entry already in the favourable colour waits for a new cross), then the first bar lower than the bar before it fires (a long: the first green bar lower than the previous green bar;
+//!   a bar that falls from a rising green straight to <= 0 is lower too and fires). The stored G fires on the colour AGAINST the position weakening, before any cross: P is not G.
+//!   Labels of a P exit (closed bars only, `Shape::brk`): the breaks of the trend from the exit's own one to the end of the favourable run (each a P trigger), whether the exit's break was a one-bar dip
+//!   (the next bar back above the bar before it) and whether the trend made a new high before the run ended (the owner: «но еще неясно как это будет работать с 0.1 тк там тренд будет менее устойчивым»).
 //!
 //! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) w + off`, the order reaches the book `lat` ms later
 //! and fills as a taker at the first print at or after `E + lat` (the print's price, the taker fee). Nothing at or after `E` goes into the bar: the bar is built from the prints before `E`; the first print of a later bar proves it over, and the fill is never earlier than that print.
@@ -51,9 +57,11 @@ pub const RULE_R: u8 = 1;
 pub const RULE_G: u8 = 2;
 /// Rule bit T: the MACD trail.
 pub const RULE_T: u8 = 4;
+/// Rule bit P: the peak, armed by the zero cross into the position's favour (В-354); also its `Shape::kind`.
+pub const RULE_P: u8 = 8;
 /// The warm-up in bars is this times the longer of the slow and the signal period.
 pub const WARM_MULT: i64 = 40;
-/// `Shape::kind`: 0 none (the take or the end of the tape), 1 R, 2 G, 3 timer, 4 first lower close, 5 target, 6 T, 255 not computed.
+/// `Shape::kind`: 0 none (the take or the end of the tape), 1 R, 2 G, 3 timer, 4 first lower close, 5 target, 6 T, 8 P, 255 not computed.
 pub const KIND_TIMER: u8 = 3;
 pub const KIND_LOW: u8 = 4;
 pub const KIND_TGT: u8 = 5;
@@ -144,17 +152,25 @@ impl MacdCfg {
         }
     }
 
-    /// The rule as letters: `R`, `G`, `T` or a union of them in this order.
+    /// The rule as letters: `R`, `G`, `T`, `P` or a union of them in this order.
     #[must_use]
     pub fn rule_name(&self) -> &'static str {
-        match self.rule & 7 {
+        match self.rule & 15 {
             1 => "R",
             2 => "G",
             3 => "RG",
             4 => "T",
             5 => "RT",
             6 => "GT",
-            _ => "RGT",
+            7 => "RGT",
+            8 => "P",
+            9 => "RP",
+            10 => "GP",
+            11 => "RGP",
+            12 => "TP",
+            13 => "RTP",
+            14 => "GTP",
+            _ => "RGTP",
         }
     }
 }
@@ -281,6 +297,9 @@ struct Scanner {
     prev_s: i8,
     /// rule T: the histogram has been in the position's favour since the entry
     t_fav: bool,
+    /// rule P: armed (the histogram crossed zero into the position's favour at or after the fill's bar); at its signal, the histogram of the bar before the break and of the break bar
+    p_arm: bool,
+    brk: (f64, f64),
     /// the close of the fill's bar (the first-lower-close baseline)
     c0: f64,
     /// the close of the bar that gave the signal
@@ -304,6 +323,8 @@ impl Scanner {
             prev_h: f64::NAN,
             prev_s: 0,
             t_fav: false,
+            p_arm: false,
+            brk: (f64::NAN, f64::NAN),
             c0: f64::NAN,
             sig_close: f64::NAN,
             bars: 0,
@@ -333,6 +354,11 @@ impl Scanner {
         self.prev_h = h;
         if gb < self.b0 {
             return (h, prev);
+        }
+        // P: the cross into the position's favour (a closed bar only: the forming bar never arms)
+        if self.cfg.rule & RULE_P != 0 && !self.p_arm && self.sd * h > 0.0 && self.sd * prev <= 0.0
+        {
+            self.p_arm = true;
         }
         self.bars += 1;
         let s: i8 = if h > 0.0 {
@@ -427,6 +453,16 @@ impl Scanner {
             self.sig_close = price;
             return Some(RULE_G);
         }
+        // P: armed, the bar before in the position's favour and this one lower (a long: a green bar, then a lower bar)
+        if self.cfg.rule & RULE_P != 0
+            && self.p_arm
+            && self.sd * prev > 0.0
+            && self.sd * h < self.sd * prev
+        {
+            self.sig_close = price;
+            self.brk = (prev, h);
+            return Some(RULE_P);
+        }
         if t_fire {
             self.sig_close = price;
             return Some(KIND_T);
@@ -438,7 +474,7 @@ impl Scanner {
 /// The shape of the histogram over one lot's life and where its exit stands against the price path (`kind` 255 = not computed). Labels only (the turbo-critic's § 6: M1 flips and silent flips, M2 runs, M3 capture, M4 lag).
 #[derive(Clone, Copy, Debug)]
 pub struct Shape {
-    /// 0 no signal (the take, or the end of the tape, ended the lot), `RULE_R`, `RULE_G`, `KIND_T`, `KIND_TIMER`, `KIND_LOW`, `KIND_TGT`
+    /// 0 no signal (the take, or the end of the tape, ended the lot), `RULE_R`, `RULE_G`, `KIND_T`, `KIND_TIMER`, `KIND_LOW`, `KIND_TGT`, `RULE_P`
     pub kind: u8,
     /// bars from the fill's bar to the last bar read; sign flips among them (M1) and the flips that fell in a bar without a print; same-sign runs (M2) and the runs of one bar
     pub bars: u32,
@@ -464,6 +500,12 @@ pub struct Shape {
     pub giveback_bps: f64,
     /// ms from the print that sent the stop order to the print that filled it (`Exit::kt` to `Exit::kx`; 0 with the stored zero delay); NaN when the exit is not a stop (set by the engine)
     pub stop_gap_ms: f64,
+    /// rule P's exit only (closed bars; NaN otherwise): `brk` the breaks of the favourable run from the exit's own break to the run's end (a bar lower than the bar before it, the drop to <= 0 included:
+    /// each one a trigger of P), `brk_x1` 1 / 0 the bar after the exit's break is back above the bar before the break (a one-bar dip), `brk_new` 1 / 0 the histogram rose above the bar before the exit's
+    /// break before the run ended (the trend went on: the break was early); NaN: the tape ended first
+    pub brk: f64,
+    pub brk_x1: f64,
+    pub brk_new: f64,
 }
 
 impl Shape {
@@ -485,10 +527,13 @@ impl Shape {
         lag_adv_s: f64::NAN,
         giveback_bps: f64::NAN,
         stop_gap_ms: f64::NAN,
+        brk: f64::NAN,
+        brk_x1: f64::NAN,
+        brk_new: f64::NAN,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
-    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms";
+    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new";
 
     /// The shape as tab-separated fields (an unknown number is an empty field).
     pub fn tsv(&self, out: &mut String) {
@@ -502,7 +547,7 @@ impl Shape {
         };
         let _ = write!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             self.kind,
             self.bars,
             self.flips,
@@ -520,6 +565,9 @@ impl Shape {
             num(self.lag_adv_s),
             num(self.giveback_bps),
             num(self.stop_gap_ms),
+            num(self.brk),
+            num(self.brk_x1),
+            num(self.brk_new),
         );
     }
 }
@@ -664,6 +712,8 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let mut sc = Scanner::new(cfg, sd, b0);
     // (the exit print, its price, the maker flag, the time of the decision or of the exit print, the signal, the `how`)
     let mut hit: Option<(usize, f64, bool, i64, u8, u8)> = None;
+    // the closed bar that gave the signal and the print that completed it (rule P's labels read the bars after it)
+    let mut fired: Option<(i64, usize)> = None;
     if cfg.kind == ExitKind::Target {
         let tgt = tick_round(entry_p * (1.0 + sd * cfg.tgt_pct / 100.0), sd, tick);
         if let Some((k, xp, maker)) = target_hit(t, p, j0, sd, tgt, 0.5 * tick, k_end) {
@@ -729,6 +779,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
                         return false;
                     };
                     act(kc, bar_end(gb, cfg.off_ms, cfg.bar_ms), kind);
+                    fired = Some((gb, kc));
                     true
                 },
             );
@@ -770,7 +821,20 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         k_adv,
         k_pb,
     };
-    let shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
+    let mut shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
+    if let (RULE_P, Some((gs, kc))) = (kind, fired) {
+        // the favourable run after the break, on the same bars (the bars up to the break bar are in the state already; the bars between it and print `kc` repeat the close of print `kc - 1`)
+        let mut st = sc.st;
+        let mut lb = Brk::new(sd * sc.brk.0, sd * sc.brk.1);
+        if let (false, Some(k0)) = (lb.done, kc.checked_sub(1)) {
+            each_bar(t, p, cfg.off_ms, cfg.bar_ms, k0, last, |gb, close, _, _| {
+                gb > gs && lb.feed(sd * st.push(close))
+            });
+        }
+        shape.brk = f64::from(lb.n);
+        shape.brk_x1 = lb.x1;
+        shape.brk_new = lb.newh;
+    }
     Some((exit, shape))
 }
 
@@ -824,5 +888,58 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         lag_adv_s: lag(at.k_adv),
         giveback_bps: giveback,
         stop_gap_ms: f64::NAN,
+        brk: f64::NAN,
+        brk_x1: f64::NAN,
+        brk_new: f64::NAN,
+    }
+}
+
+/// Rule P's labels over the favourable run after its exit: fed the histogram of each bar after the break bar, in the position's favour (`sd x h`).
+struct Brk {
+    prev: f64,
+    /// the bar before the exit's break
+    hi: f64,
+    n: u32,
+    x1: f64,
+    newh: f64,
+    done: bool,
+}
+
+impl Brk {
+    /// `a` the bar before the exit's break, `b` the break bar (`b < a`, `a > 0`).
+    fn new(a: f64, b: f64) -> Brk {
+        let done = b <= 0.0;
+        let v = if done { 0.0 } else { f64::NAN };
+        Brk {
+            prev: b,
+            hi: a,
+            n: 1,
+            x1: v,
+            newh: v,
+            done,
+        }
+    }
+
+    /// One more bar; true when the run is over (the histogram at <= 0).
+    fn feed(&mut self, u: f64) -> bool {
+        if self.x1.is_nan() {
+            self.x1 = if u > self.hi { 1.0 } else { 0.0 };
+        }
+        if u > self.hi {
+            self.newh = 1.0;
+        }
+        if u <= 0.0 {
+            self.n += 1;
+            self.done = true;
+            if self.newh.is_nan() {
+                self.newh = 0.0;
+            }
+            return true;
+        }
+        if u < self.prev {
+            self.n += 1;
+        }
+        self.prev = u;
+        false
     }
 }

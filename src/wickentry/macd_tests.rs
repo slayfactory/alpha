@@ -676,6 +676,9 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
         "mx=2;mk=p;mp=2.5",
         "mx=1;mr=T;mw=100;mo=75;ml=100;mt=2",
         "mx=2;mr=T;mw=100;mf=5;ms=98;mg=38;mo=25",
+        "mx=1;mr=P;mw=100;mo=25;ml=100;mt=2",
+        "mx=2;mr=GP",
+        "mx=2;mr=RGTP;mi=1",
     ] {
         let s = format!("{plain};{tail}");
         let x = parse_base(&s).unwrap();

@@ -259,3 +259,37 @@ fn the_drawdown_axis_reads_the_paired_draws_and_the_label_keeps_a_lower_drawdown
     assert_eq!(label_dd("partly", DdV::Lower, true, 1.0), "partly");
     assert_eq!(label_dd("supports", DdV::Lower, true, 1.0), "supports");
 }
+
+/// Rule P's labels (В-354) from `macd-shape.tsv`: only the lots whose `mx_kind` is 8 count; the mean breaks and the % of one-bar dips and of new highs over the known labels; the stop gaps as before; a file
+/// of an older binary without the columns gives no P exits.
+#[test]
+fn shape_file_gives_rule_p_labels_per_cell() {
+    let dir = std::env::temp_dir().join(format!("combos-shape-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join("macd-shape.tsv");
+    let head = "cell\thow\tmx_kind\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\n";
+    let rows = [
+        "3\t30\t8\t\t4\t1\t1",
+        "3\t30\t8\t\t2\t0\t1",
+        "3\t30\t8\t\t6\t0\t",
+        "3\t30\t6\t\t\t\t",
+        "3\t4\t0\t120\t\t\t",
+        "5\t4\t0\t40\t\t\t",
+        "5\t4\t0\t60\t\t\t",
+    ];
+    std::fs::write(&p, format!("{head}{}\n", rows.join("\n"))).unwrap();
+    let m = read_shape(&p).unwrap();
+    let c3 = m.get(&3).copied().unwrap();
+    assert_eq!(
+        (c3.p_n, c3.p_brk, c3.gap_med, c3.gap_max),
+        (3.0, 4.0, 120.0, 120.0)
+    );
+    assert!((c3.p_x1 - 100.0 / 3.0).abs() < 1e-9 && (c3.p_new - 100.0).abs() < 1e-9);
+    let c5 = m.get(&5).copied().unwrap();
+    assert_eq!((c5.p_n, c5.gap_med, c5.gap_max), (0.0, 50.0, 60.0));
+    assert!(c5.p_brk.is_nan() && c5.p_x1.is_nan() && c5.p_new.is_nan());
+    std::fs::write(&p, "cell\thow\tmx_stop_gap_ms\n3\t4\t10\n").unwrap();
+    let old = read_shape(&p).unwrap();
+    assert_eq!(old.get(&3).map(|s| (s.p_n, s.gap_med)), Some((0.0, 10.0)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
