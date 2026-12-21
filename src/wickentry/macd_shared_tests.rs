@@ -87,8 +87,7 @@ fn shape_words(x: &Shape) -> [u64; 26] {
         brk_x_silent,
         p_entry_fav,
         p_nrun,
-        hs_t: _,
-        hs_net: _,
+        hs: _,
     } = *x;
     [
         u64::from(kind),

@@ -9,7 +9,10 @@
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
-use super::macd::{is_signal_how, macd_exit_ctx, ExitCtx, MacdCfg, MacdMemo, PosIn, Shape};
+use super::macd::{
+    bar_end, bar_of, is_signal_how, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg, MacdMemo,
+    PosIn, Shape,
+};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
     walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx, StopCfg, StopRef,
@@ -83,22 +86,24 @@ impl Ledger {
             });
         }
     }
-    /// The lots of one side that are in the position at time `at` (filled by then, leaving after it): the sum of `1 / entry price` and their count. `skip` = the lot that asks, by its `(exit time, entry price bits)`.
+    /// The lots of one side that are in the position at the bar end `at` (filled before it, leaving after it). `skip` = the lot that asks, by its `(exit time, entry price bits)`.
     #[must_use]
-    pub fn book_at(&self, at: i64, sell: bool, skip: Option<(i64, u64)>) -> (f64, u32) {
+    pub fn book_at(&self, at: i64, sell: bool, skip: Option<(i64, u64)>) -> BookAt {
         let mut skip = skip;
-        let (mut sum, mut n) = (0.0, 0u32);
+        let mut b = BookAt::EMPTY;
         for x in self.pos.iter().filter(|x| x.sell == sell) {
             if skip == Some((x.t, x.p.to_bits())) {
                 skip = None;
                 continue;
             }
-            if x.t_in <= at && x.t > at {
-                sum += 1.0 / x.p;
-                n += 1;
+            if x.t_in < at && x.t > at {
+                b.sum_inv += 1.0 / x.p;
+                b.n += 1;
+                b.first = b.first.min(x.t_in);
+                b.newest = b.newest.max(x.t_in);
             }
         }
-        (sum, n)
+        b
     }
     /// The open legs of one side: how many there are, and whether one of them sits within `half_tick` of `price` (the one-price rule).
     /// The side is a flag, not a float compared with `==` (`clippy::float_cmp`): the old ledger kept `sd = +-1.0` and compared it exactly.
@@ -289,9 +294,11 @@ struct StopLot {
     t_out: i64,
     /// the time the stop order was sent (= `t_out` unless the stop has a delay, `ml`): a later fill never disarms an order already sent
     t_trig: i64,
-    /// the arming time of the walk, and the end of the break bar the state is read at (`hs`; 0 = no break reached)
+    /// the arming time of the walk
     arm_t: i64,
-    t_brk: i64,
+    /// the state handover of the lot's last walk (`hs`), and the fill bar end it joined a handed position at (0 = none)
+    hs: HsState,
+    join: i64,
 }
 
 /// The other lots of a position as `walk_lot` reads them for the state handover (`hs`).
@@ -300,6 +307,7 @@ struct Book<'a> {
     led: &'a Ledger,
     sell: bool,
     skip: Option<(i64, u64)>,
+    join: i64,
 }
 
 /// The walk of one lot with the stop disarmed before `arm_t`, and the MACD exit over it when it is on: the one place both the fill and its later re-walk read.
@@ -356,7 +364,8 @@ fn walk_lot(
     let at = book.map(|b| move |t: i64| b.led.book_at(t, b.sell, b.skip));
     let ctx = ExitCtx {
         flow: sc.flow,
-        book: at.as_ref().map(|f| f as &dyn Fn(i64) -> (f64, u32)),
+        book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
+        join: book.map_or(0, |b| b.join),
     };
     match macd_exit_ctx(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd), &ctx) {
         Some((x, mut sh)) => {
@@ -1443,6 +1452,28 @@ fn gen_core(
         } else {
             (0.0, i64::MIN)
         };
+        // the state handover: the lot fills a position already handed over when a lot of the side is held past the end of this fill's bar by its second exit
+        let join = if prm.macd.handover && !prm.macd.own_state {
+            let e_in = bar_end(
+                bar_of(te, prm.macd.off_ms, prm.macd.bar_ms),
+                prm.macd.off_ms,
+                prm.macd.bar_ms,
+            );
+            let held = hs_lots.iter().any(|h| {
+                h.sdi == sdi
+                    && h.hs.hand != 0
+                    && h.hs.hand <= e_in
+                    && h.t_out > e_in
+                    && (h.hs.dec == 0 || (h.hs.dec >= e_in && h.hs.dec > h.hs.hand))
+            });
+            if held {
+                e_in
+            } else {
+                0
+            }
+        } else {
+            0
+        };
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
         let (walked, shape) = walk_lot(
             sc,
@@ -1456,10 +1487,11 @@ fn gen_core(
             stop,
             arm_t,
             None,
-            prm.macd.handover.then_some(Book {
+            (prm.macd.handover && !prm.macd.own_state).then_some(Book {
                 led,
                 sell: sdi == 1,
                 skip: None,
+                join,
             }),
         );
         let Some(x) = walked else {
@@ -1497,7 +1529,7 @@ fn gen_core(
             }
             continue;
         };
-        let shape_hs_t = shape.hs_t;
+        let shape_hs = shape.hs;
         out.push(Fill {
             rung: r,
             sd,
@@ -1542,7 +1574,8 @@ fn gen_core(
                 t_out,
                 t_trig: sc.t.get(x.kt).copied().unwrap_or(t_out),
                 arm_t,
-                t_brk: shape_hs_t,
+                hs: shape_hs,
+                join,
             });
         }
         // TK-1125 combos, the position's window (owner: «после каждой лимитки … короткий промежуток без стопа, чтобы дышал импульс»): this fill disarms, until `te` + the window, the stop of every lot of the side still open. A lot whose
@@ -1593,10 +1626,11 @@ fn gen_core(
                     l.stop,
                     arm_new,
                     None,
-                    prm.macd.handover.then_some(Book {
+                    (prm.macd.handover && !prm.macd.own_state).then_some(Book {
                         led,
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
+                        join: l.join,
                     }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
@@ -1616,7 +1650,7 @@ fn gen_core(
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
                     h.t_out = t2;
-                    h.t_brk = sh.hs_t;
+                    h.hs = sh.hs;
                 }
                 if x2.how == HOW_STOP {
                     l.t_out = t2;
@@ -1647,7 +1681,8 @@ fn gen_core(
                     t_out,
                     t_trig: sc.t.get(x.kt).copied().unwrap_or(t_out),
                     arm_t,
-                    t_brk: shape_hs_t,
+                    hs: shape_hs,
+                    join,
                 });
             }
         }
@@ -1701,12 +1736,15 @@ fn gen_core(
                 }
             }
         }
-        // the state handover (`hs`): this fill is in the position of every lot of the side whose break is still ahead, so each of them reads a new average. They are walked again in the order of their breaks (what is open at a
-        // break is settled by the breaks before it) and the rung follows the lot's new exit. A lot's own exit comes after its break, so nothing the loop has done yet read the old one.
-        if prm.macd.handover {
-            hs_lots.retain(|l| l.t_brk > te || (l.t_brk == 0 && l.t_out > te));
-            hs_lots.sort_by_key(|l| (l.t_brk, l.fi));
-            for l in hs_lots.iter_mut().filter(|l| l.sdi == sdi && l.t_brk > te) {
+        // the state handover (`hs`): this fill is in the position of every lot of the side that is still open, so those whose break is still ahead read a new average and the handed ones read the state again. They are walked again
+        // in the order of their breaks (what is open at a bar is settled by the decisions before it) and the rung follows the lot's new exit. A new decision comes after this fill, so nothing the loop has done yet read the old one.
+        if prm.macd.handover && !prm.macd.own_state {
+            hs_lots.retain(|l| l.t_out > te || l.hs.t > te);
+            hs_lots.sort_by_key(|l| (l.hs.t, l.fi));
+            for l in hs_lots
+                .iter_mut()
+                .filter(|l| l.sdi == sdi && (l.hs.t > te || (l.hs.hand != 0 && l.t_out > te)))
+            {
                 let Some((old_how, old_kx)) = out.get(l.fi).map(|f| (f.how, f.kx)) else {
                     continue;
                 };
@@ -1726,6 +1764,7 @@ fn gen_core(
                         led,
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
+                        join: l.join,
                     }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
@@ -1744,7 +1783,7 @@ fn gen_core(
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 l.t_out = t2;
                 l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
-                l.t_brk = sh.hs_t;
+                l.hs = sh.hs;
                 if (x2.how, x2.kx) == (old_how, old_kx) {
                     continue;
                 }

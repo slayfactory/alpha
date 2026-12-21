@@ -420,6 +420,18 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     _ => bail!("extras hs: 1 a position in plus at the first set's break is handed over to the second exit, 0 rule P as is"),
                 }
             }
+            "hx" | "hl" => {
+                let on = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras hx / hl: 1 or 0 (hx: a handed position leaves at the first bar close in minus; hl: the state is each lot's own)"),
+                };
+                if k == "hx" {
+                    ex.macd.strict = on;
+                } else {
+                    ex.macd.own_state = on;
+                }
+            }
             "pn" => ex.macd.count = v.parse()?,
             "zn" => ex.macd.count2 = v.parse()?,
             "hh" => ex.macd.hold_ms = v.parse()?,
@@ -460,7 +472,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 })?
             }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, rn, cb, fc, fs"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -522,8 +534,14 @@ fn parse_extras(s: &str) -> Result<Extras> {
         if m.second.is_some() == (m.hold_ms >= 0) || ex.fc != 0 || ex.fs {
             bail!("extras hs: exactly one second exit, zf / zs / zg or hh, and no fc / fs");
         }
-    } else if m.count2 != 1 || m.flow2 || m.hold_ms != -1 || (m.second.is_some() && m.keyed()) {
-        bail!("extras zn / zq / hh, and a second set beside pn / mq: they need hs=1");
+    } else if m.strict
+        || m.own_state
+        || m.count2 != 1
+        || m.flow2
+        || m.hold_ms != -1
+        || (m.second.is_some() && m.keyed())
+    {
+        bail!("extras hx / hl / zn / zq / hh, and a second set beside pn / mq: they need hs=1");
     }
     if m.flow2 && m.second.is_none() {
         bail!("extras zq: it needs the second set zf / zs / zg");
@@ -709,6 +727,12 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.hold_ms != lm.hold_ms {
         s.push_str(&format!(";hh={}", m.hold_ms));
+    }
+    if m.strict {
+        s.push_str(";hx=1");
+    }
+    if m.own_state {
+        s.push_str(";hl=1");
     }
     if m.renew != lm.renew {
         s.push_str(&format!(";rn={}", u8::from(m.renew)));

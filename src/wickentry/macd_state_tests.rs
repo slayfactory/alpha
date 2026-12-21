@@ -3,8 +3,8 @@
 
 use super::engine::{Ledger, Params};
 use super::macd::{
-    bar_of, macd_exit, macd_exit_ctx, ExitCtx, MacdCfg, MacdMemo, MacdMode, PosIn, SecondSet,
-    Shape, HOW_MACD, RULE_P,
+    bar_of, macd_exit, macd_exit_ctx, BookAt, ExitCtx, MacdCfg, MacdMemo, MacdMode, PosIn,
+    SecondSet, Shape, HOW_MACD, RULE_P,
 };
 use super::walk::{Exit, MK, TK};
 
@@ -204,6 +204,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
             let ctx = ExitCtx {
                 flow: Some((&x.v, &x.bm)),
                 book: None,
+                join: 0,
             };
             let (ex, _) = run(&x, ie, sd, &cfg, &ctx);
             let Some(b) = expect_break(&favour(&cum, set, sd), ie, 1) else {
@@ -216,6 +217,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
             let other = ExitCtx {
                 flow: Some((&x.v, &flipped)),
                 book: None,
+                join: 0,
             };
             told_apart += usize::from(run(&x, ie, sd, &cfg, &other).0.kx != ex.kx);
         }
@@ -242,6 +244,7 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
         let ctx = ExitCtx {
             flow: Some((&x.v, &x.bm)),
             book: None,
+            join: 0,
         };
         // a count of 2 puts the price reading on the keyed scan too, on the same series key but for the source
         let price = MacdCfg {
@@ -271,18 +274,33 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
     assert!(differ > 60, "{differ}");
 }
 
-/// A book of one other lot at price `q`.
-fn one_other(q: f64) -> impl Fn(i64) -> (f64, u32) {
-    move |_| (1.0 / q, 1)
+/// A book of one other lot at price `q`, filled long ago.
+fn one_other(q: f64) -> impl Fn(i64) -> BookAt {
+    move |_| BookAt {
+        sum_inv: 1.0 / q,
+        n: 1,
+        first: T0,
+        newest: T0,
+    }
+}
+
+/// The position's result at the close of bar `g`, lots at `lots`.
+fn net_at(x: &Tape, g: usize, sd: f64, lots: &[f64]) -> f64 {
+    let out = x.p[g] - sd * 2.0 * TICK;
+    lots.iter().map(|&q| sd * (out - q) / q * 1e4).sum::<f64>() / lots.len() as f64 - MK - TK
 }
 
 #[test]
 fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
-    let (mut held, mut left, mut moved, mut turned) = (0, 0, 0, 0);
+    let (mut held, mut left, mut moved, mut turned, mut strict_cut) = (0, 0, 0, 0, 0);
     let cfg = MacdCfg {
         handover: true,
         second: Some(WIDE),
         ..base_cfg()
+    };
+    let strict = MacdCfg {
+        strict: true,
+        ..cfg
     };
     for seed in 0..SEEDS {
         let x = tape(seed);
@@ -298,38 +316,49 @@ fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
                 let mut signs = Vec::new();
                 for other in [None, Some(entry - sd * 3.0), Some(entry + sd * 3.0)] {
                     let lots: Vec<f64> = std::iter::once(entry).chain(other).collect();
-                    let out = x.p[b] - sd * 2.0 * TICK;
-                    let net = lots.iter().map(|&q| sd * (out - q) / q * 1e4).sum::<f64>()
-                        / lots.len() as f64
-                        - MK
-                        - TK;
+                    let net = net_at(&x, b, sd, &lots);
                     let book = other.map(one_other);
                     let ctx = ExitCtx {
                         flow: None,
-                        book: book.as_ref().map(|f| f as &dyn Fn(i64) -> (f64, u32)),
+                        book: book.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
+                        join: 0,
                     };
                     let (ex, sh) = run(&x, ie, sd, &cfg, &ctx);
-                    assert!((sh.hs_net - net).abs() < 1e-7, "{} {net}", sh.hs_net);
-                    assert_eq!(bar_of(sh.hs_t - W, 0, W), bar_of(x.t[b], 0, W));
+                    assert!((sh.hs.net - net).abs() < 1e-7, "{} {net}", sh.hs.net);
+                    assert_eq!(bar_of(sh.hs.t - W, 0, W), bar_of(x.t[b], 0, W));
                     signs.push(net > 0.0);
                     if net <= 0.0 {
                         assert_eq!((ex.how, ex.kx), (HOW_MACD, b + 1), "seed {seed} sd {sd}");
+                        assert_eq!(sh.hs.hand, 0);
                         left += 1;
                         continue;
                     }
                     held += 1;
-                    if let Some(g) = (b..s.len()).find(|&g| s[g] < s[g - 1]) {
-                        assert_eq!((ex.how, ex.kx), (HOW_MACD, g + 1), "seed {seed} sd {sd}");
-                        moved += usize::from(g > b);
-                    }
+                    assert_eq!(sh.hs.hand, sh.hs.t);
+                    let Some(g) = (b..s.len()).find(|&g| s[g] < s[g - 1]) else {
+                        continue;
+                    };
+                    assert_eq!((ex.how, ex.kx), (HOW_MACD, g + 1), "seed {seed} sd {sd}");
+                    moved += usize::from(g > b);
+                    let minus = (b + 1..=g)
+                        .filter(|&k| net_at(&x, k, sd, &lots) <= 0.0)
+                        .count();
+                    assert!((sh.hs.minus_s - 0.1 * minus as f64).abs() < 1e-9);
+                    // strict: gone at the first bar close in minus
+                    let want = (b + 1..g)
+                        .find(|&k| net_at(&x, k, sd, &lots) <= 0.0)
+                        .unwrap_or(g);
+                    let (ex, _) = run(&x, ie, sd, &strict, &ctx);
+                    assert_eq!(ex.kx, want + 1, "seed {seed} sd {sd} strict");
+                    strict_cut += usize::from(want < g);
                 }
                 turned += usize::from(signs.windows(2).any(|w| w[0] != w[1]));
             }
         }
     }
     assert!(
-        held > 100 && left > 100 && moved > 30 && turned > 50,
-        "{held} {left} {moved} {turned}"
+        held > 100 && left > 100 && moved > 30 && turned > 50 && strict_cut > 3,
+        "{held} {left} {moved} {turned} {strict_cut}"
     );
 }
 
@@ -354,10 +383,10 @@ fn a_hold_of_zero_is_rule_p_and_a_longer_one_moves_only_positions_in_plus() {
                 "seed {seed}"
             );
             same += usize::from(p.how == HOW_MACD);
-            if sh.hs_net > 0.0 && h5.how == HOW_MACD {
+            if sh.hs.net > 0.0 && h5.how == HOW_MACD {
                 assert_eq!(h5.kx, p.kx + 5, "seed {seed} sd {sd}");
                 moved += 1;
-            } else if sh.hs_net <= 0.0 {
+            } else if sh.hs.net <= 0.0 {
                 assert_eq!(h5.kx, p.kx, "seed {seed} sd {sd}");
             }
         }
@@ -367,8 +396,10 @@ fn a_hold_of_zero_is_rule_p_and_a_longer_one_moves_only_positions_in_plus() {
 
 #[test]
 fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
-    use super::engine::gen_counted;
+    use super::engine::{gen_counted, Fill};
+    use super::macd::{bar_end, HOW_TIMER};
     let (mut read, mut with_others, mut with_later, mut held) = (0usize, 0usize, 0usize, 0usize);
+    let (mut joined, mut refills) = (0usize, 0usize);
     for seed in 0..40u64 {
         let d = super::tests::random_scan_data(700 + seed);
         let n = d.t.len();
@@ -396,18 +427,16 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
         let (mut led, mut out) = (Ledger::new(), Vec::new());
         let mut dr = super::drops::Drops::default();
         gen_counted(&sc, i0, n - 100, &prm, &mut led, &mut out, None, &mut dr);
-        for (i, f) in out.iter().enumerate() {
-            if f.shape.hs_t == 0 {
-                continue;
-            }
-            let at = f.shape.hs_t;
-            let others: Vec<_> = out
+        // the result of lot `i`'s position at the bar end `at`, counted from the fills themselves
+        let position = |i: usize, at: i64| -> (f64, Vec<&Fill>) {
+            let f = &out[i];
+            let others: Vec<&Fill> = out
                 .iter()
                 .enumerate()
-                .filter(|&(j, g)| j != i && g.sd == f.sd && sc.t[g.ie] <= at && g.t_out > at)
+                .filter(|&(j, g)| j != i && g.sd == f.sd && sc.t[g.ie] < at && g.t_out > at)
                 .map(|(_, g)| g)
                 .collect();
-            // the price close of the break bar: the last print before its end
+            // the price close of the bar: the last print before its end
             let close = sc.p[sc.t.partition_point(|&t| t < at) - 1];
             let x = close - f.sd * 2.0 * sc.tick;
             let lots = others.iter().map(|g| g.p_in).chain(std::iter::once(f.p_in));
@@ -415,28 +444,50 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
                 / (others.len() + 1) as f64
                 - MK
                 - TK;
+            (net, others)
+        };
+        let sent = |at: i64| sc.t.partition_point(|&t| t < at + LAT);
+        for (i, f) in out.iter().enumerate() {
+            assert_ne!(f.how, HOW_TIMER);
+            let hs = f.shape.hs;
+            if hs.t == 0 {
+                continue;
+            }
+            let (net, others) = position(i, hs.t);
             assert!(
-                (f.shape.hs_net - net).abs() < 1e-7,
+                (hs.net - net).abs() < 1e-7,
                 "seed {seed} lot {i}: {} read, {net} from the fills",
-                f.shape.hs_net
+                hs.net
             );
             read += 1;
+            joined += usize::from(hs.joined);
             with_others += usize::from(!others.is_empty());
             with_later += usize::from(others.iter().any(|g| g.ie > f.ie));
-            // in minus: gone at the break, at the first print after the order's delay
-            if f.shape.hs_net <= 0.0 && f.how == HOW_MACD {
-                assert_eq!(
-                    f.kx,
-                    sc.t.partition_point(|&t| t < at + LAT),
-                    "seed {seed} lot {i}"
-                );
+            // in minus: gone there, at the first print after the order's delay
+            if hs.net <= 0.0 && f.how == HOW_MACD {
+                assert_eq!(f.kx, sent(hs.t), "seed {seed} lot {i}");
             }
-            held += usize::from(f.shape.hs_net > 0.0 && f.t_out > at + 250);
+            if hs.hand == 0 {
+                continue;
+            }
+            held += usize::from(f.t_out > hs.t + 250);
+            // a lot filled into the handed position: the state read again at its bar, in minus all leave
+            for g in out.iter().filter(|g| g.sd == f.sd && sc.t[g.ie] >= hs.hand) {
+                let e = bar_end(bar_of(sc.t[g.ie], 0, 250), 0, 250);
+                if e < f.t_out && e < n as i64 + sc.t[n - 1] && position(i, e).0 <= 0.0 {
+                    let by = sent(e);
+                    assert!(
+                        f.kx <= by,
+                        "seed {seed} lot {i}: held past a refill in minus"
+                    );
+                    refills += 1;
+                }
+            }
         }
     }
     assert!(
-        read > 100 && with_others > 10 && with_later > 3 && held > 10,
-        "{read} {with_others} {with_later} {held}"
+        read > 100 && with_others > 10 && with_later > 3 && held > 10 && joined > 0,
+        "{read} {with_others} {with_later} {held} {joined} {refills}"
     );
 }
 
@@ -449,6 +500,8 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;zn=3;zf=6;zs=52;zg=21",
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;zf=16;zs=64;zg=32;zq=f",
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=4000",
+        "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;zf=12;zs=104;zg=42;hx=1",
+        "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=0;hl=1",
         "mx=1;mr=P;mf=6;ms=52;mg=21;pn=3",
         "mx=1;mr=P;mf=16;ms=64;mg=32;mq=f",
     ] {
@@ -465,6 +518,8 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;zq=f;hs=1;hh=1",
         "mx=1;mr=R;pn=2",
         "mx=1;mr=P;pn=0",
+        "mx=1;mr=P;hx=1",
+        "mx=1;mr=P;hl=1",
         "mx=1;mr=P;pn=2;zf=12;zs=104;zg=42",
         "mq=f",
         "mx=1;mr=P;hs=1;hh=100;fc=100",
