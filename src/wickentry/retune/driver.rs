@@ -16,6 +16,7 @@ use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
 use crate::wickentry::cell::Floor;
+use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
     gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
@@ -99,6 +100,8 @@ pub struct RunArgs {
     pub dump_fills: bool,
     /// `--no-overlays` (with `--dump-fills`): the lots and positions only, no `overlay-*.tsv` (≈ 50 MB a cell on the wk-rh books; the MACD grid runs hundreds of cells a pass); default off = the stored behaviour
     pub no_overlays: bool,
+    /// `--coin-ban-file`: the table of `retune coin-ban` (`ban.tsv`); required by a cell with the key `cb` != 0, never read otherwise
+    pub coin_ban: Option<PathBuf>,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
@@ -182,6 +185,8 @@ struct ArmKey {
     r2: bool,
     fw: [usize; 2],
     th: u64,
+    /// the liquidity-ban rule of the cell (`cb`: 0 off, k = the k-th rule of the ban table): a coin in a banned block is not armed
+    cb: u8,
 }
 
 pub(super) struct Plan {
@@ -293,6 +298,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
                 r2,
                 fw: [fw[1], fw[2]],
                 th: if r2 { th.to_bits() } else { 0 },
+                cb: ex.cb,
             },
         );
         g.cells.push(defs.len());
@@ -533,7 +539,7 @@ fn arm_build(
     sel_slot: &OnceCell<Vec<bool>>,
 ) -> ArmData {
     let ns1 = pb.y.len();
-    let sel = sel_slot.get_or_init(|| {
+    let sel_all = sel_slot.get_or_init(|| {
         sel_mask(
             &Selector {
                 n: topn,
@@ -549,6 +555,14 @@ fn arm_build(
             T0_MS,
         )
     });
+    // TK-1125 liquidity ban: the seconds of a coin in a banned block leave the selector's mask BEFORE the range gate, so the funnel identity `sel_s = rg_s + sh_s + arm_s` holds; off (`cb` = 0) the mask is the shared one, untouched
+    let banned_sel;
+    let sel: &Vec<bool> = if cell.ex.cb == 0 {
+        sel_all
+    } else {
+        banned_sel = ban_sel(sel_all, ctx.ban.as_ref(), cell.ex.cb, pb.w0).0;
+        &banned_sel
+    };
     let mut act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
     // TK-1125 volatility cut-off: the NATR bounds of the cell (nlo / nhi, series nsrc) come after the range gate and refuse their seconds in the gate's counters (`rg_s`, `rg_pr`, `st5_rg`), so that the funnel
     // identity `sel_s = rg_s + sh_s + arm_s` of the book holds for every cell; the seconds the bounds alone refuse = `d_rg_s` of the cell minus `d_rg_s` of the same base without the bounds (the study's reference cell)
@@ -2017,7 +2031,38 @@ fn run_context(
 ) -> Result<(JobStats, usize, f64)> {
     let t0 = Instant::now();
     let dir = args.ctx_root.join(&blk.key);
-    let coins = read_ctx(&dir, &args.only)?;
+    let mut coins = read_ctx(&dir, &args.only)?;
+    // TK-1125 coin-day liquidity ban: the table is read only when a cell asks for it (`cb` != 0); a coin without a row keeps `ban = None` = banned on every day for such a cell
+    if let (true, Some(bp)) = (
+        plan.cells.iter().any(|c| c.ex.cb != 0),
+        args.coin_ban.as_ref(),
+    ) {
+        let tab = read_table(bp)?;
+        let top = plan
+            .cells
+            .iter()
+            .map(|c| usize::from(c.ex.cb))
+            .max()
+            .unwrap_or(0);
+        if top > tab.rules.len() {
+            bail!(
+                "a cell has cb = {top} but {} has {} rules",
+                bp.display(),
+                tab.rules.len()
+            );
+        }
+        let mut none = 0usize;
+        for c in &mut coins {
+            c.ban = tab.by_sym.get(&c.sym).cloned();
+            none += usize::from(c.ban.is_none());
+        }
+        eprintln!(
+            "coin ban: block {}: {} coins, {none} without a row in {} (banned on every day)",
+            blk.key,
+            coins.len(),
+            bp.display()
+        );
+    }
     let ms1 = blk.t_hi();
     extend_last_day_to_month(ms1);
     // the tape guard (v4): no window may START after the last readable day of the tape (the engine bug: a binary that read no day after 13.11 gave 0 fills silently); a window that starts inside
@@ -2160,6 +2205,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
+    if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
+        bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
+    }
     let nph = args.phases.len();
     let ncp = plan.cells.len() * nph;
     let root = args.root.clone().unwrap_or_else(default_root);

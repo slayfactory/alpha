@@ -6,6 +6,8 @@
 //! `alpha-wickentry retune gen|run` — the joint re-tune (SPEC `kb/task/TK-1125/retune/SPEC.md`): `gen` writes a cell file, `run` runs the cells over the calendar blocks and writes the account book (`book-schema.md`).
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
+use alpha::wickentry::coinban;
+use alpha::wickentry::coinban_tables;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
@@ -121,6 +123,9 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
+        /// TK-1125 liquidity ban (В-352): the `ban.tsv` of `retune coin-ban`; required by a cell with the key `cb` = k (the k-th rule of the table), ignored (never read) otherwise
+        #[arg(long)]
+        coin_ban_file: Option<PathBuf>,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -344,6 +349,40 @@ enum RetuneCmd {
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
+    /// TK-1125 liquidity ban (В-352): `ban.tsv` — per coin and UTC hour the median traded $ per minute over each lookback of the rules (strictly before the hour) and one 0 / 1 flag per rule (hourly or daily block, lookback, bar, wake); ex-ante only
+    CoinBan {
+        /// the minute store (`<SYM>.m42`)
+        #[arg(long, default_value = "/data/bars/m42")]
+        m42: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the first and the last UTC day of the table (ISO, both inclusive)
+        #[arg(long)]
+        from: String,
+        #[arg(long)]
+        to: String,
+        /// the rules, comma separated `name=cadence:lookback:bar[:wake]` (cadence `h` hour / `d` UTC day, lookback `90m` / `6h` / `7d`, bar and wake in $); the k-th rule is the cell key `cb=k`
+        #[arg(long, default_value = alpha::wickentry::coinban::DEFAULT_RULES)]
+        rules: String,
+        /// coins (`BTCUSDT,...`); empty = every file of the store
+        #[arg(long, value_delimiter = ',')]
+        coins: Vec<String>,
+        /// a file with one coin per line (added to `--coins`)
+        #[arg(long)]
+        coins_from: Option<PathBuf>,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
+    /// TK-1125 liquidity ban (В-352): the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the cells (cell id = k * 100000 + book cell, k = 0 no ban, k = the place of the rule in `ban.tsv`) and its `ban.tsv`
+    CoinBanTables {
+        /// the dump directory (`fills.tsv`, `book.tsv`, `marks.tsv`)
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long)]
+        ban: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// TK-1125 liquidity labels (В-352): turnover and raggedness of the coin's prints around every lot of a `--dump-fills` layer (`lots-turnover.tsv`, `coins.tsv`, `curve.tsv`, `realism.tsv`, `tables.md`); labels only, nothing is removed
     Liquidity {
         /// the `fills.tsv` of `retune run --dump-fills`
@@ -512,6 +551,7 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
+                coin_ban_file,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -529,6 +569,7 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
+                coin_ban: coin_ban_file,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -687,6 +728,56 @@ fn main() -> Result<()> {
                 block,
                 seed,
             }),
+            RetuneCmd::CoinBan {
+                m42,
+                out,
+                from,
+                to,
+                rules,
+                mut coins,
+                coins_from,
+                threads,
+            } => {
+                if let Some(f) = coins_from {
+                    coins.extend(
+                        std::fs::read_to_string(&f)?
+                            .lines()
+                            .map(str::trim)
+                            .filter(|l| !l.is_empty())
+                            .map(str::to_string),
+                    );
+                }
+                let rules = coinban::parse_rules(&rules)?;
+                let (read, missing, n) = coinban::cmd_coin_ban(&coinban::BanArgs {
+                    m42,
+                    out: out.clone(),
+                    from,
+                    to,
+                    rules: rules.clone(),
+                    coins,
+                    threads,
+                })?;
+                let per: Vec<String> = rules
+                    .iter()
+                    .zip(&n)
+                    .map(|(r, k)| format!("{} {k}", r.name))
+                    .collect();
+                eprintln!(
+                    "coin-ban: {read} coins read, {missing} without a minute file; banned coin-hours per rule: {} -> {}",
+                    per.join(" / "),
+                    out.join("ban.tsv").display()
+                );
+                Ok(())
+            }
+            RetuneCmd::CoinBanTables { dir, ban, out } => {
+                let n = coinban_tables::cmd_tables(&coinban_tables::TablesArgs {
+                    dir,
+                    ban,
+                    out: out.clone(),
+                })?;
+                eprintln!("coin-ban-tables: {n} gate differences -> {}", out.display());
+                Ok(())
+            }
             RetuneCmd::Liquidity {
                 fills,
                 out,

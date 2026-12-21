@@ -34,6 +34,8 @@ pub struct CoinCtx {
     pub natr: Vec<f32>,
     /// TK-1125: the same series over 1 440 candles (`natr24/<SYM>.f32`, optional; empty without the file)
     pub natr24: Vec<f32>,
+    /// TK-1125 coin-day liquidity ban (`coinban`): the coin's ban codes by UTC hour from the table of `retune run --coin-ban-file`; `None` = no table row (a cell with `cb` != 0 then bans every day of the coin)
+    pub ban: Option<super::coinban::BanCodes>,
 }
 
 fn parse_list<T: std::str::FromStr>(s: &str, what: &str) -> Result<Vec<T>>
@@ -101,6 +103,7 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
                 rank: Vec::new(),
                 natr: Vec::new(),
                 natr24: Vec::new(),
+                ban: None,
             });
             by_sym.len() - 1
         });

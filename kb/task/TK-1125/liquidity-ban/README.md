@@ -1,0 +1,28 @@
+# TK-1125 liquidity ban of a coin for a block (В-352, В-352 titration): Rust table, engine key, tables of the four MACD books
+
+Branch `t3/tk1125-liquidity-coin-ban-rust` (from master 9faf0e5d3 + `t3/tk1125-liquidity-coin-ban` 60e915ea4, the turbo-critic's design `docs/research/reviews/tk1125-turbo-critic-2026-12-21-liquidity-coin-ban.md`). Card [[В-352]]; the main task card [[TK-1125]] is untouched.
+
+Owner words: «ненене. есть монеты в которые в целом нелльзхя заливаться потому что есть риски огромных проскальзываний и неоткрытий и незакрытий по тем ценам по которым нам надо» · «просто ну потому что там мало крутится» · «вот такие монеты мы не торгуем LYNUSDT посмотри они не двигаются там буквально не будет косаря или двух косарей объёма» · titration (21.12, passed on by the coordinator): «Над протитровать как лучше почасовой блок или на основе суточного» (appended to the В-352 card).
+
+## State (executor stopped at the context limit, 265k; not a result)
+
+Nothing in this card is a measured result yet. What exists, written but only partly compiled and tested on srv:
+
+- `src/wickentry/coinban.rs` — a RULE = (cadence `h` hour | `d` UTC day, lookback `<n>m|h|d`, bar $, optional wake $), written `name=d:7d:2000[:wake]`; `median_usd` (numpy's median of the minutes strictly before the block start; a window the store does not fully hold is NaN = banned), `ban_blocks`, `coin_rows`, `table_text` / `read_table` (`ban.tsv`: line 1 `#rules<TAB>spec...`, then one row per coin and UTC hour: `coin hour utc have med_<L>... prev_hour prev_day <flag per rule>`; a daily rule holds its flag for the 24 hours of its day), `BanCodes::banned(ms, cb)` (an hour outside the table or a coin without a row = banned), `ban_sel` (removes the banned hours' seconds from the arming mask), `cmd_coin_ban` (`alpha-wickentry retune coin-ban --from --to --rules --coins-from`).
+- Engine: the cell key `cb` (`Extras.cb`, `src/wickentry/run.rs`; 0 = off, byte-equal by construction: the key is not printed when 0, the arming mask is the shared one) = the k-th rule of the table; `retune run --coin-ban-file ban.tsv` (`retune/driver.rs`: `ArmKey.cb`, `arm_build` applies `ban_sel` right after `sel_mask`, before the range gate, so `sel_s = rg_s + sh_s + arm_s` holds). The old entry engine (`run.rs` `run_inner`) refuses a base with `cb` != 0. Not done: the counters `coin_ban_days` / `coin_ban_seconds` of the critic's § 7 item 6 (they would add book columns and break byte-equality; the refused seconds are returned by `ban_sel` but not yet written anywhere).
+- `src/wickentry/coinban_tables.rs` — `alpha-wickentry retune coin-ban-tables --dir <dump> --ban ban.tsv --out`: per book and rule lots, net $, DD $ (the worst month of the book's realised `dd` and of the marked `dd_mtm_close_usd`), lots and net by month, LYN / AKE rows, removed coins, the gate (expected removals by the fill hour against the lots missing in the banned book; every difference its own row); states the number of rows tried.
+- Tests: `src/wickentry/coinban_tests.rs` (hand tapes: median, daily and hourly rules, the wake, ex-ante, the table round trip, the store reader, the gate) and `retune/tests.rs::coinban_off_is_bit_equal_and_a_banned_block_arms_nothing` (cb off = the stored cell bit for bit under any table; a rule on a free block = the same fills and counters; a banned block or a coin without a row = no armed second).
+- Glue: `tools/p42/tk1125/coin_ban.sh` (build | table | cells | run | tables | cross | equal | fetch), `tools/p42/tk1125/coin_ban_cross.py` (independent numpy recount of every number in `ban.tsv`).
+- Test history: the first compile on srv (the P / S1 / S2 daily-only code) passed 8 of 9 tests; the 9th failed on a threshold of my own (7 fills on the synthetic tape, bar was 20 - lowered to 5). The code was then generalised (cadence and lookback as parameters of the table, 17 rules) and a format-string error in `coinban_tables.rs` was fixed; the re-run of `bash tools/vps-check.sh . test coinban` was started and its result is not in this card.
+
+## The rows tried (trials)
+
+17 rules, each on the 4 books (`off` cell 0, `stop` 1001, `c2` 26, `c4` 52): the critic's P `d:7d:2000`, S1 `d:7d:1000`, S2 `d:7d:2000:2000` and the titration cadence {d, h} x lookback {1h, 6h, 24h, 7d} x bar {1000, 2000} without the two that are P and S1 (14 more, named `<cad><lookback>@<bar>`). = 17 rows tried. The reading (better / worse) is the critic's, not this card's.
+
+## Next (in this order)
+
+1. Re-run `bash tools/vps-check.sh . test coinban` (srv queue, ~20 min); fix what fails.
+2. `bash tools/p42/tk1125/coin_ban.sh build`; then `table` (the coins of the three ctx blocks, 2026-09-24 .. 2026-12-19), `cross` (the numpy recount, expect 0 mismatches; the coin-days with fewer than 7 prior days are counted apart: the critic pools them, the table bans them), `cells`, `run` (ONE pass, 4 books x 18 cells, under `flock /data/p42-engine.lock`; check the lock first), `equal` (the no-ban cells 0 / 1001 / 26 / 52 must equal the stored site dump `/data/tk1125/retune-site-macd/dump/fills.tsv` lot for lot: 17 657 lots; if they differ, build master and run the same four cells to separate master's changes from this branch's), `tables`, `fetch`.
+3. Read `gate.tsv` / `gate-diff.tsv`: the critic's counts for P on `stop` / `off` / `c2` / `c4` are 1 637 / 1 734 / 2 147 / 2 135 lots removed (by the fill day); the gate lists every lot that is armed on one side of midnight (or of an hour) and filled on the other.
+4. Gate `bash tools/vps-check.sh . all` (fmt, clippy -D warnings, lint-gate budget, tests); put the line into this card.
+5. Fill in the tables and the answer here (counts only, no reading); a critic reads them after.
