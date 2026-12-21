@@ -20,6 +20,7 @@ Times are UTC (srv clock). Load on srv during the runs: 2–11 (other executors'
 | 3. hit, build-input archive (`build-srv.sh`) | 7.9 s | runner 0.9 s; same md5 |
 | 4. hit, `binrel` whole-tree archive | 96 s | runner 11.1 s |
 | 5. hit, `binrel` build-input archive | 17 s | runner 0.7 s (the ssh / bus client overhead is in the rest) |
+| 6. real miss, build-input archive (`binrel`, `ALPHA_COMMIT=tk1057miss`) | 358 s | cargo `Finished` 5 m 40 s (4 cores, lone slot, warm target): the 2.7 MB archive is enough for a real build; entry stored |
 
 A hit costs ≈ 8–17 s end to end against 6–14 min (cargo 5.5–10.7 min in the 30 builds of the audit, plus the queue). The hit does not wait for a slot, so it also leaves the two slots to real builds.
 
