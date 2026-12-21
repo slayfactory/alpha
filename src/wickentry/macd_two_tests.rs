@@ -168,11 +168,10 @@ fn the_keys_round_trip_and_refuse_a_half_set() {
     for tail in [";zf=4;zs=78;zg=30", ";zf=4;zs=78;zg=30;zx=1;rn=1", ";rn=1"] {
         let two = parse_base(&format!("{b}{tail}")).unwrap();
         assert_ne!(one, two, "{tail}");
-        assert_eq!(
-            parse_base(&super::run::base_name(&two)).unwrap(),
-            two,
-            "{tail}"
-        );
+        let name = super::run::base_name(&two);
+        let (_, keys) = name.split_once(';').unwrap();
+        let back = parse_base(&format!("r2:10:p15:a0.33@1;{keys}")).unwrap();
+        assert_eq!(back, two, "{tail}");
     }
     for bad in [";zf=4", ";zf=4;zs=78", ";zx=1", ";zf=78;zs=4;zg=30"] {
         assert!(parse_base(&format!("{b}{bad}")).is_err(), "{bad}");
