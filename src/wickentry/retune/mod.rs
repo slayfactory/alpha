@@ -10,6 +10,8 @@
 pub mod axes;
 pub mod book;
 pub mod driver;
+pub mod macd_pairs;
+pub mod macd_tables;
 pub mod margin;
 pub mod natr;
 pub mod overlay;
@@ -19,6 +21,10 @@ pub mod volcut;
 pub mod volcut_reduce;
 pub mod volcut_tables;
 
+#[cfg(test)]
+mod macd_pairs_tests;
+#[cfg(test)]
+mod macd_tables_tests;
 #[cfg(test)]
 mod margin_tests;
 #[cfg(test)]

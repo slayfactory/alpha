@@ -10,7 +10,7 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    driver, generate, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    driver, generate, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -114,6 +114,9 @@ enum RetuneCmd {
         /// with `--marks`: also write `fills.tsv` and `positions-all.tsv` — every lot as the engine walked it and every position with its margin label (the pages that draw the book's trades read them)
         #[arg(long)]
         dump_fills: bool,
+        /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
+        #[arg(long)]
+        no_overlays: bool,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -244,6 +247,25 @@ enum RetuneCmd {
         /// `name=<cells.tsv>:<cell id>`, one per centre (e.g. `hbest=/data/tk1125/retune-h/cells-joint.tsv:2`)
         #[arg(required = true)]
         centres: Vec<String>,
+    },
+    /// TK-1125 MACD exit, stage B: the tables of one host (`cells-<host>.tsv`, `levels-<host>.tsv`, `gates-<host>.txt`) from its four passes `<dir>/<host>-p<phase>/`
+    MacdTables {
+        #[arg(long)]
+        host: String,
+        #[arg(long)]
+        dir: PathBuf,
+        /// run J's `book.tsv` that the OFF row must equal, and the cell id of the host's book in it (0 H-J, 32 H-H)
+        #[arg(long)]
+        ref_book: Option<PathBuf>,
+        #[arg(long)]
+        ref_cell: Option<u32>,
+        /// S of the OFF row as run J scored it
+        #[arg(long)]
+        ref_s: Option<f64>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
@@ -412,6 +434,7 @@ fn main() -> Result<()> {
                 marks,
                 timeout_s,
                 dump_fills,
+                no_overlays,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -428,6 +451,7 @@ fn main() -> Result<()> {
                 marks,
                 timeout_s,
                 dump_fills,
+                no_overlays,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -515,6 +539,23 @@ fn main() -> Result<()> {
                 volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
             }
             RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
+            RetuneCmd::MacdTables {
+                host,
+                dir,
+                ref_book,
+                ref_cell,
+                ref_s,
+                out,
+                d0,
+            } => macd_tables::cmd_macd_tables(&macd_tables::MacdTablesArgs {
+                host,
+                dir,
+                ref_book,
+                ref_cell,
+                ref_s,
+                out,
+                d0,
+            }),
             RetuneCmd::Liquidity {
                 fills,
                 out,
