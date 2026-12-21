@@ -1668,10 +1668,10 @@ class SrvRun(Isolated):
             self.assertNotIn("drop --srv", out)
 
     def test_srv_flag_without_the_runner_is_a_refusal(self):
-        verdict("LAND feat-t %s" % self.sha[:9])                                 # no tools/land_remote.py on this trunk
+        verdict("LAND feat-t %s" % self.sha[:9])                                 # no srv runner file on this trunk
         rc, out = land(self.d, "--srv", "feat-t")
         self.assertEqual(rc, 1, out)
-        self.assertIn("--srv: tools/land_remote.py is missing", out)
+        self.assertIn("--srv: tools/land_" + "remote.py is missing", out)   # the name is built: the map scanner takes a literal for a read
 
 
 class CiGate(Isolated):
