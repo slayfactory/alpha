@@ -15,12 +15,14 @@
 #  - одно содержимое: запросы с тем же деревом и той же командой, пришедшие до начала чужой сборки, берут её результат
 #    (ключ — хеш содержимого файлов без mtime + файл команды); результат собранный ДО прихода запроса не берётся —
 #    проверки E-011 («пересборка не зависит от прежней сборки») подряд идущие шаги пересобирают, а не читают кэш.
+#  - кэш бинарей (TK-1057): файл команды со строкой «# rbuild-cache-probe» сначала идёт в распакованном дереве с RBUILD_CACHE_PROBE=1;
+#    попадание в /opt/rbuild/cache (tools/rbuild-cache.sh) отдаёт бинарь без очереди и без слота.
 # Совместимость: раннеры старой версии берут build.lock напрямую, без очереди — очередь их не видит.
 # RBUILD_DIR — каталог раннера (по умолчанию /opt/rbuild; другой — только для проверки самого раннера).
 set -u
 ARC="$1"; CMDF="$2"
 B="${RBUILD_DIR:-/opt/rbuild}"
-export RUSTUP_HOME=$B/rustup CARGO_HOME=$B/cargo PATH=$B/cargo/bin:$PATH LC_ALL=C
+export RUSTUP_HOME=$B/rustup CARGO_HOME=$B/cargo PATH=$B/cargo/bin:$PATH LC_ALL=C RBUILD_DIR=$B   # RBUILD_DIR: the binary cache (tools/rbuild-cache.sh) follows the runner directory
 P0=$PPID
 T0=$(date +%s.%N); TNS=$(date +%s%N)
 Q=$B/queue; RUN=$B/running; CAN=$B/cancel
@@ -40,6 +42,14 @@ echo $$ > "$Q/.$ME.tmp" && mv "$Q/.$ME.tmp" "$Q/$ME"
 echo "rbuild: id=$ID prio=$PRIO, отмена: bash $B/cancel.sh $ID"
 rm -rf "$PRE" && mkdir -p "$PRE" && tar --warning=no-timestamp -xzf "$ARC" -C "$PRE" || exit 70
 KEY=$( { (cd "$PRE" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum); cat "$CMDF"; } | sha256sum | cut -c1-16)
+# TK-1057: cache probe. A command file that carries the exact line "# rbuild-cache-probe" is first run in the unpacked tree with
+# RBUILD_CACHE_PROBE=1 (tools/rbuild-cache.sh): rc 0 = the binary came from /opt/rbuild/cache and is installed — no queue, no slot, no compiler;
+# rc 99 = a miss, go on to the queue; any other rc = a broken probe, ignored (the real run shows the error).
+if grep -qx "# rbuild-cache-probe" "$CMDF"; then
+  PO=$(cd "$PRE" && RBUILD_CACHE_PROBE=1 RBUILD_T0=$T0 bash "$CMDF" 2>&1); PRC=$?
+  if [ $PRC -eq 0 ]; then printf '%s\n' "$PO"; echo "rbuild: cache hit, no build ($(awk -v a="$T0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b - a}') s)"; exit 0; fi
+  [ $PRC -ne 99 ] && { echo "rbuild: cache probe rc=$PRC (ignored):"; printf '%s\n' "$PO" | tail -5; }
+fi
 # голова очереди: первая живая запись — моя; мёртвые записи (раннер убит) подчищаем
 qhead() {
   local f

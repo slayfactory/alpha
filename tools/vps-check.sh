@@ -118,7 +118,20 @@ case "$WHAT" in
   build)  CMD="cargo build --release $FEAT --target-dir $TGT -j $J 2>&1 $TL5" ;;
   # G-022: one production binary (release without features) on the build machine: BIN_OUT — the install path; prints md5; ALPHA_COMMIT=<hash> is baked in (health process.version); BIN_NAME — another binary from src/bin (TK-699: alpha-feat)
   binrel) : "${BIN_OUT:?BIN_OUT — путь на машине сборки, например /data/turbo-probe/alpha-turbo}"
-          CMD="set -o pipefail; ALPHA_COMMIT=${ALPHA_COMMIT:-unknown} cargo build --release ${BIN_NAME:+--bin $BIN_NAME} --target-dir $TGT -j $J 2>&1 | tail -3 && install -D $TGT/release/${BIN_NAME:-alpha} $BIN_OUT && md5sum $BIN_OUT" ;;
+          CMD="set -o pipefail; ALPHA_COMMIT=${ALPHA_COMMIT:-unknown} cargo build --release ${BIN_NAME:+--bin $BIN_NAME} --target-dir $TGT -j $J 2>&1 | tail -3 && install -D $TGT/release/${BIN_NAME:-alpha} $BIN_OUT && md5sum $BIN_OUT"
+          # TK-1057 (srv only): a cache by the content of the build inputs, tools/rbuild-cache.sh. A hit copies the cached binary without a queue and a slot
+          # (the runner probe, RBUILD_CACHE_PROBE=1); a miss builds and stores it. The key tags equal those of tools/p42/build-srv.sh build.
+          if [ "$CHECK_HOST" = srv ]; then
+            CMD="$(cat "$(dirname "$0")/rbuild-cache.sh")
+# rbuild-cache-probe
+CK=\$(rb_cache_key release ${BIN_NAME:-alpha} ${ALPHA_COMMIT:-unknown}) || CK=
+if [ -n \"\$CK\" ] && P=\$(rb_cache_path \$CK); then install -D -m 755 \$P $BIN_OUT && md5sum $BIN_OUT; exit \$?; fi
+[ -n \"\${RBUILD_CACHE_PROBE:-}\" ] && exit 99
+$CMD
+RC=\$?
+[ \$RC -eq 0 ] && [ -n \"\$CK\" ] && rb_cache_put \$CK $TGT/release/${BIN_NAME:-alpha}
+exit \$RC"
+          fi ;;
   # TK-160: binaries for the gate right on the build machine, without copying: without features and r2 → $BIN_OUT-plain / $BIN_OUT-r2 + md5
   bin)    : "${BIN_OUT:?BIN_OUT — путь на машине сборки, например /data/tk0160/alpha-tk160}"
           B1="cargo build --release --target-dir $TGT -j $J"
