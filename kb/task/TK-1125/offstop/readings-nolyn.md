@@ -238,7 +238,7 @@ The label on S* at c1 routes the next MACD work only if the OPPOSITE label is no
 
 | C | setting | primary c1 | primary c2 | S-coin c0 / c1 / c2 / c3 | S-part c0 / c1 / c2 / c3 | veto read | routing |
 |---|---|---|---|---|---|---|---|
-| C2P | default | stop above | stop above | stop above / stop above / stop above / stop above | stop above / stop above / stop above / stop above | none | the next MACD variants are read against OFF + tight stop (§ 2) |
+| C2P | default | stop above | stop above | stop above / stop above / stop above / stop above | stop above / stop above / stop above / stop above | none | reference of the next MACD variants = OFF + tight stop (§ 2); the check month goes to the frozen line of this row with S* as its reference, not to OFF + stop alone (PS-1450 A 5, PS-1458 § 3) |
 | C2P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | partly, toward stop / partly, toward stop / partly, toward stop / partly, toward stop | none | routes nothing (label «partly, toward stop») |
 | C4P | default | partly, toward stop | partly, toward stop | stop above / partly, toward stop / partly, toward stop / stop above | stop above / stop above / stop above / stop above | none | routes nothing (label «partly, toward stop») |
 | C4P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | partly, toward stop / partly, toward stop / partly, toward stop / partly, toward stop | none | routes nothing (label «partly, toward stop») |

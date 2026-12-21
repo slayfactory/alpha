@@ -213,7 +213,7 @@ def routing_of(l1, vetoes, missing):
         return "open (§ 2 «undecided»: the check month, both lines frozen)"
     if "S-coin" in missing:
         return "не посчитано (S-coin not run)"
-    base = ("the next MACD variants are read against OFF + tight stop (§ 2)" if l1 == STOP_ABOVE
+    base = ("reference of the next MACD variants = OFF + tight stop (§ 2); the check month goes to the frozen line of this row with S* as its reference, not to OFF + stop alone (PS-1450 A 5, PS-1458 § 3)" if l1 == STOP_ABOVE
             else "C at that setting is the exit under which the limit ladder is titrated, the stop its add-on (§ 2)")
     return base + (" [S-part не посчитано, vetoes nothing]" if "S-part" in missing else "")
 
