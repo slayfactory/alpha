@@ -2129,6 +2129,10 @@ fn run_context(
     // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in, at most a few coins ahead
     let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(order.len()));
     let (job_ns, merge_ns) = (AtomicU64::new(0), AtomicU64::new(0));
+    // per worker: when its last coin finished (seconds from the start of the loop), per coin: its job seconds - the tail of the loop (TK-1125 engine speed)
+    let t_loop = Instant::now();
+    let ends: Mutex<Vec<f64>> = Mutex::new(Vec::new());
+    let coin_s: Mutex<Vec<(String, f64, usize)>> = Mutex::new(Vec::new());
     stageclock::lap("ctx_load");
     eprintln!(
         "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads",
@@ -2144,6 +2148,9 @@ fn run_context(
             s.spawn(|| loop {
                 let k = next.fetch_add(1, Ordering::SeqCst);
                 let Some(&i) = order.get(k) else {
+                    if let Ok(mut e) = ends.lock() {
+                        e.push(t_loop.elapsed().as_secs_f64());
+                    }
                     break;
                 };
                 let Some(c) = coins.get(i) else {
@@ -2158,6 +2165,9 @@ fn run_context(
                 let t_job = Instant::now();
                 let (cps, st) = run_coin_job(&jc, c, cid);
                 job_ns.fetch_add(nanos(t_job), Ordering::Relaxed);
+                if let Ok(mut v) = coin_s.lock() {
+                    v.push((c.sym.clone(), t_job.elapsed().as_secs_f64(), c.wins.len()));
+                }
                 let t_mg = Instant::now();
                 if let Ok(mut q) = ready.lock() {
                     for (cid, cps) in q.put(k, (cid, cps)) {
@@ -2174,6 +2184,22 @@ fn run_context(
         }
     });
     stageclock::lap("coin_loop");
+    if let (Ok(e), Ok(mut v)) = (ends.lock(), coin_s.lock()) {
+        let t_end = t_loop.elapsed().as_secs_f64();
+        let tail: f64 = e.iter().map(|x| t_end - x).sum();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let top: Vec<String> = v
+            .iter()
+            .take(4)
+            .map(|(n, t, w)| format!("{n} {t:.1} s/{w} win"))
+            .collect();
+        eprintln!(
+            "retune: block {}: loop {t_end:.1} s, tail idle {tail:.1} thread-s of {:.1}, slowest coins: {}",
+            blk.key,
+            t_end * f64::from(u32::try_from(e.len()).unwrap_or(1)),
+            top.join(", ")
+        );
+    }
     eprintln!(
         "retune: block {}: coin jobs {:.1} thread-s, merge (lock wait included) {:.1} thread-s",
         blk.key,
