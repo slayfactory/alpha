@@ -1163,7 +1163,7 @@ fn md_host(h: &Host, rows: &[Row]) -> String {
     }
     t.push_str("\nStop binding on the combos (a combo + stop row byte-equal to its no-stop twin is not a separate cell):\n\n");
     t.push_str(&notes);
-    t.push_str("\n");
+    t.push('\n');
     t.push_str(&md_tails(h, rows));
     // the ranking by return / max drawdown
     t.push_str("\n### Ranking by return / max drawdown (top 25 distinct books; a combo + stop row equal to its no-stop twin is left out)\n\n");
