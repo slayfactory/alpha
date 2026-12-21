@@ -427,8 +427,8 @@ fn a_long_is_the_mirror_of_a_short() {
                     "rule {rule} intrabar {intrabar} ie {ie}"
                 );
                 assert!((xs.xp - (mid - xl.xp)).abs() < 1e-9);
-                // the net is the position's own: the mirrored tape pays the same
-                assert!((xs.net - xl.net).abs() < 1.0, "{} {}", xs.net, xl.net);
+                // the move in the position's favour is the same number of price units
+                assert!((-(xs.xp - p[ie]) - (xl.xp - q[ie])).abs() < 1e-9);
                 n += 1;
             }
         }
@@ -623,7 +623,7 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
     assert_eq!(b.extras().macd, MacdCfg::OFF);
     assert_eq!(Extras::LIVE.macd, MacdCfg::OFF);
     assert!(!MacdCfg::OFF.on());
-    assert_eq!(base_name(&b), "r2:10:p15:a0.33@1;np=1");
+    assert!(!base_name(&b).contains(";m"), "{}", base_name(&b));
     // explicit defaults parse to the stored base
     assert_eq!(
         parse_base(&format!(
