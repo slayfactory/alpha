@@ -73,6 +73,9 @@ enum RetuneCmd {
         /// joint: the axis that is not moved where another axis carries a number, e.g. `E12@E11=0`
         #[arg(long)]
         collapse: Option<String>,
+        /// run M: `ln` is not clipped to `12 - lk` (the cells are for a geometric ladder; append `;lr=<ratio>` to every base string)
+        #[arg(long)]
+        ln_wide: bool,
     },
     /// run a cell file over the calendar blocks: one book row per cell, phase and block
     Run {
@@ -443,6 +446,7 @@ fn main() -> Result<()> {
                 levels,
                 pair,
                 collapse,
+                ln_wide,
             } => {
                 let n = generate(&GenArgs {
                     axes: &axes,
@@ -460,6 +464,7 @@ fn main() -> Result<()> {
                     levels: levels.as_deref(),
                     pair: pair.as_deref(),
                     collapse: collapse.as_deref(),
+                    ln_wide,
                 })?;
                 println!("{n} cells -> {}", out.display());
                 Ok(())
