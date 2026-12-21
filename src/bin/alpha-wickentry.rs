@@ -7,6 +7,7 @@
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
 use alpha::wickentry::gridrun::run_grid;
+use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     driver, generate, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
@@ -246,6 +247,34 @@ enum RetuneCmd {
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
+    /// TK-1125 liquidity labels (В-352): turnover and raggedness of the coin's prints around every lot of a `--dump-fills` layer (`lots-turnover.tsv`, `coins.tsv`, `curve.tsv`, `realism.tsv`, `tables.md`); labels only, nothing is removed
+    Liquidity {
+        /// the `fills.tsv` of `retune run --dump-fills`
+        #[arg(long)]
+        fills: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store (default: the research store)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// the turnover bars in $ (the bars of the other measures are fixed in `liquidity::MEAS`)
+        #[arg(long, value_delimiter = ',', default_value = "1000,2000,5000,10000")]
+        bars: Vec<f64>,
+        /// our lot's notional in $
+        #[arg(long, default_value_t = 500.0)]
+        lot_usd: f64,
+        /// the coin of the owner's example
+        #[arg(long, default_value = "LYNUSDT")]
+        focus: String,
+        /// the column the coins are ranked by (median over the coin's lots)
+        #[arg(long, default_value = "to_5m")]
+        rank_col: String,
+        /// a coin enters the ranking with at least this many lots
+        #[arg(long, default_value_t = 5)]
+        min_lots: usize,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 #[derive(Subcommand)]
@@ -486,6 +515,34 @@ fn main() -> Result<()> {
                 volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
             }
             RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
+            RetuneCmd::Liquidity {
+                fills,
+                out,
+                root,
+                bars,
+                lot_usd,
+                focus,
+                rank_col,
+                min_lots,
+                threads,
+            } => {
+                let s = liquidity::run(&liquidity::Args {
+                    fills,
+                    root: root.unwrap_or_else(default_root),
+                    out,
+                    bars,
+                    lot_usd,
+                    focus,
+                    rank_col,
+                    min_lots,
+                    threads,
+                })?;
+                eprintln!(
+                    "liquidity: {} lots, {} coins, {} lots with an unread look-back, the median notional of a lot {:.2} $, {} focus lots",
+                    s.lots, s.coins, s.unread, s.notional_median, s.focus_lots
+                );
+                Ok(())
+            }
         },
         Cmd::Run {
             ctx,
