@@ -16,11 +16,24 @@
 //!
 //! Minutes: on every day that holds an entry or an exit of a coin (any book), the traded $ of each of its 1 440 clock minutes (all prints, both sides): «какой там объём» against our lot.
 //!
+//! The fill print (the critic's F1 - F2, `docs/research/reviews/tk1125-critic-2026-12-21-fill-realism.md`): the engine fills a resting order (a maker entry, a maker exit) on a print of EITHER side at its price, and a taker exit (the MACD exit, the stop) at the first print of either
+//! side (`macd.rs`: «a print of either side fills the exit»). So the print that filled an order may be one that could not trade against it. Per fill: `valid` = a print at the fill's millisecond and price whose aggressor could trade against our order;
+//! `other` = prints are there, all of the other aggressor (a taker exit so priced is at the other side's quote: its price is better than a real fill's by the spread; a resting order so filled had to wait for a valid print); `none` = no print of that
+//! millisecond and price. Counted per book, coin and kind of fill (`fillprint.tsv`), never removed from a book.
+//!
+//! The fillable share of a lot (a MODEL, our reading): `min(1, 1 / participation)` of the lot's larger participation (the market $ at our side and price covers `ours / participation` of the group's orders at that price; the queue ahead is ignored; linear in the share);
+//! the lot's net $ × that share beside the measured net. Two versions: by the maker fills alone (the entry and a maker exit: the hard part) and by all fills. Parts by calendar month of the entry (`months.tsv`): counts and sums, no averages.
+//!
+//! The direction of every bias left (stated, none removed): the queue ahead of our resting order is not counted (a real participation is larger: towards the owner); our own price impact on the next prints is not counted (towards the owner); a taker's depth is counted at
+//! our price or better only (a real taker also takes worse levels, so its participation is overstated: towards the owner), while a taker exit whose fill print is `other` is priced better than a real fill by the spread (towards the book, in $; the depth at the real price is unmeasured);
+//! the 1m / 5m windows hold prints from before our order existed (towards the book); the engine fills a resting order on an `other` print, the measure counts only prints that could trade, so such a fill shows 0 matching $ in its own millisecond.
+//!
 //! The input is `fills.tsv` of `alpha-wickentry retune run --dump-fills`; the tape is the engine's (`wickwalk::tape`, the accessor `slice_usd_bm`). The output: `lots.tsv` (every lot, every window), `coins.tsv` (per book and coin),
-//! `books.tsv` (per book), `minutes.tsv` (per coin), `tables.md`, `summary.json`. Python computes none of it (В-339).
+//! `fillprint.tsv` (per book, coin and kind of fill), `months.tsv` (per book, coin and month), `minutes.tsv` (per coin), `tables.md`, `summary.json`. Python computes none of it (В-339).
 
 use super::liquidity::quantile;
 use super::retune::volcut::fmt_g;
+use crate::wickwalk::calmonth::civil_from_days;
 use crate::wickwalk::num::{f64_from_usize, i64_from_f64};
 use crate::wickwalk::tape::{extend_last_day_to_month, CoinTape, DAY_MS};
 use anyhow::{anyhow, bail, Context, Result};
@@ -44,6 +57,8 @@ const SPAN: (i64, i64) = (-150_000, 150_000);
 pub const BARS: [f64; 3] = [1.0, 0.25, 0.1];
 const MINUTE_MS: i64 = 60_000;
 const MINUTES: usize = 1_440;
+/// `how` of a lot closed by the end of the tape: a mark at the last print, not a fill.
+pub const HOW_END_OF_TAPE: u8 = 3;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the lots and their fills
@@ -166,6 +181,66 @@ pub fn market(ev: &Ev, t: &[i64], pe8: &[i64], usd: &[f64], bm: &[bool]) -> ([f6
         }
     }
     (pob, all)
+}
+
+/// What the print of a fill was to the order it filled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FillPrint {
+    /// a print at the fill's millisecond and price whose aggressor could trade against our order
+    Valid,
+    /// prints at that millisecond and price, all of the other aggressor
+    Other,
+    /// no print at that millisecond and price
+    Missing,
+}
+
+impl FillPrint {
+    /// The word of the tables.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Valid => "valid",
+            Self::Other => "other",
+            Self::Missing => "none",
+        }
+    }
+}
+
+/// The class of the print that filled `ev`: among the prints of its own millisecond at exactly its price, one that could trade against it (`Valid`), only others (`Other`), none (`Missing`).
+/// `t, pe8, bm` are any superset of that millisecond's prints, `t` sorted.
+#[must_use]
+pub fn fill_print(ev: &Ev, t: &[i64], pe8: &[i64], bm: &[bool]) -> FillPrint {
+    let i = t.partition_point(|&x| x < ev.t);
+    let j = t.partition_point(|&x| x < ev.t + 1);
+    let mut seen = false;
+    for (&pk, &bk) in pe8
+        .get(i..j)
+        .unwrap_or(&[])
+        .iter()
+        .zip(bm.get(i..j).unwrap_or(&[]))
+    {
+        if pk == ev.pe8 {
+            if matches(ev, pk, bk) {
+                return FillPrint::Valid;
+            }
+            seen = true;
+        }
+    }
+    if seen {
+        FillPrint::Other
+    } else {
+        FillPrint::Missing
+    }
+}
+
+/// The share of a lot's notional the prints could fill (a model): 1 / participation, at most 1; 0 when the market is 0 (+inf), 1 for an unread window (NaN).
+#[must_use]
+pub fn fill_share(part: f64) -> f64 {
+    if part.is_nan() || part <= 1.0 {
+        1.0
+    } else {
+        1.0 / part
+    }
 }
 
 /// Ours $ of every event in every window: for event `f`, the notional of the events `g` of `f`'s group (the same book, coin, side and role) with `g.t` in `f`'s window and `g`'s price `f`'s or deeper.
@@ -308,6 +383,7 @@ pub fn read_fills(path: &Path, books: &[(String, String)]) -> Result<Vec<Lot>> {
 struct EvMkt {
     pob: [f64; NW],
     all: [f64; NW],
+    fp: FillPrint,
     read: bool,
 }
 
@@ -317,6 +393,8 @@ pub struct Minutes {
     pub days: usize,
     pub days_read: usize,
     pub per_min: Vec<f64>,
+    /// the traded $ of every UTC day that holds a fill of the coin and of the day before it (epoch day -> $, all prints; NaN when the day is not in the tape)
+    pub day_usd: BTreeMap<i64, f64>,
 }
 
 /// Every event's market (aligned with `evs`) and every coin's minutes, one worker per coin at a time.
@@ -363,6 +441,7 @@ fn measure(
                             EvMkt {
                                 pob,
                                 all,
+                                fp: fill_print(e, &s.t, &s.pe8, b),
                                 read: s.ok,
                             },
                         ));
@@ -379,9 +458,19 @@ fn measure(
                     ..Minutes::default()
                 };
                 let mut tape = CoinTape::new(root, coin);
-                for d in days {
+                // the trade days and the day before each (the turnover known before an entry)
+                let walk: BTreeSet<i64> = days.iter().flat_map(|&d| [d - 1, d]).collect();
+                for d in walk {
                     let (s, u) = tape.slice_usd(d * DAY_MS, d * DAY_MS + DAY_MS, d * DAY_MS);
-                    if s.ok {
+                    m.day_usd.insert(
+                        d,
+                        if s.ok {
+                            u.iter().sum::<f64>()
+                        } else {
+                            f64::NAN
+                        },
+                    );
+                    if s.ok && days.contains(&d) {
                         m.days_read += 1;
                         m.per_min.extend(minute_bins(&s.t, &u, d * DAY_MS));
                     }
@@ -426,6 +515,12 @@ pub struct Row {
     pub part: [f64; NW],
     /// the same over the maker fills only (the entry and a maker exit): the prints are the only way such an order fills, so over 100 % the modelled fill did not happen in full (the queue ahead of us is not counted either)
     pub part_mk: [f64; NW],
+    /// the class of the print that filled the entry / the exit (`None`: an unread window, or a netted exit)
+    pub fp_in: Option<FillPrint>,
+    pub fp_out: Option<FillPrint>,
+    /// the fillable share of the lot per window (a model): `fill_share` of `part` / of `part_mk`
+    pub share: [f64; NW],
+    pub share_mk: [f64; NW],
     pub read: bool,
 }
 
@@ -447,6 +542,10 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
             part_out: nan,
             part: nan,
             part_mk: nan,
+            fp_in: None,
+            fp_out: None,
+            share: [1.0; NW],
+            share_mk: [1.0; NW],
             read: true,
         })
         .collect();
@@ -461,18 +560,21 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
             *p = ratio(x, y);
         }
         r.read &= m.read;
+        let fp = m.read.then_some(m.fp);
         if e.exit {
             r.usd_out = e.usd;
             r.ours_out = *o;
             r.mkt_out = pob;
             r.all_out = all;
             r.part_out = part;
+            r.fp_out = fp;
         } else {
             r.usd_in = e.usd;
             r.ours_in = *o;
             r.mkt_in = pob;
             r.all_in = all;
             r.part_in = part;
+            r.fp_in = fp;
         }
     }
     for r in &mut rows {
@@ -486,6 +588,15 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
         {
             *p = a.max(b);
             *q = if mk_out { a.max(b) } else { a };
+        }
+        for ((s, sm), (&p, &q)) in r
+            .share
+            .iter_mut()
+            .zip(r.share_mk.iter_mut())
+            .zip(r.part.iter().zip(&r.part_mk))
+        {
+            *s = fill_share(p);
+            *sm = fill_share(q);
         }
     }
     rows
@@ -533,6 +644,12 @@ pub struct CoinRow {
     /// the lots over 100 % by their maker fills only, and their net $
     pub n_over100_mk: [usize; NW],
     pub net_over100_mk: [f64; NW],
+    /// the net $ scaled to the fillable share, per window (a MODEL, our reading: each lot's net × its share; the measured `net` beside it): by all fills / by the maker fills alone
+    pub net_scaled: [f64; NW],
+    pub net_scaled_mk: [f64; NW],
+    /// the lots closed by the end of the tape (`how` 3): a mark at the last print, not a fill; their count and net $
+    pub n_mark: usize,
+    pub net_mark: f64,
     pub med_in_fill: f64,
     pub med_out_fill: f64,
     pub mkt_in_fill_med: f64,
@@ -541,7 +658,8 @@ pub struct CoinRow {
     pub unread: usize,
 }
 
-fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row]) -> CoinRow {
+#[must_use]
+pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row]) -> CoinRow {
     let ls: Vec<&Lot> = idx.iter().filter_map(|&i| lots.get(i)).collect();
     let rs: Vec<&Row> = idx.iter().filter_map(|&i| rows.get(i)).collect();
     let net: f64 = ls.iter().map(|l| l.net_usd).sum();
@@ -557,6 +675,13 @@ fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row]) -
     let mut n_over100 = [0usize; NW];
     let mut net_over100_mk = [0.0; NW];
     let mut n_over100_mk = [0usize; NW];
+    let mut net_scaled = [0.0; NW];
+    let mut net_scaled_mk = [0.0; NW];
+    let marks: Vec<f64> = ls
+        .iter()
+        .filter(|l| l.how == HOW_END_OF_TAPE)
+        .map(|l| l.net_usd)
+        .collect();
     for w in 0..NW {
         let v = sorted_known(
             rs.iter()
@@ -590,6 +715,12 @@ fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row]) -
                     *x += 1;
                 }
             }
+            if let Some(x) = net_scaled.get_mut(w) {
+                *x += l.net_usd * at(&r.share, w);
+            }
+            if let Some(x) = net_scaled_mk.get_mut(w) {
+                *x += l.net_usd * at(&r.share_mk, w);
+            }
         }
     }
     let med_of = |f: &dyn Fn(&Row) -> f64| quantile(&sorted_known(rs.iter().map(|r| f(r))), 0.5);
@@ -607,6 +738,10 @@ fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row]) -
         n_over100,
         n_over100_mk,
         net_over100_mk,
+        net_scaled,
+        net_scaled_mk,
+        n_mark: marks.len(),
+        net_mark: marks.iter().sum(),
         med_in_fill: med_of(&|r| at(&r.part_in, 1)),
         med_out_fill: med_of(&|r| at(&r.part_out, 1)),
         mkt_in_fill_med: med_of(&|r| at(&r.mkt_in, 1)),
@@ -662,7 +797,11 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
             "\tpart_med_{w}\tpart_max_{w}\tshare_gt100_{w}\tshare_gt25_{w}\tshare_gt10_{w}\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}"
         );
     }
-    s.push_str("\tpart_in_fill_med\tpart_out_fill_med\tmkt_in_fill_med_usd\tmkt_out_fill_med_usd\tall_in_1m_med_usd\tunread_lots\n");
+    s.push_str("\tpart_in_fill_med\tpart_out_fill_med\tmkt_in_fill_med_usd\tmkt_out_fill_med_usd\tall_in_1m_med_usd\tunread_lots");
+    for (w, _, _) in WIN {
+        let _ = write!(s, "\tnet_scaled_{w}\tnet_scaled_maker_{w}");
+    }
+    s.push_str("\tn_end_of_tape_mark\tnet_end_of_tape_mark\n");
     for r in cr {
         let _ = write!(
             s,
@@ -690,7 +829,7 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
                 fnum(at(&r.net_over100_mk, w))
             );
         }
-        let _ = writeln!(
+        let _ = write!(
             s,
             "\t{}\t{}\t{}\t{}\t{}\t{}",
             fnum(r.med_in_fill),
@@ -700,6 +839,182 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
             fnum(r.all_in_1m_med),
             r.unread
         );
+        for w in 0..NW {
+            let _ = write!(
+                s,
+                "\t{}\t{}",
+                fnum(at(&r.net_scaled, w)),
+                fnum(at(&r.net_scaled_mk, w))
+            );
+        }
+        let _ = writeln!(s, "\t{}\t{}", r.n_mark, fnum(r.net_mark));
+    }
+    s
+}
+
+/// One row of `fillprint.tsv`: the fills of one kind in a book and coin (`all`) by the class of the print that filled them.
+#[derive(Clone, Debug)]
+pub struct FpRow {
+    pub book: String,
+    pub coin: String,
+    /// `entry`, or `exit how N maker|taker`
+    pub kind: String,
+    pub n: usize,
+    pub valid: usize,
+    pub other: usize,
+    pub missing: usize,
+    pub unread: usize,
+    /// the fills with 0 matching $ in their own millisecond (any price of ours or better)
+    pub ms0: usize,
+}
+
+/// The fills of every lot by class of fill print: per book, coin (and `all`) and kind.
+#[must_use]
+pub fn fp_rows(lots: &[Lot], rows: &[Row]) -> Vec<FpRow> {
+    let mut m: BTreeMap<(String, String, String), FpRow> = BTreeMap::new();
+    for (l, r) in lots.iter().zip(rows) {
+        let mut put = |kind: String, fp: Option<FillPrint>, ms: f64| {
+            for coin in [l.coin.as_str(), "all"] {
+                let e = m
+                    .entry((l.book.clone(), coin.to_string(), kind.clone()))
+                    .or_insert_with(|| FpRow {
+                        book: l.book.clone(),
+                        coin: coin.to_string(),
+                        kind: kind.clone(),
+                        n: 0,
+                        valid: 0,
+                        other: 0,
+                        missing: 0,
+                        unread: 0,
+                        ms0: 0,
+                    });
+                e.n += 1;
+                match fp {
+                    Some(FillPrint::Valid) => e.valid += 1,
+                    Some(FillPrint::Other) => e.other += 1,
+                    Some(FillPrint::Missing) => e.missing += 1,
+                    None => e.unread += 1,
+                }
+                if ms <= 0.0 {
+                    e.ms0 += 1;
+                }
+            }
+        };
+        put("entry".to_string(), r.fp_in, at(&r.mkt_in, 0));
+        if let Some(maker) = r.exit_maker {
+            let role = if maker { "maker" } else { "taker" };
+            put(
+                format!("exit how {} {role}", l.how),
+                r.fp_out,
+                at(&r.mkt_out, 0),
+            );
+        }
+    }
+    m.into_values().collect()
+}
+
+fn fp_tsv(fr: &[FpRow]) -> String {
+    let mut s =
+        String::from("book\tcoin\tkind\tfills\tvalid\tother\tnone\tunread\tms_zero_matching_usd\n");
+    for r in fr {
+        let _ = writeln!(
+            s,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            r.book, r.coin, r.kind, r.n, r.valid, r.other, r.missing, r.unread, r.ms0
+        );
+    }
+    s
+}
+
+/// The calendar month (UTC, `YYYY-MM`) of an epoch ms.
+#[must_use]
+pub fn month_of(ms: i64) -> String {
+    let (y, m, _) = civil_from_days(ms.div_euclid(DAY_MS));
+    format!("{y:04}-{m:02}")
+}
+
+/// One row of `months.tsv`: a book and coin (`all`) in the calendar month of the entry.
+#[derive(Clone, Debug)]
+pub struct MonthRow {
+    pub month: String,
+    pub row: CoinRow,
+}
+
+/// The parts by month of every book: `all` and each focus coin, the months that hold a lot of it.
+fn month_rows(
+    lots: &[Lot],
+    rows: &[Row],
+    books: &[(String, String)],
+    focus: &[String],
+) -> Vec<MonthRow> {
+    let mut out = Vec::new();
+    for (_, book) in books {
+        let mut coins: Vec<&str> = vec!["all"];
+        coins.extend(focus.iter().map(String::as_str));
+        for coin in coins {
+            let mine: Vec<usize> = lots
+                .iter()
+                .enumerate()
+                .filter(|(_, l)| &l.book == book && (coin == "all" || l.coin == coin))
+                .map(|(i, _)| i)
+                .collect();
+            let months: BTreeSet<String> = mine
+                .iter()
+                .filter_map(|&i| lots.get(i))
+                .map(|l| month_of(l.t_in))
+                .collect();
+            for month in months {
+                let idx: Vec<usize> = mine
+                    .iter()
+                    .copied()
+                    .filter(|&i| lots.get(i).is_some_and(|l| month_of(l.t_in) == month))
+                    .collect();
+                out.push(MonthRow {
+                    month,
+                    row: coin_row(book, coin, &idx, lots, rows),
+                });
+            }
+        }
+    }
+    out
+}
+
+fn months_tsv(mr: &[MonthRow]) -> String {
+    let mut s =
+        String::from("book\tcoin\tmonth\tlots\tnet_usd\tn_end_of_tape_mark\tnet_end_of_tape_mark");
+    for (w, _, _) in WIN.iter().skip(1) {
+        let _ = write!(
+            s,
+            "\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}\tnet_scaled_{w}\tnet_scaled_maker_{w}"
+        );
+    }
+    s.push('\n');
+    for m in mr {
+        let r = &m.row;
+        let _ = write!(
+            s,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            r.book,
+            r.coin,
+            m.month,
+            r.lots,
+            fnum(r.net),
+            r.n_mark,
+            fnum(r.net_mark)
+        );
+        for w in 1..NW {
+            let _ = write!(
+                s,
+                "\t{}\t{}\t{}\t{}\t{}\t{}",
+                r.n_over100.get(w).copied().unwrap_or(0),
+                fnum(at(&r.net_over100, w)),
+                r.n_over100_mk.get(w).copied().unwrap_or(0),
+                fnum(at(&r.net_over100_mk, w)),
+                fnum(at(&r.net_scaled, w)),
+                fnum(at(&r.net_scaled_mk, w))
+            );
+        }
+        s.push('\n');
     }
     s
 }
@@ -716,6 +1031,12 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
         }
     }
     for k in ["part", "part_maker"] {
+        for (w, _, _) in WIN {
+            let _ = write!(s, "\t{k}_{w}");
+        }
+    }
+    s.push_str("\tfp_in\tfp_out");
+    for k in ["share", "share_maker"] {
         for (w, _, _) in WIN {
             let _ = write!(s, "\t{k}_{w}");
         }
@@ -764,7 +1085,90 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
                 let _ = write!(s, "\t{}", fnum(*x));
             }
         }
+        let _ = write!(s, "\t{}\t{}", fp_name(r.fp_in), fp_name(r.fp_out));
+        for v in [&r.share, &r.share_mk] {
+            for x in v {
+                let _ = write!(s, "\t{}", fnum(*x));
+            }
+        }
         s.push('\n');
+    }
+    s
+}
+
+/// The word of a fill print's class; `-` for an unread window or a netted exit.
+fn fp_name(fp: Option<FillPrint>) -> &'static str {
+    fp.map_or("-", FillPrint::name)
+}
+
+/// `liquidity-lots.tsv`: every lot of every book and coin with what a liquidity bar needs (the turbo-critic's input, owner 21.12: «пусть супер критик перепридумает порог по ликвидности»): the lot, its side and roles,
+/// participation at the entry and the exit in the fill second and the minute, the net $, and the coin's traded $ of the UTC day before the entry (known before it; NaN when that day is not in the tape).
+fn liquidity_tsv(lots: &[Lot], rows: &[Row], mins: &BTreeMap<String, Minutes>) -> String {
+    let mut s = String::from(
+        "book\tcoin\tjob\tpos\tlot\tt_in_ms\tutc_date\tside\tlot_usd\tentry_role\thow\texit_role\texit_usd\tnet_usd\tend_of_tape_mark\t\
+ours_in_fill\tmkt_in_fill\tpart_in_fill\tours_in_1m\tmkt_in_1m\tpart_in_1m\tours_out_fill\tmkt_out_fill\tpart_out_fill\tours_out_1m\tmkt_out_1m\tpart_out_1m\t\
+part_fill\tpart_1m\tpart_maker_fill\tpart_maker_1m\tshare_maker_fill\tshare_maker_1m\tfp_in\tfp_out\tprior_day_usd\tprior_day_usd_per_min\n",
+    );
+    for (l, r) in lots.iter().zip(rows) {
+        let day = l.t_in.div_euclid(DAY_MS);
+        let (y, mo, d) = civil_from_days(day);
+        let prior = mins
+            .get(&l.coin)
+            .and_then(|m| m.day_usd.get(&(day - 1)))
+            .copied()
+            .unwrap_or(f64::NAN);
+        let role = match r.exit_maker {
+            Some(true) => "maker",
+            Some(false) => "taker",
+            None => "netted",
+        };
+        let _ = write!(
+            s,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{y:04}-{mo:02}-{d:02}\t{}\t{}\tmaker\t{}\t{}\t{}\t{}\t{}",
+            l.book,
+            l.coin,
+            l.job,
+            l.pos,
+            l.lot,
+            l.t_in,
+            if l.sd > 0 { "long" } else { "short" },
+            fnum(r.usd_in),
+            l.how,
+            role,
+            fnum(r.usd_out),
+            fnum(l.net_usd),
+            u8::from(l.how == HOW_END_OF_TAPE)
+        );
+        for (a, w) in [
+            (&r.ours_in, 1),
+            (&r.mkt_in, 1),
+            (&r.part_in, 1),
+            (&r.ours_in, 2),
+            (&r.mkt_in, 2),
+            (&r.part_in, 2),
+            (&r.ours_out, 1),
+            (&r.mkt_out, 1),
+            (&r.part_out, 1),
+            (&r.ours_out, 2),
+            (&r.mkt_out, 2),
+            (&r.part_out, 2),
+            (&r.part, 1),
+            (&r.part, 2),
+            (&r.part_mk, 1),
+            (&r.part_mk, 2),
+            (&r.share_mk, 1),
+            (&r.share_mk, 2),
+        ] {
+            let _ = write!(s, "\t{}", fnum(at(a, w)));
+        }
+        let _ = writeln!(
+            s,
+            "\t{}\t{}\t{}\t{}",
+            fp_name(r.fp_in),
+            fp_name(r.fp_out),
+            fnum(prior),
+            fnum(prior / f64_from_usize(MINUTES))
+        );
     }
     s
 }
@@ -874,25 +1278,42 @@ fn usd(x: f64) -> String {
     }
 }
 
-#[allow(clippy::too_many_lines)]
-fn tables_md(
-    lots: &[Lot],
-    rows: &[Row],
-    cr: &[CoinRow],
-    mr: &[MinRow],
-    books: &[(String, String)],
-    focus: &[String],
+/// What `tables.md` is made of.
+#[derive(Clone, Copy)]
+struct Tables<'a> {
+    lots: &'a [Lot],
+    rows: &'a [Row],
+    cr: &'a [CoinRow],
+    mr: &'a [MinRow],
+    fr: &'a [FpRow],
+    mo: &'a [MonthRow],
+    books: &'a [(String, String)],
+    focus: &'a [String],
     top: usize,
-) -> String {
+}
+
+#[allow(clippy::too_many_lines)]
+fn tables_md(t: &Tables) -> String {
+    let Tables {
+        lots,
+        rows,
+        cr,
+        mr,
+        fr,
+        mo,
+        books,
+        focus,
+        top,
+    } = *t;
     let mut s = String::new();
-    let head = "| book | coin | lots | net $ | max win $ | max loss $ | fill: median | fill: max | fill > 100 % | > 25 % | > 10 % | fill > 100 % by maker fills | 1m: median | 1m > 100 % | 5m: median | 5m > 100 % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+    let head = "| book | coin | lots | net $ | max win $ | max loss $ | fill: median | fill: max | fill > 100 % | > 25 % | > 10 % | fill > 100 % by maker fills | 1m: median | 1m > 100 % | 5m: median | 5m > 100 % | net scaled to the fillable share, fill s (model) | same, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
     let line = |s: &mut String, r: &CoinRow| {
         let [f0, f1, f2] = r.over.get(1).copied().unwrap_or([f64::NAN; 3]);
         let [m1, _, _] = r.over.get(2).copied().unwrap_or([f64::NAN; 3]);
         let [m5, _, _] = r.over.get(3).copied().unwrap_or([f64::NAN; 3]);
         let _ = writeln!(
             s,
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
             r.book,
             r.coin,
             r.lots,
@@ -913,6 +1334,8 @@ fn tables_md(
             pct(m1),
             pct(at(&r.med, 3)),
             pct(m5),
+            usd(at(&r.net_scaled_mk, 1)),
+            usd(at(&r.net_scaled_mk, 2)),
         );
     };
     s.push_str("## The focus coins in every book (participation = ours / market $ at our side and price or better)\n\n");
@@ -943,22 +1366,85 @@ fn tables_md(
             line(&mut s, r);
         }
     }
-    s.push_str("\n## The lots over 100 % per book (net $ of those lots); `maker` = by the entry and a maker exit only (a taker exit's depth is not in the prints)\n\n| book | lots | net $ | fill > 100 %: lots | their net $ | maker: lots | their net $ | 1m > 100 %: lots | their net $ | maker: lots | their net $ | 5m > 100 %: lots | their net $ | maker: lots | their net $ | unread lots |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("\n## Per book (no sum over the books: they are alternatives): the lots over 100 % of the market $ at our side and price or better, their net $ and their share of the book's net; `maker` = by the entry and a maker exit alone (the hard part)\n\n");
+    s.push_str("| book | lots | net $ | end-of-tape marks (`how` 3, a mark, not a fill): lots | their net $ |");
+    for (w, _, _) in WIN.iter().skip(1) {
+        let _ = write!(
+            s,
+            " {w} > 100 %: lots | their net $ | share of book net | maker: lots | their net $ | share of book net |"
+        );
+    }
+    s.push_str(" unread lots |\n|---|---|---|---|---|");
+    for _ in 1..NW {
+        s.push_str("---|---|---|---|---|---|");
+    }
+    s.push_str("---|\n");
     for r in cr.iter().filter(|r| r.coin == "all") {
-        let _ = write!(s, "| {} | {} | {} |", r.book, r.lots, usd(r.net));
+        let _ = write!(
+            s,
+            "| {} | {} | {} | {} | {} |",
+            r.book,
+            r.lots,
+            usd(r.net),
+            r.n_mark,
+            usd(r.net_mark)
+        );
         for w in 1..NW {
             let _ = write!(
                 s,
-                " {} | {} | {} | {} |",
+                " {} | {} | {} | {} | {} | {} |",
                 r.n_over100.get(w).copied().unwrap_or(0),
                 usd(at(&r.net_over100, w)),
+                pct(at(&r.net_over100, w) / r.net),
                 r.n_over100_mk.get(w).copied().unwrap_or(0),
-                usd(at(&r.net_over100_mk, w))
+                usd(at(&r.net_over100_mk, w)),
+                pct(at(&r.net_over100_mk, w) / r.net)
             );
         }
         let _ = writeln!(s, " {} |", r.unread);
     }
-    s.push_str("\n## The biggest win and the biggest loss lot of the focus coins in every book: our $ and the market's $ (our side, our price or better)\n\n| book | coin | lot (job / pos / lot) | net $ | exit | our entry $ in the fill s (all our lots) | market $ fill s | market $ 1m | all prints $ 1m | our exit $ in the fill s | market $ fill s | market $ 1m | all prints $ 1m | participation fill / 1m |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("\n## What filled each fill: the class of the print at the fill's millisecond and price (`valid` = its aggressor could trade against our order; `other` = only the other side printed there: a taker exit so priced is at the other side's quote, a resting order so filled had to wait; `none` = no print at that millisecond and price); `0 matching $` = no matching print at our price or better in the fill's own millisecond\n\n| book | coin | kind | fills | valid | other | none | other % | 0 matching $ in the ms |\n|---|---|---|---|---|---|---|---|---|\n");
+    for (_, book) in books {
+        for coin in std::iter::once(&"all".to_string()).chain(focus.iter()) {
+            for x in fr.iter().filter(|x| &x.book == book && &x.coin == coin) {
+                let _ = writeln!(
+                    s,
+                    "| {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+                    x.book,
+                    x.coin,
+                    x.kind,
+                    x.n,
+                    x.valid,
+                    x.other,
+                    x.missing,
+                    pct(f64_from_usize(x.other) / f64_from_usize(x.n)),
+                    x.ms0
+                );
+            }
+        }
+    }
+    s.push_str("\n## Parts by calendar month of the entry (UTC): counts and sums, no averages; `maker` = by the maker fills alone; scaled = the net × the fillable share (model, maker fills)\n\n| book | coin | month | lots | net $ | marks (`how` 3): lots | net $ | fill s > 100 % maker: lots | their net $ | scaled net, fill s (model) | 1m > 100 % maker: lots | their net $ | scaled net, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    for m in mo {
+        let r = &m.row;
+        let _ = writeln!(
+            s,
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            r.book,
+            r.coin,
+            m.month,
+            r.lots,
+            usd(r.net),
+            r.n_mark,
+            usd(r.net_mark),
+            r.n_over100_mk.get(1).copied().unwrap_or(0),
+            usd(at(&r.net_over100_mk, 1)),
+            usd(at(&r.net_scaled_mk, 1)),
+            r.n_over100_mk.get(2).copied().unwrap_or(0),
+            usd(at(&r.net_over100_mk, 2)),
+            usd(at(&r.net_scaled_mk, 2))
+        );
+    }
+    s.push_str("\n## The biggest win and the biggest loss lot of the focus coins in every book: our $ and the market's $ (our side, our price or better); an exit `3` is the end of the tape: a mark at the last print, not a fill\n\n| book | coin | lot (job / pos / lot) | net $ | exit | our entry $ in the fill s (all our lots) | market $ fill s | market $ 1m | all prints $ 1m | our exit $ in the fill s | market $ fill s | market $ 1m | all prints $ 1m | participation fill / 1m | print class entry / exit |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for f in focus {
         for (_, book) in books {
             let mine: Vec<usize> = lots
@@ -985,9 +1471,14 @@ fn tables_md(
                     Some(false) => "taker",
                     None => "netted",
                 };
+                let mark = if l.how == HOW_END_OF_TAPE {
+                    " (mark)"
+                } else {
+                    ""
+                };
                 let _ = writeln!(
                     s,
-                    "| {} | {} | {} / {} / {} | {} | {} {} | {} | {} | {} | {} | {} | {} | {} | {} | {} / {} |",
+                    "| {} | {} | {} / {} / {} | {} | {} {}{} | {} | {} | {} | {} | {} | {} | {} | {} | {} / {} | {} / {} |",
                     l.book,
                     l.coin,
                     l.job,
@@ -996,6 +1487,7 @@ fn tables_md(
                     usd(l.net_usd),
                     l.how,
                     role,
+                    mark,
                     usd(at(&r.ours_in, 1)),
                     usd(at(&r.mkt_in, 1)),
                     usd(at(&r.mkt_in, 2)),
@@ -1005,7 +1497,9 @@ fn tables_md(
                     usd(at(&r.mkt_out, 2)),
                     usd(at(&r.all_out, 2)),
                     pct(at(&r.part, 1)),
-                    pct(at(&r.part, 2))
+                    pct(at(&r.part, 2)),
+                    fp_name(r.fp_in),
+                    fp_name(r.fp_out)
                 );
             }
         }
@@ -1105,9 +1599,27 @@ pub fn run(a: &Args) -> Result<Summary> {
     std::fs::write(a.out.join("coins.tsv"), coins_tsv(&cr))?;
     let mr = min_rows(&lots, &rows, &mins, a.lot_usd);
     std::fs::write(a.out.join("minutes.tsv"), minutes_tsv(&mr))?;
+    let fr = fp_rows(&lots, &rows);
+    std::fs::write(a.out.join("fillprint.tsv"), fp_tsv(&fr))?;
+    let mo = month_rows(&lots, &rows, &a.books, &a.focus);
+    std::fs::write(a.out.join("months.tsv"), months_tsv(&mo))?;
+    std::fs::write(
+        a.out.join("liquidity-lots.tsv"),
+        liquidity_tsv(&lots, &rows, &mins),
+    )?;
     std::fs::write(
         a.out.join("tables.md"),
-        tables_md(&lots, &rows, &cr, &mr, &a.books, &a.focus, a.top),
+        tables_md(&Tables {
+            lots: &lots,
+            rows: &rows,
+            cr: &cr,
+            mr: &mr,
+            fr: &fr,
+            mo: &mo,
+            books: &a.books,
+            focus: &a.focus,
+            top: a.top,
+        }),
     )?;
     let s = Summary {
         lots: lots.len(),

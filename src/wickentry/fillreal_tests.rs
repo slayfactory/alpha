@@ -1,6 +1,8 @@
-//! Tests of the fill realism (TK-1125): which prints can fill which order, the half-open windows, ours by Hall's rule, the ratio, the minute bins, the events of a lot and the fills reader.
+//! Tests of the fill realism (TK-1125): which prints can fill which order, the half-open windows, ours by Hall's rule, the ratio, the minute bins, the events of a lot and the fills reader;
+//! and the critic's fixes: the class of the print that filled an order (a taker exit priced at the other side's print, a resting order filled by a print that could not trade against it), the fillable share, the per-kind counts, the month.
 
 use super::fillreal::*;
+use crate::wickwalk::calmonth::days_from_civil;
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
@@ -179,4 +181,269 @@ fn the_fills_reader_keeps_the_books_only() {
     assert!(close(l[0].p_out, 0.025384));
     assert_eq!(pe8_of(l[0].p_in), 2_585_800);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// The prints of a test tape: `t, pe8, usd, bm`.
+fn tape(p: &[(i64, i64, f64, bool)]) -> (Vec<i64>, Vec<i64>, Vec<f64>, Vec<bool>) {
+    (
+        p.iter().map(|x| x.0).collect(),
+        p.iter().map(|x| x.1).collect(),
+        p.iter().map(|x| x.2).collect(),
+        p.iter().map(|x| x.3).collect(),
+    )
+}
+
+#[test]
+fn a_taker_exit_priced_at_the_other_sides_print_is_classed_other_and_finds_no_depth_at_that_price()
+{
+    // our taker sell at 101 (the MACD exit; the engine filled it on a BUYER's print at the ask 101): it consumes the bids, so the
+    // depth it can use is the prints of sellers (bm) at 101 or better; the sellers printed at the bid 100 only
+    let e = ev(10_000, 101, false, false, 500.0);
+    let (t, pe8, usd, bm) = tape(&[
+        (10_000, 101, 40.0, false),
+        (10_400, 100, 900.0, true),
+        (10_500, 100, 900.0, true),
+    ]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Other);
+    let (pob, all) = market(&e, &t, &pe8, &usd, &bm);
+    assert!(
+        close(pob[0], 0.0),
+        "the fill ms holds no seller at 101 or better: {}",
+        pob[0]
+    );
+    assert!(
+        close(pob[1], 0.0),
+        "the bid prints are below our price: the price is better than the book's: {}",
+        pob[1]
+    );
+    assert!(close(all[1], 1_840.0));
+    // the same exit filled on a seller's print at 101: valid, and that print is its depth
+    let (t, pe8, usd, bm) = tape(&[(10_000, 101, 40.0, true), (10_400, 102, 60.0, true)]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Valid);
+    let (pob, _) = market(&e, &t, &pe8, &usd, &bm);
+    assert!(close(pob[0], 40.0) && close(pob[1], 100.0), "{pob:?}");
+    // a taker buy mirrors: the sellers' print at our price is the other side's
+    let b = ev(10_000, 100, true, false, 500.0);
+    let (t, pe8, _, bm) = tape(&[(10_000, 100, 1.0, true)]);
+    assert_eq!(fill_print(&b, &t, &pe8, &bm), FillPrint::Other);
+}
+
+#[test]
+fn a_resting_order_filled_by_a_print_that_could_not_trade_against_it_counts_no_depth() {
+    // our maker sell at 100 rests on the ask: only a BUYER (not bm) at 100 or higher trades against it. The engine filled it on a seller's print at 100.
+    let e = ev(20_000, 100, false, true, 500.0);
+    let (t, pe8, usd, bm) = tape(&[
+        (20_000, 100, 26.0, true),
+        (20_000, 99, 5.0, false),
+        (20_300, 101, 70.0, false),
+        (20_900, 99, 80.0, false),
+    ]);
+    assert_eq!(
+        fill_print(&e, &t, &pe8, &bm),
+        FillPrint::Other,
+        "a seller at 100 cannot hit our ask"
+    );
+    let (pob, all) = market(&e, &t, &pe8, &usd, &bm);
+    assert!(close(pob[0], 0.0), "0 matching $ in its own ms: {}", pob[0]);
+    assert!(
+        close(pob[1], 70.0),
+        "only the buyer at 101 can fill it: {}",
+        pob[1]
+    );
+    assert!(close(all[1], 181.0));
+    // the same order with a buyer at exactly 100 in its ms: valid
+    let (t, pe8, _, bm) = tape(&[(20_000, 100, 26.0, true), (20_000, 100, 3.0, false)]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Valid);
+    // a maker buy at 100: a seller (bm) at 100 or lower fills it, a buyer at 100 does not
+    let b = ev(20_000, 100, true, true, 500.0);
+    let (t, pe8, _, bm) = tape(&[(20_000, 100, 1.0, false)]);
+    assert_eq!(fill_print(&b, &t, &pe8, &bm), FillPrint::Other);
+    let (t, pe8, _, bm) = tape(&[(20_000, 100, 1.0, true)]);
+    assert_eq!(fill_print(&b, &t, &pe8, &bm), FillPrint::Valid);
+}
+
+#[test]
+fn no_print_at_the_fills_millisecond_and_price_is_none() {
+    let e = ev(30_000, 100, true, true, 500.0);
+    // the same price a millisecond early / late, another price in its ms, an empty tape
+    let (t, pe8, _, bm) = tape(&[
+        (29_999, 100, 1.0, true),
+        (30_000, 99, 1.0, true),
+        (30_001, 100, 1.0, true),
+    ]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Missing);
+    assert_eq!(fill_print(&e, &[], &[], &[]), FillPrint::Missing);
+    assert_eq!(FillPrint::Valid.name(), "valid");
+    assert_eq!(FillPrint::Other.name(), "other");
+    assert_eq!(FillPrint::Missing.name(), "none");
+}
+
+#[test]
+fn the_fillable_share_is_one_over_the_participation_at_most_one() {
+    assert!(close(fill_share(0.0), 1.0));
+    assert!(close(fill_share(0.5), 1.0));
+    assert!(close(fill_share(1.0), 1.0));
+    assert!(close(fill_share(1.17), 1.0 / 1.17));
+    assert!(close(fill_share(4.0), 0.25));
+    assert!(close(fill_share(f64::INFINITY), 0.0));
+    assert!(
+        close(fill_share(f64::NAN), 1.0),
+        "an unread window is not scaled"
+    );
+}
+
+fn lot(book: &str, coin: &str, how: u8, net: f64) -> Lot {
+    Lot {
+        book: book.into(),
+        cell: "0".into(),
+        job: "2026-10".into(),
+        coin: coin.into(),
+        pos: "1".into(),
+        lot: "1".into(),
+        sd: 1,
+        how,
+        t_in: 1_000,
+        p_in: 2.0,
+        t_out: 5_000,
+        p_out: 2.2,
+        net_usd: net,
+        net_bps: net / 500.0 * 1e4,
+    }
+}
+
+/// A row with the participation `part_mk` (maker fills) and `part` (all fills) in every window, the classes of its prints and the matching $ in the fill's ms.
+fn row(
+    part_mk: f64,
+    part: f64,
+    fp: (Option<FillPrint>, Option<FillPrint>),
+    exit_maker: Option<bool>,
+    ms0: (f64, f64),
+) -> Row {
+    let nan = [f64::NAN; NW];
+    Row {
+        usd_in: 500.0,
+        usd_out: 500.0,
+        exit_maker,
+        ours_in: nan,
+        mkt_in: [ms0.0; NW],
+        all_in: nan,
+        ours_out: nan,
+        mkt_out: [ms0.1; NW],
+        all_out: nan,
+        part_in: nan,
+        part_out: nan,
+        part: [part; NW],
+        part_mk: [part_mk; NW],
+        fp_in: fp.0,
+        fp_out: fp.1,
+        share: [fill_share(part); NW],
+        share_mk: [fill_share(part_mk); NW],
+        read: true,
+    }
+}
+
+#[test]
+fn the_fill_print_counts_per_book_coin_and_kind() {
+    use FillPrint::{Missing, Other, Valid};
+    let lots = vec![
+        lot("off", "X", 30, 10.0),
+        lot("off", "X", 0, 20.0),
+        lot("off", "Y", 21, 30.0),
+        lot("stop", "X", 4, 40.0),
+    ];
+    let rows = vec![
+        row(
+            0.5,
+            5.0,
+            (Some(Valid), Some(Other)),
+            Some(false),
+            (9.0, 0.0),
+        ),
+        row(0.5, 0.5, (Some(Valid), Some(Valid)), Some(true), (9.0, 9.0)),
+        row(0.5, 0.5, (Some(Other), None), None, (0.0, f64::NAN)),
+        row(
+            0.5,
+            0.5,
+            (None, Some(Missing)),
+            Some(false),
+            (f64::NAN, 9.0),
+        ),
+    ];
+    let fr = fp_rows(&lots, &rows);
+    let get = |b: &str, c: &str, k: &str| {
+        fr.iter()
+            .find(|x| x.book == b && x.coin == c && x.kind == k)
+            .map(|x| (x.n, x.valid, x.other, x.missing, x.unread, x.ms0))
+    };
+    assert_eq!(get("off", "all", "entry"), Some((3, 2, 1, 0, 0, 1)));
+    assert_eq!(get("off", "X", "entry"), Some((2, 2, 0, 0, 0, 0)));
+    assert_eq!(get("off", "Y", "entry"), Some((1, 0, 1, 0, 0, 1)));
+    assert_eq!(
+        get("off", "all", "exit how 30 taker"),
+        Some((1, 0, 1, 0, 0, 1))
+    );
+    assert_eq!(
+        get("off", "all", "exit how 0 maker"),
+        Some((1, 1, 0, 0, 0, 0))
+    );
+    assert_eq!(
+        get("off", "all", "exit how 21 netted"),
+        None,
+        "a netted exit has no fill of its own"
+    );
+    assert_eq!(
+        get("stop", "all", "entry"),
+        Some((1, 0, 0, 0, 1, 0)),
+        "an unread window is counted apart"
+    );
+    assert_eq!(
+        get("stop", "X", "exit how 4 taker"),
+        Some((1, 0, 0, 1, 0, 0))
+    );
+}
+
+#[test]
+fn the_scaled_net_and_the_end_of_tape_mark_per_book_and_coin() {
+    use FillPrint::Valid;
+    let lots = vec![
+        lot("off", "X", 0, 100.0),
+        lot("off", "X", 0, -40.0),
+        lot("off", "X", 3, -103.0),
+        lot("off", "Y", 0, 7.0),
+    ];
+    let v = (Some(Valid), Some(Valid));
+    let rows = vec![
+        row(2.0, 2.0, v, Some(true), (1.0, 1.0)),
+        row(0.5, 0.5, v, Some(true), (1.0, 1.0)),
+        // the end-of-tape mark: its entry is over the market, its (taker) exit is a mark
+        row(f64::INFINITY, f64::INFINITY, v, Some(false), (1.0, 1.0)),
+        row(1.0, 8.0, v, Some(false), (1.0, 1.0)),
+    ];
+    let c = coin_row("off", "X", &[0, 1, 2], &lots, &rows);
+    assert!(close(c.net, -43.0));
+    // by the maker fills: 100 x 0.5 + (-40) x 1 + (-103) x 0
+    assert!(close(c.net_scaled_mk[1], 10.0), "{}", c.net_scaled_mk[1]);
+    assert!(close(c.net_scaled_mk[2], 10.0));
+    assert!(close(c.net_scaled[1], 10.0));
+    assert_eq!(c.n_mark, 1);
+    assert!(close(c.net_mark, -103.0));
+    // by all fills a taker exit also limits the lot: Y's 8 x the market there is 1 / 8 of the lot
+    let y = coin_row("off", "Y", &[3], &lots, &rows);
+    assert!(close(y.net_scaled_mk[1], 7.0));
+    assert!(close(y.net_scaled[1], 7.0 / 8.0));
+    assert_eq!(y.n_mark, 0);
+    // the lots over 100 % and their net: by all fills 2 (100 and -103), by the maker fills the same two
+    assert_eq!(c.n_over100[1], 2);
+    assert!(close(c.net_over100[1], -3.0));
+    assert_eq!(c.n_over100_mk[1], 2);
+}
+
+#[test]
+fn the_month_of_an_entry_is_the_utc_calendar_month() {
+    let day = 86_400_000;
+    let nov1 = days_from_civil(2026, 11, 1) * day;
+    assert_eq!(month_of(nov1 - 1), "2026-10");
+    assert_eq!(month_of(nov1), "2026-11");
+    assert_eq!(month_of(days_from_civil(2026, 12, 18) * day + 5), "2026-12");
+    assert_eq!(month_of(days_from_civil(2026, 10, 1) * day), "2026-10");
 }
