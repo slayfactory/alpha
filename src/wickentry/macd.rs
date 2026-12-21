@@ -300,6 +300,14 @@ struct Scanner {
     /// rule P: armed (the histogram crossed zero into the position's favour at or after the fill's bar); at its signal, the histogram of the bar before the break and of the break bar
     p_arm: bool,
     brk: (f64, f64),
+    /// rule P's readings of ours (per lot): the bar the arming cross closed on, the bars of the favourable run before the break (the arming bar to the bar before the break; 1 = a one-bar «trend»),
+    /// the histogram of the last bar closed before the fill's bar in the position's favour (1 / 0; NaN unknown or no rule P), whether the break bar had no print of its own
+    arm_gb: i64,
+    nrun: f64,
+    entry_fav: f64,
+    brk_silent: bool,
+    /// the bar being decided had no print (a silent bar: the close is carried); the forming bar of the intrabar reading always has one
+    bar_silent: bool,
     /// the close of the fill's bar (the first-lower-close baseline)
     c0: f64,
     /// the close of the bar that gave the signal
@@ -325,6 +333,11 @@ impl Scanner {
             t_fav: false,
             p_arm: false,
             brk: (f64::NAN, f64::NAN),
+            arm_gb: i64::MIN,
+            nrun: f64::NAN,
+            entry_fav: f64::NAN,
+            brk_silent: false,
+            bar_silent: false,
             c0: f64::NAN,
             sig_close: f64::NAN,
             bars: 0,
@@ -353,12 +366,17 @@ impl Scanner {
         let prev = self.prev_h;
         self.prev_h = h;
         if gb < self.b0 {
+            // the last bar closed before the fill's bar: the colour the lot is entered in (rule P waits for a NEW cross when it is the favourable one)
+            if gb + 1 == self.b0 && self.cfg.rule & RULE_P != 0 && h.is_finite() {
+                self.entry_fav = f64::from(u8::from(self.sd * h > 0.0));
+            }
             return (h, prev);
         }
         // P: the cross into the position's favour (a closed bar only: the forming bar never arms)
         if self.cfg.rule & RULE_P != 0 && !self.p_arm && self.sd * h > 0.0 && self.sd * prev <= 0.0
         {
             self.p_arm = true;
+            self.arm_gb = gb;
         }
         self.bars += 1;
         let s: i8 = if h > 0.0 {
@@ -407,6 +425,7 @@ impl Scanner {
         if gb < self.b0 {
             return None;
         }
+        self.bar_silent = silent;
         self.macd_rules(gb, h, prev, close)
     }
 
@@ -416,6 +435,7 @@ impl Scanner {
             return None;
         }
         let h = self.st.peek(price);
+        self.bar_silent = false;
         self.macd_rules(gb, h, self.prev_h, price)
     }
 
@@ -461,6 +481,8 @@ impl Scanner {
         {
             self.sig_close = price;
             self.brk = (prev, h);
+            self.brk_silent = self.bar_silent;
+            self.nrun = f64_from_i64(gb - self.arm_gb);
             return Some(RULE_P);
         }
         if t_fire {
@@ -506,6 +528,16 @@ pub struct Shape {
     pub brk: f64,
     pub brk_x1: f64,
     pub brk_new: f64,
+    /// the same favourable run in bars (the exit's break bar to the run's last bar read, both included: `brk` / `brk_bars` is the share of its bars that were breaks, bar-free) and in seconds (`brk_s`), the
+    /// breaks of `brk` that fell on a bar without a print (`brk_silent`, the exit's own included) and 1 / 0 the exit's break bar itself had no print (`brk_x_silent`); P exits only, NaN otherwise
+    pub brk_bars: f64,
+    pub brk_s: f64,
+    pub brk_silent: f64,
+    pub brk_x_silent: f64,
+    /// our two readings of the owner's words, per lot of a rule-P cell: `p_entry_fav` 1 / 0 the lot was filled in the favourable colour (the last bar closed before the fill's bar, in the position's favour; P then
+    /// waits for a NEW cross), NaN when unknown; `p_nrun` (P exits only) the bars of the favourable run before the break, the arming bar included (1 = P fired on the 2nd bar: a one-bar «trend»)
+    pub p_entry_fav: f64,
+    pub p_nrun: f64,
 }
 
 impl Shape {
@@ -530,10 +562,16 @@ impl Shape {
         brk: f64::NAN,
         brk_x1: f64::NAN,
         brk_new: f64::NAN,
+        brk_bars: f64::NAN,
+        brk_s: f64::NAN,
+        brk_silent: f64::NAN,
+        brk_x_silent: f64::NAN,
+        p_entry_fav: f64::NAN,
+        p_nrun: f64::NAN,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
-    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new";
+    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\tmx_brk_bars\tmx_brk_s\tmx_brk_silent\tmx_brk_x_silent\tmx_p_entry_fav\tmx_p_nrun";
 
     /// The shape as tab-separated fields (an unknown number is an empty field).
     pub fn tsv(&self, out: &mut String) {
@@ -547,7 +585,7 @@ impl Shape {
         };
         let _ = write!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             self.kind,
             self.bars,
             self.flips,
@@ -568,6 +606,12 @@ impl Shape {
             num(self.brk),
             num(self.brk_x1),
             num(self.brk_new),
+            num(self.brk_bars),
+            num(self.brk_s),
+            num(self.brk_silent),
+            num(self.brk_x_silent),
+            num(self.p_entry_fav),
+            num(self.p_nrun),
         );
     }
 }
@@ -825,15 +869,26 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     if let (RULE_P, Some((gs, kc))) = (kind, fired) {
         // the favourable run after the break, on the same bars (the bars up to the break bar are in the state already; the bars between it and print `kc` repeat the close of print `kc - 1`)
         let mut st = sc.st;
-        let mut lb = Brk::new(sd * sc.brk.0, sd * sc.brk.1);
+        let mut lb = Brk::new(sd * sc.brk.0, sd * sc.brk.1, sc.brk_silent);
         if let (false, Some(k0)) = (lb.done, kc.checked_sub(1)) {
-            each_bar(t, p, cfg.off_ms, cfg.bar_ms, k0, last, |gb, close, _, _| {
-                gb > gs && lb.feed(sd * st.push(close))
-            });
+            each_bar(
+                t,
+                p,
+                cfg.off_ms,
+                cfg.bar_ms,
+                k0,
+                last,
+                |gb, close, _, silent| gb > gs && lb.feed(sd * st.push(close), silent),
+            );
         }
         shape.brk = f64::from(lb.n);
         shape.brk_x1 = lb.x1;
         shape.brk_new = lb.newh;
+        shape.brk_bars = f64::from(lb.bars);
+        shape.brk_s = f64::from(lb.bars) * f64_from_i64(cfg.bar_ms) / 1000.0;
+        shape.brk_silent = f64::from(lb.n_sil);
+        shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
+        shape.p_nrun = sc.nrun;
     }
     Some((exit, shape))
 }
@@ -891,6 +946,12 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         brk: f64::NAN,
         brk_x1: f64::NAN,
         brk_new: f64::NAN,
+        brk_bars: f64::NAN,
+        brk_s: f64::NAN,
+        brk_silent: f64::NAN,
+        brk_x_silent: f64::NAN,
+        p_entry_fav: sc.entry_fav,
+        p_nrun: f64::NAN,
     }
 }
 
@@ -900,28 +961,34 @@ struct Brk {
     /// the bar before the exit's break
     hi: f64,
     n: u32,
+    /// the bars of the run so far (the exit's break bar included) and the breaks among them that fell on a bar without a print
+    bars: u32,
+    n_sil: u32,
     x1: f64,
     newh: f64,
     done: bool,
 }
 
 impl Brk {
-    /// `a` the bar before the exit's break, `b` the break bar (`b < a`, `a > 0`).
-    fn new(a: f64, b: f64) -> Brk {
+    /// `a` the bar before the exit's break, `b` the break bar (`b < a`, `a > 0`), `silent` the break bar had no print.
+    fn new(a: f64, b: f64, silent: bool) -> Brk {
         let done = b <= 0.0;
         let v = if done { 0.0 } else { f64::NAN };
         Brk {
             prev: b,
             hi: a,
             n: 1,
+            bars: 1,
+            n_sil: u32::from(silent),
             x1: v,
             newh: v,
             done,
         }
     }
 
-    /// One more bar; true when the run is over (the histogram at <= 0).
-    fn feed(&mut self, u: f64) -> bool {
+    /// One more bar (`silent`: it had no print); true when the run is over (the histogram at <= 0).
+    fn feed(&mut self, u: f64, silent: bool) -> bool {
+        self.bars += 1;
         if self.x1.is_nan() {
             self.x1 = if u > self.hi { 1.0 } else { 0.0 };
         }
@@ -930,6 +997,7 @@ impl Brk {
         }
         if u <= 0.0 {
             self.n += 1;
+            self.n_sil += u32::from(silent);
             self.done = true;
             if self.newh.is_nan() {
                 self.newh = 0.0;
@@ -938,6 +1006,7 @@ impl Brk {
         }
         if u < self.prev {
             self.n += 1;
+            self.n_sil += u32::from(silent);
         }
         self.prev = u;
         false

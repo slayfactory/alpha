@@ -2,6 +2,8 @@
 //! противоположной идет тренд, и когда в противоположной тренд нарушается - то выход»): on hand-made tapes of one print a bar (100-ms and 250-ms bars, a long and its mirror short), P waits for the
 //! histogram to cross zero into the position's favour and exits at the end of the first bar lower than the bar before it, read on an independent histogram; the stored G fires earlier, on the colour
 //! against the position; an entry already in the favourable colour waits for a new cross; the labels of the run after the exit (breaks, a one-bar dip, a new high) against an independent count.
+//! The critic's FIX F1 – F3 (PS-1455 amendment 1): the run's length in bars and seconds (a bar-free break share), a silent bar (no print in it) treated like any bar and its breaks counted apart, the two readings
+//! of ours counted per lot (an entry in the favourable colour, a one-bar «trend»).
 
 use super::macd::{
     bar_end, bar_of, macd_exit, MacdCfg, MacdMode, PosIn, Shape, HOW_MACD, RULE_G, RULE_P,
@@ -137,6 +139,34 @@ fn expect_labels(u: &[f64], k: usize) -> (f64, f64, f64) {
     )
 }
 
+/// The bars of the favourable run from the break bar `k` to its end (the first bar at <= 0, both included; a break bar at <= 0 is a run of one).
+fn expect_run_bars(u: &[f64], k: usize) -> f64 {
+    if u[k] <= 0.0 {
+        return 1.0;
+    }
+    let end = (k + 1..u.len())
+        .find(|&j| u[j] <= 0.0)
+        .unwrap_or(usize::MAX);
+    assert!(end < u.len() - 1, "the run ends inside the tape");
+    f64::from(u32::try_from(end - k + 1).unwrap_or(0))
+}
+
+/// The breaks of that run (the break bar, a bar lower than the one before, the bar at <= 0) that fall on a bar without a print (`quiet`: bar indexes of the tape).
+fn expect_silent_breaks(u: &[f64], k: usize, quiet: &[usize]) -> f64 {
+    let end = if u[k] <= 0.0 {
+        k
+    } else {
+        (k + 1..u.len())
+            .find(|&j| u[j] <= 0.0)
+            .unwrap_or(usize::MAX)
+    };
+    assert!(end < u.len() - 1, "the run ends inside the tape");
+    let n = (k..=end)
+        .filter(|&j| (j == k || u[j] <= 0.0 || u[j] < u[j - 1]) && quiet.contains(&j))
+        .count();
+    f64::from(u32::try_from(n).unwrap_or(0))
+}
+
 /// One position under one rule: the exit, the shape, the independent histogram in the position's favour, the fill's print, the tape.
 struct Got {
     x: Exit,
@@ -235,8 +265,23 @@ fn peak_waits_for_the_cross_then_exits_at_the_first_lower_bar() {
                 "w {w} sd {sd}"
             );
             assert_eq!(s.brk_new, 0.0);
+            // F1: the run in bars and seconds, so the breaks can be read per bar and per second; F2: no bar of a one-print-a-bar tape is silent; F3: the lot was filled on the colour against the
+            // position (the bar before the fill's bar), P fired after the arming bar and the bars of the rise
+            assert_eq!(s.brk_bars, expect_run_bars(&u, fire), "w {w} sd {sd}");
+            assert_eq!(
+                s.brk_s,
+                s.brk_bars * f64::from(u32::try_from(w).unwrap_or(0)) / 1000.0
+            );
+            assert!(s.brk <= s.brk_bars && s.brk >= 1.0);
+            assert_eq!((s.brk_silent, s.brk_x_silent), (0.0, 0.0));
+            assert_eq!(s.p_entry_fav, f64::from(u8::from(u[ie - 1] > 0.0)));
+            assert_eq!(s.p_entry_fav, 0.0);
+            assert_eq!(s.p_nrun, f64::from(u32::try_from(fire - arm).unwrap_or(0)));
+            assert!(s.p_nrun > 1.0, "a rise of several bars before the break");
             // another rule leaves the labels empty
             assert!(sg.brk.is_nan() && sg.brk_x1.is_nan() && sg.brk_new.is_nan());
+            assert!(sg.brk_bars.is_nan() && sg.brk_s.is_nan() && sg.brk_silent.is_nan());
+            assert!(sg.brk_x_silent.is_nan() && sg.p_entry_fav.is_nan() && sg.p_nrun.is_nan());
         }
     }
 }
@@ -265,6 +310,9 @@ fn peak_on_an_entry_in_the_favourable_colour_waits_for_a_new_cross() {
                 (RULE_P, end_of(&t, fire, w)),
                 "w {w} sd {sd}"
             );
+            // F3: this lot was filled in the favourable colour: P waited for the new cross
+            assert_eq!(s.p_entry_fav, 1.0, "w {w} sd {sd}");
+            assert_eq!(s.p_nrun, f64::from(u32::try_from(fire - arm).unwrap_or(0)));
         }
     }
 }
@@ -285,6 +333,149 @@ fn peak_labels_count_the_breaks_of_the_run_after_the_exit() {
                 assert_eq!((s.brk_x1, s.brk_new), want, "w {w} sd {sd}");
                 assert!(s.brk >= 2.0, "more than one break in the run: {}", s.brk);
             }
+        }
+    }
+}
+
+/// The fall, ONE bar up (the histogram crosses zero for one bar), one bar back, then a slow fall: the arming bar is followed by a lower one. `(0.5, -0.4)`: the break bar is at <= 0; `(0.8, -0.3)`: the break bar is
+/// lower but still in favour, the run goes on for some bars.
+fn path_one_bar_trend(up: f64, back: f64) -> Vec<f64> {
+    let mut v = Vec::new();
+    push_n(&mut v, 12, -0.05);
+    push_n(&mut v, 1, up);
+    push_n(&mut v, 1, back);
+    push_n(&mut v, 40, -0.05);
+    v
+}
+
+/// F3: a one-bar «trend» (the first favourable bar followed by a lower one) is counted: P fires on the 2nd bar (`p_nrun` 1), one bar of the run is all it saw.
+#[test]
+fn peak_counts_a_one_bar_trend() {
+    for w in [100i64, 250] {
+        for sd in [1.0f64, -1.0] {
+            for (up, back, green) in [(0.5, -0.4, false), (0.8, -0.3, true)] {
+                let Got { s, u, ie, t, .. } = run(&path_one_bar_trend(up, back), 6, sd, RULE_P, w);
+                let (arm, fire) = expect_p(&u, ie);
+                assert_eq!(
+                    fire,
+                    arm + 1,
+                    "w {w} sd {sd} up {up}: the break follows the arming bar"
+                );
+                assert_eq!(
+                    u[fire] > 0.0,
+                    green,
+                    "the break bar is still in favour: {green}"
+                );
+                assert_eq!((s.kind, s.t_sig), (RULE_P, end_of(&t, fire, w)));
+                assert_eq!((s.p_nrun, s.p_entry_fav), (1.0, 0.0), "w {w} sd {sd}");
+                assert_eq!(s.brk_bars, expect_run_bars(&u, fire));
+                assert_eq!(s.brk_bars > 1.0, green);
+            }
+        }
+    }
+}
+
+/// A tape of one print a bar with the bars `quiet` (tape bar indexes) left without a print: (t, p, the close of every bar with the carried closes, the print of every bar or `usize::MAX`).
+fn gap_tape(w: i64, path: &[f64], quiet: &[usize]) -> (Vec<i64>, Vec<f64>, Vec<f64>, Vec<usize>) {
+    let t0 = (T0 / 1000) * 1000;
+    let (mut t, mut p, mut closes, mut at) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut last = 100.0;
+    for (i, &x) in std::iter::repeat_n(&100.0, LEAD).chain(path).enumerate() {
+        if quiet.contains(&i) {
+            closes.push(last);
+            at.push(usize::MAX);
+        } else {
+            t.push(t0 + i64::try_from(i).unwrap_or(0) * w + 10);
+            p.push(x);
+            closes.push(x);
+            at.push(t.len() - 1);
+            last = x;
+        }
+    }
+    let nb = i64::try_from(closes.len()).unwrap_or(0);
+    t.push(t0 + (nb - 1) * w + 410);
+    p.push(last);
+    (t, p, closes, at)
+}
+
+/// F2: a silent bar (no print in it: the close is carried) is a bar like any other for P. The break on a silent bar is decided at that bar's own end (not at the print that proves it), the label counts it
+/// apart (`brk_x_silent`, `brk_silent`), and the run's other breaks on silent bars are counted the same way against an independent count.
+#[test]
+fn peak_treats_a_silent_bar_like_any_bar_and_counts_its_breaks() {
+    for w in [100i64, 250] {
+        for sd in [1.0f64, -1.0] {
+            let base = run(&path_peak(), 6, sd, RULE_P, w);
+            let (_, fire0) = expect_p(&base.u, base.ie);
+            // control: a print in every bar, nothing silent
+            assert_eq!((base.s.brk_silent, base.s.brk_x_silent), (0.0, 0.0));
+            // the break bar and a later bar of the run have no print
+            let quiet = vec![fire0, fire0 + 1];
+            let mirrored: Vec<f64> = path_peak()
+                .iter()
+                .map(|&x| if sd > 0.0 { x } else { 200.0 - x })
+                .collect();
+            let (t, p, closes, at) = gap_tape(w, &mirrored, &quiet);
+            let ie = at[base.ie];
+            assert!(ie != usize::MAX, "the fill has a print");
+            let u: Vec<f64> = ref_hist(&closes).iter().map(|h| sd * h).collect();
+            let (arm, fire) = expect_p(&u, base.ie);
+            assert_eq!(
+                fire, fire0,
+                "the carried close is lower: the same break bar"
+            );
+            assert!(arm < fire && fire < u.len() - 2);
+            let last = t.len() - 1;
+            let cfg = MacdCfg {
+                mode: MacdMode::Only,
+                rule: RULE_P,
+                bar_ms: w,
+                ..MacdCfg::OFF
+            };
+            let pos = PosIn {
+                t: &t,
+                p: &p,
+                ie,
+                entry_p: p[ie],
+                sd,
+                lat: LAT,
+                tick: TICK,
+                stop: 0.0,
+                arm_t: i64::MIN,
+            };
+            let walked = Some(Exit {
+                kx: last,
+                kt: last,
+                xp: p[last],
+                how: 0,
+                net: 0.0,
+                mfe: 0.0,
+                mae: 0.0,
+            });
+            let (x, s) = macd_exit(&pos, &cfg, walked).expect("a walked position");
+            let t0 = (T0 / 1000) * 1000;
+            let want_t = t0 + (i64::try_from(fire).unwrap_or(0) + 1) * w;
+            assert_eq!((s.kind, s.t_sig), (RULE_P, want_t), "w {w} sd {sd}");
+            // the exit order fills at the first print at or after the decision + the latency: the decision did not wait for that print
+            let m = t
+                .iter()
+                .position(|&v| v >= want_t + LAT)
+                .unwrap_or(usize::MAX);
+            assert_eq!(x.kx, m);
+            assert!(
+                t[m] > want_t,
+                "the proving print came after the silent bar's end"
+            );
+            assert_eq!(s.brk_x_silent, 1.0, "w {w} sd {sd}");
+            let want = expect_silent_breaks(&u, fire, &quiet);
+            assert!(want >= 1.0);
+            assert_eq!(s.brk_silent, want, "w {w} sd {sd}");
+            assert_eq!(
+                (s.brk, s.brk_x1, s.brk_new),
+                expect_labels(&u, fire),
+                "w {w} sd {sd}"
+            );
+            assert_eq!(s.brk_bars, expect_run_bars(&u, fire));
+            assert_eq!(s.p_nrun, f64::from(u32::try_from(fire - arm).unwrap_or(0)));
         }
     }
 }
