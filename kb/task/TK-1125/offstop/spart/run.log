@@ -1,0 +1,13 @@
+bin=/data/tk1125/retune-macd/bin/alpha-wickentry-spart.be8a796f md5=be8a796f start=2026-12-21T19:33:27Z
+coin-out set: 132 coins (LYNUSDT out; all coins: 133)
+spart H-J-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop-spart/offstop-tables
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop-spart/offstop-tables-outside
+done 2026-12-21T19:48:19Z
