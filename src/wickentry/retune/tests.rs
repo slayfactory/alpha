@@ -4,7 +4,7 @@ use super::axes::{
     control_cells, control_levels, profile_cells, stage1_cells, Axes, Centre, B0, E1, E2, E4,
     N_AXES,
 };
-use super::axes::{read_centre, write_cells, E11, E12, E3, E9, K1, K2};
+use super::axes::{read_centre, write_cells, E11, E12, E3, E6, E7, E8, E9, K1, K2};
 use super::book::{
     block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, pack_ev,
     row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
@@ -1361,6 +1361,7 @@ fn the_default_groups_are_stage_qualified() {
         levels: None,
         pair: None,
         collapse: None,
+        ln_wide: false,
     })
     .unwrap();
     assert_eq!(n, 83);
@@ -2002,4 +2003,42 @@ fn the_merge_queue_names_the_first_rank_that_never_finished() {
     // once the skipped rank arrives everything drains and nothing is missing
     assert_eq!(q.put(2, 2), vec![2, 3, 4]);
     assert_eq!(q.missing(), None);
+}
+
+/// TK-1125 run M: with `ln_wide` the generator keeps `ln` as asked (the caller appends `lr`), without it `ln` is clipped to `12 - lk` as in every earlier run; a wide base without `lr` is not a valid cell.
+#[test]
+fn the_wide_ladder_flag_lifts_the_clip_of_ln_and_only_it() {
+    let mut ax = axes();
+    let lv = control_levels(&ax, "ctrl-r2").unwrap();
+    let ov = |ln: &str| {
+        vec![
+            (E8, "1".to_string()),
+            (E7, ln.to_string()),
+            (E6, "0.45".to_string()),
+        ]
+    };
+    // off: clipped
+    let off = ax.base_spec_ov(&lv, &ov("15")).unwrap();
+    assert!(off.ends_with(";ls=0.45;lk=1;ln=11"), "{off}");
+    // inside the old range the two modes give the same string, byte for byte
+    let off9 = ax.base_spec_ov(&lv, &ov("9")).unwrap();
+    ax.ln_wide = true;
+    let on9 = ax.base_spec_ov(&lv, &ov("9")).unwrap();
+    assert_eq!(off9, on9);
+    // on: kept; it parses once a ratio is appended, and not without one
+    for ln in [13usize, 15] {
+        let on = ax.base_spec_ov(&lv, &ov(&ln.to_string())).unwrap();
+        assert!(on.ends_with(&format!(";ls=0.45;lk=1;ln={ln}")), "{on}");
+        assert!(parse_base(&on).is_err(), "no lr: not a cell");
+        assert_eq!(
+            parse_base(&format!("{on};lr=1.1"))
+                .unwrap()
+                .extras()
+                .ladder()
+                .len(),
+            ln
+        );
+    }
+    // beyond the cap of a geometric ladder the generator refuses
+    assert!(ax.base_spec_ov(&lv, &ov("17")).is_err());
 }

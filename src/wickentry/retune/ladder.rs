@@ -1580,6 +1580,13 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         p.0 |= stop;
     }
     let by_id: HashMap<u32, &Cell> = cells.iter().map(|c| (c.id, c)).collect();
+    // the rung columns: 12 as in every earlier run, more only when a wider ladder (run M) was dumped
+    let width = accs
+        .values()
+        .map(|a| a.rung_n.len())
+        .max()
+        .unwrap_or(0)
+        .max(MAX_RUNG);
     let mut rn: Vec<Vec<String>> = Vec::new();
     let mut ru: Vec<Vec<String>> = Vec::new();
     let mut st: Vec<Vec<String>> = Vec::new();
@@ -1595,7 +1602,7 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         let mut r2 = base.clone();
         r1.push(fmt_f(acc.lots as f64 / np, 1));
         r2.push(fmt_f(acc.usd / np, 1));
-        for k in 0..MAX_RUNG {
+        for k in 0..width {
             r1.push(
                 acc.rung_n
                     .get(k)
@@ -1634,7 +1641,7 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         ]);
         st.push(r3);
     }
-    let rung_names: Vec<String> = (0..MAX_RUNG).map(|k| format!("rung{k}")).collect();
+    let rung_names: Vec<String> = (0..width).map(|k| format!("rung{k}")).collect();
     let mut hd = vec![
         "cell",
         "ls",

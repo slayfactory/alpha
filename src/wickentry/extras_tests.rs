@@ -509,3 +509,51 @@ fn the_walk_with_a_stop_closes_at_the_first_print_through_it() {
         "{cases} {stops} {equal}"
     );
 }
+
+/// TK-1125 run M: a geometric ladder (`lr` > 0) is not bounded by the stored list: `lk` < 12 and up to `LN_MAX_GEO` rungs; the stored spacing keeps `lk + ln <= 12`; the strings of every earlier run parse as before.
+#[test]
+fn a_geometric_ladder_may_hold_more_rungs_than_the_stored_list() {
+    use super::run::{LAD_WIDE, LN_MAX_GEO};
+    let b = "r3:0.33:0:1:0;np=1";
+    // earlier cells: the stored spacing, lk + ln <= 12, and a geometric one inside it
+    for ok in [
+        format!("{b};ls=0.6;lk=1;ln=11"),
+        format!("{b};ls=0.6;lk=0;ln=12"),
+        format!("{b};ls=0.6;lk=1;ln=11;lr=1.2"),
+    ] {
+        assert!(parse_base(&ok).is_ok(), "{ok}");
+    }
+    // the stored spacing past the list, and a geometric one past the cap, stay refused
+    for bad in [
+        format!("{b};ls=0.6;lk=1;ln=12"),
+        format!("{b};ls=0.6;lk=1;ln=15"),
+        format!("{b};ls=0.6;lk=1;ln=15;lr=0"),
+        format!("{b};ls=0.6;lk=1;ln={};lr=1.1", LN_MAX_GEO + 1),
+        format!("{b};ls=0.6;lk={};ln=3;lr=1.1", LAD_WIDE.len()),
+        format!("{b};ls=0.6;lk=1;ln=0;lr=1.1"),
+    ] {
+        assert!(parse_base(&bad).is_err(), "{bad}");
+    }
+    // run M: lk 1, 9 / 11 / 13 / 15 rungs, every one parses and prints its keys; the ladder has ln rungs, first = ls x LAD_WIDE[1] = ls
+    for ln in [9usize, 11, 13, 15, LN_MAX_GEO] {
+        let s = format!("{b};ls=0.45;lk=1;ln={ln};lr=1.1");
+        let p = parse_base(&s).unwrap();
+        let name = base_name(&p);
+        assert!(
+            name.contains(&format!(";ln={ln};")) && name.ends_with(";lr=1.1"),
+            "{name}"
+        );
+        let l = p.extras().ladder();
+        assert_eq!(l.len(), ln);
+        assert!(l.first().is_some_and(|x| x.to_bits() == 0.45f64.to_bits()));
+        // repeated products, the same bits as the loop in `Extras::ladder`
+        let mut m = 1.0f64;
+        for _ in 1..ln {
+            m *= 1.1;
+        }
+        assert!(l
+            .last()
+            .is_some_and(|x| x.to_bits() == (m * 0.45).to_bits()));
+        assert!(l.windows(2).all(|w| w[1] > w[0]), "increasing");
+    }
+}

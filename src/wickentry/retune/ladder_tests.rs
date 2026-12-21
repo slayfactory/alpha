@@ -274,6 +274,9 @@ fn the_dump_pass_counts_lots_per_rung_and_the_stop_exits() {
     let r = cell_of(&fr, "1");
     assert_eq!(v(&r[8..11]), ["3.0", "2.0", "1.0"]);
     assert_eq!(r[11], "");
+    // a ladder of at most 12 rungs keeps the 12 rung columns of every earlier run (9 leading columns + rung0 .. rung11)
+    assert_eq!(fr[0].len(), 9 + 12);
+    assert_eq!(fr[0].last().map(String::as_str), Some("rung11"));
     let ru = read_tsv(&a.out, "fills-rung-usd.tsv");
     assert_eq!(v(&cell_of(&ru, "1")[9..11]), ["15.0", "-30.0"]);
     // the speed: 400 cells in 200 s = 2 cells per second, 0.5 s per cell; the base 162 s / 241 cells = 0.6722 s per cell; 1000 cpu-s over 200 s x 8 threads = 62.5 %
@@ -395,4 +398,31 @@ fn an_axis_with_one_level_is_not_varied() {
     let edges = read_tsv(&a.out, "edges.tsv");
     let ihs = edges.iter().find(|r| r[1] == "ihs").unwrap();
     assert_eq!(ihs[4], "not varied");
+}
+
+/// Run M: a lot at rung 14 (a ladder of 15 rungs) widens the rung columns to 15 and counts it; the columns of a run without such a lot stay 12.
+#[test]
+fn a_wide_ladder_widens_the_rung_columns_past_twelve() {
+    let (_d, mut a) = fixture("fills-wide");
+    let head = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
+    let lot = |rung: u32, usd: f64| {
+        format!(
+            "1\t0\tj\t1\tAAA\t{rung}\t1\t1\t{rung}\t0\t0\t0\t1\t1\t1\t0\t1\t0\t0\t{usd}\t0\t0\n"
+        )
+    };
+    let mut f = String::from(head);
+    f.push_str(&lot(0, 10.0));
+    f.push_str(&lot(14, 7.0));
+    let dir = a.out.parent().unwrap().to_path_buf();
+    write(&dir, "fills.tsv", &f);
+    a.fills = Some(dir.join("fills.tsv"));
+    cmd_ladder_tables(&a).unwrap();
+    let fr = read_tsv(&a.out, "fills-rung.tsv");
+    assert_eq!(fr[0].len(), 9 + 15);
+    assert_eq!(fr[0].last().map(String::as_str), Some("rung14"));
+    let r = cell_of(&fr, "1");
+    assert_eq!((r[9].as_str(), r[23].as_str()), ("1.0", "1.0"));
+    assert_eq!(r[10], "0.0", "an unused rung below the widest is a zero");
+    let ru = read_tsv(&a.out, "fills-rung-usd.tsv");
+    assert_eq!(cell_of(&ru, "1")[23], "7.0");
 }

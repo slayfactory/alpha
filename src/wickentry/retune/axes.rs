@@ -50,6 +50,8 @@ pub struct Axes {
     pub phases_stage1: Vec<i64>,
     /// the level values of every axis, as the base string carries them
     pub values: Vec<Vec<String>>,
+    /// TK-1125 run M (`gen --ln-wide`): `ln` is not clipped to `12 - lk`; the caller appends `lr` (a geometric ladder) to every base string, the rung count then reads up to `LN_MAX_GEO`. Off = every earlier run.
+    pub ln_wide: bool,
 }
 
 impl Axes {
@@ -117,6 +119,7 @@ impl Axes {
             n_filter: nf.ok_or_else(|| anyhow!("axes: no n_filter"))?,
             phases_stage1: phases,
             values,
+            ln_wide: false,
         })
     }
 
@@ -181,7 +184,11 @@ impl Axes {
             1.0 / (f * kg)
         };
         let lk = numv(E8)?;
-        let ln = numv(E7)?.min(12.0 - lk);
+        let ln = if self.ln_wide {
+            numv(E7)?
+        } else {
+            numv(E7)?.min(12.0 - lk)
+        };
         let mut s = core;
         let _ = write!(
             s,
@@ -194,7 +201,13 @@ impl Axes {
             val(E5)?,
             val(E6)?,
         );
-        parse_base(&s).with_context(|| format!("the base string {s:?} does not parse"))?;
+        // a wide ladder is only valid with a ratio: it is checked with a probe `lr`, the caller appends the real one
+        let probe = if self.ln_wide {
+            format!("{s};lr=2")
+        } else {
+            s.clone()
+        };
+        parse_base(&probe).with_context(|| format!("the base string {s:?} does not parse"))?;
         Ok(s)
     }
 
