@@ -1,0 +1,5 @@
+stage	wall_s	cpu_s	threads	cells	base_wall_s	base_cells
+engine	2572.649	13404.611	8	2991	162	241
+reducer (both bars, 47 789 cells scored)	147.578	146.838	1	47789		
+dump pass (57 cells, marks + fills)	308.399		8	57		
+tables (Rust, with the dump pass fills)	3.9		1	2991		

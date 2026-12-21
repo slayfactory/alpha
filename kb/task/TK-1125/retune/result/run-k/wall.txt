@@ -1,0 +1,6 @@
+WALL edge rc=0 threads=8 2572.6 s
+WALL run-k reducer registered bar=100 76.2 s {"stage":"retune-report","cells":47789,"scored":47789,"admitted":13792,"book_rows":475164,"finalists":3012,"carried":0,"seeds_picked":3}
+WALL run-k reducer label bar=0 70.9 s {"stage":"retune-report","cells":47789,"scored":47789,"admitted":29979,"book_rows":475164,"finalists":3012,"carried":3,"seeds_picked":3}
+WALL run-k dump 308.3 s
+WALL run-k tables 3.9 s
+WALL run-k tables 3.3 s

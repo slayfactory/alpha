@@ -1,0 +1,9 @@
+bar	in_this_run	cells_failing	first8_by_S_or_note
+(a) net $ < 0 in a tune block of some phase	REJECTS	1760 of 2991	29, 32, 35, 37, 40, 43, 46, 49
+(e) peak open notional above D0 = 10 000 $	REJECTS	297 of 2991	1614, 2784, 39, 1194, 2454, 2364, 2034, 1284
+(p) a phase the header lists has no rows	REJECTS	304 of 2991	11, 14, 17, 26, 802, 805, 808, 811
+(b) positions per 30 days < 100 in some tune block of some phase	label	1601 of 2991	11, 14, 17, 26, 802, 805, 808, 811
+(c) net $ without the 3 best coins < 0	label	1423 of 2991	2063, 2069, 2072, 2075, 2078, 2084, 2087, 2090
+(d) end-of-tape exits > 5 % of fills or > 10 % of |net|	label	997 of 2991	1614, 2784, 39, 1194, 2454, 2364, 2034, 1284
+(h) net $ per 1 000 $ of mean open notional < 0.9 x the live control's	label	2687 of 2991	1614, 2784, 39, 1194, 2454, 2364, 2034, 1284
+rejected by (a), (e) or (p)	REJECTS	2295 of 2991	peak open / D0: min 0.00, median 0.15, max 2.15

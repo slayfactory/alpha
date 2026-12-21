@@ -1,0 +1,11 @@
+check	value
+cells in the edge stage	2991
+phases x blocks per cell	4 x 3
+distinct base strings	2991
+distinct books (fp_all of every phase and block)	950
+S recomputed from book.tsv against the reducer's S, all cells: largest difference	4.99e-5
+agree to 4 digits	yes
+eligible cells (a, e, p)	696
+cells with the stop off and a gated rung-second above 0 (must be 0)	0
+cells with the stop on	1994
+cells with the stop on and a gated rung-second above 0	1994
