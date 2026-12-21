@@ -15,7 +15,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
-use super::macd::{ExitKind, MacdCfg, MacdMode, RULE_G, RULE_R, RULE_T};
+use super::macd::{ExitKind, MacdCfg, MacdMode, BAR_MS_ALLOWED, RULE_G, RULE_R, RULE_T};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -361,6 +361,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             "mo" => ex.macd.off_ms = v.parse()?,
+            "mw" => ex.macd.bar_ms = v.parse()?,
             "mn" => ex.macd.timer_k = v.parse()?,
             "mp" => ex.macd.tgt_pct = v.parse()?,
             "ml" => ex.macd.lat_ms = v.parse()?,
@@ -377,7 +378,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi"
             ),
         }
     }
@@ -412,14 +413,17 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if m.intrabar && m.kind != ExitKind::Macd {
         bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
     }
-    if !(0..250).contains(&m.off_ms)
+    if !BAR_MS_ALLOWED.contains(&m.bar_ms) {
+        bail!("extras mw: the MACD bar is 100 or 250 ms");
+    }
+    if !(0..m.bar_ms).contains(&m.off_ms)
         || m.timer_k > 100_000
         || !m.tgt_pct.is_finite()
         || m.tgt_pct <= 0.0
         || !(-1..=10_000).contains(&m.lat_ms)
         || m.slip > 100
     {
-        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < 250 ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
+        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
     }
     if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
         bail!(
@@ -534,6 +538,9 @@ fn extras_suffix(e: &Extras) -> String {
     if m.off_ms != lm.off_ms {
         s.push_str(&format!(";mo={}", m.off_ms));
     }
+    if m.bar_ms != lm.bar_ms {
+        s.push_str(&format!(";mw={}", m.bar_ms));
+    }
     if m.timer_k != lm.timer_k {
         s.push_str(&format!(";mn={}", m.timer_k));
     }
@@ -589,7 +596,7 @@ pub fn parse_plain_base(s: &str) -> Result<Base> {
         bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
     }
     if e.macd != Extras::LIVE.macd {
-        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mn / mp / ml / mt / mi) is read by `retune run` only");
+        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / mt / mi) is read by `retune run` only");
     }
     Ok(b)
 }

@@ -1,7 +1,8 @@
 //! TK-1125, decision card В-351: the signal exits of a position that race or replace the take: the MACD exit and the baselines it must beat (owner: «давай внедрять выход по макди с периодом макди 0.25» · «с дефолтной настройкой 2 39 15» · «выход по первому грасному на гистаграме, либо при смене тренда на зеленых»;
 //! the baselines and the bar timing: the turbo-critic record `docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-exit.md` §§ 3, 8.2 - 8.4).
 //!
-//! The series: the prints of the coin's tape are cut into 0.25-s bars (`(t - off) div 250 ms`, `off` = the bucket offset `mo`, 0 on the epoch grid); the close of a bar is its LAST print; a bar without a print repeats the previous close (forward fill, a "silent" bar).
+//! The series: the prints of the coin's tape are cut into bars of `w` ms (`(t - off) div w`, `w` = the bar length `mw`, 250 by default (the stored books) or 100 (owner: «Может попробуем макди 0.1с сделать?»); `off` = the bucket offset `mo`,
+//! 0 on the epoch grid, `0 <= off < w`); the close of a bar is its LAST print; a bar without a print repeats the previous close (forward fill, a "silent" bar).
 //! MACD(fast, slow, signal) is the textbook one on those closes: `macd = EMA_fast - EMA_slow`, `signal = EMA_signal(macd)`, `hist = macd - signal`, every EMA `e += 2 / (n + 1) (x - e)` from the first close (`adjust = False`).
 //! A bar is RED when `hist < 0`, GREEN when `hist > 0` (exactly 0 is neither).
 //!
@@ -11,7 +12,7 @@
 //! * T, the MACD as a trail (owner: «а можно использовать макди как трейл! ... тянем до нуля макди условно. Но если идёт дальше в другую сторону то тянем!!»): wait until the histogram turns red (in the position's favour), hold while it stays red, exit at the first bar whose
 //!   histogram is back at >= 0 (a long: wait for green, hold while green, exit at <= 0).
 //!
-//! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) 250 + off`, the order reaches the book `lat` ms later
+//! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) w + off`, the order reaches the book `lat` ms later
 //! and fills as a taker at the first print at or after `E + lat` (the print's price, the taker fee). Nothing at or after `E` goes into the bar: the bar is built from the prints before `E`; the first print of a later bar proves it over, and the fill is never earlier than that print.
 //! The tape of the window holds no aggressor side, so a print of either side fills the exit (the record asks for the order's side: not modelled).
 //!
@@ -30,8 +31,10 @@ use super::filter::tick_round;
 use super::walk::{taker_fill_at, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
-/// The bar of the series, ms.
+/// The bar of the series by default, ms (`mw`; every stored book).
 pub const BUCKET_MS: i64 = 250;
+/// The bar lengths `mw` may take, ms.
+pub const BAR_MS_ALLOWED: [i64; 2] = [100, BUCKET_MS];
 /// `how` of a lot closed by a signal exit: 30 MACD, 31 timer, 32 first lower close, 33 fixed target (the other codes: 0 live centre, 1 target through at arrival, 3 end of tape, 21 netted by an opposite fill).
 pub const HOW_MACD: u8 = 30;
 pub const HOW_TIMER: u8 = 31;
@@ -72,7 +75,7 @@ pub enum MacdMode {
 /// Which signal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExitKind {
-    /// the MACD histogram on 0.25-s bars (`mr` rule, `mf` / `ms` / `mg` periods)
+    /// the MACD histogram on bars of `mw` ms (`mr` rule, `mf` / `ms` / `mg` periods)
     Macd,
     /// the timer T_k (`mn`)
     Timer,
@@ -82,7 +85,7 @@ pub enum ExitKind {
     Target,
 }
 
-/// The signal exit's settings (Extras keys): `mx` mode, `mk` kind, `mr` rule, `mf` / `ms` / `mg` periods, `mb` bars skipped, `mo` bucket offset ms, `mn` timer bars, `mp` target percent, `ml` exit delay ms, `mt` slippage ticks, `mi` intrabar.
+/// The signal exit's settings (Extras keys): `mx` mode, `mk` kind, `mr` rule, `mf` / `ms` / `mg` periods, `mb` bars skipped, `mo` bucket offset ms, `mw` bar length ms, `mn` timer bars, `mp` target percent, `ml` exit delay ms, `mt` slippage ticks, `mi` intrabar.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MacdCfg {
     pub mode: MacdMode,
@@ -93,6 +96,8 @@ pub struct MacdCfg {
     pub sig: u32,
     pub skip: u32,
     pub off_ms: i64,
+    /// `mw`: the bar of the series, ms (`BUCKET_MS` = 250 for every stored book, or 100)
+    pub bar_ms: i64,
     pub timer_k: u32,
     pub tgt_pct: f64,
     /// the exit order's delay, ms; -1 = the engine's `lat`
@@ -115,6 +120,7 @@ impl MacdCfg {
         sig: 15,
         skip: 0,
         off_ms: 0,
+        bar_ms: BUCKET_MS,
         timer_k: 0,
         tgt_pct: 1.0,
         lat_ms: -1,
@@ -207,26 +213,27 @@ impl MacdState {
     }
 }
 
-/// The bar of time `t` on the grid shifted by `off`.
+/// The bar of time `t` on the grid of `w`-ms bars shifted by `off`.
 #[inline]
 #[must_use]
-pub fn bar_of(t: i64, off: i64) -> i64 {
-    (t - off).div_euclid(BUCKET_MS)
+pub fn bar_of(t: i64, off: i64, w: i64) -> i64 {
+    (t - off).div_euclid(w)
 }
 
-/// The end of bar `b`, ms.
+/// The end of bar `b` of the grid of `w`-ms bars shifted by `off`, ms.
 #[inline]
 #[must_use]
-pub fn bar_end(b: i64, off: i64) -> i64 {
-    (b + 1) * BUCKET_MS + off
+pub fn bar_end(b: i64, off: i64, w: i64) -> i64 {
+    (b + 1) * w + off
 }
 
 /// The completed bars of the tape from print `k0` on: for every bar that a later print proves over, `f(bar, close, k, silent)` with `k` the print that completed it (the first print of a later bar) and `silent` true for a bar without a print of its own
-/// (it repeats the close). The bar of the last print read never completes. `f` returns true to stop. Prints `k0 ..= k_end` are read.
+/// (it repeats the close). The bar of the last print read never completes. `f` returns true to stop. Prints `k0 ..= k_end` are read; the bars are `w` ms long, shifted by `off`.
 pub fn each_bar(
     t: &[i64],
     p: &[f64],
     off: i64,
+    w: i64,
     k0: usize,
     k_end: usize,
     mut f: impl FnMut(i64, f64, usize, bool) -> bool,
@@ -234,14 +241,14 @@ pub fn each_bar(
     let (Some(&t0), Some(&p0)) = (t.get(k0), p.get(k0)) else {
         return;
     };
-    let mut cur = bar_of(t0, off);
+    let mut cur = bar_of(t0, off, w);
     let mut close = p0;
     let hi = k_end.saturating_add(1).min(t.len());
     for k in k0 + 1..hi {
         let (Some(&tk), Some(&pk)) = (t.get(k), p.get(k)) else {
             return;
         };
-        let b = bar_of(tk, off);
+        let b = bar_of(tk, off, w);
         if b > cur {
             for gb in cur..b {
                 if f(gb, close, k, gb > cur) {
@@ -257,7 +264,7 @@ pub fn each_bar(
 /// The first print of the warm-up: `warm_buckets` bars before the fill's bar `b0`.
 #[must_use]
 pub fn warm_start(t: &[i64], b0: i64, cfg: &MacdCfg) -> usize {
-    let ws = (b0 - cfg.warm_buckets()) * BUCKET_MS + cfg.off_ms;
+    let ws = (b0 - cfg.warm_buckets()) * cfg.bar_ms + cfg.off_ms;
     t.partition_point(|&v| v < ws)
 }
 
@@ -653,7 +660,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     };
     let cap = take.or(stop_k.map(|s| s.1));
     let k_end = cap.unwrap_or(last).min(last);
-    let b0 = bar_of(te, cfg.off_ms);
+    let b0 = bar_of(te, cfg.off_ms, cfg.bar_ms);
     let mut sc = Scanner::new(cfg, sd, b0);
     // (the exit print, its price, the maker flag, the time of the decision or of the exit print, the signal, the `how`)
     let mut hit: Option<(usize, f64, bool, i64, u8, u8)> = None;
@@ -690,13 +697,13 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
             let (Some(&t0), Some(&p0)) = (t.get(k0), p.get(k0)) else {
                 return None;
             };
-            let mut cur = bar_of(t0, cfg.off_ms);
+            let mut cur = bar_of(t0, cfg.off_ms, cfg.bar_ms);
             let mut close = p0;
             for k in k0..=k_end {
                 let (Some(&tk), Some(&pk)) = (t.get(k), p.get(k)) else {
                     break;
                 };
-                let b = bar_of(tk, cfg.off_ms);
+                let b = bar_of(tk, cfg.off_ms, cfg.bar_ms);
                 if b > cur {
                     for gb in cur..b {
                         sc.commit(gb, close, gb > cur);
@@ -710,13 +717,21 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
                 }
             }
         } else {
-            each_bar(t, p, cfg.off_ms, k0, k_end, |gb, close, kc, silent| {
-                let Some(kind) = sc.bar(gb, close, silent) else {
-                    return false;
-                };
-                act(kc, bar_end(gb, cfg.off_ms), kind);
-                true
-            });
+            each_bar(
+                t,
+                p,
+                cfg.off_ms,
+                cfg.bar_ms,
+                k0,
+                k_end,
+                |gb, close, kc, silent| {
+                    let Some(kind) = sc.bar(gb, close, silent) else {
+                        return false;
+                    };
+                    act(kc, bar_end(gb, cfg.off_ms, cfg.bar_ms), kind);
+                    true
+                },
+            );
         }
     }
     let (kx, xp, how, fee, kind, t_ref) = match hit {
