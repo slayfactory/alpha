@@ -54,13 +54,13 @@ def flags(r):
     return ("rej " + "".join(a) if a else "-"), ("".join(lab) if lab else "-")
 
 
-HEAD = "| cell | net $ | % of OFF | $ / position | positions | lots | Oct $ | Nov $ | Dec $ | band $ | S | S_own | rejected by | labels | X-f |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+HEAD = "| cell | net $ | % of OFF | vs OFF $ | vs best baseline of its mode $ | $ / position | positions | lots | Oct $ | Nov $ | Dec $ | band $ | S | S_own | rejected by | labels | X-f |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 
 
 def row(r):
     rj, lb = flags(r)
-    return "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
-        label(r), f(r["net"]), f(r["share_of_off_pct"], 1), f(r["net_per_pos"], 2), f(r["n_pos"]), f(r["n_lots"]),
+    return "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
+        label(r), f(r["net"]), f(r["share_of_off_pct"], 1), f(r["diff_off"]), f(r["diff_best_base"]), f(r["net_per_pos"], 2), f(r["n_pos"]), f(r["n_lots"]),
         f(r["net_oct"]), f(r["net_nov"]), f(r["net_dec"]), f(r["band"]), f(r["S"], 2), f(r["S_own"], 2), rj, lb,
         "yes" if r["xf"] == "1" else "no")
 
@@ -99,10 +99,18 @@ def host_section(host, desc, tdir, pdir):
     out.append("### %s.1 The host's OFF row and the 12 pre-named cells (the default 2 / 39 / 15; the owner's setting)\n" % host)
     out.append(table([off] + sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"])))))
     out.append("\n### %s.2 Baselines, 32 cells (every one in both modes)\n" % host)
-    out.append(table(sorted(base, key=lambda r: -float(r["net"]))))
+    out.append(table([off] + sorted(base, key=lambda r: -float(r["net"]))))
+    fam = []
+    for ro in ("timer", "lower", "target"):
+        for md in (1, 2):
+            c = [r for r in base if r["role"] == ro and int(r["mode"]) == md]
+            if c:
+                fam.append(max(c, key=lambda r: float(r["net"])))
+    out.append("\n### %s.2b The best baseline of each family and mode (by net; the timer is the baseline the owner's brief names, with the first lower close and the fixed target)\n" % host)
+    out.append(table([off] + fam))
     out.append("\n### %s.3 The 10 exit cells with the largest net and the 5 with the smallest (by money; best of %d, never a winner: no stage A, no re-deal)\n" % (host, n_ex))
     srt = sorted(exitc, key=lambda r: -float(r["net"]))
-    out.append(table(srt[:10] + srt[-5:]))
+    out.append(table([off] + srt[:10] + srt[-5:]))
     out.append("\n### %s.4 By level (exit cells; the periods over the 324 lattice cells, rule / mode / reading over every MACD cell): share of the host's OFF net, median phase\n" % host)
     out.append("| axis | level | cells | median % of OFF | lowest | highest | rejected (a) | X-f |\n|---|---|---|---|---|---|---|---|\n")
     for r in levels:
@@ -118,6 +126,11 @@ def host_section(host, desc, tdir, pdir):
         out.append("| %s | %s (%s) | %s (%s) | %s (%s) | %s (%s) | %s (%s) | %s (%s) |\n" % (
             label(r), f(r["take_n"]), f(r["take_net"]), f(r["eot_n"]), f(r["eot_net"]), f(r["netted_n"]), f(r["netted_net"]),
             f(r["sig_n"]), f(r["sig_net"]), f(r["long_n"]), f(r["long_net"]), f(r["short_n"]), f(r["short_net"])))
+    out.append("\n### %s.7 By phase and month: net $ at each of the 4 phases (bucket offset paired) and in each month at the median phase\n" % host)
+    out.append("| cell | p0 | p250 | p500 | p750 | band $ | Oct $ | Nov $ | Dec $ |\n|---|---|---|---|---|---|---|---|---|\n")
+    for r in [off] + sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"]))) + srt[:5] + fam:
+        out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
+            label(r), f(r["net_p0"]), f(r["net_p250"]), f(r["net_p500"]), f(r["net_p750"]), f(r["band"]), f(r["net_oct"]), f(r["net_nov"]), f(r["net_dec"])))
     return "".join(out)
 
 

@@ -39,11 +39,22 @@ Stage B (unit `tk1125-macd-stageb`, dir `/data/tk1125/retune-macd/stageb/<host>-
 
 Not done: the checks of the last `macd_tables.rs` rewrite (a rewrite without indexing and `as` casts because `tools/lint-gate.sh` counts indexing / casts against a budget of 8: the first version gave 47 hits and a red gate; `CHECK_HOST=srv bash tools/vps-check.sh . all macd` was running, log `$TEMP/macd-logs/all-macd4.log` on the PC; rerun it: it must show lint-gate ≤ 8 and the macd tests incl. `macd_tables_tests` green); the tables of both hosts on real data (untested on real size: the code was only tested on a synthetic 4-phase set); `stage-b.md`; the 4 phases of H-H.
 
+## Stage B result (executor 3, 21.12.2026; branch `t3/tk1125-macd-run-2`; measured; labels only, no word of the read rule: stage A missing)
+
+Report `kb/task/TK-1125/macd-exit/stage-b.md`; tables `kb/task/TK-1125/macd-exit/stage-b/` (cells / levels / summary / gates TSVs per host, per-pass logs). All 8 passes of unit `tk1125-macd-stageb` finished (rc 0, 139 - 435 s a pass, stop rule never hit); gates green on both hosts: OFF row = run J's book 12 of 12, S 41.8515 / 29.0108 equal to 4 digits, lots vs book 0.000000. The three smoked cells reproduce to the dollar at phase 0.
+
+Median phase, 3 tune months (net $ / positions / $ per position):
+| | OFF | best MACD cell | best timer (k = 240, 60 s) | best fixed target (2 %) |
+|---|---|---|---|---|
+| H-J | 13 433 / 1 557 / 8.66 | 6 136 / 2 117 / 2.93 (T m1 closed 6/52/21) | 10 605 / 1 806 / 5.81 | 14 180 / 1 578 / 9.03 |
+| H-H | 9 853 / 874 / 11.33 | 3 569 / 1 007 / 3.56 (T m2 closed 6/52/21) | 6 535 / 946 / 6.84 | 8 170 / 900 / 9.07 |
+
+0 of 352 MACD cells reach OFF (median phase or any single phase), 0 of 352 are above the best baseline of their mode, X-f 0, bar (a) rejects 290 / 90, (e) none. Default 2 / 39 / 15: R and T rows 18.7 - 22.0 % of OFF (H-J), 21.2 - 25.4 % (H-H); G intrabar negative. The signal exit removes the end-of-tape loss (OFF −3 664 $) and gives up the take's winners (OFF 17 553 $ on 3 707 lots against 6 039 $ on 5 066 signal lots); the extra entries it frees (+36 % / +15 % positions) add about +1 000 $ on H-J. The best cells and the best timer / target sit on the edge of our lattice (fast 6, sig 21, slow 52, k = 240, 2 %): the grid did not close. The only baseline above OFF is the fixed target 2 % on H-J (+747 $, inside its phase band 2 031).
+
+Deviations: `macd_tables.rs` read `coin3.tsv` by `part`, the real column is `phase` (fixed, ae116f204); stage A not built; pass dirs on srv cleaned of positions / shape / overlay files. The critic has not read the tables.
+
 ## Next (resume from here)
 
-1. `CHECK_HOST=srv bash tools/vps-check.sh . all macd > log 2>&1; tail log` → fix what is red (lint-gate budget 8; clippy; `macd_tables_tests`); commit.
-2. Rebuild the binary from the final tree: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/retune-macd/bin/alpha-wickentry build` (≈ 9 min cold when srv free disk < 14 GB; the running unit uses the old file by its hash name, so the symlink swap is safe between passes — the engine code is identical).
-3. When all 8 passes have `out/run.json`: per host, on srv, `alpha-wickentry retune macd-tables --host H-J --dir /data/tk1125/retune-macd/stageb --ref-book <run J book.tsv copied to srv> --ref-cell 0 --ref-s 41.8515 --out /data/tk1125/retune-macd/stageb/tables` and `--host H-H … --ref-cell 32 --ref-s 29.0108` (run J's book: `kb/task/TK-1125/retune/result/run-j/book.tsv`). Read `gates-<host>.txt` first: `ref_equal 12 of 12`, `S_here` = ref to 4 digits, `lots_vs_book_max_abs_diff_usd` ≈ 0; a red gate stops everything.
-4. Copy the tables to the repo, write `stage-b-tail.md` (the attack on the result by the seven moves; what was not checked; the stage-A items not done) and run `python tools/p42/tk1125/macd_md.py <tables> <stageb dir> kb/task/TK-1125/macd-exit/stage-b.md kb/task/TK-1125/macd-exit/stage-b-header.md stage-b-tail.md` (the header text is written; no word of the read rule may be given: stage A is missing). Put the tables in `kb/task/TK-1125/macd-exit/stage-b/` (cells / levels / summary / gates TSVs).
-5. Card result lines (best cells against OFF and the best baseline, net per position, the three pre-named cells' X-f), `python tools/kb.py check`, commit, push; the critic reads the tables before any sentence reaches the owner (В-282); do not land.
-6. Stage A (`mh`, the stage-A tables, the re-deal, the offset and cost rows, M1 – M4 / L4 / L5) is the next build under the same registered text (L-1058); after it the words can be read.
+1. The critic reads `stage-b.md` and its tables (В-282) before any sentence reaches the owner; the coordinator states no verdict before that record.
+2. Decide with the owner: stage A (`mh`, frozen entries, the stage-A tables, the re-deal, offset and cost rows, M1 - M4 / L4 / L5) under the same registered text L-1058 (after it the words can be read), or a lattice beyond the edge (fast > 6, sig > 21, slow > 52, a timer beyond 60 s) as a new amendment.
+3. Not landed; the branch carries the tables code fix, the md formatter columns, `stage-b.md` and the table TSVs.
