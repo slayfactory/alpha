@@ -1643,6 +1643,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
                 nth: 0,
                 share: 0.0,
                 nsame: 0,
+                shape: crate::wickentry::macd::Shape::NONE,
             }
         };
     let cells = vec![(

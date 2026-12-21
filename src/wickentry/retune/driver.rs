@@ -26,6 +26,7 @@ use crate::wickentry::grid::{
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::macd::Shape;
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
     arm_of, coin_weight, default_root, natr_at, natr_band_mask, set_timeout_ms, timeout_ms, Arm,
@@ -774,6 +775,7 @@ pub(super) fn run_cell_with(
         cap_mode: cell.cap_mode,
         reentry: cell.reentry,
         lad: &cell.lad,
+        macd: cell.ex.macd,
     };
     if !sc.lens_match() {
         return status6(dr);
@@ -1640,6 +1642,16 @@ pub(super) fn write_dump(
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
+    // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
+    let want_shape = plan.cells.iter().any(|c| c.ex.macd.on());
+    let mut stext = String::new();
+    if want_shape {
+        stext.push_str(
+            "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\tt_in_ms\tt_out_ms\tp_out\thow\tnet_bps\t",
+        );
+        stext.push_str(Shape::COLS);
+        stext.push('\n');
+    }
     let mut otext = OverlayText::new();
     for (cpi, g) in cps.iter_mut().enumerate() {
         let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
@@ -1792,11 +1804,31 @@ pub(super) fn write_dump(
                     f.mfe,
                     f.mae
                 );
+                if want_shape {
+                    let _ = write!(
+                        stext,
+                        "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t",
+                        name(d.coin),
+                        d.pos,
+                        li + 1,
+                        f.sd,
+                        f.t_in,
+                        f.t_out,
+                        f.p_out,
+                        f.how,
+                        f.net
+                    );
+                    f.shape.tsv(&mut stext);
+                    stext.push('\n');
+                }
             }
         }
     }
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
+    if want_shape {
+        std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
+    }
     std::fs::write(args.out.join("overlay-kalman.tsv"), otext.kalman)?;
     std::fs::write(args.out.join("overlay-signals.tsv"), otext.signals)?;
     std::fs::write(args.out.join("overlay-limits.tsv"), otext.limits)?;

@@ -966,7 +966,7 @@ fn stop_pairs(a: &LadderArgs, cells: &[Cell]) -> Result<()> {
         let (mut both, mut pos, mut big, mut only_on, mut only_off) =
             (0usize, 0usize, 0usize, 0usize, 0usize);
         let (mut ds, mut down, mut dpk, mut gs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for c in cells.iter().filter(|c| c.ax[IHS] == h) {
+        for c in cells.iter().filter(|c| c.ax[IHS].to_bits() == h.to_bits()) {
             let Some(o) = off.get(&key(c)) else {
                 continue;
             };
@@ -1022,6 +1022,30 @@ fn stop_pairs(a: &LadderArgs, cells: &[Cell]) -> Result<()> {
     )
 }
 
+/// Where a level sits in the sorted levels of its axis. With `zero_is_off` (the spacing `lr`: 0 = the stored list, not a ratio) the lowest POSITIVE level is the edge of the geometric levels, not an interior point.
+pub(crate) fn edge_label(v: f64, lv: &[f64], zero_is_off: bool) -> &'static str {
+    let (lo, hi) = (
+        lv.first().copied().unwrap_or(f64::NAN),
+        lv.last().copied().unwrap_or(f64::NAN),
+    );
+    let lo_geo = if zero_is_off {
+        lv.iter().copied().find(|x| *x > 0.0).unwrap_or(lo)
+    } else {
+        lo
+    };
+    // the levels and the best cell come from the same strings: the same bits
+    let same = |x: f64, y: f64| x.to_bits() == y.to_bits();
+    if same(v, lo) {
+        "low edge"
+    } else if same(v, hi) {
+        "high edge"
+    } else if same(v, lo_geo) {
+        "low edge of the geometric levels (0 = the stored list, a different family)"
+    } else {
+        "interior"
+    }
+}
+
 fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
     let mut rows: Vec<Vec<String>> = Vec::new();
     for (ai, name) in AXES.iter().enumerate() {
@@ -1031,13 +1055,7 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
             lv.first().copied().unwrap_or(f64::NAN),
             lv.last().copied().unwrap_or(f64::NAN),
         );
-        let at = if v == lo {
-            "low edge"
-        } else if v == hi {
-            "high edge"
-        } else {
-            "interior"
-        };
+        let at = edge_label(v, &lv, *name == "lr");
         let mut nb: Vec<&Cell> = cells
             .iter()
             .filter(|c| {
@@ -1046,13 +1064,14 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
                     .all(|b| c.ax.get(b) == best.ax.get(b))
             })
             .collect();
-        nb.sort_by(|x, y| x.ax[ai].total_cmp(&y.ax[ai]));
+        let axv = |c: &Cell| c.ax.get(ai).copied().unwrap_or(f64::NAN);
+        nb.sort_by(|x, y| axv(x).total_cmp(&axv(y)));
         let nbs = nb
             .iter()
             .map(|c| {
                 format!(
                     "{}: S {} / S_own {} {}",
-                    fmt_g(c.ax[ai], 6),
+                    fmt_g(axv(c), 6),
                     fmt_f(c.s, 2),
                     fmt_f(c.s_own(), 2),
                     ["a", "e", "p"]
@@ -1194,7 +1213,7 @@ fn rule_table(
     ));
     // rule 5: the stop, per level, against run J's best by the rule of (2)
     for h in levels_of(cells, IHS) {
-        let b = sorted.iter().find(|c| c.ax[IHS] == h);
+        let b = sorted.iter().find(|c| c.ax[IHS].to_bits() == h.to_bits());
         match b {
             Some(c) => {
                 let t = c.band.max(j.band);
@@ -1271,6 +1290,8 @@ struct Acc {
     pos: HashMap<String, (bool, f64)>,
 }
 
+// counts of lots and positions per phase: far below 2^52, the division is exact enough for a one-decimal table
+#[allow(clippy::cast_precision_loss)]
 fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
     let f = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
     let mut lines = BufReader::new(f).lines();
@@ -1394,7 +1415,9 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
     ];
     hd.extend(rung_names.iter().map(String::as_str));
     put(&a.out, "fills-rung.tsv", &hd, &rn)?;
-    hd[8] = "net_usd_per_phase";
+    if let Some(h) = hd.get_mut(8) {
+        *h = "net_usd_per_phase";
+    }
     put(&a.out, "fills-rung-usd.tsv", &hd, &ru)?;
     put(
         &a.out,
