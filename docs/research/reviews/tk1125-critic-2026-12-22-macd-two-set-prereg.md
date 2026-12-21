@@ -68,11 +68,11 @@ Noise rarely passes; a real effect often fails. With no effect «against» appea
 | pair | difference | SE | Oct / Nov / Dec |
 |---|---|---|---|
 | P x2.5 − P x1 (≈ the draft's Z) | −0.5 | 2.6 | −2.6 / −2.8 / +7.3 |
-| T x2.5 − T-free P x1 | +3.3 | 3.6 | −1.8 / +2.5 / +14.4 |
+| T x2.5 − P x1 | +3.3 | 3.6 | −1.8 / +2.5 / +14.4 |
 | T x2.5 − P x2.5 | +3.8 | 2.6 | +0.8 / +5.3 / +7.1 |
 
-- Against: a slower set with the one-bar break brings nothing visible. Live book, C2: return 4.30 % for x1 and 3.20 % for x2.5; drawdown 10.55 % and 13.85 %.
-- Against the thesis sentence «a wider second set breaks later»: from its own cross to the exit x2.5 lasts 0.5 s, x1 0.3 s (medians). Most of the extra hold is waiting for the colour (lag 1.3 s), not a wider trail. After the exit the trend made a new high in 62.6 % of x2.5 exits and 52.5 % of x1 exits, so the wider set breaks early MORE often. One lower bar is noise at any period: 60 – 62 % of bars in a green run are lower than the one before.
+- Against: a slower set with the one-bar break brings nothing visible. Live book C2 (printed table, LYN included): return 4.30 % for x1 and 3.20 % for x2.5; drawdown 10.55 % and 13.85 %.
+- Against the thesis sentence «a wider second set breaks later»: from its own cross to the exit x2.5 lasts 0.5 s, x1 0.3 s (medians). Most of the extra hold is waiting for the colour (lag 1.3 s), not a wider trail. After the exit the trend made a new high (same table) in 62.6 % of x2.5 exits and 52.5 % of x1 exits, so the wider set breaks early MORE often. One lower bar is noise at any period: 60 – 62 % of bars in a green run are lower than the one before.
 - For: x1 does leave early (52.5 % new highs afterwards). Where S crossed while F was still green (58 % of the lots counted for the closer), S earned +13.7 bps over x1 (SE 2.1). That group is known only afterwards, so it is a hint, not a rule.
 - For: holding the slower set to its zero line (rule T) points up in all three months against its own one-bar break. Not past the visible limit.
 
@@ -150,7 +150,7 @@ Counted on book C2 (rule T, 6 / 52 / 21, no LYN), repeats of a rung in the same 
 ## 6. Record lines
 
 Scope vs owner words: his middle and his second set are kept; three ideas of ours (wait for green, the F-back closer, x3) are taken out; re-entry follows his new words with our definition named as ours.
-Speed first: stored lots only, each read under 15 s; the proposed run is 16 cells, about 3.5 min (model) instead of the draft's 18-cell estimate.
+Speed first: stored lots only (the main read took 8 s), no engine run; the proposed run is 16 cells, about 3.5 min (model) against under 7 min in the draft.
 Drop basis: 5 conditions, 0 checked as detectors, 2 only label (fix 7); the draft had no such section.
 False positive: n/a — a protocol before a run; noted for the stored pair: December alone carries the + of x2.5 (+7.3 bps, Oct – Nov negative).
 False negative: n/a — a protocol before a run; the draft's own rule would miss a true +5 bps in 68 % of draws.
