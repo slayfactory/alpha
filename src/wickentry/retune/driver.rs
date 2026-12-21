@@ -16,6 +16,7 @@ use super::book::{
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
+use super::stageclock;
 use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
@@ -36,14 +37,15 @@ use crate::wickentry::run::{
     Base, Extras, TapeWin, LAT, RUNG_W, SHP, T0_MS, WARM,
 };
 use crate::wickentry::scan::{next_armed, Scan};
-use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of, CoinTape};
+use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
+use crate::wickwalk::tape::{last_day_for, CoinTape};
 use anyhow::{anyhow, bail, Context, Result};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -1135,6 +1137,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) overlays: bool,
     /// `--dump-bars`: the MACD series around every position of the coin job is kept (`BarsPart`)
     pub(super) dump_bars: bool,
+    /// the last readable day (an epoch day) of the block's coin jobs; `None` = the process-wide one (`last_readable_day`)
+    pub(super) last_day: Option<i64>,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -1161,14 +1165,17 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
-    let mut tape = CoinTape::new(jc.root, &ctx.sym);
+    let mut tape = match jc.last_day {
+        Some(d) => CoinTape::with_last_day(jc.root, &ctx.sym, d),
+        None => CoinTape::new(jc.root, &ctx.sym),
+    };
     let mut st = JobStats::default();
     let ov = overlap_flags(&ctx.wins);
     let mut fills: Vec<Fill> = Vec::new();
     // the entry memo of the last group, emptied: its table serves the next group (`EntryMemo::reset`)
     let mut ents_pool = EntryMemo::new();
     let mut open: Vec<usize> = Vec::new();
-    let last_day = last_readable_day();
+    let last_day = jc.last_day.unwrap_or_else(last_readable_day);
     // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
     let all_read_floor = plan.cells.iter().all(|c| matches!(c.floor, Floor::P15));
     for (wi, w) in ctx.wins.iter().enumerate() {
@@ -1423,15 +1430,22 @@ pub(super) fn marks_of(
     blocks: &[Block],
     d0: f64,
 ) -> Vec<BlockMarks> {
+    let t = Instant::now();
     g.mk.sort_by(|a, b| {
         (a.s_in, a.s_out, a.coin)
             .cmp(&(b.s_in, b.s_out, b.coin))
             .then(a.net_usd.total_cmp(&b.net_usd))
     });
+    stageclock::part("marks_sort", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let mut ps = PortSeries::new(n_secs);
+    stageclock::part("marks_alloc", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     for r in &g.mk {
         ps.add(r);
     }
+    stageclock::part("marks_add", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let sec = |ms: i64| usize::try_from((ms - ms0).div_euclid(1000)).unwrap_or(0);
     let res = blocks
         .iter()
@@ -1460,14 +1474,19 @@ pub(super) fn marks_of(
             }
         })
         .collect();
+    stageclock::part("marks_span", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let spans: Vec<(usize, usize)> = blocks
         .iter()
         .map(|b| (sec(b.t_lo()), sec(b.t_hi())))
         .collect();
     g.mg = margin::label(&g.mk, &ps, ms0, &spans, d0);
+    stageclock::part("marks_margin", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     g.rk = risk::label(&ps, ms0, &spans, d0, &g.mg, &g.mk);
     g.rk.lots = g.mk.len();
     g.mk = Vec::new();
+    stageclock::part("marks_risk", t.elapsed().as_secs_f64());
     res
 }
 
@@ -1495,17 +1514,21 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     let n_secs = usize::try_from((ms1 - ms0).div_euclid(1000))?;
     let nph = args.phases.len().max(1);
     let nthreads = args.threads.max(1);
-    let per = cps.len().div_ceil(nthreads).max(1);
     let (d0, blocks) = (args.d0, &args.blocks);
     let mut rows: Vec<(usize, Vec<BlockMarks>)> = Vec::with_capacity(cps.len());
+    // the (cell, phase)s are taken one at a time by whichever thread is free (their cost differs by the lots they hold: a fixed chunk per thread left the others idle at the end); the rows are put in order below
+    let todo = Mutex::new(cps.iter_mut().enumerate());
     std::thread::scope(|s| {
         let mut handles = Vec::new();
-        for (ti, part) in cps.chunks_mut(per).enumerate() {
-            handles.push(s.spawn(move || {
-                part.iter_mut()
-                    .enumerate()
-                    .map(|(k, g)| (ti * per + k, marks_of(g, n_secs, ms0, blocks, d0)))
-                    .collect::<Vec<_>>()
+        for _ in 0..nthreads {
+            handles.push(s.spawn(|| {
+                let mut out = Vec::new();
+                loop {
+                    let item = todo.lock().ok().and_then(|mut it| it.next());
+                    let Some((k, g)) = item else { break };
+                    out.push((k, marks_of(g, n_secs, ms0, blocks, d0)));
+                }
+                out
             }));
         }
         for h in handles {
@@ -1514,6 +1537,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
             }
         }
     });
+    stageclock::lap("marks_of");
     rows.sort_by_key(|r| r.0);
     if rows.len() != cps.len() {
         bail!(
@@ -1657,6 +1681,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
             qtext.push('\n');
         }
     }
+    stageclock::lap("marks_format");
     std::fs::write(args.out.join("marks.tsv"), text)?;
     std::fs::write(args.out.join("positions.tsv"), ptext)?;
     std::fs::write(args.out.join("endlots.tsv"), etext)?;
@@ -1664,6 +1689,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     std::fs::write(args.out.join("margin-positions.tsv"), qtext)?;
     std::fs::write(args.out.join("risk.tsv"), rtext)?;
     std::fs::write(args.out.join("risk-days.tsv"), dtext)?;
+    stageclock::lap("marks_write");
     if args.dump_fills {
         write_dump(args, plan, cps, syms)?;
     }
@@ -1707,8 +1733,6 @@ pub(super) fn write_dump(
     cps: &mut [CpData],
     syms: &[String],
 ) -> Result<()> {
-    let nph = args.phases.len().max(1);
-    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
@@ -1723,196 +1747,39 @@ pub(super) fn write_dump(
     }
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
-    for (cpi, g) in cps.iter_mut().enumerate() {
-        let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
-        let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
-        g.fd.sort_by(|a, b| {
-            (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
-        });
-        let fd = &g.fd;
-        let mut spans: Vec<(usize, usize)> = Vec::new();
-        let mut lo = 0usize;
-        for i in 1..=fd.len() {
-            let same = match (fd.get(i), fd.get(lo)) {
-                (Some(a), Some(b)) => (a.job, a.coin, a.pos) == (b.job, b.coin, b.pos),
-                _ => false,
-            };
-            if !same {
-                if i > lo {
-                    spans.push((lo, i));
+    // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
+    let todo = Mutex::new(cps.iter_mut().enumerate());
+    let mut cells: Vec<(usize, CellDump)> = Vec::new();
+    std::thread::scope(|s| {
+        let mut handles = Vec::new();
+        for _ in 0..args.threads.max(1) {
+            handles.push(s.spawn(|| {
+                let mut out = Vec::new();
+                loop {
+                    let item = todo.lock().ok().and_then(|mut it| it.next());
+                    let Some((cpi, g)) = item else { break };
+                    out.push((cpi, dump_cell(args, plan, cpi, g, syms, want_shape)));
                 }
-                lo = i;
+                out
+            }));
+        }
+        for h in handles {
+            if let Ok(v) = h.join() {
+                cells.extend(v);
             }
         }
-        let t_open_of = |s: &(usize, usize)| {
-            fd.get(s.0..s.1)
-                .unwrap_or_default()
-                .iter()
-                .map(|d| d.f.t_in)
-                .min()
-                .unwrap_or(0)
-        };
-        spans.sort_by_key(|s| {
-            let k = fd.get(s.0);
-            (
-                t_open_of(s),
-                k.map_or(0, |d| d.coin),
-                k.map_or(0, |d| d.job),
-                k.map_or(0, |d| d.pos),
-            )
-        });
-        // the overlay stretches of the window runs, by the key `DumpLot` carries
-        let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
-        for (i, o) in g.ov.iter().enumerate() {
-            ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
-        }
-        // the MACD series of the positions (`--dump-bars`), by the key `DumpLot` carries
-        let mut bx: HashMap<(usize, u16, u32), Vec<usize>> = HashMap::new();
-        for (i, b) in g.fb.iter().enumerate() {
-            bx.entry((b.job, b.coin, b.pos)).or_default().push(i);
-        }
-        let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
-            g.mg.pos
-                .iter()
-                .map(|p| ((p.coin, p.job, p.pos), p))
-                .collect();
-        for (k, s) in spans.iter().enumerate() {
-            let ep = k + 1;
-            let lots = fd.get(s.0..s.1).unwrap_or_default();
-            let Some(first) = lots.first() else { continue };
-            let side = first.f.sd;
-            let same: Vec<&DumpLot> = lots
-                .iter()
-                .filter(|d| d.f.sd.to_bits() == side.to_bits())
-                .collect();
-            let n_same = f64_from_usize(same.len().max(1));
-            let avg_in = same.iter().map(|d| d.f.p_in).sum::<f64>() / n_same;
-            let avg_out = same.iter().map(|d| d.f.p_out).sum::<f64>() / n_same;
-            let net: f64 = lots.iter().map(|d| lot_usd(&d.f)).sum();
-            let n_end = lots.iter().filter(|d| d.f.how == 3).count();
-            let last_how = lots.iter().max_by_key(|d| d.f.t_out).map_or(0, |d| d.f.how);
-            let t_close = lots.iter().map(|d| d.f.t_out).max().unwrap_or(0);
-            let key = (first.coin, first.job, first.pos);
-            let block_close = args
-                .blocks
-                .iter()
-                .find(|b| t_close >= b.t_lo() && t_close < b.t_hi())
-                .map_or("", |b| b.key.as_str());
-            let job_key = args.blocks.get(first.job).map_or("?", |b| b.key.as_str());
-            let _ = write!(
-                ptext,
-                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{t_close}\t{}\t{}\t{}\t{avg_in}\t{avg_out}\t{net}\t{n_end}\t{last_how}\t{block_close}\t",
-                name(first.coin),
-                if side > 0.0 { "long" } else { "short" },
-                t_open_of(s),
-                lots.len(),
-                same.len(),
-                max_open(lots, side),
-            );
-            match lab.get(&key) {
-                Some(p) => {
-                    let _ = write!(ptext, "1\t{}", 100.0 * p.worst_move);
-                    for l in p.liq {
-                        match l {
-                            Some(v) => {
-                                let _ = write!(ptext, "\t{v}");
-                            }
-                            None => ptext.push('\t'),
-                        }
-                    }
-                }
-                None => ptext.push_str("0\t\t\t\t\t\t\t"),
-            }
-            ptext.push('\n');
-            // the overlays of the position: the stretch each lot was walked in, in the order of the entries
-            let mut by_in: Vec<&DumpLot> = lots.iter().collect();
-            by_in.sort_by_key(|d| (d.f.t_in, d.f.ie));
-            let mut chain_ix: Vec<(usize, i64)> = Vec::new();
-            for d in by_in {
-                let part = ovx.get(&(d.job, d.coin, d.win_d)).and_then(|v| {
-                    v.iter().copied().find(|&i| {
-                        g.ov.get(i).is_some_and(|o| {
-                            let (lo, hi) = o.span_ms();
-                            d.f.t_in >= lo && d.f.t_in <= hi
-                        })
-                    })
-                });
-                if let Some(i) = part {
-                    if !chain_ix.iter().any(|c| c.0 == i) {
-                        chain_ix.push((i, d.f.t_in));
-                    }
-                }
-            }
-            let chain: Vec<(&WinOv, i64)> = chain_ix
-                .iter()
-                .filter_map(|&(i, t)| g.ov.get(i).map(|o| (o, t)))
-                .collect();
-            if !chain.is_empty() {
-                let t_lo = lots.iter().map(|d| d.f.t_in).min().unwrap_or(0) - PRE_S * 1000;
-                otext.position(
-                    &format!("{id}\t{ph}\t{ep}"),
-                    &chain,
-                    (t_lo, t_close + POST_S * 1000),
-                );
-            }
-            if let Some(ix) = bx.get(&(first.job, first.coin, first.pos)) {
-                let prefix = format!(
-                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}",
-                    name(first.coin),
-                    first.pos
-                );
-                let mut ix = ix.clone();
-                ix.sort_by_key(|&i| g.fb.get(i).map_or(0, |b| b.bar0_ms));
-                for i in ix {
-                    if let Some(b) = g.fb.get(i) {
-                        barsdump::line(&prefix, b, &mut btext);
-                    }
-                }
-            }
-            for (li, d) in lots.iter().enumerate() {
-                let f = &d.f;
-                let _ = writeln!(
-                    ftext,
-                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    name(d.coin),
-                    d.pos,
-                    li + 1,
-                    f.sd,
-                    f.rung,
-                    f.ie,
-                    d.win_d,
-                    f.t_in,
-                    f.p_in,
-                    f.level,
-                    f.centre,
-                    f.t_out,
-                    f.p_out,
-                    f.how,
-                    f.net,
-                    lot_usd(f),
-                    f.mfe,
-                    f.mae
-                );
-                if want_shape {
-                    let _ = write!(
-                        stext,
-                        "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t",
-                        name(d.coin),
-                        d.pos,
-                        li + 1,
-                        f.sd,
-                        f.t_in,
-                        f.t_out,
-                        f.p_out,
-                        f.how,
-                        f.net
-                    );
-                    f.shape.tsv(&mut stext);
-                    stext.push('\n');
-                }
-            }
-        }
+    });
+    cells.sort_by_key(|c| c.0);
+    for (_, c) in &cells {
+        ftext.push_str(&c.fills);
+        ptext.push_str(&c.pos);
+        stext.push_str(&c.shape);
+        btext.push_str(&c.bars);
+        otext.kalman.push_str(&c.ov.kalman);
+        otext.signals.push_str(&c.ov.signals);
+        otext.limits.push_str(&c.ov.limits);
     }
+    stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
@@ -1924,7 +1791,229 @@ pub(super) fn write_dump(
     std::fs::write(args.out.join("overlay-kalman.tsv"), otext.kalman)?;
     std::fs::write(args.out.join("overlay-signals.tsv"), otext.signals)?;
     std::fs::write(args.out.join("overlay-limits.tsv"), otext.limits)?;
+    stageclock::lap("dump_write");
     Ok(())
+}
+
+/// The text one (cell, phase) adds to each file of the dump (no header), in the order of its positions.
+#[derive(Default)]
+struct CellDump {
+    fills: String,
+    pos: String,
+    shape: String,
+    bars: String,
+    ov: OverlayText,
+}
+
+/// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
+fn dump_cell(
+    args: &RunArgs,
+    plan: &Plan,
+    cpi: usize,
+    g: &mut CpData,
+    syms: &[String],
+    want_shape: bool,
+) -> CellDump {
+    let nph = args.phases.len().max(1);
+    let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
+    let (mut ftext, mut ptext, mut stext) = (String::new(), String::new(), String::new());
+    let mut otext = OverlayText::default();
+    let mut btext = String::new();
+    let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+    let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+    g.fd.sort_by(|a, b| {
+        (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
+    });
+    let fd = &g.fd;
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut lo = 0usize;
+    for i in 1..=fd.len() {
+        let same = match (fd.get(i), fd.get(lo)) {
+            (Some(a), Some(b)) => (a.job, a.coin, a.pos) == (b.job, b.coin, b.pos),
+            _ => false,
+        };
+        if !same {
+            if i > lo {
+                spans.push((lo, i));
+            }
+            lo = i;
+        }
+    }
+    let t_open_of = |s: &(usize, usize)| {
+        fd.get(s.0..s.1)
+            .unwrap_or_default()
+            .iter()
+            .map(|d| d.f.t_in)
+            .min()
+            .unwrap_or(0)
+    };
+    spans.sort_by_key(|s| {
+        let k = fd.get(s.0);
+        (
+            t_open_of(s),
+            k.map_or(0, |d| d.coin),
+            k.map_or(0, |d| d.job),
+            k.map_or(0, |d| d.pos),
+        )
+    });
+    // the overlay stretches of the window runs, by the key `DumpLot` carries
+    let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
+    for (i, o) in g.ov.iter().enumerate() {
+        ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
+    }
+    // the MACD series of the positions (`--dump-bars`), by the key `DumpLot` carries
+    let mut bx: HashMap<(usize, u16, u32), Vec<usize>> = HashMap::new();
+    for (i, b) in g.fb.iter().enumerate() {
+        bx.entry((b.job, b.coin, b.pos)).or_default().push(i);
+    }
+    let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
+        g.mg.pos
+            .iter()
+            .map(|p| ((p.coin, p.job, p.pos), p))
+            .collect();
+    for (k, s) in spans.iter().enumerate() {
+        let ep = k + 1;
+        let lots = fd.get(s.0..s.1).unwrap_or_default();
+        let Some(first) = lots.first() else { continue };
+        let side = first.f.sd;
+        let same: Vec<&DumpLot> = lots
+            .iter()
+            .filter(|d| d.f.sd.to_bits() == side.to_bits())
+            .collect();
+        let n_same = f64_from_usize(same.len().max(1));
+        let avg_in = same.iter().map(|d| d.f.p_in).sum::<f64>() / n_same;
+        let avg_out = same.iter().map(|d| d.f.p_out).sum::<f64>() / n_same;
+        let net: f64 = lots.iter().map(|d| lot_usd(&d.f)).sum();
+        let n_end = lots.iter().filter(|d| d.f.how == 3).count();
+        let last_how = lots.iter().max_by_key(|d| d.f.t_out).map_or(0, |d| d.f.how);
+        let t_close = lots.iter().map(|d| d.f.t_out).max().unwrap_or(0);
+        let key = (first.coin, first.job, first.pos);
+        let block_close = args
+            .blocks
+            .iter()
+            .find(|b| t_close >= b.t_lo() && t_close < b.t_hi())
+            .map_or("", |b| b.key.as_str());
+        let job_key = args.blocks.get(first.job).map_or("?", |b| b.key.as_str());
+        let _ = write!(
+            ptext,
+            "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{t_close}\t{}\t{}\t{}\t{avg_in}\t{avg_out}\t{net}\t{n_end}\t{last_how}\t{block_close}\t",
+            name(first.coin),
+            if side > 0.0 { "long" } else { "short" },
+            t_open_of(s),
+            lots.len(),
+            same.len(),
+            max_open(lots, side),
+        );
+        match lab.get(&key) {
+            Some(p) => {
+                let _ = write!(ptext, "1\t{}", 100.0 * p.worst_move);
+                for l in p.liq {
+                    match l {
+                        Some(v) => {
+                            let _ = write!(ptext, "\t{v}");
+                        }
+                        None => ptext.push('\t'),
+                    }
+                }
+            }
+            None => ptext.push_str("0\t\t\t\t\t\t\t"),
+        }
+        ptext.push('\n');
+        // the overlays of the position: the stretch each lot was walked in, in the order of the entries
+        let mut by_in: Vec<&DumpLot> = lots.iter().collect();
+        by_in.sort_by_key(|d| (d.f.t_in, d.f.ie));
+        let mut chain_ix: Vec<(usize, i64)> = Vec::new();
+        for d in by_in {
+            let part = ovx.get(&(d.job, d.coin, d.win_d)).and_then(|v| {
+                v.iter().copied().find(|&i| {
+                    g.ov.get(i).is_some_and(|o| {
+                        let (lo, hi) = o.span_ms();
+                        d.f.t_in >= lo && d.f.t_in <= hi
+                    })
+                })
+            });
+            if let Some(i) = part {
+                if !chain_ix.iter().any(|c| c.0 == i) {
+                    chain_ix.push((i, d.f.t_in));
+                }
+            }
+        }
+        let chain: Vec<(&WinOv, i64)> = chain_ix
+            .iter()
+            .filter_map(|&(i, t)| g.ov.get(i).map(|o| (o, t)))
+            .collect();
+        if !chain.is_empty() {
+            let t_lo = lots.iter().map(|d| d.f.t_in).min().unwrap_or(0) - PRE_S * 1000;
+            otext.position(
+                &format!("{id}\t{ph}\t{ep}"),
+                &chain,
+                (t_lo, t_close + POST_S * 1000),
+            );
+        }
+        if let Some(ix) = bx.get(&(first.job, first.coin, first.pos)) {
+            let prefix = format!(
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}",
+                name(first.coin),
+                first.pos
+            );
+            let mut ix = ix.clone();
+            ix.sort_by_key(|&i| g.fb.get(i).map_or(0, |b| b.bar0_ms));
+            for i in ix {
+                if let Some(b) = g.fb.get(i) {
+                    barsdump::line(&prefix, b, &mut btext);
+                }
+            }
+        }
+        for (li, d) in lots.iter().enumerate() {
+            let f = &d.f;
+            let _ = writeln!(
+                ftext,
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                name(d.coin),
+                d.pos,
+                li + 1,
+                f.sd,
+                f.rung,
+                f.ie,
+                d.win_d,
+                f.t_in,
+                f.p_in,
+                f.level,
+                f.centre,
+                f.t_out,
+                f.p_out,
+                f.how,
+                f.net,
+                lot_usd(f),
+                f.mfe,
+                f.mae
+            );
+            if want_shape {
+                let _ = write!(
+                    stext,
+                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t",
+                    name(d.coin),
+                    d.pos,
+                    li + 1,
+                    f.sd,
+                    f.t_in,
+                    f.t_out,
+                    f.p_out,
+                    f.how,
+                    f.net
+                );
+                f.shape.tsv(&mut stext);
+                stext.push('\n');
+            }
+        }
+    }
+    CellDump {
+        fills: ftext,
+        pos: ptext,
+        shape: stext,
+        bars: btext,
+        ov: otext,
+    }
 }
 
 const MARGIN_POS_HEAD: &str = "cell\tphase\tblock\tcoin\tside\tt_open_gmt4\tt_close_gmt4\tlots\tnotional_max_usd\tworst_move_pct\tt_worst_gmt4\tnet_usd\texit_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
@@ -2053,6 +2142,15 @@ fn rss_gb() -> Option<f64> {
     Some(kb / 1_048_576.0)
 }
 
+/// Nanoseconds since `t`, saturated into a u64 (the counters of the stage clock).
+fn nanos(t: Instant) -> u64 {
+    u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX)
+}
+
+fn secs(ns: u64) -> f64 {
+    f64_from_i64(i64::try_from(ns).unwrap_or(i64::MAX)) / 1e9
+}
+
 fn load_line() -> String {
     let cores = std::thread::available_parallelism().map_or(0, std::num::NonZeroUsize::get);
     let la = std::fs::read_to_string("/proc/loadavg")
@@ -2062,16 +2160,39 @@ fn load_line() -> String {
     format!("load {la}/{cores} cores")
 }
 
-/// One context of the run (a block): the windows over every coin, merged into `global`. Returns the context's statistics.
-fn run_context(
+/// The last readable day each block had in the sequential run, where the process-wide day (`first` at the start) was lifted to the month's end of every block in turn and never lowered: block `k` read `max(first, the end of blocks 0..=k)`.
+pub(super) fn block_last_days(blocks: &[Block], first: i64) -> Vec<i64> {
+    let mut ld = first;
+    blocks
+        .iter()
+        .map(|b| {
+            ld = ld.max(last_day_for(b.t_hi()));
+            ld
+        })
+        .collect()
+}
+
+/// One block of the run, loaded: the coins' windows and series, the guards passed, the coins in the order of their work (the heaviest first).
+pub(super) struct Prepared {
+    pub(super) coins: Vec<CoinCtx>,
+    /// `order[k]` = the index in `coins` of the coin of rank `k`; `weights[k]` = the work of that coin
+    pub(super) order: Vec<usize>,
+    pub(super) weights: Vec<u64>,
+    pub(super) n_wins: usize,
+    ms1: i64,
+    /// the last readable day this block had in the sequential run: `max(DAY1, the end of every block up to this one)`
+    pub(super) last_day: i64,
+    load_s: f64,
+}
+
+/// Loads the context of block `bi` and runs the tape guards on it. Reads no tape and touches no process-wide state: the blocks of a pass are loaded at the same time (TK-1125 engine speed).
+fn prepare_block(
     plan: &Plan,
     args: &RunArgs,
-    bi: usize,
     blk: &Block,
     root: &Path,
-    ids: &HashMap<String, u16>,
-    global: &Mutex<Vec<CpData>>,
-) -> Result<(JobStats, usize, f64)> {
+    last_day: i64,
+) -> Result<Prepared> {
     let t0 = Instant::now();
     let dir = args.ctx_root.join(&blk.key);
     let mut coins = read_ctx(&dir, &args.only)?;
@@ -2107,10 +2228,8 @@ fn run_context(
         );
     }
     let ms1 = blk.t_hi();
-    extend_last_day_to_month(ms1);
     // the tape guard (v4): no window may START after the last readable day of the tape (the engine bug: a binary that read no day after 13.11 gave 0 fills silently); a window that starts inside
     // the readable days and needs the tape past the block's last day is dropped by the engine's own rule, as in the stored calendar tables, and counted (`wins_dropped_at_tape_end`)
-    let last_day = last_readable_day();
     let max_day = coins
         .iter()
         .flat_map(|c| c.wins.iter())
@@ -2134,47 +2253,145 @@ fn run_context(
         );
     }
     let n_wins: usize = coins.iter().map(|c| c.wins.len()).sum();
-    let jc = JobCtx {
-        plan,
-        root,
-        phases: &args.phases,
-        blocks: &args.blocks,
-        ms1,
-        bi,
-        dump_pos: args.dump_pos,
-        marks_ms0: args
-            .marks
-            .then(|| args.blocks.first().map_or(0, Block::t_lo)),
-        dump: args.dump_fills,
-        overlays: !args.no_overlays,
-        dump_bars: args.dump_bars && args.dump_fills,
-    };
     let mut order: Vec<usize> = (0..coins.len()).collect();
-    let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(weights.get(i).copied().unwrap_or(0)));
-    let next = AtomicUsize::new(0);
-    let total = Mutex::new(JobStats::default());
-    let failed: Mutex<Option<String>> = Mutex::new(None);
-    // the coins' results enter the global sums in the rank of `order`, not in the order the threads finish (TK-1125 engine speed-up: the float sums `end_net`, `netted_net`, `sum_net` were added in finish order, so two runs
-    // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in, at most a few coins ahead
-    let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(order.len()));
-    eprintln!(
-        "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads",
-        blk.key,
-        coins.len(),
+    let w_of: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(w_of.get(i).copied().unwrap_or(0)));
+    let weights = order
+        .iter()
+        .map(|&i| w_of.get(i).copied().unwrap_or(0))
+        .collect();
+    Ok(Prepared {
+        coins,
+        order,
+        weights,
         n_wins,
-        plan.cells.len(),
-        args.phases.len(),
-        args.threads
-    );
+        ms1,
+        last_day,
+        load_s: t0.elapsed().as_secs_f64(),
+    })
+}
+
+/// Loads every block of the run, `threads` at a time; the first block's error (in block order) is the run's error.
+pub(super) fn prepare_blocks(
+    plan: &Plan,
+    args: &RunArgs,
+    root: &Path,
+    last_days: &[i64],
+) -> Result<Vec<Prepared>> {
+    let next = AtomicUsize::new(0);
+    let slots: Mutex<Vec<Option<Result<Prepared>>>> =
+        Mutex::new((0..args.blocks.len()).map(|_| None).collect());
+    std::thread::scope(|s| {
+        for _ in 0..args.threads.max(1).min(args.blocks.len()) {
+            s.spawn(|| loop {
+                let bi = next.fetch_add(1, Ordering::SeqCst);
+                let (Some(blk), Some(&ld)) = (args.blocks.get(bi), last_days.get(bi)) else {
+                    break;
+                };
+                let r = prepare_block(plan, args, blk, root, ld);
+                if let Ok(mut v) = slots.lock() {
+                    if let Some(slot) = v.get_mut(bi) {
+                        *slot = Some(r);
+                    }
+                }
+            });
+        }
+    });
+    let slots = slots
+        .into_inner()
+        .map_err(|_| anyhow!("a loader thread panicked"))?;
+    slots
+        .into_iter()
+        .map(|r| r.unwrap_or_else(|| Err(anyhow!("a block was not loaded"))))
+        .collect()
+}
+
+/// What the pool reports of one block: its statistics and the span of its coin jobs (seconds from the pool's start to the first start / the last end).
+struct BlockOut {
+    st: JobStats,
+    first_start: f64,
+    last_end: f64,
+}
+
+/// The coin jobs of EVERY block in one pool (TK-1125 engine speed): the jobs start in the order of their work, the heaviest first, whatever the block, so the heavy coin of a block no longer runs alone while the next block waits. The results
+/// still enter the global sums in the rank of the sequential run (block by block, in the order of `Prepared::order`), through one `MergeQueue`: the float sums and the dump are byte-equal to the sequential run's.
+fn run_pool(
+    plan: &Plan,
+    args: &RunArgs,
+    root: &Path,
+    ids: &HashMap<String, u16>,
+    global: &Mutex<Vec<CpData>>,
+    prep: &[Prepared],
+) -> Result<Vec<BlockOut>> {
+    // the job's merge rank = its place in the sequential run
+    let mut base = Vec::with_capacity(prep.len());
+    let mut n_jobs = 0usize;
+    for p in prep {
+        base.push(n_jobs);
+        n_jobs += p.order.len();
+    }
+    let jcs: Vec<JobCtx> = prep
+        .iter()
+        .enumerate()
+        .map(|(bi, p)| JobCtx {
+            plan,
+            root,
+            phases: &args.phases,
+            blocks: &args.blocks,
+            ms1: p.ms1,
+            bi,
+            dump_pos: args.dump_pos,
+            marks_ms0: args
+                .marks
+                .then(|| args.blocks.first().map_or(0, Block::t_lo)),
+            dump: args.dump_fills,
+            overlays: !args.no_overlays,
+            dump_bars: args.dump_bars && args.dump_fills,
+            last_day: Some(p.last_day),
+        })
+        .collect();
+    // (block, rank in the block, merge rank, work), the heaviest first; equal work keeps the sequential order
+    let mut jobs: Vec<(usize, usize, usize, u64)> = Vec::with_capacity(n_jobs);
+    for (bi, p) in prep.iter().enumerate() {
+        for (k, &w) in p.weights.iter().enumerate() {
+            jobs.push((bi, k, base.get(bi).copied().unwrap_or(0) + k, w));
+        }
+    }
+    jobs.sort_by_key(|j| (std::cmp::Reverse(j.3), j.2));
+    let next = AtomicUsize::new(0);
+    let outs: Vec<Mutex<BlockOut>> = prep
+        .iter()
+        .map(|_| {
+            Mutex::new(BlockOut {
+                st: JobStats::default(),
+                first_start: f64::INFINITY,
+                last_end: 0.0,
+            })
+        })
+        .collect();
+    let failed: Mutex<Option<String>> = Mutex::new(None);
+    // the coins' results enter the global sums in the rank of the sequential run, not in the order the threads finish (TK-1125 engine speed-up: the float sums `end_net`, `netted_net`, `sum_net` were added in finish order, so two runs
+    // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in
+    let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(n_jobs));
+    let (job_ns, merge_ns) = (AtomicU64::new(0), AtomicU64::new(0));
+    // per worker: when it ran out of jobs (seconds from the start of the pool), per coin job: its seconds - the tail of the pool
+    let t_pool = Instant::now();
+    let ends: Mutex<Vec<f64>> = Mutex::new(Vec::new());
+    let coin_s: Mutex<Vec<(String, f64, usize)>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..args.threads.max(1) {
             s.spawn(|| loop {
-                let k = next.fetch_add(1, Ordering::SeqCst);
-                let Some(&i) = order.get(k) else {
+                let n = next.fetch_add(1, Ordering::SeqCst);
+                let Some(&(bi, k, g, _)) = jobs.get(n) else {
+                    if let Ok(mut e) = ends.lock() {
+                        e.push(t_pool.elapsed().as_secs_f64());
+                    }
                     break;
                 };
-                let Some(c) = coins.get(i) else {
+                let (Some(p), Some(jc)) = (prep.get(bi), jcs.get(bi)) else {
+                    break;
+                };
+                let Some(c) = p.order.get(k).and_then(|&i| p.coins.get(i)) else {
                     break;
                 };
                 let Some(&cid) = ids.get(&c.sym) else {
@@ -2183,20 +2400,50 @@ fn run_context(
                     }
                     break;
                 };
-                let (cps, st) = run_coin_job(&jc, c, cid);
+                let t_job = Instant::now();
+                let start = t_pool.elapsed().as_secs_f64();
+                let (cps, st) = run_coin_job(jc, c, cid);
+                let end = t_pool.elapsed().as_secs_f64();
+                job_ns.fetch_add(nanos(t_job), Ordering::Relaxed);
+                if let Ok(mut v) = coin_s.lock() {
+                    v.push((c.sym.clone(), end - start, c.wins.len()));
+                }
+                let t_mg = Instant::now();
                 if let Ok(mut q) = ready.lock() {
-                    for (cid, cps) in q.put(k, (cid, cps)) {
-                        if let Ok(mut g) = global.lock() {
-                            merge_coin(&mut g, cps, cid, &args.blocks);
+                    for (cid, cps) in q.put(g, (cid, cps)) {
+                        if let Ok(mut gl) = global.lock() {
+                            merge_coin(&mut gl, cps, cid, &args.blocks);
                         }
                     }
                 }
-                if let Ok(mut t) = total.lock() {
-                    t.add(&st);
+                merge_ns.fetch_add(nanos(t_mg), Ordering::Relaxed);
+                if let Some(Ok(mut o)) = outs.get(bi).map(Mutex::lock) {
+                    o.st.add(&st);
+                    o.first_start = o.first_start.min(start);
+                    o.last_end = o.last_end.max(end);
                 }
             });
         }
     });
+    stageclock::lap("coin_loop");
+    if let (Ok(e), Ok(mut v)) = (ends.lock(), coin_s.lock()) {
+        let t_end = t_pool.elapsed().as_secs_f64();
+        let tail: f64 = e.iter().map(|x| t_end - x).sum();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let top: Vec<String> = v
+            .iter()
+            .take(4)
+            .map(|(n, t, w)| format!("{n} {t:.1} s/{w} win"))
+            .collect();
+        eprintln!(
+            "retune: pool: {n_jobs} coin jobs of {} blocks, {t_end:.1} s, tail idle {tail:.1} thread-s of {:.1}, coin jobs {:.1} thread-s, merge (lock wait included) {:.1} thread-s, slowest: {}",
+            prep.len(),
+            t_end * f64::from(u32::try_from(e.len()).unwrap_or(1)),
+            secs(job_ns.load(Ordering::Relaxed)),
+            secs(merge_ns.load(Ordering::Relaxed)),
+            top.join(", ")
+        );
+    }
     if let Ok(f) = failed.lock() {
         if let Some(m) = f.as_ref() {
             bail!("{m}");
@@ -2208,34 +2455,37 @@ fn run_context(
         .map_err(|_| anyhow!("a worker thread panicked"))?;
     if let Some(k) = q.missing() {
         bail!(
-            "merge queue: block {}: coin rank {k} of {} never finished, its results and every later rank's were not merged",
-            blk.key,
-            order.len()
+            "merge queue: coin rank {k} of {n_jobs} never finished, its results and every later rank's were not merged"
         );
     }
-    let st = total
-        .into_inner()
-        .map_err(|_| anyhow!("a worker thread panicked"))?;
-    if n_wins > 0 && st.decode <= 0.0 {
-        bail!(
-            "tape guard: block {}: {n_wins} windows decoded in 0 s",
-            blk.key
-        );
+    let mut res = Vec::with_capacity(prep.len());
+    for (p, o) in prep.iter().zip(outs) {
+        let o = o
+            .into_inner()
+            .map_err(|_| anyhow!("a worker thread panicked"))?;
+        let key = args.blocks.get(res.len()).map_or("?", |b| b.key.as_str());
+        if p.n_wins > 0 && o.st.decode <= 0.0 {
+            bail!(
+                "tape guard: block {key}: {} windows decoded in 0 s",
+                p.n_wins
+            );
+        }
+        if !o.st.holes.is_empty() {
+            bail!(
+                "tape guard: block {key}: {} windows have no tape inside the readable days, e.g. {}",
+                o.st.holes.len(),
+                o.st.holes.join("; ")
+            );
+        }
+        res.push(o);
     }
-    if !st.holes.is_empty() {
-        bail!(
-            "tape guard: block {}: {} windows have no tape inside the readable days, e.g. {}",
-            blk.key,
-            st.holes.len(),
-            st.holes.join("; ")
-        );
-    }
-    Ok((st, n_wins, t0.elapsed().as_secs_f64()))
+    Ok(res)
 }
 
 /// `alpha-wickentry retune run`.
 pub fn run(args: &RunArgs) -> Result<()> {
     let t_all = Instant::now();
+    stageclock::start();
     if args.marks && args.dump_pos {
         bail!("--marks and --dump-pos both write `positions.tsv`: ask for one at a time");
     }
@@ -2291,14 +2541,38 @@ pub fn run(args: &RunArgs) -> Result<()> {
             })
             .collect(),
     );
+    // the last readable day of every block as the sequential run had it: the process-wide day is lifted to each block's month end in turn (never lowered), so block k read `max(DAY1, the end of blocks 0..=k)`
+    let last_days = block_last_days(&args.blocks, last_readable_day());
+    for blk in &args.blocks {
+        extend_last_day_to_month(blk.t_hi());
+    }
+    stageclock::lap("setup");
+    let prep = prepare_blocks(&plan, args, &root, &last_days)?;
+    stageclock::lap("ctx_load");
+    for (blk, p) in args.blocks.iter().zip(&prep) {
+        eprintln!(
+            "retune: block {}: {} coins, {} windows, {} cells x {} phases, {} threads, context loaded in {:.2} s",
+            blk.key,
+            p.coins.len(),
+            p.n_wins,
+            plan.cells.len(),
+            args.phases.len(),
+            args.threads,
+            p.load_s
+        );
+    }
+    let outs = run_pool(&plan, args, &root, &ids, &global, &prep)?;
     let mut ctx_json: Vec<serde_json::Value> = Vec::new();
     let mut total = JobStats::default();
     let mut n_windows = 0usize;
-    for (bi, blk) in args.blocks.iter().enumerate() {
-        let (st, nw, wall) = run_context(&plan, args, bi, blk, &root, &ids, &global)?;
+    for ((blk, p), o) in args.blocks.iter().zip(&prep).zip(&outs) {
+        let (st, nw) = (&o.st, p.n_wins);
+        let wall = (o.last_end - o.first_start).max(0.0);
         eprintln!(
-            "retune: block {} done in {wall:.1} s ({}, rss {:.2} GB)",
+            "retune: block {} done: coin jobs {:.1} s to {:.1} s into the pool ({}, rss {:.2} GB)",
             blk.key,
+            o.first_start,
+            o.last_end,
             load_line(),
             rss_gb().unwrap_or(f64::NAN)
         );
@@ -2306,12 +2580,13 @@ pub fn run(args: &RunArgs) -> Result<()> {
             "block": blk.key, "windows": nw, "wins_ran": st.wins[0], "wins_tape_missing": st.wins[1], "wins_short": st.wins[2],
             "wins_no_ladder": st.wins[4], "wins_floor_unknown": st.wins_floor_nan, "cells_skipped_floor_unknown": st.cell_floor_skips, "wins_dropped_at_tape_end": st.edge,
             "decode_s": st.decode, "tape_arrays_s": st.tape_arrays, "filter_s": st.filter, "cell_s": st.cell,
-            "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall,
+            "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall, "load_s": p.load_s,
         }));
-        total.add(&st);
+        total.add(st);
         n_windows += nw;
     }
     let compute_s = t_all.elapsed().as_secs_f64();
+    stageclock::lap("block_checks");
     let mut cps = global
         .into_inner()
         .map_err(|_| anyhow!("a worker thread panicked"))?;
@@ -2355,6 +2630,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 "cells_months_per_s".into(),
                 serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
             );
+            o.insert("stages_s".into(), stageclock::json());
         }
         std::fs::write(
             args.out.join("run.json"),
@@ -2426,6 +2702,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
             }
         }
     });
+    stageclock::lap("book_rows");
     let mut text = format!(
         "# d0={} blocks={} phases={} stage={} schema=3\n{}\n",
         args.d0,
@@ -2460,6 +2737,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
     std::fs::write(args.out.join("coin3.tsv"), c3text)?;
+    stageclock::lap("book_write");
     if args.dump_pos {
         let mut ptxt = String::from(
             "cell\tphase\tblock\tcoin\tt_in\tt_close\tusd\tnatr3_pct\tnatr24_pct\trank\n",
@@ -2511,7 +2789,10 @@ pub fn run(args: &RunArgs) -> Result<()> {
             serde_json::json!(f64_from_usize(plan.cells.len() * nb) / wall),
         );
         o.insert("rows".into(), serde_json::json!(n_rows));
+        stageclock::lap("finalize_files");
+        o.insert("stages_s".into(), stageclock::json());
     }
+    stageclock::print(args.threads);
     std::fs::write(
         args.out.join("run.json"),
         serde_json::to_string_pretty(&json)?,

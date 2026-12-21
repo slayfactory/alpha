@@ -38,6 +38,8 @@ pub struct CoinTape {
     root: PathBuf,
     sym: String,
     days: Vec<(i64, Option<Day>)>,
+    /// the last readable day of THIS tape (`with_last_day`); `None` = the process-wide `LAST_DAY` (a pass that runs the blocks of different months at once cannot share one global)
+    last_day: Option<i64>,
 }
 
 /// The prints of `[a, b)` (`t` ms, `pe8` price ×1e8) and whether every day of the span from `need_a` on was readable.
@@ -53,11 +55,23 @@ impl CoinTape {
             root: root.into(),
             sym: sym.to_string(),
             days: Vec::new(),
+            last_day: None,
+        }
+    }
+
+    /// The tape with its own last readable day (an epoch day) instead of the process-wide one: the retune driver runs the coin jobs of several blocks at once, each block with the last day its month had in the sequential run.
+    pub fn with_last_day(root: impl Into<PathBuf>, sym: &str, last_day: i64) -> CoinTape {
+        CoinTape {
+            last_day: Some(last_day),
+            ..CoinTape::new(root, sym)
         }
     }
 
     fn day(&mut self, d: i64) -> Option<&Day> {
-        if d < DAY0 || d > LAST_DAY.load(Ordering::Relaxed) {
+        let last = self
+            .last_day
+            .unwrap_or_else(|| LAST_DAY.load(Ordering::Relaxed));
+        if d < DAY0 || d > last {
             return None;
         }
         if !self.days.iter().any(|(x, _)| *x == d) {

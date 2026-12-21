@@ -24,6 +24,7 @@ pub mod natr;
 pub mod overlay;
 pub mod risk;
 pub mod sobol;
+pub mod stageclock;
 pub mod stages;
 pub mod volcut;
 pub mod volcut_reduce;
@@ -41,6 +42,8 @@ mod macd_tables_tests;
 mod margin_tests;
 #[cfg(test)]
 mod natr_tests;
+#[cfg(test)]
+mod pool_tests;
 #[cfg(test)]
 mod risk_tests;
 #[cfg(test)]
