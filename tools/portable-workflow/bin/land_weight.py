@@ -88,7 +88,7 @@ def load_gate(path):
 
 
 def tail_free(ch, patterns):
-    """(ok, why): every path changed after the LAND matches a --tail-free regex (alpha: docs/research/reviews/ and kb/task/, the rule anchored_line applies to Equiv lines). An empty diff counts (same tree)."""
+    """(ok, why): every path changed after the LAND matches a --tail-free regex. An empty diff counts (same tree)."""
     if not patterns:
         return False, "no --tail-free pattern"
     bad = [p for _, p, _, _ in ch if not any(re.match(r, p) for r in patterns)]
