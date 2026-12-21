@@ -1064,13 +1064,14 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
                     .all(|b| c.ax.get(b) == best.ax.get(b))
             })
             .collect();
-        nb.sort_by(|x, y| x.ax[ai].total_cmp(&y.ax[ai]));
+        let axv = |c: &Cell| c.ax.get(ai).copied().unwrap_or(f64::NAN);
+        nb.sort_by(|x, y| axv(x).total_cmp(&axv(y)));
         let nbs = nb
             .iter()
             .map(|c| {
                 format!(
                     "{}: S {} / S_own {} {}",
-                    fmt_g(c.ax[ai], 6),
+                    fmt_g(axv(c), 6),
                     fmt_f(c.s, 2),
                     fmt_f(c.s_own(), 2),
                     ["a", "e", "p"]
@@ -1289,6 +1290,8 @@ struct Acc {
     pos: HashMap<String, (bool, f64)>,
 }
 
+// counts of lots and positions per phase: far below 2^52, the division is exact enough for a one-decimal table
+#[allow(clippy::cast_precision_loss)]
 fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
     let f = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
     let mut lines = BufReader::new(f).lines();
@@ -1412,7 +1415,9 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
     ];
     hd.extend(rung_names.iter().map(String::as_str));
     put(&a.out, "fills-rung.tsv", &hd, &rn)?;
-    hd[8] = "net_usd_per_phase";
+    if let Some(h) = hd.get_mut(8) {
+        *h = "net_usd_per_phase";
+    }
     put(&a.out, "fills-rung-usd.tsv", &hd, &ru)?;
     put(
         &a.out,
