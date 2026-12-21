@@ -131,6 +131,9 @@ enum RetuneCmd {
         /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
         #[arg(long)]
         dump_bars: bool,
+        /// TK-1125 S-part (`retune/lotdrop.rs`): the lots that are out (`coin sd rung t_in_ms`, one line each), taken out of every cell's fills before the book, the marks and the dump are made; needs `--marks`; writes `lotdrop.tsv`
+        #[arg(long)]
+        lot_drop_file: Option<PathBuf>,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -683,6 +686,7 @@ fn main() -> Result<()> {
                 no_overlays,
                 coin_ban_file,
                 dump_bars,
+                lot_drop_file,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -702,6 +706,7 @@ fn main() -> Result<()> {
                 no_overlays,
                 coin_ban: coin_ban_file,
                 dump_bars,
+                lot_drop: lot_drop_file,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {

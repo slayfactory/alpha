@@ -333,6 +333,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         no_overlays: true,
         coin_ban: None,
         dump_bars: true,
+        lot_drop: None,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
     let mut g = CpData::default();

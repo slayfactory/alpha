@@ -17,6 +17,7 @@ pub mod ladder_mm;
 pub mod ladder_mm_cost;
 pub mod ladder_mm_excl;
 pub mod ladder_mm_out;
+pub mod lotdrop;
 pub mod macd_pairs;
 pub mod macd_tables;
 pub mod margin;
@@ -35,6 +36,8 @@ pub mod volcut_tables;
 mod barsdump_tests;
 #[cfg(test)]
 mod ladder_tests;
+#[cfg(test)]
+mod lotdrop_tests;
 #[cfg(test)]
 mod macd_pairs_tests;
 #[cfg(test)]
