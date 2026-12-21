@@ -1,7 +1,7 @@
 ---
 name: reader
 description: "чит — read something long (logs, run outputs, git, reports) and return a short summary with file:line. Does not write."
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 tools: Read, Grep, Glob, Bash
 ---

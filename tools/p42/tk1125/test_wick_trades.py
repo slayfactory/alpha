@@ -308,9 +308,9 @@ def test_overlay_of_clips_to_the_lot_window_and_checks_the_fill_against_the_engi
 
 
 # ------------------------------------------------------------------ the MACD layers (TK-1125 site): the series of `--dump-bars` on the lot's page
-def _bars_part(bar0, n, grace=0, per=(6, 52, 21), off=0, h=None):
+def _bars_part(bar0, n, grace=0, per=(6, 52, 21), off=0, h=None, bar=250):
     h = np.array(h if h is not None else [(-1.0) ** k * (k % 7) * 1e-4 for k in range(n)])
-    return dict(win=1, bar0=bar0, n=n, per=per, off=off, grace=grace, c=np.full(n, 100.0), m=h * 2.0, s=h * 0.5, h=h)
+    return dict(win=1, bar=bar, bar0=bar0, n=n, per=per, off=off, grace=grace, c=np.full(n, 100.0), m=h * 2.0, s=h * 0.5, h=h)
 
 
 def test_macd_layers_are_registered_with_texts_and_cells():
@@ -351,6 +351,20 @@ def test_macd_of_without_a_stop_has_no_grace_marks_and_cuts_at_the_stretch_ends(
     # no stretch holds the entry: the lot has no series (found 0), and the exporter stops for it
     key2, chk2 = w.macd_of(dict(parts=[_bars_part(bar0 + 10_000_000, n)], lots=[t_in]), dict(t_in=t_in, t_out=t_out))
     assert key2 == {} and chk2["found"] == 0
+
+
+def test_macd_of_reads_the_bar_of_the_layer():
+    bar0, n = 10_000_000, 4_000                                            # 400 s of 0.1-s bars
+    t_in, t_out = bar0 + 100_000, bar0 + 103_000
+    key, chk = w.macd_of(dict(parts=[_bars_part(bar0, n, bar=100)], lots=[t_in]), dict(t_in=t_in, t_out=t_out))
+    assert key["macd"]["bar"] == 100 and key["macd"]["t0"] == t_in - 60_000 and key["macd"]["n"] == 1_231
+    assert chk == dict(found=1, n=1_231, from_pre=1, to_post=1)
+
+
+def test_macd_note_names_the_bar_and_holds_no_code():
+    for L in ("mo", "ms", "mc2", "mc4", "mp"):
+        assert "на свечах 0,25 с" in w.macd_note(L) and "{" not in w.macd_note(L)
+        assert "без LYNUSDT" in w.macd_note(L) and ("не применён" in w.macd_note(L)) == (L != "mp")
 
 
 def test_macd_quant_keeps_zero_and_sign():

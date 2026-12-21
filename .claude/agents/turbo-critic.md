@@ -1,6 +1,6 @@
 ---
 name: turbo-critic
-description: "турбо-крит — the strongest critic. Use it when a heavy review is needed: a plan or result that changes the direction, a re-review after a wave of fixes (В-316, amends В-281); otherwise use critic."
+description: "турбо-крит — the strongest critic (Fable). Started ONLY when the owner himself asks for it (В-359 narrows В-316: «он запускается с моего запроса»), never on the coordinator's own judgment; every other review, a heavy one included, goes to critic."
 model: claude-fable-5-2
 effort: high
 disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
