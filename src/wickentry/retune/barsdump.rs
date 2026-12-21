@@ -6,9 +6,7 @@
 use std::fmt::Write as _;
 
 use crate::wickentry::engine::Fill;
-use crate::wickentry::macd::{
-    bar_end, bar_of, each_bar, warm_start, MacdCfg, MacdState, BUCKET_MS,
-};
+use crate::wickentry::macd::{bar_end, bar_of, each_bar, warm_start, MacdCfg, MacdState};
 use crate::wickentry::run::TapeWin;
 
 /// The stretch starts this long before the first entry and ends this long after the last exit, ms.
@@ -51,32 +49,43 @@ pub(super) fn series(
     hi_ms: i64,
 ) -> Option<(i64, Vec<BarRow>)> {
     let off = cfg.off_ms;
-    let (b_lo, b_hi) = (bar_of(lo_ms, off), bar_of(hi_ms, off));
+    let (b_lo, b_hi) = (
+        bar_of(lo_ms, off, cfg.bar_ms),
+        bar_of(hi_ms, off, cfg.bar_ms),
+    );
     let k0 = warm_start(t, b_lo, cfg);
     let k_end = t
-        .partition_point(|&v| v < bar_end(b_hi, off))
+        .partition_point(|&v| v < bar_end(b_hi, off, cfg.bar_ms))
         .min(t.len().checked_sub(1)?);
     let mut st = MacdState::new(cfg.fast, cfg.slow, cfg.sig);
     let mut rows: Vec<BarRow> = Vec::new();
     let mut first: Option<i64> = None;
-    each_bar(t, p, off, k0, k_end, |gb, close, _k, _silent| {
-        let (macd, signal, hist) = st.push_full(close);
-        if gb > b_hi {
-            return true;
-        }
-        if gb >= b_lo {
-            first.get_or_insert(gb);
-            rows.push(BarRow {
-                close,
-                macd,
-                signal,
-                hist,
-            });
-        }
-        false
-    });
+    each_bar(
+        t,
+        p,
+        off,
+        cfg.bar_ms,
+        k0,
+        k_end,
+        |gb, close, _k, _silent| {
+            let (macd, signal, hist) = st.push_full(close);
+            if gb > b_hi {
+                return true;
+            }
+            if gb >= b_lo {
+                first.get_or_insert(gb);
+                rows.push(BarRow {
+                    close,
+                    macd,
+                    signal,
+                    hist,
+                });
+            }
+            false
+        },
+    );
     let g0 = first?;
-    Some((g0 * BUCKET_MS + off, rows))
+    Some((g0 * cfg.bar_ms + off, rows))
 }
 
 /// The stretches of one (cell, window run): the lots with the number of the position each belongs to -> one `BarsPart` per position, from `PRE_MS` before its first entry to `POST_MS` after its last exit. `key` = (job, coin, window start).

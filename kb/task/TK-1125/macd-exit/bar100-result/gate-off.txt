@@ -1,0 +1,1 @@
+gate: 24 blocks compared, 0 differ
