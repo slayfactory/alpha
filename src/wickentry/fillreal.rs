@@ -17,12 +17,14 @@
 //! Minutes: on every day that holds an entry or an exit of a coin (any book), the traded $ of each of its 1 440 clock minutes (all prints, both sides): «какой там объём» against our lot.
 //!
 //! The fill print (the critic's F1 - F2, `docs/research/reviews/tk1125-critic-2026-12-21-fill-realism.md`): the engine fills a resting order (a maker entry, a maker exit) on a print of EITHER side at its price, and a taker exit (the MACD exit, the stop) at the first print of either
-//! side (`macd.rs`: «a print of either side fills the exit»). So the print that filled an order may be one that could not trade against it. Per fill: `valid` = a print at the fill's millisecond and price whose aggressor could trade against our order;
-//! `other` = prints are there, all of the other aggressor (a taker exit so priced is at the other side's quote: its price is better than a real fill's by the spread; a resting order so filled had to wait for a valid print); `none` = no print of that
-//! millisecond and price. Counted per book, coin and kind of fill (`fillprint.tsv`), never removed from a book.
+//! side (`macd.rs`: «a print of either side fills the exit»). So the print that filled an order may be one that could not trade against it. The prints that can have filled it, in the fill's own millisecond: a resting order (a maker entry, a maker exit) - a print at its price
+//! or through it (the engine fills a limit at its level on the first print at or through it); a taker exit - a print at exactly its price (the engine takes the print's price). Per fill: `valid` = one of those prints is of an aggressor that could trade against our order;
+//! `other` = such prints are there, all of the other aggressor (a taker exit so priced is at the other side's quote: its price is better than a real fill's by the spread; a resting order so filled had to wait for a valid print); `none` = no such print.
+//! Counted per book, coin and kind of fill (`fillprint.tsv`), never removed from a book. `part_valid` = the participation by the fills whose print could trade: the entry, a maker exit, and a taker exit whose print is `valid` (a taker exit priced at the other side's print
+//! has its depth at that price unmeasured, not counted as 0 there).
 //!
 //! The fillable share of a lot (a MODEL, our reading): `min(1, 1 / participation)` of the lot's larger participation (the market $ at our side and price covers `ours / participation` of the group's orders at that price; the queue ahead is ignored; linear in the share);
-//! the lot's net $ × that share beside the measured net. Two versions: by the maker fills alone (the entry and a maker exit: the hard part) and by all fills. Parts by calendar month of the entry (`months.tsv`): counts and sums, no averages.
+//! the lot's net $ × that share beside the measured net. Two versions: by the maker fills alone (the entry and a maker exit: the hard part) and by the fills whose print could trade (`part_valid`). Parts by calendar month of the entry (`months.tsv`): counts and sums, no averages.
 //!
 //! The direction of every bias left (stated, none removed): the queue ahead of our resting order is not counted (a real participation is larger: towards the owner); our own price impact on the next prints is not counted (towards the owner); a taker's depth is counted at
 //! our price or better only (a real taker also takes worse levels, so its participation is overstated: towards the owner), while a taker exit whose fill print is `other` is priced better than a real fill by the spread (towards the book, in $; the depth at the real price is unmeasured);
@@ -186,11 +188,11 @@ pub fn market(ev: &Ev, t: &[i64], pe8: &[i64], usd: &[f64], bm: &[bool]) -> ([f6
 /// What the print of a fill was to the order it filled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FillPrint {
-    /// a print at the fill's millisecond and price whose aggressor could trade against our order
+    /// a print at the fill's millisecond that can have filled the order (a resting order: at its price or through it; a taker exit: at exactly its price) whose aggressor could trade against our order
     Valid,
-    /// prints at that millisecond and price, all of the other aggressor
+    /// such prints are there, all of the other aggressor
     Other,
-    /// no print at that millisecond and price
+    /// no such print in that millisecond
     Missing,
 }
 
@@ -206,8 +208,8 @@ impl FillPrint {
     }
 }
 
-/// The class of the print that filled `ev`: among the prints of its own millisecond at exactly its price, one that could trade against it (`Valid`), only others (`Other`), none (`Missing`).
-/// `t, pe8, bm` are any superset of that millisecond's prints, `t` sorted.
+/// The class of the print that filled `ev`: among the prints of its own millisecond that can have filled it (a resting order: at its price or through it; a taker exit: at exactly its price), one that could trade against it (`Valid`),
+/// only others (`Other`), none (`Missing`). `t, pe8, bm` are any superset of that millisecond's prints, `t` sorted.
 #[must_use]
 pub fn fill_print(ev: &Ev, t: &[i64], pe8: &[i64], bm: &[bool]) -> FillPrint {
     let i = t.partition_point(|&x| x < ev.t);
@@ -219,7 +221,12 @@ pub fn fill_print(ev: &Ev, t: &[i64], pe8: &[i64], bm: &[bool]) -> FillPrint {
         .iter()
         .zip(bm.get(i..j).unwrap_or(&[]))
     {
-        if pk == ev.pe8 {
+        let at_price = match (ev.maker, ev.buy) {
+            (false, _) => pk == ev.pe8,
+            (true, true) => pk <= ev.pe8,
+            (true, false) => pk >= ev.pe8,
+        };
+        if at_price {
             if matches(ev, pk, bk) {
                 return FillPrint::Valid;
             }
@@ -230,6 +237,16 @@ pub fn fill_print(ev: &Ev, t: &[i64], pe8: &[i64], bm: &[bool]) -> FillPrint {
         FillPrint::Other
     } else {
         FillPrint::Missing
+    }
+}
+
+/// Whether an exit's depth enters `part_ok`: a maker exit, or a taker exit whose print could trade against it (a taker exit priced at the other side's print has its depth at that price unmeasured); a netted exit has none.
+#[must_use]
+pub fn exit_counts(exit_maker: Option<bool>, fp_out: Option<FillPrint>) -> bool {
+    match exit_maker {
+        Some(true) => true,
+        Some(false) => fp_out == Some(FillPrint::Valid),
+        None => false,
     }
 }
 
@@ -515,11 +532,13 @@ pub struct Row {
     pub part: [f64; NW],
     /// the same over the maker fills only (the entry and a maker exit): the prints are the only way such an order fills, so over 100 % the modelled fill did not happen in full (the queue ahead of us is not counted either)
     pub part_mk: [f64; NW],
+    /// the same over the fills whose print could trade: the entry, a maker exit and a taker exit whose print is `valid` (a taker exit priced at the other side's print has its depth at that price unmeasured)
+    pub part_ok: [f64; NW],
     /// the class of the print that filled the entry / the exit (`None`: an unread window, or a netted exit)
     pub fp_in: Option<FillPrint>,
     pub fp_out: Option<FillPrint>,
-    /// the fillable share of the lot per window (a model): `fill_share` of `part` / of `part_mk`
-    pub share: [f64; NW],
+    /// the fillable share of the lot per window (a model): `fill_share` of `part_ok` / of `part_mk`
+    pub share_ok: [f64; NW],
     pub share_mk: [f64; NW],
     pub read: bool,
 }
@@ -542,9 +561,10 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
             part_out: nan,
             part: nan,
             part_mk: nan,
+            part_ok: nan,
             fp_in: None,
             fp_out: None,
-            share: [1.0; NW],
+            share_ok: [1.0; NW],
             share_mk: [1.0; NW],
             read: true,
         })
@@ -579,21 +599,24 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
     }
     for r in &mut rows {
         let mk_out = r.exit_maker == Some(true);
-        for (((p, q), &a), &b) in r
+        let ok_out = exit_counts(r.exit_maker, r.fp_out);
+        for ((((p, q), o), &a), &b) in r
             .part
             .iter_mut()
             .zip(r.part_mk.iter_mut())
+            .zip(r.part_ok.iter_mut())
             .zip(&r.part_in)
             .zip(&r.part_out)
         {
             *p = a.max(b);
             *q = if mk_out { a.max(b) } else { a };
+            *o = if ok_out { a.max(b) } else { a };
         }
         for ((s, sm), (&p, &q)) in r
-            .share
+            .share_ok
             .iter_mut()
             .zip(r.share_mk.iter_mut())
-            .zip(r.part.iter().zip(&r.part_mk))
+            .zip(r.part_ok.iter().zip(&r.part_mk))
         {
             *s = fill_share(p);
             *sm = fill_share(q);
@@ -644,7 +667,10 @@ pub struct CoinRow {
     /// the lots over 100 % by their maker fills only, and their net $
     pub n_over100_mk: [usize; NW],
     pub net_over100_mk: [f64; NW],
-    /// the net $ scaled to the fillable share, per window (a MODEL, our reading: each lot's net × its share; the measured `net` beside it): by all fills / by the maker fills alone
+    /// the lots over 100 % by the fills whose print could trade (`part_ok`) and their net $
+    pub n_over100_ok: [usize; NW],
+    pub net_over100_ok: [f64; NW],
+    /// the net $ scaled to the fillable share, per window (a MODEL, our reading: each lot's net × its share; the measured `net` beside it): by the fills whose print could trade / by the maker fills alone
     pub net_scaled: [f64; NW],
     pub net_scaled_mk: [f64; NW],
     /// the lots closed by the end of the tape (`how` 3): a mark at the last print, not a fill; their count and net $
@@ -677,6 +703,8 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
     let mut n_over100_mk = [0usize; NW];
     let mut net_scaled = [0.0; NW];
     let mut net_scaled_mk = [0.0; NW];
+    let mut net_over100_ok = [0.0; NW];
+    let mut n_over100_ok = [0usize; NW];
     let marks: Vec<f64> = ls
         .iter()
         .filter(|l| l.how == HOW_END_OF_TAPE)
@@ -715,8 +743,16 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
                     *x += 1;
                 }
             }
+            if r.part_ok.get(w).is_some_and(|&p| p > 1.0) {
+                if let Some(x) = net_over100_ok.get_mut(w) {
+                    *x += l.net_usd;
+                }
+                if let Some(x) = n_over100_ok.get_mut(w) {
+                    *x += 1;
+                }
+            }
             if let Some(x) = net_scaled.get_mut(w) {
-                *x += l.net_usd * at(&r.share, w);
+                *x += l.net_usd * at(&r.share_ok, w);
             }
             if let Some(x) = net_scaled_mk.get_mut(w) {
                 *x += l.net_usd * at(&r.share_mk, w);
@@ -738,6 +774,8 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
         n_over100,
         n_over100_mk,
         net_over100_mk,
+        n_over100_ok,
+        net_over100_ok,
         net_scaled,
         net_scaled_mk,
         n_mark: marks.len(),
@@ -801,7 +839,11 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
     for (w, _, _) in WIN {
         let _ = write!(s, "\tnet_scaled_{w}\tnet_scaled_maker_{w}");
     }
-    s.push_str("\tn_end_of_tape_mark\tnet_end_of_tape_mark\n");
+    s.push_str("\tn_end_of_tape_mark\tnet_end_of_tape_mark");
+    for (w, _, _) in WIN {
+        let _ = write!(s, "\tn_gt100_valid_{w}\tnet_gt100_valid_{w}");
+    }
+    s.push('\n');
     for r in cr {
         let _ = write!(
             s,
@@ -847,7 +889,16 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
                 fnum(at(&r.net_scaled_mk, w))
             );
         }
-        let _ = writeln!(s, "\t{}\t{}", r.n_mark, fnum(r.net_mark));
+        let _ = write!(s, "\t{}\t{}", r.n_mark, fnum(r.net_mark));
+        for w in 0..NW {
+            let _ = write!(
+                s,
+                "\t{}\t{}",
+                r.n_over100_ok.get(w).copied().unwrap_or(0),
+                fnum(at(&r.net_over100_ok, w))
+            );
+        }
+        s.push('\n');
     }
     s
 }
@@ -985,7 +1036,7 @@ fn months_tsv(mr: &[MonthRow]) -> String {
     for (w, _, _) in WIN.iter().skip(1) {
         let _ = write!(
             s,
-            "\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}\tnet_scaled_{w}\tnet_scaled_maker_{w}"
+            "\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_valid_{w}\tnet_gt100_valid_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}\tnet_scaled_valid_{w}\tnet_scaled_maker_{w}"
         );
     }
     s.push('\n');
@@ -1005,9 +1056,11 @@ fn months_tsv(mr: &[MonthRow]) -> String {
         for w in 1..NW {
             let _ = write!(
                 s,
-                "\t{}\t{}\t{}\t{}\t{}\t{}",
+                "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.n_over100.get(w).copied().unwrap_or(0),
                 fnum(at(&r.net_over100, w)),
+                r.n_over100_ok.get(w).copied().unwrap_or(0),
+                fnum(at(&r.net_over100_ok, w)),
                 r.n_over100_mk.get(w).copied().unwrap_or(0),
                 fnum(at(&r.net_over100_mk, w)),
                 fnum(at(&r.net_scaled, w)),
@@ -1030,13 +1083,13 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
             }
         }
     }
-    for k in ["part", "part_maker"] {
+    for k in ["part", "part_maker", "part_valid"] {
         for (w, _, _) in WIN {
             let _ = write!(s, "\t{k}_{w}");
         }
     }
     s.push_str("\tfp_in\tfp_out");
-    for k in ["share", "share_maker"] {
+    for k in ["share_valid", "share_maker"] {
         for (w, _, _) in WIN {
             let _ = write!(s, "\t{k}_{w}");
         }
@@ -1080,13 +1133,14 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
             &r.part_out,
             &r.part,
             &r.part_mk,
+            &r.part_ok,
         ] {
             for x in v {
                 let _ = write!(s, "\t{}", fnum(*x));
             }
         }
         let _ = write!(s, "\t{}\t{}", fp_name(r.fp_in), fp_name(r.fp_out));
-        for v in [&r.share, &r.share_mk] {
+        for v in [&r.share_ok, &r.share_mk] {
             for x in v {
                 let _ = write!(s, "\t{}", fnum(*x));
             }
@@ -1107,7 +1161,7 @@ fn liquidity_tsv(lots: &[Lot], rows: &[Row], mins: &BTreeMap<String, Minutes>) -
     let mut s = String::from(
         "book\tcoin\tjob\tpos\tlot\tt_in_ms\tutc_date\tside\tlot_usd\tentry_role\thow\texit_role\texit_usd\tnet_usd\tend_of_tape_mark\t\
 ours_in_fill\tmkt_in_fill\tpart_in_fill\tours_in_1m\tmkt_in_1m\tpart_in_1m\tours_out_fill\tmkt_out_fill\tpart_out_fill\tours_out_1m\tmkt_out_1m\tpart_out_1m\t\
-part_fill\tpart_1m\tpart_maker_fill\tpart_maker_1m\tshare_maker_fill\tshare_maker_1m\tfp_in\tfp_out\tprior_day_usd\tprior_day_usd_per_min\n",
+part_fill\tpart_1m\tpart_maker_fill\tpart_maker_1m\tpart_valid_fill\tpart_valid_1m\tshare_maker_fill\tshare_maker_1m\tfp_in\tfp_out\tprior_day_usd\tprior_day_usd_per_min\n",
     );
     for (l, r) in lots.iter().zip(rows) {
         let day = l.t_in.div_euclid(DAY_MS);
@@ -1156,6 +1210,8 @@ part_fill\tpart_1m\tpart_maker_fill\tpart_maker_1m\tshare_maker_fill\tshare_make
             (&r.part, 2),
             (&r.part_mk, 1),
             (&r.part_mk, 2),
+            (&r.part_ok, 1),
+            (&r.part_ok, 2),
             (&r.share_mk, 1),
             (&r.share_mk, 2),
         ] {
@@ -1306,7 +1362,7 @@ fn tables_md(t: &Tables) -> String {
         top,
     } = *t;
     let mut s = String::new();
-    let head = "| book | coin | lots | net $ | max win $ | max loss $ | fill: median | fill: max | fill > 100 % | > 25 % | > 10 % | fill > 100 % by maker fills | 1m: median | 1m > 100 % | 5m: median | 5m > 100 % | net scaled to the fillable share, fill s (model) | same, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
+    let head = "| book | coin | lots | net $ | max win $ | max loss $ | fill: median | fill: max | fill > 100 % | > 25 % | > 10 % | fill > 100 % by maker fills | 1m: median | 1m > 100 % | 5m: median | 5m > 100 % | net scaled to the fillable share, fill s (model, maker fills) | same, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
     let line = |s: &mut String, r: &CoinRow| {
         let [f0, f1, f2] = r.over.get(1).copied().unwrap_or([f64::NAN; 3]);
         let [m1, _, _] = r.over.get(2).copied().unwrap_or([f64::NAN; 3]);
@@ -1366,17 +1422,17 @@ fn tables_md(t: &Tables) -> String {
             line(&mut s, r);
         }
     }
-    s.push_str("\n## Per book (no sum over the books: they are alternatives): the lots over 100 % of the market $ at our side and price or better, their net $ and their share of the book's net; `maker` = by the entry and a maker exit alone (the hard part)\n\n");
+    s.push_str("\n## Per book (no sum over the books: they are alternatives): the lots over 100 % of the market $ at our side and price or better, their net $ and their share of the book's net. `all` = every fill, a taker exit priced at the other side's print included (its depth at that price is 0 by construction); `valid` = the entry, a maker exit and a taker exit whose print could trade; `maker` = the entry and a maker exit alone (the hard part). 5 min: `coins.tsv`\n\n");
     s.push_str("| book | lots | net $ | end-of-tape marks (`how` 3, a mark, not a fill): lots | their net $ |");
-    for (w, _, _) in WIN.iter().skip(1) {
+    for (w, _, _) in WIN.iter().skip(1).take(2) {
         let _ = write!(
             s,
-            " {w} > 100 %: lots | their net $ | share of book net | maker: lots | their net $ | share of book net |"
+            " {w} > 100 % all: lots | their net $ | share of book net | valid: lots | their net $ | share of book net | maker: lots | their net $ | share of book net |"
         );
     }
     s.push_str(" unread lots |\n|---|---|---|---|---|");
-    for _ in 1..NW {
-        s.push_str("---|---|---|---|---|---|");
+    for _ in 1..3 {
+        s.push_str("---|---|---|---|---|---|---|---|---|");
     }
     s.push_str("---|\n");
     for r in cr.iter().filter(|r| r.coin == "all") {
@@ -1389,13 +1445,16 @@ fn tables_md(t: &Tables) -> String {
             r.n_mark,
             usd(r.net_mark)
         );
-        for w in 1..NW {
+        for w in 1..3 {
             let _ = write!(
                 s,
-                " {} | {} | {} | {} | {} | {} |",
+                " {} | {} | {} | {} | {} | {} | {} | {} | {} |",
                 r.n_over100.get(w).copied().unwrap_or(0),
                 usd(at(&r.net_over100, w)),
                 pct(at(&r.net_over100, w) / r.net),
+                r.n_over100_ok.get(w).copied().unwrap_or(0),
+                usd(at(&r.net_over100_ok, w)),
+                pct(at(&r.net_over100_ok, w) / r.net),
                 r.n_over100_mk.get(w).copied().unwrap_or(0),
                 usd(at(&r.net_over100_mk, w)),
                 pct(at(&r.net_over100_mk, w) / r.net)
@@ -1403,7 +1462,7 @@ fn tables_md(t: &Tables) -> String {
         }
         let _ = writeln!(s, " {} |", r.unread);
     }
-    s.push_str("\n## What filled each fill: the class of the print at the fill's millisecond and price (`valid` = its aggressor could trade against our order; `other` = only the other side printed there: a taker exit so priced is at the other side's quote, a resting order so filled had to wait; `none` = no print at that millisecond and price); `0 matching $` = no matching print at our price or better in the fill's own millisecond\n\n| book | coin | kind | fills | valid | other | none | other % | 0 matching $ in the ms |\n|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("\n## What filled each fill: the class of the print at the fill's millisecond and price (`valid` = a print of an aggressor that could trade against our order, at our price or through it for a resting order, at exactly our price for a taker exit; `other` = only the other side printed there: a taker exit so priced is at the other side's quote, a resting order so filled had to wait; `none` = no such print); `0 matching $` = no matching print at our price or better in the fill's own millisecond\n\n| book | coin | kind | fills | valid | other | none | other % | 0 matching $ in the ms |\n|---|---|---|---|---|---|---|---|---|\n");
     for (_, book) in books {
         for coin in std::iter::once(&"all".to_string()).chain(focus.iter()) {
             for x in fr.iter().filter(|x| &x.book == book && &x.coin == coin) {
@@ -1423,7 +1482,7 @@ fn tables_md(t: &Tables) -> String {
             }
         }
     }
-    s.push_str("\n## Parts by calendar month of the entry (UTC): counts and sums, no averages; `maker` = by the maker fills alone; scaled = the net × the fillable share (model, maker fills)\n\n| book | coin | month | lots | net $ | marks (`how` 3): lots | net $ | fill s > 100 % maker: lots | their net $ | scaled net, fill s (model) | 1m > 100 % maker: lots | their net $ | scaled net, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("\n## Parts by calendar month of the entry (UTC): counts and sums, no averages; `maker` = by the maker fills alone; scaled = the net × the fillable share (model; maker fills; the valid-print variant: `months.tsv`)\n\n| book | coin | month | lots | net $ | marks (`how` 3): lots | net $ | fill s > 100 % maker: lots | their net $ | scaled net, fill s (model) | 1m > 100 % maker: lots | their net $ | scaled net, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for m in mo {
         let r = &m.row;
         let _ = writeln!(

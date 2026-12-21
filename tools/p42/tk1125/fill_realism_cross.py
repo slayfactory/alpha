@@ -4,7 +4,7 @@ Second way = the raw Binance USD-M aggTrades of the lots' days (data.binance.vis
 summed here in plain Python, and ours recounted from fills.tsv (not from the Rust output). Compared with lots.tsv of the Rust pass, every window of the entry and the exit.
 The rules (the module doc of src/wickentry/fillreal.rs): market $ = price x quantity of the prints in the window whose aggressor could trade against our order and whose price is ours or better;
 ours $ = our fills of the same book, coin, side and role in the window at our price or deeper; windows ms [t, t+1), fill [t, t+1 s), 1m [t-30 s, t+30 s), 5m [t-150 s, t+150 s).
-Also recounted (the critic's F1 - F2, F4): the class of the print that filled every event (a print at its millisecond and exact price: `valid` = an aggressor that could trade against our order, `other` = only the other aggressor, `none`),
+Also recounted (the critic's F1 - F2, F4): the class of the print that filled every event (the prints of its millisecond that can have filled it - a resting order: at its price or through it; a taker exit: at exactly its price - `valid` = an aggressor that could trade against our order, `other` = only the other aggressor, `none`),
 and the fillable share of each lot by its maker fills (min over the entry and a maker exit of min(1, market / ours), windows fill and 1m) against `fp_in`, `fp_out`, `share_maker_fill`, `share_maker_1m` of lots.tsv.
 Selection (fixed before the comparison): LYNUSDT the max-win and the max-loss lot of every book, AKEUSDT the same in books stop and off, 10 more lots of other coins (seed 1125), every lot with read = 1 and no end-of-tape exit (how 3).
 """
@@ -120,10 +120,16 @@ def main():
         return side and price
 
     def fill_class(e, pr):
-        here = [bm for t, p8, u, bm in pr if t == e["t"] and p8 == e["pe8"]]
+        # the prints of the fill's ms that can have filled it: a resting order - at its price or through it; a taker exit - at exactly its price
+        def at_price(p8):
+            if not e["maker"]:
+                return p8 == e["pe8"]
+            return p8 <= e["pe8"] if e["buy"] else p8 >= e["pe8"]
+
+        here = [(p8, bm) for t, p8, u, bm in pr if t == e["t"] and at_price(p8)]
         if not here:
             return "none"
-        return "valid" if any(matches(e, e["pe8"], bm) for bm in here) else "other"
+        return "valid" if any(matches(e, p8, bm) for p8, bm in here) else "other"
 
     rows, rows2, worst, bad2 = [], [], 0.0, 0
     for i in pick:

@@ -254,6 +254,11 @@ fn a_resting_order_filled_by_a_print_that_could_not_trade_against_it_counts_no_d
     // the same order with a buyer at exactly 100 in its ms: valid
     let (t, pe8, _, bm) = tape(&[(20_000, 100, 26.0, true), (20_000, 100, 3.0, false)]);
     assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Valid);
+    // a resting order is filled at its level by the first print at or THROUGH it: a buyer at 101 in that ms is valid, a seller at 101 is other
+    let (t, pe8, _, bm) = tape(&[(20_000, 101, 3.0, false)]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Valid);
+    let (t, pe8, _, bm) = tape(&[(20_000, 101, 3.0, true)]);
+    assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Other);
     // a maker buy at 100: a seller (bm) at 100 or lower fills it, a buyer at 100 does not
     let b = ev(20_000, 100, true, true, 500.0);
     let (t, pe8, _, bm) = tape(&[(20_000, 100, 1.0, false)]);
@@ -264,15 +269,25 @@ fn a_resting_order_filled_by_a_print_that_could_not_trade_against_it_counts_no_d
 
 #[test]
 fn no_print_at_the_fills_millisecond_and_price_is_none() {
+    // a maker buy at 100: the same price a millisecond early / late, a worse price (101) in its ms, an empty tape
     let e = ev(30_000, 100, true, true, 500.0);
-    // the same price a millisecond early / late, another price in its ms, an empty tape
     let (t, pe8, _, bm) = tape(&[
         (29_999, 100, 1.0, true),
-        (30_000, 99, 1.0, true),
+        (30_000, 101, 1.0, true),
         (30_001, 100, 1.0, true),
     ]);
     assert_eq!(fill_print(&e, &t, &pe8, &bm), FillPrint::Missing);
     assert_eq!(fill_print(&e, &[], &[], &[]), FillPrint::Missing);
+    // a taker sell at 100 takes the print's own price: a seller at 101 in its ms is not its print
+    let k = ev(30_000, 100, false, false, 500.0);
+    let (t, pe8, _, bm) = tape(&[(30_000, 101, 1.0, true)]);
+    assert_eq!(fill_print(&k, &t, &pe8, &bm), FillPrint::Missing);
+    // whether an exit's depth is counted: a maker exit, a taker exit with a valid print; not an `other` one, not a netted one
+    assert!(exit_counts(Some(true), None));
+    assert!(exit_counts(Some(false), Some(FillPrint::Valid)));
+    assert!(!exit_counts(Some(false), Some(FillPrint::Other)));
+    assert!(!exit_counts(Some(false), None));
+    assert!(!exit_counts(None, Some(FillPrint::Valid)));
     assert_eq!(FillPrint::Valid.name(), "valid");
     assert_eq!(FillPrint::Other.name(), "other");
     assert_eq!(FillPrint::Missing.name(), "none");
@@ -311,10 +326,9 @@ fn lot(book: &str, coin: &str, how: u8, net: f64) -> Lot {
     }
 }
 
-/// A row with the participation `part_mk` (maker fills) and `part` (all fills) in every window, the classes of its prints and the matching $ in the fill's ms.
+/// A row with the participation `part` = (maker fills, fills with a valid print, all fills) in every window, the classes of its prints and the matching $ in the fill's ms.
 fn row(
-    part_mk: f64,
-    part: f64,
+    part: (f64, f64, f64),
     fp: (Option<FillPrint>, Option<FillPrint>),
     exit_maker: Option<bool>,
     ms0: (f64, f64),
@@ -332,12 +346,13 @@ fn row(
         all_out: nan,
         part_in: nan,
         part_out: nan,
-        part: [part; NW],
-        part_mk: [part_mk; NW],
+        part: [part.2; NW],
+        part_mk: [part.0; NW],
+        part_ok: [part.1; NW],
         fp_in: fp.0,
         fp_out: fp.1,
-        share: [fill_share(part); NW],
-        share_mk: [fill_share(part_mk); NW],
+        share_ok: [fill_share(part.1); NW],
+        share_mk: [fill_share(part.0); NW],
         read: true,
     }
 }
@@ -353,17 +368,20 @@ fn the_fill_print_counts_per_book_coin_and_kind() {
     ];
     let rows = vec![
         row(
-            0.5,
-            5.0,
+            (0.5, 0.5, 5.0),
             (Some(Valid), Some(Other)),
             Some(false),
             (9.0, 0.0),
         ),
-        row(0.5, 0.5, (Some(Valid), Some(Valid)), Some(true), (9.0, 9.0)),
-        row(0.5, 0.5, (Some(Other), None), None, (0.0, f64::NAN)),
         row(
-            0.5,
-            0.5,
+            (0.5, 0.5, 0.5),
+            (Some(Valid), Some(Valid)),
+            Some(true),
+            (9.0, 9.0),
+        ),
+        row((0.5, 0.5, 0.5), (Some(Other), None), None, (0.0, f64::NAN)),
+        row(
+            (0.5, 0.5, 0.5),
             (None, Some(Missing)),
             Some(false),
             (f64::NAN, 9.0),
@@ -413,11 +431,17 @@ fn the_scaled_net_and_the_end_of_tape_mark_per_book_and_coin() {
     ];
     let v = (Some(Valid), Some(Valid));
     let rows = vec![
-        row(2.0, 2.0, v, Some(true), (1.0, 1.0)),
-        row(0.5, 0.5, v, Some(true), (1.0, 1.0)),
+        row((2.0, 2.0, 2.0), v, Some(true), (1.0, 1.0)),
+        row((0.5, 0.5, 0.5), v, Some(true), (1.0, 1.0)),
         // the end-of-tape mark: its entry is over the market, its (taker) exit is a mark
-        row(f64::INFINITY, f64::INFINITY, v, Some(false), (1.0, 1.0)),
-        row(1.0, 8.0, v, Some(false), (1.0, 1.0)),
+        row(
+            (f64::INFINITY, f64::INFINITY, f64::INFINITY),
+            v,
+            Some(false),
+            (1.0, 1.0),
+        ),
+        // a taker exit with a valid print 8 x the market: it limits the lot in `valid`, not in `maker`
+        row((1.0, 8.0, 8.0), v, Some(false), (1.0, 1.0)),
     ];
     let c = coin_row("off", "X", &[0, 1, 2], &lots, &rows);
     assert!(close(c.net, -43.0));
@@ -427,7 +451,7 @@ fn the_scaled_net_and_the_end_of_tape_mark_per_book_and_coin() {
     assert!(close(c.net_scaled[1], 10.0));
     assert_eq!(c.n_mark, 1);
     assert!(close(c.net_mark, -103.0));
-    // by all fills a taker exit also limits the lot: Y's 8 x the market there is 1 / 8 of the lot
+    // by the fills with a valid print a taker exit also limits the lot: Y's 8 x the market there is 1 / 8 of the lot
     let y = coin_row("off", "Y", &[3], &lots, &rows);
     assert!(close(y.net_scaled_mk[1], 7.0));
     assert!(close(y.net_scaled[1], 7.0 / 8.0));
