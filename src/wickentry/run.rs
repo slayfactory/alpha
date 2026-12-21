@@ -380,6 +380,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "mn" => ex.macd.timer_k = v.parse()?,
             "mp" => ex.macd.tgt_pct = v.parse()?,
             "ml" => ex.macd.lat_ms = v.parse()?,
+            "md" => ex.macd.sig_delay_ms = v.parse()?,
             "mt" => ex.macd.slip = v.parse()?,
             "mi" => {
                 ex.macd.intrabar = match v {
@@ -437,7 +438,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 })?
             }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, zf, zs, zg, zx, rn, cb, fc, fs"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, rn, cb, fc, fs"
             ),
         }
     }
@@ -494,9 +495,10 @@ fn parse_extras(s: &str) -> Result<Extras> {
         || !m.tgt_pct.is_finite()
         || m.tgt_pct <= 0.0
         || !(-1..=10_000).contains(&m.lat_ms)
+        || !(0..=10_000).contains(&m.sig_delay_ms)
         || m.slip > 100
     {
-        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
+        bail!("extras mo / mn / mp / ml / md / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, signal delay 0 .. 10000 ms, slippage <= 100 ticks");
     }
     if ex.lr > 0.0 {
         // a geometric ladder reads one stored multiple (`LAD_WIDE[lk]`) and then multiplies: its rung count is not bounded by the stored list (TK-1125 run M)
@@ -631,6 +633,9 @@ fn extras_suffix(e: &Extras) -> String {
     if m.lat_ms != lm.lat_ms {
         s.push_str(&format!(";ml={}", m.lat_ms));
     }
+    if m.sig_delay_ms != lm.sig_delay_ms {
+        s.push_str(&format!(";md={}", m.sig_delay_ms));
+    }
     if m.slip != lm.slip {
         s.push_str(&format!(";mt={}", m.slip));
     }
@@ -695,7 +700,7 @@ pub fn parse_plain_base(s: &str) -> Result<Base> {
         bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
     }
     if e.macd != Extras::LIVE.macd {
-        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / mt / mi) is read by `retune run` only");
+        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / md / mt / mi) is read by `retune run` only");
     }
     Ok(b)
 }
