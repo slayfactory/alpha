@@ -88,14 +88,19 @@ fn ref_hist(c: &[f64], f: u32, s: u32, g: u32) -> Vec<f64> {
     m.iter().zip(&sg).map(|(a, b)| a - b).collect()
 }
 
-/// The closed bars of the whole tape from its first print: (bar, close).
-fn all_bars(t: &[i64], p: &[f64], off: i64) -> Vec<(i64, f64)> {
+/// The closed bars of the whole tape from its first print: (bar, close), the bars `w` ms long.
+fn all_bars_w(t: &[i64], p: &[f64], off: i64, w: i64) -> Vec<(i64, f64)> {
     let mut v = Vec::new();
-    each_bar(t, p, off, 0, t.len() - 1, |b, c, _, _| {
+    each_bar(t, p, off, w, 0, t.len() - 1, |b, c, _, _| {
         v.push((b, c));
         false
     });
     v
+}
+
+/// The closed bars of the stored 250-ms grid.
+fn all_bars(t: &[i64], p: &[f64], off: i64) -> Vec<(i64, f64)> {
+    all_bars_w(t, p, off, BUCKET_MS)
 }
 
 /// A naive reference of the closed-bar rules: the whole tape from its first print, the textbook histogram, the first bar that starts after the fill's bar that satisfies the rule, the first print at or after its end + `lat`. `(exit print, end of the bar)`.
@@ -105,11 +110,18 @@ fn naive_close(
     ie: usize,
     sd: f64,
     rule: u8,
-    off: i64,
+    grid: (i64, i64),
+    per: (u32, u32, u32),
 ) -> Option<(usize, i64)> {
-    let bars = all_bars(t, p, off);
-    let h = ref_hist(&bars.iter().map(|b| b.1).collect::<Vec<_>>(), 2, 39, 15);
-    let b0 = bar_of(t[ie], off);
+    let (off, w) = grid;
+    let bars = all_bars_w(t, p, off, w);
+    let h = ref_hist(
+        &bars.iter().map(|b| b.1).collect::<Vec<_>>(),
+        per.0,
+        per.1,
+        per.2,
+    );
+    let b0 = bar_of(t[ie], off, w);
     let mut t_fav = false;
     for (i, &(b, _)) in bars.iter().enumerate() {
         if b <= b0 {
@@ -136,7 +148,7 @@ fn naive_close(
             t_fav = true;
         }
         if (rule & RULE_R != 0 && r) || (rule & RULE_G != 0 && g) || t_fire {
-            let e = bar_end(b, off);
+            let e = bar_end(b, off, w);
             let m = t.iter().position(|&v| v >= e + LAT)?;
             return Some((m, e));
         }
@@ -148,9 +160,9 @@ fn naive_close(
 fn bars_close_on_the_last_print_and_forward_fill() {
     let t = [T0, T0 + 100, T0 + 240, T0 + 600, T0 + 1000];
     let p = [10.0, 11.0, 12.0, 13.0, 14.0];
-    let b = bar_of(T0, 0);
+    let b = bar_of(T0, 0, BUCKET_MS);
     let mut got = Vec::new();
-    each_bar(&t, &p, 0, 0, 4, |gb, c, k, silent| {
+    each_bar(&t, &p, 0, BUCKET_MS, 0, 4, |gb, c, k, silent| {
         got.push((gb - b, c, k, silent));
         false
     });
@@ -163,8 +175,8 @@ fn bars_close_on_the_last_print_and_forward_fill() {
     ];
     assert_eq!(got, want, "{got:?}");
     // the offset moves the grid: with 125 ms the first two prints still share a bar but the third moves
-    assert_eq!(bar_of(T0 + 100, 0), b);
-    assert_eq!(bar_end(b, 125), (b + 1) * BUCKET_MS + 125);
+    assert_eq!(bar_of(T0 + 100, 0, BUCKET_MS), b);
+    assert_eq!(bar_end(b, 125, BUCKET_MS), (b + 1) * BUCKET_MS + 125);
 }
 
 #[test]
@@ -192,12 +204,17 @@ fn the_ema_state_matches_an_independent_recursion() {
 fn warm_start_equals_the_full_tape() {
     let (t, p) = tape(2, 40_000, 60);
     let c = cfg(RULE_R);
-    for off in [0, 125] {
-        let full = all_bars(&t, &p, off);
+    // the stored 250-ms grid and the 100-ms bars (`mw`), each with an offset inside its bar
+    for (off, w) in [(0, BUCKET_MS), (125, BUCKET_MS), (0, 100), (50, 100)] {
+        let full = all_bars_w(&t, &p, off, w);
         let hf = ref_hist(&full.iter().map(|b| b.1).collect::<Vec<_>>(), 2, 39, 15);
         for ie in [30_000usize, 35_000, 39_000] {
-            let b0 = bar_of(t[ie], off);
-            let cf = MacdCfg { off_ms: off, ..c };
+            let b0 = bar_of(t[ie], off, w);
+            let cf = MacdCfg {
+                off_ms: off,
+                bar_ms: w,
+                ..c
+            };
             let k0 = warm_start(&t, b0, &cf);
             assert!(
                 k0 > 0 && k0 < ie,
@@ -205,14 +222,14 @@ fn warm_start_equals_the_full_tape() {
             );
             let mut st = MacdState::new(2, 39, 15);
             let mut last = (0i64, 0.0f64);
-            each_bar(&t, &p, off, k0, ie, |gb, cl, _, _| {
+            each_bar(&t, &p, off, w, k0, ie, |gb, cl, _, _| {
                 last = (gb, st.push(cl));
                 false
             });
             let i = full.iter().position(|b| b.0 == last.0).unwrap();
             assert!(
                 (last.1 - hf[i]).abs() < 1e-12,
-                "off {off} ie {ie}: {} {}",
+                "off {off} w {w} ie {ie}: {} {}",
                 last.1,
                 hf[i]
             );
@@ -226,16 +243,29 @@ fn the_closed_bar_rules_equal_a_naive_reference() {
     for seed in 0..4u64 {
         let (t, p) = tape(10 + seed, 12_000, 120);
         let last = t.len() - 1;
-        for off in [0i64, 62, 187] {
+        // the stored 250-ms grid (offsets 0 / 62 / 187) and the 100-ms bars of `mw` (offsets 0 / 25 / 75, the same quarters of the bar), the owner's periods; the 100-ms bars also at 5 / 98 / 38 (2.5 x: the same span in time)
+        for (off, w, per) in [
+            (0i64, BUCKET_MS, (2, 39, 15)),
+            (62, BUCKET_MS, (2, 39, 15)),
+            (187, BUCKET_MS, (2, 39, 15)),
+            (0, 100, (2, 39, 15)),
+            (25, 100, (2, 39, 15)),
+            (75, 100, (2, 39, 15)),
+            (50, 100, (5, 98, 38)),
+        ] {
             for rule in [RULE_R, RULE_G, RULE_T, RULE_R | RULE_G, RULE_G | RULE_T] {
                 for sd in [-1.0, 1.0] {
                     for ie in [9_000usize, 9_400, 10_100, 10_900] {
                         let c = MacdCfg {
                             off_ms: off,
+                            bar_ms: w,
+                            fast: per.0,
+                            slow: per.1,
+                            sig: per.2,
                             ..cfg(rule)
                         };
                         let got = macd_exit(&pos(&t, &p, ie, sd), &c, walked(&t, &p, last));
-                        let want = naive_close(&t, &p, ie, sd, rule, off);
+                        let want = naive_close(&t, &p, ie, sd, rule, (off, w), per);
                         cases += 1;
                         let (x, sh) = got.unwrap();
                         match want {
@@ -244,7 +274,7 @@ fn the_closed_bar_rules_equal_a_naive_reference() {
                                 assert_eq!(
                                     (x.kx, sh.t_sig, x.how),
                                     (m, e, HOW_MACD),
-                                    "seed {seed} off {off} rule {rule} sd {sd} ie {ie}"
+                                    "seed {seed} off {off} w {w} rule {rule} sd {sd} ie {ie}"
                                 );
                                 assert_eq!(x.xp.to_bits(), p[m].to_bits());
                                 // the order reaches the book `lat` after the bar's end; the print is never before that
@@ -259,18 +289,18 @@ fn the_closed_bar_rules_equal_a_naive_reference() {
         }
     }
     assert!(
-        cases == 4 * 3 * 5 * 2 * 4 && fired > cases * 3 / 4,
+        cases == 4 * 7 * 5 * 2 * 4 && fired > cases * 3 / 4,
         "{cases} {fired}"
     );
 }
 
 /// The intrabar reference: on every print of a forming bar that starts after the fill's bar, the histogram with that print as the bar's close from the closed bars before it.
 fn naive_intrabar(t: &[i64], p: &[f64], ie: usize, sd: f64, rule: u8) -> Option<usize> {
-    let b0 = bar_of(t[ie], 0);
+    let b0 = bar_of(t[ie], 0, BUCKET_MS);
     let bars = all_bars(t, p, 0);
     let mut t_fav = false;
     for k in 0..t.len() {
-        let b = bar_of(t[k], 0);
+        let b = bar_of(t[k], 0, BUCKET_MS);
         if b <= b0 {
             continue;
         }
@@ -467,7 +497,7 @@ fn rule_t_waits_for_red_holds_while_red_and_exits_when_it_is_back_at_zero() {
     let last = t.len() - 1;
     let bars = all_bars(&t, &p, 0);
     let h = ref_hist(&bars.iter().map(|b| b.1).collect::<Vec<_>>(), 2, 39, 15);
-    let b0 = bar_of(t[ie], 0);
+    let b0 = bar_of(t[ie], 0, BUCKET_MS);
     let ib = |b: i64| bars.iter().position(|x| x.0 == b).unwrap();
     // the red phase of the histogram after the fill, from the independent series
     let first_red = (b0 + 1..).find(|&b| h[ib(b)] < 0.0).unwrap();
@@ -478,8 +508,8 @@ fn rule_t_waits_for_red_holds_while_red_and_exits_when_it_is_back_at_zero() {
     let (xr, sr) = sh_of(RULE_R);
     let (xt, st) = sh_of(RULE_T);
     // R is out at the first red bar, T at the first bar back at zero: later, after the red phase
-    assert_eq!((sr.t_sig, sr.kind), (bar_end(first_red, 0), 1));
-    assert_eq!((st.t_sig, st.kind), (bar_end(back, 0), KIND_T));
+    assert_eq!((sr.t_sig, sr.kind), (bar_end(first_red, 0, BUCKET_MS), 1));
+    assert_eq!((st.t_sig, st.kind), (bar_end(back, 0, BUCKET_MS), KIND_T));
     assert!(xt.kx > xr.kx && t[xt.kx] >= st.t_sig + LAT);
     // every bar between is red: the trail holds
     assert!((first_red..back).all(|b| h[ib(b)] < 0.0));
@@ -514,7 +544,7 @@ fn the_baselines_the_timer_the_first_lower_close_and_the_target() {
     let (t, p) = tape(60, 6_000, 100);
     let last = t.len() - 1;
     let ie = 4_000;
-    let b0 = bar_of(t[ie], 0);
+    let b0 = bar_of(t[ie], 0, BUCKET_MS);
     let sd = -1.0;
     // timer: the decision is the end of the bar k bars after the fill's bar
     for k in [0u32, 1, 4, 12] {
@@ -524,7 +554,7 @@ fn the_baselines_the_timer_the_first_lower_close_and_the_target() {
             ..cfg(RULE_R)
         };
         let (x, s) = macd_exit(&pos(&t, &p, ie, sd), &c, walked(&t, &p, last)).unwrap();
-        let e = bar_end(b0 + i64::from(k), 0);
+        let e = bar_end(b0 + i64::from(k), 0, BUCKET_MS);
         assert_eq!((s.t_sig, s.kind, x.how), (e, KIND_TIMER, HOW_TIMER));
         let m = t.iter().position(|&v| v >= e + LAT).unwrap();
         assert_eq!(x.kx, m);
@@ -540,12 +570,12 @@ fn the_baselines_the_timer_the_first_lower_close_and_the_target() {
     let (x, s) = macd_exit(&pos(&t, &p, ie, sd), &c, walked(&t, &p, last)).unwrap();
     assert_eq!(
         (s.t_sig, s.kind, x.how),
-        (bar_end(first, 0), KIND_LOW, HOW_LOW)
+        (bar_end(first, 0, BUCKET_MS), KIND_LOW, HOW_LOW)
     );
     // ... and for a long the first higher close
     let firstl = bars.iter().find(|b| b.0 > b0 && b.1 > c0).unwrap().0;
     let (_, sl) = macd_exit(&pos(&t, &p, ie, 1.0), &c, walked(&t, &p, last)).unwrap();
-    assert_eq!(sl.t_sig, bar_end(firstl, 0));
+    assert_eq!(sl.t_sig, bar_end(firstl, 0, BUCKET_MS));
     // target: a maker limit 1 % below the fill of a short; `walked` is the take far away
     let (t2, p2, ie2) = bar_tape(
         300,
@@ -631,7 +661,7 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
     // explicit defaults parse to the stored base
     assert_eq!(
         parse_base(&format!(
-            "{plain};mx=0;mr=R;mf=2;ms=39;mg=15;mb=0;mo=0;mk=m;mi=0;ml=-1;mt=0"
+            "{plain};mx=0;mr=R;mf=2;ms=39;mg=15;mb=0;mo=0;mw=250;mk=m;mi=0;ml=-1;mt=0"
         ))
         .unwrap(),
         b
@@ -644,6 +674,11 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
         "mx=1;mk=t;mn=6;ml=250",
         "mx=2;mk=d",
         "mx=2;mk=p;mp=2.5",
+        "mx=1;mr=T;mw=100;mo=75;ml=100;mt=2",
+        "mx=2;mr=T;mw=100;mf=5;ms=98;mg=38;mo=25",
+        "mx=1;mr=P;mw=100;mo=25;ml=100;mt=2",
+        "mx=2;mr=GP",
+        "mx=2;mr=RGTP;mi=1",
     ] {
         let s = format!("{plain};{tail}");
         let x = parse_base(&s).unwrap();
@@ -666,6 +701,9 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
         "mx=1;mk=t;mi=1",
         "mx=1;mo=250",
         "mx=1;mk=p;mp=0",
+        "mx=1;mw=100;mo=100",
+        "mx=1;mw=200",
+        "mx=1;mw=0",
     ] {
         assert!(parse_base(&format!("{plain};{bad}")).is_err(), "{bad}");
     }
