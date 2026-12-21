@@ -378,7 +378,7 @@ fn read_pass(phase: i64, dir: &Path) -> Result<Pass> {
         let r = risk
             .get(&id)
             .ok_or_else(|| anyhow!("{}: cell {id} ({name}) is not in risk.tsv", dir.display()))?;
-        if sc(r, "phase") != f64_from_i64(phase) {
+        if sc(r, "phase").to_bits() != f64_from_i64(phase).to_bits() {
             bail!(
                 "{}: cell {id} has phase {}, not {phase}",
                 dir.display(),
@@ -1108,7 +1108,7 @@ fn cells_tsv(data: &Data) -> String {
         let p: Vec<&&Lot> = lots.iter().filter(|l| l.kind == KIND_P).collect();
         let empty = p.iter().filter(|l| l.brk_new.is_nan()).count();
         let known = p.len() - empty;
-        let new = p.iter().filter(|l| l.brk_new == 1.0).count();
+        let new = p.iter().filter(|l| l.brk_new > 0.5).count();
         let pct = |a: usize, b: usize| {
             if b > 0 {
                 f2(100.0 * f64_from_usize(a) / f64_from_usize(b))
