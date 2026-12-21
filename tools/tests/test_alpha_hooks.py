@@ -1022,6 +1022,12 @@ class AuditBites(unittest.TestCase):
                     "cargo --version", "git commit -m 'cargo build is for Sofia'", "echo cargo test", "grep -rn 'cargo build' docs/"):
             self.assertEqual(H.shell_verdict(cmd), [], cmd)
 
+    def test_local_cargo_message_names_the_ci_gate_not_vps_check(self):  # В-355: the gate is GitHub CI of the pushed branch
+        msg = H.shell_verdict("cargo test --release")[0][1]
+        self.assertIn("gh run list --branch", msg)
+        self.assertNotIn("vps-check", msg)
+        self.assertNotIn("Sofia", msg)
+
     def test_block_log_has_the_zone(self):
         self.assertRegex(H.stamp(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
 

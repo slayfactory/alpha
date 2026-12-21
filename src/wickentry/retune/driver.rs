@@ -8,6 +8,7 @@
 //! The tape guard (v4): a context window that starts after the tape's last readable day, a context that has windows and decodes in 0 s, and a window whose tape is missing inside the readable range stop the run with an error.
 
 use super::axes::read_cells;
+use super::barsdump::{self, bars_parts, BarsPart};
 use super::book::{
     block_of, block_peaks, block_row, coin3, coin3_line, header_line, mix, pack_ev, row_line,
     Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
@@ -102,6 +103,8 @@ pub struct RunArgs {
     pub no_overlays: bool,
     /// `--coin-ban-file`: the table of `retune coin-ban` (`ban.tsv`); required by a cell with the key `cb` != 0, never read otherwise
     pub coin_ban: Option<PathBuf>,
+    /// `--dump-bars` (with `--dump-fills`): also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots (`barsdump.rs`; the page of the MACD combo trades draws the histogram)
+    pub dump_bars: bool,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
@@ -863,6 +866,8 @@ pub(super) struct CoinCp {
     fd: Vec<DumpLot>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
     ov: Vec<WinOv>,
+    /// `--dump-bars` only: the MACD series around the positions (`barsdump.rs`)
+    fb: Vec<BarsPart>,
 }
 
 /// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
@@ -1128,6 +1133,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) dump: bool,
     /// `--dump-fills` without `--no-overlays`: the overlay stretches of the window runs are kept
     pub(super) overlays: bool,
+    /// `--dump-bars`: the MACD series around every position of the coin job is kept (`BarsPart`)
+    pub(super) dump_bars: bool,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -1150,6 +1157,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
             ov: Vec::new(),
+            fb: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -1345,6 +1353,15 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                         });
                                     }
                                 }
+                                if cp.dump && jc.dump_bars {
+                                    let lots =
+                                        fills.iter().filter(|f| f.t_in < jc.ms1).zip(&lot_pos);
+                                    for part in
+                                        bars_parts(lots, &tw, &cell.ex.macd, (jc.bi, coin, w.d))
+                                    {
+                                        cp.fb.push(part);
+                                    }
+                                }
                                 cp.lot_pos.truncate(lot0);
                             }
                             if let Some(mut k) = sink.take() {
@@ -1383,6 +1400,8 @@ pub(super) struct CpData {
     pub(super) fd: Vec<DumpLot>,
     /// `--dump-fills` only: the overlays of the window runs
     pub(super) ov: Vec<WinOv>,
+    /// `--dump-bars` only: the MACD series around the positions
+    pub(super) fb: Vec<BarsPart>,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -1703,6 +1722,7 @@ pub(super) fn write_dump(
         stext.push('\n');
     }
     let mut otext = OverlayText::new();
+    let mut btext = String::from(barsdump::BARS_HEAD);
     for (cpi, g) in cps.iter_mut().enumerate() {
         let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
         let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
@@ -1745,6 +1765,11 @@ pub(super) fn write_dump(
         let mut ovx: HashMap<(usize, u16, i64), Vec<usize>> = HashMap::new();
         for (i, o) in g.ov.iter().enumerate() {
             ovx.entry((o.job, o.coin, o.win_d)).or_default().push(i);
+        }
+        // the MACD series of the positions (`--dump-bars`), by the key `DumpLot` carries
+        let mut bx: HashMap<(usize, u16, u32), Vec<usize>> = HashMap::new();
+        for (i, b) in g.fb.iter().enumerate() {
+            bx.entry((b.job, b.coin, b.pos)).or_default().push(i);
         }
         let lab: HashMap<(u16, usize, u32), &margin::LabelledPos> =
             g.mg.pos
@@ -1830,6 +1855,20 @@ pub(super) fn write_dump(
                     (t_lo, t_close + POST_S * 1000),
                 );
             }
+            if let Some(ix) = bx.get(&(first.job, first.coin, first.pos)) {
+                let prefix = format!(
+                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}",
+                    name(first.coin),
+                    first.pos
+                );
+                let mut ix = ix.clone();
+                ix.sort_by_key(|&i| g.fb.get(i).map_or(0, |b| b.bar0_ms));
+                for i in ix {
+                    if let Some(b) = g.fb.get(i) {
+                        barsdump::line(&prefix, b, &mut btext);
+                    }
+                }
+            }
             for (li, d) in lots.iter().enumerate() {
                 let f = &d.f;
                 let _ = writeln!(
@@ -1878,6 +1917,9 @@ pub(super) fn write_dump(
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
         std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
+    }
+    if args.dump_bars {
+        std::fs::write(args.out.join("bars.tsv"), btext)?;
     }
     std::fs::write(args.out.join("overlay-kalman.tsv"), otext.kalman)?;
     std::fs::write(args.out.join("overlay-signals.tsv"), otext.signals)?;
@@ -1981,6 +2023,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.el.append(&mut c.el);
         g.fd.append(&mut c.fd);
         g.ov.append(&mut c.ov);
+        g.fb.append(&mut c.fb);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -2104,6 +2147,7 @@ fn run_context(
             .then(|| args.blocks.first().map_or(0, Block::t_lo)),
         dump: args.dump_fills,
         overlays: !args.no_overlays,
+        dump_bars: args.dump_bars && args.dump_fills,
     };
     let mut order: Vec<usize> = (0..coins.len()).collect();
     let weights: Vec<u64> = coins.iter().map(|c| coin_weight(root, c)).collect();
@@ -2203,6 +2247,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
             "--dump-fills needs --marks (the positions and their labels come from the marks pass)"
         );
     }
+    if args.dump_bars && !args.dump_fills {
+        bail!("--dump-bars needs --dump-fills (the bars are cut around the lots of the dump)");
+    }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
@@ -2240,6 +2287,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 rk: RiskOut::default(),
                 fd: Vec::new(),
                 ov: Vec::new(),
+                fb: Vec::new(),
             })
             .collect(),
     );

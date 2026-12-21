@@ -8,12 +8,13 @@
 
 use alpha::wickentry::coinban;
 use alpha::wickentry::coinban_tables;
+use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    combos_tables, driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce,
-    volcut_tables, GenArgs,
+    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
+    ladder_mm_out, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -126,6 +127,9 @@ enum RetuneCmd {
         /// TK-1125 liquidity ban (В-352): the `ban.tsv` of `retune coin-ban`; required by a cell with the key `cb` = k (the k-th rule of the table), ignored (never read) otherwise
         #[arg(long)]
         coin_ban_file: Option<PathBuf>,
+        /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
+        #[arg(long)]
+        dump_bars: bool,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -347,6 +351,88 @@ enum RetuneCmd {
         #[arg(long, default_value_t = 1_125_021)]
         seed: u64,
     },
+    /// TK-1125 run M-MACD: `fills.tsv` of a pass -> `fillstat.tsv` (the lot statistics, the worst position loss, the lots closed before the stop arms), BEFORE the fills are removed
+    LadderMmFillstat {
+        /// the pass directory (holds `out/fills.tsv`)
+        #[arg(long)]
+        pass: PathBuf,
+        /// the stop's grace window G in seconds
+        #[arg(long, default_value_t = 10.0)]
+        g_s: f64,
+    },
+    /// TK-1125 run M-MACD: the tables of the 84-host ladder titration (PS-1443 + amendments PS-1444 - PS-1446)
+    LadderMmTables {
+        /// the pass root holding `M<chunk>-p<phase>`
+        #[arg(long)]
+        dir: PathBuf,
+        /// `cells-m-macd.tsv` of the generator
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        #[arg(long, default_value_t = 5)]
+        block: usize,
+        #[arg(long, default_value_t = 1_125_021)]
+        seed: u64,
+        /// the phases read, comma-separated (0 = the provisional p0 table)
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
+        /// the references: R1 (run L's best) and R2 (the run J ladder, host 0)
+        #[arg(long, default_value_t = 111)]
+        r1: u32,
+        #[arg(long, default_value_t = 0)]
+        r2: u32,
+    },
+    /// TK-1125 run M-MACD: the equality of PS-1443 § 2 (1) and (2)
+    LadderMmEqual {
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long)]
+        cells: PathBuf,
+        #[arg(long, default_value = "0")]
+        phases: String,
+        /// run M's edge directory (`book.tsv`, `cells.tsv`)
+        #[arg(long)]
+        ref_m: PathBuf,
+        /// the combos grid directory holding `H-J-p<phase>`
+        #[arg(long)]
+        ref_hj: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 run M-MACD: the cost-pass table of PS-1446 (f): the pick rows at `mt` 0 / 1 / 2 / 4 ticks, the model break-even
+    LadderMmCost {
+        #[arg(long)]
+        dir: PathBuf,
+        /// `mm-cost-pick.tsv` of `ladder-mm-tables`
+        #[arg(long)]
+        pick: PathBuf,
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 run M-MACD: the REALIZED row of the pick rows without given coins (owner: LYNUSDT / AKEUSDT), from the passes' `positions.tsv`
+    LadderMmExcl {
+        #[arg(long)]
+        dir: PathBuf,
+        /// `mm-cost-pick.tsv` of `ladder-mm-tables`
+        #[arg(long)]
+        pick: PathBuf,
+        /// the coins to leave out, comma-separated
+        #[arg(long, default_value = "LYNUSDT,AKEUSDT")]
+        coins: String,
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
+        #[arg(long, default_value_t = ladder_mm_excl::D0_USD)]
+        d0: f64,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
     /// TK-1125 liquidity ban (В-352): `ban.tsv` — per coin and UTC hour the median traded $ per minute over each lookback of the rules (strictly before the hour) and one 0 / 1 flag per rule (hourly or daily block, lookback, bar, wake); ex-ante only
@@ -408,6 +494,31 @@ enum RetuneCmd {
         /// a coin enters the ranking with at least this many lots
         #[arg(long, default_value_t = 5)]
         min_lots: usize,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
+    /// TK-1125 fill realism: our lot's notional against the market's traded $ at our side and price or better around every fill of a `--dump-fills` layer (`lots.tsv`, `coins.tsv`, `minutes.tsv`, `tables.md`); a measure, nothing is removed
+    FillReal {
+        /// the `fills.tsv` of `retune run --dump-fills`
+        #[arg(long)]
+        fills: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store (default: the research store)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// cell:name of every book, in the order of the tables
+        #[arg(long, default_value = "0:off,1001:stop,26:c2,52:c4")]
+        books: String,
+        /// our lot's notional in $
+        #[arg(long, default_value_t = 500.0)]
+        lot_usd: f64,
+        /// the coins shown first
+        #[arg(long, value_delimiter = ',', default_value = "LYNUSDT,AKEUSDT")]
+        focus: Vec<String>,
+        /// the coins with the largest |net| per book in `tables.md`
+        #[arg(long, default_value_t = 15)]
+        top: usize,
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
@@ -552,6 +663,7 @@ fn main() -> Result<()> {
                 dump_fills,
                 no_overlays,
                 coin_ban_file,
+                dump_bars,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -570,6 +682,7 @@ fn main() -> Result<()> {
                 dump_fills,
                 no_overlays,
                 coin_ban: coin_ban_file,
+                dump_bars,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -778,6 +891,106 @@ fn main() -> Result<()> {
                 eprintln!("coin-ban-tables: {n} gate differences -> {}", out.display());
                 Ok(())
             }
+            RetuneCmd::LadderMmFillstat { pass, g_s } => {
+                let n = ladder_mm::cmd_fillstat(&pass, g_s)?;
+                println!(
+                    "ladder-mm-fillstat: {n} cells -> {}",
+                    pass.join("out/fillstat.tsv").display()
+                );
+                Ok(())
+            }
+            RetuneCmd::LadderMmTables {
+                dir,
+                cells,
+                out,
+                d0,
+                draws,
+                block,
+                seed,
+                phases,
+                r1,
+                r2,
+            } => ladder_mm_out::cmd_tables(&ladder_mm::LadderMmArgs {
+                dir,
+                cells,
+                out,
+                d0,
+                draws,
+                block,
+                seed,
+                phases: phases
+                    .split(',')
+                    .filter_map(|p| p.trim().parse().ok())
+                    .collect(),
+                r1,
+                r2,
+            }),
+            RetuneCmd::LadderMmEqual {
+                dir,
+                cells,
+                phases,
+                ref_m,
+                ref_hj,
+                out,
+            } => {
+                let s = ladder_mm_out::cmd_equal(&ladder_mm_out::EqualArgs {
+                    dir,
+                    cells,
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
+                    ref_m,
+                    ref_hj,
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
+            RetuneCmd::LadderMmCost {
+                dir,
+                pick,
+                phases,
+                out,
+            } => {
+                let s = ladder_mm_cost::cmd_cost(&ladder_mm_cost::CostArgs {
+                    dir,
+                    pick,
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
+            RetuneCmd::LadderMmExcl {
+                dir,
+                pick,
+                coins,
+                phases,
+                d0,
+                out,
+            } => {
+                let s = ladder_mm_excl::cmd_excl(&ladder_mm_excl::ExclArgs {
+                    dir,
+                    pick,
+                    coins: coins
+                        .split(',')
+                        .map(|c| c.trim().to_string())
+                        .filter(|c| !c.is_empty())
+                        .collect(),
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
+                    d0,
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
             RetuneCmd::Liquidity {
                 fills,
                 out,
@@ -803,6 +1016,32 @@ fn main() -> Result<()> {
                 eprintln!(
                     "liquidity: {} lots, {} coins, {} lots with an unread look-back, the median notional of a lot {:.2} $, {} focus lots",
                     s.lots, s.coins, s.unread, s.notional_median, s.focus_lots
+                );
+                Ok(())
+            }
+            RetuneCmd::FillReal {
+                fills,
+                out,
+                root,
+                books,
+                lot_usd,
+                focus,
+                top,
+                threads,
+            } => {
+                let s = fillreal::run(&fillreal::Args {
+                    fills,
+                    root: root.unwrap_or_else(default_root),
+                    out,
+                    books: fillreal::parse_books(&books)?,
+                    lot_usd,
+                    focus,
+                    top,
+                    threads,
+                })?;
+                eprintln!(
+                    "fill realism: {} lots, {} fills, {} netted exits, {} lots with an unread window, {} lots whose net is not lot x bps, {} coins",
+                    s.lots, s.events, s.netted, s.unread, s.notional_mismatch, s.coins
                 );
                 Ok(())
             }
