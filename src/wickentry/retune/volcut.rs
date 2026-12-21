@@ -141,7 +141,7 @@ pub fn median(v: &[f64]) -> f64 {
 // files
 
 pub(super) struct Tsv {
-    head: Vec<String>,
+    pub(super) head: Vec<String>,
     pub(super) rows: Vec<Vec<String>>,
 }
 

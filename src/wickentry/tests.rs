@@ -1407,6 +1407,7 @@ fn scan_of<'a>(
         lunit: [&d.v, &d.v],
         dfloor: flo.0,
         dmaxv: flo.1,
+        ihs: 0.0,
         act,
         nact,
         send: &d.sa.send,
@@ -1540,6 +1541,112 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
     assert!(
         cases == 80 && fills > 300 && refused > 50,
         "{cases} {fills} {refused}"
+    );
+}
+
+/// TK-1125 run K, the impulse-extreme stop: a stop far away changes nothing (fills equal bit for bit, counters equal); a near one gates the rungs at or beyond it (counted in `rs_depth`), every fill sits strictly inside its own stop, and a position the
+/// stop closes is a taker exit at a print at or through the stop level (how 4, net by the stored formula); the candidate-list scan with the stop on is the plain scan.
+#[test]
+fn the_impulse_stop_gates_the_rungs_and_closes_at_the_trigger_print() {
+    use super::drops::Drops;
+    use super::engine::{gen, gen_counted, Params};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{HOW_STOP, MK, TK};
+    let (mut stopped, mut fills_on, mut fills_off, mut gated) = (0usize, 0usize, 0usize, 0u64);
+    for seed in 0..10u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let armed: Vec<usize> = (0..d.act.len()).filter(|&s| d.act[s]).collect();
+        let off = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let cd = off.build_cands(&armed, i0, i1, &LAD);
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 3,
+            cap_mode: 1,
+            reentry: true,
+            lad: &LAD,
+            macd: super::macd::MacdCfg::OFF,
+        };
+        let run = |sc: &super::scan::Scan| {
+            let mut led = Ledger::new();
+            let mut out = Vec::new();
+            let mut dr = Drops::default();
+            gen_counted(sc, i0, i1, &prm, &mut led, &mut out, None, &mut dr);
+            (out, dr)
+        };
+        let (f0, d0) = run(&off);
+        // a stop 90 % away is never reached and gates nothing
+        let mut far = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        far.ihs = 0.9;
+        let (ff, df) = run(&far);
+        assert_eq!(
+            format!("{f0:?}"),
+            format!("{ff:?}"),
+            "seed {seed}: a far stop"
+        );
+        assert!(
+            df.att == d0.att && df.acc == d0.acc && df.rs_depth >= d0.rs_depth,
+            "seed {seed}: a far stop changes the fill chain"
+        );
+        // 5 bps: the rungs deeper than 0.05 are gated, the shallow ones are stopped out by the next 5 cents
+        let ihs = 0.0005;
+        let mut near = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        near.ihs = ihs;
+        let (fn_, dn) = run(&near);
+        assert!(dn.rs_depth > d0.rs_depth, "seed {seed}: nothing gated");
+        gated += dn.rs_depth - d0.rs_depth;
+        fills_off += f0.len();
+        fills_on += fn_.len();
+        for f in &fn_ {
+            let sdi = usize::from(f.sd < 0.0);
+            let bs = near.lbase[sdi][usize::try_from(f.sec).unwrap()];
+            assert!(
+                f.sd * (bs - f.level) < ihs * bs,
+                "seed {seed}: a fill at or beyond its own stop"
+            );
+            if f.how == HOW_STOP {
+                stopped += 1;
+                let stop = bs * (1.0 - f.sd * ihs);
+                assert!(
+                    f.sd * (stop - f.p_out) >= 0.0,
+                    "seed {seed}: exit print not through the stop"
+                );
+                assert!(f.p_out.to_bits() == d.p[f.kx].to_bits());
+                let j = f.ie
+                    + d.t[f.ie..]
+                        .iter()
+                        .take_while(|&&v| v < d.t[f.ie] + LAT)
+                        .count();
+                assert!(
+                    (j..f.kx).all(|k| f.sd * (stop - d.p[k]) < 0.0),
+                    "seed {seed}: an earlier print was through the stop"
+                );
+                let net = f.sd * (f.p_out - f.p_in) / f.p_in * 1e4 - MK - TK;
+                assert!(
+                    (f.net - net).abs() < 1e-9,
+                    "seed {seed}: net {} vs {net}",
+                    f.net
+                );
+            }
+        }
+        // the candidate-list scan with the stop on is the plain scan
+        let mut cand = scan_of(&d, &d.act, &nact, (0.0, 0.0), Some(&cd));
+        cand.ihs = ihs;
+        let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+        let (mut fa, mut fb) = (Vec::new(), Vec::new());
+        gen(&near, i0, i1, &prm, &mut la, &mut fa);
+        gen(&cand, i0, i1, &prm, &mut lb, &mut fb);
+        assert_eq!(format!("{fa:?}"), format!("{fb:?}"), "seed {seed}: cands");
+    }
+    assert!(
+        stopped > 20 && gated > 200 && fills_off > 300 && fills_on > 100,
+        "{stopped} {gated} {fills_off} {fills_on}"
     );
 }
 
@@ -1836,7 +1943,7 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
             let want = walk_centre(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
             );
-            let got = memo.walk(sc, ie, entry_p, sd, lref, tgt);
+            let got = memo.walk(sc, ie, entry_p, sd, lref, tgt, 0.0);
             assert!(
                 same_exit(want, got),
                 "round {round} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt}: {want:?} vs {got:?}"
@@ -1849,6 +1956,67 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
     assert!(
         walked > 3_000 && hits > 2_000 && asked > hits,
         "{walked} {hits} {asked}"
+    );
+}
+
+/// TK-1125 engine speed-up: the walk that crosses whole seconds at once (`walk_centre_stop_secs`) gives, bit for bit, the exit of the print-by-print walk (`walk_centre_stop`), with and without the impulse-extreme stop, from entries
+/// in the middle of a second, at the start of one, before the grid and at the end of the tape.
+#[test]
+fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
+    use super::walk::{walk_centre_stop, walk_centre_stop_secs, SecIdx};
+    let mut hows = [0usize; 5];
+    let mut cases = 0usize;
+    for seed in 601..607u64 {
+        let d = random_scan_data(seed);
+        let nact = super::scan::next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let n = sc.t.len();
+        let mut s = seed.wrapping_mul(0x2545_F491_4F6C_DD1D).wrapping_add(3);
+        let sec = SecIdx {
+            send: sc.send,
+            smin: sc.smin,
+            smax: sc.smax,
+        };
+        // entries at the first print of a second as well as inside one
+        let starts: Vec<usize> = (1..sc.send.len()).map(|k| sc.send[k - 1]).collect();
+        for _ in 0..4_000 {
+            let ie = match lcg(&mut s) % 6 {
+                0 => n - 1 - (lcg(&mut s) as usize) % 3,
+                1 | 2 => starts[(lcg(&mut s) as usize) % starts.len()].min(n - 1),
+                _ => (lcg(&mut s) as usize) % n,
+            };
+            let sd = if lcg(&mut s).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            let entry_p = sc.p[ie.min(n - 1)];
+            let lref = entry_p + 0.01 * ((lcg(&mut s) % 7) as f64 - 3.0);
+            let tgt = lref + 0.01 * ((lcg(&mut s) % 9) as f64 - 4.0) * sd;
+            let stop = match lcg(&mut s) % 4 {
+                0 => 0.0,
+                _ => entry_p * (1.0 - sd * 0.0005 * (1 + lcg(&mut s) % 6) as f64),
+            };
+            let want = walk_centre_stop(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            );
+            let got = walk_centre_stop_secs(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, sec,
+            );
+            assert!(
+                same_exit(want, got),
+                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop}: {want:?} vs {got:?}"
+            );
+            if let Some(x) = want {
+                hows[usize::from(x.how)] += 1;
+            }
+            cases += 1;
+        }
+    }
+    // the cases end in every way: the live centre, the target already through, the end of the tape, the stop
+    assert!(
+        cases == 24_000 && hows[0] > 0 && hows[1] > 0 && hows[3] > 0 && hows[4] > 0,
+        "{cases} {hows:?}"
     );
 }
 

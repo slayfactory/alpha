@@ -21,6 +21,7 @@
 use super::engine::{Fill, Seg, SegEnd};
 use super::filter::{ceil_f, floor_f, tick_round, STEP};
 use super::scan::{sec_of, Scan};
+use super::walk::HOW_STOP;
 use std::collections::HashMap;
 
 pub const E_PLACE: usize = 0;
@@ -100,6 +101,9 @@ pub(crate) fn wanted(sc: &Scan, sdi: usize, sd: f64, d: f64, s: usize) -> Option
         return None;
     }
     if sc.dmaxv > 0.0 && sd * (cc - l) > sc.dmaxv * un {
+        return None;
+    }
+    if sc.ihs > 0.0 && sd * (bs - l) >= sc.ihs * bs {
         return None;
     }
     if sd * (*sc.gy.get(s)? - l) <= half {
@@ -289,7 +293,7 @@ pub fn window_msgs(
                 add_at(&mut cnt, so - lo, X_FILL);
                 st.exits_maker += 1;
             }
-            1 => {
+            1 | HOW_STOP => {
                 add_at(&mut cnt, so - lo, X_CANCEL);
                 add_at(&mut cnt, so - lo, X_PLACE);
                 st.exits_taker += 1;
@@ -889,6 +893,7 @@ mod tests {
             lunit: [&x.v, &x.v],
             dfloor: 0.0,
             dmaxv: 0.0,
+            ihs: 0.0,
             act: &x.act,
             nact: &x.nact,
             send: &x.send,

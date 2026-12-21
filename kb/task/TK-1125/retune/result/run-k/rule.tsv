@@ -1,0 +1,12 @@
+item	value	detail
+best_by_S	cell 2874 S 55.6864	ls 0.35, lk 2, ln 10, lr 1.25, cap 0, ihs 0; peak open 9000 $ = 0.90 of D0; S_own 61.87; band 4.256
+run_J_best	S 41.8515	peak open 8000 $; S_own 52.31; band 2.731
+rule_2	difference +13.83, larger band 4.26	improves on run J's best
+rule_3_vs_run_Js_best	own gain +9.56, bar 4.73	S_own of the best-by-S book 61.87 against run J's best 52.31: holds on the own peak open
+rule_3_vs_run_Hs_best	own gain +3.85, bar 7.82	S_own of the best-by-S book 61.87 against run H's best 58.02: does not hold on the own peak open
+best_by_S_own	cell 2901 S_own 65.98	ls 0.35, lk 3, ln 6, lr 0, cap 0, ihs 0; S 29.69; peak open 4500 $; gain over run J's best +13.66, bar 5.46: holds
+rule_5_best_eligible_ihs_0	cell 2874 S 55.69	ls 0.35, lk 2, ln 10, lr 1.25, cap 0, ihs 0; difference to run J's best +13.83, larger band 4.26: improves; S_own 61.87, peak 0.90 of D0
+rule_5_best_eligible_ihs_0.1	no eligible cell	
+rule_5_best_eligible_ihs_0.2	no eligible cell	
+rule_5	best of rule 2 has ihs 0	a cell improves but it has no stop: the stop does not
+eligible_cells	696	cells that pass (a), (e), (p)
