@@ -777,3 +777,226 @@ fn a_row_cache_payload_of_the_native_columns_round_trips() {
         encode_cols(&un)
     );
 }
+
+// TK-1125: the second reader of a `.tk` file (`read_day_into`) against `read_day_file` — the same prints, the same refusals.
+
+/// A `.tk` file of the store's layout (header, price stream, quantity stream) from raw streams: the header fields the two readers read.
+fn tk_file(n: u32, qty_dec: u32, step: u64, raw: &[u8], qraw: &[u8]) -> Vec<u8> {
+    let a = zstd::bulk::compress(raw, 3).expect("zstd");
+    let q = zstd::bulk::compress(qraw, 3).expect("zstd");
+    let mut h = vec![0u8; HEAD_LEN];
+    let mut put = |o: usize, x: &[u8]| h[o..o + x.len()].copy_from_slice(x);
+    put(0, b"TK42");
+    put(4, &store::STORE_VERSION.to_le_bytes());
+    put(28, &n.to_le_bytes());
+    put(64, &(raw.len() as u32).to_le_bytes());
+    put(68, &(a.len() as u32).to_le_bytes());
+    put(76, &qty_dec.to_le_bytes());
+    put(80, &step.to_le_bytes());
+    put(88, &(qraw.len() as u32).to_le_bytes());
+    put(92, &(q.len() as u32).to_le_bytes());
+    h.extend_from_slice(&a);
+    h.extend_from_slice(&q);
+    h
+}
+
+fn varint(out: &mut Vec<u8>, mut v: u64) {
+    while v >= 0x80 {
+        out.push((v as u8 & 0x7f) | 0x80);
+        v >>= 7;
+    }
+    out.push(v as u8);
+}
+
+/// `n` prints with price moves and gaps of one, two and more varint bytes: the two raw streams.
+fn streams(n: u32) -> (Vec<u8>, Vec<u8>) {
+    let ticks: Vec<crate::breakout::tick::Tick> = (0..n)
+        .map(|k| {
+            let px = 5_000_000_000 + i64::from(k % 11) * 37 - i64::from(k % 7) * 1_000_003;
+            let off = k * 40 + (k % 5) * 3 + if k > n / 2 { 3_000_000 } else { 0 };
+            crate::breakout::tick::Tick::new(px, off, k % 3 == 0)
+        })
+        .collect();
+    let raw = store::encode(&ticks).expect("in order");
+    let mut qraw = Vec::new();
+    for k in 0..u64::from(n) {
+        varint(&mut qraw, 1 + (k * k) % 100_003);
+    }
+    (raw, qraw)
+}
+
+/// Both readers on one file, the second one into the reused `buf` and `out`, with and without the notionals; `true` when the file was read.
+fn same_as_read_day_file(path: &Path, day: i64, buf: &mut DayBuf, out: &mut Day) -> bool {
+    let old = read_day_file(path, day);
+    for want_v in [true, false] {
+        let new = read_day_into(path, day, want_v, buf, out);
+        assert_eq!(new.is_some(), old.is_some(), "{}", path.display());
+        if let Some(a) = &old {
+            assert!(
+                a.t == out.t && a.p == out.p && a.bm == out.bm,
+                "{}",
+                path.display()
+            );
+            if want_v {
+                let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                assert!(bits(&a.v) == bits(&out.v), "v of {}", path.display());
+            } else {
+                assert!(out.v.is_empty());
+            }
+        }
+    }
+    old.is_some()
+}
+
+fn empty_day() -> Day {
+    Day {
+        t: Vec::new(),
+        p: Vec::new(),
+        v: Vec::new(),
+        bm: Vec::new(),
+    }
+}
+
+#[test]
+fn the_lean_reader_equals_read_day_file_on_good_truncated_and_corrupted_files() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let path = dir.path().join("X.tk");
+    let (mut buf, mut out) = (DayBuf::default(), empty_day());
+    let mut read = |b: &[u8]| {
+        std::fs::write(&path, b).expect("write");
+        same_as_read_day_file(&path, D0, &mut buf, &mut out)
+    };
+    // a long day, then a shorter one into the same vectors, then an empty one
+    for n in [5_000, 300, 1, 0] {
+        let (raw, qraw) = streams(n);
+        assert!(read(&tk_file(n, 3, 10, &raw, &qraw)), "{n}");
+    }
+    let (n, (raw, qraw)) = (300, streams(300));
+    let good = tk_file(n, 3, 10, &raw, &qraw);
+    for len in 0..good.len() {
+        assert!(!read(&good[..len]), "cut to {len}");
+    }
+    // every byte flipped; the high bytes of the counts and lengths are left alone (the old reader allocates what they say)
+    for i in 0..good.len() {
+        if [28, 64, 88].iter().any(|&o| i == o + 2 || i == o + 3) {
+            continue;
+        }
+        for mask in [0x01, 0x80] {
+            let mut b = good.clone();
+            b[i] ^= mask;
+            read(&b);
+        }
+    }
+    // broken streams inside a sound file: cut, extended, a wrong count, a day overrun, a quantity overflow
+    let mut long = raw.clone();
+    long.push(0);
+    let mut qlong = qraw.clone();
+    qlong.push(1);
+    let mut late = raw[..16].to_vec();
+    varint(&mut late, 0);
+    varint(&mut late, (DAY as u64) << 1);
+    let bad: [Vec<u8>; 9] = [
+        tk_file(n, 3, 10, &raw[..raw.len() - 1], &qraw),
+        tk_file(n, 3, 10, &raw[..10], &qraw),
+        tk_file(n, 3, 10, &long, &qraw),
+        tk_file(n, 3, 10, &raw, &qraw[..qraw.len() - 1]),
+        tk_file(n, 3, 10, &raw, &qlong),
+        tk_file(n + 1, 3, 10, &raw, &qraw),
+        tk_file(1, 3, 10, &late, &[1]),
+        tk_file(n, 3, u64::MAX / 2, &raw, &qraw),
+        tk_file(n, 19, 10, &raw, &qraw),
+    ];
+    for (k, b) in bad.iter().enumerate() {
+        assert!(!read(b), "case {k}");
+    }
+    assert!(!same_as_read_day_file(
+        &dir.path().join("none.tk"),
+        D0,
+        &mut buf,
+        &mut out
+    ));
+}
+
+/// A tape that was first read without the notionals decodes the day again for them; dropped days' vectors are decoded into again.
+#[test]
+fn a_tape_gives_the_same_prints_and_notionals_in_any_order_of_calls() {
+    use crate::wickwalk::tape::{CoinTape, DAY0};
+    let dir = tempfile::tempdir().expect("tmp");
+    std::fs::create_dir(dir.path().join("X")).expect("dir");
+    let mut want = Vec::new();
+    for k in 0..9i64 {
+        let n = 200 + 50 * (9 - k as u32);
+        let (raw, qraw) = streams(n);
+        let p = dir
+            .path()
+            .join("X")
+            .join(format!("X-{}.tk", date_of_day(DAY0 + k)));
+        std::fs::write(&p, tk_file(n, 3, 10, &raw, &qraw)).expect("write");
+        want.push(read_day_file(&p, DAY0 + k).expect("day"));
+    }
+    let mut tape = CoinTape::new(dir.path(), "X");
+    let span = |k: i64| ((DAY0 + k) * DAY, (DAY0 + k + 1) * DAY);
+    for (k, usd) in [
+        (0, false),
+        (0, true),
+        (1, false),
+        (6, false),
+        (0, false),
+        (8, true),
+        (2, true),
+        (7, false),
+    ] {
+        let (a, b) = span(k);
+        let d = &want[k as usize];
+        if usd {
+            let (s, v, bm) = tape.slice_usd_bm(a, b, a);
+            assert!(
+                s.ok && s.t == d.t && s.pe8 == d.p && v == d.v && bm == d.bm,
+                "{k}"
+            );
+        } else {
+            let s = tape.slice(a, b, a);
+            assert!(s.ok && s.t == d.t && s.pe8 == d.p, "{k}");
+        }
+    }
+}
+
+/// The proof over the real store (srv only, by hand: `cargo test --release the_lean_reader_on_the_store -- --ignored --nocapture`): every coin-day the run windows of the tune blocks Oct - Dec 2026 touch.
+#[test]
+#[ignore = "reads the tick store of srv"]
+fn the_lean_reader_on_the_store() {
+    let mut days = std::collections::BTreeSet::new();
+    for block in ["2026-10", "2026-11", "2026-12"] {
+        let f = format!("/data/tk1125/retune-v3/ctx/one/{block}/windows.tsv");
+        for line in std::fs::read_to_string(&f)
+            .expect("windows.tsv")
+            .lines()
+            .skip(1)
+        {
+            let c: Vec<&str> = line.split('\t').collect();
+            let (a, b): (i64, i64) = (c[2].parse().expect("D"), c[3].parse().expect("wend"));
+            for d in a.div_euclid(DAY) - 1..=b.div_euclid(DAY) + 1 {
+                days.insert((c[1].to_string(), d));
+            }
+        }
+    }
+    let (mut buf, mut out) = (DayBuf::default(), empty_day());
+    let (mut read, mut refused, mut absent) = (0, 0, 0);
+    for (sym, d) in &days {
+        let p = PathBuf::from(crate::wickwalk::tape::ROOT)
+            .join(sym)
+            .join(format!("{sym}-{}.tk", date_of_day(*d)));
+        if !p.exists() {
+            absent += 1;
+        } else if same_as_read_day_file(&p, *d, &mut buf, &mut out) {
+            read += 1;
+        } else {
+            refused += 1;
+        }
+    }
+    println!(
+        "coin-days {}: equal {read}, refused by both {refused}, no file {absent}",
+        days.len()
+    );
+    assert!(read > 800);
+}
