@@ -2146,16 +2146,28 @@ fn load_line() -> String {
     format!("load {la}/{cores} cores")
 }
 
+/// The last readable day each block had in the sequential run, where the process-wide day (`first` at the start) was lifted to the month's end of every block in turn and never lowered: block `k` read `max(first, the end of blocks 0..=k)`.
+pub(super) fn block_last_days(blocks: &[Block], first: i64) -> Vec<i64> {
+    let mut ld = first;
+    blocks
+        .iter()
+        .map(|b| {
+            ld = ld.max(last_day_for(b.t_hi()));
+            ld
+        })
+        .collect()
+}
+
 /// One block of the run, loaded: the coins' windows and series, the guards passed, the coins in the order of their work (the heaviest first).
-struct Prepared {
-    coins: Vec<CoinCtx>,
+pub(super) struct Prepared {
+    pub(super) coins: Vec<CoinCtx>,
     /// `order[k]` = the index in `coins` of the coin of rank `k`; `weights[k]` = the work of that coin
-    order: Vec<usize>,
-    weights: Vec<u64>,
-    n_wins: usize,
+    pub(super) order: Vec<usize>,
+    pub(super) weights: Vec<u64>,
+    pub(super) n_wins: usize,
     ms1: i64,
     /// the last readable day this block had in the sequential run: `max(DAY1, the end of every block up to this one)`
-    last_day: i64,
+    pub(super) last_day: i64,
     load_s: f64,
 }
 
@@ -2215,7 +2227,7 @@ fn prepare_block(
 }
 
 /// Loads every block of the run, `threads` at a time; the first block's error (in block order) is the run's error.
-fn prepare_blocks(
+pub(super) fn prepare_blocks(
     plan: &Plan,
     args: &RunArgs,
     root: &Path,
@@ -2482,12 +2494,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
             .collect(),
     );
     // the last readable day of every block as the sequential run had it: the process-wide day is lifted to each block's month end in turn (never lowered), so block k read `max(DAY1, the end of blocks 0..=k)`
-    let mut last_days: Vec<i64> = Vec::with_capacity(nb);
-    let mut ld = last_readable_day();
+    let last_days = block_last_days(&args.blocks, last_readable_day());
     for blk in &args.blocks {
         extend_last_day_to_month(blk.t_hi());
-        ld = ld.max(last_day_for(blk.t_hi()));
-        last_days.push(ld);
     }
     stageclock::lap("setup");
     let prep = prepare_blocks(&plan, args, &root, &last_days)?;

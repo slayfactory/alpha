@@ -43,6 +43,8 @@ mod margin_tests;
 #[cfg(test)]
 mod natr_tests;
 #[cfg(test)]
+mod pool_tests;
+#[cfg(test)]
 mod risk_tests;
 #[cfg(test)]
 mod tests;
