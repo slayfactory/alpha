@@ -91,9 +91,9 @@ pub fn parse_lookback(s: &str) -> Result<usize> {
 }
 
 fn lookback_text(min: usize) -> String {
-    if min % DAY_MIN == 0 {
+    if min.is_multiple_of(DAY_MIN) {
         format!("{}d", min / DAY_MIN)
-    } else if min % HOUR_MIN == 0 {
+    } else if min.is_multiple_of(HOUR_MIN) {
         format!("{}h", min / HOUR_MIN)
     } else {
         format!("{min}m")
