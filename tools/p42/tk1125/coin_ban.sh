@@ -44,6 +44,6 @@ case $step in
   equal) r "cd $W/dump && for c in 0 1001 26 52; do a=\$(awk -F'\t' -v c=\$c 'NR>1 && \$1==c' fills.tsv | md5sum | cut -c1-12); b=\$(awk -F'\t' -v c=\$c 'NR>1 && \$1==c' $SITE/dump/fills.tsv | md5sum | cut -c1-12); n=\$(awk -F'\t' -v c=\$c 'NR>1 && \$1==c' fills.tsv | wc -l); echo cell \$c lots=\$n new=\$a stored=\$b; done" ;;
   fetch) mkdir -p "$DEST"
          for f in tables/books.tsv tables/coins.tsv tables/removed.tsv tables/removed-lists.txt tables/gate.tsv tables/gate-diff.tsv tables/tables.md cross/summary.txt cross/mismatch.tsv; do scp "${KEY[@]}" -q "$HOST:$W/$f" "$DEST/$(basename "$f")" || echo "missing $f"; done
-         scp "${KEY[@]}" -q "$HOST:$W/table/ban.tsv" "$DEST/ban.tsv"; ls -la "$DEST" ;;
+         ls -la "$DEST" ;;   # ban.tsv (39 MB) stays on srv: $W/table/ban.tsv
   *) echo "usage: $0 build|table|cells|run|tables|cross|equal|fetch"; exit 2 ;;
 esac
