@@ -7,3 +7,7 @@ S_ref 41.8515 S_here 41.8515 equal_to_4_digits true
 ref_equal 12 of 12 (phase x block rows of run J cell 0: net, positions, lots, fp_all)
 lots_vs_book_max_abs_diff_usd 0.000000
 distinct_fill_sets_phase0 375 of 385 cells (fp_in), distinct_books 377 (fp_all)
+pairs p0: OFF lots 4006 (winners 2924 / 42914.75 $, losers 1082 / -27576.45 $), duplicate keys left out of the pairing 0
+pairs p250: OFF lots 4036 (winners 2937 / 42417.88 $, losers 1099 / -29296.01 $), duplicate keys left out of the pairing 0
+pairs p500: OFF lots 4115 (winners 2986 / 44023.23 $, losers 1129 / -30439.82 $), duplicate keys left out of the pairing 0
+pairs p750: OFF lots 4073 (winners 2960 / 43080.81 $, losers 1113 / -29798.03 $), duplicate keys left out of the pairing 0

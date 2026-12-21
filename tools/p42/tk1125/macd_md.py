@@ -122,7 +122,7 @@ def host_section(host, desc, tdir, pdir):
         out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (label(r), f(r["common_n"]), f(r["effect_on_common"]), f(r["new_n"]), f(r["new_net"]), f(r["new_net_per_lot"], 2), f(r["lost_n"]), f(r["lost_off_net"]), "yes" if r["same_fill_set_as_off"] == "1" else "no"))
     out.append("\n### %s.6 Lots by exit kind and by side (median phase; $ in brackets)\n" % host)
     out.append("| cell | take | end of tape | netted | signal / timer / target | long | short |\n|---|---|---|---|---|---|---|\n")
-    for r in [off] + sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"]))) + srt[:5]:
+    for r in [off] + sorted(pre, key=lambda r: (r["rule"], int(r["mode"]), int(r["intrabar"]))) + srt[:5] + fam:
         out.append("| %s | %s (%s) | %s (%s) | %s (%s) | %s (%s) | %s (%s) | %s (%s) |\n" % (
             label(r), f(r["take_n"]), f(r["take_net"]), f(r["eot_n"]), f(r["eot_net"]), f(r["netted_n"]), f(r["netted_net"]),
             f(r["sig_n"]), f(r["sig_net"]), f(r["long_n"]), f(r["long_net"]), f(r["short_n"]), f(r["short_net"])))
@@ -137,14 +137,14 @@ def host_section(host, desc, tdir, pdir):
     return "".join(out)
 
 
-PAIR_HEAD = "| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+PAIR_HEAD = "| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s | whole book $ | whole book - OFF's $ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 
 
 def pair_row(name, q):
-    return "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
+    return "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n" % (
         name, f(q["paired_n"]), f(q["paired_pct_of_off"], 1), f(q["cell_net"]), f(q["off_net"]), f(q["diff"]), f(q["better_n"]),
         f(q["win_n"]), f(q["win_off"]), f(q["win_cell"]), f(q["win_diff"]), f(q["los_n"]), f(q["los_off"]), f(q["los_cell"]), f(q["los_diff"]),
-        f(q["hold_mean_s"], 1), f(q["hold_med_s"], 1))
+        f(q["hold_mean_s"], 1), f(q["hold_med_s"], 1), f(q["book_net"]), f(q["book_diff"]))
 
 
 def pairs_section(host, pairs, off, pre, srt, fam, base):

@@ -4,7 +4,7 @@ Owner words: «давай внедрять выход по макди … 0.25 �
 
 Registered: Chronicle **L-1058** (amendment to PS-1432, linked L-1049, L-1055, TK-1125), recorded before any grid row; text `kb/task/TK-1125/macd-exit/prereg-draft.md` (turbo-critic FIX P1 – P6 applied; the second reading is `docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-prereg.md`). Tune months only (Oct 1 – 31, Nov 1 – 30, Dec 1 – 18 2026); Feb – Jul are not read.
 
-**What this file is.** Stage B of the registered grid: the same exit cells as in § 2 – 3 of the entry, each run as a LIVE book (a signal exit frees the slot, so the book takes other entries), on both host books (H-J = run J's best by S; H-H = run H's best, the smoke host), 4 phases with the bucket offset paired (`mo` 0 / 62 / 125 / 187 ms), 385 rows a pass (OFF + 352 MACD cells + 32 baselines), 8 passes. Every number is written by `alpha-wickentry retune macd-tables` (Rust) from the driver's `book.tsv` / `coin3.tsv` / `fills.tsv`; `tools/p42/tk1125/macd_md.py` only formats.
+**What this file is.** Stage B of the registered grid: the same exit cells as in § 2 – 3 of the entry, each run as a LIVE book (a signal exit frees the slot, so the book takes other entries), on both host books (H-J = run J's best by S; H-H = run H's best, the smoke host), 4 phases with the bucket offset paired (`mo` 0 / 62 / 125 / 187 ms), 385 rows a pass (OFF + 352 MACD cells + 32 baselines), 8 passes. Every number is written by `alpha-wickentry retune macd-tables` (Rust) from the driver's `book.tsv` / `coin3.tsv` / `fills.tsv`; `tools/p42/tk1125/macd_md.py` only formats. The paired same-entries table (`.8`, `pairs-<host>.tsv`) was added after the turbo-critic's reading of 21.12.2026 (`docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-stageb.md`); its FIX F1 – F3 are applied in the text below.
 
 **What this file is not.** Stage A (frozen entries, option `mh`, not built) did not run, so there is no paired Z, no X-a, X-b (re-deal), X-c, X-d, X-e, X-g, no offset table, no cost rows, no L4 / L5 / M1 – M4 shape columns, and **no word of the read rule is given**: every word needs X-a, so the words column reads «not read: stage A missing» for every cell. What it prints is what stage B alone can say: money, the reject bars (a), (e), (p), the labels (b), (c), (d), (h), X-f (net at or above the host's OFF net in each of Oct, Nov, Dec at the median phase), S and S_own, and the split of the lots against the host's OFF book. A stage-B net mixes the exit with slot turnover (entry § 6): the split in `.5` is there so that it is never read as exit skill. The «% of OFF» column is the money beside every row (entry § 5, P2).
 
@@ -26,6 +26,10 @@ S_ref 41.8515 S_here 41.8515 equal_to_4_digits true
 ref_equal 12 of 12 (phase x block rows of run J cell 0: net, positions, lots, fp_all)
 lots_vs_book_max_abs_diff_usd 0.000000
 distinct_fill_sets_phase0 375 of 385 cells (fp_in), distinct_books 377 (fp_all)
+pairs p0: OFF lots 4006 (winners 2924 / 42914.75 $, losers 1082 / -27576.45 $), duplicate keys left out of the pairing 0
+pairs p250: OFF lots 4036 (winners 2937 / 42417.88 $, losers 1099 / -29296.01 $), duplicate keys left out of the pairing 0
+pairs p500: OFF lots 4115 (winners 2986 / 44023.23 $, losers 1129 / -30439.82 $), duplicate keys left out of the pairing 0
+pairs p750: OFF lots 4073 (winners 2960 / 43080.81 $, losers 1113 / -29798.03 $), duplicate keys left out of the pairing 0
 ```
 **Passes** (rows = OFF + 384; wall model 36 + 0.75 x 385 = 325 s a pass, stop rule 650 s):
 
@@ -196,6 +200,12 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 | T m2 closed 6/39/21 | 437 (2 596) | 0 (0) | 3 (54) | 4 594 (3 193) | 2 382 (3 780) | 2 651 (1 728) |
 | T m2 closed 6/52/21 | 445 (2 642) | 0 (0) | 3 (54) | 4 574 (3 085) | 2 376 (3 759) | 2 644 (1 742) |
 | T m1 closed 6/26/21 | 0 (0) | 0 (0) | 8 (149) | 5 106 (5 575) | 2 440 (4 197) | 2 680 (1 645) |
+| timer k=240 m1 | 0 (0) | 0 (0) | 32 (761) | 4 504 (9 840) | 2 176 (5 521) | 2 362 (5 045) |
+| timer k=240 m2 | 694 (7 057) | 0 (0) | 5 (95) | 3 818 (3 259) | 2 150 (5 513) | 2 370 (4 729) |
+| first lower close m1 | 0 (0) | 44 (-2 284) | 25 (-288) | 5 828 (6 914) | 2 770 (2 707) | 3 108 (1 141) |
+| first lower close m2 | 367 (-1 636) | 10 (-538) | 14 (-283) | 5 390 (5 676) | 2 682 (2 240) | 3 084 (794) |
+| target 2 % m1 | 0 (0) | 550 (-19 676) | 188 (-2 941) | 3 688 (36 769) | 2 142 (7 342) | 2 303 (6 708) |
+| target 2 % m2 | 1 428 (-12 261) | 96 (-3 035) | 83 (-1 161) | 2 876 (28 647) | 2 122 (6 027) | 2 352 (6 189) |
 
 ### H-J.7 By phase and month: net $ at each of the 4 phases (bucket offset paired) and in each month at the median phase
 | cell | p0 | p250 | p500 | p750 | band $ | Oct $ | Nov $ | Dec $ |
@@ -225,6 +235,84 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 | target 2 % m1 | 13 609 | 12 953 | 14 984 | 14 751 | 2 031 | 7 577 | 5 484 | 1 770 |
 | target 2 % m2 | 11 670 | 12 285 | 12 431 | 12 057 | 760 | 4 993 | 4 336 | 2 785 |
 
+### H-J.8 The same entries: every cell's lots paired with the host's OFF lots of the same pass (stage B live ledger; written by `retune macd-tables`, `pairs-H-J.tsv`)
+The key is (coin, side, entry print, rung): a lot of the cell is the same entry as a lot of OFF. «Cell $ / OFF $ on them» are over the paired lots only; OFF's winners / losers are the paired lots whose OFF net is >= 0 / < 0. «cell - OFF» on the losers is what the exit cuts (positive = a smaller loss), on the winners what it gives up (negative). The hold is the cell's, on the paired lots. Not a rule: counts and sums; the lots a live book took only because a slot was free are in `.5`, not here.
+
+**OFF's whole book by outcome** (all of OFF's lots, paired or not; per pass; duplicate keys are in the gates):
+
+| pass | OFF lots | winners | their $ | losers | their $ |
+|---|---|---|---|---|---|
+| p0 | 4 006 | 2 924 | 42 915 | 1 082 | -27 576 |
+| p250 | 4 036 | 2 937 | 42 418 | 1 099 | -29 296 |
+| p500 | 4 115 | 2 986 | 44 023 | 1 129 | -30 440 |
+| p750 | 4 073 | 2 960 | 43 081 | 1 113 | -29 798 |
+
+**Median over the 4 phases** (the cells of `.7`):
+
+| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s | whole book $ | whole book - OFF's $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| OFF (the host's own exit) | 4 054 | 100.0 | 13 433 | 13 433 | 0 | 0 | 2 948 | 42 998 | 42 998 | 0 | 1 106 | -29 547 | -29 547 | 0 | 616.5 | 481.4 | 13 433 | 0 |
+| G m1 closed 2/39/15 | 4 008 | 98.8 | 2 219 | 13 341 | -11 302 | 1 168 | 2 922 | 42 785 | 3 254 | -39 834 | 1 086 | -29 501 | -873 | 28 786 | 0.6 | 0.5 | 9 | -14 452 |
+| G m1 intra 2/39/15 | 4 011 | 98.8 | 1 250 | 13 342 | -12 256 | 1 131 | 2 924 | 42 787 | 2 174 | -40 466 | 1 086 | -29 501 | -987 | 28 587 | 0.3 | 0.2 | -9 024 | -23 485 |
+| G m2 closed 2/39/15 | 4 053 | 99.9 | 2 558 | 13 398 | -11 031 | 1 093 | 2 948 | 42 941 | 3 598 | -39 587 | 1 106 | -29 532 | -934 | 28 752 | 0.6 | 0.5 | 425 | -13 920 |
+| G m2 intra 2/39/15 | 4 052 | 99.9 | 1 452 | 13 387 | -12 094 | 1 078 | 2 948 | 42 941 | 2 403 | -40 340 | 1 104 | -29 532 | -1 038 | 28 581 | 0.3 | 0.2 | -7 976 | -22 437 |
+| R m1 closed 2/39/15 | 4 006 | 98.7 | 2 611 | 13 315 | -10 819 | 1 194 | 2 918 | 42 771 | 3 997 | -38 782 | 1 087 | -29 516 | -1 397 | 28 171 | 2.4 | 2.2 | 2 517 | -11 123 |
+| R m1 intra 2/39/15 | 4 006 | 98.7 | 2 573 | 13 337 | -10 944 | 1 174 | 2 920 | 42 777 | 3 671 | -39 040 | 1 086 | -29 501 | -1 218 | 28 427 | 1.9 | 1.8 | 2 599 | -11 192 |
+| R m2 closed 2/39/15 | 4 054 | 100.0 | 2 694 | 13 383 | -10 841 | 1 086 | 2 948 | 42 941 | 4 153 | -38 860 | 1 106 | -29 547 | -1 440 | 28 157 | 2.2 | 2.2 | 2 537 | -11 130 |
+| R m2 intra 2/39/15 | 4 053 | 99.9 | 2 719 | 13 398 | -10 840 | 1 079 | 2 948 | 42 941 | 3 949 | -39 061 | 1 106 | -29 532 | -1 209 | 28 412 | 1.8 | 1.7 | 2 624 | -11 071 |
+| T m1 closed 2/39/15 | 4 006 | 98.7 | 2 827 | 13 315 | -10 402 | 1 217 | 2 918 | 42 771 | 5 286 | -37 679 | 1 087 | -29 516 | -2 475 | 26 990 | 7.1 | 6.4 | 2 863 | -10 570 |
+| T m1 intra 2/39/15 | 4 006 | 98.7 | 2 833 | 13 337 | -10 544 | 1 198 | 2 920 | 42 777 | 4 215 | -38 924 | 1 086 | -29 501 | -1 301 | 28 278 | 3.1 | 2.1 | 2 836 | -10 899 |
+| T m2 closed 2/39/15 | 4 054 | 100.0 | 2 887 | 13 383 | -10 332 | 1 099 | 2 948 | 42 941 | 5 471 | -37 601 | 1 106 | -29 547 | -2 453 | 26 990 | 6.5 | 5.6 | 2 815 | -10 618 |
+| T m2 intra 2/39/15 | 4 053 | 99.9 | 3 146 | 13 398 | -10 554 | 1 092 | 2 948 | 42 941 | 4 581 | -38 787 | 1 106 | -29 532 | -1 347 | 28 280 | 2.9 | 2.0 | 2 954 | -10 964 |
+| T m1 closed 6/52/21 | 4 006 | 98.7 | 5 163 | 13 331 | -8 084 | 1 252 | 2 919 | 42 779 | 8 065 | -35 005 | 1 087 | -29 516 | -2 662 | 26 563 | 12.8 | 12.5 | 6 136 | -7 187 |
+| T m1 closed 6/39/21 | 4 006 | 98.7 | 5 008 | 13 331 | -8 297 | 1 238 | 2 919 | 42 779 | 7 507 | -35 275 | 1 087 | -29 516 | -2 604 | 26 829 | 11.8 | 11.8 | 6 022 | -7 195 |
+| T m2 closed 6/39/21 | 4 054 | 100.0 | 5 099 | 13 399 | -8 392 | 1 112 | 2 948 | 42 949 | 7 646 | -35 304 | 1 106 | -29 547 | -2 620 | 26 829 | 10.8 | 11.0 | 5 842 | -7 619 |
+| T m2 closed 6/52/21 | 4 054 | 100.0 | 5 123 | 13 399 | -8 271 | 1 114 | 2 948 | 42 949 | 8 113 | -35 111 | 1 106 | -29 547 | -2 713 | 26 514 | 11.6 | 11.5 | 5 811 | -7 657 |
+| T m1 closed 6/26/21 | 4 006 | 98.7 | 4 651 | 13 323 | -8 710 | 1 256 | 2 918 | 42 771 | 7 196 | -35 622 | 1 087 | -29 516 | -2 537 | 26 938 | 10.4 | 10.4 | 5 708 | -7 614 |
+| timer k=240 m1 | 3 997 | 98.4 | 9 047 | 13 291 | -4 170 | 1 437 | 2 912 | 42 651 | 16 601 | -26 237 | 1 084 | -29 506 | -7 288 | 22 612 | 60.0 | 60.2 | 10 605 | -2 748 |
+| timer k=240 m2 | 4 054 | 100.0 | 9 479 | 13 399 | -4 199 | 1 118 | 2 948 | 42 959 | 16 621 | -26 454 | 1 106 | -29 547 | -7 413 | 22 597 | 52.5 | 60.2 | 10 327 | -3 439 |
+| first lower close m1 | 4 006 | 98.6 | 4 339 | 13 524 | -9 219 | 1 216 | 2 922 | 42 779 | 6 049 | -36 627 | 1 084 | -29 174 | -1 800 | 27 316 | 56.0 | 0.5 | 4 213 | -9 383 |
+| first lower close m2 | 4 054 | 100.0 | 3 893 | 13 383 | -9 648 | 1 067 | 2 948 | 42 941 | 5 956 | -37 147 | 1 106 | -29 547 | -1 958 | 27 553 | 26.6 | 0.5 | 3 155 | -10 664 |
+| target 2 % m1 | 3 944 | 97.3 | 12 054 | 13 780 | -2 272 | 1 586 | 2 882 | 42 244 | 24 391 | -17 711 | 1 062 | -28 224 | -12 793 | 15 530 | 787.8 | 75.4 | 14 180 | 616 |
+| target 2 % m2 | 4 052 | 100.0 | 9 542 | 13 404 | -4 188 | 668 | 2 946 | 42 968 | 24 881 | -18 097 | 1 106 | -29 547 | -15 355 | 13 918 | 331.5 | 57.5 | 12 171 | -1 189 |
+
+**Per pass** (the headline cells: the best exit cell by net, the owner's default R and T closed in mode 1, the timers k = 0 / 40 / 240 (0 s, 10 s, 60 s), the target 2 %):
+
+| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s | whole book $ | whole book - OFF's $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| p0 OFF (the host's own exit) | 4 006 | 100.0 | 15 338 | 15 338 | 0 | 0 | 2 924 | 42 915 | 42 915 | 0 | 1 082 | -27 576 | -27 576 | 0 | 614.0 | 480.5 | 15 338 | 0 |
+| p0 T m1 closed 6/52/21 | 3 954 | 98.7 | 5 058 | 15 145 | -10 086 | 1 199 | 2 891 | 42 703 | 7 927 | -34 775 | 1 063 | -27 558 | -2 869 | 24 689 | 12.6 | 12.3 | 5 964 | -9 374 |
+| p0 R m1 closed 2/39/15 | 3 954 | 98.7 | 2 692 | 15 145 | -12 452 | 1 143 | 2 891 | 42 703 | 4 122 | -38 581 | 1 063 | -27 558 | -1 429 | 26 129 | 2.4 | 2.2 | 2 674 | -12 665 |
+| p0 T m1 closed 2/39/15 | 3 954 | 98.7 | 2 487 | 15 145 | -12 658 | 1 149 | 2 891 | 42 703 | 5 030 | -37 672 | 1 063 | -27 558 | -2 544 | 25 014 | 7.1 | 6.2 | 1 893 | -13 445 |
+| p0 timer k=0 m1 | 3 961 | 98.9 | 1 081 | 15 146 | -14 066 | 1 096 | 2 897 | 42 706 | 2 070 | -40 636 | 1 064 | -27 559 | -989 | 26 571 | 0.2 | 0.1 | -10 276 | -25 614 |
+| p0 timer k=40 m1 | 3 953 | 98.7 | 5 490 | 15 138 | -9 648 | 1 217 | 2 890 | 42 697 | 8 095 | -34 602 | 1 063 | -27 558 | -2 605 | 24 954 | 10.2 | 10.2 | 6 156 | -9 182 |
+| p0 timer k=240 m1 | 3 940 | 98.3 | 8 699 | 14 992 | -6 293 | 1 373 | 2 879 | 42 522 | 16 532 | -25 990 | 1 061 | -27 530 | -7 833 | 19 697 | 60.0 | 60.2 | 9 679 | -5 659 |
+| p0 target 2 % m1 | 3 888 | 97.0 | 12 067 | 15 522 | -3 455 | 1 562 | 2 847 | 42 025 | 23 780 | -18 245 | 1 041 | -26 503 | -11 713 | 14 790 | 788.3 | 75.1 | 13 609 | -1 729 |
+| p250 OFF (the host's own exit) | 4 036 | 100.0 | 13 122 | 13 122 | 0 | 0 | 2 937 | 42 418 | 42 418 | 0 | 1 099 | -29 296 | -29 296 | 0 | 611.4 | 464.4 | 13 122 | 0 |
+| p250 T m1 closed 6/52/21 | 3 999 | 99.1 | 4 688 | 13 019 | -8 332 | 1 226 | 2 912 | 42 300 | 8 241 | -34 059 | 1 087 | -29 280 | -3 553 | 25 727 | 12.8 | 12.5 | 5 723 | -7 399 |
+| p250 R m1 closed 2/39/15 | 3 999 | 99.1 | 2 715 | 13 019 | -10 304 | 1 189 | 2 912 | 42 300 | 4 081 | -38 219 | 1 087 | -29 280 | -1 366 | 27 915 | 2.4 | 2.2 | 3 197 | -9 925 |
+| p250 T m1 closed 2/39/15 | 3 999 | 99.1 | 2 841 | 13 019 | -10 178 | 1 210 | 2 912 | 42 300 | 5 554 | -36 746 | 1 087 | -29 280 | -2 713 | 26 568 | 7.2 | 6.3 | 3 672 | -9 450 |
+| p250 timer k=0 m1 | 4 002 | 99.2 | 847 | 13 029 | -12 182 | 1 137 | 2 915 | 42 309 | 1 797 | -40 512 | 1 087 | -29 280 | -950 | 28 330 | 0.2 | 0.1 | -8 415 | -21 537 |
+| p250 timer k=40 m1 | 3 996 | 99.0 | 5 549 | 12 990 | -7 441 | 1 243 | 2 909 | 42 271 | 7 928 | -34 343 | 1 087 | -29 280 | -2 378 | 26 902 | 10.2 | 10.2 | 6 664 | -6 458 |
+| p250 timer k=240 m1 | 3 991 | 98.9 | 9 209 | 12 900 | -3 691 | 1 430 | 2 904 | 42 180 | 15 695 | -26 485 | 1 087 | -29 280 | -6 487 | 22 794 | 60.0 | 60.2 | 10 877 | -2 245 |
+| p250 target 2 % m1 | 3 926 | 97.3 | 10 358 | 13 410 | -3 052 | 1 583 | 2 863 | 41 546 | 24 080 | -17 465 | 1 063 | -28 136 | -13 722 | 14 414 | 801.4 | 79.7 | 12 953 | -169 |
+| p500 OFF (the host's own exit) | 4 115 | 100.0 | 13 583 | 13 583 | 0 | 0 | 2 986 | 44 023 | 44 023 | 0 | 1 129 | -30 440 | -30 440 | 0 | 618.9 | 482.3 | 13 583 | 0 |
+| p500 T m1 closed 6/52/21 | 4 064 | 98.8 | 5 747 | 13 559 | -7 812 | 1 278 | 2 964 | 43 822 | 8 202 | -35 620 | 1 100 | -30 264 | -2 455 | 27 809 | 12.9 | 12.6 | 6 699 | -6 884 |
+| p500 R m1 closed 2/39/15 | 4 063 | 98.7 | 2 461 | 13 543 | -11 081 | 1 204 | 2 963 | 43 806 | 3 912 | -39 894 | 1 100 | -30 264 | -1 451 | 28 813 | 2.4 | 2.2 | 2 361 | -11 223 |
+| p500 T m1 closed 2/39/15 | 4 063 | 98.7 | 3 012 | 13 543 | -10 531 | 1 228 | 2 963 | 43 806 | 5 419 | -38 388 | 1 100 | -30 264 | -2 407 | 27 857 | 7.3 | 6.5 | 3 096 | -10 488 |
+| p500 timer k=0 m1 | 4 068 | 98.9 | 683 | 13 540 | -12 858 | 1 136 | 2 967 | 43 864 | 1 534 | -42 331 | 1 101 | -30 324 | -851 | 29 473 | 0.1 | 0.1 | -14 506 | -28 090 |
+| p500 timer k=40 m1 | 4 062 | 98.7 | 6 048 | 13 546 | -7 497 | 1 269 | 2 962 | 43 809 | 8 523 | -35 286 | 1 100 | -30 264 | -2 475 | 27 789 | 10.2 | 10.2 | 6 769 | -6 814 |
+| p500 timer k=240 m1 | 4 054 | 98.5 | 8 885 | 13 534 | -4 649 | 1 444 | 2 956 | 43 749 | 16 670 | -27 080 | 1 098 | -30 215 | -7 785 | 22 430 | 60.0 | 60.2 | 10 333 | -3 251 |
+| p500 target 2 % m1 | 4 010 | 97.5 | 12 042 | 13 383 | -1 341 | 1 613 | 2 925 | 43 246 | 25 585 | -17 661 | 1 085 | -29 863 | -13 544 | 16 320 | 774.3 | 75.6 | 14 984 | 1 401 |
+| p750 OFF (the host's own exit) | 4 073 | 100.0 | 13 283 | 13 283 | 0 | 0 | 2 960 | 43 081 | 43 081 | 0 | 1 113 | -29 798 | -29 798 | 0 | 625.4 | 510.2 | 13 283 | 0 |
+| p750 T m1 closed 6/52/21 | 4 013 | 98.5 | 5 267 | 13 104 | -7 837 | 1 283 | 2 926 | 42 855 | 7 620 | -35 236 | 1 087 | -29 752 | -2 353 | 27 399 | 12.7 | 12.4 | 6 308 | -6 975 |
+| p750 R m1 closed 2/39/15 | 4 012 | 98.5 | 2 530 | 13 088 | -10 557 | 1 199 | 2 925 | 42 839 | 3 856 | -38 983 | 1 087 | -29 752 | -1 326 | 28 426 | 2.4 | 2.2 | 2 259 | -11 024 |
+| p750 T m1 closed 2/39/15 | 4 012 | 98.5 | 2 813 | 13 088 | -10 274 | 1 224 | 2 925 | 42 839 | 5 153 | -37 687 | 1 087 | -29 752 | -2 339 | 27 412 | 7.1 | 6.4 | 2 630 | -10 653 |
+| p750 timer k=0 m1 | 4 020 | 98.7 | 418 | 13 147 | -12 729 | 1 119 | 2 934 | 42 869 | 1 418 | -41 451 | 1 086 | -29 722 | -1 000 | 28 721 | 0.2 | 0.1 | -16 645 | -29 927 |
+| p750 timer k=40 m1 | 4 012 | 98.5 | 5 328 | 13 096 | -7 769 | 1 274 | 2 925 | 42 848 | 7 840 | -35 008 | 1 087 | -29 752 | -2 513 | 27 239 | 10.2 | 10.2 | 6 460 | -6 823 |
+| p750 timer k=240 m1 | 4 003 | 98.3 | 10 322 | 13 048 | -2 726 | 1 461 | 2 921 | 42 780 | 17 113 | -25 667 | 1 082 | -29 732 | -6 792 | 22 941 | 60.0 | 60.2 | 11 434 | -1 849 |
+| p750 target 2 % m1 | 3 963 | 97.3 | 12 659 | 14 150 | -1 491 | 1 590 | 2 901 | 42 463 | 24 701 | -17 762 | 1 062 | -28 312 | -12 042 | 16 270 | 787.2 | 72.2 | 14 751 | 1 468 |
+
 ## H-H: run H's best (E6 0.5; the smoke host)
 **Gates** (`gates-H-H.txt`):
 
@@ -238,6 +326,10 @@ S_ref 29.0108 S_here 29.0108 equal_to_4_digits true
 ref_equal 12 of 12 (phase x block rows of run J cell 32: net, positions, lots, fp_all)
 lots_vs_book_max_abs_diff_usd 0.000000
 distinct_fill_sets_phase0 307 of 385 cells (fp_in), distinct_books 377 (fp_all)
+pairs p0: OFF lots 1681 (winners 1256 / 19959.76 $, losers 425 / -9829.17 $), duplicate keys left out of the pairing 0
+pairs p250: OFF lots 1729 (winners 1282 / 20621.10 $, losers 447 / -11236.99 $), duplicate keys left out of the pairing 0
+pairs p500: OFF lots 1785 (winners 1327 / 22087.42 $, losers 458 / -11821.21 $), duplicate keys left out of the pairing 0
+pairs p750: OFF lots 1763 (winners 1320 / 21325.56 $, losers 443 / -11749.42 $), duplicate keys left out of the pairing 0
 ```
 **Passes** (rows = OFF + 384; wall model 36 + 0.75 x 385 = 325 s a pass, stop rule 650 s):
 
@@ -408,6 +500,12 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 | T m1 closed 6/52/21 | 0 (0) | 0 (0) | 1 (14) | 1 899 (3 413) | 888 (1 812) | 1 012 (1 482) |
 | T m2 closed 6/26/21 | 147 (1 105) | 0 (0) | 0 (0) | 1 774 (2 449) | 893 (2 013) | 1 022 (1 334) |
 | T m2 closed 6/52/15 | 146 (1 136) | 0 (0) | 0 (0) | 1 774 (2 357) | 892 (2 045) | 1 022 (1 269) |
+| timer k=240 m1 | 0 (0) | 0 (0) | 4 (109) | 1 820 (6 226) | 855 (3 132) | 970 (3 214) |
+| timer k=240 m2 | 268 (3 402) | 0 (0) | 0 (0) | 1 570 (3 061) | 858 (3 396) | 978 (2 999) |
+| first lower close m1 | 0 (0) | 14 (-818) | 3 (-49) | 2 134 (3 624) | 992 (1 501) | 1 162 (1 202) |
+| first lower close m2 | 134 (-643) | 2 (-75) | 1 (0) | 2 013 (3 187) | 994 (1 494) | 1 165 (1 081) |
+| target 2 % m1 | 0 (0) | 218 (-7 702) | 36 (-482) | 1 706 (17 026) | 911 (3 942) | 1 051 (4 401) |
+| target 2 % m2 | 532 (-4 976) | 39 (-939) | 10 (-113) | 1 395 (13 950) | 914 (3 826) | 1 066 (3 912) |
 
 ### H-H.7 By phase and month: net $ at each of the 4 phases (bucket offset paired) and in each month at the median phase
 | cell | p0 | p250 | p500 | p750 | band $ | Oct $ | Nov $ | Dec $ |
@@ -437,6 +535,84 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 | target 2 % m1 | 7 783 | 7 326 | 9 974 | 8 556 | 2 648 | 4 396 | 2 808 | 1 241 |
 | target 2 % m2 | 7 116 | 7 443 | 8 720 | 8 099 | 1 604 | 3 604 | 2 381 | 1 616 |
 
+### H-H.8 The same entries: every cell's lots paired with the host's OFF lots of the same pass (stage B live ledger; written by `retune macd-tables`, `pairs-H-H.tsv`)
+The key is (coin, side, entry print, rung): a lot of the cell is the same entry as a lot of OFF. «Cell $ / OFF $ on them» are over the paired lots only; OFF's winners / losers are the paired lots whose OFF net is >= 0 / < 0. «cell - OFF» on the losers is what the exit cuts (positive = a smaller loss), on the winners what it gives up (negative). The hold is the cell's, on the paired lots. Not a rule: counts and sums; the lots a live book took only because a slot was free are in `.5`, not here.
+
+**OFF's whole book by outcome** (all of OFF's lots, paired or not; per pass; duplicate keys are in the gates):
+
+| pass | OFF lots | winners | their $ | losers | their $ |
+|---|---|---|---|---|---|
+| p0 | 1 681 | 1 256 | 19 960 | 425 | -9 829 |
+| p250 | 1 729 | 1 282 | 20 621 | 447 | -11 237 |
+| p500 | 1 785 | 1 327 | 22 087 | 458 | -11 821 |
+| p750 | 1 763 | 1 320 | 21 326 | 443 | -11 749 |
+
+**Median over the 4 phases** (the cells of `.7`):
+
+| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s | whole book $ | whole book - OFF's $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| OFF (the host's own exit) | 1 746 | 100.0 | 9 853 | 9 853 | 0 | 0 | 1 301 | 20 973 | 20 973 | 0 | 445 | -11 493 | -11 493 | 0 | 625.0 | 509.2 | 9 853 | 0 |
+| G m1 closed 2/39/15 | 1 730 | 99.0 | 1 827 | 9 739 | -7 940 | 460 | 1 290 | 20 869 | 2 371 | -18 587 | 440 | -11 485 | -401 | 11 117 | 0.6 | 0.5 | 1 254 | -8 728 |
+| G m1 intra 2/39/15 | 1 731 | 99.0 | 1 329 | 9 740 | -8 352 | 446 | 1 292 | 20 873 | 1 743 | -19 130 | 440 | -11 485 | -473 | 11 068 | 0.4 | 0.2 | -1 998 | -12 196 |
+| G m2 closed 2/39/15 | 1 746 | 100.0 | 2 133 | 9 853 | -7 772 | 431 | 1 301 | 20 973 | 2 643 | -18 451 | 445 | -11 493 | -376 | 11 153 | 0.6 | 0.5 | 1 562 | -8 450 |
+| G m2 intra 2/39/15 | 1 745 | 100.0 | 1 497 | 9 854 | -8 257 | 424 | 1 301 | 20 973 | 1 963 | -19 034 | 444 | -11 493 | -475 | 11 051 | 0.3 | 0.2 | -1 511 | -11 709 |
+| R m1 closed 2/39/15 | 1 728 | 98.9 | 2 164 | 9 735 | -7 654 | 466 | 1 289 | 20 864 | 2 780 | -18 041 | 440 | -11 485 | -621 | 10 897 | 2.5 | 2.4 | 2 270 | -7 652 |
+| R m1 intra 2/39/15 | 1 728 | 98.9 | 1 959 | 9 735 | -7 750 | 458 | 1 289 | 20 864 | 2 541 | -18 273 | 440 | -11 485 | -577 | 10 941 | 2.0 | 2.0 | 2 092 | -7 697 |
+| R m2 closed 2/39/15 | 1 746 | 100.0 | 2 408 | 9 853 | -7 497 | 429 | 1 301 | 20 973 | 2 973 | -17 918 | 445 | -11 493 | -559 | 10 953 | 2.3 | 2.3 | 2 503 | -7 418 |
+| R m2 intra 2/39/15 | 1 746 | 100.0 | 2 313 | 9 853 | -7 592 | 422 | 1 301 | 20 973 | 2 820 | -18 141 | 445 | -11 493 | -506 | 11 023 | 1.9 | 1.9 | 2 492 | -7 427 |
+| T m1 closed 2/39/15 | 1 728 | 98.9 | 2 017 | 9 735 | -7 794 | 484 | 1 289 | 20 864 | 3 151 | -17 685 | 440 | -11 485 | -1 250 | 10 260 | 7.4 | 6.7 | 2 156 | -7 765 |
+| T m1 intra 2/39/15 | 1 728 | 98.9 | 2 041 | 9 735 | -7 780 | 468 | 1 289 | 20 864 | 2 617 | -18 247 | 440 | -11 485 | -616 | 10 903 | 3.2 | 2.2 | 2 193 | -7 729 |
+| T m2 closed 2/39/15 | 1 746 | 100.0 | 2 196 | 9 853 | -7 535 | 438 | 1 301 | 20 973 | 3 407 | -17 623 | 445 | -11 493 | -1 152 | 10 339 | 6.8 | 6.0 | 2 360 | -7 437 |
+| T m2 intra 2/39/15 | 1 746 | 100.0 | 2 310 | 9 853 | -7 596 | 429 | 1 301 | 20 973 | 2 981 | -18 063 | 445 | -11 493 | -548 | 10 981 | 3.0 | 2.1 | 2 437 | -7 484 |
+| T m2 closed 6/52/21 | 1 746 | 100.0 | 3 287 | 9 853 | -6 193 | 448 | 1 301 | 20 973 | 4 674 | -16 281 | 445 | -11 493 | -1 253 | 10 108 | 12.1 | 12.1 | 3 569 | -5 980 |
+| T m2 closed 6/39/21 | 1 746 | 100.0 | 3 140 | 9 853 | -6 432 | 448 | 1 301 | 20 973 | 4 385 | -16 588 | 445 | -11 493 | -1 280 | 10 160 | 11.3 | 11.6 | 3 488 | -6 169 |
+| T m1 closed 6/52/21 | 1 728 | 98.9 | 3 115 | 9 735 | -6 496 | 501 | 1 289 | 20 864 | 4 486 | -16 378 | 440 | -11 485 | -1 308 | 10 072 | 13.0 | 12.9 | 3 427 | -6 344 |
+| T m2 closed 6/26/21 | 1 746 | 100.0 | 2 984 | 9 853 | -6 720 | 446 | 1 301 | 20 973 | 4 295 | -16 753 | 445 | -11 493 | -1 269 | 10 257 | 9.9 | 10.4 | 3 418 | -6 315 |
+| T m2 closed 6/52/15 | 1 746 | 100.0 | 2 967 | 9 853 | -6 822 | 452 | 1 301 | 20 973 | 4 266 | -16 754 | 445 | -11 493 | -1 289 | 10 199 | 10.5 | 10.4 | 3 358 | -6 402 |
+| timer k=240 m1 | 1 728 | 98.9 | 6 152 | 9 713 | -3 588 | 595 | 1 288 | 20 851 | 8 777 | -11 942 | 440 | -11 485 | -2 481 | 8 894 | 60.2 | 60.2 | 6 346 | -3 479 |
+| timer k=240 m2 | 1 746 | 100.0 | 6 451 | 9 853 | -3 359 | 458 | 1 301 | 20 973 | 8 952 | -12 072 | 445 | -11 493 | -2 502 | 8 974 | 53.8 | 60.2 | 6 535 | -3 290 |
+| first lower close m1 | 1 730 | 98.9 | 2 750 | 9 815 | -6 763 | 484 | 1 290 | 20 869 | 3 621 | -17 294 | 439 | -11 419 | -825 | 10 594 | 62.6 | 0.5 | 2 647 | -6 939 |
+| first lower close m2 | 1 746 | 100.0 | 2 721 | 9 853 | -7 154 | 424 | 1 301 | 20 973 | 3 696 | -17 367 | 445 | -11 493 | -892 | 10 460 | 28.0 | 0.5 | 2 356 | -7 349 |
+| target 2 % m1 | 1 720 | 98.3 | 6 853 | 9 816 | -2 963 | 648 | 1 286 | 20 763 | 11 569 | -9 193 | 435 | -11 187 | -4 692 | 5 943 | 731.6 | 53.2 | 8 170 | -1 539 |
+| target 2 % m2 | 1 744 | 99.9 | 6 258 | 9 823 | -3 910 | 298 | 1 299 | 20 944 | 11 500 | -9 444 | 445 | -11 493 | -5 374 | 5 798 | 304.7 | 44.2 | 7 771 | -1 744 |
+
+**Per pass** (the headline cells: the best exit cell by net, the owner's default R and T closed in mode 1, the timers k = 0 / 40 / 240 (0 s, 10 s, 60 s), the target 2 %):
+
+| cell | paired lots | % of OFF's lots | cell $ on them | OFF $ on them | cell - OFF $ | lots above OFF | OFF winners: lots | OFF $ | cell $ | cell - OFF $ | OFF losers: lots | OFF $ | cell $ | cell - OFF $ | hold mean s | hold median s | whole book $ | whole book - OFF's $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| p0 OFF (the host's own exit) | 1 681 | 100.0 | 10 131 | 10 131 | 0 | 0 | 1 256 | 19 960 | 19 960 | 0 | 425 | -9 829 | -9 829 | 0 | 619.8 | 506.0 | 10 131 | 0 |
+| p0 T m2 closed 6/52/21 | 1 681 | 100.0 | 2 944 | 10 131 | -7 186 | 412 | 1 256 | 19 960 | 4 386 | -15 574 | 425 | -9 829 | -1 442 | 8 387 | 11.8 | 11.7 | 3 181 | -6 950 |
+| p0 R m1 closed 2/39/15 | 1 659 | 98.7 | 1 822 | 10 022 | -8 201 | 433 | 1 242 | 19 844 | 2 625 | -17 220 | 417 | -9 822 | -803 | 9 019 | 2.5 | 2.4 | 1 933 | -8 197 |
+| p0 T m1 closed 2/39/15 | 1 659 | 98.7 | 1 573 | 10 022 | -8 449 | 454 | 1 242 | 19 844 | 2 834 | -17 011 | 417 | -9 822 | -1 261 | 8 561 | 7.3 | 6.4 | 1 380 | -8 750 |
+| p0 timer k=0 m1 | 1 662 | 98.9 | 1 251 | 10 024 | -8 772 | 427 | 1 245 | 19 846 | 1 761 | -18 085 | 417 | -9 822 | -510 | 9 312 | 0.2 | 0.1 | -2 583 | -12 713 |
+| p0 timer k=40 m1 | 1 659 | 98.7 | 3 218 | 10 022 | -6 804 | 483 | 1 242 | 19 844 | 4 429 | -15 416 | 417 | -9 822 | -1 211 | 8 611 | 10.2 | 10.2 | 3 315 | -6 816 |
+| p0 timer k=240 m1 | 1 657 | 98.6 | 5 657 | 9 979 | -4 322 | 569 | 1 240 | 19 801 | 8 462 | -11 339 | 417 | -9 822 | -2 805 | 7 017 | 60.3 | 60.2 | 5 687 | -4 443 |
+| p0 target 2 % m1 | 1 653 | 98.3 | 6 780 | 9 911 | -3 131 | 648 | 1 237 | 19 714 | 11 275 | -8 440 | 416 | -9 804 | -4 495 | 5 309 | 724.8 | 53.2 | 7 783 | -2 347 |
+| p250 OFF (the host's own exit) | 1 729 | 100.0 | 9 384 | 9 384 | 0 | 0 | 1 282 | 20 621 | 20 621 | 0 | 447 | -11 237 | -11 237 | 0 | 619.5 | 470.4 | 9 384 | 0 |
+| p250 T m2 closed 6/52/21 | 1 729 | 100.0 | 3 254 | 9 384 | -6 130 | 426 | 1 282 | 20 621 | 4 961 | -15 660 | 447 | -11 237 | -1 707 | 9 530 | 12.2 | 12.2 | 3 424 | -5 960 |
+| p250 R m1 closed 2/39/15 | 1 714 | 99.1 | 2 271 | 9 310 | -7 040 | 464 | 1 272 | 20 536 | 2 828 | -17 708 | 442 | -11 226 | -558 | 10 668 | 2.5 | 2.4 | 2 418 | -6 966 |
+| p250 T m1 closed 2/39/15 | 1 714 | 99.1 | 2 026 | 9 310 | -7 284 | 488 | 1 272 | 20 536 | 3 303 | -17 233 | 442 | -11 226 | -1 277 | 9 949 | 7.4 | 6.8 | 2 256 | -7 128 |
+| p250 timer k=0 m1 | 1 716 | 99.2 | 1 043 | 9 319 | -8 276 | 455 | 1 274 | 20 545 | 1 480 | -19 065 | 442 | -11 226 | -437 | 10 789 | 0.2 | 0.1 | -2 449 | -11 834 |
+| p250 timer k=40 m1 | 1 714 | 99.1 | 3 763 | 9 310 | -5 547 | 499 | 1 272 | 20 536 | 4 741 | -15 795 | 442 | -11 226 | -978 | 10 248 | 10.2 | 10.2 | 4 016 | -5 368 |
+| p250 timer k=240 m1 | 1 713 | 99.1 | 6 403 | 9 284 | -2 881 | 595 | 1 271 | 20 510 | 8 559 | -11 950 | 442 | -11 226 | -2 157 | 9 069 | 60.3 | 60.2 | 6 647 | -2 737 |
+| p250 target 2 % m1 | 1 699 | 98.3 | 5 556 | 9 430 | -3 874 | 649 | 1 263 | 20 340 | 11 324 | -9 015 | 436 | -10 910 | -5 768 | 5 141 | 738.5 | 54.6 | 7 326 | -2 058 |
+| p500 OFF (the host's own exit) | 1 785 | 100.0 | 10 266 | 10 266 | 0 | 0 | 1 327 | 22 087 | 22 087 | 0 | 458 | -11 821 | -11 821 | 0 | 630.3 | 512.4 | 10 266 | 0 |
+| p500 T m2 closed 6/52/21 | 1 784 | 99.9 | 4 119 | 10 235 | -6 115 | 475 | 1 326 | 22 056 | 5 155 | -16 901 | 458 | -11 821 | -1 035 | 10 786 | 12.2 | 12.4 | 4 267 | -6 000 |
+| p500 R m1 closed 2/39/15 | 1 767 | 99.0 | 2 057 | 10 196 | -8 139 | 469 | 1 319 | 22 007 | 2 743 | -19 264 | 448 | -11 811 | -685 | 11 125 | 2.5 | 2.4 | 2 169 | -8 097 |
+| p500 T m1 closed 2/39/15 | 1 767 | 99.0 | 2 007 | 10 196 | -8 189 | 482 | 1 319 | 22 007 | 3 246 | -18 760 | 448 | -11 811 | -1 239 | 10 571 | 7.5 | 6.7 | 2 113 | -8 153 |
+| p500 timer k=0 m1 | 1 767 | 99.0 | 981 | 10 196 | -9 215 | 454 | 1 319 | 22 007 | 1 330 | -20 676 | 448 | -11 811 | -349 | 11 462 | 0.1 | 0.1 | -4 299 | -14 565 |
+| p500 timer k=40 m1 | 1 767 | 99.0 | 3 994 | 10 196 | -6 202 | 498 | 1 319 | 22 007 | 5 125 | -16 882 | 448 | -11 811 | -1 131 | 10 680 | 10.2 | 10.2 | 4 158 | -6 109 |
+| p500 timer k=240 m1 | 1 767 | 99.0 | 5 902 | 10 196 | -4 294 | 595 | 1 319 | 22 007 | 8 995 | -13 012 | 448 | -11 811 | -3 093 | 8 718 | 60.2 | 60.2 | 6 045 | -4 222 |
+| p500 target 2 % m1 | 1 753 | 98.2 | 7 941 | 10 153 | -2 212 | 647 | 1 312 | 21 801 | 12 251 | -9 551 | 441 | -11 648 | -4 309 | 7 339 | 688.3 | 50.3 | 9 974 | -292 |
+| p750 OFF (the host's own exit) | 1 763 | 100.0 | 9 576 | 9 576 | 0 | 0 | 1 320 | 21 326 | 21 326 | 0 | 443 | -11 749 | -11 749 | 0 | 649.2 | 563.6 | 9 576 | 0 |
+| p750 T m2 closed 6/52/21 | 1 763 | 100.0 | 3 320 | 9 576 | -6 256 | 469 | 1 320 | 21 326 | 4 384 | -16 942 | 443 | -11 749 | -1 064 | 10 686 | 12.0 | 12.0 | 3 714 | -5 862 |
+| p750 R m1 closed 2/39/15 | 1 743 | 98.9 | 2 277 | 9 447 | -7 170 | 474 | 1 306 | 21 192 | 2 818 | -18 374 | 437 | -11 745 | -541 | 11 204 | 2.5 | 2.3 | 2 370 | -7 206 |
+| p750 T m1 closed 2/39/15 | 1 743 | 98.9 | 2 049 | 9 447 | -7 399 | 487 | 1 306 | 21 192 | 3 055 | -18 137 | 437 | -11 745 | -1 006 | 10 738 | 7.3 | 6.8 | 2 199 | -7 377 |
+| p750 timer k=0 m1 | 1 746 | 99.0 | 742 | 9 457 | -8 715 | 435 | 1 309 | 21 202 | 1 209 | -19 992 | 437 | -11 745 | -468 | 11 277 | 0.1 | 0.1 | -5 264 | -14 840 |
+| p750 timer k=40 m1 | 1 743 | 98.9 | 3 734 | 9 447 | -5 713 | 515 | 1 306 | 21 192 | 4 704 | -16 488 | 437 | -11 745 | -970 | 10 775 | 10.2 | 10.2 | 4 068 | -5 509 |
+| p750 timer k=240 m1 | 1 743 | 98.9 | 7 299 | 9 447 | -2 148 | 613 | 1 306 | 21 192 | 9 258 | -11 934 | 437 | -11 745 | -1 958 | 9 787 | 60.1 | 60.2 | 7 294 | -2 283 |
+| p750 target 2 % m1 | 1 742 | 98.8 | 6 926 | 9 721 | -2 795 | 655 | 1 308 | 21 185 | 11 814 | -9 372 | 434 | -11 465 | -4 888 | 6 576 | 740.5 | 53.2 | 8 556 | -1 020 |
+
 
 ## What the tables above show (measured, medians over the 4 phases; no word of the read rule: stage A missing)
 
@@ -448,19 +624,20 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 - **No MACD cell reaches the host's OFF net**: 0 of 352 on each host at the median phase, and 0 of 352 at any single phase (one-off count over `net_p*` of the cells TSV: the best exit cell's best phase is 6 699 on H-J against OFF's lowest phase 13 122; 4 267 against 9 384 on H-H). Share of OFF: best 45.7 % (H-J), 36.2 % (H-H); median cell 19.4 % / 23.6 %.
 - **No MACD cell is above the best baseline of its mode**: 0 of 352 on each host. X-f (net at or above OFF in each of Oct, Nov, Dec): 0 of 352 on each host. Bar (a) (a tune block below zero in some phase) rejects 290 of 352 (H-J) and 90 of 352 (H-H); bar (e) (peak open above D0) rejects none; bar (p) none.
 - **The default 2 / 39 / 15, the 12 pre-named cells** (H-J.1, H-H.1): R and T rows 2 092 – 2 954 $ (H-J 18.7 – 22.0 % of OFF, 1.12 – 1.30 $ per position; H-H 21.2 – 25.4 %, 2.06 – 2.41 $ per position); G rows from −9 024 to +1 562 $ (G intrabar is negative on both hosts: every flip of the sign closes at the first print and pays the cost). The three smoked cells of the entry (R closed, T closed, T intrabar on H-H, mode 1) are inside this family and **reproduce to the dollar at phase 0 in the stage-B pass** (1 933 / 1 380 / 1 723, OFF 10 131 = the smoke); their medians over the 4 phases are 2 270 / 2 156 / 2 193.
-- **Where the money goes** (H-J.5, H-J.6, median phase, best cell against OFF): OFF's 3 707 take lots earn +17 553 $ (4.73 $ a lot), its 142 end-of-tape lots lose −3 664 $, 197 netted lots −477 $. The best MACD cell has 5 066 signal lots at +6 039 $ (1.19 $ a lot), 8 netted lots +149 $, no end-of-tape lot. On the 4 006 lots both books took the cell is −8 084 $ against OFF (the exit's own effect on common lots); the 1 066 new lots (slot turnover: positions 1 557 → 2 117) add +994 $; 52 lots of OFF are lost (+141 $ in OFF). So the signal exit removes the end-of-tape loss and gives up most of what the take earns; the extra entries it frees do not pay for it. The same picture on H-H (H-H.5, H-H.6).
-- **By month and phase** (H-J.7, H-H.7): the best cell is positive in all three months and all four phases but below OFF in each (H-J: Oct 2 428 / Nov 1 705 / Dec 2 165 against 4 831 / 4 457 / 4 069; phases 5 723 – 6 699 against 13 122 – 15 338). The fixed target 2 % (m1) on H-J is above OFF by +747 $ (5.6 %) but unevenly: Oct 7 577, Nov 5 484, Dec 1 770 (OFF 4 831 / 4 457 / 4 069), and its band over the phases (2 031 $) is larger than the gap; on H-H it is −1 684 $. Of the 32 baseline cells, 3 are above OFF in at least one phase on H-J and 0 on H-H.
-- **Both hosts say the same**: the order of the three groups (OFF, the baselines, the MACD cells), the best rule (T), the best reading (the closed bar, 10 of the 10 best lattice cells on H-J, 9 on H-H) and the best periods (below) are the same on H-J and H-H («везде ли так»: here yes, on two host books of the same three tune months and the same tape; this is not two independent samples).
+- **Where the money goes** (H-J.5, H-J.6, median phase, best cell against OFF): OFF's 3 707 take lots earn +17 553 $ (4.73 $ a lot), its 142 end-of-tape lots lose −3 664 $, 197 netted lots −477 $. The best MACD cell has 5 066 signal lots at +6 039 $ (1.19 $ a lot), 8 netted lots +149 $, no end-of-tape lot. On the 4 006 lots both books took the cell is −8 084 $ against OFF (the exit's own effect on common lots); the 1 066 new lots (slot turnover: positions 1 557 → 2 117) add +994 $; 52 lots of OFF are lost (+141 $ in OFF). **The loss the signal exit removes is not only the end-of-tape loss** (F2 of the critic's record): OFF's 142 end-of-tape lots are −3 664 $, 12 % of the −29 547 $ OFF loses on its 1 106 losing lots (all of OFF's lots, median phase, `.8`). On the lots both books took, OFF's 1 087 losers are −29 516 $ and the best cell has −2 662 $ on them (+26 563 $ cut); OFF's 2 919 winners are +42 779 $ and the best cell has +8 065 $ on them (−35 005 $ given up). So the signal exit cuts almost all of OFF's losing lots and gives up most of what OFF's winners earn; the extra entries it frees do not pay for it. H-H: OFF's 445 losers −11 493 $, the best cell −1 253 $ on them; OFF's 1 301 winners +20 973 $, the best cell +4 674 $ (`.8`).
+- **The same entries** (`.8`, `pairs-<host>.tsv`, written by `macd-tables` from the `fills.tsv` already read; the turbo-critic's Python count of 21.12 made a pipeline number, В-339): every MACD cell and baseline, lot by lot, against the host's OFF lots of the same pass by the key (coin, side, entry print, rung). Reproduced: all 385 cells of H-J and H-H at phases 0 and 500 match the critic's `pair-*.tsv` in every column (paired lots, $, OFF's winners and losers, lots above OFF, the ceiling, the hold mean), 0 difference at 2 decimals; the other four passes (phases 250, 750) are new here. **H-J phase 0, the best cell (T m1 closed 6/52/21): paired on 3 954 of OFF's 4 006 lots (98.7 %), 5 058 $ against OFF's 15 145 $ on the same entries**; OFF's 1 063 paired losers are −27 558 $ (all 1 082: −27 576 $) and the cell has −2 869 $ on them, OFF's 2 891 paired winners +42 703 $ and the cell +7 927 $; the cell is above OFF on 1 199 lots; its hold 12.6 s. On the eight passes the best cell of each host is paired on 98.5 – 100 % of OFF's lots and earns 2 944 – 5 747 $ on them against OFF's 9 384 – 15 145 $. No duplicate key in OFF's lots in any of the 8 passes (gates).
+- **By month and phase** (H-J.7, H-H.7): the best cell is positive in all three months and all four phases but below OFF in each (H-J: Oct 2 428 / Nov 1 705 / Dec 2 165 against 4 831 / 4 457 / 4 069; phases 5 723 – 6 699 against 13 122 – 15 338). **The fixed target 2 % (m1) is not shown above OFF by the pairs** (F3 of the critic's record): its median-phase net on H-J is 14 180 against OFF's 13 433 $ (the table), but that compares two medians. Paired by phase (the target's whole book minus OFF's book of the same pass, `.8`) it is −1 729 / −169 / +1 401 / +1 468 $ on H-J (above in 2 of 4 phases, median +616 $; its band over the phases is 2 031 $) and −2 347 / −2 058 / −292 / −1 020 $ on H-H (0 of 4). On the lots both books took (97.0 % of OFF's lots, phase 0) it earns 12 067 $ against OFF's 15 522 $ on them (H-H phase 0: 6 780 against 9 911 $); the plus of its book comes from lots OFF did not take (502 new lots, +2 344 $ at the median phase: slot turnover). It carries a tail: 550 end-of-tape lots, −19 676 $ against OFF's 142, −3 664 $ (median phase, `.6`; H-H: 218, −7 702 $ against 64, −1 325 $). By month on H-J it is Oct 7 577, Nov 5 484, Dec 1 770 (OFF 4 831 / 4 457 / 4 069). Of the 32 baseline cells, 3 are above OFF in at least one phase on H-J and 0 on H-H.
+- **Both hosts say the same**: the order of the three groups (OFF, the baselines, the MACD cells), the best rule (T; it is a hold, attack item 4), the best reading (the closed bar, 10 of the 10 best lattice cells on H-J, 9 on H-H) and the best periods (below) are the same on H-J and H-H («везде ли так»: here yes, on two host books of the same three tune months and the same tape; this is not two independent samples).
 
 ## The attack on this result (the seven moves of `docs/research/CRITICAL-THINKING.md` § 2, short)
 
 1. **Speaker off the sentence.** Every number is written by `alpha-wickentry retune macd-tables` from the driver's `book.tsv` / `coin3.tsv` / `fills.tsv`; the gates are green: the OFF row equals run J's book in 12 of 12 phase × block rows (net, positions, lots, fingerprint), S of OFF equals run J's to 4 digits (41.8515 / 29.0108), the lots' $ equal the book's net to 0.000000 on every cell.
 2. **The question the number answers.** Stage B answers «what does the book earn if this exit replaces the host's exit», not «does the exit time the move»: a signal exit frees the slot and the book takes other entries (positions +36 % on the best cell of H-J, +15 % on H-H), so the net mixes exit and turnover; the split in `.5` is the only separation here, and Z (the exit's effect on frozen entries) is stage A's, not built.
 3. **The object and what the data see.** Two host books (run J's best, run H's best), three tune months, one tape; Feb – Jul are not read. The four phases are one tape under four bucket offsets, so a «0 of 352 at every phase» is four looks at the same trades, not four samples. The exit is read on 0.25-s bars; the intrabar reading is the print.
-4. **Whose words are inside the measure.** The default 2 / 39 / 15 is the owner's setting; the lattice (fast 2 / 3 / 6, slow 26 / 39 / 52, sig 9 / 15 / 21), the timer list (k up to 240 = 60 s) and the three target levels are ours. **The best cells sit on the edge of our lattice on every axis**: of the 10 best lattice cells on each host (both modes count), all are rule T, fast 6 (the top of the axis) in 9 of 10, sig 21 (the top) in 7 (H-J) / 8 (H-H) of 10, slow 52 (the top) in 5 of 10 on both; the best timer is the longest (k = 240); the best target is the largest (2 %). The grid has not closed: it does not say the MACD exit is below OFF at fast 12 or slow 78, only that it rises towards the edge and is still at 36 – 46 % of OFF at the edge.
+4. **Whose words are inside the measure.** The default 2 / 39 / 15 is the owner's setting; the lattice (fast 2 / 3 / 6, slow 26 / 39 / 52, sig 9 / 15 / 21), the timer list (k up to 240 = 60 s) and the three target levels are ours. **The best cells sit on the edge of our lattice on every axis**: of the 10 best lattice cells on each host (both modes count), all are rule T, fast 6 (the top of the axis) in 9 of 10, sig 21 (the top) in 7 (H-J) / 8 (H-H) of 10, slow 52 (the top) in 5 of 10 on both; the best timer is the longest (k = 240); the best target is the largest (2 %). **In the printed rows the order by net is the order by hold** (F1 of the critic's record; `.8`, the hold of the cell's lots, H-J, median phase): G 0.3 – 0.6 s (net −9 024 … +425 $), R 1.8 – 2.4 s (2 517 … 2 624 $), T at the default 2.9 – 7.1 s (2 815 … 2 954 $), the best T closed 6/52/21 12.8 s (6 136 $), the timer k = 240 60.0 s (10 605 $); «the best rule is T» is a hold, not a rule quality. At the same hold rule T closed is below a clock of that hold and rule R above it (the critic's count against the timer curve, § 2.2 of the record: a Python count, not reproduced here). The grid has not closed: it does not say the MACD exit is below OFF at fast 12 or slow 78, only that it rises towards the edge and is still at 36 – 46 % of OFF at the edge.
 5. **What the bar could see.** (a) rejects a book with a negative tune block, (e) a peak above D0, (p) a missing phase: none of them asks «is the net above OFF», so a cell at 20 % of OFF is not rejected by them (the 62 cells not rejected by (a) on H-J are all far below OFF). Label (h), net per 1 000 $ of mean open notional below 0.9 × OFF, never fires on a MACD cell: the best cell has 18.6 × OFF's value (cell holds are seconds, mean open notional is small), and the bar is not a capital-efficiency reading, so it is not read as one. Every word of the read rule needs X-a (stage A), so none is given.
 6. **Open the sum.** By month and by phase (`.7`), by side (`.6`: long and short both below OFF), by kind (`.6`), by lots against OFF (`.5`): the gap is not one month, one phase, one side or a few big lots; it is in the take lots that the signal exit closes early.
-7. **Push the way it is not leaning.** Where is the MACD exit above OFF? In no cell, month, phase on either host at the net level; at the per-position level the best MACD cells are at 2.93 (H-J) / 3.56 (H-H) $ against OFF's 8.66 / 11.33 and the best timer's 5.81 / 6.84; the only baseline above OFF is the fixed target on H-J (+747 $, inside its phase band). The way it could still lean: the lattice edge (item 4), the stage-B live ledger taking the same entries (positions +15 – 36 %) with the same sizing, so a larger notional on the shorter hold is a separate question (not asked here).
+7. **Push the way it is not leaning.** Where is the MACD exit above OFF? In no cell, month, phase on either host at the net level; at the per-position level the best MACD cells are at 2.93 (H-J) / 3.56 (H-H) $ against OFF's 8.66 / 11.33 and the best timer's 5.81 / 6.84; the only baseline whose median-phase net is above OFF's is the fixed target 2 % on H-J (14 180 against 13 433 $), and the pairs do not carry it: above OFF in 2 of 4 phases (H-H 0 of 4), below OFF on the same lots (12 067 against 15 522 $, phase 0), with a tail of 550 end-of-tape lots (`.8`, `.6`). The way it could still lean: the lattice edge (item 4), the stage-B live ledger taking the same entries (positions +15 – 36 %) with the same sizing, so a larger notional on the shorter hold is a separate question (not asked here).
 
 ## Not checked, not built (stage A and the rest; the record L-1058 names them)
 
@@ -468,10 +645,12 @@ Common = the same coin, side, entry print and rung as in the OFF book; new = tak
 - Clock E (an exit only in a bar with a print), G2 (two lower green bars), the exit print's aggressor side (the tape has none): D-1 .. D-3 of the record.
 - A lattice beyond the edge (fast > 6, slow > 52, sig > 21), a timer beyond 60 s, target levels other than 0.5 / 1 / 2 %: a new amendment, not this run.
 - Feb – Jul (untuned months), other host books, other sizing.
-- The critic's reading of these tables: not done (В-282; the coordinator says no verdict before it).
+- Not in Rust: the critic's comparison with the timer curve (rule R above a clock of its hold, rule T below: Python `curve.py`), the profit-lock model (close the lots in profit at 60 s: +970 $ mean over 4 passes, a frozen-entry model), the per-coin persistence, the OFF hold buckets; they stay the critic's counts (`kb/task/TK-1125/macd-exit/stage-b-critic/`) until a variant needs them in the engine.
+- The critic's reading of the pairs: the record `docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-stageb.md` (FIX F1 – F3 applied above); the coordinator states no verdict from the pairs before the critic reads the Rust table.
 
 ## Deviations from the plan of the card
 
 - `macd_tables.rs` read `coin3.tsv` by a column `part`; the real file has `phase` (the test fixture had `part`): found on the real outputs, fixed and committed (the tests use the real header now); the first srv run of the tables failed at once with «no column part» and wrote nothing.
 - The pass directories on srv were cleaned of `macd-shape.tsv`, `positions*.tsv`, `overlay-*.tsv` (disk 97 – 98 %); `fills.tsv` of the 8 passes stays on srv in `/data/tk1125/retune-macd/stageb/<host>-p<phase>/out/` for a re-run of the tables; the pilot `pilot/pilot-H-H-p0` is untouched.
+- The pairs, against the critic's record: its «saves 24 707 $ on the 1 082 lots OFF loses on / gives up 34 988 $ on the 2 924 it wins on» (§ 2.1) used OFF's all-lot sums against the cell's paired sums; on the paired lots it is 24 689 $ / 34 775 $ (H-J phase 0). The H-H target phase-0 difference is −2 347 $ here (the record: −2 348). The median of the hold is the mean of the two middle values (OFF 480.5 s here; the record says 480). Nothing else differs (385 cells × 4 passes, 0 difference at 2 decimals).
 - Run wall: the 8 passes 139 – 435 s (model 325 s; the stop rule 650 s was never hit); H-J-p500 435 s and H-J-p750 340 s were slowed by a build and an engine run sharing the 8 cores (load 10 – 14).
