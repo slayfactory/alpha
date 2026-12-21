@@ -1,0 +1,7 @@
+Running as unit: tk1125-retune-k-reduce.service; invocation ID: ccbdf0c5c6d942cab4adf22518551616
+Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+Service runtime: 2min 27.536s
+CPU time consumed: 2min 26.838s
+Memory peak: 697.7M (swap: 0B)
+147.578 0.011 0.009

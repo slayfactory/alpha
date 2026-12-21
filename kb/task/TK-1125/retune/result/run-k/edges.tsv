@@ -1,0 +1,7 @@
+centre_of_the_cross	axis	range_in_the_grid	level	sits_at	one_axis_neighbours (level: S / S_own, flags a e p)
+cell 2874	ls	0.15 ... 0.35	0.35	high edge	0.15: S 43.37 / S_own 28.91 101, 0.2: S 56.10 / S_own 43.15 101, 0.225: S 60.25 / S_own 50.21 101, 0.25: S 60.91 / S_own 55.37 101, 0.275: S 58.22 / S_own 52.93 101, 0.3: S 59.37 / S_own 56.54 101, 0.35: S 55.69 / S_own 61.87 111
+cell 2874	lk	0 ... 3	2	interior	0: S 24.85 / S_own 15.06 101, 1: S 57.83 / S_own 48.20 101, 2: S 55.69 / S_own 61.87 111
+cell 2874	ln	6 ... 12	10	interior	6: S 43.14 / S_own 50.76 111, 8: S 51.03 / S_own 56.70 111, 10: S 55.69 / S_own 61.87 111
+cell 2874	lr	0 ... 2	1.25	low edge of the geometric levels (0 = the stored list, a different family)	0: S 34.08 / S_own 52.43 111, 1.25: S 55.69 / S_own 61.87 111, 1.4: S 36.44 / S_own 56.06 111, 1.6: S 26.06 / S_own 52.13 111, 2: S 16.12 / S_own 46.06 111
+cell 2874	cap	0 ... 10	0	low edge	0: S 55.69 / S_own 61.87 111, 6: S 48.22 / S_own 56.73 111
+cell 2874	ihs	0 ... 0.2	0	low edge	0: S 55.69 / S_own 61.87 111, 0.1: S 0.00 / S_own nan 110, 0.2: S -0.01 / S_own -0.11 011

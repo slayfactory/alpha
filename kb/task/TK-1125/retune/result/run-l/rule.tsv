@@ -1,0 +1,9 @@
+item	value	detail
+best_by_S	cell 373 S 62.6237	ls 0.6, lk 1, ln 11, lr 1.2, cap 0, ihs 0; peak open 9500 $ = 0.95 of D0; S_own 65.92; band 2.446
+run_K_best	S 55.6864	peak open 9000 $; S_own 61.87; band 4.256
+rule_2	difference +6.94, larger band 4.26	improves on run K's best
+rule_3_vs_run_Ks_best	own gain +4.05, bar 4.73	S_own of the best-by-S book 65.92 against run K's best 61.87: does not hold on the own peak open
+rule_3_vs_run_Ks_best_by_S_own	own gain -0.06, bar 5.46	S_own of the best-by-S book 65.92 against run K's best by S_own 65.98: does not hold on the own peak open
+best_by_S_own	cell 245 S_own 66.97	ls 0.45, lk 2, ln 8, lr 1.3, cap 0, ihs 0; S 40.18; peak open 6000 $; gain over run K's best +5.09, bar 7.51: does not hold
+rule_5_thesis	best by S has ls 0.6 (reference 0.35) and lr 1.2 (reference 1.25)	KEEPS RISING: the best of rule 2 lies past the edge of the reference best
+eligible_cells	313	cells that pass (a), (e), (p)

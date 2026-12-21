@@ -10,7 +10,7 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    driver, generate, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -247,6 +247,52 @@ enum RetuneCmd {
         /// `name=<cells.tsv>:<cell id>`, one per centre (e.g. `hbest=/data/tk1125/retune-h/cells-joint.tsv:2`)
         #[arg(required = true)]
         centres: Vec<String>,
+    },
+    /// TK-1125 run K (limit-ladder grid, impulse-extreme stop): every table of the report from the book, the reducer's scored file and the dump pass (TSV; the Python glue only formats)
+    LadderTables {
+        /// run K's stage dir (`cells.tsv`, `book.tsv`)
+        #[arg(long)]
+        edge: PathBuf,
+        /// the reducer's `cells-scored.tsv` (the `edge:<id>` rows)
+        #[arg(long)]
+        scored: PathBuf,
+        /// run J's `cells-j-scored.tsv` (cell 0 = run J's best, cell 32 = run H's best)
+        #[arg(long)]
+        ref_scored: PathBuf,
+        /// run J's stage dir (`book.tsv`) for the equality of the re-run cells
+        #[arg(long)]
+        ref_edge: PathBuf,
+        /// this run's cell = the reference run's cell, `0=0,1=15,4=23`
+        #[arg(long, default_value = "")]
+        eq: String,
+        /// `k` (run K against run J) or `l` (run L against run K): the names of the references and the scored file
+        #[arg(long, default_value = "k")]
+        run: String,
+        /// the cell of `--ref-scored` that is the reference best by S (run K: 0 = run J's best; run L: 2874 = run K's best)
+        #[arg(long, default_value = "0")]
+        ref_best: String,
+        /// the second reference cell (run K: 32 = run H's best; run L: 2901 = run K's best by S_own)
+        #[arg(long, default_value = "32")]
+        ref_best2: String,
+        /// a second reference stage dir (run L: run K's `edge`) and its pairs `<this run's cell>=<that run's cell>`
+        #[arg(long)]
+        ref_edge2: Option<PathBuf>,
+        #[arg(long, default_value = "")]
+        eq2: String,
+        /// how many of the top distinct books by S go to the dump pass
+        #[arg(long, default_value_t = 5)]
+        dump_top: usize,
+        /// the dump pass's `fills.tsv`
+        #[arg(long)]
+        fills: Option<PathBuf>,
+        /// the cells below this id go to the dump pass (`dump-ids.txt`)
+        #[arg(long, default_value_t = 51)]
+        dump_first: u32,
+        /// `stage wall_s cpu_s threads cells base_wall_s base_cells` (TSV with a header)
+        #[arg(long)]
+        speed_in: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// TK-1125 MACD exit, stage B: the tables of one host (`cells-<host>.tsv`, `levels-<host>.tsv`, `gates-<host>.txt`) from its four passes `<dir>/<host>-p<phase>/`
     MacdTables {
@@ -539,6 +585,39 @@ fn main() -> Result<()> {
                 volcut_tables::cmd_cells(&volcut_tables::CellsArgs { out, centres })
             }
             RetuneCmd::VolcutMonthMs { month } => volcut_tables::cmd_month_ms(&month),
+            RetuneCmd::LadderTables {
+                edge,
+                scored,
+                ref_scored,
+                ref_edge,
+                eq,
+                run,
+                ref_best,
+                ref_best2,
+                ref_edge2,
+                eq2,
+                dump_top,
+                fills,
+                dump_first,
+                speed_in,
+                out,
+            } => ladder::cmd_ladder_tables(&ladder::LadderArgs {
+                edge,
+                scored,
+                ref_scored,
+                ref_edge,
+                eq,
+                fills,
+                dump_first,
+                speed_in,
+                out,
+                run,
+                ref_best,
+                ref_best2,
+                ref_edge2,
+                eq2,
+                dump_top,
+            }),
             RetuneCmd::MacdTables {
                 host,
                 dir,

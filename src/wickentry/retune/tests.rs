@@ -27,7 +27,6 @@ use crate::wickentry::run::{
 };
 use crate::wickentry::NH;
 use crate::wickwalk::calmonth::{span_row, Lot, Pos, Span};
-use std::cell::OnceCell;
 
 fn axes() -> Axes {
     Axes::read(std::path::Path::new("kb/task/TK-1125/retune/axes.tsv")).unwrap()
@@ -483,12 +482,7 @@ fn driver_fills_equal_run_phase_ext() {
                 let want = &res[0].1;
                 let g = plan.groups.iter().find(|g| g.cells.contains(&ci)).unwrap();
                 let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-                let ga = GroupArrays {
-                    c,
-                    sg,
-                    k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-                    pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-                };
+                let ga = GroupArrays::new(c, sg, g);
                 let mut memo = WalkMemo::new();
                 let mut out = Vec::new();
                 let mut dr = Drops::default();
@@ -575,6 +569,166 @@ fn driver_fills_equal_run_phase_ext() {
     assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
 }
 
+/// TK-1125 engine speed-up: the cells of one filter group that share one `GroupArrays` (one arming per `ArmKey`, the first entries of the rungs in the `EntryMemo`) give, fill by fill and counter by counter, what the same
+/// cells give with a `GroupArrays` of their own: ladder cells that differ in the rung count, the inner start, the spacing, the cap, the stop, the exit memory and the range gate, over two windows (ledgers carried) and two phases.
+#[test]
+fn shared_group_arrays_equal_own_arrays() {
+    let (t, p) = synth_tape();
+    let tk = vec![T0 + 3_600_000];
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[usize::try_from(h_off).unwrap()] = 25;
+    let wins: Vec<Win> = [WIN1, WIN2]
+        .iter()
+        .map(|&(d, wend)| Win {
+            coin: 1,
+            d,
+            wend,
+            src: 0,
+            dfl: DFL,
+        })
+        .collect();
+    let ctx = ctx_of(tk, rank, wins.clone());
+    let b = "r2:10:p15:a0.33@1";
+    let bc = "r2:10:p15:a0.33@1:3:1:1";
+    let specs = [
+        format!("{b};np=1;ls=0.75;lk=0;ln=6"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;ls=0.75;lk=1;ln=8"),
+        format!("{bc};np=1;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;lr=1.4"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=6;lr=1.4;ihs=0.1"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;lr=1.4;ihs=0.2"),
+        format!("{b};np=1;ihs=0.1"),
+        format!("{b};np=1;taux=40;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;rg=1.25;ls=0.75;lk=0;ln=6"),
+        format!("{b};np=1;dmax=10;ls=0.75;lk=0;ln=6"),
+        // the MACD exit runs after the memoised walk: the shared memos give its cells the same exits
+        format!("{b};np=1;ls=0.75;lk=0;ln=6;mx=2;mr=R;mf=2;ms=5;mg=3"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;mx=1;mr=RG;mf=2;ms=5;mg=3;mi=1"),
+    ];
+    let cells: Vec<(u32, String, _)> = specs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (u32::try_from(i).unwrap(), s.clone(), parse_base(s).unwrap()))
+        .collect();
+    let plan = plan_cells(&cells).unwrap();
+    let mut own_leds: Vec<Ledger> = cells.iter().map(|_| Ledger::lazy()).collect();
+    let mut shared_leds: Vec<Ledger> = cells.iter().map(|_| Ledger::lazy()).collect();
+    let (mut fills_seen, mut asked, mut hits, mut arms_built) = (0usize, 0u64, 0u64, 0usize);
+    for phase in [0i64, 500] {
+        for w in &wins {
+            let i0 = t.partition_point(|&x| x < w.d);
+            let i1 = t.partition_point(|&x| x <= w.wend);
+            let tw = TapeWin {
+                t: t.clone(),
+                p: p.clone(),
+                i0,
+                i1,
+                tick: 0.01,
+            };
+            let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
+            for g in &plan.groups {
+                let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+                let shared = GroupArrays::new(c.clone(), sg.clone(), g);
+                let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
+                for &ci in &g.cells {
+                    let cell = &plan.cells[ci];
+                    let (mut out_a, mut dr_a, mut fa_a) = (Vec::new(), Drops::default(), -2i64);
+                    let own = GroupArrays::new(c.clone(), sg.clone(), g);
+                    let st_a = run_cell(
+                        &plan,
+                        cell,
+                        &tw,
+                        &ctx,
+                        w.dfl,
+                        &pb,
+                        &own,
+                        &mut own_leds[ci],
+                        &mut WalkMemo::new(),
+                        &mut out_a,
+                        &mut dr_a,
+                        &mut fa_a,
+                    );
+                    let (mut out_b, mut dr_b, mut fa_b) = (Vec::new(), Drops::default(), -2i64);
+                    let st_b = run_cell(
+                        &plan,
+                        cell,
+                        &tw,
+                        &ctx,
+                        w.dfl,
+                        &pb,
+                        &shared,
+                        &mut shared_leds[ci],
+                        &mut memos[cell.taux_ix],
+                        &mut out_b,
+                        &mut dr_b,
+                        &mut fa_b,
+                    );
+                    let what = format!("cell {ci} {} phase {phase} window {}", specs[ci], w.d);
+                    assert_eq!(st_a, st_b, "{what}: status");
+                    assert_eq!(fa_a, fa_b, "{what}: first armed second");
+                    assert_eq!(dr_a, dr_b, "{what}: counters");
+                    assert_eq!(out_a.len(), out_b.len(), "{what}: fills");
+                    for (x, y) in out_a.iter().zip(&out_b) {
+                        assert_eq!(fill_bits(x), fill_bits(y), "{what}");
+                    }
+                    fills_seen += out_a.len();
+                }
+                let (a, h, n) = shared.memo_stats();
+                (asked, hits, arms_built) = (asked + a, hits + h, arms_built + n);
+            }
+        }
+    }
+    assert!(
+        fills_seen > 50,
+        "the test has fills to compare ({fills_seen})"
+    );
+    assert!(
+        hits > 0 && hits < asked,
+        "the memo is used and not always ({hits} of {asked})"
+    );
+    assert!(
+        arms_built <= 8,
+        "the armings are shared: {arms_built} built for 4 (window, phase) scopes x 2 range gates, 44 cells"
+    );
+}
+
+/// TK-1125 engine speed-up: the arrays of a (window, phase) read from the window's shared tape index are those of the scans, bit for bit, for the four phases of the 250 ms grid and for a phase off it (scanned).
+#[test]
+fn phase_base_from_the_tape_index_equals_the_scans() {
+    use super::driver::phase_base_with;
+    use crate::wickentry::filter::STEP;
+    use crate::wickentry::grid::TapeIndex;
+    let (t, p) = synth_tape();
+    let cells = vec![(
+        0u32,
+        String::new(),
+        parse_base("r2:10:p15:a0.33@1;np=1").unwrap(),
+    )];
+    let plan = plan_cells(&cells).unwrap();
+    for (d, wend) in [WIN1, WIN2] {
+        let i0 = t.partition_point(|&x| x < d);
+        let i1 = t.partition_point(|&x| x <= wend);
+        let tw = TapeWin {
+            t: t.clone(),
+            p: p.clone(),
+            i0,
+            i1,
+            tick: 0.01,
+        };
+        let idx = TapeIndex::build(&tw.t, &tw.p, (d - WARM).div_euclid(STEP) * STEP, LAT);
+        for phase in [0i64, 250, 500, 750, 100] {
+            let a = phase_base_with(&tw, d, wend, phase, &plan, Some(&idx)).unwrap();
+            let b = phase_base_with(&tw, d, wend, phase, &plan, None).unwrap();
+            assert!(
+                a.bits() == b.bits(),
+                "window {d} phase {phase}: the index and the scans differ"
+            );
+        }
+    }
+}
+
 // ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
 
 /// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.
@@ -611,12 +765,7 @@ fn run_with_natr(
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut out = Vec::new();
     let mut first_arm = -2i64;
     let st = run_cell(
@@ -795,12 +944,7 @@ fn account_conserves_money_and_counts() {
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut out = Vec::new();
     let mut led = Ledger::lazy();
     assert_eq!(
@@ -1655,12 +1799,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut sink = OvSink::new(0, 0, w.d, i64::MAX);
     let mut out = Vec::new();
     let st = run_cell_with(
@@ -1808,4 +1947,59 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
             r[8] == f.t_in.to_string() && r[5].parse::<f64>().unwrap().to_bits() == f.p_in.to_bits()
         })));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The coins of a block enter the global sums in the rank of the coin order whatever order the threads finish them (TK-1125 engine speed-up): every arrival order of 7 ranks drains 0..7 in order, nothing early, nothing lost.
+#[test]
+fn the_merge_queue_drains_in_rank_order_for_every_arrival_order() {
+    use super::driver::MergeQueue;
+    fn perms(v: &mut Vec<usize>, k: usize, out: &mut Vec<Vec<usize>>) {
+        if k == v.len() {
+            out.push(v.clone());
+            return;
+        }
+        for i in k..v.len() {
+            v.swap(k, i);
+            perms(v, k + 1, out);
+            v.swap(k, i);
+        }
+    }
+    let mut all = Vec::new();
+    perms(&mut (0..7).collect(), 0, &mut all);
+    assert_eq!(all.len(), 5040);
+    for arrival in all {
+        let mut q = MergeQueue::new(7);
+        let mut drained = Vec::new();
+        let mut seen = [false; 7];
+        for &k in &arrival {
+            seen[k] = true;
+            let got = q.put(k, k);
+            drained.extend(got);
+            // what is out is exactly the run of ranks 0, 1, 2 .. that have all arrived
+            assert_eq!(drained.len(), seen.iter().take_while(|&&s| s).count());
+        }
+        assert_eq!(drained, (0..7).collect::<Vec<_>>(), "arrival {arrival:?}");
+    }
+    // a rank that never finishes holds back every later one
+    let mut q = MergeQueue::new(4);
+    assert!(q.put(1, 1).is_empty() && q.put(2, 2).is_empty() && q.put(3, 3).is_empty());
+    assert_eq!(q.put(0, 0), vec![0, 1, 2, 3]);
+}
+
+/// After the workers are done the queue must be empty: a rank that never finished is reported by `missing`, which the block run turns into an error (TK-1125 engine speed-up, the verifier's nit).
+#[test]
+fn the_merge_queue_names_the_first_rank_that_never_finished() {
+    use super::driver::MergeQueue;
+    // an empty block has nothing to wait for
+    assert_eq!(MergeQueue::<u8>::new(0).missing(), None);
+    let mut q = MergeQueue::new(5);
+    assert_eq!(q.missing(), Some(0));
+    // ranks 0, 1 and 3, 4 finish, rank 2 is skipped: 0 and 1 drain, 3 and 4 stay filed behind it
+    assert_eq!(q.put(0, 0), vec![0]);
+    assert_eq!(q.put(1, 1), vec![1]);
+    assert!(q.put(3, 3).is_empty() && q.put(4, 4).is_empty());
+    assert_eq!(q.missing(), Some(2));
+    // once the skipped rank arrives everything drains and nothing is missing
+    assert_eq!(q.put(2, 2), vec![2, 3, 4]);
+    assert_eq!(q.missing(), None);
 }
