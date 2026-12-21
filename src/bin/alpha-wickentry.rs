@@ -10,8 +10,8 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_out, macd_tables,
-    natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
+    ladder_mm_out, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -404,6 +404,23 @@ enum RetuneCmd {
         pick: PathBuf,
         #[arg(long, default_value = "0,250,500,750")]
         phases: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125 run M-MACD: the REALIZED row of the pick rows without given coins (owner: LYNUSDT / AKEUSDT), from the passes' `positions.tsv`
+    LadderMmExcl {
+        #[arg(long)]
+        dir: PathBuf,
+        /// `mm-cost-pick.tsv` of `ladder-mm-tables`
+        #[arg(long)]
+        pick: PathBuf,
+        /// the coins to leave out, comma-separated
+        #[arg(long, default_value = "LYNUSDT,AKEUSDT")]
+        coins: String,
+        #[arg(long, default_value = "0,250,500,750")]
+        phases: String,
+        #[arg(long, default_value_t = ladder_mm_excl::D0_USD)]
+        d0: f64,
         #[arg(long)]
         out: PathBuf,
     },
@@ -821,6 +838,32 @@ fn main() -> Result<()> {
                         .split(',')
                         .filter_map(|p| p.trim().parse().ok())
                         .collect(),
+                    out,
+                })?;
+                println!("{s}");
+                Ok(())
+            }
+            RetuneCmd::LadderMmExcl {
+                dir,
+                pick,
+                coins,
+                phases,
+                d0,
+                out,
+            } => {
+                let s = ladder_mm_excl::cmd_excl(&ladder_mm_excl::ExclArgs {
+                    dir,
+                    pick,
+                    coins: coins
+                        .split(',')
+                        .map(|c| c.trim().to_string())
+                        .filter(|c| !c.is_empty())
+                        .collect(),
+                    phases: phases
+                        .split(',')
+                        .filter_map(|p| p.trim().parse().ok())
+                        .collect(),
+                    d0,
                     out,
                 })?;
                 println!("{s}");
