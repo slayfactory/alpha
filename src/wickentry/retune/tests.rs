@@ -603,6 +603,9 @@ fn shared_group_arrays_equal_own_arrays() {
         format!("{b};np=1;taux=40;ls=0.75;lk=0;ln=8"),
         format!("{b};np=1;rg=1.25;ls=0.75;lk=0;ln=6"),
         format!("{b};np=1;dmax=10;ls=0.75;lk=0;ln=6"),
+        // the MACD exit runs after the memoised walk: the shared memos give its cells the same exits
+        format!("{b};np=1;ls=0.75;lk=0;ln=6;mx=2;mr=R;mf=2;ms=5;mg=3"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;mx=1;mr=RG;mf=2;ms=5;mg=3;mi=1"),
     ];
     let cells: Vec<(u32, String, _)> = specs
         .iter()
