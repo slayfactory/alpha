@@ -464,6 +464,7 @@ fn driver_fills_equal_run_phase_ext() {
                 i1,
                 tick: 0.01,
                 mm: Default::default(),
+                fill: None,
             };
             let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
             for (ci, cell) in plan.cells.iter().enumerate() {
@@ -642,6 +643,7 @@ fn coinban_off_is_bit_equal_and_a_banned_block_arms_nothing() {
                 i1,
                 tick: 0.01,
                 mm: Default::default(),
+                fill: None,
             };
             let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
             let cell = &plan.cells[ci];
@@ -773,6 +775,7 @@ fn shared_group_arrays_equal_own_arrays() {
                 i1,
                 tick: 0.01,
                 mm: Default::default(),
+                fill: None,
             };
             let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
             for g in &plan.groups {
@@ -864,6 +867,7 @@ fn phase_base_from_the_tape_index_equals_the_scans() {
             i1,
             tick: 0.01,
             mm: Default::default(),
+            fill: None,
         };
         let idx = TapeIndex::build(&tw.t, &tw.p, (d - WARM).div_euclid(STEP) * STEP, LAT);
         for phase in [0i64, 250, 500, 750, 100] {
@@ -910,6 +914,7 @@ fn run_with_natr(
         i1,
         tick: 0.01,
         mm: Default::default(),
+        fill: None,
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
@@ -1090,6 +1095,7 @@ fn account_conserves_money_and_counts() {
         i1,
         tick: 0.01,
         mm: Default::default(),
+        fill: None,
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
@@ -1801,6 +1807,9 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
                 share: 0.0,
                 nsame: 0,
                 shape: crate::wickentry::macd::Shape::NONE,
+                w: 1.0,
+                m_in: f64::NAN,
+                parts: 0,
             }
         };
     let cells = vec![(
@@ -1951,6 +1960,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         i1,
         tick: 0.01,
         mm: Default::default(),
+        fill: None,
     };
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];

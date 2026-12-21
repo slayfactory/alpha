@@ -347,6 +347,7 @@ fn pos_in<'a>(f: &'a Fx, q: &Pos, stop: f64) -> PosIn<'a> {
         tick: TICK,
         stop,
         arm_t: q.arm_t,
+        bm: None,
     }
 }
 

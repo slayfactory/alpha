@@ -141,6 +141,7 @@ fn fingerprint() -> u64 {
                         tick: TICK,
                         stop: 0.0,
                         arm_t: i64::MIN,
+                        bm: None,
                     };
                     let stopped = PosIn {
                         stop: pe * (1.0 - sd * 0.002),
@@ -351,6 +352,7 @@ fn hundred_ms_bars_signal_at_the_end_of_the_bar_of_an_independent_histogram() {
         tick: TICK,
         stop: 0.0,
         arm_t: i64::MIN,
+        bm: None,
     };
     let none = (
         Exit {

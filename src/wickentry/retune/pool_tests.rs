@@ -39,6 +39,7 @@ fn args(
         no_overlays: false,
         coin_ban: None,
         dump_bars: false,
+        coin_ban: None,
     }
 }
 
@@ -193,6 +194,9 @@ fn dump_of_many_cells_is_the_same_for_one_thread_and_four() {
         share: 0.0,
         nsame: 0,
         shape: crate::wickentry::macd::Shape::NONE,
+        w: 1.0,
+        m_in: f64::NAN,
+        parts: 0,
     };
     let specs = [
         "r3:0.33:0:1:0;np=1",
@@ -389,7 +393,7 @@ fn dump_with_a_panicking_cell_fails_the_run_naming_the_cell() {
         std::fs::create_dir_all(&out).unwrap();
         let a = args("a:2026-10-01:2026-10-31", &out, &out, threads);
         let mut cps: Vec<CpData> = (0..5).map(|_| CpData::default()).collect();
-        let e = write_dump_with(&a, &plan, &mut cps, |k, _, _| {
+        let e = write_dump_with(&a, &plan, &mut cps, |k, _, _, _| {
             assert!(k != 2, "no fills for cell {k}");
             CellDump::default()
         })
@@ -417,7 +421,7 @@ fn dump_with_every_cell_merges_as_many_cells_as_scheduled() {
         std::fs::create_dir_all(&out).unwrap();
         let a = args("a:2026-10-01:2026-10-31", &out, &out, threads);
         let mut cps: Vec<CpData> = (0..5).map(|_| CpData::default()).collect();
-        write_dump_with(&a, &plan, &mut cps, |k, _, _| CellDump {
+        write_dump_with(&a, &plan, &mut cps, |k, _, _, _| CellDump {
             fills: format!("piece {k}\n"),
             ..CellDump::default()
         })

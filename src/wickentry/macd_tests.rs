@@ -65,6 +65,7 @@ fn pos<'a>(t: &'a [i64], p: &'a [f64], ie: usize, sd: f64) -> PosIn<'a> {
         tick: TICK,
         stop: 0.0,
         arm_t: i64::MIN,
+        bm: None,
     }
 }
 

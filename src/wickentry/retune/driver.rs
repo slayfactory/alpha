@@ -24,6 +24,7 @@ use crate::wickentry::engine::{
     gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
     Params, ScanClass, Seg, WalkMemo,
 };
+use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
@@ -750,6 +751,11 @@ pub(super) fn run_cell_with(
     let Some(sh) = am.share.as_ref() else {
         return status6(dr);
     };
+    // TK-1125 fill cap: a cell with `fc` / `fs` needs the window's prints with their $ and aggressor (`TapeWin::fill`)
+    let want_fill = cell.ex.fc != 0 || cell.ex.fs;
+    if want_fill && tw.fill.is_none() {
+        return status6(dr);
+    }
     // F4: the seconds the range gate left and the R2 approach-share mask refuses (R3: none, the share is a gate at the fill)
     dr.sh_s += am.n_act - sh.n_arm.min(am.n_act);
     dr.arm_s += sh.n_arm;
@@ -805,6 +811,15 @@ pub(super) fn run_cell_with(
         smin: &pb.s4.smin,
         smax: &pb.s4.smax,
         cands: None,
+        fill: match (&tw.fill, want_fill) {
+            (Some(f), true) => Some(FillView {
+                v: &f.v,
+                bm: &f.bm,
+                cap: f64::from(cell.ex.fc) / 100.0,
+                lot_usd: LOT_USD,
+            }),
+            _ => None,
+        },
     };
     let prm = Params {
         share_min: cell.share_min,
@@ -1043,7 +1058,7 @@ pub(super) fn account(
             open.remove(0);
         }
         let usd = if f.net.is_finite() {
-            f.net * LOT_USD * 1e-4
+            f.net * LOT_USD * f.w * 1e-4
         } else {
             0.0
         };
@@ -1144,6 +1159,7 @@ pub(super) struct JobCtx<'a> {
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
     let plan = jc.plan;
+    let need_fill = plan.cells.iter().any(|c| c.ex.fc != 0 || c.ex.fs);
     let nph = jc.phases.len();
     let ncp = plan.cells.len() * nph;
     let mut cps: Vec<CoinCp> = (0..ncp)
@@ -1190,7 +1206,16 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             }
         }
         let t0 = Instant::now();
-        let sl = tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
+        // TK-1125 fill cap: the prints' $ and aggressor are loaded beside the tape only when a cell of the pass has the fill rules (`fc` / `fs`); the slice is the same bit for bit
+        let (sl, fill) = if need_fill {
+            let (sl, v, bm) = tape.slice_usd_bm(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
+            (sl, Some(FillTape { v, bm }))
+        } else {
+            (
+                tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d),
+                None,
+            )
+        };
         st.decode += t0.elapsed().as_secs_f64();
         if !sl.ok || sl.t.len() < 1000 {
             if sl.ok {
@@ -1218,6 +1243,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             i1,
             tick,
             mm: Default::default(),
+            fill,
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
         // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
@@ -1346,6 +1372,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                             sd: f.sd,
                                             pin: f.p_in,
                                             net_bps: if f.net.is_finite() { f.net } else { 0.0 },
+                                            w: f.w,
                                         },
                                     );
                                     m.pos = pos;
@@ -1683,7 +1710,7 @@ const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_clos
 /// The stored money of one lot, $ (the expression `account` books).
 fn lot_usd(f: &Fill) -> f64 {
     if f.net.is_finite() {
-        f.net * LOT_USD * 1e-4
+        f.net * LOT_USD * f.w * 1e-4
     } else {
         0.0
     }
@@ -1714,18 +1741,18 @@ pub(super) fn write_dump(
     cps: &mut [CpData],
     syms: &[String],
 ) -> Result<()> {
-    write_dump_with(args, plan, cps, |k, g, want_shape| {
-        dump_cell(args, plan, k, g, syms, want_shape)
+    write_dump_with(args, plan, cps, |k, g, want_shape, want_cap| {
+        dump_cell(args, plan, k, g, syms, want_shape, want_cap)
     })
 }
 
-/// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
+/// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape, want_cap)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
 /// the cells scheduled: a missing cell is never a quiet hole in the dump (TK-1125 engine speed, loud failure).
 pub(super) fn write_dump_with(
     args: &RunArgs,
     plan: &Plan,
     cps: &mut [CpData],
-    cell: impl Fn(usize, &mut CpData, bool) -> CellDump + Sync,
+    cell: impl Fn(usize, &mut CpData, bool, bool) -> CellDump + Sync,
 ) -> Result<()> {
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
@@ -1739,6 +1766,12 @@ pub(super) fn write_dump_with(
         stext.push_str(Shape::COLS);
         stext.push('\n');
     }
+    // TK-1125 fill cap: the share of the lot the entry was granted and the pieces of its maker exit, a file of its own (fills.tsv keeps its format; its `net_usd` is the weighted $)
+    let want_cap = plan.cells.iter().any(|c| c.ex.fc != 0 || c.ex.fs);
+    let mut ctext = String::new();
+    if want_cap {
+        ctext.push_str("cell\tphase\tjob\tep\tcoin\tpos\tlot\tw\tm_in_usd\tparts\n");
+    }
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
@@ -1747,13 +1780,14 @@ pub(super) fn write_dump_with(
         args.threads,
         cps.iter_mut().collect::<Vec<_>>(),
         |k| cell_label(args, plan, k),
-        |k, g| cell(k, g, want_shape),
+        |k, g| cell(k, g, want_shape, want_cap),
     )?;
     let mut n_merged = 0usize;
     for c in &cells {
         ftext.push_str(&c.fills);
         ptext.push_str(&c.pos);
         stext.push_str(&c.shape);
+        ctext.push_str(&c.cap);
         btext.push_str(&c.bars);
         otext.kalman.push_str(&c.ov.kalman);
         otext.signals.push_str(&c.ov.signals);
@@ -1768,6 +1802,9 @@ pub(super) fn write_dump_with(
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
         std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
+    }
+    if want_cap {
+        std::fs::write(args.out.join("fills-cap.tsv"), ctext)?;
     }
     if args.dump_bars {
         std::fs::write(args.out.join("bars.tsv"), btext)?;
@@ -1873,11 +1910,12 @@ pub(super) struct CellDump {
     pub(super) fills: String,
     pub(super) pos: String,
     pub(super) shape: String,
+    pub(super) cap: String,
     pub(super) bars: String,
     pub(super) ov: OverlayText,
 }
 
-/// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
+/// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `fills-cap.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
 fn dump_cell(
     args: &RunArgs,
     plan: &Plan,
@@ -1885,10 +1923,12 @@ fn dump_cell(
     g: &mut CpData,
     syms: &[String],
     want_shape: bool,
+    want_cap: bool,
 ) -> CellDump {
     let nph = args.phases.len().max(1);
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
-    let (mut ftext, mut ptext, mut stext) = (String::new(), String::new(), String::new());
+    let (mut ftext, mut ptext, mut stext, mut ctext) =
+        (String::new(), String::new(), String::new(), String::new());
     let mut otext = OverlayText::default();
     let mut btext = String::new();
     let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
@@ -2060,6 +2100,18 @@ fn dump_cell(
                 f.mfe,
                 f.mae
             );
+            if want_cap {
+                let _ = writeln!(
+                    ctext,
+                    "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    name(d.coin),
+                    d.pos,
+                    li + 1,
+                    f.w,
+                    f.m_in,
+                    f.parts
+                );
+            }
             if want_shape {
                 let _ = write!(
                     stext,
@@ -2083,6 +2135,7 @@ fn dump_cell(
         fills: ftext,
         pos: ptext,
         shape: stext,
+        cap: ctext,
         bars: btext,
         ov: otext,
     }
