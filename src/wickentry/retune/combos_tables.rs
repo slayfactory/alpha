@@ -108,12 +108,12 @@ pub struct FillStat {
     pub(super) gap_max: f64,
     /// rule P (В-354) exits of the cell (`mx_kind` 8) and their labels from `macd-shape.tsv`: the mean of `mx_brk` (the trend's breaks from the exit's on, each a P trigger), the % with `mx_brk_x1` 1 (the exit's
     /// break was a one-bar dip) and with `mx_brk_new` 1 (the trend made a new high after the exit), over the lots where the label is known (NaN without them)
-    p_n: f64,
-    p_brk: f64,
-    p_x1: f64,
-    p_new: f64,
+    pub(super) p_n: f64,
+    pub(super) p_brk: f64,
+    pub(super) p_x1: f64,
+    pub(super) p_new: f64,
     /// rule P's labels of PS-1455 amendment 1 (the critic's FIX F1 – F3)
-    pl: PLab,
+    pub(super) pl: PLab,
 }
 
 /// Rule P's labels added by PS-1455 amendment 1, of one cell in one phase (the median of the 4 phases in the table); NaN for none.
@@ -122,7 +122,7 @@ pub struct FillStat {
 /// number a run. F3, our readings, per lot: `trend1` the % of P exits that fired on the 2nd bar (a one-bar «trend»); `lots` the lots of the cell with a known entry colour, `fav` the % of them filled in the favourable
 /// colour (P waits for a new cross), `fav_px` / `opp_px` the % of the favourable- / opposite-colour lots that left by P, `fav_hold` / `opp_hold` (s) and `fav_net` / `opp_net` (bps) their medians.
 #[derive(Clone, Copy, Debug)]
-struct PLab {
+pub(super) struct PLab {
     run_bars: f64,
     brk_bar: f64,
     brk_s: f64,
