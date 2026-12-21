@@ -271,6 +271,7 @@ pub fn run_coin_grid(
             i1,
             tick,
             mm: Default::default(),
+            fill: None,
         };
         let mut closes: Option<Closes> = None;
         // one pass over the prints for every phase of the window (the bins of the shared tape index)
@@ -408,6 +409,7 @@ pub fn run_coin_grid(
                                     smin: &pa.s4.smin,
                                     smax: &pa.s4.smax,
                                     cands: None,
+                                    fill: None,
                                 };
                                 base.build_cands(&armed, tw.i0, tw.i1, &LAD)
                             });
@@ -432,6 +434,7 @@ pub fn run_coin_grid(
                         smin: &pa.s4.smin,
                         smax: &pa.s4.smax,
                         cands: Some(cd),
+                        fill: None,
                     };
                     let prm = Params {
                         share_min: 0.0,
@@ -516,6 +519,7 @@ pub fn run_coin_grid(
                             sd: f.sd,
                             pin: f.p_in,
                             net_bps: f.net,
+                            w: 1.0,
                         },
                     );
                 }

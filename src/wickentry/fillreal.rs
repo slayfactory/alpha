@@ -153,9 +153,8 @@ pub fn events(lots: &[Lot], lot_usd: f64) -> Vec<Ev> {
 #[inline]
 #[must_use]
 pub fn matches(ev: &Ev, pe8: i64, bm: bool) -> bool {
-    let side = bm == (ev.buy == ev.maker);
-    let price = if ev.buy { pe8 <= ev.pe8 } else { pe8 >= ev.pe8 };
-    side && price
+    // the one predicate of the fill cap (`fillcap::matches_at`): the measure and the engine read the same rule
+    super::fillcap::matches_at(ev.buy, ev.maker, ev.pe8, pe8, bm)
 }
 
 /// The market $ of `ev` in every window (`pob`: the prints that match it; `all`: every print) from the prints `t, pe8, usd, bm` (any superset of the windows, `t` sorted).

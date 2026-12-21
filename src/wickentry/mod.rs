@@ -18,8 +18,11 @@
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod cell;
+pub mod coinban;
+pub mod coinban_tables;
 pub mod drops;
 pub mod engine;
+pub mod fillcap;
 pub mod fillreal;
 pub mod filter;
 pub mod grid;
@@ -37,7 +40,11 @@ pub mod tape;
 pub mod walk;
 
 #[cfg(test)]
+mod coinban_tests;
+#[cfg(test)]
 mod extras_tests;
+#[cfg(test)]
+mod fillcap_tests;
 #[cfg(test)]
 mod fillreal_tests;
 #[cfg(test)]

@@ -290,6 +290,9 @@ fn net_one_position_equals_the_onepos_walker_row_by_row() {
             share: 0.0,
             nsame: 0,
             shape: super::macd::Shape::NONE,
+            w: 1.0,
+            m_in: f64::NAN,
+            parts: 0,
         });
         wf.push(WFill {
             sd,
@@ -875,6 +878,9 @@ fn net_one_position_with_the_range_table_equals_the_plain_pass() {
                 share: 0.0,
                 nsame: 0,
                 shape: super::macd::Shape::NONE,
+                w: 1.0,
+                m_in: f64::NAN,
+                parts: 0,
             });
             ie += 1 + usize::try_from(next(120)).unwrap_or(0);
         }

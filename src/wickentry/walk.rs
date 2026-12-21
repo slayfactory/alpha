@@ -104,6 +104,29 @@ pub fn taker_fill_at(
     Some((m, tf.price(*p.get(m)?, sd)))
 }
 
+/// Whether print `k` has the aggressor a taker exit of a position of side `sd` needs (TK-1125 fill cap, the critic's F1): a long exits by selling into the bid (a seller's print, `bm` true: the buyer was the maker), a short by buying from the ask
+/// (`bm` false). `bm` `None` = the stored rule, a print of either side fills (always true).
+#[inline]
+#[must_use]
+pub fn exit_side_ok(bm: Option<&[bool]>, k: usize, sd: f64) -> bool {
+    bm.is_none_or(|b| b.get(k).copied().unwrap_or(false) == (sd > 0.0))
+}
+
+/// `taker_fill_at` that fills at the first print from the trigger's fill time whose aggressor is the exit's own side (`exit_side_ok`); with `bm` `None` it is `taker_fill_at`. `None` when no such print is left.
+#[must_use]
+pub fn taker_fill_at_bm(
+    t: &[i64],
+    p: &[f64],
+    k: usize,
+    sd: f64,
+    tf: &TakerFill,
+    bm: Option<&[bool]>,
+) -> Option<(usize, f64)> {
+    let (m, _) = taker_fill_at(t, p, k, sd, tf)?;
+    let m = (m..t.len()).find(|&q| exit_side_ok(bm, q, sd))?;
+    Some((m, tf.price(*p.get(m)?, sd)))
+}
+
 /// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
 #[derive(Clone, Copy, Debug)]
 pub struct Exit {
@@ -169,6 +192,8 @@ pub fn walk_centre_stop(
         i64::MIN,
         TakerFill::NONE,
         None,
+        None,
+        None,
     )
 }
 
@@ -227,7 +252,33 @@ pub fn walk_centre_stop_fill(
     tf: TakerFill,
 ) -> Option<Exit> {
     walk_core(
-        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, arm_t, tf, None,
+        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, arm_t, tf, None, None, None,
+    )
+}
+
+/// `walk_centre_stop_fill` with the side-aware taker exits of the fill cap (`bm`: the buyer-was-maker flag of every print of `t`, see `exit_side_ok`) and, when `start` is given, the walk of a position that is already open: it starts at print
+/// `start` (the first print of the second after a part-filled maker exit) instead of the first print after the entry's arrival, with the target of that print's second. `bm` and `start` `None` = `walk_centre_stop_fill`.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_fill_bm(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    tf: TakerFill,
+    bm: Option<&[bool]>,
+    start: Option<usize>,
+) -> Option<Exit> {
+    walk_core(
+        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, arm_t, tf, None, bm, start,
     )
 }
 
@@ -350,6 +401,50 @@ pub fn walk_centre_stop_secs_fill(
         arm_t,
         tf,
         Some(sec),
+        None,
+        None,
+    )
+}
+
+/// `walk_centre_stop_secs_fill` with the side-aware taker exits and the restart of `walk_centre_stop_fill_bm`.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_secs_fill_bm(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    tf: TakerFill,
+    sec: SecIdx,
+    bm: Option<&[bool]>,
+    start: Option<usize>,
+) -> Option<Exit> {
+    walk_core(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        arm_t,
+        tf,
+        Some(sec),
+        bm,
+        start,
     )
 }
 
@@ -370,12 +465,33 @@ fn walk_core(
     arm_t: i64,
     tf: TakerFill,
     sec: Option<SecIdx>,
+    bm: Option<&[bool]>,
+    start: Option<usize>,
 ) -> Option<Exit> {
     let n = t.len();
     let half = 0.5 * tick;
     let ta = *t.get(ie)? + lat;
     let ns = i64::try_from(gc.len()).unwrap_or(i64::MAX);
-    let j = ie + t.get(ie..)?.iter().take_while(|&&v| v < ta).count();
+    // the walk of a position already open (a part-filled maker exit): from print `start`, with the target of that print's second (the order is re-pegged there; a print before it that is already through that target is the arrival rule)
+    let (j, tgt) = match start {
+        Some(js) => {
+            let tg = match t.get(js) {
+                Some(&tj) => {
+                    let s = sec_of(tj, lat, w0).clamp(0, (ns - 1).max(0));
+                    let gk = *gc.get(usize::try_from(s).ok()?)?;
+                    tick_round(lref + 1.0 * (gk - lref), sd, tick)
+                }
+                None => tgt,
+            };
+            (js, tg)
+        }
+        None => (
+            ie + t.get(ie..)?.iter().take_while(|&&v| v < ta).count(),
+            tgt,
+        ),
+    };
+    // a taker exit fills at a print of its own aggressor side (`bm`); without the flags every print is one
+    let side_ok = |k: usize| exit_side_ok(bm, k, sd);
     let last = n.checked_sub(1)?;
     let p_last = *p.get(last)?;
     let mut mfe = 0.0f64;
@@ -392,17 +508,24 @@ fn walk_core(
         how = 3;
         fee = TK;
     } else if sd * (*p.get(j.checked_sub(1)?)? - tgt) > half {
-        let pj = *p.get(j)?;
-        kx = j;
-        xp = tf.price(pj, sd);
-        how = 1;
-        fee = TK;
-        let r = sd * (pj - entry_p) / entry_p * 1e4;
-        if r > mfe {
-            mfe = r;
-        }
-        if r < mae {
-            mae = r;
+        if let Some(k) = (j..n).find(|&q| side_ok(q)) {
+            let pj = *p.get(k)?;
+            kx = k;
+            xp = tf.price(pj, sd);
+            how = 1;
+            fee = TK;
+            let r = sd * (pj - entry_p) / entry_p * 1e4;
+            if r > mfe {
+                mfe = r;
+            }
+            if r < mae {
+                mae = r;
+            }
+        } else {
+            kx = last;
+            xp = p_last;
+            how = 3;
+            fee = TK;
         }
     } else {
         let mut found: Option<(usize, f64)> = None;
@@ -463,15 +586,21 @@ fn walk_core(
             }
             if stop > 0.0 {
                 if let Some(dl) = pending {
-                    if tk >= dl {
+                    if tk >= dl && side_ok(k) {
                         found = Some((k, tf.price(pk, sd)));
                         stopped = true;
                         break;
                     }
                 } else if tk >= arm_t && sd * (stop - pk) >= 0.0 {
                     kt_stop = k;
-                    if tf.delay_ms > 0 {
+                    if tf.delay_ms > 0 || bm.is_some() {
                         pending = Some(tk.saturating_add(tf.delay_ms));
+                        // the order fills at the first print of its own side from the trigger (the trigger print itself when it is one and there is no delay)
+                        if tf.delay_ms == 0 && side_ok(k) {
+                            found = Some((k, tf.price(pk, sd)));
+                            stopped = true;
+                            break;
+                        }
                     } else {
                         found = Some((k, tf.price(pk, sd)));
                         stopped = true;

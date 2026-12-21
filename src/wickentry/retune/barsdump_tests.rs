@@ -54,6 +54,7 @@ fn pos_in<'a>(t: &'a [i64], p: &'a [f64], ie: usize, sd: f64) -> PosIn<'a> {
         tick: TICK,
         stop: 0.0,
         arm_t: i64::MIN,
+        bm: None,
     }
 }
 
@@ -199,6 +200,9 @@ fn fill(t_in: i64, t_out: i64) -> Fill {
         share: 0.0,
         nsame: 0,
         shape: crate::wickentry::macd::Shape::NONE,
+        w: 1.0,
+        m_in: f64::NAN,
+        parts: 0,
     }
 }
 
@@ -214,6 +218,7 @@ fn a_stretch_per_position_spans_its_lots_with_the_margins() {
         i1: n,
         tick: TICK,
         mm: Default::default(),
+        fill: None,
     };
     let mut c = cfg(RULE_T, 0);
     c.stop.grace_ms = 10_000;
@@ -332,6 +337,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         dump_fills: true,
         no_overlays: true,
         dump_bars: true,
+        coin_ban: None,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
     let mut g = CpData::default();

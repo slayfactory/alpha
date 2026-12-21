@@ -27,7 +27,7 @@
 //! Shape of the series (`Shape`, one per lot; labels only, the turbo-critic's M1 - M4 and the first measures; the owner chooses a setting by the look of the histogram as well as by the money). The hook for more: a field of `Shape`, its column in `Shape::COLS` / `Shape::tsv`, one line in `shape_of`.
 
 use super::filter::tick_round;
-use super::walk::{taker_fill_at, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
+use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
 /// The bar of the series, ms.
@@ -593,6 +593,8 @@ pub struct PosIn<'a> {
     /// the stop price of the lot (0 = none) and the time before which it is disarmed (`i64::MIN` = armed): in `Only` mode the stop races the signal (the first print at or through it, taker, `how` 4); in `OrTake` mode it is inside `walked`
     pub stop: f64,
     pub arm_t: i64,
+    /// TK-1125 fill cap, the side-aware taker exits: the buyer-was-maker flag of every print of `t`; a signal exit (and the stop's order) fills at the first print from its fill time whose aggressor is the exit's own side (`exit_side_ok`); `None` = a print of either side
+    pub bm: Option<&'a [bool]>,
 }
 
 /// A maker limit at `tgt`: the first print `k >= j0` through it by more than half a tick fills it at `tgt`; a print before the arrival already through makes it a taker at the first print `j0`. Prints up to `k_end`. `(print, price, maker)`.
@@ -636,6 +638,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         tick,
         stop,
         arm_t,
+        bm,
     } = *pos;
     let x0 = walked?;
     let last = t.len().checked_sub(1)?;
@@ -652,7 +655,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
             .find(|&k| {
                 matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
             })
-            .and_then(|k| taker_fill_at(t, p, k, sd, &tf).map(|(m, px)| (k, m, px)))
+            .and_then(|k| taker_fill_at_bm(t, p, k, sd, &tf, bm).map(|(m, px)| (k, m, px)))
     } else {
         None
     };
@@ -683,6 +686,10 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         let mut act = |from: usize, e: i64, kind: u8| {
             let mut m = from;
             while t.get(m).is_some_and(|&v| v < e + lat_x) {
+                m += 1;
+            }
+            // the signal's market order fills at a print of its own aggressor side (the stored rule: any print)
+            while m <= last && !exit_side_ok(bm, m, sd) {
                 m += 1;
             }
             if m <= last && cap.is_none_or(|c| m < c) {

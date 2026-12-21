@@ -17,11 +17,13 @@ use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
 use crate::wickentry::cell::Floor;
+use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
     gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
     Params, ScanClass, Seg, WalkMemo,
 };
+use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
@@ -102,6 +104,8 @@ pub struct RunArgs {
     pub no_overlays: bool,
     /// `--dump-bars` (with `--dump-fills`): also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots (`barsdump.rs`; the page of the MACD combo trades draws the histogram)
     pub dump_bars: bool,
+    /// `--coin-ban-file`: the table of `retune coin-ban` (`ban.tsv`); required by a cell with the key `cb` != 0, never read otherwise
+    pub coin_ban: Option<PathBuf>,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
@@ -185,6 +189,8 @@ struct ArmKey {
     r2: bool,
     fw: [usize; 2],
     th: u64,
+    /// the liquidity-ban rule of the cell (`cb`: 0 off, k = the k-th rule of the ban table): a coin in a banned block is not armed
+    cb: u8,
 }
 
 pub(super) struct Plan {
@@ -296,6 +302,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
                 r2,
                 fw: [fw[1], fw[2]],
                 th: if r2 { th.to_bits() } else { 0 },
+                cb: ex.cb,
             },
         );
         g.cells.push(defs.len());
@@ -536,7 +543,7 @@ fn arm_build(
     sel_slot: &OnceCell<Vec<bool>>,
 ) -> ArmData {
     let ns1 = pb.y.len();
-    let sel = sel_slot.get_or_init(|| {
+    let sel_all = sel_slot.get_or_init(|| {
         sel_mask(
             &Selector {
                 n: topn,
@@ -552,6 +559,14 @@ fn arm_build(
             T0_MS,
         )
     });
+    // TK-1125 liquidity ban: the seconds of a coin in a banned block leave the selector's mask BEFORE the range gate, so the funnel identity `sel_s = rg_s + sh_s + arm_s` holds; off (`cb` = 0) the mask is the shared one, untouched
+    let banned_sel;
+    let sel: &Vec<bool> = if cell.ex.cb == 0 {
+        sel_all
+    } else {
+        banned_sel = ban_sel(sel_all, ctx.ban.as_ref(), cell.ex.cb, pb.w0).0;
+        &banned_sel
+    };
     let mut act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
     // TK-1125 volatility cut-off: the NATR bounds of the cell (nlo / nhi, series nsrc) come after the range gate and refuse their seconds in the gate's counters (`rg_s`, `rg_pr`, `st5_rg`), so that the funnel
     // identity `sel_s = rg_s + sh_s + arm_s` of the book holds for every cell; the seconds the bounds alone refuse = `d_rg_s` of the cell minus `d_rg_s` of the same base without the bounds (the study's reference cell)
@@ -733,6 +748,11 @@ pub(super) fn run_cell_with(
     let Some(sh) = am.share.as_ref() else {
         return status6(dr);
     };
+    // TK-1125 fill cap: a cell with `fc` / `fs` needs the window's prints with their $ and aggressor (`TapeWin::fill`)
+    let want_fill = cell.ex.fc != 0 || cell.ex.fs;
+    if want_fill && tw.fill.is_none() {
+        return status6(dr);
+    }
     // F4: the seconds the range gate left and the R2 approach-share mask refuses (R3: none, the share is a gate at the fill)
     dr.sh_s += am.n_act - sh.n_arm.min(am.n_act);
     dr.arm_s += sh.n_arm;
@@ -788,6 +808,15 @@ pub(super) fn run_cell_with(
         smin: &pb.s4.smin,
         smax: &pb.s4.smax,
         cands: None,
+        fill: match (&tw.fill, want_fill) {
+            (Some(f), true) => Some(FillView {
+                v: &f.v,
+                bm: &f.bm,
+                cap: f64::from(cell.ex.fc) / 100.0,
+                lot_usd: LOT_USD,
+            }),
+            _ => None,
+        },
     };
     let prm = Params {
         share_min: cell.share_min,
@@ -1026,7 +1055,7 @@ pub(super) fn account(
             open.remove(0);
         }
         let usd = if f.net.is_finite() {
-            f.net * LOT_USD * 1e-4
+            f.net * LOT_USD * f.w * 1e-4
         } else {
             0.0
         };
@@ -1125,6 +1154,7 @@ pub(super) struct JobCtx<'a> {
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
     let plan = jc.plan;
+    let need_fill = plan.cells.iter().any(|c| c.ex.fc != 0 || c.ex.fs);
     let nph = jc.phases.len();
     let ncp = plan.cells.len() * nph;
     let mut cps: Vec<CoinCp> = (0..ncp)
@@ -1168,7 +1198,16 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             }
         }
         let t0 = Instant::now();
-        let sl = tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
+        // TK-1125 fill cap: the prints' $ and aggressor are loaded beside the tape only when a cell of the pass has the fill rules (`fc` / `fs`); the slice is the same bit for bit
+        let (sl, fill) = if need_fill {
+            let (sl, v, bm) = tape.slice_usd_bm(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
+            (sl, Some(FillTape { v, bm }))
+        } else {
+            (
+                tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d),
+                None,
+            )
+        };
         st.decode += t0.elapsed().as_secs_f64();
         if !sl.ok || sl.t.len() < 1000 {
             if sl.ok {
@@ -1196,6 +1235,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             i1,
             tick,
             mm: Default::default(),
+            fill,
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
         // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
@@ -1324,6 +1364,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                             sd: f.sd,
                                             pin: f.p_in,
                                             net_bps: if f.net.is_finite() { f.net } else { 0.0 },
+                                            w: f.w,
                                         },
                                     );
                                     m.pos = pos;
@@ -1662,7 +1703,7 @@ const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_clos
 /// The stored money of one lot, $ (the expression `account` books).
 fn lot_usd(f: &Fill) -> f64 {
     if f.net.is_finite() {
-        f.net * LOT_USD * 1e-4
+        f.net * LOT_USD * f.w * 1e-4
     } else {
         0.0
     }
@@ -1706,6 +1747,12 @@ pub(super) fn write_dump(
         );
         stext.push_str(Shape::COLS);
         stext.push('\n');
+    }
+    // TK-1125 fill cap: the share of the lot the entry was granted and the pieces of its maker exit, a file of its own (fills.tsv keeps its format; its `net_usd` is the weighted $)
+    let want_cap = plan.cells.iter().any(|c| c.ex.fc != 0 || c.ex.fs);
+    let mut ctext = String::new();
+    if want_cap {
+        ctext.push_str("cell\tphase\tjob\tep\tcoin\tpos\tlot\tw\tm_in_usd\tparts\n");
     }
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
@@ -1879,6 +1926,18 @@ pub(super) fn write_dump(
                     f.mfe,
                     f.mae
                 );
+                if want_cap {
+                    let _ = writeln!(
+                        ctext,
+                        "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}",
+                        name(d.coin),
+                        d.pos,
+                        li + 1,
+                        f.w,
+                        f.m_in,
+                        f.parts
+                    );
+                }
                 if want_shape {
                     let _ = write!(
                         stext,
@@ -1903,6 +1962,9 @@ pub(super) fn write_dump(
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
         std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
+    }
+    if want_cap {
+        std::fs::write(args.out.join("fills-cap.tsv"), ctext)?;
     }
     if args.dump_bars {
         std::fs::write(args.out.join("bars.tsv"), btext)?;
@@ -2060,7 +2122,38 @@ fn run_context(
 ) -> Result<(JobStats, usize, f64)> {
     let t0 = Instant::now();
     let dir = args.ctx_root.join(&blk.key);
-    let coins = read_ctx(&dir, &args.only)?;
+    let mut coins = read_ctx(&dir, &args.only)?;
+    // TK-1125 coin-day liquidity ban: the table is read only when a cell asks for it (`cb` != 0); a coin without a row keeps `ban = None` = banned on every day for such a cell
+    if let (true, Some(bp)) = (
+        plan.cells.iter().any(|c| c.ex.cb != 0),
+        args.coin_ban.as_ref(),
+    ) {
+        let tab = read_table(bp)?;
+        let top = plan
+            .cells
+            .iter()
+            .map(|c| usize::from(c.ex.cb))
+            .max()
+            .unwrap_or(0);
+        if top > tab.rules.len() {
+            bail!(
+                "a cell has cb = {top} but {} has {} rules",
+                bp.display(),
+                tab.rules.len()
+            );
+        }
+        let mut none = 0usize;
+        for c in &mut coins {
+            c.ban = tab.by_sym.get(&c.sym).cloned();
+            none += usize::from(c.ban.is_none());
+        }
+        eprintln!(
+            "coin ban: block {}: {} coins, {none} without a row in {} (banned on every day)",
+            blk.key,
+            coins.len(),
+            bp.display()
+        );
+    }
     let ms1 = blk.t_hi();
     extend_last_day_to_month(ms1);
     // the tape guard (v4): no window may START after the last readable day of the tape (the engine bug: a binary that read no day after 13.11 gave 0 fills silently); a window that starts inside
@@ -2207,6 +2300,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
+    if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
+        bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
+    }
     let nph = args.phases.len();
     let ncp = plan.cells.len() * nph;
     let root = args.root.clone().unwrap_or_else(default_root);
