@@ -80,7 +80,8 @@ Floor for one result ≈ build 7 + run 10 + critic 13 + one fix 15 + re-check 10
 6. The sum opened: § 2 by task, § 3 by lever; branch-wall minutes overlap across parallel tasks and do not add to the evening's wall.
 7. Pushed the other way: the critic loops look like the biggest waste but they caught a real error in 5 of 5 results; they are the floor, not a lever to cut.
 
-False positive axis: a lever counted as lost time that was protection (the critic loop is the main case; counted, and only one repeat round marked as avoidable). False negative axis: waits that left no trace (coordinator thinking, agent turns, the build queue wait before a scope starts — rbuild logs the scope start only).
+False positive: 1 lever of 11 counts protection as lost time — the critic loops (≈ 250 min branch wall); only ≈ 60 min (one repeat round) is marked avoidable.
+False negative: n/a — not countable from logs: coordinator thinking, agent turns and the rbuild queue wait before a scope starts leave no timestamp, so the lost minutes are a lower bound.
 
 Drop basis: nothing dropped; levers 10 and 11 stay in the table with their labels.
 
