@@ -1,0 +1,32 @@
+host H-H days 79
+OFF: ret$ med     9853 dd$ med    2354 calmar med  4.15  max-dd day idx per phase [22, 22, 22, 22]
+C1b: ret$ med     2778 dd$ med     523 calmar med  5.34  max-dd day idx per phase [72, 60, 25, 66]
+C2b: ret$ med     3427 dd$ med     585 calmar med  5.71  max-dd day idx per phase [58, 60, 16, 16]
+C3b: ret$ med     3010 dd$ med     533 calmar med  5.96  max-dd day idx per phase [60, 60, 16, 66]
+C4b: ret$ med     3569 dd$ med     589 calmar med  6.20  max-dd day idx per phase [58, 60, 16, 16]
+C1d: ret$ med     2270 dd$ med     606 calmar med  3.79  max-dd day idx per phase [60, 60, 60, 66]
+C2d: ret$ med     2156 dd$ med     797 calmar med  2.54  max-dd day idx per phase [60, 60, 60, 60]
+C3d: ret$ med     2503 dd$ med     615 calmar med  4.09  max-dd day idx per phase [63, 60, 60, 66]
+C4d: ret$ med     2360 dd$ med     813 calmar med  2.65  max-dd day idx per phase [60, 60, 60, 60]
+OFF p0 worst days (idx: e, dn, dd_in): [(22, -280, -1926, 2361), (3, 73, -857, 914), (42, -173, -605, 850), (60, -117, -640, 843), (35, -518, -586, 616)]
+   C2b same days: [(22, -53, -133, 283), (3, 158, -120, 198), (42, -49, -92, 150), (60, 23, -121, 210), (35, 24, -37, 61)]
+OFF p250 worst days (idx: e, dn, dd_in): [(22, -329, -1908, 2344), (16, -35, -1443, 1514), (3, 400, -786, 844), (42, -17, -401, 709), (2, -258, -668, 706)]
+   C2b same days: [(22, -45, -106, 294), (16, -72, -223, 270), (3, 54, -76, 129), (42, -13, -52, 122), (2, 54, -78, 83)]
+OFF p500 worst days (idx: e, dn, dd_in): [(22, -376, -1921, 2348), (16, 299, -1456, 1518), (42, -208, -729, 930), (15, 41, -469, 862), (35, -226, -747, 780)]
+   C2b same days: [(22, 83, -1, 218), (16, -49, -266, 278), (42, -81, -122, 175), (15, -371, -384, 424), (35, -114, -314, 339)]
+OFF p750 worst days (idx: e, dn, dd_in): [(22, -886, -2545, 2756), (16, 596, -1447, 1514), (58, 141, -409, 953), (35, -263, -910, 944), (42, -346, -794, 920)]
+   C2b same days: [(22, 10, -126, 290), (16, 225, -258, 274), (58, -315, -347, 421), (35, -164, -298, 328), (42, -46, -112, 141)]
+drop OFF's 0 worst days -> OFF ret   9853 dd  2354 cal  4.15 | C2b ret   3427 dd   585 cal  5.71 | C4b ret   3569 dd   589 cal  6.20 | C2d ret   2156 dd   797 cal  2.54
+drop OFF's 1 worst days -> OFF ret  10436 dd  1574 cal  6.41 | C2b ret   3445 dd   585 cal  5.71 | C4b ret   3586 dd   589 cal  6.21 | C2d ret   2191 dd   797 cal  2.62
+drop OFF's 2 worst days -> OFF ret  10102 dd  1006 cal 10.07 | C2b ret   3368 dd   510 cal  6.21 | C4b ret   3503 dd   521 cal  6.28 | C2d ret   1966 dd   797 cal  2.44
+drop OFF's 3 worst days -> OFF ret  10118 dd   884 cal 11.25 | C2b ret   3499 dd   510 cal  6.60 | C4b ret   3623 dd   518 cal  7.19 | C2d ret   2214 dd   672 cal  3.24
+drop OFF's 5 worst days -> OFF ret  10536 dd   746 cal 13.63 | C2b ret   3583 dd   501 cal  7.18 | C4b ret   3712 dd   471 cal  7.80 | C2d ret   2324 dd   639 cal  3.46
+OFF worst day per phase {0: 22, 250: 22, 500: 22, 750: 22}
+C1b: calmar diff band  -4.93..  4.79 P(diff>0) 0.61 | ratio band 0.40x..2.27x | dd(OFF)/dd(cell) band 1.91..5.94 P(>1) 1.00 | ret@OFFdd - OFF $ band   -6057..  11108 | worst day drawn 0.66: P(diff>0|in) 0.72 P(diff>0|out) 0.39
+C2b: calmar diff band  -3.52..  5.18 P(diff>0) 0.68 | ratio band 0.59x..2.43x | dd(OFF)/dd(cell) band 1.91..5.72 P(>1) 1.00 | ret@OFFdd - OFF $ band   -4481..  12358 | worst day drawn 0.66: P(diff>0|in) 0.90 P(diff>0|out) 0.27
+C3b: calmar diff band  -4.66..  7.74 P(diff>0) 0.72 | ratio band 0.47x..3.24x | dd(OFF)/dd(cell) band 1.89..8.15 P(>1) 1.00 | ret@OFFdd - OFF $ band   -5509..  20031 | worst day drawn 0.66: P(diff>0|in) 0.89 P(diff>0|out) 0.41
+C4b: calmar diff band  -3.39..  7.47 P(diff>0) 0.73 | ratio band 0.60x..3.06x | dd(OFF)/dd(cell) band 1.93..6.40 P(>1) 1.00 | ret@OFFdd - OFF $ band   -4395..  18026 | worst day drawn 0.66: P(diff>0|in) 0.96 P(diff>0|out) 0.31
+C1d: calmar diff band  -6.71..  5.40 P(diff>0) 0.43 | ratio band 0.21x..2.43x | dd(OFF)/dd(cell) band 1.57..7.90 P(>1) 1.00 | ret@OFFdd - OFF $ band   -8212..  13086 | worst day drawn 0.66: P(diff>0|in) 0.53 P(diff>0|out) 0.24
+C2d: calmar diff band  -7.54..  2.82 P(diff>0) 0.30 | ratio band 0.15x..1.72x | dd(OFF)/dd(cell) band 1.23..6.09 P(>1) 0.98 | ret@OFFdd - OFF $ band   -9251..   6796 | worst day drawn 0.66: P(diff>0|in) 0.36 P(diff>0|out) 0.17
+C3d: calmar diff band  -6.51..  7.33 P(diff>0) 0.54 | ratio band 0.25x..3.12x | dd(OFF)/dd(cell) band 1.57..8.54 P(>1) 0.99 | ret@OFFdd - OFF $ band   -7823..  18673 | worst day drawn 0.66: P(diff>0|in) 0.68 P(diff>0|out) 0.27
+C4d: calmar diff band  -7.50..  4.83 P(diff>0) 0.35 | ratio band 0.16x..2.41x | dd(OFF)/dd(cell) band 1.20..6.89 P(>1) 0.98 | ret@OFFdd - OFF $ band   -9137..  11875 | worst day drawn 0.66: P(diff>0|in) 0.43 P(diff>0|out) 0.19
