@@ -19,6 +19,7 @@ use super::macd::{ExitKind, MacdCfg, MacdMode, RULE_G, RULE_R, RULE_T};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
+use super::walk::{StopCfg, StopRef};
 use crate::breakout::xgrid::xcols::date_of_day;
 pub use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
@@ -123,6 +124,10 @@ pub struct Extras {
     /// TK-1125 run K, the impulse-extreme stop in % of the price: a position is closed (taker, at the print) when the price trades `ihs` % beyond the extreme its rung was measured from (the running low of a buy ladder, the running high of a sell ladder, `lbase` at
     /// the decision second of the fill); a rung at or beyond its own stop is not placed. 0 = off (the stored engines)
     pub ihs: f64,
+    /// TK-1125 combos, the reference the stop distance `ihs` is measured from: `w` the extreme the rung was measured from (run K; the default), `f` the lot's fill price, `d` the deepest open fill of the side at the fill (the lot included)
+    pub sr: StopRef,
+    /// TK-1125 combos, the grace window in seconds: the stop is disarmed for this long after the lot's fill (0 = armed from the arrival of the exit order, run K's). A later fill of another rung does NOT restart an earlier lot's window
+    pub sg: f64,
     /// TK-1125 MACD exit (`wickentry::macd`; owner «давай внедрять выход по макди с периодом макди 0.25»): `mx` 0 off / 1 MACD only / 2 MACD or take, `mr` rule R / G / RG, `mf` `ms` `mg` the periods (default 2 / 39 / 15), `mb` bars skipped after the entry bar. Off = the stored exits.
     pub macd: MacdCfg,
 }
@@ -143,6 +148,8 @@ impl Extras {
         nsrc: 3,
         lr: 0.0,
         ihs: 0.0,
+        sr: StopRef::Wick,
+        sg: 0.0,
         macd: MacdCfg::OFF,
     };
 
@@ -172,8 +179,26 @@ impl Extras {
     }
 
     /// The impulse-extreme stop as a fraction of the price (0 = off).
+    /// Run K's own stop (the extreme the rung was measured from, no grace window): this is what the rung gate and the base walk read (`Scan::ihs`). Any other stop is `stop_cfg`.
     pub fn stop_frac(&self) -> f64 {
-        self.ihs / 100.0
+        if self.sr == StopRef::Wick && self.sg == 0.0 {
+            self.ihs / 100.0
+        } else {
+            0.0
+        }
+    }
+
+    /// The stop with another reference or a grace window (no rung gate: a rung beyond the stop is placed, the stop is not armed yet): `StopCfg::OFF` when `ihs` is 0 or the stop is run K's own.
+    pub fn stop_cfg(&self) -> StopCfg {
+        if self.ihs > 0.0 && (self.sr != StopRef::Wick || self.sg > 0.0) {
+            StopCfg {
+                x: self.ihs / 100.0,
+                refr: self.sr,
+                grace_ms: (self.sg * 1000.0).round() as i64,
+            }
+        } else {
+            StopCfg::OFF
+        }
     }
 
     /// What the arrays of a window and phase depend on beyond the arm: the filter, the top-N and the range gate. Configurations that agree on it share one filter run.
@@ -277,6 +302,20 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     bail!("extras ihs: % of the price beyond the impulse extreme, in [0, 100); 0 = off");
                 }
             }
+            "sr" => {
+                ex.sr = match v {
+                    "w" => StopRef::Wick,
+                    "f" => StopRef::Fill,
+                    "d" => StopRef::Deep,
+                    _ => bail!("extras sr: the stop reference, w (the rung's extreme, run K), f (the fill price) or d (the deepest open fill)"),
+                }
+            }
+            "sg" => {
+                ex.sg = v.parse()?;
+                if !ex.sg.is_finite() || ex.sg < 0.0 || ex.sg > 3600.0 {
+                    bail!("extras sg: the grace window in seconds after the fill, in [0, 3600]; 0 = none");
+                }
+            }
             "mx" => {
                 ex.macd.mode = match v {
                     "0" => MacdMode::Off,
@@ -326,7 +365,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
             ),
         }
     }
@@ -342,10 +381,15 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if ex.nlo > 0.0 && ex.nhi > 0.0 && ex.nlo >= ex.nhi {
         bail!("extras nlo / nhi: the lower bound must be below the upper");
     }
-    // the MACD exit replaces the stop exits of a position (`wickentry::macd`), so a stop key beside it would be read as armed and never act
-    if ex.ihs > 0.0 && ex.macd.mode != MacdMode::Off {
-        bail!("extras ihs / mx: the impulse-extreme stop (ihs > 0) cannot be combined with the MACD exit (mx = 1 or 2): the MACD exit overrides the stop exits");
+    // the stop beside the MACD exit (TK-1125 combos): `Only` races the signal against the stop, `OrTake` the signal against the take and the stop. Run K's rung gate (`Wick`, no window) stays tied to the engine's entries and is refused with the signal exit: the
+    // gate changes which rungs exist, the combos compare exits on the same entries
+    if ex.ihs > 0.0 && ex.macd.mode != MacdMode::Off && ex.stop_cfg() == StopCfg::OFF {
+        bail!("extras ihs / mx: run K's stop (sr=w, sg=0) cannot be combined with the MACD exit (it gates the rungs); use sr=f|d or sg > 0");
     }
+    if ex.ihs == 0.0 && (ex.sr != StopRef::Wick || ex.sg > 0.0) {
+        bail!("extras sr / sg: they need the stop distance ihs > 0");
+    }
+    ex.macd.stop = ex.stop_cfg();
     let m = &ex.macd;
     if m.fast < 1 || m.fast >= m.slow || m.sig < 1 || m.slow > 2000 || m.sig > 2000 || m.skip > 1000
     {
@@ -428,6 +472,16 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.ihs.to_bits() != l.ihs.to_bits() {
         s.push_str(&format!(";ihs={}", e.ihs));
+    }
+    if e.sr != l.sr {
+        s.push_str(if e.sr == StopRef::Fill {
+            ";sr=f"
+        } else {
+            ";sr=d"
+        });
+    }
+    if e.sg.to_bits() != l.sg.to_bits() {
+        s.push_str(&format!(";sg={}", e.sg));
     }
     let (m, lm) = (&e.macd, &l.macd);
     if m.mode != lm.mode {

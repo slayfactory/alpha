@@ -1963,7 +1963,7 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
 /// in the middle of a second, at the start of one, before the grid and at the end of the tape.
 #[test]
 fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
-    use super::walk::{walk_centre_stop, walk_centre_stop_secs, SecIdx};
+    use super::walk::{walk_centre_stop_at, walk_centre_stop_secs_at, SecIdx};
     let mut hows = [0usize; 5];
     let mut cases = 0usize;
     for seed in 601..607u64 {
@@ -1997,15 +1997,21 @@ fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
                 0 => 0.0,
                 _ => entry_p * (1.0 - sd * 0.0005 * (1 + lcg(&mut s) % 6) as f64),
             };
-            let want = walk_centre_stop(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            // the grace window after the fill (TK-1125 combos): none, or up to 3 s from the fill's print
+            let arm_t = match lcg(&mut s) % 3 {
+                0 => i64::MIN,
+                _ => sc.t[ie.min(n - 1)] + i64::try_from(lcg(&mut s) % 3_000).unwrap_or(0),
+            };
+            let want = walk_centre_stop_at(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
             );
-            let got = walk_centre_stop_secs(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, sec,
+            let got = walk_centre_stop_secs_at(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
+                sec,
             );
             assert!(
                 same_exit(want, got),
-                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop}: {want:?} vs {got:?}"
+                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop} arm {arm_t}: {want:?} vs {got:?}"
             );
             if let Some(x) = want {
                 hows[usize::from(x.how)] += 1;

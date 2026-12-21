@@ -14,6 +14,7 @@ use super::book::{
 };
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
+use super::risk::{self, RiskOut};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
@@ -1341,6 +1342,8 @@ pub(super) struct CpData {
     el: Vec<EndLot>,
     /// `--marks` only: the margin label of the cell-part (`margin::label`), set by `marks_of`
     pub(super) mg: MarginOut,
+    /// `--marks` only: the risk metrics of the cell-part (`risk::label`), set by `marks_of`
+    pub(super) rk: RiskOut,
     /// `--dump-fills` only
     pub(super) fd: Vec<DumpLot>,
     /// `--dump-fills` only: the overlays of the window runs
@@ -1408,6 +1411,8 @@ pub(super) fn marks_of(
         .map(|b| (sec(b.t_lo()), sec(b.t_hi())))
         .collect();
     g.mg = margin::label(&g.mk, &ps, ms0, &spans, d0);
+    g.rk = risk::label(&ps, ms0, &spans, d0, &g.mg);
+    g.rk.lots = g.mk.len();
     g.mk = Vec::new();
     res
 }
@@ -1560,10 +1565,12 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     }
     let mut gtext = margin_head();
     let mut qtext = String::from(MARGIN_POS_HEAD);
+    let mut rtext = format!("{}\n", risk::HEAD);
     for (cpi, bm) in &rows {
         let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
         let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
         let Some(g) = cps.get(*cpi) else { continue };
+        rtext.push_str(&risk::row(id, ph, g.rk.lots, &g.rk));
         for ((b, m), mb) in args.blocks.iter().zip(bm).zip(&g.mg.blocks) {
             gtext.push_str(&margin_row(id, ph, &b.key, m.out.close.final_real, mb));
         }
@@ -1599,6 +1606,7 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     std::fs::write(args.out.join("endlots.tsv"), etext)?;
     std::fs::write(args.out.join("margin.tsv"), gtext)?;
     std::fs::write(args.out.join("margin-positions.tsv"), qtext)?;
+    std::fs::write(args.out.join("risk.tsv"), rtext)?;
     if args.dump_fills {
         write_dump(args, plan, cps, syms)?;
     }
@@ -2141,6 +2149,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 pm: Vec::new(),
                 el: Vec::new(),
                 mg: MarginOut::default(),
+                rk: RiskOut::default(),
                 fd: Vec::new(),
                 ov: Vec::new(),
             })

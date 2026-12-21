@@ -27,7 +27,7 @@
 //! Shape of the series (`Shape`, one per lot; labels only, the turbo-critic's M1 - M4 and the first measures; the owner chooses a setting by the look of the histogram as well as by the money). The hook for more: a field of `Shape`, its column in `Shape::COLS` / `Shape::tsv`, one line in `shape_of`.
 
 use super::filter::tick_round;
-use super::walk::{Exit, MK, TK};
+use super::walk::{Exit, StopCfg, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
 /// The bar of the series, ms.
@@ -100,6 +100,8 @@ pub struct MacdCfg {
     pub slip: u32,
     /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
     pub intrabar: bool,
+    /// the stop with a grace window (TK-1125 combos): derived from the Extras keys `ihs` / `sr` / `sg` (never printed from here); `StopCfg::OFF` = run K's own stop or none
+    pub stop: StopCfg,
 }
 
 impl MacdCfg {
@@ -118,6 +120,7 @@ impl MacdCfg {
         lat_ms: -1,
         slip: 0,
         intrabar: false,
+        stop: StopCfg::OFF,
     };
 
     #[must_use]
@@ -578,6 +581,9 @@ pub struct PosIn<'a> {
     pub sd: f64,
     pub lat: i64,
     pub tick: f64,
+    /// the stop price of the lot (0 = none) and the time before which it is disarmed (`i64::MIN` = armed): in `Only` mode the stop races the signal (the first print at or through it, taker, `how` 4); in `OrTake` mode it is inside `walked`
+    pub stop: f64,
+    pub arm_t: i64,
 }
 
 /// A maker limit at `tgt`: the first print `k >= j0` through it by more than half a tick fills it at `tgt`; a print before the arrival already through makes it a taker at the first print `j0`. Prints up to `k_end`. `(print, price, maker)`.
@@ -619,6 +625,8 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         sd,
         lat,
         tick,
+        stop,
+        arm_t,
     } = *pos;
     let x0 = walked?;
     let last = t.len().checked_sub(1)?;
@@ -626,7 +634,16 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat };
     let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
-    let k_end = take.unwrap_or(last).min(last);
+    // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed. `OrTake`: the base walk already holds the stop inside `x0`
+    let stop_k = if take.is_none() && stop > 0.0 {
+        (j0..=last).find(|&k| {
+            matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
+        })
+    } else {
+        None
+    };
+    let cap = take.or(stop_k);
+    let k_end = cap.unwrap_or(last).min(last);
     let b0 = bar_of(te, cfg.off_ms);
     let mut sc = Scanner::new(cfg, sd, b0);
     // (the exit print, its price, the maker flag, the time of the decision or of the exit print, the signal, the `how`)
@@ -634,8 +651,8 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     if cfg.kind == ExitKind::Target {
         let tgt = tick_round(entry_p * (1.0 + sd * cfg.tgt_pct / 100.0), sd, tick);
         if let Some((k, xp, maker)) = target_hit(t, p, j0, sd, tgt, 0.5 * tick, k_end) {
-            let beats =
-                take.is_none_or(|tk| k < tk || (k == tk && x0.how == 0 && sd * xp < sd * x0.xp));
+            let beats = stop_k.is_none_or(|s| k < s)
+                && take.is_none_or(|tk| k < tk || (k == tk && x0.how == 0 && sd * xp < sd * x0.xp));
             if beats {
                 hit = Some((k, xp, maker, *t.get(k)?, KIND_TGT, HOW_TGT));
             }
@@ -654,7 +671,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
             while t.get(m).is_some_and(|&v| v < e + lat_x) {
                 m += 1;
             }
-            if m <= last && take.is_none_or(|tk| m < tk) {
+            if m <= last && cap.is_none_or(|c| m < c) {
                 let px = p.get(m).copied().unwrap_or(f64::NAN) - slip;
                 hit = Some((m, px, false, e, kind, how));
             }
@@ -696,6 +713,10 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let (kx, xp, how, fee, kind, t_ref) = match hit {
         Some((m, px, maker, tr, kind, how)) => (m, px, how, if maker { MK } else { TK }, kind, tr),
         None if take.is_some() => (x0.kx, x0.xp, x0.how, 0.0, 0, *t.get(x0.kx)?),
+        None if stop_k.is_some() => {
+            let k = stop_k.unwrap_or(last);
+            (k, *p.get(k)?, HOW_STOP, TK, 0, *t.get(k)?)
+        }
         None => (last, *p.get(last)?, HOW_END, TK, 0, *t.get(last)?),
     };
     let (mfe, mae, k_fav, k_adv) = excursion_ix(p, sd, entry_p, j0, kx);

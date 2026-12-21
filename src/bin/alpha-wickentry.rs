@@ -276,6 +276,7 @@ enum RetuneCmd {
         speed_in: Option<PathBuf>,
         #[arg(long)]
         out: PathBuf,
+    },
     /// TK-1125 MACD exit, stage B: the tables of one host (`cells-<host>.tsv`, `levels-<host>.tsv`, `gates-<host>.txt`) from its four passes `<dir>/<host>-p<phase>/`
     MacdTables {
         #[arg(long)]

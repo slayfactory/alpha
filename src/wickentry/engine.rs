@@ -10,7 +10,9 @@ use super::drops::Drops;
 use super::filter::tick_round;
 use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
-use super::walk::{walk_centre_stop, walk_centre_stop_secs, Exit, SecIdx, MK};
+use super::walk::{
+    walk_centre_stop_at, walk_centre_stop_secs_at, Exit, SecIdx, StopCfg, StopRef, MK,
+};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
@@ -77,6 +79,52 @@ impl Ledger {
         }
         (n, one_price)
     }
+    /// The deepest open fill price of one side, `own` (the fill being walked) included: the lowest for a buy, the highest for a sell.
+    pub fn deepest(&self, sell: bool, own: f64) -> f64 {
+        self.pos
+            .iter()
+            .filter(|x| x.sell == sell)
+            .fold(own, |a, x| if sell { a.max(x.p) } else { a.min(x.p) })
+    }
+}
+
+/// The stop of a lot with a grace window (`StopCfg`): the price and the time before which it is disarmed. `base` = the extreme the rung was measured from, `te` the fill's time, `deep` the deepest open fill of the side (own included).
+/// A wick reference with a window takes the extreme of the tape from the fill to the end of the window as well (static from there). `(0.0, i64::MIN)` = no stop.
+#[must_use]
+pub fn grace_stop(
+    cfg: &StopCfg,
+    sd: f64,
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    base: f64,
+    deep: f64,
+) -> (f64, i64) {
+    if !cfg.on() {
+        return (0.0, i64::MIN);
+    }
+    let te = t.get(ie).copied().unwrap_or(0);
+    let arm_t = te.saturating_add(cfg.grace_ms);
+    let r = match cfg.refr {
+        StopRef::Fill => entry_p,
+        StopRef::Deep => deep,
+        StopRef::Wick => {
+            let mut ext = base;
+            if cfg.grace_ms > 0 {
+                for (&tk, &pk) in t.iter().zip(p).skip(ie) {
+                    if tk > arm_t {
+                        break;
+                    }
+                    if sd * (pk - ext) < 0.0 {
+                        ext = pk;
+                    }
+                }
+            }
+            ext
+        }
+    };
+    (r * (1.0 - sd * cfg.x), arm_t)
 }
 
 /// The engine's own arguments beyond the window arrays.
@@ -210,7 +258,7 @@ type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
 
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64, u64);
+type WalkKey = (usize, u64, u64, u64, u64, u64, i64);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -241,6 +289,20 @@ impl WalkMemo {
         tgt: f64,
         stop: f64,
     ) -> Option<Exit> {
+        self.walk_at(sc, ie, entry_p, sd, lref, tgt, stop, i64::MIN)
+    }
+    /// `walk` whose stop is disarmed before `arm_t` (the grace window after the fill).
+    pub fn walk_at(
+        &mut self,
+        sc: &Scan,
+        ie: usize,
+        entry_p: f64,
+        sd: f64,
+        lref: f64,
+        tgt: f64,
+        stop: f64,
+        arm_t: i64,
+    ) -> Option<Exit> {
         let id: ScanId = (
             sc.t.as_ptr().addr(),
             sc.t.len(),
@@ -264,6 +326,7 @@ impl WalkMemo {
             lref.to_bits(),
             tgt.to_bits(),
             stop.to_bits(),
+            arm_t,
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;
@@ -271,7 +334,7 @@ impl WalkMemo {
         }
         // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
         let x = if sc.lens_match() {
-            walk_centre_stop_secs(
+            walk_centre_stop_secs_at(
                 sc.t,
                 sc.p,
                 ie,
@@ -284,6 +347,7 @@ impl WalkMemo {
                 lref,
                 tgt,
                 stop,
+                arm_t,
                 SecIdx {
                     send: sc.send,
                     smin: sc.smin,
@@ -291,8 +355,8 @@ impl WalkMemo {
                 },
             )
         } else {
-            walk_centre_stop(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            walk_centre_stop_at(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
             )
         };
         self.map.insert(key, x);
@@ -746,15 +810,20 @@ fn gen_core(
             tick_round(e.price + 1.0 * (gk - e.price), sd, sc.tick)
         };
         // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
-        let stop = if sc.ihs > 0.0 {
-            e.base * (1.0 - sd * sc.ihs)
+        // the stop with a grace window (TK-1125 combos, keys `ihs` + `sr` / `sg`): another reference than the rung's extreme, or a disarmed time after the fill; run K's own (`Wick`, no window) stays here with the rung gate
+        let (stop, arm_t) = if prm.macd.stop.on() {
+            let deep = led.deepest(sdi == 1, entry_p);
+            grace_stop(&prm.macd.stop, sd, sc.t, sc.p, ie, entry_p, e.base, deep)
+        } else if sc.ihs > 0.0 {
+            (e.base * (1.0 - sd * sc.ihs), i64::MIN)
         } else {
-            0.0
+            (0.0, i64::MIN)
         };
         let walked = match memo.as_deref_mut() {
-            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x, stop),
-            None => walk_centre_stop(
+            Some(m) => m.walk_at(sc, ie, entry_p, sd, e.price, tgt_x, stop, arm_t),
+            None => walk_centre_stop_at(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x, stop,
+                arm_t,
             ),
         };
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
@@ -767,6 +836,8 @@ fn gen_core(
                 sd,
                 lat: sc.lat,
                 tick: sc.tick,
+                stop,
+                arm_t,
             };
             match macd_exit(&pos, &prm.macd, walked) {
                 Some((x, s)) => (Some(x), s),
