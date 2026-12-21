@@ -2,7 +2,7 @@
 // nothing is computed here: a bar is a rectangle from zero to its histogram, green above, red below (the exit rules read the colour). Time in ms on the same axis as the price chart (the bucket of a candle [t, t + tf) is one candle wide, a bar of 0.25 s a fraction of it).
 // The pane is a line chart of zeros (it owns the time axis and the price scale: ± the largest bar of the lot); the bars and the marks are drawn by a series primitive in ms, as the orders of the price chart are (overlay.ts).
 import type {ISeriesApi, ISeriesPrimitive, ISeriesPrimitivePaneRenderer, ISeriesPrimitivePaneView, Logical, SeriesAttachedParameter, Time} from 'lightweight-charts';
-import {GMT4, MACD_BAR_MS, type Macd} from '@/lib/bars';
+import {GMT4, MACD_BAR_MS, MACD_GAP, type Macd} from '@/lib/bars';
 
 /** a vertical mark: the entry, the exit, the end of a grace window of the stop */
 export type VMark = {ms: number; color: string; label: string; dash: number[]};
@@ -76,7 +76,7 @@ export class HistPrim implements ISeriesPrimitive<Time> {
     c.strokeStyle = d.colors.zero; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Math.round(y0 as number) + 0.5); c.lineTo(W, Math.round(y0 as number) + 0.5); c.stroke();
     for (let i = i0; i <= i1; i++) {
       const v = m.h[i];
-      if (v === 0) continue;
+      if (v === 0 || v === MACD_GAP) continue;
       const xa = x(m.t0 + i * MACD_BAR_MS), xb = x(m.t0 + (i + 1) * MACD_BAR_MS), yv = s.priceToCoordinate(v * m.sc);
       if (yv == null || xb < 0 || xa > W) continue;
       const w = Math.max(1, xb - xa - (xb - xa > 3 ? 1 : 0)), top = Math.min(yv as number, y0 as number);

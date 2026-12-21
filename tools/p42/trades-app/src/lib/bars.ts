@@ -13,9 +13,25 @@ export type LimitRaw = {t_from_ms: number; t_to_ms: number; price: number; side:
 export type MacdRaw = {t0: number; n: number; sc: number; per: number[]; off: number; grace: number; gr: number[]; h: number[]; m: number[]; s: number[]};
 export type Macd = {t0: number; n: number; sc: number; per: number[]; off: number; grace: number; gr: number[]; h: Int32Array; m: Int32Array; s: Int32Array};
 export const MACD_BAR_MS = 250;
+export const MACD_GAP = -2147483648;      // a bar of a merged episode that no lot's slice covers (a gap between the lots): nothing is drawn, no numbers
 export function decodeMacd(j?: MacdRaw): Macd | null {
   if (!j || !(j.n > 0) || j.h.length !== j.n || j.m.length !== j.n || j.s.length !== j.n) return null;
   return {t0: j.t0, n: j.n, sc: j.sc, per: j.per, off: j.off, grace: j.grace, gr: j.gr || [], h: Int32Array.from(j.h), m: Int32Array.from(j.m), s: Int32Array.from(j.s)};
+}
+/** The series of an episode (a position with several lots): the lots' slices of one engine series laid on one 0.25-s grid. One scale for all (the largest `sc`: a smaller slice is rescaled, the sign of a bar is kept, never 0), the first slice wins where they overlap, a bar that no slice covers is MACD_GAP. */
+export function mergeMacd(ms: Minutes[]): Macd | null {
+  const a = ms.map(m => m.macd).filter((m): m is Macd => !!m);
+  if (!a.length) return null;
+  if (a.length === 1) return a[0];
+  const t0 = Math.min(...a.map(m => m.t0)), end = Math.max(...a.map(m => m.t0 + m.n * MACD_BAR_MS)), n = Math.round((end - t0) / MACD_BAR_MS), sc = Math.max(...a.map(m => m.sc));
+  const h = new Int32Array(n).fill(MACD_GAP), mm = new Int32Array(n).fill(MACD_GAP), s = new Int32Array(n).fill(MACD_GAP);
+  const q = (v: number, k: number) => k === 1 || v === 0 ? v : Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * k));
+  for (const m of a) {
+    const o = Math.round((m.t0 - t0) / MACD_BAR_MS), k = m.sc / sc;
+    for (let i = 0; i < m.n; i++) if (h[o + i] === MACD_GAP) { h[o + i] = q(m.h[i], k); mm[o + i] = q(m.m[i], k); s[o + i] = q(m.s[i], k); }
+  }
+  const f = a[0];
+  return {t0, n, sc, per: f.per, off: f.off, grace: f.grace, gr: [...new Set(a.flatMap(m => m.gr))].sort((x, y) => x - y), h, m: mm, s};
 }
 export type Bar = {time: number; open: number; high: number; low: number; close: number; q: number};          // q — оборот, $
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
@@ -100,7 +116,7 @@ export function mergeMinutes(ms: Minutes[]): Minutes {
     m.nat.forEach((v, k) => { if (v != null && nat[o + k] == null) nat[o + k] = v; });
   }
   const f = ms[0];
-  return {t0, step: f.step, bars, nat, sig: f.sig, ords: ms.flatMap((m, j) => m.ords.map(o => ({...o, lot: o.lot + 100 * j}))), lvs: f.lvs, dg: [], ctr: f.ctr, bd: f.bd, kal: mergeKal(ms), sigs: uniq(ms.flatMap(m => m.sigs || []), q => q.kind + q.t_ms), lims: uniq(ms.flatMap(m => m.lims || []), q => [q.side, q.price, q.t_from_ms, q.t_to_ms].join())};
+  return {t0, step: f.step, bars, nat, sig: f.sig, ords: ms.flatMap((m, j) => m.ords.map(o => ({...o, lot: o.lot + 100 * j}))), lvs: f.lvs, dg: [], ctr: f.ctr, bd: f.bd, macd: mergeMacd(ms), kal: mergeKal(ms), sigs: uniq(ms.flatMap(m => m.sigs || []), q => q.kind + q.t_ms), lims: uniq(ms.flatMap(m => m.lims || []), q => [q.side, q.price, q.t_from_ms, q.t_to_ms].join())};
 }
 
 const uniq = <T,>(a: T[], key: (x: T) => string): T[] | null => { const seen = new Set<string>(), out: T[] = []; for (const x of a) { const k = key(x); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out.length ? out : null; };
