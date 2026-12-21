@@ -1522,6 +1522,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         dump_pos: false,
         marks_ms0: None,
         dump: false,
+        overlays: true,
     };
     let win = Win {
         coin: 1,
@@ -1674,6 +1675,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         timeout_s: None,
         dump_pos: false,
         dump_fills: true,
+        no_overlays: false,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
     let lot = |pos: u32, f: Fill| DumpLot {
@@ -1858,6 +1860,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         timeout_s: None,
         dump_pos: false,
         dump_fills: true,
+        no_overlays: false,
     };
     let mut cp = CpData::default();
     for (k, f) in out.iter().enumerate() {

@@ -1,0 +1,20 @@
+== H-J-p0
+cell 37: coins better with it in Oct+Nov (>=10 lots) 10 of 100; on them Oct+Nov cell 302 vs OFF -2591 (367 lots); Dec cell 335 vs OFF 1909 (105 lots), coins still better in Dec 0 of 4; mixed Dec book (cell on them, OFF on the rest) 2168 vs OFF Dec 3742
+cell 321: coins better with it in Oct+Nov (>=10 lots) 13 of 100; on them Oct+Nov cell 1492 vs OFF -1978 (580 lots); Dec cell 620 vs OFF 1883 (150 lots), coins still better in Dec 1 of 6; mixed Dec book (cell on them, OFF on the rest) 2479 vs OFF Dec 3742
+cell 362: coins better with it in Oct+Nov (>=10 lots) 15 of 100; on them Oct+Nov cell 1517 vs OFF -1840 (620 lots); Dec cell 847 vs OFF 1961 (153 lots), coins still better in Dec 1 of 7; mixed Dec book (cell on them, OFF on the rest) 2628 vs OFF Dec 3742
+cell 364: coins better with it in Oct+Nov (>=10 lots) 16 of 100; on them Oct+Nov cell 2172 vs OFF -1096 (904 lots); Dec cell 845 vs OFF 1961 (153 lots), coins still better in Dec 0 of 7; mixed Dec book (cell on them, OFF on the rest) 2609 vs OFF Dec 3725
+cell 381: coins better with it in Oct+Nov (>=10 lots) 21 of 100; on them Oct+Nov cell 5623 vs OFF 1433 (1276 lots); Dec cell 234 vs OFF 2218 (155 lots), coins still better in Dec 3 of 9; mixed Dec book (cell on them, OFF on the rest) 1883 vs OFF Dec 3868
+== H-H-p0
+cell 37: coins better with it in Oct+Nov (>=10 lots) 4 of 83; on them Oct+Nov cell 79 vs OFF -1048 (64 lots); Dec cell 15 vs OFF 126 (5 lots), coins still better in Dec 0 of 1; mixed Dec book (cell on them, OFF on the rest) 2046 vs OFF Dec 2157
+cell 321: coins better with it in Oct+Nov (>=10 lots) 5 of 83; on them Oct+Nov cell 343 vs OFF -850 (104 lots); Dec cell 110 vs OFF 227 (14 lots), coins still better in Dec 0 of 1; mixed Dec book (cell on them, OFF on the rest) 2039 vs OFF Dec 2157
+cell 362: coins better with it in Oct+Nov (>=10 lots) 5 of 83; on them Oct+Nov cell 332 vs OFF -767 (110 lots); Dec cell 122 vs OFF 227 (14 lots), coins still better in Dec 0 of 1; mixed Dec book (cell on them, OFF on the rest) 2051 vs OFF Dec 2157
+cell 364: coins better with it in Oct+Nov (>=10 lots) 10 of 83; on them Oct+Nov cell 827 vs OFF -372 (244 lots); Dec cell 523 vs OFF 1020 (46 lots), coins still better in Dec 1 of 4; mixed Dec book (cell on them, OFF on the rest) 1659 vs OFF Dec 2157
+cell 381: coins better with it in Oct+Nov (>=10 lots) 13 of 83; on them Oct+Nov cell 3413 vs OFF 2234 (500 lots); Dec cell 15 vs OFF 101 (29 lots), coins still better in Dec 3 of 6; mixed Dec book (cell on them, OFF on the rest) 2035 vs OFF Dec 2121
+== H-J-p500
+cell 37: coins better with it in Oct+Nov (>=10 lots) 9 of 98; on them Oct+Nov cell 386 vs OFF -2533 (472 lots); Dec cell 97 vs OFF 199 (54 lots), coins still better in Dec 1 of 3; mixed Dec book (cell on them, OFF on the rest) 4506 vs OFF Dec 4607
+cell 321: coins better with it in Oct+Nov (>=10 lots) 12 of 98; on them Oct+Nov cell 1149 vs OFF -2406 (640 lots); Dec cell 68 vs OFF 155 (68 lots), coins still better in Dec 2 of 4; mixed Dec book (cell on them, OFF on the rest) 4520 vs OFF Dec 4607
+cell 362: coins better with it in Oct+Nov (>=10 lots) 11 of 98; on them Oct+Nov cell 1476 vs OFF -2075 (632 lots); Dec cell 124 vs OFF 155 (68 lots), coins still better in Dec 2 of 4; mixed Dec book (cell on them, OFF on the rest) 4569 vs OFF Dec 4600
+cell 364: coins better with it in Oct+Nov (>=10 lots) 16 of 98; on them Oct+Nov cell 3142 vs OFF -708 (1063 lots); Dec cell 437 vs OFF 434 (85 lots), coins still better in Dec 2 of 5; mixed Dec book (cell on them, OFF on the rest) 4603 vs OFF Dec 4600
+cell 381: coins better with it in Oct+Nov (>=10 lots) 21 of 98; on them Oct+Nov cell 9404 vs OFF 4304 (2114 lots); Dec cell 295 vs OFF 575 (149 lots), coins still better in Dec 5 of 10; mixed Dec book (cell on them, OFF on the rest) 4212 vs OFF Dec 4492
+
+[exited with code 0]
