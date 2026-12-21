@@ -15,7 +15,7 @@ Owner words: «лин не может быть в выборке. это нет�
 | E without the day printed beside | `x_e_pt_pct`: per phase `eq_ret` on the dropped path, % of `D0`, then median | matches |
 | «above» needs X on both hosts, a tie for neither | `offstop_read.py` `label`: `x_side` == "cell" (or "ref") on both hosts | matches |
 
-Checks on the stored tables (measured here): acceptance (b), c0 `x_calmar` of the main set: OFF 6.5822 / 6.4083 (record 6.58 / 6.41), C2 best 7.2303 / 5.7076 (7.23 / 5.71), all within ±0.01. `x_side` recomputed from `x_calmar` over the 4 sets: 0 mismatches in 7 680 pairs; 0 `nan` in 1 184 cell rows. (a) and (c): `offstop.md` of the outside-day tables prints max |calmar − calmar_days| 0.0000 (nolyn, read), and the test asserts `x_calmar` = `calmar_days` for an outside day.
+Checks on the stored tables (measured here): acceptance (b), c0 `x_calmar` of the main set: OFF 6.5822 / 6.4083 (record 6.58 / 6.41), C2 best 7.2303 / 5.7076 (7.23 / 5.71), all within ±0.01. `x_side` recomputed from `x_calmar` over the 4 sets: 0 mismatches in 7 680 pairs; 0 `nan` in 1 184 cell rows. (a): in the four outside-day tables `x_calmar` = `calmar_days` in 1 184 of 1 184 rows (measured here); (c): the nolyn `offstop.md` prints max |calmar − calmar_days| 0.0000.
 
 Not blocking:
 - `offstop_tables_tests.rs:162-213`: no unit test asserts a finite `x_calmar`, `x_side` or `x_e_pt_pct` on a dropped day; acceptance (b) on real books covers the value.
