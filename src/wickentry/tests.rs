@@ -2355,6 +2355,176 @@ fn the_stop_window_restarts_at_every_fill_of_the_side() {
     );
 }
 
+/// TK-1125 run M-MACD, F3 (PS-1444): the stop (`ihs` + `sg`, the window restarted by every fill of the side) on a 15-rung geometric `lr` ladder (`--ln-wide`: more rungs than the stored list). Each fill of a rung restarts the
+/// position's window, so a lot's exit equals its own walk with the arming time = the last fill of the side during its life + the window (an oracle read from the fills the engine itself took); a stop print closes EVERY lot of the
+/// side that is open at it and armed with its level through the print (no armed lot survives a print through its own stop); the deep rungs (12 - 14) do fill, and the restart does move exits that the lot's own window leaves on the stop.
+#[test]
+fn the_stop_window_restarts_at_every_rung_of_a_fifteen_rung_geometric_ladder() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, Params};
+    use super::macd::MacdCfg;
+    use super::run::Extras;
+    use super::scan::next_armed;
+    use super::walk::{walk_centre_stop_at, StopCfg, StopRef, HOW_STOP};
+    let lad = Extras {
+        ls: 0.5,
+        lk: 1,
+        ln: 15,
+        lr: 1.2,
+        ..Extras::LIVE
+    }
+    .ladder();
+    assert_eq!(lad.len(), 15);
+    let (mut deep_fills, mut fills_n, mut stop_n, mut moved, mut multi, mut crowded, mut cases) =
+        (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    for seed in 0..10u64 {
+        let d = random_scan_data(500 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let x = 0.0004;
+        for (grace_ms, refr) in [
+            (3_000i64, StopRef::Wick),
+            (9_000, StopRef::Wick),
+            (3_000, StopRef::Fill),
+        ] {
+            let prm = Params {
+                share_min: 0.0,
+                r10: &d.r10,
+                r60: &d.r60,
+                cap_n: 0,
+                cap_mode: 1,
+                reentry: true,
+                lad: &lad,
+                macd: MacdCfg {
+                    stop: StopCfg {
+                        x,
+                        refr,
+                        grace_ms,
+                        restart: true,
+                    },
+                    ..MacdCfg::OFF
+                },
+            };
+            let mut led = Ledger::new();
+            let (mut pos, mut dr) = (Vec::new(), Drops::default());
+            gen_counted(&sc, i0, i1, &prm, &mut led, &mut pos, None, &mut dr);
+            // the stop level of a lot for a window that ends at `arm_t` (the oracle of the combos test): the fill's price, or the adverse extreme of the tape from the fill to the end of the window
+            let level = |f: &Fill, arm_t: i64| {
+                let mut r = f.p_in;
+                if refr == StopRef::Wick {
+                    for (&tk, &pk) in sc.t.iter().zip(sc.p).skip(f.ie) {
+                        if tk > arm_t {
+                            break;
+                        }
+                        if f.sd * (pk - r) < 0.0 {
+                            r = pk;
+                        }
+                    }
+                }
+                r * (1.0 - f.sd * x)
+            };
+            let walk = |f: &Fill, arm_t: i64| {
+                walk_centre_stop_at(
+                    sc.t,
+                    sc.p,
+                    f.ie,
+                    f.p_in,
+                    f.sd,
+                    sc.tick,
+                    sc.lat,
+                    sc.gx,
+                    sc.w0,
+                    f.level,
+                    f.target,
+                    level(f, arm_t),
+                    arm_t,
+                )
+                .unwrap()
+            };
+            let last_fill = |f: &Fill| {
+                pos.iter()
+                    .filter(|g| {
+                        g.sd.to_bits() == f.sd.to_bits() && g.t_in >= f.t_in && f.t_out > g.t_in
+                    })
+                    .map(|g| g.t_in)
+                    .max()
+                    .unwrap_or(f.t_in)
+            };
+            for f in &pos {
+                let arm_f = last_fill(f) + grace_ms;
+                let w = walk(f, arm_f);
+                assert!(
+                    (w.kx, w.how) == (f.kx, f.how)
+                        && w.net.to_bits() == f.net.to_bits()
+                        && w.xp.to_bits() == f.p_out.to_bits()
+                        && sc.t[f.kx] == f.t_out,
+                    "seed {seed} g {grace_ms} {refr:?} rung {} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    f.rung,
+                    f.ie,
+                    f.kx,
+                    f.how,
+                    f.net
+                );
+                let own = walk(f, f.t_in + grace_ms);
+                moved += usize::from((own.kx, own.how) != (f.kx, f.how));
+                // a lot opened while another lot of the side is open sits in a position of more than one lot
+                crowded += usize::from(pos.iter().any(|g| {
+                    g.sd.to_bits() == f.sd.to_bits()
+                        && g.ie != f.ie
+                        && g.t_in <= f.t_in
+                        && g.t_out > f.t_in
+                }));
+                fills_n += 1;
+                deep_fills += usize::from(f.rung >= 12);
+                if f.how != HOW_STOP {
+                    continue;
+                }
+                stop_n += 1;
+                // the stop print closes every other lot of the side that is open at it and armed with its level through the print; none survives it
+                let tk = sc.t[f.kx];
+                let mut closed_here = 0usize;
+                for g in pos
+                    .iter()
+                    .filter(|g| g.sd.to_bits() == f.sd.to_bits() && g.ie != f.ie)
+                {
+                    if g.t_in > tk || g.t_out < tk {
+                        continue;
+                    }
+                    let through = g.sd * (level(g, last_fill(g) + grace_ms) - sc.p[f.kx]) >= 0.0;
+                    let armed = tk >= last_fill(g) + grace_ms;
+                    if g.t_out == tk {
+                        closed_here += usize::from(g.how == HOW_STOP);
+                    } else {
+                        assert!(
+                            !(through && armed) || g.t_in == tk,
+                            "seed {seed} g {grace_ms} {refr:?}: lot rung {} ie {} survives the stop print of rung {} ie {}",
+                            g.rung,
+                            g.ie,
+                            f.rung,
+                            f.ie
+                        );
+                    }
+                }
+                multi += usize::from(closed_here > 0);
+            }
+            cases += 1;
+        }
+    }
+    assert!(
+        cases == 30
+            && deep_fills > 20
+            && fills_n > 800
+            && stop_n > 50
+            && moved > 5
+            && multi > 5
+            && crowded > 200,
+        "{cases} {deep_fills} {fills_n} {stop_n} {moved} {multi} {crowded}"
+    );
+}
+
 #[test]
 fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
     use super::engine::{gen, gen_with, Params, WalkMemo};
