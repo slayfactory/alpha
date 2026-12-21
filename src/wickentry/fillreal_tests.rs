@@ -351,7 +351,6 @@ fn row(
         part_ok: [part.1; NW],
         fp_in: fp.0,
         fp_out: fp.1,
-        share_ok: [fill_share(part.1); NW],
         share_mk: [fill_share(part.0); NW],
         read: true,
     }
@@ -448,13 +447,13 @@ fn the_scaled_net_and_the_end_of_tape_mark_per_book_and_coin() {
     // by the maker fills: 100 x 0.5 + (-40) x 1 + (-103) x 0
     assert!(close(c.net_scaled_mk[1], 10.0), "{}", c.net_scaled_mk[1]);
     assert!(close(c.net_scaled_mk[2], 10.0));
-    assert!(close(c.net_scaled[1], 10.0));
     assert_eq!(c.n_mark, 1);
     assert!(close(c.net_mark, -103.0));
-    // by the fills with a valid print a taker exit also limits the lot: Y's 8 x the market there is 1 / 8 of the lot
     let y = coin_row("off", "Y", &[3], &lots, &rows);
     assert!(close(y.net_scaled_mk[1], 7.0));
-    assert!(close(y.net_scaled[1], 7.0 / 8.0));
+    // a taker exit is not scaled: its lot keeps the whole net by the maker fills; its depth is in `n_over100_ok`
+    assert_eq!(y.n_over100_ok[1], 1);
+    assert_eq!(y.n_over100_mk[1], 0);
     assert_eq!(y.n_mark, 0);
     // the lots over 100 % and their net: by all fills 2 (100 and -103), by the maker fills the same two
     assert_eq!(c.n_over100[1], 2);

@@ -24,7 +24,8 @@
 //! has its depth at that price unmeasured, not counted as 0 there).
 //!
 //! The fillable share of a lot (a MODEL, our reading): `min(1, 1 / participation)` of the lot's larger participation (the market $ at our side and price covers `ours / participation` of the group's orders at that price; the queue ahead is ignored; linear in the share);
-//! the lot's net $ × that share beside the measured net. Two versions: by the maker fills alone (the entry and a maker exit: the hard part) and by the fills whose print could trade (`part_valid`). Parts by calendar month of the entry (`months.tsv`): counts and sums, no averages.
+//! the lot's net $ × that share beside the measured net, by the MAKER fills alone (the entry and a maker exit: a part-filled resting order is a smaller position, linear). A taker exit is not scaled: one that cannot fill in full walks the book to worse prices, it
+//! does not skip the loss, so a scaled stop would hide losses. Parts by calendar month of the entry (`months.tsv`): counts and sums, no averages.
 //!
 //! The direction of every bias left (stated, none removed): the queue ahead of our resting order is not counted (a real participation is larger: towards the owner); our own price impact on the next prints is not counted (towards the owner); a taker's depth is counted at
 //! our price or better only (a real taker also takes worse levels, so its participation is overstated: towards the owner), while a taker exit whose fill print is `other` is priced better than a real fill by the spread (towards the book, in $; the depth at the real price is unmeasured);
@@ -537,8 +538,7 @@ pub struct Row {
     /// the class of the print that filled the entry / the exit (`None`: an unread window, or a netted exit)
     pub fp_in: Option<FillPrint>,
     pub fp_out: Option<FillPrint>,
-    /// the fillable share of the lot per window (a model): `fill_share` of `part_ok` / of `part_mk`
-    pub share_ok: [f64; NW],
+    /// the fillable share of the lot per window (a model, by the maker fills alone): `fill_share` of `part_mk`
     pub share_mk: [f64; NW],
     pub read: bool,
 }
@@ -564,7 +564,6 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
             part_ok: nan,
             fp_in: None,
             fp_out: None,
-            share_ok: [1.0; NW],
             share_mk: [1.0; NW],
             read: true,
         })
@@ -612,13 +611,7 @@ fn rows_of(lots: &[Lot], evs: &[Ev], mk: &[EvMkt], ours_v: &[[f64; NW]]) -> Vec<
             *q = if mk_out { a.max(b) } else { a };
             *o = if ok_out { a.max(b) } else { a };
         }
-        for ((s, sm), (&p, &q)) in r
-            .share_ok
-            .iter_mut()
-            .zip(r.share_mk.iter_mut())
-            .zip(r.part_ok.iter().zip(&r.part_mk))
-        {
-            *s = fill_share(p);
+        for (sm, &q) in r.share_mk.iter_mut().zip(&r.part_mk) {
             *sm = fill_share(q);
         }
     }
@@ -670,8 +663,7 @@ pub struct CoinRow {
     /// the lots over 100 % by the fills whose print could trade (`part_ok`) and their net $
     pub n_over100_ok: [usize; NW],
     pub net_over100_ok: [f64; NW],
-    /// the net $ scaled to the fillable share, per window (a MODEL, our reading: each lot's net × its share; the measured `net` beside it): by the fills whose print could trade / by the maker fills alone
-    pub net_scaled: [f64; NW],
+    /// the net $ scaled to the fillable share, per window (a MODEL, our reading: each lot's net × its share by the maker fills alone; the measured `net` beside it)
     pub net_scaled_mk: [f64; NW],
     /// the lots closed by the end of the tape (`how` 3): a mark at the last print, not a fill; their count and net $
     pub n_mark: usize,
@@ -701,7 +693,6 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
     let mut n_over100 = [0usize; NW];
     let mut net_over100_mk = [0.0; NW];
     let mut n_over100_mk = [0usize; NW];
-    let mut net_scaled = [0.0; NW];
     let mut net_scaled_mk = [0.0; NW];
     let mut net_over100_ok = [0.0; NW];
     let mut n_over100_ok = [0usize; NW];
@@ -751,9 +742,6 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
                     *x += 1;
                 }
             }
-            if let Some(x) = net_scaled.get_mut(w) {
-                *x += l.net_usd * at(&r.share_ok, w);
-            }
             if let Some(x) = net_scaled_mk.get_mut(w) {
                 *x += l.net_usd * at(&r.share_mk, w);
             }
@@ -776,7 +764,6 @@ pub fn coin_row(book: &str, coin: &str, idx: &[usize], lots: &[Lot], rows: &[Row
         net_over100_mk,
         n_over100_ok,
         net_over100_ok,
-        net_scaled,
         net_scaled_mk,
         n_mark: marks.len(),
         net_mark: marks.iter().sum(),
@@ -837,7 +824,7 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
     }
     s.push_str("\tpart_in_fill_med\tpart_out_fill_med\tmkt_in_fill_med_usd\tmkt_out_fill_med_usd\tall_in_1m_med_usd\tunread_lots");
     for (w, _, _) in WIN {
-        let _ = write!(s, "\tnet_scaled_{w}\tnet_scaled_maker_{w}");
+        let _ = write!(s, "\tnet_scaled_maker_{w}");
     }
     s.push_str("\tn_end_of_tape_mark\tnet_end_of_tape_mark");
     for (w, _, _) in WIN {
@@ -882,12 +869,7 @@ fn coins_tsv(cr: &[CoinRow]) -> String {
             r.unread
         );
         for w in 0..NW {
-            let _ = write!(
-                s,
-                "\t{}\t{}",
-                fnum(at(&r.net_scaled, w)),
-                fnum(at(&r.net_scaled_mk, w))
-            );
+            let _ = write!(s, "\t{}", fnum(at(&r.net_scaled_mk, w)));
         }
         let _ = write!(s, "\t{}\t{}", r.n_mark, fnum(r.net_mark));
         for w in 0..NW {
@@ -1036,7 +1018,7 @@ fn months_tsv(mr: &[MonthRow]) -> String {
     for (w, _, _) in WIN.iter().skip(1) {
         let _ = write!(
             s,
-            "\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_valid_{w}\tnet_gt100_valid_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}\tnet_scaled_valid_{w}\tnet_scaled_maker_{w}"
+            "\tn_gt100_{w}\tnet_gt100_{w}\tn_gt100_valid_{w}\tnet_gt100_valid_{w}\tn_gt100_maker_{w}\tnet_gt100_maker_{w}\tnet_scaled_maker_{w}"
         );
     }
     s.push('\n');
@@ -1056,14 +1038,13 @@ fn months_tsv(mr: &[MonthRow]) -> String {
         for w in 1..NW {
             let _ = write!(
                 s,
-                "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.n_over100.get(w).copied().unwrap_or(0),
                 fnum(at(&r.net_over100, w)),
                 r.n_over100_ok.get(w).copied().unwrap_or(0),
                 fnum(at(&r.net_over100_ok, w)),
                 r.n_over100_mk.get(w).copied().unwrap_or(0),
                 fnum(at(&r.net_over100_mk, w)),
-                fnum(at(&r.net_scaled, w)),
                 fnum(at(&r.net_scaled_mk, w))
             );
         }
@@ -1089,7 +1070,7 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
         }
     }
     s.push_str("\tfp_in\tfp_out");
-    for k in ["share_valid", "share_maker"] {
+    for k in ["share_maker"] {
         for (w, _, _) in WIN {
             let _ = write!(s, "\t{k}_{w}");
         }
@@ -1140,7 +1121,7 @@ fn lots_tsv(lots: &[Lot], rows: &[Row]) -> String {
             }
         }
         let _ = write!(s, "\t{}\t{}", fp_name(r.fp_in), fp_name(r.fp_out));
-        for v in [&r.share_ok, &r.share_mk] {
+        for v in [&r.share_mk] {
             for x in v {
                 let _ = write!(s, "\t{}", fnum(*x));
             }
@@ -1329,6 +1310,8 @@ fn pct(x: f64) -> String {
 fn usd(x: f64) -> String {
     if x.is_nan() {
         "–".to_string()
+    } else if x.abs() < 0.5 {
+        "0".to_string()
     } else {
         format!("{x:.0}")
     }
@@ -1482,7 +1465,7 @@ fn tables_md(t: &Tables) -> String {
             }
         }
     }
-    s.push_str("\n## Parts by calendar month of the entry (UTC): counts and sums, no averages; `maker` = by the maker fills alone; scaled = the net × the fillable share (model; maker fills; the valid-print variant: `months.tsv`)\n\n| book | coin | month | lots | net $ | marks (`how` 3): lots | net $ | fill s > 100 % maker: lots | their net $ | scaled net, fill s (model) | 1m > 100 % maker: lots | their net $ | scaled net, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("\n## Parts by calendar month of the entry (UTC): counts and sums, no averages; `maker` = by the maker fills alone; scaled = the net × the fillable share (model, maker fills alone)\n\n| book | coin | month | lots | net $ | marks (`how` 3): lots | net $ | fill s > 100 % maker: lots | their net $ | scaled net, fill s (model) | 1m > 100 % maker: lots | their net $ | scaled net, 1m (model) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for m in mo {
         let r = &m.row;
         let _ = writeln!(
