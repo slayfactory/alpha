@@ -15,7 +15,10 @@ T="${TEMP:-/tmp}"; command -v cygpath >/dev/null && T="$(cygpath -u "$T")"
 ARC="$T/p42-build-$$.tgz"; ARCR=$RB/in/p42-$$.tgz; CMDF=$RB/in/p42cmd-$$.sh
 RSH=tools/srv-build-run.sh; RUNR=$RB/run-srv.$(md5sum < "$RSH" | cut -c1-8).sh
 HELPER=
-git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf "$ARC"
+# TK-1057 (measured 21.12): the whole tree is 250 MB, 12.5 k files, 27 s to pack + the upload; a `build` needs only the build inputs (2.7 MB, 0.7 s) — the same list as the cache key
+# (tools/rbuild-cache.sh RB_CACHE_INPUTS; tools/tests/test_rbuild_cache.py guards that nothing outside src/ is included). test / all / full keep the whole tree.
+if [ "$MODE" = build ]; then ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src); else ARCLIST=(.); fi
+git ls-files -z --cached --others --exclude-standard -- "${ARCLIST[@]}" | tar --force-local --null -T - -czf "$ARC"
 ssh "${K[@]}" "$H" "mkdir -p $RB/in && { [ -s $RUNR ] || { cat > $RUNR.$$ && mv $RUNR.$$ $RUNR; }; }" < "$RSH"
 scp -q "${K[@]}" "$ARC" "$H:$ARCR"; rm -f "$ARC"
 case "$MODE" in

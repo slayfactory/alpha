@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../../.."
 T="${TEMP:-/tmp}"; command -v cygpath >/dev/null && T="$(cygpath -u "$T")"
 ARC="$T/tk1057-probe-$$.tgz"; ARCR=$RB/in/tk1057-probe-$$.tgz; CMDF=$RB/in/tk1057-probe-cmd-$$.sh
 RSH=tools/srv-build-run.sh; RUNR=$RB/run-srv.$(md5sum < "$RSH" | cut -c1-8).sh
-git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf "$ARC"
+git ls-files -z --cached --others --exclude-standard -- Cargo.toml Cargo.lock rust-toolchain.toml build.rs .cargo src | tar --force-local --null -T - -czf "$ARC"   # the build inputs only (2.7 MB)
 ssh "${K[@]}" "$H" "mkdir -p $RB/in && { [ -s $RUNR ] || { cat > $RUNR.$$ && mv $RUNR.$$ $RUNR; }; }" < "$RSH"
 scp -q "${K[@]}" "$ARC" "$H:$ARCR"; rm -f "$ARC"
 ssh "${K[@]}" "$H" "cat > $CMDF" <<'EOS'

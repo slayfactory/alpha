@@ -203,6 +203,88 @@ def test_put_refuses_a_missing_or_empty_file(box):
     assert box.sh(f"rb_cache_path {k}").returncode == 1
 
 
+# ---- the generated command files, run locally with a fake ssh / cargo / rustc ---------------------------------------------------
+
+# BASH_ENV file: shell functions beat PATH (Git Bash puts /usr/bin first, so a fake `ssh` file on PATH would lose to the real one).
+# It keeps the command file that a client (tools/p42/build-srv.sh, tools/vps-check.sh) sends to the runner; every other ssh / scp call is a no-op.
+FAKE_SSH = """ssh() { case "$*" in *"cat > "*/in/*cmd*) cat > "$FAKE_OUT" ;; *) cat > /dev/null ;; esac; return 0; }
+scp() { return 0; }
+"""
+FAKE_CARGO = """#!/bin/bash
+echo "$*" >> "$FAKE_CARGO_LOG"
+[ -n "$FAKE_CARGO_FAIL" ] && { echo "error: boom"; exit 101; }
+bin=alpha; t=
+while [ $# -gt 0 ]; do [ "$1" = --bin ] && bin=$2; [ "$1" = --target-dir ] && t=$2; shift; done
+mkdir -p "$t/release" && echo "binary built $(date +%s%N) $RANDOM" > "$t/release/$bin"
+"""
+
+
+def gen_cmd(box, which, bin_out):
+    """Runs the real client script with a fake ssh and returns the command file it would have sent to the runner."""
+    fake = box.root / "fakebin"
+    fake.mkdir(exist_ok=True)
+    (fake / "cargo").write_text(FAKE_CARGO, newline="\n")
+    (fake / "cargo").chmod(0o755)
+    (fake / "ssh.env").write_text(FAKE_SSH, newline="\n")
+    out = box.root / f"cmd-{which}.sh"
+    env = dict(os.environ, FAKE_OUT=out.as_posix(), BASH_ENV=(fake / "ssh.env").as_posix(), BIN_NAME="alpha-wickentry", BIN_OUT=bin_out.as_posix())
+    if which == "build":
+        args = ["tools/p42/build-srv.sh", bin_out.as_posix(), "build"]
+    else:
+        env["CHECK_HOST"] = "srv"
+        args = ["tools/vps-check.sh", ".", "binrel"]
+    r = subprocess.run([BASH, *args], cwd=REPO, env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and out.exists(), r.stdout[-1500:] + r.stderr[-1500:]
+    return out
+
+
+def run_cmd(box, cmd, **extra):
+    env = {**os.environ, "SLOT_TGT": (box.root / "slot").as_posix(), "JOBS": "2", "FAKE_CARGO_LOG": (box.root / "cargo.log").as_posix(), "FAKE_CARGO_FAIL": "",
+           "PATH": str(box.root / "fakebin") + os.pathsep + str(box.shim) + os.pathsep + os.environ.get("PATH", ""), "RB_CACHE_DIR": box.cache.as_posix(), "CC": "cc"}
+    env.update(extra)
+    return subprocess.run([BASH, cmd.as_posix()], cwd=box.tree, env=env, capture_output=True, text=True)
+
+
+def cargo_calls(box):
+    log = box.root / "cargo.log"
+    return log.read_text().count("--release") if log.exists() else 0
+
+
+@needs_bash
+@pytest.mark.parametrize("which", ["build", "binrel"])
+def test_generated_command_file_probe_miss_build_store_probe_hit(box, which):
+    """The command file of each entry: probe on an empty cache = rc 99 and no compiler; a normal run builds once and stores; the next probe = rc 0, `cache hit`, same bytes, no compiler."""
+    cmd = gen_cmd(box, which, box.root / "out" / "alpha-wickentry")
+    assert "\n# rbuild-cache-probe\n" in cmd.read_text(encoding="utf-8")           # the line the runner greps (tools/srv-build-run.sh)
+    r = run_cmd(box, cmd, RBUILD_CACHE_PROBE="1")
+    assert r.returncode == 99 and cargo_calls(box) == 0, r.stdout + r.stderr          # a miss in the probe
+    r = run_cmd(box, cmd)
+    assert cargo_calls(box) == 1 and "cache store" in r.stderr + r.stdout, r.stdout + r.stderr
+    built = list((box.root / "out").glob("alpha-wickentry.*")) or list((box.root / "out").glob("alpha-wickentry"))
+    assert len(built) >= 1 and len(list(box.cache.glob("*.md5"))) == 1
+    first = sorted(p.read_bytes() for p in built)
+    r = run_cmd(box, cmd, RBUILD_CACHE_PROBE="1")
+    assert r.returncode == 0 and "cache hit" in r.stderr + r.stdout and cargo_calls(box) == 1, r.stdout + r.stderr
+    assert sorted(p.read_bytes() for p in (list((box.root / "out").glob("alpha-wickentry.*")) or list((box.root / "out").glob("alpha-wickentry")))) == first   # the cached bytes
+    # a docs-only change is still a hit; new code (src changed) is a miss again
+    box.write("docs/a.md", "docs changed\n")
+    assert run_cmd(box, cmd, RBUILD_CACHE_PROBE="1").returncode == 0
+    box.write("src/main.rs", 'fn main() { println!("x"); }\n')
+    assert run_cmd(box, cmd, RBUILD_CACHE_PROBE="1").returncode == 99
+    run_cmd(box, cmd)
+    assert cargo_calls(box) == 2 and len(list(box.cache.glob("*.md5"))) == 2
+
+
+@needs_bash
+@pytest.mark.parametrize("which", ["build", "binrel"])
+def test_failed_compile_stores_nothing(box, which):
+    cmd = gen_cmd(box, which, box.root / "out" / "alpha-wickentry")
+    r = run_cmd(box, cmd, FAKE_CARGO_FAIL="1")
+    assert r.returncode != 0, r.stdout + r.stderr
+    assert not box.cache.exists() or not list(box.cache.iterdir())
+    assert not (box.root / "out").exists() or not list((box.root / "out").iterdir())
+
+
 # ---- the guard: the key's input list is the whole input of a `--bin` build -------------------------------------------------
 
 SRC = REPO / "src"

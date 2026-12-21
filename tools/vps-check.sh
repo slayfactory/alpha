@@ -96,7 +96,9 @@ if [ "$CHECK_HOST" = vps ]; then
   FREE=$(ssh "${KEY[@]}" "$HOST" "df --output=avail -BG /opt/alpha-compute | tail -1 | tr -dc 0-9")
   [ "${FREE:-0}" -ge "${VPS_MIN_GB:-12}" ] || { echo "vps: свободно ${FREE:-?}G < ${VPS_MIN_GB:-12}G (сторож места: свободно − пик сборки < 10G, В-232) — сборку не ставим"; exit 76; }
 fi
-git ls-files -z --cached --others --exclude-standard | tar --force-local --null -T - -czf "$ARC"
+# TK-1057 (measured 21.12): the whole tree is 250 MB / 27 s to pack + the upload (96 s end to end for a cache hit); binrel on srv needs only the build inputs (2.7 MB) — the list of tools/rbuild-cache.sh
+ARCLIST=(.); { [ "$WHAT" = binrel ] && [ "$CHECK_HOST" = srv ]; } && ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src)
+git ls-files -z --cached --others --exclude-standard -- "${ARCLIST[@]}" | tar --force-local --null -T - -czf "$ARC"
 ssh "${KEY[@]}" "$HOST" "mkdir -p $(dirname "$ARCR")"
 scp -q "${KEY[@]}" "$ARC" "$HOST:$ARCR"
 rm -f "$ARC"
