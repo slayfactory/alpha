@@ -65,6 +65,8 @@ fn the_cell_is_paired_with_off_by_the_key_and_split_by_offs_outcome() {
     assert_eq!((c[16], c[17], c[18]), (4.0, 4.0, 6.0));
     // OFF's whole book, paired or not
     assert_eq!((c[19], c[21]), (2.0, 2.0));
+    // the cell's whole book 3 - 1 - 5 + 7 = 4 against OFF's 10 - 4 + 6 - 2 = 10
+    assert!((c[23] - 4.0).abs() < 1e-12 && (c[24] + 6.0).abs() < 1e-12);
 }
 
 #[test]

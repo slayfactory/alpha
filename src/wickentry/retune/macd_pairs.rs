@@ -5,7 +5,8 @@
 //! * the lots paired, their share of OFF's lots, the cell's $ and OFF's $ on them, the difference, the lots on which the cell is above OFF, the ceiling «the better of the two per lot» (an oracle, not a rule);
 //! * the same split by OFF's outcome on the lot: OFF's winners (net ≥ 0) and OFF's losers (net < 0) — their count, OFF's $, the cell's $ on them and the difference (the loss the early exit cuts, the win it gives up);
 //! * the hold of the cell's lots on the paired ones (mean, median, the 90th percentile, seconds);
-//! * OFF's whole book of the pass: winners and losers over ALL of its lots (paired or not), counts and $.
+//! * OFF's whole book of the pass: winners and losers over ALL of its lots (paired or not), counts and $;
+//! * the cell's whole book (the sum of all of its lots' $, paired or not) and its difference from OFF's book of the same pass.
 //!
 //! Nothing here reads a rule or a verdict: counts and sums only; the text is the formatter's and the critic's.
 
@@ -15,12 +16,12 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 /// The columns after `id` and `phase` of `pairs-<host>.tsv`.
-pub const PAIR_HEAD: &str = "id\tphase\tlots\tpaired_n\tpaired_pct_of_off\tcell_net\toff_net\tdiff\tbetter_n\tbest_of_two_net\twin_n\twin_off\twin_cell\twin_diff\tlos_n\tlos_off\tlos_cell\tlos_diff\thold_mean_s\thold_med_s\thold_p90_s\toff_win_n_all\toff_win_net_all\toff_los_n_all\toff_los_net_all";
+pub const PAIR_HEAD: &str = "id\tphase\tlots\tpaired_n\tpaired_pct_of_off\tcell_net\toff_net\tdiff\tbetter_n\tbest_of_two_net\twin_n\twin_off\twin_cell\twin_diff\tlos_n\tlos_off\tlos_cell\tlos_diff\thold_mean_s\thold_med_s\thold_p90_s\toff_win_n_all\toff_win_net_all\toff_los_n_all\toff_los_net_all\tbook_net\tbook_diff";
 /// The number of value columns.
-const NP: usize = 23;
+const NP: usize = 25;
 /// Decimals of each value column (counts 1, $ 2, seconds 2, percent 2).
 const DEC: [usize; NP] = [
-    1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2,
+    1, 1, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2,
 ];
 
 /// OFF's lots of one pass: the map by key, and the winners / losers of the whole book.
@@ -34,6 +35,8 @@ pub struct OffBook {
     pub los_n: f64,
     pub los_net: f64,
     pub dup: f64,
+    /// the sum of every OFF lot's $ (the OFF book of the pass)
+    pub book_net: f64,
 }
 
 impl OffBook {
@@ -44,6 +47,7 @@ impl OffBook {
         let mut dups: HashSet<Key> = HashSet::new();
         for l in lots {
             b.n += 1.0;
+            b.book_net += l.net;
             if l.net < 0.0 {
                 b.los_n += 1.0;
                 b.los_net += l.net;
@@ -67,6 +71,8 @@ impl OffBook {
 #[derive(Clone, Debug, Default)]
 pub struct PairStats {
     pub lots: f64,
+    /// the sum of every lot's $ of the cell (its whole book, paired or not)
+    pub book_net: f64,
     pub paired_n: f64,
     pub cell_net: f64,
     pub off_net: f64,
@@ -88,6 +94,7 @@ pub fn pair_stats(lots: &[Lot], ob: &OffBook) -> PairStats {
     let mut s = PairStats::default();
     for l in lots {
         s.lots += 1.0;
+        s.book_net += l.net;
         let Some(&o) = ob.map.get(&l.key) else {
             continue;
         };
@@ -148,6 +155,8 @@ impl PairStats {
             ob.win_net,
             ob.los_n,
             ob.los_net,
+            self.book_net,
+            self.book_net - ob.book_net,
         ]
     }
 }
