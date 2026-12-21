@@ -16,7 +16,7 @@
 //! The drawdown axis D (TK-1125 sabotage audit F1 / F2, owner: «в процентах, просадке и перехаях речь тут»): B1 is a ratio and a paired band of a ratio whose denominator is OFF's single drawdown episode is empty of power (a day is absent from a
 //! path with p = 0.35, and the path has no episode). D reads the two parts on the same resampled days, without a ratio: per draw the median over the phases of `dd_usd(cell) - dd_usd(ref)`; **the share of draws in which the cell's drawdown
 //! is lower** (`*_dd_lower_pct`), the 5 % - 95 % ends of that difference, **the return at the reference's max drawdown** (the fixed lot scaled until the drawdowns are equal, `ret x dd_ref / dd`) minus the reference's return (the same
-//! draws, % of the account), and **the return per max drawdown without the book's own single worst day** (`*_cal_xw`, the cell and the reference). D is «lower» when the share is at least 95 %, «higher» at 5 % or less. The label:
+//! draws, % of the account), and **the return per max drawdown without the book's own single worst day** (`*_cal_xw`, the cell and the reference). D is «lower» when the share of draws with a lower drawdown is at least 95 %, «higher» when the share with a higher one is (an equal drawdown is neither). The label:
 //! a row the rule above calls «not» whose drawdown is lower (D «lower») on this host and on the other one, with a positive median return, is **dd-lower** (the $ axis alone cannot call a smaller drawdown «not better»); every other label is the rule's.
 
 use super::risk::{compose, dd_episode_days, ret_at_dd, without_worst_day, DayRow};
@@ -654,6 +654,8 @@ struct DdBand {
     lo: f64,
     hi: f64,
     lower: f64,
+    /// the share of draws in which the cell's drawdown is higher (an equal drawdown is neither)
+    higher: f64,
     eq_lo: f64,
     eq_hi: f64,
 }
@@ -663,6 +665,7 @@ fn dd_band(boot: &[Vec<Draw>], c: usize, r: usize, d0: f64) -> DdBand {
         lo: f64::NAN,
         hi: f64::NAN,
         lower: f64::NAN,
+        higher: f64::NAN,
         eq_lo: f64::NAN,
         eq_hi: f64::NAN,
     };
@@ -686,19 +689,23 @@ fn dd_band(boot: &[Vec<Draw>], c: usize, r: usize, d0: f64) -> DdBand {
     if dd.is_empty() {
         return none;
     }
-    let lower = f64_from_usize(dd.iter().filter(|&&v| v < -EPS).count()) / f64_from_usize(dd.len());
+    let share = |hit: &dyn Fn(f64) -> bool| {
+        f64_from_usize(dd.iter().filter(|&&v| hit(v)).count()) / f64_from_usize(dd.len())
+    };
+    let (lower, higher) = (share(&|v| v < -EPS), share(&|v| v > EPS));
     let (lo, hi) = ends(dd);
     let (eq_lo, eq_hi) = ends(eq);
     DdBand {
         lo,
         hi,
         lower,
+        higher,
         eq_lo,
         eq_hi,
     }
 }
 
-/// The drawdown axis against one reference: the cell's drawdown is lower in at least `DD_SHARE` of the paired draws, higher in at most `1 - DD_SHARE`, or neither.
+/// The drawdown axis against one reference: the cell's drawdown is lower in at least `DD_SHARE` of the paired draws, higher in at least `DD_SHARE`, or neither (equal books are neither).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DdV {
     Lower,
@@ -707,10 +714,11 @@ enum DdV {
 }
 
 impl DdV {
-    fn of(share: f64) -> DdV {
-        if share >= DD_SHARE {
+    /// From the shares of draws with a lower and with a higher drawdown: an equal drawdown counts for neither.
+    fn of(lower: f64, higher: f64) -> DdV {
+        if lower >= DD_SHARE {
             DdV::Lower
-        } else if share <= 1.0 - DD_SHARE {
+        } else if higher >= DD_SHARE {
             DdV::Higher
         } else {
             DdV::Tie
@@ -835,7 +843,7 @@ fn axes(h: &Host, mc: &Rec, mr: &Rec, (c, r): (usize, usize), boot: &[Vec<Draw>]
         months_ok,
         ok: axes_ok(mc, mr),
         ph,
-        dd: DdV::of(ddb.lower),
+        dd: DdV::of(ddb.lower, ddb.higher),
         ddb,
         eq_pct: ret_at_dd(sc(mc, "ret_pct"), sc(mc, "dd_usd"), sc(mr, "dd_usd")),
         ref_pct: sc(mr, "ret_pct"),

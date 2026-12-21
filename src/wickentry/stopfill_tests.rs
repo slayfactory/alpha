@@ -120,6 +120,58 @@ fn filled(f: &Fx, q: &Pos, tf: TakerFill) -> Option<Exit> {
     )
 }
 
+/// FNV-1a over the exits of the stored walks (the print-by-print one and the second-skipping one) of three sweeps of the tape: the entry, the exit print, `how`, the exit price, the net, the excursions - bit for bit.
+fn fingerprint(f: &Fx) -> u64 {
+    let sa = second_arrays(&f.t, &f.p, f.w0, LAT, f.ns);
+    let sec = SecIdx {
+        send: &sa.send,
+        smin: &sa.smin,
+        smax: &sa.smax,
+    };
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut put = |x: u64| {
+        for b in x.to_le_bytes() {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    for seed in [41u64, 43, 47] {
+        for q in sweep(f, seed) {
+            let a = plain(f, &q);
+            let b = walk_centre_stop_secs_at(
+                &f.t, &f.p, q.ie, q.ep, q.sd, TICK, LAT, &f.gc, f.w0, q.ep, q.tgt, q.stop, q.arm_t,
+                sec,
+            );
+            for x in [a, b] {
+                put(u64::try_from(q.ie).unwrap_or(0));
+                match x {
+                    Some(x) => {
+                        put(u64::try_from(x.kx).unwrap_or(0));
+                        put(u64::from(x.how));
+                        for v in [x.xp, x.net, x.mfe, x.mae] {
+                            put(v.to_bits());
+                        }
+                    }
+                    None => put(u64::MAX),
+                }
+            }
+        }
+    }
+    h
+}
+
+/// The stored walk, as the OLD code (before `TakerFill`, the tree of 9f75f1125) produced it on the same three sweeps: its fingerprint, computed there and written here. The current functions must give exactly it.
+const OLD_WALK_FINGERPRINT: u64 = 0xfcb3499a6636e2c5;
+
+#[test]
+fn the_walks_equal_the_fingerprint_of_the_old_code() {
+    assert_eq!(
+        format!("{:016x}", fingerprint(&fx())),
+        format!("{OLD_WALK_FINGERPRINT:016x}"),
+        "FAILED the stored walk moved"
+    );
+}
+
 /// `ml` -1 and `mt` 0 (the defaults) and `ml` 0 are the stored walk bit for bit, through the print-by-print walk and the second-skipping one; a stop exit's trigger is its own print.
 #[test]
 fn the_default_taker_cost_is_the_stored_walk_bit_for_bit() {

@@ -223,19 +223,32 @@ fn the_drawdown_axis_reads_the_paired_draws_and_the_label_keeps_a_lower_drawdown
         (b.eq_lo - 1.0).abs() < 1e-12 && (b.eq_hi - 1.0).abs() < 1e-12,
         "{b:?}"
     );
-    assert_eq!(DdV::of(b.lower), DdV::Lower);
+    assert_eq!(DdV::of(b.lower, b.higher), DdV::Lower);
     // the other way round: the cell's drawdown is higher in every draw
     let b = dd_band(&boot, 1, 0, 10_000.0);
-    assert_eq!((b.lower, DdV::of(b.lower)), (0.0, DdV::Higher));
+    assert_eq!(
+        (b.lower, b.higher, DdV::of(b.lower, b.higher)),
+        (0.0, 1.0, DdV::Higher)
+    );
     // half of the draws lower, half higher: neither
     let mixed: Vec<Draw> = (0..100)
         .map(|i| draw(100.0, if i % 2 == 0 { 40.0 } else { 160.0 }))
         .collect();
     let b = dd_band(&[mixed, vec![draw(200.0, 100.0); 100]], 0, 1, 10_000.0);
-    assert_eq!((b.lower, DdV::of(b.lower)), (0.5, DdV::Tie));
-    assert_eq!(DdV::of(0.95), DdV::Lower);
-    assert_eq!(DdV::of(0.05), DdV::Higher);
-    assert_eq!(DdV::of(f64::NAN), DdV::Tie);
+    assert_eq!((b.lower, DdV::of(b.lower, b.higher)), (0.5, DdV::Tie));
+    assert_eq!(DdV::of(0.95, 0.0), DdV::Lower);
+    assert_eq!(DdV::of(0.0, 0.95), DdV::Higher);
+    assert_eq!(DdV::of(0.05, 0.05), DdV::Tie);
+    assert_eq!(DdV::of(f64::NAN, f64::NAN), DdV::Tie);
+    // two equal books: the drawdown is neither lower nor higher in any draw, so the verdict is neither (and no label can come of it)
+    let same = vec![vec![draw(100.0, 50.0); 100], vec![draw(100.0, 50.0); 100]];
+    let b = dd_band(&same, 0, 1, 10_000.0);
+    assert_eq!((b.lower, b.higher), (0.0, 0.0));
+    assert_eq!(DdV::of(b.lower, b.higher), DdV::Tie);
+    assert_eq!(
+        label_dd("not", DdV::of(b.lower, b.higher), true, 1.0),
+        "not"
+    );
     assert_eq!(DdV::Lower.word(), "lower");
     // the label: the $ band says «not», the drawdown is lower on this host and the other one, the return is positive: dd-lower; any one missing: the rule's label
     assert_eq!(label_dd("not", DdV::Lower, true, 1.0), "dd-lower");
