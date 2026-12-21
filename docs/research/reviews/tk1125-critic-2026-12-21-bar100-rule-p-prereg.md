@@ -4,6 +4,12 @@ Object: PS-1455 (registered 21.12 17:24 +04:00, before any bar100 pass), decisio
 
 **Verdict: FIX (F1 – F4 below; F1 is text plus a label fix, F2 – F4 are text and two printed counters), then the run may start.** Rule P matches the owner's words, there is no look-ahead in the decision path, and the cell set and the counts are right (19 × 3 = 57 rows a pass, × 8 = 456, × 2 = 912; 36 + 6 = 42 new cells a host). The weak part is the trend-break reading that answers the owner's doubt about 0.1 s. As written, its «holds the trend» outcome is close to unreachable at 0.1 s by construction (F1). It also cannot tell a noisy price break from an EMA drift on a bar with no print (F2).
 
+Scope vs owner words: rule P matches the owner's three sentences; two of our readings (green entry waits for a new cross, a one-bar «trend») are named but not counted → F3.
+Speed first: model ≈ 23 min is a lower bound for the 36 rows on 0.1-s bars (≈ 138 s a pass, модель, against the 176-s stop); time pass 1 first.
+False positive: 2 (2-of-4 counts the C2 + C4 pair as two, «(a) or (b)» doubles the draws → F4; ATUSDT hand-pick: no tuning, P has 0 free parameters).
+False negative: 3 (`p_brk_mean` 17 vs 7 breaks by bar count → F1; silent-bar breaks not separated → F2; histogram new high, not price → recommendation).
+Drop basis: 0 conditions, 0 checked as detectors, 0 only label — nothing is dropped; gate 2 compares 4 of 6 combo rows to the stored grid, the 2 P rows have no stored twin.
+
 ## Scope vs owner words
 - «выход должжен был быть как только тренд зеленых прервется»: yes. P fires at the end of the first armed bar lower than the bar before it (`sd*prev > 0 && sd*h < sd*prev`, macd.rs `macd_rules`), and a drop straight to <= 0 counts.
 - «сначала из зоны выходим в ноль, потом в противоположной идет тренд, и когда в противоположной тренд нарушается - то выход»: yes for an entry on the opposite colour. P arms on a closed bar with `sd*h > 0` after `sd*prev <= 0` (`commit`), so it waits for the zero cross and then the run in the favourable colour.
