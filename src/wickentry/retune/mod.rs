@@ -8,6 +8,7 @@
 //! `kb/task/TK-1125/retune/book-schema.md` is the output schema; `kb/task/TK-1125/retune/README.md` the record of the runs.
 
 pub mod axes;
+pub mod barsdump;
 pub mod book;
 pub mod combos_tables;
 pub mod driver;
@@ -24,6 +25,8 @@ pub mod volcut;
 pub mod volcut_reduce;
 pub mod volcut_tables;
 
+#[cfg(test)]
+mod barsdump_tests;
 #[cfg(test)]
 mod ladder_tests;
 #[cfg(test)]

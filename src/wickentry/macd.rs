@@ -192,18 +192,23 @@ impl MacdState {
 
     /// One bar's close in; the histogram out. The first bar seeds the EMAs with its close (macd 0, signal 0, hist 0).
     pub fn push(&mut self, x: f64) -> f64 {
+        self.push_full(x).2
+    }
+
+    /// The same step with the three numbers of the bar: `(macd, signal, hist)` (the page of the trades draws the series; `push` is its histogram).
+    pub fn push_full(&mut self, x: f64) -> (f64, f64, f64) {
         if !self.init {
             self.init = true;
             self.ef = x;
             self.es = x;
             self.eg = 0.0;
-            return 0.0;
+            return (0.0, 0.0, 0.0);
         }
         self.ef += self.af * (x - self.ef);
         self.es += self.asl * (x - self.es);
         let m = self.ef - self.es;
         self.eg += self.ag * (m - self.eg);
-        m - self.eg
+        (m, self.eg, m - self.eg)
     }
 }
 

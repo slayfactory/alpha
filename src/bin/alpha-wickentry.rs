@@ -118,6 +118,9 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
+        /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
+        #[arg(long)]
+        dump_bars: bool,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -502,6 +505,7 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
+                dump_bars,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -519,6 +523,7 @@ fn main() -> Result<()> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
+                dump_bars,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
