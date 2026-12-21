@@ -96,9 +96,14 @@ impl CoinTape {
             // a day decoded before the notionals were asked for is decoded again, with them
             Some(i) => {
                 let lean = |x: &Day| x.v.len() != x.t.len();
-                if self.want_v && self.days[i].1.as_ref().is_some_and(lean) {
-                    self.spare.extend(self.days[i].1.take());
-                    self.days[i].1 = self.read(d);
+                let day = self.days.get(i).and_then(|(_, r)| r.as_ref());
+                if self.want_v && day.is_some_and(lean) {
+                    let old = self.days.get_mut(i).and_then(|(_, r)| r.take());
+                    self.spare.extend(old);
+                    let r = self.read(d);
+                    if let Some(e) = self.days.get_mut(i) {
+                        e.1 = r;
+                    }
                 }
             }
         }
