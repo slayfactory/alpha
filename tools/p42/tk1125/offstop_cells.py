@@ -6,9 +6,9 @@ views (cellmap subsets); no number is computed here.
   python offstop_cells.py <cells-j.tsv> <out root>
 
 Writes, per pass <host>-p<phase>: cells.tsv (148 rows), cellmap.tsv (all rows, with the cost row) and views/<view>.tsv (the cellmap of one
-table view); <out root>/views.txt lists the 40 views. Rows per cost row (c0, c1, c2, c3), 37 each: OFF; OFF + stop at 24 tails; C2 / C4 (rule T, the old reading) and C2G / C4G
-(rule G, amendment 5: the owner's «трейл макди») at the
-best and the default setting, no stop; C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 % (amendment 1, the owner's «макди + стоп» where the stop
+table view); <out root>/views.txt lists the 40 views. Rows per cost row (c0, c1, c2, c3), 37 each: OFF; OFF + stop at 24 tails; C2 / C4 (rule T, the old reading) and C2P / C4P
+(rule P, `mr=P`, amendment 6 = decision В-354: the owner's «трейл макди»; amendment 5's rule G rows C2G / C4G are void) at the
+`best` and the default setting, no stop (for P, `best` is the chart setting 6 / 52 / 21, not P's own best: stage B has no P cells); C2 / C4 best + the stop at G 5 s, X 0.1 / 0.3 % (amendment 1, the owner's «макди + стоп» where the stop
 can arm under a MACD hold). The OFF row of c0 is id 0 (the combos gate compares cell 0 with run J's book).
 A view = one cost row and one reference: `<cost>-off` (reference OFF: every row of the cost row; `retune combos-tables` also gives each MACD + stop row
 its band against its no-stop twin, `twin_*`, and against OFF + the same stop, `stop_*`), `<cost>-<combo>-<setting>` (reference = that MACD row, written
@@ -22,14 +22,16 @@ HOSTS = {"H-J": "0", "H-H": "32"}  # run J cell ids of the host books (as combos
 PHASES = [0, 250, 500, 750]
 MO = {0: 0, 250: 62, 500: 125, 750: 187}  # the bucket offset paired with the phase (as combos_cells.py)
 # the best stage-B cells (as combos_cells.py, named before the combos grid): (fast, slow, signal) per (rule, mode)
-# amendment 5: rule G named by the same rule (the stage-B cells, closed bars, intrabar 0, the largest median-phase net; it reproduces the T cells above)
+# amendment 6: rule P has no stage-B cells (stage B ran R, G, T and their unions), so its «best» is NOT named by the stage-B rule: the chart setting
+# 6 / 52 / 21, the setting of the owner's ATUSDT lot (PS-1455 § 7), named before any P cell was run (the string stays `best`: combos-tables reads `best` / `default`)
 BEST = {
-    "H-J": {("T", 1): (6, 52, 21), ("T", 2): (6, 39, 21), ("G", 1): (6, 52, 21), ("G", 2): (6, 52, 21)},
-    "H-H": {("T", 1): (6, 52, 21), ("T", 2): (6, 52, 21), ("G", 1): (6, 52, 21), ("G", 2): (6, 52, 21)},
+    "H-J": {("T", 1): (6, 52, 21), ("T", 2): (6, 39, 21), ("P", 1): (6, 52, 21), ("P", 2): (6, 52, 21)},
+    "H-H": {("T", 1): (6, 52, 21), ("T", 2): (6, 52, 21), ("P", 1): (6, 52, 21), ("P", 2): (6, 52, 21)},
 }
 DEFAULT = (2, 39, 15)
-# the MACD references: T (the old reading of «трейл макди») and G (amendment 5, the owner 21.12: «выход должжен был быть как только тренд зеленых прервется»)
-COMBOS = [("C2", "T", 1), ("C4", "T", 2), ("C2G", "G", 1), ("C4G", "G", 2)]
+# the MACD references: T (the old reading of «трейл макди») and P (amendment 6, decision В-354; the owner 21.12: «выход должжен был быть как только тренд зеленых прервется» ·
+# «сначала из зоны выходим в ноль, потом в противоположной идет тренд, и когда в противоположной тренд нарушается - то выход»); rule G (amendment 5) is not in the grid
+COMBOS = [("C2", "T", 1), ("C4", "T", 2), ("C2P", "P", 1), ("C4P", "P", 2)]
 # the MACD + stop rows exist for the T references only (amendment 1)
 STOP_COMBOS = [c for c in COMBOS if c[1] == "T"]
 # the stop grid (pre-registration § 3): G in s x X in %, the reference sr=w and sp=1 (engine defaults, not printed)
@@ -68,7 +70,7 @@ def check_keys(t):
         elif k in ("mx", "mf", "ms", "mg", "mi"):
             int(v)
         elif k == "mr":
-            assert v in ("R", "G", "T"), kv
+            assert v in ("R", "G", "T", "P"), kv  # P = the peak rule of В-354 (branch t3/tk1125-macd-01s-exit-rule-p)
         else:
             raise AssertionError("unknown key %s" % kv)
 

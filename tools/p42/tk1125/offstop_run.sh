@@ -19,12 +19,17 @@ have "_dd_lower_pct" src/wickentry/retune/combos_tables.rs || MISS+=("combos_tab
 ! have "share <= 1.0 - DD_SHARE" src/wickentry/retune/combos_tables.rs || MISS+=("the DdV tie fix (464a911f7 labels an equal drawdown higher)")
 # the code to run (PS-1451): the fixed head 45167a829 of t3/tk1125-macd-sabotage-fixes or its LAND successor
 git merge-base --is-ancestor 45167a829 "${REF:-HEAD}" 2>/dev/null || MISS+=("45167a829 (the DdV tie fix head) not in the tree")
+# amendment 6 (the C2P / C4P rows, `mr=P`, decision В-354): the peak rule P is on the branch t3/tk1125-macd-01s-exit-rule-p (head cb89a2a2b at the registration, or its LAND successor), NOT on master;
+# the run needs it merged first. The engine refuses `mr=P` without it, so every guard line below is a key / column of that branch (the same lines as macd_bar_run.sh)
+have "'P' => RULE_P" src/wickentry/run.rs || MISS+=("the peak rule P, key mr=P (В-354: merge t3/tk1125-macd-01s-exit-rule-p first)")
+have 'mx_brk_x_silent' src/wickentry/macd.rs || MISS+=("macd.rs shape columns of PS-1455 amendment 1 (rule P)")
+have 'p_brk_silent_pct' src/wickentry/retune/combos_tables.rs || MISS+=("combos_tables rule-P labels of PS-1455 amendment 1")
 exists tools/p42/tk1125/combos_gate.py || MISS+=("tools/p42/tk1125/combos_gate.py")
 exists src/wickentry/retune/offstop_tables.rs || MISS+=("retune offstop-tables (PS-1448 amendment 1)")
 exists tools/p42/tk1125/macd_pass.sh || MISS+=("tools/p42/tk1125/macd_pass.sh")
 GUARD="guard on ${REF:-working tree $(git rev-parse --short=9 HEAD)}: ${#MISS[@]} missing${MISS[*]:+ - ${MISS[*]}}"
 echo "$GUARD"
-[ ${#MISS[@]} -eq 0 ] || [ -n "${DRY:-}" ] || { echo "REFUSED: land 45167a829 of t3/tk1125-macd-sabotage-fixes (or its LAND successor; not 464a911f7) first"; exit 2; }
+[ ${#MISS[@]} -eq 0 ] || [ -n "${DRY:-}" ] || { echo "REFUSED: land 45167a829 of t3/tk1125-macd-sabotage-fixes (or its LAND successor; not 464a911f7) and t3/tk1125-macd-01s-exit-rule-p (rule P, amendment 6) first"; exit 2; }
 T="${TEMP:-/tmp}/offstop-run-$$"; mkdir -p "$T"
 python "$HERE/offstop_cells.py" "$RJ/cells-j.tsv" "$T"
 N=$(($(wc -l < "$T/H-J-p0/cells.tsv") - 1)); NV=$(wc -l < "$T/views.txt")
