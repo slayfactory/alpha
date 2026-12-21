@@ -111,7 +111,7 @@ Labels per combo and X on every cost row and set; `H-J / H-H` = the twin label o
 |---|---|---|---|---|---|---|
 | a | R | open (0.1s-partly,0.1s-partly) | ok | ok | band,0.1s-partly / 0.1s-partly,0.1s-partly / 0.1s-partly,0.1s-partly | **open** |
 | a | P | open (0.1s-partly,0.1s-partly) | ok | ok | 0.1s-partly,0.1s-partly / 0.1s-partly,0.1s-partly / 0.1s-partly,0.1s-partly | **open** |
-| b | R | 250ms-above (250ms-above,band) | ok | VETO | band,band / band,band / band,band | **250ms-above** |
+| b | R | 250ms-above (250ms-above,band) | ok | — (carry not 0.1 s above; nothing vetoed) | band,band / band,band / band,band | **250ms-above** |
 | b | P | open (band,band) | ok | ok | 250ms-above,250ms-above / 0.1s-partly,band / 0.1s-partly,0.1s-partly | **open** |
 
 - money label for X = (a) 0.1 s, 2/39/15: **open (R open, P open)**
@@ -182,3 +182,14 @@ Reading note (A3): p_fav_entry_pct above 50 on no host (max over rows: 23.4).
 | C4 / C4T | 100 ms (a) | H-H | 17.12 / 17.96 | 4.67 / 4.45 | 3.34 / 3.16 | 43.0 / 41.0 | 1951 / 1949 |
 | C4 / C4T | 100 ms (b) | H-J | 2.89 / 20.89 | 12.85 / 11.23 | 0.20 / 1.60 | 13.0 / 21.5 | 5146 / 5130 |
 | C4 / C4T | 100 ms (b) | H-H | 15.62 / 21.54 | 6.57 / 7.06 | 2.16 / 2.54 | 34.0 / 38.5 | 1922 / 1922 |
+
+## Critic reading FIX (21.12.2026, record `docs/research/reviews/tk1125-critic-2026-12-21-bar100-reading.md`): F1 line, R1, R2 — text on the printed tables, no pass, no label changed
+
+- **F1 (the line the critic asked to print).** C4 (a) c1: D is «lower» on both hosts (95.7 / 96.8 % of draws), return above 0 (6.06 / 17.12 %); the label is `partly` on both hosts only because `dd-lower` is granted to a row whose base label is «not» (`label_dd`, `combos_tables.rs`:1255) and C4 (a) is `partly`. Under the PS-1455 § 5 gloss («B1 better on both hosts, or D lower on both hosts with a positive return») C4 (a) would be «0.1 s above», rule P (a) «rule-specific (P)»; by the letter (the named twin label, never changed after the data) the label stays **open** for P at 0.1 s (a). The margin is thin: 95.7 and 96.8 against the 95 % bar, one book, 4 near-copy phases. The same pattern is in the printed rows coin-out c1 (C3, C4 (a)) and main c0 (C2, C4 (a)) — printed, not counted.
+- **The hidden drawdown gain (a) c1: 8 of 8 drawdowns lower than at 0.25 s** (4 combos x 2 hosts, H-J / H-H): C1 9.93 → 7.96 / 5.72 → 4.37, C2 13.99 → 10.55 / 5.82 → 4.79, C3 9.74 → 7.09 / 5.57 → 4.33, C4 12.07 → 8.39 / 5.68 → 4.67 %. The B1 band holds 0 on all 8, so it is a direction, not a gain (measured).
+- For the next pre-registration: either state the gloss as the rule (D lower on both hosts + return > 0 → «above» whatever B2 - B5 say) or state the «not» precondition in the text.
+- **R1.** The guard column of the decision table printed VETO for (b) R where nothing is vetoed (PS-1457 vetoes only a «0.1 s above» carry; the carry is «250 ms above»); the cell above now reads «— (carry not 0.1 s above; nothing vetoed)». The script is not changed (the final carry column is right). The guard reads main c2 and coin-out c1; PS-1457's «on c2 or in the coin-out row» also admits coin-out c2, where (b) C2 and C4 are «250 ms above» — moot: P (b) carries nothing.
+- **R2. «The label moves» lines (PS-1455 § 5, PS-1457 bullet 3)**, main c1 label against the other printed rows (main c0 / c2, coin-out c0 / c1 / c2); a combo not listed does not move:
+  - (a) C1: moves on main c2 and coin-out c2 (`0.1s-partly` → band). (a) C2: moves on main c2 (→ band). (a) C3, C4: no move. (a) C4T: coin-out c2 → `0.1s-partly` (old reading, not in the family).
+  - (b) C1: moves on main c0, main c2, coin-out c0, coin-out c2 (`250ms-above` → band). (b) C2: main c0, coin-out c0 → `0.1s-partly`; coin-out c2 → `250ms-above`. (b) C3: main c2 → `0.1s-partly`. (b) C4: coin-out c0 → `0.1s-partly`; coin-out c2 → `250ms-above`.
+  - (b) C2T: main c0 / c2, coin-out c2 → `0.1s-partly`; coin-out c0 → `0.1s-above` (the only `supports` pair, both hosts; old reading, not in the family). (b) C4T: main c0 / c2, coin-out c1 / c2 → band.

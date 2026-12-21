@@ -83,3 +83,11 @@ P against T (the old reading, printed, not a label of this run; same bar, return
 1. **Critic on the reading** (`readings.md`, this section; in particular the host-disagreement convention in the combo label, which moves no carry, and the A1 / A4 structure applied to a result where no rule carries «0.1 s above»).
 2. Verifier LAND of `t3/tk1125-macd-01s-exit-rule-p`; then `~/.claude/bin/land.sh` by the coordinator (the branch carries the merge of `t3/macd-exit-rule-p-fix` and the critic record).
 3. The card's Next 2 (MACD on the losing lots, on a part of a lot) at the 0.25-s bar; if the owner wants the 0.1-s line followed: the lever is the confirmation bar on 0.1-s bars (A2) and the rule-P question at 0.25 s itself (P below T on both hosts), not a finer bar.
+
+## Critic reading FIX (executor, 21.12.2026; record `docs/research/reviews/tk1125-critic-2026-12-21-bar100-reading.md`; branch `t3/tk1125-macd-rule-p-reading-fix`)
+
+- **F1 (printed):** C4 (a) c1 has D lower on both hosts (95.7 / 96.8 %) with return above 0, but stays `partly` because `dd-lower` applies only to «not» rows; under the § 5 gloss rule P (a) would be «rule-specific (P)»; by the letter the label stays **open** for P at 0.1 s. The hidden drawdown gain: 8 of 8 drawdowns lower at (a) c1 (4 combos x 2 hosts); B1 band 0 on all 8 — a direction, not a gain. Details: `macd-exit/bar100-result/readings.md`, last section.
+- **F2:** Chronicle L-1071 re-filed with `--vessel wins,small-minuses` (correction entry, L-1071 stays marked «исправлена»).
+- **OFFSTOP-BAR-ORDER:** Chronicle `result` entry with `P-BAR: 250` (amendment 7 = PS-1459, critic R7 / R8).
+- **R1, R2:** printed in `readings.md` (the VETO cell, the «label moves» lines); the reading script is not changed.
+- Next: verifier LAND of this branch (record at `docs/research/reviews/`, only if the brief asks); then the card's Next 2 at 0.25 s.
