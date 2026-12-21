@@ -296,6 +296,13 @@ def main():
                     a["mc"], a["mr"], a["mt"], b["mc"], b["mr"], b["mt"], a["x_side"], b["x_side"], a["nh_vs_e"], b["nh_vs_e"],
                     "; ".join(notes) + ("; " + BEST_NOTE if rule == "P" and s == "best" else "")))
     w("")
+    with open(os.path.join(ROOT, "..", "labels-%s.tsv" % SET), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("set\tC\trule\tsetting\tcost\tlabel\tE_H-J\tE_H-H\tn15_H-J\n")
+        for c, rule in REFS:
+            for s_ in SETTINGS:
+                for cost in COSTS:
+                    lab, L, _, n15_ = LABELS[(c, s_, cost)]
+                    fh.write("%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\n" % (SET, c, rule, s_, cost, lab, L["H-J"]["E"] if L.get("H-J") else "", L["H-H"]["E"] if L.get("H-H") else "", n15_))
     w("«The cost moves the label» (c1 against c0 / c2 / c3):")
     w("")
     for c, rule in REFS:
@@ -377,7 +384,7 @@ def main():
     # 7. routing
     w("## 7. Routing (PS-1448 § 2 with the guard of PS-1459 § 3): what can be read here")
     w("")
-    w("The label on S* at c1 routes the next MACD work only if the opposite label is not read for the same C at c2, in S-coin and in S-part (PS-1459 § 3). S-coin and S-part were not run («не посчитано»), so the guard is incomplete: the routing is **не посчитано** for every C; the c1 labels above stand as printed. c2 opposite reads:")
+    w("The label on S* at c1 routes the next MACD work only if the opposite label is not read for the same C at c2, in S-coin (LYNUSDT, AKEUSDT out) and in S-part (PS-1459 § 3). S-coin as registered (two coins out) and S-part were not run («не посчитано»); this set has LYNUSDT out of the whole table, AKEUSDT in. So the guard is incomplete and the routing is **не посчитано** for every C; the c1 labels above stand as printed. c2 opposite reads:")
     w("")
     for c, rule in REFS[:2]:
         for s in SETTINGS:

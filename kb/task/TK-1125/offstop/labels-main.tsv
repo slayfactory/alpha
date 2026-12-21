@@ -1,0 +1,33 @@
+set	C	rule	setting	cost	label	E_H-J	E_H-H	n15_H-J
+main	C2P	P	default	c0	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C2P	P	default	c1	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C2P	P	default	c2	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C2P	P	default	c3	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C2P	P	best	c0	partly, toward the stop	stop above	stop above	7
+main	C2P	P	best	c1	partly, toward the stop	stop above	stop above	7
+main	C2P	P	best	c2	partly, toward the stop	stop above	stop above	7
+main	C2P	P	best	c3	partly, toward the stop	stop above	stop above	7
+main	C4P	P	default	c0	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C4P	P	default	c1	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C4P	P	default	c2	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C4P	P	default	c3	tight stop above MACD at equal drawdown	stop above	stop above	15
+main	C4P	P	best	c0	partly, toward the stop	stop above	stop above	4
+main	C4P	P	best	c1	partly, toward the stop	stop above	stop above	4
+main	C4P	P	best	c2	partly, toward the stop	stop above	stop above	4
+main	C4P	P	best	c3	partly, toward the stop	stop above	stop above	4
+main	C2	T	default	c0	tight stop above MACD at equal drawdown	stop above	stop above	14
+main	C2	T	default	c1	tight stop above MACD at equal drawdown	stop above	stop above	14
+main	C2	T	default	c2	tight stop above MACD at equal drawdown	stop above	stop above	14
+main	C2	T	default	c3	tight stop above MACD at equal drawdown	stop above	stop above	14
+main	C2	T	best	c0	partly, toward the stop	inside	stop above	0
+main	C2	T	best	c1	undecided on 79 days	inside	inside	0
+main	C2	T	best	c2	undecided on 79 days	inside	inside	0
+main	C2	T	best	c3	partly, toward the stop	stop above	stop above	0
+main	C4	T	default	c0	tight stop above MACD at equal drawdown	stop above	stop above	8
+main	C4	T	default	c1	tight stop above MACD at equal drawdown	stop above	stop above	8
+main	C4	T	default	c2	tight stop above MACD at equal drawdown	stop above	stop above	8
+main	C4	T	default	c3	tight stop above MACD at equal drawdown	stop above	stop above	8
+main	C4	T	best	c0	undecided on 79 days	inside	inside	0
+main	C4	T	best	c1	undecided on 79 days	inside	inside	0
+main	C4	T	best	c2	undecided on 79 days	inside	inside	0
+main	C4	T	best	c3	undecided on 79 days	stop above	inside	0

@@ -250,7 +250,7 @@ Bands from `<cost>-off` (twin: `twin_eq_*`; OFF + the same stop: `stop_eq_*`) an
 
 ## 7. Routing (PS-1448 § 2 with the guard of PS-1459 § 3): what can be read here
 
-The label on S* at c1 routes the next MACD work only if the opposite label is not read for the same C at c2, in S-coin and in S-part (PS-1459 § 3). S-coin and S-part were not run («не посчитано»), so the guard is incomplete: the routing is **не посчитано** for every C; the c1 labels above stand as printed. c2 opposite reads:
+The label on S* at c1 routes the next MACD work only if the opposite label is not read for the same C at c2, in S-coin (LYNUSDT, AKEUSDT out) and in S-part (PS-1459 § 3). S-coin as registered (two coins out) and S-part were not run («не посчитано»); this set has LYNUSDT out of the whole table, AKEUSDT in. So the guard is incomplete and the routing is **не посчитано** for every C; the c1 labels above stand as printed. c2 opposite reads:
 
 - C2P default: c1 «tight stop above MACD at equal drawdown», c2 «tight stop above MACD at equal drawdown»; opposite on c2: no
 - C2P best: c1 «partly, toward the stop», c2 «partly, toward the stop»; opposite on c2: no
