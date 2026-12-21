@@ -11,10 +11,105 @@ pub const TK: f64 = 3.5;
 /// `how` of a position closed by the impulse-extreme stop (`ihs`): at the print that trades through the stop level, taker.
 pub const HOW_STOP: u8 = 4;
 
+/// The price a stop's distance is measured from (TK-1125 stop with a grace window; owner «после каждой лимитки перехай или перелой в минус и нужен короткий промежуток, очень короткий, без стопа, чтобы дышал импульс»).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopRef {
+    /// the extreme the rung was measured from (run K `ihs`); with a grace window: the extreme of the tape up to the end of the window
+    Wick,
+    /// the lot's own fill price
+    Fill,
+    /// the deepest fill price among the open lots of the same side (the lot itself included) at the time of the fill
+    Deep,
+}
+
+/// The stop of a lot with a grace window: `x` is the distance as a fraction of the reference price (0 = none; run K's own stop, `Wick` without a window, stays on `Scan::ihs`), `refr` the reference, `grace_ms` the time after the
+/// fill during which the stop is disarmed (0 = armed from the arrival of the exit order, as run K's). `restart`: the window belongs to the position (the open lots of one side of the coin), not to the lot: every later fill of the side
+/// disarms the stop of the lots still open for `grace_ms` from that fill (the owner: «после каждой лимитки … короткий промежуток без стопа»); false = the window is the lot's own, from its own fill.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StopCfg {
+    pub x: f64,
+    pub refr: StopRef,
+    pub grace_ms: i64,
+    pub restart: bool,
+}
+
+impl StopCfg {
+    pub const OFF: StopCfg = StopCfg {
+        x: 0.0,
+        refr: StopRef::Wick,
+        grace_ms: 0,
+        restart: false,
+    };
+
+    #[must_use]
+    pub fn on(&self) -> bool {
+        self.x > 0.0
+    }
+}
+
+/// What a taker exit that is an ORDER costs (TK-1125 sabotage audit F9 / F10 / F13): the exit order of a stop and of a target already through at the arrival is sent at its trigger and fills at the first print at or after the trigger plus
+/// `delay_ms`, `slip` worse than that print against the position (the signal exits of `macd_exit` pay the same `ml` / `mt`). `TakerFill::NONE` (delay 0, slip 0) is the stored walk: the trigger print itself fills, at its price, bit for bit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TakerFill {
+    /// ms from the trigger to the order's fill window; 0 = the trigger print itself
+    pub delay_ms: i64,
+    /// price units against the position (`mt` ticks); 0 = none
+    pub slip: f64,
+}
+
+impl TakerFill {
+    pub const NONE: TakerFill = TakerFill {
+        delay_ms: 0,
+        slip: 0.0,
+    };
+
+    /// From the extras: `ml` (-1 = the stored zero delay of a stop, the engine's `lat` stays the signal exits' default) and `mt` ticks.
+    #[must_use]
+    pub fn new(lat_ms: i64, slip_ticks: u32, tick: f64) -> TakerFill {
+        TakerFill {
+            delay_ms: lat_ms.max(0),
+            slip: f64::from(slip_ticks) * tick,
+        }
+    }
+
+    /// The price an order of side `sd` fills at on print price `px`: `slip` against the position.
+    #[inline]
+    #[must_use]
+    pub fn price(&self, px: f64, sd: f64) -> f64 {
+        if self.slip > 0.0 {
+            px - sd * self.slip
+        } else {
+            px
+        }
+    }
+}
+
+/// The fill of an exit order triggered at print `k`: the first print at or after `t[k] + delay_ms` (the print `k` itself when the delay is 0), at its price `slip` worse against the position (`sd` = the position's side); `None` when the tape ends first.
+#[must_use]
+pub fn taker_fill_at(
+    t: &[i64],
+    p: &[f64],
+    k: usize,
+    sd: f64,
+    tf: &TakerFill,
+) -> Option<(usize, f64)> {
+    let tk = *t.get(k)?;
+    let m = if tf.delay_ms > 0 {
+        k + t
+            .get(k..)?
+            .partition_point(|&v| v < tk.saturating_add(tf.delay_ms))
+    } else {
+        k
+    };
+    Some((m, tf.price(*p.get(m)?, sd)))
+}
+
 /// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
 #[derive(Clone, Copy, Debug)]
 pub struct Exit {
     pub kx: usize,
+    /// the print that triggered the exit order: `kx` for every exit but a stop with a delay (`TakerFill::delay_ms` > 0), whose order is sent at this print and fills at `kx`
+    pub kt: usize,
     pub xp: f64,
     pub how: u8,
     pub net: f64,
@@ -59,7 +154,80 @@ pub fn walk_centre_stop(
     stop: f64,
 ) -> Option<Exit> {
     walk_core(
-        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, None,
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        i64::MIN,
+        TakerFill::NONE,
+        None,
+    )
+}
+
+/// `walk_centre_stop` whose stop is disarmed before `arm_t` (ms of the tape clock): a print earlier than `arm_t` is never a stop print (the grace window after the fill). `arm_t = i64::MIN` is `walk_centre_stop`.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_at(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+) -> Option<Exit> {
+    walk_centre_stop_fill(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        arm_t,
+        TakerFill::NONE,
+    )
+}
+
+/// `walk_centre_stop_at` whose taker exit orders (the stop, a target already through at the arrival) fill as `tf` says: with `TakerFill::NONE` every number is `walk_centre_stop_at`'s, bit for bit. A stop that triggers at print `k` sends its order
+/// there: the order fills at the first print at or after `t[k] + delay_ms`, `slip` worse; until then the target can still end the walk (a maker fill first wins), and a tape that ends first ends the walk at its last print (`how` 3).
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_fill(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    tf: TakerFill,
+) -> Option<Exit> {
+    walk_core(
+        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, arm_t, tf, None,
     )
 }
 
@@ -92,6 +260,80 @@ pub fn walk_centre_stop_secs(
     stop: f64,
     sec: SecIdx,
 ) -> Option<Exit> {
+    walk_centre_stop_secs_at(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        i64::MIN,
+        sec,
+    )
+}
+
+/// `walk_centre_stop_secs` with the stop disarmed before `arm_t` (see `walk_centre_stop_at`); a second the stop could end is still walked print by print, so the skip stays exact.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_secs_at(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    sec: SecIdx,
+) -> Option<Exit> {
+    walk_centre_stop_secs_fill(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        arm_t,
+        TakerFill::NONE,
+        sec,
+    )
+}
+
+/// `walk_centre_stop_secs_at` with the taker exit orders filled as `tf` (see `walk_centre_stop_fill`); a second is crossed at once only while no stop order is in flight.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_secs_fill(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    tf: TakerFill,
+    sec: SecIdx,
+) -> Option<Exit> {
     walk_core(
         t,
         p,
@@ -105,6 +347,8 @@ pub fn walk_centre_stop_secs(
         lref,
         tgt,
         stop,
+        arm_t,
+        tf,
         Some(sec),
     )
 }
@@ -123,6 +367,8 @@ fn walk_core(
     lref: f64,
     tgt: f64,
     stop: f64,
+    arm_t: i64,
+    tf: TakerFill,
     sec: Option<SecIdx>,
 ) -> Option<Exit> {
     let n = t.len();
@@ -138,6 +384,8 @@ fn walk_core(
     let xp;
     let how;
     let fee;
+    // the print a stop order was sent at (the print itself fills it unless `tf.delay_ms` > 0)
+    let mut kt_stop = 0usize;
     if j >= n {
         kx = last;
         xp = p_last;
@@ -146,7 +394,7 @@ fn walk_core(
     } else if sd * (*p.get(j.checked_sub(1)?)? - tgt) > half {
         let pj = *p.get(j)?;
         kx = j;
-        xp = pj;
+        xp = tf.price(pj, sd);
         how = 1;
         fee = TK;
         let r = sd * (pj - entry_p) / entry_p * 1e4;
@@ -165,6 +413,8 @@ fn walk_core(
         let (mut e_hi, mut e_lo) = (f64::NEG_INFINITY, f64::INFINITY);
         let (tt, pp) = (t.get(j..)?, p.get(j..)?);
         let mut q = 0usize;
+        // the time from which a triggered stop order fills (`tf.delay_ms` > 0); no second is crossed at once while it is in flight
+        let mut pending: Option<i64> = None;
         while q < tt.len() {
             let (tk, pk) = (*tt.get(q)?, *pp.get(q)?);
             let k = j + q;
@@ -181,7 +431,7 @@ fn walk_core(
                 cur_s = s;
             }
             // a whole second (the walk is at its first print, the print is in the grid) that cannot end the walk is crossed at once
-            if let Some(si) = sec {
+            if let (Some(si), None) = (sec, pending) {
                 let su = usize::try_from(s).ok()?;
                 let raw_in_grid = sec_of(tk, lat, w0) == s;
                 if raw_in_grid && su >= 1 && si.send.get(su - 1).copied() == Some(k) {
@@ -211,10 +461,23 @@ fn walk_core(
             if e < e_lo {
                 e_lo = e;
             }
-            if stop > 0.0 && sd * (stop - pk) >= 0.0 {
-                found = Some((k, pk));
-                stopped = true;
-                break;
+            if stop > 0.0 {
+                if let Some(dl) = pending {
+                    if tk >= dl {
+                        found = Some((k, tf.price(pk, sd)));
+                        stopped = true;
+                        break;
+                    }
+                } else if tk >= arm_t && sd * (stop - pk) >= 0.0 {
+                    kt_stop = k;
+                    if tf.delay_ms > 0 {
+                        pending = Some(tk.saturating_add(tf.delay_ms));
+                    } else {
+                        found = Some((k, tf.price(pk, sd)));
+                        stopped = true;
+                        break;
+                    }
+                }
             }
             if sd * (pk - tg) > half {
                 found = Some((k, tg));
@@ -257,6 +520,7 @@ fn walk_core(
     let net = sd * (xp - entry_p) / entry_p * 1e4 - MK - fee;
     Some(Exit {
         kx,
+        kt: if how == HOW_STOP { kt_stop } else { kx },
         xp,
         how,
         net,

@@ -47,6 +47,8 @@ mod macd_tests;
 #[cfg(test)]
 mod marks_tests;
 #[cfg(test)]
+mod stopfill_tests;
+#[cfg(test)]
 mod tests;
 
 /// Hours of the stored window (`levers.NH` = `(DAY1 - DAY0 + 1) * 24`): the length of a coin's hour-rank row.

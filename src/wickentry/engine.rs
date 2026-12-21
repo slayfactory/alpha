@@ -10,7 +10,11 @@ use super::drops::Drops;
 use super::filter::tick_round;
 use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
-use super::walk::{walk_centre_stop, walk_centre_stop_secs, Exit, SecIdx, MK};
+use super::walk::{
+    walk_centre_stop_fill, walk_centre_stop_secs_fill, Exit, SecIdx, StopCfg, StopRef, TakerFill,
+    HOW_STOP, MK,
+};
+use crate::wickwalk::num::f64_from_i64;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -78,6 +82,83 @@ impl Ledger {
         }
         (n, one_price)
     }
+    /// The leg (`price`, side) that was to close at `t_old` now closes at `t_new` (a lot whose stop was disarmed by a later fill, `gen_core`); a leg the capacity left out of the ledger is not there to move.
+    pub fn move_exit(&mut self, t_old: i64, price: f64, sell: bool, t_new: i64) {
+        if let Some(x) = self
+            .pos
+            .iter_mut()
+            .find(|x| x.sell == sell && x.t == t_old && x.p.to_bits() == price.to_bits())
+        {
+            x.t = t_new;
+        }
+    }
+    /// The deepest open fill price of one side, `own` (the fill being walked) included: the lowest for a buy, the highest for a sell.
+    pub fn deepest(&self, sell: bool, own: f64) -> f64 {
+        self.pos
+            .iter()
+            .filter(|x| x.sell == sell)
+            .fold(own, |a, x| if sell { a.max(x.p) } else { a.min(x.p) })
+    }
+}
+
+/// The stop of a lot with a grace window (`StopCfg`): the price and the time before which it is disarmed. `base` = the extreme the rung was measured from, `te` the fill's time, `deep` the deepest open fill of the side (own included).
+/// A wick reference with a window takes the extreme of the tape from the fill to the end of the window as well (static from there). `(0.0, i64::MIN)` = no stop.
+#[must_use]
+pub fn grace_stop(
+    cfg: &StopCfg,
+    sd: f64,
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    base: f64,
+    deep: f64,
+) -> (f64, i64) {
+    if !cfg.on() {
+        return (0.0, i64::MIN);
+    }
+    let te = t.get(ie).copied().unwrap_or(0);
+    let arm_t = te.saturating_add(cfg.grace_ms);
+    (
+        grace_level(cfg, sd, t, p, ie, entry_p, base, deep, arm_t),
+        arm_t,
+    )
+}
+
+/// The level of `grace_stop` for a window that ends at `arm_t` (the position's window moves when a later fill of the side restarts it): the wick reference is the extreme of the tape from the fill to `arm_t`, the fill's price and
+/// the deepest open fill do not depend on the window.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+fn grace_level(
+    cfg: &StopCfg,
+    sd: f64,
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    base: f64,
+    deep: f64,
+    arm_t: i64,
+) -> f64 {
+    let r = match cfg.refr {
+        StopRef::Fill => entry_p,
+        StopRef::Deep => deep,
+        StopRef::Wick => {
+            let mut ext = base;
+            if cfg.grace_ms > 0 {
+                for (&tk, &pk) in t.iter().zip(p).skip(ie) {
+                    if tk > arm_t {
+                        break;
+                    }
+                    if sd * (pk - ext) < 0.0 {
+                        ext = pk;
+                    }
+                }
+            }
+            ext
+        }
+    };
+    r * (1.0 - sd * cfg.x)
 }
 
 /// The engine's own arguments beyond the window arrays.
@@ -154,6 +235,79 @@ pub struct Seg {
     pub end: SegEnd,
 }
 
+/// An open lot whose exit is the grace stop (`how` 4) with the inputs of its walk: a later fill of the side that lands before the stop print disarms the stop for its window, so the lot is walked again with the new arming time
+/// (`StopCfg::restart`). `fi` is the lot's place in `out`, `slot` its rung's slot (spent while the exit is a stop), `sdi` the side.
+struct StopLot {
+    slot: usize,
+    fi: usize,
+    sdi: usize,
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    level: f64,
+    tgt_x: f64,
+    stop: f64,
+    base: f64,
+    t_out: i64,
+    /// the time the stop order was sent (= `t_out` unless the stop has a delay, `ml`): a later fill never disarms an order already sent
+    t_trig: i64,
+}
+
+/// The walk of one lot with the stop disarmed before `arm_t`, and the MACD exit over it when it is on: the one place both the fill and its later re-walk read.
+#[allow(clippy::too_many_arguments)]
+fn walk_lot(
+    sc: &Scan,
+    prm: &Params,
+    memo: Option<&mut WalkMemo>,
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    level: f64,
+    tgt_x: f64,
+    stop: f64,
+    arm_t: i64,
+) -> (Option<Exit>, Shape) {
+    // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
+    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
+    let walked = match memo {
+        Some(m) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
+        None => walk_centre_stop_fill(
+            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, level, tgt_x, stop, arm_t,
+            tf,
+        ),
+    };
+    // the stop's order gap: from the print that sent it to the print that filled it (NaN for any other exit)
+    let gap = |x: &Exit| match (x.how == HOW_STOP, sc.t.get(x.kt), sc.t.get(x.kx)) {
+        (true, Some(&a), Some(&b)) => f64_from_i64(b - a),
+        _ => f64::NAN,
+    };
+    if !prm.macd.on() {
+        let mut sh = Shape::NONE;
+        if let Some(x) = &walked {
+            sh.stop_gap_ms = gap(x);
+        }
+        return (walked, sh);
+    }
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop,
+        arm_t,
+    };
+    match macd_exit(&pos, &prm.macd, walked) {
+        Some((x, mut sh)) => {
+            sh.stop_gap_ms = gap(&x);
+            (Some(x), sh)
+        }
+        None => (None, Shape::NONE),
+    }
+}
+
 /// One rung of one side: its multiple, the pending entry (`None`: dropped or none left), where its current scan started and how many fills it has taken.
 struct Slot {
     sdi: usize,
@@ -211,7 +365,7 @@ type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
 
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64, u64);
+type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -242,6 +396,31 @@ impl WalkMemo {
         tgt: f64,
         stop: f64,
     ) -> Option<Exit> {
+        self.walk_fill(
+            sc,
+            ie,
+            entry_p,
+            sd,
+            lref,
+            tgt,
+            stop,
+            i64::MIN,
+            TakerFill::NONE,
+        )
+    }
+    /// `walk` whose stop is disarmed before `arm_t` (the grace window after the fill), and whose taker exit orders fill as `tf` says (the cost is part of the key: the cells of one memo may differ in it).
+    pub fn walk_fill(
+        &mut self,
+        sc: &Scan,
+        ie: usize,
+        entry_p: f64,
+        sd: f64,
+        lref: f64,
+        tgt: f64,
+        stop: f64,
+        arm_t: i64,
+        tf: TakerFill,
+    ) -> Option<Exit> {
         let id: ScanId = (
             sc.t.as_ptr().addr(),
             sc.t.len(),
@@ -265,6 +444,9 @@ impl WalkMemo {
             lref.to_bits(),
             tgt.to_bits(),
             stop.to_bits(),
+            arm_t,
+            tf.delay_ms,
+            tf.slip.to_bits(),
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;
@@ -272,7 +454,7 @@ impl WalkMemo {
         }
         // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
         let x = if sc.lens_match() {
-            walk_centre_stop_secs(
+            walk_centre_stop_secs_fill(
                 sc.t,
                 sc.p,
                 ie,
@@ -285,6 +467,8 @@ impl WalkMemo {
                 lref,
                 tgt,
                 stop,
+                arm_t,
+                tf,
                 SecIdx {
                     send: sc.send,
                     smin: sc.smin,
@@ -292,8 +476,9 @@ impl WalkMemo {
                 },
             )
         } else {
-            walk_centre_stop(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            walk_centre_stop_fill(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
+                tf,
             )
         };
         self.map.insert(key, x);
@@ -886,6 +1071,8 @@ fn gen_core(
         }
     }
     let mut rej = Rej::default();
+    // the open lots whose exit is the grace stop, while the stop's window is the position's (`StopCfg::restart`)
+    let mut stop_lots: Vec<StopLot> = Vec::new();
     loop {
         let mut best = usize::MAX;
         let mut bi = n + 5;
@@ -1020,35 +1207,28 @@ fn gen_core(
             tick_round(e.price + 1.0 * (gk - e.price), sd, sc.tick)
         };
         // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
-        let stop = if sc.ihs > 0.0 {
-            e.base * (1.0 - sd * sc.ihs)
+        // the stop with a grace window (TK-1125 combos, keys `ihs` + `sr` / `sg`): another reference than the rung's extreme, or a disarmed time after the fill; run K's own (`Wick`, no window) stays here with the rung gate
+        let (stop, arm_t) = if prm.macd.stop.on() {
+            let deep = led.deepest(sdi == 1, entry_p);
+            grace_stop(&prm.macd.stop, sd, sc.t, sc.p, ie, entry_p, e.base, deep)
+        } else if sc.ihs > 0.0 {
+            (e.base * (1.0 - sd * sc.ihs), i64::MIN)
         } else {
-            0.0
-        };
-        let walked = match memo.as_deref_mut() {
-            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x, stop),
-            None => walk_centre_stop(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x, stop,
-            ),
+            (0.0, i64::MIN)
         };
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
-        let (walked, shape) = if prm.macd.on() {
-            let pos = PosIn {
-                t: sc.t,
-                p: sc.p,
-                ie,
-                entry_p,
-                sd,
-                lat: sc.lat,
-                tick: sc.tick,
-            };
-            match macd_exit(&pos, &prm.macd, walked) {
-                Some((x, s)) => (Some(x), s),
-                None => (None, Shape::NONE),
-            }
-        } else {
-            (walked, Shape::NONE)
-        };
+        let (walked, shape) = walk_lot(
+            sc,
+            prm,
+            memo.as_deref_mut(),
+            ie,
+            entry_p,
+            sd,
+            e.price,
+            tgt_x,
+            stop,
+            arm_t,
+        );
         let Some(x) = walked else {
             cnt.noexit += 1;
             slot.entry = None;
@@ -1103,6 +1283,89 @@ fn gen_core(
         });
         cnt.acc += 1;
         led.push(t_out, entry_p, sdi == 1);
+        // TK-1125 combos, the position's window (owner: «после каждой лимитки … короткий промежуток без стопа, чтобы дышал импульс»): this fill disarms, until `te` + the window, the stop of every lot of the side still open. A lot whose
+        // stop print falls inside the new window is walked again with that arming time (its exit moves on, or the stop is the later print); a lot whose exit is not a stop, or whose stop print is past the window, is unchanged. The
+        // earlier fills of the chain are untouched: the lot stays open through them either way, so nothing they read has changed. The rung of a lot that no longer ends on its stop is re-armed below, after this fill's own rung.
+        let mut rearm: Vec<(usize, usize)> = Vec::new();
+        let scfg = prm.macd.stop;
+        if scfg.on() && scfg.restart && scfg.grace_ms > 0 {
+            let arm_new = te.saturating_add(scfg.grace_ms);
+            stop_lots.retain(|l| l.t_trig > te);
+            let mut k = 0usize;
+            while let Some(l) = stop_lots.get_mut(k) {
+                if l.sdi != sdi {
+                    k += 1;
+                    continue;
+                }
+                // the wick reference reads the tape to the end of the window, so a longer window can move the level (only further away); a lot whose stop print is past the window and whose level did not move stays
+                let lvl = if scfg.refr == StopRef::Wick {
+                    grace_level(
+                        &scfg, l.sd, sc.t, sc.p, l.ie, l.entry_p, l.base, l.entry_p, arm_new,
+                    )
+                } else {
+                    l.stop
+                };
+                if l.t_trig >= arm_new && lvl.to_bits() == l.stop.to_bits() {
+                    k += 1;
+                    continue;
+                }
+                l.stop = lvl;
+                let (w, sh) = walk_lot(
+                    sc,
+                    prm,
+                    memo.as_deref_mut(),
+                    l.ie,
+                    l.entry_p,
+                    l.sd,
+                    l.level,
+                    l.tgt_x,
+                    l.stop,
+                    arm_new,
+                );
+                let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
+                    k += 1;
+                    continue;
+                };
+                if let Some(f) = out.get_mut(l.fi) {
+                    f.kx = x2.kx;
+                    f.t_out = t2;
+                    f.p_out = x2.xp;
+                    f.how = x2.how;
+                    f.net = x2.net;
+                    f.mfe = x2.mfe;
+                    f.mae = x2.mae;
+                    f.shape = sh;
+                }
+                led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
+                if x2.how == HOW_STOP {
+                    l.t_out = t2;
+                    l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    k += 1;
+                } else {
+                    if prm.reentry && (x2.how == 0 || is_signal_how(x2.how)) {
+                        rearm.push((l.slot, x2.kx));
+                        cnt.spent = cnt.spent.saturating_sub(1);
+                    }
+                    stop_lots.swap_remove(k);
+                }
+            }
+            if x.how == HOW_STOP {
+                stop_lots.push(StopLot {
+                    slot: best,
+                    fi: out.len().saturating_sub(1),
+                    sdi,
+                    ie,
+                    entry_p,
+                    sd,
+                    level: e.price,
+                    tgt_x,
+                    stop,
+                    base: e.base,
+                    t_out,
+                    t_trig: sc.t.get(x.kt).copied().unwrap_or(t_out),
+                });
+            }
+        }
         if let Some(tr) = trace.as_deref_mut() {
             tr.push(Seg {
                 sdi,
@@ -1130,6 +1393,25 @@ fn gen_core(
         } else {
             cnt.spent += 1;
             slot.entry = None;
+        }
+        // the rungs whose lot no longer ends on its stop: as after a take, the same rung is re-armed at the print after the lot's new exit (the lot's slot is spent while its exit is a stop, so it is never the slot above)
+        for (key, kx) in rearm {
+            if let Some(sl) = slots.get_mut(key) {
+                sl.nth += 1;
+                sl.entry = rung_entry(&mut ents, sc, kx + 1, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt);
+                sl.from = kx + 1;
+                if sl.entry.is_none() {
+                    if let Some(tr) = trace.as_deref_mut() {
+                        tr.push(Seg {
+                            sdi: sl.sdi,
+                            rung: sl.rung,
+                            from: kx + 1,
+                            to: i1,
+                            end: SegEnd::Open,
+                        });
+                    }
+                }
+            }
         }
     }
     cnt.rej_target += rej.target;

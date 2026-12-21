@@ -2113,7 +2113,7 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
 /// in the middle of a second, at the start of one, before the grid and at the end of the tape.
 #[test]
 fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
-    use super::walk::{walk_centre_stop, walk_centre_stop_secs, SecIdx};
+    use super::walk::{walk_centre_stop_at, walk_centre_stop_secs_at, SecIdx};
     let mut hows = [0usize; 5];
     let mut cases = 0usize;
     for seed in 601..607u64 {
@@ -2147,15 +2147,21 @@ fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
                 0 => 0.0,
                 _ => entry_p * (1.0 - sd * 0.0005 * (1 + lcg(&mut s) % 6) as f64),
             };
-            let want = walk_centre_stop(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            // the grace window after the fill (TK-1125 combos): none, or up to 3 s from the fill's print
+            let arm_t = match lcg(&mut s) % 3 {
+                0 => i64::MIN,
+                _ => sc.t[ie.min(n - 1)] + i64::try_from(lcg(&mut s) % 3_000).unwrap_or(0),
+            };
+            let want = walk_centre_stop_at(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
             );
-            let got = walk_centre_stop_secs(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, sec,
+            let got = walk_centre_stop_secs_at(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
+                sec,
             );
             assert!(
                 same_exit(want, got),
-                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop}: {want:?} vs {got:?}"
+                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop} arm {arm_t}: {want:?} vs {got:?}"
             );
             if let Some(x) = want {
                 hows[usize::from(x.how)] += 1;
@@ -2167,6 +2173,185 @@ fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
     assert!(
         cases == 24_000 && hows[0] > 0 && hows[1] > 0 && hows[3] > 0 && hows[4] > 0,
         "{cases} {hows:?}"
+    );
+}
+
+/// TK-1125 combos: the stop's window belongs to the position. Every fill of a side disarms the stop of the lots still open for the window from that fill, so a lot's exit equals its own walk with the arming time = the last fill of the
+/// side during its life + the window (an oracle read from the fills the engine itself took), the walk memo changes nothing, the lot's rung is re-armed iff its lot no longer ends on the stop, and the restart does move exits
+/// that the lot's own window leaves on the stop.
+#[test]
+fn the_stop_window_restarts_at_every_fill_of_the_side() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, gen_with, Params, WalkMemo};
+    use super::macd::{is_signal_how, MacdCfg};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{walk_centre_stop_at, StopCfg, StopRef, HOW_STOP};
+    let (mut moved, mut fills_n, mut stop_n, mut rearmed, mut cases) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    for seed in 0..10u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let x = 0.0004;
+        for (reentry, grace_ms, refr) in [
+            (true, 3_000i64, StopRef::Fill),
+            (false, 3_000, StopRef::Fill),
+            (true, 9_000, StopRef::Fill),
+            (true, 3_000, StopRef::Wick),
+            (false, 9_000, StopRef::Wick),
+        ] {
+            let prm = |restart: bool| Params {
+                share_min: 0.0,
+                r10: &d.r10,
+                r60: &d.r60,
+                cap_n: 0,
+                cap_mode: 1,
+                reentry,
+                lad: &LAD,
+                macd: MacdCfg {
+                    stop: StopCfg {
+                        x,
+                        refr,
+                        grace_ms,
+                        restart,
+                    },
+                    ..MacdCfg::OFF
+                },
+            };
+            let run = |restart: bool| {
+                let mut led = Ledger::new();
+                let mut out = Vec::new();
+                let mut dr = Drops::default();
+                gen_counted(
+                    &sc,
+                    i0,
+                    i1,
+                    &prm(restart),
+                    &mut led,
+                    &mut out,
+                    None,
+                    &mut dr,
+                );
+                (out, dr)
+            };
+            let (pos, dr) = run(true);
+            // the memo changes nothing
+            let mut memo = WalkMemo::new();
+            let (mut lm, mut fm) = (Ledger::new(), Vec::new());
+            gen_with(&sc, i0, i1, &prm(true), &mut lm, &mut fm, Some(&mut memo));
+            assert_eq!(format!("{pos:?}"), format!("{fm:?}"), "seed {seed}: memo");
+            // the oracle: the arming time of a lot is the last fill of its side during its life + the window
+            let mut off_stop = std::collections::BTreeSet::new();
+            for f in &pos {
+                let last = pos
+                    .iter()
+                    .filter(|g| {
+                        g.sd.to_bits() == f.sd.to_bits() && g.t_in >= f.t_in && f.t_out > g.t_in
+                    })
+                    .map(|g| g.t_in)
+                    .max()
+                    .unwrap_or(f.t_in);
+                // the level: the fill's price, or the adverse extreme of the tape from the fill to the end of the window (the fill's own print is through the limit, so the rung's wick is never the extreme)
+                let walk = |arm_t: i64| {
+                    let mut r = f.p_in;
+                    if refr == StopRef::Wick {
+                        for (&tk, &pk) in sc.t.iter().zip(sc.p).skip(f.ie) {
+                            if tk > arm_t {
+                                break;
+                            }
+                            if f.sd * (pk - r) < 0.0 {
+                                r = pk;
+                            }
+                        }
+                    }
+                    walk_centre_stop_at(
+                        sc.t,
+                        sc.p,
+                        f.ie,
+                        f.p_in,
+                        f.sd,
+                        sc.tick,
+                        sc.lat,
+                        sc.gx,
+                        sc.w0,
+                        f.level,
+                        f.target,
+                        r * (1.0 - f.sd * x),
+                        arm_t,
+                    )
+                    .unwrap()
+                };
+                let w = walk(last + grace_ms);
+                assert!(
+                    (w.kx, w.how) == (f.kx, f.how)
+                        && w.net.to_bits() == f.net.to_bits()
+                        && w.xp.to_bits() == f.p_out.to_bits()
+                        && sc.t[f.kx] == f.t_out,
+                    "seed {seed} reentry {reentry} g {grace_ms} {refr:?} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    f.ie,
+                    f.kx,
+                    f.how,
+                    f.net
+                );
+                let own_walk = walk(f.t_in + grace_ms);
+                if (own_walk.kx, own_walk.how) != (f.kx, f.how) {
+                    moved += 1;
+                    if own_walk.how == HOW_STOP {
+                        off_stop.insert((f.sd.to_bits(), f.rung, f.ie));
+                    }
+                }
+                fills_n += 1;
+                stop_n += usize::from(f.how == HOW_STOP);
+            }
+            // the rungs: a rung's next lot starts after the exit of the one before, and a rung goes on only after a centre take or a signal (never after a stop), only with re-entry
+            let mut by_rung: std::collections::BTreeMap<(u64, usize), Vec<&Fill>> =
+                Default::default();
+            for f in &pos {
+                by_rung.entry((f.sd.to_bits(), f.rung)).or_default().push(f);
+            }
+            for (key, v) in &mut by_rung {
+                v.sort_by_key(|f| f.ie);
+                assert!(
+                    reentry || v.len() == 1,
+                    "seed {seed}: one lot per rung without re-entry"
+                );
+                for w in v.windows(2) {
+                    assert!(
+                        w[1].ie > w[0].kx,
+                        "seed {seed}: next lot inside the previous one"
+                    );
+                    assert!(
+                        w[0].how == 0 || is_signal_how(w[0].how),
+                        "seed {seed}: a rung goes on after how {}",
+                        w[0].how
+                    );
+                    assert_eq!(w[1].nth, w[0].nth + 1);
+                    // a rung that went on although the lot's own window would have left it on the stop
+                    if off_stop.contains(&(key.0, key.1, w[0].ie)) {
+                        rearmed += 1;
+                    }
+                }
+            }
+            // the spent counter: the lots whose rung did not go on (a stop or a taker exit, or no re-entry)
+            let spent = pos
+                .iter()
+                .filter(|f| !(reentry && (f.how == 0 || is_signal_how(f.how))))
+                .count();
+            assert_eq!(
+                dr.spent,
+                u64::try_from(spent).unwrap_or(0),
+                "seed {seed}: spent"
+            );
+            cases += 1;
+        }
+    }
+    assert!(
+        cases == 50 && fills_n > 800 && stop_n > 50 && moved > 5 && rearmed > 0,
+        "{cases} {fills_n} {stop_n} {moved} {rearmed}"
     );
 }
 
@@ -2712,5 +2897,168 @@ fn the_signal_exit_off_is_the_stored_walk_and_on_races_the_take() {
     assert!(
         n_off > 50 && n_sig > 100 && n_take > 20 && n_diff > 100,
         "{n_off} {n_sig} {n_take} {n_diff}"
+    );
+}
+
+/// TK-1125 sabotage audit (F9 / F10 / F13): the stop is an order. Through the engine, with the position's grace window: (1) a walk memo shared by cells that differ only in the order's cost gives, for each cell, the fills of the plain
+/// run (the cost is part of the memo key); (2) each lot's exit is its own walk with the arming time = the last fill of its side before its stop order was SENT (a fill that lands while the order is in flight does not disarm it) + the
+/// window, the order filled `ml` ms after its trigger, `mt` ticks worse; (3) the defaults (`ml` -1, `mt` 0) are the stored run, fill for fill.
+#[test]
+fn the_stop_order_pays_its_delay_through_the_engine() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, gen_with, Params, WalkMemo};
+    use super::macd::MacdCfg;
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{walk_centre_stop_fill, StopCfg, StopRef, TakerFill, HOW_STOP};
+    let (mut fills_n, mut stop_n, mut delayed, mut cases, mut in_flight) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    for seed in 0..6u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let x = 0.0004;
+        let grace_ms = 3_000i64;
+        let prm = |lat_ms: i64, slip: u32| Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: true,
+            lad: &LAD,
+            macd: MacdCfg {
+                stop: StopCfg {
+                    x,
+                    refr: StopRef::Fill,
+                    grace_ms,
+                    restart: true,
+                },
+                lat_ms,
+                slip,
+                ..MacdCfg::OFF
+            },
+        };
+        let run = |lat_ms: i64, slip: u32| {
+            let mut led = Ledger::new();
+            let mut out = Vec::new();
+            let mut dr = Drops::default();
+            gen_counted(
+                &sc,
+                i0,
+                i1,
+                &prm(lat_ms, slip),
+                &mut led,
+                &mut out,
+                None,
+                &mut dr,
+            );
+            out
+        };
+        let stored = run(-1, 0);
+        // (3) the defaults and a zero delay are the stored run
+        assert_eq!(
+            format!("{stored:?}"),
+            format!("{:?}", run(0, 0)),
+            "seed {seed}: ml 0"
+        );
+        let mut memo = WalkMemo::new();
+        let mut last_diff = 0usize;
+        for (lat_ms, slip) in [
+            (-1i64, 0u32),
+            (500, 2),
+            (2_500, 0),
+            (0, 3),
+            (500, 2),
+            (-1, 0),
+        ] {
+            let plain = run(lat_ms, slip);
+            // (1) one memo for every cost: the fills of the plain run
+            let (mut lm, mut fm) = (Ledger::new(), Vec::new());
+            gen_with(
+                &sc,
+                i0,
+                i1,
+                &prm(lat_ms, slip),
+                &mut lm,
+                &mut fm,
+                Some(&mut memo),
+            );
+            assert_eq!(
+                format!("{plain:?}"),
+                format!("{fm:?}"),
+                "seed {seed} ml {lat_ms} mt {slip}: the memo mixed two costs"
+            );
+            if plain.len() != stored.len() || format!("{plain:?}") != format!("{stored:?}") {
+                last_diff += 1;
+            }
+            if lat_ms < 0 && slip == 0 {
+                assert_eq!(format!("{plain:?}"), format!("{stored:?}"));
+                continue;
+            }
+            // (2) the oracle: each lot's own walk with the arming time read from the fills of its side
+            let tf = TakerFill::new(lat_ms, slip, sc.tick);
+            for f in &plain {
+                let stop = f.p_in * (1.0 - f.sd * x);
+                let walk = |arm_t: i64| {
+                    walk_centre_stop_fill(
+                        sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level,
+                        f.target, stop, arm_t, tf,
+                    )
+                    .unwrap()
+                };
+                let mut last = f.t_in;
+                let (w, until) = loop {
+                    let w = walk(last + grace_ms);
+                    // the lot is closed, or its stop order sent, at this print: a fill of the side before it re-arms the window
+                    let until = if w.how == HOW_STOP {
+                        sc.t[w.kt]
+                    } else {
+                        sc.t[w.kx]
+                    };
+                    let nl = plain
+                        .iter()
+                        .filter(|g| {
+                            g.sd.to_bits() == f.sd.to_bits() && g.t_in >= f.t_in && g.t_in < until
+                        })
+                        .map(|g| g.t_in)
+                        .max()
+                        .unwrap_or(f.t_in);
+                    if nl == last {
+                        break (w, until);
+                    }
+                    last = nl;
+                };
+                assert!(
+                    (w.kx, w.how) == (f.kx, f.how)
+                        && w.net.to_bits() == f.net.to_bits()
+                        && w.xp.to_bits() == f.p_out.to_bits()
+                        && sc.t[f.kx] == f.t_out,
+                    "seed {seed} ml {lat_ms} mt {slip} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    f.ie,
+                    f.kx,
+                    f.how,
+                    f.net
+                );
+                if f.how == HOW_STOP {
+                    stop_n += 1;
+                    delayed += usize::from(f.kx != w.kt);
+                    // a fill of the side landed after the order was sent and before it filled: it did not disarm it
+                    in_flight += usize::from(plain.iter().any(|g| {
+                        g.sd.to_bits() == f.sd.to_bits() && g.t_in > until && g.t_in < f.t_out
+                    }));
+                }
+                fills_n += 1;
+            }
+            cases += 1;
+        }
+        assert!(last_diff > 0, "seed {seed}: the cost changed nothing");
+    }
+    assert!(
+        cases == 24 && fills_n > 800 && stop_n > 50 && delayed > 20,
+        "FAILED {cases} {fills_n} {stop_n} {delayed} {in_flight}"
     );
 }
