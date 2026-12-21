@@ -22,8 +22,8 @@ const DAY_MS: i64 = 86_400_000;
 pub const ID_STEP: u32 = 100_000;
 /// The registered books: the cell of the MACD site dump and its name.
 pub const BOOKS: [(u32, &str); 4] = [(0, "off"), (1001, "stop"), (26, "c2"), (52, "c4")];
-const MONTHS: [&str; 3] = ["2026-10", "2026-11", "2026-12"];
-const FOCUS: [&str; 2] = ["LYNUSDT", "AKEUSDT"];
+pub(super) const MONTHS: [&str; 3] = ["2026-10", "2026-11", "2026-12"];
+pub(super) const FOCUS: [&str; 2] = ["LYNUSDT", "AKEUSDT"];
 
 pub struct TablesArgs {
     pub dir: PathBuf,
@@ -42,13 +42,13 @@ struct Lot {
 /// The lots of (book cell, rule k).
 type Lots = BTreeMap<(u32, u32), Vec<Lot>>;
 
-fn col(head: &[&str], name: &str, what: &Path) -> Result<usize> {
+pub(super) fn col(head: &[&str], name: &str, what: &Path) -> Result<usize> {
     head.iter()
         .position(|h| *h == name)
         .ok_or_else(|| anyhow!("{}: no column {name}", what.display()))
 }
 
-fn month_ix(job: &str) -> Option<usize> {
+pub(super) fn month_ix(job: &str) -> Option<usize> {
     MONTHS.iter().position(|m| *m == job)
 }
 
@@ -98,7 +98,7 @@ fn read_lots(path: &Path) -> Result<Lots> {
 }
 
 /// One number per (cell, block) of a tab file with `#` comment lines: `book.tsv` (`dd`) or `marks.tsv` (`dd_mtm_close_usd`).
-fn read_by_block(
+pub(super) fn read_by_block(
     path: &Path,
     cell: &str,
     block: &str,
@@ -129,7 +129,7 @@ fn read_by_block(
     Ok(m)
 }
 
-fn fmt(x: f64) -> String {
+pub(super) fn fmt(x: f64) -> String {
     format!("{x:.2}")
 }
 
@@ -144,7 +144,7 @@ struct BookRow {
     dd_mtm: [f64; 3],
 }
 
-fn worst(v: &[f64; 3]) -> f64 {
+pub(super) fn worst(v: &[f64; 3]) -> f64 {
     v.iter().copied().fold(f64::NEG_INFINITY, f64::max)
 }
 

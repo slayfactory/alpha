@@ -203,6 +203,7 @@ fn run(path: &[f64], fill: usize, sd: f64, rule: u8, w: i64) -> Got {
         tick: TICK,
         stop: 0.0,
         arm_t: i64::MIN,
+        bm: None,
     };
     let walked = Some(Exit {
         kx: last,
@@ -441,6 +442,7 @@ fn peak_treats_a_silent_bar_like_any_bar_and_counts_its_breaks() {
                 tick: TICK,
                 stop: 0.0,
                 arm_t: i64::MIN,
+                bm: None,
             };
             let walked = Some(Exit {
                 kx: last,

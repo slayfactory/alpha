@@ -7,12 +7,13 @@
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
 use super::drops::Drops;
+use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
 use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
-    walk_centre_stop_fill, walk_centre_stop_secs_fill, Exit, SecIdx, StopCfg, StopRef, TakerFill,
-    HOW_STOP, MK,
+    walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx, StopCfg, StopRef,
+    TakerFill, HOW_STOP, MK, TK,
 };
 use crate::wickwalk::num::f64_from_i64;
 use std::cell::OnceCell;
@@ -32,6 +33,8 @@ struct Pos {
 
 pub struct Ledger {
     pos: Vec<Pos>,
+    /// TK-1125 fill cap: the resting fills of the coin that share prints (`fillcap::CapBook`); empty and never read unless the cell has the fill rules
+    pub cap: CapBook,
 }
 
 impl Default for Ledger {
@@ -44,11 +47,15 @@ impl Ledger {
     pub fn new() -> Ledger {
         Ledger {
             pos: Vec::with_capacity(LEDGER),
+            cap: CapBook::default(),
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
     pub fn lazy() -> Ledger {
-        Ledger { pos: Vec::new() }
+        Ledger {
+            pos: Vec::new(),
+            cap: CapBook::default(),
+        }
     }
     pub fn len(&self) -> usize {
         self.pos.len()
@@ -203,6 +210,12 @@ pub struct Fill {
     pub nsame: u32,
     /// the histogram's shape over the lot's life (`Shape::NONE` unless the MACD exit is on and the exit is the lot's own)
     pub shape: Shape,
+    /// TK-1125 fill cap: the share of the lot's $ the entry was granted (1 = the whole lot, the stored books; 0 < w <= 1 under `fc`); the lot's net $ is `net x LOT_USD x w`
+    pub w: f64,
+    /// the matching $ of the entry's window (`fillcap::matching_usd`; NaN when the fill rules are off)
+    pub m_in: f64,
+    /// the maker exit's parts: 0 = none (a whole exit), n = the lot left in n + 1 pieces (`net`, `p_out`, `t_out` are the blend / the last piece)
+    pub parts: u32,
 }
 
 /// Refusal counters (target guard, gate, one price, cap).
@@ -266,14 +279,17 @@ fn walk_lot(
     tgt_x: f64,
     stop: f64,
     arm_t: i64,
+    start: Option<usize>,
 ) -> (Option<Exit>, Shape) {
     // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
     let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
-    let walked = match memo {
-        Some(m) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
-        None => walk_centre_stop_fill(
+    // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
+    let bm = sc.fill.map(|f| f.bm);
+    let walked = match (memo, start) {
+        (Some(m), None) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
+        _ => walk_centre_stop_fill_bm(
             sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, level, tgt_x, stop, arm_t,
-            tf,
+            tf, bm, start,
         ),
     };
     // the stop's order gap: from the print that sent it to the print that filled it (NaN for any other exit)
@@ -298,6 +314,7 @@ fn walk_lot(
         tick: sc.tick,
         stop,
         arm_t,
+        bm,
     };
     match macd_exit(&pos, &prm.macd, walked) {
         Some((x, mut sh)) => {
@@ -365,7 +382,7 @@ type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
 
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64);
+type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64, bool);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -447,14 +464,16 @@ impl WalkMemo {
             arm_t,
             tf.delay_ms,
             tf.slip.to_bits(),
+            sc.fill.is_some(),
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;
             return x;
         }
         // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
+        let bm = sc.fill.map(|f| f.bm);
         let x = if sc.lens_match() {
-            walk_centre_stop_secs_fill(
+            walk_centre_stop_secs_fill_bm(
                 sc.t,
                 sc.p,
                 ie,
@@ -474,11 +493,13 @@ impl WalkMemo {
                     smin: sc.smin,
                     smax: sc.smax,
                 },
+                bm,
+                None,
             )
         } else {
-            walk_centre_stop_fill(
+            walk_centre_stop_fill_bm(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, arm_t,
-                tf,
+                tf, bm, None,
             )
         };
         self.map.insert(key, x);
@@ -1016,6 +1037,127 @@ pub fn gen_traced(
     )
 }
 
+/// The most pieces a lot's exit is split into (every piece is a later second, so the loop ends by itself; this only bounds a degenerate tape: a rest that the prints fill a few dollars a second can take minutes, and the tape after a
+/// window's end is 600 s).
+const MAX_PARTS: u32 = 1_000;
+
+/// The exit of a lot under the fill cap (`fillcap`, design § 4): the exit order (the other side of the position, a limit at the live centre) is granted the $ that traded against it in the second after its print, shared with the
+/// resting fills of the same side that only the same prints can fill; the share granted leaves at that print and the rest stays in the position and is walked on from the first print of the next second (the centre limit is re-placed
+/// every second). The rest is capped every following second until it is filled (critic F1, `docs/research/reviews/tk1125-critic-2026-12-21-fill-cap-reading.md`): as a maker piece (`how` 0) by the prints that traded against a resting
+/// order at its price, and, when the live centre is already through at the re-placement (`how` 1: the order is marketable and leaves as a taker at the first print of its own aggressor side), by the $ those prints traded at its price or better
+/// in that second (`fillreal`'s reading of a taker exit), shared only with the other taker pieces of the same side. What is not capped: the exit of the FIRST walk when it is a taker (a target already through at the arrival, the signal,
+/// the stop: no depth in the prints), the stop and the end of the tape inside a rest. The lot stays ONE row: `net` and `p_out` are the blend of the pieces by their shares (each piece's `net` carries the entry fee and its own exit fee),
+/// `kx` / `t_out` / `how` are the last piece's, `mfe` / `mae` the widest. Returns the exit, its shape and the number of splits.
+#[allow(clippy::too_many_arguments)]
+fn cap_exit(
+    sc: &Scan,
+    prm: &Params,
+    led: &mut Ledger,
+    fv: &FillView,
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    level: f64,
+    tgt_x: f64,
+    stop: f64,
+    arm_t: i64,
+    w_in: f64,
+    x0: Exit,
+    sh0: Shape,
+) -> (Exit, Shape, u32) {
+    let (mut rem, mut net, mut xp) = (1.0f64, 0.0f64, 0.0f64);
+    let (mut cur, mut sh) = (x0, sh0);
+    let (mut mfe, mut mae) = (x0.mfe, x0.mae);
+    let mut parts = 0u32;
+    let last = sc.t.len().saturating_sub(1);
+    loop {
+        mfe = mfe.max(cur.mfe);
+        mae = mae.min(cur.mae);
+        let mut done = 1.0f64;
+        let tx = sc.t.get(cur.kx).copied();
+        // the piece's role: a maker piece rests at its limit; a rest piece that met the centre already through left as a taker (`how` 1, only after a split: the first walk's taker exit is the stored kind, uncapped)
+        let role = match cur.how {
+            0 => Some(true),
+            1 if parts > 0 => Some(false),
+            _ => None,
+        };
+        if let (Some(maker), Some(tx), true) = (role, tx, parts < MAX_PARTS) {
+            let buy_x = sd < 0.0;
+            let want = rem * w_in * fv.lot_usd * cur.xp / entry_p;
+            let m = matching_usd(fv, sc.t, sc.p, tx, LIFE_MS, buy_x, maker, cur.xp);
+            let g = led
+                .cap
+                .grant(tx, e8(cur.xp), buy_x, maker, want, fv.cap * m);
+            done = if want > 0.0 { (g / want).min(1.0) } else { 1.0 };
+        }
+        if done >= 1.0 - 1e-12 {
+            net += rem * cur.net;
+            xp += rem * cur.xp;
+            break;
+        }
+        net += rem * done * cur.net;
+        xp += rem * done * cur.xp;
+        rem *= 1.0 - done;
+        parts += 1;
+        // the rest is walked from the first print of the next second
+        let next = tx.and_then(|tx| {
+            let s = sec_of(tx, sc.lat, sc.w0).max(0);
+            sc.send.get(usize::try_from(s).ok()?).copied()
+        });
+        let (w, shn) = match next {
+            Some(j2) if j2 < sc.t.len() => walk_lot(
+                sc,
+                prm,
+                None,
+                ie,
+                entry_p,
+                sd,
+                level,
+                tgt_x,
+                stop,
+                arm_t,
+                Some(j2),
+            ),
+            _ => (None, Shape::NONE),
+        };
+        match w {
+            Some(x2) => {
+                cur = x2;
+                sh = shn;
+            }
+            None => {
+                // the tape ends: the rest is marked at the last print (a taker, as the stored end of the tape)
+                let pl = sc.p.get(last).copied().unwrap_or(entry_p);
+                cur = Exit {
+                    kx: last,
+                    kt: last,
+                    xp: pl,
+                    how: 3,
+                    net: sd * (pl - entry_p) / entry_p * 1e4 - MK - TK,
+                    mfe: 0.0,
+                    mae: 0.0,
+                };
+                net += rem * cur.net;
+                xp += rem * cur.xp;
+                break;
+            }
+        }
+    }
+    (
+        Exit {
+            kx: cur.kx,
+            kt: cur.kt,
+            xp,
+            how: cur.how,
+            net,
+            mfe,
+            mae,
+        },
+        sh,
+        parts,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn gen_core(
     sc: &Scan,
@@ -1146,6 +1288,27 @@ fn gen_core(
                 rej.cap += 1;
             }
         }
+        // TK-1125 fill rules (`fillcap`), after the engine's own refusals: 5 = the touch's millisecond holds no print that could trade against the resting order (the scan goes on after it), 6 = the prints granted it nothing
+        // (the other lots of its window hold them all); otherwise the entry is granted `w_in` of its lot: the $ that traded against it in its second, shared with the orders of the same side that only the same prints can fill
+        let mut w_in = 1.0f64;
+        let mut m_in = f64::NAN;
+        if let (0, Some(fv)) = (refuse, sc.fill) {
+            let buy = sd > 0.0;
+            if !ms_has_match(&fv, sc.t, sc.p, te, buy, true, entry_p) {
+                refuse = 5;
+            } else if fv.cap > 0.0 {
+                led.cap.prune(te);
+                m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, true, entry_p);
+                let g = led
+                    .cap
+                    .grant(te, e8(entry_p), buy, true, fv.lot_usd, fv.cap * m_in);
+                if g > 0.0 {
+                    w_in = g / fv.lot_usd;
+                } else {
+                    refuse = 6;
+                }
+            }
+        }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
             slot.entry = None; // dropped, not re-armed
             if refuse == 4 {
@@ -1174,6 +1337,10 @@ fn gen_core(
             let mut jn = sc.send.get(sfu).copied().unwrap_or(0);
             if jn <= ie {
                 jn = ie + 1;
+            }
+            if refuse == 5 {
+                // the scan goes on at the first print after the touch's millisecond
+                jn = sc.t.partition_point(|&x| x <= te).max(ie + 1);
             }
             if let Some(tr) = trace.as_deref_mut() {
                 tr.push(Seg {
@@ -1228,6 +1395,7 @@ fn gen_core(
             tgt_x,
             stop,
             arm_t,
+            None,
         );
         let Some(x) = walked else {
             cnt.noexit += 1;
@@ -1242,6 +1410,13 @@ fn gen_core(
                 });
             }
             continue;
+        };
+        // a maker exit under the cap: the part the prints of its second could fill leaves, the rest is walked on from the next second (`cap_exit`)
+        let (x, shape, parts) = match sc.fill {
+            Some(fv) if fv.cap > 0.0 && x.how == 0 => cap_exit(
+                sc, prm, led, &fv, ie, entry_p, sd, e.price, tgt_x, stop, arm_t, w_in, x, shape,
+            ),
+            _ => (x, shape, 0),
         };
         let Some(&t_out) = sc.t.get(x.kx) else {
             cnt.noexit += 1;
@@ -1280,6 +1455,9 @@ fn gen_core(
             share,
             nsame,
             shape,
+            w: w_in,
+            m_in,
+            parts,
         });
         cnt.acc += 1;
         led.push(t_out, entry_p, sdi == 1);
@@ -1321,6 +1499,7 @@ fn gen_core(
                     l.tgt_x,
                     l.stop,
                     arm_new,
+                    None,
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
                     k += 1;
