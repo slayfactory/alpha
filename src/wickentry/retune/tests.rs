@@ -27,7 +27,6 @@ use crate::wickentry::run::{
 };
 use crate::wickentry::NH;
 use crate::wickwalk::calmonth::{span_row, Lot, Pos, Span};
-use std::cell::OnceCell;
 
 fn axes() -> Axes {
     Axes::read(std::path::Path::new("kb/task/TK-1125/retune/axes.tsv")).unwrap()
@@ -483,12 +482,7 @@ fn driver_fills_equal_run_phase_ext() {
                 let want = &res[0].1;
                 let g = plan.groups.iter().find(|g| g.cells.contains(&ci)).unwrap();
                 let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-                let ga = GroupArrays {
-                    c,
-                    sg,
-                    k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-                    pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-                };
+                let ga = GroupArrays::new(c, sg, g);
                 let mut memo = WalkMemo::new();
                 let mut out = Vec::new();
                 let mut dr = Drops::default();
@@ -611,12 +605,7 @@ fn run_with_natr(
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut out = Vec::new();
     let mut first_arm = -2i64;
     let st = run_cell(
@@ -795,12 +784,7 @@ fn account_conserves_money_and_counts() {
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut out = Vec::new();
     let mut led = Ledger::lazy();
     assert_eq!(
@@ -1652,12 +1636,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
     let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
     let g = &plan.groups[0];
     let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
-    let ga = GroupArrays {
-        c,
-        sg,
-        k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-        pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-    };
+    let ga = GroupArrays::new(c, sg, g);
     let mut sink = OvSink::new(0, 0, w.d, i64::MAX);
     let mut out = Vec::new();
     let st = run_cell_with(

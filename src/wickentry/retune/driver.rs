@@ -17,7 +17,8 @@ use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_counted, gen_counted_traced, net_one_position, Fill, Ledger, Params, Seg, WalkMemo,
+    gen_counted_memo, gen_counted_traced_memo, net_one_position, EntryMemo, Fill, Ledger, Params,
+    ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
@@ -34,7 +35,7 @@ use crate::wickentry::scan::{next_armed, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of, CoinTape};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Context, Result};
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -153,6 +154,8 @@ pub(super) struct CellDef {
     /// the index into its group's lists of exit-centre memories and percent floors
     taux_ix: usize,
     pct_ix: usize,
+    /// the index into its group's list of armings (`ArmKey`): cells with the same one share the armed seconds of a window
+    arm_ix: usize,
 }
 
 /// The cells that share one filter setting.
@@ -161,6 +164,20 @@ pub(super) struct FpGroup {
     pub(super) cells: Vec<usize>,
     pub(super) n_taux: usize,
     pub(super) n_pct: usize,
+    /// the number of distinct armings (`ArmKey`) of its cells
+    pub(super) n_arm: usize,
+}
+
+/// What the armed seconds of a cell on a (window, phase, filter setting) depend on: the selector mask, the range gate, the NATR band, and for R2 the two share windows and the approach-share bound. None of the ladder axes
+/// (`ls`, `lk`, `ln`, `lr`), the cap, the re-entry or the stop reads it, so a ladder study's cells share one arming (bits for the floats; a bound the cell does not use is zeroed so that it does not split the key).
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ArmKey {
+    sel_ix: usize,
+    rg: u64,
+    natr: Option<(u8, u64, u64)>,
+    r2: bool,
+    fw: [usize; 2],
+    th: u64,
 }
 
 pub(super) struct Plan {
@@ -188,6 +205,7 @@ struct FpAcc {
     cells: Vec<usize>,
     taux: Vec<u64>,
     pcts: Vec<u64>,
+    arms: Vec<ArmKey>,
 }
 
 pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
@@ -249,6 +267,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
                     cells: Vec::new(),
                     taux: Vec::new(),
                     pcts: Vec::new(),
+                    arms: Vec::new(),
                 });
                 fps.len() - 1
             }
@@ -259,6 +278,19 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
             Floor::Pct(x) => index_of(&mut g.pcts, &x.to_bits()),
             _ => 0,
         };
+        let arm_ix = index_of(
+            &mut g.arms,
+            &ArmKey {
+                sel_ix,
+                rg: ex.rg.to_bits(),
+                natr: ex
+                    .natr_cut()
+                    .then(|| (ex.nsrc, ex.nlo.to_bits(), ex.nhi.to_bits())),
+                r2,
+                fw: [fw[1], fw[2]],
+                th: if r2 { th.to_bits() } else { 0 },
+            },
+        );
         g.cells.push(defs.len());
         defs.push(CellDef {
             id: *id,
@@ -275,6 +307,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
             fw,
             taux_ix,
             pct_ix,
+            arm_ix,
         });
     }
     let groups = fps
@@ -284,6 +317,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
             cells: g.cells,
             n_taux: g.taux.len(),
             n_pct: g.pcts.len(),
+            n_arm: g.arms.len(),
         })
         .collect();
     Ok(Plan {
@@ -360,6 +394,169 @@ pub(super) struct GroupArrays {
     pub(super) sg: Vec<f64>,
     pub(super) k2: Vec<OnceCell<Vec<f64>>>,
     pub(super) pct: Vec<OnceCell<Vec<f64>>>,
+    /// the armed seconds of each arming (`ArmKey`) of the group, built by the first cell that holds it
+    arms: Vec<OnceCell<ArmData>>,
+    /// the first entries of the rungs scanned by the cells of the group (`EntryMemo`)
+    ents: RefCell<EntryMemo>,
+}
+
+impl GroupArrays {
+    pub(super) fn new(c: Vec<f64>, sg: Vec<f64>, g: &FpGroup) -> GroupArrays {
+        GroupArrays {
+            c,
+            sg,
+            k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
+            pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
+            arms: (0..g.n_arm).map(|_| OnceCell::new()).collect(),
+            ents: RefCell::new(EntryMemo::new()),
+        }
+    }
+}
+
+/// The armed seconds of one arming of a (window, phase, filter setting): the counters of the selector and range-gate stages and, when a second survives the range gate, the share stage.
+struct ArmData {
+    n_sel: u64,
+    n_act: u64,
+    n_sel_pr: u64,
+    n_act_pr: u64,
+    /// `None` when no second survives the range gate (`n_act` = 0) or a share window of the cell is missing (status 6)
+    share: Option<ShareArm>,
+}
+
+/// The seconds left armed by the R2 approach-share mask (R3: the range gate's seconds).
+struct ShareArm {
+    n_arm: u64,
+    n_arm_pr: u64,
+    /// the first armed second (-1 when none)
+    first_arm: i64,
+    act_c: Vec<bool>,
+    /// `scan::next_armed` of `act_c` (empty when no second is armed)
+    nact: Vec<u32>,
+}
+
+/// The arming of a cell, built once for every cell of the group that holds the same `ArmKey`: the selector mask AND the range gate (AND the NATR band), then the R2 share mask. Each array is computed by the expressions that the cell
+/// computed for itself before (TK-1125 engine speed-up), so the counters and the masks are the same bit for bit.
+#[allow(clippy::too_many_arguments)]
+fn arm_build(
+    plan: &Plan,
+    cell: &CellDef,
+    pb: &PhaseBase,
+    ga: &GroupArrays,
+    ctx: &CoinCtx,
+    topn: i64,
+    arm: Arm,
+    sel_slot: &OnceCell<Vec<bool>>,
+) -> ArmData {
+    let ns1 = pb.y.len();
+    let sel = sel_slot.get_or_init(|| {
+        sel_mask(
+            &Selector {
+                n: topn,
+                k: arm.1,
+                w_ms: arm.0 * 60_000,
+            },
+            pb.w0,
+            pb.lo,
+            pb.hi,
+            ns1,
+            &ctx.tk,
+            &ctx.rank,
+            T0_MS,
+        )
+    });
+    let mut act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
+    // TK-1125 volatility cut-off: the NATR bounds of the cell (nlo / nhi, series nsrc) come after the range gate and refuse their seconds in the gate's counters (`rg_s`, `rg_pr`, `st5_rg`), so that the funnel
+    // identity `sel_s = rg_s + sh_s + arm_s` of the book holds for every cell; the seconds the bounds alone refuse = `d_rg_s` of the cell minus `d_rg_s` of the same base without the bounds (the study's reference cell)
+    if cell.ex.natr_cut() {
+        let natr = if cell.ex.nsrc == 24 {
+            &ctx.natr24
+        } else {
+            &ctx.natr
+        };
+        let band = natr_band_mask(natr, pb.w0, pb.lo, pb.hi, ns1, cell.ex.nlo, cell.ex.nhi);
+        for (a, b) in act.iter_mut().zip(&band) {
+            *a = *a && *b;
+        }
+    }
+    let (n_sel, n_act) = (count_true(sel), count_true(&act));
+    let smin = pb.s4.smin.as_slice();
+    let (n_sel_pr, n_act_pr) = (
+        count_true_with_print(sel, smin),
+        count_true_with_print(&act, smin),
+    );
+    let mut d = ArmData {
+        n_sel,
+        n_act,
+        n_sel_pr,
+        n_act_pr,
+        share: None,
+    };
+    if n_act == 0 {
+        return d;
+    }
+    let feat = |k: usize| -> Option<&Burst> {
+        let i = *cell.fw.get(k)?;
+        let w = *plan.ws.get(i)?;
+        Some(
+            pb.feats
+                .get(i)?
+                .get_or_init(|| burst_features(&pb.bb, &pb.y, w)),
+        )
+    };
+    let (Some(fa), Some(fb)) = (feat(1), feat(2)) else {
+        return d;
+    };
+    let act_c: Vec<bool> = if cell.r2 {
+        fa.r.iter()
+            .zip(&fb.r)
+            .zip(&act)
+            .map(|((&ra, &rl), &on)| {
+                let share = if rl > 0.0 { ra / rl } else { f64::NAN };
+                on && share >= cell.th
+            })
+            .collect()
+    } else {
+        act
+    };
+    let n_arm = count_true(&act_c);
+    let n_arm_pr = count_true_with_print(&act_c, smin);
+    let (first_arm, nact) = if n_arm == 0 {
+        (-1, Vec::new())
+    } else {
+        (
+            act_c
+                .iter()
+                .position(|&a| a)
+                .and_then(|s| i64::try_from(s).ok())
+                .unwrap_or(-1),
+            next_armed(&act_c),
+        )
+    };
+    d.share = Some(ShareArm {
+        n_arm,
+        n_arm_pr,
+        first_arm,
+        act_c,
+        nact,
+    });
+    d
+}
+
+/// The scan class of a cell (`engine::ScanClass`): what picks the arrays and numbers of its `Scan` among the cells of one group on one window - the arming, the burst window of the rung base, the floor array and the
+/// floor, the depth gate and the stop (bit patterns). Two cells with the same class scan every rung identically.
+fn scan_class(cell: &CellDef, dfloor: f64) -> ScanClass {
+    let floor_ix = match cell.floor {
+        Floor::Pct(_) => 1 + u32::try_from(cell.pct_ix).unwrap_or(u32::MAX - 1),
+        _ => 0,
+    };
+    (
+        u32::try_from(cell.arm_ix).unwrap_or(u32::MAX),
+        u32::try_from(cell.fw[0]).unwrap_or(u32::MAX),
+        floor_ix,
+        dfloor.to_bits(),
+        cell.ex.dmax.to_bits(),
+        cell.ex.stop_frac().to_bits(),
+    )
 }
 
 /// Status 6 of `run_cell`, counted (R4).
@@ -416,51 +613,17 @@ pub(super) fn run_cell_with(
     else {
         return status6(dr);
     };
-    let ns1 = pb.y.len();
-    let sel = sel_slot.get_or_init(|| {
-        sel_mask(
-            &Selector {
-                n: topn,
-                k: arm.1,
-                w_ms: arm.0 * 60_000,
-            },
-            pb.w0,
-            pb.lo,
-            pb.hi,
-            ns1,
-            &ctx.tk,
-            &ctx.rank,
-            T0_MS,
-        )
-    });
-    let mut act = gate_mask(sel, &pb.r1, &ga.sg, cell.ex.rg);
-    // TK-1125 volatility cut-off: the NATR bounds of the cell (nlo / nhi, series nsrc) come after the range gate and refuse their seconds in the gate's counters (`rg_s`, `rg_pr`, `st5_rg`), so that the funnel
-    // identity `sel_s = rg_s + sh_s + arm_s` of the book holds for every cell; the seconds the bounds alone refuse = `d_rg_s` of the cell minus `d_rg_s` of the same base without the bounds (the study's reference cell)
-    if cell.ex.natr_cut() {
-        let natr = if cell.ex.nsrc == 24 {
-            &ctx.natr24
-        } else {
-            &ctx.natr
-        };
-        let band = natr_band_mask(natr, pb.w0, pb.lo, pb.hi, ns1, cell.ex.nlo, cell.ex.nhi);
-        for (a, b) in act.iter_mut().zip(&band) {
-            *a = *a && *b;
-        }
-    }
-    // F3: the seconds the selector arms and the 1-s range gate refuses
-    let (n_sel, n_act) = (count_true(sel), count_true(&act));
-    dr.sel_s += n_sel;
-    dr.rg_s += n_sel - n_act.min(n_sel);
-    // the same seconds, restricted to those that hold a print (the only seconds in which an entry could have happened)
-    let smin = pb.s4.smin.as_slice();
-    let (n_sel_pr, n_act_pr) = (
-        count_true_with_print(sel, smin),
-        count_true_with_print(&act, smin),
-    );
-    dr.sel_pr += n_sel_pr;
-    dr.rg_pr += n_sel_pr - n_act_pr.min(n_sel_pr);
-    if n_act == 0 {
-        if n_sel == 0 {
+    let Some(arm_slot) = ga.arms.get(cell.arm_ix) else {
+        return status6(dr);
+    };
+    let am = arm_slot.get_or_init(|| arm_build(plan, cell, pb, ga, ctx, topn, arm, sel_slot));
+    // F3: the seconds the selector arms and the 1-s range gate refuses; the same seconds restricted to those that hold a print (the only seconds in which an entry could have happened)
+    dr.sel_s += am.n_sel;
+    dr.rg_s += am.n_sel - am.n_act.min(am.n_sel);
+    dr.sel_pr += am.n_sel_pr;
+    dr.rg_pr += am.n_sel_pr - am.n_act_pr.min(am.n_sel_pr);
+    if am.n_act == 0 {
+        if am.n_sel == 0 {
             dr.st5_sel += 1;
         } else {
             dr.st5_rg += 1;
@@ -479,36 +642,21 @@ pub(super) fn run_cell_with(
     let (Some(rb), Some(fa), Some(fb)) = (feat(0), feat(1), feat(2)) else {
         return status6(dr);
     };
-    let act_c: Vec<bool> = if cell.r2 {
-        fa.r.iter()
-            .zip(&fb.r)
-            .zip(&act)
-            .map(|((&ra, &rl), &on)| {
-                let share = if rl > 0.0 { ra / rl } else { f64::NAN };
-                on && share >= cell.th
-            })
-            .collect()
-    } else {
-        act
+    let Some(sh) = am.share.as_ref() else {
+        return status6(dr);
     };
     // F4: the seconds the range gate left and the R2 approach-share mask refuses (R3: none, the share is a gate at the fill)
-    let n_arm = count_true(&act_c);
-    dr.sh_s += n_act - n_arm.min(n_act);
-    dr.arm_s += n_arm;
-    let n_arm_pr = count_true_with_print(&act_c, smin);
-    dr.sh_pr += n_act_pr - n_arm_pr.min(n_act_pr);
-    dr.arm_pr += n_arm_pr;
-    if n_arm == 0 {
+    dr.sh_s += am.n_act - sh.n_arm.min(am.n_act);
+    dr.arm_s += sh.n_arm;
+    dr.sh_pr += am.n_act_pr - sh.n_arm_pr.min(am.n_act_pr);
+    dr.arm_pr += sh.n_arm_pr;
+    if sh.n_arm == 0 {
         dr.st5_sh += 1;
         return 5;
     }
     // the first armed second of the window (TK-1125: the volatility of the coin when the window arms)
-    *first_arm = act_c
-        .iter()
-        .position(|&a| a)
-        .and_then(|s| i64::try_from(s).ok())
-        .unwrap_or(-1);
-    let nact = next_armed(&act_c);
+    *first_arm = sh.first_arm;
+    let (act_c, nact) = (&sh.act_c, &sh.nact);
     let (dfloor, gs): (f64, &[f64]) = match cell.floor {
         Floor::P15 => (dfl, ga.sg.as_slice()),
         Floor::None => (0.0, ga.sg.as_slice()),
@@ -546,8 +694,8 @@ pub(super) fn run_cell_with(
         dfloor,
         dmaxv: cell.ex.dmax,
         ihs: cell.ex.stop_frac(),
-        act: &act_c,
-        nact: &nact,
+        act: act_c,
+        nact,
         send: &pb.s4.send,
         smin: &pb.s4.smin,
         smax: &pb.s4.smax,
@@ -566,10 +714,23 @@ pub(super) fn run_cell_with(
         return status6(dr);
     }
     let mut segs: Vec<Seg> = Vec::new();
+    let mut ents = ga.ents.borrow_mut();
+    let ents = Some((&mut *ents, scan_class(cell, dfloor)));
     if ov.is_some() {
-        gen_counted_traced(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, &mut segs);
+        gen_counted_traced_memo(
+            &sc,
+            tw.i0,
+            tw.i1,
+            &prm,
+            led,
+            out,
+            Some(memo),
+            dr,
+            &mut segs,
+            ents,
+        );
     } else {
-        gen_counted(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr);
+        gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
     net_one_position(&tw.t, &tw.p, LAT, out);
@@ -954,12 +1115,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                 let t_f = Instant::now();
                 let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
                 st.filter += t_f.elapsed().as_secs_f64();
-                let ga = GroupArrays {
-                    c,
-                    sg,
-                    k2: (0..g.n_taux).map(|_| OnceCell::new()).collect(),
-                    pct: (0..g.n_pct).map(|_| OnceCell::new()).collect(),
-                };
+                let ga = GroupArrays::new(c, sg, g);
                 let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
                 for &ci in &g.cells {
                     let Some(cell) = plan.cells.get(ci) else {
