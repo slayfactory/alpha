@@ -93,3 +93,9 @@ R holds about 2 s and earns 2 700 – 3 100 $ on H-J where a 2-s clock earns 1 9
 
 - Added by this record, all in-sample (Oct 1 – Dec 18, both hosts picked on these months, one tape): the pairing of 385 cells × 4 passes (5 cells read in full), the clock residual of 352 cells × 4 passes, 2 one-shot rules × 5 cells × 4 passes, the coin choice of 5 cells × 3 passes. On top of L-1062's counter: 768 base strings of stage B after 48 133 prior base strings and ≥ 41 078 looks on one trade.
 - Not checked: phases 250 and 750 for the pairing; Feb – Jul and any other tape; the hold matched by its mean only; what OFF's exit is on its losing «take» lots (the code of the host's exit was not read); the spread cost on more than one trade; items 1 – 3 of § 5 in the engine; H-J and H-H are not two samples.
+
+## 8. The critic's axes
+
+- False positive: the reading «no MACD cell reaches OFF» accepted while wrong — low: it is paired on 98.7 % of OFF's lots in 4 of 8 passes, the gap is 10 087 $ of 15 145 $ against a phase band of 900 – 1 400 $, and the fill model leans for the MACD exit; left open: 0 untuned days, one tape.
+- False negative: a working part called noise or missed — open in two places: rule R's margin over its clock (+67 … +992 $) is of the size of the timer curve's roughness (1 677 … 2 831 $), and the profit lock is above OFF in 3 of 4 passes only as a frozen-entry model; the slow-bar variants of § 5 were not run, so nothing here says they fail.
+- Drop basis: n/a — this record drops no cell, lot, coin or variant; the per-coin choice is ranked last by a count (not persisting in 3 of 3 passes), the wider 0.25-s lattice is ranked last by the timer row, both stay open.
