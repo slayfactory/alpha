@@ -6,6 +6,10 @@ Object: `kb/task/TK-1125/macd-exit/offstop-prereg.md` and Chronicle PS-1448 on b
 
 Scope vs owner words: «в процентах, просадке и перехаях речь тут» — percent and drawdown are in the label, new highs are only printed (item 1). «после каждой лимитки … очень короткий, без стопа» — met: the stop is disarmed during G, restarted by every fill of the side, G 5 / 10 s are in the grid, S* is G 10 s (В-353 item 1). «нахуя без макди» — the test is framed as a reference, but one decision branch spends a held-back month on the non-MACD line (item 5).
 
+False positive: «tight stop above» could rest on S* being best of 15 on H-J (selected after grid 1) and on the 23 Oct day (66 % of draws); guarded by the H-H replicate, the X row and the defaults read first; X built after the run needs item 6.
+False negative: c1 prices 2 ticks only and C2 / C4 Only exit 100 % taker vs about 53 % for S* (2 040 of 3 840 lots, H-J), so a low slip favours C and can hide a stop lead; item 4. New highs (`hi_days`) outside the label can hide an owner-axis difference; item 1.
+Drop basis: 5 conditions (stop level, G, cost rows, equal-DD scale, row without 23 Oct), 0 checked as detectors, 5 only label (none removes a trade, § 7).
+
 Speed first: 696 cell-phases, model 10 – 15 min (36 s + 0.48 – 0.91 s a row × 87, × 8 passes; arithmetic checked: 77.8 – 115.2 s a pass, stop rule 2 × 115.2 = 230 s). No objection.
 
 ## Counts checked
