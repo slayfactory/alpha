@@ -11,6 +11,8 @@ RJ=$ROOT/kb/task/TK-1125/retune/result/run-j/cells-j.tsv
 R=/data/tk1125/retune-macd; BIN=${BIN:-$R/bin/alpha-wickentry}
 MODE=${1:?smoke|grid}; STOPS=${2:?stop tails, joined by | (or - for none, or grid12 for the registered 12)}; shift 2 || true
 # the registered grid (pre-registration § 3, the critic's FIX 2): G in {10, 30, 60} s x X in {2, 5, 7.5, 10} %, 12 tails; the position's window (sp = 1), the wick reference (sr = w), both defaults
+# amendment 1 (owner order): X in {0.1, 0.3, 0.5, 0.7, 1} % x the same G, 15 tails (mode grid2 writes to combos-grid2)
+[ "$STOPS" = gridlow ] && STOPS=$(for G in 10 30 60; do for X in 0.1 0.3 0.5 0.7 1; do printf 'ihs=%s;sg=%s|' "$X" "$G"; done; done | sed 's/|$//')
 [ "$STOPS" = grid12 ] && STOPS=$(for G in 10 30 60; do for X in 2 5 7.5 10; do printf 'ihs=%s;sg=%s|' "$X" "$G"; done; done | sed 's/|$//')
 T="${TEMP:-/tmp}/combos-run-$$"; mkdir -p "$T"
 IDS=(); UNIT=tk1125-combos-$MODE
