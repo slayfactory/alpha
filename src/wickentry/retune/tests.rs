@@ -569,6 +569,128 @@ fn driver_fills_equal_run_phase_ext() {
     assert!(tot.sel_pr > 0 && tot.rg_pr > 0 && tot.arm_pr > 0, "{tot:?}");
 }
 
+/// TK-1125 engine speed-up: the cells of one filter group that share one `GroupArrays` (one arming per `ArmKey`, the first entries of the rungs in the `EntryMemo`) give, fill by fill and counter by counter, what the same
+/// cells give with a `GroupArrays` of their own: ladder cells that differ in the rung count, the inner start, the spacing, the cap, the stop, the exit memory and the range gate, over two windows (ledgers carried) and two phases.
+#[test]
+fn shared_group_arrays_equal_own_arrays() {
+    let (t, p) = synth_tape();
+    let tk = vec![T0 + 3_600_000];
+    let mut rank = vec![5i16; NH];
+    let h_off = (T0 + 4 * 3_600_000 + 20 * 60_000 - T0_MS) / 3_600_000;
+    rank[usize::try_from(h_off).unwrap()] = 25;
+    let wins: Vec<Win> = [WIN1, WIN2]
+        .iter()
+        .map(|&(d, wend)| Win {
+            coin: 1,
+            d,
+            wend,
+            src: 0,
+            dfl: DFL,
+        })
+        .collect();
+    let ctx = ctx_of(tk, rank, wins.clone());
+    let b = "r2:10:p15:a0.33@1";
+    let bc = "r2:10:p15:a0.33@1:3:1:1";
+    let specs = [
+        format!("{b};np=1;ls=0.75;lk=0;ln=6"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;ls=0.75;lk=1;ln=8"),
+        format!("{bc};np=1;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;lr=1.4"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=6;lr=1.4;ihs=0.1"),
+        format!("{b};np=1;ls=0.75;lk=0;ln=8;lr=1.4;ihs=0.2"),
+        format!("{b};np=1;ihs=0.1"),
+        format!("{b};np=1;taux=40;ls=0.75;lk=0;ln=8"),
+        format!("{b};np=1;rg=1.25;ls=0.75;lk=0;ln=6"),
+        format!("{b};np=1;dmax=10;ls=0.75;lk=0;ln=6"),
+    ];
+    let cells: Vec<(u32, String, _)> = specs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (u32::try_from(i).unwrap(), s.clone(), parse_base(s).unwrap()))
+        .collect();
+    let plan = plan_cells(&cells).unwrap();
+    let mut own_leds: Vec<Ledger> = cells.iter().map(|_| Ledger::lazy()).collect();
+    let mut shared_leds: Vec<Ledger> = cells.iter().map(|_| Ledger::lazy()).collect();
+    let (mut fills_seen, mut asked, mut hits, mut arms_built) = (0usize, 0u64, 0u64, 0usize);
+    for phase in [0i64, 500] {
+        for w in &wins {
+            let i0 = t.partition_point(|&x| x < w.d);
+            let i1 = t.partition_point(|&x| x <= w.wend);
+            let tw = TapeWin {
+                t: t.clone(),
+                p: p.clone(),
+                i0,
+                i1,
+                tick: 0.01,
+            };
+            let pb = phase_base(&tw, w.d, w.wend, phase, &plan).unwrap();
+            for g in &plan.groups {
+                let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+                let shared = GroupArrays::new(c.clone(), sg.clone(), g);
+                let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
+                for &ci in &g.cells {
+                    let cell = &plan.cells[ci];
+                    let (mut out_a, mut dr_a, mut fa_a) = (Vec::new(), Drops::default(), -2i64);
+                    let own = GroupArrays::new(c.clone(), sg.clone(), g);
+                    let st_a = run_cell(
+                        &plan,
+                        cell,
+                        &tw,
+                        &ctx,
+                        w.dfl,
+                        &pb,
+                        &own,
+                        &mut own_leds[ci],
+                        &mut WalkMemo::new(),
+                        &mut out_a,
+                        &mut dr_a,
+                        &mut fa_a,
+                    );
+                    let (mut out_b, mut dr_b, mut fa_b) = (Vec::new(), Drops::default(), -2i64);
+                    let st_b = run_cell(
+                        &plan,
+                        cell,
+                        &tw,
+                        &ctx,
+                        w.dfl,
+                        &pb,
+                        &shared,
+                        &mut shared_leds[ci],
+                        &mut memos[cell.taux_ix],
+                        &mut out_b,
+                        &mut dr_b,
+                        &mut fa_b,
+                    );
+                    let what = format!("cell {ci} {} phase {phase} window {}", specs[ci], w.d);
+                    assert_eq!(st_a, st_b, "{what}: status");
+                    assert_eq!(fa_a, fa_b, "{what}: first armed second");
+                    assert_eq!(dr_a, dr_b, "{what}: counters");
+                    assert_eq!(out_a.len(), out_b.len(), "{what}: fills");
+                    for (x, y) in out_a.iter().zip(&out_b) {
+                        assert_eq!(fill_bits(x), fill_bits(y), "{what}");
+                    }
+                    fills_seen += out_a.len();
+                }
+                let (a, h, n) = shared.memo_stats();
+                (asked, hits, arms_built) = (asked + a, hits + h, arms_built + n);
+            }
+        }
+    }
+    assert!(
+        fills_seen > 50,
+        "the test has fills to compare ({fills_seen})"
+    );
+    assert!(
+        hits > 0 && hits < asked,
+        "the memo is used and not always ({hits} of {asked})"
+    );
+    assert!(
+        arms_built <= 8,
+        "the armings are shared: {arms_built} built for 4 (window, phase) scopes x 2 range gates, 44 cells"
+    );
+}
+
 // ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
 
 /// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.

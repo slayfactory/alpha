@@ -411,6 +411,17 @@ impl GroupArrays {
             ents: RefCell::new(EntryMemo::new()),
         }
     }
+
+    /// The rung scans asked of the group's memo and the ones it served (`EntryMemo`), and the armings built (`ArmData`) of the group's cells.
+    #[cfg(test)]
+    pub(super) fn memo_stats(&self) -> (u64, u64, usize) {
+        let m = self.ents.borrow();
+        (
+            m.asked,
+            m.hits,
+            self.arms.iter().filter(|a| a.get().is_some()).count(),
+        )
+    }
 }
 
 /// The armed seconds of one arming of a (window, phase, filter setting): the counters of the selector and range-gate stages and, when a second survives the range gate, the share stage.
