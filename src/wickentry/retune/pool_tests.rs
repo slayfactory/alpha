@@ -39,7 +39,6 @@ fn args(
         no_overlays: false,
         coin_ban: None,
         dump_bars: false,
-        coin_ban: None,
     }
 }
 
