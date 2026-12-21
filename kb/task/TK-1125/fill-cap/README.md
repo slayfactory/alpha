@@ -16,6 +16,7 @@ DONE in code (not yet compiled green: srv build `bash tools/p42/build-srv.sh /da
 
 ## Not done (next executor, in this order)
 
+0. The srv build of head b3577ad91 was queued (rbuild id 638637; on success the binary is `/data/tk1125/fill-cap/bin/alpha-wickentry`; its log was in the executor's scratchpad and is lost: rerun `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/fill-cap/bin/alpha-wickentry build 2>&1 | tail -80` to read the compile errors, or read the CI run of the head).
 1. Compile + CI green on the head (`git push -u origin t3/tk1125-fill-cap`; fix what the build or the tests show; `cargo fmt` is already run).
 2. Tables module `src/wickentry/fillcap_tables.rs` (copy the structure of `coinban_tables.rs`: `read_lots`, books by month, LYN / AKE rows) + CLI `alpha-wickentry retune fill-cap-tables --dir <dump> --out`: per book and row (none / `fs` side-only / cap 100 % / cap 25 % / cap 100 % + coin ban P): lots (rows with w > 0), filled $ (sum w x 500), net $ (fills.tsv `net_usd` is already weighted), DD $ (book rows `dd` / `dd_mtm_close_usd`, worst month), by month Oct / Nov / Dec (counts and net), LYN and AKE rows, the top 10 coins by net $ cut vs the no-cap cell.
 3. Driver `tools/p42/tk1125/fill_cap.sh` (copy `coin_ban.sh`): cells = the four books (`off` 0, `stop` 1001, `c2` 26, `c4` 52) x rows `;fs=1`, `;fc=100`, `;fc=25`, `;fc=100;cb=1` (cell id = k x 100000 + book cell), one pass under `flock /data/p42-engine.lock` (base 58 s for 72 cells), `--coin-ban-file /data/tk1125/coin-ban-rust/table/ban.tsv`.
