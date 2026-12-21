@@ -995,7 +995,7 @@ fn the_lean_reader_on_the_store() {
         }
     }
     println!(
-        "coin-days {}: equal {read}, refused by both {refused}, no file {absent}",
+        "test coin-days {}: equal {read}, refused by both {refused}, no file {absent}",
         days.len()
     );
     assert!(read > 800);
