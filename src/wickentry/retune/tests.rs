@@ -604,7 +604,7 @@ fn coinban_off_is_bit_equal_and_a_banned_block_arms_nothing() {
     );
     assert!(!base_name(&parse_base(&format!("{base};cb=0")).unwrap()).contains("cb="));
     assert!(base_name(&parse_base(&format!("{base};cb=2")).unwrap()).ends_with(";cb=2"));
-    assert!(parse_base(&format!("{base};cb=4")).is_err());
+    assert!(parse_base(&format!("{base};cb=33")).is_err());
     let specs = [
         base.to_string(),
         format!("{base};cb=1"),
