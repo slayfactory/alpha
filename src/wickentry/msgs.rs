@@ -900,6 +900,7 @@ mod tests {
             smin: &x.smin,
             smax: &x.smax,
             cands: None,
+            fill: None,
         }
     }
 
@@ -927,6 +928,9 @@ mod tests {
             share: f64::NAN,
             nsame: 0,
             shape: crate::wickentry::macd::Shape::NONE,
+            w: 1.0,
+            m_in: f64::NAN,
+            parts: 0,
         }
     }
 

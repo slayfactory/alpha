@@ -22,6 +22,8 @@ pub mod coinban;
 pub mod coinban_tables;
 pub mod drops;
 pub mod engine;
+pub mod fillcap;
+pub mod fillcap_tables;
 pub mod fillreal;
 pub mod filter;
 pub mod grid;
@@ -42,6 +44,8 @@ pub mod walk;
 mod coinban_tests;
 #[cfg(test)]
 mod extras_tests;
+#[cfg(test)]
+mod fillcap_tests;
 #[cfg(test)]
 mod fillreal_tests;
 #[cfg(test)]

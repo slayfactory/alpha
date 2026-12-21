@@ -32,6 +32,8 @@ pub struct MarkFill {
     pub sd: f64,
     pub pin: f64,
     pub net_bps: f64,
+    /// TK-1125 fill cap: the share of the lot's $ that was filled (1 = a whole lot); every mark and the net are scaled by it
+    pub w: f64,
 }
 
 /// The state of one (cell, coin): the tail of the two series not yet final and the running state over the final part.
@@ -62,11 +64,11 @@ pub struct SeriesOut {
 
 /// The marks of one open fill, second by second: `us[k] += side x (close[k] - entry) / entry x POS - the entry's maker fee`. The one place of this arithmetic: `SeriesAcc::add` (a coin's series) and `MarkRun::of`
 /// (the portfolio series of `PortSeries`) both call it, so the two read the same number for the same second.
-pub fn add_marks(us: &mut [f64], closes: &[f64], sd: f64, pin: f64) {
+pub fn add_marks(us: &mut [f64], closes: &[f64], sd: f64, pin: f64, w: f64) {
     let fee = MK_BPS * 1e-4 * POS;
     for (u, &c) in us.iter_mut().zip(closes) {
         let r = sd * (c - pin) / pin;
-        *u += r * POS - fee;
+        *u += (r * POS - fee) * w;
     }
 }
 
@@ -103,7 +105,7 @@ impl SeriesAcc {
             );
             let closes = cl.cl.get(k0..k1).unwrap_or_default();
             let us = self.u.get_mut(u0..u1).unwrap_or_default();
-            add_marks(us, closes, f.sd, f.pin);
+            add_marks(us, closes, f.sd, f.pin, f.w);
             self.n_marks += u64::try_from(n).unwrap_or(u64::MAX);
         }
         let i_s = usize::try_from(i_out - self.base).unwrap_or(usize::MAX);
@@ -112,7 +114,7 @@ impl SeriesAcc {
             "the exit second lies outside the series"
         );
         if let Some(x) = self.s.get_mut(i_s) {
-            *x += f.net_bps * 1e-4 * POS;
+            *x += f.net_bps * 1e-4 * POS * f.w;
         }
     }
 
@@ -276,9 +278,21 @@ impl MarkRun {
                 k1 <= cl.cl.len() && k1 <= ex.lo.len() && k1 <= ex.hi.len(),
                 "the marks of a fill lie outside the closes"
             );
-            add_marks(&mut u, cl.cl.get(k0..k1).unwrap_or_default(), f.sd, f.pin);
+            add_marks(
+                &mut u,
+                cl.cl.get(k0..k1).unwrap_or_default(),
+                f.sd,
+                f.pin,
+                f.w,
+            );
             let worst = if f.sd > 0.0 { &ex.lo } else { &ex.hi };
-            add_marks(&mut w, worst.get(k0..k1).unwrap_or_default(), f.sd, f.pin);
+            add_marks(
+                &mut w,
+                worst.get(k0..k1).unwrap_or_default(),
+                f.sd,
+                f.pin,
+                f.w,
+            );
         }
         MarkRun {
             coin,
@@ -289,7 +303,7 @@ impl MarkRun {
             s_out: f.s_out,
             u,
             w,
-            net_usd: f.net_bps * 1e-4 * POS,
+            net_usd: f.net_bps * 1e-4 * POS * f.w,
         }
     }
 }

@@ -1,0 +1,69 @@
+A. Hall's condition on the entries (granted $ of the same side, as deep or deeper, in [t, t + 1 s) <= the matching $ of the entry)
+  off: entries 3869, over the cap 0, worst excess 0.0000 $
+  stop: entries 3673, over the cap 0, worst excess 0.0000 $
+  c2: entries 4770, over the cap 0, worst excess 0.0000 $
+  c4: entries 4751, over the cap 0, worst excess 0.0000 $
+
+B. The engine's matching $ (`m_in_usd`) against the fill-realism `mkt_in_fill`, lots both books hold (same book, coin, side, entry ms)
+  off: engine entries 3869, found in the stored book 3851, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 3769, no/yes 0, yes/no 3, yes/yes 79
+  stop: engine entries 3673, found in the stored book 3655, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 3580, no/yes 0, yes/no 3, yes/yes 72
+  c2: engine entries 4770, found in the stored book 4752, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 4638, no/yes 0, yes/no 7, yes/yes 107
+  c4: engine entries 4751, found in the stored book 4715, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 4597, no/yes 0, yes/no 8, yes/yes 110
+
+B2. The measure re-run on the capped book: the pool of a lot's window (granted $ of the entries as deep or deeper, itself included) / its matching $
+  off: whole lots the stored measure flags > 100 %: 3, on the capped book 0 above 100 % (max 1.000000, 2 exactly full)
+      cut lots the stored measure does not flag: 0, held in a window that is full (>= 100 %): 0, fullest window min 0.000000
+  stop: whole lots the stored measure flags > 100 %: 3, on the capped book 0 above 100 % (max 1.000000, 2 exactly full)
+      cut lots the stored measure does not flag: 0, held in a window that is full (>= 100 %): 0, fullest window min 0.000000
+  c2: whole lots the stored measure flags > 100 %: 7, on the capped book 0 above 100 % (max 1.000000, 4 exactly full)
+      cut lots the stored measure does not flag: 0, held in a window that is full (>= 100 %): 0, fullest window min 0.000000
+  c4: whole lots the stored measure flags > 100 %: 8, on the capped book 0 above 100 % (max 1.000000, 4 exactly full)
+      cut lots the stored measure does not flag: 0, held in a window that is full (>= 100 %): 0, fullest window min 0.000000
+
+C. cap100 against none and against the model, by group of lots (net $ in the stored book / in the engine / in the model; model = net x share_maker_fill)
+  off:
+    entry capped (w<1): lots 79, stored +452, engine +200, model +241
+    exit split only (w=1, parts>0): lots 715, stored +2846, engine +2588, model +1083
+    untouched: lots 3057, stored +10655, engine +10642, model +10767
+    only in the stored book (refused): lots 42, stored -14, engine +0, model -9
+    only in the engine (re-armed): lots 18, engine -13
+    total: stored +13939, engine +13417, model +12082
+  stop:
+    entry capped (w<1): lots 72, stored +247, engine +109, model +126
+    exit split only (w=1, parts>0): lots 312, stored +4302, engine +4241, model +1249
+    untouched: lots 3271, stored +4277, engine +4262, model +3955
+    only in the stored book (refused): lots 34, stored +57, engine +0, model -14
+    only in the engine (re-armed): lots 18, engine -22
+    total: stored +8882, engine +8590, model +5316
+  c2:
+    entry capped (w<1): lots 107, stored +300, engine +115, model +129
+    exit split only (w=1, parts>0): lots 0, stored +0, engine +0, model +0
+    untouched: lots 4645, stored +5242, engine +5135, model +5232
+    only in the stored book (refused): lots 32, stored -20, engine +0, model -17
+    only in the engine (re-armed): lots 18, engine -21
+    total: stored +5521, engine +5230, model +5344
+  c4:
+    entry capped (w<1): lots 110, stored +307, engine +126, model +139
+    exit split only (w=1, parts>0): lots 15, stored +115, engine +113, model +55
+    untouched: lots 4590, stored +5025, engine +4858, model +4994
+    only in the stored book (refused): lots 53, stored -69, engine +0, model -94
+    only in the engine (re-armed): lots 36, engine -95
+    total: stored +5377, engine +5002, model +5094
+
+D. How the lots end, cap-100 cells (lots, net $ weighted)
+  off: most pieces of a lot 60
+      split exit, by the last piece: how 0: 492 lots +1435 $, how 1: 226 lots +1211 $, how 3: 3 lots +36 $, how 21: 6 lots -40 $
+      whole exit, by how: how 0: 2717 lots +14544 $, how 1: 107 lots +153 $, how 3: 142 lots -3491 $, how 21: 176 lots -431 $
+  stop: most pieces of a lot 32
+      split exit, by the last piece: how 0: 204 lots +2898 $, how 1: 103 lots +1350 $, how 3: 3 lots +36 $, how 4: 6 lots -1 $
+      whole exit, by how: how 0: 1206 lots +19047 $, how 1: 167 lots +169 $, how 3: 21 lots -91 $, how 4: 1935 lots -15349 $, how 21: 28 lots +530 $
+  c2: most pieces of a lot 0
+      split exit, by the last piece: none
+      whole exit, by how: how 21: 8 lots +143 $, how 30: 4762 lots +5087 $
+  c4: most pieces of a lot 2
+      split exit, by the last piece: how 0: 7 lots +53 $, how 1: 6 lots +54 $, how 30: 2 lots +6 $
+      whole exit, by how: how 0: 200 lots +1516 $, how 1: 194 lots +169 $, how 21: 4 lots +72 $, how 30: 4338 lots +3132 $

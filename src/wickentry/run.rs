@@ -137,6 +137,11 @@ pub struct Extras {
     pub macd: MacdCfg,
     /// TK-1125 liquidity ban (В-352, `wickentry::coinban`): 0 = off (the stored engines); k = the k-th rule of the ban table (`retune run --coin-ban-file`; 1 P, 2 S1, 3 S2 of the critic): a second of a coin in a banned block (hour or UTC day) is not armed
     pub cb: u8,
+    /// TK-1125 fill cap (`wickentry::fillcap`, the turbo-critic's design of the liquidity bar): 0 = off (the stored fills); n = a resting fill (an entry, a maker exit) is capped at n % of the $ that traded against it in its second (100 = P, 25 = S1);
+    /// it also switches on the side rules of `fs`
+    pub fc: u16,
+    /// the side rules alone (no cap): a resting order is filled only when its own millisecond holds a print of the aggressor that can trade against it, a taker exit fills at the first print of its own side (the critic's F1 / F2)
+    pub fs: bool,
 }
 
 impl Extras {
@@ -160,6 +165,8 @@ impl Extras {
         sp: true,
         macd: MacdCfg::OFF,
         cb: 0,
+        fc: 0,
+        fs: false,
     };
 
     /// Whether the cell cuts seconds by the coin's NATR.
@@ -383,13 +390,25 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ms" => ex.macd.slow = v.parse()?,
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
+            "fc" => {
+                ex.fc = v.parse::<u16>().ok().filter(|&x| x <= 1000).ok_or_else(|| {
+                    anyhow!("extras fc: the fill cap in % of the matching $ of the order's second, 0 off, 100 = P, 25 = S1 (at most 1000)")
+                })?
+            }
+            "fs" => {
+                ex.fs = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras fs: the side rules of the fill (no cap), 0 off, 1 on"),
+                }
+            }
             "cb" => {
                 ex.cb = v.parse::<u8>().ok().filter(|&x| usize::from(x) <= crate::wickentry::coinban::MAX_RULES).ok_or_else(|| {
                     anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
                 })?
             }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, cb"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, cb, fc, fs"
             ),
         }
     }
@@ -577,6 +596,12 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.cb != l.cb {
         s.push_str(&format!(";cb={}", e.cb));
+    }
+    if e.fc != l.fc {
+        s.push_str(&format!(";fc={}", e.fc));
+    }
+    if e.fs != l.fs {
+        s.push_str(&format!(";fs={}", u8::from(e.fs)));
     }
     s
 }
@@ -801,6 +826,8 @@ pub struct TapeWin {
     pub tick: f64,
     /// the range table of the window's prints (`engine::RangeMm`), built by the first long lot the netting reads an excursion for and shared by every cell of the window
     pub mm: OnceCell<RangeMm>,
+    /// TK-1125 fill cap: the notional and the aggressor of every print of `t`, loaded only when a cell of the pass has `fc` / `fs`
+    pub fill: Option<super::fillcap::FillTape>,
 }
 
 pub struct WinOut {
@@ -1268,6 +1295,7 @@ pub fn run_phase_ext(
             smin: &s4.smin,
             smax: &s4.smax,
             cands: None,
+            fill: None,
         };
         let prm = match base {
             Base::R3 {
@@ -1457,6 +1485,7 @@ pub fn run_coin_ext(
             i1,
             tick,
             mm: Default::default(),
+            fill: None,
         };
         for (ph, idx) in &by_phase {
             let res = run_phase_ext(
@@ -1657,6 +1686,12 @@ fn run_inner(
     if let Some(b) = bases.iter().find(|b| b.extras().cb != 0) {
         bail!(
             "base {}: the coin-day ban `cb` is read by `retune run` only (this engine would ignore it)",
+            base_name(b)
+        );
+    }
+    if let Some(b) = bases.iter().find(|b| b.extras().fc != 0 || b.extras().fs) {
+        bail!(
+            "base {}: the fill rules `fc` / `fs` are read by `retune run` only (this engine would ignore them)",
             base_name(b)
         );
     }
