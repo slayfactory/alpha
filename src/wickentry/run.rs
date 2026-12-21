@@ -22,7 +22,7 @@ use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use super::walk::{StopCfg, StopRef};
 use crate::breakout::xgrid::xcols::date_of_day;
 pub use crate::wickwalk::month::Month;
-use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use anyhow::{anyhow, bail, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -194,7 +194,7 @@ impl Extras {
             StopCfg {
                 x: self.ihs / 100.0,
                 refr: self.sr,
-                grace_ms: (self.sg * 1000.0).round() as i64,
+                grace_ms: i64_from_f64((self.sg * 1000.0).round()),
             }
         } else {
             StopCfg::OFF

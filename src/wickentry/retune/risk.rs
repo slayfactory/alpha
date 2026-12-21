@@ -16,6 +16,7 @@
 
 use super::margin::MarginOut;
 use crate::wickentry::marks::PortSeries;
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RiskOut {
@@ -101,7 +102,7 @@ pub fn label(
     let sp = ps.span(0, n, d0);
     o.peak_notional_usd = sp.peak_notional;
     o.in_market_pct = if n > 0 {
-        100.0 * sp.in_market_s as f64 / n as f64
+        100.0 * f64_from_usize(sp.in_market_s) / f64_from_usize(n)
     } else {
         0.0
     };
@@ -147,7 +148,7 @@ pub fn row(cell: u32, phase: i64, lots: usize, o: &RiskOut) -> String {
         o.dd_real_pct,
         o.hi_days,
         o.days,
-        o.gap_max_s as f64 / 3600.0,
+        f64_from_i64(o.gap_max_s) / 3600.0,
         u8::from(o.gap_open_end),
         o.worst_month_pct,
         months.join("|"),

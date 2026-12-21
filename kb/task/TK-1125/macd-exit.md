@@ -65,7 +65,84 @@ Differences from the record's text: its «saves 24 707 $ / gives up 34 988 $» m
 
 Wording: F1 (the order by net is the order by hold in the printed rows; «best rule T» is a hold), F2 (the loss removed is OFF's losing lots as a whole, not only the 142 end-of-tape lots) and F3 (the target 2 %: paired phases 2 of 4 on H-J, 0 of 4 on H-H, the tail, the common-lot figure; the unpaired «+747 $» dropped) are in `stage-b-tail.md` / `stage-b.md` and in the result paragraph above; no number of the tables changed.
 
+## Combos: MACD + stop (+ trail, + Kalman) — pre-registration DRAFT for the critic (executor 5, 21.12.2026; branch `t3/tk1125-macd-exit-combos-risk`; not registered; the grid is NOT run; the levels of the stop «from the impulse-breathing record»)
+
+Owner words: «при добавлении макди можно комбинировать выходы: только макди + стоп; макди + стоп + трейл макди; макди + стоп + калман; макд + стоп + трейл макди + калман» · «по макди со стопом скорее всего будет более реалистичная стата в отличие от нашей предыдущей версии которая пересиживала на весь объём. и у которой более двух ликвидаций на полный депозит. Так что то что у макди страты меньше денег ни о чем не говорит. в процентах, просадке и перехаях речь тут» · «ты скорее всего криво сделаешь стоп, так как после каждой лимитки перехай или перелой в минус и нужен короткий промежуток, очень короткий, без стопа, чтобы дышал импульс».
+
+**Thesis (the owner's, to be tested, not assumed):** an exit with a stop that does not sit through on the whole volume beats OFF on risk-adjusted terms — percent of `D0`, drawdown, new equity highs, liquidations — even with less $. Stage B compared $ and S only, and OFF holds the whole volume with no stop; this pass is the first that can see the owner's axes.
+
+### 1. The owner's four combos on the engine's options
+
+| owner's words | engine | keys |
+|---|---|---|
+| C1 «только макди + стоп» | rule R (the first bar in the position's favour closes the lot), mode Only (no Kalman take), + stop | `mx=1;mr=R` + stop |
+| C2 «макди + стоп + трейл макди» | rule T (the same signal as a trail: wait for the favourable colour, hold while it lasts, exit at the first histogram back at ≥ 0), mode Only, + stop | `mx=1;mr=T` + stop |
+| C3 «макди + стоп + калман» | rule R, mode OrTake (the take = the resting limit at the live Kalman centre races the signal and the stop; the earliest print wins, a tie is the take's), + stop | `mx=2;mr=R` + stop |
+| C4 «макд + стоп + трейл макди + калман» | rule T, mode OrTake, + stop | `mx=2;mr=T` + stop |
+
+Reading of «+ трейл макди» (an assumption, the critic reads it): the trail EXTENDS the plain signal, it is not a second exit beside it. A union `R|T` would be R again (R fires at the first favourable bar, T only after one), so the union is not a distinct combo; C2 / C4 are T instead of R. The setting of «макди» per host is the best stage-B cell of the rule and mode (named in § 3), plus the owner's own default 2 / 39 / 15 (closed bars).
+References in every pass: **OFF** (cell 0, the host's run J book; the stage-B gate: OFF row = run J's book) · **OFF + stop** (the base exit = the Kalman take, + each stop tail) · each combo **without** the stop (stage B's twin: what the stop changes on the same exit).
+
+### 2. The stop — what the engine now has (Rust, `walk.rs` / `engine.rs` / `macd.rs`, keys in `run.rs`; tests: `extras_tests.rs`, `macd_tests.rs`, `tests.rs`)
+
+Keys: `ihs` = the distance X in % of the reference price (as run K's), `sr` = the reference, `sg` = the grace window G in seconds. A lot's stop is **disarmed for G seconds after the lot's own fill** (the owner: «короткий промежуток, очень короткий, без стопа, чтобы дышал импульс»), then it is a static level; the first armed print at or through it closes the lot, taker, at that print's price (`how` 4, taker fee 3.5 bps, the entry maker fee as for every lot); at one print the stop is read before the take.
+- `sr=f` the lot's fill price · `sr=d` the deepest open fill of the same coin and side at the time of the fill (the lot itself included: the lowest buy, the highest sell) · `sr=w` the extreme the rung was measured from, with a window: the extreme of the tape from the fill to the end of the window (run K's stop is `sr=w;sg=0`: from the extreme at the decision second, no window, and it keeps its rung gate «a rung at or beyond its own stop is not placed»).
+- Level = reference × (1 − sd X / 100). The window starts at the lot's fill print's time; the exit order arrives at fill + latency, so G below the latency (4 ms) is no window.
+- Mode Only: the stop is the signal's only rival (a stop print earlier than the signal's exit print wins; the same print is the stop's). Mode OrTake: the stop sits inside the base walk with the take (whichever first), the signal must be strictly earlier than that exit. OFF + stop: the base walk with the stop.
+- Run K's own stop (`sr=w`, `sg=0`) is refused beside the MACD exit (`mx > 0`): its rung gate changes which rungs exist, the combos compare exits on one set of rungs. The new stop has no rung gate: a rung beyond the stop level is placed and its stop is simply not armed yet.
+- After a stop the rung is spent for the window (the engine re-arms a rung only after a take or a signal exit, `reentry`; run K's behaviour): the stop therefore also removes the rung's later entries — a cost the pairs table shows and the cells' lots counts carry.
+- **Limit (deviation, reported):** the window is per lot. A LATER fill of another rung of the same position does not restart an EARLIER lot's window (the engine fixes a lot's exit when the lot is filled; the later fill is not known then). The coordinator's wording «a new fill restarts G» holds for the new lot's own window only. A faithful restart needs the position's later fills inside the earlier lot's walk (a second pass) — not built; the reference `sr=d` takes the deepest fill known at the lot's fill.
+- Tests: the grace walk against a print-by-print oracle (`the_stop_is_disarmed_for_the_grace_window_after_the_fill`), the second-skipping walk with random windows equals the plain walk (`the_second_skipping_walk_equals_the_plain_walk_with_stops`, 24 000 cases), the stop racing the signal in Only / OrTake (`the_stop_races_the_signal_in_only_mode`), the grammar of the keys (`extras_tests.rs`). Stored books are unchanged: `sr`, `sg` default to the stored values and print only when changed.
+
+### 3. Cells (written before the run)
+
+Per host (H-J = run J cell 0, H-H = run J cell 32), per phase `p` of 0 / 250 / 500 / 750 ms (`mo` 0 / 62 / 125 / 187, as stage B), tune months Oct 1 – Dec 18 (blocks 2026-10, 2026-11, 2026-12), `D0` = 10 000 $, lot 500 $, latency as run J. Rows of a pass: `1 + S + 8 (1 + S)`, `S` = the number of stop tails; each of the eight = {best, default} × {C1, C2, C3, C4}.
+
+| host | rule · mode | best stage-B cell (closed bars, median-phase net $, id) | default |
+|---|---|---|---|
+| H-J | R · Only | 6 / 52 / 21 (3 490, id 313) | 2 / 39 / 15 |
+| H-J | T · Only | 6 / 52 / 21 (6 136, id 321) | 2 / 39 / 15 |
+| H-J | R · OrTake | 6 / 52 / 21 (3 305, id 315) | 2 / 39 / 15 |
+| H-J | T · OrTake | 6 / 39 / 21 (5 842, id 287) | 2 / 39 / 15 |
+| H-H | R · Only | 6 / 52 / 21 (2 778, id 313) | 2 / 39 / 15 |
+| H-H | T · Only | 6 / 52 / 21 (3 427, id 321) | 2 / 39 / 15 |
+| H-H | R · OrTake | 6 / 52 / 21 (3 010, id 315) | 2 / 39 / 15 |
+| H-H | T · OrTake | 6 / 52 / 21 (3 569, id 323) | 2 / 39 / 15 |
+
+«Best» is by stage B's net $, and stage B's critic reading is that the order by net is the order by hold (F1): the best cells sit on the lattice edge (fast 6, sig 21, slow 52) and are the longest-holding settings; they are named because they were the best, not because they are good. The owner's default is the second setting.
+**The stop tails:** `ihs=X;sr=<f|d|w>;sg=G` with the levels of X and G from `docs/research/reviews/tk1125-turbo-critic-2026-12-21-impulse-breathing.md` (the measurement of the impulse's breathing time), at most 12 tails, written in one commit before the run; none is fixed in this text. The smoke below uses one illustrative tail that is NOT a level of the grid.
+Count of trials: rows per pass × 4 phases × 2 hosts (S = 3: 36 × 8 = 288; S = 12: 117 × 8 = 936); the cells of a pass are one engine pass per phase, 0.73 s a cell on the speed-2 engine (run L, 8 threads).
+
+### 4. Metrics (computed in Rust: `src/wickentry/retune/risk.rs` → `risk.tsv` of every pass, with `margin.tsv` and `book.tsv`; Python only prints)
+
+Account: `D0` = 10 000 $ at the window's first second, lots of 500 $ fixed (no compounding). Per second `k`: `R(k)` = the realised nets booked up to `k`; `U(k)`, `W(k)` = the marks of the open lots at the 1-s close and at the worst print. `Ec = D0 + R + U`, `Ew = D0 + R + W`, `Er = D0 + R`.
+- **return % of D0** `ret_pct = 100 R(last) / D0` (realised; the open marks at the window's end are `open_end_usd`).
+- **max drawdown %** `dd_pct = max_k 100 (peak(k) − Ew(k)) / peak(k)`, `peak(k) = max(D0, Ec(0..=k))`; `dd_real_pct` the same on `Er`.
+- **new highs**: a second with `Ec(k) > peak(k − 1)`; `hi_days` = the UTC days (of `days`) with at least one; `gap_max_h` = the longest time between two consecutive new highs in hours (the window's start counts as the first, its end closes the last stretch), `gap_open_end` = that stretch is the one still open at the end.
+- **worst month %**: `100 ×` the realised nets booked in the calendar block / `D0`, the smallest of the three (`month_pct` lists them).
+- **liquidations** (the engine's margin machinery, `margin.rs`, blocks restart the account at `D0`; the book is never levered above 1× — run J measured 0 cross calls in 72 of 72): `liq_eq0` = blocks in which the account's lowest equity at the worst print reached ≤ 0 (the deposit gone, `E(k) = D0 + R + W ≤ 0`); `liq_cross1` = blocks with a cross-margin breach `E(k) < 0.01 N(k)`, `N` = open lots × 500 $; `liq_iso2 / 3 / 5 / 10` = positions liquidated under an isolated leverage L (the position's adverse move reached `1 / L − 1 %` of its open notional), counted by their close block. **The owner's «ликвидации на полный депозит» at 1× leverage cannot be what OFF had (0 cross calls); the isolated lines are the only place a count above two exists (run J: 17 – 25 positions at 2×, 118 – 775 at 5× – 10×), so the reading uses them and says so.**
+- **volume**: `peak_notional_usd` (the most open at one second, lots × 500 $) and `in_market_pct` (the share of seconds with a lot open) — the owner's «пересиживала на весь объём».
+- $ line, beside and not an axis (the owner: «то что у макди страты меньше денег ни о чем не говорит»): net $ per phase, lots, positions (`book.tsv`).
+
+### 5. The reading rule (written before the run; a label per cell and host, never a verdict)
+
+For each host and each cell take the median of every metric over the four phases and, per axis, the number of phases (of 4) in which the cell is at least as good as OFF of the same phase. Axes:
+A1 `dd_pct` ≤ OFF's · A2 `worst_month_pct` ≥ OFF's · A3 `liq_eq0 + liq_cross1` ≤ OFF's and `liq_iso2, 3, 5, 10` each ≤ OFF's · A4 `hi_days` ≥ OFF's · A5 `gap_max_h` ≤ OFF's · A6 `ret_pct / dd_pct` ≥ OFF's · A7 `ret_usd / peak_notional_usd` ≥ OFF's.
+- **«supports the owner's reading»**: median `ret_pct` > 0, and A1 – A5 each at least as good as OFF at the median phase and in ≥ 3 of 4 phases, and A6 at the median. **«partly»**: 3 or 4 of A1 – A5 at the median phase (the axes named). **«not on these axes»**: 2 or fewer.
+- Second reading, same axes against **OFF + the same stop tail** (does the MACD add anything to the stop alone) and against the **combo without the stop** (what the stop changes on the same exit). A7 and the volume are printed for both.
+- The label is per (host, cell); a label on one host only is printed as such. The count of cells per label, the trials, and the cells that the pairs table cannot compare (positions that exist in one book only) are printed beside. The critic reads this rule before the run; a change to it after the run is an amendment, not an edit.
+
+### 6. Smoke (the two required cells and two more, srv, one phase): NOT RUN yet (context 265k) — the steps are in «Next» below; the numbers go here.
+
+### 7. What the bar could see
+The stop is per lot and the window is per lot (limit above); the marks use the 1-s close and the worst print of the second, no order-book slippage on a stop exit (the taker fill is the print's price; a stop is the exit that gaps, so its cost is optimistic). **Costs are not a row of this draft**: the engine's `mt` (slippage ticks) and `ml` (delay) act on the signal exits only, the stop's and OFF's taker exits carry none, so `mt` on the MACD cells alone would tilt the comparison against them; stage B's Next (d) asks for costs as the primary row — it needs `mt` in the base walk and the stop first (Next below); no funding; the isolated liquidation counts are labels (the engine does not remove a liquidated position's later lots). The cells' difference to OFF is on the engine's live ledger (the freed slots add entries), not on frozen entries (stage A is not built).
+
 ## Next (resume from here)
+
+**Combos state at context 265k (executor 5, 21.12.2026; branch `t3/tk1125-macd-exit-combos-risk`, merges speed-2 and the stage-B branch):**
+- Done, committed: stop with a grace window and a reference (`ihs` / `sr` / `sg`; `walk.rs` `StopCfg`, `walk_centre_stop_at`, `engine.rs` `grace_stop`, `Ledger::deepest`, memo key with the arming time), the stop beside the MACD exit (`macd.rs` `PosIn.stop / arm_t`: Only = the stop races the signal, OrTake = the stop is inside the base walk), run K's stop refused beside `mx`; risk metrics in Rust (`retune/risk.rs`, `risk.tsv` per cell and phase from the marks pass; the liquidation counts from `margin.rs`), cells generator `tools/p42/tk1125/combos_cells.py`, launcher `combos_run.sh` (smoke | grid), tests (`extras_tests.rs`, `macd_tests.rs`, `tests.rs`, `risk_tests.rs`), the pre-registration draft (section «Combos» above).
+- Gate so far: `vps-check test wickentry` on srv at the state before the last two edits: 193 passed, 1 failed (`risk_tests::a_flat_account_and_a_falling_one`: the gap convention; fixed after the run: the first second counts as the first high, `last_rec = 0`, the test expects 50). NOT rerun since; clippy `-D warnings` / lint-gate not run (casts moved to `wickwalk::num` helpers to keep the budget of 8).
+- NOT done: (1) rerun `CHECK_HOST=srv bash tools/vps-check.sh . test wickentry > f.log` (the run is ~25 min on a cold srv target; the hook wants a background run and a log file) and then `... all wickentry` for clippy / lint-gate; (2) the smoke (item 4 of the brief): build the binary (`BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/retune-macd/bin/alpha-wickentry build`), `bash tools/p42/tk1125/combos_run.sh smoke 'ihs=0.3;sr=f;sg=1'` (OFF, OFF + stop, C1 and C4 of the best setting with the stop; H-J, phase 0; the tail is illustrative, NOT a level of the grid), read `risk.tsv` / `book.tsv` in `/data/tk1125/retune-macd/combos-smoke/smoke-H-J-p0/out/`, check OFF = run J cell 0 (net 4 860 / 3 002 / 2 269 in phase 0), put the numbers into § 6 of the Combos section; (3) the coordinator sends the section to the critic; the stop levels X / G / reference come from `docs/research/reviews/tk1125-turbo-critic-2026-12-21-impulse-breathing.md`; (4) a Rust `combos-tables` subcommand for the reading rule (the counts of axes A1 – A7 per cell against OFF / OFF + stop / the no-stop twin), after the critic fixes the rule; (5) costs (`mt` / `ml`) in the base walk and the stop before a costs row; (6) the faithful window restart on a later fill of another rung (the earlier lot's window) needs a second pass.
 
 1. The turbo-critic reads the Rust paired table (`stage-b.md` `.8`) and the applied wording; the coordinator states no verdict before that record (В-282).
 2. The next variants, by what the pairs point to (the record § 5; none run, none a verdict; trial counts are the record's § 7):
