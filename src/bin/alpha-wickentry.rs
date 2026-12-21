@@ -15,12 +15,14 @@ use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
-    ladder_mm_out, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    ladder_mm_out, macd_tables, natr, two_set_tables, volcut, volcut_reduce, volcut_tables,
+    GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
+use std::process::ExitCode;
 
 /// The month of every pass before the second one (`Month::DEFAULT`).
 const MONTH_DEFAULT: &str = "2026-10-14:2026-11-13";
@@ -332,6 +334,26 @@ enum RetuneCmd {
         #[arg(long, default_value_t = 10_000.0)]
         d0: f64,
     },
+    /// TK-1125 H-465: the reading of the two-setting MACD run (`gate.txt`, `two-set.md`, tables) from its four phase passes; exit code 3 = the gate failed, no labels
+    TwoSetTables {
+        /// `p0=DIR,p250=DIR,p500=DIR,p750=DIR`
+        #[arg(long)]
+        runs: String,
+        #[arg(long)]
+        out: PathBuf,
+        /// the first UTC day of the run's blocks (default: the first block key of `marks.tsv` + `-01`)
+        #[arg(long)]
+        from: Option<String>,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        /// bootstrap draws and the block length in days
+        #[arg(long, default_value_t = 2000)]
+        draws: usize,
+        #[arg(long, default_value_t = 5)]
+        block: usize,
+        #[arg(long, default_value_t = 1_125_465)]
+        seed: u64,
+    },
     /// TK-1125 MACD exit combos: the risk tables of the hosts (`combos-cells-<host>.tsv`, `combos.md`) from their passes `<dir>/<host>-p<phase>/`
     CombosTables {
         /// the pass roots, comma-separated (the first grid, then the second)
@@ -612,8 +634,8 @@ enum Cmd {
     },
 }
 
-fn main() -> Result<()> {
-    match Cli::parse().cmd {
+fn main() -> Result<ExitCode> {
+    let done: Result<()> = match Cli::parse().cmd {
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,
@@ -850,6 +872,29 @@ fn main() -> Result<()> {
                 block,
                 seed,
             }),
+            RetuneCmd::TwoSetTables {
+                runs,
+                out,
+                from,
+                d0,
+                draws,
+                block,
+                seed,
+            } => {
+                let ok = two_set_tables::cmd_two_set_tables(&two_set_tables::TwoSetArgs {
+                    runs: two_set_tables::parse_runs(&runs)?,
+                    out,
+                    from,
+                    d0,
+                    draws,
+                    block,
+                    seed,
+                })?;
+                if !ok {
+                    return Ok(ExitCode::from(3));
+                }
+                Ok(())
+            }
             RetuneCmd::CoinBan {
                 m42,
                 out,
@@ -1126,5 +1171,7 @@ fn main() -> Result<()> {
             phases,
             choice,
         }),
-    }
+    };
+    done?;
+    Ok(ExitCode::SUCCESS)
 }
