@@ -82,7 +82,9 @@ fn write_pass(dir: &Path, host: &str, phase: i64) {
     let day = 86_400usize;
     let mut rtext = format!("{}\n", risk::HEAD);
     let mut dtext = format!("{}\n", risk::DAYS_HEAD);
-    let mut ftext = String::from("cell\tcoin\tsd\trung\tt_in_ms\thow\tnet_usd\tt_out_ms\n");
+    let mut ftext = String::from(
+        "cell\tjob\tcoin\tpos\tsd\trung\tt_in_ms\tp_in\tp_out\thow\tnet_usd\tt_out_ms\n",
+    );
     // the cells: (id, the lots' nets, the exit kind)
     let books: [(u32, f64, u8); 4] = [(0, -80.0, 0), (1, -20.0, 4), (2, 15.0, 30), (3, 15.0, 30)];
     for (id, net, how) in books {
@@ -105,7 +107,7 @@ fn write_pass(dir: &Path, host: &str, phase: i64) {
         dtext.push_str(&risk::days_rows(id, phase, &o));
         for (i, r) in mk.iter().enumerate() {
             ftext.push_str(&format!(
-                "{id}\tBTCUSDT\t1\t{i}\t{}\t{how}\t{net}\t{}\n",
+                "{id}\t2026-10\tBTCUSDT\t{i}\t1\t{i}\t{}\t100\t99\t{how}\t{net}\t{}\n",
                 r.s_in * 1000,
                 r.s_out * 1000
             ));
@@ -127,7 +129,7 @@ fn the_tables_read_the_passes_and_find_the_copy_of_the_twin() {
     }
     let out = root.join("tables");
     let a = CombosTablesArgs {
-        dir: root.clone(),
+        dirs: vec![root.clone()],
         hosts: vec!["H-J".to_string(), "H-H".to_string()],
         out: out.clone(),
         d0: 10_000.0,
@@ -161,7 +163,25 @@ fn the_tables_read_the_passes_and_find_the_copy_of_the_twin() {
     assert_eq!(rows[3][col("off_ref")], "0");
     assert_eq!(rows[3][col("stop_ref")], "1");
     assert_eq!(rows[3][col("twin_ref")], "2");
+    // the loss columns: OFF's lots lose 80 $ of 500 (16 %): 80 % of the margin at 5x, 160 % at 10x (a flag); the stopped lots lose 1 % of the entry price
+    assert_eq!(rows[0][col("worst_lot_m5")], "80.00");
+    assert_eq!(rows[0][col("worst_pos_m10")], "160.00");
+    assert_eq!(
+        (
+            rows[0][col("pos_gt_margin_5x")],
+            rows[0][col("pos_gt_margin_10x")]
+        ),
+        ("0", "1")
+    );
+    assert_eq!(rows[1][col("worst_lot_m5")], "20.00");
+    assert_eq!(rows[1][col("stop_loss_med_pct")], "1.00");
+    assert_eq!(rows[1][col("stop_loss_max_pct")], "1.00");
+    assert_eq!(rows[3][col("pos_gt_margin_10x")], "0");
     let md = std::fs::read_to_string(out.join("combos.md")).unwrap();
+    assert!(
+        md.contains("### Stop tails: OFF + stop")
+            && md.contains("At the same stop level, setting best")
+    );
     assert!(
         md.contains("## Host H-J") && md.contains("## Host H-H") && md.contains("### Label counts")
     );

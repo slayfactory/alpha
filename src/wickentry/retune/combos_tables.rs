@@ -35,7 +35,8 @@ const EPS: f64 = 1e-9;
 
 /// What `alpha-wickentry retune combos-tables` reads.
 pub struct CombosTablesArgs {
-    pub dir: PathBuf,
+    /// the pass roots (the first grid, the second grid): the cells of later roots whose identity is already there are repeats (compared, not added)
+    pub dirs: Vec<PathBuf>,
     pub hosts: Vec<String>,
     pub out: PathBuf,
     pub d0: f64,
@@ -81,6 +82,12 @@ struct FillStat {
     bad_usd: f64,
     worst: f64,
     hash: u64,
+    /// the worst lot / position loss as a share of its notional (0.2 = 20 %), the losses of the lots stopped out (`how` 4) as % of the entry price: median, p90, max
+    lot_frac: f64,
+    pos_frac: f64,
+    sl_med: f64,
+    sl_p90: f64,
+    sl_max: f64,
 }
 
 /// One host: its cells and, per cell and phase, the risk record, the day rows and the fills statistics.
@@ -90,6 +97,8 @@ struct Host {
     risk: Vec<Vec<Rec>>,
     days: Vec<Vec<Vec<DayRow>>>,
     fs: Vec<Vec<FillStat>>,
+    /// repeated rows of a later root (identity already present): (compared, byte-equal in all 4 phases)
+    repeats: (usize, usize),
 }
 
 fn parse_f(s: &str) -> f64 {
@@ -217,7 +226,11 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
         ix("net_usd")?,
         ix("t_out_ms")?,
     );
+    let (ijob, ipos, ipin, ipout) = (ix("job")?, ix("pos")?, ix("p_in")?, ix("p_out")?);
     let mut out: HashMap<u32, FillStat> = HashMap::new();
+    // per cell: the positions (job, coin, pos) -> (net, lots); the losses of the stopped lots in % of the entry price
+    let mut poss: HashMap<(u32, u64), (f64, f64)> = HashMap::new();
+    let mut sloss: HashMap<u32, Vec<f64>> = HashMap::new();
     let mut line = String::new();
     loop {
         line.clear();
@@ -240,7 +253,21 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
             net.to_bits(),
         )
             .hash(&mut hs);
-        let s = out.entry(id_of(parse_f(g(ic)))).or_default();
+        let cid = id_of(parse_f(g(ic)));
+        let mut ph = std::collections::hash_map::DefaultHasher::new();
+        (g(ijob), g(icoin), g(ipos)).hash(&mut ph);
+        let e = poss.entry((cid, ph.finish())).or_insert((0.0, 0.0));
+        e.0 += net;
+        e.1 += 1.0;
+        if how == HOW_STOP {
+            let (pi, po) = (parse_f(g(ipin)), parse_f(g(ipout)));
+            let sd = if g(isd).starts_with('-') { -1.0 } else { 1.0 };
+            sloss
+                .entry(cid)
+                .or_default()
+                .push(100.0 * sd * (pi - po) / pi);
+        }
+        let s = out.entry(cid).or_default();
         s.lots += 1.0;
         s.net += net;
         if how == HOW_STOP {
@@ -257,6 +284,23 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
         s.worst = s.worst.min(net);
         // the sum of the lot hashes: independent of the order of the rows
         s.hash = s.hash.wrapping_add(hs.finish());
+    }
+    for ((cid, _), (net, n)) in poss {
+        if let Some(s) = out.get_mut(&cid) {
+            s.pos_frac = s.pos_frac.max(-net / (n * POS));
+        }
+    }
+    for (cid, s) in &mut out {
+        s.lot_frac = (-s.worst / POS).max(0.0);
+        if let Some(v) = sloss.get_mut(cid) {
+            v.sort_by(f64::total_cmp);
+            s.sl_med = median(v);
+            s.sl_p90 = v
+                .get((v.len() * 9 / 10).min(v.len().saturating_sub(1)))
+                .copied()
+                .unwrap_or(f64::NAN);
+            s.sl_max = v.last().copied().unwrap_or(f64::NAN);
+        }
     }
     Ok(out)
 }
@@ -298,7 +342,38 @@ fn read_host(dir: &Path, name: &str) -> Result<Host> {
         risk,
         days,
         fs,
+        repeats: (0, 0),
     })
+}
+
+/// Append the cells of `b` whose identity `a` does not have (ids + 1000); a row `a` already has is a repeat: its 4 phase books must equal `a`'s.
+fn merge(mut a: Host, b: Host) -> Host {
+    let have: HashMap<String, usize> = a
+        .defs
+        .iter()
+        .enumerate()
+        .map(|(i, d)| (d.ident(), i))
+        .collect();
+    let (mut n, mut ok) = a.repeats;
+    for (((d, r), dy), f) in b.defs.into_iter().zip(b.risk).zip(b.days).zip(b.fs) {
+        if let Some(&i) = have.get(&d.ident()) {
+            n += 1;
+            ok += usize::from(a.fs.get(i).is_some_and(|af| {
+                af.iter()
+                    .zip(&f)
+                    .all(|(x, y)| x.hash == y.hash && x.lots.to_bits() == y.lots.to_bits())
+            }));
+        } else {
+            let mut d = d;
+            d.id += 1000;
+            a.defs.push(d);
+            a.risk.push(r);
+            a.days.push(dy);
+            a.fs.push(f);
+        }
+    }
+    a.repeats = (n, ok);
+    a
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -571,6 +646,13 @@ fn fmed(v: &[FillStat], f: impl Fn(&FillStat) -> f64) -> f64 {
     median(&v.iter().map(f).collect::<Vec<f64>>())
 }
 
+fn fmax(v: &[FillStat], f: impl Fn(&FillStat) -> f64) -> f64 {
+    v.iter()
+        .map(f)
+        .filter(|x| !x.is_nan())
+        .fold(f64::NAN, f64::max)
+}
+
 fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
     let boot = boot_calmars(h, a);
     let by_key: HashMap<(String, String, String, String), usize> = h
@@ -652,6 +734,11 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
                 bad_usd: fmed(fsc, |f| f.bad_usd),
                 worst: fmed(fsc, |f| f.worst),
                 hash: 0,
+                lot_frac: fmax(fsc, |f| f.lot_frac),
+                pos_frac: fmax(fsc, |f| f.pos_frac),
+                sl_med: fmed(fsc, |f| f.sl_med),
+                sl_p90: fmed(fsc, |f| f.sl_p90),
+                sl_max: fmax(fsc, |f| f.sl_max),
             },
             refs,
             labels: ["-", "-", "-"],
@@ -764,7 +851,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
     for c in &CELL_COLS {
         let _ = write!(t, "\t{c}");
     }
-    t.push_str("\tret_at_off_dd_pct\tpeak_open_at_off_dd\tnet_usd\tstop_exits\tstop_net_usd\tstop_binding\tsame_book_as_twin\thold_gt10_pct\thold_gt30_pct\thold_gt60_pct\tlots_lt10pct_n\tlots_lt10pct_usd\tworst_lot_usd\tbook_key");
+    t.push_str("\tret_at_off_dd_pct\tpeak_open_at_off_dd\tnet_usd\tstop_exits\tstop_net_usd\tstop_binding\tsame_book_as_twin\thold_gt10_pct\thold_gt30_pct\thold_gt60_pct\tlots_lt10pct_n\tlots_lt10pct_usd\tworst_lot_usd\tstop_loss_med_pct\tstop_loss_p90_pct\tstop_loss_max_pct\tworst_lot_m2\tworst_lot_m3\tworst_lot_m5\tworst_lot_m10\tworst_pos_m2\tworst_pos_m3\tworst_pos_m5\tworst_pos_m10\tpos_gt_margin_5x\tpos_gt_margin_10x\tbook_key");
     for k in ["off", "stop", "twin"] {
         let _ = write!(t, "\t{k}_ref\t{k}_b1\t{k}_diff\t{k}_lo\t{k}_hi\t{k}_months\t{k}_b2\t{k}_b3\t{k}_b4\t{k}_b5\t{k}_ph_b2\t{k}_ph_b3\t{k}_ph_b4\t{k}_ph_b5\t{k}_label");
     }
@@ -783,7 +870,7 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
         let f = &r.fs_med;
         let _ = write!(
             t,
-            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:016x}",
+            "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:016x}",
             f2(ra),
             f2(pa),
             f2(f.net),
@@ -797,6 +884,19 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
             f2(f.bad_n),
             f2(f.bad_usd),
             f2(f.worst),
+            f2(f.sl_med),
+            f2(f.sl_p90),
+            f2(f.sl_max),
+            f2(margin_pct(f.lot_frac, 2.0)),
+            f2(margin_pct(f.lot_frac, 3.0)),
+            f2(margin_pct(f.lot_frac, 5.0)),
+            f2(margin_pct(f.lot_frac, 10.0)),
+            f2(margin_pct(f.pos_frac, 2.0)),
+            f2(margin_pct(f.pos_frac, 3.0)),
+            f2(margin_pct(f.pos_frac, 5.0)),
+            f2(margin_pct(f.pos_frac, 10.0)),
+            u8::from(margin_pct(f.pos_frac, 5.0) > 100.0),
+            u8::from(margin_pct(f.pos_frac, 10.0) > 100.0),
             r.key.iter().fold(0u64, |a, k| a.rotate_left(13) ^ k),
         );
         for (rf, lab) in r.refs.iter().zip(r.labels) {
@@ -828,6 +928,120 @@ fn cells_tsv(h: &Host, rows: &[Row]) -> String {
         t.push('\n');
     }
     t
+}
+
+/// The loss share of a notional as a % of the margin at leverage `l` (the margin = notional / l; above 100 % the margin is gone).
+fn margin_pct(frac: f64, l: f64) -> f64 {
+    100.0 * frac * l
+}
+
+/// `(G s, X %)` of a stop tail `ihs=X;sg=G`.
+fn tail_of(stop: &str) -> Option<(f64, f64)> {
+    let get = |k: &str| {
+        stop.split(';')
+            .find_map(|p| p.strip_prefix(k))
+            .and_then(|v| v.parse::<f64>().ok())
+    };
+    Some((get("sg=")?, get("ihs=")?))
+}
+
+/// The flag of a row: its worst position loss against the margin at 5x / 10x.
+fn flag_of(r: &Row) -> &'static str {
+    match (
+        margin_pct(r.fs_med.pos_frac, 5.0) > 100.0,
+        margin_pct(r.fs_med.pos_frac, 10.0) > 100.0,
+    ) {
+        (true, _) => "!5x",
+        (false, true) => "!10x",
+        _ => "",
+    }
+}
+
+/// Per stop tail: the stop exits, the loss of the stopped lots and the worst lot / position loss in % of the margin (OFF + stop rows), then the combos at the SAME tail.
+fn md_tails(h: &Host, rows: &[Row]) -> String {
+    let mut tails: Vec<(f64, f64, String)> = h
+        .defs
+        .iter()
+        .filter_map(|d| tail_of(&d.stop).map(|(g, x)| (g, x, d.stop.clone())))
+        .collect();
+    tails.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    tails.dedup_by(|a, b| a.2 == b.2);
+    let find = |role: &str, combo: &str, setting: &str, stop: &str| {
+        rows.iter().find(|r| {
+            let d = &h.defs[r.ci];
+            d.role == role && d.combo == combo && d.setting == setting && d.stop == stop
+        })
+    };
+    let mut t = String::from("### Stop tails: OFF + stop (median of 4 phases; worst = the worst of the 4 phases)\n\nLoss to the stop = the adverse move from the lot's entry price to its exit price on the lots stopped out (`how` 4), % of the entry price. Worst lot / position loss in % of the margin at leverage L (margin = notional / L; a position = the coin's lots of one side in one job; above 100 % the margin is gone). Flag: the worst position loss exceeds the margin at 5x (`!5x`) or at 10x (`!10x`).\n\n| G s | X % | stop exits | loss to stop % median / p90 / max | worst lot % of margin 2x / 3x / 5x / 10x | worst position % of margin 2x / 3x / 5x / 10x | flag | return % | max DD % | return / max DD |\n|---|---|---|---|---|---|---|---|---|---|\n");
+    if let Some(r) = rows.iter().find(|r| h.defs[r.ci].role == "off") {
+        t.push_str(&tail_row(r, "OFF (no stop)", "-", "-"));
+    }
+    for (g, x, stop) in &tails {
+        if let Some(r) = find("stop", "-", "-", stop) {
+            t.push_str(&tail_row(r, &f2(*g), &f2(*x), stop));
+        }
+    }
+    for setting in ["best", "default"] {
+        for (what, f) in [
+            ("return / max drawdown", "calmar"),
+            ("stop exits (median of 4 phases)", "stop_n"),
+            ("worst position loss, % of the margin at 5x", "pos5"),
+        ] {
+            let _ = writeln!(t, "\n### At the same stop level, setting {setting}: {what}; `!5x` / `!10x` = the worst position loss exceeds the margin at 5x / 10x\n");
+            t.push_str(
+                "| G s | X % | OFF + stop | C1 | C2 | C3 | C4 |\n|---|---|---|---|---|---|---|\n",
+            );
+            for (g, x, stop) in &tails {
+                let cell = |r: Option<&Row>| -> String {
+                    r.map_or("-".to_string(), |r| {
+                        let v = match f {
+                            "calmar" => sc(&r.m, "calmar"),
+                            "stop_n" => r.fs_med.stop_n,
+                            _ => margin_pct(r.fs_med.pos_frac, 5.0),
+                        };
+                        let cp = if r.same_as_twin { " (=no stop)" } else { "" };
+                        format!("{} {}{cp}", f2(v), flag_of(r))
+                    })
+                };
+                let _ = write!(
+                    t,
+                    "| {} | {} | {} |",
+                    f2(*g),
+                    f2(*x),
+                    cell(find("stop", "-", "-", stop))
+                );
+                for c in ["C1", "C2", "C3", "C4"] {
+                    let _ = write!(t, " {} |", cell(find("combo", c, setting, stop)));
+                }
+                t.push('\n');
+            }
+        }
+    }
+    t.push('\n');
+    t
+}
+
+fn tail_row(r: &Row, g: &str, x: &str, _stop: &str) -> String {
+    let f = &r.fs_med;
+    format!(
+        "| {g} | {x} | {} | {} / {} / {} | {} / {} / {} / {} | {} / {} / {} / {} | {} | {} | {} | {} |\n",
+        f2(f.stop_n),
+        f2(f.sl_med),
+        f2(f.sl_p90),
+        f2(f.sl_max),
+        f2(margin_pct(f.lot_frac, 2.0)),
+        f2(margin_pct(f.lot_frac, 3.0)),
+        f2(margin_pct(f.lot_frac, 5.0)),
+        f2(margin_pct(f.lot_frac, 10.0)),
+        f2(margin_pct(f.pos_frac, 2.0)),
+        f2(margin_pct(f.pos_frac, 3.0)),
+        f2(margin_pct(f.pos_frac, 5.0)),
+        f2(margin_pct(f.pos_frac, 10.0)),
+        flag_of(r),
+        f2(sc(&r.m, "ret_pct")),
+        f2(sc(&r.m, "dd_pct")),
+        f2(sc(&r.m, "calmar")),
+    )
 }
 
 fn name_of(d: &Def) -> String {
@@ -896,6 +1110,9 @@ fn md_host(h: &Host, rows: &[Row]) -> String {
         copies,
         not_binding
     );
+    if h.repeats.0 > 0 {
+        let _ = writeln!(t, "Repeated rows of the second grid (OFF and the no-stop twins): {} of {} byte-equal to the first grid's in all 4 phases.\n", h.repeats.1, h.repeats.0);
+    }
     let off = rows.iter().find(|r| h.defs[r.ci].role == "off");
     // headline: the references, per combo and setting the twin and the best stop row by calmar
     t.push_str("### Headline (median of the 4 phases)\n\n");
@@ -946,6 +1163,8 @@ fn md_host(h: &Host, rows: &[Row]) -> String {
     }
     t.push_str("\nStop binding on the combos (a combo + stop row byte-equal to its no-stop twin is not a separate cell):\n\n");
     t.push_str(&notes);
+    t.push_str("\n");
+    t.push_str(&md_tails(h, rows));
     // the ranking by return / max drawdown
     t.push_str("\n### Ranking by return / max drawdown (top 25 distinct books; a combo + stop row equal to its no-stop twin is left out)\n\n");
     t.push_str(MD_HEAD);
@@ -1030,7 +1249,15 @@ pub fn cmd_combos_tables(a: &CombosTablesArgs) -> Result<()> {
     let hosts: Vec<Host> = a
         .hosts
         .iter()
-        .map(|n| read_host(&a.dir, n))
+        .map(|n| {
+            let mut it = a.dirs.iter();
+            let first = it.next().ok_or_else(|| anyhow!("no pass root"))?;
+            let mut h = read_host(first, n)?;
+            for d in it {
+                h = merge(h, read_host(d, n)?);
+            }
+            Ok(h)
+        })
         .collect::<Result<_>>()?;
     let mut all: Vec<Vec<Row>> = hosts.iter().map(|h| host_rows(h, a)).collect();
     for kind in 0..3 {

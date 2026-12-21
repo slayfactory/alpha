@@ -316,8 +316,9 @@ enum RetuneCmd {
     },
     /// TK-1125 MACD exit combos: the risk tables of the hosts (`combos-cells-<host>.tsv`, `combos.md`) from their passes `<dir>/<host>-p<phase>/`
     CombosTables {
+        /// the pass roots, comma-separated (the first grid, then the second)
         #[arg(long)]
-        dir: PathBuf,
+        dir: String,
         /// the hosts, comma-separated (H-J,H-H)
         #[arg(long, default_value = "H-J,H-H")]
         hosts: String,
@@ -664,7 +665,7 @@ fn main() -> Result<()> {
                 block,
                 seed,
             } => combos_tables::cmd_combos_tables(&combos_tables::CombosTablesArgs {
-                dir,
+                dirs: dir.split(',').map(PathBuf::from).collect(),
                 hosts: hosts.split(',').map(str::to_string).collect(),
                 out,
                 d0,
