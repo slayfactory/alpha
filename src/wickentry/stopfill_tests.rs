@@ -87,7 +87,8 @@ fn sweep(f: &Fx, seed: u64) -> Vec<Pos> {
     while ie < f.t.len() - 600 {
         let sd = if next(2) == 0 { 1.0 } else { -1.0 };
         let ep = f.p[ie];
-        let off = f64::from(i32::try_from(next(30)).unwrap_or(0)) + 1.0;
+        // some targets already behind the price at the arrival (a taker `how` 1), most ahead of it
+        let off = f64::from(i32::try_from(next(30)).unwrap_or(0)) - 4.0;
         let tgt = tick_round(ep + sd * off * TICK, sd, TICK);
         let stop = ep - sd * (f64::from(i32::try_from(next(15)).unwrap_or(0)) + 1.0) * TICK;
         let arm_t = match next(3) {
