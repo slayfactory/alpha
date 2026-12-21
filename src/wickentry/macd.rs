@@ -1,4 +1,4 @@
-//! TK-1125: the signal exits of a position that race or replace the take: the MACD exit and the baselines it must beat (owner: «давай внедрять выход по макди с периодом макди 0.25» · «с дефолтной настройкой 2 39 15» · «выход по первому грасному на гистаграме, либо при смене тренда на зеленых»;
+//! TK-1125, decision card В-351: the signal exits of a position that race or replace the take: the MACD exit and the baselines it must beat (owner: «давай внедрять выход по макди с периодом макди 0.25» · «с дефолтной настройкой 2 39 15» · «выход по первому грасному на гистаграме, либо при смене тренда на зеленых»;
 //! the baselines and the bar timing: the turbo-critic record `docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-exit.md` §§ 3, 8.2 - 8.4).
 //!
 //! The series: the prints of the coin's tape are cut into 0.25-s bars (`(t - off) div 250 ms`, `off` = the bucket offset `mo`, 0 on the epoch grid); the close of a bar is its LAST print; a bar without a print repeats the previous close (forward fill, a "silent" bar).

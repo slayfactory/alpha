@@ -42,7 +42,7 @@ fn cfg(rule: u8) -> MacdCfg {
     }
 }
 
-fn walked(t: &[i64], p: &[f64], kx: usize) -> Option<Exit> {
+fn walked(_t: &[i64], p: &[f64], kx: usize) -> Option<Exit> {
     Some(Exit {
         kx,
         xp: p[kx],
