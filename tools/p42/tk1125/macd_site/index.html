@@ -106,10 +106,10 @@ function sharpe(v){if(v.length<2)return null;const m=v.reduce((a,x)=>a+x,0)/v.le
 function excursion(e,lotUsd){const q=e.lots.filter(l=>l.mfe!=null&&l.mae!=null);if(!q.length)return null;const mfe=q.reduce((a,l)=>a+l.mfe,0),mae=q.reduce((a,l)=>a+l.mae,0),u=q.length*lotUsd;return{mfe,mae,mfeP:mfe/u*100,maeP:mae/u*100}}
 function stats(list,d0,n,lotUsd){
   const w=list.filter(e=>e.pnl>0),l=list.filter(e=>e.pnl<0),sum=a=>a.reduce((s,e)=>s+e.pnl,0),gp=sum(w),gl=-sum(l),d=daily(list,d0,n),C=curve(list);
-  const X=list.map(e=>excursion(e,lotUsd)).filter(Boolean),f=k=>X.map(x=>x[k]),top=a=>a.length?a.reduce((m,x)=>Math.max(m,x)):null,bot=a=>a.length?a.reduce((m,x)=>Math.min(m,x)):null;
+  const X=list.map(e=>excursion(e,lotUsd)).filter(Boolean),f=k=>X.map(x=>x[k]),ext=(k,d)=>X.reduce((m,x)=>!m||d*x[k]>d*m[k]?x:m,null),top=a=>a.length?a.reduce((m,x)=>Math.max(m,x)):null,bot=a=>a.length?a.reduce((m,x)=>Math.min(m,x)):null;
   return{net:sum(list),n:list.length,winRate:list.length?100*w.length/list.length:null,avgWin:w.length?gp/w.length:null,avgLoss:l.length?-gl/l.length:null,
     pf:gl>0?gp/gl:null,sharpe:list.length?sharpe(d):null,dd:C.reduce((m,q)=>Math.max(m,q.dd),0),worstDay:bot(d),bestDay:top(d),
-    mfeMed:median(f('mfe')),mfeMax:top(f('mfe')),mfePMed:median(f('mfeP')),mfePMax:top(f('mfeP')),maeMed:median(f('mae')),maeMin:bot(f('mae')),maePMed:median(f('maeP')),maePMin:bot(f('maeP'))};
+    mfeMed:median(f('mfe')),mfeMax:top(f('mfe')),mfePMed:median(f('mfeP')),mfePMax:ext('mfe',1)?.mfeP??null,maeMed:median(f('mae')),maeMin:bot(f('mae')),maePMed:median(f('maeP')),maePMin:ext('mae',-1)?.maeP??null};
 }
 /* first index with t[i] >= x */
 const lb=(t,x,n=t.length)=>{let a=0,b=n;while(a<b){const m=a+b>>1;t[m]<x?a=m+1:b=m}return a};
@@ -120,7 +120,7 @@ function zoom(a,b,c,k,min,max){const w=Math.min(max,Math.max(min,(b-a)*k)),f=w/(
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].find(k=>k*p>=raw*(1-1e-9))*p}
 </script>
 <script>
-if(/^#(trades|bot|funnel|features|config|ctor)|^#equity./.test(location.hash))location.replace('old.html'+location.hash);
+const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity./;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
 const $=s=>document.querySelector(s), BOOKS=[['wk-macd-p','Слом тренда']], book=BOOKS[0][0];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -230,8 +230,8 @@ async function load(e){
   const x=spread(t.subarray(0,n));
   tr={e,base,n,x,p,u,s,step:step<Infinity?step:e.avg_in*1e-5,H:H.map(q=>[q[0]-base,q[1]]),Ht:H.map(q=>q[0]-base),bar,kt:K.map(q=>q[0]-base),kp:K.map(q=>q[1])};
   /* our fills sit on the print of their ms that reached the price */
-  const at=(ms,price,buy)=>{const r=ms-base;let i=lb(x,r,n);for(;i<n&&x[i]<r+1;i++)if(buy==null?p[i]===price:buy?p[i]<=price*(1+1e-9):p[i]>=price*(1-1e-9))return x[i];return r};
-  tr.ins=e.lots.map(l=>({x:at(l.entry_ms,l.entry_px),p:l.entry_px}));
+  const at=(ms,price,buy)=>{const r=ms-base;let i=lb(x,r,n);for(;i<n&&x[i]<r+1;i++)if(buy==null?Math.abs(p[i]-price)<=price*1e-9:buy?p[i]<=price*(1+1e-9):p[i]>=price*(1-1e-9))return x[i];return r};
+  tr.ins=e.lots.map(l=>({x:at(l.entry_ms,l.entry_px,!!e.lg),p:l.entry_px}));
   tr.outs=[...new Map(e.lots.map(l=>[l.exit_ms+'|'+l.exit_px,{x:at(l.exit_ms,l.exit_px),p:l.exit_px}])).values()];
   tr.lim=[...lim.values()].map(l=>({a:l.t_from_ms-base,b:l.t_to_ms-base,p:l.price,buy:l.side==='buy',rung:l.rung,f:l.filled_t_ms==null?null:at(l.filled_t_ms,l.price,l.side==='buy')})).sort((a,b)=>(a.f!=null)-(b.f!=null));
   const d=e.lg?1:-1;tr.mid=null;for(let i=1;i<H.length;i++)if(H[i][0]+bar>e.open_ms&&H[i][0]<=e.close_ms&&d*H[i][1]>0&&d*H[i-1][1]<=0){tr.mid=H[i][0]+bar-base;break}
@@ -272,7 +272,8 @@ function draw(){
     g.fillText(S>=36e5?day(ms)+' '+hms(ms).slice(0,5):S>=1e3?hms(ms):S>=1?hmsm(ms):hmsm(Math.floor(Math.round(ms*10)/10))+Math.round(ms*10)%10,q,H-11)}
   g.textAlign='left';
   g.save();g.beginPath();g.rect(0,0,R,H-24);g.clip();
-  /* limit orders, under the tape */
+  /* prices stay in the price pane, off the MACD one; limit orders go under the tape */
+  const pane=()=>{g.save();g.beginPath();g.rect(0,0,R,hP);g.clip()};pane();
   if(show.lim)for(const l of tr.lim){if(l.b<a||l.a>b)continue;const y=Y(l.p),f=l.f!=null;if(y<-4||y>hP+4)continue;g.strokeStyle=l.buy?C.buy:C.sell;g.globalAlpha=f?1:.38;g.lineWidth=f?2:1;line(g,cx(l.a),y,Math.max(cx(l.b),cx(l.a)+1),y)}
   g.globalAlpha=1;g.lineJoin='round';
   /* the tape: per-pixel min..max when crowded, a step line with sized prints when not */
@@ -300,21 +301,24 @@ function draw(){
     g.strokeStyle=C.mid;g.lineWidth=2;g.beginPath();let last=null;
     for(let i=from;i<to;i++){const q=cx(K[i]),y=Y(V[i]);if(i>from&&K[i]-K[i-1]<=5e3){g.lineTo(q,Y(V[i-1]));g.lineTo(q,y)}else g.moveTo(q,y);last=i}
     if(last!=null){const end=cx(Math.min(K[last]+1e3,b));g.lineTo(end,Y(V[last]));g.stroke();g.fillStyle=C.mid;g.fillText('центр Калмана',Math.max(4,Math.min(R-96,end-96)),Math.max(10,Math.min(hP-10,Y(V[last])-10)))}}
+  g.restore();
   /* MACD histogram */
   if(hM){const T=hP+6,B=hP+hM-4,mid=(T+B)/2,from=lb(tr.Ht,a-tr.bar),to=lb(tr.Ht,b);let q=0;for(let i=from;i<to;i++)q=Math.max(q,Math.abs(tr.H[i][1]));
     g.strokeStyle=C.line;g.lineWidth=1;line(g,0,hP+.5,R,hP+.5);
     if(q)for(let i=from;i<to;i++){const[t,v]=tr.H[i],l=cx(t),w=Math.max(1,cx(t+tr.bar)-l-(tr.bar*kx>5?1:0)),h=v/q*(mid-T);g.fillStyle=v>0?C.up:C.dn;g.fillRect(l,Math.min(mid,mid-h),w,Math.max(1,Math.abs(h)))}}
   /* colour change and exit */
   g.strokeStyle=C.dim;g.lineWidth=1;g.setLineDash([5,4]);for(const t of[tr.mid,rel(e.close_ms)])if(t!=null&&t>=a&&t<=b)line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);
+  pane();
   /* our fills, over everything: triangle up = we bought, down = we sold */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-7,y+12*d);g.lineTo(q+7,y+12*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.strokeStyle=C.ink;g.lineWidth=1.5;g.fill();g.stroke()};
   if(show.lim)for(const l of tr.lim)if(l.f!=null&&l.f>=a&&l.f<=b){g.fillStyle=l.buy?C.buy:C.sell;g.beginPath();g.arc(X(l.f),Y(l.p),3.5,0,6.2832);g.fill()}
   for(const q of tr.ins)if(q.x>=a&&q.x<=b){g.strokeStyle=e.lg?C.buy:C.sell;g.lineWidth=2;line(g,X(q.x)-16,Y(q.p),X(q.x),Y(q.p));tri(X(q.x),Y(q.p),!!e.lg)}
   for(const q of tr.outs)if(q.x>=a&&q.x<=b)tri(X(q.x),Y(q.p),!e.lg);
   g.fillStyle=C.ink;g.font='600 13px "Segoe UI",system-ui,sans-serif';
-  const label=(q,text,left)=>{if(!q||q.x<a||q.x>b)return;const w=g.measureText(text).width;g.fillText(text,Math.max(4,Math.min(R-w-4,left?X(q.x)-w-22:X(q.x)+14)),Math.max(10,Math.min(hP-10,Y(q.p))))};
-  label(tr.ins[0],e.lg?'купили':'продали',true);label(tr.outs[0],e.lg?'продали':'откупили',false);
+  const label=(q,text,left,buy)=>{if(!q||q.x<a||q.x>b||q.p<lo||q.p>hi)return;const w=g.measureText(text).width;g.fillText(text,Math.max(4,Math.min(R-w-4,left?X(q.x)-w-22:X(q.x)+14)),Math.max(10,Math.min(hP-10,Y(q.p)+(buy?-11:11))))};
+  label(tr.ins[0],e.lg?'купили':'продали',true,e.lg);label(tr.outs[0],e.lg?'продали':'откупили',false,!e.lg);
   g.font='12px "Segoe UI",system-ui,sans-serif';
+  g.restore();
   if(hov&&hov[0]<R){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
   g.restore();
   if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+hM/2)}
@@ -416,7 +420,7 @@ function route(){
   if(sheet==='equity')equity();else{const i=view.indexOf(cur);if(cur)history.replaceState(null,'',dealHash());if(i>=0)$('#list').scrollTop=i*40-$('#list').clientHeight/2+20;rows();redraw()}
 }
 addEventListener('hashchange',()=>{
-  if(/^#equity./.test(location.hash))return location.replace('old.html'+location.hash);
+  if(OLD.test(location.hash))return location.replace('old.html'+location.hash);
   const h=location.hash.slice(1).split('/'),w=h[0]==='deals'&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
   route();
   if(w&&w!==cur)pick(w,true);
