@@ -10,6 +10,8 @@ struct Clock {
     cpu: f64,
     /// (stage, wall s, process cpu s), in the order of the first lap of the stage
     rows: Vec<(String, f64, f64)>,
+    /// (part, thread seconds) of the parts a stage's threads time themselves
+    parts: Vec<(String, f64)>,
 }
 
 fn clock() -> &'static Mutex<Clock> {
@@ -19,6 +21,7 @@ fn clock() -> &'static Mutex<Clock> {
             t: Instant::now(),
             cpu: cpu_s(),
             rows: Vec::new(),
+            parts: Vec::new(),
         })
     })
 }
@@ -61,13 +64,31 @@ pub(super) fn lap(name: &str) {
     }
 }
 
-/// `stages_s` of run.json: stage -> {wall, cpu}.
+/// Adds `secs` thread-seconds to the part `name` (a part of a stage that its threads time themselves; summed over the threads).
+pub(super) fn part(name: &str, secs: f64) {
+    let Ok(mut c) = clock().lock() else { return };
+    match c.parts.iter_mut().find(|r| r.0 == name) {
+        Some(r) => r.1 += secs,
+        None => c.parts.push((name.to_string(), secs)),
+    }
+}
+
+/// `stages_s` of run.json: stage -> {wall, cpu}; the parts under `parts_thread_s`.
 pub(super) fn json() -> serde_json::Value {
     let mut m = serde_json::Map::new();
     if let Ok(c) = clock().lock() {
         for (n, w, p) in &c.rows {
             m.insert(n.clone(), serde_json::json!({"wall": w, "cpu": p}));
         }
+        let parts: serde_json::Map<String, serde_json::Value> = c
+            .parts
+            .iter()
+            .map(|(n, t)| (n.clone(), serde_json::json!(t)))
+            .collect();
+        m.insert(
+            "parts_thread_s".to_string(),
+            serde_json::Value::Object(parts),
+        );
     }
     serde_json::Value::Object(m)
 }
@@ -83,5 +104,8 @@ pub(super) fn print(threads: usize) {
             "retune: stage {name}: wall {w:.2} s ({:.0} % of the pass), cpu {p:.2} s, busy {busy:.0} % of {threads} threads",
             if total > 0.0 { 100.0 * w / total } else { 0.0 }
         );
+    }
+    for (name, t) in &c.parts {
+        eprintln!("retune: part {name}: {t:.2} thread-s");
     }
 }

@@ -1416,15 +1416,22 @@ pub(super) fn marks_of(
     blocks: &[Block],
     d0: f64,
 ) -> Vec<BlockMarks> {
+    let t = Instant::now();
     g.mk.sort_by(|a, b| {
         (a.s_in, a.s_out, a.coin)
             .cmp(&(b.s_in, b.s_out, b.coin))
             .then(a.net_usd.total_cmp(&b.net_usd))
     });
+    stageclock::part("marks_sort", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let mut ps = PortSeries::new(n_secs);
+    stageclock::part("marks_alloc", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     for r in &g.mk {
         ps.add(r);
     }
+    stageclock::part("marks_add", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let sec = |ms: i64| usize::try_from((ms - ms0).div_euclid(1000)).unwrap_or(0);
     let res = blocks
         .iter()
@@ -1453,14 +1460,19 @@ pub(super) fn marks_of(
             }
         })
         .collect();
+    stageclock::part("marks_span", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     let spans: Vec<(usize, usize)> = blocks
         .iter()
         .map(|b| (sec(b.t_lo()), sec(b.t_hi())))
         .collect();
     g.mg = margin::label(&g.mk, &ps, ms0, &spans, d0);
+    stageclock::part("marks_margin", t.elapsed().as_secs_f64());
+    let t = Instant::now();
     g.rk = risk::label(&ps, ms0, &spans, d0, &g.mg, &g.mk);
     g.rk.lots = g.mk.len();
     g.mk = Vec::new();
+    stageclock::part("marks_risk", t.elapsed().as_secs_f64());
     res
 }
 
