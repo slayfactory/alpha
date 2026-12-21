@@ -1,15 +1,15 @@
 # TK-1125 OFF + tight stop vs MACD (rule P, 0.25-s bar): run of the PS-1448 grid with amendments 1 – 7 (PS-1459), 21.12.2026
 
-Status: run done, tables and readings below. No Chronicle result entry (waits for the critic's reading). No verdict: a label per reference (В-282). Thesis and drops as registered: offstop, books off-stop under rule P (`mr=P`) on the 0.25-s bar, `P-BAR: 250` copied from Chronicle L-1073 (OFFSTOP-BAR-ORDER); the launcher read it itself. Task card: `kb/task/TK-1125.md` (body untouched). Registration text: `kb/task/TK-1125/macd-exit/offstop-prereg.md` + `offstop-amend-{1,3,4,5,6,7}.md` = Chronicle PS-1448, PS-1450 – PS-1454, PS-1458, PS-1459.
+Status: run done, the critic's FIX (F1 – F3, `docs/research/reviews/tk1125-critic-2026-12-21-offstop-reading.md`) applied, the sensitivity sets S-coin and S-part run (§ 3b, § 7). No Chronicle result entry (waits for the critic's re-reading). No verdict: a label per reference (В-282). Thesis and drops as registered: offstop, books off-stop under rule P (`mr=P`) on the 0.25-s bar, `P-BAR: 250` copied from Chronicle L-1073 (OFFSTOP-BAR-ORDER); the launcher read it itself. Task card: `kb/task/TK-1125.md` (body untouched). Registration text: `kb/task/TK-1125/macd-exit/offstop-prereg.md` + `offstop-amend-{1,3,4,5,6,7}.md` = Chronicle PS-1448, PS-1450 – PS-1454, PS-1458, PS-1459.
 
 ## 1. Owner order after the registration, and the deviation from PS-1459 (read first)
 
-Owner (relayed by the coordinator, 21.12.2026): «лин не может быть в выборке. это неторгуемо». PS-1459 was registered with LYNUSDT in the coin universe, so this is a deviation from the registration, made on the owner's order, not a choice of the executor.
+Owner (relayed by the coordinator, 21.12.2026): «лин не может быть в выборке. это неторгуемо»; his reason, said next: «лин убираем не потому что он плохой. а потому что там так мало объёма что видишь движения большие а денег нет. это свойственно пустым монетам». The reason names a class (thin coins), not one coin: LYN is the member removed from the primary, AKEUSDT and the thin lots of other coins stay in it (S-coin and S-part remove them one step further, § 3b). PS-1459 was registered with LYNUSDT in the coin universe, so this is a deviation from the registration, made on the owner's order, not a choice of the executor.
 
 - **Primary numbers = LYNUSDT out of the coin universe for the whole period** (set `nolyn`): the same 148 rows × 8 passes, same cells, views and code, `retune run --only` = the 132 other coins of the 133 in the three blocks (`macd_pass.sh` `ONLY_COINS`, the mechanism of the bar100 coin-out set; script `tools/p42/tk1125/offstop_nolyn_srv.sh`). AKEUSDT stays in.
 - **The registered sample (LYN in, set `main`) is kept as the second line, labelled «registered sample, includes LYN (owner: untradeable)».**
 - **Why a rerun and not a recompute from the per-lot output.** The pass files hold no per-lot marks: `marks.tsv` is one row per cell, phase and block, and `fills.tsv` has the entry and the exit of each lot only. The marked worst-print drawdown `dd_usd`, the axis of every label, cannot be rebuilt without LYN from them. Whether the engine's selection depends on LYN was measured: the fills of the 8 LYN-out passes equal the main fills minus the LYNUSDT lines, `ep` (the window-episode ordinal) dropped, in order (`nolyn/gate-fills.txt`: 8 of 8 «fills equal»). The books of the other coins are the same books; only the portfolio sum, marks and drawdown change. The rerun cost 23 min of srv wall.
-- **Not the registered S-coin row.** PS-1452 / PS-1459 § 3 name S-coin = LYNUSDT **and AKEUSDT** out as a sensitivity reading, and S-part (thin lots out). Neither was run: the lot filter is not built (PS-1452 «not in the code yet»). The `nolyn` set is LYN-only and AKE stays, so it is not the S-coin reading, and the routing guard (PS-1459 § 3) stays incomplete: routing is **не посчитано** for every C.
+- **The registered sensitivity rows are run as sets of their own** (PS-1452 / PS-1459 § 3; never a replacement of the primary): **S-coin** = LYNUSDT and AKEUSDT out (131 coins), the same script with one more coin out (`tools/p42/tk1125/offstop_coinout_srv.sh`), no lot filter needed (the critic's F3); **S-part** = LYNUSDT out and the lots whose entry participation in the window `fill` is above 100 % out (PS-1453 N3), which needs the lot filter in the risk step, built and checked first (`retune run --lot-drop-file`, § 3b). Both sit on the LYN-out sample (owner: LYN cannot be in the sample). The routing guard of PS-1459 § 3 is read from them in `readings-nolyn.md` § 7 and in § 3b.
 - Other deviations: (1) the binary was built by the launcher's `tools/p42/build-srv.sh` (rbuild queue, the registered path of the launcher) and not by `vps-check.sh binrel`; same cargo build of `alpha-wickentry`, md5 `d9d40030`, from the merged tree 87ff858fb (rule-P head 9d90b3d9e + amendment 7); (2) the H-J trial correction (PS-1450 C: ≥ 8 of the 15 PS-1442 tails «stop above» against the same C at c1) is applied with the c1 count to every cost row of that C (the text names c1 only); (3) the `-T` rows (C2 / C4) are printed as «old reading» and route nothing, as registered.
 
 ## 2. What ran (counts as registered)
@@ -28,22 +28,14 @@ Checks before any label (all pass; details in `readings-main.md` § 1, `readings
 
 Rule P is the reading; rule T is «old reading» and routes nothing. Both hosts must carry the label; each label line has E with its paired band, M, X and new highs (`readings-<set>.md` § 2 holds every number, all four cost rows). «Without LYN» is primary; «with LYN» is the registered sample, includes LYN (owner: untradeable).
 
-| C | setting | c1 without LYN (primary) | c1 registered sample, includes LYN (owner: untradeable) | c0 / c2 / c3 without LYN | c0 / c2 / c3 with LYN | the label moves without LYN |
-|---|---|---|---|---|---|---|
-| C2P | default | tight stop above MACD at equal drawdown | tight stop above MACD at equal drawdown | same on c0 / c2 / c3 | same on c0 / c2 / c3 | no |
-| C2P | best | partly, toward the stop | partly, toward the stop | partly, toward the stop on all three | partly, toward the stop on all three | no |
-| C4P | default | partly, toward the stop | tight stop above MACD at equal drawdown | stop above / partly, toward the stop / stop above | stop above on all three | yes: c1, c2 |
-| C4P | best | undecided on 79 days | partly, toward the stop | partly, toward the stop / undecided / undecided | partly, toward the stop on all three | yes: c1, c2, c3 |
-| C2 (old reading) | default | tight stop above MACD at equal drawdown | tight stop above MACD at equal drawdown | same on all three | same on all three | no |
-| C2 (old reading) | best | undecided on 79 days | undecided on 79 days | undecided on all three | partly, toward the stop / undecided / partly, toward the stop | yes: c0, c3 |
-| C4 (old reading) | default | undecided on 79 days | tight stop above MACD at equal drawdown | partly, toward the stop / undecided / partly, toward the stop | stop above on all three | yes: c0, c1, c2, c3 |
-| C4 (old reading) | best | undecided on 79 days | undecided on 79 days | undecided on all three | undecided on all three | no |
+<!--T1-->
+<!--/T1-->
 
-(`python -I tools/p42/tk1125/offstop_compare.py kb/task/TK-1125/offstop` prints the same table with the short label words.) «The label moves without LYN» is written for the four rows marked yes. The primary labels, as registered, are 4 (the 4 P references) × 2 hosts at c1 on S*; the 8 T label lines are printed, not primary.
+(`python -I tools/p42/tk1125/offstop_compare.py kb/task/TK-1125/offstop` prints the same table with the short label words.) «The label moves without LYN» is written for the four rows marked yes. The primary labels, as registered, are 4 (the 4 P references) × 2 hosts at c1 on S*; the 8 T label lines are printed, not primary. **After the critic's F1 the 6 label lines whose H-J leg is «selected only» (7 / 4 of 15 or fewer «stop above» tails) read «partly, toward the stop» (the registered cap), where the first version of the script printed «undecided»**: nolyn C4P best c1 – c3 (the primary row among them) and C4 (old reading) default c1, c2; main C4 (old reading) best c3.
 
 Why the labels read as they do (counts, from the tables):
-- **P at `best` stops at «partly, toward the stop»** in both sets because of the H-J trial correction: S* was the best of 15 on H-J, so its H-J leg counts as «stop above» only when ≥ 8 of the 15 PS-1442 tails are «stop above» against the same C. At c1 on H-J that count is 7 (C2P best) and 4 (C4P best) with LYN in, and 2 and 1 without LYN (the P default rows have 15 of 15 in both sets). Without the correction both legs would read «stop above» for C2P best on both hosts.
-- **C4P changes without LYN** because the H-H leg falls into the band: C4P default c1 E band −0.21 … 43.17 (point 19.80), C4P best c1 −3.77 … 29.19 (point 14.27) on H-H. With LYN the same legs were 5.30 … 56.91 and 3.12 … 36.26.
+- **P at `best` stops at «partly, toward the stop»** in both sets because of the H-J trial correction (PS-1450 C): S* was the best of 15 on H-J, so its H-J leg counts as «stop above» only when ≥ 8 of the 15 PS-1442 tails are «stop above» against the same C; otherwise the leg is printed «selected only» and the label cannot be above «partly». At c1 on H-J the count is 7 (C2P best) and 4 (C4P best) with LYN in, and 2 and 1 without LYN (the P default rows have 15 of 15 in both sets). Without the correction C2P best would read «stop above» on both hosts.
+- **C4P default changes without LYN** because the H-H leg falls into the band: E band −0.21 … 43.17 (point 19.80), with LYN 5.30 … 56.91. C4P best's H-H leg also falls into the band without LYN (−3.77 … 29.19, with LYN 3.12 … 36.26), but its label is «partly, toward the stop» in both sets (the H-J leg stands as selected only), so it does not move.
 - E and the books (c1, point E in % of `D0` = 10 000 $, band = paired 5 % … 95 % ends; k scales S*'s lot to C's drawdown):
 
 | C | setting | host | E point, without LYN (band) | E point, with LYN (band) |
@@ -64,14 +56,18 @@ Why the labels read as they do (counts, from the tables):
 
 Other readings printed (not labels; `readings-<set>.md`): § 3 the numbers behind each primary row (D axis, X calmar, months); § 4 the surface of the 24 tails and S*'s neighbours (independence assumed, tails share books; 1.2 of 24 expected under no effect; «best of 24, selected» is never an effect); § 5 the 4 P + stop rows against their twin, OFF + the same stop and S* (every row is at `best`: «best = the chart setting (6, 52, 21), T-selected, not tuned on P»); § 6 taker share and exit slip; § 7 the routing guard.
 
-Cost rows beside c1 (printed): without LYN the cost row moves the c1 label for C4P default (c0 and c3 read «stop above», c1 and c2 «partly»), for C4P best (c0 reads «partly, toward the stop») and for the old-reading C4 default (c0, c3); with LYN only for the old-reading C2 best (c0, c3). «The cost moves the label» is written in `readings-<set>.md` § 2.
+Cost rows beside c1 (printed; «the cost moves the label» is written in `readings-<set>.md` § 2): without LYN only C4P default moves (c0 and c3 read «stop above», c1 and c2 «partly, toward the stop»); with LYN only the old-reading C2 best (c0, c3 «partly, toward the stop») and the old-reading C4 best (c3).
+
+<!--3B-->
+<!--/3B-->
 
 ## 4. What the bar could see (additional to PS-1448 § 7, PS-1459 § 6)
 
 - The P `default` rows are weak books on their own (return 5.06 % / 14.29 % for C2P default, calmar 0.37 / 1.78 without LYN), so «stop above at equal drawdown» against them leans on a low base; the stronger MACD reference is P at `best`, a transferred T-selected corner (not tuned on P), where the label stops at «partly» through the H-J correction.
 - 79 days of one market phase; the 4 phases are near copies of one book; the bootstrap resamples days, not coins. LYNUSDT out removes 11.5 pp of OFF's return on H-J (134.17 → 122.64) and moves no max drawdown in $ (OFF 5 244, S* 1 003 on both).
 - The H-J S* leg is a selected one (best of 15 on H-J); H-H is the out-of-host replicate.
-- Not run: S-coin as registered (LYN + AKE out), S-part (thin lots out), the check month, the add-on pick for the check month (it runs on the T rows only, printed «old reading: no stop row» in PS-1459 § 1); the routing of the next MACD work is **не посчитано**.
+- The owner's reason names a class (thin coins, «это свойственно пустым монетам»): the primary removes LYN only, so AKEUSDT and the thin lots of other coins stay in the primary numbers, which can still carry fills «где денег нет». S-coin and S-part (§ 3b) take them out one step at a time; the day bootstrap resamples days, not coins or lots, so the thin-coin objection is read through these rows and not through the band.
+- Not run: the check month, the add-on pick for the check month (it runs on the T rows only, printed «old reading: no stop row» in PS-1459 § 1); the routing of the next MACD work is **не посчитано**.
 
 ## 5. Wall and speed (Type run)
 
