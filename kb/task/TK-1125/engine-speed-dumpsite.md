@@ -39,14 +39,15 @@ Why: each block's loop ends on ONE coin: block 2026-10 loop 14.2 s = QUSDT alone
 | new2, bench 1 / 2 | 46.7 / 29.0 | 11.8 / 3.7 | bench 1 ran at load 11.8 |
 | new2 bench 2 stages | pool 22.6 (tail idle 0.2 of 180.6 thread-s, busy 84 %), marks_of 4.41 (80 %), dump text 0.17 | | sampler: mean 6.39 busy threads, 0 of 51 samples under 1.5 |
 
-Expected on a quiet machine: 0.6 (load) + 18.9 to 19.5 (pool) + 4.2 (marks_of) + 0.3 = about 25 s against 38.9 s. More bench rows (bench 3, `pass-bench-*` on srv): see the card Next.
+Expected on a quiet machine: 0.6 (load) + 18.9 to 19.5 (pool) + 4.2 (marks_of) + 0.3 = about 25 s against 38.9 s. Bench round 3: see Next.
 
 ## Equiv
 
-Same pass, old vs new1 (`pass-old/out` vs `pass-new1/out`, 16 files without run.json, cmp): 16 of 16 byte-equal, digest of the sha256 list 4a2149a32271adce (both); `run.json` counters (wins ran / missing / dropped at tape end, cell calls, fingerprint counts, rows) equal. Equiv for the head (`new2`): the bench outputs `pass-bench-old-N/out` vs `pass-bench-new-N/out`, and the three probes of `equiv_heads.sh` (`poolref=old poolnew=new2`, log `/data/tk1125/dumpsite/equiv-heads.log`, 1 thread, 8 engine files each) - see Next.
+`Equiv: f3a842044 d7055c554560d1785ad399056506235b` (head f3a842044 = binary `new2`, md5 0a3d9b45...; reference = master e1d0d37ae = binary `old`, md5 e0ec8636...).
+1. `equiv_heads.sh poolref=old poolnew=new2` (1 thread, 12 coins, 4 phases, `--marks`, the three probes of run J / stop / MACD cells): j, stop, macd = 8 of 8 engine files byte-equal each; probe j reference vs the stored master 45c22f351 output 8 of 8; `guard.py equiv` digest d7055c554560d1785ad399056506235b over 24 files (log `/data/tk1125/dumpsite/equiv-heads.log`).
+2. The dump pass itself (8 threads, `--dump-fills`, the 39-cell coin-out pass): `pass-bench-old-2/out` vs `pass-bench-new-2/out`, 16 of 16 files byte-equal (book, coin3, marks, margin, positions, endlots, fills, positions-all, macd-shape, overlays, risk), sha256-list digest 4a2149a32271adce for both; earlier new1 (96d014ddf) the same digest. `run.json` counters equal (windows ran / tape missing / dropped at tape end 0 / 4 / 0, cell calls, fingerprint counts).
 
 ## Next (resume from here)
 
-1. Read `/data/tk1125/dumpsite/equiv-heads.log` (EQUIV lines per probe, GUARD) and `cmp` `pass-bench-old-N/out` against `pass-bench-new-N/out` (all files but run.json); record `Equiv: <head sha> <digest>`.
-2. `/data/tk1125/dumpsite/bench.sh` rows (old / new, 3 rounds) -> fill the Results table (min and median; the srv load is shared).
-3. Levers left, by size: (a) decode is 74 of 151 thread-s of the pool: `read_day_file` decodes the quantity block and builds the `v` / `bm` columns that `CoinTape::slice` never reads (a slice-only reader would be exact for `t`, `p` but drops the quantity-stream validity check: owner decision); (b) `marks_of` = 4.4 s: `risk::label` 19.8 and `ps.span` 9.1 thread-s of 39 cells, one cell per thread, per-block split would cut the last round; (c) ctx load 0.6 to 1.5 s could overlap the first jobs.
+1. `/data/tk1125/dumpsite/bench.sh` was still running its third round (`pass-bench-old-3`, `pass-bench-new-3` on srv: `pass.log` wall_s, `cpu.txt`): add the two rows to the Results table (min and median; the srv load is shared with other jobs). Nothing else is open except the CI check of the final head.
+2. Levers left, by size: (a) decode is 74 of 151 thread-s of the pool: `read_day_file` decodes the quantity block and builds the `v` / `bm` columns that `CoinTape::slice` never reads (a slice-only reader would be exact for `t`, `p` but drops the quantity-stream validity check: owner decision); (b) `marks_of` = 4.4 s: `risk::label` 19.8 and `ps.span` 9.1 thread-s of 39 cells, one cell per thread, per-block split would cut the last round; (c) ctx load 0.6 to 1.5 s could overlap the first jobs.
