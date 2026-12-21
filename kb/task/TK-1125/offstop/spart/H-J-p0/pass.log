@@ -1,0 +1,3 @@
+H-J-p0 rows=148 cores=8 load_at_start=9.35 9.32 8.70 waited_for_lock_s=0
+rc=0 wall_s=69 wall_per_row_s=0.466 load_at_end=9.31 9.31 8.75 fills_bytes=127370760 dir_bytes=277471610
+rss_peak_gb=6.3237457275390625

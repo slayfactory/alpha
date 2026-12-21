@@ -13,6 +13,7 @@ use super::book::{
     block_of, block_peaks, block_row, coin3, coin3_line, header_line, mix, pack_ev, row_line,
     Block, BlockIn, LotAgg, PosRec, COIN3_HEAD, DAY_MS, LOT_USD,
 };
+use super::lotdrop::{self, LotDrop};
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
@@ -109,6 +110,8 @@ pub struct RunArgs {
     pub coin_ban: Option<PathBuf>,
     /// `--dump-bars` (with `--dump-fills`): also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots (`barsdump.rs`; the page of the MACD combo trades draws the histogram)
     pub dump_bars: bool,
+    /// `--lot-drop-file` (TK-1125 S-part, `lotdrop.rs`): the lots that are out (coin, side, rung, entry time), taken out of every cell's fills before the book, the marks and the dump are made; needs `--marks`; `lotdrop.tsv` counts them per (cell, phase)
+    pub lot_drop: Option<PathBuf>,
 }
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
@@ -886,6 +889,9 @@ pub(super) struct CoinCp {
     ov: Vec<WinOv>,
     /// `--dump-bars` only: the MACD series around the positions (`barsdump.rs`)
     fb: Vec<BarsPart>,
+    /// `--lot-drop-file` only: the lots taken out of this coin's walks of the (cell, phase) (entry before the end of the blocks) and their stored net, $
+    drop_n: u64,
+    drop_usd: f64,
 }
 
 /// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
@@ -1155,6 +1161,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) dump_bars: bool,
     /// the last readable day (an epoch day) of the block's coin jobs; `None` = the process-wide one (`last_readable_day`)
     pub(super) last_day: Option<i64>,
+    /// `--lot-drop-file`: the lots that are out of every cell (S-part); `None` = no filter
+    pub(super) lot_drop: Option<&'a LotDrop>,
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -1179,6 +1187,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             fd: Vec::new(),
             ov: Vec::new(),
             fb: Vec::new(),
+            drop_n: 0,
+            drop_usd: 0.0,
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -1346,6 +1356,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                 w0: pb.w0,
                             });
                             let lot0 = cp.lot_pos.len();
+                            if let Some(ld) = jc.lot_drop {
+                                let (n, usd) = ld.take_out(coin, &mut fills, jc.ms1, lot_usd);
+                                cp.drop_n += n;
+                                cp.drop_usd += usd;
+                            }
                             account(
                                 cp,
                                 &fills,
@@ -1437,6 +1452,9 @@ pub(super) struct CpData {
     pub(super) ov: Vec<WinOv>,
     /// `--dump-bars` only: the MACD series around the positions
     pub(super) fb: Vec<BarsPart>,
+    /// `--lot-drop-file` only: the lots taken out of the (cell, phase) and their stored net, $ (`lotdrop.tsv`)
+    pub(super) drop_n: u64,
+    pub(super) drop_usd: f64,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -1697,6 +1715,16 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     std::fs::write(args.out.join("margin-positions.tsv"), qtext)?;
     std::fs::write(args.out.join("risk.tsv"), rtext)?;
     std::fs::write(args.out.join("risk-days.tsv"), dtext)?;
+    if args.lot_drop.is_some() {
+        let nph = args.phases.len().max(1);
+        let mut ltext = String::from(lotdrop::OUT_HEAD);
+        for (cpi, g) in cps.iter().enumerate() {
+            let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+            let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+            let _ = writeln!(ltext, "{id}\t{ph}\t{}\t{:.6}", g.drop_n, g.drop_usd);
+        }
+        std::fs::write(args.out.join("lotdrop.tsv"), ltext)?;
+    }
     stageclock::lap("marks_write");
     if args.dump_fills {
         write_dump(args, plan, cps, syms)?;
@@ -2238,6 +2266,8 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.fd.append(&mut c.fd);
         g.ov.append(&mut c.ov);
         g.fb.append(&mut c.fb);
+        g.drop_n += c.drop_n;
+        g.drop_usd += c.drop_usd;
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -2455,6 +2485,14 @@ fn run_pool(
         base.push(n_jobs);
         n_jobs += p.order.len();
     }
+    let lot_drop = args
+        .lot_drop
+        .as_deref()
+        .map(|p| LotDrop::read(p, ids))
+        .transpose()?;
+    if let Some(ld) = &lot_drop {
+        eprintln!("retune: lot-drop file: {} lots out", ld.len());
+    }
     let jcs: Vec<JobCtx> = prep
         .iter()
         .enumerate()
@@ -2473,6 +2511,7 @@ fn run_pool(
             overlays: !args.no_overlays,
             dump_bars: args.dump_bars && args.dump_fills,
             last_day: Some(p.last_day),
+            lot_drop: lot_drop.as_ref(),
         })
         .collect();
     // (block, rank in the block, merge rank, work), the heaviest first; equal work keeps the sequential order
@@ -2642,6 +2681,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     if args.dump_bars && !args.dump_fills {
         bail!("--dump-bars needs --dump-fills (the bars are cut around the lots of the dump)");
     }
+    if args.lot_drop.is_some() && !args.marks {
+        bail!("--lot-drop-file needs --marks (the filter acts in the risk step: marks, risk and the dump)");
+    }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
@@ -2680,6 +2722,8 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 fd: Vec::new(),
                 ov: Vec::new(),
                 fb: Vec::new(),
+                drop_n: 0,
+                drop_usd: 0.0,
             })
             .collect(),
     );

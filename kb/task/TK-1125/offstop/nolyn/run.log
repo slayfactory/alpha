@@ -1,0 +1,13 @@
+bin=/data/tk1125/retune-macd/bin/alpha-wickentry-offstop.d9d40030 md5=d9d40030 start=2026-12-21T17:22:58Z
+LYN-out set: 132 coins (LYNUSDT out; all coins: 133)
+nolyn H-J-p0: fills equal (ep dropped)
+nolyn H-J-p250: fills equal (ep dropped)
+nolyn H-J-p500: fills equal (ep dropped)
+nolyn H-J-p750: fills equal (ep dropped)
+nolyn H-H-p0: fills equal (ep dropped)
+nolyn H-H-p250: fills equal (ep dropped)
+nolyn H-H-p500: fills equal (ep dropped)
+nolyn H-H-p750: fills equal (ep dropped)
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop-nolyn/offstop-tables
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop-nolyn/offstop-tables-outside
+done 2026-12-21T17:46:05Z

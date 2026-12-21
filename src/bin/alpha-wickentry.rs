@@ -15,8 +15,8 @@ use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
-    ladder_mm_out, macd_tables, natr, two_set_tables, volcut, volcut_reduce, volcut_tables,
-    GenArgs,
+    ladder_mm_out, macd_tables, natr, offstop_tables, two_set_tables, volcut, volcut_reduce,
+    volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -133,6 +133,9 @@ enum RetuneCmd {
         /// with `--dump-fills`: also write `bars.tsv`, the 0.25-s MACD series (close, macd, signal, hist) around every position's lots, from 60 s before the first entry to 60 s after the last exit (the page of the MACD combo trades draws the histogram)
         #[arg(long)]
         dump_bars: bool,
+        /// TK-1125 S-part (`retune/lotdrop.rs`): the lots that are out (`coin sd rung t_in_ms`, one line each), taken out of every cell's fills before the book, the marks and the dump are made; needs `--marks`; writes `lotdrop.tsv`
+        #[arg(long)]
+        lot_drop_file: Option<PathBuf>,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -456,6 +459,24 @@ enum RetuneCmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// TK-1125 OFF + tight stop vs MACD (PS-1448, amendment 1): the row without a drop day, months, new highs, taker exits and slip against the zero-cost twin (`offstop-cells-<host>.tsv`, `offstop-pairs-<host>.tsv`, `offstop.md`)
+    OffstopTables {
+        /// the pass root: `<dir>/<host>-p<phase>/{cellmap.tsv, out/}`
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long, default_value = "H-J,H-H")]
+        hosts: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        /// the UTC day taken out of every day path
+        #[arg(long, default_value = "2026-10-23")]
+        drop_day: String,
+        /// the UTC day of the first day row (the first block's start)
+        #[arg(long, default_value = "2026-10-01")]
+        first_day: String,
+    },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
     /// TK-1125 liquidity ban (В-352): `ban.tsv` — per coin and UTC hour the median traded $ per minute over each lookback of the rules (strictly before the hour) and one 0 / 1 flag per rule (hourly or daily block, lookback, bar, wake); ex-ante only
@@ -695,6 +716,7 @@ fn main() -> Result<ExitCode> {
                 no_overlays,
                 coin_ban_file,
                 dump_bars,
+                lot_drop_file,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -714,6 +736,7 @@ fn main() -> Result<ExitCode> {
                 no_overlays,
                 coin_ban: coin_ban_file,
                 dump_bars,
+                lot_drop: lot_drop_file,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -1045,6 +1068,21 @@ fn main() -> Result<ExitCode> {
                 println!("{s}");
                 Ok(())
             }
+            RetuneCmd::OffstopTables {
+                dir,
+                hosts,
+                out,
+                d0,
+                drop_day,
+                first_day,
+            } => offstop_tables::cmd_offstop_tables(&offstop_tables::OffstopTablesArgs {
+                dir,
+                hosts: hosts.split(',').map(str::to_string).collect(),
+                out,
+                d0,
+                drop_day,
+                first_day,
+            }),
             RetuneCmd::FillCapTables { dir, out } => {
                 let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                     dir,

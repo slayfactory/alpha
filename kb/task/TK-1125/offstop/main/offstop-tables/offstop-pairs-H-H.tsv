@@ -1,0 +1,961 @@
+cost	cell	cell_name	ref	ref_name	ref_kind	e_pt_pct	k_med	e_side	x_e_pt_pct	x_calmar_cell	x_calmar_ref	x_side	months_cell	months_ref	months_tie	hi_days_cell	hi_days_ref	hi_side	gap_max_h_cell	gap_max_h_ref	gap_side	new_highs_side	new_highs_vs_e
+c0	1	OFF + stop ihs=0.05;sg=5	0	OFF	off	147.1086	4.0927	cell	44.1492	9.2148	6.4083	cell	2	1	0	51.0000	52.5000	ref	218.7405	208.6565	ref	ref	disagree
+c0	1	OFF + stop ihs=0.05;sg=5	25	C2 best	macd	21.2617	0.9400	cell	19.4634	9.2148	5.7076	cell	3	0	0	51.0000	50.0000	cell	218.7405	256.7490	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	26	C4 best	macd	20.1588	0.9454	cell	18.3531	9.2148	6.2129	cell	3	0	0	51.0000	52.5000	ref	218.7405	252.3820	cell	na	split
+c0	1	OFF + stop ihs=0.05;sg=5	27	C2P best	macd	36.3536	1.0475	cell	33.1637	9.2148	4.0996	cell	3	0	0	51.0000	42.0000	cell	218.7405	360.1550	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	28	C4P best	macd	35.7017	1.0888	cell	32.4093	9.2148	4.2197	cell	3	0	0	51.0000	44.5000	cell	218.7405	348.6090	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	29	C2 default	macd	52.9491	1.2658	cell	49.3831	9.2148	2.6230	cell	3	0	0	51.0000	37.0000	cell	218.7405	412.6865	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	30	C4 default	macd	51.2467	1.2707	cell	46.8303	9.2148	2.7713	cell	3	0	0	51.0000	41.5000	cell	218.7405	420.4675	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	31	C2P default	macd	48.6185	1.1072	cell	45.5286	9.2148	2.4467	cell	3	0	0	51.0000	36.0000	cell	218.7405	448.7420	cell	cell	agree
+c0	1	OFF + stop ihs=0.05;sg=5	32	C4P default	macd	45.0589	1.1147	cell	41.9702	9.2148	3.0780	cell	3	0	0	51.0000	39.5000	cell	218.7405	411.9445	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	0	OFF	off	146.1015	4.0274	cell	43.7905	9.1930	6.4083	cell	2	1	0	50.5000	52.5000	ref	220.9275	208.6565	ref	ref	disagree
+c0	2	OFF + stop ihs=0.1;sg=5	25	C2 best	macd	21.0707	0.9252	cell	19.3483	9.1930	5.7076	cell	3	0	0	50.5000	50.0000	cell	220.9275	256.7490	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	26	C4 best	macd	19.9689	0.9305	cell	18.2396	9.1930	6.2129	cell	3	0	0	50.5000	52.5000	ref	220.9275	252.3820	cell	na	split
+c0	2	OFF + stop ihs=0.1;sg=5	27	C2P best	macd	34.3361	1.0191	cell	31.3021	9.1930	4.0996	cell	3	0	0	50.5000	42.0000	cell	220.9275	360.1550	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	28	C4P best	macd	34.4139	1.0555	cell	31.2544	9.1930	4.2197	cell	3	0	0	50.5000	44.5000	cell	220.9275	348.6090	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	29	C2 default	macd	52.1073	1.2411	cell	48.7256	9.1930	2.6230	cell	3	0	0	50.5000	37.0000	cell	220.9275	412.6865	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	30	C4 default	macd	49.8806	1.2407	cell	45.6175	9.1930	2.7713	cell	3	0	0	50.5000	41.5000	cell	220.9275	420.4675	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	31	C2P default	macd	46.4597	1.0736	cell	43.5182	9.1930	2.4467	cell	3	0	0	50.5000	36.0000	cell	220.9275	448.7420	cell	cell	agree
+c0	2	OFF + stop ihs=0.1;sg=5	32	C4P default	macd	42.8892	1.0809	cell	39.9498	9.1930	3.0780	cell	3	0	0	50.5000	39.5000	cell	220.9275	411.9445	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	0	OFF	off	119.2203	3.7974	cell	28.1539	8.2014	6.4083	cell	2	1	0	47.5000	52.5000	ref	230.6930	208.6565	ref	ref	disagree
+c0	3	OFF + stop ihs=0.3;sg=5	25	C2 best	macd	14.9809	0.8718	cell	13.5708	8.2014	5.7076	cell	2	1	0	47.5000	50.0000	ref	230.6930	256.7490	cell	na	split
+c0	3	OFF + stop ihs=0.3;sg=5	26	C4 best	macd	13.8487	0.8768	cell	12.4338	8.2014	6.2129	cell	3	0	0	47.5000	52.5000	ref	230.6930	252.3820	cell	na	split
+c0	3	OFF + stop ihs=0.3;sg=5	27	C2P best	macd	26.2260	0.9364	cell	23.6583	8.2014	4.0996	cell	3	0	0	47.5000	42.0000	cell	230.6930	360.1550	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	28	C4P best	macd	25.7613	0.9514	cell	23.0975	8.2014	4.2197	cell	3	0	0	47.5000	44.5000	cell	230.6930	348.6090	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	29	C2 default	macd	42.6517	1.1424	cell	39.7910	8.2014	2.6230	cell	3	0	0	47.5000	37.0000	cell	230.6930	412.6865	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	30	C4 default	macd	39.9212	1.1421	cell	36.2347	8.2014	2.7713	cell	3	0	0	47.5000	41.5000	cell	230.6930	420.4675	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	31	C2P default	macd	35.6285	0.9566	cell	33.2279	8.2014	2.4467	cell	3	0	0	47.5000	36.0000	cell	230.6930	448.7420	cell	cell	agree
+c0	3	OFF + stop ihs=0.3;sg=5	32	C4P default	macd	31.9880	0.9631	cell	29.5927	8.2014	3.0780	cell	3	0	0	47.5000	39.5000	cell	230.6930	411.9445	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	0	OFF	off	112.0751	3.7439	cell	24.2105	7.9517	6.4083	cell	1	2	0	47.0000	52.5000	ref	238.2845	208.6565	ref	ref	disagree
+c0	4	OFF + stop ihs=0.5;sg=5	25	C2 best	macd	13.3757	0.8617	cell	12.1219	7.9517	5.7076	cell	2	1	0	47.0000	50.0000	ref	238.2845	256.7490	cell	na	split
+c0	4	OFF + stop ihs=0.5;sg=5	26	C4 best	macd	12.2362	0.8668	cell	10.9788	7.9517	6.2129	cell	3	0	0	47.0000	52.5000	ref	238.2845	252.3820	cell	na	split
+c0	4	OFF + stop ihs=0.5;sg=5	27	C2P best	macd	25.5468	0.9348	cell	23.1408	7.9517	4.0996	cell	3	0	0	47.0000	42.0000	cell	238.2845	360.1550	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	28	C4P best	macd	25.0662	0.9627	cell	22.5718	7.9517	4.2197	cell	3	0	0	47.0000	44.5000	cell	238.2845	348.6090	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	29	C2 default	macd	40.9964	1.1413	cell	37.5172	7.9517	2.6230	cell	3	0	0	47.0000	37.0000	cell	238.2845	412.6865	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	30	C4 default	macd	39.0133	1.1421	cell	35.5333	7.9517	2.7713	cell	3	0	0	47.0000	41.5000	cell	238.2845	420.4675	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	31	C2P default	macd	34.0969	0.9569	cell	31.8746	7.9517	2.4467	cell	3	0	0	47.0000	36.0000	cell	238.2845	448.7420	cell	cell	agree
+c0	4	OFF + stop ihs=0.5;sg=5	32	C4P default	macd	30.4356	0.9633	cell	28.2203	7.9517	3.0780	cell	3	0	0	47.0000	39.5000	cell	238.2845	411.9445	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	0	OFF	off	104.3824	3.6307	cell	19.8501	7.6714	6.4083	cell	1	2	0	47.0000	52.5000	ref	258.8100	208.6565	ref	ref	disagree
+c0	5	OFF + stop ihs=0.7;sg=5	25	C2 best	macd	11.4721	0.8366	cell	10.4405	7.6714	5.7076	cell	2	1	0	47.0000	50.0000	ref	258.8100	256.7490	ref	ref	disagree
+c0	5	OFF + stop ihs=0.7;sg=5	26	C4 best	macd	10.3142	0.8415	cell	9.2804	7.6714	6.2129	cell	3	0	0	47.0000	52.5000	ref	258.8100	252.3820	ref	ref	disagree
+c0	5	OFF + stop ihs=0.7;sg=5	27	C2P best	macd	24.3675	0.9379	cell	22.2041	7.6714	4.0996	cell	2	1	0	47.0000	42.0000	cell	258.8100	360.1550	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	28	C4P best	macd	23.8855	0.9562	cell	21.6469	7.6714	4.2197	cell	3	0	0	47.0000	44.5000	cell	258.8100	348.6090	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	29	C2 default	macd	39.3547	1.1429	cell	36.9451	7.6714	2.6230	cell	3	0	0	47.0000	37.0000	cell	258.8100	412.6865	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	30	C4 default	macd	37.3717	1.1425	cell	34.1972	7.6714	2.7713	cell	3	0	0	47.0000	41.5000	cell	258.8100	420.4675	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	31	C2P default	macd	35.8321	0.9732	cell	33.8101	7.6714	2.4467	cell	3	0	0	47.0000	36.0000	cell	258.8100	448.7420	cell	cell	agree
+c0	5	OFF + stop ihs=0.7;sg=5	32	C4P default	macd	32.1876	0.9798	cell	30.1737	7.6714	3.0780	cell	3	0	0	47.0000	39.5000	cell	258.8100	411.9445	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	0	OFF	off	126.1756	3.9666	cell	33.8259	8.5695	6.4083	cell	1	2	0	47.5000	52.5000	ref	221.2540	208.6565	ref	ref	disagree
+c0	6	OFF + stop ihs=1;sg=5	25	C2 best	macd	16.8678	0.9226	cell	15.8215	8.5695	5.7076	cell	3	0	0	47.5000	50.0000	ref	221.2540	256.7490	cell	na	split
+c0	6	OFF + stop ihs=1;sg=5	26	C4 best	macd	15.7622	0.9286	cell	14.7146	8.5695	6.2129	cell	3	0	0	47.5000	52.5000	ref	221.2540	252.3820	cell	na	split
+c0	6	OFF + stop ihs=1;sg=5	27	C2P best	macd	32.1618	1.0100	cell	30.4696	8.5695	4.0996	cell	2	1	0	47.5000	42.0000	cell	221.2540	360.1550	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	28	C4P best	macd	32.6800	1.0886	cell	30.3529	8.5695	4.2197	cell	2	1	0	47.5000	44.5000	cell	221.2540	348.6090	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	29	C2 default	macd	49.5919	1.2071	cell	46.4225	8.5695	2.6230	cell	3	0	0	47.5000	37.0000	cell	221.2540	412.6865	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	30	C4 default	macd	47.8802	1.2427	cell	44.6280	8.5695	2.7713	cell	3	0	0	47.5000	41.5000	cell	221.2540	420.4675	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	31	C2P default	macd	41.0793	1.0290	cell	39.2183	8.5695	2.4467	cell	3	0	0	47.5000	36.0000	cell	221.2540	448.7420	cell	cell	agree
+c0	6	OFF + stop ihs=1;sg=5	32	C4P default	macd	37.4517	1.0455	cell	35.6030	8.5695	3.0780	cell	3	0	0	47.5000	39.5000	cell	221.2540	411.9445	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	0	OFF	off	116.7302	3.4967	cell	32.6045	8.4826	6.4083	cell	1	2	0	54.0000	52.5000	cell	231.1250	208.6565	ref	na	split
+c0	7	OFF + stop ihs=0.05;sg=10	25	C2 best	macd	15.9394	0.8045	cell	15.1972	8.4826	5.7076	cell	3	0	0	54.0000	50.0000	cell	231.1250	256.7490	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	26	C4 best	macd	14.8043	0.8092	cell	14.0659	8.4826	6.2129	cell	3	0	0	54.0000	52.5000	cell	231.1250	252.3820	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	27	C2P best	macd	29.4295	0.8729	cell	27.6549	8.4826	4.0996	cell	3	0	0	54.0000	42.0000	cell	231.1250	360.1550	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	28	C4P best	macd	29.2632	0.9232	cell	27.4158	8.4826	4.2197	cell	3	0	0	54.0000	44.5000	cell	231.1250	348.6090	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	29	C2 default	macd	45.4957	1.0711	cell	42.8521	8.4826	2.6230	cell	3	0	0	54.0000	37.0000	cell	231.1250	412.6865	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	30	C4 default	macd	43.6450	1.0921	cell	41.0069	8.4826	2.7713	cell	3	0	0	54.0000	41.5000	cell	231.1250	420.4675	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	31	C2P default	macd	38.0510	0.9106	cell	36.0798	8.4826	2.4467	cell	3	0	0	54.0000	36.0000	cell	231.1250	448.7420	cell	cell	agree
+c0	7	OFF + stop ihs=0.05;sg=10	32	C4P default	macd	34.3946	0.9165	cell	32.4338	8.4826	3.0780	cell	3	0	0	54.0000	39.5000	cell	231.1250	411.9445	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	0	OFF	off	118.1454	3.4771	cell	33.9094	8.5650	6.4083	cell	2	1	0	52.0000	52.5000	ref	230.5990	208.6565	ref	ref	disagree
+c0	8	OFF + stop ihs=0.1;sg=10	25	C2 best	macd	16.7670	0.7999	cell	15.6719	8.5650	5.7076	cell	3	0	0	52.0000	50.0000	cell	230.5990	256.7490	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	26	C4 best	macd	15.6354	0.8046	cell	14.5421	8.5650	6.2129	cell	3	0	0	52.0000	52.5000	ref	230.5990	252.3820	cell	na	split
+c0	8	OFF + stop ihs=0.1;sg=10	27	C2P best	macd	29.9196	0.8683	cell	27.7676	8.5650	4.0996	cell	3	0	0	52.0000	42.0000	cell	230.5990	360.1550	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	28	C4P best	macd	29.7757	0.9184	cell	27.5293	8.5650	4.2197	cell	3	0	0	52.0000	44.5000	cell	230.5990	348.6090	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	29	C2 default	macd	46.1145	1.0654	cell	43.0075	8.5650	2.6230	cell	3	0	0	52.0000	37.0000	cell	230.5990	412.6865	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	30	C4 default	macd	44.2730	1.0864	cell	41.1626	8.5650	2.7713	cell	3	0	0	52.0000	41.5000	cell	230.5990	420.4675	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	31	C2P default	macd	38.2445	0.9014	cell	35.8911	8.5650	2.4467	cell	3	0	0	52.0000	36.0000	cell	230.5990	448.7420	cell	cell	agree
+c0	8	OFF + stop ihs=0.1;sg=10	32	C4P default	macd	34.5886	0.9072	cell	32.2431	8.5650	3.0780	cell	3	0	0	52.0000	39.5000	cell	230.5990	411.9445	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	0	OFF	off	103.5851	3.4015	cell	27.2405	8.1415	6.4083	cell	1	2	0	51.5000	52.5000	ref	233.7145	208.6565	ref	ref	disagree
+c0	9	OFF + stop ihs=0.3;sg=10	25	C2 best	macd	14.1032	0.7821	cell	13.1980	8.1415	5.7076	cell	3	0	0	51.5000	50.0000	cell	233.7145	256.7490	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	26	C4 best	macd	12.9570	0.7867	cell	12.0547	8.1415	6.2129	cell	3	0	0	51.5000	52.5000	ref	233.7145	252.3820	cell	na	split
+c0	9	OFF + stop ihs=0.3;sg=10	27	C2P best	macd	26.7041	0.8505	cell	24.7841	8.1415	4.0996	cell	3	0	0	51.5000	42.0000	cell	233.7145	360.1550	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	28	C4P best	macd	26.3594	0.8997	cell	24.3585	8.1415	4.2197	cell	3	0	0	51.5000	44.5000	cell	233.7145	348.6090	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	29	C2 default	macd	42.2142	1.0431	cell	39.3913	8.1415	2.6230	cell	3	0	0	51.5000	37.0000	cell	233.7145	412.6865	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	30	C4 default	macd	40.2886	1.0637	cell	37.4679	8.1415	2.7713	cell	3	0	0	51.5000	41.5000	cell	233.7145	420.4675	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	31	C2P default	macd	34.1315	0.8822	cell	32.0176	8.1415	2.4467	cell	3	0	0	51.5000	36.0000	cell	233.7145	448.7420	cell	cell	agree
+c0	9	OFF + stop ihs=0.3;sg=10	32	C4P default	macd	30.4471	0.8879	cell	28.3426	8.1415	3.0780	cell	3	0	0	51.5000	39.5000	cell	233.7145	411.9445	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	0	OFF	off	95.9645	3.3557	cell	26.3176	8.0792	6.4083	cell	1	2	0	49.0000	52.5000	ref	237.9905	208.6565	ref	ref	disagree
+c0	10	OFF + stop ihs=0.5;sg=10	25	C2 best	macd	13.5867	0.7895	cell	12.7869	8.0792	5.7076	cell	3	0	0	49.0000	50.0000	ref	237.9905	256.7490	cell	na	split
+c0	10	OFF + stop ihs=0.5;sg=10	26	C4 best	macd	12.4286	0.7939	cell	11.6330	8.0792	6.2129	cell	3	0	0	49.0000	52.5000	ref	237.9905	252.3820	cell	na	split
+c0	10	OFF + stop ihs=0.5;sg=10	27	C2P best	macd	26.0191	0.8465	cell	24.2395	8.0792	4.0996	cell	2	1	0	49.0000	42.0000	cell	237.9905	360.1550	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	28	C4P best	macd	25.6772	0.8961	cell	23.8226	8.0792	4.2197	cell	3	0	0	49.0000	44.5000	cell	237.9905	348.6090	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	29	C2 default	macd	41.2498	1.0366	cell	38.6060	8.0792	2.6230	cell	3	0	0	49.0000	37.0000	cell	237.9905	412.6865	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	30	C4 default	macd	39.3259	1.0573	cell	36.6866	8.0792	2.7713	cell	3	0	0	49.0000	41.5000	cell	237.9905	420.4675	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	31	C2P default	macd	33.5744	0.8725	cell	31.6139	8.0792	2.4467	cell	3	0	0	49.0000	36.0000	cell	237.9905	448.7420	cell	cell	agree
+c0	10	OFF + stop ihs=0.5;sg=10	32	C4P default	macd	29.8780	0.8779	cell	27.9285	8.0792	3.0780	cell	3	0	0	49.0000	39.5000	cell	237.9905	411.9445	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	0	OFF	off	82.8034	3.2005	cell	20.9957	7.5982	6.4083	cell	1	2	0	51.5000	52.5000	ref	239.8995	208.6565	ref	ref	disagree
+c0	11	OFF + stop ihs=0.7;sg=10	25	C2 best	macd	11.3839	0.7729	cell	10.7514	7.5982	5.7076	cell	3	0	0	51.5000	50.0000	cell	239.8995	256.7490	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	26	C4 best	macd	10.2062	0.7772	cell	9.5789	7.5982	6.2129	cell	3	0	0	51.5000	52.5000	ref	239.8995	252.3820	cell	na	split
+c0	11	OFF + stop ihs=0.7;sg=10	27	C2P best	macd	24.9498	0.8299	cell	23.3735	7.5982	4.0996	cell	2	1	0	51.5000	42.0000	cell	239.8995	360.1550	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	28	C4P best	macd	24.6241	0.8786	cell	22.9846	7.5982	4.2197	cell	2	1	0	51.5000	44.5000	cell	239.8995	348.6090	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	29	C2 default	macd	39.7100	1.0158	cell	37.3152	7.5982	2.6230	cell	3	0	0	51.5000	37.0000	cell	239.8995	412.6865	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	30	C4 default	macd	37.7937	1.0362	cell	35.4085	7.5982	2.7713	cell	3	0	0	51.5000	41.5000	cell	239.8995	420.4675	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	31	C2P default	macd	32.7649	0.8392	cell	31.0359	7.5982	2.4467	cell	3	0	0	51.5000	36.0000	cell	239.8995	448.7420	cell	cell	agree
+c0	11	OFF + stop ihs=0.7;sg=10	32	C4P default	macd	29.0480	0.8443	cell	27.3316	7.5982	3.0780	cell	2	1	0	51.5000	39.5000	cell	239.8995	411.9445	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	0	OFF	off	111.5272	3.5272	cell	37.5374	8.6670	6.4083	cell	1	2	0	52.0000	52.5000	ref	176.9680	208.6565	cell	na	split
+c0	12	OFF + stop ihs=1;sg=10	25	C2 best	macd	18.9227	0.8955	cell	18.0339	8.6670	5.7076	cell	3	0	0	52.0000	50.0000	cell	176.9680	256.7490	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	26	C4 best	macd	16.5689	0.8931	cell	15.3046	8.6670	6.2129	cell	3	0	0	52.0000	52.5000	ref	176.9680	252.3820	cell	na	split
+c0	12	OFF + stop ihs=1;sg=10	27	C2P best	macd	35.5441	0.9760	cell	33.4219	8.6670	4.0996	cell	2	1	0	52.0000	42.0000	cell	176.9680	360.1550	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	28	C4P best	macd	35.8184	1.0325	cell	33.6213	8.6670	4.2197	cell	2	1	0	52.0000	44.5000	cell	176.9680	348.6090	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	29	C2 default	macd	52.7410	1.1971	cell	49.6186	8.6670	2.6230	cell	3	0	0	52.0000	37.0000	cell	176.9680	412.6865	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	30	C4 default	macd	51.0754	1.2207	cell	47.9578	8.6670	2.7713	cell	3	0	0	52.0000	41.5000	cell	176.9680	420.4675	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	31	C2P default	macd	39.7127	0.9740	cell	37.3062	8.6670	2.4467	cell	3	0	0	52.0000	36.0000	cell	176.9680	448.7420	cell	cell	agree
+c0	12	OFF + stop ihs=1;sg=10	32	C4P default	macd	36.8475	0.9833	cell	34.4430	8.6670	3.0780	cell	2	1	0	52.0000	39.5000	cell	176.9680	411.9445	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	0	OFF	off	113.8722	2.9780	cell	47.9998	8.9277	6.4083	cell	2	1	0	54.0000	52.5000	cell	164.7890	208.6565	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	25	C2 best	macd	23.2069	0.8132	cell	22.6139	8.9277	5.7076	cell	3	0	0	54.0000	50.0000	cell	164.7890	256.7490	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	26	C4 best	macd	19.7449	0.8158	cell	19.1329	8.9277	6.2129	cell	3	0	0	54.0000	52.5000	cell	164.7890	252.3820	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	27	C2P best	macd	30.7251	0.7838	cell	30.2208	8.9277	4.0996	cell	3	0	0	54.0000	42.0000	cell	164.7890	360.1550	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	28	C4P best	macd	30.6056	0.8283	cell	30.1233	8.9277	4.2197	cell	3	0	0	54.0000	44.5000	cell	164.7890	348.6090	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	29	C2 default	macd	47.1671	0.9635	cell	46.0196	8.9277	2.6230	cell	3	0	0	54.0000	37.0000	cell	164.7890	412.6865	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	30	C4 default	macd	45.3357	0.9821	cell	44.2334	8.9277	2.7713	cell	3	0	0	54.0000	41.5000	cell	164.7890	420.4675	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	31	C2P default	macd	36.6720	0.7808	cell	35.7637	8.9277	2.4467	cell	3	0	0	54.0000	36.0000	cell	164.7890	448.7420	cell	cell	agree
+c0	13	OFF + stop ihs=0.05;sg=30	32	C4P default	macd	32.9942	0.7885	cell	32.0966	8.9277	3.0780	cell	2	1	0	54.0000	39.5000	cell	164.7890	411.9445	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	0	OFF	off	115.8258	2.9650	cell	49.4751	9.0172	6.4083	cell	2	1	0	53.5000	52.5000	cell	162.4920	208.6565	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	25	C2 best	macd	23.7337	0.8096	cell	23.1805	9.0172	5.7076	cell	3	0	0	53.5000	50.0000	cell	162.4920	256.7490	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	26	C4 best	macd	20.2744	0.8123	cell	19.7024	9.0172	6.2129	cell	3	0	0	53.5000	52.5000	cell	162.4920	252.3820	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	27	C2P best	macd	31.2627	0.7801	cell	30.7977	9.0172	4.0996	cell	3	0	0	53.5000	42.0000	cell	162.4920	360.1550	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	28	C4P best	macd	31.1708	0.8245	cell	30.7300	9.0172	4.2197	cell	3	0	0	53.5000	44.5000	cell	162.4920	348.6090	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	29	C2 default	macd	47.8369	0.9590	cell	46.7373	9.0172	2.6230	cell	3	0	0	53.5000	37.0000	cell	162.4920	412.6865	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	30	C4 default	macd	46.0169	0.9776	cell	44.9636	9.0172	2.7713	cell	3	0	0	53.5000	41.5000	cell	162.4920	420.4675	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	31	C2P default	macd	37.0684	0.7772	cell	36.1988	9.0172	2.4467	cell	3	0	0	53.5000	36.0000	cell	162.4920	448.7420	cell	cell	agree
+c0	14	OFF + stop ihs=0.1;sg=30	32	C4P default	macd	33.3928	0.7849	cell	32.5341	9.0172	3.0780	cell	2	1	0	53.5000	39.5000	cell	162.4920	411.9445	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	0	OFF	off	103.5494	2.9159	cell	41.0341	8.5205	6.4083	cell	2	1	0	51.5000	52.5000	ref	162.7235	208.6565	cell	na	split
+c0	15	OFF + stop ihs=0.3;sg=30	25	C2 best	macd	20.3498	0.7963	cell	19.9664	8.5205	5.7076	cell	3	0	0	51.5000	50.0000	cell	162.7235	256.7490	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	26	C4 best	macd	16.8841	0.7989	cell	16.4825	8.5205	6.2129	cell	3	0	0	51.5000	52.5000	ref	162.7235	252.3820	cell	na	split
+c0	15	OFF + stop ihs=0.3;sg=30	27	C2P best	macd	27.8004	0.7665	cell	27.5055	8.5205	4.0996	cell	3	0	0	51.5000	42.0000	cell	162.7235	360.1550	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	28	C4P best	macd	27.4858	0.8101	cell	27.2252	8.5205	4.2197	cell	3	0	0	51.5000	44.5000	cell	162.7235	348.6090	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	29	C2 default	macd	43.6559	0.9423	cell	42.7644	8.5205	2.6230	cell	3	0	0	51.5000	37.0000	cell	162.7235	412.6865	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	30	C4 default	macd	41.7426	0.9605	cell	40.9016	8.5205	2.7713	cell	3	0	0	51.5000	41.5000	cell	162.7235	420.4675	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	31	C2P default	macd	33.2349	0.7637	cell	32.5301	8.5205	2.4467	cell	3	0	0	51.5000	36.0000	cell	162.7235	448.7420	cell	cell	agree
+c0	15	OFF + stop ihs=0.3;sg=30	32	C4P default	macd	29.5380	0.7712	cell	28.8450	8.5205	3.0780	cell	2	1	0	51.5000	39.5000	cell	162.7235	411.9445	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	0	OFF	off	105.0285	2.9741	cell	41.3396	8.5575	6.4083	cell	1	2	0	52.5000	52.5000	tie	164.7890	208.6565	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	25	C2 best	macd	20.6892	0.8106	cell	20.1177	8.5575	5.7076	cell	3	0	0	52.5000	50.0000	cell	164.7890	256.7490	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	26	C4 best	macd	17.2342	0.8135	cell	16.6470	8.5575	6.2129	cell	3	0	0	52.5000	52.5000	tie	164.7890	252.3820	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	27	C2P best	macd	29.4837	0.8018	cell	29.3406	8.5575	4.0996	cell	3	0	0	52.5000	42.0000	cell	164.7890	360.1550	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	28	C4P best	macd	29.2705	0.8472	cell	29.1690	8.5575	4.2197	cell	3	0	0	52.5000	44.5000	cell	164.7890	348.6090	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	29	C2 default	macd	45.7085	0.9863	cell	45.0078	8.5575	2.6230	cell	3	0	0	52.5000	37.0000	cell	164.7890	412.6865	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	30	C4 default	macd	43.8376	1.0053	cell	43.1904	8.5575	2.7713	cell	3	0	0	52.5000	41.5000	cell	164.7890	420.4675	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	31	C2P default	macd	33.8580	0.7985	cell	33.0118	8.5575	2.4467	cell	3	0	0	52.5000	36.0000	cell	164.7890	448.7420	cell	cell	agree
+c0	16	OFF + stop ihs=0.5;sg=30	32	C4P default	macd	30.5593	0.8064	cell	30.1510	8.5575	3.0780	cell	2	1	0	52.5000	39.5000	cell	164.7890	411.9445	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	0	OFF	off	102.4145	2.9267	cell	40.0700	8.4718	6.4083	cell	1	2	0	55.5000	52.5000	cell	168.3985	208.6565	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	25	C2 best	macd	20.0203	0.7977	cell	19.6141	8.4718	5.7076	cell	3	0	0	55.5000	50.0000	cell	168.3985	256.7490	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	26	C4 best	macd	16.5565	0.8006	cell	16.1350	8.4718	6.2129	cell	3	0	0	55.5000	52.5000	cell	168.3985	252.3820	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	27	C2P best	macd	29.4336	0.7893	cell	29.4505	8.4718	4.0996	cell	2	1	0	55.5000	42.0000	cell	168.3985	360.1550	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	28	C4P best	macd	29.2644	0.8340	cell	29.3319	8.4718	4.2197	cell	3	0	0	55.5000	44.5000	cell	168.3985	348.6090	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	29	C2 default	macd	45.5102	0.9709	cell	45.0060	8.4718	2.6230	cell	3	0	0	55.5000	37.0000	cell	168.3985	412.6865	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	30	C4 default	macd	43.6582	0.9895	cell	43.2113	8.4718	2.7713	cell	3	0	0	55.5000	41.5000	cell	168.3985	420.4675	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	31	C2P default	macd	34.6476	0.7861	cell	33.9210	8.4718	2.4467	cell	3	0	0	55.5000	36.0000	cell	168.3985	448.7420	cell	cell	agree
+c0	17	OFF + stop ihs=0.7;sg=30	32	C4P default	macd	30.9465	0.7939	cell	30.3242	8.4718	3.0780	cell	2	1	0	55.5000	39.5000	cell	168.3985	411.9445	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	0	OFF	off	97.2532	2.8550	cell	37.1860	8.2862	6.4083	cell	1	2	0	53.5000	52.5000	cell	168.1755	208.6565	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	25	C2 best	macd	18.6718	0.7538	cell	18.4869	8.2862	5.7076	cell	3	0	0	53.5000	50.0000	cell	168.1755	256.7490	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	26	C4 best	macd	15.1944	0.7580	cell	14.9950	8.2862	6.2129	cell	3	0	0	53.5000	52.5000	cell	168.1755	252.3820	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	27	C2P best	macd	29.0242	0.7704	cell	29.2694	8.2862	4.0996	cell	2	1	0	53.5000	42.0000	cell	168.1755	360.1550	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	28	C4P best	macd	28.8978	0.8143	cell	29.2070	8.2862	4.2197	cell	2	1	0	53.5000	44.5000	cell	168.1755	348.6090	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	29	C2 default	macd	44.8137	0.9466	cell	44.5886	8.2862	2.6230	cell	3	0	0	53.5000	37.0000	cell	168.1755	412.6865	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	30	C4 default	macd	42.9803	0.9650	cell	42.8182	8.2862	2.7713	cell	2	1	0	53.5000	41.5000	cell	168.1755	420.4675	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	31	C2P default	macd	35.4027	0.7677	cell	34.8925	8.2862	2.4467	cell	3	0	0	53.5000	36.0000	cell	168.1755	448.7420	cell	cell	agree
+c0	18	OFF + stop ihs=1;sg=30	32	C4P default	macd	31.6999	0.7752	cell	31.2005	8.2862	3.0780	cell	2	1	0	53.5000	39.5000	cell	168.1755	411.9445	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	0	OFF	off	134.5277	2.9874	cell	59.7507	9.6952	6.4083	cell	2	1	0	56.5000	52.5000	cell	164.5795	208.6565	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	25	C2 best	macd	26.7281	0.7780	cell	26.3000	9.6952	5.7076	cell	3	0	0	56.5000	50.0000	cell	164.5795	256.7490	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	26	C4 best	macd	23.4652	0.7759	cell	23.0114	9.6952	6.2129	cell	3	0	0	56.5000	52.5000	cell	164.5795	252.3820	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	27	C2P best	macd	40.3323	0.8255	cell	38.6629	9.6952	4.0996	cell	3	0	0	56.5000	42.0000	cell	164.5795	360.1550	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	28	C4P best	macd	40.6993	0.8724	cell	38.9964	9.6952	4.2197	cell	3	0	0	56.5000	44.5000	cell	164.5795	348.6090	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	29	C2 default	macd	59.1527	1.0150	cell	56.5410	9.6952	2.6230	cell	3	0	0	56.5000	37.0000	cell	164.5795	412.6865	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	30	C4 default	macd	57.5238	1.0346	cell	54.9343	9.6952	2.7713	cell	3	0	0	56.5000	41.5000	cell	164.5795	420.4675	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	31	C2P default	macd	44.1879	0.8223	cell	42.2583	9.6952	2.4467	cell	3	0	0	56.5000	36.0000	cell	164.5795	448.7420	cell	cell	agree
+c0	19	OFF + stop ihs=0.05;sg=60	32	C4P default	macd	41.4245	0.8304	cell	39.4965	9.6952	3.0780	cell	3	0	0	56.5000	39.5000	cell	164.5795	411.9445	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	0	OFF	off	136.4686	2.9820	cell	62.3107	9.8482	6.4083	cell	2	1	0	56.5000	52.5000	cell	162.2240	208.6565	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	25	C2 best	macd	27.3541	0.7703	cell	27.3982	9.8482	5.7076	cell	3	0	0	56.5000	50.0000	cell	162.2240	256.7490	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	26	C4 best	macd	24.0905	0.7682	cell	24.1068	9.8482	6.2129	cell	3	0	0	56.5000	52.5000	cell	162.2240	252.3820	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	27	C2P best	macd	41.1244	0.8240	cell	39.4960	9.8482	4.0996	cell	3	0	0	56.5000	42.0000	cell	162.2240	360.1550	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	28	C4P best	macd	41.5320	0.8707	cell	39.8726	9.8482	4.2197	cell	3	0	0	56.5000	44.5000	cell	162.2240	348.6090	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	29	C2 default	macd	60.1392	1.0133	cell	57.5775	9.8482	2.6230	cell	3	0	0	56.5000	37.0000	cell	162.2240	412.6865	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	30	C4 default	macd	58.5273	1.0328	cell	55.9889	9.8482	2.7713	cell	3	0	0	56.5000	41.5000	cell	162.2240	420.4675	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	31	C2P default	macd	44.9699	0.8207	cell	43.0813	9.8482	2.4467	cell	3	0	0	56.5000	36.0000	cell	162.2240	448.7420	cell	cell	agree
+c0	20	OFF + stop ihs=0.1;sg=60	32	C4P default	macd	42.2155	0.8288	cell	40.3289	9.8482	3.0780	cell	3	0	0	56.5000	39.5000	cell	162.2240	411.9445	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	0	OFF	off	125.0832	2.9604	cell	57.0411	9.5382	6.4083	cell	2	1	0	53.5000	52.5000	cell	165.8230	208.6565	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	25	C2 best	macd	23.9243	0.7530	cell	25.6564	9.5382	5.7076	cell	3	0	0	53.5000	50.0000	cell	165.8230	256.7490	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	26	C4 best	macd	20.6742	0.7510	cell	22.3710	9.5382	6.2129	cell	3	0	0	53.5000	52.5000	cell	165.8230	252.3820	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	27	C2P best	macd	39.0371	0.8178	cell	37.5818	9.5382	4.0996	cell	3	0	0	53.5000	42.0000	cell	165.8230	360.1550	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	28	C4P best	macd	39.3142	0.8640	cell	37.8382	9.5382	4.2197	cell	3	0	0	53.5000	44.5000	cell	165.8230	348.6090	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	29	C2 default	macd	57.6079	1.0061	cell	55.2576	9.5382	2.6230	cell	3	0	0	53.5000	37.0000	cell	165.8230	412.6865	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	30	C4 default	macd	55.9413	1.0255	cell	53.6186	9.5382	2.7713	cell	3	0	0	53.5000	41.5000	cell	165.8230	420.4675	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	31	C2P default	macd	42.8708	0.8143	cell	41.1556	9.5382	2.4467	cell	3	0	0	53.5000	36.0000	cell	165.8230	448.7420	cell	cell	agree
+c0	21	OFF + stop ihs=0.3;sg=60	32	C4P default	macd	40.0997	0.8224	cell	38.3880	9.5382	3.0780	cell	3	0	0	53.5000	39.5000	cell	165.8230	411.9445	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	0	OFF	off	114.4024	2.9275	cell	48.8585	9.0457	6.4083	cell	1	2	0	52.0000	52.5000	ref	171.2360	208.6565	cell	na	split
+c0	22	OFF + stop ihs=0.5;sg=60	25	C2 best	macd	18.1963	0.7026	cell	21.2398	9.0457	5.7076	cell	3	0	0	52.0000	50.0000	cell	171.2360	256.7490	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	26	C4 best	macd	16.2418	0.7008	cell	17.9636	9.0457	6.2129	cell	3	0	0	52.0000	52.5000	ref	171.2360	252.3820	cell	na	split
+c0	22	OFF + stop ihs=0.5;sg=60	27	C2P best	macd	36.1112	0.8086	cell	34.7836	9.0457	4.0996	cell	2	1	0	52.0000	42.0000	cell	171.2360	360.1550	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	28	C4P best	macd	36.2419	0.8543	cell	34.8996	9.0457	4.2197	cell	3	0	0	52.0000	44.5000	cell	171.2360	348.6090	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	29	C2 default	macd	53.9526	0.9950	cell	51.7627	9.0457	2.6230	cell	3	0	0	52.0000	37.0000	cell	171.2360	412.6865	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	30	C4 default	macd	52.2250	1.0141	cell	50.0653	9.0457	2.7713	cell	3	0	0	52.0000	41.5000	cell	171.2360	420.4675	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	31	C2P default	macd	39.9887	0.8051	cell	38.3986	9.0457	2.4467	cell	3	0	0	52.0000	36.0000	cell	171.2360	448.7420	cell	cell	agree
+c0	22	OFF + stop ihs=0.5;sg=60	32	C4P default	macd	37.1828	0.8131	cell	35.5978	9.0457	3.0780	cell	2	1	0	52.0000	39.5000	cell	171.2360	411.9445	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	0	OFF	off	110.3781	2.8903	cell	47.1378	8.9323	6.4083	cell	1	2	0	53.5000	52.5000	cell	173.6690	208.6565	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	25	C2 best	macd	18.7430	0.7025	cell	22.3871	8.9323	5.7076	cell	3	0	0	53.5000	50.0000	cell	173.6690	256.7490	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	26	C4 best	macd	17.4123	0.7007	cell	18.9433	8.9323	6.2129	cell	3	0	0	53.5000	52.5000	cell	173.6690	252.3820	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	27	C2P best	macd	35.0253	0.7983	cell	33.8610	8.9323	4.0996	cell	2	1	0	53.5000	42.0000	cell	173.6690	360.1550	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	28	C4P best	macd	35.1145	0.8434	cell	33.9449	8.9323	4.2197	cell	2	1	0	53.5000	44.5000	cell	173.6690	348.6090	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	29	C2 default	macd	52.5582	0.9824	cell	50.5692	8.9323	2.6230	cell	3	0	0	53.5000	37.0000	cell	173.6690	412.6865	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	30	C4 default	macd	50.8136	1.0012	cell	48.8586	8.9323	2.7713	cell	3	0	0	53.5000	41.5000	cell	173.6690	420.4675	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	31	C2P default	macd	38.9402	0.7948	cell	37.5128	8.9323	2.4467	cell	3	0	0	53.5000	36.0000	cell	173.6690	448.7420	cell	cell	agree
+c0	23	OFF + stop ihs=0.7;sg=60	32	C4P default	macd	36.1175	0.8027	cell	34.6968	8.9323	3.0780	cell	2	1	0	53.5000	39.5000	cell	173.6690	411.9445	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	0	OFF	off	97.2965	2.8154	cell	36.6662	8.3038	6.4083	cell	2	1	0	53.5000	52.5000	cell	180.1285	208.6565	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	25	C2 best	macd	14.2647	0.6556	cell	17.9669	8.3038	5.7076	cell	2	1	0	53.5000	50.0000	cell	180.1285	256.7490	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	26	C4 best	macd	13.4958	0.6540	cell	14.7003	8.3038	6.2129	cell	2	1	0	53.5000	52.5000	cell	180.1285	252.3820	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	27	C2P best	macd	31.4450	0.7778	cell	30.5177	8.3038	4.0996	cell	2	1	0	53.5000	42.0000	cell	180.1285	360.1550	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	28	C4P best	macd	31.3577	0.8219	cell	30.4384	8.3038	4.2197	cell	2	1	0	53.5000	44.5000	cell	180.1285	348.6090	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	29	C2 default	macd	48.0778	0.9568	cell	46.3804	8.3038	2.6230	cell	3	0	0	53.5000	37.0000	cell	180.1285	412.6865	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	30	C4 default	macd	46.2596	0.9752	cell	44.6019	8.3038	2.7713	cell	3	0	0	53.5000	41.5000	cell	180.1285	420.4675	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	31	C2P default	macd	35.4177	0.7746	cell	34.2262	8.3038	2.4467	cell	3	0	0	53.5000	36.0000	cell	180.1285	448.7420	cell	cell	agree
+c0	24	OFF + stop ihs=1;sg=60	32	C4P default	macd	32.5516	0.7823	cell	31.3692	8.3038	3.0780	cell	2	1	0	53.5000	39.5000	cell	180.1285	411.9445	cell	cell	agree
+c0	25	C2 best	0	OFF	off	34.6216	4.2550	cell	-11.1714	5.7076	6.4083	ref	1	2	0	50.0000	52.5000	ref	256.7490	208.6565	ref	ref	disagree
+c0	26	C4 best	0	OFF	off	44.0280	4.1652	cell	-4.5788	6.2129	6.4083	ref	1	2	0	52.5000	52.5000	tie	252.3820	208.6565	ref	ref	disagree
+c0	27	C2P best	0	OFF	off	6.7368	3.7147	cell	-36.4318	4.0996	6.4083	ref	1	2	0	42.0000	52.5000	ref	360.1550	208.6565	ref	ref	disagree
+c0	28	C4P best	0	OFF	off	9.5326	3.5536	cell	-34.5915	4.2197	6.4083	ref	1	2	0	44.5000	52.5000	ref	348.6090	208.6565	ref	ref	disagree
+c0	29	C2 default	0	OFF	off	-30.5019	2.9905	ref	-59.6581	2.6230	6.4083	ref	0	3	0	37.0000	52.5000	ref	412.6865	208.6565	ref	ref	agree
+c0	30	C4 default	0	OFF	off	-27.8246	2.9039	ref	-57.9581	2.7713	6.4083	ref	1	2	0	41.5000	52.5000	ref	420.4675	208.6565	ref	ref	agree
+c0	31	C2P default	0	OFF	off	-38.2359	3.6414	ref	-64.4439	2.4467	6.4083	ref	1	2	0	36.0000	52.5000	ref	448.7420	208.6565	ref	ref	agree
+c0	32	C4P default	0	OFF	off	-27.9652	3.6018	ref	-56.7915	3.0780	6.4083	ref	1	2	0	39.5000	52.5000	ref	411.9445	208.6565	ref	ref	agree
+c0	33	C2P best + stop ihs=0.1;sg=5	0	OFF	off	12.4505	3.7551	cell	-33.3440	4.3019	6.4083	ref	1	2	0	42.0000	52.5000	ref	368.6365	208.6565	ref	ref	disagree
+c0	33	C2P best + stop ihs=0.1;sg=5	27	C2P best	twin	0.2338	1.0190	cell	-0.2629	4.3019	4.0996	cell	2	1	0	42.0000	42.0000	tie	368.6365	360.1550	ref	ref	disagree
+c0	33	C2P best + stop ihs=0.1;sg=5	2	OFF + stop ihs=0.1;sg=5	off_stop	-34.4509	1.0039	ref	-31.7976	4.3019	9.1930	ref	0	3	0	42.0000	50.5000	ref	368.6365	220.9275	ref	ref	agree
+c0	33	C2P best + stop ihs=0.1;sg=5	8	OFF + stop ihs=0.1;sg=10	s_star	-31.8409	1.1792	ref	-29.5242	4.3019	8.5650	ref	0	3	0	42.0000	52.0000	ref	368.6365	230.5990	ref	ref	agree
+c0	34	C2P best + stop ihs=0.3;sg=5	0	OFF	off	12.9584	3.7625	cell	-33.1567	4.3130	6.4083	ref	1	2	0	42.5000	52.5000	ref	366.1285	208.6565	ref	ref	disagree
+c0	34	C2P best + stop ihs=0.3;sg=5	27	C2P best	twin	0.2315	1.0119	cell	-0.1733	4.3130	4.0996	cell	1	2	0	42.5000	42.0000	cell	366.1285	360.1550	ref	na	split
+c0	34	C2P best + stop ihs=0.3;sg=5	3	OFF + stop ihs=0.3;sg=5	off_stop	-27.5979	1.0905	ref	-24.9053	4.3130	8.2014	ref	0	3	0	42.5000	47.5000	ref	366.1285	230.6930	ref	ref	agree
+c0	34	C2P best + stop ihs=0.3;sg=5	8	OFF + stop ihs=0.1;sg=10	s_star	-32.0993	1.1719	ref	-29.7853	4.3130	8.5650	ref	0	3	0	42.5000	52.0000	ref	366.1285	230.5990	ref	ref	agree
+c0	35	C4P best + stop ihs=0.1;sg=5	0	OFF	off	16.4423	3.5937	cell	-31.1322	4.4454	6.4083	ref	1	2	0	48.5000	52.5000	ref	352.9315	208.6565	ref	ref	disagree
+c0	35	C4P best + stop ihs=0.1;sg=5	28	C4P best	twin	2.7706	1.0229	cell	2.2247	4.4454	4.2197	cell	1	2	0	48.5000	44.5000	cell	352.9315	348.6090	ref	na	split
+c0	35	C4P best + stop ihs=0.1;sg=5	2	OFF + stop ihs=0.1;sg=5	off_stop	-30.1112	0.9772	ref	-27.6242	4.4454	9.1930	ref	0	3	0	48.5000	50.5000	ref	352.9315	220.9275	ref	ref	agree
+c0	35	C4P best + stop ihs=0.1;sg=5	8	OFF + stop ihs=0.1;sg=10	s_star	-29.2612	1.1151	ref	-27.4395	4.4454	8.5650	ref	0	3	0	48.5000	52.0000	ref	352.9315	230.5990	ref	ref	agree
+c0	36	C4P best + stop ihs=0.3;sg=5	0	OFF	off	16.7139	3.5993	cell	-31.2151	4.4393	6.4083	ref	1	2	0	47.5000	52.5000	ref	348.6115	208.6565	ref	ref	disagree
+c0	36	C4P best + stop ihs=0.3;sg=5	28	C4P best	twin	2.4751	1.0169	cell	1.8708	4.4393	4.2197	cell	1	2	0	47.5000	44.5000	cell	348.6115	348.6090	ref	na	split
+c0	36	C4P best + stop ihs=0.3;sg=5	3	OFF + stop ihs=0.3;sg=5	off_stop	-24.4840	1.0688	ref	-22.3173	4.4393	8.2014	ref	0	3	0	47.5000	47.5000	tie	348.6115	230.6930	ref	ref	agree
+c0	36	C4P best + stop ihs=0.3;sg=5	8	OFF + stop ihs=0.1;sg=10	s_star	-29.5778	1.1085	ref	-27.8251	4.4393	8.5650	ref	0	3	0	47.5000	52.0000	ref	348.6115	230.5990	ref	ref	agree
+c1	38	OFF + stop ihs=0.05;sg=5	37	OFF	off	88.1467	3.6841	cell	8.4599	6.9398	6.4025	cell	2	1	0	45.0000	52.5000	ref	267.1015	208.6655	ref	ref	disagree
+c1	38	OFF + stop ihs=0.05;sg=5	62	C2 best	macd	12.7568	0.8711	cell	10.9890	6.9398	5.1037	cell	2	1	0	45.0000	45.5000	ref	267.1015	257.0415	ref	ref	disagree
+c1	38	OFF + stop ihs=0.05;sg=5	63	C4 best	macd	11.3640	0.8741	cell	9.5959	6.9398	5.5493	cell	2	1	0	45.0000	49.0000	ref	267.1015	257.0410	ref	ref	disagree
+c1	38	OFF + stop ihs=0.05;sg=5	64	C2P best	macd	23.7400	0.9066	cell	21.2622	6.9398	3.7170	cell	3	0	0	45.0000	38.0000	cell	267.1015	375.5820	cell	cell	agree
+c1	38	OFF + stop ihs=0.05;sg=5	65	C4P best	macd	21.5567	0.9182	cell	19.0130	6.9398	3.8902	cell	3	0	0	45.0000	41.5000	cell	267.1015	329.2080	cell	cell	agree
+c1	38	OFF + stop ihs=0.05;sg=5	66	C2 default	macd	38.5972	1.1456	cell	35.5462	6.9398	2.3936	cell	3	0	0	45.0000	35.5000	cell	267.1015	420.5940	cell	cell	agree
+c1	38	OFF + stop ihs=0.05;sg=5	67	C4 default	macd	35.0441	1.1498	cell	32.0026	6.9398	2.6799	cell	3	0	0	45.0000	38.5000	cell	267.1015	422.2780	cell	cell	agree
+c1	38	OFF + stop ihs=0.05;sg=5	68	C2P default	macd	36.3423	0.9672	cell	33.9860	6.9398	1.7752	cell	3	0	0	45.0000	35.0000	cell	267.1015	496.9095	cell	cell	agree
+c1	38	OFF + stop ihs=0.05;sg=5	69	C4P default	macd	33.0808	0.9846	cell	30.7179	6.9398	2.2484	cell	3	0	0	45.0000	36.0000	cell	267.1015	420.8850	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	37	OFF	off	81.3134	3.6341	cell	4.5502	6.6939	6.4025	cell	2	1	0	44.0000	52.5000	ref	241.4775	208.6655	ref	ref	disagree
+c1	39	OFF + stop ihs=0.1;sg=5	62	C2 best	macd	11.2556	0.8604	cell	9.5425	6.6939	5.1037	cell	2	1	0	44.0000	45.5000	ref	241.4775	257.0415	cell	na	split
+c1	39	OFF + stop ihs=0.1;sg=5	63	C4 best	macd	9.8614	0.8634	cell	8.1481	6.6939	5.5493	cell	2	1	0	44.0000	49.0000	ref	241.4775	257.0410	cell	na	split
+c1	39	OFF + stop ihs=0.1;sg=5	64	C2P best	macd	20.1634	0.8789	cell	19.3753	6.6939	3.7170	cell	3	0	0	44.0000	38.0000	cell	241.4775	375.5820	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	65	C4P best	macd	17.8402	0.8904	cell	16.9929	6.6939	3.8902	cell	3	0	0	44.0000	41.5000	cell	241.4775	329.2080	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	66	C2 default	macd	35.8367	1.1143	cell	34.6160	6.6939	2.3936	cell	3	0	0	44.0000	35.5000	cell	241.4775	420.5940	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	67	C4 default	macd	32.2853	1.1187	cell	31.0702	6.6939	2.6799	cell	3	0	0	44.0000	38.5000	cell	241.4775	422.2780	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	68	C2P default	macd	32.4000	0.9366	cell	31.9079	6.6939	1.7752	cell	3	0	0	44.0000	35.0000	cell	241.4775	496.9095	cell	cell	agree
+c1	39	OFF + stop ihs=0.1;sg=5	69	C4P default	macd	29.0926	0.9537	cell	28.6196	6.6939	2.2484	cell	2	1	0	44.0000	36.0000	cell	241.4775	420.8850	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	37	OFF	off	63.6632	3.4733	cell	-1.3364	6.3256	6.4025	ref	1	2	0	42.5000	52.5000	ref	293.6730	208.6655	ref	ref	disagree
+c1	40	OFF + stop ihs=0.3;sg=5	62	C2 best	macd	7.7712	0.8291	cell	7.4033	6.3256	5.1037	cell	2	1	0	42.5000	45.5000	ref	293.6730	257.0415	ref	ref	disagree
+c1	40	OFF + stop ihs=0.3;sg=5	63	C4 best	macd	4.5624	0.8321	cell	5.2188	6.3256	5.5493	cell	2	1	0	42.5000	49.0000	ref	293.6730	257.0410	ref	ref	disagree
+c1	40	OFF + stop ihs=0.3;sg=5	64	C2P best	macd	15.0562	0.8126	cell	14.6129	6.3256	3.7170	cell	3	0	0	42.5000	38.0000	cell	293.6730	375.5820	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	65	C4P best	macd	13.6736	0.8241	cell	11.6060	6.3256	3.8902	cell	3	0	0	42.5000	41.5000	cell	293.6730	329.2080	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	66	C2 default	macd	28.9560	1.0043	cell	28.8490	6.3256	2.3936	cell	3	0	0	42.5000	35.5000	cell	293.6730	420.5940	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	67	C4 default	macd	26.4650	1.0251	cell	26.3570	6.3256	2.6799	cell	3	0	0	42.5000	38.5000	cell	293.6730	422.2780	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	68	C2P default	macd	26.2312	0.8636	cell	26.3121	6.3256	1.7752	cell	3	0	0	42.5000	35.0000	cell	293.6730	496.9095	cell	cell	agree
+c1	40	OFF + stop ihs=0.3;sg=5	69	C4P default	macd	23.3042	0.8796	cell	23.3816	6.3256	2.2484	cell	3	0	0	42.5000	36.0000	cell	293.6730	420.8850	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	37	OFF	off	85.0790	3.7191	cell	9.0704	6.9886	6.4025	cell	1	2	0	42.0000	52.5000	ref	241.4075	208.6655	ref	ref	disagree
+c1	41	OFF + stop ihs=0.5;sg=5	62	C2 best	macd	12.8839	0.8851	cell	11.4151	6.9886	5.1037	cell	2	1	0	42.0000	45.5000	ref	241.4075	257.0415	cell	na	split
+c1	41	OFF + stop ihs=0.5;sg=5	63	C4 best	macd	9.8830	0.8884	cell	9.9116	6.9886	5.5493	cell	2	1	0	42.0000	49.0000	ref	241.4075	257.0410	cell	na	split
+c1	41	OFF + stop ihs=0.5;sg=5	64	C2P best	macd	20.1088	0.9078	cell	19.2320	6.9886	3.7170	cell	3	0	0	42.0000	38.0000	cell	241.4075	375.5820	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	65	C4P best	macd	17.9402	0.9202	cell	16.2851	6.9886	3.8902	cell	3	0	0	42.0000	41.5000	cell	241.4075	329.2080	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	66	C2 default	macd	34.6618	1.1092	cell	34.0356	6.9886	2.3936	cell	3	0	0	42.0000	35.5000	cell	241.4075	420.5940	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	67	C4 default	macd	32.2551	1.1312	cell	31.6328	6.9886	2.6799	cell	3	0	0	42.0000	38.5000	cell	241.4075	422.2780	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	68	C2P default	macd	31.6429	0.9662	cell	31.2366	6.9886	1.7752	cell	3	0	0	42.0000	35.0000	cell	241.4075	496.9095	cell	cell	agree
+c1	41	OFF + stop ihs=0.5;sg=5	69	C4P default	macd	28.8109	0.9839	cell	28.3953	6.9886	2.2484	cell	3	0	0	42.0000	36.0000	cell	241.4075	420.8850	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	37	OFF	off	72.0874	3.5968	cell	15.2328	7.1198	6.4025	cell	1	2	0	42.0000	52.5000	ref	240.4460	208.6655	ref	ref	disagree
+c1	42	OFF + stop ihs=0.7;sg=5	62	C2 best	macd	11.7496	0.9005	cell	11.9779	7.1198	5.1037	cell	2	1	0	42.0000	45.5000	ref	240.4460	257.0415	cell	na	split
+c1	42	OFF + stop ihs=0.7;sg=5	63	C4 best	macd	8.5380	0.8990	cell	8.7296	7.1198	5.5493	cell	3	0	0	42.0000	49.0000	ref	240.4460	257.0410	cell	na	split
+c1	42	OFF + stop ihs=0.7;sg=5	64	C2P best	macd	20.8105	0.8522	cell	18.8157	7.1198	3.7170	cell	3	0	0	42.0000	38.0000	cell	240.4460	375.5820	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	65	C4P best	macd	20.0673	0.9027	cell	17.9992	7.1198	3.8902	cell	3	0	0	42.0000	41.5000	cell	240.4460	329.2080	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	66	C2 default	macd	35.6027	1.0644	cell	32.8908	7.1198	2.3936	cell	3	0	0	42.0000	35.5000	cell	240.4460	420.5940	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	67	C4 default	macd	33.5440	1.1051	cell	30.5087	7.1198	2.6799	cell	3	0	0	42.0000	38.5000	cell	240.4460	422.2780	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	68	C2P default	macd	29.7690	0.9033	cell	29.1311	7.1198	1.7752	cell	3	0	0	42.0000	35.0000	cell	240.4460	496.9095	cell	cell	agree
+c1	42	OFF + stop ihs=0.7;sg=5	69	C4P default	macd	26.4148	0.9176	cell	25.7931	7.1198	2.2484	cell	3	0	0	42.0000	36.0000	cell	240.4460	420.8850	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	37	OFF	off	85.1091	3.5185	cell	14.4209	7.0373	6.4025	cell	1	2	0	43.0000	52.5000	ref	233.8430	208.6655	ref	ref	disagree
+c1	43	OFF + stop ihs=1;sg=5	62	C2 best	macd	12.5426	0.8637	cell	11.5377	7.0373	5.1037	cell	3	0	0	43.0000	45.5000	ref	233.8430	257.0415	cell	na	split
+c1	43	OFF + stop ihs=1;sg=5	63	C4 best	macd	9.3276	0.8622	cell	8.2890	7.0373	5.5493	cell	3	0	0	43.0000	49.0000	ref	233.8430	257.0410	cell	na	split
+c1	43	OFF + stop ihs=1;sg=5	64	C2P best	macd	24.4436	0.8709	cell	22.3855	7.0373	3.7170	cell	3	0	0	43.0000	38.0000	cell	233.8430	375.5820	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	65	C4P best	macd	23.8706	0.9416	cell	21.7324	7.0373	3.8902	cell	3	0	0	43.0000	41.5000	cell	233.8430	329.2080	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	66	C2 default	macd	36.5104	1.0164	cell	34.0535	7.0373	2.3936	cell	3	0	0	43.0000	35.5000	cell	233.8430	420.5940	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	67	C4 default	macd	35.7077	1.0553	cell	33.2463	7.0373	2.6799	cell	3	0	0	43.0000	38.5000	cell	233.8430	422.2780	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	68	C2P default	macd	32.2513	0.9420	cell	31.0057	7.0373	1.7752	cell	3	0	0	43.0000	35.0000	cell	233.8430	496.9095	cell	cell	agree
+c1	43	OFF + stop ihs=1;sg=5	69	C4P default	macd	29.4508	0.9573	cell	28.1845	7.0373	2.2484	cell	2	1	0	43.0000	36.0000	cell	233.8430	420.8850	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	37	OFF	off	84.4380	3.4368	cell	18.7622	7.5948	6.4025	cell	1	2	0	50.5000	52.5000	ref	240.9845	208.6655	ref	ref	disagree
+c1	44	OFF + stop ihs=0.05;sg=10	62	C2 best	macd	15.7522	0.8165	cell	14.9354	7.5948	5.1037	cell	3	0	0	50.5000	45.5000	cell	240.9845	257.0415	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	63	C4 best	macd	13.9028	0.8193	cell	13.1200	7.5948	5.5493	cell	3	0	0	50.5000	49.0000	cell	240.9845	257.0410	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	64	C2P best	macd	22.9667	0.8102	cell	21.2728	7.5948	3.7170	cell	3	0	0	50.5000	38.0000	cell	240.9845	375.5820	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	65	C4P best	macd	21.6846	0.8485	cell	20.1453	7.5948	3.8902	cell	3	0	0	50.5000	41.5000	cell	240.9845	329.2080	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	66	C2 default	macd	37.0603	1.0207	cell	35.9748	7.5948	2.3936	cell	3	0	0	50.5000	35.5000	cell	240.9845	420.5940	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	67	C4 default	macd	35.0607	1.0288	cell	32.8153	7.5948	2.6799	cell	3	0	0	50.5000	38.5000	cell	240.9845	422.2780	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	68	C2P default	macd	35.4839	0.8928	cell	33.9924	7.5948	1.7752	cell	3	0	0	50.5000	35.0000	cell	240.9845	496.9095	cell	cell	agree
+c1	44	OFF + stop ihs=0.05;sg=10	69	C4P default	macd	32.1974	0.9028	cell	30.7109	7.5948	2.2484	cell	2	1	0	50.5000	36.0000	cell	240.9845	420.8850	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	37	OFF	off	66.2919	3.1539	cell	15.2218	7.3702	6.4025	cell	1	2	0	48.5000	52.5000	ref	238.9400	208.6655	ref	ref	disagree
+c1	45	OFF + stop ihs=0.1;sg=10	62	C2 best	macd	12.1242	0.8168	cell	13.5873	7.3702	5.1037	cell	3	0	0	48.5000	45.5000	cell	238.9400	257.0415	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	63	C4 best	macd	8.9132	0.8196	cell	11.5983	7.3702	5.5493	cell	3	0	0	48.5000	49.0000	ref	238.9400	257.0410	cell	na	split
+c1	45	OFF + stop ihs=0.1;sg=10	64	C2P best	macd	20.7994	0.7933	cell	19.6614	7.3702	3.7170	cell	3	0	0	48.5000	38.0000	cell	238.9400	375.5820	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	65	C4P best	macd	20.1284	0.8425	cell	18.4868	7.3702	3.8902	cell	3	0	0	48.5000	41.5000	cell	238.9400	329.2080	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	66	C2 default	macd	35.2436	1.0077	cell	34.4052	7.3702	2.3936	cell	3	0	0	48.5000	35.5000	cell	238.9400	420.5940	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	67	C4 default	macd	33.2151	1.0296	cell	30.8860	7.3702	2.6799	cell	3	0	0	48.5000	38.5000	cell	238.9400	422.2780	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	68	C2P default	macd	30.5943	0.8433	cell	32.2170	7.3702	1.7752	cell	3	0	0	48.5000	35.0000	cell	238.9400	496.9095	cell	cell	agree
+c1	45	OFF + stop ihs=0.1;sg=10	69	C4P default	macd	27.2448	0.8562	cell	28.9167	7.3702	2.2484	cell	2	1	0	48.5000	36.0000	cell	238.9400	420.8850	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	37	OFF	off	54.0636	3.0891	cell	10.0106	6.8548	6.4025	cell	1	2	0	47.0000	52.5000	ref	241.8210	208.6655	ref	ref	disagree
+c1	46	OFF + stop ihs=0.3;sg=10	62	C2 best	macd	6.5906	0.7608	cell	10.9355	6.8548	5.1037	cell	3	0	0	47.0000	45.5000	cell	241.8210	257.0415	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	63	C4 best	macd	6.0492	0.7595	cell	7.6888	6.8548	5.5493	cell	3	0	0	47.0000	49.0000	ref	241.8210	257.0410	cell	na	split
+c1	46	OFF + stop ihs=0.3;sg=10	64	C2P best	macd	18.8478	0.7880	cell	17.4149	6.8548	3.7170	cell	3	0	0	47.0000	38.0000	cell	241.8210	375.5820	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	65	C4P best	macd	18.0549	0.8368	cell	16.5568	6.8548	3.8902	cell	3	0	0	47.0000	41.5000	cell	241.8210	329.2080	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	66	C2 default	macd	32.7685	1.0015	cell	30.5681	6.8548	2.3936	cell	3	0	0	47.0000	35.5000	cell	241.8210	420.5940	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	67	C4 default	macd	30.6860	1.0232	cell	28.4958	6.8548	2.6799	cell	2	1	0	47.0000	38.5000	cell	241.8210	422.2780	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	68	C2P default	macd	25.7430	0.8375	cell	28.6590	6.8548	1.7752	cell	3	0	0	47.0000	35.0000	cell	241.8210	496.9095	cell	cell	agree
+c1	46	OFF + stop ihs=0.3;sg=10	69	C4P default	macd	23.0344	0.8503	cell	25.3147	6.8548	2.2484	cell	2	1	0	47.0000	36.0000	cell	241.8210	420.8850	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	37	OFF	off	63.1778	3.1467	cell	16.5341	7.0612	6.4025	cell	1	2	0	46.5000	52.5000	ref	241.8155	208.6655	ref	ref	disagree
+c1	47	OFF + stop ihs=0.5;sg=10	62	C2 best	macd	9.4821	0.7935	cell	12.9890	7.0612	5.1037	cell	3	0	0	46.5000	45.5000	cell	241.8155	257.0415	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	63	C4 best	macd	9.0105	0.7923	cell	9.7403	7.0612	5.5493	cell	3	0	0	46.5000	49.0000	ref	241.8155	257.0410	cell	na	split
+c1	47	OFF + stop ihs=0.5;sg=10	64	C2P best	macd	21.2103	0.8035	cell	19.8667	7.0612	3.7170	cell	3	0	0	46.5000	38.0000	cell	241.8155	375.5820	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	65	C4P best	macd	20.5900	0.8538	cell	19.1853	7.0612	3.8902	cell	3	0	0	46.5000	41.5000	cell	241.8155	329.2080	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	66	C2 default	macd	35.6461	1.0185	cell	33.5657	7.0612	2.3936	cell	3	0	0	46.5000	35.5000	cell	241.8155	420.5940	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	67	C4 default	macd	33.6395	1.0408	cell	31.5712	7.0612	2.6799	cell	2	1	0	46.5000	38.5000	cell	241.8155	422.2780	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	68	C2P default	macd	28.3285	0.8547	cell	30.7496	7.0612	1.7752	cell	3	0	0	46.5000	35.0000	cell	241.8155	496.9095	cell	cell	agree
+c1	47	OFF + stop ihs=0.5;sg=10	69	C4P default	macd	25.6076	0.8676	cell	27.4243	7.0612	2.2484	cell	2	1	0	46.5000	36.0000	cell	241.8155	420.8850	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	37	OFF	off	61.6382	3.1209	cell	-5.4330	6.6594	6.4025	cell	1	2	0	46.0000	52.5000	ref	212.1190	208.6655	ref	ref	disagree
+c1	48	OFF + stop ihs=0.7;sg=10	62	C2 best	macd	9.5003	0.7502	cell	8.1157	6.6594	5.1037	cell	3	0	0	46.0000	45.5000	cell	212.1190	257.0415	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	63	C4 best	macd	9.0646	0.7491	cell	7.5574	6.6594	5.5493	cell	2	1	0	46.0000	49.0000	ref	212.1190	257.0410	cell	na	split
+c1	48	OFF + stop ihs=0.7;sg=10	64	C2P best	macd	20.9085	0.7970	cell	19.6657	6.6594	3.7170	cell	3	0	0	46.0000	38.0000	cell	212.1190	375.5820	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	65	C4P best	macd	20.3336	0.8469	cell	19.0354	6.6594	3.8902	cell	3	0	0	46.0000	41.5000	cell	212.1190	329.2080	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	66	C2 default	macd	34.9594	1.0100	cell	33.0094	6.6594	2.3936	cell	3	0	0	46.0000	35.5000	cell	212.1190	420.5940	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	67	C4 default	macd	32.9714	1.0322	cell	31.0359	6.6594	2.6799	cell	2	1	0	46.0000	38.5000	cell	212.1190	422.2780	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	68	C2P default	macd	28.0342	0.8478	cell	26.6702	6.6594	1.7752	cell	3	0	0	46.0000	35.0000	cell	212.1190	496.9095	cell	cell	agree
+c1	48	OFF + stop ihs=0.7;sg=10	69	C4P default	macd	25.3397	0.8606	cell	23.9831	6.6594	2.2484	cell	2	1	0	46.0000	36.0000	cell	212.1190	420.8850	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	37	OFF	off	86.8662	3.3611	cell	7.3904	7.4562	6.4025	cell	2	1	0	47.5000	52.5000	ref	199.7980	208.6655	cell	na	split
+c1	49	OFF + stop ihs=1;sg=10	62	C2 best	macd	11.9606	0.7404	cell	10.6980	7.4562	5.1037	cell	3	0	0	47.5000	45.5000	cell	199.7980	257.0415	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	63	C4 best	macd	11.5735	0.7393	cell	10.1923	7.4562	5.5493	cell	2	1	0	47.5000	49.0000	ref	199.7980	257.0410	cell	na	split
+c1	49	OFF + stop ihs=1;sg=10	64	C2P best	macd	27.1469	0.8543	cell	25.3676	7.4562	3.7170	cell	3	0	0	47.5000	38.0000	cell	199.7980	375.5820	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	65	C4P best	macd	26.8193	0.9050	cell	24.9758	7.4562	3.8902	cell	3	0	0	47.5000	41.5000	cell	199.7980	329.2080	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	66	C2 default	macd	43.5449	1.0459	cell	40.7976	7.4562	2.3936	cell	3	0	0	47.5000	35.5000	cell	199.7980	420.5940	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	67	C4 default	macd	41.6700	1.0859	cell	38.9329	7.4562	2.6799	cell	2	1	0	47.5000	38.5000	cell	199.7980	422.2780	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	68	C2P default	macd	34.5097	0.9055	cell	32.6028	7.4562	1.7752	cell	3	0	0	47.5000	35.0000	cell	199.7980	496.9095	cell	cell	agree
+c1	49	OFF + stop ihs=1;sg=10	69	C4P default	macd	31.9465	0.9199	cell	30.0330	7.4562	2.2484	cell	2	1	0	47.5000	36.0000	cell	199.7980	420.8850	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	37	OFF	off	90.8657	2.9196	cell	38.8727	8.3872	6.4025	cell	1	2	0	50.0000	52.5000	ref	187.7855	208.6655	cell	na	split
+c1	50	OFF + stop ihs=0.05;sg=30	62	C2 best	macd	21.3342	0.8003	cell	23.5794	8.3872	5.1037	cell	3	0	0	50.0000	45.5000	cell	187.7855	257.0415	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	63	C4 best	macd	17.7799	0.8023	cell	19.9921	8.3872	5.5493	cell	3	0	0	50.0000	49.0000	cell	187.7855	257.0410	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	64	C2P best	macd	25.8416	0.7405	cell	25.4964	8.3872	3.7170	cell	3	0	0	50.0000	38.0000	cell	187.7855	375.5820	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	65	C4P best	macd	25.4344	0.7855	cell	25.1098	8.3872	3.8902	cell	3	0	0	50.0000	41.5000	cell	187.7855	329.2080	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	66	C2 default	macd	41.8795	0.9451	cell	41.3286	8.3872	2.3936	cell	3	0	0	50.0000	35.5000	cell	187.7855	420.5940	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	67	C4 default	macd	39.9694	0.9651	cell	39.1118	8.3872	2.6799	cell	2	1	0	50.0000	38.5000	cell	187.7855	422.2780	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	68	C2P default	macd	35.4275	0.7862	cell	37.0626	8.3872	1.7752	cell	3	0	0	50.0000	35.0000	cell	187.7855	496.9095	cell	cell	agree
+c1	50	OFF + stop ihs=0.05;sg=30	69	C4P default	macd	32.1341	0.7984	cell	33.8127	8.3872	2.2484	cell	2	1	0	50.0000	36.0000	cell	187.7855	420.8850	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	37	OFF	off	95.6432	2.9217	cell	42.2176	8.5901	6.4025	cell	1	2	0	50.5000	52.5000	ref	187.7855	208.6655	cell	na	split
+c1	51	OFF + stop ihs=0.1;sg=30	62	C2 best	macd	22.6378	0.8009	cell	24.8773	8.5901	5.1037	cell	3	0	0	50.5000	45.5000	cell	187.7855	257.0415	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	63	C4 best	macd	19.0877	0.8029	cell	21.2942	8.5901	5.5493	cell	3	0	0	50.5000	49.0000	cell	187.7855	257.0410	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	64	C2P best	macd	26.8451	0.7412	cell	26.6955	8.5901	3.7170	cell	3	0	0	50.5000	38.0000	cell	187.7855	375.5820	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	65	C4P best	macd	26.4860	0.7863	cell	26.3757	8.5901	3.8902	cell	3	0	0	50.5000	41.5000	cell	187.7855	329.2080	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	66	C2 default	macd	43.2216	0.9460	cell	42.8065	8.5901	2.3936	cell	3	0	0	50.5000	35.5000	cell	187.7855	420.5940	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	67	C4 default	macd	41.3331	0.9660	cell	40.7009	8.5901	2.6799	cell	2	1	0	50.5000	38.5000	cell	187.7855	422.2780	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	68	C2P default	macd	36.2212	0.7869	cell	38.0664	8.5901	1.7752	cell	3	0	0	50.5000	35.0000	cell	187.7855	496.9095	cell	cell	agree
+c1	51	OFF + stop ihs=0.1;sg=30	69	C4P default	macd	32.9369	0.7991	cell	34.8274	8.5901	2.2484	cell	2	1	0	50.5000	36.0000	cell	187.7855	420.8850	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	37	OFF	off	63.9884	2.7047	cell	25.3198	7.5500	6.4025	cell	1	2	0	49.0000	52.5000	ref	203.5900	208.6655	cell	na	split
+c1	52	OFF + stop ihs=0.3;sg=30	62	C2 best	macd	13.7800	0.7080	cell	18.2631	7.5500	5.1037	cell	3	0	0	49.0000	45.5000	cell	203.5900	257.0415	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	63	C4 best	macd	10.5079	0.7097	cell	14.6526	7.5500	5.5493	cell	2	1	0	49.0000	49.0000	tie	203.5900	257.0410	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	64	C2P best	macd	21.4360	0.6910	cell	22.1448	7.5500	3.7170	cell	3	0	0	49.0000	38.0000	cell	203.5900	375.5820	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	65	C4P best	macd	20.8430	0.7345	cell	20.7620	7.5500	3.8902	cell	3	0	0	49.0000	41.5000	cell	203.5900	329.2080	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	66	C2 default	macd	35.8699	0.8747	cell	35.2067	7.5500	2.3936	cell	3	0	0	49.0000	35.5000	cell	203.5900	420.5940	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	67	C4 default	macd	33.8750	0.8940	cell	33.2692	7.5500	2.6799	cell	2	1	0	49.0000	38.5000	cell	203.5900	422.2780	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	68	C2P default	macd	31.0907	0.7352	cell	34.9518	7.5500	1.7752	cell	3	0	0	49.0000	35.0000	cell	203.5900	496.9095	cell	cell	agree
+c1	52	OFF + stop ihs=0.3;sg=30	69	C4P default	macd	27.7425	0.7463	cell	31.6768	7.5500	2.2484	cell	2	1	0	49.0000	36.0000	cell	203.5900	420.8850	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	37	OFF	off	68.9279	2.7337	cell	25.1322	7.5425	6.4025	cell	1	2	0	49.5000	52.5000	ref	187.5750	208.6655	cell	na	split
+c1	53	OFF + stop ihs=0.5;sg=30	62	C2 best	macd	15.0615	0.7103	cell	18.2047	7.5425	5.1037	cell	3	0	0	49.5000	45.5000	cell	187.5750	257.0415	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	63	C4 best	macd	11.5932	0.7119	cell	14.5955	7.5425	5.5493	cell	2	1	0	49.5000	49.0000	cell	187.5750	257.0410	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	64	C2P best	macd	22.7637	0.6992	cell	23.5172	7.5425	3.7170	cell	3	0	0	49.5000	38.0000	cell	187.5750	375.5820	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	65	C4P best	macd	22.3005	0.7438	cell	22.5420	7.5425	3.8902	cell	3	0	0	49.5000	41.5000	cell	187.5750	329.2080	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	66	C2 default	macd	37.3319	0.8824	cell	37.0546	7.5425	2.3936	cell	3	0	0	49.5000	35.5000	cell	187.5750	420.5940	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	67	C4 default	macd	35.3934	0.9021	cell	35.1819	7.5425	2.6799	cell	2	1	0	49.5000	38.5000	cell	187.5750	422.2780	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	68	C2P default	macd	33.7492	0.7447	cell	36.4621	7.5425	1.7752	cell	3	0	0	49.5000	35.0000	cell	187.5750	496.9095	cell	cell	agree
+c1	53	OFF + stop ihs=0.5;sg=30	69	C4P default	macd	30.4295	0.7557	cell	33.1985	7.5425	2.2484	cell	2	1	0	49.5000	36.0000	cell	187.5750	420.8850	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	37	OFF	off	68.9917	2.6801	cell	21.0397	7.4854	6.4025	cell	1	2	0	52.0000	52.5000	ref	189.2495	208.6655	cell	na	split
+c1	54	OFF + stop ihs=0.7;sg=30	62	C2 best	macd	12.6720	0.6811	cell	16.6143	7.4854	5.1037	cell	3	0	0	52.0000	45.5000	cell	189.2495	257.0415	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	63	C4 best	macd	11.4314	0.6827	cell	12.9998	7.4854	5.5493	cell	2	1	0	52.0000	49.0000	cell	189.2495	257.0410	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	64	C2P best	macd	22.8741	0.6858	cell	24.0274	7.4854	3.7170	cell	3	0	0	52.0000	38.0000	cell	189.2495	375.5820	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	65	C4P best	macd	22.4841	0.7297	cell	22.7255	7.4854	3.8902	cell	3	0	0	52.0000	41.5000	cell	189.2495	329.2080	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	66	C2 default	macd	37.1584	0.8645	cell	36.8917	7.4854	2.3936	cell	3	0	0	52.0000	35.5000	cell	189.2495	420.5940	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	67	C4 default	macd	35.2508	0.8840	cell	35.0491	7.4854	2.6799	cell	2	1	0	52.0000	38.5000	cell	189.2495	422.2780	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	68	C2P default	macd	33.6644	0.7305	cell	37.0224	7.4854	1.7752	cell	3	0	0	52.0000	35.0000	cell	189.2495	496.9095	cell	cell	agree
+c1	54	OFF + stop ihs=0.7;sg=30	69	C4P default	macd	30.3369	0.7414	cell	33.7602	7.4854	2.2484	cell	2	1	0	52.0000	36.0000	cell	189.2495	420.8850	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	37	OFF	off	71.4455	2.6427	cell	17.8150	7.6397	6.4025	cell	1	2	0	51.0000	52.5000	ref	189.3290	208.6655	cell	na	split
+c1	55	OFF + stop ihs=1;sg=30	62	C2 best	macd	12.5029	0.6504	cell	15.3669	7.6397	5.1037	cell	3	0	0	51.0000	45.5000	cell	189.3290	257.0415	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	63	C4 best	macd	11.8424	0.6520	cell	12.1834	7.6397	5.5493	cell	2	1	0	51.0000	49.0000	cell	189.3290	257.0410	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	64	C2P best	macd	23.6017	0.6768	cell	25.0902	7.6397	3.7170	cell	3	0	0	51.0000	38.0000	cell	189.3290	375.5820	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	65	C4P best	macd	23.3282	0.7206	cell	23.7090	7.6397	3.8902	cell	3	0	0	51.0000	41.5000	cell	189.3290	329.2080	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	66	C2 default	macd	37.7445	0.8512	cell	37.6370	7.6397	2.3936	cell	3	0	0	51.0000	35.5000	cell	189.3290	420.5940	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	67	C4 default	macd	35.8869	0.8706	cell	35.8484	7.6397	2.6799	cell	2	1	0	51.0000	38.5000	cell	189.3290	422.2780	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	68	C2P default	macd	34.5886	0.7215	cell	38.1912	7.6397	1.7752	cell	3	0	0	51.0000	35.0000	cell	189.3290	496.9095	cell	cell	agree
+c1	55	OFF + stop ihs=1;sg=30	69	C4P default	macd	31.2650	0.7321	cell	34.9358	7.6397	2.2484	cell	2	1	0	51.0000	36.0000	cell	189.3290	420.8850	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	37	OFF	off	118.6516	2.9938	cell	49.2131	9.0681	6.4025	cell	2	1	0	52.0000	52.5000	ref	160.4675	208.6655	cell	na	split
+c1	56	OFF + stop ihs=0.05;sg=60	62	C2 best	macd	26.1652	0.7565	cell	25.6742	9.0681	5.1037	cell	3	0	0	52.0000	45.5000	cell	160.4675	257.0415	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	63	C4 best	macd	22.9345	0.7553	cell	22.4089	9.0681	5.5493	cell	3	0	0	52.0000	49.0000	cell	160.4675	257.0410	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	64	C2P best	macd	34.7891	0.7628	cell	33.3290	9.0681	3.7170	cell	3	0	0	52.0000	38.0000	cell	160.4675	375.5820	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	65	C4P best	macd	34.8938	0.8095	cell	33.3982	9.0681	3.8902	cell	3	0	0	52.0000	41.5000	cell	160.4675	329.2080	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	66	C2 default	macd	53.4493	0.9724	cell	51.0651	9.0681	2.3936	cell	3	0	0	52.0000	35.5000	cell	160.4675	420.5940	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	67	C4 default	macd	51.7673	0.9931	cell	49.4058	9.0681	2.6799	cell	3	0	0	52.0000	38.5000	cell	160.4675	422.2780	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	68	C2P default	macd	42.5869	0.8101	cell	41.0292	9.0681	1.7752	cell	3	0	0	52.0000	35.0000	cell	160.4675	496.9095	cell	cell	agree
+c1	56	OFF + stop ihs=0.05;sg=60	69	C4P default	macd	40.1567	0.8227	cell	38.5957	9.0681	2.2484	cell	3	0	0	52.0000	36.0000	cell	160.4675	420.8850	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	37	OFF	off	123.2702	2.9964	cell	52.7522	9.2794	6.4025	cell	2	1	0	52.0000	52.5000	ref	155.2340	208.6655	cell	na	split
+c1	57	OFF + stop ihs=0.1;sg=60	62	C2 best	macd	27.3046	0.7554	cell	27.0592	9.2794	5.1037	cell	3	0	0	52.0000	45.5000	cell	155.2340	257.0415	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	63	C4 best	macd	24.0720	0.7542	cell	23.7916	9.2794	5.5493	cell	3	0	0	52.0000	49.0000	cell	155.2340	257.0410	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	64	C2P best	macd	35.7449	0.7635	cell	34.4880	9.2794	3.7170	cell	3	0	0	52.0000	38.0000	cell	155.2340	375.5820	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	65	C4P best	macd	35.8988	0.8102	cell	34.6262	9.2794	3.8902	cell	3	0	0	52.0000	41.5000	cell	155.2340	329.2080	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	66	C2 default	macd	54.7108	0.9732	cell	52.5516	9.2794	2.3936	cell	3	0	0	52.0000	35.5000	cell	155.2340	420.5940	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	67	C4 default	macd	53.0509	0.9939	cell	50.9229	9.2794	2.6799	cell	3	0	0	52.0000	38.5000	cell	155.2340	422.2780	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	68	C2P default	macd	43.5916	0.8108	cell	42.2579	9.2794	1.7752	cell	3	0	0	52.0000	35.0000	cell	155.2340	496.9095	cell	cell	agree
+c1	57	OFF + stop ihs=0.1;sg=60	69	C4P default	macd	41.1792	0.8234	cell	39.8440	9.2794	2.2484	cell	3	0	0	52.0000	36.0000	cell	155.2340	420.8850	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	37	OFF	off	97.7255	2.7641	cell	36.0691	8.2303	6.4025	cell	1	2	0	50.0000	52.5000	ref	172.6925	208.6655	cell	na	split
+c1	58	OFF + stop ihs=0.3;sg=60	62	C2 best	macd	20.7290	0.6913	cell	22.5402	8.2303	5.1037	cell	3	0	0	50.0000	45.5000	cell	172.6925	257.0415	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	63	C4 best	macd	18.7429	0.6930	cell	18.9549	8.2303	5.5493	cell	3	0	0	50.0000	49.0000	cell	172.6925	257.0410	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	64	C2P best	macd	30.0675	0.7066	cell	28.9499	8.2303	3.7170	cell	3	0	0	50.0000	38.0000	cell	172.6925	375.5820	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	65	C4P best	macd	30.0265	0.7514	cell	28.8993	8.2303	3.8902	cell	3	0	0	50.0000	41.5000	cell	172.6925	329.2080	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	66	C2 default	macd	46.7554	0.8931	cell	44.7847	8.2303	2.3936	cell	3	0	0	50.0000	35.5000	cell	172.6925	420.5940	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	67	C4 default	macd	45.0051	0.9129	cell	43.0683	8.2303	2.6799	cell	3	0	0	50.0000	38.5000	cell	172.6925	422.2780	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	68	C2P default	macd	38.3756	0.7522	cell	40.1036	8.2303	1.7752	cell	3	0	0	50.0000	35.0000	cell	172.6925	496.9095	cell	cell	agree
+c1	58	OFF + stop ihs=0.3;sg=60	69	C4P default	macd	35.1936	0.7635	cell	36.8736	8.2303	2.2484	cell	2	1	0	50.0000	36.0000	cell	172.6925	420.8850	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	37	OFF	off	94.0840	2.7400	cell	34.3779	8.1245	6.4025	cell	1	2	0	49.0000	52.5000	ref	173.6460	208.6655	cell	na	split
+c1	59	OFF + stop ihs=0.5;sg=60	62	C2 best	macd	18.4098	0.6625	cell	21.8715	8.1245	5.1037	cell	3	0	0	49.0000	45.5000	cell	173.6460	257.0415	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	63	C4 best	macd	17.8128	0.6695	cell	18.2827	8.1245	5.5493	cell	3	0	0	49.0000	49.0000	tie	173.6460	257.0410	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	64	C2P best	macd	29.1577	0.7006	cell	28.3407	8.1245	3.7170	cell	3	0	0	49.0000	38.0000	cell	173.6460	375.5820	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	65	C4P best	macd	29.0739	0.7452	cell	28.2651	8.1245	3.8902	cell	3	0	0	49.0000	41.5000	cell	173.6460	329.2080	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	66	C2 default	macd	45.5353	0.8849	cell	43.9501	8.1245	2.3936	cell	3	0	0	49.0000	35.5000	cell	173.6460	420.5940	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	67	C4 default	macd	43.7657	0.9046	cell	42.2224	8.1245	2.6799	cell	3	0	0	49.0000	38.5000	cell	173.6460	422.2780	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	68	C2P default	macd	36.7801	0.7460	cell	39.8553	8.1245	1.7752	cell	3	0	0	49.0000	35.0000	cell	173.6460	496.9095	cell	cell	agree
+c1	59	OFF + stop ihs=0.5;sg=60	69	C4P default	macd	34.2240	0.7571	cell	36.6226	8.1245	2.2484	cell	2	1	0	49.0000	36.0000	cell	173.6460	420.8850	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	37	OFF	off	94.7541	2.7294	cell	30.9705	8.1361	6.4025	cell	2	1	0	51.0000	52.5000	ref	179.8440	208.6655	cell	na	split
+c1	60	OFF + stop ihs=0.7;sg=60	62	C2 best	macd	18.4721	0.6478	cell	20.5880	8.1361	5.1037	cell	3	0	0	51.0000	45.5000	cell	179.8440	257.0415	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	63	C4 best	macd	17.8971	0.6670	cell	17.0371	8.1361	5.5493	cell	3	0	0	51.0000	49.0000	cell	179.8440	257.0410	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	64	C2P best	macd	29.3712	0.6979	cell	28.6000	8.1361	3.7170	cell	3	0	0	51.0000	38.0000	cell	179.8440	375.5820	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	65	C4P best	macd	29.3306	0.7422	cell	28.5703	8.1361	3.8902	cell	3	0	0	51.0000	41.5000	cell	179.8440	329.2080	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	66	C2 default	macd	45.6649	0.8815	cell	44.1388	8.1361	2.3936	cell	3	0	0	51.0000	35.5000	cell	179.8440	420.5940	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	67	C4 default	macd	43.9136	0.9012	cell	42.4306	8.1361	2.6799	cell	3	0	0	51.0000	38.5000	cell	179.8440	422.2780	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	68	C2P default	macd	37.0404	0.7430	cell	39.6492	8.1361	1.7752	cell	3	0	0	51.0000	35.0000	cell	179.8440	496.9095	cell	cell	agree
+c1	60	OFF + stop ihs=0.7;sg=60	69	C4P default	macd	34.4814	0.7542	cell	36.4099	8.1361	2.2484	cell	2	1	0	51.0000	36.0000	cell	179.8440	420.8850	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	37	OFF	off	82.1696	2.6477	cell	21.2931	7.6379	6.4025	cell	2	1	0	51.5000	52.5000	ref	163.8900	208.6655	cell	na	split
+c1	61	OFF + stop ihs=1;sg=60	62	C2 best	macd	15.4242	0.6280	cell	16.8697	7.6379	5.1037	cell	3	0	0	51.5000	45.5000	cell	163.8900	257.0415	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	63	C4 best	macd	14.7717	0.6467	cell	14.1295	7.6379	5.5493	cell	3	0	0	51.5000	49.0000	cell	163.8900	257.0410	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	64	C2P best	macd	26.1799	0.6772	cell	25.6280	7.6379	3.7170	cell	3	0	0	51.5000	38.0000	cell	163.8900	375.5820	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	65	C4P best	macd	25.9552	0.7203	cell	25.4261	7.6379	3.8902	cell	3	0	0	51.5000	41.5000	cell	163.8900	329.2080	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	66	C2 default	macd	41.5457	0.8548	cell	40.3062	7.6379	2.3936	cell	3	0	0	51.5000	35.5000	cell	163.8900	420.5940	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	67	C4 default	macd	39.7125	0.8739	cell	38.5214	7.6379	2.6799	cell	3	0	0	51.5000	38.5000	cell	163.8900	422.2780	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	68	C2P default	macd	33.6636	0.7211	cell	36.5184	7.6379	1.7752	cell	3	0	0	51.5000	35.0000	cell	163.8900	496.9095	cell	cell	agree
+c1	61	OFF + stop ihs=1;sg=60	69	C4P default	macd	31.0497	0.7319	cell	33.2437	7.6379	2.2484	cell	2	1	0	51.5000	36.0000	cell	163.8900	420.8850	cell	cell	agree
+c1	62	C2 best	37	OFF	off	18.2648	4.2559	cell	-22.3564	5.1037	6.4025	ref	1	2	0	45.5000	52.5000	ref	257.0415	208.6655	ref	ref	disagree
+c1	63	C4 best	37	OFF	off	28.0307	4.1277	cell	-16.3007	5.5493	6.4025	ref	1	2	0	49.0000	52.5000	ref	257.0410	208.6655	ref	ref	disagree
+c1	64	C2P best	37	OFF	off	-7.1487	3.9603	ref	-42.2246	3.7170	6.4025	ref	1	2	0	38.0000	52.5000	ref	375.5820	208.6655	ref	ref	agree
+c1	65	C4P best	37	OFF	off	0.6361	3.7768	cell	-39.7409	3.8902	6.4025	ref	1	2	0	41.5000	52.5000	ref	329.2080	208.6655	ref	ref	disagree
+c1	66	C2 default	37	OFF	off	-39.6984	3.2505	ref	-63.1325	2.3936	6.4025	ref	1	2	0	35.5000	52.5000	ref	420.5940	208.6655	ref	ref	agree
+c1	67	C4 default	37	OFF	off	-32.4642	3.1311	ref	-61.0431	2.6799	6.4025	ref	1	2	0	38.5000	52.5000	ref	422.2780	208.6655	ref	ref	agree
+c1	68	C2P default	37	OFF	off	-55.8673	3.7011	ref	-78.3950	1.7752	6.4025	ref	1	2	0	35.0000	52.5000	ref	496.9095	208.6655	ref	ref	agree
+c1	69	C4P default	37	OFF	off	-48.5304	3.6421	ref	-71.6182	2.2484	6.4025	ref	1	2	0	36.0000	52.5000	ref	420.8850	208.6655	ref	ref	agree
+c1	70	C2P best + stop ihs=0.1;sg=5	37	OFF	off	-28.9259	3.6238	ref	-58.9767	2.7325	6.4025	ref	1	2	0	36.0000	52.5000	ref	415.1470	208.6655	ref	ref	agree
+c1	70	C2P best + stop ihs=0.1;sg=5	64	C2P best	twin	-1.7803	0.9612	ref	-2.3442	2.7325	3.7170	ref	1	2	0	36.0000	38.0000	ref	415.1470	375.5820	ref	ref	agree
+c1	70	C2P best + stop ihs=0.1;sg=5	39	OFF + stop ihs=0.1;sg=5	off_stop	-27.2201	1.0579	ref	-25.2673	2.7325	6.6939	ref	0	3	0	36.0000	44.0000	ref	415.1470	241.4775	ref	ref	agree
+c1	70	C2P best + stop ihs=0.1;sg=5	45	OFF + stop ihs=0.1;sg=10	s_star	-30.1172	1.1784	ref	-29.8632	2.7325	7.3702	ref	0	3	0	36.0000	48.5000	ref	415.1470	238.9400	ref	ref	agree
+c1	71	C2P best + stop ihs=0.3;sg=5	37	OFF	off	-19.7760	3.8532	ref	-52.8249	3.0865	6.4025	ref	1	2	0	37.5000	52.5000	ref	398.7225	208.6655	ref	ref	agree
+c1	71	C2P best + stop ihs=0.3;sg=5	64	C2P best	twin	-0.3393	0.9795	ref	-0.9843	3.0865	3.7170	ref	1	2	0	37.5000	38.0000	ref	398.7225	375.5820	ref	ref	agree
+c1	71	C2P best + stop ihs=0.3;sg=5	40	OFF + stop ihs=0.3;sg=5	off_stop	-21.5998	1.1522	ref	-20.1283	3.0865	6.3256	ref	0	3	0	37.5000	42.5000	ref	398.7225	293.6730	ref	ref	agree
+c1	71	C2P best + stop ihs=0.3;sg=5	45	OFF + stop ihs=0.1;sg=10	s_star	-27.7296	1.2348	ref	-27.8179	3.0865	7.3702	ref	0	3	0	37.5000	48.5000	ref	398.7225	238.9400	ref	ref	agree
+c1	72	C4P best + stop ihs=0.1;sg=5	37	OFF	off	-11.2748	3.6547	ref	-45.0039	3.5065	6.4025	ref	1	2	0	42.5000	52.5000	ref	356.9135	208.6655	ref	ref	agree
+c1	72	C4P best + stop ihs=0.1;sg=5	65	C4P best	twin	-1.7179	0.9681	ref	-2.2814	3.5065	3.8902	ref	1	2	0	42.5000	41.5000	cell	356.9135	329.2080	ref	na	split
+c1	72	C4P best + stop ihs=0.1;sg=5	39	OFF + stop ihs=0.1;sg=5	off_stop	-23.2006	1.0934	ref	-21.7097	3.5065	6.6939	ref	0	3	0	42.5000	44.0000	ref	356.9135	241.4775	ref	ref	agree
+c1	72	C4P best + stop ihs=0.1;sg=5	45	OFF + stop ihs=0.1;sg=10	s_star	-24.5282	1.1512	ref	-23.7944	3.5065	7.3702	ref	0	3	0	42.5000	48.5000	ref	356.9135	238.9400	ref	ref	agree
+c1	73	C4P best + stop ihs=0.3;sg=5	37	OFF	off	-0.5864	3.7114	ref	-41.9922	3.7474	6.4025	ref	1	2	0	43.0000	52.5000	ref	348.5265	208.6655	ref	ref	agree
+c1	73	C4P best + stop ihs=0.3;sg=5	65	C4P best	twin	0.1864	0.9827	cell	-0.3710	3.7474	3.8902	ref	1	2	0	43.0000	41.5000	cell	348.5265	329.2080	ref	na	split
+c1	73	C4P best + stop ihs=0.3;sg=5	40	OFF + stop ihs=0.3;sg=5	off_stop	-16.8772	1.2425	ref	-14.7838	3.7474	6.3256	ref	0	3	0	43.0000	42.5000	cell	348.5265	293.6730	ref	na	split
+c1	73	C4P best + stop ihs=0.3;sg=5	45	OFF + stop ihs=0.1;sg=10	s_star	-23.4569	1.1661	ref	-22.3082	3.7474	7.3702	ref	0	3	0	43.0000	48.5000	ref	348.5265	238.9400	ref	ref	agree
+c2	75	OFF + stop ihs=0.05;sg=5	74	OFF	off	131.1465	4.2170	cell	34.4982	8.5965	6.4025	cell	1	2	0	47.0000	52.5000	ref	235.8035	208.6655	ref	ref	disagree
+c2	75	OFF + stop ihs=0.05;sg=5	99	C2 best	macd	17.2947	0.9156	cell	15.1538	8.5965	5.0878	cell	3	0	0	47.0000	48.5000	ref	235.8035	257.0415	cell	na	split
+c2	75	OFF + stop ihs=0.05;sg=5	100	C4 best	macd	16.4701	0.9232	cell	13.9610	8.5965	5.6578	cell	3	0	0	47.0000	50.5000	ref	235.8035	257.0405	cell	na	split
+c2	75	OFF + stop ihs=0.05;sg=5	101	C2P best	macd	28.5500	1.0203	cell	26.2584	8.5965	4.0688	cell	3	0	0	47.0000	41.0000	cell	235.8035	338.5185	cell	cell	agree
+c2	75	OFF + stop ihs=0.05;sg=5	102	C4P best	macd	29.1630	1.0747	cell	26.1083	8.5965	4.4060	cell	3	0	0	47.0000	45.5000	cell	235.8035	289.5725	cell	cell	agree
+c2	75	OFF + stop ihs=0.05;sg=5	103	C2 default	macd	39.2339	1.1421	cell	36.3515	8.5965	3.2042	cell	3	0	0	47.0000	38.5000	cell	235.8035	412.1795	cell	cell	agree
+c2	75	OFF + stop ihs=0.05;sg=5	104	C4 default	macd	35.9391	1.1579	cell	33.0545	8.5965	3.4012	cell	3	0	0	47.0000	45.0000	cell	235.8035	391.8415	cell	cell	agree
+c2	75	OFF + stop ihs=0.05;sg=5	105	C2P default	macd	33.9230	0.9356	cell	31.8420	8.5965	2.5348	cell	3	0	0	47.0000	34.5000	cell	235.8035	434.0285	cell	cell	agree
+c2	75	OFF + stop ihs=0.05;sg=5	106	C4P default	macd	31.4790	0.9573	cell	29.3766	8.5965	3.0775	cell	3	0	0	47.0000	38.0000	cell	235.8035	420.5540	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	74	OFF	off	126.8180	4.1729	cell	31.9346	8.4361	6.4025	cell	2	1	0	47.0000	52.5000	ref	228.6555	208.6655	ref	ref	disagree
+c2	76	OFF + stop ihs=0.1;sg=5	99	C2 best	macd	16.4637	0.9069	cell	14.3034	8.4361	5.0878	cell	3	0	0	47.0000	48.5000	ref	228.6555	257.0415	cell	na	split
+c2	76	OFF + stop ihs=0.1;sg=5	100	C4 best	macd	15.2830	0.9145	cell	13.1101	8.4361	5.6578	cell	3	0	0	47.0000	50.5000	ref	228.6555	257.0405	cell	na	split
+c2	76	OFF + stop ihs=0.1;sg=5	101	C2P best	macd	27.5121	1.0097	cell	25.2003	8.4361	4.0688	cell	3	0	0	47.0000	41.0000	cell	228.6555	338.5185	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	102	C4P best	macd	28.3414	1.0633	cell	25.5663	8.4361	4.4060	cell	3	0	0	47.0000	45.5000	cell	228.6555	289.5725	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	103	C2 default	macd	38.3887	1.1305	cell	35.8634	8.4361	3.2042	cell	3	0	0	47.0000	38.5000	cell	228.6555	412.1795	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	104	C4 default	macd	35.4739	1.1569	cell	32.5638	8.4361	3.4012	cell	3	0	0	47.0000	45.0000	cell	228.6555	391.8415	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	105	C2P default	macd	32.1532	0.9348	cell	30.0789	8.4361	2.5348	cell	3	0	0	47.0000	34.5000	cell	228.6555	434.0285	cell	cell	agree
+c2	76	OFF + stop ihs=0.1;sg=5	106	C4P default	macd	29.6834	0.9565	cell	27.5876	8.4361	3.0775	cell	3	0	0	47.0000	38.0000	cell	228.6555	420.5540	cell	cell	agree
+c2	77	OFF + stop ihs=0.3;sg=5	74	OFF	off	104.2740	3.9531	cell	21.4235	7.7747	6.4025	cell	1	2	0	44.0000	52.5000	ref	239.7235	208.6655	ref	ref	disagree
+c2	77	OFF + stop ihs=0.3;sg=5	99	C2 best	macd	12.7860	0.8631	cell	10.7425	7.7747	5.0878	cell	3	0	0	44.0000	48.5000	ref	239.7235	257.0415	cell	na	split
+c2	77	OFF + stop ihs=0.3;sg=5	100	C4 best	macd	11.5920	0.8706	cell	9.5368	7.7747	5.6578	cell	3	0	0	44.0000	50.5000	ref	239.7235	257.0405	cell	na	split
+c2	77	OFF + stop ihs=0.3;sg=5	101	C2P best	macd	23.1242	0.9569	cell	20.9442	7.7747	4.0688	cell	3	0	0	44.0000	41.0000	cell	239.7235	338.5185	cell	cell	agree
+c2	77	OFF + stop ihs=0.3;sg=5	102	C4P best	macd	22.0005	0.9963	cell	21.4120	7.7747	4.4060	cell	3	0	0	44.0000	45.5000	ref	239.7235	289.5725	cell	na	split
+c2	77	OFF + stop ihs=0.3;sg=5	103	C2 default	macd	28.9672	1.0073	cell	29.1748	7.7747	3.2042	cell	3	0	0	44.0000	38.5000	cell	239.7235	412.1795	cell	cell	agree
+c2	77	OFF + stop ihs=0.3;sg=5	104	C4 default	macd	27.4705	1.0420	cell	27.6707	7.7747	3.4012	cell	3	0	0	44.0000	45.0000	ref	239.7235	391.8415	cell	na	split
+c2	77	OFF + stop ihs=0.3;sg=5	105	C2P default	macd	24.5532	0.8628	cell	24.7572	7.7747	2.5348	cell	3	0	0	44.0000	34.5000	cell	239.7235	434.0285	cell	cell	agree
+c2	77	OFF + stop ihs=0.3;sg=5	106	C4P default	macd	22.4780	0.8830	cell	22.6816	7.7747	3.0775	cell	3	0	0	44.0000	38.0000	cell	239.7235	420.5540	cell	cell	agree
+c2	78	OFF + stop ihs=0.5;sg=5	74	OFF	off	116.4657	4.1432	cell	29.9697	8.2610	6.4025	cell	1	2	0	43.0000	52.5000	ref	237.7190	208.6655	ref	ref	disagree
+c2	78	OFF + stop ihs=0.5;sg=5	99	C2 best	macd	15.6259	0.9054	cell	13.7909	8.2610	5.0878	cell	3	0	0	43.0000	48.5000	ref	237.7190	257.0415	cell	na	split
+c2	78	OFF + stop ihs=0.5;sg=5	100	C4 best	macd	15.0843	0.9133	cell	12.6169	8.2610	5.6578	cell	3	0	0	43.0000	50.5000	ref	237.7190	257.0405	cell	na	split
+c2	78	OFF + stop ihs=0.5;sg=5	101	C2P best	macd	26.1910	1.0030	cell	24.2349	8.2610	4.0688	cell	3	0	0	43.0000	41.0000	cell	237.7190	338.5185	cell	cell	agree
+c2	78	OFF + stop ihs=0.5;sg=5	102	C4P best	macd	25.7711	1.0551	cell	23.2340	8.2610	4.4060	cell	3	0	0	43.0000	45.5000	ref	237.7190	289.5725	cell	na	split
+c2	78	OFF + stop ihs=0.5;sg=5	103	C2 default	macd	31.9327	1.0696	cell	30.2946	8.2610	3.2042	cell	3	0	0	43.0000	38.5000	cell	237.7190	412.1795	cell	cell	agree
+c2	78	OFF + stop ihs=0.5;sg=5	104	C4 default	macd	30.5228	1.1058	cell	28.8730	8.2610	3.4012	cell	3	0	0	43.0000	45.0000	ref	237.7190	391.8415	cell	na	split
+c2	78	OFF + stop ihs=0.5;sg=5	105	C2P default	macd	27.8244	0.9250	cell	26.3466	8.2610	2.5348	cell	3	0	0	43.0000	34.5000	cell	237.7190	434.0285	cell	cell	agree
+c2	78	OFF + stop ihs=0.5;sg=5	106	C4P default	macd	25.8265	0.9466	cell	24.3164	8.2610	3.0775	cell	3	0	0	43.0000	38.0000	cell	237.7190	420.5540	cell	cell	agree
+c2	79	OFF + stop ihs=0.7;sg=5	74	OFF	off	106.4566	4.0331	cell	32.4377	8.1211	6.4025	cell	1	2	0	44.5000	52.5000	ref	230.3545	208.6655	ref	ref	disagree
+c2	79	OFF + stop ihs=0.7;sg=5	99	C2 best	macd	16.2603	0.9114	cell	14.5521	8.1211	5.0878	cell	3	0	0	44.5000	48.5000	ref	230.3545	257.0415	cell	na	split
+c2	79	OFF + stop ihs=0.7;sg=5	100	C4 best	macd	14.3689	0.9193	cell	12.8359	8.1211	5.6578	cell	3	0	0	44.5000	50.5000	ref	230.3545	257.0405	cell	na	split
+c2	79	OFF + stop ihs=0.7;sg=5	101	C2P best	macd	25.2516	0.9732	cell	23.3783	8.1211	4.0688	cell	3	0	0	44.5000	41.0000	cell	230.3545	338.5185	cell	cell	agree
+c2	79	OFF + stop ihs=0.7;sg=5	102	C4P best	macd	22.3801	1.0068	cell	20.4916	8.1211	4.4060	cell	3	0	0	44.5000	45.5000	ref	230.3545	289.5725	cell	na	split
+c2	79	OFF + stop ihs=0.7;sg=5	103	C2 default	macd	32.7783	1.0217	cell	30.6294	8.1211	3.2042	cell	3	0	0	44.5000	38.5000	cell	230.3545	412.1795	cell	cell	agree
+c2	79	OFF + stop ihs=0.7;sg=5	104	C4 default	macd	32.7818	1.0708	cell	30.0054	8.1211	3.4012	cell	3	0	0	44.5000	45.0000	ref	230.3545	391.8415	cell	na	split
+c2	79	OFF + stop ihs=0.7;sg=5	105	C2P default	macd	27.0159	0.8902	cell	25.4981	8.1211	2.5348	cell	3	0	0	44.5000	34.5000	cell	230.3545	434.0285	cell	cell	agree
+c2	79	OFF + stop ihs=0.7;sg=5	106	C4P default	macd	24.9537	0.9084	cell	22.9578	8.1211	3.0775	cell	3	0	0	44.5000	38.0000	cell	230.3545	420.5540	cell	cell	agree
+c2	80	OFF + stop ihs=1;sg=5	74	OFF	off	104.7475	3.7191	cell	28.3509	7.8294	6.4025	cell	2	1	0	44.0000	52.5000	ref	219.7950	208.6655	ref	ref	disagree
+c2	80	OFF + stop ihs=1;sg=5	99	C2 best	macd	18.4604	0.8931	cell	16.6814	7.8294	5.0878	cell	3	0	0	44.0000	48.5000	ref	219.7950	257.0415	cell	na	split
+c2	80	OFF + stop ihs=1;sg=5	100	C4 best	macd	15.8379	0.9145	cell	13.8955	7.8294	5.6578	cell	3	0	0	44.0000	50.5000	ref	219.7950	257.0405	cell	na	split
+c2	80	OFF + stop ihs=1;sg=5	101	C2P best	macd	24.7240	0.8976	cell	22.9923	7.8294	4.0688	cell	3	0	0	44.0000	41.0000	cell	219.7950	338.5185	cell	cell	agree
+c2	80	OFF + stop ihs=1;sg=5	102	C4P best	macd	23.7802	0.9325	cell	22.0274	7.8294	4.4060	cell	3	0	0	44.0000	45.5000	ref	219.7950	289.5725	cell	na	split
+c2	80	OFF + stop ihs=1;sg=5	103	C2 default	macd	31.3031	0.9546	cell	28.9850	7.8294	3.2042	cell	3	0	0	44.0000	38.5000	cell	219.7950	412.1795	cell	cell	agree
+c2	80	OFF + stop ihs=1;sg=5	104	C4 default	macd	31.1982	0.9999	cell	28.8629	7.8294	3.4012	cell	3	0	0	44.0000	45.0000	ref	219.7950	391.8415	cell	na	split
+c2	80	OFF + stop ihs=1;sg=5	105	C2P default	macd	30.4453	0.9240	cell	28.4685	7.8294	2.5348	cell	3	0	0	44.0000	34.5000	cell	219.7950	434.0285	cell	cell	agree
+c2	80	OFF + stop ihs=1;sg=5	106	C4P default	macd	28.4626	0.9433	cell	26.4635	7.8294	3.0775	cell	3	0	0	44.0000	38.0000	cell	219.7950	420.5540	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	74	OFF	off	98.9102	3.5315	cell	26.4429	8.0851	6.4025	cell	1	2	0	51.0000	52.5000	ref	239.4870	208.6655	ref	ref	disagree
+c2	81	OFF + stop ihs=0.05;sg=10	99	C2 best	macd	14.5246	0.7699	cell	12.7937	8.0851	5.0878	cell	3	0	0	51.0000	48.5000	cell	239.4870	257.0415	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	100	C4 best	macd	14.1796	0.7931	cell	12.3168	8.0851	5.6578	cell	3	0	0	51.0000	50.5000	cell	239.4870	257.0405	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	101	C2P best	macd	23.4026	0.8591	cell	22.0236	8.0851	4.0688	cell	3	0	0	51.0000	41.0000	cell	239.4870	338.5185	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	102	C4P best	macd	20.4571	0.8719	cell	19.0793	8.0851	4.4060	cell	3	0	0	51.0000	45.5000	cell	239.4870	289.5725	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	103	C2 default	macd	32.5770	0.9520	cell	30.4102	8.0851	3.2042	cell	3	0	0	51.0000	38.5000	cell	239.4870	412.1795	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	104	C4 default	macd	30.5837	0.9722	cell	28.4218	8.0851	3.4012	cell	3	0	0	51.0000	45.0000	cell	239.4870	391.8415	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	105	C2P default	macd	28.5274	0.7848	cell	27.2727	8.0851	2.5348	cell	3	0	0	51.0000	34.5000	cell	239.4870	434.0285	cell	cell	agree
+c2	81	OFF + stop ihs=0.05;sg=10	106	C4P default	macd	25.9782	0.7988	cell	24.7171	8.0851	3.0775	cell	3	0	0	51.0000	38.0000	cell	239.4870	420.5540	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	74	OFF	off	90.2326	3.4015	cell	24.1274	7.9381	6.4025	cell	2	1	0	51.0000	52.5000	ref	233.3700	208.6655	ref	ref	disagree
+c2	82	OFF + stop ihs=0.1;sg=10	99	C2 best	macd	13.4919	0.7705	cell	11.6997	7.9381	5.0878	cell	3	0	0	51.0000	48.5000	cell	233.3700	257.0415	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	100	C4 best	macd	13.0978	0.7936	cell	11.1697	7.9381	5.6578	cell	3	0	0	51.0000	50.5000	cell	233.3700	257.0405	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	101	C2P best	macd	21.2927	0.8286	cell	21.4649	7.9381	4.0688	cell	3	0	0	51.0000	41.0000	cell	233.3700	338.5185	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	102	C4P best	macd	18.3341	0.8403	cell	18.5095	7.9381	4.4060	cell	3	0	0	51.0000	45.5000	cell	233.3700	289.5725	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	103	C2 default	macd	31.3022	0.9526	cell	29.0619	7.9381	3.2042	cell	3	0	0	51.0000	38.5000	cell	233.3700	412.1795	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	104	C4 default	macd	29.2770	0.9728	cell	27.0391	7.9381	3.4012	cell	3	0	0	51.0000	45.0000	cell	233.3700	391.8415	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	105	C2P default	macd	26.3592	0.7838	cell	26.3319	7.9381	2.5348	cell	3	0	0	51.0000	34.5000	cell	233.3700	434.0285	cell	cell	agree
+c2	82	OFF + stop ihs=0.1;sg=10	106	C4P default	macd	23.7723	0.7993	cell	23.7632	7.9381	3.0775	cell	3	0	0	51.0000	38.0000	cell	233.3700	420.5540	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	74	OFF	off	67.0375	3.1797	cell	18.4863	7.5399	6.4025	cell	1	2	0	48.0000	52.5000	ref	238.9360	208.6655	ref	ref	disagree
+c2	83	OFF + stop ihs=0.3;sg=10	99	C2 best	macd	10.0042	0.7680	cell	9.9505	7.5399	5.0878	cell	3	0	0	48.0000	48.5000	ref	238.9360	257.0415	cell	na	split
+c2	83	OFF + stop ihs=0.3;sg=10	100	C4 best	macd	8.6718	0.7912	cell	9.3584	7.5399	5.6578	cell	3	0	0	48.0000	50.5000	ref	238.9360	257.0405	cell	na	split
+c2	83	OFF + stop ihs=0.3;sg=10	101	C2P best	macd	17.4679	0.7708	cell	17.9572	7.5399	4.0688	cell	3	0	0	48.0000	41.0000	cell	238.9360	338.5185	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	102	C4P best	macd	16.0378	0.8050	cell	14.9692	7.5399	4.4060	cell	3	0	0	48.0000	45.5000	cell	238.9360	289.5725	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	103	C2 default	macd	28.9667	0.9496	cell	26.8678	7.5399	3.2042	cell	3	0	0	48.0000	38.5000	cell	238.9360	412.1795	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	104	C4 default	macd	26.8960	0.9698	cell	24.8026	7.5399	3.4012	cell	2	1	0	48.0000	45.0000	cell	238.9360	391.8415	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	105	C2P default	macd	22.6691	0.7816	cell	23.5111	7.5399	2.5348	cell	3	0	0	48.0000	34.5000	cell	238.9360	434.0285	cell	cell	agree
+c2	83	OFF + stop ihs=0.3;sg=10	106	C4P default	macd	20.4951	0.7970	cell	20.8922	7.5399	3.0775	cell	2	1	0	48.0000	38.0000	cell	238.9360	420.5540	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	74	OFF	off	73.4099	3.1939	cell	23.7797	7.6497	6.4025	cell	1	2	0	46.0000	52.5000	ref	241.8150	208.6655	ref	ref	disagree
+c2	84	OFF + stop ihs=0.5;sg=10	99	C2 best	macd	11.8749	0.7828	cell	11.5834	7.6497	5.0878	cell	3	0	0	46.0000	48.5000	ref	241.8150	257.0415	cell	na	split
+c2	84	OFF + stop ihs=0.5;sg=10	100	C4 best	macd	10.4033	0.7947	cell	10.7825	7.6497	5.6578	cell	3	0	0	46.0000	50.5000	ref	241.8150	257.0405	cell	na	split
+c2	84	OFF + stop ihs=0.5;sg=10	101	C2P best	macd	19.0122	0.7742	cell	18.5804	7.6497	4.0688	cell	3	0	0	46.0000	41.0000	cell	241.8150	338.5185	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	102	C4P best	macd	17.6517	0.8087	cell	16.2057	7.6497	4.4060	cell	3	0	0	46.0000	45.5000	cell	241.8150	289.5725	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	103	C2 default	macd	30.8658	0.9535	cell	28.9055	7.6497	3.2042	cell	3	0	0	46.0000	38.5000	cell	241.8150	412.1795	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	104	C4 default	macd	28.8362	0.9738	cell	26.8834	7.6497	3.4012	cell	2	1	0	46.0000	45.0000	cell	241.8150	391.8415	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	105	C2P default	macd	24.2405	0.7854	cell	24.1667	7.6497	2.5348	cell	3	0	0	46.0000	34.5000	cell	241.8150	434.0285	cell	cell	agree
+c2	84	OFF + stop ihs=0.5;sg=10	106	C4P default	macd	22.0971	0.8009	cell	21.5550	7.6497	3.0775	cell	2	1	0	46.0000	38.0000	cell	241.8150	420.5540	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	74	OFF	off	68.8791	3.1362	cell	3.8869	6.9405	6.4025	cell	1	2	0	47.0000	52.5000	ref	229.7650	208.6655	ref	ref	disagree
+c2	85	OFF + stop ihs=0.7;sg=10	99	C2 best	macd	10.2667	0.7489	cell	8.9572	6.9405	5.0878	cell	3	0	0	47.0000	48.5000	ref	229.7650	257.0415	cell	na	split
+c2	85	OFF + stop ihs=0.7;sg=10	100	C4 best	macd	9.0151	0.7536	cell	7.9193	6.9405	5.6578	cell	2	1	0	47.0000	50.5000	ref	229.7650	257.0405	cell	na	split
+c2	85	OFF + stop ihs=0.7;sg=10	101	C2P best	macd	17.8961	0.7601	cell	16.5133	6.9405	4.0688	cell	3	0	0	47.0000	41.0000	cell	229.7650	338.5185	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	102	C4P best	macd	16.5246	0.7941	cell	15.1114	6.9405	4.4060	cell	2	1	0	47.0000	45.5000	cell	229.7650	289.5725	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	103	C2 default	macd	29.3620	0.9357	cell	27.4388	6.9405	3.2042	cell	3	0	0	47.0000	38.5000	cell	229.7650	412.1795	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	104	C4 default	macd	27.3326	0.9557	cell	25.4179	6.9405	3.4012	cell	2	1	0	47.0000	45.0000	cell	229.7650	391.8415	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	105	C2P default	macd	23.3189	0.7721	cell	22.0389	6.9405	2.5348	cell	3	0	0	47.0000	34.5000	cell	229.7650	434.0285	cell	cell	agree
+c2	85	OFF + stop ihs=0.7;sg=10	106	C4P default	macd	21.1421	0.7872	cell	19.8576	6.9405	3.0775	cell	2	1	0	47.0000	38.0000	cell	229.7650	420.5540	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	74	OFF	off	95.1677	3.4074	cell	17.4592	7.7998	6.4025	cell	2	1	0	47.0000	52.5000	ref	213.7240	208.6655	ref	ref	disagree
+c2	86	OFF + stop ihs=1;sg=10	99	C2 best	macd	13.9015	0.7489	cell	12.4566	7.7998	5.0878	cell	3	0	0	47.0000	48.5000	ref	213.7240	257.0415	cell	na	split
+c2	86	OFF + stop ihs=1;sg=10	100	C4 best	macd	13.7592	0.7502	cell	12.1934	7.7998	5.6578	cell	2	1	0	47.0000	50.5000	ref	213.7240	257.0405	cell	na	split
+c2	86	OFF + stop ihs=1;sg=10	101	C2P best	macd	24.2977	0.8265	cell	22.5776	7.7998	4.0688	cell	3	0	0	47.0000	41.0000	cell	213.7240	338.5185	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	102	C4P best	macd	23.1475	0.8621	cell	21.3927	7.7998	4.4060	cell	2	1	0	47.0000	45.5000	cell	213.7240	289.5725	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	103	C2 default	macd	37.1436	0.9755	cell	35.0283	7.7998	3.2042	cell	3	0	0	47.0000	38.5000	cell	213.7240	412.1795	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	104	C4 default	macd	35.5490	1.0222	cell	33.1827	7.7998	3.4012	cell	2	1	0	47.0000	45.0000	cell	213.7240	391.8415	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	105	C2P default	macd	29.4669	0.8324	cell	27.9028	7.7998	2.5348	cell	3	0	0	47.0000	34.5000	cell	213.7240	434.0285	cell	cell	agree
+c2	86	OFF + stop ihs=1;sg=10	106	C4P default	macd	27.4365	0.8493	cell	25.8582	7.7998	3.0775	cell	2	1	0	47.0000	38.0000	cell	213.7240	420.5540	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	74	OFF	off	105.2419	3.0295	cell	42.7058	8.6199	6.4025	cell	1	2	0	51.5000	52.5000	ref	171.2655	208.6655	cell	na	split
+c2	87	OFF + stop ihs=0.05;sg=30	99	C2 best	macd	21.9788	0.8013	cell	21.4845	8.6199	5.0878	cell	3	0	0	51.5000	48.5000	cell	171.2655	257.0415	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	100	C4 best	macd	19.0081	0.8053	cell	18.4671	8.6199	5.6578	cell	2	1	0	51.5000	50.5000	cell	171.2655	257.0405	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	101	C2P best	macd	24.9499	0.7380	cell	24.1240	8.6199	4.0688	cell	3	0	0	51.5000	41.0000	cell	171.2655	338.5185	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	102	C4P best	macd	22.0485	0.7490	cell	21.2344	8.6199	4.4060	cell	2	1	0	51.5000	45.5000	cell	171.2655	289.5725	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	103	C2 default	macd	35.0210	0.8678	cell	34.1214	8.6199	3.2042	cell	3	0	0	51.5000	38.5000	cell	171.2655	412.1795	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	104	C4 default	macd	33.0617	0.8858	cell	32.1992	8.6199	3.4012	cell	2	1	0	51.5000	45.0000	cell	171.2655	391.8415	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	105	C2P default	macd	28.8251	0.7109	cell	28.4625	8.6199	2.5348	cell	3	0	0	51.5000	34.5000	cell	171.2655	434.0285	cell	cell	agree
+c2	87	OFF + stop ihs=0.05;sg=30	106	C4P default	macd	26.2794	0.7252	cell	25.9231	8.6199	3.0775	cell	2	1	0	51.5000	38.0000	cell	171.2655	420.5540	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	74	OFF	off	110.3488	3.0312	cell	46.2516	8.8347	6.4025	cell	1	2	0	52.5000	52.5000	tie	171.4630	208.6655	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	99	C2 best	macd	23.1534	0.8001	cell	22.7801	8.8347	5.0878	cell	3	0	0	52.5000	48.5000	cell	171.4630	257.0415	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	100	C4 best	macd	20.3507	0.8058	cell	19.7904	8.8347	5.6578	cell	2	1	0	52.5000	50.5000	cell	171.4630	257.0405	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	101	C2P best	macd	26.1947	0.7385	cell	25.3523	8.8347	4.0688	cell	3	0	0	52.5000	41.0000	cell	171.4630	338.5185	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	102	C4P best	macd	23.3143	0.7494	cell	22.4836	8.8347	4.4060	cell	3	0	0	52.5000	45.5000	cell	171.4630	289.5725	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	103	C2 default	macd	36.2928	0.8686	cell	35.5602	8.8347	3.2042	cell	3	0	0	52.5000	38.5000	cell	171.4630	412.1795	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	104	C4 default	macd	34.3542	0.8867	cell	33.6645	8.8347	3.4012	cell	2	1	0	52.5000	45.0000	cell	171.4630	391.8415	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	105	C2P default	macd	29.5415	0.7117	cell	29.3258	8.8347	2.5348	cell	3	0	0	52.5000	34.5000	cell	171.4630	434.0285	cell	cell	agree
+c2	88	OFF + stop ihs=0.1;sg=30	106	C4P default	macd	27.0079	0.7259	cell	26.8003	8.8347	3.0775	cell	2	1	0	52.5000	38.0000	cell	171.4630	420.5540	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	74	OFF	off	77.0005	2.7232	cell	29.4490	7.8010	6.4025	cell	1	2	0	49.5000	52.5000	ref	186.6425	208.6655	cell	na	split
+c2	89	OFF + stop ihs=0.3;sg=30	99	C2 best	macd	15.0939	0.7170	cell	16.0655	7.8010	5.0878	cell	3	0	0	49.5000	48.5000	cell	186.6425	257.0415	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	100	C4 best	macd	11.9354	0.7202	cell	13.8825	7.8010	5.6578	cell	2	1	0	49.5000	50.5000	ref	186.6425	257.0405	cell	na	split
+c2	89	OFF + stop ihs=0.3;sg=30	101	C2P best	macd	19.2956	0.6599	cell	20.6631	7.8010	4.0688	cell	3	0	0	49.5000	41.0000	cell	186.6425	338.5185	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	102	C4P best	macd	16.8133	0.6896	cell	17.8858	7.8010	4.4060	cell	2	1	0	49.5000	45.5000	cell	186.6425	289.5725	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	103	C2 default	macd	29.7740	0.8118	cell	29.0900	7.8010	3.2042	cell	3	0	0	49.5000	38.5000	cell	186.6425	412.1795	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	104	C4 default	macd	27.7402	0.8293	cell	27.1006	7.8010	3.4012	cell	2	1	0	49.5000	45.0000	cell	186.6425	391.8415	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	105	C2P default	macd	25.1206	0.6712	cell	26.7842	7.8010	2.5348	cell	3	0	0	49.5000	34.5000	cell	186.6425	434.0285	cell	cell	agree
+c2	89	OFF + stop ihs=0.3;sg=30	106	C4P default	macd	22.5077	0.6843	cell	24.2159	7.8010	3.0775	cell	2	1	0	49.5000	38.0000	cell	186.6425	420.5540	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	74	OFF	off	82.0097	2.7504	cell	29.1075	7.7862	6.4025	cell	1	2	0	50.0000	52.5000	ref	186.5635	208.6655	cell	na	split
+c2	90	OFF + stop ihs=0.5;sg=30	99	C2 best	macd	17.1766	0.7202	cell	17.6407	7.7862	5.0878	cell	3	0	0	50.0000	48.5000	cell	186.5635	257.0415	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	100	C4 best	macd	14.6335	0.7296	cell	15.0283	7.7862	5.6578	cell	2	1	0	50.0000	50.5000	ref	186.5635	257.0405	cell	na	split
+c2	90	OFF + stop ihs=0.5;sg=30	101	C2P best	macd	21.7413	0.6664	cell	21.7981	7.7862	4.0688	cell	3	0	0	50.0000	41.0000	cell	186.5635	338.5185	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	102	C4P best	macd	19.0132	0.6967	cell	19.1080	7.7862	4.4060	cell	2	1	0	50.0000	45.5000	cell	186.5635	289.5725	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	103	C2 default	macd	31.2843	0.8189	cell	30.9086	7.7862	3.2042	cell	3	0	0	50.0000	38.5000	cell	186.5635	412.1795	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	104	C4 default	macd	29.3019	0.8368	cell	28.9773	7.7862	3.4012	cell	2	1	0	50.0000	45.0000	cell	186.5635	391.8415	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	105	C2P default	macd	27.5201	0.6792	cell	28.1210	7.7862	2.5348	cell	3	0	0	50.0000	34.5000	cell	186.5635	434.0285	cell	cell	agree
+c2	90	OFF + stop ihs=0.5;sg=30	106	C4P default	macd	24.9450	0.6924	cell	25.5688	7.7862	3.0775	cell	2	1	0	50.0000	38.0000	cell	186.5635	420.5540	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	74	OFF	off	74.8102	2.6913	cell	25.0434	7.6700	6.4025	cell	1	2	0	50.0000	52.5000	ref	189.2775	208.6655	cell	na	split
+c2	91	OFF + stop ihs=0.7;sg=30	99	C2 best	macd	16.5148	0.6813	cell	16.5924	7.6700	5.0878	cell	3	0	0	50.0000	48.5000	cell	189.2775	257.0415	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	100	C4 best	macd	14.0368	0.6993	cell	15.4333	7.6700	5.6578	cell	2	1	0	50.0000	50.5000	ref	189.2775	257.0405	cell	na	split
+c2	91	OFF + stop ihs=0.7;sg=30	101	C2P best	macd	21.3323	0.6521	cell	22.3153	7.6700	4.0688	cell	3	0	0	50.0000	41.0000	cell	189.2775	338.5185	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	102	C4P best	macd	18.6581	0.6818	cell	19.6837	7.6700	4.4060	cell	2	1	0	50.0000	45.5000	cell	189.2775	289.5725	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	103	C2 default	macd	30.9697	0.8008	cell	30.6854	7.6700	3.2042	cell	3	0	0	50.0000	38.5000	cell	189.2775	412.1795	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	104	C4 default	macd	29.0092	0.8184	cell	28.7784	7.6700	3.4012	cell	2	1	0	50.0000	45.0000	cell	189.2775	391.8415	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	105	C2P default	macd	27.4243	0.6652	cell	28.8152	7.6700	2.5348	cell	3	0	0	50.0000	34.5000	cell	189.2775	434.0285	cell	cell	agree
+c2	91	OFF + stop ihs=0.7;sg=30	106	C4P default	macd	24.8410	0.6781	cell	26.2698	7.6700	3.0775	cell	2	1	0	50.0000	38.0000	cell	189.2775	420.5540	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	74	OFF	off	77.1525	2.6594	cell	24.4189	8.0057	6.4025	cell	1	2	0	52.0000	52.5000	ref	184.9570	208.6655	cell	na	split
+c2	92	OFF + stop ihs=1;sg=30	99	C2 best	macd	16.5322	0.6607	cell	18.1128	8.0057	5.0878	cell	3	0	0	52.0000	48.5000	cell	184.9570	257.0415	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	100	C4 best	macd	13.0776	0.6760	cell	16.0962	8.0057	5.6578	cell	2	1	0	52.0000	50.5000	cell	184.9570	257.0405	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	101	C2P best	macd	21.7783	0.6442	cell	24.2229	8.0057	4.0688	cell	3	0	0	52.0000	41.0000	cell	184.9570	338.5185	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	102	C4P best	macd	19.1886	0.6738	cell	21.6834	8.0057	4.4060	cell	2	1	0	52.0000	45.5000	cell	184.9570	289.5725	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	103	C2 default	macd	31.5158	0.7903	cell	31.3694	8.0057	3.2042	cell	3	0	0	52.0000	38.5000	cell	184.9570	412.1795	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	104	C4 default	macd	29.5996	0.8079	cell	29.5106	8.0057	3.4012	cell	2	1	0	52.0000	45.0000	cell	184.9570	391.8415	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	105	C2P default	macd	28.1768	0.6587	cell	30.8159	8.0057	2.5348	cell	3	0	0	52.0000	34.5000	cell	184.9570	434.0285	cell	cell	agree
+c2	92	OFF + stop ihs=1;sg=30	106	C4P default	macd	25.5983	0.6713	cell	28.2992	8.0057	3.0775	cell	2	1	0	52.0000	38.0000	cell	184.9570	420.5540	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	74	OFF	off	123.5176	2.9898	cell	52.4629	9.2574	6.4025	cell	1	2	0	51.0000	52.5000	ref	172.1860	208.6655	cell	na	split
+c2	93	OFF + stop ihs=0.05;sg=60	99	C2 best	macd	25.2038	0.7385	cell	24.5689	9.2574	5.0878	cell	3	0	0	51.0000	48.5000	cell	172.1860	257.0415	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	100	C4 best	macd	22.4433	0.7368	cell	21.2853	9.2574	5.6578	cell	3	0	0	51.0000	50.5000	cell	172.1860	257.0405	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	101	C2P best	macd	30.2182	0.7249	cell	28.6307	9.2574	4.0688	cell	3	0	0	51.0000	41.0000	cell	172.1860	338.5185	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	102	C4P best	macd	29.3158	0.7568	cell	27.7047	9.2574	4.4060	cell	3	0	0	51.0000	45.5000	cell	172.1860	289.5725	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	103	C2 default	macd	44.8034	0.8939	cell	42.5759	9.2574	3.2042	cell	3	0	0	51.0000	38.5000	cell	172.1860	412.1795	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	104	C4 default	macd	43.0369	0.9127	cell	40.8243	9.2574	3.4012	cell	3	0	0	51.0000	45.0000	cell	172.1860	391.8415	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	105	C2P default	macd	35.3876	0.7335	cell	33.9856	9.2574	2.5348	cell	3	0	0	51.0000	34.5000	cell	172.1860	434.0285	cell	cell	agree
+c2	93	OFF + stop ihs=0.05;sg=60	106	C4P default	macd	33.4803	0.7481	cell	32.0653	9.2574	3.0775	cell	3	0	0	51.0000	38.0000	cell	172.1860	420.5540	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	74	OFF	off	128.0908	2.9913	cell	56.1082	9.4743	6.4025	cell	2	1	0	51.0000	52.5000	ref	167.0935	208.6655	cell	na	split
+c2	94	OFF + stop ihs=0.1;sg=60	99	C2 best	macd	26.3467	0.7368	cell	25.9668	9.4743	5.0878	cell	3	0	0	51.0000	48.5000	cell	167.0935	257.0415	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	100	C4 best	macd	23.3252	0.7351	cell	22.4539	9.4743	5.6578	cell	3	0	0	51.0000	50.5000	cell	167.0935	257.0405	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	101	C2P best	macd	31.1493	0.7252	cell	29.7117	9.4743	4.0688	cell	3	0	0	51.0000	41.0000	cell	167.0935	338.5185	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	102	C4P best	macd	30.2842	0.7572	cell	28.8325	9.4743	4.4060	cell	3	0	0	51.0000	45.5000	cell	167.0935	289.5725	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	103	C2 default	macd	45.9643	0.8944	cell	43.9120	9.4743	3.2042	cell	3	0	0	51.0000	38.5000	cell	167.0935	412.1795	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	104	C4 default	macd	44.2189	0.9131	cell	42.1877	9.4743	3.4012	cell	3	0	0	51.0000	45.0000	cell	167.0935	391.8415	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	105	C2P default	macd	36.3094	0.7339	cell	35.0746	9.4743	2.5348	cell	3	0	0	51.0000	34.5000	cell	167.0935	434.0285	cell	cell	agree
+c2	94	OFF + stop ihs=0.1;sg=60	106	C4P default	macd	34.4219	0.7485	cell	33.1763	9.4743	3.0775	cell	3	0	0	51.0000	38.0000	cell	167.0935	420.5540	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	74	OFF	off	101.9201	2.7742	cell	40.1471	8.4706	6.4025	cell	1	2	0	49.0000	52.5000	ref	172.6920	208.6655	cell	na	split
+c2	95	OFF + stop ihs=0.3;sg=60	99	C2 best	macd	19.9597	0.6779	cell	21.1264	8.4706	5.0878	cell	3	0	0	49.0000	48.5000	cell	172.6920	257.0415	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	100	C4 best	macd	19.8537	0.6904	cell	18.5483	8.4706	5.6578	cell	3	0	0	49.0000	50.5000	ref	172.6920	257.0405	cell	na	split
+c2	95	OFF + stop ihs=0.3;sg=60	101	C2P best	macd	25.9075	0.6722	cell	25.0623	8.4706	4.0688	cell	3	0	0	49.0000	41.0000	cell	172.6920	338.5185	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	102	C4P best	macd	24.8877	0.7026	cell	23.5781	8.4706	4.4060	cell	3	0	0	49.0000	45.5000	cell	172.6920	289.5725	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	103	C2 default	macd	39.2457	0.8264	cell	37.3691	8.4706	3.2042	cell	3	0	0	49.0000	38.5000	cell	172.6920	412.1795	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	104	C4 default	macd	37.4226	0.8444	cell	35.5694	8.4706	3.4012	cell	2	1	0	49.0000	45.0000	cell	172.6920	391.8415	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	105	C2P default	macd	31.4196	0.6846	cell	31.4940	8.4706	2.5348	cell	3	0	0	49.0000	34.5000	cell	172.6920	434.0285	cell	cell	agree
+c2	95	OFF + stop ihs=0.3;sg=60	106	C4P default	macd	29.4046	0.6979	cell	28.9911	8.4706	3.0775	cell	2	1	0	49.0000	38.0000	cell	172.6920	420.5540	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	74	OFF	off	98.9074	2.7563	cell	38.7745	8.3834	6.4025	cell	1	2	0	49.5000	52.5000	ref	173.6440	208.6655	cell	na	split
+c2	96	OFF + stop ihs=0.5;sg=60	99	C2 best	macd	19.2058	0.6590	cell	20.9163	8.3834	5.0878	cell	3	0	0	49.5000	48.5000	cell	173.6440	257.0415	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	100	C4 best	macd	19.1051	0.6859	cell	18.4438	8.3834	5.6578	cell	3	0	0	49.5000	50.5000	ref	173.6440	257.0405	cell	na	split
+c2	96	OFF + stop ihs=0.5;sg=60	101	C2P best	macd	25.1740	0.6679	cell	24.9685	8.3834	4.0688	cell	3	0	0	49.5000	41.0000	cell	173.6440	338.5185	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	102	C4P best	macd	24.1286	0.6981	cell	23.0740	8.3834	4.4060	cell	3	0	0	49.5000	45.5000	cell	173.6440	289.5725	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	103	C2 default	macd	38.3187	0.8208	cell	36.7437	8.3834	3.2042	cell	3	0	0	49.5000	38.5000	cell	173.6440	412.1795	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	104	C4 default	macd	36.4817	0.8387	cell	34.9364	8.3834	3.4012	cell	2	1	0	49.5000	45.0000	cell	173.6440	391.8415	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	105	C2P default	macd	30.7138	0.6805	cell	31.4036	8.3834	2.5348	cell	3	0	0	49.5000	34.5000	cell	173.6440	434.0285	cell	cell	agree
+c2	96	OFF + stop ihs=0.5;sg=60	106	C4P default	macd	28.6821	0.6937	cell	28.8993	8.3834	3.0775	cell	2	1	0	49.5000	38.0000	cell	173.6440	420.5540	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	74	OFF	off	99.1416	2.7441	cell	34.5550	8.2909	6.4025	cell	2	1	0	51.0000	52.5000	ref	179.8375	208.6655	cell	na	split
+c2	97	OFF + stop ihs=0.7;sg=60	99	C2 best	macd	19.2423	0.6561	cell	20.2430	8.2909	5.0878	cell	3	0	0	51.0000	48.5000	cell	179.8375	257.0415	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	100	C4 best	macd	18.8374	0.6817	cell	17.8833	8.2909	5.6578	cell	3	0	0	51.0000	50.5000	cell	179.8375	257.0405	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	101	C2P best	macd	25.2234	0.6649	cell	24.4513	8.2909	4.0688	cell	3	0	0	51.0000	41.0000	cell	179.8375	338.5185	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	102	C4P best	macd	24.1962	0.6950	cell	23.1799	8.2909	4.4060	cell	3	0	0	51.0000	45.5000	cell	179.8375	289.5725	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	103	C2 default	macd	38.3262	0.8171	cell	36.7974	8.2909	3.2042	cell	3	0	0	51.0000	38.5000	cell	179.8375	412.1795	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	104	C4 default	macd	36.5027	0.8350	cell	35.0043	8.2909	3.4012	cell	2	1	0	51.0000	45.0000	cell	179.8375	391.8415	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	105	C2P default	macd	30.8510	0.6775	cell	31.1055	8.2909	2.5348	cell	3	0	0	51.0000	34.5000	cell	179.8375	434.0285	cell	cell	agree
+c2	97	OFF + stop ihs=0.7;sg=60	106	C4P default	macd	28.8156	0.6906	cell	28.5919	8.2909	3.0775	cell	2	1	0	51.0000	38.0000	cell	179.8375	420.5540	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	74	OFF	off	87.8306	2.6788	cell	24.5178	7.8554	6.4025	cell	2	1	0	50.5000	52.5000	ref	180.9590	208.6655	cell	na	split
+c2	98	OFF + stop ihs=1;sg=60	99	C2 best	macd	16.5198	0.6403	cell	17.3495	7.8554	5.0878	cell	3	0	0	50.5000	48.5000	cell	180.9590	257.0415	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	100	C4 best	macd	15.9716	0.6569	cell	15.3384	7.8554	5.6578	cell	3	0	0	50.5000	50.5000	tie	180.9590	257.0405	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	101	C2P best	macd	22.4759	0.6490	cell	21.8485	7.8554	4.0688	cell	3	0	0	50.5000	41.0000	cell	180.9590	338.5185	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	102	C4P best	macd	21.3388	0.6786	cell	20.5949	7.8554	4.4060	cell	3	0	0	50.5000	45.5000	cell	180.9590	289.5725	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	103	C2 default	macd	34.9009	0.7971	cell	33.6938	7.8554	3.2042	cell	3	0	0	50.5000	38.5000	cell	180.9590	412.1795	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	104	C4 default	macd	33.0148	0.8147	cell	31.8448	7.8554	3.4012	cell	2	1	0	50.5000	45.0000	cell	180.9590	391.8415	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	105	C2P default	macd	28.1311	0.6621	cell	28.6920	7.8554	2.5348	cell	3	0	0	50.5000	34.5000	cell	180.9590	434.0285	cell	cell	agree
+c2	98	OFF + stop ihs=1;sg=60	106	C4P default	macd	26.0372	0.6749	cell	26.1373	7.8554	3.0775	cell	2	1	0	50.5000	38.0000	cell	180.9590	420.5540	cell	cell	agree
+c2	99	C2 best	74	OFF	off	20.4129	4.1841	cell	-16.8052	5.0878	6.4025	ref	1	2	0	48.5000	52.5000	ref	257.0415	208.6655	ref	ref	disagree
+c2	100	C4 best	74	OFF	off	33.7159	4.0184	cell	-6.8507	5.6578	6.4025	ref	1	2	0	50.5000	52.5000	ref	257.0405	208.6655	ref	ref	disagree
+c2	101	C2P best	74	OFF	off	2.3181	4.1393	cell	-36.0788	4.0688	6.4025	ref	1	2	0	41.0000	52.5000	ref	338.5185	208.6655	ref	ref	disagree
+c2	102	C4P best	74	OFF	off	10.1643	3.9485	cell	-30.3664	4.4060	6.4025	ref	1	2	0	45.5000	52.5000	ref	289.5725	208.6655	ref	ref	disagree
+c2	103	C2 default	74	OFF	off	-15.7610	3.5423	ref	-50.3725	3.2042	6.4025	ref	1	2	0	38.5000	52.5000	ref	412.1795	208.6655	ref	ref	agree
+c2	104	C4 default	74	OFF	off	-12.2675	3.3862	ref	-48.4997	3.4012	6.4025	ref	1	2	0	45.0000	52.5000	ref	391.8415	208.6655	ref	ref	agree
+c2	105	C2P default	74	OFF	off	-36.8990	4.0832	ref	-63.2735	2.5348	6.4025	ref	1	2	0	34.5000	52.5000	ref	434.0285	208.6655	ref	ref	agree
+c2	106	C4P default	74	OFF	off	-28.6812	4.0007	ref	-57.1141	3.0775	6.4025	ref	1	2	0	38.0000	52.5000	ref	420.5540	208.6655	ref	ref	agree
+c2	107	C2P best + stop ihs=0.1;sg=5	74	OFF	off	-1.9572	4.1877	ref	-39.2031	3.8892	6.4025	ref	1	2	0	41.0000	52.5000	ref	337.7840	208.6655	ref	ref	agree
+c2	107	C2P best + stop ihs=0.1;sg=5	101	C2P best	twin	0.0235	1.0106	cell	-0.6801	3.8892	4.0688	ref	2	1	0	41.0000	41.0000	tie	337.7840	338.5185	cell	cell	agree
+c2	107	C2P best + stop ihs=0.1;sg=5	76	OFF + stop ihs=0.1;sg=5	off_stop	-27.1683	1.0011	ref	-25.5632	3.8892	8.4361	ref	0	3	0	41.0000	47.0000	ref	337.7840	228.6555	ref	ref	agree
+c2	107	C2P best + stop ihs=0.1;sg=5	82	OFF + stop ihs=0.1;sg=10	s_star	-26.6242	1.2126	ref	-25.9431	3.8892	7.9381	ref	0	3	0	41.0000	51.0000	ref	337.7840	233.3700	ref	ref	agree
+c2	108	C2P best + stop ihs=0.3;sg=5	74	OFF	off	5.2628	4.2795	cell	-33.5293	4.2129	6.4025	ref	1	2	0	41.5000	52.5000	ref	337.4120	208.6655	ref	ref	disagree
+c2	108	C2P best + stop ihs=0.3;sg=5	101	C2P best	twin	0.7737	1.0273	cell	0.8014	4.2129	4.0688	cell	2	1	0	41.5000	41.0000	cell	337.4120	338.5185	cell	cell	agree
+c2	108	C2P best + stop ihs=0.3;sg=5	77	OFF + stop ihs=0.3;sg=5	off_stop	-23.3725	1.0819	ref	-21.7849	4.2129	7.7747	ref	0	3	0	41.5000	44.0000	ref	337.4120	239.7235	ref	ref	agree
+c2	108	C2P best + stop ihs=0.3;sg=5	82	OFF + stop ihs=0.1;sg=10	s_star	-24.9604	1.2593	ref	-24.1834	4.2129	7.9381	ref	0	3	0	41.5000	51.0000	ref	337.4120	233.3700	ref	ref	agree
+c2	109	C4P best + stop ihs=0.1;sg=5	74	OFF	off	16.6491	3.9644	cell	-31.5358	4.4097	6.4025	ref	1	2	0	47.5000	52.5000	ref	298.5855	208.6655	ref	ref	disagree
+c2	109	C4P best + stop ihs=0.1;sg=5	102	C4P best	twin	0.7694	1.0095	cell	-0.0334	4.4097	4.4060	cell	2	1	0	47.5000	45.5000	cell	298.5855	289.5725	ref	na	split
+c2	109	C4P best + stop ihs=0.1;sg=5	76	OFF + stop ihs=0.1;sg=5	off_stop	-22.8940	1.0788	ref	-20.5452	4.4097	8.4361	ref	0	3	0	47.5000	47.0000	cell	298.5855	228.6555	ref	na	split
+c2	109	C4P best + stop ihs=0.1;sg=5	82	OFF + stop ihs=0.1;sg=10	s_star	-21.3396	1.2408	ref	-20.2235	4.4097	7.9381	ref	1	2	0	47.5000	51.0000	ref	298.5855	233.3700	ref	ref	agree
+c2	110	C4P best + stop ihs=0.3;sg=5	74	OFF	off	19.0834	3.9884	cell	-29.9608	4.5091	6.4025	ref	1	2	0	47.0000	52.5000	ref	294.5320	208.6655	ref	ref	disagree
+c2	110	C4P best + stop ihs=0.3;sg=5	102	C4P best	twin	1.2229	1.0157	cell	0.6464	4.5091	4.4060	cell	2	1	0	47.0000	45.5000	cell	294.5320	289.5725	ref	na	split
+c2	110	C4P best + stop ihs=0.3;sg=5	77	OFF + stop ihs=0.3;sg=5	off_stop	-17.4777	1.1811	ref	-16.7226	4.5091	7.7747	ref	0	3	0	47.0000	44.0000	cell	294.5320	239.7235	ref	na	split
+c2	110	C4P best + stop ihs=0.3;sg=5	82	OFF + stop ihs=0.1;sg=10	s_star	-21.0445	1.2472	ref	-19.7422	4.5091	7.9381	ref	1	2	0	47.0000	51.0000	ref	294.5320	233.3700	ref	ref	agree
+c3	112	OFF + stop ihs=0.05;sg=5	111	OFF	off	69.9584	3.5645	cell	-2.4774	6.2374	6.3938	ref	1	2	0	43.5000	52.5000	ref	268.0105	208.6720	ref	ref	disagree
+c3	112	OFF + stop ihs=0.05;sg=5	136	C2 best	macd	15.5706	0.8590	cell	13.7492	6.2374	3.6615	cell	3	0	0	43.5000	37.5000	cell	268.0105	317.1340	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	137	C4 best	macd	14.5890	0.8654	cell	12.2789	6.2374	4.2079	cell	3	0	0	43.5000	42.0000	cell	268.0105	303.2160	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	138	C2P best	macd	29.4582	0.9272	cell	26.8104	6.2374	2.4818	cell	3	0	0	43.5000	32.5000	cell	268.0105	424.3115	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	139	C4P best	macd	26.7443	0.9454	cell	24.0468	6.2374	2.7814	cell	3	0	0	43.5000	36.5000	cell	268.0105	419.5450	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	140	C2 default	macd	42.9292	1.1797	cell	39.7364	6.2374	1.4460	cell	3	0	0	43.5000	29.5000	cell	268.0105	503.6935	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	141	C4 default	macd	39.1301	1.1839	cell	35.9471	6.2374	1.7139	cell	3	0	0	43.5000	33.0000	cell	268.0105	431.7280	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	142	C2P default	macd	47.8424	1.1362	cell	45.0049	6.2374	0.8331	cell	3	0	0	43.5000	28.0000	cell	268.0105	555.0220	cell	cell	agree
+c3	112	OFF + stop ihs=0.05;sg=5	143	C4P default	macd	42.2652	1.0992	cell	39.5338	6.2374	1.1013	cell	3	0	0	43.5000	30.5000	cell	268.0105	518.5080	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	111	OFF	off	61.4856	3.4697	cell	-7.3166	5.9335	6.3938	ref	1	2	0	42.5000	52.5000	ref	267.1010	208.6720	ref	ref	disagree
+c3	113	OFF + stop ihs=0.1;sg=5	136	C2 best	macd	13.7171	0.8389	cell	11.9571	5.9335	3.6615	cell	3	0	0	42.5000	37.5000	cell	267.1010	317.1340	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	137	C4 best	macd	12.9058	0.8450	cell	10.4720	5.9335	4.2079	cell	3	0	0	42.5000	42.0000	cell	267.1010	303.2160	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	138	C2P best	macd	25.4280	0.8901	cell	24.5598	5.9335	2.4818	cell	3	0	0	42.5000	32.5000	cell	267.1010	424.3115	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	139	C4P best	macd	22.6014	0.8987	cell	21.6797	5.9335	2.7814	cell	3	0	0	42.5000	36.5000	cell	267.1010	419.5450	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	140	C2 default	macd	39.7423	1.1370	cell	38.5186	5.9335	1.4460	cell	3	0	0	42.5000	29.5000	cell	267.1010	503.6935	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	141	C4 default	macd	35.9446	1.1412	cell	34.7277	5.9335	1.7139	cell	3	0	0	42.5000	33.0000	cell	267.1010	431.7280	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	142	C2P default	macd	42.8526	1.0711	cell	42.0155	5.9335	0.8331	cell	3	0	0	42.5000	28.0000	cell	267.1010	555.0220	cell	cell	agree
+c3	113	OFF + stop ihs=0.1;sg=5	143	C4P default	macd	37.4322	1.0360	cell	36.8150	5.9335	1.1013	cell	3	0	0	42.5000	30.5000	cell	267.1010	518.5080	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	111	OFF	off	46.1314	3.3385	cell	-12.0478	5.6379	6.3938	ref	1	2	0	41.5000	52.5000	ref	294.5825	208.6720	ref	ref	disagree
+c3	114	OFF + stop ihs=0.3;sg=5	136	C2 best	macd	10.0144	0.8110	cell	10.1718	5.6379	3.6615	cell	2	1	0	41.5000	37.5000	cell	294.5825	317.1340	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	137	C4 best	macd	7.0360	0.8169	cell	6.8372	5.6379	4.2079	cell	3	0	0	41.5000	42.0000	ref	294.5825	303.2160	cell	na	split
+c3	114	OFF + stop ihs=0.3;sg=5	138	C2P best	macd	20.3791	0.8243	cell	18.7291	5.6379	2.4818	cell	3	0	0	41.5000	32.5000	cell	294.5825	424.3115	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	139	C4P best	macd	18.8239	0.8333	cell	16.4282	5.6379	2.7814	cell	3	0	0	41.5000	36.5000	cell	294.5825	419.5450	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	140	C2 default	macd	33.5568	1.0356	cell	32.9514	5.6379	1.4460	cell	3	0	0	41.5000	29.5000	cell	294.5825	503.6935	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	141	C4 default	macd	31.1106	1.0548	cell	30.1039	5.6379	1.7139	cell	3	0	0	41.5000	33.0000	cell	294.5825	431.7280	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	142	C2P default	macd	35.1972	0.9463	cell	34.3650	5.6379	0.8331	cell	3	0	0	41.5000	28.0000	cell	294.5825	555.0220	cell	cell	agree
+c3	114	OFF + stop ihs=0.3;sg=5	143	C4P default	macd	30.0183	0.9195	cell	29.2410	5.6379	1.1013	cell	3	0	0	41.5000	30.5000	cell	294.5825	518.5080	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	111	OFF	off	63.7670	3.5620	cell	-2.3076	6.2253	6.3938	ref	1	2	0	40.0000	52.5000	ref	243.6180	208.6720	ref	ref	disagree
+c3	115	OFF + stop ihs=0.5;sg=5	136	C2 best	macd	14.5257	0.8660	cell	13.2978	6.2253	3.6615	cell	3	0	0	40.0000	37.5000	cell	243.6180	317.1340	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	137	C4 best	macd	11.8537	0.8724	cell	9.9719	6.2253	4.2079	cell	3	0	0	40.0000	42.0000	ref	243.6180	303.2160	cell	na	split
+c3	115	OFF + stop ihs=0.5;sg=5	138	C2P best	macd	24.4021	0.9129	cell	22.2164	6.2253	2.4818	cell	3	0	0	40.0000	32.5000	cell	243.6180	424.3115	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	139	C4P best	macd	23.0617	0.9224	cell	20.8086	6.2253	2.7814	cell	3	0	0	40.0000	36.5000	cell	243.6180	419.5450	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	140	C2 default	macd	38.8161	1.1354	cell	36.9599	6.2253	1.4460	cell	3	0	0	40.0000	29.5000	cell	243.6180	503.6935	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	141	C4 default	macd	36.0766	1.1557	cell	34.1959	6.2253	1.7139	cell	3	0	0	40.0000	33.0000	cell	243.6180	431.7280	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	142	C2P default	macd	40.7879	1.0594	cell	38.5545	6.2253	0.8331	cell	3	0	0	40.0000	28.0000	cell	243.6180	555.0220	cell	cell	agree
+c3	115	OFF + stop ihs=0.5;sg=5	143	C4P default	macd	35.4275	1.0246	cell	33.2812	6.2253	1.1013	cell	3	0	0	40.0000	30.5000	cell	243.6180	518.5080	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	111	OFF	off	58.2940	3.5254	cell	3.7256	6.4216	6.3938	cell	1	2	0	40.0000	52.5000	ref	241.5115	208.6720	ref	ref	disagree
+c3	116	OFF + stop ihs=0.7;sg=5	136	C2 best	macd	13.9041	0.8673	cell	14.2785	6.4216	3.6615	cell	3	0	0	40.0000	37.5000	cell	241.5115	317.1340	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	137	C4 best	macd	11.2104	0.8694	cell	10.9745	6.4216	4.2079	cell	3	0	0	40.0000	42.0000	ref	241.5115	303.2160	cell	na	split
+c3	116	OFF + stop ihs=0.7;sg=5	138	C2P best	macd	26.6316	0.8929	cell	24.5029	6.4216	2.4818	cell	3	0	0	40.0000	32.5000	cell	241.5115	424.3115	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	139	C4P best	macd	25.4733	0.9397	cell	23.2794	6.4216	2.7814	cell	3	0	0	40.0000	36.5000	cell	241.5115	419.5450	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	140	C2 default	macd	43.2212	1.1718	cell	39.9559	6.4216	1.4460	cell	3	0	0	40.0000	29.5000	cell	241.5115	503.6935	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	141	C4 default	macd	40.2918	1.1967	cell	37.0580	6.4216	1.7139	cell	3	0	0	40.0000	33.0000	cell	241.5115	431.7280	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	142	C2P default	macd	40.9538	1.0219	cell	40.2736	6.4216	0.8331	cell	3	0	0	40.0000	28.0000	cell	241.5115	555.0220	cell	cell	agree
+c3	116	OFF + stop ihs=0.7;sg=5	143	C4P default	macd	35.5316	1.0090	cell	34.9018	6.4216	1.1013	cell	3	0	0	40.0000	30.5000	cell	241.5115	518.5080	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	111	OFF	off	68.8064	3.4005	cell	4.3650	6.4302	6.3938	cell	1	2	0	41.5000	52.5000	ref	235.1115	208.6720	ref	ref	disagree
+c3	117	OFF + stop ihs=1;sg=5	136	C2 best	macd	16.1647	0.8396	cell	14.6896	6.4302	3.6615	cell	3	0	0	41.5000	37.5000	cell	235.1115	317.1340	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	137	C4 best	macd	13.8636	0.8458	cell	12.2039	6.4302	4.2079	cell	3	0	0	41.5000	42.0000	ref	235.1115	303.2160	cell	na	split
+c3	117	OFF + stop ihs=1;sg=5	138	C2P best	macd	30.6715	0.9274	cell	28.4656	6.4302	2.4818	cell	3	0	0	41.5000	32.5000	cell	235.1115	424.3115	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	139	C4P best	macd	29.6897	0.9849	cell	27.4120	6.4302	2.7814	cell	3	0	0	41.5000	36.5000	cell	235.1115	419.5450	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	140	C2 default	macd	45.5685	1.1303	cell	42.8603	6.4302	1.4460	cell	3	0	0	41.5000	29.5000	cell	235.1115	503.6935	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	141	C4 default	macd	43.7555	1.1539	cell	41.0717	6.4302	1.7139	cell	3	0	0	41.5000	33.0000	cell	235.1115	431.7280	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	142	C2P default	macd	44.2250	1.0664	cell	42.2659	6.4302	0.8331	cell	3	0	0	41.5000	28.0000	cell	235.1115	555.0220	cell	cell	agree
+c3	117	OFF + stop ihs=1;sg=5	143	C4P default	macd	38.6938	1.0547	cell	36.8171	6.4302	1.1013	cell	3	0	0	41.5000	30.5000	cell	235.1115	518.5080	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	111	OFF	off	67.2635	3.3251	cell	11.0775	6.9518	6.3938	cell	1	2	0	48.5000	52.5000	ref	250.4925	208.6720	ref	ref	disagree
+c3	118	OFF + stop ihs=0.05;sg=10	136	C2 best	macd	19.2567	0.8239	cell	18.4843	6.9518	3.6615	cell	3	0	0	48.5000	37.5000	cell	250.4925	317.1340	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	137	C4 best	macd	16.3328	0.8352	cell	15.1955	6.9518	4.2079	cell	3	0	0	48.5000	42.0000	cell	250.4925	303.2160	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	138	C2P best	macd	29.0631	0.8512	cell	27.4261	6.9518	2.4818	cell	3	0	0	48.5000	32.5000	cell	250.4925	424.3115	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	139	C4P best	macd	28.1155	0.8980	cell	26.4181	6.9518	2.7814	cell	3	0	0	48.5000	36.5000	cell	250.4925	419.5450	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	140	C2 default	macd	46.1746	1.1270	cell	43.6374	6.9518	1.4460	cell	3	0	0	48.5000	29.5000	cell	250.4925	503.6935	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	141	C4 default	macd	43.2586	1.1346	cell	40.7598	6.9518	1.7139	cell	3	0	0	48.5000	33.0000	cell	250.4925	431.7280	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	142	C2P default	macd	47.2565	1.0579	cell	45.3985	6.9518	0.8331	cell	3	0	0	48.5000	28.0000	cell	250.4925	555.0220	cell	cell	agree
+c3	118	OFF + stop ihs=0.05;sg=10	143	C4P default	macd	41.6180	1.0218	cell	39.8419	6.9518	1.1013	cell	3	0	0	48.5000	30.5000	cell	250.4925	518.5080	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	111	OFF	off	53.9267	3.1187	cell	7.6220	6.7300	6.3938	cell	1	2	0	47.5000	52.5000	ref	241.8215	208.6720	ref	ref	disagree
+c3	119	OFF + stop ihs=0.1;sg=10	136	C2 best	macd	15.6094	0.8162	cell	16.9888	6.7300	3.6615	cell	3	0	0	47.5000	37.5000	cell	241.8215	317.1340	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	137	C4 best	macd	14.7230	0.8239	cell	13.6961	6.7300	4.2079	cell	3	0	0	47.5000	42.0000	cell	241.8215	303.2160	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	138	C2P best	macd	27.5094	0.8517	cell	25.7645	6.7300	2.4818	cell	3	0	0	47.5000	32.5000	cell	241.8215	424.3115	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	139	C4P best	macd	26.4679	0.8985	cell	24.6548	6.7300	2.7814	cell	3	0	0	47.5000	36.5000	cell	241.8215	419.5450	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	140	C2 default	macd	44.1466	1.1277	cell	41.4727	6.7300	1.4460	cell	3	0	0	47.5000	29.5000	cell	241.8215	503.6935	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	141	C4 default	macd	41.2177	1.1353	cell	38.5813	6.7300	1.7139	cell	3	0	0	47.5000	33.0000	cell	241.8215	431.7280	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	142	C2P default	macd	42.9030	0.9993	cell	43.2391	6.7300	0.8331	cell	3	0	0	47.5000	28.0000	cell	241.8215	555.0220	cell	cell	agree
+c3	119	OFF + stop ihs=0.1;sg=10	143	C4P default	macd	37.3910	0.9694	cell	37.7600	6.7300	1.1013	cell	2	1	0	47.5000	30.5000	cell	241.8215	518.5080	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	111	OFF	off	41.2892	3.0084	cell	1.8498	6.2009	6.3938	ref	1	2	0	46.5000	52.5000	ref	242.3605	208.6720	ref	ref	disagree
+c3	120	OFF + stop ihs=0.3;sg=10	136	C2 best	macd	12.1426	0.7552	cell	13.4435	6.2009	3.6615	cell	3	0	0	46.5000	37.5000	cell	242.3605	317.1340	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	137	C4 best	macd	12.1287	0.7614	cell	10.3364	6.2009	4.2079	cell	3	0	0	46.5000	42.0000	cell	242.3605	303.2160	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	138	C2P best	macd	24.8366	0.8282	cell	23.2724	6.2009	2.4818	cell	3	0	0	46.5000	32.5000	cell	242.3605	424.3115	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	139	C4P best	macd	23.6262	0.8732	cell	22.0057	6.2009	2.7814	cell	3	0	0	46.5000	36.5000	cell	242.3605	419.5450	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	140	C2 default	macd	40.6834	1.0985	cell	38.2421	6.2009	1.4460	cell	3	0	0	46.5000	29.5000	cell	242.3605	503.6935	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	141	C4 default	macd	37.7330	1.1059	cell	35.3306	6.2009	1.7139	cell	3	0	0	46.5000	33.0000	cell	242.3605	431.7280	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	142	C2P default	macd	36.3013	0.9553	cell	38.4972	6.2009	0.8331	cell	3	0	0	46.5000	28.0000	cell	242.3605	555.0220	cell	cell	agree
+c3	120	OFF + stop ihs=0.3;sg=10	143	C4P default	macd	31.0437	0.9409	cell	33.1718	6.2009	1.1013	cell	2	1	0	46.5000	30.5000	cell	242.3605	518.5080	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	111	OFF	off	52.3880	3.1104	cell	6.7861	6.4832	6.3938	cell	1	2	0	44.0000	52.5000	ref	241.8240	208.6720	ref	ref	disagree
+c3	121	OFF + stop ihs=0.5;sg=10	136	C2 best	macd	15.6267	0.7876	cell	15.9135	6.4832	3.6615	cell	3	0	0	44.0000	37.5000	cell	241.8240	317.1340	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	137	C4 best	macd	15.8001	0.8144	cell	14.0164	6.4832	4.2079	cell	3	0	0	44.0000	42.0000	cell	241.8240	303.2160	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	138	C2P best	macd	28.0227	0.8592	cell	26.5233	6.4832	2.4818	cell	3	0	0	44.0000	32.5000	cell	241.8240	424.3115	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	139	C4P best	macd	27.0232	0.9067	cell	25.4691	6.4832	2.7814	cell	3	0	0	44.0000	36.5000	cell	241.8240	419.5450	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	140	C2 default	macd	44.7787	1.1367	cell	42.4297	6.4832	1.4460	cell	3	0	0	44.0000	29.5000	cell	241.8240	503.6935	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	141	C4 default	macd	41.8529	1.1443	cell	39.5436	6.4832	1.7139	cell	3	0	0	44.0000	33.0000	cell	241.8240	431.7280	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	142	C2P default	macd	40.6507	0.9949	cell	42.3314	6.4832	0.8331	cell	3	0	0	44.0000	28.0000	cell	241.8240	555.0220	cell	cell	agree
+c3	121	OFF + stop ihs=0.5;sg=10	143	C4P default	macd	35.1780	0.9788	cell	36.8568	6.4832	1.1013	cell	2	1	0	44.0000	30.5000	cell	241.8240	518.5080	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	111	OFF	off	52.3103	3.0986	cell	-11.5835	6.2620	6.3938	ref	1	2	0	45.0000	52.5000	ref	213.9790	208.6720	ref	ref	disagree
+c3	122	OFF + stop ihs=0.7;sg=10	136	C2 best	macd	16.0975	0.7749	cell	14.5624	6.2620	3.6615	cell	3	0	0	45.0000	37.5000	cell	213.9790	317.1340	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	137	C4 best	macd	16.2425	0.8124	cell	14.6684	6.2620	4.2079	cell	3	0	0	45.0000	42.0000	cell	213.9790	303.2160	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	138	C2P best	macd	28.2091	0.8564	cell	26.8089	6.2620	2.4818	cell	3	0	0	45.0000	32.5000	cell	213.9790	424.3115	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	139	C4P best	macd	27.2798	0.9039	cell	25.8298	6.2620	2.7814	cell	3	0	0	45.0000	36.5000	cell	213.9790	419.5450	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	140	C2 default	macd	44.8181	1.1325	cell	42.6027	6.2620	1.4460	cell	3	0	0	45.0000	29.5000	cell	213.9790	503.6935	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	141	C4 default	macd	41.8875	1.1401	cell	39.7128	6.2620	1.7139	cell	2	1	0	45.0000	33.0000	cell	213.9790	431.7280	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	142	C2P default	macd	39.7512	0.9924	cell	38.1481	6.2620	0.8331	cell	3	0	0	45.0000	28.0000	cell	213.9790	555.0220	cell	cell	agree
+c3	122	OFF + stop ihs=0.7;sg=10	143	C4P default	macd	35.1854	0.9761	cell	33.5742	6.2620	1.1013	cell	2	1	0	45.0000	30.5000	cell	213.9790	518.5080	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	111	OFF	off	76.1109	3.3182	cell	1.8833	7.0359	6.3938	cell	2	1	0	47.0000	52.5000	ref	215.8565	208.6720	ref	ref	disagree
+c3	123	OFF + stop ihs=1;sg=10	136	C2 best	macd	18.5590	0.7494	cell	17.1670	7.0359	3.6615	cell	3	0	0	47.0000	37.5000	cell	215.8565	317.1340	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	137	C4 best	macd	18.8925	0.7851	cell	17.3566	7.0359	4.2079	cell	3	0	0	47.0000	42.0000	cell	215.8565	303.2160	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	138	C2P best	macd	34.3240	0.9075	cell	32.3963	7.0359	2.4818	cell	3	0	0	47.0000	32.5000	cell	215.8565	424.3115	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	139	C4P best	macd	33.6006	0.9551	cell	31.6152	7.0359	2.7814	cell	3	0	0	47.0000	36.5000	cell	215.8565	419.5450	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	140	C2 default	macd	53.3659	1.2041	cell	50.3791	7.0359	1.4460	cell	3	0	0	47.0000	29.5000	cell	215.8565	503.6935	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	141	C4 default	macd	50.5040	1.2180	cell	47.5509	7.0359	1.7139	cell	2	1	0	47.0000	33.0000	cell	215.8565	431.7280	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	142	C2P default	macd	45.9066	1.0389	cell	43.7235	7.0359	0.8331	cell	3	0	0	47.0000	28.0000	cell	215.8565	555.0220	cell	cell	agree
+c3	123	OFF + stop ihs=1;sg=10	143	C4P default	macd	41.7325	1.0257	cell	39.5876	7.0359	1.1013	cell	2	1	0	47.0000	30.5000	cell	215.8565	518.5080	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	111	OFF	off	81.3410	2.8975	cell	32.3344	7.9902	6.3938	cell	1	2	0	49.0000	52.5000	ref	189.2455	208.6720	cell	na	split
+c3	124	OFF + stop ihs=0.05;sg=30	136	C2 best	macd	25.8842	0.8084	cell	28.0266	7.9902	3.6615	cell	3	0	0	49.0000	37.5000	cell	189.2455	317.1340	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	137	C4 best	macd	23.4490	0.8102	cell	24.7848	7.9902	4.2079	cell	3	0	0	49.0000	42.0000	cell	189.2455	303.2160	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	138	C2P best	macd	33.6497	0.7966	cell	33.2437	7.9902	2.4818	cell	3	0	0	49.0000	32.5000	cell	189.2455	424.3115	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	139	C4P best	macd	32.9072	0.8396	cell	32.5231	7.9902	2.7814	cell	3	0	0	49.0000	36.5000	cell	189.2455	419.5450	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	140	C2 default	macd	52.4107	1.0575	cell	51.4529	7.9902	1.4460	cell	3	0	0	49.0000	29.5000	cell	189.2455	503.6935	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	141	C4 default	macd	49.5408	1.0647	cell	48.6307	7.9902	1.7139	cell	3	0	0	49.0000	33.0000	cell	189.2455	431.7280	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	142	C2P default	macd	49.7730	0.9176	cell	51.6373	7.9902	0.8331	cell	3	0	0	49.0000	28.0000	cell	189.2455	555.0220	cell	cell	agree
+c3	124	OFF + stop ihs=0.05;sg=30	143	C4P default	macd	44.0365	0.9042	cell	45.8722	7.9902	1.1013	cell	2	1	0	49.0000	30.5000	cell	189.2455	518.5080	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	111	OFF	off	86.1198	2.8997	cell	35.7000	8.1942	6.3938	cell	1	2	0	49.5000	52.5000	ref	189.2460	208.6720	cell	na	split
+c3	125	OFF + stop ihs=0.1;sg=30	136	C2 best	macd	26.9176	0.8090	cell	29.2198	8.1942	3.6615	cell	3	0	0	49.5000	37.5000	cell	189.2460	317.1340	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	137	C4 best	macd	24.3678	0.8108	cell	25.9823	8.1942	4.2079	cell	3	0	0	49.5000	42.0000	cell	189.2460	303.2160	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	138	C2P best	macd	34.7218	0.7973	cell	34.5360	8.1942	2.4818	cell	3	0	0	49.5000	32.5000	cell	189.2460	424.3115	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	139	C4P best	macd	34.0262	0.8404	cell	33.8801	8.1942	2.7814	cell	3	0	0	49.5000	36.5000	cell	189.2460	419.5450	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	140	C2 default	macd	53.8718	1.0585	cell	53.1863	8.1942	1.4460	cell	3	0	0	49.5000	29.5000	cell	189.2460	503.6935	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	141	C4 default	macd	51.0128	1.0657	cell	50.3764	8.1942	1.7139	cell	3	0	0	49.5000	33.0000	cell	189.2460	431.7280	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	142	C2P default	macd	50.7351	0.9185	cell	52.8817	8.1942	0.8331	cell	3	0	0	49.5000	28.0000	cell	189.2460	555.0220	cell	cell	agree
+c3	125	OFF + stop ihs=0.1;sg=30	143	C4P default	macd	44.9675	0.9050	cell	47.0733	8.1942	1.1013	cell	2	1	0	49.5000	30.5000	cell	189.2460	518.5080	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	111	OFF	off	56.2456	2.6900	cell	19.2841	7.1837	6.3938	cell	1	2	0	47.5000	52.5000	ref	203.5940	208.6720	cell	na	split
+c3	126	OFF + stop ihs=0.3;sg=30	136	C2 best	macd	19.0860	0.7140	cell	23.4005	7.1837	3.6615	cell	3	0	0	47.5000	37.5000	cell	203.5940	317.1340	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	137	C4 best	macd	18.7395	0.7279	cell	19.5289	7.1837	4.2079	cell	3	0	0	47.5000	42.0000	cell	203.5940	303.2160	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	138	C2P best	macd	29.1527	0.7442	cell	30.0389	7.1837	2.4818	cell	3	0	0	47.5000	32.5000	cell	203.5940	424.3115	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	139	C4P best	macd	28.2343	0.7857	cell	28.1195	7.1837	2.7814	cell	3	0	0	47.5000	36.5000	cell	203.5940	419.5450	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	140	C2 default	macd	46.2095	0.9834	cell	45.5563	7.1837	1.4460	cell	3	0	0	47.5000	29.5000	cell	203.5940	503.6935	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	141	C4 default	macd	43.2917	0.9900	cell	42.6878	7.1837	1.7139	cell	2	1	0	47.5000	33.0000	cell	203.5940	431.7280	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	142	C2P default	macd	44.9182	0.8633	cell	49.2030	7.1837	0.8331	cell	3	0	0	47.5000	28.0000	cell	203.5940	555.0220	cell	cell	agree
+c3	126	OFF + stop ihs=0.3;sg=30	143	C4P default	macd	39.3216	0.8488	cell	43.5146	7.1837	1.1013	cell	2	1	0	47.5000	30.5000	cell	203.5940	518.5080	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	111	OFF	off	61.3574	2.7191	cell	19.4549	7.1971	6.3938	cell	1	2	0	49.5000	52.5000	ref	189.2440	208.6720	cell	na	split
+c3	127	OFF + stop ihs=0.5;sg=30	136	C2 best	macd	20.3948	0.7162	cell	23.4834	7.1971	3.6615	cell	3	0	0	49.5000	37.5000	cell	189.2440	317.1340	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	137	C4 best	macd	20.0943	0.7354	cell	20.1844	7.1971	4.2079	cell	3	0	0	49.5000	42.0000	cell	189.2440	303.2160	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	138	C2P best	macd	30.6974	0.7540	cell	31.6675	7.1971	2.4818	cell	3	0	0	49.5000	32.5000	cell	189.2440	424.3115	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	139	C4P best	macd	29.9026	0.7965	cell	30.1305	7.1971	2.7814	cell	3	0	0	49.5000	36.5000	cell	189.2440	419.5450	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	140	C2 default	macd	48.1208	0.9946	cell	47.8980	7.1971	1.4460	cell	3	0	0	49.5000	29.5000	cell	189.2440	503.6935	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	141	C4 default	macd	45.2126	1.0012	cell	45.0420	7.1971	1.7139	cell	2	1	0	49.5000	33.0000	cell	189.2440	431.7280	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	142	C2P default	macd	48.1914	0.8775	cell	51.2818	7.1971	0.8331	cell	3	0	0	49.5000	28.0000	cell	189.2440	555.0220	cell	cell	agree
+c3	127	OFF + stop ihs=0.5;sg=30	143	C4P default	macd	42.4794	0.8616	cell	45.5016	7.1971	1.1013	cell	2	1	0	49.5000	30.5000	cell	189.2440	518.5080	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	111	OFF	off	62.1999	2.6662	cell	15.7748	7.2000	6.3938	cell	1	2	0	51.0000	52.5000	ref	192.5795	208.6720	cell	na	split
+c3	128	OFF + stop ihs=0.7;sg=30	136	C2 best	macd	20.4242	0.6882	cell	22.0246	7.2000	3.6615	cell	3	0	0	51.0000	37.5000	cell	192.5795	317.1340	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	137	C4 best	macd	20.2798	0.7210	cell	20.3752	7.2000	4.2079	cell	3	0	0	51.0000	42.0000	cell	192.5795	303.2160	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	138	C2P best	macd	31.1253	0.7398	cell	32.4562	7.2000	2.4818	cell	3	0	0	51.0000	32.5000	cell	192.5795	424.3115	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	139	C4P best	macd	30.4105	0.7817	cell	30.6358	7.2000	2.7814	cell	3	0	0	51.0000	36.5000	cell	192.5795	419.5450	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	140	C2 default	macd	48.4924	0.9754	cell	48.2735	7.2000	1.4460	cell	3	0	0	51.0000	29.5000	cell	192.5795	503.6935	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	141	C4 default	macd	45.5820	0.9819	cell	45.4154	7.2000	1.7139	cell	2	1	0	51.0000	33.0000	cell	192.5795	431.7280	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	142	C2P default	macd	48.5444	0.8611	cell	52.3134	7.2000	0.8331	cell	3	0	0	51.0000	28.0000	cell	192.5795	555.0220	cell	cell	agree
+c3	128	OFF + stop ihs=0.7;sg=30	143	C4P default	macd	42.7917	0.8459	cell	46.4773	7.2000	1.1013	cell	2	1	0	51.0000	30.5000	cell	192.5795	518.5080	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	111	OFF	off	65.2408	2.6314	cell	12.6766	7.3617	6.3938	cell	1	2	0	51.0000	52.5000	ref	189.3420	208.6720	cell	na	split
+c3	129	OFF + stop ihs=1;sg=30	136	C2 best	macd	21.0821	0.6784	cell	22.7740	7.3617	3.6615	cell	3	0	0	51.0000	37.5000	cell	189.3420	317.1340	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	137	C4 best	macd	20.4974	0.7062	cell	20.5973	7.3617	4.2079	cell	2	1	0	51.0000	42.0000	cell	189.3420	303.2160	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	138	C2P best	macd	32.1739	0.7315	cell	33.7593	7.3617	2.4818	cell	3	0	0	51.0000	32.5000	cell	189.3420	424.3115	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	139	C4P best	macd	31.5771	0.7733	cell	31.9538	7.3617	2.7814	cell	3	0	0	51.0000	36.5000	cell	189.3420	419.5450	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	140	C2 default	macd	49.6718	0.9631	cell	49.6377	7.3617	1.4460	cell	3	0	0	51.0000	29.5000	cell	189.3420	503.6935	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	141	C4 default	macd	46.7642	0.9695	cell	46.7836	7.3617	1.7139	cell	2	1	0	51.0000	33.0000	cell	189.3420	431.7280	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	142	C2P default	macd	50.0658	0.8532	cell	54.0008	7.3617	0.8331	cell	3	0	0	51.0000	28.0000	cell	189.3420	555.0220	cell	cell	agree
+c3	129	OFF + stop ihs=1;sg=30	143	C4P default	macd	44.2349	0.8376	cell	48.0803	7.3617	1.1013	cell	2	1	0	51.0000	30.5000	cell	189.3420	518.5080	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	111	OFF	off	111.0514	2.9922	cell	44.4708	8.7764	6.3938	cell	1	2	0	52.0000	52.5000	ref	160.4735	208.6720	cell	na	split
+c3	130	OFF + stop ihs=0.05;sg=60	136	C2 best	macd	30.7872	0.7541	cell	30.4559	8.7764	3.6615	cell	3	0	0	52.0000	37.5000	cell	160.4735	317.1340	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	137	C4 best	macd	30.1486	0.7698	cell	29.0798	8.7764	4.2079	cell	3	0	0	52.0000	42.0000	cell	160.4735	303.2160	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	138	C2P best	macd	43.5899	0.8234	cell	41.9955	8.7764	2.4818	cell	3	0	0	52.0000	32.5000	cell	160.4735	424.3115	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	139	C4P best	macd	43.3521	0.8680	cell	41.7255	8.7764	2.7814	cell	3	0	0	52.0000	36.5000	cell	160.4735	419.5450	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	140	C2 default	macd	65.7178	1.0924	cell	63.1475	8.7764	1.4460	cell	3	0	0	52.0000	29.5000	cell	160.4735	503.6935	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	141	C4 default	macd	62.9412	1.0999	cell	60.4069	8.7764	1.7139	cell	3	0	0	52.0000	33.0000	cell	160.4735	431.7280	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	142	C2P default	macd	57.6830	0.9493	cell	56.7042	8.7764	0.8331	cell	3	0	0	52.0000	28.0000	cell	160.4735	555.0220	cell	cell	agree
+c3	130	OFF + stop ihs=0.05;sg=60	143	C4P default	macd	52.2031	0.9351	cell	50.7180	8.7764	1.1013	cell	3	0	0	52.0000	30.5000	cell	160.4735	518.5080	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	111	OFF	off	115.7034	2.9947	cell	48.0364	8.9893	6.3938	cell	2	1	0	52.0000	52.5000	ref	159.2175	208.6720	cell	na	split
+c3	131	OFF + stop ihs=0.1;sg=60	136	C2 best	macd	31.9392	0.7530	cell	31.8551	8.9893	3.6615	cell	3	0	0	52.0000	37.5000	cell	159.2175	317.1340	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	137	C4 best	macd	31.0491	0.7703	cell	30.3316	8.9893	4.2079	cell	3	0	0	52.0000	42.0000	cell	159.2175	303.2160	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	138	C2P best	macd	44.6190	0.8241	cell	43.2541	8.9893	2.4818	cell	3	0	0	52.0000	32.5000	cell	159.2175	424.3115	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	139	C4P best	macd	44.4291	0.8688	cell	43.0506	8.9893	2.7814	cell	3	0	0	52.0000	36.5000	cell	159.2175	419.5450	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	140	C2 default	macd	67.1101	1.0934	cell	64.8230	8.9893	1.4460	cell	3	0	0	52.0000	29.5000	cell	159.2175	503.6935	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	141	C4 default	macd	64.3436	1.1008	cell	62.0939	8.9893	1.7139	cell	3	0	0	52.0000	33.0000	cell	159.2175	431.7280	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	142	C2P default	macd	58.7561	0.9502	cell	58.1730	8.9893	0.8331	cell	3	0	0	52.0000	28.0000	cell	159.2175	555.0220	cell	cell	agree
+c3	131	OFF + stop ihs=0.1;sg=60	143	C4P default	macd	53.3471	0.9360	cell	52.1369	8.9893	1.1013	cell	3	0	0	52.0000	30.5000	cell	159.2175	518.5080	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	111	OFF	off	90.6757	2.7514	cell	31.3797	7.9410	6.3938	cell	1	2	0	49.5000	52.5000	ref	173.6545	208.6720	cell	na	split
+c3	132	OFF + stop ihs=0.3;sg=60	136	C2 best	macd	27.9779	0.7110	cell	28.3069	7.9410	3.6615	cell	3	0	0	49.5000	37.5000	cell	173.6545	317.1340	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	137	C4 best	macd	28.0517	0.7443	cell	26.7516	7.9410	4.2079	cell	3	0	0	49.5000	42.0000	cell	173.6545	303.2160	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	138	C2P best	macd	38.6983	0.7621	cell	37.4830	7.9410	2.4818	cell	3	0	0	49.5000	32.5000	cell	173.6545	424.3115	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	139	C4P best	macd	38.3180	0.8049	cell	37.0951	7.9410	2.7814	cell	3	0	0	49.5000	36.5000	cell	173.6545	419.5450	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	140	C2 default	macd	58.8031	1.0062	cell	56.7216	7.9410	1.4460	cell	3	0	0	49.5000	29.5000	cell	173.6545	503.6935	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	141	C4 default	macd	55.9691	1.0129	cell	53.9267	7.9410	1.7139	cell	3	0	0	49.5000	33.0000	cell	173.6545	431.7280	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	142	C2P default	macd	54.3847	0.8853	cell	56.3569	7.9410	0.8331	cell	3	0	0	49.5000	28.0000	cell	173.6545	555.0220	cell	cell	agree
+c3	132	OFF + stop ihs=0.3;sg=60	143	C4P default	macd	48.4328	0.8701	cell	50.3776	7.9410	1.1013	cell	3	0	0	49.5000	30.5000	cell	173.6545	518.5080	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	111	OFF	off	87.2512	2.7277	cell	29.3365	7.8164	6.3938	cell	1	2	0	49.0000	52.5000	ref	176.9755	208.6720	cell	na	split
+c3	133	OFF + stop ihs=0.5;sg=60	136	C2 best	macd	27.0662	0.7047	cell	27.4946	7.8164	3.6615	cell	3	0	0	49.0000	37.5000	cell	176.9755	317.1340	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	137	C4 best	macd	27.1159	0.7378	cell	26.1323	7.8164	4.2079	cell	3	0	0	49.0000	42.0000	cell	176.9755	303.2160	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	138	C2P best	macd	37.7928	0.7559	cell	36.8972	7.8164	2.4818	cell	3	0	0	49.0000	32.5000	cell	176.9755	424.3115	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	139	C4P best	macd	37.3741	0.7984	cell	36.4878	7.8164	2.7814	cell	3	0	0	49.0000	36.5000	cell	176.9755	419.5450	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	140	C2 default	macd	57.5649	0.9976	cell	55.9090	7.8164	1.4460	cell	3	0	0	49.0000	29.5000	cell	176.9755	503.6935	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	141	C4 default	macd	54.7216	1.0043	cell	53.1076	7.8164	1.7139	cell	3	0	0	49.0000	33.0000	cell	176.9755	431.7280	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	142	C2P default	macd	52.2017	0.8786	cell	55.9268	7.8164	0.8331	cell	3	0	0	49.0000	28.0000	cell	176.9755	555.0220	cell	cell	agree
+c3	133	OFF + stop ihs=0.5;sg=60	143	C4P default	macd	46.3075	0.8634	cell	49.9604	7.8164	1.1013	cell	3	0	0	49.0000	30.5000	cell	176.9755	518.5080	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	111	OFF	off	86.3035	2.6849	cell	26.3296	7.7750	6.3938	cell	1	2	0	50.5000	52.5000	ref	180.8820	208.6720	cell	na	split
+c3	134	OFF + stop ihs=0.7;sg=60	136	C2 best	macd	26.6034	0.6854	cell	26.3537	7.7750	3.6615	cell	3	0	0	50.5000	37.5000	cell	180.8820	317.1340	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	137	C4 best	macd	26.8525	0.7184	cell	25.9171	7.7750	4.2079	cell	3	0	0	50.5000	42.0000	cell	180.8820	303.2160	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	138	C2P best	macd	37.5627	0.7432	cell	36.7154	7.7750	2.4818	cell	3	0	0	50.5000	32.5000	cell	180.8820	424.3115	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	139	C4P best	macd	37.1404	0.7847	cell	36.3048	7.7750	2.7814	cell	3	0	0	50.5000	36.5000	cell	180.8820	419.5450	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	140	C2 default	macd	57.2289	0.9817	cell	55.6377	7.7750	1.4460	cell	3	0	0	50.5000	29.5000	cell	180.8820	503.6935	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	141	C4 default	macd	54.3826	0.9882	cell	52.8337	7.7750	1.7139	cell	3	0	0	50.5000	33.0000	cell	180.8820	431.7280	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	142	C2P default	macd	51.5935	0.8627	cell	55.1562	7.7750	0.8331	cell	3	0	0	50.5000	28.0000	cell	180.8820	555.0220	cell	cell	agree
+c3	134	OFF + stop ihs=0.7;sg=60	143	C4P default	macd	45.8083	0.8481	cell	49.2060	7.7750	1.1013	cell	3	0	0	50.5000	30.5000	cell	180.8820	518.5080	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	111	OFF	off	74.3895	2.6063	cell	17.0347	7.3047	6.3938	cell	2	1	0	50.5000	52.5000	ref	175.2390	208.6720	cell	na	split
+c3	135	OFF + stop ihs=1;sg=60	136	C2 best	macd	23.6867	0.6653	cell	23.0566	7.3047	3.6615	cell	3	0	0	50.5000	37.5000	cell	175.2390	317.1340	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	137	C4 best	macd	23.6169	0.6976	cell	22.9142	7.3047	4.2079	cell	3	0	0	50.5000	42.0000	cell	175.2390	303.2160	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	138	C2P best	macd	34.3202	0.7218	cell	33.7037	7.3047	2.4818	cell	3	0	0	50.5000	32.5000	cell	175.2390	424.3115	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	139	C4P best	macd	33.7325	0.7623	cell	33.1389	7.3047	2.7814	cell	3	0	0	50.5000	36.5000	cell	175.2390	419.5450	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	140	C2 default	macd	52.8908	0.9531	cell	51.6104	7.3047	1.4460	cell	3	0	0	50.5000	29.5000	cell	175.2390	503.6935	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	141	C4 default	macd	50.0142	0.9594	cell	48.7783	7.3047	1.7139	cell	3	0	0	50.5000	33.0000	cell	175.2390	431.7280	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	142	C2P default	macd	48.0570	0.8384	cell	51.5772	7.3047	0.8331	cell	3	0	0	50.5000	28.0000	cell	175.2390	555.0220	cell	cell	agree
+c3	135	OFF + stop ihs=1;sg=60	143	C4P default	macd	42.2958	0.8240	cell	45.7456	7.3047	1.1013	cell	2	1	0	50.5000	30.5000	cell	175.2390	518.5080	cell	cell	agree
+c3	136	C2 best	111	OFF	off	-13.3549	3.8834	ref	-40.7518	3.6615	6.3938	ref	1	2	0	37.5000	52.5000	ref	317.1340	208.6720	ref	ref	agree
+c3	137	C4 best	111	OFF	off	0.4426	3.6978	cell	-33.4034	4.2079	6.3938	ref	1	2	0	42.0000	52.5000	ref	303.2160	208.6720	ref	ref	disagree
+c3	138	C2P best	111	OFF	off	-38.3433	3.7082	ref	-62.6874	2.4818	6.3938	ref	0	3	0	32.5000	52.5000	ref	424.3115	208.6720	ref	ref	agree
+c3	139	C4P best	111	OFF	off	-27.5367	3.5521	ref	-57.0237	2.7814	6.3938	ref	1	2	0	36.5000	52.5000	ref	419.5450	208.6720	ref	ref	agree
+c3	140	C2 default	111	OFF	off	-64.5867	2.8263	ref	-80.7077	1.4460	6.3938	ref	0	3	0	29.5000	52.5000	ref	503.6935	208.6720	ref	ref	agree
+c3	141	C4 default	111	OFF	off	-53.1727	2.7669	ref	-73.7074	1.7139	6.3938	ref	1	2	0	33.0000	52.5000	ref	431.7280	208.6720	ref	ref	agree
+c3	142	C2P default	111	OFF	off	-79.1867	3.1373	ref	-93.2701	0.8331	6.3938	ref	0	3	0	28.0000	52.5000	ref	555.0220	208.6720	ref	ref	agree
+c3	143	C4P default	111	OFF	off	-72.6764	3.1753	ref	-88.6627	1.1013	6.3938	ref	1	2	0	30.5000	52.5000	ref	518.5080	208.6720	ref	ref	agree
+c3	144	C2P best + stop ihs=0.1;sg=5	111	OFF	off	-56.0604	3.3242	ref	-76.6961	1.6875	6.3938	ref	0	3	0	30.5000	52.5000	ref	509.1700	208.6720	ref	ref	agree
+c3	144	C2P best + stop ihs=0.1;sg=5	138	C2P best	twin	-1.4384	0.9640	ref	-2.0095	1.6875	2.4818	ref	1	2	0	30.5000	32.5000	ref	509.1700	424.3115	ref	ref	agree
+c3	144	C2P best + stop ihs=0.1;sg=5	113	OFF + stop ihs=0.1;sg=5	off_stop	-31.5279	1.0382	ref	-29.5431	1.6875	5.9335	ref	0	3	0	30.5000	42.5000	ref	509.1700	267.1010	ref	ref	agree
+c3	144	C2P best + stop ihs=0.1;sg=5	119	OFF + stop ihs=0.1;sg=10	s_star	-35.5529	1.0848	ref	-34.2481	1.6875	6.7300	ref	0	3	0	30.5000	47.5000	ref	509.1700	241.8215	ref	ref	agree
+c3	145	C2P best + stop ihs=0.3;sg=5	111	OFF	off	-49.3803	3.5363	ref	-72.1753	1.9488	6.3938	ref	1	2	0	33.5000	52.5000	ref	478.3855	208.6720	ref	ref	agree
+c3	145	C2P best + stop ihs=0.3;sg=5	138	C2P best	twin	-0.1239	0.9800	ref	-0.7709	1.9488	2.4818	ref	1	2	0	33.5000	32.5000	cell	478.3855	424.3115	ref	na	split
+c3	145	C2P best + stop ihs=0.3;sg=5	114	OFF + stop ihs=0.3;sg=5	off_stop	-27.0627	1.1136	ref	-25.0407	1.9488	5.6379	ref	0	3	0	33.5000	41.5000	ref	478.3855	294.5825	ref	ref	agree
+c3	145	C2P best + stop ihs=0.3;sg=5	119	OFF + stop ihs=0.1;sg=10	s_star	-33.8819	1.1515	ref	-32.7259	1.9488	6.7300	ref	0	3	0	33.5000	47.5000	ref	478.3855	241.8215	ref	ref	agree
+c3	146	C4P best + stop ihs=0.1;sg=5	111	OFF	off	-39.4862	3.4472	ref	-64.1278	2.3878	6.3938	ref	1	2	0	36.5000	52.5000	ref	429.7835	208.6720	ref	ref	agree
+c3	146	C4P best + stop ihs=0.1;sg=5	139	C4P best	twin	-1.3880	0.9706	ref	-1.9586	2.3878	2.7814	ref	1	2	0	36.5000	36.5000	tie	429.7835	419.5450	ref	ref	agree
+c3	146	C4P best + stop ihs=0.1;sg=5	113	OFF + stop ihs=0.1;sg=5	off_stop	-27.4993	1.0833	ref	-25.7782	2.3878	5.9335	ref	0	3	0	36.5000	42.5000	ref	429.7835	267.1010	ref	ref	agree
+c3	146	C4P best + stop ihs=0.1;sg=5	119	OFF + stop ihs=0.1;sg=10	s_star	-29.5394	1.0880	ref	-28.2961	2.3878	6.7300	ref	0	3	0	36.5000	47.5000	ref	429.7835	241.8215	ref	ref	agree
+c3	147	C4P best + stop ihs=0.3;sg=5	111	OFF	off	-32.5783	3.4967	ref	-59.2946	2.6653	6.3938	ref	1	2	0	38.0000	52.5000	ref	429.7830	208.6720	ref	ref	agree
+c3	147	C4P best + stop ihs=0.3;sg=5	139	C4P best	twin	-0.1365	0.9845	ref	-0.7832	2.6653	2.7814	ref	1	2	0	38.0000	36.5000	cell	429.7830	419.5450	ref	na	split
+c3	147	C4P best + stop ihs=0.3;sg=5	114	OFF + stop ihs=0.3;sg=5	off_stop	-22.2126	1.1929	ref	-20.0512	2.6653	5.6379	ref	0	3	0	38.0000	41.5000	ref	429.7830	294.5825	ref	ref	agree
+c3	147	C4P best + stop ihs=0.3;sg=5	119	OFF + stop ihs=0.1;sg=10	s_star	-28.6391	1.1011	ref	-27.4269	2.6653	6.7300	ref	0	3	0	38.0000	47.5000	ref	429.7830	241.8215	ref	ref	agree
