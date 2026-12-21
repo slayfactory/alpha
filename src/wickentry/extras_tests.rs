@@ -419,11 +419,15 @@ fn the_stop_window_keys_parse_and_print_back() {
         "{}",
         base_name(&l)
     );
-    let (core, tail) = base_name(&l)
-        .split_once(';')
-        .map(|(a, b)| (a.to_string(), b.to_string()))
-        .unwrap();
-    assert_eq!(parse_base(&format!("{core};{tail}")).unwrap(), l);
+    // the name's extras tail (after the cell name) parses back to the same base
+    let plain_core = plain.split_once(';').unwrap().0;
+    let name = base_name(&l);
+    let tail_back = name.split_once(';').unwrap().1;
+    assert_eq!(
+        parse_base(&format!("{plain_core};{tail_back}")).unwrap(),
+        l,
+        "{name}"
+    );
     // the window needs the stop distance; the flag is 0 or 1
     assert!(parse_base(&format!("{plain};sp=0")).is_err());
     assert!(parse_base(&format!("{plain};sp=1")).is_ok());
