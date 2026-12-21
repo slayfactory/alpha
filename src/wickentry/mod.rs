@@ -59,6 +59,8 @@ mod macd_ref;
 #[cfg(test)]
 mod macd_shared_tests;
 #[cfg(test)]
+mod macd_state_tests;
+#[cfg(test)]
 mod macd_tests;
 #[cfg(test)]
 mod macd_two_tests;

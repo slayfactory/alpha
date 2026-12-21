@@ -901,6 +901,7 @@ mod tests {
             smax: &x.smax,
             cands: None,
             fill: None,
+            flow: None,
         }
     }
 

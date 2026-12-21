@@ -243,6 +243,7 @@ fn scan_of<'a>(x: &'a Fx, fill: Option<FillView<'a>>) -> Scan<'a> {
         smax: &x.smax,
         cands: None,
         fill,
+        flow: None,
     }
 }
 

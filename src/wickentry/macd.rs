@@ -22,6 +22,15 @@
 //!   The first set F (`mf` / `ms` / `mg`) finds the middle, P's arming cross; from the next bar on only the second set S is read, whatever its colour: the first bar of S lower than the bar before it fires (`zx=1`: S must turn
 //!   to the position's favour and fires when it is back at zero, rule T read from the middle). With S = F and `zx=0` it is rule P bit for bit. The labels of the run after the exit are S's.
 //!
+//! State exit keys (TK-1125, owner «таймер мне совсем не нравится. лучше макди покрути или еще какие такие идеи индикаторные, или какую нибудь синтетику сам умную придумай …», В-363 «запрещено пользоваться пересидкой как взломом системы»; all off by default, rule `mr=P` on closed bars):
+//! * `pn=N`: rule P fires on the N-th weaker bar in a row (the first is P's own break, from a bar in the position's favour; each next one is lower than the one before; any other bar resets). `pn=1` is rule P.
+//! * `mq=f`: the first set reads the flow MACD: the same histogram over the cumulative signed taker $ (buy +, sell -) instead of the price (periods `mf` / `ms` / `mg`, owner's test 16 / 64 / 32); `zq=f`: the second set reads it.
+//! * `hs=1`, state handover: at the first set's break (the `pn`-th weaker bar) the open POSITION is read at the bar close: every lot of the side filled by then and not yet left, the mean of their results if all left now,
+//!   maker fee in, taker fee and `HS_TICKS` ticks out. At or below zero: leave, exactly as rule P. Above zero: hand over to the second exit, one of: the second set (`zf` / `zs` / `zg`: the first bar, from the break bar on,
+//!   where it has `zn` weaker bars in a row (counted from the entry on; `zn=1` = lower than the bar before, any colour), or with `zx=1` is back at zero after the position's favour), or `hh=<ms>`, a fixed extra hold (control only). The stop and the end of the tape stay.
+//!   A new ladder fill after the handover is a new lot with its own scan from its first set, as after any fill today (it restarts the stop's grace window, `sp`); the lots already handed over keep the second exit. A fill that
+//!   arrives BEFORE an open lot's break changes the average that break reads, so the engine walks that lot again (`engine.rs`): the decision uses the lots filled up to the break and nothing later.
+//!
 //! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) w + off`, the order reaches the book `lat` ms later
 //! and fills as a taker at the first print at or after `E + lat` (the print's price, the taker fee). Nothing at or after `E` goes into the bar: the bar is built from the prints before `E`; the first print of a later bar proves it over, and the fill is never earlier than that print.
 //! The tape of the window holds no aggressor side, so a print of either side fills the exit (the record asks for the order's side: not modelled).
@@ -54,6 +63,8 @@ pub const HOW_MACD: u8 = 30;
 pub const HOW_TIMER: u8 = 31;
 pub const HOW_LOW: u8 = 32;
 pub const HOW_TGT: u8 = 33;
+/// The ticks of slippage the state at the break is charged (`hs`).
+const HS_TICKS: f64 = 2.0;
 const HOW_END: u8 = 3;
 /// A strategy exit of the signal family (it re-arms the rung like a take does).
 #[must_use]
@@ -74,6 +85,8 @@ pub const KIND_TIMER: u8 = 3;
 pub const KIND_LOW: u8 = 4;
 pub const KIND_TGT: u8 = 5;
 pub const KIND_T: u8 = 6;
+/// `Shape::kind` of an exit by the second rule after the state handover (`hs`); an exit at the break itself stays `RULE_P`.
+pub const KIND_HAND: u8 = 9;
 /// The first pullback of the capture measure lasts at most this long after the fill, ms.
 const PULLBACK_MS: i64 = 60_000;
 
@@ -137,6 +150,16 @@ pub struct MacdCfg {
     pub second: Option<SecondSet>,
     /// `rn`: a rung is re-armed only on a new impulse, i.e. after a print at or through the live centre that follows the exit (В-361; the definition is ours); false = at the print after the exit (the stored engines)
     pub renew: bool,
+    /// `hs`: the state handover at the first set's break
+    pub handover: bool,
+    /// `pn` / `zn`: the weaker bars in a row the first / the second set's rule needs (1 = rule P)
+    pub count: u32,
+    pub count2: u32,
+    /// `mq` / `zq`: the first / the second set reads the flow (cumulative signed taker $) instead of the price
+    pub flow: bool,
+    pub flow2: bool,
+    /// `hh`: the fixed extra hold after the break of a position in plus, ms (-1 = none; control only)
+    pub hold_ms: i64,
     /// the stop with a grace window (TK-1125 combos): derived from the Extras keys `ihs` / `sr` / `sg` (never printed from here); `StopCfg::OFF` = run K's own stop or none
     pub stop: StopCfg,
 }
@@ -161,12 +184,30 @@ impl MacdCfg {
         intrabar: false,
         second: None,
         renew: false,
+        handover: false,
+        count: 1,
+        count2: 1,
+        flow: false,
+        flow2: false,
+        hold_ms: -1,
         stop: StopCfg::OFF,
     };
 
     #[must_use]
     pub fn on(&self) -> bool {
         self.mode != MacdMode::Off
+    }
+
+    /// The exit is one of the state exit keys (`hs`, `pn`, `mq`): the scan of `keyed` instead of the stored rules.
+    #[must_use]
+    pub fn keyed(&self) -> bool {
+        self.handover || self.count > 1 || self.flow
+    }
+
+    /// The cell reads the prints' $ and aggressor side.
+    #[must_use]
+    pub fn needs_flow(&self) -> bool {
+        self.flow || self.flow2
     }
 
     /// The warm-up, bars (only the MACD reads the tape before the fill's bar).
@@ -338,7 +379,7 @@ struct Series {
 
 impl Series {
     fn new(t: &[i64], p: &[f64], key: &SeriesKey, from: i64) -> Option<Series> {
-        let (k0, fast, slow, sig, w, off) = *key;
+        let (k0, fast, slow, sig, w, off, _) = *key;
         let cur = bar_of(*t.get(k0)?, off, w);
         Some(Series {
             st: MacdState::new(fast, slow, sig),
@@ -409,8 +450,8 @@ impl Series {
     }
 }
 
-/// `(first warm-up print, fast, slow, signal, bar ms, offset ms)`.
-type SeriesKey = (usize, u32, u32, u32, i64, i64);
+/// `(first warm-up print, fast, slow, signal, bar ms, offset ms, the series is the flow's)`.
+type SeriesKey = (usize, u32, u32, u32, i64, i64, bool);
 
 /// The series of one window's tape, shared by every lot and cell walked over it (`engine::WalkMemo` holds it).
 #[derive(Default)]
@@ -418,11 +459,26 @@ pub struct MacdMemo {
     /// the tape the series were read from
     id: Option<(usize, usize, usize, usize)>,
     map: HashMap<SeriesKey, Series, BuildHasherDefault<FxHasher>>,
+    /// the cumulative signed taker $ over the tape (the close of the flow series), and the $ array it was summed from
+    cum: Vec<f64>,
+    cum_id: Option<(usize, usize, usize)>,
 }
 
 impl MacdMemo {
     /// The series of `key` out of the memo, keeping its bars from `from` on (read anew when it kept fewer); `put` gives it back.
     fn take(&mut self, t: &[i64], p: &[f64], key: SeriesKey, from: i64) -> Option<Series> {
+        self.take_of(t, p, p, key, from)
+    }
+
+    /// `take` of a series over `x` (the price or the flow) on the tape `(t, p)`, which names the memo's content.
+    fn take_of(
+        &mut self,
+        t: &[i64],
+        p: &[f64],
+        x: &[f64],
+        key: SeriesKey,
+        from: i64,
+    ) -> Option<Series> {
         let id = (t.as_ptr().addr(), t.len(), p.as_ptr().addr(), p.len());
         if self.id != Some(id) {
             self.map.clear();
@@ -430,12 +486,30 @@ impl MacdMemo {
         }
         match self.map.remove(&key) {
             Some(s) if s.from <= from => Some(s),
-            _ => Series::new(t, p, &key, from),
+            _ => Series::new(t, x, &key, from),
         }
     }
 
     fn put(&mut self, key: SeriesKey, s: Series) {
         self.map.insert(key, s);
+    }
+
+    /// The cumulative signed taker $ after every print (a buyer's print +, a seller's print -), out of the memo; `cum` gets it back. The MACD of it does not depend on where the sum starts.
+    fn take_cum(&mut self, v: &[f64], bm: &[bool]) -> Vec<f64> {
+        let id = (v.as_ptr().addr(), v.len(), bm.as_ptr().addr());
+        let mut cum = std::mem::take(&mut self.cum);
+        if self.cum_id != Some(id) || cum.len() != v.len() {
+            self.cum_id = Some(id);
+            // the flow series of the previous tape are gone with it
+            self.map.retain(|k, _| !k.6);
+            cum.clear();
+            let mut sum = 0.0;
+            cum.extend(v.iter().zip(bm).map(|(&usd, &sell)| {
+                sum += if sell { -usd } else { usd };
+                sum
+            }));
+        }
+        cum
     }
 }
 
@@ -736,6 +810,9 @@ pub struct Shape {
     /// waits for a NEW cross), NaN when unknown; `p_nrun` (P exits only) the bars of the favourable run before the break, the arming bar included (1 = P fired on the 2nd bar: a one-bar «trend»)
     pub p_entry_fav: f64,
     pub p_nrun: f64,
+    /// `hs`: the end of the first set's break bar, ms (0 = none reached), and the position's result read there, bps (above zero = handed over); their columns `COLS_STATE` are printed only in a pass with an `hs` cell
+    pub hs_t: i64,
+    pub hs_net: f64,
 }
 
 impl Shape {
@@ -766,10 +843,25 @@ impl Shape {
         brk_x_silent: f64::NAN,
         p_entry_fav: f64::NAN,
         p_nrun: f64::NAN,
+        hs_t: 0,
+        hs_net: f64::NAN,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
     pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\tmx_brk_bars\tmx_brk_s\tmx_brk_silent\tmx_brk_x_silent\tmx_p_entry_fav\tmx_p_nrun";
+
+    /// The columns after `COLS` in a pass with an `hs` cell, in the order of `tsv_state`.
+    pub const COLS_STATE: &'static str = "mx_hs_t_ms\tmx_hs_net_bps";
+
+    /// The state at the break as two more tab-separated fields (the first one's tab included).
+    pub fn tsv_state(&self, out: &mut String) {
+        use std::fmt::Write as _;
+        if self.hs_t == 0 {
+            out.push_str("\t\t");
+        } else {
+            let _ = write!(out, "\t{}\t{}", self.hs_t, self.hs_net);
+        }
+    }
 
     /// The shape as tab-separated fields (an unknown number is an empty field).
     pub fn tsv(&self, out: &mut String) {
@@ -923,6 +1015,14 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     macd_exit_memo(pos, cfg, walked, None)
 }
 
+/// What the state exit keys read beside the position: the prints' $ and aggressor (`mq` / `zq`) and the other open lots of the position (`hs`).
+#[derive(Clone, Copy, Default)]
+pub struct ExitCtx<'a> {
+    pub flow: Option<(&'a [f64], &'a [bool])>,
+    /// at time T: the sum of `1 / entry price` and the count of the OTHER lots of the side filled by T and still open after it
+    pub book: Option<&'a dyn Fn(i64) -> (f64, u32)>,
+}
+
 /// `macd_exit` with the histograms of the closed-bar MACD read from the window's shared series (`MacdMemo`): the same exit and shape bit for bit. The forming-bar reading (`mi`) and the baselines read the tape as before.
 #[must_use]
 pub fn macd_exit_memo(
@@ -930,6 +1030,145 @@ pub fn macd_exit_memo(
     cfg: &MacdCfg,
     walked: Option<Exit>,
     memo: Option<&mut MacdMemo>,
+) -> Option<(Exit, Shape)> {
+    macd_exit_ctx(pos, cfg, walked, memo, &ExitCtx::default())
+}
+
+/// The bars of the state exit keys for one lot, on the shared series: the first set (price or flow) finds the break, the state is read there, the second exit is taken from the break bar on. Returns the state `(break time, net bps)`
+/// (0, NaN: no break reached, or `hs` off). `None`: a flow key without the flow arrays. `act(print, decision time, kind)` sends the exit order.
+#[allow(clippy::too_many_arguments)]
+fn keyed(
+    sc: &mut Scanner,
+    pos: &PosIn,
+    cfg: &MacdCfg,
+    ctx: &ExitCtx,
+    memo: &mut MacdMemo,
+    k0: usize,
+    k_end: usize,
+    act: &mut impl FnMut(usize, i64, u8),
+) -> Option<(i64, f64)> {
+    let &PosIn {
+        t,
+        p,
+        entry_p,
+        sd,
+        tick,
+        ..
+    } = pos;
+    let cum = if cfg.needs_flow() {
+        let (v, bm) = ctx.flow?;
+        memo.take_cum(v, bm)
+    } else {
+        Vec::new()
+    };
+    let x1: &[f64] = if cfg.flow { &cum } else { p };
+    let x2: &[f64] = if cfg.flow2 { &cum } else { p };
+    let grid = (cfg.off_ms, cfg.bar_ms);
+    let b0 = sc.b0;
+    // the two bars before the fill's bar are the oldest a rule reads
+    let from = b0 - 2;
+    let key = |f: u32, s: u32, g: u32, flow: bool| -> SeriesKey {
+        (k0, f, s, g, cfg.bar_ms, cfg.off_ms, flow)
+    };
+    let key1 = key(cfg.fast, cfg.slow, cfg.sig, cfg.flow);
+    let key2 = cfg.second.map(|z| key(z.fast, z.slow, z.sig, cfg.flow2));
+    let mut f = memo.take_of(t, p, x1, key1, from)?;
+    let mut s = key2.and_then(|k| memo.take_of(t, p, x2, k, from));
+    let first = bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms);
+    if first < b0 {
+        if let Some((h, _, _)) = f.bar(t, x1, grid, b0 - 1, k_end) {
+            sc.prev_h = h;
+            sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
+        }
+        if let Some(s) = s.as_mut() {
+            if let Some((h, _, _)) = s.bar(t, x2, grid, b0 - 1, k_end) {
+                let before = s.bar(t, x2, grid, b0 - 2, k_end).map_or(f64::NAN, |x| x.0);
+                sc.h2 = (h, before);
+            }
+        }
+    }
+    let mut state = (0i64, f64::NAN);
+    // the weaker bars in a row of the first and of the second set, and whether the lot was handed over
+    let (mut run1, mut run2, mut handed) = (0u32, 0u32, false);
+    let mut gb = b0;
+    while let Some((h, kc, silent)) = f.bar(t, x1, grid, gb, k_end) {
+        let h2 = s
+            .as_mut()
+            .and_then(|s| s.bar(t, x2, grid, gb, k_end))
+            .map(|x| x.0);
+        let (h, prev) = sc.take(gb, h, h2, silent);
+        sc.bar_silent = silent;
+        // the price close of the bar (the print before the one that completed it), whatever series the rule reads
+        let close = p.get(kc.wrapping_sub(1)).copied().unwrap_or(f64::NAN);
+        let e = bar_end(gb, cfg.off_ms, cfg.bar_ms);
+        // the second exit's condition on this bar, kept from the entry on
+        let second = cfg.second.is_some_and(|z| {
+            let (u, up) = (sd * sc.h2.0, sd * sc.h2.1);
+            run2 = if u < up { run2 + 1 } else { 0 };
+            if !z.zero {
+                return run2 >= cfg.count2;
+            }
+            if !sc.p_arm || gb <= sc.arm_gb {
+                return false;
+            }
+            let back = sc.z_fav && u <= 0.0;
+            sc.z_fav |= u > 0.0;
+            back
+        });
+        if !handed && gb >= sc.first {
+            let (u, up) = (sd * h, sd * prev);
+            run1 = if u < up && (run1 > 0 || (sc.p_arm && up > 0.0)) {
+                run1 + 1
+            } else {
+                0
+            };
+            if run1 >= cfg.count {
+                sc.sig_close = close;
+                sc.nrun = f64_from_i64(gb - sc.arm_gb);
+                if !cfg.handover {
+                    act(kc, e, RULE_P);
+                    break;
+                }
+                let (sum, n) = ctx.book.map_or((0.0, 0), |b| b(e));
+                let out = close - sd * HS_TICKS * tick;
+                let mean_inv = (sum + 1.0 / entry_p) / f64::from(n + 1);
+                let net = sd * (out * mean_inv - 1.0) * 1e4 - MK - TK;
+                state = (e, net);
+                if net.is_nan() || net <= 0.0 {
+                    act(kc, e, RULE_P);
+                    break;
+                }
+                if cfg.hold_ms >= 0 {
+                    act(kc, e + cfg.hold_ms, KIND_HAND);
+                    break;
+                }
+                handed = true;
+            }
+        }
+        if handed && second {
+            act(kc, e, KIND_HAND);
+            break;
+        }
+        gb += 1;
+    }
+    memo.put(key1, f);
+    if let (Some(k), Some(s)) = (key2, s) {
+        memo.put(k, s);
+    }
+    if cfg.needs_flow() {
+        memo.cum = cum;
+    }
+    Some(state)
+}
+
+/// `macd_exit_memo` with what the state exit keys read (`ExitCtx`).
+#[must_use]
+pub fn macd_exit_ctx(
+    pos: &PosIn,
+    cfg: &MacdCfg,
+    walked: Option<Exit>,
+    memo: Option<&mut MacdMemo>,
+    ctx: &ExitCtx,
 ) -> Option<(Exit, Shape)> {
     let PosIn {
         t,
@@ -973,8 +1212,11 @@ pub fn macd_exit_memo(
     // the shared series of this lot (the first set's and the second's), given back to the memo at the end
     let mut shared: Option<(Series, Option<Series>)> = None;
     let mut memo = memo.filter(|_| cfg.kind == ExitKind::Macd && !cfg.intrabar);
+    // the state at the first set's break (`hs`)
+    let mut state = (0i64, f64::NAN);
     let k0 = warm_start(t, b0, cfg).min(ie);
-    let key = |f: u32, s: u32, g: u32| -> SeriesKey { (k0, f, s, g, cfg.bar_ms, cfg.off_ms) };
+    let key =
+        |f: u32, s: u32, g: u32| -> SeriesKey { (k0, f, s, g, cfg.bar_ms, cfg.off_ms, false) };
     let key1 = key(cfg.fast, cfg.slow, cfg.sig);
     let key2 = cfg.second.map(|z| key(z.fast, z.slow, z.sig));
     if cfg.kind == ExitKind::Target {
@@ -1008,7 +1250,11 @@ pub fn macd_exit_memo(
                 hit = Some((m, px, false, e, kind, how));
             }
         };
-        if let Some(m) = memo.as_deref_mut() {
+        if cfg.keyed() && cfg.kind == ExitKind::Macd {
+            let mut own = MacdMemo::default();
+            let m = memo.as_deref_mut().unwrap_or(&mut own);
+            state = keyed(&mut sc, pos, cfg, ctx, m, k0, k_end, &mut act)?;
+        } else if let Some(m) = memo.as_deref_mut() {
             // the two bars before the fill's bar are the oldest a rule reads
             let from = b0 - 2;
             let mut f = m.take(t, p, key1, from)?;
@@ -1129,6 +1375,7 @@ pub fn macd_exit_memo(
         k_pb,
     };
     let mut shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
+    (shape.hs_t, shape.hs_net) = state;
     if kind == RULE_P && fired.is_some() {
         shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
         shape.p_nrun = sc.nrun;
@@ -1234,6 +1481,8 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         brk_x_silent: f64::NAN,
         p_entry_fav: sc.entry_fav,
         p_nrun: f64::NAN,
+        hs_t: 0,
+        hs_net: f64::NAN,
     }
 }
 
