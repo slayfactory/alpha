@@ -28,6 +28,7 @@ pub mod risk;
 pub mod sobol;
 pub mod stageclock;
 pub mod stages;
+pub mod two_set_tables;
 pub mod volcut;
 pub mod volcut_reduce;
 pub mod volcut_tables;
@@ -54,6 +55,8 @@ mod pool_tests;
 mod risk_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod two_set_tables_tests;
 #[cfg(test)]
 mod volcut_reduce_tests;
 #[cfg(test)]
