@@ -82,6 +82,23 @@ impl CoinTape {
 
     /// `slice2(a, b, need_a)`: the prints with `a <= t < b` over every day the span touches.
     pub fn slice(&mut self, a: i64, b: i64, need_a: i64) -> Slice {
+        self.slice_inner(a, b, need_a, None)
+    }
+
+    /// `slice` and the notional of every print (`price x quantity`, $) beside it, for the liquidity labels (В-352): the slice itself is the one of `slice`, bit for bit.
+    pub fn slice_usd(&mut self, a: i64, b: i64, need_a: i64) -> (Slice, Vec<f64>) {
+        let mut v = Vec::new();
+        let s = self.slice_inner(a, b, need_a, Some(&mut v));
+        (s, v)
+    }
+
+    fn slice_inner(
+        &mut self,
+        a: i64,
+        b: i64,
+        need_a: i64,
+        mut usd: Option<&mut Vec<f64>>,
+    ) -> Slice {
         let mut t = Vec::new();
         let mut pe8 = Vec::new();
         let mut ok = true;
@@ -99,6 +116,9 @@ impl CoinTape {
                     let j = x.t.partition_point(|&v| v < b);
                     t.extend_from_slice(x.t.get(i..j).unwrap_or(&[]));
                     pe8.extend_from_slice(x.p.get(i..j).unwrap_or(&[]));
+                    if let Some(u) = usd.as_deref_mut() {
+                        u.extend_from_slice(x.v.get(i..j).unwrap_or(&[]));
+                    }
                 }
             }
         }
@@ -111,6 +131,43 @@ impl CoinTape {
         }
         Slice { t, pe8, ok }
     }
+
+    /// The traded notional ($, the sum of `price x quantity`) of the prints with `a <= t < b` over every day the span touches, without keeping the prints, and whether every day of the span from `need_a` on was readable
+    /// (the rule of `slice`; no day at all is `false`). An empty span (`b <= a`) is `(0, true)`. The liquidity labels' hold window can span days (В-352).
+    pub fn usd(&mut self, a: i64, b: i64, need_a: i64) -> (f64, bool) {
+        if b <= a {
+            return (0.0, true);
+        }
+        let mut sum = 0.0;
+        let mut ok = true;
+        let mut any = false;
+        for d in a.div_euclid(DAY_MS)..=(b - 1).div_euclid(DAY_MS) {
+            match self.day(d) {
+                None => {
+                    if d * DAY_MS + DAY_MS > need_a {
+                        ok = false;
+                    }
+                }
+                Some(x) => {
+                    any = true;
+                    sum += sum_usd(&x.t, &x.v, a, b);
+                }
+            }
+        }
+        (sum, ok && any)
+    }
+
+    /// The tick of the coin on epoch day `d` (`tick_of` of the day's prints, the engine's definition), `None` for a day that is missing or unreadable.
+    pub fn day_tick(&mut self, d: i64) -> Option<f64> {
+        self.day(d).map(|x| tick_of(&x.p))
+    }
+}
+
+/// The sum of `v` over the prints with `a <= t < b` (`t` sorted, `v` aligned with it).
+pub fn sum_usd(t: &[i64], v: &[f64], a: i64, b: i64) -> f64 {
+    let i = t.partition_point(|&x| x < a);
+    let j = t.partition_point(|&x| x < b);
+    v.get(i..j).map_or(0.0, |s| s.iter().sum())
 }
 
 fn gcd(a: i64, b: i64) -> i64 {

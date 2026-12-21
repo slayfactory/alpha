@@ -7,9 +7,10 @@
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
 use alpha::wickentry::gridrun::run_grid;
+use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    driver, generate, ladder, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -113,6 +114,9 @@ enum RetuneCmd {
         /// with `--marks`: also write `fills.tsv` and `positions-all.tsv` — every lot as the engine walked it and every position with its margin label (the pages that draw the book's trades read them)
         #[arg(long)]
         dump_fills: bool,
+        /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
+        #[arg(long)]
+        no_overlays: bool,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -273,8 +277,55 @@ enum RetuneCmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// TK-1125 MACD exit, stage B: the tables of one host (`cells-<host>.tsv`, `levels-<host>.tsv`, `gates-<host>.txt`) from its four passes `<dir>/<host>-p<phase>/`
+    MacdTables {
+        #[arg(long)]
+        host: String,
+        #[arg(long)]
+        dir: PathBuf,
+        /// run J's `book.tsv` that the OFF row must equal, and the cell id of the host's book in it (0 H-J, 32 H-H)
+        #[arg(long)]
+        ref_book: Option<PathBuf>,
+        #[arg(long)]
+        ref_cell: Option<u32>,
+        /// S of the OFF row as run J scored it
+        #[arg(long)]
+        ref_s: Option<f64>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+    },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
+    /// TK-1125 liquidity labels (В-352): turnover and raggedness of the coin's prints around every lot of a `--dump-fills` layer (`lots-turnover.tsv`, `coins.tsv`, `curve.tsv`, `realism.tsv`, `tables.md`); labels only, nothing is removed
+    Liquidity {
+        /// the `fills.tsv` of `retune run --dump-fills`
+        #[arg(long)]
+        fills: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// the tick store (default: the research store)
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// the turnover bars in $ (the bars of the other measures are fixed in `liquidity::MEAS`)
+        #[arg(long, value_delimiter = ',', default_value = "1000,2000,5000,10000")]
+        bars: Vec<f64>,
+        /// our lot's notional in $
+        #[arg(long, default_value_t = 500.0)]
+        lot_usd: f64,
+        /// the coin of the owner's example
+        #[arg(long, default_value = "LYNUSDT")]
+        focus: String,
+        /// the column the coins are ranked by (median over the coin's lots)
+        #[arg(long, default_value = "to_5m")]
+        rank_col: String,
+        /// a coin enters the ranking with at least this many lots
+        #[arg(long, default_value_t = 5)]
+        min_lots: usize,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 #[derive(Subcommand)]
@@ -412,6 +463,7 @@ fn main() -> Result<()> {
                 marks,
                 timeout_s,
                 dump_fills,
+                no_overlays,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -428,6 +480,7 @@ fn main() -> Result<()> {
                 marks,
                 timeout_s,
                 dump_fills,
+                no_overlays,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {
@@ -536,6 +589,51 @@ fn main() -> Result<()> {
                 speed_in,
                 out,
             }),
+            RetuneCmd::MacdTables {
+                host,
+                dir,
+                ref_book,
+                ref_cell,
+                ref_s,
+                out,
+                d0,
+            } => macd_tables::cmd_macd_tables(&macd_tables::MacdTablesArgs {
+                host,
+                dir,
+                ref_book,
+                ref_cell,
+                ref_s,
+                out,
+                d0,
+            }),
+            RetuneCmd::Liquidity {
+                fills,
+                out,
+                root,
+                bars,
+                lot_usd,
+                focus,
+                rank_col,
+                min_lots,
+                threads,
+            } => {
+                let s = liquidity::run(&liquidity::Args {
+                    fills,
+                    root: root.unwrap_or_else(default_root),
+                    out,
+                    bars,
+                    lot_usd,
+                    focus,
+                    rank_col,
+                    min_lots,
+                    threads,
+                })?;
+                eprintln!(
+                    "liquidity: {} lots, {} coins, {} lots with an unread look-back, the median notional of a lot {:.2} $, {} focus lots",
+                    s.lots, s.coins, s.unread, s.notional_median, s.focus_lots
+                );
+                Ok(())
+            }
         },
         Cmd::Run {
             ctx,

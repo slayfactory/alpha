@@ -1,0 +1,72 @@
+== H-J-p0
+timer m1 curve (k: mean hold s -> $ on common lots): 0:0.2->1081 1:0.4->2257 2:0.7->2409 3:0.9->2195 4:1.2->1677 6:1.7->2154 8:2.2->1911 10:2.7->2831 20:5.2->2945 40:10.2->5490 120:30.2->6614 240:60.0->8699
+MACD cells above the timer curve of their mode at the same mean hold: 185 of 352; median residual 29
+above by rule,intrabar: G/i0:22/56 G/i1:4/56 GT/i0:0/2 GT/i1:0/2 R/i0:45/56 R/i1:56/56 RG/i0:0/2 RG/i1:2/2 RGT/i0:0/2 RGT/i1:2/2 RT/i0:2/2 RT/i1:2/2 T/i0:9/56 T/i1:41/56
+  resid +992 id 158 R m1 i1 3/39/15 hold 2.1s cell $2922 timer-at-hold $1930 OFF $15145 pre=0
+  resid +982 id 134 R m1 i1 3/26/21 hold 2.2s cell $2907 timer-at-hold $1925 OFF $15145 pre=0
+  resid +940 id 86 R m1 i1 2/52/15 hold 2.1s cell $2884 timer-at-hold $1944 OFF $15145 pre=0
+  resid +929 id 160 R m2 i1 3/39/15 hold 2.0s cell $3080 timer-at-hold $2151 OFF $15280 pre=0
+  resid +929 id 254 R m1 i1 6/39/9 hold 2.1s cell $2859 timer-at-hold $1930 OFF $15145 pre=0
+  resid +919 id 4 R m2 i1 2/26/9 hold 1.2s cell $2841 timer-at-hold $1922 OFF $15280 pre=0
+  resid -2042 id 311 T m2 i0 6/52/15 hold 10.0s cell $4424 timer-at-hold $6466 OFF $15280 pre=0
+  resid -2600 id 215 T m2 i0 3/52/21 hold 9.2s cell $3799 timer-at-hold $6399 OFF $15280 pre=0
+  pre-named resid +725 id 50 R m1 i1 2/39/15 hold 1.9s cell $2763 timer $2037
+  pre-named resid +468 id 49 R m1 i0 2/39/15 hold 2.4s cell $2692 timer $2224
+  pre-named resid -134 id 53 G m1 i0 2/39/15 hold 0.6s cell $2258 timer $2392
+  pre-named resid -226 id 58 T m1 i1 2/39/15 hold 3.1s cell $2624 timer $2850
+  pre-named resid -288 id 54 G m1 i1 2/39/15 hold 0.3s cell $1546 timer $1833
+  pre-named resid -1415 id 57 T m1 i0 2/39/15 hold 7.1s cell $2487 timer $3902
+== H-H-p0
+timer m1 curve (k: mean hold s -> $ on common lots): 0:0.2->1251 1:0.4->1921 2:0.7->1913 3:0.9->1830 4:1.2->1392 6:1.7->1528 8:2.2->1440 10:2.7->1994 20:5.2->2018 40:10.2->3218 120:30.4->4037 240:60.3->5657
+MACD cells above the timer curve of their mode at the same mean hold: 126 of 352; median residual -87
+above by rule,intrabar: G/i0:12/56 G/i1:0/56 GT/i0:0/2 GT/i1:0/2 R/i0:34/56 R/i1:53/56 RG/i0:0/2 RG/i1:1/2 RGT/i0:0/2 RGT/i1:1/2 RT/i0:2/2 RT/i1:2/2 T/i0:0/56 T/i1:21/56
+  resid +466 id 313 R m1 i0 6/52/21 hold 3.9s cell $2472 timer-at-hold $2006 OFF $10022 pre=0
+  resid +449 id 315 R m2 i0 6/52/21 hold 3.7s cell $2805 timer-at-hold $2356 OFF $10131 pre=0
+  resid +406 id 158 R m1 i1 3/39/15 hold 2.3s cell $1933 timer-at-hold $1527 OFF $10022 pre=0
+  resid +401 id 160 R m2 i1 3/39/15 hold 2.1s cell $2272 timer-at-hold $1871 OFF $10131 pre=0
+  resid +369 id 136 R m2 i1 3/26/21 hold 2.1s cell $2240 timer-at-hold $1871 OFF $10131 pre=0
+  resid +367 id 254 R m1 i1 6/39/9 hold 2.2s cell $1882 timer-at-hold $1516 OFF $10022 pre=0
+  resid -1230 id 311 T m2 i0 6/52/15 hold 10.3s cell $2705 timer-at-hold $3934 OFF $10131 pre=0
+  resid -1483 id 215 T m2 i0 3/52/21 hold 9.6s cell $2442 timer-at-hold $3925 OFF $10131 pre=0
+  pre-named resid +308 id 50 R m1 i1 2/39/15 hold 2.0s cell $1775 timer $1467
+  pre-named resid +67 id 49 R m1 i0 2/39/15 hold 2.5s cell $1822 timer $1755
+  pre-named resid -136 id 53 G m1 i0 2/39/15 hold 0.7s cell $1777 timer $1913
+  pre-named resid -269 id 54 G m1 i1 2/39/15 hold 0.4s cell $1523 timer $1792
+  pre-named resid -463 id 58 T m1 i1 2/39/15 hold 3.2s cell $1535 timer $1999
+  pre-named resid -959 id 57 T m1 i0 2/39/15 hold 7.3s cell $1573 timer $2532
+== H-J-p500
+timer m1 curve (k: mean hold s -> $ on common lots): 0:0.1->683 1:0.4->1754 2:0.7->2532 3:0.9->2294 4:1.2->1919 6:1.7->2466 8:2.2->1683 10:2.7->2647 20:5.2->2919 40:10.2->6048 120:30.2->7743 240:60.0->8885
+MACD cells above the timer curve of their mode at the same mean hold: 208 of 352; median residual 79
+above by rule,intrabar: G/i0:26/56 G/i1:26/56 GT/i0:0/2 GT/i1:0/2 R/i0:50/56 R/i1:49/56 RG/i0:1/2 RG/i1:0/2 RGT/i0:1/2 RGT/i1:0/2 RT/i0:2/2 RT/i1:2/2 T/i0:5/56 T/i1:46/56
+  resid +1820 id 12 T m2 i1 2/26/9 hold 2.1s cell $3689 timer-at-hold $1869 OFF $13538 pre=0
+  resid +1694 id 10 T m1 i1 2/26/9 hold 2.2s cell $3392 timer-at-hold $1698 OFF $13543 pre=0
+  resid +1350 id 238 T m1 i1 6/26/15 hold 5.2s cell $4282 timer-at-hold $2931 OFF $13543 pre=0
+  resid +1139 id 292 R m2 i1 6/52/9 hold 2.2s cell $3206 timer-at-hold $2067 OFF $13538 pre=0
+  resid +1119 id 232 R m2 i1 6/26/15 hold 2.2s cell $3206 timer-at-hold $2087 OFF $13538 pre=0
+  resid +1059 id 328 R m2 i1 12/26/9 hold 2.3s cell $3384 timer-at-hold $2324 OFF $13538 pre=0
+  resid -1670 id 251 T m2 i0 6/26/21 hold 9.5s cell $4992 timer-at-hold $6662 OFF $13554 pre=0
+  resid -1777 id 215 T m2 i0 3/52/21 hold 9.4s cell $4879 timer-at-hold $6656 OFF $13554 pre=0
+  pre-named resid +532 id 49 R m1 i0 2/39/15 hold 2.4s cell $2461 timer $1929
+  pre-named resid +485 id 58 T m1 i1 2/39/15 hold 3.3s cell $3189 timer $2704
+  pre-named resid +168 id 50 R m1 i1 2/39/15 hold 1.9s cell $2264 timer $2096
+  pre-named resid -322 id 53 G m1 i0 2/39/15 hold 0.7s cell $2181 timer $2502
+  pre-named resid -386 id 54 G m1 i1 2/39/15 hold 0.3s cell $1050 timer $1436
+  pre-named resid -1186 id 57 T m1 i0 2/39/15 hold 7.3s cell $3012 timer $4198
+== H-H-p500
+timer m1 curve (k: mean hold s -> $ on common lots): 0:0.1->981 1:0.4->1718 2:0.6->2002 3:0.9->1973 4:1.1->1793 6:1.7->1829 8:2.2->1427 10:2.7->1996 20:5.2->2074 40:10.2->3994 120:30.3->4941 240:60.2->5902
+MACD cells above the timer curve of their mode at the same mean hold: 204 of 352; median residual 50
+above by rule,intrabar: G/i0:32/56 G/i1:22/56 GT/i0:0/2 GT/i1:0/2 R/i0:56/56 R/i1:50/56 RG/i0:0/2 RG/i1:0/2 RGT/i0:0/2 RGT/i1:0/2 RT/i0:2/2 RT/i1:2/2 T/i0:0/56 T/i1:40/56
+  resid +954 id 12 T m2 i1 2/26/9 hold 2.3s cell $2982 timer-at-hold $2027 OFF $10235 pre=0
+  resid +876 id 10 T m1 i1 2/26/9 hold 2.4s cell $2493 timer-at-hold $1617 OFF $10196 pre=0
+  resid +734 id 238 T m1 i1 6/26/15 hold 5.4s cell $2874 timer-at-hold $2139 OFF $10196 pre=0
+  resid +692 id 160 R m2 i1 3/39/15 hold 2.1s cell $2541 timer-at-hold $1849 OFF $10235 pre=0
+  resid +686 id 232 R m2 i1 6/26/15 hold 2.3s cell $2749 timer-at-hold $2063 OFF $10235 pre=0
+  resid +675 id 292 R m2 i1 6/52/9 hold 2.3s cell $2726 timer-at-hold $2051 OFF $10235 pre=0
+  resid -1374 id 251 T m2 i0 6/26/21 hold 10.0s cell $3334 timer-at-hold $4709 OFF $10235 pre=0
+  resid -1457 id 215 T m2 i0 3/52/21 hold 9.8s cell $3247 timer-at-hold $4704 OFF $10235 pre=0
+  pre-named resid +374 id 49 R m1 i0 2/39/15 hold 2.5s cell $2057 timer $1683
+  pre-named resid +278 id 50 R m1 i1 2/39/15 hold 2.0s cell $1832 timer $1554
+  pre-named resid +101 id 58 T m1 i1 2/39/15 hold 3.4s cell $2116 timer $2015
+  pre-named resid -123 id 53 G m1 i0 2/39/15 hold 0.6s cell $1833 timer $1956
+  pre-named resid -289 id 54 G m1 i1 2/39/15 hold 0.3s cell $1164 timer $1453
+  pre-named resid -921 id 57 T m1 i0 2/39/15 hold 7.5s cell $2007 timer $2928

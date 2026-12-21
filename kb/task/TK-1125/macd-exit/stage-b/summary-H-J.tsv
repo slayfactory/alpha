@@ -1,0 +1,4 @@
+scope	n_exit	n_net_ge_off	n_xf	n_rej_a	n_rej_e	share_best_pct	share_median_pct	best_base_id	best_base_net	n_above_best_base	best_exit_id	best_exit_net
+all	352	0	0	290	0	45.68	19.36	381	14180.07	0	321	6135.84
+m1	176	0	0	140	0	45.68	19.09	381	14180.07	0	321	6135.84
+m2	176	0	0	150	0	43.49	19.73	384	12170.99	0	287	5842.32
