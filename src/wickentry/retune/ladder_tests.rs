@@ -138,6 +138,8 @@ fn fixture(tag: &str) -> (PathBuf, LadderArgs) {
         ref_best2: "32".to_string(),
         ref_edge2: None,
         eq2: String::new(),
+        ref_edge3: None,
+        eq3: String::new(),
         dump_top: 5,
     };
     (d, a)
