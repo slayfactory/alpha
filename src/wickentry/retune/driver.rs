@@ -1916,6 +1916,11 @@ impl<T> MergeQueue<T> {
         }
         out
     }
+
+    /// The first rank that has not been merged: `None` once every rank has finished and drained (a coin a worker skipped leaves its rank, and every later one, in the queue).
+    pub(super) fn missing(&self) -> Option<usize> {
+        (self.next < self.slots.len()).then_some(self.next)
+    }
 }
 
 fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &[Block]) {
@@ -2083,6 +2088,17 @@ fn run_context(
         if let Some(m) = f.as_ref() {
             bail!("{m}");
         }
+    }
+    // every rank must have drained into the global sums: a skipped coin is an error, never a quiet hole in the book
+    let q = ready
+        .into_inner()
+        .map_err(|_| anyhow!("a worker thread panicked"))?;
+    if let Some(k) = q.missing() {
+        bail!(
+            "merge queue: block {}: coin rank {k} of {} never finished, its results and every later rank's were not merged",
+            blk.key,
+            order.len()
+        );
     }
     let st = total
         .into_inner()

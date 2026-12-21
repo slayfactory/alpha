@@ -1,0 +1,7 @@
+centre_of_the_cross	axis	range_in_the_grid	level	sits_at	one_axis_neighbours (level: S / S_own, flags a e p)
+cell 373	ls	0.3 ... 0.7	0.6	interior	0.3: S 64.06 / S_own 40.04 101, 0.35: S 65.89 / S_own 47.06 101, 0.4: S 68.91 / S_own 51.05 101, 0.45: S 69.88 / S_own 58.23 101, 0.5: S 68.29 / S_own 62.08 101, 0.6: S 62.62 / S_own 65.92 111, 0.7: S 54.74 / S_own 60.82 111
+cell 373	lk	1 ... 3	1	low edge	1: S 62.62 / S_own 65.92 111
+cell 373	ln	8 ... 11	11	high edge	8: S 54.06 / S_own 56.91 111, 10: S 60.58 / S_own 63.77 111, 11: S 62.62 / S_own 65.92 111
+cell 373	lr	1.1 ... 1.3	1.2	interior	1.1: S 81.04 / S_own 52.29 101, 1.15: S 71.26 / S_own 57.01 101, 1.2: S 62.62 / S_own 65.92 111, 1.25: S 49.36 / S_own 61.70 111, 1.3: S 42.20 / S_own 56.27 111
+cell 373	cap	0 ... 6	0	low edge	0: S 62.62 / S_own 65.92 111, 6: S 47.75 / S_own 56.17 111
+cell 373	ihs	0 ... 0	0	not varied	0: S 62.62 / S_own 65.92 111

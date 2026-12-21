@@ -1985,3 +1985,21 @@ fn the_merge_queue_drains_in_rank_order_for_every_arrival_order() {
     assert!(q.put(1, 1).is_empty() && q.put(2, 2).is_empty() && q.put(3, 3).is_empty());
     assert_eq!(q.put(0, 0), vec![0, 1, 2, 3]);
 }
+
+/// After the workers are done the queue must be empty: a rank that never finished is reported by `missing`, which the block run turns into an error (TK-1125 engine speed-up, the verifier's nit).
+#[test]
+fn the_merge_queue_names_the_first_rank_that_never_finished() {
+    use super::driver::MergeQueue;
+    // an empty block has nothing to wait for
+    assert_eq!(MergeQueue::<u8>::new(0).missing(), None);
+    let mut q = MergeQueue::new(5);
+    assert_eq!(q.missing(), Some(0));
+    // ranks 0, 1 and 3, 4 finish, rank 2 is skipped: 0 and 1 drain, 3 and 4 stay filed behind it
+    assert_eq!(q.put(0, 0), vec![0]);
+    assert_eq!(q.put(1, 1), vec![1]);
+    assert!(q.put(3, 3).is_empty() && q.put(4, 4).is_empty());
+    assert_eq!(q.missing(), Some(2));
+    // once the skipped rank arrives everything drains and nothing is missing
+    assert_eq!(q.put(2, 2), vec![2, 3, 4]);
+    assert_eq!(q.missing(), None);
+}
