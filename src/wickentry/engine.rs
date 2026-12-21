@@ -9,9 +9,10 @@
 use super::drops::Drops;
 use super::filter::tick_round;
 use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
-use super::scan::{sec_of, Entry, Scan};
-use super::walk::{walk_centre_stop, Exit, MK};
+use super::scan::{sec_of, Entry, RungDelta, Scan};
+use super::walk::{walk_centre_stop, walk_centre_stop_secs, Exit, SecIdx, MK};
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
 pub const LEDGER: usize = 4096;
@@ -163,6 +164,50 @@ struct Slot {
     nth: u32,
 }
 
+/// A multiply-rotate hasher for the memos' keys (a handful of integers): std's SipHash was 4 % of a retune run. The maps are probed, never iterated, so the hash reaches no result.
+#[derive(Default, Clone, Copy)]
+pub struct FxHasher {
+    h: u64,
+}
+
+impl FxHasher {
+    #[inline]
+    fn add(&mut self, x: u64) {
+        self.h = (self.h.rotate_left(5) ^ x).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+}
+
+impl Hasher for FxHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.h
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.add(u64::from(b));
+        }
+    }
+    #[inline]
+    fn write_u8(&mut self, x: u8) {
+        self.add(u64::from(x));
+    }
+    #[inline]
+    fn write_u32(&mut self, x: u32) {
+        self.add(u64::from(x));
+    }
+    #[inline]
+    fn write_u64(&mut self, x: u64) {
+        self.add(x);
+    }
+    #[inline]
+    fn write_usize(&mut self, x: usize) {
+        self.add(u64::try_from(x).unwrap_or(u64::MAX));
+    }
+}
+
+type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
+
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
 type WalkKey = (usize, u64, u64, u64, u64, u64);
@@ -175,7 +220,7 @@ type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
 #[derive(Default)]
 pub struct WalkMemo {
     id: Option<ScanId>,
-    map: HashMap<WalkKey, Option<Exit>>,
+    map: FxMap<WalkKey, Option<Exit>>,
     /// walks asked for / walks served from the memo
     pub asked: u64,
     pub hits: u64,
@@ -224,11 +269,85 @@ impl WalkMemo {
             self.hits += 1;
             return x;
         }
-        let x = walk_centre_stop(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
-        );
+        // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
+        let x = if sc.lens_match() {
+            walk_centre_stop_secs(
+                sc.t,
+                sc.p,
+                ie,
+                entry_p,
+                sd,
+                sc.tick,
+                sc.lat,
+                sc.gx,
+                sc.w0,
+                lref,
+                tgt,
+                stop,
+                SecIdx {
+                    send: sc.send,
+                    smin: sc.smin,
+                    smax: sc.smax,
+                },
+            )
+        } else {
+            walk_centre_stop(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            )
+        };
         self.map.insert(key, x);
         x
+    }
+}
+
+/// What a plain rung scan reads besides the window's tape and its start: the cell-level choices that pick the arrays and numbers of the `Scan` (the arming mask, the burst window of the rung base, the floor array, the floor,
+/// the depth gate and the impulse-extreme stop as bit patterns). The driver builds it from the cell; two cells with the same class and the same window run the same scan.
+pub type ScanClass = (u32, u32, u32, u64, u64, u64);
+
+/// A rung scan by its full key: the scan class, the first print, the end, the side and the rung multiple (bits).
+type EntryKey = (ScanClass, usize, usize, usize, u64);
+
+/// The first entries of the rungs of one (window, phase, filter setting), by their full key (TK-1125 engine speed-up): cells that differ only in what the scan does not read (the cap, the rung count, the inner start of
+/// a ladder whose rungs coincide, the exit memory) scan the same rung at the same prints, and each distinct scan is walked once. A hit returns the stored `Option<Entry>` and adds the stored refusal counters of
+/// that scan (`RungDelta`) to `cnt`, so the entry and the counters are those of the scan walked, bit for bit. The memo belongs to one window and one filter setting and is dropped with them.
+#[derive(Default)]
+pub struct EntryMemo {
+    map: FxMap<EntryKey, (Option<Entry>, RungDelta)>,
+    /// scans asked for / scans served from the memo
+    pub asked: u64,
+    pub hits: u64,
+}
+
+impl EntryMemo {
+    pub fn new() -> EntryMemo {
+        EntryMemo::default()
+    }
+
+    /// `sc.next_entry_cnt(i, i1, sdi, sd, d, cnt)` from the memo when this scan was walked before (`sc.cands` must be `None`: the plain scan).
+    #[allow(clippy::too_many_arguments)]
+    fn scan(
+        &mut self,
+        class: ScanClass,
+        sc: &Scan,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        sd: f64,
+        d: f64,
+        cnt: &mut Drops,
+    ) -> Option<Entry> {
+        self.asked += 1;
+        let key: EntryKey = (class, i, i1, sdi, d.to_bits());
+        if let Some(&(e, dl)) = self.map.get(&key) {
+            self.hits += 1;
+            cnt.add_rung(&dl);
+            return e;
+        }
+        let mut dl = RungDelta::default();
+        let e = sc.next_entry_cnt(i, i1, sdi, sd, d, &mut dl);
+        cnt.add_rung(&dl);
+        self.map.insert(key, (e, dl));
+        e
     }
 }
 
@@ -329,7 +448,18 @@ pub fn gen_with(
     out: &mut Vec<Fill>,
     memo: Option<&mut WalkMemo>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, None, &mut Drops::default())
+    gen_core(
+        sc,
+        i0,
+        i1,
+        prm,
+        led,
+        out,
+        memo,
+        None,
+        &mut Drops::default(),
+        None,
+    )
 }
 
 /// `gen_with` that also adds the fill-chain and rung-scan counters of the window to `cnt` (`drops.rs`: attempts, refusals, dead and spent rungs, no-exit, the refused rung-seconds); the fills are those of `gen_with` bit for bit.
@@ -343,7 +473,7 @@ pub fn gen_counted(
     memo: Option<&mut WalkMemo>,
     cnt: &mut Drops,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt)
+    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, None)
 }
 
 /// `gen_counted` that also records the scans of the rungs (`Seg`) into `segs`: the fills and the counters are those of `gen_counted` bit for bit (the record only reads the loop's own decisions). The retune's `--dump-fills` overlays read the scans.
@@ -358,7 +488,60 @@ pub fn gen_counted_traced(
     cnt: &mut Drops,
     segs: &mut Vec<Seg>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt)
+    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, None)
+}
+
+/// `gen_counted` with the first entries of the rungs read from `ents` (`EntryMemo`, with the scan class of the cell) when it is given: the fills, the counters and the memo-free output are those of `gen_counted` bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub fn gen_counted_memo(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+    cnt: &mut Drops,
+    ents: Option<(&mut EntryMemo, ScanClass)>,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, ents)
+}
+
+/// `gen_counted_traced` with the rung scans read from `ents`, as `gen_counted_memo`.
+#[allow(clippy::too_many_arguments)]
+pub fn gen_counted_traced_memo(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+    cnt: &mut Drops,
+    segs: &mut Vec<Seg>,
+    ents: Option<(&mut EntryMemo, ScanClass)>,
+) -> Rej {
+    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, ents)
+}
+
+/// The first entry of a rung from `from` to `to`: from the memo when there is one and the scan is the plain one, else walked.
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn rung_entry(
+    ents: &mut Option<(&mut EntryMemo, ScanClass)>,
+    sc: &Scan,
+    from: usize,
+    to: usize,
+    sdi: usize,
+    rung: usize,
+    sd: f64,
+    d: f64,
+    cnt: &mut Drops,
+) -> Option<Entry> {
+    match ents {
+        Some((m, class)) if sc.cands.is_none() => m.scan(*class, sc, from, to, sdi, sd, d, cnt),
+        _ => sc.entry_cnt(from, to, sdi, rung, sd, d, cnt),
+    }
 }
 
 /// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions). Its counters go to a throwaway `Drops`
@@ -382,6 +565,7 @@ pub fn gen_traced(
         None,
         Some(segs),
         &mut Drops::default(),
+        None,
     )
 }
 
@@ -396,6 +580,7 @@ fn gen_core(
     mut memo: Option<&mut WalkMemo>,
     mut trace: Option<&mut Vec<Seg>>,
     cnt: &mut Drops,
+    mut ents: Option<(&mut EntryMemo, ScanClass)>,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
@@ -403,7 +588,7 @@ fn gen_core(
     for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
         for (rung, &d) in prm.lad.iter().enumerate() {
-            let entry = sc.entry_cnt(i0, i1, sdi, rung, sd, d, cnt);
+            let entry = rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt);
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
                     tr.push(Seg {
@@ -538,7 +723,7 @@ fn gen_core(
                     end: SegEnd::Refused,
                 });
             }
-            slot.entry = sc.entry_cnt(jn, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, sc, jn, i1, sdi, r, sd, d, cnt);
             slot.from = jn;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
@@ -655,7 +840,7 @@ fn gen_core(
         }
         if prm.reentry && (x.how == 0 || is_signal_how(x.how)) {
             slot.nth += 1;
-            slot.entry = sc.entry_cnt(x.kx + 1, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, sc, x.kx + 1, i1, sdi, r, sd, d, cnt);
             slot.from = x.kx + 1;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {

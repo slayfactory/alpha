@@ -66,6 +66,63 @@ impl RungCnt for Drops {
     }
 }
 
+/// The refusals of one rung scan as numbers (`RungCnt` that keeps them instead of adding them to a `Drops`): a scan served from a memo adds them back, so the counters are those of the scan walked (TK-1125 engine speed-up, `engine::EntryMemo`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RungDelta {
+    pub unit: u64,
+    pub floor: u64,
+    pub depth: u64,
+    pub thru: u64,
+    pub touch: u64,
+    pub far: u64,
+    pub none: u64,
+}
+
+impl RungCnt for RungDelta {
+    #[inline]
+    fn unit(&mut self) {
+        self.unit += 1;
+    }
+    #[inline]
+    fn floor(&mut self) {
+        self.floor += 1;
+    }
+    #[inline]
+    fn depth(&mut self) {
+        self.depth += 1;
+    }
+    #[inline]
+    fn thru(&mut self) {
+        self.thru += 1;
+    }
+    #[inline]
+    fn touch(&mut self) {
+        self.touch += 1;
+    }
+    #[inline]
+    fn far(&mut self) {
+        self.far += 1;
+    }
+    #[inline]
+    fn none(&mut self) {
+        self.none += 1;
+    }
+}
+
+impl Drops {
+    /// Add the refusals of one rung scan (`RungDelta`): the same adds `RungCnt for Drops` makes one at a time.
+    #[inline]
+    pub fn add_rung(&mut self, d: &RungDelta) {
+        self.rs_unit += d.unit;
+        self.rs_floor += d.floor;
+        self.rs_depth += d.depth;
+        self.rs_thru += d.thru;
+        self.rs_touch += d.touch;
+        self.rs_far += d.far;
+        self.rs_none += d.none;
+    }
+}
+
 /// The per-window arrays and numbers the scan reads.
 pub struct Scan<'a> {
     pub t: &'a [i64],
