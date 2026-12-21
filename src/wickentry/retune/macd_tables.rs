@@ -3,9 +3,11 @@
 //! `alpha-wickentry retune macd-tables --host H-H --dir <passes> --out <dir>`: reads the four passes of one host (`<dir>/<host>-p<phase>/{cellmap.tsv, out/book.tsv, out/coin3.tsv, out/fills.tsv}`, one pass = OFF + 384 cells at one
 //! phase with the bucket offset paired with it) and writes
 //! * `cells-<host>.tsv`: one row per cell, the medians over the 4 phases (the mean of the two middle ones) of the book's money by calendar block, positions, lots, net per position and per lot, the share of the host's OFF net, S and S_own
-//!   (SPEC § 5: `S = median_p(min_b m) − ½ (max_p − min_p)` of `m = 100 · net · 30 / days / D0`, `S_own = S · D0 / peak open`), the reject bars (a) (e) (p) and the labels (b) (c) (d) (h) of L-1049, X-f (stage-B net ≥ the host's OFF net in each of the 3
-//!   months at the median phase), the best baseline of the cell's mode, the split of the lots against the OFF row of the same phase (common / new / lost by the key coin, side, entry print, rung), the lots by exit kind (take / end of tape / netted / signal) and by side;
-//! * `levels-<host>.tsv`: by level of rule, mode, bar reading, fast, slow, signal over the lattice cells;
+//!   (SPEC § 5: `S = median_p(min_b m) − ½ (max_p − min_p)` of `m = 100 · net · 30 / days / D0`, `S_own = S · D0 / peak open`), the reject bars (a) (e) (p) and the labels (b) (c) (d) (h) of L-1049, X-f (stage-B net ≥ the host's OFF net in each of
+//!   the 3 months at the median phase), the best baseline of the cell's mode, the split of the lots against the OFF row of the same phase (common / new / lost by the key coin, side, entry print, rung), the lots by exit kind (take / end of tape /
+//!   netted / signal) and by side;
+//! * `levels-<host>.tsv`: by level of rule, mode, bar reading, fast, slow, signal;
+//! * `summary-<host>.tsv`: the counts of the report (all exit cells and by mode);
 //! * `gates-<host>.txt`: the OFF row against run J's book (every block and phase), S of the OFF row, the sum of the lots' $ against the book's net, rows per pass, the distinct fill sets.
 //!
 //! No word of the read rule is printed here: X-a … X-e and X-g need stage A (frozen entries, `mh`), which is not built; the words column is the md's line «not read: stage A missing».
@@ -16,13 +18,15 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 /// The grid phases in ms, in the order of the `mo` pairing (0 / 62 / 125 / 187 ms).
 pub const PHASES: [i64; 4] = [0, 250, 500, 750];
 /// The calendar blocks of the tune months (Dec 1 – 18).
 pub const BLOCKS: [&str; 3] = ["2026-10", "2026-11", "2026-12"];
-const NP: usize = 4;
 const NB: usize = 3;
+/// The columns of `cells-<host>.tsv`.
+const HEAD: &str = "id\trole\tkind\trule\tmode\tintrabar\tfast\tslow\tsig\ttimer_k\ttarget\tpre\tnet\tnet_oct\tnet_nov\tnet_dec\tnet_p0\tnet_p250\tnet_p500\tnet_p750\tband\tn_pos\tn_lots\tnet_per_pos\tnet_per_lot\tshare_of_off_pct\tdiff_off\tS\tS_own\tpeak_open\tmin_block_net\tpos30_min\tno_top3\tend_share_fills_pct\tend_share_net_pct\tper_k\tper_k_vs_off\trej_a\trej_e\tmissing_p\tlbl_b\tlbl_c\tlbl_d\tlbl_h\txf\tbest_base_id\tbest_base_net\tdiff_best_base\tsame_fill_set_as_off\tcommon_n\tcommon_net\tcommon_off_net\teffect_on_common\tnew_n\tnew_net\tnew_net_per_lot\tlost_n\tlost_off_net\ttake_n\ttake_net\teot_n\teot_net\tnetted_n\tnetted_net\tsig_n\tsig_net\tlong_n\tlong_net\tshort_n\tshort_net\tlots_vs_book_diff";
 /// The axes of the by-level table; `true` = over the lattice cells only (the periods), `false` = over every MACD cell.
 const AXES: [(&str, bool); 6] = [
     ("rule", false),
@@ -32,10 +36,9 @@ const AXES: [(&str, bool); 6] = [
     ("slow", true),
     ("sig", true),
 ];
+
 /// A lot's identity across books: coin, side, entry print time, rung.
 pub type Key = (u32, i8, i64, u16);
-/// The columns of `cells-<host>.tsv`.
-const HEAD: &str = "id\trole\tkind\trule\tmode\tintrabar\tfast\tslow\tsig\ttimer_k\ttarget\tpre\tnet\tnet_oct\tnet_nov\tnet_dec\tnet_p0\tnet_p250\tnet_p500\tnet_p750\tband\tn_pos\tn_lots\tnet_per_pos\tnet_per_lot\tshare_of_off_pct\tdiff_off\tS\tS_own\tpeak_open\tmin_block_net\tpos30_min\tno_top3\tend_share_fills_pct\tend_share_net_pct\tper_k\tper_k_vs_off\trej_a\trej_e\tmissing_p\tlbl_b\tlbl_c\tlbl_d\tlbl_h\txf\tbest_base_id\tbest_base_net\tdiff_best_base\tsame_fill_set_as_off\tcommon_n\tcommon_net\tcommon_off_net\teffect_on_common\tnew_n\tnew_net\tnew_net_per_lot\tlost_n\tlost_off_net\ttake_n\ttake_net\teot_n\teot_net\tnetted_n\tnetted_net\tsig_n\tsig_net\tlong_n\tlong_net\tshort_n\tshort_net\tlots_vs_book_diff";
 
 /// What `alpha-wickentry retune macd-tables` reads.
 pub struct MacdTablesArgs {
@@ -110,6 +113,14 @@ pub struct CellPhase {
     pub no3: f64,
 }
 
+impl CellPhase {
+    /// The net of block `b` (Oct, Nov, Dec).
+    #[must_use]
+    pub fn nb(&self, b: usize) -> f64 {
+        self.net_b.get(b).copied().unwrap_or(f64::NAN)
+    }
+}
+
 /// A lot as the fills file has it.
 #[derive(Clone, Copy, Debug)]
 pub struct Lot {
@@ -134,6 +145,30 @@ pub struct LotStats {
     pub new_net: f64,
     pub lost_n: f64,
     pub lost_off_net: f64,
+}
+
+fn at(v: &[f64], i: usize) -> f64 {
+    v.get(i).copied().unwrap_or(f64::NAN)
+}
+
+fn add(a: &mut [f64], i: usize, x: f64) {
+    if let Some(v) = a.get_mut(i) {
+        *v += x;
+    }
+}
+
+impl LotStats {
+    /// Lots (`n`) and $ of the exit kind `k` of [`kind_of`].
+    #[must_use]
+    pub fn kind(&self, k: usize) -> (f64, f64) {
+        (at(&self.kind_n, k), at(&self.kind_net, k))
+    }
+
+    /// Lots and $ of one side: 1 long, 0 short.
+    #[must_use]
+    pub fn side(&self, s: usize) -> (f64, f64) {
+        (at(&self.side_n, s), at(&self.side_net, s))
+    }
 }
 
 /// The exit kind of a lot: 0 take (`how` 0 / 1), 1 end of tape (3), 2 netted by an opposite fill (21), 3 signal exit (30 – 33), 4 other.
@@ -168,12 +203,26 @@ fn med(v: &[f64]) -> f64 {
     median(&k)
 }
 
+fn vmax(v: &[f64]) -> f64 {
+    v.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+}
+
+fn vmin(v: &[f64]) -> f64 {
+    v.iter().copied().fold(f64::INFINITY, f64::min)
+}
+
 fn fmt(x: f64, d: usize) -> String {
     if x.is_nan() {
         "nan".to_string()
     } else {
         fmt_f(x, d)
     }
+}
+
+fn parse<T: FromStr>(s: &str, what: &str) -> Result<T> {
+    s.trim()
+        .parse::<T>()
+        .map_err(|_| anyhow!("bad {what}: {s:?}"))
 }
 
 fn read_cellmap(p: &Path) -> Result<Vec<CellDef>> {
@@ -195,73 +244,71 @@ fn read_cellmap(p: &Path) -> Result<Vec<CellDef>> {
         c("target_pct")?,
         c("pre")?,
     );
-    let int = |s: &str| s.parse::<i64>().map_err(|_| anyhow!("bad integer {s:?}"));
     t.rows
         .iter()
         .map(|r| -> Result<CellDef> {
             Ok(CellDef {
-                id: fld(r, i_id).parse()?,
+                id: parse(fld(r, i_id), "id")?,
                 role: fld(r, i_role).to_string(),
                 kind: fld(r, i_kind).to_string(),
                 rule: fld(r, i_rule).to_string(),
-                mode: int(fld(r, i_mode))?,
-                intrabar: int(fld(r, i_ib))?,
-                fast: int(fld(r, i_f))?,
-                slow: int(fld(r, i_s))?,
-                sig: int(fld(r, i_g))?,
-                timer_k: int(fld(r, i_k))?,
+                mode: parse(fld(r, i_mode), "mode")?,
+                intrabar: parse(fld(r, i_ib), "intrabar")?,
+                fast: parse(fld(r, i_f), "fast")?,
+                slow: parse(fld(r, i_s), "slow")?,
+                sig: parse(fld(r, i_g), "sig")?,
+                timer_k: parse(fld(r, i_k), "timer_k")?,
                 target: fld(r, i_t).to_string(),
-                pre: int(fld(r, i_pre))?,
+                pre: parse(fld(r, i_pre), "pre")?,
             })
         })
         .collect()
 }
 
+type BookMap = HashMap<(u32, i64, String), Blk>;
+
 /// `book.tsv` -> (cell, part ms, block key) -> row.
-fn read_book(p: &Path) -> Result<HashMap<(u32, i64, String), Blk>> {
+fn read_book(p: &Path) -> Result<BookMap> {
     let t = Tsv::read(p)?;
-    let col = |n: &str| t.col(n);
-    let (ic, ip, ib) = (col("cell")?, col("part")?, col("block")?);
-    let names = [
-        "days",
-        "n_pos",
-        "n_fills",
-        "net",
-        "dd_pct",
-        "n_end",
-        "end_net",
-        "n_netted",
-        "netted_net",
-        "peak_open",
-        "mean_open",
-    ];
-    let mut ix = Vec::new();
-    for n in names {
-        ix.push(col(n)?);
-    }
-    let (ifi, ifa) = (col("fp_in")?, col("fp_all")?);
+    let (ic, ip, ib) = (t.col("cell")?, t.col("part")?, t.col("block")?);
+    let (i_days, i_pos, i_fills, i_net, i_dd) = (
+        t.col("days")?,
+        t.col("n_pos")?,
+        t.col("n_fills")?,
+        t.col("net")?,
+        t.col("dd_pct")?,
+    );
+    let (i_end, i_endn, i_nt, i_ntn, i_peak, i_mean) = (
+        t.col("n_end")?,
+        t.col("end_net")?,
+        t.col("n_netted")?,
+        t.col("netted_net")?,
+        t.col("peak_open")?,
+        t.col("mean_open")?,
+    );
+    let (ifi, ifa) = (t.col("fp_in")?, t.col("fp_all")?);
     let mut m = HashMap::new();
     for r in &t.rows {
-        let g = |k: usize| num(fld(r, ix[k])).unwrap_or(f64::NAN);
+        let g = |k: usize| num(fld(r, k)).unwrap_or(f64::NAN);
         let b = Blk {
-            days: g(0),
-            n_pos: g(1),
-            n_fills: g(2),
-            net: g(3),
-            dd_pct: g(4),
-            n_end: g(5),
-            end_net: g(6),
-            n_netted: g(7),
-            netted_net: g(8),
-            peak_open: g(9),
-            mean_open: g(10),
+            days: g(i_days),
+            n_pos: g(i_pos),
+            n_fills: g(i_fills),
+            net: g(i_net),
+            dd_pct: g(i_dd),
+            n_end: g(i_end),
+            end_net: g(i_endn),
+            n_netted: g(i_nt),
+            netted_net: g(i_ntn),
+            peak_open: g(i_peak),
+            mean_open: g(i_mean),
             fp_in: fld(r, ifi).to_string(),
             fp_all: fld(r, ifa).to_string(),
         };
         m.insert(
             (
-                fld(r, ic).parse::<u32>()?,
-                fld(r, ip).parse::<i64>()?,
+                parse(fld(r, ic), "cell")?,
+                parse(fld(r, ip), "part")?,
                 fld(r, ib).to_string(),
             ),
             b,
@@ -270,7 +317,7 @@ fn read_book(p: &Path) -> Result<HashMap<(u32, i64, String), Blk>> {
     Ok(m)
 }
 
-/// `coin3.tsv`, the span `tune`: (cell, part) -> the three best coins' nets.
+/// `coin3.tsv`, the span `tune`: (cell, part) -> the sum of the three best coins' nets.
 fn read_coin3(p: &Path) -> Result<HashMap<(u32, i64), f64>> {
     let t = Tsv::read(p)?;
     let (ic, ip, isp) = (t.col("cell")?, t.col("part")?, t.col("span")?);
@@ -282,29 +329,30 @@ fn read_coin3(p: &Path) -> Result<HashMap<(u32, i64), f64>> {
         }
         let v = |i: usize| num(fld(r, i)).unwrap_or(0.0);
         m.insert(
-            (fld(r, ic).parse::<u32>()?, fld(r, ip).parse::<i64>()?),
+            (parse(fld(r, ic), "cell")?, parse(fld(r, ip), "part")?),
             v(a) + v(b) + v(c),
         );
     }
     Ok(m)
 }
 
-/// The sums of one cell at one phase from its three block rows (`None` when a block row is missing: bar (p)).
+/// The sums of one cell at one phase from its three block rows (`have` is false when a block row is missing: bar (p)).
 #[must_use]
-pub fn cell_phase(blocks: &[Option<&Blk>; NB], top3: Option<f64>, d0: f64) -> CellPhase {
+pub fn cell_phase(blocks: &[Option<&Blk>], top3: Option<f64>, d0: f64) -> CellPhase {
+    if blocks.len() != NB || blocks.iter().any(Option::is_none) {
+        return CellPhase::default();
+    }
     let mut c = CellPhase {
         min_m: f64::INFINITY,
         pos30_min: f64::INFINITY,
         min_block_net: f64::INFINITY,
         ..CellPhase::default()
     };
-    if blocks.iter().any(Option::is_none) {
-        return CellPhase::default();
-    }
     let (mut days, mut open_w) = (0.0, 0.0);
-    for (i, b) in blocks.iter().enumerate() {
-        let Some(b) = b else { continue };
-        c.net_b[i] = b.net;
+    for (i, b) in blocks.iter().flatten().enumerate() {
+        if let Some(v) = c.net_b.get_mut(i) {
+            *v = b.net;
+        }
         c.net += b.net;
         c.n_pos += b.n_pos;
         c.n_fills += b.n_fills;
@@ -335,6 +383,10 @@ pub fn cell_phase(blocks: &[Option<&Blk>; NB], top3: Option<f64>, d0: f64) -> Ce
     c
 }
 
+fn field<'a>(f: &[&'a str], i: usize) -> &'a str {
+    f.get(i).copied().unwrap_or("")
+}
+
 /// The lots of every cell of a pass from `fills.tsv` (streamed: only the columns the tables read).
 fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
     let f = std::fs::File::open(p).with_context(|| format!("open {}", p.display()))?;
@@ -356,6 +408,10 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
         ix("how")?,
         ix("net_usd")?,
     );
+    let need = [ic, icoin, isd, irung, itin, ihow, inet]
+        .into_iter()
+        .max()
+        .unwrap_or(0);
     let mut coins: HashMap<String, u32> = HashMap::new();
     let mut out: HashMap<u32, Vec<Lot>> = HashMap::new();
     let mut line = String::new();
@@ -365,24 +421,30 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, Vec<Lot>>> {
             break;
         }
         let f: Vec<&str> = line.trim_end().split('\t').collect();
-        if f.len() <= inet.max(ihow) {
+        if f.len() <= need {
             continue;
         }
         let n = coins.len();
         let coin = *coins
-            .entry(f[icoin].to_string())
+            .entry(field(&f, icoin).to_string())
             .or_insert_with(|| u32::try_from(n).unwrap_or(u32::MAX));
         let lot = Lot {
             key: (
                 coin,
-                if f[isd].starts_with('-') { -1 } else { 1 },
-                f[itin].parse()?,
-                f[irung].parse()?,
+                if field(&f, isd).starts_with('-') {
+                    -1
+                } else {
+                    1
+                },
+                parse(field(&f, itin), "t_in_ms")?,
+                parse(field(&f, irung), "rung")?,
             ),
-            net: f[inet].parse()?,
-            how: f[ihow].parse()?,
+            net: parse(field(&f, inet), "net_usd")?,
+            how: parse(field(&f, ihow), "how")?,
         };
-        out.entry(f[ic].parse()?).or_default().push(lot);
+        out.entry(parse(field(&f, ic), "cell")?)
+            .or_default()
+            .push(lot);
     }
     Ok(out)
 }
@@ -396,11 +458,11 @@ pub fn lot_stats(lots: &[Lot], off: &HashMap<Key, f64>) -> LotStats {
         s.lots += 1.0;
         s.sum_net += l.net;
         let k = kind_of(l.how);
-        s.kind_n[k] += 1.0;
-        s.kind_net[k] += l.net;
+        add(&mut s.kind_n, k, 1.0);
+        add(&mut s.kind_net, k, l.net);
         let sd = usize::from(l.key.1 > 0);
-        s.side_n[sd] += 1.0;
-        s.side_net[sd] += l.net;
+        add(&mut s.side_n, sd, 1.0);
+        add(&mut s.side_net, sd, l.net);
         seen.insert(l.key);
         if let Some(o) = off.get(&l.key) {
             s.common_n += 1.0;
@@ -420,40 +482,66 @@ pub fn lot_stats(lots: &[Lot], off: &HashMap<Key, f64>) -> LotStats {
     s
 }
 
-/// The level of a cell on an axis of [`AXES`].
-fn level_of(axis: &str, d: &CellDef) -> String {
-    match axis {
-        "rule" => d.rule.clone(),
-        "mode" => d.mode.to_string(),
-        "reading" => d.intrabar.to_string(),
-        "fast" => d.fast.to_string(),
-        "slow" => d.slow.to_string(),
-        _ => d.sig.to_string(),
-    }
-}
-
-fn ph_med(v: &[f64; NP]) -> f64 {
-    med(v)
+/// The data of one phase's pass.
+struct PhaseData {
+    ph: i64,
+    fills: HashMap<u32, Vec<Lot>>,
+    off: HashMap<Key, f64>,
 }
 
 /// Everything of one cell over the four phases.
 struct CellRes {
     def: CellDef,
-    cp: [CellPhase; NP],
-    ls: [LotStats; NP],
+    cp: Vec<CellPhase>,
+    ls: Vec<LotStats>,
 }
 
-fn cp_vec(c: &CellRes, f: impl Fn(&CellPhase) -> f64) -> [f64; NP] {
-    [f(&c.cp[0]), f(&c.cp[1]), f(&c.cp[2]), f(&c.cp[3])]
+impl CellRes {
+    fn pv(&self, f: impl Fn(&CellPhase) -> f64) -> Vec<f64> {
+        self.cp.iter().map(f).collect()
+    }
+
+    fn lv(&self, f: impl Fn(&LotStats) -> f64) -> Vec<f64> {
+        self.ls.iter().map(f).collect()
+    }
+
+    /// The median over the phases of a column of the book.
+    fn pm(&self, f: impl Fn(&CellPhase) -> f64) -> f64 {
+        med(&self.pv(f))
+    }
+
+    fn lm(&self, f: impl Fn(&LotStats) -> f64) -> f64 {
+        med(&self.lv(f))
+    }
+
+    fn months(&self) -> [f64; NB] {
+        [0, 1, 2].map(|b| self.pm(|x| x.nb(b)))
+    }
+
+    fn any_phase(&self, f: impl Fn(&CellPhase) -> bool) -> bool {
+        self.cp.iter().any(|x| x.have && f(x))
+    }
+
+    fn peak(&self) -> f64 {
+        vmax(&self.pv(|x| x.peak))
+    }
+
+    fn s(&self) -> f64 {
+        score_s(&self.pv(|x| x.min_m))
+    }
+
+    fn rej_a(&self) -> bool {
+        self.any_phase(|x| x.min_block_net < 0.0)
+    }
+
+    fn x_f(&self, off_months: &[f64; NB]) -> bool {
+        self.months().iter().zip(off_months).all(|(a, b)| a >= b)
+    }
 }
 
-fn ls_vec(c: &CellRes, f: impl Fn(&LotStats) -> f64) -> [f64; NP] {
-    [f(&c.ls[0]), f(&c.ls[1]), f(&c.ls[2]), f(&c.ls[3])]
-}
-
-/// The OFF row of the host against run J's book: per (phase, block) the net, positions, lots and the fingerprint of the whole book.
+/// The OFF row against run J's book: per (phase, block) the net, positions, lots and the fingerprint of the whole book.
 fn gate_ref(
-    book: &HashMap<(u32, i64, String), Blk>,
+    book: &BookMap,
     ref_book: &Path,
     ref_cell: u32,
     off_id: u32,
@@ -464,8 +552,8 @@ fn gate_ref(
     for ph in PHASES {
         for b in BLOCKS {
             let (Some(a), Some(r)) = (
-                book.get(&(off_id, ph, (*b).to_string())),
-                rb.get(&(ref_cell, ph, (*b).to_string())),
+                book.get(&(off_id, ph, b.to_string())),
+                rb.get(&(ref_cell, ph, b.to_string())),
             ) else {
                 continue;
             };
@@ -479,7 +567,7 @@ fn gate_ref(
             } else {
                 let _ = writeln!(
                     g,
-                    "ref MISMATCH phase {ph} block {b}: net {} vs {}, pos {} vs {}, lots {} vs {}, fp_all {}",
+                    "ref MISMATCH phase {ph} block {b}: net {} vs {}, pos {} vs {}, lots {} vs {}, fp_all equal {}",
                     a.net,
                     r.net,
                     a.n_pos,
@@ -498,76 +586,109 @@ fn gate_ref(
     Ok(())
 }
 
-/// `alpha-wickentry retune macd-tables`.
-pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
+/// The level of a cell on an axis of [`AXES`].
+fn level_of(axis: &str, d: &CellDef) -> String {
+    match axis {
+        "rule" => d.rule.clone(),
+        "mode" => d.mode.to_string(),
+        "reading" => d.intrabar.to_string(),
+        "fast" => d.fast.to_string(),
+        "slow" => d.slow.to_string(),
+        _ => d.sig.to_string(),
+    }
+}
+
+/// What the four passes of a host hold: the cell list, the account book, the lots by phase, the three-best-coins sums.
+type Passes = (
+    Vec<CellDef>,
+    BookMap,
+    Vec<PhaseData>,
+    HashMap<(u32, i64), f64>,
+);
+
+/// Reads the four passes of the host.
+fn read_passes(a: &MacdTablesArgs, g: &mut String) -> Result<Passes> {
     let host = a.host.as_str();
     let mut defs: Vec<CellDef> = Vec::new();
-    let mut book: HashMap<(u32, i64, String), Blk> = HashMap::new();
+    let mut book: BookMap = HashMap::new();
     let mut top3: HashMap<(u32, i64), f64> = HashMap::new();
-    let mut fills: Vec<HashMap<u32, Vec<Lot>>> = Vec::new();
-    let mut g = String::new();
-    for (pi, ph) in PHASES.iter().enumerate() {
+    let mut pds: Vec<PhaseData> = Vec::new();
+    for ph in PHASES {
         let d = a.dir.join(format!("{host}-p{ph}"));
-        if pi == 0 {
+        if defs.is_empty() {
             defs = read_cellmap(&d.join("cellmap.tsv"))?;
         }
         let o = d.join("out");
-        for (k, v) in read_book(&o.join("book.tsv"))? {
-            book.insert(k, v);
-        }
+        book.extend(read_book(&o.join("book.tsv"))?);
         top3.extend(read_coin3(&o.join("coin3.tsv"))?);
-        fills.push(read_fills(&o.join("fills.tsv"))?);
-        let rows = book.keys().filter(|k| k.1 == *ph).count();
+        let fills = read_fills(&o.join("fills.tsv"))?;
+        let rows = book.keys().filter(|k| k.1 == ph).count();
         let _ = writeln!(
             g,
             "pass {host}-p{ph}: book rows {rows} (cells x blocks), cells with lots {}",
-            fills[pi].len()
+            fills.len()
         );
+        pds.push(PhaseData {
+            ph,
+            fills,
+            off: HashMap::new(),
+        });
     }
+    Ok((defs, book, pds, top3))
+}
+
+/// `alpha-wickentry retune macd-tables`.
+#[allow(clippy::too_many_lines)]
+pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
+    let host = a.host.as_str();
+    let mut g = String::new();
+    let (defs, book, mut pds, top3) = read_passes(a, &mut g)?;
     let off_id = defs
         .iter()
         .find(|c| c.role == "off")
         .map(|c| c.id)
         .ok_or_else(|| anyhow!("no OFF cell in cellmap"))?;
-    // the OFF lots of every phase, by key
-    let off_lots: Vec<HashMap<Key, f64>> = fills
+    for pd in &mut pds {
+        pd.off = pd
+            .fills
+            .get(&off_id)
+            .map(|v| v.iter().map(|l| (l.key, l.net)).collect())
+            .unwrap_or_default();
+    }
+    let [b0, b1, b2] = BLOCKS;
+    let res: Vec<CellRes> = defs
         .iter()
-        .map(|f| {
-            f.get(&off_id)
-                .map(|v| v.iter().map(|l| (l.key, l.net)).collect())
-                .unwrap_or_default()
+        .map(|def| {
+            let (cp, ls): (Vec<CellPhase>, Vec<LotStats>) = pds
+                .iter()
+                .map(|pd| {
+                    let get = |b: &str| book.get(&(def.id, pd.ph, b.to_string()));
+                    let cp = cell_phase(
+                        &[get(b0), get(b1), get(b2)],
+                        top3.get(&(def.id, pd.ph)).copied(),
+                        a.d0,
+                    );
+                    let lots = pd.fills.get(&def.id).map_or(&[][..], Vec::as_slice);
+                    (cp, lot_stats(lots, &pd.off))
+                })
+                .unzip();
+            CellRes {
+                def: def.clone(),
+                cp,
+                ls,
+            }
         })
         .collect();
-    let mut res: Vec<CellRes> = Vec::new();
-    for def in &defs {
-        let mut cp: [CellPhase; NP] = Default::default();
-        let mut ls: [LotStats; NP] = Default::default();
-        for (pi, ph) in PHASES.iter().enumerate() {
-            let rows: Vec<Option<&Blk>> = BLOCKS
-                .iter()
-                .map(|b| book.get(&(def.id, *ph, (*b).to_string())))
-                .collect();
-            let arr: [Option<&Blk>; NB] = [rows[0], rows[1], rows[2]];
-            cp[pi] = cell_phase(&arr, top3.get(&(def.id, *ph)).copied(), a.d0);
-            let lots = fills[pi].get(&def.id).map_or(&[][..], Vec::as_slice);
-            ls[pi] = lot_stats(lots, &off_lots[pi]);
-        }
-        res.push(CellRes {
-            def: def.clone(),
-            cp,
-            ls,
-        });
-    }
     let off = res
         .iter()
         .find(|c| c.def.id == off_id)
         .ok_or_else(|| anyhow!("OFF row missing"))?;
-    let off_net_b: [f64; NB] = [0, 1, 2].map(|b| ph_med(&cp_vec(off, |c| c.net_b[b])));
-    let off_net = ph_med(&cp_vec(off, |c| c.net));
-    let off_per_k = ph_med(&cp_vec(off, |c| c.per_k));
+    let off_months = off.months();
+    let off_net = off.pm(|x| x.net);
+    let off_per_k = off.pm(|x| x.per_k);
     // gates
-    let off_s = score_s(&cp_vec(off, |c| c.min_m));
-    let off_peak = cp_vec(off, |c| c.peak).iter().copied().fold(0.0, f64::max);
+    let off_s = off.s();
+    let off_peak = off.peak();
     let _ = writeln!(
         g,
         "OFF {host}: S {} S_own {} peak open {} net median-phase {} (months {} / {} / {})",
@@ -575,9 +696,9 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
         fmt(off_s * a.d0 / off_peak, 4),
         fmt(off_peak, 0),
         fmt(off_net, 2),
-        fmt(off_net_b[0], 2),
-        fmt(off_net_b[1], 2),
-        fmt(off_net_b[2], 2)
+        fmt(at(&off_months, 0), 2),
+        fmt(at(&off_months, 1), 2),
+        fmt(at(&off_months, 2), 2)
     );
     if let Some(rs) = a.ref_s {
         let _ = writeln!(
@@ -591,17 +712,24 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
     if let (Some(rb), Some(rc)) = (&a.ref_book, a.ref_cell) {
         gate_ref(&book, rb, rc, off_id, &mut g)?;
     }
-    let mut maxd = 0.0f64;
-    for c in &res {
-        for (cp, ls) in c.cp.iter().zip(&c.ls) {
-            if cp.have && ls.lots > 0.0 {
-                maxd = maxd.max((cp.net - ls.sum_net).abs());
-            }
-        }
-    }
-    let _ = writeln!(g, "lots_vs_book_max_abs_diff_usd {}", fmt(maxd, 6));
-    let distinct_in: HashSet<&str> = res.iter().map(|c| c.cp[0].fp_in.as_str()).collect();
-    let distinct_all: HashSet<&str> = res.iter().map(|c| c.cp[0].fp_all.as_str()).collect();
+    let lot_diff = |c: &CellRes| {
+        c.cp.iter()
+            .zip(&c.ls)
+            .filter(|(cp, ls)| cp.have && ls.lots > 0.0)
+            .map(|(cp, ls)| (cp.net - ls.sum_net).abs())
+            .fold(0.0, f64::max)
+    };
+    let _ = writeln!(
+        g,
+        "lots_vs_book_max_abs_diff_usd {}",
+        fmt(res.iter().map(lot_diff).fold(0.0, f64::max), 6)
+    );
+    let first_in = |c: &CellRes| c.cp.first().map(|x| x.fp_in.clone());
+    let distinct_in: HashSet<Option<String>> = res.iter().map(first_in).collect();
+    let distinct_all: HashSet<Option<String>> = res
+        .iter()
+        .map(|c| c.cp.first().map(|x| x.fp_all.clone()))
+        .collect();
     let _ = writeln!(
         g,
         "distinct_fill_sets_phase0 {} of {} cells (fp_in), distinct_books {} (fp_all)",
@@ -613,132 +741,118 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
     let mut best_base: BTreeMap<i64, (u32, f64)> = BTreeMap::new();
     for c in &res {
         if matches!(c.def.role.as_str(), "timer" | "lower" | "target") {
-            let n = ph_med(&cp_vec(c, |x| x.net));
+            let n = c.pm(|x| x.net);
             let e = best_base.entry(c.def.mode).or_insert((c.def.id, n));
             if n > e.1 {
                 *e = (c.def.id, n);
             }
         }
     }
+    let off_in = first_in(off);
     let mut t = String::from(HEAD);
     t.push('\n');
     for c in &res {
-        let net_v = cp_vec(c, |x| x.net);
-        let net = ph_med(&net_v);
-        let nb: [f64; NB] = [0, 1, 2].map(|b| ph_med(&cp_vec(c, |x| x.net_b[b])));
-        let npos = ph_med(&cp_vec(c, |x| x.n_pos));
-        let nlots = ph_med(&cp_vec(c, |x| x.n_fills));
-        let npp = ph_med(&[0, 1, 2, 3].map(|i| c.cp[i].net / c.cp[i].n_pos));
-        let npl = ph_med(&[0, 1, 2, 3].map(|i| c.cp[i].net / c.cp[i].n_fills));
-        let s = score_s(&cp_vec(c, |x| x.min_m));
-        let peak = cp_vec(c, |x| x.peak).iter().copied().fold(0.0, f64::max);
-        let band = net_v.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-            - net_v.iter().copied().fold(f64::INFINITY, f64::min);
+        let net_v = c.pv(|x| x.net);
+        let net = med(&net_v);
+        let nb = c.months();
+        let ph_med = |f: &dyn Fn(&CellPhase) -> f64| med(&c.pv(|x| f(x)));
+        let s = c.s();
+        let peak = c.peak();
         let all_have = c.cp.iter().all(|x| x.have);
-        let rej_a = c.cp.iter().any(|x| x.have && x.min_block_net < 0.0);
-        let rej_e = c.cp.iter().any(|x| x.have && x.peak > a.d0);
-        let lbl_b = c.cp.iter().any(|x| x.have && x.pos30_min < 100.0);
-        let lbl_c = c.cp.iter().any(|x| x.have && x.no3 < 0.0);
-        let lbl_d = c
-            .cp
-            .iter()
-            .any(|x| x.have && (x.n_end > 0.05 * x.n_fills || x.end_net.abs() > 0.1 * x.net.abs()));
-        let per_k = ph_med(&cp_vec(c, |x| x.per_k));
-        let lbl_h = per_k < 0.9 * off_per_k;
-        let xf = (0..NB).all(|b| nb[b] >= off_net_b[b]);
+        let per_k = c.pm(|x| x.per_k);
         let bb = best_base.get(&c.def.mode).copied();
-        let same_set = c.cp[0].fp_in == off.cp[0].fp_in;
-        let end_f = ph_med(&[0, 1, 2, 3].map(|i| 100.0 * c.cp[i].n_end / c.cp[i].n_fills));
-        let end_n =
-            ph_med(&[0, 1, 2, 3].map(|i| 100.0 * c.cp[i].end_net.abs() / c.cp[i].net.abs()));
-        let m = |f: &dyn Fn(&LotStats) -> f64| ph_med(&ls_vec(c, f));
-        let npl_new = ph_med(&[0, 1, 2, 3].map(|i| c.ls[i].new_net / c.ls[i].new_n));
-        let lot_diff =
-            c.cp.iter()
-                .zip(&c.ls)
-                .filter(|(cp, ls)| cp.have && ls.lots > 0.0)
-                .map(|(cp, ls)| (cp.net - ls.sum_net).abs())
-                .fold(0.0, f64::max);
+        let ph_sum = |f: &dyn Fn(&LotStats) -> (f64, f64)| (c.lm(|l| f(l).0), c.lm(|l| f(l).1));
+        let (take_n, take_net) = ph_sum(&|l| l.kind(0));
+        let (eot_n, eot_net) = ph_sum(&|l| l.kind(1));
+        let (net_n, net_net) = ph_sum(&|l| l.kind(2));
+        let (sig_n, sig_net) = ph_sum(&|l| l.kind(3));
+        let (long_n, long_net) = ph_sum(&|l| l.side(1));
+        let (short_n, short_net) = ph_sum(&|l| l.side(0));
         let d = &c.def;
         let row: Vec<String> = vec![
             d.id.to_string(),
-            d.role.to_string(),
-            d.kind.to_string(),
-            d.rule.to_string(),
+            d.role.clone(),
+            d.kind.clone(),
+            d.rule.clone(),
             d.mode.to_string(),
             d.intrabar.to_string(),
             d.fast.to_string(),
             d.slow.to_string(),
             d.sig.to_string(),
             d.timer_k.to_string(),
-            d.target.to_string(),
+            d.target.clone(),
             d.pre.to_string(),
             fmt(net, 2),
-            fmt(nb[0], 2),
-            fmt(nb[1], 2),
-            fmt(nb[2], 2),
-            fmt(net_v[0], 2),
-            fmt(net_v[1], 2),
-            fmt(net_v[2], 2),
-            fmt(net_v[3], 2),
-            fmt(band, 2),
-            fmt(npos, 1),
-            fmt(nlots, 1),
-            fmt(npp, 3),
-            fmt(npl, 3),
+            fmt(at(&nb, 0), 2),
+            fmt(at(&nb, 1), 2),
+            fmt(at(&nb, 2), 2),
+            fmt(at(&net_v, 0), 2),
+            fmt(at(&net_v, 1), 2),
+            fmt(at(&net_v, 2), 2),
+            fmt(at(&net_v, 3), 2),
+            fmt(vmax(&net_v) - vmin(&net_v), 2),
+            fmt(c.pm(|x| x.n_pos), 1),
+            fmt(c.pm(|x| x.n_fills), 1),
+            fmt(ph_med(&|x| x.net / x.n_pos), 3),
+            fmt(ph_med(&|x| x.net / x.n_fills), 3),
             fmt(100.0 * net / off_net, 2),
             fmt(net - off_net, 2),
             fmt(s, 4),
             fmt(s * a.d0 / peak, 4),
             fmt(peak, 0),
-            fmt(ph_med(&cp_vec(c, |x| x.min_block_net)), 2),
-            fmt(ph_med(&cp_vec(c, |x| x.pos30_min)), 1),
-            fmt(ph_med(&cp_vec(c, |x| x.no3)), 2),
-            fmt(end_f, 2),
-            fmt(end_n, 2),
+            fmt(c.pm(|x| x.min_block_net), 2),
+            fmt(c.pm(|x| x.pos30_min), 1),
+            fmt(c.pm(|x| x.no3), 2),
+            fmt(ph_med(&|x| 100.0 * x.n_end / x.n_fills), 2),
+            fmt(ph_med(&|x| 100.0 * x.end_net.abs() / x.net.abs()), 2),
             fmt(per_k, 3),
             fmt(per_k / off_per_k, 3),
-            u8::from(rej_a).to_string(),
-            u8::from(rej_e).to_string(),
+            u8::from(c.rej_a()).to_string(),
+            u8::from(c.any_phase(|x| x.peak > a.d0)).to_string(),
             u8::from(!all_have).to_string(),
-            u8::from(lbl_b).to_string(),
-            u8::from(lbl_c).to_string(),
-            u8::from(lbl_d).to_string(),
-            u8::from(lbl_h).to_string(),
-            u8::from(xf).to_string(),
+            u8::from(c.any_phase(|x| x.pos30_min < 100.0)).to_string(),
+            u8::from(c.any_phase(|x| x.no3 < 0.0)).to_string(),
+            u8::from(
+                c.any_phase(|x| x.n_end > 0.05 * x.n_fills || x.end_net.abs() > 0.1 * x.net.abs()),
+            )
+            .to_string(),
+            u8::from(per_k < 0.9 * off_per_k).to_string(),
+            u8::from(c.x_f(&off_months)).to_string(),
             bb.map_or(-1, |x| i64::from(x.0)).to_string(),
             fmt(bb.map_or(f64::NAN, |x| x.1), 2),
             fmt(net - bb.map_or(f64::NAN, |x| x.1), 2),
-            u8::from(same_set).to_string(),
-            fmt(m(&|l| l.common_n), 1),
-            fmt(m(&|l| l.common_net), 2),
-            fmt(m(&|l| l.common_off_net), 2),
-            fmt(m(&|l| l.common_net - l.common_off_net), 2),
-            fmt(m(&|l| l.new_n), 1),
-            fmt(m(&|l| l.new_net), 2),
-            fmt(npl_new, 3),
-            fmt(m(&|l| l.lost_n), 1),
-            fmt(m(&|l| l.lost_off_net), 2),
-            fmt(m(&|l| l.kind_n[0]), 1),
-            fmt(m(&|l| l.kind_net[0]), 2),
-            fmt(m(&|l| l.kind_n[1]), 1),
-            fmt(m(&|l| l.kind_net[1]), 2),
-            fmt(m(&|l| l.kind_n[2]), 1),
-            fmt(m(&|l| l.kind_net[2]), 2),
-            fmt(m(&|l| l.kind_n[3]), 1),
-            fmt(m(&|l| l.kind_net[3]), 2),
-            fmt(m(&|l| l.side_n[1]), 1),
-            fmt(m(&|l| l.side_net[1]), 2),
-            fmt(m(&|l| l.side_n[0]), 1),
-            fmt(m(&|l| l.side_net[0]), 2),
-            fmt(lot_diff, 6),
+            u8::from(first_in(c) == off_in).to_string(),
+            fmt(c.lm(|l| l.common_n), 1),
+            fmt(c.lm(|l| l.common_net), 2),
+            fmt(c.lm(|l| l.common_off_net), 2),
+            fmt(c.lm(|l| l.common_net - l.common_off_net), 2),
+            fmt(c.lm(|l| l.new_n), 1),
+            fmt(c.lm(|l| l.new_net), 2),
+            fmt(c.lm(|l| l.new_net / l.new_n), 3),
+            fmt(c.lm(|l| l.lost_n), 1),
+            fmt(c.lm(|l| l.lost_off_net), 2),
+            fmt(take_n, 1),
+            fmt(take_net, 2),
+            fmt(eot_n, 1),
+            fmt(eot_net, 2),
+            fmt(net_n, 1),
+            fmt(net_net, 2),
+            fmt(sig_n, 1),
+            fmt(sig_net, 2),
+            fmt(long_n, 1),
+            fmt(long_net, 2),
+            fmt(short_n, 1),
+            fmt(short_net, 2),
+            fmt(lot_diff(c), 6),
         ];
         debug_assert_eq!(row.len(), HEAD.split('\t').count());
         t.push_str(&row.join("\t"));
         t.push('\n');
     }
-    // by level, over the lattice cells (the periods) and the lattice + textbook + union cells (rule, mode, reading)
-    let mut lv = String::from("axis\tlevel\tn_cells\tshare_of_off_med\tshare_of_off_min\tshare_of_off_max\tn_rej_a\tn_xf\n");
+    // by level: the periods over the lattice cells, rule / mode / reading over every MACD cell
+    let mut lv = String::from(
+        "axis\tlevel\tn_cells\tshare_of_off_med\tshare_of_off_min\tshare_of_off_max\tn_rej_a\tn_xf\n",
+    );
     let macd_cells: Vec<&CellRes> = res.iter().filter(|c| c.def.kind == "m").collect();
     for (name, lattice_only) in AXES {
         let mut groups: BTreeMap<String, Vec<&CellRes>> = BTreeMap::new();
@@ -751,60 +865,41 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
         for (lvl, cs) in groups {
             let sh: Vec<f64> = cs
                 .iter()
-                .map(|c| 100.0 * ph_med(&cp_vec(c, |x| x.net)) / off_net)
+                .map(|c| 100.0 * c.pm(|x| x.net) / off_net)
                 .collect();
-            let n_rej = cs
-                .iter()
-                .filter(|c| c.cp.iter().any(|x| x.have && x.min_block_net < 0.0))
-                .count();
-            let n_xf = cs
-                .iter()
-                .filter(|c| (0..NB).all(|b| ph_med(&cp_vec(c, |x| x.net_b[b])) >= off_net_b[b]))
-                .count();
             let _ = writeln!(
                 lv,
-                "{name}\t{lvl}\t{}\t{}\t{}\t{}\t{n_rej}\t{n_xf}",
+                "{name}\t{lvl}\t{}\t{}\t{}\t{}\t{}\t{}",
                 cs.len(),
                 fmt(median(&sh), 2),
-                fmt(sh.iter().copied().fold(f64::INFINITY, f64::min), 2),
-                fmt(sh.iter().copied().fold(f64::NEG_INFINITY, f64::max), 2)
+                fmt(vmin(&sh), 2),
+                fmt(vmax(&sh), 2),
+                cs.iter().filter(|c| c.rej_a()).count(),
+                cs.iter().filter(|c| c.x_f(&off_months)).count()
             );
         }
     }
-    // the counts the report prints: all exit cells and by mode (the exit cells are the MACD cells; the baselines of the mode are the reference)
-    let mut sm = String::from("scope\tn_exit\tn_net_ge_off\tn_xf\tn_rej_a\tn_rej_e\tshare_best_pct\tshare_median_pct\tbest_base_id\tbest_base_net\tn_above_best_base\tbest_exit_id\tbest_exit_net\n");
+    // the counts of the report: all exit cells and by mode, against the best baseline
+    let mut sm = String::from(
+        "scope\tn_exit\tn_net_ge_off\tn_xf\tn_rej_a\tn_rej_e\tshare_best_pct\tshare_median_pct\tbest_base_id\tbest_base_net\tn_above_best_base\tbest_exit_id\tbest_exit_net\n",
+    );
     for (scope, mode) in [("all", 0i64), ("m1", 1), ("m2", 2)] {
-        let cs: Vec<&&CellRes> = macd_cells
+        let cs: Vec<&CellRes> = macd_cells
             .iter()
+            .copied()
             .filter(|c| mode == 0 || c.def.mode == mode)
             .collect();
-        let nets: Vec<f64> = cs.iter().map(|c| ph_med(&cp_vec(c, |x| x.net))).collect();
+        let nets: Vec<f64> = cs.iter().map(|c| c.pm(|x| x.net)).collect();
         let shares: Vec<f64> = nets.iter().map(|n| 100.0 * n / off_net).collect();
-        let n_xf = cs
+        let bb = best_base
             .iter()
-            .filter(|c| (0..NB).all(|b| ph_med(&cp_vec(c, |x| x.net_b[b])) >= off_net_b[b]))
-            .count();
-        let n_a = cs
-            .iter()
-            .filter(|c| c.cp.iter().any(|x| x.have && x.min_block_net < 0.0))
-            .count();
-        let n_e = cs
-            .iter()
-            .filter(|c| c.cp.iter().any(|x| x.have && x.peak > a.d0))
-            .count();
-        let bb = if mode == 0 {
-            best_base
-                .values()
-                .copied()
-                .fold(None, |m: Option<(u32, f64)>, x| match m {
-                    Some(y) if y.1 >= x.1 => Some(y),
-                    _ => Some(x),
-                })
-        } else {
-            best_base.get(&mode).copied()
-        };
+            .filter(|(m, _)| mode == 0 || **m == mode)
+            .map(|(_, v)| *v)
+            .fold(None, |m: Option<(u32, f64)>, x| match m {
+                Some(y) if y.1 >= x.1 => Some(y),
+                _ => Some(x),
+            });
         let bbn = bb.map_or(f64::NAN, |x| x.1);
-        let above = nets.iter().filter(|n| **n > bbn).count();
         let (bi, bn) = cs
             .iter()
             .zip(&nets)
@@ -817,20 +912,24 @@ pub fn cmd_macd_tables(a: &MacdTablesArgs) -> Result<()> {
             });
         let _ = writeln!(
             sm,
-            "{scope}\t{}\t{}\t{n_xf}\t{n_a}\t{n_e}\t{}\t{}\t{}\t{}\t{above}\t{bi}\t{}",
+            "{scope}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{bi}\t{}",
             cs.len(),
             nets.iter().filter(|n| **n >= off_net).count(),
-            fmt(shares.iter().copied().fold(f64::NEG_INFINITY, f64::max), 2),
+            cs.iter().filter(|c| c.x_f(&off_months)).count(),
+            cs.iter().filter(|c| c.rej_a()).count(),
+            cs.iter().filter(|c| c.any_phase(|x| x.peak > a.d0)).count(),
+            fmt(vmax(&shares), 2),
             fmt(median(&shares), 2),
             bb.map_or(-1, |x| i64::from(x.0)),
             fmt(bbn, 2),
+            nets.iter().filter(|n| **n > bbn).count(),
             fmt(bn, 2)
         );
     }
     std::fs::create_dir_all(&a.out)?;
-    write_file(&a.out.join(format!("summary-{host}.tsv")), &sm)?;
     write_file(&a.out.join(format!("cells-{host}.tsv")), &t)?;
     write_file(&a.out.join(format!("levels-{host}.tsv")), &lv)?;
+    write_file(&a.out.join(format!("summary-{host}.tsv")), &sm)?;
     write_file(&a.out.join(format!("gates-{host}.txt")), &g)?;
     println!(
         "macd-tables {host}: {} cells, {} gate lines",
