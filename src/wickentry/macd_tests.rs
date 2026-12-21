@@ -566,7 +566,7 @@ fn the_baselines_the_timer_the_first_lower_close_and_the_target() {
         .unwrap();
     assert_eq!(xt.kx, thru);
     // a maker exit pays the maker fee on the way out, a taker exit the taker fee: 2 x 1.4 against 1.4 + 3.5 on the same price move
-    let want = -1.0 * (99.0 - p2[ie2]) / p2[ie2] * 1e4 - 1.4 - 1.4;
+    let want = -((99.0 - p2[ie2]) / p2[ie2] * 1e4) - 1.4 - 1.4;
     assert!((xt.net - want).abs() < 1e-9, "{} {want}", xt.net);
 }
 
