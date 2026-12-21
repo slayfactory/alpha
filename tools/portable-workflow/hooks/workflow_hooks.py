@@ -551,29 +551,13 @@ ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
 
 def spawn_effort_verdict(effort, prompt, delegate=False):
-    """Executor effort (В-315: xhigh is the default, high only when the task has no complex computation): the agent file's frontmatter is xhigh, so
-    no parameter / xhigh / max always passes. run -> `high` lowers it = denied. edit -> `high` is accepted for documents, cards, config, hooks, text and
-    refused when the brief names computing code (SC.computing_hit); below high is refused. read -> no rule. No / bad Type line -> the Type message
-    of the brief check, nothing here. delegate=True (TK-1120): `effort` is `target.options.effort` of delegate_task - the same rule, the messages name that field,
-    and NO value is refused for edit / run (no frontmatter fallback for a delegate child)."""
-    t = SC.brief_type(prompt)
-    if delegate and effort in (None, "") and t in ("edit", "run"):  # a delegate child loads no agent file: no value = the provider's default, not the frontmatter xhigh
-        return [("spawn-effort", "A delegate child loads no agent file, so no effort value is no xhigh: set target.options.effort to xhigh "
-                                 "(Type: edit without computing code may say high; Type: run keeps xhigh).")]
-    if effort in (None, "", "xhigh", "max"):
+    """Executor effort (В-357: high for every Type:, never above): edit / run -> `high` passes, anything else is refused; no value passes for the Agent
+    tool (the frontmatter is high). read -> no rule. No / bad Type line -> the Type message of the brief check, nothing here. delegate=True (TK-1120):
+    `effort` is `target.options.effort` of delegate_task, and NO value is refused (a delegate child loads no agent file)."""
+    if SC.brief_type(prompt) not in ("edit", "run") or effort == "high" or (effort in (None, "") and not delegate):
         return []
     field = "target.options.effort" if delegate else "effort"
-    fix = "set %s to xhigh" % field if delegate else "drop the parameter"
-    if t == "run":
-        return [("spawn-effort", "Type: run keeps xhigh; %s: %s lowers it, %s." % (field, effort, fix))]
-    if t == "edit":
-        if effort != "high":
-            return [("spawn-effort", "Type: edit - %s: high at the lowest; %s for the default xhigh (now: %s)." % (field, fix, effort))]
-        hit = SC.computing_hit(prompt)
-        if hit:
-            return [("spawn-effort", "The brief names computing code («%s»): %s: high is for documents, cards, config, hooks and text - %s, "
-                                     "xhigh applies (В-315)." % (hit, field, fix))]
-    return []
+    return [("spawn-effort", "Executor effort is high, never above (В-357): set %s to high (now: %s)." % (field, effort or "none"))]
 
 
 def spawn_brief_verdict(kind, prompt):

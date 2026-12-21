@@ -364,6 +364,7 @@ def test_macd_of_reads_the_bar_of_the_layer():
 def test_macd_note_names_the_bar_and_holds_no_code():
     for L in ("mo", "ms", "mc2", "mc4", "mp"):
         assert "на свечах 0,25 с" in w.macd_note(L) and "{" not in w.macd_note(L)
+        assert "без LYNUSDT" in w.macd_note(L) and ("не применён" in w.macd_note(L)) == (L != "mp")
 
 
 def test_macd_quant_keeps_zero_and_sign():
