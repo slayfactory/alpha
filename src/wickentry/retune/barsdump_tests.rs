@@ -212,6 +212,7 @@ fn a_stretch_per_position_spans_its_lots_with_the_margins() {
         i0: 0,
         i1: n,
         tick: TICK,
+        mm: Default::default(),
     };
     let mut c = cfg(RULE_T, 0);
     c.stop.grace_ms = 10_000;
