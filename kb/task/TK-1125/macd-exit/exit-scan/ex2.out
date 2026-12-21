@@ -1,0 +1,23 @@
+== no stop after 10 s, all / then calm+impulse
+MACD P (6, 52, 21) stop                  net   2550 tr   1204 te  1345 | loss  -11876 w50  -5834 dd   -764 sh  4.3 | 674 636 1240 | hold   4.9 mean   5.0 | ph 2241 2597 2504 2856
+MACD P (6, 52, 21) no stop               net   2738 tr   1374 te  1363 | loss  -11689 w50  -5692 dd   -816 sh  4.8 | 874 604 1260 | hold   4.9 mean   5.1 | ph 2335 2888 2707 3020
+MACD T (6, 52, 21) no stop               net   4760 tr   2874 te  1886 | loss  -14269 w50  -6102 dd   -425 sh  7.3 | 2121 1457 1182 | hold  11.8 mean  12.1 | ph 4357 4966 4841 4879
+  calm+imp P (6, 52, 21) stop            net   2702 tr   1540 te  1162 | loss   -3463 w50  -2679 dd   -287 sh  8.3 | 1296 800 606 | hold   5.2 mean   5.3 | ph 2858 2524 2402 3025
+  calm+imp P (6, 52, 21) no stop         net   2775 tr   1541 te  1234 | loss   -3391 w50  -2614 dd   -287 sh  8.6 | 1303 794 678 | hold   5.2 mean   5.3 | ph 2882 2643 2453 3121
+MACD P (12, 104, 42) stop                net   4968 tr   2706 te  2262 | loss  -13089 w50  -6092 dd   -560 sh  8.2 | 1870 1416 1682 | hold   9.2 mean   8.7 | ph 4596 5109 4887 5279
+MACD P (12, 104, 42) no stop             net   6530 tr   4325 te  2206 | loss  -12120 w50  -5693 dd   -555 sh  9.8 | 3445 1407 1678 | hold   9.2 mean   9.5 | ph 6016 6613 6455 7037
+MACD T (12, 104, 42) no stop             net   6336 tr   4407 te  1929 | loss  -17135 w50  -7106 dd   -569 sh  8.0 | 3360 2264 712 | hold  22.6 mean  23.6 | ph 5583 7044 6447 6271
+  calm+imp P (12, 104, 42) stop          net   3443 tr   1961 te  1482 | loss   -4058 w50  -2935 dd   -420 sh  9.1 | 1527 1214 702 | hold   9.8 mean   9.3 | ph 3356 3173 3372 3871
+  calm+imp P (12, 104, 42) no stop       net   3930 tr   2296 te  1634 | loss   -3715 w50  -2704 dd   -319 sh 10.0 | 1889 1233 808 | hold   9.8 mean  10.1 | ph 3935 3658 3688 4440
+MACD P (20, 170, 70) stop                net   5362 tr   3284 te  2078 | loss  -14127 w50  -6031 dd   -450 sh  8.3 | 2409 1606 1347 | hold  10.5 mean  11.7 | ph 5321 5295 5096 5734
+MACD P (20, 170, 70) no stop             net   7776 tr   5492 te  2284 | loss  -13765 w50  -6084 dd   -343 sh 10.7 | 4369 2036 1371 | hold  14.8 mean  15.3 | ph 7240 7736 7818 8310
+MACD T (20, 170, 70) no stop             net   8652 tr   5964 te  2687 | loss  -18725 w50  -7314 dd   -688 sh  9.1 | 4514 2857 1281 | hold  37.4 mean  38.9 | ph 7735 8908 8852 9111
+  calm+imp P (20, 170, 70) stop          net   3267 tr   2020 te  1247 | loss   -4417 w50  -2977 dd   -378 sh  8.4 | 1664 1094 509 | hold  11.6 mean  12.6 | ph 3390 3022 3052 3603
+  calm+imp P (20, 170, 70) no stop       net   3596 tr   2269 te  1327 | loss   -4764 w50  -3449 dd   -487 sh  7.2 | 1954 1024 618 | hold  15.8 mean  16.6 | ph 3537 3606 3280 3962
+MACD P (30, 260, 105) stop               net   5500 tr   3558 te  1943 | loss  -14901 w50  -6162 dd   -465 sh  7.8 | 2645 1585 1271 | hold  13.0 mean  14.9 | ph 5398 5401 5436 5767
+MACD P (30, 260, 105) no stop            net   7549 tr   5931 te  1618 | loss  -16928 w50  -7809 dd   -843 sh  8.0 | 4485 2408 657 | hold  22.1 mean  23.0 | ph 6340 7663 8174 8017
+MACD T (30, 260, 105) no stop            net   8132 tr   6934 te  1198 | loss  -22152 w50  -8820 dd  -1423 sh  8.2 | 5168 2839 125 | hold  56.4 mean  57.4 | ph 7187 8666 8531 8143
+  calm+imp P (30, 260, 105) stop         net   3515 tr   2248 te  1267 | loss   -4573 w50  -2978 dd   -364 sh  8.4 | 1828 1142 545 | hold  15.2 mean  16.5 | ph 3670 3155 3402 3831
+  calm+imp P (30, 260, 105) no stop      net   4110 tr   2746 te  1364 | loss   -5367 w50  -3961 dd   -473 sh  7.2 | 2330 1320 460 | hold  24.1 mean  25.2 | ph 3907 3958 3799 4776
+calm+imp CVD 16/64 P                     net   3524 tr   1991 te  1532 | loss   -3998 w50  -2905 dd   -399 sh  9.2 | 1595 1245 684 | hold  10.1 mean   9.6 | ph 3570 3343 3250 3932
+== half way back as a maker limit + signal
