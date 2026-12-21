@@ -156,26 +156,19 @@ fn read_cost_pass(d: &Path) -> Result<(PassData, HashMap<CellKey, u32>)> {
             .position(|c| c == n)
             .ok_or_else(|| anyhow!("cellmap: no column {n}"))
     };
-    let cols = [
+    let (c_chunk, c_id, c_combo, c_x, c_tag, c_mt) = (
         cx("src_chunk")?,
         cx("src_id")?,
         cx("combo")?,
         cx("X")?,
         cx("tag")?,
         cx("mt")?,
-    ];
+    );
     let idc = cx("id")?;
     let mut map = HashMap::new();
     for r in &rows {
         let g = |i: usize| r.get(i).cloned().unwrap_or_default();
-        let key = (
-            g(cols[0]),
-            g(cols[1]),
-            g(cols[2]),
-            g(cols[3]),
-            g(cols[4]),
-            g(cols[5]),
-        );
+        let key = (g(c_chunk), g(c_id), g(c_combo), g(c_x), g(c_tag), g(c_mt));
         map.insert(key, id_of(parse_f(&g(idc))));
     }
     Ok((read_pass(d)?, map))
