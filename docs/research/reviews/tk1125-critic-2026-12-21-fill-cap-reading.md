@@ -8,6 +8,10 @@ Scope vs owner words: his question is about extremes — the biggest lots / even
 
 Speed first: n/a — a reading; the pass itself took 62 s against a 58 s base (README), no slowdown to judge.
 
+False positive: 4 / 4 / 4 / 4 lots (off / stop / c2 / c4) cut by the cap although the fill-realism measure puts them at ≤ 100 % of the market in the fill second (check B, measured).
+False negative: 8 / 8 / 12 / 13 entries kept whole although the measure says > 100 % (check B); plus the uncapped `how` 1 exit remainders, 465 lots (off) / 231 (stop) / 8 (c4) (F1, measured).
+Drop basis: 3 conditions (cap 100 %, cap 25 %, coin ban P), 1 checked as a detector (cap 100 % against the fill-realism measure, check B), 2 only label (cap 25 % — no queue data; coin ban P — a label in this pass).
+
 **Verdict: FIX.** The numbers of claims 1 – 2 reproduce; the reading of claim 3 does not hold, and two items of the pre-written rule § 7 were triggered and not applied.
 
 ## Claims, checked
