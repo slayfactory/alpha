@@ -1,4 +1,8 @@
-# TK-1125: exit scan - MACD variants, order flow, a synthetic continuation value (22.12.2026, descriptive, no critic record yet)
+# TK-1125: exit scan - MACD variants, order flow, a synthetic continuation value (22.12.2026, descriptive, critic FIX applied as notes: `docs/research/reviews/tk1125-critic-2026-12-22-exit-scan.md`)
+
+> **Corrections after the critic (read before the tables below).** The stop in `ex.py` is not the book's (it stands at the average entry, the book's at the wick's extreme), so every «stop» row of ex1 - ex6 is too low and the «no stop» gain is +189 $, not +1 562 $. 178 rows were printed, not «about 60». `exw.py` has the right stop; ex7 and ex8 use it.
+> ex7 (positions in minus leave at the 6/52/21 break): now 2 717 (855 / 604 / 1 259); plus -> flow MACD 16/64/21 4 026 (1 323 / 1 293 / 1 410), train / test 2 001 / 2 025; plus -> wide 3 846; plus -> trades faded 3 479. Ten rules that leave a losing position earlier all give less than today (-356 ... 2 693): the new low is where the bounce starts. МПУ / МПП of the handover: `ex8.out`. Deposit counts: `dep*.py`.
+
 
 Owner words: «таймер мне совсем не нравится. лучше макди покрути или еще какие такие идеи индикаторные, или какую нибудь синтетику сам умную придумай / также бери идеи не только на основе данных которые существуют у меня но на основе любых вообще которые могут здесь помочь в том числе микроструктурных»
 
