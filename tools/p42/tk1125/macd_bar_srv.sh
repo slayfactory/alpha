@@ -24,11 +24,12 @@ python3 "$R/combos_gate.py" "$R/run-j-book.tsv" "$R/main" H-J H-H > "$R/gate-off
 python3 "$R/macd_bar_gate.py" "$STORED" "$R/main" H-J H-H > "$R/gate-250.txt" 2>&1 || { echo "GATE FAILED (gate-250.txt)" | tee -a "$R/run.log"; exit 4; }
 tail -1 "$R/gate-off.txt" "$R/gate-250.txt" >> "$R/run.log"
 ONLY_COINS="$ONLY" bash "$R/macd_pass.sh" "$R/coinout" "$BIN" $PASSES || { echo "PASSES FAILED coinout rc=$?" | tee -a "$R/run.log"; exit 3; }
-# the coin-out check (printed, not a stop): its fills equal the main fills without the two coins (column 5 = coin), in order; else sorted
+# the coin-out check (printed, not a stop): its fills equal the main fills without the two coins (column 5 = coin), in order; else sorted. Column 4 (`ep`, the window episode ordinal) is dropped on both sides:
+# it renumbers when coins leave (run of 21.12: all 8 passes printed DIFFER on the whole line and were equal with `ep` dropped)
 for P in $PASSES; do
   A="$R/main/$P/out/fills.tsv"; B="$R/coinout/$P/out/fills.tsv"
-  if awk -F'\t' '$5 != "LYNUSDT" && $5 != "AKEUSDT"' "$A" | cmp -s - "$B"; then echo "coinout $P: fills equal"
-  elif cmp -s <(awk -F'\t' '$5 != "LYNUSDT" && $5 != "AKEUSDT"' "$A" | sort) <(sort "$B"); then echo "coinout $P: fills equal as sets (order differs)"
+  if cmp -s <(awk -F'\t' '$5 != "LYNUSDT" && $5 != "AKEUSDT"' "$A" | cut --complement -f4) <(cut --complement -f4 "$B"); then echo "coinout $P: fills equal (ep dropped)"
+  elif cmp -s <(awk -F'\t' '$5 != "LYNUSDT" && $5 != "AKEUSDT"' "$A" | cut --complement -f4 | sort) <(cut --complement -f4 "$B" | sort); then echo "coinout $P: fills equal as sets (order differs, ep dropped)"
   else echo "coinout $P: fills DIFFER (a code effect, printed before any reading)"; fi
 done | tee -a "$R/run.log"
 mkdir -p "$R/tables"

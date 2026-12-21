@@ -1,0 +1,8 @@
+H-J-p0: main-without-2 265791 lines, coinout 265791 lines, ep dropped: equal in order
+H-J-p250: main-without-2 273430 lines, coinout 273430 lines, ep dropped: equal in order
+H-J-p500: main-without-2 279169 lines, coinout 279169 lines, ep dropped: equal in order
+H-J-p750: main-without-2 270924 lines, coinout 270924 lines, ep dropped: equal in order
+H-H-p0: main-without-2 96396 lines, coinout 96396 lines, ep dropped: equal in order
+H-H-p250: main-without-2 100063 lines, coinout 100063 lines, ep dropped: equal in order
+H-H-p500: main-without-2 104637 lines, coinout 104637 lines, ep dropped: equal in order
+H-H-p750: main-without-2 102614 lines, coinout 102614 lines, ep dropped: equal in order
