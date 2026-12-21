@@ -16,6 +16,7 @@ pub mod macd_pairs;
 pub mod macd_tables;
 pub mod margin;
 pub mod natr;
+pub mod offstop_tables;
 pub mod overlay;
 pub mod risk;
 pub mod sobol;
@@ -34,6 +35,8 @@ mod macd_tables_tests;
 mod margin_tests;
 #[cfg(test)]
 mod natr_tests;
+#[cfg(test)]
+mod offstop_tables_tests;
 #[cfg(test)]
 mod risk_tests;
 #[cfg(test)]
