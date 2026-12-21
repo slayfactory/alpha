@@ -9,8 +9,9 @@
 use super::drops::Drops;
 use super::filter::tick_round;
 use super::scan::{sec_of, Entry, RungDelta, Scan};
-use super::walk::{walk_centre_stop, Exit, MK};
+use super::walk::{walk_centre_stop, walk_centre_stop_secs, Exit, SecIdx, MK};
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
 pub const LEDGER: usize = 4096;
@@ -158,6 +159,50 @@ struct Slot {
     nth: u32,
 }
 
+/// A multiply-rotate hasher for the memos' keys (a handful of integers): std's SipHash was 4 % of a retune run. The maps are probed, never iterated, so the hash reaches no result.
+#[derive(Default, Clone, Copy)]
+pub struct FxHasher {
+    h: u64,
+}
+
+impl FxHasher {
+    #[inline]
+    fn add(&mut self, x: u64) {
+        self.h = (self.h.rotate_left(5) ^ x).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+}
+
+impl Hasher for FxHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.h
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.add(u64::from(b));
+        }
+    }
+    #[inline]
+    fn write_u8(&mut self, x: u8) {
+        self.add(u64::from(x));
+    }
+    #[inline]
+    fn write_u32(&mut self, x: u32) {
+        self.add(u64::from(x));
+    }
+    #[inline]
+    fn write_u64(&mut self, x: u64) {
+        self.add(x);
+    }
+    #[inline]
+    fn write_usize(&mut self, x: usize) {
+        self.add(u64::try_from(x).unwrap_or(u64::MAX));
+    }
+}
+
+type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
+
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
 type WalkKey = (usize, u64, u64, u64, u64, u64);
@@ -170,7 +215,7 @@ type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
 #[derive(Default)]
 pub struct WalkMemo {
     id: Option<ScanId>,
-    map: HashMap<WalkKey, Option<Exit>>,
+    map: FxMap<WalkKey, Option<Exit>>,
     /// walks asked for / walks served from the memo
     pub asked: u64,
     pub hits: u64,
@@ -219,9 +264,32 @@ impl WalkMemo {
             self.hits += 1;
             return x;
         }
-        let x = walk_centre_stop(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
-        );
+        // a scan whose per-second arrays match the grid lets the walk cross the seconds that cannot end it at once (`walk_centre_stop_secs`: the same exit bit for bit); any other walks print by print
+        let x = if sc.lens_match() {
+            walk_centre_stop_secs(
+                sc.t,
+                sc.p,
+                ie,
+                entry_p,
+                sd,
+                sc.tick,
+                sc.lat,
+                sc.gx,
+                sc.w0,
+                lref,
+                tgt,
+                stop,
+                SecIdx {
+                    send: sc.send,
+                    smin: sc.smin,
+                    smax: sc.smax,
+                },
+            )
+        } else {
+            walk_centre_stop(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            )
+        };
         self.map.insert(key, x);
         x
     }
@@ -239,7 +307,7 @@ type EntryKey = (ScanClass, usize, usize, usize, u64);
 /// that scan (`RungDelta`) to `cnt`, so the entry and the counters are those of the scan walked, bit for bit. The memo belongs to one window and one filter setting and is dropped with them.
 #[derive(Default)]
 pub struct EntryMemo {
-    map: HashMap<EntryKey, (Option<Entry>, RungDelta)>,
+    map: FxMap<EntryKey, (Option<Entry>, RungDelta)>,
     /// scans asked for / scans served from the memo
     pub asked: u64,
     pub hits: u64,

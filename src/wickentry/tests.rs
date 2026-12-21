@@ -1956,6 +1956,67 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
     );
 }
 
+/// TK-1125 engine speed-up: the walk that crosses whole seconds at once (`walk_centre_stop_secs`) gives, bit for bit, the exit of the print-by-print walk (`walk_centre_stop`), with and without the impulse-extreme stop, from entries
+/// in the middle of a second, at the start of one, before the grid and at the end of the tape.
+#[test]
+fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
+    use super::walk::{walk_centre_stop, walk_centre_stop_secs, SecIdx};
+    let mut hows = [0usize; 5];
+    let mut cases = 0usize;
+    for seed in 601..607u64 {
+        let d = random_scan_data(seed);
+        let nact = super::scan::next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let n = sc.t.len();
+        let mut s = seed.wrapping_mul(0x2545_F491_4F6C_DD1D).wrapping_add(3);
+        let sec = SecIdx {
+            send: sc.send,
+            smin: sc.smin,
+            smax: sc.smax,
+        };
+        // entries at the first print of a second as well as inside one
+        let starts: Vec<usize> = (1..sc.send.len()).map(|k| sc.send[k - 1]).collect();
+        for _ in 0..4_000 {
+            let ie = match lcg(&mut s) % 6 {
+                0 => n - 1 - (lcg(&mut s) as usize) % 3,
+                1 | 2 => starts[(lcg(&mut s) as usize) % starts.len()].min(n - 1),
+                _ => (lcg(&mut s) as usize) % n,
+            };
+            let sd = if lcg(&mut s).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            let entry_p = sc.p[ie.min(n - 1)];
+            let lref = entry_p + 0.01 * ((lcg(&mut s) % 7) as f64 - 3.0);
+            let tgt = lref + 0.01 * ((lcg(&mut s) % 9) as f64 - 4.0) * sd;
+            let stop = match lcg(&mut s) % 4 {
+                0 => 0.0,
+                _ => entry_p * (1.0 - sd * 0.0005 * (1 + lcg(&mut s) % 6) as f64),
+            };
+            let want = walk_centre_stop(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
+            );
+            let got = walk_centre_stop_secs(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop, sec,
+            );
+            assert!(
+                same_exit(want, got),
+                "seed {seed} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt} stop {stop}: {want:?} vs {got:?}"
+            );
+            if let Some(x) = want {
+                hows[usize::from(x.how)] += 1;
+            }
+            cases += 1;
+        }
+    }
+    // the cases end in every way: the live centre, the target already through, the end of the tape, the stop
+    assert!(
+        cases == 24_000 && hows[0] > 0 && hows[1] > 0 && hows[3] > 0 && hows[4] > 0,
+        "{cases} {hows:?}"
+    );
+}
+
 #[test]
 fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
     use super::engine::{gen, gen_with, Params, WalkMemo};

@@ -58,6 +58,73 @@ pub fn walk_centre_stop(
     tgt: f64,
     stop: f64,
 ) -> Option<Exit> {
+    walk_core(
+        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, None,
+    )
+}
+
+/// The per-second index of the tape that the scan holds (`grid::second_arrays` with the latency `lat`): `send[s]` = the number of prints consumed by the end of decision second `s` (the first print of second `s + 1`), `smin[s]` /
+/// `smax[s]` = the lowest / highest print price of second `s` (`+inf` / `-inf` when it holds none). A second of the walk is the same second: `sec_of(t, lat, w0)`.
+#[derive(Clone, Copy)]
+pub struct SecIdx<'a> {
+    pub send: &'a [usize],
+    pub smin: &'a [f64],
+    pub smax: &'a [f64],
+}
+
+/// `walk_centre_stop` that crosses a whole second at once when no print of it can end the walk (TK-1125 engine speed-up): a second ends the walk when some print is at or through the stop or through the target of the second, and
+/// both tests are monotone in the price, so they hold for some print of the second exactly when they hold for its highest (sell: lowest) or lowest (buy: ...) print, which `sec` holds. A second that cannot end the walk adds its
+/// extremes to the excursion (`e = sd (p - entry)` is monotone in `p`, so the extremes of `e` over the second are the `e` of its extremes), and the walk moves to its end; a second that can is walked print by print, as is the
+/// second the walk starts in and any print outside the grid. Every number is that of `walk_centre_stop` bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_secs(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    sec: SecIdx,
+) -> Option<Exit> {
+    walk_core(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        Some(sec),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_core(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    sec: Option<SecIdx>,
+) -> Option<Exit> {
     let n = t.len();
     let half = 0.5 * tick;
     let ta = *t.get(ie)? + lat;
@@ -96,7 +163,10 @@ pub fn walk_centre_stop(
         let (mut cur_s, mut tg) = (i64::MIN, f64::NAN);
         // mfe / mae: `r = e / entry_p * 1e4` is monotone in `e` (every step is a correctly rounded operation), so the extremes of `r` are the `r` of the extremes of `e`: two divisions at the end, none per print
         let (mut e_hi, mut e_lo) = (f64::NEG_INFINITY, f64::INFINITY);
-        for (q, (&tk, &pk)) in t.get(j..)?.iter().zip(p.get(j..)?).enumerate() {
+        let (tt, pp) = (t.get(j..)?, p.get(j..)?);
+        let mut q = 0usize;
+        while q < tt.len() {
+            let (tk, pk) = (*tt.get(q)?, *pp.get(q)?);
             let k = j + q;
             let mut s = sec_of(tk, lat, w0);
             if s < 0 {
@@ -109,6 +179,30 @@ pub fn walk_centre_stop(
                 let gk = *gc.get(usize::try_from(s).ok()?)?;
                 tg = tick_round(lref + 1.0 * (gk - lref), sd, tick);
                 cur_s = s;
+            }
+            // a whole second (the walk is at its first print, the print is in the grid) that cannot end the walk is crossed at once
+            if let Some(si) = sec {
+                let su = usize::try_from(s).ok()?;
+                let raw_in_grid = sec_of(tk, lat, w0) == s;
+                if raw_in_grid && su >= 1 && si.send.get(su - 1).copied() == Some(k) {
+                    let (lo, hi, end) = (*si.smin.get(su)?, *si.smax.get(su)?, *si.send.get(su)?);
+                    let (x_tg, x_st) = if sd > 0.0 { (hi, lo) } else { (lo, hi) };
+                    let ends = end > k
+                        && ((stop > 0.0 && sd * (stop - x_st) >= 0.0) || sd * (x_tg - tg) > half);
+                    if end > k && !ends {
+                        for x in [lo, hi] {
+                            let e = sd * (x - entry_p);
+                            if e > e_hi {
+                                e_hi = e;
+                            }
+                            if e < e_lo {
+                                e_lo = e;
+                            }
+                        }
+                        q = end - j;
+                        continue;
+                    }
+                }
             }
             let e = sd * (pk - entry_p);
             if e > e_hi {
@@ -126,6 +220,7 @@ pub fn walk_centre_stop(
                 found = Some((k, tg));
                 break;
             }
+            q += 1;
         }
         for e in [e_hi, e_lo] {
             if e.is_finite() {
