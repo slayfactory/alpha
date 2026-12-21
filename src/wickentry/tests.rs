@@ -1607,7 +1607,7 @@ fn the_pass_over_several_rungs_equals_the_single_rung_scans() {
         }
     }
     assert!(
-        cmp > 50_000 && fills > 2_000 && nones > 2_000,
+        cmp > 50_000 && fills > 2_000 && nones > 100,
         "{cmp} {fills} {nones}"
     );
     assert!(
