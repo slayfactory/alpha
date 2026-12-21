@@ -62,6 +62,8 @@ fn pos<'a>(t: &'a [i64], p: &'a [f64], ie: usize, sd: f64) -> PosIn<'a> {
         sd,
         lat: LAT,
         tick: TICK,
+        stop: 0.0,
+        arm_t: i64::MIN,
     }
 }
 
@@ -666,4 +668,66 @@ fn off_is_the_stored_engine_and_the_base_strings_round_trip() {
     ] {
         assert!(parse_base(&format!("{plain};{bad}")).is_err(), "{bad}");
     }
+}
+
+/// TK-1125 combos: in `Only` mode the stop is the one rival of the signal exit: the first armed print at or through the stop closes the lot (taker, `how` 4, net with the taker fee) when it comes before the signal; a stop the tape
+/// never reaches, or one that is disarmed past the signal, leaves the signal exit as it was; the signal wins on a print before the stop's.
+#[test]
+fn the_stop_races_the_signal_in_only_mode() {
+    use super::walk::{HOW_STOP, MK, TK};
+    let (t, p) = tape(70, 8_000, 80);
+    let last = t.len() - 1;
+    let base = cfg(RULE_R);
+    let ie = 6_000;
+    let sd = -1.0; // a short: the stop is above the fill
+    let (x0, _) = macd_exit(&pos(&t, &p, ie, sd), &base, walked(&t, &p, last)).unwrap();
+    assert_eq!(x0.how, HOW_MACD);
+    let j0 = ie + t[ie..].partition_point(|&v| v < t[ie] + LAT);
+    assert!(
+        x0.kx > j0 + 1,
+        "the signal must come after the first prints"
+    );
+    // a stop at the highest print before the signal: the first print at or above it, earlier than the signal or at it
+    let top = p[j0..x0.kx].iter().copied().fold(f64::MIN, f64::max);
+    let k1 = (j0..=last).find(|&k| p[k] >= top).unwrap();
+    assert!(k1 < x0.kx);
+    let at = |stop: f64, arm_t: i64| PosIn {
+        stop,
+        arm_t,
+        ..pos(&t, &p, ie, sd)
+    };
+    let (xs, _) = macd_exit(&at(top, i64::MIN), &base, walked(&t, &p, last)).unwrap();
+    assert_eq!((xs.kx, xs.how), (k1, HOW_STOP));
+    assert!((xs.xp - p[k1]).abs() < 1e-12);
+    let net = sd * (p[k1] - p[ie]) / p[ie] * 1e4 - MK - TK;
+    assert!((xs.net - net).abs() < 1e-9, "{} vs {net}", xs.net);
+    // a stop above every print of the tape: never reached, the signal exit as it was
+    let hi = p.iter().copied().fold(f64::MIN, f64::max) + 1.0;
+    let (xn, _) = macd_exit(&at(hi, i64::MIN), &base, walked(&t, &p, last)).unwrap();
+    assert_eq!((xn.kx, xn.how), (x0.kx, HOW_MACD));
+    assert_eq!(xn.net.to_bits(), x0.net.to_bits());
+    // disarmed past the signal's print: the signal exit again; armed from the stop print's own time: the same stop exit
+    let (xd, _) = macd_exit(&at(top, t[x0.kx] + 1), &base, walked(&t, &p, last)).unwrap();
+    assert_eq!((xd.kx, xd.how), (x0.kx, HOW_MACD));
+    let (xa, _) = macd_exit(&at(top, t[k1]), &base, walked(&t, &p, last)).unwrap();
+    assert_eq!((xa.kx, xa.how), (k1, HOW_STOP));
+    // a stop that would only be through after the signal's print does not take the signal's place
+    let (xl, _) = macd_exit(&at(hi - 0.5, i64::MIN), &base, walked(&t, &p, last)).unwrap();
+    assert!(xl.kx <= x0.kx || xl.how == HOW_STOP);
+    // `OrTake`: the stop is inside the walked exit (how 4); the signal that comes first wins, a stop that comes first stays
+    let or_take = MacdCfg {
+        mode: MacdMode::OrTake,
+        ..base
+    };
+    let stopped = Exit {
+        kx: k1,
+        xp: p[k1],
+        how: HOW_STOP,
+        net,
+        mfe: 0.0,
+        mae: 0.0,
+    };
+    let (xo, _) = macd_exit(&pos(&t, &p, ie, sd), &or_take, Some(stopped)).unwrap();
+    assert_eq!((xo.kx, xo.how), (k1, HOW_STOP));
+    assert_eq!(xo.net.to_bits(), net.to_bits());
 }

@@ -11,6 +11,42 @@ pub const TK: f64 = 3.5;
 /// `how` of a position closed by the impulse-extreme stop (`ihs`): at the print that trades through the stop level, taker.
 pub const HOW_STOP: u8 = 4;
 
+/// The price a stop's distance is measured from (TK-1125 stop with a grace window; owner «после каждой лимитки перехай или перелой в минус и нужен короткий промежуток, очень короткий, без стопа, чтобы дышал импульс»).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopRef {
+    /// the extreme the rung was measured from (run K `ihs`); with a grace window: the extreme of the tape up to the end of the window
+    Wick,
+    /// the lot's own fill price
+    Fill,
+    /// the deepest fill price among the open lots of the same side (the lot itself included) at the time of the fill
+    Deep,
+}
+
+/// The stop of a lot with a grace window: `x` is the distance as a fraction of the reference price (0 = none; run K's own stop, `Wick` without a window, stays on `Scan::ihs`), `refr` the reference, `grace_ms` the time after the
+/// fill during which the stop is disarmed (0 = armed from the arrival of the exit order, as run K's). `restart`: the window belongs to the position (the open lots of one side of the coin), not to the lot: every later fill of the side
+/// disarms the stop of the lots still open for `grace_ms` from that fill (the owner: «после каждой лимитки … короткий промежуток без стопа»); false = the window is the lot's own, from its own fill.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StopCfg {
+    pub x: f64,
+    pub refr: StopRef,
+    pub grace_ms: i64,
+    pub restart: bool,
+}
+
+impl StopCfg {
+    pub const OFF: StopCfg = StopCfg {
+        x: 0.0,
+        refr: StopRef::Wick,
+        grace_ms: 0,
+        restart: false,
+    };
+
+    #[must_use]
+    pub fn on(&self) -> bool {
+        self.x > 0.0
+    }
+}
+
 /// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
 #[derive(Clone, Copy, Debug)]
 pub struct Exit {
@@ -59,7 +95,42 @@ pub fn walk_centre_stop(
     stop: f64,
 ) -> Option<Exit> {
     walk_core(
-        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, None,
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        i64::MIN,
+        None,
+    )
+}
+
+/// `walk_centre_stop` whose stop is disarmed before `arm_t` (ms of the tape clock): a print earlier than `arm_t` is never a stop print (the grace window after the fill). `arm_t = i64::MIN` is `walk_centre_stop`.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_at(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+) -> Option<Exit> {
+    walk_core(
+        t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, stop, arm_t, None,
     )
 }
 
@@ -92,6 +163,42 @@ pub fn walk_centre_stop_secs(
     stop: f64,
     sec: SecIdx,
 ) -> Option<Exit> {
+    walk_centre_stop_secs_at(
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        tick,
+        lat,
+        gc,
+        w0,
+        lref,
+        tgt,
+        stop,
+        i64::MIN,
+        sec,
+    )
+}
+
+/// `walk_centre_stop_secs` with the stop disarmed before `arm_t` (see `walk_centre_stop_at`); a second the stop could end is still walked print by print, so the skip stays exact.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop_secs_at(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
+    arm_t: i64,
+    sec: SecIdx,
+) -> Option<Exit> {
     walk_core(
         t,
         p,
@@ -105,6 +212,7 @@ pub fn walk_centre_stop_secs(
         lref,
         tgt,
         stop,
+        arm_t,
         Some(sec),
     )
 }
@@ -123,6 +231,7 @@ fn walk_core(
     lref: f64,
     tgt: f64,
     stop: f64,
+    arm_t: i64,
     sec: Option<SecIdx>,
 ) -> Option<Exit> {
     let n = t.len();
@@ -211,7 +320,7 @@ fn walk_core(
             if e < e_lo {
                 e_lo = e;
             }
-            if stop > 0.0 && sd * (stop - pk) >= 0.0 {
+            if stop > 0.0 && tk >= arm_t && sd * (stop - pk) >= 0.0 {
                 found = Some((k, pk));
                 stopped = true;
                 break;

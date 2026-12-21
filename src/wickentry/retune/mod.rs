@@ -9,6 +9,7 @@
 
 pub mod axes;
 pub mod book;
+pub mod combos_tables;
 pub mod driver;
 pub mod ladder;
 pub mod macd_pairs;
@@ -16,6 +17,7 @@ pub mod macd_tables;
 pub mod margin;
 pub mod natr;
 pub mod overlay;
+pub mod risk;
 pub mod sobol;
 pub mod stages;
 pub mod volcut;
@@ -32,6 +34,8 @@ mod macd_tables_tests;
 mod margin_tests;
 #[cfg(test)]
 mod natr_tests;
+#[cfg(test)]
+mod risk_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
