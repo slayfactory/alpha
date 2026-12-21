@@ -454,6 +454,11 @@ pub struct EquityLow {
 }
 
 impl PortSeries {
+    /// The series as the arrays `(u, w, s)`: the open marks at the 1-s close, at the worst print, and the realised nets booked per second (the risk metrics of `retune::risk` read them).
+    pub fn arrays(&self) -> (&[f64], &[f64], &[f64]) {
+        (&self.u, &self.w, &self.s)
+    }
+
     /// The number of seconds of the series.
     pub fn len(&self) -> usize {
         self.u.len()

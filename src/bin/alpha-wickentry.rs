@@ -10,7 +10,8 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
-    driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce, volcut_tables, GenArgs,
+    combos_tables, driver, generate, ladder, macd_tables, natr, volcut, volcut_reduce,
+    volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
 use anyhow::Result;
@@ -320,6 +321,26 @@ enum RetuneCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 10_000.0)]
         d0: f64,
+    },
+    /// TK-1125 MACD exit combos: the risk tables of the hosts (`combos-cells-<host>.tsv`, `combos.md`) from their passes `<dir>/<host>-p<phase>/`
+    CombosTables {
+        /// the pass roots, comma-separated (the first grid, then the second)
+        #[arg(long)]
+        dir: String,
+        /// the hosts, comma-separated (H-J,H-H)
+        #[arg(long, default_value = "H-J,H-H")]
+        hosts: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 10_000.0)]
+        d0: f64,
+        /// bootstrap draws and the block length in days
+        #[arg(long, default_value_t = 1000)]
+        draws: usize,
+        #[arg(long, default_value_t = 5)]
+        block: usize,
+        #[arg(long, default_value_t = 1_125_021)]
+        seed: u64,
     },
     /// TK-1125 volatility cut-off: the UTC millisecond bounds `<first day> <first day of the next month>` of a month `YYYY-MM`
     VolcutMonthMs { month: String },
@@ -648,6 +669,23 @@ fn main() -> Result<()> {
                 ref_s,
                 out,
                 d0,
+            }),
+            RetuneCmd::CombosTables {
+                dir,
+                hosts,
+                out,
+                d0,
+                draws,
+                block,
+                seed,
+            } => combos_tables::cmd_combos_tables(&combos_tables::CombosTablesArgs {
+                dirs: dir.split(',').map(PathBuf::from).collect(),
+                hosts: hosts.split(',').map(str::to_string).collect(),
+                out,
+                d0,
+                draws,
+                block,
+                seed,
             }),
             RetuneCmd::Liquidity {
                 fills,
