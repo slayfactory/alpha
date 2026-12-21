@@ -51,7 +51,7 @@ for P in $PASSES; do
   rm -rf "$ACC/A/$P/out/fills.tsv" "$ACC/A/$P/out/macd-shape.tsv" "$ACC/A/$P/out/positions-all.tsv" "$ACC/A/$P/out/positions.tsv" "$ACC/A/$P/out/overlay-"*.tsv
   # B. the one-coin filter: every LYNUSDT lot of the main fills, all coins
   mkdir -p "$ACC/B/drop"
-  { printf 'coin\tsd\trung\tt_in_ms\n'; awk -F'\t' '$5 == "LYNUSDT" {print $5 "\t" $8 "\t" $9 "\t" $12}' "$MAIN/$P/out/fills.tsv"; } > "$ACC/B/drop/$P.tsv"
+  { printf 'coin\tsd\trung\tt_in_ms\n'; awk -F'\t' '$5 == "LYNUSDT" {print $5 "\t" $8 "\t" $9 "\t" $12}' "$MAIN/$P/out/fills.tsv" | sort -u; } > "$ACC/B/drop/$P.tsv"   # one line per key: the same lot is in many rows
   cp "$NOLYN/$P/cells.tsv" "$ACC/B/$P/"
   LOT_DROP_DIR="$ACC/B/drop" NO_STOP_RULE=1 bash "$HERE/macd_pass.sh" "$ACC/B" "$BIN" "$P" >> "$LOG" 2>&1 || { echo "ACCEPT B RUN FAILED $P" | tee -a "$LOG"; exit 3; }
   OKB=1

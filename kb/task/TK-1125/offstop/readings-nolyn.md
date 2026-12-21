@@ -238,10 +238,10 @@ The label on S* at c1 routes the next MACD work only if the OPPOSITE label is no
 
 | C | setting | primary c1 | primary c2 | S-coin c0 / c1 / c2 / c3 | S-part c0 / c1 / c2 / c3 | veto read | routing |
 |---|---|---|---|---|---|---|---|
-| C2P | default | stop above | stop above | stop above / stop above / stop above / stop above | не посчитано | none | the next MACD variants are read against OFF + tight stop (§ 2) [S-part не посчитано, vetoes nothing] |
-| C2P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | не посчитано | none | routes nothing (label «partly, toward stop») |
-| C4P | default | partly, toward stop | partly, toward stop | stop above / partly, toward stop / partly, toward stop / stop above | не посчитано | none | routes nothing (label «partly, toward stop») |
-| C4P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | не посчитано | none | routes nothing (label «partly, toward stop») |
+| C2P | default | stop above | stop above | stop above / stop above / stop above / stop above | stop above / stop above / stop above / stop above | none | the next MACD variants are read against OFF + tight stop (§ 2) |
+| C2P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | partly, toward stop / partly, toward stop / partly, toward stop / partly, toward stop | none | routes nothing (label «partly, toward stop») |
+| C4P | default | partly, toward stop | partly, toward stop | stop above / partly, toward stop / partly, toward stop / stop above | stop above / stop above / stop above / stop above | none | routes nothing (label «partly, toward stop») |
+| C4P | best | partly, toward stop | partly, toward stop | partly, toward stop / undecided / undecided / partly, toward stop | partly, toward stop / partly, toward stop / partly, toward stop / partly, toward stop | none | routes nothing (label «partly, toward stop») |
 
 S-part, when its filter did not pass the acceptance checks of PS-1452 / PS-1453 R3 or its list was not made on this run's `fills.tsv`, reads «S-part: не посчитано» and vetoes nothing (PS-1459 § 3); S-coin has no such fallback: without it the routing of an «above» label is «не посчитано».
 

@@ -1,0 +1,3 @@
+H-J-p750 rows=148 cores=8 load_at_start=9.15 9.21 8.80 waited_for_lock_s=0
+rc=0 wall_s=85 wall_per_row_s=0.574 load_at_end=8.99 9.16 8.82 fills_bytes=131018810 dir_bytes=284796833
+rss_peak_gb=6.274070739746094
