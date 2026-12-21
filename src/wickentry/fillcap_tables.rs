@@ -35,7 +35,7 @@ struct Lot {
     net: f64,
     /// the share of the lot the entry was granted (1.0 without a cap)
     w: f64,
-    /// the pieces of the maker exit (0 or 1 = one piece)
+    /// the splits of the maker exit (0 = a whole exit, n = the lot left in n + 1 pieces)
     parts: u32,
 }
 
@@ -143,7 +143,7 @@ fn sum_of<'a>(ls: impl Iterator<Item = &'a Lot>) -> Sum {
         if l.w < 1.0 {
             s.part += 1;
         }
-        if l.parts > 1 {
+        if l.parts > 0 {
             s.split += 1;
         }
         let f = l.w * LOT_USD;

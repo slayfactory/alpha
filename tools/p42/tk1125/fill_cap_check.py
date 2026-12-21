@@ -1,0 +1,126 @@
+#!/usr/bin/env python
+"""TK-1125 fill cap, acceptance check of the ENTRY side on the cap-100 % cells (glue: reads finished tables, nothing of the engine is recomputed from ticks).
+
+Two checks per book on the cells 200000 + {0, 1001, 26, 52} of the pass:
+  A. Hall's condition on the entries: for every entry i, the $ granted to the entries of the same (cell, coin, side) whose fill time is in [t_i, t_i + 1 s)
+     and whose price is as deep or deeper than i's (buy: <=, sell: >=), the entry i itself included, is <= the matching $ M_i the engine measured for i (`m_in_usd`). A violation is a lot over the cap.
+  B. The matching $ against the fill-realism measure (`mkt_in_fill` of kb/task/TK-1125/fill-realism/liquidity-lots.tsv, the Rust measure that an independent aggTrades recount confirmed): for the lots both books hold
+     (same book, coin, side, entry time) the two numbers must be the same; and the confusion table of «the measure says ours / market > 100 %» against «the engine granted less than the whole lot».
+Maker exits are not in the dump (a blended row): the check is by entries, as the notes say.
+
+  python -I tools/p42/tk1125/fill_cap_check.py --fills cap100-fills.tsv --cap cap100-cap.tsv --none none-fills.tsv --lots kb/task/TK-1125/fill-realism/liquidity-lots.tsv [--out check.txt]
+The lots of the two books are joined by (book, coin, side, entry ms, entry price): several rungs fill on one print, so the entry time alone is not a key.
+"""
+import argparse
+import csv
+import sys
+from collections import defaultdict
+
+BOOK = {0: "off", 1001: "stop", 26: "c2", 52: "c4"}
+
+
+def read(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fills", required=True)
+    ap.add_argument("--cap", required=True)
+    ap.add_argument("--lots", required=True)
+    ap.add_argument("--none", required=True, help="the fills.tsv rows of the no-key cells (0, 1001, 26, 52): their (job, pos, lot) is the key of liquidity-lots.tsv")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    fills, caps = read(a.fills), read(a.cap)
+    if len(fills) != len(caps):
+        sys.exit("fills.tsv and fills-cap.tsv differ in rows")
+    lots = []
+    for f, c in zip(fills, caps):
+        for k in ("cell", "job", "ep", "coin", "pos", "lot"):
+            if f[k] != c[k]:
+                sys.exit(f"key mismatch {k}: {f[k]} {c[k]}")
+        cell = int(f["cell"])
+        lots.append({
+            "book": BOOK[cell % 100000],
+            "cell": cell,
+            "coin": f["coin"],
+            "sd": float(f["sd"]),
+            "t": int(f["t_in_ms"]),
+            "p": float(f["p_in"]),
+            "ps": f["p_in"],
+            "net": float(f["net_usd"]),
+            "w": float(c["w"]),
+            "m": float(c["m_in_usd"]),
+        })
+    out = []
+    p = out.append
+
+    # ---- A: Hall's condition on the entries
+    by = defaultdict(list)
+    for l in lots:
+        by[(l["cell"], l["coin"], l["sd"])].append(l)
+    p("A. Hall's condition on the entries (granted $ of the same side, as deep or deeper, in [t, t + 1 s) <= the matching $ of the entry)")
+    for b in BOOK.values():
+        n = viol = 0
+        worst = 0.0
+        for (cell, coin, sd), ls in by.items():
+            if BOOK[cell % 100000] != b:
+                continue
+            ls.sort(key=lambda x: x["t"])
+            ts = [x["t"] for x in ls]
+            for i, li in enumerate(ls):
+                if not (li["m"] == li["m"]):  # NaN: no cap view
+                    continue
+                n += 1
+                s = 0.0
+                j = i
+                while j < len(ls) and ls[j]["t"] < li["t"] + 1000:
+                    deeper = ls[j]["p"] <= li["p"] if sd > 0 else ls[j]["p"] >= li["p"]
+                    if deeper:
+                        s += ls[j]["w"] * 500.0
+                    j += 1
+                over = s - li["m"]
+                if over > 1e-6 * max(1.0, li["m"]):
+                    viol += 1
+                    worst = max(worst, over)
+        p(f"  {b}: entries {n}, over the cap {viol}, worst excess {worst:.4f} $")
+
+    # ---- B: the matching $ and the confusion table against the fill-realism measure
+    liq = {(r["book"], r["coin"], r["job"], r["pos"], r["lot"]): r for r in read(a.lots)}
+    real = {}
+    for f in read(a.none):
+        b = BOOK[int(f["cell"]) % 100000]
+        r = liq.get((b, f["coin"], f["job"], f["pos"], f["lot"]))
+        if r is not None:
+            real[(b, f["coin"], 1 if float(f["sd"]) > 0 else -1, int(f["t_in_ms"]), f["p_in"])] = r
+    p("\nB. The engine's matching $ (`m_in_usd`) against the fill-realism `mkt_in_fill`, lots both books hold (same book, coin, side, entry ms)")
+    for b in BOOK.values():
+        n = nm = bad = 0
+        worst = 0.0
+        conf = {(False, False): 0, (False, True): 0, (True, False): 0, (True, True): 0}
+        for l in lots:
+            if l["book"] != b:
+                continue
+            n += 1
+            r = real.get((b, l["coin"], 1 if l["sd"] > 0 else -1, l["t"], l["ps"]))
+            if r is None:
+                continue
+            nm += 1
+            mk = float(r["mkt_in_fill"])
+            rel = abs(l["m"] - mk) / max(1.0, abs(mk))
+            if rel > 1e-6:
+                bad += 1
+                worst = max(worst, rel)
+            conf[(float(r["part_in_fill"]) > 1.0, l["w"] < 1.0)] += 1
+        p(f"  {b}: engine entries {n}, found in the stored book {nm}, matching $ differs (> 1e-6 rel) {bad}, worst rel {worst:.2e}")
+        p(f"      measure ours/market > 100 % x engine granted < whole lot: no/no {conf[(False, False)]}, no/yes {conf[(False, True)]}, yes/no {conf[(True, False)]}, yes/yes {conf[(True, True)]}")
+    text = "\n".join(out) + "\n"
+    if a.out:
+        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    sys.stdout.write(text)
+
+
+if __name__ == "__main__":
+    main()
