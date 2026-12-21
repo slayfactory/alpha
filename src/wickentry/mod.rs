@@ -55,6 +55,10 @@ mod macd_bar_tests;
 #[cfg(test)]
 mod macd_peak_tests;
 #[cfg(test)]
+mod macd_ref;
+#[cfg(test)]
+mod macd_shared_tests;
+#[cfg(test)]
 mod macd_tests;
 #[cfg(test)]
 mod macd_two_tests;

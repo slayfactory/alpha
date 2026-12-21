@@ -9,7 +9,7 @@
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
-use super::macd::{is_signal_how, macd_exit, MacdCfg, PosIn, Shape};
+use super::macd::{is_signal_how, macd_exit_memo, MacdCfg, MacdMemo, PosIn, Shape};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
     walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx, StopCfg, StopRef,
@@ -271,7 +271,7 @@ struct StopLot {
 fn walk_lot(
     sc: &Scan,
     prm: &Params,
-    memo: Option<&mut WalkMemo>,
+    mut memo: Option<&mut WalkMemo>,
     ie: usize,
     entry_p: f64,
     sd: f64,
@@ -285,7 +285,7 @@ fn walk_lot(
     let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
     // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
     let bm = sc.fill.map(|f| f.bm);
-    let walked = match (memo, start) {
+    let walked = match (memo.as_deref_mut(), start) {
         (Some(m), None) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
         _ => walk_centre_stop_fill_bm(
             sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, level, tgt_x, stop, arm_t,
@@ -316,7 +316,7 @@ fn walk_lot(
         arm_t,
         bm,
     };
-    match macd_exit(&pos, &prm.macd, walked) {
+    match macd_exit_memo(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd)) {
         Some((x, mut sh)) => {
             sh.stop_gap_ms = gap(&x);
             (Some(x), sh)
@@ -405,6 +405,8 @@ type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
 /// (`None` included), so the output is that of the plain walk bit for bit. The memo belongs to one tape and one centre grid: it is dropped with them, and a scan whose arrays differ clears it.
 #[derive(Default)]
 pub struct WalkMemo {
+    /// the histogram series of the signal exit over the same tape (`macd::MacdMemo`)
+    macd: MacdMemo,
     id: Option<ScanId>,
     map: FxMap<WalkKey, Option<Exit>>,
     /// walks asked for / walks served from the memo
