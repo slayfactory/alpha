@@ -198,24 +198,28 @@ pub fn ret_at_dd(ret: f64, dd: f64, dd_ref: f64) -> f64 {
 }
 
 /// The drawdown-based block statistic of the block's own equity path: `(marked result, calmar)` of the seconds `[a, b)`, the account starting at 0 before the first second.
-fn block_calmar(u: &[f64], w: &[f64], s: &[f64], a: usize, b: usize) -> (f64, f64) {
-    let at = |v: &[f64], k: usize| v.get(k).copied().unwrap_or(0.0);
-    let r0: f64 = s.get(..a).unwrap_or_default().iter().sum();
-    let base = if a == 0 { 0.0 } else { r0 + at(u, a - 1) };
+fn block_calmar(ps: &PortSeries, a: usize, b: usize) -> (f64, f64) {
+    let r0 = ps.booked_before(a);
+    let base = if a == 0 { 0.0 } else { r0 + ps.at(a - 1).u };
     let (mut r, mut peak, mut dd, mut last) = (r0, 0.0f64, 0.0f64, 0.0f64);
-    for k in a..b {
-        r += at(s, k);
-        let c = r + at(u, k) - base;
-        let wv = r + at(w, k) - base;
+    ps.visit(a, b, None, |_, q| {
+        r += q.s;
+        let c = r + q.u - base;
+        let wv = r + q.w - base;
         peak = peak.max(c);
         dd = dd.max(peak - wv);
         last = c;
-    }
+    });
     (last, if dd > EPS { last / dd } else { f64::NAN })
 }
 
 /// The marked result per coin and the change of each coin between the equity at the peak second `kp` (`None` = the account's start) and the worst-print equity at the second `kt`.
-fn coin_parts(mk: &[MarkRun], n: usize, kp: Option<usize>, kt: usize) -> (Vec<f64>, Vec<f64>) {
+pub(super) fn coin_parts(
+    mk: &[MarkRun],
+    n: usize,
+    kp: Option<usize>,
+    kt: usize,
+) -> (Vec<f64>, Vec<f64>) {
     let n_i = i64::try_from(n).unwrap_or(i64::MAX);
     let ix = |k: i64, s_in: i64| usize::try_from(k - s_in).ok();
     let (kt_i, kp_i) = (
@@ -270,8 +274,7 @@ pub fn label(
     mg: &MarginOut,
     mk: &[MarkRun],
 ) -> RiskOut {
-    let (u, w, s) = ps.arrays();
-    let n = u.len().min(w.len()).min(s.len());
+    let n = ps.len();
     let unix0 = ms0.div_euclid(1000);
     let mut o = RiskOut::default();
     let (mut r, mut peak, mut peak_real) = (0.0f64, d0, d0);
@@ -282,13 +285,11 @@ pub fn label(
     let (mut peak_k, mut dd_pk, mut dd_tk): (Option<usize>, Option<usize>, usize) = (None, None, 0);
     let (mut ec_prev, mut ec_last) = (d0, d0);
     let (mut day, mut week) = (Acc::new(d0), Acc::new(d0));
-    for k in 0..n {
-        let (uk, wk, sk) = (
-            u.get(k).copied().unwrap_or(0.0),
-            w.get(k).copied().unwrap_or(0.0),
-            s.get(k).copied().unwrap_or(0.0),
-        );
-        r += sk;
+    // the first second of each UTC day (the weeks start with a day): the other seconds of a flat gap repeat the one before and change nothing here
+    let midnight = usize::try_from((-unix0).rem_euclid(DAY_S)).unwrap_or(0);
+    let day_s = usize::try_from(DAY_S).unwrap_or(0);
+    ps.visit(0, n, Some((midnight, day_s)), |k, q| {
+        r += q.s;
         let unix_day = (unix0 + i64::try_from(k).unwrap_or(0)).div_euclid(DAY_S);
         if unix_day != day_seen {
             if day_seen != i64::MIN {
@@ -307,8 +308,8 @@ pub fn label(
             week_seen = wk_id;
             week = Acc::new(ec_prev);
         }
-        let ec = d0 + r + uk;
-        let ew = d0 + r + wk;
+        let ec = d0 + r + q.u;
+        let ew = d0 + r + q.w;
         day.push(ec, ew);
         if ec > peak {
             peak = ec;
@@ -338,7 +339,7 @@ pub fn label(
         }
         ec_prev = ec;
         ec_last = ec;
-    }
+    });
     if day_seen != i64::MIN {
         o.day_rows.push(day.close(ec_prev));
     }
@@ -360,7 +361,7 @@ pub fn label(
     } else {
         0.0
     };
-    o.open_end_usd = u.last().copied().unwrap_or(0.0);
+    o.open_end_usd = n.checked_sub(1).map_or(0.0, |k| ps.at(k).u);
     o.dd_pct = dd;
     o.dd_real_pct = dd_real;
     o.dd_usd = dd_usd;
@@ -372,7 +373,7 @@ pub fn label(
     for &(a, b) in spans {
         let b = b.min(n);
         let a = a.min(b);
-        let (res, cal) = block_calmar(u, w, s, a, b);
+        let (res, cal) = block_calmar(ps, a, b);
         let days_b = f64_from_usize(b - a) / 86_400.0;
         o.month_pct.push(100.0 * res / d0);
         o.month_pct_30d.push(if days_b > 0.0 {
