@@ -22,7 +22,7 @@ SHELL_TOOLS = ("Bash", "PowerShell")
 BUILD = re.compile(r"(?:^|[;&|(]\s*|\b(?:then|do|time|exec)\s+|[\\/])cargo(?:\.exe)?\"?\s+(?:\+\S+\s+)?"
                    r"(?:build|test|clippy|check|run|bench|doc|rustc|nextest)\b", re.M)
 REASON_LOCAL = ("Сборки и тесты cargo проекта alpha на машине владельца запрещены (владелец 28.09: «зачем на моей машине»). "
-                "Только VPS: bash \"C:/visual projects/alpha/tools/vps-check.sh\" <рабочее дерево> [test|clippy|fmt|build|all] [фильтр]; "
+                "Гейт кода — GitHub CI запушенной ветки (В-355): gh run list --branch <ветка> --limit 4; сборка под прогон — на srv; "
                 "бинарник для Steam Deck — сборкой на VPS (docs/COMMANDS.md).")
 REASON_DOWN = ("Хук запрета сборок alpha не работает ({e}) — отказ по умолчанию (fail-closed). "
                "Хук: ~/.claude/hooks/alpha_one_build.py (копия — tools/hooks/); не получилось — сообщите CEO.")

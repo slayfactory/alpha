@@ -25,8 +25,38 @@ spec.loader.exec_module(H)
 sys.path.insert(0, os.path.dirname(os.path.abspath(HOOK)))
 from land_fakes import fake_pythons  # noqa: E402  (tools/tests/land_fakes.py: shared with test_portable_land.py)
 import land_gate  # noqa: E402  (the module alpha_hooks lands calls: same object)
+# A fake `gh` (land.sh calls the constant `gh`; the CI gate of В-355 reads `gh run list`): the rows it prints come from the file `rows` beside it (`@SHA@` = the head of the asked --branch),
+# `fail` beside it = gh exits 1 (offline / not logged in); any other query (the trunk's last conclusion) answers `success`.
+GH_SCRIPT = """#!/bin/sh
+d=$(dirname "$0")
+case "$*" in
+  *headSha*)
+    b=""; while [ $# -gt 0 ]; do [ "$1" = "--branch" ] && b="$2"; shift; done
+    [ -f "$d/fail" ] && exit 1
+    s=$(git rev-parse "$b" 2>/dev/null)
+    sed "s/@SHA@/$s/g" "$d/rows";;
+  *) echo success;;
+esac
+"""
+GREEN_ROWS = "@SHA@|GC|completed|success\n@SHA@|Quality|completed|success\n"
+
+
+def gh_dir(rows=GREEN_ROWS, fail=False):
+    """A directory with the fake `gh` printing `rows` (see GH_SCRIPT); put it first on PATH."""
+    d = tempfile.mkdtemp()
+    with open(os.path.join(d, "gh"), "w", newline="\n") as f:
+        f.write(GH_SCRIPT)
+    os.chmod(os.path.join(d, "gh"), 0o755)
+    with open(os.path.join(d, "rows"), "w", newline="\n") as f:
+        f.write(rows)
+    if fail:
+        open(os.path.join(d, "fail"), "w").close()
+    return d
+
+
+GREEN_GH = gh_dir()
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
-           LAND_NO_PUSH="1", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME)
+           LAND_NO_PUSH="1", HOME=FAKE_HOME, USERPROFILE=FAKE_HOME, PATH=GREEN_GH + os.pathsep + os.environ["PATH"])
 
 
 # --cleanup keeps a branch whose tip / reflog is not older than LAND_LIVE_DAYS (cutoff = now - days * 86400, whole seconds). "0" makes the cutoff «now»: a branch the test commits in the
@@ -1559,8 +1589,8 @@ class InstallGate(Isolated):
 
 
 class SrvRun(Isolated):
-    """TK-1091 v2 (owner 14.12: «почему на моём? сервер же есть»): the landing's test run goes to srv through the trunk checkout's tools/land_remote.py; srv refused = a refusal naming --local;
-    --local = the old PC path. A stub stands in for the runner (the real one is tested in test_land_remote.py and measured on srv)."""
+    """TK-1091 v2 (owner 14.12: «почему на моём? сервер же есть») amended by В-355 (owner 21.12: «ну так пусть гитхаб делает своё грязное дело, сервер пусть своё»): the landing's test run is on THIS PC by default;
+    `--srv` sends it to srv through the trunk checkout's tools/land_remote.py, and srv refused = a refusal naming --srv. A stub stands in for the runner (the real one is tested in test_land_remote.py)."""
     def setUp(self):
         super().setUp()
         open(RECS, "w").close()
@@ -1587,10 +1617,10 @@ class SrvRun(Isolated):
     def test_the_test_step_goes_to_srv_with_count_and_wall(self):
         self.stub(self.PASS % {"seen": self.seen})
         verdict("LAND feat-t %s" % self.sha[:9])
-        rc, out = land(self.d, "--check", "feat-t")
+        rc, out = land(self.d, "--check", "--srv", "feat-t")
         self.assertEqual(rc, 0, out)
         self.assertIn("run on srv", out)
-        rc, out = land(self.d, "feat-t")
+        rc, out = land(self.d, "--srv", "feat-t")
         self.assertEqual(rc, 0, out)
         cwd, args, runner = open(self.seen, encoding="utf-8").read().split("\n")
         self.assertIn("land-tmp", cwd.replace("\\", "/"))                       # run from the merged temp worktree
@@ -1599,27 +1629,30 @@ class SrvRun(Isolated):
         self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 1 collected = 1 passed .*\(wall 1\.5 s\); land_remote: wall 2\.0 s")
         self.assertLess(out.index("check wall"), out.index("landed feat-t"))
 
-    def test_srv_refused_is_a_refusal_naming_local_and_moves_nothing(self):
+    def test_srv_refused_is_a_refusal_naming_the_default_and_moves_nothing(self):
         self.stub(self.DOWN)
         verdict("LAND feat-t %s" % self.sha[:9])
         t0 = git(self.d, "rev-parse", "master")
-        rc, out = land(self.d, "feat-t")
+        rc, out = land(self.d, "--srv", "feat-t")
         self.assertEqual(rc, 1, out)
         refused = [l for l in out.splitlines() if "REFUSED" in l]
         self.assertEqual(len(refused), 1, out)                                   # one line
         self.assertIn("the test run on srv was refused", refused[0])
         self.assertIn("srv unreachable", refused[0])
-        self.assertIn("tools/land.sh --local feat-t", refused[0])
+        self.assertIn("drop --srv", refused[0])
+        self.assertIn("tools/land.sh feat-t", refused[0])
         self.assertEqual(git(self.d, "rev-parse", "master"), t0)
         self.assertTrue(git(self.d, "branch", "--list", "feat-t"))
 
-    def test_local_runs_the_pc_path_and_only_when_asked(self):
-        self.stub(self.DOWN)                                                     # srv would refuse: the flag is the one way round it, never automatic
+    def test_the_pc_is_the_default_and_srv_only_when_asked(self):
+        self.stub(self.DOWN)                                                     # srv would refuse: the default never goes there (В-355), `--srv` is the one way to it
         verdict("LAND feat-t %s" % self.sha[:9])
-        rc, out = land(self.d, "--check", "--local", "feat-t")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("run on this PC", out)
-        rc, out = land(self.d, "--local", "feat-t")
+        for flags in ((), ("--local",)):                                         # --local = the default, kept as a no-op
+            rc, out = land(self.d, "--check", *flags, "feat-t")
+            self.assertEqual(rc, 0, out)
+            self.assertIn("run on this PC", out)
+            self.assertNotIn("run on srv", out)
+        rc, out = land(self.d, "feat-t")
         self.assertEqual(rc, 0, out)
         self.assertNotIn("land_remote", out)
         self.assertRegex(out, r"land\.sh: check wall \d+ s - land_pytest: PASS - 1 collected = 1 passed \+ 0 skipped \+ 0 xfailed \+ 0 xpassed \(wall \d+\.\d s\)")
@@ -1628,11 +1661,101 @@ class SrvRun(Isolated):
         for code in (1, 3):                                                      # 3 is also pytest's own internal-error code: only the land_remote line makes a refusal of srv
             self.stub(self.RED % (code, code))
             verdict("LAND feat-t %s" % self.sha[:9])
-            rc, out = land(self.d, "feat-t")
+            rc, out = land(self.d, "--srv", "feat-t")
             self.assertEqual(rc, 1, out)
             self.assertIn("the full suite fails on the merged tree", out)
             self.assertNotIn("refused (", out)
-            self.assertNotIn("--local", out)
+            self.assertNotIn("drop --srv", out)
+
+    def test_srv_flag_without_the_runner_is_a_refusal(self):
+        verdict("LAND feat-t %s" % self.sha[:9])                                 # no tools/land_remote.py on this trunk
+        rc, out = land(self.d, "--srv", "feat-t")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("--srv: tools/land_remote.py is missing", out)
+
+
+class CiGate(Isolated):
+    """В-355 (owner 21.12: «а зачем проверять код на сервере? этим же занимается гитхаб»): a diff with Rust / Cargo / .github needs GC and Quality green on the HEAD SHA of the branch;
+    red, running, missing, a stale green on an older head or an unreachable gh refuse in one line naming the cure; a diff with no Rust needs no CI."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        self.sha = branch(self.d, "feat-r", {"src/scan.rs": "fn a() {}\n"}, "add the scan")
+        verdict("LAND feat-r %s" % self.sha[:9])
+
+    def check(self, rows=GREEN_ROWS, fail=False, name="feat-r"):
+        return land_env(self.d, "--check", name, PATH=gh_dir(rows, fail) + os.pathsep + os.environ["PATH"])
+
+    def refused(self, why, **kw):
+        rc, out = self.check(**kw)
+        self.assertEqual(rc, 1, out)
+        lines = [l for l in out.splitlines() if "land.sh REFUSED" in l]
+        self.assertEqual(len(lines), 1, out)                                      # one loud line
+        self.assertIn(why, lines[0])
+        self.assertIn(self.sha[:9], lines[0])
+
+    def test_green_on_the_head_passes_and_is_printed(self):
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("CI: green on %s (GC Quality)" % self.sha[:9], out)
+
+    def test_red_workflow_refuses_and_names_it(self):
+        self.refused("CI is red on the head", rows="@SHA@|GC|completed|success\n@SHA@|Quality|completed|failure\n")
+        self.refused("Quality(failure)", rows="@SHA@|GC|completed|success\n@SHA@|Quality|completed|failure\n")
+
+    def test_cancelled_is_not_a_success(self):
+        self.refused("GC(cancelled)", rows="@SHA@|GC|completed|cancelled\n@SHA@|Quality|completed|success\n")
+
+    def test_a_running_workflow_refuses_to_wait_for_it(self):
+        self.refused("CI is still running", rows="@SHA@|GC|in_progress|\n@SHA@|Quality|completed|success\n")
+        self.refused("GC(queued)", rows="@SHA@|GC|queued|\n@SHA@|Quality|completed|success\n")
+
+    def test_a_workflow_with_no_run_on_the_head_is_missing(self):
+        self.refused("no CI result for the head", rows="@SHA@|GC|completed|success\n")                       # Quality never ran on it
+        self.refused("push the branch", rows="")                                                              # not pushed: no rows at all
+
+    def test_a_green_on_an_older_head_does_not_count(self):
+        old = "0" * 40
+        self.refused("no CI result for the head", rows="%s|GC|completed|success\n%s|Quality|completed|success\n" % (old, old))
+
+    def test_the_newest_run_of_a_workflow_on_the_head_decides(self):                                           # a re-run: gh lists the newest first
+        rc, out = self.check(rows="@SHA@|GC|completed|success\n@SHA@|GC|completed|failure\n@SHA@|Quality|completed|success\n")
+        self.assertEqual(rc, 0, out)
+        self.refused("GC(failure)", rows="@SHA@|GC|completed|failure\n@SHA@|GC|completed|success\n@SHA@|Quality|completed|success\n")
+
+    def test_an_unreachable_gh_refuses(self):
+        self.refused("CI of the head", fail=True)
+        self.refused("is unknown", fail=True)
+
+    def test_a_diff_without_rust_needs_no_ci(self):
+        sha = branch(self.d, "feat-h", {"hooks/x.py": "x\n"}, "a hook")
+        verdict("LAND feat-h %s" % sha[:9])
+        rc, out = self.check(rows="@SHA@|GC|completed|failure\n", fail=True, name="feat-h")                  # red and unreachable: not asked
+        self.assertEqual(rc, 0, out)
+        self.assertIn("CI: not needed", out)
+
+    def test_cargo_and_github_paths_are_asked_too(self):
+        for name, path in (("feat-c", "Cargo.lock"), ("feat-w", ".github/workflows/gc.yml"), ("feat-t", "rust-toolchain.toml")):
+            sha = branch(self.d, name, {path: "x\n"}, "touch " + path)
+            verdict("LAND %s %s" % (name, sha[:9]))
+            rc, out = self.check(rows="", name=name)
+            self.assertEqual(rc, 1, (path, out))
+            self.assertIn("no CI result for the head", out)
+
+    def test_a_red_trunk_takes_the_fix_branch_only_when_it_is_green_on_its_head(self):
+        fake = gh_dir()
+        with open(os.path.join(fake, "gh"), "w", newline="\n") as f:                                          # the trunk's last conclusion is a failure
+            f.write(GH_SCRIPT.replace("*) echo success;;", "*) echo failure;;"))
+        env = {"PATH": fake + os.pathsep + os.environ["PATH"]}
+        rc, out = land_env(self.d, "--check", "feat-r", **env)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("is green on its head", out)
+        with open(os.path.join(fake, "rows"), "w", newline="\n") as f:
+            f.write("@SHA@|GC|completed|failure\n@SHA@|Quality|completed|success\n")
+        rc, out = land_env(self.d, "--check", "feat-r", **env)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("CI is red", out)
 
 
 class SuiteReport(Isolated):
