@@ -3,13 +3,17 @@
 #   tools/land.sh <branch> [TK-NNNN]      checks, merge --no-ff, kb check, commit, push, tag archive/<branch>, remove its worktree (kept only for a tracked change / a live child) + branch
 #   tools/land.sh --check <branch> [TK-NNNN]   only the preconditions (nothing is changed); prints the tests the landing would run
 #   tools/land.sh --full <branch> [TK-NNNN]    the whole suite instead of the selected test files (combines with --check)
-#   tools/land.sh --local <branch> [TK-NNNN]  the test run on THIS PC (the old path); without it the run goes to srv through tools/land_remote.py (srv down or busy with an engine = a refusal naming this flag)
+#   tools/land.sh --srv <branch> [TK-NNNN]    the landing's python suite on srv through tools/land_remote.py (manual, never the default: В-355); srv down or busy with an engine = a refusal naming this flag.
+#                                         The default is THIS PC; --local is the same thing, kept as a no-op. The Rust gate (fmt, clippy, tests) is never run here: it is GitHub CI (see CI GATE).
 #   tools/land.sh --cleanup [--apply] [--tag]   branches already merged into the trunk that carry an archive/<name> tag; --tag tags the
 #                                         untagged merged ones first (dry-run unless --apply)
 #   tools/land.sh --sweep [--apply]       merged local branches and their idle worktrees (dry-run prints counts, names and the reason a worktree is kept;
 #                                         --apply tags archive/<branch> when missing, removes the worktree, deletes the branch). A worktree goes only when ALL hold:
 #                                         its branch is merged into the trunk, it is not the current / main / locked / a live child's worktree, its last commit and its newest
 #                                         file are older than 24 h, no tracked modification (untracked / ignored files are dropped with it, their count is printed)
+# CI GATE (В-355, owner 21.12: «а зачем проверять код на сервере? этим же занимается гитхаб»): a diff that touches Rust / Cargo / the toolchain / .github needs every workflow of CI_NEEDS (GC, Quality)
+#   completed with success on the HEAD SHA of the branch (`gh run list --branch <b>`, runs on every branch push). Red, still running, missing (the branch was not pushed) or gh unreachable = a refusal naming the cure.
+#   A diff with no Rust (hooks, rules, python tools, docs) needs no CI: the landing's own suite is its check. No environment variable changes this gate.
 # DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
@@ -133,12 +137,12 @@ if [ "${1:-}" = "--sweep" ]; then
   exit 0
 fi
 
-only_check=0; FULLSUITE=0; LOCAL=0
-while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ] || [ "${1:-}" = "--local" ]; do
-  case "$1" in --check) only_check=1;; --full) FULLSUITE=1;; --local) LOCAL=1;; esac; shift
+only_check=0; FULLSUITE=0; SRV=0
+while [ "${1:-}" = "--check" ] || [ "${1:-}" = "--full" ] || [ "${1:-}" = "--local" ] || [ "${1:-}" = "--srv" ]; do
+  case "$1" in --check) only_check=1;; --full) FULLSUITE=1;; --local) SRV=0;; --srv) SRV=1;; esac; shift
 done
 B=${1:-}; TK=${2:-}
-[ -n "$B" ] || die "usage: tools/land.sh [--check] [--full] [--local] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
+[ -n "$B" ] || die "usage: tools/land.sh [--check] [--full] [--srv] <branch> [TK-NNNN] | --cleanup [--apply] | --sweep [--apply]"
 [ -z "$TK" ] || echo "$TK" | grep -qE '^TK-[0-9]+$' || die "second argument is a card id TK-NNNN, got «$TK»"
 
 # ---- preconditions ----
@@ -150,10 +154,10 @@ cd "$ROOT" || die "cannot enter $ROOT"
 git diff --quiet HEAD -- || die "the trunk checkout has uncommitted changes to tracked files"
 [ "$B" != "$TRUNK" ] || die "the branch is the trunk"
 # every command below runs through run_check: a CLEAN environment (land_clean_run, a whitelist) + the interpreter chosen once and the script's own LAND_* values
-# the test run goes to srv (TK-1091 v2, owner 14.12: «почему на моём? сервер же есть»): the trunk checkout's tools/land_remote.py (a trusted copy, never the branch's) takes the place of the PC run inside
-# land_pytest.py (LAND_REMOTE below, same arguments, same last line, same exit code). `--local` is the one explicit way to run the old PC path; it is never chosen automatically.
+# the landing's python suite runs on THIS PC by default (В-355 amends TK-1091 v2, owner 14.12 «почему на моём? сервер же есть»: srv is for engine runs and data passes, the code gate is GitHub CI). `--srv` is the one explicit
+# way to the srv run: the trunk checkout's tools/land_remote.py (a trusted copy, never the branch's) takes the place of the PC run inside land_pytest.py (LAND_REMOTE below, same arguments, same last line, same exit code).
 REMOTE_RUNNER=""
-[ $LOCAL = 1 ] || { [ -f "$ROOT/tools/land_remote.py" ] && REMOTE_RUNNER="$ROOT/tools/land_remote.py"; }
+if [ $SRV = 1 ]; then [ -f "$ROOT/tools/land_remote.py" ] || die "--srv: tools/land_remote.py is missing on the trunk checkout"; REMOTE_RUNNER="$ROOT/tools/land_remote.py"; fi
 run_check() { land_clean_run "$1" LAND_PYTHON="$PY" LAND_PYTEST="$LW/land_pytest.py" LAND_REMOTE="$REMOTE_RUNNER" LAND_TRUNK="$TRUNK" LAND_BRANCH="$B" LAND_TESTS="${LAND_TESTS:-}"; }
 # the test selection (TK-1078): FULL | NONE | the test files of the touched modules; "" = no map on the trunk (the land-check default = the whole suite)
 land_selection() { local a=(); [ $FULLSUITE = 1 ] && a+=(--full); [ -n "${1:-}" ] && a+=(--exists-in "$1"); "$PY" -S "$LW/land_select.py" "$TRUNK" "$B" ${a[@]+"${a[@]}"}; }
@@ -200,6 +204,27 @@ anchored_line() {
   return 1
 }
 
+# the CI of ONE head SHA (В-355): sets CI_STATE = green | pending | red | missing | unknown and CI_WHY (one line). Every workflow of CI_NEEDS must have its newest run on that SHA
+# completed with success; the rows are `sha|workflow|status|conclusion` (gh lists the newest run first). No variable replaces the query or the names.
+CI_NEEDS="GC Quality"   # the `name:` of .github/workflows/gc.yml and quality.yml
+ci_state() {   # $1 branch, $2 head sha
+  local rows w line st co red="" pend="" miss=""
+  CI_STATE=unknown; CI_WHY="gh unavailable, not logged in, or the branch is unknown to GitHub"
+  rows=$("$GH" run list --branch "$1" --limit 30 --json headSha,workflowName,status,conclusion \
+    -q '.[] | "\(.headSha)|\(.workflowName)|\(.status)|\(.conclusion)"' 2>/dev/null) || return 0
+  rows=$(printf '%s\n' "$rows" | tr -d '\r' | awk -F'|' -v s="$2" '$1==s && !seen[$2]++')
+  for w in $CI_NEEDS; do
+    line=$(printf '%s\n' "$rows" | awk -F'|' -v w="$w" '$2==w {print; exit}')
+    if [ -z "$line" ]; then miss="$miss $w"; continue; fi
+    st=$(printf '%s' "$line" | cut -d'|' -f3); co=$(printf '%s' "$line" | cut -d'|' -f4)
+    if [ "$st" != completed ]; then pend="$pend $w($st)"; elif [ "$co" != success ]; then red="$red $w($co)"; fi
+  done
+  if [ -n "$red" ]; then CI_STATE=red; CI_WHY="not a success:$red"
+  elif [ -n "$miss" ]; then CI_STATE=missing; CI_WHY="no run on the head of:$miss"
+  elif [ -n "$pend" ]; then CI_STATE=pending; CI_WHY="not finished:$pend"
+  else CI_STATE=green; CI_WHY="$CI_NEEDS"; fi
+}
+
 # 2. master CI (row #5): a red trunk run means a fix first
 CI=$("$GH" run list --branch "$TRUNK" --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null || echo "?")
 case "$CI" in
@@ -207,12 +232,24 @@ case "$CI" in
     # A red trunk takes only the branch that turns it green: every workflow's latest run on the
     # branch's own head is a success (18.12: the wick lint fix could not land while Quality was red).
     BH=$(git rev-parse "$B" 2>/dev/null || echo "")
-    BCI=$("$GH" run list --branch "$B" --limit 20 --json headSha,workflowName,conclusion \
-      -q "[.[] | select(.headSha==\"$BH\")] | group_by(.workflowName) | map(.[0].conclusion) | if length >= 2 and all(. == \"success\") then \"green\" else \"no\" end" 2>/dev/null || echo "no")
-    [ "$BCI" = "green" ] || die "$TRUNK CI is red — a fix first (landing.md 5); a fix branch lands when all its workflows are green on its head $BH"
+    ci_state "$B" "$BH"
+    [ "$CI_STATE" = green ] || die "$TRUNK CI is red — a fix first (landing.md 5); a fix branch lands when all its workflows are green on its head $BH"
     warn "$TRUNK CI is red; $B is green on its head $BH in every workflow — landing it as the fix";;
   "?"|"") warn "$TRUNK CI state unknown (gh unavailable) — check it by hand";;
 esac
+
+# 2a. the code gate is GitHub CI (В-355): a diff with Rust / Cargo / toolchain / .github files needs every workflow green on the head SHA of the branch (loud refusal: red, running, missing or unreachable)
+CI_LINE="CI: not needed (no Rust / Cargo / .github path in the diff)"
+if git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'; then
+  ci_state "$B" "$SHA"
+  case "$CI_STATE" in
+    green) CI_LINE="CI: green on $S9 ($CI_WHY)";;
+    red) die "CI is red on the head $S9 ($CI_WHY) - gh run list --branch $B --limit 4; gh run view <id> --log-failed | tail; fix, push, re-verify";;
+    pending) die "CI is still running on the head $S9 ($CI_WHY) - wait for it: gh run watch <id> (gh run list --branch $B --limit 4)";;
+    missing) die "no CI result for the head $S9 ($CI_WHY) - push the branch (git push origin $B), then gh run list --branch $B --limit 4";;
+    *) die "CI of the head $S9 is unknown ($CI_WHY) - read it by hand: gh run list --branch $B --limit 4";;
+  esac
+fi
 
 SUBJ=$(git log --format=%s "$TRUNK..$B")
 card_has() { [ -n "$CARDTXT" ] && echo "$CARDTXT" | grep -qE "$1"; }
@@ -252,7 +289,7 @@ if [ $DOCSW = 0 ]; then   # the selection is decided (and an unmapped code path 
   case "$SEL" in FULL) TESTS_LINE="tests: the whole suite";; NONE) TESTS_LINE="tests: none (no path a test reads)";; *) TESTS_LINE="tests: $SEL";; esac
 else TESTS_LINE="tests: none (docs weight)"; fi
 case "$TESTS_LINE" in "tests: none"*) ;; *) TESTS_LINE="$TESTS_LINE ($([ -n "$REMOTE_RUNNER" ] && echo "run on srv" || echo "run on this PC"))";; esac
-echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE"
+echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE; $CI_LINE"
 [ $only_check = 0 ] || exit 0
 
 # ---- the land ----
@@ -273,7 +310,7 @@ else
 ALLOW=$(trunk_file land-check-allow | grep -v '^[[:space:]]*\(#\|$\)')
 if ! land_suite_step run_check "$SUITECMD"; then   # the ONE test entry point (land_lib.sh): TOUT, SUITE_RC, SUITE_WALL
   if [ -n "$REMOTE_RUNNER" ] && printf '%s\n' "$TOUT" | grep -q '^land_remote: REFUSED'; then   # srv down, busy with an engine, queue timeout or transport broke: not a test result
-    die "the test run on srv was refused ($(printf '%s\n' "$TOUT" | tr -d '\r' | grep '^land_remote: REFUSED' | tail -1 | cut -c1-170)) - nothing landed; retry, or run the tests on this PC: tools/land.sh --local $B"
+    die "the test run on srv was refused ($(printf '%s\n' "$TOUT" | tr -d '\r' | grep '^land_remote: REFUSED' | tail -1 | cut -c1-170)) - nothing landed; retry, or drop --srv (the default runs the suite on this PC): tools/land.sh $B"
   fi
   FAILED=$(echo "$TOUT" | grep -E '^FAILED ' | awk '{print $2}')
   BAD=""

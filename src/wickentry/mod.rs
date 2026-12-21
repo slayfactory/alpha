@@ -20,6 +20,7 @@
 pub mod cell;
 pub mod drops;
 pub mod engine;
+pub mod fillreal;
 pub mod filter;
 pub mod grid;
 pub mod gridrun;
@@ -37,6 +38,8 @@ pub mod walk;
 
 #[cfg(test)]
 mod extras_tests;
+#[cfg(test)]
+mod fillreal_tests;
 #[cfg(test)]
 mod liquidity_tests;
 #[cfg(test)]

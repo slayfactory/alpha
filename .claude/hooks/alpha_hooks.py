@@ -187,7 +187,7 @@ def shell_alpha(cmd, cwd=None):
             sub = next((t for t in toks if not t.startswith("-")), "")
             if sub in CARGO_LOCAL:
                 out.append(("local-cargo", "Owner rule 28.09 («зачем на моей машине»): no cargo build / test / run / clippy on the owner's PC — "
-                                           "`bash tools/vps-check.sh <tree> all|test <filter>` runs it on Sofia (`CHECK_HOST=srv` for srv)."))
+                                           "push the branch: GitHub CI is the gate (В-355; `gh run list --branch <b> --limit 4`); a binary for a run is built on srv."))
         if v == "ssh" and KILL_BY_NAME.search(sg) and "13.140.29.171" not in sg:  # Sofia builds are not srv
             out.append(("pkill-srv", "AGENTS.md Pitfalls (19.11, it killed someone else's run TK-599): on srv no pkill / killall by "
                                      "name — `systemctl stop <your own unit>`."))
