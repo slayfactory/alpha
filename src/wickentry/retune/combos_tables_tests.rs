@@ -177,7 +177,23 @@ fn the_tables_read_the_passes_and_find_the_copy_of_the_twin() {
     assert_eq!(rows[1][col("stop_loss_med_pct")], "1.00");
     assert_eq!(rows[1][col("stop_loss_max_pct")], "1.00");
     assert_eq!(rows[3][col("pos_gt_margin_10x")], "0");
+    // the drawdown axis: OFF has none against itself; the combos' drawdown (2 $) is far below OFF's (about 240 $) in every paired draw; the return at OFF's drawdown and the return without the worst day are numbers
+    assert_eq!(rows[0][col("off_dd")], "-");
+    assert_eq!(rows[3][col("off_dd")], "lower");
+    assert_eq!(rows[3][col("off_dd_lower_pct")], "100.00");
+    for c in [
+        "off_eq_ret_pct",
+        "off_ref_ret_pct",
+        "off_cal_xw",
+        "off_cal_xw_ref",
+    ] {
+        assert_ne!(rows[3][col(c)], "nan", "{c}");
+    }
     let md = std::fs::read_to_string(out.join("combos.md")).unwrap();
+    assert!(
+        md.contains("### Power of B1 and the drawdown axis, vs OFF")
+            && md.contains("### Drawdown axis vs OFF")
+    );
     assert!(
         md.contains("### Stop tails: OFF + stop")
             && md.contains("At the same stop level, setting best")
@@ -188,4 +204,45 @@ fn the_tables_read_the_passes_and_find_the_copy_of_the_twin() {
     // the book key of the copy equals its twin's
     assert_eq!(rows[2][col("book_key")], rows[3][col("book_key")]);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The drawdown axis (TK-1125 sabotage audit F1 / F2): the share of paired draws with a lower drawdown, the return at the reference's drawdown, the verdict at 95 % / 5 %, and the label that a $ band alone cannot call «not».
+#[test]
+fn the_drawdown_axis_reads_the_paired_draws_and_the_label_keeps_a_lower_drawdown() {
+    let draw = |ret: f64, dd: f64| Draw {
+        cal: [ret / dd; NP],
+        ret: [ret; NP],
+        dd: [dd; NP],
+    };
+    // cell 0: return 100 at a drawdown of 50 in every draw; reference 1: 200 at 150
+    let boot = vec![vec![draw(100.0, 50.0); 100], vec![draw(200.0, 150.0); 100]];
+    let b = dd_band(&boot, 0, 1, 10_000.0);
+    assert_eq!((b.lower, b.lo, b.hi), (1.0, -100.0, -100.0));
+    // 100 at the reference's drawdown of 150 is 300: 100 $ more than the reference's 200 = 1 % of the account
+    assert!(
+        (b.eq_lo - 1.0).abs() < 1e-12 && (b.eq_hi - 1.0).abs() < 1e-12,
+        "{b:?}"
+    );
+    assert_eq!(DdV::of(b.lower), DdV::Lower);
+    // the other way round: the cell's drawdown is higher in every draw
+    let b = dd_band(&boot, 1, 0, 10_000.0);
+    assert_eq!((b.lower, DdV::of(b.lower)), (0.0, DdV::Higher));
+    // half of the draws lower, half higher: neither
+    let mixed: Vec<Draw> = (0..100)
+        .map(|i| draw(100.0, if i % 2 == 0 { 40.0 } else { 160.0 }))
+        .collect();
+    let b = dd_band(&[mixed, vec![draw(200.0, 100.0); 100]], 0, 1, 10_000.0);
+    assert_eq!((b.lower, DdV::of(b.lower)), (0.5, DdV::Tie));
+    assert_eq!(DdV::of(0.95), DdV::Lower);
+    assert_eq!(DdV::of(0.05), DdV::Higher);
+    assert_eq!(DdV::of(f64::NAN), DdV::Tie);
+    assert_eq!(DdV::Lower.word(), "lower");
+    // the label: the $ band says «not», the drawdown is lower on this host and the other one, the return is positive: dd-lower; any one missing: the rule's label
+    assert_eq!(label_dd("not", DdV::Lower, true, 1.0), "dd-lower");
+    assert_eq!(label_dd("not", DdV::Lower, false, 1.0), "not");
+    assert_eq!(label_dd("not", DdV::Lower, true, 0.0), "not");
+    assert_eq!(label_dd("not", DdV::Tie, true, 1.0), "not");
+    assert_eq!(label_dd("not", DdV::Higher, true, 1.0), "not");
+    assert_eq!(label_dd("partly", DdV::Lower, true, 1.0), "partly");
+    assert_eq!(label_dd("supports", DdV::Lower, true, 1.0), "supports");
 }
