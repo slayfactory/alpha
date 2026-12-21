@@ -117,6 +117,11 @@ pub struct Extras {
     pub nhi: f64,
     /// the NATR series the bounds read: 3 = the stored 180 candles (`natr/`), 24 = 1 440 candles (`natr24/`)
     pub nsrc: u8,
+    /// TK-1125 run K, the spacing of the rung multiples: 0 = the stored list `LAD_WIDE`; a ratio `lr > 1` = geometric, the first multiple `LAD_WIDE[lk]`, every next one `lr` times the one before (`ln` rungs, every one times `ls`)
+    pub lr: f64,
+    /// TK-1125 run K, the impulse-extreme stop in % of the price: a position is closed (taker, at the print) when the price trades `ihs` % beyond the extreme its rung was measured from (the running low of a buy ladder, the running high of a sell ladder, `lbase` at
+    /// the decision second of the fill); a rung at or beyond its own stop is not placed. 0 = off (the stored engines)
+    pub ihs: f64,
 }
 
 impl Extras {
@@ -133,6 +138,8 @@ impl Extras {
         nlo: 0.0,
         nhi: 0.0,
         nsrc: 3,
+        lr: 0.0,
+        ihs: 0.0,
     };
 
     /// Whether the cell cuts seconds by the coin's NATR.
@@ -142,12 +149,27 @@ impl Extras {
 
     /// The ladder multiples of the burst unit.
     pub fn ladder(&self) -> Vec<f64> {
+        if self.lr > 0.0 {
+            // geometric: the first multiple is the stored one at `lk`, each next is `lr` times the one before (repeated products, no `powi`: the same bits on every machine)
+            let mut m = LAD_WIDE.get(self.lk).copied().unwrap_or(f64::NAN);
+            let mut out = Vec::with_capacity(self.ln);
+            for _ in 0..self.ln {
+                out.push(m * self.ls);
+                m *= self.lr;
+            }
+            return out;
+        }
         LAD_WIDE
             .iter()
             .skip(self.lk)
             .take(self.ln)
             .map(|m| m * self.ls)
             .collect()
+    }
+
+    /// The impulse-extreme stop as a fraction of the price (0 = off).
+    pub fn stop_frac(&self) -> f64 {
+        self.ihs / 100.0
     }
 
     /// What the arrays of a window and phase depend on beyond the arm: the filter, the top-N and the range gate. Configurations that agree on it share one filter run.
@@ -239,8 +261,20 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     _ => bail!("extras nsrc: 3 (180 candles) or 24 (1 440 candles)"),
                 }
             }
+            "lr" => {
+                ex.lr = v.parse()?;
+                if !ex.lr.is_finite() || (ex.lr != 0.0 && ex.lr <= 1.0) {
+                    bail!("extras lr: the ratio of consecutive rung multiples, above 1; 0 = the stored list");
+                }
+            }
+            "ihs" => {
+                ex.ihs = v.parse()?;
+                if !ex.ihs.is_finite() || ex.ihs < 0.0 || ex.ihs >= 100.0 {
+                    bail!("extras ihs: % of the price beyond the impulse extreme, in [0, 100); 0 = off");
+                }
+            }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs"
             ),
         }
     }
@@ -313,6 +347,12 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.nsrc != l.nsrc {
         s.push_str(&format!(";nsrc={}", e.nsrc));
+    }
+    if e.lr.to_bits() != l.lr.to_bits() {
+        s.push_str(&format!(";lr={}", e.lr));
+    }
+    if e.ihs.to_bits() != l.ihs.to_bits() {
+        s.push_str(&format!(";ihs={}", e.ihs));
     }
     s
 }
@@ -992,6 +1032,7 @@ pub fn run_phase_ext(
             lunit: [&rb.v, &rb.v],
             dfloor,
             dmaxv,
+            ihs: cex.stop_frac(),
             act: &act_c,
             nact: &nact,
             send: &s4.send,

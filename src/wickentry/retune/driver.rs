@@ -545,6 +545,7 @@ pub(super) fn run_cell_with(
         lunit: [&rb.v, &rb.v],
         dfloor,
         dmaxv: cell.ex.dmax,
+        ihs: cell.ex.stop_frac(),
         act: &act_c,
         nact: &nact,
         send: &pb.s4.send,

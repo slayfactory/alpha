@@ -1407,6 +1407,7 @@ fn scan_of<'a>(
         lunit: [&d.v, &d.v],
         dfloor: flo.0,
         dmaxv: flo.1,
+        ihs: 0.0,
         act,
         nact,
         send: &d.sa.send,
@@ -1539,6 +1540,111 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
     assert!(
         cases == 80 && fills > 300 && refused > 50,
         "{cases} {fills} {refused}"
+    );
+}
+
+/// TK-1125 run K, the impulse-extreme stop: a stop far away changes nothing (fills equal bit for bit, counters equal); a near one gates the rungs at or beyond it (counted in `rs_depth`), every fill sits strictly inside its own stop, and a position the
+/// stop closes is a taker exit at a print at or through the stop level (how 4, net by the stored formula); the candidate-list scan with the stop on is the plain scan.
+#[test]
+fn the_impulse_stop_gates_the_rungs_and_closes_at_the_trigger_print() {
+    use super::drops::Drops;
+    use super::engine::{gen, gen_counted, Params};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{HOW_STOP, MK, TK};
+    let (mut stopped, mut fills_on, mut fills_off, mut gated) = (0usize, 0usize, 0usize, 0u64);
+    for seed in 0..10u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let armed: Vec<usize> = (0..d.act.len()).filter(|&s| d.act[s]).collect();
+        let off = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let cd = off.build_cands(&armed, i0, i1, &LAD);
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 3,
+            cap_mode: 1,
+            reentry: true,
+            lad: &LAD,
+        };
+        let run = |sc: &super::scan::Scan| {
+            let mut led = Ledger::new();
+            let mut out = Vec::new();
+            let mut dr = Drops::default();
+            gen_counted(sc, i0, i1, &prm, &mut led, &mut out, None, &mut dr);
+            (out, dr)
+        };
+        let (f0, d0) = run(&off);
+        // a stop 90 % away is never reached and gates nothing
+        let mut far = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        far.ihs = 0.9;
+        let (ff, df) = run(&far);
+        assert_eq!(
+            format!("{f0:?}"),
+            format!("{ff:?}"),
+            "seed {seed}: a far stop"
+        );
+        assert!(
+            df.att == d0.att && df.acc == d0.acc && df.rs_depth >= d0.rs_depth,
+            "seed {seed}: a far stop changes the fill chain"
+        );
+        // 5 bps: the rungs deeper than 0.05 are gated, the shallow ones are stopped out by the next 5 cents
+        let ihs = 0.0005;
+        let mut near = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        near.ihs = ihs;
+        let (fn_, dn) = run(&near);
+        assert!(dn.rs_depth > d0.rs_depth, "seed {seed}: nothing gated");
+        gated += dn.rs_depth - d0.rs_depth;
+        fills_off += f0.len();
+        fills_on += fn_.len();
+        for f in &fn_ {
+            let sdi = usize::from(f.sd < 0.0);
+            let bs = near.lbase[sdi][usize::try_from(f.sec).unwrap()];
+            assert!(
+                f.sd * (bs - f.level) < ihs * bs,
+                "seed {seed}: a fill at or beyond its own stop"
+            );
+            if f.how == HOW_STOP {
+                stopped += 1;
+                let stop = bs * (1.0 - f.sd * ihs);
+                assert!(
+                    f.sd * (stop - f.p_out) >= 0.0,
+                    "seed {seed}: exit print not through the stop"
+                );
+                assert!(f.p_out.to_bits() == d.p[f.kx].to_bits());
+                let j = f.ie
+                    + d.t[f.ie..]
+                        .iter()
+                        .take_while(|&&v| v < d.t[f.ie] + LAT)
+                        .count();
+                assert!(
+                    (j..f.kx).all(|k| f.sd * (stop - d.p[k]) < 0.0),
+                    "seed {seed}: an earlier print was through the stop"
+                );
+                let net = f.sd * (f.p_out - f.p_in) / f.p_in * 1e4 - MK - TK;
+                assert!(
+                    (f.net - net).abs() < 1e-9,
+                    "seed {seed}: net {} vs {net}",
+                    f.net
+                );
+            }
+        }
+        // the candidate-list scan with the stop on is the plain scan
+        let mut cand = scan_of(&d, &d.act, &nact, (0.0, 0.0), Some(&cd));
+        cand.ihs = ihs;
+        let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+        let (mut fa, mut fb) = (Vec::new(), Vec::new());
+        gen(&near, i0, i1, &prm, &mut la, &mut fa);
+        gen(&cand, i0, i1, &prm, &mut lb, &mut fb);
+        assert_eq!(format!("{fa:?}"), format!("{fb:?}"), "seed {seed}: cands");
+    }
+    assert!(
+        stopped > 20 && gated > 200 && fills_off > 300 && fills_on > 100,
+        "{stopped} {gated} {fills_off} {fills_on}"
     );
 }
 
@@ -1834,7 +1940,7 @@ fn the_walk_memo_equals_the_plain_walk_on_random_keys() {
             let want = walk_centre(
                 sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gc, sc.w0, lref, tgt,
             );
-            let got = memo.walk(sc, ie, entry_p, sd, lref, tgt);
+            let got = memo.walk(sc, ie, entry_p, sd, lref, tgt, 0.0);
             assert!(
                 same_exit(want, got),
                 "round {round} ie {ie} sd {sd} entry {entry_p} lref {lref} tgt {tgt}: {want:?} vs {got:?}"

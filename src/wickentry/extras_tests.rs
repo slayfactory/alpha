@@ -341,3 +341,148 @@ fn net_one_position_equals_the_onepos_walker_row_by_row() {
         }
     }
 }
+
+/// TK-1125 run K: the spacing key `lr` and the stop key `ihs` parse, validate and print back; off (the default) they leave the stored base string and the stored ladder as they were.
+#[test]
+fn spacing_and_stop_keys_parse_validate_and_print_back() {
+    let plain = "r2:120:2.5:a0.275@2:10:1:1:2880:0;np=1;kg=0.035;cl=2;nw=1800;sf=0.0004;taux=228.57142857142856;topn=25;rg=1.75;dmax=0;ls=0.25;lk=2;ln=10";
+    let b = parse_base(plain).unwrap();
+    let e = b.extras();
+    assert!(e.lr.to_bits() == 0.0f64.to_bits() && e.ihs.to_bits() == 0.0f64.to_bits());
+    assert!(!base_name(&b).contains("lr=") && !base_name(&b).contains("ihs="));
+    // the stored list from rung 2: 1.5 ... 32, times 0.25
+    let want: Vec<f64> = [1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0]
+        .iter()
+        .map(|m| m * 0.25)
+        .collect();
+    assert!(same_all(&e.ladder(), &want));
+    let k = parse_base(&format!("{plain};lr=1.4;ihs=0.1")).unwrap();
+    assert!((k.extras().lr - 1.4).abs() < 1e-15 && (k.extras().ihs - 0.1).abs() < 1e-15);
+    assert!((k.extras().stop_frac() - 0.001).abs() < 1e-15);
+    assert!(base_name(&k).ends_with(";lr=1.4;ihs=0.1"));
+    for bad in [
+        "lr=1", "lr=0.5", "lr=-2", "lr=inf", "ihs=-0.1", "ihs=100", "ihs=nan",
+    ] {
+        assert!(
+            parse_base(&format!("{plain};{bad}")).is_err(),
+            "{bad} must not parse"
+        );
+    }
+    // lr = 0 and ihs = 0 are the stored values
+    assert_eq!(parse_base(&format!("{plain};lr=0;ihs=0")).unwrap(), b);
+}
+
+/// The geometric ladder starts at the stored multiple of rung `lk`, multiplies by `lr` per rung, takes `ln` rungs and scales by `ls`.
+#[test]
+fn the_geometric_ladder_starts_at_the_stored_multiple() {
+    let e = Extras {
+        ls: 0.25,
+        lk: 2,
+        ln: 4,
+        lr: 2.0,
+        ..Extras::LIVE
+    };
+    assert!(same_all(&e.ladder(), &[0.375, 0.75, 1.5, 3.0]));
+    let e = Extras {
+        ls: 1.0,
+        lk: 0,
+        ln: 5,
+        lr: 1.5,
+        ..Extras::LIVE
+    };
+    assert!(same_all(&e.ladder(), &[0.5, 0.75, 1.125, 1.6875, 2.53125]));
+    // the same first rung and count as the stored list
+    let st = Extras {
+        lk: 3,
+        ln: 6,
+        ..Extras::LIVE
+    }
+    .ladder();
+    let ge = Extras {
+        lk: 3,
+        ln: 6,
+        lr: 1.4,
+        ..Extras::LIVE
+    }
+    .ladder();
+    assert!(st.len() == ge.len() && same(st[0], ge[0]));
+}
+
+/// The base exit with a stop (`walk_centre_stop`) against a print-by-print oracle: a stop that is never reached gives `walk_centre`'s exit bit for bit; a stop that is reached first closes the position at that print, taker, how 4.
+#[test]
+fn the_walk_with_a_stop_closes_at_the_first_print_through_it() {
+    use super::filter::tick_round;
+    use super::walk::{walk_centre, walk_centre_stop, HOW_STOP, MK, TK};
+    let (t, p) = tape();
+    let w0 = T0 - 3_600_000;
+    let ns = usize::try_from((t[t.len() - 1] - w0).div_euclid(STEP) + 1).unwrap_or(0);
+    let (_, c, _) = grid_filter(&t, &p, w0, ns);
+    let (tick, lat) = (0.01f64, 4i64);
+    let mut s: u64 = 23;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    let (mut stops, mut equal, mut cases) = (0usize, 0usize, 0usize);
+    let mut ie = 50usize;
+    while ie < t.len() - 600 {
+        let sd = if next(2) == 0 { 1.0 } else { -1.0 };
+        let ep = p[ie];
+        let off = f64::from(i32::try_from(next(30)).unwrap_or(0)) + 1.0;
+        let tgt = tick_round(ep + sd * off * tick, sd, tick);
+        // a stop 1 ... 40 ticks beyond the entry on the losing side
+        let stop = ep - sd * (f64::from(i32::try_from(next(40)).unwrap_or(0)) + 1.0) * tick;
+        let (Some(x), Some(y)) = (
+            walk_centre_stop(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop),
+            walk_centre(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt),
+        ) else {
+            ie += 1;
+            continue;
+        };
+        cases += 1;
+        let j = ie + t[ie..].iter().take_while(|&&v| v < t[ie] + lat).count();
+        let hit = |k: usize| sd * (stop - p[k]) >= 0.0;
+        if x.how == HOW_STOP {
+            stops += 1;
+            assert!(hit(x.kx), "ie {ie}: the stop print is not through the stop");
+            assert!(
+                (j..x.kx).all(|k| !hit(k)),
+                "ie {ie}: an earlier print was through the stop"
+            );
+            assert!(
+                x.kx <= y.kx,
+                "ie {ie}: the stop closes after the plain exit"
+            );
+            assert!(same(x.xp, p[x.kx]));
+            let net = sd * (x.xp - ep) / ep * 1e4 - MK - TK;
+            assert!(same(x.net, net), "ie {ie}: net {} vs {net}", x.net);
+        } else {
+            equal += 1;
+            assert!(
+                same(x.net, y.net)
+                    && x.kx == y.kx
+                    && x.how == y.how
+                    && same(x.xp, y.xp)
+                    && same(x.mfe, y.mfe)
+                    && same(x.mae, y.mae),
+                "ie {ie}: {x:?} vs {y:?}"
+            );
+            if x.how == 0 {
+                assert!(
+                    (j..=x.kx).all(|k| !hit(k)),
+                    "ie {ie}: the stop was through before the centre exit"
+                );
+            }
+        }
+        // stop 0 is no stop
+        let z = walk_centre_stop(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, 0.0).unwrap();
+        assert!(same(z.net, y.net) && z.kx == y.kx && z.how == y.how);
+        ie += 7 + usize::try_from(next(60)).unwrap_or(0);
+    }
+    assert!(
+        cases > 300 && stops > 40 && equal > 40,
+        "{cases} {stops} {equal}"
+    );
+}

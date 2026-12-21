@@ -9,7 +9,7 @@
 use super::drops::Drops;
 use super::filter::tick_round;
 use super::scan::{sec_of, Entry, Scan};
-use super::walk::{walk_centre, Exit, MK};
+use super::walk::{walk_centre_stop, Exit, MK};
 use std::collections::HashMap;
 
 /// The ledger of the coin's open positions (exit time, price, side), the Python's three arrays of 4096.
@@ -158,9 +158,9 @@ struct Slot {
     nth: u32,
 }
 
-/// What `walk_centre` reads: the entry print, the side, the entry price, the level and the target (the floats as bit patterns). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
+/// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64);
+type WalkKey = (usize, u64, u64, u64, u64, u64);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -189,6 +189,7 @@ impl WalkMemo {
         sd: f64,
         lref: f64,
         tgt: f64,
+        stop: f64,
     ) -> Option<Exit> {
         let id: ScanId = (
             sc.t.as_ptr().addr(),
@@ -212,13 +213,14 @@ impl WalkMemo {
             entry_p.to_bits(),
             lref.to_bits(),
             tgt.to_bits(),
+            stop.to_bits(),
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;
             return x;
         }
-        let x = walk_centre(
-            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt,
+        let x = walk_centre_stop(
+            sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, lref, tgt, stop,
         );
         self.map.insert(key, x);
         x
@@ -551,10 +553,16 @@ fn gen_core(
             let gk = sc.gx.get(sfu).copied().unwrap_or(f64::NAN);
             tick_round(e.price + 1.0 * (gk - e.price), sd, sc.tick)
         };
+        // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
+        let stop = if sc.ihs > 0.0 {
+            e.base * (1.0 - sd * sc.ihs)
+        } else {
+            0.0
+        };
         let walked = match memo.as_deref_mut() {
-            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x),
-            None => walk_centre(
-                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x,
+            Some(m) => m.walk(sc, ie, entry_p, sd, e.price, tgt_x, stop),
+            None => walk_centre_stop(
+                sc.t, sc.p, ie, entry_p, sd, sc.tick, sc.lat, sc.gx, sc.w0, e.price, tgt_x, stop,
             ),
         };
         let Some(x) = walked else {

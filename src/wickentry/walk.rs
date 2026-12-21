@@ -8,8 +8,10 @@ use super::scan::sec_of;
 
 pub const MK: f64 = 1.4;
 pub const TK: f64 = 3.5;
+/// `how` of a position closed by the impulse-extreme stop (`ihs`): at the print that trades through the stop level, taker.
+pub const HOW_STOP: u8 = 4;
 
-/// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker).
+/// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
 #[derive(Clone, Copy, Debug)]
 pub struct Exit {
     pub kx: usize,
@@ -35,6 +37,26 @@ pub fn walk_centre(
     w0: i64,
     lref: f64,
     tgt: f64,
+) -> Option<Exit> {
+    walk_centre_stop(t, p, ie, entry_p, sd, tick, lat, gc, w0, lref, tgt, 0.0)
+}
+
+/// `walk_centre` with the impulse-extreme stop of run K: `stop` is a price (0 = no stop). From the arrival of the exit order, the first print at or through the stop (a buy: `p <= stop`, a sell: `p >= stop`) closes the position at that
+/// print's price as a taker (`how` 4, fee `TK`); at one print the stop is read before the centre. With `stop` 0 every number is `walk_centre`'s, bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub fn walk_centre_stop(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+    tick: f64,
+    lat: i64,
+    gc: &[f64],
+    w0: i64,
+    lref: f64,
+    tgt: f64,
+    stop: f64,
 ) -> Option<Exit> {
     let n = t.len();
     let half = 0.5 * tick;
@@ -69,6 +91,7 @@ pub fn walk_centre(
         }
     } else {
         let mut found: Option<(usize, f64)> = None;
+        let mut stopped = false;
         // the target of a second is the same for every print of it: computed when the second changes, not per print
         let (mut cur_s, mut tg) = (i64::MIN, f64::NAN);
         // mfe / mae: `r = e / entry_p * 1e4` is monotone in `e` (every step is a correctly rounded operation), so the extremes of `r` are the `r` of the extremes of `e`: two divisions at the end, none per print
@@ -94,6 +117,11 @@ pub fn walk_centre(
             if e < e_lo {
                 e_lo = e;
             }
+            if stop > 0.0 && sd * (stop - pk) >= 0.0 {
+                found = Some((k, pk));
+                stopped = true;
+                break;
+            }
             if sd * (pk - tg) > half {
                 found = Some((k, tg));
                 break;
@@ -111,6 +139,12 @@ pub fn walk_centre(
             }
         }
         match found {
+            Some((k, eff)) if stopped => {
+                kx = k;
+                xp = eff;
+                how = HOW_STOP;
+                fee = TK;
+            }
             Some((k, eff)) => {
                 kx = k;
                 xp = eff;
