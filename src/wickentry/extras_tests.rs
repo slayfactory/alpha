@@ -289,6 +289,7 @@ fn net_one_position_equals_the_onepos_walker_row_by_row() {
             nth: 0,
             share: 0.0,
             nsame: 0,
+            shape: super::macd::Shape::NONE,
         });
         wf.push(WFill {
             sd,

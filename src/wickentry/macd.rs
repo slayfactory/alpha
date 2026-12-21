@@ -1,0 +1,778 @@
+//! TK-1125, decision card В-351: the signal exits of a position that race or replace the take: the MACD exit and the baselines it must beat (owner: «давай внедрять выход по макди с периодом макди 0.25» · «с дефолтной настройкой 2 39 15» · «выход по первому грасному на гистаграме, либо при смене тренда на зеленых»;
+//! the baselines and the bar timing: the turbo-critic record `docs/research/reviews/tk1125-turbo-critic-2026-12-21-macd-exit.md` §§ 3, 8.2 - 8.4).
+//!
+//! The series: the prints of the coin's tape are cut into 0.25-s bars (`(t - off) div 250 ms`, `off` = the bucket offset `mo`, 0 on the epoch grid); the close of a bar is its LAST print; a bar without a print repeats the previous close (forward fill, a "silent" bar).
+//! MACD(fast, slow, signal) is the textbook one on those closes: `macd = EMA_fast - EMA_slow`, `signal = EMA_signal(macd)`, `hist = macd - signal`, every EMA `e += 2 / (n + 1) (x - e)` from the first close (`adjust = False`).
+//! A bar is RED when `hist < 0`, GREEN when `hist > 0` (exactly 0 is neither).
+//!
+//! The rules, for a SHORT (`sd < 0`; a LONG is the mirror image: red <-> green, `<` <-> `>`):
+//! * R: the first red bar after the entry;
+//! * G: the first green bar lower than the previous green bar (the trend of the greens turns; the previous bar may be the one before the entry);
+//! * T, the MACD as a trail (owner: «а можно использовать макди как трейл! ... тянем до нуля макди условно. Но если идёт дальше в другую сторону то тянем!!»): wait until the histogram turns red (in the position's favour), hold while it stays red, exit at the first bar whose
+//!   histogram is back at >= 0 (a long: wait for green, hold while green, exit at <= 0).
+//!
+//! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) 250 + off`, the order reaches the book `lat` ms later
+//! and fills as a taker at the first print at or after `E + lat` (the print's price, the taker fee). Nothing at or after `E` goes into the bar: the bar is built from the prints before `E`; the first print of a later bar proves it over, and the fill is never earlier than that print.
+//! The tape of the window holds no aggressor side, so a print of either side fills the exit (the record asks for the order's side: not modelled).
+//!
+//! The baselines (`mk`): `t` the timer T_k, a market exit at the end of the bar `k` bars after the fill's bar (`mn` = k; k = 0 is the end of the fill's own bar); `d` the first bar close below (short) / above (long) the close of the fill's bar;
+//! `p` a maker limit at `mp` percent from the entry price in the position's favour (rounded to the tick, the walk's rule) - filled by a print through it by more than half a tick, taker at the print when it was already through at the arrival.
+//! Costs: `ml` the exit order's delay in ms (default: the engine's), `mt` ticks of slippage against the position on a taker exit.
+//!
+//! The EMAs warm up from the tape before the entry: from `WARM_MULT x max(slow, signal)` buckets before the fill's bar (or the tape's first print if it starts later). A seed counts `(1 - 2 / (n + 1))^(40 n) < e^-80` in the series at the entry:
+//! the same numbers as a warm-up from the window's first print (test `warm_start_equals_the_full_tape`), a few hundred prints per position instead of a window's worth. The state is never reset at the fill.
+//!
+//! Modes (`mx`): `Only` replaces the take (the resting limit at the live centre) by the exit (no signal: the end of the tape, `how` 3); `OrTake` runs both and the earlier print wins (a tie is the take's: it rests in the book before the signal).
+//!
+//! Shape of the series (`Shape`, one per lot; labels only, the turbo-critic's M1 - M4 and the first measures; the owner chooses a setting by the look of the histogram as well as by the money). The hook for more: a field of `Shape`, its column in `Shape::COLS` / `Shape::tsv`, one line in `shape_of`.
+
+use super::filter::tick_round;
+use super::walk::{Exit, MK, TK};
+use crate::wickwalk::num::f64_from_i64;
+
+/// The bar of the series, ms.
+pub const BUCKET_MS: i64 = 250;
+/// `how` of a lot closed by a signal exit: 30 MACD, 31 timer, 32 first lower close, 33 fixed target (the other codes: 0 live centre, 1 target through at arrival, 3 end of tape, 21 netted by an opposite fill).
+pub const HOW_MACD: u8 = 30;
+pub const HOW_TIMER: u8 = 31;
+pub const HOW_LOW: u8 = 32;
+pub const HOW_TGT: u8 = 33;
+const HOW_END: u8 = 3;
+/// A strategy exit of the signal family (it re-arms the rung like a take does).
+#[must_use]
+pub fn is_signal_how(h: u8) -> bool {
+    (HOW_MACD..=HOW_TGT).contains(&h)
+}
+/// Rule bits: R (the first bar of the colour in the position's favour), G (the bar of the colour against it for the second time, lower than the one before).
+pub const RULE_R: u8 = 1;
+pub const RULE_G: u8 = 2;
+/// Rule bit T: the MACD trail.
+pub const RULE_T: u8 = 4;
+/// The warm-up in bars is this times the longer of the slow and the signal period.
+pub const WARM_MULT: i64 = 40;
+/// `Shape::kind`: 0 none (the take or the end of the tape), 1 R, 2 G, 3 timer, 4 first lower close, 5 target, 6 T, 255 not computed.
+pub const KIND_TIMER: u8 = 3;
+pub const KIND_LOW: u8 = 4;
+pub const KIND_TGT: u8 = 5;
+pub const KIND_T: u8 = 6;
+/// The first pullback of the capture measure lasts at most this long after the fill, ms.
+const PULLBACK_MS: i64 = 60_000;
+
+/// What the signal does to the exit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MacdMode {
+    /// no signal exit: the stored exits (the default, every stored book)
+    Off,
+    /// the signal exit replaces the take
+    Only,
+    /// the signal exit or the take, whichever comes first
+    OrTake,
+}
+
+/// Which signal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExitKind {
+    /// the MACD histogram on 0.25-s bars (`mr` rule, `mf` / `ms` / `mg` periods)
+    Macd,
+    /// the timer T_k (`mn`)
+    Timer,
+    /// the first bar close below (short) / above (long) the close of the fill's bar
+    Low,
+    /// a maker limit `mp` percent from the entry price in the position's favour
+    Target,
+}
+
+/// The signal exit's settings (Extras keys): `mx` mode, `mk` kind, `mr` rule, `mf` / `ms` / `mg` periods, `mb` bars skipped, `mo` bucket offset ms, `mn` timer bars, `mp` target percent, `ml` exit delay ms, `mt` slippage ticks, `mi` intrabar.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MacdCfg {
+    pub mode: MacdMode,
+    pub kind: ExitKind,
+    pub rule: u8,
+    pub fast: u32,
+    pub slow: u32,
+    pub sig: u32,
+    pub skip: u32,
+    pub off_ms: i64,
+    pub timer_k: u32,
+    pub tgt_pct: f64,
+    /// the exit order's delay, ms; -1 = the engine's `lat`
+    pub lat_ms: i64,
+    pub slip: u32,
+    /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
+    pub intrabar: bool,
+}
+
+impl MacdCfg {
+    /// The stored engines: no signal exit; the periods are the owner's default 2 / 39 / 15 so that `mx=1` alone means that setting.
+    pub const OFF: MacdCfg = MacdCfg {
+        mode: MacdMode::Off,
+        kind: ExitKind::Macd,
+        rule: RULE_R,
+        fast: 2,
+        slow: 39,
+        sig: 15,
+        skip: 0,
+        off_ms: 0,
+        timer_k: 0,
+        tgt_pct: 1.0,
+        lat_ms: -1,
+        slip: 0,
+        intrabar: false,
+    };
+
+    #[must_use]
+    pub fn on(&self) -> bool {
+        self.mode != MacdMode::Off
+    }
+
+    /// The warm-up, bars (only the MACD reads the tape before the fill's bar).
+    #[must_use]
+    pub fn warm_buckets(&self) -> i64 {
+        if self.kind == ExitKind::Macd {
+            WARM_MULT * i64::from(self.slow.max(self.sig))
+        } else {
+            0
+        }
+    }
+
+    /// The rule as letters: `R`, `G`, `T` or a union of them in this order.
+    #[must_use]
+    pub fn rule_name(&self) -> &'static str {
+        match self.rule & 7 {
+            1 => "R",
+            2 => "G",
+            3 => "RG",
+            4 => "T",
+            5 => "RT",
+            6 => "GT",
+            _ => "RGT",
+        }
+    }
+}
+
+/// The three EMAs of the MACD, one bar at a time.
+#[derive(Clone, Copy, Debug)]
+pub struct MacdState {
+    af: f64,
+    asl: f64,
+    ag: f64,
+    ef: f64,
+    es: f64,
+    eg: f64,
+    init: bool,
+}
+
+fn alpha(n: u32) -> f64 {
+    2.0 / (f64::from(n) + 1.0)
+}
+
+impl MacdState {
+    #[must_use]
+    pub fn new(fast: u32, slow: u32, sig: u32) -> MacdState {
+        MacdState {
+            af: alpha(fast),
+            asl: alpha(slow),
+            ag: alpha(sig),
+            ef: 0.0,
+            es: 0.0,
+            eg: 0.0,
+            init: false,
+        }
+    }
+
+    /// The histogram the next bar would have if its close were `x`, the state untouched (the forming bar's provisional value).
+    #[must_use]
+    pub fn peek(&self, x: f64) -> f64 {
+        let mut c = *self;
+        c.push(x)
+    }
+
+    /// One bar's close in; the histogram out. The first bar seeds the EMAs with its close (macd 0, signal 0, hist 0).
+    pub fn push(&mut self, x: f64) -> f64 {
+        if !self.init {
+            self.init = true;
+            self.ef = x;
+            self.es = x;
+            self.eg = 0.0;
+            return 0.0;
+        }
+        self.ef += self.af * (x - self.ef);
+        self.es += self.asl * (x - self.es);
+        let m = self.ef - self.es;
+        self.eg += self.ag * (m - self.eg);
+        m - self.eg
+    }
+}
+
+/// The bar of time `t` on the grid shifted by `off`.
+#[inline]
+#[must_use]
+pub fn bar_of(t: i64, off: i64) -> i64 {
+    (t - off).div_euclid(BUCKET_MS)
+}
+
+/// The end of bar `b`, ms.
+#[inline]
+#[must_use]
+pub fn bar_end(b: i64, off: i64) -> i64 {
+    (b + 1) * BUCKET_MS + off
+}
+
+/// The completed bars of the tape from print `k0` on: for every bar that a later print proves over, `f(bar, close, k, silent)` with `k` the print that completed it (the first print of a later bar) and `silent` true for a bar without a print of its own
+/// (it repeats the close). The bar of the last print read never completes. `f` returns true to stop. Prints `k0 ..= k_end` are read.
+pub fn each_bar(
+    t: &[i64],
+    p: &[f64],
+    off: i64,
+    k0: usize,
+    k_end: usize,
+    mut f: impl FnMut(i64, f64, usize, bool) -> bool,
+) {
+    let (Some(&t0), Some(&p0)) = (t.get(k0), p.get(k0)) else {
+        return;
+    };
+    let mut cur = bar_of(t0, off);
+    let mut close = p0;
+    let hi = k_end.saturating_add(1).min(t.len());
+    for k in k0 + 1..hi {
+        let (Some(&tk), Some(&pk)) = (t.get(k), p.get(k)) else {
+            return;
+        };
+        let b = bar_of(tk, off);
+        if b > cur {
+            for gb in cur..b {
+                if f(gb, close, k, gb > cur) {
+                    return;
+                }
+            }
+            cur = b;
+        }
+        close = pk;
+    }
+}
+
+/// The first print of the warm-up: `warm_buckets` bars before the fill's bar `b0`.
+#[must_use]
+pub fn warm_start(t: &[i64], b0: i64, cfg: &MacdCfg) -> usize {
+    let ws = (b0 - cfg.warm_buckets()) * BUCKET_MS + cfg.off_ms;
+    t.partition_point(|&v| v < ws)
+}
+
+/// The bars of one position: the series, the signal and the counters of the shape.
+struct Scanner {
+    st: MacdState,
+    sd: f64,
+    cfg: MacdCfg,
+    /// the fill's bar: bars before it only feed the EMAs
+    b0: i64,
+    /// the first bar a signal may fire on
+    first: i64,
+    prev_h: f64,
+    prev_s: i8,
+    /// rule T: the histogram has been in the position's favour since the entry
+    t_fav: bool,
+    /// the close of the fill's bar (the first-lower-close baseline)
+    c0: f64,
+    /// the close of the bar that gave the signal
+    sig_close: f64,
+    bars: u32,
+    flips: u32,
+    silent: u32,
+    runs: u32,
+    runs1: u32,
+    cur_run: u32,
+}
+
+impl Scanner {
+    fn new(cfg: &MacdCfg, sd: f64, b0: i64) -> Scanner {
+        Scanner {
+            st: MacdState::new(cfg.fast, cfg.slow, cfg.sig),
+            sd,
+            cfg: *cfg,
+            b0,
+            first: b0 + 1 + i64::from(cfg.skip),
+            prev_h: f64::NAN,
+            prev_s: 0,
+            t_fav: false,
+            c0: f64::NAN,
+            sig_close: f64::NAN,
+            bars: 0,
+            flips: 0,
+            silent: 0,
+            runs: 0,
+            runs1: 0,
+            cur_run: 0,
+        }
+    }
+
+    /// The sign run that ends here (a flip or the exit).
+    fn close_run(&mut self) {
+        if self.cur_run > 0 {
+            self.runs += 1;
+            if self.cur_run == 1 {
+                self.runs1 += 1;
+            }
+            self.cur_run = 0;
+        }
+    }
+
+    /// One completed bar in: the EMAs and the counters of the shape take it (the MACD kind only). Returns the bar's histogram and the one before.
+    fn commit(&mut self, gb: i64, close: f64, silent: bool) -> (f64, f64) {
+        let h = self.st.push(close);
+        let prev = self.prev_h;
+        self.prev_h = h;
+        if gb < self.b0 {
+            return (h, prev);
+        }
+        self.bars += 1;
+        let s: i8 = if h > 0.0 {
+            1
+        } else if h < 0.0 {
+            -1
+        } else {
+            0
+        };
+        if s != 0 {
+            if self.prev_s != 0 && s != self.prev_s {
+                self.flips += 1;
+                if silent {
+                    self.silent += 1;
+                }
+                self.close_run();
+            }
+            self.cur_run += 1;
+            self.prev_s = s;
+        }
+        (h, prev)
+    }
+
+    /// One completed bar in; the signal that fires on it, if one does (a `KIND_` code, or `RULE_R` / `RULE_G`).
+    fn bar(&mut self, gb: i64, close: f64, silent: bool) -> Option<u8> {
+        if self.cfg.kind != ExitKind::Macd {
+            if gb == self.b0 {
+                self.c0 = close;
+            }
+            let hit = match self.cfg.kind {
+                ExitKind::Timer => gb >= self.b0 + i64::from(self.cfg.timer_k),
+                ExitKind::Low => gb > self.b0 && self.sd * (close - self.c0) > 0.0,
+                _ => false,
+            };
+            if hit {
+                self.sig_close = close;
+                return Some(if self.cfg.kind == ExitKind::Timer {
+                    KIND_TIMER
+                } else {
+                    KIND_LOW
+                });
+            }
+            return None;
+        }
+        let (h, prev) = self.commit(gb, close, silent);
+        if gb < self.b0 {
+            return None;
+        }
+        self.macd_rules(gb, h, prev, close)
+    }
+
+    /// The forming bar `gb` with the print `price` as its provisional close: the rules on the histogram that bar would have (the committed EMAs, the state untouched).
+    fn provisional(&mut self, gb: i64, price: f64) -> Option<u8> {
+        if gb < self.first {
+            return None;
+        }
+        let h = self.st.peek(price);
+        self.macd_rules(gb, h, self.prev_h, price)
+    }
+
+    /// The rules R, G, T on a histogram value `h` (a closed bar's, or the forming bar's provisional one) with the closed bar before it, `prev`; `price` is the close that made it.
+    fn macd_rules(&mut self, gb: i64, h: f64, prev: f64, price: f64) -> Option<u8> {
+        if gb < self.first {
+            return None;
+        }
+        let short = self.sd < 0.0;
+        // T: wait for the colour in the position's favour, hold while it stays, fire when the histogram is back at the zero line (>= 0 for a short, <= 0 for a long)
+        let mut t_fire = false;
+        if self.cfg.rule & RULE_T != 0 {
+            let fav = if short { h < 0.0 } else { h > 0.0 };
+            let back = if short { h >= 0.0 } else { h <= 0.0 };
+            if self.t_fav {
+                t_fire = back;
+            } else if fav {
+                self.t_fav = true;
+            }
+        }
+        // R: the colour of the move in the position's favour has started (short: red, long: green)
+        let r = if short { h < 0.0 } else { h > 0.0 };
+        if self.cfg.rule & RULE_R != 0 && r {
+            self.sig_close = price;
+            return Some(RULE_R);
+        }
+        // G: the opposite colour (the one that hurts the position) for a second bar in a row, and weaker than the bar before
+        let g = prev.is_finite()
+            && if short {
+                h > 0.0 && prev > 0.0 && h < prev
+            } else {
+                h < 0.0 && prev < 0.0 && h > prev
+            };
+        if self.cfg.rule & RULE_G != 0 && g {
+            self.sig_close = price;
+            return Some(RULE_G);
+        }
+        if t_fire {
+            self.sig_close = price;
+            return Some(KIND_T);
+        }
+        None
+    }
+}
+
+/// The shape of the histogram over one lot's life and where its exit stands against the price path (`kind` 255 = not computed). Labels only (the turbo-critic's § 6: M1 flips and silent flips, M2 runs, M3 capture, M4 lag).
+#[derive(Clone, Copy, Debug)]
+pub struct Shape {
+    /// 0 no signal (the take, or the end of the tape, ended the lot), `RULE_R`, `RULE_G`, `KIND_T`, `KIND_TIMER`, `KIND_LOW`, `KIND_TGT`
+    pub kind: u8,
+    /// bars from the fill's bar to the last bar read; sign flips among them (M1) and the flips that fell in a bar without a print; same-sign runs (M2) and the runs of one bar
+    pub bars: u32,
+    pub flips: u32,
+    pub silent: u32,
+    pub runs: u32,
+    pub runs1: u32,
+    /// flips per minute of the lot's life (the fill print to the exit decision, or to the exit print when no signal fired)
+    pub flips_pm: f64,
+    /// the end of the bar that gave the signal, ms (0 = none), and that bar's close
+    pub t_sig: i64,
+    pub sig_close: f64,
+    /// seconds from the fill print to the exit print
+    pub hold_s: f64,
+    /// M3: the best price of the first pullback (the first print in the position's favour until the first print back through the fill price, at most 60 s after the fill) and the capture `(exit - fill) / (best - fill)`, in the position's favour; M4: seconds from that best print to the exit decision, signed
+    pub best_pb: f64,
+    pub capture: f64,
+    pub lag_pb_s: f64,
+    /// seconds from the best / the worst price of the lot (first print at that price, from the arrival of the exit order to the exit print) to the exit decision; negative = the extreme came after the decision
+    pub lag_fav_s: f64,
+    pub lag_adv_s: f64,
+    /// bps of the entry price the exit price is below the best one (>= 0): what the exit gave back
+    pub giveback_bps: f64,
+}
+
+impl Shape {
+    pub const NONE: Shape = Shape {
+        kind: 255,
+        bars: 0,
+        flips: 0,
+        silent: 0,
+        runs: 0,
+        runs1: 0,
+        flips_pm: f64::NAN,
+        t_sig: 0,
+        sig_close: f64::NAN,
+        hold_s: f64::NAN,
+        best_pb: f64::NAN,
+        capture: f64::NAN,
+        lag_pb_s: f64::NAN,
+        lag_fav_s: f64::NAN,
+        lag_adv_s: f64::NAN,
+        giveback_bps: f64::NAN,
+    };
+
+    /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
+    pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps";
+
+    /// The shape as tab-separated fields (an unknown number is an empty field).
+    pub fn tsv(&self, out: &mut String) {
+        use std::fmt::Write as _;
+        let num = |v: f64| {
+            if v.is_finite() {
+                v.to_string()
+            } else {
+                String::new()
+            }
+        };
+        let _ = write!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            self.kind,
+            self.bars,
+            self.flips,
+            self.silent,
+            self.runs,
+            self.runs1,
+            num(self.flips_pm),
+            self.t_sig,
+            num(self.sig_close),
+            num(self.hold_s),
+            num(self.best_pb),
+            num(self.capture),
+            num(self.lag_pb_s),
+            num(self.lag_fav_s),
+            num(self.lag_adv_s),
+            num(self.giveback_bps),
+        );
+    }
+}
+
+/// mfe / mae (bps, running extremes from 0, as the base walk reports them) and the first prints of the best and of the worst price, over the prints `j0 ..= kx`.
+fn excursion_ix(
+    p: &[f64],
+    sd: f64,
+    entry_p: f64,
+    j0: usize,
+    kx: usize,
+) -> (f64, f64, Option<usize>, Option<usize>) {
+    let (mut e_hi, mut e_lo) = (f64::NEG_INFINITY, f64::INFINITY);
+    let (mut k_hi, mut k_lo): (Option<usize>, Option<usize>) = (None, None);
+    for (q, &pk) in p.get(j0..=kx).unwrap_or(&[]).iter().enumerate() {
+        let e = sd * (pk - entry_p);
+        if e > e_hi {
+            e_hi = e;
+            k_hi = Some(j0 + q);
+        }
+        if e < e_lo {
+            e_lo = e;
+            k_lo = Some(j0 + q);
+        }
+    }
+    let (mut mfe, mut mae) = (0.0f64, 0.0f64);
+    for e in [e_hi, e_lo] {
+        if e.is_finite() {
+            let r = e / entry_p * 1e4;
+            if r > mfe {
+                mfe = r;
+            }
+            if r < mae {
+                mae = r;
+            }
+        }
+    }
+    (mfe, mae, k_hi, k_lo)
+}
+
+/// M3 / M4 source: the best print (index) of the first pullback after the fill: from the print after the fill, the first print in the position's favour starts it, the first print back through the fill price (against the position) ends it, at most 60 s after the fill.
+fn first_pullback(t: &[i64], p: &[f64], ie: usize, sd: f64, entry_p: f64) -> Option<usize> {
+    let te = *t.get(ie)?;
+    let (mut started, mut best_e, mut best_k) = (false, 0.0f64, None);
+    for k in ie + 1..t.len() {
+        if t.get(k).is_none_or(|&tk| tk - te > PULLBACK_MS) {
+            break;
+        }
+        let e = sd * (p.get(k).copied().unwrap_or(entry_p) - entry_p);
+        if e > 0.0 {
+            started = true;
+            if e > best_e {
+                best_e = e;
+                best_k = Some(k);
+            }
+        } else if e < 0.0 && started {
+            break;
+        }
+    }
+    best_k
+}
+
+/// One position as the exit sees it: the window's tape (the prints before the fill included: the warm-up), the fill print, price and side, the engine's order delay and tick.
+#[derive(Clone, Copy)]
+pub struct PosIn<'a> {
+    pub t: &'a [i64],
+    pub p: &'a [f64],
+    pub ie: usize,
+    pub entry_p: f64,
+    pub sd: f64,
+    pub lat: i64,
+    pub tick: f64,
+}
+
+/// A maker limit at `tgt`: the first print `k >= j0` through it by more than half a tick fills it at `tgt`; a print before the arrival already through makes it a taker at the first print `j0`. Prints up to `k_end`. `(print, price, maker)`.
+fn target_hit(
+    t: &[i64],
+    p: &[f64],
+    j0: usize,
+    sd: f64,
+    tgt: f64,
+    half: f64,
+    k_end: usize,
+) -> Option<(usize, f64, bool)> {
+    let _ = t;
+    if j0 > k_end {
+        return None;
+    }
+    if let Some(&pj1) = j0.checked_sub(1).and_then(|k| p.get(k)) {
+        if sd * (pj1 - tgt) > half {
+            return Some((j0, *p.get(j0)?, false));
+        }
+    }
+    for k in j0..=k_end {
+        if sd * (*p.get(k)? - tgt) > half {
+            return Some((k, tgt, true));
+        }
+    }
+    None
+}
+
+/// The exit of one position under the signal rules. `walked` is the base exit (the take) of the same position: `None` when the position cannot be walked (it stays unwalked, as without the signal); in `OrTake` it is the take to beat.
+/// Returns the exit and the shape; `None` only when `walked` is `None` or the fill print is outside the tape.
+#[must_use]
+pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Exit, Shape)> {
+    let PosIn {
+        t,
+        p,
+        ie,
+        entry_p,
+        sd,
+        lat,
+        tick,
+    } = *pos;
+    let x0 = walked?;
+    let last = t.len().checked_sub(1)?;
+    let te = *t.get(ie)?;
+    let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat };
+    let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
+    let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
+    let k_end = take.unwrap_or(last).min(last);
+    let b0 = bar_of(te, cfg.off_ms);
+    let mut sc = Scanner::new(cfg, sd, b0);
+    // (the exit print, its price, the maker flag, the time of the decision or of the exit print, the signal, the `how`)
+    let mut hit: Option<(usize, f64, bool, i64, u8, u8)> = None;
+    if cfg.kind == ExitKind::Target {
+        let tgt = tick_round(entry_p * (1.0 + sd * cfg.tgt_pct / 100.0), sd, tick);
+        if let Some((k, xp, maker)) = target_hit(t, p, j0, sd, tgt, 0.5 * tick, k_end) {
+            let beats =
+                take.is_none_or(|tk| k < tk || (k == tk && x0.how == 0 && sd * xp < sd * x0.xp));
+            if beats {
+                hit = Some((k, xp, maker, *t.get(k)?, KIND_TGT, HOW_TGT));
+            }
+        }
+    } else {
+        let k0 = warm_start(t, b0, cfg).min(ie);
+        let how = match cfg.kind {
+            ExitKind::Timer => HOW_TIMER,
+            ExitKind::Low => HOW_LOW,
+            _ => HOW_MACD,
+        };
+        let slip = sd * f64::from(cfg.slip) * tick;
+        // the exit print of a decision at time `e`, no earlier than print `from`: the first print at or after `e + lat_x`; the signal exit wins unless the tape ends first or the take comes first (or on the same print)
+        let mut act = |from: usize, e: i64, kind: u8| {
+            let mut m = from;
+            while t.get(m).is_some_and(|&v| v < e + lat_x) {
+                m += 1;
+            }
+            if m <= last && take.is_none_or(|tk| m < tk) {
+                let px = p.get(m).copied().unwrap_or(f64::NAN) - slip;
+                hit = Some((m, px, false, e, kind, how));
+            }
+        };
+        if cfg.intrabar && cfg.kind == ExitKind::Macd {
+            // every print: the histogram of the forming bar with this print as its close; the decision is the print's time
+            let (Some(&t0), Some(&p0)) = (t.get(k0), p.get(k0)) else {
+                return None;
+            };
+            let mut cur = bar_of(t0, cfg.off_ms);
+            let mut close = p0;
+            for k in k0..=k_end {
+                let (Some(&tk), Some(&pk)) = (t.get(k), p.get(k)) else {
+                    break;
+                };
+                let b = bar_of(tk, cfg.off_ms);
+                if b > cur {
+                    for gb in cur..b {
+                        sc.commit(gb, close, gb > cur);
+                    }
+                    cur = b;
+                }
+                close = pk;
+                if let Some(kind) = sc.provisional(b, pk) {
+                    act(k, tk, kind);
+                    break;
+                }
+            }
+        } else {
+            each_bar(t, p, cfg.off_ms, k0, k_end, |gb, close, kc, silent| {
+                let Some(kind) = sc.bar(gb, close, silent) else {
+                    return false;
+                };
+                act(kc, bar_end(gb, cfg.off_ms), kind);
+                true
+            });
+        }
+    }
+    let (kx, xp, how, fee, kind, t_ref) = match hit {
+        Some((m, px, maker, tr, kind, how)) => (m, px, how, if maker { MK } else { TK }, kind, tr),
+        None if take.is_some() => (x0.kx, x0.xp, x0.how, 0.0, 0, *t.get(x0.kx)?),
+        None => (last, *p.get(last)?, HOW_END, TK, 0, *t.get(last)?),
+    };
+    let (mfe, mae, k_fav, k_adv) = excursion_ix(p, sd, entry_p, j0, kx);
+    let exit = if hit.is_some() || take.is_none() {
+        Exit {
+            kx,
+            xp,
+            how,
+            net: sd * (xp - entry_p) / entry_p * 1e4 - MK - fee,
+            mfe,
+            mae,
+        }
+    } else {
+        x0
+    };
+    sc.close_run();
+    let k_pb = first_pullback(t, p, ie, sd, entry_p);
+    let at = At {
+        te,
+        t_exit: *t.get(kx)?,
+        t_ref,
+        k_fav,
+        k_adv,
+        k_pb,
+    };
+    let shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
+    Some((exit, shape))
+}
+
+/// Times and prints a shape is measured against.
+struct At {
+    te: i64,
+    t_exit: i64,
+    t_ref: i64,
+    k_fav: Option<usize>,
+    k_adv: Option<usize>,
+    k_pb: Option<usize>,
+}
+
+/// The shape of one lot. `pos` = (side, fill price, exit price, the signal that fired or 0).
+fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &At) -> Shape {
+    let (sd, entry_p, xp, kind) = pos;
+    let dur_min = f64_from_i64(at.t_ref - at.te) / 60_000.0;
+    let lag = |k: Option<usize>| match k.and_then(|k| t.get(k)) {
+        Some(&tk) => f64_from_i64(at.t_ref - tk) / 1000.0,
+        None => f64::NAN,
+    };
+    let price = |k: Option<usize>| k.and_then(|k| p.get(k)).copied();
+    let giveback = price(at.k_fav).map_or(f64::NAN, |pf| sd * (pf - xp) / entry_p * 1e4);
+    let (best_pb, capture) = match price(at.k_pb) {
+        Some(pb) if sd * (pb - entry_p) > 0.0 => (pb, sd * (xp - entry_p) / (sd * (pb - entry_p))),
+        _ => (f64::NAN, f64::NAN),
+    };
+    Shape {
+        kind,
+        bars: sc.bars,
+        flips: sc.flips,
+        silent: sc.silent,
+        runs: sc.runs,
+        runs1: sc.runs1,
+        flips_pm: if dur_min > 0.0 && sc.cfg.kind == ExitKind::Macd {
+            f64::from(sc.flips) / dur_min
+        } else {
+            f64::NAN
+        },
+        t_sig: if kind == 0 || kind == KIND_TGT {
+            0
+        } else {
+            at.t_ref
+        },
+        sig_close: sc.sig_close,
+        hold_s: f64_from_i64(at.t_exit - at.te) / 1000.0,
+        best_pb,
+        capture,
+        lag_pb_s: lag(at.k_pb),
+        lag_fav_s: lag(at.k_fav),
+        lag_adv_s: lag(at.k_adv),
+        giveback_bps: giveback,
+    }
+}

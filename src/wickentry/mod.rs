@@ -25,6 +25,7 @@ pub mod grid;
 pub mod gridrun;
 pub mod io;
 pub mod liquidity;
+pub mod macd;
 pub mod marks;
 pub mod msgs;
 pub mod rank;
@@ -38,6 +39,8 @@ pub mod walk;
 mod extras_tests;
 #[cfg(test)]
 mod liquidity_tests;
+#[cfg(test)]
+mod macd_tests;
 #[cfg(test)]
 mod marks_tests;
 #[cfg(test)]
