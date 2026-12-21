@@ -17,7 +17,7 @@ Mark: **[his]** his word · **[fact]** measured · **[start]** our value, titrat
 | **Entry** | limits from the live centre ± deviation, any number of them, one order per price | [his] |
 | | ladder scale 0.25, 10 rungs without the 2 inner, floor 2.5 %, burst 120 s, range gate 1.75 σ, gain 0.035 | [start] |
 | | «резкого долёта» = share 20 / 120 s ≥ 0.275 | [start], a label until checked on his episodes |
-| | re-entry: **off** («запрещен пока не придумана такая гипотеза обоснованная»); on = a separate column | [his] |
+| | re-entry: **on a new impulse only** (В-361: «да если был новый импульс мы пока такое рассматриваем»); inside the same impulse off, a separate column; the definition of a new impulse is ours, pending | [his] |
 | **Exit, profit** | a limit at the live centre: «Центр, как сейчас» | [his]; memory 229 s [start] |
 | **Exit, loss** | a centre exit below entry is called a loss, never a target; today 827 lots, −21 272 $ | [fact] |
 | | reaction to a missing return (MACD): out of the zone to zero, trend to the other side, exit when it breaks: «выход должжен был быть как только тренд зеленых прервется» | [his], rule P |
