@@ -334,8 +334,9 @@ def test_macd_of_cuts_60_s_around_the_lot_and_keeps_every_sign():
     assert m["t0"] == t_in - 60_000 and m["n"] == (t_out + 60_000 - (t_in - 60_000)) // 250 + 1 == len(m["h"]) == len(m["m"]) == len(m["s"])
     assert chk == dict(found=1, n=m["n"], from_pre=1, to_post=1)
     i = (t_in - m["t0"]) // 250
-    assert m["h"][i + 4] == 1 and m["h"][i + 5] == -32767                   # sign kept (1 unit, never 0), the largest = 32767 units of sc
-    assert abs(m["h"][i + 5] * m["sc"] + 3.0) < 1e-9
+    # ONE scale for h / m / s of the slice (the page draws them on a common axis): the largest |value| is the macd line (2 x h = 6.0) = 32767 units of sc
+    assert m["h"][i + 4] == 1 and m["m"][i + 5] == -32767 and m["h"][i + 5] == -16384   # the tiny bar keeps its sign (1 unit, never 0); h = half of the largest
+    assert abs(m["h"][i + 5] * m["sc"] + 3.0) <= m["sc"] and abs(m["m"][i + 5] * m["sc"] + 6.0) < 1e-9
     assert m["gr"] == [t_in + 10_000, t_in + 5_000 + 10_000] and m["grace"] == 10_000    # the window of every fill inside the lot's life; the lot at t_out + 1 is later
     assert m["per"] == [6, 52, 21] and m["off"] == 0
 
