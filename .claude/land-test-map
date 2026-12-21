@@ -96,6 +96,7 @@
 
 # ---- paths no test of tools/tests reads (the full suite never looked at them either: grep of the 19 test files, TK-1078) ----
 ^tools/(_ssh|chron_deploy|dead-probe|lint-gate|rbuild-install|srv-build-run|srv-wait|build-release|vps-sweep)\.sh$ => -
+^tools/rbuild-cache\.sh$ => -
 ^tools/(bb_ctx_watchdog|check-sprawl|chron_rebuild_cmp|docs_archive|findings_archive|pytest-isolated|rules-validate|srv-offload-delete|srv-offload-dirs|token-split|token-usage|hook_bench|translate_inventory|translate_used)\.py$ => -
 ^tools/(sprawl-base\.txt|translate_check_exceptions\.tsv|collector-offload-delete\.(service|timer))$ => -
 # TK-1086: tokens_breakdown.py / tokens_report.py are imported by tools/tests/test_tk1086_tokens.py (a synthetic transcript; it reads no real transcript, no card)
