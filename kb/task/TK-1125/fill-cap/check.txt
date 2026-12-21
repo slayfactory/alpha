@@ -1,0 +1,45 @@
+A. Hall's condition on the entries (granted $ of the same side, as deep or deeper, in [t, t + 1 s) <= the matching $ of the entry)
+  off: entries 3941, over the cap 0, worst excess 0.0000 $
+  stop: entries 3754, over the cap 0, worst excess 0.0000 $
+  c2: entries 4901, over the cap 0, worst excess 0.0000 $
+  c4: entries 4882, over the cap 0, worst excess 0.0000 $
+
+B. The engine's matching $ (`m_in_usd`) against the fill-realism `mkt_in_fill`, lots both books hold (same book, coin, side, entry ms)
+  off: engine entries 3941, found in the stored book 3921, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 3822, no/yes 4, yes/no 8, yes/yes 87
+  stop: engine entries 3754, found in the stored book 3734, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 3641, no/yes 4, yes/no 8, yes/yes 81
+  c2: engine entries 4901, found in the stored book 4881, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 4747, no/yes 4, yes/no 12, yes/yes 118
+  c4: engine entries 4882, found in the stored book 4844, matching $ differs (> 1e-6 rel) 0, worst rel 0.00e+00
+      measure ours/market > 100 % x engine granted < whole lot: no/no 4706, no/yes 4, yes/no 13, yes/yes 121
+
+C. cap100 against none and against the model, by group of lots (net $ in the stored book / in the engine / in the model; model = net x share_maker_fill)
+  off:
+    entry capped (w<1): lots 91, stored +582, engine +240, model +239
+    exit split only (w=1, parts>0): lots 744, stored +2754, engine +2515, model +1130
+    untouched: lots 3086, stored +10806, engine +10794, model +10920
+    only in the stored book (refused): lots 85, stored +1196, engine +0, model +17
+    only in the engine (re-armed): lots 20, engine +12
+    total: stored +15338, engine +13562, model +12306
+  stop:
+    entry capped (w<1): lots 85, stored +410, engine +125, model +70
+    exit split only (w=1, parts>0): lots 330, stored +4574, engine +4563, model +1288
+    untouched: lots 3319, stored +4110, engine +4095, model +3807
+    only in the stored book (refused): lots 63, stored +706, engine +0, model -138
+    only in the engine (re-armed): lots 20, engine -66
+    total: stored +9800, engine +8717, model +5027
+  c2:
+    entry capped (w<1): lots 122, stored +607, engine +112, model +148
+    exit split only (w=1, parts>0): lots 0, stored +0, engine +0, model +0
+    untouched: lots 4759, stored +5113, engine +5001, model +5126
+    only in the stored book (refused): lots 54, stored +243, engine +0, model -81
+    only in the engine (re-armed): lots 20, engine -46
+    total: stored +5964, engine +5068, model +5193
+  c4:
+    entry capped (w<1): lots 125, stored +507, engine +120, model +141
+    exit split only (w=1, parts>0): lots 21, stored +190, engine +188, model +83
+    untouched: lots 4698, stored +4882, engine +4699, model +4867
+    only in the stored book (refused): lots 75, stored +29, engine +0, model -213
+    only in the engine (re-armed): lots 38, engine -127
+    total: stored +5608, engine +4879, model +4878

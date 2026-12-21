@@ -6,6 +6,9 @@ Two checks per book on the cells 200000 + {0, 1001, 26, 52} of the pass:
      and whose price is as deep or deeper than i's (buy: <=, sell: >=), the entry i itself included, is <= the matching $ M_i the engine measured for i (`m_in_usd`). A violation is a lot over the cap.
   B. The matching $ against the fill-realism measure (`mkt_in_fill` of kb/task/TK-1125/fill-realism/liquidity-lots.tsv, the Rust measure that an independent aggTrades recount confirmed): for the lots both books hold
      (same book, coin, side, entry time) the two numbers must be the same; and the confusion table of «the measure says ours / market > 100 %» against «the engine granted less than the whole lot».
+  C. Where the engine's cap-100 net and the fill-realism scaled-net model part (the model scales a lot's net by `share_maker_fill` = min(1, 1 / participation of its maker fills) and values the unfilled part at 0; the engine
+     grants a share of the entry and walks the rest of a split maker exit on from the next second): the matched lots in three groups (entry capped: w < 1; exit split only: w = 1 and parts > 0; untouched), the lots only the
+     engine holds (re-armed after a refusal) and the lots only the stored book holds (refused), the net of each in the stored book, in the engine and in the model.
 Maker exits are not in the dump (a blended row): the check is by entries, as the notes say.
 
   python -I tools/p42/tk1125/fill_cap_check.py --fills cap100-fills.tsv --cap cap100-cap.tsv --none none-fills.tsv --lots kb/task/TK-1125/fill-realism/liquidity-lots.tsv [--out check.txt]
@@ -52,6 +55,7 @@ def main():
             "net": float(f["net_usd"]),
             "w": float(c["w"]),
             "m": float(c["m_in_usd"]),
+            "parts": int(c["parts"]),
         })
     out = []
     p = out.append
@@ -89,11 +93,13 @@ def main():
     # ---- B: the matching $ and the confusion table against the fill-realism measure
     liq = {(r["book"], r["coin"], r["job"], r["pos"], r["lot"]): r for r in read(a.lots)}
     real = {}
+    none_lots = []
     for f in read(a.none):
         b = BOOK[int(f["cell"]) % 100000]
         r = liq.get((b, f["coin"], f["job"], f["pos"], f["lot"]))
         if r is not None:
             real[(b, f["coin"], 1 if float(f["sd"]) > 0 else -1, int(f["t_in_ms"]), f["p_in"])] = r
+        none_lots.append((b, (f["coin"], 1 if float(f["sd"]) > 0 else -1, int(f["t_in_ms"]), f["p_in"]), float(f["net_usd"]), r))
     p("\nB. The engine's matching $ (`m_in_usd`) against the fill-realism `mkt_in_fill`, lots both books hold (same book, coin, side, entry ms)")
     for b in BOOK.values():
         n = nm = bad = 0
@@ -115,6 +121,41 @@ def main():
             conf[(float(r["part_in_fill"]) > 1.0, l["w"] < 1.0)] += 1
         p(f"  {b}: engine entries {n}, found in the stored book {nm}, matching $ differs (> 1e-6 rel) {bad}, worst rel {worst:.2e}")
         p(f"      measure ours/market > 100 % x engine granted < whole lot: no/no {conf[(False, False)]}, no/yes {conf[(False, True)]}, yes/no {conf[(True, False)]}, yes/yes {conf[(True, True)]}")
+
+    # ---- C: the decomposition of cap100 - none and of model - none, by group of lots
+    p("\nC. cap100 against none and against the model, by group of lots (net $ in the stored book / in the engine / in the model; model = net x share_maker_fill)")
+    for b in BOOK.values():
+        eng = defaultdict(list)
+        for l in lots:
+            if l["book"] == b:
+                eng[(l["coin"], 1 if l["sd"] > 0 else -1, l["t"], l["ps"])].append(l)
+        groups = {k: [0, 0.0, 0.0, 0.0] for k in ("entry capped (w<1)", "exit split only (w=1, parts>0)", "untouched", "only in the stored book (refused)")}
+        for (bb, key, net0, r) in none_lots:
+            if bb != b:
+                continue
+            share = float(r["share_maker_fill"]) if r is not None and r["share_maker_fill"] not in ("", "NaN", "nan") else 1.0
+            model = net0 * share if share == share else net0
+            lst = eng.get(key)
+            if lst:
+                e = lst.pop(0)
+                g = "entry capped (w<1)" if e["w"] < 1.0 else ("exit split only (w=1, parts>0)" if e["parts"] > 0 else "untouched")
+                en = e["net"]
+            else:
+                g, en = "only in the stored book (refused)", 0.0
+            x = groups[g]
+            x[0] += 1
+            x[1] += net0
+            x[2] += en
+            x[3] += model
+        left = [e for lst in eng.values() for e in lst]
+        p(f"  {b}:")
+        tot = [0, 0.0, 0.0, 0.0]
+        for g, x in groups.items():
+            p(f"    {g}: lots {x[0]}, stored {x[1]:+.0f}, engine {x[2]:+.0f}, model {x[3]:+.0f}")
+            for i in range(4):
+                tot[i] += x[i]
+        p(f"    only in the engine (re-armed): lots {len(left)}, engine {sum(e['net'] for e in left):+.0f}")
+        p(f"    total: stored {tot[1]:+.0f}, engine {tot[2] + sum(e['net'] for e in left):+.0f}, model {tot[3]:+.0f}")
     text = "\n".join(out) + "\n"
     if a.out:
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
