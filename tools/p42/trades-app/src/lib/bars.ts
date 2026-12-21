@@ -4,17 +4,26 @@ import {decodeDiag, decodeLevels, decodeOrders, type Dg, type Lv, type Ord} from
 import {decodeBand, type Band, type BandRaw} from './bands';
 export const GMT4 = 4 * 3600;
 
-export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: CentreRaw; bd?: BandRaw; kalman?: [number, number][]; signals?: SignalRaw[]; limits?: LimitRaw[]};
+export type Raw = {v: number; n: number; tick: number; o: number[]; h: number[]; l: number[]; c: number[]; q: number[]; g: number[]; t0: number; nat: number[]; sg: number; ord?: any[]; lv?: any[]; dg?: any[]; ctr?: CentreRaw; bd?: BandRaw; kalman?: [number, number][]; signals?: SignalRaw[]; limits?: LimitRaw[]; macd?: MacdRaw};
 // TK-1125 (trades tab UX): per-trade overlays of the wk-rh export, times in UTC ms; a key that is absent draws nothing
 export type SignalRaw = {t_ms: number; side?: string; kind: string};      // kind: arm | disarm
 export type LimitRaw = {t_from_ms: number; t_to_ms: number; price: number; side: string; rung?: number; filled_t_ms?: number | null};
+// TK-1125 (MACD combo trades, owner: «также на сайте надо чтоб был график гистограммы»): the engine's 0.25-s MACD series of the lot, from 60 s before the entry to 60 s after the exit (`--dump-bars`); h / m / s — histogram, macd, signal as integers in units of sc (the sign of a bar is exact);
+// t0 — the start of the first bar, UTC ms; per — fast / slow / signal periods; gr — the ends of the stop's grace windows inside the lot's life, UTC ms (grace — its length, ms; 0 = the cell has no stop)
+export type MacdRaw = {t0: number; n: number; sc: number; per: number[]; off: number; grace: number; gr: number[]; h: number[]; m: number[]; s: number[]};
+export type Macd = {t0: number; n: number; sc: number; per: number[]; off: number; grace: number; gr: number[]; h: Int32Array; m: Int32Array; s: Int32Array};
+export const MACD_BAR_MS = 250;
+export function decodeMacd(j?: MacdRaw): Macd | null {
+  if (!j || !(j.n > 0) || j.h.length !== j.n || j.m.length !== j.n || j.s.length !== j.n) return null;
+  return {t0: j.t0, n: j.n, sc: j.sc, per: j.per, off: j.off, grace: j.grace, gr: j.gr || [], h: Int32Array.from(j.h), m: Int32Array.from(j.m), s: Int32Array.from(j.s)};
+}
 export type Bar = {time: number; open: number; high: number; low: number; close: number; q: number};          // q — оборот, $
 // nat[k] — NATR30, %, известный на минуте k (NATR30 закрытой минуты k − 1, как у движка), null — нет значения; sig — время минуты сигнала (сек, GMT+4-ось)
 // ctr — живой центр Калмана движка по секундам (TK-1125, слои wk-*): t0 — мс начала первой секунды, v[k] — центр, решённый на секунде t0 + k·1000 (действует до следующей); у остальных прогонов null
 // событийный центр (слой wk-r1, без секундной сетки): t — разности времён узлов в мс (первая 0, t0 — время первого узла), v[k] — центр в узле tt[k] = t0 + Σt; линия идёт через узлы, lab — подпись кнопки
 export type CentreRaw = {t0: number; u: number; c: number[]; t?: number[]; lab?: string};
 export type Centre = {t0: number; v: Float64Array; tt?: Float64Array; lab?: string};
-export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null; bd?: Band | null; kal?: [number, number][] | null; sigs?: SignalRaw[] | null; lims?: LimitRaw[] | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
+export type Minutes = {t0: number; step: number; bars: (Bar | null)[]; nat: (number | null)[]; sig: number; ords: Ord[]; lvs: Lv[]; dg: Dg[]; ctr?: Centre | null; bd?: Band | null; kal?: [number, number][] | null; sigs?: SignalRaw[] | null; lims?: LimitRaw[] | null; macd?: Macd | null};      // ords / lvs — заявки и уровни сетапа (TK-745)
 
 // TK-753: 1с, 10с и «тики» (тот же шаг 1 с, свечи скрыты, точки по сделкам) — из сделок ленты Binance (data/book), не из минуток
 export const TFS: [string, string, number][] = [['1s', '1с', 1], ['10s', '10с', 10], ['tk', 'тики', 1], ['1m', '1м', 60], ['5m', '5м', 300], ['15m', '15м', 900], ['30m', '30м', 1800], ['1h', '1ч', 3600], ['4h', '4ч', 14400]];
@@ -42,7 +51,7 @@ export function decode(j: Raw, scale?: number): Minutes {
     bars[k] = {time: j.t0 / 1000 + k * 60 + GMT4, open: o * step, high: hi * step, low: lo * step, close: c * step, q: j.q[k] / 100};
   }
   const ctr = decodeCentre(j.ctr);
-  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0), ctr, bd: decodeBand(j.bd, ctr), kal: j.kalman && j.kalman.length ? j.kalman : null, sigs: j.signals && j.signals.length ? j.signals : null, lims: j.limits && j.limits.length ? j.limits : null};
+  return {t0: j.t0, step, bars, nat: j.nat.map(v => v < 0 ? null : v / 1000), sig: j.t0 / 1000 + j.sg * 60 + GMT4, ords: decodeOrders(j.ord, j.t0, scale), lvs: decodeLevels(j.lv, j.t0), dg: decodeDiag(j.dg, j.t0), ctr, bd: decodeBand(j.bd, ctr), kal: j.kalman && j.kalman.length ? j.kalman : null, sigs: j.signals && j.signals.length ? j.signals : null, lims: j.limits && j.limits.length ? j.limits : null, macd: decodeMacd(j.macd)};
 }
 
 /** Сбор минут в свечи таймфрейма tf (сек): бакеты по часам GMT+4 (сдвиг кратен 4 ч, поэтому границы 5м…4ч те же, что по UTC). Пустые бакеты — null. */

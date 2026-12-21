@@ -69,7 +69,18 @@ WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forc
 # `dir` = the engine's output (fills.tsv, positions-all.tsv, positions.tsv, marks.tsv); `ref` = the stored run-J files the page is checked against (book.tsv, ddm-months.tsv, ddm-j.md).
 RETUNE_ROOT = [""]                  # --retune-root (set in main)
 RETUNE = {"rh": dict(cell=32, phase=0, book="edge:32", period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=(("2026-10", "Октябрь"), ("2026-11", "Ноябрь"), ("2026-12", "Декабрь 1–18")))}
-RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill"}   # `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
+RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill", 4: "hard stop taker", 30: "macd exit taker"}   # `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
+# TK-1125 (owner «очень хочу сделки посмотреть на сайт их надо выгрузить» · «также на сайте надо чтоб был график гистограммы»): the MACD combo books of the host H-J (run J `edge:0`), phase 0, as layers of the same tab; one lot = a trade, its trade file carries
+# the 0.25-s MACD series the engine dumped (`--dump-bars`: close, macd, signal, hist) from 60 s before the entry to 60 s after the exit. The cell ids are the combos' (`kb/task/TK-1125/macd-exit/combos/combos-cells-H-J.tsv`; the stop cell 1001 = grid 2, id 1).
+MACD_BARS_MS = 250                    # the bar of the series, ms (macd.rs BUCKET_MS)
+MACD_PRE_MS, MACD_POST_MS = 60_000, 60_000   # a lot's slice of the stretch: 60 s before its entry .. 60 s after its exit (barsdump.rs PRE_MS / POST_MS)
+MACD_SPEC = dict(macd=True, phase=0, period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=())
+RETUNE.update({
+    "mo": dict(MACD_SPEC, cell=0, book="OFF", what="OFF: книга run J (edge:0) без выхода по MACD, выход лимитом на центре"),
+    "ms": dict(MACD_SPEC, cell=1001, book="OFF + stop 0,1 % / 10 с", what="OFF + стоп (лучший из стопов по доходности / просадке): стоп на 0,1 % за экстремумом окна позиции, окно без стопа 10 с после каждой лимитки стороны"),
+    "mc2": dict(MACD_SPEC, cell=26, book="C2 best", what="C2 best: MACD как трейл (правило T) вместо тейка, периоды 6 / 52 / 21"),
+    "mc4": dict(MACD_SPEC, cell=52, book="C4 best", what="C4 best: MACD как трейл (правило T) или тейк, что раньше, периоды 6 / 39 / 21"),
+})
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
@@ -117,6 +128,10 @@ LAYERS = {
     "r1": ("wk-r1", "Фитили · R1 · события вместо секундной сетки", "R1: ступени H6c на часах событий (без секундной сетки): центр обновляется на каждой печати с памятью 5 с, ворота (диапазон за 1 с не меньше 1,5 σ) проверяются на каждой печати, лимиты ставятся на печати, открывшей ворота, плюс 4 мс, и держатся 8 с; одна ступень — один вход в окне; цель уже пройдена — вход отклонён; одна позиция на цену по всем открытым позициям монеты; выход — лимит на живом центре того же часа, без таймаута; что не вышло — тейкером в конце ленты"),
     "r2": ("wk-r2", "Фитили · R2 · глубина в %, окно ноги, ворота подхода", "R2: ступени H6c на секундной сетке E1 с тремя изменениями: окно ноги 60 с вместо 10 с (экстремум и единица V ступеней), нижняя граница — 2 % цены вместо p15 монеты (ступень ближе 2 % цены к центру не ставится), ворота подхода — доля хода за 5 с в ходе за 30 с не меньше 0,33 (иначе секунда выключена); одна ступень — один вход в окне; цель уже пройдена — вход отклонён; одна позиция на цену по всем открытым позициям монеты; выход — лимит на живом центре, без таймаута; что не вышло — тейкером в конце ленты"),
     "rh": ("wk-rh", "Фитили · retune · run H best (edge:32) · 01.10 – 18.12.2026", "retune run H best (edge:32), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
+    "mo": ("wk-macd-off", "Фитили · MACD · H-J OFF · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: OFF, фаза 0, месяцы настройки 01.10 – 18.12.2026"),
+    "ms": ("wk-macd-stop", "Фитили · MACD · H-J OFF + стоп 0,1 % · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: OFF + стоп 0,1 % / 10 с, фаза 0, месяцы настройки 01.10 – 18.12.2026"),
+    "mc2": ("wk-macd-c2", "Фитили · MACD · H-J C2 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C2 best (трейл MACD 6/52/21), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
+    "mc4": ("wk-macd-c4", "Фитили · MACD · H-J C4 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C4 best (трейл MACD 6/39/21 или тейк), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -127,6 +142,7 @@ KIND = {
     "taker exit (rule not stored)": ("tkr", "тейкер (правило выхода не сохранено)", "тейкер (правило не сохранено)", "market"),
     "cancel-and-exit taker": ("cx", "отмена и выход тейкером", "отмена и выход (тейкер)", "market"),
     "hard stop taker": ("stop", "жёсткий стоп, тейкер", "stop", "stop"),
+    "macd exit taker": ("macd", "выход по MACD, тейкер", "выход MACD (тейкер)", "market"),
     "fade exit taker": ("fade", "тейкер: всплеск затух", "затухание всплеска (тейкер)", "market"),
     "return-reaction cut taker": ("rcut", "тейкер: реакция на возврат", "реакция на возврат (тейкер)", "market"),
     "stall / trail cut taker": ("scut", "тейкер: застой или трейл", "застой или трейл (тейкер)", "market"),
@@ -781,10 +797,65 @@ def load_overlay(layer, spec):
     return out
 
 
+def load_bars(layer, spec):
+    """`<dump>/bars.tsv` of `--dump-bars` -> {ep: dict(parts=[stretch], lots=[entry ms of the lots of the position])} for the shown positions of the layer's cell and phase. A stretch = one position inside one window run: `bar0` (ms, the start of the first bar),
+    `n`, the periods, the bucket offset, the stop's grace window `grace` (ms, 0 = none) and the four series `c`, `m`, `s`, `h` (close, macd, signal, hist) as the engine printed them. Nothing is computed here."""
+    r = RETUNE[layer]
+    path = os.path.join(spec["dir"], "bars.tsv")
+    if not os.path.exists(path):
+        raise SystemExit(f"{layer}: bars.tsv is missing in the dump: run `wick_trades_macd.sh dump` with an alpha-wickentry that writes `--dump-bars`")
+    out = {}
+    with open(path, encoding="utf-8") as fh:
+        head = fh.readline().rstrip("\n").split("\t")
+        ix = {k: i for i, k in enumerate(head)}
+        for ln in fh:
+            c = ln.rstrip("\n").split("\t")
+            if int(c[ix["cell"]]) != r["cell"] or int(c[ix["phase"]]) != r["phase"]:
+                continue
+            ep = int(c[ix["ep"]])
+            if ep not in spec["shown_eps"]:
+                continue
+            n = int(c[ix["n"]])
+            part = dict(win=int(c[ix["win_d_ms"]]), bar0=int(c[ix["bar0_ms"]]), n=n, per=(int(c[ix["fast"]]), int(c[ix["slow"]]), int(c[ix["sig"]])), off=int(c[ix["off_ms"]]), grace=int(c[ix["grace_ms"]]),
+                        **{k: np.array(c[ix[col]].split(","), dtype=np.float64) for k, col in (("c", "close"), ("m", "macd"), ("s", "signal"), ("h", "hist"))})
+            if any(len(part[k]) != n for k in "cmsh"):
+                raise SystemExit(f"{layer}: ep {ep}: a series of bars.tsv does not have n = {n} numbers")
+            out.setdefault(ep, dict(parts=[], lots=[]))["parts"].append(part)
+    return out
+
+
+def macd_quant(a, sc):
+    """The page's integers: a / sc rounded, the SIGN kept (a bar of the histogram that is not 0 never becomes 0: the rules read the colour)."""
+    q = np.rint(np.abs(a) / sc)
+    q = np.where(a != 0, np.maximum(q, 1), 0)
+    return (np.sign(a) * q).astype(np.int64).tolist()
+
+
+def macd_of(ov, f):
+    """The lot's slice of the MACD stretch of its position -> (the `macd` key of the trade file, the checks of this lot). The slice runs from `MACD_PRE_MS` before the entry to `MACD_POST_MS` after the exit (cut at the stretch's ends); the page gets `h`, `m`, `s` as integers
+    in units of `sc` (the largest |value| of the slice / 32767), the sign of every bar kept; `gr` = the ends of the stop's grace windows inside the lot's life (the window of every fill of the position that happens while the lot is open: its entry + the grace); `t0` = the start of the first bar."""
+    t_in, t_out = int(f["t_in"]), int(f["t_out"])
+    lo, hi = t_in - MACD_PRE_MS, t_out + MACD_POST_MS
+    got = [p for p in ov["parts"] if p["bar0"] <= t_in < p["bar0"] + p["n"] * MACD_BARS_MS]
+    if len(got) != 1:
+        return {}, dict(found=0, n=0, from_pre=0, to_post=0)
+    p = got[0]
+    i0, i1 = max(0, (lo - p["bar0"]) // MACD_BARS_MS), min(p["n"], (hi - p["bar0"]) // MACD_BARS_MS + 1)
+    h, m, s = p["h"][i0:i1], p["m"][i0:i1], p["s"][i0:i1]
+    big = float(max(np.abs(h).max(), np.abs(m).max(), np.abs(s).max())) if len(h) else 0.0
+    sc = big / 32767.0 if big > 0 else 1.0
+    t0 = p["bar0"] + i0 * MACD_BARS_MS
+    gr = sorted(tj + p["grace"] for tj in ov["lots"] if p["grace"] > 0 and t_in <= tj <= t_out and tj + p["grace"] <= hi)
+    key = dict(macd=dict(t0=t0, n=int(i1 - i0), sc=sc, per=list(p["per"]), off=p["off"], grace=p["grace"], gr=gr, h=macd_quant(h, sc), m=macd_quant(m, sc), s=macd_quant(s, sc)))
+    return key, dict(found=1, n=int(i1 - i0), from_pre=int(t0 <= lo + MACD_BARS_MS), to_post=int(t0 + (i1 - i0) * MACD_BARS_MS >= hi - MACD_BARS_MS))
+
+
 def overlay_of(ov, f):
     """The overlays of the lot's position clipped to the lot's chart window (the tick window: BK_PRE_MS before the entry .. BK_POST_MS after the exit) -> (the three keys of the trade file, the checks of this lot).
     kalman [[t_ms, price]] one point per second at the second the level is decided (the order is live 4 ms later); signals [{t_ms, side, kind}] the changes of the armed mask, per side, and the rise that still holds at the window's start (its true time, before the window);
     limits [{t_from_ms, t_to_ms, price, side, rung, filled_t_ms}] every resting order that overlaps the window (true times; filled_t_ms = the fill print, null = it never filled)."""
+    if "parts" in ov:                                                                  # a MACD layer: the series of the engine's `--dump-bars`
+        return macd_of(ov, f)
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
     lo, hi = t_in - BK_PRE_MS, t_out + BK_POST_MS
     kt, kp = ov["kt"], ov["kp"]
@@ -805,6 +876,34 @@ def overlay_of(ov, f):
     st = [k for t, s_, k in ov["s"] if s_ == side and j >= 0 and t <= int(kt[j])]
     chk["armed_at_fill"] = int(bool(st) and st[-1] == "arm")
     return dict(kalman=kal, signals=sig, limits=lim), chk
+
+
+def macd_series(layer, spec, F):
+    """{ep: dict(parts, lots)} for a MACD layer: the engine's stretches of every shown position + the entry ms of its lots (the stop's grace windows start at every fill)."""
+    ov = load_bars(layer, spec)
+    for ep, g in F.groupby("ep"):
+        if int(ep) in ov:
+            ov[int(ep)]["lots"] = sorted(int(x) for x in g["t_in_ms"])
+    return ov
+
+
+def macd_checks(layer, oc, limit):
+    """What the page may claim about the series: every lot has its slice, from 60 s before the entry to 60 s after the exit (cut only where the stretch ends)."""
+    c = [x for x in oc if x is not None]
+    out = dict(lots=len(oc), with_series=sum(x["found"] for x in c), starts_60s_before_entry=sum(x["from_pre"] for x in c), ends_60s_after_exit=sum(x["to_post"] for x in c), bars_total=sum(x["n"] for x in c), bars_max=max([x["n"] for x in c] or [0]))
+    if not limit and out["with_series"] != out["lots"]:
+        print(f"FAIL {layer}: {out['lots'] - out['with_series']} lots have no MACD series in bars.tsv: nothing written", flush=True)
+        sys.exit(3)
+    return out
+
+
+def macd_note(layer):
+    """The header line of a MACD layer (`sub`): what the book is, what a row is, what the histogram is."""
+    r = RETUNE[layer]
+    return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
+            "под ценой лота — гистограмма MACD на 0,25-с свечах (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
+            "метки: вход, выход, конец окна без стопа (только у ячейки со стопом) · метки маржи и «принудительно» — как в wk-rh · "
+            "центр Калмана и лесенка лимиток на этих слоях не нарисованы")
 
 
 def retune_book_check(spec, F):
@@ -1067,7 +1166,7 @@ def main():
             F = F.iloc[:a.limit]
         F["i"] = np.arange(1, len(F) + 1)
         fills[L], spec_of[L] = F, spec
-    ovl_all = {L: load_overlay(L, spec_of[L]) for L in layers if L in RETUNE}              # the engine's Kalman centre, burst signal and resting limits of every position (retune layers)
+    ovl_all = {L: (macd_series(L, spec_of[L], fills[L]) if RETUNE[L].get("macd") else load_overlay(L, spec_of[L])) for L in layers if L in RETUNE}   # the engine's Kalman centre, burst signal and resting limits of every position (retune layers); the MACD layers: the 0.25-s series
     # 2. the tape, one pass per coin for all layers
     specs = runs.load_specs()
     bspecs = {L: band_spec_of(L, specs.get(L)) for L in layers}
@@ -1114,7 +1213,7 @@ def main():
         label, tab, note = LAYERS[L]
         F = fills[L]
         if L in RETUNE:
-            note = retune_note(L, spec_of[L], F)
+            note = macd_note(L) if RETUNE[L].get("macd") else retune_note(L, spec_of[L], F)
         rows, kinds_used = [], {}
         for r in F.itertuples():
             ex = extras[L][int(r.i)]
@@ -1158,16 +1257,20 @@ def main():
             checks["book_blocks"] = retune_book_check(spec_of[L], F)
             checks["zero_money_pairs"] = int(((F["how"] == 21) & (F["usd"] == 0.0)).sum())
             oc = [e["ovc"] for e in ck]
-            n_ov = sum(c is not None for c in oc)
-            checks["overlay"] = dict(lots=len(oc), with_overlay=n_ov, fill_has_its_limit=sum(c["fill_limit"] for c in oc if c), centre_at_fill_equals_engine=sum(c["centre_equals"] for c in oc if c), armed_at_fill=sum(c["armed_at_fill"] for c in oc if c),
-                                     lots_with_kalman=sum(c["n_kalman"] > 0 for c in oc if c), lots_with_signals=sum(c["n_signals"] > 0 for c in oc if c), lots_with_limits=sum(c["n_limits"] > 0 for c in oc if c),
-                                     kalman_points=sum(c["n_kalman"] for c in oc if c), signals=sum(c["n_signals"] for c in oc if c), limits=sum(c["n_limits"] for c in oc if c),
-                                     max_kalman=max([c["n_kalman"] for c in oc if c] or [0]), max_limits=max([c["n_limits"] for c in oc if c] or [0]))
-            o_ = checks["overlay"]
-            print(f"  {L}: overlay {json.dumps(o_)}", flush=True)
-            if not a.limit and not (n_ov == len(oc) == o_["fill_has_its_limit"] == o_["centre_at_fill_equals_engine"] == o_["lots_with_kalman"] == o_["lots_with_limits"]):
-                print("FAIL: a lot has no overlay, no limit with its fill, or a centre that differs from the engine's: nothing written", flush=True)
-                sys.exit(3)
+            if RETUNE[L].get("macd"):                                          # the MACD layers: every lot carries its slice of the engine's 0.25-s series
+                checks["macd"] = macd_checks(L, oc, a.limit)
+                print(f"  {L}: macd {json.dumps(checks['macd'])}", flush=True)
+            else:
+                n_ov = sum(c is not None for c in oc)
+                checks["overlay"] = dict(lots=len(oc), with_overlay=n_ov, fill_has_its_limit=sum(c["fill_limit"] for c in oc if c), centre_at_fill_equals_engine=sum(c["centre_equals"] for c in oc if c), armed_at_fill=sum(c["armed_at_fill"] for c in oc if c),
+                                         lots_with_kalman=sum(c["n_kalman"] > 0 for c in oc if c), lots_with_signals=sum(c["n_signals"] > 0 for c in oc if c), lots_with_limits=sum(c["n_limits"] > 0 for c in oc if c),
+                                         kalman_points=sum(c["n_kalman"] for c in oc if c), signals=sum(c["n_signals"] for c in oc if c), limits=sum(c["n_limits"] for c in oc if c),
+                                         max_kalman=max([c["n_kalman"] for c in oc if c] or [0]), max_limits=max([c["n_limits"] for c in oc if c] or [0]))
+                o_ = checks["overlay"]
+                print(f"  {L}: overlay {json.dumps(o_)}", flush=True)
+                if not a.limit and not (n_ov == len(oc) == o_["fill_has_its_limit"] == o_["centre_at_fill_equals_engine"] == o_["lots_with_kalman"] == o_["lots_with_limits"]):
+                    print("FAIL: a lot has no overlay, no limit with its fill, or a centre that differs from the engine's: nothing written", flush=True)
+                    sys.exit(3)
         if L in WALK:                                                          # per-coin equity and table: `equity.json` beside index.json (the app asks for it only when `eq` is set)
             idx["episodes"] = dict(cols=EP_COLS, rows=walk_episodes(L, a.base_fills, F))
             eq = walk_equity_doc(L, a.base_fills)

@@ -4,6 +4,7 @@ import {GMT4, TFS, aggregate, aggregateNat, bucket, natFill, type Bar, type Minu
 import {isTick, tickBars, type Book} from '@/lib/book';
 import {ints, num, pad2, trPx} from '@/lib/fmt';
 import {Overlay, ovColors, type Arrow} from '@/components/overlay';
+import {HistPrim, VLinePrim, msAt, type VMark} from '@/components/macdpane';
 
 export type Trade = {lg?: number; i: number; sym: string; entry_ms: number; exit_ms: number; entry_px: number; exit_px: number; lvl: number; kind: string; be_px: number; be?: number | null};
 // TK-810: линия «безубыток» — `be` (по вошедшим частям, fill_px.breakeven); `be_px` — прежняя оценка «обе части по цене первой» (страница берёт из неё комиссии сделки)
@@ -50,14 +51,15 @@ export type ChartApi = {
   book: {n: number; bk: boolean; tick: boolean};
   ov: {xms: (ms: number) => number | null; bookAt: (ms: number) => ReturnType<Overlay['bookAt']>; counts: () => ReturnType<Overlay['counts']>; drawn: () => Overlay['drawn']; hit: (px: number, py: number) => string[][]; prices: () => number[]; coord: (t: number, price: number) => {x: number; y: number} | null}; visible: () => {from: number; to: number} | null;
   nat: {values: (number | null)[]; sig: {time: number; value: number} | null; cross: () => number | null; visible: () => {from: number; to: number} | null; pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number; box: () => {w: number; h: number}};
+  macd?: {n: number; per: number[]; marks: number; drawn: () => HistPrim['drawn']; vdrawn: () => {frames: number; marks: number}; box: () => {w: number; h: number}; visible: () => {from: number; to: number} | null};      // MACD: the histogram pane (layers wk-macd-*)
   coord: (t: number, price: number) => {x: number; y: number} | null; ready: boolean; price: () => {hi: number; lo: number} | null;      // price — цены у верха и низа области свечей (клик-тест TK-752)
   pix: (x: number, y: number, w: number, h: number, rgb: number[] | null, tol: number) => number;      // для клик-теста: сколько точек цвета rgb в прямоугольнике снимка графика
 };
 export const chartRef: {cur: ChartApi | null} = {cur: null};
 
 export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {x: Trade; minutes: Minutes; book: Book | null; tf: string; dark: boolean; resetKey: number; show: Record<string, boolean>; tall?: boolean}) {
-  const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), tipRef = useRef<HTMLDivElement>(null);
-  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; mkE: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; ar: Arrow[]; bars: (Bar | null)[]; tick: boolean; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
+  const box = useRef<HTMLDivElement>(null), nbox = useRef<HTMLDivElement>(null), hbox = useRef<HTMLDivElement>(null), hlab = useRef<HTMLSpanElement>(null), tipRef = useRef<HTMLDivElement>(null);
+  const st = useRef<{chart: IChartApi; candles: ISeriesApi<'Candlestick'>; vol: ISeriesApi<'Histogram'>; mkE: ISeriesApi<'Line'>; lines: IPriceLine[]; ov: Overlay; nchart: IChartApi; hchart: IChartApi | null; hs: ISeriesApi<'Line'> | null; hist: HistPrim | null; vl: VLinePrim; nat: ISeriesApi<'Line'>; natv: (number | null)[]; natLine: IPriceLine | null; natXT: number | null; xsync: boolean; mk: SeriesMarker<Time>[]; ar: Arrow[]; bars: (Bar | null)[]; tick: boolean; tfSec: number; b0: number; view: {mid: number; span: number} | null; inited: boolean} | null>(null);
   const tfSec = TFS.find(t => t[0] === tf)![2], tick = isTick(tf) && !!book;      // TK-753: секундные таймфреймы — из сделок ленты Binance
   const secRef = useRef(false);      // подписи времени с секундами, пока таймфрейм короче минуты
   const candleOpts = (p: ReturnType<typeof palette>, clear: boolean) => clear ? {upColor: CLEAR, downColor: CLEAR, borderUpColor: CLEAR, borderDownColor: CLEAR, wickUpColor: CLEAR, wickDownColor: CLEAR}
@@ -121,10 +123,45 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     } as any);
     nchart.priceScale('right').applyOptions({scaleMargins: {top: 0.16, bottom: 0.1}});
     const nat = nchart.addLineSeries({color: p.z600, lineWidth: 2, priceFormat: {type: 'custom', formatter: (v: number) => fixed(v, 2), minMove: 0.001}, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: true});
+    // TK-1125 (MACD layers): the histogram of the engine's 0.25-s series under the price: its own chart (the same width of the price scale, the same window in time), the bars are drawn by `HistPrim` in ms
+    const hel = hbox.current, mc = minutes.macd;
+    let hchart: IChartApi | null = null, hs: ISeriesApi<'Line'> | null = null, hist: HistPrim | null = null;
+    const sci = (v: number) => v === 0 ? '0' : Math.abs(v) >= 0.01 ? v.toPrecision(3) : v.toExponential(1);
+    if (hel && mc) {
+      hchart = createChart(hel, {
+        width: hel.clientWidth || 600, height: hel.clientHeight || 150,
+        ...chartOptions(p, dark),
+        timeScale: {borderColor: p.border, visible: false, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.4},
+        localization: {timeFormatter: (t: number) => fmtTime(t, secRef.current), priceFormatter: sci},
+        handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
+        handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: false},
+        kineticScroll: {touch: true, mouse: false},
+      } as any);
+      hchart.priceScale('right').applyOptions({scaleMargins: {top: 0.14, bottom: 0.14}});
+      let hmax = 0; for (let i = 0; i < mc.n; i++) hmax = Math.max(hmax, Math.abs(mc.h[i]));
+      const R = (hmax > 0 ? hmax * mc.sc : 1) * 1.1;      // ± the largest bar of the lot: zero in the middle
+      hs = hchart.addLineSeries({color: 'rgba(0,0,0,0)', lineWidth: 1, priceFormat: {type: 'custom', formatter: sci, minMove: 1e-12}, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
+        autoscaleInfoProvider: () => ({priceRange: {minValue: -R, maxValue: R}})});
+      hist = new HistPrim(); hs.attachPrimitive(hist);
+      const lab = hlab.current, hp = hist;
+      hchart.subscribeCrosshairMove(param => {      // the numbers of the 0.25-s bar under the cursor (the cursor's x -> ms on the pane's axis)
+        const s = st.current;
+        if (!lab || !s) return;
+        const base = `MACD ${mc.per.join(' / ')} · гистограмма, свечи 0,25 с`;
+        const ms = param.point && param.point.x >= 0 ? msAt(hp.p, s.b0, s.tfSec, param.point.x) : null;
+        const i = ms == null ? -1 : Math.floor((ms - mc.t0) / 250);
+        if (i < 0 || i >= mc.n) { lab.textContent = base; return; }
+        const f = (v: number) => sci(v * mc.sc), d = new Date(mc.t0 + i * 250 + 4 * 3600 * 1000);
+        const hms = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}.${String(d.getUTCMilliseconds()).padStart(3, '0')}`;
+        lab.textContent = `${base} · ${hms} GMT+4 · гист ${f(mc.h[i])} · macd ${f(mc.m[i])} · сигнал ${f(mc.s[i])}`;
+      });
+    }
+    const vl = new VLinePrim(); candles.attachPrimitive(vl);
+    // one window in time for all the charts: any chart's change goes to the others (the guard stops the echo)
     let rs = false;
-    const linkRange = (a: IChartApi, b: IChartApi) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (rs || !r) return; rs = true; try { b.timeScale().setVisibleLogicalRange(r); } finally { rs = false; } });
-    linkRange(chart, nchart); linkRange(nchart, chart);
-    st.current = {chart, candles, vol, mkE, lines, ov, nchart, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], ar: [], bars: [], tick: false, tfSec: 0, b0: 0, view: null, inited: false};
+    const all = [chart, nchart, ...(hchart ? [hchart] : [])];
+    all.forEach(a => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (rs || !r) return; rs = true; try { all.forEach(b => { if (b !== a) b.timeScale().setVisibleLogicalRange(r); }); } finally { rs = false; } }));
+    st.current = {chart, candles, vol, mkE, lines, ov, nchart, hchart, hs, hist, vl, nat, natv: [], natLine: null, natXT: null, xsync: false, mk: [], ar: [], bars: [], tick: false, tfSec: 0, b0: 0, view: null, inited: false};
     nchart.subscribeCrosshairMove(param => {      // перекрестие с NATR → на свечи (цена — закрытие свечи под курсором)
       const s = st.current;
       if (!s || s.xsync) return;
@@ -182,12 +219,12 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       const w = el.clientWidth, h = el.clientHeight, s = st.current;
       if (!s || !w || !h || (w === lastW && h === lastH)) return;
       const vr = s.inited ? getView(s) : null;
-      lastW = w; lastH = h; s.chart.resize(w, h); s.nchart.resize(w, nel.clientHeight || 92);
+      lastW = w; lastH = h; s.chart.resize(w, h); s.nchart.resize(w, nel.clientHeight || 92); if (s.hchart && hel) s.hchart.resize(w, hel.clientHeight || 150);
       if (vr) setView(s, vr.mid, vr.span);
     });
     let lastW = el.clientWidth, lastH = el.clientHeight;
     ro.observe(el);
-    return () => { ro.disconnect(); chart.remove(); nchart.remove(); st.current = null; chartRef.cur = null; };
+    return () => { ro.disconnect(); chart.remove(); nchart.remove(); hchart?.remove(); st.current = null; chartRef.cur = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x.i]);
 
@@ -207,6 +244,16 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     const col = lineColors(dark).entry;
     s.natLine = s.nat.createPriceLine({price: sv.value, color: col, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: 'сигнал'});
     s.nat.setMarkers([{time: sv.time as UTCTimestamp, position: 'inBar', color: col, shape: 'circle', text: 'сигнал ' + fixed(sv.value, 2) + ' %'}]);
+  }
+  // MACD: the histogram bars, the marks of the lot (entry, exit, the end of the stop's grace window) in the pane; the grace ends on the price chart too
+  function paintHist(s: NonNullable<typeof st.current>) {
+    const mc = minutes.macd;
+    if (!mc) { s.vl.set(null); return; }
+    const p = palette(), c = ovColors(dark), lc = lineColors(dark), gc = dark ? '#fbbf24' : '#b45309';
+    const gr: VMark[] = mc.gr.map((g, i) => ({ms: g, color: gc, label: i === 0 ? 'конец окна без стопа' : '', dash: [2, 3]}));
+    const marks: VMark[] = [{ms: x.entry_ms, color: lc.entry, label: 'вход', dash: [4, 3]}, {ms: x.exit_ms, color: lc.exit, label: 'выход', dash: [4, 3]}, ...gr];
+    s.hist?.set({macd: mc, b0: s.b0, tfSec: s.tfSec, marks, colors: {up: c.buy, down: c.sell, zero: p.border, fg: p.mfg}});
+    s.vl.set(gr.length ? {b0: s.b0, tfSec: s.tfSec, marks: gr, fg: p.mfg} : null);
   }
   const natSig = (s: {b0: number; tfSec: number; bars: unknown[]}) => {
     const k = Math.round((minutes.sig - (minutes.t0 / 1000 + GMT4)) / 60), v = minutes.nat[k];
@@ -244,6 +291,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     s.natv = tick ? natFill(minutes, tfSec, b0, bars.length) : aggregateNat(minutes, tfSec, b0, bars.length);
     s.nat.setData(s.natv.map((v, k) => v == null ? {time: (b0 + k * tfSec) as UTCTimestamp} : {time: (b0 + k * tfSec) as UTCTimestamp, value: v}) as any);
     paintNat(s);
+    if (s.hs && minutes.macd) { s.hs.setData(bars.map((_b, k) => ({time: (b0 + k * tfSec) as UTCTimestamp, value: 0}))); paintHist(s); }
     s.inited = true;
     const dr = defRange(s, tf); setRange(s, dr.from, dr.to);      // каждый таймфрейм открывается со своим окном
     s.chart.priceScale('right').applyOptions({autoScale: true});
@@ -255,6 +303,8 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       book: {n: book ? book.tr.n : 0, bk: !!(book && book.bk), tick},
       ov: {xms: (ms: number) => s.ov.xms(ms), bookAt: (ms: number) => s.ov.bookAt(ms), counts: () => s.ov.counts(), drawn: () => s.ov.drawn, hit: (px: number, py: number) => s.ov.hit(px, py).map(h => h.title), prices: () => s.ov.prices(), coord: ca},
       visible: () => { const r = s.chart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, coord: ca, ready: true,
+      macd: s.hist && minutes.macd ? {n: minutes.macd.n, per: minutes.macd.per, marks: minutes.macd.gr.length, drawn: () => s.hist!.drawn, vdrawn: () => s.vl.drawn, box: () => ({w: hbox.current!.clientWidth, h: hbox.current!.clientHeight}),
+        visible: () => { const r = s.hchart!.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }} : undefined,
       price: () => { const h = box.current!.clientHeight - 26, hi = s.candles.coordinateToPrice(0), lo = s.candles.coordinateToPrice(h); return hi == null || lo == null ? null : {hi: hi as number, lo: lo as number}; },
       nat: {values: s.natv, sig: natSig(s), cross: () => s.natXT, visible: () => { const r = s.nchart.timeScale().getVisibleRange(); return r ? {from: +r.from, to: +r.to} : null; }, box: () => ({w: nbox.current!.clientWidth, h: nbox.current!.clientHeight}),
         pix: (x0, y0, w0, h0, rgb, tol) => {
@@ -296,7 +346,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
     const s = st.current; if (!s || themed.current === dark) return;      // первая отрисовка уже в цветах темы
     themed.current = dark;
     const p = palette();
-    s.chart.applyOptions(chartOptions(p, dark) as any); s.nchart.applyOptions(chartOptions(p, dark) as any); s.nat.applyOptions({color: p.z600}); paintNat(s);
+    s.chart.applyOptions(chartOptions(p, dark) as any); s.nchart.applyOptions(chartOptions(p, dark) as any); s.hchart?.applyOptions(chartOptions(p, dark) as any); s.nat.applyOptions({color: p.z600}); paintNat(s); paintHist(s);
     s.candles.applyOptions(candleOpts(p, tick && tf === 'tk'));
     const vr = getView(s);      // setData сбрасывает окно к правому краю — вернуть
     s.vol.setData(s.bars.map((b, k) => b ? {time: b.time as UTCTimestamp, value: b.q, color: rgba(b.close >= b.open ? p.z400 : p.mfg, 0.5)} : {time: (s.b0 + k * s.tfSec) as UTCTimestamp}) as any);
@@ -313,6 +363,10 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
       {tick ? <div data-f="book-note" className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{book!.bk
         ? 'лента — Binance aggTrades (склад тиков движка) · bid/ask — Binance, лучшие цены живого коллектора'
         : 'лента — Binance aggTrades (склад тиков движка) · bid/ask — нет записей: коллектор Binance пишет с 28.11.2026'}</div> : null}
+      {minutes.macd ? <div className="relative mt-1.5">
+        <div ref={hbox} data-chart="trade.macd" className="h-[150px] w-full overflow-hidden rounded-md border mob:h-[120px]" />
+        <span ref={hlab} data-f="macd-label" className="pointer-events-none absolute left-2 top-1 z-10 text-[11px] text-muted-foreground">{`MACD ${minutes.macd.per.join(' / ')} · гистограмма, свечи 0,25 с`}</span>
+      </div> : null}
       <div className="relative mt-1.5">
         <div ref={nbox} data-chart="trade.natr" className="h-[92px] w-full overflow-hidden rounded-md border mob:h-[80px]" />
         <span data-f="natr-label" className="pointer-events-none absolute left-2 top-1 z-10 text-[11px] text-muted-foreground">NATR30, %</span>

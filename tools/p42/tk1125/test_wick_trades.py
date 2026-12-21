@@ -89,7 +89,7 @@ def test_every_exit_kind_has_a_label():
 def test_tab_texts_equal_the_app():
     app = open(os.path.join(ROOT, "trades-app", "src", "App.tsx"), encoding="utf-8").read()
     block = re.search(r"const TR_RUNS[^=]*= \[(.*?)\];", app, re.S).group(1)
-    got = re.findall(r"\['(wk-[a-z0-9]+)', '([^']+)'\]", block)
+    got = re.findall(r"\['(wk-[a-z0-9-]+)', '([^']+)'\]", block)
     assert got == [(v[0], v[1]) for v in w.LAYERS.values()]
 
 
@@ -305,3 +305,72 @@ def test_overlay_of_clips_to_the_lot_window_and_checks_the_fill_against_the_engi
     # a centre that differs from the engine's, or a limit at another price, is counted as a miss
     _, bad = w.overlay_of(ov, dict(f, centre=f["centre"] + 1e-9, pin=99.4))
     assert (bad["fill_limit"], bad["centre_equals"]) == (0, 0)
+
+
+# ------------------------------------------------------------------ the MACD layers (TK-1125 site): the series of `--dump-bars` on the lot's page
+def _bars_part(bar0, n, grace=0, per=(6, 52, 21), off=0, h=None):
+    h = np.array(h if h is not None else [(-1.0) ** k * (k % 7) * 1e-4 for k in range(n)])
+    return dict(win=1, bar0=bar0, n=n, per=per, off=off, grace=grace, c=np.full(n, 100.0), m=h * 2.0, s=h * 0.5, h=h)
+
+
+def test_macd_layers_are_registered_with_texts_and_cells():
+    for L, lab in (("mo", "wk-macd-off"), ("ms", "wk-macd-stop"), ("mc2", "wk-macd-c2"), ("mc4", "wk-macd-c4")):
+        assert w.LAYERS[L][0] == lab and w.RETUNE[L]["macd"] and w.RETUNE[L]["phase"] == 0
+    assert [w.RETUNE[L]["cell"] for L in ("mo", "ms", "mc2", "mc4")] == [0, 1001, 26, 52]        # the combos' cell ids (grid 2 id 1 = 1001)
+    assert 4 in w.RETUNE_KIND and 30 in w.RETUNE_KIND and set(w.RETUNE_KIND.values()) <= set(w.KIND)
+    assert w.KIND[w.RETUNE_KIND[30]][0] == "macd" and w.KIND[w.RETUNE_KIND[4]][0] == "stop"
+
+
+def test_macd_of_cuts_60_s_around_the_lot_and_keeps_every_sign():
+    bar0, n = 10_000_000, 4_000                                           # 1 000 s of 0.25-s bars
+    t_in, t_out = bar0 + 300_000, bar0 + 420_000
+    h = np.zeros(n)
+    h[(t_in - bar0) // 250 + 4] = 1e-9                                      # a tiny bar next to a big one: the colour must survive the rounding
+    h[(t_in - bar0) // 250 + 5] = -3.0
+    ov = dict(parts=[_bars_part(bar0, n, grace=10_000, h=h)], lots=[t_in, t_in + 5_000, t_out + 1])
+    f = dict(t_in=t_in, t_out=t_out)
+    key, chk = w.macd_of(ov, f)
+    m = key["macd"]
+    assert m["t0"] == t_in - 60_000 and m["n"] == (t_out + 60_000 - (t_in - 60_000)) // 250 + 1 == len(m["h"]) == len(m["m"]) == len(m["s"])
+    assert chk == dict(found=1, n=m["n"], from_pre=1, to_post=1)
+    i = (t_in - m["t0"]) // 250
+    assert m["h"][i + 4] == 1 and m["h"][i + 5] == -32767                   # sign kept (1 unit, never 0), the largest = 32767 units of sc
+    assert abs(m["h"][i + 5] * m["sc"] + 3.0) < 1e-9
+    assert m["gr"] == [t_in + 10_000, t_in + 5_000 + 10_000] and m["grace"] == 10_000    # the window of every fill inside the lot's life; the lot at t_out + 1 is later
+    assert m["per"] == [6, 52, 21] and m["off"] == 0
+
+
+def test_macd_of_without_a_stop_has_no_grace_marks_and_cuts_at_the_stretch_ends():
+    bar0, n = 10_000_000, 400                                              # a stretch that ends 40 s after the exit: the slice is cut there
+    t_in, t_out = bar0 + 20_000, bar0 + 60_000
+    ov = dict(parts=[_bars_part(bar0, n)], lots=[t_in])
+    key, chk = w.macd_of(ov, dict(t_in=t_in, t_out=t_out))
+    assert key["macd"]["gr"] == [] and key["macd"]["t0"] == bar0 and key["macd"]["n"] == n
+    assert chk["found"] == 1 and chk["from_pre"] == 0 and chk["to_post"] == 0   # the slice does not run the full 60 s on either side: the check says so
+    # no stretch holds the entry: the lot has no series (found 0), and the exporter stops for it
+    key2, chk2 = w.macd_of(dict(parts=[_bars_part(bar0 + 10_000_000, n)], lots=[t_in]), dict(t_in=t_in, t_out=t_out))
+    assert key2 == {} and chk2["found"] == 0
+
+
+def test_macd_quant_keeps_zero_and_sign():
+    a = np.array([0.0, 1e-12, -1e-12, 5.0, -5.0, 2.5])
+    q = w.macd_quant(a, 5.0 / 32767)
+    assert q[:5] == [0, 1, -1, 32767, -32767] and q[5] in (16383, 16384)
+
+
+def test_load_bars_reads_the_engines_lines_and_checks_n():
+    import tempfile
+    head = "cell\tphase\tjob\tep\tcoin\tpos\twin_d_ms\tbar0_ms\tn\tfast\tslow\tsig\toff_ms\tgrace_ms\tclose\tmacd\tsignal\thist\n"
+    row = lambda cell, ep, n, h: f"{cell}\t0\t2026-10\t{ep}\tAAAUSDT\t1\t99\t1000\t{n}\t6\t52\t21\t0\t10000\t1.5,2.5,3.5\t0.1,0.2,0.3\t0.0,0.1,0.2\t{h}\n"
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "bars.tsv"), "w", encoding="utf-8").write(head + row(26, 1, 3, "1e-5,-2e-5,3e-5") + row(0, 1, 3, "0,0,0") + row(26, 2, 3, "0,0,0"))
+        got = w.load_bars("mc2", dict(dir=d, shown_eps={1}))
+        assert list(got) == [1] and len(got[1]["parts"]) == 1                       # the other cell and the hidden position are not read
+        p = got[1]["parts"][0]
+        assert p["bar0"] == 1000 and p["grace"] == 10_000 and p["per"] == (6, 52, 21) and list(p["h"]) == [1e-5, -2e-5, 3e-5]
+        open(os.path.join(d, "bars.tsv"), "w", encoding="utf-8").write(head + row(26, 1, 4, "1e-5,-2e-5,3e-5"))
+        try:
+            w.load_bars("mc2", dict(dir=d, shown_eps={1}))
+            raise AssertionError("a series with fewer numbers than n must stop the export")
+        except SystemExit as e:
+            assert "n = 4" in str(e)
