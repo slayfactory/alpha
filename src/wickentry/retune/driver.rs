@@ -45,8 +45,9 @@ use anyhow::{anyhow, bail, Context, Result};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -1540,39 +1541,19 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     let (ms0, ms1) = (first.t_lo(), last.t_hi());
     let n_secs = usize::try_from((ms1 - ms0).div_euclid(1000))?;
     let nph = args.phases.len().max(1);
-    let nthreads = args.threads.max(1);
     let (d0, blocks) = (args.d0, &args.blocks);
-    let mut rows: Vec<(usize, Vec<BlockMarks>)> = Vec::with_capacity(cps.len());
-    // the (cell, phase)s are taken one at a time by whichever thread is free (their cost differs by the lots they hold: a fixed chunk per thread left the others idle at the end); the rows are put in order below
-    let todo = Mutex::new(cps.iter_mut().enumerate());
-    std::thread::scope(|s| {
-        let mut handles = Vec::new();
-        for _ in 0..nthreads {
-            handles.push(s.spawn(|| {
-                let mut out = Vec::new();
-                loop {
-                    let item = todo.lock().ok().and_then(|mut it| it.next());
-                    let Some((k, g)) = item else { break };
-                    out.push((k, marks_of(g, n_secs, ms0, blocks, d0)));
-                }
-                out
-            }));
-        }
-        for h in handles {
-            if let Ok(v) = h.join() {
-                rows.extend(v);
-            }
-        }
-    });
+    // the (cell, phase)s are taken one at a time by whichever thread is free (their cost differs by the lots they hold: a fixed chunk per thread left the others idle at the end); the rows come back in their order, a job that panicked is an
+    // error naming its cell, a missing row is an error (`par_each`)
+    let rows: Vec<(usize, Vec<BlockMarks>)> = par_each(
+        args.threads,
+        cps.iter_mut().collect::<Vec<_>>(),
+        |k| cell_label(args, plan, k),
+        |_, g| marks_of(g, n_secs, ms0, blocks, d0),
+    )?
+    .into_iter()
+    .enumerate()
+    .collect();
     stageclock::lap("marks_of");
-    rows.sort_by_key(|r| r.0);
-    if rows.len() != cps.len() {
-        bail!(
-            "marks: {} rows computed, {} expected",
-            rows.len(),
-            cps.len()
-        );
-    }
     let hours = |s: i64| f64_from_i64(s) / 3600.0;
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let mut text = format!("{MARKS_HEAD}\n");
@@ -1760,6 +1741,19 @@ pub(super) fn write_dump(
     cps: &mut [CpData],
     syms: &[String],
 ) -> Result<()> {
+    write_dump_with(args, plan, cps, |k, g, want_shape, want_cap| {
+        dump_cell(args, plan, k, g, syms, want_shape, want_cap)
+    })
+}
+
+/// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape, want_cap)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
+/// the cells scheduled: a missing cell is never a quiet hole in the dump (TK-1125 engine speed, loud failure).
+pub(super) fn write_dump_with(
+    args: &RunArgs,
+    plan: &Plan,
+    cps: &mut [CpData],
+    cell: impl Fn(usize, &mut CpData, bool, bool) -> CellDump + Sync,
+) -> Result<()> {
     let mut ftext = String::from(DUMP_FILLS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
@@ -1781,32 +1775,15 @@ pub(super) fn write_dump(
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
-    let todo = Mutex::new(cps.iter_mut().enumerate());
-    let mut cells: Vec<(usize, CellDump)> = Vec::new();
-    std::thread::scope(|s| {
-        let mut handles = Vec::new();
-        for _ in 0..args.threads.max(1) {
-            handles.push(s.spawn(|| {
-                let mut out = Vec::new();
-                loop {
-                    let item = todo.lock().ok().and_then(|mut it| it.next());
-                    let Some((cpi, g)) = item else { break };
-                    out.push((
-                        cpi,
-                        dump_cell(args, plan, cpi, g, syms, want_shape, want_cap),
-                    ));
-                }
-                out
-            }));
-        }
-        for h in handles {
-            if let Ok(v) = h.join() {
-                cells.extend(v);
-            }
-        }
-    });
-    cells.sort_by_key(|c| c.0);
-    for (_, c) in &cells {
+    let n_sched = cps.len();
+    let cells = par_each(
+        args.threads,
+        cps.iter_mut().collect::<Vec<_>>(),
+        |k| cell_label(args, plan, k),
+        |k, g| cell(k, g, want_shape, want_cap),
+    )?;
+    let mut n_merged = 0usize;
+    for c in &cells {
         ftext.push_str(&c.fills);
         ptext.push_str(&c.pos);
         stext.push_str(&c.shape);
@@ -1815,6 +1792,10 @@ pub(super) fn write_dump(
         otext.kalman.push_str(&c.ov.kalman);
         otext.signals.push_str(&c.ov.signals);
         otext.limits.push_str(&c.ov.limits);
+        n_merged += 1;
+    }
+    if n_merged != n_sched {
+        bail!("dump: {n_merged} cells merged into the files, {n_sched} scheduled");
     }
     stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
@@ -1835,15 +1816,103 @@ pub(super) fn write_dump(
     Ok(())
 }
 
+/// "cell 12 phase 0": the (cell, phase) number `k` of the run, by the order of the plan's cells and of the phases.
+fn cell_label(args: &RunArgs, plan: &Plan, k: usize) -> String {
+    let nph = args.phases.len().max(1);
+    let id = plan.cells.get(k / nph).map_or(0, |c| c.id);
+    let ph = args.phases.get(k % nph).copied().unwrap_or(0);
+    format!("cell {id} phase {ph}")
+}
+
+/// The text of a caught panic.
+fn panic_text(p: &(dyn std::any::Any + Send)) -> String {
+    p.downcast_ref::<&str>()
+        .map(|s| (*s).to_string())
+        .or_else(|| p.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "a panic without text".to_string())
+}
+
+/// Runs `f`; a panic inside it comes back as its text instead of unwinding out of the worker, so the caller can name the cell or coin and stop the run (the `p42` profile aborts on a panic and never gets here).
+pub(super) fn catch_job<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(f)).map_err(|p| panic_text(&*p))
+}
+
+/// What `par_each` got back, checked: the first failed job in job order is the error (it names its cell), then a worker that died outside its job, then every job must be there exactly once (`n` of them, numbered `0..n`). The results in job order.
+pub(super) fn settle_jobs<T>(
+    mut done: Vec<(usize, Result<T, String>)>,
+    n: usize,
+    lost: &[String],
+) -> Result<Vec<T>> {
+    done.sort_by_key(|d| d.0);
+    let n_failed = done.iter().filter(|d| d.1.is_err()).count();
+    if let Some(m) = done.iter().find_map(|d| d.1.as_ref().err()) {
+        bail!("{m} ({n_failed} of {n} jobs failed)");
+    }
+    if let Some(m) = lost.first() {
+        bail!("{m}");
+    }
+    if done.len() != n || done.iter().enumerate().any(|(i, d)| d.0 != i) {
+        bail!(
+            "{} of {n} jobs came back (a worker stopped early or a job came back twice)",
+            done.len()
+        );
+    }
+    Ok(done.into_iter().filter_map(|d| d.1.ok()).collect())
+}
+
+/// Runs `job(k, item)` for every item on `threads` workers (a free worker takes the next item) and returns the results in item order. A job that panics stops the run with an error naming `what(k)`; a result that is missing is an error too
+/// (`settle_jobs`): the output is never a quiet subset of the work (TK-1125 engine speed, loud failure).
+pub(super) fn par_each<I: Send, T: Send>(
+    threads: usize,
+    items: Vec<I>,
+    what: impl Fn(usize) -> String + Sync,
+    job: impl Fn(usize, I) -> T + Sync,
+) -> Result<Vec<T>> {
+    let n = items.len();
+    let todo = Mutex::new(items.into_iter().enumerate());
+    let stop = AtomicBool::new(false);
+    let mut done: Vec<(usize, Result<T, String>)> = Vec::with_capacity(n);
+    let mut lost: Vec<String> = Vec::new();
+    std::thread::scope(|s| {
+        let mut handles = Vec::new();
+        for _ in 0..threads.max(1) {
+            handles.push(s.spawn(|| {
+                let mut out = Vec::new();
+                while !stop.load(Ordering::Relaxed) {
+                    let item = todo.lock().ok().and_then(|mut it| it.next());
+                    let Some((k, x)) = item else { break };
+                    let r =
+                        catch_job(|| job(k, x)).map_err(|t| format!("{}: panicked: {t}", what(k)));
+                    if r.is_err() {
+                        stop.store(true, Ordering::Relaxed);
+                    }
+                    out.push((k, r));
+                }
+                out
+            }));
+        }
+        for h in handles {
+            match h.join() {
+                Ok(v) => done.extend(v),
+                Err(p) => lost.push(format!(
+                    "a worker panicked outside its job: {}",
+                    panic_text(&*p)
+                )),
+            }
+        }
+    });
+    settle_jobs(done, n, &lost)
+}
+
 /// The text one (cell, phase) adds to each file of the dump (no header), in the order of its positions.
 #[derive(Default)]
-struct CellDump {
-    fills: String,
-    pos: String,
-    shape: String,
-    cap: String,
-    bars: String,
-    ov: OverlayText,
+pub(super) struct CellDump {
+    pub(super) fills: String,
+    pub(super) pos: String,
+    pub(super) shape: String,
+    pub(super) cap: String,
+    pub(super) bars: String,
+    pub(super) ov: OverlayText,
 }
 
 /// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `fills-cap.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
@@ -2426,6 +2495,7 @@ fn run_pool(
         })
         .collect();
     let failed: Mutex<Option<String>> = Mutex::new(None);
+    let stop = AtomicBool::new(false);
     // the coins' results enter the global sums in the rank of the sequential run, not in the order the threads finish (TK-1125 engine speed-up: the float sums `end_net`, `netted_net`, `sum_net` were added in finish order, so two runs
     // of one binary differed in their last digits); a finished coin waits in its slot until every coin before it is in
     let ready: Mutex<MergeQueue<(u16, Vec<CoinCp>)>> = Mutex::new(MergeQueue::new(n_jobs));
@@ -2437,6 +2507,9 @@ fn run_pool(
     std::thread::scope(|s| {
         for _ in 0..args.threads.max(1) {
             s.spawn(|| loop {
+                if stop.load(Ordering::Relaxed) {
+                    break;
+                }
                 let n = next.fetch_add(1, Ordering::SeqCst);
                 let Some(&(bi, k, g, _)) = jobs.get(n) else {
                     if let Ok(mut e) = ends.lock() {
@@ -2456,27 +2529,40 @@ fn run_pool(
                     }
                     break;
                 };
-                let t_job = Instant::now();
-                let start = t_pool.elapsed().as_secs_f64();
-                let (cps, st) = run_coin_job(jc, c, cid);
-                let end = t_pool.elapsed().as_secs_f64();
-                job_ns.fetch_add(nanos(t_job), Ordering::Relaxed);
-                if let Ok(mut v) = coin_s.lock() {
-                    v.push((c.sym.clone(), end - start, c.wins.len()));
-                }
-                let t_mg = Instant::now();
-                if let Ok(mut q) = ready.lock() {
-                    for (cid, cps) in q.put(g, (cid, cps)) {
-                        if let Ok(mut gl) = global.lock() {
-                            merge_coin(&mut gl, cps, cid, &args.blocks);
+                // a panic in the job or in its merge is the run's error naming the block and the coin (TK-1125 loud failure), never a coin quietly missing from the book
+                let r = catch_job(|| {
+                    let t_job = Instant::now();
+                    let start = t_pool.elapsed().as_secs_f64();
+                    let (cps, st) = run_coin_job(jc, c, cid);
+                    let end = t_pool.elapsed().as_secs_f64();
+                    job_ns.fetch_add(nanos(t_job), Ordering::Relaxed);
+                    if let Ok(mut v) = coin_s.lock() {
+                        v.push((c.sym.clone(), end - start, c.wins.len()));
+                    }
+                    let t_mg = Instant::now();
+                    if let Ok(mut q) = ready.lock() {
+                        for (cid, cps) in q.put(g, (cid, cps)) {
+                            if let Ok(mut gl) = global.lock() {
+                                merge_coin(&mut gl, cps, cid, &args.blocks);
+                            }
                         }
                     }
-                }
-                merge_ns.fetch_add(nanos(t_mg), Ordering::Relaxed);
-                if let Some(Ok(mut o)) = outs.get(bi).map(Mutex::lock) {
-                    o.st.add(&st);
-                    o.first_start = o.first_start.min(start);
-                    o.last_end = o.last_end.max(end);
+                    merge_ns.fetch_add(nanos(t_mg), Ordering::Relaxed);
+                    if let Some(Ok(mut o)) = outs.get(bi).map(Mutex::lock) {
+                        o.st.add(&st);
+                        o.first_start = o.first_start.min(start);
+                        o.last_end = o.last_end.max(end);
+                    }
+                });
+                if let Err(t) = r {
+                    let key = args.blocks.get(bi).map_or("?", |b| b.key.as_str());
+                    if let Ok(mut f) = failed.lock() {
+                        if f.is_none() {
+                            *f = Some(format!("block {key}, coin {}: panicked: {t}", c.sym));
+                        }
+                    }
+                    stop.store(true, Ordering::Relaxed);
+                    break;
                 }
             });
         }

@@ -1,8 +1,9 @@
-//! Tests of the one-pool pass of `retune run` (TK-1125 engine speed): the last readable day each block had in the sequential run, the loading of every block at once, the dump formatted by several threads.
+//! Tests of the one-pool pass of `retune run` (TK-1125 engine speed): the last readable day each block had in the sequential run, the loading of every block at once, the dump formatted by several threads. A job that panics, or a cell that goes missing, is a hard error of the run, never a quiet hole in the output.
 
 use super::book::DAY_MS;
 use super::driver::{
-    block_last_days, parse_blocks, plan_cells, prepare_blocks, write_dump, CpData, DumpLot, RunArgs,
+    block_last_days, catch_job, par_each, parse_blocks, plan_cells, prepare_blocks, settle_jobs,
+    write_dump, write_dump_with, CellDump, CpData, DumpLot, RunArgs,
 };
 use crate::breakout::xgrid::xcols::date_of_day;
 use crate::wickentry::engine::Fill;
@@ -36,8 +37,8 @@ fn args(
         dump_pos: false,
         dump_fills: true,
         no_overlays: false,
-        dump_bars: false,
         coin_ban: None,
+        dump_bars: false,
     }
 }
 
@@ -263,9 +264,173 @@ fn dump_of_many_cells_is_the_same_for_one_thread_and_four() {
         .map(|l| l.split('\t').next().unwrap())
         .collect();
     assert_eq!(ids.len(), 20);
+    // the count of cells in the files equals the count scheduled
+    let distinct: std::collections::BTreeSet<&str> = ids.iter().copied().collect();
+    assert_eq!(distinct.len(), specs.len(), "{distinct:?}");
     assert!(
         ids.windows(2)
             .all(|w| w[0].parse::<u32>().unwrap() <= w[1].parse::<u32>().unwrap()),
         "{ids:?}"
     );
+}
+
+/// The panic of a job comes back as its text, whether it was raised with a literal or a formatted message; a job that does not panic gives its value.
+#[test]
+fn catch_job_gives_the_text_of_a_panic() {
+    assert_eq!(catch_job(|| 7), Ok(7));
+    assert_eq!(
+        catch_job(|| -> u8 { panic!("a literal") }),
+        Err("a literal".to_string())
+    );
+    let k = 3;
+    assert_eq!(
+        catch_job(|| -> u8 { panic!("formatted {k}") }),
+        Err("formatted 3".to_string())
+    );
+}
+
+/// The workers' results come back in item order, whatever the thread count, and as many as the items.
+#[test]
+fn par_each_gives_every_result_once_in_item_order() {
+    for threads in [0usize, 1, 4, 64] {
+        let items: Vec<u64> = (0..37).collect();
+        let r = par_each(threads, items, |k| format!("job {k}"), |k, x| (k, x * x)).unwrap();
+        assert_eq!(r.len(), 37, "{threads} threads");
+        for (i, (k, sq)) in r.iter().enumerate() {
+            assert_eq!((*k, *sq), (i, (i * i) as u64), "{threads} threads");
+        }
+    }
+    let none: Vec<u8> = par_each(4, Vec::<u8>::new(), |k| format!("job {k}"), |_, x| x).unwrap();
+    assert!(none.is_empty());
+}
+
+/// A job that panics stops the run with an error that names it and carries the panic text; no result of the others is returned as if the run were whole.
+#[test]
+fn par_each_panicking_job_is_a_hard_error_naming_it() {
+    for threads in [1usize, 4] {
+        let items: Vec<usize> = (0..40).collect();
+        let r = par_each(
+            threads,
+            items,
+            |k| format!("cell {} phase 0", 100 + k),
+            |k, x| {
+                assert!(k != 17, "boom in {x}");
+                x
+            },
+        );
+        let e = r
+            .expect_err("a panicking job must fail the run")
+            .to_string();
+        assert!(
+            e.contains("cell 117 phase 0: panicked: "),
+            "{threads} threads: {e}"
+        );
+        assert!(e.contains("boom in 17"), "{threads} threads: {e}");
+        assert!(e.contains("jobs failed"), "{threads} threads: {e}");
+    }
+}
+
+/// The check on what the workers handed back: a missing result, a doubled one, a failed job and a dead worker are each an error; a whole set is the results in job order.
+#[test]
+fn settle_jobs_accepts_only_a_whole_set() {
+    let ok = |k: usize| (k, Ok::<u8, String>(u8::try_from(k).unwrap()));
+    assert_eq!(
+        settle_jobs(vec![ok(2), ok(0), ok(1)], 3, &[]).unwrap(),
+        vec![0, 1, 2]
+    );
+    assert!(settle_jobs::<u8>(Vec::new(), 0, &[]).unwrap().is_empty());
+    let e = settle_jobs(vec![ok(0), ok(2)], 3, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("2 of 3 jobs came back"), "{e}");
+    let e = settle_jobs(vec![ok(0), ok(0), ok(1)], 3, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("3 of 3 jobs came back"), "{e}");
+    let e = settle_jobs(vec![ok(0), ok(1)], 1, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("2 of 1 jobs came back"), "{e}");
+    let bad = (
+        1usize,
+        Err::<u8, String>("cell 11 phase 0: panicked: x".to_string()),
+    );
+    let e = settle_jobs(vec![ok(0), bad, ok(2)], 3, &[])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("cell 11 phase 0: panicked: x (1 of 3 jobs failed)"),
+        "{e}"
+    );
+    let e = settle_jobs(
+        vec![ok(0), ok(1)],
+        2,
+        &["a worker panicked outside its job: y".to_string()],
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("outside its job: y"), "{e}");
+}
+
+/// The five cells of the dump tests: ids 10 .. 14, one phase.
+fn five_cells() -> super::driver::Plan {
+    let cells: Vec<(u32, String, _)> = (0..5)
+        .map(|i| {
+            let s = format!("r3:0.{}:0:1:0;np=1", 33 + i);
+            (10 + i, s.clone(), parse_base(&s).unwrap())
+        })
+        .collect();
+    plan_cells(&cells).unwrap()
+}
+
+/// A formatter that panics on one (cell, phase) stops the dump with an error naming that cell, and no file of the dump is written.
+#[test]
+fn dump_with_a_panicking_cell_fails_the_run_naming_the_cell() {
+    let plan = five_cells();
+    for threads in [1usize, 4] {
+        let out = tmp(&format!("dump-panic-{threads}"));
+        std::fs::create_dir_all(&out).unwrap();
+        let a = args("a:2026-10-01:2026-10-31", &out, &out, threads);
+        let mut cps: Vec<CpData> = (0..5).map(|_| CpData::default()).collect();
+        let e = write_dump_with(&a, &plan, &mut cps, |k, _, _, _| {
+            assert!(k != 2, "no fills for cell {k}");
+            CellDump::default()
+        })
+        .expect_err("a panicking cell must fail the dump")
+        .to_string();
+        assert!(
+            e.contains("cell 12 phase 0: panicked: "),
+            "{threads} threads: {e}"
+        );
+        assert!(e.contains("no fills for cell 2"), "{threads} threads: {e}");
+        assert!(
+            !out.join("fills.tsv").exists(),
+            "{threads} threads: a file was written"
+        );
+        assert!(!out.join("positions-all.tsv").exists());
+    }
+}
+
+/// A full dump has one piece of text per scheduled (cell, phase), in their order, for any thread count.
+#[test]
+fn dump_with_every_cell_merges_as_many_cells_as_scheduled() {
+    let plan = five_cells();
+    for threads in [1usize, 4] {
+        let out = tmp(&format!("dump-count-{threads}"));
+        std::fs::create_dir_all(&out).unwrap();
+        let a = args("a:2026-10-01:2026-10-31", &out, &out, threads);
+        let mut cps: Vec<CpData> = (0..5).map(|_| CpData::default()).collect();
+        write_dump_with(&a, &plan, &mut cps, |k, _, _, _| CellDump {
+            fills: format!("piece {k}\n"),
+            ..CellDump::default()
+        })
+        .unwrap();
+        let fills = std::fs::read_to_string(out.join("fills.tsv")).unwrap();
+        let pieces: Vec<&str> = fills.lines().skip(1).collect();
+        assert_eq!(
+            pieces,
+            ["piece 0", "piece 1", "piece 2", "piece 3", "piece 4"],
+            "{threads} threads"
+        );
+    }
 }
