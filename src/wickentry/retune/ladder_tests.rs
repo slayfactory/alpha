@@ -133,6 +133,12 @@ fn fixture(tag: &str) -> (PathBuf, LadderArgs) {
         dump_first: 2,
         speed_in: None,
         out: d.join("out"),
+        run: "k".to_string(),
+        ref_best: "0".to_string(),
+        ref_best2: "32".to_string(),
+        ref_edge2: None,
+        eq2: String::new(),
+        dump_top: 5,
     };
     (d, a)
 }
@@ -293,4 +299,96 @@ fn the_lowest_geometric_ratio_is_an_edge_not_interior() {
         edge_label(0.15, &[0.15, 0.2, 0.225, 0.25], false),
         "low edge"
     );
+}
+
+/// Run L: the references come from run K's scored file by cell id, the equality reads two reference runs, the top books are printed with and without the rejecting bars, the thesis label follows the best's `ls` / `lr`.
+#[test]
+fn run_l_reads_run_ks_rows_two_equalities_the_top_without_bars_and_the_thesis_label() {
+    let (d, mut a) = fixture("runl");
+    let head = "cell\tS\tband\tpeak_open_usd\tS_own\tls\tlr\n";
+    // run K's best by S (cell 2874: S 5, ls 0.2, lr 1.5) and by S_own (cell 2901)
+    write(
+        &d,
+        "cells-k-scored.tsv",
+        &format!(
+            "{head}2874\t5.0\t1.0\t9000\t5.5556\t0.2\t1.5\n2901\t4.0\t1.0\t4500\t8.8889\t0.3\t0\n"
+        ),
+    );
+    a.run = "l".to_string();
+    a.ref_scored = d.join("cells-k-scored.tsv");
+    a.ref_best = "2874".to_string();
+    a.ref_best2 = "2901".to_string();
+    a.ref_edge2 = Some(d.join("jedge"));
+    a.eq2 = "1=6".to_string();
+    a.dump_top = 1;
+    cmd_ladder_tables(&a).unwrap();
+    // the scored file is named after the run
+    assert!(a.out.join("cells-l-scored.tsv").exists());
+    assert!(!a.out.join("cells-k-scored.tsv").exists());
+    // two equalities: cells 0 and 1 against the first reference dir, cell 1 again against the second, named
+    let eq = read_tsv(&a.out, "equality.tsv");
+    assert_eq!(v(&eq[0][..3]), ["run_l_cell", "ref_run", "ref_cell"]);
+    assert_eq!(v(&eq[1][..5]), ["edge:0", "run J", "edge:5", "4", "4"]);
+    assert_eq!(v(&eq[2][..5]), ["edge:1", "run J", "edge:6", "4", "3"]);
+    assert_eq!(v(&eq[3][..5]), ["edge:1", "run K", "edge:6", "4", "3"]);
+    // S of the reference from its own book: cell 5 = rows [10, 20, 14, 30] -> 10.0
+    assert_eq!(eq[1][7], "10.0000");
+    // the top by S without the bars lists the cell that peaks above D0 (3) with the bar that rejects it; the one with the bars does not
+    let all = read_tsv(&a.out, "top-s-all.tsv");
+    let last = all[0].len() - 1;
+    assert_eq!(all[0][last], "rejected_by");
+    let c3 = cell_of(&all, "3");
+    assert_eq!(c3[last], "(e)");
+    assert_eq!(cell_of(&all, "1")[last], "none");
+    assert!(read_tsv(&a.out, "top-s.tsv")
+        .iter()
+        .skip(1)
+        .all(|r| r[1] != "3"));
+    // the reference best is run K's 2874: S 5 against the best here (12): improves by 7 over the larger band 2; ls 0.25 is above 0.2 -> past the edge
+    let rule = read_tsv(&a.out, "rule.tsv");
+    let r2 = rule.iter().find(|r| r[0] == "rule_2").unwrap();
+    assert_eq!(r2[2], "improves on run K's best");
+    let th = rule.iter().find(|r| r[0] == "rule_5_thesis").unwrap();
+    assert!(th[2].starts_with("KEEPS RISING"), "{th:?}");
+    assert!(rule.iter().all(|r| r[0] != "rule_5"));
+    assert!(rule
+        .iter()
+        .any(|r| r[0] == "rule_3_vs_run_Ks_best_by_S_own"));
+    // the pair tables: ls x lr, the best S per pair among the eligible cells, "-" where none passes
+    let p = read_tsv(&a.out, "pair-ls-lr.tsv");
+    assert_eq!(p[0][0], "ls\\lr");
+    assert!(a.out.join("pair-ls-lr-all.tsv").exists() && a.out.join("pair-lk-ln.tsv").exists());
+    // the dump pass takes the cells below dump_first and the top 1
+    let ids = std::fs::read_to_string(a.out.join("dump-ids.txt")).unwrap();
+    assert_eq!(ids.split_whitespace().collect::<Vec<_>>(), ["0", "1"]);
+    // a reference best above every cell here: the label turns
+    write(
+        &d,
+        "cells-k-scored.tsv",
+        &format!("{head}2874\t50.0\t1.0\t9000\t55.5556\t0.2\t1.5\n2901\t4.0\t1.0\t4500\t8.8889\t0.3\t0\n"),
+    );
+    cmd_ladder_tables(&a).unwrap();
+    let rule = read_tsv(&a.out, "rule.tsv");
+    let th = rule.iter().find(|r| r[0] == "rule_5_thesis").unwrap();
+    assert!(th[2].starts_with("TURNS"), "{th:?}");
+}
+
+/// An axis the run does not vary (the stop of run L) is «not varied», not a «low edge».
+#[test]
+fn an_axis_with_one_level_is_not_varied() {
+    let (_d, mut a) = fixture("onelevel");
+    // drop the cells with a stop: read only cells 0 and 2 (stop off)
+    let cells = std::fs::read_to_string(a.edge.join("cells.tsv")).unwrap();
+    let keep: Vec<&str> = cells
+        .lines()
+        .enumerate()
+        .filter(|(i, l)| *i == 0 || !l.contains("ihs="))
+        .map(|(_, l)| l)
+        .collect();
+    std::fs::write(a.edge.join("cells.tsv"), keep.join("\n") + "\n").unwrap();
+    a.eq = String::new();
+    cmd_ladder_tables(&a).unwrap();
+    let edges = read_tsv(&a.out, "edges.tsv");
+    let ihs = edges.iter().find(|r| r[1] == "ihs").unwrap();
+    assert_eq!(ihs[4], "not varied");
 }

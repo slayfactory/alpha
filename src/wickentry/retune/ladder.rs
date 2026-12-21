@@ -10,6 +10,9 @@
 //! * `dump-ids.txt`: the cells of the dump pass (`--marks --dump-fills`); `fills-rung.tsv`, `fills-rung-usd.tsv`, `stops.tsv`: the lots per rung index and the stop exits of the dumped cells (when `--fills` is given);
 //! * `speed.tsv`: the wall, the cells per second and the busy share of the threads, from the walls and the CPU time the caller measured (`--speed-in`).
 //!
+//! Run L (the ladder past the edges of run K, `--run l`): the same tables against run K's rows (`--ref-scored` = run K's `cells-k-scored.tsv`, `--ref-best 2874`, `--ref-best2 2901`), the equality of the re-run cells against run J (`--eq`) and run K (`--eq2`), the best S per pair of axes
+//! (`pair-*.tsv`) and the top books by S WITH and WITHOUT the rejecting bars (`top-s.tsv` / `top-s-all.tsv`, В-350).
+//!
 //! The axes of a cell are read from its base string (`ls`, `lk`, `ln`, `lr`, `ihs`: a missing `lr` / `ihs` is 0 = the stored list / the stop off) and from the column `V_E14` (the same-side cap, 0 = none).
 
 use super::volcut::{fld, fmt_f, fmt_g, fo, median, num, write_file, Tsv};
@@ -36,9 +39,6 @@ const VIS_COLS: [&str; 8] = [
     "d_rs_none",
     "d_att",
 ];
-/// Run J's best (`edge:0`) and run H's best (`edge:32`) in `cells-j-scored.tsv`.
-const J_BEST: &str = "0";
-const H_BEST: &str = "32";
 const TOP_S: usize = 20;
 const TOP_OWN: usize = 12;
 const MAX_RUNG: usize = 12;
@@ -61,6 +61,17 @@ pub struct LadderArgs {
     /// `stage<TAB>wall_s<TAB>cpu_s<TAB>threads<TAB>cells<TAB>base_wall_s<TAB>base_cells`
     pub speed_in: Option<PathBuf>,
     pub out: PathBuf,
+    /// `k` (run K against run J, the default of the command) or `l` (run L against run K): names the references and the scored file
+    pub run: String,
+    /// the cell of `ref_scored` that is the reference best by S (run K: `0` = run J's best; run L: `2874` = run K's best)
+    pub ref_best: String,
+    /// the second reference cell of `ref_scored` (run K: `32` = run H's best; run L: `2901` = run K's best by S_own)
+    pub ref_best2: String,
+    /// a second stage dir for the equality (run L: run K's `edge`) and its pairs `<this run's cell>=<that run's cell>`
+    pub ref_edge2: Option<PathBuf>,
+    pub eq2: String,
+    /// how many of the top distinct books by S go to the dump pass
+    pub dump_top: usize,
 }
 
 struct BRow {
@@ -115,6 +126,20 @@ impl Cell {
             self.depth / self.visits * 100.0
         } else {
             f64::NAN
+        }
+    }
+
+    /// The bars that reject, as `(a)(e)(p)` of those the cell fails, `none` when it passes all three.
+    fn rejecting(&self) -> String {
+        let f: String = [("a", 0), ("e", 4), ("p", 6)]
+            .iter()
+            .filter(|(_, i)| !self.flag(*i))
+            .map(|(n, _)| format!("({n})"))
+            .collect();
+        if f.is_empty() {
+            "none".to_string()
+        } else {
+            f
         }
     }
 
@@ -353,11 +378,7 @@ fn load(a: &LadderArgs) -> Result<(Vec<Cell>, Grid)> {
                     .fold(f64::NAN, f64::min)
             })
             .collect();
-        let (lo, hi) = (
-            mins.iter().copied().fold(f64::NAN, f64::min),
-            mins.iter().copied().fold(f64::NAN, f64::max),
-        );
-        c.s_re = median(&mins) - 0.5 * (hi - lo);
+        c.s_re = s_of(&mins);
     }
     Ok((out, g))
 }
@@ -439,9 +460,13 @@ struct Refs {
     band: f64,
     peak: f64,
     own: f64,
+    /// the ladder scale and the spacing of the reference cell, NaN when the file has no such column (run J's scored file)
+    ls: f64,
+    lr: f64,
 }
 
-fn read_refs(path: &Path) -> Result<(Refs, Refs, HashMap<u32, f64>)> {
+/// The two reference cells `best` and `best2` of a scored file with the columns `cell S band peak_open_usd S_own` (and `ls`, `lr` when the file carries the axes).
+fn read_refs(path: &Path, best: &str, best2: &str) -> Result<(Refs, Refs)> {
     let t = Tsv::read(path)?;
     let (ic, is, ib, ip, io) = (
         t.col("cell")?,
@@ -450,42 +475,79 @@ fn read_refs(path: &Path) -> Result<(Refs, Refs, HashMap<u32, f64>)> {
         t.col("peak_open_usd")?,
         t.col("S_own")?,
     );
-    let mut all: HashMap<u32, f64> = HashMap::new();
+    let (ils, ilr) = (t.col("ls").ok(), t.col("lr").ok());
+    let opt = |r: &[String], i: Option<usize>| {
+        i.map_or(f64::NAN, |i| fld(r, i).parse().unwrap_or(f64::NAN))
+    };
     let mut got: HashMap<String, Refs> = HashMap::new();
     for r in &t.rows {
-        let s = num(fld(r, is))?;
-        if let Ok(id) = fld(r, ic).parse::<u32>() {
-            all.insert(id, s);
-        }
         got.insert(
             fld(r, ic).to_string(),
             Refs {
-                s,
+                s: num(fld(r, is))?,
                 band: num(fld(r, ib))?,
                 peak: num(fld(r, ip))?,
                 own: num(fld(r, io))?,
+                ls: opt(r, ils),
+                lr: opt(r, ilr),
             },
         );
     }
     let j = got
-        .remove(J_BEST)
-        .ok_or_else(|| anyhow!("{}: no cell {J_BEST}", path.display()))?;
+        .remove(best)
+        .ok_or_else(|| anyhow!("{}: no cell {best}", path.display()))?;
     let h = got
-        .remove(H_BEST)
-        .ok_or_else(|| anyhow!("{}: no cell {H_BEST}", path.display()))?;
-    Ok((j, h, all))
+        .remove(best2)
+        .ok_or_else(|| anyhow!("{}: no cell {best2}", path.display()))?;
+    Ok((j, h))
+}
+
+/// The score of a book: the median over the phases of the lowest block's month % per 30 days, minus half the spread of those minima (the reducer's S).
+fn s_of(mins: &[f64]) -> f64 {
+    let (lo, hi) = (
+        mins.iter().copied().fold(f64::NAN, f64::min),
+        mins.iter().copied().fold(f64::NAN, f64::max),
+    );
+    median(mins) - 0.5 * (hi - lo)
+}
+
+/// What the report calls the references in the rule table.
+struct Names {
+    best: &'static str,
+    best2: &'static str,
+    key1: &'static str,
+}
+
+fn names(run: &str) -> Names {
+    if run == "l" {
+        Names {
+            best: "run K's best",
+            best2: "run K's best by S_own",
+            key1: "run_K_best",
+        }
+    } else {
+        Names {
+            best: "run J's best",
+            best2: "run H's best",
+            key1: "run_J_best",
+        }
+    }
 }
 
 /// `alpha-wickentry retune ladder-tables`.
 pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
     std::fs::create_dir_all(&a.out)?;
     let (cells, g) = load(a)?;
-    let (jref, href, jall) = read_refs(&a.ref_scored)?;
+    let (jref, href) = read_refs(&a.ref_scored, &a.ref_best, &a.ref_best2)?;
     let all: Vec<&Cell> = cells.iter().collect();
     let elig: Vec<&Cell> = all.iter().copied().filter(|c| c.elig()).collect();
     let mut sorted: Vec<&Cell> = elig.clone();
     sorted.sort_by(|a, b| b.s.total_cmp(&a.s).then(a.id.cmp(&b.id)));
     let top = distinct_top(&sorted, TOP_S);
+    // WITHOUT the rejecting bars (В-350): the top distinct books by S over every cell, the bars (a), (e), (p) printed beside
+    let mut sorted_all: Vec<&Cell> = all.clone();
+    sorted_all.sort_by(|a, b| b.s.total_cmp(&a.s).then(a.id.cmp(&b.id)));
+    let top_all = distinct_top(&sorted_all, TOP_S);
     let mut own_sorted = elig.clone();
     own_sorted.sort_by(|a, b| b.s_own().total_cmp(&a.s_own()).then(a.id.cmp(&b.id)));
     let top_own = distinct_top(&own_sorted, TOP_OWN);
@@ -500,10 +562,11 @@ pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
         .ok_or_else(|| anyhow!("no cell passes (a), (e), (p)"))?;
     let best_own = top_own.first().copied().unwrap_or(best);
 
-    checks(a, &cells, &g, &jall)?;
+    checks(a, &cells, &g)?;
     bars(a, &all, &cells)?;
     scored_table(a, &cells, &g)?;
     top_tables(a, &top, &top_own, &rk_own)?;
+    top_all_table(a, &top_all, &rk_own)?;
     let mut mk: Vec<&Cell> = top.iter().take(5).copied().collect();
     let best_stop = sorted.iter().find(|c| c.ax[IHS] > 0.0).copied();
     for c in [Some(best_own), best_stop, cells.first()]
@@ -517,7 +580,12 @@ pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
     months_table(a, &mk, &g)?;
     levels_tables(a, &cells)?;
     stop_pairs(a, &cells)?;
-    edges_table(a, &cells, best)?;
+    edges_table(a, &cells, best, "edges.tsv")?;
+    edges_table(a, &cells, best_own, "edges-own.tsv")?;
+    for (i, j, name) in [(0, 3, "ls-lr"), (1, 2, "lk-ln")] {
+        pair_table(a, &cells, (i, j), name, true)?;
+        pair_table(a, &cells, (i, j), &format!("{name}-all"), false)?;
+    }
     rule_table(a, &cells, &sorted, &elig, (best, best_own), (&jref, &href))?;
     dump_ids(a, &cells, &top, best_own, best_stop)?;
     if let Some(f) = &a.fills {
@@ -541,7 +609,7 @@ pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
     Ok(())
 }
 
-fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid, jall: &HashMap<u32, f64>) -> Result<()> {
+fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid) -> Result<()> {
     let recon = cells
         .iter()
         .map(|c| (c.s_re - c.s).abs())
@@ -595,9 +663,57 @@ fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid, jall: &HashMap<u32, f64>) ->
         ],
     ];
     put(&a.out, "checks.tsv", &["check", "value"], &rows)?;
-    // equality of the re-run cells with run J's books, column by column
+    // equality of the re-run cells with the books of earlier runs, column by column
     let kb = Tsv::read(&a.edge.join("book.tsv"))?;
-    let jb = Tsv::read(&a.ref_edge.join("book.tsv"))?;
+    let mut eq_rows = equality_rows(cells, &kb, &a.ref_edge, &a.eq, "run J")?;
+    if let Some(dir2) = &a.ref_edge2 {
+        eq_rows.extend(equality_rows(cells, &kb, dir2, &a.eq2, "run K")?);
+    }
+    let l = a.run == "l";
+    let head: Vec<&str> = if l {
+        vec![
+            "run_l_cell",
+            "ref_run",
+            "ref_cell",
+            "rows",
+            "equal_rows",
+            "differing_columns",
+            "S_run_l",
+            "S_ref_from_book",
+        ]
+    } else {
+        vec![
+            "run_k_cell",
+            "run_j_cell",
+            "rows",
+            "equal_rows",
+            "differing_columns",
+            "S_run_k",
+            "S_run_j",
+        ]
+    };
+    let rows: Vec<Vec<String>> = eq_rows
+        .into_iter()
+        .map(|mut r| {
+            if !l {
+                r.remove(1);
+            }
+            r
+        })
+        .collect();
+    put(&a.out, "equality.tsv", &head, &rows)
+}
+
+/// The rows of `a.run`'s book against the rows of the cells named in `spec` (`k=j,k=j`: this run's cell = the reference's cell) in the reference stage dir `dir`: how many (phase, block) rows are byte-equal, which columns differ and by how much, S of both.
+/// A row is `[edge:<k>, <ref name>, edge:<j>, rows, equal rows, differing columns, S this run (the reducer's), S of the reference book recomputed]`.
+fn equality_rows(
+    cells: &[Cell],
+    kb: &Tsv,
+    dir: &Path,
+    spec: &str,
+    ref_name: &str,
+) -> Result<Vec<Vec<String>>> {
+    let jb = Tsv::read(&dir.join("book.tsv"))?;
     let kcell = kb.col("cell")?;
     let jcell = jb.col("cell")?;
     let common: Vec<(String, usize, usize)> = kb
@@ -609,8 +725,9 @@ fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid, jall: &HashMap<u32, f64>) ->
         .collect();
     let (kp, kbk) = (kb.col("part")?, kb.col("block")?);
     let (jp, jbk) = (jb.col("part")?, jb.col("block")?);
+    let jpct = jb.col("net_pct30")?;
     let mut eq_rows: Vec<Vec<String>> = Vec::new();
-    for pair in a.eq.split(',').filter(|p| !p.is_empty()) {
+    for pair in spec.split(',').filter(|p| !p.is_empty()) {
         let (k, j) = pair
             .split_once('=')
             .ok_or_else(|| anyhow!("--eq: `k=j,k=j`"))?;
@@ -649,10 +766,18 @@ fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid, jall: &HashMap<u32, f64>) ->
             same += usize::from(!any);
         }
         let kid: u32 = k.parse().context("--eq cell")?;
-        let jid: u32 = j.parse().context("--eq cell")?;
         let sk = cells.iter().find(|c| c.id == kid).map_or(f64::NAN, |c| c.s);
+        // the reference's S from its own book: the lowest block of each phase, the median minus half the spread
+        let mut by_part: BTreeMap<&str, f64> = BTreeMap::new();
+        for ((p, _), o) in &jrows {
+            let x: f64 = fld(o, jpct).parse().unwrap_or(f64::NAN);
+            let m = by_part.entry(p).or_insert(f64::NAN);
+            *m = if m.is_nan() { x } else { m.min(x) };
+        }
+        let mins: Vec<f64> = by_part.values().copied().collect();
         eq_rows.push(vec![
             format!("edge:{k}"),
+            ref_name.to_string(),
             format!("edge:{j}"),
             n.to_string(),
             same.to_string(),
@@ -665,23 +790,14 @@ fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid, jall: &HashMap<u32, f64>) ->
                     .join(", ")
             },
             fmt_f(sk, 4),
-            jall.get(&jid).map_or(String::new(), |s| fmt_f(*s, 4)),
+            if mins.is_empty() {
+                String::new()
+            } else {
+                fmt_f(s_of(&mins), 4)
+            },
         ]);
     }
-    put(
-        &a.out,
-        "equality.tsv",
-        &[
-            "run_k_cell",
-            "run_j_cell",
-            "rows",
-            "equal_rows",
-            "differing_columns",
-            "S_run_k",
-            "S_run_j",
-        ],
-        &eq_rows,
-    )
+    Ok(eq_rows)
 }
 
 fn bars(a: &LadderArgs, all: &[&Cell], cells: &[Cell]) -> Result<()> {
@@ -811,7 +927,7 @@ fn scored_table(a: &LadderArgs, cells: &[Cell], g: &Grid) -> Result<()> {
         rows.push(r);
     }
     let h: Vec<&str> = head.iter().map(String::as_str).collect();
-    put(&a.out, "cells-k-scored.tsv", &h, &rows)
+    put(&a.out, &format!("cells-{}-scored.tsv", a.run), &h, &rows)
 }
 
 fn top_row(rank: usize, c: &Cell, rk_own: &HashMap<u32, usize>) -> Vec<String> {
@@ -874,6 +990,81 @@ fn top_tables(
         .map(|(i, c)| top_row(i + 1, c, rk_own))
         .collect();
     put(&a.out, "top-own.tsv", &head, &r2)
+}
+
+/// The top distinct books by S over EVERY cell, the bars (a), (e), (p) not applied (the WITHOUT table of В-350; `top-s.tsv` is the WITH table): the same columns, the last one names the rejecting bars.
+fn top_all_table(a: &LadderArgs, top: &[&Cell], rk_own: &HashMap<u32, usize>) -> Result<()> {
+    let head = [
+        "rank",
+        "cell",
+        "ls",
+        "lk",
+        "ln",
+        "lr",
+        "cap",
+        "ihs",
+        "S",
+        "lowest_block",
+        "band",
+        "peak_open_usd",
+        "peak_over_D0",
+        "S_own",
+        "rank_by_S_own_among_eligible",
+        "positions",
+        "net_usd",
+        "pos30_min",
+        "labels_failing",
+        "gated_pct",
+        "rejected_by",
+    ];
+    let rows: Vec<Vec<String>> = top
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let mut r = top_row(i + 1, c, rk_own);
+            r.push(c.rejecting());
+            r
+        })
+        .collect();
+    put(&a.out, "top-s-all.tsv", &head, &rows)
+}
+
+/// The best S of the cells at each pair of levels of two axes (rows: axis `i`, columns: axis `j`): the best S among the cells that pass (a), (e), (p) with their count (`elig_only`), or the best S over every cell with the count of the cells (the WITHOUT table).
+fn pair_table(
+    a: &LadderArgs,
+    cells: &[Cell],
+    (i, j): (usize, usize),
+    name: &str,
+    elig_only: bool,
+) -> Result<()> {
+    let (li, lj) = (levels_of(cells, i), levels_of(cells, j));
+    let mut head: Vec<String> = vec![format!("{}\\{}", AXES[i], AXES[j])];
+    head.extend(lj.iter().map(|x| fmt_g(*x, 6)));
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    for &x in &li {
+        let mut r = vec![fmt_g(x, 6)];
+        for &y in &lj {
+            let cs: Vec<&Cell> = cells
+                .iter()
+                .filter(|c| c.ax[i].to_bits() == x.to_bits() && c.ax[j].to_bits() == y.to_bits())
+                .filter(|c| !elig_only || c.elig())
+                .collect();
+            let best = cs
+                .iter()
+                .max_by(|p, q| p.s.total_cmp(&q.s).then(q.id.cmp(&p.id)));
+            r.push(best.map_or("-".to_string(), |c| {
+                format!(
+                    "{} ({} cells, peak {})",
+                    fmt_f(c.s, 2),
+                    cs.len(),
+                    fmt_f(c.peak / D0, 2)
+                )
+            }));
+        }
+        rows.push(r);
+    }
+    let h: Vec<&str> = head.iter().map(String::as_str).collect();
+    put(&a.out, &format!("pair-{name}.tsv"), &h, &rows)
 }
 
 fn months_table(a: &LadderArgs, books: &[&Cell], g: &Grid) -> Result<()> {
@@ -1046,7 +1237,7 @@ pub(crate) fn edge_label(v: f64, lv: &[f64], zero_is_off: bool) -> &'static str 
     }
 }
 
-fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
+fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell, file: &str) -> Result<()> {
     let mut rows: Vec<Vec<String>> = Vec::new();
     for (ai, name) in AXES.iter().enumerate() {
         let lv = levels_of(cells, ai);
@@ -1055,7 +1246,11 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
             lv.first().copied().unwrap_or(f64::NAN),
             lv.last().copied().unwrap_or(f64::NAN),
         );
-        let at = edge_label(v, &lv, *name == "lr");
+        let at = if lv.len() < 2 {
+            "not varied"
+        } else {
+            edge_label(v, &lv, *name == "lr")
+        };
         let mut nb: Vec<&Cell> = cells
             .iter()
             .filter(|c| {
@@ -1099,7 +1294,7 @@ fn edges_table(a: &LadderArgs, cells: &[Cell], best: &Cell) -> Result<()> {
     }
     put(
         &a.out,
-        "edges.tsv",
+        file,
         &[
             "centre_of_the_cross",
             "axis",
@@ -1134,6 +1329,7 @@ fn rule_table(
     (j, hr): (&Refs, &Refs),
 ) -> Result<()> {
     let mut rows: Vec<Vec<String>> = Vec::new();
+    let nm = names(&a.run);
     let band_j_own = j.band * D0 / j.peak;
     let band_h_own = hr.band * D0 / hr.peak;
     let thr = best.band.max(j.band);
@@ -1152,7 +1348,7 @@ fn rule_table(
         ),
     ));
     rows.push(kv(
-        "run_J_best",
+        nm.key1,
         format!("S {}", fmt_f(j.s, 4)),
         format!(
             "peak open {} $; S_own {}; band {}",
@@ -1165,15 +1361,12 @@ fn rule_table(
         "rule_2",
         format!("difference {:+.2}, larger band {}", d2, fmt_f(thr, 2)),
         if improves {
-            "improves on run J's best".to_string()
+            format!("improves on {}", nm.best)
         } else {
-            "does not improve on run J's best".to_string()
+            format!("does not improve on {}", nm.best)
         },
     ));
-    for (name, r, bo) in [
-        ("run J's best", j, band_j_own),
-        ("run H's best", hr, band_h_own),
-    ] {
+    for (name, r, bo) in [(nm.best, j, band_j_own), (nm.best2, hr, band_h_own)] {
         let gain = best.s_own() - r.own;
         let bar = (best.band * D0 / best.peak).max(bo);
         rows.push(kv(
@@ -1198,10 +1391,11 @@ fn rule_table(
         "best_by_S_own",
         format!("cell {} S_own {}", best_own.id, fmt_f(best_own.s_own(), 2)),
         format!(
-            "{}; S {}; peak open {} $; gain over run J's best {:+.2}, bar {}: {}",
+            "{}; S {}; peak open {} $; gain over {} {:+.2}, bar {}: {}",
             axes_text(best_own),
             fmt_f(best_own.s, 2),
             fmt_f(best_own.peak, 0),
+            nm.best,
             gain_o,
             fmt_f(bar_o, 2),
             if gain_o > bar_o {
@@ -1211,8 +1405,29 @@ fn rule_table(
             }
         ),
     ));
-    // rule 5: the stop, per level, against run J's best by the rule of (2)
-    for h in levels_of(cells, IHS) {
+    if a.run == "l" {
+        // rule 5 of run L: past the edge of the reference best (its `ls` was the top level, its `lr` the lowest geometric one) S keeps rising or turns (a label)
+        let past = best.ax[0] > j.ls || (best.ax[3] > 0.0 && best.ax[3] < j.lr);
+        rows.push(kv(
+            "rule_5_thesis",
+            format!(
+                "best by S has ls {} (reference {}) and lr {} (reference {})",
+                fmt_g(best.ax[0], 6),
+                fmt_g(j.ls, 6),
+                fmt_g(best.ax[3], 6),
+                fmt_g(j.lr, 6)
+            ),
+            if improves && past {
+                "KEEPS RISING: the best of rule 2 lies past the edge of the reference best".to_string()
+            } else if improves {
+                "the best of rule 2 improves but is not past the edge (ls not above, lr not below the reference's)".to_string()
+            } else {
+                "TURNS: no cell improves on the reference best by rule 2".to_string()
+            },
+        ));
+    }
+    // rule 5: the stop, per level, against the reference best by the rule of (2)
+    for h in levels_of(cells, IHS).into_iter().filter(|_| a.run != "l") {
         let b = sorted.iter().find(|c| c.ax[IHS].to_bits() == h.to_bits());
         match b {
             Some(c) => {
@@ -1239,17 +1454,19 @@ fn rule_table(
             )),
         }
     }
-    rows.push(kv(
-        "rule_5",
-        format!("best of rule 2 has ihs {}", fmt_g(best.ax[IHS], 6)),
-        if improves && best.ax[IHS] > 0.0 {
-            "the stop improves (the best of rule 2 carries a stop)".to_string()
-        } else if improves {
-            "a cell improves but it has no stop: the stop does not".to_string()
-        } else {
-            "no cell improves on run J's best, so the stop does not".to_string()
-        },
-    ));
+    if a.run != "l" {
+        rows.push(kv(
+            "rule_5",
+            format!("best of rule 2 has ihs {}", fmt_g(best.ax[IHS], 6)),
+            if improves && best.ax[IHS] > 0.0 {
+                "the stop improves (the best of rule 2 carries a stop)".to_string()
+            } else if improves {
+                "a cell improves but it has no stop: the stop does not".to_string()
+            } else {
+                "no cell improves on run J's best, so the stop does not".to_string()
+            },
+        ));
+    }
     rows.push(kv(
         "eligible_cells",
         elig.len().to_string(),
@@ -1270,7 +1487,7 @@ fn dump_ids(
         .filter(|c| c.id < a.dump_first)
         .map(|c| c.id)
         .collect();
-    ids.extend(top.iter().take(5).map(|c| c.id));
+    ids.extend(top.iter().take(a.dump_top).map(|c| c.id));
     ids.insert(best_own.id);
     if let Some(c) = best_stop {
         ids.insert(c.id);

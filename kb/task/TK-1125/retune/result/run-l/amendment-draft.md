@@ -1,0 +1,39 @@
+Amendment to PS-1432 (TK-1125 retune), recorded 21.12.2026 BEFORE any cell of run L runs. Tune months only (Oct 1-31, Nov 1-30, Dec 1-18); the check months Feb - Jul stay UNREAD; no stage 3; no ring; no verdict; nothing is carried.
+
+## What is added, and when it was decided (post hoc, said plainly)
+Decided AFTER reading run K (L-1055, L-1056, README «Run K», `result/run-k/`), so the levels are post hoc, not pre-run choices. Owner words: «я думаю что надо протитровать сетку лимиток» · «перетитровывай, добавляй шагов, обязательно прогоняй не по одному гиперпараметру а по много сразу тоже» (the ladder titration again, more steps, many axes at once).
+Run K's best book, cell 2874 (ls 0.35, lk 2, ln 10, lr 1.25 geometric, cap none, stop off; S 55.69, S_own 61.87, peak open 9 000 USD = 0.90 of D0) sits on the edge of two axes of run K: `ls` at the TOP of its levels (0.15 ... 0.35) and `lr` at the LOWEST geometric level (1.25; 1.4 / 1.6 / 2 were worse). Run L moves past both edges and keeps crossing the other ladder axes. No new code key: `ls`, `lk`, `ln`, `lr`, cap are the keys of run K; the stop `ihs` stays OFF (its gate «a rung at or beyond its own stop is not placed» of L-1055 is therefore not active; every cell has `ihs` off and `d_rs_depth` of the stop gate 0).
+
+## The grid (units in words; `alpha-wickentry retune gen --kind joint` + the glue `cells_l.py`; every other axis = run J's `edge:0` = run K's centre: E1 120 s, K2 f 0.125, K3 2 sigma, K4 1 800 s, E9 topn 25, E11 0, E13 range gate 1.75, E16 re-entry on)
+| axis | key | levels in this run |
+|---|---|---|
+| E6 ladder scale | `ls` | 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7 (run K's best 0.35; run K's top level 0.35) |
+| E8 inner rungs dropped | `lk` | 1, 2, 3 (run K's best 2) |
+| E7 rung count | `ln` | 8, 10, 12 (run K's best 10; the engine clips to 12 - lk: lk 1 ln 12 = ln 11, lk 2 ln 12 = ln 10, lk 3 ln 10 = ln 12 = 9; so 7 distinct (lk, ln) pairs of 9) |
+| spacing | `lr` | geometric 1.1, 1.15, 1.2, 1.25, 1.3 (ratio of the next rung multiple to the one before; run K's best 1.25, run K's lowest geometric level 1.25) |
+| E14 same-side cap | cap | none (0), 6 |
+| impulse stop | `ihs` | off (not crossed) |
+
+## Cells (the count, stated before the run)
+Product: ls 7 x (lk, ln) 7 distinct x lr 5 x cap 2 = **490 grid cells**, plus the CENTRE row 0 (= run J `edge:0`, cap 10, stored spacing, ls 0.25: the equality control against run J). **491 rows, 491 distinct base strings (exact duplicates dropped before the run).** 29 of them are cells already run: row 0 (run J `edge:0` = run K cell 0) and 28 grid cells at `lr` 1.25 with `ls` 0.3 or 0.35 that run K ran with the same base string (among them run K's best, cell 2874 = row 114 here); they serve as the equality control and are not new trials. **462 NEW trials: 48 133 (the count through run K, L-1056, which already contains run K's 2 988) + 462 = 48 595.** 4 phases (0 / 250 / 500 / 750 ms), the 3 tune blocks, the kept windows as in runs E - K, 8 threads under the engine lock, book schema v3, one driver pass for all cells; cells sha256 `2d3df13f276cbed0f582c41a685cbaf580eafd1eb7c76bf1ddcd3f72dc7f683a`. A second step (the same binary): `--marks --dump-fills` over the centre, the top 5 books by S and the best by S_own, for the fills per rung index. The marked drawdown and the margin labels are NOT part of this run.
+
+## Equality (must hold before anything is read)
+Row 0 equals run J's `edge:0` and run K's cell 0; the 28 repeated cells equal run K's rows (cell 2874 first of them): S equal to 4 digits, the counters and positions equal, the float sums (`end_net`, `netted_net`, `net_bps_fill`) allowed to differ by at most 1e-12 (run K against run J differed in these sums only, ≤ 9.1e-13). The engine binary is built from the merged tree (run K code + master's MACD exit; MACD off is byte-equal there), so the equality also tests the merge.
+
+## Drop basis (В-350; the bars of L-1049 and L-1055 stand unchanged; no new drop condition)
+| condition | 1 whose notion | 2 formula (units in words) | 3 checked as a detector of that notion | 4 removes | in this run |
+|---|---|---|---|---|---|
+| (b) | ours | positions per 30 days >= 100 in every tune block of every phase | not checked | stage 2: 17 442 of 28 125 cells; run K 1 601 of 2 991 | LABEL only: the cell stays, the flag is printed |
+| (c) | ours | net $ without the 3 best coins >= 0 over the tune blocks | not checked | stage 2: 5 134; run K 1 423 | LABEL only |
+| (h) | ours | net $ per 1 000 $ of mean open notional >= 0.9 x the same-base live control's median | not checked | stage 2: 77; run K 2 687 of 2 991 | LABEL only |
+| (d) | levels ours (F10); topic В-333 | end-of-tape exits <= 5 % of fills and <= 10 % of the cell's \|net\| (a stop exit is not an end-of-tape exit) | not checked | stage 2: 0; run K 997 of 2 991 | LABEL only |
+| (a) | owner 28.09 «not minus» per month (RULEBOOK § 4); «every phase, every block» is ours | net $ >= 0 in each of the 3 tune blocks, every phase | not checked | stage 2: 3 802; run K 1 760 of 2 991 | REJECTS (the order); printed with its count and the WITH / WITHOUT tables |
+| (e) | «без плеча» В-274; the value 10 000 $ ours | peak open notional <= D0 = 10 000 $ | not checked | run K 297 of 2 991 | REJECTS (the order); printed with its count and the peak per cell |
+| (p) | structural | every phase the book header lists has rows for the cell | n/a (a missing phase is a run error) | run K 304 (all with the stop on) | rejects a cell with a missing phase |
+Stated plainly: the rungs gated by `ihs` of L-1055 do not occur here (stop off). By the letter of В-350 the every-phase part of (a) and the value of (e) are also «ours» / «not checked»; they stay as registered, and the tables print the result of the top books WITH and WITHOUT them (the cells that fail (a) / (e) are listed with their S). The window rules D7 / D4 / `fl_n` of L-1047 are unchanged.
+
+## Reading rule (the rules of L-1049 / L-1055 with run K's best in the place of run J's; written before the numbers; a label, not a verdict)
+(1) The top distinct books = the highest S among the cells that pass (a), (e), (p); S_own for the same cells. (2) «Improves on run K's best» = the best S of this run (cells passing (a), (e), (p)) above 55.69 (run K's cell 2874) by more than the larger of the two cells' phase bands of the lowest block (the band = max - min of the lowest block's month % per 30 days over the 4 phases; run K's best band 4.26). (3) «The gain holds on the own peak open» = the S_own of the best-by-S book is above the S_own of run K's best (61.87) by more than the larger of the two bands scaled by D0 / peak open; also printed against run K's best by S_own (cell 2901, S_own 65.98). (4) «The best sits at an edge» = its level is the lowest or the highest of this run's levels of that axis (`ls` 0.3 / 0.7, `lr` 1.1 / 1.3, `lk` 1 / 3, `ln` 8 / 12, cap none / 6); an axis whose best sits at an edge is not bracketed, and the table says so. (5) The thesis of run L (a label, not a verdict): run K's best sits on the edge of `ls` (top) and `lr` (bottom); past the edge S either KEEPS RISING (the best of this run has `ls` above 0.35 or `lr` below 1.25 and improves by rule 2) or TURNS (its best has `ls` at most 0.35 and `lr` at least 1.25, or does not improve by rule 2). The tables of S, S_own and peak / D0 per level of each axis, and the best cell per level, are printed; nothing else is read from them. No new rule.
+
+## What does NOT change
+The tune months and phases, the window and cell rules (L-1047), the scoring (S = the median over phases of the lowest block minus half the spread; S_own = S x D0 / peak open), the reducer, the bars above, the book schema, the stored list and every stored base string, no check month read, no ring, no stage 3, no verdict, nothing carried.
