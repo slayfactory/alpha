@@ -9,6 +9,7 @@
 
 pub mod axes;
 pub mod book;
+pub mod combos_tables;
 pub mod driver;
 pub mod ladder;
 pub mod macd_pairs;
