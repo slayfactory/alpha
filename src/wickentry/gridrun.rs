@@ -270,6 +270,7 @@ pub fn run_coin_grid(
             i0,
             i1,
             tick,
+            mm: Default::default(),
         };
         let mut closes: Option<Closes> = None;
         // one pass over the prints for every phase of the window (the bins of the shared tape index)

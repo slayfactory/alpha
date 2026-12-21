@@ -509,3 +509,278 @@ fn the_walk_with_a_stop_closes_at_the_first_print_through_it() {
         "{cases} {stops} {equal}"
     );
 }
+
+/// TK-1125 engine speed-up 3: the range table answers a span with the least and the greatest print of the plain pass, for every span of a random tape (every block alignment, one block, two, many, the whole tape).
+#[test]
+fn range_table_equals_the_plain_min_max_on_random_tapes() {
+    use super::engine::RangeMm;
+    let mut s: u64 = 7;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    for n in [
+        1usize, 2, 63, 64, 65, 127, 128, 129, 191, 192, 1000, 4096, 4097, 20_000,
+    ] {
+        let mut x = 1000.0f64;
+        let p: Vec<f64> = (0..n)
+            .map(|_| {
+                x += (f64::from(u32::try_from(next(21)).unwrap_or(0)) - 10.0) * 0.01;
+                x
+            })
+            .collect();
+        let tab = RangeMm::build(&p);
+        let mut spans = 0usize;
+        for _ in 0..3000 {
+            let lo = usize::try_from(next(n as u64)).unwrap_or(0);
+            let len = match next(4) {
+                0 => 1 + usize::try_from(next(70)).unwrap_or(0),
+                1 => 1 + usize::try_from(next(300)).unwrap_or(0),
+                2 => 1 + usize::try_from(next(n as u64)).unwrap_or(0),
+                _ => n,
+            };
+            let hi = (lo + len - 1).min(n - 1);
+            let (mut a, mut b) = (f64::INFINITY, f64::NEG_INFINITY);
+            for &v in &p[lo..=hi] {
+                if v < a {
+                    a = v;
+                }
+                if v > b {
+                    b = v;
+                }
+            }
+            let (ga, gb) = tab.query(&p, lo, hi).unwrap();
+            assert!(
+                ga.to_bits() == a.to_bits() && gb.to_bits() == b.to_bits(),
+                "n {n} span {lo}..={hi}: {ga} {gb} vs {a} {b}"
+            );
+            spans += 1;
+        }
+        assert_eq!(spans, 3000);
+        // out of range / empty: not served
+        assert!(tab.query(&p, 0, n).is_none());
+        assert!(tab.query(&p, n, n).is_none());
+    }
+    // a tape with a non-finite print is not served
+    let mut p = vec![1.0f64; 500];
+    p[250] = f64::NAN;
+    assert!(RangeMm::build(&p).query(&p, 0, 499).is_none());
+}
+
+/// `net_one_position` and `excursion` as they were before TK-1125 engine speed-up 3 (a binary search over the whole tape and a pass over every print of the lot), kept here as the reference of the tests below.
+fn net_one_position_old(t: &[i64], p: &[f64], lat: i64, fills: &mut [super::engine::Fill]) {
+    use super::engine::HOW_NET;
+    use super::macd::Shape;
+    use super::walk::MK;
+    let excursion = |ie: usize, sd: f64, ep: f64, kx: usize| -> (f64, f64) {
+        let (mut mfe, mut mae) = (0.0f64, 0.0f64);
+        let Some(&tie) = t.get(ie) else {
+            return (mfe, mae);
+        };
+        let j0 = t.partition_point(|&x| x < tie + lat);
+        for &pm in p.get(j0..=kx).unwrap_or(&[]) {
+            let r = sd * (pm - ep) / ep * 1e4;
+            if r > mfe {
+                mfe = r;
+            }
+            if r < mae {
+                mae = r;
+            }
+        }
+        (mfe, mae)
+    };
+    let mut open: Vec<usize> = Vec::new();
+    let mut side = 0.0f64;
+    for i in 0..fills.len() {
+        let Some(&f) = fills.get(i) else {
+            continue;
+        };
+        let k = f.ie;
+        open.retain(|&l| fills.get(l).is_some_and(|g| g.kx >= k));
+        if open.is_empty() {
+            side = f.sd;
+            open.push(i);
+            continue;
+        }
+        if f.sd.to_bits() == side.to_bits() {
+            open.push(i);
+            continue;
+        }
+        let o = open.remove(0);
+        let (Some(&tk), Some(&g)) = (t.get(k), fills.get(o)) else {
+            continue;
+        };
+        let xp = f.p_in;
+        let (mfe, mae) = excursion(g.ie, g.sd, g.p_in, k);
+        if let Some(g) = fills.get_mut(o) {
+            g.kx = k;
+            g.t_out = tk;
+            g.p_out = xp;
+            g.how = HOW_NET;
+            g.net = side * (xp - g.p_in) / g.p_in * 1e4 - MK - MK;
+            g.mfe = mfe;
+            g.mae = mae;
+            g.shape = Shape::NONE;
+        }
+        let (mfe, mae) = excursion(f.ie, f.sd, f.p_in, k);
+        if let Some(g) = fills.get_mut(i) {
+            g.kx = k;
+            g.t_out = tk;
+            g.p_out = xp;
+            g.how = HOW_NET;
+            g.net = 0.0;
+            g.mfe = mfe;
+            g.mae = mae;
+            g.shape = Shape::NONE;
+        }
+    }
+}
+
+/// TK-1125 engine speed-up 3: `first_from` is `partition_point` on a sorted tape with duplicate stamps, from every start and for thresholds before, inside and after the tape.
+#[test]
+fn first_from_equals_the_binary_search() {
+    use super::engine::first_from;
+    let mut s: u64 = 5;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    for n in [1usize, 2, 3, 10, 100, 1000, 5000] {
+        let mut tm = 1_000i64;
+        let t: Vec<i64> = (0..n)
+            .map(|_| {
+                tm += i64::try_from(next(3)).unwrap_or(0);
+                tm
+            })
+            .collect();
+        for from in (0..n).step_by(1 + n / 40) {
+            for lat in [1i64, 2, 4, 5, 50, 700, 100_000] {
+                let thr = t[from] + lat;
+                assert_eq!(
+                    first_from(&t, from, thr),
+                    t.partition_point(|&x| x < thr),
+                    "n {n} from {from} lat {lat}"
+                );
+            }
+        }
+    }
+}
+
+/// TK-1125 engine speed-up 3: `net_one_position_mm` (the excursions of the long lots from the range table) and `net_one_position` leave every field of every fill as the code before the change did (`net_one_position_old`), bit for bit,
+/// on random tapes with lots from one print to the whole tape, both sides, and on a tape the table does not serve.
+#[test]
+fn net_one_position_with_the_range_table_equals_the_plain_pass() {
+    use super::engine::{net_one_position, net_one_position_mm, Fill, RangeMm, HOW_NET};
+    use std::cell::OnceCell;
+    let mut s: u64 = 99;
+    let mut next = |m: u64| {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (s >> 33) % m
+    };
+    let (mut netted_long, mut netted, mut tapes) = (0usize, 0usize, 0usize);
+    for round in 0..40u32 {
+        let n = 5_000 + usize::try_from(next(30_000)).unwrap_or(0);
+        let mut tm = 1_700_000_000_000i64;
+        let mut x = 100.0f64;
+        let t: Vec<i64> = (0..n)
+            .map(|_| {
+                tm += i64::try_from(next(4)).unwrap_or(0); // equal stamps included
+                tm
+            })
+            .collect();
+        let mut p: Vec<f64> = (0..n)
+            .map(|_| {
+                x += (f64::from(u32::try_from(next(21)).unwrap_or(0)) - 10.0) * 0.01;
+                x.max(1.0)
+            })
+            .collect();
+        if round % 10 == 9 {
+            p[n / 2] = f64::NAN; // the table is not served: the plain scan on both sides
+        }
+        let lat = 4i64;
+        let mut fills: Vec<Fill> = Vec::new();
+        let mut ie = 10usize;
+        while ie < n - 2 {
+            let sd = if next(2) == 0 { 1.0 } else { -1.0 };
+            let len = match next(6) {
+                0 => 0,
+                1 => usize::try_from(next(40)).unwrap_or(0),
+                2 => usize::try_from(next(400)).unwrap_or(0),
+                3 => usize::try_from(next(3000)).unwrap_or(0),
+                4 => usize::try_from(next(15_000)).unwrap_or(0),
+                _ => n,
+            };
+            let kx = (ie + len).min(n - 1);
+            let ep = p[ie];
+            fills.push(Fill {
+                rung: 0,
+                sd,
+                ie,
+                t_in: t[ie],
+                p_in: ep,
+                level: ep,
+                centre: 0.0,
+                sigma: 0.0,
+                unit: 0.0,
+                target: ep,
+                sec: 0,
+                kx,
+                t_out: t[kx],
+                p_out: p[kx],
+                how: 1,
+                net: 0.5,
+                mfe: 1.5,
+                mae: -1.5,
+                nth: 0,
+                share: 0.0,
+                nsame: 0,
+                shape: super::macd::Shape::NONE,
+            });
+            ie += 1 + usize::try_from(next(120)).unwrap_or(0);
+        }
+        let mut plain = fills.clone();
+        let mut fast = fills.clone();
+        let mut mid = fills.clone();
+        net_one_position_old(&t, &p, lat, &mut plain);
+        net_one_position(&t, &p, lat, &mut mid);
+        assert_eq!(format!("{plain:?}"), format!("{mid:?}"), "round {round}");
+        let cell: OnceCell<RangeMm> = OnceCell::new();
+        net_one_position_mm(&t, &p, lat, &mut fast, Some(&cell));
+        assert_eq!(plain.len(), fast.len());
+        for (i, (a, b)) in plain.iter().zip(&fast).enumerate() {
+            assert!(
+                a.mfe.to_bits() == b.mfe.to_bits()
+                    && a.mae.to_bits() == b.mae.to_bits()
+                    && a.net.to_bits() == b.net.to_bits()
+                    && a.p_out.to_bits() == b.p_out.to_bits()
+                    && a.t_out == b.t_out
+                    && a.kx == b.kx
+                    && a.how == b.how,
+                "round {round} fill {i}: {a:?} vs {b:?}"
+            );
+            assert_eq!(format!("{a:?}"), format!("{b:?}"), "round {round} fill {i}");
+            if a.how == HOW_NET {
+                netted += 1;
+                if a.kx - a.ie > 256 {
+                    netted_long += 1;
+                }
+            }
+        }
+        // the table was built (or refused) once per tape and is the one a second call reuses
+        let mut again = fills.clone();
+        net_one_position_mm(&t, &p, lat, &mut again, Some(&cell));
+        assert_eq!(format!("{again:?}"), format!("{fast:?}"));
+        tapes += 1;
+    }
+    assert_eq!(tapes, 40);
+    assert!(
+        netted > 300 && netted_long > 100,
+        "{netted} netted, {netted_long} of them long: the tapes do not test the table"
+    );
+}

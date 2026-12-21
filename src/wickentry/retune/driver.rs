@@ -17,8 +17,8 @@ use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_counted_memo, gen_counted_traced_memo, net_one_position, EntryMemo, Fill, Ledger, Params,
-    ScanClass, Seg, WalkMemo,
+    gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
+    Params, ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
@@ -800,7 +800,7 @@ pub(super) fn run_cell_with(
         gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    net_one_position(&tw.t, &tw.p, LAT, out);
+    net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
     }
@@ -1164,6 +1164,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             i0,
             i1,
             tick,
+            mm: Default::default(),
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
         // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
