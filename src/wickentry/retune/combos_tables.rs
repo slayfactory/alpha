@@ -67,27 +67,29 @@ impl Def {
 }
 
 /// A TSV row by header name; a `|`-joined field is a list.
-type Rec = HashMap<String, Vec<f64>>;
+pub(super) type Rec = HashMap<String, Vec<f64>>;
 
 #[derive(Clone, Debug, Default)]
-struct FillStat {
-    lots: f64,
-    net: f64,
-    stop_n: f64,
-    stop_net: f64,
-    h10: f64,
-    h30: f64,
-    h60: f64,
-    bad_n: f64,
-    bad_usd: f64,
-    worst: f64,
-    hash: u64,
+pub(super) struct FillStat {
+    pub(super) lots: f64,
+    pub(super) net: f64,
+    pub(super) stop_n: f64,
+    pub(super) stop_net: f64,
+    pub(super) h10: f64,
+    pub(super) h30: f64,
+    pub(super) h60: f64,
+    pub(super) bad_n: f64,
+    pub(super) bad_usd: f64,
+    pub(super) worst: f64,
+    pub(super) hash: u64,
     /// the worst lot / position loss as a share of its notional (0.2 = 20 %), the losses of the lots stopped out (`how` 4) as % of the entry price: median, p90, max
-    lot_frac: f64,
-    pos_frac: f64,
-    sl_med: f64,
-    sl_p90: f64,
-    sl_max: f64,
+    pub(super) lot_frac: f64,
+    pub(super) pos_frac: f64,
+    pub(super) sl_med: f64,
+    pub(super) sl_p90: f64,
+    pub(super) sl_max: f64,
+    /// the largest loss in $ of one position (the sum of the net of its lots; 0 when no position lost)
+    pub(super) pos_loss: f64,
 }
 
 /// One host: its cells and, per cell and phase, the risk record, the day rows and the fills statistics.
@@ -101,11 +103,11 @@ struct Host {
     repeats: (usize, usize),
 }
 
-fn parse_f(s: &str) -> f64 {
+pub(super) fn parse_f(s: &str) -> f64 {
     s.trim().parse::<f64>().unwrap_or(f64::NAN)
 }
 
-fn read_tsv(p: &Path) -> Result<(Vec<String>, Vec<Vec<String>>)> {
+pub(super) fn read_tsv(p: &Path) -> Result<(Vec<String>, Vec<Vec<String>>)> {
     let text = std::fs::read_to_string(p).with_context(|| format!("read {}", p.display()))?;
     let mut lines = text.lines().filter(|l| !l.is_empty());
     let head: Vec<String> = lines
@@ -148,7 +150,7 @@ fn read_cellmap(p: &Path) -> Result<Vec<Def>> {
 }
 
 /// `risk.tsv` of one pass: the record of every cell by its id.
-fn read_risk(p: &Path) -> Result<HashMap<u32, Rec>> {
+pub(super) fn read_risk(p: &Path) -> Result<HashMap<u32, Rec>> {
     let (h, rows) = read_tsv(p)?;
     let mut out = HashMap::new();
     for r in &rows {
@@ -174,7 +176,7 @@ fn read_risk(p: &Path) -> Result<HashMap<u32, Rec>> {
     Ok(out)
 }
 
-fn id_of(x: f64) -> u32 {
+pub(super) fn id_of(x: f64) -> u32 {
     if x.is_finite() && x >= 0.0 {
         format!("{x:.0}").parse().unwrap_or(0)
     } else {
@@ -183,7 +185,7 @@ fn id_of(x: f64) -> u32 {
 }
 
 /// `risk-days.tsv` of one pass: the day rows of every cell in the order of the days.
-fn read_days(p: &Path) -> Result<HashMap<u32, Vec<DayRow>>> {
+pub(super) fn read_days(p: &Path) -> Result<HashMap<u32, Vec<DayRow>>> {
     let (h, rows) = read_tsv(p)?;
     let ix = |n: &str| {
         h.iter()
@@ -205,7 +207,7 @@ fn read_days(p: &Path) -> Result<HashMap<u32, Vec<DayRow>>> {
 }
 
 /// The statistics of every cell of a pass from `fills.tsv` (streamed: the lots are not kept).
-fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
+pub(super) fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
     let f = std::fs::File::open(p).with_context(|| format!("open {}", p.display()))?;
     let mut rd = BufReader::new(f);
     let mut head = String::new();
@@ -288,6 +290,7 @@ fn read_fills(p: &Path) -> Result<HashMap<u32, FillStat>> {
     for ((cid, _), (net, n)) in poss {
         if let Some(s) = out.get_mut(&cid) {
             s.pos_frac = s.pos_frac.max(-net / (n * POS));
+            s.pos_loss = s.pos_loss.max(-net);
         }
     }
     for (cid, s) in &mut out {
@@ -380,7 +383,7 @@ fn merge(mut a: Host, b: Host) -> Host {
 // the medians, the bootstrap, the axes
 
 /// The value of a scalar column of a record (NaN when absent).
-fn sc(r: &Rec, k: &str) -> f64 {
+pub(super) fn sc(r: &Rec, k: &str) -> f64 {
     r.get(k)
         .and_then(|v| v.first())
         .copied()
@@ -388,7 +391,7 @@ fn sc(r: &Rec, k: &str) -> f64 {
 }
 
 /// A block's `calmar` for the month rule: no drawdown in the block counts as above every finite value when the block's result is positive, below when it is not.
-fn month_cal(r: &Rec, b: usize) -> f64 {
+pub(super) fn month_cal(r: &Rec, b: usize) -> f64 {
     let c = r
         .get("calmar_month")
         .and_then(|v| v.get(b))
@@ -410,7 +413,7 @@ fn month_cal(r: &Rec, b: usize) -> f64 {
     }
 }
 
-fn cal_of(ret: f64, dd: f64) -> f64 {
+pub(super) fn cal_of(ret: f64, dd: f64) -> f64 {
     if dd > EPS {
         ret / dd
     } else if ret > EPS {
@@ -435,7 +438,7 @@ impl Rng {
 }
 
 /// The resampled day indices of every draw: circular blocks of `block` days until `n` days.
-fn draws_of(n: usize, block: usize, draws: usize, seed: u64) -> Vec<Vec<usize>> {
+pub(super) fn draws_of(n: usize, block: usize, draws: usize, seed: u64) -> Vec<Vec<usize>> {
     let mut rng = Rng(seed);
     let block = block.max(1);
     (0..draws)
@@ -591,7 +594,7 @@ fn axes(h: &Host, mc: &Rec, mr: &Rec, c: usize, r: usize, boot: &[Vec<[f64; NP]>
 }
 
 /// The medians over the phases of every scalar column, as one record per cell.
-fn medians(rs: &[Rec]) -> Rec {
+pub(super) fn medians(rs: &[Rec]) -> Rec {
     let mut m: Rec = HashMap::new();
     if let Some(first) = rs.first() {
         for k in first.keys() {
@@ -739,6 +742,7 @@ fn host_rows(h: &Host, a: &CombosTablesArgs) -> Vec<Row> {
                 sl_med: fmed(fsc, |f| f.sl_med),
                 sl_p90: fmed(fsc, |f| f.sl_p90),
                 sl_max: fmax(fsc, |f| f.sl_max),
+                pos_loss: fmax(fsc, |f| f.pos_loss),
             },
             refs,
             labels: ["-", "-", "-"],
