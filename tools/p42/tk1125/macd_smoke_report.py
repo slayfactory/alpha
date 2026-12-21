@@ -9,7 +9,8 @@ def clock(ms):
     return t.strftime("%H:%M:%S.") + "%03d" % (int(ms) % 1000)
 def rows(name):
     try:
-        return list(csv.DictReader(open(f"{d}/{name}", newline=""), delimiter="\t"))
+        lines = [l for l in open(f"{d}/{name}", newline="") if not l.startswith("#")]
+        return list(csv.DictReader(lines, delimiter="\t"))
     except FileNotFoundError:
         return []
 shape = {(r["coin"], r["pos"], r["lot"]): r for r in rows("macd-shape.tsv")}
@@ -21,6 +22,5 @@ for r in rows("fills.tsv"):
               "| sig", clock(s["mx_t_sig_ms"]) if s.get("mx_t_sig_ms", "0") not in ("", "0") else "-", s.get("mx_sig_close", ""), "kind", s.get("mx_kind", ""))
 net = {}
 for r in rows("book.tsv"):
-    if r.get("part") == "0" or True:
-        net[(r["cell"], r["block"])] = r["net"]
-print("book net by block:", {k[1]: round(float(v), 2) for k, v in net.items()}, "total", round(sum(float(v) for v in net.values()), 2))
+    net[(r["cell"], r["block"])] = (r["net"], r["n_pos"], r["n_fills"], r.get("n_end", ""))
+print("book by block (net $, positions, lots, end-of-tape lots):", {k[1]: (round(float(v[0]), 2), v[1], v[2], v[3]) for k, v in net.items()}, "total", round(sum(float(v[0]) for v in net.values()), 2))
