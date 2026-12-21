@@ -3,7 +3,7 @@
 //!
 //! Input: the dump of ONE `retune run --dump-fills --marks` pass over the cells of each registered MACD book in five rows — cell id = `k * 100000 + book cell`, `k` = 0 none, 1 `fs=1` (the side rules, no cap), 2 `fc=100` (cap = 100 % of the traded $), 3 `fc=25`, 4 `fc=100;cb=1`
 //! (the cap and the coin ban P, a label) — `fills.tsv` (its `net_usd` is the lot's weighted $), `fills-cap.tsv` (the share `w` of the lot the entry was granted, the matching $ of its fill, the pieces of its maker exit), `book.tsv`, `marks.tsv`.
-//! Output (`--out`): `books.tsv`, `coins.tsv` (LYNUSDT, AKEUSDT), `cut.tsv` (every coin that lost net $ against the none row), `tables.md` (top 10 coins by net $ cut per row).
+//! Output (`--out`): `books.tsv`, `coins.tsv` (LYNUSDT, AKEUSDT), `cut.tsv` (every coin of the none row or of the row, with its net $ in both and the cut), `tables.md` (top 10 coins by net $ cut per row).
 
 use crate::wickentry::coinban_tables::{
     col, fmt, month_ix, read_by_block, worst, BOOKS, FOCUS, ID_STEP,
@@ -292,19 +292,17 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
             for (coin, a, b) in &per {
                 let d = a.net - b.net;
                 total_cut += d;
-                if d.abs() > 0.0 || a.lots != b.lots {
-                    let _ = writeln!(
-                        cut,
-                        "{book}\t{label}\t{coin}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                        a.lots,
-                        b.lots,
-                        fmt(a.filled),
-                        fmt(b.filled),
-                        fmt(a.net),
-                        fmt(b.net),
-                        fmt(d)
-                    );
-                }
+                let _ = writeln!(
+                    cut,
+                    "{book}\t{label}\t{coin}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    a.lots,
+                    b.lots,
+                    fmt(a.filled),
+                    fmt(b.filled),
+                    fmt(a.net),
+                    fmt(b.net),
+                    fmt(d)
+                );
             }
             top.push(CutRow {
                 book,

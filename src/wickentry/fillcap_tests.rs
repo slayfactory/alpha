@@ -327,6 +327,43 @@ fn side_only_keeps_the_whole_lot_and_the_stored_exit() {
 }
 
 #[test]
+fn the_keys_off_give_the_stored_bits() {
+    // no `fc` / `fs`: `Scan::fill` is None; the lot is whole (w = 1.0 to the bit, no matching $, no pieces) and the weight multiplies every stored $ to the same bits
+    let x = fx(&rows_a(), &GC, &[5]);
+    let off = run(&x, None);
+    assert_eq!(off.len(), 1);
+    let f = &off[0];
+    assert_eq!(f.w.to_bits(), 1.0f64.to_bits());
+    assert!(f.m_in.is_nan());
+    assert_eq!(f.parts, 0);
+    for net in [f.net, -3.7e-9, 1234.5678, 0.1 + 0.2] {
+        let stored = net * 500.0 * 1e-4;
+        let weighted = net * 500.0 * f.w * 1e-4;
+        assert_eq!(stored.to_bits(), weighted.to_bits());
+    }
+    // the exit, the price and the times are those of the side-only run on a tape where nothing is refused
+    let s = run(&x, Some(0.0));
+    assert_eq!(
+        (
+            s[0].t_in,
+            s[0].t_out,
+            s[0].how,
+            s[0].p_in.to_bits(),
+            s[0].p_out.to_bits(),
+            s[0].net.to_bits()
+        ),
+        (
+            f.t_in,
+            f.t_out,
+            f.how,
+            f.p_in.to_bits(),
+            f.p_out.to_bits(),
+            f.net.to_bits()
+        )
+    );
+}
+
+#[test]
 fn a_touch_by_a_print_that_cannot_trade_against_the_order_does_not_fill_it() {
     // the first print through the level is a buyer's: the scan goes on to the seller's print 490 ms later
     let rows = vec![
