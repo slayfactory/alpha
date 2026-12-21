@@ -6,7 +6,7 @@
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
-use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, Rej, Seg};
+use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, RangeMm, Rej, Seg};
 use super::filter::{centre_tau, filter_from_y_fp, grid_filter_fp, FilterParams, SMIN, STEP};
 use super::grid::{
     burst_base, burst_features_at, gate_mask, grid_left, grid_right, move_r1, second_arrays,
@@ -23,6 +23,7 @@ use crate::breakout::xgrid::xcols::date_of_day;
 pub use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Result};
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
@@ -701,6 +702,8 @@ pub struct TapeWin {
     pub i0: usize,
     pub i1: usize,
     pub tick: f64,
+    /// the range table of the window's prints (`engine::RangeMm`), built by the first long lot the netting reads an excursion for and shared by every cell of the window
+    pub mm: OnceCell<RangeMm>,
 }
 
 pub struct WinOut {
@@ -1356,6 +1359,7 @@ pub fn run_coin_ext(
             i0,
             i1,
             tick,
+            mm: Default::default(),
         };
         for (ph, idx) in &by_phase {
             let res = run_phase_ext(

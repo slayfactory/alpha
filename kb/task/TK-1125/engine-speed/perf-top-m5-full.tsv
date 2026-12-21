@@ -1,0 +1,26 @@
+self time	samples	symbol
+40.16%	37761	alpha::wickentry::engine::EntryMemo::scan
+22.51%	20813	alpha::wickentry::engine::net_one_position
+6.89%	6471	alpha::wickentry::retune::driver::run_coin_job
+4.02%	3809	alpha::wickentry::grid::roll
+2.35%	2215	_ZN5alpha9wickentry6engine8gen_core17h6af5a0c3e53b28e0E.llvm.10883411751480291489
+2.15%	2001	alpha::wickentry::walk::walk_core
+1.85%	2341	alpha::breakout::xgrid::xcols::read_day_file
+1.80%	1724	alpha::wickentry::grid::QuarterGrid::build
+1.44%	1367	alpha::wickentry::filter::filter_from_y_fp
+1.30%	1223	hashbrown::raw::RawTable<T,A>::reserve_rehash
+1.26%	1189	alpha::wickentry::grid::QuarterGrid::seconds
+0.90%	1057	alpha::breakout::store::decode
+0.73%	686	hashbrown::map::HashMap<K,V,S,A>::insert
+0.59%	703	clear_page_erms
+0.50%	472	alpha::wickentry::filter::tick_round
+0.44%	413	<alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter
+0.43%	409	__vdso_clock_gettime
+0.42%	435	ZSTD_decompressSequences_bmi2.constprop.0
+0.38%	358	alpha::wickentry::grid::burst_features
+0.38%	358	alpha::wickentry::grid::sel_mask
+0.31%	304	malloc
+0.29%	294	<alloc::vec::Vec<T> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<T,I>>::from_iter
+0.25%	238	alpha::wickentry::grid::burst_base
+0.25%	234	core::slice::sort::unstable::quicksort::partition
+0.24%	227	smp_call_function_many_cond

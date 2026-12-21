@@ -179,6 +179,7 @@ fn golden_fills_equal_the_numba_kernels() {
                 i0,
                 i1,
                 tick: TICK,
+                mm: Default::default(),
             };
             let res = run_phase(
                 &tw,
@@ -737,6 +738,7 @@ fn r2_arm_cap_and_percent_floor() {
             i0,
             i1,
             tick: TICK,
+            mm: Default::default(),
         };
         let res = run_phase(
             &tw,
@@ -1042,6 +1044,7 @@ fn g2_p15_share_equals_the_r2_base() {
         t,
         p,
         tick: TICK,
+        mm: Default::default(),
     };
     let res = run_phase(
         &tw,
@@ -1077,6 +1080,7 @@ fn the_depth_gate_refuses_deep_rungs() {
         t,
         p,
         tick: TICK,
+        mm: Default::default(),
     };
     let run = |names: &[String]| {
         let cfgs: Vec<Config> = names
@@ -1541,6 +1545,152 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
     assert!(
         cases == 80 && fills > 300 && refused > 50,
         "{cases} {fills} {refused}"
+    );
+}
+
+/// TK-1125 engine speed-up 3: the pass over several rungs (`Scan::first_entries`) returns, for every rung, the entry and the refusal counters of the single-rung scan, bit for bit: every gate of the scan (unit, floor, depth gate, the
+/// impulse-extreme stop, thru, touch, far), both sides, duplicate and extra multiples, starts at the window start and inside a second, ends before the tape's, random arrays with NaN / zero / negative units.
+#[test]
+fn the_pass_over_several_rungs_equals_the_single_rung_scans() {
+    use super::run::LAD;
+    use super::scan::{next_armed, RungDelta};
+    let (mut cmp, mut fills, mut nones) = (0usize, 0usize, 0u64);
+    let mut tot = RungDelta::default();
+    for seed in 0..14u64 {
+        let d = random_scan_data(500 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let nact = next_armed(&d.act);
+        let mut ds: Vec<f64> = LAD.to_vec();
+        ds.extend([0.25, 0.5, 7.0, 40.0, LAD[3], LAD[0], 0.25]);
+        let mut s = seed + 7;
+        let mut starts = vec![i0, i0 + 1, i0 + 2, n - 3];
+        for _ in 0..6 {
+            starts.push(i0 + (lcg(&mut s) as usize) % (n - i0 - 10));
+        }
+        for flo in [(0.0, 0.0), (1.0, 0.0), (0.0, 3.0), (1.0, 8.0)] {
+            for ihs in [0.0, 0.0004, 0.003] {
+                let mut sc = scan_of(&d, &d.act, &nact, flo, None);
+                sc.ihs = ihs;
+                for &st in &starts {
+                    for i1x in [n, n - 7, st + 1, st] {
+                        for (sdi, sd) in [(0usize, 1.0f64), (1, -1.0)] {
+                            let (mut out, mut live) = (Vec::new(), Vec::new());
+                            assert!(sc.first_entries(st, i1x, sdi, sd, &ds, &mut out, &mut live));
+                            assert_eq!(out.len(), ds.len());
+                            for (k, &dd) in ds.iter().enumerate() {
+                                let mut dl = RungDelta::default();
+                                let want = sc.next_entry_cnt(st, i1x, sdi, sd, dd, &mut dl);
+                                assert_eq!(
+                                    format!("{:?}", out[k].0),
+                                    format!("{want:?}"),
+                                    "seed {seed} flo {flo:?} ihs {ihs} start {st} end {i1x} side {sdi} d {dd}"
+                                );
+                                assert_eq!(
+                                    out[k].1, dl,
+                                    "seed {seed} flo {flo:?} ihs {ihs} start {st} end {i1x} side {sdi} d {dd}"
+                                );
+                                cmp += 1;
+                                fills += usize::from(want.is_some());
+                                nones += dl.none;
+                                tot.unit += dl.unit;
+                                tot.floor += dl.floor;
+                                tot.depth += dl.depth;
+                                tot.thru += dl.thru;
+                                tot.touch += dl.touch;
+                                tot.far += dl.far;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        cmp > 50_000 && fills > 2_000 && nones > 100,
+        "{cmp} {fills} {nones}"
+    );
+    assert!(
+        tot.unit > 0
+            && tot.floor > 0
+            && tot.depth > 0
+            && tot.thru > 0
+            && tot.touch > 0
+            && tot.far > 0,
+        "a gate is not covered: {tot:?}"
+    );
+}
+
+/// TK-1125 engine speed-up 3: `gen_counted_memo` (the first scans of the rungs of a side walked in one pass, the memo kept across cells and windows, recycled by `reset`) gives the fills, the refusals and the counters of `gen_counted`
+/// without a memo, bit for bit, for cells that share rungs, and the memo answers the repeated scans.
+#[test]
+fn gen_with_the_entry_memo_and_the_rung_pass_equals_gen_without() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, gen_counted_memo, EntryMemo, Params};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut cases, mut fills, mut hits, mut asked) = (0usize, 0usize, 0u64, 0u64);
+    let mut memo = EntryMemo::new();
+    for seed in 0..8u64 {
+        let d = random_scan_data(700 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        memo.reset();
+        // the cells of one group: the same scan class (the class says what the scan reads) and ladders that overlap
+        let ladders: Vec<Vec<f64>> = vec![
+            LAD.to_vec(),
+            LAD.iter().take(4).copied().collect(),
+            LAD.iter().skip(2).copied().collect(),
+            LAD.iter().copied().chain([0.5]).collect(),
+        ];
+        for flo in [(0.0, 0.0), (1.0, 6.0)] {
+            let sc = scan_of(&d, &d.act, &nact, flo, None);
+            let class = (0u32, 0u32, 0u32, flo.0.to_bits(), flo.1.to_bits(), 0u64);
+            for lad in &ladders {
+                for (share_min, cap_n, cap_mode, reentry) in
+                    [(0.0, 0, 1, false), (0.0, 2, 1, true), (0.4, 1, 0, true)]
+                {
+                    let prm = Params {
+                        share_min,
+                        r10: &d.r10,
+                        r60: &d.r60,
+                        cap_n,
+                        cap_mode,
+                        reentry,
+                        lad,
+                        macd: super::macd::MacdCfg::OFF,
+                    };
+                    let (mut la, mut lb) = (Ledger::new(), Ledger::new());
+                    let (mut fa, mut fb) = (Vec::new(), Vec::new());
+                    let (mut da, mut db) = (Drops::default(), Drops::default());
+                    let ra = gen_counted(&sc, i0, i1, &prm, &mut la, &mut fa, None, &mut da);
+                    let rb = gen_counted_memo(
+                        &sc,
+                        i0,
+                        i1,
+                        &prm,
+                        &mut lb,
+                        &mut fb,
+                        None,
+                        &mut db,
+                        Some((&mut memo, class)),
+                    );
+                    assert_eq!(format!("{fa:?}"), format!("{fb:?}"), "seed {seed} {flo:?}");
+                    assert_eq!(format!("{ra:?}"), format!("{rb:?}"), "seed {seed} {flo:?}");
+                    assert_eq!(da, db, "seed {seed} {flo:?}: the refusal counters");
+                    fills += fa.len();
+                    cases += 1;
+                }
+            }
+        }
+        hits += memo.hits;
+        asked += memo.asked;
+    }
+    assert!(
+        cases == 8 * 2 * 4 * 3 && fills > 300 && hits > 0 && hits < asked,
+        "{cases} {fills} {hits} {asked}"
     );
 }
 
@@ -2221,6 +2371,7 @@ fn phase_arrays_with_the_index_equal_the_plain_ones() {
             i0,
             i1,
             tick: TICK,
+            mm: Default::default(),
         };
         let base = (d - WARM).div_euclid(STEP) * STEP;
         let idx = TapeIndex::build(&tw.t, &tw.p, base, LAT);
