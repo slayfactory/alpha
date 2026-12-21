@@ -1,0 +1,62 @@
+== H-H: by month, median of 4 phases: ret $ / max dd $ (month from 0) / ratio; then cell scaled to OFF's dd of the month: ret $ and x OFF
+OFF          | Oct   4082/ 2354/ 1.73 @OFFdd   4082 (1.00x) | Nov   3097/  891/ 3.48 @OFFdd   3097 (1.00x) | Dec   2340/  588/ 3.98 @OFFdd   2340 (1.00x) | all   9853/ 2354/ 4.18 @OFFdd   9853 (1.00x)
+C1b          | Oct   1216/  397/ 3.06 @OFFdd   7226 (1.77x) | Nov    640/  504/ 1.27 @OFFdd   1287 (0.42x) | Dec   1001/  273/ 3.66 @OFFdd   2197 (0.94x) | all   2778/  523/ 5.32 @OFFdd  12772 (1.30x)
+C2b          | Oct   1378/  516/ 2.67 @OFFdd   5899 (1.45x) | Nov   1153/  465/ 2.48 @OFFdd   2365 (0.76x) | Dec    926/  352/ 2.63 @OFFdd   1510 (0.65x) | all   3427/  585/ 5.86 @OFFdd  13453 (1.37x)
+C3b          | Oct   1573/  304/ 5.17 @OFFdd  14377 (3.52x) | Nov    627/  516/ 1.21 @OFFdd   1212 (0.39x) | Dec    966/  307/ 3.15 @OFFdd   1960 (0.84x) | all   3010/  533/ 5.65 @OFFdd  14190 (1.44x)
+C4b          | Oct   1710/  516/ 3.31 @OFFdd   7208 (1.77x) | Nov   1137/  472/ 2.41 @OFFdd   2232 (0.72x) | Dec    922/  362/ 2.55 @OFFdd   1539 (0.66x) | all   3569/  589/ 6.06 @OFFdd  14601 (1.48x)
+C1d          | Oct   1151/  279/ 4.13 @OFFdd   9733 (2.38x) | Nov    307/  588/ 0.52 @OFFdd    604 (0.20x) | Dec    743/  271/ 2.74 @OFFdd   1702 (0.73x) | all   2270/  606/ 3.75 @OFFdd   9644 (0.98x)
+C2d          | Oct    665/  432/ 1.54 @OFFdd   3734 (0.91x) | Nov    333/  797/ 0.42 @OFFdd    472 (0.15x) | Dec    842/  333/ 2.53 @OFFdd   1617 (0.69x) | all   2156/  797/ 2.70 @OFFdd   6430 (0.65x)
+C3d          | Oct   1446/  210/ 6.89 @OFFdd  18506 (4.53x) | Nov    317/  591/ 0.54 @OFFdd    615 (0.20x) | Dec    715/  306/ 2.34 @OFFdd   1500 (0.64x) | all   2503/  615/ 4.07 @OFFdd  10242 (1.04x)
+C4d          | Oct   1047/  360/ 2.91 @OFFdd   7699 (1.89x) | Nov    317/  813/ 0.39 @OFFdd    359 (0.12x) | Dec    815/  344/ 2.37 @OFFdd   1526 (0.65x) | all   2360/  813/ 2.90 @OFFdd   6698 (0.68x)
+OFF+s0.1/60  | Oct   3275/  750/ 4.37 @OFFdd  10521 (2.58x) | Nov   2889/  768/ 3.76 @OFFdd   3354 (1.08x) | Dec   2031/  482/ 4.22 @OFFdd   2644 (1.13x) | all   8141/  793/10.26 @OFFdd  23472 (2.38x)
+== H-H: isolated liquidation labels (margin.tsv), median of 4 phases; per L: n liquidated Oct/Nov/Dec, net with liquidations Oct/Nov/Dec/all $, share of the cell's own net kept
+OFF          net by month [4082, 3097, 2343] all    9521; n_pos [370, 302, 204]
+     2x: n [3.0, 0.0, 1.0] adj net [2625, 3097, 2353] all    8591 ( 87.2 % kept); liquidated positions' result at liquidation    -2464 $
+     3x: n [4.5, 1.5, 2.0] adj net [3347, 3118, 2491] all    9520 ( 96.6 % kept); liquidated positions' result at liquidation    -2843 $
+     5x: n [14.0, 10.0, 5.5] adj net [3003, 2006, 2662] all    7708 ( 78.2 % kept); liquidated positions' result at liquidation    -6935 $
+    10x: n [47.0, 34.5, 26.5] adj net [2458, 1515, 1313] all    5635 ( 57.2 % kept); liquidated positions' result at liquidation   -11880 $
+C1b          net by month [1216, 640, 1001] all    2856; n_pos [438, 343, 212]
+     2x: n [0.0, 0.0, 0.0] adj net [1216, 640, 1001] all    2778 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1216, 640, 1001] all    2778 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1216, 640, 1001] all    2778 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [3.5, 0.5, 1.0] adj net [1290, 625, 908] all    2622 ( 94.4 % kept); liquidated positions' result at liquidation     -765 $
+C2b          net by month [1378, 1153, 926] all    3458; n_pos [436, 340, 212]
+     2x: n [0.0, 0.0, 0.0] adj net [1378, 1153, 926] all    3427 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1378, 1153, 926] all    3427 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1378, 1153, 926] all    3427 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [4.0, 0.5, 2.0] adj net [1260, 1096, 714] all    3047 ( 88.9 % kept); liquidated positions' result at liquidation    -1148 $
+C3b          net by month [1573, 627, 966] all    3166; n_pos [445, 350, 220]
+     2x: n [0.0, 0.0, 0.0] adj net [1573, 627, 966] all    3010 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1573, 627, 966] all    3010 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1573, 627, 966] all    3010 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [1.5, 0.5, 1.0] adj net [1515, 612, 873] all    2773 ( 92.1 % kept); liquidated positions' result at liquidation     -630 $
+C4b          net by month [1710, 1137, 922] all    3769; n_pos [443, 348, 218]
+     2x: n [0.0, 0.0, 0.0] adj net [1710, 1137, 922] all    3569 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1710, 1137, 922] all    3569 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1710, 1137, 922] all    3569 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [2.5, 0.5, 2.0] adj net [1519, 1080, 710] all    3155 ( 88.4 % kept); liquidated positions' result at liquidation    -1012 $
+C1d          net by month [1151, 307, 743] all    2201; n_pos [444, 346, 213]
+     2x: n [0.0, 0.0, 0.0] adj net [1151, 307, 743] all    2270 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1151, 307, 743] all    2270 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1151, 307, 743] all    2270 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [2.0, 0.0, 1.0] adj net [1185, 307, 655] all    2178 ( 95.9 % kept); liquidated positions' result at liquidation     -472 $
+C2d          net by month [665, 333, 842] all    1840; n_pos [442, 344, 212]
+     2x: n [0.0, 0.0, 0.0] adj net [665, 333, 842] all    2156 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [665, 333, 842] all    2156 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [665, 333, 842] all    2156 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [2.0, 0.0, 2.0] adj net [753, 333, 670] all    1948 ( 90.3 % kept); liquidated positions' result at liquidation     -698 $
+C3d          net by month [1446, 317, 715] all    2478; n_pos [450, 354, 220]
+     2x: n [0.0, 0.0, 0.0] adj net [1446, 317, 715] all    2503 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1446, 317, 715] all    2503 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1446, 317, 715] all    2503 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [0.5, 0.0, 1.0] adj net [1443, 317, 627] all    2402 ( 96.0 % kept); liquidated positions' result at liquidation     -270 $
+C4d          net by month [1047, 317, 815] all    2179; n_pos [449, 352, 219]
+     2x: n [0.0, 0.0, 0.0] adj net [1047, 317, 815] all    2360 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [1047, 317, 815] all    2360 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [0.0, 0.0, 0.0] adj net [1047, 317, 815] all    2360 (100.0 % kept); liquidated positions' result at liquidation        0 $
+    10x: n [1.0, 0.0, 2.0] adj net [1022, 317, 643] all    2181 ( 92.4 % kept); liquidated positions' result at liquidation     -540 $
+OFF+s0.1/60  net by month [3275, 2889, 2035] all    8199; n_pos [370, 308, 207]
+     2x: n [0.0, 0.0, 0.0] adj net [3275, 2889, 2035] all    8141 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     3x: n [0.0, 0.0, 0.0] adj net [3275, 2889, 2035] all    8141 (100.0 % kept); liquidated positions' result at liquidation        0 $
+     5x: n [1.0, 2.0, 0.5] adj net [2831, 1902, 2039] all    6741 ( 82.8 % kept); liquidated positions' result at liquidation    -1472 $
+    10x: n [12.5, 7.0, 4.5] adj net [2558, 1736, 1363] all    5019 ( 61.7 % kept); liquidated positions' result at liquidation    -3442 $

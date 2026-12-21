@@ -1,0 +1,5 @@
+variant	M_star	ls	lr	ln	cap	peak_open_usd	S	S_own	own_band	R	R_S_own	R_own_band	gain	bar	gain_gt_bar
+with_e	111	0.6	1.2	11	0	9500	62.62	65.92	2.57	373	65.92	2.57	-0.00	4.73	no
+with_e	111	0.6	1.2	11	0	9500	62.62	65.92	2.57	245	66.97	7.51	-1.05	7.51	no
+without_e	111	0.6	1.2	11	0	9500	62.62	65.92	2.57	373	65.92	2.57	-0.00	4.73	no
+without_e	111	0.6	1.2	11	0	9500	62.62	65.92	2.57	245	66.97	7.51	-1.05	7.51	no

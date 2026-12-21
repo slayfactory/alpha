@@ -57,6 +57,8 @@ pub const LAD: [f64; 10] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0];
 pub const LAD_WIDE: [f64; 12] = [
     0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0,
 ];
+/// The most rungs of a geometric ladder (`lr` > 0; the stored list keeps `lk + ln <= LAD_WIDE.len()`): TK-1125 run M.
+pub const LN_MAX_GEO: usize = 16;
 /// The approach-share windows (short, long) in s, `wick_r2.SHP`; R0's gate is the pair 1 (10 / 60 s).
 pub use super::cell::SHP;
 const GATE_SIGMA: f64 = 1.5;
@@ -425,7 +427,15 @@ fn parse_extras(s: &str) -> Result<Extras> {
     {
         bail!("extras mo / mn / mp / ml / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
     }
-    if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
+    if ex.lr > 0.0 {
+        // a geometric ladder reads one stored multiple (`LAD_WIDE[lk]`) and then multiplies: its rung count is not bounded by the stored list (TK-1125 run M)
+        if ex.ln < 1 || ex.ln > LN_MAX_GEO || ex.lk >= LAD_WIDE.len() {
+            bail!(
+                "extras lk / ln with lr: lk < {}, 1 <= ln <= {LN_MAX_GEO}",
+                LAD_WIDE.len()
+            );
+        }
+    } else if ex.ln < 1 || ex.lk + ex.ln > LAD_WIDE.len() {
         bail!(
             "extras lk / ln: at least one rung, lk + ln <= {}",
             LAD_WIDE.len()

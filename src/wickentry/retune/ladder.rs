@@ -43,6 +43,10 @@ const TOP_S: usize = 20;
 const TOP_OWN: usize = 12;
 const MAX_RUNG: usize = 12;
 
+/// Run M (`--run m`): the tables M1 - M6 of PS-1437 and its amendment PS-1438.
+#[path = "ladder_m.rs"]
+mod m_tables;
+
 /// What `alpha-wickentry retune ladder-tables` reads.
 pub struct LadderArgs {
     /// run K's stage dir: `cells.tsv`, `book.tsv`
@@ -70,6 +74,9 @@ pub struct LadderArgs {
     /// a second stage dir for the equality (run L: run K's `edge`) and its pairs `<this run's cell>=<that run's cell>`
     pub ref_edge2: Option<PathBuf>,
     pub eq2: String,
+    /// a third stage dir for the equality (run M: run L's `edge`) and its pairs
+    pub ref_edge3: Option<PathBuf>,
+    pub eq3: String,
     /// how many of the top distinct books by S go to the dump pass
     pub dump_top: usize,
 }
@@ -567,6 +574,23 @@ pub fn cmd_ladder_tables(a: &LadderArgs) -> Result<()> {
     scored_table(a, &cells, &g)?;
     top_tables(a, &top, &top_own, &rk_own)?;
     top_all_table(a, &top_all, &rk_own)?;
+    if a.run == "m" {
+        // run M: the grid rows are the ids 1 - 240 (row 0 = the centre, 241 - 243 = references: controls, not grid)
+        let grid = cells.get(1..=m_tables::GRID_LAST as usize).unwrap_or(&[]);
+        levels_tables(a, grid)?;
+        for (i, j, name) in [(0, 3, "ls-lr"), (2, 4, "ln-cap")] {
+            pair_table(a, grid, (i, j), name, true)?;
+            pair_table(a, grid, (i, j), &format!("{name}-all"), false)?;
+        }
+        m_tables::run(a, &cells, &g, (&jref, &href))?;
+        if let Some(f) = &a.fills {
+            fills_tables(a, f, &cells)?;
+        }
+        if let Some(sp) = &a.speed_in {
+            speed_table(a, sp)?;
+        }
+        return Ok(());
+    }
     let mut mk: Vec<&Cell> = top.iter().take(5).copied().collect();
     let best_stop = sorted.iter().find(|c| c.ax[IHS] > 0.0).copied();
     for c in [Some(best_own), best_stop, cells.first()]
@@ -674,7 +698,10 @@ fn checks(a: &LadderArgs, cells: &[Cell], g: &Grid) -> Result<()> {
     if let Some(dir2) = &a.ref_edge2 {
         eq_rows.extend(equality_rows(cells, &kb, dir2, &a.eq2, "run K")?);
     }
-    let l = a.run == "l";
+    if let Some(dir3) = &a.ref_edge3 {
+        eq_rows.extend(equality_rows(cells, &kb, dir3, &a.eq3, "run L")?);
+    }
+    let l = a.run == "l" || a.run == "m";
     let head: Vec<&str> = if l {
         vec![
             "run_l_cell",
@@ -1580,6 +1607,13 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         p.0 |= stop;
     }
     let by_id: HashMap<u32, &Cell> = cells.iter().map(|c| (c.id, c)).collect();
+    // the rung columns: 12 as in every earlier run, more only when a wider ladder (run M) was dumped
+    let width = accs
+        .values()
+        .map(|a| a.rung_n.len())
+        .max()
+        .unwrap_or(0)
+        .max(MAX_RUNG);
     let mut rn: Vec<Vec<String>> = Vec::new();
     let mut ru: Vec<Vec<String>> = Vec::new();
     let mut st: Vec<Vec<String>> = Vec::new();
@@ -1595,7 +1629,7 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         let mut r2 = base.clone();
         r1.push(fmt_f(acc.lots as f64 / np, 1));
         r2.push(fmt_f(acc.usd / np, 1));
-        for k in 0..MAX_RUNG {
+        for k in 0..width {
             r1.push(
                 acc.rung_n
                     .get(k)
@@ -1634,7 +1668,7 @@ fn fills_tables(a: &LadderArgs, path: &Path, cells: &[Cell]) -> Result<()> {
         ]);
         st.push(r3);
     }
-    let rung_names: Vec<String> = (0..MAX_RUNG).map(|k| format!("rung{k}")).collect();
+    let rung_names: Vec<String> = (0..width).map(|k| format!("rung{k}")).collect();
     let mut hd = vec![
         "cell",
         "ls",

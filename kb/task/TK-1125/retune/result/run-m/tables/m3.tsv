@@ -1,0 +1,3 @@
+variant	triples	triples_with_ln11_13_15_candidates	median_ln13_minus_ln11	positive_ln13	median_ln15_minus_ln11	positive_ln15
+with_e	60	22	-2.46	0	-4.82	0
+without_e	60	60	0.03	30	-1.08	27
