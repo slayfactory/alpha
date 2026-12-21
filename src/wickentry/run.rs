@@ -126,8 +126,10 @@ pub struct Extras {
     pub ihs: f64,
     /// TK-1125 combos, the reference the stop distance `ihs` is measured from: `w` the extreme the rung was measured from (run K; the default), `f` the lot's fill price, `d` the deepest open fill of the side at the fill (the lot included)
     pub sr: StopRef,
-    /// TK-1125 combos, the grace window in seconds: the stop is disarmed for this long after the lot's fill (0 = armed from the arrival of the exit order, run K's). A later fill of another rung does NOT restart an earlier lot's window
+    /// TK-1125 combos, the grace window in seconds: the stop is disarmed for this long after the lot's fill (0 = armed from the arrival of the exit order, run K's)
     pub sg: f64,
+    /// TK-1125 combos, who owns the window: true (the default) = the position (the open lots of one side of the coin): every later fill of the side disarms the stop of the lots still open for `sg` from that fill; false (`sp=0`) = the lot's own window only
+    pub sp: bool,
     /// TK-1125 MACD exit (`wickentry::macd`; owner «давай внедрять выход по макди с периодом макди 0.25»): `mx` 0 off / 1 MACD only / 2 MACD or take, `mr` rule R / G / RG, `mf` `ms` `mg` the periods (default 2 / 39 / 15), `mb` bars skipped after the entry bar. Off = the stored exits.
     pub macd: MacdCfg,
 }
@@ -150,6 +152,7 @@ impl Extras {
         ihs: 0.0,
         sr: StopRef::Wick,
         sg: 0.0,
+        sp: true,
         macd: MacdCfg::OFF,
     };
 
@@ -195,6 +198,7 @@ impl Extras {
                 x: self.ihs / 100.0,
                 refr: self.sr,
                 grace_ms: i64_from_f64((self.sg * 1000.0).round()),
+                restart: self.sp,
             }
         } else {
             StopCfg::OFF
@@ -316,6 +320,13 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     bail!("extras sg: the grace window in seconds after the fill, in [0, 3600]; 0 = none");
                 }
             }
+            "sp" => {
+                ex.sp = match v {
+                    "1" => true,
+                    "0" => false,
+                    _ => bail!("extras sp: 1 the grace window restarts at every fill of the side (the position's), 0 the lot's own window only"),
+                }
+            }
             "mx" => {
                 ex.macd.mode = match v {
                     "0" => MacdMode::Off,
@@ -365,7 +376,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mn, mp, ml, mt, mi"
             ),
         }
     }
@@ -386,8 +397,8 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if ex.ihs > 0.0 && ex.macd.mode != MacdMode::Off && ex.stop_cfg() == StopCfg::OFF {
         bail!("extras ihs / mx: run K's stop (sr=w, sg=0) cannot be combined with the MACD exit (it gates the rungs); use sr=f|d or sg > 0");
     }
-    if ex.ihs == 0.0 && (ex.sr != StopRef::Wick || ex.sg > 0.0) {
-        bail!("extras sr / sg: they need the stop distance ihs > 0");
+    if ex.ihs == 0.0 && (ex.sr != StopRef::Wick || ex.sg > 0.0 || !ex.sp) {
+        bail!("extras sr / sg / sp: they need the stop distance ihs > 0");
     }
     ex.macd.stop = ex.stop_cfg();
     let m = &ex.macd;
@@ -482,6 +493,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.sg.to_bits() != l.sg.to_bits() {
         s.push_str(&format!(";sg={}", e.sg));
+    }
+    if e.sp != l.sp {
+        s.push_str(&format!(";sp={}", u8::from(e.sp)));
     }
     let (m, lm) = (&e.macd, &l.macd);
     if m.mode != lm.mode {

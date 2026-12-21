@@ -23,12 +23,14 @@ pub enum StopRef {
 }
 
 /// The stop of a lot with a grace window: `x` is the distance as a fraction of the reference price (0 = none; run K's own stop, `Wick` without a window, stays on `Scan::ihs`), `refr` the reference, `grace_ms` the time after the
-/// fill during which the stop is disarmed (0 = armed from the arrival of the exit order, as run K's).
+/// fill during which the stop is disarmed (0 = armed from the arrival of the exit order, as run K's). `restart`: the window belongs to the position (the open lots of one side of the coin), not to the lot: every later fill of the side
+/// disarms the stop of the lots still open for `grace_ms` from that fill (the owner: «после каждой лимитки … короткий промежуток без стопа»); false = the window is the lot's own, from its own fill.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StopCfg {
     pub x: f64,
     pub refr: StopRef,
     pub grace_ms: i64,
+    pub restart: bool,
 }
 
 impl StopCfg {
@@ -36,6 +38,7 @@ impl StopCfg {
         x: 0.0,
         refr: StopRef::Wick,
         grace_ms: 0,
+        restart: false,
     };
 
     #[must_use]

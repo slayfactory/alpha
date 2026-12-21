@@ -395,6 +395,41 @@ fn the_impulse_stop_and_the_macd_exit_are_refused_together() {
     assert!(parse_base(&format!("{plain};ihs=0.1")).is_ok());
 }
 
+/// TK-1125 combos: the stop's window keys. `sp` (default 1: the window belongs to the position and restarts at every fill of the side; 0: the lot's own window) is printed only when it is not the default, needs the stop distance, and
+/// round-trips through the name.
+#[test]
+fn the_stop_window_keys_parse_and_print_back() {
+    let plain = "r2:120:2.5:a0.275@2:10:1:1:2880:0;np=1;kg=0.035;cl=2;nw=1800;sf=0.0004;taux=228.57142857142856;topn=25;rg=1.75;dmax=0;ls=0.25;lk=2;ln=10";
+    let k = parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2")).unwrap();
+    assert!(k.extras().sp && k.extras().stop_cfg().restart);
+    assert!(
+        base_name(&k).ends_with(";ihs=0.3;sr=f;sg=2"),
+        "{}",
+        base_name(&k)
+    );
+    // the default written out is the same cell
+    assert_eq!(
+        parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2;sp=1")).unwrap(),
+        k
+    );
+    let l = parse_base(&format!("{plain};ihs=0.3;sr=f;sg=2;sp=0")).unwrap();
+    assert!(!l.extras().sp && !l.extras().stop_cfg().restart && l != k);
+    assert!(
+        base_name(&l).ends_with(";ihs=0.3;sr=f;sg=2;sp=0"),
+        "{}",
+        base_name(&l)
+    );
+    let (core, tail) = base_name(&l)
+        .split_once(';')
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .unwrap();
+    assert_eq!(parse_base(&format!("{core};{tail}")).unwrap(), l);
+    // the window needs the stop distance; the flag is 0 or 1
+    assert!(parse_base(&format!("{plain};sp=0")).is_err());
+    assert!(parse_base(&format!("{plain};sp=1")).is_ok());
+    assert!(parse_base(&format!("{plain};ihs=0.3;sg=2;sp=2")).is_err());
+}
+
 /// The geometric ladder starts at the stored multiple of rung `lk`, multiplies by `lr` per rung, takes `ln` rungs and scales by `ls`.
 #[test]
 fn the_geometric_ladder_starts_at_the_stored_multiple() {

@@ -2026,6 +2026,157 @@ fn the_second_skipping_walk_equals_the_plain_walk_with_stops() {
     );
 }
 
+/// TK-1125 combos: the stop's window belongs to the position. Every fill of a side disarms the stop of the lots still open for the window from that fill, so a lot's exit equals its own walk with the arming time = the last fill of the
+/// side during its life + the window (an oracle read from the fills the engine itself took), the walk memo changes nothing, the lot's rung is re-armed iff its lot no longer ends on the stop, and the restart does move exits
+/// that the lot's own window leaves on the stop.
+#[test]
+fn the_stop_window_restarts_at_every_fill_of_the_side() {
+    use super::drops::Drops;
+    use super::engine::{gen_counted, gen_with, Params, WalkMemo};
+    use super::macd::{is_signal_how, MacdCfg};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    use super::walk::{walk_centre_stop_at, StopCfg, StopRef, HOW_STOP};
+    let (mut moved, mut fills_n, mut stop_n, mut rearmed, mut cases) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    for seed in 0..10u64 {
+        let d = random_scan_data(300 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let x = 0.0004;
+        for (reentry, grace_ms) in [(true, 3_000i64), (false, 3_000), (true, 9_000)] {
+            let prm = |restart: bool| Params {
+                share_min: 0.0,
+                r10: &d.r10,
+                r60: &d.r60,
+                cap_n: 0,
+                cap_mode: 1,
+                reentry,
+                lad: &LAD,
+                macd: MacdCfg {
+                    stop: StopCfg {
+                        x,
+                        refr: StopRef::Fill,
+                        grace_ms,
+                        restart,
+                    },
+                    ..MacdCfg::OFF
+                },
+            };
+            let run = |restart: bool| {
+                let mut led = Ledger::new();
+                let mut out = Vec::new();
+                let mut dr = Drops::default();
+                gen_counted(
+                    &sc,
+                    i0,
+                    i1,
+                    &prm(restart),
+                    &mut led,
+                    &mut out,
+                    None,
+                    &mut dr,
+                );
+                (out, dr)
+            };
+            let (pos, dr) = run(true);
+            // the memo changes nothing
+            let mut memo = WalkMemo::new();
+            let (mut lm, mut fm) = (Ledger::new(), Vec::new());
+            gen_with(&sc, i0, i1, &prm(true), &mut lm, &mut fm, Some(&mut memo));
+            assert_eq!(format!("{pos:?}"), format!("{fm:?}"), "seed {seed}: memo");
+            // the oracle: the arming time of a lot is the last fill of its side during its life + the window
+            let mut off_stop = std::collections::BTreeSet::new();
+            for f in &pos {
+                let last = pos
+                    .iter()
+                    .filter(|g| {
+                        g.sd.to_bits() == f.sd.to_bits() && g.t_in >= f.t_in && f.t_out > g.t_in
+                    })
+                    .map(|g| g.t_in)
+                    .max()
+                    .unwrap_or(f.t_in);
+                let stop = f.p_in * (1.0 - f.sd * x);
+                let walk = |arm_t: i64| {
+                    walk_centre_stop_at(
+                        sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level,
+                        f.target, stop, arm_t,
+                    )
+                    .unwrap()
+                };
+                let w = walk(last + grace_ms);
+                assert!(
+                    (w.kx, w.how) == (f.kx, f.how)
+                        && w.net.to_bits() == f.net.to_bits()
+                        && w.xp.to_bits() == f.p_out.to_bits()
+                        && sc.t[f.kx] == f.t_out,
+                    "seed {seed} reentry {reentry} g {grace_ms} ie {}: {w:?} vs fill kx {} how {} net {}",
+                    f.ie,
+                    f.kx,
+                    f.how,
+                    f.net
+                );
+                let own_walk = walk(f.t_in + grace_ms);
+                if (own_walk.kx, own_walk.how) != (f.kx, f.how) {
+                    moved += 1;
+                    if own_walk.how == HOW_STOP {
+                        off_stop.insert((f.sd.to_bits(), f.rung, f.ie));
+                    }
+                }
+                fills_n += 1;
+                stop_n += usize::from(f.how == HOW_STOP);
+            }
+            // the rungs: a rung's next lot starts after the exit of the one before, and a rung goes on only after a centre take or a signal (never after a stop), only with re-entry
+            let mut by_rung: std::collections::BTreeMap<(u64, usize), Vec<&Fill>> =
+                Default::default();
+            for f in &pos {
+                by_rung.entry((f.sd.to_bits(), f.rung)).or_default().push(f);
+            }
+            for (key, v) in &mut by_rung {
+                v.sort_by_key(|f| f.ie);
+                assert!(
+                    reentry || v.len() == 1,
+                    "seed {seed}: one lot per rung without re-entry"
+                );
+                for w in v.windows(2) {
+                    assert!(
+                        w[1].ie > w[0].kx,
+                        "seed {seed}: next lot inside the previous one"
+                    );
+                    assert!(
+                        w[0].how == 0 || is_signal_how(w[0].how),
+                        "seed {seed}: a rung goes on after how {}",
+                        w[0].how
+                    );
+                    assert_eq!(w[1].nth, w[0].nth + 1);
+                    // a rung that went on although the lot's own window would have left it on the stop
+                    if off_stop.contains(&(key.0, key.1, w[0].ie)) {
+                        rearmed += 1;
+                    }
+                }
+            }
+            // the spent counter: the lots whose rung did not go on (a stop or a taker exit, or no re-entry)
+            let spent = pos
+                .iter()
+                .filter(|f| !(reentry && (f.how == 0 || is_signal_how(f.how))))
+                .count();
+            assert_eq!(
+                dr.spent,
+                u64::try_from(spent).unwrap_or(0),
+                "seed {seed}: spent"
+            );
+            cases += 1;
+        }
+    }
+    assert!(
+        cases == 30 && fills_n > 500 && stop_n > 50 && moved > 5 && rearmed > 0,
+        "{cases} {fills_n} {stop_n} {moved} {rearmed}"
+    );
+}
+
 #[test]
 fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
     use super::engine::{gen, gen_with, Params, WalkMemo};
