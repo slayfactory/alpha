@@ -40,5 +40,23 @@ Reading (coordinator's, not a verdict):
 
 Engine evidence (registered run, `../two-set/`): 12/104/42 alone +4 088 $ against +1 705 for 6/52/21; it beats its own hold by +4.2 bps [1.5 .. 7.1] (found after the look, critic record 1220ca006).
 
+## After В-363: no sitting through a loss (ex4 - ex6, coordinator's counts, critic pending)
+Owner: «запрещено пользоваться пересидкой как взломом системы. в анализе используй мпп и мпу тоже» · «что угодно кроме можешь юзать как взлом системы но не просадку»
+
+Gain over 6/52/21 P split by the state of the position at the 6/52/21 break, $ per phase:
+| exit | gain | from minus (sitting) | from plus | МПУ mean / worst 5 %, bps | share of МПП taken |
+|---|---|---|---|---|---|
+| 6/52/21 P | 0 | 0 | 0 | -140 / -322 | 12 % |
+| 12/104/42 P | +2 418 | +1 603 | +815 | -157 / -393 | 16 % |
+| 12/104/42 P no stop (out) | +3 980 | +2 890 | +1 091 | -168 / -434 | 20 % |
+| 20/170/70 P | +2 812 | +1 921 | +891 | -161 / -399 | 16 % |
+| flow MACD 16/64 P | +2 470 | +1 814 | +655 | -150 / -365 | 17 % |
+
+**Candidate «two sets by state»:** at the 6/52/21 break a position in minus leaves; one in plus is handed to the wide set. 12/104/42: +3 833 (1 278 / 1 186 / 1 368), train / test 2 010 / 1 822, against 2 550 (674 / 636 / 1 240), 1 204 / 1 345; above it in all four phases; loss -12 765 against -11 876. With an exit when a handed-over position is back at zero: +3 636, loss -12 174. On calm + impulse entries: +2 914 ... +2 987 against +2 702, test 1 200 against 1 162: little left.
+«From plus» differs from the candidate's gain because a position in minus also leaves at the wide break if that comes first.
+- Stops from МПУ (0.1 - 0.8 of the 5-s move below the last fill): all worse, 0.8 gives 1 994. Winners go below their last fill too (median 0.23 of the move, losers 0.52): МПУ overlaps, a price stop cannot tell them apart.
+- A resting take (maker) at 0.75 / 0.5 of the 5-s move: +3 054 / +2 768; at 0.1 - 0.3 worse. Test 1 198 / 1 084, below the plain exit.
+- Self-slowing MACD (activity clock): 4 752 at best, +0.5 bps over its own hold; no more than a longer hold. Break with weight: the same.
+
 ## Proposed registered engine run (before the critic)
-Wide 12/104/42 alone, live: (a) stop after 10 s on / off x (b) entries all / calm hour (<= 3 % toward the wick, from -1 h to -10 s) / last 5 s >= 1.87 % / both, 4 phases, control 6/52/21 with the same entries and each cell's own hold shuffled. The engine models refills and overlaps, which this scan does not. The entry filters need new keys in `src/wickentry`. Flow MACD 16/64 as a second exit: needs signed volume in the bars.
+Wide 12/104/42 alone, live: (a) stop after 10 s ON everywhere (В-363); 12/104/42 for all / «two sets by state» without and with the zero exit x (b) entries all / calm hour (<= 3 % toward the wick, from -1 h to -10 s) / last 5 s >= 1.87 % / both, 4 phases, control 6/52/21 with the same entries and each cell's own hold shuffled. The engine models refills and overlaps, which this scan does not. The entry filters need new keys in `src/wickentry`. Flow MACD 16/64 as a second exit: needs signed volume in the bars.
