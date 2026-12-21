@@ -57,7 +57,7 @@ tables)
 dump)
   # the dump pass over the cells of dump-ids.txt (the centre, its cross and the top books): marks and fills, 4 phases, tune months, one engine pass under the lock
   mkdir -p "$K/dump"; s=$(date +%s.%N)
-  "$BE" retune gen --axes "$R/axes.tsv" --kind subset --centre "$K/cells-k.tsv" --ids "$TB/dump-ids.txt" --group dump:l --out "$K/dump/cells-dump.tsv"
+  "$BE" retune gen --axes "$R/axes.tsv" --kind subset --centre "$K/cells-l.tsv" --ids "$TB/dump-ids.txt" --group dump:l --out "$K/dump/cells-dump.tsv"
   flock /data/p42-engine.lock systemd-run --unit=tk1125-retune-l-dump --collect --wait -p MemoryMax=40G \
     bash -c "$BE retune run --stage dump-l --cells $K/dump/cells-dump.tsv --ctx-root ${CTX:-/data/tk1125/retune-v3/ctx/one} --blocks 2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:2026-12-18 --phases 0,250,500,750 --threads 8 --d0 10000 --marks --dump-fills --out $K/dump > $K/dump/stdout.json 2> $K/dump/stderr.log"
   echo "WALL run-l dump $(awk -v a="$s" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}') s" | tee -a "$OUT/wall.txt"
