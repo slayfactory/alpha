@@ -906,22 +906,47 @@ fn md_host(h: &Host, rows: &[Row]) -> String {
     if let Some(r) = best(&|d| d.role == "stop") {
         t.push_str(&md_row(h, r));
     }
+    let mut notes = String::new();
     for combo in ["C1", "C2", "C3", "C4"] {
         for setting in ["best", "default"] {
-            for role in ["combo0", "combo"] {
-                let pick = best(&|d| d.role == role && d.combo == combo && d.setting == setting);
-                if let Some(r) = pick {
-                    t.push_str(&md_row(h, r));
+            if let Some(r) =
+                best(&|d| d.role == "combo0" && d.combo == combo && d.setting == setting)
+            {
+                t.push_str(&md_row(h, r));
+            }
+            // the best stop tail among the tails whose book differs from the no-stop twin («stop binding»)
+            let tails: Vec<&Row> = rows
+                .iter()
+                .filter(|r| {
+                    let d = &h.defs[r.ci];
+                    d.role == "combo" && d.combo == combo && d.setting == setting
+                })
+                .collect();
+            let binding: Vec<&Row> = tails.iter().copied().filter(|r| !r.same_as_twin).collect();
+            let pick = binding
+                .iter()
+                .copied()
+                .filter(|r| sc(&r.m, "calmar").is_finite())
+                .max_by(|a, b| sc(&a.m, "calmar").total_cmp(&sc(&b.m, "calmar")));
+            match pick {
+                Some(r) => t.push_str(&md_row(h, r)),
+                None => {
+                    let _ = writeln!(notes, "- {combo} {setting}: the stop is not binding at any of the {} tails (byte-equal to the no-stop row in all 4 phases).", tails.len());
                 }
+            }
+            if !binding.is_empty() {
+                let _ = writeln!(notes, "- {combo} {setting}: {} of {} stop tails change the book (best by return / max drawdown shown above).", binding.len(), tails.len());
             }
         }
     }
+    t.push_str("\nStop binding on the combos (a combo + stop row byte-equal to its no-stop twin is not a separate cell):\n\n");
+    t.push_str(&notes);
     // the ranking by return / max drawdown
-    t.push_str("\n### Ranking by return / max drawdown (top 25 of all cells)\n\n");
+    t.push_str("\n### Ranking by return / max drawdown (top 25 distinct books; a combo + stop row equal to its no-stop twin is left out)\n\n");
     t.push_str(MD_HEAD);
     let mut order: Vec<&Row> = rows
         .iter()
-        .filter(|r| sc(&r.m, "calmar").is_finite())
+        .filter(|r| sc(&r.m, "calmar").is_finite() && !r.same_as_twin)
         .collect();
     order.sort_by(|a, b| sc(&b.m, "calmar").total_cmp(&sc(&a.m, "calmar")));
     for r in order.iter().take(25) {
