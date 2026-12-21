@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef} from 'react';
 import {ColorType, CrosshairMode, LineStyle, createChart, type IChartApi, type IPriceLine, type ISeriesApi, type SeriesMarker, type Time, type UTCTimestamp} from 'lightweight-charts';
-import {GMT4, TFS, aggregate, aggregateNat, bucket, natFill, type Bar, type Minutes} from '@/lib/bars';
+import {GMT4, MACD_GAP, TFS, aggregate, aggregateNat, bucket, natFill, type Bar, type Minutes} from '@/lib/bars';
 import {isTick, tickBars, type Book} from '@/lib/book';
 import {ints, num, pad2, trPx} from '@/lib/fmt';
 import {Overlay, ovColors, type Arrow} from '@/components/overlay';
@@ -138,7 +138,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
         kineticScroll: {touch: true, mouse: false},
       } as any);
       hchart.priceScale('right').applyOptions({scaleMargins: {top: 0.14, bottom: 0.14}});
-      let hmax = 0; for (let i = 0; i < mc.n; i++) hmax = Math.max(hmax, Math.abs(mc.h[i]));
+      let hmax = 0; for (let i = 0; i < mc.n; i++) if (mc.h[i] !== MACD_GAP) hmax = Math.max(hmax, Math.abs(mc.h[i]));
       const R = (hmax > 0 ? hmax * mc.sc : 1) * 1.1;      // ± the largest bar of the lot: zero in the middle
       hs = hchart.addLineSeries({color: 'rgba(0,0,0,0)', lineWidth: 1, priceFormat: {type: 'custom', formatter: sci, minMove: 1e-12}, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
         autoscaleInfoProvider: () => ({priceRange: {minValue: -R, maxValue: R}})});
@@ -150,7 +150,7 @@ export function TradeChart({x, minutes, book, tf, dark, resetKey, show, tall}: {
         const base = `MACD ${mc.per.join(' / ')} · гистограмма, свечи 0,25 с`;
         const ms = param.point && param.point.x >= 0 ? msAt(hp.p, s.b0, s.tfSec, param.point.x) : null;
         const i = ms == null ? -1 : Math.floor((ms - mc.t0) / 250);
-        if (i < 0 || i >= mc.n) { lab.textContent = base; return; }
+        if (i < 0 || i >= mc.n || mc.h[i] === MACD_GAP) { lab.textContent = base; return; }
         const f = (v: number) => sci(v * mc.sc), d = new Date(mc.t0 + i * 250 + 4 * 3600 * 1000);
         const hms = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}.${String(d.getUTCMilliseconds()).padStart(3, '0')}`;
         lab.textContent = `${base} · ${hms} GMT+4 · гист ${f(mc.h[i])} · macd ${f(mc.m[i])} · сигнал ${f(mc.s[i])}`;
