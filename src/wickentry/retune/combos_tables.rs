@@ -312,16 +312,6 @@ fn sc(r: &Rec, k: &str) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
-/// The median over the phases of a scalar risk column of a cell.
-fn med_of(rs: &[Rec], k: &str) -> f64 {
-    let v: Vec<f64> = rs
-        .iter()
-        .map(|r| sc(r, k))
-        .filter(|x| !x.is_nan())
-        .collect();
-    median(&v)
-}
-
 /// A block's `calmar` for the month rule: no drawdown in the block counts as above every finite value when the block's result is positive, below when it is not.
 fn month_cal(r: &Rec, b: usize) -> f64 {
     let c = r

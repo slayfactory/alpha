@@ -331,7 +331,7 @@ fn the_days_compose_back_into_the_series() {
         let u: Vec<f64> = (0..len).map(|_| next()).collect();
         let w: Vec<f64> = u.iter().map(|m| m - 30.0).collect();
         let net = next();
-        mk.push(lot(i64::try_from(i * 5_000).unwrap(), &u, &w, net));
+        mk.push(lot(i64::from(i * 5_000), &u, &w, net));
     }
     let n = 6 * day;
     let ps = series(n, &mk);
