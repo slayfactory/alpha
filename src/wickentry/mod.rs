@@ -57,6 +57,8 @@ mod macd_peak_tests;
 #[cfg(test)]
 mod macd_tests;
 #[cfg(test)]
+mod macd_two_tests;
+#[cfg(test)]
 mod marks_tests;
 #[cfg(test)]
 mod stopfill_tests;

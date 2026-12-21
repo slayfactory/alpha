@@ -18,6 +18,10 @@
 //!   Labels of a P exit (closed bars only, `Shape::brk`): the breaks of the trend from the exit's own one to the end of the favourable run (each a P trigger), whether the exit's break was a one-bar dip
 //!   (the next bar back above the bar before it) and whether the trend made a new high before the run ended (the owner: «но еще неясно как это будет работать с 0.1 тк там тренд будет менее устойчивым»).
 //!
+//! * Z, two settings (H-465, owner: «до середины макди - одни настройки а после середины, именно на трейле другие настройки, чуть пошире» · «середина это 0 да. смена цвета»): rule P with a second set (`zf` / `zs` / `zg`).
+//!   The first set F (`mf` / `ms` / `mg`) finds the middle, P's arming cross; from the next bar on only the second set S is read, whatever its colour: the first bar of S lower than the bar before it fires (`zx=1`: S must turn
+//!   to the position's favour and fires when it is back at zero, rule T read from the middle). With S = F and `zx=0` it is rule P bit for bit. The labels of the run after the exit are S's.
+//!
 //! "After the entry": the bars that START after the fill's print (the fill's own bar is never a signal bar; `mb` skips that many more). A bar is read when it ENDS: the decision is made at the END of the bar, `E = (b + 1) w + off`, the order reaches the book `lat` ms later
 //! and fills as a taker at the first print at or after `E + lat` (the print's price, the taker fee). Nothing at or after `E` goes into the bar: the bar is built from the prints before `E`; the first print of a later bar proves it over, and the fill is never earlier than that print.
 //! The tape of the window holds no aggressor side, so a print of either side fills the exit (the record asks for the order's side: not modelled).
@@ -69,6 +73,16 @@ pub const KIND_T: u8 = 6;
 /// The first pullback of the capture measure lasts at most this long after the fill, ms.
 const PULLBACK_MS: i64 = 60_000;
 
+/// The second set of a two-setting exit (`zf` / `zs` / `zg`): the periods read after the middle, and what ends the trail (`zx`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SecondSet {
+    pub fast: u32,
+    pub slow: u32,
+    pub sig: u32,
+    /// false = the first lower bar; true = back at zero after the favourable colour
+    pub zero: bool,
+}
+
 /// What the signal does to the exit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MacdMode {
@@ -110,9 +124,15 @@ pub struct MacdCfg {
     pub tgt_pct: f64,
     /// the exit order's delay, ms; -1 = the engine's `lat`
     pub lat_ms: i64,
+    /// `md`: the signal's order is sent this many ms after the decision, on top of `lat_ms`; the stop's order keeps `lat_ms` (H-465: «the same break, held longer»); 0 = every stored book
+    pub sig_delay_ms: i64,
     pub slip: u32,
     /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
     pub intrabar: bool,
+    /// the second set of the two-setting exit (rule P only, closed bars); `None` = one set, every stored book
+    pub second: Option<SecondSet>,
+    /// `rn`: a rung is re-armed only on a new impulse, i.e. after a print at or through the live centre that follows the exit (В-361; the definition is ours); false = at the print after the exit (the stored engines)
+    pub renew: bool,
     /// the stop with a grace window (TK-1125 combos): derived from the Extras keys `ihs` / `sr` / `sg` (never printed from here); `StopCfg::OFF` = run K's own stop or none
     pub stop: StopCfg,
 }
@@ -132,8 +152,11 @@ impl MacdCfg {
         timer_k: 0,
         tgt_pct: 1.0,
         lat_ms: -1,
+        sig_delay_ms: 0,
         slip: 0,
         intrabar: false,
+        second: None,
+        renew: false,
         stop: StopCfg::OFF,
     };
 
@@ -146,7 +169,8 @@ impl MacdCfg {
     #[must_use]
     pub fn warm_buckets(&self) -> i64 {
         if self.kind == ExitKind::Macd {
-            WARM_MULT * i64::from(self.slow.max(self.sig))
+            let z = self.second.map_or(0, |z| z.slow.max(z.sig));
+            WARM_MULT * i64::from(self.slow.max(self.sig).max(z))
         } else {
             0
         }
@@ -292,6 +316,10 @@ pub fn warm_start(t: &[i64], b0: i64, cfg: &MacdCfg) -> usize {
 /// The bars of one position: the series, the signal and the counters of the shape.
 struct Scanner {
     st: MacdState,
+    /// the second set's EMAs, its histogram on the last bar and on the one before; whether it has been in the position's favour since the middle
+    st2: Option<MacdState>,
+    h2: (f64, f64),
+    z_fav: bool,
     sd: f64,
     cfg: MacdCfg,
     /// the fill's bar: bars before it only feed the EMAs
@@ -329,6 +357,9 @@ impl Scanner {
     fn new(cfg: &MacdCfg, sd: f64, b0: i64) -> Scanner {
         Scanner {
             st: MacdState::new(cfg.fast, cfg.slow, cfg.sig),
+            st2: cfg.second.map(|z| MacdState::new(z.fast, z.slow, z.sig)),
+            h2: (f64::NAN, f64::NAN),
+            z_fav: false,
             sd,
             cfg: *cfg,
             b0,
@@ -370,6 +401,9 @@ impl Scanner {
         let h = self.st.push(close);
         let prev = self.prev_h;
         self.prev_h = h;
+        if let Some(s2) = self.st2.as_mut() {
+            self.h2 = (s2.push(close), self.h2.0);
+        }
         if gb < self.b0 {
             // the last bar closed before the fill's bar: the colour the lot is entered in (rule P waits for a NEW cross when it is the favourable one)
             if gb + 1 == self.b0 && self.cfg.rule & RULE_P != 0 && h.is_finite() {
@@ -382,6 +416,8 @@ impl Scanner {
         {
             self.p_arm = true;
             self.arm_gb = gb;
+            // the second set's colour at the middle, read here because no rule runs on the fill's own bar
+            self.z_fav = self.sd * self.h2.0 > 0.0;
         }
         self.bars += 1;
         let s: i8 = if h > 0.0 {
@@ -477,6 +513,31 @@ impl Scanner {
         if self.cfg.rule & RULE_G != 0 && g {
             self.sig_close = price;
             return Some(RULE_G);
+        }
+        // Z: after the middle bar only the second set is read
+        if let Some(z) = self.cfg.second {
+            let (u, up) = (self.sd * self.h2.0, self.sd * self.h2.1);
+            if !self.p_arm {
+                return None;
+            }
+            if gb <= self.arm_gb {
+                return None;
+            }
+            let fire = if z.zero {
+                let back = self.z_fav && u <= 0.0;
+                self.z_fav |= u > 0.0;
+                back
+            } else {
+                u < up
+            };
+            if !fire {
+                return None;
+            }
+            self.sig_close = price;
+            self.brk = (self.h2.1, self.h2.0);
+            self.brk_silent = self.bar_silent;
+            self.nrun = f64_from_i64(gb - self.arm_gb);
+            return Some(if z.zero { KIND_T } else { RULE_P });
         }
         // P: armed, the bar before in the position's favour and this one lower (a long: a green bar, then a lower bar)
         if self.cfg.rule & RULE_P != 0
@@ -742,7 +803,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let x0 = walked?;
     let last = t.len().checked_sub(1)?;
     let te = *t.get(ie)?;
-    let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat };
+    let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat } + cfg.sig_delay_ms;
     let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
@@ -878,9 +939,14 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         k_pb,
     };
     let mut shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
-    if let (RULE_P, Some((gs, kc))) = (kind, fired) {
+    if kind == RULE_P && fired.is_some() {
+        shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
+        shape.p_nrun = sc.nrun;
+    }
+    // a second set that was not in the position's favour before its break has no favourable run to read: its run labels stay NaN (rule P's bar before the break always is)
+    if let (RULE_P, Some((gs, kc)), true) = (kind, fired, sd * sc.brk.0 > 0.0) {
         // the favourable run after the break, on the same bars (the bars up to the break bar are in the state already; the bars between it and print `kc` repeat the close of print `kc - 1`)
-        let mut st = sc.st;
+        let mut st = sc.st2.unwrap_or(sc.st);
         let mut lb = Brk::new(sd * sc.brk.0, sd * sc.brk.1, sc.brk_silent);
         if let (false, Some(k0)) = (lb.done, kc.checked_sub(1)) {
             each_bar(
@@ -899,8 +965,6 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         shape.brk_bars = f64::from(lb.bars);
         shape.brk_s = f64::from(lb.bars) * f64_from_i64(cfg.bar_ms) / 1000.0;
         shape.brk_silent = f64::from(lb.n_sil);
-        shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
-        shape.p_nrun = sc.nrun;
     }
     Some((exit, shape))
 }

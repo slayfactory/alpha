@@ -15,7 +15,9 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
-use super::macd::{ExitKind, MacdCfg, MacdMode, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T};
+use super::macd::{
+    ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
+};
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
@@ -378,6 +380,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "mn" => ex.macd.timer_k = v.parse()?,
             "mp" => ex.macd.tgt_pct = v.parse()?,
             "ml" => ex.macd.lat_ms = v.parse()?,
+            "md" => ex.macd.sig_delay_ms = v.parse()?,
             "mt" => ex.macd.slip = v.parse()?,
             "mi" => {
                 ex.macd.intrabar = match v {
@@ -390,6 +393,33 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ms" => ex.macd.slow = v.parse()?,
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
+            "zf" | "zs" | "zg" | "zx" => {
+                let z = ex.macd.second.get_or_insert(SecondSet {
+                    fast: 0,
+                    slow: 0,
+                    sig: 0,
+                    zero: false,
+                });
+                match k {
+                    "zf" => z.fast = v.parse()?,
+                    "zs" => z.slow = v.parse()?,
+                    "zg" => z.sig = v.parse()?,
+                    _ => {
+                        z.zero = match v {
+                            "0" => false,
+                            "1" => true,
+                            _ => bail!("extras zx: 0 the first lower bar of the second set, 1 the second set back at zero"),
+                        }
+                    }
+                }
+            }
+            "rn" => {
+                ex.macd.renew = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras rn: 1 a rung is re-armed only after a print at or through the live centre, 0 at the print after the exit"),
+                }
+            }
             "fc" => {
                 ex.fc = v.parse::<u16>().ok().filter(|&x| x <= 1000).ok_or_else(|| {
                     anyhow!("extras fc: the fill cap in % of the matching $ of the order's second, 0 off, 100 = P, 25 = S1 (at most 1000)")
@@ -408,7 +438,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 })?
             }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, cb, fc, fs"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, rn, cb, fc, fs"
             ),
         }
     }
@@ -440,6 +470,20 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "extras mf / ms / mg / mb: 1 <= fast < slow <= 2000, 1 <= signal <= 2000, skip <= 1000"
         );
     }
+    if let Some(z) = m.second {
+        if m.mode == MacdMode::Off
+            || m.kind != ExitKind::Macd
+            || m.rule != RULE_P
+            || m.intrabar
+            || z.fast < 1
+            || z.fast >= z.slow
+            || z.sig < 1
+            || z.slow > 2000
+            || z.sig > 2000
+        {
+            bail!("extras zf / zs / zg / zx: the second set needs mx=1|2, mr=P on closed bars and all three periods, 1 <= zf < zs <= 2000, 1 <= zg <= 2000");
+        }
+    }
     if m.intrabar && m.kind != ExitKind::Macd {
         bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
     }
@@ -451,9 +495,10 @@ fn parse_extras(s: &str) -> Result<Extras> {
         || !m.tgt_pct.is_finite()
         || m.tgt_pct <= 0.0
         || !(-1..=10_000).contains(&m.lat_ms)
+        || !(0..=10_000).contains(&m.sig_delay_ms)
         || m.slip > 100
     {
-        bail!("extras mo / mn / mp / ml / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, slippage <= 100 ticks");
+        bail!("extras mo / mn / mp / ml / md / mt: 0 <= offset < the bar (mw) ms, timer <= 100000 bars, target > 0 %, delay -1 (the engine's) .. 10000 ms, signal delay 0 .. 10000 ms, slippage <= 100 ticks");
     }
     if ex.lr > 0.0 {
         // a geometric ladder reads one stored multiple (`LAD_WIDE[lk]`) and then multiplies: its rung count is not bounded by the stored list (TK-1125 run M)
@@ -588,11 +633,23 @@ fn extras_suffix(e: &Extras) -> String {
     if m.lat_ms != lm.lat_ms {
         s.push_str(&format!(";ml={}", m.lat_ms));
     }
+    if m.sig_delay_ms != lm.sig_delay_ms {
+        s.push_str(&format!(";md={}", m.sig_delay_ms));
+    }
     if m.slip != lm.slip {
         s.push_str(&format!(";mt={}", m.slip));
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
+    }
+    if let Some(z) = m.second {
+        s.push_str(&format!(";zf={};zs={};zg={}", z.fast, z.slow, z.sig));
+        if z.zero {
+            s.push_str(";zx=1");
+        }
+    }
+    if m.renew != lm.renew {
+        s.push_str(&format!(";rn={}", u8::from(m.renew)));
     }
     if e.cb != l.cb {
         s.push_str(&format!(";cb={}", e.cb));
@@ -643,7 +700,7 @@ pub fn parse_plain_base(s: &str) -> Result<Base> {
         bail!("base {s:?}: the NATR cut (nlo / nhi / nsrc) is read by `retune run` only");
     }
     if e.macd != Extras::LIVE.macd {
-        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / mt / mi) is read by `retune run` only");
+        bail!("base {s:?}: the MACD exit (mx / mk / mr / mf / ms / mg / mb / mo / mw / mn / mp / ml / md / mt / mi) is read by `retune run` only");
     }
     Ok(b)
 }
