@@ -13,6 +13,7 @@ use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
     walk_centre_stop_at, walk_centre_stop_secs_at, Exit, SecIdx, StopCfg, StopRef, HOW_STOP, MK,
 };
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
@@ -455,6 +456,9 @@ impl WalkMemo {
 /// the depth gate and the impulse-extreme stop as bit patterns). The driver builds it from the cell; two cells with the same class and the same window run the same scan.
 pub type ScanClass = (u32, u32, u32, u64, u64, u64);
 
+/// The most entries of a memo table kept between two groups (`EntryMemo::reset`).
+const MEMO_KEEP: usize = 1 << 16;
+
 /// A rung scan by its full key: the scan class, the first print, the end, the side and the rung multiple (bits).
 type EntryKey = (ScanClass, usize, usize, usize, u64);
 
@@ -464,6 +468,12 @@ type EntryKey = (ScanClass, usize, usize, usize, u64);
 #[derive(Default)]
 pub struct EntryMemo {
     map: FxMap<EntryKey, (Option<Entry>, RungDelta)>,
+    /// scratch of `first_scans`: the multiples not in the memo, where each rung of the ladder reads its answer, the answers of the walked ones, the answers in rung order, the live rungs of the pass
+    miss: Vec<f64>,
+    pend: Vec<(usize, usize)>,
+    res: Vec<(Option<Entry>, RungDelta)>,
+    tmp: Vec<(Option<Entry>, RungDelta)>,
+    live: Vec<usize>,
     /// scans asked for / scans served from the memo
     pub asked: u64,
     pub hits: u64,
@@ -472,6 +482,83 @@ pub struct EntryMemo {
 impl EntryMemo {
     pub fn new() -> EntryMemo {
         EntryMemo::default()
+    }
+
+    /// Empty the memo for the next window / phase / filter setting and keep its table: the allocation and the growth steps of the next group's scans are not paid again (a table above `MEMO_KEEP` entries is dropped so that one
+    /// busy group does not keep its memory for the whole coin job). The counters restart.
+    pub fn reset(&mut self) {
+        if self.map.capacity() > MEMO_KEEP {
+            self.map = FxMap::default();
+        } else {
+            self.map.clear();
+        }
+        self.asked = 0;
+        self.hits = 0;
+    }
+
+    /// The first entries of all the rungs `ds` of one side, scanning from `i` to `i1`, into `out` (rung order): each rung already in the memo is read, the rest are walked together in ONE pass over the seconds (`Scan::first_entries`,
+    /// each distinct multiple once) and stored. The entries and the refusal counters added to `cnt` are those of `scan` rung by rung, bit for bit; `false` (nothing changed) when the arrays do not allow the pass: the caller
+    /// asks `scan` for each rung (`sc.cands` must be `None`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn first_scans(
+        &mut self,
+        class: ScanClass,
+        sc: &Scan,
+        i: usize,
+        i1: usize,
+        sdi: usize,
+        sd: f64,
+        ds: &[f64],
+        cnt: &mut Drops,
+        out: &mut Vec<Option<Entry>>,
+    ) -> bool {
+        self.miss.clear();
+        self.pend.clear();
+        self.tmp.clear();
+        let mut hits = 0u64;
+        for (k, &d) in ds.iter().enumerate() {
+            match self.map.get(&(class, i, i1, sdi, d.to_bits())) {
+                Some(&v) => {
+                    hits += 1;
+                    self.tmp.push(v);
+                }
+                None => {
+                    self.tmp.push((None, RungDelta::default()));
+                    let m = match self.miss.iter().position(|x| x.to_bits() == d.to_bits()) {
+                        Some(m) => {
+                            hits += 1;
+                            m
+                        }
+                        None => {
+                            self.miss.push(d);
+                            self.miss.len() - 1
+                        }
+                    };
+                    self.pend.push((k, m));
+                }
+            }
+        }
+        if !self.miss.is_empty() {
+            if !sc.first_entries(i, i1, sdi, sd, &self.miss, &mut self.res, &mut self.live) {
+                return false;
+            }
+            for (&d, &v) in self.miss.iter().zip(self.res.iter()) {
+                self.map.insert((class, i, i1, sdi, d.to_bits()), v);
+            }
+            for &(k, m) in &self.pend {
+                if let (Some(t), Some(&v)) = (self.tmp.get_mut(k), self.res.get(m)) {
+                    *t = v;
+                }
+            }
+        }
+        self.asked += u64::try_from(ds.len()).unwrap_or(0);
+        self.hits += hits;
+        out.clear();
+        for &(e, dl) in &self.tmp {
+            cnt.add_rung(&dl);
+            out.push(e);
+        }
+        true
     }
 
     /// `sc.next_entry_cnt(i, i1, sdi, sd, d, cnt)` from the memo when this scan was walked before (`sc.cands` must be `None`: the plain scan).
@@ -505,15 +592,176 @@ impl EntryMemo {
 /// `how` of a lot closed by an opposite fill (`wickwalk::position::HOW_NET`).
 pub const HOW_NET: u8 = 21;
 
-/// mfe / mae (bps, running extremes from 0) of a lot over the prints from the arrival of its order to its exit print, as `wickwalk::position` writes them.
-fn excursion(t: &[i64], p: &[f64], lat: i64, ie: usize, sd: f64, ep: f64, kx: usize) -> (f64, f64) {
+/// Prints per block of `RangeMm` (a power of two).
+const MM_SHIFT: u32 = 6;
+const MM_BLK: usize = 1 << MM_SHIFT;
+
+/// The least and the greatest print of a slice, by comparison (the slice must hold no NaN: `RangeMm` serves only such a tape).
+fn min_max(s: &[f64]) -> (f64, f64) {
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    for &x in s {
+        if x < lo {
+            lo = x;
+        }
+        if x > hi {
+            hi = x;
+        }
+    }
+    (lo, hi)
+}
+
+/// Range minimum / maximum of the prints of a window's tape (TK-1125 engine speed-up 3): blocks of 64 prints with their least / greatest print, and a sparse table over the blocks, so that a span costs the two partial blocks at its
+/// ends plus two table reads, not one pass over its prints. A result is one of the prints itself (a selection, no arithmetic), so what a caller derives from it is the value derived from that print. Built once per window
+/// (`TapeWin::mm`, on the first long span) and shared by every cell, phase and filter group of the window.
+pub struct RangeMm {
+    /// `mn[k][i]` = the least print of the blocks `i .. i + 2^k` (level 0: one block)
+    mn: Vec<Vec<f64>>,
+    /// `mx[k][i]` = the greatest print of the same blocks
+    mx: Vec<Vec<f64>>,
+    /// every print is finite: a NaN print is skipped by the comparisons of the plain scan in a way a selection cannot reproduce, so such a tape is not served (the callers scan)
+    finite: bool,
+}
+
+impl RangeMm {
+    pub fn build(p: &[f64]) -> RangeMm {
+        let finite = p.iter().all(|x| x.is_finite());
+        let (mut l0, mut h0) = (
+            Vec::with_capacity(p.len() / MM_BLK + 1),
+            Vec::with_capacity(p.len() / MM_BLK + 1),
+        );
+        for c in p.chunks(MM_BLK) {
+            let (lo, hi) = min_max(c);
+            l0.push(lo);
+            h0.push(hi);
+        }
+        let (mut mn, mut mx) = (vec![l0], vec![h0]);
+        let mut half = 1usize;
+        loop {
+            let (Some(pl), Some(ph)) = (mn.last(), mx.last()) else {
+                break;
+            };
+            // level k holds `blocks - 2^k + 1` entries: the least print of the blocks `i .. i + 2^k`, from the two halves of `2^(k-1)` blocks of the level below
+            if pl.len() <= half {
+                break;
+            }
+            let l: Vec<f64> = pl
+                .iter()
+                .zip(pl.iter().skip(half))
+                .map(|(&a, &b)| if b < a { b } else { a })
+                .collect();
+            let h: Vec<f64> = ph
+                .iter()
+                .zip(ph.iter().skip(half))
+                .map(|(&a, &b)| if b > a { b } else { a })
+                .collect();
+            mn.push(l);
+            mx.push(h);
+            half *= 2;
+        }
+        RangeMm { mn, mx, finite }
+    }
+
+    /// `(least, greatest)` print of `p[lo..=hi]` (`p` is the array the table was built from); `None` when the span is empty or out of range or the tape holds a non-finite print: the caller scans.
+    pub fn query(&self, p: &[f64], lo: usize, hi: usize) -> Option<(f64, f64)> {
+        if !self.finite {
+            return None;
+        }
+        let (bl, bh) = (lo >> MM_SHIFT, hi >> MM_SHIFT);
+        if bh < bl + 2 {
+            return Some(min_max(p.get(lo..=hi)?));
+        }
+        let (hl, hh) = min_max(p.get(lo..(bl + 1) << MM_SHIFT)?);
+        let (tl, th) = min_max(p.get(bh << MM_SHIFT..=hi)?);
+        // the whole blocks bl + 1 ..= bh - 1: two overlapping table reads of 2^k blocks each
+        let (a, b) = (bl + 1, bh - 1);
+        let k = usize::try_from((b - a + 1).ilog2()).ok()?;
+        let c = b + 1 - (1usize << k);
+        let (ml, mh) = (self.mn.get(k)?, self.mx.get(k)?);
+        let (m1, m2) = (*ml.get(a)?, *ml.get(c)?);
+        let (h1, h2) = (*mh.get(a)?, *mh.get(c)?);
+        let mut least = if tl < hl { tl } else { hl };
+        let mut most = if th > hh { th } else { hh };
+        for (l, h) in [(m1, h1), (m2, h2)] {
+            if l < least {
+                least = l;
+            }
+            if h > most {
+                most = h;
+            }
+        }
+        Some((least, most))
+    }
+}
+
+/// `t.partition_point(|&x| x < thr)` for a sorted `t` when `t[from] < thr` is known: the answer is found by doubling steps from `from`, so a lot that asks for the print just after its own reads a cache line or two instead of a
+/// binary search across the whole tape (the same index: the search of a sorted array has one answer).
+pub fn first_from(t: &[i64], from: usize, thr: i64) -> usize {
+    let (mut lo, mut step) = (from, 1usize);
+    let hi = loop {
+        let probe = lo.saturating_add(step);
+        match t.get(probe) {
+            Some(&x) if x < thr => {
+                lo = probe;
+                step = step.saturating_mul(2);
+            }
+            Some(_) => break probe,
+            None => break t.len(),
+        }
+    };
+    lo + 1
+        + t.get(lo + 1..hi)
+            .map_or(0, |s| s.partition_point(|&x| x < thr))
+}
+
+/// The return (bps) of a lot of side `sd` entered at `ep` at the print `pm`, as `wickwalk::position` writes it.
+fn lot_return(sd: f64, pm: f64, ep: f64) -> f64 {
+    sd * (pm - ep) / ep * 1e4
+}
+
+/// mfe / mae (bps, running extremes from 0) of a lot over the prints from the arrival of its order to its exit print, as `wickwalk::position` writes them. With `mm` a span longer than `MM_LONG` prints takes the least and the
+/// greatest print of its prints from the table: `lot_return` is monotone in the print (every step is a rounded monotone map, the price is positive), so its extremes over the span are its values at the span's least and greatest
+/// print, the same bits as the running extremes of the plain pass; a tape the table does not serve, or an entry price that is not positive and finite, is scanned.
+#[allow(clippy::too_many_arguments)]
+fn excursion(
+    t: &[i64],
+    p: &[f64],
+    lat: i64,
+    ie: usize,
+    sd: f64,
+    ep: f64,
+    kx: usize,
+    mm: Option<&OnceCell<RangeMm>>,
+) -> (f64, f64) {
     let (mut mfe, mut mae) = (0.0f64, 0.0f64);
     let Some(&tie) = t.get(ie) else {
         return (mfe, mae);
     };
-    let j0 = t.partition_point(|&x| x < tie + lat);
-    for &pm in p.get(j0..=kx).unwrap_or(&[]) {
-        let r = sd * (pm - ep) / ep * 1e4;
+    let thr = tie + lat;
+    // the order arrives `lat` ms after the entry print: with `lat > 0` the first print at or after it lies after the entry print itself (`t` is sorted)
+    let j0 = if lat > 0 {
+        first_from(t, ie, thr)
+    } else {
+        t.partition_point(|&x| x < thr)
+    };
+    let span = p.get(j0..=kx).unwrap_or(&[]);
+    if let Some(mm) = mm {
+        if span.len() > MM_LONG && ep > 0.0 && ep.is_finite() && sd.is_finite() {
+            let tab = mm.get_or_init(|| RangeMm::build(p));
+            if let Some((lo, hi)) = tab.query(p, j0, kx) {
+                let (a, b) = (lot_return(sd, lo, ep), lot_return(sd, hi, ep));
+                let (top, bot) = if a > b { (a, b) } else { (b, a) };
+                if top > mfe {
+                    mfe = top;
+                }
+                if bot < mae {
+                    mae = bot;
+                }
+                return (mfe, mae);
+            }
+        }
+    }
+    for &pm in span {
+        let r = lot_return(sd, pm, ep);
         if r > mfe {
             mfe = r;
         }
@@ -524,11 +772,25 @@ fn excursion(t: &[i64], p: &[f64], lat: i64, ie: usize, sd: f64, ep: f64, kx: us
     (mfe, mae)
 }
 
+/// A span of at most this many prints is scanned, not read from the table (the table is built only when a longer span is asked for).
+const MM_LONG: usize = 4 * MM_BLK;
+
 /// The one-position accounting of the `onepos` walker (`wickwalk::position::position_walk`) applied to the fills of ONE window (sorted by entry print) that already carry their own exits: while a position is open
 /// (a lot with an exit print at or after this print), a same-side fill adds a lot, and an OPPOSITE fill reduces the position by its oldest open lot, at the opposite fill's own price, both fees maker; the lot leaves at that
 /// print with `how` 21 and the opposite fill is the zero-money pair of that lot. The other lots keep their exits (the exit order of the walker is the same for every lot), so the netting is a pass over the exits, not a new walk.
 /// Windows are not joined, as in the walker.
 pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
+    net_one_position_mm(t, p, lat, fills, None);
+}
+
+/// `net_one_position` with the excursions of the long lots read from the window's range table (`RangeMm`, built from `p` on the first long span and kept in `mm`): every field of every fill is that of `net_one_position` bit for bit.
+pub fn net_one_position_mm(
+    t: &[i64],
+    p: &[f64],
+    lat: i64,
+    fills: &mut [Fill],
+    mm: Option<&OnceCell<RangeMm>>,
+) {
     let mut open: Vec<usize> = Vec::new();
     let mut side = 0.0f64;
     for i in 0..fills.len() {
@@ -551,7 +813,7 @@ pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
             continue;
         };
         let xp = f.p_in;
-        let (mfe, mae) = excursion(t, p, lat, g.ie, g.sd, g.p_in, k);
+        let (mfe, mae) = excursion(t, p, lat, g.ie, g.sd, g.p_in, k, mm);
         if let Some(g) = fills.get_mut(o) {
             g.kx = k;
             g.t_out = tk;
@@ -562,7 +824,7 @@ pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
             g.mae = mae;
             g.shape = Shape::NONE; // the exit is the opposite fill's now, the shape was measured to another one
         }
-        let (mfe, mae) = excursion(t, p, lat, f.ie, f.sd, f.p_in, k);
+        let (mfe, mae) = excursion(t, p, lat, f.ie, f.sd, f.p_in, k, mm);
         if let Some(g) = fills.get_mut(i) {
             g.kx = k;
             g.t_out = tk;
@@ -736,10 +998,22 @@ fn gen_core(
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
     let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
+    let mut firsts: Vec<Option<Entry>> = Vec::new();
     for sdi in 0..2usize {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
+        // the first scans of the rungs of the side from the window start: the ones the memo lacks are walked in one pass (`EntryMemo::first_scans`)
+        let batched = match &mut ents {
+            Some((m, class)) if sc.cands.is_none() => {
+                m.first_scans(*class, sc, i0, i1, sdi, sd, prm.lad, cnt, &mut firsts)
+            }
+            _ => false,
+        };
         for (rung, &d) in prm.lad.iter().enumerate() {
-            let entry = rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt);
+            let entry = if batched {
+                firsts.get(rung).copied().flatten()
+            } else {
+                rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt)
+            };
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
                     tr.push(Seg {

@@ -1,0 +1,41 @@
+# TK-1125 critic: run M pre-registration (PS-1437) — FIX (text only, 6 items; no code change before the run except the planned tables)
+
+Object: branch `t3/tk1125-retune-run-m-grid` @ 04104acf8, Chronicle PS-1437 (= `kb/task/TK-1125/retune/result/run-m/prereg.md`), card TK-1125 «Retune run M». Source grid: `docs/research/reviews/tk1125-critic-2026-12-21-run-kl.md` @ 1c91f5e6a «Run M grid (recommended)». Owner words: «я думаю что надо протитровать сетку лимиток».
+
+- Scope vs owner words: matches. «сетка лимиток» = the ladder (first rung d1, ratio `lr`, rung count `ln`, same-side cap); the grid moves exactly these four. The stop block is outside his words for this run; registering it as a definition only is the minimal version.
+- Speed first: n/a — a read; nothing ran except a local read of run L's `cells-l-scored.tsv` (< 1 s). The grid itself is ≈ 23 s on the speed-2 engine (executor's модель).
+- False positive: n/a — a protocol before a run. Run L context for the reading (measured): 373 ranks 17th of 313 eligible in November but 91st in October and 90th in December; 245 ranks 1st in November.
+- False negative: n/a — no run M result. Run L context: the per-coin cap 6 lowered the book peak in 188 of 245 pairs but cost S_own (median −4.34).
+- Drop basis: 7 conditions, 0 checked as detectors, 4 only label ((b), (c), (h), (d)), 3 reject ((a), (e) by the standing order of L-1049, registered as such; (p) structural). No new drop condition. F4 below adds the WITHOUT-(e) print, as (a) already has.
+
+## Checks asked in the brief
+
+1. **Cell set — PASS.** `cells-m.tsv` sha256 cdd7f25e…a0a69 matches the record. 244 rows, 244 distinct base strings. Grid rows 1–240 = full product: `ls` {0.45, 0.525, 0.6, 0.7, 0.8} × 48, `lk` 1 × 240, `ln` {9, 11, 13, 15} × 60, `lr` {1.1, 1.15, 1.2, 1.25} × 60, cap {0, 8, 12} × 80; every other key identical (one head string, one extras set). Row 0 = centre (cap 10, `lk` 2, `ls` 0.25, `ln` 10); 241/242/243 = run L 183 (`lk` 2, `ls` 0.4, `ln` 10, `lr` 1.2, d1 0.6), 245 (d1 0.675, `ln` 8, `lr` 1.3), run K 2874 (d1 0.525). `eq-old.txt` lists 16 old rows (12 grid cells at `ln` 11, cap none, `ls` 0.45 / 0.6 / 0.7 + centre + 3 refs) → 228 new. The earlier record's «≈ 246» counted 371 / 373 twice; 244 is right.
+2. **Code / byte-equality — PASS by reading.** Engine change = one validation branch in `run.rs` `parse_extras` (`lr` > 0: 1 ≤ `ln` ≤ 16, `lk` < 12); `Extras::ladder()` already built a `Vec` of `ln` rungs for `lr` > 0; grep of `engine.rs`, `scan.rs`, `retune/driver.rs` finds no fixed 12-slot rung storage (rung is `usize`, ladders are `Vec`). `gen` without `--ln-wide` is the old line byte for byte (`axes.rs`); `ladder.rs` width = `max(12, widest rung)`. `git diff ab871483d 04104acf8 -- src` = tests only (confirmed), so the probed binary is the run binary. The 8 of 8 Equiv is the executor's measurement (not rerun here); it is sufficient for the old cells. Not covered: any cell that fills a rung ≥ 12 end to end (F6).
+3. **Look-ahead — PASS.** Rungs are placed from `lbase` of the decision second; a longer ladder adds rungs, no new input. S_own and (e) use the whole-run peak: a selection filter, not a decision input. The stop definition (deepest rung of the ladder at the fill's decision second + `ihs` %) uses only decision-second data.
+4. **Best-of-N (M2) — FIX (F2, F3).** Because M* is the highest S_own among candidates, «gain > Y(M*)» is algebraically the same as «every one-step neighbour of M* has S_own above the reference R» (if an ineligible neighbour tops M*, stricter still). That is a plateau test, a fair replacement of the phase band, but it is not the expected max of N noise draws, and it is easier at an edge (fewer neighbours). The cap axis order is wrong in the text (see F3).
+5. **Month concentration — FIX (F1).** Not in the reading. Run L (measured, `cells-l-scored.tsv`): the lowest block is November in 193 of 313 (a, e)-eligible cells and in 20 of the top 20 by S_own; S ranks cells by November. M4 prints per month for the top 5 only, with no rule.
+
+## Executor's deviations — judged
+
+- **Cap per coin and side in lots, not a book cap: accepted.** It does move the book peak (run L, cap 6 vs none, 245 pairs: peak ratio median 0.905, min 0.585, lower in 188; S median −8.85, S_own median −4.34). A cap on the book's total open notional is NOT tested: report as «not tested», never «a cap does not help».
+- **4.73 kept as a floor: accepted.** Conservative; binds only for R = 373 (own band 2.57); for R = 245 the band 7.51 is larger. M2 is the real best-of-N yardstick.
+- **Stop block as definition only: accepted.** Needs an engine key and its own amendment; top-5 choice fixed in advance.
+- **Tables M1–M5 not coded: accepted with F6** (order made checkable).
+
+## FIX — exact text changes to PS-1437 (an amendment before the run)
+
+- **F1 (month concentration), add after M5:** «**M6 (month concentration):** for M*, 373, 245 and the top 5 by S_own: month % of own peak per calendar month (median phase; December per 30 days) and the cell's rank among the candidates in each month; the count of candidates whose lowest block is November (run L: 193 of 313; top 20 by S_own: 20 of 20); the gain S_own(M*) − S_own(R) split by month. Label «chosen on November» when M* is in the top 5 for November and outside the top 20 in October or December. A label, not a bar.»
+- **F2 (M2 meaning), append to M2:** «Since M* is the highest S_own among candidates, gain > Y(M*) is the same as: every one-step neighbour of M* (eligible or not) has S_own above R's. Y is a plateau test, not the expected maximum of N noise draws. An M* at an edge of any axis prints «M2 on N of 8 neighbours, not bracketed» in the same line.»
+- **F3 (cap order), M2 and M4:** «cap levels are ordered by how much they bind: none – 12 – 8 (one step from none is 12); the edges are none and 8» — replace «cap none / 12» in M4 with «cap none / 8».
+- **F4 ((e) WITHOUT, be water), append to the (e) row and to M1 / M3:** «M1 and M3 are also printed over the cells that pass (a) and (p), with (e) as a label (S_own already scales a book to peak = D0): best S_own with and without (e), and per triple of M3 the `ln` 13 / 15 cells that (e) removes.» Reason: with cap none, `ln` 13 / 15 add deep fills that can only raise the peak, so (e) acts against the object of the run. Run L: the best (e)-failing S_own 62.13 < the best eligible 66.97, so the primary reading may not change; the print shows it.
+- **F5 (trial text), cap paragraph:** replace «registered as an equality control (below), not as a trial» with «registered as an equality control; the 40 cells are counted in the 228 new base strings, and the distinct-book count shows how many collapse onto their cap-none twin». (A coin may hold more same-side lots than `ln` when two windows overlap, so cap 12 can bind at `ln` 11.)
+- **F6 (the data must see the object; order checkable), add to M3 and to «What does NOT change»:** «For every `ln` 13 / 15 cell: lots filled at rungs of index ≥ 11 per phase (from the fills tables); the count of such cells with 0 deep fills is printed before M3. The M1–M6 tables are committed and tested before the engine pass; the run record names that commit and the engine output's time after it.»
+
+Verdict: **FIX** — F1–F6 are text in an amendment to PS-1437 plus the planned Rust tables; the grid, the cells file and the code stand as registered. After F1–F6 the run may go without another critic reading (the changes add prints, none moves a cell or a bar).
+
+## Development
+
+- What works: the grid is exactly the four ladder levers, nested (`ln` 9 ⊂ 11 ⊂ 13 ⊂ 15 at fixed d1, `lr`), so M3's paired differences isolate «the extra deep rungs» cleanly.
+- Next variants: (1) a book-level notional cap (second pass over merged fills), the lever the earlier record meant by «binds on notional»; (2) the stop beyond the deepest rung (registered definition), on M4's top 5; (3) the reading on the check months Feb – Jul, once the tune region stops moving — the only answer to «chosen on November».
+- Outsiders kept alive: dense ladders (`lr` 1.1, S 81.04 at peak 1.55 D0 in run L) via F4's WITHOUT-(e) print; the cap 8 cells, which may lose S_own but steady the monthly spread.
