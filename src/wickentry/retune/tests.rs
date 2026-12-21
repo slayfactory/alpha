@@ -691,6 +691,41 @@ fn shared_group_arrays_equal_own_arrays() {
     );
 }
 
+/// TK-1125 engine speed-up: the arrays of a (window, phase) read from the window's shared tape index are those of the scans, bit for bit, for the four phases of the 250 ms grid and for a phase off it (scanned).
+#[test]
+fn phase_base_from_the_tape_index_equals_the_scans() {
+    use super::driver::phase_base_with;
+    use crate::wickentry::filter::STEP;
+    use crate::wickentry::grid::TapeIndex;
+    let (t, p) = synth_tape();
+    let cells = vec![(
+        0u32,
+        String::new(),
+        parse_base("r2:10:p15:a0.33@1;np=1").unwrap(),
+    )];
+    let plan = plan_cells(&cells).unwrap();
+    for (d, wend) in [WIN1, WIN2] {
+        let i0 = t.partition_point(|&x| x < d);
+        let i1 = t.partition_point(|&x| x <= wend);
+        let tw = TapeWin {
+            t: t.clone(),
+            p: p.clone(),
+            i0,
+            i1,
+            tick: 0.01,
+        };
+        let idx = TapeIndex::build(&tw.t, &tw.p, (d - WARM).div_euclid(STEP) * STEP, LAT);
+        for phase in [0i64, 250, 500, 750, 100] {
+            let a = phase_base_with(&tw, d, wend, phase, &plan, Some(&idx)).unwrap();
+            let b = phase_base_with(&tw, d, wend, phase, &plan, None).unwrap();
+            assert!(
+                a.bits() == b.bits(),
+                "window {d} phase {phase}: the index and the scans differ"
+            );
+        }
+    }
+}
+
 // ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
 
 /// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.

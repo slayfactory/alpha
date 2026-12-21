@@ -23,7 +23,7 @@ use crate::wickentry::engine::{
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
-    Burst, BurstBase, SecArrays, Selector,
+    Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
@@ -359,6 +359,7 @@ fn last_prints(t: &[i64], p: &[f64], w0: i64, ns: usize, first: f64) -> Vec<f64>
     y
 }
 
+#[cfg(test)]
 pub(super) fn phase_base(
     tw: &TapeWin,
     d: i64,
@@ -366,26 +367,79 @@ pub(super) fn phase_base(
     phase: i64,
     plan: &Plan,
 ) -> Option<PhaseBase> {
+    phase_base_with(tw, d, wend, phase, plan, None)
+}
+
+/// `phase_base` with the shared tape index of the window (`grid::TapeIndex`, built once for the four phases): the last-print array and the second arrays at latency 0 and `LAT` are read from its bins instead of a scan of
+/// the prints per phase and array (TK-1125 engine speed-up); the arrays are those of the scans bit for bit (`phase_arrays_ex` of the grid passes reads them the same way). A phase off the bins' grid, or an index of another base,
+/// is scanned.
+pub(super) fn phase_base_with(
+    tw: &TapeWin,
+    d: i64,
+    wend: i64,
+    phase: i64,
+    plan: &Plan,
+    idx: Option<&TapeIndex>,
+) -> Option<PhaseBase> {
     let base = (d - WARM).div_euclid(STEP) * STEP;
     let w0 = base + phase;
     let t_last = *tw.t.last()?;
     let ns = usize::try_from(((t_last - w0).div_euclid(STEP) + 1).max(0)).unwrap_or(0);
     let first = *tw.p.first()?;
-    let y = last_prints(&tw.t, &tw.p, w0, ns, first);
+    let shared = idx.filter(|x| x.base == base).and_then(|x| {
+        TapeIndex::qoff(phase)
+            .filter(|&q| x.covers(q, ns + 1))
+            .map(|q| (x, q))
+    });
+    let y = match shared {
+        Some((x, q)) => x.last_prints(&tw.p, q, ns + 1),
+        None => last_prints(&tw.t, &tw.p, w0, ns, first),
+    };
     let ns1 = y.len();
-    let s0 = second_arrays(&tw.t, &tw.p, w0, 0, ns1);
+    let s0 = match shared {
+        Some((x, q)) => x.seconds0(q, ns1),
+        None => second_arrays(&tw.t, &tw.p, w0, 0, ns1),
+    };
+    let s4 = match shared {
+        Some((x, q)) => x.seconds_lat(q, ns1),
+        None => second_arrays(&tw.t, &tw.p, w0, LAT, ns1),
+    };
     Some(PhaseBase {
         w0,
         lo: grid_left(w0, d, ns1),
         hi: grid_right(w0, wend, ns1),
         r1: move_r1(&s0, ns1),
         bb: burst_base(&s0, ns1),
-        s4: second_arrays(&tw.t, &tw.p, w0, LAT, ns1),
+        s4,
         y,
         first,
         feats: (0..plan.ws.len()).map(|_| OnceCell::new()).collect(),
         sels: (0..plan.sels.len()).map(|_| OnceCell::new()).collect(),
     })
+}
+
+#[cfg(test)]
+impl PhaseBase {
+    /// Every array of the phase as bit patterns (the tests compare two builds of it); the burst base through the features of two window lengths.
+    pub(super) fn bits(&self) -> Vec<u64> {
+        let mut v: Vec<u64> = vec![
+            u64::try_from(self.w0).unwrap_or(0),
+            u64::try_from(self.lo).unwrap_or(0),
+            u64::try_from(self.hi).unwrap_or(0),
+            self.first.to_bits(),
+        ];
+        for a in [&self.y, &self.r1, &self.s4.smin, &self.s4.smax] {
+            v.extend(a.iter().map(|x| x.to_bits()));
+        }
+        v.extend(self.s4.send.iter().map(|&x| u64::try_from(x).unwrap_or(0)));
+        for w in [7usize, 90] {
+            let b = burst_features(&self.bb, &self.y, w);
+            for a in [&b.low, &b.high, &b.r, &b.v] {
+                v.extend(a.iter().map(|x| x.to_bits()));
+            }
+        }
+        v
+    }
 }
 
 /// What one filter setting of a (window, phase) holds beyond the shared arrays.
@@ -1116,9 +1170,13 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             let ex = Extremes::of(&tw.t, &tw.p, ms0, &cl);
             (cl, ex)
         });
+        // the tape index of the window: the bins every phase of the window reads (built once, not once per phase)
+        let t_ix = Instant::now();
+        let tape_ix = TapeIndex::build(&tw.t, &tw.p, (w.d - WARM).div_euclid(STEP) * STEP, LAT);
+        st.tape_arrays += t_ix.elapsed().as_secs_f64();
         for (pi, &ph) in jc.phases.iter().enumerate() {
             let t_a = Instant::now();
-            let Some(pb) = phase_base(&tw, w.d, w.wend, ph, plan) else {
+            let Some(pb) = phase_base_with(&tw, w.d, w.wend, ph, plan, Some(&tape_ix)) else {
                 continue;
             };
             st.tape_arrays += t_a.elapsed().as_secs_f64();
