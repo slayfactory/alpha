@@ -124,6 +124,8 @@ pub struct MacdCfg {
     pub tgt_pct: f64,
     /// the exit order's delay, ms; -1 = the engine's `lat`
     pub lat_ms: i64,
+    /// `md`: the signal's order is sent this many ms after the decision, on top of `lat_ms`; the stop's order keeps `lat_ms` (H-465: «the same break, held longer»); 0 = every stored book
+    pub sig_delay_ms: i64,
     pub slip: u32,
     /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
     pub intrabar: bool,
@@ -150,6 +152,7 @@ impl MacdCfg {
         timer_k: 0,
         tgt_pct: 1.0,
         lat_ms: -1,
+        sig_delay_ms: 0,
         slip: 0,
         intrabar: false,
         second: None,
@@ -413,6 +416,8 @@ impl Scanner {
         {
             self.p_arm = true;
             self.arm_gb = gb;
+            // the second set's colour at the middle, read here because no rule runs on the fill's own bar
+            self.z_fav = self.sd * self.h2.0 > 0.0;
         }
         self.bars += 1;
         let s: i8 = if h > 0.0 {
@@ -516,7 +521,6 @@ impl Scanner {
                 return None;
             }
             if gb <= self.arm_gb {
-                self.z_fav = u > 0.0;
                 return None;
             }
             let fire = if z.zero {
@@ -799,7 +803,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let x0 = walked?;
     let last = t.len().checked_sub(1)?;
     let te = *t.get(ie)?;
-    let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat };
+    let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat } + cfg.sig_delay_ms;
     let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
@@ -935,7 +939,12 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         k_pb,
     };
     let mut shape = shape_of(t, p, &sc, (sd, entry_p, exit.xp, kind), &at);
-    if let (RULE_P, Some((gs, kc))) = (kind, fired) {
+    if kind == RULE_P && fired.is_some() {
+        shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
+        shape.p_nrun = sc.nrun;
+    }
+    // a second set that was not in the position's favour before its break has no favourable run to read: its run labels stay NaN (rule P's bar before the break always is)
+    if let (RULE_P, Some((gs, kc)), true) = (kind, fired, sd * sc.brk.0 > 0.0) {
         // the favourable run after the break, on the same bars (the bars up to the break bar are in the state already; the bars between it and print `kc` repeat the close of print `kc - 1`)
         let mut st = sc.st2.unwrap_or(sc.st);
         let mut lb = Brk::new(sd * sc.brk.0, sd * sc.brk.1, sc.brk_silent);
@@ -956,8 +965,6 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
         shape.brk_bars = f64::from(lb.bars);
         shape.brk_s = f64::from(lb.bars) * f64_from_i64(cfg.bar_ms) / 1000.0;
         shape.brk_silent = f64::from(lb.n_sil);
-        shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
-        shape.p_nrun = sc.nrun;
     }
     Some((exit, shape))
 }
