@@ -2270,3 +2270,78 @@ fn tick_of_without_the_sort_equals_the_sorted_gcd() {
         );
     }
 }
+
+// ---- TK-1125: the signal exits (the MACD exit and its baselines) in the engine ----
+
+#[test]
+fn the_signal_exit_off_is_the_stored_walk_and_on_races_the_take() {
+    use super::engine::{gen, Params};
+    use super::macd::{is_signal_how, MacdCfg, MacdMode, Shape, RULE_G, RULE_R, RULE_T};
+    use super::run::LAD;
+    use super::scan::next_armed;
+    let (mut n_off, mut n_sig, mut n_take, mut n_diff) = (0usize, 0usize, 0usize, 0usize);
+    for seed in 0..8u64 {
+        let d = random_scan_data(700 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = n - 100;
+        let nact = next_armed(&d.act);
+        let sc = scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let prm = |macd: MacdCfg| Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad: &LAD,
+            macd,
+        };
+        let mut off = Vec::new();
+        gen(&sc, i0, i1, &prm(MacdCfg::OFF), &mut Ledger::new(), &mut off);
+        // OFF: every fill's exit is `walk_centre` of its own entry, bit for bit, and no shape is measured
+        for f in &off {
+            let x = walk_centre(sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level, f.target).unwrap();
+            assert_eq!(
+                (f.kx, f.p_out.to_bits(), f.how, f.net.to_bits(), f.mfe.to_bits(), f.mae.to_bits()),
+                (x.kx, x.xp.to_bits(), x.how, x.net.to_bits(), x.mfe.to_bits(), x.mae.to_bits())
+            );
+            assert_eq!(f.shape.kind, Shape::NONE.kind);
+            n_off += 1;
+        }
+        for rule in [RULE_R, RULE_G, RULE_T] {
+            for mode in [MacdMode::Only, MacdMode::OrTake] {
+                for intrabar in [false, true] {
+                    let c = MacdCfg { mode, rule, intrabar, ..MacdCfg::OFF };
+                    let mut on = Vec::new();
+                    gen(&sc, i0, i1, &prm(c), &mut Ledger::new(), &mut on);
+                    assert!(!on.is_empty());
+                    // the first fill is untouched by the exit (the ledger has nothing yet)
+                    assert_eq!((on[0].ie, on[0].p_in.to_bits(), on[0].level.to_bits()), (off[0].ie, off[0].p_in.to_bits(), off[0].level.to_bits()));
+                    for f in &on {
+                        let take = walk_centre(sc.t, sc.p, f.ie, f.p_in, f.sd, sc.tick, sc.lat, sc.gx, sc.w0, f.level, f.target).unwrap();
+                        assert!(f.kx >= f.ie && f.t_out > f.t_in, "the exit is after the fill");
+                        if is_signal_how(f.how) {
+                            n_sig += 1;
+                            // the decision is a bar's end or a print, the order reaches the book `lat` later
+                            assert!(f.t_out >= f.shape.t_sig + LAT && f.shape.t_sig > f.t_in);
+                            if mode == MacdMode::OrTake {
+                                assert!(f.kx < take.kx, "the signal beat the take: {} {}", f.kx, take.kx);
+                            }
+                        } else if mode == MacdMode::OrTake {
+                            // the take came first: it is the stored exit of this entry, bit for bit
+                            n_take += 1;
+                            assert_eq!((f.kx, f.how, f.net.to_bits()), (take.kx, take.how, take.net.to_bits()));
+                        } else {
+                            assert_eq!(f.how, 3, "macd-only without a signal ends with the tape");
+                        }
+                        if f.how != take.how || f.kx != take.kx {
+                            n_diff += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(n_off > 50 && n_sig > 100 && n_take > 20 && n_diff > 100, "{n_off} {n_sig} {n_take} {n_diff}");
+}
