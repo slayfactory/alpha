@@ -76,3 +76,34 @@ R2. Check (b) compares with the record's 6.58 / 6.41 / 7.23 / 5.71, numbers from
 State (not a protocol item): the branch does not contain 45167a829 (it merged 464a911f7); `offstop_run.sh` refuses it until that lands — correct. The gate (227 tests, lint budget 51 > 8 red) was run on the 464a911f7 merge and must be re-run after 45167a829 is in.
 
 Status: FIX N1 – N2 (a further amendment `psec add --prereg` before the run, plus the view / reference change for N1 if the comparisons are kept).
+
+## Re-check 2 after amendment 3 PS-1452 (21.12.2026)
+
+Object: Chronicle PS-1452; branch `t3/tk1125-macd-off-stop-prereg` @ 8200cece0 (`offstop_tables.rs` `pair_plan` / `RefKind`, its tests, `offstop_cells.py` `<cost>-sstar` views, `combos_tables.rs:975-990` read for the `twin_*` / `stop_*` references).
+
+**Verdict: FIX (1 item, the S-part sensitivity row only; N1 and N2 closed, the trial count is right).**
+
+Scope vs owner words: «в процентах, просадке и перехаях речь тут» — the main label is unchanged and keeps all three. «по лин … нет такого объёма», «ake такая же хуйня» — answered by two sensitivity rows; S-coin is fully fixed, S-part is not (N3).
+Speed first: 4 new views are table steps on stored passes; the sensitivity set is one more set of 8 passes (model 13 – 21 min), both filters in one set. No objection.
+
+### N1 — closed
+`combos-tables` (`combos_tables.rs:975-990`) gives a `combo` row `stop_ref` = the `stop` row of the same tail and `twin` = the `combo0` row of the same combo and setting, so the `<cost>-off` view already yields the twin and OFF + same-stop bands; the `<cost>-sstar` view (S* as role `off`, the 4 `combo` rows, nothing else; there `twin` / `stop_ref` find nothing, so `off_*` is the only band) adds S*. `offstop_cells.py` asserts the references exist in each view and that S* and the MACD stops are tails of the grid. `pair_plan` pairs exactly these.
+
+### N2 — closed
+The rule is fixed before the run: qualify on `twin_eq_lo` > 0 on both hosts at c1 and not «same», then the larger weaker-host point E, tie → X 0.1 %, none → no stop; disclosed as best of 2 per C, best of 4. The check month reads the frozen line against S* out of sample, so the in-sample pick is tested there.
+
+### Trial count 1 120 — right
+Per host and cost row: 24 stop rows × (OFF + 4 MACD) = 120, 4 `combo0` × OFF = 4, 4 `combo` × (OFF, twin, OFF + same stop, S*) = 16; 140 × 4 costs × 2 hosts = 1 120; per host 128 off / 384 macd / 16 twin / 16 off_stop / 16 s_star = 560, as the test asserts. It is a count of printed comparisons, not of selections: the selections stay the primary 8 and the add-on best of 4, both disclosed. The 2 sensitivity rows are re-readings, not trials — agreed.
+
+Check (b): `x_calmar` without 2026-10-23 OFF 6.5822 / 6.4083, C2 best 7.2303 / 5.7076 vs the record's 6.58 / 6.41 / 7.23 / 5.71, all within 0.01 (card line 1403). R2 not triggered.
+
+### Sensitivity rows built after the pre-registration — valid for S-coin, not yet for S-part
+Building the lot filter after the pre-registration is valid if the rule leaves no free choice and the code is accepted before any sensitivity number is read: the rule cannot change the main label, and the acceptance check (empty filter = `risk.tsv` / `risk-days.tsv` bit for bit) guards non-interference. S-coin meets this (two coins, every lot, no rewalk).
+
+N3. **S-part has two free choices left.** (a) The participation window is «taken as that task defines the window», and the fill-realism task (`kb/task/TK-1125/fill-realism/` does not exist yet) is running now: the bar's measure can still be chosen after this run's numbers are seen. (b) Participation is measured «per lot of each row's `fills.tsv`»; if the window includes the exit fill, the same lot key gets different participation in a stop row and in its no-stop reference, so the filter would drop a stop row's thin-moment stop exit (a loss) while keeping the lot in the reference — removal conditioned on the exit outcome, biased for the stop. Fix (an amendment before the run): name the window now (e.g. the entry fill window: entry time to the fill of our limit, traded $ of the coin) and decide out-status per lot key (coin, side, rung, entry time), the same for every row of a pair (out if out by the entry window; or, if exits are measured, out in all rows when out in any).
+
+### Recommendations (no fix)
+R3. Acceptance of the filter: besides the empty filter, a one-coin filter (LYNUSDT) must remove exactly the lots of that coin in `fills.tsv`, with the printed net $ equal to their `fills.tsv` sum.
+R4. The add-on rule picks on E only; new highs and M enter only at the check month. Print «add-on picked on E; new highs not used in the pick» beside it, so the owner's «перехаях» is visibly not part of the pick.
+
+Status: FIX N3 (an amendment `psec add --prereg` naming the participation window and the per-key out rule before the run). N1, N2 closed; 1 120 right; S-coin valid as fixed.
