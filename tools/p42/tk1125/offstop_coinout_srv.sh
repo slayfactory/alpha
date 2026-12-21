@@ -17,7 +17,7 @@ echo "bin=$(readlink -f "$BIN") md5=$(md5sum < "$BIN" | cut -c1-8) start=$(date 
 ONLY=$(tail -q -n +2 "$CTX"/2026-10/windows.tsv "$CTX"/2026-11/windows.tsv "$CTX"/2026-12/windows.tsv | cut -f2 | sort -u | grep -v -x -F -f <(echo "$OUTC" | tr ',' '\n') | paste -sd,)
 echo "coin-out set: $(echo "$ONLY" | tr ',' '\n' | grep -c .) coins ($OUTC out; all coins: $(tail -q -n +2 "$CTX"/2026-10/windows.tsv "$CTX"/2026-11/windows.tsv "$CTX"/2026-12/windows.tsv | cut -f2 | sort -u | grep -c .))" | tee -a "$D/run.log"
 for P in $PASSES; do mkdir -p "$D/$P" && cp "$M/$P/cells.tsv" "$M/$P/cellmap.tsv" "$D/$P/" && cp -r "$M/$P/views" "$D/$P/"; done
-cp "$M/views.txt" "$M/macd_pass.sh" "$D/"
+cp "$M/views.txt" "$D/"; cp "${MACD_PASS:-$M/macd_pass.sh}" "$D/macd_pass.sh"   # MACD_PASS: the runner of the tree that knows LOT_DROP_DIR (S-part)
 export MODEL_FIXED=36 MODEL_ROW=0.91
 ONLY_COINS="$ONLY" bash "$D/macd_pass.sh" "$D" "$BIN" $PASSES || { echo "PASSES FAILED rc=$?" | tee -a "$D/run.log"; exit 3; }
 # printed, not a stop: the coin-out fills = the main fills without the coins taken out (column 5 = coin), `ep` (column 4, the window episode ordinal) dropped on both sides.

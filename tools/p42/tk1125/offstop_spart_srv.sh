@@ -25,6 +25,7 @@ ONLY=$(tail -q -n +2 "$CTX"/2026-10/windows.tsv "$CTX"/2026-11/windows.tsv "$CTX
 export MODEL_FIXED=36 MODEL_ROW=0.91
 # 1. the lists
 for P in $PASSES; do
+  [ -s "$LISTS/drop/$P.stats.tsv" ] && { echo "list $P: exists, skipped (resume)" | tee -a "$LOG"; continue; }   # the stats file is written last
   BOOKS=$(tail -n +2 "$NOLYN/$P/cells.tsv" | cut -f1 | awk '{printf "%s%s:c%s", (NR>1?",":""), $1, $1}')
   mkdir -p "$LISTS/fr/$P"
   exec 9>/data/p42-engine.lock; flock 9
@@ -42,7 +43,7 @@ for P in $PASSES; do
   mkdir -p "$ACC/A/$P" "$ACC/B/$P"
   printf 'coin\tsd\trung\tt_in_ms\n' > "$ACC/A/$P.drop.tsv"; mkdir -p "$ACC/A/drop"; cp "$ACC/A/$P.drop.tsv" "$ACC/A/drop/$P.tsv"
   cp "$NOLYN/$P/cells.tsv" "$ACC/A/$P/"
-  ONLY_COINS="$ONLY" LOT_DROP_DIR="$ACC/A/drop" NO_STOP_RULE=1 bash "$NOLYN/macd_pass.sh" "$ACC/A" "$BIN" "$P" >> "$LOG" 2>&1 || { echo "ACCEPT A RUN FAILED $P" | tee -a "$LOG"; exit 3; }
+  ONLY_COINS="$ONLY" LOT_DROP_DIR="$ACC/A/drop" NO_STOP_RULE=1 bash "$HERE/macd_pass.sh" "$ACC/A" "$BIN" "$P" >> "$LOG" 2>&1 || { echo "ACCEPT A RUN FAILED $P" | tee -a "$LOG"; exit 3; }
   OKA=1
   for F in risk.tsv risk-days.tsv marks.tsv fills.tsv; do cmp -s "$ACC/A/$P/out/$F" "$NOLYN/$P/out/$F" || OKA=0; done
   echo "accept A $P (empty filter, LYN-out coins): $([ $OKA = 1 ] && echo 'risk, risk-days, marks, fills equal byte for byte' || echo 'DIFFER')" | tee -a "$LOG"
@@ -52,7 +53,7 @@ for P in $PASSES; do
   mkdir -p "$ACC/B/drop"
   { printf 'coin\tsd\trung\tt_in_ms\n'; awk -F'\t' '$5 == "LYNUSDT" {print $5 "\t" $8 "\t" $9 "\t" $12}' "$MAIN/$P/out/fills.tsv"; } > "$ACC/B/drop/$P.tsv"
   cp "$NOLYN/$P/cells.tsv" "$ACC/B/$P/"
-  LOT_DROP_DIR="$ACC/B/drop" NO_STOP_RULE=1 bash "$NOLYN/macd_pass.sh" "$ACC/B" "$BIN" "$P" >> "$LOG" 2>&1 || { echo "ACCEPT B RUN FAILED $P" | tee -a "$LOG"; exit 3; }
+  LOT_DROP_DIR="$ACC/B/drop" NO_STOP_RULE=1 bash "$HERE/macd_pass.sh" "$ACC/B" "$BIN" "$P" >> "$LOG" 2>&1 || { echo "ACCEPT B RUN FAILED $P" | tee -a "$LOG"; exit 3; }
   OKB=1
   for F in risk.tsv risk-days.tsv marks.tsv; do cmp -s "$ACC/B/$P/out/$F" "$NOLYN/$P/out/$F" || OKB=0; done
   awk -F'\t' 'NR==FNR { if (FNR>1 && $5=="LYNUSDT") {k=$1 "\t" $2; n[k]++; s[k]+=$20} next }
@@ -65,5 +66,5 @@ done
 if [ "$ACC_OK" != 1 ]; then echo "ACCEPTANCE FAILED: S-part не посчитано (PS-1459 § 3), the S-part set is not run" | tee -a "$LOG"; exit 6; fi
 echo "acceptance passed on all 8 passes $(date -u +%FT%TZ)" | tee -a "$LOG"
 # 3. the S-part set
-LOT_DROP_DIR="$LISTS/drop" bash "$HERE/offstop_coinout_srv.sh" "$NOLYN" "$BIN" "$W" LYNUSDT 2>&1 | tee -a "$LOG"
+MACD_PASS="$HERE/macd_pass.sh" LOT_DROP_DIR="$LISTS/drop" bash "$HERE/offstop_coinout_srv.sh" "$NOLYN" "$BIN" "$W" LYNUSDT 2>&1 | tee -a "$LOG"
 echo "spart done $(date -u +%FT%TZ)" | tee -a "$LOG"
