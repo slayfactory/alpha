@@ -135,6 +135,8 @@ pub struct Extras {
     pub sp: bool,
     /// TK-1125 MACD exit (`wickentry::macd`; owner «давай внедрять выход по макди с периодом макди 0.25»): `mx` 0 off / 1 MACD only / 2 MACD or take, `mr` rule R / G / RG, `mf` `ms` `mg` the periods (default 2 / 39 / 15), `mb` bars skipped after the entry bar. Off = the stored exits.
     pub macd: MacdCfg,
+    /// TK-1125 liquidity ban (В-352, `wickentry::coinban`): 0 = off (the stored engines); k = the k-th rule of the ban table (`retune run --coin-ban-file`; 1 P, 2 S1, 3 S2 of the critic): a second of a coin in a banned block (hour or UTC day) is not armed
+    pub cb: u8,
 }
 
 impl Extras {
@@ -157,6 +159,7 @@ impl Extras {
         sg: 0.0,
         sp: true,
         macd: MacdCfg::OFF,
+        cb: 0,
     };
 
     /// Whether the cell cuts seconds by the coin's NATR.
@@ -380,8 +383,13 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ms" => ex.macd.slow = v.parse()?,
             "mg" => ex.macd.sig = v.parse()?,
             "mb" => ex.macd.skip = v.parse()?,
+            "cb" => {
+                ex.cb = v.parse::<u8>().ok().filter(|&x| usize::from(x) <= crate::wickentry::coinban::MAX_RULES).ok_or_else(|| {
+                    anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
+                })?
+            }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, mt, mi, cb"
             ),
         }
     }
@@ -566,6 +574,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
+    }
+    if e.cb != l.cb {
+        s.push_str(&format!(";cb={}", e.cb));
     }
     s
 }
@@ -1643,6 +1654,12 @@ fn run_inner(
 ) -> Result<Vec<CfgMsgs>> {
     let t0 = Instant::now();
     super::tape::extend_last_day_to_month(month.ms1);
+    if let Some(b) = bases.iter().find(|b| b.extras().cb != 0) {
+        bail!(
+            "base {}: the coin-day ban `cb` is read by `retune run` only (this engine would ignore it)",
+            base_name(b)
+        );
+    }
     let coins = read_ctx(ctx_dir, only)?;
     let caps: HashMap<String, f64> = match caps_csv {
         Some(p) => super::io::read_caps(p)?,
