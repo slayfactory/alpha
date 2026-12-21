@@ -60,14 +60,20 @@ fn read_lots(dir: &Path) -> Result<Lots> {
     let mut cl = ctext.lines().filter(|l| !l.starts_with('#'));
     let fh = head_of(&mut fl, &fp)?;
     let ch = head_of(&mut cl, &cp)?;
-    let fk: Vec<usize> = ["cell", "phase", "job", "ep", "coin", "pos", "lot"]
+    let keys = ["cell", "phase", "job", "ep", "coin", "pos", "lot"];
+    let fk: Vec<usize> = keys
         .iter()
         .map(|n| col(&fh, n, &fp))
         .collect::<Result<_>>()?;
-    let ck: Vec<usize> = ["cell", "phase", "job", "ep", "coin", "pos", "lot"]
+    let ck: Vec<usize> = keys
         .iter()
         .map(|n| col(&ch, n, &cp))
         .collect::<Result<_>>()?;
+    let (icell, ijob, icoin) = (
+        col(&fh, "cell", &fp)?,
+        col(&fh, "job", &fp)?,
+        col(&fh, "coin", &fp)?,
+    );
     let inet = col(&fh, "net_usd", &fp)?;
     let (iw, ip) = (col(&ch, "w", &cp)?, col(&ch, "parts", &cp)?);
     let mut out: Lots = BTreeMap::new();
@@ -95,19 +101,27 @@ fn read_lots(dir: &Path) -> Result<Lots> {
                 .map(ToString::to_string)
                 .ok_or_else(|| anyhow!("row {n}: a short row"))
         };
-        let cell: u32 = at(&ff, fk[0])?.parse()?;
+        let cell: u32 = at(&ff, icell)?.parse()?;
         let (k, book) = (cell / ID_STEP, cell % ID_STEP);
-        let job = at(&ff, fk[2])?;
+        let job = at(&ff, ijob)?;
         let month = month_ix(&job).ok_or_else(|| anyhow!("row {n}: block {job:?}"))?;
         out.entry((book, k)).or_default().push(Lot {
             month,
-            coin: at(&ff, fk[4])?,
+            coin: at(&ff, icoin)?,
             net: at(&ff, inet)?.parse()?,
             w: at(&cf, iw)?.parse()?,
             parts: at(&cf, ip)?.parse()?,
         });
     }
     Ok(out)
+}
+
+/// One (book, row) of `cut.tsv`: its coins, the biggest cut first, and the total cut.
+struct CutRow {
+    book: &'static str,
+    label: &'static str,
+    per: Vec<(String, Sum, Sum)>,
+    total: f64,
 }
 
 #[derive(Default, Clone)]
@@ -251,7 +265,7 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
 
     // ---- cut.tsv: per book and row, the coins that lost net $ against the none row (cut = net none - net row)
     let mut cut = String::from("book\trow\tcoin\tlots_none\tlots_row\tfilled_none\tfilled_row\tnet_none\tnet_row\tcut_usd\n");
-    let mut top: Vec<(String, String, Vec<(String, Sum, Sum)>, f64)> = Vec::new();
+    let mut top: Vec<CutRow> = Vec::new();
     for &(cell, book) in &BOOKS {
         let none = row_of(&lots, cell, 0);
         for &(k, label) in ROWS.iter().skip(1) {
@@ -278,7 +292,7 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
             for (coin, a, b) in &per {
                 let d = a.net - b.net;
                 total_cut += d;
-                if d != 0.0 || a.lots != b.lots {
+                if d.abs() > 0.0 || a.lots != b.lots {
                     let _ = writeln!(
                         cut,
                         "{book}\t{label}\t{coin}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -292,7 +306,12 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
                     );
                 }
             }
-            top.push((book.to_string(), label.to_string(), per, total_cut));
+            top.push(CutRow {
+                book,
+                label,
+                per,
+                total: total_cut,
+            });
         }
     }
     fs::write(a.out.join("cut.tsv"), &cut)?;
@@ -332,7 +351,13 @@ pub fn cmd_tables(a: &TablesArgs) -> Result<usize> {
         }
     }
     md.push_str("\n## Top 10 coins by net $ cut against the none row\n\ncut = net $ of the coin without a cap - with it; the total over all coins is the row's cut.\n\n");
-    for (book, label, per, total) in &top {
+    for CutRow {
+        book,
+        label,
+        per,
+        total,
+    } in &top
+    {
         let _ = writeln!(
             md,
             "### {book} / {label}: total cut {} $\n\n| coin | lots none | lots row | filled $ none | filled $ row | net $ none | net $ row | cut $ |\n|---|---|---|---|---|---|---|---|",
