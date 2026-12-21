@@ -1515,6 +1515,7 @@ fn gen_with_the_candidate_scan_gives_the_same_fills() {
                     cap_mode,
                     reentry,
                     lad: &LAD,
+                    macd: super::macd::MacdCfg::OFF,
                 };
                 let (mut la, mut lb) = (Ledger::new(), Ledger::new());
                 let (mut fa, mut fb) = (Vec::new(), Vec::new());
@@ -1719,6 +1720,7 @@ fn the_fill_chain_counters_close_and_change_nothing() {
                     cap_mode,
                     reentry,
                     lad: &LAD,
+                    macd: super::macd::MacdCfg::OFF,
                 };
                 let (mut la, mut lb) = (Ledger::new(), Ledger::new());
                 let (mut fa, mut fb) = (Vec::new(), Vec::new());
@@ -1887,6 +1889,7 @@ fn gen_with_the_walk_memo_gives_the_same_fills_across_passes() {
                             cap_mode: 1,
                             reentry,
                             lad: &LAD,
+                            macd: super::macd::MacdCfg::OFF,
                         };
                         let (mut la, mut lb) = (Ledger::new(), Ledger::new());
                         let (mut fa, mut fb) = (Vec::new(), Vec::new());

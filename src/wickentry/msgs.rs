@@ -921,6 +921,7 @@ mod tests {
             nth: 0,
             share: f64::NAN,
             nsame: 0,
+            shape: crate::wickentry::macd::Shape::NONE,
         }
     }
 
