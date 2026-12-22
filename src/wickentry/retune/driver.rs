@@ -612,8 +612,8 @@ fn arm_build(
             n_arm: 0,
             n_arm_pr: 0,
             first_arm: -1,
+            nact: next_armed(&act),
             act_c: act,
-            nact: Vec::new(),
         });
         return d;
     }
