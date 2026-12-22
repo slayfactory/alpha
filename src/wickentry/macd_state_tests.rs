@@ -1189,3 +1189,103 @@ fn the_average_stop_moved_by_a_fill_is_not_read_as_sent_by_the_next_one() {
     );
     assert_eq!(run(true, 0), plain, "leave at once = rule P");
 }
+
+/// One ladder rung at 100 under the stop from the average (`sr=a;sg=0`): the fill at print 200 (20 010 ms) at `filled_by`, one print 50 ms later at `inside` (before the exit order's arrival, `ml` 100), then a
+/// quickening rise and a flat top.
+fn stop_line_early(
+    filled_by: f64,
+    inside: f64,
+    stop_x: f64,
+    sl: i64,
+) -> (Vec<Fill>, super::tests::ScanData) {
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => filled_by,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        _ => 100.6,
+    });
+    prints.insert(201, (20_060, inside));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: sl,
+        fast: 6,
+        slow: 52,
+        sig: 21,
+        bar_ms: 250,
+        stop: super::walk::StopCfg {
+            x: stop_x,
+            refr: super::walk::StopRef::Average,
+            grace_ms: 0,
+            restart: true,
+        },
+        ..base_cfg()
+    };
+    scene(&prints, &[1.0], cfg)
+}
+
+/// The check before the exit order's arrival reads the one trigger: `100 x (1 - 0.0007)` is under 99.93 by the last bit. The print on the level is the fill's own, which the walk from the latency on never reads.
+#[test]
+fn stop_line_the_early_check_takes_a_print_on_a_level_off_by_the_last_bit() {
+    let (out, d) = stop_line_early(99.93, 99.96, 0.0007, 0);
+    let l = &out[0];
+    assert_eq!(l.p_in, 100.0, "{out:?}");
+    assert_eq!(
+        (l.how, l.t_out - d.w0),
+        (super::walk::HOW_STOP, 20_110),
+        "{l:?}"
+    );
+}
+
+/// A stop sent before the exit order's arrival waits `sl`; the break that fills inside the wait takes the lot.
+#[test]
+fn stop_line_a_break_inside_the_wait_of_an_early_stop_wins() {
+    let (out, d) = stop_line_early(99.95, 98.9, 0.01, 0);
+    assert_eq!(out[0].how, super::walk::HOW_STOP, "{out:?}");
+    let (out, d2) = stop_line_early(99.95, 98.9, 0.01, 20_000);
+    let l = &out[0];
+    assert_eq!(l.how, HOW_MACD, "{l:?}");
+    assert!(l.t_out - d2.w0 < 40_000, "{l:?}");
+    assert_eq!(l.shape.stop_sent - d.w0, 20_060, "{l:?}");
+}
+
+/// Two lots of a ladder under `sl`: the first lot's stop order left (35 010 ms) before the second lot filled (35 060 ms), and its handed hold ends long after: the order sent first counts, the first lot is not
+/// walked again on the two lots' average (it would leave at once, its average in minus).
+#[test]
+fn stop_line_a_stop_order_on_its_way_is_not_taken_back_when_the_signal_wins() {
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => 99.95,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        241..=349 => 100.6,
+        350 => 98.9,
+        _ => 98.5,
+    });
+    prints.insert(351, (35_060, 96.9));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: 10_000,
+        stop: super::walk::StopCfg {
+            x: 0.01,
+            refr: super::walk::StopRef::Fill,
+            grace_ms: 10_000,
+            restart: true,
+        },
+        ..held_cfg()
+    };
+    let (out, d) = scene(&prints, &[1.0, 4.0], cfg);
+    assert_eq!(
+        out.iter().map(|f| f.p_in).collect::<Vec<_>>(),
+        [100.0, 97.0],
+        "{out:?}"
+    );
+    let l = &out[0];
+    let end = l.shape.hs.hand + 20_000;
+    assert!(l.shape.hs.hand > 0, "{l:?}");
+    assert_eq!(l.how, HOW_MACD, "{l:?}");
+    assert_eq!(l.shape.stop_sent - d.w0, 35_010, "{l:?}");
+    assert!(
+        l.t_out >= end + 100 && l.t_out < end + 200,
+        "{} {end}",
+        l.t_out
+    );
+}

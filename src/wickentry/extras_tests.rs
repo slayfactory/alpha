@@ -175,7 +175,7 @@ fn extras_grammar() {
         "r3:0.33:0:1:0;nw=9000",
         "r3:0.33:0:1:0;ln=0",
         "r3:0.33:0:1:0;lk=10;ln=3",
-        "r3:0.33:0:1:0;topn=0",
+        "r3:0.33:0:1:0;topn=-1",
         "r3:0.33:0:1:0;taux=-1",
         "r3:0.33:0:1:0;zz=1",
         "r3:0.33:0:1:0;kg",
@@ -509,7 +509,7 @@ fn the_walk_with_a_stop_closes_at_the_first_print_through_it() {
         };
         cases += 1;
         let j = ie + t[ie..].iter().take_while(|&&v| v < t[ie] + lat).count();
-        let hit = |k: usize| sd * (stop - p[k]) >= 0.0;
+        let hit = |k: usize| super::walk::stop_hit(sd, stop, p[k]);
         if x.how == HOW_STOP {
             stops += 1;
             assert!(hit(x.kx), "ie {ie}: the stop print is not through the stop");
@@ -582,7 +582,7 @@ fn the_stop_is_disarmed_for_the_grace_window_after_the_fill() {
         let grace = i64::try_from(next(4_000)).unwrap_or(0);
         let arm_t = t[ie] + grace;
         let j = ie + t[ie..].iter().take_while(|&&v| v < t[ie] + lat).count();
-        let hit = |k: usize| sd * (stop - p[k]) >= 0.0;
+        let hit = |k: usize| super::walk::stop_hit(sd, stop, p[k]);
         let (Some(x), Some(u), Some(y), Some(z)) = (
             walk_centre_stop_at(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop, arm_t),
             walk_centre_stop(&t, &p, ie, ep, sd, tick, lat, &c, w0, ep, tgt, stop),

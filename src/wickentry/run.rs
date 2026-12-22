@@ -18,7 +18,8 @@ use super::io::{
 };
 use super::keep::Keep;
 use super::macd::{
-    ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
+    ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, BUCKET_MS, RULE_G, RULE_P, RULE_R,
+    RULE_T,
 };
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::riskexit::RrForm;
@@ -410,6 +411,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ml" => ex.macd.lat_ms = v.parse()?,
             "md" => ex.macd.sig_delay_ms = v.parse()?,
             "mt" => ex.macd.slip = v.parse()?,
+            "sl" => ex.macd.stop_lat_ms = v.parse()?,
             "mi" => {
                 ex.macd.intrabar = match v {
                     "0" => false,
@@ -537,6 +539,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "wf" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).0 = v.parse()?,
             "ws" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).1 = v.parse()?,
             "wg" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).2 = v.parse()?,
+            "wo" => ex.blow.wave_off = Some(v.parse()?),
             "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
             "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
@@ -563,6 +566,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ if ex.macd.rr.set(k, v)? => {}
+            _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
                 "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
@@ -577,8 +581,8 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if ex.fp.nw <= SMIN || ex.fp.nw > 7200 {
         bail!("extras nw: more than the warm-up {SMIN} s, at most 7200 s");
     }
-    if ex.topn < 1 {
-        bail!("extras topn: at least 1");
+    if ex.topn < 0 {
+        bail!("extras topn: the top coins of the hour rank, 0 = the rank is not read");
     }
     if ex.nlo > 0.0 && ex.nhi > 0.0 && ex.nlo >= ex.nhi {
         bail!("extras nlo / nhi: the lower bound must be below the upper");
@@ -599,6 +603,16 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     rr.check(ex.ihs, ex.sr == StopRef::Average, ex.sg)?;
     let m = &ex.macd;
+    if !(0..=10_000).contains(&m.stop_lat_ms) {
+        bail!("extras sl: the extra delay of the stop's order, 0 .. 10000 ms");
+    }
+    if m.stop_lat_ms > 0 && ex.ihs == 0.0 && !m.rr.on() {
+        bail!("extras sl: it delays the stop's order, there is no stop (ihs, or rx)");
+    }
+    // the other forms rest a target or move the stop, which the delayed order is not raced against
+    if m.stop_lat_ms > 0 && m.rr.on() && m.rr.form != RrForm::Base {
+        bail!("extras sl: of the risk exits it is built for rx=b alone");
+    }
     if m.rr.on() {
         // the breaks are read from the closed bars of one set; `rx=t` reads none
         let plain = m.kind == ExitKind::Macd
@@ -654,7 +668,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
         bail!("extras bt: the life of the taker order of bs=f");
     }
     if !b.on() && b != BlowCfg::OFF {
-        bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba / bf / wf / ws / wg: they need the blow entry, be > 0");
+        bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba / bf / wf / ws / wg / wo: they need the blow entry, be > 0");
     }
     if let Some((fast, slow, sig)) = b.wave {
         if !life_wave {
@@ -663,6 +677,11 @@ fn parse_extras(s: &str) -> Result<Extras> {
         if fast < 1 || fast >= slow || sig < 1 || slow > 2000 || sig > 2000 {
             bail!("extras wf / ws / wg: 1 <= fast < slow <= 2000, 1 <= signal <= 2000");
         }
+    }
+    if b.wave_off
+        .is_some_and(|o| b.wave.is_none() || !(0..BUCKET_MS).contains(&o))
+    {
+        bail!("extras wo: the offset of the 250-ms bars of the wave, 0 <= wo < 250, with bl=w");
     }
     if b.second > 0.0 && ex.np {
         // the netting of np=1 runs after the whole pass: a second order outlives a first lot netted by an opposite blow, stands as a naked position and its stop counts the closed lot (verifier, TK-1125)
@@ -674,6 +693,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if b.on() && (ex.cb != 0 || ex.nlo > 0.0 || ex.nhi > 0.0) {
         bail!("extras be / cb / nlo / nhi: the blow entry reads the selector alone, the ban and the volatility bounds are not built for it");
     }
+    ex.macd.check_events()?;
     let m = &ex.macd;
     if m.fast < 1 || m.fast >= m.slow || m.sig < 1 || m.slow > 2000 || m.sig > 2000 || m.skip > 1000
     {
@@ -742,7 +762,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
         bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
     }
     if !BAR_MS_ALLOWED.contains(&m.bar_ms) {
-        bail!("extras mw: the MACD bar is 100 or 250 ms");
+        bail!("extras mw: the MACD bar is 100, 125, 250 or 500 ms");
     }
     if !(0..m.bar_ms).contains(&m.off_ms)
         || m.timer_k > 100_000
@@ -867,6 +887,9 @@ fn extras_suffix(e: &Extras) -> String {
                 s.push_str(&format!(";wf={fast};ws={slow};wg={sig}"));
             }
         }
+        if let Some(off) = b.wave_off {
+            s.push_str(&format!(";wo={off}"));
+        }
         match b.with {
             With::Against => {}
             With::Break => s.push_str(";bs=f;bg=x"),
@@ -915,6 +938,9 @@ fn extras_suffix(e: &Extras) -> String {
     if m.bar_ms != lm.bar_ms {
         s.push_str(&format!(";mw={}", m.bar_ms));
     }
+    if m.ev.on() {
+        s.push_str(&m.ev.keys());
+    }
     if m.timer_k != lm.timer_k {
         s.push_str(&format!(";mn={}", m.timer_k));
     }
@@ -929,6 +955,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.slip != lm.slip {
         s.push_str(&format!(";mt={}", m.slip));
+    }
+    if m.stop_lat_ms != lm.stop_lat_ms {
+        s.push_str(&format!(";sl={}", m.stop_lat_ms));
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
@@ -1535,8 +1564,8 @@ pub fn run_phase_ext(
         };
         let base = cfg.base.core();
         let cex = cfg.base.extras();
-        if cex.blow.on() || cex.macd.rr.on() {
-            res.push((ci, blank(6))); // the blow entry and the exits tied to the risk are built in `retune run` only
+        if cex.blow.on() || cex.macd.rr.on() || cex.macd.ev.on() {
+            res.push((ci, blank(6))); // the blow entry, the exits tied to the risk and event bars are built in `retune run` only
             continue;
         }
         let lad_v = cex.ladder();

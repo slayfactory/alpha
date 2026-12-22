@@ -632,3 +632,66 @@ fn a_half_and_the_rest_at_the_moved_stop_are_two_parts_of_the_lot() {
         close(parts[1].net, (88.0 - f.p_in) / f.p_in * 1e4 - MK - TK);
     }
 }
+
+/// `sl` under `rx=b`: the stop's order waits, and a break whose order fills inside the wait takes the lot.
+#[test]
+fn the_stop_delay_lets_a_break_that_fills_first_win() {
+    let s = armed(&[
+        (1950, 98.9),
+        (2060, 98.7),
+        (2110, 98.6),
+        (2200, 98.5),
+        (2600, 98.5),
+    ]);
+    let cfg = |sl| MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: sl,
+        ..macd(RrForm::Base, 0.0)
+    };
+    let (x, _) = s.exit(4, 1.0, cfg(0));
+    assert_eq!((s.when(&x), x.how), (2060, HOW_STOP));
+    let (x, _) = s.exit(4, 1.0, cfg(150));
+    assert_eq!((s.when(&x), x.how), (2110, HOW_RR_MIN));
+    // no break inside the wait: the stop, at the later print
+    let s = Tape::new(&[(1000, 100.0), (1100, 99.0), (1200, 98.9), (1350, 98.5)]);
+    let (x, _) = s.exit(0, 1.0, cfg(150));
+    assert_eq!((s.when(&x), x.how), (1350, HOW_STOP));
+}
+
+/// The stop's level is a product (`0.06 x 0.99` is under 0.0594 by the last bit): under `rx=b` a print exactly on it is a stop.
+#[test]
+fn stop_line_rx_base_takes_a_print_on_a_level_off_by_the_last_bit() {
+    for (sd, entry, level) in [(1.0, 0.06, 0.0594), (-1.0, 0.07, 0.0707)] {
+        let s = Tape::new(&[
+            (1000, entry),
+            (1100, entry),
+            (1200, level),
+            (1300, entry),
+            (2600, entry),
+        ]);
+        let (x, _) = s.exit(0, sd, macd(RrForm::Base, 0.0));
+        assert_eq!((s.when(&x), x.how), (1200, HOW_STOP), "{sd}");
+    }
+}
+
+/// `sl` under `rx=b`: a stop crossed after a break, before the break's order fills, waits `sl` too and loses the race.
+#[test]
+fn stop_line_a_stop_crossed_after_a_break_keeps_its_delay() {
+    let s = armed(&[
+        (1950, 99.5),
+        (2050, 98.9),
+        (2600, 98.9),
+        (3200, 98.5),
+        (4000, 98.5),
+    ]);
+    let cfg = |sl| MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: sl,
+        ..macd(RrForm::Base, 0.0)
+    };
+    // without the delay the two orders fill at one print and the stop's is taken
+    let (x, _) = s.exit(4, 1.0, cfg(0));
+    assert_eq!((s.when(&x), x.how), (2600, HOW_STOP));
+    let (x, _) = s.exit(4, 1.0, cfg(1000));
+    assert_eq!((s.when(&x), x.how), (2600, HOW_RR_MIN));
+}

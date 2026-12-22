@@ -19,7 +19,7 @@
 //! Both forms give a list of fills the engine takes like rungs (`engine::gen_blow`): the same exits, stops and ledger rules as a ladder lot, with its own ledger (separate positions from the ladder).
 
 use super::filter::tick_round;
-use super::macd::{bar_end, bar_of};
+use super::macd::{bar_end, bar_of, BUCKET_MS};
 
 /// The rung number of a blow lot in `Fill::rung` / `fills.tsv`: a ladder rung is below 100 (at most `LN_MAX_GEO`).
 pub const BLOW_RUNG: usize = 100;
@@ -60,6 +60,8 @@ pub struct BlowCfg {
     pub take_ms: i64,
     /// `bl=w`: the MACD periods (`wf`, `ws`, `wg`) of the wave the order lives by; `None` = the clock `life_ms`
     pub wave: Option<(u32, u32, u32)>,
+    /// `wo`: the wave of `bl=w` reads 250-ms bars shifted by this many ms, whatever the exit's bars are (`mo` / `mw` / `ck`); `None` = the exit's time bars
+    pub wave_off: Option<i64>,
     /// `bs` / `bg`: the side and the trigger of the order
     pub with: With,
 }
@@ -90,6 +92,7 @@ impl BlowCfg {
         break_ms: 0,
         take_ms: TAKE_MS,
         wave: None,
+        wave_off: None,
         with: With::Against,
     };
 
@@ -105,6 +108,12 @@ impl BlowCfg {
     #[must_use]
     pub fn on(&self) -> bool {
         self.x > 0.0
+    }
+
+    /// The bars of the order's life, `(off_ms, bar_ms)`, given the exit's `(mo, mw)`.
+    #[must_use]
+    pub fn wave_bars(&self, exit: (i64, i64)) -> (i64, i64) {
+        self.wave_off.map_or(exit, |off| (off, BUCKET_MS))
     }
 }
 
@@ -235,6 +244,31 @@ impl Life<'_, '_> {
     }
 }
 
+// The definition of a blow, one for the engine (`blow_fills`) and the list of blows (`blowlist`): the reference print, the size of the move, the quiet time.
+
+/// The reference print of print `i`: the last one at or before its time - `win_ms`; `None` when the tape does not go back that far. `j` is the caller's cursor, moved forward only.
+pub(crate) fn ref_print(t: &[i64], i: usize, win_ms: i64, j: &mut usize) -> Option<usize> {
+    let edge = t.get(i)?.saturating_sub(win_ms);
+    while t.get(*j + 1).is_some_and(|&x| x <= edge) {
+        *j += 1;
+    }
+    t.get(*j).is_some_and(|&x| x <= edge).then_some(*j)
+}
+
+/// The move from `from` to `price` against side `sd` is smaller than the fraction `x`: no blow.
+pub(crate) fn short_of(sd: f64, price: f64, from: f64, x: f64) -> bool {
+    sd * (price / from - 1.0) > -x
+}
+
+/// A blow at `t` counts when the last one of its coin and side is more than `quiet_ms` back; if it does, it starts the quiet time anew.
+pub(crate) fn take_quiet(last: &mut Option<i64>, t: i64, quiet_ms: i64) -> bool {
+    if last.is_some_and(|l| t.saturating_sub(l) <= quiet_ms) {
+        return false;
+    }
+    *last = Some(t);
+    true
+}
+
 /// The fills of one window's blow orders by side (0 = buy), each in the order of the print, and every order in `log`. `last` is the quiet time of the coin and side and is carried from window to window.
 #[allow(clippy::too_many_arguments)]
 pub fn blow_fills(
@@ -257,20 +291,15 @@ pub fn blow_fills(
             let (Some(&ti), Some(&pi)) = (t.get(i), p.get(i)) else {
                 break;
             };
-            let edge = ti.saturating_sub(cfg.win_ms);
-            while t.get(j + 1).is_some_and(|&x| x <= edge) {
-                j += 1;
-            }
-            let (Some(&tj), Some(&pj)) = (t.get(j), p.get(j)) else {
+            let Some(jr) = ref_print(t, i, cfg.win_ms, &mut j) else {
+                continue;
+            };
+            let Some(&pj) = p.get(jr) else {
                 break;
             };
-            if tj > edge || sd * (pi / pj - 1.0) > -cfg.x {
+            if short_of(sd, pi, pj, cfg.x) || !take_quiet(last, ti, cfg.quiet_ms) {
                 continue;
             }
-            if last.is_some_and(|l| ti.saturating_sub(l) <= cfg.quiet_ms) {
-                continue;
-            }
-            *last = Some(ti);
             if !(ctx.armed)(ti) {
                 continue;
             }
@@ -291,9 +320,9 @@ pub fn blow_fills(
                 parent: usize::MAX,
             };
             let mut o = match cfg.with {
-                With::Against if cfg.bounce > 0.0 => bounce_fill(t, p, tick, i, j, cfg, ctx, o),
-                With::Against => delay_fill(t, p, tick, i, j, cfg, ctx, o),
-                With::Break => break_fill(t, p, tick, i, j, cfg, ctx, o),
+                With::Against if cfg.bounce > 0.0 => bounce_fill(t, p, tick, i, jr, cfg, ctx, o),
+                With::Against => delay_fill(t, p, tick, i, jr, cfg, ctx, o),
+                With::Break => break_fill(t, p, tick, i, jr, cfg, ctx, o),
                 With::Now => take(t, p, cfg, ctx, ti.saturating_add(cfg.flight_ms), o),
             };
             let seen = if o.t_order > 0 {
@@ -301,7 +330,7 @@ pub fn blow_fills(
             } else {
                 t.partition_point(|&x| x <= o.t_gone)
             };
-            o.max1s = max_1s(t, p, j, seen.max(i + 1), sd);
+            o.max1s = max_1s(t, p, jr, seen.max(i + 1), sd);
             // from here the record is the order's: a `bs=f` order is on the other side of the blow
             if cfg.follows() {
                 o.sd = -sd;

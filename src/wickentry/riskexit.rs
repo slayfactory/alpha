@@ -9,9 +9,9 @@ use anyhow::{anyhow, bail, Result};
 
 use super::engine::{excursion, Params};
 use super::filter::tick_round;
-use super::macd::{BarSignals, MacdMemo, Shape, HOW_MACD};
+use super::macd::{BarSignal, BarSignals, MacdMemo, Shape, HOW_MACD, KIND_COLD};
 use super::scan::{sec_of, Scan};
-use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
+use super::walk::{exit_side_ok, stop_edge, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
 /// The resting target filled (maker).
@@ -502,6 +502,8 @@ pub fn walk(
     let last = sc.t.len().min(sc.p.len()).checked_sub(1)?;
     let lv = Levels::new(sd, lot.r, stop);
     let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
+    // the stop's order: `sl` ms later than every other taker of the walk
+    let stf = tf.delayed(prm.macd.stop_lat_ms);
     let bm = sc.fill.map(|f| f.bm);
     let lat_x = if prm.macd.lat_ms >= 0 {
         prm.macd.lat_ms
@@ -514,6 +516,7 @@ pub fn walk(
         RrForm::Target => None,
         _ => BarSignals::new(sc.t, sc.p, ie, sd, &prm.macd, memo),
     };
+    let cold = prm.macd.ev.on() && bars.is_none();
     let mut bar = bars.as_mut().and_then(|b| b.next(sc.t, sc.p));
 
     let mut from = match start {
@@ -550,7 +553,12 @@ pub fn walk(
     }
 
     let taker = |k: usize, how: u8, t_sig: i64| -> End {
-        match taker_fill_at_bm(sc.t, sc.p, k, sd, &tf, bm) {
+        let f = if matches!(how, HOW_STOP | HOW_RR_MOVED) {
+            &stf
+        } else {
+            &tf
+        };
+        match taker_fill_at_bm(sc.t, sc.p, k, sd, f, bm) {
             Some((m, xp)) => End {
                 kx: m,
                 kt: k,
@@ -569,12 +577,32 @@ pub fn walk(
             },
         }
     };
+    // a decision's market order: its fill print, and the exit it gives
+    let signal_at = |b: &BarSignal| {
+        let mut m =
+            sc.t.partition_point(|&x| x < b.t.saturating_add(lat_x))
+                .max(b.kc);
+        while m <= last && !exit_side_ok(bm, m, sd) {
+            m += 1;
+        }
+        m
+    };
+    let signal = |m: usize, how: u8, t_sig: i64| End {
+        kx: m,
+        kt: m,
+        xp: sc.p.get(m).copied().unwrap_or(f64::NAN) - sd * f64::from(prm.macd.slip) * sc.tick,
+        fee: TK,
+        how,
+        t_sig,
+    };
     // the walk of the rest of a part-filled target reads only the decisions after the print it starts at
     let after = start
         .and_then(|j| sc.t.get(j))
         .copied()
         .unwrap_or(since)
         .max(since);
+    // `sl`: the stop's order left and a break decided after it took the lot (`Shape::stop_sent`)
+    let mut stop_sent = 0i64;
     let end = loop {
         let bar_t = bar.map_or(i64::MAX, |b| b.t);
         let move_t = pending.map_or(i64::MAX, |m| m.0);
@@ -600,7 +628,7 @@ pub fn walk(
                     .map_or(f64::INFINITY, |s| sd * lv.at(s.0)),
             );
         }
-        let lo = sd * cur;
+        let lo = stop_edge(sd, cur);
         // prints before the resting order is live only move the stop side and the touches
         let hit = first_hit(sc, from, upto, sd, lo, hi);
         if let Some(j) = thru.filter(|&j| hit.is_none_or(|k| j <= k) && j < upto) {
@@ -651,12 +679,7 @@ pub fn walk(
             };
             // an order already sent is not taken back by a new average
             if let Some(how) = how.filter(|_| b.t > after) {
-                let mut m =
-                    sc.t.partition_point(|&x| x < b.t.saturating_add(lat_x))
-                        .max(b.kc);
-                while m <= last && !exit_side_ok(bm, m, sd) {
-                    m += 1;
-                }
+                let m = signal_at(&b);
                 // a resting order crossed before the market order arrives fills first; so does a stop whose own order fills no later than it (the engine's rule without `rx`), the moved one from the time it is live
                 let reaches = |start: usize, level: f64| {
                     first_hit(
@@ -664,11 +687,11 @@ pub fn walk(
                         start,
                         m.saturating_add(1),
                         sd,
-                        sd * level,
+                        stop_edge(sd, level),
                         f64::INFINITY,
                     )
                     .filter(|&k| {
-                        taker_fill_at_bm(sc.t, sc.p, k, sd, &tf, bm).is_some_and(|f| f.0 <= m)
+                        taker_fill_at_bm(sc.t, sc.p, k, sd, &stf, bm).is_some_and(|f| f.0 <= m)
                     })
                 };
                 let first = reaches(from, cur).map(|k| (k, moved));
@@ -705,16 +728,7 @@ pub fn walk(
                     break taker(k, if was_moved { HOW_RR_MOVED } else { HOW_STOP }, 0);
                 }
                 if m <= last {
-                    let xp = sc.p.get(m).copied().unwrap_or(f64::NAN)
-                        - sd * f64::from(prm.macd.slip) * sc.tick;
-                    break End {
-                        kx: m,
-                        kt: m,
-                        xp,
-                        fee: TK,
-                        how,
-                        t_sig: b.t,
-                    };
+                    break signal(m, how, b.t);
                 }
                 break taker(last + 1, HOW_RR_END, 0);
             }
@@ -724,7 +738,26 @@ pub fn walk(
         let (tk, u) = (*sc.t.get(k)?, sd * *sc.p.get(k)?);
         from = k + 1;
         if u <= lo {
-            break taker(k, if moved { HOW_RR_MOVED } else { HOW_STOP }, 0);
+            let stopped = taker(k, if moved { HOW_RR_MOVED } else { HOW_STOP }, 0);
+            // `sl` (form `b` only, `run.rs`): the stop's order waits, and a break whose market order fills before it wins
+            let mut first = None;
+            if prm.macd.stop_lat_ms > 0 {
+                let filled = stopped.how != HOW_RR_END;
+                let until = sc.t.get(stopped.kx).copied().unwrap_or(i64::MAX);
+                while let Some(b) = bar.filter(|b| b.t.saturating_add(lat_x) <= until) {
+                    let m = signal_at(&b);
+                    if b.broke && b.t > after && m <= last && (!filled || m < stopped.kx) {
+                        let close = sc.p.get(b.kc.wrapping_sub(1)).copied();
+                        let minus = close.is_some_and(|c| sd * (c - lv.avg) < 0.0);
+                        let how = if minus { HOW_RR_MIN } else { HOW_MACD };
+                        first = Some(signal(m, how, b.t));
+                        stop_sent = if tk < b.t { tk } else { 0 };
+                        break;
+                    }
+                    bar = bars.as_mut().and_then(|x| x.next(sc.t, sc.p));
+                }
+            }
+            break first.unwrap_or(stopped);
         }
         if share > 0.0 && part.is_none() && u >= strict(sd, take, sc.tick) && tk >= book_t {
             if share >= 1.0 {
@@ -800,7 +833,14 @@ pub fn walk(
         None,
     );
     let mut sh = Shape::NONE;
+    if prm.macd.ev.on() {
+        sh.ev = memo.event_state();
+        if cold {
+            sh.kind = KIND_COLD;
+        }
+    }
     sh.t_sig = end.t_sig;
+    sh.stop_sent = stop_sent;
     sh.halves = halves;
     let lived = if since <= te {
         ie
