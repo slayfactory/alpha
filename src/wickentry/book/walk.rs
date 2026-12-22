@@ -53,6 +53,8 @@ pub struct Args {
     pub exit_deeper: Option<f64>,
     /// the tape whose last print caps a taking exit (`--cap-tape`); `None` = the walk without it
     pub cap_tape: Option<PathBuf>,
+    /// the headline cap is the second row's: our own side's print (`--cap-own`), for the readers that take one price
+    pub cap_own: bool,
     /// the column `spread_bps`
     pub spread: bool,
     /// stop exits priced again, sold later
@@ -846,7 +848,7 @@ impl Later {
                     books,
                     args.exit_add_ms,
                     args.max_age_ms,
-                    &headline_caps(lots, args),
+                    &headline_caps(lots, books, args),
                 )
             })
             .collect();
@@ -1050,12 +1052,21 @@ fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Vec<Printed> {
     out
 }
 
-/// The headline caps of lots at their exit moments; empty without `--cap-tape`.
-fn headline_caps(lots: &[Lot], args: &Args) -> Vec<Option<f64>> {
+/// The headline caps of lots from their prints: the last print, with `--cap-own` the second row's; empty without `--cap-tape`.
+fn pick_caps(lots: &[Lot], books: &Books, args: &Args, printed: &[Printed]) -> Vec<Option<f64>> {
+    if args.cap_own {
+        own_caps(lots, books, args.exit_add_ms, printed)
+    } else {
+        printed.iter().map(|p| p.last).collect()
+    }
+}
+
+/// `pick_caps` of lots whose prints are not read yet.
+fn headline_caps(lots: &[Lot], books: &Books, args: &Args) -> Vec<Option<f64>> {
     let root = args.cap_tape.as_deref();
     root.map_or_else(Vec::new, |root| {
         let printed = tape_at(lots, args.exit_add_ms, root);
-        printed.iter().map(|p| p.last).collect()
+        pick_caps(lots, books, args, &printed)
     })
 }
 
@@ -1219,7 +1230,7 @@ pub fn run(args: &Args) -> Result<()> {
         .cap_tape
         .as_deref()
         .map_or_else(Vec::new, |root| tape_at(&lots, args.exit_add_ms, root));
-    let caps: Vec<Option<f64>> = printed.iter().map(|p| p.last).collect();
+    let caps = pick_caps(&lots, &books, args, &printed);
     let mut walked = walk_capped(&lots, &books, args.exit_add_ms, args.max_age_ms, &caps);
     // beside the capped walk: the walk as it was, the cap at our own side's print, the first book after the moment
     let beside = match (&args.cap_tape, &args.store) {
@@ -1286,7 +1297,7 @@ pub fn run(args: &Args) -> Result<()> {
             &books,
             args.exit_add_ms,
             args.max_age_ms,
-            &headline_caps(&only, args),
+            &headline_caps(&only, &books, args),
         ))
         .collect();
     if args.later_ms.is_some() {
