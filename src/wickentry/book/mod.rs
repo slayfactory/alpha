@@ -15,6 +15,7 @@ pub mod read;
 #[cfg(test)]
 mod replay;
 pub mod store;
+pub mod taker;
 pub mod tsv;
 pub mod walk;
 
@@ -132,6 +133,9 @@ pub enum BookCmd {
         /// added to the exit time of the file (the engine's `t_out_ms` already holds its 100 ms order delay)
         #[arg(long, default_value_t = 0)]
         exit_add_ms: i64,
+        /// taker: a moment at every fill too (the entry with the blow)
+        #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
+        entry: taker::Entry,
         #[arg(long)]
         out: PathBuf,
     },
@@ -160,6 +164,15 @@ pub enum BookCmd {
         /// a book whose last message is older than this is unknown (a frozen feed)
         #[arg(long, default_value_t = walk::MAX_AGE_MS)]
         max_age_ms: i64,
+        /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
+        #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
+        entry: taker::Entry,
+        /// $ a lot may lose at its stop: every lot is sized to it (stop % and both fees), at most 500 $; adds the column R
+        #[arg(long, requires = "stop_pct")]
+        risk: Option<f64>,
+        /// the stop of the cell, % (with `--risk`)
+        #[arg(long, requires = "risk")]
+        stop_pct: Option<f64>,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -220,8 +233,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             have,
             cells,
             exit_add_ms,
+            entry,
             out,
-        } => moments::run(&fills, &have, &cells, exit_add_ms, &out),
+        } => moments::run(&fills, &have, &cells, exit_add_ms, entry, &out),
         BookCmd::Walk {
             fills,
             books,
@@ -233,6 +247,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             exit_add_ms,
             max_age_ms,
+            entry,
+            risk,
+            stop_pct,
         } => walk::run(&walk::Args {
             fills,
             books,
@@ -241,6 +258,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             exit_add_ms,
             max_age_ms,
+            entry,
+            risk,
+            stop_pct,
         }),
         BookCmd::Read {
             walk,

@@ -5,8 +5,8 @@ use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
-use super::walk::{price, sums, walk, Books, Lot, Status, MAX_AGE_MS};
-use super::{pipeline, store, Answer, Book};
+use super::walk::{price, sums, walk, Books, Lot, Status, Walked, MAX_AGE_MS};
+use super::{pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
 
 fn row(tx: i64, u: i64, pu: i64, snap: bool, bid: bool, price: f64, qty: f64) -> Row {
@@ -578,4 +578,103 @@ fn parquet_hour_dictionary_and_plain_pages() -> anyhow::Result<()> {
         assert!((value(l.qty, l.qty_dp) - want).abs() < 1e-9);
     }
     Ok(())
+}
+
+/// A book of 100 / 101 with the given $ inside every band of both sides.
+fn flat(deep: f64) -> Book {
+    Book {
+        bid: 100.0,
+        ask: 101.0,
+        age: 0,
+        sgap: -1,
+        b: [deep; 14],
+        a: [deep; 14],
+    }
+}
+
+/// One lot of `sd`, filled at 0 and out at 10 (both at 100 by the engine), through the books of the two moments.
+fn both_ends(
+    sd: i8,
+    entry: Option<Book>,
+    exit: Book,
+) -> (Vec<Lot>, Vec<Walked>, Vec<taker::Ends>) {
+    let mut l = lot("1", 10, 30);
+    l.sd = sd;
+    let lots = vec![l];
+    let books: Books = HashMap::from([(
+        "X".to_string(),
+        HashMap::from([(0, entry), (10, Some(exit))]),
+    )]);
+    let mut w = walk(&lots, &books, 0, MAX_AGE_MS);
+    let e = taker::walk_entries(&lots, &books, &mut w, 0, MAX_AGE_MS);
+    (lots, w, e)
+}
+
+#[test]
+fn taker_entry_buys_the_ask_and_sells_the_bid() {
+    // a long of 100 $: in at the ask 101, out at the bid 100, 7 bps of fees
+    let (_, w, e) = both_ends(1, Some(flat(1e9)), flat(1e9));
+    let (w, e) = (w.first().copied(), e.first().copied());
+    let (w, e) = (w.map(|w| (w.status, w.real, w.solo_usd)), e);
+    assert!(matches!(w, Some((Status::Walked, Some(_), Some(_)))));
+    let (out, bps, usd) = w.and_then(|w| w.1).unwrap_or((0.0, 0.0, 0.0));
+    let solo = w.and_then(|w| w.2).unwrap_or(0.0);
+    assert!((out - 100.0).abs() < 1e-6 && (bps + 107.0).abs() < 1e-4);
+    assert!((usd + 1.07).abs() < 1e-6 && (solo - usd).abs() < 1e-9);
+    let e = e.map(|e| {
+        (
+            e.px.unwrap_or(0.0),
+            e.cost_in.unwrap_or(9.0),
+            e.cost_out.unwrap_or(9.0),
+        )
+    });
+    assert!(e.is_some_and(|(px, i, o)| (px - 101.0).abs() < 1e-6
+        && (i - 1.0).abs() < 1e-6
+        && o.abs() < 1e-6));
+    // a short: in at the bid, out at the ask
+    let (_, w, e) = both_ends(-1, Some(flat(1e9)), flat(1e9));
+    assert!(w
+        .first()
+        .and_then(|w| w.real)
+        .is_some_and(|r| (r.1 + 107.0).abs() < 1e-4));
+    assert!(e
+        .first()
+        .is_some_and(|e| e.cost_in.is_some_and(|c| c.abs() < 1e-6)
+            && e.cost_out.is_some_and(|c| (c - 1.0).abs() < 1e-6)));
+}
+
+#[test]
+fn taker_entry_walks_a_thin_book_and_counts_an_unknown_one() {
+    // 101 $ of coins into 50.5 $ of asks: the rest is priced 12 % away
+    let (_, w, e) = both_ends(1, Some(flat(50.5)), flat(1e9));
+    let px = e.first().and_then(|e| e.px).unwrap_or(0.0);
+    let cost = 50.5 * 0.00025 + 50.5 * 0.12;
+    assert!((px - 101.0 * (1.0 + cost / 101.0)).abs() < 1e-9);
+    assert_eq!(w.first().map(|w| w.status), Some(Status::Walked));
+    // no book at the entry only: apart, the model's price kept
+    let (lots, w, e) = both_ends(1, None, flat(1e9));
+    assert_eq!(
+        w.first().map(|w| (w.status, w.real, w.solo_usd)),
+        Some((Status::NoBook, None, None))
+    );
+    assert!(e.first().is_some_and(|e| e.status == Status::NoBook
+        && e.cost_in.is_none()
+        && e.cost_out.is_some()));
+    assert_eq!(
+        sums(&lots, &w).get(&1).map(|s| (s.no_book, s.walked)),
+        Some((1, 0))
+    );
+}
+
+#[test]
+fn the_size_from_the_risk_is_capped_and_scales_the_model() {
+    let mut lots = vec![lot("1", 10, 30)];
+    // 5 $ at a 2 % stop and 7 bps of fees
+    taker::size_from_risk(&mut lots, 5.0, 2.0, taker::Entry::Taker);
+    assert!(lots
+        .first()
+        .is_some_and(|l| (l.notional() - 5.0 / 0.0207).abs() < 1e-9
+            && (l.net_usd - l.net_bps * l.notional() * 1e-4).abs() < 1e-12));
+    taker::size_from_risk(&mut lots, 50.0, 2.0, taker::Entry::Maker);
+    assert!(lots.first().is_some_and(|l| l.notional() == 500.0));
 }

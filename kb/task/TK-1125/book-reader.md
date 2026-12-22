@@ -36,6 +36,12 @@ Only the 15 minutes around the asked moments are kept (whole hours do not fit sr
 - Real price of a book moment is the book of the vendor at that ms: no queue, no own impact on later levels.
 - `book read` without `--orders`: a fill holds the deposit.
 
+## Taker entries and the size from the risk (item 8)
+
+- `book moments --entry taker`: a moment at every fill `t_in_ms` beside the taker exits. `book walk --entry taker`: the entry walks the depth of the side it takes with the lots' size (lots of one position filled at one moment are one order), 3.5 bps at both ends (1.4 on a maker exit, which keeps `p_out`); both sets of moments are answered in one pass over the hours. An unknown book at either end: no real price, the model's kept, counted. Added columns: `entry_status, entry_age, real_in_px` (`real_px` stays the exit), `entry_cost_usd, exit_cost_usd` ($ lost to the book against the engine's prices).
+- `book walk --risk 5 --stop-pct 2`: every lot sized to risk / (stop % + both fees), at most 500 $; the model's $ follow; added column `r` = real $ / risk; the summary prints longs and shorts apart ($, R, R a position). `book read` takes these walks unchanged (R = $ / risk).
+- Without the flags every output is what it was.
+
 ## Gates (22.12, srv 8 cores, 6 threads, others running)
 
 | gate | result |

@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
+use super::taker::{self, Entry};
 use super::{pipeline, tsv, Book, BANDS_PCT, HOUR_MS};
 
 pub const MAX_AGE_MS: i64 = 2000;
@@ -28,6 +29,10 @@ pub struct Args {
     pub cells: Vec<u32>,
     pub exit_add_ms: i64,
     pub max_age_ms: i64,
+    pub entry: Entry,
+    /// $ a lot risks, with the stop that sets its size
+    pub risk: Option<f64>,
+    pub stop_pct: Option<f64>,
 }
 
 /// A lot of `fills.tsv`.
@@ -359,17 +364,24 @@ pub fn sums(lots: &[Lot], walked: &[Walked]) -> BTreeMap<u32, Sum> {
     by
 }
 
-/// The exit moments that no answer file holds, answered through the store.
+/// The moments that no answer file holds (exits; fills too for taker entries), answered through the store in one pass over the hours.
 fn answer_from_store(
     lots: &[Lot],
     exit_add_ms: i64,
+    entry: Entry,
     opts: &pipeline::Opts,
     books: &mut Books,
 ) -> Result<()> {
-    let moments = lots
+    let exits = lots
         .iter()
         .filter(|l| !l.maker_exit())
-        .map(|l| (l.coin.clone(), l.t_out + exit_add_ms))
+        .map(|l| (l.coin.clone(), l.t_out + exit_add_ms));
+    let fills = lots
+        .iter()
+        .filter(|_| entry == Entry::Taker)
+        .map(|l| (l.coin.clone(), l.t_in));
+    let moments = exits
+        .chain(fills)
         .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)));
     let jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
     let done = pipeline::pass(&jobs, opts)?;
@@ -383,22 +395,41 @@ fn answer_from_store(
 }
 
 pub fn run(args: &Args) -> Result<()> {
-    let lots = read_fills(&args.fills, &args.cells)?;
+    let mut lots = read_fills(&args.fills, &args.cells)?;
+    if let Some((risk, stop_pct)) = args.risk.zip(args.stop_pct) {
+        taker::size_from_risk(&mut lots, risk, stop_pct, args.entry);
+    }
     let mut books = read_books(&args.books)?;
     if args.books.is_empty() && args.store.is_none() {
         anyhow::bail!("give --books or --store");
     }
     if let Some(opts) = &args.store {
-        answer_from_store(&lots, args.exit_add_ms, opts, &mut books)?;
+        answer_from_store(&lots, args.exit_add_ms, args.entry, opts, &mut books)?;
     }
-    let walked = walk(&lots, &books, args.exit_add_ms, args.max_age_ms);
+    let mut walked = walk(&lots, &books, args.exit_add_ms, args.max_age_ms);
+    let ends = (args.entry == Entry::Taker).then(|| {
+        taker::walk_entries(
+            &lots,
+            &books,
+            &mut walked,
+            args.exit_add_ms,
+            args.max_age_ms,
+        )
+    });
     let f = std::fs::File::create(&args.out)
         .with_context(|| format!("create {}", args.out.display()))?;
     let mut o = BufWriter::new(f);
-    writeln!(o, "file\tcell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnotional_usd\tstatus\tage\treal_px\treal_net_bps\treal_net_usd\tnet_bps\tnet_usd\tsolo_real_usd\tmfe_bps\tmae_bps")?;
+    let mut head = String::from("file\tcell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnotional_usd\tstatus\tage\treal_px\treal_net_bps\treal_net_usd\tnet_bps\tnet_usd\tsolo_real_usd\tmfe_bps\tmae_bps");
+    if ends.is_some() {
+        head.push_str("\tentry_status\tentry_age\treal_in_px\tentry_cost_usd\texit_cost_usd");
+    }
+    if args.risk.is_some() {
+        head.push_str("\tr");
+    }
+    writeln!(o, "{head}")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
-    for (l, w) in lots.iter().zip(&walked) {
-        writeln!(
+    for (i, (l, w)) in lots.iter().zip(&walked).enumerate() {
+        write!(
             o,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             l.file,
@@ -427,6 +458,21 @@ pub fn run(args: &Args) -> Result<()> {
             l.mfe_bps,
             l.mae_bps
         )?;
+        if let Some(e) = ends.as_ref().and_then(|e| e.get(i)) {
+            write!(
+                o,
+                "\t{}\t{}\t{}\t{}\t{}",
+                e.status.name(),
+                empty(e.age.map(|a| a.to_string())),
+                empty(e.px.map(|v| v.to_string())),
+                empty(e.cost_in.map(|v| v.to_string())),
+                empty(e.cost_out.map(|v| v.to_string())),
+            )?;
+        }
+        if let Some(risk) = args.risk {
+            write!(o, "\t{}", empty(w.real.map(|r| (r.2 / risk).to_string())))?;
+        }
+        writeln!(o)?;
     }
     o.flush()?;
     let distinct: HashSet<(&str, i64)> = lots
@@ -454,6 +500,18 @@ pub fn run(args: &Args) -> Result<()> {
             s.maker,
             s.maker_model
         );
+    }
+    if let Some(e) = &ends {
+        let sum = |f: &dyn Fn(&taker::Ends) -> Option<f64>| e.iter().filter_map(f).sum::<f64>();
+        println!(
+            "taker entries: $ lost to the book at the entry {:.2}, at the exit {:.2}; lots with an unknown book at the entry {}",
+            sum(&|e| e.cost_in),
+            sum(&|e| e.cost_out),
+            e.iter().filter(|e| e.px.is_none()).count()
+        );
+    }
+    if let Some(risk) = args.risk {
+        print!("{}", taker::risk_summary(&lots, &walked, risk));
     }
     Ok(())
 }
