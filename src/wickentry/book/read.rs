@@ -43,6 +43,12 @@ pub struct Args {
     pub draws: usize,
     pub seed: u64,
     pub orders: Option<PathBuf>,
+    /// read the row whose exit stands deeper (the `deep_*` columns of the walk)
+    pub deeper: bool,
+    /// the half-width of the widened band, in standard errors
+    pub wide_se: f64,
+    /// compute that half-width by sup-t over the cells and the two sides instead
+    pub sup_t: bool,
 }
 
 /// One lot of the walk table.
@@ -110,7 +116,12 @@ impl Trade {
     }
 }
 
-pub fn read_walk(path: &Path) -> Result<Vec<Row>> {
+pub fn read_walk(path: &Path, deeper: bool) -> Result<Vec<Row>> {
+    let (real_column, solo_column) = if deeper {
+        ("deep_net_usd", "deep_solo_usd")
+    } else {
+        ("real_net_usd", "solo_real_usd")
+    };
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
@@ -129,8 +140,8 @@ pub fn read_walk(path: &Path) -> Result<Vec<Row>> {
             "notional_usd",
             "status",
             "net_usd",
-            "real_net_usd",
-            "solo_real_usd",
+            real_column,
+            solo_column,
             "mfe_bps",
             "mae_bps",
             "how",
@@ -141,6 +152,10 @@ pub fn read_walk(path: &Path) -> Result<Vec<Row>> {
         let line = line?;
         let [file, cell, phase, job, coin, pos, sd, rung, t_in, p_in, t_out, notional, status, model, real, solo, mfe, mae, how] =
             tsv::fields(&line, &at)?;
+        // the leg that only nets another: no order, no money, not offered to the deposit
+        if status == "zero_leg" {
+            continue;
+        }
         let model: f64 = tsv::parse(model)?;
         let known = status == "walked";
         let or_model = |v: &str| if known { tsv::parse(v) } else { Ok(model) };
@@ -361,19 +376,46 @@ pub fn quantile(sorted: &[f64], pm: usize) -> f64 {
 
 /// (2.5 %, 97.5 %, standard error) of the sum over blocks drawn with replacement.
 pub fn boot(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
+    let mut sums = resample(blocks, draws, seed);
+    sums.sort_by(f64::total_cmp);
+    let se = spread(&sums);
+    (quantile(&sums, 25), quantile(&sums, 975), se)
+}
+
+/// The sum of each draw of blocks with replacement; the same seed and length give the same blocks.
+fn resample(blocks: &[f64], draws: usize, seed: u64) -> Vec<f64> {
     let mut rng = Rng(seed);
-    let mut sums: Vec<f64> = (0..draws)
+    (0..draws)
         .map(|_| {
             (0..blocks.len())
                 .map(|_| blocks.get(rng.below(blocks.len())).copied().unwrap_or(0.0))
                 .sum()
         })
-        .collect();
-    sums.sort_by(f64::total_cmp);
+        .collect()
+}
+
+fn spread(sums: &[f64]) -> f64 {
     let n = float(sums.len());
     let mean = sums.iter().sum::<f64>() / n;
-    let var = sums.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n;
-    (quantile(&sums, 25), quantile(&sums, 975), var.sqrt())
+    (sums.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n).sqrt()
+}
+
+/// Sup-t over rows of blocks: the 97.5 % quantile, over the draws, of the largest `(draw - sum) / standard error` of the rows. A row
+/// without spread is left out.
+pub fn sup_t(rows: &[Vec<f64>], draws: usize, seed: u64) -> f64 {
+    let mut largest = vec![f64::NEG_INFINITY; draws];
+    for blocks in rows {
+        let sums = resample(blocks, draws, seed);
+        let se = spread(&sums);
+        if se > 0.0 {
+            let point: f64 = blocks.iter().sum();
+            for (m, s) in largest.iter_mut().zip(&sums) {
+                *m = m.max((s - point) / se);
+            }
+        }
+    }
+    largest.sort_by(f64::total_cmp);
+    quantile(&largest, 975)
 }
 
 type Key = (i64, String);
@@ -461,9 +503,6 @@ pub fn ratio_usd(trades: &[&Trade]) -> f64 {
     mean(&win) / -mean(&loss)
 }
 
-/// The half-width of the widened band, in standard errors (sup-t over the scan's cells).
-const WIDE_SE: f64 = 2.93;
-
 fn ascending(v: impl Iterator<Item = f64>) -> Vec<f64> {
     let mut v: Vec<f64> = v.filter(|v| v.is_finite()).collect();
     v.sort_by(f64::total_cmp);
@@ -545,6 +584,8 @@ struct Tables {
     unmatched: String,
     hold: String,
     worst: String,
+    /// the widened factors computed by sup-t
+    factors: String,
 }
 
 impl Tables {
@@ -558,6 +599,7 @@ impl Tables {
             wayback: head("twin\ttrades_beyond_5pct\tnot_in_twin\tusd\ttwin_usd\tway_back_usd\tshare_of_cell_pct\tshare_of_diff_pct\tbeyond_but_twin_not_stopped"),
             unmatched: head("twin\tcoin\tphase\tt_in_utc\tmae_pct\tusd"),
             hold: head("result\ttrades\thold_mean_s\thold_median_s\thold_p95_s\thold_longest_s"),
+            factors: String::new(),
             worst: head("coin\tphase\tt_in_utc\tmae_pct\thold_s\tusd\tpct"),
         }
     }
@@ -605,6 +647,8 @@ struct Ctx<'a> {
     grids: f64,
     draws: usize,
     seed: u64,
+    /// the half-width of the widened band, standard errors
+    wide: f64,
 }
 
 impl Ctx<'_> {
@@ -625,7 +669,7 @@ impl Ctx<'_> {
                 let sum = d.iter().sum::<f64>();
                 (
                     format!("{name}\t{sum}\t{lo}\t{hi}\t{}", 2.8 * se),
-                    format!("{}\t{}", sum - WIDE_SE * se, sum + WIDE_SE * se),
+                    format!("{}\t{}", sum - self.wide * se, sum + self.wide * se),
                 )
             },
         );
@@ -656,8 +700,8 @@ impl Ctx<'_> {
             float(six.len()) / g,
             six.iter().map(|t| t.real).sum::<f64>() / g,
             ratio_usd(t),
-            self.usd(t) - WIDE_SE * se,
-            self.usd(t) + WIDE_SE * se,
+            self.usd(t) - self.wide * se,
+            self.usd(t) + self.wide * se,
         );
     }
 
@@ -865,15 +909,26 @@ fn tables(
     let exits = twin_exits(rows);
     let list = block_list(&positions, args.block);
     let mut out = Tables::new();
+    let mut factors = String::new();
     for (grid_name, grids) in grid_sets(&phases) {
-        let ctx = Ctx {
+        let mut ctx = Ctx {
             list: &list,
             block: args.block,
             grids: float(grids.len()),
             draws: args.draws,
             seed: args.seed,
+            wide: args.wide_se,
         };
         for (set, t) in &sets {
+            if args.sup_t {
+                let rows: Vec<Vec<f64>> = specs
+                    .iter()
+                    .flat_map(|spec| [1, -1].map(|sd| of(t, spec.cell, sd, &grids)))
+                    .map(|v| per_block(&v, &list, args.block, ctx.grids))
+                    .collect();
+                ctx.wide = sup_t(&rows, args.draws, args.seed);
+                let _ = writeln!(factors, "{grid_name} {set}: {:.3} SE", ctx.wide);
+            }
             for spec in specs {
                 for (side, sd) in SIDES {
                     let mine = of(t, spec.cell, sd, &grids);
@@ -903,6 +958,7 @@ fn tables(
             }
         }
     }
+    out.factors = factors;
     Ok(out)
 }
 
@@ -928,7 +984,7 @@ fn markdown(tsv: &str) -> String {
 pub fn run(args: &Args) -> Result<()> {
     let mut rows = Vec::new();
     for p in &args.walk {
-        rows.extend(read_walk(p)?);
+        rows.extend(read_walk(p, args.deeper)?);
     }
     let specs = match &args.cells {
         Some(p) => read_cells(p)?,
@@ -958,6 +1014,10 @@ pub fn run(args: &Args) -> Result<()> {
         "# Book reading\n\n$ = the sum of the grids read / their number. Exit price: the real book, the model price for maker exits and unknown books (counted). Blocks: {:?}, {} draws, seed {}. One 500 $ deposit: {held}. % is of the trade's money. Seconds in minus are not computed: the table of trades has no price path.\n",
         args.block, args.draws, args.seed,
     );
+    if !out.factors.is_empty() {
+        let _ = write!(md, "\n## Widened band, sup-t\n\n{}", out.factors);
+        print!("{}", out.factors);
+    }
     let write = |name: &str, text: &str| {
         let p = args.out.join(name);
         std::fs::write(&p, text).with_context(|| format!("write {}", p.display()))

@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
-use super::fetch::url;
+use super::fetch::{self, url};
 use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
 use super::walk::{price, sums, walk, Books, Lot, Status, Walked, MAX_AGE_MS};
-use super::{pipeline, store, taker, Answer, Book};
+use super::{moments, pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
 
 fn row(tx: i64, u: i64, pu: i64, snap: bool, bid: bool, price: f64, qty: f64) -> Row {
@@ -144,6 +144,8 @@ fn lot(lot: &str, t_out: i64, how: u8) -> Lot {
         mfe_bps: 10.0,
         mae_bps: -10.0,
         size_usd: None,
+        taker_netted: false,
+        planned: None,
     }
 }
 
@@ -664,15 +666,117 @@ fn taker_entry_walks_a_thin_book_and_counts_an_unknown_one() {
 
 #[test]
 fn the_size_from_the_risk_is_capped_and_scales_the_model() {
-    let mut lots = vec![lot("1", 10, 30)];
+    // a lot of 500 $ (a net of 0 reads as a full lot), a part fill of 100 $
+    let mut full = lot("1", 10, 30);
+    full.size_usd = Some(500.0);
+    let mut lots = vec![full, lot("2", 10, 30)];
     // 5 $ at a 2 % stop and 7 bps of fees
-    taker::size_from_risk(&mut lots, 5.0, 2.0, taker::Entry::Taker);
+    taker::size_from_risk(&mut lots, 5.0, |_| Some(2.0), taker::Entry::Taker).ok();
+    let size = 5.0 / 0.0207;
+    let got: Vec<(f64, f64)> = lots
+        .iter()
+        .map(|l| (l.notional(), l.planned.unwrap_or(0.0)))
+        .collect();
+    let want = [(size, 5.0), (100.0, 100.0 * 0.0207)];
+    assert!(got
+        .iter()
+        .zip(want)
+        .all(|(g, w)| (g.0 - w.0).abs() < 1e-9 && (g.1 - w.1).abs() < 1e-9));
+    assert!(lots
+        .iter()
+        .all(|l| (l.net_usd - l.net_bps * l.notional() * 1e-4).abs() < 1e-12));
+    // the 500 $ limit cuts the size of a 0.5 % stop: the planned loss is 2.85 $
+    let mut capped = lot("3", 10, 30);
+    capped.size_usd = Some(500.0);
+    let mut lots = vec![capped];
+    taker::size_from_risk(&mut lots, 5.0, |_| Some(0.5), taker::Entry::Taker).ok();
     assert!(lots
         .first()
-        .is_some_and(|l| (l.notional() - 5.0 / 0.0207).abs() < 1e-9
-            && (l.net_usd - l.net_bps * l.notional() * 1e-4).abs() < 1e-12));
-    taker::size_from_risk(&mut lots, 50.0, 2.0, taker::Entry::Maker);
-    assert!(lots.first().is_some_and(|l| l.notional() == 500.0));
+        .and_then(|l| l.planned)
+        .is_some_and(|p| (p - 2.85).abs() < 1e-9));
+    assert!(taker::size_from_risk(&mut lots, 5.0, |_| None, taker::Entry::Maker).is_err());
+}
+
+#[test]
+fn a_netted_pair_pays_two_taker_fees_and_one_depth_at_each_end() {
+    // a long filled at 0 and closed at 10 by the opposite fill, whose own leg is filled and gone at 10
+    let mut long = lot("1", 10, 21);
+    long.t_in = 0;
+    let mut leg = lot("2", 10, 21);
+    leg.t_in = 10;
+    leg.sd = -1;
+    let mut lots = vec![long, leg];
+    taker::mark_netted(&mut lots);
+    let books: Books = HashMap::from([(
+        "X".to_string(),
+        HashMap::from([(0, Some(flat(1e9))), (10, Some(flat(1e9)))]),
+    )]);
+    let mut w = walk(&lots, &books, 0, MAX_AGE_MS);
+    let e = taker::walk_entries(&lots, &books, &mut w, 0, MAX_AGE_MS);
+    let got: Vec<(Status, f64)> = w
+        .iter()
+        .map(|w| (w.status, w.real.map_or(f64::NAN, |r| r.1)))
+        .collect();
+    // in at the ask, out at the bid, 7 bps; the leg is nothing
+    assert!(matches!(got.first(), Some((Status::Walked, b)) if (b + 107.0).abs() < 1e-4));
+    assert!(matches!(got.get(1), Some((Status::ZeroLeg, b)) if b.abs() < 1e-12));
+    assert!(e
+        .get(1)
+        .is_some_and(|e| e.status == Status::ZeroLeg && e.px.is_none()));
+    assert_eq!(moments::need(&lots, 0, taker::Entry::Taker).len(), 2);
+}
+
+#[test]
+fn the_deeper_exit_and_the_key() {
+    let lots = vec![lot("1", 10, 30)];
+    // 100 $ of coins into bands of 100 $: nothing ahead stays in the first band, 500 $ ahead is beyond the last
+    let books: Books = HashMap::from([("X".to_string(), HashMap::from([(10, Some(flat(100.0)))]))]);
+    let w = walk(&lots, &books, 0, MAX_AGE_MS);
+    let d = walk::deeper(&lots, &books, &w, 500.0, 0);
+    let normal = w.first().and_then(|w| w.real).map_or(0.0, |r| r.0);
+    assert!((normal - 100.0 * (1.0 - 0.00025)).abs() < 1e-9);
+    assert!(d
+        .first()
+        .and_then(|d| *d)
+        .is_some_and(|d| (d.0 - 88.0).abs() < 1e-9
+            && d.2 < w.first().and_then(|w| w.real).map_or(0.0, |r| r.2)));
+    let from = reqwest::Url::parse("https://api.example.com/v1/x").ok();
+    let carries = |to: &str| {
+        from.as_ref()
+            .zip(reqwest::Url::parse(to).ok().as_ref())
+            .is_some_and(|(f, t)| fetch::carries_key(f, t))
+    };
+    assert!(carries("https://api.example.com/other"));
+    assert!(!carries("https://files.example.com/other"));
+    assert!(!carries("http://api.example.com/other"));
+    assert!(!carries("https://api.example.com:8443/other"));
+    // a value that is not text is never shown
+    #[cfg(unix)]
+    let bad = {
+        use std::os::unix::ffi::OsStringExt;
+        std::ffi::OsString::from_vec(vec![b's', 0xff, b'x'])
+    };
+    #[cfg(windows)]
+    let bad = {
+        use std::os::windows::ffi::OsStringExt;
+        std::ffi::OsString::from_wide(&[u16::from(b's'), 0xD800, u16::from(b'x')])
+    };
+    let said = fetch::key_from(Some(bad)).map_or_else(|e| format!("{e:#}"), |_| String::new());
+    assert_eq!(said, "CRYPTOHFTDATA_API_KEY is not set or not text");
+}
+
+#[test]
+fn sup_t_of_one_row_is_its_own_quantile_and_grows_with_rows() {
+    let rows: Vec<Vec<f64>> = (0..8)
+        .map(|k| {
+            (0..40)
+                .map(|i| f64::from((i * (k + 3)) % 11) - 5.0)
+                .collect()
+        })
+        .collect();
+    let one = read::sup_t(rows.get(..1).unwrap_or(&[]), 2000, 1);
+    let all = read::sup_t(&rows, 2000, 1);
+    assert!(one > 1.5 && one < 2.5 && all > one);
 }
 
 #[test]

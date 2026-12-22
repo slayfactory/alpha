@@ -168,11 +168,17 @@ pub enum BookCmd {
         #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
         entry: taker::Entry,
         /// $ a lot may lose at its stop: every lot is sized to it (stop % and both fees), at most 500 $; adds the column R
-        #[arg(long, requires = "stop_pct")]
+        #[arg(long)]
         risk: Option<f64>,
-        /// the stop of the cell, % (with `--risk`)
+        /// the stop of all the cells, % (with `--risk`)
         #[arg(long, requires = "risk")]
         stop_pct: Option<f64>,
+        /// the stop of each cell, from the columns `cell` and `stop_pct` of this table (with `--risk`)
+        #[arg(long, requires = "risk")]
+        stops: Option<PathBuf>,
+        /// beside the normal exit, one that stands this many $ deeper in the book: columns deep_*
+        #[arg(long)]
+        exit_deeper: Option<f64>,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -198,6 +204,15 @@ pub enum BookCmd {
         /// `blow-orders.tsv`: the one order holds the deposit from the moment it is sent (without it a fill holds the deposit)
         #[arg(long)]
         orders: Option<PathBuf>,
+        /// read the `deep_*` columns of the walk (`--exit-deeper`) instead of the normal exit
+        #[arg(long)]
+        deeper: bool,
+        /// the widened band is the point ± this many standard errors
+        #[arg(long, default_value_t = 2.93)]
+        wide_se: f64,
+        /// compute that factor by sup-t over the cells given (longs and shorts apart) for each grid set and set
+        #[arg(long, conflicts_with = "wide_se")]
+        sup_t: bool,
     },
 }
 
@@ -250,6 +265,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             entry,
             risk,
             stop_pct,
+            stops,
+            exit_deeper,
         } => walk::run(&walk::Args {
             fills,
             books,
@@ -261,6 +278,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             entry,
             risk,
             stop_pct,
+            stops,
+            exit_deeper,
         }),
         BookCmd::Read {
             walk,
@@ -271,6 +290,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             orders,
+            deeper,
+            wide_se,
+            sup_t,
         } => read::run(&read::Args {
             walk,
             out,
@@ -280,6 +302,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             orders,
+            deeper,
+            wide_se,
+            sup_t,
         }),
     }
 }

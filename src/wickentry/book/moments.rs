@@ -7,14 +7,15 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use super::taker::Entry;
+use super::taker::{self, Entry};
 use super::walk::{read_fills, Lot};
 use super::{tsv, HOUR_MS};
 
 pub fn need(lots: &[Lot], exit_add_ms: i64, entry: Entry) -> BTreeSet<(String, i64)> {
     let mut first: BTreeMap<_, i64> = BTreeMap::new();
     let mut out = BTreeSet::new();
-    for l in lots {
+    // the leg that only nets has no order of its own
+    for l in lots.iter().filter(|l| !l.zero_leg()) {
         let key = (l.file, l.cell, &l.phase, &l.job, &l.coin, &l.pos, l.sd);
         let t = first.entry(key).or_insert(l.t_in);
         *t = (*t).min(l.t_in);
@@ -52,7 +53,11 @@ pub fn run(
     entry: Entry,
     out: &Path,
 ) -> Result<()> {
-    let need = need(&read_fills(fills, cells)?, exit_add_ms, entry);
+    let mut lots = read_fills(fills, cells)?;
+    if entry == Entry::Taker {
+        taker::mark_netted(&mut lots);
+    }
+    let need = need(&lots, exit_add_ms, entry);
     let have = answered(have)?;
     let f = std::fs::File::create(out).with_context(|| format!("create {}", out.display()))?;
     let mut o = BufWriter::new(f);

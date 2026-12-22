@@ -1,6 +1,7 @@
 //! Taker entries (the entry with the blow): the entry walks the real depth of the side it takes, as the exit does, fee 3.5 bps at both ends;
 //! and the size from the risk for a cell with a stop. Both are off unless asked: the walk's table is then what it was.
 
+use anyhow::{Context, Result};
 use clap::ValueEnum;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -29,14 +30,30 @@ impl Entry {
     }
 }
 
-/// Scales every lot to `risk` $ lost at a stop of `stop_pct` % with both fees, at most 500 $; the model's $ follow the size.
-pub fn size_from_risk(lots: &mut [Lot], risk: f64, stop_pct: f64, entry: Entry) {
-    let lost = stop_pct / 100.0 + (entry.fee_bps() + TAKER_BPS) * 1e-4;
-    let size = (risk / lost).min(DEPOSIT_USD);
+/// With taker entries a lot closed by an opposite fill left at market: its closing order walks the book.
+pub fn mark_netted(lots: &mut [Lot]) {
+    for l in lots.iter_mut().filter(|l| l.how == 21) {
+        l.taker_netted = true;
+    }
+}
+
+/// Sizes every lot to `risk` $ lost at the stop of its cell with both fees, at most 500 $ and never more than was filled; the model's $
+/// follow the size. The planned loss is that of the size used.
+pub fn size_from_risk(
+    lots: &mut [Lot],
+    risk: f64,
+    stop_of: impl Fn(u32) -> Option<f64>,
+    entry: Entry,
+) -> Result<()> {
     for l in lots {
+        let stop = stop_of(l.cell).with_context(|| format!("no stop for cell {}", l.cell))?;
+        let lost = stop / 100.0 + (entry.fee_bps() + TAKER_BPS) * 1e-4;
+        let size = (risk / lost).min(DEPOSIT_USD).min(l.notional());
         l.size_usd = Some(size);
         l.net_usd = l.net_bps * size * 1e-4;
+        l.planned = Some(size * lost);
     }
+    Ok(())
 }
 
 /// The entry end of one lot, and what the book took at each end.
@@ -55,7 +72,7 @@ fn at<'a>(
     coin: &str,
     t: i64,
     max_age_ms: i64,
-) -> Result<&'a Book, (Status, Option<i64>)> {
+) -> std::result::Result<&'a Book, (Status, Option<i64>)> {
     match books.get(coin).and_then(|m| m.get(&t)) {
         None => Err((Status::NoAnswer, None)),
         Some(None) => Err((Status::NoBook, None)),
@@ -86,12 +103,21 @@ pub fn walk_entries(
         )
     };
     let mut coins: BTreeMap<_, f64> = BTreeMap::new();
-    for l in lots {
+    for l in lots.iter().filter(|l| !l.zero_leg()) {
         *coins.entry(order(l)).or_insert(0.0) += l.notional() / l.p_in;
     }
     lots.iter()
         .zip(walked)
         .map(|(l, w)| {
+            if l.zero_leg() {
+                return Ends {
+                    status: Status::ZeroLeg,
+                    age: None,
+                    px: None,
+                    cost_in: Some(0.0),
+                    cost_out: Some(0.0),
+                };
+            }
             let sd = f64::from(l.sd);
             let entry = at(books, &l.coin, l.t_in, max_age_ms);
             // a long buys from the asks to get in: the side an exit of a short takes
@@ -149,24 +175,25 @@ pub fn walk_entries(
         .collect()
 }
 
-/// A cell under the size from the risk: longs and shorts apart, $ (the model's where the book is unknown) and R of the positions.
-pub fn risk_summary(lots: &[Lot], walked: &[Walked], risk: f64) -> String {
-    let mut by: BTreeMap<(u32, i8), (f64, BTreeSet<_>)> = BTreeMap::new();
-    for (l, w) in lots.iter().zip(walked) {
-        let (usd, positions) = by.entry((l.cell, -l.sd)).or_default();
-        *usd += w.real.map_or(l.net_usd, |r| r.2);
+/// Cells under the size from the risk: longs and shorts apart, $ (the model's where the book is unknown) and R = $ / the planned loss.
+pub fn risk_summary(lots: &[Lot], walked: &[Walked]) -> String {
+    let mut by: BTreeMap<(u32, bool), (f64, f64, BTreeSet<_>)> = BTreeMap::new();
+    for (l, w) in lots.iter().zip(walked).filter(|(l, _)| !l.zero_leg()) {
+        let (usd, r, positions) = by.entry((l.cell, l.sd < 0)).or_default();
+        let real = w.real.map_or(l.net_usd, |r| r.2);
+        *usd += real;
+        *r += l.planned.map_or(0.0, |p| real / p);
         positions.insert((l.file, &l.phase, &l.job, &l.coin, &l.pos));
     }
     let mut out = String::new();
-    for ((cell, side), (usd, positions)) in by {
+    for ((cell, short), (usd, r, positions)) in by {
         let n = f64::from(u32::try_from(positions.len()).unwrap_or(u32::MAX));
         let _ = writeln!(
             out,
-            "cell {cell} {}: positions {} | {usd:.2} $ | {:.2} R | {:.3} R a position",
-            if side < 0 { "long" } else { "short" },
+            "cell {cell} {}: positions {} | {usd:.2} $ | {r:.2} R | {:.3} R a position",
+            if short { "short" } else { "long" },
             positions.len(),
-            usd / risk,
-            usd / risk / n
+            r / n
         );
     }
     out

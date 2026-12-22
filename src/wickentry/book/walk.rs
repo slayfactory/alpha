@@ -30,9 +30,12 @@ pub struct Args {
     pub exit_add_ms: i64,
     pub max_age_ms: i64,
     pub entry: Entry,
-    /// $ a lot risks, with the stop that sets its size
+    /// $ a lot risks, with the stop that sets its size: one for all cells, or a table of them
     pub risk: Option<f64>,
     pub stop_pct: Option<f64>,
+    pub stops: Option<PathBuf>,
+    /// the row whose exit stands this many $ deeper in the book
+    pub exit_deeper: Option<f64>,
 }
 
 /// A lot of `fills.tsv`.
@@ -60,11 +63,20 @@ pub struct Lot {
     pub mae_bps: f64,
     /// the lot's size from the file (`SIZE_COLUMNS`), when it has one
     pub size_usd: Option<f64>,
+    /// with taker entries: a lot closed by an opposite fill (`how` 21) left at market
+    pub taker_netted: bool,
+    /// $ this lot was planned to lose at its stop (the size from the risk)
+    pub planned: Option<f64>,
 }
 
 impl Lot {
     pub fn maker_exit(&self) -> bool {
-        self.how == 0 || self.how == 21
+        self.how == 0 || (self.how == 21 && !self.taker_netted)
+    }
+
+    /// with taker entries: filled and gone at one moment, by the netting itself
+    pub fn zero_leg(&self) -> bool {
+        self.taker_netted && self.t_in == self.t_out
     }
 
     /// $ of the lot: the file's size column; without one, read back from `net_usd = net_bps × notional` (500 $ but for the part lots of a
@@ -134,6 +146,8 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
                 mfe_bps,
                 mae_bps,
                 size_usd,
+                taker_netted: false,
+                planned: None,
             });
         }
     }
@@ -210,12 +224,23 @@ fn whole(s: &str) -> Result<i64> {
 /// The mean price of an order of `coins` coins: a long (`sd` 1) sells into the bids, a short buys from the asks. The money standing between two
 /// bands is taken as spread evenly over them.
 pub fn price(book: &Book, sd: i8, coins: f64) -> f64 {
+    price_behind(book, sd, coins, 0.0)
+}
+
+/// The same for an order that stands behind `ahead` $ of the side: somebody took that much first.
+pub fn price_behind(book: &Book, sd: i8, coins: f64, ahead: f64) -> f64 {
     let (top, depth, s) = if sd > 0 {
         (book.bid, &book.b, 1.0)
     } else {
         (book.ask, &book.a, -1.0)
     };
     let usd = coins * top;
+    let before = if ahead > 0.0 { cost(depth, ahead) } else { 0.0 };
+    top * (1.0 - s * (cost(depth, ahead + usd) - before) / usd.max(1e-9))
+}
+
+/// $ lost against the best price by the first `usd` $ of one side.
+fn cost(depth: &[f64; 14], usd: f64) -> f64 {
     let (mut below, mut near, mut cost) = (0.0, 0.0, 0.0);
     for (&d, pct) in depth.iter().zip(BANDS_PCT) {
         let far = pct / 100.0;
@@ -226,8 +251,7 @@ pub fn price(book: &Book, sd: i8, coins: f64) -> f64 {
         below = d;
         near = far;
     }
-    cost += (usd - below).max(0.0) * BEYOND;
-    top * (1.0 - s * cost / usd.max(1e-9))
+    cost + (usd - below).max(0.0) * BEYOND
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -235,6 +259,8 @@ pub enum Status {
     Walked,
     /// a maker exit: the model price is the price
     Maker,
+    /// with taker entries: the lot that only closed the opposite one; 0 $, no order of its own
+    ZeroLeg,
     /// the moment is in none of the answer files (not asked, or the vendor lacks the hour)
     NoAnswer,
     /// asked, the hour gave no book at the moment
@@ -248,6 +274,7 @@ impl Status {
         match self {
             Status::Walked => "walked",
             Status::Maker => "maker",
+            Status::ZeroLeg => "zero_leg",
             Status::NoAnswer => "no_answer",
             Status::NoBook => "no_book",
             Status::Frozen => "frozen",
@@ -282,7 +309,7 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
     };
     // the coins of every order (the lots of a position that leave together)
     let mut size: BTreeMap<_, f64> = BTreeMap::new();
-    for l in lots.iter().filter(|l| !l.maker_exit()) {
+    for l in lots.iter().filter(|l| !l.maker_exit() && !l.zero_leg()) {
         *size.entry(order(l)).or_insert(0.0) += l.notional() / l.p_in;
     }
     lots.iter()
@@ -293,6 +320,14 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
                 real: None,
                 solo_usd: None,
             };
+            if l.zero_leg() {
+                return Walked {
+                    status: Status::ZeroLeg,
+                    age: None,
+                    real: Some((l.p_out, 0.0, 0.0)),
+                    solo_usd: Some(0.0),
+                };
+            }
             if l.maker_exit() {
                 return unknown(Status::Maker, None);
             }
@@ -321,6 +356,101 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
             }
         })
         .collect()
+}
+
+/// The exit of a lot that stands `ahead` $ deeper in the book than the normal one: (price, net bps, net $, net $ of the lot alone).
+pub type Deep = Option<(f64, f64, f64, f64)>;
+
+/// The row «the exit walks deeper», beside the walk: the same entry and fees, only the exit price is behind `ahead` $. A lot with no real
+/// price has none; a maker exit and a zero leg are what they are.
+pub fn deeper(
+    lots: &[Lot],
+    books: &Books,
+    walked: &[Walked],
+    ahead: f64,
+    exit_add_ms: i64,
+) -> Vec<Deep> {
+    let order = |l: &Lot| {
+        (
+            l.file,
+            l.cell,
+            l.phase.clone(),
+            l.job.clone(),
+            l.coin.clone(),
+            l.pos.clone(),
+            l.sd,
+            l.t_out,
+        )
+    };
+    let mut size: BTreeMap<_, f64> = BTreeMap::new();
+    for l in lots.iter().filter(|l| !l.maker_exit() && !l.zero_leg()) {
+        *size.entry(order(l)).or_insert(0.0) += l.notional() / l.p_in;
+    }
+    lots.iter()
+        .zip(walked)
+        .map(|(l, w)| {
+            let (px, bps, usd) = w.real?;
+            let alone_usd = w.solo_usd?;
+            if l.maker_exit() || l.zero_leg() {
+                return Some((px, bps, usd, alone_usd));
+            }
+            let book = books
+                .get(&l.coin)?
+                .get(&(l.t_out + exit_add_ms))?
+                .as_ref()?;
+            // bps and $ the deeper price takes off
+            let lost = |coins: f64| {
+                let near = price(book, l.sd, coins);
+                let far = price_behind(book, l.sd, coins, ahead);
+                (far, f64::from(l.sd) * (near - far) / l.p_in * 1e4)
+            };
+            let (far, together) = lost(size.get(&order(l)).copied().unwrap_or(0.0));
+            let (_, alone) = lost(l.notional() / l.p_in);
+            Some((
+                far,
+                bps - together,
+                usd - l.notional() * together * 1e-4,
+                alone_usd - l.notional() * alone * 1e-4,
+            ))
+        })
+        .collect()
+}
+
+/// Lots priced by a book that stood after a chain break of its hour.
+pub fn after_breaks(
+    lots: &[Lot],
+    books: &Books,
+    walked: &[Walked],
+    exit_add_ms: i64,
+    entry: Entry,
+) -> usize {
+    let broken = |coin: &str, t: i64| {
+        let book = books.get(coin).and_then(|m| m.get(&t));
+        book.and_then(Option::as_ref).is_some_and(|b| b.sgap >= 0)
+    };
+    lots.iter()
+        .zip(walked)
+        .filter(|(l, w)| {
+            w.status == Status::Walked
+                && ((!l.maker_exit() && broken(&l.coin, l.t_out + exit_add_ms))
+                    || (entry == Entry::Taker && broken(&l.coin, l.t_in)))
+        })
+        .count()
+}
+
+/// The stop of every cell from a table with the columns `cell` and `stop_pct` (`-` = no stop).
+fn read_stops(path: &Path) -> Result<HashMap<u32, f64>> {
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(&head, ["cell", "stop_pct"])?;
+    let mut out = HashMap::new();
+    for line in lines {
+        let line = line?;
+        let [cell, stop] = tsv::fields(&line, &at)?;
+        if stop != "-" {
+            out.insert(tsv::parse(cell)?, tsv::parse(stop)?);
+        }
+    }
+    Ok(out)
 }
 
 /// The counts and sums of one cell: walked lots in both prices, everything else apart in the model price.
@@ -353,6 +483,7 @@ pub fn sums(lots: &[Lot], walked: &[Walked]) -> BTreeMap<u32, Sum> {
                 s.maker += 1;
                 s.maker_model += l.net_usd;
             }
+            Status::ZeroLeg => {}
             Status::NoAnswer => s.no_answer += 1,
             Status::NoBook => s.no_book += 1,
             Status::Frozen => s.frozen += 1,
@@ -374,11 +505,11 @@ fn answer_from_store(
 ) -> Result<()> {
     let exits = lots
         .iter()
-        .filter(|l| !l.maker_exit())
+        .filter(|l| !l.maker_exit() && !l.zero_leg())
         .map(|l| (l.coin.clone(), l.t_out + exit_add_ms));
     let fills = lots
         .iter()
-        .filter(|_| entry == Entry::Taker)
+        .filter(|l| entry == Entry::Taker && !l.zero_leg())
         .map(|l| (l.coin.clone(), l.t_in));
     let moments = exits
         .chain(fills)
@@ -395,9 +526,20 @@ fn answer_from_store(
 }
 
 pub fn run(args: &Args) -> Result<()> {
+    if args.risk.is_some() && args.stop_pct.is_some() == args.stops.is_some() {
+        anyhow::bail!("--risk takes one of --stop-pct and --stops");
+    }
     let mut lots = read_fills(&args.fills, &args.cells)?;
-    if let Some((risk, stop_pct)) = args.risk.zip(args.stop_pct) {
-        taker::size_from_risk(&mut lots, risk, stop_pct, args.entry);
+    if args.entry == Entry::Taker {
+        taker::mark_netted(&mut lots);
+    }
+    if let Some(risk) = args.risk {
+        let stops = args.stops.as_deref().map(read_stops).transpose()?;
+        let stop_of = |cell: u32| match &stops {
+            Some(by) => by.get(&cell).copied(),
+            None => args.stop_pct,
+        };
+        taker::size_from_risk(&mut lots, risk, stop_of, args.entry)?;
     }
     let mut books = read_books(&args.books)?;
     if args.books.is_empty() && args.store.is_none() {
@@ -425,6 +567,12 @@ pub fn run(args: &Args) -> Result<()> {
     }
     if args.risk.is_some() {
         head.push_str("\tr");
+    }
+    let deep = args
+        .exit_deeper
+        .map(|ahead| deeper(&lots, &books, &walked, ahead, args.exit_add_ms));
+    if deep.is_some() {
+        head.push_str("\tdeep_px\tdeep_net_bps\tdeep_net_usd\tdeep_solo_usd");
     }
     writeln!(o, "{head}")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
@@ -469,15 +617,22 @@ pub fn run(args: &Args) -> Result<()> {
                 empty(e.cost_out.map(|v| v.to_string())),
             )?;
         }
-        if let Some(risk) = args.risk {
-            write!(o, "\t{}", empty(w.real.map(|r| (r.2 / risk).to_string())))?;
+        if args.risk.is_some() {
+            let r = w.real.zip(l.planned).map(|(real, p)| real.2 / p);
+            write!(o, "\t{}", empty(r.map(|v| v.to_string())))?;
+        }
+        if let Some(d) = deep.as_ref().and_then(|d| d.get(i)) {
+            match d {
+                Some((px, bps, usd, alone)) => write!(o, "\t{px}\t{bps}\t{usd}\t{alone}")?,
+                None => write!(o, "\t\t\t\t")?,
+            }
         }
         writeln!(o)?;
     }
     o.flush()?;
     let distinct: HashSet<(&str, i64)> = lots
         .iter()
-        .filter(|l| !l.maker_exit())
+        .filter(|l| !l.maker_exit() && !l.zero_leg())
         .map(|l| (l.coin.as_str(), l.t_out + args.exit_add_ms))
         .collect();
     println!(
@@ -507,11 +662,17 @@ pub fn run(args: &Args) -> Result<()> {
             "taker entries: $ lost to the book at the entry {:.2}, at the exit {:.2}; lots with an unknown book at the entry {}",
             sum(&|e| e.cost_in),
             sum(&|e| e.cost_out),
-            e.iter().filter(|e| e.px.is_none()).count()
+            e.iter()
+                .filter(|e| e.px.is_none() && e.status != Status::ZeroLeg)
+                .count()
         );
     }
-    if let Some(risk) = args.risk {
-        print!("{}", taker::risk_summary(&lots, &walked, risk));
+    let broken = after_breaks(&lots, &books, &walked, args.exit_add_ms, args.entry);
+    if broken > 0 {
+        println!("walked lots priced by a book after a chain break of its hour: {broken}");
+    }
+    if args.risk.is_some() {
+        print!("{}", taker::risk_summary(&lots, &walked));
     }
     Ok(())
 }
