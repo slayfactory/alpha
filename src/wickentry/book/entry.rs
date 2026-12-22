@@ -6,10 +6,13 @@ use anyhow::Result;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use super::store::LevelAsk;
 use super::walk::{Books, Lot};
 use super::{tsv, Book, BANDS_PCT};
 
 const ORDERS_FILE: &str = "blow-orders.tsv";
+/// the flight of an order (`bf=50` in every cell of the run): it rests in the book this long after it is sent
+pub const FLIGHT_MS: i64 = 50;
 /// "near the best price": 0.5 %, a fraction
 const NEAR: f64 = 0.005;
 
@@ -111,6 +114,45 @@ pub fn resting(book: &Book, sd: i8, price: f64) -> f64 {
 /// $ near the best price on the side the exit of a lot of side `sd` takes.
 pub fn near(book: &Book, sd: i8) -> f64 {
     within(if sd > 0 { &book.b } else { &book.a }, NEAR)
+}
+
+/// What the walk knows of the levels asked: (coin, moment, price bits, among the bids) -> $.
+pub type Levels = HashMap<(String, i64, u64, bool), f64>;
+
+/// The level an order of a lot stands at when it arrives.
+pub fn level(l: &Lot, o: Order) -> LevelAsk {
+    LevelAsk {
+        t: o.t_order + FLIGHT_MS,
+        price: o.price,
+        bid: l.sd > 0,
+    }
+}
+
+/// Two columns more: the $ resting at exactly the order's price when it arrives, and `1` where the exit's book holds less than the lot
+/// within its deepest band (10 %).
+pub fn level_columns(
+    levels: &Levels,
+    books: &Books,
+    l: &Lot,
+    order: Option<Order>,
+    exit_ms: Option<i64>,
+    max_age_ms: i64,
+) -> (String, String) {
+    let at_price = order.and_then(|o| {
+        let a = level(l, o);
+        levels.get(&(l.coin.clone(), a.t, a.price.to_bits(), a.bid))
+    });
+    let deep = exit_ms
+        .and_then(|t| books.get(&l.coin)?.get(&t)?.as_ref())
+        .filter(|b| b.age <= max_age_ms)
+        .map(|b| {
+            let side = if l.sd > 0 { &b.b } else { &b.a };
+            u8::from(side.last().is_some_and(|&d| d < l.notional()))
+        });
+    (
+        at_price.map(ToString::to_string).unwrap_or_default(),
+        deep.map(|v| v.to_string()).unwrap_or_default(),
+    )
 }
 
 /// The two columns of a lot: empty where the book or the order is not known.

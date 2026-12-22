@@ -63,6 +63,8 @@ pub struct Job {
     pub coin: String,
     pub hour: i64,
     pub queries: Vec<i64>,
+    /// prices whose resting $ is asked, ascending by time; their moments must be among `queries`
+    pub levels: Vec<store::LevelAsk>,
 }
 
 /// (coin, hour, moment) triples as jobs, ordered.
@@ -76,6 +78,7 @@ pub fn jobs(moments: impl Iterator<Item = (String, i64, i64)>) -> Vec<Job> {
             coin,
             hour,
             queries: q.into_iter().collect(),
+            levels: Vec::new(),
         })
         .collect()
 }
@@ -91,6 +94,8 @@ pub struct Hour {
     /// bytes of the store file
     pub stored: u64,
     pub answers: Vec<Answer>,
+    /// the $ at the asked prices
+    pub levels: Vec<(store::LevelAsk, Option<f64>)>,
 }
 
 impl Hour {
@@ -149,6 +154,12 @@ fn hour_of(job: &Job, s: &store::Stored, stored: u64, answer: bool) -> Result<Ho
         breaks: s.breaks(),
         bytes: s.vendor_bytes,
         stored,
+        levels: if answer {
+            let usd = s.level_usd(&job.levels)?;
+            job.levels.iter().copied().zip(usd).collect()
+        } else {
+            Vec::new()
+        },
         answers: if answer {
             s.answer(&job.queries)?
         } else {
@@ -173,6 +184,12 @@ fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result
         coin: job.coin.clone(),
         hour: job.hour,
         queries,
+        levels: job
+            .levels
+            .iter()
+            .copied()
+            .filter(|a| store::covered(&cover, a.t))
+            .collect(),
     };
     from_store(&job, path, answer)
 }
@@ -181,7 +198,7 @@ fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result
 pub(super) fn missing(jobs: &[Job], opts: &Opts) -> Result<usize> {
     let mut n = 0;
     for j in jobs {
-        n += usize::from(!held(j, &store::path(&opts.store, &j.coin, j.hour))?);
+        n += usize::from(!held(j, &store::path(&opts.store, &j.coin, j.hour)?)?);
     }
     Ok(n)
 }

@@ -283,6 +283,8 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         seed: 1,
         threads: 2,
         only,
+        lists: None,
+        walk_list: None,
     };
     // step 0 needs no walk: the model of O less 0.17 $ a trade, 15 - 3 x 0.17
     run(&args(Only::Step0, Vec::new(), at("zero"))).unwrap();

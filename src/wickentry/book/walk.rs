@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
+use super::store::LevelAsk;
 use super::taker::{self, Entry};
 use super::{entry, pipeline, stopat, tsv, Book, BANDS_PCT, HOUR_MS};
 
@@ -871,6 +872,8 @@ pub fn spread_bps(books: &Books, coin: &str, t: i64) -> Option<f64> {
 fn answer_from_store(
     lots: &[Lot],
     also: impl Iterator<Item = (String, i64)>,
+    levels: &[(String, LevelAsk)],
+    at_prices: &mut entry::Levels,
     exit_add_ms: i64,
     entry: Entry,
     opts: &pipeline::Opts,
@@ -887,8 +890,20 @@ fn answer_from_store(
     let moments = exits
         .chain(fills)
         .chain(also)
-        .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)));
-    let jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+        .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)))
+        .chain(levels.iter().map(|(c, a)| (c.clone(), a.t)));
+    let mut jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+    let mut by_hour: HashMap<(&str, i64), Vec<LevelAsk>> = HashMap::new();
+    for (c, a) in levels {
+        let key = (c.as_str(), a.t.div_euclid(HOUR_MS));
+        by_hour.entry(key).or_default().push(*a);
+    }
+    for job in &mut jobs {
+        if let Some(mut asks) = by_hour.remove(&(job.coin.as_str(), job.hour)) {
+            asks.sort_by_key(|a| a.t);
+            job.levels = asks;
+        }
+    }
     if count_only {
         let missing = pipeline::missing(&jobs, opts)?;
         println!(
@@ -902,6 +917,11 @@ fn answer_from_store(
         let m = books.entry(job.coin.clone()).or_default();
         for a in &d.answers {
             m.insert(a.t, a.book);
+        }
+        for (a, usd) in &d.levels {
+            if let Some(usd) = *usd {
+                at_prices.insert((job.coin.clone(), a.t, a.price.to_bits(), a.bid), usd);
+            }
         }
     }
     done.check()
@@ -952,6 +972,7 @@ pub fn run(args: &Args) -> Result<()> {
             })
             .collect()
     });
+    let mut at_prices = entry::Levels::new();
     if let Some(opts) = &args.store {
         // one pass answers every moment of an hour
         let mut all = lots.clone();
@@ -963,9 +984,16 @@ pub fn run(args: &Args) -> Result<()> {
             .iter()
             .zip(&orders)
             .filter_map(|(l, o)| o.map(|o| (l.coin.clone(), o.t_order)));
+        let levels: Vec<(String, LevelAsk)> = lots
+            .iter()
+            .zip(&orders)
+            .filter_map(|(l, o)| o.map(|o| (l.coin.clone(), entry::level(l, o))))
+            .collect();
         answer_from_store(
             &all,
             stand,
+            &levels,
+            &mut at_prices,
             args.exit_add_ms,
             args.entry,
             opts,
@@ -1015,7 +1043,7 @@ pub fn run(args: &Args) -> Result<()> {
         head.push_str(&l.head());
     }
     if args.entry_cols {
-        head.push_str("\tentry_rest_usd\tnear_usd");
+        head.push_str("\tentry_rest_usd\tnear_usd\tentry_at_usd\tdeep_short");
     }
     let only: Vec<Lot> = after.iter().map(|a| a.1.clone()).collect();
     let after_by: HashMap<usize, Walked> = after
@@ -1099,6 +1127,9 @@ pub fn run(args: &Args) -> Result<()> {
             let exit = exit_moment(l, args.exit_add_ms);
             let (rest, near) = entry::columns(&books, l, order, exit, args.max_age_ms);
             write!(o, "\t{rest}\t{near}")?;
+            let (at, deep) =
+                entry::level_columns(&at_prices, &books, l, order, exit, args.max_age_ms);
+            write!(o, "\t{at}\t{deep}")?;
         }
         if args.later_ms.is_some() {
             match after_by.get(&i) {

@@ -262,11 +262,8 @@ fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);
     let jobs = pipeline::jobs([("AAA".to_string(), 0, 0), ("BBB".to_string(), 0, 0)].into_iter());
     assert_eq!(pipeline::missing(&jobs, &opts).unwrap(), 2);
-    let marker = crate::wickentry::book::store::missing_path(&crate::wickentry::book::store::path(
-        dir.path(),
-        "AAA",
-        0,
-    ));
+    let stored = crate::wickentry::book::store::path(dir.path(), "AAA", 0).unwrap();
+    let marker = crate::wickentry::book::store::missing_path(&stored);
     std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
     std::fs::write(marker, "").unwrap();
     assert_eq!(pipeline::missing(&jobs, &opts).unwrap(), 1);
