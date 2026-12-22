@@ -1,12 +1,14 @@
-# TK-1125 critic: a limit that keeps its distance (bank § 7.3) — FIX, 11 items; the difference holds as a look, the engine decides
+# TK-1125 critic: a limit that keeps its distance (bank § 7.3) — FIX, 12 items; the difference holds as a look with and without a percent stop, the engine decides
 
-Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 at c49a29a25; line numbers below are those of master (ab9f87501, where three sentences were already corrected). Days 1 Oct – 18 Dec 2026, LYN out, all of them seen. $ a phase = the four bar grids / 4, one limit 500 $, exit 6/52/21, stop 5 % awake, exits through the vendor's real book unless «model» is said. Bands 95 %, 3-day blocks, 27 blocks, 4 000 draws.
+Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 at c49a29a25; line numbers below are those of master (ab9f87501, where three sentences were already corrected). Days 1 Oct – 18 Dec 2026, LYN out, all of them seen. $ a phase = the four bar grids / 4, one limit 500 $, exit 6/52/21, exits through the vendor's real book, **stop 5 % awake unless «no percent stop» is said (the coordinator's stop, refused by the owner: attack 9)**, unless «model» is said. Bands 95 %, 3-day blocks, 27 blocks, 4 000 draws.
 
 **Status of every number (В-339, owner 22.12: «брат у нас конвенция скорости. все долэно быть на раст за исключением мелких скриптов который не влияют ни на что»).** Every number of § 7.3 and every number of this record is a **Python look, not evidence**, until the Rust engine repeats it. I began a forward replay in Python before that order arrived, stopped it unfinished, and quote nothing from it. One Python pass had finished: the price 50 ms … 60 s before each stored fill (`dist.pkl`). All the rest is small scripts over stored tables, srv `/data/tk1125/critic-dist/`. **Items 1, 2 and 8 are therefore reasoning plus stored tables; the Rust gate has not answered them** (`/data/tk1125/keep-distance/gate.log`: runs a, b0, b500 ended rc=2 with no fills when I looked, 04:30 UTC).
 
 ## The sentence for the owner now
 
-«Частично: лимитка, которая стоит только пока цена не ближе 1 %, с одной заявкой 500 $ дала +798 $ за 1.10–18.12 против −111 $ у обычной. Это прикидка на Python по уже виденным дням, движок её ещё не повторил. Лавины она не убирает: АКЕ 28.11 −379 → −327 $.»
+«Частично: без процентного стопа лимитка, которая стоит только пока цена не ближе 1 %, с одной заявкой 500 $ дала +1 088 $ за 1.10–18.12 против +313 $ у обычной. Это прикидка по уже виденным дням, движок её ещё не повторил. Лавины она не убирает.»
+
+«Стоп 5 % в прошлых цифрах поставил я, не вы; без него результат не хуже, и на пересидке он не держится: из 62 сделок глубже −5 % в плюс вышли 5, это +38 $.»
 
 ## The attacks
 
@@ -54,16 +56,32 @@ Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 a
 
 **Avalanches.** «нет тут надо конкретно разобраться как убрать лавины» is not answered by this rule: his AKE keeps 8 of 9 lots, −379 → −327 $; his POWER 9 of 10, −228 → −198 $ (grid 0).
 
+**9. The 5 % stop is nobody's but the coordinator's.** The owner: «телега про длинный стоп откуда?», «стоп 5% нигде не может быть» (В-171, В-173), «мы же обсуждали что длинный стоп это хуета» (В-300). Every figure of § 7.3 carries it. «Without it nothing is counted» is not quite so: the engine's stored fills of 4034 and 4220 have no percent stop, only the sleeping one 10 s after the last fill (8 of 4 911 lots a phase). Read from those stored fills, one 500 $ order at a time, real book:
+
+| no percent stop | standing | 1 % away | difference | widened level |
+|---|---|---|---|---|
+| **4034, all** | +313 | **+1 088 [534..1 635]**, +345 +280 +463 | **+775 [530..1 016]** | [+258..+1 917] |
+| long | +538 | +762 [379..1 137] | +225 [47..385] | [+195..+1 330] |
+| short | −225 | +325 [−207..837], +68 +3 +254 | +550 [337..779] | [−457..+1 107] |
+| 4220, all | +302 | +892 [332..1 404] | +590 [357..822] | [+70..+1 714] |
+
+Is it waiting in a loss (В-363)? On these fills, no:
+- 62 of 1 226 trades went beyond −5 %. Together they make −1 395 $; 4.8 of them ended in plus, +38 $.
+- Leaving each at −5 % would have cost 174 $ more. **So 16 % of the +1 088 $ at most comes from the way back** (long 16 %, short 15 %); 84 % does not.
+- The price is the tail: worst 1 % of the moves −10.5 % against −8.6 % for the standing limit, worst trade −80 $ in both. Drawdown 247 → 161 $.
+- Not the final form: the exit here is the stored position's, which waits for the last fill of the whole standing ladder, refused lots included; the engine must run the one-limit position with its own exit.
+
 ## Which numbers of the Rust gate decide
 
 | question | number to print | refutes the claim | what is expected |
 |---|---|---|---|
 | 1 same fills | share of the scan's lots found (same ms, same level): 2 530 on grid 0, 2 666 on grid 500 | below 90 %: the scan is not this rule | ≥ 97 %; the rest named (rung busy, cap, netting) |
-| 2 lots not seen | engine-only lots: count, $ real book, by size of position | engine kd=1 minus kd=0 ≤ 0 | above +946 (ladder), +623 (one order); below that «weaker than the look» |
+| 2 lots not seen | engine-only lots: count, $ real book, by size of position | engine kd=1 minus kd=0 ≤ 0 | above +530 (one order, no percent stop), +946 (ladder, 5 % stop); below that «weaker than the look» |
 | 2 avalanches | positions with 6+ lots and their $, kd=0 against kd=1 | more of them, or a larger loss than at kd=0 | about 2/3 of the loss left |
 | 1 late in everything | a cell where the level is also `kw` late | less than half of the difference left | about 3/4 or more left |
 | 8 messages | peak of all coins in 10 s and 60 s: place + move + pull + put | over 300 / 1 200 with one limit a coin and side | unknown |
-| 5 deposit | share of one-order fills at whose moment another coin's limit was already resting | one-order dollars with one resting limit at or below +301 $ (the base −111 plus the 412 these days can see) | unknown |
+| 5 deposit | share of one-order fills at whose moment another coin's limit was already resting | one-order dollars with one resting limit, no percent stop, at or below +662 $ (the base +313 plus the 349 these days can see) | unknown |
+| 9 no percent stop | D1 − D0 with `ihs=0`; share of the gain from beyond −5 % that came back | difference ≤ 0, or more than half of it is the way back | about +775, 16 % |
 
 ## FIX list (`bank` = `kb/task/TK-1125/macd-exit/hypothesis-bank.md`, master)
 
@@ -76,14 +94,16 @@ Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 a
 7. `bank:365` → add «His AKE of 28.11: −379 → −327 $, POWER of 12.12: −228 → −198 $.» and strike «lets the strokes pay for the avalanches»: beyond 3 % the ladder loses −380 $.
 8. `bank:366` → «**Not § 2.5 again:** 103 of the 1 230 one-order trades stand beside an E1 fill and lose −590 $; the money is on the others. Same number of limits: distance +575, depth from the centre +78, random −69 $.»
 9. `bank:367` → strike «the queue; the fill cap» (a fill needs a print beyond the level; the cap cuts 2.2 % of the lots); add «about 2 300 refused lots a phase can be priced again and filled; direction not known».
-10. `/data/tk1125/keep-distance/mk.py` → gate b has only the row with `kd=1`. Add its twin `kd=0` with the same `ihs=5;sr=a;sg=0`: the stored 4034 has the sleeping stop and is no base for the difference.
+10. `/data/tk1125/keep-distance/mk.py` → gate b has only the row with `kd=1`. Add `kd=0` and `kd=1` with `ihs=0` (no stop at all): these two are the reading. Keep `ihs=5;sr=a;sg=0` with `kd=0` and `kd=1` as the control. The stored 4034 has the sleeping stop and is the base of neither.
 11. `src/wickentry/keep.rs`, `HEAD` and `messages` (branch `t3/tk1125-keep-distance`) → beside the day sums print the account's peak in 10 s and 60 s over all coins and both sides, moves of the level and first placements included; now a first placement is not counted.
+
+12. `bank:339`, `:341`, `:354`, `:17` → add «The 5 % stop in these figures is the coordinator's; the owner refused it (В-171, В-173, В-300). Without a percent stop, from the engine's stored fills, one 500 $ order: +313 → +1 088 $ [534..1 635], difference +775 [530..1 016]; 4.8 of the 62 trades beyond −5 % ended in plus, +38 $.» The reading rows of the table are these; the 5 % rows go under «control».
 
 ## Draft of the registered run
 
 Thesis: «A limit the price creeps up to is filled by a move that goes on; a limit far from the price is filled by a stroke that returns. So a limit stands only while the price is 1 % away.» Against: engine kd=1 minus kd=0 is not above 0, or the edge control does the same as depth.
 
-| cell | base 4034, exit 6/52/21, stop 5 % from the average awake | question |
+| cell | base 4034, exit **only** by 6/52/21 (rule P), **no percent stop (`ihs=0`)**, no clock | question |
 |---|---|---|
 | D0 | `kd=0` | base |
 | **D1** | `kd=1;kw=200` | MAIN |
@@ -92,27 +112,32 @@ Thesis: «A limit the price creeps up to is filled by a move that goes on; a lim
 | **D6** | distance read once, at the edge (new key) | the rule without messages |
 | D7 | D1 with the level `kw` late too (new key) | late in everything |
 | D8 | `kd=0`, floor 4 % from the centre instead of 2.5 % | control: depth |
-| D9, D10 | D1 with a stop of 3 % and 8 % | does it rest on the stop |
+| D9, D10 | D0 and D1 with the 5 % stop from the average, awake | **control only**, never the reading: ties to the scan |
 | D11, D12 | D0, D1 with `rn=1` (4220) | re-entry on a new impulse (В-361) |
 | D13 | D1 and D6 with one resting limit on the whole account | his 500 $ |
 
 Grids 0 and 500 only: the four are the same trades. 48 cells took 62 s of compute a grid, so this is about a minute; the book of the new exits is the long part and only moments not stored are fetched.
 
-**Gates.** (a) `kd=0` = the stored fills lot for lot. (b) table above, row 1. (c) D0 equals the scan's X 0 within 2 % of the lots. A failed gate = no reading.
+**Gates.** (a) `kd=0` = the stored fills lot for lot. (b) table above, row 1. (c) D9 equals the scan's X 0 and D10 its X 1 % on ≥ 97 % of the scan's lots. (d) No lot of D0 / D1 ends by a stop or by the end of the tape; each one that does is listed. A failed gate = no reading.
 
 **Reading, before the run.** Unit: one 500 $ order at a time, real book, longs and shorts apart, the sum as a reference line; MPP / MPU, stops, drawdown and days to a new high beside it.
-- MAIN 1, D1 − D0: 2.8 SE = 412 $ (L 236, S 386); the look has +908. Above 0 → «the engine repeats the scan». Across 0 → «not visible». Never «earns»: the days are seen.
-- MAIN 2, level of D1: 2.8 SE = 683 $ against +798; a single side is not expected to be visible (L 498, S 644).
-- D6 − D1 inside ±412 → D6 is carried beside D1, as the one that needs no extra messages. D8 − D0 as large as D1 − D0 → the effect is depth, not distance.
-- Hold and time in minus printed for every pair; a gain made on a longer hold is said first (В-363).
+- MAIN 1, D1 − D0, no percent stop: 2.8 SE = 349 $ (L 239, S 315); the look has +775 (L +225, S +550). Above 0 → «the engine repeats the scan». Across 0 → «not visible». Never «earns»: the days are seen.
+- MAIN 2, level of D1: 2.8 SE = 793 $ against +1 088; long 543 against +762, short 747 against +325: the short side is «not visible» in advance.
+- D6 − D1 inside ±349 → D6 is carried beside D1, as the one that needs no extra messages. D8 − D0 as large as D1 − D0 → the effect is depth, not distance.
+- **So that no stop does not become waiting in a loss (В-363, «запрещено пользоваться пересидкой как взломом системы»), printed for D0 and D1, longs and shorts apart, before any dollar is quoted:**
+  1. the ten worst trades by name (coin, time, worst move, hold, dollars) and the sum of the worst 1 %; MPU at 50 / 25 / 10 / 5 / 1 % and the deepest;
+  2. trades beyond −3, −5, −8 %: count, dollars, how many ended in plus and with how much, how many came back above that line but stayed in minus;
+  3. **the way back** = dollars of the trades beyond −5 % minus what they make when each leaves at its first print beyond −5 % (the same trades in D10), as a share of D1 and of D1 − D0;
+  4. hold and seconds in minus: mean, 95 %, longest, for trades in plus and in minus.
+  Label: way back above 25 % of D1 on a side → the first sentence about that side is «часть прибыли — пересидка: N %»; above half → the side is not proposed. The look has 16 % (long 16, short 15). 25 and 50 % are ours: to the owner before the run.
 - The widened band stands in the same line.
 
 ## Record lines
 
-- Scope vs owner words: «возможно кстати причина в наивности выставления лимиток» is met: which limits stand decides the sign on these days. «500 одна лимитка» is met except for the margin of resting limits. «лонги надо отделить от шортов» and «используй мпп и мпу тоже» are missing in the one-order table and given here. «как убрать лавины» is not met.
+- Scope vs owner words: «возможно кстати причина в наивности выставления лимиток» is met: which limits stand decides the sign on these days. «500 одна лимитка» is met except for the margin of resting limits. «лонги надо отделить от шортов» and «используй мпп и мпу тоже» are missing in the one-order table and given here. «стоп 5% нигде не может быть» is broken by every row of § 7.3 (attack 9). «как убрать лавины» is not met.
 - Speed first: stored tables only, each count under a minute; the Python replay was stopped on the owner's order; the decisive count is one Rust run of about a minute.
-- Drop basis: 4 conditions, 1 checked as detectors, 1 only label; 2 reject. Distance ≥ 1 % (ours; 2 299 of 4 881 lots, 834 of 2 076 positions; checked by money in nine bands on two books, not on his episodes; the row without it stands beside) · a book older than 2 s keeps the model price (ours, label, 0.3 %) · LYN out (his) · overlapping later positions (ours, about 1 a phase).
-- False positive: one order +798: last quarter 46 %, best month 47 % (December), top 10 trades 41 %, best 3 coins 35 %. Ladder +1 638: 40 %, 44 %, 46 %, 57 %.
+- Drop basis: 5 conditions, 1 checked as detectors, 1 only label; 3 reject. The 5 % stop (the coordinator's, refused by the owner; cuts 64 of 1 242 trades a phase) → control only · Distance ≥ 1 % (ours; 2 299 of 4 881 lots, 834 of 2 076 positions; checked by money in nine bands on two books, not on his episodes; the row without it stands beside) · a book older than 2 s keeps the model price (ours, label, 0.3 %) · LYN out (his) · overlapping later positions (ours, about 1 a phase).
+- False positive: no percent stop, one order +1 088: best month 43 % (December), way back from beyond −5 % 16 %. With the 5 % stop, one order +798: last quarter 46 %, best month 47 % (December), top 10 trades 41 %, best 3 coins 35 %. Ladder +1 638: 40 %, 44 %, 46 %, 57 %.
 - False negative: the edge variant loses 89 $ of 575 (15 %) at even months (+135 +216 +135) and needs no extra message; 0.75 % loses 242 $ of 798 and keeps 266 more trades.
 - Cell: the difference is a true plus as a look (widened band above 0, holds on the month left out, beats random and depth); the level is a lead; the reason given in the text («§ 2.5 again») a false plus.
 - Stability (VESSELS § 7): by month the one-order difference is +432 +352 +124, three of three; the ladder's is +1 143 +763 −78, two of three.
@@ -129,4 +154,4 @@ Grids 0 and 500 only: the four are the same trades. 48 cells took 62 s of comput
 6. **A longer memory:** 1–3 s ago gives +407 / +432, less exact but slower and cheaper to follow.
 7. Outsiders that stay: 0.75 %, 1.5 % (best a trade), depth from the centre as a second axis (by lots +2 482 against +1 289 at random), the 4220 twin.
 
-Not checked: the forward path, messages, margin of resting limits, stops of 3 and 8 %, months outside October – December.
+Not checked: the forward path, messages, margin of resting limits, the one-limit position with its own exit and no stop, months outside October – December.
