@@ -1,0 +1,24 @@
+line	what	old	new	source
+3	head of the tables	d3eb1b5ab	the head of t3/tk1125-new-list after the repair	git
+10	X3 added: trades | model | real | $ a trade [95 %] | win/loss | without ten best	232 | +198 | +159 $ (31.7 %) | 0.68 [-0.10..1.54] | 1.26 | +5	234 | +230 | +190 $ (38.0 %) | 0.81 [0.02..1.64] | 1.28 | +34	new-list-res-cells.tsv
+11	a added: the same columns	229 | +264 | +152 $ (30.5 %) | 0.67 [-0.55..2.25] | 1.34 | -156	231 | +313 | +201 $ (40.2 %) | 0.87 [-0.34..2.32] | 1.36 | -110	new-list-res-cells.tsv
+15	both bands cross zero	both bands cross it	a crosses it; X3 does not (lower edge +0.02)	new-list-res-cells.tsv
+15	win / loss of the added	1.26 - 1.34	1.28 - 1.36	new-list-res-cells.tsv
+15	without the ten best, X3 added	+5 $	+34 $	new-list-res-cells.tsv
+16	MAIN cost a trade, X3 added	-0.37 [-0.82..0.00]	-0.24 [-0.52..0.01]	new-list-res-answers.tsv
+16	MAIN cost a trade, a added	-0.82 [-1.58..-0.24]	-0.62 [-1.03..-0.24]	new-list-res-answers.tsv
+16	parts of the X3 added cost, $: whole = stops, signal, entry	87 = 34, 3, 50	56 = 34, 3, 18	new-list-res-answers.tsv
+16	the entry part, trades a grid	5: one not filled (16 $), four in part (35 $)	2.75 in part (18 $), none not filled	new-list-res-fill.tsv
+16	added: by the fill rule .. with the part fills put back	+159 to +193 $, a +152 to +209	+190 to +208 $, a +201 to +236	new-list-res-cells.tsv + new-list-res-fill.tsv (a sum)
+17	A and B: $ and trades, X3	A +19 on 56, B +143 on 177	A +45 on 58, B +165 on 178.5	new-list-res-cells.tsv
+17	cost of A at the entry	53 of 62 $	26 of 36 $	new-list-res-answers.tsv
+17	B: fills the one deposit refuses	63 (of 177 trades)	64.5 (of 178.5 trades)	new-list-res-cells.tsv
+18	months of added, X3, Oct / Nov / Dec, $	-1 / +72 / +88	-1 / +72 / +120	new-list-res-cells.tsv
+19	sides of added, X3	long +105 [-28..244] on 121, short +54 [-55..174] on 111	long +111 [-23..249] on 121.5, short +79 [-39..205] on 113	new-list-res-cells.tsv
+19	sides of added, a	long +188, short -36	long +197, short +3	new-list-res-cells.tsv
+35	reinvest added: end | months | DD | Sharpe | wins | win/loss | worst | days | trades	731 | 3.7/14.4/23.2 | 10.5 | 4.2 | 51 | 1.28 | -3.4 | 39/28 | 261	767 | 3.7/14.4/29.3 | 10.5 | 4.6 | 51 | 1.28 | -3.4 | 40/27 | 263	new-list-res-reinvest.tsv
+36	reinvest both: the same columns	1405 | 61.3/26.2/37.9 | 10.9 | 7.2 | 51 | 1.39 | -3.4 | 45/28 | 482	1475 | 61.3/26.3/44.8 | 10.9 | 7.6 | 52 | 1.40 | -3.4 | 46/27 | 485	new-list-res-reinvest.tsv
+39	longs / shorts of both	806 / 872	823 / 895	new-list-res-reinvest.tsv
+40	added fixed $ on its own deposit against the answer	+202 on 261 vs +159 on 232: 29 trades, 43 $	+226 on 263 vs +190 on 234: 29 trades, 36 $	new-list-res-reinvest.tsv + new-list-res-cells.tsv
+47	without 4 December / without the last 72 h, X3 added	+136 / +156	+146 / +188	new-list-res-answers.tsv
+52	trades needed at the added $ a trade (the critic's count, not from the reader)	0.68 $: about 690 trades, eight months	0.68 is now 0.81 $: the count of trades has to be made again	none
