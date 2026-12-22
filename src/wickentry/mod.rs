@@ -18,6 +18,7 @@
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod blow;
+pub mod book;
 pub mod cell;
 pub mod coinban;
 pub mod coinban_tables;

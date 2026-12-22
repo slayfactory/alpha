@@ -578,6 +578,11 @@ enum RetuneCmd {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125: exits priced through the vendor's real order book (`quotes`, `moments`, `walk`; `src/wickentry/book/`)
+    Book {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::book::BookCmd,
+    },
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -657,6 +662,7 @@ enum Cmd {
 
 fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
+        Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,
