@@ -1,6 +1,6 @@
 # TK-1125: exit by the state of the position - the reading of run PS-1461 (H-466), 22.12.2026
 
-Critic 22.12: FIX, 10 items, all applied here; every number recounted equal (`docs/research/reviews/tk1125-critic-2026-12-22-state-exit-reading.md`). The code (`t3/tk1125-state-exit` @ c0c974c2f, binary built from 1f9c5c586) waits for the verifier. Full print: `state-exit-read.txt`; rule: `state-exit-prereg.md` § 4 and `state-exit-amendment-1.md`. Seen days 01.10 - 18.12.2026, four phases, $ a phase, LYNUSDT out, every rung 500 $. Fees 1.4 / 3.5 bps and 2 ticks; exits at the model price, § 6 walks them through the vendor's book.
+Critic 22.12: FIX, 10 items, all applied here; every number recounted equal (`docs/research/reviews/tk1125-critic-2026-12-22-state-exit-reading.md`). The code (binary built from 1f9c5c586) landed on 22.12 (`t3/tk1125-state-exit` @ c0f2ed76e). Full print: `state-exit-read.txt`; rule: `state-exit-prereg.md` § 4 and `state-exit-amendment-1.md`. Seen days 01.10 - 18.12.2026, four phases, $ a phase, LYNUSDT out, every rung 500 $. Fees 1.4 / 3.5 bps and 2 ticks; exits at the model price, § 6 walks them through the vendor's book.
 
 ## 1. Gates
 A1 = stored 4000 and B1 = stored 4030, lot for lot, all four phases; the state key with «leave at once» = A1, 13 971 of 13 971 lots. In minus at the break A2 - A1 differs on 14 lots in all four phases (3.5 a phase), all of them lots that joined a handed position: +3.4 $ a phase; the 17 handed siblings of the joined lots -19 $ a phase. § 4 (a) is exactly 0 on the rest: not a bug.

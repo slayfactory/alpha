@@ -2,7 +2,7 @@
 
 Owner words: «мне нужен глубокий разбор топа убытков. почему они существуют. можно ли их снизить и за счет чего?» · «зацепиться за фитили и какие нибудь реакции внутри этих фитилей» · «покрутить дневной объём и объём за час» · «обе части отчасти артефакты стратегии» · «возможно кстати причина в наивности выставления лимиток, в наивной сетке и в целом в том как она сделана, как наивный DCA».
 
-Material: the stored fills of the MACD rule P book (6/52/21, 0.25 s, phase 0, Oct 1 - Dec 18 2026, LYN out), 2 048 positions, 4 767 lots of 500 $. Seen data; every rule below was tried after looking (about 50 settings), exits are the stored ones (a rule that removes lots does not re-run the engine, so re-entries and stops are not re-derived). Features: `tools/p42/tk1125/top_loss_feats.py` -> srv `/data/tk1125/top-loss/{pos,lots}.csv`. Grouping key = job, coin, pos, side; the earlier count without `job` (1 830 groups) mixed months and is replaced.
+Material: the stored fills of the MACD rule P book (6/52/21, 0.25 s, phase 0, Oct 1 - Dec 18 2026, LYN out), 2 048 positions, 4 767 lots of 500 $. Seen data; every rule below was tried after looking (about 50 settings), exits are the stored ones (a rule that removes lots does not re-run the engine, so re-entries and stops are not re-derived). Features: `tools/p42/tk1125/top_loss_feats.py` (git tag `archive/tk1125-python-scans-20261222`, В-339) -> srv `/data/tk1125/top-loss/{pos,lots}.csv`. Grouping key = job, coin, pos, side; the earlier count without `job` (1 830 groups) mixed months and is replaced.
 
 ## Counts
 - Book +2 140 $ = +13 642 / -11 502. Worst 10 / 20 / 50 / 100 = -2 642 / -3 912 / -5 905 / -7 668; best = +756 / +1 367 / +2 680 / +4 278.

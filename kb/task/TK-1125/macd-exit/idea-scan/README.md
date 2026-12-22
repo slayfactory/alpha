@@ -4,7 +4,7 @@ Owner words: «я хочу штобы ты поштормил на основе 
 
 Material: cell 4034 (= the site book) in the four phases of the two-set run, 8 308 positions (2 077 a phase, +2 278 $ a phase), Oct 1 - Dec 18 2026, LYN out. Train = before 16.11 00:00 GMT+4, test = after; the same months were looked at before in phase 0, so the test half is not untouched. About 45 features, about 60 exit cells, about 25 filters looked at. All figures are $ per phase. Python over the tape: a look; no figure of it goes into a protocol before the Rust port (В-339). Critic, source of every corrected figure below: `docs/research/reviews/tk1125-critic-2026-12-22-idea-scan.md`.
 
-Features and exits: `tools/p42/tk1125/idea_scan_feats.py`, `idea_scan_exits.py` -> srv `/data/tk1125/top-loss/{storm,exits}.pkl`; readings `scan.py`, `comb*.py`, outputs `*.out`.
+Features and exits: `tools/p42/tk1125/idea_scan_feats.py`, `idea_scan_exits.py` (Python passes, В-339: git tag `archive/tk1125-python-scans-20261222`, srv `/data/tk1125/top-loss/`) -> srv `/data/tk1125/top-loss/{storm,exits}.pkl`; readings `scan.py`, `comb*.py`, outputs `*.out`.
 
 ## Entry: a sharp impulse when the hour was not already running toward the wick
 Not a «calm market»: 465 of the 1 117 kept positions had moved more than 3 % the OTHER way in that hour and earn the same (2.44 against 2.36 $ a position).
