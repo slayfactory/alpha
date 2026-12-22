@@ -68,6 +68,12 @@ pub struct BlowCfg {
     pub bx: u8,
     /// `br=w`: the robot of `bx` reads the whole ms of a bounce before it sends
     pub whole: bool,
+    /// `bn`: the robot of `bx=2` sends at the first print at which the bounce has been seen since the last new extreme and that extreme
+    /// is this many ms old, whatever its price; 0 = at the first bounce print (PS-1491)
+    pub wait_ms: i64,
+    /// `bi=1`: the prints of the ms of the arrival stand after the order (they may fill it; the print before that ms says whether it
+    /// crosses); without it they stand before it
+    pub arrival_first: bool,
 }
 
 /// Which side of the blow the order takes.
@@ -100,6 +106,8 @@ impl BlowCfg {
         with: With::Against,
         bx: 0,
         whole: false,
+        wait_ms: 0,
+        arrival_first: false,
     };
 
     /// `bs=f`: the order is on the side of the move.
@@ -787,7 +795,8 @@ fn whole_ms(t: &[i64], p: &[f64], k: usize, ext: f64, sd: f64, tick: f64, bounce
 /// arrival are before it. If the last print before the arrival is strictly beyond its price it crosses: `bx=1` fills it at the arrival at its own limit as a taker; `bx=2` (post-only) is rejected, the robot learns that `bf`
 /// later, and sends again at once if a print `bb` back from the running extreme is already there, else at the next one. Else it rests at the extreme it was sent at, never moved, its wave counted from that extreme, and is filled
 /// by the first print strictly beyond it. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
-/// rejection.
+/// rejection. `bn` above 0: a send is made at a print only, the first one with the bounce seen since the last new extreme and `bn` ms
+/// passed since it (after a rejection: not before the robot knows of it). `bi=1` moves the arrival before the prints of its ms.
 #[allow(clippy::too_many_arguments)]
 fn flight_fill(
     t: &[i64],
@@ -822,11 +831,12 @@ fn flight_fill(
         known: None,
         read_to: 0,
     };
+    let first = i64::from(cfg.arrival_first);
     'prints: for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
         // what happened between the prints: an arrival, a cancel, a send the robot could make
         loop {
             match f.sent {
-                Some(s) if !f.resting && tk > s.arrive => {
+                Some(s) if !f.resting && tk > s.arrive - first => {
                     if s.arrive > f.life.end() {
                         break 'prints;
                     }
@@ -851,7 +861,7 @@ fn flight_fill(
                     let at = gone.saturating_add(cfg.flight_ms);
                     f.gone(at);
                 }
-                None if f.bounced && f.known.is_some_and(|x| tk > x) => {
+                None if cfg.wait_ms == 0 && f.bounced && f.known.is_some_and(|x| tk > x) => {
                     let at = f.known.unwrap_or(tk);
                     if at > f.life.end() {
                         break 'prints;
@@ -866,7 +876,7 @@ fn flight_fill(
             break;
         }
         if let Some(s) = f.sent {
-            if tk <= s.arrive {
+            if tk <= s.arrive - first {
                 f.last = pk;
             }
             if f.resting && beyond(s.price, pk, sd, tick) && (ctx.accept)(k, sd, s.price) {
@@ -886,12 +896,16 @@ fn flight_fill(
             if k > i && f.sent.is_none() {
                 f.life.restart(k);
             }
-        } else if k > i
-            && sd * (pk / f.ext - 1.0) >= cfg.bounce
-            && (!cfg.whole || whole_ms(t, p, k, f.ext, sd, tick, cfg.bounce))
-        {
-            f.bounced = true;
-            if f.sent.is_none() && f.known.is_none_or(|x| tk > x) {
+        } else if k > i {
+            let back = sd * (pk / f.ext - 1.0) >= cfg.bounce
+                && (!cfg.whole || whole_ms(t, p, k, f.ext, sd, tick, cfg.bounce));
+            f.bounced |= back;
+            let ready = if cfg.wait_ms > 0 {
+                f.bounced && t.get(f.ke).is_some_and(|&x| tk - x >= cfg.wait_ms)
+            } else {
+                back
+            };
+            if ready && f.sent.is_none() && f.known.is_none_or(|x| tk > x) {
                 f.send(tk, pk, k.saturating_add(1));
             }
         }

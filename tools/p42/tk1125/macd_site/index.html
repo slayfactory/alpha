@@ -76,12 +76,12 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <div class="seg" id="book" role="group" aria-label="Какая книга сделок">
-    <button data-b="wk-line4" title="Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42">4 мс</button><button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
+    <button data-b="wk-line4" title="Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42">4 мс</button><button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
   </div>
   <span id="period" class="dim"></span>
   <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
 </header>
-<div id="what" class="dim" hidden>Вынос от 5 % за 1 с, после отскока 2 % лимитка на экстремуме, стоп четверть выноса, выход по слому MACD 12 / 104 / 42. Сетка 1 из 4, реальная цена, задержка 4 мс.</div>
+<div id="what" class="dim" hidden><div>Монета за секунду уходит на 5 % и больше. Программа ждёт отскок 2 %, ждёт конца той же миллисекунды и ставит одну лимитку на самом краю выноса; на новом краю её не снимает и не переставляет; снимает, когда волна кончилась (слом MACD 6 / 52 / 21), обычно в пределах 7 секунд. Если цена уже за лимиткой, биржа отклоняет, и программа шлёт заново. Стоп — четверть выноса, выход по слому MACD 12 / 104 / 42. Сетка 1 из 4, реальная цена, задержка 4 мс.</div><div>При задержке 2 мс 1 218 $, 8 мс 573 $, 50 мс 259 $ (среднее четырёх сеток).</div></div>
 <div id="deals">
   <div id="work">
     <section id="left">
@@ -259,7 +259,7 @@ function facts(){
   const F=[chip('',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')),chip('',day(e.open_ms)+' '+hms(e.open_ms)),chip('',sgn(e.pnl)+' $',cls(e.pnl)),chip('ход',sgn(mv)+' %'),chip('вход',px(e.avg_in)),chip('выход',px(e.avg_out)),chip('держали',dur(e.close_ms-e.open_ms))];
   if(x)F.push(chip('МПП',exc(x.mfe,x.mfeP),'',DEF.mfe),chip('МПУ',exc(x.mae,x.maeP),'',DEF.mae));
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
-  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),chip('снято до налива',String(L.drops.filter(d=>d[0]==='c').length)),...(L.drops.some(d=>d[0]==='r')?[chip('отклонено биржей',String(L.drops.filter(d=>d[0]==='r').length))]:[]),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
+  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),...(L.rejected?[chip('отклонено биржей',String(L.rejected))]:[]),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
   $('#head').replaceChildren(...F);
@@ -304,7 +304,7 @@ const LED=['слом потока 16 / 64 / 21','возврат в ноль','с
 const defset=()=>book==='wk-line4'?[250,12,104,42]:[250,6,52,21],setKey=()=>book==='wk-line4'?'macd-set4':'macd-set',own=()=>!set||set.every((v,i)=>v===defset()[i]);
 function series(){const[w,f,s,g]=set||defset(),e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
   tr.H=k?tr.H0:macd(tr.t,tr.p,tr.n,tr.base,w,f,s,g);tr.bar=k?tr.bar0:w;tr.Ht=tr.H.map(q=>q[0]);tr.mid=null;
-  const a=e.open_ms-tr.base,b=e.close_ms-tr.base;if(!tr.line.length)for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
+  const a=e.open_ms-tr.base,b=e.close_ms-tr.base;if(tr.line[0]?.brk==null)for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
 const setText=(q=set||defset())=>`${num(q[0]/1e3,3).replace(/,?0+$/,'')} с  ${q[1]} / ${q[2]} / ${q[3]}`;
 const rel=ms=>ms-tr.base;
 function frame(a,b){if(!tr)return;box=[a,b];ys=null;redraw()}
@@ -386,7 +386,7 @@ function draw(){
   for(const L of tr.line){const own_=e.lg?C.buy:C.sell;
     if(L.stop!=null&&rel(e.close_ms)>=a&&rel(L.at)<=b){const y=Y(L.stop);g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);line(g,cx(rel(L.at)),y,cx(rel(e.close_ms)),y);g.setLineDash([]);note('стоп '+px(+L.stop.toPrecision(6)),cx(rel(e.close_ms)),y,C.dn)}
     if(!show.lim)continue;
-    let last=-1e9;for(const[how,,,gone,q]of L.drops){const t=rel(gone);if(t<a||t>b)continue;const x_=X(t),y=Y(q);g.strokeStyle=own_;g.lineWidth=1.5;line(g,x_-3,y-3,x_+3,y+3);line(g,x_-3,y+3,x_+3,y-3);if(x_-last>90){note(how==='c'?'снята роботом':'отклонена биржей',x_,y+(e.lg?14:-14),C.dim);last=x_}}
+    let last=-1e9;for(const[,,,gone,q]of L.drops){const t=rel(gone);if(t<a||t>b)continue;const x_=X(t),y=Y(q);g.strokeStyle=own_;g.lineWidth=1.5;line(g,x_-3,y-3,x_+3,y+3);line(g,x_-3,y+3,x_+3,y-3);if(x_-last>90){note('отклонена биржей',x_,y+(e.lg?14:-14),C.dim);last=x_}}
     const t0=rel(L.sent),t1=rel(L.arrive),y=Y(L.px);g.strokeStyle=own_;g.lineWidth=1;g.setLineDash([2,2]);line(g,cx(t0),y,cx(t1),y);g.setLineDash([]);
     for(const t of[t0,t1])if(t>=a&&t<=b)line(g,X(t),y-9,X(t),y+9);
     if(t1>=a&&t0<=b)note(`отправлена ${hmsm(L.sent)}, на бирже через ${L.arrive-L.sent} мс, экстремум ${px(L.ext)}`,cx(t0),y+(e.lg?28:-28),C.ink,true)}

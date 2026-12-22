@@ -295,12 +295,7 @@ fn choice_lines(read: &Read, prices: &[Price]) -> Vec<Line> {
         let mut by = Vec::new();
         for (border, label) in CHOICE {
             let from = if border == 4 { 4.0 } else { f64::NEG_INFINITY };
-            let trades = priced(
-                &lots_at(read, label, from, f64::INFINITY),
-                price,
-                read.gaps,
-                read.any,
-            );
+            let trades = priced(&lots_at(read, label, from, f64::INFINITY), price, read.gaps);
             let t = taken(&trades, 0);
             let mut months = [0.0; 3];
             for x in &t {
@@ -396,7 +391,7 @@ fn first_sent(read: &Read, prices: &[Price]) -> Vec<Line> {
         .iter()
         .map(|&price| {
             // the deposit of MAIN, then the blows asked for among what it took
-            let trades = priced(&all, price, read.gaps, read.any);
+            let trades = priced(&all, price, read.gaps);
             let of: Vec<&Trade> = taken(&trades, 0)
                 .into_iter()
                 .filter(|t| {
@@ -433,7 +428,7 @@ fn cell_lines(read: &Read, prices: &[Price], steps: &Steps) -> (Vec<Line>, Vec<L
             continue;
         }
         for &price in prices {
-            let trades = priced(&lots, price, read.gaps, read.any);
+            let trades = priced(&lots, price, read.gaps);
             let head = |side: &str| {
                 let mut l = Line::new();
                 put(&mut l, "label", label);
@@ -464,12 +459,7 @@ pub(super) fn write(read: &Read, steps: &Steps, out: &Path) -> Result<()> {
     ensure!(read.booked, "--joint reads the real price: give --walk");
     let prices = [Price::Model, Price::Real, Price::Own, Price::After];
     let at = |label: &str, from: f64, price: Price| {
-        priced(
-            &lots_at(read, label, from, f64::INFINITY),
-            price,
-            read.gaps,
-            read.any,
-        )
+        priced(&lots_at(read, label, from, f64::INFINITY), price, read.gaps)
     };
     let mut word_lines = Vec::new();
     let mut worst: Option<(u8, String)> = None;

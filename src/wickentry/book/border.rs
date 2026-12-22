@@ -35,8 +35,7 @@ pub(super) struct Read<'a> {
     pub cells: &'a [Cell],
     pub lots: &'a [Lot],
     pub orders: &'a [Order],
-    pub gaps: &'a BTreeMap<usize, f64>,
-    pub any: f64,
+    pub gaps: &'a Charges,
     pub booked: bool,
 }
 
@@ -161,7 +160,7 @@ fn gate(read: &Read, c: &Cell, prices: &[Price]) -> Vec<Line> {
     for &price in prices {
         let mut counts: Vec<(String, usize, f64)> = Vec::new();
         let mut add = |what: &str, lots: &[&Lot]| {
-            let usd = priced(lots, price, read.gaps, read.any)
+            let usd = priced(lots, price, read.gaps)
                 .iter()
                 .filter(|t| t.taken && t.closed())
                 .map(usd_of)
@@ -225,7 +224,7 @@ pub(super) fn write(read: &Read, steps: &joint::Steps, out: &Path) -> Result<()>
             let below = (!under.is_empty()).then_some(("under 2.5", f64::NEG_INFINITY, 2.5));
             for (name, from, to) in CLASSES.into_iter().chain(below) {
                 let lots = class_of(read, c.id, from, to);
-                let trades = priced(&lots, price, read.gaps, read.any);
+                let trades = priced(&lots, price, read.gaps);
                 let mut line = Line::new();
                 put(&mut line, "cell", c.id);
                 put(&mut line, "label", &c.label);
