@@ -5,7 +5,8 @@ use super::blow::{
     BLOW_RUNG2,
 };
 use super::engine::{
-    gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params, HOW_NET,
+    crossed_entry_fee, gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params,
+    HOW_NET,
 };
 use super::fillcap::FillView;
 use super::macd::{MacdCfg, MacdMode, RULE_P};
@@ -34,6 +35,7 @@ fn orders(
     let mut out = [Vec::new(), Vec::new()];
     let mut log = Vec::new();
     let ctx = BlowCtx {
+        cross: &|_, _, _| true,
         armed: &|_| true,
         accept: &|k, _, _| accept(k),
         wave: &|k, _| wave(t[k]),
@@ -160,6 +162,7 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
         let t = [2_500, 2_550, 2_599, 2_700, 2_800];
         let p = [93.9, 93.0, before_live, 93.53, 93.5];
         let ctx = BlowCtx {
+            cross: &|_, _, _| true,
             armed: &|_| true,
             accept: &|_, _, _| true,
             wave: &|_, _| i64::MAX,
@@ -645,6 +648,7 @@ fn both_under(
     let mut out = [Vec::new(), Vec::new()];
     let mut log = Vec::new();
     let ctx = BlowCtx {
+        cross: &|_, _, _| true,
         armed: &|_| true,
         accept: &|k, _, _| k != refused,
         wave: &|_, _| end,
@@ -831,6 +835,34 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
         net_sets(&d.t, &d.p, LAT, &mut one, &c, None);
         assert!((f.net - one[0].net - paid).abs() < 1e-9, "{paid}");
     }
+
+    // `bx=1`: the lot of a crossed order alone pays the taker entry
+    let order = BlowOrder {
+        sd: f.sd,
+        rung: f.rung,
+        t_blow: 0,
+        t_bounce: 0,
+        t_break: 0,
+        t_order: 0,
+        t_gone: 0,
+        why: Gone::Filled,
+        price: f.p_in,
+        ref_p: f.p_in,
+        ext: f.p_in,
+        max1s: 0.0,
+        i_fill: f.ie,
+        parent: usize::MAX,
+        taker: true,
+        rejected: 0,
+        old_ext: false,
+    };
+    let mut other = f;
+    other.ie += 1;
+    other.t_in += 1;
+    let mut pair = [f, other];
+    crossed_entry_fee(&mut pair, &[order]);
+    assert!((f.net - pair[0].net - 2.1).abs() < 1e-9);
+    assert!((f.net - pair[1].net).abs() < 1e-9);
 
     let mut lots = [f, f, f];
     lots[1].how = HOW_NET;
@@ -1148,4 +1180,74 @@ fn under_bo_and_bk_the_print_at_the_level_is_taken_only_bk_after_the_extreme() {
             assert_eq!(log[0].t_break, t_break, "{bk}");
         }
     }
+}
+
+/// The bounce entry, `bx` as given, flight 100 ms: blow to 94.0 at 2 000, 1 % back at 2 100 (sent at 94.0, arrives 2 200), then `rest`.
+fn flight(bx: u8, rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+    let mut prints = vec![(0, 100.0), (2_000, 94.0), (2_100, 95.0)];
+    prints.extend_from_slice(rest);
+    let c = BlowCfg {
+        bounce: 0.01,
+        flight_ms: 100,
+        bx,
+        ..cfg()
+    };
+    orders(&prints, &c, &|_| true, &|_| i64::MAX)
+}
+
+#[test]
+fn bx_an_order_beyond_the_market_at_its_arrival_crosses_as_a_taker() {
+    // 93.5 in the very ms of the arrival counts as before it: we cross, at the price of the first print after
+    let (fills, log) = flight(1, &[(2_200, 93.5), (2_250, 93.8)]);
+    assert_eq!((fills[0].i, fills[0].price, fills[0].base), (4, 93.8, 94.0));
+    let o = log[0];
+    assert_eq!(
+        (o.taker, o.t_order, o.t_gone, o.why),
+        (true, 2_200, 2_250, Gone::Filled)
+    );
+    // never worse than the limit
+    let (fills, _) = flight(1, &[(2_200, 93.5), (2_250, 94.5)]);
+    assert_eq!(fills[0].price, 94.0);
+    // one ms later the same print finds the order resting: a maker fill at the limit
+    let (fills, log) = flight(1, &[(2_201, 93.5)]);
+    assert_eq!(
+        (fills[0].price, log[0].taker, log[0].old_ext),
+        (94.0, false, false)
+    );
+    // the stored form takes that print as its fill in the tie too
+    assert_eq!(flight(0, &[(2_200, 93.5)]).0.len(), 1);
+}
+
+#[test]
+fn bx_an_order_in_flight_is_not_taken_back_it_rests_at_the_old_extreme() {
+    // a new extreme 93.5 in flight, back above 94.0 by the arrival; then 93.9, strictly beyond our price only
+    let rest = [(2_150, 93.5), (2_200, 94.5), (2_300, 93.9)];
+    let (fills, log) = flight(1, &rest);
+    assert_eq!((fills[0].i, fills[0].price, fills[0].base), (5, 94.0, 94.0));
+    assert_eq!(
+        (log[0].old_ext, log[0].taker, log[0].t_order),
+        (true, false, 2_200)
+    );
+    assert_eq!(flight(2, &rest).0, fills, "post-only rests the same");
+    // the stored form moved the order to 93.5 and 93.9 does not reach it
+    assert!(flight(0, &rest).0.is_empty());
+}
+
+#[test]
+fn bx_post_only_is_rejected_and_waits_for_the_next_bounce() {
+    // rejected at the arrival (93.5 last), known at 2 300: the 2 250 and 2 300 prints are not yet after it; sent again at 93.5 on 2 301
+    let rest = [
+        (2_200, 93.5),
+        (2_250, 94.6),
+        (2_300, 94.6),
+        (2_301, 94.6),
+        (2_500, 93.4),
+    ];
+    let (fills, log) = flight(2, &rest);
+    assert_eq!((fills[0].i, fills[0].price, fills[0].base), (7, 93.5, 93.5));
+    let o = log[0];
+    assert_eq!(
+        (o.rejected, o.taker, o.t_bounce, o.t_order),
+        (1, false, 2_301, 2_401)
+    );
 }

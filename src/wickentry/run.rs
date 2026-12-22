@@ -543,6 +543,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
             "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
+            "bx" => ex.blow.bx = v.parse()?,
             "bs" => {
                 with_move = match v {
                     "a" => false,
@@ -568,7 +569,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -660,6 +661,9 @@ fn parse_extras(s: &str) -> Result<Extras> {
         if ex.ihs > 0.0 && ex.sr != StopRef::Average {
             bail!("extras bs=f / ihs: the % stop of an entry with the move is from the average entry (sr=a)");
         }
+    }
+    if b.bx > 2 || (b.bx > 0 && (b.follows() || b.bounce <= 0.0 || b.second > 0.0)) {
+        bail!("extras bx: 1 or 2, the order in flight of the bounce entry (bb, against the move, no second order)");
     }
     if b.with != With::Break && b.break_ms != 0 {
         bail!("extras bk: the least time from the extreme to its break, bg=x");
@@ -894,6 +898,9 @@ fn extras_suffix(e: &Extras) -> String {
             With::Against => {}
             With::Break => s.push_str(";bs=f;bg=x"),
             With::Now => s.push_str(";bs=f;bg=n"),
+        }
+        if b.bx > 0 {
+            s.push_str(&format!(";bx={}", b.bx));
         }
         if b.alone {
             s.push_str(";ba=1");

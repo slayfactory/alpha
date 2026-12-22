@@ -42,6 +42,7 @@ fn the_list_has_the_blows_of_the_engine() {
     let mut cfg = BlowCfg::OFF;
     (cfg.x, cfg.win_ms) = (MOVE_X, 250);
     let ctx = BlowCtx {
+        cross: &|_, _, _| true,
         armed: &|_| true,
         accept: &|_, _, _| true,
         wave: &|_, _| i64::MAX,

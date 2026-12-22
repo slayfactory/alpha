@@ -605,7 +605,15 @@ pub fn gen_blow(
         })
     };
     let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
+    // a `bx=1` order that crosses is a taker: a print of its own aggressor
+    let cross = |k: usize, sd: f64, price: f64| {
+        sc.fill.is_none_or(|fv| {
+            sc.t.get(k)
+                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, false, price))
+        })
+    };
     let ctx = BlowCtx {
+        cross: &cross,
         armed,
         accept: &accept,
         wave: &wave,
@@ -1330,6 +1338,35 @@ pub fn taker_entry_fee(fills: &mut [Fill]) {
     }
 }
 
+/// The fee of the entries of `bx=1` that crossed, after the netting (as `taker_entry_fee`, but only the lots of `orders` that crossed paid `TK`): `f.net` of such a lot drops by `TK - MK`, and so does that of a netted lot the
+/// crossed order closed.
+pub fn crossed_entry_fee(fills: &mut [Fill], orders: &[BlowOrder]) {
+    let takers: Vec<(i64, u64)> = fills
+        .iter()
+        .filter(|f| {
+            f.rung >= BLOW_RUNG
+                && orders.iter().any(|o| {
+                    o.taker
+                        && o.i_fill == f.ie
+                        && o.rung == f.rung
+                        && o.sd.to_bits() == f.sd.to_bits()
+                })
+        })
+        .map(|f| (f.t_in, f.sd.to_bits()))
+        .collect();
+    if takers.is_empty() {
+        return;
+    }
+    for f in fills.iter_mut().filter(|f| f.rung >= BLOW_RUNG) {
+        if f.how == HOW_NET && f.t_out == f.t_in {
+            continue; // the lot the netting consumed is no trade
+        }
+        let own = takers.contains(&(f.t_in, f.sd.to_bits()));
+        let closed_by = f.how == HOW_NET && takers.contains(&(f.t_out, (-f.sd).to_bits()));
+        f.net -= (TK - MK) * f64::from(u8::from(own) + u8::from(closed_by));
+    }
+}
+
 /// The netting of `np=1` over a window's fills and the fee of the entry. The blow's lots are positions of their own, so beside a ladder (`be` without `ba=1`) the netting runs over each set alone and the fills come back in the order
 /// of the entry print; with `bs=f` the lots of the blow then pay the taker entry (`taker_entry_fee`).
 pub fn net_sets(
@@ -1943,8 +1980,13 @@ fn gen_core(
         let mut m_in = f64::NAN;
         if let (0, Some(fv)) = (refuse, sc.fill) {
             let buy = sd > 0.0;
-            // a `bs=f` blow lot came in by a taker order
-            let maker = !(is_blow && blow.is_some_and(|(c, _)| c.follows()));
+            // a `bs=f` blow lot came in by a taker order, and so did a `bx=1` one that crossed
+            let crossed = is_blow
+                && blow_log.as_deref().is_some_and(|l| {
+                    l.iter()
+                        .any(|o| o.taker && o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+                });
+            let maker = !(crossed || is_blow && blow.is_some_and(|(c, _)| c.follows()));
             if !ms_has_match(&fv, sc.t, sc.p, te, buy, maker, entry_p) {
                 refuse = 5;
             } else if fv.cap > 0.0 {
