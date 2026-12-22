@@ -369,7 +369,7 @@ fn ctx_of(tk: Vec<i64>, rank: Vec<i16>, wins: Vec<Win>) -> CoinCtx {
         rank,
         natr: Vec::new(),
         natr24: Vec::new(),
-        tick: None,
+        ticks: None,
         ban: None,
     }
 }

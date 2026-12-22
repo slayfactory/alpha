@@ -180,15 +180,6 @@ fn gcd(a: i64, b: i64) -> i64 {
     a
 }
 
-/// The price step of the days `(first price x 1e8, gcd of the day)`, x 1e8: the gcd of the differences of every price of all of them; 0 when they hold one price only or nothing.
-pub fn step_of(days: impl Iterator<Item = (i64, i64)>) -> i64 {
-    let mut base = None;
-    days.fold(0, |g, (first, day)| {
-        let b = *base.get_or_insert(first);
-        gcd(gcd(g, day), first - b)
-    })
-}
-
 /// What one coin gives.
 #[derive(Default)]
 struct Coin {
@@ -441,7 +432,7 @@ fn write_out(
         fs::create_dir_all(&dir)?;
         let mut text = String::from("coin\tsym\tD\twend\tsrc\tdfl\n");
         let (mut n, mut secs, mut lost, mut all, mut n_coins) = (0u64, 0i64, 0u64, 0u64, 0u64);
-        // one price step a coin for the block (`ticks.tsv`), and the coins whose days do not all have it
+        // one price step a coin and day (`ticks.tsv`: the exchange changes it inside a block), and the coins with more than one
         let mut ticks = String::new();
         let mut moved_step = 0u64;
         for &(coin, k) in &order {
@@ -452,12 +443,12 @@ fn write_out(
                 c.have.contains(&d)
             });
             n_coins += u64::from(!w.is_empty());
-            let days = c.step.range(b.lo..b.hi).map(|x| *x.1);
-            let step = step_of(days.clone());
-            if step > 0 {
-                writeln!(ticks, "{sym}\t{}", f64_from_i64(step) / 1e8)?;
-                moved_step += u64::from(days.into_iter().any(|x| x.1 != step));
+            let mut steps = BTreeSet::new();
+            for (day, &(_, step)) in c.step.range(b.lo..b.hi).filter(|x| x.1 .1 > 0) {
+                writeln!(ticks, "{sym}\t{day}\t{}", f64_from_i64(step) / 1e8)?;
+                steps.insert(step);
             }
+            moved_step += u64::from(steps.len() > 1);
             for &(d, wend) in &w {
                 writeln!(text, "{coin}\t{sym}\t{d}\t{wend}\t1\t0")?;
                 n += 1;
@@ -478,7 +469,7 @@ fn write_out(
         fs::write(dir.join("rank.tsv"), "")?;
         fs::write(dir.join("ticks.tsv"), ticks)?;
         println!(
-            "price step {}: coins with a day whose own step is not the block's {moved_step}",
+            "price step {}: coins with more than one step among their days {moved_step}",
             b.key
         );
         println!(

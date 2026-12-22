@@ -3,6 +3,7 @@
 use super::super::blow::{blow_fills, BlowCfg, BlowCtx, BlowOrder};
 use super::super::blowgate::{busy_minutes, compare, Key, Lot};
 use super::super::grid::Selector;
+use super::super::io::{parse_ticks, tick_on};
 use super::super::run::parse_base;
 use super::*;
 use std::collections::BTreeMap;
@@ -190,16 +191,17 @@ fn topn_zero_switches_the_coin_selector_off() {
     assert!(!ranked.armed_at(1_000_000, &[], &[], 0));
 }
 
-/// One step a block: days with a coarser step of their own take the finest of them all.
+/// One step a coin and day: the exchange changes it inside a block.
 #[test]
-fn the_block_step_is_the_gcd_of_every_price_of_its_days() {
-    // day 1: 100 000, 101 000 (step 1 000); day 2: 100 500, 102 500 (step 2 000, 500 off day 1)
-    assert_eq!(
-        step_of([(100_000, 1_000), (100_500, 2_000)].into_iter()),
-        500
-    );
-    assert_eq!(step_of([(100_000, 1_000)].into_iter()), 1_000);
-    assert_eq!(step_of([(100_000, 0)].into_iter()), 0);
+fn a_window_takes_the_step_of_the_day_it_starts_on() {
+    let all = parse_ticks("AUSDT\t2\t0.00001\nAUSDT\t3\t0.0000001\n").unwrap();
+    let steps = all.get("AUSDT");
+    assert_eq!(tick_on(steps, 3 * DAY - 1), Some(0.000_01));
+    assert_eq!(tick_on(steps, 3 * DAY), Some(0.000_000_1));
+    assert_eq!(tick_on(steps, 4 * DAY), None);
+    assert_eq!(tick_on(None, 3 * DAY), None);
+    assert!(parse_ticks("AUSDT\t2\n").is_err());
+    assert!(parse_ticks("AUSDT\t2\t0\n").is_err());
 }
 
 #[test]
