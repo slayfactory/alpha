@@ -1,0 +1,310 @@
+//! TK-1125: the exits of the wick engine priced through the vendor's (CryptoHFTData) real order book of Binance futures.
+//! `alpha-wickentry book quotes|moments|walk`; card `kb/task/TK-1125/book-reader.md`.
+//! Owner: «я писал всё в раст» · «Попробуй взять из hft какого то там подрядчика. У нас ключ есть сравни с бинансом».
+//!
+//! The port of the Python `obq_b.py` (quotes: replay of the hour files), of the list scripts (moments) and of `bookpx.py` / `react10_real.py`
+//! (walk). Prices and quantities are `f64`, parsed once from the vendor's decimal strings, as the Python reference does: a research pass, not
+//! the decision path of `breakout::tick`.
+
+pub mod fetch;
+pub mod hour;
+pub mod moments;
+pub mod pipeline;
+pub mod quotes;
+pub mod read;
+#[cfg(test)]
+mod replay;
+pub mod store;
+pub mod taker;
+pub mod tsv;
+pub mod walk;
+
+#[cfg(test)]
+mod tests;
+
+use anyhow::Result;
+use clap::Subcommand;
+use std::path::PathBuf;
+
+/// The distances from the best price at which the standing money is summed, %.
+pub const BANDS_PCT: [f64; 14] = [
+    0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0,
+];
+pub const HOUR_MS: i64 = 3_600_000;
+
+/// The book at one moment. `b` / `a`: the $ standing within each of `BANDS_PCT` of the best bid / ask.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Book {
+    pub bid: f64,
+    pub ask: f64,
+    /// ms since the last message
+    pub age: i64,
+    /// ms since the last chain break of the hour, -1 = none before the moment
+    pub sgap: i64,
+    pub b: [f64; 14],
+    pub a: [f64; 14],
+}
+
+/// One answered moment; `book` `None` = unknown (no snapshot yet, or an empty side).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Answer {
+    pub t: i64,
+    pub book: Option<Book>,
+}
+
+/// The $ of the levels (best first) that lie within each band, `inside(price, band as a fraction)`; summed from the best level outward.
+pub(crate) fn within(
+    mut levels: impl Iterator<Item = (f64, f64)>,
+    inside: impl Fn(f64, f64) -> bool,
+) -> [f64; 14] {
+    let mut out = [0.0; 14];
+    let mut cum = 0.0;
+    let mut level = levels.next();
+    for (slot, pct) in out.iter_mut().zip(BANDS_PCT) {
+        let x = pct / 100.0;
+        while let Some((p, q)) = level {
+            if !inside(p, x) {
+                break;
+            }
+            cum += p * q;
+            level = levels.next();
+        }
+        *slot = cum;
+    }
+    out
+}
+
+/// The minutes of an hour kept around an asked moment when not said (whole hours do not fit srv's disk).
+pub const WINDOW_MIN: u32 = 15;
+/// Where the store lies when not said.
+pub const STORE: &str = "/data/tk1125/book-store";
+
+#[derive(Subcommand)]
+pub enum BookCmd {
+    /// fill the store: every listed coin-hour not yet in it is downloaded once and written in the compact form
+    Store {
+        /// `coin <tab> ms UTC`
+        #[arg(long)]
+        list: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        /// decode / encode threads
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        /// downloads at once
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
+        /// minutes of the hour kept around each listed moment (half before, half after), 0 = the whole hour (about 25 GB for 2 361 hours)
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
+    },
+    /// download the vendor's hour files of the listed (coin, moment) pairs, replay them in memory and answer each moment
+    Quotes {
+        /// `coin <tab> ms UTC` (a header line is skipped)
+        #[arg(long)]
+        list: PathBuf,
+        /// the answers: T, bid, ask, age, sgap, b0.05 .. b10, a0.05 .. a10, coin
+        #[arg(long)]
+        out: PathBuf,
+        /// coin, hour, status, breaks, bytes (default `<out>.info`)
+        #[arg(long)]
+        info: Option<PathBuf>,
+        /// an hour not in the store is fetched, stored and answered in the same pass
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
+    },
+    /// the moments a stored run needs: every taker exit and the first fill of every position, without those already answered
+    Moments {
+        /// `fills.tsv` of `retune run --dump-fills` (several allowed)
+        #[arg(long, required = true, num_args = 1..)]
+        fills: Vec<PathBuf>,
+        /// answer files of `book quotes`: their (coin, moment) pairs are left out
+        #[arg(long, num_args = 1..)]
+        have: Vec<PathBuf>,
+        /// only these cells
+        #[arg(long, value_delimiter = ',')]
+        cells: Vec<u32>,
+        /// added to the exit time of the file (the engine's `t_out_ms` already holds its 100 ms order delay)
+        #[arg(long, default_value_t = 0)]
+        exit_add_ms: i64,
+        /// taker: a moment at every fill too (the entry with the blow)
+        #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
+        entry: taker::Entry,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// every lot's exit price through the real depth (3.5 bps taker, 1.4 bps maker entry); unknown books are counted apart
+    Walk {
+        #[arg(long, required = true, num_args = 1..)]
+        fills: Vec<PathBuf>,
+        /// answer files of `book quotes`; moments not in them are answered from `--store`
+        #[arg(long, num_args = 1..)]
+        books: Vec<PathBuf>,
+        /// the book store (missing hours are fetched into it)
+        #[arg(long)]
+        store: Option<PathBuf>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, value_delimiter = ',')]
+        cells: Vec<u32>,
+        #[arg(long, default_value_t = 0)]
+        exit_add_ms: i64,
+        /// a book whose last message is older than this is unknown (a frozen feed)
+        #[arg(long, default_value_t = walk::MAX_AGE_MS)]
+        max_age_ms: i64,
+        /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
+        #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
+        entry: taker::Entry,
+        /// $ a lot may lose at its stop: every lot is sized to it (stop % and both fees), at most 500 $; adds the column R
+        #[arg(long)]
+        risk: Option<f64>,
+        /// the stop of all the cells, % (with `--risk`)
+        #[arg(long, requires = "risk")]
+        stop_pct: Option<f64>,
+        /// the stop of each cell, from the columns `cell` and `stop_pct` of this table (with `--risk`)
+        #[arg(long, requires = "risk")]
+        stops: Option<PathBuf>,
+        /// beside the normal exit, one that stands this many $ deeper in the book: columns deep_*
+        #[arg(long)]
+        exit_deeper: Option<f64>,
+    },
+    /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
+    Read {
+        /// the `--out` tables of `book walk`
+        #[arg(long, num_args = 1.., required = true)]
+        walk: Vec<PathBuf>,
+        /// a directory: levels, months, tails, beyond, wayback, unmatched, hold, worst (.tsv) and read.md
+        #[arg(long)]
+        out: PathBuf,
+        /// `cell, name, base, twin` (`-` = none, several bases with `,`): the cells read, what each is compared with, its row with the 5 % stop
+        #[arg(long)]
+        cells: Option<PathBuf>,
+        /// `first-lots.tsv` files: the reading with one resting limit on the whole account
+        #[arg(long, num_args = 1..)]
+        first_lots: Vec<PathBuf>,
+        /// the block of the bootstrap: 3day (from 1 Oct 2026 UTC), day (GMT+4), coin-day
+        #[arg(long, value_enum, default_value_t = read::Block::ThreeDay)]
+        block: read::Block,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// `blow-orders.tsv`: the one order holds the deposit from the moment it is sent (without it a fill holds the deposit)
+        #[arg(long)]
+        orders: Option<PathBuf>,
+        /// read the `deep_*` columns of the walk (`--exit-deeper`) instead of the normal exit
+        #[arg(long)]
+        deeper: bool,
+        /// the widened band is the point ± this many standard errors
+        #[arg(long, default_value_t = 2.93)]
+        wide_se: f64,
+        /// compute that factor by sup-t over the cells given (longs and shorts apart) for each grid set and set
+        #[arg(long, conflicts_with = "wide_se")]
+        sup_t: bool,
+    },
+}
+
+/// The dispatcher of `alpha-wickentry book`.
+pub fn run(cmd: BookCmd) -> Result<()> {
+    match cmd {
+        BookCmd::Store {
+            list,
+            store,
+            threads,
+            streams,
+            window_min,
+        } => quotes::fill(
+            &list,
+            &pipeline::Opts::new(store, threads, streams, window_min),
+        ),
+        BookCmd::Quotes {
+            list,
+            out,
+            info,
+            store,
+            threads,
+            streams,
+            window_min,
+        } => quotes::run(
+            &list,
+            &out,
+            info.as_deref(),
+            &pipeline::Opts::new(store, threads, streams, window_min),
+        ),
+        BookCmd::Moments {
+            fills,
+            have,
+            cells,
+            exit_add_ms,
+            entry,
+            out,
+        } => moments::run(&fills, &have, &cells, exit_add_ms, entry, &out),
+        BookCmd::Walk {
+            fills,
+            books,
+            store,
+            threads,
+            streams,
+            window_min,
+            out,
+            cells,
+            exit_add_ms,
+            max_age_ms,
+            entry,
+            risk,
+            stop_pct,
+            stops,
+            exit_deeper,
+        } => walk::run(&walk::Args {
+            fills,
+            books,
+            store: store.map(|s| pipeline::Opts::new(s, threads, streams, window_min)),
+            out,
+            cells,
+            exit_add_ms,
+            max_age_ms,
+            entry,
+            risk,
+            stop_pct,
+            stops,
+            exit_deeper,
+        }),
+        BookCmd::Read {
+            walk,
+            out,
+            cells,
+            first_lots,
+            block,
+            draws,
+            seed,
+            orders,
+            deeper,
+            wide_se,
+            sup_t,
+        } => read::run(&read::Args {
+            walk,
+            out,
+            cells,
+            first_lots,
+            block,
+            draws,
+            seed,
+            orders,
+            deeper,
+            wide_se,
+            sup_t,
+        }),
+    }
+}
