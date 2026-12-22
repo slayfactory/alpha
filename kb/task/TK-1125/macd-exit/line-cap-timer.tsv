@@ -1,0 +1,109 @@
+cell	side	price	fills	trades	usd	usd_pct
+Q1-bq15000	all	real	added: after another exit	11.7500	2.6365	0.5273
+Q1-bq15000	all	real	added: after our own stop	36.0000	-28.3682	-5.6736
+Q1-bq15000	all	real	added: no fill before	30.2500	-41.9334	-8.3867
+Q1-bq15000	all	real	lost	8.2500	-5.0243	-1.0049
+Q1-bq15000	long	real	added: after another exit	6.0000	15.7497	3.1499
+Q1-bq15000	long	real	added: after our own stop	11.7500	-11.6941	-2.3388
+Q1-bq15000	long	real	added: no fill before	15.7500	-11.5200	-2.3040
+Q1-bq15000	long	real	lost	4.2500	18.0471	3.6094
+Q1-bq15000	short	real	added: after another exit	5.7500	-13.1131	-2.6226
+Q1-bq15000	short	real	added: after our own stop	24.2500	-16.6741	-3.3348
+Q1-bq15000	short	real	added: no fill before	14.5000	-30.4134	-6.0827
+Q1-bq15000	short	real	lost	4.0000	-23.0714	-4.6143
+Q1-bq15000	all	model	added: after another exit	11.7500	6.1807	1.2361
+Q1-bq15000	all	model	added: after our own stop	36.0000	-11.2566	-2.2513
+Q1-bq15000	all	model	added: no fill before	30.2500	-31.8509	-6.3702
+Q1-bq15000	all	model	lost	8.2500	-2.5468	-0.5094
+Q1-bq15000	long	model	added: after another exit	6.0000	17.1921	3.4384
+Q1-bq15000	long	model	added: after our own stop	11.7500	-7.9709	-1.5942
+Q1-bq15000	long	model	added: no fill before	15.7500	-7.5555	-1.5111
+Q1-bq15000	long	model	lost	4.2500	19.0690	3.8138
+Q1-bq15000	short	model	added: after another exit	5.7500	-11.0114	-2.2023
+Q1-bq15000	short	model	added: after our own stop	24.2500	-3.2858	-0.6572
+Q1-bq15000	short	model	added: no fill before	14.5000	-24.2953	-4.8591
+Q1-bq15000	short	model	lost	4.0000	-21.6158	-4.3232
+Q2-bq5000	all	real	added: after another exit	16.0000	106.4750	21.2950
+Q2-bq5000	all	real	added: after our own stop	67.5000	194.3906	38.8781
+Q2-bq5000	all	real	added: no fill before	34.2500	-2.1949	-0.4390
+Q2-bq5000	all	real	lost	4.2500	-23.0571	-4.6114
+Q2-bq5000	long	real	added: after another exit	6.0000	75.8036	15.1607
+Q2-bq5000	long	real	added: after our own stop	27.7500	35.2328	7.0466
+Q2-bq5000	long	real	added: no fill before	18.7500	-22.3018	-4.4604
+Q2-bq5000	long	real	lost	2.2500	-8.8859	-1.7772
+Q2-bq5000	short	real	added: after another exit	10.0000	30.6714	6.1343
+Q2-bq5000	short	real	added: after our own stop	39.7500	159.1578	31.8316
+Q2-bq5000	short	real	added: no fill before	15.5000	20.1069	4.0214
+Q2-bq5000	short	real	lost	2.0000	-14.1712	-2.8342
+Q2-bq5000	all	model	added: after another exit	16.0000	112.6096	22.5219
+Q2-bq5000	all	model	added: after our own stop	67.5000	233.0905	46.6181
+Q2-bq5000	all	model	added: no fill before	34.2500	10.7381	2.1476
+Q2-bq5000	all	model	lost	4.2500	-20.6665	-4.1333
+Q2-bq5000	long	model	added: after another exit	6.0000	77.7777	15.5555
+Q2-bq5000	long	model	added: after our own stop	27.7500	50.8087	10.1617
+Q2-bq5000	long	model	added: no fill before	18.7500	-15.8569	-3.1714
+Q2-bq5000	long	model	lost	2.2500	-7.9338	-1.5868
+Q2-bq5000	short	model	added: after another exit	10.0000	34.8319	6.9664
+Q2-bq5000	short	model	added: after our own stop	39.7500	182.2818	36.4564
+Q2-bq5000	short	model	added: no fill before	15.5000	26.5950	5.3190
+Q2-bq5000	short	model	lost	2.0000	-12.7327	-2.5465
+Q3-bq1000	all	real	added: after another exit	19.2500	84.6147	16.9229
+Q3-bq1000	all	real	added: after our own stop	108.7500	125.2847	25.0569
+Q3-bq1000	all	real	added: earlier lot still open	12.2500	-26.5999	-5.3200
+Q3-bq1000	all	real	added: no fill before	35.2500	6.2018	1.2404
+Q3-bq1000	all	real	lost	4.2500	-23.0571	-4.6114
+Q3-bq1000	long	real	added: after another exit	7.2500	76.4099	15.2820
+Q3-bq1000	long	real	added: after our own stop	48.0000	17.3282	3.4656
+Q3-bq1000	long	real	added: earlier lot still open	5.0000	3.7670	0.7534
+Q3-bq1000	long	real	added: no fill before	19.7500	-13.8231	-2.7646
+Q3-bq1000	long	real	lost	2.2500	-8.8859	-1.7772
+Q3-bq1000	short	real	added: after another exit	12.0000	8.2047	1.6409
+Q3-bq1000	short	real	added: after our own stop	60.7500	107.9565	21.5913
+Q3-bq1000	short	real	added: earlier lot still open	7.2500	-30.3668	-6.0734
+Q3-bq1000	short	real	added: no fill before	15.5000	20.0249	4.0050
+Q3-bq1000	short	real	lost	2.0000	-14.1712	-2.8342
+Q3-bq1000	all	model	added: after another exit	19.2500	91.7008	18.3402
+Q3-bq1000	all	model	added: after our own stop	108.7500	204.8666	40.9733
+Q3-bq1000	all	model	added: earlier lot still open	12.2500	-18.1604	-3.6321
+Q3-bq1000	all	model	added: no fill before	35.2500	19.7700	3.9540
+Q3-bq1000	all	model	lost	4.2500	-20.6665	-4.1333
+Q3-bq1000	long	model	added: after another exit	7.2500	78.6215	15.7243
+Q3-bq1000	long	model	added: after our own stop	48.0000	61.7033	12.3407
+Q3-bq1000	long	model	added: earlier lot still open	5.0000	5.5600	1.1120
+Q3-bq1000	long	model	added: no fill before	19.7500	-6.8250	-1.3650
+Q3-bq1000	long	model	lost	2.2500	-7.9338	-1.5868
+Q3-bq1000	short	model	added: after another exit	12.0000	13.0793	2.6159
+Q3-bq1000	short	model	added: after our own stop	60.7500	143.1632	28.6326
+Q3-bq1000	short	model	added: earlier lot still open	7.2500	-23.7204	-4.7441
+Q3-bq1000	short	model	added: no fill before	15.5000	26.5950	5.3190
+Q3-bq1000	short	model	lost	2.0000	-12.7327	-2.5465
+LQ3-bq1000	all	real	added: after another exit	19.7500	40.1310	8.0262
+LQ3-bq1000	all	real	added: after our own stop	97.5000	318.0180	63.6036
+LQ3-bq1000	all	real	added: earlier lot still open	10.2500	52.0257	10.4051
+LQ3-bq1000	all	real	added: no fill before	69.5000	-6.7904	-1.3581
+LQ3-bq1000	all	real	lost	3.5000	-5.7055	-1.1411
+LQ3-bq1000	long	real	added: after another exit	9.0000	79.1635	15.8327
+LQ3-bq1000	long	real	added: after our own stop	45.0000	148.2471	29.6494
+LQ3-bq1000	long	real	added: earlier lot still open	5.5000	34.0704	6.8141
+LQ3-bq1000	long	real	added: no fill before	37.0000	28.0160	5.6032
+LQ3-bq1000	long	real	lost	1.0000	-5.4413	-1.0883
+LQ3-bq1000	short	real	added: after another exit	10.7500	-39.0325	-7.8065
+LQ3-bq1000	short	real	added: after our own stop	52.5000	169.7709	33.9542
+LQ3-bq1000	short	real	added: earlier lot still open	4.7500	17.9553	3.5911
+LQ3-bq1000	short	real	added: no fill before	32.5000	-34.8064	-6.9613
+LQ3-bq1000	short	real	lost	2.5000	-0.2642	-0.0528
+LQ3-bq1000	all	model	added: after another exit	19.7500	52.1771	10.4354
+LQ3-bq1000	all	model	added: after our own stop	97.5000	395.1071	79.0214
+LQ3-bq1000	all	model	added: earlier lot still open	10.2500	56.3182	11.2636
+LQ3-bq1000	all	model	added: no fill before	69.5000	20.4368	4.0874
+LQ3-bq1000	all	model	lost	3.5000	-3.5375	-0.7075
+LQ3-bq1000	long	model	added: after another exit	9.0000	83.5482	16.7096
+LQ3-bq1000	long	model	added: after our own stop	45.0000	191.5814	38.3163
+LQ3-bq1000	long	model	added: earlier lot still open	5.5000	35.0172	7.0034
+LQ3-bq1000	long	model	added: no fill before	37.0000	41.0576	8.2115
+LQ3-bq1000	long	model	lost	1.0000	-5.4276	-1.0855
+LQ3-bq1000	short	model	added: after another exit	10.7500	-31.3712	-6.2742
+LQ3-bq1000	short	model	added: after our own stop	52.5000	203.5257	40.7051
+LQ3-bq1000	short	model	added: earlier lot still open	4.7500	21.3010	4.2602
+LQ3-bq1000	short	model	added: no fill before	32.5000	-20.6208	-4.1242
+LQ3-bq1000	short	model	lost	2.5000	1.8902	0.3780

@@ -88,25 +88,28 @@ $ of one 500 $ deposit (mean of four grids), band by 3-day blocks; 1 Oct – 18 
 **The real prices of the walk before this were an artefact at short delays.** A book 13 ms old (p50; p95 26) stood above the
 tape and paid a stop from before the fall: `M 4 / 4 bx2` old walk beat the tape on 221 of 422 lots a grid, $1 073 (stops $1 060);
 `bx0` 4 / 4 $459 (M), $347 (L); at 50 / 100 $21 (M), $15 (L). `book walk` now caps by default (`--no-cap-tape` = the old walk,
-`walk.tsv` byte-equal, md5 both sets). Beside it `after_book` (the first book stamped at or after the exit, nothing removed).
+`walk.tsv` byte-equal, md5 both sets). Beside it `cut_own` (the cap at the last print of our own side newer than the book, without
+one the last print; `--cap-own` makes it the walk's price) and `after_book` (the first book stamped strictly after the exit, nothing
+removed). **The depth under the print is overstated 2 – 3 times in a crash, no matter for a lot of about 330 $; a larger size may not
+be read from this walk** (verifier § 3, `docs/research/reviews/tk1125-verifier-2026-12-22-stale-book.md`).
 
 $ of one 500 $ deposit, 1 Oct – 18 Dec, mean of four grids, band by 3-day blocks. Full: `macd-exit/line-flight-real.tsv`
 (model, real, fill rule, after-book, old walk; long / short, months, drawdown, Sharpe, worst, MFE, MAE, without ten best),
 `line-flight-kinds.tsv`.
 
-| cell (4 / 4 unless said) | model | real | band | fill rule | after-book | trades / wins | dd mean | Sharpe | without ten best |
-|---|---|---|---|---|---|---|---|---|---|
-| M bx0 (engine's rule) | 768 | 662 | 361..1004 | 650 | 640 | 329 / 170 | 36 | 8.7 | 402 |
-| M bx2 first | 578 | 377 | -8..780 | 370 | 329 | 418 / 191 | 80 | 4.0 | 120 |
-| M bx3 first | 586 | 451 | 177..757 | 441 | 423 | 319 / 156 | 44 | 6.3 | 198 |
-| L bx0 (engine's rule) | 709 | 636 | 366..946 | 627 | 626 | 274 / 150 | 31 | 9.7 | 404 |
-| **L bx2 first (MAIN)** | 360 | **251** | 48..501 | 243 | 250 | 254 / 121 | 65 | 4.0 | 47 |
-| L bx3 first | 569 | 474 | 230..748 | 464 | 481 | 254 / 137 | 36 | 7.5 | 277 |
-| L bx3 whole | - | 408 | 180..665 | - | - | 263 / 138 | 39 | 6.8 | 215 |
-| L bx2 first, 2 / 2 | 831 | 648 | 247..1160 | 632 | 586 | 296 / 171 | 41 | 7.3 | 445 |
-| M bx0, 50 / 100 | 377 | 307 | 76..568 | 299 | 356 | 267 / 130 | 49 | 4.7 | 62 |
-| L bx0, 50 / 100 | 388 | 330 | 106..591 | 322 | 354 | 227 / 118 | 42 | 5.4 | 111 |
-| L bx2 first, 50 / 100 | 134 | 78 | -52..223 | 73 | 110 | 211 / 96 | 54 | 1.7 | -99 |
+| cell (4 / 4 unless said) | model | real (cut) | band | own side [band] | after-book | fill rule | trades / wins | dd mean | Sharpe | without ten best |
+|---|---|---|---|---|---|---|---|---|---|---|
+| M bx0 (engine's rule) | 768 | 662 | 361..1004 | 614 [320..950] | 639 | 650 | 329 / 170 | 36 | 8.7 | 402 |
+| M bx2 first | 578 | 377 | -8..780 | 255 [-116..626] | 335 | 370 | 418 / 191 | 80 | 4.0 | 120 |
+| M bx3 first | 586 | 451 | 177..757 | 423 [154..726] | 427 | 441 | 319 / 156 | 44 | 6.3 | 198 |
+| L bx0 (engine's rule) | 709 | 636 | 366..946 | 592 [331..899] | 621 | 627 | 274 / 150 | 31 | 9.7 | 404 |
+| **L bx2 first (MAIN)** | 360 | **251** | 48..501 | 201 [7..437] | 243 | 243 | 254 / 121 | 65 | 4.0 | 47 |
+| L bx3 first | 569 | 474 | 230..748 | 460 [219..731] | 473 | 464 | 254 / 137 | 36 | 7.5 | 277 |
+| L bx3 whole | - | 408 | 180..665 | 366 [140..621] | 427 | - | 263 / 138 | 39 | 6.8 | 215 |
+| L bx2 first, 2 / 2 | 831 | 648 | 247..1160 | 570 [176..1053] | 585 | 632 | 296 / 171 | 41 | 7.3 | 445 |
+| M bx0, 50 / 100 | 377 | 307 | 76..568 | 305 [75..565] | 357 | 299 | 267 / 130 | 49 | 4.7 | 62 |
+| L bx0, 50 / 100 | 388 | 330 | 106..591 | 329 [105..589] | 355 | 322 | 227 / 118 | 42 | 5.4 | 111 |
+| L bx2 first, 50 / 100 | 134 | 78 | -52..223 | 76 [-54..222] | 110 | 73 | 211 / 96 | 54 | 1.7 | -99 |
 
 - **Label of PS-1486.** MAIN (L, `bx2 first`, 4 / 4, real): **«Holds in part»** - above zero by its band, 251 $ under half of the
   engine's rule at 4 / 4 (318 of 636); against it -385 [-668..-153]. `bx3` (descriptive): first 474, whole 408, both above half and above zero by the band.
@@ -118,3 +121,57 @@ $ of one 500 $ deposit, 1 Oct – 18 Dec, mean of four grids, band by 3-day bloc
   extreme sent for). After a rejection the replay sends from a print the robot had already passed; the engine sends when it
   learns of the rejection (arrival + delay).
 - Not read: taker entries and resting targets are not capped (no cell here has them).
+
+### Against the verifier's § 4 (rows that differ by more than 5 $)
+
+The model column is equal in all ten rows.
+
+| cell | cut: here / his | after-book: here / his (differs > 5 $ only) |
+|---|---|---|
+| M 4 / 4 `bx0` | 662 / 671 | - |
+| M 4 / 4 `bx2` first | 377 / 406 | 335 / 346 |
+| M 4 / 4 `bx2` whole | 660 / 673 | - |
+| M 50 / 100 `bx0` | 307 / 315 | 357 / 351 |
+| M 50 / 100 `bx2` first | 171 / 179 | - |
+| L 4 / 4 `bx0` | 636 / 643 | - |
+| L 4 / 4 `bx2` first (MAIN) | 251 / 274 [70..494] | - |
+| L 4 / 4 `bx2` whole | 446 / 459 | - |
+| L 50 / 100 `bx0` | 330 / 337 | 355 / 348 |
+| L 50 / 100 `bx2` first | 78 / 85 | - |
+
+- Parts of the gap found: the exits without a book are charged 76 bps here, which takes 4 - 8 $ a grid from these rows; in M `bx2`
+  first the tape's arrival rule also drops one post-only lot (10.8 $ model); he names his walk level-by-level, and gives
+  -1 / +13 / +18 $ a grid between it and the repair's band arithmetic (his § 3.5). The rest is not reconciled.
+- No label moves: MAIN stays «Holds in part» by all three prices (251 / 201 / 243, each above zero by its band).
+
+### Stored fills of the other runs, walked again (no engine)
+
+`$` of the same readers as before, told (no cap) → cut → own side. Walks: srv `/data/tk1125/line-flight/cap/{line,newlist,elsewhere}-{head,own}`;
+tables `macd-exit/line-cap-*.tsv`, all rows side by side `line-cap-summary.txt`.
+
+| line | told | cut | own side |
+|---|---|---|---|
+| M0 / L0 (50 / 100) | 337 / 354 | 310 / 336 | 308 / 334 |
+| M0 long, short; L0 long, short | 244, 93; 145, 209 | 228, 82; 135, 200 | 227, 81; 134, 200 |
+| M0 months (Oct, Nov, Dec) | 222, 51, 63 | 206, 46, 59 | 204, 46, 59 |
+| L0 months | 236, 56, 62 | 227, 50, 59 | 226, 50, 58 |
+| S1 `ml` 50, S2 250, S3 500 | 320, 407, 430 | 291, 374, 392 | 288, 373, 390 |
+| Q1 quiet 15 s, Q2 5 s, Q3 1 s | 291, 689, 581 | 248, 634, 508 | 245, 628, 503 |
+| W1 order's life; R1, R2, R3 stop 0.20 / 0.30 / 0.35 | 291; 321, 333, 298 | 259; 276, 309, 280 | 257; 273, 307, 279 |
+| B1 bounce 1 %, B2 3 %; LQ3 (L quiet 1 s) | 292, 255; 835 | 237, 239; 776 | 233, 237; 771 |
+| Q3 - M0, Q2 - M0, Q1 - M0 | +244, +352, -46 | +198, +323, -63 | +194, +320, -63 |
+| MAIN 2 (S2 - M0): by the MACD / by the stop | -2 / +72 [39..109] | -4 [-11..3] / +68 [34..106] | -4 / +69 [36..108] |
+| new list, X3 added / `a` added (fill rule) | 190 / 201 | 145 / 150 | 145 / 148 |
+| new list, X3 old / `a` old | 299 / 316 | 281 / 268 | 280 / 265 |
+| without ten best: X3 added, `a` added; old | +34, -110; +100, -25 | -10, -160; +84, -72 | -10, -162; +82, -74 |
+| real less model, $ a trade: X3 added, `a` added | -0.24, -0.62 | -0.43, -0.83 | - |
+| real less model, $ a trade: X3 old, `a` old | -0.19, -0.25 | -0.27, -0.45 | - |
+| new list A / B, X3 (`a`) | 364 / 165 (405 / 178) | 339 / 128 (345 / 139) | 337 / 128 (341 / 139) |
+| blow-elsewhere MAIN 2 (exit + 0.15 s less the exit), group O: `q` / `a` | -36 / +94 | +100 [-163..395] / +145 [-205..540] | +104 / +143 |
+| blow-elsewhere, the stopped lots, $ a grid: cell 12 / 40 | -4 149 / -6 640 | -4 391 / -6 868 | -4 417 / -6 899 |
+
+- At 50 / 100 the fifteen cells stand within 3 $ of the verifier's § 5. Words: Q1 «не стоит» → «не видно»; the other words stay.
+- New list: the cut here is lower than his § 6 for the added list (X3 145 against 150, `a` 150 against 164). Both added sums stay above
+  zero, the bands cross it (X3 [-34..327]); without the ten best nothing is left.
+- blow-elsewhere: the cap takes 242 / 228 $ a grid from the stopped lots (his § 7: 185 / 163; not reconciled). MAIN 2 was open in sign:
+  now plus, bands across zero.
