@@ -22,6 +22,8 @@ pub struct Opts {
     pub half_ms: i64,
     /// false = fill the store, answer nothing
     pub answer: bool,
+    /// nothing is downloaded and nothing written: what the store lacks stays unanswered
+    pub stored_only: bool,
 }
 
 impl Opts {
@@ -33,6 +35,7 @@ impl Opts {
             streams: streams.max(1),
             half_ms: i64::from(window_min) * 30_000,
             answer: true,
+            stored_only: false,
         }
     }
 
@@ -147,6 +150,26 @@ fn from_store(job: &Job, path: &std::path::Path, answer: bool) -> Result<Hour> {
     })
 }
 
+/// `--stored-only`: the moments the stored file covers are answered; an hour with no file is `missing`.
+fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result<Hour> {
+    if !path.exists() {
+        return from_store(job, path, answer);
+    }
+    let cover = store::Stored::open(path)?.cover;
+    let queries = job
+        .queries
+        .iter()
+        .copied()
+        .filter(|&q| store::covered(&cover, q))
+        .collect();
+    let job = Job {
+        coin: job.coin.clone(),
+        hour: job.hour,
+        queries,
+    };
+    from_store(&job, path, answer)
+}
+
 /// Whether the store holds the job: the hour is marked missing, or its file covers every moment. A broken file is loud.
 fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
     if !path.exists() {
@@ -209,7 +232,12 @@ pub fn pass(jobs: &[Job], opts: &Opts) -> Result<Pass> {
     let mut away = Vec::new();
     let mut broken = Vec::new();
     for (i, (j, p)) in jobs.iter().zip(&paths).enumerate() {
-        match held(j, p) {
+        let held = if opts.stored_only {
+            Ok(true)
+        } else {
+            held(j, p)
+        };
+        match held {
             Ok(true) => here.push(i),
             Ok(false) => away.push(i),
             Err(e) => broken.push((i, Hour::error(&e))),
@@ -222,10 +250,17 @@ pub fn pass(jobs: &[Job], opts: &Opts) -> Result<Pass> {
     let mut hours: Vec<(usize, Hour)> = each(opts.threads, here.len(), |k| {
         let i = here.get(k).copied().unwrap_or_default();
         match jobs.get(i).zip(paths.get(i)) {
-            Some((j, p)) => (
-                i,
-                from_store(j, p, opts.answer).unwrap_or_else(|e| Hour::error(&e)),
-            ),
+            Some((j, p)) => {
+                let read = if opts.stored_only {
+                    from_store_covered
+                } else {
+                    from_store
+                };
+                (
+                    i,
+                    read(j, p, opts.answer).unwrap_or_else(|e| Hour::error(&e)),
+                )
+            }
             None => (i, Hour::default()),
         }
     })

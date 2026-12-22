@@ -322,6 +322,35 @@ fn a_missing_hour_has_no_rows_and_is_marked() {
     assert!(pass.hours[0].answers.is_empty() && pass.check().is_ok());
 }
 
+/// `--stored-only`: a window the file lacks and an hour with no file stay unanswered; nothing is downloaded or written.
+#[test]
+fn stored_only_never_downloads() {
+    let dir = tempfile::tempdir().unwrap();
+    let opts = pipeline::Opts {
+        stored_only: true,
+        ..pipeline::Opts::new(dir.path().to_path_buf(), 2, 1, 15)
+    };
+    let have = store::path(&opts.store, "X", 500_000).unwrap();
+    let bytes = store::encode(&table(&synthetic()), 7, &[(0, 1_200)]).unwrap();
+    store::write(&have, &bytes).unwrap();
+    let jobs = pipeline::jobs(
+        [
+            ("X".to_string(), 500_000, 1_000),
+            ("X".to_string(), 500_000, 2_000),
+            ("Y".to_string(), 500_000, 1_000),
+        ]
+        .into_iter(),
+    );
+    let pass = pipeline::pass(&jobs, &opts).unwrap();
+    assert_eq!(pass.fetched, 0);
+    let answered: Vec<i64> = pass.hours[0].answers.iter().map(|a| a.t).collect();
+    assert_eq!(answered, [1_000]);
+    assert_eq!(pass.hours[1].status, "missing");
+    assert!(pass.check().is_ok());
+    let lacking = store::path(&opts.store, "Y", 500_000).unwrap();
+    assert!(!lacking.exists() && !store::missing_path(&lacking).exists());
+}
+
 #[test]
 fn decimals() {
     assert_eq!(decimal(b"0.02581700").unwrap(), Dec { m: 25_817, dp: 6 });

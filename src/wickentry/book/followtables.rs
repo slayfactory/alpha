@@ -1683,6 +1683,9 @@ fn report(
     md
 }
 
+#[path = "rings.rs"]
+pub mod rings;
+
 #[cfg(test)]
 #[path = "followtables_tests.rs"]
 mod tests;
