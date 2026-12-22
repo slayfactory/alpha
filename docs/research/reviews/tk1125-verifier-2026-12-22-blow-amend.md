@@ -41,3 +41,51 @@ Scope vs owner words: «в общем мой адвайс такой - иска�
 Speed first: docs only; the comparison is a script over git and the Chronicle, seconds. The fold saves a run of 46 rows.
 
 LAND t3/tk1125-blow-amend 7ba17756ff69f230995da4e1ba6f77d95cce0c6c
+
+---
+
+# Re-check: `23986d79c1225f0886082c99700af2dbf382b83e`, delta to `7ba17756f` (3 md files, +16 −5)
+
+**Verdict: LAND. All my points are in, no bar is changed. But the stopped twins, named after the text, do not carry what PS-1467 item 1 registers: they reach only 54 % of the trades of D6 beyond −5 %. A Chronicle line on this is needed before any way back is read.**
+
+## My points
+| point | where | state |
+|---|---|---|
+| 1, row 117 → 17 | `blow-entry-amend-1.md` (3 places and a note), `risk-reward-prereg.md` (2), PS-1468 | in; `risk-reward-keys.md` item 13 on `t3/tk1125-risk-reward` still says 117 |
+| 2, md5 of the risk-reward cell file | — | open by its own text, due before that start |
+| 3, way back of D6 | PS-1467 item 1 | in, see below |
+| 4, avalanches of D6 | item 2 | in |
+| 5, D6 not visible while D1 is | item 4 | in |
+| 6, 168 of 168, 250 of 250 | item 5 | in, numbers equal to mine |
+| 7, D11 and D14 | item 3 | in |
+
+**No changed bar.** Items 1 – 3 add prints, 5 – 7 state measured numbers. Item 4 adds a sentence for a case that had none; it is stricter than § 7 of PS-1465 («nothing goes to the site from this run»). The message peaks of item 7 equal `msg-peaks.tsv`. On the two grids it does not name, D6 with one limit stays at 45 in 10 s and 165 / 151 a minute, D1 with one limit is over the venue's 300 (339 / 378).
+PS-1467 equals the file. The commit is of 05:33 UTC; the walk through the real book was written at 05:36:55, the registration is stamped 05:37. So «the walk has not been made» was true when committed, no longer when registered.
+
+## The control rows 6114, 6115, 6116
+- All four cell files: each line equals its twin (6106, 6111, 6113) but for `ihs=5;sr=a;sg=0` at the end; all other columns are equal. The same three keys part 6109 from 6100 and 6110 from 6101. Binary e686f0a6, rc 0 four times.
+- Outputs, four grids, LYN out: every lot of a control row is a lot of its twin. Lots that are not stopped leave at the same time; only D14 has 14 that do not, none of them the first lot of a position.
+
+## What they do not measure
+`sr=a` stops at 5 % from the **average of the position**. The unit of the reading is one 500 $ order, and PS-1467 item 1 speaks of the trade's own first print beyond −5 %. Deeper lots improve the average, so the twin often has no stop there; a rung spent by an earlier stop has no twin at all. Counted on the first lots of all positions, four grids together, worst move from the lot's own fill:
+
+| cell | trades beyond −5 % | stopped in the twin | twin not stopped | no twin |
+|---|---|---|---|---|
+| D6 | 278 | 151 = 54 % | 95 | 32 |
+| D1 (twin D10) | 262 | 149 = 57 % | 85 | 28 |
+| D11 | 223 | 145 = 65 % | 78 | 0 |
+| D14 | 224 | 146 = 65 % | 78 | 0 |
+
+A difference taken only from the twins gives the other 35 – 46 % a way back of zero or none, and the share that decides «пересидка» would rest on half of the trades. The same holds for the words «the same trades in D10» of PS-1465.
+
+**The exact control exists in the engine:** `ihs=5;sr=f;sg=0`, the stop from the lot's own fill price (`macd-exit.md` § 2). Four rows (D1, D6, D11, D14), about a minute a grid. The rungs it spends still leave some trades without a twin: they are counted and named as a line. Without that run: the trades with no stop in the twin are printed apart, with their number, and priced at −5 % and the slip measured on the stopped ones; the share is never quoted from the stopped ones alone.
+Either way item 1 needs an amendment line: the first print is not taken from D6's own trades, and what stands in its place.
+
+## Checks
+GC and Quality: success on the head SHA. Merge into `origin/master` (46ef8c4f5) and with `blow-follow` and `risk-reward`: no conflict; `kb.py check` on the merged tree: 0 errors, 5 warnings. No code, no secrets.
+Not checked: whether anyone read a dollar before the amendment; dollars of any cell.
+
+Scope vs owner words: «запрещено пользоваться пересидкой как взломом системы. в анализе используй мпп и мпу тоже» - the amendment widens the print to D6, D11, D14; the twins as they are would understate the very thing he forbids
+Speed first: stored tables, seconds a count; the exact control costs about 4 minutes of engine.
+
+LAND t3/tk1125-blow-amend 23986d79c1225f0886082c99700af2dbf382b83e
