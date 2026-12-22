@@ -22,7 +22,7 @@ Without the 250 ms a bounce cell is MAIN 2 again: at the gate 84 % of the breaks
 222 cells on bar grids 0 and 500. Days 1 Oct – 18 Dec 2026, LYN out. No other month is opened (В-358). The 1 % stop is ours, the middle of the map; no main cell was taken from a result of this entry.
 
 ## 2. Unit
-Risk 5 $ a trade (1 % of his 500 $); size = 5 $ / (stop % + both fees), at most 500 $, applied after the run: the cells trade 500 $, and the volume cap is read at 500 $. One position at a time on the account, first come. **R** = the result / the planned loss of that row: 5 $, but 2.85 $ for the 0.5 % stop, where the 500 $ limit cuts the size. Slip beyond the stop is not in the size, so a loss may be more than 1 R. Risk of 2 % is not a separate row: it fits into 500 $ only with a stop of 1.93 % or more. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
+Risk 5 $ a trade (1 % of his 500 $); size = 5 $ / (stop % + both fees), at most 500 $, applied after the run: the cells trade 500 $, and the volume cap is read at 500 $. One deposit of 500 $, first come: a second position is taken only while both sizes fit into it (stops of 2 %: under 1 % of the trades). **R** = the result / the planned loss of that row: 5 $, but 2.85 $ for the 0.5 % stop, where the 500 $ limit cuts the size. Slip beyond the stop is not in the size, so a loss may be more than 1 R. Risk of 2 % is not a separate row: it fits into 500 $ only with a stop of 1.93 % or more. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
 
 ## 3. Gates before a number is read
 - (a) the gate cells of the card repeat (1 813 and 1 316 fills on grid 500, less the orders that now die after 1 s: counted); `bs` off byte-equal (done, the verifier).
@@ -60,7 +60,7 @@ Counts at the gate: 1 601 (`n`) and 1 249 (`x1`) trades a grid with one position
 |---|---|---|
 | site's coins and armed hours | ours, the engine's | the same blows as the entry against: 1 819 on grid 500 |
 | volume cap `fc=100` | ours | 6 of 1 819 |
-| one position at a time | his 500 $ | counted in the run |
+| one deposit of 500 $, first come | his 500 $ | counted in the run |
 | wave dead before the break | ours | 438 of 1 819 (`bb=1`) |
 | 250 ms from the extreme to the break (`a`, `o`) | ours | 1 058 of 1 265 (`bb=1`), the rest stay in the map as `x` |
 | the order dies after 1 s | ours | 28 of 1 635 (`n`), 2 of 1 265 (`x1`) |
