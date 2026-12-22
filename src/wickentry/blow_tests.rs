@@ -1,10 +1,14 @@
 //! TK-1125, the entry on a blow (`blow.rs`) and the stop from the average entry (`sr=a`): hand tapes, each built so that the rule it names decides the outcome.
 
 use super::blow::{
-    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, With, BLOW_RUNG,
+    BLOW_RUNG2,
 };
-use super::engine::{gen_blow, gen_counted, Fill, Ledger, Params};
-use super::macd::MacdCfg;
+use super::engine::{
+    gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params, HOW_NET,
+};
+use super::fillcap::FillView;
+use super::macd::{MacdCfg, MacdMode, RULE_P};
 use super::walk::{StopCfg, StopRef, HOW_STOP};
 
 const TICK: f64 = 0.01;
@@ -34,6 +38,7 @@ fn orders(
         accept: &|k, _, _| accept(k),
         wave: &|k, _| wave(t[k]),
         bars: (0, 250),
+        slip: 2.0 * TICK,
     };
     blow_fills(
         &t,
@@ -159,6 +164,7 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
             accept: &|_, _, _| true,
             wave: &|_, _| i64::MAX,
             bars: (0, 250),
+            slip: 2.0 * TICK,
         };
         second_fill(&t, &p, TICK, 0, 94.0, 1.0, &c, &ctx)
             .expect("an order")
@@ -201,6 +207,10 @@ fn a_bounce_arms_the_order_and_a_deeper_extreme_in_flight_asks_for_a_new_one() {
             base: 93.0
         }]
     );
+    // a print deeper than 93 before the second bounce moves the extreme again and asks for a new one: the print at 2 460 is then not beyond it. A rule that kept the first bounce would fill at 93 at 2 350
+    let mut deeper = prints.to_vec();
+    deeper.insert(6, (2_350, 92.9));
+    assert!(buys(&deeper, &c).is_empty());
     let short = BlowCfg { life_ms: 400, ..c };
     assert!(
         buys(&prints, &short).is_empty(),
@@ -586,10 +596,537 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "be=4;wf=6",
         "be=4;bl=w;wf=60;ws=52",
         "be=4;cb=1",
+        "be=4;b2=0.5;np=1",
         "be=4;bl=0",
         "be=-1",
         "ihs=5;sr=a;mx=1;mr=P;hs=1;hh=100;hl=1",
     ] {
         assert!(go(bad).is_err(), "{bad}");
+    }
+}
+
+/// The fills of the buy and the sell lots and every order of `prints`, every second armed, `refused` = a print that may not fill.
+fn both(
+    prints: &[(i64, f64)],
+    cfg: &BlowCfg,
+    refused: usize,
+) -> ([Vec<BlowFill>; 2], Vec<BlowOrder>) {
+    both_under(prints, cfg, refused, i64::MAX)
+}
+
+/// `both` with the wave of `bl=w` closing at `end`.
+fn both_under(
+    prints: &[(i64, f64)],
+    cfg: &BlowCfg,
+    refused: usize,
+    end: i64,
+) -> ([Vec<BlowFill>; 2], Vec<BlowOrder>) {
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+    let mut out = [Vec::new(), Vec::new()];
+    let mut log = Vec::new();
+    let ctx = BlowCtx {
+        armed: &|_| true,
+        accept: &|k, _, _| k != refused,
+        wave: &|_, _| end,
+        bars: (0, 250),
+        slip: 2.0 * TICK,
+    };
+    blow_fills(
+        &t,
+        &p,
+        TICK,
+        0,
+        t.len(),
+        cfg,
+        &ctx,
+        &mut [None; 2],
+        &mut out,
+        &mut log,
+    );
+    (out, log)
+}
+
+/// The same tape upside down around 100: a fall becomes a rise.
+fn mirror(prints: &[(i64, f64)]) -> Vec<(i64, f64)> {
+    prints.iter().map(|&(t, p)| (t, 200.0 - p)).collect()
+}
+
+fn follow(with: With, bounce: f64) -> BlowCfg {
+    BlowCfg {
+        with,
+        bounce,
+        ..cfg()
+    }
+}
+
+#[test]
+fn with_the_blow_at_once_is_a_taker_after_the_flight_on_the_side_of_the_move() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_040, 94.0),
+        (2_050, 93.8),
+        (2_060, 93.9),
+    ];
+    for (prints, side, price) in [(fall.to_vec(), 1, 93.78), (mirror(&fall), 0, 106.22)] {
+        let (out, log) = both(&prints, &follow(With::Now, 0.0), usize::MAX);
+        assert_eq!((out[side].len(), out[1 - side].len()), (1, 0), "{log:?}");
+        let (f, o) = (out[side][0], log[0]);
+        assert_eq!(
+            (f.i, o.t_blow, o.t_order, o.t_gone),
+            (3, 2_000, 2_050, 2_050)
+        );
+        assert!((f.price - price).abs() < 1e-9, "{f:?}");
+        assert_eq!(o.sd > 0.0, side == 0, "the record is the order's side");
+        // a print of the other aggressor at that moment: the next one
+        let (out, _) = both(&prints, &follow(With::Now, 0.0), 3);
+        assert_eq!(out[side][0].i, 4);
+    }
+}
+
+#[test]
+fn with_the_blow_at_the_break_waits_for_the_bounce_and_then_for_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        // deeper before any bounce: the extreme moves, nothing is sent
+        (2_200, 93.5),
+        (2_300, 94.2),
+        // not beyond the extreme
+        (2_400, 93.8),
+        (2_500, 93.4),
+        (2_540, 93.3),
+        (2_550, 93.2),
+    ];
+    for (prints, side, price, ext) in [
+        (fall.to_vec(), 1, 93.18, 93.5),
+        (mirror(&fall), 0, 106.82, 106.5),
+    ] {
+        let c = follow(With::Break, 0.005);
+        let (out, log) = both(&prints, &c, usize::MAX);
+        assert_eq!((out[side].len(), out[1 - side].len()), (1, 0), "{log:?}");
+        let (f, o) = (out[side][0], log[0]);
+        assert_eq!(
+            (f.i, o.t_bounce, o.t_order, o.why),
+            (8, 2_300, 2_550, Gone::Filled)
+        );
+        assert!(
+            (f.price - price).abs() < 1e-9 && (o.ext - ext).abs() < 1e-9,
+            "{o:?}"
+        );
+        // the life ends before the break: the armed wait is taken away
+        let short = BlowCfg { life_ms: 400, ..c };
+        let (out, log) = both(&prints, &short, usize::MAX);
+        assert!(out[side].is_empty());
+        assert_eq!((log[0].why, log[0].t_order), (Gone::Clock, 0));
+        // no bounce of 5 %: never sent
+        let (out, log) = both(&prints, &follow(With::Break, 0.05), usize::MAX);
+        assert!(out[side].is_empty());
+        assert_eq!(log[0].why, Gone::NotSent);
+    }
+}
+
+#[test]
+fn the_blows_with_and_against_are_the_same_list() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_400, 94.9),
+        (20_000, 100.0),
+        (90_000, 100.0),
+        (92_000, 105.0),
+        (92_400, 105.2),
+    ];
+    let blows = |c: &BlowCfg| {
+        both(&prints, c, usize::MAX)
+            .1
+            .iter()
+            .map(|o| o.t_blow)
+            .collect::<Vec<_>>()
+    };
+    let against = blows(&cfg());
+    // the falls first, then the rises (the climb back at 20 000 is one)
+    assert_eq!(against, [2_000, 20_000, 92_000]);
+    assert_eq!(against, blows(&follow(With::Now, 0.0)));
+    assert_eq!(against, blows(&follow(With::Break, 0.005)));
+}
+
+#[test]
+fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
+    // a stop 1 % away: reached before the MACD signal and by a rise too small for a blow of its own
+    let s = fall(&[
+        (2_600, 95.0),
+        (3_000, 97.0),
+        (4_100, 99.0),
+        (4_300, 99.1),
+        (4_500, 99.2),
+    ]);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            mode: MacdMode::Only,
+            rule: RULE_P,
+            slip: 2,
+            stop: StopCfg {
+                x: 0.01,
+                ..avg_stop(0)
+            },
+            ..MacdCfg::OFF
+        },
+    };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    gen_blow(
+        &sc,
+        0,
+        d.t.len(),
+        &prm,
+        &follow(With::Now, 0.0),
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    assert_eq!(out.len(), 1, "{out:?}");
+    let f = out[0];
+    // sold at the first print from 2 050 (94.0 at 2 100), two ticks lower; the stop 1 % above it
+    assert_eq!((f.sd, f.t_in, f.how), (-1.0, s.at(2_100), HOW_STOP));
+    assert!((f.p_in - 93.98).abs() < 1e-9, "{f:?}");
+    assert_eq!(f.t_out, s.at(2_600), "{f:?}");
+
+    // the netting pass of the driver charges the entry with the blow, and only it
+    for (c, paid) in [(follow(With::Now, 0.0), 2.1), (cfg(), 0.0)] {
+        let mut one = [f];
+        net_sets(&d.t, &d.p, LAT, &mut one, &c, None);
+        assert!((f.net - one[0].net - paid).abs() < 1e-9, "{paid}");
+    }
+
+    let mut lots = [f, f, f];
+    lots[1].how = HOW_NET;
+    lots[2].how = HOW_NET;
+    lots[2].t_out = lots[2].t_in;
+    taker_entry_fee(&mut lots);
+    let paid: Vec<f64> = lots.iter().map(|g| f.net - g.net).collect();
+    assert!(
+        (paid[0] - 2.1).abs() < 1e-9 && (paid[1] - 4.2).abs() < 1e-9 && paid[2] == 0.0,
+        "{paid:?}"
+    );
+}
+
+#[test]
+fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
+    let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0";
+    let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
+    for tail in [
+        "be=4;bs=f;bg=n;ba=1;mx=1;mr=P;mf=6;ms=52;mg=21;ihs=1;sr=a;bt=500;pa=1",
+        "be=6;bs=f;bg=x;bb=0.5;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ihs=2;sr=a",
+        "be=4;bs=f;bg=x;bb=2;bk=250;bo=1;bl=w;ba=1;mx=1;mr=P",
+    ] {
+        let a = go(tail).expect(tail);
+        let name = super::run::base_name(&a);
+        let (_, keys) = name.split_once(';').expect(tail);
+        let back = super::run::parse_base(&format!("{base};{keys}")).expect(tail);
+        assert_eq!(a, back, "{tail} -> {name}");
+    }
+    let ok = "be=4;bs=f;bg=n;mx=1;mr=P";
+    assert!(go(ok).is_ok());
+    for bad in [
+        "be=4;bg=n;mx=1;mr=P",
+        "be=4;bs=f;mx=1;mr=P",
+        "be=4;bs=f;bg=x;mx=1;mr=P",
+        "be=4;bs=f;bg=n;bb=1;mx=1;mr=P",
+        "be=4;bs=f;bg=n;bl=w;mx=1;mr=P",
+        "be=4;bs=f;bg=n",
+        "be=4;bs=f;bg=n;mx=1;mr=P;b2=0.5",
+        "be=4;bs=f;bg=n;mx=1;mr=P;ihs=1",
+        "be=4;bt=500;mx=1;mr=P",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bo=1",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bk=250",
+        "be=4;bk=250",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bt=0",
+    ] {
+        assert!(go(bad).is_err(), "{bad}");
+    }
+}
+
+/// The lots and the first order of the blow entry alone over `prints`, stop `stop`, the take at the centre (101).
+fn lots(prints: &[(i64, f64)], stop: StopCfg) -> (Scene, Vec<Fill>) {
+    let s = Scene::new(prints);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            stop,
+            ..MacdCfg::OFF
+        },
+    };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    gen_blow(
+        &sc,
+        0,
+        d.t.len(),
+        &prm,
+        &cfg(),
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    (s, out)
+}
+
+#[test]
+fn a_sell_side_blow_is_the_buy_side_one_upside_down_to_the_stop_and_the_exit() {
+    // a rise of 6 % : the order rests at 106 and a print through it sells; the price climbs on to the stop 5 % above the entry
+    let up = [
+        (700, 100.0),
+        (2_000, 105.0),
+        (2_100, 106.0),
+        (2_299, 105.5),
+        (2_400, 106.1),
+        (3_500, 108.0),
+        (4_600, 111.4),
+        (4_700, 111.5),
+    ];
+    let (s, out) = lots(&up, avg_stop(0));
+    assert_eq!(out.len(), 1, "{out:?}");
+    let f = out[0];
+    assert_eq!(
+        (f.rung, f.sd, f.t_in, f.t_out, f.how),
+        (BLOW_RUNG, -1.0, s.at(2_400), s.at(4_600), HOW_STOP)
+    );
+    assert!(
+        (f.p_in - 106.0).abs() < 1e-9 && (f.p_out - 111.4).abs() < 1e-9,
+        "{f:?}"
+    );
+    // the same entry, the price comes back through the centre: the lot leaves at it
+    let back = [
+        (700, 100.0),
+        (2_000, 105.0),
+        (2_100, 106.0),
+        (2_299, 105.5),
+        (2_400, 106.1),
+        (3_500, 103.0),
+        (4_600, 100.9),
+        (4_700, 100.8),
+    ];
+    let (s, out) = lots(&back, avg_stop(0));
+    let f = out[0];
+    assert_eq!((f.sd, f.t_out, f.how), (-1.0, s.at(4_600), 0), "{f:?}");
+    assert!((f.p_out - 101.0).abs() < 1e-9 && f.net > 0.0, "{f:?}");
+}
+
+#[test]
+fn a_taker_order_looks_for_its_print_for_bt_and_no_longer() {
+    for (at, filled) in [(3_050, true), (3_051, false)] {
+        let fall = [(0, 100.0), (2_000, 95.0), (at, 94.9)];
+        for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+            let (out, log) = both(&prints, &follow(With::Now, 0.0), usize::MAX);
+            assert_eq!(out[lot].len(), usize::from(filled), "{at} {log:?}");
+            let why = if filled { Gone::Filled } else { Gone::NoPrint };
+            assert_eq!(
+                (log[0].t_order, log[0].t_gone, log[0].why),
+                (2_050, 3_050, why),
+                "{at}"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_the_blow_the_wait_for_the_break_ends_with_the_wave_itself() {
+    let c = BlowCfg {
+        wave: Some(BlowCfg::WAVE),
+        ..follow(With::Break, 0.002)
+    };
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_300, 94.3),
+        // the break
+        (2_500, 93.9),
+        (2_600, 93.8),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        // the wave that closes at the break still sends; one that closed 1 ms before does not, no flight is added: nothing rests in the book
+        for (end, why) in [(2_500, Gone::Filled), (2_499, Gone::Wave)] {
+            let (out, log) = both_under(&prints, &c, usize::MAX, end);
+            assert_eq!(log[0].why, why, "{end} {log:?}");
+            assert_eq!(out[lot].len(), usize::from(why == Gone::Filled));
+        }
+    }
+}
+
+#[test]
+fn the_taker_entry_takes_a_print_of_its_own_aggressor_and_is_capped_by_them() {
+    let fall = [
+        (700, 100.0),
+        (2_000, 95.0),
+        // after the flight, but the other side's aggressor
+        (2_100, 94.0),
+        (2_200, 93.9),
+        (4_000, 93.9),
+    ];
+    // `bm` of the prints that fill the order: a sell takes a seller's print (the buyer was the maker), a buy a buyer's
+    for (prints, own) in [(fall.to_vec(), true), (mirror(&fall), false)] {
+        let s = Scene::new(&prints);
+        let d = &s.d;
+        let nact = super::scan::next_armed(&d.act);
+        let bm = [!own, !own, !own, own, !own];
+        let v = [1_000.0, 1_000.0, 1_000.0, 100.0, 1_000.0];
+        let mut sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+        sc.fill = Some(FillView {
+            v: &v,
+            bm: &bm,
+            cap: 1.0,
+            lot_usd: 500.0,
+        });
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad: &[],
+            macd: MacdCfg {
+                mode: MacdMode::Only,
+                rule: RULE_P,
+                slip: 2,
+                ..MacdCfg::OFF
+            },
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        gen_blow(
+            &sc,
+            0,
+            d.t.len(),
+            &prm,
+            &follow(With::Now, 0.0),
+            &|_| true,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].t_in, s.at(2_200), "{out:?}");
+        // 100 $ traded on its side in its second: a fifth of the 500 $ lot
+        assert!((out[0].w - 0.2).abs() < 1e-9, "{out:?}");
+    }
+}
+
+#[test]
+fn a_break_sooner_than_bk_after_the_extreme_only_moves_it() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_150, 94.3),
+        // the break 100 ms after the extreme
+        (2_200, 93.9),
+        (2_250, 94.2),
+        // the break 300 ms after the new extreme
+        (2_500, 93.8),
+        (2_600, 93.7),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        // `bk`, then the break that sends: its time, the bounce it followed, the print that fills
+        for (bk, sent) in [
+            (0, Some((2_200, 2_150, 5))),
+            (250, Some((2_500, 2_250, 7))),
+            (300, Some((2_500, 2_250, 7))),
+            (301, None),
+        ] {
+            let c = BlowCfg {
+                break_ms: bk,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            let got = out[lot]
+                .first()
+                .map(|f| (log[0].t_break, log[0].t_bounce, f.i));
+            assert_eq!(got, sent, "{bk} {log:?}");
+        }
+    }
+}
+
+#[test]
+fn under_bo_the_break_is_at_the_level_beyond_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_300, 94.3),
+        // beyond the extreme, short of the level 1 % beyond it
+        (2_500, 93.5),
+        // past the level
+        (2_600, 92.9),
+        (2_700, 92.8),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        for (off, t_break, i) in [(0.0, 2_500, 5), (0.01, 2_600, 6)] {
+            let c = BlowCfg {
+                off,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            assert_eq!(out[lot].first().map(|f| f.i), Some(i), "{off} {log:?}");
+            assert_eq!(log[0].t_break, t_break);
+            // the extreme stays where the bounce left it
+            assert!((log[0].ext - prints[2].1).abs() < 1e-9, "{log:?}");
+        }
+    }
+}
+
+#[test]
+fn under_bo_and_bk_the_print_at_the_level_is_taken_only_bk_after_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_150, 94.3),
+        // 1 % beyond the extreme 100 ms after it: not taken, it becomes the extreme
+        (2_200, 92.9),
+        (2_250, 93.2),
+        // 1 % beyond the new extreme 300 ms after it
+        (2_500, 91.8),
+        (2_600, 91.7),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        for (bk, t_break, i) in [(0, 2_200, 5), (250, 2_500, 7)] {
+            let c = BlowCfg {
+                off: 0.01,
+                break_ms: bk,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            assert_eq!(out[lot].first().map(|f| f.i), Some(i), "{bk} {log:?}");
+            assert_eq!(log[0].t_break, t_break, "{bk}");
+        }
     }
 }

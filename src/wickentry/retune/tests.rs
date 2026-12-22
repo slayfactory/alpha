@@ -1851,6 +1851,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         pos,
         win_d: t0 - 500,
         f,
+        touch: None,
     };
     let mut g = CpData::default();
     // position 1 (a long, two lots, the second closed by the end of the tape) opens at t0; position 2 (a short, one lot, a netted exit) opens later
@@ -2042,6 +2043,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
             pos: u32::try_from(k + 1).unwrap(),
             win_d: w.d,
             f: *f,
+            touch: None,
         });
     }
     cp.ov = std::mem::take(&mut sink.parts);
@@ -2212,4 +2214,44 @@ fn the_wide_ladder_flag_lifts_the_clip_of_ln_and_only_it() {
     }
     // beyond the cap of a geometric ladder the generator refuses
     assert!(ax.base_spec_ov(&lv, &ov("17")).is_err());
+}
+
+#[test]
+fn the_first_touches_are_counted_from_the_fill_on_both_sides() {
+    // +1 % at 20, -1 % at 30, +2 % at 40; +3 % only after the hour
+    let t = [0, 10, 20, 30, 40, 50, 3_600_011];
+    let up = [100.0, 99.5, 101.0, 99.0, 102.0, 102.9, 103.0];
+    let down: Vec<f64> = up.iter().map(|p| 200.0 - p).collect();
+    for (p, sd) in [(up.to_vec(), 1.0), (down, -1.0)] {
+        // only the print, the time, the price and the side are read
+        let f = Fill {
+            rung: 100,
+            sd,
+            ie: 0,
+            t_in: 0,
+            p_in: 100.0,
+            level: 100.0,
+            centre: 100.0,
+            sigma: 0.0,
+            unit: 0.0,
+            target: 0.0,
+            sec: 0,
+            kx: 0,
+            t_out: 50,
+            p_out: 100.0,
+            how: 0,
+            net: 0.0,
+            mfe: 0.0,
+            mae: 0.0,
+            nth: 0,
+            share: 0.0,
+            nsame: 0,
+            shape: crate::wickentry::macd::Shape::NONE,
+            w: 1.0,
+            m_in: f64::NAN,
+            parts: 0,
+            r: 0.0,
+        };
+        assert_eq!(super::driver::touches(&t, &p, &f), [30, 20, 40, 0], "{sd}");
+    }
 }

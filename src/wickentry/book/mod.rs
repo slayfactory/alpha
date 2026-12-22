@@ -14,6 +14,7 @@ pub mod quotes;
 pub mod read;
 #[cfg(test)]
 mod replay;
+pub mod risktables;
 pub mod store;
 pub mod taker;
 pub mod touch;
@@ -221,6 +222,42 @@ pub enum BookCmd {
     Touch(Box<touch::Args>),
     /// the tables of the reading of `touch.tsv`
     TouchRead(touch::read::Args),
+    /// the tables of the risk run: levels, the bar, the two accounts, paired differences, wins against the share needed
+    Risk {
+        /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the tables of the entry with the blow instead, from `fills.tsv` and `blow-orders.tsv` of `--run` (`followtables.rs`); takes
+        /// `--cells`, `--names` (`cell <tab> name`), `--real`, `--out`, `--draws`, `--seed`, `--threads`
+        #[arg(long, requires = "names", requires = "cells")]
+        fills_only: bool,
+        /// the engine's cells files (`canon` holds the stop `ihs`)
+        #[arg(long, num_args = 1.., requires = "fills_only")]
+        cells: Vec<PathBuf>,
+        /// `--out` tables of `book walk` over the same fills: every table at the real price too; a (cell, grid) of a later table is taken
+        /// from it alone
+        #[arg(long, num_args = 1..)]
+        real: Vec<PathBuf>,
+        /// `cells-rr.names`: names of the cells and their neighbours in stop and target
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// a directory: cells, months, pair, need, check (.tsv) and read.md
+        #[arg(long)]
+        out: PathBuf,
+        /// `s,b` (ids or names): the paired difference s - b; several allowed
+        #[arg(long)]
+        pair: Vec<String>,
+        /// cells (ids or names) read against the share of wins they need
+        #[arg(long)]
+        need: Vec<String>,
+        /// draws of 3-day blocks, 0 = no bands
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -315,5 +352,40 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         }),
         BookCmd::Touch(a) => touch::run(&a),
         BookCmd::TouchRead(a) => touch::read::run(&a),
+        BookCmd::Risk {
+            runs,
+            fills_only,
+            cells,
+            real,
+            names,
+            out,
+            pair,
+            need,
+            draws,
+            seed,
+            threads,
+        } => match names {
+            Some(names) if fills_only => risktables::follow::run(&risktables::follow::Args {
+                runs,
+                cells,
+                names,
+                real,
+                out,
+                draws,
+                seed,
+                threads,
+            }),
+            names => risktables::run(&risktables::Args {
+                runs,
+                real,
+                names,
+                out,
+                pairs: pair,
+                need,
+                draws,
+                seed,
+                threads,
+            }),
+        },
     }
 }
