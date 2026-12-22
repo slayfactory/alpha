@@ -1,0 +1,49 @@
+coin-days 435
+
+## 4005: 1509 positions
+  base                                                            +4088 [+2029..+6235] +1704 +976 +1408 | L +2207 S +1881 | 6+ lots -1562 | worst -480, -100 $ and worse 12
+  1% from the average, at once                                     -225 [-1446..+921] -179 -426 +380 | L +474 S -700 | 6+ lots -2048 | worst -332, -100 $ and worse 2
+  2% from the average, at once                                     +955 [-536..+2413] +469 -240 +727 | L +986 S -31 | 6+ lots -2342 | worst -332, -100 $ and worse 4
+  3% from the average, at once                                    +2464 [+991..+4088] +1086 +480 +897 | L +1595 S +869 | 6+ lots -2089 | worst -332, -100 $ and worse 11
+  5% from the average, at once                                    +3218 [+1539..+4861] +1286 +825 +1107 | L +1797 S +1421 | 6+ lots -1834 | worst -370, -100 $ and worse 17
+  8% from the average, at once                                    +3829 [+1703..+5806] +1558 +998 +1273 | L +2150 S +1680 | 6+ lots -1530 | worst -404, -100 $ and worse 15
+  0.1 % beyond the extreme, awake 0 s after the last fill          -471 [-1311..+253] -101 -464 +94 | L +303 S -774 | 6+ lots -1420 | worst -370, -100 $ and worse 2
+  0.1 % beyond the extreme, awake 1 s after the last fill         +1870 [+187..+3474] +782 +282 +805 | L +1559 S +311 | 6+ lots -1531 | worst -412, -100 $ and worse 8
+  0.1 % beyond the extreme, awake 3 s after the last fill         +2165 [+164..+4158] +1006 +236 +922 | L +1378 S +787 | 6+ lots -1673 | worst -430, -100 $ and worse 11
+  0.1 % beyond the extreme, awake 5 s after the last fill         +2647 [+775..+4581] +821 +712 +1114 | L +1702 S +945 | 6+ lots -1572 | worst -487, -100 $ and worse 12
+
+## 4034: 2076 positions
+  base                                                            +2278 [-32..+4419] +414 +556 +1308 | L +1973 S +305 | 6+ lots -3476 | worst -457, -100 $ and worse 18
+  1% from the average, at once                                     -872 [-2131..+341] -640 -505 +273 | L +389 S -1260 | 6+ lots -2538 | worst -332, -100 $ and worse 2
+  2% from the average, at once                                     +501 [-1049..+1969] +135 -346 +712 | L +1112 S -611 | 6+ lots -2806 | worst -332, -100 $ and worse 4
+  3% from the average, at once                                    +1622 [-82..+3276] +522 +145 +955 | L +1498 S +124 | 6+ lots -2953 | worst -332, -100 $ and worse 12
+  5% from the average, at once                                    +1827 [-399..+3875] +355 +375 +1097 | L +1746 S +81 | 6+ lots -3350 | worst -370, -100 $ and worse 20
+  8% from the average, at once                                    +1807 [-761..+4102] +262 +298 +1246 | L +1853 S -47 | 6+ lots -3516 | worst -404, -100 $ and worse 22
+  0.1 % beyond the extreme, awake 0 s after the last fill          -870 [-1914..+15] -342 -509 -19 | L +60 S -931 | 6+ lots -1841 | worst -370, -100 $ and worse 2
+  0.1 % beyond the extreme, awake 1 s after the last fill          +621 [-1460..+2486] -125 +31 +715 | L +1479 S -858 | 6+ lots -2659 | worst -412, -100 $ and worse 11
+  0.1 % beyond the extreme, awake 3 s after the last fill         +1304 [-1180..+3464] +503 -38 +840 | L +1382 S -78 | 6+ lots -3034 | worst -451, -100 $ and worse 15
+  0.1 % beyond the extreme, awake 5 s after the last fill         +1601 [-1026..+3867] +237 +280 +1084 | L +1746 S -145 | 6+ lots -3130 | worst -512, -100 $ and worse 18
+
+## 4350: 1680 positions
+  base                                                            +5110 [+2891..+7420] +2260 +1225 +1625 | L +2727 S +2382 | 6+ lots -1648 | worst -480, -100 $ and worse 13
+  1% from the average, at once                                     -126 [-1399..+1050] -189 -350 +413 | L +561 S -686 | 6+ lots -2176 | worst -332, -100 $ and worse 2
+  2% from the average, at once                                    +1433 [-168..+2891] +659 -85 +859 | L +1205 S +228 | 6+ lots -2455 | worst -332, -100 $ and worse 4
+  3% from the average, at once                                    +3118 [+1332..+5005] +1431 +579 +1109 | L +1993 S +1125 | 6+ lots -2126 | worst -332, -100 $ and worse 11
+  5% from the average, at once                                    +3999 [+2172..+5883] +1656 +1061 +1283 | L +2291 S +1708 | 6+ lots -1972 | worst -370, -100 $ and worse 18
+  8% from the average, at once                                    +4609 [+2230..+6785] +1866 +1248 +1495 | L +2668 S +1941 | 6+ lots -1701 | worst -404, -100 $ and worse 15
+  0.1 % beyond the extreme, awake 0 s after the last fill          -379 [-1307..+352] -51 -370 +42 | L +376 S -755 | 6+ lots -1490 | worst -370, -100 $ and worse 2
+  0.1 % beyond the extreme, awake 1 s after the last fill         +2286 [+425..+3997] +845 +467 +974 | L +1863 S +423 | 6+ lots -1660 | worst -412, -100 $ and worse 10
+  0.1 % beyond the extreme, awake 3 s after the last fill         +2714 [+603..+4972] +1116 +479 +1120 | L +1769 S +945 | 6+ lots -1837 | worst -451, -100 $ and worse 12
+  0.1 % beyond the extreme, awake 5 s after the last fill         +3451 [+1313..+5414] +1141 +1015 +1295 | L +2197 S +1254 | 6+ lots -1773 | worst -512, -100 $ and worse 13
+
+## 4351: 1119 positions
+  base                                                            +4682 [+2306..+6928] +2176 +1215 +1291 | L +2320 S +2362 | 6+ lots -1174 | worst -480, -100 $ and worse 11
+  1% from the average, at once                                     +832 [-249..+1784] +196 +145 +491 | L +783 S +49 | 6+ lots -1113 | worst -332, -100 $ and worse 1
+  2% from the average, at once                                    +1743 [+470..+3057] +698 +324 +720 | L +1108 S +635 | 6+ lots -1320 | worst -332, -100 $ and worse 3
+  3% from the average, at once                                    +3001 [+1209..+4937] +1361 +554 +1086 | L +1532 S +1468 | 6+ lots -1336 | worst -332, -100 $ and worse 6
+  5% from the average, at once                                    +3819 [+1877..+5767] +1626 +1171 +1022 | L +1982 S +1837 | 6+ lots -1307 | worst -370, -100 $ and worse 12
+  8% from the average, at once                                    +4054 [+1706..+6368] +1723 +1222 +1109 | L +2184 S +1870 | 6+ lots -1289 | worst -404, -100 $ and worse 13
+  0.1 % beyond the extreme, awake 0 s after the last fill          +281 [-530..+973] +227 -105 +159 | L +621 S -340 | 6+ lots -824 | worst -370, -100 $ and worse 2
+  0.1 % beyond the extreme, awake 1 s after the last fill         +2213 [+646..+3679] +701 +531 +981 | L +1726 S +487 | 6+ lots -1223 | worst -410, -100 $ and worse 7
+  0.1 % beyond the extreme, awake 3 s after the last fill         +2772 [+885..+4629] +1079 +673 +1020 | L +1675 S +1097 | 6+ lots -1145 | worst -430, -100 $ and worse 10
+  0.1 % beyond the extreme, awake 5 s after the last fill         +3431 [+1505..+5158] +1333 +1074 +1024 | L +2021 S +1410 | 6+ lots -1140 | worst -487, -100 $ and worse 12
