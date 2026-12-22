@@ -341,11 +341,12 @@ W.PRETOOL_EXT.append(land_pretool)
 
 # ---------- no computing pass in Python (В-339, В-367): the order stood in the agent files only, and on 22.12 the coordinator had written 64 Python passes over the tape / the book ----------
 
-PY_PASS = re.compile(r"tick[-_]store|aggTrades|cryptohft|order_?book\b|bookDepth|\bmultiprocessing\b|ProcessPool|\bnumba\b|np\.(?:fromfile|memmap)|\bgrid\.npy", re.I)  # raw market data, or the tools a heavy pass needs
-PY_CODE = re.compile(r"^\s*(?:import|from)\s+\w", re.M)
-PY_GLUE = re.compile(r"#[ \t]*Glue:[ \t]*\S+(?:[ \t]+\S+){3,}", re.I)  # on one line: a reason of at least four words
-PY_FREE_PATH = re.compile(r"(?:^|/)(?:tests?|\.claude/hooks|tools/portable-workflow)/|(?:^|/)test_[^/]*\.py$", re.I)
-PY_INLINE = re.compile(r"\bpython[\w.]*\b|\.py\b", re.I)
+# plain strings, compiled on the first use: an owner message pays for no pattern of this check (the CompileCount test)
+PY_PASS = (r"(?i)tick[-_]store|aggTrades|cryptohft|order_?book\b|bookDepth|\bmultiprocessing\b|ProcessPool|\bnumba\b|np\.(?:fromfile|memmap)|\bgrid\.npy")  # raw market data, or the tools a heavy pass needs
+PY_CODE = r"""(?m)(?:^|;)\s*(?:import\s+[\w.]+\s*(?:$|[,;#"']|as\b)|from\s+[\w.]+\s+import\b)"""  # code, not prose that starts with «import of …» / «from now on»
+PY_GLUE = (r"(?i)#[ \t]*Glue:[ \t]*\S+(?:[ \t]+\S+){3,}")  # on one line: a reason of at least four words
+PY_FREE_PATH = (r"(?i)(?:^|/)(?:tests?|\.claude/hooks|tools/portable-workflow)/|(?:^|/)test_[^/]*\.py$")
+PY_INLINE = r"(?i)\bpython[\w.]*\b|\.py\b"
 PY_PASS_MSG = ("Owner rule В-339 / В-367 («все долэно быть на раст за исключением мелких скриптов который не влияют ни на что»): a pass over the tape, the tick store or the "
                "order book is Rust under src/, never Python. A small script no number rests on: add the line `# Glue: <what it reads and why nothing rests on it>`.")
 
@@ -354,14 +355,14 @@ def python_pass_verdict(tool, inp):
     """A Python file written, or Python code inside a shell command, that reads raw market data or starts a worker pool."""
     if tool in W.SHELL_TOOLS:
         text = inp.get("command") or ""
-        if not PY_INLINE.search(text) or not PY_CODE.search(re.sub(r"""(\s-c\s+)["']""", r"\1\n", text)):
+        if not re.search(PY_INLINE, text) or not re.search(PY_CODE, re.sub(r"""(\s-c\s+)["']""", r"\1\n", text)):
             return []
     else:
         path = str(inp.get("file_path") or "").replace("\\", "/")
-        if not path.lower().endswith(".py") or PY_FREE_PATH.search(path):
+        if not path.lower().endswith(".py") or re.search(PY_FREE_PATH, path):
             return []
         text = "\n".join([inp.get("content") or "", inp.get("new_string") or ""] + [e.get("new_string") or "" for e in inp.get("edits") or [] if isinstance(e, dict)])
-    return [("python-pass", PY_PASS_MSG)] if PY_PASS.search(text) and not PY_GLUE.search(text) else []
+    return [("python-pass", PY_PASS_MSG)] if re.search(PY_PASS, text) and not re.search(PY_GLUE, text) else []
 
 
 def python_pass_pretool(d):

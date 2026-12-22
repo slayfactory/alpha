@@ -670,6 +670,7 @@ class PythonPass(unittest.TestCase):
             self.assertEqual(self.hits("Write", file_path="C:\\x\\tools\\p42\\tk1\\scan.py", content=head + body), ["python-pass"], body)
             self.assertEqual(self.hits("Bash", command="ssh h 'cat > /data/x/scan.py <<\"E\"\n" + head + body + "E\npython /data/x/scan.py'"), ["python-pass"], body)
         self.assertEqual(self.hits("Bash", command="python -c 'import numba; print(1)'"), ["python-pass"])
+        self.assertEqual(self.hits("Bash", command="python -c 'x=1; import numba'"), ["python-pass"])
         self.assertEqual(self.hits("Edit", file_path="/x/a.py", old_string="x", new_string="from multiprocessing import Pool"), ["python-pass"])
 
     def test_glue_text_and_rust_pass(self):
@@ -681,7 +682,7 @@ class PythonPass(unittest.TestCase):
         self.assertEqual(self.hits("Write", file_path="/x/tools/tests/test_a.py", content="import numba"), [])
         self.assertEqual(self.hits("Write", file_path="/x/notes.md", content="import multiprocessing"), [])
         for cmd in ("ssh h 'alpha-wickentry retune run --store /data/p42-tk599/tick-store'", "grep -rn multiprocessing tools/p42/a.py", "git log -- tools/orderbook.py",
-                    "python tools/kb.py find tick-store", "ssh h 'cat > /tmp/a.py <<E\n" + table + "E\npython /tmp/a.py'"):
+                    "python tools/kb.py find tick-store", "git commit -m \"$(cat <<'E'\nscan.py out\nfrom now on no tick-store in it\nimport of orderbook files dropped\nE\n)\"", "ssh h 'cat > /tmp/a.py <<E\n" + table + "E\npython /tmp/a.py'"):
             self.assertEqual(self.hits("Bash", command=cmd), [], cmd)
 
     def test_process_does_not_exit_early(self):  # the word list of the early exit holds the markers
