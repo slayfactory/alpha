@@ -172,13 +172,14 @@ pub fn windows(
         .collect()
 }
 
-/// The price step of a day's prints (x 1e8): the coarsest of 1 / 2 / 5 x 10^k, at most a tenth of the first price, that 99 % of them are multiples of; 0 without one. A gcd over every print is not it: a settlement or an odd print
-/// off the grid makes it finer than the step the market traded on (measured: 1000000BOBUSDT 5 Oct, 1 285 settlement prints of 425 079; IRYSUSDT 23 Oct, 4 of 14 million).
+/// The price step of a day's prints (x 1e8): the coarsest of 1 / 2 / 5 x 10^k, at most a tenth of the first price, that 80 % of them are multiples of; 0 without one. A gcd over every print is not it: the market prints off its
+/// own step (a settlement; on some coins a few per cent of a whole day), and one such print makes the gcd finer. The days of the coins checked (AGT, AKE, IRYS, 1000000BOB, Oct - Dec) had either under 10 % or over 80 % of their
+/// prints off the coarser grid (one day between), and on a true finer step a coarser one holds 50 % of the prints at most.
 pub fn grid_step(prices: &[i64]) -> i64 {
     let Some(&first) = prices.first() else {
         return 0;
     };
-    let (top, spare) = (first / 10, prices.len() / 100);
+    let (top, spare) = (first / 10, prices.len() / 5);
     let mut steps = Vec::new();
     let mut dec = 1i64;
     while dec <= top {
