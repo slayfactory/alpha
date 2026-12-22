@@ -2,10 +2,10 @@
 # TK-1125, the other list for the blow entry (new-list-prereg.md): the lists with their counts and the fills for the walk; the walk of
 # every exit of the listed lots with the resting $ at the order's price; the reading. STEP: list (no book) | count (the coin-hours the
 # store lacks, nothing fetched) | read (the walk fetches them, answers from memory, throws them away; then the reading).
-# No `read` before the protocol is registered.
+# again: the reading alone, on the walk.tsv that stands. No `read` before the protocol is registered.
 # systemd-run --unit=tk1125-newlist --collect -p MemoryMax=16G bash /data/tk1125/new-list/read-newlist.sh read
 set -eu
-STEP=${1:?list | count | read}
+STEP=${1:?list | count | read | again}
 P=${P:-/data/tk1125/new-list}; RUN=${RUN:-/data/tk1125/blow-elsewhere/run}
 B=${B:-$P/alpha-wickentry}
 NAMES=${NAMES:-/data/tk1125/blow-elsewhere/read/names.tsv}
@@ -37,5 +37,8 @@ case $STEP in
     echo "walk wall=$(( ($(date +%s%N)-s)/1000000 )) ms"; head -40 walk.summary
     lists --walk walk.tsv --out read
     md5sum $B walk.tsv read/*.tsv; du -sh $P; df -h / | tail -1 ;;
-  *) echo "list | count | read"; exit 1 ;;
+  again)
+    lists --walk walk.tsv --out read
+    md5sum $B walk.tsv read/*.tsv ;;
+  *) echo "list | count | read | again"; exit 1 ;;
 esac

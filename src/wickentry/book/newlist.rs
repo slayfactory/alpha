@@ -192,6 +192,85 @@ const RULES: [Rule; 4] = [
     ("the engine's arming (old)", |f| f.old),
 ];
 
+/// A part of the cost: the parts add up to the whole, $ a trade over the same trades.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Part {
+    Whole,
+    /// the exits by the stop (their real price was seen before the protocol)
+    Stops,
+    /// the exits by signal and time
+    Signal,
+    /// the orders the fill rule does not fill: their model $ is not there
+    Entry,
+}
+
+impl Part {
+    /// Whether a filled lot's exit is of this part.
+    fn takes(self, how: u8) -> bool {
+        match self {
+            Part::Whole => true,
+            Part::Stops => how == HOW_STOP,
+            Part::Signal => how != HOW_STOP,
+            Part::Entry => false,
+        }
+    }
+
+    /// Real less model of one trade, (usd, R): a lot the rule does not fill is the model's $ taken away (the entry), a filled one the
+    /// exit's cost in its part by `how`; 0 in another part, so the parts add up. `None`: the fill or the real price is not known.
+    fn pair(
+        self,
+        fill: FillBy,
+        how: u8,
+        model: (f64, f64),
+        real: Option<(f64, f64)>,
+    ) -> Option<(f64, f64)> {
+        match fill {
+            FillBy::Unknown => None,
+            FillBy::Filled => {
+                let real = real?;
+                Some(if self.takes(how) {
+                    (real.0 - model.0, real.1 - model.1)
+                } else {
+                    (0.0, 0.0)
+                })
+            }
+            FillBy::Part | FillBy::Not => Some(match self {
+                Part::Whole | Part::Entry => (-model.0, -model.1),
+                Part::Stops | Part::Signal => (0.0, 0.0),
+            }),
+        }
+    }
+}
+
+const PARTS: [(&str, Part); 4] = [
+    ("whole", Part::Whole),
+    ("the stops", Part::Stops),
+    ("the exits by signal", Part::Signal),
+    ("the entry", Part::Entry),
+];
+
+/// the account's deposit, $: every $ is printed beside its % of it
+const DEPOSIT_USD: f64 = 500.0;
+
+/// Beside every column of $ (and the band of the $ a trade) its % of the deposit.
+fn percent(lines: &mut [Line]) {
+    for l in lines {
+        let mut out = Line::new();
+        for (name, value) in std::mem::take(l) {
+            let pct = (name.contains("usd") || name == "lo" || name == "hi")
+                .then(|| value.parse::<f64>().ok())
+                .flatten()
+                .map(|v| v / DEPOSIT_USD * 100.0);
+            let beside = pct.map(|v| (format!("{name}_pct"), v));
+            out.push((name, value));
+            if let Some((name, v)) = beside {
+                num(&mut out, name, v);
+            }
+        }
+        *l = out;
+    }
+}
+
 /// The two readings of the 5 % rule.
 const MARKS: [&str; 2] = ["bounce", "order"];
 
@@ -575,20 +654,29 @@ impl Lists<'_, '_> {
         out
     }
 
-    /// MAIN: real less model, $ a trade, in pairs over the trades with a book.
+    /// MAIN: real less model in pairs over the trades of a list's account, whole or one part of it (PS-1481). `rule`: the lots the fill
+    /// rule reads; `None` = every trade taken as filled.
     fn cost(
         &self,
         of: &[&Item<'_>],
         taken: &outside::Taken,
-        keep: &dyn Fn(&Item<'_>) -> bool,
+        rule: Option<&Prints>,
+        part: Part,
     ) -> Vec<outside::One> {
         account(of, true, Some(taken))
             .iter()
-            .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && h.item.known && keep(h.item))
-            .map(|h| outside::One {
-                t_in: h.fill.trade.t_in,
-                usd: h.fill.trade.usd(Price::Model) - h.item.fill.trade.usd(Price::Model),
-                r: h.fill.trade.r_of(Price::Model) - h.item.fill.trade.r_of(Price::Model),
+            .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+            .filter_map(|h| {
+                let fill = rule.map_or(FillBy::Filled, |p| fill_of(p, h.item));
+                let model = &h.item.fill.trade;
+                let of = |t: &Trade| (t.usd(Price::Model), t.r_of(Price::Model));
+                let real = h.item.known.then(|| of(&h.fill.trade));
+                let (usd, r) = part.pair(fill, model.how, of(model), real)?;
+                Some(outside::One {
+                    t_in: h.fill.trade.t_in,
+                    usd,
+                    r,
+                })
             })
             .collect()
     }
@@ -641,19 +729,22 @@ impl Lists<'_, '_> {
                     }
                 }
                 if self.booked && list != "C" {
-                    let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
-                    let cuts: [(&str, Keep<'_>); 2] =
-                        [("all", &|_| true), ("by the fill rule", &by_rule)];
-                    for (fills, keep) in cuts {
-                        let pairs = self.cost(&of, taken, keep);
-                        let mut l = cell_line(&s.name, list);
-                        put(&mut l, "price", "real less model");
-                        put(&mut l, "fills", fills);
-                        put(&mut l, "days", "all");
-                        let mut a = outside::answer(ctx, "", &pairs);
-                        a.retain(|c| c.0 != "row");
-                        l.append(&mut a);
-                        out.push(l);
+                    for (fills, rule) in [("all", None), ("by the fill rule", Some(prints))] {
+                        for (word, part) in PARTS {
+                            // every trade taken as filled has no part of the entry
+                            if rule.is_none() && part == Part::Entry {
+                                continue;
+                            }
+                            let pairs = self.cost(&of, taken, rule, part);
+                            let mut l = cell_line(&s.name, list);
+                            put(&mut l, "price", "real less model");
+                            put(&mut l, "fills", fills);
+                            put(&mut l, "days", word);
+                            let mut a = outside::answer(ctx, "", &pairs);
+                            a.retain(|c| c.0 != "row");
+                            l.append(&mut a);
+                            out.push(l);
+                        }
                     }
                 }
             }
@@ -739,7 +830,7 @@ impl Lists<'_, '_> {
         let sent = self.sent();
         let accounts = self.accounts(&sent);
         let (splits, months) = self.parts(&accounts);
-        vec![
+        let mut out = vec![
             ("lists-check.tsv", self.check(&accounts)),
             ("lists-rules.tsv", self.rules(&sent, &accounts)),
             ("lists-fill.tsv", self.fill_table(&accounts, prints)),
@@ -749,7 +840,11 @@ impl Lists<'_, '_> {
             ("lists-splits.tsv", splits),
             ("lists-months.tsv", months),
             ("lists-account.tsv", self.standing(&accounts)),
-        ]
+        ];
+        for (_, lines) in &mut out {
+            percent(lines);
+        }
+        out
     }
 
     /// The fills of the listed blows of the three cells, one directory a run with the run's `fills.tsv` lines, for `book walk`.

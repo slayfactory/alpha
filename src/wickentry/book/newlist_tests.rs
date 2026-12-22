@@ -295,6 +295,54 @@ fn a_fill_needs_the_lot_beyond_the_price_or_the_queue_and_the_lot_at_it() {
 }
 
 #[test]
+fn the_parts_of_the_cost_add_up_and_a_lot_the_rule_does_not_fill_is_the_entry() {
+    let (model, real) = ((5.0, 1.0), Some((2.0, 0.4)));
+    let usd = |fill, how| PARTS.map(|(_, p)| p.pair(fill, how, model, real).map(|x| x.0));
+    // whole, stops, signal, entry
+    let stop = usd(FillBy::Filled, HOW_STOP);
+    assert_eq!(stop, [Some(-3.0), Some(-3.0), Some(0.0), Some(0.0)]);
+    let signal = usd(FillBy::Filled, 30);
+    assert_eq!(signal, [Some(-3.0), Some(0.0), Some(-3.0), Some(0.0)]);
+    for fill in [FillBy::Part, FillBy::Not] {
+        assert_eq!(
+            usd(fill, 30),
+            [Some(-5.0), Some(0.0), Some(0.0), Some(-5.0)]
+        );
+    }
+    assert_eq!(usd(FillBy::Unknown, 30), [None; 4]);
+    // a filled lot without a book has no pair
+    assert_eq!(Part::Whole.pair(FillBy::Filled, 30, model, None), None);
+}
+
+#[test]
+fn every_dollar_column_has_its_percent_of_the_deposit_beside() {
+    let mut l = Line::new();
+    put(&mut l, "cell", "x");
+    put(&mut l, "usd", "25.0000");
+    put(&mut l, "lo", "-5.0000");
+    put(&mut l, "r", "0.5000");
+    put(&mut l, "worst_usd", "-");
+    let mut lines = vec![l];
+    percent(&mut lines);
+    let got: Vec<(&str, &str)> = lines[0]
+        .iter()
+        .map(|c| (c.0.as_str(), c.1.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("cell", "x"),
+            ("usd", "25.0000"),
+            ("usd_pct", "5.0000"),
+            ("lo", "-5.0000"),
+            ("lo_pct", "-1.0000"),
+            ("r", "0.5000"),
+            ("worst_usd", "-"),
+        ]
+    );
+}
+
+#[test]
 fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let dir = tempfile::tempdir().unwrap();
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);

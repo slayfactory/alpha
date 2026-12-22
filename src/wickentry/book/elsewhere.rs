@@ -120,6 +120,8 @@ struct Booked {
     at_price: Option<f64>,
     /// the exit's book holds less than the lot within its deepest band
     deep_short: Option<bool>,
+    /// a resting exit: the model price is the price
+    maker: bool,
 }
 
 /// The largest move within 1 s of a blow, %, read twice from the tape, and the reference price found.
@@ -581,6 +583,7 @@ fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
                     .flatten(),
                 at_price: at_price.parse().ok(),
                 deep_short: deep_short.parse::<u8>().ok().map(|v| v != 0),
+                maker: status == "maker",
             };
             let key = (
                 tsv::parse(cell)?,
@@ -962,7 +965,7 @@ pub fn run(args: &Args) -> Result<()> {
                 step: steps.get(&(t.coin.clone(), day)).map(|s| s / t.p_in),
                 booked,
                 real: booked.real.unwrap_or(t.net),
-                known: netted || booked.real.is_some(),
+                known: netted || booked.maker || booked.real.is_some(),
                 young: listing
                     .get(&t.coin)
                     .is_some_and(|&first| first > 0 && (0..DAY_MS).contains(&(t_blow - first))),
