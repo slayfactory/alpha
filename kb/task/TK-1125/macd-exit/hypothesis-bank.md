@@ -198,6 +198,21 @@ Marks of the full book around all blows (365 948 moments, 2 347 coin-hours, no b
 | resting target / resting exit at the signal | see E | candidate |
 | the MACD on own-side prints or the middle of the two sides | +389 / +395 | small |
 
+### 8.1 The exit by state (6/52/21 breaks: minus leaves, plus is led on) on the entry without a ladder (`react8`, 624 trades of A1, model exits, not reviewed)
+
+| exit | one order, stop 5 % at once | МПП / МПУ | second order 0.5 % lower, stop 5 % |
+|---|---|---|---|
+| 6/52/21 for all | +578 [−147..1 445] (+283 +269 +26) | 2.05 / −1.75 % | +1 011 [−111..2 391] |
+| flow MACD 16/64/21 for all | **+1 038** [173..2 108] (+566 +230 +242) | 2.30 / −1.75 % | **+1 718** [155..3 823] |
+| 12/104/42 for all | +1 012 [319..1 865] (+628 +304 +80) | 2.41 / −1.87 % | +1 679 [414..3 343] |
+| three weaker bars for all | +981 [168..1 935] (+485 +323 +173) | | +1 536 [284..3 060] |
+| state: plus → flow | +650 [−145..1 580] (+247 +255 +149) | 2.41 / −1.85 % | +1 263 [−30..2 925] |
+| state: plus → three weaker bars | +747 [31..1 552] (+348 +333 +66) | | +1 366 [227..2 718] |
+| state: plus → 12/104/42 | +586 [−89..1 322] (+251 +305 +30) | | +1 178 [41..2 510] |
+| hold 10 s / 20 s (control) | +817 / +797 | | +1 330 / +1 284 |
+
+The ladder's gain from the state exit (`state-exit-reading.md`) does **not** carry over: here it gives less than the same second signal used for every trade, at every stop (3 %, 5 %, none) and in both sizes. The flow MACD for all adds +461 $ [−2..978] to 6/52/21 with the same worst move against the position (−1.75 %, worst 5 % −4.88 against −4.85 %), so it is not bought by sitting through a loss. 80 cells were printed (10 exits × 4 forms × 2 more stops), all on seen days.
+
 ## 9. Marks known one second before (thresholds from the other two months)
 
 About 40 marks of price, flow, liquidations, time and 30 of depth, open interest and premium, each on two books. Beyond noise: the coin's price (cheap coins lose; +732 [−16..1 768], but it is a mark of the coin, so its noise level is understated), liquidations on the blow's side in the last minute (+611 [−1..1 322] in 4034, +62 in 4005), few trades in 5 minutes (+351 / +432), the first three minutes of a quarter hour (−1 435 of the −2 737 $ of avalanches; the cut gives +306, December −262), little depth within 1 % (+424 [−96..1 193] / +202), small open interest (+307 / +378). None has a band clear of 0; most of the depth marks are the same thing, a small coin.
