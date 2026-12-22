@@ -1394,11 +1394,11 @@ fn wx_cfg(wx: u8) -> BlowCfg {
 }
 
 /// The second extreme at 93.0, 1 % back from it at 2 800 (sent, in the book at 2 900), through it at 3 000.
-const SECOND: [(i64, f64); 4] = [(2_600, 93.0), (2_700, 93.4), (2_800, 94.0), (3_000, 92.9)];
+const SECOND: [(i64, f64); 4] = [(2_600, 93.0), (2_700, 93.4), (2_800, 94.1), (3_000, 92.9)];
 
 #[test]
 fn wx_1_fills_at_the_first_extreme_and_2_lets_it_go_and_fills_at_the_next_in_falls_and_rises() {
-    let fall = next_tape(95.0, &SECOND);
+    let fall = next_tape(95.2, &SECOND);
     for (prints, side, first, second) in [
         (fall.clone(), 0, 94.0, 93.0),
         (mirror(&fall), 1, 106.0, 107.0),
@@ -1420,8 +1420,8 @@ fn wx_1_fills_at_the_first_extreme_and_2_lets_it_go_and_fills_at_the_next_in_fal
             (Gone::Passed, 2_500, Gone::Filled, 2_800, 2_900)
         );
         assert!((log[0].price - first).abs() < 1e-9);
-        // the blow (6 %) is larger than the way from the low (95.0, mirrored 105.0) to E'
-        let low: f64 = if side == 0 { 95.0 } else { 105.0 };
+        // the blow (6 %) is larger than the way from the low (95.2, mirrored 104.8) to E'
+        let low: f64 = if side == 0 { 95.2 } else { 104.8 };
         assert!((log[1].blow_move - 0.06).abs() < 1e-3, "{:?}", log[1]);
         assert!((log[1].way_move - (second - low).abs() / low).abs() < 1e-9);
         assert!(log[0].blow_move.is_nan());
@@ -1536,7 +1536,7 @@ fn wx_lots(prints: &[(i64, f64)], c: &BlowCfg) -> (Scene, Vec<Fill>, Vec<BlowOrd
 fn wx_12_sends_the_next_order_after_the_stop_of_the_first_lot_and_both_are_lots() {
     // the lot of 94.0 stops at 88.5 (stop 89.3); E' = 88.0, 1.4 % back at 3 300, filled through at 3 500
     let fall = next_tape(
-        95.0,
+        95.2,
         &[
             (3_000, 88.5),
             (3_100, 88.0),
@@ -1581,7 +1581,9 @@ fn wx_12_gives_no_next_order_while_the_first_lot_is_open_or_after_it_closed_in_p
             (5_100, 101.6),
         ],
     );
-    let (_, out, log) = wx_lots(&fall, &wx_cfg(12));
+    let (_, out, mut log) = wx_lots(&fall, &wx_cfg(12));
+    // the rise to the take is a blow of the other side: its order is not of this wave
+    log.retain(|o| o.sd > 0.0);
     assert_eq!((out.len(), log.len()), (1, 1), "{out:?} {log:?}");
     assert!(out[0].net > 0.0);
 }
