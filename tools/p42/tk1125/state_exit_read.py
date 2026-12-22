@@ -83,7 +83,10 @@ def pairs(a):
         d, u, h = m.net_bps - m.net_bps_0, m.net_usd - m.net_usd_0, m.mx_hs_hand_ms.notna()
         print("  all lots %+.2f bps %s, %+.0f $ %s" % (d.mean(), band(m.blk, d), u.sum() / 4, usd_band(m.blk, u)))
         print("  in plus (handed) %.0f lots a phase: %+.2f bps %s, %+.0f $" % (h.sum() / 4, d[h].mean(), band(m.blk[h], d[h]), u[h].sum() / 4))
-        print("  in minus at the break %.0f lots: difference not zero on %d lots, %+.1f $; joined after the handover %d lots" % ((~h).sum() / 4, (d[~h] != 0).sum(), u[~h].sum() / 4, (m.mx_hs_joined == 1).sum()))
+        j = m.mx_hs_joined == 1
+        o = ~h & ~j
+        print("  in minus at the break %.1f lots a phase: difference not zero on %.1f lots a phase, %+.1f $ a phase" % (o.sum() / 4, (d[o] != 0).sum() / 4, u[o].sum() / 4))
+        print("  joined after the handover %.1f lots a phase, %+.1f $ a phase" % (j.sum() / 4, u[j].sum() / 4))
 
 
 def mix(a):

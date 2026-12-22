@@ -82,7 +82,8 @@ def main():
                 if (lr == lr2 and abs(LS.index(l) - LS.index(l2)) == 1) or (l == l2 and lr and lr2 and abs(g.index(lr) - g.index(lr2)) == 1):
                     nb.append(np.sign(N[e].sum() - N[4301].sum()) == np.sign(d))
         if d - cut[0] * sd > 0 and r - cut[1] * sr > 0 and all(nb):
-            lab[c] = "repeats the known direction" + (", edge, not bracketed" if l in (LS[0], LS[-1]) or lr in (1.2, 1.5) else "")
+            edge = l not in LS[1:-1] or (lr and lr not in (1.3,))
+            lab[c] = "repeats the known direction" + (", edge, not bracketed" if edge else "") + ("" if nb else ", no neighbour in the run")
         elif T[c].sum() < T[4301].sum() and np.quantile(R[c], 0.025) < 0 < np.quantile(R[c], 0.975):
             lab[c] = "only trades less"
         elif d > 0 and r <= 0:
