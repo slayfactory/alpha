@@ -135,3 +135,142 @@ fn a_listed_blow_beside_is_another_coin_within_a_minute() {
     assert!(beside(&blows, 40_000, "B"));
     assert!(!beside(&blows, 100_000, "A"));
 }
+
+/// The whole reading on hand files. AAA fills inside its old window while ranked (I), BBB a coin of an old window outside it (H), CCC in no
+/// window (N). The tick store is empty: the marks fall back to the orders' own. CCC has no book: it takes the gap of its volume band, 40 bps
+/// measured on AAA.
+#[test]
+fn groups_costs_and_the_price_of_a_lot_without_a_book() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = |name: &str| dir.path().join(name);
+    let t0 = crate::wickentry::book::read::ORIGIN_MS;
+    let mut fills = String::from(
+        "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n",
+    );
+    let mut orders = String::from(
+        "cell\tphase\tjob\tcoin\tsd\tt_gone_ms\tgone\tprice\tblow_pct\tmax1s_pct\tt_blow_ms\tt_bounce_ms\tt_order_ms\tref_price\n",
+    );
+    // (coin, pos, fill time from the start of October)
+    for (coin, pos, t) in [
+        ("AAA", 1, 60_000),
+        ("BBB", 2, 7_200_000),
+        ("CCC", 3, 120_000),
+    ] {
+        let t = t0 + t;
+        fills += &format!(
+            "12\t0\tj\t{coin}\t{pos}\t1\t1\t100\t{t}\t2.0\t{}\t2.0\t30\t100\t5\t300\t-100\n",
+            t + 1000
+        );
+        orders += &format!(
+            "12\t0\tj\t{coin}\t1\t{t}\tfilled\t2.0\t6\t6\t{}\t{}\t{}\t2.1\n",
+            t - 300,
+            t - 200,
+            t - 150
+        );
+    }
+    std::fs::create_dir_all(at("run")).unwrap();
+    std::fs::write(at("run").join("fills.tsv"), fills).unwrap();
+    std::fs::write(at("run").join("blow-orders.tsv"), orders).unwrap();
+    std::fs::write(at("names"), "cell\tname\n12\tq-be4-w1000\n").unwrap();
+    std::fs::write(
+        at("walk.tsv"),
+        "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\n",
+    )
+    .unwrap();
+    let ctx = at("ctx").join("2026-10");
+    std::fs::create_dir_all(&ctx).unwrap();
+    std::fs::write(
+        ctx.join("windows.tsv"),
+        format!(
+            "coin\tsym\tD\twend\tsrc\tdfl\n1\tAAA\t{t0}\t{0}\t1\t0\n2\tBBB\t{t0}\t{0}\t1\t0\n",
+            t0 + 3_600_000
+        ),
+    )
+    .unwrap();
+    std::fs::write(ctx.join("tk.tsv"), "").unwrap();
+    let ranked = vec!["1"; 9_000].join(",");
+    std::fs::write(
+        ctx.join("rank.tsv"),
+        format!("AAA\t{ranked}\nBBB\t{ranked}\n"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(at("list")).unwrap();
+    let day = t0 / DAY_MS - 1;
+    std::fs::write(
+        at("list").join("days.tsv"),
+        format!("coin\tsym\tday\tusd\n1\tAAA\t{day}\t1000000\n3\tCCC\t{day}\t2000000\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        at("list").join("coins.tsv"),
+        format!("coin\tsym\tlisting_first_ms\n3\tCCC\t{t0}\n"),
+    )
+    .unwrap();
+    run(&Args {
+        runs: vec![at("run")],
+        names: at("names"),
+        walk: vec![at("walk.tsv")],
+        old_ctx: at("ctx"),
+        blocks: "2026-10:2026-10-01:2026-10-31".into(),
+        topn: 25,
+        arm: "2880:0".into(),
+        list: at("list"),
+        ticks: at("ticks"),
+        exclude: "LYNUSDT".into(),
+        out: at("out"),
+        draws: 50,
+        seed: 1,
+        threads: 2,
+    })
+    .unwrap();
+    let read = |file: &str| -> Vec<HashMap<String, String>> {
+        let text = std::fs::read_to_string(at("out").join(file)).unwrap();
+        let mut lines = text.lines();
+        let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
+        lines
+            .map(|l| {
+                head.iter()
+                    .zip(l.split('\t'))
+                    .map(|(k, v)| ((*k).to_string(), v.to_string()))
+                    .collect()
+            })
+            .collect()
+    };
+    let main = read("main.tsv");
+    let row = |group: &str, price: &str| {
+        main.iter()
+            .find(|r| r["group"] == group && r["price"] == price && r["side"] == "all")
+            .unwrap()
+    };
+    for (group, known, counted) in [("I", "100.0000", "yes"), ("N", "0.0000", "not counted")] {
+        let r = row(group, "real");
+        assert!(
+            (r["usd"].parse::<f64>().unwrap() - 3.0).abs() < 1e-3,
+            "{group}"
+        );
+        assert_eq!(
+            (r["known_pct"].as_str(), r["counted"].as_str()),
+            (known, counted)
+        );
+        assert!((row(group, "model")["usd"].parse::<f64>().unwrap() - 5.0).abs() < 1e-3);
+    }
+    assert_eq!(row("H", "model")["trades"], "1.0000");
+    let costs = read("costs.tsv");
+    let cost = costs
+        .iter()
+        .find(|r| r["group"] == "I" && r["volume"] == "under 5M")
+        .unwrap();
+    assert_eq!(cost["gap_bps_mean"], "40.0000");
+    assert_eq!(cost["spread_bps_mean"], "8.0000");
+    let splits = read("splits.tsv");
+    let young = splits
+        .iter()
+        .find(|r| {
+            r["group"] == "N"
+                && r["part"] == "on a listing under a day"
+                && r["price"] == "model"
+                && r["side"] == "all"
+        })
+        .unwrap();
+    assert_eq!(young["trades"], "1.0000");
+}
