@@ -29,7 +29,7 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #left{border-right:1px solid var(--line)}
 #flt{display:grid;grid-template-columns:1fr 84px;gap:0 12px;padding:6px 12px}
 .row,#cols{display:grid;grid-template-columns:100px minmax(0,1fr) 34px 24px 60px;gap:0 8px;padding:0 12px 0 10px;line-height:22px;height:22px;white-space:nowrap}
-#cols{border-bottom:1px solid var(--line);scrollbar-gutter:stable;overflow:hidden}#cols button{text-align:left}
+#cols{border-bottom:1px solid var(--line);scrollbar-gutter:stable;overflow:hidden}#cols{padding-left:12px}#cols button{text-align:left;padding:0;position:relative}#cols [aria-sort]::after{content:"↓";padding-left:3px}#cols [aria-sort=ascending]::after{content:"↑"}#cols>:nth-child(n+4)::after{position:absolute;right:100%;padding:0 3px 0 0!important}
 .row>:nth-child(n+4),#cols>:nth-child(n+4){text-align:right}
 #list{flex:1;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line) transparent;position:relative;outline:0}#cols{scrollbar-width:thin}
 .row{position:absolute;left:0;right:0;cursor:pointer;border-left:2px solid transparent;color:var(--dim)}
