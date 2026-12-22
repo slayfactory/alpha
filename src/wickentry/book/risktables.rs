@@ -356,7 +356,11 @@ fn read_run(dir: &Path) -> Result<Run> {
         let &(t_open, t_close) = times
             .get(&key)
             .with_context(|| format!("no lot of the position {key:?} in {}", dir.display()))?;
-        let model: f64 = tsv::parse(net)?;
+        // the engine wins by its unrounded net: a `0.0000` without a minus was above zero
+        let mut model: f64 = tsv::parse(net)?;
+        if model == 0.0 && model.is_sign_positive() {
+            model = f64::MIN_POSITIVE;
+        }
         let touch = tsv::fields(&line, &touch_at)?.map(|v| !v.is_empty());
         granted.push(tsv::parse(share)?);
         let (_, phase, job, coin, pos) = key;

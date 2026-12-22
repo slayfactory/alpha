@@ -22,6 +22,7 @@ With the real book add `--real <walk.tsv ...>` (the `--out` of `book walk` over 
 
 - A trade is a position; unit = sum of the grids / their number, counts too. A position open at the end of its tape is apart (`open_end`).
 - R of a position = $ / (its size x (stop + 0.049 %)); the size is the lots table's. A clean stop is -1 R. «-1 R or worse» = R <= -0.95 (the engine's cut). МПП / МПУ are the engine's `mfe_r` / `mae_r` (price distance / stop distance).
+- A win is $ above 0; a position whose net the engine printed as `0.0000` (no minus) was above 0 unrounded and counts as a win (found on the run: one such position in cells 261 and 262 of grid 250).
 - `capped`: the engine's rule, positions in the order of `rr-positions.tsv`; the share is recomputed and compared with `granted` on every run.
 - Real price: the walk's `real_net_usd` of rows with status `walked`, else its `net_usd`; a lot's parts are summed; `no_answer`, `no_book`, `frozen`, `mixed` are unknown exits and keep the model price. A cell with over 5 % of its exits unknown (all grids, all sides) gets `real_label` = `no` on its real rows: the numbers stand, `passes` is empty (verifier of `book walk`). Several `--real` tables: a (cell, grid) of a later one is taken from it alone (give the second pass after the first); `read.md` names those cells.
 - Band: 3-day blocks of the opening time, 4 000 draws; widened = +- sup-t x SE over all cells and the sides all / long / short of the call, one factor per (account, price). The 24 side rows of § 2 are not in this family (no input).

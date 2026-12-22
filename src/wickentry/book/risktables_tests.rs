@@ -467,3 +467,22 @@ fn a_position_one_cell_alone_has_stands_in_the_difference_and_in_rest() {
         ],
     );
 }
+
+#[test]
+fn a_net_printed_as_zero_keeps_the_side_of_zero_the_engine_saw() {
+    for (printed, share) in [("0.0000", "0.6000"), ("-0.0000", "0.4000")] {
+        let dir = tape(&format!("zero{share}"));
+        let path = dir.0.join("rr-positions.tsv");
+        let text = std::fs::read_to_string(&path).unwrap();
+        // BBB of the base
+        let text = text.replace("-0.3\t2.5\t", &format!("-0.3\t{printed}\t"));
+        std::fs::write(&path, text).unwrap();
+        run(&args(&dir, false)).unwrap();
+        let l = row(
+            &dir,
+            "cells.tsv",
+            &[("cell", "2"), ("account", "planned"), ("side", "all")],
+        );
+        check(&l, &[("win_share", share), ("usd", "19.5000")]);
+    }
+}
