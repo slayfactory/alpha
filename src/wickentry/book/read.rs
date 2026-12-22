@@ -2,8 +2,8 @@
 //!
 //! Unit: dollars a phase = the sum over the phases / their number. The price of the exit is the real one where the book was walked and the model
 //! one otherwise (maker exits and unknown books, counted beside). A position = the lots of one coin and side of one engine position. Two sets:
-//! `all` positions, and `one500` = one 500 $ order at a time over all coins, first come first served, only a position's first lot walked alone; a
-//! new order waits for the previous one to leave + 100 ms. Days and months are GMT+4. Intervals: 95 % of a bootstrap over blocks of days (all
+//! `all` positions, and `one500` = one 500 $ deposit over all coins, first come first served, only a position's first lot walked alone; lots stand
+//! at once while their sizes stay within 500 $ (500 $ lots: one order at a time), the money of a lot that left is free 100 ms later. Days and months are GMT+4. Intervals: 95 % of a bootstrap over blocks of days (all
 //! phases inside a block), fixed seed; the difference to the control cell uses the same draws.
 
 use anyhow::{bail, Context, Result};
@@ -262,22 +262,30 @@ fn read_orders(path: &Path) -> Result<Vec<Order>> {
     Ok(out)
 }
 
-/// One 500 $ order at a time over all coins, per (cell, phase): the trades taken and the orders offered to the deposit. With the order list an
-/// order holds the deposit from the moment it is sent (unfilled: until it is taken away); without it a fill does.
+/// One 500 $ deposit over all coins, per (cell, phase): the trades taken and the orders offered to it. First come first served; positions stand
+/// at once while their sizes together stay within 500 $ (with every lot 500 $: one order at a time). With the order list an order holds the
+/// deposit from the moment it is sent (unfilled: until it is taken away); without it a fill does.
 pub fn one_order(first: &[Trade], orders: Option<&[Order]>) -> (Vec<Trade>, HashMap<u32, u32>) {
-    // (cell, phase) -> (sent, coin, price tie, released, the trade it becomes)
-    type Offer<'a> = (i64, &'a str, f64, i64, Option<&'a Trade>);
+    struct Offer<'a> {
+        sent: i64,
+        coin: &'a str,
+        tie: f64,
+        released: i64,
+        size: f64,
+        trade: Option<&'a Trade>,
+    }
     let mut by: BTreeMap<(u32, &str), Vec<Offer<'_>>> = BTreeMap::new();
     match orders {
         None => {
             for t in first {
-                by.entry((t.cell, &t.phase)).or_default().push((
-                    t.t_in,
-                    &t.coin,
-                    t.tie,
-                    t.t_out,
-                    Some(t),
-                ));
+                by.entry((t.cell, &t.phase)).or_default().push(Offer {
+                    sent: t.t_in,
+                    coin: &t.coin,
+                    tie: t.tie,
+                    released: t.t_out,
+                    size: t.notional,
+                    trade: Some(t),
+                });
             }
         }
         Some(orders) => {
@@ -294,26 +302,35 @@ pub fn one_order(first: &[Trade], orders: Option<&[Order]>) -> (Vec<Trade>, Hash
                 let t = filled
                     .get(&(o.cell, &o.phase, &o.job, &o.coin, o.sd, &o.rung, o.gone))
                     .copied();
-                by.entry((o.cell, &o.phase)).or_default().push((
-                    o.sent,
-                    &o.coin,
-                    0.0,
-                    t.map_or(o.gone, |t| t.t_out),
-                    t,
-                ));
+                by.entry((o.cell, &o.phase)).or_default().push(Offer {
+                    sent: o.sent,
+                    coin: &o.coin,
+                    tie: 0.0,
+                    released: t.map_or(o.gone, |t| t.t_out),
+                    // the order list has no size: an unfilled order holds the whole deposit
+                    size: t.map_or(DEPOSIT, |t| t.notional),
+                    trade: t,
+                });
             }
         }
     }
     let mut taken = Vec::new();
     let mut offered: HashMap<u32, u32> = HashMap::new();
     for ((cell, _), mut list) in by {
-        list.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)));
+        list.sort_by(|a, b| {
+            (a.sent, a.coin)
+                .cmp(&(b.sent, b.coin))
+                .then(a.tie.total_cmp(&b.tie))
+        });
         *offered.entry(cell).or_default() += u32::try_from(list.len()).unwrap_or(u32::MAX);
-        let mut free = i64::MIN;
-        for (sent, _, _, released, trade) in list {
-            if sent > free {
-                free = released.saturating_add(GAP_MS);
-                taken.extend(trade.cloned());
+        // (released, size) of what holds the deposit
+        let mut held: Vec<(i64, f64)> = Vec::new();
+        for o in list {
+            held.retain(|h| h.0.saturating_add(GAP_MS) >= o.sent);
+            let used: f64 = held.iter().map(|h| h.1).sum();
+            if used + o.size <= DEPOSIT + 1e-6 {
+                held.push((o.released, o.size));
+                taken.extend(o.trade.cloned());
             }
         }
     }
@@ -431,7 +448,7 @@ struct Ctx<'a> {
     control: Option<&'a [&'a Trade]>,
 }
 
-const CELLS_HEAD: &str = "cell\tset\tside\tpositions\toffered\tlots\tmodel_usd\tmodel_lo\tmodel_hi\treal_usd\treal_lo\treal_hi\tnet_pct\tdiff_usd\tdiff_lo\tdiff_hi\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tmfe_mean_pct\tmae_mean_pct\tmae_w5_pct\tmae_w1_pct\tmfe_taken_pct\tworst_pos_usd\tworst_day_usd\tdd_usd_mean\tdd_usd_worst\tno_best3coins_usd\tno_best10_usd\tbook_lots_pct\tno_book_lots\tno_book_model_usd";
+const CELLS_HEAD: &str = "cell\tset\tside\tpositions\toffered\tlots\tmodel_usd\tmodel_lo\tmodel_hi\treal_usd\treal_lo\treal_hi\tnet_pct\tdiff_usd\tdiff_lo\tdiff_hi\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tmfe_mean_pct\tmae_mean_pct\tmae_w5_pct\tmae_w1_pct\tmfe_taken_pct\tworst_pos_usd\tworst_day_usd\tdd_usd_mean\tdd_usd_worst\tno_best3coins_usd\tno_best10_usd\tbook_lots_pct\tno_book_lots\tno_book_model_usd\treal_lo_pct\treal_hi_pct\tdd_worst_pct";
 
 /// `win share %, mean win %, mean loss %, mean win / mean loss` of the trades' real results, in % of their own money.
 pub fn wins(trades: &[&Trade]) -> [f64; 4] {
@@ -497,7 +514,7 @@ fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u
     let dds: Vec<f64> = by_phase.values().map(|v| drawdown(v)).collect();
     let [win, mean_win, mean_loss, ratio] = wins(t);
     format!(
-        "{cell}\t{set}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        "{cell}\t{set}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
         n / p,
         f64::from(offered) / p,
         f64::from(lots) / p,
@@ -523,6 +540,9 @@ fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u
         (1.0 - f64::from(unknown) / f64::from(lots)) * 100.0,
         unknown,
         sum(&|t| t.unknown_model) / p,
+        real.0 / DEPOSIT * 100.0,
+        real.1 / DEPOSIT * 100.0,
+        dds.iter().copied().fold(0.0, f64::max) / DEPOSIT * 100.0,
     )
 }
 
@@ -546,7 +566,7 @@ pub fn tables(rows: &[Row], orders: Option<&[Order]>, args: &Args) -> Result<[St
     let list = block_list(&positions, args.block);
     let mut out = [
         format!("{CELLS_HEAD}\n"),
-        "cell\tset\tside\tmonth\tpositions\tmodel_usd\treal_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\n"
+        "cell\tset\tside\tmonth\tpositions\tmodel_usd\treal_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tnet_pct\n"
             .to_string(),
         "cell\tphase\ttrades\tend_model_usd\tend_real_usd\tdd_real_pct\tend_real_no_best10_usd\n"
             .to_string(),
@@ -581,10 +601,11 @@ pub fn tables(rows: &[Row], orders: Option<&[Order]>, args: &Args) -> Result<[St
                     let [win, mean_win, mean_loss, ratio] = wins(&v);
                     writeln!(
                         months,
-                        "{cell}\t{set}\t{side}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}",
+                        "{cell}\t{set}\t{side}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}",
                         float(v.len()) / p,
                         v.iter().map(|t| t.model).sum::<f64>() / p,
-                        v.iter().map(|t| t.real).sum::<f64>() / p
+                        v.iter().map(|t| t.real).sum::<f64>() / p,
+                        v.iter().map(|t| t.real).sum::<f64>() / p / DEPOSIT * 100.0
                     )?;
                 }
             }
@@ -641,7 +662,7 @@ pub fn run(args: &Args) -> Result<()> {
         "a fill holds the deposit (no order list given)"
     };
     let md = format!(
-        "# Book reading of `{}`\n\n$ a phase. Exit price: the real book, the model price for maker exits and unknown books (counted). Blocks: {:?}, {} draws, seed {}. One 500 $ order: {held}.\n\n## Cells\n\n{}\n## Months (GMT+4)\n\n{}\n## One 500 $ order, reinvested, by phase\n\n{}",
+        "# Book reading of `{}`\n\n$ a phase. Exit price: the real book, the model price for maker exits and unknown books (counted). Blocks: {:?}, {} draws, seed {}. One 500 $ deposit: {held}; % is of 500 $.\n\n## Cells\n\n{}\n## Months (GMT+4)\n\n{}\n## One 500 $ deposit, reinvested, by phase\n\n{}",
         args.walk.display(),
         args.block,
         args.draws,

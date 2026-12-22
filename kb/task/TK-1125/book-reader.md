@@ -30,7 +30,8 @@ Integer ticks and lots (exact decimals), message times as ms deltas, side in a b
 ## Conventions and limits
 
 - Moments of engine fills: the stored `t_out_ms` (the print that filled the order; the engine's 100 ms is inside). `--exit-add-ms` shifts it.
-- Lot size = `net_usd / net_bps` (part lots of the fill cap); 500 $ when the net is 0.
+- Lot size = the size column of the fills file (`size_usd` / `lot_usd` / `notional_usd`) when it has one; else `net_usd / net_bps` (500 $ for a full lot, less for a part lot of the fill cap); 500 $ when the net is 0. Owner: «если у нас 5% стоп у нас должна быть сниженная позиция …».
+- `book read`: % is of a 500 $ deposit; the deposit set lets positions stand at once while their sizes stay within 500 $; win share, mean win / loss % and their ratio by side and month. Owner: «соответствующий риску профит должен быть …».
 - Maker exits (`how` 0, 21) are not walked. Frozen book = last message older than 2 000 ms.
 - Real price of a book moment is the book of the vendor at that ms: no queue, no own impact on later levels.
 - `book read` without `--orders`: a fill holds the deposit (the protocol wants the sent order to hold it).

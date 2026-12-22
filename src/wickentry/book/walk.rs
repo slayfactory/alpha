@@ -53,6 +53,8 @@ pub struct Lot {
     /// the lot's МПП / МПУ, bps (NaN when the file has no such columns)
     pub mfe_bps: f64,
     pub mae_bps: f64,
+    /// the lot's size from the file (`SIZE_COLUMNS`), when it has one
+    pub size_usd: Option<f64>,
 }
 
 impl Lot {
@@ -60,15 +62,21 @@ impl Lot {
         self.how == 0 || self.how == 21
     }
 
-    /// $ of the lot (a fill cap leaves part lots): read back from `net_usd = net_bps × notional`.
+    /// $ of the lot: the file's size column; without one, read back from `net_usd = net_bps × notional` (500 $ but for the part lots of a
+    /// fill cap).
     pub fn notional(&self) -> f64 {
-        if self.net_bps.abs() > 1e-6 {
+        if let Some(usd) = self.size_usd {
+            usd
+        } else if self.net_bps.abs() > 1e-6 {
             self.net_usd / self.net_bps * 1e4
         } else {
             LOT_USD
         }
     }
 }
+
+/// The names a size column of `fills.tsv` may have.
+const SIZE_COLUMNS: [&str; 3] = ["size_usd", "lot_usd", "notional_usd"];
 
 /// The lots of the files, of the given cells (all when none).
 pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
@@ -83,8 +91,13 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
             ],
         )?;
         let extra = ["mfe_bps", "mae_bps"].map(|n| head.iter().position(|h| h == n));
+        let size = head.iter().position(|h| SIZE_COLUMNS.contains(&h.as_str()));
         for line in lines {
             let line = line?;
+            let size_usd = size
+                .and_then(|i| line.split('\t').nth(i))
+                .map(tsv::parse)
+                .transpose()?;
             let [mfe_bps, mae_bps] = extra.map(|i| {
                 i.and_then(|i| line.split('\t').nth(i))
                     .and_then(|v| v.parse().ok())
@@ -115,6 +128,7 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
                 net_usd: tsv::parse(net_usd)?,
                 mfe_bps,
                 mae_bps,
+                size_usd,
             });
         }
     }

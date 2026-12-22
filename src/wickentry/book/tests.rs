@@ -143,6 +143,7 @@ fn lot(lot: &str, t_out: i64, how: u8) -> Lot {
         net_usd: -0.049,
         mfe_bps: 10.0,
         mae_bps: -10.0,
+        size_usd: None,
     }
 }
 
@@ -424,4 +425,29 @@ fn reading_quantile_interval_drawdown() {
     let (end, dd) = read::reinvest(&refs, |t| t.real);
     assert!((end - 500.0 * 1.01 * (1.0 - 0.014) * 1.002).abs() < 1e-9);
     assert!((dd - 0.014).abs() < 1e-12);
+}
+
+#[test]
+fn one_deposit_holds_small_positions_at_once() {
+    let mut rows = [
+        read_row("A", "1", "0", 1, 1000, 1.0, 9000, 1.0),
+        read_row("B", "1", "0", 1, 2000, 1.0, 9000, 1.0),
+        read_row("C", "1", "0", 1, 3000, 1.0, 9000, 1.0),
+        read_row("D", "1", "0", 1, 9101, 1.0, 9500, 1.0),
+    ];
+    for r in &mut rows {
+        r.notional = 250.0;
+    }
+    let (_, first) = read::trades(&rows);
+    let (one, _) = read::one_order(&first, None);
+    let coins: Vec<&str> = one.iter().map(|t| t.coin.as_str()).collect();
+    assert_eq!(coins, ["A", "B", "D"]);
+}
+
+#[test]
+fn the_size_column_of_the_fills_wins() {
+    let mut l = lot("1", 10, 30);
+    assert!((l.notional() - 100.0).abs() < 1e-9);
+    l.size_usd = Some(40.0);
+    assert_eq!(l.notional(), 40.0);
 }
