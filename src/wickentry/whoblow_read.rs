@@ -1,7 +1,8 @@
 //! TK-1125, H-490: the reading of the tape marks (PS-1497 point 6): two marks (`one`, `twins`), two sides, top third less bottom third in mean R, bootstrap by coin-day, Holm over 4; the rows of PS-1496 without a test.
-//! R and $ of a trade: the engine's lot (`rr-lots.tsv`, the model price) and, where the `book walk` of the run has the lot, the exit at each of three real prices (`old` = capped at the last print, `own` = capped at our own
-//! side's print, `after` = the first book after the exit). Every table is read under one and the same price; the word is that of the price with the lowest sum (PS-1494 point 6). A lot without a walk keeps the model
-//! price under every name and is counted. `$` = the sum of the grids / their number (one 500 $ book).
+//! R and $ of a trade: the engine's lot (`rr-lots.tsv`, the model price) and, where the `book walk` of the run has the lot, the exit at each of three real prices: `last` = the walk capped at the tape's last print
+//! (`real_px` of a walk WITHOUT `--cap-own`), `own` = capped at our own side's print (`own_px`), `after` = the first stored book after the exit (`after_px`; without one the lot keeps `last`, counted). The column `old_px` of
+//! that table is the walk without a cap, a stale book that pays what the tape no longer does: never read. A capped sum above the model's over the same lots stops the reading. Every table is read under one and the
+//! same price; the word is that of the price with the lowest sum (PS-1494 point 6). A lot without a walk keeps the model price under every name and is counted. `$` = the sum of the grids / their number.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -18,8 +19,8 @@ const DAY_MS: i64 = 86_400_000;
 pub const SIDES: [(&str, i64); 2] = [("rises", -1), ("falls", 1)];
 const MARKS: [&str; 2] = ["one", "twins"];
 /// the three real prices and the model
-pub const PRICES: [&str; 4] = ["old", "own", "after", "model"];
-const WALK_PX: [&str; 3] = ["old_px", "own_px", "after_px"];
+pub const PRICES: [&str; 4] = ["last", "own", "after", "model"];
+const WALK_PX: [&str; 3] = ["real_px", "own_px", "after_px"];
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -34,7 +35,7 @@ pub struct Args {
     pub runs: Vec<PathBuf>,
     #[arg(long, default_value_t = 401)]
     pub cell: i64,
-    /// `book walk --cap-own` tables of those fills
+    /// `book walk` tables of those fills, made WITHOUT `--cap-own`
     #[arg(long, num_args = 1..)]
     pub walk: Vec<PathBuf>,
     /// counts, unknowns and borders only: no R and no $ is printed
@@ -123,6 +124,7 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
         })
         .collect();
     let mut walked: HashMap<(i64, String, i64, i64, i64), [f64; 3]> = HashMap::new();
+    let mut no_after = 0usize;
     for path in &args.walk {
         let w = Table::read(path)?;
         for r in &w.rows {
@@ -146,10 +148,12 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
             let side = if int(g("sd")) < 0 { -1.0 } else { 1.0 };
             let usd = WALK_PX.map(|c| repriced(size, bps, side, p_in, px, real(g(c))));
             walked.insert(key, usd);
+            no_after += usize::from(!real(g("after_px")).is_finite());
         }
     }
     let mut out = Vec::new();
     let mut missed: BTreeMap<&'static str, usize> = BTreeMap::new();
+    missed.insert("walked lots without a book after the exit", no_after);
     for dir in &args.runs {
         let orders = Table::read(&dir.join("blow-orders.tsv"))?;
         let by_fill: HashMap<(String, i64, i64), &Vec<String>> = orders
@@ -237,6 +241,22 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
 pub fn repriced(size: f64, bps: f64, side: f64, p_in: f64, px: f64, alt: f64) -> f64 {
     let alt = if alt.is_finite() { alt } else { px };
     size * (bps + side * (alt - px) / p_in * 1e4) / 1e4
+}
+
+/// The sums of the walked lots under each real price, refused when one is above the model's: a capped exit cannot earn more than the engine's own price over the same lots.
+pub fn capped_not_above_model(all: &[Trade]) -> Result<[f64; 4]> {
+    let mut s = [0.0; 4];
+    for t in all.iter().filter(|t| t.real_price) {
+        for (a, b) in s.iter_mut().zip(&t.usds) {
+            *a += b;
+        }
+    }
+    let [last, own, after, model] = s;
+    anyhow::ensure!(
+        [last, own, after].iter().all(|&x| x <= model + 1e-6),
+        "a capped sum is above the model's over the same lots: last {last:.2}, own {own:.2}, after {after:.2}, model {model:.2} $"
+    );
+    Ok(s)
 }
 
 /// The trades under price `k` of `PRICES`.
@@ -815,6 +835,8 @@ pub fn run(args: &Args) -> Result<()> {
     let (all, missed) = trades(args)?;
     let tab = Table::read(&args.marks)?;
     let grids = f64_from_usize(args.runs.len().max(1));
+    let [last, own, after, model] = capped_not_above_model(&all)?;
+    println!("walked lots, $ of all grids: last {last:.2}, own {own:.2}, after {after:.2}, model {model:.2}");
     let c = counts(&all, &tab, &missed, args.runs.len());
     print!("{c}");
     save(&args.out, "who-counts.tsv", &c)?;

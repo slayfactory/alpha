@@ -1,5 +1,8 @@
 use super::whoblow::{blows_of, marks, twin_share, Table, Tape};
-use super::whoblow_read::{bootstrap, borders, class, holm, repriced, size_bin, third, word};
+use super::whoblow_read::{
+    bootstrap, borders, capped_not_above_model, class, holm, repriced, size_bin, third, word,
+    Trade, M,
+};
 
 /// `(t, price, quantity, buyer was the maker)`
 type Print = (i64, i64, i64, bool);
@@ -142,4 +145,39 @@ fn a_lot_priced_at_another_exit() {
         repriced(100.0, 98.0, 1.0, 100.0, 101.0, f64::NAN),
         0.98
     ));
+}
+
+fn lot(usds: [f64; 4]) -> Trade {
+    Trade {
+        coin: "AAA".into(),
+        sd: 1,
+        day: 0,
+        oct: true,
+        r: 0.0,
+        usd: 0.0,
+        real_price: true,
+        usds,
+        rs: [0.0; 4],
+        m: M {
+            one: 0.0,
+            twins: 0.0,
+            place: 0.0,
+            orders: 0.0,
+            step: 0.0,
+            n0: 0.0,
+            m1: 0.0,
+            h1: 0.0,
+            wave: 0,
+            max1s: 0.0,
+        },
+    }
+}
+
+/// One lot may beat the model; the sum of the same lots may not.
+#[test]
+fn a_capped_sum_above_the_model_stops_the_reading() {
+    let ok = [lot([2.0, 0.0, 0.0, 1.0]), lot([-1.0, 0.0, 0.0, 1.0])];
+    assert!(capped_not_above_model(&ok).is_ok());
+    let bad = [lot([1.0, 3.0, 0.0, 2.0])];
+    assert!(capped_not_above_model(&bad).is_err());
 }
