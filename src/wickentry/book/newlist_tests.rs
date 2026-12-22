@@ -160,7 +160,7 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         "coin\tsym\tlisting_first_ms\n",
     )
     .unwrap();
-    run(&Args {
+    let mut args = Args {
         runs: vec![at("p0")],
         names: at("names"),
         walk: Vec::new(),
@@ -178,8 +178,8 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         only: Only::All,
         lists: Some(at("events.tsv")),
         walk_list: Some(at("walk")),
-    })
-    .unwrap();
+    };
+    run(&args).unwrap();
     let out = at("out");
     let check = table(&out, "lists-check.tsv");
     for (list, fills, trades, usd) in [
@@ -255,6 +255,52 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         .filter_map(|l| l.split('\t').nth(4))
         .collect();
     assert_eq!(pos, ["1", "2", "4", "6"]);
+
+    // the same with a walk (every exit walked at the model's result): the accounts that reinvest
+    let mut walk = String::from("cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\n");
+    for (cell, coin, pos) in [
+        (12, "AAA", 1),
+        (12, "BBB", 2),
+        (12, "CCC", 3),
+        (12, "DDD", 4),
+        (12, "AAA", 7),
+        (61, "CCC", 5),
+        (61, "BBB", 6),
+    ] {
+        walk += &format!("{cell}\t0\t2026-10\t{coin}\t{pos}\t1\twalked\t100\n");
+    }
+    std::fs::write(at("walk.tsv"), walk).unwrap();
+    args.walk = vec![at("walk.tsv")];
+    run(&args).unwrap();
+    let reinvested = table(&out, "lists-reinvest.tsv");
+    let row = |grid: &str| {
+        reinvested
+            .iter()
+            .find(|r| {
+                r["cell"] == "q-be4-w1000"
+                    && r["list"] == "added"
+                    && r["fills"] == "all"
+                    && r["side"] == "all"
+                    && r["grid"] == grid
+            })
+            .unwrap()
+    };
+    // two lots of 1 % each, apart in time: 500 x 1.01 x 1.01
+    for grid in ["0", "4 grids / 4", "lowest grid", "highest grid"] {
+        let r = row(grid);
+        assert_eq!(
+            (
+                r["trades"].as_str(),
+                r["end_usd"].as_str(),
+                r["win_pct"].as_str()
+            ),
+            ("2.0000", "510.0500", "100.0000"),
+            "{grid}"
+        );
+    }
+    assert!(table(&out, "lists-displaced.tsv")
+        .iter()
+        .any(|r| r["cell"] == "q-be4-w1000" && r["list"] == "added"));
 }
 
 #[test]
@@ -388,6 +434,72 @@ fn the_daily_returns_have_every_day_of_the_window() {
         .sum::<f64>()
         / 3.0;
     assert!((sharpe(&got) - avg / var.sqrt() * 365.0_f64.sqrt()).abs() < 1e-9);
+}
+
+#[test]
+fn the_metrics_of_an_account_by_hand() {
+    let day = |d: i64| d * DAY_MS;
+    let trade = |t_in: i64, t_out: i64, net: f64, mfe: f64, mae: f64| Trade {
+        phase: "0".into(),
+        job: "j".into(),
+        coin: "AAA".into(),
+        pos: "1".into(),
+        lot: "1".into(),
+        sd: 1,
+        t_in,
+        t_out,
+        how: 1,
+        p_in: 1.0,
+        p_out: 1.0,
+        filled: 500.0,
+        mfe,
+        mae,
+        size: 500.0,
+        planned: 10.0,
+        partial: false,
+        net,
+        real: net,
+        deep: net,
+        unknown: false,
+        taken: true,
+    };
+    // $50 on the first day, then -25 sized by 550 the same day, then -25 sized by 522.5 the next
+    let trades = [
+        trade(day(100), day(100) + 10_000, 0.1, 0.02, -0.01),
+        trade(day(100) + 20_000, day(100) + 30_000, -0.05, 0.01, -0.02),
+        trade(day(101), day(101) + 4_000, -0.05, 0.03, -0.03),
+    ];
+    let of: Vec<&Trade> = trades.iter().collect();
+    let grid: Vec<(i64, i64, f64)> = of
+        .iter()
+        .map(|t| (t.t_in, t.t_out, t.usd(Price::Model)))
+        .collect();
+    let r = reinvest(&grid, &[]);
+    let got: HashMap<&str, f64> = metrics(&grid, &of, &r, (100, 101)).into_iter().collect();
+    for (name, want) in [
+        ("win_pct", 100.0 / 3.0),
+        ("mean_win_pct", 10.0),
+        ("mean_loss_pct", -5.0),
+        ("win_loss", 2.0),
+        ("profit_factor", 50.0 / 53.625),
+        ("sharpe", sharpe(&[0.045, -0.05])),
+        ("worst_pct", -5.0),
+        ("mfe_pct_median", 2.0),
+        ("mae_pct_median", -2.0),
+        ("days_plus", 1.0),
+        ("days_minus", 1.0),
+        ("loss_run", 2.0),
+        ("hold_s_median", 10.0),
+    ] {
+        assert!((got[name] - want).abs() < 1e-9, "{name}: {got:?}");
+    }
+}
+
+#[test]
+fn a_lot_one_account_takes_and_the_other_refuses_is_counted_once_a_grid() {
+    let alone = [(1, 5.0), (2, -3.0), (3, 1.0)];
+    assert_eq!(only_in(&alone, &[(2, -3.0)], 2), (1.0, 3.0));
+    assert_eq!(only_in(&[(2, -3.0)], &alone, 2), (0.0, 0.0));
 }
 
 #[test]

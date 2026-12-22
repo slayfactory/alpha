@@ -327,6 +327,18 @@ pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested
     out
 }
 
+/// Of the lots in `from` those not in `not_in` (keyed by the lot), the four grids / 4: how many and their fixed $.
+pub(super) fn only_in(from: &[(usize, f64)], not_in: &[(usize, f64)], grids: usize) -> (f64, f64) {
+    let keys: HashSet<usize> = not_in.iter().map(|x| x.0).collect();
+    let of: Vec<f64> = from
+        .iter()
+        .filter(|x| !keys.contains(&x.0))
+        .map(|x| x.1)
+        .collect();
+    let n = float(grids);
+    (float(of.len()) / n, of.iter().sum::<f64>() / n)
+}
+
 /// A named value of one grid of the reinvest table.
 type Value = (&'static str, f64);
 
@@ -989,18 +1001,9 @@ impl Lists<'_, '_> {
                         ("refused_together", &alone, &together),
                         ("taken_only_together", &together, &alone),
                     ] {
-                        let keys: HashSet<_> = not_in.iter().map(|x| x.0).collect();
-                        let of: Vec<f64> = from
-                            .iter()
-                            .filter(|x| !keys.contains(&x.0))
-                            .map(|x| x.1)
-                            .collect();
-                        num(&mut l, name, float(of.len()) / float(grids));
-                        num(
-                            &mut l,
-                            format!("{name}_fixed_usd"),
-                            of.iter().sum::<f64>() / float(grids),
-                        );
+                        let (lots, usd) = only_in(from, not_in, grids);
+                        num(&mut l, name, lots);
+                        num(&mut l, format!("{name}_fixed_usd"), usd);
                     }
                     out.push(l);
                 }
