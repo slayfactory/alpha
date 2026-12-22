@@ -438,17 +438,10 @@ impl Lists<'_, '_> {
             spots.iter().find(|s| s.name == MAIN_CELL),
             spots.iter().find(|s| s.name == TWIN_CELL),
         ) {
-            let order_key =
-                |o: &outside::Order| (o.phase.clone(), o.coin.clone(), o.sd, o.stamp.t_blow);
             let lot_key = |i: &Item<'_>| {
                 let t = &i.fill.trade;
                 (t.phase.clone(), t.coin.clone(), t.sd, t.t_in)
             };
-            let held: HashSet<_> = sent
-                .iter()
-                .filter(|x| x.order.cell == main.id)
-                .map(|x| order_key(x.order))
-                .collect();
             let held_lots: HashSet<_> = self
                 .items
                 .iter()
@@ -468,12 +461,9 @@ impl Lists<'_, '_> {
                 MAIN_CELL,
                 "one blow a coin and side a minute (base: the twin)",
                 (of.len(), lots.len()),
+                // the twin's blows are its own: an order of it has no pair by time, a fill has
                 (
-                    Some(
-                        of.iter()
-                            .filter(|x| !held.contains(&order_key(x.order)))
-                            .count(),
-                    ),
+                    None,
                     Some(
                         lots.iter()
                             .filter(|i| !held_lots.contains(&lot_key(i)))

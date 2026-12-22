@@ -208,7 +208,7 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         ("no known wick in 30 days (B)", "5.0000", "4.0000"),
         ("A or B", "3.0000", "3.0000"),
         ("the engine's arming (old)", "5.0000", "4.0000"),
-        ("order taken away by the second MACD", "1.0000", "NaN"),
+        ("order taken away by the second MACD", "1.0000", "-"),
         (
             "the first order takes the deposit, list added",
             "1.0000",
