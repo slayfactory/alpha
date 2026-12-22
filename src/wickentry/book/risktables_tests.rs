@@ -212,6 +212,7 @@ fn every_column_of_a_hand_tape() {
         ("bar_ratio", "1"),
         ("bar_no_best3", "0"),
         ("bar_neighbours", "0"),
+        ("real_label", "-"),
         ("passes", "0"),
     ];
     check(&all, &want);
@@ -337,11 +338,50 @@ fn the_real_price_sums_the_parts_and_keeps_the_model_where_the_book_is_unknown()
             ("stop_dep_real_mean", "1.1000"),
             ("exits", "6"),
             ("unknown_exits", "4"),
+            // over 5 %: the numbers stand, no label and no bar
+            ("real_label", "no"),
+            ("passes", ""),
         ],
     );
     let md = std::fs::read_to_string(dir.0.join("out/read.md")).unwrap();
     assert!(md.contains("FAILED"), "{md}");
     assert!(md.contains("positions the walk lacks 8"), "{md}");
+    assert!(md.contains("without a real-book label: 2 of 2"), "{md}");
+}
+
+#[test]
+fn a_cell_of_a_later_walk_table_is_taken_from_it_alone() {
+    let dir = tape("second");
+    // the second pass: AAA of the base in one `mixed` row (no price of its own) and BBB walked
+    let second = "cell\tphase\tjob\tcoin\tpos\tstatus\treal_net_usd\tnet_usd\n\
+        2\t0\tj\tAAA\t1\tmixed\t\t-5\n\
+        2\t0\tj\tBBB\t1\twalked\t1.5\t2.5\n";
+    std::fs::write(dir.0.join("second.tsv"), second).unwrap();
+    let mut a = args(&dir, true);
+    a.real.push(dir.0.join("second.tsv"));
+    run(&a).unwrap();
+    let l = row(
+        &dir,
+        "cells.tsv",
+        &[
+            ("cell", "2"),
+            ("account", "planned"),
+            ("price", "real"),
+            ("side", "all"),
+        ],
+    );
+    // AAA keeps the model's -5 (mixed = unknown), BBB 1.5; the first table's -5.5 of AAA is gone
+    check(
+        &l,
+        &[("usd", "21.0000"), ("exits", "5"), ("unknown_exits", "4")],
+    );
+    let md = std::fs::read_to_string(dir.0.join("out/read.md")).unwrap();
+    assert!(
+        md.contains(
+            "1 (cell, grid) are in two walk tables and are taken from the later one alone, cells 2"
+        ),
+        "{md}"
+    );
 }
 
 #[test]

@@ -220,7 +220,8 @@ pub enum BookCmd {
         /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
         #[arg(long = "run", num_args = 1.., required = true)]
         runs: Vec<PathBuf>,
-        /// `--out` tables of `book walk` over the same fills: every table at the real price too
+        /// `--out` tables of `book walk` over the same fills: every table at the real price too; a (cell, grid) of a later table is taken
+        /// from it alone
         #[arg(long, num_args = 1..)]
         real: Vec<PathBuf>,
         /// `cells-rr.names`: names of the cells and their neighbours in stop and target

@@ -6,7 +6,7 @@
 //! counted apart. R of a position = its $ / (its size x (stop + both fees)). Months are GMT+4 of the close (the engine's), 3-day blocks are of the
 //! open (the reader's). The bar of § 5 stands as columns.
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use chrono::Datelike;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -23,6 +23,8 @@ const FEES: f64 = (MAKER_BPS + TAKER_BPS) / 1e4;
 const LOST_FULL: f64 = -0.95;
 const BEST_COINS: usize = 3;
 const BEST_TRADES: usize = 10;
+/// gate (e): a cell with more of its exits unknown gets no real-book label
+const UNKNOWN_LIMIT: f64 = 0.05;
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 /// the touch columns of `rr-positions.tsv` and their names here
 const TOUCHES: [(&str, &str); 7] = [
@@ -790,6 +792,32 @@ fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(&T) -> R + 
     })
 }
 
+/// (exits, of them without a real price) of the positions.
+fn exits<'a>(ps: impl Iterator<Item = &'a Pos>) -> (u64, u64) {
+    ps.fold((0, 0), |a, p| {
+        (a.0 + u64::from(p.exits), a.1 + u64::from(p.unknown))
+    })
+}
+
+fn share_of((exits, unknown): (u64, u64)) -> f64 {
+    let float = |n: u64| f64::from(u32::try_from(n).unwrap_or(u32::MAX));
+    float(unknown) / float(exits)
+}
+
+/// May the rows of these cells be read as the real book's: `-` for the model price, `no` when one of them is over the limit of gate (e).
+fn real_label(view: View, cells: &[&[Pos]]) -> &'static str {
+    if !view.real {
+        "-"
+    } else if cells
+        .iter()
+        .any(|ps| share_of(exits(ps.iter())) > UNKNOWN_LIMIT)
+    {
+        "no"
+    } else {
+        "yes"
+    }
+}
+
 /// The levels of one view with the widened band and the bar of § 5.
 fn levels(
     ctx: &Ctx,
@@ -863,7 +891,15 @@ fn levels(
             {
                 put(&mut line, name, u8::from(ok));
             }
-            put(&mut line, "passes", u8::from(bar.iter().all(|&b| b)));
+            let ps = cells.get(&l.cell).map(Vec::as_slice).unwrap_or_default();
+            let label = real_label(view, &[ps]);
+            put(&mut line, "real_label", label);
+            // without a label the numbers stand and the bar is not read
+            if label == "no" {
+                put(&mut line, "passes", "");
+            } else {
+                put(&mut line, "passes", u8::from(bar.iter().all(|&b| b)));
+            }
             line
         })
         .collect();
@@ -1209,6 +1245,8 @@ struct Loaded {
     /// with a walk: positions it lacks, and positions whose model $ in it differ from the engine's
     walk_missing: usize,
     walk_off: usize,
+    /// (cell, grid) in two walk tables, taken from the later one
+    replaced: BTreeSet<(u32, String)>,
 }
 
 fn load(args: &Args) -> Result<Loaded> {
@@ -1217,13 +1255,19 @@ fn load(args: &Args) -> Result<Loaded> {
     for r in par_map(&args.runs, threads, |d| read_run(d)) {
         runs.push(r?);
     }
+    // a (cell, grid) of a later table is taken from it alone (the second pass over some of the cells)
     let mut walk: HashMap<PosKey, Real> = HashMap::new();
+    let (mut have, mut replaced) = (BTreeSet::new(), BTreeSet::new());
     for w in par_map(&args.real, threads, |p| read_walk(p)) {
-        for (k, v) in w? {
-            if walk.insert(k.clone(), v).is_some() {
-                bail!("the position {k:?} is in two walk tables");
-            }
+        let w = w?;
+        let mine: BTreeSet<(u32, String)> = w.keys().map(|k| (k.0, k.1.clone())).collect();
+        let again: Vec<(u32, String)> = mine.intersection(&have).cloned().collect();
+        if !again.is_empty() {
+            walk.retain(|k, _| !mine.contains(&(k.0, k.1.clone())));
         }
+        replaced.extend(again);
+        have.extend(mine);
+        walk.extend(w);
     }
     let mut out = Loaded {
         cells: BTreeMap::new(),
@@ -1233,6 +1277,7 @@ fn load(args: &Args) -> Result<Loaded> {
         granted_off: 0,
         walk_missing: 0,
         walk_off: 0,
+        replaced,
     };
     let mut phases = BTreeSet::new();
     let mut seen = BTreeSet::new();
@@ -1318,7 +1363,7 @@ fn value<'a>(l: &'a Line, column: &str) -> &'a str {
         .map_or("", |c| c.1.as_str())
 }
 
-const SHOWN: [&str; 17] = [
+const SHOWN: [&str; 18] = [
     "account",
     "price",
     "name",
@@ -1335,6 +1380,7 @@ const SHOWN: [&str; 17] = [
     "no_best10_usd",
     "stop_dep_real_mean",
     "unknown_share",
+    "real_label",
     "passes",
 ];
 
@@ -1403,6 +1449,7 @@ pub fn run(args: &Args) -> Result<()> {
                 let mut l = Line::new();
                 put(&mut l, "s", s);
                 put(&mut l, "b", b);
+                put(&mut l, "real_label", real_label(view, &[of(s), of(b)]));
                 l.extend(pair(&ctx, of(s), of(b), side, view));
                 pair_lines.push(l);
             }
@@ -1416,7 +1463,9 @@ pub fn run(args: &Args) -> Result<()> {
             .unwrap_or(2.0);
         for &view in &views {
             for side in SIDES {
-                need_lines.push(need(&ctx, cell, of(cell), k, side, view));
+                let mut l = need(&ctx, cell, of(cell), k, side, view);
+                put(&mut l, "real_label", real_label(view, &[of(cell)]));
+                need_lines.push(l);
             }
         }
     }
@@ -1440,19 +1489,32 @@ pub fn run(args: &Args) -> Result<()> {
         data.positions
     );
     if !args.real.is_empty() {
-        let (exits, unknown) = cells.values().flatten().fold((0_u64, 0_u64), |a, p| {
-            (a.0 + u64::from(p.exits), a.1 + u64::from(p.unknown))
-        });
-        let share = f64::from(u32::try_from(unknown).unwrap_or(u32::MAX))
-            / f64::from(u32::try_from(exits).unwrap_or(u32::MAX))
-            * 100.0;
+        let total = exits(cells.values().flatten());
+        let over = cells
+            .values()
+            .filter(|ps| share_of(exits(ps.iter())) > UNKNOWN_LIMIT)
+            .count();
         let _ = write!(
             gate,
-            "; gate (e): unknown exits {unknown} of {exits} = {share:.2} % (limit 5 %){}; positions the walk lacks {}, whose model $ differ {}",
-            if share > 5.0 { " FAILED" } else { "" },
+            "; gate (e): unknown exits (no book, frozen, mixed) {} of {} = {:.2} % (limit 5 %){}; cells over it, without a real-book label: {over} of {}; positions the walk lacks {}, whose model $ differ {}",
+            total.1,
+            total.0,
+            share_of(total) * 100.0,
+            if share_of(total) > UNKNOWN_LIMIT { " FAILED" } else { "" },
+            cells.len(),
             data.walk_missing,
             data.walk_off
         );
+        if !data.replaced.is_empty() {
+            let ids: BTreeSet<u32> = data.replaced.iter().map(|r| r.0).collect();
+            let list: Vec<String> = ids.iter().map(u32::to_string).collect();
+            let _ = write!(
+                gate,
+                "; {} (cell, grid) are in two walk tables and are taken from the later one alone, cells {}",
+                data.replaced.len(),
+                list.join(",")
+            );
+        }
     }
     let mut md = format!(
         "# Risk run tables\n\n{gate}\n\n$ = the sum of the {} grids / {0}, counts too; one 500 $ deposit. {} draws of 3-day blocks, seed {}. R = $ / (size x (stop + both fees)). Seconds in minus are not computed: the engine's rr tables do not carry them (holds are given). The widened band is sup-t over all cells and sides of this call: {}.\n",
@@ -1472,7 +1534,7 @@ pub fn run(args: &Args) -> Result<()> {
                 pair_sentence(l)
             );
         }
-        let mut columns = vec!["s", "b", "account", "price", "side"];
+        let mut columns = vec!["s", "b", "account", "price", "side", "real_label"];
         let four: Vec<String> = PAIR_LINES
             .iter()
             .flat_map(|n| [format!("{n}_n"), format!("{n}_usd")])
@@ -1495,6 +1557,7 @@ pub fn run(args: &Args) -> Result<()> {
             "other_ends",
             "hold_median_s",
             "hold_longest_s",
+            "real_label",
         ];
         let _ = write!(
             md,
