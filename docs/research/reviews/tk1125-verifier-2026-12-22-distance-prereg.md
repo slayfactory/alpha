@@ -27,3 +27,18 @@ Scope vs owner words: «соответствующий риску профит �
 Speed first: my recounts read stored tables only, each under a minute; the fix is a few lines before a run of about 3 minutes.
 
 RETURN t3/tk1125-distance-prereg 740b054fc8990e596ce013cd7787a6d79cd3ea32: the protocol lacks two thresholds of the critic's draft (+530 / +946 «weaker than the look», +662 for the deposit) and the owner step for 25 / 50 %
+
+## Re-check: head `00b2f8f483ffa6fc26372605867c8f12e1443f81` (delta to 740b054fc, 3 files, +7 −7). Verdict: LAND
+
+- **Bars.** D1 − D0 above +530 $ (one order, no percent stop) and +946 $ (ladder with the 5 % stop, D10 − D9), "above 0 but below it → «weaker than the look»": in. One resting limit at or below +662 $ → "on his 500 $ the rule is not shown": in.
+- **25 / 50 %.** "he is asked in the chat before the reading; until he answers the share is printed without a label": in.
+- **Counts.** "came back above that line but stayed in minus" and the mean hold: in.
+- `В-368`: 42 / 12 % with the source named = my 42.0 / 11.9 %. `В-369`: "366 blows a phase (out of 1 634) that bounced 2 % and then broke the extreme … before the 12/104/42 exit" = my count.
+- Not blocking: MAIN 1 still says "Above 0 → «the engine repeats the scan»". Between 0 and +530 $ both labels fit; the reading must print the weaker one. The new sentence in `В-369` starts with a small letter.
+- On srv the folder of the run holds gates only (`out-a`, `out-b0`, `out-b500`), no D0 - D13 output: the text is still ahead of the run.
+- Merge with `origin/master` 0f54c1f2f, with `t3/rust-only-hook` 0393869a8 and with `t3/tk1125-blow-entry` 30b433c36: clean; `kb.py check` on the tree of all three: 0 errors. GC and Quality: success on the head SHA.
+
+Scope vs owner words: «500 одна лимитка» now has a bar of its own (+662 $); «соответствующий риску профит должен быть» stays in the line on mean win / mean loss.
+Speed first: text only, before a run of about 3 minutes.
+
+LAND t3/tk1125-distance-prereg 00b2f8f483ffa6fc26372605867c8f12e1443f81

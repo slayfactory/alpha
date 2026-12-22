@@ -29,3 +29,19 @@ Scope vs owner words: «все долэно быть на раст за искл
 Speed first: the check adds no measurable time to a normal call; the red test is the project's own speed guard for each owner message.
 
 RETURN t3/rust-only-hook 4d1cd6be9a0c85a7a24d18ad342999bb70078955: 153 compiled patterns against the ceiling of 150 (master 148), the landing's own test is red
+
+## Re-check: head `0393869a8f8d78dbc6d7dd7c49386afb2f3cb152` (delta to 4d1cd6be9, 3 files, +12 −10). Verdict: LAND
+
+- **The red test is green:** the five patterns are plain strings, used through `re.search` on first need. `test_alpha_hooks.py` in a clean worktree of the head: 176 tests, OK.
+- **Replay, old check against new on the same calls:** the 911 calls refused before are all refused now. Wider, all local transcripts (186 637 calls): old 1 302, new 1 302, none let go, none newly refused. The replay does tell the two versions apart: on my own cases they differ in 4 of 14.
+- **Archived files:** 41 of 65 refused, the same 41; none let through.
+- **Own cases:** the two commit messages in prose now pass; `python -c "x=1; import numba"` is now refused; `python -Ic "import numba"` still passes. New and rare: `import numba \` continued on the next line passes in a shell command (a written `.py` file needs no import line and is still refused).
+- **Correction to my first record:** I counted 11 refused calls as "prose only". Read one by one, 9 are edits of `.py` code without an import line and 2 are `python -c "import …"` that my own pattern missed. So the stored calls hold no refusal of plain prose; that false refusal existed in my made-up cases only.
+- `В-367` says what the hook cannot see (24 of 65) and names `multiprocessing` / `ProcessPool`: right.
+- `test_hook_launch.py`: 45 tests, 1 failure, `test_the_cap_is_exact_and_a_huge_event_costs_no_match`, the one that fails on master too in my worktrees. The landing runs this file; in the trunk's own folder I have not run it.
+- Merge with `origin/master` 0f54c1f2f and with the other branches of this queue: clean; `kb.py check`: 0 errors. GC and Quality: success on the head SHA.
+
+Scope vs owner words: «все долэно быть на раст за исключением мелких скриптов который не влияют ни на что» - unchanged by the delta, met.
+Speed first: an owner message pays for no pattern of this check again.
+
+LAND t3/rust-only-hook 0393869a8f8d78dbc6d7dd7c49386afb2f3cb152
