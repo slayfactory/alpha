@@ -603,6 +603,8 @@ fn a_half_and_the_rest_at_the_moved_stop_are_two_parts_of_the_lot() {
                     grace_ms: 0,
                     restart: true,
                 },
+                // no bar closes inside the tape: no break, the stops and the take alone
+                bar_ms: 3_600_000,
                 ..form
             },
         );
