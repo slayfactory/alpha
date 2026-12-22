@@ -385,6 +385,12 @@ pub enum BookCmd {
         /// a directory: table.tsv and kinds.tsv
         #[arg(long)]
         out: PathBuf,
+        /// with `--next-ctx`: the tables of the next extreme (`next.rs`), the reader's `events.tsv`
+        #[arg(long, requires = "next_ctx")]
+        next_events: Option<PathBuf>,
+        /// the context directory with `<block>/ticks.tsv`
+        #[arg(long, requires = "next_events")]
+        next_ctx: Option<PathBuf>,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
@@ -716,6 +722,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             base_walk,
             names,
             out,
+            next_events,
+            next_ctx,
             five_pct,
             tape,
             store,
@@ -730,6 +738,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 base_walk,
                 names,
                 out,
+                next: next_events.zip(next_ctx).map(|(events, ctx)| {
+                    risktables::follow::rings::late::flight::next::NextArgs { events, ctx }
+                }),
                 five_pct,
                 tape,
                 books: pipeline::Opts {

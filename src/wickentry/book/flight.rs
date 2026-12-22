@@ -48,6 +48,8 @@ pub struct FlightArgs {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// `next.rs`: the tables of the next extreme beside the flight's own
+    pub next: Option<next::NextArgs>,
 }
 
 #[derive(Clone, Debug)]
@@ -605,6 +607,8 @@ enum Price {
     Old,
     Own,
     After,
+    /// the walk capped at the tape, whatever price the walk file took as its own (`--cap-own`)
+    Tape,
 }
 
 impl Price {
@@ -617,6 +621,7 @@ impl Price {
             Price::Old => "old_walk",
             Price::Own => "cut_own",
             Price::After => "after_book",
+            Price::Tape => "tape_cap",
         }
     }
 }
@@ -678,7 +683,9 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
-            Price::Model | Price::Real | Price::Old | Price::Own | Price::After => true,
+            Price::Model | Price::Real | Price::Old | Price::Own | Price::After | Price::Tape => {
+                true
+            }
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
@@ -690,6 +697,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
                         Price::Old => l.shift(l.beside.old),
                         Price::Own => l.shift(l.beside.own),
                         Price::After => l.shift(l.beside.after),
+                        Price::Tape => l.shift(l.beside.tape),
                         _ => 0.0,
                     };
             }
@@ -1015,6 +1023,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         let p = args.out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
     }
+    if let Some(n) = &args.next {
+        next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
+    }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
         cells.len(),
@@ -1027,3 +1038,6 @@ pub fn run(args: &FlightArgs) -> Result<()> {
 
 #[path = "wait.rs"]
 pub mod wait;
+
+#[path = "next.rs"]
+pub mod next;
