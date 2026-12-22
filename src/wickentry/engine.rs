@@ -592,11 +592,12 @@ pub fn gen_blow(
         fills,
         log,
     } = &mut *st;
-    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is
+    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is; a taker order (`bs=f`) by a print of its own aggressor, as a taker exit is
+    let maker = !cfg.follows();
     let accept = |k: usize, sd: f64, price: f64| {
         sc.fill.is_none_or(|fv| {
             sc.t.get(k)
-                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, true, price))
+                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, maker, price))
         })
     };
     let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
@@ -605,6 +606,7 @@ pub fn gen_blow(
         accept: &accept,
         wave: &wave,
         bars: (prm.macd.off_ms, prm.macd.bar_ms),
+        slip: f64::from(prm.macd.slip) * sc.tick,
     };
     log.clear();
     blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
@@ -1290,6 +1292,43 @@ pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
     net_one_position_mm(t, p, lat, fills, None);
 }
 
+/// The fee of the taker entry of `bs=f` blow lots, after the netting: every exit and netting formula charges the entry as a maker (`MK`), these lots paid `TK`. A netted lot closed by the opposite taker entry pays it twice (its own
+/// entry and the closing order); the lot the netting consumed (entry = exit print, net 0) is no trade.
+pub fn taker_entry_fee(fills: &mut [Fill]) {
+    for f in fills.iter_mut().filter(|f| f.rung >= BLOW_RUNG) {
+        if f.how != HOW_NET {
+            f.net -= TK - MK;
+        } else if f.t_out != f.t_in {
+            f.net -= 2.0 * (TK - MK);
+        }
+    }
+}
+
+/// The netting of `np=1` over a window's fills and the fee of the entry. The blow's lots are positions of their own, so beside a ladder (`be` without `ba=1`) the netting runs over each set alone and the fills come back in the order
+/// of the entry print; with `bs=f` the lots of the blow then pay the taker entry (`taker_entry_fee`).
+pub fn net_sets(
+    t: &[i64],
+    p: &[f64],
+    lat: i64,
+    out: &mut [Fill],
+    blow: &BlowCfg,
+    mm: Option<&OnceCell<RangeMm>>,
+) {
+    if blow.on() && !blow.alone {
+        out.sort_by_key(|f| (f.rung >= BLOW_RUNG, f.ie));
+        let k = out.partition_point(|f| f.rung < BLOW_RUNG);
+        let (ladder, blows) = out.split_at_mut(k);
+        net_one_position_mm(t, p, lat, ladder, mm);
+        net_one_position_mm(t, p, lat, blows, mm);
+        out.sort_by_key(|f| f.ie);
+    } else {
+        net_one_position_mm(t, p, lat, out, mm);
+    }
+    if blow.follows() {
+        taker_entry_fee(out);
+    }
+}
+
 /// `net_one_position` with the excursions of the long lots read from the window's range table (`RangeMm`, built from `p` on the first long span and kept in `mm`): every field of every fill is that of `net_one_position` bit for bit.
 pub fn net_one_position_mm(
     t: &[i64],
@@ -1876,16 +1915,18 @@ fn gen_core(
         let mut m_in = f64::NAN;
         if let (0, Some(fv)) = (refuse, sc.fill) {
             let buy = sd > 0.0;
-            if !ms_has_match(&fv, sc.t, sc.p, te, buy, true, entry_p) {
+            // a `bs=f` blow lot came in by a taker order
+            let maker = !(is_blow && blow.is_some_and(|(c, _)| c.follows()));
+            if !ms_has_match(&fv, sc.t, sc.p, te, buy, maker, entry_p) {
                 refuse = 5;
             } else if fv.cap > 0.0 {
                 led.cap.prune(te);
-                m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, true, entry_p);
+                m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, maker, entry_p);
                 let g = led.cap.grant(
                     te,
                     e8(entry_p),
                     buy,
-                    true,
+                    maker,
                     lot_usd.unwrap_or(fv.lot_usd),
                     fv.cap * m_in,
                 );

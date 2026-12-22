@@ -150,6 +150,8 @@ pub struct MacdCfg {
     /// `md`: the signal's order is sent this many ms after the decision, on top of `lat_ms`; the stop's order keeps `lat_ms` (H-465: «the same break, held longer»); 0 = every stored book
     pub sig_delay_ms: i64,
     pub slip: u32,
+    /// `pa`: a lot that enters when the last closed bar is already in its favourable colour is armed at once (rule P then fires on the first later bar lower than the bar before it, instead of waiting for the next cross)
+    pub armed_at_entry: bool,
     /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
     pub intrabar: bool,
     /// the second set of the two-setting exit (rule P only, closed bars); `None` = one set, every stored book
@@ -199,6 +201,7 @@ impl MacdCfg {
         handover: false,
         count: 1,
         count2: 1,
+        armed_at_entry: false,
         flow: false,
         flow2: false,
         hold_ms: -1,
@@ -600,6 +603,14 @@ impl Scanner {
         }
     }
 
+    /// `pa=1`: `h` = the histogram of the last bar closed before the fill's bar. In the position's favour, the lot is armed from that bar; no rule reads the fill's own bar (`first`).
+    fn arm_at_entry(&mut self, h: f64) {
+        if self.cfg.armed_at_entry && self.sd * h > 0.0 {
+            self.p_arm = true;
+            self.arm_gb = self.b0 - 1;
+        }
+    }
+
     /// The sign run that ends here (a flip or the exit).
     fn close_run(&mut self) {
         if self.cur_run > 0 {
@@ -629,6 +640,9 @@ impl Scanner {
             // the last bar closed before the fill's bar: the colour the lot is entered in (rule P waits for a NEW cross when it is the favourable one)
             if gb + 1 == self.b0 && self.cfg.rule & RULE_P != 0 && h.is_finite() {
                 self.entry_fav = f64::from(u8::from(self.sd * h > 0.0));
+            }
+            if gb + 1 == self.b0 {
+                self.arm_at_entry(h);
             }
             return (h, prev);
         }
@@ -1158,6 +1172,7 @@ fn keyed(
         if let Some((h, _, _)) = f.bar(t, x1, grid, b0 - 1, k_end) {
             sc.prev_h = h;
             sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
+            sc.arm_at_entry(h);
         }
         if let Some(s) = s.as_mut() {
             if let Some((h, _, _)) = s.bar(t, x2, grid, b0 - 1, k_end) {
@@ -1474,6 +1489,7 @@ pub fn macd_exit_ctx(
                     if cfg.rule & RULE_P != 0 && h.is_finite() {
                         sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
                     }
+                    sc.arm_at_entry(h);
                 }
                 if let Some(s) = s.as_mut() {
                     if let Some((h, _, _)) = s.bar(t, p, grid, b0 - 1, k_end) {

@@ -29,7 +29,7 @@ Code: `src/wickentry/blow.rs`. Read by `retune run` only (`wickentry run` answer
 ## As coded (decisions a reader must know)
 
 - **Separate positions**: the blow lots have their own ledger (average stop, state handover, cap book, one-price rule) and their own `np=1` netting. With `ba=0` the ladder and the blow do not share the cap or each other's netting.
-- **Netting**: `np=1` closes a blow position when an opposite-side blow lot fills (`how` = 21). The scans have no netting.
+- **Netting**: `np=1` closes a blow position when an opposite-side blow lot fills (`how` = 21). The scans have no netting. It runs after the whole pass, so in the gate tables of this branch a second order (`b2`) still filled after its first lot was netted (10 .. 36 lots a cell, verifier 22.12): a naked position whose stop counted the closed lot. No registered cell uses `b2`; on `t3/tk1125-blow-follow` `b2` with `np=1` is refused.
 - **Coin choice**: the selector (wicks of the arm window + hour rank `topn`) at the second of the blow print. `rg` and the share gate filter rungs, not coins.
 - **Each lot keeps its own rule P**: with `b2` the second lot's exit is its own (the scan restarts the position's exit at the second fill).
 - **`sr=a` at the fill**: the fill print itself can trigger (order sent at once, `ml` / `mt` as for any stop).

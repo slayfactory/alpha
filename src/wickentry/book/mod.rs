@@ -14,6 +14,7 @@ pub mod quotes;
 pub mod read;
 #[cfg(test)]
 mod replay;
+pub mod risktables;
 pub mod store;
 pub mod taker;
 pub mod tsv;
@@ -216,6 +217,35 @@ pub enum BookCmd {
         #[arg(long, conflicts_with = "wide_se")]
         sup_t: bool,
     },
+    /// the tables of the risk run: levels, the bar, the two accounts, paired differences, wins against the share needed
+    Risk {
+        /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `--out` tables of `book walk` over the same fills: every table at the real price too; a (cell, grid) of a later table is taken
+        /// from it alone
+        #[arg(long, num_args = 1..)]
+        real: Vec<PathBuf>,
+        /// `cells-rr.names`: names of the cells and their neighbours in stop and target
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// a directory: cells, months, pair, need, check (.tsv) and read.md
+        #[arg(long)]
+        out: PathBuf,
+        /// `s,b` (ids or names): the paired difference s - b; several allowed
+        #[arg(long)]
+        pair: Vec<String>,
+        /// cells (ids or names) read against the share of wins they need
+        #[arg(long)]
+        need: Vec<String>,
+        /// draws of 3-day blocks, 0 = no bands
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -307,6 +337,27 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             deeper,
             wide_se,
             sup_t,
+        }),
+        BookCmd::Risk {
+            runs,
+            real,
+            names,
+            out,
+            pair,
+            need,
+            draws,
+            seed,
+            threads,
+        } => risktables::run(&risktables::Args {
+            runs,
+            real,
+            names,
+            out,
+            pairs: pair,
+            need,
+            draws,
+            seed,
+            threads,
         }),
     }
 }
