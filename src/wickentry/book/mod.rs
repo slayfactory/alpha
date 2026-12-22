@@ -21,6 +21,8 @@ pub mod walk;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod walk_rr_tests;
 
 use anyhow::Result;
 use clap::Subcommand;
