@@ -515,7 +515,8 @@ fn put(line: &mut Line, name: impl Into<String>, v: impl std::fmt::Display) {
 /// A number to 4 decimals, `-` when there is none.
 fn num(line: &mut Line, name: impl Into<String>, v: f64) {
     let text = if v.is_finite() {
-        format!("{v:.4}")
+        // the sum of nothing is -0.0
+        format!("{:.4}", v + 0.0)
     } else {
         "-".to_string()
     };
@@ -925,14 +926,18 @@ fn line_of(s: &Pos, b: &Pos, view: View) -> usize {
 
 const PAIR_LINES: [&str; 4] = ["stop_smaller", "plus_held", "winner_shaken", "rest"];
 
-/// `s - b` on one account and price, one side.
+/// `s - b` on one account and price, one side: the whole account of `s` less that of `b`. A position only one cell has (the same lots can group
+/// otherwise once a cell has left earlier) is counted in `only_s` / `only_b`, stands in the difference and in the line «rest»; a pair with an end
+/// of tape in either cell is left out of both.
 fn pair(ctx: &Ctx, s: &[Pos], b: &[Pos], side: (&str, i8), view: View) -> Line {
     let theirs: HashMap<PairKey<'_>, &Pos> = of_side(b, side.1).map(|p| (pair_key(p), p)).collect();
     let mine: BTreeSet<PairKey<'_>> = of_side(s, side.1).map(pair_key).collect();
-    let only_s = of_side(s, side.1)
+    let only_s: Vec<&Pos> = of_side(s, side.1)
         .filter(|p| !theirs.contains_key(&pair_key(p)))
-        .count();
-    let only_b = theirs.keys().filter(|k| !mine.contains(k)).count();
+        .collect();
+    let only_b: Vec<&Pos> = of_side(b, side.1)
+        .filter(|p| !mine.contains(&pair_key(p)))
+        .collect();
     let mut open = 0;
     // (s, b) of the pairs both closed
     let mut both: Vec<(&Pos, &Pos)> = Vec::new();
@@ -946,7 +951,20 @@ fn pair(ctx: &Ctx, s: &[Pos], b: &[Pos], side: (&str, i8), view: View) -> Line {
         }
     }
     let diff = |p: &(&Pos, &Pos)| view.usd(p.0) - view.usd(p.1);
-    let blocks = ctx.by_block(both.iter().map(|p| (p.0.t_open, diff(p))));
+    // (opening time, $ in the difference) of the positions of one cell alone
+    let alone: Vec<(i64, f64)> = only_s
+        .iter()
+        .map(|p| (*p, 1.0))
+        .chain(only_b.iter().map(|p| (*p, -1.0)))
+        .filter(|(p, _)| view.taken(p) && p.end != End::Tape)
+        .map(|(p, sign)| (p.t_open, sign * view.usd(p)))
+        .collect();
+    let alone_usd = alone.iter().map(|a| a.1).sum::<f64>();
+    let blocks = ctx.by_block(
+        both.iter()
+            .map(|p| (p.0.t_open, diff(p)))
+            .chain(alone.iter().copied()),
+    );
     let (lo, hi, se) = ctx.band(&blocks);
     let differ = both
         .iter()
@@ -956,25 +974,29 @@ fn pair(ctx: &Ctx, s: &[Pos], b: &[Pos], side: (&str, i8), view: View) -> Line {
     put(&mut l, "side", side.0);
     put(&mut l, "account", view.account());
     put(&mut l, "price", view.price());
-    num(&mut l, "only_s", ctx.per_grid(only_s));
-    num(&mut l, "only_b", ctx.per_grid(only_b));
+    num(&mut l, "only_s", ctx.per_grid(only_s.len()));
+    num(&mut l, "only_b", ctx.per_grid(only_b.len()));
+    num(&mut l, "only_usd", alone_usd / ctx.grids);
     num(&mut l, "se28", 2.8 * se);
     num(&mut l, "differ", ctx.per_grid(differ));
     num(
         &mut l,
         "diff_usd",
-        both.iter().map(diff).sum::<f64>() / ctx.grids,
+        (both.iter().map(diff).sum::<f64>() + alone_usd) / ctx.grids,
     );
     num(&mut l, "lo", lo);
     num(&mut l, "hi", hi);
     num(&mut l, "pairs", ctx.per_grid(both.len()));
     num(&mut l, "open_end_pairs", ctx.per_grid(open));
     for (i, name) in PAIR_LINES.iter().enumerate() {
-        let of: Vec<f64> = both
+        let mut of: Vec<f64> = both
             .iter()
             .filter(|p| line_of(p.0, p.1, view) == i)
             .map(diff)
             .collect();
+        if i + 1 == PAIR_LINES.len() {
+            of.extend(alone.iter().map(|a| a.1));
+        }
         num(&mut l, format!("{name}_n"), ctx.per_grid(of.len()));
         num(
             &mut l,
@@ -1017,9 +1039,10 @@ fn pair_sentence(l: &Line) -> String {
     if get("only_s") != "0.0000" || get("only_b") != "0.0000" {
         let _ = write!(
             out,
-            "NOT the same set: only in s {}, only in b {}; ",
+            "NOT the same set: only in s {}, only in b {} (their {} $ are in the difference and in «rest»); ",
             get("only_s"),
-            get("only_b")
+            get("only_b"),
+            get("only_usd")
         );
     }
     let _ = write!(

@@ -353,11 +353,13 @@ fn a_pair_that_is_not_the_same_set_says_so_first() {
         ("side", "all"),
         ("only_s", "1.0000"),
         ("only_b", "0.0000"),
+        ("only_usd", "-5.5000"),
     ] {
         put(&mut l, k, v);
     }
-    assert!(pair_sentence(&l)
-        .starts_with("planned model all: NOT the same set: only in s 1.0000, only in b 0.0000; "));
+    assert!(pair_sentence(&l).starts_with(
+        "planned model all: NOT the same set: only in s 1.0000, only in b 0.0000 (their -5.5000 $"
+    ));
 }
 
 #[test]
@@ -389,4 +391,39 @@ fn neighbours_are_one_step_of_the_stop_or_of_the_target() {
     // the 5 % control is no neighbour; a share of the move is next to a share of the move
     assert_eq!(neighbours(&names, 3), [2]);
     assert_eq!(neighbours(&names, 7), [8]);
+}
+
+#[test]
+fn a_position_one_cell_alone_has_stands_in_the_difference_and_in_rest() {
+    let dir = tape("alone");
+    let data = load(&args(&dir, false)).unwrap();
+    // the base without EEE: its 5.5 $ of loss are no longer the base's
+    let mut base = data.cells[&2].clone();
+    base.pop();
+    let ctx = Ctx {
+        grids: 1.0,
+        first: 0,
+        blocks: 1,
+        draws: 0,
+        seed: 1,
+    };
+    let view = View {
+        capped: false,
+        real: false,
+    };
+    let l: BTreeMap<String, String> = pair(&ctx, &data.cells[&1], &base, ("all", 0), view)
+        .into_iter()
+        .collect();
+    check(
+        &l,
+        &[
+            ("only_s", "1.0000"),
+            ("only_b", "0.0000"),
+            ("only_usd", "-5.5000"),
+            ("pairs", "4.0000"),
+            ("diff_usd", "-24.0000"),
+            ("rest_n", "1.0000"),
+            ("rest_usd", "-5.5000"),
+        ],
+    );
 }
