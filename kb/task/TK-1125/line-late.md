@@ -54,3 +54,31 @@ A robot cannot take back what it has sent. These orders have no stored trade, so
 ## State / next
 
 MAIN 1 is computed; not reviewed. Next: verifier on branch `t3/tk1125-line-late`; the extra orders of the section above need an engine row without the take-back (`blow.rs` `bounce_fill`) to have a price.
+
+## The order in flight (PS-1486), model price
+
+$ of one 500 $ deposit (mean of four grids), band by 3-day blocks; 1 Oct – 18 Dec, seen days, no verdict. Full table:
+`macd-exit/line-flight-model.tsv`. Engine `bx` / `br` keys; the `bx=0` cells equal the stored ones row for row (4 / 4: 201, 206; 50 / 100: 61, 12).
+
+| delay entry / exit, ms | rule | M | L (5 % and more) |
+|---|---|---|---|
+| 4 / 4 | bx0 | 768 [421..1180] | 709 [410..1069] |
+| 4 / 4 | bx1-first | 563 [49..1163] | 97 [-120..345] |
+| 4 / 4 | bx2-first | 578 [178..1030] | 360 [128..640] |
+| 4 / 4 | bx2-whole | 847 [491..1271] | 580 [330..871] |
+| 4 / 4 | bx3-first | 586 [280..958] | 569 [300..874] |
+| 4 / 4 | bx3-whole | 727 [379..1158] | 551 [288..844] |
+| 2 / 2 | bx0 | 1388 [833..2045] | 998 [546..1576] |
+| 2 / 2 | bx2-first | 1436 [813..2156] | 831 [381..1403] |
+| 2 / 2 | bx2-whole | 1427 [845..2120] | 1017 [595..1532] |
+| 5 / 4 | bx0 | 623 [311..1002] | 656 [341..1039] |
+| 5 / 4 | bx2-first | 731 [319..1226] | 346 [108..644] |
+| 5 / 4 | bx2-whole | 915 [512..1439] | 653 [374..996] |
+| 8 / 4 | bx0 | 490 [231..799] | 517 [246..853] |
+| 8 / 4 | bx2-first | 495 [166..843] | 122 [-31..288] |
+| 8 / 4 | bx2-whole | 730 [343..1206] | 439 [194..726] |
+| 50 / 100 | bx0 | 377 [123..674] | 388 [139..686] |
+| 50 / 100 | bx2-first | 293 [-25..669] | 134 [-10..302] |
+| 50 / 100 | bx2-whole | 363 [-1..822] | 165 [-44..390] |
+
+`bx0` = the engine's rule (takes the order back in flight). `first` sends at the first print 2 % back, `whole` after the whole ms.
