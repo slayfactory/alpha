@@ -106,7 +106,7 @@ With a stop from the average price, awake at once (`react7b.out`, the first orde
 
 The second order adds +7 … +66 % for twice the capital; one of four bands of the addition is above 0 (0.5 % lower, 5 % stop: +668 [45..1 491]). A lot earns the same (1.54–1.74 $ against 1.52–1.62): more money put in, not a better trade; the same 500 $ cut into two halves make 172–441 $ less than one order. December of 12/104/42 is about zero, the flow MACD spreads the money more evenly.
 
-### 2.5 Without clocks: the 300 ms can go, the 5 s cannot yet (the critic's count, `/data/tk1125/critic-bank/q6`)
+### 2.5 Without clocks: the 300 ms can go (the critic's count, `/data/tk1125/critic-bank/q6`), the 5 s too on seen days (not reviewed)
 
 **The order sent on a bounce instead of 300 ms after the blow**, following each new extreme (a deeper print needs a new bounce; 50 ms of flight; 12/104/42, 5 % stop awake at once; fills up to 5.3 s after the blow). My first count (`react6`) made one attempt a blow, lost 557 of 938 fills and wrongly closed the form.
 
@@ -120,7 +120,19 @@ The second order adds +7 … +66 % for twice the capital; one of four bands of t
 
 - The larger the bounce, the more a trade earns. In the clock's own trades 382 fills after a bounce of more than 1 % hold +847 of the +1 012 $, 124 fills after less than 0.5 % −3 $. The name «second prick» fits. Counted after the look on the same three months: a candidate. The 1 % form has 31 % of its money in one 3-day block, 71 % in October.
 - **The order of 300 ms, taken away by a bounce** instead of after 5 s (`react7.out`): worse than the clock by −857 / −660 / −515 / −420 $ at 1 / 2 / 3 / 4 %, bands below 0: it removes the order just before the good fills.
-- **The 5 s:** nothing more is earned later than about 5 s after the blow; by the life of the order the money is flat from 3 to 20 s (+923 … +940), 3 s against 5 s is not resolved. An event in place of it is open (§ 7.1).
+- **The 5 s:** nothing more is earned later than about 5 s after the blow; by the life of the order the money is flat from 3 to 20 s (+923 … +940), 3 s against 5 s is not resolved.
+
+**An event in place of the 5 s (`react9`, not reviewed): the order lives until the MACD wave that followed the last extreme has broken**, that is until the moment a position opened at the last extreme would have left. No clock is left in the entry: blow 4 % → bounce → the order at the extreme → the wave breaks, the order is taken away. 5 % stop awake at once, exit 12/104/42, one lot:
+
+| life of the order | bounce 1 % | bounce 2 % |
+|---|---|---|
+| 5.3 s (clock) | 597 trades, +1 173 [371..2 201] (+829 +219 +125) | 372, +1 078 [503..1 784] (+594 +238 +245) |
+| 20 s (clock) | 796, +1 128 (+874 +234 +20) | 594, +994 (+588 +256 +149) |
+| **6/52/21 breaks** | **579, +1 355 [508..2 461] (+944 +254 +156), L +974 S +381** | **364, +1 110 [612..1 678] (+570 +244 +296), L +500 S +610** |
+| 12/104/42 breaks | 619, +1 016 [391..1 807] (+697 +242 +77) | 419, +876 [460..1 339] (+398 +260 +219) |
+| flow MACD breaks | 595, +1 022 [318..1 949] (+768 +192 +62) | 394, +996 [498..1 637] (+570 +234 +193) |
+
+With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21 life, 1 % +2 972 [1 108..5 390] (+2 207 +545 +221), 2 % +1 816 [888..2 901] (+1 172 +141 +503); 2.8–3.4 $ a lot against 2.3–3.1 for one lot, so here the added lots are not worse than the first. 160 cells printed (2 exits × 5 lives × 4 bounces × 4 sizes), all of the 1–3 % ones above 0; seen days.
 
 ### 2.6 The sleeping stop in the ladder books
 
@@ -209,6 +221,25 @@ Marks of the full book around all blows (365 948 moments, 2 347 coin-hours, no b
 | leave when the other side's quotes went too | +261 [−339..1 132], October only | unclear |
 | a one-sided blow (≥ 90 % of the $ on its side) left at +350 ms | 4034 −658 → −185, 4005 −546 → −87 | one bin of eight (80–85 % and 85–90 % give −77 and +168): not a rule yet |
 | ladders of the registered run (24 cells) | none removes the blow deeper than 12 %; it loses in every cell | the first rung at 3.5 % trims it |
+
+### 7.1 A limit only after a bounce (`react9`, `react9_ov`; not reviewed): the first thing that takes the avalanche out of the entry
+
+The naive ladder fills six limits within one second because all of them stand there beforehand. Here the first limit is the stored one; a further lot is placed at the running extreme only after the price came back Z % from it (50 ms of flight), a deeper print needs a new bounce. Both columns are replayed by the same exit (from the last fill) and the same stop, 5 % from the average awake at once; a later stored position that would overlap is dropped.
+
+| book, exit | rungs | $ a phase | Oct / Nov / Dec | lots | positions at −50 $ and worse | worst | against the static ladder |
+|---|---|---|---|---|---|---|---|
+| 4034, 6/52/21 | static, all | +2 023 [−193..4 139] | +410 +303 +1 311 | 4 881 | 57 | −370 | |
+| | static, at most 3 | +1 512 | +331 +85 +1 096 | 4 230 | 48 | −219 | −511 [−1 447..621] |
+| | **bounce 0.5 %, up to 5** | **+2 497 [1 385..3 740]** | +941 +305 +1 251 | 3 574 | 35 | −188 | +474 [−1 406..2 626] |
+| | bounce 1 %, up to 5 | +2 036 [1 169..2 993] | +805 +311 +920 | 2 726 | 22 | −188 | +12 [−1 905..2 202] |
+| | bounce 2 %, up to 5 | +1 377 [673..2 133] | +522 +174 +680 | 2 243 | 12 | −133 | −646 |
+| 4350, 12/104/42 | static, all | +4 158 [2 302..6 127] | +1 741 +1 013 +1 404 | 3 927 | 50 | −370 | |
+| | bounce 0.5 %, up to 5 | +2 725 [972..4 466] | +1 060 +704 +961 | 3 176 | 40 | −213 | −1 432 [−2 874..33] |
+| | bounce 1 %, up to 5 | +2 173 [993..3 313] | +787 +596 +791 | 2 370 | 25 | −213 | −1 984 [−3 404..−627] |
+
+- **The owner's own bad trades** (`react9_case.out`): AKE long 28.11 09:45:59, 10 lots, −427 $ → static with the stop −348, bounce lots −47 (the first lot alone), first lot by a bounce too −0 … +11. POWER short 12.12 13:55:14, 10 lots, −349 $ → −202, −27, +5. The 80 worst stored positions of 4034: −3 675 $ a phase → −2 909 / −916 (1 %) / −240 (first lot by a bounce too); the 80 best: +1 378 → +1 265 / +627 / +207. The rule cuts both tails, the bad one more.
+- With the fast exit the money is the same or a little more on 27–44 % fewer lots, and all three months stay above 0. With the slow exit it costs a third to a half of the money: the deep lots of a fast fall pay there. So it is a rule against avalanches, not more profit.
+- Fewer lots at one exit also means a smaller walk through the book (§ 5: −0.08 … −0.14 % for 3–10 lots against −0.02 … −0.04 % for 1–2). The real-book count is running (`obq9`).
 
 ## 8. Exit by the MACD
 
