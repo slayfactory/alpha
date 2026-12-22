@@ -74,7 +74,7 @@ The worse price decides: **«не видно»**. Both borders are printed from 
 ## Part 2, both together (PS-1489 with the edits of PS-1490)
 Cells of `line-flight/run` (his binary b90a731e), no new engine run. MAIN = cell 423 (`bx=3`, `first`, 4 / 4 ms), every blow of 4 % and more, one deposit of 500 $. Code `book flight --joint` (`src/wickentry/book/joint.rs`), glue `tools/p42/tk1125/read-both.sh`, table binary md5 f392e3b2. Walk: 280 of 21 705 lots without a book (charged the worst-quarter gap of their volume band); 41 coin-hours the store lacked, fetched to RAM.
 
-**The word, the same at all three real prices: «the line earns, the gains are not seen apart»** (border not seen apart, cancel not seen apart).
+**With the cancel as in the engine: «the line earns, the gains are not seen apart», at all three real prices. With the cancel 4 ms later: «not seen»** (651 $ [146..1171] at the last print, 445 [-68..955] at our own side's print; the worse price decides). The same with 2 and 6 ms and with the tie against us (section «Later cancel»). The border and the cancel are not seen apart in any row.
 
 | price | MAIN $ [band] | % of 500 | border: 2.8 SE; MAIN less 403 [band] | cancel: 2.8 SE; MAIN less 421 [band] |
 |---|---|---|---|---|
@@ -120,10 +120,20 @@ MAIN at real: 460.5 trades, 226.5 wins, win/loss 1.54, drawdown mean 83 $ / wors
 | 903, 4-5 | 169, 222 | 11, +28 |
 | 903, line border 4 | 388.2, 483 | 45.8, +44 |
 
-`border-res-both-coarse.tsv`, `border-res-coarse.tsv`.
+`border-res-both-coarse.tsv`, `border-res-coarse.tsv`. The step here is the most frequent gap between neighbouring prices of the day. By the finest step of the day (greatest common divisor) the coarse part of MAIN is 34 trades and +63 $ (AGTUSDT, AKEUSDT, 1000000BOBUSDT stand on two grids on some days), so «coarse coins earn nothing» is not shown.
 
 ## Later cancel (2 / 4 / 6 ms) and ties against us
-**Place for the critic's count** (PS-1490, edit 5): not counted here.
+PS-1490, edit 5. Fills: the critic's replay (`/data/tk1125/critic-flight/O.pkl`, set L); prices, account and count: the verifier, `docs/research/reviews/tk1125-verifier-2026-12-22-line-late-border.md` § 2.3. MAIN (cell 423, 4 % and more), $:
+
+| cancel | real | own side | book after | cancel less 421 (real) | word by the worst price |
+|---|---|---|---|---|---|
+| as in the engine (stored: 593, 545, 535) | 593 [220..997] | 545 [180..939] | 536 [163..951] | -85 [-346..185] | the line earns |
+| tie against us (1 ms after the order) | 493 [8..1011] | 323 [-175..836] | 348 [-152..848] | -185 [-391..7] | not seen |
+| 2 ms later | 525 [24..1019] | 324 [-179..807] | 394 [-124..883] | -153 [-333..19] | not seen |
+| **4 ms later** | 651 [146..1171] | 445 [-68..955] | 512 [-9..1022] | -27 [-171..116] | **not seen** |
+| 6 ms later | 687 [167..1223] | 464 [-57..979] | 540 [6..1063] | +9 [-145..160] | not seen |
+
+At the last print alone the line earns in every row; the own-side price is what crosses zero. The cancel is never a gain. The word turns on when the exchange sees the cancel, by one millisecond, and the archive has whole milliseconds.
 
 ## Also seen
 - The old walk (not used above) sold at bids from before the crash: on stop exits of cells 903 / 904 it beat the model by -3 bps with a book 0-5 ms old, +114 bps at 6-30 ms, +318 bps at 31-100 ms. PS-1488 repaired it.
