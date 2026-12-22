@@ -393,6 +393,12 @@ pub enum BookCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
+        /// the tables by the size of the blow at the send instead (`border*.tsv`)
+        #[arg(long)]
+        border: bool,
+        /// the joint row of PS-1489 instead (`both*.tsv`)
+        #[arg(long)]
+        joint: bool,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         #[arg(long, default_value = STORE)]
@@ -403,6 +409,11 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// write here the kept lots of `--lots-cell` at the real price (`lots.tsv`) and the row of its first grid (`grid0.tsv`)
+        #[arg(long, requires = "lots_cell")]
+        lots: Option<PathBuf>,
+        #[arg(long, requires = "lots")]
+        lots_cell: Option<u32>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -724,11 +735,15 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             names,
             out,
             five_pct,
+            border,
+            joint,
             tape,
             store,
             draws,
             seed,
             threads,
+            lots,
+            lots_cell,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -738,6 +753,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 five_pct,
+                border,
+                joint,
                 tape,
                 books: pipeline::Opts {
                     stored_only: true,
@@ -746,6 +763,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                lots: lots_cell.zip(lots),
             },
         ),
         BookCmd::Wait {
@@ -767,6 +785,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 five_pct: f64::INFINITY,
+                border: false,
+                joint: false,
                 tape,
                 books: pipeline::Opts {
                     stored_only: true,
@@ -775,6 +795,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                lots: None,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

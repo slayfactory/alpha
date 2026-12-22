@@ -856,6 +856,7 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
         i_ref: 0,
         blow_move: f64::NAN,
         way_move: f64::NAN,
+        drops: Default::default(),
     };
     let mut other = f;
     other.ie += 1;
@@ -1236,6 +1237,14 @@ fn bx_an_order_in_flight_is_not_taken_back_it_rests_at_the_old_extreme() {
     assert!(flight(0, &rest).0.is_empty());
     // the robot of `bx=3` cancels on the 93.5: the cancel arrives at 2 250, the 93.9 of 2 300 finds nothing
     assert!(flight(3, &rest).0.is_empty());
+    // the dropped send is kept: sent 2 100, on the exchange 2 200, the cancel there at 2 250
+    let drops = flight(3, &rest).1[0].drops;
+    let d: Vec<_> = drops
+        .kept()
+        .map(|d| (d.sent, d.arrive, d.gone, d.price, d.cancel))
+        .collect();
+    assert_eq!(drops.n, d.len());
+    assert_eq!(d.first(), Some(&(2_100, 2_200, 2_250, 94.0, true)));
     // a fill before the cancel arrives stands
     let early = [(2_150, 93.5), (2_200, 94.5), (2_250, 93.9)];
     assert_eq!(flight(3, &early).0.len(), 1);
