@@ -16,6 +16,7 @@ pub mod moments;
 pub mod pipeline;
 pub mod quotes;
 pub mod read;
+mod recheck;
 #[cfg(test)]
 mod replay;
 pub mod risktables;
@@ -364,6 +365,35 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 1125)]
         seed: u64,
         #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
+    /// TK-1125, PS-1508: the tables of the re-check map (`recheck.rs`)
+    Recheck {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// `{"SYM": onboard ms}`
+        #[arg(long)]
+        ages: PathBuf,
+        /// the walk of the run with the list's cell
+        #[arg(long)]
+        list_walk: PathBuf,
+        #[arg(long, default_value_t = 504)]
+        list_cell: u32,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 6)]
         threads: usize,
     },
     /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
@@ -728,6 +758,31 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             five_pct,
             tape,
             books: pipeline::Opts::new(store, threads, 16, WINDOW_MIN),
+            draws,
+            seed,
+            threads,
+        }),
+        BookCmd::Recheck {
+            runs,
+            walk,
+            days,
+            ages,
+            list_walk,
+            list_cell,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        } => recheck::run(&recheck::Args {
+            runs,
+            walk,
+            days,
+            ages,
+            list_walk,
+            list_cell,
+            tape,
+            out,
             draws,
             seed,
             threads,
