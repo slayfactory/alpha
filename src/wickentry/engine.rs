@@ -40,6 +40,8 @@ struct Pos {
 
 pub struct Ledger {
     pos: Vec<Pos>,
+    /// the time of the last prune: a lot gone by then is not open to `same_side` / `deepest`, even when `prune_keeping` still holds it for the state handover's reads of the past
+    now: i64,
     /// TK-1125 fill cap: the resting fills of the coin that share prints (`fillcap::CapBook`); empty and never read unless the cell has the fill rules
     pub cap: CapBook,
 }
@@ -54,6 +56,7 @@ impl Ledger {
     pub fn new() -> Ledger {
         Ledger {
             pos: Vec::with_capacity(LEDGER),
+            now: i64::MIN,
             cap: CapBook::default(),
         }
     }
@@ -61,6 +64,7 @@ impl Ledger {
     pub fn lazy() -> Ledger {
         Ledger {
             pos: Vec::new(),
+            now: i64::MIN,
             cap: CapBook::default(),
         }
     }
@@ -72,7 +76,13 @@ impl Ledger {
     }
     /// Drop the positions closed at or before `te` (an exit time `<= te` is closed); the ledger is pruned as it is read.
     pub fn prune(&mut self, te: i64) {
-        self.pos.retain(|x| x.t > te);
+        self.prune_keeping(te, te);
+    }
+    /// `prune` at `te` that holds the lots closed after `floor` as well: `book_at` reads them at earlier times (`hs`).
+    pub fn prune_keeping(&mut self, te: i64, floor: i64) {
+        let cut = floor.min(te);
+        self.pos.retain(|x| x.t > cut);
+        self.now = te;
     }
     pub fn push(&mut self, t_out: i64, price: f64, sell: bool) {
         self.push_in(i64::MIN, t_out, price, sell, 1.0);
@@ -113,7 +123,7 @@ impl Ledger {
     pub fn same_side(&self, sell: bool, price: f64, half_tick: f64) -> (u32, bool) {
         let mut n = 0u32;
         let mut one_price = false;
-        for x in self.pos.iter().filter(|x| x.sell == sell) {
+        for x in self.pos.iter().filter(|x| x.sell == sell && x.t > self.now) {
             n += 1;
             if (x.p - price).abs() < half_tick {
                 one_price = true;
@@ -135,7 +145,7 @@ impl Ledger {
     pub fn deepest(&self, sell: bool, own: f64) -> f64 {
         self.pos
             .iter()
-            .filter(|x| x.sell == sell)
+            .filter(|x| x.sell == sell && x.t > self.now)
             .fold(own, |a, x| if sell { a.max(x.p) } else { a.min(x.p) })
     }
 }
@@ -302,9 +312,19 @@ struct StopLot {
     /// the state handover of the lot's last walk (`hs`), and the fill bar end it joined a handed position at (0 = none)
     hs: HsState,
     join: i64,
-    join_hand: i64,
     /// the lot's filled share
     w: f64,
+}
+
+/// When a lot's exit order was sent: the stop's trigger, the signal's decision, else (the end of the tape) its print.
+fn order_sent(f: &Fill, t_trig: i64) -> i64 {
+    if f.how == HOW_STOP {
+        t_trig
+    } else if f.shape.t_sig > 0 {
+        f.shape.t_sig
+    } else {
+        f.t_out
+    }
 }
 
 /// The other lots of a position as `walk_lot` reads them for the state handover (`hs`).
@@ -314,7 +334,6 @@ struct Book<'a> {
     sell: bool,
     skip: Option<(i64, u64)>,
     join: i64,
-    join_hand: i64,
     own: f64,
 }
 
@@ -374,7 +393,6 @@ fn walk_lot(
         flow: sc.flow,
         book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
         join: book.map_or(0, |b| b.join),
-        join_hand: book.map_or(0, |b| b.join_hand),
         own: book.map_or(1.0, |b| b.own),
     };
     match macd_exit_ctx(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd), &ctx) {
@@ -1354,7 +1372,14 @@ fn gen_core(
             refuse = 4;
             rej.gate += 1;
         } else {
-            led.prune(te);
+            // the state handover reads the past of the lots it may walk again: what closed after the oldest of their fills stays in the ledger
+            let floor = hs_lots
+                .iter()
+                .filter(|l| l.t_out > te || l.hs.t > te)
+                .filter_map(|l| sc.t.get(l.ie).copied())
+                .min()
+                .unwrap_or(te);
+            led.prune_keeping(te, floor);
             let (cnt, one_price) = led.same_side(sdi == 1, entry_p, 0.5 * sc.tick);
             nsame = cnt;
             if one_price {
@@ -1463,27 +1488,32 @@ fn gen_core(
             (0.0, i64::MIN)
         };
         // the state handover: the lot fills a position already handed over when a lot of the side is held past the end of this fill's bar by its second exit
-        let (join, join_hand) = if prm.macd.handover && !prm.macd.own_state {
+        let join = if prm.macd.handover && !prm.macd.own_state {
             let e_in = bar_end(
                 bar_of(te, prm.macd.off_ms, prm.macd.bar_ms),
                 prm.macd.off_ms,
                 prm.macd.bar_ms,
             );
-            // the position's handover: the first of the lots still held
-            let held = hs_lots
-                .iter()
-                .filter(|h| {
-                    h.sdi == sdi
-                        && h.hs.hand != 0
-                        && h.hs.hand <= e_in
-                        && h.t_out > e_in
-                        && (h.hs.dec == 0 || (h.hs.dec >= e_in && h.hs.dec > h.hs.hand))
-                })
-                .map(|h| if h.join > 0 { h.join_hand } else { h.hs.hand })
-                .min();
-            held.map_or((0, 0), |from| (e_in, from))
+            // handed before this fill's bar ended (a lot filled in the handover's own bar was filled before it: it keeps its own rule P), and still there at that end
+            let restart = prm.macd.stop.on() && prm.macd.stop.restart && prm.macd.stop.grace_ms > 0;
+            let held = hs_lots.iter().any(|h| {
+                h.sdi == sdi
+                    && h.hs.hand != 0
+                    && h.hs.hand < e_in
+                    // a stop not yet triggered is taken back by this fill's restart of the window
+                    && (h.t_out > e_in
+                        || (restart
+                            && h.t_trig > te
+                            && out.get(h.fi).is_some_and(|f| f.how == HOW_STOP)))
+                    && (h.hs.dec == 0 || (h.hs.dec >= e_in && h.hs.dec > h.hs.hand))
+            });
+            if held {
+                e_in
+            } else {
+                0
+            }
         } else {
-            (0, 0)
+            0
         };
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
         let (walked, shape) = walk_lot(
@@ -1503,7 +1533,6 @@ fn gen_core(
                 sell: sdi == 1,
                 skip: None,
                 join,
-                join_hand,
                 own: w_in,
             }),
         );
@@ -1589,7 +1618,6 @@ fn gen_core(
                 arm_t,
                 hs: shape_hs,
                 join,
-                join_hand,
                 w: w_in,
             });
         }
@@ -1602,7 +1630,10 @@ fn gen_core(
             let arm_new = te.saturating_add(scfg.grace_ms);
             stop_lots.retain(|l| l.t_trig > te);
             // the handover's lots are walked again below with the same arming and wick level as the stop's
-            for h in hs_lots.iter_mut().filter(|h| h.sdi == sdi) {
+            for h in hs_lots.iter_mut().filter(|h| {
+                // an order already sent is not taken back
+                h.sdi == sdi && out.get(h.fi).is_some_and(|f| order_sent(f, h.t_trig) > te)
+            }) {
                 h.arm_t = arm_new;
                 if scfg.refr == StopRef::Wick {
                     h.stop = grace_level(
@@ -1646,7 +1677,6 @@ fn gen_core(
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
                         join: l.join,
-                        join_hand: l.join_hand,
                         own: l.w,
                     }),
                 );
@@ -1700,7 +1730,6 @@ fn gen_core(
                     arm_t,
                     hs: shape_hs,
                     join,
-                    join_hand,
                     w: w_in,
                 });
             }
@@ -1760,81 +1789,93 @@ fn gen_core(
         if prm.macd.handover && !prm.macd.own_state {
             hs_lots.retain(|l| l.t_out > te || l.hs.t > te);
             hs_lots.sort_by_key(|l| (l.hs.t, l.fi));
-            for l in hs_lots
-                .iter_mut()
-                .filter(|l| l.sdi == sdi && (l.hs.t > te || (l.hs.hand != 0 && l.t_out > te)))
-            {
-                let Some((old_how, old_kx)) = out.get(l.fi).map(|f| (f.how, f.kx)) else {
-                    continue;
-                };
-                let (w, sh) = walk_lot(
-                    sc,
-                    prm,
-                    memo.as_deref_mut(),
-                    l.ie,
-                    l.entry_p,
-                    l.sd,
-                    l.level,
-                    l.tgt_x,
-                    l.stop,
-                    l.arm_t,
-                    None,
-                    Some(Book {
-                        led,
-                        sell: l.sdi == 1,
-                        skip: Some((l.t_out, l.entry_p.to_bits())),
-                        join: l.join,
-                        join_hand: l.join_hand,
-                        own: l.w,
-                    }),
-                );
-                let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
-                    continue;
-                };
-                if let Some(f) = out.get_mut(l.fi) {
-                    f.kx = x2.kx;
-                    f.t_out = t2;
-                    f.p_out = x2.xp;
-                    f.how = x2.how;
-                    f.net = x2.net;
-                    f.mfe = x2.mfe;
-                    f.mae = x2.mae;
-                    f.shape = sh;
+            // a lot walked early in a pass can have read a sibling's exit that the pass moves afterwards: passes until no exit moves (each move is after this fill, and they settle in the order of time)
+            let mut passes = hs_lots.len() + 1;
+            let mut moved = true;
+            while moved && passes > 0 {
+                (moved, passes) = (false, passes - 1);
+                for l in hs_lots
+                    .iter_mut()
+                    .filter(|l| l.sdi == sdi && (l.hs.t > te || (l.hs.hand != 0 && l.t_out > te)))
+                {
+                    let Some(f) = out.get(l.fi) else {
+                        continue;
+                    };
+                    // an order already sent is not taken back
+                    if order_sent(f, l.t_trig) <= te {
+                        continue;
+                    }
+                    let (old_how, old_kx) = (f.how, f.kx);
+                    let (w, sh) = walk_lot(
+                        sc,
+                        prm,
+                        memo.as_deref_mut(),
+                        l.ie,
+                        l.entry_p,
+                        l.sd,
+                        l.level,
+                        l.tgt_x,
+                        l.stop,
+                        l.arm_t,
+                        None,
+                        Some(Book {
+                            led,
+                            sell: l.sdi == 1,
+                            skip: Some((l.t_out, l.entry_p.to_bits())),
+                            join: l.join,
+                            own: l.w,
+                        }),
+                    );
+                    let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2)))
+                    else {
+                        continue;
+                    };
+                    if let Some(f) = out.get_mut(l.fi) {
+                        f.kx = x2.kx;
+                        f.t_out = t2;
+                        f.p_out = x2.xp;
+                        f.how = x2.how;
+                        f.net = x2.net;
+                        f.mfe = x2.mfe;
+                        f.mae = x2.mae;
+                        f.shape = sh;
+                    }
+                    led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
+                    l.t_out = t2;
+                    l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    l.hs = sh.hs;
+                    if (x2.how, x2.kx) == (old_how, old_kx) {
+                        continue;
+                    }
+                    moved = true;
+                    stop_lots.retain(|s| s.fi != l.fi);
+                    if x2.how == HOW_STOP {
+                        stop_lots.push(*l);
+                    }
+                    let after = |how: u8, kx: usize| {
+                        (prm.reentry && (how == 0 || is_signal_how(how)))
+                            .then(|| rearm_from(sc, prm, kx, how, l.sd))
+                            .flatten()
+                    };
+                    let (was, now) = (after(old_how, old_kx), after(x2.how, x2.kx));
+                    if was == now {
+                        continue;
+                    }
+                    let Some(sl) = slots.get_mut(l.slot) else {
+                        continue;
+                    };
+                    if was.is_none() {
+                        sl.nth += 1;
+                        cnt.spent = cnt.spent.saturating_sub(1);
+                    } else if now.is_none() {
+                        sl.nth = sl.nth.saturating_sub(1);
+                        cnt.spent += 1;
+                    }
+                    sl.entry = now.and_then(|from| {
+                        sl.from = from;
+                        rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
+                    });
                 }
-                led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
-                l.t_out = t2;
-                l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
-                l.hs = sh.hs;
-                if (x2.how, x2.kx) == (old_how, old_kx) {
-                    continue;
-                }
-                stop_lots.retain(|s| s.fi != l.fi);
-                if x2.how == HOW_STOP {
-                    stop_lots.push(*l);
-                }
-                let after = |how: u8, kx: usize| {
-                    (prm.reentry && (how == 0 || is_signal_how(how)))
-                        .then(|| rearm_from(sc, prm, kx, how, l.sd))
-                        .flatten()
-                };
-                let (was, now) = (after(old_how, old_kx), after(x2.how, x2.kx));
-                if was == now {
-                    continue;
-                }
-                let Some(sl) = slots.get_mut(l.slot) else {
-                    continue;
-                };
-                if was.is_none() {
-                    sl.nth += 1;
-                    cnt.spent = cnt.spent.saturating_sub(1);
-                } else if now.is_none() {
-                    sl.nth = sl.nth.saturating_sub(1);
-                    cnt.spent += 1;
-                }
-                sl.entry = now.and_then(|from| {
-                    sl.from = from;
-                    rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
-                });
             }
         }
     }

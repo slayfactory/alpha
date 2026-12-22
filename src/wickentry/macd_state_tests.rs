@@ -1,7 +1,7 @@
 //! TK-1125, the state exit keys (`hs` / `pn` / `mq` / `zq` / `hh`): the count of weaker bars, the flow MACD and the state handover, each against a reference written here from its definition; the memo keyed by the series; the handover
 //! through the engine, where the average a break reads is that of the lots filled by then, the later ladder fills included.
 
-use super::engine::{Ledger, Params};
+use super::engine::{Fill, Ledger, Params};
 use super::macd::{
     bar_of, macd_exit, macd_exit_ctx, BookAt, ExitCtx, MacdCfg, MacdMemo, MacdMode, PosIn,
     SecondSet, Shape, HOW_MACD, RULE_P,
@@ -205,7 +205,6 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &x.bm)),
                 book: None,
                 join: 0,
-                join_hand: 0,
                 own: 1.0,
             };
             let (ex, _) = run(&x, ie, sd, &cfg, &ctx);
@@ -220,7 +219,6 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &flipped)),
                 book: None,
                 join: 0,
-                join_hand: 0,
                 own: 1.0,
             };
             told_apart += usize::from(run(&x, ie, sd, &cfg, &other).0.kx != ex.kx);
@@ -249,7 +247,6 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
             flow: Some((&x.v, &x.bm)),
             book: None,
             join: 0,
-            join_hand: 0,
             own: 1.0,
         };
         // a count of 2 puts the price reading on the keyed scan too, on the same series key but for the source
@@ -328,7 +325,6 @@ fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
                         flow: None,
                         book: book.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
                         join: 0,
-                        join_hand: 0,
                         own: 1.0,
                     };
                     let (ex, sh) = run(&x, ie, sd, &cfg, &ctx);
@@ -401,7 +397,6 @@ fn the_average_is_weighted_by_the_dollars_filled() {
                 flow: None,
                 book: Some(&book),
                 join: 0,
-                join_hand: 0,
                 own: 1.0,
             };
             let (_, sh) = run(&x, ie, sd, &cfg, &ctx);
@@ -500,7 +495,7 @@ fn a_rung_filled_while_the_position_is_held_joins_it_and_the_state_is_read_again
             r60: &d.r60,
             cap_n: 0,
             cap_mode: 1,
-            reentry: true,
+            reentry: false,
             lad: &[1.0, 3.0],
             macd: MacdCfg {
                 handover: true,
@@ -539,8 +534,11 @@ fn a_rung_filled_while_the_position_is_held_joins_it_and_the_state_is_read_again
             assert_eq!((a.kx, b.kx), (first(e_in), first(e_in)));
         } else {
             assert!(hb.net > 0.0 && hb.hand == e_in, "{hb:?}");
-            let due = first(ha.hand + 20_000);
-            assert_eq!((a.kx, b.kx), (due, due));
+            // each counts its hold from its own handover: the first from the break, the joined lot from its join bar
+            assert_eq!(
+                (a.kx, b.kx),
+                (first(ha.hand + 20_000), first(e_in + 20_000))
+            );
         }
     }
 }
@@ -557,7 +555,7 @@ fn under_the_fill_cap_the_engine_weighs_each_lot_by_its_filled_dollars() {
 
 /// The engine's handover over random scan data, the positions recounted from the fills; `capped`: the fill cap over random small prints, so lots are part-filled.
 fn engine_handover(capped: bool) {
-    use super::engine::{gen_counted, Fill};
+    use super::engine::gen_counted;
     use super::fillcap::FillView;
     use super::macd::{bar_end, HOW_TIMER};
     let (mut read, mut with_others, mut with_later, mut held) = (0usize, 0usize, 0usize, 0usize);
@@ -694,6 +692,291 @@ fn engine_handover(capped: bool) {
         capped == (weighed > 0),
         "lots the equal weight would have read the other way: {weighed}"
     );
+}
+
+/// The engine over a hand-made tape of prints `(ms from the grid's start, price)` with two sides of ladder `lad` around 101: the long rungs sit at `101 - lad[i]`, the shorts above 102 are never reached.
+fn scene(prints: &[(i64, f64)], lad: &[f64], macd: MacdCfg) -> (Vec<Fill>, super::tests::ScanData) {
+    use super::engine::gen_counted;
+    let w0 = 1_790_000_000_000i64;
+    let t: Vec<i64> = prints.iter().map(|x| w0 + x.0).collect();
+    let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+    let ns = usize::try_from((t[t.len() - 1] - w0) / 1000 + 3).unwrap_or(0);
+    let sa = super::grid::second_arrays(&t, &p, w0, LAT, ns);
+    let gy = (0..ns)
+        .map(|s| {
+            let k = t.partition_point(|&v| v < w0 + LAT + 1000 * s as i64);
+            k.checked_sub(1).map_or(f64::NAN, |k| p[k])
+        })
+        .collect();
+    let d = super::tests::ScanData {
+        t,
+        p,
+        w0,
+        sa,
+        gy,
+        gc: vec![101.0; ns],
+        gs: vec![1.0; ns],
+        low: vec![101.0; ns],
+        high: vec![101.0; ns],
+        v: vec![1.0; ns],
+        act: vec![true; ns],
+        r10: vec![1.0; ns],
+        r60: vec![1.0; ns],
+    };
+    let out = {
+        let nact = super::scan::next_armed(&d.act);
+        let sc = super::tests::scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad,
+            macd,
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        gen_counted(
+            &sc,
+            i0,
+            d.t.len() - 5,
+            &prm,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        out
+    };
+    (out, d)
+}
+
+fn held_cfg() -> MacdCfg {
+    MacdCfg {
+        handover: true,
+        hold_ms: 20_000,
+        bar_ms: 250,
+        fast: 6,
+        slow: 52,
+        sig: 21,
+        ..base_cfg()
+    }
+}
+
+/// One print each 100 ms from 10 ms on, the prices of `f(k)` for `k < n`.
+fn each_100(n: usize, f: impl Fn(usize) -> f64) -> Vec<(i64, f64)> {
+    (0..n).map(|k| (10 + 100 * k as i64, f(k))).collect()
+}
+
+/// Verifier item 1: L at 100.00 (print 200), a quickening rise; in bar 96 the price falls to 99.00 (M) and closes at 99.80, where rule P breaks L in plus against the average 99.50: L is held. M breaks later near 99.40, in minus, and
+/// leaves. F at 97.00 (print 350) fills long after: nothing it does may reach back past the decisions already made.
+#[test]
+fn a_later_fill_does_not_rewrite_the_read_of_a_lot_held_beside_a_sibling_that_left() {
+    let prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => 99.95,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        241 => 98.95,
+        242 => 99.8,
+        243..=247 => 99.8 - 0.1 * (k - 242) as f64,
+        248..=262 => 99.3,
+        263..=300 => 99.3 + 0.0001 * ((k - 262) * (k - 262)) as f64,
+        301..=349 => 99.44,
+        350 => 96.9,
+        _ => 99.2,
+    });
+    let (out, d) = scene(&prints, &[1.0, 2.0, 4.0], held_cfg());
+    let at: Vec<f64> = out.iter().map(|f| f.p_in).collect();
+    assert_eq!(at, [100.0, 99.0, 97.0], "{out:?}");
+    let e1 = d.w0 + 24_250;
+    let (l, m) = (&out[0], &out[1]);
+    assert!(
+        l.shape.hs.hand == e1 && l.shape.hs.net > 0.0,
+        "{:?}",
+        l.shape.hs
+    );
+    assert!(
+        m.shape.hs.hand == 0 && m.shape.hs.net <= 0.0 && m.t_out < d.w0 + 35_000,
+        "{:?} {}",
+        m.shape.hs,
+        m.t_out - d.w0
+    );
+    assert_eq!(
+        l.kx,
+        d.t.partition_point(|&x| x < e1 + 20_000 + LAT),
+        "{:?}",
+        l.shape.hs
+    );
+}
+
+/// Verifier item 2: a handed lot's stop triggers at 35.010 s and its order (100 ms) fills at 35.110 s; a deeper rung fills at 35.060 s. The restart of the stop's window must leave the sent order alone.
+#[test]
+fn a_stop_order_already_sent_is_not_taken_back_by_a_later_fill() {
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => 99.95,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        241..=349 => 100.6,
+        350 => 98.9,
+        _ => 98.5,
+    });
+    prints.insert(351, (35_060, 96.9));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop: super::walk::StopCfg {
+            x: 0.01,
+            refr: super::walk::StopRef::Fill,
+            grace_ms: 10_000,
+            restart: true,
+        },
+        ..held_cfg()
+    };
+    let (out, d) = scene(&prints, &[1.0, 4.0], cfg);
+    assert_eq!(
+        out.iter().map(|f| f.p_in).collect::<Vec<_>>(),
+        [100.0, 97.0],
+        "{out:?}"
+    );
+    let l = &out[0];
+    assert!(l.shape.hs.hand > 0, "{:?}", l.shape.hs);
+    assert_eq!(
+        (l.how, l.t_out - d.w0),
+        (super::walk::HOW_STOP, 35_110),
+        "{:?}",
+        l.shape.hs
+    );
+}
+
+/// The later fill restarts the stop's window inside its own bar: without it the stop would have taken the handed lot before the bar's end, so the lot is held there and the new one joins it.
+#[test]
+fn a_fill_that_restarts_the_stop_inside_its_own_bar_joins_the_held_lot() {
+    // the rung at 97.00 fills 10 ms before the first lot's grace ends; the prints after it are under that lot's stop (99.00) and over the average
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => 99.95,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        241..=299 => 100.6,
+        _ => 98.9,
+    });
+    prints.insert(300, (30_000, 96.9));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop: super::walk::StopCfg {
+            x: 0.01,
+            refr: super::walk::StopRef::Fill,
+            grace_ms: 10_000,
+            restart: true,
+        },
+        ..held_cfg()
+    };
+    let (out, d) = scene(&prints, &[1.0, 4.0], cfg);
+    assert_eq!(
+        out.iter().map(|f| f.p_in).collect::<Vec<_>>(),
+        [100.0, 97.0],
+        "{out:?}"
+    );
+    let (l, f) = (&out[0], &out[1]);
+    assert!(l.shape.hs.hand > 0 && l.t_out > d.w0 + 31_000, "{l:?}");
+    assert!(f.shape.hs.joined, "{:?}", f.shape.hs);
+}
+
+/// Verifier items 1 - 4 as a property: fills taken only up to a print `cut` (the tape and the grid are the whole ones) give the same lots as the full run up to there, and every exit decided before the cut is the same: nothing that
+/// happens later rewrites a decision.
+#[test]
+fn a_later_fill_changes_no_decision_taken_before_it() {
+    use super::engine::gen_counted;
+    use super::walk::{StopCfg, StopRef};
+    let (mut compared, mut held) = (0usize, 0usize);
+    for seed in 0..30u64 {
+        let d = super::tests::random_scan_data(900 + seed);
+        let n = d.t.len();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let nact = super::scan::next_armed(&d.act);
+        let sc = super::tests::scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        for (hold_ms, strict, x) in [
+            (5_000i64, false, 0.0),
+            (5_000, true, 0.0),
+            (-1, true, 0.0),
+            (5_000, false, 0.002),
+            (-1, false, 0.002),
+        ] {
+            let run = |to: usize| {
+                let prm = Params {
+                    share_min: 0.0,
+                    r10: &d.r10,
+                    r60: &d.r60,
+                    cap_n: 0,
+                    cap_mode: 1,
+                    reentry: true,
+                    lad: &super::run::LAD,
+                    macd: MacdCfg {
+                        hold_ms,
+                        strict,
+                        second: (hold_ms < 0).then_some(WIDE),
+                        stop: StopCfg {
+                            x,
+                            refr: StopRef::Fill,
+                            grace_ms: 3_000,
+                            restart: true,
+                        },
+                        ..held_cfg()
+                    },
+                };
+                let (mut led, mut out) = (Ledger::new(), Vec::new());
+                let mut dr = super::drops::Drops::default();
+                gen_counted(&sc, i0, to, &prm, &mut led, &mut out, None, &mut dr);
+                out
+            };
+            let full = run(n - 100);
+            for cut in [n / 4, n / 2, 3 * n / 4] {
+                let short = run(cut);
+                let lots = |v: &[Fill]| -> Vec<(bool, usize, usize)> {
+                    let mut l: Vec<_> = v
+                        .iter()
+                        .filter(|f| f.ie < cut)
+                        .map(|f| (f.sd > 0.0, f.rung, f.ie))
+                        .collect();
+                    l.sort_unstable();
+                    l
+                };
+                assert_eq!(
+                    lots(&short),
+                    lots(&full),
+                    "seed {seed} hh {hold_ms} strict {strict} x {x} cut {cut}: the lots"
+                );
+                // an exit decided before the cut: the signal's decision, or the stop's trigger (its fill here: no delay)
+                let t_cut = d.t[cut - 1];
+                for f in &short {
+                    let sent = if f.shape.t_sig > 0 {
+                        f.shape.t_sig
+                    } else {
+                        f.t_out
+                    };
+                    if sent >= t_cut {
+                        continue;
+                    }
+                    let g = full
+                        .iter()
+                        .find(|g| (g.sd > 0.0, g.rung, g.ie) == (f.sd > 0.0, f.rung, f.ie))
+                        .expect("the same lot");
+                    assert_eq!(
+                        (f.kx, f.how),
+                        (g.kx, g.how),
+                        "seed {seed} hh {hold_ms} strict {strict} x {x} cut {cut}: lot at {} of {:?} / {:?}",
+                        f.ie,
+                        f.shape.hs,
+                        g.shape.hs
+                    );
+                    compared += 1;
+                    held += usize::from(f.shape.hs.hand > 0);
+                }
+            }
+        }
+    }
+    assert!(compared > 2000 && held > 200, "{compared} {held}");
 }
 
 #[test]
