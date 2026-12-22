@@ -192,7 +192,7 @@ fn after_the_touch_the_break_takes_the_position_out_and_the_stop_is_at_breakeven
     let (x, _) = s.exit(4, 1.0, macd(RrForm::Run, 0.5));
     assert_eq!((s.when(&x), x.how), (2100, HOW_RR_AFTER));
     // the price back at the entry before any break: the moved stop, not the first one
-    let s = armed(&[(1700, 100.05), (2100, 100.3)]);
+    let s = armed(&[(1700, 100.0), (2100, 100.3)]);
     let (x, _) = s.exit(4, 1.0, macd(RrForm::Run, 0.5));
     assert_eq!((s.when(&x), x.how), (1700, HOW_RR_MOVED));
     // `h`: half at + 0.5 R by the resting order, the rest by the same rule

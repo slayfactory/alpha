@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use anyhow::{anyhow, bail, Result};
 
 use super::engine::{excursion, Params};
+use super::filter::tick_round;
 use super::macd::{BarSignals, MacdMemo, Shape, HOW_MACD};
 use super::scan::{sec_of, Scan};
 use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
@@ -278,6 +279,10 @@ impl Levels {
     fn at(&self, x: f64) -> f64 {
         self.avg * (1.0 + self.sd * x * self.r)
     }
+    /// The price of a resting order at `x R`: on a tick, away from the average.
+    fn order(&self, x: f64, tick: f64) -> f64 {
+        tick_round(self.at(x), self.sd, tick)
+    }
 }
 
 /// The first print of `from .. end` at or beyond one of two levels, both in `sd x price`: at or below `lo` (the stop side) or at or above `hi`. Whole seconds that cannot hold either are crossed at once.
@@ -331,7 +336,7 @@ pub fn carried(
         return Carried::default();
     }
     let lv = Levels::new(sd, r, stop);
-    let level = lv.at(cfg.take_r());
+    let level = lv.order(cfg.take_r(), sc.tick);
     let end = sc.t.partition_point(|&x| x < t_new.saturating_add(BOOK_MS));
     let part_px = (cfg.take_share() > 0.0)
         .then(|| {
@@ -414,7 +419,7 @@ pub fn walk(
         None if since <= te => ie,
         None => sc.t.partition_point(|&x| x < since),
     };
-    let take = lv.at(cfg.take_r());
+    let take = lv.order(cfg.take_r(), sc.tick);
     let share = cfg.take_share();
     // the part that left at the take level: (price, fee)
     let mut part: Option<(f64, f64)> = lot.carried.part_px.map(|x| (x, MK));
