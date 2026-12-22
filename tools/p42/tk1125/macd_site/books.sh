@@ -56,19 +56,40 @@ export_() {
     df -BG /data | tail -1"
   breaks
 }
-# wk-macd-s only: {ep: ms} of the 6/52/21 break, the engine's own (bar end of its first read, mx_hs_t_ms of macd-shape.tsv); the chart marks it, the position may leave much later
+# wk-macd-s only: {ep: [ms of the 6/52/21 break (bar end of the engine's first read, mx_hs_t_ms)]}; a led position (mx_hs_hand_ms) adds [ms of what closed it, why]: 0 the flow MACD's break, 1 back at zero, 2 the stop, 3 other.
+# The exit kind is 9 for both of the first two; with hx=1 a bar in minus leaves at once, so mx_hs_minus_s > 0 is the return to zero.
 breaks() {
   ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python - $R/dump/macd-shape.tsv $PAGE/data/runs/wk-macd-s" <<'PY'
-import sys, json
+import sys, json, collections
 import pandas as pd
 s = pd.read_csv(sys.argv[1], sep="\t")
 s = s[(s["cell"] == 4224) & (s["phase"] == 0) & s["mx_hs_t_ms"].notna()]
-g = s.groupby("ep").agg(t=("mx_hs_t_ms", "min"), hand=("mx_hs_hand_ms", "count"))
 j = json.load(open(sys.argv[2] + "/trades/index.json"))
 ep = [r[j["episodes"]["cols"].index("ep")] for r in j["episodes"]["rows"]]
-out = {int(e): int(g.at[e, "t"]) for e in ep if e in g.index}
+G = dict(tuple(s.groupby("ep")))
+out, n = {}, collections.Counter()
+for e in ep:
+    if e not in G:
+        continue
+    g = G[e]
+    brk = int(g["mx_hs_t_ms"].min())
+    h = g[g["mx_hs_hand_ms"].notna()]
+    out[int(e)] = [brk]
+    if not len(h):
+        continue
+    x = h.sort_values("t_out_ms").iloc[-1]
+    if x["how"] == 4:
+        end, why = int(x["t_out_ms"]), 2
+    elif x["how"] == 30 and x["mx_kind"] == 9:
+        end, why = int(x["mx_t_sig_ms"]), int(x["mx_hs_minus_s"] > 0)
+    else:
+        end, why = int(x["t_out_ms"]), 3
+    out[int(e)] += [end, why]
+    n["led"] += 1
+    n["on the break bar" if end == brk else ("later", why)] += 1
 json.dump(out, open(sys.argv[2] + "/breaks.json", "w"), separators=(",", ":"))
-print(f"breaks.json: {len(out)} of {len(ep)} positions have a break, led on in plus {sum(g.at[e, 'hand'] > 0 for e in out)}")
+later = {k: n[("later", i)] for i, k in enumerate(("flow break", "back at zero", "stop", "other"))}
+print(f"breaks.json: {len(out)} of {len(ep)} positions have a break; led on in plus {n['led']} = left on the break bar itself {n['on the break bar']} + later {sum(later.values())}: {later}")
 PY
 }
 check() {

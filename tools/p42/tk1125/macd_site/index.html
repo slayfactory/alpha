@@ -74,7 +74,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <div class="seg" id="book" role="group" aria-label="Какая книга сделок">
-    <button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе позиция в плюсе ведётся дальше по MACD потока заявок 16 / 64 / 21 до первого бара в минусе">Плюс ведём</button>
+    <button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
   </div>
   <span id="period" class="dim"></span>
   <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
@@ -169,7 +169,7 @@ const RH=22;
 let book=store.get('macd-book',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
 const bookPaint=()=>{for(const b of $('#book').children)b.setAttribute('aria-pressed',b.dataset.b===book)};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
-function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,u.endsWith('index.json')?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
+function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
 const bookUrl=l=>`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${idx.v}`, lotUrl=l=>`data/runs/${book}/trades/${l.i}.json?v=${idx.v}`;
 
 async function open_(id){
@@ -180,13 +180,13 @@ async function open_(id){
     if(id!==BOOKS[0][0]){book=BOOKS[0][0];bookPaint();return open_(book)}
     $('#msg').textContent='Сделки не загрузились. '+e.message;$('#period').textContent='Сделки не загрузились';return}
   try{V=await js(`data/runs/${id}/volumes.json?v=${j.v}`)}catch{}
-  /* the third book only: the 6 / 52 / 21 break of every position, its exit may come much later */
-  let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json?v=${j.v}`)}catch{}
+  /* the third book only, {ep: [6 / 52 / 21 break ms, for a led position the ms of what closed it, why]} */
+  let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json`)}catch{}
   if(my!==breq)return;
   const was=cur;book=id;bookPaint();gearPaint();idx=j;
   const c=j.cols,lots=new Map(j.trades.map(a=>[a[0],Object.fromEntries(c.map((k,i)=>[k,a[i]]))]));
   eps=j.episodes.rows.map(a=>{const e=Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]));e.lots=e.fills.map(i=>lots.get(i));return e}).sort((x,y)=>x.open_ms-y.open_ms);
-  for(const e of eps){[e.v24,e.v1]=V[e.ep]||[null,null];e.brk=Bk[e.ep]??null}
+  for(const e of eps){[e.v24,e.v1]=V[e.ep]||[null,null];[e.brk,e.end,e.why]=Bk[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
@@ -290,6 +290,7 @@ async function load(e){
   const i=view.indexOf(e);for(const q of[view[i+1],view[i-1]])if(q)for(const l of q.lots.slice(0,3)){js(bookUrl(l)).catch(()=>{});js(lotUrl(l)).catch(()=>{})}
 }
 /* the histogram under the chart: the book's own numbers at its setting, else counted here from the prints */
+const LED=['слом потока 16 / 64 / 21','возврат в ноль','стоп','выход'];
 const DEFSET=[250,6,52,21],own=()=>!set||set.every((v,i)=>v===DEFSET[i]);
 function series(){const[w,f,s,g]=set||DEFSET,e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
   tr.H=k?tr.H0:macd(tr.t,tr.p,tr.n,tr.base,w,f,s,g);tr.bar=k?tr.bar0:w;tr.Ht=tr.H.map(q=>q[0]);tr.mid=null;
@@ -364,7 +365,10 @@ function draw(){
     if(q)for(let i=from;i<to;i++){const[t,v]=tr.H[i],l=cx(t),w=Math.max(1,cx(t+tr.bar)-l-(tr.bar*kx>5?1:0)),h=v/q*(mid-T);g.fillStyle=v>0?C.up:C.dn;g.fillRect(l,Math.min(mid,mid-h),w,Math.max(1,Math.abs(h)))}}
   /* colour change and exit */
   g.strokeStyle=C.dim;g.lineWidth=1;g.setLineDash([5,4]);for(const t of[tr.mid,rel(e.close_ms)])if(t!=null&&t>=a&&t<=b)line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);
-  if(e.brk!=null){const t=rel(e.brk);if(t>=a&&t<=b){g.strokeStyle=g.fillStyle=C.mid;g.setLineDash([5,4]);line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);const s='слом 6 / 52 / 21',w=g.measureText(s).width;g.fillText(s,X(t)+w+8>R?X(t)-w-4:X(t)+4,hP-10)}}
+  /* the third book's breaks: all lines first, then the labels on their own rows, so two close ones stay readable */
+  const br=[[e.brk,'слом 6 / 52 / 21'],[e.end,LED[e.why]]].flatMap(([ms,s],i)=>ms!=null&&rel(ms)>=a&&rel(ms)<=b?[[X(rel(ms)),s,hP-10-18*i]]:[]);
+  g.strokeStyle=C.mid;g.setLineDash([5,4]);for(const[q]of br)line(g,q,0,q,hP+hM);g.setLineDash([]);
+  for(const[q,s,y]of br){const w=g.measureText(s).width,x=q+w+8>R?q-w-4:q+4;g.fillStyle=C.bg;g.fillRect(x-2,y-8,w+4,16);g.fillStyle=C.mid;g.fillText(s,x,y)}
   pane();
   /* our fills, over everything: triangle up = we bought, down = we sold */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-5,y+9*d);g.lineTo(q+5,y+9*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.fill()};
@@ -459,7 +463,7 @@ for(const[id,k]of[['#t-kal','kal'],['#t-lim','lim']]){const b=$(id);b.setAttribu
   const sh=(v,i)=>i?String(v):String(v/1e3).replace('.',','),nearest=(L,v)=>L.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(L[b]-v)?i:b,0);
   const note=el('p'),back=el('button','','Сброс');
   const paint=skip=>{const q=set||DEFSET;ROW.forEach(([,L],i)=>{I[i][0].value=nearest(L,q[i]);if(I[i][1]!==skip)I[i][1].value=sh(q[i],i)});
-    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();const led=book==='wk-macd-s'?'; плюс дальше вёлся по 16 / 64 / 21':'';note.textContent=own()?(led?'Слом по этим настройкам'+led:'Так закрыта сделка'):warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)+led};
+    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();const led=book==='wk-macd-s'?'; плюс дальше вёлся по MACD потока заявок 16 / 64 / 21, здесь считается только MACD цены':'';note.textContent=own()?(led?'Слом по этим настройкам'+led:'Так закрыта сделка'):warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)+led};
   const put=(i,v,skip)=>{set=[...(set||DEFSET)];set[i]=v;store.set('macd-set',set);if(tr){series();redraw()}paint(skip)};
   ROW.forEach(([name,L],i)=>{const a=el('input'),b=el('input');a.type='range';a.min=0;a.max=L.length-1;b.type='text';b.inputMode='decimal';a.setAttribute('aria-label',name);b.setAttribute('aria-label',name+', число');
     a.oninput=()=>put(i,L[+a.value]);

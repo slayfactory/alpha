@@ -32,8 +32,8 @@ for book, cell in (("wk-macd-n", 4220), ("wk-macd-s", 4224)):
         mid[e["ep"]] = next((t[i] + bar for i in range(1, len(t)) if t[i] + bar > e["open_ms"] and t[i] <= e["close_ms"] and s * h[t[i]] > 0 and s * h[t[i - 1]] <= 0), None)
     if book == "wk-macd-s":
         B = json.load(open(f"{runs}/{book}/breaks.json"))
-        line = np.array([B[str(e["ep"])] - mid[e["ep"]] for e in E if str(e["ep"]) in B and mid[e["ep"]] is not None], float)
-        after = np.array([(e["close_ms"] - B[str(e["ep"])]) / 1000 for e in E if str(e["ep"]) in B], float)
+        line = np.array([B[str(e["ep"])][0] - mid[e["ep"]] for e in E if str(e["ep"]) in B and mid[e["ep"]] is not None], float)
+        after = np.array([(e["close_ms"] - B[str(e["ep"])][0]) / 1000 for e in E if str(e["ep"]) in B], float)
         print(f"{book}: engine's break minus the colour-change line ms, quantiles 10/50/90 % {np.round(np.quantile(line, [.1, .5, .9]))}; "
               f"exit minus break s, quantiles 10/50/90/99 % {np.round(np.quantile(after, [.1, .5, .9, .99]), 2)}, before the break {int((after < 0).sum())}")
     print(f"{book}: positions with no break line {sum(v is None for v in mid.values())} of {len(E)}")

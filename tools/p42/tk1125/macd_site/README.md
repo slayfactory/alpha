@@ -20,9 +20,9 @@ A switch in the header, for both sheets, kept in `localStorage` `macd-book`; it 
 |---|---|---|---|
 | «Текущая» (default) | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
 | «Новый импульс» | `wk-macd-n` | 4220 | the same exit for all, re-entry only on a new impulse |
-| «Плюс ведём» | `wk-macd-s` | 4224 | as 4220, but at the break a position in plus is led on by the order-flow MACD 16 / 64 / 21 and leaves at the first bar in minus |
+| «Плюс ведём» | `wk-macd-s` | 4224 | as 4220, but at the 6 / 52 / 21 break a position in plus is led on until the first weaker bar of the order-flow MACD 16 / 64 / 21 (any colour), or leaves earlier at the first bar close at or below zero; in minus it leaves at the break |
 
-On the chart the grey dashed lines are the first 6 / 52 / 21 colour change after the entry and the real exit. The third book also draws «слом 6 / 52 / 21» (orange): the engine's own time of the break (`data/runs/wk-macd-s/breaks.json`); the colour change is not the break, it comes before it.
+On the chart the grey dashed lines are the first 6 / 52 / 21 colour change after the entry and the real exit. The third book also draws «слом 6 / 52 / 21» (orange): the engine's own time of the break (`data/runs/wk-macd-s/breaks.json`); the colour change is not the break, it comes before it. A led position also has a second orange line at what closed it: «слом потока 16 / 64 / 21», «возврат в ноль» or «стоп». The gear counts a price MACD only, so 16 / 64 / 21 there is not that flow MACD.
 
 Rebuild the two new books (cells and gate reference: srv `/data/tk1125/state-exit/`; own root `/data/tk1125/retune-site-books`; one engine pass at 4 threads, tick files already on the page are not written again): `bash tools/p42/tk1125/macd_site/books.sh dump` (engine + gate: every lot equal to the stored pass), `export` (trade files, `volumes.json`, missing tick files), `check` (indexes against the stored cells).
 
