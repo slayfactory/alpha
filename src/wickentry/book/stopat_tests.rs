@@ -63,17 +63,21 @@ fn a_later_sale_fills_at_the_first_sellers_print_from_trigger_plus_n() {
 /// A MACD break between the run's delay and a later moment is marked; one after it is not, and the lot keeps the stop either way.
 #[test]
 fn a_signal_that_fills_before_the_later_sale_is_marked() {
-    // a rise of 400 s and then a fall: rule P breaks somewhere after the fill
+    // a fall that speeds up for 400 s, 60 s of rise after the fill (the histogram crosses up), then a fall: rule P breaks after the cross
     let mut t = Vec::new();
     let mut p = Vec::new();
     for i in 0..1600_i32 {
         t.push(i64::from(i) * 250);
-        p.push(100.0 + f64::from(i) * 0.01);
+        p.push(120.0 - f64::from(i * i) * 8e-6);
     }
-    let top = *p.last().unwrap();
-    for i in 1..400_i32 {
+    let low = *p.last().unwrap();
+    for i in 1..=240_i32 {
         t.push(399_750 + i64::from(i) * 250);
-        p.push(top - f64::from(i) * 0.05);
+        p.push(low + f64::from(i) * 0.05);
+    }
+    for i in 1..400_i32 {
+        t.push(459_750 + i64::from(i) * 250);
+        p.push(low + 12.0 - f64::from(i) * 0.05);
     }
     let bm = vec![true; t.len()];
     let tape = Prints {
@@ -82,12 +86,12 @@ fn a_signal_that_fills_before_the_later_sale_is_marked() {
         bm: &bm,
     };
     let cfg = signal_cfg(KEYS).unwrap();
-    let l = lot(390_000, 0, 0.0, HOW_STOP);
+    let l = lot(400_000, 0, 0.0, HOW_STOP);
     let first = signal_fill(&tape, &l, i64::MAX / 2, &cfg).expect("a break");
     let at_signal = t[first];
     // the stop triggered 1 000 ms before the signal's own fill
     let k = t.partition_point(|&v| v < at_signal - 1000);
-    let stopped = lot(390_000, t[k + 1], p[k + 1], HOW_STOP);
+    let stopped = lot(400_000, t[k + 1], p[k + 1], HOW_STOP);
     let gap = t[k + 1] - t[k];
     let (_, at, same, early) = later(&tape, &stopped, gap, &[100, 2000], &cfg).unwrap();
     assert!(same && !early);
