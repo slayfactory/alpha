@@ -770,6 +770,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 base_walk: Vec::new(),
                 names,
                 out,
+                next: None,
                 five_pct: f64::INFINITY,
                 tape,
                 books: pipeline::Opts {
