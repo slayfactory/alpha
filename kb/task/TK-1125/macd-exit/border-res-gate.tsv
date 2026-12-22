@@ -1,0 +1,14 @@
+cell	label	base	price	what	lots	usd
+903	S-b2-bx2-first	401	model	source 5+	222.2500	312.3402
+903	S-b2-bx2-first	401	model	base cell	422.5000	577.6750
+903	S-b2-bx2-first	401	model	source lots the base has	159.0000	103.2767
+903	S-b2-bx2-first	401	model	source only	63.2500	209.0635
+903	S-b2-bx2-first	401	model	base only: an earlier blow under 5 % within the quiet minute	186.5000	408.3865
+903	S-b2-bx2-first	401	model	base only: another order within a minute	73.0000	83.3457
+903	S-b2-bx2-first	401	model	base only: same order, blow under 5 % at its send	4.0000	11.5395
+904	S-b2-bx2-whole	402	model	source 5+	225.2500	435.4206
+904	S-b2-bx2-whole	402	model	base cell	368.0000	847.3356
+904	S-b2-bx2-whole	402	model	source lots the base has	202.0000	346.3605
+904	S-b2-bx2-whole	402	model	source only	23.2500	89.0600
+904	S-b2-bx2-whole	402	model	base only: an earlier blow under 5 % within the quiet minute	147.0000	420.4680
+904	S-b2-bx2-whole	402	model	base only: another order within a minute	19.0000	69.7070
