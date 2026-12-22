@@ -89,13 +89,27 @@ fn side(s: &str) -> Result<i8> {
     Ok(if s.parse::<f64>()? > 0.0 { 1 } else { -1 })
 }
 
-/// The lots of one cell of a run, each with the time of its blow; the filled orders by (coin, side, rung, `t_gone`).
-pub fn read_lots(run: &Path, cell: u32) -> Result<BTreeMap<Key, Lot>> {
+/// The lots of one cell of a run, each with the time of its blow; the filled orders by (coin, side, rung, `t_gone`). The run's tables name a coin by its symbol: `ids` gives its number, a symbol in `exclude` is left out.
+pub fn read_lots(
+    run: &Path,
+    cell: u32,
+    ids: &HashMap<String, u32>,
+    exclude: &str,
+) -> Result<BTreeMap<Key, Lot>> {
     let read = |name: &str| {
         fs::read_to_string(run.join(name))
             .with_context(|| format!("read {}", run.join(name).display()))
     };
     let cell = cell.to_string();
+    let id = |sym: &str| -> Result<Option<u32>> {
+        if exclude.split(',').any(|x| x == sym) {
+            return Ok(None);
+        }
+        ids.get(sym)
+            .copied()
+            .map(Some)
+            .ok_or_else(|| anyhow!("{sym}: a coin the list does not have"))
+    };
     let mut blow: HashMap<Key, i64> = HashMap::new();
     let text = read("blow-orders.tsv")?;
     for f in table(
@@ -113,9 +127,12 @@ pub fn read_lots(run: &Path, cell: u32) -> Result<BTreeMap<Key, Lot>> {
         let [c, coin, sd, rung, t_blow, t_gone, gone] = f.as_slice() else {
             bail!("blow-orders.tsv: a short row");
         };
-        if *c == cell && *gone == "filled" {
+        if *c != cell || *gone != "filled" {
+            continue;
+        }
+        if let Some(coin) = id(coin)? {
             blow.insert(
-                (coin.parse()?, side(sd)?, rung.parse()?, t_gone.parse()?),
+                (coin, side(sd)?, rung.parse()?, t_gone.parse()?),
                 t_blow.parse()?,
             );
         }
@@ -134,7 +151,10 @@ pub fn read_lots(run: &Path, cell: u32) -> Result<BTreeMap<Key, Lot>> {
         if *c != cell {
             continue;
         }
-        let key: Key = (coin.parse()?, side(sd)?, rung.parse()?, t_in.parse()?);
+        let Some(coin) = id(coin)? else {
+            continue;
+        };
+        let key: Key = (coin, side(sd)?, rung.parse()?, t_in.parse()?);
         let t_blow = *blow
             .get(&key)
             .ok_or_else(|| anyhow!("fill {key:?}: no filled order of it"))?;
@@ -160,7 +180,6 @@ pub struct OldWins {
     wins: HashMap<u32, Vec<(i64, i64, usize)>>,
     /// per context: coin -> (wick times, hour ranks)
     ctx: Vec<HashMap<u32, CoinSel>>,
-    pub syms: HashMap<u32, String>,
 }
 
 impl OldWins {
@@ -168,7 +187,6 @@ impl OldWins {
         let mut o = OldWins {
             wins: HashMap::new(),
             ctx: Vec::new(),
-            syms: HashMap::new(),
         };
         for (i, key) in keys.iter().enumerate() {
             let mut m = HashMap::new();
@@ -180,7 +198,6 @@ impl OldWins {
                     .entry(c.coin)
                     .or_default()
                     .extend(c.wins.iter().map(|w| (w.d, w.wend, i)));
-                o.syms.insert(c.coin, c.sym);
                 m.insert(c.coin, (c.tk, c.rank));
             }
             o.ctx.push(m);
@@ -370,9 +387,17 @@ pub fn run(a: &GateArgs) -> Result<()> {
         w_ms: m.parse::<i64>()? * 60_000,
     };
     let wins = OldWins::read(&a.old_ctx, &keys, &a.exclude)?;
-    let mut old = read_lots(&a.old_run, a.cell)?;
-    old.retain(|k, _| wins.syms.contains_key(&k.0));
-    let new = read_lots(&a.new_run, a.cell)?;
+    let coins_text = fs::read_to_string(a.list.join("coins.tsv")).context("read coins.tsv")?;
+    let mut ids: HashMap<String, u32> = HashMap::new();
+    let mut listed: HashMap<u32, i64> = HashMap::new();
+    for f in table(&coins_text, &["coin", "sym", "listing_first_ms"])? {
+        if let [c, sym, t] = f.as_slice() {
+            ids.insert((*sym).to_string(), c.parse()?);
+            listed.insert(c.parse()?, t.parse()?);
+        }
+    }
+    let old = read_lots(&a.old_run, a.cell, &ids, &a.exclude)?;
+    let new = read_lots(&a.new_run, a.cell, &ids, &a.exclude)?;
     let c = compare(&old, &new, &|coin, t| wins.at(coin, t, &sel));
 
     let mut s = String::new();
@@ -389,7 +414,8 @@ pub fn run(a: &GateArgs) -> Result<()> {
         c.unarmed.len(),
         c.outside.len()
     )?;
-    let sym = |coin: u32| wins.syms.get(&coin).cloned().unwrap_or_default();
+    let names: HashMap<u32, &str> = ids.iter().map(|(s, &c)| (c, s.as_str())).collect();
+    let sym = |coin: u32| names.get(&coin).copied().unwrap_or("?");
     for (name, list, from, other) in [
         ("differ", &c.differ, &old, &new),
         ("only old", &c.only_old, &old, &new),
@@ -438,16 +464,6 @@ pub fn run(a: &GateArgs) -> Result<()> {
             .into_iter()
             .map(|(c, d, v)| ((c, d), v))
             .collect();
-    let listed: HashMap<u32, i64> = {
-        let text = fs::read_to_string(a.list.join("coins.tsv")).context("read coins.tsv")?;
-        let mut m = HashMap::new();
-        for f in table(&text, &["coin", "listing_first_ms"])? {
-            if let [c, t] = f.as_slice() {
-                m.insert(c.parse()?, t.parse()?);
-            }
-        }
-        m
-    };
     let mut fresh: Vec<Key> = c.outside.clone();
     fresh.extend(&c.unarmed);
     fresh.sort_unstable();
