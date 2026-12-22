@@ -234,8 +234,8 @@ fn random_hour(n: usize) -> Vec<Row> {
         let size = if snap { 400 } else { 1 + rng.below(40) };
         for k in 0..size {
             let bid = if snap { k % 2 == 0 } else { rng.below(2) == 0 };
-            let away =
-                i64::try_from(rng.below(if rng.below(20) == 0 { 4000 } else { 300 })).unwrap();
+            let wide = if rng.below(20) == 0 { 4000 } else { 300 };
+            let away = i64::try_from(rng.below(wide)).unwrap();
             let tick = if bid {
                 100_000 - 1 - away
             } else {
@@ -417,6 +417,10 @@ fn reading_quantile_interval_drawdown() {
     let (t, _) = read::trades(&rows);
     let refs: Vec<&read::Trade> = t.iter().collect();
     assert_eq!(read::drawdown(&refs), 7.0);
+    // +1 %, -1.4 %, +0.2 % of 500 $
+    let w = read::wins(&refs);
+    assert!((w[0] - 200.0 / 3.0).abs() < 1e-9 && (w[1] - 0.6).abs() < 1e-12);
+    assert!((w[2] + 1.4).abs() < 1e-12 && (w[3] - 0.6 / 1.4).abs() < 1e-12);
     let (end, dd) = read::reinvest(&refs, |t| t.real);
     assert!((end - 500.0 * 1.01 * (1.0 - 0.014) * 1.002).abs() < 1e-9);
     assert!((dd - 0.014).abs() < 1e-12);

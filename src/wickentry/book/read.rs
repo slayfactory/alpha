@@ -81,6 +81,8 @@ pub struct Trade {
     pub lots: u32,
     pub model: f64,
     pub real: f64,
+    /// $ of the lots
+    pub notional: f64,
     /// the МПП of the lots in $, 0 when the file has none
     pub mfe_usd: f64,
     pub mfe_pct: f64,
@@ -174,6 +176,7 @@ fn trade_of(r: &Row, real: f64) -> Trade {
         lots: 1,
         model: r.model,
         real,
+        notional: r.notional,
         mfe_usd: if mfe_usd.is_finite() { mfe_usd } else { 0.0 },
         mfe_pct: r.mfe_bps / 100.0,
         mae_pct: r.mae_bps / 100.0,
@@ -201,6 +204,7 @@ pub fn trades(rows: &[Row]) -> (Vec<Trade>, Vec<Trade>) {
                 p.lots += 1;
                 p.model += one.model;
                 p.real += one.real;
+                p.notional += one.notional;
                 p.mfe_usd += one.mfe_usd;
                 p.mfe_pct = p.mfe_pct.max(one.mfe_pct);
                 p.mae_pct = p.mae_pct.min(one.mae_pct);
@@ -427,7 +431,21 @@ struct Ctx<'a> {
     control: Option<&'a [&'a Trade]>,
 }
 
-const CELLS_HEAD: &str = "cell\tset\tside\tpositions\toffered\tlots\tmodel_usd\tmodel_lo\tmodel_hi\treal_usd\treal_lo\treal_hi\tnet_pct\tdiff_usd\tdiff_lo\tdiff_hi\twin_pct\tmfe_mean_pct\tmae_mean_pct\tmae_w5_pct\tmae_w1_pct\tmfe_taken_pct\tworst_pos_usd\tworst_day_usd\tdd_usd_mean\tdd_usd_worst\tno_best3coins_usd\tno_best10_usd\tbook_lots_pct\tno_book_lots\tno_book_model_usd";
+const CELLS_HEAD: &str = "cell\tset\tside\tpositions\toffered\tlots\tmodel_usd\tmodel_lo\tmodel_hi\treal_usd\treal_lo\treal_hi\tnet_pct\tdiff_usd\tdiff_lo\tdiff_hi\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tmfe_mean_pct\tmae_mean_pct\tmae_w5_pct\tmae_w1_pct\tmfe_taken_pct\tworst_pos_usd\tworst_day_usd\tdd_usd_mean\tdd_usd_worst\tno_best3coins_usd\tno_best10_usd\tbook_lots_pct\tno_book_lots\tno_book_model_usd";
+
+/// `win share %, mean win %, mean loss %, mean win / mean loss` of the trades' real results, in % of their own money.
+pub fn wins(trades: &[&Trade]) -> [f64; 4] {
+    let pct: Vec<f64> = trades.iter().map(|t| t.real / t.notional * 100.0).collect();
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / float(v.len());
+    let win: Vec<f64> = pct.iter().copied().filter(|&v| v > 0.0).collect();
+    let loss: Vec<f64> = pct.iter().copied().filter(|&v| v < 0.0).collect();
+    [
+        float(win.len()) / float(pct.len()) * 100.0,
+        mean(&win),
+        mean(&loss),
+        mean(&win) / -mean(&loss),
+    ]
+}
 
 /// One row of `cells.tsv`; every $ a phase (the sum over the phases / their number).
 fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u32) -> String {
@@ -477,8 +495,9 @@ fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u
         by_phase.entry(&t.phase).or_default().push(t);
     }
     let dds: Vec<f64> = by_phase.values().map(|v| drawdown(v)).collect();
+    let [win, mean_win, mean_loss, ratio] = wins(t);
     format!(
-        "{cell}\t{set}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        "{cell}\t{set}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
         n / p,
         f64::from(offered) / p,
         f64::from(lots) / p,
@@ -489,7 +508,6 @@ fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u
         real.0,
         real.1,
         sum(&|t| t.real) / p / DEPOSIT * 100.0,
-        float(t.iter().filter(|t| t.real > 0.0).count()) / n * 100.0,
         mean(&mfe),
         mean(&mae),
         quantile(&mae, 50),
@@ -510,7 +528,7 @@ fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u
 
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 
-fn of<'a>(t: &'a [Trade], cell: u32, side: i8) -> Vec<&'a Trade> {
+fn of(t: &[Trade], cell: u32, side: i8) -> Vec<&Trade> {
     t.iter()
         .filter(|t| t.cell == cell && (side == 0 || t.sd == side))
         .collect()
@@ -528,7 +546,8 @@ pub fn tables(rows: &[Row], orders: Option<&[Order]>, args: &Args) -> Result<[St
     let list = block_list(&positions, args.block);
     let mut out = [
         format!("{CELLS_HEAD}\n"),
-        "cell\tset\tside\tmonth\tpositions\tmodel_usd\treal_usd\n".to_string(),
+        "cell\tset\tside\tmonth\tpositions\tmodel_usd\treal_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\n"
+            .to_string(),
         "cell\tphase\ttrades\tend_model_usd\tend_real_usd\tdd_real_pct\tend_real_no_best10_usd\n"
             .to_string(),
     ];
@@ -553,21 +572,19 @@ pub fn tables(rows: &[Row], orders: Option<&[Order]>, args: &Args) -> Result<[St
                     offered.get(&cell).copied().unwrap_or(0)
                 };
                 writeln!(cells_tsv, "{}", row(&ctx, cell, set, side, &mine, n))?;
-                let mut by: BTreeMap<String, (usize, f64, f64)> = BTreeMap::new();
+                let mut by: BTreeMap<String, Vec<&Trade>> = BTreeMap::new();
                 for t in &mine {
-                    let m = by.entry(t.month()).or_default();
-                    m.0 += 1;
-                    m.1 += t.model;
-                    m.2 += t.real;
+                    by.entry(t.month()).or_default().push(t);
                 }
                 let p = float(phases.len());
-                for (month, (n, model, real)) in by {
+                for (month, v) in by {
+                    let [win, mean_win, mean_loss, ratio] = wins(&v);
                     writeln!(
                         months,
-                        "{cell}\t{set}\t{side}\t{month}\t{}\t{}\t{}",
-                        float(n) / p,
-                        model / p,
-                        real / p
+                        "{cell}\t{set}\t{side}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}",
+                        float(v.len()) / p,
+                        v.iter().map(|t| t.model).sum::<f64>() / p,
+                        v.iter().map(|t| t.real).sum::<f64>() / p
                     )?;
                 }
             }
