@@ -298,7 +298,6 @@ fn one(
         t_blow: o.t_blow,
         t_send: o.t_send,
         ext: o.ext,
-        resent: o.resent,
     };
     let m = marks(w, sig).ok_or(Failed::Marks)?;
     if w.p.get(m.jr) != Some(&o.ref_p) {

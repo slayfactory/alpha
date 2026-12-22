@@ -77,7 +77,6 @@ fn tape(b: i64) -> (Tape, Signal) {
         t_blow: T,
         t_send: T + 200,
         ext: BASE + b * 70_000,
-        resent: false,
     };
     (x, sig)
 }
@@ -339,18 +338,18 @@ fn a_planted_difference_stands_between_the_halves() {
 }
 
 #[test]
-fn a_resent_order_ends_before_the_millisecond_of_the_send() {
+fn a_send_at_no_bounce_print_ends_before_its_millisecond() {
     let (x, sig) = tape(1);
-    let sig = Signal {
-        resent: true,
+    // a resend that leaves 250 ms after the blow: no print at that millisecond
+    let late = Signal {
+        t_send: T + 300,
         ..sig
     };
-    let m = marks(x.view(), sig).expect("marks");
-    assert_eq!(x.t[m.ks], T + 180);
-    let f = own(x.view(), sig, m, true);
-    // of the prints against the blow only the one at T + 150 is left
-    let second: f64 = (m.jr + 1..=m.ib).map(|k| x.v[k]).sum();
-    close(f[4], 90.0 / second);
+    let m = marks(x.view(), late).expect("marks");
+    assert!(m.no_bounce);
+    assert_eq!(x.t[m.ks], T + 200);
+    // the print of T + 300 is at the send: it is not read
+    assert!(x.t[m.ks + 1] == T + 300);
 }
 
 #[test]
