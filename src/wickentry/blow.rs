@@ -342,7 +342,10 @@ pub fn blow_fills(
                 With::Break => break_fill(t, p, tick, i, jr, cfg, ctx, o),
                 With::Now => take(t, p, cfg, ctx, ti.saturating_add(cfg.flight_ms), o),
             };
-            let seen = if o.t_order > 0 {
+            // `bx`: the robot reads it when it sends, on the bounce print
+            let seen = if cfg.bx > 0 && o.t_bounce > 0 {
+                t.partition_point(|&x| x <= o.t_bounce)
+            } else if o.t_order > 0 {
                 t.partition_point(|&x| x < o.t_order)
             } else {
                 t.partition_point(|&x| x <= o.t_gone)
