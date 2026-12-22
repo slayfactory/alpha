@@ -18,12 +18,13 @@ use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
 use super::stageclock;
+use crate::wickentry::blow::BLOW_RUNG;
 use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill, Ledger,
-    Params, ScanClass, Seg, WalkMemo,
+    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill,
+    Ledger, Params, ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
@@ -38,7 +39,7 @@ use crate::wickentry::run::{
     arm_of, coin_weight, default_root, natr_at, natr_band_mask, set_timeout_ms, timeout_ms, Arm,
     Base, Extras, TapeWin, LAT, RUNG_W, SHP, T0_MS, WARM,
 };
-use crate::wickentry::scan::{next_armed, Scan};
+use crate::wickentry::scan::{next_armed, sec_of, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use crate::wickwalk::tape::{last_day_for, CoinTape};
@@ -731,7 +732,9 @@ pub(super) fn run_cell_with(
     dr.rg_s += am.n_sel - am.n_act.min(am.n_sel);
     dr.sel_pr += am.n_sel_pr;
     dr.rg_pr += am.n_sel_pr - am.n_act_pr.min(am.n_sel_pr);
-    if am.n_act == 0 {
+    // the blow entry reads the coin choice alone: a window the rung filters leave empty still runs for it
+    let blow = cell.ex.blow;
+    if am.n_act == 0 && !blow.on() {
         if am.n_sel == 0 {
             dr.st5_sel += 1;
         } else {
@@ -765,7 +768,7 @@ pub(super) fn run_cell_with(
     dr.arm_s += sh.n_arm;
     dr.sh_pr += am.n_act_pr - sh.n_arm_pr.min(am.n_act_pr);
     dr.arm_pr += sh.n_arm_pr;
-    if sh.n_arm == 0 {
+    if sh.n_arm == 0 && !blow.on() {
         dr.st5_sh += 1;
         return 5;
     }
@@ -846,7 +849,9 @@ pub(super) fn run_cell_with(
     let mut segs: Vec<Seg> = Vec::new();
     let mut ents = ga.ents.borrow_mut();
     let ents = Some((&mut *ents, scan_class(cell, dfloor)));
-    if ov.is_some() {
+    if blow.on() && blow.alone {
+        out.clear();
+    } else if ov.is_some() {
         gen_counted_traced_memo(
             &sc,
             tw.i0,
@@ -862,8 +867,42 @@ pub(super) fn run_cell_with(
     } else {
         gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
     }
+    if blow.on() {
+        let sel = Selector {
+            n: topn,
+            k: arm.1,
+            w_ms: arm.0 * 60_000,
+        };
+        // the selector at the second of the print, as the rungs' arming reads it (without the range gate and the share gate: they filter rungs, not coins)
+        let armed = |t: i64| {
+            let us = sc.w0 + sec_of(t, LAT, sc.w0) * STEP;
+            sel.armed_at(us, &ctx.tk, &ctx.rank, T0_MS)
+        };
+        gen_blow(
+            &sc,
+            tw.i0,
+            tw.i1,
+            &prm,
+            &blow,
+            &armed,
+            led,
+            out,
+            Some(memo),
+            dr,
+        );
+    }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
+    if blow.on() && !blow.alone {
+        // the blow's lots are positions of their own: the netting of `np=1` runs over each set alone
+        out.sort_by_key(|f| (f.rung >= BLOW_RUNG, f.ie));
+        let k = out.partition_point(|f| f.rung < BLOW_RUNG);
+        let (ladder, blows) = out.split_at_mut(k);
+        net_one_position_mm(&tw.t, &tw.p, LAT, ladder, Some(&tw.mm));
+        net_one_position_mm(&tw.t, &tw.p, LAT, blows, Some(&tw.mm));
+        out.sort_by_key(|f| f.ie);
+    } else {
+        net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
+    }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
     }
