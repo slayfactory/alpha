@@ -75,7 +75,7 @@ After tie at 4 ms = arrival at 3 ms; engine tie = 4 ms; «1 ms later» = 5 ms (c
 | long | 410 [171..745] | 306 [84..630] | 372 [101..720] |
 | short | 250 [56..463] | 144 [−78..368] | 155 [−86..416] |
 | Oct / Nov / Dec to 18 | 435 / 125 / 100 | 308 / 56 / 86 | 345 / 90 / 92 |
-| best / worst move in the trade («мпп» / «мпу») | 3.41 % / 1.60 % | 3.13 % / 1.63 % | 3.12 % / 1.59 % |
+| best / worst move in the trade («мпп» / «мпу») | 3.41 % / 1.60 % | 3.11 % / 1.63 % | 3.12 % / 1.59 % |
 | without ten best, without two coins | 403, 345 | 197, 215 | 266, 258 |
 
 - The grids agree: 650 / 642 / 665 / 678 $; the page draws grid 0: 367 trades, 650 $, drawdown 39 $.
