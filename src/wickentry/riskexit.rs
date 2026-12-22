@@ -601,6 +601,8 @@ pub fn walk(
         .copied()
         .unwrap_or(since)
         .max(since);
+    // `sl`: the stop's order left and a break decided after it took the lot (`Shape::stop_sent`)
+    let mut stop_sent = 0i64;
     let end = loop {
         let bar_t = bar.map_or(i64::MAX, |b| b.t);
         let move_t = pending.map_or(i64::MAX, |m| m.0);
@@ -749,6 +751,7 @@ pub fn walk(
                         let minus = close.is_some_and(|c| sd * (c - lv.avg) < 0.0);
                         let how = if minus { HOW_RR_MIN } else { HOW_MACD };
                         first = Some(signal(m, how, b.t));
+                        stop_sent = if tk < b.t { tk } else { 0 };
                         break;
                     }
                     bar = bars.as_mut().and_then(|x| x.next(sc.t, sc.p));
@@ -837,6 +840,7 @@ pub fn walk(
         }
     }
     sh.t_sig = end.t_sig;
+    sh.stop_sent = stop_sent;
     sh.halves = halves;
     let lived = if since <= te {
         ie

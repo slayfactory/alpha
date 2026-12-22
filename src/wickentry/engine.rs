@@ -437,12 +437,15 @@ struct StopLot {
     w: f64,
 }
 
-/// When a lot's exit order was sent: the stop's trigger, the signal's decision, else (the end of the tape) its print.
+/// When a lot's exit order was sent: the stop's trigger, the signal's decision (the stop's trigger when its delayed order left before that, `sl`), else (the end of the tape) its print.
 fn order_sent(f: &Fill, t_trig: i64) -> i64 {
     if f.how == HOW_STOP || f.how == HOW_RR_MOVED {
         t_trig
     } else if f.shape.t_sig > 0 {
-        f.shape.t_sig
+        match f.shape.stop_sent {
+            0 => f.shape.t_sig,
+            sent => sent.min(f.shape.t_sig),
+        }
     } else {
         f.t_out
     }

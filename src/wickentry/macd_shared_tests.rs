@@ -91,6 +91,7 @@ fn shape_words(x: &Shape) -> [u64; 26] {
         touch: _,
         halves: _,
         ev: _,
+        stop_sent: _,
     } = *x;
     [
         u64::from(kind),

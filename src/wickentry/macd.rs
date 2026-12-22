@@ -955,6 +955,8 @@ pub struct Shape {
     pub halves: Option<super::riskexit::Halves>,
     /// `ck`: the lot's event bars; its columns `COLS_EVENT` are printed only in a pass with such a cell
     pub ev: EvState,
+    /// `sl` alone: the time the stop's order was sent when a signal decided later took the lot (0 = no such order); read by the engine's «is the order sent», never printed
+    pub stop_sent: i64,
 }
 
 impl Shape {
@@ -994,6 +996,7 @@ impl Shape {
             bars5: 0,
             calm: 0,
         },
+        stop_sent: 0,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
@@ -1787,6 +1790,10 @@ pub fn macd_exit_from(
         hs.new_low = f64::from(u8::from(worst(hand_kc, kx + 1) < worst(i0, hand_kc)));
     }
     shape.hs = hs;
+    // a signal that beats a delayed stop's fill after the stop's order left: that order was sent first
+    if let (Some((kt, _, _)), true) = (stop_k, hit.is_some()) {
+        shape.stop_sent = t.get(kt).copied().filter(|&v| v < t_ref).unwrap_or(0);
+    }
     if ev {
         shape.ev = memo
             .as_deref()
@@ -1908,6 +1915,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         touch: [0; TOUCHES],
         halves: None,
         ev: EvState::default(),
+        stop_sent: 0,
     }
 }
 
