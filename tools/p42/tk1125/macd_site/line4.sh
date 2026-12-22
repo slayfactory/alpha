@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 site :8090: the fourth book, the robot that waits for the end of the bounce's ms (README.md). Run from the PC; all work is on srv.
-# The trades are the stored wait run's cell 504 (br=w, post-only, no own cancel), grid 0; no engine run.
+# The trades are the stored wait run's cell 504 (br=w, post-only, no cancel at a new extreme, taken back at the end of the wave, bl=w), grid 0; no engine run.
 #   bash tools/p42/tk1125/macd_site/line4.sh lots    # the reader over the stored runs and their walk: the kept lots of the cell and the grid-0 row
 #   bash tools/p42/tk1125/macd_site/line4.sh export  # -> data/runs/wk-line4 (+ volumes.json) and the tick files data/book/ the page does not have yet
 #   bash tools/p42/tk1125/macd_site/line4.sh check   # the index against the reader's grid-0 row

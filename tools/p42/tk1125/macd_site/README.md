@@ -20,7 +20,7 @@ A switch in the header, for both sheets, kept in `localStorage` `macd-book2`; it
 
 | button | directory | engine cell | what |
 |---|---|---|---|
-| «4 мс» (default) | `wk-line4` | 504 `5pc-4-nwhole-engine-bx2` of the wait run (`/data/tk1125/line-wait/`) | blow of 5 % and more in 1 s, bounce 2 %, the end of that millisecond (`br=w`), one post-only limit at the extreme, no cancel of its own (a rejected send is sent again), 4 / 4 ms, stop a quarter of the blow, exit P MACD 12 / 104 / 42; one 500 $ deposit, grid 0 of 4, exit at the real book |
+| «4 мс» (default) | `wk-line4` | 504 `5pc-4-nwhole-engine-bx2` of the wait run (`/data/tk1125/line-wait/`) | blow of 5 % and more in 1 s, bounce 2 %, the end of that millisecond (`br=w`), one post-only limit at the extreme, no cancel at a new extreme, taken back at the end of the wave (`bl=w`, rule P on 6 / 52 / 21); a rejected send is sent again, 4 / 4 ms, stop a quarter of the blow, exit P MACD 12 / 104 / 42; one 500 $ deposit, grid 0 of 4, exit at the real book |
 | «Текущая» | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
 | «Новый импульс» | `wk-macd-n` | 4220 | the same exit for all, re-entry only on a new impulse |
 | «Плюс ведём» | `wk-macd-s` | 4224 | as 4220, but at the 6 / 52 / 21 break a position in plus is led on until the first weaker bar of the order-flow MACD 16 / 64 / 21 (any colour), or leaves earlier at the first bar close at or below zero; in minus it leaves at the break |

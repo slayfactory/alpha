@@ -87,7 +87,7 @@ RETUNE.update({
 # TK-1125 site, the fourth book (owner «выгрузи пока сделки на сайт и эквити»): the line at 4 ms. Its rows are the kept lots of `book flight --lots` (<retune-root>/lots.tsv: size, exit price and $ at the real book),
 # the engine's dump of the cell beside it (<retune-root>/dump) gives the order's life; `series` = False: the dump holds no MACD bars and no log of the rejected sends (the stored wait run), the page counts the MACD from the ticks. One lot = one row of the tab. `# Glue:` carries numbers over, decides none.
 RETUNE["w4"] = dict(MACD_SPEC, lots=True, series=False, cell=504, bar_ms=250, book="4 мс",
-                    what="вынос от 5 % за 1 с, отскок 2 %, конец той же миллисекунды, одна post-only лимитка на экстремуме без своего снятия, задержка 4 / 4 мс, стоп четверть выноса, выход по слому MACD 12 / 104 / 42, реальная цена")
+                    what="вынос от 5 % за 1 с, отскок 2 %, конец той же миллисекунды, одна post-only лимитка на экстремуме, на новом краю не снимается, снимается в конце волны (bl=w), задержка 4 / 4 мс, стоп четверть выноса, выход по слому MACD 12 / 104 / 42, реальная цена")
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
