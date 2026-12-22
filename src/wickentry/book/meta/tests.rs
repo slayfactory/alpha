@@ -77,6 +77,7 @@ fn tape(b: i64) -> (Tape, Signal) {
         t_blow: T,
         t_send: T + 200,
         ext: BASE + b * 70_000,
+        resent: false,
     };
     (x, sig)
 }
@@ -102,7 +103,10 @@ fn every_feature_is_its_brute_force_count() {
         let m = marks(w, sig).expect("marks");
         let jr = brute_at(&x, T - 1_000);
         let (ib, ke, ks) = (jr + 4, jr + 6, jr + 9);
-        assert_eq!((m.jr, m.ib, m.ke, m.ks, m.resend), (jr, ib, ke, ks, false));
+        assert_eq!(
+            (m.jr, m.ib, m.ke, m.ks, m.no_bounce),
+            (jr, ib, ke, ks, false)
+        );
         let f = own(w, sig, m, true);
         let price = |k: usize| x.p[k] as f64;
         let bf = b as f64;
@@ -332,4 +336,53 @@ fn a_planted_difference_stands_between_the_halves() {
         diff += (mean(&u, true) - mean(&u, false)) / 200.0;
     }
     assert!((diff - 5.0).abs() < 0.2, "{diff}");
+}
+
+#[test]
+fn a_resent_order_ends_before_the_millisecond_of_the_send() {
+    let (x, sig) = tape(1);
+    let sig = Signal {
+        resent: true,
+        ..sig
+    };
+    let m = marks(x.view(), sig).expect("marks");
+    assert_eq!(x.t[m.ks], T + 180);
+    let f = own(x.view(), sig, m, true);
+    // of the prints against the blow only the one at T + 150 is left
+    let second: f64 = (m.jr + 1..=m.ib).map(|k| x.v[k]).sum();
+    close(f[4], 90.0 / second);
+}
+
+#[test]
+fn the_extreme_may_be_printed_before_the_blow_print() {
+    let (mut x, sig) = tape(1);
+    // the print 500 ms before the blow print already stands at the extreme
+    let k = x.t.iter().position(|&t| t == T - 500).expect("the print");
+    x.p[k] = BASE + 80_000;
+    let sig = Signal {
+        ext: BASE + 80_000,
+        ..sig
+    };
+    let m = marks(x.view(), sig).expect("marks");
+    assert!(m.ke < m.ib && m.ks > m.ib);
+    assert!(own(x.view(), sig, m, true)[4].is_some());
+}
+
+#[test]
+fn the_overshoot_is_counted_in_shares_of_two_percent() {
+    use super::ahead::{overshoot, turns};
+    // our way is down from 1 000 000: it goes to 960 000 and turns back by 2 %
+    let p = [1_000_000, 990_000, 960_000, 970_000, 979_200, 900_000];
+    let (over, ended) = overshoot(&p, 1_000_000.0, -1.0);
+    assert!(ended && (over - 2.0).abs() < 1e-12);
+    let (over, ended) = overshoot(&p[..3], 1_000_000.0, -1.0);
+    assert!(!ended && (over - 2.0).abs() < 1e-12);
+    // a fall of 2 % from the high is a turn down at 0.98 of the high; 2 % back up from the low is a turn up
+    let p = [1_000_000, 1_010_000, 985_000, 975_000, 995_000];
+    let down = turns(&p, -1.0);
+    assert_eq!(down.len(), 1);
+    assert!(down[0].0 == 2 && (down[0].1 - 1_010_000.0 * 0.98).abs() < 1e-6);
+    let up = turns(&p, 1.0);
+    assert_eq!(up.len(), 1);
+    assert!(up[0].0 == 4 && (up[0].1 - 975_000.0 * 1.02).abs() < 1e-6);
 }

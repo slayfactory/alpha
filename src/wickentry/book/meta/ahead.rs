@@ -1,0 +1,176 @@
+//! `book meta ahead`: what looks past the send, no money read. The overshoot after our 2 % bounce (PS-1499, measured from the price 2 % off the extreme, PS-1501) beside random turns of 2 % of the same coins
+//! and days, and the label «a blow of the same coin and side at least 1.25 times larger within 60 s» (PS-1498).
+
+use super::features::{last_at, price, BOUNCE, DAY_MS, WIN_MS};
+use super::gate::{median, Row};
+use super::{read_table, LAST_DAY};
+use crate::wickentry::retune::natr::Rng;
+use crate::wickentry::tape::CoinTape;
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
+use anyhow::Result;
+use std::fmt::Write as _;
+use std::path::Path;
+
+const SEED: u64 = 7311;
+
+/// How far the price goes on in the direction `d` from `level` before it turns back by 2 % from its furthest, in shares of 2 %; `false` = the prints ran out before the turn.
+#[must_use]
+pub fn overshoot(p: &[i64], level: f64, d: f64) -> (f64, bool) {
+    let mut best = level;
+    let mut ended = false;
+    for &x in p {
+        let x = f64_from_i64(x);
+        if d * (x - best) > 0.0 {
+            best = x;
+        } else if d * (x / best - 1.0) <= -BOUNCE {
+            ended = true;
+            break;
+        }
+    }
+    (d * (best / level - 1.0) / BOUNCE, ended)
+}
+
+/// The turns of 2 % into the direction `d`: the print that confirms each and the level 2 % off the extreme before it.
+#[must_use]
+pub fn turns(p: &[i64], d: f64) -> Vec<(usize, f64)> {
+    let mut out = Vec::new();
+    let Some(&first) = p.first() else { return out };
+    let (mut hi, mut lo) = (f64_from_i64(first), f64_from_i64(first));
+    // +1 the price is in a rise, -1 in a fall, 0 no turn yet
+    let mut way = 0i8;
+    for (k, &x) in p.iter().enumerate() {
+        let x = f64_from_i64(x);
+        hi = hi.max(x);
+        lo = lo.min(x);
+        if way >= 0 && x <= hi * (1.0 - BOUNCE) {
+            if d < 0.0 {
+                out.push((k, hi * (1.0 - BOUNCE)));
+            }
+            (way, lo) = (-1, x);
+        } else if way <= 0 && x >= lo * (1.0 + BOUNCE) {
+            if d > 0.0 {
+                out.push((k, lo * (1.0 + BOUNCE)));
+            }
+            (way, hi) = (1, x);
+        }
+    }
+    out
+}
+
+/// Whether a 1-s move with the blow at least 1.25 times `size` % is printed within 60 s after the blow.
+fn larger(t: &[i64], p: &[i64], t_blow: i64, b: f64, size: f64) -> bool {
+    let from = t.partition_point(|&x| x <= t_blow);
+    (from..t.len())
+        .take_while(|&k| t.get(k).is_some_and(|&x| x <= t_blow + 60_000))
+        .any(|k| {
+            let q = t.get(k).and_then(|&x| last_at(t, x - WIN_MS));
+            q.is_some_and(|q| b * (price(p, k) / price(p, q) - 1.0) * 100.0 >= 1.25 * size)
+        })
+}
+
+/// The overshoot of one event and of its random turn: `(shares of 2 %, the turn was seen)`.
+struct Over {
+    event: (f64, bool),
+    random: Option<(f64, bool)>,
+}
+
+pub fn run(features: &Path, root: &Path, out: &Path) -> Result<()> {
+    let rows = read_table(features)?;
+    let mut table = String::from("coin\tsd\tt_blow_ms\tlarger_60s\n");
+    let mut over = Vec::with_capacity(rows.len());
+    let mut tape: Option<(String, CoinTape)> = None;
+    for (k, r) in rows.iter().enumerate() {
+        if tape.as_ref().is_none_or(|x| x.0 != r.coin) {
+            tape = Some((
+                r.coin.clone(),
+                CoinTape::with_last_day(root, &r.coin, LAST_DAY),
+            ));
+        }
+        let Some((_, coin)) = tape.as_mut() else {
+            continue;
+        };
+        let day = r.t_send.div_euclid(DAY_MS);
+        let s = coin.slice(day * DAY_MS - 3_600_000, (day + 3) * DAY_MS, r.t_send);
+        let size = r.f[0].unwrap_or(f64::NAN);
+        // our way is against the blow: the side of our order
+        let d = f64::from(r.sd);
+        let _ = writeln!(
+            table,
+            "{}\t{}\t{}\t{}",
+            r.coin,
+            r.sd,
+            r.t_blow,
+            u8::from(larger(&s.t, &s.pe8, r.t_blow, -d, size))
+        );
+        let from = s.t.partition_point(|&x| x < r.t_send);
+        // the level: 2 % off the extreme the order was sent at
+        let ext = f64_from_i64(r.ext);
+        let event = overshoot(
+            s.pe8.get(from..).unwrap_or(&[]),
+            ext * (1.0 + d * BOUNCE),
+            d,
+        );
+        let lo = s.t.partition_point(|&x| x < day * DAY_MS);
+        let hi = s.t.partition_point(|&x| x < (day + 1) * DAY_MS);
+        let all = turns(s.pe8.get(lo..hi).unwrap_or(&[]), d);
+        let mut rng = Rng(SEED ^ (f64_from_usize(k).to_bits()));
+        let random = (!all.is_empty())
+            .then(|| all.get(rng.below(all.len())))
+            .flatten()
+            .map(|&(at, level)| overshoot(s.pe8.get(lo + at..).unwrap_or(&[]), level, d));
+        over.push(Over { event, random });
+    }
+    std::fs::create_dir_all(out)?;
+    std::fs::write(out.join("ahead.tsv"), table)?;
+    let summary = summary(&rows, &over);
+    print!("{summary}");
+    std::fs::write(out.join("meta-overshoot.tsv"), summary)?;
+    Ok(())
+}
+
+fn summary(rows: &[Row], over: &[Over]) -> String {
+    let mut out = format!(
+        "side\tcut\twhich\tn\tmean\tmedian\tshare_over_1\tshare_over_2\tnot_turned\nboth\tpure_random_walk\ttheory\t-\t1.00\t0.69\t0.37\t0.14\t-\nseed\t{SEED}\n"
+    );
+    let cuts: [(&str, fn(&Row) -> bool); 7] = [
+        ("all", |_| true),
+        ("size_4-5", |r| r.bin() == 0),
+        ("size_5-7", |r| r.bin() == 1),
+        ("size_7+", |r| r.bin() == 2),
+        ("2026-10", |r| r.month() == 0),
+        ("2026-11", |r| r.month() == 1),
+        ("2026-12", |r| r.month() == 2),
+    ];
+    for (sd, side) in [(-1i8, "rise"), (1, "fall")] {
+        for (cut, keep) in &cuts {
+            for which in ["event", "random_turn"] {
+                let v: Vec<(f64, bool)> = rows
+                    .iter()
+                    .zip(over)
+                    .filter(|(r, _)| r.sd == sd && keep(r))
+                    .filter_map(|(_, o)| {
+                        if which == "event" {
+                            Some(o.event)
+                        } else {
+                            o.random
+                        }
+                    })
+                    .collect();
+                let n = f64_from_usize(v.len().max(1));
+                let share = |x: f64| f64_from_usize(v.iter().filter(|o| o.0 > x).count()) / n;
+                let mut values: Vec<f64> = v.iter().map(|o| o.0).collect();
+                let _ = writeln!(
+                    out,
+                    "{side}\t{cut}\t{which}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{}",
+                    v.len(),
+                    values.iter().sum::<f64>() / n,
+                    median(&mut values),
+                    share(1.0),
+                    share(2.0),
+                    v.iter().filter(|o| !o.1).count()
+                );
+            }
+        }
+    }
+    out
+}

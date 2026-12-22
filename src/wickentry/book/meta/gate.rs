@@ -19,6 +19,11 @@ pub struct Row {
     /// the engine's `max1s_pct` of the order
     pub max1s: f64,
     pub resend: bool,
+    /// ms from the print of the extreme to the send
+    pub ms_ext: i64,
+    pub no_bounce: bool,
+    /// the extreme the order was sent at, 1e-8
+    pub ext: i64,
     /// the grids disagree on the order's times or extreme
     pub differs: bool,
 }
@@ -150,6 +155,12 @@ fn counts(rows: &[Row], stored: &[Stored]) -> String {
     }
     put("flag", "resend", &|r| r.resend);
     put("flag", "grids_differ", &|r| r.differs);
+    put("flag", "no_bounce_print", &|r| r.no_bounce);
+    put("ms_extreme_to_send", "0", &|r| r.ms_ext == 0);
+    put("ms_extreme_to_send", "1-4", &|r| {
+        (1..=4).contains(&r.ms_ext)
+    });
+    put("ms_extreme_to_send", "5+", &|r| r.ms_ext > 4);
     let coins: BTreeMap<&str, usize> = rows.iter().fold(BTreeMap::new(), |mut m, r| {
         *m.entry(r.coin.as_str()).or_insert(0) += 1;
         m
@@ -244,4 +255,69 @@ fn feature1(rows: &[Row]) -> String {
     let mut sends: Vec<f64> = sends.collect();
     let _ = writeln!(out, "median_ms_blow_to_send\t{}", median(&mut sends));
     out
+}
+
+/// The values of the second reader's table (the critic's `mfeat.tsv`) against these rows: matched events and, a feature at a time, the differences.
+pub fn compare(rows: &[Row], path: &std::path::Path) -> anyhow::Result<String> {
+    use crate::wickentry::book::tsv;
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(
+        &head,
+        [
+            "coin", "sd", "t_blow", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10",
+            "f11",
+        ],
+    )?;
+    let mut theirs: BTreeMap<(String, i8, i64), [f64; 11]> = BTreeMap::new();
+    for line in lines {
+        let line = line?;
+        let c = tsv::fields(&line, &at)?;
+        let mut f = [f64::NAN; 11];
+        for (slot, s) in f.iter_mut().zip(c.iter().skip(3)) {
+            *slot = s.parse().unwrap_or(f64::NAN);
+        }
+        let t: i64 = tsv::parse(c[2])?;
+        theirs.insert(
+            (c[0].to_string(), tsv::parse(c[1])?, t.div_euclid(1_000)),
+            f,
+        );
+    }
+    let pairs: Vec<(&Row, &[f64; 11])> = rows
+        .iter()
+        .filter_map(|r| {
+            let key = (r.coin.clone(), r.sd, r.t_blow.div_euclid(1_000));
+            Some((r, theirs.get(&key)?))
+        })
+        .collect();
+    let mut out = format!(
+        "events\tmine {}\ttheirs {}\tmatched {}\nfeature\tboth\tdiffer\tdiffer_not_resent\tonly_mine\tonly_theirs\n",
+        rows.len(),
+        theirs.len(),
+        pairs.len()
+    );
+    for k in 0..11 {
+        let (mut both, mut differ, mut plain, mut mine, mut other) = (0, 0, 0, 0, 0);
+        for (r, f) in &pairs {
+            let b = f.get(k).copied().unwrap_or(f64::NAN);
+            match (r.f.get(k).copied().flatten(), b.is_finite()) {
+                (Some(a), true) => {
+                    both += 1;
+                    // theirs is written with six decimals
+                    if (a - b).abs() > 2e-6 + 1e-9 * a.abs() {
+                        differ += 1;
+                        plain += usize::from(!r.resend);
+                    }
+                }
+                (Some(_), false) => mine += 1,
+                (None, true) => other += 1,
+                (None, false) => {}
+            }
+        }
+        let _ = writeln!(
+            out,
+            "f{}\t{both}\t{differ}\t{plain}\t{mine}\t{other}",
+            k + 1
+        );
+    }
+    Ok(out)
 }

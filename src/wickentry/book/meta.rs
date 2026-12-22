@@ -4,6 +4,7 @@
 //! `features` reads the fills and the orders of a run and the tick store and writes the feature table and the gate tables; no result column is read.
 //! `model` joins the real prices of `book walk`, prints the planted check and then reads the model.
 
+mod ahead;
 mod features;
 mod gate;
 mod model;
@@ -48,6 +49,20 @@ pub enum MetaCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 3)]
         threads: usize,
+        /// a second reader's table to count the differences against
+        #[arg(long)]
+        compare: Option<PathBuf>,
+    },
+    /// what looks past the send, without money: the overshoot after the bounce beside random turns, a larger blow within 60 s
+    Ahead {
+        /// `features.tsv` of `book meta features`
+        #[arg(long)]
+        features: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        root: PathBuf,
+        /// a directory: `ahead.tsv`, `meta-overshoot.tsv`
+        #[arg(long)]
+        out: PathBuf,
     },
     /// join the money, print the planted check, then the reading
     Model {
@@ -57,6 +72,14 @@ pub enum MetaCmd {
         /// `book walk` of the same fills
         #[arg(long)]
         walk: PathBuf,
+        /// `ahead.tsv` of `book meta ahead`
+        #[arg(long)]
+        ahead: PathBuf,
+        /// run directories of the rule the site uses today (cell `--site-cell` with its coin list)
+        #[arg(long = "site", num_args = 1.., required = true)]
+        site: Vec<PathBuf>,
+        #[arg(long, default_value_t = 401)]
+        site_cell: u32,
         #[arg(long, default_value_t = 421)]
         cell: u32,
         #[arg(long)]
@@ -73,13 +96,41 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
             root,
             out,
             threads,
-        } => run_features(&runs, cell, &blows, &root, &out, threads),
+            compare,
+        } => run_features(&runs, cell, &blows, &root, &out, threads).and_then(|rows| {
+            if let Some(path) = compare {
+                std::fs::write(out.join("gate-compare.tsv"), gate::compare(&rows, &path)?)?;
+            }
+            Ok(())
+        }),
+        MetaCmd::Ahead {
+            features,
+            root,
+            out,
+        } => ahead::run(&features, &root, &out),
         MetaCmd::Model {
             features,
             walk,
+            ahead,
+            site,
+            site_cell,
             cell,
             out,
-        } => reading::run(&features, &walk, cell, &out),
+        } => {
+            let mut listed = std::collections::BTreeSet::new();
+            for run in &site {
+                for o in orders(run, site_cell)? {
+                    listed.insert((o.coin, o.sd, o.t_blow.div_euclid(1_000)));
+                }
+            }
+            let paths = reading::Paths {
+                features,
+                walk,
+                ahead,
+                out,
+            };
+            reading::run(&paths, cell, &listed)
+        }
     }
 }
 
@@ -94,6 +145,7 @@ struct Order {
     ext: i64,
     ref_p: i64,
     max1s: f64,
+    resent: bool,
 }
 
 fn e8(s: &str) -> Result<i64> {
@@ -132,12 +184,14 @@ fn orders(run: &Path, cell: u32) -> Result<Vec<Order>> {
             "ref_price",
             "extreme",
             "max1s_pct",
+            "rejected",
         ],
     )?;
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [c, coin, sd, blow, send, gone, why, ref_p, ext, max1s] = tsv::fields(&line, &at)?;
+        let [c, coin, sd, blow, send, gone, why, ref_p, ext, max1s, rejected] =
+            tsv::fields(&line, &at)?;
         if c != want || why != "filled" || coin == LEFT_OUT {
             continue;
         }
@@ -156,6 +210,7 @@ fn orders(run: &Path, cell: u32) -> Result<Vec<Order>> {
             ext: e8(ext)?,
             ref_p: e8(ref_p)?,
             max1s: tsv::parse(max1s)?,
+            resent: tsv::parse::<u32>(rejected)? > 0,
         });
     }
     if !fills.is_empty() {
@@ -221,7 +276,7 @@ fn one(
     root: &Path,
     o: &Order,
     all: &[Stored],
-) -> Result<([Option<f64>; 11], bool), Failed> {
+) -> Result<([Option<f64>; 11], i64, bool), Failed> {
     // 25 h before the blow up to the send: nothing later is loaded past the millisecond of the send
     let (slice, v, maker) =
         tape.slice_usd_bm(o.t_blow - DAY_MS - 3_600_000, o.t_send + 1, o.t_blow);
@@ -236,6 +291,7 @@ fn one(
         t_blow: o.t_blow,
         t_send: o.t_send,
         ext: o.ext,
+        resent: o.resent,
     };
     let m = marks(w, sig).ok_or(Failed::Marks)?;
     if w.p.get(m.jr) != Some(&o.ref_p) {
@@ -255,7 +311,8 @@ fn one(
         b.ok.then(|| btc_10s(&b.t, &b.pe8, o.sd, o.t_send))
             .flatten();
     f[9] = Some(company(all, &o.coin, o.sd, o.t_send));
-    Ok((f, m.resend))
+    let ms_ext = w.t.get(m.ke).map_or(0, |&t| (o.t_send - t).max(0));
+    Ok((f, ms_ext, m.no_bounce))
 }
 
 fn run_features(
@@ -265,7 +322,7 @@ fn run_features(
     root: &Path,
     out: &Path,
     threads: usize,
-) -> Result<()> {
+) -> Result<Vec<Row>> {
     let mut all = Vec::new();
     for run in runs {
         all.extend(orders(run, cell)?);
@@ -297,7 +354,7 @@ fn run_features(
                             continue;
                         };
                         match one(&mut tape, &mut btc, root, o, &stored) {
-                            Ok((f, resend)) => rows.push((
+                            Ok((f, ms_ext, no_bounce)) => rows.push((
                                 k,
                                 Row {
                                     coin: o.coin.clone(),
@@ -307,7 +364,10 @@ fn run_features(
                                     fills: fills.clone(),
                                     f,
                                     max1s: o.max1s,
-                                    resend,
+                                    resend: o.resent,
+                                    ms_ext,
+                                    no_bounce,
+                                    ext: o.ext,
                                     differs: *differs,
                                 },
                             )),
@@ -342,11 +402,11 @@ fn run_features(
         failed[0].load(Ordering::Relaxed),
         failed[1].load(Ordering::Relaxed)
     );
-    Ok(())
+    Ok(rows)
 }
 
 /// The columns of `features.tsv`.
-const HEAD: &str = "coin\tsd\tt_blow_ms\tt_send_ms\tfills\tf1\tf2\tf3\tf4\tf5\tf6\tf7\tf8\tf9\tf10\tf11\tmax1s_pct\tresend\tgrids_differ";
+const HEAD: &str = "coin\tsd\tt_blow_ms\tt_send_ms\tfills\tf1\tf2\tf3\tf4\tf5\tf6\tf7\tf8\tf9\tf10\tf11\tmax1s_pct\tresend\tgrids_differ\tms_ext_send\tno_bounce\text_e8";
 
 fn table(rows: &[Row]) -> String {
     let mut out = format!("{HEAD}\n");
@@ -371,10 +431,13 @@ fn table(rows: &[Row]) -> String {
         }
         let _ = writeln!(
             out,
-            "\t{}\t{}\t{}",
+            "\t{}\t{}\t{}\t{}\t{}\t{}",
             r.max1s,
             u8::from(r.resend),
-            u8::from(r.differs)
+            u8::from(r.differs),
+            r.ms_ext,
+            u8::from(r.no_bounce),
+            r.ext
         );
     }
     out
@@ -386,7 +449,7 @@ fn read_table(path: &Path) -> Result<Vec<Row>> {
     if head.join("\t") != HEAD {
         bail!("{} is not a feature table", path.display());
     }
-    let at: [usize; 19] = std::array::from_fn(|k| k);
+    let at: [usize; 22] = std::array::from_fn(|k| k);
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
@@ -414,6 +477,9 @@ fn read_table(path: &Path) -> Result<Vec<Row>> {
             max1s: tsv::parse(c[16])?,
             resend: c[17] == "1",
             differs: c[18] == "1",
+            ms_ext: tsv::parse(c[19])?,
+            no_bounce: c[20] == "1",
+            ext: tsv::parse(c[21])?,
         });
     }
     Ok(out)

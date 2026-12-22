@@ -25,6 +25,8 @@ pub struct Signal {
     pub t_blow: i64,
     pub t_send: i64,
     pub ext: i64,
+    /// sent again after a rejection: the features end strictly before the millisecond of the send (PS-1501)
+    pub resent: bool,
 }
 
 /// The prints that carry the features: the reference, the blow, the extreme and the send.
@@ -34,8 +36,8 @@ pub struct Marks {
     pub ib: usize,
     pub ke: usize,
     pub ks: usize,
-    /// the send is not at a bounce print (a resend after a rejection)
-    pub resend: bool,
+    /// the send is not at a bounce print
+    pub no_bounce: bool,
 }
 
 pub(super) fn price(p: &[i64], k: usize) -> f64 {
@@ -63,14 +65,17 @@ pub fn marks(w: View, s: Signal) -> Option<Marks> {
     let bounce = (ke + 1..w.t.len())
         .skip_while(|&k| w.t.get(k).is_some_and(|&t| t < s.t_send))
         .take_while(|&k| w.t.get(k) == Some(&s.t_send))
-        .find(|&k| sd * (price(w.p, k) / ext - 1.0) >= BOUNCE);
-    let ks = bounce.or_else(|| last_at(w.t, s.t_send))?;
-    (ks >= ke && ke >= ib).then_some(Marks {
+        .find(|&k| sd * (price(w.p, k) / ext - 1.0) >= BOUNCE)
+        .filter(|_| !s.resent);
+    let end = if s.resent { s.t_send - 1 } else { s.t_send };
+    let ks = bounce.or_else(|| last_at(w.t, end))?;
+    // the extreme may be printed before the blow print: the engine follows it from the reference on
+    Some(Marks {
         jr,
         ib,
         ke,
         ks,
-        resend: bounce.is_none(),
+        no_bounce: bounce.is_none(),
     })
 }
 

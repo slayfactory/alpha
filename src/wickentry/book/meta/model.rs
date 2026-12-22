@@ -96,12 +96,24 @@ fn solve(l: &[f64], n: usize, b: &[f64]) -> Vec<f64> {
 impl Design {
     #[must_use]
     pub fn new(items: &[Item]) -> Design {
+        Design::folds(items, &[(&[1, 2], 0), (&[0, 2], 1), (&[0, 1], 2)])
+    }
+
+    /// Only months already gone teach: November by October, December by October and November.
+    #[must_use]
+    pub fn honest(items: &[Item]) -> Design {
+        Design::folds(items, &[(&[0], 1), (&[0, 1], 2)])
+    }
+
+    /// One fold a `(months that teach, month that is read)`.
+    fn folds(items: &[Item], months: &[(&[usize], usize)]) -> Design {
         let n = items.first().map_or(0, |x| x.f.len());
         let mut imputed = 0;
-        let folds = (0..3)
-            .map(|month| {
+        let folds = months
+            .iter()
+            .map(|&(teach, month)| {
                 let train: Vec<usize> = (0..items.len())
-                    .filter(|&k| items.get(k).is_some_and(|x| x.month != month))
+                    .filter(|&k| items.get(k).is_some_and(|x| teach.contains(&x.month)))
                     .collect();
                 let test: Vec<usize> = (0..items.len())
                     .filter(|&k| items.get(k).is_some_and(|x| x.month == month))
