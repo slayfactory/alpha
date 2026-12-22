@@ -121,3 +121,71 @@ If the key is not wanted now: only ONE main cell, `be4-n-s1-r12`, and `x1` goes 
 4. **Late is cheaper?** If `bf=300` beats `bf=50`, the next trigger is a limit order into the first return to the broken extreme, a maker's entry that saves most of the 0.10 – 0.18 R.
 
 Not checked: grids 0, 250, 750; the code of `pa` and `bt` (their verifier's work); CI of 156e974b0; the order of touches inside a trade; the noise of the new exit.
+
+# Addition: re-check of the difference (22.12.2026)
+
+Judged: the protocol @ 0e6d2a45a (`t3/tk1125-distance-reading`), `bg:N` = its line N. The nine texts are in. **Verdict: FIX, 5 short texts. With them in and `bg:32` filled (names, count, md5, code landed), it may be registered without another round.**
+
+Correction of my item 9: the cell files on srv have since been rewritten (196 rows with `pa=1`); they are still not the 222 of this version.
+
+## A. MAIN 3 has the fault MAIN 1 had
+
+`o1` waits for a bounce of 2 % but carries no age. The engine counts prints of one sweep as a bounce: at 1 % it sends 1 265 orders a grid, while my stored table, where 50 ms must pass, has 580. The 227 trades and the shares 71 % / 52 % in `bg:20` come from that stored table, so without an age the cell is not the thing they describe. In the code being written the age (`bk`) works together with `bo` (read, not run).
+
+## B. One side of MAIN 1 or MAIN 3 cannot be seen
+
+The labels are given by side. One side of MAIN 3 has about 113 trades: 2.8 SE ≈ 0.63 R (model). The best its stored counts allow is 0.49 R at the model price and 0.35 R after the book (52 % at 1 to 2, the stop never first). So by side the answer «not visible» is nearly fixed before the run. Both sides together: 0.45 R, just inside. The sides stay apart in every table, as he asked; the sum decides only whether the book is walked.
+
+## C. Is `pa=1` the right exit?
+
+**Keep `r12` as the main one; not `r6`, not three weaker bars; `e12` beside it as a pair on the same entries.** Arithmetic of the histogram on the engine's 250 ms bars, a clean blow of 4 % in one bar and then a steady move (no market data):
+
+| after the blow the price goes | `r6` leaves after | `r12` leaves after | made by then, `r6` / `r12` |
+|---|---|---|---|
+| nowhere | 1.0 s | 2.25 s | 0 / 0 |
+| +0.4 % a second | 1.25 s | 2.75 s | 0.5 / 1.1 % |
+| +0.8 % a second | 1.5 s | 3.75 s | 1.2 / 3.0 % |
+| +2 % a second | 2.25 s | 7.5 s | 4.5 / 15 % |
+
+- **It measures slowing down, not the end of the move:** a steady ride is left too. With `r6` a ride under about 0.7 % a second cannot reach 1 R, so it does cut the wins the thesis lives on. `r12` reaches 3 R from about 0.8 % a second. Real bars are ragged, so both leave earlier than in the table.
+- **Three weaker bars in a row** leave two bars, 0.5 s, later than one: not another exit.
+- **`e12`** stays for the next wave: half of its MACD exits come after 4.8 s (`n`) and 6.0 s (`x1`), a quarter after 15 s. It keeps the long rides and also gives them back. Which effect is larger is not counted.
+- **How long a big move takes** (stored entry against, 366 a grid): 28 % of the blows went 3 % or more beyond the extreme before the other side's 6/52/21 exit (median hold of those 6.4 s), 32 % before the 12/104/42 exit (11.1 s). These holds are upper bounds of the time to 3 %, so whether 2 – 4 s is too short is open. That is what the pair measures.
+- **The stop is less touched by this choice than it seems:** 46 – 51 % of the gate lots are already stopped by 2.0 – 2.25 s; 19 % are stopped later and would mostly leave by `r12` first.
+
+## FIX: exact texts
+
+1. `bg:16` →
+> | **MAIN 3** | `be4-o1-s1-r12` (bounce 2 %, the order 1 % BEYOND the extreme, at least 250 ms after the print of the extreme) | does the move go on where the entry against is proved wrong |
+
+and in `bg:20`, after «The forms without the age stay in the map» →
+> `o1` and `o2` carry the same 250 ms as `a1` and `a2`: the counts of MAIN 3 come from a table where at least 50 ms had to pass.
+
+In `bg:31`: «`x` / `a` entries» → «`x` / `a` / `o` entries»; and add →
+> For `o` also the number of trades beside the 227 of the stored table; fewer than 150 a grid → MAIN 3 is printed, but its label is not read.
+
+2. `bg:35`, after «its book is not walked» →
+> For MAIN 1 and MAIN 3 one side is too small to be seen (2.8 SE about 0.65 R), so there the book is walked for both sides when the band of their SUM is above 0. The sides are printed apart; a side is named only by its own band, and a sum that stands on one side says so in its first sentence.
+
+3. `bg:37`, a label before the others →
+> 0. (step 1) upper end of the band below +0.2 R → «refuted for this cell»; across 0 with the upper end above it → «not visible at the model price».
+
+4. `bg:10`, at the end →
+> Bars are 250 ms. After a blow that stops, `r12` leaves in about 2.25 s and `r6` in 1.0 s; at +0.8 % a second in 3.75 s and 1.5 s (arithmetic). `pa=1` leaves when the move slows, not when it ends.
+
+and in `bg:45`, first →
+> for each main cell the pair `r12` against `e12` on the same entries: the difference in R with its band, and of the lots that were 3 R or more in plus at their best print within the `e12` hold, how many end under 1 R by each exit. «Not seen» is not said while the pair stands above 0 for `e12`; then the exit is the next question, not the trigger.
+
+5. `bg:59`, two rows after it →
+> | 250 ms from the extreme to the break (`a`, `o`) | ours | 1 058 of 1 265 (`bb=1`), the rest stay in the map as `x` |
+> | the order dies after 1 s | ours | 28 of 1 635 (`n`), 2 of 1 265 (`x1`) |
+
+## Record lines of the addition
+
+- Scope vs owner words: «искать взлом рынка в другом месте, либо в этом со стопом» - MAIN 3 is the nearest to «в другом месте» on the same blows. «лонги надо отделить от шортов»: kept in every table, item 2 uses the sum only to open the book.
+- Speed first: no engine run; three short scripts, counts, times and arithmetic. The pair needs no cell more: `e12` is already in the map for all three forms.
+- Drop basis: 7 conditions, 0 checked as detectors, 1 only label.
+- False positive: MAIN 3 without the age fills on one sweep and is read as «the move goes on»; a sum that stands on one side.
+- False negative: one side of 113 trades at 0.63 R; `r12` leaves a steady ride under 0.4 % a second at about 1 R.
+
+Not checked: the code of `bk` and `bo` beyond reading; the count of `o1` in the engine; the order of touches; the real raggedness of the bars.
