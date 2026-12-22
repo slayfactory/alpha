@@ -13,7 +13,7 @@ From `fills.tsv` and `blow-orders.tsv` of grids 0 and 500 by the protocol, witho
 
 | table | rows | off |
 |---|---|---|
-| `cells.tsv`: trades, $, R a trade, wins, win / loss, 3 R, ten best, best coins, МПП, МПУ, exits, drawdown, fixed 500 $, loss run, neighbours | 666 | 0 |
+| `cells.tsv`: trades, $, R a trade, wins, win / loss, 3 R, ten best, best coins, `МПП`, `МПУ`, exits, drawdown, fixed 500 $, loss run, neighbours | 666 | 0 |
 | band, 2.8 SE (own 20 000 draws, same 27 blocks; 7 cells x 2 sides) | 14 | ends within 0.11 SE, 2.8 SE ratio 0.98 - 1.01 |
 | `months.tsv` | 1 998 | 0 |
 | ten worst and ten best | 180 | 0 |

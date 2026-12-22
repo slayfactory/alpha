@@ -23,7 +23,7 @@ From `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` of the four grids and `walk.t
 | `map.tsv`: trades, $, R, wins, worst, difference to the centre, refused, stops, neighbours | 576 | 0 |
 
 - Gates: 123 758 lots, 0 without an order, 0 `q` lots without a stop, 1 783 refused, known books 95.6 - 99.3 % a cell, 12 sides under 40 trades a grid. All as in the note.
-- Gate (a), done by `awk` in the note, repeated: `q-be4-w1000` = row 39 and `a-be4-w1000` = row 6 of the pause run, 397 fills a grid, equal in coin, side, times, prices, $, МПП / МПУ and exit kind on all four grids.
+- Gate (a), done by `awk` in the note, repeated: `q-be4-w1000` = row 39 and `a-be4-w1000` = row 6 of the pause run, 397 fills a grid, equal in coin, side, times, prices, $, `МПП` / `МПУ` and exit kind on all four grids.
 - 2 425 lots leave with `how` 36, a kind the note does not name: `macd_minus`, the MACD exit while in minus, only in `q` cells. The reader counts them right; `exit_stop` is the stop alone.
 
 ## 3. Dedup and the order of input
