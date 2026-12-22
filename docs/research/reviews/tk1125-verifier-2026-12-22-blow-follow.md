@@ -59,3 +59,51 @@ Scope vs owner words: «в общем мой адвайс такой - иска�
 Speed first: no engine run by me; stored tables and 1 443 short reads of the stored book, 7 s. The cells are about a minute or two a grid.
 
 RETURN t3/tk1125-blow-follow 85586bfd81388bc1f2dd41823cb95b909ef65730: conflict with master in run.rs; the taker entry has no time limit
+
+---
+
+# Re-check: `9325d7e3d0226bd9a7ee726e042712fa1018bb4f` (22.12.2026)
+
+12 files, +1 173 −41 against master (c4d28d2b8). **Verdict: LAND. The three points of the RETURN are closed; every order, MACD exit and first touch of the gate cells was counted again on the raw tape. One sentence of the card is wrong for 1 % of the touch values (remark 1).**
+
+## 1. The points of the RETURN
+1. Merge: no conflict with master, and none with `t3/tk1125-rr-read`.
+2. Life of the taker order: `bt`, 1 000 ms by default, else `no print`. In the gate cells no fill is later.
+3. The two paragraphs (real book, rule P) stand in the card.
+
+## 2. The merges
+The branch's own delta before the merges (eb562fe09) set against today's delta to master, line by line: nothing lost, nothing of master deleted. New by the merges only: the grant call in its present form, both key lists in the error text, the refusals with the risk exits.
+
+## 3. Off = equal
+- Gate cells of the entry against, old and new binary: 18 of 18 tables byte-equal by my own `cmp`; `equiv.log` 48 of 48.
+- My engine run with the new binary, grid 0, LYN out: the 46 gate cells of the risk exits give all 25 tables of master's gate byte for byte; six cells of the registered risk run (ladder steps, part exits, MACD, site entry) give the stored rows of six tables byte for byte (3 106 lots, 1 426 parts).
+- Binary 8d25411b is the head's code: the build key computed again from the worktree's files is the one it is stored under.
+
+## 4. The new keys on the raw tape (gate cells 1 - 5, grid 500, 71 coins, LYN out)
+| | counted | differ |
+|---|---|---|
+| orders: bounce, break, time sent, time filled, «no print», «not sent» | about 5 300 | 0 (one exact tie at 2.000 %, AINUSDT) |
+| MACD exits with and without `pa=1` (own 12 / 104 / 42 on 250 ms bars) | 2 024 | 0, the same bar each |
+| stops later than my MACD signal + 100 ms | 11 rows, 7 lots | 0: no print on the exit's side stood in between |
+| first touches, 4 levels | 11 104 | 112, remark 1 |
+
+- Bounce and break read past prints only; the fill's own bar is never a signal bar.
+- The price is two ticks worse than the print; the real book is still 10 - 19 bps dearer (first record).
+- `book moments --entry taker` reads the wider `fills.tsv`: all 2 910 entries and all 3 212 taker exits of the gate cells are in its list, no moment twice, none foreign.
+- The six mutants of the card: each read against its named test, each fails it. Not run again by me.
+
+## 5. The prepared cells
+222 a grid, md5 of the three files as in the card. Every name says what its keys say. **The run was started at 09:29:46 UTC, before this verdict, with this binary; both grids ended at 09:48:31.** Since the code lands unchanged, it needs no repeat. Gate before any dollar: `book walk --entry taker` on both grids.
+
+## 6. Remarks, none stops the landing
+1. **`t_m1_ms` ... `t_p3_ms`: «0 = not there» is not true for 112 of 11 104 values (1 %).** The stored window ends sooner than an hour after the fill (17.5 min at the earliest), the tape goes on and touches later. By level: +2 / +3 % 82, +1 % 28, −1 % 2, so far targets look a little rarer than they are. A reading of touches says «not within the window», or leaves out fills whose window ends within the hour.
+2. `bf=0` would let a print of the trigger's own millisecond fill the order. No cell uses it.
+
+## Checks
+GC and Quality: success on the head SHA. `kb.py check` on the merged tree: 0 errors, 5 warnings. No secrets, no Python in the branch.
+Not checked: the results of the run itself; grids 250 and 750; months outside October - December.
+
+Scope vs owner words: «искать взлом рынка в другом месте, либо в этом со стопом» - the other side of the same blow, always with a stop; «необязательно заходить прям на сведующей свече где все уже кончилось» - the bounce and break forms
+Speed first: two engine probes, 3.5 minutes together behind the lock; the tape recounts 10 - 20 s on four threads
+
+LAND t3/tk1125-blow-follow 9325d7e3d0226bd9a7ee726e042712fa1018bb4f
