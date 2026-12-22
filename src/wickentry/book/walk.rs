@@ -2,7 +2,13 @@
 //!
 //! All lots of one position that leave at the same moment are one order: they walk the book together and share its mean price. The walked price
 //! replaces the engine's `p_out` (which holds its own 2 ticks of slippage), so those ticks leave the number with it. A maker exit (`how` 0 the
-//! resting centre, 21 netted by an opposite fill) is not walked. A lot with an unknown book has no real price.
+//! resting centre, 21 netted by an opposite fill, 34 the resting target of the exits tied to the risk) is not walked. A lot with an unknown book
+//! has no real price.
+//!
+//! The risk forms (`how` 34 .. 39): 34 target = resting (maker); 35 target already through, 36 MACD in minus, 37 MACD after the touch, 38 weak
+//! bars, 39 moved stop, and 4 stop, 30 break in plus, 3 end of tape = taker. A half or a capped target leaves in parts, and the engine writes the
+//! lot as ONE blended row: the parts are taken from `fills-parts.tsv` beside `fills.tsv`; without it such a lot (seen by its fee, between two
+//! resting ends and a resting + a taker one) is `mixed` and has no real price.
 
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -15,6 +21,12 @@ use super::{pipeline, tsv, Book, BANDS_PCT, HOUR_MS};
 pub const MAX_AGE_MS: i64 = 2000;
 pub const MAKER_BPS: f64 = 1.4;
 pub const TAKER_BPS: f64 = 3.5;
+/// `how` of the resting target (`riskexit::HOW_RR_TGT`).
+pub const HOW_TARGET: u8 = 34;
+/// The codes only the exits tied to the risk write: a cell with one of them is a risk cell.
+const RISK_HOWS: std::ops::RangeInclusive<u8> = HOW_TARGET..=39;
+/// The rows of the parts of the lots that left in more than one, beside `fills.tsv`: its columns and `size_usd`.
+pub const PARTS_FILE: &str = "fills-parts.tsv";
 /// The order's money beyond the 10 % band is priced this far from the best, a fraction.
 const BEYOND: f64 = 0.12;
 /// The notional of a lot whose net is 0 (no way to read its size from the file), $.
@@ -71,7 +83,7 @@ pub struct Lot {
 
 impl Lot {
     pub fn maker_exit(&self) -> bool {
-        self.how == 0 || (self.how == 21 && !self.taker_netted)
+        self.how == 0 || self.how == HOW_TARGET || (self.how == 21 && !self.taker_netted)
     }
 
     /// with taker entries: filled and gone at one moment, by the netting itself
@@ -99,57 +111,116 @@ const SIZE_COLUMNS: [&str; 3] = ["size_usd", "lot_usd", "notional_usd"];
 pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
     let mut lots = Vec::new();
     for (file, path) in paths.iter().enumerate() {
-        let (head, lines) = tsv::open(path)?;
-        let at = tsv::places(
-            &head,
-            [
-                "cell", "phase", "job", "coin", "pos", "lot", "sd", "rung", "t_in_ms", "p_in",
-                "t_out_ms", "p_out", "how", "net_bps", "net_usd",
-            ],
-        )?;
-        let extra = ["mfe_bps", "mae_bps"].map(|n| head.iter().position(|h| h == n));
-        let size = head.iter().position(|h| SIZE_COLUMNS.contains(&h.as_str()));
-        for line in lines {
-            let line = line?;
-            let size_usd = size
-                .and_then(|i| line.split('\t').nth(i))
-                .map(tsv::parse)
-                .transpose()?;
-            let [mfe_bps, mae_bps] = extra.map(|i| {
-                i.and_then(|i| line.split('\t').nth(i))
-                    .and_then(|v| v.parse().ok())
-                    .unwrap_or(f64::NAN)
-            });
-            let [cell, phase, job, coin, pos, lot, sd, rung, t_in, p_in, t_out, p_out, how, net_bps, net_usd] =
-                tsv::fields(&line, &at)?;
-            let cell: u32 = tsv::parse(cell)?;
-            if !cells.is_empty() && !cells.contains(&cell) {
-                continue;
-            }
-            lots.push(Lot {
-                file,
-                cell,
-                phase: phase.into(),
-                job: job.into(),
-                coin: coin.into(),
-                pos: pos.into(),
-                lot: lot.into(),
-                sd: tsv::parse(sd)?,
-                rung: rung.into(),
-                t_in: tsv::parse(t_in)?,
-                p_in: tsv::parse(p_in)?,
-                t_out: tsv::parse(t_out)?,
-                p_out: tsv::parse(p_out)?,
-                how: tsv::parse(how)?,
-                net_bps: tsv::parse(net_bps)?,
-                net_usd: tsv::parse(net_usd)?,
-                mfe_bps,
-                mae_bps,
-                size_usd,
-                taker_netted: false,
-                planned: None,
-            });
+        let whole = read_file(file, path, cells)?;
+        let parts = path.with_file_name(PARTS_FILE);
+        if parts.exists() {
+            let parts = read_file(file, &parts, cells)?;
+            lots.extend(in_parts(whole, parts).with_context(|| format!("{}", path.display()))?);
+        } else {
+            lots.extend(whole);
         }
+    }
+    Ok(lots)
+}
+
+/// Every lot that has parts is replaced by them: each an exit of its own (time, price, code, size, net), the key `(cell, phase, job, coin, pos,
+/// lot)` stays. The parts of a lot make up its size and its $.
+pub fn in_parts(whole: Vec<Lot>, parts: Vec<Lot>) -> Result<Vec<Lot>> {
+    let key = |l: &Lot| {
+        (
+            l.cell,
+            l.phase.clone(),
+            l.job.clone(),
+            l.coin.clone(),
+            l.pos.clone(),
+            l.lot.clone(),
+        )
+    };
+    let mut by: HashMap<_, Vec<Lot>> = HashMap::new();
+    for p in parts {
+        by.entry(key(&p)).or_default().push(p);
+    }
+    let mut out = Vec::with_capacity(whole.len());
+    for l in whole {
+        match by.remove(&key(&l)) {
+            Some(own) => {
+                let size: f64 = own.iter().map(Lot::notional).sum();
+                let usd: f64 = own.iter().map(|p| p.net_usd).sum();
+                anyhow::ensure!(
+                    (size - l.notional()).abs() < 0.01 && (usd - l.net_usd).abs() < 0.01,
+                    "the parts of cell {} {} pos {} lot {} make {size} $ and {usd} $, the lot {} $ and {} $",
+                    l.cell,
+                    l.coin,
+                    l.pos,
+                    l.lot,
+                    l.notional(),
+                    l.net_usd
+                );
+                out.extend(own);
+            }
+            None => out.push(l),
+        }
+    }
+    anyhow::ensure!(
+        by.is_empty(),
+        "{} lots of the parts are in no row of the fills",
+        by.len()
+    );
+    Ok(out)
+}
+
+fn read_file(file: usize, path: &Path, cells: &[u32]) -> Result<Vec<Lot>> {
+    let mut lots = Vec::new();
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(
+        &head,
+        [
+            "cell", "phase", "job", "coin", "pos", "lot", "sd", "rung", "t_in_ms", "p_in",
+            "t_out_ms", "p_out", "how", "net_bps", "net_usd",
+        ],
+    )?;
+    let extra = ["mfe_bps", "mae_bps"].map(|n| head.iter().position(|h| h == n));
+    let size = head.iter().position(|h| SIZE_COLUMNS.contains(&h.as_str()));
+    for line in lines {
+        let line = line?;
+        let size_usd = size
+            .and_then(|i| line.split('\t').nth(i))
+            .map(tsv::parse)
+            .transpose()?;
+        let [mfe_bps, mae_bps] = extra.map(|i| {
+            i.and_then(|i| line.split('\t').nth(i))
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(f64::NAN)
+        });
+        let [cell, phase, job, coin, pos, lot, sd, rung, t_in, p_in, t_out, p_out, how, net_bps, net_usd] =
+            tsv::fields(&line, &at)?;
+        let cell: u32 = tsv::parse(cell)?;
+        if !cells.is_empty() && !cells.contains(&cell) {
+            continue;
+        }
+        lots.push(Lot {
+            file,
+            cell,
+            phase: phase.into(),
+            job: job.into(),
+            coin: coin.into(),
+            pos: pos.into(),
+            lot: lot.into(),
+            sd: tsv::parse(sd)?,
+            rung: rung.into(),
+            t_in: tsv::parse(t_in)?,
+            p_in: tsv::parse(p_in)?,
+            t_out: tsv::parse(t_out)?,
+            p_out: tsv::parse(p_out)?,
+            how: tsv::parse(how)?,
+            net_bps: tsv::parse(net_bps)?,
+            net_usd: tsv::parse(net_usd)?,
+            mfe_bps,
+            mae_bps,
+            size_usd,
+            taker_netted: false,
+            planned: None,
+        });
     }
     Ok(lots)
 }
@@ -267,6 +338,8 @@ pub enum Status {
     NoBook,
     /// the last message is older than the limit
     Frozen,
+    /// left in parts with different ends and no parts row: no real price
+    Mixed,
 }
 
 impl Status {
@@ -278,6 +351,7 @@ impl Status {
             Status::NoAnswer => "no_answer",
             Status::NoBook => "no_book",
             Status::Frozen => "frozen",
+            Status::Mixed => "mixed",
         }
     }
 }
@@ -293,25 +367,58 @@ pub struct Walked {
     pub solo_usd: Option<f64>,
 }
 
+/// The cells `(file, cell)` of the exits tied to the risk.
+fn risk_cells(lots: &[Lot]) -> HashSet<(usize, u32)> {
+    lots.iter()
+        .filter(|l| RISK_HOWS.contains(&l.how))
+        .map(|l| (l.file, l.cell))
+        .collect()
+}
+
+/// The resting share of a lot of a risk cell whose one row blends a resting end with a taker one; `None` for a whole exit. The fees of
+/// `p_out` and `net_bps` tell: 2 x maker = all resting, maker + taker = all taker.
+fn resting_share(l: &Lot, risk: &HashSet<(usize, u32)>) -> Option<f64> {
+    if !risk.contains(&(l.file, l.cell)) {
+        return None;
+    }
+    let fee = f64::from(l.sd) * (l.p_out - l.p_in) / l.p_in * 1e4 - l.net_bps;
+    let (rest, taken) = (2.0 * MAKER_BPS, MAKER_BPS + TAKER_BPS);
+    (fee > rest + 1e-3 && fee < taken - 1e-3).then(|| (taken - fee) / (taken - rest))
+}
+
+/// The coins every order (the lots of a position that leave together) takes from the book; a blended lot adds its taker share.
+type Order = (usize, u32, String, String, String, String, i8, i64);
+
+fn order_of(l: &Lot) -> Order {
+    (
+        l.file,
+        l.cell,
+        l.phase.clone(),
+        l.job.clone(),
+        l.coin.clone(),
+        l.pos.clone(),
+        l.sd,
+        l.t_out,
+    )
+}
+
+fn order_coins(lots: &[Lot], risk: &HashSet<(usize, u32)>) -> BTreeMap<Order, f64> {
+    let mut size = BTreeMap::new();
+    for l in lots.iter().filter(|l| !l.zero_leg()) {
+        let taken = match resting_share(l, risk) {
+            Some(w) => 1.0 - w,
+            None if l.maker_exit() => continue,
+            None => 1.0,
+        };
+        *size.entry(order_of(l)).or_insert(0.0) += taken * l.notional() / l.p_in;
+    }
+    size
+}
+
 /// One result a lot, in the order of `lots`.
 pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> Vec<Walked> {
-    let order = |l: &Lot| {
-        (
-            l.file,
-            l.cell,
-            l.phase.clone(),
-            l.job.clone(),
-            l.coin.clone(),
-            l.pos.clone(),
-            l.sd,
-            l.t_out,
-        )
-    };
-    // the coins of every order (the lots of a position that leave together)
-    let mut size: BTreeMap<_, f64> = BTreeMap::new();
-    for l in lots.iter().filter(|l| !l.maker_exit() && !l.zero_leg()) {
-        *size.entry(order(l)).or_insert(0.0) += l.notional() / l.p_in;
-    }
+    let risk = risk_cells(lots);
+    let size = order_coins(lots, &risk);
     lots.iter()
         .map(|l| {
             let unknown = |status, age| Walked {
@@ -328,6 +435,9 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
                     solo_usd: Some(0.0),
                 };
             }
+            if resting_share(l, &risk).is_some() {
+                return unknown(Status::Mixed, None);
+            }
             if l.maker_exit() {
                 return unknown(Status::Maker, None);
             }
@@ -342,7 +452,7 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
             if book.age > max_age_ms {
                 return unknown(Status::Frozen, Some(book.age));
             }
-            let coins = size.get(&order(l)).copied().unwrap_or(0.0);
+            let coins = size.get(&order_of(l)).copied().unwrap_or(0.0);
             let net =
                 |px: f64| f64::from(l.sd) * (px - l.p_in) / l.p_in * 1e4 - MAKER_BPS - TAKER_BPS;
             let px = price(book, l.sd, coins);
@@ -370,22 +480,7 @@ pub fn deeper(
     ahead: f64,
     exit_add_ms: i64,
 ) -> Vec<Deep> {
-    let order = |l: &Lot| {
-        (
-            l.file,
-            l.cell,
-            l.phase.clone(),
-            l.job.clone(),
-            l.coin.clone(),
-            l.pos.clone(),
-            l.sd,
-            l.t_out,
-        )
-    };
-    let mut size: BTreeMap<_, f64> = BTreeMap::new();
-    for l in lots.iter().filter(|l| !l.maker_exit() && !l.zero_leg()) {
-        *size.entry(order(l)).or_insert(0.0) += l.notional() / l.p_in;
-    }
+    let size = order_coins(lots, &risk_cells(lots));
     lots.iter()
         .zip(walked)
         .map(|(l, w)| {
@@ -404,7 +499,7 @@ pub fn deeper(
                 let far = price_behind(book, l.sd, coins, ahead);
                 (far, f64::from(l.sd) * (near - far) / l.p_in * 1e4)
             };
-            let (far, together) = lost(size.get(&order(l)).copied().unwrap_or(0.0));
+            let (far, together) = lost(size.get(&order_of(l)).copied().unwrap_or(0.0));
             let (_, alone) = lost(l.notional() / l.p_in);
             Some((
                 far,
@@ -414,6 +509,50 @@ pub fn deeper(
             ))
         })
         .collect()
+}
+
+/// A resting target against the book at its fill moment, bps beyond the target's price (negative = short of it): the best price of the side the
+/// order rests on (the ask for a long) and of the side that takes it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Target {
+    pub rest_bps: f64,
+    pub take_bps: f64,
+}
+
+/// One entry a lot: `Some` for a `how` 34 exit whose book is known. It changes no result.
+pub fn targets(lots: &[Lot], books: &Books, max_age_ms: i64) -> Vec<Option<Target>> {
+    lots.iter()
+        .map(|l| {
+            if l.how != HOW_TARGET {
+                return None;
+            }
+            let b = books.get(&l.coin)?.get(&l.t_out)?.as_ref()?;
+            if b.age > max_age_ms {
+                return None;
+            }
+            let (rest, take) = if l.sd > 0 {
+                (b.ask, b.bid)
+            } else {
+                (b.bid, b.ask)
+            };
+            let beyond = |px: f64| f64::from(l.sd) * (px - l.p_out) / l.p_out * 1e4;
+            Some(Target {
+                rest_bps: beyond(rest),
+                take_bps: beyond(take),
+            })
+        })
+        .collect()
+}
+
+/// The moment a lot needs from the book, if any.
+pub fn exit_moment(l: &Lot, exit_add_ms: i64) -> Option<i64> {
+    if l.zero_leg() {
+        None
+    } else if !l.maker_exit() {
+        Some(l.t_out + exit_add_ms)
+    } else {
+        (l.how == HOW_TARGET).then_some(l.t_out)
+    }
 }
 
 /// Lots priced by a book that stood after a chain break of its hour.
@@ -465,6 +604,7 @@ pub struct Sum {
     pub no_answer: u32,
     pub no_book: u32,
     pub frozen: u32,
+    pub mixed: u32,
     pub unknown_model: f64,
 }
 
@@ -487,12 +627,54 @@ pub fn sums(lots: &[Lot], walked: &[Walked]) -> BTreeMap<u32, Sum> {
             Status::NoAnswer => s.no_answer += 1,
             Status::NoBook => s.no_book += 1,
             Status::Frozen => s.frozen += 1,
+            Status::Mixed => s.mixed += 1,
         }
-        if matches!(w.status, Status::NoAnswer | Status::NoBook | Status::Frozen) {
+        if matches!(
+            w.status,
+            Status::NoAnswer | Status::NoBook | Status::Frozen | Status::Mixed
+        ) {
             s.unknown_model += l.net_usd;
         }
     }
     by
+}
+
+/// Per risk cell: the resting targets, how many the book at the fill moment does not reach, and the share of exits with no known book.
+fn target_summary(lots: &[Lot], walked: &[Walked], targets: &[Option<Target>]) -> String {
+    let risk = risk_cells(lots);
+    // targets, known book, rest side short, take side short; taker exits, of them with no known book
+    let mut by: BTreeMap<(usize, u32), [u32; 6]> = BTreeMap::new();
+    for ((l, w), t) in lots.iter().zip(walked).zip(targets) {
+        if !risk.contains(&(l.file, l.cell)) {
+            continue;
+        }
+        let [n, known, rest, take, taken, unknown] = by.entry((l.file, l.cell)).or_default();
+        if l.how == HOW_TARGET && w.status == Status::Maker {
+            *n += 1;
+            if let Some(t) = t {
+                *known += 1;
+                *rest += u32::from(t.rest_bps < 0.0);
+                *take += u32::from(t.take_bps < 0.0);
+            }
+        }
+        match w.status {
+            Status::Walked => *taken += 1,
+            Status::NoAnswer | Status::NoBook | Status::Frozen => {
+                *taken += 1;
+                *unknown += 1;
+            }
+            _ => {}
+        }
+    }
+    let share = |a: u32, b: u32| 100.0 * f64::from(a) / f64::from(b.max(1));
+    by.iter()
+        .map(|((_, cell), [n, known, rest, take, taken, unknown])| {
+            format!(
+                "cell {cell}: resting targets {n} (book known {known}): the book at the fill does not reach the price {rest}, the taking side short of it {take} | taker exits {taken}, no known book {unknown} ({:.2} %)\n",
+                share(*unknown, *taken)
+            )
+        })
+        .collect()
 }
 
 /// The moments that no answer file holds (exits; fills too for taker entries), answered through the store in one pass over the hours.
@@ -505,8 +687,7 @@ fn answer_from_store(
 ) -> Result<()> {
     let exits = lots
         .iter()
-        .filter(|l| !l.maker_exit() && !l.zero_leg())
-        .map(|l| (l.coin.clone(), l.t_out + exit_add_ms));
+        .filter_map(|l| exit_moment(l, exit_add_ms).map(|t| (l.coin.clone(), t)));
     let fills = lots
         .iter()
         .filter(|l| entry == Entry::Taker && !l.zero_leg())
@@ -574,6 +755,11 @@ pub fn run(args: &Args) -> Result<()> {
     if deep.is_some() {
         head.push_str("\tdeep_px\tdeep_net_bps\tdeep_net_usd\tdeep_solo_usd");
     }
+    let risk = risk_cells(&lots);
+    let targets = (!risk.is_empty()).then(|| targets(&lots, &books, args.max_age_ms));
+    if targets.is_some() {
+        head.push_str("\ttgt_rest_bps\ttgt_take_bps");
+    }
     writeln!(o, "{head}")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
     for (i, (l, w)) in lots.iter().zip(&walked).enumerate() {
@@ -627,6 +813,12 @@ pub fn run(args: &Args) -> Result<()> {
                 None => write!(o, "\t\t\t\t")?,
             }
         }
+        if let Some(t) = targets.as_ref().and_then(|t| t.get(i)) {
+            match t {
+                Some(t) => write!(o, "\t{}\t{}", t.rest_bps, t.take_bps)?,
+                None => write!(o, "\t\t")?,
+            }
+        }
         writeln!(o)?;
     }
     o.flush()?;
@@ -655,6 +847,15 @@ pub fn run(args: &Args) -> Result<()> {
             s.maker,
             s.maker_model
         );
+        if s.mixed > 0 {
+            println!(
+                "cell {cell}: {} lots left in parts and have no {PARTS_FILE} row: NO real-book result for this cell",
+                s.mixed
+            );
+        }
+    }
+    if let Some(t) = &targets {
+        print!("{}", target_summary(&lots, &walked, t));
     }
     if let Some(e) = &ends {
         let sum = |f: &dyn Fn(&taker::Ends) -> Option<f64>| e.iter().filter_map(f).sum::<f64>();
