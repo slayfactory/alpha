@@ -48,7 +48,12 @@ pub struct FlightArgs {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
+    pub lots: Option<(u32, PathBuf)>,
 }
+
+#[path = "flight_lots.rs"]
+mod lots;
 
 #[derive(Clone, Debug)]
 struct Cell {
@@ -980,6 +985,10 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         put(&mut line, "label", &c.label);
         line.extend(kinds(&ctx, &own, &mine, &gaps, any));
         kind_lines.push(line);
+    }
+
+    if let Some((id, dir)) = &args.lots {
+        lots::write(&ctx, &lots_at(*id), &gaps, any, &args.runs, dir)?;
     }
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
