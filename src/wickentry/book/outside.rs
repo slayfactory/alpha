@@ -398,6 +398,57 @@ pub(super) fn entry_line(of: &[Entry]) -> Line {
     l
 }
 
+/// A stopped lot of MAIN 2: its $ at the engine's exit and `LATER_MS` after it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Pair {
+    pub t_in: i64,
+    pub at: f64,
+    pub after: f64,
+    /// both moments read one book row: the difference is zero by construction
+    pub same_row: bool,
+}
+
+/// One row of MAIN 2: `lots` stopped, `pairs` of them with both books.
+pub(super) fn main2_line(ctx: &Ctx, lots: usize, pairs: &[Pair]) -> Line {
+    let mut l = Line::new();
+    num(&mut l, "lots", ctx.per_grid(lots));
+    num(
+        &mut l,
+        "known_pct",
+        100.0 * float(pairs.len()) / float(lots),
+    );
+    num(
+        &mut l,
+        "same_row",
+        ctx.per_grid(pairs.iter().filter(|x| x.same_row).count()),
+    );
+    let stats = |l: &mut Line, name: &str, v: Vec<f64>| {
+        let v = sorted(v);
+        num(l, format!("mean_{name}"), mean(&v));
+        let p95 = v.get(v.len() / 20).copied().unwrap_or(f64::NAN);
+        num(l, format!("p95_loss_{name}"), p95);
+        num(
+            l,
+            format!("worst_{name}"),
+            v.first().copied().unwrap_or(f64::NAN),
+        );
+    };
+    stats(&mut l, "at_exit", pairs.iter().map(|x| x.at).collect());
+    stats(&mut l, "after", pairs.iter().map(|x| x.after).collect());
+    let band = |l: &mut Line, name: &str, keep: &dyn Fn(&Pair) -> bool| {
+        let of: Vec<&Pair> = pairs.iter().filter(|x| keep(x)).collect();
+        let sum: f64 = of.iter().map(|x| x.after - x.at).sum();
+        num(l, format!("diff_usd{name}"), sum / ctx.grids);
+        let blocks = ctx.by_block(of.iter().map(|x| (x.t_in, x.after - x.at)));
+        let (lo, hi, _) = ctx.band(&blocks);
+        num(l, format!("lo{name}"), lo);
+        num(l, format!("hi{name}"), hi);
+    };
+    band(&mut l, "", &|_| true);
+    band(&mut l, "_without_same_row", &|x| !x.same_row);
+    l
+}
+
 #[cfg(test)]
 #[path = "outside_tests.rs"]
 mod tests;
