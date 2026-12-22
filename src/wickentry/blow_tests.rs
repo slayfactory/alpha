@@ -1,10 +1,11 @@
 //! TK-1125, the entry on a blow (`blow.rs`) and the stop from the average entry (`sr=a`): hand tapes, each built so that the rule it names decides the outcome.
 
 use super::blow::{
-    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, With, BLOW_RUNG,
+    BLOW_RUNG2,
 };
-use super::engine::{gen_blow, gen_counted, Fill, Ledger, Params};
-use super::macd::MacdCfg;
+use super::engine::{gen_blow, gen_counted, taker_entry_fee, Fill, Ledger, Params, HOW_NET};
+use super::macd::{MacdCfg, MacdMode, RULE_P};
 use super::walk::{StopCfg, StopRef, HOW_STOP};
 
 const TICK: f64 = 0.01;
@@ -34,6 +35,7 @@ fn orders(
         accept: &|k, _, _| accept(k),
         wave: &|k, _| wave(t[k]),
         bars: (0, 250),
+        slip: 2.0 * TICK,
     };
     blow_fills(
         &t,
@@ -159,6 +161,7 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
             accept: &|_, _, _| true,
             wave: &|_, _| i64::MAX,
             bars: (0, 250),
+            slip: 2.0 * TICK,
         };
         second_fill(&t, &p, TICK, 0, 94.0, 1.0, &c, &ctx)
             .expect("an order")
@@ -589,6 +592,228 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "be=4;bl=0",
         "be=-1",
         "ihs=5;sr=a;mx=1;mr=P;hs=1;hh=100;hl=1",
+    ] {
+        assert!(go(bad).is_err(), "{bad}");
+    }
+}
+
+/// The fills of the buy and the sell lots and every order of `prints`, every second armed, `refused` = a print that may not fill.
+fn both(
+    prints: &[(i64, f64)],
+    cfg: &BlowCfg,
+    refused: usize,
+) -> ([Vec<BlowFill>; 2], Vec<BlowOrder>) {
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+    let mut out = [Vec::new(), Vec::new()];
+    let mut log = Vec::new();
+    let ctx = BlowCtx {
+        armed: &|_| true,
+        accept: &|k, _, _| k != refused,
+        wave: &|_, _| i64::MAX,
+        bars: (0, 250),
+        slip: 2.0 * TICK,
+    };
+    blow_fills(
+        &t,
+        &p,
+        TICK,
+        0,
+        t.len(),
+        cfg,
+        &ctx,
+        &mut [None; 2],
+        &mut out,
+        &mut log,
+    );
+    (out, log)
+}
+
+/// The same tape upside down around 100: a fall becomes a rise.
+fn mirror(prints: &[(i64, f64)]) -> Vec<(i64, f64)> {
+    prints.iter().map(|&(t, p)| (t, 200.0 - p)).collect()
+}
+
+fn follow(with: With, bounce: f64) -> BlowCfg {
+    BlowCfg {
+        with,
+        bounce,
+        ..cfg()
+    }
+}
+
+#[test]
+fn with_the_blow_at_once_is_a_taker_after_the_flight_on_the_side_of_the_move() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_040, 94.0),
+        (2_050, 93.8),
+        (2_060, 93.9),
+    ];
+    for (prints, side, price) in [(fall.to_vec(), 1, 93.78), (mirror(&fall), 0, 106.22)] {
+        let (out, log) = both(&prints, &follow(With::Now, 0.0), usize::MAX);
+        assert_eq!((out[side].len(), out[1 - side].len()), (1, 0), "{log:?}");
+        let (f, o) = (out[side][0], log[0]);
+        assert_eq!(
+            (f.i, o.t_blow, o.t_order, o.t_gone),
+            (3, 2_000, 2_050, 2_050)
+        );
+        assert!((f.price - price).abs() < 1e-9, "{f:?}");
+        assert_eq!(o.sd > 0.0, side == 0, "the record is the order's side");
+        // a print of the other aggressor at that moment: the next one
+        let (out, _) = both(&prints, &follow(With::Now, 0.0), 3);
+        assert_eq!(out[side][0].i, 4);
+    }
+}
+
+#[test]
+fn with_the_blow_at_the_break_waits_for_the_bounce_and_then_for_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        // deeper before any bounce: the extreme moves, nothing is sent
+        (2_200, 93.5),
+        (2_300, 94.2),
+        // not beyond the extreme
+        (2_400, 93.8),
+        (2_500, 93.4),
+        (2_540, 93.3),
+        (2_550, 93.2),
+    ];
+    for (prints, side, price, ext) in [
+        (fall.to_vec(), 1, 93.18, 93.5),
+        (mirror(&fall), 0, 106.82, 106.5),
+    ] {
+        let c = follow(With::Break, 0.005);
+        let (out, log) = both(&prints, &c, usize::MAX);
+        assert_eq!((out[side].len(), out[1 - side].len()), (1, 0), "{log:?}");
+        let (f, o) = (out[side][0], log[0]);
+        assert_eq!(
+            (f.i, o.t_bounce, o.t_order, o.why),
+            (8, 2_300, 2_550, Gone::Filled)
+        );
+        assert!(
+            (f.price - price).abs() < 1e-9 && (o.ext - ext).abs() < 1e-9,
+            "{o:?}"
+        );
+        // the life ends before the break: the armed wait is taken away
+        let short = BlowCfg { life_ms: 400, ..c };
+        let (out, log) = both(&prints, &short, usize::MAX);
+        assert!(out[side].is_empty());
+        assert_eq!((log[0].why, log[0].t_order), (Gone::Clock, 0));
+        // no bounce of 5 %: never sent
+        let (out, log) = both(&prints, &follow(With::Break, 0.05), usize::MAX);
+        assert!(out[side].is_empty());
+        assert_eq!(log[0].why, Gone::NotSent);
+    }
+}
+
+#[test]
+fn the_blows_with_and_against_are_the_same_list() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_400, 94.9),
+        (20_000, 100.0),
+        (90_000, 100.0),
+        (92_000, 105.0),
+        (92_400, 105.2),
+    ];
+    let blows = |c: &BlowCfg| {
+        both(&prints, c, usize::MAX)
+            .1
+            .iter()
+            .map(|o| o.t_blow)
+            .collect::<Vec<_>>()
+    };
+    let against = blows(&cfg());
+    assert_eq!(against, [2_000, 92_000]);
+    assert_eq!(against, blows(&follow(With::Now, 0.0)));
+    assert_eq!(against, blows(&follow(With::Break, 0.005)));
+}
+
+#[test]
+fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
+    let s = fall(&[(2_600, 95.0), (3_000, 99.0), (3_200, 99.1), (3_400, 99.2)]);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            mode: MacdMode::Only,
+            rule: RULE_P,
+            slip: 2,
+            stop: avg_stop(0),
+            ..MacdCfg::OFF
+        },
+    };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    gen_blow(
+        &sc,
+        0,
+        d.t.len(),
+        &prm,
+        &follow(With::Now, 0.0),
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    assert_eq!(out.len(), 1, "{out:?}");
+    let f = out[0];
+    // sold at the first print from 2 050 (94.0 at 2 100), two ticks lower; the stop 5 % above it
+    assert_eq!((f.sd, f.t_in, f.how), (-1.0, s.at(2_100), HOW_STOP));
+    assert!((f.p_in - 93.98).abs() < 1e-9, "{f:?}");
+    assert!(f.t_out >= s.at(3_000), "{f:?}");
+
+    let mut lots = [f, f, f];
+    lots[1].how = HOW_NET;
+    lots[2].how = HOW_NET;
+    lots[2].t_out = lots[2].t_in;
+    taker_entry_fee(&mut lots);
+    let paid: Vec<f64> = lots.iter().map(|g| f.net - g.net).collect();
+    assert!(
+        (paid[0] - 2.1).abs() < 1e-9 && (paid[1] - 4.2).abs() < 1e-9 && paid[2] == 0.0,
+        "{paid:?}"
+    );
+}
+
+#[test]
+fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
+    let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0";
+    let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
+    for tail in [
+        "be=4;bs=f;bg=n;ba=1;mx=1;mr=P;mf=6;ms=52;mg=21;ihs=1;sr=a",
+        "be=6;bs=f;bg=x;bb=0.5;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ihs=2;sr=a",
+    ] {
+        let a = go(tail).expect(tail);
+        let name = super::run::base_name(&a);
+        let (_, keys) = name.split_once(';').expect(tail);
+        let back = super::run::parse_base(&format!("{base};{keys}")).expect(tail);
+        assert_eq!(a, back, "{tail} -> {name}");
+    }
+    let ok = "be=4;bs=f;bg=n;mx=1;mr=P";
+    assert!(go(ok).is_ok());
+    for bad in [
+        "be=4;bg=n;mx=1;mr=P",
+        "be=4;bs=f;mx=1;mr=P",
+        "be=4;bs=f;bg=x;mx=1;mr=P",
+        "be=4;bs=f;bg=n;bb=1;mx=1;mr=P",
+        "be=4;bs=f;bg=n;bl=w;mx=1;mr=P",
+        "be=4;bs=f;bg=n",
+        "be=4;bs=f;bg=n;mx=1;mr=P;b2=0.5",
+        "be=4;bs=f;bg=n;mx=1;mr=P;ihs=1",
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }

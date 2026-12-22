@@ -23,8 +23,8 @@ use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill,
-    Ledger, Params, ScanClass, Seg, WalkMemo,
+    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, taker_entry_fee,
+    EntryMemo, Fill, Ledger, Params, ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{ceil_f, centre_tau, filter_from_y_fp, floor_f, FilterParams, STEP};
@@ -903,6 +903,9 @@ pub(super) fn run_cell_with(
     } else {
         net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
     }
+    if blow.follows() {
+        taker_entry_fee(out);
+    }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
     }
@@ -981,6 +984,8 @@ fn ladder_at(
     o: &BlowOrder,
     ladder: &[Fill],
 ) -> LadAt {
+    // the side of the blow (+1 = a fall): the ladder's rungs on it are the ones against the move
+    let sd = if cell.ex.blow.follows() { -o.sd } else { o.sd };
     let none = LadAt {
         armed: false,
         centre: f64::NAN,
@@ -1011,11 +1016,11 @@ fn ladder_at(
         .unwrap_or(false);
     let d = cell.lad.iter().copied().fold(f64::INFINITY, f64::min);
     let rung = cell.lad.iter().position(|&x| x <= d).unwrap_or(0);
-    let base = if o.sd > 0.0 { &rb.low } else { &rb.high };
+    let base = if sd > 0.0 { &rb.low } else { &rb.high };
     let price = match (base.get(s), rb.v.get(s)) {
         (Some(&b), Some(&u)) => {
-            let raw = b - o.sd * d * u;
-            if o.sd > 0.0 {
+            let raw = b - sd * d * u;
+            if sd > 0.0 {
                 floor_f(raw / tick + 1e-9) * tick
             } else {
                 ceil_f(raw / tick - 1e-9) * tick
@@ -1032,7 +1037,7 @@ fn ladder_at(
     };
     let held = ladder.iter().any(|f| {
         f.rung == rung
-            && f.sd * o.sd > 0.0
+            && f.sd * sd > 0.0
             && f.t_in <= o.t_blow
             && (o.t_blow < f.t_out || !cell.reentry)
     });
@@ -1045,7 +1050,7 @@ fn ladder_at(
         "share mask"
     } else if cell.share_min > 0.0 && share < cell.share_min {
         "share gate"
-    } else if matches!(cell.floor, Floor::P15) && o.sd * (c - price) < dfl * sg {
+    } else if matches!(cell.floor, Floor::P15) && sd * (c - price) < dfl * sg {
         "floor"
     } else if held {
         "re-entry"
@@ -2172,7 +2177,7 @@ fn dump_cell(
             o.price,
             o.ref_p,
             o.ext,
-            -o.sd * (o.ext / o.ref_p - 1.0) * 100.0,
+            (o.ext / o.ref_p - 1.0).abs() * 100.0,
             o.max1s * 100.0,
             u8::from(l.armed),
             l.centre,

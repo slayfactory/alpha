@@ -13,6 +13,8 @@
 //! * Fill: the first print strictly beyond the price while the order is live (never a touch); under `fc` / `fs` one that matches the side, as a ladder rung's.
 //! * Second order (`b2` > 0): `b2` % beyond the first, live 100 ms after the first fill, until the first lot's exit order is sent.
 //! * Every order is written down (`BlowOrder`, `blow-orders.tsv`), filled or not.
+//! * With the blow (`bs=f`): the same blows, the order on the other side, a taker: it fills at the first print from the time it is in the book (`bf` after the print that sends it) whose aggressor is its own, `mt` ticks worse.
+//!   `bg=n` sends it at the blow print; `bg=x` waits for a print `bb` % back from the running extreme and then sends it at the first print beyond that extreme (the life, clock or wave, ends the waiting).
 //!
 //! Both forms give a list of fills the engine takes like rungs (`engine::gen_blow`): the same exits, stops and ledger rules as a ladder lot, with its own ledger (separate positions from the ladder).
 
@@ -52,6 +54,19 @@ pub struct BlowCfg {
     pub flight_ms: i64,
     /// `bl=w`: the MACD periods (`wf`, `ws`, `wg`) of the wave the order lives by; `None` = the clock `life_ms`
     pub wave: Option<(u32, u32, u32)>,
+    /// `bs` / `bg`: the side and the trigger of the order
+    pub with: With,
+}
+
+/// Which side of the blow the order takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum With {
+    /// a resting order against the move (the stored form)
+    Against,
+    /// `bs=f;bg=x`: with the move, a taker at the break of the extreme after a bounce
+    Break,
+    /// `bs=f;bg=n`: with the move, a taker at once
+    Now,
 }
 
 impl BlowCfg {
@@ -67,7 +82,14 @@ impl BlowCfg {
         alone: false,
         flight_ms: FLIGHT_MS,
         wave: None,
+        with: With::Against,
     };
+
+    /// `bs=f`: the order is on the side of the move.
+    #[must_use]
+    pub fn follows(&self) -> bool {
+        self.with != With::Against
+    }
 
     /// `wf` / `ws` / `wg` when `bl=w` does not say them.
     pub const WAVE: (u32, u32, u32) = (6, 52, 21);
@@ -146,6 +168,8 @@ pub struct BlowCtx<'a> {
     pub wave: &'a dyn Fn(usize, f64) -> i64,
     /// the cell's bars, `(off_ms, bar_ms)`: the wave cannot end before the close of its anchor's bar
     pub bars: (i64, i64),
+    /// what a taker entry (`bs=f`) pays beyond its print: `mt` ticks, a price
+    pub slip: f64,
 }
 
 /// When an order is taken away (the flight of the cancel included).
@@ -250,10 +274,11 @@ pub fn blow_fills(
                 i_fill: usize::MAX,
                 parent: usize::MAX,
             };
-            let mut o = if cfg.bounce > 0.0 {
-                bounce_fill(t, p, tick, i, j, cfg, ctx, o)
-            } else {
-                delay_fill(t, p, tick, i, j, cfg, ctx, o)
+            let mut o = match cfg.with {
+                With::Against if cfg.bounce > 0.0 => bounce_fill(t, p, tick, i, j, cfg, ctx, o),
+                With::Against => delay_fill(t, p, tick, i, j, cfg, ctx, o),
+                With::Break => break_fill(t, p, tick, i, j, cfg, ctx, o),
+                With::Now => take(t, p, ctx, ti.saturating_add(cfg.flight_ms), o),
             };
             let seen = if o.t_order > 0 {
                 t.partition_point(|&x| x < o.t_order)
@@ -261,6 +286,10 @@ pub fn blow_fills(
                 t.partition_point(|&x| x <= o.t_gone)
             };
             o.max1s = max_1s(t, p, j, seen.max(i + 1), sd);
+            // from here the record is the order's: a `bs=f` order is on the other side of the blow
+            if cfg.follows() {
+                o.sd = -sd;
+            }
             if o.why == Gone::Filled {
                 list.push(BlowFill {
                     i: o.i_fill,
@@ -272,6 +301,80 @@ pub fn blow_fills(
         }
         list.sort_by_key(|f| f.i);
     }
+    // the fills are kept by the side of the lot
+    if cfg.follows() {
+        out.swap(0, 1);
+    }
+}
+
+/// The taker order of `bs=f` in the book at `live`: it fills at the first print from then on that may fill it (`ctx.accept`: its own aggressor), `ctx.slip` worse than the print. `o.sd` is still the blow's side.
+fn take(t: &[i64], p: &[f64], ctx: &BlowCtx, live: i64, mut o: BlowOrder) -> BlowOrder {
+    let side = -o.sd;
+    o.t_order = live;
+    let from = t.partition_point(|&x| x < live);
+    let hit = (from..t.len().min(p.len())).find_map(|k| {
+        let price = p.get(k)? + side * ctx.slip;
+        (ctx.accept)(k, side, price).then_some((k, price))
+    });
+    match hit {
+        Some((k, price)) => {
+            (o.why, o.i_fill, o.price) = (Gone::Filled, k, price);
+            o.t_gone = t.get(k).copied().unwrap_or(0);
+        }
+        None => {
+            (o.why, o.t_order, o.t_gone) = (Gone::NotSent, 0, live);
+        }
+    }
+    o
+}
+
+/// `bg=x`: the running extreme is followed until a print is `bb` back from it; the first print beyond the extreme after that sends the taker order. A life (clock or wave of the last extreme) that ends first ends the waiting.
+#[allow(clippy::too_many_arguments)]
+fn break_fill(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i: usize,
+    j: usize,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    mut o: BlowOrder,
+) -> BlowOrder {
+    let sd = o.sd;
+    let mut life = Life {
+        t,
+        ctx,
+        cfg,
+        sd,
+        anchor: i,
+        clock: o.t_blow.saturating_add(cfg.life_ms),
+        wave_end: None,
+    };
+    let mut ext = o.ref_p;
+    let mut bounce: Option<i64> = None;
+    for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
+        if k > i && life.over(tk) {
+            break;
+        }
+        if beyond(ext, pk, sd, tick) {
+            if let Some(b) = bounce {
+                (o.ext, o.t_bounce) = (ext, b);
+                o.price = ext;
+                return take(t, p, ctx, tk.saturating_add(cfg.flight_ms), o);
+            }
+            ext = pk;
+            if k > i {
+                life.restart(k);
+            }
+        } else if k >= i && bounce.is_none() && sd * (pk / ext - 1.0) >= cfg.bounce {
+            bounce = Some(tk);
+        }
+    }
+    (o.ext, o.price, o.t_gone) = (ext, ext, life.end());
+    if let Some(b) = bounce {
+        (o.t_bounce, o.why) = (b, life.why());
+    }
+    o
 }
 
 /// The largest move against side `sd` within 1 s at the prints `from..to`: each against the last print at or before its time - 1 s.

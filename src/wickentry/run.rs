@@ -5,7 +5,7 @@
 //! (selector AND 1-s range >= 1.5 sigma), the second arrays at latency 4 ms and at 0, the burst features of the windows the base needs, the rung arrays of family V, then the engine. Status codes of a window (`W[:, 4]` of the
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
-use super::blow::BlowCfg;
+use super::blow::{BlowCfg, With};
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
 use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, RangeMm, Rej, Seg};
 use super::filter::{centre_tau, filter_from_y_fp, grid_filter_fp, FilterParams, SMIN, STEP};
@@ -274,6 +274,7 @@ fn ms(k: &str, v: i64, min: i64) -> Result<i64> {
 fn parse_extras(s: &str) -> Result<Extras> {
     let mut ex = Extras::LIVE;
     let mut life_wave = false;
+    let (mut with_move, mut form) = (false, None);
     for kv in s.split(';').filter(|x| !x.is_empty()) {
         let (k, v) = kv
             .split_once('=')
@@ -511,6 +512,20 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ws" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).1 = v.parse()?,
             "wg" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).2 = v.parse()?,
             "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
+            "bs" => {
+                with_move = match v {
+                    "a" => false,
+                    "f" => true,
+                    _ => bail!("extras bs: a against the blow, f with it (give bg)"),
+                }
+            }
+            "bg" => {
+                form = Some(match v {
+                    "x" => With::Break,
+                    "n" => With::Now,
+                    _ => bail!("extras bg: x at the break of the extreme after a bounce, n at once"),
+                })
+            }
             "bq" => ex.blow.quiet_ms = ms(k, v.parse()?, 0)?,
             "ba" => {
                 ex.blow.alone = match v {
@@ -520,7 +535,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ => bail!(
-                "extras {k:?}: be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -548,7 +563,29 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if ex.sr == StopRef::Average && ex.macd.own_state {
         bail!("extras sr=a: the average of the position's lots, hl=1 holds each lot on its own");
     }
+    match (with_move, form) {
+        (true, Some(w)) => ex.blow.with = w,
+        (false, None) => {}
+        _ => bail!("extras bs / bg: bs=f takes a form bg=x or bg=n, and bg needs bs=f"),
+    }
     let b = ex.blow;
+    if b.follows() {
+        if b.second > 0.0 || b.off > 0.0 || b.delay_ms != BlowCfg::OFF.delay_ms {
+            bail!("extras bs=f / b2 / bo / bd: a taker order with the move has no resting price, second order or delay");
+        }
+        if (b.with == With::Break) != (b.bounce > 0.0) || (b.with == With::Now && b.wave.is_some())
+        {
+            bail!("extras bg: x needs a bounce bb > 0, n takes neither bb nor bl=w");
+        }
+        if ex.macd.mode != MacdMode::Only || ex.macd.handover {
+            bail!(
+                "extras bs=f: the exit is the MACD's own (mx=1), without the state handover (hs)"
+            );
+        }
+        if ex.ihs > 0.0 && ex.sr != StopRef::Average {
+            bail!("extras bs=f / ihs: the % stop of an entry with the move is from the average entry (sr=a)");
+        }
+    }
     if !b.on() && b != BlowCfg::OFF {
         bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba / bf / wf / ws / wg: they need the blow entry, be > 0");
     }
@@ -746,6 +783,11 @@ fn extras_suffix(e: &Extras) -> String {
             if (fast, slow, sig) != BlowCfg::WAVE {
                 s.push_str(&format!(";wf={fast};ws={slow};wg={sig}"));
             }
+        }
+        match b.with {
+            With::Against => {}
+            With::Break => s.push_str(";bs=f;bg=x"),
+            With::Now => s.push_str(";bs=f;bg=n"),
         }
         if b.alone {
             s.push_str(";ba=1");
