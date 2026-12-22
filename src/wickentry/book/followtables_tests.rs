@@ -203,6 +203,88 @@ fn the_book_price_labels_a_main_side_and_a_cell_with_unknown_books_has_none() {
 }
 
 #[test]
+fn tails_stops_months_and_the_pair_with_e12() {
+    let dir = tape("tails", &FILLS, "");
+    // the same entries under rule P as it stands: cell 4 = the `e12` of cell 1, its long winner half as large
+    let mut lots = std::fs::read_to_string(dir.0.join("fills.tsv")).unwrap();
+    let add: String = lots
+        .lines()
+        .filter(|l| l.starts_with("1\t"))
+        .map(|l| format!("4{}\n", l[1..].replace("\t214\t", "\t107\t")))
+        .collect();
+    lots += &add;
+    std::fs::write(dir.0.join("fills.tsv"), lots).unwrap();
+    std::fs::write(
+        dir.0.join("cells.tsv"),
+        "cell\tcanon\n1\tihs=1\n2\tihs=2\n3\tihs=0.5\n4\tihs=1\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.0.join("names"),
+        "1\tbe4-n-s1-r12\n2\tbe4-n-s2-r12\n3\tbe4-n-s0.5-r12\n4\tbe4-n-s1-e12\n",
+    )
+    .unwrap();
+    run_on(&dir, Vec::new());
+    let cells = read(&dir.0, "cells.tsv");
+    let all = row(&cells, "model", "1", "all");
+    for (column, want) in [
+        ("loss_run", "1"),
+        ("exit_macd", "1.0000"),
+        ("exit_stop", "1.0000"),
+        ("half_plus_trades", "1.0000"),
+        ("no_best10_usd", "0.0000"),
+        // 214 and -107 bps of 500 $
+        ("usd_fixed500", "5.3500"),
+        // 10 $ then -5 $: the fall is 5 $ = 1 % of 500 $
+        ("dd_pct_worst", "1.0000"),
+        ("mfe_pct_mean", "3.0000"),
+    ] {
+        assert_eq!(all[column], want, "{column}");
+    }
+    let pairs = read(&dir.0, "pair.tsv");
+    let p = pairs
+        .iter()
+        .find(|p| p["s"] == "be4-n-s1-r12" && p["side"] == "long")
+        .unwrap();
+    // 2 R against 1 R on the one long entry
+    assert_eq!(
+        (p["pairs"].as_str(), p["diff_r"].as_str()),
+        ("1.0000", "1.0000")
+    );
+    assert_eq!(p["e12_stands_above"], "no");
+    // a best print of 3 % on 467.29 $ is 2.8 R: under 3 R
+    assert_eq!(p["e12_3r_best"], "0.0000");
+    let months = read(&dir.0, "months.tsv");
+    let m = months
+        .iter()
+        .find(|m| m["cell"] == "1" && m["side"] == "all")
+        .unwrap();
+    assert_eq!(
+        (m["month"].as_str(), m["usd"].as_str()),
+        ("2026-10", "5.0000")
+    );
+    let trades = read(&dir.0, "trades.tsv");
+    let worst = trades
+        .iter()
+        .find(|t| t["cell"] == "1" && t["side"] == "all" && t["end"] == "worst" && t["rank"] == "1")
+        .unwrap();
+    assert_eq!(
+        (
+            worst["coin"].as_str(),
+            worst["usd"].as_str(),
+            worst["exit"].as_str()
+        ),
+        ("CCC", "-5.0000", "stop")
+    );
+    let gates = read(&dir.0, "gates.tsv");
+    let g = gates.iter().find(|g| g["cell"] == "1").unwrap();
+    // the hand prices do not move: 0 % of price, the engine's 1.07 % after its fees
+    assert_eq!(g["stopped_all"], "2");
+    assert_eq!(g["loss_pct_price_all"], "0.0000");
+    assert_eq!(g["loss_pct_net_model_all"], "1.0700");
+}
+
+#[test]
 fn the_words_of_the_protocol_in_their_order() {
     assert!(step1_word(0.1, 0.05).contains("its book is walked"));
     assert_eq!(step1_word(-1.0, 0.19), "0: refuted for this cell");

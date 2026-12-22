@@ -13,10 +13,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use super::super::read::{quantile, sup_t};
+use super::super::read::{drawdown_of, quantile, sup_t, GMT4_MS};
 use super::super::tsv;
 use super::super::walk::{read_fills, Lot, TAKER_BPS};
-use super::{block_of, float, markdown, mean, num, par_map, put, sorted, table, value, Ctx, Line};
+use super::{
+    block_of, float, markdown, mean, month_name, month_of, num, par_map, put, seconds, sorted,
+    table, value, Ctx, Line,
+};
 
 const DEPOSIT: f64 = 500.0;
 /// $ a trade may lose at its stop: 1 % of the deposit
@@ -34,12 +37,16 @@ const O_FLOOR: f64 = 150.0;
 /// § 4 label 4
 const NAMED_TRADES: f64 = 100.0;
 const NAMED_WINS: f64 = 0.9;
+const BEST_TRADES: usize = 10;
+const BEST_COINS: usize = 3;
 const DROPPED_COIN: &str = "LYNUSDT";
 const MAIN: [&str; 3] = ["be4-a1-s1-r12", "be4-n-s1-r12", "be4-o1-s1-r12"];
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 const STOPS: [&str; 3] = ["0.5", "1", "2"];
 const BLOWS: [&str; 3] = ["3", "4", "6"];
 /// `how` of the engine's fill
+const HOW_STOP: u8 = 4;
+const HOW_MACD: u8 = 30;
 const HOW_NETTED: u8 = 21;
 const HOW_TAPE: u8 = 3;
 
@@ -182,6 +189,13 @@ struct Trade {
     t_in: i64,
     t_out: i64,
     how: u8,
+    p_in: f64,
+    p_out: f64,
+    /// the $ the engine filled
+    filled: f64,
+    /// the best and the worst print within the hold, fractions from the fill
+    mfe: f64,
+    mae: f64,
     size: f64,
     planned: f64,
     /// the filled $ are under the size of the risk
@@ -203,12 +217,22 @@ impl Trade {
         (self.usd(price) / self.planned * 1e9).round() / 1e9
     }
 
+    fn exit(&self) -> &'static str {
+        match self.how {
+            HOW_STOP => "stop",
+            HOW_MACD => "macd",
+            HOW_NETTED => "netted",
+            HOW_TAPE => "tape_end",
+            _ => "other",
+        }
+    }
+
     fn closed(&self) -> bool {
         self.how != HOW_TAPE
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Price {
     Model = 0,
     Real = 1,
@@ -226,7 +250,8 @@ impl Price {
 }
 
 fn trade_of(l: Lot, cell: &Cell) -> Trade {
-    let (size, planned) = size_of(cell.stop_pct, l.notional());
+    let filled = l.notional();
+    let (size, planned) = size_of(cell.stop_pct, filled);
     let full = (RISK / (cell.stop_pct / 100.0 + FEES)).min(DEPOSIT);
     let net = l.net_bps * 1e-4;
     Trade {
@@ -240,6 +265,11 @@ fn trade_of(l: Lot, cell: &Cell) -> Trade {
         t_in: l.t_in,
         t_out: l.t_out,
         how: l.how,
+        p_in: l.p_in,
+        p_out: l.p_out,
+        filled,
+        mfe: l.mfe_bps * 1e-4,
+        mae: l.mae_bps * 1e-4,
         size,
         planned,
         net: [net; 3],
@@ -579,6 +609,264 @@ fn level(ctx: &Ctx, cell: u32, ts: &[Trade], side: (&'static str, i8), price: Pr
     }
 }
 
+/// Trades of every grid apart, in the order given.
+fn by_grid<'a>(t: &[&'a Trade]) -> BTreeMap<&'a str, Vec<&'a Trade>> {
+    let mut out: BTreeMap<&str, Vec<&Trade>> = BTreeMap::new();
+    for &x in t {
+        out.entry(x.phase.as_str()).or_default().push(x);
+    }
+    out
+}
+
+/// (the $ of the ten best of every grid, the number of best trades that make half of the plus), sums over the grids.
+fn best_of(t: &[&Trade], price: Price) -> (f64, usize) {
+    by_grid(t)
+        .into_values()
+        .map(|v| {
+            let mut u: Vec<f64> = v.iter().map(|t| t.usd(price)).collect();
+            u.sort_by(|a, b| b.total_cmp(a));
+            let best: f64 = u.iter().take(BEST_TRADES).sum();
+            let plus: f64 = u.iter().filter(|&&u| u > 0.0).sum();
+            let mut sum = 0.0;
+            let half = u
+                .iter()
+                .take_while(|&&u| {
+                    let short = u > 0.0 && sum < plus / 2.0;
+                    sum += u;
+                    short
+                })
+                .count();
+            (best, half)
+        })
+        .fold((0.0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+}
+
+/// The longest run of losses of one grid, in the order of the exits.
+fn loss_run(t: &[&Trade], price: Price) -> usize {
+    by_grid(t)
+        .into_values()
+        .map(|mut v| {
+            v.sort_by_key(|t| t.t_out);
+            v.iter()
+                .fold((0, 0), |(run, most), t| {
+                    let run = if t.usd(price) > 0.0 { 0 } else { run + 1 };
+                    (run, run.max(most))
+                })
+                .1
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// The columns of § 4 printed beside a row: tails, coins, runs, drawdown, МПП / МПУ, exits and the same trades at a fixed 500 $.
+fn details(ctx: &Ctx, ts: &[Trade], sd: i8, price: Price, usd: f64) -> Line {
+    let t = taken(ts, sd);
+    let mut l = Line::new();
+    let (best, half) = best_of(&t, price);
+    let best = best / ctx.grids;
+    num(&mut l, "best10_usd", best);
+    num(&mut l, "best10_share", best / usd);
+    num(&mut l, "no_best10_usd", usd - best);
+    num(&mut l, "half_plus_trades", ctx.per_grid(half));
+    let mut coins: BTreeMap<&str, f64> = BTreeMap::new();
+    for x in &t {
+        *coins.entry(&x.coin).or_default() += x.usd(price) / ctx.grids;
+    }
+    let mut coins: Vec<(&str, f64)> = coins.into_iter().collect();
+    coins.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let top: Vec<String> = coins
+        .iter()
+        .take(BEST_COINS)
+        .map(|c| format!("{}:{:.2}", c.0, c.1))
+        .collect();
+    let top = if top.is_empty() {
+        "-".into()
+    } else {
+        top.join(",")
+    };
+    put(&mut l, "best3coins", top);
+    let rest = coins.iter().skip(BEST_COINS).map(|c| c.1).sum();
+    num(&mut l, "no_best3coins_usd", rest);
+    put(&mut l, "loss_run", loss_run(&t, price));
+    let falls: Vec<f64> = by_grid(&t)
+        .into_values()
+        .map(|v| {
+            let mut v: Vec<(i64, f64)> = v.iter().map(|t| (t.t_out, t.usd(price))).collect();
+            drawdown_of(&mut v).0 / DEPOSIT * 100.0
+        })
+        .collect();
+    num(&mut l, "dd_pct_mean", falls.iter().sum::<f64>() / ctx.grids);
+    num(
+        &mut l,
+        "dd_pct_worst",
+        falls.iter().copied().fold(0.0, f64::max),
+    );
+    // (name, the best print or the worst)
+    for (name, of_best) in [("mfe", true), ("mae", false)] {
+        let at = |t: &&Trade| if of_best { t.mfe } else { t.mae };
+        let pct = sorted(t.iter().map(|t| at(t) * 100.0).collect());
+        num(&mut l, format!("{name}_pct_mean"), mean(&pct));
+        num(&mut l, format!("{name}_pct_median"), quantile(&pct, 500));
+        // 95 % of the trades went no further
+        let far = if of_best { 950 } else { 50 };
+        num(&mut l, format!("{name}_pct_p95"), quantile(&pct, far));
+        let r: Vec<f64> = t.iter().map(|t| t.size * at(t) / t.planned).collect();
+        num(&mut l, format!("{name}_r_mean"), mean(&r));
+    }
+    for kind in ["stop", "macd", "netted", "other"] {
+        let n = t.iter().filter(|t| t.exit() == kind).count();
+        num(&mut l, format!("exit_{kind}"), ctx.per_grid(n));
+    }
+    let open = ts
+        .iter()
+        .filter(|t| (sd == 0 || t.sd == sd) && t.taken && !t.closed())
+        .count();
+    num(&mut l, "open_end", ctx.per_grid(open));
+    let fixed: f64 = t
+        .iter()
+        .map(|t| t.filled.min(DEPOSIT) * t.net[price as usize])
+        .sum();
+    num(&mut l, "usd_fixed500", fixed / ctx.grids);
+    l
+}
+
+/// Months (GMT+4 of the exit) of a (cell, side, price).
+fn month_lines(ctx: &Ctx, ts: &[Trade], sd: i8, price: Price) -> Vec<Line> {
+    let mut by: BTreeMap<u32, Vec<&Trade>> = BTreeMap::new();
+    for t in taken(ts, sd) {
+        by.entry(month_of(t.t_out)).or_default().push(t);
+    }
+    by.into_iter()
+        .map(|(month, t)| {
+            let usd = t.iter().map(|t| t.usd(price)).sum::<f64>() / ctx.grids;
+            let (best, half) = best_of(&t, price);
+            let r: f64 = t.iter().map(|t| t.r_of(price)).sum();
+            let mut l = Line::new();
+            put(&mut l, "month", month_name(month));
+            num(&mut l, "trades", ctx.per_grid(t.len()));
+            num(&mut l, "usd", usd);
+            num(&mut l, "r", r / float(t.len()));
+            num(&mut l, "no_best10_usd", usd - best / ctx.grids);
+            num(&mut l, "half_plus_trades", ctx.per_grid(half));
+            l
+        })
+        .collect()
+}
+
+fn gmt4(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms + GMT4_MS)
+        .map_or_else(String::new, |d| d.format("%Y-%m-%d %H:%M:%S").to_string())
+}
+
+/// The ten worst and the ten best trades of a side, the grids together, the time GMT+4 of the fill.
+fn extreme_lines(ts: &[Trade], sd: i8, price: Price) -> Vec<Line> {
+    let mut t = taken(ts, sd);
+    t.sort_by(|a, b| {
+        a.usd(price)
+            .total_cmp(&b.usd(price))
+            .then(a.t_in.cmp(&b.t_in))
+    });
+    let worst: Vec<&Trade> = t.iter().take(BEST_TRADES).copied().collect();
+    let best: Vec<&Trade> = t.iter().rev().take(BEST_TRADES).copied().collect();
+    let mut out = Vec::new();
+    for (end, list) in [("worst", worst), ("best", best)] {
+        for (rank, x) in list.into_iter().enumerate() {
+            let mut l = Line::new();
+            put(&mut l, "end", end);
+            put(&mut l, "rank", rank + 1);
+            put(&mut l, "time_gmt4", gmt4(x.t_in));
+            put(&mut l, "coin", &x.coin);
+            put(
+                &mut l,
+                "trade_side",
+                if x.sd > 0 { "long" } else { "short" },
+            );
+            put(&mut l, "grid", &x.phase);
+            num(&mut l, "usd", x.usd(price));
+            num(&mut l, "r", x.r_of(price));
+            put(&mut l, "exit", x.exit());
+            num(&mut l, "mfe_pct", x.mfe * 100.0);
+            num(&mut l, "mae_pct", x.mae * 100.0);
+            num(&mut l, "hold_s", seconds(x.t_out - x.t_in));
+            out.push(l);
+        }
+    }
+    out
+}
+
+/// § 4: the pair `r12` against `e12` on the same entries (every filled lot, no deposit), in R; the lots 3 R in plus at their best print
+/// within the `e12` hold that end under 1 R by each exit.
+fn pair_lines(ctx: &Ctx, cells: &BTreeMap<u32, Cell>, data: &Data) -> Vec<Line> {
+    let find = |name: &str| cells.values().find(|c| c.name == name).map(|c| c.id);
+    let mut out = Vec::new();
+    for main in MAIN {
+        let e12 = main.replace("-r12", "-e12");
+        let (Some(a), Some(b)) = (find(main), find(&e12)) else {
+            continue;
+        };
+        let of = |id: u32| data.trades.get(&id).map(Vec::as_slice).unwrap_or_default();
+        let key = |t: &Trade| (t.phase.clone(), t.coin.clone(), t.sd, t.t_in);
+        let theirs: HashMap<_, &Trade> = of(b)
+            .iter()
+            .filter(|t| t.closed())
+            .map(|t| (key(t), t))
+            .collect();
+        let mut prices = vec![Price::Model];
+        if data.walked_cells.contains(&a) && data.walked_cells.contains(&b) {
+            prices.push(Price::Real);
+        }
+        for price in prices {
+            for (side, sd) in SIDES {
+                let mine = |t: &&Trade| (sd == 0 || t.sd == sd) && t.closed();
+                let ours: Vec<&Trade> = of(a).iter().filter(mine).collect();
+                let both: Vec<(&Trade, &Trade)> = ours
+                    .iter()
+                    .filter_map(|&t| theirs.get(&key(t)).map(|&o| (t, o)))
+                    .collect();
+                let their_all = of(b).iter().filter(mine).count();
+                let diff = |p: &(&Trade, &Trade)| p.0.r_of(price) - p.1.r_of(price);
+                let n = ctx.per_grid(both.len());
+                let blocks = ctx.by_block(both.iter().map(|p| (p.0.t_in, diff(p))));
+                let (lo, hi, se) = ctx.band(&blocks);
+                let mut l = Line::new();
+                put(&mut l, "s", main);
+                put(&mut l, "b", &e12);
+                put(&mut l, "price", price.name());
+                put(&mut l, "side", side);
+                num(&mut l, "pairs", n);
+                num(&mut l, "only_s", ctx.per_grid(ours.len() - both.len()));
+                num(&mut l, "only_b", ctx.per_grid(their_all - both.len()));
+                let total: f64 = both.iter().map(diff).sum();
+                num(&mut l, "diff_r", total / float(both.len()));
+                num(&mut l, "lo", lo / n);
+                num(&mut l, "hi", hi / n);
+                num(&mut l, "se28", 2.8 * se / n);
+                put(
+                    &mut l,
+                    "e12_stands_above",
+                    if hi < 0.0 { "yes" } else { "no" },
+                );
+                let big: Vec<&(&Trade, &Trade)> = both
+                    .iter()
+                    .filter(|p| p.1.size * p.1.mfe / p.1.planned >= 3.0)
+                    .collect();
+                num(&mut l, "e12_3r_best", ctx.per_grid(big.len()));
+                let under = |first: bool| {
+                    let n = big
+                        .iter()
+                        .filter(|p| if first { p.0 } else { p.1 }.r_of(price) < 1.0)
+                        .count();
+                    ctx.per_grid(n)
+                };
+                num(&mut l, "of_them_r12_under_1r", under(true));
+                num(&mut l, "of_them_e12_under_1r", under(false));
+                out.push(l);
+            }
+        }
+    }
+    out
+}
+
 /// § 4 step 1, a side of a main cell at the model price; `r_hi` = the upper end as R a trade.
 fn step1_word(lo: f64, r_hi: f64) -> &'static str {
     if lo > 0.0 {
@@ -840,11 +1128,18 @@ fn level_lines(
                 c.map() && l.side != "all" && wlo > 0.0
             };
         put(&mut line, "walk", if walk { "yes" } else { "-" });
-        put(
-            &mut line,
-            "label",
-            label(ctx, data, c, l, &model_lo, (wlo, whi)),
-        );
+        let ts = data
+            .trades
+            .get(&l.cell)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let sd = SIDES.iter().find(|s| s.0 == l.side).map_or(0, |s| s.1);
+        let mut word = label(ctx, data, c, l, &model_lo, (wlo, whi));
+        if word != "-" && l.usd > 0.0 && best_of(&taken(ts, sd), l.price).0 / ctx.grids > l.usd {
+            word = format!("its ten best are more than the whole result; {word}");
+        }
+        put(&mut line, "label", word);
+        line.extend(details(ctx, ts, sd, l.price, l.usd));
         out.push(line);
     }
     out
@@ -955,9 +1250,110 @@ fn gate_lines(ctx: &Ctx, cells: &BTreeMap<u32, Cell>, data: &Data) -> Vec<Line> 
                 quantile(&bounce, pm),
             );
         }
+        put(&mut l, "stop_pct", c.stop_pct);
+        let walked = data.walked_cells.contains(&id);
+        stop_columns(&mut l, ts, c.stop_pct, walked, walked && data.deeper);
         out.push(l);
     }
     out
+}
+
+/// § 3 (c): the mean loss of the stopped lots, % of the price: the price move alone, after both fees, and through the book.
+fn stop_columns(l: &mut Line, ts: &[Trade], stop_pct: f64, walked: bool, deeper: bool) {
+    let stopped: Vec<&Trade> = ts.iter().filter(|t| t.how == HOW_STOP).collect();
+    let bins: [(&str, i64, i64); 4] = [
+        ("all", i64::MIN, i64::MAX),
+        ("250ms", i64::MIN, 250),
+        ("1s", 250, 1000),
+        ("later", 1000, i64::MAX),
+    ];
+    let mut price_all = f64::NAN;
+    for (name, from, to) in bins {
+        let v: Vec<&Trade> = stopped
+            .iter()
+            .copied()
+            .filter(|t| t.t_out - t.t_in > from && t.t_out - t.t_in <= to)
+            .collect();
+        put(l, format!("stopped_{name}"), v.len());
+        let moved: Vec<f64> = v
+            .iter()
+            .map(|t| -f64::from(t.sd) * (t.p_out / t.p_in - 1.0) * 100.0)
+            .collect();
+        let moved = mean(&moved);
+        if name == "all" {
+            price_all = moved;
+        }
+        num(l, format!("loss_pct_price_{name}"), moved);
+        for (p, on) in [
+            (Price::Model, true),
+            (Price::Real, walked),
+            (Price::Deep, deeper),
+        ] {
+            let net: Vec<f64> = v
+                .iter()
+                .filter(|_| on)
+                .map(|t| -t.net[p as usize] * 100.0)
+                .collect();
+            num(l, format!("loss_pct_net_{}_{name}", p.name()), mean(&net));
+        }
+    }
+    let over = if price_all > 1.5 * stop_pct {
+        "yes"
+    } else {
+        "no"
+    };
+    put(l, "over_1.5_stop", over);
+}
+
+/// (months of every row; the ten worst and best of the main cells, of the cells walked or labelled 1 or 2 and of those with 90 % of wins).
+fn tails(
+    ctx: &Ctx,
+    cells: &BTreeMap<u32, Cell>,
+    data: &Data,
+    lines: &[Line],
+    threads: usize,
+) -> (Vec<Line>, Vec<Line>) {
+    let done: Vec<(Vec<Line>, Vec<Line>)> = par_map(lines, threads, |row| {
+        let id: u32 = value(row, "cell").parse().unwrap_or_default();
+        let ts = data.trades.get(&id).map(Vec::as_slice).unwrap_or_default();
+        let sd = SIDES
+            .iter()
+            .find(|s| s.0 == value(row, "side"))
+            .map_or(0, |s| s.1);
+        let price = [Price::Model, Price::Real, Price::Deep]
+            .into_iter()
+            .find(|p| p.name() == value(row, "price"))
+            .unwrap_or(Price::Model);
+        let named = cells.get(&id).is_some_and(Cell::main)
+            || value(row, "walk") == "yes"
+            || value(row, "label4") == "yes"
+            || value(row, "label").contains("passes 1 to 1")
+            || value(row, "label").contains("in plus");
+        let head = |mut l: Line| {
+            let mut out = Line::new();
+            for name in ["price", "cell", "name", "side"] {
+                put(&mut out, name, value(row, name));
+            }
+            out.append(&mut l);
+            out
+        };
+        let months = month_lines(ctx, ts, sd, price)
+            .into_iter()
+            .map(head)
+            .collect();
+        let extremes = if named {
+            extreme_lines(ts, sd, price).into_iter().map(head).collect()
+        } else {
+            Vec::new()
+        };
+        (months, extremes)
+    });
+    let (mut months, mut extremes) = (Vec::new(), Vec::new());
+    for (m, e) in done {
+        months.extend(m);
+        extremes.extend(e);
+    }
+    (months, extremes)
 }
 
 pub fn run(args: &Args) -> Result<()> {
@@ -998,6 +1394,8 @@ pub fn run(args: &Args) -> Result<()> {
     let lines = level_lines(&ctx, &cells, &data, &levels, wide);
     let delays = delay_lines(&cells, &levels);
     let gates = gate_lines(&ctx, &cells, &data);
+    let pairs = pair_lines(&ctx, &cells, &data);
+    let (months, extremes) = tails(&ctx, &cells, &data, &lines, args.threads);
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     let write = |name: &str, text: &str| {
@@ -1007,6 +1405,9 @@ pub fn run(args: &Args) -> Result<()> {
     write("cells.tsv", &table(&lines))?;
     write("delay.tsv", &table(&delays))?;
     write("gates.tsv", &table(&gates))?;
+    write("pair.tsv", &table(&pairs))?;
+    write("months.tsv", &table(&months))?;
+    write("trades.tsv", &table(&extremes))?;
     let mut stops = String::from("cell\tstop_pct\n");
     for c in cells.values() {
         let _ = writeln!(stops, "{}\t{}", c.id, c.stop_pct);
@@ -1023,7 +1424,7 @@ pub fn run(args: &Args) -> Result<()> {
     let summary = gate_summary(&data, &cells, &gates, wide);
     write(
         "read.md",
-        &report(&summary, args, data.grids, &lines, &delays),
+        &report(&summary, args, data.grids, &lines, &delays, &pairs),
     )?;
     println!("{summary}");
     println!(
@@ -1085,6 +1486,21 @@ fn gate_summary(data: &Data, cells: &BTreeMap<u32, Cell>, gates: &[Line], wide: 
             value(l, "partial"),
             value(l, "refused"),
         );
+        let four = |prefix: &str| {
+            ["all", "250ms", "1s", "later"]
+                .map(|b| value(l, &format!("{prefix}_{b}")).to_string())
+                .join("/")
+        };
+        let _ = write!(
+            out,
+            "\n(c) {}: stop {} %, stopped lots all/to 0.25 s/to 1 s/later {}; mean loss %, price {}; after fees {}; over 1.5 x stop: {}",
+            value(l, "name"),
+            value(l, "stop_pct"),
+            four("stopped"),
+            four("loss_pct_price"),
+            four("loss_pct_net_model"),
+            value(l, "over_1.5_stop"),
+        );
     }
     out
 }
@@ -1113,7 +1529,36 @@ const SHOWN: [&str; 21] = [
     "label",
 ];
 
-fn report(summary: &str, args: &Args, grids: usize, lines: &[Line], delays: &[Line]) -> String {
+const MORE: [&str; 19] = [
+    "price",
+    "name",
+    "side",
+    "mfe_pct_mean",
+    "mae_pct_mean",
+    "no_best10_usd",
+    "best10_share",
+    "half_plus_trades",
+    "best3coins",
+    "no_best3coins_usd",
+    "loss_run",
+    "dd_pct_mean",
+    "dd_pct_worst",
+    "exit_stop",
+    "exit_macd",
+    "exit_netted",
+    "exit_other",
+    "open_end",
+    "usd_fixed500",
+];
+
+fn report(
+    summary: &str,
+    args: &Args,
+    grids: usize,
+    lines: &[Line],
+    delays: &[Line],
+    pairs: &[Line],
+) -> String {
     let mut md = format!(
         "# The entry with the blow\n\n{summary}\n\n$ = the sum of the {grids} grids / {grids}, counts too; size = 5 $ / (stop + 7 bps), at most 500 $; one deposit of 500 $ a grid. {} draws of 3-day blocks, seed {}. Holm: normal p from the block SE over the six main sides, decides nothing.\n",
         args.draws, args.seed
@@ -1129,6 +1574,31 @@ fn report(summary: &str, args: &Args, grids: usize, lines: &[Line], delays: &[Li
             "delay",
         ];
         let _ = write!(md, "\n## Delay\n\n{}", markdown(delays, |_| true, &columns));
+    }
+    let _ = write!(
+        md,
+        "\n## Main cells: the rest of § 4 (months in months.tsv, ten worst and best in trades.tsv)\n\n{}",
+        markdown(lines, |l| MAIN.contains(&value(l, "name")), &MORE)
+    );
+    if !pairs.is_empty() {
+        let columns = [
+            "s",
+            "b",
+            "price",
+            "side",
+            "pairs",
+            "only_s",
+            "only_b",
+            "diff_r",
+            "lo",
+            "hi",
+            "e12_stands_above",
+            "e12_3r_best",
+            "of_them_r12_under_1r",
+            "of_them_e12_under_1r",
+        ];
+        let table = markdown(pairs, |_| true, &columns);
+        let _ = write!(md, "\n## r12 against e12 on the same entries, R\n\n{table}");
     }
     let _ = write!(
         md,
