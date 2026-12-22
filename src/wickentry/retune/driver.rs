@@ -36,7 +36,7 @@ use crate::wickentry::grid::{
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
 use crate::wickentry::keep::{self, KeepCoin, KeepTotal};
 use crate::wickentry::macd::Shape;
-use crate::wickentry::macd_events::{EventHist, EventMemo, HIST_MS};
+use crate::wickentry::macd_events::{loss_ms, EventHist, EventMemo, HIST_MS};
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
     arm_of, coin_weight, default_root, natr_at, natr_band_mask, set_timeout_ms, timeout_ms, Arm,
@@ -915,6 +915,12 @@ pub(super) fn run_cell_with(
                                // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
     if !cell.ex.macd.rr.on() {
         net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
+    }
+    // a pass with event bars: every lot of every cell (the base and the controls beside) gets its time in a loss, after the exits are final
+    if plan.cells.iter().any(|c| c.ex.macd.ev.on()) {
+        for f in out.iter_mut() {
+            f.shape.loss_ms = loss_ms(&tw.t, &tw.p, f.ie, f.sd, f.p_in, f.t_in, f.t_out);
+        }
     }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);

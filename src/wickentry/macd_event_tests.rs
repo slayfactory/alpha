@@ -6,7 +6,9 @@ use super::macd::{
     macd_exit_memo, MacdCfg, MacdMemo, MacdMode, MacdState, PosIn, Shape, HOW_MACD, KIND_COLD,
     RULE_P,
 };
-use super::macd_events::{bar_closes, bar_size, Clock, EvCfg, EventHist, EventMemo};
+use super::macd_events::{
+    bar_closes, bar_size, loss_ms, Clock, EvCfg, EvState, EventHist, EventMemo,
+};
 use super::walk::Exit;
 
 fn hist(t: &[i64], p: &[f64], v: &[f64], bm: &[bool]) -> EventHist {
@@ -143,6 +145,40 @@ fn the_keys_come_in_pairs_and_the_forms_they_do_not_cover_are_refused() {
         ..MacdCfg::OFF
     };
     assert!(time.check_events().is_ok());
+}
+
+#[test]
+fn the_time_in_a_loss_is_the_time_the_last_print_stands_against_the_lot() {
+    let t = [0, 1_000, 1_000, 3_000, 4_000, 9_000];
+    let p = [100.0, 99.0, 101.0, 99.5, 100.0, 90.0];
+    // long at 100 from the print 0, out at 5 000: 99 stands 0 ms, 99.5 stands 1 000
+    assert_eq!(loss_ms(&t, &p, 0, 1.0, 100.0, 0, 5_000), 1_000);
+    // short: against it is 101, 1 000 .. 3 000
+    assert_eq!(loss_ms(&t, &p, 0, -1.0, 100.0, 0, 5_000), 2_000);
+    // the last print holds until the exit
+    assert_eq!(loss_ms(&t, &p, 5, 1.0, 100.0, 9_000, 9_500), 500);
+}
+
+#[test]
+fn a_netted_lot_keeps_its_event_bars_and_a_cold_one_stays_cold() {
+    let ev = EvState {
+        set: true,
+        warm: 3,
+        bars5: 4,
+        calm: 5,
+    };
+    let cold = Shape {
+        kind: KIND_COLD,
+        ev,
+        stop_sent: 7,
+        ..Shape::NONE
+    };
+    let n = cold.netted();
+    assert_eq!(
+        (n.kind, n.ev, n.stop_sent, n.loss_ms),
+        (KIND_COLD, ev, 0, -1)
+    );
+    assert_eq!(Shape { kind: 30, ..cold }.netted().kind, Shape::NONE.kind);
 }
 
 /// 5 000 prints a second apart on a wave; with a size below one print every print is a bar, so the histogram is the plain MACD over the prints.

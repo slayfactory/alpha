@@ -528,8 +528,8 @@ fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
         fast,
         slow,
         sig,
-        bar_ms: prm.macd.bar_ms,
-        off_ms: prm.macd.off_ms,
+        bar_ms: cfg.wave_bars((prm.macd.off_ms, prm.macd.bar_ms)).1,
+        off_ms: cfg.wave_bars((prm.macd.off_ms, prm.macd.bar_ms)).0,
         ..MacdCfg::OFF
     };
     let pos = PosIn {
@@ -609,7 +609,7 @@ pub fn gen_blow(
         armed,
         accept: &accept,
         wave: &wave,
-        bars: (prm.macd.off_ms, prm.macd.bar_ms),
+        bars: cfg.wave_bars((prm.macd.off_ms, prm.macd.bar_ms)),
         slip: f64::from(prm.macd.slip) * sc.tick,
     };
     log.clear();
@@ -1394,7 +1394,7 @@ pub fn net_one_position_mm(
             g.net = side * (xp - g.p_in) / g.p_in * 1e4 - MK - MK;
             g.mfe = mfe;
             g.mae = mae;
-            g.shape = Shape::NONE; // the exit is the opposite fill's now, the shape was measured to another one
+            g.shape = g.shape.netted(); // the exit is the opposite fill's now, the shape was measured to another one
         }
         let (mfe, mae) = excursion(t, p, lat, f.ie, f.sd, f.p_in, k, mm);
         if let Some(g) = fills.get_mut(i) {
@@ -1405,7 +1405,7 @@ pub fn net_one_position_mm(
             g.net = 0.0;
             g.mfe = mfe;
             g.mae = mae;
-            g.shape = Shape::NONE;
+            g.shape = g.shape.netted();
         }
     }
 }

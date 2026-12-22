@@ -65,8 +65,8 @@ use crate::wickwalk::num::f64_from_i64;
 
 /// The bar of the series by default, ms (`mw`; every stored book).
 pub const BUCKET_MS: i64 = 250;
-/// The bar lengths `mw` may take, ms.
-pub const BAR_MS_ALLOWED: [i64; 2] = [100, BUCKET_MS];
+/// The bar lengths `mw` may take, ms (125 and 500: TK-1125, the time-bar controls of the event bars).
+pub const BAR_MS_ALLOWED: [i64; 4] = [100, 125, BUCKET_MS, 500];
 /// `how` of a lot closed by a signal exit: 30 MACD, 31 timer, 32 first lower close, 33 fixed target (the other codes: 0 live centre, 1 target through at arrival, 3 end of tape, 21 netted by an opposite fill).
 pub const HOW_MACD: u8 = 30;
 pub const HOW_TIMER: u8 = 31;
@@ -957,6 +957,8 @@ pub struct Shape {
     pub ev: EvState,
     /// `sl` alone: the time the stop's order was sent when a signal decided later took the lot (0 = no such order); read by the engine's «is the order sent», never printed
     pub stop_sent: i64,
+    /// a pass with a `ck` cell: the time from the fill to the exit during which the last print stood against the lot, ms (-1 = not measured)
+    pub loss_ms: i64,
 }
 
 impl Shape {
@@ -997,7 +999,19 @@ impl Shape {
             calm: 0,
         },
         stop_sent: 0,
+        loss_ms: -1,
     };
+
+    /// The shape of a lot the netting took out: the exit is the opposite fill's, so only what does not depend on the exit is kept (the event bars at the fill, a lot without a warm series).
+    #[must_use]
+    pub fn netted(&self) -> Shape {
+        let cold = self.kind == KIND_COLD;
+        Shape {
+            ev: self.ev,
+            kind: if cold { KIND_COLD } else { Shape::NONE.kind },
+            ..Shape::NONE
+        }
+    }
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
     pub const COLS: &'static str = "mx_kind\tmx_bars\tmx_flips\tmx_silent\tmx_runs\tmx_runs1\tmx_flips_pm\tmx_t_sig_ms\tmx_sig_close\tmx_hold_s\tmx_best_pb\tmx_capture\tmx_lag_pb_s\tmx_lag_fav_s\tmx_lag_adv_s\tmx_giveback_bps\tmx_stop_gap_ms\tmx_brk\tmx_brk_x1\tmx_brk_new\tmx_brk_bars\tmx_brk_s\tmx_brk_silent\tmx_brk_x_silent\tmx_p_entry_fav\tmx_p_nrun";
@@ -1007,9 +1021,9 @@ impl Shape {
         "mx_hs_t_ms\tmx_hs_net_bps\tmx_hs_hand_ms\tmx_hs_minus_s\tmx_hs_new_low\tmx_hs_joined";
 
     /// The last columns in a pass with a `ck` cell, in the order of `tsv_event`.
-    pub const COLS_EVENT: &'static str = "mx_ev_warm\tmx_ev_bars5\tmx_ev_calm";
+    pub const COLS_EVENT: &'static str = "mx_ev_warm\tmx_ev_bars5\tmx_ev_calm\tmx_ev_loss_s";
 
-    /// The event bars as three more tab-separated fields (the first one's tab included); empty for a lot of time bars.
+    /// The event bars as three more tab-separated fields (empty for a lot of time bars) and the seconds the lot stood in a loss (every lot of the pass); the first one's tab included.
     pub fn tsv_event(&self, out: &mut String) {
         use std::fmt::Write as _;
         let e = &self.ev;
@@ -1017,6 +1031,12 @@ impl Shape {
             let _ = write!(out, "\t{}\t{}\t{}", e.warm, e.bars5, e.calm);
         } else {
             out.push_str("\t\t\t");
+        }
+        match self.loss_ms {
+            0.. => {
+                let _ = write!(out, "\t{}", f64_from_i64(self.loss_ms) / 1000.0);
+            }
+            _ => out.push('\t'),
         }
     }
 
@@ -1916,6 +1936,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         halves: None,
         ev: EvState::default(),
         stop_sent: 0,
+        loss_ms: -1,
     }
 }
 

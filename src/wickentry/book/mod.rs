@@ -254,24 +254,27 @@ pub enum BookCmd {
         /// run directories with `fills.tsv` and `macd-shape.tsv`, one a grid
         #[arg(long = "run", num_args = 1.., required = true)]
         runs: Vec<PathBuf>,
-        /// `base:row,row,first-last` (cell ids); several allowed
+        /// `base:row,row,first-last[@flow row]` (cell ids); several allowed
         #[arg(long = "group", required = true)]
         groups: Vec<String>,
+        /// the rows of one clock: the pairs on the lots warm in all of them; several allowed
+        #[arg(long = "sizes")]
+        sizes: Vec<String>,
         /// a cell file of the run, for the names
         #[arg(long)]
         names: Option<PathBuf>,
-        /// a directory: `pair.tsv`, `level.tsv`
+        /// a directory: `pair.tsv`, `level.tsv`, `counts.tsv`
         #[arg(long)]
         out: PathBuf,
-        /// draws of 3-day blocks for the band
+        /// draws of days for the band
         #[arg(long, default_value_t = 4000)]
         draws: usize,
-        /// draws of block signs for the level
+        /// draws of day signs for the level, above 20 days (up to 20 every pattern is read)
         #[arg(long, default_value_t = 10_000)]
         sign_draws: usize,
         #[arg(long, default_value_t = 1125)]
         seed: u64,
-        /// where the 3-day blocks begin (default 2026-12-01 00:00 UTC)
+        /// where the days begin (default 2026-12-01 00:00 UTC)
         #[arg(long, default_value_t = 1_796_083_200_000)]
         origin_ms: i64,
     },
@@ -283,6 +286,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         BookCmd::Events {
             runs,
             groups,
+            sizes,
             names,
             out,
             draws,
@@ -292,6 +296,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         } => events::run(&events::Args {
             runs,
             groups,
+            sizes,
             names,
             out,
             draws,

@@ -87,6 +87,19 @@ impl EvCfg {
         Ok(true)
     }
 
+    /// The keys as they are written (`;ck=d;cs=12`), for the name of a cell's base.
+    #[must_use]
+    pub fn keys(&self) -> String {
+        let c = match self.clock {
+            Clock::Time => return String::new(),
+            Clock::Trades => "t",
+            Clock::Dollars => "d",
+            Clock::Flow => "f",
+            Clock::Price => "p",
+        };
+        format!(";ck={c};cs={}", self.size)
+    }
+
     /// The pair alone: both keys or none, and a price step below 100 %.
     pub fn check(&self) -> Result<()> {
         if self.on() && (self.clock == Clock::Time || self.size <= 0.0) {
@@ -97,6 +110,24 @@ impl EvCfg {
         }
         Ok(())
     }
+}
+
+/// The time from the fill to the exit during which the last print stood against the lot (side `sd`, entry `p_in`), ms; `ie` = the fill print. A print holds until the next one, the last until the exit.
+#[must_use]
+pub fn loss_ms(t: &[i64], p: &[f64], ie: usize, sd: f64, p_in: f64, t_in: i64, t_out: i64) -> i64 {
+    let tail = t.get(ie..).unwrap_or_default();
+    let next = tail.iter().skip(1).copied().chain(std::iter::once(t_out));
+    let mut sum = 0;
+    for ((&tk, &pk), tn) in tail.iter().zip(p.get(ie..).unwrap_or_default()).zip(next) {
+        let from = tk.max(t_in);
+        if from >= t_out {
+            break;
+        }
+        if sd * (pk - p_in) < 0.0 {
+            sum += (tn.min(t_out) - from).max(0);
+        }
+    }
+    sum
 }
 
 /// The prints of one coin from `HIST_MS` before a window on, rolled forward from window to window.
