@@ -1,0 +1,46 @@
+spread of the last prints, bps, median [90 %]: -10.25s 7 [19] -0.25s 9 [24] 0.00s 10 [31] 0.25s 10 [25] 0.50s 10 [24] 1.00s 10 [25] 2.00s 9 [24] 5.00s 9 [23] 10.00s 9 [23] 30.00s 8 [22]
+
+MACD 6/52/21
+last print (the book's)                  net   2717 tr   1354 te  1363 | loss  -11710 w50  -5708 dd   -816 sh  4.7 | 855 604 1259 | hold   4.9 mean   5.1 | ph 2335 2833 2673 3027
+own side                                 net   3112 tr   1559 te  1553 | loss  -11523 w50  -5556 dd   -749 sh  5.5 | 914 845 1353 | hold   5.0 mean   5.1 | ph 2749 3402 2832 3464
+      against the last print +395 [+77..+744] | L +290 S +105 | 6+ +152
+other side                               net   3054 tr   1501 te  1553 | loss  -11571 w50  -5648 dd   -736 sh  5.2 | 852 797 1405 | hold   5.0 mean   5.1 | ph 2648 3477 2756 3336
+      against the last print +337 [-141..+803] | L +267 S +71 | 6+ +27
+mid of the sides                         net   3106 tr   1633 te  1472 | loss  -11596 w50  -5625 dd   -810 sh  5.4 | 949 819 1338 | hold   5.1 mean   5.2 | ph 2679 3444 2901 3398
+      against the last print +389 [+79..+781] | L +212 S +177 | 6+ +66
+size-weighted mean                       net   3460 tr   1711 te  1749 | loss  -11247 w50  -5391 dd   -731 sh  6.1 | 968 907 1585 | hold   5.1 mean   5.2 | ph 2950 3777 3360 3755
+      against the last print +743 [+383..+1098] | L +266 S +477 | 6+ +290
+middle of the bar                        net   3572 tr   1930 te  1643 | loss  -11254 w50  -5458 dd   -805 sh  6.2 | 1207 854 1512 | hold   5.2 mean   5.3 | ph 3053 3782 3629 3825
+      against the last print +855 [+500..+1219] | L +389 S +466 | 6+ +233
+median of 3 bars                         net   3884 tr   2026 te  1858 | loss  -11080 w50  -5355 dd   -641 sh  7.3 | 1406 946 1532 | hold   5.4 mean   5.4 | ph 3216 4171 3733 4416
+      against the last print +1167 [+433..+2009] | L +452 S +715 | 6+ +306
+
+MACD 12/104/42
+last print (the book's)                  net   6322 tr   3977 te  2345 | loss  -12311 w50  -5705 dd   -441 sh 10.1 | 3176 1386 1760 | hold   9.2 mean   9.3 | ph 5893 6417 6237 6740
+own side                                 net   6542 tr   4100 te  2442 | loss  -12260 w50  -5678 dd   -405 sh 10.6 | 3264 1484 1794 | hold   9.3 mean   9.4 | ph 6170 6477 6449 7071
+      against the last print +220 [-49..+497] | L +223 S -2 | 6+ +29
+other side                               net   6264 tr   3866 te  2398 | loss  -12625 w50  -5864 dd   -435 sh  9.7 | 3060 1416 1789 | hold   9.3 mean   9.3 | ph 5944 6088 6166 6860
+      against the last print -57 [-433..+324] | L +18 S -75 | 6+ -58
+mid of the sides                         net   6475 tr   4045 te  2429 | loss  -12421 w50  -5748 dd   -436 sh 10.3 | 3230 1420 1825 | hold   9.4 mean   9.4 | ph 6074 6376 6489 6959
+      against the last print +153 [-226..+537] | L +267 S -114 | 6+ +35
+size-weighted mean                       net   6186 tr   3761 te  2425 | loss  -12585 w50  -5794 dd   -410 sh  9.9 | 2966 1443 1777 | hold   9.4 mean   9.4 | ph 5738 6164 6074 6767
+      against the last print -136 [-591..+294] | L +120 S -256 | 6+ -13
+middle of the bar                        net   6087 tr   3800 te  2287 | loss  -12620 w50  -5801 dd   -418 sh  9.8 | 3002 1345 1740 | hold   9.5 mean   9.4 | ph 5726 6049 5969 6604
+      against the last print -235 [-643..+119] | L -3 S -232 | 6+ +22
+median of 3 bars                         net   6162 tr   3826 te  2336 | loss  -12463 w50  -5756 dd   -420 sh 10.1 | 2934 1537 1691 | hold   9.8 mean   9.5 | ph 5758 6090 6061 6738
+      against the last print -160 [-567..+217] | L +304 S -464 | 6+ -34
+
+MACD 20/170/70
+last print (the book's)                  net   6964 tr   4646 te  2318 | loss  -14252 w50  -6115 dd   -332 sh  9.8 | 3815 1656 1493 | hold  13.6 mean  13.8 | ph 6877 6819 6929 7232
+own side                                 net   7015 tr   4687 te  2328 | loss  -14254 w50  -6104 dd   -332 sh 10.1 | 3791 1730 1494 | hold  13.8 mean  14.0 | ph 6962 6693 7047 7357
+      against the last print +50 [-163..+256] | L +84 S -33 | 6+ +39
+other side                               net   6891 tr   4630 te  2261 | loss  -14282 w50  -6133 dd   -339 sh 10.1 | 3720 1693 1477 | hold  13.8 mean  13.9 | ph 6861 6661 6858 7184
+      against the last print -73 [-339..+174] | L +57 S -131 | 6+ +6
+mid of the sides                         net   6951 tr   4709 te  2242 | loss  -14306 w50  -6130 dd   -316 sh  9.8 | 3885 1605 1461 | hold  13.9 mean  14.0 | ph 6934 6694 6965 7212
+      against the last print -13 [-275..+258] | L +82 S -95 | 6+ +59
+size-weighted mean                       net   7046 tr   4684 te  2362 | loss  -14283 w50  -6096 dd   -298 sh 10.2 | 3792 1689 1565 | hold  13.8 mean  14.0 | ph 7039 6811 7054 7280
+      against the last print +82 [-131..+308] | L +89 S -7 | 6+ +123
+middle of the bar                        net   7150 tr   4741 te  2410 | loss  -14195 w50  -6086 dd   -316 sh 10.3 | 3815 1761 1575 | hold  13.9 mean  14.1 | ph 7078 6910 7195 7417
+      against the last print +186 [-4..+374] | L +136 S +50 | 6+ +172
+median of 3 bars                         net   6775 tr   4557 te  2218 | loss  -14304 w50  -6136 dd   -342 sh  9.7 | 3582 1785 1407 | hold  14.2 mean  14.2 | ph 6717 6578 6795 7009
+      against the last print -189 [-525..+143] | L +59 S -249 | 6+ +140

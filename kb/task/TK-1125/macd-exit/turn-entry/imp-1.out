@@ -1,0 +1,27 @@
+events 2077.0 without tape 0.0
+$ = one 500 $ order an event a phase; book for scale +9.3 bps, +2 278 $ on 4 911 lots
+
+anchored at the blow (1 s before) | first weaker bar: events 2077, wait median 0.05 s, our price against the first limit +11 bps | GROSS drift after the entry, bps: 0.5s +1.0 1s -1.8 2s -1.9 5s +4.7 10s +13.5 30s +18.8 | 6+ blows 5 s -88.2
+   exit: same MACD, next hump weaker   2077 |  -14.6 bps |  -1520 $ [-1839..-1209] | -516 -620 -384 | tr/te -780 -740 | L -667 S -853 | 6+ -76 | wr 37 hold 0.6s MPP 30 MPU -35
+   exit: same MACD, colour back        2077 |  -16.5 bps |  -1717 $ [-2099..-1369] | -692 -678 -347 | tr/te -987 -730 | L -718 S -999 | 6+ -107 | wr 33 hold 0.8s MPP 42 MPU -38
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -13.3 bps |  -1383 $ [-1821..-986] | -470 -641 -273 | tr/te -726 -658 | L -447 S -936 | 6+ -235 | wr 39 hold 2.9s MPP 65 MPU -62
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -10.2 bps |  -1055 $ [-1531..-619] | -236 -531 -288 | tr/te -399 -656 | L -332 S -723 | 6+ -150 | wr 38 hold 4.2s MPP 78 MPU -68
+   LIMIT entry, exit 6/52/21           1844 |  -16.4 bps |  -1511 $ [-1921..-1141] | -587 -555 -369 | tr/te -757 -754 | L -517 S -994 | 6+ -296 | wr 38 hold 2.7s MPP 55 MPU -68
+
+anchored at the blow (1 s before) | two weaker bars: events 2077, wait median 0.10 s, our price against the first limit +12 bps | GROSS drift after the entry, bps: 0.5s +0.2 1s -2.4 2s -2.8 5s +3.4 10s +12.0 30s +16.9 | 6+ blows 5 s -79.2
+   exit: same MACD, next hump weaker   2077 |  -16.4 bps |  -1700 $ [-1997..-1387] | -650 -636 -414 | tr/te -960 -740 | L -788 S -911 | 6+ -72 | wr 35 hold 0.6s MPP 27 MPU -34
+   exit: same MACD, colour back        2077 |  -18.8 bps |  -1947 $ [-2361..-1549] | -843 -714 -391 | tr/te -1187 -761 | L -851 S -1097 | 6+ -102 | wr 30 hold 0.8s MPP 39 MPU -38
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -14.9 bps |  -1546 $ [-1961..-1151] | -628 -644 -273 | tr/te -915 -630 | L -528 S -1017 | 6+ -228 | wr 38 hold 3.0s MPP 64 MPU -64
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.8 bps |  -1223 $ [-1674..-826] | -404 -556 -264 | tr/te -614 -609 | L -401 S -822 | 6+ -148 | wr 39 hold 4.6s MPP 77 MPU -71
+
+anchored at the blow (1 s before) | hump 30 % off its peak: events 2077, wait median 0.15 s, our price against the first limit +13 bps | GROSS drift after the entry, bps: 0.5s -0.6 1s -2.0 2s -2.3 5s +3.7 10s +12.0 30s +16.7 | 6+ blows 5 s -82.9
+   exit: same MACD, next hump weaker   2077 |  -16.3 bps |  -1697 $ [-2040..-1332] | -604 -682 -410 | tr/te -929 -768 | L -728 S -969 | 6+ -84 | wr 35 hold 0.6s MPP 27 MPU -34
+   exit: same MACD, colour back        2077 |  -18.5 bps |  -1921 $ [-2328..-1488] | -800 -750 -372 | tr/te -1162 -759 | L -795 S -1126 | 6+ -119 | wr 31 hold 0.8s MPP 40 MPU -38
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -14.3 bps |  -1483 $ [-1937..-1071] | -528 -694 -260 | tr/te -832 -651 | L -472 S -1011 | 6+ -234 | wr 39 hold 3.1s MPP 66 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.2 bps |  -1167 $ [-1594..-753] | -306 -592 -268 | tr/te -522 -645 | L -372 S -795 | 6+ -154 | wr 39 hold 4.8s MPP 79 MPU -72
+
+anchored at the blow (1 s before) | colour turns: events 2077, wait median 0.70 s, our price against the first limit +16 bps | GROSS drift after the entry, bps: 0.5s -2.3 1s -0.4 2s -0.1 5s +7.8 10s +14.4 30s +18.0 | 6+ blows 5 s -63.5
+   exit: same MACD, next hump weaker   2077 |  -16.5 bps |  -1713 $ [-2015..-1430] | -712 -601 -400 | tr/te -1028 -685 | L -799 S -914 | 6+ -81 | wr 24 hold 0.2s MPP 14 MPU -15
+   exit: same MACD, colour back        2077 |  -19.2 bps |  -1995 $ [-2432..-1602] | -943 -713 -339 | tr/te -1311 -684 | L -862 S -1133 | 6+ -148 | wr 25 hold 0.5s MPP 36 MPU -31
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -13.8 bps |  -1435 $ [-1917..-953] | -605 -624 -206 | tr/te -917 -518 | L -477 S -957 | 6+ -268 | wr 41 hold 3.1s MPP 67 MPU -66
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.2 bps |  -1164 $ [-1634..-704] | -431 -502 -231 | tr/te -667 -497 | L -379 S -784 | 6+ -209 | wr 42 hold 5.5s MPP 83 MPU -76

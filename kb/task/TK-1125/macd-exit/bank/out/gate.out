@@ -1,0 +1,61 @@
+events tagged 17904 rank known 0.71 in window 0.29
+
+## X 3% delay 50 deeper 0.5%
+inside a window and rank 1-25 (the gate)     |  1333 +1.23 $ wr 58% |  +1646 [+766..+2685] | +924 +511 +212 | L +1147 S +499 | w/o top 10 +1131, w/o top coin +1297 | coins 70 | MPU 1 % -9 %
+inside a window, rank worse                  |   144 -0.27 $ wr 47% |    -39 [-332..+180] | -12 +21 -48 | L +139 S -178 | w/o top 10 -308, w/o top coin -106 | coins 43 | MPU 1 % -12 %
+outside a window, rank 1-25                  |  1527 -0.11 $ wr 54% |   -167 [-1093..+664] | +326 -49 -444 | L +134 S -301 | w/o top 10 -611, w/o top coin -269 | coins 96 | MPU 1 % -9 %
+outside, rank worse or unknown               |  2296 +0.51 $ wr 58% |  +1176 [-781..+3052] | +1349 +169 -342 | L +849 S +326 | w/o top 10 +639, w/o top coin +831 | coins 371 | MPU 1 % -11 %
+
+## X 3% delay 100 deeper 1.0%
+inside a window and rank 1-25 (the gate)     |   664 +1.62 $ wr 59% |  +1074 [+382..+1925] | +699 +211 +164 | L +551 S +524 | w/o top 10 +588, w/o top coin +831 | coins 59 | MPU 1 % -12 %
+inside a window, rank worse                  |    75 -0.40 $ wr 53% |    -30 [-229..+139] | -47 +6 +11 | L +112 S -142 | w/o top 10 -308, w/o top coin -91 | coins 30 | MPU 1 % -13 %
+outside a window, rank 1-25                  |   716 +0.08 $ wr 55% |    +58 [-699..+708] | +228 +79 -249 | L +187 S -129 | w/o top 10 -406, w/o top coin -53 | coins 81 | MPU 1 % -10 %
+outside, rank worse or unknown               |  1146 +1.23 $ wr 60% |  +1413 [-119..+3303] | +1048 +43 +322 | L +855 S +558 | w/o top 10 +921, w/o top coin +1293 | coins 309 | MPU 1 % -13 %
+
+## X 4% delay 50 deeper 0.5%
+inside a window and rank 1-25 (the gate)     |   785 +1.93 $ wr 61% |  +1519 [+933..+2217] | +767 +604 +148 | L +930 S +589 | w/o top 10 +1032, w/o top coin +1199 | coins 64 | MPU 1 % -13 %
+inside a window, rank worse                  |    86 -0.17 $ wr 50% |    -14 [-265..+196] | +16 +72 -102 | L +59 S -74 | w/o top 10 -280, w/o top coin -54 | coins 32 | MPU 1 % -13 %
+outside a window, rank 1-25                  |   852 -0.05 $ wr 56% |    -39 [-737..+530] | +157 +120 -317 | L -132 S +93 | w/o top 10 -453, w/o top coin -143 | coins 83 | MPU 1 % -10 %
+outside, rank worse or unknown               |  1299 +1.43 $ wr 60% |  +1853 [+21..+3735] | +1654 +318 -120 | L +997 S +856 | w/o top 10 +1324, w/o top coin +1688 | coins 301 | MPU 1 % -12 %
+
+## X 4% delay 100 deeper 0.0%
+inside a window and rank 1-25 (the gate)     |   730 +1.51 $ wr 61% |  +1100 [+655..+1559] | +556 +345 +200 | L +688 S +412 | w/o top 10 +682, w/o top coin +850 | coins 60 | MPU 1 % -10 %
+inside a window, rank worse                  |    80 +3.27 $ wr 61% |   +262 [+53..+498] | +40 +119 +103 | L +169 S +92 | w/o top 10 -14, w/o top coin +153 | coins 30 | MPU 1 % -12 %
+outside a window, rank 1-25                  |   813 -0.05 $ wr 55% |    -43 [-750..+623] | +370 -45 -369 | L -121 S +78 | w/o top 10 -430, w/o top coin -212 | coins 85 | MPU 1 % -10 %
+outside, rank worse or unknown               |  1155 +1.41 $ wr 61% |  +1624 [+442..+2907] | +1381 +167 +76 | L +1074 S +550 | w/o top 10 +1214, w/o top coin +1448 | coins 287 | MPU 1 % -12 %
+
+## X 4% delay 100 deeper 0.5%
+inside a window and rank 1-25 (the gate)     |   762 +1.54 $ wr 61% |  +1173 [+656..+1748] | +562 +495 +116 | L +828 S +344 | w/o top 10 +700, w/o top coin +880 | coins 66 | MPU 1 % -14 %
+inside a window, rank worse                  |    84 -1.61 $ wr 51% |   -135 [-467..+125] | +18 -79 -73 | L +86 S -221 | w/o top 10 -402, w/o top coin -183 | coins 31 | MPU 1 % -17 %
+outside a window, rank 1-25                  |   838 +0.05 $ wr 55% |    +40 [-868..+793] | +295 +188 -443 | L +61 S -21 | w/o top 10 -387, w/o top coin -158 | coins 81 | MPU 1 % -10 %
+outside, rank worse or unknown               |  1252 +1.40 $ wr 59% |  +1758 [+141..+3578] | +1447 +212 +99 | L +875 S +883 | w/o top 10 +1200, w/o top coin +1614 | coins 300 | MPU 1 % -13 %
+   rank 1..10                                |  1339 +0.53 $ wr 58% |   +712 [-430..+1788] | +735 +394 -417 | L +484 S +228 | w/o top 10 +139, w/o top coin +302 | coins 82 | MPU 1 % -13 %
+   rank 11..25                               |   261 +1.92 $ wr 61% |   +500 [+177..+871] | +122 +288 +90 | L +406 S +95 | w/o top 10 +196, w/o top coin +400 | coins 70 | MPU 1 % -9 %
+   rank 26..60                               |   199 -1.05 $ wr 56% |   -209 [-645..+226] | -24 -16 -169 | L +77 S -286 | w/o top 10 -520, w/o top coin -264 | coins 61 | MPU 1 % -16 %
+   rank 61..150                              |   171 +1.58 $ wr 58% |   +270 [+14..+548] | +170 +47 +53 | L +305 S -35 | w/o top 10 -3, w/o top coin +222 | coins 74 | MPU 1 % -12 %
+   rank 151..999                             |   149 +1.10 $ wr 56% |   +164 [-161..+527] | +196 -6 -26 | L +66 S +98 | w/o top 10 -174, w/o top coin +90 | coins 66 | MPU 1 % -13 %
+   rank -1..0                                |   817 +1.71 $ wr 59% |  +1398 [+194..+2663] | +1122 +107 +168 | L +513 S +885 | w/o top 10 +892, w/o top coin +1255 | coins 200 | MPU 1 % -14 %
+   known wicks in 24 h 1..1                  |   511 +0.66 $ wr 58% |   +335 [-165..+831] | +185 +170 -20 | L +522 S -187 | w/o top 10 -129, w/o top coin +193 | coins 68 | MPU 1 % -16 %
+   known wicks in 24 h 2..3                  |   293 +2.39 $ wr 67% |   +699 [+335..+1133] | +248 +206 +244 | L +392 S +307 | w/o top 10 +417, w/o top coin +390 | coins 37 | MPU 1 % -9 %
+   known wicks in 24 h 4..9                  |    57 +0.14 $ wr 54% |     +8 [-179..+202] | +49 +58 -98 | L -14 S +23 | w/o top 10 -236, w/o top coin -41 | coins 7 | MPU 1 % -13 %
+   known wicks in 24 h 10..999               | 0
+   known wicks in 24 h 0..0                  |  1288 +0.37 $ wr 56% |   +473 [-582..+1531] | +810 +293 -630 | L +513 S -41 | w/o top 10 -57, w/o top coin +235 | coins 124 | MPU 1 % -12 %
+   known wicks in 24 h -1..-1                |   787 +1.68 $ wr 59% |  +1321 [+160..+2520] | +1030 +88 +203 | L +437 S +883 | w/o top 10 +814, w/o top coin +1177 | coins 185 | MPU 1 % -14 %
+
+## X 4% delay 100 deeper 1.0%
+inside a window and rank 1-25 (the gate)     |   433 +1.65 $ wr 58% |   +712 [+354..+1109] | +452 +167 +94 | L +581 S +131 | w/o top 10 +256, w/o top coin +501 | coins 56 | MPU 1 % -15 %
+inside a window, rank worse                  |    52 -0.91 $ wr 52% |    -47 [-243..+136] | -62 +77 -62 | L +46 S -93 | w/o top 10 -301, w/o top coin -94 | coins 22 | MPU 1 % -14 %
+outside a window, rank 1-25                  |   472 +0.02 $ wr 56% |    +10 [-676..+552] | +214 +4 -207 | L -106 S +116 | w/o top 10 -424, w/o top coin -74 | coins 72 | MPU 1 % -13 %
+outside, rank worse or unknown               |   743 +2.12 $ wr 61% |  +1573 [+271..+3282] | +1067 +11 +495 | L +1015 S +558 | w/o top 10 +1033, w/o top coin +1471 | coins 253 | MPU 1 % -14 %
+
+## X 4% delay 250 deeper 0.5%
+inside a window and rank 1-25 (the gate)     |   793 +1.63 $ wr 62% |  +1293 [+742..+1874] | +718 +549 +26 | L +1094 S +199 | w/o top 10 +838, w/o top coin +985 | coins 64 | MPU 1 % -13 %
+inside a window, rank worse                  |    91 +0.33 $ wr 54% |    +30 [-332..+298] | +54 +80 -104 | L +72 S -43 | w/o top 10 -225, w/o top coin -6 | coins 32 | MPU 1 % -13 %
+outside a window, rank 1-25                  |   821 +0.26 $ wr 57% |   +216 [-607..+878] | +285 +290 -359 | L +158 S +58 | w/o top 10 -191, w/o top coin +91 | coins 81 | MPU 1 % -11 %
+outside, rank worse or unknown               |  1187 +0.70 $ wr 58% |   +834 [-646..+2194] | +1273 +200 -639 | L +341 S +493 | w/o top 10 +407, w/o top coin +743 | coins 285 | MPU 1 % -14 %
+
+## X 5% delay 100 deeper 0.5%
+inside a window and rank 1-25 (the gate)     |   479 +1.53 $ wr 61% |   +732 [+197..+1268] | +502 +225 +6 | L +462 S +270 | w/o top 10 +341, w/o top coin +465 | coins 55 | MPU 1 % -13 %
+inside a window, rank worse                  |    60 -1.93 $ wr 47% |   -116 [-441..+180] | -29 -159 +73 | L +95 S -211 | w/o top 10 -386, w/o top coin -181 | coins 23 | MPU 1 % -21 %
+outside a window, rank 1-25                  |   477 -0.96 $ wr 53% |   -458 [-1316..+249] | +17 +28 -503 | L -375 S -82 | w/o top 10 -836, w/o top coin -516 | coins 73 | MPU 1 % -12 %
+outside, rank worse or unknown               |   828 +2.23 $ wr 61% |  +1844 [+307..+4096] | +851 +258 +735 | L +695 S +1149 | w/o top 10 +1282, w/o top coin +1596 | coins 245 | MPU 1 % -14 %

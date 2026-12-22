@@ -1,0 +1,152 @@
+(1) X 4 %, one order, 12/104/42, stop 5 %: when it fills and how high the bounce was before (whole class, no time limit up to 240 s)
+filled 0-100 ms                                     |  126 -0.52 $ wr 54% |    -66 [-385..+250] | -13 -38 -15 | L +91 S -156 | MPU -2.1 % worst 1 % -5 %, worst -60 $
+filled 100-300 ms                                   |  108 +2.38 $ wr 62% |   +257 [-1..+526] | +102 +169 -13 | L +129 S +128 | MPU -1.8 % worst 1 % -5 %, worst -32 $
+filled 300-1000 ms                                  |  151 +2.49 $ wr 59% |   +376 [-71..+1002] | +393 +49 -66 | L +251 S +125 | MPU -1.9 % worst 1 % -5 %, worst -32 $
+filled 1000-3000 ms                                 |  164 +2.17 $ wr 63% |   +355 [-76..+807] | +54 +124 +177 | L +203 S +152 | MPU -1.7 % worst 1 % -5 %, worst -54 $
+filled 3000-5000 ms                                 |   75 +1.18 $ wr 63% |    +89 [-90..+297] | +93 -0 -3 | L +27 S +62 | MPU -1.9 % worst 1 % -5 %, worst -35 $
+filled 5000-20000 ms                                |  172 -0.41 $ wr 52% |    -71 [-301..+163] | +66 +4 -141 | L -18 S -54 | MPU -1.7 % worst 1 % -5 %, worst -30 $
+filled 20000-300000 ms                              |  264 -1.38 $ wr 54% |   -364 [-697..-35] | -11 -342 -12 | L -308 S -57 | MPU -1.6 % worst 1 % -5 %, worst -52 $
+highest bounce before the fill 0.00-0.25 %          |   72 -1.01 $ wr 51% |    -73 [-324..+164] | -74 +5 -4 | L +18 S -90 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+highest bounce before the fill 0.25-0.50 %          |   57 +0.69 $ wr 56% |    +39 [-122..+255] | +81 -26 -15 | L +80 S -41 | MPU -1.9 % worst 1 % -5 %, worst -35 $
+highest bounce before the fill 0.50-1.00 %          |  124 +1.52 $ wr 56% |   +188 [-62..+443] | +72 +192 -76 | L +65 S +123 | MPU -1.6 % worst 1 % -5 %, worst -31 $
+highest bounce before the fill 1.00-2.00 %          |  247 +0.80 $ wr 57% |   +197 [-174..+613] | +163 -34 +69 | L +260 S -63 | MPU -1.8 % worst 1 % -5 %, worst -37 $
+highest bounce before the fill 2.00-4.00 %          |  346 +0.69 $ wr 58% |   +240 [-340..+816] | +367 -80 -46 | L -57 S +297 | MPU -1.7 % worst 1 % -5 %, worst -51 $
+highest bounce before the fill 4.00-10000000.00 %   |  214 -0.07 $ wr 59% |    -16 [-359..+343] | +75 -90 -1 | L +10 S -26 | MPU -1.9 % worst 1 % -5 %, worst -54 $
+
+(2) the life of the order by event: it is taken away when the bounce reaches B
+X 4% p12 5 s (clock)                                |  624 +1.62 $ wr 60% |  +1012 [+308..+1851] | +628 +304 +80 | L +701 S +310 | MPU -1.9 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 0.5 %                    |  129 -0.26 $ wr 53% |    -33 [-321..+230] | +7 -20 -19 | L +98 S -131 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 1.0 %                    |  253 +0.61 $ wr 55% |   +155 [-199..+491] | +78 +171 -95 | L +163 S -8 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 1.5 %                    |  370 +0.76 $ wr 56% |   +280 [-111..+738] | +151 +156 -27 | L +394 S -114 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 2.0 %                    |  500 +0.70 $ wr 56% |   +352 [-163..+923] | +241 +137 -26 | L +423 S -71 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 3.0 %                    |  697 +0.71 $ wr 56% |   +496 [-111..+1163] | +441 +122 -67 | L +485 S +12 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until a bounce of 4.0 %                    |  846 +0.70 $ wr 57% |   +592 [-240..+1546] | +608 +57 -73 | L +366 S +225 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% p12 until 25% of the way back                  |  339 +0.86 $ wr 56% |   +291 [-130..+730] | +124 +113 +54 | L +259 S +33 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until 50% of the way back                  |  641 +0.59 $ wr 57% |   +379 [-163..+1029] | +352 +22 +6 | L +376 S +3 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until 75% of the way back                  |  843 +0.46 $ wr 56% |   +388 [-374..+1291] | +621 -85 -148 | L +364 S +25 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 until 100% of the way back                 |  944 +0.51 $ wr 56% |   +484 [-293..+1435] | +627 -14 -128 | L +407 S +77 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% flow 5 s (clock)                               |  624 +1.66 $ wr 59% |  +1038 [+201..+2102] | +566 +230 +242 | L +803 S +235 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 0.5 %                   |  129 -0.41 $ wr 51% |    -52 [-375..+254] | -45 -27 +19 | L +64 S -116 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 1.0 %                   |  253 +0.23 $ wr 53% |    +58 [-267..+387] | -68 +137 -11 | L +73 S -16 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 1.5 %                   |  370 +0.78 $ wr 56% |   +288 [-170..+848] | +111 +118 +59 | L +374 S -86 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 2.0 %                   |  500 +0.71 $ wr 55% |   +356 [-194..+1005] | +167 +86 +104 | L +449 S -93 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 3.0 %                   |  697 +0.52 $ wr 54% |   +364 [-280..+1186] | +294 +23 +47 | L +477 S -113 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 4% flow until a bounce of 4.0 %                   |  846 +0.44 $ wr 54% |   +370 [-424..+1397] | +390 -66 +47 | L +373 S -3 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 4% flow until 25% of the way back                 |  339 +0.80 $ wr 54% |   +272 [-161..+785] | +32 +105 +135 | L +221 S +52 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 4% flow until 50% of the way back                 |  641 +0.58 $ wr 55% |   +372 [-285..+1179] | +281 -39 +129 | L +429 S -57 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% flow until 75% of the way back                 |  843 +0.23 $ wr 54% |   +192 [-571..+1077] | +417 -198 -27 | L +332 S -140 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% flow until 100% of the way back                |  944 +0.34 $ wr 54% |   +321 [-574..+1285] | +432 -147 +37 | L +439 S -117 | MPU -1.6 % worst 1 % -5 %, worst -60 $
+X 5% p12 5 s (clock)                                |  372 +1.98 $ wr 60% |   +736 [+129..+1420] | +543 +93 +100 | L +648 S +87 | MPU -2.1 % worst 1 % -5 %, worst -51 $
+X 5% p12 until a bounce of 0.5 %                    |   74 -1.48 $ wr 49% |   -110 [-313..+80] | -180 +41 +29 | L -11 S -99 | MPU -2.0 % worst 1 % -5 %, worst -35 $
+X 5% p12 until a bounce of 1.0 %                    |  129 -0.60 $ wr 49% |    -77 [-302..+125] | -122 +99 -54 | L +102 S -179 | MPU -2.0 % worst 1 % -5 %, worst -35 $
+X 5% p12 until a bounce of 1.5 %                    |  188 +0.66 $ wr 52% |   +123 [-322..+662] | +61 +69 -7 | L +279 S -156 | MPU -2.0 % worst 1 % -5 %, worst -35 $
+X 5% p12 until a bounce of 2.0 %                    |  263 +0.60 $ wr 55% |   +158 [-307..+675] | +153 -32 +37 | L +278 S -119 | MPU -2.0 % worst 1 % -5 %, worst -39 $
+X 5% p12 until a bounce of 3.0 %                    |  360 +1.00 $ wr 57% |   +361 [-200..+967] | +342 -41 +60 | L +426 S -65 | MPU -2.0 % worst 1 % -5 %, worst -51 $
+X 5% p12 until a bounce of 4.0 %                    |  444 +0.93 $ wr 57% |   +412 [-281..+1203] | +519 -106 -1 | L +381 S +31 | MPU -2.0 % worst 1 % -5 %, worst -51 $
+X 5% p12 until 25% of the way back                  |  214 +0.79 $ wr 53% |   +169 [-295..+719] | +100 -14 +83 | L +211 S -42 | MPU -2.0 % worst 1 % -5 %, worst -35 $
+X 5% p12 until 50% of the way back                  |  393 +0.65 $ wr 57% |   +256 [-329..+899] | +362 -122 +16 | L +336 S -80 | MPU -2.1 % worst 1 % -5 %, worst -51 $
+X 5% p12 until 75% of the way back                  |  498 +0.42 $ wr 56% |   +210 [-453..+975] | +507 -213 -84 | L +331 S -120 | MPU -2.0 % worst 1 % -5 %, worst -52 $
+X 5% p12 until 100% of the way back                 |  538 +0.57 $ wr 56% |   +305 [-389..+1101] | +536 -170 -61 | L +396 S -91 | MPU -2.0 % worst 1 % -5 %, worst -52 $
+X 5% flow 5 s (clock)                               |  372 +2.10 $ wr 57% |   +780 [+112..+1477] | +510 +76 +193 | L +701 S +78 | MPU -1.9 % worst 1 % -5 %, worst -51 $
+X 5% flow until a bounce of 0.5 %                   |   74 -1.63 $ wr 46% |   -121 [-332..+65] | -186 +27 +38 | L -22 S -99 | MPU -1.8 % worst 1 % -5 %, worst -35 $
+X 5% flow until a bounce of 1.0 %                   |  129 -1.50 $ wr 45% |   -193 [-464..+55] | -221 +38 -11 | L -25 S -168 | MPU -1.8 % worst 1 % -5 %, worst -36 $
+X 5% flow until a bounce of 1.5 %                   |  188 +0.28 $ wr 50% |    +52 [-279..+370] | -4 +13 +43 | L +208 S -156 | MPU -1.8 % worst 1 % -5 %, worst -36 $
+X 5% flow until a bounce of 2.0 %                   |  263 +0.86 $ wr 53% |   +225 [-202..+659] | +166 -40 +100 | L +320 S -95 | MPU -1.8 % worst 1 % -5 %, worst -36 $
+X 5% flow until a bounce of 3.0 %                   |  360 +0.95 $ wr 54% |   +342 [-234..+896] | +292 -63 +113 | L +437 S -95 | MPU -1.8 % worst 1 % -5 %, worst -51 $
+X 5% flow until a bounce of 4.0 %                   |  444 +0.89 $ wr 53% |   +397 [-289..+1121] | +453 -118 +62 | L +430 S -33 | MPU -1.8 % worst 1 % -5 %, worst -51 $
+X 5% flow until 25% of the way back                 |  214 +0.64 $ wr 51% |   +137 [-291..+581] | +38 -37 +135 | L +134 S +3 | MPU -1.8 % worst 1 % -5 %, worst -36 $
+X 5% flow until 50% of the way back                 |  393 +0.84 $ wr 53% |   +331 [-343..+1033] | +356 -135 +110 | L +413 S -81 | MPU -1.9 % worst 1 % -5 %, worst -51 $
+X 5% flow until 75% of the way back                 |  498 +0.40 $ wr 52% |   +199 [-477..+977] | +432 -234 +2 | L +373 S -174 | MPU -1.9 % worst 1 % -5 %, worst -52 $
+X 5% flow until 100% of the way back                |  538 +0.49 $ wr 52% |   +266 [-488..+1036] | +415 -203 +54 | L +385 S -120 | MPU -1.8 % worst 1 % -5 %, worst -52 $
+
+(3) the second order, life of the first until a bounce of 2 %
+X 4% p12 stop 3% second 0.0%                        |  500 +0.74 $ wr 53% |   +369 [-91..+922] | +223 +146 +1 | L +331 S +38 | MPU -1.4 % worst 1 % -3 %, worst -37 $
+X 4% p12 stop 3% second 0.5%                        |  500 +1.43 $ wr 56% |   +715 [-233..+2052] | +622 +196 -103 | L +541 S +174 | MPU -1.3 % worst 1 % -3 %, worst -51 $
+X 4% p12 stop 3% second 1.0%                        |  500 +0.53 $ wr 57% |   +264 [-475..+1199] | +328 +166 -230 | L +372 S -108 | MPU -1.3 % worst 1 % -3 %, worst -64 $
+X 4% p12 stop 3% second 2.0%                        |  500 +0.63 $ wr 58% |   +316 [-422..+1118] | +285 +133 -103 | L +466 S -149 | MPU -1.2 % worst 1 % -3 %, worst -59 $
+X 4% p12 stop 3% second 3.0%                        |  500 +0.74 $ wr 53% |   +369 [-107..+920] | +223 +146 +1 | L +331 S +38 | MPU -1.4 % worst 1 % -3 %, worst -37 $
+X 4% p12 stop 5% second 0.0%                        |  500 +0.70 $ wr 56% |   +352 [-147..+932] | +241 +137 -26 | L +423 S -71 | MPU -1.8 % worst 1 % -5 %, worst -60 $
+X 4% p12 stop 5% second 0.5%                        |  500 +1.56 $ wr 59% |   +781 [-232..+2109] | +694 +232 -145 | L +811 S -30 | MPU -1.7 % worst 1 % -5 %, worst -67 $
+X 4% p12 stop 5% second 1.0%                        |  500 +0.91 $ wr 60% |   +455 [-372..+1430] | +417 +215 -178 | L +647 S -193 | MPU -1.6 % worst 1 % -5 %, worst -68 $
+X 4% p12 stop 5% second 2.0%                        |  500 +1.04 $ wr 61% |   +521 [-266..+1365] | +356 +175 -10 | L +706 S -185 | MPU -1.5 % worst 1 % -5 %, worst -74 $
+X 4% p12 stop 5% second 3.0%                        |  500 +1.04 $ wr 59% |   +520 [-27..+1083] | +297 +170 +54 | L +467 S +53 | MPU -1.6 % worst 1 % -5 %, worst -69 $
+X 4% p12 stop none second 0.0%                      |  500 +1.15 $ wr 56% |   +574 [+34..+1142] | +248 +170 +155 | L +474 S +100 | MPU -2.1 % worst 1 % -13 %, worst -90 $
+X 4% p12 stop none second 0.5%                      |  500 +2.44 $ wr 60% |  +1222 [+209..+2506] | +786 +274 +163 | L +897 S +325 | MPU -2.0 % worst 1 % -13 %, worst -90 $
+X 4% p12 stop none second 1.0%                      |  500 +1.61 $ wr 60% |   +803 [+70..+1632] | +456 +246 +101 | L +759 S +44 | MPU -1.9 % worst 1 % -13 %, worst -173 $
+X 4% p12 stop none second 2.0%                      |  500 +2.01 $ wr 62% |  +1006 [+196..+1913] | +472 +238 +296 | L +910 S +96 | MPU -1.8 % worst 1 % -12 %, worst -167 $
+X 4% p12 stop none second 3.0%                      |  500 +1.65 $ wr 60% |   +827 [+209..+1457] | +325 +226 +276 | L +609 S +219 | MPU -1.8 % worst 1 % -11 %, worst -162 $
+X 4% p6 stop 3% second 0.0%                         |  500 +0.03 $ wr 53% |    +14 [-427..+497] | +74 +22 -82 | L +250 S -236 | MPU -1.3 % worst 1 % -3 %, worst -37 $
+X 4% p6 stop 3% second 0.5%                         |  500 +0.64 $ wr 57% |   +318 [-625..+1565] | +457 +33 -172 | L +427 S -109 | MPU -1.2 % worst 1 % -3 %, worst -51 $
+X 4% p6 stop 3% second 1.0%                         |  500 +0.06 $ wr 58% |    +29 [-753..+1019] | +217 +76 -264 | L +392 S -363 | MPU -1.2 % worst 1 % -3 %, worst -64 $
+X 4% p6 stop 3% second 2.0%                         |  500 +0.49 $ wr 59% |   +245 [-521..+1174] | +280 +153 -188 | L +571 S -326 | MPU -1.2 % worst 1 % -3 %, worst -59 $
+X 4% p6 stop 3% second 3.0%                         |  500 +0.03 $ wr 53% |    +14 [-447..+496] | +74 +22 -82 | L +250 S -236 | MPU -1.3 % worst 1 % -3 %, worst -37 $
+X 4% p6 stop 5% second 0.0%                         |  500 +0.20 $ wr 55% |   +102 [-386..+634] | +117 +97 -111 | L +376 S -274 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% p6 stop 5% second 0.5%                         |  500 +0.89 $ wr 58% |   +443 [-426..+1569] | +489 +130 -176 | L +713 S -271 | MPU -1.5 % worst 1 % -5 %, worst -67 $
+X 4% p6 stop 5% second 1.0%                         |  500 +0.50 $ wr 60% |   +252 [-601..+1185] | +311 +129 -189 | L +629 S -378 | MPU -1.5 % worst 1 % -5 %, worst -68 $
+X 4% p6 stop 5% second 2.0%                         |  500 +0.48 $ wr 61% |   +241 [-417..+980] | +196 +133 -88 | L +642 S -401 | MPU -1.4 % worst 1 % -5 %, worst -74 $
+X 4% p6 stop 5% second 3.0%                         |  500 +0.33 $ wr 60% |   +165 [-302..+646] | +105 +118 -57 | L +384 S -218 | MPU -1.5 % worst 1 % -5 %, worst -69 $
+X 4% p6 stop none second 0.0%                       |  500 +0.29 $ wr 55% |   +144 [-330..+634] | +86 +75 -18 | L +317 S -173 | MPU -2.0 % worst 1 % -11 %, worst -100 $
+X 4% p6 stop none second 0.5%                       |  500 +1.15 $ wr 59% |   +574 [-228..+1591] | +505 +98 -30 | L +633 S -59 | MPU -1.8 % worst 1 % -11 %, worst -121 $
+X 4% p6 stop none second 1.0%                       |  500 +0.77 $ wr 61% |   +384 [-360..+1230] | +378 +102 -96 | L +582 S -198 | MPU -1.7 % worst 1 % -11 %, worst -118 $
+X 4% p6 stop none second 2.0%                       |  500 +1.02 $ wr 62% |   +508 [-145..+1325] | +326 +133 +49 | L +683 S -175 | MPU -1.7 % worst 1 % -10 %, worst -114 $
+X 4% p6 stop none second 3.0%                       |  500 +0.71 $ wr 60% |   +353 [-157..+863] | +162 +112 +79 | L +379 S -26 | MPU -1.7 % worst 1 % -10 %, worst -109 $
+X 4% flow stop 3% second 0.0%                       |  500 +0.59 $ wr 52% |   +296 [-134..+787] | +96 +103 +97 | L +315 S -19 | MPU -1.3 % worst 1 % -3 %, worst -37 $
+X 4% flow stop 3% second 0.5%                       |  500 +1.32 $ wr 56% |   +659 [-228..+1831] | +458 +132 +69 | L +607 S +52 | MPU -1.2 % worst 1 % -3 %, worst -51 $
+X 4% flow stop 3% second 1.0%                       |  500 +0.63 $ wr 58% |   +316 [-511..+1381] | +280 +97 -60 | L +368 S -52 | MPU -1.2 % worst 1 % -3 %, worst -64 $
+X 4% flow stop 3% second 2.0%                       |  500 +0.69 $ wr 57% |   +343 [-516..+1401] | +221 +67 +55 | L +442 S -99 | MPU -1.2 % worst 1 % -3 %, worst -59 $
+X 4% flow stop 3% second 3.0%                       |  500 +0.59 $ wr 52% |   +296 [-156..+770] | +96 +103 +97 | L +315 S -19 | MPU -1.3 % worst 1 % -3 %, worst -37 $
+X 4% flow stop 5% second 0.0%                       |  500 +0.71 $ wr 55% |   +356 [-222..+1014] | +167 +86 +104 | L +449 S -93 | MPU -1.7 % worst 1 % -5 %, worst -60 $
+X 4% flow stop 5% second 0.5%                       |  500 +1.43 $ wr 59% |   +715 [-318..+1969] | +494 +104 +117 | L +845 S -130 | MPU -1.6 % worst 1 % -5 %, worst -67 $
+X 4% flow stop 5% second 1.0%                       |  500 +0.76 $ wr 60% |   +381 [-475..+1481] | +282 +68 +31 | L +580 S -199 | MPU -1.5 % worst 1 % -5 %, worst -68 $
+X 4% flow stop 5% second 2.0%                       |  500 +0.79 $ wr 60% |   +397 [-376..+1376] | +266 +15 +116 | L +637 S -240 | MPU -1.5 % worst 1 % -5 %, worst -71 $
+X 4% flow stop 5% second 3.0%                       |  500 +0.88 $ wr 58% |   +442 [-180..+1139] | +266 +53 +123 | L +456 S -14 | MPU -1.5 % worst 1 % -5 %, worst -66 $
+X 4% flow stop none second 0.0%                     |  500 +1.01 $ wr 55% |   +505 [-66..+1171] | +179 +84 +242 | L +443 S +62 | MPU -2.0 % worst 1 % -11 %, worst -90 $
+X 4% flow stop none second 0.5%                     |  500 +1.71 $ wr 59% |   +857 [-177..+2202] | +461 +69 +327 | L +825 S +32 | MPU -1.9 % worst 1 % -13 %, worst -151 $
+X 4% flow stop none second 1.0%                     |  500 +1.20 $ wr 61% |   +601 [-407..+1840] | +317 +28 +256 | L +616 S -15 | MPU -1.8 % worst 1 % -13 %, worst -148 $
+X 4% flow stop none second 2.0%                     |  500 +1.49 $ wr 61% |   +746 [-230..+2032] | +294 +29 +423 | L +757 S -12 | MPU -1.7 % worst 1 % -12 %, worst -143 $
+X 4% flow stop none second 3.0%                     |  500 +1.50 $ wr 59% |   +749 [-57..+1652] | +322 +37 +391 | L +525 S +224 | MPU -1.7 % worst 1 % -10 %, worst -131 $
+X 5% p12 stop 3% second 0.0%                        |  263 +0.20 $ wr 51% |    +54 [-326..+469] | -14 +9 +58 | L +234 S -180 | MPU -1.6 % worst 1 % -3 %, worst -35 $
+X 5% p12 stop 3% second 0.5%                        |  263 +1.35 $ wr 54% |   +354 [-331..+1141] | +221 -7 +140 | L +490 S -136 | MPU -1.5 % worst 1 % -3 %, worst -51 $
+X 5% p12 stop 3% second 1.0%                        |  263 +0.47 $ wr 55% |   +122 [-564..+824] | +88 -18 +52 | L +293 S -171 | MPU -1.4 % worst 1 % -3 %, worst -57 $
+X 5% p12 stop 3% second 2.0%                        |  263 +0.77 $ wr 57% |   +203 [-471..+997] | +177 -54 +79 | L +447 S -244 | MPU -1.4 % worst 1 % -3 %, worst -61 $
+X 5% p12 stop 3% second 3.0%                        |  263 +0.20 $ wr 51% |    +54 [-345..+460] | -14 +9 +58 | L +234 S -180 | MPU -1.6 % worst 1 % -3 %, worst -35 $
+X 5% p12 stop 5% second 0.0%                        |  263 +0.60 $ wr 55% |   +158 [-311..+673] | +153 -32 +37 | L +278 S -119 | MPU -2.0 % worst 1 % -5 %, worst -39 $
+X 5% p12 stop 5% second 0.5%                        |  263 +1.96 $ wr 59% |   +515 [-312..+1505] | +506 -92 +101 | L +563 S -48 | MPU -1.9 % worst 1 % -5 %, worst -77 $
+X 5% p12 stop 5% second 1.0%                        |  263 +1.22 $ wr 59% |   +322 [-411..+1124] | +372 -76 +27 | L +380 S -58 | MPU -1.9 % worst 1 % -5 %, worst -74 $
+X 5% p12 stop 5% second 2.0%                        |  263 +1.35 $ wr 60% |   +355 [-303..+1071] | +364 -60 +52 | L +466 S -111 | MPU -1.8 % worst 1 % -5 %, worst -69 $
+X 5% p12 stop 5% second 3.0%                        |  263 +1.32 $ wr 60% |   +348 [-280..+1069] | +383 -106 +71 | L +287 S +61 | MPU -1.8 % worst 1 % -5 %, worst -65 $
+X 5% p12 stop none second 0.0%                      |  263 +0.92 $ wr 56% |   +243 [-212..+718] | +146 +9 +88 | L +253 S -10 | MPU -2.6 % worst 1 % -15 %, worst -87 $
+X 5% p12 stop none second 0.5%                      |  263 +2.03 $ wr 60% |   +533 [-264..+1323] | +415 -24 +142 | L +496 S +37 | MPU -2.5 % worst 1 % -15 %, worst -172 $
+X 5% p12 stop none second 1.0%                      |  263 +1.28 $ wr 60% |   +336 [-352..+1023] | +255 -2 +83 | L +323 S +13 | MPU -2.4 % worst 1 % -15 %, worst -169 $
+X 5% p12 stop none second 2.0%                      |  263 +1.77 $ wr 62% |   +464 [-149..+1059] | +291 +39 +134 | L +447 S +17 | MPU -2.3 % worst 1 % -15 %, worst -163 $
+X 5% p12 stop none second 3.0%                      |  263 +1.54 $ wr 60% |   +406 [-151..+941] | +298 -11 +118 | L +266 S +140 | MPU -2.2 % worst 1 % -14 %, worst -158 $
+X 5% p6 stop 3% second 0.0%                         |  263 -0.42 $ wr 52% |   -111 [-521..+296] | -88 -18 -5 | L +156 S -267 | MPU -1.5 % worst 1 % -3 %, worst -35 $
+X 5% p6 stop 3% second 0.5%                         |  263 +0.20 $ wr 54% |    +54 [-573..+733] | +39 -24 +38 | L +321 S -267 | MPU -1.4 % worst 1 % -3 %, worst -51 $
+X 5% p6 stop 3% second 1.0%                         |  263 -0.10 $ wr 56% |    -26 [-564..+541] | -45 +33 -14 | L +274 S -300 | MPU -1.3 % worst 1 % -3 %, worst -57 $
+X 5% p6 stop 3% second 2.0%                         |  263 +0.94 $ wr 60% |   +247 [-292..+915] | +129 +57 +61 | L +496 S -249 | MPU -1.3 % worst 1 % -3 %, worst -61 $
+X 5% p6 stop 3% second 3.0%                         |  263 -0.42 $ wr 52% |   -111 [-518..+281] | -88 -18 -5 | L +156 S -267 | MPU -1.5 % worst 1 % -3 %, worst -35 $
+X 5% p6 stop 5% second 0.0%                         |  263 +0.17 $ wr 55% |    +46 [-338..+479] | +21 +20 +5 | L +254 S -208 | MPU -1.9 % worst 1 % -5 %, worst -36 $
+X 5% p6 stop 5% second 0.5%                         |  263 +1.04 $ wr 58% |   +273 [-289..+872] | +206 +18 +49 | L +505 S -231 | MPU -1.8 % worst 1 % -5 %, worst -69 $
+X 5% p6 stop 5% second 1.0%                         |  263 +0.54 $ wr 60% |   +142 [-368..+663] | +110 +47 -16 | L +350 S -209 | MPU -1.7 % worst 1 % -5 %, worst -66 $
+X 5% p6 stop 5% second 2.0%                         |  263 +0.90 $ wr 63% |   +236 [-271..+744] | +120 +88 +28 | L +445 S -209 | MPU -1.6 % worst 1 % -5 %, worst -61 $
+X 5% p6 stop 5% second 3.0%                         |  263 +0.72 $ wr 61% |   +190 [-268..+674] | +133 +23 +35 | L +298 S -108 | MPU -1.7 % worst 1 % -5 %, worst -59 $
+X 5% p6 stop none second 0.0%                       |  263 +0.21 $ wr 57% |    +56 [-386..+484] | +38 +9 +10 | L +179 S -123 | MPU -2.4 % worst 1 % -15 %, worst -73 $
+X 5% p6 stop none second 0.5%                       |  263 +0.98 $ wr 59% |   +258 [-387..+916] | +210 +36 +12 | L +398 S -139 | MPU -2.3 % worst 1 % -15 %, worst -123 $
+X 5% p6 stop none second 1.0%                       |  263 +0.68 $ wr 62% |   +179 [-423..+748] | +159 +69 -49 | L +280 S -101 | MPU -2.2 % worst 1 % -15 %, worst -121 $
+X 5% p6 stop none second 2.0%                       |  263 +1.34 $ wr 64% |   +353 [-249..+996] | +207 +113 +33 | L +391 S -38 | MPU -2.0 % worst 1 % -14 %, worst -116 $
+X 5% p6 stop none second 3.0%                       |  263 +0.94 $ wr 62% |   +248 [-260..+813] | +157 +47 +44 | L +245 S +3 | MPU -2.0 % worst 1 % -14 %, worst -111 $
+X 5% flow stop 3% second 0.0%                       |  263 +0.30 $ wr 49% |    +78 [-293..+520] | +24 -37 +91 | L +243 S -165 | MPU -1.5 % worst 1 % -3 %, worst -35 $
+X 5% flow stop 3% second 0.5%                       |  263 +1.24 $ wr 53% |   +325 [-321..+1015] | +224 -89 +190 | L +498 S -173 | MPU -1.4 % worst 1 % -3 %, worst -48 $
+X 5% flow stop 3% second 1.0%                       |  263 +0.42 $ wr 53% |   +110 [-522..+779] | +94 -102 +117 | L +315 S -205 | MPU -1.3 % worst 1 % -3 %, worst -57 $
+X 5% flow stop 3% second 2.0%                       |  263 +0.82 $ wr 54% |   +216 [-405..+962] | +166 -111 +161 | L +330 S -114 | MPU -1.3 % worst 1 % -3 %, worst -61 $
+X 5% flow stop 3% second 3.0%                       |  263 +0.30 $ wr 49% |    +78 [-353..+501] | +24 -37 +91 | L +243 S -165 | MPU -1.5 % worst 1 % -3 %, worst -35 $
+X 5% flow stop 5% second 0.0%                       |  263 +0.86 $ wr 53% |   +225 [-223..+715] | +166 -40 +100 | L +320 S -95 | MPU -1.8 % worst 1 % -5 %, worst -36 $
+X 5% flow stop 5% second 0.5%                       |  263 +2.15 $ wr 57% |   +566 [-186..+1385] | +477 -112 +201 | L +625 S -59 | MPU -1.7 % worst 1 % -5 %, worst -69 $
+X 5% flow stop 5% second 1.0%                       |  263 +1.28 $ wr 57% |   +336 [-286..+985] | +302 -114 +148 | L +435 S -99 | MPU -1.7 % worst 1 % -5 %, worst -66 $
+X 5% flow stop 5% second 2.0%                       |  263 +1.65 $ wr 58% |   +434 [-207..+1063] | +366 -78 +146 | L +386 S +48 | MPU -1.6 % worst 1 % -5 %, worst -61 $
+X 5% flow stop 5% second 3.0%                       |  263 +1.41 $ wr 56% |   +371 [-184..+906] | +343 -84 +112 | L +312 S +59 | MPU -1.7 % worst 1 % -5 %, worst -58 $
+X 5% flow stop none second 0.0%                     |  263 +0.76 $ wr 53% |   +199 [-303..+660] | +174 -58 +83 | L +209 S -10 | MPU -2.4 % worst 1 % -15 %, worst -75 $
+X 5% flow stop none second 0.5%                     |  263 +1.79 $ wr 57% |   +470 [-293..+1232] | +464 -115 +120 | L +453 S +16 | MPU -2.2 % worst 1 % -15 %, worst -148 $
+X 5% flow stop none second 1.0%                     |  263 +0.24 $ wr 57% |    +64 [-574..+714] | +105 -113 +72 | L +295 S -231 | MPU -2.3 % worst 1 % -15 %, worst -148 $
+X 5% flow stop none second 2.0%                     |  263 +1.43 $ wr 59% |   +377 [-281..+1067] | +324 -53 +106 | L +239 S +138 | MPU -2.1 % worst 1 % -14 %, worst -142 $
+X 5% flow stop none second 3.0%                     |  263 +1.25 $ wr 57% |   +328 [-232..+903] | +310 -62 +81 | L +197 S +131 | MPU -2.0 % worst 1 % -14 %, worst -137 $

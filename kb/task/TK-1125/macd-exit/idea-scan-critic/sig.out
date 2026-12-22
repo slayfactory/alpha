@@ -1,0 +1,11 @@
+book 2278 stored hold med 5.25 P within 0.3 s of the stored exit: 0.938
+s_P         hold med   5.1 net   2216 loss  -11726 w50  -5688 mo [438, 556, 1222] | - book    -62 [-195..68] | - own holds shuffled   -198 [-859..448] mo [-283, -137, 222] stop 0.00
+s_P_flow    hold med   5.5 net   2742 loss  -11930 w50  -5804 mo [626, 857, 1259] | - book    464 [82..880] | - own holds shuffled     10 [-638..664] mo [-150, -23, 183] stop 0.00
+s_P_hump30  hold med   6.6 net   3920 loss  -12096 w50  -5763 mo [1216, 1143, 1561] | - book   1642 [968..2399] | - own holds shuffled    585 [-8..1188] mo [125, 57, 403] stop 0.01
+s_T_zero    hold med  12.0 net   4165 loss  -14311 w50  -6234 mo [1549, 1521, 1095] | - book   1887 [545..3289] | - own holds shuffled   -953 [-1787..-140] mo [-882, -15, -56] stop 0.04
+s_trail50   hold med  11.2 net   2609 loss  -14516 w50  -5674 mo [1521, 211, 877] | - book    331 [-1247..2030] | - own holds shuffled  -2025 [-3303..-774] mo [-501, -1328, -196] stop 0.09
+s_trail33   hold med   7.9 net   2614 loss  -13068 w50  -5351 mo [1190, 685, 739] | - book    336 [-829..1535] | - own holds shuffled  -1301 [-2304..-305] mo [-482, -620, -199] stop 0.08
+s_flow_turn hold med   8.6 net   4294 loss  -13539 w50  -6232 mo [1768, 1217, 1309] | - book   2016 [768..3356] | - own holds shuffled     71 [-713..852] mo [59, -114, 126] stop 0.05
+s_energy    hold med   3.5 net   3204 loss  -11491 w50  -5253 mo [1347, 1007, 850] | - book    926 [-434..2263] | - own holds shuffled    840 [-58..1735] mo [413, 356, 71] stop 0.03
+s_P_energy  hold med   5.4 net   2943 loss  -11971 w50  -5666 mo [810, 887, 1246] | - book    665 [258..1124] | - own holds shuffled    257 [-402..935] mo [53, 43, 161] stop 0.01
+s 65

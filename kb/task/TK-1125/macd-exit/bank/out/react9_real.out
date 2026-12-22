@@ -1,0 +1,75 @@
+moments 404560 frozen 642
+
+## book 4034
+p6   static    0.0% N 99: trades 2076 lots 4881 known 99.7% | model +2023 -> real -190 [-2484..+1980] (-567 -416 +793) L +706 S -896 | <= -50 $ 63, worst -388, 6+ lots -3502, MPP 1.33 MPU -0.95 w5% -3.17
+p6   static    0.0% N  5: trades 2076 lots 4781 known 99.7% | model +2158 -> real +99 [-1801..+2017] (-290 -431 +821) L +832 S -733 | <= -50 $ 63, worst -280, 6+ lots +0, MPP 1.32 MPU -0.96 w5% -3.24 | vs own static +290 [-192..+984]
+p6   static    0.0% N  3: trades 2076 lots 4230 known 99.7% | model +1341 -> real -227 [-1545..+1162] (-474 -444 +691) L +551 S -778 | <= -50 $ 50, worst -219, 6+ lots +0, MPP 1.30 MPU -1.01 w5% -3.60 | vs own static -37 [-1044..+1166]
+p6   bounce    0.5% N  3: trades 2070 lots 3280 known 99.7% | model +1165 -> real -17 [-754..+849] (-128 -397 +508) L +165 S -182 | <= -50 $ 34, worst -181, 6+ lots +0, MPP 1.14 MPU -1.02 w5% -3.37 | vs own static +173 [-1563..+2134]
+p6   bounce    0.5% N  5: trades 2068 lots 3574 known 99.7% | model +2065 -> real +504 [-414..+1581] (+60 -254 +698) L +551 S -48 | <= -50 $ 36, worst -181, 6+ lots +0, MPP 1.15 MPU -0.98 w5% -3.17 | vs own static +694 [-1221..+2955]
+p6   bounce    1.0% N  3: trades 2073 lots 2636 known 99.7% | model +1256 -> real +396 [-265..+1108] (+139 -181 +438) L +254 S +142 | <= -50 $ 24, worst -181, 6+ lots +0, MPP 1.15 MPU -1.06 w5% -3.41 | vs own static +586 [-1301..+2697]
+p6   bounce    1.0% N  5: trades 2072 lots 2726 known 99.7% | model +1604 -> real +633 [-116..+1417] (+182 -66 +516) L +517 S +116 | <= -50 $ 23, worst -181, 6+ lots +0, MPP 1.15 MPU -1.05 w5% -3.28 | vs own static +824 [-1118..+3079]
+p6   first too 0.5% N  3: trades 827 lots 1425 known 99.7% | model +1432 -> real +793 [+139..+1565] (+273 +6 +513) L +405 S +388 | <= -50 $ 18, worst -105, 6+ lots +0, MPP 1.23 MPU -0.99 w5% -3.44 | vs own static +983 [-1147..+3335]
+p6   first too 1.0% N  3: trades 439 lots 658 known 99.6% | model +1233 -> real +896 [+303..+1529] (+460 +169 +267) L +368 S +528 | <= -50 $ 14, worst -104, 6+ lots +0, MPP 1.63 MPU -1.18 w5% -3.78 | vs own static +1086 [-1204..+3530]
+flow static    0.0% N 99: trades 2021 lots 4731 known 99.7% | model +4346 -> real +2178 [+28..+4451] (+815 +463 +900) L +1737 S +441 | <= -50 $ 62, worst -388, 6+ lots -2901, MPP 1.49 MPU -1.02 w5% -3.66 | vs own static +2369 [+1184..+3676]
+flow static    0.0% N  5: trades 2021 lots 4634 known 99.7% | model +4282 -> real +2267 [+229..+4397] (+952 +374 +941) L +1863 S +403 | <= -50 $ 63, worst -280, 6+ lots +0, MPP 1.49 MPU -1.03 w5% -3.78 | vs own static +2457 [+1053..+4087]
+flow static    0.0% N  3: trades 2022 lots 4103 known 99.7% | model +2955 -> real +1429 [-56..+2981] (+430 +218 +781) L +1416 S +14 | <= -50 $ 58, worst -219, 6+ lots +0, MPP 1.46 MPU -1.08 w5% -4.01 | vs own static +1620 [+154..+3399]
+flow bounce    0.5% N  3: trades 2013 lots 3304 known 99.7% | model +2034 -> real +817 [-23..+1704] (+328 -12 +500) L +534 S +283 | <= -50 $ 45, worst -181, 6+ lots +0, MPP 1.29 MPU -1.07 w5% -3.71 | vs own static +1007 [-940..+3373]
+flow bounce    0.5% N  5: trades 2012 lots 3665 known 99.7% | model +2956 -> real +1363 [+278..+2509] (+455 +179 +730) L +934 S +430 | <= -50 $ 50, worst -232, 6+ lots +0, MPP 1.30 MPU -1.02 w5% -3.41 | vs own static +1554 [-552..+4104]
+flow bounce    1.0% N  3: trades 2014 lots 2681 known 99.6% | model +1918 -> real +999 [+315..+1729] (+497 +42 +460) L +509 S +490 | <= -50 $ 35, worst -181, 6+ lots +0, MPP 1.29 MPU -1.11 w5% -3.72 | vs own static +1189 [-870..+3607]
+flow bounce    1.0% N  5: trades 2014 lots 2804 known 99.7% | model +2232 -> real +1215 [+370..+2112] (+459 +103 +653) L +791 S +424 | <= -50 $ 34, worst -232, 6+ lots +0, MPP 1.29 MPU -1.09 w5% -3.48 | vs own static +1405 [-676..+3867]
+flow first too 0.5% N  3: trades 812 lots 1500 known 99.6% | model +1847 -> real +1179 [+376..+2062] (+342 +232 +606) L +616 S +564 | <= -50 $ 31, worst -105, 6+ lots +0, MPP 1.52 MPU -1.12 w5% -4.40 | vs own static +1370 [-902..+3906]
+flow first too 1.0% N  3: trades 434 lots 703 known 99.5% | model +1599 -> real +1249 [+531..+2009] (+599 +227 +423) L +635 S +615 | <= -50 $ 20, worst -104, 6+ lots +0, MPP 2.03 MPU -1.34 w5% -5.00 | vs own static +1439 [-980..+4043]
+
+## book 4350
+p12  static    0.0% N 99: trades 1677 lots 3927 known 99.8% | model +4158 -> real +2461 [+612..+4312] (+972 +480 +1010) L +1496 S +965 | <= -50 $ 54, worst -388, 6+ lots -2102, MPP 1.49 MPU -1.09 w5% -3.93
+p12  static    0.0% N  5: trades 1677 lots 3843 known 99.8% | model +3910 -> real +2324 [+496..+4108] (+864 +427 +1033) L +1573 S +752 | <= -50 $ 55, worst -280, 6+ lots +0, MPP 1.48 MPU -1.10 w5% -4.02 | vs own static -137 [-453..+175]
+p12  static    0.0% N  3: trades 1677 lots 3385 known 99.8% | model +2617 -> real +1428 [-12..+2824] (+366 +198 +865) L +1191 S +238 | <= -50 $ 52, worst -219, 6+ lots +0, MPP 1.45 MPU -1.16 w5% -4.32 | vs own static -1032 [-1700..-350]
+p12  bounce    0.5% N  3: trades 1676 lots 2839 known 99.7% | model +1547 -> real +568 [-730..+1698] (+120 -13 +461) L +575 S -7 | <= -50 $ 39, worst -181, 6+ lots +0, MPP 1.29 MPU -1.13 w5% -4.14 | vs own static -1893 [-3090..-695]
+p12  bounce    0.5% N  5: trades 1676 lots 3176 known 99.8% | model +2406 -> real +1081 [-750..+2742] (+308 +220 +553) L +936 S +145 | <= -50 $ 43, worst -232, 6+ lots +0, MPP 1.31 MPU -1.08 w5% -3.77 | vs own static -1380 [-2838..+145]
+p12  bounce    1.0% N  3: trades 1676 lots 2259 known 99.7% | model +1500 -> real +815 [-252..+1747] (+259 +132 +423) L +591 S +224 | <= -50 $ 28, worst -181, 6+ lots +0, MPP 1.29 MPU -1.18 w5% -4.05 | vs own static -1646 [-2931..-410]
+p12  bounce    1.0% N  5: trades 1676 lots 2369 known 99.7% | model +1847 -> real +1016 [-237..+2133] (+277 +276 +463) L +756 S +260 | <= -50 $ 26, worst -232, 6+ lots +0, MPP 1.30 MPU -1.16 w5% -3.81 | vs own static -1445 [-2870..-47]
+p12  first too 0.5% N  3: trades 632 lots 1202 known 100.0% | model +1288 -> real +782 [-214..+1785] (+359 +98 +324) L +634 S +147 | <= -50 $ 24, worst -104, 6+ lots +0, MPP 1.47 MPU -1.17 w5% -4.45 | vs own static -1679 [-3313..-38]
+p12  first too 1.0% N  3: trades 328 lots 535 known 100.0% | model +1118 -> real +843 [+203..+1567] (+481 +192 +170) L +543 S +299 | <= -50 $ 13, worst -104, 6+ lots +0, MPP 1.91 MPU -1.39 w5% -4.74 | vs own static -1618 [-3441..+120]
+flow static    0.0% N 99: trades 1679 lots 3889 known 99.8% | model +4040 -> real +2270 [+506..+4058] (+684 +715 +871) L +1190 S +1079 | <= -50 $ 48, worst -388, 6+ lots -1840, MPP 1.43 MPU -0.99 w5% -3.44 | vs own static -191 [-796..+371]
+flow static    0.0% N  5: trades 1679 lots 3806 known 99.8% | model +3699 -> real +2038 [+237..+3805] (+573 +573 +892) L +1275 S +764 | <= -50 $ 50, worst -280, 6+ lots +0, MPP 1.43 MPU -1.00 w5% -3.52 | vs own static -423 [-1074..+188]
+flow static    0.0% N  3: trades 1679 lots 3363 known 99.8% | model +2452 -> real +1210 [-179..+2589] (+161 +307 +742) L +951 S +259 | <= -50 $ 46, worst -219, 6+ lots +0, MPP 1.40 MPU -1.05 w5% -3.82 | vs own static -1251 [-2156..-346]
+flow bounce    0.5% N  3: trades 1678 lots 2720 known 99.8% | model +1244 -> real +263 [-973..+1285] (-211 +74 +400) L +277 S -14 | <= -50 $ 34, worst -181, 6+ lots +0, MPP 1.22 MPU -1.05 w5% -3.67 | vs own static -2198 [-3549..-904]
+flow bounce    0.5% N  5: trades 1678 lots 2989 known 99.8% | model +1839 -> real +600 [-874..+1805] (-201 +300 +502) L +498 S +102 | <= -50 $ 35, worst -232, 6+ lots +0, MPP 1.24 MPU -1.01 w5% -3.38 | vs own static -1861 [-3228..-450]
+flow bounce    1.0% N  3: trades 1679 lots 2199 known 99.8% | model +1248 -> real +531 [-367..+1305] (-3 +125 +409) L +337 S +194 | <= -50 $ 25, worst -181, 6+ lots +0, MPP 1.23 MPU -1.09 w5% -3.67 | vs own static -1930 [-3287..-643]
+flow bounce    1.0% N  5: trades 1679 lots 2289 known 99.8% | model +1424 -> real +623 [-373..+1490] (-55 +218 +459) L +405 S +218 | <= -50 $ 24, worst -232, 6+ lots +0, MPP 1.23 MPU -1.07 w5% -3.46 | vs own static -1838 [-3307..-452]
+flow first too 0.5% N  3: trades 632 lots 1149 known 100.0% | model +859 -> real +349 [-529..+1086] (-95 +85 +359) L +339 S +10 | <= -50 $ 21, worst -104, 6+ lots +0, MPP 1.34 MPU -1.08 w5% -4.28 | vs own static -2112 [-3681..-535]
+flow first too 1.0% N  3: trades 328 lots 519 known 100.0% | model +799 -> real +529 [+3..+1049] (+218 +115 +196) L +409 S +120 | <= -50 $ 11, worst -104, 6+ lots +0, MPP 1.78 MPU -1.31 w5% -4.29 | vs own static -1931 [-3685..-206]
+
+## entry on a blow of 4 %, the order after a bounce
+p12  life 5.3s bounce 0.5% N 1: trades 682 lots 682 known 98.8% | model +1039 -> real +744 [+158..+1438] (+575 +182 -13) L +678 S +66 | <= -50 $ 2, worst -53, 6+ lots +0, MPP 2.41 MPU -1.96 w5% -5.01
+p12  life 5.3s bounce 0.5% N 3: trades 682 lots 1425 known 98.8% | model +2776 -> real +1885 [+469..+3493] (+1459 +523 -97) L +1867 S +18 | <= -50 $ 59, worst -156, 6+ lots +0, MPP 2.43 MPU -1.69 w5% -5.01
+p12  life 5.3s bounce 1.0% N 1: trades 597 lots 597 known 98.7% | model +1173 -> real +902 [+170..+1785] (+682 +172 +48) L +776 S +126 | <= -50 $ 2, worst -53, 6+ lots +0, MPP 2.55 MPU -1.98 w5% -5.01
+p12  life 5.3s bounce 1.0% N 3: trades 597 lots 1090 known 98.7% | model +2700 -> real +2032 [+393..+4022] (+1644 +401 -13) L +1638 S +394 | <= -50 $ 39, worst -156, 6+ lots +0, MPP 2.55 MPU -1.69 w5% -5.01
+p12  life 5.3s bounce 2.0% N 1: trades 372 lots 372 known 97.8% | model +1078 -> real +866 [+343..+1476] (+477 +203 +186) L +314 S +552 | <= -50 $ 2, worst -53, 6+ lots +0, MPP 2.90 MPU -2.09 w5% -5.01
+p12  life 5.3s bounce 2.0% N 3: trades 372 lots 531 known 97.8% | model +1591 -> real +1293 [+534..+2188] (+885 +119 +289) L +540 S +753 | <= -50 $ 16, worst -172, 6+ lots +0, MPP 2.86 MPU -1.88 w5% -5.00
+p12  life 5.3s bounce 3.0% N 1: trades 214 lots 214 known 97.7% | model +925 -> real +805 [+359..+1336] (+469 +59 +277) L +466 S +339 | <= -50 $ 1, worst -52, 6+ lots +0, MPP 3.31 MPU -2.11 w5% -5.01
+p12  life 5.3s bounce 3.0% N 3: trades 214 lots 264 known 97.7% | model +1061 -> real +914 [+389..+1486] (+574 +32 +309) L +464 S +451 | <= -50 $ 5, worst -172, 6+ lots +0, MPP 3.22 MPU -1.98 w5% -5.01
+p12  life e6   bounce 0.5% N 1: trades 665 lots 665 known 98.9% | model +1169 -> real +890 [+236..+1655] (+657 +195 +38) L +728 S +162 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.43 MPU -1.96 w5% -5.01
+p12  life e6   bounce 0.5% N 3: trades 665 lots 1399 known 98.9% | model +2986 -> real +2165 [+663..+3846] (+1630 +517 +17) L +1966 S +198 | <= -50 $ 57, worst -122, 6+ lots +0, MPP 2.44 MPU -1.69 w5% -5.00
+p12  life e6   bounce 1.0% N 1: trades 579 lots 579 known 98.8% | model +1355 -> real +1101 [+325..+2059] (+798 +211 +93) L +845 S +256 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.59 MPU -1.99 w5% -5.01
+p12  life e6   bounce 1.0% N 3: trades 579 lots 1066 known 98.8% | model +2972 -> real +2335 [+558..+4525] (+1884 +408 +44) L +1750 S +586 | <= -50 $ 38, worst -122, 6+ lots +0, MPP 2.58 MPU -1.69 w5% -5.01
+p12  life e6   bounce 2.0% N 1: trades 364 lots 364 known 98.1% | model +1110 -> real +918 [+479..+1420] (+457 +213 +248) L +401 S +517 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.91 MPU -2.13 w5% -5.01
+p12  life e6   bounce 2.0% N 3: trades 364 lots 528 known 98.1% | model +1816 -> real +1537 [+694..+2499] (+1018 +102 +417) L +715 S +822 | <= -50 $ 15, worst -172, 6+ lots +0, MPP 2.87 MPU -1.90 w5% -5.00
+p12  life e6   bounce 3.0% N 1: trades 208 lots 208 known 98.1% | model +935 -> real +819 [+419..+1278] (+449 +89 +282) L +543 S +276 | <= -50 $ 0, worst -33, 6+ lots +0, MPP 3.25 MPU -2.16 w5% -5.01
+p12  life e6   bounce 3.0% N 3: trades 208 lots 261 known 98.1% | model +1271 -> real +1123 [+531..+1744] (+688 +61 +373) L +657 S +466 | <= -50 $ 4, worst -172, 6+ lots +0, MPP 3.18 MPU -2.01 w5% -5.01
+flow life 5.3s bounce 0.5% N 1: trades 682 lots 682 known 98.8% | model +919 -> real +597 [-39..+1330] (+357 +86 +153) L +658 S -61 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.27 MPU -1.85 w5% -5.01
+flow life 5.3s bounce 0.5% N 3: trades 682 lots 1382 known 98.8% | model +2626 -> real +1684 [+165..+3534] (+1196 +144 +345) L +1952 S -267 | <= -50 $ 54, worst -131, 6+ lots +0, MPP 2.30 MPU -1.59 w5% -5.00
+flow life 5.3s bounce 1.0% N 1: trades 597 lots 597 known 98.7% | model +1186 -> real +908 [+109..+1858] (+549 +120 +239) L +872 S +36 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.43 MPU -1.86 w5% -5.01
+flow life 5.3s bounce 1.0% N 3: trades 597 lots 1047 known 98.7% | model +2622 -> real +1970 [+271..+4044] (+1467 +132 +372) L +1885 S +86 | <= -50 $ 38, worst -131, 6+ lots +0, MPP 2.41 MPU -1.59 w5% -5.00
+flow life 5.3s bounce 2.0% N 1: trades 372 lots 372 known 97.8% | model +987 -> real +794 [+180..+1485] (+323 +177 +294) L +352 S +443 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.81 MPU -2.01 w5% -5.01
+flow life 5.3s bounce 2.0% N 3: trades 372 lots 516 known 97.8% | model +1542 -> real +1246 [+369..+2311] (+724 +67 +455) L +614 S +632 | <= -50 $ 14, worst -108, 6+ lots +0, MPP 2.71 MPU -1.82 w5% -5.00
+flow life 5.3s bounce 3.0% N 1: trades 214 lots 214 known 97.7% | model +859 -> real +735 [+132..+1414] (+411 -14 +337) L +500 S +235 | <= -50 $ 0, worst -46, 6+ lots +0, MPP 3.13 MPU -2.01 w5% -5.01
+flow life 5.3s bounce 3.0% N 3: trades 214 lots 261 known 97.7% | model +1222 -> real +1059 [+361..+1847] (+675 -30 +414) L +597 S +462 | <= -50 $ 3, worst -113, 6+ lots +0, MPP 3.04 MPU -1.87 w5% -5.00
+flow life e6   bounce 0.5% N 1: trades 665 lots 665 known 98.9% | model +969 -> real +662 [+7..+1384] (+404 +95 +162) L +656 S +6 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.30 MPU -1.86 w5% -5.01
+flow life e6   bounce 0.5% N 3: trades 665 lots 1356 known 98.9% | model +2657 -> real +1773 [+353..+3450] (+1281 +164 +328) L +1947 S -174 | <= -50 $ 52, worst -122, 6+ lots +0, MPP 2.32 MPU -1.60 w5% -5.00
+flow life e6   bounce 1.0% N 1: trades 579 lots 579 known 98.8% | model +1258 -> real +999 [+211..+1935] (+604 +154 +241) L +858 S +141 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.48 MPU -1.88 w5% -5.01
+flow life e6   bounce 1.0% N 3: trades 579 lots 1024 known 98.8% | model +2746 -> real +2124 [+466..+4079] (+1589 +177 +357) L +1870 S +254 | <= -50 $ 36, worst -122, 6+ lots +0, MPP 2.45 MPU -1.60 w5% -5.00
+flow life e6   bounce 2.0% N 1: trades 364 lots 364 known 98.1% | model +928 -> real +751 [+260..+1289] (+250 +183 +319) L +350 S +401 | <= -50 $ 1, worst -53, 6+ lots +0, MPP 2.83 MPU -2.06 w5% -5.01
+flow life e6   bounce 2.0% N 3: trades 364 lots 511 known 98.1% | model +1495 -> real +1219 [+486..+2058] (+678 +81 +460) L +615 S +604 | <= -50 $ 13, worst -108, 6+ lots +0, MPP 2.71 MPU -1.86 w5% -5.00
+flow life e6   bounce 3.0% N 1: trades 208 lots 208 known 98.1% | model +827 -> real +720 [+202..+1300] (+381 +12 +327) L +517 S +203 | <= -50 $ 0, worst -33, 6+ lots +0, MPP 3.11 MPU -2.05 w5% -5.01
+flow life e6   bounce 3.0% N 3: trades 208 lots 255 known 98.1% | model +1216 -> real +1071 [+384..+1835] (+686 -4 +389) L +614 S +457 | <= -50 $ 3, worst -113, 6+ lots +0, MPP 3.04 MPU -1.91 w5% -5.01
