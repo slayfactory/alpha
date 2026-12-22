@@ -18,10 +18,10 @@ use super::tsv;
 use crate::wickentry::retune::natr::Rng;
 
 const DEPOSIT: f64 = 500.0;
-const GMT4_MS: i64 = 14_400_000;
-const DAY_MS: i64 = 86_400_000;
+pub(super) const GMT4_MS: i64 = 14_400_000;
+pub(super) const DAY_MS: i64 = 86_400_000;
 /// 2026-10-01 00:00 UTC, where the 3-day blocks begin
-const ORIGIN_MS: i64 = 1_790_812_800_000;
+pub(super) const ORIGIN_MS: i64 = 1_790_812_800_000;
 /// a new order waits this long after the previous one left
 const GAP_MS: i64 = 100;
 
@@ -452,16 +452,21 @@ fn per_block(trades: &[&Trade], list: &[Key], block: Block, grids: f64) -> Vec<f
 
 /// (the deepest fall of the running sum of one grid's trades in the order they leave, $; the longest wait for a new high, ms).
 pub fn drawdown(trades: &[&Trade]) -> (f64, i64) {
-    let mut v: Vec<&&Trade> = trades.iter().collect();
-    v.sort_by_key(|t| t.t_out);
+    let mut v: Vec<(i64, f64)> = trades.iter().map(|t| (t.t_out, t.real)).collect();
+    drawdown_of(&mut v)
+}
+
+/// The same of (time it left, $).
+pub fn drawdown_of(v: &mut [(i64, f64)]) -> (f64, i64) {
+    v.sort_by_key(|t| t.0);
     let (mut cum, mut top, mut dd) = (0.0_f64, 0.0_f64, 0.0_f64);
-    let (mut since, mut wait) = (v.first().map_or(0, |t| t.t_out), 0);
-    for t in v {
-        cum += t.real;
-        wait = wait.max(t.t_out - since);
+    let (mut since, mut wait) = (v.first().map_or(0, |t| t.0), 0);
+    for &(t_out, usd) in v.iter() {
+        cum += usd;
+        wait = wait.max(t_out - since);
         if cum >= top {
             top = cum;
-            since = t.t_out;
+            since = t_out;
         }
         dd = dd.max(top - cum);
     }
