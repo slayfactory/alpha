@@ -14,6 +14,7 @@ use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
+use alpha::wickentry::newhighs;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -587,6 +588,11 @@ enum Cmd {
     },
     /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
     BlowList(blowlist::ListArgs),
+    /// TK-1125, PS-1493: impulse new highs - the event table, the three entries, the tables
+    NewHighs {
+        #[command(subcommand)]
+        cmd: newhighs::Cmd,
+    },
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
@@ -672,6 +678,7 @@ fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::Retune { cmd } => match cmd {

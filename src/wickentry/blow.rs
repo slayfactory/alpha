@@ -576,7 +576,7 @@ fn delay_fill(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn bounce_fill(
+pub(crate) fn bounce_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,
