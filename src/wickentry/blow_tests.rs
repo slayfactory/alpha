@@ -582,7 +582,7 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "ba=1",
         "bw=500",
         "be=4;bb=1;bd=200",
-        "bf=50",
+        "bf=100",
         "be=4;wf=6",
         "be=4;bl=w;wf=60;ws=52",
         "be=4;cb=1",
