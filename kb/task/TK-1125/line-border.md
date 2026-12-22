@@ -1,14 +1,14 @@
-# TK-1125: the border of the blow with the order at 4 ms (PS-1487), MODEL price only
+# TK-1125: the border of the blow with the order at 4 ms (PS-1487), then border and cancel together (PS-1489 / PS-1490)
 
 Owner: «Почему именно 4% за одну секунду?» · «искать взлом рынка в другом месте, либо в этом со стопом, но если сджелки реально охуевше приносят» · «и 4мс даже длинная задержка для колокации».
 
-Tables only, no verdict, not reviewed. **The PS-1487 label is NOT read**: MAIN is at the real price, and the walk of the real book is being repaired (`--cap-tape`, the line-late executor). `book walk` takes a book from before the crash, so a stop exit sells at bids that are gone.
+Tables only, not reviewed. Part 1: PS-1487 (model price, then the real price of the repaired walk). Part 2: both together.
 
 ## Run
 - Six cells from row 56 of `blow-map` (blow 2.5 % and more; bounce 1 / 2 / 3 % x `first` / `whole`; bf=4, ml=4, bx=2), four grids, 1 Oct - 18 Dec 2026, LYNUSDT out. $ = sum of the grids / 4, one deposit of 500 $ a grid **within each class**.
 - Engine: the neighbour's binary `line-flight/alpha-wickentry.b90a731e`. His bx=0 gate, re-run read-only with `eq.py`: 0 differing rows in all 8 comparisons.
 - Glue `tools/p42/tk1125/{border_cells.py,run-border.sh,read-border.sh}`; code `book flight --border` (`src/wickentry/book/border.rs`); table binary md5 7b8f137d. srv `/data/tk1125/border/`.
-- Tables: `macd-exit/border-res-size.tsv` (sides, months, drawdown, Sharpe, worst, without the two best coins), `border-res-diff.tsv`, `border-res-gate.tsv`.
+- Tables, every price: `macd-exit/border-res-size.tsv` (sides, months, drawdown, Sharpe, worst, without the two best coins), `border-res-diff.tsv`, `border-res-gate.tsv`, `border-res-coarse.tsv`. $ / 5 = % of the deposit.
 
 ## MAIN cell (bounce 2 %, `first`), MODEL price
 | blow at the send, % | trades | $ | % of 500 | $ a trade [band] | wins | win/loss | dd worst $ | Sharpe | worst $ | $ without 2 best coins |
@@ -48,6 +48,83 @@ They differ, at model price:
 
 So "line, border 5" here is NOT the M line: with the source at 2.5 % an earlier small blow holds the quiet minute and M's later blow is never sent. The same holds for "border 4". A robot that skips the small blows without holding the minute would be another cell (not run).
 
-## Not done / next
-- Real price and the label: after the repaired walk, `read-border.sh` with `--walk` / `--base-walk`.
-- Seen while reading the old walk (not used anywhere above): on stop exits of cells 903 / 904 the real price beat the model by -3 bps with a book 0-5 ms old, +114 bps at 6-30 ms, +318 bps at 31-100 ms.
+## PS-1487 at the real price (repaired walk, PS-1488): label «не видно»
+MAIN = cell 903 (bounce 2 %, `first`), class 4-5 %, one deposit within the class (169 trades).
+
+| price | $ a trade 4-5 [band] | $ | 4-5 minus 5+ [band] | by this price alone |
+|---|---|---|---|---|
+| real (capped at the tape's last print) | +1.31 [0.23..2.26] | 222 | +0.11 [-0.87..1.11] | goes to 4 |
+| cap at our own side's print | +0.99 [-0.08..1.90] | 168 | +0.01 [-1.02..1.06] | не видно |
+| first book strictly after the exit | +0.94 [-0.27..2.08] | 158 | -0.21 [-1.35..1.06] | не видно |
+
+The worse price decides: **«не видно»**. Both borders are printed from then on; the line stays at 5 %.
+
+| blow, % (real price) | trades | $ | % of 500 | $ a trade [band] | wins | win/loss | dd worst $ | Sharpe | worst $ | $ without 2 best coins |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2.5-3 | 437.2 | -233 | -47 | -0.53 [-1.15..0.20] | 160 | 1.40 | 266 | -3.3 | -19.0 | -277 |
+| 3-4 | 377.5 | -262 | -52 | -0.69 [-2.34..0.63] | 142 | 1.33 | 487 | -2.6 | -52.0 | -372 |
+| 4-5 | 169 | 222 | 44 | +1.31 [0.23..2.26] | 84 | 1.50 | 80 | 4.6 | -13.2 | 99 |
+| 5-7 | 129 | 144 | 29 | +1.11 [0.12..2.05] | 65 | 1.43 | 38 | 3.7 | -12.3 | 71 |
+| 7+ | 92.2 | 122 | 24 | +1.33 [-0.14..2.73] | 48 | 1.49 | 35 | 3.7 | -9.5 | 14 |
+| line, border 4 | 388.2 | 483 | 97 | +1.24 [0.44..1.99] | 196 | 1.46 | 102 | 5.7 | -13.2 | 242 |
+| line, border 5 | 221.2 | 266 | 53 | +1.20 [0.37..2.00] | 114 | 1.45 | 49 | 5.0 | -12.3 | 88 |
+
+3-4 against 5+: -1.90 [-3.67..-0.55]. Neighbours, 4-5 $ a trade at real: b1 first +0.48, b1 whole +0.93, b2 whole +1.93, b3 first +1.19, b3 whole +0.74. Gate at real: M cell 401 = 380 $ on 422.5 lots, source 5+ = 266 $ on 222.25.
+
+## Part 2, both together (PS-1489 with the edits of PS-1490)
+Cells of `line-flight/run` (his binary b90a731e), no new engine run. MAIN = cell 423 (`bx=3`, `first`, 4 / 4 ms), every blow of 4 % and more, one deposit of 500 $. Code `book flight --joint` (`src/wickentry/book/joint.rs`), glue `tools/p42/tk1125/read-both.sh`, table binary md5 f392e3b2. Walk: 280 of 21 705 lots without a book (charged the worst-quarter gap of their volume band); 41 coin-hours the store lacked, fetched to RAM.
+
+**The word, the same at all three real prices: «the line earns, the gains are not seen apart»** (border not seen apart, cancel not seen apart).
+
+| price | MAIN $ [band] | % of 500 | border: 2.8 SE; MAIN less 403 [band] | cancel: 2.8 SE; MAIN less 421 [band] |
+|---|---|---|---|---|
+| model (no word) | 849 [474..1281] | 170 | 481; +263 [-102..579] | 508; -184 [-547..163] |
+| real | 598 [229..1002] | 120 | 463; +148 [-198..451] | 376; -100 [-364..166] |
+| own-side cap | 550 [189..939] | 110 | 461; +128 [-219..423] | 427; +67 [-228..361] |
+| book after | 540 [170..949] | 108 | 490; +114 [-253..432] | 419; -25 [-310..272] |
+
+MAIN at real: 460.5 trades, 226.5 wins, win/loss 1.54, drawdown mean 83 $ / worst 89 $ (17 / 18 %), Sharpe 6.1, worst trade -17.9 $, worst chain -38.6 $ (-7.7 %), MFE median 230 bps, MAE median -129 bps (worst -946), months 247 / 211 / 140 $, without two best coins 350 $, without ten best trades 343 $. Long 190 $ [-48..427] (217 trades), short 408 $ [224..619] (243).
+
+**Class, beside** (size at the send of the filled order, real): 4-5 = 100 $ [-193..381] on 213.5 trades; 5+ of the same cell = 473 $ on 254 (a part of the 4 % line, not the 5 % robot). Blows first sent under 5 % and filled at 5 % and more: 47 trades, 129 $.
+
+**Price of choosing** (eight rows, border 5 = cells 401-404), real: best on two months read on the third = 642 $ (rows: 421, 422, 422); mean of the eight 617 $; MAIN 598 $. Not under half of MAIN. At the other prices: own-side 431 (mean 527, MAIN 550), book after 863 (584, 540). All rows: `border-res-both-choice.tsv`.
+
+**Beside, no word** (real; every metric, sides and months: `border-res-both.tsv`)
+| cell | 4+ $ [band] (trades) | 4-5 $ | 5+ $ | dd worst % | Sharpe |
+|---|---|---|---|---|---|
+| 421 post-only, first | 697 [170..1297] (649) | 421 | 253 | 32 | 5.5 |
+| 422 post-only, whole ms | 874 [432..1351] (524) | 397 | 446 | 14 | 7.6 |
+| **423 own cancel, first (MAIN)** | 598 [229..1002] (460) | 100 | 473 | 18 | 6.1 |
+| 424 own cancel, whole ms | 739 [336..1196] (470) | 309 | 407 | 16 | 7.2 |
+| 425 2 ms, first | 1751 [979..2645] (738) | 1063 | 650 | 17 | 9.8 |
+| 426 2 ms, whole ms | 1792 [1106..2569] (583) | 893 | 852 | 13 | 10.3 |
+| 434 engine's rule | 866 [457..1321] (480) | 201 | 636 | 15 | 8.4 |
+
+| robot with the border at 5 % | $ [band] (trades) | dd worst % | Sharpe |
+|---|---|---|---|
+| 401 post-only, first | 379 [-7..781] (418) | 16 | 4.0 |
+| 403 own cancel, first | 450 [176..756] (319) | 9 | 6.3 |
+| 402 post-only, whole ms | 659 [355..1010] (365) | 9 | 8.3 |
+| 404 own cancel, whole ms | 543 [241..913] (330) | 11 | 7.4 |
+
+**500 $ reinvested, real**, at the end of Oct / Nov / Dec 18: MAIN 793 / 1 197 / 1 558 $ (dd 15 %, worst grid 17 %); 421 790 / 1 547 / 1 853 $ (28 %); 403 899 / 1 000 / 1 181 $ (8 %). `border-res-both-reinvest.tsv`.
+
+## Coarse price step (day's step over the price above 0.05 %), real price
+| row | all: trades, $ | coarse: trades, $ |
+|---|---|---|
+| MAIN 423, 4+ | 460.5, 598 | 52.8, -1 |
+| 423, 4-5 | 213.5, 100 | 21, -21 |
+| 421, 4+ | 649, 697 | 69.5, -52 |
+| 403 (border 5) | 319, 450 | 38.2, +7 |
+| 903 PS-1487, 2.5+ | 1182.2, 2 | 113.2, +4 |
+| 903, 4-5 | 169, 222 | 11, +28 |
+| 903, line border 4 | 388.2, 483 | 45.8, +44 |
+
+`border-res-both-coarse.tsv`, `border-res-coarse.tsv`.
+
+## Later cancel (2 / 4 / 6 ms) and ties against us
+**Place for the critic's count** (PS-1490, edit 5): not counted here.
+
+## Also seen
+- The old walk (not used above) sold at bids from before the crash: on stop exits of cells 903 / 904 it beat the model by -3 bps with a book 0-5 ms old, +114 bps at 6-30 ms, +318 bps at 31-100 ms. PS-1488 repaired it.
+- 2 ms against 4 ms (cell 425 against 421) is 1751 against 697 $: the line is very sensitive to the delay.

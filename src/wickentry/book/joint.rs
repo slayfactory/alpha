@@ -157,8 +157,8 @@ fn without_two(ctx: &Ctx, t: &[&Trade]) -> f64 {
     v.iter().skip(2).sum()
 }
 
-/// What `row` of `flight` lacks of the full set: the medians and ends of the excursions, the worst chain, two coins out and every
-/// money column as % of the deposit.
+/// What `row` of `flight` lacks of the full set: the medians and ends of the excursions, the worst chain (also as % of the
+/// deposit) and two coins out.
 fn more(ctx: &Ctx, trades: &[Trade], sd: i8) -> Line {
     let t = taken(trades, sd);
     let mfe: Vec<f64> = t.iter().map(|x| x.mfe * 1e4).collect();
