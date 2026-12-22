@@ -6,6 +6,7 @@
 //! (walk). Prices and quantities are `f64`, parsed once from the vendor's decimal strings, as the Python reference does: a research pass, not
 //! the decision path of `breakout::tick`.
 
+pub mod entry;
 pub mod fetch;
 pub mod hour;
 pub mod moments;
@@ -204,6 +205,15 @@ pub enum BookCmd {
         /// the offset of the MACD bars by grid (the cells' `mo`), over the one of `--signal`
         #[arg(long, default_value = "0:125,250:187,500:0,750:62")]
         grid_mo: String,
+        /// the columns `entry_rest_usd` and `near_usd` of each lot (`blow-orders.tsv` beside its fills)
+        #[arg(long)]
+        entry_cols: bool,
+        /// price every stopped lot again through the book this many ms after its exit (columns `later_*`)
+        #[arg(long)]
+        later_ms: Option<i64>,
+        /// only the lots with this `how`
+        #[arg(long)]
+        only_how: Option<u8>,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -401,10 +411,16 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             ticks,
             signal,
             grid_mo,
+            entry_cols,
+            later_ms,
+            only_how,
         } => walk::run(&walk::Args {
             fills,
             books,
             spread,
+            entry_cols,
+            later_ms,
+            only_how,
             later: match (ticks, signal) {
                 (Some(ticks), Some(signal)) if !stop_at.is_empty() => Some(stopat::Req {
                     at: stop_at,
