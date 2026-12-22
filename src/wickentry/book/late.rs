@@ -80,7 +80,7 @@ fn first_touch(
 }
 
 /// The base's bounce entry replayed on the tape: the bounces after which a print beyond the extreme came while the order was in flight
-/// (the engine takes it back, a robot cannot), the last bounce, and how soon after its bounce the first such print came.
+/// (the engine takes it back, a robot cannot), the last bounce, and the longest time from such a bounce to its print, ms.
 #[allow(clippy::too_many_arguments)]
 fn replay(
     t: &[i64],
@@ -96,8 +96,7 @@ fn replay(
         return (0, None, None);
     };
     let (mut bounce, mut back): (Option<i64>, usize) = (None, 0);
-    // ms from the bounce of the first order taken back to the print that took it
-    let mut after = None;
+    let mut longest: Option<i64> = None;
     for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
         if k > i && tk > t_gone {
             break;
@@ -110,13 +109,13 @@ fn replay(
             }
         } else if through {
             back += usize::from(bounce.is_some());
-            after = after.or_else(|| bounce.map(|b| tk - b));
+            longest = longest.max(bounce.map(|b| tk - b));
             (ext, bounce) = (pk, None);
         } else if k >= i && bounce.is_none() && sd * (pk / ext - 1.0) >= BOUNCE {
             bounce = Some(tk);
         }
     }
-    (back, bounce, after)
+    (back, bounce, longest)
 }
 
 /// A buy (`sd` 1) crosses when the ask stands at its price or under: the mean price of `usd` $ walked through the asks, never worse than the
@@ -298,7 +297,7 @@ struct Seen {
     beyond: Option<i64>,
     /// bounces after which the engine took the order back in flight
     back: usize,
-    /// ms from the bounce to the print, the first time
+    /// the longest time from a bounce to the print that took its order back, ms
     back_after: Option<i64>,
     /// the replay ends on the logged bounce
     same_bounce: bool,
@@ -342,10 +341,10 @@ fn read_coin(root: &std::path::Path, coin: &str, rows: &[&Row]) -> Vec<Seen> {
                 };
                 let p = prices(&slice.pe8);
                 let sd = f64::from(o.sd);
-                let (back, bounce, after) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
+                let (back, bounce, longest) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
                 seen.no_tape = !slice.ok;
                 seen.back = back;
-                seen.back_after = after;
+                seen.back_after = longest;
                 seen.same_bounce = bounce.unwrap_or(0) == o.t_bounce;
                 if o.filled {
                     let end = o.t_bounce + longest;
@@ -861,16 +860,23 @@ pub fn run(args: &LateArgs) -> Result<()> {
                 "taken_back_never_filled",
                 ctx.per_grid(of.iter().filter(|(r, s)| s.back > 0 && !r.filled).count()),
             );
-            let after = of
-                .iter()
-                .filter_map(|(_, s)| s.back_after)
-                .map(f64_from_i64)
-                .collect();
-            num(
-                &mut l,
-                "taken_back_after_med_ms",
-                quantile(&sorted(after), 500),
-            );
+            // in the same millisecond a robot may see the print before it sends
+            for ms in [1, 10] {
+                let seen: Vec<&&&(&Row, Seen)> = of
+                    .iter()
+                    .filter(|(_, s)| s.back_after.is_some_and(|a| a >= ms))
+                    .collect();
+                num(
+                    &mut l,
+                    format!("taken_back_{ms}ms"),
+                    ctx.per_grid(seen.len()),
+                );
+                num(
+                    &mut l,
+                    format!("taken_back_{ms}ms_never_filled"),
+                    ctx.per_grid(seen.iter().filter(|(r, _)| !r.filled).count()),
+                );
+            }
             put(
                 &mut l,
                 "no_tape",
