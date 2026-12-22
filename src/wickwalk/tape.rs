@@ -1,9 +1,9 @@
 //! The tape of one coin from the tick store, with the Python rules of `coin_fit.CoinTape.slice` / `levers.CoinTape2.slice2`: days 12.12.2025 – 13.11.2026 only (a day outside is missing and "the day after is never read"),
-//! a missing or unreadable day makes the slice incomplete (`ok = false`) when the day ends after `need_a`, no day at all gives an empty slice. The decoder is the proven `.tk` reader of the engine (`xgrid::xcols::read_day_file`,
-//! the port of `ev_tape.read_day_file`).
+//! a missing or unreadable day makes the slice incomplete (`ok = false`) when the day ends after `need_a`, no day at all gives an empty slice. The decoder is `xgrid::xcols::read_day_into`, the second reader of a `.tk` file
+//! beside the engine's proven `read_day_file` (the port of `ev_tape.read_day_file`): the same files refused, the same prints, buffers reused across days, the notionals only for a tape that was asked for them.
 
 use super::num::f64_from_i64;
-use crate::breakout::xgrid::xcols::{date_of_day, read_day_file, Day};
+use crate::breakout::xgrid::xcols::{date_of_day, read_day_into, Day, DayBuf};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -40,6 +40,11 @@ pub struct CoinTape {
     days: Vec<(i64, Option<Day>)>,
     /// the last readable day of THIS tape (`with_last_day`); `None` = the process-wide `LAST_DAY` (a pass that runs the blocks of different months at once cannot share one global)
     last_day: Option<i64>,
+    /// set by the first call that reads the notionals: from then on the days are decoded with `v`
+    want_v: bool,
+    buf: DayBuf,
+    /// the vectors of the dropped days, decoded into again
+    spare: Vec<Day>,
 }
 
 /// The prints of `[a, b)` (`t` ms, `pe8` price ×1e8) and whether every day of the span from `need_a` on was readable.
@@ -56,6 +61,9 @@ impl CoinTape {
             sym: sym.to_string(),
             days: Vec::new(),
             last_day: None,
+            want_v: false,
+            buf: DayBuf::default(),
+            spare: Vec::new(),
         }
     }
 
@@ -74,24 +82,57 @@ impl CoinTape {
         if d < DAY0 || d > last {
             return None;
         }
-        if !self.days.iter().any(|(x, _)| *x == d) {
-            let date = date_of_day(d);
-            let path = self
-                .root
-                .join(&self.sym)
-                .join(format!("{}-{}.tk", self.sym, date));
-            let r = if path.exists() {
-                read_day_file(&path, d)
-            } else {
-                None
-            };
-            self.days.retain(|(x, _)| *x >= d - 3);
-            self.days.push((d, r));
+        match self.days.iter().position(|(x, _)| *x == d) {
+            None => {
+                for (x, old) in &mut self.days {
+                    if *x < d - 3 {
+                        self.spare.extend(old.take());
+                    }
+                }
+                self.days.retain(|(x, _)| *x >= d - 3);
+                let r = self.read(d);
+                self.days.push((d, r));
+            }
+            // a day decoded before the notionals were asked for is decoded again, with them
+            Some(i) => {
+                let lean = |x: &Day| x.v.len() != x.t.len();
+                let day = self.days.get(i).and_then(|(_, r)| r.as_ref());
+                if self.want_v && day.is_some_and(lean) {
+                    let old = self.days.get_mut(i).and_then(|(_, r)| r.take());
+                    self.spare.extend(old);
+                    let r = self.read(d);
+                    if let Some(e) = self.days.get_mut(i) {
+                        e.1 = r;
+                    }
+                }
+            }
         }
         self.days
             .iter()
             .find(|(x, _)| *x == d)
             .and_then(|(_, r)| r.as_ref())
+    }
+
+    /// Day `d` of the store, decoded into the vectors of a dropped day when there is one (`None`: no file or a refused one).
+    fn read(&mut self, d: i64) -> Option<Day> {
+        let date = date_of_day(d);
+        let path = self
+            .root
+            .join(&self.sym)
+            .join(format!("{}-{}.tk", self.sym, date));
+        let mut day = self.spare.pop().unwrap_or_else(|| Day {
+            t: Vec::new(),
+            p: Vec::new(),
+            v: Vec::new(),
+            bm: Vec::new(),
+        });
+        match read_day_into(&path, d, self.want_v, &mut self.buf, &mut day) {
+            Some(()) => Some(day),
+            None => {
+                self.spare.push(day);
+                None
+            }
+        }
     }
 
     /// `slice2(a, b, need_a)`: the prints with `a <= t < b` over every day the span touches.
@@ -101,6 +142,7 @@ impl CoinTape {
 
     /// `slice` and the notional of every print (`price x quantity`, $) beside it, for the liquidity labels (В-352): the slice itself is the one of `slice`, bit for bit.
     pub fn slice_usd(&mut self, a: i64, b: i64, need_a: i64) -> (Slice, Vec<f64>) {
+        self.want_v = true;
         let mut v = Vec::new();
         let s = self.slice_inner(a, b, need_a, Some(&mut v));
         (s, v)
@@ -108,6 +150,7 @@ impl CoinTape {
 
     /// `slice_usd` and the aggressor flag of every print beside it (`true`: the buyer was the maker, a sell hit the bid), for the fill realism of TK-1125: the slice and the notionals are the ones of `slice_usd`, bit for bit.
     pub fn slice_usd_bm(&mut self, a: i64, b: i64, need_a: i64) -> (Slice, Vec<f64>, Vec<bool>) {
+        self.want_v = true;
         let mut v = Vec::new();
         let mut m = Vec::new();
         let s = self.slice_inner_bm(a, b, need_a, Some(&mut v), Some(&mut m));
@@ -168,6 +211,7 @@ impl CoinTape {
         if b <= a {
             return (0.0, true);
         }
+        self.want_v = true;
         let mut sum = 0.0;
         let mut ok = true;
         let mut any = false;

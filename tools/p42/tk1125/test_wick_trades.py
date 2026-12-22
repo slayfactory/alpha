@@ -5,6 +5,7 @@ import re
 import sys
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wick_trades_export as w
@@ -308,9 +309,9 @@ def test_overlay_of_clips_to_the_lot_window_and_checks_the_fill_against_the_engi
 
 
 # ------------------------------------------------------------------ the MACD layers (TK-1125 site): the series of `--dump-bars` on the lot's page
-def _bars_part(bar0, n, grace=0, per=(6, 52, 21), off=0, h=None):
+def _bars_part(bar0, n, grace=0, per=(6, 52, 21), off=0, h=None, bar=250):
     h = np.array(h if h is not None else [(-1.0) ** k * (k % 7) * 1e-4 for k in range(n)])
-    return dict(win=1, bar0=bar0, n=n, per=per, off=off, grace=grace, c=np.full(n, 100.0), m=h * 2.0, s=h * 0.5, h=h)
+    return dict(win=1, bar=bar, bar0=bar0, n=n, per=per, off=off, grace=grace, c=np.full(n, 100.0), m=h * 2.0, s=h * 0.5, h=h)
 
 
 def test_macd_layers_are_registered_with_texts_and_cells():
@@ -341,6 +342,22 @@ def test_macd_of_cuts_60_s_around_the_lot_and_keeps_every_sign():
     assert m["per"] == [6, 52, 21] and m["off"] == 0
 
 
+def test_macd_layer_with_overlays_carries_the_centre_and_the_limits_beside_the_series():
+    bar0, n = 1_790_000_000_125, 2000
+    t_in = bar0 + 250_000
+    f = dict(t_in=t_in, t_out=t_in + 6000, sd=1, pin=0.5, rung=2, centre=0.51)
+    base = dict(parts=[_bars_part(bar0, n)], lots=[t_in])
+    key, chk = w.overlay_of(base, f)
+    assert set(key) == {"macd"} and "n_limits" not in chk
+    ov = dict(base, kt=np.array([t_in - 504], np.int64), kp=np.array([0.51]), s=[], l=[(t_in - 500, t_in, 0.5, "buy", 2, t_in), (t_in - 500, t_in + 900, 0.49, "buy", 3, None)])
+    key, chk = w.overlay_of(ov, f)
+    assert set(key) == {"macd", "kalman", "signals", "limits"} and len(key["limits"]) == 2 and chk["found"] == 1
+    assert chk["fill_limit"] == 1 and chk["centre_equals"] == 1
+    assert w.macd_checks("x", [chk], 0)["fill_has_its_limit"] == 1
+    with pytest.raises(SystemExit):
+        w.macd_checks("x", [dict(chk, fill_limit=0)], 0)
+
+
 def test_macd_of_without_a_stop_has_no_grace_marks_and_cuts_at_the_stretch_ends():
     bar0, n = 10_000_000, 400                                              # a stretch that ends 40 s after the exit: the slice is cut there
     t_in, t_out = bar0 + 20_000, bar0 + 60_000
@@ -351,6 +368,20 @@ def test_macd_of_without_a_stop_has_no_grace_marks_and_cuts_at_the_stretch_ends(
     # no stretch holds the entry: the lot has no series (found 0), and the exporter stops for it
     key2, chk2 = w.macd_of(dict(parts=[_bars_part(bar0 + 10_000_000, n)], lots=[t_in]), dict(t_in=t_in, t_out=t_out))
     assert key2 == {} and chk2["found"] == 0
+
+
+def test_macd_of_reads_the_bar_of_the_layer():
+    bar0, n = 10_000_000, 4_000                                            # 400 s of 0.1-s bars
+    t_in, t_out = bar0 + 100_000, bar0 + 103_000
+    key, chk = w.macd_of(dict(parts=[_bars_part(bar0, n, bar=100)], lots=[t_in]), dict(t_in=t_in, t_out=t_out))
+    assert key["macd"]["bar"] == 100 and key["macd"]["t0"] == t_in - 60_000 and key["macd"]["n"] == 1_231
+    assert chk == dict(found=1, n=1_231, from_pre=1, to_post=1)
+
+
+def test_macd_note_names_the_bar_and_holds_no_code():
+    for L in ("mo", "ms", "mc2", "mc4", "mp"):
+        assert "на свечах 0,25 с" in w.macd_note(L) and "{" not in w.macd_note(L)
+        assert "без LYNUSDT" in w.macd_note(L) and ("не применён" in w.macd_note(L)) == (L != "mp")
 
 
 def test_macd_quant_keeps_zero_and_sign():

@@ -167,6 +167,18 @@ class CodeBlock(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
+    def setUp(self):  # the guard's own behaviour is tested with the switch on (В-366)
+        p = mock.patch.object(H.W, "CTX_MAIN_GUARD", True)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_main_chat_guard_off_children_stay(self):  # В-366
+        big = assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 300_000})
+        with mock.patch.object(H.W, "CTX_MAIN_GUARD", False):
+            self.assertIsNone(H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"}))
+            ctx = H.on_prompt({"transcript_path": transcript(big), "prompt": "x", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("300k ≥ 265k", ctx)
+
     def test_handoff_threshold_265k_one_limit(self):  # В-327 (was 300k, 400k В-325, 265k В-280)
         quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 250_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))  # 250k passes silently
@@ -385,7 +397,7 @@ class Shell(unittest.TestCase):
 GOOD_BRIEF = "git merge master.\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — one file\nOwner (verbatim, 11.12): «ну вот постоянно складывалось в память»"
 
 
-def spawn(kind, desc, prompt, effort="high"):  # TK-1067: the base reads the Type line: edit = effort high, run = the frontmatter xhigh
+def spawn(kind, desc, prompt, effort="high"):  # TK-1067: the base reads the Type line: edit / run = effort high (В-357)
     return [h[0] for h in H.spawn_verdict({"subagent_type": kind, "description": desc, "prompt": prompt, "effort": effort})]
 
 
@@ -406,7 +418,7 @@ class Spawn(unittest.TestCase):
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief + " Thesis: x", effort=None), ["spawn-thesis"])  # not a line of its own
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit")), [])  # a code edit: no thesis
         self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "read"), effort=None), [])  # a read: no thesis, no effort rule
-        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), [])  # an edit: xhigh by default, no parameter needed (В-315)
+        self.assertEqual(spawn("executor", "исп · TK-1 · a · v1", brief.replace("run", "edit"), effort=None), [])  # an edit: the frontmatter is high, no parameter needed (В-357)
         self.assertEqual(spawn("verifier", "пров · TK-1 · a · v1", brief), [])
 
     def test_drops_line_for_type_run(self):  # В-350: no condition of ours drops trades unless its basis is stated; a run brief says «Drops: none» or points to the «Drop basis» table
@@ -1034,7 +1046,7 @@ class AuditBites(unittest.TestCase):
     def test_t3_spawn_tools_get_the_brief_gate(self):
         ok = "«сделай хуки»\nType: edit\nSplit: none — 1 part, one file\nSpeed: n/a — x"
         t = "mcp__t3-code__"
-        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: executor\n" + ok, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}}}), [])  # TK-1120
+        self.assertEqual(H.pretool_verdict({"tool_name": t + "delegate_task", "tool_input": {"task": "Child: executor\n" + ok, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "high"}}}}), [])  # TK-1120
         ids = lambda d: sorted(h[0] for h in H.pretool_verdict(d))
         self.assertEqual(ids({"tool_name": t + "delegate_task", "tool_input": {"task": "do it", "role": "implementation"}}),
                          ["spawn-child", "spawn-quote", "spawn-speed", "spawn-split", "spawn-type"])
@@ -1174,16 +1186,12 @@ class SpawnPack(unittest.TestCase):
     EDIT = BASE + "\nType: edit\nSpeed: n/a — one file"
     RUN = BASE + "\nType: run\nDrops: none\nThesis: x\nSpeed: base 40 s full pass (measured); lever: parallel jobs"  # TK-1098: a run brief carries a measured base
 
-    def test_effort_code_high_run_xhigh(self):
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort=None), [])  # В-315: xhigh by default, high only without computing code
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="xhigh"), [])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: src/breakout/tick/mod.rs", effort="high"), ["spawn-effort"])  # computing code: high refused
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: tools/p42/tk9/a.py", effort="high"), ["spawn-effort"])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT + "\nFiles: .claude/hooks/alpha_hooks.py", effort="high"), [])
-        self.assertEqual(self.ids(kind="executor", desc=self.T, prompt=self.EDIT, effort="high"), [])
-        self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort=None))  # frontmatter xhigh
-        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN, effort="high"))  # run + high = denied, no escape line
-        self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=self.RUN + "\nEffort: frontmatter — run", effort="high"))
+    def test_effort_high_never_above(self):
+        for brief in (self.EDIT, self.RUN, self.EDIT + "\nFiles: src/breakout/tick/mod.rs"):  # В-357: high for every brief, computing code too
+            self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=brief, effort="high"))
+            self.assertNotIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=brief, effort=None))  # frontmatter high
+            for e in ("xhigh", "max"):
+                self.assertIn("spawn-effort", self.ids(kind="executor", desc=self.T, prompt=brief, effort=e), e)
 
     def test_run_brief_needs_critic_fee_window(self):
         run = self.RUN + "\nrun it strictly."
@@ -1546,6 +1554,7 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertIn("alpha_hooks.py", entry["hooks"][0]["command"])
         self.assertIn("SessionStart", H.W.HANDLERS)
 
+    @mock.patch.object(H.W, "CTX_MAIN_GUARD", True)
     def test_handoff_demand_points_at_an_untracked_ignored_file(self):
         self.assertEqual(H.W.HANDOFF_TO, ".claude/handoff.md")
         for name in (".claude/handoff.md", ".claude/handoff-2026-12-14.md"):
@@ -1888,12 +1897,12 @@ class DelegateChild(unittest.TestCase):
         self.assertEqual(denied({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cat ~/.claude/delegate-children/abc.json"}, "cwd": self.home}), None)  # a plain read
 
     def test_the_spawn_gate_runs_alpha_rules_by_the_child_line(self):
-        gate = lambda task, **kw: self.ids({"task": task, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "xhigh"}}, **kw})
+        gate = lambda task, **kw: self.ids({"task": task, "role": "implementation", "isolation": "worktree", "target": {"options": {"effort": "high"}}, **kw})
         self.assertEqual(self.ids({"task": "Child: executor\n" + self.RUN, "role": "implementation", "isolation": "worktree"}), ["spawn-effort"])  # no effort value: no frontmatter fallback
         self.assertEqual(gate("Child: executor\n" + self.RUN), [])
         self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Thesis: what we see → what we do → why money comes\n", "")), ["spawn-thesis"])  # alpha's run brief rule reads the Child role
         self.assertEqual(gate("Child: executor\n" + self.RUN.replace("Drops: none\n", "")), ["spawn-drops"])  # В-350: the same rule through delegate_task
-        self.assertEqual(gate("Child: executor\n" + self.RUN, target={"options": {"effort": "high"}}), ["spawn-effort"])
+        self.assertEqual(gate("Child: executor\n" + self.RUN, target={"options": {"effort": "xhigh"}}), ["spawn-effort"])
         self.assertEqual(gate("Child: executor\n" + self.RUN, isolation="shared"), ["spawn-isolation"])
         self.assertEqual(gate(self.RUN), ["spawn-child"])
         self.assertEqual(gate("Child: critic\n" + self.RUN.replace("Type: run\n", "")), [])  # a critic needs no Type / Thesis / worktree

@@ -1,0 +1,8 @@
+spart H-J-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)

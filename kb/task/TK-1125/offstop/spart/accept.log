@@ -1,0 +1,54 @@
+bin=/data/tk1125/retune-macd/bin/alpha-wickentry-spart.be8a796f md5=be8a796f start=2026-12-21T19:14:48Z
+list H-J-p0: exists, skipped (resume)
+list H-J-p250: exists, skipped (resume)
+list H-J-p500: exists, skipped (resume)
+list H-J-p750: exists, skipped (resume)
+list H-H-p0: exists, skipped (resume)
+list H-H-p250: exists, skipped (resume)
+list H-H-p500: exists, skipped (resume)
+list H-H-p750: exists, skipped (resume)
+done
+accept A H-J-p0 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-J-p0 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-J-p250 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-J-p250 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-J-p500 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-J-p500 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-J-p750 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-J-p750 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-H-p0 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-H-p0 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-H-p250 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-H-p250 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-H-p500 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-H-p500 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+done
+accept A H-H-p750 (empty filter, LYN-out coins): risk, risk-days, marks, fills equal byte for byte
+done
+accept B H-H-p750 (LYNUSDT one-coin filter, all coins): risk, risk-days, marks equal byte for byte; lotdrop.tsv count and net = the LYNUSDT lots of fills.tsv within 0.01 $
+acceptance passed on all 8 passes 2026-12-21T19:33:27Z
+coin-out set: 132 coins (LYNUSDT out; all coins: 133)
+done
+spart H-J-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-J-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p0: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p250: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p500: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+spart H-H-p750: fills equal to the reference without the lots that are out (ep, pos, lot dropped)
+done 2026-12-21T19:48:19Z
+spart done 2026-12-21T19:48:19Z

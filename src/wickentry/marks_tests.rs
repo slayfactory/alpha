@@ -1,7 +1,11 @@
 //! Tests of the portfolio marked series (`marks::{Extremes, MarkRun, PortSeries, drawdown_of}`, TK-1125 run I): one coin through the portfolio series gives the coin series' numbers bit for bit, the worst print of a second,
 //! the sum over coins, a span restarts the equity at 0, the time under water, the deposit that survives.
 
-use super::marks::{drawdown_of, Closes, Extremes, MarkFill, MarkRun, PortSeries, SeriesAcc};
+use super::marks::{
+    drawdown_of, Breaches, Closes, EquityLow, Extremes, MarkFill, MarkRun, PortOut, PortSeries,
+    SeriesAcc, SpanOut,
+};
+use crate::wickwalk::kernel::POS;
 
 fn tape(ms0: i64, from: i64, to: i64, seed: u64) -> (Vec<i64>, Vec<f64>) {
     let mut s = seed;
@@ -223,4 +227,330 @@ fn the_time_under_water_is_the_longest_stretch_below_the_peak() {
     assert_eq!(m.uw_mtm_s, 2);
     assert_eq!(m.dd_real, 0.0);
     assert_eq!(m.uw_real_s, 0);
+}
+
+// The reference of the sparse series: the dense `PortSeries` of the commit before it, unchanged (one slot per second of every array).
+
+pub(super) struct DensePort {
+    u: Vec<f64>,
+    w: Vec<f64>,
+    s: Vec<f64>,
+    lots: Vec<u32>,
+}
+
+impl DensePort {
+    pub(super) fn new(n: usize) -> DensePort {
+        DensePort {
+            u: vec![0.0; n],
+            w: vec![0.0; n],
+            s: vec![0.0; n],
+            lots: vec![0; n],
+        }
+    }
+
+    /// Add one fill. Marks past the end of the series (and an exit past it) are dropped: the series ends at the end of the last block, a position still open there stays marked and is not realised.
+    pub(super) fn add(&mut self, r: &MarkRun) {
+        let n = i64::try_from(self.u.len()).unwrap_or(i64::MAX);
+        let len = i64::try_from(r.u.len()).unwrap_or(i64::MAX);
+        let lo = r.s_in.max(0);
+        let hi = r.s_in.saturating_add(len).min(n);
+        if hi > lo {
+            let skip = usize::try_from(lo - r.s_in).unwrap_or(0);
+            let (a, b) = (
+                usize::try_from(lo).unwrap_or(0),
+                usize::try_from(hi).unwrap_or(0),
+            );
+            if let (Some(us), Some(ms)) = (self.u.get_mut(a..b), r.u.get(skip..)) {
+                for (x, m) in us.iter_mut().zip(ms) {
+                    *x += m;
+                }
+            }
+            if let (Some(ws), Some(ms)) = (self.w.get_mut(a..b), r.w.get(skip..)) {
+                for (x, m) in ws.iter_mut().zip(ms) {
+                    *x += m;
+                }
+            }
+            if let Some(ls) = self.lots.get_mut(a..b) {
+                for x in ls {
+                    *x += 1;
+                }
+            }
+        }
+        if r.s_out >= 0 && r.s_out < n {
+            if let Some(x) = usize::try_from(r.s_out)
+                .ok()
+                .and_then(|i| self.s.get_mut(i))
+            {
+                *x += r.net_usd;
+            }
+        }
+    }
+
+    /// The span `[a, b)` of the series with the equity restarted at 0 at `a`; `d0` in $ for the -1 % / -5 % lines.
+    pub(super) fn span(&self, a: usize, b: usize, d0: f64) -> SpanOut {
+        let b = b.min(self.u.len());
+        let a = a.min(b);
+        let (u, w, s, lots) = (
+            self.u.get(a..b).unwrap_or_default(),
+            self.w.get(a..b).unwrap_or_default(),
+            self.s.get(a..b).unwrap_or_default(),
+            self.lots.get(a..b).unwrap_or_default(),
+        );
+        let mut o = SpanOut {
+            close: drawdown_of_dense(u, s),
+            worst: drawdown_of_dense(w, s),
+            seconds: b - a,
+            ..SpanOut::default()
+        };
+        let mut u_min = 0.0f64;
+        for (k, ((&uc, &uw), &l)) in u.iter().zip(w).zip(lots).enumerate() {
+            let notional = f64::from(l) * POS;
+            o.peak_notional = o.peak_notional.max(notional);
+            if l > 0 {
+                o.in_market_s += 1;
+                o.u1_worst += usize::from(uw < -0.01 * d0);
+                o.u5_worst += usize::from(uw < -0.05 * d0);
+                o.u1_close += usize::from(uc < -0.01 * d0);
+                o.u5_close += usize::from(uc < -0.05 * d0);
+            }
+            if uw < u_min {
+                u_min = uw;
+                o.t_umin = a + k;
+                o.lots_umin = l;
+                o.notional_umin = notional;
+            }
+            for (d, mmr) in o.d_min.iter_mut().zip([0.01, 0.025]) {
+                *d = d.max(-uw + mmr * notional);
+            }
+        }
+        o.n_marks = lots.iter().map(|&l| u64::from(l)).sum();
+        o
+    }
+}
+
+impl DensePort {
+    /// The series as the arrays `(u, w, s)`: the open marks at the 1-s close, at the worst print, and the realised nets booked per second (the risk metrics of `retune::risk` read them).
+    pub(super) fn arrays(&self) -> (&[f64], &[f64], &[f64]) {
+        (&self.u, &self.w, &self.s)
+    }
+
+    /// The number of seconds of the series.
+    pub(super) fn len(&self) -> usize {
+        self.u.len()
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.u.is_empty()
+    }
+
+    /// The span `[a, b)` with the account at `d0` and the realised sum at 0 at `a` (a calendar block restarts, like `span`): the breaches of each maintenance margin in `mmrs` and the lowest equity / ratio.
+    /// Equity `E(k) = d0 + the realised nets booked up to second k + w[k]` (the open marks at the worst print), notional `N(k) = lots[k] x POS`; a breach is `N(k) > 0 and E(k) < mmr x N(k)`.
+    pub(super) fn breaches<const M: usize>(
+        &self,
+        a: usize,
+        b: usize,
+        d0: f64,
+        mmrs: [f64; M],
+    ) -> ([Breaches; M], EquityLow) {
+        let b = b.min(self.u.len());
+        let a = a.min(b);
+        let mut out: [Breaches; M] = std::array::from_fn(|_| Breaches::default());
+        let mut low = EquityLow {
+            eq_min: f64::INFINITY,
+            eq_min_s: a,
+            ratio_min: f64::INFINITY,
+            ratio_min_s: a,
+        };
+        let mut deepest = [f64::INFINITY; M];
+        let mut cs = 0.0f64;
+        for k in a..b {
+            cs += self.s.get(k).copied().unwrap_or(0.0);
+            let e = d0 + cs + self.w.get(k).copied().unwrap_or(0.0);
+            if e < low.eq_min {
+                low.eq_min = e;
+                low.eq_min_s = k;
+            }
+            let lots = self.lots.get(k).copied().unwrap_or(0);
+            if lots == 0 {
+                continue;
+            }
+            let n = f64::from(lots) * POS;
+            if e / n < low.ratio_min {
+                low.ratio_min = e / n;
+                low.ratio_min_s = k;
+            }
+            for ((o, d), mmr) in out.iter_mut().zip(deepest.iter_mut()).zip(mmrs) {
+                let gap = e - mmr * n;
+                if gap < 0.0 {
+                    o.seconds.push(k);
+                    if gap < *d {
+                        *d = gap;
+                        o.worst = Some((k, e));
+                    }
+                }
+            }
+        }
+        (out, low)
+    }
+}
+
+fn drawdown_of_dense(u: &[f64], s: &[f64]) -> PortOut {
+    let (mut cs, mut peak_m, mut peak_r) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut best_m, mut best_r, mut minu, mut min_v) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let (mut st_m, mut st_r): (Option<usize>, Option<usize>) = (None, None);
+    let (mut uw_m, mut uw_r) = (0usize, 0usize);
+    let mut n = 0usize;
+    for (t, (&si, &ui)) in s.iter().zip(u).enumerate() {
+        n = t + 1;
+        cs += si;
+        let v = cs + ui;
+        peak_m = peak_m.max(v);
+        best_m = best_m.max(peak_m - v);
+        if v < peak_m {
+            st_m.get_or_insert(t);
+        } else if let Some(a) = st_m.take() {
+            uw_m = uw_m.max(t - a);
+        }
+        peak_r = peak_r.max(cs);
+        best_r = best_r.max(peak_r - cs);
+        if cs < peak_r {
+            st_r.get_or_insert(t);
+        } else if let Some(a) = st_r.take() {
+            uw_r = uw_r.max(t - a);
+        }
+        minu = minu.min(ui);
+        min_v = min_v.min(v);
+    }
+    if let Some(a) = st_m {
+        uw_m = uw_m.max(n - a);
+    }
+    if let Some(a) = st_r {
+        uw_r = uw_r.max(n - a);
+    }
+    PortOut {
+        dd_mtm: best_m,
+        dd_real: best_r,
+        float_min: minu,
+        final_real: cs,
+        lowest_equity: min_v,
+        uw_mtm_s: i64::try_from(uw_m).unwrap_or(i64::MAX),
+        uw_mtm_open_end: st_m.is_some(),
+        uw_real_s: i64::try_from(uw_r).unwrap_or(i64::MAX),
+        uw_real_open_end: st_r.is_some(),
+        n_marks: 0,
+    }
+}
+
+/// A linear congruential generator: a draw in `0 .. m`.
+pub(super) struct Draw(pub(super) u64);
+
+impl Draw {
+    pub(super) fn below(&mut self, m: i64) -> i64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        i64::try_from((self.0 >> 33) % u64::try_from(m.max(1)).unwrap_or(1)).unwrap_or(0)
+    }
+
+    /// A $ value with many mantissa bits, so a changed order of a sum shows.
+    fn usd(&mut self) -> f64 {
+        f64::from(i32::try_from(self.below(2_000_001) - 1_000_000).unwrap_or(0)) / 7_000.0
+    }
+}
+
+/// Random lots over a series of `n` seconds: single ones far apart, clusters that overlap and touch, some entering before the origin, ending at or past the series end, or of no length.
+pub(super) fn random_lots(d: &mut Draw, n: usize, count: usize) -> Vec<MarkRun> {
+    let n_i = i64::try_from(n).unwrap();
+    let mut mk: Vec<MarkRun> = Vec::new();
+    for _ in 0..count {
+        let len = match d.below(10) {
+            0 => 0,
+            1 => 1 + d.below(n_i / 3 + 1),
+            _ => 1 + d.below(90),
+        };
+        let s_in = match (d.below(8), mk.last()) {
+            (0, _) => d.below(40) - 20,
+            (1, _) => n_i - d.below(60),
+            (2, Some(l)) => l.s_out,
+            (3, Some(l)) => l.s_in + d.below(50),
+            _ => d.below(n_i.max(1)),
+        };
+        let u: Vec<f64> = (0..len).map(|_| d.usd()).collect();
+        let w: Vec<f64> = u.iter().map(|x| x - d.usd().abs()).collect();
+        mk.push(MarkRun {
+            coin: u16::try_from(d.below(12)).unwrap(),
+            pos: 1,
+            blk: 0,
+            sd: 1.0,
+            s_in,
+            s_out: s_in + len,
+            u,
+            w,
+            net_usd: d.usd(),
+        });
+    }
+    mk
+}
+
+/// `(sparse, dense)` of the same lots added in the same order.
+pub(super) fn both(n: usize, mk: &[MarkRun]) -> (PortSeries, DensePort) {
+    let (mut ps, mut ds) = (PortSeries::new(n), DensePort::new(n));
+    for r in mk {
+        ps.add(r);
+        ds.add(r);
+    }
+    (ps, ds)
+}
+
+/// The sparse series against the dense one, every output by bits (`{:?}` of an f64 is its shortest round trip, the sign of zero included): each second, the spans and the breaches, on random lots, sorted as `marks_of` adds them and unsorted.
+#[test]
+fn the_sparse_series_equals_the_dense_one_bit_for_bit() {
+    for seed in 0..60u64 {
+        let mut d = Draw(seed);
+        let n = [0, 1, 500, 5_000, 200_000][usize::try_from(d.below(5)).unwrap()];
+        let count = usize::try_from(d.below(60)).unwrap();
+        let mut mk = random_lots(&mut d, n, count);
+        if seed % 2 == 0 {
+            mk.sort_by_key(|r| (r.s_in, r.s_out, r.coin));
+        }
+        let (ps, ds) = both(n, &mk);
+        assert_eq!((ps.len(), ps.is_empty()), (ds.len(), ds.is_empty()));
+        let (u, w, s) = ds.arrays();
+        for k in 0..n {
+            let c = ps.at(k);
+            assert_eq!(
+                (c.u.to_bits(), c.w.to_bits(), c.s.to_bits()),
+                (u[k].to_bits(), w[k].to_bits(), s[k].to_bits()),
+                "seed {seed}, second {k}"
+            );
+        }
+        let n_i = i64::try_from(n).unwrap();
+        let mut cuts = vec![(0, n), (0, n + 5), (n, n)];
+        for _ in 0..12 {
+            let a = usize::try_from(d.below(n_i + 1)).unwrap();
+            let b = a + usize::try_from(d.below(n_i - i64::try_from(a).unwrap() + 2)).unwrap();
+            cuts.push((a, b));
+        }
+        // cuts at the edges of the lots
+        for r in mk.iter().take(8) {
+            let at = |k: i64| usize::try_from(k.clamp(0, n_i)).unwrap();
+            cuts.push((at(r.s_in), at(r.s_out)));
+            cuts.push((at(r.s_out), n));
+            cuts.push((0, at(r.s_out + 1)));
+        }
+        for &(a, b) in &cuts {
+            let d0 = 50.0 + 10.0 * f64::from(u8::try_from(seed % 7).unwrap());
+            assert_eq!(
+                format!("{:?}", ps.span(a, b, d0)),
+                format!("{:?}", ds.span(a, b, d0)),
+                "seed {seed}, span {a}..{b}"
+            );
+            assert_eq!(
+                format!("{:?}", ps.breaches(a, b, d0, [0.01, 0.025])),
+                format!("{:?}", ds.breaches(a, b, d0, [0.01, 0.025])),
+                "seed {seed}, breaches {a}..{b}"
+            );
+        }
+    }
 }

@@ -4,7 +4,7 @@ imports this module); the project-only checks (a trading project's bps, task ids
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
-- UserPromptSubmit - context guard: a handoff is demanded from 265k tokens in the main chat and in a child (a short handoff file, replaced, ≤ 20 KB; the main chat then asks the owner for /clear in one line, a child never does);
+- UserPromptSubmit - context guard: a handoff is demanded from 265k tokens in a child (a child never asks for /clear); the main chat's part (a short handoff file, replaced, ≤ 20 KB, then one /clear line) is OFF for a time: CTX_MAIN_GUARD (В-366);
   a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 20 words a line, ≤ 80 words in all, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
@@ -39,6 +39,7 @@ import os
 import re
 
 CTX_LIMIT = 265_000  # the main chat (the coordinator): В-327, owner 16.12 «окей главный чат тогда делаем на 300к.», then «раз клир выгоднее и можно срезать передачу то давай срезать передачу.» + «либо я делаю клир тоже на 265к»; was 400_000 (В-325), 265_000 (В-280)
+CTX_MAIN_GUARD = False  # OFF for a time (В-366, owner 22.12.2026 «отключи на время хуки для клира у оркестратора, у тебя, будет просто автокомпакт на 300к»): the main chat gets no handoff / /clear line; back on: set True
 HANDOFF_MAX = 20 * 1024  # bytes (~5k tokens): the handoff file is REPLACED, never appended (В-327)
 CLEAR_LINE = "Контекст 265k: передача записана, можно /clear"  # the one line the main chat ends the turn with
 CTX_LIMIT_CHILD = 265_000  # a child agent / a delegated child session: unchanged, owner 15.12 «сброс контекста у дочерних - по прежнему 265к»
@@ -551,29 +552,13 @@ ART_ESCAPE = re.compile(r"Owner asked\s*:\s*«", re.I)
 
 
 def spawn_effort_verdict(effort, prompt, delegate=False):
-    """Executor effort (В-315: xhigh is the default, high only when the task has no complex computation): the agent file's frontmatter is xhigh, so
-    no parameter / xhigh / max always passes. run -> `high` lowers it = denied. edit -> `high` is accepted for documents, cards, config, hooks, text and
-    refused when the brief names computing code (SC.computing_hit); below high is refused. read -> no rule. No / bad Type line -> the Type message
-    of the brief check, nothing here. delegate=True (TK-1120): `effort` is `target.options.effort` of delegate_task - the same rule, the messages name that field,
-    and NO value is refused for edit / run (no frontmatter fallback for a delegate child)."""
-    t = SC.brief_type(prompt)
-    if delegate and effort in (None, "") and t in ("edit", "run"):  # a delegate child loads no agent file: no value = the provider's default, not the frontmatter xhigh
-        return [("spawn-effort", "A delegate child loads no agent file, so no effort value is no xhigh: set target.options.effort to xhigh "
-                                 "(Type: edit without computing code may say high; Type: run keeps xhigh).")]
-    if effort in (None, "", "xhigh", "max"):
+    """Executor effort (В-357: high for every Type:, never above): edit / run -> `high` passes, anything else is refused; no value passes for the Agent
+    tool (the frontmatter is high). read -> no rule. No / bad Type line -> the Type message of the brief check, nothing here. delegate=True (TK-1120):
+    `effort` is `target.options.effort` of delegate_task, and NO value is refused (a delegate child loads no agent file)."""
+    if SC.brief_type(prompt) not in ("edit", "run") or effort == "high" or (effort in (None, "") and not delegate):
         return []
     field = "target.options.effort" if delegate else "effort"
-    fix = "set %s to xhigh" % field if delegate else "drop the parameter"
-    if t == "run":
-        return [("spawn-effort", "Type: run keeps xhigh; %s: %s lowers it, %s." % (field, effort, fix))]
-    if t == "edit":
-        if effort != "high":
-            return [("spawn-effort", "Type: edit - %s: high at the lowest; %s for the default xhigh (now: %s)." % (field, fix, effort))]
-        hit = SC.computing_hit(prompt)
-        if hit:
-            return [("spawn-effort", "The brief names computing code («%s»): %s: high is for documents, cards, config, hooks and text - %s, "
-                                     "xhigh applies (В-315)." % (hit, field, fix))]
-    return []
+    return [("spawn-effort", "Executor effort is high, never above (В-357): set %s to high (now: %s)." % (field, effort or "none"))]
 
 
 def spawn_brief_verdict(kind, prompt):
@@ -1150,7 +1135,7 @@ def on_prompt(d):
             ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}, then KEEP WORKING the plan (running tasks, next steps, the queue); only work outside the plan waits. "
                        f"Never ask the owner for /clear.{HANDOFF_NOTE}")
-        elif n >= limit:  # the main chat (В-327): a short handoff, then the owner clears (cheaper than a compact; the auto-compact stays the fallback when he is away)
+        elif n >= limit and CTX_MAIN_GUARD:  # the main chat (В-327): a short handoff, then the owner clears (cheaper than a compact; the auto-compact stays the fallback when he is away)
             ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the SHORT handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}: REPLACE the file, never append, at most {HANDOFF_MAX // 1024} KB (~5k tokens); older blocks go to .claude/handoff-archive/. "
                        f"Launch what the plan needs first, then end the turn with ONE line to the owner: «{CLEAR_LINE}».{HANDOFF_NOTE}")

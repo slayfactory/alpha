@@ -1,8 +1,8 @@
 ---
 name: critic
 description: "крит — attacks a protocol before a run, a reading or a claim before it reaches the owner. The turbo-critic for a heavy review (В-316)."
-model: claude-opus-5-5
-effort: high
+model: claude-opus-5-6
+effort: xhigh
 disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 omitClaudeMd: true
 ---

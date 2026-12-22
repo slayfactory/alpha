@@ -2,10 +2,12 @@
 
 use super::margin::{label as margin_label, MarginOut};
 use super::risk::{
-    compose, days_rows, dd_episode_days, label as label_mk, ret_at_dd, row, without_worst_day,
-    worst_day, DayRow, RiskOut, DAYS_HEAD, HEAD,
+    coin_parts, compose, days_rows, dd_episode_days, label as label_mk, ret_at_dd, row,
+    without_worst_day, worst_day, DayRow, RiskOut, DAYS_HEAD, HEAD,
 };
 use crate::wickentry::marks::{MarkRun, PortSeries};
+use crate::wickentry::marks_tests::{both, random_lots, DensePort, Draw};
+use crate::wickwalk::num::f64_from_usize;
 
 fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
@@ -408,4 +410,249 @@ fn the_book_without_its_worst_day_and_the_return_at_a_drawdown() {
     assert!(near(ret_at_dd(10.0, 5.0, 20.0), 40.0));
     assert!(near(ret_at_dd(-10.0, 5.0, 2.5), -5.0));
     assert!(ret_at_dd(10.0, 0.0, 20.0).is_nan() && ret_at_dd(10.0, 5.0, f64::NAN).is_nan());
+}
+
+// The reference of the risk metrics on the sparse series: `label` of the commit before it, unchanged, over the dense series.
+
+const DAY_S: i64 = 86_400;
+const GAP_LINE_S: i64 = 15 * DAY_S;
+const DEPOSIT_USD: f64 = 2_500.0;
+const EPS: f64 = 1e-9;
+
+/// The running state of one UTC day or week while the series is walked.
+#[derive(Clone, Copy)]
+struct Acc {
+    base: f64,
+    up: f64,
+    dn: f64,
+    rm: f64,
+    dd_in: f64,
+}
+
+impl Acc {
+    fn new(base: f64) -> Acc {
+        Acc {
+            base,
+            up: f64::NEG_INFINITY,
+            dn: f64::INFINITY,
+            rm: f64::NEG_INFINITY,
+            dd_in: 0.0,
+        }
+    }
+
+    fn push(&mut self, ec: f64, ew: f64) {
+        let (c, w) = (ec - self.base, ew - self.base);
+        self.up = self.up.max(c);
+        self.dn = self.dn.min(w);
+        self.rm = self.rm.max(c);
+        self.dd_in = self.dd_in.max(self.rm - w);
+    }
+
+    fn close(&self, ec_last: f64) -> DayRow {
+        DayRow {
+            e: ec_last - self.base,
+            up: self.up,
+            dn: self.dn,
+            dd_in: self.dd_in,
+        }
+    }
+}
+
+/// The drawdown-based block statistic of the block's own equity path: `(marked result, calmar)` of the seconds `[a, b)`, the account starting at 0 before the first second.
+fn block_calmar_dense(u: &[f64], w: &[f64], s: &[f64], a: usize, b: usize) -> (f64, f64) {
+    let at = |v: &[f64], k: usize| v.get(k).copied().unwrap_or(0.0);
+    let r0: f64 = s.get(..a).unwrap_or_default().iter().sum();
+    let base = if a == 0 { 0.0 } else { r0 + at(u, a - 1) };
+    let (mut r, mut peak, mut dd, mut last) = (r0, 0.0f64, 0.0f64, 0.0f64);
+    for k in a..b {
+        r += at(s, k);
+        let c = r + at(u, k) - base;
+        let wv = r + at(w, k) - base;
+        peak = peak.max(c);
+        dd = dd.max(peak - wv);
+        last = c;
+    }
+    (last, if dd > EPS { last / dd } else { f64::NAN })
+}
+
+fn label_dense(
+    ps: &DensePort,
+    ms0: i64,
+    spans: &[(usize, usize)],
+    d0: f64,
+    mg: &MarginOut,
+    mk: &[MarkRun],
+) -> RiskOut {
+    let (u, w, s) = ps.arrays();
+    let n = u.len().min(w.len()).min(s.len());
+    let unix0 = ms0.div_euclid(1000);
+    let mut o = RiskOut::default();
+    let (mut r, mut peak, mut peak_real) = (0.0f64, d0, d0);
+    let (mut dd, mut dd_real, mut dd_usd) = (0.0f64, 0.0f64, 0.0f64);
+    let mut last_rec: i64 = 0;
+    let mut gap_max: i64 = 0;
+    let (mut hi_day, mut day_seen, mut week_seen) = (i64::MIN, i64::MIN, i64::MIN);
+    let (mut peak_k, mut dd_pk, mut dd_tk): (Option<usize>, Option<usize>, usize) = (None, None, 0);
+    let (mut ec_prev, mut ec_last) = (d0, d0);
+    let (mut day, mut week) = (Acc::new(d0), Acc::new(d0));
+    for k in 0..n {
+        let (uk, wk, sk) = (
+            u.get(k).copied().unwrap_or(0.0),
+            w.get(k).copied().unwrap_or(0.0),
+            s.get(k).copied().unwrap_or(0.0),
+        );
+        r += sk;
+        let unix_day = (unix0 + i64::try_from(k).unwrap_or(0)).div_euclid(DAY_S);
+        if unix_day != day_seen {
+            if day_seen != i64::MIN {
+                o.day_rows.push(day.close(ec_prev));
+            }
+            day_seen = unix_day;
+            day = Acc::new(ec_prev);
+            o.days += 1;
+        }
+        let wk_id = (unix_day + 3).div_euclid(7);
+        if wk_id != week_seen {
+            if week_seen != i64::MIN {
+                o.weeks += 1;
+                o.pos_weeks += u32::from(week.close(ec_prev).e > 0.0);
+            }
+            week_seen = wk_id;
+            week = Acc::new(ec_prev);
+        }
+        let ec = d0 + r + uk;
+        let ew = d0 + r + wk;
+        day.push(ec, ew);
+        if ec > peak {
+            peak = ec;
+            peak_k = Some(k);
+            let ki = i64::try_from(k).unwrap_or(0);
+            gap_max = gap_max.max(ki - last_rec);
+            last_rec = ki;
+            if unix_day != hi_day {
+                hi_day = unix_day;
+                o.hi_days += 1;
+            }
+        }
+        if peak > 0.0 {
+            dd = dd.max(100.0 * (peak - ew) / peak);
+        }
+        if peak - ew > dd_usd {
+            dd_usd = peak - ew;
+            dd_pk = peak_k;
+            dd_tk = k;
+        }
+        let er = d0 + r;
+        if er > peak_real {
+            peak_real = er;
+        }
+        if peak_real > 0.0 {
+            dd_real = dd_real.max(100.0 * (peak_real - er) / peak_real);
+        }
+        ec_prev = ec;
+        ec_last = ec;
+    }
+    if day_seen != i64::MIN {
+        o.day_rows.push(day.close(ec_prev));
+    }
+    if week_seen != i64::MIN {
+        o.weeks += 1;
+        o.pos_weeks += u32::from(week.close(ec_prev).e > 0.0);
+    }
+    let n_i = i64::try_from(n).unwrap_or(0);
+    let open_gap = n_i - last_rec;
+    o.gap_open_end = n > 0 && open_gap >= gap_max;
+    o.gap_max_s = gap_max.max(open_gap);
+    o.gap_over_15d = o.gap_max_s > GAP_LINE_S;
+    o.ret_pct = 100.0 * (ec_last - d0) / d0;
+    o.ret_real_pct = 100.0 * r / d0;
+    let sp = ps.span(0, n, d0);
+    o.peak_notional_usd = sp.peak_notional;
+    o.in_market_pct = if n > 0 {
+        100.0 * f64_from_usize(sp.in_market_s) / f64_from_usize(n)
+    } else {
+        0.0
+    };
+    o.open_end_usd = u.last().copied().unwrap_or(0.0);
+    o.dd_pct = dd;
+    o.dd_real_pct = dd_real;
+    o.dd_usd = dd_usd;
+    o.calmar = if dd_usd > EPS {
+        (ec_last - d0) / dd_usd
+    } else {
+        f64::NAN
+    };
+    for &(a, b) in spans {
+        let b = b.min(n);
+        let a = a.min(b);
+        let (res, cal) = block_calmar_dense(u, w, s, a, b);
+        let days_b = f64_from_usize(b - a) / 86_400.0;
+        o.month_pct.push(100.0 * res / d0);
+        o.month_pct_30d.push(if days_b > 0.0 {
+            100.0 * res / d0 * 30.0 / days_b
+        } else {
+            0.0
+        });
+        o.calmar_month.push(cal);
+        o.pos_months += u32::from(res > 0.0);
+    }
+    for b in &mg.blocks {
+        o.liq_eq0 += u32::from(b.eq_min.is_finite() && b.eq_min <= 0.0);
+        o.liq_cross1 += u32::from(b.cross.first().is_some_and(|c| c.breach_s > 0));
+        for (acc, l) in o.liq_iso.iter_mut().zip(&b.iso) {
+            *acc += u32::try_from(l.n).unwrap_or(u32::MAX);
+        }
+        let low = if b.eq_min.is_finite() {
+            b.eq_min - d0
+        } else {
+            0.0
+        };
+        o.eq_low_usd.push(low);
+        o.wipe_2500 += u32::from(DEPOSIT_USD + low <= 0.0);
+        o.wipe_2x += u32::from(o.peak_notional_usd / 2.0 + low <= 0.0 && o.peak_notional_usd > 0.0);
+        o.wipe_5x += u32::from(o.peak_notional_usd / 5.0 + low <= 0.0 && o.peak_notional_usd > 0.0);
+    }
+    let (mut coin_res, mut coin_dd) = coin_parts(mk, n, dd_pk, dd_tk);
+    coin_res.sort_by(|a, b| b.total_cmp(a));
+    coin_dd.sort_by(f64::total_cmp);
+    let total: f64 = coin_res.iter().sum();
+    let top5: f64 = coin_res.iter().take(5).sum();
+    o.top5_share_pct = if total > EPS {
+        100.0 * top5 / total
+    } else {
+        f64::NAN
+    };
+    o.ret_ex_top1_pct = 100.0 * (total - coin_res.first().copied().unwrap_or(0.0)) / d0;
+    let total_dd: f64 = coin_dd.iter().sum();
+    let worst5: f64 = coin_dd.iter().take(5).sum();
+    o.top5_dd_share_pct = if total_dd < -EPS {
+        100.0 * worst5 / total_dd
+    } else {
+        f64::NAN
+    };
+    o
+}
+
+/// Every risk metric, its text rows and the margin label's input by bits on random lots: days with no lot, lots over midnight, blocks that cut lots, a series origin away from midnight.
+#[test]
+fn the_risk_metrics_on_the_sparse_series_equal_the_dense_ones_bit_for_bit() {
+    for seed in 0..40u64 {
+        let mut d = Draw(seed + 1_000);
+        let n = usize::try_from(3 * DAY_S + d.below(20 * DAY_S)).unwrap();
+        let n = if seed == 0 { 0 } else { n };
+        let count = usize::try_from(d.below(80)).unwrap();
+        let mut mk = random_lots(&mut d, n, count);
+        mk.sort_by_key(|r| (r.s_in, r.s_out, r.coin));
+        let (ps, ds) = both(n, &mk);
+        let ms0 = 1_000 * d.below(100 * DAY_S);
+        let cut = usize::try_from(d.below(i64::try_from(n).unwrap() + 1)).unwrap();
+        let spans = [(0, cut), (cut, n)];
+        let d0 = [200.0, 10_000.0][usize::try_from(d.below(2)).unwrap()];
+        let mg = margin_label(&mk, &ps, ms0, &spans, d0);
+        let new = label_mk(&ps, ms0, &spans, d0, &mg, &mk);
+        let old = label_dense(&ds, ms0, &spans, d0, &mg, &mk);
+        assert_eq!(format!("{new:?}"), format!("{old:?}"), "seed {seed}");
+        assert_eq!(row(1, 0, mk.len(), &new), row(1, 0, mk.len(), &old));
+        assert_eq!(days_rows(1, 0, &new), days_rows(1, 0, &old));
+    }
 }

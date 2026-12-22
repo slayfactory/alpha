@@ -369,20 +369,6 @@ def brief_type(prompt):
     return m.group(1).lower() if m else None
 
 
-# Executor effort (owner 14.12, В-315: «исполнитель - соннет иксхай или в некоторых случаях когде не касается счетов - хай» + «счет имел в виду какие то
-# сложные вычисления»): xhigh is the default (the agent file's frontmatter); `high` only when the task has no complex computation. A brief that NAMES
-# computing code - a path of the engine (`src/`, `*.rs`) or of the analysis scripts (`tools/p42/`), or an indicator / P&L / fills / statistics word - is
-# computing; documents, cards, config, hooks and text are not. The path and the words are read from the brief; a false hit costs one retry without the parameter.
-COMPUTING = re.compile(r"(?<![\w./-])(?:src/[\w./-]+|tools/p42/[\w./-]*)|\b[\w/-]+\.rs\b|\bindicators?\b|\bP\s?&\s?L\b|\bPnL\b|\bfills?\b|"
-                       r"\bstatistic\w*|\bbootstrap\w*|\bbacktest\w*|\bsharpe\b|\bquantiles?\b", re.I)
-
-
-def computing_hit(prompt):
-    """The first thing in the brief that names computing code (a path or a word), else None."""
-    m = COMPUTING.search(prompt or "")
-    return m.group(0) if m else None
-
-
 # speed axiom (owner 13.12 «все тесты прогоны и все остальное делается сперва быстрым»): every executor brief has a `Speed:` line naming the fastest lever
 # (or n/a); a test pass names the subset (a path / test file / -k) or `-n N`; the report names the wall time when a run lever is named (wall_verdict)
 SPEED_SUBSET = re.compile(r"(?<![\w-])-k\s*\S|(?<![\w-])-n\s*(?:\d+|auto)\b|\btests?/|\btest_\w+|\w+_test\.py|(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.\w{1,6}\b|--deselect|--lf\b|--ff\b", re.I)

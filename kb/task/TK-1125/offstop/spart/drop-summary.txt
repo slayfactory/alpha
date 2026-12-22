@@ -1,0 +1,8 @@
+H-J-p0 keys out (lines in the drop file incl. header): 157
+H-J-p250 keys out (lines in the drop file incl. header): 171
+H-J-p500 keys out (lines in the drop file incl. header): 137
+H-J-p750 keys out (lines in the drop file incl. header): 136
+H-H-p0 keys out (lines in the drop file incl. header): 38
+H-H-p250 keys out (lines in the drop file incl. header): 32
+H-H-p500 keys out (lines in the drop file incl. header): 30
+H-H-p750 keys out (lines in the drop file incl. header): 32

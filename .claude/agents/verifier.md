@@ -1,8 +1,8 @@
 ---
 name: verifier
 description: "пров — independent verdict LAND / RETURN on a branch: reads the diff and the CI result of the head SHA. Always a different model than the executor."
-model: claude-opus-5-5
-effort: high
+model: claude-opus-5-6
+effort: xhigh
 disallowedTools: Agent, Workflow, Skill, Edit, NotebookEdit, mcp__claude-artifacts, mcp__t3-code
 omitClaudeMd: true
 ---

@@ -39,6 +39,31 @@ case "$*" in
 esac
 """
 GREEN_ROWS = "@SHA@|GC|completed|success\n@SHA@|Quality|completed|success\n"
+PENDING_ROWS = "@SHA@|GC|in_progress|\n@SHA@|Quality|completed|success\n"
+# a fake `gh` whose CI turns: it prints the rows of `before` until the file named in `marker` exists (the landing's own check writes it), the rows of `after` from then on
+GH_TURN = """#!/bin/sh
+d=$(dirname "$0")
+case "$*" in
+  *headSha*)
+    b=""; while [ $# -gt 0 ]; do [ "$1" = "--branch" ] && b="$2"; shift; done
+    s=$(git rev-parse "$b" 2>/dev/null)
+    if [ -f "$(cat "$d/marker")" ]; then f="$d/after"; else f="$d/before"; fi
+    sed "s/@SHA@/$s/g" "$f";;
+  *) echo success;;
+esac
+"""
+
+
+def gh_turn_dir(before, after):
+    """(dir, marker path): a fake gh (see GH_TURN) and a fake instant `sleep`, both for the front of PATH."""
+    d = tempfile.mkdtemp()
+    marker = os.path.join(tempfile.mkdtemp(), "check-ran").replace("\\", "/")
+    for name, text in (("gh", GH_TURN), ("sleep", "#!/bin/sh\nexit 0\n"), ("before", before), ("after", after), ("marker", marker)):
+        with open(os.path.join(d, name), "w", newline="\n") as f:
+            f.write(text)
+    os.chmod(os.path.join(d, "gh"), 0o755)
+    os.chmod(os.path.join(d, "sleep"), 0o755)
+    return d, marker
 
 
 def gh_dir(rows=GREEN_ROWS, fail=False):
@@ -135,6 +160,18 @@ def break_git_link(wt, d):
 def branch(d, name, files=None, msg="work"):
     git(d, "checkout", "-qb", name)
     for f, text in (files or {"b.txt": "b\n"}).items():
+        os.makedirs(os.path.dirname(os.path.join(d, f)) or d, exist_ok=True)
+        open(os.path.join(d, f), "w").write(text)
+        git(d, "add", f)
+    git(d, "commit", "-qm", msg)
+    git(d, "checkout", "-q", "master")
+    return git(d, "rev-parse", name)
+
+
+def commit_on(d, name, files, msg):
+    """One more commit on the existing branch `name` (branch() makes the branch); back on master after."""
+    git(d, "checkout", "-q", name)
+    for f, text in files.items():
         os.makedirs(os.path.dirname(os.path.join(d, f)) or d, exist_ok=True)
         open(os.path.join(d, f), "w").write(text)
         git(d, "add", f)
@@ -531,8 +568,9 @@ class Land(Isolated):
         git(self.d, "checkout", "-q", "master")
         rc, out = land(self.d, "--check", "feat-a")
         self.assertEqual(rc, 0, out)
-        record(self.d, "note", on="feat-a")                                # a review record is a rule document, not docs weight: voided
-        self.refuses("feat-a", why="verifier LAND record")
+        record(self.d, "note", on="feat-a")                                # a review record after the LAND: record-only tail, the LAND holds (TAILFREE)
+        rc, out = land(self.d, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
         git(self.d, "checkout", "-q", "feat-a")                            # a commit with code moves the head: voided
         open(os.path.join(self.d, "c.txt"), "w").write("c\n")
         git(self.d, "add", "c.txt")
@@ -594,6 +632,55 @@ class Land(Isolated):
         record(self.d, "Equiv: %s deadbeef" % sha[:9])
         rc, out = land(self.d, "--check", "perf-x")
         self.assertEqual(rc, 0, out)
+
+    def test_speed_word_in_a_docs_only_commit_does_not_arm_gate_3(self):
+        """Gate 3 reads the speed words from the branch name and from the subjects of the commits that touch Rust / Cargo / src: a critic / notes commit (docs, kb) saying «speed» never arms it."""
+        branch(self.d, "eng-a", {"src/scan.rs": "p\n"}, "tweak the scan")
+        commit_on(self.d, "eng-a", {"docs/research/reviews/tk1-critic.md": "c\n"}, "critic record lines (scope, speed, FP / FN)")
+        sha = commit_on(self.d, "eng-a", {"kb/task/TK-1.md": "n\n"}, "card: speed notes, perf and быстро")
+        verdict("LAND eng-a %s" % sha[:9])
+        rc, out = land(self.d, "--check", "eng-a")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Equiv", out)
+
+    def test_speed_word_in_a_code_commit_still_arms_gate_3(self):
+        branch(self.d, "eng-b", {"docs/research/reviews/tk1-critic.md": "c\n"}, "critic note")           # docs first, the code commit with the word on top
+        sha = commit_on(self.d, "eng-b", {"src/scan.rs": "p\n"}, "speed up the scan")
+        verdict("LAND eng-b %s" % sha[:9])
+        self.refuses("eng-b", why="Equiv:")
+        sha = branch(self.d, "pgo-c", {"src/scan.rs": "p\n"}, "tweak the scan")                          # the branch name carries the word
+        verdict("LAND pgo-c %s" % sha[:9])
+        self.refuses("pgo-c", why="Equiv:")
+        sha = branch(self.d, "eng-d", {"Cargo.toml": "[package]\n"}, "быстрее: lto")                     # Cargo is engine code too
+        verdict("LAND eng-d %s" % sha[:9])
+        self.refuses("eng-d", why="Equiv:")
+        record(self.d, "Equiv: %s deadbeef" % sha[:9])                                                   # and the Equiv line still lifts it
+        rc, out = land(self.d, "--check", "eng-d")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_land_holds_over_a_record_only_follow_up_and_lands(self):
+        """TAILFREE: every path after the LAND sha is under docs/research/reviews/ or kb/task/ (any size, a card directory too) - the LAND holds; one other path voids it."""
+        verdict("LAND feat-a %s" % self.sha[:9])
+        head = commit_on(self.d, "feat-a", {"docs/research/reviews/tk1-critic.md": "c\n" * 60, "kb/task/TK-1/report.md": "r\n" * 60, "kb/task/TK-1.md": "n\n"}, "records")
+        rc, out = land(self.d, "--check", "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("record sha %s" % self.sha[:9], out)
+        self.assertIn("record-only tail", out)
+        sha2 = commit_on(self.d, "feat-a", {"src/a.rs": "x\n"}, "code after the LAND")                    # a Rust commit after the record-only tail voids it
+        self.assertNotEqual(sha2, head)
+        self.refuses("feat-a", why="verifier LAND record")
+        verdict("LAND feat-a %s" % sha2[:9])                                                              # a new LAND on the new head, then records again
+        commit_on(self.d, "feat-a", {"docs/research/reviews/tk1-critic2.md": "c\n"}, "more records")
+        rc, out = land(self.d, "feat-a")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(git(self.d, "log", "-1", "--format=%P").split()), 2)
+
+    def test_a_mixed_tail_voids_the_land(self):
+        verdict("LAND feat-a %s" % self.sha[:9])
+        commit_on(self.d, "feat-a", {"docs/research/reviews/tk1-critic.md": "c\n", "tools/x.py": "x\n"}, "records and a tool")
+        self.refuses("feat-a", why="verifier LAND record")
+        commit_on(self.d, "feat-a", {"docs/ARCHITECTURE.md": "x\n"}, "docs outside reviews")
+        self.refuses("feat-a", why="verifier LAND record")
 
     def test_fix_needs_test_or_repro(self):
         sha = branch(self.d, "fix-x", {"src.py": "x\n"}, "fix the thing")
@@ -925,6 +1012,17 @@ class LandWeight(Isolated):
         self.assertFalse(lw.docs_weight([("M", "kb/task/TK-1.md", None, None)], card)[0])  # binary
         self.assertFalse(lw.docs_weight([("M", "tools/x.py", 1, 0)], (r".*",))[0])        # a rule file is never docs weight, whatever the allowlist
         self.assertFalse(lw.docs_weight([("M", "kb/rule/r.md", 1, 0)], card)[0])
+
+    def test_tail_free_unit_values_come_from_arguments(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(LAND), "portable-workflow", "bin"))
+        import land_weight as lw
+        pat = (r"^(docs/research/reviews|kb/task)/",)
+        self.assertTrue(lw.tail_free([("M", "docs/research/reviews/a.md", 900, 3), ("A", "kb/task/TK-1/r.csv", 5, 0)], pat)[0])   # any size, any status
+        self.assertTrue(lw.tail_free([], pat)[0])                                                                                     # same tree
+        self.assertFalse(lw.tail_free([("M", "docs/research/RULEBOOK.md", 1, 0)], pat)[0])
+        self.assertFalse(lw.tail_free([("M", "kb/decision/В-1.md", 1, 0)], pat)[0])
+        self.assertFalse(lw.tail_free([("M", "docs/research/reviews/a.md", 1, 0), ("M", "src/a.rs", 1, 0)], pat)[0])
+        self.assertFalse(lw.tail_free([("M", "docs/research/reviews/a.md", 1, 0)], ())[0])                                            # no pattern = the rule is off (the portable land.sh)
 
     def test_a_land_stays_valid_over_a_docs_weight_tail_only(self):
         sha = branch(self.d, "feat-a")
@@ -1707,9 +1805,95 @@ class CiGate(Isolated):
     def test_cancelled_is_not_a_success(self):
         self.refused("GC(cancelled)", rows="@SHA@|GC|completed|cancelled\n@SHA@|Quality|completed|success\n")
 
-    def test_a_running_workflow_refuses_to_wait_for_it(self):
-        self.refused("CI is still running", rows="@SHA@|GC|in_progress|\n@SHA@|Quality|completed|success\n")
-        self.refused("GC(queued)", rows="@SHA@|GC|queued|\n@SHA@|Quality|completed|success\n")
+    def test_a_running_workflow_is_not_a_refusal_the_checks_run_first(self):
+        """Audit lever 8: a running CI no longer refuses; the landing runs the merge, kb check and suite now and waits for CI afterwards (the --check line says so)."""
+        for rows, why in ((PENDING_ROWS, "GC(in_progress)"), ("@SHA@|GC|queued|\n@SHA@|Quality|completed|success\n", "GC(queued)")):
+            rc, out = self.check(rows=rows)
+            self.assertEqual(rc, 0, out)
+            self.assertIn("CI: running on %s" % self.sha[:9], out)
+            self.assertIn(why, out)
+
+    def turn(self, before, after, **env):
+        """A real landing of feat-r with a CI that turns once the landing's own check has run (the check command writes the marker); returns (rc, out, master head before)."""
+        d, marker = gh_turn_dir(before, after)
+        cmds(self.d, {"check": ": > '%s'" % marker})
+        head = git(self.d, "rev-parse", "master")
+        rc, out = land_env(self.d, "feat-r", PATH=d + os.pathsep + os.environ["PATH"], **env)
+        return rc, out, head
+
+    def test_the_local_checks_run_while_ci_runs_and_the_landing_waits_for_green_after_them(self):
+        """The CI goes green only after the check wrote its marker: a landing that waited first and checked after would never see it green (timeout)."""
+        rc, out, head = self.turn(PENDING_ROWS, GREEN_ROWS, LAND_CI_POLLS="3")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("CI: running on %s" % self.sha[:9], out)
+        self.assertIn("land.sh: check wall", out)
+        self.assertIn("CI went green on %s" % self.sha[:9], out)
+        self.assertLess(out.index("land.sh: check wall"), out.index("CI went green"))
+        self.assertLess(out.index("CI went green"), out.index("landed feat-r"))
+        self.assertEqual(len(git(self.d, "log", "-1", "--format=%P").split()), 2)        # the merge happened, after the wait
+        self.assertNotEqual(git(self.d, "rev-parse", "master"), head)
+
+    def test_a_ci_that_never_turns_green_refuses_after_the_checks_and_moves_nothing(self):
+        rc, out, head = self.turn(PENDING_ROWS, PENDING_ROWS, LAND_CI_POLLS="2")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("land.sh: check wall", out)                                            # the checks ran first
+        self.assertIn("CI did not go green on the head %s" % self.sha[:9], out)
+        self.assertIn("still not green after 2 polls", out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), head)                           # nothing moved
+        self.assertFalse(git(self.d, "tag", "-l", "archive/feat-r"))
+        self.assertTrue(git(self.d, "branch", "--list", "feat-r"))
+
+    def test_a_ci_that_turns_red_while_waited_for_refuses_and_moves_nothing(self):
+        rc, out, head = self.turn(PENDING_ROWS, "@SHA@|GC|completed|failure\n@SHA@|Quality|completed|success\n", LAND_CI_POLLS="3")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("CI did not go green on the head %s" % self.sha[:9], out)
+        self.assertIn("GC(failure)", out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), head)
+
+    def tail_commit(self, files, msg="records"):
+        """feat-r gets one more commit after the code commit self.sha (the LAND of setUp covers a record-only one); returns the new head."""
+        return commit_on(self.d, "feat-r", files, msg)
+
+    def code_green(self, extra=""):
+        return "%s|GC|completed|success\n%s|Quality|completed|success\n%s" % (self.sha, self.sha, extra)
+
+    def test_a_record_only_head_inherits_the_green_of_the_code_sha(self):
+        """Audit lever 6a: docs/research/reviews/ and kb/task/ paths after a green code SHA are not a new CI wait (the anchored_line rule), whether the head has no run yet or one is running."""
+        head = self.tail_commit({"docs/research/reviews/tk1-critic.md": "c\n" * 60, "kb/task/TK-1/report.md": "r\n", "kb/task/TK-1.md": "n\n"})
+        for rows in (self.code_green(), self.code_green("@SHA@|GC|in_progress|\n")):
+            rc, out = self.check(rows=rows)
+            self.assertEqual(rc, 0, out)
+            self.assertIn("CI: green on %s" % self.sha[:9], out)
+            self.assertIn("inherited by %s" % head[:9], out)
+
+    def test_an_own_red_run_a_code_path_or_a_red_ancestor_is_not_inherited_over(self):
+        head = self.tail_commit({"docs/research/reviews/tk1-critic.md": "c\n"})
+        rc, out = self.check(rows=self.code_green("@SHA@|GC|completed|failure\n"))                       # the head's own run is red: refused, not inherited over
+        self.assertEqual(rc, 1, out)
+        self.assertIn("CI is red on the head %s" % head[:9], out)
+        rc, out = self.check(rows="%s|GC|completed|failure\n%s|Quality|completed|success\n" % (self.sha, self.sha))   # the ancestor is red
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no CI result for the head %s" % head[:9], out)
+        rc, out = self.check(rows="%s|GC|completed|success\n" % self.sha)                                 # the ancestor never ran Quality
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no CI result for the head %s" % head[:9], out)
+        for files in ({"src/b.rs": "x\n"}, {"tools/x.py": "x\n"}, {".github/workflows/gc.yml": "x\n"}, {"docs/ARCHITECTURE.md": "x\n"}, {"kb/decision/В-1.md": "x\n"}):
+            head2 = self.tail_commit(files, "a non-record path")                                         # one other path after the green code SHA: it needs its own run
+            verdict("LAND feat-r %s" % head2[:9])
+            rc, out = self.check(rows=self.code_green())
+            self.assertEqual(rc, 1, (files, out))
+            self.assertIn("no CI result for the head %s" % head2[:9], out)
+            git(self.d, "branch", "-f", "feat-r", head)                                                  # each path on its own: back to the record-only head
+
+    def test_a_record_only_landing_lands_without_a_ci_run_of_its_own(self):
+        head = self.tail_commit({"docs/research/reviews/tk1-critic.md": "c\n"})
+        rows = self.code_green()
+        gh = gh_dir(rows)
+        rc, out = land_env(self.d, "feat-r", PATH=gh + os.pathsep + os.environ["PATH"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("inherited by %s" % head[:9], out)
+        self.assertNotIn("CI went green", out)                                                            # no wait at all
+        self.assertTrue(os.path.exists(os.path.join(self.d, "docs", "research", "reviews", "tk1-critic.md")))
 
     def test_a_workflow_with_no_run_on_the_head_is_missing(self):
         self.refused("no CI result for the head", rows="@SHA@|GC|completed|success\n")                       # Quality never ran on it

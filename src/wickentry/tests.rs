@@ -916,7 +916,8 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
     let act: Vec<bool> = (0..ns1)
         .map(|s| s < 4 || s % 7 == 3 || s % 1000 == 999)
         .collect();
-    for w in [1usize, 5, 10, 30, 60, 120] {
+    // the widths around a block of the running extreme: 1, a few, as long as the grid and longer
+    for w in [1usize, 2, 5, 7, 10, 30, 60, 120, 999, ns1 - 1, ns1, ns1 + 5] {
         let full = burst_features(&bb, &y, w);
         let sp = burst_features_at(&bb, &y, w, &act);
         let mut n = 0;
@@ -1297,20 +1298,20 @@ fn nh_is_the_hours_of_the_stored_window() {
 // ---- TK-1125: the candidate-second scan against the second-by-second scan ----
 
 /// A random tape with its per-second arrays for the scan: gaps, empty seconds, prints before the grid, NaN and non-positive units, NaN sigma / last print.
-struct ScanData {
-    t: Vec<i64>,
-    p: Vec<f64>,
-    w0: i64,
-    sa: super::grid::SecArrays,
-    gy: Vec<f64>,
-    gc: Vec<f64>,
-    gs: Vec<f64>,
-    low: Vec<f64>,
-    high: Vec<f64>,
-    v: Vec<f64>,
-    act: Vec<bool>,
-    r10: Vec<f64>,
-    r60: Vec<f64>,
+pub(super) struct ScanData {
+    pub(super) t: Vec<i64>,
+    pub(super) p: Vec<f64>,
+    pub(super) w0: i64,
+    pub(super) sa: super::grid::SecArrays,
+    pub(super) gy: Vec<f64>,
+    pub(super) gc: Vec<f64>,
+    pub(super) gs: Vec<f64>,
+    pub(super) low: Vec<f64>,
+    pub(super) high: Vec<f64>,
+    pub(super) v: Vec<f64>,
+    pub(super) act: Vec<bool>,
+    pub(super) r10: Vec<f64>,
+    pub(super) r60: Vec<f64>,
 }
 
 fn lcg(s: &mut u64) -> u64 {
@@ -1320,7 +1321,7 @@ fn lcg(s: &mut u64) -> u64 {
     *s >> 33
 }
 
-fn random_scan_data(seed: u64) -> ScanData {
+pub(super) fn random_scan_data(seed: u64) -> ScanData {
     let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(7);
     let w0 = T0 + 1_000 * (lcg(&mut s) % 500) as i64;
     let n = 5000 + (lcg(&mut s) % 1500) as usize;
@@ -1395,7 +1396,7 @@ fn random_scan_data(seed: u64) -> ScanData {
     }
 }
 
-fn scan_of<'a>(
+pub(super) fn scan_of<'a>(
     d: &'a ScanData,
     act: &'a [bool],
     nact: &'a [u32],

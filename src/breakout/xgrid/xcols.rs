@@ -25,6 +25,7 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -982,6 +983,119 @@ pub fn read_day_file(path: &Path, day: i64) -> Option<Day> {
         d.bm.push(tk.bm());
     }
     (i == qraw.len()).then_some(d)
+}
+
+/// The reused buffers of `read_day_into` (one per reader): the file, the two decompressed streams and the zstd context.
+#[derive(Default)]
+pub struct DayBuf {
+    file: Vec<u8>,
+    raw: Vec<u8>,
+    qraw: Vec<u8>,
+    zstd: Option<zstd::bulk::Decompressor<'static>>,
+}
+
+/// `zstd::bulk::decompress(src, len)` into a reused buffer, refusing any other length (as `read_day_file` does).
+fn unzstd(
+    z: &mut zstd::bulk::Decompressor<'static>,
+    src: &[u8],
+    len: usize,
+    out: &mut Vec<u8>,
+) -> Option<()> {
+    out.clear();
+    out.reserve(len);
+    z.decompress_to_buffer(src, out).ok()?;
+    (out.len() == len).then_some(())
+}
+
+/// The second reader of a `.tk` file, for the walkers' tape (TK-1125): `read_day_file` without the `Vec<Tick>` in between, into the vectors of `out` that the caller reuses across days. The same files are refused
+/// (`None`: `out` then holds nothing to read) and the same `t`, `p`, `bm` come out; `v` is computed only with `want_v` (else it stays empty), the quantity stream is walked and checked either way.
+pub fn read_day_into(
+    path: &Path,
+    day: i64,
+    want_v: bool,
+    buf: &mut DayBuf,
+    out: &mut Day,
+) -> Option<()> {
+    let DayBuf {
+        file,
+        raw,
+        qraw,
+        zstd: z,
+    } = buf;
+    file.clear();
+    fs::File::open(path).ok()?.read_to_end(file).ok()?;
+    let b: &[u8] = file;
+    if b.len() < HEAD_LEN || &b[0..4] != b"TK42" {
+        return None;
+    }
+    let u32_at = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+    let mut a8 = [0u8; 8];
+    a8.copy_from_slice(&b[80..88]);
+    let step = u64::from_le_bytes(a8);
+    if u32_at(4) != store::STORE_VERSION {
+        return None;
+    }
+    let n = u32_at(28) as usize;
+    let (raw_a, comp_a, flags, qty_dec) = (
+        u32_at(64) as usize,
+        u32_at(68) as usize,
+        u32_at(72),
+        u32_at(76) as usize,
+    );
+    let (raw_q, comp_q) = (u32_at(88) as usize, u32_at(92) as usize);
+    if flags & (store::F_PX_INEXACT | store::F_QTY_BAD | store::F_QTY_F64) != 0
+        || qty_dec > 18
+        || b.len() != HEAD_LEN + comp_a + comp_q
+    {
+        return None;
+    }
+    let z = match z {
+        Some(z) => z,
+        None => z.insert(zstd::bulk::Decompressor::new().ok()?),
+    };
+    unzstd(z, &b[HEAD_LEN..HEAD_LEN + comp_a], raw_a, raw)?;
+    // the price stream (`store::decode`), straight into `t`, `p` and `bm`
+    let mut px = i64::from_le_bytes(raw.get(0..8)?.try_into().ok()?);
+    let g = i64::try_from(u64::from_le_bytes(raw.get(8..16)?.try_into().ok()?)).ok()?;
+    // a print takes at least two bytes: a corrupted count reserves no more than the stream could hold
+    let cap = n.min(raw.len() / 2);
+    out.t.clear();
+    out.p.clear();
+    out.v.clear();
+    out.bm.clear();
+    out.t.reserve(cap);
+    out.p.reserve(cap);
+    out.bm.reserve(cap);
+    let (mut off, mut i) = (0u64, 16usize);
+    for _ in 0..n {
+        let zz = store::get(raw, &mut i)?;
+        px = px.wrapping_add(((zz >> 1) as i64 ^ -((zz & 1) as i64)).wrapping_mul(g));
+        let w = store::get(raw, &mut i)?;
+        off += w >> 1;
+        if off >= DAY as u64 {
+            return None;
+        }
+        out.t.push(day * DAY + off as i64);
+        out.p.push(px);
+        out.bm.push(w & 1 == 1);
+    }
+    if i != raw.len() {
+        return None;
+    }
+    unzstd(z, &b[HEAD_LEN + comp_a..], raw_q, qraw)?;
+    let mut i = 0usize;
+    if want_v {
+        out.v.reserve(cap);
+        for &px in &out.p {
+            let q = store::get(qraw, &mut i)?.checked_mul(step)?;
+            out.v.push(px as f64 / 1e8 * (q as f64 / POW10[qty_dec]));
+        }
+    } else {
+        for _ in 0..n {
+            store::get(qraw, &mut i)?.checked_mul(step)?;
+        }
+    }
+    (i == qraw.len()).then_some(())
 }
 
 /// `YYYY-MM-DD` of an epoch day.

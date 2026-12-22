@@ -1,0 +1,4 @@
+bin=/data/tk1125/retune-macd/bin/alpha-wickentry-offstop.d9d40030 md5=d9d40030 start=2026-12-21T16:57:10Z
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop/offstop-tables
+offstop-tables: 2 hosts -> /data/tk1125/retune-macd/offstop/offstop-tables-outside
+done 2026-12-21T17:30:09Z
