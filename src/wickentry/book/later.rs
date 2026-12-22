@@ -252,11 +252,12 @@ fn columns(ctx: &Ctx, rows: &[Row<'_>]) -> Line {
 }
 
 /// The table: cell, group, moment, side, part. `items` are all the lots of the run.
-pub(super) fn table(
+pub(super) fn table<'a>(
     ctx: &Ctx,
     spots: &[Spot],
     items: &[Item<'_>],
     stopped: &HashMap<LotId, Stopped>,
+    taken_of: &dyn Fn(u32, &str, &str) -> &'a outside::Taken,
 ) -> Result<Vec<Line>> {
     let mut asked: Vec<i64> = stopped
         .values()
@@ -275,7 +276,7 @@ pub(super) fn table(
                 .filter(|i| i.fill.cell == cell && i.in_group(group))
                 .collect();
             // the trades are those of the account at the run's own delay, of blows of any size
-            let held = account(&of, true);
+            let held = account(&of, true, Some(taken_of(cell, group, "all")));
             for &ms in &asked {
                 let all = rows(&held, cell, stopped, ms)?;
                 for (side, sd) in SIDES {

@@ -121,9 +121,19 @@ fn a_volume_band_holds_its_lower_edge_and_a_band_without_walked_lots_takes_the_m
     assert_eq!(band_of(Some(70e6)), "70-850M");
     assert_eq!(band_of(Some(850e6)), "over 850M");
     assert_eq!(band_of(None), NO_FILE);
-    let (by, all) = band_gaps(&[("5-20M", 0.002), ("5-20M", 0.004), ("20-70M", 0.001)]);
-    assert!((by["5-20M"] - 0.003).abs() < 1e-12);
-    assert!((all - 0.007 / 3.0).abs() < 1e-12);
+    // the worst quarter: two of five, one of two
+    let (by, all) = band_gaps(&[
+        ("5-20M", 0.002),
+        ("5-20M", 0.005),
+        ("5-20M", 0.001),
+        ("5-20M", 0.004),
+        ("5-20M", 0.003),
+        ("20-70M", 0.001),
+        ("20-70M", 0.006),
+    ]);
+    assert!((by["5-20M"] - 0.0045).abs() < 1e-12);
+    assert!((by["20-70M"] - 0.006).abs() < 1e-12);
+    assert!((all - 0.0055).abs() < 1e-12);
     assert!(!by.contains_key("under 5M"));
 }
 
@@ -210,10 +220,10 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         format!("coin\tsym\tlisting_first_ms\n3\tCCC\t{t0}\n"),
     )
     .unwrap();
-    run(&Args {
+    let args = |only, walk: Vec<PathBuf>, out| Args {
         runs: vec![at("run")],
         names: at("names"),
-        walk: vec![at("walk.tsv")],
+        walk,
         old_ctx: at("ctx"),
         blocks: "2026-10:2026-10-01:2026-10-31".into(),
         topn: 25,
@@ -221,12 +231,19 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         list: at("list"),
         ticks: at("ticks"),
         exclude: "LYNUSDT".into(),
-        out: at("out"),
+        out,
         draws: 50,
         seed: 1,
         threads: 2,
-    })
-    .unwrap();
+        only,
+        ctx_ticks: None,
+    };
+    // step 0 needs no walk: the model of O less 0.17 $ a trade, 15 - 3 x 0.17
+    run(&args(Only::Step0, Vec::new(), at("zero"))).unwrap();
+    let step0 = std::fs::read_to_string(at("zero").join("step0.tsv")).unwrap();
+    assert!(step0.lines().any(|l| l == "O\t3.0000\t14.4900"), "{step0}");
+    assert!(!at("zero").join("main.tsv").exists());
+    run(&args(Only::All, vec![at("walk.tsv")], at("out"))).unwrap();
     let read = |file: &str| -> Vec<HashMap<String, String>> {
         let text = std::fs::read_to_string(at("out").join(file)).unwrap();
         let mut lines = text.lines();
@@ -248,6 +265,7 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
                     && r["price"] == price
                     && r["side"] == "all"
                     && r["days"] == days
+                    && r["account"] == "order"
             })
             .unwrap()
     };

@@ -320,7 +320,7 @@ pub enum BookCmd {
         #[arg(long)]
         names: PathBuf,
         /// `--out` of `book walk --spread` over the fills of the main cell
-        #[arg(long, num_args = 1.., required = true)]
+        #[arg(long, num_args = 1..)]
         walk: Vec<PathBuf>,
         /// the context root of the old windows (`<dir>/<block>/`)
         #[arg(long)]
@@ -350,6 +350,15 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// step 0: MAIN 1 in the model less the gap of the list, no walk
+        #[arg(long)]
+        model_only: bool,
+        /// MAIN 2 and the later sales alone: the walk holds the stopped lots
+        #[arg(long, conflicts_with = "model_only")]
+        stops_only: bool,
+        /// the context of the run, for the price steps (`<block>/ticks.tsv`)
+        #[arg(long)]
+        ctx_ticks: Option<PathBuf>,
     },
 }
 
@@ -507,6 +516,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+            model_only,
+            stops_only,
+            ctx_ticks,
         } => {
             risktables::follow::rings::elsewhere::run(&risktables::follow::rings::elsewhere::Args {
                 runs,
@@ -523,6 +535,12 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                only: match (model_only, stops_only) {
+                    (true, _) => risktables::follow::rings::elsewhere::Only::Step0,
+                    (_, true) => risktables::follow::rings::elsewhere::Only::Stops,
+                    _ => risktables::follow::rings::elsewhere::Only::All,
+                },
+                ctx_ticks,
             })
         }
         BookCmd::Risk {

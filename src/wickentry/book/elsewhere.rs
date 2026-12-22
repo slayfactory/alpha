@@ -43,9 +43,13 @@ const SETS: [&str; 4] = ["rule", "all", "under4", "4to5"];
 const GROUPS: [&str; 4] = ["O", "N", "H", "I"];
 /// 4 December 2026, days since 1970: read with and without in the first table
 const DEC_4: i64 = 20_791;
+/// step 0: the gap of the list a trade, $
+const GAP_A_TRADE: f64 = 0.17;
 
 #[path = "later.rs"]
 mod later;
+#[path = "outside.rs"]
+mod outside;
 
 pub struct Args {
     pub runs: Vec<PathBuf>,
@@ -62,6 +66,20 @@ pub struct Args {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// what is read
+    pub only: Only,
+    /// the context of the run, for the price steps (`<block>/ticks.tsv`)
+    pub ctx_ticks: Option<PathBuf>,
+}
+
+/// What `book elsewhere` reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Only {
+    All,
+    /// step 0: MAIN 1 in the model, no book
+    Step0,
+    /// the stopped lots alone: MAIN 2 and § 4b
+    Stops,
 }
 
 /// What the walk says of a lot.
@@ -70,6 +88,13 @@ struct Booked {
     /// the result through the book, a fraction
     real: Option<f64>,
     spread_bps: Option<f64>,
+    /// the age of the exit's book, ms
+    age: Option<i64>,
+    /// $ resting at our price and better when the order comes to stand, and near the best price at the exit
+    rest: Option<f64>,
+    near: Option<f64>,
+    /// the lot sold `LATER_MS` after its stop exit: net (a fraction) and the age of that book
+    later: Option<(f64, i64)>,
 }
 
 /// The largest move within 1 s of a blow, %, read twice from the tape, and the reference price found.
@@ -97,10 +122,22 @@ fn mark(t: &[i64], p: &[f64], win_ms: i64, s: &Stamp, sd: f64) -> Option<Mark> {
     })
 }
 
+/// Whether a blow of `move_pct` % at the bounce print is in the set.
+fn in_move_set(move_pct: f64, set: &str) -> bool {
+    match set {
+        "rule" => move_pct >= RULE_PCT,
+        "under4" => move_pct < SLOW_PCT,
+        "4to5" => (SLOW_PCT..RULE_PCT).contains(&move_pct),
+        _ => true,
+    }
+}
+
 /// A lot of the run with all the reading needs of it.
 struct Item<'a> {
     fill: &'a Fill,
     mark: Option<Mark>,
+    /// $ traded at our price and beyond in the second after the fill
+    traded: Option<f64>,
     group: &'static str,
     band: &'static str,
     booked: Booked,
@@ -124,13 +161,7 @@ impl Item<'_> {
     }
 
     fn in_set(&self, set: &str) -> bool {
-        let v = self.move_pct();
-        match set {
-            "rule" => v >= RULE_PCT,
-            "under4" => v < SLOW_PCT,
-            "4to5" => (SLOW_PCT..RULE_PCT).contains(&v),
-            _ => true,
-        }
+        in_move_set(self.move_pct(), set)
     }
 
     /// GMT+4 day of the fill.
@@ -139,14 +170,19 @@ impl Item<'_> {
     }
 }
 
-/// A lot under one price with the deposit of its set.
+/// A lot under one price with the account of its set.
 struct Held<'a, 'b> {
     item: &'b Item<'a>,
     fill: Fill,
 }
 
-/// One 500 $ deposit a grid over exactly `items`, at the model or the real price.
-fn account<'a, 'b>(items: &[&'b Item<'a>], real: bool) -> Vec<Held<'a, 'b>> {
+/// The account over exactly `items`, at the model or the real price: the orders the deposit took (`by_order`), else one 500 $ deposit a grid
+/// filled first come.
+fn account<'a, 'b>(
+    items: &[&'b Item<'a>],
+    real: bool,
+    taken: Option<&outside::Taken>,
+) -> Vec<Held<'a, 'b>> {
     let mut order: Vec<&'b Item<'a>> = items.to_vec();
     order.sort_by(|a, b| {
         let (a, b) = (&a.fill.trade, &b.fill.trade);
@@ -165,7 +201,16 @@ fn account<'a, 'b>(items: &[&'b Item<'a>], real: bool) -> Vec<Held<'a, 'b>> {
         })
         .collect();
     // `deposit` sorts by the same key and the sort is stable: the order stands
-    deposit(&mut fills);
+    match taken {
+        None => deposit(&mut fills),
+        Some(t) => {
+            for f in &mut fills {
+                let x = &f.trade;
+                f.trade.taken =
+                    t.contains(&(x.phase.clone(), x.job.clone(), x.coin.clone(), x.t_in));
+            }
+        }
+    }
     order
         .into_iter()
         .zip(fills)
@@ -230,10 +275,11 @@ impl Tables<'_> {
         head: &[(&str, &str)],
         items: &[&Item<'_>],
         keep: &dyn Fn(&Item<'_>) -> bool,
+        taken: Option<&outside::Taken>,
     ) -> Vec<Line> {
         let mut out = Vec::new();
         for (price, real) in [("model", false), ("real", true)] {
-            let held = account(items, real);
+            let held = account(items, real, taken);
             let held: Vec<&Held<'_, '_>> = held.iter().filter(|h| keep(h.item)).collect();
             let trades: Vec<Trade> = held.iter().map(|h| h.fill.trade.clone()).collect();
             for (side, sd) in SIDES {
@@ -243,6 +289,11 @@ impl Tables<'_> {
                 }
                 put(&mut l, "price", price);
                 put(&mut l, "side", side);
+                put(
+                    &mut l,
+                    "account",
+                    if taken.is_some() { "order" } else { "fill" },
+                );
                 l.append(&mut self.row(&held, sd, real));
                 let ctx = &self.reader.ctx;
                 let usd = level(ctx, 0, &trades, (side, sd), Price::Model).usd;
@@ -276,10 +327,11 @@ impl Tables<'_> {
         group: &str,
         items: &[&Item<'_>],
         market_day: i64,
+        taken: &outside::Taken,
     ) -> (Vec<Line>, Vec<Line>) {
         let (mut out, mut months) = (Vec::new(), Vec::new());
         for (price, real) in [("model", false), ("real", true)] {
-            let held = account(items, real);
+            let held = account(items, real, Some(taken));
             let mut by_day: BTreeMap<i64, f64> = BTreeMap::new();
             for h in held.iter().filter(|h| h.fill.trade.taken) {
                 *by_day.entry(h.item.day()).or_default() += h.fill.trade.usd(Price::Model);
@@ -292,6 +344,14 @@ impl Tables<'_> {
             let mut cut = |part: String, keep: &dyn Fn(&Item<'_>) -> bool| {
                 parts.push((part, held.iter().filter(|h| keep(h.item)).collect()));
             };
+            // the owner's line first, then the bands under it
+            cut("volume 70M and more".to_string(), &|i| {
+                i.band == BANDS[3].1 || i.band == BANDS[4].1
+            });
+            for band in BANDS.iter().take(3).map(|b| b.1) {
+                cut(format!("volume {band}"), &|i| i.band == band);
+            }
+            cut("known books only".to_string(), &|i| i.known);
             for (word, yes) in [("on", true), ("without", false)] {
                 cut(format!("{word} the market's largest day"), &|i| {
                     (i.day() == market_day) == yes
@@ -304,7 +364,7 @@ impl Tables<'_> {
                 });
                 cut(format!("{word} a listing under a day"), &|i| i.young == yes);
             }
-            for band in BANDS.iter().map(|b| b.1).chain([NO_FILE]) {
+            for band in BANDS.iter().skip(3).map(|b| b.1).chain([NO_FILE]) {
                 cut(format!("volume {band}"), &|i| i.band == band);
             }
             for (side, sd) in SIDES {
@@ -379,15 +439,27 @@ fn cost_lines(items: &[&Item<'_>]) -> Vec<Line> {
     out
 }
 
-/// The mean gap (model minus book, a fraction) of the walked lots of every volume band, and of all of them for a band without one.
+/// The mean of the worst quarter of the gaps (model minus book, a fraction) of the walked lots of every volume band, and of all of them for a
+/// band without one.
 fn band_gaps(walked: &[(&'static str, f64)]) -> (HashMap<&'static str, f64>, f64) {
     let mut by: HashMap<&'static str, Vec<f64>> = HashMap::new();
     for &(band, gap) in walked {
         by.entry(band).or_default().push(gap);
     }
     let all: Vec<f64> = walked.iter().map(|w| w.1).collect();
-    let all = if all.is_empty() { 0.0 } else { mean(&all) };
-    (by.into_iter().map(|(b, v)| (b, mean(&v))).collect(), all)
+    let worst = |v: Vec<f64>| {
+        let v = sorted(v);
+        let n = v.len().div_ceil(4);
+        if n == 0 {
+            0.0
+        } else {
+            mean(v.get(v.len() - n..).unwrap_or(&[]))
+        }
+    };
+    (
+        by.into_iter().map(|(b, v)| (b, worst(v))).collect(),
+        worst(all),
+    )
 }
 
 fn band_of(usd: Option<f64>) -> &'static str {
@@ -414,18 +486,41 @@ fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
                 "real_net_bps",
             ],
         )?;
-        let spread_at = head.iter().position(|h| h == "spread_bps");
+        let extra = [
+            "spread_bps",
+            "age",
+            "entry_rest_usd",
+            "near_usd",
+            "later_status",
+            "later_real_bps",
+            "later_age",
+        ]
+        .map(|n| head.iter().position(|h| h == n));
         for line in lines {
             let line = line?;
             let [cell, phase, job, coin, pos, lot, status, real] = tsv::fields(&line, &at)?;
-            if status != "walked" {
-                continue;
-            }
+            let all: Vec<&str> = line.split('\t').collect();
+            let [spread, age, rest, near, later_status, later_real, later_age] =
+                extra.map(|i| i.and_then(|i| all.get(i).copied()).unwrap_or(""));
+            let walked = status == "walked";
             let booked = Booked {
-                real: real.parse::<f64>().ok().map(|b| b * 1e-4),
-                spread_bps: spread_at
-                    .and_then(|i| line.split('\t').nth(i))
-                    .and_then(|v| v.parse().ok()),
+                real: real
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|_| walked)
+                    .map(|b| b * 1e-4),
+                spread_bps: spread.parse().ok(),
+                age: age.parse().ok().filter(|_| walked),
+                rest: rest.parse().ok(),
+                near: near.parse().ok(),
+                later: (later_status == "walked")
+                    .then(|| {
+                        Some((
+                            later_real.parse::<f64>().ok()? * 1e-4,
+                            later_age.parse().ok()?,
+                        ))
+                    })
+                    .flatten(),
             };
             let key = (
                 tsv::parse(cell)?,
@@ -497,57 +592,6 @@ fn beside(blows: &[(i64, String)], t: i64, coin: &str) -> bool {
         .any(|b| b.1 != coin)
 }
 
-/// The marks of every lot, coin by coin over its tape; `None` = the tape cannot be read at that blow.
-fn marks(
-    lots: &[(&Spot, &Fill)],
-    ticks: &Path,
-    last_day: i64,
-    threads: usize,
-) -> Vec<Option<Mark>> {
-    let mut by_coin: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (k, (_, f)) in lots.iter().enumerate() {
-        by_coin.entry(f.trade.coin.as_str()).or_default().push(k);
-    }
-    let coins: Vec<(&str, Vec<usize>)> = by_coin.into_iter().collect();
-    let done = par_map(&coins, threads, |(coin, at)| {
-        let mut at = at.clone();
-        at.sort_by_key(|&k| lots.get(k).map_or(0, |l| l.1.stamp.t_blow));
-        let mut tape = CoinTape::with_last_day(ticks, coin, last_day);
-        at.into_iter()
-            .map(|k| {
-                let found = lots.get(k).and_then(|&(spot, f)| {
-                    let s = &f.stamp;
-                    let end = s.t_bounce.max(s.t_order) + 1;
-                    let slice = tape.slice(s.t_blow - BEFORE_MS, end, s.t_blow);
-                    if !slice.ok {
-                        return None;
-                    }
-                    let p: Vec<f64> = slice
-                        .pe8
-                        .iter()
-                        .map(|&x| crate::wickwalk::num::f64_from_i64(x) / 1e8)
-                        .collect();
-                    mark(
-                        &slice.t,
-                        &p,
-                        i64::from(spot.window),
-                        s,
-                        f64::from(f.trade.sd),
-                    )
-                });
-                (k, found)
-            })
-            .collect::<Vec<_>>()
-    });
-    let mut out = vec![None; lots.len()];
-    for (k, m) in done.into_iter().flatten() {
-        if let Some(slot) = out.get_mut(k) {
-            *slot = m;
-        }
-    }
-    out
-}
-
 /// The counts a reader checks before any $: groups, marks, unknown books.
 fn gate_lines(spots: &[Spot], data: &Loaded, items: &[Item<'_>], grids: f64) -> Vec<Line> {
     spots
@@ -610,6 +654,88 @@ fn gate_lines(spots: &[Spot], data: &Loaded, items: &[Item<'_>], grids: f64) -> 
         .collect()
 }
 
+/// What § 3.1 reads of a lot.
+fn entry_of(i: &Item<'_>, steps: &HashMap<(String, i64), f64>) -> outside::Entry {
+    let t = &i.fill.trade;
+    outside::Entry {
+        rest: i.booked.rest,
+        traded: i.traded,
+        near: i.booked.near,
+        lot: t.size,
+        step: steps
+            .get(&(t.coin.clone(), i.fill.stamp.t_blow.div_euclid(DAY_MS)))
+            .map(|s| s / t.p_in),
+    }
+}
+
+/// The entry before any $: the rule's fills of the main cell by group and volume band, no account.
+fn entry_table(cell: u32, items: &[Item<'_>], steps: &HashMap<(String, i64), f64>) -> Vec<Line> {
+    let mut out = Vec::new();
+    for group in ["O", "I"] {
+        for band in BANDS.iter().map(|b| b.1).chain([NO_FILE, "all"]) {
+            let of: Vec<outside::Entry> = items
+                .iter()
+                .filter(|i| {
+                    i.fill.cell == cell
+                        && i.in_group(group)
+                        && i.in_set("rule")
+                        && (band == "all" || i.band == band)
+                })
+                .map(|i| entry_of(i, steps))
+                .collect();
+            let mut l = Line::new();
+            put(&mut l, "group", group);
+            put(&mut l, "volume", band);
+            l.append(&mut outside::entry_line(&of));
+            out.push(l);
+        }
+    }
+    out
+}
+
+/// MAIN 2: every stopped lot, no deposit, the book `LATER_MS` after the engine's stop exit less the book at that exit.
+fn main2(ctx: &Ctx, spots: &[Spot], items: &[Item<'_>]) -> Vec<Line> {
+    let mut out = Vec::new();
+    for name in [MAIN_CELL, "a-be4-w1000"] {
+        let Some(cell) = spots.iter().find(|s| s.name == name).map(|s| s.id) else {
+            continue;
+        };
+        for group in GROUPS {
+            for (side, sd) in SIDES {
+                let of: Vec<&Item<'_>> = items
+                    .iter()
+                    .filter(|i| {
+                        i.fill.cell == cell
+                            && i.fill.trade.how == HOW_STOP
+                            && i.in_group(group)
+                            && (sd == 0 || i.fill.trade.sd == sd)
+                    })
+                    .collect();
+                let pairs: Vec<outside::Pair> = of
+                    .iter()
+                    .filter_map(|i| {
+                        let (at, age) = (i.booked.real?, i.booked.age?);
+                        let (after, late_age) = i.booked.later?;
+                        Some(outside::Pair {
+                            t_in: i.fill.trade.t_in,
+                            at: at * i.fill.trade.size,
+                            after: after * i.fill.trade.size,
+                            same_row: late_age == age + outside::LATER_MS,
+                        })
+                    })
+                    .collect();
+                let mut l = Line::new();
+                put(&mut l, "cell", name);
+                put(&mut l, "group", group);
+                put(&mut l, "side", side);
+                l.append(&mut outside::main2_line(ctx, of.len(), &pairs));
+                out.push(l);
+            }
+        }
+    }
+    out
+}
+
 pub fn run(args: &Args) -> Result<()> {
     ensure!(!args.runs.is_empty(), "no run directory");
     let spots = read_spots(&args.names)?;
@@ -646,6 +772,7 @@ pub fn run(args: &Args) -> Result<()> {
     let ids = old_ids(&args.old_ctx, &keys)?;
     let (usd, listing) = read_list(&args.list)?;
     let booked = read_booked(&args.walk)?;
+    let steps = outside::read_steps(args.ctx_ticks.as_deref(), &keys)?;
     let blows = listed_blows(&args.runs, main.id, &ids)?;
 
     let by_id: HashMap<u32, &Spot> = spots.iter().map(|s| (s.id, s)).collect();
@@ -655,18 +782,35 @@ pub fn run(args: &Args) -> Result<()> {
         .flatten()
         .filter_map(|f| by_id.get(&f.cell).map(|&s| (s, f)))
         .collect();
-    let found = marks(&lots, &args.ticks, last.hi, args.threads);
+    let cells_read: HashSet<u32> = spots.iter().map(|s| s.id).collect();
+    let orders = outside::read_orders(&args.runs, &cells_read)?;
+    let window = |cell: u32| by_id.get(&cell).map_or(0, |s| i64::from(s.window));
+    let asks: Vec<(&outside::Order, i64)> = orders.iter().map(|o| (o, window(o.cell))).collect();
+    let reads = outside::tape_reads(&asks, &args.ticks, last.hi, args.threads);
+    let group_of = |coin: &str, t_blow: i64| match ids.get(coin) {
+        None => "N",
+        Some(&id) if wins.at(id, t_blow, &selector).1 => "I",
+        Some(_) => "H",
+    };
     let mut items: Vec<Item<'_>> = lots
         .iter()
-        .zip(found)
-        .map(|(&(_, f), mark)| {
+        .map(|&(spot, f)| {
             let t = &f.trade;
             let t_blow = f.stamp.t_blow;
-            let group = match ids.get(&t.coin) {
-                None => "N",
-                Some(&id) if wins.at(id, t_blow, &selector).1 => "I",
-                Some(_) => "H",
-            };
+            let group = group_of(&t.coin, t_blow);
+            // the fill's order: the same blow, bounce, order and side, gone at the fill
+            let read = reads
+                .get(&(
+                    t.coin.clone(),
+                    i64::from(spot.window),
+                    t_blow,
+                    f.stamp.t_bounce,
+                    f.stamp.t_order,
+                    t.sd,
+                    t.t_in,
+                ))
+                .copied()
+                .unwrap_or_default();
             let day = t_blow.div_euclid(DAY_MS);
             let known = booked.get(&(
                 f.cell,
@@ -680,7 +824,8 @@ pub fn run(args: &Args) -> Result<()> {
             let booked = known.copied().unwrap_or_default();
             Item {
                 fill: f,
-                mark,
+                mark: read.mark,
+                traded: read.traded,
                 group,
                 band: band_of(usd.get(&(t.coin.clone(), day - 1)).copied()),
                 booked,
@@ -699,7 +844,10 @@ pub fn run(args: &Args) -> Result<()> {
         .filter(|i| i.fill.cell == main.id)
         .filter_map(|i| i.booked.real.map(|r| (i.band, i.fill.trade.net - r)))
         .collect();
-    ensure!(!walked.is_empty(), "the walk holds no lot of {MAIN_CELL}");
+    ensure!(
+        args.only != Only::All || !walked.is_empty(),
+        "the walk holds no lot of {MAIN_CELL}"
+    );
     let (gaps, any_gap) = band_gaps(&walked);
     for i in &mut items {
         if !i.known {
@@ -736,6 +884,126 @@ pub fn run(args: &Args) -> Result<()> {
     }
     let market_day = per_day.iter().max_by_key(|d| *d.1).map_or(0, |d| *d.0);
 
+    // the main account of every (cell, group, set): the first order sent holds the deposit
+    let mut closed: HashMap<(u32, String, String, String, i64), i64> = HashMap::new();
+    for i in &items {
+        let t = &i.fill.trade;
+        let key = (
+            i.fill.cell,
+            t.phase.clone(),
+            t.job.clone(),
+            t.coin.clone(),
+            t.t_in,
+        );
+        let out = closed.entry(key).or_insert(t.t_out);
+        *out = (*out).max(t.t_out);
+    }
+    let ordered: Vec<(&outside::Order, &str, f64, bool)> = orders
+        .iter()
+        .map(|o| {
+            let read = reads
+                .get(&o.key(window(o.cell)))
+                .copied()
+                .unwrap_or_default();
+            let move_pct = read.mark.map_or(o.max1s, |m| m.at_bounce);
+            let group = group_of(&o.coin, o.stamp.t_blow);
+            (o, group, move_pct, read.passed)
+        })
+        .collect();
+    let mut accounts: HashMap<(u32, &str, &str), (outside::Taken, outside::Standing)> =
+        HashMap::new();
+    for s in &spots {
+        for group in GROUPS {
+            for set in SETS {
+                let of: Vec<&outside::Order> = ordered
+                    .iter()
+                    .filter(|x| {
+                        x.0.cell == s.id
+                            && (x.1 == group || (group == "O" && x.1 != "I"))
+                            && in_move_set(x.2, set)
+                    })
+                    .map(|x| x.0)
+                    .collect();
+                accounts.insert((s.id, group, set), outside::by_order(&of, &closed));
+            }
+        }
+    }
+    let nothing = outside::Taken::new();
+    let taken_of = |cell: u32, group: &str, set: &str| {
+        accounts.get(&(cell, group, set)).map_or(&nothing, |a| &a.0)
+    };
+    std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
+    let write = |name: &str, lines: &[Line]| {
+        let p = args.out.join(name);
+        std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))
+    };
+    // the trades of a set of lots in the main account, at the model or the real price
+    let ones =
+        |of: &[&Item<'_>], taken: &outside::Taken, real: bool| -> Vec<(outside::One, u32, i64)> {
+            account(of, real, Some(taken))
+                .iter()
+                .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                .map(|h| {
+                    let t = &h.fill.trade;
+                    let one = outside::One {
+                        t_in: t.t_in,
+                        usd: t.usd(Price::Model),
+                        r: t.r_of(Price::Model),
+                    };
+                    (one, month_of(t.t_out), h.item.day())
+                })
+                .collect()
+        };
+    let rule_of = |group: &str| -> Vec<&Item<'_>> {
+        mains
+            .iter()
+            .copied()
+            .filter(|i| i.in_group(group) && i.in_set("rule"))
+            .collect()
+    };
+    if args.only == Only::Step0 {
+        // the model less the gap of the list, a trade: the book only takes away
+        let mut lines = Vec::new();
+        for group in ["O", "I"] {
+            let trades: Vec<outside::One> =
+                ones(&rule_of(group), taken_of(main.id, group, "rule"), false)
+                    .iter()
+                    .map(|x| x.0)
+                    .collect();
+            let usd: f64 = trades.iter().map(|x| x.usd - GAP_A_TRADE).sum();
+            let mut l = Line::new();
+            put(&mut l, "group", group);
+            num(&mut l, "trades", tables.reader.ctx.per_grid(trades.len()));
+            num(&mut l, "usd_less_gap", usd / tables.reader.ctx.grids);
+            if group == "O" {
+                println!(
+                    "step0: O {:.2} $ a grid on {:.2} trades -> {}",
+                    usd / tables.reader.ctx.grids,
+                    tables.reader.ctx.per_grid(trades.len()),
+                    if usd > 0.0 { "go" } else { "stop" }
+                );
+            }
+            lines.push(l);
+        }
+        return write("step0.tsv", &lines);
+    }
+    let stops: Vec<Line> = main2(&tables.reader.ctx, &spots, &items);
+    write("main2.tsv", &stops)?;
+    let stopped = later::read(&args.walk)?;
+    let sold_later = if stopped.is_empty() {
+        Vec::new()
+    } else {
+        later::table(&tables.reader.ctx, &spots, &items, &stopped, &taken_of)?
+    };
+    write("later.tsv", &sold_later)?;
+    if args.only == Only::Stops {
+        println!(
+            "book elsewhere: the stopped lots alone -> {}",
+            args.out.display()
+        );
+        return Ok(());
+    }
+
     let mut sets: Vec<(&Spot, &str, &str)> = Vec::new();
     for s in &spots {
         for group in GROUPS {
@@ -755,7 +1023,9 @@ pub fn run(args: &Args) -> Result<()> {
             ("set", set),
             ("days", "all"),
         ];
-        tables.set_rows(&head, &of, &|_| true)
+        let mut rows = tables.set_rows(&head, &of, &|_| true, Some(taken_of(s.id, group, set)));
+        rows.extend(tables.set_rows(&head, &of, &|_| true, None));
+        rows
     })
     .into_iter()
     .flatten()
@@ -765,11 +1035,7 @@ pub fn run(args: &Args) -> Result<()> {
         .filter(|l| value(l, "name") == MAIN_CELL && value(l, "set") == "rule")
         .cloned()
         .collect();
-    let outside: Vec<&Item<'_>> = mains
-        .iter()
-        .copied()
-        .filter(|i| i.in_group("O") && i.in_set("rule"))
-        .collect();
+    let without = rule_of("O");
     head.extend(tables.set_rows(
         &[
             ("name", MAIN_CELL),
@@ -777,20 +1043,18 @@ pub fn run(args: &Args) -> Result<()> {
             ("set", "rule"),
             ("days", "without 4 Dec"),
         ],
-        &outside,
+        &without,
         &|i| i.day() != DEC_4,
+        Some(taken_of(main.id, "O", "rule")),
     ));
     let (mut splits, mut months, mut named) = (Vec::new(), Vec::new(), Vec::new());
     for group in GROUPS {
-        let rule: Vec<&Item<'_>> = mains
-            .iter()
-            .copied()
-            .filter(|i| i.in_group(group) && i.in_set("rule"))
-            .collect();
-        let (s, m) = tables.splits(MAIN_CELL, group, &rule, market_day);
+        let rule = rule_of(group);
+        let taken = taken_of(main.id, group, "rule");
+        let (s, m) = tables.splits(MAIN_CELL, group, &rule, market_day, taken);
         splits.extend(s);
         months.extend(m);
-        let held = account(&rule, true);
+        let held = account(&rule, true, Some(taken));
         let trades: Vec<Trade> = held.iter().map(|h| h.fill.trade.clone()).collect();
         for sd in [1, -1] {
             for mut line in extreme_lines(&trades, sd, Price::Model) {
@@ -803,27 +1067,129 @@ pub fn run(args: &Args) -> Result<()> {
         }
     }
     let costs = cost_lines(&mains);
-    let gates = gate_lines(&spots, &data, &items, tables.reader.ctx.grids);
-    let stopped = later::read(&args.walk)?;
-    let sold_later = if stopped.is_empty() {
-        Vec::new()
-    } else {
-        later::table(&tables.reader.ctx, &spots, &items, &stopped)?
-    };
-
-    std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
+    let mut gates = gate_lines(&spots, &data, &items, tables.reader.ctx.grids);
+    for (l, s) in gates.iter_mut().zip(&spots) {
+        let passed = ordered.iter().filter(|x| x.0.cell == s.id && x.3).count();
+        num(l, "passed_in_flight", tables.reader.ctx.per_grid(passed));
+    }
+    let standing: Vec<Line> = spots
+        .iter()
+        .flat_map(|s| GROUPS.map(|g| (s, g)))
+        .filter_map(|(s, group)| {
+            let n = accounts.get(&(s.id, group, "rule"))?.1;
+            let mut l = Line::new();
+            put(&mut l, "name", &s.name);
+            put(&mut l, "group", group);
+            num(&mut l, "sent", tables.reader.ctx.per_grid(n.sent));
+            num(&mut l, "taken", tables.reader.ctx.per_grid(n.taken));
+            put(&mut l, "most_standing", n.most);
+            num(
+                &mut l,
+                "two_and_more_pct",
+                100.0 * float(n.together) / float(n.sent),
+            );
+            Some(l)
+        })
+        .collect();
+    let entries = entry_table(main.id, &items, &steps);
+    let mut answers = Vec::new();
+    for (price, real) in [("model", false), ("real", true)] {
+        let of = |group: &str| ones(&rule_of(group), taken_of(main.id, group, "rule"), real);
+        let just = |v: &[(outside::One, u32, i64)]| v.iter().map(|x| x.0).collect::<Vec<_>>();
+        let (o, inside) = (of("O"), of("I"));
+        let mut by_month: BTreeMap<u32, f64> = BTreeMap::new();
+        for x in &o {
+            *by_month.entry(x.1).or_default() += x.0.usd;
+        }
+        let best = by_month
+            .iter()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map_or(0, |m| *m.0);
+        let ctx = &tables.reader.ctx;
+        // of the same account: the lots a condition leaves
+        let part = |keep: &dyn Fn(&Item<'_>) -> bool| {
+            let taken = taken_of(main.id, "O", "rule");
+            account(&rule_of("O"), real, Some(taken))
+                .iter()
+                .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && keep(h.item))
+                .map(|h| outside::One {
+                    t_in: h.fill.trade.t_in,
+                    usd: h.fill.trade.usd(Price::Model),
+                    r: h.fill.trade.r_of(Price::Model),
+                })
+                .collect::<Vec<_>>()
+        };
+        let without_dec: Vec<outside::One> =
+            o.iter().filter(|x| x.2 != DEC_4).map(|x| x.0).collect();
+        let without_month: Vec<outside::One> =
+            o.iter().filter(|x| x.1 != best).map(|x| x.0).collect();
+        // H against I on the coins that have both
+        let coins_of = |group: &str| -> HashSet<&str> {
+            rule_of(group)
+                .iter()
+                .map(|i| i.fill.trade.coin.as_str())
+                .collect()
+        };
+        let both: HashSet<&str> = coins_of("H")
+            .intersection(&coins_of("I"))
+            .copied()
+            .collect();
+        let paired = |group: &str| {
+            let of: Vec<&Item<'_>> = rule_of(group)
+                .into_iter()
+                .filter(|i| both.contains(i.fill.trade.coin.as_str()))
+                .collect();
+            ones(&of, taken_of(main.id, group, "rule"), real)
+                .iter()
+                .map(|x| x.0)
+                .collect::<Vec<_>>()
+        };
+        let mut rows = vec![
+            outside::answer(ctx, "O", &just(&o)),
+            outside::answer(ctx, "O without 4 Dec", &without_dec),
+            outside::answer(ctx, "O without its best month", &without_month),
+            outside::answer(
+                ctx,
+                "O on 5M a day and more",
+                &part(&|i| i.band != BANDS[0].1 && i.band != NO_FILE),
+            ),
+            outside::answer(
+                ctx,
+                "O without the thin fills",
+                &part(&|i| entry_of(i, &steps).thin() != Some(true)),
+            ),
+            outside::answer(
+                ctx,
+                "O on 70M a day and more",
+                &part(&|i| i.band == BANDS[3].1 || i.band == BANDS[4].1),
+            ),
+            outside::answer(ctx, "I", &just(&inside)),
+            outside::difference(ctx, "O less I", &just(&o), &just(&inside)),
+            outside::difference(
+                ctx,
+                "H less I on the same coins",
+                &paired("H"),
+                &paired("I"),
+            ),
+        ];
+        for l in &mut rows {
+            put(l, "price", price);
+        }
+        answers.extend(rows);
+    }
     for (name, lines) in [
         ("costs.tsv", &costs),
+        ("entry.tsv", &entries),
         ("gates.tsv", &gates),
+        ("account.tsv", &standing),
         ("main.tsv", &head),
+        ("answers.tsv", &answers),
         ("cells.tsv", &cells),
         ("splits.tsv", &splits),
         ("months.tsv", &months),
         ("trades.tsv", &named),
-        ("later.tsv", &sold_later),
     ] {
-        let p = args.out.join(name);
-        std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
+        write(name, lines)?;
     }
     let coins: HashSet<&str> = mains.iter().map(|i| i.fill.trade.coin.as_str()).collect();
     println!(
