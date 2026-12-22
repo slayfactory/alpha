@@ -22,7 +22,7 @@ The upper end of every band is below +0.2 R at a price that is too good: label 0
 
 ## 3. The map
 - **0 of 444 sides (222 cells, long and short) end above zero** (one answer, not 444: three nested lists of blows on two sides, through eight forms, three stops, three exits); 18 bands touch zero; the upper end reaches +0.2 R once (`be4-o1-s0.5-e12` long, 143 trades, −0.48 [−1.09..0.47]).
-- The loss is 0.13 – 1.40 % of the planned lot a trade, the medians by form, size and stop 0.32 – 0.44 %.
+- The loss is 0.12 – 1.35 % of the planned lot a trade, the medians by form, size and stop 0.32 – 0.44 %.
 - **Direction or costs** (critic's recount from real quotes at our own moments, 97 – 100 % of the lots known). Costs are about 0.33 % a trade: spread, depth, fees. On longs the direction itself is against us and the costs are 60 – 70 % of the loss; on shorts the costs are all of it. The other side of the same moments does not earn either:
 
 | main cell | side | middle to middle | with the blow, walked | the other side, walked |

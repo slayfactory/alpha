@@ -51,7 +51,7 @@ $ of the whole set, a grid, by what is done at −1 %:
 | B short | +98 [35..160] | +103 [2..197] | +94 [−83..253] |
 
   The mean loss at the stop gets smaller, not larger (4.8 – 5.9 $ against 5.2 – 6.5), one in twenty worse than 12.2 – 14.7 $ (11.6 – 14.7). Every month up on all four sets. B long has −9 $ without its ten best touches.
-- The −3 % stop has win / loss 0.75 on A: more $ and a worse ratio. It is not offered (В-368). At equal risk the near stop against the far one is not visible on B shorts (+39 [−135..238]) nor on A longs (−80 [−253..89]).
+- The −3 % stop has win / loss 0.77 (long) and 0.75 (short) on A: more $ and a worse ratio. It is not offered (В-368). At equal risk the near stop against the far one is not visible on B shorts (+39 [−135..238]) nor on A longs (−80 [−253..89]).
 
 ## 4. What it says
 - At the touch no mark says «sell» or «hold» in $. The wall behind the price does say how likely the avalanche is.
