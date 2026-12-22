@@ -20,6 +20,8 @@ pub enum StopRef {
     Fill,
     /// the deepest fill price among the open lots of the same side (the lot itself included) at the time of the fill
     Deep,
+    /// `sr=a`: the size-weighted average entry of the open lots of the coin and side, read again at every fill of the side; all of them leave at one level
+    Average,
 }
 
 /// The stop of a lot with a grace window: `x` is the distance as a fraction of the reference price (0 = none; run K's own stop, `Wick` without a window, stays on `Scan::ihs`), `refr` the reference, `grace_ms` the time after the

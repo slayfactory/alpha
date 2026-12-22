@@ -369,21 +369,28 @@ pub fn sel_mask(
 ) -> Vec<bool> {
     let mut m = vec![false; ns1];
     for (s, slot) in m.iter_mut().enumerate().take(hi.min(ns1)).skip(lo) {
-        let us = w0 + (s as i64) * STEP;
+        *slot = sel.armed_at(w0 + (s as i64) * STEP, tk, rank, t0_ms);
+    }
+    m
+}
+
+impl Selector {
+    /// The selector at the grid second that starts at `us`: `k` known wicks in the last `w_ms` AND the coin's hour rank in `1..=n`.
+    #[must_use]
+    pub fn armed_at(&self, us: i64, tk: &[i64], rank: &[i16], t0_ms: i64) -> bool {
         let hi_c = tk.partition_point(|&x| x <= us);
-        let lo_c = tk.partition_point(|&x| x <= us - sel.w_ms);
-        let mut ok = i64::try_from(hi_c.saturating_sub(lo_c)).unwrap_or(i64::MAX) >= sel.k;
-        if ok && sel.n > 0 {
+        let lo_c = tk.partition_point(|&x| x <= us - self.w_ms);
+        let mut ok = i64::try_from(hi_c.saturating_sub(lo_c)).unwrap_or(i64::MAX) >= self.k;
+        if ok && self.n > 0 {
             let h = (us - t0_ms).div_euclid(3_600_000);
             let rk = usize::try_from(h)
                 .ok()
                 .and_then(|hu| rank.get(hu))
                 .map_or(0, |&r| i64::from(r));
-            ok = rk >= 1 && rk <= sel.n;
+            ok = rk >= 1 && rk <= self.n;
         }
-        *slot = ok;
+        ok
     }
-    m
 }
 
 /// The first index `s` with `w0 + s STEP >= x` (`np.searchsorted(us, x, 'left')`), clamped to `0..=n`.
