@@ -641,7 +641,7 @@ pub fn walk(
                 while m <= last && !exit_side_ok(bm, m, sd) {
                     m += 1;
                 }
-                // a resting order crossed before the market order arrives fills first; so does the stop (on its print too: the engine's own rule without `rx`), the moved one from the time it is live
+                // a resting order crossed before the market order arrives fills first; so does a stop whose own order fills no later than it (the engine's rule without `rx`), the moved one from the time it is live
                 let reaches = |start: usize, level: f64| {
                     first_hit(
                         sc,
@@ -651,6 +651,9 @@ pub fn walk(
                         sd * level,
                         f64::INFINITY,
                     )
+                    .filter(|&k| {
+                        taker_fill_at_bm(sc.t, sc.p, k, sd, &tf, bm).is_some_and(|f| f.0 <= m)
+                    })
                 };
                 let first = reaches(from, cur).map(|k| (k, moved));
                 let later = pending.and_then(|(mt, level)| {
