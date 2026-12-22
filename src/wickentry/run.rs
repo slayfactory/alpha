@@ -597,6 +597,10 @@ fn parse_extras(s: &str) -> Result<Extras> {
             bail!("extras wf / ws / wg: 1 <= fast < slow <= 2000, 1 <= signal <= 2000");
         }
     }
+    if b.second > 0.0 && ex.np {
+        // the netting of np=1 runs after the whole pass: a second order outlives a first lot netted by an opposite blow, stands as a naked position and its stop counts the closed lot (verifier, TK-1125)
+        bail!("extras b2 / np=1: the second order is not taken back when an opposite blow nets its first lot; b2 is not available with netting");
+    }
     if b.bounce > 0.0 && b.delay_ms != BlowCfg::OFF.delay_ms {
         bail!("extras bb / bd: the bounce form replaces the delay, give only one");
     }

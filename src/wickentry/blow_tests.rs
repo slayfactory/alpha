@@ -204,6 +204,10 @@ fn a_bounce_arms_the_order_and_a_deeper_extreme_in_flight_asks_for_a_new_one() {
             base: 93.0
         }]
     );
+    // a print deeper than 93 before the second bounce moves the extreme again and asks for a new one: the print at 2 460 is then not beyond it. A rule that kept the first bounce would fill at 93 at 2 350
+    let mut deeper = prints.to_vec();
+    deeper.insert(6, (2_350, 92.9));
+    assert!(buys(&deeper, &c).is_empty());
     let short = BlowCfg { life_ms: 400, ..c };
     assert!(
         buys(&prints, &short).is_empty(),
@@ -589,6 +593,7 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "be=4;wf=6",
         "be=4;bl=w;wf=60;ws=52",
         "be=4;cb=1",
+        "be=4;b2=0.5;np=1",
         "be=4;bl=0",
         "be=-1",
         "ihs=5;sr=a;mx=1;mr=P;hs=1;hh=100;hl=1",
@@ -825,4 +830,81 @@ fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }
+}
+
+/// The lots and the first order of the blow entry alone over `prints`, stop `stop`, the take at the centre (101).
+fn lots(prints: &[(i64, f64)], stop: StopCfg) -> (Scene, Vec<Fill>) {
+    let s = Scene::new(prints);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            stop,
+            ..MacdCfg::OFF
+        },
+    };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    gen_blow(
+        &sc,
+        0,
+        d.t.len(),
+        &prm,
+        &cfg(),
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    (s, out)
+}
+
+#[test]
+fn a_sell_side_blow_is_the_buy_side_one_upside_down_to_the_stop_and_the_exit() {
+    // a rise of 6 % : the order rests at 106 and a print through it sells; the price climbs on to the stop 5 % above the entry
+    let up = [
+        (700, 100.0),
+        (2_000, 105.0),
+        (2_100, 106.0),
+        (2_299, 105.5),
+        (2_400, 106.1),
+        (3_500, 108.0),
+        (4_600, 111.4),
+        (4_700, 111.5),
+    ];
+    let (s, out) = lots(&up, avg_stop(0));
+    assert_eq!(out.len(), 1, "{out:?}");
+    let f = out[0];
+    assert_eq!(
+        (f.rung, f.sd, f.t_in, f.t_out, f.how),
+        (BLOW_RUNG, -1.0, s.at(2_400), s.at(4_600), HOW_STOP)
+    );
+    assert!(
+        (f.p_in - 106.0).abs() < 1e-9 && (f.p_out - 111.4).abs() < 1e-9,
+        "{f:?}"
+    );
+    // the same entry, the price comes back through the centre: the lot leaves at it
+    let back = [
+        (700, 100.0),
+        (2_000, 105.0),
+        (2_100, 106.0),
+        (2_299, 105.5),
+        (2_400, 106.1),
+        (3_500, 103.0),
+        (4_600, 100.9),
+        (4_700, 100.8),
+    ];
+    let (s, out) = lots(&back, avg_stop(0));
+    let f = out[0];
+    assert_eq!((f.sd, f.t_out, f.how), (-1.0, s.at(4_600), 0), "{f:?}");
+    assert!((f.p_out - 101.0).abs() < 1e-9 && f.net > 0.0, "{f:?}");
 }
