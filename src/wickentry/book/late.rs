@@ -926,6 +926,9 @@ pub fn run(args: &LateArgs) -> Result<()> {
     Ok(())
 }
 
+#[path = "flight.rs"]
+pub mod flight;
+
 #[cfg(test)]
 #[path = "late_tests.rs"]
 mod tests;

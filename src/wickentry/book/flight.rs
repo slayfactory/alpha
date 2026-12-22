@@ -1,0 +1,703 @@
+//! `book flight`: the tables of the order in flight and of the entry delay (TK-1125): the engine's cells at the model price, at the
+//! real book (`book walk`) and by the fill rule of the book. Tables and counts, no verdict. Owner: «почему 50мс. у нас же задержка 4мс
+//! расширенная и можно подумать над снижением до 2 мс если это чето даст» · «не забывай проверять себя в спеке на хуйню».
+//!
+//! A cell is read with one 500 $ deposit a grid. A cell of the `L` kind is read at `--five-pct` % of blow and more (`max1s`, for a
+//! `bx` cell up to the bounce print of the order sent). `model` = the engine's net. `real` = the walked book (maker entry, taker exit;
+//! a lot that crossed pays the taker entry too); an exit without a book = model less the mean of the worst quarter of the gaps of its
+//! volume band. `rule` = the real price, and only the lots the book gives: a crossed one, or one whose $ printed beyond its price from
+//! its arrival on reach the lot, or whose $ at its price reach what rested there on arrival plus the lot. `rule_strict` = the same
+//! with prints of the very ms of the arrival left out.
+//!
+//! A child of `late` (and so of `rings`): the stored trades, the deposit, the band and the gap of a band are theirs.
+
+use anyhow::{ensure, Context, Result};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+
+use super::*;
+use crate::wickentry::book::store::{self, LevelAsk, Stored};
+use crate::wickentry::tape::CoinTape;
+
+/// 1 October 2026 and the last day, days since 1970: the days of the daily returns
+const FIRST_DAY: i64 = 20_727;
+/// a fill this soon after the arrival is a fast one, ms
+const FAST_MS: i64 = 10;
+const GMT4: i64 = 4 * 3_600_000;
+
+pub struct FlightArgs {
+    pub runs: Vec<PathBuf>,
+    pub walk: Option<PathBuf>,
+    /// the runs that hold the bases of the other delays
+    pub base_runs: Vec<PathBuf>,
+    pub base_walk: Option<PathBuf>,
+    /// `cell <tab> name <tab> label <tab> base cell (0 = none)`
+    pub names: PathBuf,
+    pub out: PathBuf,
+    pub five_pct: f64,
+    pub tape: PathBuf,
+    pub store: PathBuf,
+    pub draws: usize,
+    pub seed: u64,
+    pub threads: usize,
+}
+
+#[derive(Clone, Debug)]
+struct Cell {
+    id: u32,
+    label: String,
+    base: u32,
+}
+
+/// An order of `blow-orders.tsv`; the last three are zero in a run without a `bx` cell.
+#[derive(Clone, Debug)]
+struct Order {
+    key: Key,
+    t_blow: i64,
+    t_order: i64,
+    filled: bool,
+    taker: bool,
+    rejected: u32,
+    old_ext: bool,
+    max1s: f64,
+}
+
+fn read_cells(path: &Path) -> Result<Vec<Cell>> {
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(&head, ["cell", "label", "base"])?;
+    let mut out = Vec::new();
+    for line in lines {
+        let line = line?;
+        let [cell, label, base] = tsv::fields(&line, &at)?;
+        out.push(Cell {
+            id: tsv::parse(cell)?,
+            label: label.into(),
+            base: tsv::parse(base)?,
+        });
+    }
+    Ok(out)
+}
+
+fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(
+        &head,
+        [
+            "cell",
+            "phase",
+            "job",
+            "coin",
+            "sd",
+            "t_blow_ms",
+            "t_order_ms",
+            "t_gone_ms",
+            "gone",
+            "max1s_pct",
+        ],
+    )?;
+    let flight = tsv::places(&head, ["cell", "taker", "rejected", "old_ext"]).ok();
+    let mut out = Vec::new();
+    for line in lines {
+        let line = line?;
+        let [cell, phase, job, coin, sd, t_blow, t_order, t_gone, gone, max1s] =
+            tsv::fields(&line, &at)?;
+        let cell: u32 = tsv::parse(cell)?;
+        if !cells.contains(&cell) || coin == DROPPED_COIN {
+            continue;
+        }
+        let (mut taker, mut rejected, mut old_ext) = (false, 0, false);
+        if let Some(at) = &flight {
+            let [_, x, r, o] = tsv::fields(&line, at)?;
+            (taker, rejected, old_ext) = (x == "1", tsv::parse(r)?, o == "1");
+        }
+        out.push(Order {
+            key: (
+                cell,
+                phase.into(),
+                job.into(),
+                coin.into(),
+                tsv::parse(sd)?,
+                tsv::parse(t_gone)?,
+            ),
+            t_blow: tsv::parse(t_blow)?,
+            t_order: tsv::parse(t_order)?,
+            filled: gone == "filled",
+            taker,
+            rejected,
+            old_ext,
+            max1s: tsv::parse(max1s)?,
+        });
+    }
+    Ok(out)
+}
+
+/// What the tape says of one lot from its order's arrival to its exit.
+#[derive(Clone, Copy, Debug, Default)]
+struct Said {
+    day_usd: Option<f64>,
+    /// $ printed beyond and at our price, from the arrival on; the same without the arrival's own ms
+    beyond: [f64; 2],
+    at: [f64; 2],
+    /// prints and $ beyond our price within `FAST_MS` of the arrival
+    fast_prints: usize,
+    fast_usd: f64,
+    ok: bool,
+}
+
+/// One lot of one cell with all that is read of it.
+struct Lot {
+    cell: u32,
+    trade: Trade,
+    walk: Option<f64>,
+    order: Order,
+    said: Said,
+    rest: Option<f64>,
+}
+
+impl Lot {
+    fn netted(&self) -> bool {
+        self.trade.how == HOW_NETTED
+    }
+
+    /// The real result, a fraction; `gap` = the charge of an exit without a book.
+    fn real(&self, gap: f64) -> f64 {
+        match self.walk {
+            Some(w) if self.order.taker && !self.netted() => w - FEE_ADDED,
+            Some(w) => w,
+            None => self.trade.net - gap,
+        }
+    }
+
+    /// Does the book give the lot? `strict` = without the prints of the arrival's own ms.
+    fn given(&self, strict: bool) -> bool {
+        if self.order.taker {
+            return true;
+        }
+        let i = usize::from(strict);
+        let (beyond, at) = (
+            self.said.beyond.get(i).copied().unwrap_or(0.0),
+            self.said.at.get(i).copied().unwrap_or(0.0),
+        );
+        self.said.ok
+            && (beyond >= self.trade.size || self.rest.is_some_and(|r| at >= r + self.trade.size))
+    }
+
+    fn fast(&self) -> bool {
+        self.trade.t_in - self.order.t_order <= FAST_MS
+    }
+}
+
+/// The lots of one coin, in the order of their arrivals.
+fn read_tape(root: &Path, coin: &str, lots: &[&Lot]) -> Vec<Said> {
+    let mut tape = CoinTape::with_last_day(root, coin, LAST_DAY);
+    let mut volumes: HashMap<i64, Option<f64>> = HashMap::new();
+    lots.iter()
+        .map(|l| {
+            let day = l.order.t_blow.div_euclid(DAY_MS);
+            let day_usd = *volumes.entry(day - 1).or_insert_with(|| {
+                let from = (day - 1) * DAY_MS;
+                let (usd, ok) = tape.usd(from, from + DAY_MS, from);
+                ok.then_some(usd)
+            });
+            let from = l.order.t_order;
+            let (slice, usd) = tape.slice_usd(from, l.trade.t_out.max(from + FAST_MS) + 1, from);
+            let mut said = Said {
+                day_usd,
+                ok: slice.ok,
+                ..Said::default()
+            };
+            let (price, sd) = (l.trade.p_in, f64::from(l.trade.sd));
+            let tol = price.abs() * 1e-9;
+            for ((&t, &pe8), &v) in slice.t.iter().zip(&slice.pe8).zip(&usd) {
+                if t < from {
+                    continue;
+                }
+                let past = sd * (price - f64_from_i64(pe8) / 1e8);
+                let beyond = past > tol;
+                if beyond && t - from <= FAST_MS {
+                    said.fast_prints += 1;
+                    said.fast_usd += v;
+                }
+                if t > l.trade.t_out {
+                    continue;
+                }
+                for (i, (b, a)) in said.beyond.iter_mut().zip(said.at.iter_mut()).enumerate() {
+                    if i == 1 && t == from {
+                        continue;
+                    }
+                    if beyond {
+                        *b += v;
+                    } else if past >= -tol {
+                        *a += v;
+                    }
+                }
+            }
+            said
+        })
+        .collect()
+}
+
+/// The $ resting at our price at each arrival, from the stored books; `None` where the store does not cover the moment.
+fn read_rest(dir: &Path, lots: &mut [Lot], threads: usize) -> Result<()> {
+    let mut by: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new();
+    for (i, l) in lots.iter().enumerate() {
+        by.entry((l.trade.coin.clone(), l.order.t_order.div_euclid(HOUR_MS)))
+            .or_default()
+            .push(i);
+    }
+    let jobs: Vec<((String, i64), Vec<(usize, LevelAsk)>)> = by
+        .into_iter()
+        .map(|(k, v)| {
+            let mut asks: Vec<(usize, LevelAsk)> = v
+                .into_iter()
+                .filter_map(|i| {
+                    lots.get(i).map(|l| {
+                        let ask = LevelAsk {
+                            t: l.order.t_order,
+                            price: l.trade.p_in,
+                            bid: l.trade.sd > 0,
+                        };
+                        (i, ask)
+                    })
+                })
+                .collect();
+            asks.sort_by_key(|a| a.1.t);
+            (k, asks)
+        })
+        .collect();
+    let answers = par_map(&jobs, threads, |(k, asks)| -> Result<Vec<(usize, f64)>> {
+        let file = store::path(dir, &k.0, k.1)?;
+        if !file.exists() {
+            return Ok(Vec::new());
+        }
+        let stored = Stored::open(&file)?;
+        let held: Vec<(usize, LevelAsk)> = asks
+            .iter()
+            .copied()
+            .filter(|a| store::covered(&stored.cover, a.1.t))
+            .collect();
+        let asked: Vec<LevelAsk> = held.iter().map(|a| a.1).collect();
+        Ok(held
+            .iter()
+            .zip(stored.level_usd(&asked)?)
+            .filter_map(|(a, usd)| usd.map(|u| (a.0, u)))
+            .collect())
+    });
+    for answer in answers {
+        for (i, usd) in answer? {
+            if let Some(l) = lots.get_mut(i) {
+                l.rest = Some(usd);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The lots of one set of runs.
+fn lots_of(
+    args: &FlightArgs,
+    runs: &[PathBuf],
+    walk: Option<&PathBuf>,
+    spots: &[Spot],
+    cells: &[Cell],
+) -> Result<(Vec<Lot>, Vec<Order>, usize)> {
+    let data = load(
+        &Args {
+            runs: runs.to_vec(),
+            names: args.names.clone(),
+            walk: walk.cloned().into_iter().collect(),
+            gap: GAP_FAST,
+            gap_slow: GAP_SLOW,
+            out: args.out.clone(),
+            draws: args.draws,
+            seed: args.seed,
+            threads: args.threads,
+        },
+        spots,
+    )?;
+    let ids: BTreeSet<u32> = cells.iter().map(|c| c.id).collect();
+    let files: Vec<PathBuf> = runs.iter().map(|d| d.join("blow-orders.tsv")).collect();
+    let mut orders = Vec::new();
+    for file in par_map(&files, args.threads, |p| read_orders(p, &ids)) {
+        orders.extend(file?);
+    }
+    let of: HashMap<&Key, &Order> = orders
+        .iter()
+        .filter(|o| o.filled)
+        .map(|o| (&o.key, o))
+        .collect();
+    let mut lots = Vec::new();
+    for (&id, fills) in &data.fills {
+        for f in fills {
+            let t = &f.trade;
+            let key = (
+                id,
+                t.phase.clone(),
+                t.job.clone(),
+                t.coin.clone(),
+                t.sd,
+                t.t_in,
+            );
+            let order = of.get(&key).with_context(|| {
+                format!("cell {id} {} {}: a fill without an order", t.coin, t.t_in)
+            })?;
+            lots.push(Lot {
+                cell: id,
+                trade: t.clone(),
+                walk: f.walk,
+                order: (*order).clone(),
+                said: Said::default(),
+                rest: None,
+            });
+        }
+    }
+    // the tape, a coin at a time, the heavy coins spread over the threads
+    let mut by_coin: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, l) in lots.iter().enumerate() {
+        by_coin.entry(l.trade.coin.clone()).or_default().push(i);
+    }
+    let mut coins: Vec<(String, Vec<usize>)> = by_coin.into_iter().collect();
+    for c in &mut coins {
+        c.1.sort_by_key(|&i| lots.get(i).map_or(0, |l| l.order.t_order));
+    }
+    coins.sort_by_key(|c| std::cmp::Reverse(c.1.len()));
+    let mut order: Vec<usize> = (0..coins.len()).collect();
+    order.sort_by_key(|i| (i % args.threads.max(1), *i));
+    let dealt: Vec<&(String, Vec<usize>)> = order.iter().filter_map(|&i| coins.get(i)).collect();
+    let said = par_map(&dealt, args.threads, |c| {
+        let list: Vec<&Lot> = c.1.iter().filter_map(|&i| lots.get(i)).collect();
+        read_tape(&args.tape, &c.0, &list)
+    });
+    for (c, list) in dealt.iter().zip(said) {
+        for (&i, s) in c.1.iter().zip(list) {
+            if let Some(l) = lots.get_mut(i) {
+                l.said = s;
+            }
+        }
+    }
+    read_rest(&args.store, &mut lots, args.threads)?;
+    Ok((lots, orders, data.grids))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Price {
+    Model,
+    Real,
+    Rule,
+    RuleStrict,
+}
+
+impl Price {
+    fn word(self) -> &'static str {
+        match self {
+            Price::Model => "model",
+            Price::Real => "real",
+            Price::Rule => "rule",
+            Price::RuleStrict => "rule_strict",
+        }
+    }
+}
+
+/// The trades of a cell at one price, the deposit granted anew.
+fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) -> Vec<Trade> {
+    let mut out: Vec<Trade> = lots
+        .iter()
+        .filter(|l| match price {
+            Price::Model | Price::Real => true,
+            Price::Rule => l.given(false),
+            Price::RuleStrict => l.given(true),
+        })
+        .map(|l| {
+            let mut t = l.trade.clone();
+            if price != Price::Model {
+                let gap = gaps.get(&band_of(l.said.day_usd)).copied().unwrap_or(any);
+                t.net = l.real(gap);
+            }
+            t
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        (&a.phase, a.t_in, &a.coin, &a.job, &a.pos)
+            .cmp(&(&b.phase, b.t_in, &b.coin, &b.job, &b.pos))
+    });
+    grant(&mut out);
+    out
+}
+
+/// The annualised mean over the standard deviation of the daily returns of the deposit, by the day of the exit (GMT+4), days without a
+/// trade included.
+fn sharpe(trades: &[&Trade]) -> f64 {
+    let days = usize::try_from(LAST_DAY - FIRST_DAY + 1).unwrap_or(1);
+    let mut r = vec![0.0f64; days];
+    for t in trades {
+        let d = (t.t_out + GMT4).div_euclid(DAY_MS) - FIRST_DAY;
+        let d = usize::try_from(d).unwrap_or(0).min(days - 1);
+        if let Some(x) = r.get_mut(d) {
+            *x += usd_of(t) / DEPOSIT;
+        }
+    }
+    let m = mean(&r);
+    let var = r.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / float(days - 1);
+    m / var.sqrt() * 365f64.sqrt()
+}
+
+/// The money columns of one (cell, price, side) against the same of its base cell.
+fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
+    let t = taken(trades, sd);
+    let blocks = blocks_of(ctx, &t);
+    let (lo, hi, _) = ctx.band(&blocks);
+    let usd: f64 = blocks.iter().sum();
+    let mut l = Line::new();
+    num(&mut l, "usd", usd / ctx.grids);
+    num(&mut l, "pct_of_500", usd / ctx.grids / DEPOSIT * 100.0);
+    num(&mut l, "lo", lo / ctx.grids);
+    num(&mut l, "hi", hi / ctx.grids);
+    num(&mut l, "trades", ctx.per_grid(t.len()));
+    let wins: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v > 0.0).collect();
+    let losses: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v <= 0.0).collect();
+    num(&mut l, "wins", ctx.per_grid(wins.len()));
+    num(&mut l, "win_over_loss", mean(&wins) / -mean(&losses));
+    let mut grids: BTreeMap<&str, Vec<&Trade>> = BTreeMap::new();
+    let mut months: BTreeMap<u32, f64> = BTreeMap::new();
+    for x in &t {
+        grids.entry(x.phase.as_str()).or_default().push(x);
+        *months.entry(month_of(x.t_out)).or_default() += usd_of(x) / ctx.grids;
+    }
+    let drawdowns: Vec<f64> = grids
+        .values()
+        .map(|v| {
+            let mut seq: Vec<(i64, f64)> = v.iter().map(|t| (t.t_out, usd_of(t))).collect();
+            drawdown_of(&mut seq).0
+        })
+        .collect();
+    let sharpes: Vec<f64> = grids.values().map(|v| sharpe(v)).collect();
+    num(&mut l, "dd_mean", mean(&drawdowns));
+    num(
+        &mut l,
+        "dd_worst",
+        drawdowns.iter().copied().fold(f64::NAN, f64::max),
+    );
+    num(&mut l, "sharpe", mean(&sharpes));
+    num(
+        &mut l,
+        "worst_usd",
+        t.iter().map(|x| usd_of(x)).fold(f64::NAN, f64::min),
+    );
+    let (mut diff, mut dlo, mut dhi) = (f64::NAN, f64::NAN, f64::NAN);
+    if let Some(base) = base {
+        let b = blocks_of(ctx, &taken(base, sd));
+        let d: Vec<f64> = blocks.iter().zip(&b).map(|(v, b)| v - b).collect();
+        let (x, y, _) = ctx.band(&d);
+        (diff, dlo, dhi) = (
+            d.iter().sum::<f64>() / ctx.grids,
+            x / ctx.grids,
+            y / ctx.grids,
+        );
+    }
+    num(&mut l, "diff_base", diff);
+    num(&mut l, "diff_lo", dlo);
+    num(&mut l, "diff_hi", dhi);
+    let months: Vec<String> = months
+        .into_iter()
+        .map(|(m, usd)| format!("{}:{usd:.1}", month_name(m)))
+        .collect();
+    put(&mut l, "months", join_or_dash(&months));
+    l
+}
+
+fn median(mut v: Vec<f64>) -> f64 {
+    v.sort_by(f64::total_cmp);
+    v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
+}
+
+/// How the lots of a cell came in, a grid: crossed, at an old extreme, after a rejection, fast ones; $ at the model and the real price
+/// before the deposit.
+fn kinds(
+    ctx: &Ctx,
+    lots: &[&Lot],
+    orders: &[&Order],
+    gaps: &BTreeMap<usize, f64>,
+    any: f64,
+) -> Line {
+    let mut l = Line::new();
+    num(&mut l, "lots", ctx.per_grid(lots.len()));
+    let usd = |l: &mut Line, name: &str, keep: &dyn Fn(&Lot) -> bool| {
+        let of: Vec<&&Lot> = lots.iter().filter(|x| keep(x)).collect();
+        num(l, format!("{name}_n"), ctx.per_grid(of.len()));
+        let model: f64 = of.iter().map(|x| x.trade.size * x.trade.net).sum();
+        let real: f64 = of
+            .iter()
+            .map(|x| {
+                let gap = gaps.get(&band_of(x.said.day_usd)).copied().unwrap_or(any);
+                x.trade.size * x.real(gap)
+            })
+            .sum();
+        num(l, format!("{name}_model"), model / ctx.grids);
+        num(l, format!("{name}_real"), real / ctx.grids);
+    };
+    usd(&mut l, "crossed", &|x| x.order.taker);
+    usd(&mut l, "old_extreme", &|x| x.order.old_ext);
+    usd(&mut l, "after_reject", &|x| x.order.rejected > 0);
+    usd(&mut l, "book_unknown", &|x| x.walk.is_none());
+    usd(&mut l, "fast", &Lot::fast);
+    usd(&mut l, "not_given", &|x| !x.given(false));
+    num(
+        &mut l,
+        "orders_rejected",
+        ctx.per_grid(orders.iter().filter(|o| o.rejected > 0).count()),
+    );
+    num(&mut l, "orders", ctx.per_grid(orders.len()));
+    let rest: Vec<f64> = lots.iter().filter_map(|x| x.rest).collect();
+    num(&mut l, "rest_known_n", ctx.per_grid(rest.len()));
+    num(&mut l, "rest_usd_med", median(rest));
+    let fast: Vec<&&Lot> = lots.iter().filter(|x| x.fast()).collect();
+    num(
+        &mut l,
+        "fast_prints_med",
+        median(fast.iter().map(|x| float(x.said.fast_prints)).collect()),
+    );
+    num(
+        &mut l,
+        "fast_beyond_usd_med",
+        median(fast.iter().map(|x| x.said.fast_usd).collect()),
+    );
+    l
+}
+
+pub fn run(args: &FlightArgs) -> Result<()> {
+    let cells = read_cells(&args.names)?;
+    let spots = read_spots(&args.names)?;
+    let ids_of = |runs: &[PathBuf]| -> Result<BTreeSet<u32>> {
+        let mut ids = BTreeSet::new();
+        if let Some(dir) = runs.first() {
+            let (head, lines) = tsv::open(&dir.join("fills.tsv"))?;
+            let at = tsv::places(&head, ["cell"])?;
+            for line in lines {
+                let line = line?;
+                let [cell] = tsv::fields(&line, &at)?;
+                ids.insert(tsv::parse(cell)?);
+            }
+        }
+        Ok(ids)
+    };
+    let mut lots = Vec::new();
+    let mut orders = Vec::new();
+    let mut grids = 0;
+    for (runs, walk) in [
+        (&args.runs, args.walk.as_ref()),
+        (&args.base_runs, args.base_walk.as_ref()),
+    ] {
+        if runs.is_empty() {
+            continue;
+        }
+        let here = ids_of(runs)?;
+        let spots: Vec<Spot> = spots
+            .iter()
+            .filter(|s| here.contains(&s.id))
+            .map(|s| spot(s.id, &s.name))
+            .collect::<Result<_>>()?;
+        let cells: Vec<Cell> = cells
+            .iter()
+            .filter(|c| here.contains(&c.id))
+            .cloned()
+            .collect();
+        let (l, o, g) = lots_of(args, runs, walk, &spots, &cells)?;
+        lots.extend(l);
+        orders.extend(o);
+        grids = g;
+    }
+    ensure!(grids > 0, "no run directory");
+
+    // the gap of a volume band: the walked lots of every cell of the first runs
+    let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
+    let mut every = Vec::new();
+    for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
+        if let Some(w) = l.walk {
+            by_band
+                .entry(band_of(l.said.day_usd))
+                .or_default()
+                .push(l.trade.net - w);
+            every.push(l.trade.net - w);
+        }
+    }
+    let booked = !every.is_empty();
+    let any = worst_quarter(every);
+    let gaps: BTreeMap<usize, f64> = by_band
+        .into_iter()
+        .map(|(b, v)| (b, worst_quarter(v)))
+        .collect();
+
+    let blocks: BTreeSet<i64> = lots.iter().map(|l| block_of(l.trade.t_in)).collect();
+    let first = blocks.first().copied().unwrap_or(0);
+    let last = blocks.last().copied().unwrap_or(0);
+    let ctx = Ctx {
+        grids: float(grids),
+        first,
+        blocks: usize::try_from(last - first + 1).unwrap_or(0),
+        draws: args.draws,
+        seed: args.seed,
+    };
+
+    // an `L` cell is read at `five_pct` % and more
+    let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
+    let lots_at = |id: u32| -> Vec<&Lot> {
+        cells
+            .iter()
+            .find(|c| c.id == id)
+            .map_or_else(Vec::new, |c| {
+                lots.iter()
+                    .filter(|l| l.cell == id && read_at(c, l.order.max1s))
+                    .collect()
+            })
+    };
+    let prices: &[Price] = if booked {
+        &[Price::Model, Price::Real, Price::Rule, Price::RuleStrict]
+    } else {
+        &[Price::Model]
+    };
+    let (mut table_lines, mut kind_lines) = (Vec::new(), Vec::new());
+    for c in &cells {
+        let own = lots_at(c.id);
+        if own.is_empty() {
+            continue;
+        }
+        let base = lots_at(c.base);
+        let mine: Vec<&Order> = orders
+            .iter()
+            .filter(|o| o.key.0 == c.id && read_at(c, o.max1s))
+            .collect();
+        for &price in prices {
+            let trades = priced(&own, price, &gaps, any);
+            let of_base = (!base.is_empty()).then(|| priced(&base, price, &gaps, any));
+            for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
+                let mut line = Line::new();
+                put(&mut line, "cell", c.id);
+                put(&mut line, "label", &c.label);
+                put(&mut line, "price", price.word());
+                put(&mut line, "side", side);
+                put(&mut line, "base", c.base);
+                line.extend(row(&ctx, &trades, of_base.as_deref(), sd));
+                table_lines.push(line);
+            }
+        }
+        let mut line = Line::new();
+        put(&mut line, "cell", c.id);
+        put(&mut line, "label", &c.label);
+        line.extend(kinds(&ctx, &own, &mine, &gaps, any));
+        kind_lines.push(line);
+    }
+
+    std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
+    for (name, lines) in [("table.tsv", &table_lines), ("kinds.tsv", &kind_lines)] {
+        let p = args.out.join(name);
+        std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
+    }
+    println!(
+        "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
+        cells.len(),
+        lots.len(),
+        any * 1e4,
+        args.out.display()
+    );
+    Ok(())
+}

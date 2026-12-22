@@ -325,6 +325,38 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
+    Flight {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the `--out` table of `book walk` over the same fills; none = the model price only
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        /// the runs that hold the base cells of other delays
+        #[arg(long = "base-run", num_args = 1..)]
+        base_runs: Vec<PathBuf>,
+        #[arg(long)]
+        base_walk: Option<PathBuf>,
+        /// `cell <tab> name <tab> label <tab> base`
+        #[arg(long)]
+        names: PathBuf,
+        /// a directory: table.tsv and kinds.tsv
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 5.0)]
+        five_pct: f64,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -495,6 +527,35 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             seed,
             threads,
         }),
+        BookCmd::Flight {
+            runs,
+            walk,
+            base_runs,
+            base_walk,
+            names,
+            out,
+            five_pct,
+            tape,
+            store,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::late::flight::run(
+            &risktables::follow::rings::late::flight::FlightArgs {
+                runs,
+                walk,
+                base_runs,
+                base_walk,
+                names,
+                out,
+                five_pct,
+                tape,
+                store,
+                draws,
+                seed,
+                threads,
+            },
+        ),
         BookCmd::Touch(a) => touch::run(&a),
         BookCmd::TouchRead(a) => touch::read::run(&a),
         BookCmd::Rings {
