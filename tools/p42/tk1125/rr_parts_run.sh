@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TK-1125 risk-reward, the SECOND pass (parts): the 54 h / rp cells + MAIN 3 x grids 0 / 250 / 500 / 750, the call of run-rr.sh with bin/parts.
+# TK-1125 risk-reward, the SECOND pass (parts): the 165 cells whose lot can leave in pieces (t, m, h, s with rp=0.5) x grids 0 / 250 / 500 / 750, the call of run-rr.sh with bin/parts.
 # systemd-run --unit=tk1125-rr-parts --collect -p MemoryMax=40G flock /data/p42-engine.lock bash /data/tk1125/risk-reward/run-parts.sh
 set -eu
 P=/data/tk1125/risk-reward; CTX=/data/tk1125/retune-v3/ctx/one

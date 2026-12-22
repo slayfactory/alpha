@@ -104,25 +104,32 @@ The cell files are the same as before the fixes: all five md5 unchanged. `cells-
 
 The engine writes `fills-parts.tsv` beside `fills.tsv` in every `--dump-fills` run: one row a part, only for lots that left in more than one piece (the half of `h` / `rp`; a target split by the volume cap). Columns `cell phase job coin pos lot sd rung t_in_ms p_in t_out_ms p_out how net_bps net_usd size_usd`; the key and `p_in` are the lot's row, each part has its own time, price, `how` and `net_bps` with both fees; sizes and $ make up the lot's (`book walk` reads it by itself). A half is `how` 34, or 35 when the target was already through. A netted lot has no parts (it left whole at the opposite fill). `fills.tsv` and every other file are unchanged.
 
-Second pass: the 54 `h` / `rp` cells and MAIN 3 (`blow-t-s1-k2-q1`), 55 rows copied from `cells-rr-p*.tsv` with **ids and names unchanged**, so a part joins the registered run's row by the same key. In `/data/tk1125/risk-reward/`: `cells-parts-p*.tsv`, `cells-parts.names`, `run-parts.sh`, output `run-parts/p*` (`tools/p42/tk1125/rr_parts_{cells.py,run.sh,gate.sh,check.py}`). `run-parts.sh` stops unless, per grid, `fills.tsv` equals the registered run's rows of these cells byte for byte and `rr_parts_check.py` finds no lot whose parts miss its size or $ and no blended row without parts. **Not started** (the engine lock is the registered run's):
+Second pass: every cell whose lot can leave in pieces, since `t` / `m` cells with capped targets also exceed the 5 % limit (verifier's count, grid 0): all `t` (57), `m` (54), `h` (30) and `s` with `rp=0.5` (24), 165 rows copied from `cells-rr-p*.tsv` with **ids and names unchanged**, so a part joins the registered run's row by the same key. In `/data/tk1125/risk-reward/`: `cells-parts-p*.tsv`, `cells-parts.names`, `run-parts.sh`, output `run-parts/p*` (`tools/p42/tk1125/rr_parts_{cells.py,run.sh,gate.sh,check.py}`). `run-parts.sh` stops unless, per grid, `fills.tsv` equals the registered run's rows of these cells byte for byte and `rr_parts_check.py` finds no part row without `size_usd`, no lot whose parts miss its size, $ or `p_out` (relative 1e-9) and no blended row without parts. **Not started** (the engine lock is the registered run's):
 
 ```
 systemd-run --unit=tk1125-rr-parts --collect -p MemoryMax=40G flock /data/p42-engine.lock bash /data/tk1125/risk-reward/run-parts.sh
 ```
 
-| cell id (= registered) | form | entries, stops, targets |
+| form (ids = registered) | cells | names |
 |---|---|---|
-| 19 | `t` | MAIN 3 `blow-t-s1-k2-q1` |
-| 90 .. 119 | `h` | `blow-h1-*` (30 cells: k 1, 1.5, 2 by stops 0.3 .. 2 % and f0.15 / f0.25; k 3 by stops 0.3 .. 1 % and f0.15 / f0.25) |
-| 129, 132, .. 162 (step 3); 172, 175, .. 205 (step 3) | `s` with `rp=0.5` | 24 cells: `blow-s1-*` (6/52/21) and `blow-s2-*` (12/104/42), stops 0.5 / 0.7 / 1 / 1.5 %, steps w0 .. w2 |
+| `t` | 57 | MAIN 3 = id 19 `blow-t-s1-k2-q1` |
+| `m` | 54 | |
+| `h` | 30 | `blow-h1-*`, ids 90 .. 119 |
+| `s` with `rp=0.5` | 24 | `blow-s1-*` (6/52/21) and `blow-s2-*` (12/104/42) |
+
+The 165 ids and names: `cells-parts.names`.
 
 | file | md5 |
 |---|---|
 | `bin/parts` (built from `61575887b`; later commits change a test and this card) | ab7af90e4a829ddb7e852dd9c1bf0e73 |
-| `cells-parts-p0.tsv` | d94f8f1ea3fd4900e9d7a302cb839b03 |
-| `cells-parts-p250.tsv` | a6f11b3fbaf71e7a856e0405b0f49f2d |
-| `cells-parts-p500.tsv` | 1046bbd6dbba27b3d5327aba99ce134e |
-| `cells-parts-p750.tsv` | 8eb8146bb2bae1a9d592d1659a776552 |
+| `cells-parts-p0.tsv` | e88487920f0f687cb0dc577e3e10619d |
+| `cells-parts-p250.tsv` | f2b6fd63acebe0de303041bc04bdd2a4 |
+| `cells-parts-p500.tsv` | 9cdffcab2865df27ebc34fd4e7c606d7 |
+| `cells-parts-p750.tsv` | ae4d973259adeeb76422e77895ddc6d5 |
+| `cells-parts.names` | 8db2433e7f2e1eb65362da0d7c1886d0 |
+| `parts.md5` | 5d12b7902fe8d2b5e4f4f1fea30c530d |
+| `run-parts.sh` | 5498aad71d4dd14402c9c945d810b432 |
+| `rr_parts_check.py` | f3f65dbfe6a4c0448d03529c8e9a46f5 |
 
 Gate of the new binary (`parts-gate.sh`: the gate call against `out-gate/` of `bin/new`; the gate cells hold no `h` / `rp` cell, so their halves are proven by the hand tapes and by `run-parts.sh`): queued behind the registered run as unit `tk1125-rr-parts-gate`, **not run yet**; the result is `parts-gate.log` (expected: ten `equal` lines, `bad=0`).
 
