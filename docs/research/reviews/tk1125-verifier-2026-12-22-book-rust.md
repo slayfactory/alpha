@@ -42,3 +42,39 @@ Scope vs owner words: «все долэно быть на раст» - met; «с
 Speed first: stored hours and tables, seconds a check; no engine run.
 
 RETURN t3/tk1125-book-rust ddc7c63331a006aa372e5d881189d8c2e3529bb3: conflict in `mod.rs`; size of part fills; netted exits of taker entries; R by the planned loss; key in an error text
+
+## Re-check: head `3e7a7eb4c38214c60485c213ad758ad79c4d1fc0` (22.12.2026)
+
+**Verdict: LAND.** All five faults are gone, the three additions count right, nothing changed without the flags. GC and Quality green on this head; no conflict with master 4a05977c6, card check of the merged tree 0 errors; no conflict with `t3/tk1125-risk-reward` or `t3/tk1125-blow-follow` either. Binary `alpha-wickentry.50d456e2` is built from d2962c2d9 (cache key found again from its files); the head differs from it by one import line of the tests.
+
+**The five faults**
+| | result |
+|---|---|
+| merge | `pub mod blow;` and `pub mod book;` both stand |
+| part fills | never sized up. Gate cell 1 of the follow branch, one deposit, model price: −3 635 $ by the old binary, −3 507.44 $ by the new one, −3 507.44 $ by my own count (1 665 trades); cells 0 and 2 equal to the cent too. The gate file was run again since my first record (1 704 lots, not 1 757), so −4 091 / −3 504 belong to the old file |
+| netted exits | walk the book at `t_out`, 3.5 bps; the zero leg is `zero_leg`, 0 $, not offered to the deposit: 17 pairs, all right |
+| R | $ / (size used × (stop + both fees)), in the column and in the summary |
+| key | not in the text for a value that is not text (tested on both systems); redirects are followed by hand and the key goes only to the same scheme, host and port. Read, not tried against the vendor |
+
+**My own count over the depth bands:** 36 734 lots (cells 6117 – 6121, grids 0 and 500, stops 0.5 / 0.5 / 1 / 2 / 5 from one `--stops` table): size, R, entry price, net in bps and $, the lot alone, and the three values of the exit 500 $ deeper: 0 differences. A cell with `-` or without a row stops the run.
+
+**Without the flags, old binary (9c8f4101) against new:** `book walk` of 17 987 lots, its summary, `book moments` (plain, and with `--exit-add-ms 100`): byte-equal. `book read` on 251 371 lots: eight tables and `read.md` byte-equal to `read2/`.
+
+**`--sup-t`:** 2.484 (all grids) and 2.510 (0+500) for the ladder set of the 14 distance cells × 2 sides; my own draws give 2.44 – 2.48 and 2.48 – 2.54. It is the largest deviation UPWARD at 97.5 %; both ways at 95 % would be 2.59 – 2.65. For «is the lower end above 0» the upward one is the right one. `--wide-se` and `--sup-t` exclude each other; `--deeper` on a walk without the columns stops.
+
+**Chain breaks: print the line always.** The count is right (128 moments marked by hand → 50 lots, my count 50). But a missing line says the same for «0 breaks» and for «this binary does not count». Not a reason to hold this head: the card says when it is printed. It goes into the next head that touches `walk.rs` (`t3/tk1125-rr-read`): drop `if broken > 0`. The summary then gains one line, the tables stay.
+
+**Texts, once, word for word** (none corrects a false sentence)
+- Card, chain breaks, together with that change: «`book walk` always prints the count of walked lots priced after a break, 0 included; the table does not name them.»
+- Card, `--exit-deeper`: «The entry stays as it is; a maker exit and a zero leg keep their price.»
+- Card, `--sup-t`: «Upward deviations only (97.5 %), over the levels; the differences (`diff_wide_*`) take the same factor.»
+- Card, gates, a new row: «new flags and the five fixes | verifier's own count over the bands, 36 734 lots of the distance twins: 0 differences; without the flags walk, moments and reading byte-equal».
+- Card, `one500`: «Positions stand at once while their sizes fit into 500 $.»
+- Follow protocol § 2: it says «One position at a time on the account»; the reader lets a second one in when both fit. At a 2 % stop (242 $) that is 2 of 421, 13 of 1 677 and 7 of 1 279 trades of the gate cells, at 1 % none or one. Text: «One deposit of 500 $, first come: a second position is taken only while both sizes fit into it (stops of 2 %: under 1 % of the trades).»
+
+Before step 2 of the follow run: the hours of its entries are not in the store (the walk of its gate cells asks for the key), so `book moments --entry taker` and a download come first.
+
+Scope vs owner words: «все долэно быть на раст» - met, no Python in the branch; «если у нас 5% стоп у нас должна быть сниженная позиция» - met, part fills included.
+Speed first: stored hours only, no download, no engine run; 12 872 moments answered in 4.5 s.
+
+LAND t3/tk1125-book-rust 3e7a7eb4c38214c60485c213ad758ad79c4d1fc0
