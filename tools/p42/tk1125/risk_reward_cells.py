@@ -157,6 +157,8 @@ def gate_rows(head, t, blow, site, listed):
     e14 = blow["17"]
     gate.append(row_of(head, e14, n[0], "base", "base-E14"))
     gate.append(row_of(head, e14, n[0] + 1, "base", "base-E14-nofc", without(e14, "fc")))
+    others = [(cid, name) for cid, name in BASE_ROWS if cid != 17]
+    gate += [row_of(head, blow[str(cid)], n[0] + 2 + j, "base", "base-" + name) for j, (cid, name) in enumerate(others)]
     return gate
 
 

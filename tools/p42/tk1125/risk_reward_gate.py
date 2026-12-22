@@ -113,8 +113,46 @@ def main(out, cells_path, stored):
         bad += (r["end"] == "stop" and r["lots"] == "1" and not m1) or bool(m1 and (not m05 or int(m05) > int(m1)))
     seen = {f: sum(1 for r in pos if r[f]) for f in ("t_m1_ms", "t_m05_ms", "t_back0_ms", "t_p05_ms", "t_p1_ms", "t_p2_ms", "t_p3_ms")}
     print("touch positions=%d stop_without_m1_or_disorder=%d seen=%s" % (len(pos), bad, seen))
-    for n in ("base-E14", "base-E14-nofc"):
+    for n in [n for n in ids if n.startswith("base-")]:
         print(n, "lots", len(fills[ids[n]]), "net_usd", round(sum(float(r["net_usd"]) for r in fills[ids[n]]), 2))
+
+    replay(fills, ids)
+
+    # the three main cells: size and planned loss at the 1 % stop, targets split by the volume cap
+    parts = {(r["cell"], r["job"], r["coin"], r["pos"], r["lot"]): int(r["parts"]) for r in table(out + "/fills-cap.tsv")}
+    for n in ("blow-p-s2-s1-w0-n0-p0", "blow-p-b2-s1", "blow-p-t-s1-k2-q1", "site-p-t-s1-k2-q1"):
+        sizes = sorted(float(r["size_usd"]) for r in lots[ids[n]])
+        top, mid = sizes[-1], sizes[len(sizes) // 2]
+        whole = sum(1 for x in sizes if x > top - 0.01)
+        targets = [r for r in fills[ids[n]] if r["how"] in ("34", "35")]
+        split = [r for r in fills[ids[n]] if parts.get((r["cell"], r["job"], r["coin"], r["pos"], r["lot"]), 0) > 0]
+        print("main %s lots=%d size_median=%.2f size_max=%.2f at_max=%d planned_loss_at_max=%.4f target_exits=%d split_by_cap=%d split_then_ended=%s"
+              % (n, len(sizes), mid, top, whole, top * (0.01 + 0.00049), len(targets), len(split), dict(Counter(r["how"] for r in split))))
+
+
+def replay(fills, ids):
+    """Lots of the base rows 102 / 104 (and 17) against the critic's stored replay (b4, bounce 2 %, 50 ms; grid 0 = bar offset 125 ms):
+    one trade by coin, side and fill; matched = within 100 ms at the same price."""
+    import pandas as pd
+    d = pd.concat([pd.read_pickle("/data/tk1125/critic-blow/rp-%d.pkl" % k) for k in range(3)])
+    q = d[(d.nm == "b4") & (d.Z == 0.02) & (d.fl == 50) & (d.cl == 0) & (d.off == 125) & (d.ex != "none") & (d.coin != "LYNUSDT")]
+    q = q.drop_duplicates(["coin", "sd", "tf"])
+    theirs = defaultdict(list)
+    for c, sd, tf, px in zip(q.coin, q.sd, q.tf, q.px):
+        theirs[(c, 1 if sd > 0 else -1)].append((int(tf), float(px)))
+    total = sum(len(v) for v in theirs.values())
+    for n in ("base-E2-ns", "base-E3-ns", "base-E14"):
+        used, hit = set(), 0
+        for r in fills[ids[n]]:
+            key = (r["coin"], 1 if float(r["sd"]) > 0 else -1)
+            t, price = int(r["t_in_ms"]), float(r["p_in"])
+            for i, (tf, px) in enumerate(theirs[key]):
+                if (key, i) not in used and abs(tf - t) <= 100 and abs(px / price - 1.0) < 1e-6:
+                    used.add((key, i))
+                    hit += 1
+                    break
+        mine = len(fills[ids[n]])
+        print("replay %s engine=%d replay=%d matched=%d of_engine=%.1f%% of_replay=%.1f%%" % (n, mine, total, hit, 100.0 * hit / max(mine, 1), 100.0 * hit / max(total, 1)))
 
 
 if __name__ == "__main__":
