@@ -163,6 +163,17 @@ With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21
 
 **These are not the ladder's trades:** 4034 traded 74 of the 366 blows (E1 −4 $, the ladder −2 113 $ there), all of E1's money is on the other 292. One 500 $ order at a time, real book: E1 +557 [159..1 000] on 363 trades, the site ladder +301 [−229..828] on 2 049; the difference +258 [−403..923] is not told apart. The money starts at a move of 5 %: 4–5 % 0.32 $ a trade, above 2.75.
 
+**How far the order stands from the 4-minute average price** (`skip2.py`, `dist.py`; the average with a decay of 229 s read one second before the blow; 364 trades, exit 12/104/42, model; found after the look, not reviewed):
+
+| order beyond the average by | trades | $ | $ each | Oct / Nov / Dec | L / S | the rest |
+|---|---|---|---|---|---|---|
+| 0 % | 304 | +1 094 [555..1 701] | 3.60 | +622 +232 +239 | +497 / +596 | 60: +17 |
+| **5 %** | 248 | **+1 037 [462..1 671]** | 4.18 | +638 +224 +175 | +538 / +499 | 116: +73 [−169..340] |
+| 7.5 % | 184 | +903 [419..1 477] | 4.91 | +568 +139 +195 | +473 / +429 | 180: +207 |
+| 10 % | 125 | +744 [302..1 295] | 5.96 | +515 +100 +129 | +386 / +358 | 239: +366 [50..689] |
+
+The earnings of a trade rise with the distance in every step; with a move of 5 % and a distance of 10 % together 96 trades make 6.99 $ each. A blow back towards the average (the end of an opposite spike) gives nothing: 60 trades, 0.28 $ each. An axis for the reading of the run, not a filter. Which rule keeps the ladder out of the 292 blows is not known from this: my average is not the engine's centre (they differ by −7 … +5 %), the run prints the engine's own answer.
+
 Seven of the 364 exits (−45 $) have no fresh book and keep the model's price; the stopped exits cost 18 bps against 9 for the others. One small order loses 13–23 % of its money in the real book. The site ladder loses all of it (§7.1): +2 023 → −190 $ on 4 881 lots. The entry's queue and the delay of the order are still outside.
 
 ### 2.6 The sleeping stop in the ladder books
