@@ -1,5 +1,5 @@
 use super::whoblow::{blows_of, marks, twin_share, Table, Tape};
-use super::whoblow_read::{bootstrap, borders, class, holm, size_bin, third, word};
+use super::whoblow_read::{bootstrap, borders, class, holm, repriced, size_bin, third, word};
 
 /// `(t, price, quantity, buyer was the maker)`
 type Print = (i64, i64, i64, bool);
@@ -125,4 +125,21 @@ fn bins_and_classes() {
     assert_eq!(size_bin(5.0), "5-6");
     assert_eq!(class(3.0, 14.9), "wild");
     assert_eq!(class(-4.0, 20.0), "strong");
+}
+
+/// A long of 100 $ walked out at 101 for +98 bps: at 100 it makes 100 bps less; an empty price keeps the walked one.
+#[test]
+fn a_lot_priced_at_another_exit() {
+    assert!(close(
+        repriced(100.0, 98.0, 1.0, 100.0, 101.0, 100.0),
+        -0.02
+    ));
+    assert!(close(
+        repriced(100.0, 98.0, -1.0, 100.0, 101.0, 100.0),
+        1.98
+    ));
+    assert!(close(
+        repriced(100.0, 98.0, 1.0, 100.0, 101.0, f64::NAN),
+        0.98
+    ));
 }

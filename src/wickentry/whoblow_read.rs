@@ -1,5 +1,7 @@
 //! TK-1125, H-490: the reading of the tape marks (PS-1497 point 6): two marks (`one`, `twins`), two sides, top third less bottom third in mean R, bootstrap by coin-day, Holm over 4; the rows of PS-1496 without a test.
-//! R and $ of a trade: the engine's lot (`rr-lots.tsv`, the model price); with a walk table, the worst of the named real prices where the lot has one. `$` = the sum of the grids / their number (one 500 $ book).
+//! R and $ of a trade: the engine's lot (`rr-lots.tsv`, the model price) and, where the `book walk` of the run has the lot, the exit at each of three real prices (`old` = capped at the last print, `own` = capped at our own
+//! side's print, `after` = the first book after the exit). Every table is read under one and the same price; the word is that of the price with the lowest sum (PS-1494 point 6). A lot without a walk keeps the model
+//! price under every name and is counted. `$` = the sum of the grids / their number (one 500 $ book).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -15,6 +17,9 @@ const DEPOSIT: f64 = 500.0;
 const DAY_MS: i64 = 86_400_000;
 pub const SIDES: [(&str, i64); 2] = [("rises", -1), ("falls", 1)];
 const MARKS: [&str; 2] = ["one", "twins"];
+/// the three real prices and the model
+pub const PRICES: [&str; 4] = ["old", "own", "after", "model"];
+const WALK_PX: [&str; 3] = ["old_px", "own_px", "after_px"];
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -29,12 +34,9 @@ pub struct Args {
     pub runs: Vec<PathBuf>,
     #[arg(long, default_value_t = 401)]
     pub cell: i64,
-    /// a `book walk` table of those fills
-    #[arg(long)]
-    pub walk: Option<PathBuf>,
-    /// its columns of the real prices ($ of the lot); the worst wins
-    #[arg(long, value_delimiter = ',', default_value = "real_net_usd")]
-    pub walk_cols: Vec<String>,
+    /// `book walk --cap-own` tables of those fills
+    #[arg(long, num_args = 1..)]
+    pub walk: Vec<PathBuf>,
     /// counts, unknowns and borders only: no R and no $ is printed
     #[arg(long)]
     pub counts_only: bool,
@@ -66,6 +68,9 @@ pub struct Trade {
     pub r: f64,
     pub usd: f64,
     pub real_price: bool,
+    /// $ and R under each of `PRICES`
+    pub usds: [f64; 4],
+    pub rs: [f64; 4],
     pub m: M,
 }
 
@@ -117,35 +122,32 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
             )
         })
         .collect();
-    let walk = args.walk.as_deref().map(Table::read).transpose()?;
-    let walked: HashMap<(i64, String, i64, i64, i64), f64> =
-        walk.as_ref().map_or_else(HashMap::new, |w| {
-            w.rows
-                .iter()
-                .filter(|r| int(w.get(r, "cell")) == args.cell)
-                .filter_map(|r| {
-                    let g = |c: &str| w.get(r, c);
-                    let worst = args
-                        .walk_cols
-                        .iter()
-                        .map(|c| real(g(c)))
-                        .filter(|v| v.is_finite())
-                        .fold(f64::INFINITY, f64::min);
-                    worst.is_finite().then(|| {
-                        (
-                            (
-                                int(g("phase")),
-                                g("coin").to_string(),
-                                int(g("sd")),
-                                int(g("t_in_ms")),
-                                int(g("t_out_ms")),
-                            ),
-                            worst,
-                        )
-                    })
-                })
-                .collect()
-        });
+    let mut walked: HashMap<(i64, String, i64, i64, i64), [f64; 3]> = HashMap::new();
+    for path in &args.walk {
+        let w = Table::read(path)?;
+        for r in &w.rows {
+            let g = |c: &str| w.get(r, c);
+            if int(g("cell")) != args.cell || g("status") != "walked" {
+                continue;
+            }
+            let key = (
+                int(g("phase")),
+                g("coin").to_string(),
+                int(g("sd")),
+                int(g("t_in_ms")),
+                int(g("t_out_ms")),
+            );
+            let (px, bps, size, p_in) = (
+                real(g("real_px")),
+                real(g("real_net_bps")),
+                real(g("notional_usd")),
+                real(g("p_in")),
+            );
+            let side = if int(g("sd")) < 0 { -1.0 } else { 1.0 };
+            let usd = WALK_PX.map(|c| repriced(size, bps, side, p_in, px, real(g(c))));
+            walked.insert(key, usd);
+        }
+    }
     let mut out = Vec::new();
     let mut missed: BTreeMap<&'static str, usize> = BTreeMap::new();
     for dir in &args.runs {
@@ -208,21 +210,57 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
             };
             let lg = |c| real(lots.get(l, c));
             let risk = lg("size_usd") * lg("r_pct") / 100.0;
-            let better = walked.get(&(int(g("phase")), coin.clone(), sd, t_in, t_out));
-            let (r, usd) = better.map_or((lg("net_r"), lg("net_usd")), |&u| (u / risk, u));
+            let found = walked.get(&(int(g("phase")), coin.clone(), sd, t_in, t_out));
+            let (model_r, model) = (lg("net_r"), lg("net_usd"));
+            let usds = found.map_or([model; 4], |&[a, b, c]| [a, b, c, model]);
+            let rs = found.map_or([model_r; 4], |&[a, b, c]| {
+                [a / risk, b / risk, c / risk, model_r]
+            });
             out.push(Trade {
                 coin,
                 sd,
                 day: t_in.div_euclid(DAY_MS),
                 oct: og("job") == "2026-10",
-                r,
-                usd,
-                real_price: better.is_some(),
+                r: model_r,
+                usd: model,
+                real_price: found.is_some(),
+                usds,
+                rs,
                 m,
             });
         }
     }
     Ok((out, missed))
+}
+
+/// The $ of a lot with its exit at `alt` instead of the walked `px` (net bps on the entry price; an empty price keeps the walked one).
+pub fn repriced(size: f64, bps: f64, side: f64, p_in: f64, px: f64, alt: f64) -> f64 {
+    let alt = if alt.is_finite() { alt } else { px };
+    size * (bps + side * (alt - px) / p_in * 1e4) / 1e4
+}
+
+/// The trades under price `k` of `PRICES`.
+fn priced(all: &[Trade], k: usize) -> Vec<Trade> {
+    all.iter()
+        .map(|t| {
+            let mut t = t.clone();
+            t.r = t.rs.get(k).copied().unwrap_or(f64::NAN);
+            t.usd = t.usds.get(k).copied().unwrap_or(f64::NAN);
+            t
+        })
+        .collect()
+}
+
+/// The place in `PRICES` of the real price with the lowest sum of $.
+pub fn worst_price(all: &[Trade]) -> usize {
+    let sum = |k: usize| -> f64 {
+        all.iter()
+            .map(|t| t.usds.get(k).copied().unwrap_or(0.0))
+            .sum()
+    };
+    (0..3)
+        .min_by(|&a, &b| sum(a).total_cmp(&sum(b)))
+        .unwrap_or(1)
 }
 
 /// The thirds' borders from the marks alone: the values a third and two thirds of the way up.
@@ -793,7 +831,28 @@ pub fn run(args: &Args) -> Result<()> {
     if args.counts_only {
         return Ok(());
     }
-    save(&args.out, "who-tests.tsv", &tests(&all, grids))?;
-    save(&args.out, "who-place.tsv", &place(&all, grids))?;
-    save(&args.out, "who-money.tsv", &money(&all, grids))
+    let worst = worst_price(&all);
+    let (mut t_all, mut p_all, mut m_all) = (String::new(), String::new(), String::new());
+    for (k, name) in PRICES.iter().enumerate() {
+        let v = priced(&all, k);
+        let tag = format!("{name}{}", if k == worst { "*" } else { "" });
+        tagged(&mut t_all, &tag, &tests(&v, grids), k == 0);
+        tagged(&mut p_all, &tag, &place(&v, grids), k == 0);
+        tagged(&mut m_all, &tag, &money(&v, grids), k == 0);
+    }
+    save(&args.out, "who-tests.tsv", &t_all)?;
+    save(&args.out, "who-place.tsv", &p_all)?;
+    save(&args.out, "who-money.tsv", &m_all)
+}
+
+/// A table of one price under the column `price`; the header only once. `*` = the price the word is read under.
+fn tagged(out: &mut String, price: &str, table: &str, head: bool) {
+    let mut lines = table.lines();
+    let first = lines.next().unwrap_or("");
+    if head {
+        let _ = writeln!(out, "price\t{first}");
+    }
+    for l in lines {
+        let _ = writeln!(out, "{price}\t{l}");
+    }
 }
