@@ -111,3 +111,34 @@ Scope vs owner words: «сначала мвп собирай на неделю �
 Speed first: seconds from stored files; no engine run, no lock, nothing built or downloaded for this branch
 
 RETURN t3/tk1125-runs 4fd4601853f1655af8b0a5ed87909fd5e4cb8da9
+
+# Re-check: `036dffb1b` (22.12.2026)
+
+Head `036dffb1bfb5e61f940e3addd7e3a56a48d54475`, only the difference from `4fd460185` (3 documents, +8 -7). **Verdict: LAND.**
+
+- **My item is in.** The Summary of В-370 now says only what he said; В-273 is linked; the timer sentence of `event-bars-prereg.md` has its source («таймер мне совсем не нравится», his message of 21.12, 23:25 GMT).
+- His words on the price step stand in his message of 22.12, letter for letter.
+- **The table by price step, counted again** from the three files (X3, `max1s_pct` >= 5, real price, a grid; own join: 3 176 of 3 176 lots of cells 12 and 40 found their order, price equal):
+
+| step / price | page | own, step file as it was (99 % of the prints) | own, step file of 12:33 GMT (80 %) |
+|---|---|---|---|
+| under 0.01 % | 102 trades, +313 [111..607], 59 % wins | 101, +308, 59 % | **92, +299 [104..598], 60 %** |
+| 0.01 - 0.03 % | 77, +112 [-26..270] | 77.5, +107 | **86.5, +116 [-25..282]** |
+| 0.03 % and more | 52, -13 | 51.5, -13 | 51.5, -13 [-80..53] |
+
+  The page was right for the step file of its time; the file was replaced three minutes after the commit. Only 3 of 94 coin-days have another step now (AGTUSDT 29.10, BULLAUSDT 27.10 and 13.11). My own step from the tape by the 80 % rule: 94 of 94 coin-days equal to `days.tsv`. The rest, one trade and 5 $ between two bands, I did not find; no sign or label hangs on it. The band of under 0.03 %, the one the question for O reads: +415 $ [163..715] on 178.5 trades.
+- POWER, IRYS and Q: 62 % of the trades of the finest band, as the page says («more than half»); 59 % of its money.
+- `event-bars-prereg.md`: 112 of 112, 832 of 832, 36 of 112 cold, about 4 cold with 1 040 bars, 109 of 112 and 791 of 832 shared, 27 s: all as in the note of `t3/tk1125-event-bars`. The rest of the seed after 1 040 bars at 104: e^-20, right. Both drafts still say «not registered».
+- CI: GC and Quality success on the head. Merge with master c44345044 clean. `kb.py check` on the merged tree: 0 errors, 5 warnings.
+
+Remarks, none is a condition of the merge; all for the text before the registration:
+1. **Put in the numbers of the final step file:** the table above, and § 2: 236 of 1 588 lots and -21.77 $ on four grids (about -5 $ a grid; `gate2/diffs.txt` of 12:39 GMT) in place of 247 and +10 $. Name the three files and the step rule beside the table; the page names none.
+2. **His sentence is about paper against reality («на бумаге давать будут хорошо»); the cut prints the real price only.** Put the model's $ beside it. On the inside trades: +319 against +299, +131 against +116, -13 against -13. The coarse step does not pay on paper here either, so his fear is not seen inside the list; outside it is open.
+3. The page has two sums for the same trades: +363 $ on 226 (one deposit, § 4) and +412 $ on 231 (this table, no deposit). Say which account each is.
+
+Not checked: the clocks other than the dry run's; the 72 h limit of the history.
+
+Scope vs owner words: «проверь еще с ебаным шагом цены монеты. туда в любом случае не получится ни заходить ни выходить хорошо, но на бумаге давать будут хорошо» - the cut is in with its entry numbers; the paper side is remark 2
+Speed first: seconds from stored files, 47 s in four parts for the steps of 94 coin-days; no engine run, no lock, nothing built or downloaded
+
+LAND t3/tk1125-runs 036dffb1bfb5e61f940e3addd7e3a56a48d54475
