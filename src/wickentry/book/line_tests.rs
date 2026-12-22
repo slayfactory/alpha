@@ -127,10 +127,12 @@ fn the_delay_gate_reads_entries_direction_and_the_stop() {
 }
 
 #[test]
-fn the_stop_print_is_the_first_at_the_level_after_the_fill() {
+fn the_stop_print_is_the_first_at_the_level_from_the_fill() {
     let t = [10, 20, 30, 40];
-    let p = [99.0, 99.5, 99.0, 98.0];
+    let p = [99.5, 99.5, 99.0, 98.0];
     assert_eq!(stop_print(&t, &p, 10, 100.0, 1.0, 1.0), Some(30));
+    // a print of the fill's own millisecond counts
+    assert_eq!(stop_print(&t, &[99.0; 4], 10, 100.0, 1.0, 1.0), Some(10));
     assert_eq!(stop_print(&t, &p, 10, 100.0, -1.0, 1.0), None);
 }
 

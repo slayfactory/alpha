@@ -224,11 +224,11 @@ fn bounce_mark(t: &[i64], p: &[f64], s: &Sent4, sd: f64) -> Option<f64> {
     Some(max_1s(t, p, jr, at, sd) * 100.0)
 }
 
-/// The first print after the fill at or beyond the stop, a hair towards the entry: the printed stop holds four decimals, so this is never
-/// later than the engine's own trigger.
+/// The first print from the fill's millisecond on at or beyond the stop, a hair towards the entry: the printed stop holds four decimals, and
+/// the stop is awake from the fill itself, so this is never later than the engine's own trigger.
 fn stop_print(t: &[i64], p: &[f64], t_in: i64, p_in: f64, sd: f64, stop_pct: f64) -> Option<i64> {
     let level = p_in * (1.0 - sd * stop_pct / 100.0) * (1.0 + sd * 1e-6);
-    let from = t.partition_point(|&x| x <= t_in);
+    let from = t.partition_point(|&x| x < t_in);
     t.iter()
         .zip(p)
         .skip(from)
