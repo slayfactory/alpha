@@ -3,7 +3,7 @@
 Object: PS-1489 (registered 22:22, its row not counted), PS-1486 – PS-1488, `line-late.md` @ 72a4cdf0a, `line-border.md` @ bf15cf3cd. Counts: stored cells of `/data/tk1125/line-flight/run` and `walk-cap.tsv`, my scripts in `/data/tk1125/critic-flight/` on srv. $ = four grids / 4, one deposit of 500 $, 1 Oct – 18 Dec 2026, real price = the capped walk.
 **Not opened by me: cell 423 / 424 at 4 – 5 % and at 4 % and more.** MAIN stays unseen until the executor reads it.
 
-**Verdict.** What was told about the cancel: **FIX, withdraw «+95 % instead of +50 %»** (§ 1). The class 4 – 5 %: **PASS as a direction, FIX in the reason and in the pair +132 / +62 %** (§ 2). PS-1489: **FIX, 5 edits** (§ 3, sent first, @ 667f0bc90).
+**Verdict.** What was told about the cancel: **FIX, withdraw «+95 % instead of +50 %»** (§ 1). The class 4 – 5 %: **PASS as a direction, FIX in the reason and in the pair +132 / +62 %** (§ 2). PS-1489: **FIX, 5 edits** (§ 3, sent first, @ 667f0bc90). PS-1491: **FIX, 5 edits before the run** (§ 4).
 
 Scope vs owner words: «а как ты это "либо" посчитаешь?» - the two gains are counted apart and together only with § 3; «и 4мс даже длинная задержка для колокации» - 4 ms kept, 5 and 8 ms beside it.
 Speed first: stored fills and a replay of 10 160 orders under 17 rules in under a minute on two threads; no engine run, no lock.
@@ -70,6 +70,22 @@ The material, the list, the source of 4 % and «the worse of the three prices» 
 5. After «The worse of the three prices decides the word»: "The first book **strictly after** the exit. MAIN's $ is also given with the robot's cancel reaching the exchange 2, 4 and 6 ms later than in the engine and with the ties against us (the cancel works at the earliest 1 ms after the order has arrived; critic's replay, § 1 of his record, rows `c4x1`, `c6`, `c8`, `c10` of the set L in `/data/tk1125/critic-flight/O.pkl`, not opened for 4 %); if the word changes at 4 ms later, the sentence to the owner carries both."
 
 The choice price (8 rows, two months against the third) stands. Add in the same line: "and the mean of the eight rows".
+
+## 4. PS-1491 (no new extreme for N ms before the send) — FIX, 5 edits before the run
+No new counts; the numbers are those of § 1 – § 2.
+
+- **Can a robot do it? Yes.** It needs only prints already received and their stamps; no race, no message to take back. A new extreme after the send in the same millisecond leaves the order where it is, which is honest. The stamps are whole milliseconds, so N = 1 is a wait of 0 to 2 ms and N = 2 of 1 to 3: neighbours will look alike. One gap: what it does after a rejection is not written.
+- **The three ties are two.** In the engine an order is live from the first print later than its arrival millisecond. «Before the order» and «only from the next millisecond on» are therefore the same reading. The send falls at an unknown place inside its millisecond, so the arrival does too: «all prints of that millisecond before us» and «all after us» are the two ends, nothing lies outside them. One millisecond more is a delay of 5 ms, already known: 947 → 845 $ (source 4 %, model).
+- **The worse end is the honest headline, but not for a difference.** If N = 2 is worst under one tie and N = 0 under the other, «less N = 0» compares two exchanges. The worse end at N = 0 is known to be the engine's (source 5 %: 357 against 745 $), so there the headline does not change; what is new is the other end.
+- **MAIN does not answer the question of the protocol.** The «why» asks whether the rule hangs on one millisecond; the word asks for money. As written «serves» is granted by +1 $ over N = 0, and «costs» needs a loss of 400 – 700 $ (2.8 SE of like differences) out of 947. The spread is a property of the same orders on the same tape: +388 $ [160..619] at N = 0 on the source of 5 %. **It is seen; make it MAIN.** Halving it alone is not enough: a rule that trades half as much halves it too.
+- What to expect: 745 of the 947 $ at 4 ms are fills within 10 ms of the arrival. Patience aims at exactly these; a smaller spread with less money is the likely outcome and has to have its own word.
+
+**Exact text**
+1. MAIN and the words → "**MAIN: the spread between the two ties, source 4 %, N = 2 against N = 0, real price; beside it the trades a grid whose fill differs between the ties.** «The rule no longer hangs on the millisecond»: the spread at N = 2 is under half of the spread at N = 0, it is also a smaller share of the cell's worse sum, and the worse sum has its band above zero. «It still hangs on it»: the worse sum has its band above zero, one of the two conditions on the spread fails. «Not seen»: the band of the worse sum crosses zero. The money of patience, N = 2 less N = 0, is printed under each tie apart with its 2.8 SE; «patience earns» / «patience costs» only if its band is on one side of zero under both ties."
+2. Ties → "Every cell is read two ways: all prints of the arrival millisecond stand before the order (engine), or all after it (they may fill it; whether it crosses is decided by the last print before that millisecond). The worse of the two sums is the cell's number; a difference between cells is always taken under one and the same tie. A third row, no tie: the arrival 1 ms later (5 ms)."
+3. After «No own cancel in any cell» → "After a rejection the robot goes on from the latest extreme: it sends at the first print at which (a) and (b) hold for that extreme, not before it knows of the rejection (arrival + delay). An order at rest is not moved."
+4. Choice of N → "For the spec: the smallest N from which on the spread stays under half of that of N = 0 and the worse sum has its band above zero; not the N with the highest sum. `whole` stands beside, it is no point of the row of N." The choice price (two months against the third, the mean of all N) stands for that rule.
+5. Cells → "At an entry of 2 and 8 ms the exit stays at 4 ms. Gate: N = 0 under the engine's tie equals the stored cells 421 and 401 row for row."
 
 ## Development
 - **One key instead of two rules: «no new extreme for N ms before the send», N = 0, 1, 2, 4, with the arrival at 4 ms.** `whole` is N = 0 – 1, the cancel of the engine is the same wish carried out too late. It can be done by a robot, needs no race, and shows whether patience or speed earns.
