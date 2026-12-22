@@ -341,10 +341,10 @@ fn read_coin(root: &std::path::Path, coin: &str, rows: &[&Row]) -> Vec<Seen> {
                 };
                 let p = prices(&slice.pe8);
                 let sd = f64::from(o.sd);
-                let (back, bounce, longest) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
+                let (back, bounce, gap) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
                 seen.no_tape = !slice.ok;
                 seen.back = back;
-                seen.back_after = longest;
+                seen.back_after = gap;
                 seen.same_bounce = bounce.unwrap_or(0) == o.t_bounce;
                 if o.filled {
                     let end = o.t_bounce + longest;
