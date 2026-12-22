@@ -99,3 +99,31 @@ Scope vs owner words: «на пробои мы не смотрим с точки
 Speed first: stored files only, six short scripts, no book, no engine lock.
 
 RETURN t3/tk1125-regs c73b18dcae46d8a2616f1eaa7d17e7897b90d618
+
+---
+
+# Re-check: `ad420cb2b4467d6f306df9261d37902b6a468184` (22.12.2026)
+
+Two commits after c73b18dca, seven files, documents only. Read: this difference and the three Chronicle records. **Verdict: LAND.**
+
+| my line in § 1 | now |
+|---|---|
+| 1 the breakout rows | «H-205 to H-453» in `SKILL.md`, `RULEBOOK.md`, `В-371`; RULEBOOK marks its consequence as the coordinator's reading; `В-371` counts 77 and 2, sets H-001 to H-204 apart as «not in his words … by the coordinator's choice», with 82 «не работает» (63 walls, 8 DEX, 11 pumps: equal to the bank) |
+| 2 X3 | «four rows … 1.95 - 2.44 … 10 - 42 % less money, no difference visible» |
+| 3 «almost always» | 7 of 10 lots, about 3 $ a lot, 75 % of 183 and 71 % of 258, «found after the look»; the card too |
+| 4 the wick | +1.83 [0.79..2.59], difference 2.23 [0.80..3.40], every fill, without 4 December |
+| 5 the card's head | items 7 - 9 at the model price, item 8 every lot and 18 days; the sentence on the tables is gone |
+
+- Small wording 2, 3, 4 and 9 are in and right. The old wording stands nowhere else in the pages.
+- **PS-1481** (amends PS-1480, registered 18:45) equals `new-list-amend-1.md` line for line; its four sums are the critic's, «about half are stops» is 47 % on X3 and 52 % on `a`. The first table of the run is from 18:49, after it. The registered pages are unchanged.
+- **L-1086** corrects L-1084, **L-1087** corrects L-1085: every number equals § 1 and § 7 above, both labels left alone, nothing new in them.
+- `kb.py check` on the tree merged with master 4670f3487: 0 errors, 5 warnings, no conflict. `chron.py check`: the same six old errors, none new. GC and Quality success on the head.
+
+Remarks, none is a condition:
+1. PS-1481 lists «the added trades by themselves» as not seen. The critic's two sums give them by one subtraction (about +217 and +329 $, by that record's own list, stops real). The reading should call the stops' part seen for the added trades too.
+2. The difference 2.23 comes from my own base (-0.40 on 294 fills), the page prints the critic's -0.43 beside it (276 fills, only coins with a wick file). 0.03 $, my text, not the coordinator's fault.
+
+Scope vs owner words: «на пробои мы не смотрим …» now covers the breakout rows alone; the older rows stand under the coordinator's name.
+Speed first: the difference and three records only, nothing counted again but the bank's rows.
+
+LAND t3/tk1125-regs ad420cb2b4467d6f306df9261d37902b6a468184
