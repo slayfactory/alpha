@@ -6,6 +6,7 @@
 //! (walk). Prices and quantities are `f64`, parsed once from the vendor's decimal strings, as the Python reference does: a research pass, not
 //! the decision path of `breakout::tick`.
 
+pub mod entry;
 pub mod events;
 #[cfg(test)]
 mod events_tests;
@@ -18,6 +19,7 @@ pub mod read;
 #[cfg(test)]
 mod replay;
 pub mod risktables;
+pub mod stopat;
 pub mod store;
 pub mod taker;
 pub mod touch;
@@ -189,6 +191,36 @@ pub enum BookCmd {
         /// with `--store`: nothing is downloaded, an hour or window the store lacks is unknown
         #[arg(long, requires = "store")]
         stored_only: bool,
+        /// with `--store`: an hour the store lacks is fetched, answered from memory and never written
+        #[arg(long, requires = "store", conflicts_with = "stored_only")]
+        discard: bool,
+        /// one more column, `spread_bps`: the spread of the book the exit walked
+        #[arg(long)]
+        spread: bool,
+        /// price every stop exit (`how` 4) again, sold these ms after the trigger print, beside the walk's own row
+        #[arg(long, value_delimiter = ',', requires_all = ["ticks", "signal"])]
+        stop_at: Vec<i64>,
+        /// the tick store, for `--stop-at`
+        #[arg(long)]
+        ticks: Option<PathBuf>,
+        /// the run's signal and order delay, as its Extras keys (`mx=1;mr=P;...;ml=100`), for `--stop-at`
+        #[arg(long)]
+        signal: Option<String>,
+        /// the offset of the MACD bars by grid (the cells' `mo`), over the one of `--signal`
+        #[arg(long, default_value = "0:125,250:187,500:0,750:62")]
+        grid_mo: String,
+        /// the columns `entry_rest_usd` and `near_usd` of each lot (`blow-orders.tsv` beside its fills)
+        #[arg(long)]
+        entry_cols: bool,
+        /// price every stopped lot again through the book this many ms after its exit (columns `later_*`)
+        #[arg(long)]
+        later_ms: Option<i64>,
+        /// only the lots with this `how`
+        #[arg(long)]
+        only_how: Option<u8>,
+        /// count the coin-hours the store lacks and stop: nothing is fetched or written
+        #[arg(long, requires = "store")]
+        count_only: bool,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -319,6 +351,58 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the blow entry on every contract (`blow-elsewhere-prereg.md`): groups by coin, the rule of 5 % at the bounce print, costs first (`elsewhere.rs`)
+    Elsewhere {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `cell <tab> name` with a header
+        #[arg(long)]
+        names: PathBuf,
+        /// `--out` of `book walk --spread` over the fills of the main cell
+        #[arg(long, num_args = 1..)]
+        walk: Vec<PathBuf>,
+        /// the context root of the old windows (`<dir>/<block>/`)
+        #[arg(long)]
+        old_ctx: PathBuf,
+        /// `key:first-day:last-day,...`, as `retune run --blocks`
+        #[arg(long)]
+        blocks: String,
+        /// the hour-rank bound of the engine's selector (`topn`)
+        #[arg(long, default_value_t = 25)]
+        topn: i64,
+        /// its arming, `minutes:wicks`
+        #[arg(long, default_value = "2880:0")]
+        arm: String,
+        /// `days.tsv` and `coins.tsv` of `blow-list`
+        #[arg(long)]
+        list: PathBuf,
+        /// the tick store
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long, default_value = "LYNUSDT")]
+        exclude: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// step 0: MAIN 1 in the model less the gap of the list, no walk
+        #[arg(long)]
+        model_only: bool,
+        /// MAIN 2 and the later sales alone: the walk holds the stopped lots
+        #[arg(long, conflicts_with = "model_only")]
+        stops_only: bool,
+        /// the reading of the other lists (`new-list-prereg.md`): the table of known wicks, `sym <tab> tk ...` with a header
+        #[arg(long, conflicts_with_all = ["model_only", "stops_only"])]
+        lists: Option<PathBuf>,
+        /// with `--lists`: write the fills of the listed blows, one directory a run, for `book walk`
+        #[arg(long, requires = "lists")]
+        walk_list: Option<PathBuf>,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -394,11 +478,37 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stops,
             exit_deeper,
             stored_only,
+            discard,
+            spread,
+            stop_at,
+            ticks,
+            signal,
+            grid_mo,
+            entry_cols,
+            later_ms,
+            only_how,
+            count_only,
         } => walk::run(&walk::Args {
             fills,
             books,
+            spread,
+            entry_cols,
+            later_ms,
+            only_how,
+            count_only,
+            later: match (ticks, signal) {
+                (Some(ticks), Some(signal)) if !stop_at.is_empty() => Some(stopat::Req {
+                    at: stop_at,
+                    ticks,
+                    signal: stopat::signal_cfg(&signal)?,
+                    offsets: stopat::offsets(&grid_mo)?,
+                    threads,
+                }),
+                _ => None,
+            },
             store: store.map(|s| pipeline::Opts {
                 stored_only,
+                discard,
                 ..pipeline::Opts::new(s, threads, streams, window_min)
             }),
             out,
@@ -459,6 +569,50 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             seed,
             threads,
         }),
+        BookCmd::Elsewhere {
+            runs,
+            names,
+            walk,
+            old_ctx,
+            blocks,
+            topn,
+            arm,
+            list,
+            ticks,
+            exclude,
+            out,
+            draws,
+            seed,
+            threads,
+            model_only,
+            stops_only,
+            lists,
+            walk_list,
+        } => {
+            risktables::follow::rings::elsewhere::run(&risktables::follow::rings::elsewhere::Args {
+                runs,
+                names,
+                walk,
+                old_ctx,
+                blocks,
+                topn,
+                arm,
+                list,
+                ticks,
+                exclude,
+                out,
+                draws,
+                seed,
+                threads,
+                lists,
+                walk_list,
+                only: match (model_only, stops_only) {
+                    (true, _) => risktables::follow::rings::elsewhere::Only::Step0,
+                    (_, true) => risktables::follow::rings::elsewhere::Only::Stops,
+                    _ => risktables::follow::rings::elsewhere::Only::All,
+                },
+            })
+        }
         BookCmd::Risk {
             runs,
             fills_only,
