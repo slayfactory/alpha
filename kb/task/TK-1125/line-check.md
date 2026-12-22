@@ -1,5 +1,7 @@
 # TK-1125: the working line, one rule at a time (PS-1482) — MAIN 2, the timer, the map (22.12.2026)
 
+Every number here is at 50 / 100 ms (the flight of the order / the delay of an exit) and at the rule that takes an order back in flight. В-372 makes 4 ms the headline (PS-1483 – PS-1485), so this note is a map of the old base.
+
 Protocol: `macd-exit/line-check-prereg.md` (branch `t3/tk1125-line-check`), critic `docs/research/reviews/tk1125-critic-2026-12-22-line-check-prereg.md`. MAIN 1 (the late order) is another executor's. No verdict here. Owner: «пока продолжай покать перекапывать» · «перепроверь спеку заодно» · «таймер мне совсем не нравится» · «просадки нет. почему метрики не написал основные?» · «проверь еще с ебаным шагом цены монеты».
 
 ## What was run
@@ -8,21 +10,24 @@ Protocol: `macd-exit/line-check-prereg.md` (branch `t3/tk1125-line-check`), crit
 - Cell files md5: p0 b28dc793, p250 4e4241eb, p500 ff1de4ba, p750 e78e718e. `fills.tsv` md5: 93c1b24f, d379812d, bfc09fca, d62ca05a.
 - LYNUSDT is out of the run (§ 4). Its own row: a second pass with that coin alone (`run-lyn/`, `line-res-lyn.tsv`), model price, no deposit rule.
 - Real price: `book walk` over the new fills, `--discard` (the binary of the elsewhere read, md5 ae87364b), walk.tsv md5 8a3172c3; 2 s, the hours were in the store.
-- Table: `alpha-wickentry book line` (`src/wickentry/book/line.rs`, this branch, binary md5 ad69f1a7), `read-line.sh`, 33 – 36 s. Outputs: `macd-exit/line-res-{gates,table,main2,timer,months,lyn}.tsv`.
+- Table: `alpha-wickentry book line` (`src/wickentry/book/line.rs`, this branch, binary md5 7bba2eae), `read-line.sh`, 33 – 36 s. Outputs: `macd-exit/line-res-{gates,table,main2,timer,months,lyn}.tsv`.
 
 ## Gates (§ 5), all passed
 
 - (a) M0 = stored cell 61: 1085 / 1085 lots; L0 = stored cell 12: 1588 / 1588 (coin, side, times, prices, net $, four grids).
 - (b) rc 0, 15 cells a grid.
 - (c) unknown books 1.3 – 1.8 % of exits a cell; an unknown one = model less the mean of the worst quarter of the gaps of its volume band.
-- (d) S1 – S3: 0 of 1085 entries differ; 0 exits moved against `ml`; 0 of 523 stops sold before the print at the stop + `ml`. The MACD's trigger time is not in the run's output, so for MACD exits only the direction is checked. Exits that did not move: 16 % / 6 % / 1 %.
+- (d) S1 – S3: 0 of 1085 entries differ; 0 exits moved against `ml`; 0 of 523 stops sold before the print at the stop + `ml`. The MACD's trigger time is not in the run's output, so for MACD exits the reader checks the direction only. Exits that did not move: 16 % / 6 % / 1 %.
+- Exits on the raw tape were checked by the verifier for grid 0 only: all 271 lots sold at the first print of our side after the delay, at 50 / 100 / 250 / 500 ms.
 - The first read stopped on (d): the reader skipped prints in the fill's own millisecond. Fixed in the reader, re-run.
 
 ## Choices of the reader (not in § 4 – § 6)
 
+- The 500 $ deposit is given at the fill, to a lot that fits; an order standing in the book holds nothing. The protocol says «first come» and leaves this open (see the timer).
+- A lot is told apart by grid, coin, side and fill millisecond, not price: two lots of one coin filled in one millisecond share their tape marks. The verifier counts 4 LQ3 lots dropped wrongly by it (+481 → +479 $). Not changed here.
 - L cells: 5 % is read at the bounce print from the tick store (2070 lots dropped over L0 and LQ3, none without the mark); the deposit is granted anew after the filter.
 - Drawdown = mean of the four grids' falls (worst grid beside). Sharpe = daily, GMT+4 days 1 Oct – 18 Dec, empty days 0, × √365, mean of grids. Worst chain = lots of one coin and side entered within 10 minutes of the first of them.
-- «Coarse» = day's price step over the entry price > 0.05 %.
+- «Coarse» = day's price step over the entry price > 0.05 %; the step is `blowlist::grid_step` of the day's prints. The first read took the common divisor of the day's first prints, which a settlement print made 10 times finer on six coin-days (verifier).
 - «Added» fill = in the cell and not in the base (same grid, coin, side, entry time); its class = the last fill of that coin and side within 60 s before it.
 
 ## Main table, real price, both sides ($ on the 500 $ deposit; deposit % = $ / 5)
@@ -32,7 +37,7 @@ Protocol: `macd-exit/line-check-prereg.md` (branch `t3/tk1125-line-check`), crit
 | M0 base | +337 (67) [98..613] | 267 | 48.5 | 1.61 | 1.51 | 45 (57) | 5.1 | −18 | −32 (3) | 92 | 2.33 / −1.70 |
 | L0 base (5 %+) | +354 (71) [126..621] | 226 | 52.3 | 1.54 | 1.68 | 40 (45) | 5.7 | −15 | −13 (2) | 134 | 2.45 / −1.65 |
 
-M0 model: +377 (75 %) [123..674]. Long +244 [46..520] (132 trades), short +93 [−89..287] (136). Months (M0, real): October +222, November +51, December +63. Without coarse-step lots (26 trades a grid) M0 is +337: they sum to about 0. LYNUSDT alone, model, no deposit: M0 24 trades a grid, −91 $ (−18 %); L0 27, −128 $.
+M0 model: +377 (75 %) [123..674]. Long +244 [46..520] (132 trades), short +93 [−89..287] (136). Months (M0, real): October +222, November +51, December +63. The lots with a coarse step are 33 a grid and hold +14 $: without them M0 is +322 (Q3: 44 lots, +562 without them). LYNUSDT alone, model, no deposit: M0 24 trades a grid, −91 $ (−18 %); L0 at 5 %+ at the bounce print 18, −57 $; LQ3 44, −92 $.
 
 ## The map: cell − base, real price, both sides
 
@@ -77,6 +82,16 @@ Difference +244 $ [−39..620], 2.8 SE 475 (model +305 [−31..784]). The band i
 | lost (in the base, not in Q3) | 4.25 | −22 |
 
 The classes give +258 against the difference of +244: the other −14 $ were not split. Months of Q3: October +516, November +61, December +4 (base +222 / +51 / +63).
+
+The +244 $ rests on few trades, one day and on who holds the deposit (the verifier's count, `docs/research/reviews/tk1125-verifier-2026-12-22-line-run.md`; real price, $ a grid): 23 October alone is +134, without the two best coins (of IRYS +114, Q +106, AIN +81) the difference is +24, and when a sent order holds the deposit it is +130.
+
+| who holds the 500 $ | M0 $ | Q3 $ (drawdown) | Q3 − M0 | Q2 − M0 | Q1 − M0 |
+|---|---|---|---|---|---|
+| the fill (this note) | +337 | +581 (95) | +244 [−46..611] | +352 [−90..1015] | −46 [−163..61] |
+| every sent order, its own size | +346 | +477 (89) | +130 [−36..331] | +253 [−79..770] | −62 [−177..46] |
+| the first order sent, alone | +314 | +443 (70) | +130 [−85..417] | +209 [−117..733] | −66 [−180..43] |
+
+The timer's answer is the same in all three. Q1's «не стоит» is not firm: it reads «не видно» in the other two accounts and in 3 of 40 seeds of the reader's band.
 
 ## Speed
 
