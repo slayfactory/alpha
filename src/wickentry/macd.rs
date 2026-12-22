@@ -25,8 +25,8 @@
 //! State exit keys (TK-1125, owner «таймер мне совсем не нравится. лучше макди покрути или еще какие такие идеи индикаторные, или какую нибудь синтетику сам умную придумай …», В-363 «запрещено пользоваться пересидкой как взломом системы»; all off by default, rule `mr=P` on closed bars):
 //! * `pn=N`: rule P fires on the N-th weaker bar in a row (the first is P's own break, from a bar in the position's favour; each next one is lower than the one before; any other bar resets). `pn=1` is rule P.
 //! * `mq=f`: the first set reads the flow MACD: the same histogram over the cumulative signed taker $ (buy +, sell -) instead of the price (periods `mf` / `ms` / `mg`, owner's test 16 / 64 / 32); `zq=f`: the second set reads it.
-//! * `hs=1`, state handover. The state is the POSITION's: every lot of the side filled before the end of the break bar and not yet left, the mean of their results if all left at that close (equal $ a lot, so it is the result against the
-//!   size-weighted average entry), maker fee in, taker fee and `HS_TICKS` ticks out. It is read at the break of a lot's first set (the `pn`-th weaker bar); the lots armed by the same cross break on the same bar and read the same
+//! * `hs=1`, state handover. The state is the POSITION's: every lot of the side filled before the end of the break bar and not yet left, the mean of their results if all left at that close, each weighted by the dollars really filled
+//!   (the share `fc` granted; a lot with nothing filled is not a lot), which is the result against the size-weighted average entry; maker fee in, taker fee and `HS_TICKS` ticks out. It is read at the break of a lot's first set (the `pn`-th weaker bar); the lots armed by the same cross break on the same bar and read the same
 //!   average. At or below zero: leave, exactly as rule P. Above zero: hand over to the second exit, one of: the second set (`zf` / `zs` / `zg`: the first bar, from the break bar on, where it has `zn` weaker bars in a row, counted
 //!   from the entry on, `zn=1` = lower than the bar before, any colour; or with `zx=1` is back at zero after the position's favour), or `hh=<ms>`, a fixed extra hold (`hh=0` = leave at once, rule P lot for lot). The stop and the end
 //!   of the tape stay. A lot not yet armed when a sibling breaks keeps its own rule P and reads the state at its own break (as rule P holds it today).
@@ -1031,11 +1031,11 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     macd_exit_memo(pos, cfg, walked, None)
 }
 
-/// The OTHER lots of the position at a time: the sum of `1 / entry price` and the count of those filled before it and still open after it, the first and the last fill time among them (`i64::MAX` / `i64::MIN` when none).
+/// The OTHER lots of the position at a time, those filled before it and still open after it: the sum of `share / entry price` and of the shares of a lot filled (the weights of the average), the first and the last fill time among them (`i64::MAX` / `i64::MIN` when none).
 #[derive(Clone, Copy, Debug)]
 pub struct BookAt {
     pub sum_inv: f64,
-    pub n: u32,
+    pub weight: f64,
     pub first: i64,
     pub newest: i64,
 }
@@ -1043,7 +1043,7 @@ pub struct BookAt {
 impl BookAt {
     pub const EMPTY: BookAt = BookAt {
         sum_inv: 0.0,
-        n: 0,
+        weight: 0.0,
         first: i64::MAX,
         newest: i64::MIN,
     };
@@ -1085,6 +1085,8 @@ pub struct ExitCtx<'a> {
     pub book: Option<&'a dyn Fn(i64) -> BookAt>,
     /// the lot fills a position already handed over: the end of its fill bar, ms (0 = no)
     pub join: i64,
+    /// the share of a lot the entry was filled with, its weight in the average (0 = not said: a whole lot)
+    pub own: f64,
 }
 
 /// `macd_exit` with the histograms of the closed-bar MACD read from the window's shared series (`MacdMemo`): the same exit and shape bit for bit. The forming-bar reading (`mi`) and the baselines read the tape as before.
@@ -1157,7 +1159,8 @@ fn keyed(
     let read = |close: f64, e: i64| -> (f64, BookAt) {
         let b = ctx.book.map_or(BookAt::EMPTY, |b| b(e));
         let out = close - sd * HS_TICKS * tick;
-        let mean_inv = (b.sum_inv + 1.0 / entry_p) / f64::from(b.n + 1);
+        let own = if ctx.own > 0.0 { ctx.own } else { 1.0 };
+        let mean_inv = (b.sum_inv + own / entry_p) / (b.weight + own);
         (sd * (out * mean_inv - 1.0) * 1e4 - MK - TK, b)
     };
     let mut state = HsState::NONE;

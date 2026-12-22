@@ -205,6 +205,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &x.bm)),
                 book: None,
                 join: 0,
+                own: 1.0,
             };
             let (ex, _) = run(&x, ie, sd, &cfg, &ctx);
             let Some(b) = expect_break(&favour(&cum, set, sd), ie, 1) else {
@@ -218,6 +219,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &flipped)),
                 book: None,
                 join: 0,
+                own: 1.0,
             };
             told_apart += usize::from(run(&x, ie, sd, &cfg, &other).0.kx != ex.kx);
         }
@@ -245,6 +247,7 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
             flow: Some((&x.v, &x.bm)),
             book: None,
             join: 0,
+            own: 1.0,
         };
         // a count of 2 puts the price reading on the keyed scan too, on the same series key but for the source
         let price = MacdCfg {
@@ -278,7 +281,7 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
 fn one_other(q: f64) -> impl Fn(i64) -> BookAt {
     move |_| BookAt {
         sum_inv: 1.0 / q,
-        n: 1,
+        weight: 1.0,
         first: T0,
         newest: T0,
     }
@@ -322,6 +325,7 @@ fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
                         flow: None,
                         book: book.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
                         join: 0,
+                        own: 1.0,
                     };
                     let (ex, sh) = run(&x, ie, sd, &cfg, &ctx);
                     assert!((sh.hs.net - net).abs() < 1e-7, "{} {net}", sh.hs.net);
@@ -363,6 +367,48 @@ fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
 }
 
 #[test]
+fn the_average_is_weighted_by_the_dollars_filled() {
+    let cfg = MacdCfg {
+        handover: true,
+        second: Some(WIDE),
+        ..base_cfg()
+    };
+    let mut told_apart = 0;
+    for seed in 0..SEEDS {
+        let x = tape(seed);
+        for sd in [1.0, -1.0] {
+            let ie = LEAD + 40;
+            let Some(b) = expect_break(&favour(&x.p, FIRST, sd), ie, 1) else {
+                continue;
+            };
+            let (entry, out) = (x.p[ie], x.p[b] - sd * 2.0 * TICK);
+            // a lot far worse than the price now, filled with a twentieth of a lot
+            let (q, small) = (entry + sd * 3.0, 0.05);
+            let r = |p: f64| sd * (out - p) / p * 1e4;
+            let filled = (r(entry) + small * r(q)) / (1.0 + small) - MK - TK;
+            let equal = (r(entry) + r(q)) / 2.0 - MK - TK;
+            let book = move |_| BookAt {
+                sum_inv: small / q,
+                weight: small,
+                first: T0,
+                newest: T0,
+            };
+            let ctx = ExitCtx {
+                flow: None,
+                book: Some(&book),
+                join: 0,
+                own: 1.0,
+            };
+            let (_, sh) = run(&x, ie, sd, &cfg, &ctx);
+            assert!((sh.hs.net - filled).abs() < 1e-7, "{} {filled}", sh.hs.net);
+            assert_eq!(sh.hs.hand != 0, filled > 0.0, "seed {seed} sd {sd}");
+            told_apart += usize::from((filled > 0.0) != (equal > 0.0));
+        }
+    }
+    assert!(told_apart > 10, "{told_apart}");
+}
+
+#[test]
 fn a_hold_of_zero_is_rule_p_and_a_longer_one_moves_only_positions_in_plus() {
     let (mut same, mut moved) = (0, 0);
     for seed in 0..SEEDS {
@@ -396,16 +442,38 @@ fn a_hold_of_zero_is_rule_p_and_a_longer_one_moves_only_positions_in_plus() {
 
 #[test]
 fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
+    engine_handover(false);
+}
+
+#[test]
+fn under_the_fill_cap_the_engine_weighs_each_lot_by_its_filled_dollars() {
+    engine_handover(true);
+}
+
+/// The engine's handover over random scan data, the positions recounted from the fills; `capped`: the fill cap over random small prints, so lots are part-filled.
+fn engine_handover(capped: bool) {
     use super::engine::{gen_counted, Fill};
+    use super::fillcap::FillView;
     use super::macd::{bar_end, HOW_TIMER};
     let (mut read, mut with_others, mut with_later, mut held) = (0usize, 0usize, 0usize, 0usize);
-    let (mut joined, mut refills) = (0usize, 0usize);
+    let (mut joined, mut refills, mut weighed) = (0usize, 0usize, 0usize);
     for seed in 0..40u64 {
         let d = super::tests::random_scan_data(700 + seed);
         let n = d.t.len();
         let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
         let nact = super::scan::next_armed(&d.act);
-        let sc = super::tests::scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        // $ and aggressor per print: a few hundred $, so a 500 $ lot is often filled in part
+        let v: Vec<f64> = (0..n).map(|k| ((k * 37 + 11) % 97) as f64 * 3.0).collect();
+        let bm: Vec<bool> = (0..n).map(|k| (k * 29 + k / 7) % 5 < 2).collect();
+        let mut sc = super::tests::scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        if capped {
+            sc.fill = Some(FillView {
+                v: &v,
+                bm: &bm,
+                cap: 1.0,
+                lot_usd: 500.0,
+            });
+        }
         let prm = Params {
             share_min: 0.0,
             r10: &d.r10,
@@ -439,14 +507,28 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
             // the price close of the bar: the last print before its end
             let close = sc.p[sc.t.partition_point(|&t| t < at) - 1];
             let x = close - f.sd * 2.0 * sc.tick;
-            let lots = others.iter().map(|g| g.p_in).chain(std::iter::once(f.p_in));
-            let net = lots.map(|q| f.sd * (x - q) / q * 1e4).sum::<f64>()
-                / (others.len() + 1) as f64
+            let lots = || {
+                others
+                    .iter()
+                    .map(|g| (g.p_in, g.w))
+                    .chain(std::iter::once((f.p_in, f.w)))
+            };
+            let net = lots()
+                .map(|(q, w)| w * f.sd * (x - q) / q * 1e4)
+                .sum::<f64>()
+                / lots().map(|l| l.1).sum::<f64>()
                 - MK
                 - TK;
             (net, others)
         };
-        let sent = |at: i64| sc.t.partition_point(|&t| t < at + LAT);
+        // the first print of the exit order's arrival; under the fill rules, of the exit's own aggressor side
+        let sent = |at: i64, sd: f64| {
+            let mut k = sc.t.partition_point(|&t| t < at + LAT);
+            while capped && k < n && bm[k] != (sd > 0.0) {
+                k += 1;
+            }
+            k
+        };
         for (i, f) in out.iter().enumerate() {
             assert_ne!(f.how, HOW_TIMER);
             let hs = f.shape.hs;
@@ -460,12 +542,24 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
                 hs.net
             );
             read += 1;
+            // the state an equal weight a lot would give
+            let close = sc.p[sc.t.partition_point(|&t| t < hs.t) - 1] - f.sd * 2.0 * sc.tick;
+            let equal = others
+                .iter()
+                .map(|g| g.p_in)
+                .chain(std::iter::once(f.p_in))
+                .map(|q| f.sd * (close - q) / q * 1e4)
+                .sum::<f64>()
+                / (others.len() + 1) as f64
+                - MK
+                - TK;
+            weighed += usize::from((equal > 0.0) != (hs.net > 0.0));
             joined += usize::from(hs.joined);
             with_others += usize::from(!others.is_empty());
             with_later += usize::from(others.iter().any(|g| g.ie > f.ie));
             // in minus: gone there, at the first print after the order's delay
             if hs.net <= 0.0 && f.how == HOW_MACD {
-                assert_eq!(f.kx, sent(hs.t), "seed {seed} lot {i}");
+                assert_eq!(f.kx, sent(hs.t, f.sd), "seed {seed} lot {i}");
             }
             if hs.hand == 0 {
                 continue;
@@ -475,7 +569,7 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
             for g in out.iter().filter(|g| g.sd == f.sd && sc.t[g.ie] >= hs.hand) {
                 let e = bar_end(bar_of(sc.t[g.ie], 0, 250), 0, 250);
                 if e < f.t_out && e < n as i64 + sc.t[n - 1] && position(i, e).0 <= 0.0 {
-                    let by = sent(e);
+                    let by = sent(e, f.sd);
                     assert!(
                         f.kx <= by,
                         "seed {seed} lot {i}: held past a refill in minus"
@@ -488,6 +582,10 @@ fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
     assert!(
         read > 100 && with_others > 10 && with_later > 3 && held > 10 && joined > 0,
         "{read} {with_others} {with_later} {held} {joined} {refills}"
+    );
+    assert!(
+        capped == (weighed > 0),
+        "lots the equal weight would have read the other way: {weighed}"
     );
 }
 
@@ -504,6 +602,7 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=0;hl=1",
         "mx=1;mr=P;mf=6;ms=52;mg=21;pn=3",
         "mx=1;mr=P;mf=16;ms=64;mg=32;mq=f",
+        "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=0;fc=100;rn=1",
     ] {
         let a = go(tail).expect(tail);
         let name = super::run::base_name(&a);
@@ -524,7 +623,8 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;hl=1",
         "mx=1;mr=P;pn=2;zf=12;zs=104;zg=42",
         "mq=f",
-        "mx=1;mr=P;hs=1;hh=100;fc=100",
+        "mx=2;mr=P;hs=1;hh=100;fc=100",
+        "mx=1;mr=P;hs=1;hh=100;fs=1",
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }

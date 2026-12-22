@@ -34,6 +34,8 @@ struct Pos {
     t: i64,
     p: f64,
     sell: bool,
+    /// the share of a lot the entry was filled with (1 = whole; `fc`)
+    w: f64,
 }
 
 pub struct Ledger {
@@ -73,13 +75,14 @@ impl Ledger {
         self.pos.retain(|x| x.t > te);
     }
     pub fn push(&mut self, t_out: i64, price: f64, sell: bool) {
-        self.push_in(i64::MIN, t_out, price, sell);
+        self.push_in(i64::MIN, t_out, price, sell, 1.0);
     }
-    /// `push` with the fill's time.
-    pub fn push_in(&mut self, t_in: i64, t_out: i64, price: f64, sell: bool) {
+    /// `push` with the fill's time and its filled share.
+    pub fn push_in(&mut self, t_in: i64, t_out: i64, price: f64, sell: bool, w: f64) {
         if self.pos.len() < LEDGER {
             self.pos.push(Pos {
                 t_in,
+                w,
                 t: t_out,
                 p: price,
                 sell,
@@ -97,8 +100,8 @@ impl Ledger {
                 continue;
             }
             if x.t_in < at && x.t > at {
-                b.sum_inv += 1.0 / x.p;
-                b.n += 1;
+                b.sum_inv += x.w / x.p;
+                b.weight += x.w;
                 b.first = b.first.min(x.t_in);
                 b.newest = b.newest.max(x.t_in);
             }
@@ -299,6 +302,8 @@ struct StopLot {
     /// the state handover of the lot's last walk (`hs`), and the fill bar end it joined a handed position at (0 = none)
     hs: HsState,
     join: i64,
+    /// the lot's filled share
+    w: f64,
 }
 
 /// The other lots of a position as `walk_lot` reads them for the state handover (`hs`).
@@ -308,6 +313,7 @@ struct Book<'a> {
     sell: bool,
     skip: Option<(i64, u64)>,
     join: i64,
+    own: f64,
 }
 
 /// The walk of one lot with the stop disarmed before `arm_t`, and the MACD exit over it when it is on: the one place both the fill and its later re-walk read.
@@ -366,6 +372,7 @@ fn walk_lot(
         flow: sc.flow,
         book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
         join: book.map_or(0, |b| b.join),
+        own: book.map_or(1.0, |b| b.own),
     };
     match macd_exit_ctx(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd), &ctx) {
         Some((x, mut sh)) => {
@@ -1492,6 +1499,7 @@ fn gen_core(
                 sell: sdi == 1,
                 skip: None,
                 join,
+                own: w_in,
             }),
         );
         let Some(x) = walked else {
@@ -1558,7 +1566,7 @@ fn gen_core(
             parts,
         });
         cnt.acc += 1;
-        led.push_in(te, t_out, entry_p, sdi == 1);
+        led.push_in(te, t_out, entry_p, sdi == 1, w_in);
         if prm.macd.handover {
             hs_lots.push(StopLot {
                 slot: best,
@@ -1576,6 +1584,7 @@ fn gen_core(
                 arm_t,
                 hs: shape_hs,
                 join,
+                w: w_in,
             });
         }
         // TK-1125 combos, the position's window (owner: «после каждой лимитки … короткий промежуток без стопа, чтобы дышал импульс»): this fill disarms, until `te` + the window, the stop of every lot of the side still open. A lot whose
@@ -1631,6 +1640,7 @@ fn gen_core(
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
                         join: l.join,
+                        own: l.w,
                     }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
@@ -1683,6 +1693,7 @@ fn gen_core(
                     arm_t,
                     hs: shape_hs,
                     join,
+                    w: w_in,
                 });
             }
         }
@@ -1765,6 +1776,7 @@ fn gen_core(
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
                         join: l.join,
+                        own: l.w,
                     }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {

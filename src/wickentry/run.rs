@@ -530,9 +530,14 @@ fn parse_extras(s: &str) -> Result<Extras> {
         bail!("extras hh: the extra hold in ms, 0 .. 600000; -1 = none");
     }
     if m.handover {
-        // one second exit: the second set or the fixed hold; the fill cap's re-walk of a part-filled maker exit is not the handover's
-        if m.second.is_some() == (m.hold_ms >= 0) || ex.fc != 0 || ex.fs {
-            bail!("extras hs: exactly one second exit, zf / zs / zg or hh, and no fc / fs");
+        // one second exit: the second set or the fixed hold. The fill cap sizes the entries (the weights of the average); its split of a maker exit is not the handover's, so the cap goes with `mx=1` only (no maker exit there)
+        if m.second.is_some() == (m.hold_ms >= 0)
+            || ex.fs
+            || (ex.fc != 0 && m.mode != MacdMode::Only)
+        {
+            bail!(
+                "extras hs: exactly one second exit, zf / zs / zg or hh; fc only with mx=1; no fs"
+            );
         }
     } else if m.strict
         || m.own_state
