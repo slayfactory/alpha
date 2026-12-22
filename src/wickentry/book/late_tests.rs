@@ -164,8 +164,8 @@ fn the_replay_counts_the_order_the_engine_took_back() {
     // ref 110, blow to 100 at 1 000, bounce at 1 001, a new low 20 ms later (in flight), bounce again, filled 80 ms later
     let t = [0, 1000, 1001, 1021, 1022, 1102];
     let p = [110.0, 100.0, 102.0, 99.0, 101.0, 98.9];
-    let (back, bounce) = replay(&t, &p, 0, 1000, 1102, 1.0, 0.1);
-    assert_eq!((back, bounce), (1, Some(1022)));
+    let got = replay(&t, &p, 0, 1000, 1102, 1.0, 0.1);
+    assert_eq!(got, (1, Some(1022), Some(20)));
 }
 
 #[test]

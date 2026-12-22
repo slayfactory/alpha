@@ -80,7 +80,7 @@ fn first_touch(
 }
 
 /// The base's bounce entry replayed on the tape: the bounces after which a print beyond the extreme came while the order was in flight
-/// (the engine takes it back, a robot cannot), and the last bounce.
+/// (the engine takes it back, a robot cannot), the last bounce, and how soon after its bounce the first such print came.
 #[allow(clippy::too_many_arguments)]
 fn replay(
     t: &[i64],
@@ -90,12 +90,14 @@ fn replay(
     t_gone: i64,
     sd: f64,
     tick: f64,
-) -> (usize, Option<i64>) {
+) -> (usize, Option<i64>, Option<i64>) {
     let i = t.partition_point(|&x| x < t_blow);
     let Some(mut ext) = p.get(j).copied() else {
-        return (0, None);
+        return (0, None, None);
     };
     let (mut bounce, mut back): (Option<i64>, usize) = (None, 0);
+    // ms from the bounce of the first order taken back to the print that took it
+    let mut after = None;
     for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
         if k > i && tk > t_gone {
             break;
@@ -108,12 +110,13 @@ fn replay(
             }
         } else if through {
             back += usize::from(bounce.is_some());
+            after = after.or_else(|| bounce.map(|b| tk - b));
             (ext, bounce) = (pk, None);
         } else if k >= i && bounce.is_none() && sd * (pk / ext - 1.0) >= BOUNCE {
             bounce = Some(tk);
         }
     }
-    (back, bounce)
+    (back, bounce, after)
 }
 
 /// A buy (`sd` 1) crosses when the ask stands at its price or under: the mean price of `usd` $ walked through the asks, never worse than the
@@ -295,6 +298,8 @@ struct Seen {
     beyond: Option<i64>,
     /// bounces after which the engine took the order back in flight
     back: usize,
+    /// ms from the bounce to the print, the first time
+    back_after: Option<i64>,
     /// the replay ends on the logged bounce
     same_bounce: bool,
     no_tape: bool,
@@ -337,9 +342,10 @@ fn read_coin(root: &std::path::Path, coin: &str, rows: &[&Row]) -> Vec<Seen> {
                 };
                 let p = prices(&slice.pe8);
                 let sd = f64::from(o.sd);
-                let (back, bounce) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
+                let (back, bounce, after) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
                 seen.no_tape = !slice.ok;
                 seen.back = back;
+                seen.back_after = after;
                 seen.same_bounce = bounce.unwrap_or(0) == o.t_bounce;
                 if o.filled {
                     let end = o.t_bounce + longest;
@@ -392,8 +398,10 @@ impl Item {
 
 type Answers = HashMap<(String, i64), Option<Book>>;
 
-/// (n ms, the zero bound, the difference to the base, the upper end of its band) of `at`, both sides.
+/// (n ms, the zero bound, the difference to the base, the upper end of its band), longs and shorts together.
 type Read = Vec<(i64, bool, f64, f64)>;
+/// `Read` of `at` and of `beyond`.
+type Reads = [Read; 2];
 
 /// The order of a stored fill with what the tape says of it.
 fn seen_of<'a>(of: &HashMap<Key, (&'a Row, Seen)>, f: &Fill) -> Result<(&'a Row, Seen)> {
@@ -555,7 +563,7 @@ struct Set {
 }
 
 /// The rows of one set: the base, then every delay, touch rule, bound and side.
-fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Read) {
+fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Reads) {
     let base = base_of(&set.items);
     let known = |sd: i8| {
         let of: Vec<&Item> = set
@@ -566,7 +574,7 @@ fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Read) {
         float(of.iter().filter(|i| i.known).count()) / float(of.len()) * 100.0
     };
     let mut lines = Vec::new();
-    let mut read = Read::new();
+    let mut read = Reads::default();
     let head = |n: i64, touch: &str, bound: &str, side: &str| {
         let mut l = Line::new();
         put(&mut l, "set", set.name);
@@ -594,8 +602,10 @@ fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Read) {
                     l.append(&mut counts(ctx, &set.items, n, strict, sd, books));
                     num(&mut l, "known_exit_pct", known(sd));
                     lines.push(l);
-                    if sd == 0 && !strict {
-                        read.push((n, zero, diff, hi));
+                    if sd == 0 {
+                        let [at, beyond] = &mut read;
+                        let of = if strict { beyond } else { at };
+                        of.push((n, zero, diff, hi));
                     }
                 }
             }
@@ -814,7 +824,9 @@ pub fn run(args: &LateArgs) -> Result<()> {
     for set in &sets {
         let (l, read) = set_lines(&ctx, set, &books);
         lines.extend(l);
-        said.push_str(&format!("{}: {}\n", set.name, sentence(&read)));
+        for (touch, read) in ["at", "beyond"].iter().zip(&read) {
+            said.push_str(&format!("{} {touch}: {}\n", set.name, sentence(read)));
+        }
     }
 
     // the orders the engine took back in flight, a grid; no stored trade, no $
@@ -848,6 +860,16 @@ pub fn run(args: &LateArgs) -> Result<()> {
                 &mut l,
                 "taken_back_never_filled",
                 ctx.per_grid(of.iter().filter(|(r, s)| s.back > 0 && !r.filled).count()),
+            );
+            let after = of
+                .iter()
+                .filter_map(|(_, s)| s.back_after)
+                .map(f64_from_i64)
+                .collect();
+            num(
+                &mut l,
+                "taken_back_after_med_ms",
+                quantile(&sorted(after), 500),
             );
             put(
                 &mut l,
