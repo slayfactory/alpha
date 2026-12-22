@@ -177,6 +177,9 @@ pub enum BookCmd {
         /// `--no-cap-tape` is the walk without it
         #[arg(long)]
         no_cap_tape: bool,
+        /// the price itself capped at the last print of our own side newer than the book (without one, the last print)
+        #[arg(long)]
+        cap_own: bool,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
@@ -576,6 +579,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             exit_add_ms,
             max_age_ms,
             no_cap_tape,
+            cap_own,
             tape,
             entry,
             risk,
@@ -626,6 +630,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stops,
             exit_deeper,
             cap_tape: (!no_cap_tape).then_some(tape),
+            cap_own,
         }),
         BookCmd::Read {
             walk,
