@@ -1,6 +1,6 @@
 # TK-1125: dip or avalanche at the −1 % touch — reading of PS-1474
 
-Written 22.12.2026. Protocol `touch-prereg.md` (PS-1474, amended by PS-1475). Srv `/data/tk1125/touch/` (`touch.tsv` md5 d3aac757…, `read/`), code `book touch` on `t3/tk1125-touch` @ 3fe30efbc, definitions and gates in `../touch-count.md`. Days 1 Oct – 18 Dec 2026, seen; LYNUSDT out; real book; $ are **a grid** (four grids / 4), D is $ a touch, a touch is one lot. The code is not reviewed yet. Critic: `docs/research/reviews/tk1125-critic-2026-12-22-touch-reading.md`, FIX, the numbers recount, its 8 edits are in.
+Written 22.12.2026. Protocol `touch-prereg.md` (PS-1474, amended by PS-1475). Srv `/data/tk1125/touch/` (`touch.tsv` md5 d3aac757…, `read/`), code `book touch` on `t3/tk1125-touch` @ 3fe30efbc, definitions and gates in `../touch-count.md`. Days 1 Oct – 18 Dec 2026, seen; LYNUSDT out; real book; $ are **a grid** (four grids / 4), D is $ a touch, a touch is one lot. Verifier: `docs/research/reviews/tk1125-verifier-2026-12-22-touch.md`: every touch, mark and table counted again, 0 off (F11 on 30). Critic: `docs/research/reviews/tk1125-critic-2026-12-22-touch-reading.md`, FIX, the numbers recount, its 8 edits are in.
 
 Owner: «нет тут надо конкретно разобраться как убрать лавины».
 
@@ -58,6 +58,6 @@ $ of the whole set, a grid, by what is done at −1 %:
 - **The size of the blow does not choose the avalanches at the entry.** Set B, share of the lots that go to −3 % by the move when the order stands: long 29 / 28 / 40 % and short 31 / 27 / 27 % for 4 – 5 / 5 – 7 / 7 % and more. Larger blows pay more because the lots that gain bring more: the map of the blow chooses the prize, not the avalanche.
 
 ## 5. What follows
-1. **The stop that sells 0.25 s after the touch instead of 0.1 s** (`stop-look-prereg.md`): the trigger stays, the loss does not grow.
+1. **The stop that sells 0.25 s after the touch instead of 0.1 s** (`blow-elsewhere-prereg.md` § 4b): the trigger stays, the loss does not grow.
 2. **The wall at the moment the order is sent** (F5: depth behind over the flow of the blow), then F8 with F15 (the blow in the coin's own ranges), F14 (drying after the bounce), F7 as a cost, F12 with the day's volume. Two results each: the share that goes to −3 % and the $. If F5 keeps its 15 – 25 points there, a thin wall gets a smaller lot.
 3. Not taken to the order: F1, F2 (start at the fill), F3 (the speed of the blow, in the map), F4 (in F5), F9, F11, F13, F16.
