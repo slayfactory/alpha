@@ -343,6 +343,29 @@ fn every_dollar_column_has_its_percent_of_the_deposit_beside() {
 }
 
 #[test]
+fn a_trade_is_sized_by_the_deposit_booked_at_its_fill() {
+    // 10 October, 10 November, 10 December 2026, GMT
+    let day = |d: i64| d * DAY_MS;
+    let (oct, nov, dec) = (day(20_736), day(20_767), day(20_797));
+    let trades = [
+        (oct, oct + 10, 50.0),
+        // filled while the first is open: sized by 500
+        (oct + 5, nov, 100.0),
+        // filled after the first was booked (550), before the second: 1.1 times, booked in December
+        (oct + 15, dec, -100.0),
+    ];
+    let got = reinvest(&trades, &[202_610, 202_611, 202_612]);
+    assert!((got.end - 540.0).abs() < 1e-9, "{got:?}");
+    for (at, want) in got.at_month.iter().zip([550.0, 650.0, 540.0]) {
+        assert!((at - want).abs() < 1e-9, "{got:?}");
+    }
+    assert!(
+        (got.drawdown_pct - 110.0 / 650.0 * 100.0).abs() < 1e-9,
+        "{got:?}"
+    );
+}
+
+#[test]
 fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let dir = tempfile::tempdir().unwrap();
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);

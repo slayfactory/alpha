@@ -1116,6 +1116,10 @@ pub fn run(args: &Args) -> Result<()> {
             }),
             run_end: last.hi - 1,
             market_day,
+            months: keys
+                .iter()
+                .filter_map(|k| k.replace('-', "").parse().ok())
+                .collect(),
             booked: !args.walk.is_empty(),
         };
         let printed = lists.printed(&args.ticks, last.hi, args.threads);

@@ -32,6 +32,7 @@ impl Flags {
             "added A" => self.a && !self.old,
             "added B" => self.b && !self.old,
             "added" => (self.a || self.b) && !self.old,
+            "old and added" => self.old || self.a || self.b,
             "C" => !self.a && !self.b && !self.old,
             _ => false,
         }
@@ -176,6 +177,8 @@ pub(super) struct Lists<'a, 'b> {
     /// the run's last day
     pub run_end: i64,
     pub market_day: i64,
+    /// the run's months, `yyyymm`
+    pub months: Vec<u32>,
     /// a walk was given: the real price is read
     pub booked: bool,
 }
@@ -269,6 +272,50 @@ fn percent(lines: &mut [Line]) {
         }
         *l = out;
     }
+}
+
+/// A 500 $ deposit that reinvests: at its fill a trade is sized by the deposit then, over 500, and its result is booked at its exit.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Reinvested {
+    pub end: f64,
+    /// the deposit at the end of each asked month
+    pub at_month: Vec<f64>,
+    /// the deepest fall from a top of the booked deposit, %
+    pub drawdown_pct: f64,
+}
+
+/// `trades` = (fill time, exit time, $ on a 500 $ deposit); `months` = the months asked, `yyyymm` of GMT+4, ascending.
+pub(super) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested {
+    let mut order = trades.to_vec();
+    order.sort_by_key(|x| (x.0, x.1));
+    let mut out = Reinvested {
+        end: DEPOSIT_USD,
+        at_month: vec![DEPOSIT_USD; months.len()],
+        drawdown_pct: 0.0,
+    };
+    let mut top = DEPOSIT_USD;
+    // (exit time, the scaled $) not yet booked
+    let mut open: Vec<(i64, f64)> = Vec::new();
+    let mut book = |open: &mut Vec<(i64, f64)>, to: i64, out: &mut Reinvested| {
+        open.sort_by_key(|x| x.0);
+        let done = open.partition_point(|x| x.0 <= to);
+        for (t_out, usd) in open.drain(..done) {
+            out.end += usd;
+            top = top.max(out.end);
+            out.drawdown_pct = out.drawdown_pct.max((top - out.end) / top * 100.0);
+            for (at, &month) in out.at_month.iter_mut().zip(months) {
+                if month >= month_of(t_out) {
+                    *at = out.end;
+                }
+            }
+        }
+    };
+    for (t_in, t_out, usd) in order {
+        book(&mut open, t_in, &mut out);
+        open.push((t_out, usd * out.end / DEPOSIT_USD));
+    }
+    book(&mut open, i64::MAX, &mut out);
+    out
 }
 
 /// The two readings of the 5 % rule.
@@ -681,6 +728,86 @@ impl Lists<'_, '_> {
             .collect()
     }
 
+    /// The owner's «с реинвестом скока и за каждый месяц»: every list's account of the lots that fit the deposit at their fill, at the
+    /// real price; each grid and the four grids / 4.
+    fn reinvested(&self, prints: &Prints) -> Vec<Line> {
+        let mut out = Vec::new();
+        if !self.booked {
+            return out;
+        }
+        let phases: BTreeSet<&str> = self
+            .items
+            .iter()
+            .map(|i| i.fill.trade.phase.as_str())
+            .collect();
+        for s in self.spots() {
+            for list in ["old", "added", "old and added"] {
+                let of = self.lots(s.id, list, "bounce");
+                let held = account(&of, true, None);
+                for fills in ["all", "by the fill rule"] {
+                    for (side, sd) in SIDES {
+                        let trades: Vec<&Held<'_, '_>> = held
+                            .iter()
+                            .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                            .filter(|h| sd == 0 || h.fill.trade.sd == sd)
+                            .filter(|h| fills == "all" || fill_of(prints, h.item) == FillBy::Filled)
+                            .collect();
+                        let mut grids = Vec::new();
+                        for &phase in &phases {
+                            let grid: Vec<(i64, i64, f64)> = trades
+                                .iter()
+                                .filter(|h| h.fill.trade.phase == phase)
+                                .map(|h| {
+                                    let t = &h.fill.trade;
+                                    (t.t_in, t.t_out, t.usd(Price::Model))
+                                })
+                                .collect();
+                            let fixed: f64 = grid.iter().map(|x| x.2).sum();
+                            grids.push((phase, grid.len(), fixed, reinvest(&grid, &self.months)));
+                        }
+                        let n = float(grids.len());
+                        let mean = |f: &dyn Fn(&(&str, usize, f64, Reinvested)) -> f64| {
+                            grids.iter().map(f).sum::<f64>() / n
+                        };
+                        let all = Reinvested {
+                            end: mean(&|g| g.3.end),
+                            at_month: (0..self.months.len())
+                                .map(|k| {
+                                    mean(&|g| g.3.at_month.get(k).copied().unwrap_or(f64::NAN))
+                                })
+                                .collect(),
+                            drawdown_pct: mean(&|g| g.3.drawdown_pct),
+                        };
+                        let mut rows: Vec<(&str, f64, f64, &Reinvested)> =
+                            grids.iter().map(|g| (g.0, float(g.1), g.2, &g.3)).collect();
+                        rows.push(("4 grids / 4", mean(&|g| float(g.1)), mean(&|g| g.2), &all));
+                        for (grid, count, fixed, r) in rows {
+                            let mut l = cell_line(&s.name, list);
+                            put(&mut l, "fills", fills);
+                            put(&mut l, "side", side);
+                            put(&mut l, "grid", grid);
+                            num(&mut l, "trades", count);
+                            num(&mut l, "fixed_usd", fixed);
+                            num(&mut l, "end_usd", r.end);
+                            let mut start = DEPOSIT_USD;
+                            for (&month, &at) in self.months.iter().zip(&r.at_month) {
+                                num(
+                                    &mut l,
+                                    format!("{}_pct", month_name(month)),
+                                    (at / start - 1.0) * 100.0,
+                                );
+                                start = at;
+                            }
+                            num(&mut l, "drawdown_pct", r.drawdown_pct);
+                            out.push(l);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// § 4: every list at the model and the real price, all fills and those that pass the queue, and the cuts the protocol names.
     fn answers(&self, accounts: &ListAccounts, prints: &Prints) -> Vec<Line> {
         let ctx = &self.tables.reader.ctx;
@@ -840,6 +967,7 @@ impl Lists<'_, '_> {
             ("lists-splits.tsv", splits),
             ("lists-months.tsv", months),
             ("lists-account.tsv", self.standing(&accounts)),
+            ("lists-reinvest.tsv", self.reinvested(prints)),
         ];
         for (_, lines) in &mut out {
             percent(lines);
