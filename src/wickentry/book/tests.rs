@@ -674,3 +674,27 @@ fn the_size_from_the_risk_is_capped_and_scales_the_model() {
     taker::size_from_risk(&mut lots, 50.0, 2.0, taker::Entry::Maker);
     assert!(lots.first().is_some_and(|l| l.notional() == 500.0));
 }
+
+#[test]
+fn a_twin_keeps_the_rungs_filled_in_one_millisecond_apart() {
+    let mut rows = [
+        read_row("A", "1", "0", 1, 1000, 100.0, 4000, -3.0),
+        read_row("A", "1", "1", 1, 1000, 99.0, 4000, -9.0),
+    ];
+    for r in &mut rows {
+        r.how = 4;
+    }
+    let exits = read::twin_exits(&rows);
+    assert_eq!(exits.len(), 2);
+    assert_eq!(exits.get(&(1, "0", "A", 1, 1000, "0")), Some(&(-3.0, true)));
+    assert_eq!(exits.get(&(1, "0", "A", 1, 1000, "1")), Some(&(-9.0, true)));
+    // +2 $ against -1 $ and -3 $
+    let rows = [
+        read_row("A", "1", "0", 1, 1, 1.0, 10, 2.0),
+        read_row("B", "1", "0", 1, 2, 1.0, 20, -1.0),
+        read_row("C", "1", "0", 1, 3, 1.0, 30, -3.0),
+    ];
+    let (t, _) = read::trades(&rows);
+    let refs: Vec<&read::Trade> = t.iter().collect();
+    assert_eq!(read::ratio_usd(&refs), 1.0);
+}

@@ -454,6 +454,16 @@ pub fn wins(trades: &[&Trade]) -> [f64; 4] {
     ]
 }
 
+/// Mean win $ / mean loss $ of the trades.
+pub fn ratio_usd(trades: &[&Trade]) -> f64 {
+    let win: Vec<f64> = trades.iter().map(|t| t.real).filter(|&v| v > 0.0).collect();
+    let loss: Vec<f64> = trades.iter().map(|t| t.real).filter(|&v| v < 0.0).collect();
+    mean(&win) / -mean(&loss)
+}
+
+/// The half-width of the widened band, in standard errors (sup-t over the scan's cells).
+const WIDE_SE: f64 = 2.93;
+
 fn ascending(v: impl Iterator<Item = f64>) -> Vec<f64> {
     let mut v: Vec<f64> = v.filter(|v| v.is_finite()).collect();
     v.sort_by(f64::total_cmp);
@@ -541,8 +551,8 @@ impl Tables {
     fn new() -> Self {
         let head = |s: &str| format!("grids\tset\tcell\tname\tside\t{s}\n");
         Self {
-            levels: head("trades\tusd\tlo\thi\tse28\tbase\tdiff_usd\tdiff_lo\tdiff_hi\tdiff_se28\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tlots\tunknown_lots\tno_best3coins_usd\tno_best10_usd\tdd_usd_mean\tdd_usd_worst\tnew_high_wait_days\tpos6plus\tpos6plus_usd"),
-            months: head("month\ttrades\tusd\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio"),
+            levels: head("trades\tusd\tlo\thi\tse28\tbase\tdiff_usd\tdiff_lo\tdiff_hi\tdiff_se28\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tlots\tunknown_lots\tno_best3coins_usd\tno_best10_usd\tdd_usd_mean\tdd_usd_worst\tnew_high_wait_days\tpos6plus\tpos6plus_usd\twin_loss_ratio_usd\twide_lo\twide_hi\tdiff_wide_lo\tdiff_wide_hi"),
+            months: head("month\ttrades\tusd\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\twin_loss_ratio_usd"),
             tails: head("mae_p50\tmae_p25\tmae_p10\tmae_p5\tmae_p1\tmae_deepest\tmfe_p50\tmfe_p75\tmfe_p90\tmfe_p95\tmfe_p99\tworst1pct_usd"),
             beyond: head("line_pct\ttrades\tusd\tended_plus\tplus_usd\tback_above_in_minus\tback_usd"),
             wayback: head("twin\ttrades_beyond_5pct\tnot_in_twin\tusd\ttwin_usd\tway_back_usd\tshare_of_cell_pct\tshare_of_diff_pct\tbeyond_but_twin_not_stopped"),
@@ -566,8 +576,26 @@ impl Tables {
     }
 }
 
-/// (cell, grid, coin, side, first fill) -> ($ of the lot walked alone, it left by the stop).
-type Exits<'a> = HashMap<(u32, &'a str, &'a str, i8, i64), (f64, bool)>;
+/// (cell, grid, coin, side, first fill, rung) -> ($ of the lot walked alone, it left by the stop). Several rungs fill in one millisecond:
+/// the rung tells them apart.
+pub type Exits<'a> = HashMap<(u32, &'a str, &'a str, i8, i64, &'a str), (f64, bool)>;
+
+/// The exit of every lot, walked alone: what a twin cell did with the same lot.
+pub fn twin_exits(rows: &[Row]) -> Exits<'_> {
+    rows.iter()
+        .map(|r| {
+            let key = (
+                r.cell,
+                r.phase.as_str(),
+                r.coin.as_str(),
+                r.sd,
+                r.t_in,
+                r.rung.as_str(),
+            );
+            (key, (r.solo, r.how == 4))
+        })
+        .collect()
+}
 
 /// What a set of trades is read against.
 struct Ctx<'a> {
@@ -588,16 +616,16 @@ impl Ctx<'_> {
         let g = self.grids;
         let blocks = per_block(t, self.list, self.block, g);
         let (lo, hi, se) = boot(&blocks, self.draws, self.seed);
-        let diff = base.map_or_else(
-            || "-\t\t\t\t".to_string(),
+        let (diff, diff_wide) = base.map_or_else(
+            || ("-\t\t\t\t".to_string(), "\t".to_string()),
             |(name, b)| {
                 let theirs = per_block(b, self.list, self.block, g);
                 let d: Vec<f64> = blocks.iter().zip(&theirs).map(|(a, b)| a - b).collect();
                 let (lo, hi, se) = boot(&d, self.draws, self.seed);
-                format!(
-                    "{name}\t{}\t{lo}\t{hi}\t{}",
-                    d.iter().sum::<f64>(),
-                    2.8 * se
+                let sum = d.iter().sum::<f64>();
+                (
+                    format!("{name}\t{sum}\t{lo}\t{hi}\t{}", 2.8 * se),
+                    format!("{}\t{}", sum - WIDE_SE * se, sum + WIDE_SE * se),
                 )
             },
         );
@@ -613,7 +641,7 @@ impl Ctx<'_> {
         let days = falls.iter().map(|f| f.1).max().unwrap_or(0) / 3_600_000;
         let _ = writeln!(
             out,
-            "{id}\t{}\t{}\t{lo}\t{hi}\t{}\t{diff}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{id}\t{}\t{}\t{lo}\t{hi}\t{}\t{diff}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff_wide}",
             float(t.len()) / g,
             self.usd(t),
             2.8 * se,
@@ -627,6 +655,9 @@ impl Ctx<'_> {
             float(usize::try_from(days).unwrap_or(0)) / 24.0,
             float(six.len()) / g,
             six.iter().map(|t| t.real).sum::<f64>() / g,
+            ratio_usd(t),
+            self.usd(t) - WIDE_SE * se,
+            self.usd(t) + WIDE_SE * se,
         );
     }
 
@@ -639,10 +670,11 @@ impl Ctx<'_> {
             let [win, mean_win, mean_loss, ratio] = wins(&v);
             let _ = writeln!(
                 out,
-                "{id}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}",
+                "{id}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}",
                 float(v.len()) / self.grids,
                 self.usd(&v),
                 v.iter().map(|t| t.model).sum::<f64>() / self.grids,
+                ratio_usd(&v),
             );
         }
     }
@@ -734,7 +766,15 @@ impl Ctx<'_> {
         let (mut n, mut missing, mut mine, mut theirs) = (0_usize, 0_usize, 0.0, 0.0);
         let mut not_stopped = 0_usize;
         for t in t.iter().filter(|t| t.mae_pct <= -5.0) {
-            match exits.get(&(twin, t.phase.as_str(), t.coin.as_str(), t.sd, t.t_in)) {
+            let key = (
+                twin,
+                t.phase.as_str(),
+                t.coin.as_str(),
+                t.sd,
+                t.t_in,
+                t.rung.as_str(),
+            );
+            match exits.get(&key) {
                 Some(&(usd, stopped)) => {
                     n += 1;
                     not_stopped += usize::from(!stopped);
@@ -822,14 +862,7 @@ fn tables(
             bail!("cell {c} of the cells file is not in the table");
         }
     }
-    // the exit of every lot of a twin, walked alone
-    let exits: Exits<'_> = rows
-        .iter()
-        .map(|r| {
-            let key = (r.cell, r.phase.as_str(), r.coin.as_str(), r.sd, r.t_in);
-            (key, (r.solo, r.how == 4))
-        })
-        .collect();
+    let exits = twin_exits(rows);
     let list = block_list(&positions, args.block);
     let mut out = Tables::new();
     for (grid_name, grids) in grid_sets(&phases) {
