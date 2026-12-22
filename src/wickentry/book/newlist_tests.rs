@@ -84,6 +84,43 @@ fn a_list_is_the_flags_it_names() {
     assert_eq!(on(f(true, false, false)), ["old"]);
 }
 
+/// The `.tk` day of a coin with one print at `t`, price x 1e8 `px`, a thousand coins.
+fn one_print(root: &Path, sym: &str, t: i64, px: i64) {
+    let day = t.div_euclid(DAY_MS);
+    let off = u32::try_from(t - day * DAY_MS).unwrap();
+    let raw = crate::breakout::store::encode(&[crate::breakout::tick::Tick::new(px, off, false)])
+        .unwrap();
+    let a = zstd::bulk::compress(&raw, 3).unwrap();
+    let q = zstd::bulk::compress(&[1_u8], 3).unwrap();
+    let mut file = vec![0_u8; 96];
+    let size = |v: &[u8]| u32::try_from(v.len()).unwrap().to_le_bytes();
+    for (at, x) in [
+        (0, b"TK42".to_vec()),
+        (
+            4,
+            crate::breakout::store::STORE_VERSION.to_le_bytes().to_vec(),
+        ),
+        (28, 1_u32.to_le_bytes().to_vec()),
+        (64, size(&raw).to_vec()),
+        (68, size(&a).to_vec()),
+        (76, 3_u32.to_le_bytes().to_vec()),
+        // the quantity step: with the 3 decimals at byte 76, a thousand coins
+        (80, 1_000_000_u64.to_le_bytes().to_vec()),
+        (88, 1_u32.to_le_bytes().to_vec()),
+        (92, size(&q).to_vec()),
+    ] {
+        for (slot, byte) in file.iter_mut().skip(at).zip(x) {
+            *slot = byte;
+        }
+    }
+    file.extend(a);
+    file.extend(q);
+    let coin = root.join(sym);
+    std::fs::create_dir_all(&coin).unwrap();
+    let date = crate::breakout::xgrid::xcols::date_of_day(day);
+    std::fs::write(coin.join(format!("{sym}-{date}.tk")), file).unwrap();
+}
+
 #[test]
 fn the_lists_their_counts_and_the_fills_for_the_walk() {
     let dir = tempfile::tempdir().unwrap();
@@ -270,6 +307,8 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         walk += &format!("{cell}\t0\t2026-10\t{coin}\t{pos}\t1\twalked\t100\n");
     }
     std::fs::write(at("walk.tsv"), walk).unwrap();
+    // one print under AAA's buy at 2.0, 10 ms after its order arrives (`t_order_ms`), far above the lot: the only print of the tape
+    one_print(&at("ticks"), "AAA", t0 + 60_000 - 140, 199_000_000);
     args.walk = vec![at("walk.tsv")];
     run(&args).unwrap();
     let reinvested = table(&out, "lists-reinvest.tsv");
@@ -298,6 +337,13 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
             "{grid}"
         );
     }
+    // that print is the old list's one lot filled: counted from the arrival, not 50 ms after it
+    let filled = table(&out, "lists-fill.tsv");
+    let old = filled
+        .iter()
+        .find(|r| r["cell"] == "q-be4-w1000" && r["list"] == "old")
+        .unwrap();
+    assert_eq!(old["filled_pct"], "100.0000", "{old:?}");
     assert!(table(&out, "lists-displaced.tsv")
         .iter()
         .any(|r| r["cell"] == "q-be4-w1000" && r["list"] == "added"));
