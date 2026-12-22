@@ -66,3 +66,8 @@ The page does not say that there is no deposit in it, and the answer above it ha
 The bands of 5 (old and added step rows) are in `new-list-res-splits.tsv`; those of 7 are mine, from the stored orders of PS-1477 (`ago` at the blow, group I = the old list).
 
 RETURN t3/tk1125-new-list-read 06020704549554d264415b14c993457ef778a9f4
+
+**Re-check @ 5c5d582b68c8656147b32cce6c1a12f40a8ac2f0: LAND.** The seven replacements are in word for word (lines 4, 16, 19, 20, 30, 35, 53, 54) and no other line of the reading changed. The merge c544415f7 is 6ab2ead04 as it is, with no edit of its own.
+Against master 71a823985, where new-list is landed, the branch adds three documents and nothing else, it merges clean, GC and Quality are green. Scope vs owner words: «не забывай проверять себя в спеке на хуйню» - the seven corrections stand. Speed first: text and CI only, no run.
+
+LAND t3/tk1125-new-list-read 5c5d582b68c8656147b32cce6c1a12f40a8ac2f0
