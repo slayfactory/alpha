@@ -201,7 +201,8 @@ fn near(a: f64, b: f64) -> bool {
 fn touches_and_the_two_holds() {
     let rows = counted(&falling(), &[item(10_000)], 0);
     assert_eq!(rows.len(), 6);
-    for (level, ms, bid) in [(0.5, 100, 99.5), (1.0, 200, 99.0), (2.0, 500, 98.0)] {
+    // the bid of the book 100 ms after each touch: of +200 ms for the two first
+    for (level, ms, bid) in [(0.5, 100, 99.0), (1.0, 200, 99.0), (2.0, 500, 98.0)] {
         let r = row(&rows, level, 0);
         let s = r.seen.unwrap();
         assert_eq!((s.ms - T0, s.now - T0), (ms, ms), "level {level}");

@@ -633,7 +633,7 @@ fn write_rule(
 fn best_of(p: &[Played<'_>], grids: f64) -> BTreeSet<usize> {
     let mut touched: Vec<&Played<'_>> = p.iter().filter(|x| x.row.touched).collect();
     touched.sort_by(|a, b| b.usd.total_cmp(&a.usd));
-    let n = BEST * (grids as usize);
+    let n = BEST * crate::wickwalk::num::usize_from_f64(grids);
     touched
         .iter()
         .take(n)
