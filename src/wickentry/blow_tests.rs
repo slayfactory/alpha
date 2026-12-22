@@ -2,7 +2,7 @@
 
 use super::blow::{
     blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, With, BLOW_RUNG,
-    BLOW_RUNG2,
+    BLOW_RUNG2, BLOW_RUNG_NEXT,
 };
 use super::engine::{
     crossed_entry_fee, gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params,
@@ -852,6 +852,10 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
         taker: true,
         rejected: 0,
         old_ext: false,
+        i_blow: 0,
+        i_ref: 0,
+        blow_move: f64::NAN,
+        way_move: f64::NAN,
     };
     let mut other = f;
     other.ie += 1;
@@ -1364,4 +1368,263 @@ fn bi_the_prints_of_the_arrival_ms_stand_after_the_order_and_may_fill_it() {
     // whether it crosses is said by the print before that ms
     let (_, log) = waits(0, true, &[(2_199, 93.5), (2_200, 94.5), (2_300, 93.4)]);
     assert_eq!(log[0].rejected, 1);
+}
+
+/// `wx` over a fall from 100 to 94.0 at 2 000: `back` at 2 100 sends the order at 94.0 (in the book at 2 200), 93.9 at 2 500 would fill it, then `rest`.
+fn next_tape(back: f64, rest: &[(i64, f64)]) -> Vec<(i64, f64)> {
+    let mut prints = vec![
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, back),
+        (2_300, 94.6),
+        (2_500, 93.9),
+    ];
+    prints.extend_from_slice(rest);
+    prints
+}
+
+fn wx_cfg(wx: u8) -> BlowCfg {
+    BlowCfg {
+        bounce: 0.01,
+        flight_ms: 100,
+        bx: 2,
+        wx,
+        ..cfg()
+    }
+}
+
+/// The second extreme at 93.0, 1 % back from it at 2 800 (sent, in the book at 2 900), through it at 3 000.
+const SECOND: [(i64, f64); 4] = [(2_600, 93.0), (2_700, 93.4), (2_800, 94.0), (3_000, 92.9)];
+
+#[test]
+fn wx_1_fills_at_the_first_extreme_and_2_lets_it_go_and_fills_at_the_next_in_falls_and_rises() {
+    let fall = next_tape(95.0, &SECOND);
+    for (prints, side, first, second) in [
+        (fall.clone(), 0, 94.0, 93.0),
+        (mirror(&fall), 1, 106.0, 107.0),
+    ] {
+        let (fills, log) = both(&prints, &wx_cfg(1), usize::MAX);
+        assert_eq!((fills[side].len(), log.len()), (1, 1));
+        assert!((fills[side][0].price - first).abs() < 1e-9);
+        let (fills, log) = both(&prints, &wx_cfg(2), usize::MAX);
+        assert_eq!(fills[side].len(), 1, "{log:?}");
+        assert!((fills[side][0].price - second).abs() < 1e-9, "{log:?}");
+        assert_eq!(
+            (
+                log[0].why,
+                log[0].t_gone,
+                log[1].why,
+                log[1].t_bounce,
+                log[1].t_order
+            ),
+            (Gone::Passed, 2_500, Gone::Filled, 2_800, 2_900)
+        );
+        assert!((log[0].price - first).abs() < 1e-9);
+        // the blow (6 %) is larger than the way from the low (95.0, mirrored 105.0) to E'
+        let low: f64 = if side == 0 { 95.0 } else { 105.0 };
+        assert!((log[1].blow_move - 0.06).abs() < 1e-3, "{:?}", log[1]);
+        assert!((log[1].way_move - (second - low).abs() / low).abs() < 1e-9);
+        assert!(log[0].blow_move.is_nan());
+    }
+}
+
+#[test]
+fn wx_2_takes_the_stop_from_the_way_from_the_low_when_that_is_larger() {
+    // back to 99.0 before the new extreme: 99 -> 93 is more than the blow 100 -> 94
+    let (_, log) = both(&next_tape(99.0, &SECOND), &wx_cfg(2), usize::MAX);
+    assert!(
+        (log[1].way_move - 6.0 / 99.0).abs() < 1e-9 && log[1].way_move > log[1].blow_move,
+        "{:?}",
+        log[1]
+    );
+}
+
+#[test]
+fn wx_2_an_order_taken_away_before_its_first_fill_gives_nothing() {
+    let c = BlowCfg {
+        wave: Some((2, 3, 2)),
+        ..wx_cfg(2)
+    };
+    // the wave of 94.0 closes before the print that would have filled the order
+    let (fills, log) = both_under(&next_tape(95.0, &SECOND), &c, usize::MAX, 2_300);
+    assert!(fills[0].is_empty());
+    assert_eq!((log.len(), log[0].why), (1, Gone::Wave), "{log:?}");
+}
+
+#[test]
+fn wx_a_new_counted_blow_takes_the_waiting_second_order_away() {
+    // 89.0 at 3 100 is 6 % below the print 1 s before: a second blow once the quiet time of 1 s is over; the bounce from 89.0 comes after it
+    let tape = next_tape(
+        95.0,
+        &[
+            (2_600, 93.0),
+            (2_700, 93.4),
+            (3_100, 89.0),
+            (3_300, 90.0),
+            (3_500, 88.9),
+        ],
+    );
+    let quiet = |quiet_ms| BlowCfg {
+        quiet_ms,
+        ..wx_cfg(2)
+    };
+    let (fills, log) = both(&tape, &quiet(60_000), usize::MAX);
+    assert!((fills[0][0].price - 89.0).abs() < 1e-9, "{log:?}");
+    let (fills, log) = both(&tape, &quiet(1_000), usize::MAX);
+    assert!(fills[0].is_empty(), "{log:?}");
+    assert_eq!(
+        (log[1].why, log[1].t_gone),
+        (Gone::NotSent, 3_200),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn wx_2_with_no_further_extreme_fills_nothing() {
+    // the order goes to the new extreme 93.9 at its bounce and no print goes through it
+    let (fills, log) = both(
+        &next_tape(95.0, &[(2_600, 96.0), (3_000, 97.0)]),
+        &wx_cfg(2),
+        usize::MAX,
+    );
+    assert!(fills[0].is_empty());
+    assert_eq!((log[0].why, log[1].t_bounce), (Gone::Passed, 2_600));
+    assert!((log[1].price - 93.9).abs() < 1e-9 && log[1].why != Gone::Filled);
+    // no bounce after the let-go print: nothing is sent
+    let (_, log) = both(&next_tape(95.0, &[(2_600, 93.8)]), &wx_cfg(2), usize::MAX);
+    assert_eq!(log[1].why, Gone::NotSent);
+}
+
+/// The lots of the blow entry `c` over `prints` with a 5 % stop from the average, and its orders.
+fn wx_lots(prints: &[(i64, f64)], c: &BlowCfg) -> (Scene, Vec<Fill>, Vec<BlowOrder>) {
+    let s = Scene::new(prints);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            stop: avg_stop(0),
+            ..MacdCfg::OFF
+        },
+    };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    gen_blow(
+        &sc,
+        0,
+        d.t.len(),
+        &prm,
+        c,
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    let log = led.blow_orders().to_vec();
+    (s, out, log)
+}
+
+#[test]
+fn wx_12_sends_the_next_order_after_the_stop_of_the_first_lot_and_both_are_lots() {
+    // the lot of 94.0 stops at 88.5 (stop 89.3); E' = 88.0, 1.4 % back at 3 300, filled through at 3 500
+    let fall = next_tape(
+        95.0,
+        &[
+            (3_000, 88.5),
+            (3_100, 88.0),
+            (3_300, 89.2),
+            (3_500, 87.9),
+            (4_500, 101.5),
+            (4_600, 101.6),
+        ],
+    );
+    for (prints, sd, e1, e2) in [
+        (fall.clone(), 1.0, 94.0, 88.0),
+        (mirror(&fall), -1.0, 106.0, 112.0),
+    ] {
+        let (s, out, log) = wx_lots(&prints, &wx_cfg(12));
+        assert_eq!(out.len(), 2, "{out:?} {log:?}");
+        assert_eq!(
+            (out[0].rung, out[0].t_in, out[0].how, out[0].sd),
+            (BLOW_RUNG, s.at(2_500), HOW_STOP, sd)
+        );
+        assert_eq!(
+            (out[1].rung, out[1].t_in),
+            (BLOW_RUNG_NEXT, s.at(3_500)),
+            "{log:?}"
+        );
+        assert!((out[0].p_in - e1).abs() < 1e-9 && (out[1].p_in - e2).abs() < 1e-9);
+        assert!(out[1].t_in > out[0].t_out, "never two at once");
+        // the cell without wx takes the first lot only
+        assert_eq!(wx_lots(&prints, &wx_cfg(1)).1.len(), 1);
+    }
+}
+
+#[test]
+fn wx_12_gives_no_next_order_while_the_first_lot_is_open_or_after_it_closed_in_plus() {
+    // E' comes while the first lot is held; it leaves at the take
+    let fall = next_tape(
+        95.0,
+        &[
+            (2_600, 93.0),
+            (2_800, 94.2),
+            (3_000, 92.9),
+            (5_000, 101.5),
+            (5_100, 101.6),
+        ],
+    );
+    let (_, out, log) = wx_lots(&fall, &wx_cfg(12));
+    assert_eq!((out.len(), log.len()), (1, 1), "{out:?} {log:?}");
+    assert!(out[0].net > 0.0);
+}
+
+#[test]
+fn wx_12_sends_only_after_the_stops_exit_to_the_furthest_print_since_the_first_fill() {
+    // bounces of the open lot send nothing; the stop at 89.3 goes at 89.0, E' = 89.0, 1.1 % back from it at 3 400
+    let fall = next_tape(
+        95.0,
+        &[
+            (2_600, 92.0),
+            (2_800, 93.5),
+            (3_100, 89.0),
+            (3_200, 89.1),
+            (3_400, 90.0),
+            (4_500, 101.5),
+            (4_600, 101.6),
+        ],
+    );
+    let (_, out, log) = wx_lots(&fall, &wx_cfg(12));
+    let o = log.last().unwrap_or_else(|| panic!("{out:?}"));
+    assert_eq!(o.rung, BLOW_RUNG_NEXT, "{log:?}");
+    assert!(
+        o.t_bounce == W0 + 3_400 && (o.ext - 89.0).abs() < 1e-9,
+        "{log:?}"
+    );
+}
+
+#[test]
+fn the_key_wx_round_trips_and_refuses_what_does_not_fit() {
+    let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0";
+    let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
+    for (tail, wx) in [("", 1), (";wx=1", 1), (";wx=2", 2), (";wx=12", 12)] {
+        let c = go(&format!("be=4;bb=2;bx=2;ba=1{tail}")).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.ex.blow.wx, wx, "{tail}");
+    }
+    for bad in [
+        "be=4;bb=2;bx=2;ba=1;wx=3",
+        "be=4;bb=2;bx=2;ba=1;wx=0",
+        "be=4;bb=2;ba=1;wx=2",
+        "be=4;bb=2;bx=1;ba=1;wx=12",
+        "wx=2",
+    ] {
+        assert!(go(bad).is_err(), "{bad}");
+    }
 }

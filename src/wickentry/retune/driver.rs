@@ -2048,6 +2048,8 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
 
 /// The columns a plan with a `bx` cell adds to `blow-orders.tsv`: the order crossed as a taker, the sends rejected before it, it rests at an older extreme than the running one.
 const DUMP_BLOW_FLIGHT: &str = "\ttaker\trejected\told_ext";
+/// The columns a plan with a `wx` cell adds: the blow and the way (%) an order of a next extreme takes its stop from; empty for every other order.
+const DUMP_BLOW_NEXT: &str = "\twx_blow_pct\twx_way_pct";
 /// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
 /// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
 /// stands, % of the extreme (behind it = minus).
@@ -2165,6 +2167,9 @@ pub(super) fn write_dump_with(
     }
     if plan.cells.iter().any(|c| c.ex.blow.bx > 0) {
         atext.insert_str(atext.len() - 1, DUMP_BLOW_FLIGHT);
+    }
+    if plan.cells.iter().any(|c| c.ex.blow.wx != 1) {
+        atext.insert_str(atext.len() - 1, DUMP_BLOW_NEXT);
     }
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
@@ -2339,6 +2344,19 @@ fn flight_cols(plan: &Plan, o: &BlowOrder) -> String {
     )
 }
 
+/// The two columns of `DUMP_BLOW_NEXT`; nothing in a plan without a `wx` cell.
+fn next_cols(plan: &Plan, o: &BlowOrder) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.wx != 1) {
+        return String::new();
+    }
+    let pct = |x: f64| {
+        x.is_finite()
+            .then(|| format!("{:.4}", x * 100.0))
+            .unwrap_or_default()
+    };
+    format!("\t{}\t{}", pct(o.blow_move), pct(o.way_move))
+}
+
 /// The two columns of `DUMP_BLOW_FOLLOW` for an order of the plan's cell `ci`: nothing in a plan without a `bs=f` cell, empty fields for another cell of such a plan.
 fn follow_cols(plan: &Plan, ci: usize, o: &BlowOrder) -> String {
     if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
@@ -2407,7 +2425,7 @@ fn dump_cell(
             l.price,
             l.out,
             follow_cols(plan, cpi / nph, o),
-            flight_cols(plan, o)
+            flight_cols(plan, o) + &next_cols(plan, o)
         );
     }
     g.fd.sort_by(|a, b| {

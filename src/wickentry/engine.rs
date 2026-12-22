@@ -7,7 +7,8 @@
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
 use super::blow::{
-    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+    blow_fills, next_order, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG,
+    BLOW_RUNG2, BLOW_RUNG_NEXT,
 };
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
@@ -70,6 +71,8 @@ struct BlowState {
     fills: [Vec<BlowFill>; 2],
     /// every order of the last window, filled or not
     log: Vec<BlowOrder>,
+    /// `wx=12`: the second lots, a set of their own (positions, average stop, cap)
+    next: Ledger,
 }
 
 impl Default for Ledger {
@@ -565,6 +568,10 @@ struct BlowPass<'a, 'b> {
     lists: &'a [Vec<BlowFill>; 2],
     ctx: BlowCtx<'b>,
     log: &'a mut Vec<BlowOrder>,
+    /// the rung the lists' lots carry
+    rung: usize,
+    /// `wx=12`, the second lots: (the print of the fill, the $ of the first lot), a lot is never above it
+    most: &'a [(usize, f64)],
 }
 
 /// The blow entry of one window (`cfg.on()`): the orders of `blow.rs` filled, taken by the engine's loop with their own ledger, their exits and stops those of a ladder lot of the cell. `armed` = the coin choice at a print's time.
@@ -588,6 +595,7 @@ pub fn gen_blow(
             last: [None; 2],
             fills: [Vec::new(), Vec::new()],
             log: Vec::new(),
+            next: Ledger::lazy(),
         })
     });
     let BlowState {
@@ -595,7 +603,9 @@ pub fn gen_blow(
         last,
         fills,
         log,
+        next,
     } = &mut *st;
+    let mut memo = memo;
     // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is; a taker order (`bs=f`) by a print of its own aggressor, as a taker exit is
     let maker = !cfg.follows();
     let accept = |k: usize, sd: f64, price: f64| {
@@ -614,7 +624,8 @@ pub fn gen_blow(
     };
     log.clear();
     blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
-    let rej = if fills.iter().any(|f| !f.is_empty()) {
+    let start = out.len();
+    let mut rej = if fills.iter().any(|f| !f.is_empty()) {
         let rej = gen_core(
             sc,
             i0,
@@ -622,7 +633,7 @@ pub fn gen_blow(
             prm,
             own,
             out,
-            memo,
+            memo.as_deref_mut(),
             None,
             cnt,
             None,
@@ -631,6 +642,8 @@ pub fn gen_blow(
                 lists: fills,
                 ctx,
                 log,
+                rung: BLOW_RUNG,
+                most: &[],
             }),
         );
         led.parts.append(&mut own.parts);
@@ -638,6 +651,63 @@ pub fn gen_blow(
     } else {
         Rej::default()
     };
+    // `wx=12`: the exits of the first lots are final now; a stopped one opens the way for the wave's second order, whose lots are then taken apart from the first ones
+    if cfg.wx == 12 {
+        let mut lists = [Vec::new(), Vec::new()];
+        let mut most: Vec<(usize, f64)> = Vec::new();
+        for k in start..out.len() {
+            let Some(f) = out
+                .get(k)
+                .filter(|f| f.rung == BLOW_RUNG && f.how == HOW_STOP)
+            else {
+                continue;
+            };
+            let first = log
+                .iter()
+                .find(|o| o.i_fill == f.ie && o.rung == f.rung && o.sd * f.sd > 0.0)
+                .copied();
+            let Some((fill, o)) =
+                first.and_then(|o| next_order(sc.t, sc.p, sc.tick, cfg, &ctx, &o, f.kx))
+            else {
+                continue;
+            };
+            log.push(o);
+            if let (Some(fill), Some(list)) = (fill, lists.get_mut(usize::from(o.sd < 0.0))) {
+                list.push(fill);
+                most.push((fill.i, f.w * LOT_USD));
+            }
+        }
+        if lists.iter().any(|l| !l.is_empty()) {
+            for l in &mut lists {
+                l.sort_by_key(|f: &BlowFill| f.i);
+            }
+            let r2 = gen_core(
+                sc,
+                i0,
+                i1,
+                prm,
+                next,
+                out,
+                memo,
+                None,
+                cnt,
+                None,
+                Some(BlowPass {
+                    cfg,
+                    lists: &lists,
+                    ctx,
+                    log,
+                    rung: BLOW_RUNG_NEXT,
+                    most: &most,
+                }),
+            );
+            led.parts.append(&mut next.parts);
+            rej.target += r2.target;
+            rej.gate += r2.gate;
+            rej.price += r2.price;
+            rej.cap += r2.cap;
+        }
+    }
     led.blow = Some(st);
     rej
 }
@@ -1778,6 +1848,9 @@ fn gen_core(
     let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
     let mut firsts: Vec<Option<Entry>> = Vec::new();
     // the blow pass (`gen_blow`) takes the blow's orders in place of the rungs: one slot per side walks its list, a second order (`b2`) adds a slot when its first lot fills
+    let (blow_rung, most) = blow
+        .as_ref()
+        .map_or((BLOW_RUNG, &[][..]), |b| (b.rung, b.most));
     let (blow, blow_ctx, mut blow_log) = match blow {
         Some(b) => (Some((b.cfg, b.lists)), Some(b.ctx), Some(b.log)),
         None => (None, None, None),
@@ -1787,7 +1860,7 @@ fn gen_core(
             slots.push(Slot {
                 sdi,
                 sd: if sdi == 0 { 1.0 } else { -1.0 },
-                rung: BLOW_RUNG,
+                rung: blow_rung,
                 d: f64::NAN,
                 entry: list.first().and_then(|&f| blow_entry(sc, sdi, f)),
                 from: i0,
@@ -1954,7 +2027,13 @@ fn gen_core(
                         l.iter()
                             .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
                     })
-                    .map_or(0.0, |o| ((o.ext - o.ref_p) / o.ref_p).abs())
+                    .map_or(0.0, |o| {
+                        if o.blow_move.is_finite() {
+                            o.blow_move.max(o.way_move)
+                        } else {
+                            ((o.ext - o.ref_p) / o.ref_p).abs()
+                        }
+                    })
             } else {
                 (dist / e.centre).abs()
             };
@@ -1967,7 +2046,11 @@ fn gen_core(
         } else {
             f64_from_usize(prm.lad.len())
         };
-        let lot_usd = rr.lot_usd(r_own, planned);
+        let lot_usd = rr.lot_usd(r_own, planned).map(|u| {
+            most.iter()
+                .find(|m| r == BLOW_RUNG_NEXT && m.0 == ie)
+                .map_or(u, |m| u.min(m.1))
+        });
         let mut w_in = lot_usd.map_or(1.0, |u| u / LOT_USD);
         let crossed = is_blow
             && blow_log.as_deref().is_some_and(|l| {
@@ -2009,7 +2092,9 @@ fn gen_core(
                 o.why = Gone::Refused;
             }
             slot.nth += 1;
-            slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
+            slot.entry = (r != BLOW_RUNG2)
+                .then(|| next_blow(sdi, slot.nth))
+                .flatten();
             continue;
         }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
@@ -2526,7 +2611,9 @@ fn gen_core(
                     f.and_then(|f| blow_entry(sc, sdi, f))
                 });
             slot.nth += 1;
-            slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
+            slot.entry = (r != BLOW_RUNG2)
+                .then(|| next_blow(sdi, slot.nth))
+                .flatten();
             if let Some(entry) = second {
                 second_slot = Some(Slot {
                     sdi,
