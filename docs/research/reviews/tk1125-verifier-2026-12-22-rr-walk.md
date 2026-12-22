@@ -37,3 +37,13 @@ Scope vs owner words: «соответствующий риску профит �
 Speed first: no engine run, no engine lock, no download; one or two threads on srv, 304 single-cell walks in about 6 min; for the full walk the lever is the download (770 coin-hours for two grids).
 
 LAND t3/tk1125-rr-walk fa23ef790a002c904365014c8306644e1a2ad9c2
+
+## Re-check: `t3/tk1125-rr-walk-2` @ `a464b79f31d134dadb54ae95dee3bde9c2ae42e0` (R2, R3, R5, R6 and the text of R4) - LAND
+- GC and Quality green, merge with master clean, card check 0 errors; binary md5 cc6b5d7455d38a584bfab3564f370dfc = this head's code (cache key 60ca13d1… computed again). Unknown share with the mixed lots: `blow-t-s1-k1-q1` 11 of 211 = 5.21 % and «NO real-book result»; MAIN 3 10 of 250 = 4.00 % without that sentence; cell 109 37.28 % with it. Short targets of MAIN 3: 132 of 147.
+- A parts file without `size_usd`, with an empty size, or with one price moved by 3e-8: rc 1, no table written. The table of cells 3, 19, 109 is byte-equal to the old binary's, with and without parts; the distance walk keeps md5 c8da088de35e09a97b872cd88aa00cf8.
+- Text only: with the same tolerance the card's 65 at +100 ms and 60 at +1 s are 64 and 59.
+
+Scope vs owner words: no change to the first record.
+Speed first: stored hours only, one thread, no lock.
+
+LAND t3/tk1125-rr-walk-2 a464b79f31d134dadb54ae95dee3bde9c2ae42e0

@@ -37,3 +37,13 @@ Scope vs owner words: «соответствующий риску профит �
 Speed first: no engine run and no lock by me; the second pass is one tape pass a grid for 165 cells, 15 min a grid at most (the 304 cells take that).
 
 LAND after the gate: `gate rc=0`, ten `equal`, no `DIFFERS`, `blended_fee=30`, `bad=0`, md5 ab7af90e.
+
+## The gate (22.12.2026, 08:39 UTC) - LAND `700c9d0874f813ed2a9ab6b8601adb0b4d02c010`
+- The log meets every condition: `gate rc=0`, ten `equal`, no `DIFFERS`, `lots=43227 with_parts=238 blended_fee=30 unsized_rows=0 bad=0`, 548 rows, md5 ab7af90e4a829ddb7e852dd9c1bf0e73. GC and Quality are green on the head; the scripts on srv are the branch's.
+- The other tables, compared by me: all 24 of the engine's `.tsv` files are byte-equal. `run.json`, `stdout.json` and `stderr.log` differ, the first two only in times; `gate-netted.tsv` is an output of the earlier gate script, not of the engine.
+- **Pieces against the raw tape** (cells 9012, 9014, 9028, 9030, 106 lots): the first piece stands at the first print strictly beyond the level after the order is in the book in 106 of 106; all 230 resting pieces have such a print in their millisecond; 124 of 124 later resting pieces come later. All 548 rows: fees 2.8 for 34 and 4.9 for the stop, the last piece has the time and code of the lot's row in 238 of 238.
+- Joint test on the engine's own file (cells 9012, 9013, binary cc6b5d74): 0 lots left mixed, unknown 2.80 %.
+- Wall 216 s against 109 s: the machine was loaded (14.5 on 8 cores, two builds). Reading the tape, which the branch does not touch, took 1.8 times as long, the cells 2.1 times: no slowdown shown, a small one not excluded.
+- Open as before: the first pieces of one `h` and one `rp` cell against the tape, on the first grid of the second pass.
+
+LAND t3/tk1125-rr-parts 700c9d0874f813ed2a9ab6b8601adb0b4d02c010
