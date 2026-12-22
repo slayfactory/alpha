@@ -58,11 +58,12 @@ fn report(jobs: &[Job], p: &Pass) {
 
 /// `book store`: the hours of the list into the store.
 pub fn fill(list: &Path, opts: &Opts) -> Result<()> {
-    let mut jobs = read_list(list)?;
-    for j in &mut jobs {
-        j.queries.clear();
-    }
-    let pass = pipeline::pass(&jobs, opts)?;
+    let jobs = read_list(list)?;
+    let opts = Opts {
+        answer: false,
+        ..opts.clone()
+    };
+    let pass = pipeline::pass(&jobs, &opts)?;
     report(&jobs, &pass);
     pass.check()
 }

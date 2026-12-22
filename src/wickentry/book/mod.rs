@@ -73,6 +73,8 @@ pub(crate) fn within(
     out
 }
 
+/// The minutes of an hour kept around an asked moment when not said (whole hours do not fit srv's disk).
+pub const WINDOW_MIN: u32 = 15;
 /// Where the store lies when not said.
 pub const STORE: &str = "/data/tk1125/book-store";
 
@@ -91,6 +93,9 @@ pub enum BookCmd {
         /// downloads at once
         #[arg(long, default_value_t = 16)]
         streams: usize,
+        /// minutes of the hour kept around each listed moment (half before, half after), 0 = the whole hour (about 25 GB for 2 361 hours)
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
     },
     /// download the vendor's hour files of the listed (coin, moment) pairs, replay them in memory and answer each moment
     Quotes {
@@ -110,6 +115,8 @@ pub enum BookCmd {
         threads: usize,
         #[arg(long, default_value_t = 16)]
         streams: usize,
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
     },
     /// the moments a stored run needs: every taker exit and the first fill of every position, without those already answered
     Moments {
@@ -142,6 +149,8 @@ pub enum BookCmd {
         threads: usize,
         #[arg(long, default_value_t = 16)]
         streams: usize,
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
         #[arg(long)]
         out: PathBuf,
         #[arg(long, value_delimiter = ',')]
@@ -184,7 +193,11 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             store,
             threads,
             streams,
-        } => quotes::fill(&list, &pipeline::Opts::new(store, threads, streams)),
+            window_min,
+        } => quotes::fill(
+            &list,
+            &pipeline::Opts::new(store, threads, streams, window_min),
+        ),
         BookCmd::Quotes {
             list,
             out,
@@ -192,11 +205,12 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             store,
             threads,
             streams,
+            window_min,
         } => quotes::run(
             &list,
             &out,
             info.as_deref(),
-            &pipeline::Opts::new(store, threads, streams),
+            &pipeline::Opts::new(store, threads, streams, window_min),
         ),
         BookCmd::Moments {
             fills,
@@ -211,6 +225,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             store,
             threads,
             streams,
+            window_min,
             out,
             cells,
             exit_add_ms,
@@ -218,7 +233,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         } => walk::run(&walk::Args {
             fills,
             books,
-            store: store.map(|s| pipeline::Opts::new(s, threads, streams)),
+            store: store.map(|s| pipeline::Opts::new(s, threads, streams, window_min)),
             out,
             cells,
             exit_add_ms,

@@ -18,15 +18,36 @@ pub struct Opts {
     pub store: PathBuf,
     pub threads: usize,
     pub streams: usize,
+    /// keep only this much on each side of an asked moment, ms; 0 = the whole hour
+    pub half_ms: i64,
+    /// false = fill the store, answer nothing
+    pub answer: bool,
 }
 
 impl Opts {
-    pub fn new(store: PathBuf, threads: usize, streams: usize) -> Self {
+    /// `window_min`: the minutes kept around each asked moment (half before, half after), 0 = whole hours.
+    pub fn new(store: PathBuf, threads: usize, streams: usize, window_min: u32) -> Self {
         Self {
             store,
             threads: threads.max(1),
             streams: streams.max(1),
+            half_ms: i64::from(window_min) * 30_000,
+            answer: true,
         }
+    }
+
+    /// What a file written for `job` must cover, on top of what it `had`.
+    fn cover(&self, job: &Job, had: Vec<(i64, i64)>) -> Vec<(i64, i64)> {
+        if self.half_ms == 0 {
+            return store::ALL.to_vec();
+        }
+        let mut spans = had;
+        spans.extend(
+            job.queries
+                .iter()
+                .map(|&q| (q - self.half_ms, q + self.half_ms)),
+        );
+        store::join(spans)
     }
 }
 
@@ -105,7 +126,7 @@ impl Pass {
 }
 
 /// Answers a job whose hour is in the store (or is marked missing there).
-fn from_store(job: &Job, path: &std::path::Path) -> Result<Hour> {
+fn from_store(job: &Job, path: &std::path::Path, answer: bool) -> Result<Hour> {
     if !path.exists() {
         return Ok(Hour {
             status: "missing".into(),
@@ -118,24 +139,43 @@ fn from_store(job: &Job, path: &std::path::Path) -> Result<Hour> {
         breaks: s.breaks(),
         bytes: s.vendor_bytes,
         stored: std::fs::metadata(path)?.len(),
-        answers: s.answer(&job.queries)?,
+        answers: if answer {
+            s.answer(&job.queries)?
+        } else {
+            Vec::new()
+        },
     })
 }
 
+/// Whether the store holds the job: the hour is marked missing, or its file covers every moment. A broken file is loud.
+fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
+    if !path.exists() {
+        return Ok(store::missing_path(path).exists());
+    }
+    let s = store::Stored::open(path)?;
+    Ok(job.queries.iter().all(|&q| store::covered(&s.cover, q)))
+}
+
 /// A fetched file written to the store and answered from it.
-fn ingest(job: &Job, path: &std::path::Path, got: Fetched) -> Result<Hour> {
+fn ingest(job: &Job, path: &std::path::Path, got: Fetched, opts: &Opts) -> Result<Hour> {
     match got {
         Fetched::Missing => {
             store::write(&store::missing_path(path), b"")?;
-            from_store(job, path)
         }
         Fetched::File(raw) => {
-            let bytes = store::encode(&hour::rows(&raw)?, raw.len())?;
+            // a file that covered other windows keeps them
+            let had = if path.exists() {
+                store::Stored::open(path)?.cover
+            } else {
+                Vec::new()
+            };
+            let cover = opts.cover(job, had);
+            let bytes = store::encode(&hour::rows(&raw)?, raw.len(), &cover)?;
             drop(raw);
             store::write(path, &bytes)?;
-            from_store(job, path)
         }
     }
+    from_store(job, path, opts.answer)
 }
 
 fn each<T: Send>(threads: usize, n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<(usize, T)> {
@@ -167,11 +207,12 @@ pub fn pass(jobs: &[Job], opts: &Opts) -> Result<Pass> {
         .collect::<Result<_>>()?;
     let mut here = Vec::new();
     let mut away = Vec::new();
-    for (i, p) in paths.iter().enumerate() {
-        if p.exists() || store::missing_path(p).exists() {
-            here.push(i);
-        } else {
-            away.push(i);
+    let mut broken = Vec::new();
+    for (i, (j, p)) in jobs.iter().zip(&paths).enumerate() {
+        match held(j, p) {
+            Ok(true) => here.push(i),
+            Ok(false) => away.push(i),
+            Err(e) => broken.push((i, Hour::error(&e))),
         }
     }
     let mut pass = Pass {
@@ -181,13 +222,17 @@ pub fn pass(jobs: &[Job], opts: &Opts) -> Result<Pass> {
     let mut hours: Vec<(usize, Hour)> = each(opts.threads, here.len(), |k| {
         let i = here.get(k).copied().unwrap_or_default();
         match jobs.get(i).zip(paths.get(i)) {
-            Some((j, p)) => (i, from_store(j, p).unwrap_or_else(|e| Hour::error(&e))),
+            Some((j, p)) => (
+                i,
+                from_store(j, p, opts.answer).unwrap_or_else(|e| Hour::error(&e)),
+            ),
             None => (i, Hour::default()),
         }
     })
     .into_iter()
     .map(|(_, h)| h)
     .collect();
+    hours.extend(broken);
     if !away.is_empty() {
         fetch_all(jobs, &paths, &away, opts, &mut pass, &mut hours)?;
     }
@@ -286,7 +331,7 @@ fn fetch_all(
                     break;
                 };
                 let work = Instant::now();
-                let mut r = a.got.and_then(|g| ingest(job, path, g));
+                let mut r = a.got.and_then(|g| ingest(job, path, g, opts));
                 // a file that does not decode is fetched again
                 for k in 1..TRIES {
                     if r.is_ok() {
@@ -295,7 +340,7 @@ fn fetch_all(
                     std::thread::sleep(PAUSE * k);
                     r = client
                         .hour(&job.coin, job.hour)
-                        .and_then(|g| ingest(job, path, g));
+                        .and_then(|g| ingest(job, path, g, opts));
                 }
                 let ms = usize::try_from(work.elapsed().as_millis()).unwrap_or(0);
                 spent.fetch_add(ms, Ordering::Relaxed);

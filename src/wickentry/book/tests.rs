@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::fetch::url;
-use super::hour::{decimal, Dec, Raw};
+use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
@@ -205,12 +205,19 @@ fn raw(r: &Row) -> Raw {
     }
 }
 
+fn table(rows: &[Row]) -> Table {
+    let mut t = Table::default();
+    for r in rows {
+        t.push(&raw(r));
+    }
+    t
+}
+
 /// The rows through the store file and back.
 fn stored(rows: &[Row], queries: &[i64]) -> (Vec<Answer>, u32, bool) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("X").join("h.bk");
-    let raws: Vec<Raw> = rows.iter().map(raw).collect();
-    store::write(&path, &store::encode(&raws, 7).unwrap()).unwrap();
+    store::write(&path, &store::encode(&table(rows), 7, &store::ALL).unwrap()).unwrap();
     let s = store::Stored::open(&path).unwrap();
     assert_eq!(s.vendor_bytes, 7);
     (s.answer(queries).unwrap(), s.breaks(), s.snapshot)
@@ -289,8 +296,7 @@ fn the_store_answers_as_the_replay_over_many_segments() {
 fn a_cut_or_changed_store_file_is_loud() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("h.bk");
-    let raws: Vec<Raw> = synthetic().iter().map(raw).collect();
-    let good = store::encode(&raws, 1).unwrap();
+    let good = store::encode(&table(&synthetic()), 1, &store::ALL).unwrap();
     store::write(&path, &good[..good.len() - 1]).unwrap();
     assert!(store::Stored::open(&path).is_err());
     let mut bad = good.clone();
@@ -303,7 +309,7 @@ fn a_cut_or_changed_store_file_is_loud() {
 #[test]
 fn a_missing_hour_has_no_rows_and_is_marked() {
     let dir = tempfile::tempdir().unwrap();
-    let opts = pipeline::Opts::new(dir.path().to_path_buf(), 2, 1);
+    let opts = pipeline::Opts::new(dir.path().to_path_buf(), 2, 1, 15);
     let jobs = pipeline::jobs([("X".to_string(), 500_000, 1_800_000_000_001)].into_iter());
     let path = store::path(&opts.store, "X", 500_000).unwrap();
     store::write(&store::missing_path(&path), b"").unwrap();
@@ -450,4 +456,47 @@ fn the_size_column_of_the_fills_wins() {
     assert!((l.notional() - 100.0).abs() < 1e-9);
     l.size_usd = Some(40.0);
     assert_eq!(l.notional(), 40.0);
+}
+
+/// Windows of an hour: the moments inside them are answered as by the whole hour, the others are refused.
+#[test]
+fn windows_answer_as_the_whole_hour() {
+    let mut rows = random_hour(60_000);
+    // a quiet stretch without messages, to put a window into
+    for r in &mut rows[30_000..] {
+        r.tx += 20_000;
+    }
+    let last = rows.last().unwrap().tx;
+    let gap = rows[29_999].tx;
+    let cover = store::join(vec![
+        (0, 1_200),
+        (3_000, 3_500),
+        (gap + 5_000, gap + 6_000),
+        (last - 300, last + 900),
+    ]);
+    let q: Vec<i64> = cover
+        .iter()
+        .flat_map(|&(lo, hi)| (lo.max(900)..=hi).step_by(7).chain([hi]))
+        .collect();
+    let mut r = Replay::new(&q);
+    for x in &rows {
+        r.push(x);
+    }
+    let want = r.finish();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("h.bk");
+    store::write(&path, &store::encode(&table(&rows), 7, &cover).unwrap()).unwrap();
+    let s = store::Stored::open(&path).unwrap();
+    assert_eq!(s.answer(&q).unwrap(), want.answers);
+    assert!(s.answer(&[2_000]).is_err());
+    assert_eq!(s.cover, cover);
+}
+
+#[test]
+fn spans_join() {
+    assert_eq!(
+        store::join(vec![(5, 9), (0, 2), (10, 11), (3, 3)]),
+        [(0, 3), (5, 11)]
+    );
+    assert!(store::covered(&[(0, 3), (5, 11)], 11) && !store::covered(&[(0, 3), (5, 11)], 4));
 }
