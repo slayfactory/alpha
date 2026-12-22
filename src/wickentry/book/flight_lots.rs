@@ -3,7 +3,9 @@
 
 use super::*;
 
-type Id = (String, String, String, String, String);
+type Id = (String, String, String, String, String, i8);
+/// A position: the engine numbers them per side, a long and a short may share a number.
+type Pos = (String, String, String, String, i8);
 
 fn id(t: &Trade) -> Id {
     (
@@ -12,7 +14,29 @@ fn id(t: &Trade) -> Id {
         t.coin.clone(),
         t.pos.clone(),
         t.lot.clone(),
+        t.sd,
     )
+}
+
+fn pos(t: &Trade) -> Pos {
+    (
+        t.phase.clone(),
+        t.job.clone(),
+        t.coin.clone(),
+        t.pos.clone(),
+        t.sd,
+    )
+}
+
+/// The average entry of each position by the filled $: (Σ price x $, Σ $); the stop sits `r_pct` of it away.
+fn entries(kept: &[&Trade]) -> HashMap<Pos, (f64, f64)> {
+    let mut out: HashMap<Pos, (f64, f64)> = HashMap::new();
+    for t in kept {
+        let e = out.entry(pos(t)).or_default();
+        e.0 += t.p_in * t.filled;
+        e.1 += t.filled;
+    }
+    out
 }
 
 /// The exit price behind `real`: the walk's own, else the model's moved by the charge of an unknown exit; a netted lot keeps the model's.
@@ -44,21 +68,7 @@ pub(super) fn write(
     let by: HashMap<Id, &Lot> = own.iter().map(|l| (id(&l.trade), *l)).collect();
     let real = priced(own, Price::Real, gaps, any);
     let kept = taken(&real, 0);
-    // the average entry of each position, the stop sits `r_pct` of it away
-    let mut entry: HashMap<(String, String, String, String), (f64, f64)> = HashMap::new();
-    let pos = |t: &Trade| {
-        (
-            t.phase.clone(),
-            t.job.clone(),
-            t.coin.clone(),
-            t.pos.clone(),
-        )
-    };
-    for t in &kept {
-        let e = entry.entry(pos(t)).or_default();
-        e.0 += t.p_in * t.filled;
-        e.1 += t.filled;
-    }
+    let entry = entries(&kept);
     let mut lines = Vec::new();
     for t in &kept {
         let l = by
@@ -144,3 +154,7 @@ pub(super) fn write(
     );
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "flight_lots_tests.rs"]
+mod tests;

@@ -222,10 +222,11 @@ function strip(){
   const rows=[['Итог',sgn(s.net,0)+' $','',cls(s.net)],['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Просадка',num(s.dd,0)+' $','','',DEF.dd],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
     ['Плюс / минус',na(s.ratio,x=>num(x)),'','','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая сделка',money(s.worst)],
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
-  $('#stats').replaceChildren(el('div','all',f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
+  $('#stats').replaceChildren(el('div','all',volOn()?sgn(s.net,0)+' $ · '+num(s.n,0)+' из '+num(eps.length,0)+', фильтр объёма':f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
 }
 /* volume of the coin before the entry: [24 h from, to, 1 h from, to], M$; it narrows both sheets */
 const volOk=e=>[e.v24,e.v1].every((v,i)=>{const a=vol[2*i],b=vol[2*i+1];return a==null&&b==null||v!=null&&(a==null||v>=a*1e6)&&(b==null||v<=b*1e6)});
+const volOn=()=>vol.some(v=>v!=null);
 const mln=v=>num(v/1e6,v<1e7?1:0)+' млн $';
 function filter(){
   pool=eps.filter(volOk);eqv=null;
@@ -258,7 +259,7 @@ function facts(){
   const F=[chip('',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')),chip('',day(e.open_ms)+' '+hms(e.open_ms)),chip('',sgn(e.pnl)+' $',cls(e.pnl)),chip('ход',sgn(mv)+' %'),chip('вход',px(e.avg_in)),chip('выход',px(e.avg_out)),chip('держали',dur(e.close_ms-e.open_ms))];
   if(x)F.push(chip('МПП',exc(x.mfe,x.mfeP),'',DEF.mfe),chip('МПУ',exc(x.mae,x.maeP),'',DEF.mae));
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
-  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),chip('снято до налива',String(L.n_drops)),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
+  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),chip('снято до налива',String(L.drops.filter(d=>d[0]==='c').length)),...(L.drops.some(d=>d[0]==='r')?[chip('отклонено биржей',String(L.drops.filter(d=>d[0]==='r').length))]:[]),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
   $('#head').replaceChildren(...F);
@@ -420,16 +421,19 @@ function table(id,head,rows){
   rows.forEach((r,i)=>{const q=el('tr',['t','','e'][i%3]);for(const c of r){const[x,k]=Array.isArray(c)?c:[c];q.append(el('td',k||'',x))}t.append(q)});
 }
 const pct=(s,u)=>sgn(s.net/u*100,1)+' %';
-const cols=s=>[[money(s.net,0),cls(s.net)],[pct(s,per.lot),cls(s.net)],num(s.n,0),num(s.wins,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
-const HEAD=[['Итог'],['От 500 $'],['Сделок'],['Плюсовых'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
+/* 500 $ is the deposit of the fourth book only; in the three others it is one limit, so they have no % of it */
+const dep=()=>book==='wk-line4';
+const cols=s=>[[money(s.net,0),cls(s.net)],...(dep()?[[pct(s,per.lot),cls(s.net)]]:[]),num(s.n,0),num(s.wins,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
+const HEAD=()=>[['Итог'],...(dep()?[['От 500 $']]:[]),['Сделок'],['Плюсовых'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]];
   for(let a=per.d0;a<end;){const q=new Date(a),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1));P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
-  table('#mt',[[''],[''],...HEAD,['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z);
-    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot);return[i?'':name,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0),money(s.bestDay,0)]})}));
+  table('#mt',[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z),t_=volOn()&&name==='Весь период'?name+', фильтр объёма':name;
+    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot);return[i?'':t_,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0),money(s.bestDay,0)]})}));
   const A=[['все',pool],['лонг',pool.filter(e=>e.lg)],['шорт',pool.filter(e=>!e.lg)]].map(([k,l])=>[k,stats(l,per.d0,per.n,per.lot)]);
-  $('#eqsum').replaceChildren(...A.map(([k,s])=>{const d=el('div');d.style.flexBasis='100%';d.append(chip('',k),' ',chip('прибыль',money(s.net,0)+' ('+pct(s,per.lot)+')',cls(s.net)),' · ',chip('просадка',num(s.dd,0)+' $ ('+num(s.dd/per.lot*100,1)+' %)'),' · ',chip('Sharpe',na(s.sharpe,x=>sgn(x))),' · ',chip('сделок',num(s.n,0)),' · ',chip('плюсовых',num(s.wins,0)+' ('+na(s.winRate,x=>num(x,1)+' %')+')'),' · ',chip('плюс / минус',na(s.ratio,x=>num(x))),' · ',chip('худшая',money(s.worst)),' · ',chip('МПП, МПУ',money(s.mfeMed)+', '+money(s.maeMed)));return d}));
+  $('#eqsum').replaceChildren(...A.map(([k,s])=>{const d=el('div');d.style.flexBasis='100%';d.append(chip('',k),' ',chip('прибыль',money(s.net,0)+(dep()?' ('+pct(s,per.lot)+')':''),cls(s.net)),' · ',chip('просадка',num(s.dd,0)+' $'+(dep()?' ('+num(s.dd/per.lot*100,1)+' %)':'')),' · ',chip('Sharpe',na(s.sharpe,x=>sgn(x))),' · ',chip('сделок',num(s.n,0)),' · ',chip('плюсовых',num(s.wins,0)+' ('+na(s.winRate,x=>num(x,1)+' %')+')'),' · ',chip('плюс / минус',na(s.ratio,x=>num(x))),' · ',chip('худшая',money(s.worst)),' · ',chip('МПП, МПУ',money(s.mfeMed)+', '+money(s.maeMed)));return d}));
+  if(volOn()){const d=el('div','',sgn(A[0][1].net,0)+' $ · '+num(pool.length,0)+' из '+num(eps.length,0)+', фильтр объёма');d.style.flexBasis='100%';d.style.color='var(--mid)';$('#eqsum').prepend(d)}
   drawEq();
 }
 let eqv=null,eqh=null;

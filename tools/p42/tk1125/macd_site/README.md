@@ -16,7 +16,7 @@ Definitions (the `<script id="pure">` block): a trade = a position of the index'
 
 Owner (22.12.2026): «выгрузи пока сделки на сайт и эквити» · «просадки нет. почему метрики не написал основные?». The fourth book «4 мс» is first and the default (`localStorage` `macd-book2`), a line under the header says what it is, the equity sheet has the period's numbers above the chart.
 
-A switch in the header, for both sheets, kept in `localStorage` `macd-book`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».
+A switch in the header, for both sheets, kept in `localStorage` `macd-book2`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».
 
 | button | directory | engine cell | what |
 |---|---|---|---|
@@ -29,9 +29,9 @@ On the chart the grey dashed lines are the first 6 / 52 / 21 colour change after
 
 Rebuild the two new books (cells and gate reference: srv `/data/tk1125/state-exit/`; own root `/data/tk1125/retune-site-books`; one engine pass at 4 threads, tick files already on the page are not written again): `bash tools/p42/tk1125/macd_site/books.sh dump` (engine + gate: every lot equal to the stored pass), `export` (trade files, `volumes.json`, missing tick files), `check` (indexes against the stored cells).
 
-«4 мс», what differs: one row = one lot (a position of two lots is two rows), its $ and size are the reader's (`book flight --lots`, the size of a lot varies, МПП / МПУ % are of it); the gear's default is 12 / 104 / 42 (kept apart, `macd-set4`). The chart draws the order's life from the trade file's `line` key: the order that filled (sent, on the exchange 4 ms later, the extreme it stood at), the sends the robot cancelled or the exchange rejected before it (the last 8), the stop, the MACD break and the exit. Sharpe on the page is by UTC days, the reader's by GMT+4 days (6,50 and 6,42).
+«4 мс», what differs: one row = one lot (no side of this book has a position of two lots; longs and shorts number their positions apart, so a number is read with its side), % of 500 $ is shown for this book only (500 $ is its deposit, in the three others one limit), its $ and size are the reader's (`book flight --lots`, the size of a lot varies, МПП / МПУ % are of it); the gear's default is 12 / 104 / 42 (kept apart, `macd-set4`). The chart draws the order's life from the trade file's `line` key: the order that filled (sent, on the exchange 4 ms later, the extreme it stood at), the sends the robot cancelled or the exchange rejected before it (the last 8), the stop, the MACD break and the exit. Sharpe on the page is by UTC days, the reader's by GMT+4 days (6,50 and 6,42).
 
-Rebuild (binary of this branch in srv `/data/tk1125/site-line/bin/`): `bash tools/p42/tk1125/macd_site/line4.sh dump` (walk + reader: kept lots and grid-0 row; one engine pass of the cell, grid 0; gates: every lot = the stored pass, the cell's real / model rows = the note's), `export`, `check` (index = the reader's row). Backup of the page before it: `index.html.pre-line4`.
+Rebuild (binary of this branch in srv `/data/tk1125/site-line/bin/`): `bash tools/p42/tk1125/macd_site/line4.sh dump` (walk + reader: kept lots and grid-0 row; one engine pass of the cell, grid 0; gates: every lot = the stored pass, the cell's real / model rows = the note's), `lots` (the walk and the reader only, no engine run), `export`, `check` (index = the reader's row). Backup of the page before it: `index.html.pre-line4`.
 
 ## Data
 

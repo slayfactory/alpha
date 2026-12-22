@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # TK-1125 site :8090: the fourth book, the line at 4 ms (README.md). Run from the PC; all work is on srv.
 #   bash tools/p42/tk1125/macd_site/line4.sh dump    # reader: the kept lots of cell 403 (walk and table made anew, the real / model rows of the cell shown beside the note's) and one engine pass of the cell, grid 0 (gate: every lot = run/p0)
+#   bash tools/p42/tk1125/macd_site/line4.sh lots    # the reader's part of dump alone (walk + kept lots + grid-0 row), no engine run
 #   bash tools/p42/tk1125/macd_site/line4.sh export  # -> data/runs/wk-line4 (+ volumes.json) and the tick files data/book/ the page does not have yet
 #   bash tools/p42/tk1125/macd_site/line4.sh check   # the index against the reader's grid-0 row
 # Needs $R/bin/alpha-wickentry (built from this branch).
@@ -11,7 +12,7 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes); HOST=root@5.231.25.2
 R=/data/tk1125/site-line; F=/data/tk1125/line-flight; CTX=/data/tk1125/retune-v3/ctx/one; PAGE=/data/pages/ml; CODE=$R/code
 BLOCKS=2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:2026-12-18
 ROOT=$(cd ../../../.. && pwd)
-dump() {
+lots() {
   ssh "${KEY[@]}" "$HOST" "set -e; cd $F; mkdir -p $R/dump $R/read
     runs=; lat=; lat2=
     for p in 0 500 250 750; do runs=\"\$runs $F/run/p\$p\"; lat=\"\$lat /data/tk1125/line-lat/run/p\$p\"; lat2=\"\$lat2 /data/tk1125/line-lat2/run/p\$p\"; done
@@ -19,7 +20,11 @@ dump() {
     walk $R/walk-cap.tsv \$runs; walk $R/walk-base-cap.tsv \$lat \$lat2
     $R/bin/alpha-wickentry book flight --run \$runs --base-run \$lat \$lat2 --names names.tsv --out $R/read --store /data/tk1125/book-store --threads 8 --walk $R/walk-cap.tsv --base-walk $R/walk-base-cap.tsv --lots-cell 403 --lots $R
     # the headline rows of the cell against the table the note was told from (the columns book walk has added since change no price)
-    for t in $R/read/table.tsv out-cap/table.tsv; do awk -F'\t' '\$1==403 && (\$3==\"real\" || \$3==\"model\")' \$t | md5sum; done | uniq -c
+    for t in $R/read/table.tsv out-cap/table.tsv; do awk -F'\t' '\$1==403 && (\$3==\"real\" || \$3==\"model\")' \$t | md5sum; done | uniq -c"
+}
+dump() {
+  lots
+  ssh "${KEY[@]}" "$HOST" "set -e; cd $F
     awk -F'\t' 'NR==1 || \$1==403' cells-p0.tsv > $R/cells.tsv
     ONLY=\$(for b in 2026-10 2026-11 2026-12; do tail -n +2 $CTX/\$b/windows.tsv | cut -f2; done | sort -u | grep -vx LYNUSDT | paste -sd,)
     systemctl reset-failed tk1125-site-line-dump 2>/dev/null || true
@@ -80,4 +85,4 @@ for side, keep in (("all", lambda e: True), ("long", lambda e: e["lg"] == 1), ("
 sys.exit(3 if bad else 0)
 PY
 }
-case ${1:?dump|gate|export|check} in dump) dump;; gate) gate;; export) export_;; check) check;; *) exit 2;; esac
+case ${1:?dump|lots|gate|export|check} in dump) dump;; lots) lots;; gate) gate;; export) export_;; check) check;; *) exit 2;; esac
