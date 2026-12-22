@@ -1,34 +1,39 @@
 # TK-1125: the entry WITH the blow, a short stop and the size from the risk - pre-registration (22.12.2026)
 
-Written before the run. No dollar of these cells has been seen by anyone; known are the counts of three gate cells on one grid (`blow-follow-keys.md`). H-486.
+Written before the run. The follow cells have been run only as a gate on grid 500 with the old exit; their sums were not read. Known from the verifier: stops −106 bps, MACD exits +59 / +66 bps (medians), 66 % and 70 % of the lots stopped. Known from the entry against the same blows (bounce 2 %, 366 trades a grid): the mirror ends at −0.53 / −0.78 % before costs and meets −1 % in 79 – 82 % of the trades. **The expectation is a minus.** Critic: `docs/research/reviews/tk1125-critic-2026-12-22-blow-follow-prereg.md`, its nine texts are in. H-486.
 
 **Owner words.** «в общем мой адвайс такой - искать взлом рынка в другом месте, либо в этом со стопом, но если сджелки реально охуевше приносят» · «либо где огромный винрейт типа 90%+» · «профессиональные скальперы выдерживают огромный риск ревард при просто убожеском винрейте, торгуя с коротким стопом …» · «если 5 стоп, тогда должна быть минимум 5 прибыль, а желатеьно соотношение 1к1.5 или 1к2 или даже 1к3» · «чтобы например мы тратили при этом стопе 1 или 2% а зарабатывали в два раза больше» · «короче покрути по всякому необязательно заходить прям на сведующей свече где все уже кончилось можно на этой заходить когда откат пошел» · «лонги надо отделить от шортов»
 
-**Thesis.** A blow of 4 % in a second that breaks its own extreme after a bounce is fed by forced orders (stops, liquidations) and goes on further than a short stop costs: few wins, each several times the risk. **Against it:** 71 % of the lots of the gate cell leave by the 1 % stop; the entry against the same blows was the one with 57 – 63 % wins; the fill is a taker's in the worst second of the day. If the mean result in units of risk is not above 0 at the model price, the thesis is out, since the book only takes from it.
+**Thesis.** A blow of 4 % in a second that breaks its own extreme after a bounce is fed by forced orders (stops, liquidations) and goes on further than a short stop costs: few wins, each several times the risk. **Against it:** 71 % of the lots of the gate cell leave by the 1 % stop; the entry against the same blows was the one with 57 – 63 % wins; the fill is a taker's in the worst second of the day. The thesis is refuted for a cell when the UPPER end of its band at the model price is below +0.2 R, the known price of the real entry. A band across 0 with the upper end above 0.2 R is «not visible». «Forced orders» is an explanation, no cell tests it.
 
 ## 1. Cells
 Entry: `bs=f`, blow `be` % inside 1 s, on the site's coins and hours, one price (`np=1`), taker 50 ms after the trigger, print + 2 ticks, 3.5 bps on both ends. `x bb` = the order goes at the first print beyond the extreme after a bounce of `bb` %, while the 6/52/21 wave lives; `n` = at the blow itself. Stop `ihs` from the fill, always awake. No clock in the exit; the order itself dies when no print of its side comes within 1 s after the flight. Exit: the break of the wave the lot RIDES (`pa=1`): entered in the favourable colour, it leaves at the first weaker bar; entered in the other colour, it waits for the cross as rule P does. `r6` = 6/52/21, `r12` = 12/104/42. `e12` = rule P as it stands (В-354), which waits for a new cross: 74 % of these lots enter inside the wave (against the blow: 8 %), so it leads them by the NEXT wave. `pa=1` is ours; В-354 was said about entries against the move.
 
 | | cell | question |
 |---|---|---|
-| **MAIN 1** | `be4-x1-s1-r12` (blow 4 %, bounce 1 %, stop 1 %, slow exit) | does the break of the extreme pay the risk |
+| **MAIN 1** | `be4-a1-s1-r12` (blow 4 %, bounce 1 %, at least 250 ms from the last extreme to the break, stop 1 %, slow exit) | does a break after a pullback that can be seen pay the risk |
 | **MAIN 2** | `be4-n-s1-r12` | the same at the blow, no waiting |
-| delay | MAIN 1 and 2 with `bf=150` and `bf=300` | the owner's robot is slower than 50 ms, by how much is not known |
-| map | blow 3 / 4 / 6 / 8 × bounce 0.5 / 1 / 2 / `n` × stop 0.5 / 1 / 1.5 / 2 × `r6`, `r12`, `e12` = 192 | where, if anywhere |
+| **MAIN 3** | `be4-o1-s1-r12` (bounce 2 %, the order 1 % BEYOND the extreme) | does the move go on where the entry against is proved wrong |
+| delay | MAIN 1 – 3 with `bf=150` and `bf=300` | the owner's robot is slower than 50 ms, by how much is not known |
+| map | forms `x0.5`, `x1`, `x2`, `n`, `a1`, `a2`, `o1`, `o2` × blow 3 / 4 / 6 × stop 0.5 / 1 / 2 × `r6`, `r12`, `e12` = 216 | where, if anywhere |
 
-196 cells on bar grids 0 and 500. Days 1 Oct – 18 Dec 2026, LYN out. No other month is opened (В-358). The main cells were taken for the middle of the map and the 1 % stop of В-368's example, not from a result.
+Without the 250 ms a bounce cell is MAIN 2 again: at the gate 84 % of the breaks of `x1` came within 250 ms of the bounce (both sides of one sweep, a millisecond apart), all 1 265 blows are also trades of `n`, and 91 % share the same fate at the stop. The forms without the age stay in the map and are read as variants of `n`. MAIN 3 comes from stored counts of the entry against, an upper bound (the order of the touches is not known): 1 % beyond the extreme 71 % go on by 1 % and 52 % by 2 % (227 trades a grid); break-even with a 1 % stop and 0.21 R of costs is 61 % at 1 to 1 and 40 % at 1 to 2.
+
+222 cells on bar grids 0 and 500. Days 1 Oct – 18 Dec 2026, LYN out. No other month is opened (В-358). The 1 % stop is ours, the middle of the map; no main cell was taken from a result of this entry.
 
 ## 2. Unit
-Risk 5 $ a trade (1 % of his 500 $): size = 5 $ / (stop % + both fees), at most 500 $; one position at a time on the account, first come. **R** = the result / 5 $. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
+Risk 5 $ a trade (1 % of his 500 $); size = 5 $ / (stop % + both fees), at most 500 $, applied after the run: the cells trade 500 $, and the volume cap is read at 500 $. One position at a time on the account, first come. **R** = the result / the planned loss of that row: 5 $, but 2.85 $ for the 0.5 % stop, where the 500 $ limit cuts the size. Slip beyond the stop is not in the size, so a loss may be more than 1 R. Risk of 2 % is not a separate row: it fits into 500 $ only with a stop of 1.93 % or more. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
 
 ## 3. Gates before a number is read
 - (a) the gate cells of the card repeat (1 813 and 1 316 fills on grid 500); `bs` off byte-equal (done, the verifier).
 - (b) no fill later than 1 s after the flight; every fill at or after the trigger + flight, at a print of its own taker side or worse; no fill at the trigger's price unless a print stands there: counted on all lots of MAIN 1 and 2, 0 exceptions.
-- (c) a stop fills at the first print beyond it + 2 ticks: the mean loss of a stopped lot in % is printed beside the stop. More than 1.5 × the stop → the word «стоп 1 %» is not used, the real loss is.
+- (c) a stop fills at the first print beyond it + 2 ticks: the mean loss of a stopped lot in % is printed beside the stop. More than 1.5 × the stop → the word «стоп 1 %» is not used, the real loss is. The same line is printed through the real book, apart for lots stopped within 0.25 s, within 1 s and later (at the gate 24 – 27 % and 57 – 60 % of the stopped lots). The book does not know our own entry: the row «both ends, the exit walks 500 $ deeper» is printed beside it as the strict edge.
+- (d) printed before any result: the share of `x` / `a` entries filled behind the extreme and the median distance in % (at the gate 64 %, −0.39 %), and the quantiles of the time from the bounce to the break.
+- (e) `pa=1`, `bt`, `bk` and `bo` have their gates in the key card (off = byte-equal; the share of lots that leave by the ridden wave), the head is landed and its CI is green. Names, count and md5 of the cell files and the binary stand here before the start: TO FILL.
 
 ## 4. Reading, in two steps
-**Step 1, model price** (prints + 2 ticks). Known before the run: this price is too good. Against the stored real book the whole entry is 10.5 – 17.6 bps dearer at the blow and 12.0 – 19.1 bps dearer at the break (verifier, 1 543 and 1 219 orders of grid 500), about 0.10 – 0.18 R of a trade with a 1 % stop. So step 1 can only throw out: a side that stands there with less than 0.2 R a trade is not named as a hope. A side of a main cell whose band is not above 0 → «not visible at the model price»; its book is not walked. Both main cells not above 0 on both sides → the direction gets the label «not seen with these entries», the map is printed, and the next step is a new trigger, not a new setting.
-**Step 2, real book** on both ends (`book walk --entry taker`): only for the sides that stood in step 1, and for the map's cells whose WIDENED band (sup-t over 192 cells and 2 sides) is above 0. The reading of a cell is step 2 only.
+**Step 1, model price** (prints + 2 ticks). Known before the run: this price is too good. Against the stored real book the whole entry is 10.5 – 17.6 bps dearer at the blow and 12.0 – 19.1 bps dearer at the break (verifier, 1 543 and 1 219 orders of grid 500), about 0.10 – 0.18 R of a trade with a 1 % stop. So step 1 can only throw out: a side that stands there with less than 0.2 R a trade is not named as a hope. A side of a main cell whose band is not above 0 → «not visible at the model price»; its book is not walked. No main cell above 0 on either side AND no map cell with a widened band above 0 → «not seen with these entries». A map cell that passes step 2 while the main ones do not is written as «found on the map, on seen days»; it is named only if its neighbours by stop and by blow have the same sign, and its next step is a protocol of its own.
+**Step 2, real book** on both ends (`book walk --entry taker`): only for the sides that stood in step 1, and for the map's cells whose WIDENED band (sup-t over 216 cells and 2 sides) is above 0. The reading of a cell is step 2 only.
 Labels of a side after step 2:
 1. band above 0 AND mean win / mean loss ≥ 1 → «проходит его планку 1 к 1», with the ratio, the share of wins and R a trade; ≥ 1.5, ≥ 2 and ≥ 3 are named as such;
 2. band above 0 AND ratio < 1 → «в плюсе, но планку 1 к 1 не проходит»; not offered;
@@ -40,10 +45,10 @@ The word «зарабатывает» is not used: the days are seen, though not
 - Printed beside: exits by kind; МПУ and МПП; the ten best and ten worst by name (GMT+4); months; best three coins; the longest run of losses in a row and the drawdown in % of 500 $; the same trades at a fixed 500 $; messages a second (taker orders only, no resting limits).
 
 ## 5. What the bar can see
-No noise of this entry is known. As a scenario: 1 000 trades of 5 $ risk with a spread of 1.5 R a trade and a block factor 1.3 give SE ≈ 310 $, so 2.8 SE ≈ 860 $, or 0.17 R a trade; a side with half of the trades 0.25 R. A smaller edge is «not visible», which is not «absent». The run's own 2.8 SE stands beside each label. His bar «реально охуевше» is far above that.
+Counts at the gate: 1 601 (`n`) and 1 249 (`x1`) trades a grid with one position at a time. Noise of the stored entry against with a 1 % stop: about 2.4 R a trade, blocks included. So 2.8 SE ≈ 0.17 R for MAIN 2 (one side 0.23 R), 0.47 R for MAIN 1 (207 trades; one side 0.65 R), 0.45 R for MAIN 3 (227 trades). This is a model; the run's own 2.8 SE is printed before its sums. His bar «реально охуевше» is above that. «Not visible» is not «absent».
 
 ## 6. Trials
-196 cells × 2 sides here. The same days carried thousands of cells of the ladder and of the entry against; none with the move. Two main questions by side, Holm printed beside, decides nothing.
+222 cells × 2 sides here. The same days carried thousands of cells of the ladder and of the entry against; none with the move. Three main questions by side, Holm printed beside, decides nothing.
 
 ## 7. Drop basis
 | rule | whose | cost |
