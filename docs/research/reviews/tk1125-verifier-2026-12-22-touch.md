@@ -104,3 +104,7 @@ Scope vs owner words: «нет тут надо конкретно разобра
 Speed first: n/a - nothing was run; differences of stored trees and the CI result
 
 LAND t3/tk1125-touch b88d16190f184b8c31c4b0fb91b52a590c9d4360
+
+**Repeated on request (22.12.2026, no record had been written for the head):** the head is unchanged, GC and Quality success on it, the merge with master 6ad665f7c (map-read landed) is clean. The verdict stands.
+
+LAND t3/tk1125-touch b88d16190f184b8c31c4b0fb91b52a590c9d4360
