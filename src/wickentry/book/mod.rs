@@ -1,5 +1,5 @@
 //! TK-1125: the exits of the wick engine priced through the vendor's (CryptoHFTData) real order book of Binance futures.
-//! `alpha-wickentry book quotes|moments|walk`; card `kb/task/TK-1125/book-reader.md`.
+//! `alpha-wickentry book quotes|moments|walk|read|touch|touch-read`; card `kb/task/TK-1125/book-reader.md`.
 //! Owner: «я писал всё в раст» · «Попробуй взять из hft какого то там подрядчика. У нас ключ есть сравни с бинансом».
 //!
 //! The port of the Python `obq_b.py` (quotes: replay of the hour files), of the list scripts (moments) and of `bookpx.py` / `react10_real.py`
@@ -17,6 +17,7 @@ mod replay;
 pub mod risktables;
 pub mod store;
 pub mod taker;
+pub mod touch;
 pub mod tsv;
 pub mod walk;
 
@@ -220,6 +221,10 @@ pub enum BookCmd {
         #[arg(long, conflicts_with = "wide_se")]
         sup_t: bool,
     },
+    /// what tells a dip from an avalanche at the -1 % touch: one row a lot, level and look, the gates and the counts (`touch`)
+    Touch(Box<touch::Args>),
+    /// the tables of the reading of `touch.tsv`
+    TouchRead(touch::read::Args),
     /// the tables of the risk run: levels, the bar, the two accounts, paired differences, wins against the share needed
     Risk {
         /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
@@ -378,6 +383,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             wide_se,
             sup_t,
         }),
+        BookCmd::Touch(a) => touch::run(&a),
+        BookCmd::TouchRead(a) => touch::read::run(&a),
         BookCmd::Rings {
             runs,
             names,
