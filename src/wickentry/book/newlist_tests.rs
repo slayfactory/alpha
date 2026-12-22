@@ -216,7 +216,7 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         ),
         (
             "one blow a coin and side a minute (base: the twin)",
-            "1.0000",
+            "-",
             "1.0000",
         ),
     ] {
