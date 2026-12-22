@@ -548,6 +548,11 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
                 ensure!(v == "w", "extras br: w, the whole ms of the bounce is read");
                 ex.blow.whole = true;
             }
+            "bn" => ex.blow.wait_ms = ms(k, v.parse()?, 0)?,
+            "bi" => {
+                ensure!(v == "1", "extras bi: 1, the arrival stands before the prints of its ms");
+                ex.blow.arrival_first = true;
+            }
             "bs" => {
                 with_move = match v {
                     "a" => false,
@@ -573,7 +578,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, br, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, br, bn, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -673,6 +678,12 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
     }
     if b.whole && b.bx == 0 {
         bail!("extras br: the reading of the robot of bx");
+    }
+    if b.wait_ms > 0 && (b.bx != 2 || b.whole) {
+        bail!("extras bn: the wait of the post-only robot (bx=2), without br=w");
+    }
+    if b.arrival_first && b.bx == 0 {
+        bail!("extras bi: the arrival of an order of bx");
     }
     if b.with != With::Break && b.break_ms != 0 {
         bail!("extras bk: the least time from the extreme to its break, bg=x");
@@ -913,6 +924,12 @@ fn extras_suffix(e: &Extras) -> String {
         }
         if b.whole {
             s.push_str(";br=w");
+        }
+        if b.wait_ms > 0 {
+            s.push_str(&format!(";bn={}", b.wait_ms));
+        }
+        if b.arrival_first {
+            s.push_str(";bi=1");
         }
         if b.alone {
             s.push_str(";ba=1");

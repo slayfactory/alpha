@@ -1290,3 +1290,78 @@ fn br_the_whole_ms_of_the_bounce_is_read_before_the_order_is_sent() {
     assert_eq!(at(false), (1, 2_600, 93.0));
     assert_eq!(at(true), (0, 2_600, 93.0));
 }
+
+/// `bx=2` waiting `bn` ms: blow to 94.0 at 2 000, 1 % back at 2 100, then `rest`; flight 100 ms.
+fn waits(bn: i64, arrival_first: bool, rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+    let mut prints = vec![(0, 100.0), (2_000, 94.0), (2_100, 95.0)];
+    prints.extend_from_slice(rest);
+    let c = BlowCfg {
+        bounce: 0.01,
+        flight_ms: 100,
+        bx: 2,
+        wait_ms: bn,
+        arrival_first,
+        ..cfg()
+    };
+    orders(&prints, &c, &|_| true, &|_| i64::MAX)
+}
+
+#[test]
+fn bn_the_order_is_sent_at_exactly_n_ms_after_the_extreme_whatever_the_price_there() {
+    // the bounce of 2 100 is seen; 2 199 is 1 ms short; 2 200 is no bounce print and sends
+    let (fills, log) = waits(200, false, &[(2_199, 94.5), (2_200, 94.5), (2_400, 93.9)]);
+    assert_eq!(
+        (fills[0].price, log[0].t_bounce, log[0].t_order),
+        (94.0, 2_200, 2_300)
+    );
+    // without the wait the bounce print itself sends
+    let (_, log) = waits(0, false, &[(2_199, 94.5), (2_200, 94.5), (2_400, 93.9)]);
+    assert_eq!(log[0].t_bounce, 2_100);
+}
+
+#[test]
+fn bn_a_new_extreme_starts_the_bounce_and_the_wait_anew() {
+    // 93.5 at 2 150: the wait is over at 2 350, but the bounce of 2 100 does not count any more
+    let rest = [(2_150, 93.5), (2_360, 93.6), (2_370, 94.5), (2_600, 93.4)];
+    let (fills, log) = waits(200, false, &rest);
+    assert_eq!((fills[0].price, log[0].t_bounce), (93.5, 2_370));
+    // the bounce is there at 2 200, the wait is not: the first print at 2 350 or later sends, near the extreme
+    let rest = [
+        (2_150, 93.5),
+        (2_200, 94.5),
+        (2_349, 94.4),
+        (2_350, 93.7),
+        (2_600, 93.4),
+    ];
+    let (fills, log) = waits(200, false, &rest);
+    assert_eq!((fills[0].price, log[0].t_bounce), (93.5, 2_350));
+}
+
+#[test]
+fn bn_after_a_rejection_the_send_waits_for_a_print() {
+    // rejected at 2 200 by the 93.5, known at 2 300; 1 % back from 93.5 at 2 250: the first print after 2 300 sends
+    let rest = [(2_200, 93.5), (2_250, 94.6), (2_500, 93.6), (2_700, 93.4)];
+    let (fills, log) = waits(1, false, &rest);
+    assert_eq!(fills[0].price, 93.5);
+    assert_eq!(
+        (log[0].rejected, log[0].t_bounce, log[0].t_order),
+        (1, 2_500, 2_600)
+    );
+    // without the wait it sends when it learns
+    assert_eq!(waits(0, false, &rest).1[0].t_bounce, 2_300);
+}
+
+#[test]
+fn bi_the_prints_of_the_arrival_ms_stand_after_the_order_and_may_fill_it() {
+    // the 93.5 of 2 200: before the order it rejects the post-only one, after it fills it at 94.0
+    assert!(waits(0, false, &[(2_200, 93.5)]).0.is_empty());
+    let (fills, log) = waits(0, true, &[(2_200, 93.5)]);
+    assert_eq!(fills[0].price, 94.0);
+    assert_eq!(
+        (log[0].rejected, log[0].t_order, log[0].t_gone),
+        (0, 2_200, 2_200)
+    );
+    // whether it crosses is said by the print before that ms
+    let (_, log) = waits(0, true, &[(2_199, 93.5), (2_200, 94.5), (2_300, 93.4)]);
+    assert_eq!(log[0].rejected, 1);
+}
