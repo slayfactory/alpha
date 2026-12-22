@@ -104,11 +104,6 @@ fn spot(id: u32, name: &str) -> Result<Spot> {
 }
 
 impl Spot {
-    /// The bounce of this row is 2 % of price: the `bb2` rows and every 4 % row (half of the blow is 2 %).
-    fn two_percent(&self) -> bool {
-        self.held || self.blow10 == 40
-    }
-
     fn at(&self, list: &[u32], v: u32) -> usize {
         list.iter().position(|&x| x == v).unwrap_or(0)
     }
@@ -245,7 +240,7 @@ fn own<'a>(of: &[&'a Fill], idx: &Index<'_>) -> Vec<&'a Fill> {
 }
 
 /// The same trade in several cells counts once: `cands` carry the rank of their cell (the smaller wins); a cell never drops its own.
-fn dedup<'a>(mut cands: Vec<((usize, u32, u32), &'a Fill)>) -> Vec<&'a Fill> {
+fn dedup(mut cands: Vec<((usize, u32, u32), &Fill)>) -> Vec<&Fill> {
     cands.sort_by(|a, b| {
         (a.0, a.1.trade.t_in, &a.1.trade.coin, &a.1.trade.phase).cmp(&(
             b.0,
