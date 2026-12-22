@@ -5,7 +5,7 @@ use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
-use super::walk::{price, sums, walk, Books, Lot, Status, Walked, MAX_AGE_MS};
+use super::walk::{deeper, price, sums, walk, Books, Lot, Status, Walked, MAX_AGE_MS};
 use super::{moments, pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
 
@@ -732,7 +732,7 @@ fn the_deeper_exit_and_the_key() {
     // 100 $ of coins into bands of 100 $: nothing ahead stays in the first band, 500 $ ahead is beyond the last
     let books: Books = HashMap::from([("X".to_string(), HashMap::from([(10, Some(flat(100.0)))]))]);
     let w = walk(&lots, &books, 0, MAX_AGE_MS);
-    let d = walk::deeper(&lots, &books, &w, 500.0, 0);
+    let d = deeper(&lots, &books, &w, 500.0, 0);
     let normal = w.first().and_then(|w| w.real).map_or(0.0, |r| r.0);
     assert!((normal - 100.0 * (1.0 - 0.00025)).abs() < 1e-9);
     assert!(d
