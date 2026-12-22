@@ -34,7 +34,7 @@ $ = real book, 1 Oct – 18 Dec 2026, four grids / 4, 12/104/42 unless named. My
 | 3 – 5 % | 64 | −113 | −495 | −330 |
 | over 5 % | 58 | −1 250 | −425 | −323 |
 - «Full losses» is counted right. «The whole cost» is not: the 1 – 3 % group costs 1 145 $, the 3 – 5 % group 382, small trades 197, and the stop **saves** 825 on the avalanches; net −899.
-- **When the −1 % touch comes** (259 of 397 trades): within 50 ms 73 trades, −409 $ by the stop against −46 without one; within 1 s 175 trades, −1 012 against −566. A quarter of all touches is the same burst that filled us. The model has the stop awake at 0 ms, while a target or a moved stop needs 50.
+- **When the −1 % touch comes** (259 of 397 trades): within 50 ms 73 trades, −409 $ by the stop against −46 without one; within 1 s 175 trades, −1 012 against −566. A quarter of all touches is the same burst that filled us. The stop is triggered from 4 ms on and sells 100 ms after its trigger (corrected, see «Protocol pause»).
 - A limit further out does not help (my estimate, stored lots, model price, 1 % stop): 0.5 % beyond the extreme +134 [−150..417], 1 % −263, 1.5 % −127, 2 % −26. That supports the reading.
 - § 6 does send the search to the entry with the blow, and his words allow both: «искать взлом рынка в другом месте, либо в этом со стопом». PS-1471 is running this same entry now (X3, X4, X14).
 ## 5. Edits
@@ -48,7 +48,7 @@ $ = real book, 1 Oct – 18 Dec 2026, four grids / 4, 12/104/42 unless named. My
 8. Under «Not checked» put the pause first.
 
 ## 6. Not checked, and could change the decision
-**The pause** (above) · the first stop inside 50 ms: how much of 409 $ is a stop we could not have placed yet · which of the 1 – 3 % dips turn back, readable at the touch or not · shorts without AGTUSDT on another month (closed by his word) · seconds in minus.
+**The pause** (above) · which of the 1 – 3 % dips turn back, readable at the touch or not · shorts without AGTUSDT on another month (closed by his word) · seconds in minus.
 
 ## Development
 1. **The pause of the stop on this entry**, his idea, a key that exists: cell 167 without `rx=b;rq=1`, `ihs=1;sr=a;sg=0.05 / 0.25 / 1 / 3`, size 500 $ and scaled in the table. If none of these lots were stopped later: +363 $ for 50 ms, +446 for 1 s.
@@ -56,4 +56,14 @@ $ = real book, 1 Oct – 18 Dec 2026, four grids / 4, 12/104/42 unless named. My
 3. **What tells a 2 % dip from an avalanche** at the moment of the touch: 109 trades that mostly come back against 122 that mostly do not. That is where the money is, more than in any target.
 4. The entry with the blow goes on beside it: 175 of 397 fills run 1 % further within a second.
 
-Scripts: srv `/data/tk1125/critic-spec6/` (`mk.py v2.py v3.py v4.py v5.py v6.py v7.py v8.py v9.py`).
+## Protocol pause
+Object: `pause-prereg.md` @ 18d42cee5, `/data/tk1125/pause/cells-p*.tsv`. **PASS with edits 1 – 6 before registration; the 32 strings may stay.**
+- **Strings do what § 2 says.** `sr=a;sg=T`: S % from the entry, no trigger before T, later the first print beyond (`macd.rs:1399`). `sr=w`: S % beyond the lowest (highest) of the order's extreme and every print up to T, known when the stop wakes (`engine.rs:241-261`). Not always one lot: 4 of 393 positions a grid hold two, and the second fill puts the stop of both to sleep again (`sp=1`); count them.
+- **Edit 1, the base is T = 0, not 0.05.** My own remark misled you. A stop here is triggered from 4 ms on and **sells 100 ms after the trigger** (`ml=100`): of 257 stopped lots none left earlier than 100 ms after its fill. T = 0 already pays the travel; T = 0.05 sells at 150 ms or later, a real pause. So MAIN 1 = `a1-p1` − `a1-p0`, MAIN 2 against `a1-p0`, and the bases in `cells-read.tsv` with them. Against 0.05 the run would hide the 73 touches it is about.
+- **Edit 2, say what can be seen.** If the lots touched within a second were never stopped again, 1 s against 0 is worth L +374 $ (2.8 SE 473), S +122 (599). So «не видно» is the likely answer on both sides, known now. Strike «half of 5 $ × trades × 0.4», a synthetic of yours; print this limit beside the result.
+- **Edit 3, whose level.** His words («за импульсный хай от которого лимитки») are the extreme the order stands at, that is `aS`; `wS`, beyond the extreme reached during the pause, is our reading. MAIN 2 changes level, anchor and pause at once: print `w0.5-p1` − `w0.5-p0.05` beside it. His 0.5 % with his own anchor is missing: add `a0.5-p0` and `a0.5-p1`, or say so.
+- **Edit 4, equal risk decides.** At 500 $ a cell with larger losses can win by risk alone. Read each MAIN twice, at 500 $ and at 5 $ in the mean stop (one factor a cell, both sides, known only afterwards); different signs → «не видно». Print the mean of **all** losing trades too: a sleeping stop moves losses to the MACD exit. The candidate's band is the widened one, as in PS-1470.
+- **Edit 5, gates.** (e) A lot that never touches S % leaves in every `aS` cell exactly as in `none`. (f) Without `rx` the engine writes no first touches: take them from cell 167 by coin, side and fill time, and name the lots that do not join.
+- **Edit 6, T = 3 is a control, not a neighbour**: 222 of 259 touches fall inside it, it is almost no stop. The neighbours of 1 s are 0.25 s and nothing above; one more row at 2 s would give the other side.
+
+Scripts: srv `/data/tk1125/critic-spec6/` (`w2.py w3.py mk.py v2.py v3.py v4.py v5.py v6.py v7.py v8.py v9.py`).
