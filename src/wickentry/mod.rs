@@ -34,6 +34,7 @@ pub mod io;
 pub mod keep;
 pub mod liquidity;
 pub mod macd;
+pub mod macd_events;
 pub mod marks;
 pub mod msgs;
 pub mod rank;
@@ -60,6 +61,8 @@ mod keep_tests;
 mod liquidity_tests;
 #[cfg(test)]
 mod macd_bar_tests;
+#[cfg(test)]
+mod macd_event_tests;
 #[cfg(test)]
 mod macd_peak_tests;
 #[cfg(test)]

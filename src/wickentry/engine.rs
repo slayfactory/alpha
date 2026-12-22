@@ -17,6 +17,7 @@ use super::macd::{
     bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, BookAt, ExitCtx,
     HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
+use super::macd_events::EventMemo;
 use super::retune::book::LOT_USD;
 use super::riskexit::{self, Carried, RrLot, BOOK_MS, HOW_RR_MOVED, HOW_RR_TGT};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
@@ -869,6 +870,14 @@ pub struct WalkMemo {
 impl WalkMemo {
     pub fn new() -> WalkMemo {
         WalkMemo::default()
+    }
+    /// The event bars of the window (`ck` cells).
+    pub fn set_events(&mut self, events: EventMemo) {
+        self.macd.set_events(events);
+    }
+    /// The anchor of the lot filled at print `ie`.
+    pub fn set_anchor(&mut self, ie: usize, anchor: i64) {
+        self.macd.set_anchor(ie, anchor);
     }
     /// The base exit of one position, from the memo when its key was walked before.
     pub fn walk(
@@ -1798,6 +1807,8 @@ fn gen_core(
     // the open lots whose exit is the grace stop, while the stop's window is the position's (`StopCfg::restart`)
     let mut stop_lots: Vec<StopLot> = Vec::new();
     let mut hs_lots: Vec<StopLot> = Vec::new();
+    // `ck`: the anchor of the position of each side, its first order's blow or fill (`macd_events`)
+    let mut anchors = [0i64; 2];
     // the open lots of the stop from the average entry (`sr=a`): every one, whatever its exit
     let mut avg_lots: Vec<StopLot> = Vec::new();
     let rr = prm.macd.rr;
@@ -2076,6 +2087,22 @@ fn gen_core(
         } else {
             0
         };
+        // event bars: the calibration hour ends before the position's first order (the blow's, or a ladder's first fill)
+        if prm.macd.ev.on() {
+            let blow_t = blow_log.as_deref().and_then(|l| {
+                l.iter()
+                    .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+                    .map(|o| o.t_blow)
+            });
+            if let Some(a) = anchors.get_mut(sdi) {
+                if led.same_side(sdi == 1, 0.0, 0.0).0 == 0 {
+                    *a = blow_t.unwrap_or(te);
+                }
+                if let Some(m) = memo.as_deref_mut() {
+                    m.set_anchor(ie, *a);
+                }
+            }
+        }
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
         let (walked, shape) = walk_lot(
             sc,

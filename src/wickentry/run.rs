@@ -564,6 +564,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ if ex.macd.rr.set(k, v)? => {}
+            _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
                 "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
@@ -685,6 +686,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if b.on() && (ex.cb != 0 || ex.nlo > 0.0 || ex.nhi > 0.0) {
         bail!("extras be / cb / nlo / nhi: the blow entry reads the selector alone, the ban and the volatility bounds are not built for it");
     }
+    ex.macd.check_events()?;
     let m = &ex.macd;
     if m.fast < 1 || m.fast >= m.slow || m.sig < 1 || m.slow > 2000 || m.sig > 2000 || m.skip > 1000
     {
@@ -1549,8 +1551,8 @@ pub fn run_phase_ext(
         };
         let base = cfg.base.core();
         let cex = cfg.base.extras();
-        if cex.blow.on() || cex.macd.rr.on() {
-            res.push((ci, blank(6))); // the blow entry and the exits tied to the risk are built in `retune run` only
+        if cex.blow.on() || cex.macd.rr.on() || cex.macd.ev.on() {
+            res.push((ci, blank(6))); // the blow entry, the exits tied to the risk and event bars are built in `retune run` only
             continue;
         }
         let lad_v = cex.ladder();

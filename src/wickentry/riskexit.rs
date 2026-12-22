@@ -9,7 +9,7 @@ use anyhow::{anyhow, bail, Result};
 
 use super::engine::{excursion, Params};
 use super::filter::tick_round;
-use super::macd::{BarSignal, BarSignals, MacdMemo, Shape, HOW_MACD};
+use super::macd::{BarSignal, BarSignals, MacdMemo, Shape, HOW_MACD, KIND_COLD};
 use super::scan::{sec_of, Scan};
 use super::walk::{exit_side_ok, stop_edge, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
@@ -516,6 +516,7 @@ pub fn walk(
         RrForm::Target => None,
         _ => BarSignals::new(sc.t, sc.p, ie, sd, &prm.macd, memo),
     };
+    let cold = prm.macd.ev.on() && bars.is_none();
     let mut bar = bars.as_mut().and_then(|b| b.next(sc.t, sc.p));
 
     let mut from = match start {
@@ -829,6 +830,12 @@ pub fn walk(
         None,
     );
     let mut sh = Shape::NONE;
+    if prm.macd.ev.on() {
+        sh.ev = memo.event_state();
+        if cold {
+            sh.kind = KIND_COLD;
+        }
+    }
     sh.t_sig = end.t_sig;
     sh.halves = halves;
     let lived = if since <= te {

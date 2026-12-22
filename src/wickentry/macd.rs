@@ -56,7 +56,8 @@ use std::hash::BuildHasherDefault;
 
 use super::engine::FxHasher;
 use super::filter::tick_round;
-use super::riskexit::{RrCfg, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
+use super::macd_events::{EvCfg, EvState, EventMemo};
+use super::riskexit::{RrCfg, RrForm, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
 use super::walk::{
     exit_side_ok, stop_hit, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK,
 };
@@ -95,6 +96,8 @@ pub const KIND_TGT: u8 = 5;
 pub const KIND_T: u8 = 6;
 /// `Shape::kind` of an exit by the second rule after the state handover (`hs`); an exit at the break itself stays `RULE_P`.
 pub const KIND_HAND: u8 = 9;
+/// `Shape::kind` of a lot on event bars without the history of the warm-up: its stop only.
+pub const KIND_COLD: u8 = 10;
 /// The first pullback of the capture measure lasts at most this long after the fill, ms.
 const PULLBACK_MS: i64 = 60_000;
 
@@ -180,6 +183,8 @@ pub struct MacdCfg {
     pub stop: StopCfg,
     /// the exits tied to the risk (`rt` / `rx`, `riskexit.rs`); `RrCfg::OFF` = none
     pub rr: RrCfg,
+    /// `ck` / `cs`: the bars close by the market's events (`macd_events.rs`); `EvCfg::OFF` = time bars
+    pub ev: EvCfg,
 }
 
 impl MacdCfg {
@@ -214,11 +219,38 @@ impl MacdCfg {
         own_state: false,
         stop: StopCfg::OFF,
         rr: RrCfg::OFF,
+        ev: EvCfg::OFF,
     };
 
     #[must_use]
     pub fn on(&self) -> bool {
         self.mode != MacdMode::Off
+    }
+
+    /// `ck` / `cs` go with the forms built for them alone: the signal replaces the take, rule P with one set on closed price bars, no risk form but `rx=b`.
+    pub fn check_events(&self) -> anyhow::Result<()> {
+        self.ev.check()?;
+        let plain = self.mode == MacdMode::Only
+            && self.kind == ExitKind::Macd
+            && self.rule == RULE_P
+            && !self.intrabar
+            && self.off_ms == 0
+            && self.bar_ms == BUCKET_MS
+            && self.second.is_none()
+            && !self.handover
+            && self.count == 1
+            && self.count2 == 1
+            && !self.flow
+            && !self.flow2
+            && self.hold_ms == -1
+            && !self.strict
+            && !self.own_state
+            && !self.armed_at_entry
+            && matches!(self.rr.form, RrForm::Off | RrForm::Base);
+        if self.ev.on() && !plain {
+            anyhow::bail!("extras ck / cs: event bars are built for mx=1, mr=P on closed bars, one price set, rx=b or no risk exit; no mo, mw, mi, mk, zf, hs, pn, zn, mq, zq, hh, hx, hl, pa");
+        }
+        Ok(())
     }
 
     /// The exit is one of the state exit keys (`hs`, `pn`, `mq`): the scan of `keyed` instead of the stored rules.
@@ -377,6 +409,16 @@ pub fn each_bar(
     }
 }
 
+/// The end of bar `gb`, the time its decision is taken: the grid's (`bar_end`), or on event bars the time of the print that closed it (the one before `kc`).
+#[inline]
+fn end_of(cfg: &MacdCfg, t: &[i64], gb: i64, kc: usize) -> i64 {
+    if cfg.ev.on() {
+        t.get(kc.wrapping_sub(1)).copied().unwrap_or(i64::MAX)
+    } else {
+        bar_end(gb, cfg.off_ms, cfg.bar_ms)
+    }
+}
+
 /// The first print of the warm-up: `warm_buckets` bars before the fill's bar `b0`.
 #[must_use]
 pub fn warm_start(t: &[i64], b0: i64, cfg: &MacdCfg) -> usize {
@@ -414,6 +456,38 @@ impl Series {
             h: Vec::new(),
             kc: Vec::new(),
         })
+    }
+
+    /// The series over event bars already built: `closes` = their closing prints in the history `p`, whose print `off` is the window's first. A kept bar's completing print is the one after its closing print
+    /// (in the window's tape), so its close and the first print an order may fill read as on time bars. Never read on (`next`).
+    fn events(p: &[f64], off: usize, closes: &[u32], cfg: &MacdCfg, from: i64) -> Series {
+        let mut st = MacdState::new(cfg.fast, cfg.slow, cfg.sig);
+        let (mut h, mut kc) = (Vec::new(), Vec::new());
+        let mut close = 0.0;
+        for (&j, i) in closes.iter().zip(0i64..) {
+            let Some((&x, j)) = usize::try_from(j)
+                .ok()
+                .and_then(|j| p.get(j).map(|x| (x, j)))
+            else {
+                break;
+            };
+            close = x;
+            let v = st.push(x);
+            if i >= from {
+                h.push(v);
+                kc.push(u32::try_from((j + 1).saturating_sub(off)).unwrap_or(u32::MAX));
+            }
+        }
+        Series {
+            st,
+            cur: 0,
+            close,
+            next: usize::MAX,
+            from,
+            first: from,
+            h,
+            kc,
+        }
     }
 
     /// Reads on to the next print that passes the current bar and takes the bars it completes; false when the tape ends first.
@@ -485,9 +559,35 @@ pub struct MacdMemo {
     /// the cumulative signed taker $ over the tape (the close of the flow series), and the $ array it was summed from
     cum: Vec<f64>,
     cum_id: Option<(usize, usize, usize)>,
+    /// the event bars of this window (`ck` cells); `None` = the pass reads time bars alone
+    events: Option<EventMemo>,
 }
 
 impl MacdMemo {
+    /// The event bars of the window the next walks read.
+    pub fn set_events(&mut self, events: EventMemo) {
+        self.events = Some(events);
+    }
+
+    /// The anchor of the lot filled at print `ie` (the end of its calibration hour is a minute before it).
+    pub fn set_anchor(&mut self, ie: usize, anchor: i64) {
+        if let Some(e) = self.events.as_mut() {
+            e.set_anchor(ie, anchor);
+        }
+    }
+
+    /// What the event bars of the last lot asked were.
+    pub(crate) fn event_state(&self) -> EvState {
+        self.events.as_ref().map_or(EvState::default(), |e| e.last)
+    }
+
+    /// The fill's bar and the series of the lot's event bars; `None` = no warm history.
+    fn event_series(&mut self, t: &[i64], ie: usize, cfg: &MacdCfg) -> Option<(i64, Series)> {
+        let e = self.events.as_mut()?;
+        let (b0, closes) = e.lot(t, ie, cfg.ev, cfg.warm_buckets())?;
+        Some((b0, Series::events(&e.hist.p, e.off, &closes, cfg, b0 - 2)))
+    }
+
     /// The series of `key` out of the memo, keeping its bars from `from` on (read anew when it kept fewer); `put` gives it back.
     fn take(&mut self, t: &[i64], p: &[f64], key: SeriesKey, from: i64) -> Option<Series> {
         self.take_of(t, p, p, key, from)
@@ -850,6 +950,8 @@ pub struct Shape {
     pub touch: [i64; TOUCHES],
     /// the two parts of an exit that left in two (`riskexit`), read by `fills-parts.tsv` only
     pub halves: Option<super::riskexit::Halves>,
+    /// `ck`: the lot's event bars; its columns `COLS_EVENT` are printed only in a pass with such a cell
+    pub ev: EvState,
 }
 
 impl Shape {
@@ -883,6 +985,12 @@ impl Shape {
         hs: HsState::NONE,
         touch: [0; TOUCHES],
         halves: None,
+        ev: EvState {
+            set: false,
+            warm: 0,
+            bars5: 0,
+            calm: 0,
+        },
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
@@ -891,6 +999,20 @@ impl Shape {
     /// The columns after `COLS` in a pass with an `hs` cell, in the order of `tsv_state`.
     pub const COLS_STATE: &'static str =
         "mx_hs_t_ms\tmx_hs_net_bps\tmx_hs_hand_ms\tmx_hs_minus_s\tmx_hs_new_low\tmx_hs_joined";
+
+    /// The last columns in a pass with a `ck` cell, in the order of `tsv_event`.
+    pub const COLS_EVENT: &'static str = "mx_ev_warm\tmx_ev_bars5\tmx_ev_calm";
+
+    /// The event bars as three more tab-separated fields (the first one's tab included); empty for a lot of time bars.
+    pub fn tsv_event(&self, out: &mut String) {
+        use std::fmt::Write as _;
+        let e = &self.ev;
+        if e.set {
+            let _ = write!(out, "\t{}\t{}\t{}", e.warm, e.bars5, e.calm);
+        } else {
+            out.push_str("\t\t\t");
+        }
+    }
 
     /// The state handover as six more tab-separated fields (the first one's tab included); empty for a lot that read no state, and the fields of a handover empty for a lot that left at the read.
     pub fn tsv_state(&self, out: &mut String) {
@@ -1333,15 +1455,26 @@ impl BarSignals {
     ) -> Option<BarSignals> {
         let te = *t.get(ie)?;
         let k_end = t.len().checked_sub(1)?;
-        let b0 = bar_of(te, cfg.off_ms, cfg.bar_ms);
+        let ev = cfg.ev.on();
+        let lot = if ev {
+            Some(memo.event_series(t, ie, cfg)?)
+        } else {
+            None
+        };
+        let b0 = lot
+            .as_ref()
+            .map_or_else(|| bar_of(te, cfg.off_ms, cfg.bar_ms), |x| x.0);
         let mut sc = Scanner::new(cfg, sd, b0);
         let k0 = warm_start(t, b0, cfg).min(ie);
         let key: SeriesKey = (
             k0, cfg.fast, cfg.slow, cfg.sig, cfg.bar_ms, cfg.off_ms, false,
         );
-        let mut f = memo.take(t, p, key, b0 - 2)?;
+        let mut f = match lot {
+            Some((_, f)) => f,
+            None => memo.take(t, p, key, b0 - 2)?,
+        };
         let grid = (cfg.off_ms, cfg.bar_ms);
-        if bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms) < b0 {
+        if ev || bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms) < b0 {
             if let Some((h, _, _)) = f.bar(t, p, grid, b0 - 1, k_end) {
                 sc.prev_h = h;
                 if cfg.rule & RULE_P != 0 && h.is_finite() {
@@ -1374,7 +1507,7 @@ impl BarSignals {
         };
         self.gb = gb + 1;
         Some(BarSignal {
-            t: bar_end(gb, self.grid.0, self.grid.1),
+            t: end_of(&self.sc.cfg, t, gb, kc),
             kc,
             broke,
             weak: self.weak,
@@ -1383,7 +1516,9 @@ impl BarSignals {
 
     /// The histogram series goes back to the memo.
     pub(crate) fn finish(self, memo: &mut MacdMemo) {
-        memo.put(self.key, self.f);
+        if !self.sc.cfg.ev.on() {
+            memo.put(self.key, self.f);
+        }
     }
 }
 
@@ -1445,7 +1580,17 @@ pub fn macd_exit_from(
     };
     let cap = take.or(stop_k.map(|s| s.1));
     let k_end = cap.unwrap_or(last).min(last);
-    let b0 = bar_of(te, cfg.off_ms, cfg.bar_ms);
+    let mut memo = memo.filter(|_| cfg.kind == ExitKind::Macd && !cfg.intrabar);
+    // event bars: the lot's own series and fill bar; `None` under them = no warm history, the lot keeps its stop only
+    let ev = cfg.ev.on();
+    let lot = match memo.as_deref_mut() {
+        Some(m) if ev => m.event_series(t, ie, cfg),
+        _ => None,
+    };
+    let cold = ev && lot.is_none();
+    let b0 = lot
+        .as_ref()
+        .map_or_else(|| bar_of(te, cfg.off_ms, cfg.bar_ms), |x| x.0);
     let mut sc = Scanner::new(cfg, sd, b0);
     // (the exit print, its price, the maker flag, the time of the decision or of the exit print, the signal, the `how`)
     let mut hit: Option<(usize, f64, bool, i64, u8, u8)> = None;
@@ -1453,7 +1598,6 @@ pub fn macd_exit_from(
     let mut fired: Option<(i64, usize)> = None;
     // the shared series of this lot (the first set's and the second's), given back to the memo at the end
     let mut shared: Option<(Series, Option<Series>)> = None;
-    let mut memo = memo.filter(|_| cfg.kind == ExitKind::Macd && !cfg.intrabar);
     // the state handover of this lot (`hs`), the handover bar's print and the position's first fill
     let mut state = (HsState::NONE, 0usize, te);
     let k0 = warm_start(t, b0, cfg).min(ie);
@@ -1496,13 +1640,22 @@ pub fn macd_exit_from(
             let mut own = MacdMemo::default();
             let m = memo.as_deref_mut().unwrap_or(&mut own);
             state = keyed(&mut sc, pos, cfg, ctx, m, k0, k_end, &mut act)?;
+        } else if cold {
+            // no bars, no signal
         } else if let Some(m) = memo.as_deref_mut() {
             // the two bars before the fill's bar are the oldest a rule reads
             let from = b0 - 2;
-            let mut f = m.take(t, p, key1, from)?;
+            let mut f = match lot {
+                Some((_, f)) => f,
+                None => m.take(t, p, key1, from)?,
+            };
             let mut s = key2.and_then(|k| m.take(t, p, k, from));
             let grid = (cfg.off_ms, cfg.bar_ms);
-            let first = bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms);
+            let first = if ev {
+                i64::MIN
+            } else {
+                bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms)
+            };
             // what the warm-up leaves behind: the histogram of the bar before the fill's bar (and the second set's two)
             if first < b0 {
                 if let Some((h, _, _)) = f.bar(t, p, grid, b0 - 1, k_end) {
@@ -1531,7 +1684,7 @@ pub fn macd_exit_from(
                 // the close of the bar (the print before the one that completed it)
                 let close = p.get(kc.wrapping_sub(1)).copied().unwrap_or(f64::NAN);
                 if let Some(kind) = sc.macd_rules(gb, h, prev, close) {
-                    act(kc, bar_end(gb, cfg.off_ms, cfg.bar_ms), kind);
+                    act(kc, end_of(cfg, t, gb, kc), kind);
                     fired = Some((gb, kc));
                     break;
                 }
@@ -1631,6 +1784,14 @@ pub fn macd_exit_from(
         hs.new_low = f64::from(u8::from(worst(hand_kc, kx + 1) < worst(i0, hand_kc)));
     }
     shape.hs = hs;
+    if ev {
+        shape.ev = memo
+            .as_deref()
+            .map_or(EvState::default(), MacdMemo::event_state);
+        if cold {
+            shape.kind = KIND_COLD;
+        }
+    }
     if kind == RULE_P && fired.is_some() {
         shape.brk_x_silent = f64::from(u8::from(sc.brk_silent));
         shape.p_nrun = sc.nrun;
@@ -1665,10 +1826,14 @@ pub fn macd_exit_from(
         shape.brk_x1 = lb.x1;
         shape.brk_new = lb.newh;
         shape.brk_bars = f64::from(lb.bars);
-        shape.brk_s = f64::from(lb.bars) * f64_from_i64(cfg.bar_ms) / 1000.0;
+        shape.brk_s = if ev {
+            f64::NAN
+        } else {
+            f64::from(lb.bars) * f64_from_i64(cfg.bar_ms) / 1000.0
+        };
         shape.brk_silent = f64::from(lb.n_sil);
     }
-    if let (Some(m), Some((f, s))) = (memo, shared) {
+    if let (Some(m), Some((f, s))) = (memo, shared.filter(|_| !ev)) {
         m.put(key1, f);
         if let (Some(k), Some(s)) = (key2, s) {
             m.put(k, s);
@@ -1739,6 +1904,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         hs: HsState::NONE,
         touch: [0; TOUCHES],
         halves: None,
+        ev: EvState::default(),
     }
 }
 
