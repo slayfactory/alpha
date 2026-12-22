@@ -116,6 +116,10 @@ struct Booked {
     near: Option<f64>,
     /// the lot sold `LATER_MS` after its stop exit: net (a fraction) and the age of that book
     later: Option<(f64, i64)>,
+    /// $ resting at exactly the order's price when it arrives
+    at_price: Option<f64>,
+    /// the exit's book holds less than the lot within its deepest band
+    deep_short: Option<bool>,
 }
 
 /// The largest move within 1 s of a blow, %, read twice from the tape, and the reference price found.
@@ -546,13 +550,15 @@ fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
             "later_status",
             "later_real_bps",
             "later_age",
+            "entry_at_usd",
+            "deep_short",
         ]
         .map(|n| head.iter().position(|h| h == n));
         for line in lines {
             let line = line?;
             let [cell, phase, job, coin, pos, lot, status, real] = tsv::fields(&line, &at)?;
             let all: Vec<&str> = line.split('\t').collect();
-            let [spread, age, rest, near, later_status, later_real, later_age] =
+            let [spread, age, rest, near, later_status, later_real, later_age, at_price, deep_short] =
                 extra.map(|i| i.and_then(|i| all.get(i).copied()).unwrap_or(""));
             let walked = status == "walked";
             let booked = Booked {
@@ -573,6 +579,8 @@ fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
                         ))
                     })
                     .flatten(),
+                at_price: at_price.parse().ok(),
+                deep_short: deep_short.parse::<u8>().ok().map(|v| v != 0),
             };
             let key = (
                 tsv::parse(cell)?,
@@ -1107,7 +1115,8 @@ pub fn run(args: &Args) -> Result<()> {
             market_day,
             booked: !args.walk.is_empty(),
         };
-        for (name, lines) in lists.report() {
+        let printed = lists.printed(&args.ticks, last.hi, args.threads);
+        for (name, lines) in lists.report(&printed) {
             write(name, &lines)?;
         }
         if let Some(dir) = &args.walk_list {

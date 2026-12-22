@@ -160,7 +160,7 @@ type Asked<'a> = BTreeMap<ReadKey, (&'a Order, i64)>;
 
 /// The prints of day `d` with the lead before it and, where the store has it, the first minutes of the next day: (times, prices, $,
 /// whether the day itself is whole). A next day that is missing (the last day of the run, a delisted coin) takes nothing from the day.
-fn day_tape(tape: &mut CoinTape, d: i64) -> (Vec<i64>, Vec<f64>, Vec<f64>, bool) {
+pub(super) fn day_tape(tape: &mut CoinTape, d: i64) -> (Vec<i64>, Vec<f64>, Vec<f64>, bool) {
     let next = (d + 1) * DAY_MS;
     let (day, mut usd) = tape.slice_usd(d * DAY_MS - DAY_LEAD_MS, next, d * DAY_MS);
     let (tail, tail_usd) = tape.slice_usd(next, next + DAY_LEAD_MS / 12, i64::MAX);

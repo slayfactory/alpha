@@ -3,6 +3,7 @@
 //! выходить хорошо, но на бумаге давать будут хорошо».
 
 use super::*;
+use crate::wickentry::book::entry::FLIGHT_MS;
 
 /// list A: a known wick of the coin this long before the blow
 const WICK_SPAN_MS: i64 = DAY_MS;
@@ -73,6 +74,84 @@ impl Wicks {
     }
 }
 
+/// The $ printed beyond an order's price and at it while the order or its lot stood.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Printed {
+    pub beyond: f64,
+    pub at: f64,
+}
+
+/// The prints from `from` to `to` against a resting order of side `sd` at `price`: beyond = under a buy, over a sale.
+pub(super) fn printed(
+    t: &[i64],
+    p: &[f64],
+    usd: &[f64],
+    (from, to): (i64, i64),
+    price: f64,
+    sd: f64,
+) -> Printed {
+    let start = t.partition_point(|&x| x < from);
+    let mut out = Printed::default();
+    let tol = price.abs() * 1e-9;
+    for ((&tk, &pk), &v) in t.iter().zip(p).zip(usd).skip(start) {
+        if tk > to {
+            break;
+        }
+        let past = sd * (price - pk);
+        if past > tol {
+            out.beyond += v;
+        } else if past >= -tol {
+            out.at += v;
+        }
+    }
+    out
+}
+
+/// Whether the order would have filled by the protocol's rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FillBy {
+    Filled,
+    /// something reached the order, less than the rule asks
+    Part,
+    Not,
+    /// no tape, or no book at the arrival and too little beyond the price
+    Unknown,
+}
+
+/// Filled when the $ beyond our price reach our lot, or the $ at our price reach what rested there on arrival plus our lot.
+pub(super) fn fill_by(pr: Option<Printed>, rest: Option<f64>, lot: f64) -> FillBy {
+    match (pr, rest) {
+        (None, _) => FillBy::Unknown,
+        (Some(pr), _) if pr.beyond >= lot => FillBy::Filled,
+        (Some(_), None) => FillBy::Unknown,
+        (Some(pr), Some(rest)) if pr.at >= rest + lot => FillBy::Filled,
+        (Some(pr), Some(rest)) if pr.beyond > 0.0 || pr.at > rest => FillBy::Part,
+        _ => FillBy::Not,
+    }
+}
+
+type Prints = HashMap<LotId, Printed>;
+
+fn lot_id(i: &Item<'_>) -> LotId {
+    let t = &i.fill.trade;
+    (
+        i.fill.cell,
+        t.phase.clone(),
+        t.job.clone(),
+        t.coin.clone(),
+        t.pos.clone(),
+        t.lot.clone(),
+    )
+}
+
+fn fill_of(prints: &Prints, i: &Item<'_>) -> FillBy {
+    fill_by(
+        prints.get(&lot_id(i)).copied(),
+        i.booked.at_price,
+        i.fill.trade.size,
+    )
+}
+
 /// One sent order with what the lists read of it.
 struct Sent<'a> {
     order: &'a outside::Order,
@@ -128,6 +207,45 @@ impl Lists<'_, '_> {
             .iter()
             .filter_map(|n| self.tables.reader.spots.iter().find(|s| s.name == *n))
             .collect()
+    }
+
+    /// The prints against the order of every listed lot, a coin-day loaded once.
+    pub(super) fn printed(&self, ticks: &Path, last_day: i64, threads: usize) -> Prints {
+        let cells: HashSet<u32> = self.spots().iter().map(|s| s.id).collect();
+        let mut by_coin: BTreeMap<&str, Vec<&Item<'_>>> = BTreeMap::new();
+        for i in self.items {
+            let f = self.flags_of(i);
+            if cells.contains(&i.fill.cell) && (f.old || f.a || f.b) {
+                by_coin.entry(&i.fill.trade.coin).or_default().push(i);
+            }
+        }
+        let coins: Vec<(&str, Vec<&Item<'_>>)> = by_coin.into_iter().collect();
+        par_map(&coins, threads, |(coin, of)| {
+            let mut list = of.clone();
+            list.sort_by_key(|i| i.fill.stamp.t_order);
+            let mut tape = CoinTape::with_last_day(ticks, coin, last_day);
+            let mut day: Option<i64> = None;
+            let mut loaded = (Vec::new(), Vec::new(), Vec::new(), false);
+            let mut out = Vec::with_capacity(list.len());
+            for i in list {
+                let x = &i.fill.trade;
+                let from = i.fill.stamp.t_order + FLIGHT_MS;
+                let d = from.div_euclid(DAY_MS);
+                if day != Some(d) {
+                    day = Some(d);
+                    loaded = outside::day_tape(&mut tape, d);
+                }
+                let (t, p, usd, ok) = &loaded;
+                if *ok {
+                    let pr = printed(t, p, usd, (from, x.t_out), x.p_in, f64::from(x.sd));
+                    out.push((lot_id(i), pr));
+                }
+            }
+            out
+        })
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     fn flags_of(&self, i: &Item<'_>) -> Flags {
@@ -365,36 +483,126 @@ impl Lists<'_, '_> {
         out
     }
 
-    /// § 3.1: the queue at the entry, before any $.
-    fn queue(&self) -> Vec<Line> {
+    /// § 3.1: the fill rule over the trades of each list's account.
+    fn fill_table(&self, accounts: &ListAccounts, prints: &Prints) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
         let mut out = Vec::new();
         for s in self.spots() {
             for list in LISTS {
-                let of: Vec<outside::Entry> = self
-                    .lots(s.id, list, "bounce")
-                    .into_iter()
-                    .map(entry_of)
+                let Some((taken, _)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let of = self.lots(s.id, list, "bounce");
+                let held = account(&of, false, Some(taken));
+                let trades: Vec<&Held<'_, '_>> = held
+                    .iter()
+                    .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                    .collect();
+                let by: Vec<(FillBy, f64)> = trades
+                    .iter()
+                    .map(|h| (fill_of(prints, h.item), h.fill.trade.usd(Price::Model)))
                     .collect();
                 let mut l = cell_line(&s.name, list);
-                l.append(&mut outside::entry_line(&of));
-                put(
-                    &mut l,
-                    "passes_the_queue",
-                    of.iter().filter(|e| e.thin() == Some(false)).count(),
-                );
-                put(
-                    &mut l,
-                    "queue_unknown",
-                    of.iter().filter(|e| e.thin().is_none()).count(),
-                );
+                num(&mut l, "trades", ctx.per_grid(by.len()));
+                for (word, kind) in [
+                    ("filled", FillBy::Filled),
+                    ("part", FillBy::Part),
+                    ("not", FillBy::Not),
+                    ("unknown", FillBy::Unknown),
+                ] {
+                    let of: Vec<f64> = by.iter().filter(|x| x.0 == kind).map(|x| x.1).collect();
+                    num(
+                        &mut l,
+                        format!("{word}_pct"),
+                        100.0 * float(of.len()) / float(by.len()),
+                    );
+                    num(
+                        &mut l,
+                        format!("{word}_model_usd"),
+                        of.iter().sum::<f64>() / ctx.grids,
+                    );
+                }
                 out.push(l);
             }
         }
         out
     }
 
+    /// The exits on thin books by volume band: less than the lot within 0.5 % of the best price, and less than it in the whole depth.
+    fn thin_exits(&self, accounts: &ListAccounts) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in ["old", "added A", "added B", "added"] {
+                let Some((taken, _)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let of = self.lots(s.id, list, "bounce");
+                let held = account(&of, true, Some(taken));
+                for band in BANDS.iter().map(|b| b.1).chain([NO_FILE, "all"]) {
+                    let trades: Vec<&Held<'_, '_>> = held
+                        .iter()
+                        .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                        .filter(|h| band == "all" || h.item.band == band)
+                        .collect();
+                    let near: Vec<&&Held<'_, '_>> = trades
+                        .iter()
+                        .filter(|h| h.item.booked.near.is_some())
+                        .collect();
+                    let short: Vec<&&&Held<'_, '_>> = near
+                        .iter()
+                        .filter(|h| h.item.booked.near.is_some_and(|v| v < h.fill.trade.size))
+                        .collect();
+                    let mut l = cell_line(&s.name, list);
+                    put(&mut l, "volume", band);
+                    num(&mut l, "trades", ctx.per_grid(trades.len()));
+                    num(&mut l, "books", ctx.per_grid(near.len()));
+                    num(
+                        &mut l,
+                        "short_near_pct",
+                        100.0 * float(short.len()) / float(near.len()),
+                    );
+                    num(
+                        &mut l,
+                        "short_near_usd",
+                        short
+                            .iter()
+                            .map(|h| h.fill.trade.usd(Price::Model))
+                            .sum::<f64>()
+                            / ctx.grids,
+                    );
+                    let deep = trades
+                        .iter()
+                        .filter(|h| h.item.booked.deep_short == Some(true))
+                        .count();
+                    num(&mut l, "beyond_depth", ctx.per_grid(deep));
+                    out.push(l);
+                }
+            }
+        }
+        out
+    }
+
+    /// MAIN: real less model, $ a trade, in pairs over the trades with a book.
+    fn cost(
+        &self,
+        of: &[&Item<'_>],
+        taken: &outside::Taken,
+        keep: &dyn Fn(&Item<'_>) -> bool,
+    ) -> Vec<outside::One> {
+        account(of, true, Some(taken))
+            .iter()
+            .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && h.item.known && keep(h.item))
+            .map(|h| outside::One {
+                t_in: h.fill.trade.t_in,
+                usd: h.fill.trade.usd(Price::Model) - h.item.fill.trade.usd(Price::Model),
+                r: h.fill.trade.r_of(Price::Model) - h.item.fill.trade.r_of(Price::Model),
+            })
+            .collect()
+    }
+
     /// § 4: every list at the model and the real price, all fills and those that pass the queue, and the cuts the protocol names.
-    fn answers(&self, accounts: &ListAccounts) -> Vec<Line> {
+    fn answers(&self, accounts: &ListAccounts, prints: &Prints) -> Vec<Line> {
         let ctx = &self.tables.reader.ctx;
         let last = |i: &Item<'_>| {
             let day = i.fill.trade.t_in.div_euclid(DAY_MS);
@@ -409,11 +617,13 @@ impl Lists<'_, '_> {
                     continue;
                 };
                 let of = self.lots(s.id, list, "bounce");
-                for &(price, real) in self.prices() {
-                    let queued = |i: &Item<'_>| entry_of(i).thin() == Some(false);
+                // C is read at the model price alone: no book is fetched for it
+                let prices = self.prices().iter().filter(|x| list != "C" || !x.1);
+                for &(price, real) in prices {
+                    let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
                     let cuts: [(&str, &str, &dyn Fn(&Item<'_>) -> bool); 5] = [
                         ("all", "all", &|_| true),
-                        ("pass the queue", "all", &queued),
+                        ("by the fill rule", "all", &by_rule),
                         ("all", "without 4 Dec", &|i| {
                             i.fill.trade.t_in.div_euclid(DAY_MS) != DEC_4
                         }),
@@ -434,13 +644,29 @@ impl Lists<'_, '_> {
                         out.push(l);
                     }
                 }
+                if self.booked && list != "C" {
+                    let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
+                    let cuts: [(&str, &dyn Fn(&Item<'_>) -> bool); 2] =
+                        [("all", &|_| true), ("by the fill rule", &by_rule)];
+                    for (fills, keep) in cuts {
+                        let pairs = self.cost(&of, taken, keep);
+                        let mut l = cell_line(&s.name, list);
+                        put(&mut l, "price", "real less model");
+                        put(&mut l, "fills", fills);
+                        put(&mut l, "days", "all");
+                        let mut a = outside::answer(ctx, "", &pairs);
+                        a.retain(|c| c.0 != "row");
+                        l.append(&mut a);
+                        out.push(l);
+                    }
+                }
             }
         }
         out
     }
 
     /// The full columns of every list (wins, worst loss, drawdown, known books), all fills and those that pass the queue.
-    fn cells(&self, accounts: &ListAccounts) -> Vec<Line> {
+    fn cells(&self, accounts: &ListAccounts, prints: &Prints) -> Vec<Line> {
         let mut out = Vec::new();
         for s in self.spots() {
             for list in LISTS {
@@ -448,17 +674,18 @@ impl Lists<'_, '_> {
                     continue;
                 };
                 let of = self.lots(s.id, list, "bounce");
-                for fills in ["all", "pass the queue"] {
+                for fills in ["all", "by the fill rule"] {
                     let head = [("name", s.name.as_str()), ("list", list), ("fills", fills)];
                     let rows = self.tables.set_rows(
                         &head,
                         &of,
-                        &|i| fills == "all" || entry_of(i).thin() == Some(false),
+                        &|i| fills == "all" || fill_of(prints, i) == FillBy::Filled,
                         Some(taken),
                     );
                     out.extend(
-                        rows.into_iter()
-                            .filter(|l| self.booked || value(l, "price") == "model"),
+                        rows.into_iter().filter(|l| {
+                            (self.booked && list != "C") || value(l, "price") == "model"
+                        }),
                     );
                 }
             }
@@ -512,16 +739,17 @@ impl Lists<'_, '_> {
         out
     }
 
-    pub(super) fn report(&self) -> Vec<(&'static str, Vec<Line>)> {
+    pub(super) fn report(&self, prints: &Prints) -> Vec<(&'static str, Vec<Line>)> {
         let sent = self.sent();
         let accounts = self.accounts(&sent);
         let (splits, months) = self.parts(&accounts);
         vec![
             ("lists-check.tsv", self.check(&accounts)),
             ("lists-rules.tsv", self.rules(&sent, &accounts)),
-            ("lists-queue.tsv", self.queue()),
-            ("lists-answers.tsv", self.answers(&accounts)),
-            ("lists-cells.tsv", self.cells(&accounts)),
+            ("lists-fill.tsv", self.fill_table(&accounts, prints)),
+            ("lists-thin.tsv", self.thin_exits(&accounts)),
+            ("lists-answers.tsv", self.answers(&accounts, prints)),
+            ("lists-cells.tsv", self.cells(&accounts, prints)),
             ("lists-splits.tsv", splits),
             ("lists-months.tsv", months),
             ("lists-account.tsv", self.standing(&accounts)),

@@ -226,6 +226,57 @@ fn stored(rows: &[Row], queries: &[i64]) -> (Vec<Answer>, u32, bool) {
 }
 
 #[test]
+fn the_store_tells_what_rests_at_exactly_a_price() {
+    let row = |tx, u, snap, bid, price, qty| Row {
+        tx,
+        u,
+        pu: -1,
+        snap,
+        bid,
+        price,
+        qty,
+    };
+    let rows = [
+        row(1_000, 1, true, true, 1.0, 5.0),
+        row(1_000, 1, true, true, 0.9, 2.0),
+        row(1_000, 1, true, false, 1.1, 3.0),
+        row(2_000, 2, false, true, 1.0, 0.0),
+    ];
+    let bytes = store::encode(&table(&rows), 7, &store::ALL).unwrap();
+    let s = store::Stored::from_bytes(bytes).unwrap();
+    let ask = |t, price, bid| store::LevelAsk { t, price, bid };
+    let got = s
+        .level_usd(&[
+            ask(999, 1.0, true),
+            ask(1_500, 1.0, true),
+            ask(1_500, 0.9, true),
+            ask(1_500, 0.95, true),
+            ask(1_500, 1.000_01, true),
+            ask(1_500, 1.1, false),
+            ask(1_500, 1.1, true),
+            ask(2_500, 1.0, true),
+        ])
+        .unwrap();
+    let want = [
+        None,
+        Some(5.0),
+        Some(1.8),
+        Some(0.0),
+        Some(0.0),
+        Some(3.3),
+        Some(0.0),
+        Some(0.0),
+    ];
+    for (i, (g, w)) in got.iter().zip(want).enumerate() {
+        assert_eq!(g.is_some(), w.is_some(), "{i}");
+        assert!(
+            (g.unwrap_or(0.0) - w.unwrap_or(0.0)).abs() < 1e-9,
+            "{i}: {g:?}"
+        );
+    }
+}
+
+#[test]
 fn the_store_answers_as_the_replay_on_the_synthetic_hour() {
     let q = [899, 999, 1000, 1999, 2000, 2500, 3000, 4000];
     let (want, breaks) = replay(&q);

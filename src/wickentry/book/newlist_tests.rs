@@ -257,6 +257,43 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
 }
 
 #[test]
+fn the_prints_are_counted_from_the_arrival_to_the_end_beyond_the_price_and_at_it() {
+    let t = [99, 100, 150, 200, 201];
+    let p = [9.0, 10.0, 9.9, 10.1, 9.0];
+    let usd = [1.0, 2.0, 4.0, 8.0, 16.0];
+    // a buy at 10: the 9.9 is beyond, the 10.1 is neither; a sale: the other way round
+    let buy = printed(&t, &p, &usd, (100, 200), 10.0, 1.0);
+    assert_eq!(
+        buy,
+        Printed {
+            beyond: 4.0,
+            at: 2.0
+        }
+    );
+    let sale = printed(&t, &p, &usd, (100, 200), 10.0, -1.0);
+    assert_eq!(
+        sale,
+        Printed {
+            beyond: 8.0,
+            at: 2.0
+        }
+    );
+}
+
+#[test]
+fn a_fill_needs_the_lot_beyond_the_price_or_the_queue_and_the_lot_at_it() {
+    let pr = |beyond, at| Some(Printed { beyond, at });
+    let by = |x, rest| fill_by(x, rest, 500.0);
+    assert_eq!(by(pr(500.0, 0.0), None), FillBy::Filled);
+    assert_eq!(by(pr(499.0, 0.0), None), FillBy::Unknown);
+    assert_eq!(by(pr(0.0, 1_500.0), Some(1_000.0)), FillBy::Filled);
+    assert_eq!(by(pr(0.0, 1_499.0), Some(1_000.0)), FillBy::Part);
+    assert_eq!(by(pr(499.0, 0.0), Some(1_000.0)), FillBy::Part);
+    assert_eq!(by(pr(0.0, 1_000.0), Some(1_000.0)), FillBy::Not);
+    assert_eq!(by(None, Some(0.0)), FillBy::Unknown);
+}
+
+#[test]
 fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let dir = tempfile::tempdir().unwrap();
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);
