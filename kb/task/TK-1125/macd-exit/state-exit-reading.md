@@ -75,4 +75,18 @@ Seen days; resting margin, cancelling the other orders in time and larger slippa
 | long alone | ours, on these days | no | label only |
 
 ## 6. Exits through the vendor's real book
-Being computed (`bank/scripts/obqs_read.py`): 15 769 exit moments, 8 870 known, 6 899 being fetched. The gain of B2 is 8 bps a handed lot, B2z about 6: that much extra cost at the later exit would take it all.
+Every exit of part B walked through the vendor's book (`bank/scripts/obqs_read.py`, `bank/out/obqs_read.out`); a frozen feed (older than 2 s) keeps the model price; 99.8 % of the moments are known. $ a phase, seen days, 3-day blocks.
+
+| exit | model | real book | Oct / Nov / Dec | minus B1, model | minus B1, real book |
+|---|---|---|---|---|---|
+| B1 6/52/21 for all | +2 245 | +1 051 [−1 169..3 182] | −182 +99 +1 134 | | |
+| B2 plus → flow | +3 224 | +2 060 [−110..4 069] | +281 +697 +1 083 | +980 | **+1 009** [423..1 588] (+462 +598 −51) |
+| B2z the same, nobody waits in minus | +3 018 | +1 845 [−361..3 853] | +122 +646 +1 077 | +773 | **+794** [193..1 360] (+304 +547 −57) |
+| B3 plus → three weaker bars | +2 909 | +1 768 [−529..3 935] | −2 +466 +1 304 | +664 | +717 [345..1 076] (+180 +367 +170) |
+| B4 plus → 12/104/42 | +2 668 | +1 499 [−637..3 533] | −77 +455 +1 121 | +423 | +448 [19..877] (+104 +356 −13) |
+| B2L | +3 287 | +2 290 [119..4 299] | +452 +718 +1 120 | +1 043 | +1 239 [634..1 835] (+634 +619 −14) |
+
+- The real book takes 1 000–1 200 $ a phase from every exit alike (B1 2 245 → 1 051, B2L 3 287 → 2 290), so the difference between the exits stays: the later exit does not cost more to walk.
+- The level does not pass: only B2L has its interval above 0 with real exits (+119), and it is one of six cells.
+- Longs: B1 +1 125, B2 +1 540 [35..2 903], B2z +1 504 [−8..2 872]. Shorts: B1 −74, B2 +520 [−871..1 798], B2z +341. Without the state exit the shorts of this book earn nothing at real prices.
+- Not in it: the delay of the robot's order, and the entry's queue.

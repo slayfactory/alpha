@@ -264,6 +264,33 @@ The naive ladder fills six limits within one second because all of them stand th
 
 The ladder's gain from the state exit (`state-exit-reading.md`) does **not** carry over: here it gives less than the same second signal used for every trade, at every stop (3 %, 5 %, none) and in both sizes. The flow MACD for all adds +461 $ [−2..978] to 6/52/21 with the same worst move against the position (−1.75 %, worst 5 % −4.88 against −4.85 %), so it is not bought by sitting through a loss. 60 cells were printed (10 exits × 2 sizes × 3 stops), all on seen days.
 
+### 8.2 The flow MACD as the exit of every ladder position (`flowall`, `flowall2`; not reviewed)
+
+The site books' own entries, one exit for all positions, stop 5 % from the average awake at once, overlapping later positions dropped, model prices.
+
+| exit | 4030 (live book), $ a phase | Oct / Nov / Dec | МПП / МПУ | 4034 (site book) |
+|---|---|---|---|---|
+| 6/52/21 on price | +2 168 [558..3 827] | +511 +374 +1 282 | 1.28 / −0.92 % | +2 023 [−193..4 139] |
+| 9/78/32 on price | +3 739 [1 823..5 745] | +1 527 +753 +1 458 | 1.41 / −1.02 % | +3 996 |
+| 12/104/42 on price | +4 082 [2 179..6 092] | +1 688 +944 +1 451 | 1.49 / −1.11 % | +3 957 |
+| 16/64/14 on the flow | +4 060 [2 234..5 859] | +1 406 +1 057 +1 597 | 1.40 / −0.96 % | +4 326 |
+| **16/64/21 on the flow** (the registered set) | **+4 153** [2 325..6 065] | +1 598 +1 197 +1 358 | 1.44 / −0.99 % | **+4 346** [2 231..6 661] |
+| 12/104/42 on the flow | +4 579 [2 512..6 707] | +2 096 +1 180 +1 303 | 1.52 / −1.08 % | |
+| control: hold 6 / 8 / 10 / 15 s | +2 682 / +3 370 / +3 810 / +4 413 | | −0.97 / −1.06 / −1.13 / −1.26 % | +2 345 / +3 309 / +3 889 / +4 454 |
+
+All eight flow sets give +3 284 … +4 907 on 4030. Where the difference to 6/52/21 comes from (4030, no overlap filter, `flowall2.out`):
+
+| exit | difference | positions in plus when 6/52/21 leaves | positions in minus then | against holds of the same lengths | without the best 3 coins |
+|---|---|---|---|---|---|
+| 12/104/42 on price | +2 036 [953..3 242] | +797 [289..1 324] | +1 239 [298..2 323] | +624 [178..1 112] (+386 +3 +236) | +1 160 |
+| 16/64/14 on the flow | +1 962 [1 056..2 903] | +433 [−194..1 048] | +1 529 [873..2 260] | +1 048 [613..1 497] (+375 +281 +392) | +1 051 |
+| 16/64/21 on the flow | +2 012 [1 027..3 071] | +569 [−59..1 212] | +1 443 [705..2 290] | +852 [424..1 282] (+332 +345 +175) | +1 050 |
+
+- **Three quarters of the gain is made by waiting in a losing position** (+1 443 of +2 012). The owner forbids sitting through a loss as a way to hack the system (В-363), so the whole +2 000 $ is not to be offered as a better exit. In those positions the mean worst move is −1.68 % against −1.55 % with the flow, −1.90 % with 12/104/42 on price: the flow signal waits with less pain, but it waits.
+- What the signal itself adds: +852 … +1 048 $ over plain holds of the same lengths, in every month, with a smaller worst move than those holds (−0.96 against −1.01 %). About half of the +2 000 $ is only «a longer hold».
+- The form that respects В-363 stays the state exit (`state-exit-reading.md`: minus leaves at 6/52/21, only plus is led on by the flow).
+- Eight flow sets, three price sets and seven holds on four books and two stops: 144 cells, seen days. No real-book count yet.
+
 ## 9. Marks known one second before (thresholds from the other two months)
 
 About 40 marks of price, flow, liquidations, time and 30 of depth, open interest and premium, each on two books. Beyond noise: the coin's price (cheap coins lose; +732 [−16..1 768], but it is a mark of the coin, so its noise level is understated), liquidations on the blow's side in the last minute (+611 [−1..1 322] in 4034, +62 in 4005), few trades in 5 minutes (+351 / +432), the first three minutes of a quarter hour (−1 435 of the −2 737 $ of avalanches; the cut gives +306, December −262), little depth within 1 % (+424 [−96..1 193] / +202), small open interest (+307 / +378). None has a band clear of 0; most of the depth marks are the same thing, a small coin.
