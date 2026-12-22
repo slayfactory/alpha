@@ -131,6 +131,8 @@ pub(super) fn fill_by(pr: Option<Printed>, rest: Option<f64>, lot: f64) -> FillB
 }
 
 type Prints = HashMap<LotId, Printed>;
+/// whether a lot stays in a row
+type Keep<'a> = &'a dyn Fn(&Item<'_>) -> bool;
 
 fn lot_id(i: &Item<'_>) -> LotId {
     let t = &i.fill.trade;
@@ -621,7 +623,7 @@ impl Lists<'_, '_> {
                 let prices = self.prices().iter().filter(|x| list != "C" || !x.1);
                 for &(price, real) in prices {
                     let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
-                    let cuts: [(&str, &str, &dyn Fn(&Item<'_>) -> bool); 5] = [
+                    let cuts: [(&str, &str, Keep<'_>); 5] = [
                         ("all", "all", &|_| true),
                         ("by the fill rule", "all", &by_rule),
                         ("all", "without 4 Dec", &|i| {
@@ -646,7 +648,7 @@ impl Lists<'_, '_> {
                 }
                 if self.booked && list != "C" {
                     let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
-                    let cuts: [(&str, &dyn Fn(&Item<'_>) -> bool); 2] =
+                    let cuts: [(&str, Keep<'_>); 2] =
                         [("all", &|_| true), ("by the fill rule", &by_rule)];
                     for (fills, keep) in cuts {
                         let pairs = self.cost(&of, taken, keep);

@@ -165,7 +165,7 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
         names: at("names"),
         walk: Vec::new(),
         old_ctx: at("ctx"),
-        blocks: "2026-10:2026-10-01:2026-12-18".into(),
+        blocks: "2026-10:2026-10-20:2026-12-18".into(),
         topn: 25,
         arm: "2880:0".into(),
         list: at("list"),
