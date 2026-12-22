@@ -3,9 +3,10 @@
 
 use anyhow::{bail, ensure, Context, Result};
 use bytes::Bytes;
-use parquet::basic::Type;
+use parquet::basic::{Encoding, Type};
+use parquet::column::page::{Page, PageReader};
 use parquet::column::reader::{get_typed_column_reader, ColumnReaderImpl};
-use parquet::data_type::{ByteArrayType, DataType, Int64Type};
+use parquet::data_type::{DataType, Int64Type};
 use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
 
 /// A non-negative decimal: `m / 10^dp`.
@@ -169,12 +170,13 @@ pub fn rows(raw: &[u8]) -> Result<Table> {
                 != Some(0)
         };
         let int = |c| Stream::<Int64Type>::open(rg, c, Type::INT64);
-        let text = |c| Stream::<ByteArrayType>::open(rg, c, Type::BYTE_ARRAY);
         let mut event = holes(trans).then(|| int(event)).transpose()?;
         let mut last = holes(fin).then(|| int(last)).transpose()?;
         let (mut trans, mut fin, mut prev) = (int(trans)?, int(fin)?, int(prev)?);
-        let (mut kind, mut side) = (text(kind)?, text(side)?);
-        let (mut price, mut qty) = (text(price)?, text(qty)?);
+        let mut kind = Words::open(rg, kind, |v| Ok(v == b"snapshot"))?;
+        let mut side = Words::open(rg, side, |v| Ok(v == b"bid"))?;
+        let mut price = Words::open(rg, price, |v| decimal(v).context("price"))?;
+        let mut qty = Words::open(rg, qty, |v| decimal(v).context("quantity"))?;
         while left > 0 {
             let n = left.min(BATCH);
             left -= n;
@@ -184,20 +186,10 @@ pub fn rows(raw: &[u8]) -> Result<Table> {
             for s in [&mut event, &mut last].into_iter().flatten() {
                 s.read(n)?;
             }
-            for s in [&mut kind, &mut side, &mut price, &mut qty] {
-                s.read(n)?;
-                ensure!(s.values.len() == n, "a missing string");
-            }
             let (mut trans, mut fin, mut prev) = (trans.cells(), fin.cells(), prev.cells());
             let mut event = event.as_ref().map(Stream::cells);
             let mut last = last.as_ref().map(Stream::cells);
-            let texts = kind
-                .values
-                .iter()
-                .zip(&side.values)
-                .zip(&price.values)
-                .zip(&qty.values);
-            for (((kind, side), price), qty) in texts {
+            for _ in 0..n {
                 let cell =
                     |c: &mut Option<Cells<'_>>| c.as_mut().and_then(Iterator::next).flatten();
                 let tx = trans.next().flatten().or(cell(&mut event));
@@ -206,15 +198,157 @@ pub fn rows(raw: &[u8]) -> Result<Table> {
                     tx: tx.context("a row without a time")?,
                     u: u.unwrap_or(0),
                     pu: prev.next().flatten().unwrap_or(-1),
-                    snap: kind.data() == b"snapshot",
-                    bid: side.data() == b"bid",
-                    price: decimal(price.data()).context("price")?,
-                    qty: decimal(qty.data()).context("quantity")?,
+                    snap: kind.next()?,
+                    bid: side.next()?,
+                    price: price.next()?,
+                    qty: qty.next()?,
                 });
             }
         }
     }
     Ok(out)
+}
+
+/// A string column of a row group, read from its pages: each distinct string of the dictionary is parsed once, a row is then a look-up.
+struct Words<T: Copy> {
+    pages: Box<dyn PageReader>,
+    parse: fn(&[u8]) -> Result<T>,
+    dict: Vec<T>,
+    /// the parsed values of the page in hand
+    page: Vec<T>,
+    at: usize,
+}
+
+impl<T: Copy> Words<T> {
+    fn open(rg: &dyn RowGroupReader, col: usize, parse: fn(&[u8]) -> Result<T>) -> Result<Self> {
+        let meta = rg.metadata().column(col);
+        ensure!(
+            meta.column_type() == Type::BYTE_ARRAY && meta.column_descr().max_def_level() == 0,
+            "column {} is not a required string",
+            meta.column_path()
+        );
+        Ok(Self {
+            pages: rg.get_column_page_reader(col)?,
+            parse,
+            dict: Vec::new(),
+            page: Vec::new(),
+            at: 0,
+        })
+    }
+
+    #[inline]
+    fn next(&mut self) -> Result<T> {
+        loop {
+            if let Some(&v) = self.page.get(self.at) {
+                self.at += 1;
+                return Ok(v);
+            }
+            self.turn()?;
+        }
+    }
+
+    /// The next page.
+    fn turn(&mut self) -> Result<()> {
+        let page = self.pages.get_next_page()?.context("a column ends early")?;
+        self.page.clear();
+        self.at = 0;
+        let (buf, values, encoding) = match page {
+            Page::DictionaryPage {
+                buf, num_values, ..
+            } => {
+                self.dict.clear();
+                return plain(&buf, num_values, self.parse, &mut self.dict);
+            }
+            Page::DataPage {
+                buf,
+                num_values,
+                encoding,
+                ..
+            } => (buf, num_values, encoding),
+            Page::DataPageV2 {
+                buf,
+                num_values,
+                encoding,
+                def_levels_byte_len,
+                rep_levels_byte_len,
+                ..
+            } => {
+                let skip = usize::try_from(def_levels_byte_len + rep_levels_byte_len)?;
+                ensure!(skip <= buf.len(), "a short page");
+                (buf.slice(skip..), num_values, encoding)
+            }
+        };
+        match encoding {
+            Encoding::PLAIN => plain(&buf, values, self.parse, &mut self.page),
+            Encoding::RLE_DICTIONARY | Encoding::PLAIN_DICTIONARY => {
+                indices(&buf, usize::try_from(values)?, &self.dict, &mut self.page)
+            }
+            other => bail!("a page encoded {other}"),
+        }
+    }
+}
+
+/// `n` length-prefixed strings.
+fn plain<T>(mut b: &[u8], n: u32, parse: fn(&[u8]) -> Result<T>, out: &mut Vec<T>) -> Result<()> {
+    for _ in 0..n {
+        let (len, rest) = b.split_first_chunk::<4>().context("a short page")?;
+        let len = usize::try_from(u32::from_le_bytes(*len))?;
+        ensure!(len <= rest.len(), "a short page");
+        let (word, rest) = rest.split_at(len);
+        out.push(parse(word)?);
+        b = rest;
+    }
+    Ok(())
+}
+
+/// `n` dictionary indices (bit width, then runs of repeats and bit-packed groups), looked up in `dict`.
+fn indices<T: Copy>(b: &[u8], n: usize, dict: &[T], out: &mut Vec<T>) -> Result<()> {
+    let mut b = b.iter().copied();
+    let width = u32::from(b.next().context("a short page")?);
+    ensure!(width <= 32, "an index of {width} bits");
+    let mask = (1u64 << width) - 1;
+    let look = |i: u64| -> Result<T> {
+        dict.get(usize::try_from(i)?)
+            .copied()
+            .context("an index outside the dictionary")
+    };
+    out.reserve(n);
+    while out.len() < n {
+        let mut head = 0u64;
+        let mut shift = 0;
+        loop {
+            let x = b.next().context("a short page")?;
+            head |= u64::from(x & 0x7F) << shift;
+            if x < 0x80 {
+                break;
+            }
+            shift += 7;
+            ensure!(shift < 64, "bad varint");
+        }
+        let count = usize::try_from(head >> 1)?;
+        if head & 1 == 0 {
+            let mut v = 0u64;
+            for k in 0..width.div_ceil(8) {
+                v |= u64::from(b.next().context("a short page")?) << (8 * k);
+            }
+            let v = look(v)?;
+            out.resize(out.len() + count.min(n - out.len()), v);
+        } else {
+            let (mut held, mut bits) = (0u64, 0);
+            for _ in 0..count * 8 {
+                while bits < width {
+                    held |= u64::from(b.next().context("a short page")?) << bits;
+                    bits += 8;
+                }
+                if out.len() < n {
+                    out.push(look(held & mask)?);
+                }
+                held >>= width;
+                bits -= width;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// One column of a row group, read a batch at a time into the same buffers.

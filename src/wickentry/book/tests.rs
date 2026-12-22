@@ -500,3 +500,84 @@ fn spans_join() {
     );
     assert!(store::covered(&[(0, 3), (5, 11)], 11) && !store::covered(&[(0, 3), (5, 11)], 4));
 }
+
+/// Rows written as the vendor writes them: strings in dictionary pages that fall back to plain ones, a time column with a hole.
+#[test]
+fn parquet_hour_dictionary_and_plain_pages() -> anyhow::Result<()> {
+    use parquet::data_type::{ByteArray, ByteArrayType, Int64Type};
+    use parquet::file::properties::WriterProperties;
+    use parquet::file::writer::SerializedFileWriter;
+    use parquet::schema::parser::parse_message_type;
+    use std::sync::Arc;
+
+    let schema = Arc::new(parse_message_type(
+        "message hour {
+            optional int64 event_time; optional int64 transaction_time; required binary event_type (UTF8);
+            optional int64 final_update_id; optional int64 prev_final_update_id; optional int64 last_update_id;
+            required binary side (UTF8); required binary price (UTF8); required binary quantity (UTF8); }",
+    )?);
+    let n: i64 = 5000;
+    let price: Vec<String> = (0..n)
+        .map(|i| format!("{}.{:02}", 100 + i % 7, i % 100))
+        .collect();
+    // every quantity is its own: the dictionary overflows and the column goes on in plain pages
+    let qty: Vec<String> = (0..n).map(|i| format!("{i}.5")).collect();
+    let props = WriterProperties::builder()
+        .set_dictionary_page_size_limit(2048)
+        .set_data_page_size_limit(1024)
+        .set_write_batch_size(64)
+        .build();
+    let mut file = Vec::new();
+    let mut w = SerializedFileWriter::new(&mut file, schema, Arc::new(props))?;
+    let mut rg = w.next_row_group()?;
+    let mut col = 0;
+    while let Some(mut c) = rg.next_column()? {
+        let ints = |f: &dyn Fn(i64) -> Option<i64>| {
+            let defs: Vec<i16> = (0..n).map(|i| i16::from(f(i).is_some())).collect();
+            ((0..n).filter_map(f).collect::<Vec<i64>>(), defs)
+        };
+        let words = |f: &dyn Fn(usize) -> ByteArray| (0..qty.len()).map(f).collect::<Vec<_>>();
+        let text = |v: Option<&String>| ByteArray::from(v.map_or("", String::as_str));
+        let numbers = match col {
+            0 => Some(ints(&|i| Some(i + 7))),
+            1 => Some(ints(&|i| (i != 0).then_some(i))),
+            3 => Some(ints(&|i| Some(i / 10))),
+            4 => Some(ints(&|i| Some(i / 10 - 1))),
+            5 => Some(ints(&|_| None)),
+            _ => None,
+        };
+        if let Some((values, defs)) = numbers {
+            c.typed::<Int64Type>()
+                .write_batch(&values, Some(&defs), None)?;
+        } else {
+            let values = match col {
+                2 => words(&|i| ByteArray::from(if i < 100 { "snapshot" } else { "update" })),
+                6 => words(&|i| ByteArray::from(if i % 3 == 0 { "bid" } else { "ask" })),
+                7 => words(&|i| text(price.get(i))),
+                _ => words(&|i| text(qty.get(i))),
+            };
+            c.typed::<ByteArrayType>()
+                .write_batch(&values, None, None)?;
+        }
+        c.close()?;
+        col += 1;
+    }
+    rg.close()?;
+    w.close()?;
+
+    let t = super::hour::rows(&file)?;
+    assert_eq!(t.levels.len(), 5000);
+    let first = t.messages.first().map(|m| (m.tx, m.u, m.pu, m.snap, m.end));
+    // the first row has no transaction time: the event time stands in
+    assert_eq!(first, Some((7, 0, -1, true, 10)));
+    let value =
+        |m: u64, dp: u8| f64::from(u32::try_from(m).unwrap_or(0)) / 10f64.powi(i32::from(dp));
+    for (i, l) in t.levels.iter().enumerate() {
+        assert_eq!(l.bid, i % 3 == 0);
+        let want = price.get(i).map_or(Ok(0.0), |s| s.parse::<f64>())?;
+        assert!((value(l.price, l.price_dp) - want).abs() < 1e-9);
+        let want = qty.get(i).map_or(Ok(0.0), |s| s.parse::<f64>())?;
+        assert!((value(l.qty, l.qty_dp) - want).abs() < 1e-9);
+    }
+    Ok(())
+}
