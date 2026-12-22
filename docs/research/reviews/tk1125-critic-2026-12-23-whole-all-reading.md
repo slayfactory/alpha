@@ -101,3 +101,40 @@ Two in 79 days: AIOTUSDT short, 13 Oct 15:20 UTC, -31.5 $, and BULLAUSDT long, 1
 3. **Speed is the larger lever:** 2 ms makes 1 524 $ on the fine step, 1 256 at the worst of three. The delay of the live robot in the busiest second decides more than any filter.
 4. **Before any live order:** the mark price in the stored blows against the bound of each coin, and an exit by a limit order at the bound where a market order would be refused.
 5. **The engine's deposit:** build the second row of § 2 into `book flight`, so the site shows a robot that exists.
+
+## Addition: the books at equal drawdown (23.12.2026)
+
+Owner: «ты куда то не туда свернул. опять взлом системы за счет риска». He is right about the sum: the step from the list to all contracts buys 2.2 times the money with 3.1 times the trades and 3.1 times the drawdown. No frozen row is edited here. Own side's price; outputs `waleq.txt`, `waleq2.txt`, `walheld.txt`.
+
+| book, one 500 $ deposit | $ | drawdown | **$ at a drawdown of 50** | losses over wins | Sharpe a day |
+|---|---|---|---|---|---|
+| the list | 606 | 50 | **600** | 0.60 | 0.40 |
+| all contracts | 1 351 | 156 | **433** (460 when the lot itself is cut to a third) | 0.69 | 0.47 |
+| outside the list | 701 | 178 | 197 | 0.76 | 0.33 |
+| list, 70 - 850 M$ of the day before | 443 | 38 | 580 | 0.57 | 0.34 |
+| the same by the 24 h before the trade | 314 | 67 | 233 | 0.64 | 0.27 |
+| step under 0.01 % | 1 031 | 42 | **1 224** | 0.48 | 0.52 |
+| list, step under 0.01 % | 471 | 34 | 695 | 0.47 | 0.39 |
+
+**1. The order of the list and all contracts is not told apart.** Whole days drawn again 4 000 times, the same days for both books, list against all:
+
+| measure | list / all | 95 % | the list is better in |
+|---|---|---|---|
+| $ a $ of the largest drawdown | 1.38 | 0.33 .. 2.71 | **49 %** |
+| $ / ulcer | 1.04 | 0.27 .. 2.91 | 42 % |
+| $ / worst week | 2.29 | 0.08 .. 10.25 | 44 % |
+| Sharpe squared (what equal drawdown comes to over a long time) | 0.72 | 0.28 .. 1.89 | 22 % |
+| **wins / losses** | **1.15** | 0.96 .. 1.38 | **94 %** |
+
+- **One drawdown over 79 days is too thin.** The same trades in another order of days give all contracts a drawdown of 116 $ [66..214] and the list 52 [35..99]. By month the order turns: October 9.8 against 11.5 $ a $ of drawdown, November 2.2 against 5.0, December 2.7 against 1.2. The whole order hangs on one fall in December.
+- **Sturdier:** wins over losses. Its spread is six times smaller (0.09 against 0.53 in the log). It speaks of the quality of a trade; it does not see that many trades smooth each other. Sharpe squared sees that, and it leans the other way. The worst week is the worst of all measures (1.22).
+- 70 - 850 M$ inside the list: against the list better in 23 %. It also hangs on the clock of the volume: 580 $ by the day before, 233 by the last 24 h. Not a lever.
+- The list is no accident: as many trades drawn from all contracts by whole coin-days make 5.0 $ a $ of drawdown [1.2..13.2]; as good as the list's 12.0 in 4 % of the draws.
+- The rest is not worthless either, it is too large: its days hardly move with the list's (correlation 0.08). List in full, the rest at a tenth of the lot: 690 $, drawdown 40, 861 at 50; better than the list by drawdown in 94 % of the draws, by Sharpe in 98 %. The share was picked on these days.
+
+**2. The fall of 5 - 11 December is like any largest fall.** My count: 110 trades, -148 $; closed within 1 s 38 trades, -215 $; longer 72, +67 $.
+- The largest falls of 4 000 redrawn histories hold 37 % quick stops [26..55], and these carry 1.10 of the fall [0.55..2.54]; 78 % of their trades are outside the list [59..91]. The December fall: 34 %, about 1.35, 79 %. Nothing special in any of the three.
+- **The split at 1 s says only that losers stop fast.** Everything closed within 1 s is a stop (100 %) and 88 % lose on the other days as well: -4.32 $ each on 28 % of the trades. In December -5.71 on 34 %.
+- **It cannot be traded.** The 802 lots a grid that live over 1 s make +2 851 $. The same lots entered 1 s after the fill at the price of that moment make **-26 $ [-392..286]**. The whole gain is made in the first second, together with the stops.
+
+**3. The word.** «All contracts» stands as SIZE, not as quality. More money at more risk is shown; more money at the same risk is not: 433 against 600 $, with a coin toss of 49 to 51. The trades outside the list are worse one by one (0.90 $ against 1.66, losses over wins 0.76 against 0.60, 96 % of the draws). The step under 0.01 % is the only cut here that is better by quality: against all contracts wins over losses 1.44 times [1.21..1.73], against the list 1.25 times [1.01..1.63 by 3-day blocks]; by drawdown better in 86 % and 83 %, not proven. It was found on the same days.
