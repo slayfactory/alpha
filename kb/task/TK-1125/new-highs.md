@@ -46,7 +46,7 @@ In 192 of the 321 lots (412 of 748 rises) the price had already been beyond that
 
 ## A rise pays after a bounce
 
-critic's count, seen days, candidate H-500; the check is MAIN 2 of the pool re-check
+critic's count, seen days, H-500, no longer a candidate: split by price step and size of the blow its sign changes, one band of eight is off zero (critic, `tk1125-critic-2026-12-23-meta-reading.md` § 4); MAIN 2 of the pool re-check (PS-1508) still reads it
 
 Split by what a smaller blow (2.5 % in 1 s, same side, the minute before) had done before our blow: the same run without a 2 % bounce, or a bounce first and then the new high. All of it is known at the time of the blow.
 
