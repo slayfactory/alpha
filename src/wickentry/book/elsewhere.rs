@@ -52,8 +52,10 @@ const DEC_4: i64 = 20_791;
 /// its one event, GMT: 22:46 - 23:10, the last minute whole
 const EVENT: std::ops::Range<i64> =
     DEC_4 * DAY_MS + (22 * 60 + 46) * 60_000..DEC_4 * DAY_MS + (23 * 60 + 11) * 60_000;
+/// the name of a cut and whether a fill time is in it
+type Cut = (&'static str, fn(i64) -> bool);
 /// the first table and the answers once more without the lots filled then
-const WITHOUT: [(&str, fn(i64) -> bool); 2] = [
+const WITHOUT: [Cut; 2] = [
     ("without 4 Dec", |t| t.div_euclid(DAY_MS) == DEC_4),
     ("without 4 Dec 22:46-23:10", |t| EVENT.contains(&t)),
 ];
