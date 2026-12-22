@@ -22,14 +22,14 @@ Without the 250 ms a bounce cell is MAIN 2 again: at the gate 84 % of the breaks
 222 cells on bar grids 0 and 500. Days 1 Oct – 18 Dec 2026, LYN out. No other month is opened (В-358). The 1 % stop is ours, the middle of the map; no main cell was taken from a result of this entry.
 
 ## 2. Unit
-Risk 5 $ a trade (1 % of his 500 $); size = 5 $ / (stop % + both fees), at most 500 $, applied after the run: the cells trade 500 $, and the volume cap is read at 500 $. One position at a time on the account, first come. **R** = the result / the planned loss of that row: 5 $, but 2.85 $ for the 0.5 % stop, where the 500 $ limit cuts the size. Slip beyond the stop is not in the size, so a loss may be more than 1 R. Risk of 2 % is not a separate row: it fits into 500 $ only with a stop of 1.93 % or more. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
+Risk 5 $ a trade (1 % of his 500 $); size = 5 $ / (stop % + both fees), at most 500 $, applied after the run: the cells trade 500 $, and the volume cap is read at 500 $. One deposit of 500 $, first come: a second position is taken only while both sizes fit into it (stops of 2 %: under 1 % of the trades). **R** = the result / the planned loss of that row: 5 $, but 2.85 $ for the 0.5 % stop, where the 500 $ limit cuts the size. Slip beyond the stop is not in the size, so a loss may be more than 1 R. Risk of 2 % is not a separate row: it fits into 500 $ only with a stop of 1.93 % or more. The sum of the grids / 2. Band: 3-day blocks, 4 000 draws. Longs and shorts by the ORDER's side, two strategies; the sum is a reference line.
 
 ## 3. Gates before a number is read
 - (a) the gate cells of the card repeat (1 813 and 1 316 fills on grid 500, less the orders that now die after 1 s: counted); `bs` off byte-equal (done, the verifier).
 - (b) no fill later than 1 s after the flight; every fill at or after the trigger + flight, at a print of its own taker side or worse; no fill at the trigger's price unless a print stands there: counted on all lots of MAIN 1 – 3, 0 exceptions.
 - (c) a stop fills at the first print beyond it + 2 ticks: the mean loss of a stopped lot in % is printed beside the stop. More than 1.5 × the stop → the word «стоп 1 %» is not used, the real loss is. The same line is printed through the real book, apart for lots stopped within 0.25 s, within 1 s and later (at the gate 24 – 27 % and 57 – 60 % of the stopped lots). The book does not know our own entry: the row «both ends, the exit walks 500 $ deeper» is printed beside it as the strict edge.
 - (d) printed before any result: the share of `x` / `a` / `o` entries filled behind the extreme and the median distance in % (at the gate 64 %, −0.39 %), and the quantiles of the time from the bounce to the break. For `o` also the number of trades beside the 227 of the stored table; fewer than 150 a grid → MAIN 3 is printed, but its label is not read.
-- (e) `pa=1`, `bt`, `bk` and `bo` have their gates in the key card (off = byte-equal; the share of lots that leave by the ridden wave), the head is landed and its CI is green. Names, count and md5 of the cell files and the binary stand here before the start: TO FILL.
+- (e) `pa=1`, `bt`, `bk` and `bo` have their gates in the key card (off = byte-equal; the share of lots that leave by the ridden wave), the head's CI is green and the verifier has said LAND on it before a number is read (the engine may start on the same binary while the review runs; a RETURN that touches the binary voids the run). Srv `/data/tk1125/blow-follow/`: `bin/new` md5 8d25411bd67aa3190eb216761167132f (code of 1c89c0186), `cells-follow-p0.tsv` 6004eb5ae2480f00395c12c0c74326cd and `cells-follow-p500.tsv` e640a5ee5a7d0f95b1c20086c31a3d84, 222 cells each, all rows parse on this binary; `cells-follow.names` 0b2f2830516b82d1f79821197a2261b0; `run-follow.sh`. The gate counts of the merged head stand in `kb/task/TK-1125/blow-follow-keys.md`; `o1` with a 4 % blow has 272 fills a grid without LYNUSDT, above the floor of 150.
 
 (a), (b) or (e) failed = no reading. (f) Unknown books, at the entry or at the exit, ≤ 5 % of the lots of a walked cell; they keep the model price and are counted; more → that cell has no step 2. «150 a grid» is the mean of the two grids.
 
@@ -60,7 +60,7 @@ Counts at the gate: 1 601 (`n`) and 1 249 (`x1`) trades a grid with one position
 |---|---|---|
 | site's coins and armed hours | ours, the engine's | the same blows as the entry against: 1 819 on grid 500 |
 | volume cap `fc=100` | ours | 6 of 1 819 |
-| one position at a time | his 500 $ | counted in the run |
+| one deposit of 500 $, first come | his 500 $ | counted in the run |
 | wave dead before the break | ours | 438 of 1 819 (`bb=1`) |
 | 250 ms from the extreme to the break (`a`, `o`) | ours | 1 058 of 1 265 (`bb=1`), the rest stay in the map as `x` |
 | the order dies after 1 s | ours | 28 of 1 635 (`n`), 2 of 1 265 (`x1`) |

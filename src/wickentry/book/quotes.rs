@@ -61,6 +61,7 @@ pub fn fill(list: &Path, opts: &Opts) -> Result<()> {
     let jobs = read_list(list)?;
     let opts = Opts {
         answer: false,
+        stored_only: false,
         ..opts.clone()
     };
     let pass = pipeline::pass(&jobs, &opts)?;
