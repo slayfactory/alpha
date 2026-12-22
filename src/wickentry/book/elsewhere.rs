@@ -25,6 +25,8 @@ const RULE_PCT: f64 = 5.0;
 const DAY_MS: i64 = 86_400_000;
 /// the tape read before a blow: the engine's warm-up
 const BEFORE_MS: i64 = 7_200_000;
+/// the orders' table holds `max1s_pct` with three decimals
+const MARK_PRINTED: f64 = 0.000_6;
 /// above this share of unknown books a row is not counted
 const UNKNOWN_MAX: f64 = 0.15;
 /// volume of the day before, upper edges in $ and names
@@ -572,7 +574,7 @@ fn gate_lines(spots: &[Spot], data: &Loaded, items: &[Item<'_>], grids: f64) -> 
                 "order_mark_differs",
                 count(&|i| {
                     i.mark
-                        .is_some_and(|m| (m.at_order - i.fill.max1s).abs() > 1e-6)
+                        .is_some_and(|m| (m.at_order - i.fill.max1s).abs() > MARK_PRINTED)
                 }),
             );
             put(

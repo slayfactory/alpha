@@ -100,3 +100,12 @@ fn a_signal_that_fills_before_the_later_sale_is_marked() {
         vec![false, true]
     );
 }
+
+/// Every grid has its own bar offset; a grid the list lacks is no default.
+#[test]
+fn the_grid_offsets_are_read_as_written() {
+    let by = offsets("0:125,250:187,500:0,750:62").unwrap();
+    let got: Vec<(&str, i64)> = by.iter().map(|(g, m)| (g.as_str(), *m)).collect();
+    assert_eq!(got, vec![("0", 125), ("250", 187), ("500", 0), ("750", 62)]);
+    assert!(offsets("0").is_err());
+}

@@ -30,6 +30,8 @@ pub struct Req {
     pub ticks: PathBuf,
     /// the cells' signal and order delay
     pub signal: MacdCfg,
+    /// grid -> the offset of its MACD bars, ms (`mo` of its cells)
+    pub offsets: BTreeMap<String, i64>,
     pub threads: usize,
 }
 
@@ -41,6 +43,16 @@ pub fn signal_cfg(keys: &str) -> Result<MacdCfg> {
         "--signal: the keys of the signal exit with its delay (mx, ml)"
     );
     Ok(cfg)
+}
+
+/// `grid:offset,...` as `--grid-mo` takes it.
+pub fn offsets(s: &str) -> Result<BTreeMap<String, i64>> {
+    s.split(',')
+        .map(|pair| {
+            let (grid, mo) = pair.split_once(':').context("--grid-mo: grid:offset,...")?;
+            Ok((grid.to_string(), tsv::parse(mo)?))
+        })
+        .collect()
 }
 
 /// A later sale of a stopped lot.
@@ -268,6 +280,11 @@ pub fn plan(lots: &[Lot], fills: &[PathBuf], req: &Req) -> Result<(Vec<Stopped>,
         of.sort_by_key(|&i| lots.get(i).map_or(0, |l| l.t_in));
         for i in of {
             let l = lots.get(i).context("no lot")?;
+            let mut signal = req.signal;
+            signal.off_ms = *req
+                .offsets
+                .get(&l.phase)
+                .with_context(|| format!("--grid-mo lacks the grid {}", l.phase))?;
             let end = l.t_out + max + AFTER_MS;
             let (slice, _, bm) = tape.slice_usd_bm(l.t_in - BEFORE_MS, end, l.t_in);
             ensure!(
@@ -285,7 +302,7 @@ pub fn plan(lots: &[Lot], fills: &[PathBuf], req: &Req) -> Result<(Vec<Stopped>,
                 let gap = *gaps.get(&key_of(l)).with_context(|| {
                     format!("{coin} at {}: a stop with no gap in {SHAPE_FILE}", l.t_in)
                 })?;
-                let (touch_ms, at, same, early) = later(&prints, l, gap, &req.at, &req.signal)?;
+                let (touch_ms, at, same, early) = later(&prints, l, gap, &req.at, &signal)?;
                 check.stops += 1;
                 check.off += usize::from(!same);
                 check.early_signal += usize::from(early);
@@ -296,7 +313,7 @@ pub fn plan(lots: &[Lot], fills: &[PathBuf], req: &Req) -> Result<(Vec<Stopped>,
                 });
             } else {
                 check.signals += 1;
-                let fill = signal_fill(&prints, l, l.t_out, &req.signal);
+                let fill = signal_fill(&prints, l, l.t_out, &signal);
                 check.signals_same +=
                     usize::from(fill.and_then(|k| prints.t.get(k)) == Some(&l.t_out));
             }

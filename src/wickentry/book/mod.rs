@@ -201,6 +201,9 @@ pub enum BookCmd {
         /// the run's signal and order delay, as its Extras keys (`mx=1;mr=P;...;ml=100`), for `--stop-at`
         #[arg(long)]
         signal: Option<String>,
+        /// the offset of the MACD bars by grid (the cells' `mo`), over the one of `--signal`
+        #[arg(long, default_value = "0:125,250:187,500:0,750:62")]
+        grid_mo: String,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -397,6 +400,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stop_at,
             ticks,
             signal,
+            grid_mo,
         } => walk::run(&walk::Args {
             fills,
             books,
@@ -406,6 +410,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                     at: stop_at,
                     ticks,
                     signal: stopat::signal_cfg(&signal)?,
+                    offsets: stopat::offsets(&grid_mo)?,
                     threads,
                 }),
                 _ => None,
