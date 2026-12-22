@@ -66,6 +66,8 @@ const GAP_A_TRADE: f64 = 0.17;
 
 #[path = "later.rs"]
 mod later;
+#[path = "newlist.rs"]
+mod newlist;
 #[path = "outside.rs"]
 mod outside;
 
@@ -86,6 +88,9 @@ pub struct Args {
     pub threads: usize,
     /// what is read
     pub only: Only,
+    /// the table of known wicks: the reading of the other lists in place of the groups' tables
+    pub lists: Option<PathBuf>,
+    pub walk_list: Option<PathBuf>,
 }
 
 /// What `book elsewhere` reads.
@@ -964,7 +969,7 @@ pub fn run(args: &Args) -> Result<()> {
         .filter_map(|i| i.booked.real.map(|r| (i.band, i.fill.trade.net - r)))
         .collect();
     ensure!(
-        args.only != Only::All || !walked.is_empty(),
+        args.only != Only::All || args.lists.is_some() || !walked.is_empty(),
         "the walk holds no lot of {MAIN_CELL}"
     );
     let (gaps, any_gap) = band_gaps(&walked);
@@ -1083,6 +1088,34 @@ pub fn run(args: &Args) -> Result<()> {
             .filter(|i| i.in_group(group) && i.in_set("rule"))
             .collect()
     };
+    if let Some(wicks) = &args.lists {
+        let lists = newlist::Lists {
+            tables: &tables,
+            items: &items,
+            orders: ordered
+                .iter()
+                .map(|&(o, group, moved, _)| (o, group == "I", moved))
+                .collect(),
+            closed: &closed,
+            wicks: newlist::Wicks::read(wicks)?,
+            last_day: usd.keys().fold(HashMap::new(), |mut m, (sym, day)| {
+                let d = m.entry(sym.clone()).or_insert(*day);
+                *d = (*d).max(*day);
+                m
+            }),
+            run_end: last.hi - 1,
+            market_day,
+            booked: !args.walk.is_empty(),
+        };
+        for (name, lines) in lists.report() {
+            write(name, &lines)?;
+        }
+        if let Some(dir) = &args.walk_list {
+            lists.walk_list(&args.runs, dir)?;
+        }
+        println!("book elsewhere: the lists -> {}", args.out.display());
+        return Ok(());
+    }
     if args.only == Only::Step0 {
         // the model less the gap of the list, a trade: the book only takes away
         let ctx = &tables.reader.ctx;

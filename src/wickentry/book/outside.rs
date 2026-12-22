@@ -25,6 +25,8 @@ pub(super) struct Order {
     pub stamp: Stamp,
     pub t_gone: i64,
     pub filled: bool,
+    /// taken away by the second MACD (`gone` = `wave`)
+    pub wave: bool,
     pub price: f64,
     pub max1s: f64,
 }
@@ -102,6 +104,7 @@ pub(super) fn read_orders(runs: &[PathBuf], cells: &HashSet<u32>) -> Result<Vec<
                 },
                 t_gone: tsv::parse(t_gone)?,
                 filled: gone == "filled",
+                wave: gone == "wave",
                 price: tsv::parse(price)?,
                 max1s: max1s.parse().unwrap_or(f64::NAN),
             });

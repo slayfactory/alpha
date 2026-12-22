@@ -1,0 +1,593 @@
+//! `book elsewhere --lists`: another list for the blow entry (`macd-exit/new-list-prereg.md`). The lists are read from the table of the
+//! known wicks of every coin, as it stood at the blow. Tables only, no verdict. Owner: «туда в любом случае не получится ни заходить ни
+//! выходить хорошо, но на бумаге давать будут хорошо».
+
+use super::*;
+
+/// list A: a known wick of the coin this long before the blow
+const WICK_SPAN_MS: i64 = DAY_MS;
+/// list B: no known wick of the coin this long before the blow, or ever
+const NO_WICK_MS: i64 = 30 * DAY_MS;
+/// a contract is in its last days when its last day file is before the run's last day and under this many days ahead
+const LAST_DAYS: i64 = 3;
+
+/// The lists a blow is on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Flags {
+    /// the engine's arming
+    pub old: bool,
+    pub a: bool,
+    pub b: bool,
+}
+
+pub(super) const LISTS: [&str; 7] = ["old", "A", "B", "added A", "added B", "added", "C"];
+
+impl Flags {
+    pub(super) fn on(self, list: &str) -> bool {
+        match list {
+            "old" => self.old,
+            "A" => self.a,
+            "B" => self.b,
+            "added A" => self.a && !self.old,
+            "added B" => self.b && !self.old,
+            "added" => (self.a || self.b) && !self.old,
+            "C" => !self.a && !self.b && !self.old,
+            _ => false,
+        }
+    }
+}
+
+/// The known wicks of every coin, ms, sorted.
+pub(super) struct Wicks(HashMap<String, Vec<i64>>);
+
+impl Wicks {
+    /// From a table with the columns `sym` and `tk` (the minute the wick was known at).
+    pub(super) fn read(path: &Path) -> Result<Wicks> {
+        let mut out: HashMap<String, Vec<i64>> = HashMap::new();
+        let (head, lines) = tsv::open(path)?;
+        let at = tsv::places(&head, ["sym", "tk"])?;
+        for line in lines {
+            let line = line?;
+            let [sym, tk] = tsv::fields(&line, &at)?;
+            out.entry(sym.to_string())
+                .or_default()
+                .push(tsv::parse(tk)?);
+        }
+        for w in out.values_mut() {
+            w.sort_unstable();
+        }
+        Ok(Wicks(out))
+    }
+
+    /// The lists of a blow at `t` of `coin`; `old` = the engine armed it.
+    pub(super) fn flags(&self, coin: &str, t: i64, old: bool) -> Flags {
+        let last = self.0.get(coin).and_then(|w| {
+            let n = w.partition_point(|&x| x <= t);
+            n.checked_sub(1).and_then(|i| w.get(i)).copied()
+        });
+        Flags {
+            old,
+            a: last.is_some_and(|x| x >= t - WICK_SPAN_MS),
+            b: last.is_none_or(|x| x < t - NO_WICK_MS),
+        }
+    }
+}
+
+/// One sent order with what the lists read of it.
+struct Sent<'a> {
+    order: &'a outside::Order,
+    flags: Flags,
+    /// the rule's mark at the bounce print (the order's own where the tape has none)
+    moved: f64,
+}
+
+/// Everything the lists' tables are built from.
+pub(super) struct Lists<'a, 'b> {
+    pub tables: &'b Tables<'a>,
+    pub items: &'b [Item<'a>],
+    /// (order, the engine armed it, the move at the bounce print)
+    pub orders: Vec<(&'b outside::Order, bool, f64)>,
+    /// (cell, phase, job, coin, fill time) -> the lot's exit time
+    pub closed: &'b HashMap<(u32, String, String, String, i64), i64>,
+    pub wicks: Wicks,
+    /// coin -> its last day with a file
+    pub last_day: HashMap<String, i64>,
+    /// the run's last day
+    pub run_end: i64,
+    pub market_day: i64,
+    /// a walk was given: the real price is read
+    pub booked: bool,
+}
+
+type ListKey = (u32, &'static str, &'static str);
+type ListAccounts = HashMap<ListKey, (outside::Taken, outside::Standing)>;
+
+/// A rule of the lists and what it keeps of the blows.
+type Rule = (&'static str, fn(Flags) -> bool);
+const RULES: [Rule; 4] = [
+    ("a known wick in 24 h (A)", |f| f.a),
+    ("no known wick in 30 days (B)", |f| f.b),
+    ("A or B", |f| f.a || f.b),
+    ("the engine's arming (old)", |f| f.old),
+];
+
+/// The two readings of the 5 % rule.
+const MARKS: [&str; 2] = ["bounce", "order"];
+
+fn cell_line(name: &str, list: &str) -> Line {
+    let mut l = Line::new();
+    put(&mut l, "cell", name);
+    put(&mut l, "list", list);
+    l
+}
+
+impl Lists<'_, '_> {
+    /// The cells of the reading: X3, `a` and the twin.
+    fn spots(&self) -> Vec<&Spot> {
+        [MAIN_CELL, "a-be4-w1000", TWIN_CELL]
+            .iter()
+            .filter_map(|n| self.tables.reader.spots.iter().find(|s| s.name == *n))
+            .collect()
+    }
+
+    fn flags_of(&self, i: &Item<'_>) -> Flags {
+        let t = &i.fill.trade;
+        self.wicks
+            .flags(&t.coin, i.fill.stamp.t_blow, i.group == "I")
+    }
+
+    /// The lots of a cell on a list, under the rule at one of the two marks.
+    fn lots(&self, cell: u32, list: &str, mark: &str) -> Vec<&Item<'_>> {
+        self.items
+            .iter()
+            .filter(|i| {
+                let moved = if mark == "order" {
+                    i.fill.max1s
+                } else {
+                    i.move_pct()
+                };
+                i.fill.cell == cell && moved >= RULE_PCT && self.flags_of(i).on(list)
+            })
+            .collect()
+    }
+
+    fn sent(&self) -> Vec<Sent<'_>> {
+        self.orders
+            .iter()
+            .map(|&(order, old, moved)| Sent {
+                order,
+                flags: self.wicks.flags(&order.coin, order.stamp.t_blow, old),
+                moved,
+            })
+            .collect()
+    }
+
+    /// One deposit a list, the first order sent takes it.
+    fn accounts(&self, sent: &[Sent<'_>]) -> ListAccounts {
+        let mut out = ListAccounts::new();
+        for s in self.spots() {
+            for list in LISTS {
+                for mark in MARKS {
+                    let of: Vec<&outside::Order> = sent
+                        .iter()
+                        .filter(|x| {
+                            let moved = if mark == "order" {
+                                x.order.max1s
+                            } else {
+                                x.moved
+                            };
+                            x.order.cell == s.id && moved >= RULE_PCT && x.flags.on(list)
+                        })
+                        .map(|x| x.order)
+                        .collect();
+                    out.insert((s.id, list, mark), outside::by_order(&of, self.closed));
+                }
+            }
+        }
+        out
+    }
+
+    /// The closed lots the list's account took, at the model or the real price, those `keep` leaves.
+    fn ones(
+        &self,
+        of: &[&Item<'_>],
+        taken: &outside::Taken,
+        real: bool,
+        keep: &dyn Fn(&Item<'_>) -> bool,
+    ) -> Vec<outside::One> {
+        account(of, real, Some(taken))
+            .iter()
+            .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && keep(h.item))
+            .map(|h| {
+                let t = &h.fill.trade;
+                outside::One {
+                    t_in: t.t_in,
+                    usd: t.usd(Price::Model),
+                    r: t.r_of(Price::Model),
+                }
+            })
+            .collect()
+    }
+
+    fn prices(&self) -> &'static [(&'static str, bool)] {
+        if self.booked {
+            &[("model", false), ("real", true)]
+        } else {
+            &[("model", false)]
+        }
+    }
+
+    /// The count a reader checks first: fills, the account's trades and their model $, the rule at either mark.
+    fn check(&self, accounts: &ListAccounts) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in LISTS {
+                for mark in MARKS {
+                    let Some((taken, _)) = accounts.get(&(s.id, list, mark)) else {
+                        continue;
+                    };
+                    let of = self.lots(s.id, list, mark);
+                    let trades = self.ones(&of, taken, false, &|_| true);
+                    let mut l = cell_line(&s.name, list);
+                    put(&mut l, "mark", mark);
+                    num(&mut l, "fills", ctx.per_grid(of.len()));
+                    put(
+                        &mut l,
+                        "fills_grid_0",
+                        of.iter().filter(|i| i.fill.trade.phase == "0").count(),
+                    );
+                    let mut a = outside::answer(ctx, "", &trades);
+                    a.retain(|c| c.0 != "row");
+                    l.append(&mut a);
+                    out.push(l);
+                }
+            }
+        }
+        out
+    }
+
+    /// § 5: what every rule of ours removes, orders and fills a grid, no $.
+    fn rules(&self, sent: &[Sent<'_>], accounts: &ListAccounts) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
+        let spots = self.spots();
+        let mut out = Vec::new();
+        let mut row =
+            |cell: &str, rule: &str, base: (usize, usize), gone: (Option<usize>, Option<usize>)| {
+                let mut l = Line::new();
+                put(&mut l, "cell", cell);
+                put(&mut l, "rule", rule);
+                num(&mut l, "orders", ctx.per_grid(base.0));
+                num(&mut l, "fills", ctx.per_grid(base.1));
+                let part = |n: Option<usize>| n.map_or(f64::NAN, |n| ctx.per_grid(n));
+                num(&mut l, "orders_removed", part(gone.0));
+                num(&mut l, "fills_removed", part(gone.1));
+                out.push(l);
+            };
+        for s in &spots {
+            let every: Vec<&Sent<'_>> = sent.iter().filter(|x| x.order.cell == s.id).collect();
+            let lots: Vec<&Item<'_>> = self.items.iter().filter(|i| i.fill.cell == s.id).collect();
+            let ruled: Vec<&&Sent<'_>> = every.iter().filter(|x| x.moved >= RULE_PCT).collect();
+            let filled: Vec<&&Item<'_>> =
+                lots.iter().filter(|i| i.move_pct() >= RULE_PCT).collect();
+            let flags: Vec<Flags> = filled.iter().map(|i| self.flags_of(i)).collect();
+            row(
+                &s.name,
+                "5 % within 1 s",
+                (every.len(), lots.len()),
+                (
+                    Some(every.len() - ruled.len()),
+                    Some(lots.len() - filled.len()),
+                ),
+            );
+            let base = (ruled.len(), filled.len());
+            for (rule, keeps) in RULES {
+                let gone = (
+                    ruled.iter().filter(|x| !keeps(x.flags)).count(),
+                    flags.iter().filter(|&&f| !keeps(f)).count(),
+                );
+                row(&s.name, rule, base, (Some(gone.0), Some(gone.1)));
+            }
+            let waves = ruled.iter().filter(|x| x.order.wave).count();
+            row(
+                &s.name,
+                "order taken away by the second MACD",
+                base,
+                (Some(waves), None),
+            );
+            for list in ["old", "added"] {
+                if let Some((_, n)) = accounts.get(&(s.id, list, "bounce")) {
+                    let fills = self.lots(s.id, list, "bounce").len();
+                    let taken = accounts
+                        .get(&(s.id, list, "bounce"))
+                        .map_or(0, |(taken, _)| {
+                            self.ones(&self.lots(s.id, list, "bounce"), taken, false, &|_| true)
+                                .len()
+                        });
+                    row(
+                        &s.name,
+                        &format!("the first order takes the deposit, list {list}"),
+                        (n.sent, fills),
+                        (Some(n.sent - n.taken), Some(fills.saturating_sub(taken))),
+                    );
+                }
+            }
+        }
+        // one blow a coin and side a minute: what the twin has and X3 does not
+        if let (Some(main), Some(twin)) = (
+            spots.iter().find(|s| s.name == MAIN_CELL),
+            spots.iter().find(|s| s.name == TWIN_CELL),
+        ) {
+            let order_key =
+                |o: &outside::Order| (o.phase.clone(), o.coin.clone(), o.sd, o.stamp.t_blow);
+            let lot_key = |i: &Item<'_>| {
+                let t = &i.fill.trade;
+                (t.phase.clone(), t.coin.clone(), t.sd, t.t_in)
+            };
+            let held: HashSet<_> = sent
+                .iter()
+                .filter(|x| x.order.cell == main.id)
+                .map(|x| order_key(x.order))
+                .collect();
+            let held_lots: HashSet<_> = self
+                .items
+                .iter()
+                .filter(|i| i.fill.cell == main.id)
+                .map(lot_key)
+                .collect();
+            let of: Vec<&Sent<'_>> = sent
+                .iter()
+                .filter(|x| x.order.cell == twin.id && x.moved >= RULE_PCT)
+                .collect();
+            let lots: Vec<&Item<'_>> = self
+                .items
+                .iter()
+                .filter(|i| i.fill.cell == twin.id && i.move_pct() >= RULE_PCT)
+                .collect();
+            row(
+                MAIN_CELL,
+                "one blow a coin and side a minute (base: the twin)",
+                (of.len(), lots.len()),
+                (
+                    Some(
+                        of.iter()
+                            .filter(|x| !held.contains(&order_key(x.order)))
+                            .count(),
+                    ),
+                    Some(
+                        lots.iter()
+                            .filter(|i| !held_lots.contains(&lot_key(i)))
+                            .count(),
+                    ),
+                ),
+            );
+        }
+        out
+    }
+
+    /// § 3.1: the queue at the entry, before any $.
+    fn queue(&self) -> Vec<Line> {
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in LISTS {
+                let of: Vec<outside::Entry> = self
+                    .lots(s.id, list, "bounce")
+                    .into_iter()
+                    .map(entry_of)
+                    .collect();
+                let mut l = cell_line(&s.name, list);
+                l.append(&mut outside::entry_line(&of));
+                put(
+                    &mut l,
+                    "passes_the_queue",
+                    of.iter().filter(|e| e.thin() == Some(false)).count(),
+                );
+                put(
+                    &mut l,
+                    "queue_unknown",
+                    of.iter().filter(|e| e.thin().is_none()).count(),
+                );
+                out.push(l);
+            }
+        }
+        out
+    }
+
+    /// § 4: every list at the model and the real price, all fills and those that pass the queue, and the cuts the protocol names.
+    fn answers(&self, accounts: &ListAccounts) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
+        let last = |i: &Item<'_>| {
+            let day = i.fill.trade.t_in.div_euclid(DAY_MS);
+            self.last_day
+                .get(&i.fill.trade.coin)
+                .is_some_and(|&d| d < self.run_end && d - day < LAST_DAYS)
+        };
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in LISTS {
+                let Some((taken, _)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let of = self.lots(s.id, list, "bounce");
+                for &(price, real) in self.prices() {
+                    let queued = |i: &Item<'_>| entry_of(i).thin() == Some(false);
+                    let cuts: [(&str, &str, &dyn Fn(&Item<'_>) -> bool); 5] = [
+                        ("all", "all", &|_| true),
+                        ("pass the queue", "all", &queued),
+                        ("all", "without 4 Dec", &|i| {
+                            i.fill.trade.t_in.div_euclid(DAY_MS) != DEC_4
+                        }),
+                        ("all", "without 4 Dec 22:46-23:10", &|i| {
+                            !EVENT.contains(&i.fill.trade.t_in)
+                        }),
+                        ("all", "without a contract's last 72 h", &|i| !last(i)),
+                    ];
+                    for (fills, days, keep) in cuts {
+                        let trades = self.ones(&of, taken, real, keep);
+                        let mut l = cell_line(&s.name, list);
+                        put(&mut l, "price", price);
+                        put(&mut l, "fills", fills);
+                        put(&mut l, "days", days);
+                        let mut a = outside::answer(ctx, "", &trades);
+                        a.retain(|c| c.0 != "row");
+                        l.append(&mut a);
+                        out.push(l);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The full columns of every list (wins, worst loss, drawdown, known books), all fills and those that pass the queue.
+    fn cells(&self, accounts: &ListAccounts) -> Vec<Line> {
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in LISTS {
+                let Some((taken, _)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let of = self.lots(s.id, list, "bounce");
+                for fills in ["all", "pass the queue"] {
+                    let head = [("name", s.name.as_str()), ("list", list), ("fills", fills)];
+                    let rows = self.tables.set_rows(
+                        &head,
+                        &of,
+                        &|i| fills == "all" || entry_of(i).thin() == Some(false),
+                        Some(taken),
+                    );
+                    out.extend(
+                        rows.into_iter()
+                            .filter(|l| self.booked || value(l, "price") == "model"),
+                    );
+                }
+            }
+        }
+        out
+    }
+
+    /// Parts (step and volume bands, sides, days) and months of the lists beside, the two answering cells.
+    fn parts(&self, accounts: &ListAccounts) -> (Vec<Line>, Vec<Line>) {
+        let (mut splits, mut months) = (Vec::new(), Vec::new());
+        for s in self.spots() {
+            if s.name == TWIN_CELL {
+                continue;
+            }
+            for list in ["old", "added A", "added B", "added"] {
+                let Some((taken, _)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let of = self.lots(s.id, list, "bounce");
+                let (a, b) = self
+                    .tables
+                    .splits(&s.name, list, &of, self.market_day, taken);
+                let booked = |l: &Line| self.booked || value(l, "price") == "model";
+                splits.extend(a.into_iter().filter(&booked));
+                months.extend(b.into_iter().filter(&booked));
+            }
+        }
+        (splits, months)
+    }
+
+    fn standing(&self, accounts: &ListAccounts) -> Vec<Line> {
+        let ctx = &self.tables.reader.ctx;
+        let mut out = Vec::new();
+        for s in self.spots() {
+            for list in LISTS {
+                let Some((_, n)) = accounts.get(&(s.id, list, "bounce")) else {
+                    continue;
+                };
+                let mut l = cell_line(&s.name, list);
+                num(&mut l, "sent", ctx.per_grid(n.sent));
+                num(&mut l, "taken", ctx.per_grid(n.taken));
+                put(&mut l, "most_standing", n.most);
+                num(
+                    &mut l,
+                    "two_and_more_pct",
+                    100.0 * float(n.together) / float(n.sent),
+                );
+                out.push(l);
+            }
+        }
+        out
+    }
+
+    pub(super) fn report(&self) -> Vec<(&'static str, Vec<Line>)> {
+        let sent = self.sent();
+        let accounts = self.accounts(&sent);
+        let (splits, months) = self.parts(&accounts);
+        vec![
+            ("lists-check.tsv", self.check(&accounts)),
+            ("lists-rules.tsv", self.rules(&sent, &accounts)),
+            ("lists-queue.tsv", self.queue()),
+            ("lists-answers.tsv", self.answers(&accounts)),
+            ("lists-cells.tsv", self.cells(&accounts)),
+            ("lists-splits.tsv", splits),
+            ("lists-months.tsv", months),
+            ("lists-account.tsv", self.standing(&accounts)),
+        ]
+    }
+
+    /// The fills of the listed blows of the three cells, one directory a run with the run's `fills.tsv` lines, for `book walk`.
+    pub(super) fn walk_list(&self, runs: &[PathBuf], out: &Path) -> Result<()> {
+        let cells: HashSet<u32> = self.spots().iter().map(|s| s.id).collect();
+        let keep: HashSet<LotId> = self
+            .items
+            .iter()
+            .filter(|i| {
+                let f = self.flags_of(i);
+                cells.contains(&i.fill.cell) && i.move_pct() >= RULE_PCT && (f.old || f.a || f.b)
+            })
+            .map(|i| {
+                let t = &i.fill.trade;
+                (
+                    i.fill.cell,
+                    t.phase.clone(),
+                    t.job.clone(),
+                    t.coin.clone(),
+                    t.pos.clone(),
+                    t.lot.clone(),
+                )
+            })
+            .collect();
+        let mut written = 0;
+        for dir in runs {
+            let name = dir.file_name().context("a run directory has no name")?;
+            let to = out.join(name);
+            std::fs::create_dir_all(&to).with_context(|| format!("create {}", to.display()))?;
+            let (head, lines) = tsv::open(&dir.join("fills.tsv"))?;
+            let at = tsv::places(&head, ["cell", "phase", "job", "coin", "pos", "lot"])?;
+            let mut text = head.join("\t") + "\n";
+            for line in lines {
+                let line = line?;
+                let [cell, phase, job, coin, pos, lot] = tsv::fields(&line, &at)?;
+                let key = (
+                    tsv::parse(cell)?,
+                    phase.into(),
+                    job.into(),
+                    coin.into(),
+                    pos.into(),
+                    lot.into(),
+                );
+                if keep.contains(&key) {
+                    text.push_str(&line);
+                    text.push('\n');
+                    written += 1;
+                }
+            }
+            let p = to.join("fills.tsv");
+            std::fs::write(&p, text).with_context(|| format!("write {}", p.display()))?;
+        }
+        ensure!(
+            written == keep.len(),
+            "walk list: {written} lines written for {} lots",
+            keep.len()
+        );
+        println!("walk list: {written} lots -> {}", out.display());
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "newlist_tests.rs"]
+mod tests;

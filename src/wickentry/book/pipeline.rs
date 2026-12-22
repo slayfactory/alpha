@@ -178,6 +178,14 @@ fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result
 }
 
 /// Whether the store holds the job: the hour is marked missing, or its file covers every moment. A broken file is loud.
+pub(super) fn missing(jobs: &[Job], opts: &Opts) -> Result<usize> {
+    let mut n = 0;
+    for j in jobs {
+        n += usize::from(!held(j, &store::path(&opts.store, &j.coin, j.hour))?);
+    }
+    Ok(n)
+}
+
 fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
     if !path.exists() {
         return Ok(store::missing_path(path).exists());

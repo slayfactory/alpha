@@ -58,6 +58,8 @@ pub struct Args {
     pub later_ms: Option<i64>,
     /// only the lots that left this way
     pub only_how: Option<u8>,
+    /// count the coin-hours the store lacks and stop: nothing is fetched, walked or written
+    pub count_only: bool,
 }
 
 /// A lot of `fills.tsv`.
@@ -872,6 +874,7 @@ fn answer_from_store(
     exit_add_ms: i64,
     entry: Entry,
     opts: &pipeline::Opts,
+    count_only: bool,
     books: &mut Books,
 ) -> Result<()> {
     let exits = lots
@@ -886,6 +889,14 @@ fn answer_from_store(
         .chain(also)
         .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)));
     let jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+    if count_only {
+        let missing = pipeline::missing(&jobs, opts)?;
+        println!(
+            "book walk: {} coin-hours asked, {missing} not in the store",
+            jobs.len()
+        );
+        return Ok(());
+    }
     let done = pipeline::pass(&jobs, opts)?;
     for (job, d) in jobs.iter().zip(&done.hours) {
         let m = books.entry(job.coin.clone()).or_default();
@@ -952,7 +963,18 @@ pub fn run(args: &Args) -> Result<()> {
             .iter()
             .zip(&orders)
             .filter_map(|(l, o)| o.map(|o| (l.coin.clone(), o.t_order)));
-        answer_from_store(&all, stand, args.exit_add_ms, args.entry, opts, &mut books)?;
+        answer_from_store(
+            &all,
+            stand,
+            args.exit_add_ms,
+            args.entry,
+            opts,
+            args.count_only,
+            &mut books,
+        )?;
+        if args.count_only {
+            return Ok(());
+        }
     }
     let mut walked = walk(&lots, &books, args.exit_add_ms, args.max_age_ms);
     let ends = (args.entry == Entry::Taker).then(|| {

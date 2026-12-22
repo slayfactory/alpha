@@ -1,0 +1,273 @@
+//! `book elsewhere --lists`, one rule a test.
+
+use super::*;
+use crate::wickentry::book::{pipeline, read::ORIGIN_MS};
+
+const HOUR: i64 = 3_600_000;
+
+fn table(dir: &Path, file: &str) -> Vec<HashMap<String, String>> {
+    let text = std::fs::read_to_string(dir.join(file)).unwrap();
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
+    lines
+        .map(|l| {
+            head.iter()
+                .zip(l.split('\t'))
+                .map(|(k, v)| ((*k).to_string(), v.to_string()))
+                .collect()
+        })
+        .collect()
+}
+
+/// A context of one block: AAA and BBB with one hour of window from `from`.
+fn context(root: &Path, from: i64) {
+    let ctx = root.join("2026-10");
+    std::fs::create_dir_all(&ctx).unwrap();
+    let to = from + HOUR;
+    std::fs::write(
+        ctx.join("windows.tsv"),
+        format!("coin\tsym\tD\twend\tsrc\tdfl\n1\tAAA\t{from}\t{to}\t1\t0\n2\tBBB\t{from}\t{to}\t1\t0\n"),
+    )
+    .unwrap();
+    std::fs::write(ctx.join("tk.tsv"), "").unwrap();
+    let ranked = vec!["1"; 9_000].join(",");
+    std::fs::write(
+        ctx.join("rank.tsv"),
+        format!("AAA\t{ranked}\nBBB\t{ranked}\n"),
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_flag_is_read_from_the_wicks_known_at_the_blow() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("events.tsv");
+    let wick = 100 * DAY_MS;
+    // out of order, as the table is by coin and not by time
+    std::fs::write(
+        &p,
+        format!(
+            "sym\ttk\ttx\nBBB\t{wick}\t0\nBBB\t{}\t0\n",
+            wick - 40 * DAY_MS
+        ),
+    )
+    .unwrap();
+    let w = Wicks::read(&p).unwrap();
+    let at = |t: i64| w.flags("BBB", t, false);
+    // A: at the wick and 24 h after it still, a moment later not
+    assert!(at(wick).a && at(wick + DAY_MS).a);
+    assert!(!at(wick + DAY_MS + 1).a);
+    // a wick after the blow is not known: the one 40 days ago is the last, B
+    assert_eq!(
+        at(wick - 1),
+        Flags {
+            old: false,
+            a: false,
+            b: true
+        }
+    );
+    // B: 30 days after the wick not yet, a moment later yes; a coin without a wick ever
+    assert!(!at(wick + NO_WICK_MS).b);
+    assert!(at(wick + NO_WICK_MS + 1).b);
+    assert!(w.flags("ZZZ", wick, false).b);
+}
+
+#[test]
+fn a_list_is_the_flags_it_names() {
+    let f = |old, a, b| Flags { old, a, b };
+    let on = |x: Flags| -> Vec<&str> { LISTS.into_iter().filter(|l| x.on(l)).collect() };
+    assert_eq!(on(f(false, true, false)), ["A", "added A", "added"]);
+    assert_eq!(on(f(true, true, false)), ["old", "A"]);
+    assert_eq!(on(f(false, false, true)), ["B", "added B", "added"]);
+    assert_eq!(on(f(true, false, true)), ["old", "B"]);
+    assert_eq!(on(f(false, false, false)), ["C"]);
+    assert_eq!(on(f(true, false, false)), ["old"]);
+}
+
+#[test]
+fn the_lists_their_counts_and_the_fills_for_the_walk() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = |name: &str| dir.path().join(name);
+    let t0 = ORIGIN_MS;
+    let dec4 = DEC_4 * DAY_MS + HOUR - t0;
+    let mut fills = String::from(
+        "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n",
+    );
+    let mut orders = String::from(
+        "cell\tphase\tjob\tcoin\tsd\tt_gone_ms\tgone\tprice\tblow_pct\tmax1s_pct\tt_blow_ms\tt_bounce_ms\tt_order_ms\tref_price\n",
+    );
+    for (cell, coin, pos, t) in [
+        (12, "AAA", 1, 60_000),
+        (12, "BBB", 2, 2 * HOUR),
+        (12, "CCC", 3, 120_000),
+        (12, "DDD", 4, dec4),
+        // on no list: a window in the 30 days, no wick
+        (12, "AAA", 7, 10 * HOUR),
+        // the twin's: CCC's own and one of BBB that only the twin has
+        (61, "CCC", 5, 120_000),
+        (61, "BBB", 6, 9_000_000),
+    ] {
+        let t = t0 + t;
+        fills += &format!(
+            "{cell}\t0\t2026-10\t{coin}\t{pos}\t1\t1\t100\t{t}\t2.0\t{}\t2.0\t30\t100\t5\t300\t-100\n",
+            t + 1000
+        );
+        orders += &format!(
+            "{cell}\t0\t2026-10\t{coin}\t1\t{t}\tfilled\t2.0\t6\t6\t{}\t{}\t{}\t2.1\n",
+            t - 300,
+            t - 200,
+            t - 150
+        );
+    }
+    // taken away by the second MACD, and it holds the deposit when BBB's order is sent
+    let t = t0 + 2 * HOUR;
+    orders += &format!(
+        "12\t0\t2026-10\tBBB\t1\t{}\twave\t2.0\t6\t6\t{}\t{}\t{}\t2.1\n",
+        t + 500,
+        t - 2_000,
+        t - 1_500,
+        t - 1_000
+    );
+    std::fs::create_dir_all(at("p0")).unwrap();
+    std::fs::write(at("p0").join("fills.tsv"), fills).unwrap();
+    std::fs::write(at("p0").join("blow-orders.tsv"), orders).unwrap();
+    std::fs::write(
+        at("names"),
+        "cell\tname\n12\tq-be4-w1000\n61\tq-be5-w1000-bb2\n",
+    )
+    .unwrap();
+    context(&at("ctx"), t0);
+    // BBB's wick an hour in; AAA's four days back, CCC's two; DDD has none
+    std::fs::write(
+        at("events.tsv"),
+        format!(
+            "sym\ttk\nBBB\t{}\nAAA\t{}\nCCC\t{}\n",
+            t0 + HOUR,
+            t0 - 4 * DAY_MS,
+            t0 - 2 * DAY_MS
+        ),
+    )
+    .unwrap();
+    std::fs::create_dir_all(at("list")).unwrap();
+    // DDD's last day file is 4 December, the run goes on to the 17th
+    std::fs::write(
+        at("list").join("days.tsv"),
+        format!("coin\tsym\tday\tusd\tstep_e8\n4\tDDD\t{DEC_4}\t1\t0\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        at("list").join("coins.tsv"),
+        "coin\tsym\tlisting_first_ms\n",
+    )
+    .unwrap();
+    run(&Args {
+        runs: vec![at("p0")],
+        names: at("names"),
+        walk: Vec::new(),
+        old_ctx: at("ctx"),
+        blocks: "2026-10:2026-10-01:2026-12-18".into(),
+        topn: 25,
+        arm: "2880:0".into(),
+        list: at("list"),
+        ticks: at("ticks"),
+        exclude: "LYNUSDT".into(),
+        out: at("out"),
+        draws: 50,
+        seed: 1,
+        threads: 2,
+        only: Only::All,
+        lists: Some(at("events.tsv")),
+        walk_list: Some(at("walk")),
+    })
+    .unwrap();
+    let out = at("out");
+    let check = table(&out, "lists-check.tsv");
+    for (list, fills, trades, usd) in [
+        ("old", "1.0000", "1.0000", "5.0000"),
+        ("A", "1.0000", "0.0000", "0.0000"),
+        ("B", "1.0000", "1.0000", "5.0000"),
+        ("added A", "1.0000", "0.0000", "0.0000"),
+        ("added B", "1.0000", "1.0000", "5.0000"),
+        ("added", "2.0000", "1.0000", "5.0000"),
+        ("C", "2.0000", "2.0000", "10.0000"),
+    ] {
+        let r = check
+            .iter()
+            .find(|r| r["cell"] == "q-be4-w1000" && r["list"] == list && r["mark"] == "bounce")
+            .unwrap();
+        assert_eq!(
+            (r["fills"].as_str(), r["trades"].as_str(), r["usd"].as_str()),
+            (fills, trades, usd),
+            "{list}"
+        );
+    }
+    let rules = table(&out, "lists-rules.tsv");
+    for (rule, orders, fills) in [
+        ("5 % within 1 s", "0.0000", "0.0000"),
+        ("a known wick in 24 h (A)", "4.0000", "4.0000"),
+        ("no known wick in 30 days (B)", "5.0000", "4.0000"),
+        ("A or B", "3.0000", "3.0000"),
+        ("the engine's arming (old)", "5.0000", "4.0000"),
+        ("order taken away by the second MACD", "1.0000", "NaN"),
+        (
+            "the first order takes the deposit, list added",
+            "1.0000",
+            "1.0000",
+        ),
+        (
+            "one blow a coin and side a minute (base: the twin)",
+            "1.0000",
+            "1.0000",
+        ),
+    ] {
+        let r = rules
+            .iter()
+            .find(|r| r["cell"] == "q-be4-w1000" && r["rule"] == rule)
+            .unwrap();
+        assert_eq!(
+            (r["orders_removed"].as_str(), r["fills_removed"].as_str()),
+            (orders, fills),
+            "{rule}"
+        );
+    }
+    let answers = table(&out, "lists-answers.tsv");
+    assert!(answers.iter().all(|r| r["price"] == "model"));
+    let added = |days: &str| {
+        answers
+            .iter()
+            .find(|r| {
+                r["cell"] == "q-be4-w1000"
+                    && r["list"] == "added"
+                    && r["fills"] == "all"
+                    && r["days"] == days
+            })
+            .unwrap()["trades"]
+            .clone()
+    };
+    assert_eq!(added("all"), "1.0000");
+    assert_eq!(added("without a contract's last 72 h"), "0.0000");
+    // the fills of the old list, A and B; the three of C only are left out
+    let walked = std::fs::read_to_string(at("walk").join("p0").join("fills.tsv")).unwrap();
+    let pos: Vec<&str> = walked
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split('\t').nth(4))
+        .collect();
+    assert_eq!(pos, ["1", "2", "4", "6"]);
+}
+
+#[test]
+fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
+    let dir = tempfile::tempdir().unwrap();
+    let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);
+    let jobs = pipeline::jobs([("AAA".to_string(), 0, 0), ("BBB".to_string(), 0, 0)].into_iter());
+    assert_eq!(pipeline::missing(&jobs, &opts).unwrap(), 2);
+    let marker = crate::wickentry::book::store::missing_path(&crate::wickentry::book::store::path(
+        dir.path(),
+        "AAA",
+        0,
+    ));
+    std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    std::fs::write(marker, "").unwrap();
+    assert_eq!(pipeline::missing(&jobs, &opts).unwrap(), 1);
+}

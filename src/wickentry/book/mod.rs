@@ -214,6 +214,9 @@ pub enum BookCmd {
         /// only the lots with this `how`
         #[arg(long)]
         only_how: Option<u8>,
+        /// count the coin-hours the store lacks and stop: nothing is fetched or written
+        #[arg(long, requires = "store")]
+        count_only: bool,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -356,6 +359,12 @@ pub enum BookCmd {
         /// MAIN 2 and the later sales alone: the walk holds the stopped lots
         #[arg(long, conflicts_with = "model_only")]
         stops_only: bool,
+        /// the reading of the other lists (`new-list-prereg.md`): the table of known wicks, `sym <tab> tk ...` with a header
+        #[arg(long, conflicts_with_all = ["model_only", "stops_only"])]
+        lists: Option<PathBuf>,
+        /// with `--lists`: write the fills of the listed blows, one directory a run, for `book walk`
+        #[arg(long, requires = "lists")]
+        walk_list: Option<PathBuf>,
     },
 }
 
@@ -420,6 +429,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             entry_cols,
             later_ms,
             only_how,
+            count_only,
         } => walk::run(&walk::Args {
             fills,
             books,
@@ -427,6 +437,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             entry_cols,
             later_ms,
             only_how,
+            count_only,
             later: match (ticks, signal) {
                 (Some(ticks), Some(signal)) if !stop_at.is_empty() => Some(stopat::Req {
                     at: stop_at,
@@ -515,6 +526,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             model_only,
             stops_only,
+            lists,
+            walk_list,
         } => {
             risktables::follow::rings::elsewhere::run(&risktables::follow::rings::elsewhere::Args {
                 runs,
@@ -531,6 +544,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                lists,
+                walk_list,
                 only: match (model_only, stops_only) {
                     (true, _) => risktables::follow::rings::elsewhere::Only::Step0,
                     (_, true) => risktables::follow::rings::elsewhere::Only::Stops,

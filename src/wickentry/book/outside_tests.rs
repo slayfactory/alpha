@@ -15,6 +15,7 @@ fn order(t_order: i64, t_gone: i64, filled: bool, coin: &str) -> Order {
         },
         t_gone,
         filled,
+        wave: false,
         price: 95.0,
         max1s: 6.0,
     }
