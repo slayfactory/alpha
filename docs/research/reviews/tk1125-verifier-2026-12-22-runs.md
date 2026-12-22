@@ -40,3 +40,41 @@ Scope vs owner words: «искать взлом рынка в другом ме�
 Speed first: seconds from stored tables; no engine run, no lock, nothing built or downloaded
 
 RETURN t3/tk1125-runs a3ba7cfab239ba39d19e6abcc281359d242e17d8
+
+# Re-check: `49434928e` (22.12.2026)
+
+Head `49434928ed1c277e31d3bc8fdfc8a7bc33e78e74`, only the difference from `a3ba7cfab` read (7 files, documents). **Verdict: RETURN, two items in `blow-elsewhere-prereg.md`: the power line counts 754 trades of 5 % and more, its own gate file 623; and «Gate, passed» names the price step of a day, the passed gate had the step of a block.**
+
+Done: the DRAFT line under the title; the ladder paragraph of `spec-v6-reading.md` in English, its numbers unchanged; 0.12 - 1.35 %; 0.77 (long) and 0.75 (short); the card says «Draft, before the critic». No Russian sentence outside quotes in the added lines. `kb.py check` on the merge with master 6ad665f7c: 0 errors; the merge is clean.
+
+## To fix 1: § 4 «Power»
+Source: `/data/tk1125/blow-elsewhere/gate2/gate-counts.txt`, and my own join of every fill of `C-p0/fills.tsv` with its order in `C-p0/blow-orders.tsv` (1 475 of 1 475 at the order's price).
+
+| grid 0, outside | page | gate file | my count |
+|---|---|---|---|
+| fills; N on coins; H on coins | 1 078; 371 on 134; 707 on 115 | the same | 1 078 |
+| one deposit, any size | 823 | - | 823 |
+| **5 % and more when the order stands** | **754** | **623 (219 + 404)** | **623** (`max1s_pct`) |
+| the same on one deposit | 620 | - | 512 |
+| inside, the same mark | 316 of 397 | - | 229 of 397 |
+| months of the 5 % trades on one deposit | 36 / 29 / 35 % | - | 33 / 27 / 40 % |
+
+- 754 and 316 come out of no column I tried (the whole move: 688 and 260). `max1s_pct` is the mark behind the known 226 trades: 229 on this grid, 226 as the mean of four. It already ends when the order stands; by the critic of the map the step back to the bounce print costs 3 of 226 trades. So the factor 0.71 has no ground, and about **510** trades are to be expected, not 440.
+- The conclusion moves a little to the better: with 8.8 $ of spread 2.8 SE is about 1.1 $ instead of 1.2, the inside effect is seen in about 98 %, half of it in about 54 %. The figure for N alone («about 150 trades») hangs on the same factor: N has 219 fills of 5 % and more before the deposit.
+- Either these counts, or the column and the command that give 754.
+
+## To fix 2: § 2 «Gate, passed»
+The page says «One price step a coin and day (first tried a block)» and gives the counts of a passed gate. Those counts (gate file of 11:33 UTC, binary 1d33ee1e of 11:24) were made with **one step a coin and block**, as `run-gate3.sh` says; the step of a day came with f4741e4a3 (binary 483af678). At 11:46 UTC the list and `gate2/ctx-old-step/` were being written again with the new binary, so the gate of the day step was still running. «397 of 397», 353 of 1 588, +19 $ and every count of § 4 have to come from that second run, or the page says that they belong to the step of a block. My counts above were read before the rewriting, from the same files as the page's.
+
+Remarks, none is a condition:
+- «One event»: 253 fills are the whole 4 December; 22:46 - 23:10 has 233. One deposit takes 52 of the event and 72 of the day (page: 50).
+- `../blow-elsewhere.md`, named three times as the source of the counts, is on no pushed branch yet (master, `t3/tk1125-blow-elsewhere`, `t3/tk1125-elsewhere-read`): it has to land with or before the registration.
+
+Equal to `gate2/diffs.txt` (step of a block): 353 of 1 588 lots, +74.31 $ on four grids = +19 $.
+
+Not checked: «92 s»; the number of N on one deposit; CI of this head was still running when the item was found.
+
+Scope vs owner words: «нет тут надо конкретно разобраться как убрать лавины» - only the changed lines were judged; the draft claims no result
+Speed first: seconds from stored files; no engine run, no lock, nothing built or downloaded
+
+RETURN t3/tk1125-runs 49434928ed1c277e31d3bc8fdfc8a7bc33e78e74
