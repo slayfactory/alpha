@@ -161,6 +161,16 @@ struct Fill {
     max1s: f64,
     /// the walk knows the price of this lot: its result, a fraction
     walk: Option<f64>,
+    stamp: Stamp,
+}
+
+/// The order's times and reference price (`elsewhere` reads the tape by them); zeros where the table lacks the columns.
+#[derive(Clone, Copy, Debug, Default)]
+struct Stamp {
+    t_blow: i64,
+    t_bounce: i64,
+    t_order: i64,
+    ref_p: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,6 +292,7 @@ struct Sent {
     price: f64,
     blow: f64,
     max1s: f64,
+    stamp: Stamp,
 }
 
 type SentKey = (u32, String, String, String, i8, i64);
@@ -303,6 +314,8 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
             "max1s_pct",
         ],
     )?;
+    let extra = ["t_blow_ms", "t_bounce_ms", "t_order_ms", "ref_price"]
+        .map(|n| head.iter().position(|h| h == n));
     let mut out = HashMap::new();
     for line in lines {
         let line = line?;
@@ -311,6 +324,15 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
         if gone != "filled" {
             continue;
         }
+        let [t_blow, t_bounce, t_order, ref_p] =
+            extra.map(|i| i.and_then(|i| line.split('\t').nth(i)));
+        let ms = |v: Option<&str>| v.and_then(|v| v.parse().ok()).unwrap_or(0);
+        let stamp = Stamp {
+            t_blow: ms(t_blow),
+            t_bounce: ms(t_bounce),
+            t_order: ms(t_order),
+            ref_p: ref_p.and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        };
         out.insert(
             (
                 tsv::parse(cell)?,
@@ -324,6 +346,7 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
                 price: tsv::parse(price)?,
                 blow: tsv::parse(blow)?,
                 max1s: tsv::parse(max1s)?,
+                stamp,
             },
         );
     }
@@ -515,6 +538,7 @@ fn load_grid(dir: &Path, by: &HashMap<u32, &Spot>) -> Result<Loaded> {
             blow,
             max1s,
             walk: None,
+            stamp: order.map(|o| o.stamp).unwrap_or_default(),
         });
     }
     Ok(out)
@@ -1162,6 +1186,9 @@ pub fn run(args: &Args) -> Result<()> {
     println!("{summary}");
     Ok(())
 }
+
+#[path = "elsewhere.rs"]
+pub mod elsewhere;
 
 #[cfg(test)]
 #[path = "rings_tests.rs"]

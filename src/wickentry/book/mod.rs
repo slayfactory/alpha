@@ -288,6 +288,46 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the blow entry on every contract (`blow-elsewhere-prereg.md`): groups by coin, the rule of 5 % at the bounce print, costs first (`elsewhere.rs`)
+    Elsewhere {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `cell <tab> name` with a header
+        #[arg(long)]
+        names: PathBuf,
+        /// `--out` of `book walk --spread` over the fills of the main cell
+        #[arg(long, num_args = 1.., required = true)]
+        walk: Vec<PathBuf>,
+        /// the context root of the old windows (`<dir>/<block>/`)
+        #[arg(long)]
+        old_ctx: PathBuf,
+        /// `key:first-day:last-day,...`, as `retune run --blocks`
+        #[arg(long)]
+        blocks: String,
+        /// the hour-rank bound of the engine's selector (`topn`)
+        #[arg(long, default_value_t = 25)]
+        topn: i64,
+        /// its arming, `minutes:wicks`
+        #[arg(long, default_value = "2880:0")]
+        arm: String,
+        /// `days.tsv` and `coins.tsv` of `blow-list`
+        #[arg(long)]
+        list: PathBuf,
+        /// the tick store
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long, default_value = "LYNUSDT")]
+        exclude: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -409,6 +449,39 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             seed,
             threads,
         }),
+        BookCmd::Elsewhere {
+            runs,
+            names,
+            walk,
+            old_ctx,
+            blocks,
+            topn,
+            arm,
+            list,
+            ticks,
+            exclude,
+            out,
+            draws,
+            seed,
+            threads,
+        } => {
+            risktables::follow::rings::elsewhere::run(&risktables::follow::rings::elsewhere::Args {
+                runs,
+                names,
+                walk,
+                old_ctx,
+                blocks,
+                topn,
+                arm,
+                list,
+                ticks,
+                exclude,
+                out,
+                draws,
+                seed,
+                threads,
+            })
+        }
         BookCmd::Risk {
             runs,
             fills_only,

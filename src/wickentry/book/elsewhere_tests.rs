@@ -1,0 +1,137 @@
+//! `book elsewhere`, one rule a test.
+
+use super::*;
+
+/// A fall of 4 % at 10 s (the blow), a print at 96.5, then 94 (deeper), the bounce print at 96, and after the order another fall to 90.
+const T: [i64; 7] = [0, 9_000, 10_000, 10_100, 10_200, 10_300, 10_340];
+const P: [f64; 7] = [100.0, 100.0, 96.0, 96.5, 94.0, 96.0, 90.0];
+
+fn stamp() -> Stamp {
+    Stamp {
+        t_blow: 10_000,
+        t_bounce: 10_300,
+        t_order: 10_350,
+        ref_p: 100.0,
+    }
+}
+
+#[test]
+fn the_mark_of_the_rule_stops_at_the_bounce_print() {
+    let m = mark(&T, &P, 1_000, &stamp(), 1.0).unwrap();
+    assert!((m.ref_p - 100.0).abs() < 1e-9);
+    // 94 against 100 one second back; the 90 came after the bounce
+    assert!((m.at_bounce - 6.0).abs() < 1e-9, "{}", m.at_bounce);
+    assert!((m.at_order - 10.0).abs() < 1e-9, "{}", m.at_order);
+    // a tape without the blow print gives none
+    let s = Stamp {
+        t_blow: 10_050,
+        ..stamp()
+    };
+    assert!(mark(&T, &P, 1_000, &s, 1.0).is_none());
+}
+
+fn item(fill: &Fill, max1s: f64) -> Item<'_> {
+    Item {
+        fill,
+        mark: Some(Mark {
+            at_order: max1s,
+            at_bounce: max1s,
+            ref_p: 1.0,
+        }),
+        group: "N",
+        band: NO_FILE,
+        booked: Booked::default(),
+        real: 0.0,
+        known: false,
+        young: false,
+        beside_listed: false,
+    }
+}
+
+fn fill(coin: &str, t_in: i64, net: f64) -> Fill {
+    Fill {
+        cell: 12,
+        trade: Trade {
+            phase: "0".into(),
+            job: "j".into(),
+            coin: coin.into(),
+            pos: "0".into(),
+            lot: "1".into(),
+            sd: 1,
+            t_in,
+            t_out: t_in + 1000,
+            how: 30,
+            p_in: 1.0,
+            p_out: 1.0,
+            filled: 500.0,
+            mfe: 0.0,
+            mae: 0.0,
+            size: 500.0,
+            planned: 5.0,
+            partial: false,
+            net,
+            real: net,
+            deep: net,
+            unknown: false,
+            taken: false,
+        },
+        blow: 0.0,
+        max1s: 0.0,
+        walk: None,
+        stamp: Stamp::default(),
+    }
+}
+
+#[test]
+fn the_rule_takes_five_and_more_and_the_controls_stand_apart() {
+    let f = fill("A", 0, 0.0);
+    let sets = |v: f64| {
+        SETS.into_iter()
+            .filter(|s| item(&f, v).in_set(s))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(sets(5.0), ["rule", "all"]);
+    assert_eq!(sets(4.999), ["all", "4to5"]);
+    assert_eq!(sets(4.0), ["all", "4to5"]);
+    assert_eq!(sets(3.999), ["all", "under4"]);
+}
+
+/// Two 500 $ lots at once: the account of the set takes the first; a set without it takes the second.
+#[test]
+fn every_set_has_its_own_account_at_its_own_price() {
+    let (a, b) = (fill("A", 0, 0.01), fill("B", 500, 0.02));
+    let (a, mut b) = (item(&a, 6.0), item(&b, 6.0));
+    b.real = -0.01;
+    let both = account(&[&b, &a], false);
+    let taken: Vec<(&str, bool)> = both
+        .iter()
+        .map(|h| (h.fill.trade.coin.as_str(), h.fill.trade.taken))
+        .collect();
+    assert_eq!(taken, [("A", true), ("B", false)]);
+    let alone = account(&[&b], true);
+    assert!(alone[0].fill.trade.taken && alone[0].fill.trade.unknown);
+    assert!((alone[0].fill.trade.net + 0.01).abs() < 1e-12);
+    assert!((alone[0].item.real + 0.01).abs() < 1e-12);
+}
+
+#[test]
+fn a_volume_band_holds_its_lower_edge_and_a_band_without_walked_lots_takes_the_mean_of_all() {
+    assert_eq!(band_of(Some(4_999_999.0)), "under 5M");
+    assert_eq!(band_of(Some(5e6)), "5-20M");
+    assert_eq!(band_of(Some(70e6)), "70-850M");
+    assert_eq!(band_of(Some(850e6)), "over 850M");
+    assert_eq!(band_of(None), NO_FILE);
+    let (by, all) = band_gaps(&[("5-20M", 0.002), ("5-20M", 0.004), ("20-70M", 0.001)]);
+    assert!((by["5-20M"] - 0.003).abs() < 1e-12);
+    assert!((all - 0.007 / 3.0).abs() < 1e-12);
+    assert!(by.get("under 5M").is_none());
+}
+
+#[test]
+fn a_listed_blow_beside_is_another_coin_within_a_minute() {
+    let blows = vec![(100_000, "A".to_string()), (200_000, "B".to_string())];
+    assert!(beside(&blows, 160_000, "B"));
+    assert!(!beside(&blows, 160_001, "B"));
+    assert!(beside(&blows, 40_000, "B"));
+    assert!(!beside(&blows, 100_000, "A"));
+}

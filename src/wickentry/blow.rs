@@ -441,7 +441,7 @@ fn break_fill(
 }
 
 /// The largest move against side `sd` within 1 s at the prints `from..to`: each against the last print at or before its time - 1 s.
-fn max_1s(t: &[i64], p: &[f64], from: usize, to: usize, sd: f64) -> f64 {
+pub(crate) fn max_1s(t: &[i64], p: &[f64], from: usize, to: usize, sd: f64) -> f64 {
     let Some(&t0) = t.get(from) else {
         return f64::NAN;
     };
