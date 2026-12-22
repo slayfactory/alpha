@@ -21,6 +21,7 @@ input::placeholder{color:var(--dim);opacity:1}
 .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}
 b{font-weight:400}
 header{display:flex;flex-wrap:wrap;gap:0 24px;padding:6px 12px;border-bottom:1px solid var(--line)}
+#vol{display:flex;flex-wrap:wrap;gap:0 16px;margin-left:auto;color:var(--dim)}#vol input{width:52px;padding:0;margin:0 0 0 6px;text-align:right;color:var(--ink);border-bottom:1px solid var(--line)}#vol[data-on] .u{color:var(--ink)}
 nav{display:flex;gap:16px}nav a{text-decoration:none}
 [title]{cursor:help}button[title]{cursor:pointer}
 #deals{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -72,6 +73,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <span id="period" class="dim"></span>
+  <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
 </header>
 <div id="deals">
   <div id="work">
@@ -156,7 +158,7 @@ const na=(v,f)=>v==null?'—':f(v);
 const dur=ms=>ms<6e4?num(ms/1e3,1)+' с':ms<36e5?Math.round(ms/6e4)+' мин':num(ms/36e5,1)+' ч';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let idx, eps=[], view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=store.get('macd-set',null), sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
+let idx, eps=[], pool=[], vol=store.get('macd-vol',[null,null,null,null]), view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=store.get('macd-set',null), sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
 const RH=22;
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,u.endsWith('index.json')?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
@@ -167,6 +169,9 @@ async function open_(){
   idx=j;
   const c=j.cols,lots=new Map(j.trades.map(a=>[a[0],Object.fromEntries(c.map((k,i)=>[k,a[i]]))]));
   eps=j.episodes.rows.map(a=>{const e=Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]));e.lots=e.fills.map(i=>lots.get(i));return e}).sort((x,y)=>x.open_ms-y.open_ms);
+  let V={};try{V=await js(`data/runs/${book}/volumes.json?v=${j.v}`)}catch{}
+  for(const e of eps)[e.v24,e.v1]=V[e.ep]||[null,null];
+  $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const d0=utcDay(j.lo);per={d0,n:Math.round((utcDay(j.hi)-d0)/DAY)+1,lot:j.margin||500};
@@ -195,9 +200,13 @@ function strip(){
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
   $('#stats').replaceChildren(el('div','all',f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
 }
+/* volume of the coin before the entry: [24 h from, to, 1 h from, to], M$; it narrows both sheets */
+const volOk=e=>[e.v24,e.v1].every((v,i)=>{const a=vol[2*i],b=vol[2*i+1];return a==null&&b==null||v!=null&&(a==null||v>=a*1e6)&&(b==null||v<=b*1e6)});
+const mln=v=>num(v/1e6,v<1e7?1:0)+' млн $';
 function filter(){
+  pool=eps.filter(volOk);eqv=null;
   const w=$('#f-w').value,c=$('#f-c').value.trim().toUpperCase().replace('USDT','');
-  view=eps.filter(e=>(!c||e.sym.startsWith(c))&&(w==='r'?e.gap!=null&&e.gap<3e5:w[0]!=='g'||marks[key(e)]?.g===+w[1]));
+  view=pool.filter(e=>(!c||e.sym.startsWith(c))&&(w==='r'?e.gap!=null&&e.gap<3e5:w[0]!=='g'||marks[key(e)]?.g===+w[1]));
   const by={t:e=>e.open_ms,n:e=>e.nf,p:e=>e.pnl}[S.k];view.sort(by?(a,b)=>S.d*(by(a)-by(b))||b.open_ms-a.open_ms:(a,b)=>S.d*a.sym.localeCompare(b.sym)||b.open_ms-a.open_ms);
   for(const b of $('#cols').querySelectorAll('button')){b.toggleAttribute('aria-sort',0);if(b.dataset.s===S.k)b.setAttribute('aria-sort',S.d>0?'ascending':'descending')}
   const n=view.length;$('#list').replaceChildren();const h=el('div');h.style.height=n*RH+'px';$('#list').append(h);if(!n)$('#list').append(Object.assign(el('p','dim','Таких сделок нет'),{style:'padding:0 16px'}));
@@ -227,6 +236,7 @@ function facts(){
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
+  if(e.v24!=null)F.push(chip('Объём сутки, час',mln(e.v24)+', '+mln(e.v1),'',VOLT));
   $('#head').replaceChildren(...F);
 }
 
@@ -371,14 +381,14 @@ function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]];
   for(let a=per.d0;a<end;){const q=new Date(a),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1));P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
-  table('#mt',[[''],[''],...HEAD,['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=eps.filter(e=>e.close_ms>=a&&e.close_ms<z);
+  table('#mt',[[''],[''],...HEAD,['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z);
     return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot);return[i?'':name,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0),money(s.bestDay,0)]})}));
   drawEq();
 }
 let eqv=null,eqh=null;
 function drawEq(){
   const[g,W,H]=size($('#eq'));if(!W||!per||!eps.length)return;
-  if(!eqv)eqv={all:curve(eps),lg:curve(eps.filter(e=>e.lg)),sh:curve(eps.filter(e=>!e.lg))};
+  if(!eqv)eqv={all:curve(pool),lg:curve(pool.filter(e=>e.lg)),sh:curve(pool.filter(e=>!e.lg))};
   const{all,lg,sh}=eqv,R=W-70,a=per.d0,b=per.d0+per.n*DAY,X=t=>(t-a)/(b-a)*R;
   const top=16,h1=(H-24)*.7,h2=H-24-h1-20;
   let lo=0,hi=0,dd=1;for(const L of[all,lg,sh])for(const q of L){lo=Math.min(lo,q.sum);hi=Math.max(hi,q.sum)}for(const q of all)dd=Math.max(dd,q.dd);
@@ -437,8 +447,15 @@ for(const[id,k]of[['#t-kal','kal'],['#t-lim','lim']]){const b=$(id);b.setAttribu
   box_.append(note,back);back.onclick=()=>{set=null;store.set('macd-set',null);if(tr){series();redraw()}paint()};
   const open=v=>{box_.hidden=!v;$('#gear').setAttribute('aria-expanded',v)};paint();
   $('#gear').onclick=()=>open(box_.hidden);
-  box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
+  $('#gear').onkeydown=box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
   for(const k of['pointerdown','pointermove','wheel','dblclick'])for(const n of[box_,$('#gear')])n.addEventListener(k,e=>e.stopPropagation())}
+const VOLT='Объём торгов монеты в $ за 24 часа и за час до входа, без минуты самого входа';
+function volPaint(skip){const on=vol.some(v=>v!=null),q=$('#vol');q.toggleAttribute('data-on',on);if(!q.children.length)volBuild();q.querySelectorAll('input').forEach((n,i)=>{if(n!==skip)n.value=vol[i]==null?'':String(vol[i]).replace('.',',')});q.lastChild.hidden=!on}
+function volBuild(){const q=$('#vol'),set_=(i,v,skip)=>{vol[i]=v;store.set('macd-vol',vol);volPaint(skip);filter();$('#list').scrollTop=0;rows();if(!view.includes(cur))pick(view[0]);if(sheet==='equity')equity()};
+  [['Объём за сутки, млн $','сутки'],['за час','час']].forEach(([t,k],g)=>{const w=el('span','');w.title=VOLT;w.append(el('span','u',t));
+    ['от','до'].forEach((h,i)=>{const n=el('input'),x=2*g+i;n.type='text';n.inputMode='decimal';n.placeholder=h;n.setAttribute('aria-label',`Объём за ${k}, млн $, ${h}`);
+      n.oninput=()=>{const z=n.value.trim().replace(/\s/g,'').replace(',','.'),v=z===''?null:Number(z);if(v===null||v>=0)set_(x,v,n)};n.onblur=()=>volPaint();w.append(n)});q.append(w)});
+  const b=el('button','','Сброс');b.onclick=()=>{vol=[null,null,null,null];set_(0,null)};q.append(b)}
 const E=$('#eq');
 E.onpointermove=ev=>{eqh=ev.offsetX;drawEq()};
 E.onpointerleave=()=>{eqh=null;drawEq()};
