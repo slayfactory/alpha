@@ -2,6 +2,7 @@
 
 use super::blow::{BlowCfg, BLOW_RUNG, BLOW_RUNG2};
 use super::engine::{gen_blow, Fill, Ledger, Params};
+use super::fillcap::FillView;
 use super::macd::{MacdCfg, MacdMode, Shape, HOW_MACD, RULE_P};
 use super::riskexit::{
     walk, Carried, RrCfg, RrForm, RrLot, HOW_RR_AFTER, HOW_RR_MIN, HOW_RR_MOVED, HOW_RR_TGT,
@@ -350,8 +351,9 @@ fn a_new_lot_moves_the_average_the_stop_and_the_target_and_the_size_comes_from_t
     close(out[0].r, 0.05);
     // 1 % of 500 $ lost at a stop 5 % away = a position of 100 $, split over the two orders
     let out = run(1.0);
-    close(out[0].w * 500.0, 50.0);
-    close(out[1].w * 500.0, 50.0);
+    let half = 0.5 * 5.0 / (0.05 + (MK + TK) / 1e4);
+    close(out[0].w * 500.0, half);
+    close(out[1].w * 500.0, half);
 }
 
 #[test]
@@ -388,8 +390,10 @@ fn the_keys_parse_print_back_and_refuse_what_does_not_fit() {
     close(t.risk_of(0.0, 0.001), 0.003);
     close(t.risk_of(0.0, 0.9), 0.05);
     t.rq = 1.0;
-    close(t.lot_usd(0.05, 1.0).unwrap(), 100.0);
-    close(t.lot_usd(0.01, 1.0).unwrap(), 500.0);
+    // the loss at the stop with both fees is `Q`: 476.6 $ at a stop 1 % away
+    let fees = (MK + TK) / 1e4;
+    close(t.lot_usd(0.05, 1.0).unwrap(), 5.0 / (0.05 + fees));
+    close(t.lot_usd(0.01, 1.0).unwrap(), 5.0 / (0.01 + fees));
     close(t.lot_usd(0.005, 2.0).unwrap(), 250.0);
 }
 
@@ -449,4 +453,101 @@ fn the_first_touches_stop_at_the_exit_and_the_return_needs_a_quarter_r_away_firs
             "{sd}"
         );
     }
+}
+
+#[test]
+fn a_print_of_the_fills_millisecond_before_the_fill_is_not_the_lots_excursion() {
+    // 103 (3 R) and the fill at 100 in one millisecond, then the stop
+    let s = Tape::new(&[(1000, 103.0), (1000, 100.0), (1100, 99.0)]);
+    let (x, _) = s.exit(1, 1.0, macd(RrForm::Target, 5.0));
+    assert_eq!((s.when(&x), x.how), (1100, HOW_STOP));
+    close(x.mfe, 0.0);
+    close(x.mae, -100.0);
+}
+
+#[test]
+fn the_resting_target_leaves_by_what_the_prints_could_fill_and_the_rest_stays_under_stop_and_target(
+) {
+    let head = [
+        (700, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_299, 94.5),
+        (2_400, 93.9),
+        (3_000, 93.0),
+        (4_100, 99.0),
+    ];
+    let c = BlowCfg {
+        x: 0.04,
+        ..BlowCfg::OFF
+    };
+    let cfg = MacdCfg {
+        stop: StopCfg {
+            x: 0.05,
+            refr: StopRef::Average,
+            grace_ms: 0,
+            restart: true,
+        },
+        rr: RrCfg {
+            form: RrForm::Target,
+            k: 1.0,
+            ..RrCfg::OFF
+        },
+        ..MacdCfg::OFF
+    };
+    // `at_target` = the $ of the print that fills the target first; `after` = what follows a second later
+    let run = |at_target: f64, after: f64| {
+        let mut prints = head.to_vec();
+        prints.push((5_500, after));
+        let t = Tape::new(&prints);
+        let d = &t.d;
+        // the entry and the stop sell into bids (`bm`), the target is filled by buyers
+        let bm: Vec<bool> = d.p.iter().map(|&p| p < 98.0).collect();
+        let v: Vec<f64> =
+            d.p.iter()
+                .enumerate()
+                .map(|(k, &p)| match (p > 98.0, k + 1 == d.p.len()) {
+                    (true, false) => at_target,
+                    _ => 1e7,
+                })
+                .collect();
+        let nact = super::scan::next_armed(&d.act);
+        let mut sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+        sc.fill = Some(FillView {
+            v: &v,
+            bm: &bm,
+            cap: 1.0,
+            lot_usd: 500.0,
+        });
+        let prm = params(d, cfg);
+        let (mut led, mut out) = (Ledger::new(), Vec::<Fill>::new());
+        let mut dr = super::drops::Drops::default();
+        gen_blow(
+            &sc,
+            0,
+            d.t.len(),
+            &prm,
+            &c,
+            &|_| true,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        assert_eq!(out.len(), 1);
+        out[0]
+    };
+    let whole = run(1e7, 88.0);
+    assert_eq!((whole.parts, whole.how), (0, HOW_RR_TGT));
+    let (entry, target) = (whole.p_in, whole.p_out);
+    let half = 0.5 * 500.0 * target / entry;
+    let stop_net = (88.0 - entry) / entry * 1e4 - MK - TK;
+    let f = run(half, 88.0);
+    assert_eq!((f.parts, f.how), (1, HOW_STOP));
+    close(f.p_out, 0.5 * target + 0.5 * 88.0);
+    close(f.net, 0.5 * whole.net + 0.5 * stop_net);
+    // the rest still rests at the target
+    let f = run(half, 99.0);
+    assert_eq!((f.parts, f.how), (1, HOW_RR_TGT));
+    close(f.p_out, target);
 }

@@ -1994,7 +1994,7 @@ fn gen_core(
         };
         // a maker exit under the cap: the part the prints of its second could fill leaves, the rest is walked on from the next second (`cap_exit`)
         let (x, shape, parts) = match sc.fill {
-            Some(fv) if fv.cap > 0.0 && x.how == 0 => cap_exit(
+            Some(fv) if fv.cap > 0.0 && matches!(x.how, 0 | HOW_RR_TGT) => cap_exit(
                 sc,
                 prm,
                 led,

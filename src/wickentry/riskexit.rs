@@ -242,10 +242,11 @@ impl RrCfg {
         }
     }
 
-    /// The $ of one lot of a position planned as `n` lots whose stop is `r` away: `min(D, D x Q / R) / n`; `None` = the stored size.
+    /// The $ of one lot of a position planned as `n` lots whose stop is `r` away: `min(D, D x Q / (R + both fees)) / n`; `None` = the stored size.
     #[must_use]
     pub fn lot_usd(&self, r: f64, n: f64) -> Option<f64> {
-        (self.rq > 0.0 && r > 0.0).then(|| (self.rd * self.rq / 100.0 / r).min(self.rd) / n)
+        (self.rq > 0.0 && r > 0.0)
+            .then(|| (self.rd * self.rq / 100.0 / (r + (MK + TK) / 1e4)).min(self.rd) / n)
     }
 
     /// The level of the profit event in `R`: the target / half of `t m h`, the arming of `r`, `+1 R` of `s`.
@@ -761,7 +762,17 @@ pub fn walk(
         net = w * (bps(px) - MK - fee) + (1.0 - w) * net;
         xp = w * px + (1.0 - w) * xp;
     }
-    let (mfe, mae) = excursion(sc.t, sc.p, 0, ie, sd, entry_p, end.kx, None);
+    // from the lot's own fill print on: the earlier prints of its millisecond are not its own (the slices make `ie` the first print)
+    let (mfe, mae) = excursion(
+        sc.t.get(ie..)?,
+        sc.p.get(ie..)?,
+        0,
+        0,
+        sd,
+        entry_p,
+        end.kx.checked_sub(ie)?,
+        None,
+    );
     let mut sh = Shape::NONE;
     sh.t_sig = end.t_sig;
     let lived = if since <= te {
