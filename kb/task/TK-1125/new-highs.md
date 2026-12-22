@@ -15,20 +15,33 @@ Event pass on srv, 8 threads under the engine lock: wall 268 s (base 147 s). Obj
 
 ## Outcomes (one run, after the gates; wall 108 s on 4 threads)
 
-R per lot, order 4 ms late unless said, costs in; `[lo95, hi95]` = bootstrap by coin-day. Tables: `macd-exit/new-highs-*.tsv`.
+R per lot, order 4 ms late unless said, costs in; `[lo95, hi95]` = bootstrap by coin-day. Tables: `macd-exit/new-highs-*.tsv`. 41 % of the arrivals of the market sides have no print in their own millisecond (3 051 of 7 493, the object's trades).
 
 | row | lots | mean R | 4 ms interval | 2 ms | 0.33 % a trade | Oct / Nov-Dec | word by the rule |
 |---|---|---|---|---|---|---|---|
-| MAIN 2: E3, rises after +15 % in an hour or at a 24 h high | 321 | -0.55 | [-0.76, -0.34] | -0.69 | -0.62 | -0.55 / -0.54 | Below zero, not merely «not seen»: entering with the new high loses 0.55 R. At the extreme's own price without any cost it still loses 0.27 R [-0.43..-0.11]; about half of the loss is our price. Of the loss of all rises 80 % falls in the first 100 ms. |
+| MAIN 2: E3, rises after +15 % in an hour or at a 24 h high | 321 | -0.55 | [-0.76, -0.34] | -0.69 | -0.62 | -0.55 / -0.54 | Below zero, not merely «not seen»: entering with the new high loses 0.55 R. At the extreme's own price without any cost it still loses 0.27 R [-0.43..-0.11]; about half of the loss is our price. Of the loss of all rises 80 % falls in the first 100 ms. The word is true for a high retaken inside the same burst and not shown for one retaken after a pause; in 192 of the 321 lots the print is no new high (table below). |
 | E0, rises | 741 (+8 open) | +0.22 | [+0.05, +0.38] | +0.50 | +0.07 | +0.14 / +0.26 | row |
 | E0, falls | 697 (+7 open) | +0.22 | [+0.06, +0.38] | +0.46 | +0.08 | +0.31 / +0.16 | row |
 | E3, all rises | 748 (+1 open) | -0.53 | [-0.67, -0.40] | -0.61 | -0.61 | -0.57 / -0.51 | row |
 | MAIN 3 (row): ordinary - wild, E0, rises, borders 3 / 15 | 513 / 75 | +0.12 | [-0.38, +0.61] | - | - | -0.25 / +0.30 | row; 2.8 SE = 0.71 R, above 0.4 R: not decidable. The four classes are not told apart, on rises or on falls: a shuffle gives the same spread in 22 % and 35 % of the draws. At the engine's real price all eight lie between +0.04 and +0.19 R. The borders were chosen on the site's trades of the same days. |
 
+**MAIN 2 by the delay of the new extreme after the bounce print** (the verifier's cut at 10 ms, chosen after the sums, seen days):
+
+| lots | n | sum R | mean R | 2.8 SE |
+|---|---|---|---|---|
+| MAIN 2, within 10 ms | 136 | -166 | -1.22 [-1.51, -0.96] | 0.39 |
+| MAIN 2, later than 10 ms | 185 | -9 | -0.05 [-0.29, +0.21] | 0.36 |
+| all rises, within 10 ms | 286 | -274 | -0.96 [-1.16, -0.75] | 0.29 |
+| all rises, later than 10 ms | 462 | -126 | -0.27 [-0.43, -0.12] | 0.23 |
+
+In 192 of the 321 lots (412 of 748 rises) the price had already been beyond that extreme before, median 52 bps: the order rests at an older extreme and the print that fills it is no new high.
+
 - The price goes back after the new extreme: -0.53 R after 10 s on rises, -0.46 on falls. A stop twice as wide or under the bounce does not turn it into a gain.
 - E0 on / off the engine's list: rises +0.18 (554 lots) / +0.34 (195), falls +0.09 (518) / +0.58 (186). By month, Oct / Nov / Dec: rises +0.14 / +0.05 / +0.39, falls +0.31 / -0.18 / +0.37. On rises 147 of 160 R come from 494 lots outside the engine's armed windows; the engine's own 217 make +0.04 R [-0.27..+0.38].
 - E0 here is at every blow of the object; the engine armed 424 of these fills, so it is not the engine's money.
 - **Why 5** (`step.tsv`): The curve is of first blows: it holds the same extreme for 916 of 1 718 rises and 952 of 1 902 falls of 5 %, so it does not describe today's order. E0 R, both sides: jump at 5 % +0.15 R, 0.90 of its error, rank 6 of 25, shuffle p95 1.80. No step of 0.5 R or more seen at 5; smaller ones are not excluded (chance to see 0.3 R 59 %, 0.5 R 87 %: the critic's). Give-back 30: no step seen at 5. a `curve.tsv`, c `noise.tsv` and `bunching.tsv`, d `round.tsv`, e `liq.tsv`. No step (+0.01 R [-0.27..+0.29] beside the line of size), no slope (+0.04 R a doubling [-0.09..+0.17]), no crowd at 5 %, no effect of a round price. The cost of a lot falls from 0.15 - 0.17 R at 2.5 - 3 % to 0.07 - 0.09 R at 5 - 6 %.
+- **Bunching, the day's open** (`bunching.tsv`, made again: its rows were empty by a wrong column name): at 5 % 167 / 653 (at the centre / beside), ratio 1.02, p 0.41; at 10 % 127 / 467, 1.09, p 0.21; Holm over the nine tests redone. No crowd at 5 % stands.
+- **The one crowd: the coin's own limit of a market order** (`marketTakeBound`), 31 / 75, ratio 1.65, p 0.015 against the price 60 s before (outside the nine tests). Against the price one second before it is 31 / 32, ratio 3.9 (the verifier's look, not in the protocol): 28 coins, 31 coin-days, 27 on coins with a limit of 15 %, 4 with 10 %. Blows stop at a border of the exchange, at 15 and 10 %, not at 5 %. A candidate: seen days, 31 of 20 417 blows.
 - **Not computed:** E2 in the bracket is not run: the first step has 364 and 320 fills, 2.8 SE about 0.34 R; the engine's `wx=2` answers it with the real exit.
 
 ## A rise pays after a bounce
