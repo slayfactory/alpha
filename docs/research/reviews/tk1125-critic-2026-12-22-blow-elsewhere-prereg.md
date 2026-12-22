@@ -2,7 +2,7 @@
 
 Object: `kb/task/TK-1125/macd-exit/blow-elsewhere-prereg.md` @ 49434928e, code of `t3/tk1125-blow-elsewhere`, counts `gate2/`. My scripts: `/data/tk1125/critic-else/`. **No money of a trade outside the list was read:** the columns net_usd, net_bps, p_out, mfe, mae and also `how` were never loaded for them; everything in $ below is from seen trades of the list.
 
-**Verdict: FIX, 10 edits; after them it can be registered without a new reading.** O is the right object and holds no look ahead that helps it. The counts of § 4 are not reproducible (620 and 440 trades; I count 513), the answer «слабее» rests on a noisy point, and on thin coins the protocol prices the exit but not the entry.
+**Verdict: FIX, 10 edits; after them it can be registered without a new reading.** O is the right object and holds no look ahead that helps it. The counts of § 4 are wrong (620 and 440 trades; it is 513, corrected by the coordinator meanwhile), the answer «слабее» rests on a noisy point, and on thin coins the protocol prices the exit but not the entry.
 
 Scope vs owner words: «искать взлом рынка в другом месте» is met; «от 70 лямов дейли вольюм» is only a line in a table, though it is 168 of the 513 trades: it becomes the first cut with a band.
 Speed first: open columns of stored tables, 4 s of `book quotes` on 2 threads for seen trades, 0 downloaded, engine lock not touched.
@@ -26,7 +26,7 @@ Yes. Looked at one by one:
 | N / H | 219 / 404 | 178 / 357 | 156 / 319 |
 | I (seen) | 229 | 225 | 221 |
 
-- **754, 620 and «0.71 (226 of 316)» are not in the files.** The bounce print takes almost nothing: a deeper print in the 50 ms of flight starts the order anew, so only the moving reference can lift the mark. 608 of the 623 have the whole move over 5 % too (502 after the deposit).
+- **754, 620 and «0.71 (226 of 316)» are not in the files.** The coordinator's correction, sent while I was counting, says the same: 623 raw, 512 on one deposit (my 513: fills of one millisecond), about 510 at the bounce print. Both counts are of the gate with one price step a coin and **block**; the gate with a step a coin and **day** is being written over `gate2/` now, so the final numbers come from there. The bounce print takes almost nothing: a deeper print in the 50 ms of flight starts the order anew, so only the moving reference can lift the mark. 608 of the 623 have the whole move over 5 % too (502 after the deposit).
 - Months 169 / 137 / 207, sides 253 / 260, 27 of 27 blocks, 444 market events. 4 December: 123 raw, 46 taken.
 - **Spread between trades:** 7.85 $ a blow. The 8.8 $ was mine and came from the error of the sum. Sizes outside are a little smaller (5 – 6 %: 43 % against 34 %); at the inside means that is 1.78 $ a trade, not less.
 - **Correlation:** seen trades within 10 minutes 0.03, same day 0.00. For the event of 4 December I let it run up to 0.5: error 0.33 – 0.40 $ a trade, **2.8 SE 0.94 – 1.12 $**; the full inside effect is seen in 94 – 99 %, half in 49 – 59 %.
@@ -70,7 +70,7 @@ Yes. Looked at one by one:
 2. **§ 2, groups:** «The coin list is that of 19 November: contracts first listed after 13 November are not in O. The old windows are known at the second they are used: <where this is shown>.»
 3. **§ 4, account:** «One deposit = the first order sent takes the 500 $ until it is cancelled or its lot is closed (about 480 trades a grid). Beside it: the first fill (513), and the number of orders that stand together.»
 4. **§ 4, MAIN 1:** «One number: mean $ a trade at the real price on O, both sides, band by 3-day blocks; R beside it.»
-5. **§ 4, power:** «Counts of grid 0: 623 trades raw, 513 by the first fill, about 480 by the first order; at the bounce print up to 2 % fewer. 7.85 $ a trade between blows, 2.8 SE 0.95 – 1.15 $. The inside effect is seen in 94 – 99 % of cases, half of it in about half.»
+5. **§ 4, power:** «Counts of grid 0 (to be replaced by those of the gate with one step a coin and day): 623 trades raw, 512 by the first fill, about 480 by the first order; at the bounce print 1 – 2 % fewer. 7.85 $ a trade between blows, 2.8 SE 0.95 – 1.15 $. The inside effect is seen in 94 – 99 % of cases, half of it in about half.»
 6. **§ 4, answers:** «(i) the band above 0, **and** the sum above 0 without 4 December, without the best month, and on coins of 5 M$ and more → «перенеслось на другие монеты в те же недели»; if one of the three fails → «плюс держится на <что>», no more. (ii) across 0 → «не видно»; «слабее, чем на списке» only when the band of outside minus inside lies below 0. (iii) unchanged.» Reason: 1.61 $ is itself 0.7 – 2.5 wide and was chosen on these days.
 7. **§ 4, order of the cuts:** «First 70 M$ and more (the owner's line, 168 trades, 2.8 SE 1.75 $), then under 5 / 5 – 20 / 20 – 70, then N and H, sides, months.» The two bullets on the largest day become one.
 8. **§ 3, the exit:** «A trade without a book: the model minus the worst quarter of the gaps of its volume band; the sum is printed with these trades and without. More than 15 % unknown **in a volume band** → that band is «не посчитано».»
