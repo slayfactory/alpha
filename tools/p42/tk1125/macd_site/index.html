@@ -43,6 +43,7 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #head{display:flex;flex-wrap:wrap;gap:0 18px;padding:6px 12px;color:var(--dim)}#head b{color:var(--ink)}#head b.up{color:var(--up)}#head b.dn{color:var(--dn)}
 #tools{display:flex;flex-wrap:wrap;gap:0 16px;padding:0 12px 4px;align-items:center}
 #tools .sp{flex:1}
+#fvol{color:var(--dim)}#fvol b{color:var(--ink)}
 .sw{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 [aria-pressed=false] .sw{opacity:.35}
 #plot{flex:1;position:relative;min-height:240px;touch-action:none;border-top:1px solid var(--line)}
@@ -72,6 +73,9 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <body>
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
+  <div class="seg" id="book" role="group" aria-label="Какая книга сделок">
+    <button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе позиция в плюсе ведётся дальше по MACD потока заявок 16 / 64 / 21 до первого бара в минусе">Плюс ведём</button>
+  </div>
   <span id="period" class="dim"></span>
   <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
 </header>
@@ -90,6 +94,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
       <div id="head"></div>
       <div id="tools">
         <button id="v-all" title="Двойной клик по графику">Вся сделка</button><button id="v-in">Вход</button><button id="v-out">Выход</button>
+        <span id="fvol"></span>
         <span class="sp"></span>
         <button id="t-kal"><span class="sw" style="background:var(--mid)"></span>Калман</button>
         <button id="t-lim"><span class="sw" style="background:var(--buy)"></span><span class="sw" style="background:var(--sell)"></span>Лимитки</button>
@@ -147,7 +152,7 @@ function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].
 <script>
 const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity./;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
-const $=s=>document.querySelector(s), BOOKS=[['wk-macd-p','Слом тренда']], book=BOOKS[0][0];
+const $=s=>document.querySelector(s), BOOKS=[['wk-macd-p','Текущая'],['wk-macd-n','Новый импульс'],['wk-macd-s','Плюс ведём']];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const D=ms=>new Date(ms+GMT), p2=n=>String(n).padStart(2,'0'), p3=n=>String(n).padStart(3,'0');
 const day=ms=>{const d=D(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}, hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
@@ -160,17 +165,28 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let idx, eps=[], pool=[], vol=store.get('macd-vol',[null,null,null,null]), view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=store.get('macd-set',null), sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
 const RH=22;
+/* the book on screen: changes only when its index has arrived, so a grade never lands under another book's key */
+let book=store.get('macd-book',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
+const bookPaint=()=>{for(const b of $('#book').children)b.setAttribute('aria-pressed',b.dataset.b===book)};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,u.endsWith('index.json')?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
 const bookUrl=l=>`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${idx.v}`, lotUrl=l=>`data/runs/${book}/trades/${l.i}.json?v=${idx.v}`;
 
-async function open_(){
-  let j;try{j=await js(`data/runs/${book}/trades/index.json`)}catch(e){$('#msg').textContent='Сделки не загрузились. '+e.message;$('#period').textContent='Сделки не загрузились';return}
-  idx=j;
+async function open_(id){
+  const my=++breq;let j,V={};
+  try{j=await js(`data/runs/${id}/trades/index.json`)}catch(e){
+    if(my!==breq)return;
+    if(idx){$('#msg').textContent='Эта книга не загрузилась. '+e.message;return}
+    if(id!==BOOKS[0][0]){book=BOOKS[0][0];bookPaint();return open_(book)}
+    $('#msg').textContent='Сделки не загрузились. '+e.message;$('#period').textContent='Сделки не загрузились';return}
+  try{V=await js(`data/runs/${id}/volumes.json?v=${j.v}`)}catch{}
+  /* the third book only: the 6 / 52 / 21 break of every position, its exit may come much later */
+  let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json?v=${j.v}`)}catch{}
+  if(my!==breq)return;
+  const was=cur;book=id;bookPaint();gearPaint();idx=j;
   const c=j.cols,lots=new Map(j.trades.map(a=>[a[0],Object.fromEntries(c.map((k,i)=>[k,a[i]]))]));
   eps=j.episodes.rows.map(a=>{const e=Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]));e.lots=e.fills.map(i=>lots.get(i));return e}).sort((x,y)=>x.open_ms-y.open_ms);
-  let V={};try{V=await js(`data/runs/${book}/volumes.json?v=${j.v}`)}catch{}
-  for(const e of eps)[e.v24,e.v1]=V[e.ep]||[null,null];
+  for(const e of eps){[e.v24,e.v1]=V[e.ep]||[null,null];e.brk=Bk[e.ep]??null}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
@@ -180,9 +196,12 @@ async function open_(){
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
   const h=location.hash.slice(1).split('/'),w=(h[0]==='deals'||h[0]===book)&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
-  pick(w||view[0],true);
+  pick(was?same(was):w||view[0],true);
   if(sheet==='equity')equity();
 }
+/* the trade open before a switch of book: the same one, else the nearest in time of its coin */
+const same=o=>eps.filter(e=>e.sym===o.sym).reduce((a,e)=>!a||Math.abs(e.open_ms-o.open_ms)<Math.abs(a.open_ms-o.open_ms)?e:a,null)||view[0];
+$('#book').onclick=e=>{const b=e.target.dataset.b;if(!b)return;store.set('macd-book',b);if(b===book){breq++;if(cur)pick(cur)}else open_(b)};
 
 /* ---------- list and statistics ---------- */
 const DEF={
@@ -221,7 +240,7 @@ function rows(){
 }
 const dealHash=()=>cur?`#deals/${cur.sym}/${cur.open_ms}`:'#deals';
 function pick(e,scroll){
-  if(!e){cur=null;tr=null;req++;$('#head').replaceChildren();$('#msg').textContent='Сделок нет';draw();return}
+  if(!e){cur=null;tr=null;req++;$('#head').replaceChildren();$('#fvol').replaceChildren();$('#msg').textContent='Сделок нет';draw();return}
   cur=e;const i=view.indexOf(e),L=$('#list');
   if(i>=0){const y=i*RH;if(scroll||y<L.scrollTop||y+RH>L.scrollTop+L.clientHeight)L.scrollTop=y-L.clientHeight/2+RH/2}
   rows();
@@ -236,8 +255,9 @@ function facts(){
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
-  if(e.v24!=null)F.push(chip('Объём сутки, час',mln(e.v24)+', '+mln(e.v1),'',VOLT));
   $('#head').replaceChildren(...F);
+  /* the volume sits in the buttons' row: in the facts line it wrapped to a second line */
+  $('#fvol').replaceChildren(...e.v24!=null?[chip('Объём сутки, час',mln(e.v24)+', '+mln(e.v1),'',VOLT)]:[]);
 }
 
 /* ---------- tape ---------- */
@@ -344,6 +364,7 @@ function draw(){
     if(q)for(let i=from;i<to;i++){const[t,v]=tr.H[i],l=cx(t),w=Math.max(1,cx(t+tr.bar)-l-(tr.bar*kx>5?1:0)),h=v/q*(mid-T);g.fillStyle=v>0?C.up:C.dn;g.fillRect(l,Math.min(mid,mid-h),w,Math.max(1,Math.abs(h)))}}
   /* colour change and exit */
   g.strokeStyle=C.dim;g.lineWidth=1;g.setLineDash([5,4]);for(const t of[tr.mid,rel(e.close_ms)])if(t!=null&&t>=a&&t<=b)line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);
+  if(e.brk!=null){const t=rel(e.brk);if(t>=a&&t<=b){g.strokeStyle=g.fillStyle=C.mid;g.setLineDash([5,4]);line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);const s='слом 6 / 52 / 21',w=g.measureText(s).width;g.fillText(s,X(t)+w+8>R?X(t)-w-4:X(t)+4,hP-10)}}
   pane();
   /* our fills, over everything: triangle up = we bought, down = we sold */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-5,y+9*d);g.lineTo(q+5,y+9*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.fill()};
@@ -438,14 +459,14 @@ for(const[id,k]of[['#t-kal','kal'],['#t-lim','lim']]){const b=$(id);b.setAttribu
   const sh=(v,i)=>i?String(v):String(v/1e3).replace('.',','),nearest=(L,v)=>L.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(L[b]-v)?i:b,0);
   const note=el('p'),back=el('button','','Сброс');
   const paint=skip=>{const q=set||DEFSET;ROW.forEach(([,L],i)=>{I[i][0].value=nearest(L,q[i]);if(I[i][1]!==skip)I[i][1].value=sh(q[i],i)});
-    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();note.textContent=own()?'Так закрыта сделка':warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)};
+    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();const led=book==='wk-macd-s'?'; плюс дальше вёлся по 16 / 64 / 21':'';note.textContent=own()?(led?'Слом по этим настройкам'+led:'Так закрыта сделка'):warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)+led};
   const put=(i,v,skip)=>{set=[...(set||DEFSET)];set[i]=v;store.set('macd-set',set);if(tr){series();redraw()}paint(skip)};
   ROW.forEach(([name,L],i)=>{const a=el('input'),b=el('input');a.type='range';a.min=0;a.max=L.length-1;b.type='text';b.inputMode='decimal';a.setAttribute('aria-label',name);b.setAttribute('aria-label',name+', число');
     a.oninput=()=>put(i,L[+a.value]);
     b.oninput=()=>{const v=parseFloat(b.value.replace(',','.')),x=i?Math.round(v):Math.round(v*1e3);if(x>=(i?1:10)&&x<=(i?5e3:3e5))put(i,x,b)};b.onblur=()=>paint();
     I.push([a,b]);box_.append(el('span','',name),a,b)});
   box_.append(note,back);back.onclick=()=>{set=null;store.set('macd-set',null);if(tr){series();redraw()}paint()};
-  const open=v=>{box_.hidden=!v;$('#gear').setAttribute('aria-expanded',v)};paint();
+  const open=v=>{box_.hidden=!v;$('#gear').setAttribute('aria-expanded',v)};paint();gearPaint=()=>paint();
   $('#gear').onclick=()=>open(box_.hidden);
   $('#gear').onkeydown=box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
   for(const k of['pointerdown','pointermove','wheel','dblclick'])for(const n of[box_,$('#gear')])n.addEventListener(k,e=>e.stopPropagation())}
@@ -491,7 +512,8 @@ new ResizeObserver(()=>{if(sheet==='equity')drawEq()}).observe($('#eqbox'));
 theme();
 Promise.all([document.fonts.load('13px "Roboto Condensed"','Ая'),document.fonts.load('13px "Roboto Condensed"','Az1')]).then(theme,()=>{});
 route();
-open_();
+bookPaint();gearPaint();
+open_(book);
 }
 </script>
 </body>
