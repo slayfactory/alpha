@@ -496,6 +496,12 @@ fn step_band(step: Option<f64>) -> &'static str {
         .map_or(NO_FILE, |b| b.1)
 }
 
+/// Under 0.03 % of step over price: the first two bands.
+fn fine_step(step: Option<f64>) -> Option<bool> {
+    let band = step_band(step);
+    (band != NO_FILE).then(|| band == STEP_BANDS[0].1 || band == STEP_BANDS[1].1)
+}
+
 type LotId = (u32, String, String, String, String, String);
 
 fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
@@ -730,19 +736,30 @@ fn entry_table(cell: u32, items: &[Item<'_>]) -> Vec<Line> {
     out
 }
 
-/// One price-step band of the rule's fills of the main cell: the money of the lots its group's one account took (real price), the entry of
-/// § 3.1 over all its fills, and the spread, the bounce and the stop counted in steps.
+/// One price-step band of the rule's fills of the main cell: the money of the lots its group's one account took, at the real price and
+/// beside it in the model (`[real, model]`, «на бумаге»), the entry of § 3.1 over all its fills, and the spread, the bounce and the stop
+/// counted in steps.
 fn step_line(
     ctx: &Ctx,
     group: &str,
     band: &str,
     of: &[&Item<'_>],
-    trades: &[outside::One],
+    trades: [&[outside::One]; 2],
 ) -> Line {
     let mut l = Line::new();
     put(&mut l, "group", group);
     put(&mut l, "step", band);
-    l.append(&mut outside::answer(ctx, "real", trades));
+    let [real, model] = trades;
+    for (name, value) in outside::answer(ctx, "real", real) {
+        if name != "row" {
+            put(&mut l, name, value);
+        }
+    }
+    for (name, value) in outside::answer(ctx, "model", model) {
+        if name != "row" && name != "trades" {
+            put(&mut l, format!("model_{name}"), value);
+        }
+    }
     let entries: Vec<outside::Entry> = of.iter().map(|i| entry_of(i)).collect();
     l.append(&mut outside::entry_line(&entries));
     let median = |v: Vec<f64>| quantile(&sorted(v), 500);
@@ -1192,24 +1209,35 @@ pub fn run(args: &Args) -> Result<()> {
     let entries = entry_table(main.id, &items);
     let mut by_step = Vec::new();
     for group in ["O", "I"] {
-        let held = account(
-            &rule_of(group),
-            true,
-            Some(taken_of(main.id, group, "rule")),
-        );
+        // the lots of the group's one account, at the real price and in the model
+        let held = [true, false].map(|real| {
+            account(
+                &rule_of(group),
+                real,
+                Some(taken_of(main.id, group, "rule")),
+            )
+        });
         for band in STEP_BANDS.map(|b| b.1).into_iter().chain([NO_FILE, "all"]) {
             let here = |i: &Item<'_>| band == "all" || step_band(i.step) == band;
             let of: Vec<&Item<'_>> = rule_of(group).into_iter().filter(|i| here(i)).collect();
-            let trades: Vec<outside::One> = held
-                .iter()
-                .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && here(h.item))
-                .map(|h| outside::One {
-                    t_in: h.fill.trade.t_in,
-                    usd: h.fill.trade.usd(Price::Model),
-                    r: h.fill.trade.r_of(Price::Model),
-                })
-                .collect();
-            by_step.push(step_line(&tables.reader.ctx, group, band, &of, &trades));
+            let trades = held.each_ref().map(|held| {
+                held.iter()
+                    .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && here(h.item))
+                    .map(|h| outside::One {
+                        t_in: h.fill.trade.t_in,
+                        usd: h.fill.trade.usd(Price::Model),
+                        r: h.fill.trade.r_of(Price::Model),
+                    })
+                    .collect::<Vec<outside::One>>()
+            });
+            let [real, model] = &trades;
+            by_step.push(step_line(
+                &tables.reader.ctx,
+                group,
+                band,
+                &of,
+                [real, model],
+            ));
         }
     }
     let mut answers = Vec::new();
@@ -1282,6 +1310,17 @@ pub fn run(args: &Args) -> Result<()> {
                 ctx,
                 "O without step 0.1% and more",
                 &part(&|i| step_band(i.step) != STEP_BANDS[3].1),
+            ),
+            // the question written before the run: do the fine-step coins carry the money
+            outside::answer(
+                ctx,
+                "O under step 0.03%",
+                &part(&|i| fine_step(i.step) == Some(true)),
+            ),
+            outside::answer(
+                ctx,
+                "O on step 0.03% and more",
+                &part(&|i| fine_step(i.step) == Some(false)),
             ),
             outside::answer(
                 ctx,

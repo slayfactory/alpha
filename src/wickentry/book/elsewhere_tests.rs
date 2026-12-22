@@ -343,6 +343,8 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     for (column, value) in [
         ("fills", "1"),
         ("trades", "1.0000"),
+        ("usd", "3.0000"),
+        ("model_usd", "5.0000"),
         ("bounce_steps_median", "20.0000"),
         ("stop_steps_median", "15.0000"),
     ] {
@@ -359,6 +361,17 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         .find(|r| r["row"] == "O without step 0.1% and more" && r["price"] == "model")
         .unwrap();
     assert_eq!(without["trades"], "2.0000");
+    // CCC is the one coarse fill; BBB and DDD have no step and are in neither
+    for (row, trades) in [
+        ("O under step 0.03%", "0.0000"),
+        ("O on step 0.03% and more", "1.0000"),
+    ] {
+        let r = answers
+            .iter()
+            .find(|r| r["row"] == row && r["price"] == "real")
+            .unwrap();
+        assert_eq!(r["trades"], trades, "{row}");
+    }
     // MAIN 2 on the stop of AAA: -300 bps 0.15 s later against 60 at the exit, both from the book row 170 ms old then, 20 ms at the exit
     let main2 = read("main2.tsv");
     let pair = main2
