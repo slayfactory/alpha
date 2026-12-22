@@ -50,3 +50,42 @@ Scope vs owner words: «соответствующий риску профит �
 Speed first: one pass over the tape for all cells (gate 74 s), the run is about 18 min for four grids; the fixes cost one build and one gate, no new pass.
 
 RETURN t3/tk1125-risk-reward c122d85c8f0620914e659bc53909067aed650260: C1 target outside the volume cap, C2 MFE before the fill, C3 size without the fees; texts T1 - T11
+
+## Re-check: head `b56c9ba01abba73089f540bb0728e0114c77bf1f` (22.12.2026)
+
+**Verdict: LAND.** C1 – C3 are right, T1 – T8 stand word for word. GC and Quality green on this head; no conflict with master 7cf37ff3c, card check of the merged tree 0 errors. Before the registration three sentences of the protocol have to change (P1 – P3 below); none of them needs new code.
+
+**Binary:** md5 596e1be75693becd06de82b7184f72bb is this head's code: the cache key computed again from the head's files with the tag `303d804fb` is the entry that holds it; after `303d804fb` only the card and two glue scripts changed. md5 of the four cell files and of the names unchanged, equal to card, protocol and `run-rr.sh`.
+
+| point | result |
+|---|---|
+| C1 cap on the target | on the tape, main `t` cells of both entries: all 457 whole targets had enough matching prints in their second; the blow's 7 split ones had too few (7 of 7). Split by the gate: 7 of 397 lots (blow), 44 of 1 121 (site) |
+| C2 excursions | 60 random lots: 57 equal to the tape; the other 3 differ only by prints of the exit's ms after the exit, which are not the lot's. No MFE above a level that was not touched (before: 11 – 35 a cell); one control lot is left whose average holds lots of an earlier window |
+| C3 size | 5.000 $ planned at 1 % and 1.5 % in all eleven `rq=1` gate cells; no lot above the plan; 390 of 397 at it, 7 cut by the volume cap. At `rq=2`: 5.245 $ at 1 % (500 $ limit), 7.745 at 1.5 %. `_2q` goes through the same function |
+| keys off | 4000 / 4030 / 4034: byte-equal to the stored fills |
+| base rows | 17, 102, 104, 111, 112, 116, 0 ran; my own pairing with the critic's replay: 364 of 364 for 17, 102 and 104 |
+| T3's counts on the new gate | 1 of 256 and 0 of 569, as written |
+
+**The start script `run-rr.sh`**
+- Coins (132, LYN out), blocks, threads and output tables are those of the gate. md5 lines right.
+- **`--timeout-s 1500` is not a time limit.** It is the tape kept after a window's end before an open lot is closed (`how` 3). The gate and all stored runs use 600. I ran the gate cells once with 1500: of 46 cells 39 are equal lot for lot; the four control cells without a real target move, and in `site-t-s1-k2-q1` (and its `-kd` twin) 2 (1) lots that end with the tape end 15 minutes later. No lot appears or disappears, the three main cells are equal. So 1500 may stay, but it has to be said (P2). The run itself has no time limit.
+- **Memory fits:** 5.7 – 6.0 GB with 5, 14, 46 and 48 cells (170 000 lots in the last), so it does not grow with the cells; 5.8 GB with 1500 s. Limit 40 GB.
+- **Disk fits:** about 0.25 GB a grid (model from 42 MB for the gate), 1 GB for four, 29 GB free.
+- **Time:** 14 – 17 thread-seconds a cell under today's load give 9 – 11 minutes a grid, 35 – 45 for four (model); the card's 18 minutes hold for an idle machine.
+- **The start line in its head is fragile.** `flock … systemd-run --wait --pipe` hangs on the ssh session: if that drops, the lock is free while the engine goes on, and the first `echo` into the dead pipe stops the script (`set -e`) after the current grid. Better: `systemd-run --unit=tk1125-rr-run --collect -p MemoryMax=40G flock /data/p42-engine.lock bash /data/tk1125/risk-reward/run-rr.sh`, output in the journal.
+
+**Decide before the start: the engine writes no parts.** `book walk` (`t3/tk1125-rr-walk`) reads `fills-parts.tsv` for lots that leave in more than one piece; this binary does not write it. Without it the 54 cells with a half (30 `h`, 24 with `rp=0.5`) get no real-book number, and 3 of 397 lots of MAIN 3 (capped target, then the stop) no real price. The three main questions can be read. If the 54 cells matter, the file comes first (new binary, one gate); otherwise they stay at the model price for good or need a second run.
+
+**Protocol, word for word** (T9 stands; draft cb1496bdf)
+- **P1** § 2 (e): «Rules and cells were fixed before» is not exact any more: the size, the cap and MFE changed after the first gate. Text: «(e) The three main cells and their site twins ran twice on grid 0 as gate cells before the registration (22.12, `out-gate`); their model dollars are in the gate's tables, and the gate log prints sums of two of them at twice the size. Questions, cells and reading were fixed before. Three things of the engine changed between the two gates, from the verifier's reading of the code and not from a sum: the size with both fees, the volume cap on the target, MFE / MAE from the fill on. Grid 0 is not a fresh look.»
+- **P2** § 3, after the sizes: «The tape is kept 1 500 s after a window's end (gate and stored runs: 600 s); a position still open there is closed at the last print and counted apart. On the gate cells this moves no lot of the main cells.»
+- **P3** § 4 (e): «`book walk` reads `how` 34 as a resting exit. A lot that left in several pieces has a real price only with the engine's `fills-parts.tsv`; without it the cells `h` / `rp` have no real-book number, and the few capped targets that then stopped (3 of 397 on grid 0 of MAIN 3) count as unknown.»
+
+**Card, with the next commit, not before the start:** the formula of the `rq` line still divides by the stop alone: «A lot grows by min(D, 2DQ / (R + both fees)) / min(D, DQ / (R + both fees))» (the numbers beside it are right); the tail of 1 500 s; the time.
+
+Not checked: grids 250, 500, 750; forms `m`, `r`, `h`, `rn3`, `rp`, `rs` have hand tapes and parse, but none has run on real data. A crash there would stop the run loudly; the first grid shows it.
+
+Scope vs owner words: «если у нас 5% стоп у нас должна быть сниженная позиция при этом чтобы например мы тратили при этом стопе 1 или 2%» - met: 5.00 $ of 500 $ at every stop the 500 $ do not cut; «соответствующий риску профит должен быть тогжа» - the target now leaves only by what the prints could fill.
+Speed first: one engine call of 169 s (the gate cells with the run's tail, my files removed), the rest from stored tables; for the run the lever is an idle machine.
+
+LAND t3/tk1125-risk-reward b56c9ba01abba73089f540bb0728e0114c77bf1f
