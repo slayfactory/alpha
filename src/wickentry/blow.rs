@@ -64,8 +64,10 @@ pub struct BlowCfg {
     pub wave_off: Option<i64>,
     /// `bs` / `bg`: the side and the trigger of the order
     pub with: With,
-    /// `bx`: how the bounce entry's order behaves in flight (`flight_fill`); 0 = the stored form (a new extreme before it is live takes it back), 1 = a limit that crosses as a taker, 2 = post-only, rejected
+    /// `bx`: how the bounce entry's order behaves in flight (`flight_fill`); 0 = the stored form (a new extreme before it is live takes it back), 1 = a limit that crosses as a taker, 2 = post-only, rejected, 3 = post-only with the robot's own cancel on a new extreme
     pub bx: u8,
+    /// `br=w`: the robot of `bx` reads the whole ms of a bounce before it sends
+    pub whole: bool,
 }
 
 /// Which side of the blow the order takes.
@@ -97,6 +99,7 @@ impl BlowCfg {
         wave_off: None,
         with: With::Against,
         bx: 0,
+        whole: false,
     };
 
     /// `bs=f`: the order is on the side of the move.
@@ -201,8 +204,6 @@ pub struct BlowCtx<'a> {
     pub bars: (i64, i64),
     /// what a taker entry (`bs=f`) pays beyond its print: `mt` ticks, a price
     pub slip: f64,
-    /// may the print `k` fill a crossing order (`bx=1`) of side `sd` at `price`: a print of its own aggressor
-    pub cross: &'a dyn Fn(usize, f64, f64) -> bool,
 }
 
 /// When an order is taken away (the flight of the cancel included).
@@ -211,6 +212,7 @@ struct Life<'a, 'b> {
     ctx: &'a BlowCtx<'b>,
     cfg: &'a BlowCfg,
     sd: f64,
+    tick: f64,
     /// the print of the extreme the wave is counted from
     anchor: usize,
     clock: i64,
@@ -342,15 +344,15 @@ pub fn blow_fills(
                 With::Break => break_fill(t, p, tick, i, jr, cfg, ctx, o),
                 With::Now => take(t, p, cfg, ctx, ti.saturating_add(cfg.flight_ms), o),
             };
-            // `bx`: the robot reads it when it sends, on the bounce print
-            let seen = if cfg.bx > 0 && o.t_bounce > 0 {
-                t.partition_point(|&x| x <= o.t_bounce)
-            } else if o.t_order > 0 {
+            let seen = if o.t_order > 0 {
                 t.partition_point(|&x| x < o.t_order)
             } else {
                 t.partition_point(|&x| x <= o.t_gone)
             };
-            o.max1s = max_1s(t, p, jr, seen.max(i + 1), sd);
+            // `bx` has read it up to the print it sent on
+            if cfg.bx == 0 || o.max1s.is_nan() {
+                o.max1s = max_1s(t, p, jr, seen.max(i + 1), sd);
+            }
             // from here the record is the order's: a `bs=f` order is on the other side of the blow
             if cfg.follows() {
                 o.sd = -sd;
@@ -421,6 +423,7 @@ fn break_fill(
         ctx,
         cfg,
         sd,
+        tick,
         anchor: i,
         clock: o.t_blow.saturating_add(cfg.life_ms),
         lag: 0,
@@ -563,6 +566,7 @@ fn delay_fill(
         ctx,
         cfg,
         sd,
+        tick,
         anchor,
         clock: live.saturating_add(cfg.life_ms),
         lag: cfg.flight_ms,
@@ -612,6 +616,7 @@ fn bounce_fill(
         ctx,
         cfg,
         sd,
+        tick,
         anchor: i,
         clock: o.t_blow.saturating_add(cfg.life_ms),
         lag: cfg.flight_ms,
@@ -654,7 +659,7 @@ fn bounce_fill(
     o
 }
 
-/// An order sent at a bounce: the print that sent it, when it reaches the exchange, its price and the extreme it was sent at.
+/// An order sent at a bounce: when it was sent, when it reaches the exchange, its price and the extreme it was sent at.
 #[derive(Clone, Copy)]
 struct Sent {
     at: i64,
@@ -663,10 +668,75 @@ struct Sent {
     ext: f64,
 }
 
-/// The bounce entry as a limit order at an exchange (`bx`): it cannot be taken back in flight. Sent on the bounce print at the extreme known then, it arrives `bf` later (prints of the very ms of the arrival are before it). If the
-/// last print before the arrival is strictly beyond its price it crosses: `bx=1` fills it as a taker at the price of the first print of its own aggressor after the arrival, never worse than the limit; `bx=2` (post-only) is
-/// rejected, the robot learns that `bf` after the arrival and waits for the next bounce from the running extreme. Else it rests at the extreme it was sent at, never moved, and is filled by the first print strictly beyond it. The
-/// order's life is the wave of the running extreme, as the stored form's.
+/// The order of `flight_fill` and what the robot knows.
+struct Flight<'a, 'b> {
+    life: Life<'a, 'b>,
+    /// the running extreme of every print read, and its print
+    ext: f64,
+    ke: usize,
+    /// a print `bb` back from the running extreme is there since it was made
+    bounced: bool,
+    sent: Option<Sent>,
+    /// it arrived and did not cross
+    resting: bool,
+    /// the last print at or before the arrival
+    last: f64,
+    /// `bx=3`: when the robot's own cancel reaches the exchange
+    cancel: Option<i64>,
+    /// the time the robot learns that its order is gone (rejected, cancelled): it may send again after it
+    known: Option<i64>,
+    /// the prints the robot had read when it last sent, as the upper end of `max_1s`
+    read_to: usize,
+}
+
+impl Flight<'_, '_> {
+    fn send(&mut self, at: i64, last: f64, read_to: usize) {
+        let cfg = self.life.cfg;
+        self.sent = Some(Sent {
+            at,
+            arrive: at.saturating_add(cfg.flight_ms),
+            price: order_price(self.ext, self.life.sd, self.tick(), cfg.off),
+            ext: self.ext,
+        });
+        (self.resting, self.cancel, self.known) = (false, None, None);
+        (self.last, self.read_to) = (last, read_to);
+    }
+
+    fn tick(&self) -> f64 {
+        self.life.tick
+    }
+
+    /// The order is gone, the robot learns it at `at`; the wave is that of the latest extreme again.
+    fn gone(&mut self, at: i64) {
+        (self.sent, self.resting, self.cancel) = (None, false, None);
+        self.known = Some(at);
+        self.life.restart(self.ke);
+    }
+}
+
+/// `br=w`: the robot reads every print of the ms of `k` before it sends: none of them makes a new extreme and the last is still `bb` back.
+fn whole_ms(t: &[i64], p: &[f64], k: usize, ext: f64, sd: f64, tick: f64, bounce: f64) -> bool {
+    let Some(&tk) = t.get(k) else {
+        return false;
+    };
+    let mut last = None;
+    for (&tm, &pm) in t.iter().zip(p).skip(k) {
+        if tm != tk {
+            break;
+        }
+        if beyond(ext, pm, sd, tick) {
+            return false;
+        }
+        last = Some(pm);
+    }
+    last.is_some_and(|x| sd * (x / ext - 1.0) >= bounce)
+}
+
+/// The bounce entry as an order at an exchange (`bx`): it cannot be taken back in flight. Sent on a bounce print (`br=w`: after the whole ms of it) at the extreme known then, it arrives `bf` later; prints of the very ms of an
+/// arrival are before it. If the last print before the arrival is strictly beyond its price it crosses: `bx=1` fills it at the arrival at its own limit as a taker; `bx=2` (post-only) is rejected, the robot learns that `bf`
+/// later, and sends again at once if a print `bb` back from the running extreme is already there, else at the next one. Else it rests at the extreme it was sent at, never moved, its wave counted from that extreme, and is filled
+/// by the first print strictly beyond it. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
+/// rejection.
 #[allow(clippy::too_many_arguments)]
 fn flight_fill(
     t: &[i64],
@@ -679,97 +749,110 @@ fn flight_fill(
     mut o: BlowOrder,
 ) -> BlowOrder {
     let sd = o.sd;
-    let mut life = Life {
-        t,
-        ctx,
-        cfg,
-        sd,
-        anchor: i,
-        clock: o.t_blow.saturating_add(cfg.life_ms),
-        lag: cfg.flight_ms,
-        wave_end: None,
+    let mut f = Flight {
+        life: Life {
+            t,
+            ctx,
+            cfg,
+            sd,
+            tick,
+            anchor: i,
+            clock: o.t_blow.saturating_add(cfg.life_ms),
+            lag: cfg.flight_ms,
+            wave_end: None,
+        },
+        ext: o.ref_p,
+        ke: i,
+        bounced: false,
+        sent: None,
+        resting: false,
+        last: f64::NAN,
+        cancel: None,
+        known: None,
+        read_to: 0,
     };
-    let mut ext = o.ref_p;
-    let mut sent: Option<Sent> = None;
-    // the order is in the book (it arrived and did not cross)
-    let mut resting = false;
-    // the last print at or before the arrival
-    let mut last = f64::NAN;
-    // `bx=2`: the time the robot learns of the rejection
-    let mut known = i64::MIN;
-    for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
-        if let Some(s) = sent.filter(|s| !resting && tk > s.arrive) {
-            if s.arrive > life.end() {
-                break;
-            }
-            if !beyond(s.price, last, sd, tick) {
-                resting = true;
-                o.old_ext = beyond(s.ext, ext, sd, tick);
-            } else if cfg.bx == 1 {
-                (o.t_bounce, o.t_order) = (s.at, s.arrive);
-                (o.ext, o.price, o.taker) = (s.ext, s.price, true);
-                let hit = (k..t.len().min(p.len())).find_map(|m| {
-                    let x = *p.get(m)?;
-                    let price = if sd > 0.0 {
-                        x.min(s.price)
-                    } else {
-                        x.max(s.price)
-                    };
-                    (ctx.cross)(m, sd, price).then_some((m, price))
-                });
-                match hit {
-                    Some((m, price)) => {
-                        (o.why, o.i_fill, o.price) = (Gone::Filled, m, price);
-                        o.t_gone = t.get(m).copied().unwrap_or(0);
+    'prints: for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
+        // what happened between the prints: an arrival, a cancel, a send the robot could make
+        loop {
+            match f.sent {
+                Some(s) if !f.resting && tk > s.arrive => {
+                    if s.arrive > f.life.end() {
+                        break 'prints;
                     }
-                    None => (o.why, o.t_gone) = (Gone::NoPrint, s.arrive),
+                    if !beyond(s.price, f.last, sd, tick) {
+                        f.resting = true;
+                        o.old_ext = beyond(s.ext, f.ext, sd, tick);
+                    } else if cfg.bx == 1 {
+                        (o.t_bounce, o.t_order) = (s.at, s.arrive);
+                        (o.ext, o.price, o.taker) = (s.ext, s.price, true);
+                        (o.why, o.i_fill, o.t_gone) = (Gone::Filled, k, tk);
+                        o.max1s = max_1s(t, p, j, f.read_to, sd);
+                        return o;
+                    } else {
+                        o.rejected = o.rejected.saturating_add(1);
+                        f.gone(s.arrive.saturating_add(cfg.flight_ms));
+                    }
                 }
-                return o;
-            } else {
-                o.rejected = o.rejected.saturating_add(1);
-                sent = None;
-                known = s.arrive.saturating_add(cfg.flight_ms);
+                Some(_) if f.resting && f.cancel.is_some_and(|c| tk > c) => {
+                    let at = f.cancel.unwrap_or(tk).saturating_add(cfg.flight_ms);
+                    f.gone(at);
+                }
+                None if f.bounced && f.known.is_some_and(|x| tk > x) => {
+                    let at = f.known.unwrap_or(tk);
+                    if at > f.life.end() {
+                        break 'prints;
+                    }
+                    let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
+                    f.send(at, last.unwrap_or(pk), k);
+                }
+                _ => break,
             }
         }
-        if k > i && life.over(tk) {
+        if k > i && f.life.over(tk) {
             break;
         }
-        if let Some(s) = sent {
+        if let Some(s) = f.sent {
             if tk <= s.arrive {
-                last = pk;
+                f.last = pk;
             }
-            if resting && beyond(s.price, pk, sd, tick) && (ctx.accept)(k, sd, s.price) {
+            if f.resting && beyond(s.price, pk, sd, tick) && (ctx.accept)(k, sd, s.price) {
                 (o.why, o.i_fill) = (Gone::Filled, k);
                 (o.ext, o.price) = (s.ext, s.price);
                 (o.t_bounce, o.t_order, o.t_gone) = (s.at, s.arrive, tk);
+                o.max1s = max_1s(t, p, j, f.read_to, sd);
                 return o;
             }
-        }
-        if beyond(ext, pk, sd, tick) {
-            ext = pk;
-            if k > i {
-                life.restart(k);
+            if cfg.bx == 3 && f.cancel.is_none() && beyond(s.ext, pk, sd, tick) {
+                f.cancel = Some(tk.saturating_add(cfg.flight_ms));
             }
-        } else if sent.is_none() && k > i && tk > known && sd * (pk / ext - 1.0) >= cfg.bounce {
-            sent = Some(Sent {
-                at: tk,
-                arrive: tk.saturating_add(cfg.flight_ms),
-                price: order_price(ext, sd, tick, cfg.off),
-                ext,
-            });
-            last = pk;
+        }
+        if beyond(f.ext, pk, sd, tick) {
+            (f.ext, f.ke, f.bounced) = (pk, k, false);
+            // the wave of an order that was sent is that of the extreme it was sent for
+            if k > i && f.sent.is_none() {
+                f.life.restart(k);
+            }
+        } else if k > i
+            && sd * (pk / f.ext - 1.0) >= cfg.bounce
+            && (!cfg.whole || whole_ms(t, p, k, f.ext, sd, tick, cfg.bounce))
+        {
+            f.bounced = true;
+            if f.sent.is_none() && f.known.is_none_or(|x| tk > x) {
+                f.send(tk, pk, k.saturating_add(1));
+            }
         }
     }
-    let end = life.end();
+    let end = f.life.end();
     o.t_gone = end;
-    match sent {
+    match f.sent {
         Some(s) => {
             (o.ext, o.price, o.t_bounce) = (s.ext, s.price, s.at);
             if s.arrive <= end {
-                (o.t_order, o.why) = (s.arrive, life.why());
+                (o.t_order, o.why) = (s.arrive, f.life.why());
             }
+            o.max1s = max_1s(t, p, j, f.read_to, sd);
         }
-        None => (o.ext, o.price) = (ext, order_price(ext, sd, tick, cfg.off)),
+        None => (o.ext, o.price) = (f.ext, order_price(f.ext, sd, tick, cfg.off)),
     }
     o
 }

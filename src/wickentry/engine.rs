@@ -605,15 +605,7 @@ pub fn gen_blow(
         })
     };
     let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
-    // a `bx=1` order that crosses is a taker: a print of its own aggressor
-    let cross = |k: usize, sd: f64, price: f64| {
-        sc.fill.is_none_or(|fv| {
-            sc.t.get(k)
-                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, false, price))
-        })
-    };
     let ctx = BlowCtx {
-        cross: &cross,
         armed,
         accept: &accept,
         wave: &wave,
@@ -1977,16 +1969,17 @@ fn gen_core(
         };
         let lot_usd = rr.lot_usd(r_own, planned);
         let mut w_in = lot_usd.map_or(1.0, |u| u / LOT_USD);
+        let crossed = is_blow
+            && blow_log.as_deref().is_some_and(|l| {
+                l.iter()
+                    .any(|o| o.taker && o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+            });
         let mut m_in = f64::NAN;
-        if let (0, Some(fv)) = (refuse, sc.fill) {
+        // a `bx=1` order that crossed took the book at our limit: no print has to match it
+        if let (0, Some(fv)) = (refuse, sc.fill.filter(|_| !crossed)) {
             let buy = sd > 0.0;
-            // a `bs=f` blow lot came in by a taker order, and so did a `bx=1` one that crossed
-            let crossed = is_blow
-                && blow_log.as_deref().is_some_and(|l| {
-                    l.iter()
-                        .any(|o| o.taker && o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
-                });
-            let maker = !(crossed || is_blow && blow.is_some_and(|(c, _)| c.follows()));
+            // a `bs=f` blow lot came in by a taker order
+            let maker = !(is_blow && blow.is_some_and(|(c, _)| c.follows()));
             if !ms_has_match(&fv, sc.t, sc.p, te, buy, maker, entry_p) {
                 refuse = 5;
             } else if fv.cap > 0.0 {

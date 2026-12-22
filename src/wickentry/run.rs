@@ -29,7 +29,7 @@ use super::walk::{StopCfg, StopRef};
 use crate::breakout::xgrid::xcols::date_of_day;
 pub use crate::wickwalk::month::Month;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, bail, ensure, Result};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -544,6 +544,10 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
             "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
             "bx" => ex.blow.bx = v.parse()?,
+            "br" => {
+                ensure!(v == "w", "extras br: w, the whole ms of the bounce is read");
+                ex.blow.whole = true;
+            }
             "bs" => {
                 with_move = match v {
                     "a" => false,
@@ -569,7 +573,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, br, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -662,8 +666,13 @@ fn parse_extras(s: &str) -> Result<Extras> {
             bail!("extras bs=f / ihs: the % stop of an entry with the move is from the average entry (sr=a)");
         }
     }
-    if b.bx > 2 || (b.bx > 0 && (b.follows() || b.bounce <= 0.0 || b.second > 0.0)) {
-        bail!("extras bx: 1 or 2, the order in flight of the bounce entry (bb, against the move, no second order)");
+    if b.bx > 3
+        || (b.bx > 0 && (b.follows() || b.bounce <= 0.0 || b.second > 0.0 || b.flight_ms <= 0))
+    {
+        bail!("extras bx: 1, 2 or 3, the order in flight of the bounce entry (bb, bf above 0, against the move, no second order)");
+    }
+    if b.whole && b.bx == 0 {
+        bail!("extras br: the reading of the robot of bx");
     }
     if b.with != With::Break && b.break_ms != 0 {
         bail!("extras bk: the least time from the extreme to its break, bg=x");
@@ -901,6 +910,9 @@ fn extras_suffix(e: &Extras) -> String {
         }
         if b.bx > 0 {
             s.push_str(&format!(";bx={}", b.bx));
+        }
+        if b.whole {
+            s.push_str(";br=w");
         }
         if b.alone {
             s.push_str(";ba=1");

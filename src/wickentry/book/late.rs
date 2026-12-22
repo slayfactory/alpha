@@ -225,7 +225,6 @@ struct Row {
     sd: i8,
     t_blow: i64,
     t_bounce: i64,
-    t_order: i64,
     t_gone: i64,
     filled: bool,
     price: f64,
@@ -259,7 +258,6 @@ fn read_rows(path: &std::path::Path, cells: &[u32]) -> Result<Vec<Row>> {
             "sd",
             "t_blow_ms",
             "t_bounce_ms",
-            "t_order_ms",
             "t_gone_ms",
             "gone",
             "price",
@@ -269,7 +267,7 @@ fn read_rows(path: &std::path::Path, cells: &[u32]) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_order, t_gone, gone, px, max1s] =
+        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_gone, gone, px, max1s] =
             tsv::fields(&line, &at)?;
         let cell: u32 = tsv::parse(cell)?;
         if !cells.contains(&cell) || coin == DROPPED_COIN {
@@ -283,7 +281,6 @@ fn read_rows(path: &std::path::Path, cells: &[u32]) -> Result<Vec<Row>> {
             sd: tsv::parse(sd)?,
             t_blow: tsv::parse(t_blow)?,
             t_bounce: tsv::parse(t_bounce)?,
-            t_order: tsv::parse(t_order)?,
             t_gone: tsv::parse(t_gone)?,
             filled: gone == "filled",
             price: tsv::parse(px)?,

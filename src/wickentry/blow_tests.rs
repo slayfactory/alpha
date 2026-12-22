@@ -35,7 +35,6 @@ fn orders(
     let mut out = [Vec::new(), Vec::new()];
     let mut log = Vec::new();
     let ctx = BlowCtx {
-        cross: &|_, _, _| true,
         armed: &|_| true,
         accept: &|k, _, _| accept(k),
         wave: &|k, _| wave(t[k]),
@@ -162,7 +161,6 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
         let t = [2_500, 2_550, 2_599, 2_700, 2_800];
         let p = [93.9, 93.0, before_live, 93.53, 93.5];
         let ctx = BlowCtx {
-            cross: &|_, _, _| true,
             armed: &|_| true,
             accept: &|_, _, _| true,
             wave: &|_, _| i64::MAX,
@@ -648,7 +646,6 @@ fn both_under(
     let mut out = [Vec::new(), Vec::new()];
     let mut log = Vec::new();
     let ctx = BlowCtx {
-        cross: &|_, _, _| true,
         armed: &|_| true,
         accept: &|k, _, _| k != refused,
         wave: &|_, _| end,
@@ -1183,31 +1180,33 @@ fn under_bo_and_bk_the_print_at_the_level_is_taken_only_bk_after_the_extreme() {
 }
 
 /// The bounce entry, `bx` as given, flight 100 ms: blow to 94.0 at 2 000, 1 % back at 2 100 (sent at 94.0, arrives 2 200), then `rest`.
-fn flight(bx: u8, rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+fn flight_as(bx: u8, whole: bool, rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
     let mut prints = vec![(0, 100.0), (2_000, 94.0), (2_100, 95.0)];
     prints.extend_from_slice(rest);
     let c = BlowCfg {
         bounce: 0.01,
         flight_ms: 100,
         bx,
+        whole,
         ..cfg()
     };
     orders(&prints, &c, &|_| true, &|_| i64::MAX)
 }
 
+fn flight(bx: u8, rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+    flight_as(bx, false, rest)
+}
+
 #[test]
-fn bx_an_order_beyond_the_market_at_its_arrival_crosses_as_a_taker() {
-    // 93.5 in the very ms of the arrival counts as before it: we cross, at the price of the first print after
+fn bx_an_order_beyond_the_market_at_its_arrival_crosses_at_its_own_limit() {
+    // 93.5 in the very ms of the arrival counts as before it: we cross, at our limit, on the first print after
     let (fills, log) = flight(1, &[(2_200, 93.5), (2_250, 93.8)]);
-    assert_eq!((fills[0].i, fills[0].price, fills[0].base), (4, 93.8, 94.0));
+    assert_eq!((fills[0].i, fills[0].price, fills[0].base), (4, 94.0, 94.0));
     let o = log[0];
     assert_eq!(
         (o.taker, o.t_order, o.t_gone, o.why),
         (true, 2_200, 2_250, Gone::Filled)
     );
-    // never worse than the limit
-    let (fills, _) = flight(1, &[(2_200, 93.5), (2_250, 94.5)]);
-    assert_eq!(fills[0].price, 94.0);
     // one ms later the same print finds the order resting: a maker fill at the limit
     let (fills, log) = flight(1, &[(2_201, 93.5)]);
     assert_eq!(
@@ -1231,15 +1230,20 @@ fn bx_an_order_in_flight_is_not_taken_back_it_rests_at_the_old_extreme() {
     assert_eq!(flight(2, &rest).0, fills, "post-only rests the same");
     // the stored form moved the order to 93.5 and 93.9 does not reach it
     assert!(flight(0, &rest).0.is_empty());
+    // the robot of `bx=3` cancels on the 93.5: the cancel arrives at 2 250, the 93.9 of 2 300 finds nothing
+    assert!(flight(3, &rest).0.is_empty());
+    // a fill before the cancel arrives stands
+    let early = [(2_150, 93.5), (2_200, 94.5), (2_250, 93.9)];
+    assert_eq!(flight(3, &early).0.len(), 1);
 }
 
 #[test]
-fn bx_post_only_is_rejected_and_waits_for_the_next_bounce() {
-    // rejected at the arrival (93.5 last), known at 2 300: the 2 250 and 2 300 prints are not yet after it; sent again at 93.5 on 2 301
+fn bx_post_only_is_rejected_and_sends_again() {
+    // rejected at the arrival (93.5 last), known at 2 300; no print 1 % back from 93.5 by then: the next one sends
     let rest = [
         (2_200, 93.5),
-        (2_250, 94.6),
-        (2_300, 94.6),
+        (2_250, 93.6),
+        (2_300, 93.6),
         (2_301, 94.6),
         (2_500, 93.4),
     ];
@@ -1250,4 +1254,35 @@ fn bx_post_only_is_rejected_and_waits_for_the_next_bounce() {
         (o.rejected, o.taker, o.t_bounce, o.t_order),
         (1, false, 2_301, 2_401)
     );
+    // the print 1 % back is already there when the robot learns of the rejection: it sends at once, at 2 300
+    let rest = [(2_200, 93.5), (2_250, 94.6), (2_500, 93.4)];
+    let (fills, log) = flight(2, &rest);
+    assert_eq!(fills[0].price, 93.5);
+    assert_eq!(
+        (log[0].rejected, log[0].t_bounce, log[0].t_order),
+        (1, 2_300, 2_400)
+    );
+}
+
+#[test]
+fn br_the_whole_ms_of_the_bounce_is_read_before_the_order_is_sent() {
+    // 2 400 holds a print 1 % back and then a new extreme: `first` sends at 94.0, `whole` does not
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_400, 95.0),
+        (2_400, 93.0),
+        (2_600, 94.0),
+        (2_800, 92.9),
+    ];
+    let c = |whole| BlowCfg {
+        bounce: 0.01,
+        flight_ms: 100,
+        bx: 2,
+        whole,
+        ..cfg()
+    };
+    let at = |whole| orders(&prints, &c(whole), &|_| true, &|_| i64::MAX).1[0];
+    assert_eq!((at(false).t_bounce, at(false).price), (2_400, 94.0));
+    assert_eq!((at(true).t_bounce, at(true).price), (2_600, 93.0));
 }
