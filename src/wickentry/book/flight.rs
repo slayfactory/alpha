@@ -45,9 +45,8 @@ pub struct FlightArgs {
     pub five_pct: f64,
     /// write the tables by the size of the blow (`border.rs`) in place of the others
     pub border: bool,
-    /// write the joint row (`joint.rs`) in place of the others, with the critic's replay of a later cancel
+    /// write the joint row (`joint.rs`) in place of the others
     pub joint: bool,
-    pub replay: Option<PathBuf>,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -941,7 +940,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         };
         let steps = joint::Steps::read(&args.tape, &lots, args.threads);
         if args.joint {
-            return joint::write(&read, &steps, args.replay.as_deref(), &args.out);
+            return joint::write(&read, &steps, &args.out);
         }
         return border::write(&read, &steps, &args.out);
     }

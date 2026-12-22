@@ -1,6 +1,7 @@
 //! `book flight --joint` (PS-1489 with the edits of PS-1490): the cells of the source of 4 % without the 5 % filter, set against the
 //! robot with the border at 5 % (the cells of the source of 5 %) and against the plain post-only order, at the three prices of the
-//! repaired walk; the eight rows of choosing; the critic's replay of a later cancel (`--replay`); the lots of a coarse price step.
+//! repaired walk; the eight rows of choosing; the lots of a coarse price step. The cancel reaching the exchange later is the
+//! critic's count, not one of these tables.
 //! Tables and the registered word. Owner: «искать взлом рынка в другом месте, либо в этом со стопом, но если сджелки реально
 //! охуевше приносят» · «проверь еще с ебаным шагом цены монеты».
 //!
@@ -413,72 +414,6 @@ fn first_sent(read: &Read, prices: &[Price]) -> Vec<Line> {
         .collect()
 }
 
-/// A replayed fill: `set rule phase coin sd tf to usd real model m1`.
-struct Replayed {
-    set: String,
-    rule: String,
-    m1: f64,
-    trade: Trade,
-}
-
-fn read_replay(path: &Path) -> Result<Vec<Replayed>> {
-    let (head, lines) = tsv::open(path)?;
-    let at = tsv::places(
-        &head,
-        [
-            "set", "rule", "phase", "coin", "sd", "tf", "to", "usd", "real", "model", "m1",
-        ],
-    )?;
-    let mut out = Vec::new();
-    for line in lines {
-        let line = line?;
-        let [set, rule, phase, coin, sd, tf, to, usd, real, _, m1] = tsv::fields(&line, &at)?;
-        let size: f64 = tsv::parse(usd)?;
-        out.push(Replayed {
-            set: set.into(),
-            rule: rule.into(),
-            m1: tsv::parse(m1)?,
-            trade: Trade {
-                phase: phase.into(),
-                coin: coin.into(),
-                sd: tsv::parse(sd)?,
-                t_in: tsv::parse(tf)?,
-                t_out: tsv::parse(to)?,
-                how: HOW_MACD,
-                size,
-                net: tsv::parse::<f64>(real)? / size,
-                ..Trade::default()
-            },
-        });
-    }
-    Ok(out)
-}
-
-/// The replayed rules of the cancel, each as MAIN: the border against the replay's source of 5 %, the cancel against its plain order.
-fn replay_lines(ctx: &Ctx, path: &Path) -> Result<Vec<Line>> {
-    let all = read_replay(path)?;
-    let of = |set: &str, rule: &str, from: f64| -> Vec<Trade> {
-        let mut v: Vec<Trade> = all
-            .iter()
-            .filter(|r| r.set == set && r.rule == rule && r.m1 >= from)
-            .map(|r| r.trade.clone())
-            .collect();
-        grant(&mut v);
-        v
-    };
-    let (five, plain) = (of("M", "c4", 0.0), of("L", "p", 4.0));
-    Ok([
-        ("c4", "replay: cancel as in the engine"),
-        ("c4x1", "replay: ties against us"),
-        ("c6", "replay: cancel 2 ms later"),
-        ("c8", "replay: cancel 4 ms later"),
-        ("c10", "replay: cancel 6 ms later"),
-    ]
-    .into_iter()
-    .map(|(rule, what)| word_line(ctx, what, &of("L", rule, 4.0), &five, &plain).1)
-    .collect())
-}
-
 fn cell_lines(read: &Read, prices: &[Price], steps: &Steps) -> (Vec<Line>, Vec<Line>, Vec<Line>) {
     let (mut table_lines, mut month_lines, mut coarse_lines) = (Vec::new(), Vec::new(), Vec::new());
     let rows = BESIDE
@@ -522,7 +457,7 @@ fn cell_lines(read: &Read, prices: &[Price], steps: &Steps) -> (Vec<Line>, Vec<L
 }
 
 /// The tables `both*.tsv`.
-pub(super) fn write(read: &Read, steps: &Steps, replay: Option<&Path>, out: &Path) -> Result<()> {
+pub(super) fn write(read: &Read, steps: &Steps, out: &Path) -> Result<()> {
     ensure!(read.booked, "--joint reads the real price: give --walk");
     let prices = [Price::Model, Price::Real, Price::Own, Price::After];
     let at = |label: &str, from: f64, price: Price| {
@@ -548,9 +483,6 @@ pub(super) fn write(read: &Read, steps: &Steps, replay: Option<&Path>, out: &Pat
             worst = Some((rank, price.word().into()));
         }
         word_lines.push(line);
-    }
-    if let Some(path) = replay {
-        word_lines.extend(replay_lines(read.ctx, path)?);
     }
     if let Some((_, price)) = &worst {
         println!("the word is the one of the price {price}");
