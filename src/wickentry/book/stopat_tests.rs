@@ -66,14 +66,14 @@ fn a_signal_that_fills_before_the_later_sale_is_marked() {
     // a rise of 400 s and then a fall: rule P breaks somewhere after the fill
     let mut t = Vec::new();
     let mut p = Vec::new();
-    for i in 0..1600_i64 {
-        t.push(i * 250);
-        p.push(100.0 + i as f64 * 0.01);
+    for i in 0..1600_i32 {
+        t.push(i64::from(i) * 250);
+        p.push(100.0 + f64::from(i) * 0.01);
     }
     let top = *p.last().unwrap();
-    for i in 1..400_i64 {
-        t.push(399_750 + i * 250);
-        p.push(top - i as f64 * 0.05);
+    for i in 1..400_i32 {
+        t.push(399_750 + i64::from(i) * 250);
+        p.push(top - f64::from(i) * 0.05);
     }
     let bm = vec![true; t.len()];
     let tape = Prints {
