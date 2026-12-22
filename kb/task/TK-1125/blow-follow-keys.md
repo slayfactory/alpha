@@ -31,7 +31,14 @@ As for the entry against (`blow-entry-keys.md`). In `fills.tsv` and `blow-orders
 
 ## Gates
 
-PENDING
+Measured on srv, binary of code `97c44f27b` (md5 250d342699da295992ef60e784905859).
+
+- **`bs` off = the blow-entry head:** the six probes (j, stop, macd, macd2, macd3, macd4) 48 of 48 files byte-equal; the blow gate cells without the `b2` one, phase 500, 18 of 18 files byte-equal.
+- **Same blows with and against:** 1 819 = 1 819 (coin, side, time), 0 on one side only, for `bg=n` and for `bg=x` with 1 % bounce.
+- `bg=n`: 1 813 filled, 6 refused (cap); exits: 1 195 stop, 524 MACD, 94 netted.
+- `bg=x`, 1 %: 1 316 filled, 438 life ended before the break (`wave`), 65 not sent; exits: 934 stop, 356 MACD, 26 netted.
+- 3 129 of 3 129 lots with the blow join their order; the order is in the book before the fill; with `bg=n` it goes live 50 ms after the blow.
+- `wickentry::` tests 398 of 398.
 
 ## Cells, NOT started
 
