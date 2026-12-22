@@ -37,7 +37,7 @@ pub struct Paths {
     pub out: PathBuf,
 }
 
-struct Money {
+pub(super) struct Money {
     usd: f64,
     net: f64,
     held_s: f64,
@@ -46,7 +46,7 @@ struct Money {
 
 /// `(phase, coin, side, fill ms)` of one fill.
 type FillKey = (u32, String, i8, i64);
-type Walked = BTreeMap<FillKey, Vec<Money>>;
+pub(super) type Walked = BTreeMap<FillKey, Vec<Money>>;
 /// `(coin, side, second of the blow)`.
 type EventKey = (String, i8, i64);
 
@@ -55,7 +55,7 @@ fn key(r: &Row) -> EventKey {
 }
 
 /// The lots' prices of one cell.
-fn walk(path: &Path, cell: u32) -> Result<Walked> {
+pub(super) fn walk(path: &Path, cell: u32) -> Result<Walked> {
     let want = cell.to_string();
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
@@ -102,7 +102,7 @@ fn lots<'a>(r: &'a Row, walked: &'a Walked) -> impl Iterator<Item = &'a Money> {
 }
 
 /// The $ of every event: the sum over its grids / 4 (the mean over the grids that have it times their number / 4); an unknown exit is the model price less the mean cost of the walked lots of its size bin.
-fn money(rows: &[Row], walked: &Walked) -> Result<(Vec<f64>, String)> {
+pub(super) fn money(rows: &[Row], walked: &Walked) -> Result<(Vec<f64>, String)> {
     let mut sum = [0.0; 3];
     let mut n = [0usize; 3];
     let mut unknown = [0usize; 3];
@@ -167,13 +167,26 @@ fn ahead(path: &Path) -> Result<BTreeMap<EventKey, bool>> {
 }
 
 #[derive(Clone, Copy)]
-struct Ev<'a> {
-    row: &'a Row,
-    usd: f64,
+pub(super) struct Ev<'a> {
+    pub row: &'a Row,
+    pub usd: f64,
     held_s: f64,
     larger: bool,
     /// the rule the site uses today filled it too
     listed: bool,
+}
+
+impl<'a> Ev<'a> {
+    /// An event with its $ only.
+    pub fn plain(row: &'a Row, usd: f64) -> Ev<'a> {
+        Ev {
+            row,
+            usd,
+            held_s: 0.0,
+            larger: false,
+            listed: false,
+        }
+    }
 }
 
 /// The metrics of a set of events on one 500 $ deposit.
@@ -232,7 +245,7 @@ fn metrics(set: &[&Ev]) -> String {
 const METRICS: &str = "n\tsum_usd\tpct_of_500\tusd_a_trade\twins_pct\tavg_win\tavg_loss\tworst\tdrawdown_pct\tsharpe\toct\tnov\tdec\twithout_best_coin\twithout_10_best";
 
 /// $ a trade of the taken less the rest, with 2.5 % and 97.5 % over draws of the blocks `block` gives.
-fn band(set: &[Ev], taken: &[bool], block: impl Fn(&Ev) -> String) -> (f64, f64, f64) {
+pub(super) fn band(set: &[Ev], taken: &[bool], block: impl Fn(&Ev) -> String) -> (f64, f64, f64) {
     let mut blocks: BTreeMap<String, [f64; 4]> = BTreeMap::new();
     for (e, &t) in set.iter().zip(taken) {
         let b = blocks.entry(block(e)).or_insert([0.0; 4]);
@@ -277,7 +290,7 @@ fn by_coin(e: &Ev) -> String {
     e.row.coin.clone()
 }
 
-fn by_three_days(e: &Ev) -> String {
+pub(super) fn by_three_days(e: &Ev) -> String {
     u32_from_f64((day_of(e.row.t_send) - DAY0_READ) / 3.0).to_string()
 }
 

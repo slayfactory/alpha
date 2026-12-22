@@ -9,6 +9,7 @@ mod features;
 mod gate;
 mod model;
 mod reading;
+mod step;
 #[cfg(test)]
 mod tests;
 
@@ -67,6 +68,17 @@ pub enum MetaCmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// is the model the price step: the refit with the shuffle also inside the step, the honest order, the plain rule
+    Step {
+        #[arg(long)]
+        features: PathBuf,
+        #[arg(long)]
+        walk: PathBuf,
+        #[arg(long, default_value_t = 421)]
+        cell: u32,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// join the money, print the planted check, then the reading
     Model {
         /// `features.tsv` of `book meta features`
@@ -112,6 +124,12 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
             root,
             out,
         } => ahead::run(&features, blows.as_deref(), &root, &out),
+        MetaCmd::Step {
+            features,
+            walk,
+            cell,
+            out,
+        } => step::run(&features, &walk, cell, &out),
         MetaCmd::Model {
             features,
             walk,
