@@ -15,7 +15,7 @@ Written before the run. Owner words: «очень короткий, без ст�
 T = 0.05 is the honest zero: an exchange stop cannot stand sooner than the order travels (50 ms); T = 0 stands beside to show what the earlier runs charged for it.
 
 ## 3. Gates, before any $ is read
-(a) `none` = the stored row 299 and `a1-p0` = the stored row 167 (entry, fill time and exit time, prices; the size differs: 500 against 477 $) on every grid. (b) `rc=0`, 32 cells a grid. (c) Unknown books ≤ 5 % a cell. (d) No stop closes a lot before its pause ends: count of `how` 4 with `t_out − t_in` < T = 0.
+(a) `none` = the stored row 299 and `a1-p0` = the stored row 167 (coin, fill time, exit time, both prices; the size differs: 500 against 477 $) on every grid, but for the lots that met an opposite fill (`np=1` nets them here, `rx` ignores it there): those are counted and named. (b) `rc=0`, 32 cells a grid. (c) Unknown books ≤ 5 % a cell. (d) No stop closes a lot before its pause ends: count of `how` 4 with `t_out − t_in` < T = 0.
 
 ## 4. Reading
 Longs and shorts are two strategies. Real book, the model beside it; 3-day blocks, 4 000 draws, all grids inside. The zero legs of netted pairs are not trades: struck out of counts and shares.
