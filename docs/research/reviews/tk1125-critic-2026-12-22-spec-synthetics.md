@@ -143,4 +143,16 @@ So **money thrown away without his word: +2 865 $ (measured, model price) by the
 4. **Coins that never had a wick** (609 blows, longs +228 at 1 %): a separate small look, since the armed list rests on past wicks.
 5. **Fewer cells in the next map**: each cell of ours widens the band his two main sides must clear.
 
+## Protocol spec-v6
+
+Object: `spec-v6-prereg.md` @ e3e6d4bdd, cells `/data/tk1125/spec6/cells-p*.tsv`. **PASS with edits 1 – 5, to be put in before registration.** Without edit 1 MAIN 2 answers nothing.
+
+- **Strings: all 16 do what § 2 says** (parser and engine read; the grids differ in `mo` only). X9: `rg=0` is off, a second without prints has range 0 and passes (`grid.rs:187, 338`). X10: awake from the first fill, 1 % from the size-weighted average of the open lots, moved for all of them at each new fill (`engine.rs:215, 2094`). X7 / X13: the wave takes its own periods on the exit's bars (`engine.rs:456`). X5: 15 s counted from the last **counted** blow, not from the last burst (`blow.rs:231`).
+- **Edit 1, MAIN 2 is decided by the stop before it runs.** My X12 was a mistake: it mixes two removed rules with a new stop. On the stored fills of 4350 a 1 % stop from each lot's own fill turns +5 110 into −703 $ [−1 553..112] (L +338 S −1 042), difference −5 813 [−7 880..−3 834]: 46 % of the lots touch −1 %. 2 % gives +772, 3 % +2 338 [836..3 905], 5 % +3 534 (rough: own fill, not the average; model price). So: X12 = `4350` with `topn=20` and `rg=0` and **its own stop kept**; X10 stays alone against A; add one row X15 = X10 with `ihs=3`.
+- **Edit 2, the sentence «лестница живёт только без стопа» goes.** One level cannot say it. Write «со стопом 1 % (3 %) от средней лестница даёт N $», with the ratio. And a rung whose lot was stopped stays out to the end of its window piece, up to 2 h (`engine.rs:2346`), though he allows a new impulse; no key changes that. In A 244 such later fills made +708 $ (L +380 S +327): X10 is a lower bound, print the lost fills beside it.
+- **Edit 3, «across 0 leaves it out» is fair for our filters only** (X5, X7, X9). It is not for his own number: ranks 21 – 25 already show +159 $ [25..318] in A, so § 4 could bring 25 back over his «топ 20»; X1 / X11 report a price, his 20 stands. It is not for a new stop either (X10, X15): their line is $ against the lots of −3 % and worse. And 2.8 SE of each MAIN is printed first; above half of the base's $, say «эти дни не могут ответить».
+- **Edit 4, § 5:** «X3 / X4 / X14 above B» needs a band above 0 on both sides, and X14 is read against X13, not B (stored: +51 $, not told apart).
+- **Edit 5, gates.** X10 / X12 / X15: `one500` is not read where the stop is awake, the first lot's stop moves with rungs that account does not hold. X5 / X13 / X14: count positions with two lots (each is sized at 1 %, together 2 %). X9 / X12: message peaks and margin beside the $, the one job the range gate may really do. The «only ranks 21 – 25 differ» check is counted, not a stop: a dropped lot also moves later fills of its rung.
+- **Synthetic inside the protocol:** 15 s is still a clock with our number, so say «a shorter clock», not «no clock»; «two of three months» and «−3 %» are ours, labels only.
+
 Scripts and outputs: srv `/data/tk1125/critic-spec6/`.
