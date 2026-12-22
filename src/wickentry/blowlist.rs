@@ -397,7 +397,7 @@ fn write_out(
             }
         }
         for &(d, usd) in &c.usd {
-            let step = c.step.get(&d).map_or(0, |x| x.1);
+            let step = c.step.get(&d).copied().unwrap_or(0);
             writeln!(days, "{coin}\t{sym}\t{d}\t{usd:.0}\t{step}")?;
         }
         writeln!(coins, "{coin}\t{sym}\t{}", c.first_print)?;
