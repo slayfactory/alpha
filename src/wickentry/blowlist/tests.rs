@@ -204,6 +204,19 @@ fn a_window_takes_the_step_of_the_day_it_starts_on() {
     assert!(parse_ticks("AUSDT\t2\t0\n").is_err());
 }
 
+/// A print off the grid (a settlement) does not make the step finer; more than one in a hundred does.
+#[test]
+fn a_few_prints_off_the_grid_leave_the_days_step() {
+    let mut p: Vec<i64> = (0..300).map(|i| 1_000_000 + 1_000 * (i % 7)).collect();
+    assert_eq!(grid_step(&p), 1_000);
+    p.extend([957_170; 3]);
+    assert_eq!(grid_step(&p), 1_000);
+    p.extend([957_170; 3]);
+    assert_eq!(grid_step(&p), 10);
+    assert_eq!(grid_step(&[1_000_000, 1_000_200, 1_000_400]), 200);
+    assert_eq!(grid_step(&[]), 0);
+}
+
 #[test]
 fn the_busiest_minutes_are_those_of_the_busiest_day_by_coins() {
     let key = |coin: u32, t: i64| -> Key { (coin, 1, 100, t) };

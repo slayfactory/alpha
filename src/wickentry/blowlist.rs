@@ -172,12 +172,25 @@ pub fn windows(
         .collect()
 }
 
-fn gcd(a: i64, b: i64) -> i64 {
-    let (mut a, mut b) = (a.abs(), b.abs());
-    while b != 0 {
-        (a, b) = (b, a % b);
+/// The price step of a day's prints (x 1e8): the coarsest of 1 / 2 / 5 x 10^k, at most a tenth of the first price, that 99 % of them are multiples of; 0 without one. A gcd over every print is not it: a settlement or an odd print
+/// off the grid makes it finer than the step the market traded on (measured: 1000000BOBUSDT 5 Oct, 1 285 settlement prints of 425 079; IRYSUSDT 23 Oct, 4 of 14 million).
+pub fn grid_step(prices: &[i64]) -> i64 {
+    let Some(&first) = prices.first() else {
+        return 0;
+    };
+    let (top, spare) = (first / 10, prices.len() / 100);
+    let mut steps = Vec::new();
+    let mut dec = 1i64;
+    while dec <= top {
+        steps.extend([dec, 2 * dec, 5 * dec]);
+        dec *= 10;
     }
-    a
+    steps
+        .into_iter()
+        .rev()
+        .filter(|&c| c <= top)
+        .find(|&c| prices.iter().filter(|&&p| p % c != 0).nth(spare).is_none())
+        .unwrap_or(0)
 }
 
 /// What one coin gives.
@@ -188,8 +201,8 @@ struct Coin {
     have: BTreeSet<i64>,
     /// (day, traded $)
     usd: Vec<(i64, f64)>,
-    /// day -> (its first price x 1e8, the gcd of its prices' differences from it)
-    step: BTreeMap<i64, (i64, i64)>,
+    /// day -> its price step x 1e8 (`grid_step`)
+    step: BTreeMap<i64, i64>,
     first_print: i64,
 }
 
@@ -227,10 +240,7 @@ fn scan_coin(root: &Path, sym: &str, lo: i64, hi: i64, listed: Option<i64>) -> C
         }
         c.have.insert(d);
         c.usd.push((d, v.iter().sum()));
-        if let Some(&first) = sl.pe8.first() {
-            let g = sl.pe8.iter().fold(0, |g, &x| gcd(g, x - first));
-            c.step.insert(d, (first, g));
-        }
+        c.step.insert(d, grid_step(&sl.pe8));
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         det.day(
             &sl.t,
@@ -444,7 +454,7 @@ fn write_out(
             });
             n_coins += u64::from(!w.is_empty());
             let mut steps = BTreeSet::new();
-            for (day, &(_, step)) in c.step.range(b.lo..b.hi).filter(|x| x.1 .1 > 0) {
+            for (day, &step) in c.step.range(b.lo..b.hi).filter(|x| *x.1 > 0) {
                 writeln!(ticks, "{sym}\t{day}\t{}", f64_from_i64(step) / 1e8)?;
                 steps.insert(step);
             }
