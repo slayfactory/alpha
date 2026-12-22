@@ -11,7 +11,7 @@ The bare spec: what is left when every rule without a reason is gone. Not regist
 | 3 | **Entry A, the ladder:** limits from 2.5 % off the live centre, one order a price | his: «одна заявка на цену»; the distances ours | +5 110 $ [2 713..7 440], L +2 727 S +2 382, exit of rule 5, no working stop (A1 – A4) |
 | 4 | **Again only on a new impulse** | his: «да если был новый импульс мы пока такое рассматриваем» | removes 937 lots, +29 [−958..827] (A7) |
 | 5 | **Exit:** when the MACD colour on 0.25-s bars breaks, in plus and in minus alike; periods 12/104/42 | his: «выход должжен был быть как только тренд зеленых прервется» · «давай внедрять выход по макди с периодом макди 0.25»; periods ours | against 6/52/21: A +2 865 [1 517..4 337], B +248 [89..425], every month, both sides (K15 – K17) |
-| 6 | **Stop:** 1 % beyond the extreme the order stands at, awake at once | his: «за импульсный хай от которого лимитки» · «0.1 - 0.3 - 0.5 - 0.7 - 1%» | B +429 [28..873], L +126 S +302, 35 % wins, win / loss 2.40; his shorter levels lose or stand at zero; A: never run (B9, B11) |
+| 6 | **Stop:** 1 % beyond the extreme the order stands at, awake at once | his: «за импульсный хай от которого лимитки» · «0.1 - 0.3 - 0.5 - 0.7 - 1%» | B +429 [28..873], L +126 S +302, 35 % wins, win / loss 2.40; his shorter levels lose or stand at zero; A: not run; stored fills put a 1 % stop at −703 $ [−1 553..112], 3 % at +2 338 (B9, B11) |
 | 7 | **The unfilled order leaves** when the same MACD breaks; no clock | his: «таймер мне совсем не нравится» | a separate set was not told apart from a clock, +181 / +201 (B8) |
 | 8 | **Size:** 1 % of 500 $ at the stop, never above 500 $ | his: «чтобы например мы тратили при этом стопе 1 или 2% а зарабатывали в два раза больше» · «500 одна лимитка» | arithmetic (B20) |
 | 9 | **Costs:** taker and maker fees, the real book, a fill never above what traded | fact | A 85 of 3 976 lots shrink, B 7 of 397 (K8) |
@@ -24,7 +24,7 @@ The bare spec: what is left when every rule without a reason is gone. Not regist
 
 1. The stop: awake at once (as B now), or with your «очень короткий» pause, and how many seconds? A sleeps 10 s and its stop closes 7 of 3 976 lots.
 2. The MACD: 12/104/42 is ours. Your 2/39/15 on 0.1 s gave +462 $ [−983..1 813] where 12/104/42 gave +4 088 (first lots of A). Do we take ours?
-3. The ladder has no working stop: 145 lots lost 3 % and more, −4 013 $. Do we give it the 1 % stop of B even if its sum falls?
+3. The ladder has no working stop: 145 lots lost 3 % and more, −4 013 $. A 1 % stop would turn its +5 110 $ into about −700, 3 % into about +2 300 (estimate on stored fills). Which risk do we give it?
 
 ## Twelve cells, one change each (X12 is all of A at once)
 
@@ -67,4 +67,4 @@ The bases, for comparison:
 4350	r2:120:2.5:a0.275@2:0:1:1:2880:0;np=1;kg=0.035;cl=2;nw=1800;sf=0.0004;taux=228.57142857142856;topn=25;rg=1.75;dmax=0;ls=0.25;lk=2;ln=10;ihs=0.1;sg=10;mx=1;mr=P;mi=0;mf=12;ms=104;mg=42;mo=125;mw=250;ml=100;mt=2;fc=100;rn=1
 ```
 
-Expected, so that nobody reads noise: X1 differs from its base by about one trade; X2 loses (−344 $ in the replay); X3 and X4 stand near the base (+480, +360 against +429); X10 may cost money and is worth it only if the lots of −3 % and worse disappear.
+Expected, so that nobody reads noise: X1 differs from its base by about one trade; X2 loses (−344 $ in the replay); X3 and X4 stand near the base (+480, +360 against +429); X10 loses most of A's money (estimate −5 813 $ [−7 880..−3 834]), and X12 with it: in the protocol X12 keeps A's own stop, see «Protocol spec-v6» of the record.
