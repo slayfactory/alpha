@@ -145,6 +145,19 @@ The 2 % form is the even one by side and by month, and the only one whose widene
 
 With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21 life, 1 % +2 972 [1 108..5 390] (+2 207 +545 +221), 2 % +1 816 [888..2 901] (+1 172 +141 +503); 2.8–3.4 $ a lot against 2.3–3.1 for one lot, so here the added lots are not worse than the first; the widened band of the 1 % row is [−458..+6 402]: not a finding. 160 cells printed (2 exits × 5 lives × 4 bounces × 4 sizes), all of the 1–3 % ones above 0; seen days.
 
+**Exits through the vendor's real book** (`react9_real.out`, 97.7–98.9 % of the moments known, the walk the critic passed in round 3; this table itself is not reviewed). Exit 12/104/42, stop 5 %, one lot and up to 3 lots:
+
+| life, bounce | trades | model | real book | Oct / Nov / Dec | L / S |
+|---|---|---|---|---|---|
+| 5.3 s, 1 % | 597 | +1 173 | +902 [170..1 785] | +682 +172 +48 | +776 / +126 |
+| 5.3 s, 2 % | 372 | +1 078 | +866 [343..1 476] | +477 +203 +186 | +314 / +552 |
+| wave, 1 % | 579 | +1 355 | +1 101 [325..2 059] | +798 +211 +93 | +845 / +256 |
+| **wave, 2 %** | **364** | +1 110 | **+918 [479..1 420]** | **+457 +213 +248** | **+401 / +517** |
+| wave, 3 % | 208 | +935 | +819 [419..1 278] | +449 +89 +282 | +543 / +276 |
+| wave, 2 %, up to 3 lots | 364 (528 lots) | +1 816 | +1 537 [694..2 499] | +1 018 +102 +417 | +715 / +822 |
+
+One small order loses 13–23 % of its money in the real book. The site ladder loses all of it (§7.1): +2 023 → −190 $ on 4 881 lots. The entry's queue and the delay of the order are still outside.
+
 ### 2.6 The sleeping stop in the ladder books
 
 The stored positions with their own exit, plus a stop awake from the first fill (`lstop.out`; lots after the stop are not taken; the stop leaves at the last print − 2 ticks 100 ms later). The rows «awake 1 / 3 / 5 s» of `lstop.out` are not the engine's rule (its extreme includes the sleep) and are not quoted. «The same stop awake at once» switches the ladder off rather than makes the stop honest: it stands above the next rung, 1 070 of 4 911 lots (4034) and 905 of 3 953 (4350) are never bought:
@@ -262,7 +275,40 @@ By the number of stored lots (4034, the critic's count, no overlap filter):
 - **The order at a running extreme is a race:** +1 725 / +1 406 $ at 100 / 200 ms of flight.
 - Sides at 0.5 %: L +1 376, −444 against static; S +702, +515 against static; neither difference is clear of 0.
 - **The owner's own bad trades** (`react9r_case.out`): AKE long 28.11 09:45:59, 10 lots, −427 $ → static with the stop −348, bounce lots −47 (the first lot alone), first lot by a bounce too −0 … +11. POWER short 12.12 13:55:14, 10 lots, −349 $ → −202, −27, +5. The 80 worst stored positions of 4034: −3 675 $ a phase → −2 909 / −919 (1 %, up to 3) / −240 (first lot by a bounce too); the 80 best: +1 378 → +1 265 / +621 / +207.
-- The real-book count is being fetched (`obq9`, `obq10`).
+- **Exits through the vendor's real book** (`react9_real.out`, 99.7 % known; not reviewed): the site ladder with the 5 % stop has nothing left, and the bounce lots keep a little.
+
+| book, exit | rungs | model | real book | Oct / Nov / Dec | L / S |
+|---|---|---|---|---|---|
+| 4034, 6/52/21 | static, all | +2 023 | **−190 [−2 484..1 980]** | −567 −416 +793 | +706 / −896 |
+| | bounce 0.5 %, up to 5 | +2 065 | +504 [−414..1 581] | +60 −254 +698 | +551 / −48 |
+| | bounce 1 %, up to 5 | +1 604 | +633 [−116..1 417] | +182 −66 +516 | +517 / +116 |
+| | the first lot by a bounce too, 1 %, up to 3 | +1 233 | **+896 [303..1 529]** on 439 trades | +460 +169 +267 | +368 / +528 |
+| 4350, 12/104/42 | static, all | +4 158 | +2 461 [612..4 312] | +972 +480 +1 010 | +1 496 / +965 |
+| | bounce 0.5 %, up to 5 | +2 406 | +1 081 [−750..2 742] | +308 +220 +553 | +936 / +145 |
+
+### 7.2 Can the avalanche be recognised when it starts? No: the rungs are filled before a cancel arrives (`ava3x`, `avspeed`; not reviewed)
+
+The stored ladder stands; when k rungs fill within W ms the rest is cancelled (F ms of flight), and further lots come only after a bounce. 4034, 6/52/21, stop 5 %, model:
+
+| rule | $ a phase | against the ladder | on 6+ lots | on 3–5 lots | lots |
+|---|---|---|---|---|---|
+| 2 rungs in 300 ms → only cancel, 50 ms | +1 646 | −361 [−629..−96] | +113 | −475 | 4 580 |
+| 3 rungs in 300 ms → only cancel | +1 892 | −116 [−329..85] | +107 | −222 | 4 794 |
+| 2 rungs in 300 ms → cancel + bounce lots 1 % | +2 616 | +608 [−165..1 552] | −38 | −207 | 5 016 |
+| 2 rungs in 1 s → cancel + bounce lots 0.5 %, 50 / 200 ms | +3 016 / +2 944 | +1 008 [−115..2 120] / +937 [23..1 892] | −249 / −156 | −300 / −6 | 5 606 |
+
+How fast an avalanche fills (4034, 70 positions a phase with 6 and more lots, the lots after the second fill: 318 lots, −1 648 $):
+
+| after the second fill | 0 ms | 5 ms | 10 ms | 50 ms | 200 ms | 1 s |
+|---|---|---|---|---|---|---|
+| of the later lots already filled | 11 % | 53 % | 66 % | 78 % | 85 % | 92 % |
+| a cancel arriving then still avoids, 6+ lots | +1 269 | +494 | +327 | +80 | +119 | +46 |
+| the same cancel on positions of 3–5 lots | −2 834 | −1 123 | −775 | −525 | −374 | −189 |
+
+- **A sign made of our own fills cannot stop an avalanche.** Half of it is over in 5 ms, and the same sign on an ordinary ladder costs more at every delay than it saves on avalanches.
+- So the choice is made before the blow: how many limits stand at all. One limit and then only after a bounce (§7.1), or none before the bounce (§2.5): the second has no avalanche by construction.
+- The rows with bounce lots earn on positions that had stopped at two rungs (+1 049 … +1 558 $): it is an added entry after a bounce, the §2.5 trade once more, not protection.
+- 54 cells for each of two ladders, seen days, a scan after the critic's round 3 («worth a cheap count first»).
 
 ## 8. Exit by the MACD
 
