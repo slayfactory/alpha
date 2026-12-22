@@ -176,6 +176,8 @@ pub(super) struct Lists<'a, 'b> {
     pub last_day: HashMap<String, i64>,
     /// the run's last day
     pub run_end: i64,
+    /// the run's first day, days since 1970
+    pub first_day: i64,
     pub market_day: i64,
     /// the run's months, `yyyymm`
     pub months: Vec<u32>,
@@ -282,6 +284,8 @@ pub(crate) struct Reinvested {
     pub at_month: Vec<f64>,
     /// the deepest fall from a top of the booked deposit, %
     pub drawdown_pct: f64,
+    /// (exit time, the scaled $) of every trade, in the order booked
+    pub booked: Vec<(i64, f64)>,
 }
 
 /// One grid of the reinvest table: (its phase, trades, the fixed $, the account).
@@ -295,6 +299,7 @@ pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested
         end: DEPOSIT_USD,
         at_month: vec![DEPOSIT_USD; months.len()],
         drawdown_pct: 0.0,
+        booked: Vec::new(),
     };
     let mut top = DEPOSIT_USD;
     // (exit time, the scaled $) not yet booked
@@ -304,6 +309,7 @@ pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested
         let done = open.partition_point(|x| x.0 <= to);
         for (t_out, usd) in open.drain(..done) {
             out.end += usd;
+            out.booked.push((t_out, usd));
             top = top.max(out.end);
             out.drawdown_pct = out.drawdown_pct.max((top - out.end) / top * 100.0);
             for (at, &month) in out.at_month.iter_mut().zip(months) {
@@ -319,6 +325,89 @@ pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested
     }
     book(&mut open, i64::MAX, &mut out);
     out
+}
+
+/// A named value of one grid of the reinvest table.
+type Value = (&'static str, f64);
+
+/// The GMT+4 day of a time.
+fn day4(t: i64) -> i64 {
+    (t + GMT4_MS).div_euclid(DAY_MS)
+}
+
+/// The account's daily returns over the days `first ..= last`, a day without an exit as 0; an exit outside counts in the nearest day.
+pub(super) fn daily_returns(booked: &[(i64, f64)], (first, last): (i64, i64)) -> Vec<f64> {
+    let mut by: BTreeMap<i64, f64> = BTreeMap::new();
+    for &(t_out, usd) in booked {
+        *by.entry(day4(t_out).clamp(first, last.max(first)))
+            .or_default() += usd;
+    }
+    let mut end = DEPOSIT_USD;
+    (first..=last)
+        .map(|d| {
+            let got = by.get(&d).copied().unwrap_or(0.0);
+            let r = got / end;
+            end += got;
+            r
+        })
+        .collect()
+}
+
+/// The mean over the spread of the daily returns, x sqrt 365; NaN without a spread.
+pub(super) fn sharpe(returns: &[f64]) -> f64 {
+    let n = float(returns.len());
+    let avg = returns.iter().sum::<f64>() / n;
+    let var = returns.iter().map(|r| (r - avg) * (r - avg)).sum::<f64>() / (n - 1.0);
+    avg / var.sqrt() * 365.0_f64.sqrt()
+}
+
+/// The main metrics of one grid's account (owner: «почему метрики не написал основные?»): `grid` as `reinvest` takes it, `trades` the
+/// same trades, `r` their account, `days` the window.
+fn metrics(
+    grid: &[(i64, i64, f64)],
+    trades: &[&Trade],
+    r: &Reinvested,
+    days: (i64, i64),
+) -> Vec<Value> {
+    let pct = |u: f64| u / DEPOSIT_USD * 100.0;
+    let wins: Vec<f64> = grid.iter().map(|x| x.2).filter(|&u| u > 0.0).collect();
+    let losses: Vec<f64> = grid.iter().map(|x| x.2).filter(|&u| u <= 0.0).collect();
+    let (mean_win, mean_loss) = (pct(mean(&wins)), pct(mean(&losses)));
+    let gained: f64 = r.booked.iter().map(|x| x.1).filter(|&u| u > 0.0).sum();
+    let lost: f64 = r.booked.iter().map(|x| x.1).filter(|&u| u <= 0.0).sum();
+    let worst = grid.iter().map(|x| x.2).fold(f64::NAN, f64::min);
+    let of =
+        |f: &dyn Fn(&Trade) -> f64| quantile(&sorted(trades.iter().map(|&t| f(t)).collect()), 500);
+    let returns = daily_returns(&r.booked, days);
+    vec![
+        ("win_pct", float(wins.len()) / float(grid.len()) * 100.0),
+        ("mean_win_pct", mean_win),
+        ("mean_loss_pct", mean_loss),
+        ("win_loss", mean_win / -mean_loss),
+        ("profit_factor", gained / -lost),
+        ("sharpe", sharpe(&returns)),
+        ("worst_pct", pct(worst)),
+        ("mfe_pct_median", of(&|t| t.mfe * 100.0)),
+        ("mae_pct_median", of(&|t| t.mae * 100.0)),
+        (
+            "days_plus",
+            float(returns.iter().filter(|&&x| x > 0.0).count()),
+        ),
+        (
+            "days_minus",
+            float(returns.iter().filter(|&&x| x < 0.0).count()),
+        ),
+        ("loss_run", float(loss_run(trades, Price::Model))),
+        (
+            "hold_s_median",
+            of(&|t| float_ms(t.t_out - t.t_in) / 1000.0),
+        ),
+    ]
+}
+
+/// Milliseconds as a float.
+fn float_ms(ms: i64) -> f64 {
+    f64::from(u32::try_from(ms).unwrap_or(u32::MAX))
 }
 
 /// The two readings of the 5 % rule.
@@ -755,55 +844,165 @@ impl Lists<'_, '_> {
                             .filter(|h| sd == 0 || h.fill.trade.sd == sd)
                             .filter(|h| fills == "all" || fill_of(prints, h.item) == FillBy::Filled)
                             .collect();
+                        // (grid, trades, fixed $, account, metrics)
                         let mut grids = Vec::new();
                         for &phase in &phases {
-                            let grid: Vec<(i64, i64, f64)> = trades
+                            let of: Vec<&Trade> = trades
                                 .iter()
-                                .filter(|h| h.fill.trade.phase == phase)
-                                .map(|h| {
-                                    let t = &h.fill.trade;
-                                    (t.t_in, t.t_out, t.usd(Price::Model))
-                                })
+                                .map(|h| &h.fill.trade)
+                                .filter(|t| t.phase == phase)
+                                .collect();
+                            let grid: Vec<(i64, i64, f64)> = of
+                                .iter()
+                                .map(|t| (t.t_in, t.t_out, t.usd(Price::Model)))
                                 .collect();
                             let fixed: f64 = grid.iter().map(|x| x.2).sum();
-                            grids.push((phase, grid.len(), fixed, reinvest(&grid, &self.months)));
+                            let r = reinvest(&grid, &self.months);
+                            let days = (self.first_day, self.run_end);
+                            let more = metrics(&grid, &of, &r, days);
+                            grids.push((phase, grid.len(), fixed, r, more));
                         }
+                        let rows: Vec<(&str, Vec<(String, f64)>)> = grids
+                            .iter()
+                            .map(|g| (g.0, self.reinvest_values(float(g.1), g.2, &g.3, &g.4)))
+                            .collect();
                         let n = float(grids.len());
-                        let mean =
-                            |f: &dyn Fn(&Grid<'_>) -> f64| grids.iter().map(f).sum::<f64>() / n;
-                        let all = Reinvested {
-                            end: mean(&|g| g.3.end),
-                            at_month: (0..self.months.len())
-                                .map(|k| {
-                                    mean(&|g| g.3.at_month.get(k).copied().unwrap_or(f64::NAN))
-                                })
-                                .collect(),
-                            drawdown_pct: mean(&|g| g.3.drawdown_pct),
+                        let avg = |f: &dyn Fn(&Reinvested) -> f64| {
+                            grids.iter().map(|g| f(&g.3)).sum::<f64>() / n
                         };
-                        let mut rows: Vec<(&str, f64, f64, &Reinvested)> =
-                            grids.iter().map(|g| (g.0, float(g.1), g.2, &g.3)).collect();
-                        rows.push(("4 grids / 4", mean(&|g| float(g.1)), mean(&|g| g.2), &all));
-                        for (grid, count, fixed, r) in rows {
+                        let all = Reinvested {
+                            end: avg(&|r| r.end),
+                            at_month: (0..self.months.len())
+                                .map(|k| avg(&|r| r.at_month.get(k).copied().unwrap_or(f64::NAN)))
+                                .collect(),
+                            drawdown_pct: avg(&|r| r.drawdown_pct),
+                            booked: Vec::new(),
+                        };
+                        let count = grids.iter().map(|g| float(g.1)).sum::<f64>() / n;
+                        let fixed = grids.iter().map(|g| g.2).sum::<f64>() / n;
+                        let more: Vec<Value> = grids.first().map_or_else(Vec::new, |first| {
+                            (0..first.4.len())
+                                .filter_map(|k| {
+                                    let name = first.4.get(k)?.0;
+                                    let of = grids.iter().filter_map(|g| g.4.get(k));
+                                    Some((name, of.map(|v| v.1).sum::<f64>() / n))
+                                })
+                                .collect()
+                        });
+                        // the mean row's months are those of the mean deposits; the ends of the range are by column
+                        let mean_row = self.reinvest_values(count, fixed, &all, &more);
+                        let edge = |pick: fn(f64, f64) -> f64| -> Vec<(String, f64)> {
+                            mean_row
+                                .iter()
+                                .enumerate()
+                                .map(|(k, (name, _))| {
+                                    let of = rows.iter().filter_map(|row| row.1.get(k));
+                                    (name.clone(), of.map(|v| v.1).fold(f64::NAN, pick))
+                                })
+                                .collect()
+                        };
+                        let (low, high) = (edge(f64::min), edge(f64::max));
+                        let mut rows = rows;
+                        rows.push(("4 grids / 4", mean_row));
+                        rows.push(("lowest grid", low));
+                        rows.push(("highest grid", high));
+                        for (grid, values) in rows {
                             let mut l = cell_line(&s.name, list);
                             put(&mut l, "fills", fills);
                             put(&mut l, "side", side);
                             put(&mut l, "grid", grid);
-                            num(&mut l, "trades", count);
-                            num(&mut l, "fixed_usd", fixed);
-                            num(&mut l, "end_usd", r.end);
-                            let mut start = DEPOSIT_USD;
-                            for (&month, &at) in self.months.iter().zip(&r.at_month) {
-                                num(
-                                    &mut l,
-                                    format!("{}_pct", month_name(month)),
-                                    (at / start - 1.0) * 100.0,
-                                );
-                                start = at;
+                            for (name, v) in values {
+                                num(&mut l, name, v);
                             }
-                            num(&mut l, "drawdown_pct", r.drawdown_pct);
                             out.push(l);
                         }
                     }
+                }
+            }
+        }
+        out
+    }
+
+    /// The columns of one row of the reinvest table.
+    fn reinvest_values(
+        &self,
+        trades: f64,
+        fixed: f64,
+        r: &Reinvested,
+        more: &[Value],
+    ) -> Vec<(String, f64)> {
+        let mut l: Vec<(String, f64)> = vec![
+            ("trades".into(), trades),
+            ("fixed_usd".into(), fixed),
+            ("end_usd".into(), r.end),
+        ];
+        let mut start = DEPOSIT_USD;
+        for (&month, &at) in self.months.iter().zip(&r.at_month) {
+            l.push((
+                format!("{}_pct", month_name(month)),
+                (at / start - 1.0) * 100.0,
+            ));
+            start = at;
+        }
+        l.push(("drawdown_pct".into(), r.drawdown_pct));
+        l.extend(more.iter().map(|&(name, v)| (name.into(), v)));
+        l
+    }
+
+    /// The lots a list's own account takes and the joint account of old and added refuses (the other list held the money), and the
+    /// reverse way (taken together, refused alone): trades and fixed $, the four grids / 4.
+    fn displaced(&self, prints: &Prints) -> Vec<Line> {
+        let mut out = Vec::new();
+        if !self.booked {
+            return out;
+        }
+        let grids = self
+            .items
+            .iter()
+            .map(|i| i.fill.trade.phase.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        for s in self.spots() {
+            let joint = self.lots(s.id, "old and added", "bounce");
+            let joint = account(&joint, true, None);
+            for list in ["added", "old"] {
+                let own = self.lots(s.id, list, "bounce");
+                let own = account(&own, true, None);
+                for fills in ["all", "by the fill rule"] {
+                    let taken = |held: &[Held<'_, '_>]| -> Vec<(usize, f64)> {
+                        held.iter()
+                            .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                            .filter(|h| self.flags_of(h.item).on(list))
+                            .filter(|h| fills == "all" || fill_of(prints, h.item) == FillBy::Filled)
+                            .map(|h| {
+                                (
+                                    std::ptr::from_ref(h.item).addr(),
+                                    h.fill.trade.usd(Price::Model),
+                                )
+                            })
+                            .collect()
+                    };
+                    let (alone, together) = (taken(&own), taken(&joint));
+                    let mut l = cell_line(&s.name, list);
+                    put(&mut l, "fills", fills);
+                    for (name, from, not_in) in [
+                        ("refused_together", &alone, &together),
+                        ("taken_only_together", &together, &alone),
+                    ] {
+                        let keys: HashSet<_> = not_in.iter().map(|x| x.0).collect();
+                        let of: Vec<f64> = from
+                            .iter()
+                            .filter(|x| !keys.contains(&x.0))
+                            .map(|x| x.1)
+                            .collect();
+                        num(&mut l, name, float(of.len()) / float(grids));
+                        num(
+                            &mut l,
+                            format!("{name}_fixed_usd"),
+                            of.iter().sum::<f64>() / float(grids),
+                        );
+                    }
+                    out.push(l);
                 }
             }
         }
@@ -970,6 +1169,7 @@ impl Lists<'_, '_> {
             ("lists-months.tsv", months),
             ("lists-account.tsv", self.standing(&accounts)),
             ("lists-reinvest.tsv", self.reinvested(prints)),
+            ("lists-displaced.tsv", self.displaced(prints)),
         ];
         for (_, lines) in &mut out {
             percent(lines);

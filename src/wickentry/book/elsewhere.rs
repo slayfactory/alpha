@@ -1115,6 +1115,7 @@ pub fn run(args: &Args) -> Result<()> {
                 m
             }),
             run_end: last.hi - 1,
+            first_day: first.lo,
             market_day,
             months: keys
                 .iter()

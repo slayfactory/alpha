@@ -366,6 +366,31 @@ fn a_trade_is_sized_by_the_deposit_booked_at_its_fill() {
 }
 
 #[test]
+fn the_daily_returns_have_every_day_of_the_window() {
+    let day = |d: i64| d * DAY_MS;
+    // two exits on the second day, one past the last day, none on the first and third
+    let booked = [
+        (day(101), 50.0),
+        (day(101) + 1, -10.0),
+        (day(104) + 7, 27.0),
+    ];
+    let got = daily_returns(&booked, (100, 103));
+    let want = [0.0, 40.0 / 500.0, 0.0, 27.0 / 540.0];
+    assert_eq!(got.len(), want.len());
+    for (a, b) in got.iter().zip(want) {
+        assert!((a - b).abs() < 1e-12, "{got:?}");
+    }
+    // mean 0.0325, sample deviation of the four: sharpe over 365 days a year
+    let avg = 0.13 / 4.0;
+    let var = [0.0, 0.08, 0.0, 0.05]
+        .iter()
+        .map(|r| (r - avg) * (r - avg))
+        .sum::<f64>()
+        / 3.0;
+    assert!((sharpe(&got) - avg / var.sqrt() * 365.0_f64.sqrt()).abs() < 1e-9);
+}
+
+#[test]
 fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let dir = tempfile::tempdir().unwrap();
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);
