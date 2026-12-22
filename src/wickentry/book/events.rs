@@ -40,6 +40,9 @@ pub struct Args {
 /// Days up to which every pattern of signs is read.
 const EXACT_DAYS: usize = 20;
 
+/// A cut of the pairs: its name, whether this row has it, the lots it takes.
+type Cut<'a> = (&'a str, bool, &'a dyn Fn(&Key) -> bool);
+
 /// `(grid, job, coin, side, rung, fill print, window)`: one fill, the same in two cells.
 pub(super) type Key = (usize, String, String, i8, String, String, String);
 
@@ -568,7 +571,7 @@ pub fn run(args: &Args) -> Result<()> {
             let every = |_: &Key| true;
             let in_warm = |k: &Key| warm.as_ref().is_some_and(|w| w.contains(k));
             let in_dense = |k: &Key| thick.as_ref().is_some_and(|d| d.contains(k));
-            let cuts: [(&str, bool, &dyn Fn(&Key) -> bool); 3] = [
+            let cuts: [Cut<'_>; 3] = [
                 ("all", true, &every),
                 ("warm_all", warm.is_some(), &in_warm),
                 ("dense", thick.is_some(), &in_dense),
