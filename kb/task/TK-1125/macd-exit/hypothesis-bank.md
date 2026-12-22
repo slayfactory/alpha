@@ -106,7 +106,7 @@ With a stop from the average price, awake at once (`react7b.out`, the first orde
 
 The second order adds +7 … +66 % for twice the capital; one of four bands of the addition is above 0 (0.5 % lower, 5 % stop: +668 [45..1 491]). A lot earns the same (1.54–1.74 $ against 1.52–1.62): more money put in, not a better trade; the same 500 $ cut into two halves make 172–441 $ less than one order. December of 12/104/42 is about zero, the flow MACD spreads the money more evenly.
 
-### 2.5 Without clocks: the 300 ms can go (the critic's count, `/data/tk1125/critic-bank/q6`), the 5 s too on seen days (not reviewed)
+### 2.5 Without clocks: the 300 ms can go (the critic's count, `/data/tk1125/critic-bank/q6`), the 5 s too on seen days (critic round 3: PASS)
 
 **The order sent on a bounce instead of 300 ms after the blow**, following each new extreme (a deeper print needs a new bounce; 50 ms of flight; 12/104/42, 5 % stop awake at once; fills up to 5.3 s after the blow). My first count (`react6`) made one attempt a blow, lost 557 of 938 fills and wrongly closed the form.
 
@@ -122,7 +122,7 @@ The second order adds +7 … +66 % for twice the capital; one of four bands of t
 - **The order of 300 ms, taken away by a bounce** instead of after 5 s (`react7.out`): worse than the clock by −857 / −660 / −515 / −420 $ at 1 / 2 / 3 / 4 %, bands below 0: it removes the order just before the good fills.
 - **The 5 s:** nothing more is earned later than about 5 s after the blow; by the life of the order the money is flat from 3 to 20 s (+923 … +940), 3 s against 5 s is not resolved.
 
-**An event in place of the 5 s (`react9`, not reviewed): the order lives until the MACD wave that followed the last extreme has broken**, that is until the moment a position opened at the last extreme would have left. No clock is left in the entry: blow 4 % → bounce → the order at the extreme → the wave breaks, the order is taken away. 5 % stop awake at once, exit 12/104/42, one lot:
+**An event in place of the 5 s (`react9`; critic round 3: PASS, own replay equal): the order lives until the MACD wave that followed the last extreme has broken**, that is until the moment a position opened at the last extreme would have left. Two of our clocks stay: the 1-s ruler of the blow and «one event a minute». The rest is events: blow 4 % → bounce → the order at the extreme → the wave breaks, the order is taken away. 5 % stop awake at once, exit 12/104/42, one lot:
 
 | life of the order | bounce 1 % | bounce 2 % |
 |---|---|---|
@@ -132,7 +132,18 @@ The second order adds +7 … +66 % for twice the capital; one of four bands of t
 | 12/104/42 breaks | 619, +1 016 [391..1 807] (+697 +242 +77) | 419, +876 [460..1 339] (+398 +260 +219) |
 | flow MACD breaks | 595, +1 022 [318..1 949] (+768 +192 +62) | 394, +996 [498..1 637] (+570 +234 +193) |
 
-With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21 life, 1 % +2 972 [1 108..5 390] (+2 207 +545 +221), 2 % +1 816 [888..2 901] (+1 172 +141 +503); 2.8–3.4 $ a lot against 2.3–3.1 for one lot, so here the added lots are not worse than the first. 160 cells printed (2 exits × 5 lives × 4 bounces × 4 sizes), all of the 1–3 % ones above 0; seen days.
+Critic round 3 on these rows:
+
+| what was changed | bounce 1 % | bounce 2 % |
+|---|---|---|
+| widened over the 160 cells | [−175..+2 885] | **[+274..+1 947]** |
+| flight 100 / 200 / 300 / 500 ms | +1 319 / +1 257 / +1 122 / +1 229 | +1 101 / +884 / +861 / +703 |
+| **exit 6/52/21 instead of 12/104/42** | **+1 015 [256..1 957]** | **+742 [340..1 207]** |
+| against the 5.3-s clock | +182 [46..348] | +32 [−173..239] |
+
+The 2 % form is the even one by side and by month, and the only one whose widened band stays above 0. The slow exit is not needed: life and exit can both be 6/52/21. The slow exit's extra (+340 / +368 $) comes from trades in minus with 1 % (+266) and from trades in plus with 2 % (+239 [34..464]).
+
+With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21 life, 1 % +2 972 [1 108..5 390] (+2 207 +545 +221), 2 % +1 816 [888..2 901] (+1 172 +141 +503); 2.8–3.4 $ a lot against 2.3–3.1 for one lot, so here the added lots are not worse than the first; the widened band of the 1 % row is [−458..+6 402]: not a finding. 160 cells printed (2 exits × 5 lives × 4 bounces × 4 sizes), all of the 1–3 % ones above 0; seen days.
 
 ### 2.6 The sleeping stop in the ladder books
 
@@ -222,24 +233,36 @@ Marks of the full book around all blows (365 948 moments, 2 347 coin-hours, no b
 | a one-sided blow (≥ 90 % of the $ on its side) left at +350 ms | 4034 −658 → −185, 4005 −546 → −87 | one bin of eight (80–85 % and 85–90 % give −77 and +168): not a rule yet |
 | ladders of the registered run (24 cells) | none removes the blow deeper than 12 %; it loses in every cell | the first rung at 3.5 % trims it |
 
-### 7.1 A limit only after a bounce (`react9`, `react9_ov`; not reviewed): the first thing that takes the avalanche out of the entry
+### 7.1 A limit only after a bounce (`react9r`, critic round 3: FIX, applied): cuts the loss of avalanches to a third, the ordinary ladder of 3–5 lots pays the same amount
 
-The naive ladder fills six limits within one second because all of them stand there beforehand. Here the first limit is the stored one; a further lot is placed at the running extreme only after the price came back Z % from it (50 ms of flight), a deeper print needs a new bounce. Both columns are replayed by the same exit (from the last fill) and the same stop, 5 % from the average awake at once; a later stored position that would overlap is dropped.
+The naive ladder fills six limits within one second because all of them stand there beforehand. Here the first limit is the stored one; a further lot is placed at the running extreme only after the price came back Z % from it (50 ms of flight), a deeper print needs a new bounce. Same exit (from the last fill), same stop, 5 % from the average awake at once; a later stored position that would overlap is dropped. **My first table was wrong**: fills of one millisecond lost the order of the ladder (`react9.py:87`, `:105`), so the «first lot» was a deeper and better one in 1 252 of 8 308 positions; the whole lead of +474 $ was that. Repaired:
 
-| book, exit | rungs | $ a phase | Oct / Nov / Dec | lots | positions at −50 $ and worse | worst | against the static ladder |
+| book, exit | rungs | $ a phase | Oct / Nov / Dec | lots | −50 $ and worse | worst | against the static ladder |
 |---|---|---|---|---|---|---|---|
 | 4034, 6/52/21 | static, all | +2 023 [−193..4 139] | +410 +303 +1 311 | 4 881 | 57 | −370 | |
-| | static, at most 3 | +1 512 | +331 +85 +1 096 | 4 230 | 48 | −219 | −511 [−1 447..621] |
-| | **bounce 0.5 %, up to 5** | **+2 497 [1 385..3 740]** | +941 +305 +1 251 | 3 574 | 35 | −188 | +474 [−1 406..2 626] |
-| | bounce 1 %, up to 5 | +2 036 [1 169..2 993] | +805 +311 +920 | 2 726 | 22 | −188 | +12 [−1 905..2 202] |
-| | bounce 2 %, up to 5 | +1 377 [673..2 133] | +522 +174 +680 | 2 243 | 12 | −133 | −646 |
+| | static, at most 5 | +2 158 [303..4 035] | +643 +224 +1 291 | 4 781 | 58 | −279 | +134 [−326..813] |
+| | static, at most 3 | +1 341 [25..2 754] | +244 +41 +1 057 | 4 230 | 48 | −219 | −682 [−1 636..464] |
+| | **bounce 0.5 %, up to 5** | **+2 065 [1 020..3 252]** | +785 +176 +1 104 | 3 574 | 35 | −188 | +41 [−1 826..2 207] |
+| | bounce 1 %, up to 5 | +1 604 [792..2 493] | +649 +182 +773 | 2 726 | 22 | −188 | −419 [−2 328..1 767] |
 | 4350, 12/104/42 | static, all | +4 158 [2 302..6 127] | +1 741 +1 013 +1 404 | 3 927 | 50 | −370 | |
-| | bounce 0.5 %, up to 5 | +2 725 [972..4 466] | +1 060 +704 +961 | 3 176 | 40 | −213 | −1 432 [−2 874..33] |
-| | bounce 1 %, up to 5 | +2 173 [993..3 313] | +787 +596 +791 | 2 370 | 25 | −213 | −1 984 [−3 404..−627] |
+| | bounce 0.5 %, up to 5 | +2 406 [645..4 146] | +950 +603 +853 | 3 176 | 40 | −213 | −1 751 [−3 204..−264] |
+| | bounce 1 %, up to 5 | +1 847 [648..2 972] | +675 +490 +683 | 2 369 | 25 | −213 | −2 310 [−3 745..−932] |
 
-- **The owner's own bad trades** (`react9_case.out`): AKE long 28.11 09:45:59, 10 lots, −427 $ → static with the stop −348, bounce lots −47 (the first lot alone), first lot by a bounce too −0 … +11. POWER short 12.12 13:55:14, 10 lots, −349 $ → −202, −27, +5. The 80 worst stored positions of 4034: −3 675 $ a phase → −2 909 / −916 (1 %) / −240 (first lot by a bounce too); the 80 best: +1 378 → +1 265 / +627 / +207. The rule cuts both tails, the bad one more.
-- With the fast exit the money is the same or a little more on 27–44 % fewer lots, and all three months stay above 0. With the slow exit it costs a third to a half of the money: the deep lots of a fast fall pay there. So it is a rule against avalanches, not more profit.
-- Fewer lots at one exit also means a smaller walk through the book (§ 5: −0.08 … −0.14 % for 3–10 lots against −0.02 … −0.04 % for 1–2). The real-book count is running (`obq9`).
+By the number of stored lots (4034, the critic's count, no overlap filter):
+
+| stored lots | static | bounce 0.5 % |
+|---|---|---|
+| 1 (670 positions) | +1 958 | +2 653 |
+| 2 (649) | +2 885 | +2 329 |
+| 3–5 (688) | +513 | **−1 844** |
+| **6 and more (70)** | **−3 348** | **−1 060**, bad positions 25 → 6 |
+
+- On avalanches the rule does more than fewer lots (+1 104 [503..1 839] against rungs removed at random to the same total). Over the whole book it is only fewer lots (+857 [−399..2 173]). The class «6 and more» is known only afterwards: §7.2 looks for a sign at the moment.
+- About 880 of the 1 060 $ left are the first lot itself.
+- **The order at a running extreme is a race:** +1 725 / +1 406 $ at 100 / 200 ms of flight.
+- Sides at 0.5 %: L +1 376, −444 against static; S +702, +515 against static; neither difference is clear of 0.
+- **The owner's own bad trades** (`react9r_case.out`): AKE long 28.11 09:45:59, 10 lots, −427 $ → static with the stop −348, bounce lots −47 (the first lot alone), first lot by a bounce too −0 … +11. POWER short 12.12 13:55:14, 10 lots, −349 $ → −202, −27, +5. The 80 worst stored positions of 4034: −3 675 $ a phase → −2 909 / −919 (1 %, up to 3) / −240 (first lot by a bounce too); the 80 best: +1 378 → +1 265 / +621 / +207.
+- The real-book count is being fetched (`obq9`, `obq10`).
 
 ## 8. Exit by the MACD
 
@@ -249,7 +272,7 @@ The naive ladder fills six limits within one second because all of them stand th
 | resting target / resting exit at the signal | see E | candidate |
 | the MACD on own-side prints or the middle of the two sides | +389 / +395 | small |
 
-### 8.1 The exit by state (6/52/21 breaks: minus leaves, plus is led on) on the entry without a ladder (`react8`, 624 trades of A1, model exits, not reviewed)
+### 8.1 The exit by state (6/52/21 breaks: minus leaves, plus is led on) on the entry without a ladder (`react8`, 624 trades of A1, model exits; critic round 3: FIX, applied)
 
 | exit | one order, stop 5 % at once | МПП / МПУ | second order 0.5 % lower, stop 5 % |
 |---|---|---|---|
@@ -262,9 +285,19 @@ The naive ladder fills six limits within one second because all of them stand th
 | state: plus → 12/104/42 | +586 [−89..1 322] (+251 +305 +30) | | +1 178 [41..2 510] |
 | hold 10 s / 20 s (control) | +817 / +797 | | +1 330 / +1 284 |
 
-The ladder's gain from the state exit (`state-exit-reading.md`) does **not** carry over: here it gives less than the same second signal used for every trade, at every stop (3 %, 5 %, none) and in both sizes. The flow MACD for all adds +461 $ [−2..978] to 6/52/21 with the same worst move against the position (−1.75 %, worst 5 % −4.88 against −4.85 %), so it is not bought by sitting through a loss. 60 cells were printed (10 exits × 2 sizes × 3 stops), all on seen days.
+Change to 6/52/21, one order, stop 5 % (the critic's split):
 
-### 8.2 The flow MACD as the exit of every ladder position (`flowall`, `flowall2`; not reviewed)
+| exit | all | trades in plus at the 6/52/21 break | in minus |
+|---|---|---|---|
+| state: plus → flow | +73 [−206..349] | +33 | +39 |
+| **state: plus → three weaker bars** | **+169 [32..305]** (+65 +64 +40), L +59 S +110 | +243 [118..368] | −74 (8 trades) |
+| state: plus → 12/104/42 | +8 [−280..259] | +57 | −48 |
+| flow for all | +461 [−5..968] | −206 [−607..125] | +667 [194..1 308]: +250 waits longer, +417 leaves earlier |
+| three weaker bars for all | +403 [194..631] | +308 [145..492] | +95 |
+
+**The state exit carries over with «three weaker bars»**, not with the flow: above 0 in all 8 cells of blow 4 / 5 %, stop 3 / 5 %, one or two orders, clear of 0 in 6. With the flow it is above 0 in all 8 too, clear in 3, not visible in the main cell; with 12/104/42 it does not carry over. My line «not bought by sitting through a loss» did not follow from equal means: the flow leaves some losers earlier and holds 160 others longer (worst move −2.38 → −2.69 %), and on trades in plus, the only side В-363 leaves, it loses. 60 cells were printed (10 exits × 2 sizes × 3 stops), all on seen days.
+
+### 8.2 The flow MACD as the exit of every ladder position (`flowall`, `flowall2`; critic round 3: FIX of the reading, applied)
 
 The site books' own entries, one exit for all positions, stop 5 % from the average awake at once, overlapping later positions dropped, model prices.
 
@@ -286,10 +319,20 @@ All eight flow sets give +3 284 … +4 907 on 4030. Where the difference to 6/52
 | 16/64/14 on the flow | +1 962 [1 056..2 903] | +433 [−194..1 048] | +1 529 [873..2 260] | +1 048 [613..1 497] (+375 +281 +392) | +1 051 |
 | 16/64/21 on the flow | +2 012 [1 027..3 071] | +569 [−59..1 212] | +1 443 [705..2 290] | +852 [424..1 282] (+332 +345 +175) | +1 050 |
 
-- **Three quarters of the gain is made by waiting in a losing position** (+1 443 of +2 012). The owner forbids sitting through a loss as a way to hack the system (В-363), so the whole +2 000 $ is not to be offered as a better exit. In those positions the mean worst move is −1.68 % against −1.55 % with the flow, −1.90 % with 12/104/42 on price: the flow signal waits with less pain, but it waits.
-- What the signal itself adds: +852 … +1 048 $ over plain holds of the same lengths, in every month, with a smaller worst move than those holds (−0.96 against −1.01 %). About half of the +2 000 $ is only «a longer hold».
-- The form that respects В-363 stays the state exit (`state-exit-reading.md`: minus leaves at 6/52/21, only plus is led on by the flow).
-- Eight flow sets, three price sets and seven holds on four books and two stops: 144 cells, seen days. No real-book count yet.
+Flow 16/64/21 against 6/52/21 on 4030, by what the flow does to the position (the critic's split):
+
+| | positions | $ |
+|---|---|---|
+| in plus, led on longer | 1 016 | **+988 [418..1 609]** |
+| **in minus, waits longer** | 448 | **+1 049 [335..1 859]**; 28 % turn to plus, worst move −1.37 → −1.64 % |
+| in minus, leaves earlier | 67 | +395 [238..573] |
+| in plus, leaves earlier | 101 | −419 [−550..−301] |
+
+- **Half of the gain (+1 049 of +2 012) is waiting in a losing position**, forbidden by В-363. What is left is +988 $, the plus side led on: that is the state exit already run in the engine (+980, `state-exit-reading.md`).
+- The mix of holds was a soft control: with the lengths matched inside plus / minus and the lots class the +852 becomes +448 [55..860], with the own hold of 6/52/21 matched too +180 [−329..661].
+- **In dollars the flow is not told apart from «6/52/21, six seconds later»:** +16 [−690..729]; against four seconds later +408 [−154..1 062]. Its gain is a smaller worst move, −0.99 against −1.15 %.
+- Plus side alone, against four seconds later: L −25 [−293..261], S +372 [129..652]: the flow says something on shorts, on longs it is a wait.
+- Eight flow sets, three price sets and seven holds on four books and two stops: 144 cells, seen days. The real-book count is being fetched (`obq10`).
 
 ## 9. Marks known one second before (thresholds from the other two months)
 

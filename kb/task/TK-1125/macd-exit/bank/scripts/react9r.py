@@ -1,4 +1,4 @@
-# TK-1125 batch 27: limits that wait for a BOUNCE. The order goes to the running extreme only after the price came back Z % from it (50 ms of flight), a deeper extreme needs a new bounce; a further lot (up to N) needs a further bounce. (A) entry on a blow of 4 % within 1 s, life of the order = 5.3 s or an event: the MACD wave that followed the last extreme has broken; (B) the ladder books: the stored first fill, then static rungs cut at N lots (control) or bounce lots; or the first lot by a bounce too. Exit: MACD from the last fill, stop 5 % from the average price awake at once
+# TK-1125 batch 27 (rung order repaired, critic round 3: fills of one ms go shallowest first): limits that wait for a BOUNCE. The order goes to the running extreme only after the price came back Z % from it (50 ms of flight), a deeper extreme needs a new bounce; a further lot (up to N) needs a further bounce. (A) entry on a blow of 4 % within 1 s, life of the order = 5.3 s or an event: the MACD wave that followed the last extreme has broken; (B) the ladder books: the stored first fill, then static rungs cut at N lots (control) or bounce lots; or the first lot by a bounce too. Exit: MACD from the last fill, stop 5 % from the average price awake at once
 import sys; sys.path.insert(0,"/data/tk1125/top-loss")
 import os; os.environ["NUMBA_CACHE_DIR"]="/data/tk1125/top-loss/nb"
 import storm as S,numpy as np,pandas as pd,datetime as dt
@@ -84,7 +84,7 @@ def one(a):
                                 if u: A.append((c,job,sd,t0,ex,ln,Z,N,*u))
     if G is not None:
         for (ce,ph,pos,sd),g in G.groupby(["cell","phase","pos","sd"]):
-            g=g.sort_values("t_in_ms"); ti,pi=g.t_in_ms.values.astype(np.int64),g.p_in.values.astype(float); t0=int(ti[0]); E,X=bars(t,p,cs,t0,MO[ph],sd); k0=np.searchsorted(t,t0); e=np.searchsorted(t,E[-1]); T,V=t[k0:e],sd*p[k0:e]
+            g=g.assign(o=-sd*g.p_in).sort_values(["t_in_ms","o"]); ti,pi=g.t_in_ms.values.astype(np.int64),g.p_in.values.astype(float); t0=int(ti[0]); E,X=bars(t,p,cs,t0,MO[ph],sd); k0=np.searchsorted(t,t0); e=np.searchsorted(t,E[-1]); T,V=t[k0:e],sd*p[k0:e]
             if len(T)<2: continue
             own="p6" if ce==4034 else "p12"
             for ex in (own,"flow"):

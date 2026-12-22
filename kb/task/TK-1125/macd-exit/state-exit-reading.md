@@ -89,4 +89,6 @@ Every exit of part B walked through the vendor's book (`bank/scripts/obqs_read.p
 - The real book takes 1 000–1 200 $ a phase from every exit alike (B1 2 245 → 1 051, B2L 3 287 → 2 290), so the difference between the exits stays: the later exit does not cost more to walk.
 - The level does not pass: only B2L has its interval above 0 with real exits (+119), and it is one of six cells.
 - Longs: B1 +1 125, B2 +1 540 [35..2 903], B2z +1 504 [−8..2 872]. Shorts: B1 −74, B2 +520 [−871..1 798], B2z +341. Without the state exit the shorts of this book earn nothing at real prices.
+- Without the best 3 coins: B2 − B1 +432 [−55..889], **B3 − B1 +406 [83..745]**, B2L +625 [175..1 050]: B3 (three weaker bars) is the sturdier one, positive in all three months (critic round 3: PASS, own walk equal on 42 514 exits).
+- Exits by a stop use the book at the very millisecond of the stop, when it lags the tape most.
 - Not in it: the delay of the robot's order, and the entry's queue.
