@@ -90,6 +90,7 @@ fn replay(
     t_gone: i64,
     sd: f64,
     tick: f64,
+    flight_ms: i64,
 ) -> (usize, Option<i64>, Option<i64>) {
     let i = t.partition_point(|&x| x < t_blow);
     let Some(mut ext) = p.get(j).copied() else {
@@ -101,7 +102,7 @@ fn replay(
         if k > i && tk > t_gone {
             break;
         }
-        let live = bounce.is_some_and(|b| k > i && tk >= b + FLIGHT_MS);
+        let live = bounce.is_some_and(|b| k > i && tk >= b + flight_ms);
         let through = sd * (ext - pk) > 0.5 * tick;
         if live {
             if through {
@@ -224,6 +225,7 @@ struct Row {
     sd: i8,
     t_blow: i64,
     t_bounce: i64,
+    t_order: i64,
     t_gone: i64,
     filled: bool,
     price: f64,
@@ -245,7 +247,7 @@ impl Row {
     }
 }
 
-fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
+fn read_rows(path: &std::path::Path, cells: &[u32]) -> Result<Vec<Row>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
@@ -257,6 +259,7 @@ fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
             "sd",
             "t_blow_ms",
             "t_bounce_ms",
+            "t_order_ms",
             "t_gone_ms",
             "gone",
             "price",
@@ -266,7 +269,7 @@ fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_gone, gone, px, max1s] =
+        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_order, t_gone, gone, px, max1s] =
             tsv::fields(&line, &at)?;
         let cell: u32 = tsv::parse(cell)?;
         if !cells.contains(&cell) || coin == DROPPED_COIN {
@@ -280,6 +283,7 @@ fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
             sd: tsv::parse(sd)?,
             t_blow: tsv::parse(t_blow)?,
             t_bounce: tsv::parse(t_bounce)?,
+            t_order: tsv::parse(t_order)?,
             t_gone: tsv::parse(t_gone)?,
             filled: gone == "filled",
             price: tsv::parse(px)?,
@@ -341,7 +345,7 @@ fn read_coin(root: &std::path::Path, coin: &str, rows: &[&Row]) -> Vec<Seen> {
                 };
                 let p = prices(&slice.pe8);
                 let sd = f64::from(o.sd);
-                let (back, bounce, gap) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick);
+                let (back, bounce, gap) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick, FLIGHT_MS);
                 seen.no_tape = !slice.ok;
                 seen.back = back;
                 seen.back_after = gap;
@@ -665,7 +669,7 @@ pub fn run(args: &LateArgs) -> Result<()> {
         .collect();
     let mut rows = Vec::new();
     for file in par_map(&files, args.threads, |p| {
-        read_rows(p, [args.main, args.five])
+        read_rows(p, &[args.main, args.five])
     }) {
         rows.extend(file?);
     }

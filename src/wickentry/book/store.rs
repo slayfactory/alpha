@@ -472,9 +472,26 @@ struct Entry {
     crc: u32,
 }
 
+/// Where the bytes of a store file are.
+enum Bytes {
+    Map(memmap2::Mmap),
+    Memory(Vec<u8>),
+}
+
+impl std::ops::Deref for Bytes {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Bytes::Map(m) => m,
+            Bytes::Memory(v) => v,
+        }
+    }
+}
+
 /// An opened store file.
 pub struct Stored {
-    map: memmap2::Mmap,
+    map: Bytes,
     tick: u64,
     lot: u64,
     price_unit: f64,
@@ -485,6 +502,21 @@ pub struct Stored {
     index: Vec<Entry>,
     pub snapshot: bool,
     pub vendor_bytes: u64,
+}
+
+/// One price of one side asked at one moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LevelAsk {
+    pub t: i64,
+    pub price: f64,
+    /// among the bids (where a buy rests)
+    pub bid: bool,
+}
+
+/// The whole number of ticks of a price that is on the grid.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn whole_tick(ticks: f64) -> u64 {
+    ticks.round().max(0.0) as u64
 }
 
 /// One side of the book at a segment: the checkpoint and the levels changed since (0 lots = removed).
@@ -542,13 +574,22 @@ struct Cursor {
 
 impl Stored {
     pub fn open(path: &Path) -> Result<Self> {
-        Self::parse(path).with_context(|| format!("store file {}", path.display()))
+        Self::map(path).with_context(|| format!("store file {}", path.display()))
     }
 
-    fn parse(path: &Path) -> Result<Self> {
+    fn map(path: &Path) -> Result<Self> {
         let file = std::fs::File::open(path)?;
         // SAFETY: a store file is written under another name and renamed, it is never changed in place
         let map = unsafe { memmap2::Mmap::map(&file)? };
+        Self::parse(Bytes::Map(map))
+    }
+
+    /// The bytes of a store file that never went to the disk (`book walk --discard`).
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self> {
+        Self::parse(Bytes::Memory(bytes))
+    }
+
+    fn parse(map: Bytes) -> Result<Self> {
         let all: &[u8] = &map;
         let mut b = all;
         ensure!(&take::<4>(&mut b)? == MAGIC, "not a store file");
@@ -735,6 +776,42 @@ impl Stored {
             b,
             a,
         })
+    }
+
+    /// The $ resting at exactly the asked price, one answer an ask: `None` before the first snapshot. The asks ascending by time.
+    pub fn level_usd(&self, asks: &[LevelAsk]) -> Result<Vec<Option<f64>>> {
+        let mut zip = zstd::bulk::Decompressor::new()?;
+        let mut cur: Option<Cursor> = None;
+        let mut out = Vec::with_capacity(asks.len());
+        for a in asks {
+            let Some(segment) = self.index.partition_point(|e| e.from <= a.t).checked_sub(1) else {
+                out.push(None);
+                continue;
+            };
+            let mut c = match cur.take() {
+                Some(c) if c.segment == segment && c.t <= a.t => c,
+                _ => self.load(segment, &mut zip)?,
+            };
+            Self::advance(&mut c, a.t)?;
+            out.push(self.snapshot.then(|| self.at_price(&c, a)));
+            cur = Some(c);
+        }
+        Ok(out)
+    }
+
+    fn at_price(&self, c: &Cursor, a: &LevelAsk) -> f64 {
+        let ticks = a.price * self.price_unit / float(self.tick);
+        // a price off the grid of the hour is no level of it
+        if (ticks - ticks.round()).abs() > 1e-6 {
+            return 0.0;
+        }
+        let tick = whole_tick(ticks);
+        let side = if a.bid { &c.bids } else { &c.asks };
+        let lots = side.over.get(&tick).copied().or_else(|| {
+            let i = side.base.binary_search_by_key(&tick, |l| l.0).ok()?;
+            side.base.get(i).map(|l| l.1)
+        });
+        lots.map_or(0.0, |n| a.price * float(n * self.lot) / self.qty_unit)
     }
 
     /// One answer a moment; `queries` ascending.
