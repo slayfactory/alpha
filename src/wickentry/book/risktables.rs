@@ -37,6 +37,9 @@ const TOUCHES: [(&str, &str); 7] = [
     ("t_p3_ms", "p3"),
 ];
 
+#[path = "followtables.rs"]
+pub mod follow;
+
 pub struct Args {
     pub runs: Vec<PathBuf>,
     pub real: Vec<PathBuf>,

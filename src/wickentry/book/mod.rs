@@ -220,6 +220,13 @@ pub enum BookCmd {
         /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
         #[arg(long = "run", num_args = 1.., required = true)]
         runs: Vec<PathBuf>,
+        /// the tables of the entry with the blow instead, from `fills.tsv` and `blow-orders.tsv` of `--run` (`followtables.rs`); takes
+        /// `--cells`, `--names` (`cell <tab> name`), `--real`, `--out`, `--draws`, `--seed`, `--threads`
+        #[arg(long, requires = "names", requires = "cells")]
+        fills_only: bool,
+        /// the engine's cells files (`canon` holds the stop `ihs`)
+        #[arg(long, num_args = 1.., requires = "fills_only")]
+        cells: Vec<PathBuf>,
         /// `--out` tables of `book walk` over the same fills: every table at the real price too; a (cell, grid) of a later table is taken
         /// from it alone
         #[arg(long, num_args = 1..)]
@@ -338,6 +345,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         }),
         BookCmd::Risk {
             runs,
+            fills_only,
+            cells,
             real,
             names,
             out,
@@ -346,16 +355,28 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
-        } => risktables::run(&risktables::Args {
-            runs,
-            real,
-            names,
-            out,
-            pairs: pair,
-            need,
-            draws,
-            seed,
-            threads,
-        }),
+        } => match names {
+            Some(names) if fills_only => risktables::follow::run(&risktables::follow::Args {
+                runs,
+                cells,
+                names,
+                real,
+                out,
+                draws,
+                seed,
+                threads,
+            }),
+            names => risktables::run(&risktables::Args {
+                runs,
+                real,
+                names,
+                out,
+                pairs: pair,
+                need,
+                draws,
+                seed,
+                threads,
+            }),
+        },
     }
 }
