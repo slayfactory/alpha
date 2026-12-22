@@ -403,3 +403,25 @@ fn a_turn_after_a_smaller_blow_is_taken_only_from_2_5_to_4_percent() {
     ];
     assert!(small_turn(&t, &big, 1_500, -1.0).is_none());
 }
+
+#[test]
+fn the_bounce_is_never_a_print_before_the_blow_print() {
+    let (mut x, sig) = tape(1);
+    // the extreme stands before the blow, a print back from it shares the millisecond of the blow and comes first
+    let k = x.t.iter().position(|&t| t == T - 500).expect("the print");
+    x.p[k] = BASE + 80_000;
+    let ib = x.t.iter().position(|&t| t == T).expect("the blow print");
+    x.t.insert(ib, T);
+    x.p.insert(ib, BASE + 30_000);
+    x.v.insert(ib, 1.0);
+    x.maker.insert(ib, true);
+    x.p[ib + 1] = BASE + 55_000;
+    let sig = Signal {
+        t_send: T,
+        ext: BASE + 80_000,
+        ..sig
+    };
+    let m = marks(x.view(), sig).expect("marks");
+    // nothing after the blow print of that millisecond bounces: the order left at no bounce print
+    assert!(m.no_bounce);
+}

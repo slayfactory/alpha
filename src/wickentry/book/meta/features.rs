@@ -60,7 +60,8 @@ pub fn marks(w: View, s: Signal) -> Option<Marks> {
         .or_else(|| at_blow.clone().next())?;
     let ke = (jr + 1..w.p.len()).find(|&k| w.p.get(k) == Some(&s.ext))?;
     let ext = f64_from_i64(s.ext);
-    let bounce = (ke + 1..w.t.len())
+    // the engine sends only at a print after the blow print, which may stand later in the same millisecond
+    let bounce = (ke.max(ib) + 1..w.t.len())
         .skip_while(|&k| w.t.get(k).is_some_and(|&t| t < s.t_send))
         .take_while(|&k| w.t.get(k) == Some(&s.t_send))
         .find(|&k| sd * (price(w.p, k) / ext - 1.0) >= BOUNCE);
