@@ -12,12 +12,28 @@ Chart: the wheel zooms time from the whole tape down to a 1 ms window (prints of
 
 Definitions (the `<script id="pure">` block): a trade = a position of the index's `episodes`; Sharpe = mean / sample sd of the daily net over all calendar days (UTC, as the period) × √365, a day without trades = 0; drawdown = realised, by close order, from zero; the largest / worst one is shown with the % of the same trade; МПП / МПУ of a position = sum of its lots' `mfe` / `mae` (after fees; the lots' extremes may be at different moments), % of the lots' $.
 
-Data: the one layer `data/runs/wk-macd-p/trades/` (rule P, 6 / 52 / 21, 0.25-s bars, stop 0.1 % after 10 s, taker exits +100 ms and 2 ticks, `fc=100`, phase 0, no LYNUSDT) and the tick files `data/book/`; the page computes no trade result, only sums, the excursions' sums and the first colour change after the entry. Layer: `R=/data/tk1125/retune-site-macd-p-ov LAYERS=mp bash tools/p42/tk1125/wick_trades_macd.sh export` (its dump was made with `OVERLAYS=`, empty); its cell row and `ref/book.tsv` (a separate pass of the same binary, `cmp/`) are in that directory.
+## Three books
 
-Deploy: copy `index.html` and the two `.woff2` files to srv `/data/pages/ml/`. The old site is `/old.html`; backup `index.html.pre-macd-site`.
+A switch in the header, for both sheets, kept in `localStorage` `macd-book`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».
+
+| button | directory | engine cell | what |
+|---|---|---|---|
+| «Текущая» (default) | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
+| «Новый импульс» | `wk-macd-n` | 4220 | the same exit for all, re-entry only on a new impulse |
+| «Плюс ведём» | `wk-macd-s` | 4224 | as 4220, but at the 6 / 52 / 21 break a position in plus is led on until the first weaker bar of the order-flow MACD 16 / 64 / 21 (any colour), or leaves earlier at the first bar close at or below zero; in minus it leaves at the break |
+
+On the chart the grey dashed lines are the first 6 / 52 / 21 colour change after the entry and the real exit. The third book also draws «слом 6 / 52 / 21» (orange): the engine's own time of the break (`data/runs/wk-macd-s/breaks.json`); the colour change is not the break, it comes before it. A led position also has a second orange line at what closed it: «слом потока 16 / 64 / 21», «возврат в ноль» or «стоп». The gear counts a price MACD only, so 16 / 64 / 21 there is not that flow MACD.
+
+Rebuild the two new books (cells and gate reference: srv `/data/tk1125/state-exit/`; own root `/data/tk1125/retune-site-books`; one engine pass at 4 threads, tick files already on the page are not written again): `bash tools/p42/tk1125/macd_site/books.sh dump` (engine + gate: every lot equal to the stored pass), `export` (trade files, `volumes.json`, missing tick files), `check` (indexes against the stored cells).
+
+## Data
+
+The served book «Текущая»: the layer `data/runs/wk-macd-p/trades/` (rule P, 6 / 52 / 21, 0.25-s bars, stop 0.1 % after 10 s, taker exits +100 ms and 2 ticks, `fc=100`, phase 0, no LYNUSDT) and the tick files `data/book/`; the page computes no trade result, only sums, the excursions' sums and the first colour change after the entry. Layer: `R=/data/tk1125/retune-site-macd-p-ov LAYERS=mp bash tools/p42/tk1125/wick_trades_macd.sh export` (its dump was made with `OVERLAYS=`, empty); its cell row and `ref/book.tsv` (a separate pass of the same binary, `cmp/`) are in that directory.
+
+Deploy: copy `index.html` and the two `.woff2` files to srv `/data/pages/ml/`. The old site is `/old.html`; backups `index.html.pre-macd-site`, `index.html.pre-books` (before the three books).
 
 MACD gear (owner 22.12.2026: «игрушку - крутилку … чтобы я мог менять агрегацию макди как захочу и все периоды … в шестеренке у графика макди справа»): bar length and the three periods, a slider and a box each, kept in `localStorage` `macd-set`. At 0.25 s 6 / 52 / 21 the stored engine numbers are drawn; any other setting is counted in the page from the prints of the tick file (`macd` in the `pure` block, the engine's rules; the tape starts 5 minutes before the entry). Drawing only: the trade's exit and result stay those of the book. Check: at the book's setting the page's count equals the stored one on 60 715 bars of 121 trades.
 
-Volume filter (owner 22.12.2026: «еще на сайт надо приделать фильтрацию монет по объёму суточному и часовому»): in the header, for both sheets; from / to in M$ for the 24 h and the 1 h that end at the last full minute before the first fill (so the blow itself is out), kept in `localStorage` `macd-vol`. The numbers are `data/runs/wk-macd-p/volumes.json` (`{ep: [24 h $, 1 h $]}`), built on srv by `python volumes.py <trades/index.json> <out>` in 16 s; rebuild it with every new index. No file = no filter on the page.
+Volume filter (owner 22.12.2026: «еще на сайт надо приделать фильтрацию монет по объёму суточному и часовому»): in the header, for both sheets; from / to in M$ for the 24 h and the 1 h that end at the last full minute before the first fill (so the blow itself is out), kept in `localStorage` `macd-vol`. The numbers are `data/runs/<book>/volumes.json` (`{ep: [24 h $, 1 h $]}`), built on srv by `PYTHONPATH=<code>/tk1125 python macd_site/volumes.py <trades/index.json> <out> [processes]`; rebuild it with every new index. No file = no filter on the page. The open trade's volume is shown in the row of the chart buttons.
 
 Look: accepted by the owner on 22.12.2026 («мне очень сильно нравится что ты сделал на сайте! выглядит круто»). Keep it; new books go in the same style.
