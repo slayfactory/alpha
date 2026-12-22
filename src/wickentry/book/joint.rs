@@ -122,9 +122,12 @@ fn lots_at<'a>(read: &Read<'a>, label: &str, from: f64, below: f64) -> Vec<&'a L
         .collect()
 }
 
+/// (grid, coin, side) -> (entry time, $) of its trades
+type Chains<'a> = BTreeMap<(&'a str, &'a str, i8), Vec<(i64, f64)>>;
+
 /// The worst sum of one coin and side inside `CHAIN_MS` of one grid, $.
 fn worst_chain(t: &[&Trade]) -> f64 {
-    let mut by: BTreeMap<(&str, &str, i8), Vec<(i64, f64)>> = BTreeMap::new();
+    let mut by: Chains = BTreeMap::new();
     for x in t {
         by.entry((&x.phase, &x.coin, x.sd))
             .or_default()
