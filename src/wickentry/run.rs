@@ -16,6 +16,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
+use super::keep::Keep;
 use super::macd::{
     ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
 };
@@ -114,6 +115,8 @@ pub struct Extras {
     pub fp: FilterParams,
     /// TK-1125 the entry on a blow (keys `be` ...; `blow.rs`); `BlowCfg::OFF` = the ladder alone. Read by `retune run` only
     pub blow: BlowCfg,
+    /// TK-1125 the ladder's limit keeps its distance (keys `kd`, percent, and `kw`, ms; `keep.rs`); `Keep::OFF` = the limit always rests
+    pub keep: Keep,
     pub taux: f64,
     pub topn: i64,
     pub rg: f64,
@@ -153,6 +156,7 @@ pub struct Extras {
 impl Extras {
     pub const LIVE: Extras = Extras {
         blow: BlowCfg::OFF,
+        keep: Keep::OFF,
         fp: FilterParams::LIVE,
         taux: 0.0,
         topn: MAIN_SELECTOR.n,
@@ -494,6 +498,20 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
                 })?
             }
+            "kd" => ex.keep.dist = pct(k, v.parse()?)?,
+            "kw" => {
+                ex.keep.edge = v == "e";
+                if !ex.keep.edge {
+                    ex.keep.late_ms = ms(k, v.parse()?, 1)?;
+                }
+            }
+            "kl" => {
+                ex.keep.level_late = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras kl: 0 or 1 (the new level of a second stands only `kw` ms after the edge)"),
+                }
+            }
             "be" => ex.blow.x = pct(k, v.parse()?)?,
             "bo" => ex.blow.off = pct(k, v.parse()?)?,
             "b2" => ex.blow.second = pct(k, v.parse()?)?,
@@ -522,9 +540,12 @@ fn parse_extras(s: &str) -> Result<Extras> {
             }
             _ if ex.macd.rr.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
+    }
+    if ex.keep.level_late && (!ex.keep.on() || ex.keep.edge) {
+        bail!("extras kl: it needs kd > 0 and a delay kw in ms");
     }
     if ex.fp.kg > 1.0 {
         bail!("extras kg: a gain in (0, 1]");
@@ -1625,6 +1646,7 @@ pub fn run_phase_ext(
         let t_g = Instant::now();
         prof.feat += (t_g - t_c).as_secs_f64();
         let mut segs: Vec<Seg> = Vec::new();
+        led.keep = cex.keep;
         let rej = if trace {
             gen_traced(&sc, tw.i0, tw.i1, &prm, led, &mut fills, &mut segs)
         } else {

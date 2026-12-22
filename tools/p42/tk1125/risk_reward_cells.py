@@ -21,6 +21,7 @@ CAP = {"blow": 4.0, "site": 2.0}  # the widest target, % (owner: «но таки
 LED_STOPS = (0.5, 0.7, 1.0, 1.5)
 LADDERS = ("", "1:0", "0.7:-0.3,1:0,1.5:0.7,2.5:1.5")
 DEFAULT_RW = "0.5:-0.5,1:0,2:1,3:2"
+KD_TWINS = ("s2-s1-w0-n0-p0", "b2-s1", "t-s1-k2-q1")
 # the block «base», rows of the blow-entry cells by id: the protocol's «117» is E14, cell 17 (the 6/52/21 MACD alone, no stop)
 BASE_ROWS = ((17, "E14"), (102, "E2-ns"), (104, "E3-ns"), (111, "E8-ns"), (112, "E9-ns"), (116, "E13-ns"), (0, "E1"))
 
@@ -73,6 +74,11 @@ def cells():
                         keys += ";rp=%g" % rp if rp else ""
                         steps = "rw=%s rn3=%d rp=%g" % (w or DEFAULT_RW, n3, rp)
                         out.append(cell(entry, "s%d-s%g-w%d-n%d-p%g" % (mt, s, wi, n3, rp), keys, "s", "%g%%" % s, macd=macd, steps=steps))
+    # the distance rule beside three rows of the site entry (critic, distance reading): the twins with kd=1;kw=e
+    site = {c["name"]: c for c in out if c["entry"] == "site"}
+    for name in KD_TWINS:
+        c = site[name]
+        out.append(dict(c, name=name + "-kd", keys=c["keys"] + ";kd=1;kw=e", steps=("" if c["steps"] == "-" else c["steps"] + " ") + "kd=1 kw=e"))
     return out
 
 
@@ -146,6 +152,8 @@ def gate_rows(head, t, blow, site, listed):
             if name in names:
                 add(e, "p-" + name, names[name])
                 add(e, "q-" + name, names[name].replace("rq=1", "rq=2"))
+    for name in KD_TWINS:
+        add("site", "p-" + name + "-kd", next(c["keys"] for c in listed if c["entry"] == "site" and c["name"] == name + "-kd"))
     e14 = blow["17"]
     gate.append(row_of(head, e14, n[0], "base", "base-E14"))
     gate.append(row_of(head, e14, n[0] + 1, "base", "base-E14-nofc", without(e14, "fc")))
