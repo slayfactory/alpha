@@ -19,11 +19,11 @@ Critic of the protocol (keys changed by its items 2 and FIX 1-4): `docs/research
 
 ## The rules as coded
 
-- **State**: all open lots of the coin and side filled before the end of the break bar, mean of their results if all left at that close, maker entry fee, taker exit fee and 2 ticks. Equal $ a lot, so it is the result against the size-weighted average entry. Above zero = plus.
+- **State**: all open lots of the coin and side filled before the end of the break bar, mean of their results if all left at that close, each weighted by the dollars really filled (the share `fc` granted; an entry with nothing filled is refused and is no lot), maker entry fee, taker exit fee and 2 ticks: the result against the size-weighted average entry. Above zero = plus.
 - The break is read at each lot's own P break. Lots armed by one cross break on one bar and read one average. **Deviation from «all leave»**: a lot not yet armed when a sibling breaks keeps its own P and reads the state at its own break; the gate «leave at once = P lot for lot» needs this.
 - **A lot filled after the handover** (`mx_hs_joined` = 1): joins the handed position; at its fill bar's close the state is read on the new average, at or below zero all leave; above zero it leaves with the second exit. Older lots are not otherwise restarted; the stop's grace window restarts at every fill (`sp`), as today.
 - A fill before an open lot's decision: the engine walks that lot again (`engine.rs`), so a decision uses only lots filled before its bar's end.
-- Stop and end of tape stay. `hs` refuses `fc` / `fs`.
+- Stop and end of tape stay. `hs` works with `fc` under `mx=1` (no maker exit, so the cap sizes the entries only); it refuses `fc` under `mx=2` and refuses `fs`.
 - The aggressor side is in the tape (`slice_usd_bm`: $ and buyer-was-maker per print) but is loaded only for `fc` / `fs` cells; a flow cell now loads it too. Cost: two more columns decoded, see timing.
 
 ## Per-lot output (`macd-shape.tsv`, only in a pass with an `hs` cell)
@@ -41,4 +41,4 @@ Critic of the protocol (keys changed by its items 2 and FIX 1-4): `docs/research
 
 ## Tests
 
-`src/wickentry/macd_state_tests.rs`: count off by one, flow sign flipped, flow without the side, memo keeps price and flow apart, state and strict against a reference, `hh=0` = P bit for bit, engine handover checked from the fills, key round trip and refusals.
+`src/wickentry/macd_state_tests.rs`: count off by one, flow sign flipped, flow without the side, memo keeps price and flow apart, state and strict against a reference, `hh=0` = P bit for bit, the average weighted by the filled $ (unit case and engine under the fill cap, where the equal weight reads some states the other way), engine handover checked from the fills, key round trip and refusals.
