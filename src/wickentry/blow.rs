@@ -651,7 +651,7 @@ fn delay_fill(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn bounce_fill(
+fn bounce_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,
@@ -789,7 +789,7 @@ fn whole_ms(t: &[i64], p: &[f64], k: usize, ext: f64, sd: f64, tick: f64, bounce
 /// by the first print strictly beyond it. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
 /// rejection.
 #[allow(clippy::too_many_arguments)]
-fn flight_fill(
+pub(crate) fn flight_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,

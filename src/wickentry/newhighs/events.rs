@@ -43,6 +43,8 @@ pub fn e0_cfg(x: f64, lat: i64) -> BlowCfg {
         x,
         win_ms: WIN_MS,
         bounce: 0.02,
+        // post-only and not taken back in flight; a rejected one is sent again (PS-1494 3, the cell 401 of the line)
+        bx: 2,
         flight_ms: lat,
         wave: Some(BlowCfg::WAVE),
         alone: true,

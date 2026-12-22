@@ -2,7 +2,7 @@
 //! apart and never closed by the clock (PS-1494 7).
 //!
 //! * E0: today's order, filled as `events` wrote it (the engine's rule); against the blow.
-//! * E2: the first new extreme is let go; from it the engine's own bounce order (`blow::bounce_fill`: a 2 % bounce, post-only at the extreme, the wave's life), at most three orders a blow, one position at a time;
+//! * E2: the first new extreme is let go; from it the engine's own bounce order (`blow::flight_fill`, `bx=2`: a 2 % bounce, post-only at the extreme, not taken back in flight, the wave's life), at most three orders a blow, one position at a time;
 //!   R = a quarter of the leg from the bounce's low to the order, or of the blow, whichever is larger.
 //! * E3: with the blow, a market order at the first print beyond the extreme (the new extreme).
 //!
@@ -13,7 +13,7 @@ use super::event::Tape;
 use super::events::{e0_cfg, parallel, BARS, LATS, MOVE};
 use super::path;
 use super::tsv::{self, Row};
-use crate::wickentry::blow::{bounce_fill, BlowCtx, BlowOrder, Gone, BLOW_RUNG};
+use crate::wickentry::blow::{flight_fill, BlowCtx, BlowOrder, Drops, Gone, BLOW_RUNG};
 use crate::wickentry::engine::{wave_end_on, WaveTape};
 use crate::wickentry::fillcap::{ms_has_match, FillView};
 use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
@@ -216,7 +216,7 @@ pub fn e3(tape: &Tape, b: &Blow, lat: i64) -> Option<(Lot, Trade)> {
     Some((lot, walk(tape, m + 1, lot, lat)))
 }
 
-/// The engine's bounce order from the print `j` on (`blow::bounce_fill`, the running extreme starting at that print), against the blow of direction `d`.
+/// The engine's bounce order from the print `j` on (`blow::flight_fill`, the running extreme starting at that print), against the blow of direction `d`.
 pub fn bounce_order(tape: &Tape, d: i64, tick: f64, lat: i64, j: usize) -> Option<BlowOrder> {
     let (&t, &p) = (tape.t.get(j)?, tape.pf.get(j)?);
     let cfg = e0_cfg(MOVE, lat);
@@ -261,8 +261,12 @@ pub fn bounce_order(tape: &Tape, d: i64, tick: f64, lat: i64, j: usize) -> Optio
         max1s: f64::NAN,
         i_fill: usize::MAX,
         parent: usize::MAX,
+        taker: false,
+        rejected: 0,
+        old_ext: false,
+        drops: Drops::default(),
     };
-    Some(bounce_fill(
+    Some(flight_fill(
         &tape.t, &tape.pf, tick, j, j, &cfg, &ctx, order,
     ))
 }
