@@ -577,8 +577,8 @@ fn parse_extras(s: &str) -> Result<Extras> {
     if ex.fp.nw <= SMIN || ex.fp.nw > 7200 {
         bail!("extras nw: more than the warm-up {SMIN} s, at most 7200 s");
     }
-    if ex.topn < 1 {
-        bail!("extras topn: at least 1");
+    if ex.topn < 0 {
+        bail!("extras topn: the top coins of the hour rank, 0 = the rank is not read");
     }
     if ex.nlo > 0.0 && ex.nhi > 0.0 && ex.nlo >= ex.nhi {
         bail!("extras nlo / nhi: the lower bound must be below the upper");
