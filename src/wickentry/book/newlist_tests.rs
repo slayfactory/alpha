@@ -104,7 +104,8 @@ fn one_print(root: &Path, sym: &str, t: i64, px: i64) {
         (64, size(&raw).to_vec()),
         (68, size(&a).to_vec()),
         (76, 3_u32.to_le_bytes().to_vec()),
-        (80, 1_000_u64.to_le_bytes().to_vec()),
+        // the quantity step: with the 3 decimals at byte 76, a thousand coins
+        (80, 1_000_000_u64.to_le_bytes().to_vec()),
         (88, 1_u32.to_le_bytes().to_vec()),
         (92, size(&q).to_vec()),
     ] {
