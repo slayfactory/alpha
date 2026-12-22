@@ -16,4 +16,6 @@ Data: the one layer `data/runs/wk-macd-p/trades/` (rule P, 6 / 52 / 21, 0.25-s b
 
 Deploy: copy `index.html` and the two `.woff2` files to srv `/data/pages/ml/`. The old site is `/old.html`; backup `index.html.pre-macd-site`.
 
+MACD gear (owner 22.12.2026: «игрушку - крутилку … чтобы я мог менять агрегацию макди как захочу и все периоды … в шестеренке у графика макди справа»): bar length and the three periods, a slider and a box each, kept in `localStorage` `macd-set`. At 0.25 s 6 / 52 / 21 the stored engine numbers are drawn; any other setting is counted in the page from the prints of the tick file (`macd` in the `pure` block, the engine's rules; the tape starts 5 minutes before the entry). Drawing only: the trade's exit and result stay those of the book. Check: at the book's setting the page's count equals the stored one on 60 715 bars of 121 trades.
+
 Look: accepted by the owner on 22.12.2026 («мне очень сильно нравится что ты сделал на сайте! выглядит круто»). Keep it; new books go in the same style.

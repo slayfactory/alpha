@@ -47,6 +47,12 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #plot{flex:1;position:relative;min-height:240px;touch-action:none;border-top:1px solid var(--line)}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-align:center;padding:20px}
+#gear{position:absolute;right:12px;width:22px;height:22px;display:grid;place-items:center}#gear svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}#gear[aria-expanded=true]{color:var(--ink)}
+#set{position:absolute;right:86px;width:300px;max-width:calc(100% - 94px);background:var(--bg);border:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:auto 1fr 44px;gap:4px 12px;align-items:center;color:var(--dim);touch-action:auto}
+#set input{width:100%;padding:0}#set input[type=text]{text-align:right;color:var(--ink);border-bottom:1px solid var(--line)}
+#set input[type=range]{appearance:none;height:20px;cursor:pointer}#set input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--dim)}#set input[type=range]::-moz-range-track{height:1px;background:var(--dim)}
+#set input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:15px;margin-top:-7px;background:var(--ink)}#set input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:5px;height:15px;background:var(--ink)}
+#set p{grid-column:1/3;margin:0}#set button{grid-column:3;align-self:start;text-align:right}
 #foot{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 12px;align-items:center;border-top:1px solid var(--line)}
 .seg{display:flex;gap:14px}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
 #note{flex:1 1 200px}
@@ -87,7 +93,9 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
         <button id="t-lim"><span class="sw" style="background:var(--buy)"></span><span class="sw" style="background:var(--sell)"></span>Лимитки</button>
         <span class="dim" title="Колесо: время. Колесо над шкалой цены или Shift + колесо: цена. Перетаскивание: сдвиг. Двойной клик: вся сделка; по шкале цены: цена по видимой ленте.">управление</span>
       </div>
-      <div id="plot"><canvas id="cv"></canvas><div id="msg">Загружаю сделки</div></div>
+      <div id="plot"><canvas id="cv"></canvas><div id="msg">Загружаю сделки</div>
+        <button id="gear" aria-label="Настройки MACD" title="Настройки MACD" aria-expanded="false" aria-controls="set" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.2v2.2M8 12.6v2.2M1.2 8h2.2M12.6 8h2.2M3.2 3.2l1.6 1.6M11.2 11.2l1.6 1.6M3.2 12.8l1.6-1.6M11.2 4.8l1.6-1.6"/><circle cx="8" cy="8" r="4.6"/></svg></button>
+        <div id="set" role="group" aria-label="Настройки MACD" hidden></div></div>
       <div id="foot">
         <div class="seg" id="grade" role="group" aria-label="Оценка"><button data-g="1">Верно</button><button data-g="2">Спорно</button><button data-g="3">Косяк</button></div>
         <input id="note" placeholder="Заметка" aria-label="Заметка" maxlength="400">
@@ -107,6 +115,12 @@ const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.le
 const byClose=list=>[...list].sort((a,b)=>a.close_ms-b.close_ms||a.open_ms-b.open_ms);
 /* accumulated net and realised drawdown by close time, both from zero */
 function curve(list){let c=0,pk=0;return byClose(list).map(e=>{c+=e.pnl;pk=Math.max(pk,c);return{t:e.close_ms,sum:c,dd:pk-c,e}})}
+/* MACD histogram of the prints on bars of `w` ms (grid shifted by half a bar, as the book), the engine's rules: a bar without a print repeats the close, the first bar seeds the EMAs, the bar of the last print is not closed. [bar start - base, value] */
+function macd(t,p,n,base,w,f,s,g){
+  const out=[];if(!n)return out;const o=w/2,ix=x=>Math.floor((base+x-o)/w),a=2/(f+1),b=2/(s+1),c=2/(g+1);
+  let k=ix(t[0]),e1=0,e2=0,e3=0,on=false,cl=p[0];
+  for(let i=1;i<n;i++){const j=ix(t[i]);for(;k<j;k++){if(on){e1+=a*(cl-e1);e2+=b*(cl-e2);const m=e1-e2;e3+=c*(m-e3);out.push([k*w+o-base,m-e3])}else{on=true;e1=e2=cl;out.push([k*w+o-base,0])}}cl=p[i]}
+  return out}
 /* net of every calendar day in [d0, d0 + n days); a day without trades is 0 */
 function daily(list,d0,n){const v=new Array(n).fill(0);for(const e of list){const i=Math.min(n-1,Math.max(0,Math.floor((e.close_ms-d0)/DAY)));v[i]+=e.pnl}return v}
 /* mean / sample sd of the daily net * sqrt(365) */
@@ -142,7 +156,7 @@ const na=(v,f)=>v==null?'—':f(v);
 const dur=ms=>ms<6e4?num(ms/1e3,1)+' с':ms<36e5?Math.round(ms/6e4)+' мин':num(ms/36e5,1)+' ч';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let idx, eps=[], view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
+let idx, eps=[], view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=store.get('macd-set',null), sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
 const RH=22;
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,u.endsWith('index.json')?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
@@ -234,17 +248,23 @@ async function load(e){
     for(const l of j.limits||[])lim.set([l.t_from_ms,l.t_to_ms,l.price,l.side,l.rung,l.filled_t_ms].join('|'),l)}
   const H=[...h].sort((a,b)=>a[0]-b[0]),K=[...kal].sort((a,b)=>a[0]-b[0]);
   const x=spread(t.subarray(0,n));
-  tr={e,base,n,x,p,u,s,step:step<Infinity?step:e.avg_in*1e-5,H:H.map(q=>[q[0]-base,q[1]]),Ht:H.map(q=>q[0]-base),bar,kt:K.map(q=>q[0]-base),kp:K.map(q=>q[1])};
+  tr={e,base,n,x,p,u,s,step:step<Infinity?step:e.avg_in*1e-5,t,H0:H.map(q=>[q[0]-base,q[1]]),bar0:bar,kt:K.map(q=>q[0]-base),kp:K.map(q=>q[1])};
   /* our fills sit on the print of their ms that reached the price */
   const at=(ms,price,buy)=>{const r=ms-base;let i=lb(x,r,n);for(;i<n&&x[i]<r+1;i++)if(buy==null?Math.abs(p[i]-price)<=price*1e-9:buy?p[i]<=price*(1+1e-9):p[i]>=price*(1-1e-9))return x[i];return r};
   tr.ins=e.lots.map(l=>({x:at(l.entry_ms,l.entry_px,!!e.lg),p:l.entry_px}));
   tr.outs=[...new Map(e.lots.map(l=>[l.exit_ms+'|'+l.exit_px,{x:at(l.exit_ms,l.exit_px),p:l.exit_px}])).values()];
   tr.lim=[...lim.values()].map(l=>({a:l.t_from_ms-base,b:l.t_to_ms-base,p:l.price,buy:l.side==='buy',rung:l.rung,f:l.filled_t_ms==null?null:at(l.filled_t_ms,l.price,l.side==='buy')})).sort((a,b)=>(a.f!=null)-(b.f!=null));
-  const d=e.lg?1:-1;tr.mid=null;for(let i=1;i<H.length;i++)if(H[i][0]+bar>e.open_ms&&H[i][0]<=e.close_ms&&d*H[i][1]>0&&d*H[i-1][1]<=0){tr.mid=H[i][0]+bar-base;break}
+  series();
   $('#msg').textContent=n?'':'Для этой сделки нет ленты тиков';
   whole();
   const i=view.indexOf(e);for(const q of[view[i+1],view[i-1]])if(q)for(const l of q.lots.slice(0,3)){js(bookUrl(l)).catch(()=>{});js(lotUrl(l)).catch(()=>{})}
 }
+/* the histogram under the chart: the book's own numbers at its setting, else counted here from the prints */
+const DEFSET=[250,6,52,21],own=()=>!set||set.every((v,i)=>v===DEFSET[i]);
+function series(){const[w,f,s,g]=set||DEFSET,e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
+  tr.H=k?tr.H0:macd(tr.t,tr.p,tr.n,tr.base,w,f,s,g);tr.bar=k?tr.bar0:w;tr.Ht=tr.H.map(q=>q[0]);tr.mid=null;
+  const a=e.open_ms-tr.base,b=e.close_ms-tr.base;for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
+const setText=(q=set||DEFSET)=>`${num(q[0]/1e3,3).replace(/,?0+$/,'')} с  ${q[1]} / ${q[2]} / ${q[3]}`;
 const rel=ms=>ms-tr.base;
 function frame(a,b){if(!tr)return;box=[a,b];ys=null;redraw()}
 function whole(){const e=tr.e,d=e.close_ms-e.open_ms;frame(rel(e.open_ms)-Math.max(5e3,d*.6),rel(e.close_ms)+Math.max(12e3,d*.8))}
@@ -327,7 +347,7 @@ function draw(){
   g.restore();
   if(hov&&hov[0]<R){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
   g.restore();
-  if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+hM/2)}
+  $('#gear').hidden=!hM;if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+18);g.fillText(setText(),6,hP+16);$('#gear').style.top=hP+7+'px';$('#set').style.bottom=H-hP+6+'px'}
   if(hov&&hov[0]<R){
     if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,79,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
     const t=a+hov[0]/kx;let k=lb(x,t,n)-1;if(k+1<n&&X(x[k+1])-hov[0]<4)k++;
@@ -402,6 +422,23 @@ $('#v-all').onclick=()=>tr&&whole();
 $('#v-in').onclick=()=>tr&&near(tr.e.lots.map(l=>l.entry_ms));
 $('#v-out').onclick=()=>tr&&near(tr.e.lots.map(l=>l.exit_ms));
 for(const[id,k]of[['#t-kal','kal'],['#t-lim','lim']]){const b=$(id);b.setAttribute('aria-pressed',show[k]);b.onclick=()=>{show[k]=!show[k];b.setAttribute('aria-pressed',show[k]);store.set('macd-show',show);redraw()}}
+/* MACD setting: a slider and a box per number, kept in this browser */
+{const BARS=[50,100,150,200,250,300,400,500,750,1e3,1500,2e3,3e3,5e3,1e4,15e3,3e4,6e4],box_=$('#set'),I=[];
+  const range=(n,lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>lo+i),ROW=[['Бар, с',BARS],['Быстрая',range(0,1,60)],['Медленная',range(0,2,300)],['Сигнал',range(0,1,100)]];
+  const sh=(v,i)=>i?String(v):String(v/1e3).replace('.',','),nearest=(L,v)=>L.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(L[b]-v)?i:b,0);
+  const note=el('p'),back=el('button','','Сброс');
+  const paint=skip=>{const q=set||DEFSET;ROW.forEach(([,L],i)=>{I[i][0].value=nearest(L,q[i]);if(I[i][1]!==skip)I[i][1].value=sh(q[i],i)});
+    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();note.textContent=own()?'Так закрыта сделка':warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)};
+  const put=(i,v,skip)=>{set=[...(set||DEFSET)];set[i]=v;store.set('macd-set',set);if(tr){series();redraw()}paint(skip)};
+  ROW.forEach(([name,L],i)=>{const a=el('input'),b=el('input');a.type='range';a.min=0;a.max=L.length-1;b.type='text';b.inputMode='decimal';a.setAttribute('aria-label',name);b.setAttribute('aria-label',name+', число');
+    a.oninput=()=>put(i,L[+a.value]);
+    b.oninput=()=>{const v=parseFloat(b.value.replace(',','.')),x=i?Math.round(v):Math.round(v*1e3);if(x>=(i?1:10)&&x<=(i?5e3:3e5))put(i,x,b)};b.onblur=()=>paint();
+    I.push([a,b]);box_.append(el('span','',name),a,b)});
+  box_.append(note,back);back.onclick=()=>{set=null;store.set('macd-set',null);if(tr){series();redraw()}paint()};
+  const open=v=>{box_.hidden=!v;$('#gear').setAttribute('aria-expanded',v)};paint();
+  $('#gear').onclick=()=>open(box_.hidden);
+  box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
+  for(const k of['pointerdown','pointermove','wheel','dblclick'])for(const n of[box_,$('#gear')])n.addEventListener(k,e=>e.stopPropagation())}
 const E=$('#eq');
 E.onpointermove=ev=>{eqh=ev.offsetX;drawEq()};
 E.onpointerleave=()=>{eqh=null;drawEq()};
