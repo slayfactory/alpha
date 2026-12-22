@@ -37,6 +37,8 @@ Critic of the protocol (keys changed by its items 2 and FIX 1-4): `docs/research
 
 Also found: a fill that restarts the stop's grace window inside its own bar did not join the held lot (its stop would have filled before the bar's end without this fill); fixed, with a tape.
 
+Second return (c0c974c2f), fixed: a fill that moved a lot's stop left the lot's old trigger time in the ledger of handed lots, so a third fill after that time read the order as sent. With `hs=1;hh=0` on three rungs the first lot left at 39.31 s, plain P at 41.61 s; now both at 41.61 s, with a tape (`a_stop_moved_by_a_fill_is_not_read_as_sent_by_the_next_one`). The 19 cells x 4 phases already run do not contain the case: 0 stops inside a later fill's window (verifier).
+
 ## Per-lot output (`macd-shape.tsv`, only in a pass with an `hs` cell)
 
 `mx_hs_t_ms` (bar end of the first read) · `mx_hs_net_bps` (the position there) · `mx_hs_hand_ms` (handover; empty = left at the read) · `mx_hs_minus_s` (bar closes in minus after it, s) · `mx_hs_new_low` (price beyond the position's worst after it) · `mx_hs_joined`. MFE / MAE stay in the existing dumps (of the lot).

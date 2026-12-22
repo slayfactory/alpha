@@ -1697,6 +1697,7 @@ fn gen_core(
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
                     h.t_out = t2;
+                    h.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
                     h.hs = sh.hs;
                 }
                 if x2.how == HOW_STOP {
