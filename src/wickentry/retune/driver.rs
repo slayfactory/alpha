@@ -24,8 +24,8 @@ use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_sets, EntryMemo, Fill, Ledger,
-    LotPart, Params, ScanClass, Seg, WalkMemo, HOW_NET,
+    crossed_entry_fee, gen_blow, gen_counted_memo, gen_counted_traced_memo, net_sets, EntryMemo,
+    Fill, Ledger, LotPart, Params, ScanClass, Seg, WalkMemo, HOW_NET,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{ceil_f, centre_tau, filter_from_y_fp, floor_f, FilterParams, STEP};
@@ -923,6 +923,9 @@ pub(super) fn run_cell_with(
                                // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
     if !cell.ex.macd.rr.on() {
         net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
+    }
+    if blow.on() && blow.bx == 1 {
+        crossed_entry_fee(out, led.blow_orders());
     }
     // a pass with event bars: every lot of every cell (the base and the controls beside) gets its time in a loss, after the exits are final
     if plan.cells.iter().any(|c| c.ex.macd.ev.on()) {
@@ -2043,6 +2046,8 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     Ok(())
 }
 
+/// The columns a plan with a `bx` cell adds to `blow-orders.tsv`: the order crossed as a taker, the sends rejected before it, it rests at an older extreme than the running one, the sends before it that came to nothing (their number, then `;c|r,sent,arrive,gone,price,extreme` of the last kept ones; `c` cancelled, `r` rejected).
+const DUMP_BLOW_FLIGHT: &str = "\ttaker\trejected\told_ext\tdropped";
 /// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
 /// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
 /// stands, % of the extreme (behind it = minus).
@@ -2157,6 +2162,9 @@ pub(super) fn write_dump_with(
     let mut atext = String::from(DUMP_BLOW_HEAD);
     if plan.cells.iter().any(|c| c.ex.blow.follows()) {
         atext.insert_str(atext.len() - 1, DUMP_BLOW_FOLLOW);
+    }
+    if plan.cells.iter().any(|c| c.ex.blow.bx > 0) {
+        atext.insert_str(atext.len() - 1, DUMP_BLOW_FLIGHT);
     }
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
@@ -2318,6 +2326,28 @@ fn touch_cols(plan: &Plan, touch: Option<[i64; 4]>) -> String {
     }
 }
 
+/// The four columns of `DUMP_BLOW_FLIGHT`: nothing in a plan without a `bx` cell (the base cells of such a plan write zeros).
+fn flight_cols(plan: &Plan, o: &BlowOrder) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.bx > 0) {
+        return String::new();
+    }
+    let mut dropped = o.drops.n.to_string();
+    for d in o.drops.kept() {
+        let how = if d.cancel { 'c' } else { 'r' };
+        let _ = write!(
+            dropped,
+            ";{how},{},{},{},{},{}",
+            d.sent, d.arrive, d.gone, d.price, d.ext
+        );
+    }
+    format!(
+        "\t{}\t{}\t{}\t{dropped}",
+        u8::from(o.taker),
+        o.rejected,
+        u8::from(o.old_ext)
+    )
+}
+
 /// The two columns of `DUMP_BLOW_FOLLOW` for an order of the plan's cell `ci`: nothing in a plan without a `bs=f` cell, empty fields for another cell of such a plan.
 fn follow_cols(plan: &Plan, ci: usize, o: &BlowOrder) -> String {
     if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
@@ -2366,7 +2396,7 @@ fn dump_cell(
         let (o, l) = (&b.o, &b.lad);
         let _ = writeln!(
             atext,
-            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}",
+            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}{}",
             args.blocks.get(b.job).map_or("?", |k| k.key.as_str()),
             name(b.coin),
             o.sd,
@@ -2385,7 +2415,8 @@ fn dump_cell(
             l.centre,
             l.price,
             l.out,
-            follow_cols(plan, cpi / nph, o)
+            follow_cols(plan, cpi / nph, o),
+            flight_cols(plan, o)
         );
     }
     g.fd.sort_by(|a, b| {

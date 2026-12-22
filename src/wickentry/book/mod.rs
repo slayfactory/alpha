@@ -173,6 +173,15 @@ pub enum BookCmd {
         /// a book whose last message is older than this is unknown (a frozen feed)
         #[arg(long, default_value_t = walk::MAX_AGE_MS)]
         max_age_ms: i64,
+        /// a taking exit cannot do better than the tape's last print: the book's levels beyond it are gone. On by default,
+        /// `--no-cap-tape` is the walk without it
+        #[arg(long)]
+        no_cap_tape: bool,
+        /// the price itself capped at the last print of our own side newer than the book (without one, the last print)
+        #[arg(long)]
+        cap_own: bool,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
         /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
         #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
         entry: taker::Entry,
@@ -324,6 +333,81 @@ pub enum BookCmd {
         /// where the days begin (default 2026-12-01 00:00 UTC)
         #[arg(long, default_value_t = 1_796_083_200_000)]
         origin_ms: i64,
+    },
+    /// what a late entry order costs the base line at the real book, no engine run (PS-1482 MAIN 1, `late.rs`)
+    Late {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `cells-read.tsv`: `cell <tab> name`
+        #[arg(long)]
+        names: PathBuf,
+        /// the `--out` table of `book walk` over the same fills
+        #[arg(long)]
+        walk: PathBuf,
+        /// a directory: line-late-res, gate, taken-back (.tsv) and summary.txt
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        main: u32,
+        /// the cell read at `--five-pct` % of blow and more
+        #[arg(long)]
+        five: u32,
+        #[arg(long, default_value_t = 5.0)]
+        five_pct: f64,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
+    /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
+    Flight {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the `--out` table of `book walk` over the same fills; none = the model price only
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        /// the runs that hold the base cells of other delays
+        #[arg(long = "base-run", num_args = 1..)]
+        base_runs: Vec<PathBuf>,
+        #[arg(long, num_args = 1..)]
+        base_walk: Vec<PathBuf>,
+        /// `cell <tab> name <tab> label <tab> base`
+        #[arg(long)]
+        names: PathBuf,
+        /// a directory: table.tsv and kinds.tsv
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 5.0)]
+        five_pct: f64,
+        /// the tables by the size of the blow at the send instead (`border*.tsv`)
+        #[arg(long)]
+        border: bool,
+        /// the joint row of PS-1489 instead (`both*.tsv`)
+        #[arg(long)]
+        joint: bool,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+        /// write here the kept lots of `--lots-cell` at the real price (`lots.tsv`) and the row of its first grid (`grid0.tsv`)
+        #[arg(long, requires = "lots_cell")]
+        lots: Option<PathBuf>,
+        #[arg(long, requires = "lots")]
+        lots_cell: Option<u32>,
     },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
@@ -505,6 +589,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             exit_add_ms,
             max_age_ms,
+            no_cap_tape,
+            cap_own,
+            tape,
             entry,
             risk,
             stop_pct,
@@ -553,6 +640,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stop_pct,
             stops,
             exit_deeper,
+            cap_tape: (!no_cap_tape).then_some(tape),
+            cap_own,
         }),
         BookCmd::Read {
             walk,
@@ -579,6 +668,72 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             wide_se,
             sup_t,
         }),
+        BookCmd::Late {
+            runs,
+            names,
+            walk,
+            out,
+            main,
+            five,
+            five_pct,
+            tape,
+            store,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::late::run(&risktables::follow::rings::late::LateArgs {
+            runs,
+            names,
+            walk,
+            out,
+            main,
+            five,
+            five_pct,
+            tape,
+            books: pipeline::Opts::new(store, threads, 16, WINDOW_MIN),
+            draws,
+            seed,
+            threads,
+        }),
+        BookCmd::Flight {
+            runs,
+            walk,
+            base_runs,
+            base_walk,
+            names,
+            out,
+            five_pct,
+            border,
+            joint,
+            tape,
+            store,
+            draws,
+            seed,
+            threads,
+            lots,
+            lots_cell,
+        } => risktables::follow::rings::late::flight::run(
+            &risktables::follow::rings::late::flight::FlightArgs {
+                runs,
+                walk,
+                base_runs,
+                base_walk,
+                names,
+                out,
+                five_pct,
+                border,
+                joint,
+                tape,
+                books: pipeline::Opts {
+                    stored_only: true,
+                    ..pipeline::Opts::new(store, threads, 16, WINDOW_MIN)
+                },
+                draws,
+                seed,
+                threads,
+                lots: lots_cell.zip(lots),
+            },
+        ),
         BookCmd::Touch(a) => touch::run(&a),
         BookCmd::TouchRead(a) => touch::read::run(&a),
         BookCmd::Rings {
