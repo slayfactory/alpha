@@ -57,7 +57,9 @@ use std::hash::BuildHasherDefault;
 use super::engine::FxHasher;
 use super::filter::tick_round;
 use super::riskexit::{RrCfg, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
-use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
+use super::walk::{
+    exit_side_ok, stop_hit, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK,
+};
 use crate::wickwalk::num::f64_from_i64;
 
 /// The bar of the series by default, ms (`mw`; every stored book).
@@ -130,7 +132,7 @@ pub enum ExitKind {
     Target,
 }
 
-/// The signal exit's settings (Extras keys): `mx` mode, `mk` kind, `mr` rule, `mf` / `ms` / `mg` periods, `mb` bars skipped, `mo` bucket offset ms, `mw` bar length ms, `mn` timer bars, `mp` target percent, `ml` exit delay ms, `mt` slippage ticks, `mi` intrabar.
+/// The signal exit's settings (Extras keys): `mx` mode, `mk` kind, `mr` rule, `mf` / `ms` / `mg` periods, `mb` bars skipped, `mo` bucket offset ms, `mw` bar length ms, `mn` timer bars, `mp` target percent, `ml` exit delay ms, `mt` slippage ticks, `mi` intrabar, `sl` the stop's own extra delay ms.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MacdCfg {
     pub mode: MacdMode,
@@ -149,6 +151,8 @@ pub struct MacdCfg {
     pub lat_ms: i64,
     /// `md`: the signal's order is sent this many ms after the decision, on top of `lat_ms`; the stop's order keeps `lat_ms` (H-465: «the same break, held longer»); 0 = every stored book
     pub sig_delay_ms: i64,
+    /// `sl`: the stop's order waits this many ms on top of `lat_ms` (0 with `ml` -1); the trigger does not move, and a signal that fills first still wins; 0 = every stored book
+    pub stop_lat_ms: i64,
     pub slip: u32,
     /// `pa`: a lot that enters when the last closed bar is already in its favourable colour is armed at once (rule P then fires on the first later bar lower than the bar before it, instead of waiting for the next cross)
     pub armed_at_entry: bool,
@@ -194,6 +198,7 @@ impl MacdCfg {
         tgt_pct: 1.0,
         lat_ms: -1,
         sig_delay_ms: 0,
+        stop_lat_ms: 0,
         slip: 0,
         intrabar: false,
         second: None,
@@ -1391,6 +1396,19 @@ pub fn macd_exit_ctx(
     memo: Option<&mut MacdMemo>,
     ctx: &ExitCtx,
 ) -> Option<(Exit, Shape)> {
+    macd_exit_from(pos, cfg, walked, memo, ctx, None)
+}
+
+/// `macd_exit_ctx` whose stop was already triggered at print `early`, before the exit order's arrival (`sr=a`): its order is on the way and the signal races its fill.
+#[must_use]
+pub fn macd_exit_from(
+    pos: &PosIn,
+    cfg: &MacdCfg,
+    walked: Option<Exit>,
+    memo: Option<&mut MacdMemo>,
+    ctx: &ExitCtx,
+    early: Option<usize>,
+) -> Option<(Exit, Shape)> {
     let PosIn {
         t,
         p,
@@ -1411,12 +1429,15 @@ pub fn macd_exit_ctx(
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
     // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
-    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick);
+    // the stop's order: `sl` ms later than `ml` alone
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick).delayed(cfg.stop_lat_ms);
     // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
     let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
-        (j0..=last)
-            .find(|&k| {
-                matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
+        early
+            .or_else(|| {
+                (j0..=last).find(|&k| {
+                    matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && stop_hit(sd, stop, pk))
+                })
             })
             .and_then(|k| taker_fill_at_bm(t, p, k, sd, &tf, bm).map(|(m, px)| (k, m, px)))
     } else {

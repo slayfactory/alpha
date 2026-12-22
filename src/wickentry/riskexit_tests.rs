@@ -632,3 +632,28 @@ fn a_half_and_the_rest_at_the_moved_stop_are_two_parts_of_the_lot() {
         close(parts[1].net, (88.0 - f.p_in) / f.p_in * 1e4 - MK - TK);
     }
 }
+
+/// `sl` under `rx=b`: the stop's order waits, and a break whose order fills inside the wait takes the lot.
+#[test]
+fn the_stop_delay_lets_a_break_that_fills_first_win() {
+    let s = armed(&[
+        (1950, 98.9),
+        (2060, 98.7),
+        (2110, 98.6),
+        (2200, 98.5),
+        (2600, 98.5),
+    ]);
+    let cfg = |sl| MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: sl,
+        ..macd(RrForm::Base, 0.0)
+    };
+    let (x, _) = s.exit(4, 1.0, cfg(0));
+    assert_eq!((s.when(&x), x.how), (2060, HOW_STOP));
+    let (x, _) = s.exit(4, 1.0, cfg(150));
+    assert_eq!((s.when(&x), x.how), (2110, HOW_RR_MIN));
+    // no break inside the wait: the stop, at the later print
+    let s = Tape::new(&[(1000, 100.0), (1100, 99.0), (1200, 98.9), (1350, 98.5)]);
+    let (x, _) = s.exit(0, 1.0, cfg(150));
+    assert_eq!((s.when(&x), x.how), (1350, HOW_STOP));
+}

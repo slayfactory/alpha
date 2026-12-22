@@ -6,7 +6,7 @@ use super::macd::{
     bar_end, bar_of, warm_start, ExitKind, MacdCfg, MacdMode, PosIn, Shape, HOW_LOW, HOW_MACD,
     HOW_TGT, HOW_TIMER, KIND_LOW, KIND_T, KIND_TGT, KIND_TIMER, RULE_G, RULE_P, RULE_R, RULE_T,
 };
-use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
+use super::walk::{exit_side_ok, stop_hit, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
 const HOW_END: u8 = 3;
@@ -460,12 +460,13 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
     // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
-    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick);
+    // the stop's order: `sl` ms later than `ml` alone
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick).delayed(cfg.stop_lat_ms);
     // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
     let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
         (j0..=last)
             .find(|&k| {
-                matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && sd * (stop - pk) >= 0.0)
+                matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && stop_hit(sd, stop, pk))
             })
             .and_then(|k| taker_fill_at_bm(t, p, k, sd, &tf, bm).map(|(m, px)| (k, m, px)))
     } else {

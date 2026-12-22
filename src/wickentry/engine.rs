@@ -14,15 +14,15 @@ use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS}
 use super::filter::tick_round;
 use super::keep::{Keep, KeepBuf};
 use super::macd::{
-    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg,
-    MacdMemo, MacdMode, PosIn, Shape, RULE_P,
+    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, BookAt, ExitCtx,
+    HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
 use super::retune::book::LOT_USD;
 use super::riskexit::{self, Carried, RrLot, BOOK_MS, HOW_RR_MOVED, HOW_RR_TGT};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
-    taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx,
-    StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
+    stop_hit, taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit,
+    SecIdx, StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
 };
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use std::cell::OnceCell;
@@ -674,7 +674,7 @@ fn walk_lot(
         };
     }
     // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
-    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
+    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick).delayed(prm.macd.stop_lat_ms);
     // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
     let bm = sc.fill.map(|f| f.bm);
     // `sr=a` with no window after the fill (`sg=0`): the print that filled the last lot may already be beyond the average's level, and the walks read only from the exit order's arrival
@@ -685,7 +685,7 @@ fn walk_lot(
                 .take_while(|&k| sc.t.get(k).is_some_and(|&v| k == ie || v < arrive))
                 .find(|&k| {
                     sc.t.get(k).is_some_and(|&v| v >= arm_t)
-                        && sc.p.get(k).is_some_and(|&v| sd * (stop - v) >= 0.0)
+                        && sc.p.get(k).is_some_and(|&v| stop_hit(sd, stop, v))
                 })
         })
         .flatten();
@@ -696,9 +696,42 @@ fn walk_lot(
             tf, bm, start,
         ),
     };
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop,
+        arm_t,
+        bm,
+    };
+    let at = book.map(|b| move |t: i64| b.led.book_at(t, b.sell, b.skip));
+    let ctx = ExitCtx {
+        flow: sc.flow,
+        book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
+        join: book.map_or(0, |b| b.join),
+        own: book.map_or(1.0, |b| b.own),
+    };
     // the order sent first wins: the trigger before the exit order is even in the book, unless a resting take was filled by then
     if let (Some(k), Some(x)) = (early, walked) {
         if k <= x.kx && !(x.how == 0 && x.kx == k) {
+            // `sl`: the stop's order waits, and a signal that fills before its fill wins
+            if prm.macd.stop_lat_ms > 0 && prm.macd.on() {
+                let only = MacdCfg {
+                    mode: MacdMode::Only,
+                    ..prm.macd
+                };
+                let m = memo.as_deref_mut().map(|m| &mut m.macd);
+                if let Some((x2, mut sh)) = macd_exit_from(&pos, &only, walked, m, &ctx, Some(k)) {
+                    if x2.how != HOW_STOP {
+                        sh.stop_gap_ms = f64::NAN;
+                        return (Some(x2), sh);
+                    }
+                }
+            }
             if let Some((m, px)) = taker_fill_at_bm(sc.t, sc.p, k, sd, &tf, bm) {
                 let (mfe, mae) = excursion(sc.t, sc.p, 0, ie, sd, entry_p, m, None);
                 let mut sh = Shape::NONE;
@@ -733,25 +766,6 @@ fn walk_lot(
         }
         return (walked, sh);
     }
-    let pos = PosIn {
-        t: sc.t,
-        p: sc.p,
-        ie,
-        entry_p,
-        sd,
-        lat: sc.lat,
-        tick: sc.tick,
-        stop,
-        arm_t,
-        bm,
-    };
-    let at = book.map(|b| move |t: i64| b.led.book_at(t, b.sell, b.skip));
-    let ctx = ExitCtx {
-        flow: sc.flow,
-        book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
-        join: book.map_or(0, |b| b.join),
-        own: book.map_or(1.0, |b| b.own),
-    };
     match macd_exit_ctx(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd), &ctx) {
         Some((x, mut sh)) => {
             sh.stop_gap_ms = gap(&x);

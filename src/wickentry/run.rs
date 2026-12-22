@@ -410,6 +410,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "ml" => ex.macd.lat_ms = v.parse()?,
             "md" => ex.macd.sig_delay_ms = v.parse()?,
             "mt" => ex.macd.slip = v.parse()?,
+            "sl" => ex.macd.stop_lat_ms = v.parse()?,
             "mi" => {
                 ex.macd.intrabar = match v {
                     "0" => false,
@@ -599,6 +600,16 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     rr.check(ex.ihs, ex.sr == StopRef::Average, ex.sg)?;
     let m = &ex.macd;
+    if !(0..=10_000).contains(&m.stop_lat_ms) {
+        bail!("extras sl: the extra delay of the stop's order, 0 .. 10000 ms");
+    }
+    if m.stop_lat_ms > 0 && ex.ihs == 0.0 && !m.rr.on() {
+        bail!("extras sl: it delays the stop's order, there is no stop (ihs, or rx)");
+    }
+    // the other forms rest a target or move the stop, which the delayed order is not raced against
+    if m.stop_lat_ms > 0 && m.rr.on() && m.rr.form != RrForm::Base {
+        bail!("extras sl: of the risk exits it is built for rx=b alone");
+    }
     if m.rr.on() {
         // the breaks are read from the closed bars of one set; `rx=t` reads none
         let plain = m.kind == ExitKind::Macd
@@ -929,6 +940,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.slip != lm.slip {
         s.push_str(&format!(";mt={}", m.slip));
+    }
+    if m.stop_lat_ms != lm.stop_lat_ms {
+        s.push_str(&format!(";sl={}", m.stop_lat_ms));
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));
