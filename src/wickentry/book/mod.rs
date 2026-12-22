@@ -409,6 +409,31 @@ pub enum BookCmd {
         #[arg(long, requires = "lots")]
         lots_cell: Option<u32>,
     },
+    /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
+    Wait {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the `--out` table of `book walk --cap-tape` over the same fills
+        #[arg(long)]
+        walk: PathBuf,
+        /// `cell <tab> name <tab> label <tab> base <tab> robot <tab> entry <tab> wait <tab> tie`
+        #[arg(long)]
+        names: PathBuf,
+        /// a directory: wait-table.tsv, wait-metrics.tsv, wait-blows.tsv, wait-choice.tsv
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -732,6 +757,38 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: lots_cell.zip(lots),
+            },
+        ),
+        BookCmd::Wait {
+            runs,
+            walk,
+            names,
+            out,
+            tape,
+            store,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::late::flight::wait::run(
+            &risktables::follow::rings::late::flight::FlightArgs {
+                runs,
+                walk: Some(walk),
+                base_runs: Vec::new(),
+                base_walk: Vec::new(),
+                names,
+                out,
+                five_pct: f64::INFINITY,
+                border: false,
+                joint: false,
+                tape,
+                books: pipeline::Opts {
+                    stored_only: true,
+                    ..pipeline::Opts::new(store, threads, 16, WINDOW_MIN)
+                },
+                draws,
+                seed,
+                threads,
+                lots: None,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

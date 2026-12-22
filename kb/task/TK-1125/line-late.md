@@ -112,7 +112,7 @@ $ of one 500 $ deposit, 1 Oct – 18 Dec, mean of four grids, band by 3-day bloc
 | L bx2 first, 50 / 100 | 134 | 78 | -52..223 | 76 [-54..222] | 110 | 73 | 211 / 96 | 54 | 1.7 | -99 |
 
 - **Label of PS-1486.** MAIN (L, `bx2 first`, 4 / 4, real): **«Holds in part»** - above zero by its band, 251 $ under half of the
-  engine's rule at 4 / 4 (318 of 636); against it -385 [-668..-153]. `bx3` (descriptive): first 474, whole 408, both above half and above zero by the band.
+  engine's rule at 4 / 4 (318 of 636); against it -385 [-668..-153]. `bx3` (descriptive): first 474, whole 408, both above half and above zero by the band. This is no proven gain of the cancel: on the robot with the border at 5 % it is +63 $ [-242..362], with the cancel 1 ms behind the order -53 $ [-253..142]; 129 of the +220 $ on L are the 5 % cut (critic, `docs/research/reviews/tk1125-critic-2026-12-22-order-in-flight.md` § 1).
 - The numbers told before at 50 / 100 rest on the old walk: M 333 → 307 (diff -26 [-44..-12]), L 348 → 330 (-18 [-28..-10]).
 - The arrival decided by the tape differs from the book-only rule on 1 - 2 lots a grid.
 - Unknown exits (about 1.5 % of lots, frozen book) are charged the worst quarter of the gaps: 76 bps (was 24 before the cap).

@@ -67,6 +67,11 @@ struct Cell {
 }
 
 impl Cell {
+    /// 1 when the prints of the arrival ms stand after the order (`after` in the label), else 0.
+    fn first(&self) -> i64 {
+        i64::from(self.label.contains("after"))
+    }
+
     /// The `bx` of the cell, from its label; 0 = the engine's rule.
     fn bx(&self) -> u8 {
         ["bx1", "bx2", "bx3"]
@@ -196,6 +201,8 @@ struct Lot {
     said: Said,
     rest: Option<f64>,
     bx: u8,
+    /// `Cell::first`: the arrival stands this many ms before its print time
+    first: i64,
     arrival: Arrival,
     /// what the book alone said at the arrival (the rule before the tape ruled)
     by_book: Arrival,
@@ -334,7 +341,10 @@ fn read_tape(root: &Path, coin: &str, lots: &[&Lot]) -> Vec<Said> {
             let from = l.order.t_order;
             let (slice, usd) =
                 tape.slice_usd(from - 60_000, l.trade.t_out.max(from + FAST_MS) + 1, from);
-            let upto = slice.t.partition_point(|&t| t <= from).checked_sub(1);
+            let upto = slice
+                .t
+                .partition_point(|&t| t <= from - l.first)
+                .checked_sub(1);
             let mut said = Said {
                 day_usd,
                 ok: slice.ok,
@@ -437,7 +447,7 @@ fn read_arrivals(opts: &pipeline::Opts, lots: &mut [Lot]) -> Result<()> {
     let moments: BTreeSet<(String, i64)> = lots
         .iter()
         .filter(|l| l.bx > 0)
-        .map(|l| (l.trade.coin.clone(), l.order.t_order))
+        .map(|l| (l.trade.coin.clone(), l.order.t_order - l.first))
         .collect();
     let jobs = pipeline::jobs(
         moments
@@ -454,7 +464,7 @@ fn read_arrivals(opts: &pipeline::Opts, lots: &mut [Lot]) -> Result<()> {
     }
     for l in lots.iter_mut().filter(|l| l.bx > 0) {
         let held = books
-            .get(&(l.trade.coin.clone(), l.order.t_order))
+            .get(&(l.trade.coin.clone(), l.order.t_order - l.first))
             .and_then(Option::as_ref);
         let by_book = held.map_or(Arrival::Unknown, |book| {
             cross(book, l.trade.sd, l.order.price, l.trade.size)
@@ -471,10 +481,12 @@ fn read_arrivals(opts: &pipeline::Opts, lots: &mut [Lot]) -> Result<()> {
             }
         };
         l.arrival = match (held, l.said.last) {
-            (Some(book), Some((at, last))) if l.order.t_order - book.age >= at => match by_book {
-                Arrival::Crosses(px) => Arrival::Crosses(capped(px, last)),
-                other => other,
-            },
+            (Some(book), Some((at, last))) if l.order.t_order - l.first - book.age >= at => {
+                match by_book {
+                    Arrival::Crosses(px) => Arrival::Crosses(capped(px, last)),
+                    other => other,
+                }
+            }
             (_, Some((_, last))) => {
                 if sd * (limit - last) > limit.abs() * 1e-9 {
                     Arrival::Crosses(capped(last, last))
@@ -553,6 +565,7 @@ fn lots_of(
                 beside: beside.get(&at).copied().unwrap_or_default(),
                 by_book: Arrival::Unknown,
                 bx: cells.iter().find(|c| c.id == id).map_or(0, Cell::bx),
+                first: cells.iter().find(|c| c.id == id).map_or(0, Cell::first),
                 arrival: Arrival::Unknown,
                 cell: id,
                 trade: t.clone(),
@@ -617,8 +630,60 @@ impl Price {
     }
 }
 
+/// The charge of an exit without a book: the mean of the worst quarter of model-minus-walk of its volume band, over every walked lot
+/// that neither netted nor crossed.
+struct Charges {
+    bands: BTreeMap<usize, f64>,
+    any: f64,
+    /// there is a walked lot
+    booked: bool,
+}
+
+impl Charges {
+    fn of(lots: &[Lot]) -> Charges {
+        let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
+        let mut every = Vec::new();
+        for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
+            if let Some(w) = l.walk {
+                by_band
+                    .entry(band_of(l.said.day_usd))
+                    .or_default()
+                    .push(l.trade.net - w);
+                every.push(l.trade.net - w);
+            }
+        }
+        Charges {
+            booked: !every.is_empty(),
+            any: worst_quarter(every),
+            bands: by_band
+                .into_iter()
+                .map(|(b, v)| (b, worst_quarter(v)))
+                .collect(),
+        }
+    }
+
+    fn at(&self, l: &Lot) -> f64 {
+        let band = band_of(l.said.day_usd);
+        self.bands.get(&band).copied().unwrap_or(self.any)
+    }
+}
+
+/// The 3-day blocks of the lots, a grid's $ of each.
+fn ctx_of(args: &FlightArgs, lots: &[Lot], grids: usize) -> Ctx {
+    let blocks: BTreeSet<i64> = lots.iter().map(|l| block_of(l.trade.t_in)).collect();
+    let first = blocks.first().copied().unwrap_or(0);
+    let last = blocks.last().copied().unwrap_or(0);
+    Ctx {
+        grids: float(grids),
+        first,
+        blocks: usize::try_from(last - first + 1).unwrap_or(0),
+        draws: args.draws,
+        seed: args.seed,
+    }
+}
+
 /// The trades of a cell at one price, the deposit granted anew.
-fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) -> Vec<Trade> {
+fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
@@ -629,8 +694,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
         .filter_map(|l| {
             let mut t = l.trade.clone();
             if price != Price::Model {
-                let gap = gaps.get(&band_of(l.said.day_usd)).copied().unwrap_or(any);
-                t.net = l.real(gap)?
+                t.net = l.real(gaps.at(l))?
                     + match price {
                         Price::Old => l.shift(l.beside.old),
                         Price::Own => l.shift(l.beside.own),
@@ -766,13 +830,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 
 /// How the lots of a cell came in, a grid: crossed, at an old extreme, after a rejection, fast ones; $ at the model and the real price
 /// before the deposit.
-fn kinds(
-    ctx: &Ctx,
-    lots: &[&Lot],
-    orders: &[&Order],
-    gaps: &BTreeMap<usize, f64>,
-    any: f64,
-) -> Line {
+fn kinds(ctx: &Ctx, lots: &[&Lot], orders: &[&Order], gaps: &Charges) -> Line {
     let mut l = Line::new();
     num(&mut l, "lots", ctx.per_grid(lots.len()));
     let usd = |l: &mut Line, name: &str, keep: &dyn Fn(&Lot) -> bool| {
@@ -781,10 +839,7 @@ fn kinds(
         let model: f64 = of.iter().map(|x| x.trade.size * x.trade.net).sum();
         let real: f64 = of
             .iter()
-            .map(|x| {
-                let gap = gaps.get(&band_of(x.said.day_usd)).copied().unwrap_or(any);
-                x.trade.size * x.real(gap).unwrap_or(0.0)
-            })
+            .map(|x| x.trade.size * x.real(gaps.at(x)).unwrap_or(0.0))
             .sum();
         num(l, format!("{name}_model"), model / ctx.grids);
         num(l, format!("{name}_real"), real / ctx.grids);
@@ -903,35 +958,8 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     }
     ensure!(grids > 0, "no run directory");
 
-    // the gap of a volume band: the walked lots of every cell of the first runs
-    let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
-    let mut every = Vec::new();
-    for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
-        if let Some(w) = l.walk {
-            by_band
-                .entry(band_of(l.said.day_usd))
-                .or_default()
-                .push(l.trade.net - w);
-            every.push(l.trade.net - w);
-        }
-    }
-    let booked = !every.is_empty();
-    let any = worst_quarter(every);
-    let gaps: BTreeMap<usize, f64> = by_band
-        .into_iter()
-        .map(|(b, v)| (b, worst_quarter(v)))
-        .collect();
-
-    let blocks: BTreeSet<i64> = lots.iter().map(|l| block_of(l.trade.t_in)).collect();
-    let first = blocks.first().copied().unwrap_or(0);
-    let last = blocks.last().copied().unwrap_or(0);
-    let ctx = Ctx {
-        grids: float(grids),
-        first,
-        blocks: usize::try_from(last - first + 1).unwrap_or(0),
-        draws: args.draws,
-        seed: args.seed,
-    };
+    let gaps = Charges::of(&lots);
+    let ctx = ctx_of(args, &lots, grids);
 
     if args.border || args.joint {
         let read = border::Read {
@@ -940,8 +968,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
             lots: &lots,
             orders: &orders,
             gaps: &gaps,
-            any,
-            booked,
+            booked: gaps.booked,
         };
         let steps = joint::Steps::read(&args.tape, &lots, args.threads);
         if args.joint {
@@ -962,7 +989,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
                     .collect()
             })
     };
-    let prices: &[Price] = if booked {
+    let prices: &[Price] = if gaps.booked {
         &[
             Price::Model,
             Price::Real,
@@ -987,9 +1014,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
             .filter(|o| o.key.0 == c.id && read_at(c, o.max1s))
             .collect();
         for &price in prices {
-            let trades = priced(&own, price, &gaps, any);
-            let of_base = (!base.is_empty()).then(|| priced(&base, price, &gaps, any));
-            let old = (price == Price::Real).then(|| priced(&own, Price::Old, &gaps, any));
+            let trades = priced(&own, price, &gaps);
+            let of_base = (!base.is_empty()).then(|| priced(&base, price, &gaps));
+            let old = (price == Price::Real).then(|| priced(&own, Price::Old, &gaps));
             for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
                 let mut line = Line::new();
                 put(&mut line, "cell", c.id);
@@ -1004,12 +1031,12 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         let mut line = Line::new();
         put(&mut line, "cell", c.id);
         put(&mut line, "label", &c.label);
-        line.extend(kinds(&ctx, &own, &mine, &gaps, any));
+        line.extend(kinds(&ctx, &own, &mine, &gaps));
         kind_lines.push(line);
     }
 
     if let Some((id, dir)) = &args.lots {
-        lots::write(&ctx, &lots_at(*id), &gaps, any, &args.runs, dir)?;
+        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
     }
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
@@ -1021,7 +1048,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
         cells.len(),
         lots.len(),
-        any * 1e4,
+        gaps.any * 1e4,
         args.out.display()
     );
     Ok(())
@@ -1032,3 +1059,6 @@ pub mod border;
 
 #[path = "joint.rs"]
 pub mod joint;
+
+#[path = "wait.rs"]
+pub mod wait;

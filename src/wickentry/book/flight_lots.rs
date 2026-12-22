@@ -55,8 +55,7 @@ fn exit_px(l: &Lot, gap: f64) -> f64 {
 pub(super) fn write(
     ctx: &Ctx,
     own: &[&Lot],
-    gaps: &BTreeMap<usize, f64>,
-    any: f64,
+    gaps: &Charges,
     runs: &[PathBuf],
     dir: &Path,
 ) -> Result<()> {
@@ -66,7 +65,7 @@ pub(super) fn write(
         stops.extend(read_stops(&run.join("rr-lots.tsv"))?);
     }
     let by: HashMap<Id, &Lot> = own.iter().map(|l| (id(&l.trade), *l)).collect();
-    let real = priced(own, Price::Real, gaps, any);
+    let real = priced(own, Price::Real, gaps);
     let kept = taken(&real, 0);
     let entry = entries(&kept);
     let mut lines = Vec::new();
@@ -74,7 +73,7 @@ pub(super) fn write(
         let l = by
             .get(&id(t))
             .with_context(|| format!("{} {}: a kept lot without its source", t.coin, t.t_in))?;
-        let gap = gaps.get(&band_of(l.said.day_usd)).copied().unwrap_or(any);
+        let gap = gaps.at(l);
         let stop = stops
             .get(&(
                 l.cell,
@@ -130,7 +129,7 @@ pub(super) fn write(
     };
     let mut rows = Vec::new();
     for price in [Price::Real, Price::Model] {
-        let mut trades = priced(own, price, gaps, any);
+        let mut trades = priced(own, price, gaps);
         trades.retain(|t| t.phase == "0");
         for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
             let mut line = Line::new();
