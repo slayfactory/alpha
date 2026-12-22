@@ -962,7 +962,7 @@ pub(super) struct CoinCp {
     fd: Vec<DumpLot>,
     parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders (`blow-orders.tsv`)
-    bo: Vec<DumpBlow>,
+    pub(super) bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
     ov: Vec<WinOv>,
     /// `--dump-bars` only: the MACD series around the positions (`barsdump.rs`)

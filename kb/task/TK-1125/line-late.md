@@ -54,3 +54,67 @@ A robot cannot take back what it has sent. These orders have no stored trade, so
 ## State / next
 
 MAIN 1 is computed; not reviewed. Next: verifier on branch `t3/tk1125-line-late`; the extra orders of the section above need an engine row without the take-back (`blow.rs` `bounce_fill`) to have a price.
+
+## The order in flight (PS-1486), model price
+
+$ of one 500 $ deposit (mean of four grids), band by 3-day blocks; 1 Oct – 18 Dec, seen days, no verdict. Full table:
+`macd-exit/line-flight-model.tsv`. Engine `bx` / `br` keys; the `bx=0` cells equal the stored ones row for row (4 / 4: 201, 206; 50 / 100: 61, 12).
+
+| delay entry / exit, ms | rule | M | L (5 % and more) |
+|---|---|---|---|
+| 4 / 4 | bx0 | 768 [421..1180] | 709 [410..1069] |
+| 4 / 4 | bx1-first | 563 [49..1163] | 97 [-120..345] |
+| 4 / 4 | bx2-first | 578 [178..1030] | 360 [128..640] |
+| 4 / 4 | bx2-whole | 847 [491..1271] | 580 [330..871] |
+| 4 / 4 | bx3-first | 586 [280..958] | 569 [300..874] |
+| 4 / 4 | bx3-whole | 727 [379..1158] | 551 [288..844] |
+| 2 / 2 | bx0 | 1388 [833..2045] | 998 [546..1576] |
+| 2 / 2 | bx2-first | 1436 [813..2156] | 831 [381..1403] |
+| 2 / 2 | bx2-whole | 1427 [845..2120] | 1017 [595..1532] |
+| 5 / 4 | bx0 | 623 [311..1002] | 656 [341..1039] |
+| 5 / 4 | bx2-first | 731 [319..1226] | 346 [108..644] |
+| 5 / 4 | bx2-whole | 915 [512..1439] | 653 [374..996] |
+| 8 / 4 | bx0 | 490 [231..799] | 517 [246..853] |
+| 8 / 4 | bx2-first | 495 [166..843] | 122 [-31..288] |
+| 8 / 4 | bx2-whole | 730 [343..1206] | 439 [194..726] |
+| 50 / 100 | bx0 | 377 [123..674] | 388 [139..686] |
+| 50 / 100 | bx2-first | 293 [-25..669] | 134 [-10..302] |
+| 50 / 100 | bx2-whole | 363 [-1..822] | 165 [-44..390] |
+
+`bx0` = the engine's rule (takes the order back in flight). `first` sends at the first print 2 % back, `whole` after the whole ms.
+
+## The repaired walk: the tape caps a taking exit (PS-1486)
+
+**The real prices of the walk before this were an artefact at short delays.** A book 13 ms old (p50; p95 26) stood above the
+tape and paid a stop from before the fall: `M 4 / 4 bx2` old walk beat the tape on 221 of 422 lots a grid, $1 073 (stops $1 060);
+`bx0` 4 / 4 $459 (M), $347 (L); at 50 / 100 $21 (M), $15 (L). `book walk` now caps by default (`--no-cap-tape` = the old walk,
+`walk.tsv` byte-equal, md5 both sets). Beside it `after_book` (the first book stamped at or after the exit, nothing removed).
+
+$ of one 500 $ deposit, 1 Oct – 18 Dec, mean of four grids, band by 3-day blocks. Full: `macd-exit/line-flight-real.tsv`
+(model, real, fill rule, after-book, old walk; long / short, months, drawdown, Sharpe, worst, MFE, MAE, without ten best),
+`line-flight-kinds.tsv`.
+
+| cell (4 / 4 unless said) | model | real | band | fill rule | after-book | trades / wins | dd mean | Sharpe | without ten best |
+|---|---|---|---|---|---|---|---|---|---|
+| M bx0 (engine's rule) | 768 | 662 | 361..1004 | 650 | 640 | 329 / 170 | 36 | 8.7 | 402 |
+| M bx2 first | 578 | 377 | -8..780 | 370 | 329 | 418 / 191 | 80 | 4.0 | 120 |
+| M bx3 first | 586 | 451 | 177..757 | 441 | 423 | 319 / 156 | 44 | 6.3 | 198 |
+| L bx0 (engine's rule) | 709 | 636 | 366..946 | 627 | 626 | 274 / 150 | 31 | 9.7 | 404 |
+| **L bx2 first (MAIN)** | 360 | **251** | 48..501 | 243 | 250 | 254 / 121 | 65 | 4.0 | 47 |
+| L bx3 first | 569 | 474 | 230..748 | 464 | 481 | 254 / 137 | 36 | 7.5 | 277 |
+| L bx3 whole | - | 408 | 180..665 | - | - | 263 / 138 | 39 | 6.8 | 215 |
+| L bx2 first, 2 / 2 | 831 | 648 | 247..1160 | 632 | 586 | 296 / 171 | 41 | 7.3 | 445 |
+| M bx0, 50 / 100 | 377 | 307 | 76..568 | 299 | 356 | 267 / 130 | 49 | 4.7 | 62 |
+| L bx0, 50 / 100 | 388 | 330 | 106..591 | 322 | 354 | 227 / 118 | 42 | 5.4 | 111 |
+| L bx2 first, 50 / 100 | 134 | 78 | -52..223 | 73 | 110 | 211 / 96 | 54 | 1.7 | -99 |
+
+- **Label of PS-1486.** MAIN (L, `bx2 first`, 4 / 4, real): **«Holds in part»** - above zero by its band, 251 $ under half of the
+  engine's rule at 4 / 4 (318 of 636); against it -385 [-668..-153]. `bx3` (descriptive): first 474, whole 408, both above half and above zero by the band.
+- The numbers told before at 50 / 100 rest on the old walk: M 333 → 307 (diff -26 [-44..-12]), L 348 → 330 (-18 [-28..-10]).
+- The arrival decided by the tape differs from the book-only rule on 1 - 2 lots a grid.
+- Unknown exits (about 1.5 % of lots, frozen book) are charged the worst quarter of the gaps: 76 bps (was 24 before the cap).
+- Against the critic's replay (post-only, 4 / 4, blow by blow, `cmp.py` on srv): the same blows (1 637 L, 903 M); every
+  difference without a rejection is the order's life (the replay ends at the stored order's end, the engine at the wave of the
+  extreme sent for). After a rejection the replay sends from a print the robot had already passed; the engine sends when it
+  learns of the rejection (arrival + delay).
+- Not read: taker entries and resting targets are not capped (no cell here has them).

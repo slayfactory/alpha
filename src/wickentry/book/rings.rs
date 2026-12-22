@@ -161,6 +161,16 @@ struct Fill {
     max1s: f64,
     /// the walk knows the price of this lot: its result, a fraction
     walk: Option<f64>,
+    stamp: Stamp,
+}
+
+/// The order's times and reference price (`elsewhere` reads the tape by them); zeros where the table lacks the columns.
+#[derive(Clone, Copy, Debug, Default)]
+struct Stamp {
+    t_blow: i64,
+    t_bounce: i64,
+    t_order: i64,
+    ref_p: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,6 +292,7 @@ struct Sent {
     price: f64,
     blow: f64,
     max1s: f64,
+    stamp: Stamp,
 }
 
 type SentKey = (u32, String, String, String, i8, i64);
@@ -303,6 +314,8 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
             "max1s_pct",
         ],
     )?;
+    let extra = ["t_blow_ms", "t_bounce_ms", "t_order_ms", "ref_price"]
+        .map(|n| head.iter().position(|h| h == n));
     let mut out = HashMap::new();
     for line in lines {
         let line = line?;
@@ -311,6 +324,15 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
         if gone != "filled" {
             continue;
         }
+        let [t_blow, t_bounce, t_order, ref_p] =
+            extra.map(|i| i.and_then(|i| line.split('\t').nth(i)));
+        let ms = |v: Option<&str>| v.and_then(|v| v.parse().ok()).unwrap_or(0);
+        let stamp = Stamp {
+            t_blow: ms(t_blow),
+            t_bounce: ms(t_bounce),
+            t_order: ms(t_order),
+            ref_p: ref_p.and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        };
         out.insert(
             (
                 tsv::parse(cell)?,
@@ -324,6 +346,7 @@ fn read_sent(path: &Path) -> Result<HashMap<SentKey, Sent>> {
                 price: tsv::parse(price)?,
                 blow: tsv::parse(blow)?,
                 max1s: tsv::parse(max1s)?,
+                stamp,
             },
         );
     }
@@ -515,6 +538,7 @@ fn load_grid(dir: &Path, by: &HashMap<u32, &Spot>) -> Result<Loaded> {
             blow,
             max1s,
             walk: None,
+            stamp: order.map(|o| o.stamp).unwrap_or_default(),
         });
     }
     Ok(out)
@@ -604,6 +628,20 @@ fn load(args: &Args, spots: &[Spot]) -> Result<Loaded> {
     Ok(all)
 }
 
+/// `values`: trades, the fixed $, the end of the deposit, its drawdown %, then the deposit at each month's end.
+fn reinvest_line(grid: &str, months: &[u32], values: &[f64]) -> Line {
+    let mut l = Line::new();
+    put(&mut l, "grid", grid);
+    let names = ["trades", "fixed_usd", "end_usd", "drawdown_pct"]
+        .map(String::from)
+        .into_iter()
+        .chain(months.iter().map(|m| format!("end_{m}_usd")));
+    for (name, &v) in names.zip(values) {
+        num(&mut l, name, v);
+    }
+    l
+}
+
 struct Reader<'a> {
     ctx: Ctx,
     gaps: Gaps,
@@ -629,6 +667,40 @@ impl<'a> Reader<'a> {
     /// The trades a view reads: every one the deposit took and that closed.
     fn trades(&self, fills: &[&Fill], view: View) -> Vec<Trade> {
         fills.iter().map(|f| f.at(view, &self.gaps)).collect()
+    }
+
+    /// The gate of the new list's reinvest table (`elsewhere::newlist::reinvest`): the same deposit that reinvests over the trades
+    /// this reading's deposit took, at the real price, grid by grid and the grids / 4.
+    fn reinvested(&self, fills: &[&Fill]) -> Vec<Line> {
+        let trades = self.trades(fills, View::Real);
+        let mut grids: BTreeMap<&str, Vec<(i64, i64, f64)>> = BTreeMap::new();
+        for t in taken(&trades, 0) {
+            let row = (t.t_in, t.t_out, t.usd(Price::Model));
+            grids.entry(t.phase.as_str()).or_default().push(row);
+        }
+        let months: Vec<u32> = grids
+            .values()
+            .flatten()
+            .map(|x| month_of(x.1))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let n = float(grids.len());
+        let mut sum = vec![0.0; 4 + months.len()];
+        let mut lines = Vec::new();
+        for (grid, rows) in &grids {
+            let r = elsewhere::newlist::reinvest(rows, &months);
+            let fixed: f64 = rows.iter().map(|x| x.2).sum();
+            let mut values = vec![float(rows.len()), fixed, r.end, r.drawdown_pct];
+            values.extend(r.at_month);
+            for (s, v) in sum.iter_mut().zip(&values) {
+                *s += v;
+            }
+            lines.push(reinvest_line(grid, &months, &values));
+        }
+        let mean: Vec<f64> = sum.iter().map(|s| s / n).collect();
+        lines.push(reinvest_line("grids / 4", &months, &mean));
+        lines
     }
 
     /// The columns of a row of one (side, price).
@@ -1124,6 +1196,7 @@ pub fn run(args: &Args) -> Result<()> {
         named.extend(t);
     }
     let gates = gate_lines(&spots, &data, reader.ctx.grids);
+    let reinvest = reader.reinvested(&five);
     let map = reader.map();
     let hand = hand_lines(&reader, &united);
 
@@ -1140,6 +1213,7 @@ pub fn run(args: &Args) -> Result<()> {
         ("trades.tsv", &named),
         ("map.tsv", &map),
         ("hand.tsv", &hand),
+        ("reinvest.tsv", &reinvest),
     ] {
         let p = args.out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
@@ -1163,8 +1237,12 @@ pub fn run(args: &Args) -> Result<()> {
     Ok(())
 }
 
+#[path = "elsewhere.rs"]
+pub mod elsewhere;
 #[path = "late.rs"]
 pub mod late;
+#[path = "line.rs"]
+pub mod line;
 
 #[cfg(test)]
 #[path = "rings_tests.rs"]

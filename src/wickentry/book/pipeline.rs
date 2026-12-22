@@ -24,6 +24,8 @@ pub struct Opts {
     pub answer: bool,
     /// nothing is downloaded and nothing written: what the store lacks stays unanswered
     pub stored_only: bool,
+    /// an hour the store lacks is fetched, answered from memory and never written (nor marked missing)
+    pub discard: bool,
 }
 
 impl Opts {
@@ -36,6 +38,7 @@ impl Opts {
             half_ms: i64::from(window_min) * 30_000,
             answer: true,
             stored_only: false,
+            discard: false,
         }
     }
 
@@ -60,6 +63,8 @@ pub struct Job {
     pub coin: String,
     pub hour: i64,
     pub queries: Vec<i64>,
+    /// prices whose resting $ is asked, ascending by time; their moments must be among `queries`
+    pub levels: Vec<store::LevelAsk>,
 }
 
 /// (coin, hour, moment) triples as jobs, ordered.
@@ -73,6 +78,7 @@ pub fn jobs(moments: impl Iterator<Item = (String, i64, i64)>) -> Vec<Job> {
             coin,
             hour,
             queries: q.into_iter().collect(),
+            levels: Vec::new(),
         })
         .collect()
 }
@@ -88,6 +94,8 @@ pub struct Hour {
     /// bytes of the store file
     pub stored: u64,
     pub answers: Vec<Answer>,
+    /// the $ at the asked prices
+    pub levels: Vec<(store::LevelAsk, Option<f64>)>,
 }
 
 impl Hour {
@@ -137,11 +145,21 @@ fn from_store(job: &Job, path: &std::path::Path, answer: bool) -> Result<Hour> {
         });
     }
     let s = store::Stored::open(path)?;
+    hour_of(job, &s, std::fs::metadata(path)?.len(), answer)
+}
+
+fn hour_of(job: &Job, s: &store::Stored, stored: u64, answer: bool) -> Result<Hour> {
     Ok(Hour {
         status: if s.snapshot { "ok" } else { "no snapshot" }.into(),
         breaks: s.breaks(),
         bytes: s.vendor_bytes,
-        stored: std::fs::metadata(path)?.len(),
+        stored,
+        levels: if answer {
+            let usd = s.level_usd(&job.levels)?;
+            job.levels.iter().copied().zip(usd).collect()
+        } else {
+            Vec::new()
+        },
         answers: if answer {
             s.answer(&job.queries)?
         } else {
@@ -166,11 +184,25 @@ fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result
         coin: job.coin.clone(),
         hour: job.hour,
         queries,
+        levels: job
+            .levels
+            .iter()
+            .copied()
+            .filter(|a| store::covered(&cover, a.t))
+            .collect(),
     };
     from_store(&job, path, answer)
 }
 
 /// Whether the store holds the job: the hour is marked missing, or its file covers every moment. A broken file is loud.
+pub(super) fn missing(jobs: &[Job], opts: &Opts) -> Result<usize> {
+    let mut n = 0;
+    for j in jobs {
+        n += usize::from(!held(j, &store::path(&opts.store, &j.coin, j.hour)?)?);
+    }
+    Ok(n)
+}
+
 fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
     if !path.exists() {
         return Ok(store::missing_path(path).exists());
@@ -179,8 +211,21 @@ fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
     Ok(job.queries.iter().all(|&q| store::covered(&s.cover, q)))
 }
 
-/// A fetched file written to the store and answered from it.
-fn ingest(job: &Job, path: &std::path::Path, got: Fetched, opts: &Opts) -> Result<Hour> {
+/// A fetched file written to the store and answered from it; under `discard` answered from memory alone.
+pub(super) fn ingest(job: &Job, path: &std::path::Path, got: Fetched, opts: &Opts) -> Result<Hour> {
+    if opts.discard {
+        let Fetched::File(raw) = got else {
+            return Ok(Hour {
+                status: "missing".into(),
+                ..Hour::default()
+            });
+        };
+        let cover = opts.cover(job, Vec::new());
+        let bytes = store::encode(&hour::rows(&raw)?, raw.len(), &cover)?;
+        drop(raw);
+        let len = u64::try_from(bytes.len())?;
+        return hour_of(job, &store::Stored::from_bytes(bytes)?, len, opts.answer);
+    }
     match got {
         Fetched::Missing => {
             store::write(&store::missing_path(path), b"")?;
