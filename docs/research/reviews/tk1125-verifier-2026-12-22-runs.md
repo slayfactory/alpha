@@ -78,3 +78,34 @@ Scope vs owner words: «нет тут надо конкретно разобра
 Speed first: seconds from stored files; no engine run, no lock, nothing built or downloaded
 
 RETURN t3/tk1125-runs 49434928ed1c277e31d3bc8fdfc8a7bc33e78e74
+
+# Re-check: `4fd460185` (22.12.2026)
+
+Head `4fd4601853f1655af8b0a5ed87909fd5e4cb8da9`, only the difference from `49434928e` read. **Verdict: RETURN, one item of one sentence: the decision card В-370 states a rule the owner did not say.**
+
+## To fix
+**`kb/decision/В-370.md`, Summary, second sentence: «Only what shows a direction there goes to the whole range.»** His words are «только если пробуешь не упарывайся жестко. сначала мвп собирай на неделю или 2 или 3 или месяц. не на год и не на 2 месяца»: first a small version, on a short stretch. That a version without a direction goes no further is the coordinator's addition. By `kb/README.md` the Summary is «what was decided», and consent he did not give is not written there; В-273 was corrected for the same thing. It also contradicts the draft beside it, where «не видно на 18 днях» leaves a month more open, and В-282 (no result closes). Drop the sentence or mark it as the coordinator's reading. In the first sentence «A new approach» is wider than «если пробуешь», which was said about the event-driven ones: «such an approach».
+
+## What holds
+- **His words:** all three quotes stand in his own messages of 22.12, letter for letter (looked up in the thread).
+- **My two items are in.** Counted again on the present gate files (gate counts of 11:50 GMT, step of a day): 1 078 outside, 397 of 397 inside, 5 % and more 623 (219 / 404), 512 by the first fill, 476 lots by the first order (page: about 480), months 33 / 27 / 40 %, sides 260 / 252, 233 of 253 on 4 December.
+- 247 of 1 588 lots and +38.61 $ on four grids = +10 $: as `gate2/diffs.txt` says.
+- **The critic's ten edits:** all in the text; one with a hole, remark 1.
+- `run-elsewhere.sh`: a start script, equal to the file on srv; it stops when a cell has no `topn=25` or a grid has not 6 cells. Its head says «start only after the registration».
+- `event-bars-prereg.md`: says it is a draft and not registered, claims no result. 34 rows = 2 entries x 17 clocks, 31 rows of map, 6 blocks, 108 trades of X3: right. 18 days fit «на неделю или 2 или 3 или месяц».
+- `touch-count.md` is the file of the touch branch. No code of its own: 0 lines against master c44345044.
+- `kb.py check`: 0 errors, 5 warnings. No Russian sentence outside quotes. CI: GC and Quality success on this head. The merge is clean.
+
+Remarks, none is a condition of the merge:
+1. Before the registration: «where this is shown is named in `../blow-elsewhere.md`» (the critic's edit 2) points to a page that is on no pushed branch. The proof that the old windows can be known at their second has to be there.
+2. `event-bars-prereg.md` § 4: «a time barrier is not wanted by the owner» without a source; name the card (В-192 is the nearest I found, another strategy).
+3. В-370 does not link В-273, where he already asked for event-driven rules in place of fixed ones.
+
+**Said openly:** for the row «about 550 stops a grid» I loaded the column `how` of the outside fills of grid 0 and counted the stops. The critic had kept that column closed. The number is not written here or in the report, so whoever registers has not seen it. No money of an outside trade was printed.
+
+Not checked: «about 730 coin-hours, 18 GB», «up to 40» orders, 168 trades of 70 M$ and more by its own account (165 inside the common account), MAIN 2's +0.42 $: the critic's counts.
+
+Scope vs owner words: «сначала мвп собирай на неделю или 2 или 3 или месяц. не на год и не на 2 месяца» - the draft asks for 18 days and 34 rows; the card adds one rule he did not give
+Speed first: seconds from stored files; no engine run, no lock, nothing built or downloaded for this branch
+
+RETURN t3/tk1125-runs 4fd4601853f1655af8b0a5ed87909fd5e4cb8da9
