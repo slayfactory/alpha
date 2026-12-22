@@ -1,0 +1,15 @@
+moments 417511 frozen 682
+
+## book 4030
+price 6/52/21    known 99.8% | model +2168 -> real +421 [-1279..+2129] (-260 -194 +874) L +657 S -236 | vs 6/52/21 +0 [+0..+0] | positions in minus at the 6/52/21 exit -9836, in plus +10257 | MPU -0.92
+price 12/104/42  known 99.8% | model +4082 -> real +2410 [+518..+4314] (+929 +421 +1060) L +1497 S +913 | vs 6/52/21 +1989 [+901..+3208] | positions in minus at the 6/52/21 exit -8613, in plus +11023 | MPU -1.11
+flow 16/64/21    known 99.8% | model +4153 -> real +2383 [+554..+4240] (+802 +661 +920) L +1288 S +1095 | vs 6/52/21 +1962 [+895..+3138] | positions in minus at the 6/52/21 exit -8455, in plus +10838 | MPU -0.99
+flow 16/64/14    known 99.8% | model +4060 -> real +2309 [+455..+4087] (+613 +538 +1158) L +1475 S +834 | vs 6/52/21 +1888 [+966..+2847] | positions in minus at the 6/52/21 exit -8367, in plus +10676 | MPU -0.96
+hold 10 s        known 99.8% | model +3810 -> real +2215 [+512..+3888] (+765 +617 +833) L +1415 S +800 | vs 6/52/21 +1794 [+732..+2902] | positions in minus at the 6/52/21 exit -8796, in plus +11011 | MPU -1.13
+
+## book 4034
+price 6/52/21    known 99.7% | model +2023 -> real -190 [-2484..+1980] (-567 -416 +793) L +706 S -896 | vs 6/52/21 +0 [+0..+0] | positions in minus at the 6/52/21 exit -12999, in plus +12809 | MPU -0.95
+price 12/104/42  known 99.7% | model +3957 -> real +1882 [-568..+4308] (+944 -30 +968) L +1595 S +287 | vs 6/52/21 +2073 [+661..+3584] | positions in minus at the 6/52/21 exit -11400, in plus +13282 | MPU -1.14
+flow 16/64/21    known 99.7% | model +4346 -> real +2178 [+28..+4451] (+815 +463 +900) L +1737 S +441 | vs 6/52/21 +2369 [+1184..+3676] | positions in minus at the 6/52/21 exit -10950, in plus +13128 | MPU -1.02
+flow 16/64/14    known 99.7% | model +4326 -> real +2179 [+18..+4286] (+721 +329 +1129) L +1915 S +264 | vs 6/52/21 +2370 [+1330..+3468] | positions in minus at the 6/52/21 exit -10823, in plus +13002 | MPU -0.98
+hold 10 s        known 99.7% | model +3889 -> real +1969 [-463..+4252] (+698 +458 +813) L +1840 S +130 | vs 6/52/21 +2159 [+859..+3547] | positions in minus at the 6/52/21 exit -11411, in plus +13380 | MPU -1.16

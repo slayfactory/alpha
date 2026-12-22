@@ -6,19 +6,23 @@
 //! price within half a tick, re-armed at the next decision second) -> cap (`cap_n` same-side positions open; `cap_mode` 1 re-armed, 0 dropped). Re-entry (a): after a centre exit the same rung is re-armed at the next print.
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
+use super::blow::{
+    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+};
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
+use super::keep::{Keep, KeepBuf};
 use super::macd::{
-    bar_end, bar_of, is_signal_how, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg, MacdMemo,
-    PosIn, Shape,
+    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg,
+    MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
-    walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx, StopCfg, StopRef,
-    TakerFill, HOW_STOP, MK, TK,
+    taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx,
+    StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
 };
-use crate::wickwalk::num::f64_from_i64;
+use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -44,6 +48,21 @@ pub struct Ledger {
     now: i64,
     /// TK-1125 fill cap: the resting fills of the coin that share prints (`fillcap::CapBook`); empty and never read unless the cell has the fill rules
     pub cap: CapBook,
+    /// TK-1125 the blow entry's own positions and quiet time (`blow.rs`); `None` until a cell with `be` runs on the ledger
+    blow: Option<Box<BlowState>>,
+    /// TK-1125 keys `kd` / `kw`: the ladder's limit that keeps its distance (`keep.rs`), its setting and its counters; off unless the cell's driver sets it
+    pub keep: Keep,
+    /// the message replay of the window just run (`keep::Keep::window_messages`), drained by the driver
+    pub keep_buf: KeepBuf,
+}
+
+/// The blow entry's state over the windows of a (cell, phase): its lots are positions of their own, apart from the ladder's.
+struct BlowState {
+    led: Ledger,
+    last: [Option<i64>; 2],
+    fills: [Vec<BlowFill>; 2],
+    /// every order of the last window, filled or not
+    log: Vec<BlowOrder>,
 }
 
 impl Default for Ledger {
@@ -53,11 +72,20 @@ impl Default for Ledger {
 }
 
 impl Ledger {
+    /// Every order of the last window `gen_blow` ran on this ledger, filled or not.
+    #[must_use]
+    pub fn blow_orders(&self) -> &[BlowOrder] {
+        self.blow.as_deref().map_or(&[], |b| b.log.as_slice())
+    }
+
     pub fn new() -> Ledger {
         Ledger {
             pos: Vec::with_capacity(LEDGER),
             now: i64::MIN,
             cap: CapBook::default(),
+            blow: None,
+            keep: Keep::OFF,
+            keep_buf: KeepBuf::default(),
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
@@ -66,6 +94,9 @@ impl Ledger {
             pos: Vec::new(),
             now: i64::MIN,
             cap: CapBook::default(),
+            blow: None,
+            keep: Keep::OFF,
+            keep_buf: KeepBuf::default(),
         }
     }
     pub fn len(&self) -> usize {
@@ -141,6 +172,16 @@ impl Ledger {
             x.t = t_new;
         }
     }
+    /// The size-weighted average entry of the open lots of one side and of the fill being walked (`own`, weight `w`): total $ over total quantity (the weights are the shares of a lot filled).
+    #[must_use]
+    pub fn average(&self, sell: bool, own: f64, w: f64) -> f64 {
+        let (inv, weight) = self
+            .pos
+            .iter()
+            .filter(|x| x.sell == sell && x.t > self.now)
+            .fold((w / own, w), |(i, s), x| (i + x.w / x.p, s + x.w));
+        weight / inv
+    }
     /// The deepest open fill price of one side, `own` (the fill being walked) included: the lowest for a buy, the highest for a sell.
     pub fn deepest(&self, sell: bool, own: f64) -> f64 {
         self.pos
@@ -191,7 +232,8 @@ fn grace_level(
 ) -> f64 {
     let r = match cfg.refr {
         StopRef::Fill => entry_p,
-        StopRef::Deep => deep,
+        // `deep` is the average entry for `sr=a` (the caller's `Ledger::average`)
+        StopRef::Deep | StopRef::Average => deep,
         StopRef::Wick => {
             let mut ext = base;
             if cfg.grace_ms > 0 {
@@ -327,6 +369,193 @@ fn order_sent(f: &Fill, t_trig: i64) -> i64 {
     }
 }
 
+/// When the exit order of a fill was sent, read from the fill alone (`order_sent` without the walk's trigger).
+fn sent_at(f: &Fill) -> i64 {
+    let gap = f.shape.stop_gap_ms;
+    let trig = if gap.is_finite() {
+        f.t_out - i64_from_f64(gap)
+    } else {
+        f.t_out
+    };
+    order_sent(f, trig)
+}
+
+/// A slot's next scan after the exit of one of its lots moved (`was` / `now` = the print it was re-armed from before and after).
+#[allow(clippy::too_many_arguments)]
+fn reslot(
+    sl: &mut Slot,
+    was: Option<usize>,
+    now: Option<usize>,
+    ents: &mut Option<(&mut EntryMemo, ScanClass)>,
+    keep: &mut Keep,
+    sc: &Scan,
+    i1: usize,
+    cnt: &mut Drops,
+) {
+    if was == now {
+        return;
+    }
+    if was.is_none() {
+        sl.nth += 1;
+        cnt.spent = cnt.spent.saturating_sub(1);
+    } else if now.is_none() {
+        sl.nth = sl.nth.saturating_sub(1);
+        cnt.spent += 1;
+    }
+    sl.entry = now.and_then(|from| {
+        sl.from = from;
+        rung_entry(ents, keep, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
+    });
+}
+
+/// The entry of a blow fill as the loop reads one: the centre and the sigma of the fill's second, the take target at that centre, `base` = the extreme the order was measured from.
+fn blow_entry(sc: &Scan, sdi: usize, f: BlowFill) -> Option<Entry> {
+    let sd = if sdi == 0 { 1.0 } else { -1.0 };
+    let last = sc.gc.len().checked_sub(1)?;
+    let s = usize::try_from(sec_of(*sc.t.get(f.i)?, sc.lat, sc.w0).max(0))
+        .ok()?
+        .min(last);
+    let centre = *sc.gc.get(s)?;
+    Some(Entry {
+        i: f.i,
+        price: f.price,
+        centre,
+        target: tick_round(centre, sd, sc.tick),
+        sigma: sc.gs.get(s).copied().unwrap_or(f64::NAN),
+        unit: sc
+            .lunit
+            .get(sdi)
+            .and_then(|a| a.get(s))
+            .copied()
+            .unwrap_or(f64::NAN),
+        base: f.base,
+    })
+}
+
+/// `bl=w`: the close of the bar at which a position of side `sd` opened at print `k` would leave by rule P on the wave's periods over the cell's bars; `i64::MAX` when it never does on this tape.
+fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
+    let (Some((fast, slow, sig)), Some(last)) = (cfg.wave, sc.t.len().checked_sub(1)) else {
+        return i64::MAX;
+    };
+    let (Some(&entry_p), Some(&xp)) = (sc.p.get(k), sc.p.get(last)) else {
+        return i64::MAX;
+    };
+    let wc = MacdCfg {
+        mode: MacdMode::Only,
+        rule: RULE_P,
+        fast,
+        slow,
+        sig,
+        bar_ms: prm.macd.bar_ms,
+        off_ms: prm.macd.off_ms,
+        ..MacdCfg::OFF
+    };
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie: k,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop: 0.0,
+        arm_t: 0,
+        bm: None,
+    };
+    let walked = Exit {
+        kx: last,
+        kt: last,
+        xp,
+        how: 3,
+        net: 0.0,
+        mfe: 0.0,
+        mae: 0.0,
+    };
+    macd_exit(&pos, &wc, Some(walked))
+        .map(|(_, sh)| sh.t_sig)
+        .filter(|&t| t > 0)
+        .unwrap_or(i64::MAX)
+}
+
+/// What the blow pass hands the engine's loop: the fills by side and the list the orders are written in.
+struct BlowPass<'a, 'b> {
+    cfg: &'a BlowCfg,
+    lists: &'a [Vec<BlowFill>; 2],
+    ctx: BlowCtx<'b>,
+    log: &'a mut Vec<BlowOrder>,
+}
+
+/// The blow entry of one window (`cfg.on()`): the orders of `blow.rs` filled, taken by the engine's loop with their own ledger, their exits and stops those of a ladder lot of the cell. `armed` = the coin choice at a print's time.
+/// The fills are appended to `out` with `rung` `BLOW_RUNG` / `BLOW_RUNG2`.
+#[allow(clippy::too_many_arguments)]
+pub fn gen_blow(
+    sc: &Scan,
+    i0: usize,
+    i1: usize,
+    prm: &Params,
+    cfg: &BlowCfg,
+    armed: &dyn Fn(i64) -> bool,
+    led: &mut Ledger,
+    out: &mut Vec<Fill>,
+    memo: Option<&mut WalkMemo>,
+    cnt: &mut Drops,
+) -> Rej {
+    let mut st = led.blow.take().unwrap_or_else(|| {
+        Box::new(BlowState {
+            led: Ledger::lazy(),
+            last: [None; 2],
+            fills: [Vec::new(), Vec::new()],
+            log: Vec::new(),
+        })
+    });
+    let BlowState {
+        led: own,
+        last,
+        fills,
+        log,
+    } = &mut *st;
+    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is
+    let accept = |k: usize, sd: f64, price: f64| {
+        sc.fill.is_none_or(|fv| {
+            sc.t.get(k)
+                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, true, price))
+        })
+    };
+    let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
+    let ctx = BlowCtx {
+        armed,
+        accept: &accept,
+        wave: &wave,
+        bars: (prm.macd.off_ms, prm.macd.bar_ms),
+    };
+    log.clear();
+    blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
+    let rej = if fills.iter().any(|f| !f.is_empty()) {
+        gen_core(
+            sc,
+            i0,
+            i1,
+            prm,
+            own,
+            out,
+            memo,
+            None,
+            cnt,
+            None,
+            Some(BlowPass {
+                cfg,
+                lists: fills,
+                ctx,
+                log,
+            }),
+        )
+    } else {
+        Rej::default()
+    };
+    led.blow = Some(st);
+    rej
+}
+
 /// The other lots of a position as `walk_lot` reads them for the state handover (`hs`).
 #[derive(Clone, Copy)]
 struct Book<'a> {
@@ -357,6 +586,18 @@ fn walk_lot(
     let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
     // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
     let bm = sc.fill.map(|f| f.bm);
+    // `sr=a` with no window after the fill (`sg=0`): the print that filled the last lot may already be beyond the average's level, and the walks read only from the exit order's arrival
+    let early = (start.is_none() && prm.macd.stop.refr == StopRef::Average && stop > 0.0)
+        .then(|| {
+            let arrive = sc.t.get(ie)?.saturating_add(sc.lat.max(prm.macd.lat_ms));
+            (ie..sc.t.len())
+                .take_while(|&k| sc.t.get(k).is_some_and(|&v| k == ie || v < arrive))
+                .find(|&k| {
+                    sc.t.get(k).is_some_and(|&v| v >= arm_t)
+                        && sc.p.get(k).is_some_and(|&v| sd * (stop - v) >= 0.0)
+                })
+        })
+        .flatten();
     let walked = match (memo.as_deref_mut(), start) {
         (Some(m), None) => m.walk_fill(sc, ie, entry_p, sd, level, tgt_x, stop, arm_t, tf),
         _ => walk_centre_stop_fill_bm(
@@ -364,6 +605,31 @@ fn walk_lot(
             tf, bm, start,
         ),
     };
+    // the order sent first wins: the trigger before the exit order is even in the book, unless a resting take was filled by then
+    if let (Some(k), Some(x)) = (early, walked) {
+        if k <= x.kx && !(x.how == 0 && x.kx == k) {
+            if let Some((m, px)) = taker_fill_at_bm(sc.t, sc.p, k, sd, &tf, bm) {
+                let (mfe, mae) = excursion(sc.t, sc.p, 0, ie, sd, entry_p, m, None);
+                let mut sh = Shape::NONE;
+                sh.stop_gap_ms = f64_from_i64(
+                    sc.t.get(m).copied().unwrap_or(0) - sc.t.get(k).copied().unwrap_or(0),
+                );
+                let net = sd * (px - entry_p) / entry_p * 1e4 - MK - TK;
+                return (
+                    Some(Exit {
+                        kx: m,
+                        kt: k,
+                        xp: px,
+                        how: HOW_STOP,
+                        net,
+                        mfe,
+                        mae,
+                    }),
+                    sh,
+                );
+            }
+        }
+    }
     // the stop's order gap: from the print that sent it to the print that filled it (NaN for any other exit)
     let gap = |x: &Exit| match (x.how == HOW_STOP, sc.t.get(x.kt), sc.t.get(x.kx)) {
         (true, Some(&a), Some(&b)) => f64_from_i64(b - a),
@@ -427,6 +693,8 @@ struct Slot {
     entry: Option<Entry>,
     from: usize,
     nth: u32,
+    /// the fill (index in `out`) a second blow order belongs to
+    parent: usize,
 }
 
 /// A multiply-rotate hasher for the memos' keys (a handful of integers): std's SipHash was 4 % of a retune run. The maps are probed, never iterated, so the hash reaches no result.
@@ -1022,6 +1290,7 @@ pub fn gen_with(
         None,
         &mut Drops::default(),
         None,
+        None,
     )
 }
 
@@ -1036,7 +1305,7 @@ pub fn gen_counted(
     memo: Option<&mut WalkMemo>,
     cnt: &mut Drops,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, None)
+    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, None, None)
 }
 
 /// `gen_counted` that also records the scans of the rungs (`Seg`) into `segs`: the fills and the counters are those of `gen_counted` bit for bit (the record only reads the loop's own decisions). The retune's `--dump-fills` overlays read the scans.
@@ -1051,7 +1320,7 @@ pub fn gen_counted_traced(
     cnt: &mut Drops,
     segs: &mut Vec<Seg>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, None)
+    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, None, None)
 }
 
 /// `gen_counted` with the first entries of the rungs read from `ents` (`EntryMemo`, with the scan class of the cell) when it is given: the fills, the counters and the memo-free output are those of `gen_counted` bit for bit.
@@ -1067,7 +1336,7 @@ pub fn gen_counted_memo(
     cnt: &mut Drops,
     ents: Option<(&mut EntryMemo, ScanClass)>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, ents)
+    gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, ents, None)
 }
 
 /// `gen_counted_traced` with the rung scans read from `ents`, as `gen_counted_memo`.
@@ -1084,7 +1353,7 @@ pub fn gen_counted_traced_memo(
     segs: &mut Vec<Seg>,
     ents: Option<(&mut EntryMemo, ScanClass)>,
 ) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, ents)
+    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, ents, None)
 }
 
 /// The first entry of a rung from `from` to `to`: from the memo when there is one and the scan is the plain one, else walked.
@@ -1092,6 +1361,7 @@ pub fn gen_counted_traced_memo(
 #[allow(clippy::too_many_arguments)]
 fn rung_entry(
     ents: &mut Option<(&mut EntryMemo, ScanClass)>,
+    keep: &mut Keep,
     sc: &Scan,
     from: usize,
     to: usize,
@@ -1101,10 +1371,44 @@ fn rung_entry(
     d: f64,
     cnt: &mut Drops,
 ) -> Option<Entry> {
-    match ents {
+    let e = match ents {
         Some((m, class)) if sc.cands.is_none() => m.scan(*class, sc, from, to, sdi, sd, d, cnt),
         _ => sc.entry_cnt(from, to, sdi, rung, sd, d, cnt),
+    };
+    keep_entry(keep, sc, e, to, sdi, rung, sd, d, cnt)
+}
+
+/// `kd` / `kw` over the scan's entry: an entry that finds the limit out of the book is refused and the rung stays armed, so the scan goes on after it (the memo holds the plain scans, which every cell shares).
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn keep_entry(
+    keep: &mut Keep,
+    sc: &Scan,
+    mut e: Option<Entry>,
+    to: usize,
+    sdi: usize,
+    rung: usize,
+    sd: f64,
+    d: f64,
+    cnt: &mut Drops,
+) -> Option<Entry> {
+    if !keep.on() {
+        return e;
     }
+    let mut counted = None;
+    while let Some(x) = e {
+        if keep.in_book(sc, sd, x.price, x.i) {
+            break;
+        }
+        let s = sc.t.get(x.i).map(|&t| sec_of(t, sc.lat, sc.w0));
+        if s != counted {
+            keep.refused += 1;
+            counted = s;
+        }
+        let from = keep.past_run(sc, sd, &x, to);
+        e = sc.entry_cnt(from, to, sdi, rung, sd, d, cnt);
+    }
+    e
 }
 
 /// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions). Its counters go to a throwaway `Drops`
@@ -1128,6 +1432,7 @@ pub fn gen_traced(
         None,
         Some(segs),
         &mut Drops::default(),
+        None,
         None,
     )
 }
@@ -1266,12 +1571,39 @@ fn gen_core(
     mut trace: Option<&mut Vec<Seg>>,
     cnt: &mut Drops,
     mut ents: Option<(&mut EntryMemo, ScanClass)>,
+    blow: Option<BlowPass>,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
+    // `kl=1`: the rungs are scanned on the grid shifted by the delay (a new level stands that late); the memo holds scans of the unshifted grid, so it is not used
+    let late = led.keep.late_arrays(sc);
+    let late_sc = late.as_ref().map(|a| led.keep.late_scan(sc, a));
+    let esc: &Scan = late_sc.as_ref().unwrap_or(sc);
+    if late.is_some() {
+        ents = None;
+    }
     let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
     let mut firsts: Vec<Option<Entry>> = Vec::new();
-    for sdi in 0..2usize {
+    // the blow pass (`gen_blow`) takes the blow's orders in place of the rungs: one slot per side walks its list, a second order (`b2`) adds a slot when its first lot fills
+    let (blow, blow_ctx, mut blow_log) = match blow {
+        Some(b) => (Some((b.cfg, b.lists)), Some(b.ctx), Some(b.log)),
+        None => (None, None, None),
+    };
+    if let Some((_, lists)) = blow {
+        for (sdi, list) in lists.iter().enumerate() {
+            slots.push(Slot {
+                sdi,
+                sd: if sdi == 0 { 1.0 } else { -1.0 },
+                rung: BLOW_RUNG,
+                d: f64::NAN,
+                entry: list.first().and_then(|&f| blow_entry(sc, sdi, f)),
+                from: i0,
+                nth: 0,
+                parent: 0,
+            });
+        }
+    }
+    for sdi in 0..if blow.is_some() { 0 } else { 2usize } {
         let sd = if sdi == 0 { 1.0 } else { -1.0 };
         // the first scans of the rungs of the side from the window start: the ones the memo lacks are walked in one pass (`EntryMemo::first_scans`)
         let batched = match &mut ents {
@@ -1282,9 +1614,10 @@ fn gen_core(
         };
         for (rung, &d) in prm.lad.iter().enumerate() {
             let entry = if batched {
-                firsts.get(rung).copied().flatten()
+                let first = firsts.get(rung).copied().flatten();
+                keep_entry(&mut led.keep, esc, first, i1, sdi, rung, sd, d, cnt)
             } else {
-                rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt)
+                rung_entry(&mut ents, &mut led.keep, esc, i0, i1, sdi, rung, sd, d, cnt)
             };
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
@@ -1305,6 +1638,7 @@ fn gen_core(
                 entry,
                 from: i0,
                 nth: 0,
+                parent: 0,
             });
         }
     }
@@ -1312,6 +1646,15 @@ fn gen_core(
     // the open lots whose exit is the grace stop, while the stop's window is the position's (`StopCfg::restart`)
     let mut stop_lots: Vec<StopLot> = Vec::new();
     let mut hs_lots: Vec<StopLot> = Vec::new();
+    // the open lots of the stop from the average entry (`sr=a`): every one, whatever its exit
+    let mut avg_lots: Vec<StopLot> = Vec::new();
+    let avg = prm.macd.stop.on() && prm.macd.stop.refr == StopRef::Average;
+    // the blow's next order of a side after the one a slot holds
+    let next_blow = |sdi: usize, nth: u32| {
+        blow.and_then(|(_, lists)| lists.get(sdi))
+            .and_then(|l| l.get(usize::try_from(nth).unwrap_or(usize::MAX)))
+            .and_then(|&f| blow_entry(sc, sdi, f))
+    };
     loop {
         let mut best = usize::MAX;
         let mut bi = n + 5;
@@ -1330,12 +1673,24 @@ fn gen_core(
             break;
         };
         let (sdi, sd, r, d) = (slot.sdi, slot.sd, slot.rung, slot.d);
+        let is_blow = r >= BLOW_RUNG;
         let ie = bi;
+        // a second order lives only while its first lot is in the position: the first's exit order, once sent, takes it back
+        if r == BLOW_RUNG2
+            && out
+                .get(slot.parent)
+                .zip(sc.t.get(ie))
+                .zip(blow)
+                .is_none_or(|((f, &te), (c, _))| sent_at(f).saturating_add(c.flight_ms) < te)
+        {
+            slot.entry = None;
+            continue;
+        }
         cnt.att += 1;
         let Some(&te) = sc.t.get(ie) else {
             cnt.noexit += 1;
             slot.entry = None;
-            if let Some(tr) = trace.as_deref_mut() {
+            if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
                     rung: r,
@@ -1365,10 +1720,10 @@ fn gen_core(
         // 1 target guard, 2 one price, 3 cap, 4 gate
         let mut refuse = 0u8;
         let mut nsame = 0u32;
-        if dist <= 0.0 {
+        if dist <= 0.0 && !is_blow {
             refuse = 1;
             rej.target += 1;
-        } else if prm.share_min > 0.0 && share < prm.share_min {
+        } else if prm.share_min > 0.0 && share < prm.share_min && !is_blow {
             refuse = 4;
             rej.gate += 1;
         } else {
@@ -1413,6 +1768,18 @@ fn gen_core(
                 }
             }
         }
+        // a refused blow order is gone; the side's next one stands
+        if refuse != 0 && is_blow {
+            if let Some(o) = blow_log.as_deref_mut().and_then(|l| {
+                l.iter_mut()
+                    .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+            }) {
+                o.why = Gone::Refused;
+            }
+            slot.nth += 1;
+            slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
+            continue;
+        }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
             slot.entry = None; // dropped, not re-armed
             if refuse == 4 {
@@ -1426,7 +1793,7 @@ fn gen_core(
                 .and_then(|k| sc.t.get(k))
                 .map_or(sf, |&tl| sec_of(tl, sc.lat, sc.w0));
             cnt.dead_s += u64::try_from((s_end - sf).max(0)).unwrap_or(0);
-            if let Some(tr) = trace.as_deref_mut() {
+            if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
                     rung: r,
@@ -1446,7 +1813,7 @@ fn gen_core(
                 // the scan goes on at the first print after the touch's millisecond
                 jn = sc.t.partition_point(|&x| x <= te).max(ie + 1);
             }
-            if let Some(tr) = trace.as_deref_mut() {
+            if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
                     rung: r,
@@ -1455,10 +1822,10 @@ fn gen_core(
                     end: SegEnd::Refused,
                 });
             }
-            slot.entry = rung_entry(&mut ents, sc, jn, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, &mut led.keep, esc, jn, i1, sdi, r, sd, d, cnt);
             slot.from = jn;
             if slot.entry.is_none() {
-                if let Some(tr) = trace.as_deref_mut() {
+                if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                     tr.push(Seg {
                         sdi,
                         rung: r,
@@ -1480,7 +1847,11 @@ fn gen_core(
         // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
         // the stop with a grace window (TK-1125 combos, keys `ihs` + `sr` / `sg`): another reference than the rung's extreme, or a disarmed time after the fill; run K's own (`Wick`, no window) stays here with the rung gate
         let (stop, arm_t) = if prm.macd.stop.on() {
-            let deep = led.deepest(sdi == 1, entry_p);
+            let deep = if avg {
+                led.average(sdi == 1, entry_p, w_in)
+            } else {
+                led.deepest(sdi == 1, entry_p)
+            };
             grace_stop(&prm.macd.stop, sd, sc.t, sc.p, ie, entry_p, e.base, deep)
         } else if sc.ihs > 0.0 {
             (e.base * (1.0 - sd * sc.ihs), i64::MIN)
@@ -1539,7 +1910,7 @@ fn gen_core(
         let Some(x) = walked else {
             cnt.noexit += 1;
             slot.entry = None;
-            if let Some(tr) = trace.as_deref_mut() {
+            if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
                     rung: r,
@@ -1560,7 +1931,7 @@ fn gen_core(
         let Some(&t_out) = sc.t.get(x.kx) else {
             cnt.noexit += 1;
             slot.entry = None;
-            if let Some(tr) = trace.as_deref_mut() {
+            if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
                     rung: r,
@@ -1626,7 +1997,91 @@ fn gen_core(
         // earlier fills of the chain are untouched: the lot stays open through them either way, so nothing they read has changed. The rung of a lot that no longer ends on its stop is re-armed below, after this fill's own rung.
         let mut rearm: Vec<(usize, usize)> = Vec::new();
         let scfg = prm.macd.stop;
-        if scfg.on() && scfg.restart && scfg.grace_ms > 0 {
+        // the rungs `sr=a` re-walks move: applied once the filling slot is done with
+        let mut moves: Vec<(usize, Option<usize>, Option<usize>)> = Vec::new();
+        if avg {
+            // `sr=a`: this fill moves the average, so every lot of the side whose exit order is not sent yet gets the new level and is walked again; the window (`sg`, restarted with `sp=1`) runs from this fill
+            avg_lots.retain(|l| out.get(l.fi).is_some_and(|f| sent_at(f) > te));
+            for l in avg_lots.iter_mut().filter(|l| l.sdi == sdi) {
+                l.stop = stop;
+                l.arm_t = if scfg.restart && scfg.grace_ms > 0 {
+                    te.saturating_add(scfg.grace_ms)
+                } else {
+                    l.arm_t.max(te)
+                };
+                if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
+                    (h.stop, h.arm_t) = (l.stop, l.arm_t);
+                }
+                let Some((old_how, old_kx, old_t)) = out.get(l.fi).map(|f| (f.how, f.kx, f.t_out))
+                else {
+                    continue;
+                };
+                let (w, sh) = walk_lot(
+                    sc,
+                    prm,
+                    memo.as_deref_mut(),
+                    l.ie,
+                    l.entry_p,
+                    l.sd,
+                    l.level,
+                    l.tgt_x,
+                    l.stop,
+                    l.arm_t,
+                    None,
+                    (prm.macd.handover && !prm.macd.own_state).then_some(Book {
+                        led,
+                        sell: l.sdi == 1,
+                        skip: Some((old_t, l.entry_p.to_bits())),
+                        join: l.join,
+                        own: l.w,
+                    }),
+                );
+                let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
+                    continue;
+                };
+                if let Some(f) = out.get_mut(l.fi) {
+                    f.kx = x2.kx;
+                    f.t_out = t2;
+                    f.p_out = x2.xp;
+                    f.how = x2.how;
+                    f.net = x2.net;
+                    f.mfe = x2.mfe;
+                    f.mae = x2.mae;
+                    f.shape = sh;
+                }
+                led.move_exit(old_t, l.entry_p, l.sdi == 1, t2);
+                if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
+                    h.t_out = t2;
+                    h.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    h.hs = sh.hs;
+                }
+                let after = |how: u8, kx: usize| {
+                    (prm.reentry && (how == 0 || is_signal_how(how)))
+                        .then(|| rearm_from(sc, prm, kx, how, l.sd))
+                        .flatten()
+                };
+                moves.push((l.slot, after(old_how, old_kx), after(x2.how, x2.kx)));
+            }
+            avg_lots.push(StopLot {
+                slot: best,
+                fi: out.len().saturating_sub(1),
+                sdi,
+                ie,
+                entry_p,
+                sd,
+                level: e.price,
+                tgt_x,
+                stop,
+                base: e.base,
+                t_out,
+                t_trig: sc.t.get(x.kt).copied().unwrap_or(t_out),
+                arm_t,
+                hs: shape_hs,
+                join,
+                w: w_in,
+            });
+        }
+        if !avg && scfg.on() && scfg.restart && scfg.grace_ms > 0 {
             let arm_new = te.saturating_add(scfg.grace_ms);
             stop_lots.retain(|l| l.t_trig > te);
             // the handover's lots are walked again below with the same arming and wick level as the stop's
@@ -1735,7 +2190,7 @@ fn gen_core(
                 });
             }
         }
-        if let Some(tr) = trace.as_deref_mut() {
+        if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
             tr.push(Seg {
                 sdi,
                 rung: r,
@@ -1744,15 +2199,43 @@ fn gen_core(
                 end: SegEnd::Fill,
             });
         }
-        let again = (prm.reentry && (x.how == 0 || is_signal_how(x.how)))
+        let mut second_slot: Option<Slot> = None;
+        if is_blow {
+            // the blow's orders do not depend on exits: the side's list goes on; the first lot's second order gets its own slot
+            let second = blow
+                .zip(blow_ctx.as_ref())
+                .filter(|((c, _), _)| r == BLOW_RUNG && c.second > 0.0)
+                .and_then(|((c, _), ctx)| second_fill(sc.t, sc.p, sc.tick, ie, entry_p, sd, c, ctx))
+                .and_then(|(f, o)| {
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        l.push(o);
+                    }
+                    f.and_then(|f| blow_entry(sc, sdi, f))
+                });
+            slot.nth += 1;
+            slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
+            if let Some(entry) = second {
+                second_slot = Some(Slot {
+                    sdi,
+                    sd,
+                    rung: BLOW_RUNG2,
+                    d: f64::NAN,
+                    entry: Some(entry),
+                    from: ie,
+                    nth: 0,
+                    parent: out.len().saturating_sub(1),
+                });
+            }
+        }
+        let again = (!is_blow && prm.reentry && (x.how == 0 || is_signal_how(x.how)))
             .then(|| rearm_from(sc, prm, x.kx, x.how, sd))
             .flatten();
         if let Some(from) = again {
             slot.nth += 1;
-            slot.entry = rung_entry(&mut ents, sc, from, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, &mut led.keep, esc, from, i1, sdi, r, sd, d, cnt);
             slot.from = from;
             if slot.entry.is_none() {
-                if let Some(tr) = trace.as_deref_mut() {
+                if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                     tr.push(Seg {
                         sdi,
                         rung: r,
@@ -1762,18 +2245,37 @@ fn gen_core(
                     });
                 }
             }
-        } else {
+        } else if !is_blow {
             cnt.spent += 1;
             slot.entry = None;
         }
+        if let Some(sl) = second_slot {
+            slots.push(sl);
+        }
+        for (key, was, now) in moves {
+            if let Some(sl) = slots.get_mut(key).filter(|s| s.rung < BLOW_RUNG) {
+                reslot(sl, was, now, &mut ents, &mut led.keep, esc, i1, cnt);
+            }
+        }
         // the rungs whose lot no longer ends on its stop: as after a take, the same rung is re-armed at the print after the lot's new exit (the lot's slot is spent while its exit is a stop, so it is never the slot above)
         for (key, from) in rearm {
-            if let Some(sl) = slots.get_mut(key) {
+            if let Some(sl) = slots.get_mut(key).filter(|s| s.rung < BLOW_RUNG) {
                 sl.nth += 1;
-                sl.entry = rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt);
+                sl.entry = rung_entry(
+                    &mut ents,
+                    &mut led.keep,
+                    esc,
+                    from,
+                    i1,
+                    sl.sdi,
+                    sl.rung,
+                    sl.sd,
+                    sl.d,
+                    cnt,
+                );
                 sl.from = from;
                 if sl.entry.is_none() {
-                    if let Some(tr) = trace.as_deref_mut() {
+                    if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                         tr.push(Seg {
                             sdi: sl.sdi,
                             rung: sl.rung,
@@ -1859,23 +2361,9 @@ fn gen_core(
                             .flatten()
                     };
                     let (was, now) = (after(old_how, old_kx), after(x2.how, x2.kx));
-                    if was == now {
-                        continue;
+                    if let Some(sl) = slots.get_mut(l.slot).filter(|s| s.rung < BLOW_RUNG) {
+                        reslot(sl, was, now, &mut ents, &mut led.keep, esc, i1, cnt);
                     }
-                    let Some(sl) = slots.get_mut(l.slot) else {
-                        continue;
-                    };
-                    if was.is_none() {
-                        sl.nth += 1;
-                        cnt.spent = cnt.spent.saturating_sub(1);
-                    } else if now.is_none() {
-                        sl.nth = sl.nth.saturating_sub(1);
-                        cnt.spent += 1;
-                    }
-                    sl.entry = now.and_then(|from| {
-                        sl.from = from;
-                        rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
-                    });
                 }
             }
         }
@@ -1884,5 +2372,22 @@ fn gen_core(
     cnt.rej_gate += rej.gate;
     cnt.rej_price += rej.price;
     cnt.rej_cap += rej.cap;
+    // a second order ends at its fill, else with its first lot: the flight after that lot's exit order was sent
+    if let (Some(log), Some((cfg, _))) = (blow_log, blow) {
+        for o in log
+            .iter_mut()
+            .filter(|o| o.rung == BLOW_RUNG2 && o.t_gone == 0)
+        {
+            let lot = |ie: usize, rung: usize| {
+                out.iter()
+                    .find(|f| f.ie == ie && f.rung == rung && f.sd * o.sd > 0.0)
+            };
+            if let Some(f) = lot(o.i_fill, BLOW_RUNG2) {
+                (o.why, o.t_gone) = (Gone::Filled, f.t_in);
+            } else if let Some(f) = lot(o.parent, BLOW_RUNG) {
+                o.t_gone = sent_at(f).saturating_add(cfg.flight_ms);
+            }
+        }
+    }
     rej
 }

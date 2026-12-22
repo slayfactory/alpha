@@ -233,7 +233,7 @@ def triggers():
     tree = ast.parse(open(ALPHA, encoding="utf-8").read())
     out = []
     for node in tree.body:
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("_ALPHA_TRIGGERS", "_CAP_TRIGGERS"):
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("_ALPHA_TRIGGERS", "_CAP_TRIGGERS", "_PY_PASS_TRIGGERS"):
             out += [e.value for e in node.value.elts]
     return out
 

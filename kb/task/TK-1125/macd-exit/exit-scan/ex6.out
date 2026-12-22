@@ -1,0 +1,40 @@
+all win 1386 start against average [-2. 24. 56.] МПУ [-174.  -50.  -10.    0.] МПП [ 82. 124. 180. 339.] extra depth below the start / m5 [-0.76 -0.39 -0.23 -0.12]
+all lose 691 start against average [-33.  -1.  20.] МПУ [-505. -205. -114.  -54.] МПП [ 12.  39.  66. 145.] extra depth below the start / m5 [-1.96 -0.87 -0.52 -0.27]
+calm+impulse win 489 start against average [-6. 26. 61.] МПУ [-195.  -61.  -15.    0.] МПП [105. 144. 205. 342.] extra depth below the start / m5 [-0.58 -0.31 -0.18 -0.1 ]
+calm+impulse lose 190 start against average [-45.  -6.  22.] МПУ [-555. -240. -129.  -70.] МПП [ 16.  46.  75. 141.] extra depth below the start / m5 [-1.38 -0.66 -0.43 -0.22]
+== all
+P 6/52/21                                net   2550 tr   1204 te  1345 | loss  -11876 w50  -5834 dd   -764 sh  4.3 | 674 636 1240 | hold   4.9 mean   5.0 | ph 2241 2597 2504 2856
+stop 0.1 of the 5-s move below the last fill net  -1192 tr   -975 te  -218 | loss  -10101 w50  -4302 dd  -1454 sh -2.8 | -733 -520 61 | hold   1.1 mean   2.0 | ph -567 -1019 -1940 -1243
+stop 0.2 of the 5-s move below the last fill net   -130 tr   -269 te   139 | loss  -10868 w50  -4448 dd   -804 sh -0.3 | -311 -39 220 | hold   2.7 mean   2.9 | ph 332 -62 -772 -17
+stop 0.35 of the 5-s move below the last fill net    426 tr      1 te   425 | loss  -11846 w50  -4744 dd   -739 sh  0.9 | 98 -66 394 | hold   3.6 mean   3.6 | ph 774 624 -180 486
+stop 0.5 of the 5-s move below the last fill net   1234 tr    515 te   720 | loss  -12013 w50  -4926 dd   -752 sh  2.4 | 500 100 635 | hold   4.2 mean   4.1 | ph 1591 1722 363 1261
+stop 0.8 of the 5-s move below the last fill net   1994 tr    827 te  1167 | loss  -11975 w50  -5345 dd   -715 sh  3.8 | 504 455 1035 | hold   4.6 mean   4.6 | ph 1612 2440 1764 2161
+take all at 0.1 of the 5-s move          net  -2756 tr  -1675 te -1081 | loss   -7124 w50  -4947 dd  -2848 sh -5.4 | -1254 -1149 -353 | hold   0.5 mean   1.5 | ph -3005 -2121 -3137 -2760
+take all at 0.2 of the 5-s move          net   -268 tr   -260 te    -8 | loss   -8598 w50  -5174 dd  -1017 sh -0.5 | -379 -141 253 | hold   0.8 mean   2.2 | ph 10 95 -981 -194
+take all at 0.3 of the 5-s move          net   1381 tr    678 te   704 | loss   -9633 w50  -5289 dd   -867 sh  2.5 | 308 333 740 | hold   2.1 mean   2.9 | ph 1469 1634 878 1546
+take all at 0.5 of the 5-s move          net   2768 tr   1684 te  1084 | loss  -10853 w50  -5499 dd   -816 sh  5.0 | 1159 550 1059 | hold   4.3 mean   4.1 | ph 2628 2890 2487 3067
+take all at 0.75 of the 5-s move         net   3054 tr   1856 te  1198 | loss  -11338 w50  -5585 dd   -737 sh  5.5 | 1266 620 1167 | hold   4.8 mean   4.7 | ph 2706 2988 2895 3626
+take half at 0.2                         net   1141 tr    472 te   669 | loss   -9644 w50  -5295 dd   -860 sh  2.1 | 147 247 747 | hold   4.9 mean   5.0 | ph 1126 1346 761 1331
+take half at 0.3                         net   1966 tr    941 te  1025 | loss  -10263 w50  -5381 dd   -788 sh  3.6 | 491 484 990 | hold   4.9 mean   5.0 | ph 1855 2115 1691 2201
+take half at 0.5                         net   2659 tr   1444 te  1215 | loss  -11106 w50  -5557 dd   -772 sh  4.8 | 916 593 1150 | hold   4.9 mean   5.0 | ph 2435 2743 2495 2962
+stop 0.35 take 0.3                       net   -805 tr   -760 te   -45 | loss  -10633 w50  -4710 dd  -1070 sh -1.8 | -564 -291 50 | hold   1.3 mean   2.1 | ph -476 -168 -1606 -971
+stop 0.35 take 0.5                       net    250 tr     17 te   233 | loss  -11489 w50  -4744 dd   -796 sh  0.5 | 62 -125 313 | hold   2.6 mean   2.9 | ph 452 639 -290 200
+stop 0.5 take 0.5                        net   1293 tr    820 te   473 | loss  -11437 w50  -4833 dd   -843 sh  2.5 | 764 10 519 | hold   3.3 mean   3.3 | ph 1657 1876 399 1240
+== calm
+P 6/52/21                                net   2702 tr   1540 te  1162 | loss   -3463 w50  -2679 dd   -287 sh  8.3 | 1296 800 606 | hold   5.2 mean   5.3 | ph 2858 2524 2402 3025
+stop 0.1 of the 5-s move below the last fill net     -6 tr   -126 te   120 | loss   -3905 w50  -2778 dd   -688 sh -0.0 | 177 -174 -9 | hold   1.5 mean   2.4 | ph 484 3 -770 258
+stop 0.2 of the 5-s move below the last fill net    846 tr    422 te   424 | loss   -4013 w50  -2841 dd   -321 sh  3.0 | 489 271 86 | hold   3.5 mean   3.4 | ph 1296 705 262 1121
+stop 0.35 of the 5-s move below the last fill net   1278 tr    740 te   538 | loss   -4211 w50  -3002 dd   -292 sh  4.2 | 799 295 184 | hold   4.2 mean   4.2 | ph 1610 1075 869 1559
+stop 0.5 of the 5-s move below the last fill net   1830 tr   1087 te   743 | loss   -3999 w50  -2902 dd   -294 sh  6.0 | 1047 449 333 | hold   4.7 mean   4.6 | ph 2256 1735 1235 2093
+stop 0.8 of the 5-s move below the last fill net   2411 tr   1355 te  1056 | loss   -3659 w50  -2798 dd   -283 sh  7.7 | 1216 683 512 | hold   5.0 mean   5.0 | ph 2527 2249 2096 2773
+take all at 0.1 of the 5-s move          net   -338 tr   -270 te   -68 | loss   -2301 w50  -2243 dd   -697 sh -1.4 | -76 -92 -170 | hold   0.5 mean   1.5 | ph -74 -187 -550 -540
+take all at 0.2 of the 5-s move          net    852 tr    408 te   444 | loss   -2750 w50  -2424 dd   -352 sh  3.2 | 363 375 114 | hold   1.0 mean   2.4 | ph 1242 904 430 832
+take all at 0.3 of the 5-s move          net   1558 tr    817 te   741 | loss   -3118 w50  -2573 dd   -354 sh  5.5 | 663 554 341 | hold   2.8 mean   3.3 | ph 1841 1616 1107 1669
+take all at 0.5 of the 5-s move          net   2522 tr   1411 te  1111 | loss   -3392 w50  -2659 dd   -270 sh  8.1 | 1162 755 605 | hold   4.7 mean   4.4 | ph 2709 2390 2268 2719
+take all at 0.75 of the 5-s move         net   2663 tr   1517 te  1146 | loss   -3461 w50  -2679 dd   -286 sh  8.2 | 1289 749 626 | hold   5.0 mean   5.1 | ph 2878 2554 2292 2929
+take half at 0.2                         net   1777 tr    974 te   803 | loss   -2953 w50  -2476 dd   -317 sh  6.2 | 829 588 360 | hold   5.2 mean   5.3 | ph 2050 1714 1416 1928
+take half at 0.3                         net   2130 tr   1179 te   951 | loss   -3191 w50  -2593 dd   -302 sh  7.1 | 979 677 474 | hold   5.2 mean   5.3 | ph 2349 2070 1754 2347
+take half at 0.5                         net   2612 tr   1475 te  1137 | loss   -3397 w50  -2660 dd   -279 sh  8.2 | 1229 777 606 | hold   5.2 mean   5.3 | ph 2784 2457 2335 2872
+stop 0.35 take 0.3                       net    308 tr    124 te   184 | loss   -3964 w50  -2962 dd   -480 sh  1.1 | 274 33 1 | hold   1.8 mean   2.5 | ph 651 377 -166 370
+stop 0.35 take 0.5                       net   1152 tr    684 te   468 | loss   -4157 w50  -2990 dd   -309 sh  3.9 | 725 227 199 | hold   3.4 mean   3.4 | ph 1494 1071 733 1309
+stop 0.5 take 0.5                        net   1705 tr   1037 te   667 | loss   -3942 w50  -2888 dd   -262 sh  5.8 | 988 375 341 | hold   4.1 mean   3.9 | ph 2114 1722 1129 1853

@@ -5,6 +5,7 @@
 //! (selector AND 1-s range >= 1.5 sigma), the second arrays at latency 4 ms and at 0, the burst features of the windows the base needs, the rung arrays of family V, then the engine. Status codes of a window (`W[:, 4]` of the
 //! Python run): 0 ran, 1 tape missing, 2 tape short (< 1000 prints), 4 no ladder / fewer than MINKNOWN earlier wicks (`dfl = nan` in the context), 5 no armed second (R2: after the share gate).
 
+use super::blow::BlowCfg;
 use super::cell::{cell_name, floor_name, parse_cell, Cell, Floor, Gate};
 use super::engine::{gen, gen_traced, net_one_position, Fill, Ledger, Params, RangeMm, Rej, Seg};
 use super::filter::{centre_tau, filter_from_y_fp, grid_filter_fp, FilterParams, SMIN, STEP};
@@ -15,6 +16,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
+use super::keep::Keep;
 use super::macd::{
     ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
 };
@@ -110,6 +112,10 @@ pub struct ExBase {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Extras {
     pub fp: FilterParams,
+    /// TK-1125 the entry on a blow (keys `be` ...; `blow.rs`); `BlowCfg::OFF` = the ladder alone. Read by `retune run` only
+    pub blow: BlowCfg,
+    /// TK-1125 the ladder's limit keeps its distance (keys `kd`, percent, and `kw`, ms; `keep.rs`); `Keep::OFF` = the limit always rests
+    pub keep: Keep,
     pub taux: f64,
     pub topn: i64,
     pub rg: f64,
@@ -148,6 +154,8 @@ pub struct Extras {
 
 impl Extras {
     pub const LIVE: Extras = Extras {
+        blow: BlowCfg::OFF,
+        keep: Keep::OFF,
         fp: FilterParams::LIVE,
         taux: 0.0,
         topn: MAIN_SELECTOR.n,
@@ -251,8 +259,25 @@ fn pos_f(k: &str, v: f64) -> Result<f64> {
     Ok(v)
 }
 
+/// A percent of the price (`be`, `bo`, `b2`, `bb`) as a fraction.
+fn pct(k: &str, v: f64) -> Result<f64> {
+    if !v.is_finite() || !(0.0..100.0).contains(&v) {
+        bail!("extras {k}: % of the price, in [0, 100); 0 = off");
+    }
+    Ok(v / 100.0)
+}
+
+/// A time in ms of the blow keys, at least `min`.
+fn ms(k: &str, v: i64, min: i64) -> Result<i64> {
+    if v < min {
+        bail!("extras {k}: ms, at least {min}");
+    }
+    Ok(v)
+}
+
 fn parse_extras(s: &str) -> Result<Extras> {
     let mut ex = Extras::LIVE;
+    let mut life_wave = false;
     for kv in s.split(';').filter(|x| !x.is_empty()) {
         let (k, v) = kv
             .split_once('=')
@@ -326,7 +351,8 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     "w" => StopRef::Wick,
                     "f" => StopRef::Fill,
                     "d" => StopRef::Deep,
-                    _ => bail!("extras sr: the stop reference, w (the rung's extreme, run K), f (the fill price) or d (the deepest open fill)"),
+                    "a" => StopRef::Average,
+                    _ => bail!("extras sr: the stop reference, w (the rung's extreme, run K), f (the fill price), d (the deepest open fill) or a (the average entry of the open lots)"),
                 }
             }
             "sg" => {
@@ -471,10 +497,53 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
                 })?
             }
+            "kd" => ex.keep.dist = pct(k, v.parse()?)?,
+            "kw" => {
+                ex.keep.edge = v == "e";
+                if !ex.keep.edge {
+                    ex.keep.late_ms = ms(k, v.parse()?, 1)?;
+                }
+            }
+            "kl" => {
+                ex.keep.level_late = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras kl: 0 or 1 (the new level of a second stands only `kw` ms after the edge)"),
+                }
+            }
+            "be" => ex.blow.x = pct(k, v.parse()?)?,
+            "bo" => ex.blow.off = pct(k, v.parse()?)?,
+            "b2" => ex.blow.second = pct(k, v.parse()?)?,
+            "bb" => ex.blow.bounce = pct(k, v.parse()?)?,
+            "bw" => ex.blow.win_ms = ms(k, v.parse()?, 1)?,
+            "bd" => ex.blow.delay_ms = ms(k, v.parse()?, 0)?,
+            "bl" => {
+                life_wave = v == "w";
+                if life_wave {
+                    ex.blow.wave.get_or_insert(BlowCfg::WAVE);
+                } else {
+                    ex.blow.life_ms = ms(k, v.parse()?, 1)?;
+                }
+            }
+            "wf" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).0 = v.parse()?,
+            "ws" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).1 = v.parse()?,
+            "wg" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).2 = v.parse()?,
+            "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
+            "bq" => ex.blow.quiet_ms = ms(k, v.parse()?, 0)?,
+            "ba" => {
+                ex.blow.alone = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras ba: 1 the blow entry alone, 0 beside the ladder"),
+                }
+            }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
+    }
+    if ex.keep.level_late && (!ex.keep.on() || ex.keep.edge) {
+        bail!("extras kl: it needs kd > 0 and a delay kw in ms");
     }
     if ex.fp.kg > 1.0 {
         bail!("extras kg: a gain in (0, 1]");
@@ -497,6 +566,27 @@ fn parse_extras(s: &str) -> Result<Extras> {
         bail!("extras sr / sg / sp: they need the stop distance ihs > 0");
     }
     ex.macd.stop = ex.stop_cfg();
+    if ex.sr == StopRef::Average && ex.macd.own_state {
+        bail!("extras sr=a: the average of the position's lots, hl=1 holds each lot on its own");
+    }
+    let b = ex.blow;
+    if !b.on() && b != BlowCfg::OFF {
+        bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba / bf / wf / ws / wg: they need the blow entry, be > 0");
+    }
+    if let Some((fast, slow, sig)) = b.wave {
+        if !life_wave {
+            bail!("extras wf / ws / wg: the wave of bl=w, give it");
+        }
+        if fast < 1 || fast >= slow || sig < 1 || slow > 2000 || sig > 2000 {
+            bail!("extras wf / ws / wg: 1 <= fast < slow <= 2000, 1 <= signal <= 2000");
+        }
+    }
+    if b.bounce > 0.0 && b.delay_ms != BlowCfg::OFF.delay_ms {
+        bail!("extras bb / bd: the bounce form replaces the delay, give only one");
+    }
+    if b.on() && (ex.cb != 0 || ex.nlo > 0.0 || ex.nhi > 0.0) {
+        bail!("extras be / cb / nlo / nhi: the blow entry reads the selector alone, the ban and the volatility bounds are not built for it");
+    }
     let m = &ex.macd;
     if m.fast < 1 || m.fast >= m.slow || m.sig < 1 || m.slow > 2000 || m.sig > 2000 || m.skip > 1000
     {
@@ -640,10 +730,11 @@ fn extras_suffix(e: &Extras) -> String {
         s.push_str(&format!(";ihs={}", e.ihs));
     }
     if e.sr != l.sr {
-        s.push_str(if e.sr == StopRef::Fill {
-            ";sr=f"
-        } else {
-            ";sr=d"
+        s.push_str(match e.sr {
+            StopRef::Fill => ";sr=f",
+            StopRef::Average => ";sr=a",
+            StopRef::Deep => ";sr=d",
+            StopRef::Wick => ";sr=w",
         });
     }
     if e.sg.to_bits() != l.sg.to_bits() {
@@ -651,6 +742,35 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if e.sp != l.sp {
         s.push_str(&format!(";sp={}", u8::from(e.sp)));
+    }
+    if e.blow.on() {
+        let (b, d) = (&e.blow, &BlowCfg::OFF);
+        s.push_str(&format!(";be={}", b.x * 100.0));
+        for (k, v, dv) in [
+            ("bw", b.win_ms, d.win_ms),
+            ("bd", b.delay_ms, d.delay_ms),
+            ("bl", b.life_ms, d.life_ms),
+            ("bq", b.quiet_ms, d.quiet_ms),
+            ("bf", b.flight_ms, d.flight_ms),
+        ] {
+            if v != dv {
+                s.push_str(&format!(";{k}={v}"));
+            }
+        }
+        for (k, v) in [("bo", b.off), ("b2", b.second), ("bb", b.bounce)] {
+            if v > 0.0 {
+                s.push_str(&format!(";{k}={}", v * 100.0));
+            }
+        }
+        if let Some((fast, slow, sig)) = b.wave {
+            s.push_str(";bl=w");
+            if (fast, slow, sig) != BlowCfg::WAVE {
+                s.push_str(&format!(";wf={fast};ws={slow};wg={sig}"));
+            }
+        }
+        if b.alone {
+            s.push_str(";ba=1");
+        }
     }
     let (m, lm) = (&e.macd, &l.macd);
     if m.mode != lm.mode {
@@ -1307,6 +1427,10 @@ pub fn run_phase_ext(
         };
         let base = cfg.base.core();
         let cex = cfg.base.extras();
+        if cex.blow.on() {
+            res.push((ci, blank(6))); // the blow entry is built in `retune run` only
+            continue;
+        }
         let lad_v = cex.ladder();
         let kb = cex.taux.to_bits();
         if cex.taux > 0.0 && !k2.iter().any(|(k, _)| *k == kb) {
@@ -1497,6 +1621,7 @@ pub fn run_phase_ext(
         let t_g = Instant::now();
         prof.feat += (t_g - t_c).as_secs_f64();
         let mut segs: Vec<Seg> = Vec::new();
+        led.keep = cex.keep;
         let rej = if trace {
             gen_traced(&sc, tw.i0, tw.i1, &prm, led, &mut fills, &mut segs)
         } else {

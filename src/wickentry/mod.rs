@@ -17,6 +17,7 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
+pub mod blow;
 pub mod book;
 pub mod cell;
 pub mod coinban;
@@ -30,6 +31,7 @@ pub mod filter;
 pub mod grid;
 pub mod gridrun;
 pub mod io;
+pub mod keep;
 pub mod liquidity;
 pub mod macd;
 pub mod marks;
@@ -42,6 +44,8 @@ pub mod tape;
 pub mod walk;
 
 #[cfg(test)]
+mod blow_tests;
+#[cfg(test)]
 mod coinban_tests;
 #[cfg(test)]
 mod extras_tests;
@@ -49,6 +53,8 @@ mod extras_tests;
 mod fillcap_tests;
 #[cfg(test)]
 mod fillreal_tests;
+#[cfg(test)]
+mod keep_tests;
 #[cfg(test)]
 mod liquidity_tests;
 #[cfg(test)]

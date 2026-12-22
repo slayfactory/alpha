@@ -1,0 +1,47 @@
+stored book (rule P)                     net   2278 tr    967 te  1312 | loss  -11705 w50  -5657 dd   -716 sh  4.1 | 414 556 1308 | hold   5.2 mean   5.4 | ph 2140 2398 1902 2673
+MACD P (6, 52, 21)                       net   2550 tr   1204 te  1345 | loss  -11876 w50  -5834 dd   -764 sh  4.3 | 674 636 1240 | hold   4.9 mean   5.0 | ph 2241 2597 2504 2856
+MACD P (9, 78, 32)                       net   4654 tr   2397 te  2257 | loss  -12244 w50  -5963 dd   -580 sh  7.7 | 1781 1142 1731 | hold   7.1 mean   7.1 | ph 4231 4915 4463 5008
+MACD P (12, 104, 42)                     net   4968 tr   2706 te  2262 | loss  -13089 w50  -6092 dd   -560 sh  8.2 | 1870 1416 1682 | hold   9.2 mean   8.7 | ph 4596 5109 4887 5279
+MACD P (15, 130, 53)                     net   4874 tr   2779 te  2095 | loss  -13691 w50  -6109 dd   -631 sh  7.9 | 1870 1559 1445 | hold  10.1 mean   9.9 | ph 4842 4840 4602 5210
+MACD P (20, 170, 70)                     net   5362 tr   3284 te  2078 | loss  -14127 w50  -6031 dd   -450 sh  8.3 | 2409 1606 1347 | hold  10.5 mean  11.7 | ph 5321 5295 5096 5734
+MACD P (2, 39, 15)                       net   -499 tr   -444 te   -55 | loss  -11744 w50  -5469 dd  -1349 sh -0.9 | -687 -384 572 | hold   2.9 mean   3.0 | ph -539 98 -868 -687
+-- shape of the hump, 6/52/21 and 12/104/42
+(6, 52, 21) fell 0.1 of the peak         net   2932 tr   1283 te  1648 | loss  -12117 w50  -5910 dd   -694 sh  5.0 | 667 858 1407 | hold   5.5 mean   5.6 | ph 2482 3114 2845 3285
+(6, 52, 21) fell 0.25 of the peak        net   3349 tr   1361 te  1988 | loss  -12402 w50  -5987 dd   -617 sh  5.7 | 781 1099 1468 | hold   6.2 mean   6.4 | ph 3046 3488 3095 3767
+(6, 52, 21) fell 0.5 of the peak         net   3563 tr   1565 te  1999 | loss  -13014 w50  -6025 dd   -621 sh  6.0 | 911 1213 1439 | hold   7.6 mean   7.6 | ph 3374 3559 3388 3932
+(6, 52, 21) two weaker in a row          net   3674 tr   1718 te  1956 | loss  -11808 w50  -5759 dd   -711 sh  6.0 | 1057 886 1731 | hold   5.7 mean   5.8 | ph 3074 3941 3611 4068
+(6, 52, 21) three weaker                 net   4646 tr   2352 te  2293 | loss  -12017 w50  -5866 dd   -717 sh  7.2 | 1614 1223 1808 | hold   6.6 mean   6.7 | ph 4136 4766 4606 5075
+(6, 52, 21) back to zero (T)             net   4166 tr   2354 te  1812 | loss  -13850 w50  -6027 dd   -514 sh  6.6 | 1645 1317 1204 | hold  10.2 mean  10.9 | ph 3990 4244 4011 4419
+(12, 104, 42) fell 0.1 of the peak       net   4710 tr   2513 te  2197 | loss  -13547 w50  -6087 dd   -580 sh  8.4 | 1724 1480 1506 | hold  10.1 mean   9.7 | ph 4478 4720 4475 5166
+(12, 104, 42) fell 0.25 of the peak      net   4708 tr   2721 te  1987 | loss  -13656 w50  -6070 dd   -537 sh  7.8 | 1964 1313 1430 | hold  10.2 mean  10.8 | ph 4496 4800 4515 5020
+(12, 104, 42) fell 0.5 of the peak       net   4785 tr   2975 te  1810 | loss  -14107 w50  -6086 dd   -480 sh  7.4 | 2293 1290 1203 | hold  10.4 mean  12.6 | ph 4441 4995 4660 5045
+(12, 104, 42) two weaker in a row        net   4912 tr   2752 te  2160 | loss  -13437 w50  -6061 dd   -527 sh  8.3 | 1794 1596 1523 | hold  10.0 mean   9.3 | ph 4676 4996 4770 5208
+(12, 104, 42) three weaker               net   4934 tr   2692 te  2241 | loss  -13635 w50  -6079 dd   -510 sh  8.6 | 1767 1656 1511 | hold  10.1 mean   9.9 | ph 4709 4925 4754 5347
+(12, 104, 42) back to zero (T)           net   5579 tr   3340 te  2239 | loss  -14718 w50  -6091 dd   -568 sh  8.7 | 2538 1720 1321 | hold  13.0 mean  17.7 | ph 5249 6145 5598 5324
+-- volatility trail from the best price
+trail 2 sigma                            net  -2087 tr  -1441 te  -646 | loss   -9305 w50  -4067 dd  -2106 sh -5.9 | -998 -688 -401 | hold   0.2 mean   1.2 | ph -1591 -1658 -2761 -2338
+trail 4 sigma                            net    180 tr     10 te   171 | loss  -12119 w50  -4564 dd   -733 sh  0.4 | -159 274 66 | hold   4.1 mean   6.0 | ph 490 402 -586 416
+trail 6 sigma                            net   3173 tr   1946 te  1227 | loss  -13468 w50  -5026 dd   -585 sh  5.7 | 1567 962 644 | hold   9.2 mean  11.9 | ph 3410 3053 2605 3623
+trail 8 sigma                            net   3901 tr   2523 te  1379 | loss  -14678 w50  -5692 dd   -867 sh  5.3 | 1901 1005 995 | hold  11.5 mean  17.5 | ph 4076 3668 3593 4268
+giveback 0.2 of the run, after 0.3 depth net   1621 tr    846 te   775 | loss  -12887 w50  -5185 dd   -740 sh  3.1 | 557 441 624 | hold   7.9 mean   9.9 | ph 1476 2253 1105 1650
+giveback 0.35 of the run, after 0.3 depth net   1652 tr    887 te   766 | loss  -12918 w50  -5185 dd   -814 sh  3.0 | 685 366 601 | hold  10.0 mean  15.2 | ph 1766 2263 1082 1498
+giveback 0.5 of the run, after 0.3 depth net   1362 tr    628 te   733 | loss  -12948 w50  -5185 dd   -909 sh  2.4 | 496 311 554 | hold  10.1 mean  23.0 | ph 1234 1968 934 1310
+-- order flow / intensity
+flow EMA4/16 turns against               net    110 tr    -41 te   151 | loss  -11617 w50  -5424 dd  -1002 sh  0.2 | -320 -264 694 | hold   3.1 mean   3.6 | ph 190 614 -434 68
+MACD of CVD 4/16 P                       net   -671 tr   -372 te  -299 | loss  -11838 w50  -5313 dd  -1285 sh -1.4 | -502 -372 203 | hold   2.9 mean   2.9 | ph -523 -1 -1356 -804
+MACD of CVD 4/16 zero                    net   4273 tr   2199 te  2075 | loss  -12513 w50  -5743 dd   -472 sh  7.9 | 1654 1292 1327 | hold   7.1 mean   7.0 | ph 4078 4228 4049 4738
+flow EMA8/32 turns against               net   3260 tr   1716 te  1544 | loss  -11987 w50  -5814 dd   -752 sh  5.2 | 1220 573 1468 | hold   5.3 mean   5.9 | ph 3271 3435 2763 3573
+MACD of CVD 8/32 P                       net   2648 tr   1371 te  1276 | loss  -12141 w50  -5880 dd   -688 sh  4.6 | 903 510 1234 | hold   5.4 mean   5.3 | ph 2292 2803 2432 3064
+MACD of CVD 8/32 zero                    net   4681 tr   2521 te  2160 | loss  -14405 w50  -6016 dd  -1047 sh  7.0 | 1838 1526 1316 | hold  10.7 mean  11.9 | ph 4702 4917 4628 4475
+flow EMA16/64 turns against              net   4550 tr   2677 te  1874 | loss  -13063 w50  -6176 dd   -661 sh  7.1 | 2016 996 1539 | hold   9.0 mean   9.2 | ph 4540 4740 4090 4831
+MACD of CVD 16/64 P                      net   5042 tr   2451 te  2591 | loss  -13208 w50  -6220 dd   -736 sh  8.0 | 1676 1681 1684 | hold  10.0 mean   8.9 | ph 4806 5110 4904 5346
+MACD of CVD 16/64 zero                   net   5064 tr   2595 te  2469 | loss  -15165 w50  -6234 dd   -781 sh  7.0 | 1831 1819 1414 | hold  13.4 mean  18.2 | ph 4983 5311 5149 4811
+burst energy EMA8 < 0.5 of peak          net   1202 tr    845 te   357 | loss   -9386 w50  -4280 dd   -629 sh  2.9 | 639 304 259 | hold   1.6 mean   2.1 | ph 1233 1671 958 946
+burst energy EMA8 < 0.3 of peak          net   1987 tr   1405 te   581 | loss  -10851 w50  -5060 dd   -778 sh  4.1 | 868 438 680 | hold   2.9 mean   3.8 | ph 1811 2479 1542 2114
+burst energy EMA8 < 0.15 of peak         net   3140 tr   1903 te  1237 | loss  -12625 w50  -5586 dd   -730 sh  6.0 | 1075 1152 913 | hold   5.6 mean   6.7 | ph 2855 3552 3020 3133
+burst energy EMA16 < 0.5 of peak         net   2696 tr   1559 te  1137 | loss  -10866 w50  -5166 dd   -493 sh  6.2 | 1000 767 928 | hold   3.5 mean   4.2 | ph 2457 3270 2300 2758
+burst energy EMA16 < 0.3 of peak         net   3238 tr   1558 te  1680 | loss  -13158 w50  -6033 dd   -843 sh  5.7 | 788 1253 1196 | hold   6.3 mean   7.1 | ph 3289 3401 2870 3392
+burst energy EMA16 < 0.15 of peak        net   4599 tr   2578 te  2020 | loss  -14558 w50  -6231 dd   -774 sh  7.3 | 1655 1672 1272 | hold  10.1 mean  11.3 | ph 4322 4901 4531 4642
+burst energy EMA32 < 0.5 of peak         net   4162 tr   2031 te  2131 | loss  -13319 w50  -6166 dd   -703 sh  7.1 | 1179 1605 1377 | hold   7.5 mean   7.9 | ph 4138 4224 3809 4476
+burst energy EMA32 < 0.3 of peak         net   4906 tr   2745 te  2161 | loss  -14613 w50  -6240 dd   -718 sh  7.6 | 1892 1727 1287 | hold  10.2 mean  11.7 | ph 4657 5122 4958 4886
+burst energy EMA32 < 0.15 of peak        net   5033 tr   2948 te  2084 | loss  -15468 w50  -6264 dd   -721 sh  7.3 | 2037 1702 1293 | hold  13.1 mean  17.7 | ph 4841 5431 4969 4888

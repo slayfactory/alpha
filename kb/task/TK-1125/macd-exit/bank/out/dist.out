@@ -1,0 +1,11 @@
+order at least 0 % beyond the average: n 304 +1094 [+555..+1701] each 3.60 months [622, 232, 239] L +497 S +596 | the rest n 60 +17 [-122..+147] | top coin 246 without top 10 trades +687
+order at least 2.5 % beyond the average: n 285 +1053 [+507..+1639] each 3.69 months [599, 208, 246] L +470 S +583 | the rest n 79 +58 [-122..+227] | top coin 246 without top 10 trades +646
+order at least 5 % beyond the average: n 248 +1037 [+462..+1671] each 4.18 months [638, 224, 175] L +538 S +499 | the rest n 116 +73 [-169..+340] | top coin 238 without top 10 trades +630
+order at least 7.5 % beyond the average: n 184 +903 [+419..+1477] each 4.91 months [568, 139, 195] L +473 S +429 | the rest n 180 +207 [-91..+521] | top coin 223 without top 10 trades +496
+order at least 10 % beyond the average: n 125 +744 [+302..+1295] each 5.96 months [515, 100, 129] L +386 S +358 | the rest n 239 +366 [+50..+689] | top coin 208 without top 10 trades +340
+order at least 15 % beyond the average: n 55 +336 [-12..+766] each 6.11 months [259, 10, 67] L +162 S +174 | the rest n 309 +774 [+390..+1161] | top coin 175 without top 10 trades -26
+move of the blow against the distance, correlation 0.29
+move >= 5 %: 0 distance >= 10 %: 0 n 92 194 2.1
+move >= 5 %: 0 distance >= 10 %: 1 n 29 73 2.53
+move >= 5 %: 1 distance >= 10 %: 0 n 147 172 1.17
+move >= 5 %: 1 distance >= 10 %: 1 n 96 671 6.99

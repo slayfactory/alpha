@@ -1,0 +1,300 @@
+
+#### book 4034: 2076 positions, +2278 $
+  look at   50, out at  100 ms,   1% beyond: 1264 left, they were   +796, become  -4046 | change  -4842 [-6840..-2868] | -1589 -1765 -1487 | L -3012 S -1829
+  look at   50, out at  100 ms,   2% beyond:  521 left, they were   -870, become  -4012 | change  -3142 [-4650..-1675] | -931 -1231 -980 | L -1816 S -1327
+  look at   50, out at  100 ms,   3% beyond:  246 left, they were   -887, become  -3128 | change  -2241 [-3329..-1160] | -600 -811 -830 | L -1056 S -1185
+  look at   50, out at  100 ms,   4% beyond:  116 left, they were  -1278, become  -2222 | change   -944 [-2104..+248] | -236 -166 -542 | L -437 S -507
+  look at   50, out at  100 ms,   5% beyond:   62 left, they were  -1333, become  -1649 | change   -317 [-1446..+965] | +311 -172 -457 | L -216 S -101
+  look at   50, out at  100 ms,   6% beyond:   33 left, they were   -993, become  -1037 | change    -43 [-812..+874] | +302 -170 -175 | L -234 S +191
+  look at   50, out at  100 ms,   8% beyond:   14 left, they were   -984, become   -653 | change   +330 [-266..+1134] | +318 +63 -51 | L -97 S +428
+  look at   50, out at  100 ms,  10% beyond:    2 left, they were    -92, become   -110 | change    -19 [-80..+31] | +14 +0 -32 | L +14 S -32
+     threshold from the other two months: +330, picks [6, 6, 6]
+  look at  100, out at  200 ms,   1% beyond: 1235 left, they were   +441, become  -2914 | change  -3354 [-5209..-1409] | -787 -1252 -1316 | L -2322 S -1032
+  look at  100, out at  200 ms,   2% beyond:  510 left, they were  -1502, become  -3503 | change  -2001 [-3471..-449] | -402 -755 -844 | L -1379 S -622
+  look at  100, out at  200 ms,   3% beyond:  245 left, they were  -1155, become  -2724 | change  -1569 [-2562..-413] | -430 -526 -612 | L -816 S -753
+  look at  100, out at  200 ms,   4% beyond:  112 left, they were  -1494, become  -1997 | change   -503 [-1503..+693] | -185 -78 -240 | L -284 S -220
+  look at  100, out at  200 ms,   5% beyond:   61 left, they were  -1294, become  -1501 | change   -207 [-1102..+875] | +320 -177 -350 | L -268 S +61
+  look at  100, out at  200 ms,   6% beyond:   36 left, they were  -1258, become  -1032 | change   +226 [-670..+1271] | +454 -56 -172 | L -35 S +261
+  look at  100, out at  200 ms,   8% beyond:   14 left, they were  -1025, become   -635 | change   +390 [-164..+1152] | +271 +200 -81 | L -20 S +410
+  look at  100, out at  200 ms,  10% beyond:    4 left, they were   -356, become   -401 | change    -45 [-124..+18] | +11 -0 -56 | L -1 S -44
+     threshold from the other two months: +134, picks [6, 5, 6]
+  look at  300, out at  500 ms,   1% beyond: 1180 left, they were   -430, become  -3133 | change  -2703 [-4496..-896] | -461 -1064 -1178 | L -1943 S -761
+  look at  300, out at  500 ms,   2% beyond:  488 left, they were  -1643, become  -3521 | change  -1878 [-3381..-141] | -451 -605 -822 | L -1154 S -724
+  look at  300, out at  500 ms,   3% beyond:  227 left, they were  -1726, become  -2941 | change  -1214 [-2339..+69] | -240 -457 -517 | L -834 S -380
+  look at  300, out at  500 ms,   4% beyond:  106 left, they were  -1628, become  -1984 | change   -356 [-1355..+727] | +19 -69 -306 | L -296 S -61
+  look at  300, out at  500 ms,   5% beyond:   60 left, they were  -1310, become  -1305 | change     +5 [-966..+1151] | +281 -52 -224 | L -78 S +83
+  look at  300, out at  500 ms,   6% beyond:   32 left, they were  -1232, become  -1010 | change   +222 [-700..+1293] | +440 -104 -114 | L -101 S +322
+  look at  300, out at  500 ms,   8% beyond:   13 left, they were   -774, become   -631 | change   +142 [-324..+835] | +249 -62 -45 | L -129 S +271
+  look at  300, out at  500 ms,  10% beyond:    3 left, they were   -360, become   -441 | change    -80 [-196..+5] | -56 +13 -37 | L -50 S -31
+     threshold from the other two months: -218, picks [7, 5, 5]
+  look at  500, out at 1000 ms,   1% beyond: 1176 left, they were   -703, become  -3859 | change  -3156 [-4752..-1577] | -874 -1090 -1192 | L -2051 S -1104
+  look at  500, out at 1000 ms,   2% beyond:  491 left, they were  -2174, become  -3980 | change  -1806 [-3029..-460] | -516 -563 -727 | L -1023 S -784
+  look at  500, out at 1000 ms,   3% beyond:  232 left, they were  -2234, become  -3443 | change  -1209 [-2264..+116] | -410 -314 -486 | L -1014 S -196
+  look at  500, out at 1000 ms,   4% beyond:  109 left, they were  -1706, become  -2092 | change   -385 [-1299..+693] | -178 +26 -234 | L -485 S +100
+  look at  500, out at 1000 ms,   5% beyond:   59 left, they were  -1469, become  -1605 | change   -136 [-1021..+769] | +219 -139 -216 | L -248 S +112
+  look at  500, out at 1000 ms,   6% beyond:   29 left, they were  -1431, become  -1122 | change   +309 [-487..+1210] | +378 +58 -126 | L -52 S +361
+  look at  500, out at 1000 ms,   8% beyond:   15 left, they were  -1422, become   -904 | change   +518 [-158..+1361] | +457 +128 -68 | L +111 S +407
+  look at  500, out at 1000 ms,  10% beyond:    5 left, they were   -324, become   -396 | change    -72 [-164..+16] | -14 +19 -76 | L -5 S -67
+     threshold from the other two months: +518, picks [6, 6, 6]
+  look at 1000, out at 2000 ms,   1% beyond: 1164 left, they were  -1856, become  -4619 | change  -2763 [-4145..-1202] | -620 -1114 -1029 | L -1832 S -931
+  look at 1000, out at 2000 ms,   2% beyond:  532 left, they were  -2960, become  -4664 | change  -1705 [-2919..-155] | -350 -674 -681 | L -1179 S -526
+  look at 1000, out at 2000 ms,   3% beyond:  245 left, they were  -2793, become  -3892 | change  -1099 [-2375..+347] | -339 -305 -456 | L -1001 S -98
+  look at 1000, out at 2000 ms,   4% beyond:  122 left, they were  -2169, become  -2655 | change   -486 [-1266..+334] | -56 -204 -226 | L -685 S +200
+  look at 1000, out at 2000 ms,   5% beyond:   68 left, they were  -1893, become  -2191 | change   -297 [-994..+407] | -22 -202 -74 | L -472 S +175
+  look at 1000, out at 2000 ms,   6% beyond:   36 left, they were  -1751, become  -1862 | change   -111 [-731..+666] | +226 -181 -157 | L -259 S +148
+  look at 1000, out at 2000 ms,   8% beyond:   14 left, they were  -1415, become  -1332 | change    +83 [-308..+588] | +290 -79 -128 | L -18 S +101
+  look at 1000, out at 2000 ms,  10% beyond:    8 left, they were   -989, become  -1136 | change   -147 [-374..+65] | +55 -90 -112 | L -32 S -114
+     threshold from the other two months: -207, picks [7, 6, 6]
+  look at 2000, out at 3000 ms,   1% beyond: 1147 left, they were  -3488, become  -6136 | change  -2648 [-4141..-747] | -498 -1178 -972 | L -1441 S -1207
+  look at 2000, out at 3000 ms,   2% beyond:  554 left, they were  -4197, become  -6267 | change  -2070 [-3396..-431] | -373 -1027 -670 | L -1130 S -940
+  look at 2000, out at 3000 ms,   3% beyond:  258 left, they were  -4043, become  -5283 | change  -1240 [-2428..+205] | -138 -606 -496 | L -939 S -301
+  look at 2000, out at 3000 ms,   4% beyond:  136 left, they were  -3548, become  -4171 | change   -624 [-1582..+578] | +77 -353 -348 | L -601 S -23
+  look at 2000, out at 3000 ms,   5% beyond:   64 left, they were  -2552, become  -2835 | change   -283 [-859..+442] | +71 -260 -94 | L -340 S +57
+  look at 2000, out at 3000 ms,   6% beyond:   39 left, they were  -2154, become  -2351 | change   -197 [-646..+353] | +28 -170 -55 | L -352 S +155
+  look at 2000, out at 3000 ms,   8% beyond:   16 left, they were  -1743, become  -1760 | change    -17 [-448..+609] | +166 -110 -73 | L -191 S +174
+  look at 2000, out at 3000 ms,  10% beyond:    9 left, they were  -1230, become  -1207 | change    +23 [-379..+617] | +240 -127 -90 | L -113 S +136
+     threshold from the other two months: -217, picks [6, 7, 7]
+
+#### book 4005: 1509 positions, +4088 $
+  look at   50, out at  100 ms,   1% beyond:  920 left, they were  +2921, become  -2891 | change  -5811 [-7682..-3869] | -2393 -1992 -1426 | L -2881 S -2931
+  look at   50, out at  100 ms,   2% beyond:  390 left, they were   +959, become  -2991 | change  -3950 [-5492..-2303] | -1716 -1352 -882 | L -1681 S -2270
+  look at   50, out at  100 ms,   3% beyond:  180 left, they were   +168, become  -2334 | change  -2502 [-3577..-1339] | -858 -927 -717 | L -896 S -1606
+  look at   50, out at  100 ms,   4% beyond:   85 left, they were   -335, become  -1591 | change  -1257 [-2317..-125] | -429 -316 -512 | L -442 S -815
+  look at   50, out at  100 ms,   5% beyond:   46 left, they were   -417, become  -1192 | change   -775 [-1715..+317] | -167 -240 -367 | L -226 S -549
+  look at   50, out at  100 ms,   6% beyond:   24 left, they were   -264, become   -789 | change   -525 [-1112..+93] | -170 -213 -142 | L -309 S -216
+  look at   50, out at  100 ms,   8% beyond:    9 left, they were   -428, become   -498 | change    -70 [-478..+429] | -148 +131 -52 | L -116 S +46
+  look at   50, out at  100 ms,  10% beyond:    2 left, they were    -98, become   -111 | change    -13 [-84..+54] | +19 +0 -33 | L +23 S -36
+     threshold from the other two months: -181, picks [6, 7, 7]
+  look at  100, out at  200 ms,   1% beyond:  897 left, they were  +2749, become  -1949 | change  -4697 [-6325..-2985] | -1808 -1571 -1319 | L -2332 S -2365
+  look at  100, out at  200 ms,   2% beyond:  383 left, they were   +474, become  -2477 | change  -2951 [-4312..-1317] | -1234 -982 -736 | L -1230 S -1721
+  look at  100, out at  200 ms,   3% beyond:  182 left, they were    -25, become  -1968 | change  -1942 [-3020..-689] | -696 -627 -620 | L -739 S -1204
+  look at  100, out at  200 ms,   4% beyond:   84 left, they were   -469, become  -1366 | change   -897 [-1833..+227] | -392 -223 -283 | L -288 S -609
+  look at  100, out at  200 ms,   5% beyond:   44 left, they were   -395, become  -1072 | change   -677 [-1641..+401] | -177 -272 -228 | L -243 S -434
+  look at  100, out at  200 ms,   6% beyond:   26 left, they were   -548, become   -745 | change   -197 [-947..+734] | +32 -127 -101 | L -99 S -98
+  look at  100, out at  200 ms,   8% beyond:   10 left, they were   -437, become   -431 | change     +6 [-392..+554] | -164 +235 -65 | L -65 S +72
+  look at  100, out at  200 ms,  10% beyond:    2 left, they were   -262, become   -300 | change    -38 [-135..+39] | +20 -40 -18 | L -24 S -14
+     threshold from the other two months: -268, picks [6, 7, 6]
+  look at  300, out at  500 ms,   1% beyond:  858 left, they were  +1840, become  -2135 | change  -3975 [-5353..-2466] | -1451 -1361 -1163 | L -1901 S -2074
+  look at  300, out at  500 ms,   2% beyond:  365 left, they were    +24, become  -2503 | change  -2527 [-3824..-1050] | -1043 -747 -737 | L -1005 S -1522
+  look at  300, out at  500 ms,   3% beyond:  168 left, they were   -414, become  -2111 | change  -1696 [-2587..-676] | -726 -553 -418 | L -609 S -1087
+  look at  300, out at  500 ms,   4% beyond:   79 left, they were   -479, become  -1383 | change   -904 [-1799..+60] | -288 -282 -335 | L -277 S -628
+  look at  300, out at  500 ms,   5% beyond:   43 left, they were   -533, become   -931 | change   -398 [-1279..+561] | -165 -68 -165 | L -70 S -329
+  look at  300, out at  500 ms,   6% beyond:   23 left, they were   -682, become   -779 | change    -97 [-788..+677] | +76 -78 -96 | L -140 S +43
+  look at  300, out at  500 ms,   8% beyond:    8 left, they were   -135, become   -412 | change   -277 [-540..-77] | -130 -92 -55 | L -158 S -120
+  look at  300, out at  500 ms,  10% beyond:    2 left, they were   -246, become   -352 | change   -106 [-229..-21] | -67 -27 -12 | L -96 S -10
+     threshold from the other two months: +0, picks [7, 5, 5]
+  look at  500, out at 1000 ms,   1% beyond:  854 left, they were  +1605, become  -2349 | change  -3954 [-5424..-2602] | -1511 -1310 -1133 | L -2003 S -1951
+  look at  500, out at 1000 ms,   2% beyond:  368 left, they were   -227, become  -2638 | change  -2411 [-3669..-1170] | -952 -868 -591 | L -1008 S -1403
+  look at  500, out at 1000 ms,   3% beyond:  171 left, they were   -832, become  -2377 | change  -1545 [-2497..-444] | -710 -451 -384 | L -809 S -737
+  look at  500, out at 1000 ms,   4% beyond:   80 left, they were   -790, become  -1392 | change   -602 [-1385..+348] | -335 -41 -225 | L -387 S -215
+  look at  500, out at 1000 ms,   5% beyond:   44 left, they were   -783, become  -1161 | change   -378 [-1152..+508] | -162 -55 -161 | L -143 S -235
+  look at  500, out at 1000 ms,   6% beyond:   21 left, they were   -832, become   -850 | change    -18 [-690..+819] | -14 +79 -82 | L -65 S +47
+  look at  500, out at 1000 ms,   8% beyond:   10 left, they were   -807, become   -635 | change   +172 [-341..+861] | +41 +189 -59 | L +79 S +93
+  look at  500, out at 1000 ms,  10% beyond:    4 left, they were   -211, become   -295 | change    -83 [-163..-18] | -22 -21 -40 | L -46 S -37
+     threshold from the other two months: -17, picks [6, 6, 6]
+  look at 1000, out at 2000 ms,   1% beyond:  844 left, they were   +755, become  -2930 | change  -3685 [-4992..-2492] | -1212 -1496 -977 | L -1856 S -1828
+  look at 1000, out at 2000 ms,   2% beyond:  391 left, they were   -473, become  -3136 | change  -2663 [-3740..-1624] | -1118 -1013 -533 | L -1282 S -1382
+  look at 1000, out at 2000 ms,   3% beyond:  172 left, they were  -1133, become  -2641 | change  -1508 [-2272..-818] | -673 -510 -325 | L -852 S -656
+  look at 1000, out at 2000 ms,   4% beyond:   83 left, they were  -1067, become  -1882 | change   -815 [-1460..-191] | -338 -229 -248 | L -603 S -212
+  look at 1000, out at 2000 ms,   5% beyond:   48 left, they were  -1119, become  -1661 | change   -542 [-1168..+48] | -230 -192 -120 | L -410 S -132
+  look at 1000, out at 2000 ms,   6% beyond:   26 left, they were  -1156, become  -1530 | change   -374 [-891..+139] | -119 -129 -126 | L -255 S -119
+  look at 1000, out at 2000 ms,   8% beyond:   11 left, they were   -697, become  -1097 | change   -400 [-791..-67] | -109 -184 -107 | L -134 S -266
+  look at 1000, out at 2000 ms,  10% beyond:    7 left, they were   -743, become  -1018 | change   -275 [-638..+24] | +16 -191 -100 | L -139 S -137
+     threshold from the other two months: +0, picks [5, 7, 7]
+  look at 2000, out at 3000 ms,   1% beyond:  845 left, they were   -271, become  -3943 | change  -3672 [-4883..-2468] | -1401 -1479 -792 | L -1699 S -1973
+  look at 2000, out at 3000 ms,   2% beyond:  408 left, they were  -1252, become  -4128 | change  -2875 [-3900..-1912] | -1106 -1224 -545 | L -1385 S -1491
+  look at 2000, out at 3000 ms,   3% beyond:  186 left, they were  -1971, become  -3618 | change  -1646 [-2543..-827] | -752 -647 -247 | L -880 S -766
+  look at 2000, out at 3000 ms,   4% beyond:   88 left, they were  -1748, become  -2771 | change  -1023 [-1675..-466] | -445 -325 -253 | L -496 S -527
+  look at 2000, out at 3000 ms,   5% beyond:   44 left, they were  -1528, become  -2060 | change   -532 [-1105..-48] | -185 -224 -124 | L -271 S -261
+  look at 2000, out at 3000 ms,   6% beyond:   28 left, they were  -1247, become  -1826 | change   -580 [-998..-162] | -234 -261 -84 | L -279 S -300
+  look at 2000, out at 3000 ms,   8% beyond:   13 left, they were  -1121, become  -1484 | change   -363 [-711..-56] | -179 -107 -77 | L -198 S -165
+  look at 2000, out at 3000 ms,  10% beyond:    7 left, they were   -770, become  -1055 | change   -286 [-582..-34] | +22 -209 -99 | L -194 S -92
+     threshold from the other two months: +0, picks [6, 7, 7]
+
+#### book 4350: 1680 positions, +5110 $
+  look at   50, out at  100 ms,   1% beyond: 1029 left, they were  +3605, become  -3239 | change  -6844 [-8991..-4566] | -2943 -2264 -1637 | L -3399 S -3445
+  look at   50, out at  100 ms,   2% beyond:  433 left, they were  +1317, become  -3306 | change  -4624 [-6419..-2735] | -2158 -1465 -1000 | L -1915 S -2709
+  look at   50, out at  100 ms,   3% beyond:  201 left, they were   +276, become  -2557 | change  -2833 [-4017..-1506] | -1032 -968 -833 | L -985 S -1848
+  look at   50, out at  100 ms,   4% beyond:   93 left, they were   -200, become  -1730 | change  -1531 [-2661..-358] | -534 -363 -634 | L -512 S -1019
+  look at   50, out at  100 ms,   5% beyond:   49 left, they were   -427, become  -1266 | change   -839 [-1890..+305] | -143 -242 -454 | L -232 S -607
+  look at   50, out at  100 ms,   6% beyond:   27 left, they were   -278, become   -820 | change   -542 [-1164..+130] | -142 -193 -206 | L -296 S -245
+  look at   50, out at  100 ms,   8% beyond:   10 left, they were   -442, become   -489 | change    -47 [-475..+434] | -86 +129 -90 | L -112 S +65
+  look at   50, out at  100 ms,  10% beyond:    2 left, they were   -100, become   -109 | change    -10 [-81..+61] | +23 +0 -33 | L +23 S -33
+     threshold from the other two months: -176, picks [6, 7, 6]
+  look at  100, out at  200 ms,   1% beyond: 1002 left, they were  +3374, become  -2233 | change  -5606 [-7470..-3706] | -2323 -1752 -1531 | L -2782 S -2824
+  look at  100, out at  200 ms,   2% beyond:  426 left, they were   +866, become  -2788 | change  -3654 [-5285..-1944] | -1708 -1066 -880 | L -1520 S -2134
+  look at  100, out at  200 ms,   3% beyond:  202 left, they were    +72, become  -2186 | change  -2258 [-3381..-972] | -863 -668 -727 | L -814 S -1444
+  look at  100, out at  200 ms,   4% beyond:   91 left, they were   -381, become  -1531 | change  -1150 [-2196..+72] | -514 -259 -376 | L -379 S -771
+  look at  100, out at  200 ms,   5% beyond:   47 left, they were   -388, become  -1140 | change   -753 [-1743..+321] | -144 -286 -323 | L -267 S -486
+  look at  100, out at  200 ms,   6% beyond:   28 left, they were   -543, become   -774 | change   -231 [-997..+692] | +60 -116 -175 | L -86 S -145
+  look at  100, out at  200 ms,   8% beyond:   10 left, they were   -531, become   -467 | change    +64 [-346..+625] | -121 +251 -66 | L -46 S +109
+  look at  100, out at  200 ms,  10% beyond:    3 left, they were   -263, become   -302 | change    -39 [-139..+39] | +20 -40 -19 | L -25 S -14
+     threshold from the other two months: -227, picks [6, 7, 6]
+  look at  300, out at  500 ms,   1% beyond:  960 left, they were  +2491, become  -2325 | change  -4817 [-6457..-2966] | -1973 -1547 -1296 | L -2295 S -2522
+  look at  300, out at  500 ms,   2% beyond:  406 left, they were   +256, become  -2762 | change  -3018 [-4417..-1521] | -1337 -816 -864 | L -1204 S -1814
+  look at  300, out at  500 ms,   3% beyond:  187 left, they were   -348, become  -2323 | change  -1975 [-3004..-948] | -863 -597 -515 | L -695 S -1280
+  look at  300, out at  500 ms,   4% beyond:   87 left, they were   -409, become  -1539 | change  -1130 [-2119..-153] | -363 -338 -429 | L -365 S -765
+  look at  300, out at  500 ms,   5% beyond:   48 left, they were   -551, become  -1004 | change   -453 [-1355..+577] | -140 -81 -232 | L -86 S -367
+  look at  300, out at  500 ms,   6% beyond:   25 left, they were   -705, become   -846 | change   -141 [-838..+694] | +50 -72 -119 | L -145 S +4
+  look at  300, out at  500 ms,   8% beyond:   10 left, they were   -181, become   -448 | change   -267 [-498..-65] | -135 -80 -52 | L -141 S -126
+  look at  300, out at  500 ms,  10% beyond:    2 left, they were   -252, become   -356 | change   -103 [-221..-13] | -63 -27 -13 | L -93 S -10
+     threshold from the other two months: +0, picks [7, 5, 5]
+  look at  500, out at 1000 ms,   1% beyond:  956 left, they were  +2222, become  -2678 | change  -4900 [-6554..-3251] | -2096 -1538 -1265 | L -2418 S -2481
+  look at  500, out at 1000 ms,   2% beyond:  406 left, they were    -72, become  -2925 | change  -2853 [-4211..-1537] | -1202 -976 -675 | L -1169 S -1685
+  look at  500, out at 1000 ms,   3% beyond:  191 left, they were   -798, become  -2566 | change  -1768 [-2828..-590] | -806 -513 -449 | L -913 S -855
+  look at  500, out at 1000 ms,   4% beyond:   87 left, they were   -653, become  -1487 | change   -834 [-1687..+97] | -441 -105 -288 | L -487 S -347
+  look at  500, out at 1000 ms,   5% beyond:   49 left, they were   -829, become  -1235 | change   -406 [-1154..+427] | -139 -84 -183 | L -171 S -235
+  look at  500, out at 1000 ms,   6% beyond:   23 left, they were   -934, become   -880 | change    +54 [-593..+883] | +41 +98 -85 | L -44 S +98
+  look at  500, out at 1000 ms,   8% beyond:   12 left, they were   -912, become   -679 | change   +233 [-289..+924] | +107 +196 -70 | L +102 S +131
+  look at  500, out at 1000 ms,  10% beyond:    4 left, they were   -218, become   -301 | change    -83 [-159..-19] | -21 -21 -41 | L -46 S -37
+     threshold from the other two months: +233, picks [6, 6, 6]
+  look at 1000, out at 2000 ms,   1% beyond:  944 left, they were  +1186, become  -3226 | change  -4412 [-5834..-2917] | -1710 -1610 -1093 | L -2172 S -2241
+  look at 1000, out at 2000 ms,   2% beyond:  437 left, they were   -216, become  -3476 | change  -3260 [-4622..-1953] | -1533 -1100 -627 | L -1500 S -1761
+  look at 1000, out at 2000 ms,   3% beyond:  194 left, they were  -1069, become  -2929 | change  -1860 [-2812..-1008] | -944 -533 -384 | L -960 S -901
+  look at 1000, out at 2000 ms,   4% beyond:   92 left, they were   -995, become  -2018 | change  -1023 [-1713..-314] | -467 -283 -273 | L -688 S -335
+  look at 1000, out at 2000 ms,   5% beyond:   54 left, they were  -1050, become  -1766 | change   -716 [-1408..-16] | -380 -223 -112 | L -450 S -266
+  look at 1000, out at 2000 ms,   6% beyond:   29 left, they were  -1230, become  -1582 | change   -352 [-831..+68] | -91 -151 -110 | L -274 S -78
+  look at 1000, out at 2000 ms,   8% beyond:   12 left, they were   -784, become  -1105 | change   -321 [-676..-4] | -65 -169 -86 | L -113 S -208
+  look at 1000, out at 2000 ms,  10% beyond:    7 left, they were   -796, become  -1007 | change   -211 [-568..+70] | +60 -191 -79 | L -132 S -78
+     threshold from the other two months: +0, picks [6, 7, 7]
+  look at 2000, out at 3000 ms,   1% beyond:  943 left, they were    +24, become  -4401 | change  -4425 [-5949..-2950] | -1923 -1587 -916 | L -1955 S -2470
+  look at 2000, out at 3000 ms,   2% beyond:  450 left, they were  -1106, become  -4595 | change  -3489 [-4964..-2258] | -1562 -1289 -638 | L -1556 S -1932
+  look at 2000, out at 3000 ms,   3% beyond:  211 left, they were  -2072, become  -4073 | change  -2002 [-3149..-973] | -1052 -647 -303 | L -903 S -1098
+  look at 2000, out at 3000 ms,   4% beyond:  101 left, they were  -1779, become  -3106 | change  -1327 [-2177..-598] | -693 -356 -278 | L -537 S -790
+  look at 2000, out at 3000 ms,   5% beyond:   47 left, they were  -1693, become  -2181 | change   -489 [-1016..-58] | -118 -244 -126 | L -304 S -184
+  look at 2000, out at 3000 ms,   6% beyond:   29 left, they were  -1387, become  -1895 | change   -509 [-900..-173] | -163 -280 -66 | L -311 S -198
+  look at 2000, out at 3000 ms,   8% beyond:   14 left, they were  -1244, become  -1513 | change   -270 [-594..+16] | -109 -103 -57 | L -195 S -75
+  look at 2000, out at 3000 ms,  10% beyond:    7 left, they were   -778, become  -1043 | change   -265 [-547..-43] | +23 -209 -79 | L -193 S -72
+     threshold from the other two months: +0, picks [6, 7, 7]
+
+#### book 4352: 994 positions, +9496 $
+  look at   50, out at  100 ms,   1% beyond:  707 left, they were  +7272, become  -5058 | change -12330 [-16159..-8426] | -5183 -4493 -2654 | L -6046 S -6283
+  look at   50, out at  100 ms,   2% beyond:  319 left, they were  +2823, become  -5632 | change  -8455 [-11952..-4917] | -3779 -3322 -1354 | L -3531 S -4924
+  look at   50, out at  100 ms,   3% beyond:  147 left, they were   +519, become  -4358 | change  -4877 [-7413..-2413] | -1752 -2087 -1038 | L -1995 S -2882
+  look at   50, out at  100 ms,   4% beyond:   70 left, they were   -999, become  -2975 | change  -1976 [-4428..+653] | -595 -630 -752 | L -831 S -1145
+  look at   50, out at  100 ms,   5% beyond:   38 left, they were  -1459, become  -2341 | change   -882 [-2838..+1520] | +157 -506 -533 | L -457 S -425
+  look at   50, out at  100 ms,   6% beyond:   18 left, they were   -989, become  -1553 | change   -564 [-1778..+772] | +95 -470 -189 | L -547 S -17
+  look at   50, out at  100 ms,   8% beyond:    8 left, they were   -955, become   -949 | change     +7 [-736..+849] | -131 +199 -61 | L -259 S +266
+  look at   50, out at  100 ms,  10% beyond:    1 left, they were   -173, become   -179 | change     -7 [-89..+83] | +32 +0 -39 | L +32 S -39
+     threshold from the other two months: -192, picks [6, 7, 6]
+  look at  100, out at  200 ms,   1% beyond:  678 left, they were  +6622, become  -3321 | change  -9944 [-13640..-6509] | -4170 -3215 -2559 | L -5040 S -4904
+  look at  100, out at  200 ms,   2% beyond:  315 left, they were  +2258, become  -4576 | change  -6834 [-9622..-3550] | -3003 -2398 -1432 | L -2975 S -3858
+  look at  100, out at  200 ms,   3% beyond:  149 left, they were   +142, become  -3858 | change  -3999 [-6512..-1273] | -1473 -1601 -926 | L -1676 S -2323
+  look at  100, out at  200 ms,   4% beyond:   64 left, they were  -1135, become  -2576 | change  -1441 [-3693..+1167] | -521 -441 -479 | L -613 S -828
+  look at  100, out at  200 ms,   5% beyond:   37 left, they were  -1091, become  -2082 | change   -991 [-2882..+1217] | +33 -610 -414 | L -489 S -502
+  look at  100, out at  200 ms,   6% beyond:   19 left, they were  -1576, become  -1518 | change    +58 [-1482..+1989] | +458 -269 -131 | L -47 S +105
+  look at  100, out at  200 ms,   8% beyond:    8 left, they were  -1096, become   -918 | change   +178 [-589..+1204] | -195 +421 -48 | L -175 S +353
+  look at  100, out at  200 ms,  10% beyond:    2 left, they were   -592, become   -725 | change   -133 [-367..+35] | +9 -95 -46 | L -90 S -43
+     threshold from the other two months: -512, picks [6, 5, 6]
+  look at  300, out at  500 ms,   1% beyond:  649 left, they were  +5101, become  -3270 | change  -8371 [-11699..-5050] | -3517 -2694 -2161 | L -4038 S -4333
+  look at  300, out at  500 ms,   2% beyond:  297 left, they were   +331, become  -4696 | change  -5027 [-7825..-1968] | -2072 -1802 -1153 | L -1988 S -3039
+  look at  300, out at  500 ms,   3% beyond:  136 left, they were   -624, become  -3984 | change  -3360 [-5565..-1105] | -1219 -1518 -623 | L -1139 S -2221
+  look at  300, out at  500 ms,   4% beyond:   64 left, they were   -937, become  -2691 | change  -1754 [-4090..+698] | -482 -779 -493 | L -642 S -1112
+  look at  300, out at  500 ms,   5% beyond:   32 left, they were  -1686, become  -1882 | change   -195 [-1955..+1770] | +208 -217 -186 | L +20 S -216
+  look at  300, out at  500 ms,   6% beyond:   19 left, they were  -1490, become  -1458 | change    +32 [-1287..+1651] | +276 -110 -134 | L -222 S +254
+  look at  300, out at  500 ms,   8% beyond:    6 left, they were   -422, become   -814 | change   -392 [-776..-69] | -203 -138 -52 | L -261 S -131
+  look at  300, out at  500 ms,  10% beyond:    2 left, they were   -580, become   -795 | change   -215 [-490..-14] | -107 -63 -45 | L -184 S -31
+     threshold from the other two months: -244, picks [7, 5, 5]
+  look at  500, out at 1000 ms,   1% beyond:  642 left, they were  +4813, become  -3730 | change  -8543 [-11503..-5440] | -3583 -2876 -2084 | L -4373 S -4170
+  look at  500, out at 1000 ms,   2% beyond:  293 left, they were    +95, become  -5029 | change  -5125 [-7584..-2614] | -1896 -2016 -1213 | L -2289 S -2836
+  look at  500, out at 1000 ms,   3% beyond:  137 left, they were  -1506, become  -4618 | change  -3112 [-5468..-713] | -1269 -1163 -680 | L -1620 S -1492
+  look at  500, out at 1000 ms,   4% beyond:   64 left, they were  -1648, become  -2838 | change  -1190 [-3085..+1089] | -513 -219 -458 | L -857 S -333
+  look at  500, out at 1000 ms,   5% beyond:   34 left, they were  -1596, become  -2324 | change   -728 [-2609..+1220] | -244 -310 -175 | L -421 S -307
+  look at  500, out at 1000 ms,   6% beyond:   18 left, they were  -2048, become  -1869 | change   +179 [-1323..+1947] | +223 +52 -96 | L -74 S +253
+  look at  500, out at 1000 ms,   8% beyond:    8 left, they were  -2010, become  -1438 | change   +572 [-419..+1954] | +253 +385 -67 | L +210 S +362
+  look at  500, out at 1000 ms,  10% beyond:    2 left, they were   -572, become   -695 | change   -123 [-261..-16] | -8 -53 -62 | L -82 S -42
+     threshold from the other two months: +572, picks [6, 6, 6]
+  look at 1000, out at 2000 ms,   1% beyond:  630 left, they were  +3719, become  -4143 | change  -7862 [-10175..-5418] | -3159 -2980 -1723 | L -3817 S -4045
+  look at 1000, out at 2000 ms,   2% beyond:  307 left, they were    -35, become  -5666 | change  -5630 [-8188..-3441] | -2470 -2120 -1040 | L -2642 S -2988
+  look at 1000, out at 2000 ms,   3% beyond:  142 left, they were  -1546, become  -5026 | change  -3480 [-5400..-1772] | -1445 -1284 -751 | L -1891 S -1589
+  look at 1000, out at 2000 ms,   4% beyond:   65 left, they were  -1658, become  -3751 | change  -2093 [-3508..-788] | -804 -741 -549 | L -1510 S -584
+  look at 1000, out at 2000 ms,   5% beyond:   38 left, they were  -1855, become  -3260 | change  -1405 [-2960..+56] | -581 -618 -205 | L -885 S -519
+  look at 1000, out at 2000 ms,   6% beyond:   20 left, they were  -2415, become  -2961 | change   -546 [-1505..+356] | +65 -435 -176 | L -592 S +46
+  look at 1000, out at 2000 ms,   8% beyond:    8 left, they were  -1688, become  -2253 | change   -565 [-1329..+68] | -6 -430 -128 | L -302 S -263
+  look at 1000, out at 2000 ms,  10% beyond:    5 left, they were  -1675, become  -2114 | change   -439 [-1199..+187] | +131 -461 -110 | L -328 S -112
+     threshold from the other two months: -461, picks [6, 7, 7]
+  look at 2000, out at 3000 ms,   1% beyond:  625 left, they were  +1933, become  -5752 | change  -7685 [-9956..-5661] | -3300 -2906 -1479 | L -3320 S -4365
+  look at 2000, out at 3000 ms,   2% beyond:  316 left, they were  -1274, become  -7210 | change  -5936 [-8097..-4032] | -2562 -2474 -900 | L -2572 S -3364
+  look at 2000, out at 3000 ms,   3% beyond:  146 left, they were  -3207, become  -6988 | change  -3782 [-5794..-1885] | -2020 -1151 -611 | L -1850 S -1932
+  look at 2000, out at 3000 ms,   4% beyond:   76 left, they were  -2732, become  -5431 | change  -2700 [-4438..-1109] | -1404 -707 -589 | L -1211 S -1489
+  look at 2000, out at 3000 ms,   5% beyond:   31 left, they were  -3305, become  -3899 | change   -593 [-1564..+290] | -89 -330 -175 | L -580 S -13
+  look at 2000, out at 3000 ms,   6% beyond:   23 left, they were  -2532, become  -3412 | change   -879 [-1727..-134] | -199 -580 -100 | L -592 S -287
+  look at 2000, out at 3000 ms,   8% beyond:   10 left, they were  -2362, become  -2768 | change   -406 [-995..+122] | -93 -219 -93 | L -389 S -17
+  look at 2000, out at 3000 ms,  10% beyond:    5 left, they were  -1645, become  -2123 | change   -477 [-1014..-32] | +42 -428 -91 | L -400 S -77
+     threshold from the other two months: +0, picks [6, 7, 6]
+
+#### no ladder, X 3%: 1770 positions, +1700 $
+  look at  300, out at  500 ms,   1% beyond: 1668 left, they were  +1685, become  -1338 | change  -3023 [-4145..-2032] | -1563 -727 -733 | L -2254 S -769
+  look at  300, out at  500 ms,   2% beyond: 1511 left, they were  +1481, become  -1353 | change  -2834 [-3882..-1936] | -1450 -713 -671 | L -2131 S -704
+  look at  300, out at  500 ms,   3% beyond: 1062 left, they were   +808, become  -1449 | change  -2257 [-3034..-1505] | -1176 -570 -511 | L -1764 S -493
+  look at  300, out at  500 ms,   4% beyond:  517 left, they were    +85, become  -1316 | change  -1401 [-1895..-931] | -651 -335 -415 | L -1019 S -382
+  look at  300, out at  500 ms,   5% beyond:  280 left, they were   -126, become   -910 | change   -784 [-1182..-398] | -284 -159 -341 | L -526 S -258
+  look at  300, out at  500 ms,   6% beyond:  182 left, they were   -125, become   -622 | change   -497 [-836..-171] | -212 +8 -293 | L -285 S -212
+  look at  300, out at  500 ms,   8% beyond:   83 left, they were   -248, become   -359 | change   -111 [-451..+253] | -200 +135 -46 | L -18 S -93
+  look at  300, out at  500 ms,  10% beyond:   45 left, they were   -180, become   -251 | change    -71 [-369..+233] | -81 +83 -73 | L +37 S -108
+     threshold from the other two months: -273, picks [6, 7, 7]
+  look at  500, out at 1000 ms,   1% beyond: 1542 left, they were  +1689, become  -1554 | change  -3243 [-4467..-2143] | -1541 -716 -986 | L -2236 S -1007
+  look at  500, out at 1000 ms,   2% beyond: 1412 left, they were  +1447, become  -1569 | change  -3015 [-4140..-1943] | -1342 -674 -999 | L -2014 S -1002
+  look at  500, out at 1000 ms,   3% beyond: 1027 left, they were   +601, become  -1740 | change  -2341 [-3268..-1509] | -1082 -510 -749 | L -1500 S -842
+  look at  500, out at 1000 ms,   4% beyond:  531 left, they were   -110, become  -1606 | change  -1496 [-2029..-990] | -665 -324 -507 | L -889 S -607
+  look at  500, out at 1000 ms,   5% beyond:  314 left, they were   -318, become  -1133 | change   -815 [-1293..-303] | -221 -199 -395 | L -443 S -372
+  look at  500, out at 1000 ms,   6% beyond:  190 left, they were   -441, become   -789 | change   -348 [-716..+42] | -97 +12 -262 | L -116 S -231
+  look at  500, out at 1000 ms,   8% beyond:   91 left, they were   -257, become   -427 | change   -170 [-464..+147] | -172 +99 -97 | L -49 S -122
+  look at  500, out at 1000 ms,  10% beyond:   43 left, they were   -121, become   -221 | change    -99 [-370..+184] | -101 +72 -70 | L +4 S -103
+     threshold from the other two months: -101, picks [7, 7, 7]
+  look at 1000, out at 2000 ms,   1% beyond: 1508 left, they were  +1634, become  -1172 | change  -2806 [-4060..-1764] | -1493 -523 -791 | L -1974 S -833
+  look at 1000, out at 2000 ms,   2% beyond: 1410 left, they were  +1084, become  -1440 | change  -2524 [-3593..-1575] | -1314 -490 -720 | L -1784 S -740
+  look at 1000, out at 2000 ms,   3% beyond: 1051 left, they were    +49, become  -2154 | change  -2202 [-3236..-1291] | -1179 -389 -635 | L -1431 S -771
+  look at 1000, out at 2000 ms,   4% beyond:  603 left, they were   -549, become  -2058 | change  -1510 [-2070..-955] | -730 -204 -576 | L -1066 S -444
+  look at 1000, out at 2000 ms,   5% beyond:  350 left, they were   -762, become  -1785 | change  -1023 [-1394..-694] | -456 -169 -398 | L -605 S -417
+  look at 1000, out at 2000 ms,   6% beyond:  217 left, they were   -782, become  -1397 | change   -614 [-978..-275] | -322 -24 -269 | L -293 S -322
+  look at 1000, out at 2000 ms,   8% beyond:  102 left, they were   -700, become   -914 | change   -214 [-537..+81] | -107 +59 -166 | L -16 S -198
+  look at 1000, out at 2000 ms,  10% beyond:   52 left, they were   -320, become   -514 | change   -193 [-481..+69] | -115 +34 -112 | L -60 S -133
+     threshold from the other two months: +0, picks [7, 7, 6]
+  look at 2000, out at 3000 ms,   1% beyond: 1483 left, they were  +1153, become  -1787 | change  -2940 [-4410..-1732] | -1627 -619 -694 | L -2029 S -911
+  look at 2000, out at 3000 ms,   2% beyond: 1348 left, they were   +440, become  -2426 | change  -2866 [-4512..-1646] | -1567 -668 -631 | L -2017 S -848
+  look at 2000, out at 3000 ms,   3% beyond: 1002 left, they were   -871, become  -3381 | change  -2509 [-3707..-1464] | -1340 -611 -558 | L -1723 S -787
+  look at 2000, out at 3000 ms,   4% beyond:  611 left, they were  -1732, become  -3472 | change  -1740 [-2468..-1056] | -826 -404 -510 | L -1157 S -583
+  look at 2000, out at 3000 ms,   5% beyond:  355 left, they were  -1466, become  -2658 | change  -1192 [-1707..-740] | -532 -294 -367 | L -745 S -447
+  look at 2000, out at 3000 ms,   6% beyond:  214 left, they were  -1343, become  -1976 | change   -633 [-1061..-289] | -308 -107 -219 | L -319 S -314
+  look at 2000, out at 3000 ms,   8% beyond:  109 left, they were   -914, become  -1301 | change   -387 [-718..-90] | -135 -60 -191 | L -175 S -212
+  look at 2000, out at 3000 ms,  10% beyond:   62 left, they were   -615, become   -859 | change   -244 [-514..-18] | -93 -27 -124 | L -115 S -128
+     threshold from the other two months: +0, picks [7, 7, 7]
+
+#### no ladder, X 4%: 1046 positions, +2119 $
+  look at  300, out at  500 ms,   1% beyond: 1006 left, they were  +2111, become   -696 | change  -2808 [-3582..-2055] | -1343 -863 -601 | L -1831 S -977
+  look at  300, out at  500 ms,   2% beyond:  965 left, they were  +1846, become   -767 | change  -2613 [-3382..-1903] | -1234 -790 -588 | L -1720 S -893
+  look at  300, out at  500 ms,   3% beyond:  838 left, they were  +1435, become   -902 | change  -2336 [-3031..-1657] | -1109 -706 -521 | L -1526 S -810
+  look at  300, out at  500 ms,   4% beyond:  580 left, they were   +740, become   -975 | change  -1715 [-2314..-1127] | -887 -364 -464 | L -1263 S -452
+  look at  300, out at  500 ms,   5% beyond:  327 left, they were   -258, become   -881 | change   -622 [-1127..-33] | -227 -140 -256 | L -405 S -218
+  look at  300, out at  500 ms,   6% beyond:  192 left, they were   -333, become   -562 | change   -229 [-701..+305] | -104 +35 -161 | L -103 S -126
+  look at  300, out at  500 ms,   8% beyond:   83 left, they were   -303, become   -341 | change    -38 [-421..+341] | -109 +121 -51 | L +51 S -89
+  look at  300, out at  500 ms,  10% beyond:   46 left, they were   -229, become   -212 | change    +17 [-312..+384] | +6 +83 -73 | L +124 S -108
+     threshold from the other two months: -182, picks [6, 7, 7]
+  look at  500, out at 1000 ms,   1% beyond:  943 left, they were  +2167, become   -964 | change  -3132 [-4017..-2309] | -1431 -865 -836 | L -1917 S -1214
+  look at  500, out at 1000 ms,   2% beyond:  910 left, they were  +1939, become   -981 | change  -2920 [-3747..-2158] | -1325 -820 -774 | L -1819 S -1100
+  look at  500, out at 1000 ms,   3% beyond:  802 left, they were  +1355, become  -1101 | change  -2455 [-3200..-1731] | -1152 -661 -642 | L -1557 S -898
+  look at  500, out at 1000 ms,   4% beyond:  581 left, they were   +581, become  -1235 | change  -1815 [-2380..-1238] | -892 -428 -495 | L -1321 S -494
+  look at  500, out at 1000 ms,   5% beyond:  347 left, they were    -91, become  -1160 | change  -1069 [-1502..-648] | -372 -299 -398 | L -703 S -366
+  look at  500, out at 1000 ms,   6% beyond:  212 left, they were   -599, become   -953 | change   -355 [-714..-4] | -131 -11 -213 | L -191 S -164
+  look at  500, out at 1000 ms,   8% beyond:   92 left, they were   -314, become   -438 | change   -124 [-435..+189] | -128 +91 -86 | L -1 S -124
+  look at  500, out at 1000 ms,  10% beyond:   45 left, they were   -128, become   -229 | change   -101 [-354..+181] | -98 +72 -75 | L +2 S -103
+     threshold from the other two months: -128, picks [6, 7, 7]
+  look at 1000, out at 2000 ms,   1% beyond:  931 left, they were  +2162, become   -515 | change  -2677 [-3529..-1856] | -1286 -689 -703 | L -1675 S -1003
+  look at 1000, out at 2000 ms,   2% beyond:  904 left, they were  +1811, become   -690 | change  -2502 [-3301..-1762] | -1145 -672 -684 | L -1552 S -949
+  look at 1000, out at 2000 ms,   3% beyond:  796 left, they were  +1301, become  -1065 | change  -2366 [-3168..-1605] | -1200 -555 -611 | L -1518 S -848
+  look at 1000, out at 2000 ms,   4% beyond:  609 left, they were   +502, become  -1352 | change  -1854 [-2660..-1161] | -987 -353 -514 | L -1275 S -579
+  look at 1000, out at 2000 ms,   5% beyond:  393 left, they were   -334, become  -1689 | change  -1355 [-1759..-978] | -582 -323 -450 | L -843 S -512
+  look at 1000, out at 2000 ms,   6% beyond:  235 left, they were   -882, become  -1463 | change   -581 [-976..-195] | -349 -9 -223 | L -308 S -273
+  look at 1000, out at 2000 ms,   8% beyond:  108 left, they were   -872, become   -987 | change   -115 [-466..+197] | -66 +66 -115 | L +61 S -176
+  look at 1000, out at 2000 ms,  10% beyond:   55 left, they were   -448, become   -600 | change   -152 [-430..+108] | -75 +34 -110 | L -18 S -133
+     threshold from the other two months: -115, picks [6, 6, 6]
+  look at 2000, out at 3000 ms,   1% beyond:  915 left, they were  +1818, become   -857 | change  -2675 [-3558..-1849] | -1267 -696 -711 | L -1527 S -1148
+  look at 2000, out at 3000 ms,   2% beyond:  878 left, they were  +1550, become  -1082 | change  -2632 [-3572..-1831] | -1267 -677 -688 | L -1521 S -1111
+  look at 2000, out at 3000 ms,   3% beyond:  758 left, they were   +671, become  -1688 | change  -2359 [-3063..-1677] | -1037 -605 -717 | L -1497 S -862
+  look at 2000, out at 3000 ms,   4% beyond:  571 left, they were   -361, become  -2293 | change  -1933 [-2601..-1318] | -896 -405 -631 | L -1240 S -692
+  look at 2000, out at 3000 ms,   5% beyond:  367 left, they were   -893, become  -2220 | change  -1327 [-1777..-923] | -578 -265 -484 | L -857 S -470
+  look at 2000, out at 3000 ms,   6% beyond:  237 left, they were  -1247, become  -2006 | change   -758 [-1157..-403] | -394 -67 -297 | L -421 S -337
+  look at 2000, out at 3000 ms,   8% beyond:  116 left, they were  -1101, become  -1426 | change   -326 [-692..+21] | -92 -51 -183 | L -108 S -218
+  look at 2000, out at 3000 ms,  10% beyond:   64 left, they were   -689, become   -900 | change   -211 [-468..+31] | -60 -27 -124 | L -100 S -111
+     threshold from the other two months: +0, picks [7, 7, 7]

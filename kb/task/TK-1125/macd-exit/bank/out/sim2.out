@@ -1,0 +1,87 @@
+(A) leaving by a resting order at the exit signal: gain against leaving by market
+
+cell 4034: 2076, book +2278 | spread at the exit, bps, median 10.0 | how: {30: 2072.0, 4: 2.0, 21: 2.0}
+  ask|300           +97 [-273..+450] | -68 +54 +111 | L +166 S -70 | ph +446 -14 +46 -92 | 6+ +34
+  ask|1000         +134 [-399..+581] | -181 +225 +90 | L +260 S -126 | ph +388 +114 +58 -23 | 6+ +66
+  ask|3000         +287 [-220..+725] | -77 +361 +3 | L +312 S -25 | ph +540 +233 +206 +171 | 6+ +75
+  ask|10000        +671 [+8..+1252] | +153 +426 +92 | L +512 S +159 | ph +1384 +461 +387 +451 | 6+ +63
+  ask|give up       +68 [-243..+362] | -9 +26 +52 | L +174 S -106 | ph +118 +85 +45 +25 | 6+ +5
+  mid|300          -342 [-731..+24] | -273 -22 -47 | L -41 S -301 | ph +114 -283 -600 -599 | 6+ -25
+  mid|1000         -334 [-831..+105] | -357 +65 -42 | L +24 S -358 | ph +17 -271 -454 -628 | 6+ -6
+  mid|3000         -171 [-683..+278] | -288 +161 -44 | L +120 S -291 | ph +228 -89 -429 -396 | 6+ +20
+  mid|10000         +91 [-482..+590] | -132 +236 -13 | L +171 S -80 | ph +612 +322 -372 -196 | 6+ +23
+  mid|give up      -356 [-707..-24] | -215 -78 -63 | L -46 S -310 | ph -52 -197 -530 -647 | 6+ -2
+  ask+|300         +364 [-28..+719] | +73 +117 +174 | L +314 S +50 | ph +751 +280 +325 +102 | 6+ +66
+  ask+|1000        +454 [-117..+908] | -28 +320 +162 | L +458 S -4 | ph +786 +432 +375 +222 | 6+ +109
+  ask+|3000        +611 [+39..+1139] | +88 +489 +34 | L +525 S +87 | ph +916 +456 +563 +512 | 6+ +114
+  ask+|10000       +914 [-92..+1700] | +312 +461 +140 | L +767 S +147 | ph +1692 +572 +828 +564 | 6+ +72
+  ask+|give up     +351 [+54..+628] | +126 +101 +124 | L +340 S +11 | ph +421 +378 +407 +199 | 6+ +33
+
+cell 4005: 1509, book +4088 | spread at the exit, bps, median 9.7 | how: {30: 1452.0, 4: 56.0, 21: 1.0}
+  ask|300          +143 [-91..+364] | -54 +101 +95 | L +157 S -14 | ph +165 +103 +175 +129 | 6+ +55
+  ask|1000          +99 [-208..+381] | -129 +116 +111 | L +165 S -66 | ph +30 +25 +72 +267 | 6+ +49
+  ask|3000         +304 [-32..+617] | -55 +237 +122 | L +222 S +82 | ph +285 +288 +214 +429 | 6+ +55
+  ask|10000        +372 [-85..+745] | -39 +290 +121 | L +220 S +152 | ph +210 +216 +366 +697 | 6+ +106
+  ask|give up      +154 [-53..+353] | +20 +42 +91 | L +197 S -42 | ph +217 +179 +142 +78 | 6+ +47
+  mid|300            +2 [-231..+235] | -113 +50 +65 | L +82 S -80 | ph +137 -83 -23 -21 | 6+ +6
+  mid|1000          -25 [-309..+246] | -197 +87 +85 | L +74 S -99 | ph +91 -214 -114 +139 | 6+ +8
+  mid|3000          +51 [-304..+384] | -207 +141 +117 | L +59 S -8 | ph +241 -124 -128 +216 | 6+ +9
+  mid|10000        +166 [-182..+502] | -178 +217 +127 | L +76 S +89 | ph +342 +4 -51 +367 | 6+ +32
+  mid|give up      -136 [-344..+77] | -144 -32 +40 | L +5 S -141 | ph -28 -153 -173 -189 | 6+ -28
+  ask+|300         +319 [+103..+522] | +26 +172 +121 | L +266 S +53 | ph +325 +362 +363 +227 | 6+ +85
+  ask+|1000        +351 [+35..+649] | -45 +254 +143 | L +307 S +45 | ph +233 +320 +347 +505 | 6+ +90
+  ask+|3000        +638 [+288..+957] | +66 +399 +173 | L +406 S +232 | ph +616 +660 +497 +779 | 6+ +105
+  ask+|10000       +650 [+108..+1126] | +93 +461 +95 | L +353 S +297 | ph +557 +500 +575 +967 | 6+ +152
+  ask+|give up     +374 [+159..+593] | +111 +140 +123 | L +334 S +41 | ph +459 +408 +333 +297 | 6+ +84
+
+(B) entries, one 500 $ order an event; events 2075.5
+  bid in the hole, 20 ms, 1 s                             MACD 6    866 trades, +0.553 $ each, wr 57%, worst 1 % -20.9 |   +479 [+161..+812] | +95 +215 +169 | L +378 S +102 | ph +433 +491 +653 +340 | after 6+ blows -41 (24)
+  bid in the hole, 20 ms, 1 s                             MACD 12   866 trades, +0.850 $ each, wr 59%, worst 1 % -28.2 |   +736 [+352..+1119] | +294 +295 +146 | L +478 S +258 | ph +697 +644 +985 +618 | after 6+ blows +41 (24)
+  bid in the hole, 100 ms, 1 s                            MACD 6    898 trades, +0.334 $ each, wr 54%, worst 1 % -25.9 |   +300 [-41..+647] | +57 +99 +143 | L +167 S +133 | ph +367 +181 +266 +384 | after 6+ blows -33 (29)
+  bid in the hole, 100 ms, 1 s                            MACD 12   898 trades, +0.754 $ each, wr 58%, worst 1 % -28.2 |   +677 [+306..+1072] | +213 +307 +158 | L +238 S +439 | ph +732 +577 +676 +723 | after 6+ blows +42 (29)
+  half-way back, 50% of the blow above the extreme, 10 s  MACD 6    457 trades, -0.449 $ each, wr 48%, worst 1 % -18.4 |   -205 [-396..-29] | -10 -135 -60 | L -74 S -131 | ph -193 -246 -160 -222 | after 6+ blows -9 (10)
+  half-way back, 50% of the blow above the extreme, 10 s  MACD 12   457 trades, -0.114 $ each, wr 55%, worst 1 % -22.8 |    -52 [-259..+177] | +85 -62 -75 | L +17 S -69 | ph -91 -50 -7 -60 | after 6+ blows +35 (10)
+  market 1 s after, back 0.5..1                           MACD 6    654 trades, -0.479 $ each, wr 44%, worst 1 % -17.7 |   -314 [-484..-143] | -60 -195 -59 | L -161 S -152 | ph -376 -290 -314 -275 | after 6+ blows -17 (16)
+  market 1 s after, back 0.5..1                           MACD 12   654 trades, -0.138 $ each, wr 52%, worst 1 % -19.3 |    -90 [-304..+121] | +25 -99 -15 | L -42 S -48 | ph -164 -39 -118 -39 | after 6+ blows +35 (16)
+  market 3 s after, back 0.25..0.5                        MACD 6    511 trades, -0.308 $ each, wr 40%, worst 1 % -12.8 |   -158 [-389..+36] | -124 -27 -7 | L -9 S -149 | ph -151 -157 -163 -159 | after 6+ blows -64 (23)
+  market 3 s after, back 0.25..0.5                        MACD 12   511 trades, +0.058 $ each, wr 52%, worst 1 % -21.8 |    +29 [-191..+255] | +63 -66 +33 | L +63 S -34 | ph +107 -43 +25 +28 | after 6+ blows +7 (23)
+  market 10 s after, back 0.25..0.5                       MACD 6    334 trades, -0.678 $ each, wr 28%, worst 1 % -10.6 |   -227 [-316..-119] | -50 -98 -78 | L -159 S -68 | ph -290 -151 -208 -258 | after 6+ blows -13 (14)
+  market 10 s after, back 0.25..0.5                       MACD 12   334 trades, -0.652 $ each, wr 30%, worst 1 % -10.3 |   -218 [-339..-78] | -7 -112 -98 | L -169 S -49 | ph -281 -121 -205 -264 | after 6+ blows -17 (14)
+  check: the first print                                  MACD 6   2076 trades, -1.695 $ each, wr 43%, worst 1 % -32.0 |  -3518 [-4463..-2607] | -1716 -1178 -624 | L -1463 S -2055 | ph -3391 -3423 -3613 -3645 | after 6+ blows -830 (60)
+  check: the first print                                  MACD 12  2076 trades, -1.350 $ each, wr 46%, worst 1 % -34.6 |  -2801 [-3677..-1987] | -1332 -869 -600 | L -1144 S -1657 | ph -2657 -2820 -2845 -2883 | after 6+ blows -692 (60)
+  second wave, 25% of the blow deeper, 60 s               MACD 6   1080 trades, -0.051 $ each, wr 51%, worst 1 % -23.2 |    -55 [-511..+453] | -58 -54 +57 | L -52 S -2 | ph -52 +159 -166 -159 | after 6+ blows -92 (19)
+  second wave, 25% of the blow deeper, 60 s               MACD 12  1080 trades, +0.239 $ each, wr 53%, worst 1 % -27.5 |   +259 [-363..+990] | +250 -10 +19 | L +23 S +236 | ph +199 +388 +177 +270 | after 6+ blows -104 (19)
+  second wave, 50% of the blow deeper, 60 s               MACD 6    891 trades, -0.370 $ each, wr 51%, worst 1 % -28.0 |   -329 [-673..-7] | -127 -117 -85 | L -153 S -176 | ph -370 -380 -225 -343 | after 6+ blows -77 (14)
+  second wave, 50% of the blow deeper, 60 s               MACD 12   891 trades, +0.032 $ each, wr 54%, worst 1 % -31.3 |    +29 [-454..+507] | +117 +94 -183 | L -63 S +92 | ph -49 -4 +104 +63 | after 6+ blows -28 (14)
+  second wave, 100% of the blow deeper, 60 s              MACD 6    607 trades, -0.304 $ each, wr 52%, worst 1 % -26.3 |   -185 [-491..+111] | -82 -39 -63 | L -90 S -94 | ph -203 -127 -184 -225 | after 6+ blows -35 (8)
+  second wave, 100% of the blow deeper, 60 s              MACD 12   607 trades, +0.451 $ each, wr 57%, worst 1 % -31.8 |   +274 [-230..+776] | +250 +178 -154 | L -67 S +341 | ph +174 +338 +328 +256 | after 6+ blows +1 (8)
+  bid in the hole, 50 ms, 1 s                             MACD 6    982 trades, +0.387 $ each, wr 56%, worst 1 % -22.1 |   +380 [+115..+669] | +123 +42 +215 | L +219 S +162 | ph +484 +332 +349 +356 | after 6+ blows -14 (32)
+  bid in the hole, 50 ms, 1 s                             MACD 12   982 trades, +0.892 $ each, wr 59%, worst 1 % -23.1 |   +876 [+494..+1251] | +404 +188 +284 | L +385 S +491 | ph +1011 +850 +788 +856 | after 6+ blows +54 (32)
+  market 1 s after, back 0..0.25                          MACD 6    695 trades, +0.018 $ each, wr 52%, worst 1 % -25.7 |    +12 [-271..+310] | +28 -79 +64 | L +74 S -61 | ph +24 +28 +27 -29 | after 6+ blows -38 (11)
+  market 1 s after, back 0..0.25                          MACD 12   695 trades, +0.412 $ each, wr 55%, worst 1 % -31.1 |   +286 [-102..+672] | +159 +37 +91 | L +224 S +63 | ph +247 +324 +305 +270 | after 6+ blows -40 (11)
+  market 3 s after, back 0..0.25                          MACD 6    726 trades, -0.109 $ each, wr 46%, worst 1 % -21.2 |    -79 [-368..+205] | -81 -102 +103 | L +20 S -99 | ph -139 -11 -69 -98 | after 6+ blows -14 (18)
+  market 3 s after, back 0..0.25                          MACD 12   726 trades, +0.221 $ each, wr 54%, worst 1 % -31.1 |   +161 [-373..+723] | +139 -38 +60 | L +149 S +11 | ph -21 +227 +257 +179 | after 6+ blows -69 (18)
+  market 10 s after, back 0..0.25                         MACD 6    697 trades, -0.291 $ each, wr 34%, worst 1 % -12.8 |   -203 [-438..+62] | +87 -183 -107 | L -12 S -191 | ph -215 -197 -255 -144 | after 6+ blows -36 (17)
+  market 10 s after, back 0..0.25                         MACD 12   697 trades, +0.141 $ each, wr 42%, worst 1 % -18.2 |    +98 [-273..+507] | +294 -75 -121 | L +1 S +97 | ph +58 +115 +72 +147 | after 6+ blows +33 (17)
+  market 3 s after, back 0.5..1                           MACD 6    838 trades, -0.476 $ each, wr 37%, worst 1 % -8.5 |   -399 [-520..-283] | -119 -205 -74 | L -234 S -164 | ph -491 -448 -320 -335 | after 6+ blows -12 (19)
+  market 3 s after, back 0.5..1                           MACD 12   838 trades, -0.107 $ each, wr 45%, worst 1 % -16.9 |    -89 [-288..+111] | -11 -46 -32 | L -115 S +26 | ph -196 -99 -55 -8 | after 6+ blows +25 (19)
+  market 10 s after, back 0.5..1                          MACD 6   1044 trades, -0.593 $ each, wr 27%, worst 1 % -7.6 |   -619 [-760..-491] | -167 -292 -160 | L -354 S -265 | ph -704 -646 -497 -628 | after 6+ blows -26 (29)
+  market 10 s after, back 0.5..1                          MACD 12  1044 trades, -0.580 $ each, wr 27%, worst 1 % -8.5 |   -605 [-738..-476] | -186 -279 -141 | L -324 S -282 | ph -628 -588 -524 -681 | after 6+ blows -26 (29)
+  retouch 0% above the extreme, 10 s                      MACD 6    973 trades, -0.134 $ each, wr 49%, worst 1 % -24.0 |   -130 [-397..+164] | -87 -152 +109 | L +8 S -139 | ph -206 +69 -133 -251 | after 6+ blows -45 (23)
+  retouch 0% above the extreme, 10 s                      MACD 12   973 trades, +0.310 $ each, wr 53%, worst 1 % -28.6 |   +301 [-175..+801] | +240 -120 +182 | L +169 S +132 | ph +187 +491 +317 +211 | after 6+ blows -54 (23)
+  retouch 0% above the extreme, 60 s                      MACD 6   1296 trades, -0.355 $ each, wr 49%, worst 1 % -23.6 |   -461 [-791..-114] | -172 -247 -41 | L -102 S -358 | ph -606 -241 -497 -499 | after 6+ blows -92 (29)
+  retouch 0% above the extreme, 60 s                      MACD 12  1296 trades, +0.043 $ each, wr 51%, worst 1 % -28.1 |    +56 [-454..+625] | +219 -180 +17 | L +40 S +16 | ph -182 +239 +124 +43 | after 6+ blows -92 (29)
+  retouch 10% above the extreme, 10 s                     MACD 6   1025 trades, +0.071 $ each, wr 54%, worst 1 % -18.9 |    +73 [-220..+370] | +94 -109 +88 | L +81 S -8 | ph +30 +208 +79 -26 | after 6+ blows -13 (27)
+  retouch 10% above the extreme, 10 s                     MACD 12  1025 trades, +0.367 $ each, wr 56%, worst 1 % -26.9 |   +376 [-87..+997] | +373 -57 +60 | L +185 S +191 | ph +333 +464 +411 +295 | after 6+ blows +10 (27)
+  retouch 10% above the extreme, 60 s                     MACD 6   1298 trades, -0.140 $ each, wr 53%, worst 1 % -21.9 |   -181 [-527..+205] | +14 -184 -11 | L -27 S -154 | ph -256 -43 -237 -190 | after 6+ blows -63 (34)
+  retouch 10% above the extreme, 60 s                     MACD 12  1298 trades, +0.179 $ each, wr 55%, worst 1 % -25.8 |   +232 [-360..+979] | +388 -107 -49 | L +105 S +127 | ph +136 +305 +235 +252 | after 6+ blows -32 (34)
+  bid in the hole, 5 ms, 1 s                              MACD 6    553 trades, +0.614 $ each, wr 59%, worst 1 % -27.3 |   +340 [+15..+670] | +103 +50 +187 | L +274 S +66 | ph +317 +469 +298 +276 | after 6+ blows -122 (12)
+  bid in the hole, 5 ms, 1 s                              MACD 12   553 trades, +0.908 $ each, wr 61%, worst 1 % -32.4 |   +502 [+207..+807] | +174 +163 +165 | L +359 S +144 | ph +358 +720 +518 +415 | after 6+ blows -112 (12)
+  half-way back, 20% of the blow above the extreme, 10 s  MACD 6    918 trades, +0.002 $ each, wr 54%, worst 1 % -18.2 |     +2 [-301..+324] | +58 -83 +27 | L +70 S -67 | ph -71 +119 +18 -57 | after 6+ blows -54 (30)
+  half-way back, 20% of the blow above the extreme, 10 s  MACD 12   918 trades, +0.404 $ each, wr 57%, worst 1 % -23.8 |   +371 [-60..+881] | +372 -8 +7 | L +214 S +157 | ph +244 +438 +520 +282 | after 6+ blows +21 (30)
+  retouch 25% above the extreme, 10 s                     MACD 6    850 trades, -0.123 $ each, wr 54%, worst 1 % -18.3 |   -104 [-402..+223] | +10 -115 +0 | L +21 S -125 | ph -110 +9 -189 -126 | after 6+ blows -69 (28)
+  retouch 25% above the extreme, 10 s                     MACD 12   850 trades, +0.225 $ each, wr 58%, worst 1 % -24.8 |   +191 [-199..+640] | +255 -32 -32 | L +112 S +78 | ph +143 +257 +212 +152 | after 6+ blows +2 (28)
+  retouch 25% above the extreme, 60 s                     MACD 6   1029 trades, -0.329 $ each, wr 52%, worst 1 % -18.8 |   -338 [-694..+24] | -39 -176 -124 | L -79 S -259 | ph -373 -214 -465 -301 | after 6+ blows -129 (32)
+  retouch 25% above the extreme, 60 s                     MACD 12  1029 trades, +0.055 $ each, wr 57%, worst 1 % -23.1 |    +57 [-400..+574] | +243 -48 -138 | L +51 S +6 | ph -22 +159 -1 +92 | after 6+ blows -53 (32)
+  market 1 s after, back 0.25..0.5                        MACD 6    726 trades, -0.273 $ each, wr 50%, worst 1 % -20.1 |   -198 [-541..+125] | -192 -99 +93 | L +3 S -201 | ph -161 -285 -236 -111 | after 6+ blows -127 (32)
+  market 1 s after, back 0.25..0.5                        MACD 12   726 trades, +0.112 $ each, wr 55%, worst 1 % -24.0 |    +81 [-185..+374] | +55 -38 +64 | L +107 S -26 | ph +166 -79 +99 +139 | after 6+ blows -67 (32)

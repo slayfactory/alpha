@@ -1064,3 +1064,47 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         assert!(go(bad).is_err(), "{bad}");
     }
 }
+
+/// The same three fills under `sr=a`, where every fill moves the average and so every open lot's stop: the second fill's new trigger is what the third fill must read, not the old one.
+#[test]
+fn the_average_stop_moved_by_a_fill_is_not_read_as_sent_by_the_next_one() {
+    let down = |m: f64| 99.95 - 0.007 * m - 3.7e-5 * m * m;
+    let mut prints = each_100(800, |k| {
+        let m = k as f64 - 200.0;
+        match k {
+            0..=199 => 100.5,
+            200..=351 => down(m),
+            352..=410 => down(151.0) + 0.00025 * (k as f64 - 351.0).powi(2),
+            411..=419 => down(151.0) + 0.00025 * 59.0 * 59.0,
+            _ => 99.5,
+        }
+    });
+    let at = prints.partition_point(|x| x.0 < 35_000);
+    prints.insert(at, (35_000, 96.9));
+    let run = |handover: bool, hold_ms: i64| {
+        let cfg = MacdCfg {
+            lat_ms: 100,
+            handover,
+            hold_ms,
+            stop: super::walk::StopCfg {
+                x: 0.01,
+                refr: super::walk::StopRef::Average,
+                grace_ms: 10_000,
+                restart: true,
+            },
+            ..held_cfg()
+        };
+        let (out, d) = scene(&prints, &[1.0, 2.0, 4.0], cfg);
+        out.iter()
+            .map(|f| (f.t_in - d.w0, f.t_out - d.w0, f.how))
+            .collect::<Vec<_>>()
+    };
+    let plain = run(false, -1);
+    assert_eq!(plain.len(), 3, "{plain:?}");
+    // the first lot's stop from its own price (99.00) is due when its window ends at 30 s: the second fill moves it, the third comes while the lot is still open
+    assert!(
+        plain[2].0 >= 35_000 && plain[0].1 > plain[2].0,
+        "the third fill comes while the first lot is open: {plain:?}"
+    );
+    assert_eq!(run(true, 0), plain, "leave at once = rule P");
+}

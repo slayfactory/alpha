@@ -1,0 +1,23 @@
+lightgbm True rows 621960 26
+ridge weights (bps per sd) {'dmacdw': -7.45, 'macdw': -7.01, 'mom16': 5.53, 'mom4': 3.56, 'age': -2.98, 'sig': 2.65, 'prog': -2.57, 'macdf': 2.31, 'from_best': 2.19, 'pre': -2.15, 'cnt': 2.12, 'flow16': 2.03, 'depth': 1.89, 'impact': 1.78, 'flow64': -1.26, 'int4': -0.98, 'flow4': -0.63, 'dmacdf': -0.63, 'intr': -0.62, 'int32': 0.08, 'mom64': 0.05, 'from_ext': 0.02}
+gain [('sig', np.float64(138396000.0)), ('depth', np.float64(76383000.0)), ('pre', np.float64(62592000.0)), ('age', np.float64(33035000.0)), ('prog', np.float64(25242000.0)), ('from_ext', np.float64(24482000.0)), ('int32', np.float64(23571000.0)), ('from_best', np.float64(20918000.0))]
+ridge test: next 5 s by predicted bucket, bps [0.0, -0.1, -0.5, -2.3, 0.8, 13.1] corr 0.051
+ridge hold while >-3 (1 in a row)        net   8873 tr   7939 te   934 | loss  -26564 w50 -12230 dd  -3227 sh  4.8 | 4381 4106 386 | hold  33.5 mean  86.4 | ph 7572 8970 9184 9767
+ridge hold while >-3 (3 in a row)        net   9271 tr   8228 te  1043 | loss  -28365 w50 -12321 dd  -2941 sh  5.2 | 4880 3706 686 | hold 179.3 mean 107.2 | ph 8962 9210 8760 10154
+ridge hold while >0 (1 in a row)         net  10098 tr   8477 te  1621 | loss  -20617 w50 -10943 dd  -1413 sh  7.9 | 6001 3636 461 | hold  16.7 mean  50.6 | ph 9336 10877 10194 9984
+ridge hold while >0 (3 in a row)         net   8875 tr   7396 te  1479 | loss  -23795 w50 -12050 dd  -2842 sh  5.5 | 4589 3535 751 | hold  20.3 mean  63.8 | ph 8511 8884 8428 9677
+ridge hold while >2 (1 in a row)         net   9415 tr   6842 te  2573 | loss  -17137 w50  -9731 dd  -1007 sh  9.2 | 4867 3729 818 | hold  13.1 mean  33.9 | ph 8106 9793 9901 9859
+ridge hold while >2 (3 in a row)         net   9831 tr   7651 te  2180 | loss  -19409 w50 -10747 dd  -1475 sh  8.2 | 5362 3764 705 | hold  15.2 mean  44.5 | ph 8505 10075 10695 10048
+ridge hold while >5 (1 in a row)         net   7673 tr   5294 te  2379 | loss  -14965 w50  -8923 dd  -1047 sh  8.8 | 3944 2927 802 | hold   9.2 mean  18.2 | ph 6991 8180 7472 8051
+ridge hold while >5 (3 in a row)         net   8388 tr   5987 te  2401 | loss  -16142 w50  -9353 dd  -1153 sh  9.0 | 4107 3507 775 | hold  11.1 mean  24.2 | ph 7429 8606 8349 9170
+ridge >0 calm+imp                        net   7153 tr   5068 te  2085 | loss   -5059 w50  -4019 dd   -200 sh 10.6 | 4074 2257 822 | hold  18.7 mean  58.5 | ph 7014 7098 6420 8081
+lgbm test: next 5 s by predicted bucket, bps [-3.6, -1.0, -0.2, 1.0, 1.6, 8.1] corr 0.057
+lgbm hold while >-3 (1 in a row)         net  12360 tr  10291 te  2069 | loss  -14213 w50  -6806 dd   -892 sh 11.7 | 7610 4103 647 | hold  17.0 mean  30.1 | ph 10009 13853 12527 13051
+lgbm hold while >-3 (3 in a row)         net  14426 tr  11911 te  2515 | loss  -18914 w50  -8005 dd   -878 sh 11.8 | 8552 4884 990 | hold  31.1 mean  68.0 | ph 12932 15260 13974 15539
+lgbm hold while >0 (1 in a row)          net  11692 tr   9312 te  2380 | loss  -10912 w50  -5626 dd   -378 sh 13.4 | 7063 3510 1120 | hold   7.7 mean  12.6 | ph 9809 12266 12493 12202
+lgbm hold while >0 (3 in a row)          net  13385 tr  11189 te  2196 | loss  -14421 w50  -6904 dd   -779 sh 12.8 | 8182 4392 812 | hold  17.1 mean  25.6 | ph 12087 14668 13395 13391
+lgbm hold while >2 (1 in a row)          net  10368 tr   8206 te  2162 | loss  -10127 w50  -5389 dd   -300 sh 13.0 | 6335 2958 1075 | hold   4.1 mean   8.8 | ph 8969 11187 10591 10726
+lgbm hold while >2 (3 in a row)          net  12001 tr   9863 te  2138 | loss  -12528 w50  -6191 dd   -668 sh 13.1 | 7320 3755 926 | hold  11.0 mean  16.6 | ph 10654 12357 12393 12600
+lgbm hold while >5 (1 in a row)          net   9136 tr   7331 te  1805 | loss   -8906 w50  -4922 dd   -312 sh 12.7 | 5608 2579 949 | hold   2.5 mean   5.9 | ph 8289 9614 9463 9177
+lgbm hold while >5 (3 in a row)          net  10505 tr   8559 te  1946 | loss  -10975 w50  -5901 dd   -547 sh 12.4 | 6372 3334 799 | hold   5.4 mean  10.5 | ph 8912 11531 11105 10470
+lgbm >0 calm+imp                         net   6219 tr   4327 te  1891 | loss   -3050 w50  -2435 dd   -237 sh 10.4 | 3529 1870 819 | hold  10.1 mean  13.7 | ph 5559 6280 6444 6592

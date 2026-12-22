@@ -1,0 +1,38 @@
+
+## 4034: 2077 positions a phase, +2278 $
+distance to the first limit 200 ms before the fill, %
+b     (-99.0, 0.1]  (0.1, 0.2]  (0.2, 0.3]  (0.3, 0.5]  (0.5, 0.75]  (0.75, 1.0]  (1.0, 1.5]  (1.5, 2.0]  (2.0, 99.0]
+n            36.00       72.00       110.0      304.00       419.00       344.00      394.00      171.00       221.00
+usd         -74.00     -113.00      -144.0     -257.00      -417.00       670.00     1100.00      943.00       561.00
+each         -2.06       -1.55        -1.3       -0.85        -0.99         1.95        2.79        5.52         2.54
+nearer than 0.1 % for 200 ms -> taken away: positions   36  avoided +74 [+4..+153]  months [13, 52, 9]  L +2 S +72  6+ lots 0
+nearer than 0.2 % for 200 ms -> taken away: positions  108  avoided +187 [+52..+330]  months [113, 98, -25]  L +16 S +171  6+ lots 1
+nearer than 0.3 % for 200 ms -> taken away: positions  219  avoided +330 [+24..+700]  months [277, 87, -33]  L -49 S +379  6+ lots 4
+nearer than 0.5 % for 200 ms -> taken away: positions  523  avoided +587 [+96..+1104]  months [478, 194, -84]  L +85 S +502  6+ lots 15
+nearer than 0.1 % for 500 ms -> taken away: positions    6  avoided +4 [-13..+22]  months [5, 6, -6]  L +1 S +4  6+ lots 0
+nearer than 0.2 % for 500 ms -> taken away: positions   27  avoided +38 [-9..+103]  months [14, 36, -12]  L +12 S +26  6+ lots 0
+nearer than 0.3 % for 500 ms -> taken away: positions   78  avoided +309 [+81..+637]  months [231, 104, -26]  L +41 S +269  6+ lots 3
+nearer than 0.5 % for 500 ms -> taken away: positions  286  avoided +597 [+265..+998]  months [445, 186, -34]  L +79 S +518  6+ lots 11
+nearer than 0.1 % for 1000 ms -> taken away: positions    0  avoided +1 [+0..+2]  months [0, 1, 0]  L +1 S +0  6+ lots 0
+nearer than 0.2 % for 1000 ms -> taken away: positions    2  avoided +1 [-1..+5]  months [0, 1, 0]  L +1 S +0  6+ lots 0
+nearer than 0.3 % for 1000 ms -> taken away: positions   12  avoided +142 [+3..+395]  months [135, 8, -1]  L +8 S +134  6+ lots 2
+nearer than 0.5 % for 1000 ms -> taken away: positions  110  avoided +261 [-32..+629]  months [200, 78, -17]  L +39 S +222  6+ lots 6
+
+## 4350: 1682 positions a phase, +5110 $
+distance to the first limit 200 ms before the fill, %
+b     (-99.0, 0.1]  (0.1, 0.2]  (0.2, 0.3]  (0.3, 0.5]  (0.5, 0.75]  (0.75, 1.0]  (1.0, 1.5]  (1.5, 2.0]  (2.0, 99.0]
+n            24.00       58.00       88.00       237.0       330.00       285.00      330.00      149.00       178.00
+usd          -6.00      -89.00      -23.00       143.0       491.00      1121.00     1449.00      599.00      1423.00
+each         -0.28       -1.54       -0.26         0.6         1.49         3.94        4.39        4.02         8.01
+nearer than 0.1 % for 200 ms -> taken away: positions   24  avoided +6 [-60..+73]  months [-26, 48, -16]  L -28 S +35  6+ lots 0
+nearer than 0.2 % for 200 ms -> taken away: positions   82  avoided +96 [-62..+256]  months [42, 121, -68]  L -42 S +138  6+ lots 2
+nearer than 0.3 % for 200 ms -> taken away: positions  170  avoided +119 [-95..+315]  months [116, 99, -96]  L -40 S +159  6+ lots 5
+nearer than 0.5 % for 200 ms -> taken away: positions  407  avoided -24 [-434..+369]  months [64, 147, -235]  L -79 S +54  6+ lots 13
+nearer than 0.1 % for 500 ms -> taken away: positions    4  avoided +4 [-10..+22]  months [-3, 8, -1]  L -1 S +5  6+ lots 0
+nearer than 0.2 % for 500 ms -> taken away: positions   22  avoided +17 [-32..+70]  months [4, 22, -8]  L +9 S +8  6+ lots 0
+nearer than 0.3 % for 500 ms -> taken away: positions   63  avoided +141 [+22..+274]  months [107, 67, -33]  L +34 S +108  6+ lots 3
+nearer than 0.5 % for 500 ms -> taken away: positions  224  avoided +148 [-88..+404]  months [105, 105, -62]  L +39 S +109  6+ lots 9
+nearer than 0.1 % for 1000 ms -> taken away: positions    0  avoided +1 [+0..+3]  months [0, 1, 0]  L +1 S +0  6+ lots 0
+nearer than 0.2 % for 1000 ms -> taken away: positions    1  avoided -0 [-2..+2]  months [1, -1, 0]  L -1 S +1  6+ lots 0
+nearer than 0.3 % for 1000 ms -> taken away: positions   10  avoided +44 [-4..+125]  months [43, 4, -3]  L +7 S +37  6+ lots 2
+nearer than 0.5 % for 1000 ms -> taken away: positions   89  avoided +127 [-56..+318]  months [96, 53, -22]  L +54 S +74  6+ lots 6

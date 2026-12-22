@@ -1,0 +1,66 @@
+## blow 4%, second order 0.0%, stop 5%
+p6       n 624   +578 [-147..+1445] (+283 +269 +26) L +479 S +98 win 58% led 0% | minus p6 +0 [+0..+0] | MPP +2.05% MPU -1.75% worst 5% -4.85% hold med 6s | worst 5 -287 best 5 +266
+p12      n 624  +1012 [+319..+1865] (+628 +304 +80) L +701 S +310 win 60% led 0% | minus p6 +434 [+69..+904] | MPP +2.41% MPU -1.87% worst 5% -4.90% hold med 11s | worst 5 -241 best 5 +317
+flow     n 624  +1038 [+173..+2108] (+566 +230 +242) L +803 S +235 win 59% led 0% | minus p6 +461 [-2..+978] | MPP +2.30% MPU -1.75% worst 5% -4.88% hold med 9s | worst 5 -222 best 5 +322
+w3       n 624   +981 [+168..+1935] (+485 +323 +173) L +678 S +303 win 60% led 0% | minus p6 +403 [+195..+639] | MPP +2.28% MPU -1.82% worst 5% -4.87% hold med 8s | worst 5 -306 best 5 +297
+p6+flow  n 624   +650 [-145..+1580] (+247 +255 +149) L +530 S +121 win 50% led 58% | minus p6 +73 [-205..+356] | MPP +2.41% MPU -1.85% worst 5% -4.87% hold med 8s | worst 5 -294 best 5 +328
+p6+w3    n 624   +747 [+31..+1552] (+348 +333 +66) L +539 S +208 win 55% led 58% | minus p6 +169 [+26..+305] | MPP +2.22% MPU -1.77% worst 5% -4.85% hold med 7s | worst 5 -306 best 5 +297
+p6+p12   n 624   +586 [-89..+1322] (+251 +305 +30) L +415 S +170 win 51% led 58% | minus p6 +8 [-300..+259] | MPP +2.38% MPU -1.88% worst 5% -4.88% hold med 9s | worst 5 -313 best 5 +317
+w3+flow  n 624   +725 [-3..+1525] (+226 +285 +215) L +520 S +205 win 52% led 60% | minus p6 +148 [-212..+474] | MPP +2.50% MPU -1.90% worst 5% -4.88% hold med 10s | worst 5 -313 best 5 +336
+h10      n 624   +817 [+83..+1669] (+417 +280 +120) L +643 S +175 win 57% led 0% | minus p6 +240 [-10..+494] | MPP +2.61% MPU -2.03% worst 5% -4.90% hold med 11s | worst 5 -315 best 5 +386
+h20      n 624   +797 [-256..+1938] (+460 +165 +172) L +567 S +230 win 54% led 0% | minus p6 +219 [-339..+895] | MPP +3.23% MPU -2.33% worst 5% -4.94% hold med 21s | worst 5 -315 best 5 +393
+## blow 4%, second order 0.0%, stop none
+p6       n 624   +662 [-119..+1547] (+244 +278 +140) L +415 S +247 win 59% led 0% | minus p6 +0 [+0..+0] | MPP +2.08% MPU -2.13% worst 5% -6.62% hold med 7s | worst 5 -394 best 5 +266
+p12      n 624  +1368 [+684..+2172] (+706 +375 +287) L +873 S +494 win 61% led 0% | minus p6 +706 [+224..+1265] | MPP +2.43% MPU -2.41% worst 5% -7.55% hold med 11s | worst 5 -429 best 5 +317
+flow     n 624  +1359 [+535..+2397] (+672 +276 +411) L +854 S +505 win 60% led 0% | minus p6 +697 [+175..+1312] | MPP +2.32% MPU -2.15% worst 5% -6.83% hold med 10s | worst 5 -349 best 5 +322
+w3       n 624  +1241 [+327..+2339] (+551 +351 +339) L +699 S +543 win 61% led 0% | minus p6 +580 [+254..+949] | MPP +2.31% MPU -2.24% worst 5% -6.82% hold med 8s | worst 5 -399 best 5 +297
+p6+flow  n 624   +668 [-106..+1561] (+102 +315 +250) L +522 S +146 win 50% led 58% | minus p6 +6 [-290..+304] | MPP +2.44% MPU -2.31% worst 5% -6.80% hold med 9s | worst 5 -425 best 5 +328
+p6+w3    n 624   +883 [+113..+1749] (+327 +375 +182) L +525 S +357 win 55% led 58% | minus p6 +221 [+70..+375] | MPP +2.25% MPU -2.18% worst 5% -6.74% hold med 8s | worst 5 -394 best 5 +297
+p6+p12   n 624   +623 [-22..+1304] (+128 +363 +133) L +496 S +128 win 51% led 58% | minus p6 -38 [-407..+219] | MPP +2.41% MPU -2.40% worst 5% -6.84% hold med 9s | worst 5 -460 best 5 +317
+w3+flow  n 624   +936 [+125..+1794] (+235 +327 +374) L +560 S +376 win 53% led 60% | minus p6 +274 [-117..+666] | MPP +2.54% MPU -2.36% worst 5% -6.83% hold med 10s | worst 5 -414 best 5 +336
+h10      n 624  +1058 [+408..+1833] (+486 +301 +271) L +762 S +296 win 58% led 0% | minus p6 +396 [-4..+842] | MPP +2.65% MPU -2.56% worst 5% -8.48% hold med 11s | worst 5 -402 best 5 +386
+h20      n 624  +1334 [+320..+2508] (+685 +212 +438) L +805 S +529 win 55% led 0% | minus p6 +673 [-4..+1470] | MPP +3.34% MPU -3.16% worst 5% -10.39% hold med 21s | worst 5 -418 best 5 +406
+## blow 4%, second order 0.0%, stop 3%
+p6       n 624   +300 [-394..+1095] (+102 +189 +9) L +233 S +67 win 54% led 0% | minus p6 +0 [+0..+0] | MPP +1.95% MPU -1.38% worst 5% -2.95% hold med 6s | worst 5 -220 best 5 +264
+p12      n 624   +948 [+278..+1823] (+528 +323 +97) L +547 S +401 win 55% led 0% | minus p6 +648 [+266..+1076] | MPP +2.28% MPU -1.45% worst 5% -2.95% hold med 10s | worst 5 -139 best 5 +317
+flow     n 624   +872 [+167..+1764] (+387 +271 +214) L +558 S +314 win 54% led 0% | minus p6 +572 [+178..+1012] | MPP +2.16% MPU -1.38% worst 5% -2.94% hold med 8s | worst 5 -139 best 5 +322
+w3       n 624   +790 [-1..+1755] (+341 +311 +139) L +480 S +311 win 56% led 0% | minus p6 +490 [+251..+767] | MPP +2.16% MPU -1.42% worst 5% -2.95% hold med 7s | worst 5 -220 best 5 +297
+p6+flow  n 624   +473 [-250..+1299] (+109 +229 +135) L +286 S +188 win 47% led 58% | minus p6 +173 [-88..+443] | MPP +2.29% MPU -1.45% worst 5% -2.95% hold med 8s | worst 5 -220 best 5 +328
+p6+w3    n 624   +600 [-140..+1461] (+257 +289 +54) L +367 S +232 win 51% led 58% | minus p6 +299 [+150..+465] | MPP +2.12% MPU -1.40% worst 5% -2.95% hold med 7s | worst 5 -220 best 5 +297
+p6+p12   n 624   +501 [-223..+1286] (+186 +294 +21) L +246 S +255 win 47% led 58% | minus p6 +200 [+15..+397] | MPP +2.27% MPU -1.46% worst 5% -2.95% hold med 8s | worst 5 -220 best 5 +317
+w3+flow  n 624   +596 [-101..+1344] (+126 +279 +190) L +339 S +257 win 49% led 60% | minus p6 +295 [+21..+585] | MPP +2.36% MPU -1.49% worst 5% -2.95% hold med 9s | worst 5 -220 best 5 +336
+h10      n 624   +616 [-157..+1530] (+259 +262 +95) L +402 S +214 win 52% led 0% | minus p6 +316 [+35..+628] | MPP +2.45% MPU -1.57% worst 5% -2.96% hold med 11s | worst 5 -239 best 5 +386
+h20      n 624   +620 [-310..+1559] (+211 +217 +192) L +451 S +168 win 48% led 0% | minus p6 +319 [-142..+848] | MPP +2.96% MPU -1.73% worst 5% -2.97% hold med 20s | worst 5 -242 best 5 +386
+## blow 4%, second order 0.5%, stop 5%
+p6       n 624  +1011 [-111..+2391] (+709 +324 -22) L +863 S +147 win 61% led 0% | minus p6 +0 [+0..+0] | MPP +2.18% MPU -1.64% worst 5% -4.82% hold med 6s | worst 5 -373 best 5 +539
+p12      n 624  +1679 [+414..+3343] (+1209 +458 +13) L +1186 S +494 win 62% led 0% | minus p6 +669 [+62..+1299] | MPP +2.55% MPU -1.77% worst 5% -4.90% hold med 11s | worst 5 -390 best 5 +600
+flow     n 624  +1718 [+155..+3823] (+1113 +262 +342) L +1452 S +266 win 62% led 0% | minus p6 +707 [-116..+1694] | MPP +2.46% MPU -1.66% worst 5% -4.88% hold med 10s | worst 5 -348 best 5 +611
+w3       n 624  +1536 [+284..+3060] (+958 +386 +193) L +1189 S +348 win 63% led 0% | minus p6 +526 [+206..+872] | MPP +2.41% MPU -1.72% worst 5% -4.86% hold med 8s | worst 5 -414 best 5 +566
+p6+flow  n 624  +1263 [-30..+2925] (+736 +418 +110) L +1055 S +208 win 53% led 58% | minus p6 +253 [-96..+664] | MPP +2.55% MPU -1.74% worst 5% -4.87% hold med 8s | worst 5 -391 best 5 +624
+p6+w3    n 624  +1366 [+227..+2718] (+806 +529 +31) L +1021 S +345 win 58% led 59% | minus p6 +356 [+133..+602] | MPP +2.38% MPU -1.67% worst 5% -4.83% hold med 7s | worst 5 -414 best 5 +566
+p6+p12   n 624  +1178 [+41..+2510] (+732 +483 -37) L +880 S +298 win 54% led 58% | minus p6 +168 [-93..+421] | MPP +2.53% MPU -1.76% worst 5% -4.87% hold med 9s | worst 5 -430 best 5 +600
+w3+flow  n 624  +1184 [+26..+2527] (+657 +385 +142) L +936 S +248 win 55% led 61% | minus p6 +173 [-236..+562] | MPP +2.65% MPU -1.81% worst 5% -4.88% hold med 10s | worst 5 -430 best 5 +648
+h10      n 624  +1330 [+179..+2656] (+863 +401 +66) L +1175 S +156 win 60% led 0% | minus p6 +320 [-261..+835] | MPP +2.84% MPU -1.96% worst 5% -4.90% hold med 11s | worst 5 -439 best 5 +678
+h20      n 624  +1284 [-430..+3338] (+1075 +56 +153) L +1042 S +243 win 56% led 0% | minus p6 +274 [-688..+1385] | MPP +3.44% MPU -2.25% worst 5% -4.93% hold med 21s | worst 5 -453 best 5 +738
+## blow 4%, second order 0.5%, stop none
+p6       n 624  +1229 [+51..+2689] (+748 +338 +143) L +797 S +433 win 62% led 0% | minus p6 +0 [+0..+0] | MPP +2.21% MPU -2.02% worst 5% -6.53% hold med 7s | worst 5 -501 best 5 +539
+p12      n 624  +2284 [+1033..+3932] (+1357 +559 +368) L +1541 S +743 win 63% led 0% | minus p6 +1055 [+351..+1808] | MPP +2.58% MPU -2.29% worst 5% -7.44% hold med 12s | worst 5 -616 best 5 +600
+flow     n 624  +2073 [+669..+4112] (+1177 +306 +590) L +1554 S +520 win 63% led 0% | minus p6 +844 [-49..+1903] | MPP +2.48% MPU -2.06% worst 5% -6.83% hold med 10s | worst 5 -622 best 5 +611
+w3       n 624  +2047 [+619..+3843] (+1148 +432 +467) L +1287 S +760 win 64% led 0% | minus p6 +818 [+317..+1378] | MPP +2.45% MPU -2.13% worst 5% -6.83% hold med 9s | worst 5 -477 best 5 +566
+p6+flow  n 624  +1249 [+44..+2724] (+546 +439 +264) L +992 S +257 win 53% led 58% | minus p6 +20 [-360..+381] | MPP +2.59% MPU -2.18% worst 5% -6.73% hold med 9s | worst 5 -630 best 5 +624
+p6+w3    n 624  +1509 [+362..+2826] (+763 +543 +203) L +987 S +522 win 58% led 59% | minus p6 +280 [-66..+582] | MPP +2.41% MPU -2.09% worst 5% -6.73% hold med 8s | worst 5 -570 best 5 +566
+p6+p12   n 624  +1259 [+177..+2543] (+648 +495 +116) L +973 S +286 win 54% led 58% | minus p6 +30 [-240..+264] | MPP +2.56% MPU -2.26% worst 5% -6.85% hold med 9s | worst 5 -635 best 5 +600
+w3+flow  n 624  +1587 [+360..+3023] (+736 +441 +410) L +1060 S +527 win 56% led 61% | minus p6 +358 [-133..+850] | MPP +2.69% MPU -2.26% worst 5% -7.01% hold med 10s | worst 5 -562 best 5 +648
+h10      n 624  +1737 [+634..+3029] (+1031 +371 +336) L +1435 S +303 win 60% led 0% | minus p6 +508 [-144..+1094] | MPP +2.87% MPU -2.48% worst 5% -8.50% hold med 12s | worst 5 -573 best 5 +678
+h20      n 624  +2304 [+414..+4702] (+1500 +162 +641) L +1422 S +882 win 58% led 0% | minus p6 +1074 [-240..+2543] | MPP +3.55% MPU -3.06% worst 5% -10.38% hold med 22s | worst 5 -694 best 5 +738
+## blow 4%, second order 0.5%, stop 3%
+p6       n 624   +603 [-581..+2171] (+444 +203 -43) L +367 S +236 win 58% led 0% | minus p6 +0 [+0..+0] | MPP +2.09% MPU -1.30% worst 5% -2.95% hold med 6s | worst 5 -318 best 5 +539
+p12      n 624  +1480 [+266..+3246] (+961 +455 +64) L +783 S +697 win 58% led 0% | minus p6 +877 [+333..+1424] | MPP +2.43% MPU -1.38% worst 5% -2.97% hold med 10s | worst 5 -257 best 5 +600
+flow     n 624  +1485 [+124..+3488] (+863 +334 +288) L +1015 S +470 win 58% led 0% | minus p6 +882 [+262..+1570] | MPP +2.32% MPU -1.30% worst 5% -2.96% hold med 9s | worst 5 -257 best 5 +611
+w3       n 624  +1310 [-60..+3212] (+770 +405 +135) L +788 S +522 win 59% led 0% | minus p6 +707 [+313..+1155] | MPP +2.31% MPU -1.34% worst 5% -2.95% hold med 7s | worst 5 -318 best 5 +566
+p6+flow  n 624   +952 [-303..+2635] (+558 +304 +90) L +464 S +488 win 50% led 58% | minus p6 +349 [+47..+665] | MPP +2.44% MPU -1.37% worst 5% -2.96% hold med 8s | worst 5 -318 best 5 +624
+p6+w3    n 624  +1143 [-170..+2879] (+692 +435 +16) L +626 S +517 win 55% led 59% | minus p6 +540 [+262..+852] | MPP +2.28% MPU -1.32% worst 5% -2.95% hold med 7s | worst 5 -318 best 5 +566
+p6+p12   n 624  +1020 [-262..+2732] (+677 +393 -50) L +448 S +572 win 51% led 58% | minus p6 +417 [+145..+756] | MPP +2.42% MPU -1.37% worst 5% -2.96% hold med 8s | worst 5 -318 best 5 +600
+w3+flow  n 624  +1042 [-136..+2596] (+539 +388 +115) L +542 S +500 win 52% led 61% | minus p6 +439 [+89..+790] | MPP +2.52% MPU -1.40% worst 5% -2.96% hold med 9s | worst 5 -318 best 5 +648
+h10      n 624  +1061 [-59..+2444] (+596 +374 +91) L +702 S +359 win 55% led 0% | minus p6 +458 [-1..+907] | MPP +2.68% MPU -1.50% worst 5% -2.97% hold med 11s | worst 5 -318 best 5 +678
+h20      n 624   +978 [-473..+2808] (+573 +199 +206) L +641 S +337 win 51% led 0% | minus p6 +375 [-376..+1204] | MPP +3.19% MPU -1.66% worst 5% -2.98% hold med 21s | worst 5 -327 best 5 +738
