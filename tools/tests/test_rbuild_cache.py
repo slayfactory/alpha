@@ -234,6 +234,10 @@ def gen_cmd(box, which, bin_out):
         args = ["tools/vps-check.sh", ".", "binrel"]
     r = subprocess.run([BASH, *args], cwd=REPO, env=env, capture_output=True, text=True)
     assert r.returncode == 0 and out.exists(), r.stdout[-1500:] + r.stderr[-1500:]
+    # the command puts the runner's own toolchain first; on srv that directory exists, so the real cargo would win over the fake one
+    text, n = re.subn(r"^export PATH=\S+/cargo/bin:\$PATH ", "export PATH=$PATH ", out.read_text(encoding="utf-8"), flags=re.M)
+    assert n == 1, "the toolchain line of the generated command has changed"
+    out.write_text(text, encoding="utf-8", newline="\n")
     return out
 
 
