@@ -172,6 +172,23 @@ pub fn windows(
         .collect()
 }
 
+fn gcd(a: i64, b: i64) -> i64 {
+    let (mut a, mut b) = (a.abs(), b.abs());
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
+}
+
+/// The price step of the days `(first price x 1e8, gcd of the day)`, x 1e8: the gcd of the differences of every price of all of them; 0 when they hold one price only or nothing.
+pub fn step_of(days: impl Iterator<Item = (i64, i64)>) -> i64 {
+    let mut base = None;
+    days.fold(0, |g, (first, day)| {
+        let b = *base.get_or_insert(first);
+        gcd(gcd(g, day), first - b)
+    })
+}
+
 /// What one coin gives.
 #[derive(Default)]
 struct Coin {
@@ -180,6 +197,8 @@ struct Coin {
     have: BTreeSet<i64>,
     /// (day, traded $)
     usd: Vec<(i64, f64)>,
+    /// day -> (its first price x 1e8, the gcd of its prices' differences from it)
+    step: BTreeMap<i64, (i64, i64)>,
     first_print: i64,
 }
 
@@ -217,6 +236,10 @@ fn scan_coin(root: &Path, sym: &str, lo: i64, hi: i64, listed: Option<i64>) -> C
         }
         c.have.insert(d);
         c.usd.push((d, v.iter().sum()));
+        if let Some(&first) = sl.pe8.first() {
+            let g = sl.pe8.iter().fold(0, |g, &x| gcd(g, x - first));
+            c.step.insert(d, (first, g));
+        }
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         det.day(
             &sl.t,
@@ -347,7 +370,7 @@ fn write_out(
 
     let mut blows =
         String::from("coin\tsym\tsd\tt_blow_ms\tmove_pct\twindow_ms\tprice\tref_price\n");
-    let mut days = String::from("coin\tsym\tday\tusd\n");
+    let mut days = String::from("coin\tsym\tday\tusd\tstep_e8\n");
     let mut coins = String::from("coin\tsym\tlisting_first_ms\n");
     // missing coin-days by month: before the coin's first file, after its last one, between
     let mut miss: BTreeMap<String, [u64; 3]> = BTreeMap::new();
@@ -373,7 +396,8 @@ fn write_out(
             }
         }
         for &(d, usd) in &c.usd {
-            writeln!(days, "{coin}\t{sym}\t{d}\t{usd:.0}")?;
+            let step = c.step.get(&d).map_or(0, |x| x.1);
+            writeln!(days, "{coin}\t{sym}\t{d}\t{usd:.0}\t{step}")?;
         }
         writeln!(coins, "{coin}\t{sym}\t{}", c.first_print)?;
         let have = c.have.range(lo..=hi);
@@ -417,6 +441,9 @@ fn write_out(
         fs::create_dir_all(&dir)?;
         let mut text = String::from("coin\tsym\tD\twend\tsrc\tdfl\n");
         let (mut n, mut secs, mut lost, mut all, mut n_coins) = (0u64, 0i64, 0u64, 0u64, 0u64);
+        // one price step a coin for the block (`ticks.tsv`), and the coins whose days do not all have it
+        let mut ticks = String::new();
+        let mut moved_step = 0u64;
         for &(coin, k) in &order {
             let (Some(sym), Some(c)) = (syms.get(k), done.get(&k)) else {
                 continue;
@@ -425,6 +452,12 @@ fn write_out(
                 c.have.contains(&d)
             });
             n_coins += u64::from(!w.is_empty());
+            let days = c.step.range(b.lo..b.hi).map(|x| *x.1);
+            let step = step_of(days.clone());
+            if step > 0 {
+                writeln!(ticks, "{sym}\t{}", f64_from_i64(step) / 1e8)?;
+                moved_step += u64::from(days.into_iter().any(|x| x.1 != step));
+            }
             for &(d, wend) in &w {
                 writeln!(text, "{coin}\t{sym}\t{d}\t{wend}\t1\t0")?;
                 n += 1;
@@ -443,6 +476,11 @@ fn write_out(
         fs::write(dir.join("windows.tsv"), text)?;
         fs::write(dir.join("tk.tsv"), "")?;
         fs::write(dir.join("rank.tsv"), "")?;
+        fs::write(dir.join("ticks.tsv"), ticks)?;
+        println!(
+            "price step {}: coins with a day whose own step is not the block's {moved_step}",
+            b.key
+        );
         println!(
             "windows {}: {n} of {n_coins} coins, {secs} s in all, blows outside them {lost} of {all}",
             b.key

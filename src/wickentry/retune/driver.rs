@@ -1485,7 +1485,9 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
+        let tick = ctx
+            .tick
+            .unwrap_or_else(|| tick_of(sl.pe8.get(i0..).unwrap_or(&[])));
         let tw = TapeWin {
             t: sl.t,
             p,

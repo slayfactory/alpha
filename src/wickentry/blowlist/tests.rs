@@ -1,7 +1,7 @@
 //! The list of blows against the engine's own, the windows, the gate's comparison and the selector switched off (`topn=0`).
 
 use super::super::blow::{blow_fills, BlowCfg, BlowCtx, BlowOrder};
-use super::super::blowgate::{compare, Key, Lot};
+use super::super::blowgate::{busy_minutes, compare, Key, Lot};
 use super::super::grid::Selector;
 use super::super::run::parse_base;
 use super::*;
@@ -141,6 +141,7 @@ fn the_gate_sorts_each_lot_into_one_class() {
         t_out: "9".to_string(),
         p_out: "1".to_string(),
         t_blow,
+        big: false,
     };
     let key = |t: i64| -> Key { (1, 1, 100, t) };
     let old: BTreeMap<Key, Lot> = [
@@ -187,4 +188,30 @@ fn topn_zero_switches_the_coin_selector_off() {
     assert!(off.armed_at(1_000_000, &[], &[], 0));
     let ranked = Selector { n: 25, ..off };
     assert!(!ranked.armed_at(1_000_000, &[], &[], 0));
+}
+
+/// One step a block: days with a coarser step of their own take the finest of them all.
+#[test]
+fn the_block_step_is_the_gcd_of_every_price_of_its_days() {
+    // day 1: 100 000, 101 000 (step 1 000); day 2: 100 500, 102 500 (step 2 000, 500 off day 1)
+    assert_eq!(
+        step_of([(100_000, 1_000), (100_500, 2_000)].into_iter()),
+        500
+    );
+    assert_eq!(step_of([(100_000, 1_000)].into_iter()), 1_000);
+    assert_eq!(step_of([(100_000, 0)].into_iter()), 0);
+}
+
+#[test]
+fn the_busiest_minutes_are_those_of_the_busiest_day_by_coins() {
+    let key = |coin: u32, t: i64| -> Key { (coin, 1, 100, t) };
+    let day = 3 * DAY;
+    let keys = [
+        key(1, 100),
+        key(1, day + 61_000),
+        key(1, day + 62_000),
+        key(2, day + 125_000),
+        key(3, day + 130_000),
+    ];
+    assert_eq!(busy_minutes(&keys), (3, vec![(2, 2, 2), (1, 1, 2)]));
 }

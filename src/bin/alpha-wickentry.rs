@@ -589,6 +589,8 @@ enum Cmd {
     BlowList(blowlist::ListArgs),
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
+    /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
+    BlowDiff(blowgate::DiffArgs),
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -671,6 +673,7 @@ fn main() -> Result<ExitCode> {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
         Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

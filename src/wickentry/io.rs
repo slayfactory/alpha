@@ -35,6 +35,8 @@ pub struct CoinCtx {
     /// TK-1125: the same series over 1 440 candles (`natr24/<SYM>.f32`, optional; empty without the file)
     pub natr24: Vec<f32>,
     /// TK-1125 coin-day liquidity ban (`coinban`): the coin's ban codes by UTC hour from the table of `retune run --coin-ban-file`; `None` = no table row (a cell with `cb` != 0 then bans every day of the coin)
+    /// the price step of `ticks.tsv`; `None` = no such file, the step is read from each window's prints
+    pub tick: Option<f64>,
     pub ban: Option<super::coinban::BanCodes>,
 }
 
@@ -79,6 +81,12 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
     }
     let tk = read_sym_lists::<i64>(&dir.join("tk.tsv"), "tk")?;
     let rank = read_sym_lists::<i16>(&dir.join("rank.tsv"), "rank")?;
+    // TK-1125: one price step a coin for the whole context (without it a window reads it from its own prints, and a shorter or longer window can get another one)
+    let tick_path = dir.join("ticks.tsv");
+    let ticks = tick_path
+        .exists()
+        .then(|| read_sym_lists::<f64>(&tick_path, "ticks"))
+        .transpose()?;
     let mut by_sym: Vec<CoinCtx> = Vec::new();
     let mut ix: HashMap<String, usize> = HashMap::new();
     for (n, ln) in lines.enumerate() {
@@ -103,6 +111,7 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
                 rank: Vec::new(),
                 natr: Vec::new(),
                 natr24: Vec::new(),
+                tick: None,
                 ban: None,
             });
             by_sym.len() - 1
@@ -120,6 +129,15 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
     }
     for c in &mut by_sym {
         c.wins.sort_by_key(|w| w.d);
+        if let Some(t) = &ticks {
+            c.tick = t
+                .get(&c.sym)
+                .and_then(|v| v.first().copied())
+                .filter(|&x| x.is_finite() && x > 0.0);
+            if c.tick.is_none() {
+                bail!("ticks.tsv: no price step of {}", c.sym);
+            }
+        }
         c.tk = tk.get(&c.sym).cloned().unwrap_or_default();
         c.rank = rank
             .get(&c.sym)
