@@ -89,7 +89,7 @@ fn mark(t: &[i64], p: &[f64], win_ms: i64, s: &Stamp, sd: f64) -> Option<Mark> {
     }
     let jr = ref_print(t, i, win_ms, &mut 0)?;
     let at_order = t.partition_point(|&x| x < s.t_order).max(i + 1);
-    let at_bounce = t.partition_point(|&x| x <= s.t_bounce).max(i + 1);
+    let at_bounce = t.partition_point(|&x| x < s.t_order).max(i + 1);
     Some(Mark {
         at_order: max_1s(t, p, jr, at_order, sd) * 100.0,
         at_bounce: max_1s(t, p, jr, at_bounce, sd) * 100.0,
@@ -120,13 +120,13 @@ impl Item<'_> {
     }
 
     fn in_group(&self, group: &str) -> bool {
-        self.group == group || (group == "O" && self.group != "I")
+        self.group == group || (group == "O" && self.group == "N")
     }
 
     fn in_set(&self, set: &str) -> bool {
         let v = self.move_pct();
         match set {
-            "rule" => v >= RULE_PCT,
+            "rule" => v > RULE_PCT,
             "under4" => v < SLOW_PCT,
             "4to5" => (SLOW_PCT..RULE_PCT).contains(&v),
             _ => true,
@@ -391,7 +391,7 @@ fn band_gaps(walked: &[(&'static str, f64)]) -> (HashMap<&'static str, f64>, f64
 }
 
 fn band_of(usd: Option<f64>) -> &'static str {
-    usd.and_then(|v| BANDS.iter().find(|b| v < b.0))
+    usd.and_then(|v| BANDS.iter().find(|b| v <= b.0))
         .map_or(NO_FILE, |b| b.1)
 }
 
@@ -494,7 +494,7 @@ fn beside(blows: &[(i64, String)], t: i64, coin: &str) -> bool {
         .iter()
         .skip(from)
         .take_while(|b| b.0 <= t + NEAR_MS)
-        .any(|b| b.1 != coin)
+        .any(|b| b.1 == coin)
 }
 
 /// The marks of every lot, coin by coin over its tape; `None` = the tape cannot be read at that blow.

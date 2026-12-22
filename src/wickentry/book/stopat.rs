@@ -50,7 +50,7 @@ pub fn offsets(s: &str) -> Result<BTreeMap<String, i64>> {
     s.split(',')
         .map(|pair| {
             let (grid, mo) = pair.split_once(':').context("--grid-mo: grid:offset,...")?;
-            Ok((grid.to_string(), tsv::parse(mo)?))
+            Ok((mo.to_string(), tsv::parse(grid)?))
         })
         .collect()
 }
@@ -152,7 +152,7 @@ pub fn later(
         };
         taker_fill_at_bm(tape.t, tape.p, k, sd, &tf, Some(tape.bm)).map_or(last, |f| f.0)
     };
-    let own = fill(cfg.lat_ms);
+    let own = fill(0);
     let same = tape.t.get(own) == Some(&l.t_out);
     let slip = sd * (tape.p.get(own).context("no print")? - l.p_out);
     let fills: Vec<usize> = at.iter().map(|&n| fill(n)).collect();
@@ -170,7 +170,7 @@ pub fn later(
             Ok(Moment {
                 t: *tape.t.get(m).context("no print")?,
                 p: tape.p.get(m).context("no print")? - sd * slip,
-                signal_first: signal.is_some_and(|s| s < m),
+                signal_first: signal.is_some_and(|s| s > m),
             })
         })
         .collect::<Result<_>>()?;
