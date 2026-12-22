@@ -246,6 +246,7 @@ fn the_lists_their_counts_and_the_fills_for_the_walk() {
     };
     assert_eq!(added("all"), "1.0000");
     assert_eq!(added("without a contract's last 72 h"), "0.0000");
+    assert_eq!(added("a contract's last 72 h alone"), "1.0000");
     // the fills of the old list, A and B; the three of C only are left out
     let walked = std::fs::read_to_string(at("walk").join("p0").join("fills.tsv")).unwrap();
     let pos: Vec<&str> = walked

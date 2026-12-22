@@ -613,27 +613,31 @@ impl Lists<'_, '_> {
                 let prices = self.prices().iter().filter(|x| list != "C" || !x.1);
                 for &(price, real) in prices {
                     let by_rule = |i: &Item<'_>| fill_of(prints, i) == FillBy::Filled;
-                    let cuts: [(&str, &str, Keep<'_>); 5] = [
-                        ("all", "all", &|_| true),
-                        ("by the fill rule", "all", &by_rule),
-                        ("all", "without 4 Dec", &|i| {
+                    let days: [(&str, Keep<'_>); 5] = [
+                        ("all", &|_| true),
+                        ("without 4 Dec", &|i| {
                             i.fill.trade.t_in.div_euclid(DAY_MS) != DEC_4
                         }),
-                        ("all", "without 4 Dec 22:46-23:10", &|i| {
+                        ("without 4 Dec 22:46-23:10", &|i| {
                             !EVENT.contains(&i.fill.trade.t_in)
                         }),
-                        ("all", "without a contract's last 72 h", &|i| !last(i)),
+                        ("without a contract's last 72 h", &|i| !last(i)),
+                        ("a contract's last 72 h alone", &last),
                     ];
-                    for (fills, days, keep) in cuts {
-                        let trades = self.ones(&of, taken, real, keep);
-                        let mut l = cell_line(&s.name, list);
-                        put(&mut l, "price", price);
-                        put(&mut l, "fills", fills);
-                        put(&mut l, "days", days);
-                        let mut a = outside::answer(ctx, "", &trades);
-                        a.retain(|c| c.0 != "row");
-                        l.append(&mut a);
-                        out.push(l);
+                    let fills: [(&str, Keep<'_>); 2] =
+                        [("all", &|_| true), ("by the fill rule", &by_rule)];
+                    for (word, rule) in fills {
+                        for (day, keep) in days {
+                            let trades = self.ones(&of, taken, real, &|i| rule(i) && keep(i));
+                            let mut l = cell_line(&s.name, list);
+                            put(&mut l, "price", price);
+                            put(&mut l, "fills", word);
+                            put(&mut l, "days", day);
+                            let mut a = outside::answer(ctx, "", &trades);
+                            a.retain(|c| c.0 != "row");
+                            l.append(&mut a);
+                            out.push(l);
+                        }
                     }
                 }
                 if self.booked && list != "C" {

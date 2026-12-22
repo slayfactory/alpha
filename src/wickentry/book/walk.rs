@@ -913,6 +913,11 @@ fn answer_from_store(
         return Ok(());
     }
     let done = pipeline::pass(&jobs, opts)?;
+    println!(
+        "book walk: {} coin-hours asked, {} without a file at the vendor",
+        jobs.len(),
+        done.hours.iter().filter(|h| h.status == "missing").count()
+    );
     for (job, d) in jobs.iter().zip(&done.hours) {
         let m = books.entry(job.coin.clone()).or_default();
         for a in &d.answers {
