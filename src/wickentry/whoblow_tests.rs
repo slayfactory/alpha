@@ -1,0 +1,128 @@
+use super::whoblow::{blows_of, marks, twin_share, Table, Tape};
+use super::whoblow_read::{bootstrap, borders, class, holm, size_bin, third, word};
+
+/// `(t, price, quantity, buyer was the maker)`
+type Print = (i64, i64, i64, bool);
+
+fn columns(v: &[Print]) -> (Vec<i64>, Vec<i64>, Vec<i64>, Vec<bool>) {
+    (
+        v.iter().map(|x| x.0).collect(),
+        v.iter().map(|x| x.1).collect(),
+        v.iter().map(|x| x.2).collect(),
+        v.iter().map(|x| x.3).collect(),
+    )
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+/// A rise (our side -1) from 1000 to 1100: the way is made 20 in the first moving millisecond, 70 in the second, 10 in the third.
+#[test]
+fn one_orders_place_of_a_rise() {
+    let (t, p, q, bm) = columns(&[
+        (10_000, 1000, 1, false),
+        (20_000, 1020, 5, false),
+        (20_003, 1040, 5, false),
+        (20_003, 1090, 5, false),
+        (20_004, 1080, 5, true),
+        (20_009, 1100, 5, false),
+        (20_010, 1050, 5, true),
+    ]);
+    let tp = Tape {
+        t: &t,
+        p: &p,
+        q: &q,
+        bm: &bm,
+    };
+    let m = marks(&tp, -1, 20_000, Some(1100));
+    assert_eq!(m.status, "ok");
+    assert_eq!(m.ref_tape, 1000);
+    assert!(close(m.one, 0.7), "{}", m.one);
+    assert!(close(m.place, 0.2), "{}", m.place);
+    // the millisecond with a seller's print alone does not count
+    assert_eq!(m.orders, 3);
+    assert_eq!(m.t_e, 20_009);
+}
+
+#[test]
+fn a_blow_with_no_print_a_second_before_is_unknown() {
+    let (t, p, q, bm) = columns(&[(20_000, 1020, 5, false)]);
+    let tp = Tape {
+        t: &t,
+        p: &p,
+        q: &q,
+        bm: &bm,
+    };
+    let m = marks(&tp, -1, 20_000, Some(1100));
+    assert_eq!(m.status, "no-ref");
+    assert!(m.one.is_nan() && m.twins.is_nan());
+}
+
+#[test]
+fn twins_counts_quantities_that_stand_three_times_on_the_own_side() {
+    let mut v: Vec<Print> = (0..3).map(|i| (100 + i, 10, 7, false)).collect();
+    v.extend([(200, 10, 8, false), (201, 10, 8, false), (202, 10, 9, true)]);
+    let (t, p, q, bm) = columns(&v);
+    let tp = Tape {
+        t: &t,
+        p: &p,
+        q: &q,
+        bm: &bm,
+    };
+    let (share, n) = twin_share(&tp, 1, 0, 1000);
+    assert_eq!(n, 5);
+    assert!(close(share, 0.6), "{share}");
+}
+
+#[test]
+fn a_list_keeps_the_cells_asked_and_drops_the_coin() {
+    let tab = Table::parse(
+        "cell\tcoin\tsd\tt_blow_ms\tt_bounce_ms\tref_price\textreme\n401\tAAA\t1\t5\t6\t2.0\t1.5\n421\tAAA\t1\t7\t8\t2.0\t1.5\n401\tLYNUSDT\t1\t9\t10\t2.0\t1.5\n",
+    );
+    let b = blows_of(&tab, &[401], "LYNUSDT");
+    assert_eq!(b.len(), 1);
+    assert_eq!(b.first().map(|x| (x.t0, x.t_bounce)), Some((5, 6)));
+}
+
+#[test]
+fn thirds_come_from_the_marks_alone() {
+    let b = borders(&[9.0, 1.0, f64::NAN, 5.0, 2.0, 8.0, 7.0, 3.0]).expect("borders");
+    assert!(close(b.0, 3.0) && close(b.1, 7.0), "{b:?}");
+    assert_eq!(third(3.0, b), -1);
+    assert_eq!(third(5.0, b), 0);
+    assert_eq!(third(7.0, b), 1);
+}
+
+#[test]
+fn holm_steps_down_and_stays_monotone() {
+    let h = holm(&[0.04, 0.001, 0.03, 0.5]);
+    for (got, want) in h.iter().zip([0.09, 0.004, 0.09, 0.5]) {
+        assert!(close(*got, want), "{h:?}");
+    }
+}
+
+#[test]
+fn bootstrap_of_equal_clusters_has_no_noise() {
+    let c = vec![[0.0, 1.0, 1.0, 1.0]; 20];
+    let b = bootstrap(&c);
+    assert!(close(b.diff, 1.0) && close(b.se, 0.0));
+    assert!(close(b.lo, 1.0) && b.p < 0.001);
+}
+
+#[test]
+fn the_word_needs_the_same_sign_everywhere() {
+    assert_eq!(word(0.7, 0.01, 0.5, 0.9, 0.6, 0.2), "seen");
+    assert_eq!(
+        word(0.7, 0.01, -0.5, 0.9, 0.6, 0.2),
+        "less than 0.56 R is not excluded"
+    );
+}
+
+#[test]
+fn bins_and_classes() {
+    assert_eq!(size_bin(4.999), "4-5");
+    assert_eq!(size_bin(5.0), "5-6");
+    assert_eq!(class(3.0, 14.9), "wild");
+    assert_eq!(class(-4.0, 20.0), "strong");
+}
