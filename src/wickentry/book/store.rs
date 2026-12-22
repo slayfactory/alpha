@@ -13,9 +13,10 @@
 //! previous one`, `rows << 1 | clear`, then per row `zigzag(tick - previous) << 1 | bid`, `lots` (0 = the level is removed).
 
 use anyhow::{bail, ensure, Context, Result};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasherDefault, Hasher};
 use std::io::Write;
+use std::iter::Peekable;
 use std::path::{Path, PathBuf};
 
 use super::hour::{Dec, Level, Table};
@@ -486,32 +487,52 @@ pub struct Stored {
     pub vendor_bytes: u64,
 }
 
-/// One side of the book, `(tick, lots)`, the best level last: an update near the top moves few levels.
-type Depth = Vec<(u64, u64)>;
+/// One side of the book at a segment: the checkpoint and the levels changed since (0 lots = removed).
+#[derive(Default)]
+struct Levels {
+    base: Vec<(u64, u64)>,
+    over: BTreeMap<u64, u64>,
+}
 
-/// Sets the level at `tick`, 0 lots removes it.
-#[inline]
-fn set(side: &mut Depth, tick: u64, lots: u64, bid: bool) {
-    let found = side.binary_search_by(|&(t, _)| if bid { t.cmp(&tick) } else { tick.cmp(&t) });
-    match found {
-        Ok(i) if lots == 0 => {
-            side.remove(i);
-        }
-        Ok(i) => {
-            if let Some(level) = side.get_mut(i) {
-                level.1 = lots;
+/// Two sorted runs as one, the second one winning a tie; removed levels are left out.
+struct Merged<A: Iterator<Item = (u64, u64)>, B: Iterator<Item = (u64, u64)>> {
+    base: Peekable<A>,
+    over: Peekable<B>,
+    descending: bool,
+}
+
+impl<A: Iterator<Item = (u64, u64)>, B: Iterator<Item = (u64, u64)>> Iterator for Merged<A, B> {
+    type Item = (u64, u64);
+
+    fn next(&mut self) -> Option<(u64, u64)> {
+        loop {
+            let level = match (self.base.peek(), self.over.peek()) {
+                (Some(&(a, _)), Some(&(b, _))) if a == b => {
+                    self.base.next();
+                    self.over.next()
+                }
+                (Some(&(a, _)), Some(&(b, _))) => {
+                    if (a > b) == self.descending {
+                        self.base.next()
+                    } else {
+                        self.over.next()
+                    }
+                }
+                (Some(_), None) => self.base.next(),
+                (None, _) => self.over.next(),
+            }?;
+            if level.1 > 0 {
+                return Some(level);
             }
         }
-        Err(i) if lots > 0 => side.insert(i, (tick, lots)),
-        Err(_) => {}
     }
 }
 
 /// The replay inside one segment.
 struct Cursor {
     segment: usize,
-    bids: Depth,
-    asks: Depth,
+    bids: Levels,
+    asks: Levels,
     delta: Vec<u8>,
     at: usize,
     tick: u64,
@@ -622,23 +643,23 @@ impl Stored {
         ensure!(crc.finalize() == e.crc, "segment {segment}: checksum");
         let ck = zip.decompress(ck, e.ck_raw)?;
         let mut b = ck.as_slice();
-        let mut side = || -> Result<Depth> {
+        let mut side = || -> Result<Levels> {
             let n = usize::try_from(get(&mut b)?)?;
-            let mut levels = Vec::with_capacity(n + n / 4);
+            let mut base = Vec::with_capacity(n);
             let mut tick = 0;
             for _ in 0..n {
                 tick += get(&mut b)?;
-                levels.push((tick, get(&mut b)?));
+                base.push((tick, get(&mut b)?));
             }
-            Ok(levels)
+            Ok(Levels {
+                base,
+                over: BTreeMap::new(),
+            })
         };
-        let bids = side()?;
-        let mut asks = side()?;
-        asks.reverse();
         Ok(Cursor {
             segment,
-            bids,
-            asks,
+            bids: side()?,
+            asks: side()?,
             delta: zip.decompress(delta, e.delta_raw)?,
             at: 0,
             tick: 0,
@@ -657,8 +678,8 @@ impl Stored {
             }
             let head = get(&mut next)?;
             if head & 1 == 1 {
-                c.bids.clear();
-                c.asks.clear();
+                c.bids = Levels::default();
+                c.asks = Levels::default();
             }
             for _ in 0..head >> 1 {
                 let key = get(&mut next)?;
@@ -669,9 +690,12 @@ impl Stored {
                     c.tick - (zig >> 1) - 1
                 };
                 let lots = get(&mut next)?;
-                let bid = key & 1 == 1;
-                let side = if bid { &mut c.bids } else { &mut c.asks };
-                set(side, c.tick, lots, bid);
+                let side = if key & 1 == 1 {
+                    &mut c.bids
+                } else {
+                    &mut c.asks
+                };
+                side.over.insert(c.tick, lots);
             }
             c.t = t;
             b = next;
@@ -683,8 +707,16 @@ impl Stored {
     fn book(&self, c: &Cursor, q: i64) -> Option<Book> {
         let price = |tick: u64| float(tick * self.tick) / self.price_unit;
         let real = |(tick, lots): (u64, u64)| (price(tick), float(lots * self.lot) / self.qty_unit);
-        let bids = || c.bids.iter().rev().copied();
-        let asks = || c.asks.iter().rev().copied();
+        let bids = || Merged {
+            base: c.bids.base.iter().rev().copied().peekable(),
+            over: c.bids.over.iter().rev().map(|(&t, &q)| (t, q)).peekable(),
+            descending: true,
+        };
+        let asks = || Merged {
+            base: c.asks.base.iter().copied().peekable(),
+            over: c.asks.over.iter().map(|(&t, &q)| (t, q)).peekable(),
+            descending: false,
+        };
         let bid = price(bids().next()?.0);
         let ask = price(asks().next()?.0);
         let b = within(bids().map(real), |p, x| {

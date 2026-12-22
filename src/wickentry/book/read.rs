@@ -531,6 +531,8 @@ struct Tables {
     tails: String,
     beyond: String,
     wayback: String,
+    /// trades beyond −5 % with no lot in the twin, by name
+    unmatched: String,
     hold: String,
     worst: String,
 }
@@ -544,18 +546,20 @@ impl Tables {
             tails: head("mae_p50\tmae_p25\tmae_p10\tmae_p5\tmae_p1\tmae_deepest\tmfe_p50\tmfe_p75\tmfe_p90\tmfe_p95\tmfe_p99\tworst1pct_usd"),
             beyond: head("line_pct\ttrades\tusd\tended_plus\tplus_usd\tback_above_in_minus\tback_usd"),
             wayback: head("twin\ttrades_beyond_5pct\tnot_in_twin\tusd\ttwin_usd\tway_back_usd\tshare_of_cell_pct\tshare_of_diff_pct\tbeyond_but_twin_not_stopped"),
+            unmatched: head("twin\tcoin\tphase\tt_in_utc\tmae_pct\tusd"),
             hold: head("result\ttrades\thold_mean_s\thold_median_s\thold_p95_s\thold_longest_s"),
             worst: head("coin\tphase\tt_in_utc\tmae_pct\thold_s\tusd\tpct"),
         }
     }
 
-    fn files(&self) -> [(&'static str, &str); 7] {
+    fn files(&self) -> [(&'static str, &str); 8] {
         [
             ("levels", &self.levels),
             ("months", &self.months),
             ("tails", &self.tails),
             ("beyond", &self.beyond),
             ("wayback", &self.wayback),
+            ("unmatched", &self.unmatched),
             ("hold", &self.hold),
             ("worst", &self.worst),
         ]
@@ -725,7 +729,7 @@ impl Ctx<'_> {
         twin: u32,
         exits: &Exits<'_>,
         diff: Option<f64>,
-        out: &mut String,
+        out: &mut Tables,
     ) {
         let (mut n, mut missing, mut mine, mut theirs) = (0_usize, 0_usize, 0.0, 0.0);
         let mut not_stopped = 0_usize;
@@ -737,13 +741,24 @@ impl Ctx<'_> {
                     mine += t.real;
                     theirs += usd;
                 }
-                None => missing += 1,
+                None => {
+                    missing += 1;
+                    let _ = writeln!(
+                        out.unmatched,
+                        "{id}\t{twin}\t{}\t{}\t{}\t{}\t{}",
+                        t.coin,
+                        t.phase,
+                        utc(t.t_in),
+                        t.mae_pct,
+                        t.real,
+                    );
+                }
             }
         }
         let g = self.grids;
         let back = (mine - theirs) / g;
         let _ = writeln!(
-            out,
+            out.wayback,
             "{id}\t{twin}\t{}\t{}\t{}\t{}\t{back}\t{}\t{}\t{}",
             float(n) / g,
             float(missing) / g,
@@ -849,7 +864,7 @@ fn tables(
                     ctx.tails(&id, &mine, &mut out);
                     if let Some(twin) = spec.twin {
                         let diff = bases.first().map(|(_, b)| ctx.usd(&mine) - ctx.usd(b));
-                        ctx.wayback(&id, &mine, twin, &exits, diff, &mut out.wayback);
+                        ctx.wayback(&id, &mine, twin, &exits, diff, &mut out);
                     }
                 }
             }

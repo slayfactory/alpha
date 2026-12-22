@@ -166,7 +166,7 @@ pub enum BookCmd {
         /// the `--out` tables of `book walk`
         #[arg(long, num_args = 1.., required = true)]
         walk: Vec<PathBuf>,
-        /// a directory: levels, months, tails, beyond, wayback, hold, worst (.tsv) and read.md
+        /// a directory: levels, months, tails, beyond, wayback, unmatched, hold, worst (.tsv) and read.md
         #[arg(long)]
         out: PathBuf,
         /// `cell, name, base, twin` (`-` = none, several bases with `,`): the cells read, what each is compared with, its row with the 5 % stop

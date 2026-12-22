@@ -12,7 +12,7 @@ Branch `t3/tk1125-book-rust`. Code: `src/wickentry/book/` (subcommand `book` of 
 | `book quotes --list L --out O [--info I --store D --threads --streams]` | answers each moment; a missing hour is fetched, stored and answered in the same pass |
 | `book moments --fills F… [--have O…] [--cells] [--exit-add-ms 0] --out L` | moments a stored run needs: every taker exit (`t_out_ms`) and the first fill of every position |
 | `book walk --fills F… [--books O…] [--store D] --out W [--cells]` | exit price through the real depth; a summary per cell |
-| `book read --walk W --out DIR [--control CELL] [--block 3day\|day\|coin-day] [--orders blow-orders.tsv]` | `cells.tsv`, `months.tsv`, `reinvest.tsv`, `read.md` |
+| `book read --walk W… --out DIR [--cells C] [--first-lots F…] [--block 3day\|day\|coin-day] [--orders blow-orders.tsv]` | `levels, months, tails, beyond, wayback, unmatched, hold, worst` (.tsv) and `read.md` |
 
 Key: environment `CRYPTOHFTDATA_API_KEY` only (srv `/root/.chft.env`), needed only when an hour is fetched. Default store: `/data/tk1125/book-store`.
 
@@ -31,10 +31,10 @@ Only the 15 minutes around the asked moments are kept (whole hours do not fit sr
 
 - Moments of engine fills: the stored `t_out_ms` (the print that filled the order; the engine's 100 ms is inside). `--exit-add-ms` shifts it.
 - Lot size = the size column of the fills file (`size_usd` / `lot_usd` / `notional_usd`) when it has one; else `net_usd / net_bps` (500 $ for a full lot, less for a part lot of the fill cap); 500 $ when the net is 0. Owner: «если у нас 5% стоп у нас должна быть сниженная позиция …».
-- `book read`: % is of a 500 $ deposit; the deposit set lets positions stand at once while their sizes stay within 500 $; win share, mean win / loss % and their ratio by side and month. Owner: «соответствующий риску профит должен быть …».
+- `book read`: cells file `cell, name, base (`,` between several), twin` (`-` = none); grid sets `0+500` and `all`, $ = sum of the grids / their number; sets `one500` (one 500 $ deposit, first lot of a position), `one500_d13` (fills with another coin's limit resting struck out), `ladder`; 3-day blocks from 1 Oct 2026 UTC, 4 000 draws; way back = $ of trades beyond −5 % minus the same trades (coin, side, fill time, grid) in the twin; a trade with no twin is counted and named. Not computed: seconds in minus (no price path in the fills). % is of a trade's own money; win share, mean win / loss % and their ratio by side and month. Owner: «соответствующий риску профит должен быть …».
 - Maker exits (`how` 0, 21) are not walked. Frozen book = last message older than 2 000 ms.
 - Real price of a book moment is the book of the vendor at that ms: no queue, no own impact on later levels.
-- `book read` without `--orders`: a fill holds the deposit (the protocol wants the sent order to hold it).
+- `book read` without `--orders`: a fill holds the deposit.
 
 ## Gates (22.12, srv 8 cores, 6 threads, others running)
 
@@ -45,15 +45,14 @@ Only the 15 minutes around the asked moments are kept (whole hours do not fit sr
 | b: a fresh hour | 0.27 s wall, 1.1 s CPU an hour (1 850 hours, load 6 - 18); Python about 0.9 s wall; target 0.1 s CPU not reached: decode and encode are the cost |
 | streams | 8 / 16 / 32 / 64: 4.3 / 4.7 / 3.3 / 3.4 hours a second, no 429 or 5xx; 16 is the default, the CPU is the limit |
 | store size | 2 361 hours: 13.6 GB (limit 15), 29 GB free |
-| c, 6 | not run yet |
+| c: `book walk` against the Python arithmetic (`bookpx.px`), cell 4034 grid 0 | 4 767 lots, 4 746 priced by both, largest lot difference 0 |
+| `book read` against the critic's stored trades (D1, D6 − D0, one order) | every point equal to the dollar; band widths within 5 % except D6 − D0 shorts (5.3 %; other random stream, blocks from 1 Oct UTC instead of GMT+4) |
+| distance run, cells 6100 - 6113 (PS-1465), gate (d) | 177 960 lots, unknown books about 0.3 % (all frozen feeds), 17 s; twins 6117 - 6121 walked |
+
+## The distance run's reading (PS-1465)
+
+Tables: srv `/data/tk1125/keep-distance/read/` (cells file `cells.tsv`, walks `walk.tsv`, `walk-twins.tsv`). The first file with dollars through the real book of the run's cells, `walk.tsv`, was written 22.12 05:36:55 UTC; the first table of sums, `levels.tsv`, 05:53:20 UTC. Amendments 1 and 2 are dated by their commits on `t3/tk1125-blow-amend`. No dollar of the run is written here.
 
 ## State / next
 
-Items 1 - 5 and the store are built and pushed; `book read` (item 6) is written and not yet run on data. Next, in the coordinator's order (22.12):
-
-1. `book walk` over `/data/tk1125/keep-distance/prereg/p{0,250,500,750}/fills.tsv` (cells 6100 - 6113 = D0 - D12, D14; LYN already out); unknown books at most 5 %. Keep the store under 15 GB.
-2. `book read` rewritten to print § 3 of `macd-exit/distance-prereg.md` (branch `t3/tk1125-blow-amend`), pairs (cell - base) from a small file, input = a table of trades; output `/data/tk1125/keep-distance/read/`. No run dollars in a card or message.
-3. Gate of `book read`: the critic's stored trades (`/data/tk1125/critic-dist/r2.py`, `r4.py`, `dist.pkl` + `fills.pkl`): D1 - D0 +746 [501..1 002], D6 - D0 +557 [362..750] on grids 0 and 500, points to the dollar, bands within 5 %.
-4. Gate c: `gatec.py` in `/data/tk1125/book-rust/` (moments `m-4034.tsv`, answers `q-4034.tsv` are there; run `book walk --fills .../two-set/p0/fills.tsv --cells 4034 --books q-4034.tsv`).
-
-Build: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/book-rust/alpha-wickentry build`. Key: `set -a; . /root/.chft.env`.
+Items 1 - 7 are built. Left over: the 10 s target of gate b (35 s at load 13 - 15; the sorted-vector replay is built, not yet timed on a quiet server); the 0.1 s CPU target of a fresh hour. Build: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/book-rust/alpha-wickentry build`. Key: `set -a; . /root/.chft.env`.
