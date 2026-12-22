@@ -2,6 +2,28 @@
 
 Every number here is at 50 / 100 ms (the flight of the order / the delay of an exit) and at the rule that takes an order back in flight. В-372 makes 4 ms the headline (PS-1483 – PS-1485), so this note is a map of the old base.
 
+**Correction 23.12.2026: the real prices below are too good, use this table.** The walk sold stops into a book older than the crash (PS-1488); the price is now cut at the tape's last print. Source: verifier, `docs/research/reviews/tk1125-verifier-2026-12-22-stale-book.md` § 5. 15 cells, 50 / 100 ms, one deposit of 500 $:
+
+| cell | told below | **cut** | next book | cut less base | word |
+|---|---|---|---|---|---|
+| M0 | +337 | **+312** [72..567] | +359 | | |
+| L0 | +354 | **+337** [110..586] | +360 | | |
+| S1 `ml` 50 | +320 | **+291** | +314 | -21 | same |
+| S2 `ml` 250 | +407 | **+376** | +395 | +63 [29..103] | same |
+| S3 `ml` 500 | +430 | **+394** | +387 | +82 [9..172] | same |
+| Q1 quiet 15 s | +291 | **+250** | +322 | -63 [-192..39] | «не стоит» becomes **«не видно»** |
+| Q2 quiet 5 s | +689 | **+635** | +702 | +323 | same |
+| Q3 quiet 1 s | +581 | **+508** (drawdown 113) | +611 | +196 [-66..503] | same |
+| W1 order's life | +291 | **+261** | +311 | -51 | same |
+| R1 stop 0.20 | +321 | **+276** | +334 | -36 | same |
+| R2 stop 0.30 | +333 | **+310** | +354 | -2 | same |
+| R3 stop 0.35 | +298 | **+281** | +319 | -32 | same |
+| B1 bounce 1 % | +292 | **+240** | +271 | -73 | same |
+| B2 bounce 3 % | +255 | **+240** | +266 | -73 | same |
+| LQ3 (less L0) | +835 | **+773** | +834 | +435 | same |
+
+MAIN 2 stays «не видно»: by the MACD -4 [-13..3]; by the stop, beside, +67 [34..106] (next book +39 [1..81]). The two other deposit rows of the timer's section need the same cut and are not counted. At 4 ms the old real prices are wrong by far more: they stand in `line-late.md` and `line-border.md` only.
+
 Protocol: `macd-exit/line-check-prereg.md` (branch `t3/tk1125-line-check`), critic `docs/research/reviews/tk1125-critic-2026-12-22-line-check-prereg.md`. MAIN 1 (the late order) is another executor's. No verdict here. Owner: «пока продолжай покать перекапывать» · «перепроверь спеку заодно» · «таймер мне совсем не нравится» · «просадки нет. почему метрики не написал основные?» · «проверь еще с ебаным шагом цены монеты».
 
 ## What was run
