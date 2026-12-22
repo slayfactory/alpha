@@ -1,4 +1,4 @@
-# TK-1125: `book risk` over fills, the reading tables of the entry WITH the blow (PS-1473) - not started
+# TK-1125: `book risk` over fills, the reading tables of the entry WITH the blow (PS-1473) - built
 
 Branch `t3/tk1125-follow-read` from `t3/tk1125-rr-read` @ 6a770d87c (leave that head: the verifier has it). The executor of `book risk` stopped here at 274k context; no code of this task is written. Type: edit. Split: none, one mode of `src/wickentry/book/risktables.rs`. Speed: base 25.6 s for 297 cells x 4 grids by `book risk` (measured); lever: the same parallel read by cell and grid, bands shared a cell.
 
@@ -22,6 +22,49 @@ Rules: no $ or R of the run is printed, read or reported (gates and counts only)
 - Pitfall found on the run: the engine's tables print a tiny positive net as `0.0000`; from `fills.tsv` `net_usd` is unrounded.
 - A fresh full run of `book risk` costs about 25 s; `synth`-like timing before a run exists is in `risk-tables.md`.
 
+## Built (22.12): `book risk --fills-only` (`src/wickentry/book/followtables.rs`)
+
+Command, srv, `/data/tk1125/follow-read/` (the binary `alpha-wickentry`):
+
+```
+./alpha-wickentry book risk --fills-only --run ../blow-follow/run/p0 ../blow-follow/run/p500 \
+  --cells ../blow-follow/cells-follow-p0.tsv ../blow-follow/cells-follow-p500.tsv --names ../blow-follow/cells-follow.names --out full-out
+```
+
+Step 2 (only when `walk-cells.txt` is not empty: an empty `--cells` walks every cell). The walk is the binary of `t3/tk1125-blow-follow`:
+
+```
+<blow-follow binary> book walk --entry taker --risk 5 --stops full-out/stops.tsv --exit-deeper 500 --cells "$(cat full-out/walk-cells.txt)" \
+  --fills ../blow-follow/run/p0/fills.tsv ../blow-follow/run/p500/fills.tsv --store /data/tk1125/book-store --out walk.tsv
+```
+then the first command with `--real walk.tsv`.
+
+Out: `read.md` (gates, main cells, delay, `r12` against `e12`, map cells walked or labelled), `cells.tsv` (price, cell, side: every § 4 column), `delay.tsv`, `gates.tsv`, `pair.tsv`, `months.tsv`, `trades.tsv` (ten worst and best, GMT+4), `stops.tsv`, `walk-cells.txt`. stdout: gates and counts.
+
+Wall 8.3 s for 222 cells x 2 grids, 385 609 lots (measured; base of `book risk` 25.6 s).
+
+## Choices (ours, where § 2 - § 4 do not say)
+
+- A trade = a lot; netting legs (`how` 21 with one moment in and out: 0 $) are left out. One deposit a (cell, grid), shared by longs and shorts, in the order of the fills.
+- A lot the volume cap filled in part keeps its smaller size and the row's planned loss (5 $ / 2.85 $); counted in `gates.tsv` `partial`.
+- 3-day blocks by the fill, months by the exit (GMT+4). Widened band: sup-t over the 216 map cells x long / short at the model price, the same factor at the book's.
+- `r12` against `e12`: all filled entries of both that stand at the same (grid, coin, side, fill moment), no deposit.
+- Gate (c): the loss of a stopped lot twice, the price move alone and after the 7 bps; the 1.5 x stop flag reads the price move. All filled lots, refused ones too.
+- Messages: entries sent (filled and `no print`) and the stop / MACD exits; a netting order is counted once, as its entry.
+- Holm: two-sided normal p from the block standard error over the six main sides.
+
+## Counts of the full run (no $ or R read)
+
+385 609 lots, 3 053 netting legs, 15 868 LYNUSDT out; (b) 0 fills later than 1 s, 0 before the order, 0 lots without an order. «A print of its own taker side or worse» and «no fill at the trigger's price» are not in the tables: they rest on the engine's tests.
+
+| main cell | lots a grid | behind the extreme | median, % | bounce to break p10/50/90, ms | stopped, mean price loss % (stop 1) |
+|---|---|---|---|---|---|
+| `a1` | 560.5 | 46 % | +0.03 | 304 / 1 158 / 4 149 | 1.08 |
+| `n` | 1 601.5 | 54 % | -0.10 | - | 1.05 |
+| `o1` | 272 (floor 150) | 5 % | +1.07 | 458 / 2 015 / 5 765 | 1.04 |
+
+The summary of this run also prints `cells to walk 0`.
+
 ## Next
 
-Start at item 1: read § 2 - § 4 of the protocol and one `fills.tsv` head on srv, then the fills loader.
+Coordinator: read `full-out/read.md` on srv; the branch is not merged and has no verifier.
