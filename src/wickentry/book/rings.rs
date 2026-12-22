@@ -1163,6 +1163,9 @@ pub fn run(args: &Args) -> Result<()> {
     Ok(())
 }
 
+#[path = "late.rs"]
+pub mod late;
+
 #[cfg(test)]
 #[path = "rings_tests.rs"]
 mod tests;

@@ -293,6 +293,38 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 1_796_083_200_000)]
         origin_ms: i64,
     },
+    /// what a late entry order costs the base line at the real book, no engine run (PS-1482 MAIN 1, `late.rs`)
+    Late {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `cells-read.tsv`: `cell <tab> name`
+        #[arg(long)]
+        names: PathBuf,
+        /// the `--out` table of `book walk` over the same fills
+        #[arg(long)]
+        walk: PathBuf,
+        /// a directory: line-late-res, gate, taken-back (.tsv) and summary.txt
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        main: u32,
+        /// the cell read at `--five-pct` % of blow and more
+        #[arg(long)]
+        five: u32,
+        #[arg(long, default_value_t = 5.0)]
+        five_pct: f64,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -435,6 +467,33 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             deeper,
             wide_se,
             sup_t,
+        }),
+        BookCmd::Late {
+            runs,
+            names,
+            walk,
+            out,
+            main,
+            five,
+            five_pct,
+            tape,
+            store,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::late::run(&risktables::follow::rings::late::LateArgs {
+            runs,
+            names,
+            walk,
+            out,
+            main,
+            five,
+            five_pct,
+            tape,
+            books: pipeline::Opts::new(store, threads, 16, WINDOW_MIN),
+            draws,
+            seed,
+            threads,
         }),
         BookCmd::Touch(a) => touch::run(&a),
         BookCmd::TouchRead(a) => touch::read::run(&a),
