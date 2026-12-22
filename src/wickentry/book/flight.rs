@@ -99,6 +99,10 @@ struct Order {
     rejected: u32,
     old_ext: bool,
     max1s: f64,
+    /// the size of the blow, % (NaN in a run without it)
+    blow_pct: f64,
+    /// sent to the exchange: `gone` is not `not sent`
+    sent: bool,
 }
 
 fn read_cells(path: &Path) -> Result<Vec<Cell>> {
@@ -136,6 +140,7 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         ],
     )?;
     let flight = tsv::places(&head, ["cell", "taker", "rejected", "old_ext"]).ok();
+    let size = tsv::places(&head, ["cell", "blow_pct"]).ok();
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
@@ -149,6 +154,11 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         if let Some(at) = &flight {
             let [_, x, r, o] = tsv::fields(&line, at)?;
             (taker, rejected, old_ext) = (x == "1", tsv::parse(r)?, o == "1");
+        }
+        let mut blow_pct = f64::NAN;
+        if let Some(at) = &size {
+            let [_, b] = tsv::fields(&line, at)?;
+            blow_pct = tsv::parse(b)?;
         }
         out.push(Order {
             key: (
@@ -167,6 +177,8 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
             rejected,
             old_ext,
             max1s: tsv::parse(max1s)?,
+            blow_pct,
+            sent: gone != "not sent",
         });
     }
     Ok(out)
@@ -1029,7 +1041,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
     }
     if let Some(a) = &args.all {
-        all_coins::write(args, a, &lots, &gaps, &ctx)?;
+        all_coins::write(args, a, &lots, &orders, &cells, &gaps, &ctx)?;
     }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",

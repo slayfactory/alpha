@@ -4,6 +4,7 @@ Owner: «меня че напрягает что ноябрь декабрь м�
 
 **Results by the rules written before.**
 - MAIN: **«all contracts are better»**, +694 $ [257..1150] over the list at `after` (the lowest lower edge); without BTWUSDT +448 [4..881].
+- «All contracts are better» by the letter of the rule: without BTWUSDT the lower edge is +4 $, and other seeds put it between -11 and +5. Read it as: more money (+694 [257..1150]), at the border of the second condition.
 - Volume 70 - 850 M$ (PS-1507): **«not told apart»**.
 - Longs outside the list (PS-1505 / 1506): **not seen, nothing is cut**.
 
@@ -25,6 +26,8 @@ Owner: «меня че напрягает что ноябрь декабрь м�
 
 2.8 SE of the difference 636 - 744 $ (770 expected). `after` by month: Nov [70..514], Dec [-184..341]; no word for a month. Longs +470 [101..857], shorts +225 [-58..535] (`after`).
 
+The model refuses a fill when the deposit is full; the exchange does not. A robot that takes the other orders back 4 ms after a fill makes 1 232 $ [639..1838], +581 [150..1014] over the list at `after`, without BTWUSDT +338 [-101..778]: the word is not met.
+
 ## The books, full metrics (own-side price; `all-coins-flight.tsv`)
 
 | | all contracts | the list |
@@ -38,6 +41,8 @@ Owner: «меня че напрягает что ноябрь декабрь м�
 | without the best coin / ten best trades | 1 133 / 1 008 | 452 / 349 |
 
 At `after` / `last`: 1 361 / 1 533 $, drawdown 156 / 146, worst -25.3 / -31.5.
+
+At the worst of the three prices lot by lot 827 $ [243..1442], December +3; sold into our side's next prints 2 028. The sum is known as 830 to 2 030 $.
 
 **Delay and blow size, all contracts, own-side:** 2 ms 2 579 [1 936..3 324], 4 ms 1 360, 8 ms 888 [413..1 415]. Blow 4 % at 4 ms: 1 262 [426..2 096], December -159, drawdown 315, worst -118. Plain order: 915 [311..1 565].
 
@@ -68,6 +73,9 @@ The book of 70 - 850 M$ alone (own): 795 [389..1 272], 476 trades, drawdown 103,
 
 - NATR fifths: borders 0.12 / 0.38 / 0.92 / 1.75 (the unit of the stored series), cut on the lots of 1504; the lowest fifth is the best: 2.07 $ a trade.
 - Longs / shorts: price step 0.05 % and more +1 / -16; under it +828 / +560. Volume under 5 M$ +107 / -71.
+- Under 0.01 %: 393 trades, +2.55 $ a trade; the rest 746 trades, +0.47; difference +2.08 [1.19..2.98]. Own deposit 1 031 $ [615..1487], drawdown 42. The border was found after the sums: a candidate.
+- Bursts: at most 22 orders rest at once (4 743 $); worst minute -50 $, worst day -94 $ (19 % of the deposit).
+- Big losses: two trades lose more than 25 $, both filled and stopped within 4 ms by one push; at `after` -18.7 and -17.3. At 2 ms none. Half the lot halves the money too, win / loss stays 1.50.
 
 **By list, part of the all-contracts book (parts add to 1 360):** ours 614 [309..969] (363 trades); a blow of 24 h, not ours 71 [-25..175] (70); none in 30 days, not ours 667 [268..1 107] (315); the rest 8 [-243..256] (392).
 
@@ -99,8 +107,11 @@ The book of 70 - 850 M$ alone (own): 795 [389..1 272], 476 trades, drawdown 103,
 
 BULLAUSDT long, 15 Nov 05:22:48 (GMT+4). The whole-ms order takes it too: in at 0.02548 (plain 0.02555), out 4 ms later by the stop. -25.9 $ at own-side (plain -28.2), -17.3 at `after`, -7.1 at `last`, -20.1 at the model.
 
+Its loss is between -7.1 and -25.9 $ by the price taken.
+
 ## Not checked
 
 - A read by another agent. The days are seen; no new days.
 - The queue at our price; the fill is the engine's. A 2 ms and an 8 ms delay change the sum by +90 % / -35 %: the number rests on the 4 ms.
 - The rows are many looks at one sample: no row here is a choice.
+- The exchange's bound on market orders against the mark price (31 exits a grid could be refused); contracts in their first days; the reader's delay at 50 000 prints a second.

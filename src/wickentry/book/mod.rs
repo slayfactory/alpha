@@ -408,6 +408,9 @@ pub enum BookCmd {
         all_cell: u32,
         #[arg(long, default_value_t = 504)]
         list_cell: u32,
+        /// with `--all-days`: the deposit of resting orders beside today's and the choice by price step, from these `sym day step`
+        #[arg(long, num_args = 1.., requires = "all_days")]
+        all_resting: Vec<PathBuf>,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
@@ -747,6 +750,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             m42,
             all_cell,
             list_cell,
+            all_resting,
             five_pct,
             tape,
             store,
@@ -775,6 +779,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                             m42,
                             cell: all_cell,
                             list: list_cell,
+                            resting: all_resting,
                         }
                     }),
                 five_pct,
