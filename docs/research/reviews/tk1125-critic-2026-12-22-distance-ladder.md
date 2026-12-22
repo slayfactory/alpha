@@ -48,7 +48,7 @@ Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 a
 - One order: without the best 3 coins +516, without the best 10 trades +473. Ladder: +697 / +880.
 - **Longs and shorts, one order: L +510 [158..852], widened [−11..+1 031]; S +287 [−177..726].** The rule improves shorts more (+621 [372..909]) than longs (+287 [112..446]); shorts are still not above 0.
 
-**7. В-363: no waiting in minus, but a deeper worst move.** Same exit, mean hold 4.8 → 4.9 s. МПП / МПУ, one limit: 1.22 / −1.18 → 1.64 / −1.37 %; worst 5 % −4.12 → −5.00 (the stop); stops 3.4 → 5.1 % of trades. Ladder 1.33 / −0.95 → 1.75 / −1.11. § 7.3 does not show them, and he asked for them. In its favour: drawdown of one order 438 → 143 $, longest stretch without a new high 76 → 20 days.
+**7. В-363: no waiting in minus, but a deeper worst move.** Same exit, mean hold 4.8 → 4.9 s. MPP / MPU, one limit: 1.22 / −1.18 → 1.64 / −1.37 %; worst 5 % −4.12 → −5.00 (the stop); stops 3.4 → 5.1 % of trades. Ladder 1.33 / −0.95 → 1.75 / −1.11. § 7.3 does not show them, and he asked for them. In its favour: drawdown of one order 438 → 143 $, longest stretch without a new high 76 → 20 days.
 
 **8. Messages: not counted, and the new key cannot answer it.** Binance allows 300 orders in 10 s and 1 200 a minute per account. `keep.tsv` sums pulls and puts by day and coin; the limit is about the busiest 10 s of all coins together. Earlier ladders already peaked at 319–378 in 10 s and 1 405–1 593 a minute without any distance key (`kb/task/TK-1125/latency-msgs/data/h2/h2-tables.md:8-15`, other settings). The edge variant adds no message inside the second.
 
@@ -69,7 +69,7 @@ Date 22.12.2026. Object: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` § 7.3 a
 
 1. `bank:337` title → «### 7.3 A limit that keeps its distance: far limits pay, near ones lose (`react10`, `creep2`; critic: FIX, applied; **a Python look, no figure here is a result before the engine repeats it**)».
 2. `bank:341` «Nothing has to be faster than W, so it is no race» → «The pull and the put arrive W ms late. The level itself is new every second and is taken to stand 4 ms after the edge: 23 % of the kept lots fill within 200 ms of it. Late in everything is not counted.»
-3. `bank:345-352` → add the columns МПП / МПУ and stops: X 0 1.33 / −0.95, 45; 0.75 % 1.59 / −1.06, 41; 1 % 1.75 / −1.11, 40; 1.5 % 2.14 / −1.26, 34. Under the table: «Same exit, hold 4.9 → 5.0 s: nothing is waited out (В-363).»
+3. `bank:345-352` → add the columns MPP / MPU and stops: X 0 1.33 / −0.95, 45; 0.75 % 1.59 / −1.06, 41; 1 % 1.75 / −1.11, 40; 1.5 % 2.14 / −1.26, 34. Under the table: «Same exit, hold 4.9 → 5.0 s: nothing is waited out (В-363).»
 4. `bank:347` → add «widened over the 456 cells: difference [+362..+3 294], level [−1 136..+4 412]».
 5. `bank:358-361` → add L / S (4034 1 %: L +510 [158..852], S +287 [−177..726]; 4220: L +440 [113..749], S +216 [−164..573]), the difference +908 [623..1 197], the widened level [+84..+1 511], and «only a fill holds the deposit; resting limits are free here».
 6. `bank:363` → add «X picked on two months and read on the third: +830 $ for one limit, +1 771 $ for the ladder, against the standing one.»
@@ -100,7 +100,7 @@ Grids 0 and 500 only: the four are the same trades. 48 cells took 62 s of comput
 
 **Gates.** (a) `kd=0` = the stored fills lot for lot. (b) table above, row 1. (c) D0 equals the scan's X 0 within 2 % of the lots. A failed gate = no reading.
 
-**Reading, before the run.** Unit: one 500 $ order at a time, real book, longs and shorts apart, the sum as a reference line; МПП / МПУ, stops, drawdown and days to a new high beside it.
+**Reading, before the run.** Unit: one 500 $ order at a time, real book, longs and shorts apart, the sum as a reference line; MPP / MPU, stops, drawdown and days to a new high beside it.
 - MAIN 1, D1 − D0: 2.8 SE = 412 $ (L 236, S 386); the look has +908. Above 0 → «the engine repeats the scan». Across 0 → «not visible». Never «earns»: the days are seen.
 - MAIN 2, level of D1: 2.8 SE = 683 $ against +798; a single side is not expected to be visible (L 498, S 644).
 - D6 − D1 inside ±412 → D6 is carried beside D1, as the one that needs no extra messages. D8 − D0 as large as D1 − D0 → the effect is depth, not distance.
