@@ -1,0 +1,99 @@
+# TK-1125 critic, fresh eyes: the live spec v7 and the re-check protocol (23.12.2026)
+
+Object: `spec-v7-draft.md`, `recheck-prereg-draft.md`, `pool-2026-12-23.md` @ 2fd6ec10e. Code: `src/wickentry/` @ 42a327b5e. My counts: stored lots of `/data/tk1125/all-coins` (1504, 1522, 1528, 1604, 401) and `/data/tk1125/line-wait` (504), LYNUSDT out, price of our side (`own`), a grid = sum / 4, bands = 3-day blocks, 4 000 draws. Scripts and outputs: `/data/tk1125/critic-recheck/`. Gate of my reader: 1504 = 1 354 $, drawdown 156 (stored 1 360, 156); 504 = 607 $, 50 (606, 50). Nothing after 18.12.2026 was opened. The engine was not run: «accepted / refused» below is read from the key checks.
+
+**Verdict B (the protocol): FIX, 11 texts (§ 1). Verdict A (the spec): FIX, 8 texts (§ 2). Do not start the run before § 1 items 1 - 4 are in.**
+
+Scope vs owner words: «перепроверить заново весь пул» - the map re-checks our numbers on the entry of today, but half of its words cannot be earned (item 1); «таймер мне совсем не нравится» - no cell takes the clock out (item 5); «взлом системы за счет риска» - no such hack found in the live cell, the stop loses 1.02 R on average.
+Speed first: stored tables only, 2 - 8 s a script, 161 public minute mark prices; the protocol names no wall time (item 11).
+Drop basis: 11 conditions, 3 checked as detectors, 0 only label (checked: the $ cap of a fill, the exchange's bound § 3, the order of the deposit; the other 8 drop lots unchecked: list, 5 %, minute, 2 % bounce, post-only reject, life of the order, LYNUSDT, the word «Goes»).
+False positive: 1504 has 57 % of its $ in October, 26 % in its ten best trades, 17 % in one coin, 2 % in the last quarter of its lots; mean R by month +0.29 / +0.27 / +0.12.
+False negative: the same lots without those filled later than 1 s after the order: 1 381 $ and drawdown 72 instead of 1 354 and 156 (seen days, found by looking); the list gives up 747 $ for a drawdown of 50 instead of 156.
+
+## 1. Part B: the protocol
+**What the bands can see.** 1504 makes 292 R a grid. 2.8 SE of D, all lots:
+
+| cell against 1504 | D, R | 2.8 SE | share of the base |
+|---|---|---|---|
+| 1522 (2 ms) | +272 [172..377] | 147 | 50 % |
+| 1528 (8 ms) | -88 [-158..-17] | 102 | 35 % |
+| 1604 (blow 4 %) | -34 [-249..137] | 275 | 94 % |
+
+So a rule that brings a third of all the money can be missed. After Holm over 28 cells «Better without» asks for about 145 - 390 R (model), half to all of the base.
+
+**The tool.** A one-change map is right for «is our number a peak» and «does the form matter». It is wrong for «this rule can go». 28 cells are not too many as labels; they are too many for a word each.
+
+1. **MAIN 1, words → replace the three bullets by:** "2.8 SE of D is printed first, in R and as a share of the base's sum. «Carries»: the cell that takes the rule out or weakens it is below zero by its band. «Can go»: the lower edge of its D is above -29 R (10 % of the base). Everything else: «not told apart (sees from X R)»; the rule stays as it is, marked unproven, and nothing is replaced. «Candidate»: D above zero by its band after Holm, the same sign in October and in November - December, above zero without the best coin. Two replacements are decided now by the owner's words, not by the map: one MACD for the order and the exit (P13), and no clock of the quiet as soon as a form without a clock exists; each is refused only if its cell is below the base by its band."
+2. **P26 is P25.** `rx=r;rt=1` and `rx=s;rw=1:0` do the same thing: after +1 R the stop goes to the entry, the next break leaves, before it a break in plus does not leave (`riskexit.rs:666-676`, `:772-800`); they differ by the fees and 2 ticks in the level. → "P26: life of the order `wf=3;ws=26;wg=10` (shorter than 6/52/21; found by the critic on these days)."
+3. **P28 is refused, known now:** a second set (`zf`) with any `rx` stops the parser (`run.rs:626-639`). → "P28: `sl=1`, the stop's order 1 ms later. The two settings (H-465) are not run: the engine refuses them with a real stop."
+4. **P23, P24 do not add a target, they take rule 11 out:** `rx=t` reads no MACD (`riskexit.rs:516`). → "P23, P24: without the colour, stop or target of 2 / 3 risks only. This is the cell that takes the MACD exit out." And for P23 - P27: "targets and moved stops are live 50 ms after their print (`riskexit.rs:33`), not 4: a loss here is not a word against the form."
+5. **P09 is still a clock, and it doubles the risk.** The list of a side goes on while a lot is open (`engine.rs:2516-2529`): at 60 s no two lots overlap (0 of 1 318), at 15 s they can, 10 $ on one coin. → "P09: 15 s; lots that open while one of the same coin and side is open are counted and the cell is read with and without them. It says whether the minute matters, not that the clock is gone; the form without a clock (a new blow only after the wave of the last one has ended) needs a key."
+6. **P01 - P04 are not nested.** At 4 % 355 of the 1 318 lots of 5 % disappear (+0.36 R each) and 978 come (+0.08 R): the smaller blow takes the minute and an earlier extreme. → "For P01 - P06 three rows: lots kept, lots lost, lots new, each with its R."
+7. **P20, P21:** the stop is cut at 5 % of the price (`riskexit.rs:86-87`): 0.8 % of lots at 0.25, 3.5 % at 0.35, 13 % at 0.5. → "P20, P21 carry `rsh=20`." P22: "`ihs=1;sr=a;sg=0` in place of `rs=0.25`" (both together are refused).
+8. **«What would refute the whole» cannot fail:** 1528 shares 1 188 of 1 318 lots with the base, 4 % is known at +0.13 R. → "Peak = the base less the mean of its two neighbours (`be` 4 and 6, `bb` 1 and 3, `rs` 0.15 and 0.35, periods 8/70/28 and 18/156/63), with its band. Above zero by the band in two of the four = the live number is a fit, and the owner hears that first."
+9. **MAIN 2 answers nothing new.** 96 % of the shorts of 1504 have a fill of the plain cell within 5 s, the lots the candidate was found on. 2.8 SE between two halves of the shorts is about 0.46 R (model), the effect 0.22. → move it to the labels: "after a bounce / one run, shorts and longs, R; no word. The test is new days."
+10. **Drawdown cannot order two books over 79 days.** $ for each $ of drawdown, all / list: 8.7 / 12.0; in 51 % of the draws the list is better, the ratio lies in [0.43..2.69]. The mean over the SD of a day's $ is twice as narrow: 0.47 / 0.40, difference +0.07 [-0.11..0.29]; at the list's daily SD all contracts make 717 $, the list 607. → "Two books are compared at an equal SD of the daily $ (79 days, days without a trade counted), with a paired band; the drawdown is printed, no word stands on it."
+11. **Gate, cost, drop basis.** Gate → "equal to cell 1504 in every column of `fills.tsv`; without the dead keys in every column but `centre`" (`centre` is written from `kg cl nw sf`, `engine.rs:494-512`; `np=1` stays, the driver asks for it). Cost → "about 4 min a grid for the engine, 16 in all; the walk 40 - 60 min (model from 452 s for 7 552 exit moments); 19 GB free, the run stops under 15." Drop basis → a table with the 8 unchecked conditions above, not «none but LYNUSDT».
+
+**Pairs of keys.** Accepted: `be bw bb bq bo wf/ws/wg mf/ms/mg rs ihs` and `rx=t / r / s` with `bx=2;br=w`. Refused: `zf` with `rx`; `sl` with any form but `rx=b`; `bn` with `br=w`.
+**After the map** → add: "At most three changes and the base go to the closed days, once, if the owner opens them (В-358)."
+
+## 2. Part A: the spec, rule by rule
+«Synthetic» = for its own sake. No rule looks ahead in its decision; two sizes or tolerances use later prints (rows 1, 8).
+
+| # | does the code do it (file:line) | whose | synthetic |
+|---|---|---|---|
+| 1 list | yes, rank and 24-h volume at the hour's start (`wickfit/watch.rs:65`, `grid.rs:360`; read, not recomputed). Not said: 6 bursts known before the window opens; the price step is taken from the whole window's prints (harmless) | his idea, the rest ours | the known wick: unproven |
+| 2 blow | yes (`blow.rs:330`, `:371`) | ours | no |
+| 3 quiet | yes, from the blow that opened the minute, also when no order followed (`blow.rs:335`) | ours | **yes** |
+| 4 bounce | more than said: the last print of that ms must be 2 % back too (`blow.rs:777`) | his, 2 % ours | no |
+| 5, 6 send, flight | yes: sent after ms T, live from T+5.0 (`blow.rs:756`, `:801`), exactly 4 ms. The delay of the data feed is inside these 4 ms | his 4 ms | no |
+| 7 order | partly: in 479 of 1 318 lots the order rests at an extreme already passed while it flew (+0.25 R); after a reject it is sent again: 106 lots, +0.46 R | his, form ours | no |
+| 8 fill | **no:** the size counts prints AT our price too, and for a whole second after the touch (`fillcap.rs:19`, `:62`); cuts 4.7 % of lots | fact | no |
+| 9 life | yes; the wave starts again at each new extreme until the send (`blow.rs:897`, `engine.rs:518`) | ours | **yes** |
+| 10 stop | yes, but kept inside 0.3 - 5 % of the price (`riskexit.rs:86`, `:236`): 10.5 lots | his notion, 0.25 ours | the 5 % cut: unsaid |
+| 11 exit | **not as written** (`macd.rs:758`, `:886-893`) | his rule, periods ours | no |
+| 12 size | yes, fees inside (`riskexit.rs:247`, `followtables.rs:295`) | his | no |
+| 13 price | the worst of three SUMS, not of three prices (`book/flight.rs:686`) | fact | no |
+| 14 grids | yes | measurement | no |
+
+**Texts for the spec**
+1. Rule 11 → "Leaves at the first weaker bar after the histogram has crossed zero into our favour; until that cross only the stop works, and an entry already in our colour waits for a new cross."
+2. Rule 13 → "Exit = our side's print 4 ms later, 1 354 $. The worst of the three readings for each lot: 830 $ [258..1 460], drawdown 209 (list 491 [180..834], 76). The lowest is a floor, not the expected value."
+3. Rule 12 → "5 $ is the plan: a stop costs 5.09 $ on average (list 4.78), 17 % of stops cost more than 7.5 $, the worst 31.5 $ = 6.3 % of the deposit."
+4. Rule 8 → "size not above the $ traded at our price or beyond in the second after the touch".
+5. Rule 3 → "counted from the blow that opened the minute, order or no order".
+6. Rule 10 → add "never under 0.3 % or over 5 % of the price".
+7. Add a row «fees» → "maker 1.4, taker 3.5 bps, his (В-269); at 2 / 5 bps the book makes 1 286 instead of 1 354 $."
+8. The rule «no order when the stop would lie past the bound» → out, see § 3.
+
+**What the engine does and the spec does not say**
+- **The stop is up to 1 ms kinder than the entry.** The entry is live after the ms T+4, the stop's order takes the first print of our side IN the ms T+4 (`walk.rs:129`). `sl=1` (P28) prices it. 65 lots a grid are stopped by the first such print, 4 ms after the fill (-272 $); 181 within 20 ms (-733 $).
+- **The stops carry the price gap:** model less own side is 982 $ on stops, 136 $ on both breaks.
+- **Late fills earn nothing:** filled within 1 s of the arrival +0.33 R (940 lots), later -0.05 R (378); difference 0.38 [0.17..0.53]; in each month the late ones are lower. The order's life is where rule 9 matters, and P13 only makes it longer.
+- **Two sides of one coin:** 16 pairs of open lots a grid (list 2), +4 $; on the exchange they need hedge mode. Say it, no rule.
+- **First come, first served:** 179 lots refused; with every tenth signal lost at random the book makes 1 182 - 1 393 $. Not a hidden choice.
+- Not checked: a halted contract, a rate limit, a lost connection with an open lot. The spec must say who holds the stop: the robot or the exchange.
+
+## 3. The bound of a market order
+- Repeated: 77.5 lots a grid (list 21), +71 $ at our side's price, 35 lose, 30 reach the stop (-140 $).
+- With the exchange's own minute mark price (open of the minute of the exit; 161 minutes read, 2 lots without): 58 lots, +46 $, 23 reach the stop.
+- **In all 23 the print that set the stop off stands past that bound, in 22 the exit's print of our side too.** Nobody could trade there if the mark had stayed, so it had moved. With the mark's best price of that minute 0.75 lots are left, none of them stopped. Caveat: the exchange's own liquidation orders may be exempt from the bound; a minute is coarse.
+- What happens to such a stop: it fills up to the bound, the rest is cancelled by the exchange and the position stays open. The risk is a robot that does not send again. Each extra 1 R on the 30 stops costs 151 $ a grid (model).
+- → text: "On a stop answered with an unfilled rest the robot sends the rest again at once, until it is flat; counted in the log. No lot is refused for the bound." A filter here would drop 58 - 78 lots that make money: a synthetic.
+
+## 4. Part C: the pool
+- **Marked out without grounds:** a pause of the stop (PS-1472): «not visible» on the old entry is no ground, and it is his notion → «old»; coin ban after an avalanche: read on the ladder only → «old».
+- **Wrong word:** clean breakeven «today» was read at 50 ms on the list (-187 $ on grid 0) → «old». «At an equal drawdown list 602, all 437» → «not told apart» (§ 1 item 10).
+- **Missing:** the delay itself (2 ms +272 R, 8 ms -88 R, the only changes told apart on stored tables); the shorter life of the order; what the robot does with an unfilled stop; the stop held at the exchange.
+- **First three for a better trade at the same risk:**
+  1. **The true delay.** 2 / 4 / 8 ms = +0.40 / +0.22 / +0.17 R a lot. Measure feed + decision + order on the real account with the smallest post-only orders; money and an order, so it is the owner's word.
+  2. **A shorter life of the order** (P26 `3/26/10`; later a price form: taken away when the return has passed half of the blow). A cut at 1 s on the stored lots: the same $, half of the drawdown; found after seven cuts by time, a candidate only.
+  3. **What happens after +1 R.** 54 % of stopped lots had been there (367 a grid, -1 713 $); lots that won keep 60 % of their best move. P25 and P27, then `rw=1:-0.5`. Early breakeven lost before, so expect «no»; it also cuts lots that would have won, which the stored lots cannot show.
+
+## Development
+- **What works:** the limit at the extreme filled within a second, on both sides (+0.38 R longs, +0.28 R shorts) and in each month (+0.38 / +0.36 / +0.26 R).
+- **Why (guess):** the hole is closed in the first second; a price that comes back later comes with a trend.
+- **Next:** § 1 items 1 - 4 into the protocol, then one engine turn; P26 and P28 are read first.
+- **Outsiders to keep:** the list (half of the $, a third of the drawdown); the late fills on the list (+0.22 R, 99 lots, not told apart from the early ones: 0.17 [-0.18..0.52]); the 8 ms robot (+0.17 R), the floor if the delay is worse than hoped.
+- **Watch:** December +0.12 R a lot, and the last quarter of the lots brings 2 % of the $. No rule of the map explains it; the closed days will.
