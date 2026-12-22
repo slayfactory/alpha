@@ -21,6 +21,7 @@ use super::macd::{
     ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
 };
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
+use super::riskexit::RrForm;
 use super::scan::{next_armed, Scan};
 use super::tape::{tick_of, CoinTape, DAY0, DAY_MS};
 use super::walk::{StopCfg, StopRef};
@@ -537,8 +538,9 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     _ => bail!("extras ba: 1 the blow entry alone, 0 beside the ladder"),
                 }
             }
+            _ if ex.macd.rr.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -566,6 +568,28 @@ fn parse_extras(s: &str) -> Result<Extras> {
         bail!("extras sr / sg / sp: they need the stop distance ihs > 0");
     }
     ex.macd.stop = ex.stop_cfg();
+    // the exits tied to the risk (`riskexit`): the target alone when `rt` comes without a form
+    let rr = &mut ex.macd.rr;
+    if !rr.on() && rr.k > 0.0 {
+        rr.form = RrForm::Target;
+    }
+    rr.check(ex.ihs, ex.sr == StopRef::Average, ex.sg)?;
+    let m = &ex.macd;
+    if m.rr.on() {
+        // the breaks are read from the closed bars of one set; `rx=t` reads none
+        let plain = m.kind == ExitKind::Macd
+            && !m.intrabar
+            && m.second.is_none()
+            && !m.handover
+            && m.count == 1
+            && m.count2 == 1
+            && !m.flow
+            && !m.flow2
+            && m.hold_ms == -1;
+        if !plain || (m.rr.form != RrForm::Target && m.mode != MacdMode::Only) {
+            bail!("extras rx: m, r, h and s need mx=1; no mk / mi / zf / hs / pn / zn / mq / zq / hh with any form");
+        }
+    }
     if ex.sr == StopRef::Average && ex.macd.own_state {
         bail!("extras sr=a: the average of the position's lots, hl=1 holds each lot on its own");
     }
@@ -871,6 +895,7 @@ fn extras_suffix(e: &Extras) -> String {
     if e.fs != l.fs {
         s.push_str(&format!(";fs={}", u8::from(e.fs)));
     }
+    m.rr.suffix(&mut s);
     s
 }
 
@@ -1427,8 +1452,8 @@ pub fn run_phase_ext(
         };
         let base = cfg.base.core();
         let cex = cfg.base.extras();
-        if cex.blow.on() {
-            res.push((ci, blank(6))); // the blow entry is built in `retune run` only
+        if cex.blow.on() || cex.macd.rr.on() {
+            res.push((ci, blank(6))); // the blow entry and the exits tied to the risk are built in `retune run` only
             continue;
         }
         let lad_v = cex.ladder();
