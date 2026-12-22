@@ -203,6 +203,7 @@ fn fill(t_in: i64, t_out: i64) -> Fill {
         w: 1.0,
         m_in: f64::NAN,
         parts: 0,
+        r: 0.0,
     }
 }
 
