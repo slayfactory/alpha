@@ -196,3 +196,114 @@ The worst move against the lot (MPU) grows with it, -129 → -149 bps on the bas
 9. **The hole:** more avalanche days from the vendor's book before the triggered exit is discussed in dollars.
 
 Not checked: the queue and the real delay, the effect of our own order, other months, the reason for the ladder's absence, the bank's rows E and F, the marks of section 9.
+
+# Round 2 (22.12): what was added at 279261eae after the first record — FIX
+
+Read: `kb/task/TK-1125/macd-exit/hypothesis-bank.md` at 279261eae, sections 2.4, 2.5, 2.6, 5, 6 (line numbers below are of that file) and the scripts `realexit.py`, `bookpx.py`, `obq.py`, `lstop.py`, `react6.py`, `react7.py`, `react7b.py`, `early.py`. Own scripts and outputs: srv `/data/tk1125/critic-bank/q1` … `q9`. Money: $ a phase (4 phases) for the books, $ in all for the one-order entry; bands 95 % over 3-day blocks. No Rust run, no other months.
+
+| item | verdict | the number that decides |
+|---|---|---|
+| 1. exits through the vendor's book (§ 5) | **PASS** | own walk gives the same +732 / +4 034 / +1 134; the filter gives the same money at 0.2, 0.5, 1, 2 s |
+| 2. the sleeping stop (§ 2.6) | **FIX** | the 0-s row is right (−848 / −354 by the engine's rule); missing: awake stop AND real book together, 4350 +2 898, 4034 +259 [−2 003..+2 406] |
+| 3. second order, clock-free entry (§ 2.4, 2.5) | **FIX** | the bounce form holds: +1 173 $ against +1 012 of the clock; `react6.py` made one attempt a blow and lost 557 of 938 fills |
+| 4. marks of the book (§ 6) | **PASS**, narrower words | marks before the blow: only a gain of about 1 000 $ or more could be seen |
+
+## Safe sentences for the owner
+
+- **The 10-s sleep:** «A stop at the edge of the wick cannot live with a ladder: awake at once it turns 4350 from +5 110 into −354 $ a phase. A stop 5 % from the average price, awake from the first fill, keeps +3 999 in the model and about +2 900 [+1 100..+4 700] at the real book prices. For the site book 4034 the same count is +259 $, not distinguishable from zero. No stop tried here removes avalanches.»
+- **The entry without the 300-ms timer:** «The order can wait for a bounce of 1–3 % instead of 300 ms, the money is the same (+925 … +1 173 against +1 012 $). The second timer stays: fills later than about 5 s after the blow lose 370–565 $.»
+
+## Item 1. The real book — PASS
+
+- **Side and size.** Long leaves on the bid, short on the ask, size walked through the bins. My own walk, written apart, gives 4034 +732, 4350 +4 034, A1 +1 134. The change is even by side: 4034 −720 long / −826 short, 4350 −564 / −512.
+- **The 2 ticks are not counted twice.** `p_out` holds the ticks and the book price replaces it: `net_bps` is the gross by `p_out` minus 4.9 bps on every lot (1 %, 50 %, 99 % quantiles all 4.9).
+- **What the change is made of.** The best quote is better than the model's price: +443 $ (4034), +482 $ (4350). Walking the size costs −1 989 and −1 558 $. No single exit carries it (largest −56 / +33 $).
+- **The frozen-feed filter is fair.** Limits of 0.2 / 0.5 / 1 / 2 s give 4034 +732 … +736, 4350 +4 034, A1 +1 134; at 5 s 4034 has +721. A1 has 9 stale exits, 8 of them in one freeze of 1000000BOBUSDT. Leaving them out: +1 213 $.
+- **The clock is the same.** The vendor's near quote against the last own-side print on the tape, shifted by −500 … +500 ms: the gap is smallest at −10 … 0 ms (2.4–3.6 bps from 50 ms after the fill on) and grows both ways. In the first 25 ms after the fill the book lags the tape: 55.6 bps at the fill itself, 5.9 bps 25 ms later. Exits are far from that moment.
+- **To add in words.** 4034 through the book [−1 651..+2 986] includes 0. «Keeps a third» (line 170) is a point, not a finding.
+
+## Item 2. The stop awake from the first fill — FIX
+
+The engine's rule (`src/wickentry/engine.rs`, `grace_stop`): the level is the extreme of the tape up to the last fill PLUS the sleep. `lstop.py` keeps the extreme at the last fill. At 0 s the two agree; at 1–10 s they do not. My replay by the engine's rule returns the stored books (4034 +2 266 of +2 278, 4350 +5 073 of +5 110), so the replay is sound.
+
+| stop | 4034 model | 4034 with the book | 4350 model | 4350 with the book |
+|---|---|---|---|---|
+| 0.1 % beyond, sleeps 10 s (stored rule) | +2 266 | +718 | +5 073 | +3 940 [+1 571..+6 144] |
+| sleeps 5 s | +1 748 | +138 | +3 985 | +2 622 [+427..+4 632] |
+| sleeps 3 s | +1 233 | −477 | +2 915 | +1 489 [−673..+3 562] |
+| awake at once | −848 | −2 782 | −354 | −1 883 [−2 751..−1 133] |
+| 3 % from the average, at once | +1 622 | −51 | +3 118 | +1 886 [+116..+3 667] |
+| 5 % from the average, at once | +1 827 | +259 [−2 003..+2 406] | +3 999 | **+2 898 [+1 124..+4 676]** |
+| 8 % from the average, at once | +1 807 | +281 | +4 609 | +3 572 [+1 289..+5 645] |
+
+«With the book»: the walk of item 1 where the stop does not act; where it acts, the last own-side print minus the mean walk of that many lots. A stop leaves into a falling book, so this is still kind to the stop.
+
+- **«The same stop awake at once» is the engine's rule at 0 s**, difference 22–25 $. But it is another strategy: it stands above the next rung, 1 070 of 4 911 lots (4034) and 905 of 3 953 (4350) are never bought. Say «the ladder is switched off», not «the stop is honest and the book loses».
+- **The stored stop hardly exists.** In 4034 it acts on 2 of 2 076 positions a phase, in 4350 on 64 of 1 681. The book without it is the book.
+- **The money of sitting through** in 4350: +4 034 with the sleep, +2 898 with 5 % awake. About 1 100 $ a phase come from positions that stood more than 5 % against us.
+- **Avalanches.** The awake 5 % stop has more positions at −100 $ and worse, not fewer: 4350 17.5 against 13.2 a phase, 4034 20.2 against 18.5. 6+ lots: 4350 −1 972 against −1 648 $. Line 126 is right.
+
+## Item 3. Second order and the clock-free forms — FIX
+
+**The order sent on a bounce (line 111) was tested with one attempt a blow.** `react6.py` takes the first bounce only. If the level breaks in the 50 ms of flight, the blow is dropped; if the price comes the whole way back, the order is gone for good. Counted again with the order following each new extreme (same 1 634 blows, same exit, 5 % stop awake, 50 ms of flight, no 300 ms anywhere):
+
+| bounce before the order | fills up to 5.3 s | $ | $ each | Oct / Nov / Dec | minus the clock | fills after 5.3 s |
+|---|---|---|---|---|---|---|
+| the clock: 300 ms, life 5 s | 624 | +1 012 [+327..+1 850] | 1.62 | +628 +304 +80 | | |
+| 0.5 % | 682 | +1 039 [+363..+1 837] | 1.52 | +734 +233 +72 | +27 [−222..+301] | −370 [−755..−21] |
+| 1 % | 597 | **+1 173 [+378..+2 173]** | 1.96 | +829 +219 +125 | +161 [−128..+448] | −447 [−879..−53] |
+| 2 % | 373 | +1 064 [+477..+1 755] | 2.85 | +595 +238 +230 | +52 [−326..+434] | −565 [−1 082..−96] |
+| 3 % | 214 | +925 [+451..+1 498] | **4.32** | +538 +78 +309 | −86 [−629..+428] | −496 [−925..−106] |
+
+- The clock row returns the bank's 624 trades and +1 012 $, so the counter is the same. At 1 % the bank's version misses 557 of my 938 fills; 346 of them come within 5.3 s and hold +1 050 $.
+- So line 111 is wrong twice: the form holds, and larger bounces are better a trade, not worse. «The money is not in a return after a bounce» goes. The same is seen inside the bank's own clock trades: 124 fills after a bounce under 0.5 % make −3 $, 382 fills after more than 1 % make +847 of the +1 012 $. The name «second prick» fits.
+- All six bounces (0.25–3 %) are positive, but they were counted after the look, on the same three months: a candidate, not a proof.
+
+**«Fresh for about 3 s» (line 113) was chosen after the look.** 0.1–3 s minus 3–5 s: +1.14 $ a trade [−1.47..+4.04], not resolved. Against 5–20 s: +2.74 [+0.91..+4.52]. By the life of the order the money is flat from 3 to 20 s (+923 / +1 012 / +928 / +937 / +940 at 3 / 5 / 7 / 10 / 20 s), so 5 s are not tuned. Safe: «nothing more is earned later than about 5 s after the blow».
+
+**The order taken away by a bounce (line 112) — PASS.** It is worse than the 5-s clock by −857 / −660 / −515 / −420 $ at 1 / 2 / 3 / 4 %, bands below 0. This follows from the table above: it removes the order just before the good fills.
+
+**The second order (lines 97, 107).**
+- «Adds 40–70 %» is +7 … +66 % over the rows shown: 0.5 % lower +532 [−107..+1 449] (3 % stop), +668 [+45..+1 491] (5 %); 2 % lower +67 and +430 [−14..+897]. One of four bands is above 0.
+- It is more money put in, not a better trade: $ a lot 1.54–1.74 against 1.52–1.62. The same 500 $ cut into two halves make 172–441 $ less than one order.
+- «The first lot loses, the lots below make the money» holds by construction: a second fill means the price went on falling. Not a finding.
+- «Positive in all 24 cells» (line 97) is the sleeping stop; say so.
+
+## Item 4. Marks of the full book — PASS, narrower words
+
+- **Before the blow (line 177).** Range −950 … +458 $ on 4034 confirmed; best mark +458 [−162..+1 325], on 4350 +428 [−130..+1 280]. The error is about 400 $, so the test sees a gain of about 1 000 $ and more. Write «no gain of 1 000 $ or more is visible in single marks», not «nothing helps». The marks together were not tried.
+- **After the fill (line 178).** The cut by the middle 1 s later shows +2 609 $, and it is the loss itself: rightly refused. As a real exit it loses at 1–6 % (4034 at 2 %: −3 142 / −2 001 / −1 878 with a look at 50 / 100 / 300 ms).
+- **«Most positions that deep come back»** holds at 1–6 % beyond (staying is better in 59–80 %). At 8 % and more it is a coin toss (staying is better in 52–66 %, 25–58 % end in plus), and for 6+ lots in 4034 too (40–63 %). Add the range.
+
+## FIX list, round 2
+
+1. Line 111 → replace by the re-armed count above; delete «larger bounces are worse» and «the money is not in a return after a bounce». Heading of 2.5 (line 109) → «the 300 ms can go, the 5 s cannot yet».
+2. Line 113 → «nothing more is earned later than about 5 s after the blow; 3 s against 5 s is not resolved».
+3. Line 107 → «+7 … +66 %, one of four bands above 0; $ a lot unchanged; on the same 500 $ less money».
+4. Line 97 → «24 of 24 with the sleeping stop»; «the first lot loses» → by construction.
+5. Lines 119–124 → say that the awake 0.1 % stop switches the ladder off (905–1 070 lots never bought); add the column «with the real book».
+6. `lstop.py`, rows awake 1 / 3 / 5 s → not the engine's rule; do not quote them (4350 at 5 s: +3 451 there, +3 985 by the engine).
+7. Line 170 → 4034 through the book is not distinguishable from 0.
+8. Line 163 and A1 in § 5 → both carry the sleeping stop. Beside them: 4350 +2 898, A1 4 % +827 [+188..+1 547] (5 % awake; its 123 stopped exits still at the model's price).
+9. Lines 177, 178 → words of item 4.
+
+## Record lines, round 2
+
+- Scope vs owner words: «таймер мне совсем не нравится» — one of two timers can go (item 3), the bank said neither. «запрещено пользоваться пересидкой как взломом системы» — about 1 100 $ a phase of 4350 are that; the numbers with the 5 % awake stop are the ones to show. «в анализе используй мпп и мпу тоже» — the bank gives `МПУ` for A1 only (line 66), `МПП` nowhere, neither for the ladder: open. «надо конкретно разобраться как убрать лавины» — not solved by any stop or mark here. «сравни с бинансом» — done, § 6.
+- Speed first: own passes 1–4 min each at 2 processes with `nice`, 285 coin-days for the entry; one short table check beside them at times. The bank's tape passes are Python (`react6.py`, `react7.py`, `lstop.py`): fine as a scan, the candidate goes to Rust (В-339).
+- Drop basis: 4 conditions, 1 checked as detectors, 0 only label. Checked: the 5-s life (fills after it −370 … −565 $). Not checked: the frozen-feed filter (keeps the trade, changes its price), one attempt a blow in `react6.py` (ours, wrong), lots after the stop not taken (follows from the stop).
+- False positive: the re-armed bounce of 1 % has 31 % of its money in one 3-day block and 71 % in October; the 2 and 3 % forms are evener (23 and 22 %, 56 and 58 %), with 373 and 214 trades.
+- False negative: line 111 closed a form worth +925 … +1 173 $; line 177 cannot see a mark worth less than about 1 000 $.
+- Cell: entry by bounce = lead, leaning true plus (six neighbours, both sides, three months positive). 4350 with 5 % awake and the real book = lead. 4034 = unresolved.
+
+## Development, round 2
+
+- **What works and why.** The first bounce shows that the seller has stopped; the second push through the same extreme then finds few sellers left. The larger the bounce, the more a trade earns: 1.52 → 1.96 → 2.85 → 4.32 $ from 0.5 to 3 %.
+1. **Bounce entry in Rust**, 1 / 2 / 3 %, the order follows the extreme, 5 % awake stop, protocol written before the run. First variant.
+2. **An event in place of the 5 s.** What differs between a fill at 3 s and at 20 s: dollars traded since the blow against its own size, the speed of trades fallen to its usual level, a new blow on the market. The sign is known (late fills −370 … −565 $), the event is not.
+3. **Size by bounce.** 3 % earns 4.32 $ a trade, 0.5 % 1.52: one order size for both wastes the deposit. A form for the 500 $ limit.
+4. **The bounce condition for the ladder's lower rungs:** the next rung only after a bounce from the last extreme. This is a direct attempt at avalanches, where six limits fill in one second without any bounce. Not counted.
+5. **`МПП` and `МПУ` of 6+ lots** against the rest, by second: does an avalanche ever stand in plus before it loses? Decides whether the exit or the entry is to be changed.
+6. **Marks of the full book together**, not one by one, once there are more than 60 avalanches a phase to learn from.
+
+Not checked: the queue and the real delay; the walk at the very moment of a stop; books 4005, 4351, 4352 by the engine's rule; the bounce entry through the real book; X other than 4 % in the re-armed form.
