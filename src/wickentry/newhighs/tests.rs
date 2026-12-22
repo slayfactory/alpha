@@ -2,7 +2,7 @@ use super::entries::{self, slipped, taker, walk, Lot, MAKER};
 use super::event::{before, round_dist, Minutes, Tape};
 use super::events::{detect, e0_orders, wave, MOVE};
 use super::stats::{binomial_tail, holm, ranks, spearman};
-use super::tables::{class_of, jump};
+use super::tables::{class_of, join, jump, DIST_COLS, EVENT_COLS, TRADE_COLS};
 use super::{path, tsv};
 use crate::wickentry::blow::Gone;
 
@@ -253,4 +253,18 @@ fn the_classes_the_round_price_and_the_statistics() {
     let t = tsv::parse("a\tb\n1\t\n");
     let r = t.rows().next().expect("a row");
     assert_eq!((r.i("a"), r.f("b"), r.str("c")), (1, None, ""));
+}
+
+#[test]
+fn the_tables_read_only_columns_that_are_written_and_a_wrong_name_stops_them() {
+    let events: Vec<&str> = super::events::HEADER.split('\t').collect();
+    for c in EVENT_COLS.iter().chain(&DIST_COLS) {
+        assert!(events.contains(c), "no column {c}");
+    }
+    let trades = tsv::parse(entries::HEADER);
+    assert!(trades.require(&TRADE_COLS).is_ok());
+    let full = tsv::parse(super::events::HEADER);
+    assert!(join(&full, &trades).is_ok());
+    let wrong = tsv::parse(&super::events::HEADER.replace("dist_open", "dist_day_open"));
+    assert!(join(&wrong, &trades).is_err());
 }

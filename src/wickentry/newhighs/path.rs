@@ -1,5 +1,6 @@
 //! The compact path of one coin: the prints around its blows, so that the entries never open the tick store again. Of a run of prints with one price and one aggressor side only the first and the last are kept:
-//! "the first print at or after a time" and "the worst print of a millisecond" read the same prices as on the whole tape, and so does the close of any bar.
+//! the price standing at any time and the close of any bar read as on the whole tape. "The first print at or after a time" does not inside a run: the run's last print is met instead, later, and "the worst print of
+//! a millisecond" is then read of that later millisecond (1 of 749 E3 lots differed from the raw prints; the mean moved by 0.001 R).
 
 use super::event::Tape;
 use anyhow::{Context, Result};

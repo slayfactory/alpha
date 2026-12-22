@@ -96,6 +96,46 @@ pub struct Ev {
 
 pub const DIST_NAMES: [&str; 6] = ["1s", "60s", "hour_near", "hour_far", "day_open", "24h"];
 
+/// The columns of the event table behind `DIST_NAMES`.
+pub const DIST_COLS: [&str; 6] = [
+    "dist_1s",
+    "dist_60s",
+    "dist_hour_near",
+    "dist_hour_far",
+    "dist_open",
+    "dist_24h",
+];
+
+/// Every column `join` reads besides `DIST_COLS`, of the event table and of the trades: a missing one stops the run, it never reads as «no value».
+pub const EVENT_COLS: [&str; 23] = [
+    "sym",
+    "sd",
+    "t_blow",
+    "month",
+    "on_list",
+    "site",
+    "m1",
+    "h1",
+    "beyond24h",
+    "wave",
+    "max1s_pct",
+    "noise_pct",
+    "giveback30",
+    "round_dist",
+    "round_moved",
+    "coarse",
+    "liq_cov",
+    "liq1m_usd",
+    "liq_in_n",
+    "liq_plc_n",
+    "t_bounce",
+    "t_new",
+    "late_new",
+];
+pub const TRADE_COLS: [&str; 11] = [
+    "sym", "sd", "t_blow", "lat", "kind", "net_r", "net33_r", "hit2", "hit5", "mfe_r", "mae_r",
+];
+
 impl Ev {
     pub fn class(&self) -> &'static str {
         class_of(self.m1, self.h1, 3.0, 15.0)
@@ -151,7 +191,7 @@ fn event_of(r: Row) -> Ev {
         size: r.f("max1s_pct").unwrap_or(0.0),
         noise: r.f("noise_pct"),
         giveback: r.f("giveback30"),
-        dist: DIST_NAMES.map(|n| r.f(&format!("dist_{n}"))),
+        dist: DIST_COLS.map(|n| r.f(n)),
         round: r.f("round_dist").unwrap_or(0.5),
         moved: r.f("round_moved").unwrap_or(0.5),
         coarse: r.str("coarse") == "1",
@@ -167,7 +207,10 @@ fn event_of(r: Row) -> Ev {
 }
 
 /// The events of `events` with their lots of `trades`.
-pub fn join(events: &tsv::Table, trades: &tsv::Table) -> Vec<Ev> {
+pub fn join(events: &tsv::Table, trades: &tsv::Table) -> Result<Vec<Ev>> {
+    events.require(&EVENT_COLS)?;
+    events.require(&DIST_COLS)?;
+    trades.require(&TRADE_COLS)?;
     let key = |r: &Row| format!("{}\t{}\t{}", r.str("sym"), r.str("sd"), r.str("t_blow"));
     let mut index = BTreeMap::new();
     let mut out = Vec::new();
@@ -197,7 +240,7 @@ pub fn join(events: &tsv::Table, trades: &tsv::Table) -> Vec<Ev> {
             _ => e.e3.push(lot),
         }
     }
-    out
+    Ok(out)
 }
 
 /// A test's statistic: its lots (or events) with `(value, group)`; the statistic is the mean of group 0, less the mean of group 1 when `diff`.
@@ -1036,8 +1079,8 @@ fn bounds(path: &std::path::Path) -> Result<BTreeMap<String, f64>> {
 }
 
 pub fn run(a: &TableArgs) -> Result<()> {
-    let evs = join(&tsv::read(&a.events)?, &tsv::read(&a.trades)?);
-    let wide = join(&tsv::read(&a.wide)?, &tsv::read(&a.wide_trades)?);
+    let evs = join(&tsv::read(&a.events)?, &tsv::read(&a.trades)?)?;
+    let wide = join(&tsv::read(&a.wide)?, &tsv::read(&a.wide_trades)?)?;
     let bounds = bounds(&a.exinfo)?;
     std::fs::create_dir_all(&a.out)?;
     for (name, text) in [
