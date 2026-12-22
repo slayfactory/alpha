@@ -850,6 +850,51 @@ fn a_stop_order_already_sent_is_not_taken_back_by_a_later_fill() {
     );
 }
 
+/// Three rungs fill one after the other while the first lot's stop sleeps (10 s, restarted by
+/// every fill). The second fill moves that stop; the third comes after the OLD trigger time and
+/// before the new one, so the order was never sent and the stop has to move again.
+#[test]
+fn a_stop_moved_by_a_fill_is_not_read_as_sent_by_the_next_one() {
+    let down = |m: f64| 99.95 - 0.007 * m - 3.7e-5 * m * m;
+    let mut prints = each_100(800, |k| {
+        let m = k as f64 - 200.0;
+        match k {
+            0..=199 => 100.5,
+            200..=351 => down(m),
+            352..=410 => down(151.0) + 0.00025 * (k as f64 - 351.0).powi(2),
+            411..=419 => down(151.0) + 0.00025 * 59.0 * 59.0,
+            _ => 99.5,
+        }
+    });
+    let at = prints.partition_point(|x| x.0 < 35_000);
+    prints.insert(at, (35_000, 96.9));
+    let run = |handover: bool, hold_ms: i64| {
+        let cfg = MacdCfg {
+            lat_ms: 100,
+            handover,
+            hold_ms,
+            stop: super::walk::StopCfg {
+                x: 0.01,
+                refr: super::walk::StopRef::Fill,
+                grace_ms: 10_000,
+                restart: true,
+            },
+            ..held_cfg()
+        };
+        let (out, d) = scene(&prints, &[1.0, 2.0, 4.0], cfg);
+        out.iter()
+            .map(|f| (f.t_in - d.w0, f.t_out - d.w0, f.how))
+            .collect::<Vec<_>>()
+    };
+    let plain = run(false, -1);
+    assert_eq!(plain.len(), 3, "{plain:?}");
+    assert!(
+        plain[2].0 >= 35_000 && plain[0].1 > plain[2].0,
+        "the third fill comes while the first lot is open: {plain:?}"
+    );
+    assert_eq!(run(true, 0), plain, "leave at once = rule P");
+}
+
 /// The later fill restarts the stop's window inside its own bar: without it the stop would have taken the handed lot before the bar's end, so the lot is held there and the new one joins it.
 #[test]
 fn a_fill_that_restarts_the_stop_inside_its_own_bar_joins_the_held_lot() {
