@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::super::tsv;
 use super::super::walk::{Lot, Walked};
-use super::count::{BookState, Item, Row, Set, CLOCKS, MAIN_LEVEL};
+use super::count::{first_against, BookState, Item, Row, Set, CLOCKS, MAIN_LEVEL};
 use super::marks;
 use super::world::{Asked, World};
 
@@ -141,13 +141,19 @@ pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)])
             };
             let stop = &found.0;
             let stopped = stop.how == 4;
+            // the lot of set B an opposite fill closed: at its own fill millisecond no print is left to look at
+            let netted = match l.how {
+                21 if l.t_out <= l.t_in + clock => ", set B's lot netted at its fill",
+                21 => ", set B's lot netted",
+                _ => "",
+            };
             let class = match touch {
                 Some((_, next)) if stopped && next == Some(stop.t_out) => {
                     "both, the same print".into()
                 }
-                Some(_) if stopped => "both, another print".into(),
+                Some(_) if stopped => format!("both, another print{netted}"),
                 Some(_) => format!("touch here, the stop cell left by how {}", stop.how),
-                None if stopped => "the stop cell only".into(),
+                None if stopped => format!("the stop cell only{netted}"),
                 None => "neither".into(),
             };
             let seen = shown.entry(class.clone()).or_default();
@@ -305,6 +311,12 @@ pub fn by_hand(items: &[Item], rows: &[Row], world: &dyn World, n: usize) -> Res
             );
             let tape = world.tape(&l.coin).slice(l.t_in, s.ms + 250);
             let total = tape.t.len();
+            let touch = first_against(&tape, s.ms, l.t_out, l.p_in, l.sd, MAIN_LEVEL);
+            // the first prints, those around the touch print and the last ones
+            let shown = |k: usize| {
+                k < 12 || k + 8 >= total || touch.is_some_and(|i| k + 8 >= i && k <= i + 8)
+            };
+            let mut skipped = 0;
             out.push_str("ms after the fill | price | % against the entry | $ | aggressor\n");
             for (k, ((&t, &p), (&usd, &bm))) in tape
                 .t
@@ -313,18 +325,21 @@ pub fn by_hand(items: &[Item], rows: &[Row], world: &dyn World, n: usize) -> Res
                 .zip(tape.usd.iter().zip(&tape.bm))
                 .enumerate()
             {
-                if k >= 30 && k + 40 < total {
-                    if k == 30 {
-                        let _ = writeln!(out, "... {} prints", total - 70);
-                    }
+                if !shown(k) {
+                    skipped += 1;
                     continue;
+                }
+                if skipped > 0 {
+                    let _ = writeln!(out, "... {skipped} prints");
+                    skipped = 0;
                 }
                 let _ = writeln!(
                     out,
-                    "{} | {p} | {:.3} | {usd:.0} | {}",
+                    "{} | {p} | {:.3} | {usd:.0} | {}{}",
                     t - l.t_in,
                     -f64::from(l.sd) * (p - l.p_in) / l.p_in * 100.0,
-                    if bm { "sell" } else { "buy" }
+                    if bm { "sell" } else { "buy" },
+                    if touch == Some(k) { " | the touch" } else { "" }
                 );
             }
             let moments = [
