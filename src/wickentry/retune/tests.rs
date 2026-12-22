@@ -1811,6 +1811,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
                 w: 1.0,
                 m_in: f64::NAN,
                 parts: 0,
+                r: 0.0,
             }
         };
     let cells = vec![(

@@ -17,6 +17,7 @@ use super::lotdrop::{self, LotDrop};
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
+use super::rr_tables;
 use super::stageclock;
 use crate::wickentry::blow::{BlowOrder, BLOW_RUNG};
 use crate::wickentry::cell::Floor;
@@ -892,7 +893,8 @@ pub(super) fn run_cell_with(
         );
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    if blow.on() && !blow.alone {
+                               // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
+    if blow.on() && !blow.alone && !cell.ex.macd.rr.on() {
         // the blow's lots are positions of their own: the netting of `np=1` runs over each set alone
         out.sort_by_key(|f| (f.rung >= BLOW_RUNG, f.ie));
         let k = out.partition_point(|f| f.rung < BLOW_RUNG);
@@ -900,7 +902,7 @@ pub(super) fn run_cell_with(
         net_one_position_mm(&tw.t, &tw.p, LAT, ladder, Some(&tw.mm));
         net_one_position_mm(&tw.t, &tw.p, LAT, blows, Some(&tw.mm));
         out.sort_by_key(|f| f.ie);
-    } else {
+    } else if !cell.ex.macd.rr.on() {
         net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
     }
     if let Some(o) = ov {
@@ -1949,7 +1951,23 @@ pub(super) fn write_dump(
 ) -> Result<()> {
     write_dump_with(args, plan, cps, |k, g, want_shape, want_cap| {
         dump_cell(args, plan, k, g, syms, want_shape, want_cap)
-    })
+    })?;
+    // the tables of the exits tied to the risk, only in a pass with such a cell
+    if !plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        return Ok(());
+    }
+    let nph = args.phases.len().max(1);
+    let rows = cps.iter().enumerate().filter_map(|(k, g)| {
+        let c = plan.cells.get(k / nph)?;
+        let ph = args.phases.get(k % nph).copied().unwrap_or(0);
+        Some((c.id, ph, c.ex.macd.rr, g))
+    });
+    let block = |j: usize| {
+        args.blocks
+            .get(j)
+            .map_or_else(|| "?".to_string(), |b| b.key.clone())
+    };
+    rr_tables::write(&args.out, rows, block, syms)
 }
 
 /// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape, want_cap)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
@@ -2910,6 +2928,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
+    if !args.dump_fills && plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        bail!("cells with rt / rx need --marks --dump-fills: their tables (rr-*.tsv) are cut from the dumped lots");
+    }
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
         bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
     }

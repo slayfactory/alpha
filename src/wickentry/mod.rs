@@ -36,6 +36,7 @@ pub mod marks;
 pub mod msgs;
 pub mod rank;
 pub mod retune;
+pub mod riskexit;
 pub mod run;
 pub mod scan;
 pub mod tape;
@@ -69,6 +70,8 @@ mod macd_tests;
 mod macd_two_tests;
 #[cfg(test)]
 mod marks_tests;
+#[cfg(test)]
+mod riskexit_tests;
 #[cfg(test)]
 mod stopfill_tests;
 #[cfg(test)]
