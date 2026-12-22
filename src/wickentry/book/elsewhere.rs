@@ -47,8 +47,18 @@ const STEP_BANDS: [(f64, &str); 4] = [
 const SETS: [&str; 4] = ["rule", "all", "under4", "4to5"];
 /// `O` = outside: `N` and `H` together with one deposit (the protocol's two main questions read it, both are known at the blow)
 const GROUPS: [&str; 4] = ["O", "N", "H", "I"];
-/// 4 December 2026, days since 1970: read with and without in the first table
+/// 4 December 2026, days since 1970, the GMT date the protocol names
 const DEC_4: i64 = 20_791;
+/// its one event, GMT: 22:46 - 23:10, the last minute whole
+const EVENT: std::ops::Range<i64> =
+    DEC_4 * DAY_MS + (22 * 60 + 46) * 60_000..DEC_4 * DAY_MS + (23 * 60 + 11) * 60_000;
+/// the first table and the answers once more without the lots filled then
+const WITHOUT: [(&str, fn(i64) -> bool); 2] = [
+    ("without 4 Dec", |t| t.div_euclid(DAY_MS) == DEC_4),
+    ("without 4 Dec 22:46-23:10", |t| EVENT.contains(&t)),
+];
+/// MAIN 1's twin (amendment 1): 5 % asked of the engine directly, without our one blow a coin and side in 60 s
+const TWIN_CELL: &str = "q-be5-w1000-bb2";
 /// step 0: the gap of the list a trade, $
 const GAP_A_TRADE: f64 = 0.17;
 
@@ -1049,22 +1059,21 @@ pub fn run(args: &Args) -> Result<()> {
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))
     };
     // the trades of a set of lots in the main account, at the model or the real price
-    let ones =
-        |of: &[&Item<'_>], taken: &outside::Taken, real: bool| -> Vec<(outside::One, u32, i64)> {
-            account(of, real, Some(taken))
-                .iter()
-                .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
-                .map(|h| {
-                    let t = &h.fill.trade;
-                    let one = outside::One {
-                        t_in: t.t_in,
-                        usd: t.usd(Price::Model),
-                        r: t.r_of(Price::Model),
-                    };
-                    (one, month_of(t.t_out), h.item.day())
-                })
-                .collect()
-        };
+    let ones = |of: &[&Item<'_>], taken: &outside::Taken, real: bool| -> Vec<(outside::One, u32)> {
+        account(of, real, Some(taken))
+            .iter()
+            .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+            .map(|h| {
+                let t = &h.fill.trade;
+                let one = outside::One {
+                    t_in: t.t_in,
+                    usd: t.usd(Price::Model),
+                    r: t.r_of(Price::Model),
+                };
+                (one, month_of(t.t_out))
+            })
+            .collect()
+    };
     let rule_of = |group: &str| -> Vec<&Item<'_>> {
         mains
             .iter()
@@ -1074,27 +1083,76 @@ pub fn run(args: &Args) -> Result<()> {
     };
     if args.only == Only::Step0 {
         // the model less the gap of the list, a trade: the book only takes away
+        let ctx = &tables.reader.ctx;
+        let twin = spots.iter().find(|s| s.name == TWIN_CELL);
+        let rule_in = |cell: u32, group: &str| -> Vec<&Item<'_>> {
+            items
+                .iter()
+                .filter(|i| i.fill.cell == cell && i.in_group(group) && i.in_set("rule"))
+                .collect()
+        };
+        let line = |name: &str, group: &str, fills: usize, trades: &[outside::One]| {
+            let usd: f64 = trades.iter().map(|x| x.usd).sum();
+            let less: f64 = trades.iter().map(|x| x.usd - GAP_A_TRADE).sum();
+            let mut l = Line::new();
+            put(&mut l, "cell", name);
+            put(&mut l, "group", group);
+            num(&mut l, "fills", ctx.per_grid(fills));
+            num(&mut l, "trades", ctx.per_grid(trades.len()));
+            num(&mut l, "usd_less_gap", less / ctx.grids);
+            num(&mut l, "usd_a_trade", usd / float(trades.len()));
+            l
+        };
         let mut lines = Vec::new();
-        for group in ["O", "I"] {
-            let trades: Vec<outside::One> =
-                ones(&rule_of(group), taken_of(main.id, group, "rule"), false)
+        for (spot, word) in std::iter::once((main, "")).chain(twin.map(|t| (t, " twin"))) {
+            for group in ["O", "I"] {
+                let of = rule_in(spot.id, group);
+                let trades: Vec<outside::One> = ones(&of, taken_of(spot.id, group, "rule"), false)
                     .iter()
                     .map(|x| x.0)
                     .collect();
-            let usd: f64 = trades.iter().map(|x| x.usd - GAP_A_TRADE).sum();
-            let mut l = Line::new();
-            put(&mut l, "group", group);
-            num(&mut l, "trades", tables.reader.ctx.per_grid(trades.len()));
-            num(&mut l, "usd_less_gap", usd / tables.reader.ctx.grids);
-            if group == "O" {
-                println!(
-                    "step0: O {:.2} $ a grid on {:.2} trades -> {}",
-                    usd / tables.reader.ctx.grids,
-                    tables.reader.ctx.per_grid(trades.len()),
-                    if usd > 0.0 { "go" } else { "stop" }
-                );
+                let less: f64 = trades.iter().map(|x| x.usd - GAP_A_TRADE).sum();
+                if group == "O" {
+                    println!(
+                        "step0{word}: O {:.2} $ a grid on {:.2} trades -> {}",
+                        less / ctx.grids,
+                        ctx.per_grid(trades.len()),
+                        if less > 0.0 { "go" } else { "stop" }
+                    );
+                }
+                lines.push(line(&spot.name, group, of.len(), &trades));
             }
-            lines.push(l);
+        }
+        // the fills only the twin has: the main cell holds no fill of that grid, coin, side and time
+        if let Some(twin) = twin {
+            let key = |i: &Item<'_>| {
+                let t = &i.fill.trade;
+                (t.phase.clone(), t.coin.clone(), t.sd, t.t_in)
+            };
+            let held_by_main: HashSet<_> = items
+                .iter()
+                .filter(|i| i.fill.cell == main.id)
+                .map(key)
+                .collect();
+            for group in ["O", "I"] {
+                let of = rule_in(twin.id, group);
+                let fills = of
+                    .iter()
+                    .filter(|i| !held_by_main.contains(&key(i)))
+                    .count();
+                let trades: Vec<outside::One> =
+                    account(&of, false, Some(taken_of(twin.id, group, "rule")))
+                        .iter()
+                        .filter(|h| h.fill.trade.taken && h.fill.trade.closed())
+                        .filter(|h| !held_by_main.contains(&key(h.item)))
+                        .map(|h| outside::One {
+                            t_in: h.fill.trade.t_in,
+                            usd: h.fill.trade.usd(Price::Model),
+                            r: h.fill.trade.r_of(Price::Model),
+                        })
+                        .collect();
+                lines.push(line(&format!("only {TWIN_CELL}"), group, fills, &trades));
+            }
         }
         return write("step0.tsv", &lines);
     }
@@ -1147,17 +1205,19 @@ pub fn run(args: &Args) -> Result<()> {
         .cloned()
         .collect();
     let without = rule_of("O");
-    head.extend(tables.set_rows(
-        &[
-            ("name", MAIN_CELL),
-            ("group", "O"),
-            ("set", "rule"),
-            ("days", "without 4 Dec"),
-        ],
-        &without,
-        &|i| i.day() != DEC_4,
-        Some(taken_of(main.id, "O", "rule")),
-    ));
+    for (days, gone) in WITHOUT {
+        head.extend(tables.set_rows(
+            &[
+                ("name", MAIN_CELL),
+                ("group", "O"),
+                ("set", "rule"),
+                ("days", days),
+            ],
+            &without,
+            &|i| !gone(i.fill.trade.t_in),
+            Some(taken_of(main.id, "O", "rule")),
+        ));
+    }
     let (mut splits, mut months, mut named) = (Vec::new(), Vec::new(), Vec::new());
     for group in GROUPS {
         let rule = rule_of(group);
@@ -1243,7 +1303,7 @@ pub fn run(args: &Args) -> Result<()> {
     let mut answers = Vec::new();
     for (price, real) in [("model", false), ("real", true)] {
         let of = |group: &str| ones(&rule_of(group), taken_of(main.id, group, "rule"), real);
-        let just = |v: &[(outside::One, u32, i64)]| v.iter().map(|x| x.0).collect::<Vec<_>>();
+        let just = |v: &[(outside::One, u32)]| v.iter().map(|x| x.0).collect::<Vec<_>>();
         let (o, inside) = (of("O"), of("I"));
         let mut by_month: BTreeMap<u32, f64> = BTreeMap::new();
         for x in &o {
@@ -1267,8 +1327,12 @@ pub fn run(args: &Args) -> Result<()> {
                 })
                 .collect::<Vec<_>>()
         };
-        let without_dec: Vec<outside::One> =
-            o.iter().filter(|x| x.2 != DEC_4).map(|x| x.0).collect();
+        let [without_dec, without_event] = WITHOUT.map(|(_, gone)| {
+            o.iter()
+                .filter(|x| !gone(x.0.t_in))
+                .map(|x| x.0)
+                .collect::<Vec<outside::One>>()
+        });
         let without_month: Vec<outside::One> =
             o.iter().filter(|x| x.1 != best).map(|x| x.0).collect();
         // H against I on the coins that have both
@@ -1295,6 +1359,7 @@ pub fn run(args: &Args) -> Result<()> {
         let mut rows = vec![
             outside::answer(ctx, "O", &just(&o)),
             outside::answer(ctx, "O without 4 Dec", &without_dec),
+            outside::answer(ctx, "O without 4 Dec 22:46-23:10", &without_event),
             outside::answer(ctx, "O without its best month", &without_month),
             outside::answer(
                 ctx,

@@ -140,6 +140,19 @@ fn a_volume_band_holds_its_lower_edge_and_a_band_without_walked_lots_takes_the_m
 }
 
 #[test]
+fn the_fourth_of_december_is_cut_by_the_gmt_date_and_its_event_by_the_minutes() {
+    let at = |day: i64, h: i64, m: i64| day * DAY_MS + (h * 60 + m) * 60_000;
+    let [(_, day), (_, event)] = WITHOUT;
+    // 22:50 GMT of 4 December is 02:50 of the 5th at GMT+4
+    assert!(day(at(DEC_4, 22, 50)) && event(at(DEC_4, 22, 50)));
+    // 21:30 GMT of the 3rd is already the 4th at GMT+4
+    assert!(!day(at(DEC_4 - 1, 21, 30)) && !event(at(DEC_4 - 1, 21, 30)));
+    assert!(day(at(DEC_4, 1, 0)) && !event(at(DEC_4, 1, 0)));
+    assert!(event(at(DEC_4, 22, 46)) && event(at(DEC_4, 23, 10) + 59_999));
+    assert!(!event(at(DEC_4, 22, 46) - 1) && !event(at(DEC_4, 23, 11)));
+}
+
+#[test]
 fn a_step_band_holds_its_lower_edge() {
     assert_eq!(step_band(Some(0.000_099)), "step under 0.01%");
     // 0.00001 over 0.1 is a float below 0.0001
@@ -194,10 +207,28 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
             t - 150
         );
     }
+    // the twin's fills: CCC's own (both cells hold it) and one of BBB that only the twin has
+    for (coin, pos, t) in [("CCC", 5, 120_000), ("BBB", 6, 9_000_000)] {
+        let t = t0 + t;
+        fills += &format!(
+            "61\t0\tj\t{coin}\t{pos}\t1\t1\t100\t{t}\t2.0\t{}\t2.0\t30\t100\t5\t300\t-100\n",
+            t + 1000
+        );
+        orders += &format!(
+            "61\t0\tj\t{coin}\t1\t{t}\tfilled\t2.0\t6\t6\t{}\t{}\t{}\t2.1\n",
+            t - 300,
+            t - 200,
+            t - 150
+        );
+    }
     std::fs::create_dir_all(at("run")).unwrap();
     std::fs::write(at("run").join("fills.tsv"), fills).unwrap();
     std::fs::write(at("run").join("blow-orders.tsv"), orders).unwrap();
-    std::fs::write(at("names"), "cell\tname\n12\tq-be4-w1000\n").unwrap();
+    std::fs::write(
+        at("names"),
+        "cell\tname\n12\tq-be4-w1000\n61\tq-be5-w1000-bb2\n",
+    )
+    .unwrap();
     std::fs::write(
         at("walk.tsv"),
         "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\ttouch_ms\ts100_model_bps\ts100_real_bps\ts100_signal\ts250_model_bps\ts250_real_bps\ts250_signal\tage\tlater_status\tlater_real_bps\tlater_age\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\t900\t-200\t-190\t0\t-210\t-230\t1\t20\twalked\t-300\t170\n",
@@ -256,7 +287,13 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     // step 0 needs no walk: the model of O less 0.17 $ a trade, 15 - 3 x 0.17
     run(&args(Only::Step0, Vec::new(), at("zero"))).unwrap();
     let step0 = std::fs::read_to_string(at("zero").join("step0.tsv")).unwrap();
-    assert!(step0.lines().any(|l| l == "O\t3.0000\t14.4900"), "{step0}");
+    for line in [
+        "q-be4-w1000\tO\t3.0000\t3.0000\t14.4900\t5.0000",
+        "q-be5-w1000-bb2\tO\t2.0000\t2.0000\t9.6600\t5.0000",
+        "only q-be5-w1000-bb2\tO\t1.0000\t1.0000\t4.8300\t5.0000",
+    ] {
+        assert!(step0.lines().any(|l| l == line), "{line} in {step0}");
+    }
     assert!(!at("zero").join("main.tsv").exists());
     run(&args(Only::All, vec![at("walk.tsv")], at("out"))).unwrap();
     let read = |file: &str| -> Vec<HashMap<String, String>> {
@@ -286,7 +323,12 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     };
     let row = |group: &str, price: &str| row_of(group, price, "all");
     // O = BBB, CCC and DDD in one account; without 4 December DDD is out of it
-    for (days, trades, usd) in [("all", "3.0000", 15.0), ("without 4 Dec", "2.0000", 10.0)] {
+    // DDD is filled at 01:00 GMT of 4 December: out without the day, in without the evening's event alone
+    for (days, trades, usd) in [
+        ("all", "3.0000", 15.0),
+        ("without 4 Dec", "2.0000", 10.0),
+        ("without 4 Dec 22:46-23:10", "3.0000", 15.0),
+    ] {
         let r = row_of("O", "model", days);
         assert_eq!(r["trades"], trades, "{days}");
         assert!(

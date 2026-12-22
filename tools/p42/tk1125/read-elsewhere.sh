@@ -29,7 +29,8 @@ elsewhere() {
 s=$(date +%s%N)
 elsewhere --model-only
 echo "step0 wall=$(( ($(date +%s%N)-s)/1000000 )) ms"
-[ -n "$GO" ] || GO=$(grep -oE '(go|stop)$' elsewhere.log)
+! grep -qE '^step0 twin: .* go$' elsewhere.log || { echo "the twin passes step 0: the reader has no tables of its books"; exit 1; }
+[ -n "$GO" ] || GO=$(grep '^step0: ' elsewhere.log | grep -oE '(go|stop)$')
 only=; part=
 if [ "$GO" != go ]; then only='--only-how 4'; part=--stops-only; echo "MAIN 1 is not above 0 in the model: the stopped lots alone"; fi
 if [ "$MODE" = --discard ]; then set -a; . /root/.chft.env; set +a; fi
