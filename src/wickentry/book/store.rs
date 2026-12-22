@@ -236,7 +236,8 @@ impl Encoder<'_> {
             self.seg = Some(seg);
         }
         for &(tick, lots, bid) in rows {
-            let side = &mut self.sides[usize::from(!bid)];
+            let [bids, asks] = &mut self.sides;
+            let side = if bid { bids } else { asks };
             if lots > 0 {
                 side.insert(tick, lots);
             } else {
