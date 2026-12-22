@@ -151,12 +151,15 @@ pub fn read_lots(run: &Path, cell: u32) -> Result<BTreeMap<Key, Lot>> {
     Ok(lots)
 }
 
+/// What the selector reads of a coin: the wick times and the hour ranks.
+type CoinSel = (Vec<i64>, Vec<i16>);
+
 /// The old windows of the coins with what the selector reads of them.
 pub struct OldWins {
     /// per coin: (D, wend, the context the window is from), by D
     wins: HashMap<u32, Vec<(i64, i64, usize)>>,
     /// per context: coin -> (wick times, hour ranks)
-    ctx: Vec<HashMap<u32, (Vec<i64>, Vec<i16>)>>,
+    ctx: Vec<HashMap<u32, CoinSel>>,
     pub syms: HashMap<u32, String>,
 }
 

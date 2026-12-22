@@ -18,12 +18,14 @@ fn scan(tape: &[(i64, f64)]) -> (Vec<Row>, Vec<i64>) {
 }
 
 /// A fall, a second print of it, a rise a minute and more later, a fall again inside the quiet minute of the first buy blow and one past it.
-const TAPE: [(i64, f64); 10] = [
+const TAPE: [(i64, f64); 11] = [
     (0, 100.0),
     (10_000, 100.0),
     (10_100, 96.0),
     (10_200, 96.0),
-    (30_000, 100.0),
+    // back up in steps: from 96 at once it would be a blow of the other side
+    (20_000, 98.0),
+    (29_800, 100.0),
     (30_100, 96.0),
     (80_000, 96.0),
     (80_100, 100.0),
