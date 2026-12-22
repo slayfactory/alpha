@@ -2375,7 +2375,7 @@ fn tape_job(
         })
         .collect();
     store_day(&root, "TESTUSDT", day, &secs, &px);
-    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;ba=1";
+    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5;ba=1";
     let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
     let plan = plan_cells(&cells).unwrap();
     let blocks = parse_blocks("2026-09:2026-09-20:2026-09-30").unwrap();
