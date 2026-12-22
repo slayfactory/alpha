@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 
 use super::*;
 use crate::wickentry::blow::{max_1s, ref_print};
+use crate::wickentry::blowlist::grid_step;
+use crate::wickwalk::num::f64_from_i64;
 use crate::wickwalk::tape::{extend_last_day_to_month, CoinTape, DAY_MS};
 
 /// the account's deposit, $
@@ -186,6 +188,18 @@ fn read_times(runs: &[PathBuf], cells: &HashSet<u32>) -> Result<HashMap<OrderKey
     Ok(out)
 }
 
+/// The price step of a day's prints (`pe8`: price x 1e8), `blowlist`'s grid step and not `tick_of`: a settlement print off the grid makes the
+/// common divisor of the day ten times finer. `None` for a day without one.
+fn day_step(pe8: &[i64]) -> Option<f64> {
+    let step = grid_step(pe8);
+    (step > 0).then(|| f64_from_i64(step) / 1e8)
+}
+
+/// The step over the entry price; a step over a price that stands on an edge is that edge, not a float beside it.
+fn step_over(step: f64, price: f64) -> f64 {
+    (step / price * 1e9).round() / 1e9
+}
+
 /// The prints of day `d` with the lead before it and the first minutes of the next day: (times, prices).
 fn day_tape(tape: &mut CoinTape, d: i64) -> (Vec<i64>, Vec<f64>) {
     let next = (d + 1) * DAY_MS;
@@ -194,10 +208,7 @@ fn day_tape(tape: &mut CoinTape, d: i64) -> (Vec<i64>, Vec<f64>) {
     let (mut t, mut pe8) = (day.t, day.pe8);
     t.extend(tail.t);
     pe8.extend(tail.pe8);
-    let p = pe8
-        .iter()
-        .map(|&x| crate::wickwalk::num::f64_from_i64(x) / 1e8)
-        .collect();
+    let p = pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
     (t, p)
 }
 
@@ -262,7 +273,8 @@ fn tape_facts(asks: Vec<Ask>, ticks: &Path, threads: usize) -> HashMap<(u32, Key
                 day = Some(d);
                 let before = tape.usd((d - 1) * DAY_MS, d * DAY_MS, (d - 1) * DAY_MS);
                 let band = band_of(before.1.then_some(before.0));
-                head = (tape.day_tick(d), band);
+                let whole = tape.slice(d * DAY_MS, (d + 1) * DAY_MS, d * DAY_MS);
+                head = (whole.ok.then(|| day_step(&whole.pe8)).flatten(), band);
                 loaded = day_tape(&mut tape, d);
             }
             let (t, p) = (&loaded.0, &loaded.1);
@@ -271,7 +283,7 @@ fn tape_facts(asks: Vec<Ask>, ticks: &Path, threads: usize) -> HashMap<(u32, Key
                 a.k.clone(),
                 Facts {
                     bounce_pct: a.sent.and_then(|s| bounce_mark(t, p, &s, sd)),
-                    step: head.0.map(|step| step / a.p_in),
+                    step: head.0.map(|step| step_over(step, a.p_in)),
                     band: head.1,
                     stop_print: a
                         .stop_pct
@@ -779,17 +791,59 @@ fn gate_row(gate: &str, cell: &str, value: impl std::fmt::Display, pass: bool) -
     l
 }
 
-/// The lots of the coin the run leaves out, model price, no deposit.
-fn lyn_lines(dirs: &[PathBuf], rows: &[Row]) -> Result<Vec<Line>> {
+/// The lots of the coin the run leaves out, model price, no deposit; an L cell is read at 5 % and more at the bounce print, as in the tables.
+fn lyn_lines(dirs: &[PathBuf], rows: &[Row], ticks: &Path, threads: usize) -> Result<Vec<Line>> {
     let mut lots = Vec::new();
     for dir in dirs {
         lots.extend(read_fills(&[dir.join("fills.tsv")], &[])?);
+    }
+    let l_ids: HashSet<u32> = rows
+        .iter()
+        .filter(|r| L_CELLS.contains(&r.name.as_str()))
+        .map(|r| r.id)
+        .collect();
+    let sent = read_times(dirs, &l_ids)?;
+    let lot_key = |l: &Lot| (l.cell, (l.phase.clone(), l.coin.clone(), l.sd, l.t_in));
+    let asks = lots
+        .iter()
+        .filter(|l| l_ids.contains(&l.cell))
+        .map(|l| {
+            let order = (
+                l.cell,
+                l.phase.clone(),
+                l.job.clone(),
+                l.coin.clone(),
+                l.sd,
+                l.t_in,
+            );
+            Ask {
+                k: lot_key(l),
+                coin: l.coin.clone(),
+                sd: l.sd,
+                t_in: l.t_in,
+                p_in: l.p_in,
+                sent: sent.get(&order).copied(),
+                stop_pct: None,
+            }
+        })
+        .collect();
+    let facts = tape_facts(asks, ticks, threads);
+    let mut traded = Vec::new();
+    for l in lots {
+        if l_ids.contains(&l.cell) {
+            let mark = facts.get(&lot_key(&l)).and_then(|x| x.bounce_pct);
+            let mark = mark.with_context(|| format!("no bounce mark: {} at {}", l.coin, l.t_in))?;
+            if mark < L_RULE_PCT {
+                continue;
+            }
+        }
+        traded.push(l);
     }
     let grids = float(dirs.len());
     let mut out = Vec::new();
     for r in rows {
         for side in SIDES {
-            let of: Vec<f64> = lots
+            let of: Vec<f64> = traded
                 .iter()
                 .filter(|l| l.cell == r.id && (side.1 == 0 || l.sd == side.1))
                 .map(|l| l.net_usd)
@@ -1077,7 +1131,8 @@ pub fn run(args: &Args) -> Result<()> {
     write(&args.out, "main2.tsv", &mut book.main2())?;
     write(&args.out, "timer.tsv", &mut book.timer())?;
     if !args.lyn.is_empty() {
-        write(&args.out, "lyn.tsv", &mut lyn_lines(&args.lyn, &rows)?)?;
+        let mut lyn = lyn_lines(&args.lyn, &rows, &args.ticks, args.threads)?;
+        write(&args.out, "lyn.tsv", &mut lyn)?;
     }
     println!(
         "book line: {} cells, {} grids, {} walked lots for the gaps, gap of all {:.6}; -> {}",

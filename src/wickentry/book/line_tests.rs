@@ -175,3 +175,17 @@ fn a_dollar_column_has_its_percent_beside() {
     assert_eq!(lines[0][4].1, "-");
     assert_eq!(lines[0][2].1, "5.0000");
 }
+
+#[test]
+fn a_settlement_print_off_the_grid_does_not_make_the_step_finer() {
+    // a day on a step of 0.00001, one settlement print off it
+    let mut day: Vec<i64> = (0..100).map(|k| 2_000_000 + 1_000 * k).collect();
+    day.push(2_000_100);
+    let step = day_step(&day).unwrap_or(0.0);
+    assert!((step - 1e-5).abs() < 1e-12);
+    assert!((crate::wickwalk::tape::tick_of(&day) - 1e-6).abs() < 1e-12);
+    // 0.05 % of the entry price exactly is not coarse
+    assert!(step_over(step, 0.02) <= COARSE_STEP);
+    assert!(step_over(step, 0.019) > COARSE_STEP);
+    assert_eq!(day_step(&[]), None);
+}
