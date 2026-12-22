@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use super::moments;
 use super::taker::Entry;
-use super::walk::{read_fills, sums, targets, walk, Books, Status, MAX_AGE_MS, PARTS_FILE};
+use super::walk::{
+    mixed_line, read_fills, sums, targets, walk, Books, Status, Sum, MAX_AGE_MS, PARTS_FILE,
+};
 use super::Book;
 
 const HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd";
@@ -157,4 +159,65 @@ fn a_moved_stop_walks_the_book() {
     assert!((px - 99.975).abs() < 1e-9);
     assert!((bps + 7.4).abs() < 1e-9);
     assert_eq!(targets(&lots, &Books::new(), MAX_AGE_MS), [None]);
+}
+
+#[test]
+fn parts_without_a_size_or_off_the_blended_price_stop_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let fills = file(
+        dir.path(),
+        "fills.tsv",
+        HEAD,
+        &[row("1", 30, 100.5, 4, 46.15, 0.4615)],
+    );
+    let parts = |stop: f64| {
+        [
+            row("1", 10, 102.0, 34, 197.2, 0.986),
+            row("1", 30, stop, 4, -104.9, -0.5245),
+        ]
+    };
+    file(dir.path(), PARTS_FILE, HEAD, &parts(99.0));
+    let err = read_fills(std::slice::from_ref(&fills), &[]).unwrap_err();
+    assert!(format!("{err:#}").contains("no column size_usd"), "{err:#}");
+    let head = format!("{HEAD}\tsize_usd");
+    let sized = |stop: f64| parts(stop).map(|r| format!("{r}\t50"));
+    file(dir.path(), PARTS_FILE, &head, &sized(99.001));
+    let err = read_fills(std::slice::from_ref(&fills), &[]).unwrap_err();
+    assert!(format!("{err:#}").contains("blend to the price"), "{err:#}");
+    file(dir.path(), PARTS_FILE, &head, &sized(99.0));
+    assert_eq!(read_fills(&[fills], &[]).unwrap().len(), 2);
+}
+
+#[test]
+fn a_cell_has_no_result_only_above_the_limit_of_unknown_exits() {
+    let sum = |walked, frozen, mixed| Sum {
+        walked,
+        frozen,
+        mixed,
+        ..Sum::default()
+    };
+    // 11 of 211 = 5.21 %; 3 of 250 = 1.2 %
+    let over = mixed_line(7, &sum(200, 7, 4));
+    assert!(over.contains("unknown exits 11 of 211 (5.21 %): NO real-book result"));
+    let under = mixed_line(7, &sum(247, 0, 3));
+    assert!(
+        under.ends_with("unknown exits 3 of 250 (1.20 %)"),
+        "{under}"
+    );
+}
+
+#[test]
+fn a_book_at_the_level_is_not_short_of_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let fills = file(
+        dir.path(),
+        "fills.tsv",
+        HEAD,
+        &[row("1", 10, 102.0, 34, 197.2, 1.972)],
+    );
+    let lots = read_fills(&[fills], &[]).unwrap();
+    // the ask one float step under the level
+    let books = books(&[(10, 101.9, 102.0 - 1.5e-14)]);
+    let t = targets(&lots, &books, MAX_AGE_MS)[0].unwrap();
+    assert!(t.rest_bps < 0.0 && t.rest_bps > -1e-6);
 }

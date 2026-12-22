@@ -104,6 +104,10 @@ impl Lot {
     }
 }
 
+/// The share of unknown exits above which a cell has no real-book result, % (the risk protocol, (e)).
+const UNKNOWN_LIMIT_PCT: f64 = 5.0;
+/// A price this far beyond or short of a target (bps) is the target's own: the rest is the float's.
+const AT_LEVEL_BPS: f64 = 1e-6;
 /// The names a size column of `fills.tsv` may have.
 const SIZE_COLUMNS: [&str; 3] = ["size_usd", "lot_usd", "notional_usd"];
 
@@ -114,6 +118,13 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
         let whole = read_file(file, path, cells)?;
         let parts = path.with_file_name(PARTS_FILE);
         if parts.exists() {
+            let (head, _) = tsv::open(&parts)?;
+            anyhow::ensure!(
+                head.iter().any(|h| h == SIZE_COLUMNS[0]),
+                "{}: no column {}: the size of a part is never derived",
+                parts.display(),
+                SIZE_COLUMNS[0]
+            );
             let parts = read_file(file, &parts, cells)?;
             lots.extend(in_parts(whole, parts).with_context(|| format!("{}", path.display()))?);
         } else {
@@ -124,7 +135,7 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
 }
 
 /// Every lot that has parts is replaced by them: each an exit of its own (time, price, code, size, net), the key `(cell, phase, job, coin, pos,
-/// lot)` stays. The parts of a lot make up its size and its $.
+/// lot)` stays. The parts of a lot make up its size, its $ and its blended price `p_out`.
 pub fn in_parts(whole: Vec<Lot>, parts: Vec<Lot>) -> Result<Vec<Lot>> {
     let key = |l: &Lot| {
         (
@@ -155,6 +166,16 @@ pub fn in_parts(whole: Vec<Lot>, parts: Vec<Lot>) -> Result<Vec<Lot>> {
                     l.lot,
                     l.notional(),
                     l.net_usd
+                );
+                let blend = own.iter().map(|p| p.notional() * p.p_out).sum::<f64>() / size;
+                anyhow::ensure!(
+                    (blend / l.p_out - 1.0).abs() <= 1e-9,
+                    "the parts of cell {} {} pos {} lot {} blend to the price {blend}, the lot left at {}",
+                    l.cell,
+                    l.coin,
+                    l.pos,
+                    l.lot,
+                    l.p_out
                 );
                 out.extend(own);
             }
@@ -639,21 +660,41 @@ pub fn sums(lots: &[Lot], walked: &[Walked]) -> BTreeMap<u32, Sum> {
     by
 }
 
+fn pct(a: u32, of: u32) -> f64 {
+    100.0 * f64::from(a) / f64::from(of.max(1))
+}
+
+/// The line of a cell with lots left in parts and no parts row: they are unknown lots, and the cell has no result only above the limit.
+pub fn mixed_line(cell: u32, s: &Sum) -> String {
+    let out = s.no_answer + s.no_book + s.frozen + s.mixed;
+    let share = pct(out, s.walked + out);
+    let verdict = if share > UNKNOWN_LIMIT_PCT {
+        ": NO real-book result for this cell"
+    } else {
+        ""
+    };
+    format!(
+        "cell {cell}: {} lots left in parts and have no {PARTS_FILE} row; unknown exits {out} of {} ({share:.2} %){verdict}",
+        s.mixed,
+        s.walked + out
+    )
+}
+
 /// Per risk cell: the resting targets, how many the book at the fill moment does not reach, and the share of exits with no known book.
 fn target_summary(lots: &[Lot], walked: &[Walked], targets: &[Option<Target>]) -> String {
     let risk = risk_cells(lots);
-    // targets, known book, rest side short, take side short; taker exits, of them with no known book
-    let mut by: BTreeMap<(usize, u32), [u32; 6]> = BTreeMap::new();
+    // targets, known book, rest side short, take side short; taker exits, of them with no known book; lots left in parts with no row
+    let mut by: BTreeMap<(usize, u32), [u32; 7]> = BTreeMap::new();
     for ((l, w), t) in lots.iter().zip(walked).zip(targets) {
         if !risk.contains(&(l.file, l.cell)) {
             continue;
         }
-        let [n, known, rest, take, taken, unknown] = by.entry((l.file, l.cell)).or_default();
+        let [n, known, rest, take, taken, unknown, mixed] = by.entry((l.file, l.cell)).or_default();
         if l.how == HOW_TARGET && w.status == Status::Maker {
             *n += 1;
             if let Some(t) = t {
                 *known += 1;
-                *rest += u32::from(t.rest_bps < 0.0);
+                *rest += u32::from(t.rest_bps < -AT_LEVEL_BPS);
                 *take += u32::from(t.take_bps < 0.0);
             }
         }
@@ -663,15 +704,16 @@ fn target_summary(lots: &[Lot], walked: &[Walked], targets: &[Option<Target>]) -
                 *taken += 1;
                 *unknown += 1;
             }
+            Status::Mixed => *mixed += 1,
             _ => {}
         }
     }
-    let share = |a: u32, b: u32| 100.0 * f64::from(a) / f64::from(b.max(1));
     by.iter()
-        .map(|((_, cell), [n, known, rest, take, taken, unknown])| {
+        .map(|((_, cell), [n, known, rest, take, taken, unknown, mixed])| {
+            let (all, out) = (taken + mixed, unknown + mixed);
             format!(
-                "cell {cell}: resting targets {n} (book known {known}): the book at the fill does not reach the price {rest}, the taking side short of it {take} | taker exits {taken}, no known book {unknown} ({:.2} %)\n",
-                share(*unknown, *taken)
+                "cell {cell}: resting targets {n} (book known {known}): the book at the fill does not reach the price {rest}, the taking side short of it {take} | exits through the book {all}, no known book {out} ({:.2} %): {unknown} no book, {mixed} left in parts\n",
+                pct(out, all)
             )
         })
         .collect()
@@ -848,10 +890,7 @@ pub fn run(args: &Args) -> Result<()> {
             s.maker_model
         );
         if s.mixed > 0 {
-            println!(
-                "cell {cell}: {} lots left in parts and have no {PARTS_FILE} row: NO real-book result for this cell",
-                s.mixed
-            );
+            println!("{}", mixed_line(cell, &s));
         }
     }
     if let Some(t) = &targets {
