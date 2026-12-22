@@ -1,0 +1,67 @@
+events 2077.0 without tape 0.0
+cost of a trade, bps: mean 13.5
+
+######## rebound 10 %, 50 ms: 2077 events
+  exit 6/52/21 weaker
+   book: 0.1 %, live after 10 s        2077 |   +2.4 bps |   +248 $ [-273..+818] | +39 -0 +209 | tr/te +114 +134 | L +226 S +22 | 6+ -358 | wr 54 hold 5.2s MPP 97 MPU -101
+        worst 1 %: -743 bps, worst -1499; stopped 0 %
+   0.2 % beyond the extreme at once    2077 |   -7.5 bps |   -775 $ [-1213..-371] | -301 -314 -161 | tr/te -373 -403 | L -193 S -582 | 6+ -220 | wr 43 hold 3.2s MPP 78 MPU -64
+        worst 1 %: -443 bps, worst -1191; stopped 41 %
+   0.3 % beyond the extreme at once    2077 |   -7.6 bps |   -789 $ [-1245..-349] | -285 -324 -180 | tr/te -365 -424 | L -205 S -585 | 6+ -238 | wr 45 hold 3.6s MPP 80 MPU -67
+        worst 1 %: -451 bps, worst -1191; stopped 37 %
+   0.5 % beyond the extreme at once    2077 |   -7.7 bps |   -804 $ [-1268..-340] | -317 -359 -129 | tr/te -432 -372 | L -228 S -576 | 6+ -262 | wr 47 hold 4.0s MPP 84 MPU -73
+        worst 1 %: -471 bps, worst -1191; stopped 31 %
+   0.8 % beyond the extreme at once    2077 |   -6.5 bps |   -679 $ [-1188..-214] | -284 -295 -100 | tr/te -375 -304 | L -192 S -487 | 6+ -269 | wr 49 hold 4.2s MPP 88 MPU -79
+        worst 1 %: -500 bps, worst -1191; stopped 24 %
+   1.2 % beyond the extreme at once    2077 |   -4.9 bps |   -511 $ [-1009..-15] | -277 -223 -11 | tr/te -307 -204 | L -139 S -372 | 6+ -272 | wr 51 hold 4.5s MPP 91 MPU -84
+        worst 1 %: -505 bps, worst -1191; stopped 17 %
+   0.25 of the blow beyond the extreme  2077 |   -5.7 bps |   -596 $ [-1047..-172] | -220 -253 -124 | tr/te -229 -367 | L -175 S -422 | 6+ -265 | wr 46 hold 3.8s MPP 85 MPU -73
+        worst 1 %: -527 bps, worst -1191; stopped 33 %
+   0.5 of the blow beyond the extreme  2077 |   -2.3 bps |   -237 $ [-678..+216] | -143 -134 +40 | tr/te -137 -100 | L -8 S -229 | 6+ -283 | wr 50 hold 4.2s MPP 91 MPU -82
+        worst 1 %: -568 bps, worst -1191; stopped 23 %
+   1.0 of the blow beyond the extreme  2077 |   -0.9 bps |    -93 $ [-539..+369] | -166 -47 +120 | tr/te -115 +22 | L +77 S -169 | 6+ -350 | wr 53 hold 4.8s MPP 95 MPU -91
+        worst 1 %: -666 bps, worst -1191; stopped 12 %
+   none (control)                      2077 |   +2.7 bps |   +279 $ [-269..+825] | +69 +0 +209 | tr/te +145 +134 | L +246 S +32 | 6+ -352 | wr 54 hold 5.2s MPP 97 MPU -101
+        worst 1 %: -720 bps, worst -1499; stopped 0 %
+  exit 12/104/42 weaker
+   book: 0.1 %, live after 10 s        2077 |   +9.9 bps |  +1025 $ [+325..+1687] | +637 +201 +187 | tr/te +774 +252 | L +536 S +489 | 6+ -248 | wr 57 hold 9.5s MPP 122 MPU -122
+        worst 1 %: -777 bps, worst -1565; stopped 5 %
+   0.2 % beyond the extreme at once    2077 |   -5.1 bps |   -527 $ [-996..-72] | -76 -236 -215 | tr/te -78 -450 | L -158 S -370 | 6+ -140 | wr 42 hold 5.2s MPP 91 MPU -71
+        worst 1 %: -461 bps, worst -1191; stopped 48 %
+   0.3 % beyond the extreme at once    2077 |   -5.0 bps |   -521 $ [-1021..+5] | -33 -252 -236 | tr/te -40 -481 | L -147 S -374 | 6+ -166 | wr 44 hold 5.9s MPP 95 MPU -75
+        worst 1 %: -472 bps, worst -1191; stopped 44 %
+   0.5 % beyond the extreme at once    2077 |   -4.6 bps |   -476 $ [-1026..+43] | -20 -274 -182 | tr/te -79 -398 | L -139 S -337 | 6+ -184 | wr 47 hold 6.7s MPP 100 MPU -82
+        worst 1 %: -481 bps, worst -1191; stopped 38 %
+   0.8 % beyond the extreme at once    2077 |   -2.9 bps |   -301 $ [-839..+220] | +5 -196 -109 | tr/te -39 -262 | L -62 S -239 | 6+ -184 | wr 50 hold 7.5s MPP 106 MPU -90
+        worst 1 %: -508 bps, worst -1191; stopped 30 %
+   1.2 % beyond the extreme at once    2077 |   -0.6 bps |    -65 $ [-508..+419] | +48 -105 -8 | tr/te +84 -150 | L +5 S -70 | 6+ -183 | wr 52 hold 8.0s MPP 111 MPU -98
+        worst 1 %: -523 bps, worst -1191; stopped 23 %
+   0.25 of the blow beyond the extreme  2077 |   -2.5 bps |   -256 $ [-697..+251] | +65 -191 -130 | tr/te +94 -351 | L -54 S -203 | 6+ -167 | wr 46 hold 6.2s MPP 101 MPU -81
+        worst 1 %: -529 bps, worst -1191; stopped 40 %
+   0.5 of the blow beyond the extreme  2077 |   +1.9 bps |   +193 $ [-296..+679] | +222 -92 +63 | tr/te +244 -50 | L +88 S +105 | 6+ -180 | wr 51 hold 7.5s MPP 111 MPU -94
+        worst 1 %: -585 bps, worst -1372; stopped 29 %
+   1.0 of the blow beyond the extreme  2077 |   +3.3 bps |   +344 $ [-141..+828] | +224 -9 +129 | tr/te +291 +53 | L +288 S +56 | 6+ -261 | wr 55 hold 8.5s MPP 118 MPU -109
+        worst 1 %: -768 bps, worst -1462; stopped 17 %
+   none (control)                      2077 |  +10.8 bps |  +1120 $ [+394..+1837] | +729 +218 +173 | tr/te +883 +237 | L +515 S +604 | 6+ -252 | wr 57 hold 9.5s MPP 122 MPU -128
+        worst 1 %: -766 bps, worst -1372; stopped 0 %
+  exit 24/208/84 weaker
+   book: 0.1 %, live after 10 s        2077 |  +11.7 bps |  +1216 $ [+293..+2234] | +1039 +229 -53 | tr/te +1228 -12 | L +730 S +486 | 6+ -230 | wr 58 hold 16.2s MPP 152 MPU -140
+        worst 1 %: -863 bps, worst -1565; stopped 20 %
+   0.2 % beyond the extreme at once    2077 |   -4.2 bps |   -441 $ [-998..+111] | +38 -232 -247 | tr/te +60 -500 | L -89 S -352 | 6+ -130 | wr 39 hold 7.6s MPP 106 MPU -80
+        worst 1 %: -479 bps, worst -1191; stopped 56 %
+   0.3 % beyond the extreme at once    2077 |   -4.3 bps |   -450 $ [-1060..+194] | +81 -234 -296 | tr/te +96 -546 | L -75 S -374 | 6+ -152 | wr 42 hold 9.3s MPP 112 MPU -85
+        worst 1 %: -487 bps, worst -1191; stopped 52 %
+   0.5 % beyond the extreme at once    2077 |   -3.2 bps |   -337 $ [-1025..+360] | +131 -221 -247 | tr/te +108 -445 | L +19 S -356 | 6+ -184 | wr 45 hold 11.2s MPP 120 MPU -94
+        worst 1 %: -510 bps, worst -1191; stopped 46 %
+   0.8 % beyond the extreme at once    2077 |   -0.8 bps |    -79 $ [-738..+584] | +294 -151 -221 | tr/te +276 -355 | L +130 S -209 | 6+ -173 | wr 49 hold 13.2s MPP 129 MPU -104
+        worst 1 %: -541 bps, worst -1191; stopped 38 %
+   1.2 % beyond the extreme at once    2077 |   +0.7 bps |    +76 $ [-568..+739] | +365 -109 -180 | tr/te +420 -344 | L +157 S -82 | 6+ -178 | wr 53 hold 14.7s MPP 137 MPU -116
+        worst 1 %: -555 bps, worst -1191; stopped 31 %
+   0.25 of the blow beyond the extreme  2077 |   -1.0 bps |   -106 $ [-751..+512] | +266 -173 -200 | tr/te +326 -432 | L +84 S -191 | 6+ -178 | wr 44 hold 10.8s MPP 121 MPU -94
+        worst 1 %: -580 bps, worst -1191; stopped 48 %
+   0.5 of the blow beyond the extreme  2077 |   +4.9 bps |   +505 $ [-93..+1142] | +551 -22 -25 | tr/te +590 -85 | L +288 S +217 | 6+ -175 | wr 50 hold 13.5s MPP 135 MPU -110
+        worst 1 %: -597 bps, worst -1309; stopped 37 %
+   1.0 of the blow beyond the extreme  2077 |   +4.8 bps |   +498 $ [-227..+1255] | +548 +27 -78 | tr/te +613 -115 | L +314 S +184 | 6+ -243 | wr 55 hold 15.7s MPP 146 MPU -132
+        worst 1 %: -785 bps, worst -1462; stopped 24 %
+   none (control)                      2077 |  +13.4 bps |  +1395 $ [+308..+2507] | +1165 +391 -160 | tr/te +1465 -69 | L +775 S +620 | 6+ -160 | wr 60 hold 18.7s MPP 154 MPU -168
+        worst 1 %: -1057 bps, worst -1629; stopped 0 %

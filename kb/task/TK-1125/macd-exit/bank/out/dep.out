@@ -1,0 +1,19 @@
+rows 19766
+X 3% delay  50 deeper 0.5% | at most 1 open: 1254 trades, skipped 79 | fixed: +1627 $ (+963 +524 +140) drawdown 245 $ | reinvested 500 -> 8735 $, drawdown 41% | sharpe of days 6.4 | MPP 8.4 MPU mean -1.8 % worst 1 % -9 %
+X 3% delay  50 deeper 0.5% | at most 3 open: 1333 trades, skipped 0 | fixed: +549 $ (+308 +170 +71) drawdown 90 $ | reinvested 500 -> 1431 $, drawdown 17% | sharpe of days 6.4 | MPP 8.4 MPU mean -1.8 % worst 1 % -9 %
+X 3% delay 100 deeper 0.5% | at most 1 open: 1200 trades, skipped 85 | fixed: +1110 $ (+671 +344 +96) drawdown 249 $ | reinvested 500 -> 3262 $, drawdown 41% | sharpe of days 5.3 | MPP 7.6 MPU mean -1.8 % worst 1 % -9 %
+X 3% delay 100 deeper 0.5% | at most 3 open: 1285 trades, skipped 0 | fixed: +378 $ (+208 +119 +52) drawdown 91 $ | reinvested 500 -> 1024 $, drawdown 17% | sharpe of days 5.3 | MPP 7.6 MPU mean -1.8 % worst 1 % -9 %
+X 3% delay 100 deeper 1.0% | at most 1 open: 624 trades, skipped 40 | fixed: +1031 $ (+728 +192 +112) drawdown 145 $ | reinvested 500 -> 3020 $, drawdown 27% | sharpe of days 5.2 | MPP 9.6 MPU mean -2.2 % worst 1 % -12 %
+X 3% delay 100 deeper 1.0% | at most 3 open: 664 trades, skipped 0 | fixed: +358 $ (+233 +70 +55) drawdown 51 $ | reinvested 500 -> 993 $, drawdown 10% | sharpe of days 5.2 | MPP 9.6 MPU mean -2.2 % worst 1 % -12 %
+X 4% delay  50 deeper 0.5% | at most 1 open: 745 trades, skipped 40 | fixed: +1486 $ (+777 +603 +106) drawdown 197 $ | reinvested 500 -> 7064 $, drawdown 35% | sharpe of days 7.1 | MPP 9.7 MPU mean -2.1 % worst 1 % -13 %
+X 4% delay  50 deeper 0.5% | at most 3 open: 785 trades, skipped 0 | fixed: +506 $ (+256 +201 +49) drawdown 54 $ | reinvested 500 -> 1328 $, drawdown 10% | sharpe of days 7.1 | MPP 9.7 MPU mean -2.1 % worst 1 % -13 %
+X 4% delay 100 deeper 0.0% | at most 1 open: 709 trades, skipped 21 | fixed: +1096 $ (+545 +353 +197) drawdown 155 $ | reinvested 500 -> 3578 $, drawdown 29% | sharpe of days 6.6 | MPP 8.2 MPU mean -1.8 % worst 1 % -10 %
+X 4% delay 100 deeper 0.0% | at most 3 open: 730 trades, skipped 0 | fixed: +367 $ (+185 +115 +67) drawdown 52 $ | reinvested 500 -> 1015 $, drawdown 10% | sharpe of days 6.6 | MPP 8.2 MPU mean -1.8 % worst 1 % -10 %
+X 4% delay 100 deeper 0.5% | at most 1 open: 730 trades, skipped 32 | fixed: +1167 $ (+627 +477 +63) drawdown 167 $ | reinvested 500 -> 3813 $, drawdown 31% | sharpe of days 6.6 | MPP 9.0 MPU mean -2.1 % worst 1 % -14 %
+X 4% delay 100 deeper 0.5% | at most 3 open: 762 trades, skipped 0 | fixed: +391 $ (+187 +165 +39) drawdown 55 $ | reinvested 500 -> 1057 $, drawdown 11% | sharpe of days 6.6 | MPP 9.0 MPU mean -2.1 % worst 1 % -14 %
+X 4% delay 100 deeper 1.0% | at most 1 open: 421 trades, skipped 12 | fixed: +694 $ (+461 +169 +64) drawdown 133 $ | reinvested 500 -> 1578 $, drawdown 25% | sharpe of days 5.5 | MPP 11.2 MPU mean -2.4 % worst 1 % -15 %
+X 4% delay 100 deeper 1.0% | at most 3 open: 433 trades, skipped 0 | fixed: +237 $ (+151 +56 +31) drawdown 44 $ | reinvested 500 -> 783 $, drawdown 9% | sharpe of days 5.5 | MPP 11.2 MPU mean -2.4 % worst 1 % -15 %
+X 4% delay 250 deeper 0.5% | at most 1 open: 761 trades, skipped 32 | fixed: +1271 $ (+747 +516 +8) drawdown 208 $ | reinvested 500 -> 4668 $, drawdown 37% | sharpe of days 7.0 | MPP 9.0 MPU mean -2.1 % worst 1 % -13 %
+X 4% delay 250 deeper 0.5% | at most 3 open: 793 trades, skipped 0 | fixed: +431 $ (+239 +183 +9) drawdown 69 $ | reinvested 500 -> 1143 $, drawdown 13% | sharpe of days 7.0 | MPP 9.0 MPU mean -2.1 % worst 1 % -13 %
+X 5% delay 100 deeper 0.5% | at most 1 open: 465 trades, skipped 14 | fixed: +733 $ (+488 +225 +20) drawdown 105 $ | reinvested 500 -> 1738 $, drawdown 20% | sharpe of days 5.4 | MPP 10.1 MPU mean -2.4 % worst 1 % -13 %
+X 5% delay 100 deeper 0.5% | at most 3 open: 479 trades, skipped 0 | fixed: +244 $ (+167 +75 +2) drawdown 35 $ | reinvested 500 -> 795 $, drawdown 7% | sharpe of days 5.4 | MPP 10.1 MPU mean -2.4 % worst 1 % -13 %

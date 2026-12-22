@@ -1,0 +1,108 @@
+events on 429 coins; rows 76106
+all coins: X 3% delay 50 deeper 0.0%                 |  5699 +0.35 $ wr 57% |  +1971 [-146..+4058] | +2405 +34 -467 | L +1337 S +634 | without top 10 trades +1479, without best coin +1636 (AGTUSDT) | coins 379 | MPU 1 % -9 % worst -178
+all coins: X 3% delay 50 deeper 0.5%                 |  5300 +0.49 $ wr 57% |  +2616 [+338..+4828] | +2587 +652 -623 | L +2269 S +347 | without top 10 trades +1940, without best coin +2227 (AGTUSDT) | coins 375 | MPU 1 % -11 % worst -193
+all coins: X 3% delay 50 deeper 1.0%                 |  2800 +1.02 $ wr 58% |  +2869 [+1106..+4693] | +2123 +506 +240 | L +2060 S +809 | without top 10 trades +2177, without best coin +2520 (IRYSUSDT) | coins 329 | MPU 1 % -13 % worst -186
+all coins: X 3% delay 100 deeper 0.0%                |  5604 +0.47 $ wr 56% |  +2638 [+649..+4618] | +2564 +67 +7 | L +1904 S +734 | without top 10 trades +2040, without best coin +2226 (AGTUSDT) | coins 381 | MPU 1 % -9 % worst -134
+all coins: X 3% delay 100 deeper 0.5%                |  5079 +0.40 $ wr 57% |  +2053 [-264..+4446] | +2228 +406 -580 | L +1924 S +130 | without top 10 trades +1390, without best coin +1709 (AGTUSDT) | coins 371 | MPU 1 % -11 % worst -193
+all coins: X 3% delay 100 deeper 1.0%                |  2601 +0.97 $ wr 58% |  +2515 [+879..+4324] | +1929 +339 +248 | L +1704 S +811 | without top 10 trades +1869, without best coin +2199 (AGTUSDT) | coins 323 | MPU 1 % -12 % worst -186
+all coins: X 3% delay 250 deeper 0.0%                |  5634 +0.26 $ wr 56% |  +1475 [-219..+3234] | +1580 +73 -178 | L +1934 S -460 | without top 10 trades +947, without best coin +1079 (AGTUSDT) | coins 370 | MPU 1 % -9 % worst -138
+all coins: X 3% delay 250 deeper 0.5%                |  4942 +0.57 $ wr 58% |  +2801 [+678..+4856] | +2477 +1101 -778 | L +2406 S +394 | without top 10 trades +2238, without best coin +2277 (AGTUSDT) | coins 357 | MPU 1 % -11 % worst -193
+all coins: X 3% delay 250 deeper 1.0%                |  2366 +1.08 $ wr 60% |  +2565 [+977..+4302] | +2238 +638 -312 | L +1711 S +854 | without top 10 trades +1953, without best coin +2202 (IRYSUSDT) | coins 309 | MPU 1 % -13 % worst -186
+all coins: X 4% delay 50 deeper 0.0%                 |  2836 +0.89 $ wr 59% |  +2535 [+786..+4356] | +2293 +320 -78 | L +1540 S +995 | without top 10 trades +2005, without best coin +2108 (AINUSDT) | coins 300 | MPU 1 % -11 % worst -177
+all coins: X 4% delay 50 deeper 0.5%                 |  3022 +1.10 $ wr 59% |  +3318 [+1415..+5171] | +2594 +1115 -391 | L +1855 S +1464 | without top 10 trades +2642, without best coin +2972 (AGTUSDT) | coins 308 | MPU 1 % -12 % worst -191
+all coins: X 4% delay 50 deeper 1.0%                 |  1787 +1.37 $ wr 58% |  +2442 [+1390..+3693] | +1726 +434 +282 | L +1556 S +886 | without top 10 trades +1769, without best coin +2227 (IRYSUSDT) | coins 272 | MPU 1 % -15 % worst -190
+all coins: X 4% delay 100 deeper 0.0%                |  2778 +1.06 $ wr 59% |  +2942 [+1498..+4436] | +2347 +586 +10 | L +1811 S +1132 | without top 10 trades +2371, without best coin +2507 (AINUSDT) | coins 298 | MPU 1 % -11 % worst -185
+all coins: X 4% delay 100 deeper 0.5%                |  2936 +0.97 $ wr 58% |  +2836 [+1146..+4576] | +2322 +815 -301 | L +1850 S +985 | without top 10 trades +2141, without best coin +2495 (AINUSDT) | coins 312 | MPU 1 % -13 % worst -192
+all coins: X 4% delay 100 deeper 1.0%                |  1700 +1.32 $ wr 58% |  +2248 [+1043..+3591] | +1670 +259 +319 | L +1536 S +712 | without top 10 trades +1556, without best coin +1997 (AGTUSDT) | coins 272 | MPU 1 % -15 % worst -190
+all coins: X 4% delay 250 deeper 0.0%                |  2873 +0.87 $ wr 59% |  +2496 [+1086..+3916] | +1922 +666 -92 | L +1750 S +746 | without top 10 trades +2011, without best coin +2270 (AINUSDT) | coins 304 | MPU 1 % -10 % worst -103
+all coins: X 4% delay 250 deeper 0.5%                |  2892 +0.82 $ wr 59% |  +2372 [+173..+4388] | +2330 +1118 -1076 | L +1666 S +707 | without top 10 trades +1777, without best coin +1935 (AGTUSDT) | coins 299 | MPU 1 % -13 % worst -191
+all coins: X 4% delay 250 deeper 1.0%                |  1524 +1.49 $ wr 60% |  +2272 [+868..+3750] | +2008 +755 -491 | L +1425 S +847 | without top 10 trades +1655, without best coin +1908 (IRYSUSDT) | coins 255 | MPU 1 % -14 % worst -189
+all coins: X 5% delay 50 deeper 0.0%                 |  1585 +1.06 $ wr 59% |  +1685 [+541..+3039] | +1378 +185 +121 | L +1023 S +662 | without top 10 trades +1186, without best coin +1465 (BTWUSDT) | coins 240 | MPU 1 % -13 % worst -177
+all coins: X 5% delay 50 deeper 0.5%                 |  1875 +1.46 $ wr 59% |  +2734 [+1434..+4149] | +1600 +625 +509 | L +1320 S +1415 | without top 10 trades +2099, without best coin +2428 (BTWUSDT) | coins 260 | MPU 1 % -13 % worst -191
+all coins: X 5% delay 50 deeper 1.0%                 |  1186 +1.84 $ wr 59% |  +2179 [+1037..+3662] | +1121 +276 +782 | L +1035 S +1144 | without top 10 trades +1538, without best coin +1936 (IRYSUSDT) | coins 231 | MPU 1 % -15 % worst -190
+all coins: X 5% delay 100 deeper 0.0%                |  1621 +0.97 $ wr 59% |  +1573 [+411..+2810] | +1081 +403 +89 | L +887 S +686 | without top 10 trades +1029, without best coin +1356 (IRYSUSDT) | coins 248 | MPU 1 % -13 % worst -185
+all coins: X 5% delay 100 deeper 0.5%                |  1844 +1.09 $ wr 59% |  +2003 [+583..+3665] | +1340 +352 +310 | L +877 S +1126 | without top 10 trades +1351, without best coin +1755 (BTWUSDT) | coins 262 | MPU 1 % -13 % worst -192
+all coins: X 5% delay 100 deeper 1.0%                |  1156 +1.69 $ wr 60% |  +1953 [+566..+4039] | +1052 +169 +733 | L +834 S +1119 | without top 10 trades +1276, without best coin +1784 (BTWUSDT) | coins 226 | MPU 1 % -14 % worst -190
+all coins: X 5% delay 250 deeper 0.0%                |  1591 +1.53 $ wr 60% |  +2433 [+1372..+3570] | +1459 +603 +371 | L +1325 S +1108 | without top 10 trades +1963, without best coin +2117 (AINUSDT) | coins 246 | MPU 1 % -11 % worst -91
+all coins: X 5% delay 250 deeper 0.5%                |  1829 +0.80 $ wr 59% |  +1463 [+382..+2548] | +1234 +571 -342 | L +835 S +629 | without top 10 trades +913, without best coin +1166 (AGTUSDT) | coins 254 | MPU 1 % -14 % worst -191
+all coins: X 5% delay 250 deeper 1.0%                |  1046 +1.47 $ wr 61% |  +1533 [+652..+2490] | +1026 +401 +106 | L +585 S +947 | without top 10 trades +957, without best coin +1309 (AGTUSDT) | coins 211 | MPU 1 % -15 % worst -189
+
+X 4 % 0.5 % delay 50: on the stored book's coin-days |  1028 +1.96 $ wr 61% |  +2018 [+1393..+2703] | +1074 +723 +222 | L +1190 S +828 | without top 10 trades +1506, without best coin +1636 (AGTUSDT) | coins 72 | MPU 1 % -12 % worst -85
+   on the other coin-days                            |  1994 +0.65 $ wr 58% |  +1300 [-453..+2969] | +1520 +392 -612 | L +664 S +636 | without top 10 trades +707, without best coin +1135 (BTWUSDT) | coins 305 | MPU 1 % -13 % worst -191
+   volume of the day before 0-5 M$                   |   942 +1.09 $ wr 60% |  +1031 [-308..+2359] | +832 +365 -165 | L +554 S +478 | without top 10 trades +535, without best coin +929 (AGTUSDT) | coins 230 | MPU 1 % -13 % worst -133
+   volume of the day before 5-20 M$                  |   522 +0.11 $ wr 56% |    +59 [-683..+977] | +4 -19 +74 | L +154 S -95 | without top 10 trades -305, without best coin +5 (JCTUSDT) | coins 131 | MPU 1 % -12 % worst -69
+   volume of the day before 20-70 M$                 |   441 +0.92 $ wr 63% |   +405 [-97..+896] | +163 +393 -151 | L +488 S -83 | without top 10 trades +129, without best coin +298 (AKEUSDT) | coins 105 | MPU 1 % -11 % worst -66
+   volume of the day before 70-300 M$                |   726 +1.27 $ wr 55% |   +924 [+75..+1756] | +992 +5 -73 | L +256 S +669 | without top 10 trades +338, without best coin +752 (BTWUSDT) | coins 66 | MPU 1 % -15 % worst -191
+   volume of the day before 300-99999 M$             |   389 +2.25 $ wr 62% |   +875 [+188..+1527] | +579 +371 -75 | L +380 S +495 | without top 10 trades +603, without best coin +695 (AGTUSDT) | coins 39 | MPU 1 % -9 % worst -55
+   no day before (new listing)                       |     2
+   exit 12m                                          |  3022 +0.86 $ wr 57% |  +2610 [+621..+4541] | +2196 +814 -400 | L +1766 S +844 | without top 10 trades +2003, without best coin +2312 (AGTUSDT) | coins 308 | MPU 1 % -12 % worst -191
+   exit 6m                                           |  3022 +0.86 $ wr 58% |  +2589 [+457..+4853] | +2028 +707 -146 | L +1394 S +1195 | without top 10 trades +1963, without best coin +2247 (IRYSUSDT) | coins 308 | MPU 1 % -11 % worst -191
+   exit 8                                            |  3022 +0.99 $ wr 60% |  +2997 [+717..+5443] | +2273 +960 -235 | L +1652 S +1345 | without top 10 trades +2345, without best coin +2588 (IRYSUSDT) | coins 308 | MPU 1 % -12 % worst -191
+   exit 20                                           |  3022 +0.87 $ wr 54% |  +2619 [+727..+4675] | +2314 +962 -657 | L +1317 S +1302 | without top 10 trades +1938, without best coin +2292 (AGTUSDT) | coins 308 | MPU 1 % -12 % worst -191
+   exit t10                                          |  3022 +0.96 $ wr 59% |  +2909 [+834..+4979] | +2183 +1015 -289 | L +1501 S +1408 | without top 10 trades +2062, without best coin +2634 (JCTUSDT) | coins 308 | MPU 1 % -13 % worst -191
+   exit t20                                          |  3022 +1.00 $ wr 51% |  +3036 [+792..+5303] | +1968 +1030 +38 | L +1195 S +1841 | without top 10 trades +1841, without best coin +2667 (JCTUSDT) | coins 308 | MPU 1 % -13 % worst -191
+   days: sharpe 7.4, days in plus 67%, drawdown 683 $, open at once max 25
+
+X 4 % 0.5 % delay 100: on the stored book's coin-days |  1005 +1.48 $ wr 61% |  +1487 [+858..+2195] | +802 +427 +257 | L +1048 S +438 | without top 10 trades +989, without best coin +1198 (AGTUSDT) | coins 75 | MPU 1 % -13 % worst -128
+   on the other coin-days                            |  1931 +0.70 $ wr 57% |  +1349 [-64..+2802] | +1520 +387 -558 | L +802 S +547 | without top 10 trades +727, without best coin +1120 (JCTUSDT) | coins 306 | MPU 1 % -13 % worst -192
+   volume of the day before 0-5 M$                   |   941 +1.13 $ wr 59% |  +1059 [-12..+2204] | +811 +263 -14 | L +578 S +481 | without top 10 trades +548, without best coin +956 (LUMIAUSDT) | coins 231 | MPU 1 % -14 % worst -134
+   volume of the day before 5-20 M$                  |   487 +0.19 $ wr 56% |    +92 [-716..+1164] | +9 +14 +70 | L +146 S -53 | without top 10 trades -259, without best coin +34 (JCTUSDT) | coins 132 | MPU 1 % -12 % worst -59
+   volume of the day before 20-70 M$                 |   424 +0.92 $ wr 61% |   +390 [-61..+831] | +127 +337 -74 | L +511 S -121 | without top 10 trades +122, without best coin +245 (AGTUSDT) | coins 99 | MPU 1 % -12 % worst -128
+   volume of the day before 70-300 M$                |   710 +1.07 $ wr 56% |   +760 [-143..+1571] | +906 +74 -220 | L +295 S +465 | without top 10 trades +165, without best coin +551 (AINUSDT) | coins 66 | MPU 1 % -15 % worst -192
+   volume of the day before 300-99999 M$             |   370 +1.36 $ wr 61% |   +505 [-47..+1025] | +440 +128 -63 | L +291 S +214 | without top 10 trades +219, without best coin +384 (QUSDT) | coins 36 | MPU 1 % -9 % worst -51
+   no day before (new listing)                       |     4
+   exit 12m                                          |  2936 +0.92 $ wr 57% |  +2687 [+971..+4423] | +2197 +764 -275 | L +2101 S +585 | without top 10 trades +2066, without best coin +2332 (AINUSDT) | coins 312 | MPU 1 % -13 % worst -192
+   exit 6m                                           |  2936 +0.88 $ wr 59% |  +2598 [+846..+4466] | +2076 +606 -84 | L +1623 S +975 | without top 10 trades +1978, without best coin +2262 (IRYSUSDT) | coins 312 | MPU 1 % -12 % worst -192
+   exit 8                                            |  2936 +0.90 $ wr 60% |  +2649 [+693..+4795] | +2190 +626 -167 | L +1559 S +1090 | without top 10 trades +1989, without best coin +2196 (IRYSUSDT) | coins 312 | MPU 1 % -13 % worst -192
+   exit 20                                           |  2936 +0.85 $ wr 54% |  +2487 [+691..+4393] | +2175 +742 -430 | L +1633 S +854 | without top 10 trades +1813, without best coin +2173 (JCTUSDT) | coins 312 | MPU 1 % -13 % worst -192
+   exit t10                                          |  2936 +0.94 $ wr 59% |  +2747 [+1026..+4655] | +1915 +826 +6 | L +1855 S +892 | without top 10 trades +1983, without best coin +2457 (JCTUSDT) | coins 312 | MPU 1 % -14 % worst -192
+   exit t20                                          |  2936 +0.87 $ wr 51% |  +2545 [+650..+4595] | +1552 +888 +106 | L +1404 S +1141 | without top 10 trades +1528, without best coin +2155 (JCTUSDT) | coins 312 | MPU 1 % -14 % worst -192
+   days: sharpe 6.9, days in plus 69%, drawdown 670 $, open at once max 26
+
+X 4 % 0.5 % delay 250: on the stored book's coin-days |  1044 +1.62 $ wr 61% |  +1691 [+1040..+2382] | +905 +716 +69 | L +1296 S +394 | without top 10 trades +1218, without best coin +1319 (AGTUSDT) | coins 73 | MPU 1 % -13 % worst -80
+   on the other coin-days                            |  1848 +0.37 $ wr 58% |   +682 [-1212..+2409] | +1425 +402 -1145 | L +369 S +312 | without top 10 trades +171, without best coin +558 (JCTUSDT) | coins 294 | MPU 1 % -14 % worst -191
+   volume of the day before 0-5 M$                   |   901 +0.52 $ wr 58% |   +464 [-742..+1551] | +832 +291 -658 | L +269 S +195 | without top 10 trades +51, without best coin +304 (AGTUSDT) | coins 217 | MPU 1 % -15 % worst -135
+   volume of the day before 5-20 M$                  |   471 +0.09 $ wr 56% |    +41 [-603..+747] | +34 +23 -17 | L +88 S -48 | without top 10 trades -286, without best coin -5 (NMRUSDT) | coins 127 | MPU 1 % -11 % worst -58
+   volume of the day before 20-70 M$                 |   391 +1.31 $ wr 63% |   +510 [+57..+965] | +171 +444 -104 | L +515 S -5 | without top 10 trades +218, without best coin +393 (AGTUSDT) | coins 92 | MPU 1 % -11 % worst -68
+   volume of the day before 70-300 M$                |   743 +0.89 $ wr 57% |   +664 [-400..+1680] | +830 +30 -195 | L +290 S +374 | without top 10 trades +131, without best coin +506 (AINUSDT) | coins 70 | MPU 1 % -14 % worst -191
+   volume of the day before 300-99999 M$             |   382 +1.69 $ wr 63% |   +647 [+100..+1185] | +418 +330 -101 | L +457 S +190 | without top 10 trades +383, without best coin +511 (AGTUSDT) | coins 38 | MPU 1 % -11 % worst -63
+   no day before (new listing)                       |     4
+   exit 12m                                          |  2892 +0.89 $ wr 59% |  +2588 [+406..+4574] | +2512 +1066 -991 | L +1966 S +622 | without top 10 trades +1938, without best coin +2073 (AGTUSDT) | coins 299 | MPU 1 % -13 % worst -191
+   exit 6m                                           |  2892 +0.83 $ wr 61% |  +2399 [+583..+4197] | +2015 +1173 -789 | L +1347 S +1052 | without top 10 trades +1841, without best coin +1996 (IRYSUSDT) | coins 299 | MPU 1 % -13 % worst -191
+   exit 8                                            |  2892 +0.82 $ wr 61% |  +2365 [+454..+4472] | +2149 +934 -717 | L +1454 S +911 | without top 10 trades +1808, without best coin +1831 (IRYSUSDT) | coins 299 | MPU 1 % -13 % worst -191
+   exit 20                                           |  2892 +0.60 $ wr 55% |  +1735 [-873..+3916] | +2057 +999 -1321 | L +1362 S +373 | without top 10 trades +1161, without best coin +1224 (AGTUSDT) | coins 299 | MPU 1 % -13 % worst -191
+   exit t10                                          |  2892 +0.85 $ wr 60% |  +2445 [+966..+3811] | +1792 +1139 -486 | L +1846 S +599 | without top 10 trades +1624, without best coin +2007 (AGTUSDT) | coins 299 | MPU 1 % -14 % worst -191
+   exit t20                                          |  2892 +0.77 $ wr 52% |  +2215 [+662..+3735] | +1768 +1023 -576 | L +1479 S +735 | without top 10 trades +1017, without best coin +1804 (AGTUSDT) | coins 299 | MPU 1 % -14 % worst -191
+   days: sharpe 5.5, days in plus 71%, drawdown 1158 $, open at once max 28
+
+one 500 $ position at a time over all coins
+  delay  50 X 3% deeper 0.5% all coins     : 4501 trades +1453 $ (+1803 +489 -839) drawdown 1386 $ | reinvested 500 → 2108 $, drawdown 96%
+  delay  50 X 3% deeper 0.5% volume 20 M$+ : 2607 trades +1741 $ (+1903 +412 -574) drawdown 936 $ | reinvested 500 → 7309 $, drawdown 87%
+  delay  50 X 4% deeper 0.0% all coins     : 2542 trades +1514 $ (+1867 +310 -663) drawdown 789 $ | reinvested 500 → 4463 $, drawdown 85%
+  delay  50 X 4% deeper 0.0% volume 20 M$+ : 1457 trades +1408 $ (+1312 +152 -56) drawdown 349 $ | reinvested 500 → 5055 $, drawdown 57%
+  delay  50 X 4% deeper 0.5% all coins     : 2583 trades +2211 $ (+1911 +1023 -724) drawdown 912 $ | reinvested 500 → 12890 $, drawdown 88%
+  delay  50 X 4% deeper 0.5% volume 20 M$+ : 1485 trades +2180 $ (+1675 +768 -263) drawdown 679 $ | reinvested 500 → 20681 $, drawdown 78%
+  delay  50 X 4% deeper 1.0% all coins     : 1519 trades +1556 $ (+1189 +394 -27) drawdown 488 $ | reinvested 500 → 4507 $, drawdown 69%
+  delay  50 X 4% deeper 1.0% volume 20 M$+ : 849 trades +1615 $ (+1195 +388 +33) drawdown 486 $ | reinvested 500 → 7726 $, drawdown 67%
+  delay  50 X 5% deeper 0.5% all coins     : 1615 trades +1668 $ (+1112 +525 +31) drawdown 393 $ | reinvested 500 → 5577 $, drawdown 65%
+  delay  50 X 5% deeper 0.5% volume 20 M$+ : 899 trades +1568 $ (+1102 +405 +61) drawdown 414 $ | reinvested 500 → 6975 $, drawdown 62%
+  delay 100 X 3% deeper 0.5% all coins     : 4288 trades +980 $ (+1591 +246 -857) drawdown 1415 $ | reinvested 500 → 863 $, drawdown 96%
+  delay 100 X 3% deeper 0.5% volume 20 M$+ : 2487 trades +1418 $ (+1645 +276 -503) drawdown 877 $ | reinvested 500 → 3933 $, drawdown 86%
+  delay 100 X 4% deeper 0.0% all coins     : 2482 trades +2038 $ (+1740 +560 -262) drawdown 641 $ | reinvested 500 → 12690 $, drawdown 77%
+  delay 100 X 4% deeper 0.0% volume 20 M$+ : 1419 trades +1349 $ (+1220 +299 -170) drawdown 590 $ | reinvested 500 → 4504 $, drawdown 73%
+  delay 100 X 4% deeper 0.5% all coins     : 2505 trades +1881 $ (+1819 +645 -583) drawdown 1022 $ | reinvested 500 → 6832 $, drawdown 91%
+  delay 100 X 4% deeper 0.5% volume 20 M$+ : 1437 trades +1706 $ (+1437 +515 -246) drawdown 562 $ | reinvested 500 → 8086 $, drawdown 72%
+  delay 100 X 4% deeper 1.0% all coins     : 1427 trades +1168 $ (+1197 +212 -241) drawdown 528 $ | reinvested 500 → 2184 $, drawdown 73%
+  delay 100 X 4% deeper 1.0% volume 20 M$+ : 801 trades +1080 $ (+944 +220 -84) drawdown 424 $ | reinvested 500 → 2773 $, drawdown 63%
+  delay 100 X 5% deeper 0.5% all coins     : 1574 trades +1014 $ (+1105 +222 -313) drawdown 663 $ | reinvested 500 → 1574 $, drawdown 80%
+  delay 100 X 5% deeper 0.5% volume 20 M$+ : 851 trades +977 $ (+807 +209 -39) drawdown 485 $ | reinvested 500 → 2184 $, drawdown 67%
+  delay 250 X 3% deeper 0.5% all coins     : 4192 trades +1952 $ (+1920 +1062 -1029) drawdown 1341 $ | reinvested 500 → 6444 $, drawdown 96%
+  delay 250 X 3% deeper 0.5% volume 20 M$+ : 2526 trades +2409 $ (+1743 +850 -184) drawdown 606 $ | reinvested 500 → 29182 $, drawdown 75%
+  delay 250 X 4% deeper 0.0% all coins     : 2529 trades +1807 $ (+1571 +531 -295) drawdown 684 $ | reinvested 500 → 9142 $, drawdown 78%
+  delay 250 X 4% deeper 0.0% volume 20 M$+ : 1504 trades +1146 $ (+1004 +323 -181) drawdown 514 $ | reinvested 500 → 3235 $, drawdown 67%
+  delay 250 X 4% deeper 0.5% all coins     : 2482 trades +1928 $ (+2004 +1009 -1085) drawdown 1242 $ | reinvested 500 → 8251 $, drawdown 94%
+  delay 250 X 4% deeper 0.5% volume 20 M$+ : 1450 trades +1778 $ (+1389 +752 -363) drawdown 660 $ | reinvested 500 → 9649 $, drawdown 78%
+  delay 250 X 4% deeper 1.0% all coins     : 1263 trades +1809 $ (+1729 +724 -644) drawdown 781 $ | reinvested 500 → 8542 $, drawdown 84%
+  delay 250 X 4% deeper 1.0% volume 20 M$+ : 733 trades +1536 $ (+1224 +562 -251) drawdown 418 $ | reinvested 500 → 7096 $, drawdown 62%
+  delay 250 X 5% deeper 0.5% all coins     : 1569 trades +1251 $ (+1171 +499 -418) drawdown 696 $ | reinvested 500 → 2580 $, drawdown 81%
+  delay 250 X 5% deeper 0.5% volume 20 M$+ : 894 trades +1119 $ (+705 +425 -10) drawdown 345 $ | reinvested 500 → 2820 $, drawdown 56%

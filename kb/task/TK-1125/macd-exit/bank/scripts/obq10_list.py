@@ -1,0 +1,5 @@
+# TK-1125: exit moments of the flow-for-all count (batch 28, stop 5 %), books 4030 and 4034, for the vendor's book
+import pandas as pd
+b=pd.read_pickle("flowall.pkl"); k=pd.concat([pd.read_pickle(f)[["coin","T"]] for f in ("obq-out.pkl","obq5-out.pkl","obqs-out.pkl","obq9-out.pkl")]).drop_duplicates()
+q=b[(b.Y<1)&b.cell.isin([4030,4034])&b.ex.isin(["price 6/52/21","price 12/104/42","flow 16/64/21","flow 16/64/14","hold 10 s"])]; q=q[["coin","te"]]; r=pd.read_pickle("react9rb.pkl"); r=r[r.usd.notna()&(((r.kind=="static")&r.N.isin([99,5]))|((r.kind=="bounce")&r.Z.isin([.005,.01])&(r.N==5)))&(((r.cell==4034)&(r.ex=="p6"))|((r.cell==4350)&(r.ex=="p12")))]; q=pd.concat([q,r[["coin","te"]]])   # + the repaired bounce lots (critic round 3)
+q=pd.DataFrame({"coin":q.coin,"T":q.te.astype("int64")+100}).drop_duplicates(); n=q.merge(k,how="left",on=["coin","T"],indicator=True); n=n[n._merge=="left_only"][["coin","T"]].reset_index(drop=True); n.to_pickle("obq10-list.pkl"); print("moments",len(q),"new",len(n),"coin-hours",len(set(zip(n.coin,n["T"]//3600000))),flush=True)
