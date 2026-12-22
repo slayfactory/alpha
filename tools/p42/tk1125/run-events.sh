@@ -16,11 +16,11 @@ for p in $GRIDS; do
   $BIN retune run --stage dump-site --cells $CELLS --ctx-root $CTX --blocks $BLOCKS --only $ONLY --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --timeout-s 600 --out $O > $O/stdout.json 2> $O/stderr.log
   echo "p$p rc=$? wall=$(( $(date +%s)-s ))s $(du -sh $O | cut -f1)"
 done
-# the base rows against the stored fills of the same days (the lot's running numbers `pos` / `lot` aside)
+# the base rows against the stored fills of the same days (`ep` aside: a running number over the blocks of a run, the stored runs start in October)
 if [ $MODE = dry ]; then
   for x in "12 /data/tk1125/blow-map/run/p0/fills.tsv" "4350 /data/tk1125/ladder/p0/fills.tsv"; do
     set -- $x
-    rows() { awk -F'\t' -v c=$1 '$1==c && $3=="2026-12"' $2 | cut -f1-5,8- | LC_ALL=C sort; }
+    rows() { awk -F'\t' -v c=$1 '$1==c && $3=="2026-12"' $2 | cut -f1-3,5- | LC_ALL=C sort; }
     echo "cell $1: stored $(rows $1 $2 | wc -l), new $(rows $1 dry/p0/fills.tsv | wc -l), differ $(LC_ALL=C comm -3 <(rows $1 $2) <(rows $1 dry/p0/fills.tsv) | wc -l)"
   done
 fi
