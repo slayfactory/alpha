@@ -11,12 +11,13 @@ BIN=${BIN:-/data/tk1125/equiv-probe/bin/alpha-wickentry-twoset}
 CTX=/data/tk1125/retune-v3/ctx/one
 BLOCKS=2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:2026-12-18
 PHASES=${PHASES:-0 250 500 750}
+# H-466 (state-exit-prereg.md): GEN=state_exit_cells.py W=/data/tk1125/state-exit BIN=<binary with the state keys> bash two_set.sh cells | run
 r() { ssh "${KEY[@]}" "$HOST" "$@"; }
 case ${1:-} in
   cells)
     T=$(mktemp -d)
     r "head -2 /data/tk1125/retune-site-macd-p/cells-macd.tsv" > "$T/template.tsv"
-    python two_set_cells.py "$(cygpath -m "$T/template.tsv" 2>/dev/null || echo "$T/template.tsv")" "$(cygpath -m "$T" 2>/dev/null || echo "$T")"
+    python "${GEN:-two_set_cells.py}" "$(cygpath -m "$T/template.tsv" 2>/dev/null || echo "$T/template.tsv")" "$(cygpath -m "$T" 2>/dev/null || echo "$T")"
     r "mkdir -p $W"; tar -c -C "$T" --exclude=template.tsv . | r "tar -x -C $W"; r "wc -l $W/cells-p*.tsv" ;;
   run)
     r "ONLY=\$(for b in 2026-10 2026-11 2026-12; do tail -n +2 $CTX/\$b/windows.tsv | cut -f2; done | sort -u | grep -vx LYNUSDT | paste -sd,)
