@@ -218,6 +218,19 @@ fn account<'a, 'b>(
         .collect()
 }
 
+/// The orders every (cell, group, set) took, by `account_key`.
+type Accounts = HashMap<(u32, usize, usize), (outside::Taken, outside::Standing)>;
+
+fn account_key(cell: u32, group: &str, set: &str) -> (u32, usize, usize) {
+    let at = |list: &[&str], x: &str| list.iter().position(|&y| y == x).unwrap_or(list.len());
+    (cell, at(&GROUPS, group), at(&SETS, set))
+}
+
+/// Ties what the closure returns to the map it borrows, not to the names it is asked by.
+fn lent<'a, F: Fn(u32, &str, &str) -> &'a outside::Taken>(f: F) -> F {
+    f
+}
+
 struct Tables<'a> {
     reader: Reader<'a>,
     /// days of the run
@@ -910,8 +923,7 @@ pub fn run(args: &Args) -> Result<()> {
             (o, group, move_pct, read.passed)
         })
         .collect();
-    let mut accounts: HashMap<(u32, &str, &str), (outside::Taken, outside::Standing)> =
-        HashMap::new();
+    let mut accounts: Accounts = HashMap::new();
     for s in &spots {
         for group in GROUPS {
             for set in SETS {
@@ -924,14 +936,19 @@ pub fn run(args: &Args) -> Result<()> {
                     })
                     .map(|x| x.0)
                     .collect();
-                accounts.insert((s.id, group, set), outside::by_order(&of, &closed));
+                accounts.insert(
+                    account_key(s.id, group, set),
+                    outside::by_order(&of, &closed),
+                );
             }
         }
     }
     let nothing = outside::Taken::new();
-    let taken_of = |cell: u32, group: &str, set: &str| {
-        accounts.get(&(cell, group, set)).map_or(&nothing, |a| &a.0)
-    };
+    let taken_of = lent(|cell, group, set| {
+        accounts
+            .get(&account_key(cell, group, set))
+            .map_or(&nothing, |a| &a.0)
+    });
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     let write = |name: &str, lines: &[Line]| {
         let p = args.out.join(name);
@@ -1076,7 +1093,7 @@ pub fn run(args: &Args) -> Result<()> {
         .iter()
         .flat_map(|s| GROUPS.map(|g| (s, g)))
         .filter_map(|(s, group)| {
-            let n = accounts.get(&(s.id, group, "rule"))?.1;
+            let n = accounts.get(&account_key(s.id, group, "rule"))?.1;
             let mut l = Line::new();
             put(&mut l, "name", &s.name);
             put(&mut l, "group", group);

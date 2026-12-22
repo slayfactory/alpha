@@ -38,6 +38,7 @@ fn item(fill: &Fill, max1s: f64) -> Item<'_> {
             at_bounce: max1s,
             ref_p: 1.0,
         }),
+        traded: None,
         group: "N",
         band: NO_FILE,
         booked: Booked::default(),
@@ -102,13 +103,13 @@ fn every_set_has_its_own_account_at_its_own_price() {
     let (a, b) = (fill("A", 0, 0.01), fill("B", 500, 0.02));
     let (a, mut b) = (item(&a, 6.0), item(&b, 6.0));
     b.real = -0.01;
-    let both = account(&[&b, &a], false);
+    let both = account(&[&b, &a], false, None);
     let taken: Vec<(&str, bool)> = both
         .iter()
         .map(|h| (h.fill.trade.coin.as_str(), h.fill.trade.taken))
         .collect();
     assert_eq!(taken, [("A", true), ("B", false)]);
-    let alone = account(&[&b], true);
+    let alone = account(&[&b], true, None);
     assert!(alone[0].fill.trade.taken && alone[0].fill.trade.unknown);
     assert!((alone[0].fill.trade.net + 0.01).abs() < 1e-12);
     assert!((alone[0].item.real + 0.01).abs() < 1e-12);
