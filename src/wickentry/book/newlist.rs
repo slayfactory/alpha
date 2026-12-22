@@ -288,9 +288,6 @@ pub(crate) struct Reinvested {
     pub booked: Vec<(i64, f64)>,
 }
 
-/// One grid of the reinvest table: (its phase, trades, the fixed $, the account).
-type Grid<'a> = (&'a str, usize, f64, Reinvested);
-
 /// `trades` = (fill time, exit time, $ on a 500 $ deposit); `months` = the months asked, `yyyymm` of GMT+4, ascending.
 pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested {
     let mut order = trades.to_vec();
