@@ -919,7 +919,9 @@ fn flight_fill(
                 });
                 o.blow_move = ((s.ext - o.ref_p) / o.ref_p).abs();
                 first_ke = Some(s.ke);
-                (o.rejected, o.old_ext, o.max1s) = (0, false, f64::NAN);
+                // nothing of the let-go order stays in the record of the second one
+                (o.t_bounce, o.t_order, o.rejected, o.old_ext, o.max1s) =
+                    (0, 0, 0, false, f64::NAN);
                 (f.sent, f.resting, f.cancel, f.known, f.bounced) =
                     (None, false, None, None, false);
                 // E' starts at this print, and the life of the second order with it

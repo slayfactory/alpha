@@ -1492,7 +1492,10 @@ fn wx_2_with_no_further_extreme_fills_nothing() {
     assert!((log[1].price - 93.9).abs() < 1e-9 && log[1].why != Gone::Filled);
     // no bounce after the let-go print: nothing is sent
     let (_, log) = both(&next_tape(95.0, &[(2_600, 93.8)]), &wx_cfg(2), usize::MAX);
-    assert_eq!(log[1].why, Gone::NotSent);
+    assert_eq!(
+        (log[1].why, log[1].t_order, log[1].t_bounce),
+        (Gone::NotSent, 0, 0)
+    );
 }
 
 /// The lots of the blow entry `c` over `prints` with a 5 % stop from the average, and its orders.
