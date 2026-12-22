@@ -1,0 +1,9 @@
+book's rule +2717
+
+median of 3 bars: +3884 (gain +1167); exit bars later: mean 1.26, earlier 7% same 6% later 87% | gain where earlier -203, where later +1370
+   control, the same delays dealt at random: +3014 [+2699..+3285] → above the control +870, share of controls above 0.0%
+
+middle of the bar: +3572 (gain +855); exit bars later: mean 0.91, earlier 10% same 44% later 46% | gain where earlier -22, where later +877
+   control, the same delays dealt at random: +3361 [+3104..+3618] → above the control +212, share of controls above 5.5%
+
+constant delay of the book's exit, bars of 0.25 s: 1:+3358 2:+3780 3:+3772 4:+3533 6:+3798 8:+3830 12:+4314 16:+5146 24:+6232 40:+6337

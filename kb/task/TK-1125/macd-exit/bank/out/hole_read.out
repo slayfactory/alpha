@@ -1,0 +1,226 @@
+
+######## cell 4034: 2076 positions, +2278 $
+
+== all: 2076, +2278 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.41 | s 0.38 | omax 0.43 | uo 0.59 | m 0.46 | other side still within 25 % of the old price: 3%, prints of it 38
+     50 ms o 0.39 | s 0.37 | omax 0.43 | uo 0.59 | m 0.47 | other side still within 25 % of the old price: 5%, prints of it 54
+    100 ms o 0.37 | s 0.36 | omax 0.42 | uo 0.59 | m 0.47 | other side still within 25 % of the old price: 5%, prints of it 70
+    250 ms o 0.35 | s 0.34 | omax 0.42 | uo 0.59 | m 0.48 | other side still within 25 % of the old price: 8%, prints of it 102
+    500 ms o 0.32 | s 0.32 | omax 0.41 | uo 0.59 | m 0.49 | other side still within 25 % of the old price: 10%, prints of it 137
+   1000 ms o 0.28 | s 0.27 | omax 0.41 | uo 0.61 | m 0.51 | other side still within 25 % of the old price: 12%, prints of it 208
+   3000 ms o 0.16 | s 0.15 | omax 0.36 | uo 0.68 | m 0.58 | other side still within 25 % of the old price: 22%, prints of it 412
+    o50   (-9.0, 0.0]: 25 book -188 leave +198 | (0.0, 0.25]: 72 book +430 leave +510 | (0.25, 0.5]: 328 book +1827 leave +1680 | (0.5, 0.75]: 857 book +1131 leave +534 | (0.75, 0.95]: 704 book -641 leave -2294 | (0.95, 9.0]: 90 book -281 leave -421
+    omax50   (-9.0, 0.0]: 231 book +492 leave +499 | (0.0, 0.25]: 516 book +564 leave -257 | (0.25, 0.5]: 504 book +1338 leave +477 | (0.5, 0.75]: 471 book +692 leave +20 | (0.75, 0.95]: 278 book -242 leave -309 | (0.95, 9.0]: 22 book -105 leave -139
+    o100  (-9.0, 0.0]: 26 book +224 leave +397 | (0.0, 0.25]: 82 book +510 leave +672 | (0.25, 0.5]: 358 book +2351 leave +2184 | (0.5, 0.75]: 846 book +532 leave +640 | (0.75, 0.95]: 671 book -1009 leave -2239 | (0.95, 9.0]: 93 book -330 leave -574
+    omax100  (-9.0, 0.0]: 238 book +605 leave +743 | (0.0, 0.25]: 536 book +705 leave +265 | (0.25, 0.5]: 521 book +1208 leave +532 | (0.5, 0.75]: 495 book +551 leave -27 | (0.75, 0.95]: 246 book -554 leave -299 | (0.95, 9.0]: 14 book -100 leave -115
+    o250  (-9.0, 0.0]: 38 book +311 leave +538 | (0.0, 0.25]: 126 book +1248 leave +1186 | (0.25, 0.5]: 421 book +2389 leave +2460 | (0.5, 0.75]: 812 book +173 leave +334 | (0.75, 0.95]: 610 book -1298 leave -2587 | (0.95, 9.0]: 68 book -544 leave -529
+    omax250  (-9.0, 0.0]: 256 book +643 leave +1050 | (0.0, 0.25]: 557 book +777 leave +414 | (0.25, 0.5]: 563 book +1288 leave +512 | (0.5, 0.75]: 511 book +200 leave -278 | (0.75, 0.95]: 176 book -598 leave -288 | (0.95, 9.0]: 2 book -2 leave -3
+    o1000 (-9.0, 0.0]: 78 book +963 leave +991 | (0.0, 0.25]: 174 book +1687 leave +1624 | (0.25, 0.5]: 456 book +3239 leave +2870 | (0.5, 0.75]: 764 book +381 leave -283 | (0.75, 0.95]: 551 book -2960 leave -3899 | (0.95, 9.0]: 54 book -1057 leave -921
+    omax1000 (-9.0, 0.0]: 326 book +1211 leave +1374 | (0.0, 0.25]: 646 book +680 leave -212 | (0.25, 0.5]: 664 book +1158 leave -185 | (0.5, 0.75]: 390 book -682 leave -427 | (0.75, 0.95]: 49 book -115 leave -168
+
+== 3+ limits in 1 s: 696, -1753 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.42 | s 0.38 | omax 0.44 | uo 0.59 | m 0.48 | other side still within 25 % of the old price: 3%, prints of it 73
+     50 ms o 0.37 | s 0.36 | omax 0.43 | uo 0.58 | m 0.48 | other side still within 25 % of the old price: 4%, prints of it 100
+    100 ms o 0.36 | s 0.36 | omax 0.43 | uo 0.58 | m 0.48 | other side still within 25 % of the old price: 5%, prints of it 130
+    250 ms o 0.34 | s 0.33 | omax 0.42 | uo 0.60 | m 0.49 | other side still within 25 % of the old price: 6%, prints of it 179
+    500 ms o 0.31 | s 0.30 | omax 0.43 | uo 0.59 | m 0.50 | other side still within 25 % of the old price: 7%, prints of it 247
+   1000 ms o 0.27 | s 0.26 | omax 0.43 | uo 0.60 | m 0.53 | other side still within 25 % of the old price: 8%, prints of it 344
+   3000 ms o 0.16 | s 0.15 | omax 0.40 | uo 0.65 | m 0.57 | other side still within 25 % of the old price: 16%, prints of it 597
+    o50   (-9.0, 0.0]: 8 book -194 leave +100 | (0.0, 0.25]: 21 book +244 leave +254 | (0.25, 0.5]: 98 book +615 leave +721 | (0.5, 0.75]: 314 book -586 leave -565 | (0.75, 0.95]: 227 book -1521 leave -2392 | (0.95, 9.0]: 28 book -311 leave -379
+    omax50   (-9.0, 0.0]: 94 book -60 leave -17 | (0.0, 0.25]: 263 book -694 leave -1115 | (0.25, 0.5]: 172 book -17 leave -326 | (0.5, 0.75]: 99 book -76 leave -330 | (0.75, 0.95]: 58 book -439 leave -283 | (0.95, 9.0]: 4 book -132 leave -129
+    o100  (-9.0, 0.0]: 6 book +167 leave +220 | (0.0, 0.25]: 26 book +208 leave +354 | (0.25, 0.5]: 113 book +1050 leave +1028 | (0.5, 0.75]: 298 book -1080 leave -538 | (0.75, 0.95]: 216 book -1767 leave -2284 | (0.95, 9.0]: 38 book -330 leave -537
+    omax100  (-9.0, 0.0]: 95 book -12 leave +97 | (0.0, 0.25]: 270 book -674 leave -732 | (0.25, 0.5]: 174 book -133 leave -346 | (0.5, 0.75]: 108 book -135 leave -398 | (0.75, 0.95]: 45 book -643 leave -264 | (0.95, 9.0]: 2 book -121 leave -108
+    o250  (-9.0, 0.0]: 9 book +144 leave +275 | (0.0, 0.25]: 33 book +623 leave +557 | (0.25, 0.5]: 142 book +1007 leave +1184 | (0.5, 0.75]: 279 book -1076 leave -682 | (0.75, 0.95]: 202 book -1853 leave -2466 | (0.95, 9.0]: 31 book -599 leave -442
+    omax250  (-9.0, 0.0]: 100 book -30 leave +251 | (0.0, 0.25]: 274 book -667 leave -652 | (0.25, 0.5]: 188 book -104 leave -364 | (0.5, 0.75]: 107 book -286 leave -576 | (0.75, 0.95]: 26 book -662 leave -233 | (0.95, 9.0]: 0 book -4 leave -1
+    o1000 (-9.0, 0.0]: 13 book +350 leave +385 | (0.0, 0.25]: 42 book +847 leave +745 | (0.25, 0.5]: 161 book +1711 leave +1481 | (0.5, 0.75]: 263 book -996 leave -1107 | (0.75, 0.95]: 192 book -2793 leave -3245 | (0.95, 9.0]: 24 book -898 leave -815
+    omax1000 (-9.0, 0.0]: 111 book +108 leave +225 | (0.0, 0.25]: 296 book -967 leave -1323 | (0.25, 0.5]: 219 book -183 leave -835 | (0.5, 0.75]: 66 book -578 leave -495 | (0.75, 0.95]: 3 book -159 leave -127
+
+== 6+: 60, -2737 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.52 | s 0.39 | omax 0.48 | uo 0.55 | m 0.50 | other side still within 25 % of the old price: 4%, prints of it 150
+     50 ms o 0.45 | s 0.43 | omax 0.49 | uo 0.56 | m 0.50 | other side still within 25 % of the old price: 5%, prints of it 252
+    100 ms o 0.40 | s 0.38 | omax 0.46 | uo 0.56 | m 0.48 | other side still within 25 % of the old price: 3%, prints of it 318
+    250 ms o 0.31 | s 0.29 | omax 0.44 | uo 0.60 | m 0.50 | other side still within 25 % of the old price: 5%, prints of it 422
+    500 ms o 0.28 | s 0.26 | omax 0.45 | uo 0.63 | m 0.51 | other side still within 25 % of the old price: 6%, prints of it 556
+   1000 ms o 0.22 | s 0.22 | omax 0.47 | uo 0.68 | m 0.56 | other side still within 25 % of the old price: 6%, prints of it 756
+   3000 ms o 0.17 | s 0.17 | omax 0.45 | uo 0.67 | m 0.59 | other side still within 25 % of the old price: 9%, prints of it 1165
+    o50   (-9.0, 0.35]: 4 book -279 leave -31 | (0.35, 0.7]: 31 book -1506 leave -546 | (0.7, 9.0]: 25 book -953 leave -1103
+    omax50   (-9.0, 0.35]: 49 book -2212 leave -1441 | (0.35, 0.7]: 6 book -153 leave -77 | (0.7, 9.0]: 3 book -123 leave -126
+    o100  (-9.0, 0.35]: 4 book -85 leave +60 | (0.35, 0.7]: 32 book -1420 leave -476 | (0.7, 9.0]: 23 book -1233 leave -1152
+    omax100  (-9.0, 0.35]: 51 book -2175 leave -1299 | (0.35, 0.7]: 5 book -196 leave -128 | (0.7, 9.0]: 2 book -341 leave -141
+    o250  (-9.0, 0.35]: 5 book +15 leave +107 | (0.35, 0.7]: 36 book -1573 leave -594 | (0.7, 9.0]: 19 book -1179 leave -987
+    omax250  (-9.0, 0.35]: 52 book -2214 leave -1250 | (0.35, 0.7]: 5 book -166 leave -100 | (0.7, 9.0]: 2 book -358 leave -124
+    o1000 (-9.0, 0.35]: 7 book +117 leave +88 | (0.35, 0.7]: 37 book -1372 leave -631 | (0.7, 9.0]: 15 book -1509 leave -1302
+    omax1000 (-9.0, 0.35]: 57 book -2403 leave -1580 | (0.35, 0.7]: 2 book -250 leave -163 | (0.7, 9.0]: 0 book -111 leave -103
+
+== leave at W+100 ms when the other side has gone too (o >= x), otherwise the book's exit; the control = leave the same positions count by our side alone (s)
+  o100 >= 0.35:  1869 leave |  -1491 [-3694..+720] | +129 -420 -1201 | L -1505 S +14 | ph -1282 -1198 -1544 -1941 | control -1297
+  omax100 >= 0.35:  1072 leave |   -649 [-1966..+780] | +224 -259 -614 | L -473 S -176 | ph -739 -565 -351 -942 | control -1680
+  o100 >= 0.5:  1615 leave |  -1350 [-3346..+717] | +264 -568 -1046 | L -1273 S -78 | ph -1134 -990 -1507 -1770 | control -1614
+  omax100 >= 0.5:   760 leave |   -304 [-1194..+623] | +24 -88 -239 | L -377 S +73 | ph -165 -364 -365 -322 | control -1085
+  o100 >= 0.7:   955 leave |  -1638 [-2991..-4] | -138 -699 -800 | L -964 S -673 | ph -1817 -1059 -1496 -2179 | control -1539
+  omax100 >= 0.7:   351 leave |   +125 [-516..+974] | +220 -23 -73 | L +57 S +68 | ph -49 -144 +287 +404 | control -252
+  o100 >= 0.85:   405 leave |   -799 [-1886..+680] | -97 -368 -334 | L -375 S -424 | ph -867 -725 -698 -905 | control -374
+  omax100 >= 0.85:   109 leave |   +236 [-272..+1075] | +259 +18 -41 | L +168 S +67 | ph +9 +243 +352 +339 | control +0
+  o250 >= 0.35:  1795 leave |  -1050 [-3128..+1167] | +556 -500 -1105 | L -1347 S +297 | ph -940 -703 -1176 -1380 | control -1019
+  omax250 >= 0.35:  1037 leave |   -640 [-1819..+687] | +199 -282 -557 | L -484 S -156 | ph -736 -597 -371 -857 | control -1401
+  o250 >= 0.5:  1498 leave |  -1136 [-3128..+974] | +374 -387 -1123 | L -1359 S +223 | ph -1070 -805 -1026 -1643 | control -1233
+  omax250 >= 0.5:   696 leave |   -150 [-960..+709] | +203 -133 -221 | L -227 S +77 | ph -347 -249 +88 -93 | control -475
+  o250 >= 0.7:   839 leave |  -1600 [-3058..+104] | -45 -726 -829 | L -896 S -704 | ph -1440 -1272 -1476 -2214 | control -778
+  omax250 >= 0.7:   258 leave |   +261 [-339..+1132] | +305 -19 -25 | L +106 S +155 | ph +57 +234 +367 +386 | control -53
+  o250 >= 0.85:   340 leave |   -342 [-1654..+1385] | +261 -347 -255 | L -194 S -148 | ph -205 -185 -280 -696 | control -206
+  omax250 >= 0.85:    49 leave |   +257 [-246..+1076] | +323 -21 -45 | L +178 S +80 | ph +252 +228 +304 +246 | control +0
+  o500 >= 0.35:  1747 leave |  -1586 [-3527..+402] | +255 -538 -1303 | L -1353 S -233 | ph -1552 -1086 -1619 -2088 | control -1484
+  omax500 >= 0.35:   968 leave |   -666 [-1784..+554] | +234 -269 -632 | L -387 S -279 | ph -865 -473 -368 -959 | control -1559
+  o500 >= 0.5:  1432 leave |  -1458 [-3216..+422] | +154 -447 -1165 | L -1242 S -217 | ph -1569 -989 -1261 -2015 | control -1523
+  omax500 >= 0.5:   598 leave |    -28 [-743..+720] | +273 -65 -236 | L -123 S +95 | ph -278 -54 +135 +85 | control -491
+  o500 >= 0.7:   810 leave |  -1287 [-2579..+153] | -281 -268 -738 | L -704 S -583 | ph -1471 -1036 -905 -1738 | control -955
+  omax500 >= 0.7:   174 leave |   +294 [-222..+1105] | +362 -14 -54 | L +135 S +159 | ph +130 +269 +349 +427 | control -30
+  o500 >= 0.85:   314 leave |   -889 [-1568..-224] | -198 -314 -376 | L -563 S -326 | ph -914 -687 -895 -1058 | control +131
+  omax500 >= 0.85:    16 leave |    +19 [-35..+94] | +13 +0 +5 | L -10 S +28 | ph +82 -6 +19 -21 | control +0
+  o1000 >= 0.35:  1684 leave |  -1837 [-3568..-27] | -137 -544 -1156 | L -1535 S -302 | ph -1745 -1662 -1712 -2229 | control -1847
+  omax1000 >= 0.35:   835 leave |   -617 [-1589..+331] | +109 -157 -569 | L -221 S -397 | ph -686 -556 -391 -836 | control -1311
+  o1000 >= 0.5:  1372 leave |  -1486 [-3118..+199] | +29 -555 -960 | L -1243 S -243 | ph -1497 -1334 -1303 -1810 | control -1467
+  omax1000 >= 0.5:   444 leave |   +229 [-349..+939] | +272 +120 -162 | L +31 S +198 | ph +111 +264 +453 +89 | control -605
+  o1000 >= 0.7:   785 leave |  -1423 [-2454..-410] | -343 -572 -509 | L -960 S -463 | ph -1349 -1595 -1242 -1508 | control -1099
+  omax1000 >= 0.7:    88 leave |     -5 [-221..+185] | +45 +14 -64 | L -102 S +97 | ph -99 -59 +7 +133 | control -154
+  o1000 >= 0.85:   301 leave |   -493 [-1287..+449] | +97 -265 -325 | L -163 S -330 | ph -365 -609 -428 -568 | control -419
+  omax1000 >= 0.85:     4 leave |     -2 [-7..+4] | -3 +2 -0 | L -0 S -1 | ph -10 -3 +3 +3 | control +0
+
+== a resting exit in the hole: delay after the first fill, share of the way to the other side's price, ms kept; then the book's exit
+    5 ms, 1.00,  200 ms: filled 27%, book  +3303 | gain  +1024 [-170..+2611] | +592 +453 -20 | L +117 S +907 | ph +1316 +847 +947 +987 | 6+ +853 | filled ones: here +3060, book +2035
+    5 ms, 1.00, 1000 ms: filled 42%, book  +3464 | gain  +1186 [-25..+2797] | +676 +613 -103 | L +233 S +953 | ph +1316 +1107 +779 +1543 | 6+ +1011 | filled ones: here +4882, book +3696
+    5 ms, 0.75,  200 ms: filled 46%, book  +4637 | gain  +2359 [+1011..+4185] | +1269 +783 +307 | L +490 S +1869 | ph +2400 +2627 +2281 +2127 | 6+ +1407 | filled ones: here +5348, book +2989
+    5 ms, 0.75, 1000 ms: filled 62%, book  +4501 | gain  +2223 [+793..+4097] | +1137 +844 +242 | L +363 S +1861 | ph +2215 +2455 +2102 +2120 | 6+ +1410 | filled ones: here +6903, book +4680
+    5 ms, 0.50,  200 ms: filled 71%, book  +4060 | gain  +1782 [+125..+4045] | +931 +687 +163 | L +211 S +1572 | ph +2108 +1514 +1835 +1672 | 6+ +2042 | filled ones: here +5635, book +3853
+    5 ms, 0.50, 1000 ms: filled 81%, book  +4091 | gain  +1812 [+163..+4008] | +949 +715 +149 | L +198 S +1614 | ph +2186 +1644 +1767 +1652 | 6+ +2048 | filled ones: here +6474, book +4662
+   20 ms, 1.00,  200 ms: filled 24%, book  +1622 | gain   -656 [-1060..-297] | -417 -83 -155 | L -300 S -356 | ph -282 -669 -879 -792 | 6+ +16 | filled ones: here +1971, book +2627
+   20 ms, 1.00, 1000 ms: filled 39%, book  +1798 | gain   -481 [-991..+22] | -317 +77 -241 | L -189 S -291 | ph -238 -548 -848 -289 | 6+ +159 | filled ones: here +3955, book +4435
+   20 ms, 0.75,  200 ms: filled 40%, book  +1762 | gain   -516 [-1287..+226] | -519 +193 -190 | L -248 S -269 | ph -147 -375 -980 -563 | 6+ +297 | filled ones: here +3155, book +3672
+   20 ms, 0.75, 1000 ms: filled 57%, book  +1566 | gain   -712 [-1635..+148] | -681 +280 -311 | L -447 S -265 | ph -408 -707 -1134 -601 | 6+ +266 | filled ones: here +5034, book +5746
+   20 ms, 0.50,  200 ms: filled 60%, book   +883 | gain  -1395 [-2454..-439] | -965 -62 -368 | L -957 S -437 | ph -1519 -1264 -1458 -1338 | 6+ +409 | filled ones: here +3518, book +4913
+   20 ms, 0.50, 1000 ms: filled 73%, book  +1009 | gain  -1269 [-2394..-202] | -828 +6 -447 | L -1030 S -239 | ph -1466 -1095 -1291 -1224 | 6+ +393 | filled ones: here +4908, book +6177
+   50 ms, 1.00,  200 ms: filled 24%, book  +1649 | gain   -629 [-1012..-263] | -400 -92 -137 | L -302 S -327 | ph -289 -558 -886 -783 | 6+ +3 | filled ones: here +2035, book +2663
+   50 ms, 1.00, 1000 ms: filled 39%, book  +1822 | gain   -456 [-961..+38] | -317 +75 -215 | L -196 S -260 | ph -215 -488 -777 -344 | 6+ +146 | filled ones: here +3982, book +4438
+   50 ms, 0.75,  200 ms: filled 39%, book  +1469 | gain   -809 [-1378..-275] | -525 +6 -290 | L -375 S -434 | ph -554 -515 -1178 -991 | 6+ +139 | filled ones: here +3060, book +3870
+   50 ms, 0.75, 1000 ms: filled 56%, book  +1355 | gain   -923 [-1645..-241] | -667 +106 -362 | L -537 S -386 | ph -740 -866 -1197 -888 | 6+ +108 | filled ones: here +4963, book +5885
+   50 ms, 0.50,  200 ms: filled 59%, book   +321 | gain  -1958 [-2855..-1117] | -1107 -287 -564 | L -1062 S -896 | ph -1762 -1938 -2150 -1980 | 6+ +108 | filled ones: here +3355, book +5313
+   50 ms, 0.50, 1000 ms: filled 72%, book   +553 | gain  -1726 [-2747..-736] | -903 -227 -595 | L -1065 S -660 | ph -1620 -1761 -1803 -1718 | 6+ +96 | filled ones: here +4722, book +6448
+  100 ms, 1.00,  200 ms: filled 25%, book  +1574 | gain   -704 [-1089..-342] | -424 -107 -173 | L -376 S -329 | ph -413 -660 -961 -783 | 6+ +3 | filled ones: here +2069, book +2773
+  100 ms, 1.00, 1000 ms: filled 39%, book  +1715 | gain   -564 [-1064..-76] | -357 +36 -243 | L -256 S -307 | ph -378 -576 -924 -377 | 6+ +128 | filled ones: here +4032, book +4596
+  100 ms, 0.75,  200 ms: filled 39%, book  +1381 | gain   -898 [-1426..-417] | -544 -59 -295 | L -345 S -553 | ph -687 -721 -1311 -871 | 6+ +128 | filled ones: here +3035, book +3932
+  100 ms, 0.75, 1000 ms: filled 55%, book  +1299 | gain   -979 [-1694..-321] | -697 +80 -362 | L -553 S -426 | ph -857 -966 -1275 -820 | 6+ +108 | filled ones: here +5028, book +6007
+  100 ms, 0.50,  200 ms: filled 58%, book   +375 | gain  -1903 [-2695..-1120] | -1001 -325 -577 | L -998 S -905 | ph -1716 -1896 -2220 -1782 | 6+ +96 | filled ones: here +3345, book +5248
+  100 ms, 0.50, 1000 ms: filled 70%, book   +497 | gain  -1781 [-2761..-833] | -911 -273 -597 | L -1082 S -699 | ph -1713 -1866 -1988 -1557 | 6+ +84 | filled ones: here +4731, book +6512
+
+######## cell 4005: 1509 positions, +4088 $
+
+== all: 1509, +4088 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.44 | s 0.40 | omax 0.44 | uo 0.58 | m 0.45 | other side still within 25 % of the old price: 3%, prints of it 39
+     50 ms o 0.42 | s 0.39 | omax 0.44 | uo 0.59 | m 0.46 | other side still within 25 % of the old price: 5%, prints of it 55
+    100 ms o 0.40 | s 0.38 | omax 0.43 | uo 0.57 | m 0.46 | other side still within 25 % of the old price: 5%, prints of it 70
+    250 ms o 0.38 | s 0.37 | omax 0.43 | uo 0.57 | m 0.46 | other side still within 25 % of the old price: 7%, prints of it 101
+    500 ms o 0.37 | s 0.36 | omax 0.43 | uo 0.57 | m 0.47 | other side still within 25 % of the old price: 9%, prints of it 134
+   1000 ms o 0.32 | s 0.31 | omax 0.42 | uo 0.59 | m 0.48 | other side still within 25 % of the old price: 11%, prints of it 196
+   3000 ms o 0.22 | s 0.22 | omax 0.39 | uo 0.63 | m 0.54 | other side still within 25 % of the old price: 22%, prints of it 387
+    o50   (-9.0, 0.0]: 18 book -292 leave +33 | (0.0, 0.25]: 53 book +328 leave +385 | (0.25, 0.5]: 244 book +1754 leave +1273 | (0.5, 0.75]: 627 book +2463 leave +348 | (0.75, 0.95]: 502 book -29 leave -1567 | (0.95, 9.0]: 64 book -135 leave -350
+    omax50   (-9.0, 0.0]: 158 book +709 leave +329 | (0.0, 0.25]: 397 book +1914 leave -191 | (0.25, 0.5]: 364 book +1414 leave +368 | (0.5, 0.75]: 328 book +563 leave +51 | (0.75, 0.95]: 208 book -127 leave -238 | (0.95, 9.0]: 18 book -90 leave -130
+    o100  (-9.0, 0.0]: 17 book +107 leave +169 | (0.0, 0.25]: 62 book +397 leave +499 | (0.25, 0.5]: 267 book +2150 leave +1610 | (0.5, 0.75]: 616 book +1817 leave +490 | (0.75, 0.95]: 478 book -313 leave -1593 | (0.95, 9.0]: 69 book -71 leave -451
+    omax100  (-9.0, 0.0]: 164 book +755 leave +495 | (0.0, 0.25]: 411 book +2017 leave +190 | (0.25, 0.5]: 374 book +1397 leave +399 | (0.5, 0.75]: 347 book +347 leave +10 | (0.75, 0.95]: 188 book -321 leave -253 | (0.95, 9.0]: 11 book -96 leave -107
+    o250  (-9.0, 0.0]: 24 book +137 leave +260 | (0.0, 0.25]: 88 book +950 leave +843 | (0.25, 0.5]: 317 book +2374 leave +1807 | (0.5, 0.75]: 595 book +1375 leave +315 | (0.75, 0.95]: 432 book -340 leave -1797 | (0.95, 9.0]: 54 book -407 leave -416
+    omax250  (-9.0, 0.0]: 174 book +793 leave +683 | (0.0, 0.25]: 428 book +2106 leave +368 | (0.25, 0.5]: 400 book +1351 leave +413 | (0.5, 0.75]: 365 book +183 leave -181 | (0.75, 0.95]: 134 book -342 leave -263 | (0.95, 9.0]: 2 book +2 leave -3
+    o1000 (-9.0, 0.0]: 45 book +490 leave +512 | (0.0, 0.25]: 124 book +1416 leave +1188 | (0.25, 0.5]: 357 book +3198 leave +2210 | (0.5, 0.75]: 553 book +1174 leave -102 | (0.75, 0.95]: 391 book -1150 leave -2608 | (0.95, 9.0]: 39 book -1048 leave -665
+    omax1000 (-9.0, 0.0]: 216 book +1322 leave +1003 | (0.0, 0.25]: 486 book +2055 leave -84 | (0.25, 0.5]: 477 book +1165 leave +76 | (0.5, 0.75]: 294 book -396 leave -320 | (0.75, 0.95]: 37 book -66 leave -141
+
+== 3+ limits in 1 s: 480, +688 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.45 | s 0.40 | omax 0.44 | uo 0.58 | m 0.47 | other side still within 25 % of the old price: 3%, prints of it 72
+     50 ms o 0.41 | s 0.38 | omax 0.44 | uo 0.59 | m 0.47 | other side still within 25 % of the old price: 4%, prints of it 97
+    100 ms o 0.39 | s 0.38 | omax 0.43 | uo 0.57 | m 0.47 | other side still within 25 % of the old price: 5%, prints of it 128
+    250 ms o 0.37 | s 0.35 | omax 0.43 | uo 0.58 | m 0.49 | other side still within 25 % of the old price: 6%, prints of it 171
+    500 ms o 0.35 | s 0.34 | omax 0.44 | uo 0.58 | m 0.50 | other side still within 25 % of the old price: 8%, prints of it 235
+   1000 ms o 0.30 | s 0.29 | omax 0.43 | uo 0.58 | m 0.51 | other side still within 25 % of the old price: 8%, prints of it 336
+   3000 ms o 0.22 | s 0.22 | omax 0.41 | uo 0.59 | m 0.54 | other side still within 25 % of the old price: 16%, prints of it 568
+    o50   (-9.0, 0.0]: 4 book -336 leave -51 | (0.0, 0.25]: 16 book +211 leave +179 | (0.25, 0.5]: 73 book +730 leave +534 | (0.5, 0.75]: 220 book +916 leave -542 | (0.75, 0.95]: 146 book -610 leave -1624 | (0.95, 9.0]: 20 book -222 leave -300
+    omax50   (-9.0, 0.0]: 60 book +236 leave -74 | (0.0, 0.25]: 194 book +727 leave -900 | (0.25, 0.5]: 113 book +230 leave -258 | (0.5, 0.75]: 61 book +162 leave -169 | (0.75, 0.95]: 44 book -234 leave -225 | (0.95, 9.0]: 3 book -126 leave -121
+    o100  (-9.0, 0.0]: 2 book +17 leave +26 | (0.0, 0.25]: 21 book +177 leave +261 | (0.25, 0.5]: 82 book +1013 leave +714 | (0.5, 0.75]: 205 book +548 leave -414 | (0.75, 0.95]: 144 book -944 leave -1601 | (0.95, 9.0]: 26 book -123 leave -398
+    omax100  (-9.0, 0.0]: 62 book +254 leave +4 | (0.0, 0.25]: 198 book +745 leave -593 | (0.25, 0.5]: 116 book +247 leave -255 | (0.5, 0.75]: 67 book +51 leave -234 | (0.75, 0.95]: 35 book -462 leave -228 | (0.95, 9.0]: 2 book -125 leave -100
+    o250  (-9.0, 0.0]: 5 book -17 leave +60 | (0.0, 0.25]: 26 book +549 leave +401 | (0.25, 0.5]: 104 book +1183 leave +828 | (0.5, 0.75]: 194 book +328 leave -511 | (0.75, 0.95]: 130 book -868 leave -1728 | (0.95, 9.0]: 22 book -487 leave -336
+    omax250  (-9.0, 0.0]: 66 book +235 leave +95 | (0.0, 0.25]: 202 book +765 leave -518 | (0.25, 0.5]: 122 book +194 leave -235 | (0.5, 0.75]: 71 book -22 leave -404 | (0.75, 0.95]: 20 book -481 leave -222 | (0.95, 9.0]: 0 book -3 leave -1
+    o1000 (-9.0, 0.0]: 8 book +163 leave +168 | (0.0, 0.25]: 33 book +799 leave +588 | (0.25, 0.5]: 121 book +1907 leave +1017 | (0.5, 0.75]: 179 book +82 leave -781 | (0.75, 0.95]: 124 book -1404 leave -2198 | (0.95, 9.0]: 16 book -860 leave -575
+    omax1000 (-9.0, 0.0]: 74 book +514 leave +220 | (0.0, 0.25]: 214 book +572 leave -971 | (0.25, 0.5]: 144 book +155 leave -530 | (0.5, 0.75]: 45 book -408 leave -374 | (0.75, 0.95]: 2 book -145 leave -127
+
+== 6+: 41, -980 $. AUC of the final win: other side gone (o) | our side gone (s) | nearest print of the other side to the old price (omax) | its share of $ (uo) | extreme (m)
+     20 ms o 0.49 | s 0.49 | omax 0.40 | uo 0.50 | m 0.37 | other side still within 25 % of the old price: 5%, prints of it 143
+     50 ms o 0.55 | s 0.51 | omax 0.42 | uo 0.53 | m 0.37 | other side still within 25 % of the old price: 6%, prints of it 237
+    100 ms o 0.48 | s 0.49 | omax 0.40 | uo 0.47 | m 0.36 | other side still within 25 % of the old price: 4%, prints of it 305
+    250 ms o 0.44 | s 0.40 | omax 0.42 | uo 0.49 | m 0.40 | other side still within 25 % of the old price: 3%, prints of it 400
+    500 ms o 0.40 | s 0.37 | omax 0.45 | uo 0.55 | m 0.43 | other side still within 25 % of the old price: 5%, prints of it 504
+   1000 ms o 0.27 | s 0.25 | omax 0.45 | uo 0.54 | m 0.44 | other side still within 25 % of the old price: 5%, prints of it 735
+   3000 ms o 0.22 | s 0.23 | omax 0.43 | uo 0.51 | m 0.48 | other side still within 25 % of the old price: 9%, prints of it 1170
+    o50   (-9.0, 0.35]: 3 book -251 leave -38 | (0.35, 0.7]: 19 book -357 leave -414 | (0.7, 9.0]: 19 book -372 leave -963
+    omax50   (-9.0, 0.35]: 33 book -602 leave -1157 | (0.35, 0.7]: 4 book -18 leave -97 | (0.7, 9.0]: 2 book -157 leave -126
+    o100  (-9.0, 0.35]: 3 book -96 leave +31 | (0.35, 0.7]: 20 book -250 leave -347 | (0.7, 9.0]: 18 book -634 leave -1020
+    omax100  (-9.0, 0.35]: 35 book -563 leave -1074 | (0.35, 0.7]: 4 book -64 leave -121 | (0.7, 9.0]: 2 book -353 leave -141
+    o250  (-9.0, 0.35]: 2 book -64 leave +24 | (0.35, 0.7]: 25 book -401 leave -424 | (0.7, 9.0]: 14 book -515 leave -795
+    omax250  (-9.0, 0.35]: 36 book -586 leave -981 | (0.35, 0.7]: 4 book -68 leave -91 | (0.7, 9.0]: 1 book -326 leave -123
+    o1000 (-9.0, 0.35]: 5 book +134 leave +21 | (0.35, 0.7]: 25 book -151 leave -389 | (0.7, 9.0]: 10 book -963 leave -1067
+    omax1000 (-9.0, 0.35]: 38 book -597 leave -1169 | (0.35, 0.7]: 2 book -263 leave -163 | (0.7, 9.0]: 0 book -120 leave -103
+
+== leave at W+100 ms when the other side has gone too (o >= x), otherwise the book's exit; the control = leave the same positions count by our side alone (s)
+  o100 >= 0.35:  1357 leave |  -3422 [-5238..-1601] | -1209 -970 -1243 | L -1807 S -1615 | ph -3390 -3348 -2930 -4020 | control -3218
+  omax100 >= 0.35:   763 leave |   -588 [-1852..+989] | +208 -315 -480 | L -491 S -97 | ph -527 -778 +27 -1073 | control -1817
+  o100 >= 0.5:  1166 leave |  -2983 [-4679..-1220] | -941 -1012 -1030 | L -1407 S -1577 | ph -2916 -2841 -2574 -3603 | control -2865
+  omax100 >= 0.5:   550 leave |   -289 [-1205..+777] | -26 -73 -190 | L -456 S +167 | ph -217 -492 -28 -418 | control -1598
+  o100 >= 0.7:   679 leave |  -2167 [-3485..-591] | -491 -885 -792 | L -1029 S -1138 | ph -2123 -2090 -1534 -2921 | control -1779
+  omax100 >= 0.7:   264 leave |    +23 [-541..+792] | +125 -55 -47 | L +107 S -83 | ph -210 -320 +513 +110 | control -585
+  o100 >= 0.85:   290 leave |  -1121 [-2139..+149] | -306 -373 -442 | L -433 S -688 | ph -1306 -1193 -801 -1185 | control -650
+  omax100 >= 0.85:    87 leave |   +245 [-194..+979] | +214 +58 -28 | L +229 S +16 | ph -8 +217 +450 +321 | control -11
+  o250 >= 0.35:  1306 leave |  -3005 [-4722..-1246] | -848 -1044 -1113 | L -1574 S -1431 | ph -2864 -2869 -2607 -3680 | control -2934
+  omax250 >= 0.35:   737 leave |   -601 [-1846..+908] | +218 -387 -432 | L -531 S -69 | ph -537 -688 -60 -1118 | control -1892
+  o250 >= 0.5:  1086 leave |  -2574 [-4154..-990] | -763 -778 -1033 | L -1459 S -1115 | ph -2534 -2397 -1929 -3434 | control -2361
+  omax250 >= 0.5:   506 leave |   -297 [-1247..+760] | +59 -136 -220 | L -421 S +124 | ph -418 -404 +8 -373 | control -936
+  o250 >= 0.7:   606 leave |  -1888 [-3265..-168] | -297 -875 -716 | L -874 S -1014 | ph -1523 -2043 -1437 -2547 | control -1136
+  omax250 >= 0.7:   191 leave |    +26 [-562..+882] | +229 -123 -80 | L +141 S -115 | ph -139 +69 +342 -169 | control -198
+  o250 >= 0.85:   244 leave |   -616 [-1796..+975] | +36 -408 -244 | L -299 S -317 | ph -430 -733 -320 -981 | control -342
+  omax250 >= 0.85:    36 leave |   +298 [-89..+1010] | +322 -6 -17 | L +254 S +44 | ph +287 +265 +356 +285 | control +0
+  o500 >= 0.35:  1275 leave |  -3052 [-4730..-1310] | -802 -983 -1267 | L -1624 S -1428 | ph -3098 -2761 -2388 -3961 | control -2885
+  omax500 >= 0.35:   694 leave |   -567 [-1700..+872] | +237 -323 -482 | L -516 S -51 | ph -476 -553 -201 -1040 | control -1800
+  o500 >= 0.5:  1040 leave |  -2596 [-4160..-986] | -806 -777 -1013 | L -1388 S -1208 | ph -2696 -2191 -2054 -3443 | control -2158
+  omax500 >= 0.5:   438 leave |   -221 [-1029..+697] | +68 -87 -202 | L -361 S +140 | ph -334 -342 -34 -174 | control -824
+  o500 >= 0.7:   584 leave |  -1670 [-2857..-253] | -490 -548 -632 | L -786 S -884 | ph -1793 -1663 -1028 -2196 | control -1291
+  omax500 >= 0.7:   134 leave |    +96 [-346..+817] | +246 -87 -63 | L +98 S -3 | ph +29 +127 +231 -5 | control -121
+  o500 >= 0.85:   228 leave |   -890 [-1509..-239] | -245 -357 -289 | L -467 S -423 | ph -751 -989 -750 -1070 | control -275
+  omax500 >= 0.85:    12 leave |     +0 [-39..+48] | +20 -10 -10 | L -3 S +3 | ph +53 -55 +20 -18 | control +0
+  o1000 >= 0.35:  1235 leave |  -3122 [-4644..-1602] | -941 -1022 -1159 | L -1787 S -1335 | ph -3085 -3181 -2428 -3793 | control -3158
+  omax1000 >= 0.35:   610 leave |   -374 [-1388..+752] | +308 -207 -475 | L -280 S -94 | ph -392 -590 +105 -620 | control -1617
+  o1000 >= 0.5:   986 leave |  -2365 [-3746..-976] | -582 -879 -904 | L -1359 S -1006 | ph -2485 -2247 -1630 -3100 | control -2472
+  omax1000 >= 0.5:   333 leave |    -11 [-610..+649] | +63 +95 -169 | L -100 S +89 | ph -62 -41 +95 -38 | control -678
+  o1000 >= 0.7:   566 leave |  -1620 [-2823..-353] | -404 -722 -494 | L -1040 S -580 | ph -1606 -1706 -1071 -2095 | control -1392
+  omax1000 >= 0.7:    68 leave |    -60 [-166..+47] | +21 -31 -50 | L -46 S -14 | ph -15 -131 -48 -46 | control +130
+  o1000 >= 0.85:   212 leave |   -297 [-1228..+928] | +253 -252 -298 | L -81 S -216 | ph -49 -545 -81 -514 | control -385
+  omax1000 >= 0.85:     3 leave |     -6 [-13..+0] | -2 -3 +0 | L -4 S -1 | ph -13 -9 +3 -3 | control +0
+
+== a resting exit in the hole: delay after the first fill, share of the way to the other side's price, ms kept; then the book's exit
+    5 ms, 1.00,  200 ms: filled 26%, book  +4286 | gain   +199 [-435..+923] | -117 +330 -14 | L -93 S +291 | ph +346 -451 +721 +178 | 6+ +296 | filled ones: here +1916, book +1717
+    5 ms, 1.00, 1000 ms: filled 41%, book  +4222 | gain   +134 [-686..+1077] | -171 +475 -171 | L -100 S +234 | ph +152 -564 +467 +480 | 6+ +429 | filled ones: here +3207, book +3074
+    5 ms, 0.75,  200 ms: filled 46%, book  +5057 | gain   +969 [+112..+1889] | +316 +611 +42 | L +327 S +641 | ph +1029 +437 +1114 +1295 | 6+ +629 | filled ones: here +3654, book +2685
+    5 ms, 0.75, 1000 ms: filled 61%, book  +4660 | gain   +572 [-424..+1589] | +77 +623 -127 | L +65 S +507 | ph +578 +139 +719 +851 | 6+ +629 | filled ones: here +4769, book +4197
+    5 ms, 0.50,  200 ms: filled 70%, book  +3895 | gain   -193 [-1192..+868] | -302 +364 -254 | L -209 S +16 | ph -154 -636 +309 -290 | 6+ +679 | filled ones: here +3903, book +4096
+    5 ms, 0.50, 1000 ms: filled 80%, book  +3639 | gain   -449 [-1559..+667] | -446 +325 -328 | L -380 S -69 | ph -392 -888 +93 -609 | 6+ +678 | filled ones: here +4525, book +4974
+   20 ms, 1.00,  200 ms: filled 23%, book  +3604 | gain   -484 [-924..+7] | -243 -81 -160 | L -336 S -148 | ph -259 -848 -164 -664 | 6+ +70 | filled ones: here +1261, book +1745
+   20 ms, 1.00, 1000 ms: filled 38%, book  +3465 | gain   -623 [-1268..+132] | -375 +76 -324 | L -340 S -283 | ph -479 -1143 -491 -381 | 6+ +191 | filled ones: here +2669, book +3292
+   20 ms, 0.75,  200 ms: filled 39%, book  +3764 | gain   -323 [-1058..+417] | -421 +285 -188 | L -376 S +52 | ph -129 -650 -239 -275 | 6+ +378 | filled ones: here +2213, book +2536
+   20 ms, 0.75, 1000 ms: filled 56%, book  +3216 | gain   -872 [-1837..+56] | -761 +304 -415 | L -647 S -225 | ph -717 -1084 -921 -766 | 6+ +330 | filled ones: here +3567, book +4439
+   20 ms, 0.50,  200 ms: filled 60%, book  +2813 | gain  -1275 [-2141..-444] | -814 +40 -501 | L -1064 S -211 | ph -1471 -1341 -960 -1328 | 6+ +381 | filled ones: here +2440, book +3715
+   20 ms, 0.50, 1000 ms: filled 72%, book  +2405 | gain  -1682 [-2714..-693] | -1070 +26 -639 | L -1205 S -477 | ph -1890 -1754 -1260 -1826 | 6+ +329 | filled ones: here +3465, book +5147
+   50 ms, 1.00,  200 ms: filled 24%, book  +3618 | gain   -470 [-1001..+137] | -275 -46 -148 | L -383 S -87 | ph -330 -765 -155 -628 | 6+ +32 | filled ones: here +1410, book +1880
+   50 ms, 1.00, 1000 ms: filled 38%, book  +3463 | gain   -625 [-1283..+126] | -402 +79 -302 | L -349 S -276 | ph -500 -1044 -398 -555 | 6+ +153 | filled ones: here +2694, book +3318
+   50 ms, 0.75,  200 ms: filled 38%, book  +3395 | gain   -693 [-1293..-66] | -426 +51 -319 | L -525 S -168 | ph -583 -771 -599 -820 | 6+ +124 | filled ones: here +2188, book +2881
+   50 ms, 0.75, 1000 ms: filled 55%, book  +2931 | gain  -1157 [-1968..-342] | -758 +88 -487 | L -745 S -412 | ph -1063 -1217 -1145 -1204 | 6+ +76 | filled ones: here +3507, book +4664
+   50 ms, 0.50,  200 ms: filled 58%, book  +2391 | gain  -1697 [-2458..-922] | -856 -166 -675 | L -1208 S -489 | ph -1764 -1633 -1621 -1768 | 6+ +103 | filled ones: here +2334, book +4031
+   50 ms, 0.50, 1000 ms: filled 71%, book  +2052 | gain  -2036 [-3023..-1048] | -1103 -197 -737 | L -1239 S -797 | ph -2131 -1986 -1841 -2187 | 6+ +46 | filled ones: here +3333, book +5370
+  100 ms, 1.00,  200 ms: filled 24%, book  +3629 | gain   -459 [-1000..+166] | -252 -35 -172 | L -378 S -81 | ph -403 -668 -188 -577 | 6+ +32 | filled ones: here +1449, book +1908
+  100 ms, 1.00, 1000 ms: filled 38%, book  +3380 | gain   -707 [-1352..+43] | -451 +64 -321 | L -369 S -339 | ph -660 -1043 -520 -608 | 6+ +108 | filled ones: here +2718, book +3426
+  100 ms, 0.75,  200 ms: filled 38%, book  +3357 | gain   -731 [-1291..-163] | -421 -11 -300 | L -499 S -231 | ph -641 -948 -693 -641 | 6+ +124 | filled ones: here +2140, book +2871
+  100 ms, 0.75, 1000 ms: filled 55%, book  +2932 | gain  -1155 [-1948..-358] | -743 +66 -478 | L -719 S -436 | ph -1070 -1366 -1118 -1068 | 6+ +76 | filled ones: here +3538, book +4694
+  100 ms, 0.50,  200 ms: filled 57%, book  +2370 | gain  -1718 [-2428..-968] | -784 -247 -687 | L -1135 S -583 | ph -1726 -1790 -1748 -1608 | 6+ +99 | filled ones: here +2312, book +4030
+  100 ms, 0.50, 1000 ms: filled 70%, book  +2006 | gain  -2082 [-3082..-1113] | -1068 -254 -760 | L -1266 S -816 | ph -2106 -2130 -2006 -2087 | 6+ +42 | filled ones: here +3335, book +5418
