@@ -11,8 +11,6 @@ use super::walk::{Books, Lot};
 use super::{tsv, Book, BANDS_PCT};
 
 const ORDERS_FILE: &str = "blow-orders.tsv";
-/// the flight of an order (`bf=50` in every cell of the run): it rests in the book this long after it is sent
-pub const FLIGHT_MS: i64 = 50;
 /// "near the best price": 0.5 %, a fraction
 const NEAR: f64 = 0.005;
 
@@ -122,7 +120,7 @@ pub type Levels = HashMap<(String, i64, u64, bool), f64>;
 /// The level an order of a lot stands at when it arrives.
 pub fn level(l: &Lot, o: Order) -> LevelAsk {
     LevelAsk {
-        t: o.t_order + FLIGHT_MS,
+        t: o.t_order,
         price: o.price,
         bid: l.sd > 0,
     }

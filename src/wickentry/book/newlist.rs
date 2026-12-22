@@ -3,7 +3,6 @@
 //! выходить хорошо, но на бумаге давать будут хорошо».
 
 use super::*;
-use crate::wickentry::book::entry::FLIGHT_MS;
 
 /// list A: a known wick of the coin this long before the blow
 const WICK_SPAN_MS: i64 = DAY_MS;
@@ -464,7 +463,8 @@ impl Lists<'_, '_> {
             let mut out = Vec::with_capacity(list.len());
             for i in list {
                 let x = &i.fill.trade;
-                let from = i.fill.stamp.t_order + FLIGHT_MS;
+                // `t_order_ms` is the arrival: the engine has added the order's flight already
+                let from = i.fill.stamp.t_order;
                 let d = from.div_euclid(DAY_MS);
                 if day != Some(d) {
                     day = Some(d);
