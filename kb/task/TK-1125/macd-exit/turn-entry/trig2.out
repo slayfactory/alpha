@@ -1,0 +1,60 @@
+events 2077.0 dropped (first fill out of the grid) 0.0
+model P 2717, plus->flow 4046
+
+0.5 s after the last fill, still open 2042
+  all                                pos  2042 6+  70 | P gives  +2521 leave now   -850 | leaving  -3371 [-5370..-1459] | -1137 -837 -1397 | tr/te -1633 -1738
+  new extreme in the last 0.5 s      pos   357 6+   9 | P gives  -1488 leave now  -2757 | leaving  -1269 [-1975..-613] | -505 -366 -397 | tr/te -733 -536
+  < 10 % back                        pos   370 6+   7 | P gives  -2636 leave now  -3736 | leaving  -1100 [-1725..-497] | -379 -285 -437 | tr/te -608 -493
+  10 - 35 % back                     pos  1078 6+  31 | P gives   +666 leave now  -1824 | leaving  -2490 [-3605..-1237] | -1326 -475 -689 | tr/te -1657 -832
+  35 %+ back                         pos   594 6+  32 | P gives  +4491 leave now  +4709 | leaving   +219 [-941..+1688] | +567 -77 -272 | tr/te +632 -413
+  their flow > 60 %                  pos  1672 6+  67 | P gives  +1458 leave now  -1330 | leaving  -2788 [-4557..-1063] | -1008 -630 -1150 | tr/te -1337 -1451
+  < 10 % back & their flow > 60 %    pos   313 6+   7 | P gives  -2410 leave now  -3342 | leaving   -931 [-1488..-402] | -375 -225 -331 | tr/te -564 -367
+  6+ fills, < 10 % back              pos     7 6+   7 | P gives   -959 leave now   -812 | leaving   +147 [-111..+445] | +212 -64 -1 | tr/te +118 +29
+  6+ fills, 10 %+ back               pos    62 6+  62 | P gives  -2497 leave now  -1618 | leaving   +879 [-209..+2223] | +607 +358 -86 | tr/te +660 +219
+  4+ fills, their flow > 60 %        pos   363 6+  67 | P gives  -3347 leave now  -3836 | leaving   -488 [-1954..+1148] | +242 -259 -471 | tr/te +14 -502
+
+1 s after the last fill, still open 2028
+  all                                pos  2028 6+  70 | P gives  +2265 leave now  -1405 | leaving  -3671 [-5620..-1841] | -1480 -743 -1447 | tr/te -1937 -1734
+  new extreme in the last 0.5 s      pos   294 6+   6 | P gives  -2056 leave now  -3276 | leaving  -1220 [-1936..-522] | -763 -116 -341 | tr/te -842 -378
+  < 10 % back                        pos   351 6+   6 | P gives  -2832 leave now  -4076 | leaving  -1244 [-1874..-663] | -525 -140 -579 | tr/te -691 -553
+  10 - 35 % back                     pos  1019 6+  34 | P gives   -707 leave now  -2701 | leaving  -1994 [-3120..-844] | -855 -549 -590 | tr/te -1147 -847
+  35 %+ back                         pos   658 6+  29 | P gives  +5805 leave now  +5372 | leaving   -432 [-1205..+478] | -101 -53 -278 | tr/te -98 -335
+  their flow > 60 %                  pos   341 6+   4 | P gives   -893 leave now  -2148 | leaving  -1255 [-1972..-645] | -720 -82 -452 | tr/te -739 -516
+  < 10 % back & their flow > 60 %    pos   136 6+   1 | P gives   -933 leave now  -1622 | leaving   -689 [-1199..-208] | -381 -7 -301 | tr/te -373 -316
+  6+ fills, < 10 % back              pos     6 6+   6 | P gives  -1003 leave now   -908 | leaving    +95 [-127..+337] | +111 +2 -17 | tr/te +57 +38
+  6+ fills, 10 %+ back               pos    63 6+  63 | P gives  -2453 leave now  -1748 | leaving   +705 [-264..+1938] | +398 +407 -100 | tr/te +503 +202
+  4+ fills, their flow > 60 %        pos    38 6+   4 | P gives   -948 leave now  -1389 | leaving   -441 [-819..-50] | -288 +2 -155 | tr/te -267 -173
+
+2 s after the last fill, still open 1952
+  all                                pos  1952 6+  69 | P gives  +1674 leave now  -1514 | leaving  -3188 [-4771..-1655] | -1154 -878 -1156 | tr/te -1581 -1607
+  new extreme in the last 0.5 s      pos   244 6+   4 | P gives  -2304 leave now  -3194 | leaving   -890 [-1543..-306] | -574 -99 -217 | tr/te -651 -240
+  < 10 % back                        pos   301 6+  10 | P gives  -4146 leave now  -4857 | leaving   -711 [-1358..+64] | -351 +75 -434 | tr/te -524 -186
+  10 - 35 % back                     pos   922 6+  31 | P gives  -1457 leave now  -3562 | leaving  -2104 [-3161..-1070] | -927 -612 -565 | tr/te -958 -1146
+  35 %+ back                         pos   729 6+  28 | P gives  +7278 leave now  +6905 | leaving   -373 [-1101..+491] | +125 -341 -157 | tr/te -98 -275
+  their flow > 60 %                  pos   566 6+  16 | P gives  -1809 leave now  -2705 | leaving   -896 [-1714..-124] | -504 -156 -236 | tr/te -610 -285
+  < 10 % back & their flow > 60 %    pos   168 6+   3 | P gives  -1793 leave now  -2282 | leaving   -489 [-915..-98] | -403 +77 -162 | tr/te -420 -69
+  6+ fills, < 10 % back              pos    10 6+  10 | P gives  -1545 leave now  -1283 | leaving   +262 [-184..+978] | +3 +261 -2 | tr/te -62 +324
+  6+ fills, 10 %+ back               pos    59 6+  59 | P gives  -1942 leave now  -1711 | leaving   +231 [-447..+1136] | +355 -92 -32 | tr/te +349 -118
+  4+ fills, their flow > 60 %        pos   105 6+  16 | P gives  -1902 leave now  -1888 | leaving    +13 [-647..+837] | +103 -94 +4 | tr/te +24 -10
+
+3 s after the last fill, still open 1712
+  all                                pos  1712 6+  66 | P gives   +395 leave now  -1979 | leaving  -2374 [-3680..-1176] | -942 -699 -734 | tr/te -1072 -1302
+  new extreme in the last 0.5 s      pos   183 6+   8 | P gives  -2669 leave now  -3274 | leaving   -606 [-1203..-159] | -367 -70 -168 | tr/te -472 -134
+  < 10 % back                        pos   259 6+  11 | P gives  -3814 leave now  -4864 | leaving  -1050 [-1663..-520] | -515 -284 -251 | tr/te -720 -330
+  10 - 35 % back                     pos   750 6+  26 | P gives  -3252 leave now  -4186 | leaving   -934 [-1750..-118] | -453 -166 -315 | tr/te -293 -642
+  35 %+ back                         pos   704 6+  30 | P gives  +7461 leave now  +7071 | leaving   -390 [-913..+238] | +27 -249 -168 | tr/te -60 -330
+  their flow > 60 %                  pos   445 6+  22 | P gives  -1709 leave now  -2521 | leaving   -812 [-1511..-136] | -157 -446 -209 | tr/te -291 -522
+  < 10 % back & their flow > 60 %    pos   135 6+   6 | P gives  -1795 leave now  -2403 | leaving   -608 [-987..-242] | -297 -139 -171 | tr/te -402 -206
+  6+ fills, < 10 % back              pos    11 6+  11 | P gives  -1433 leave now  -1441 | leaving     -8 [-353..+397] | -4 -23 +19 | tr/te -129 +121
+  6+ fills, 10 %+ back               pos    55 6+  55 | P gives  -1933 leave now  -1598 | leaving   +335 [-197..+990] | +320 +43 -29 | tr/te +416 -82
+  4+ fills, their flow > 60 %        pos    92 6+  22 | P gives  -1698 leave now  -2024 | leaving   -326 [-1083..+468] | +74 -364 -36 | tr/te -43 -283
+
+LATE ENTRY, the same triggers, wider exits (bps, $ of one 500 $ order a phase)
+no new extreme 1 s -> 12/104/42           2077 |   -3.7 bps |   -386 $ [-855..+49] | -46 -253 -87 | tr/te -170 -216 | L -72 S -314 | 6+ -138 (70) | wr 45 wait 1.0 hold 5.2 MPP 0 MPU 0
+no new extreme 1 s -> flow                2077 |   -3.2 bps |   -328 $ [-821..+135] | +3 -223 -108 | tr/te -135 -193 | L -24 S -305 | 6+ -117 (70) | wr 44 wait 1.0 hold 5.5 MPP 0 MPU 0
+35 % of the blow is back -> 12/104/42     1960 |   -4.4 bps |   -428 $ [-786..-77] | -98 -299 -30 | tr/te -311 -117 | L -221 S -207 | 6+ -78 (67) | wr 46 wait 1.5 hold 4.5 MPP 0 MPU 0
+35 % of the blow is back -> flow          1960 |   -2.8 bps |   -270 $ [-703..+175] | -2 -237 -32 | tr/te -216 -53 | L -126 S -143 | 6+ -69 (67) | wr 45 wait 1.5 hold 4.8 MPP 0 MPU 0
+synthetic: 4 of 5 signs -> 12/104/42      2077 |   -3.6 bps |   -374 $ [-745..-19] | -145 -212 -17 | tr/te -264 -110 | L -87 S -287 | 6+ -145 (70) | wr 46 wait 1.2 hold 5.2 MPP 0 MPU 0
+synthetic: 4 of 5 signs -> flow           2077 |   -3.1 bps |   -320 $ [-747..+44] | -106 -189 -25 | tr/te -248 -72 | L -28 S -292 | 6+ -118 (70) | wr 45 wait 1.2 hold 5.5 MPP 0 MPU 0
+MACD: colour turns to our si -> 12/104/42  2076 |   -0.6 bps |    -57 $ [-505..+388] | +155 -168 -44 | tr/te +1 -58 | L -74 S +17 | 6+ -50 (70) | wr 46 wait 3.2 hold 4.5 MPP 0 MPU 0
+MACD: colour turns to our si -> flow      2076 |   +1.1 bps |   +115 $ [-287..+537] | +198 -64 -19 | tr/te +67 +49 | L -9 S +125 | 6+ -30 (70) | wr 46 wait 3.2 hold 4.8 MPP 0 MPU 0

@@ -1,0 +1,1 @@
+gate cell 4060 vs 4000, phase 0: 3427 equal lots, 0 differences -> PASS

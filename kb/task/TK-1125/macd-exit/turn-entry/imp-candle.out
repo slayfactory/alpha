@@ -1,0 +1,42 @@
+events 2077.0 without tape 0.0
+$ = one 500 $ order an event a phase; book for scale +9.3 bps, +2 278 $ on 4 911 lots
+
+extreme grows 3 times slower than at its fastest, 0.1 s: events 2077, wait median 0.10 s, our price against the first limit +12 bps | GROSS drift after the entry, bps: 0.5s -0.3 1s -3.5 2s -3.2 5s +3.4 10s +11.9 30s +17.0 | 6+ blows 5 s -84.4
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -15.0 bps |  -1560 $ [-2010..-1162] | -589 -667 -304 | tr/te -876 -685 | L -556 S -1004 | 6+ -240 | wr 39 hold 3.0s MPP 64 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -12.1 bps |  -1256 $ [-1720..-842] | -367 -574 -315 | tr/te -588 -668 | L -446 S -809 | 6+ -158 | wr 38 hold 4.4s MPP 77 MPU -71
+
+candle of 0.1 s turns our way: events 2077, wait median 0.10 s, our price against the first limit +13 bps | GROSS drift after the entry, bps: 0.5s -0.6 1s -3.0 2s -3.2 5s +3.1 10s +11.8 30s +16.7 | 6+ blows 5 s -79.0
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -15.0 bps |  -1555 $ [-2050..-1120] | -613 -675 -267 | tr/te -901 -654 | L -513 S -1042 | 6+ -231 | wr 40 hold 3.1s MPP 66 MPU -66
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -12.0 bps |  -1242 $ [-1728..-799] | -384 -578 -280 | tr/te -591 -650 | L -407 S -834 | 6+ -151 | wr 39 hold 4.9s MPP 79 MPU -73
+
+extreme grows 3 times slower than at its fastest, 0.25 s: events 2077, wait median 0.25 s, our price against the first limit +12 bps | GROSS drift after the entry, bps: 0.5s -1.6 1s -2.7 2s -2.5 5s +3.3 10s +12.5 30s +16.0 | 6+ blows 5 s -85.2
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -15.0 bps |  -1559 $ [-1986..-1170] | -614 -689 -256 | tr/te -888 -670 | L -524 S -1035 | 6+ -235 | wr 38 hold 3.0s MPP 65 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.7 bps |  -1216 $ [-1665..-818] | -396 -566 -254 | tr/te -572 -643 | L -392 S -824 | 6+ -155 | wr 39 hold 4.8s MPP 78 MPU -72
+
+candle of 0.25 s turns our way: events 2077, wait median 0.25 s, our price against the first limit +14 bps | GROSS drift after the entry, bps: 0.5s -1.7 1s -1.5 2s -1.4 5s +5.1 10s +13.3 30s +17.0 | 6+ blows 5 s -67.0
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -14.7 bps |  -1528 $ [-1982..-1114] | -561 -696 -271 | tr/te -866 -662 | L -543 S -985 | 6+ -237 | wr 39 hold 3.2s MPP 67 MPU -67
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.6 bps |  -1207 $ [-1659..-779] | -325 -596 -287 | tr/te -552 -655 | L -429 S -779 | 6+ -157 | wr 40 hold 5.2s MPP 81 MPU -75
+
+extreme grows 3 times slower than at its fastest, 1 s: events 2077, wait median 1.00 s, our price against the first limit +11 bps | GROSS drift after the entry, bps: 0.5s +3.6 1s +0.2 2s +2.6 5s +9.9 10s +17.6 30s +19.7 | 6+ blows 5 s -76.4
+   exit: 6/52/21 (0.25 s) weaker       2077 |   -7.6 bps |   -791 $ [-1327..-252] | -197 -446 -148 | tr/te -420 -372 | L -201 S -591 | 6+ -223 | wr 42 hold 2.8s MPP 67 MPU -57
+   exit: 12/104/42 (0.25 s) weaker     2077 |   -5.0 bps |   -522 $ [-1027..-58] | -21 -317 -184 | tr/te -153 -369 | L -92 S -431 | 6+ -167 | wr 42 hold 5.2s MPP 85 MPU -68
+
+candle of 1 s turns our way: events 2077, wait median 1.00 s, our price against the first limit +15 bps | GROSS drift after the entry, bps: 0.5s +2.0 1s +0.5 2s +3.0 5s +10.1 10s +18.1 30s +19.5 | 6+ blows 5 s -73.1
+   exit: 6/52/21 (0.25 s) weaker       2077 |   -8.0 bps |   -827 $ [-1353..-272] | -302 -504 -20 | tr/te -556 -271 | L -262 S -565 | 6+ -233 | wr 43 hold 3.0s MPP 69 MPU -60
+   exit: 12/104/42 (0.25 s) weaker     2077 |   -6.2 bps |   -643 $ [-1140..-154] | -214 -374 -54 | tr/te -386 -257 | L -204 S -439 | 6+ -190 | wr 44 hold 5.7s MPP 88 MPU -72
+
+shadow of the blow's candle 20 %: events 2075, wait median 0.05 s, our price against the first limit +14 bps | GROSS drift after the entry, bps: 0.5s +0.8 1s -1.5 2s -0.2 5s +5.7 10s +15.2 30s +19.5 | 6+ blows 5 s -77.4
+   exit: 6/52/21 (0.25 s) weaker       2075 |  -12.2 bps |  -1268 $ [-1792..-730] | -454 -642 -172 | tr/te -701 -567 | L -466 S -802 | 6+ -260 | wr 41 hold 3.2s MPP 71 MPU -66
+   exit: 12/104/42 (0.25 s) weaker     2075 |   -9.5 bps |   -985 $ [-1628..-423] | -233 -572 -180 | tr/te -394 -591 | L -423 S -562 | 6+ -184 | wr 40 hold 5.2s MPP 85 MPU -74
+
+shadow of the blow's candle 35 %: events 2042, wait median 0.15 s, our price against the first limit +21 bps | GROSS drift after the entry, bps: 0.5s -0.3 1s -0.3 2s +1.2 5s +6.2 10s +11.9 30s +17.9 | 6+ blows 5 s -54.2
+   exit: 6/52/21 (0.25 s) weaker       2042 |  -10.5 bps |  -1076 $ [-1636..-540] | -362 -557 -157 | tr/te -653 -423 | L -286 S -790 | 6+ -191 | wr 43 hold 3.0s MPP 69 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2042 |   -7.8 bps |   -792 $ [-1280..-302] | -182 -430 -180 | tr/te -386 -406 | L -179 S -613 | 6+ -92 | wr 44 hold 5.5s MPP 88 MPU -76
+
+shadow of the blow's candle 50 %: events 1922, wait median 0.80 s, our price against the first limit +33 bps | GROSS drift after the entry, bps: 0.5s +0.8 1s +3.1 2s +3.3 5s +7.3 10s +11.2 30s +19.0 | 6+ blows 5 s -13.7
+   exit: 6/52/21 (0.25 s) weaker       1922 |   -9.1 bps |   -871 $ [-1227..-525] | -298 -447 -126 | tr/te -551 -321 | L -322 S -549 | 6+ -105 | wr 42 hold 2.4s MPP 62 MPU -56
+   exit: 12/104/42 (0.25 s) weaker     1922 |   -5.4 bps |   -515 $ [-881..-172] | -71 -281 -163 | tr/te -251 -264 | L -178 S -337 | 6+ -45 | wr 46 hold 4.9s MPP 85 MPU -71
+
+shadow 20 % and speed fell 3 times: events 2075, wait median 0.25 s, our price against the first limit +16 bps | GROSS drift after the entry, bps: 0.5s -1.6 1s -2.3 2s -1.6 5s +3.7 10s +13.6 30s +17.0 | 6+ blows 5 s -78.0
+   exit: 6/52/21 (0.25 s) weaker       2075 |  -14.4 bps |  -1490 $ [-1968..-976] | -552 -717 -221 | tr/te -862 -628 | L -586 S -904 | 6+ -272 | wr 40 hold 3.2s MPP 68 MPU -68
+   exit: 12/104/42 (0.25 s) weaker     2075 |  -11.5 bps |  -1191 $ [-1688..-662] | -352 -641 -198 | tr/te -579 -612 | L -505 S -686 | 6+ -200 | wr 41 hold 5.5s MPP 84 MPU -77

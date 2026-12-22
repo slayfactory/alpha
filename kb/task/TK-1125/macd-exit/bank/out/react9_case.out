@@ -1,0 +1,25 @@
+4034
+ phase      coin  sd            day  lots   base  static 0.0 99  static 0.0 3  static 0.0 1  bounce 0.01 3  bounce 0.02 3  bounce 0.03 3  first too 0.01 1  first too 0.02 1  first too 0.02 3  first too 0.03 1
+     0   AKEUSDT   1 28.11 09:45:59    10 -427.0         -348.0        -138.0         -47.0          -47.0          -47.0          -47.0              -0.0              -0.0              -0.0              -0.0
+     0   AKEUSDT  -1 28.11 13:08:06     4  -52.0          -48.0         -43.0         -16.0          -25.0          -16.0          -16.0             -12.0               NaN               NaN               NaN
+     0 POWERUSDT  -1 12.12 13:51:55     2   36.0           62.0          62.0          29.0           29.0           29.0           29.0               NaN               NaN               NaN               NaN
+     0 POWERUSDT  -1 12.12 13:55:14    10 -349.0         -202.0         -81.0         -27.0          -27.0          -27.0          -27.0               5.0               5.0              12.0               5.0
+   250   AKEUSDT   1 28.11 09:45:59    10 -348.0         -348.0        -140.0         -47.0          -47.0          -47.0          -47.0              11.0              11.0              11.0              11.0
+   250 POWERUSDT  -1 12.12 13:51:55     3   69.0           69.0          69.0          22.0           22.0           22.0           22.0               NaN               NaN               NaN               NaN
+   500 POWERUSDT  -1 12.12 13:51:55     3   65.0           65.0          65.0          20.0           20.0           20.0           20.0               NaN               NaN               NaN               NaN
+   750   AKEUSDT   1 28.11 09:45:58    10 -345.0         -354.0        -142.0         -50.0          -50.0          -50.0          -50.0              10.0              10.0              10.0              10.0
+   750 POWERUSDT  -1 12.12 13:51:55     1    3.0           26.0          26.0          26.0           26.0           26.0           26.0               NaN               NaN               NaN               NaN
+80 worst stored: 80 stored -3675 {'static 0.0 99': -2909, 'static 0.0 3': -1611, 'static 0.0 1': -549, 'bounce 0.01 3': -916, 'bounce 0.02 3': -755, 'bounce 0.03 3': -615, 'first too 0.01 1': -240, 'first too 0.02 1': -151, 'first too 0.02 3': -241, 'first too 0.03 1': -89}
+80 best stored: stored 1378 {'static 0.0 99': 1265, 'static 0.0 3': 829, 'static 0.0 1': 293, 'bounce 0.01 3': 627, 'bounce 0.02 3': 437, 'bounce 0.03 3': 355, 'first too 0.01 1': 207, 'first too 0.02 1': 123, 'first too 0.02 3': 201, 'first too 0.03 1': 46}
+4350
+ phase      coin  sd            day  lots   base  static 0.0 99  static 0.0 3  static 0.0 1  bounce 0.01 3  bounce 0.02 3  bounce 0.03 3  first too 0.01 1  first too 0.02 1  first too 0.02 3  first too 0.03 1
+     0   AKEUSDT   1 28.11 09:45:59    10 -318.0         -348.0        -137.0         -47.0          -47.0          -47.0          -47.0             -22.0             -22.0              56.0             -22.0
+     0 POWERUSDT  -1 12.12 13:51:55     2   25.0           43.0          43.0          19.0           19.0           19.0           19.0               NaN               NaN               NaN               NaN
+     0 POWERUSDT  -1 12.12 13:55:14     8 -266.0         -147.0         -76.0         -26.0          -26.0          -26.0          -26.0               5.0               5.0              12.0               5.0
+   250   AKEUSDT   1 28.11 09:45:59    10 -298.0         -348.0        -140.0         -47.0          -47.0          -47.0          -47.0             -22.0             -22.0              61.0             -22.0
+   250 POWERUSDT  -1 12.12 13:51:55     3   36.0           35.0          35.0          10.0           10.0           10.0           10.0               NaN               NaN               NaN               NaN
+   500 POWERUSDT  -1 12.12 13:51:55     3   54.0           54.0          54.0          12.0           12.0           12.0           12.0               NaN               NaN               NaN               NaN
+   750   AKEUSDT   1 28.11 09:45:58    10 -305.0         -354.0        -142.0         -50.0          -50.0          -50.0          -50.0             -22.0             -22.0              66.0             -22.0
+   750 POWERUSDT  -1 12.12 13:51:55     1    2.0           24.0          24.0          24.0           24.0           24.0           24.0               NaN               NaN               NaN               NaN
+80 worst stored: 80 stored -3064 {'static 0.0 99': -2696, 'static 0.0 3': -1618, 'static 0.0 1': -535, 'bounce 0.01 3': -961, 'bounce 0.02 3': -752, 'bounce 0.03 3': -647, 'first too 0.01 1': -276, 'first too 0.02 1': -130, 'first too 0.02 3': -309, 'first too 0.03 1': -89}
+80 best stored: stored 1612 {'static 0.0 99': 1382, 'static 0.0 3': 679, 'static 0.0 1': 201, 'bounce 0.01 3': 311, 'bounce 0.02 3': 234, 'bounce 0.03 3': 204, 'first too 0.01 1': 93, 'first too 0.02 1': 38, 'first too 0.02 3': 53, 'first too 0.03 1': 6}

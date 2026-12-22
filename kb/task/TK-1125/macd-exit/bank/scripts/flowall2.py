@@ -1,0 +1,13 @@
+# TK-1125: the flow exit of batch 28 taken apart: (1) positions in plus / in minus when 6/52/21 would leave; (2) the signal against the mix of plain holds with its own lengths; (3) months, coins, events; stop 5 % at once, all positions (no overlap filter: pairs)
+import pandas as pd,numpy as np
+B=pd.read_pickle("flowall.pkl"); B=B[B.Y<1]; rng=np.random.default_rng(1); K=["cell","phase","coin","job","pos","sd"]; B["h"]=(B.te-B.tl)/1000; U=B.pivot_table(index=K+["t0","lots"],columns="ex",values="usd"); Hh=B.pivot_table(index=K+["t0","lots"],columns="ex",values="h"); M=B.pivot_table(index=K+["t0","lots"],columns="ex",values="mae"); U=U.dropna(); Hh=Hh.loc[U.index]; M=M.loc[U.index]
+t0=U.index.get_level_values("t0").values; blk=((t0+14400000)//86400000)//3; g=np.arange(blk.min(),blk.max()+1); I=rng.integers(0,len(g),(4000,len(g)))
+def st(v,m): s=pd.Series(v[m]).groupby(blk[m]).sum().reindex(g,fill_value=0).values/4; lo,hi=np.percentile(s[I].sum(1),[2.5,97.5]); return f"{s.sum():+.0f} [{lo:+.0f}..{hi:+.0f}]"
+HO=[0]+[2,4,6,8,10,15,20]; hc=[f"hold {h:02d} s" for h in HO[1:]]; job=U.index.get_level_values("job").values; coin=U.index.get_level_values("coin").values; sd=U.index.get_level_values("sd").values
+for ce in (4030,4034,4350):
+    c=U.index.get_level_values("cell").values==ce; p6=U["price 6/52/21"].values; plus=p6>0; print(f"\n## {ce}: positions a phase {c.sum()/4:.0f}, in plus at the 6/52/21 exit {(c&plus).sum()/4:.0f}")
+    for e in ("price 9/78/32","price 12/104/42","flow 12/48/21","flow 16/64/14","flow 16/64/21","flow 12/104/42"):
+        d=U[e].values-p6; h=np.clip(Hh[e].values,HO[1],20); w=np.zeros(len(hc))
+        for x in h[c]: j=np.searchsorted(HO[1:],x,"right")-1; j=min(max(j,0),len(hc)-2); f=(x-HO[1+j])/(HO[2+j]-HO[1+j]); w[j]+=1-f; w[j+1]+=f
+        w/=w.sum(); mix=(U[hc].values*w).sum(1); mm=(M[hc].values*w).sum(1); dm=U[e].values-mix; top=pd.Series(d[c]).groupby(coin[c]).sum().sort_values(ascending=False); no3=c&~np.isin(coin,top.index[:3]); same=np.abs(h-np.clip(Hh["price 6/52/21"].values,2,20))<.3
+        print(f"{e:16s} - 6/52/21: all {st(d,c)} | in plus {st(d,c&plus)} | in minus {st(d,c&~plus)} | months "+" ".join(f"{d[c&(job==j)].sum()/4:+.0f}" for j in sorted(set(job)))+f" | without best 3 coins {st(d,no3)} || against the mix of holds: {st(dm,c)}, L {st(dm,c&(sd==1))}, S {st(dm,c&(sd==-1))}, months "+" ".join(f"{dm[c&(job==j)].sum()/4:+.0f}" for j in sorted(set(job)))+f" | MPU {M[e].values[c].mean()/100:.2f} against {mm[c].mean()/100:.2f} of the mix, {M['price 6/52/21'].values[c].mean()/100:.2f} of 6/52/21; in-minus positions MPU {M[e].values[c&~plus].mean()/100:.2f} against {M['price 6/52/21'].values[c&~plus].mean()/100:.2f}")
