@@ -14,7 +14,7 @@ Known wicks come from `events.tsv` (`/data/tk1125/win/in-c18/`, 388 coins, since
 - **Added = (A or B) and not in the old list.** The neighbour is the old list at the same real price and by the same fill rule.
 - C (last wick 1 – 30 days ago, not in the old list) at the model price only, for the record: −138 $ on 262.5 trades. No book is fetched and nothing hangs on it.
 
-Cells: X3 with 5 % and more, `a-be4-w1000`, and the twin `q-be5-w1000-bb2` (no blow lost to our quiet minute). The stored run of PS-1477, no engine run.
+Cells: X3 with 5 % and more, `a-be4-w1000`, and the twin `q-be5-w1000-bb2` (no blow lost to our quiet minute). The stored run of PS-1477, no engine run. **5 % is read at the bounce print**, what the bot knows when it sends the order (added +248 $ on 237 trades); the order's own column runs 50 ms longer and gives +246 on 238, printed beside.
 
 Known before (model, one deposit): added +246 $ [44..462] on 238 trades (X3), +331 [5..676] on 240 (`a`), twin +224 [45..416] on 263; A alone +83 on 60, B +206 on 182; months +21 / +75 / +151; win / loss 1.39 and 1.51.
 
@@ -30,7 +30,7 @@ Four grids / 4, one 500 $ deposit by the first order, 3-day blocks, 4 000 draws.
 - Beside: A, B, old; long / short; months; 4 December and the last 72 h of a contract out; price step bands with model and real side by side; volume bands; wins, worst loss, МПП / МПУ, drawdown; trades at the same time.
 
 ## 5. Our own rules that remove a trade, with the count
-From `new-list-rules.tsv` (`t3/tk1125-new-list` @ 2256a589f, the reader's own count on the stored run; orders and fills are the sum of four grids / 4, model fills; X3, `a` within 2 % of it).
+From `new-list-rules.tsv` (`t3/tk1125-new-list` @ 2256a589f, the reader's own count on the stored run; orders and fills are the sum of four grids / 4, model fills; X3. `a` is near it, its deposit row is 64.5 of 300).
 
 | rule | orders before | fills before | orders it removes | fills it removes |
 |---|---|---|---|---|
@@ -45,9 +45,9 @@ From `new-list-rules.tsv` (`t3/tk1125-new-list` @ 2256a589f, the reader's own co
 | one blow a coin and side a minute (base: the twin) | 3 314 | 1 016 | - | 175 (17 %) |
 
 What it says before the money:
-- **The added fills come in crowds.** One deposit costs the old list 3 % of its fills, the added ones 23 %, and all but 1.5 of the 72 are B (248 fills, 181 trades). So B is partly «the whole market shoots at once»; the row without 4 December and the row of trades at the same time are read for B by themselves.
+- **The added fills come in crowds.** One deposit costs the old list 3 % of its fills, the added ones 23 %. Each list by itself: A loses 1.5 of 61, B 67 of 248. So B is partly «the whole market shoots at once»; the row without 4 December and the row of trades at the same time are read for B by themselves.
 - The second MACD takes away 71 % of the orders. It is the largest rule we have, its replacement was not told apart from it (PS-1476), and nothing here tests it.
 - The quiet minute is ours, not his: the twin is read beside X3 in every row.
-- Removed by the engine before any of these: coins with fewer than 1 000 prints in a window (32 windows, about 8 fills, all GUAUSDT in its last two days).
+- Removed by the engine before any of these: coins with fewer than 1 000 prints in a window (32 windows, about 8 fills, all GUAUSDT in its last two days). No coin-day inside a contract's life lacks a file (814 before the first day, 455 after the last, of 41 233).
 
 The reader equals the critic's count: added +246.34 $ on 238.0 trades, `a` +331.28 on 237.5, twin +223.64 on 262.75, C −138.22 on 262.5 (`new-list-check.tsv`).
