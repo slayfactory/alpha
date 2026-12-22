@@ -1848,6 +1848,8 @@ fn gen_core(
         // earlier fills of the chain are untouched: the lot stays open through them either way, so nothing they read has changed. The rung of a lot that no longer ends on its stop is re-armed below, after this fill's own rung.
         let mut rearm: Vec<(usize, usize)> = Vec::new();
         let scfg = prm.macd.stop;
+        // the rungs `sr=a` re-walks move: applied once the filling slot is done with
+        let mut moves: Vec<(usize, Option<usize>, Option<usize>)> = Vec::new();
         if avg {
             // `sr=a`: this fill moves the average, so every lot of the side whose exit order is not sent yet gets the new level and is walked again; the window (`sg`, restarted with `sp=1`) runs from this fill
             avg_lots.retain(|l| out.get(l.fi).is_some_and(|f| sent_at(f) > te));
@@ -1908,17 +1910,7 @@ fn gen_core(
                         .then(|| rearm_from(sc, prm, kx, how, l.sd))
                         .flatten()
                 };
-                if let Some(sl) = slots.get_mut(l.slot).filter(|s| s.rung < BLOW_RUNG) {
-                    reslot(
-                        sl,
-                        after(old_how, old_kx),
-                        after(x2.how, x2.kx),
-                        &mut ents,
-                        sc,
-                        i1,
-                        cnt,
-                    );
-                }
+                moves.push((l.slot, after(old_how, old_kx), after(x2.how, x2.kx)));
             }
             avg_lots.push(StopLot {
                 slot: best,
@@ -2056,6 +2048,7 @@ fn gen_core(
                 end: SegEnd::Fill,
             });
         }
+        let mut second_slot: Option<Slot> = None;
         if is_blow {
             // the blow's orders do not depend on exits: the side's list goes on; the first lot's second order gets its own slot
             let second = blow
@@ -2067,7 +2060,7 @@ fn gen_core(
             slot.nth += 1;
             slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
             if let Some(entry) = second {
-                slots.push(Slot {
+                second_slot = Some(Slot {
                     sdi,
                     sd,
                     rung: BLOW_RUNG2,
@@ -2100,6 +2093,14 @@ fn gen_core(
         } else if !is_blow {
             cnt.spent += 1;
             slot.entry = None;
+        }
+        if let Some(sl) = second_slot {
+            slots.push(sl);
+        }
+        for (key, was, now) in moves {
+            if let Some(sl) = slots.get_mut(key).filter(|s| s.rung < BLOW_RUNG) {
+                reslot(sl, was, now, &mut ents, sc, i1, cnt);
+            }
         }
         // the rungs whose lot no longer ends on its stop: as after a take, the same rung is re-armed at the print after the lot's new exit (the lot's slot is spent while its exit is a stop, so it is never the slot above)
         for (key, from) in rearm {

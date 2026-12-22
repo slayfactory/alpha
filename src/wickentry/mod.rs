@@ -42,6 +42,8 @@ pub mod tape;
 pub mod walk;
 
 #[cfg(test)]
+mod blow_tests;
+#[cfg(test)]
 mod coinban_tests;
 #[cfg(test)]
 mod extras_tests;
