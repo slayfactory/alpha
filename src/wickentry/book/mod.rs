@@ -171,6 +171,12 @@ pub enum BookCmd {
         /// a book whose last message is older than this is unknown (a frozen feed)
         #[arg(long, default_value_t = walk::MAX_AGE_MS)]
         max_age_ms: i64,
+        /// a taking exit cannot do better than the tape's last print: the book's levels beyond it are gone. On by default,
+        /// `--no-cap-tape` is the walk without it
+        #[arg(long)]
+        no_cap_tape: bool,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
         /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
         #[arg(long, value_enum, default_value_t = taker::Entry::Maker)]
         entry: taker::Entry,
@@ -452,6 +458,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             exit_add_ms,
             max_age_ms,
+            no_cap_tape,
+            tape,
             entry,
             risk,
             stop_pct,
@@ -474,6 +482,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stop_pct,
             stops,
             exit_deeper,
+            cap_tape: (!no_cap_tape).then_some(tape),
         }),
         BookCmd::Read {
             walk,

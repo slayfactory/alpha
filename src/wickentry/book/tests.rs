@@ -5,7 +5,9 @@ use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
-use super::walk::{deeper, price, sums, walk, Books, Lot, Status, Walked, MAX_AGE_MS};
+use super::walk::{
+    deeper, price, sums, through_tape, walk, Books, Lot, Status, Walked, MAX_AGE_MS,
+};
 use super::{moments, pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
 
@@ -761,7 +763,7 @@ fn the_deeper_exit_and_the_key() {
     // 100 $ of coins into bands of 100 $: nothing ahead stays in the first band, 500 $ ahead is beyond the last
     let books: Books = HashMap::from([("X".to_string(), HashMap::from([(10, Some(flat(100.0)))]))]);
     let w = walk(&lots, &books, 0, MAX_AGE_MS);
-    let d = deeper(&lots, &books, &w, 500.0, 0);
+    let d = deeper(&lots, &books, &w, 500.0, 0, &[]);
     let normal = w.first().and_then(|w| w.real).map_or(0.0, |r| r.0);
     assert!((normal - 100.0 * (1.0 - 0.00025)).abs() < 1e-9);
     assert!(d
@@ -830,4 +832,34 @@ fn a_twin_keeps_the_rungs_filled_in_one_millisecond_apart() {
     let (t, _) = read::trades(&rows);
     let refs: Vec<&read::Trade> = t.iter().collect();
     assert_eq!(read::ratio_usd(&refs), 1.0);
+}
+
+#[test]
+fn a_book_older_than_a_falling_tape_sells_at_the_tape_and_under_it_never_at_the_bids_above() {
+    // best bid 100; $1 000 within 1 % of it, $3 000 within 2 %; the tape has since printed 99
+    let mut b = [0.0; 14];
+    for (slot, pct) in b.iter_mut().zip(crate::wickentry::book::BANDS_PCT) {
+        *slot = if pct <= 1.0 {
+            1_000.0 * pct
+        } else {
+            1_000.0 + 2_000.0 * (pct - 1.0).min(1.0)
+        };
+    }
+    let book = Book {
+        bid: 100.0,
+        ask: 100.1,
+        age: 224,
+        sgap: -1,
+        b,
+        a: b,
+    };
+    // the $ above 99 (1 000) are gone: $ 500 walk the next 500, 99.0 down to 98.75, on average 98.875
+    let px = through_tape(&book, 1, 5.0, Some(99.0), 0.0);
+    assert!((px - 98.875).abs() < 1e-9, "{px}");
+    // the tape at or above the best bid: the book as it is
+    assert!((through_tape(&book, 1, 5.0, Some(100.0), 0.0) - price(&book, 1, 5.0)).abs() < 1e-12);
+    assert!((through_tape(&book, 1, 5.0, None, 0.0) - price(&book, 1, 5.0)).abs() < 1e-12);
+    // a buy: the tape rose above the stale asks
+    let px = through_tape(&book, -1, 5.0, Some(101.2), 0.0);
+    assert!(px >= 101.2, "{px}");
 }
