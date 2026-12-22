@@ -23,9 +23,9 @@ Key: environment `CRYPTOHFTDATA_API_KEY` only (srv `/root/.chft.env`), needed on
 - Info: `coin, h, st (ok / no snapshot / missing / error: …), gaps, bytes`.
 - Walk: the lot (`file cell phase job coin pos lot sd rung t_in_ms p_in t_out_ms p_out how notional_usd`), `status` (walked / maker / no_answer / no_book / frozen), `age, real_px, real_net_bps, real_net_usd, net_bps, net_usd, solo_real_usd` (the lot walked alone), `mfe_bps, mae_bps`.
 
-## Store format (`<store>/<COIN>/<YYYY-MM-DD-HH>.bk`, version 1; `.missing` = HTTP 404)
+## Store format (`<store>/<COIN>/<YYYY-MM-DD-HH>.bk`, version 2; `.missing` = HTTP 404)
 
-Integer ticks and lots (exact decimals), message times as ms deltas, side in a bit, snapshot clears, chain-break times; segments of ≥ 8 192 rows (and ≥ 4 × book levels) with the full book as checkpoint, each block zstd-1; CRC of the head and of every segment; file length in the head; written under a temporary name, then renamed; read by mmap.
+Only the 15 minutes around the asked moments are kept (whole hours do not fit srv): the file lists its covered spans; a moment outside them refetches the hour and the spans are joined. Integer ticks and lots (exact decimals), message times as ms deltas, side in a bit, snapshot clears, chain-break times; segments of ≥ 8 192 rows (and ≥ 4 × book levels) with the full book as checkpoint, each block zstd-1; CRC of the head and of every segment; file length in the head; written under a temporary name, then renamed; read by mmap.
 
 ## Conventions and limits
 
@@ -36,10 +36,24 @@ Integer ticks and lots (exact decimals), message times as ms deltas, side in a b
 - Real price of a book moment is the book of the vendor at that ms: no queue, no own impact on later levels.
 - `book read` without `--orders`: a fill holds the deposit (the protocol wants the sent order to hold it).
 
-## Gates
+## Gates (22.12, srv 8 cores, 6 threads, others running)
 
-Not measured yet.
+| gate | result |
+|---|---|
+| a: `book quotes` against the Python reader's stored answers | 200 hours, then all 2 361: 417 733 rows, 32 columns, 0 differing rows, largest relative $ difference 0 |
+| b: all stored lists from the store | 35 s the pass, 43 s with the output (load 13 - 15); Python 2 101 s for the first list alone; target 10 s not reached (before the sorted-vector replay) |
+| b: a fresh hour | 0.27 s wall, 1.1 s CPU an hour (1 850 hours, load 6 - 18); Python about 0.9 s wall; target 0.1 s CPU not reached: decode and encode are the cost |
+| streams | 8 / 16 / 32 / 64: 4.3 / 4.7 / 3.3 / 3.4 hours a second, no 429 or 5xx; 16 is the default, the CPU is the limit |
+| store size | 2 361 hours: 13.6 GB (limit 15), 29 GB free |
+| c, 6 | not run yet |
 
 ## State / next
 
-Code of items 1–6 and the store (item 7) is written; compile on srv and GitHub CI in progress. Next: fix CI, gate a (stored answers), store timings and size (50 hours first), streams 8 / 16 / 32 / 64, gate c, item 6 gate.
+Items 1 - 5 and the store are built and pushed; `book read` (item 6) is written and not yet run on data. Next, in the coordinator's order (22.12):
+
+1. `book walk` over `/data/tk1125/keep-distance/prereg/p{0,250,500,750}/fills.tsv` (cells 6100 - 6113 = D0 - D12, D14; LYN already out); unknown books at most 5 %. Keep the store under 15 GB.
+2. `book read` rewritten to print § 3 of `macd-exit/distance-prereg.md` (branch `t3/tk1125-blow-amend`), pairs (cell - base) from a small file, input = a table of trades; output `/data/tk1125/keep-distance/read/`. No run dollars in a card or message.
+3. Gate of `book read`: the critic's stored trades (`/data/tk1125/critic-dist/r2.py`, `r4.py`, `dist.pkl` + `fills.pkl`): D1 - D0 +746 [501..1 002], D6 - D0 +557 [362..750] on grids 0 and 500, points to the dollar, bands within 5 %.
+4. Gate c: `gatec.py` in `/data/tk1125/book-rust/` (moments `m-4034.tsv`, answers `q-4034.tsv` are there; run `book walk --fills .../two-set/p0/fills.tsv --cells 4034 --books q-4034.tsv`).
+
+Build: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/book-rust/alpha-wickentry build`. Key: `set -a; . /root/.chft.env`.

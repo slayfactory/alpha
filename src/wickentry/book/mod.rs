@@ -161,18 +161,21 @@ pub enum BookCmd {
         #[arg(long, default_value_t = walk::MAX_AGE_MS)]
         max_age_ms: i64,
     },
-    /// the reading of a run from the table of `walk`: per cell, all positions and one 500 $ order at a time
+    /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
-        /// the `--out` table of `book walk`
-        #[arg(long)]
-        walk: PathBuf,
-        /// a directory: cells.tsv, months.tsv, reinvest.tsv, read.md
+        /// the `--out` tables of `book walk`
+        #[arg(long, num_args = 1.., required = true)]
+        walk: Vec<PathBuf>,
+        /// a directory: levels, months, tails, beyond, wayback, hold, worst (.tsv) and read.md
         #[arg(long)]
         out: PathBuf,
-        /// the cell the others are compared with
+        /// `cell, name, base, twin` (`-` = none, several bases with `,`): the cells read, what each is compared with, its row with the 5 % stop
         #[arg(long)]
-        control: Option<u32>,
-        /// the block of the bootstrap: 3day (the protocol's, days of GMT+4), day, coin-day
+        cells: Option<PathBuf>,
+        /// `first-lots.tsv` files: the reading with one resting limit on the whole account
+        #[arg(long, num_args = 1..)]
+        first_lots: Vec<PathBuf>,
+        /// the block of the bootstrap: 3day (from 1 Oct 2026 UTC), day (GMT+4), coin-day
         #[arg(long, value_enum, default_value_t = read::Block::ThreeDay)]
         block: read::Block,
         #[arg(long, default_value_t = 4000)]
@@ -242,7 +245,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         BookCmd::Read {
             walk,
             out,
-            control,
+            cells,
+            first_lots,
             block,
             draws,
             seed,
@@ -250,7 +254,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         } => read::run(&read::Args {
             walk,
             out,
-            control,
+            cells,
+            first_lots,
             block,
             draws,
             seed,

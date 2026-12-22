@@ -369,6 +369,7 @@ fn read_row(
         solo: usd,
         mfe_bps: 100.0,
         mae_bps: -50.0,
+        how: 30,
     }
 }
 
@@ -415,7 +416,7 @@ fn reading_positions_and_one_order_at_a_time() {
 fn reading_quantile_interval_drawdown() {
     assert_eq!(read::quantile(&[0.0, 1.0, 2.0, 3.0], 500), 1.5);
     assert_eq!(read::quantile(&[5.0], 25), 5.0);
-    assert_eq!(read::interval(&[2.0; 7], 100, 1), (14.0, 14.0));
+    assert_eq!(read::boot(&[2.0; 7], 100, 1), (14.0, 14.0, 0.0));
     let rows = [
         read_row("A", "1", "0", 1, 1, 1.0, 10, 5.0),
         read_row("B", "1", "0", 1, 2, 1.0, 20, -7.0),
@@ -423,14 +424,11 @@ fn reading_quantile_interval_drawdown() {
     ];
     let (t, _) = read::trades(&rows);
     let refs: Vec<&read::Trade> = t.iter().collect();
-    assert_eq!(read::drawdown(&refs), 7.0);
+    assert_eq!(read::drawdown(&refs), (7.0, 20));
     // +1 %, -1.4 %, +0.2 % of 500 $
     let w = read::wins(&refs);
     assert!((w[0] - 200.0 / 3.0).abs() < 1e-9 && (w[1] - 0.6).abs() < 1e-12);
     assert!((w[2] + 1.4).abs() < 1e-12 && (w[3] - 0.6 / 1.4).abs() < 1e-12);
-    let (end, dd) = read::reinvest(&refs, |t| t.real);
-    assert!((end - 500.0 * 1.01 * (1.0 - 0.014) * 1.002).abs() < 1e-9);
-    assert!((dd - 0.014).abs() < 1e-12);
 }
 
 #[test]

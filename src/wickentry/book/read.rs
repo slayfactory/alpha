@@ -1,14 +1,16 @@
-//! `book read`: the reading of a run from the table of `book walk` (protocol `blow-entry-prereg.md`, section «Reading»).
+//! `book read`: the reading of a run from a table of trades (the lots of `book walk`), by the «Reading» section of
+//! `distance-prereg.md` (and `blow-entry-prereg.md`).
 //!
-//! Unit: dollars a phase = the sum over the phases / their number. The price of the exit is the real one where the book was walked and the model
-//! one otherwise (maker exits and unknown books, counted beside). A position = the lots of one coin and side of one engine position. Two sets:
-//! `all` positions, and `one500` = one 500 $ deposit over all coins, first come first served, only a position's first lot walked alone; lots stand
-//! at once while their sizes stay within 500 $ (500 $ lots: one order at a time), the money of a lot that left is free 100 ms later. Days and months are GMT+4. Intervals: 95 % of a bootstrap over blocks of days (all
-//! phases inside a block), fixed seed; the difference to the control cell uses the same draws.
+//! Unit: `one500` = one 500 $ deposit over all coins, first come first served, only a position's first lot walked alone; lots stand at once
+//! while their sizes stay within 500 $ (500 $ lots: one order at a time), the money of a lot that left is free 100 ms later. `one500_d13` =
+//! the same with every first fill struck out at which another coin had a limit resting. `ladder` = all engine positions. Dollars = the sum
+//! over the bar grids read / their number; grid sets `0+500` and `all`. The price of the exit is the real one where the book was walked and
+//! the model one otherwise (maker exits and unknown books, counted). Months are GMT+4; 3-day blocks count from 1 Oct 2026 UTC. Intervals:
+//! 95 % of a bootstrap over blocks (all grids inside a block), fixed seed; a difference to the base cell uses the same draws.
 
 use anyhow::{bail, Context, Result};
 use clap::ValueEnum;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -18,6 +20,8 @@ use crate::wickentry::retune::natr::Rng;
 const DEPOSIT: f64 = 500.0;
 const GMT4_MS: i64 = 14_400_000;
 const DAY_MS: i64 = 86_400_000;
+/// 2026-10-01 00:00 UTC, where the 3-day blocks begin
+const ORIGIN_MS: i64 = 1_790_812_800_000;
 /// a new order waits this long after the previous one left
 const GAP_MS: i64 = 100;
 
@@ -30,9 +34,11 @@ pub enum Block {
 }
 
 pub struct Args {
-    pub walk: PathBuf,
+    pub walk: Vec<PathBuf>,
     pub out: PathBuf,
-    pub control: Option<u32>,
+    /// `cell, name, base, twin` (`-` = none)
+    pub cells: Option<PathBuf>,
+    pub first_lots: Vec<PathBuf>,
     pub block: Block,
     pub draws: usize,
     pub seed: u64,
@@ -63,6 +69,8 @@ pub struct Row {
     pub solo: f64,
     pub mfe_bps: f64,
     pub mae_bps: f64,
+    /// how the engine closed it, 4 = stop
+    pub how: u32,
 }
 
 /// A trade of a reading: an engine position, or (one order) its first lot.
@@ -125,12 +133,13 @@ pub fn read_walk(path: &Path) -> Result<Vec<Row>> {
             "solo_real_usd",
             "mfe_bps",
             "mae_bps",
+            "how",
         ],
     )?;
     let mut rows = Vec::new();
     for line in lines {
         let line = line?;
-        let [file, cell, phase, job, coin, pos, sd, rung, t_in, p_in, t_out, notional, status, model, real, solo, mfe, mae] =
+        let [file, cell, phase, job, coin, pos, sd, rung, t_in, p_in, t_out, notional, status, model, real, solo, mfe, mae, how] =
             tsv::fields(&line, &at)?;
         let model: f64 = tsv::parse(model)?;
         let known = status == "walked";
@@ -155,6 +164,7 @@ pub fn read_walk(path: &Path) -> Result<Vec<Row>> {
             solo: or_model(solo)?,
             mfe_bps: tsv::parse(mfe)?,
             mae_bps: tsv::parse(mae)?,
+            how: tsv::parse(how)?,
         });
     }
     Ok(rows)
@@ -349,8 +359,8 @@ pub fn quantile(sorted: &[f64], pm: usize) -> f64 {
     lo + (hi - lo) * float(at % 1000) / 1000.0
 }
 
-/// The 95 % interval of the sum over blocks drawn with replacement.
-pub fn interval(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64) {
+/// (2.5 %, 97.5 %, standard error) of the sum over blocks drawn with replacement.
+pub fn boot(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
     let mut rng = Rng(seed);
     let mut sums: Vec<f64> = (0..draws)
         .map(|_| {
@@ -360,20 +370,23 @@ pub fn interval(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64) {
         })
         .collect();
     sums.sort_by(f64::total_cmp);
-    (quantile(&sums, 25), quantile(&sums, 975))
+    let n = float(sums.len());
+    let mean = sums.iter().sum::<f64>() / n;
+    let var = sums.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n;
+    (quantile(&sums, 25), quantile(&sums, 975), var.sqrt())
 }
 
 type Key = (i64, String);
 
 fn key_of(t: &Trade, block: Block) -> Key {
     match block {
-        Block::ThreeDay => (t.day().div_euclid(3), String::new()),
+        Block::ThreeDay => ((t.t_in - ORIGIN_MS).div_euclid(3 * DAY_MS), String::new()),
         Block::Day => (t.day(), String::new()),
         Block::CoinDay => (t.day(), t.coin.clone()),
     }
 }
 
-/// Every block of the whole input (days: with the empty ones between the first and the last, as the reference).
+/// Every block of the whole input (days: with the empty ones between the first and the last).
 fn block_list(all: &[Trade], block: Block) -> Vec<Key> {
     let keys: BTreeSet<Key> = all.iter().map(|t| key_of(t, block)).collect();
     match block {
@@ -385,46 +398,32 @@ fn block_list(all: &[Trade], block: Block) -> Vec<Key> {
     }
 }
 
-fn per_block(
-    trades: &[&Trade],
-    list: &[Key],
-    block: Block,
-    phases: f64,
-    value: impl Fn(&Trade) -> f64,
-) -> Vec<f64> {
+fn per_block(trades: &[&Trade], list: &[Key], block: Block, grids: f64) -> Vec<f64> {
     let mut by: BTreeMap<Key, f64> = BTreeMap::new();
     for t in trades {
-        *by.entry(key_of(t, block)).or_default() += value(t);
+        *by.entry(key_of(t, block)).or_default() += t.real;
     }
     list.iter()
-        .map(|k| by.get(k).copied().unwrap_or(0.0) / phases)
+        .map(|k| by.get(k).copied().unwrap_or(0.0) / grids)
         .collect()
 }
 
-/// The deepest fall of the running sum of one phase's trades in the order they leave, $.
-pub fn drawdown(trades: &[&Trade]) -> f64 {
+/// (the deepest fall of the running sum of one grid's trades in the order they leave, $; the longest wait for a new high, ms).
+pub fn drawdown(trades: &[&Trade]) -> (f64, i64) {
     let mut v: Vec<&&Trade> = trades.iter().collect();
     v.sort_by_key(|t| t.t_out);
     let (mut cum, mut top, mut dd) = (0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut since, mut wait) = (v.first().map_or(0, |t| t.t_out), 0);
     for t in v {
         cum += t.real;
-        top = top.max(cum);
+        wait = wait.max(t.t_out - since);
+        if cum >= top {
+            top = cum;
+            since = t.t_out;
+        }
         dd = dd.max(top - cum);
     }
-    dd
-}
-
-/// A 500 $ deposit that reinvests: (end $, deepest fall as a share of the top).
-pub fn reinvest(trades: &[&Trade], value: impl Fn(&Trade) -> f64) -> (f64, f64) {
-    let mut v: Vec<&&Trade> = trades.iter().collect();
-    v.sort_by_key(|t| t.t_out);
-    let (mut e, mut top, mut dd) = (DEPOSIT, DEPOSIT, 0.0_f64);
-    for t in v {
-        e *= 1.0 + value(t) / DEPOSIT;
-        top = top.max(e);
-        dd = dd.max(1.0 - e / top);
-    }
-    (e, dd)
+    (dd, wait)
 }
 
 /// The sum without the best `n` groups of the given key.
@@ -438,22 +437,13 @@ fn without_best(trades: &[&Trade], n: usize, group: impl Fn(&Trade, usize) -> St
     v.iter().skip(n).sum()
 }
 
-struct Ctx<'a> {
-    list: Vec<Key>,
-    block: Block,
-    phases: f64,
-    nphases: usize,
-    draws: usize,
-    seed: u64,
-    control: Option<&'a [&'a Trade]>,
+fn mean(v: &[f64]) -> f64 {
+    v.iter().sum::<f64>() / float(v.len())
 }
-
-const CELLS_HEAD: &str = "cell\tset\tside\tpositions\toffered\tlots\tmodel_usd\tmodel_lo\tmodel_hi\treal_usd\treal_lo\treal_hi\tnet_pct\tdiff_usd\tdiff_lo\tdiff_hi\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tmfe_mean_pct\tmae_mean_pct\tmae_w5_pct\tmae_w1_pct\tmfe_taken_pct\tworst_pos_usd\tworst_day_usd\tdd_usd_mean\tdd_usd_worst\tno_best3coins_usd\tno_best10_usd\tbook_lots_pct\tno_book_lots\tno_book_model_usd\treal_lo_pct\treal_hi_pct\tdd_worst_pct";
 
 /// `win share %, mean win %, mean loss %, mean win / mean loss` of the trades' real results, in % of their own money.
 pub fn wins(trades: &[&Trade]) -> [f64; 4] {
     let pct: Vec<f64> = trades.iter().map(|t| t.real / t.notional * 100.0).collect();
-    let mean = |v: &[f64]| v.iter().sum::<f64>() / float(v.len());
     let win: Vec<f64> = pct.iter().copied().filter(|&v| v > 0.0).collect();
     let loss: Vec<f64> = pct.iter().copied().filter(|&v| v < 0.0).collect();
     [
@@ -464,169 +454,405 @@ pub fn wins(trades: &[&Trade]) -> [f64; 4] {
     ]
 }
 
-/// One row of `cells.tsv`; every $ a phase (the sum over the phases / their number).
-fn row(ctx: &Ctx<'_>, cell: u32, set: &str, side: &str, t: &[&Trade], offered: u32) -> String {
-    let p = ctx.phases;
-    let sum = |f: &dyn Fn(&Trade) -> f64| t.iter().map(|t| f(t)).sum::<f64>();
-    let band = |f: &dyn Fn(&Trade) -> f64| {
-        interval(
-            &per_block(t, &ctx.list, ctx.block, p, f),
-            ctx.draws,
-            ctx.seed,
-        )
-    };
-    let model = band(&|t| t.model);
-    let real = band(&|t| t.real);
-    let n = float(t.len());
-    let lots: u32 = t.iter().map(|t| t.lots).sum();
-    let unknown: u32 = t.iter().map(|t| t.unknown).sum();
-    let diff = ctx.control.map_or_else(
-        || "\t\t".to_string(),
-        |c| {
-            let mine = per_block(t, &ctx.list, ctx.block, p, |t| t.real);
-            let theirs = per_block(c, &ctx.list, ctx.block, p, |t| t.real);
-            let d: Vec<f64> = mine.iter().zip(&theirs).map(|(a, b)| a - b).collect();
-            let (lo, hi) = interval(&d, ctx.draws, ctx.seed);
-            format!("{}\t{lo}\t{hi}", d.iter().sum::<f64>())
-        },
-    );
-    let mut mae: Vec<f64> = t
-        .iter()
-        .map(|t| t.mae_pct)
-        .filter(|v| v.is_finite())
-        .collect();
-    mae.sort_by(f64::total_cmp);
-    let mfe: Vec<f64> = t
-        .iter()
-        .map(|t| t.mfe_pct)
-        .filter(|v| v.is_finite())
-        .collect();
-    let mean = |v: &[f64]| v.iter().sum::<f64>() / float(v.len());
-    let mfe_usd = sum(&|t| t.mfe_usd);
-    let mut by_day: BTreeMap<i64, f64> = BTreeMap::new();
-    for t in t {
-        *by_day.entry(t.day()).or_default() += t.real / p;
+fn ascending(v: impl Iterator<Item = f64>) -> Vec<f64> {
+    let mut v: Vec<f64> = v.filter(|v| v.is_finite()).collect();
+    v.sort_by(f64::total_cmp);
+    v
+}
+
+fn utc(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms)
+        .map_or_else(String::new, |d| d.format("%Y-%m-%d %H:%M:%S").to_string())
+}
+
+/// A row of the cells file: what a cell is called, what it is compared with (`,` between several) and whose exits it would have had with
+/// the 5 % stop.
+#[derive(Clone, Debug)]
+pub struct Spec {
+    pub cell: u32,
+    pub name: String,
+    pub bases: Vec<u32>,
+    pub twin: Option<u32>,
+}
+
+fn read_cells(path: &Path) -> Result<Vec<Spec>> {
+    let (head, lines) = tsv::open(path)?;
+    let at = tsv::places(&head, ["cell", "name", "base", "twin"])?;
+    let mut out = Vec::new();
+    for line in lines {
+        let line = line?;
+        let [cell, name, base, twin] = tsv::fields(&line, &at)?;
+        let others = |v: &str| {
+            v.split(',')
+                .filter(|v| *v != "-")
+                .map(tsv::parse)
+                .collect::<Result<Vec<u32>>>()
+        };
+        out.push(Spec {
+            cell: tsv::parse(cell)?,
+            name: name.into(),
+            bases: others(base)?,
+            twin: others(twin)?.first().copied(),
+        });
     }
-    let mut by_phase: BTreeMap<&str, Vec<&Trade>> = BTreeMap::new();
-    for t in t {
-        by_phase.entry(&t.phase).or_default().push(t);
+    Ok(out)
+}
+
+/// (cell, grid, coin, first fill) of the fills at which another coin had a limit resting.
+type Struck = HashSet<(u32, String, String, i64)>;
+
+fn read_struck(paths: &[PathBuf]) -> Result<Struck> {
+    let mut out = HashSet::new();
+    for path in paths {
+        let (head, lines) = tsv::open(path)?;
+        let at = tsv::places(&head, ["cell", "phase", "coin", "t_in_ms", "others"])?;
+        for line in lines {
+            let line = line?;
+            let [cell, phase, coin, t_in, others] = tsv::fields(&line, &at)?;
+            if tsv::parse::<u32>(others)? > 0 {
+                out.insert((
+                    tsv::parse(cell)?,
+                    phase.into(),
+                    coin.into(),
+                    tsv::parse(t_in)?,
+                ));
+            }
+        }
     }
-    let dds: Vec<f64> = by_phase.values().map(|v| drawdown(v)).collect();
-    let [win, mean_win, mean_loss, ratio] = wins(t);
-    format!(
-        "{cell}\t{set}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{diff}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-        n / p,
-        f64::from(offered) / p,
-        f64::from(lots) / p,
-        sum(&|t| t.model) / p,
-        model.0,
-        model.1,
-        sum(&|t| t.real) / p,
-        real.0,
-        real.1,
-        sum(&|t| t.real) / p / DEPOSIT * 100.0,
-        mean(&mfe),
-        mean(&mae),
-        quantile(&mae, 50),
-        quantile(&mae, 10),
-        sum(&|t| t.real) / mfe_usd * 100.0,
-        t.iter().map(|t| t.real).fold(f64::INFINITY, f64::min),
-        by_day.values().copied().fold(f64::INFINITY, f64::min),
-        // a phase with no trade has a fall of 0
-        dds.iter().sum::<f64>() / p,
-        dds.iter().copied().fold(0.0, f64::max),
-        without_best(t, 3, |t, _| t.coin.clone()) / p,
-        without_best(t, 10 * ctx.nphases, |_, i| i.to_string()) / p,
-        (1.0 - f64::from(unknown) / f64::from(lots)) * 100.0,
-        unknown,
-        sum(&|t| t.unknown_model) / p,
-        real.0 / DEPOSIT * 100.0,
-        real.1 / DEPOSIT * 100.0,
-        dds.iter().copied().fold(0.0, f64::max) / DEPOSIT * 100.0,
-    )
+    Ok(out)
 }
 
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 
-fn of(t: &[Trade], cell: u32, side: i8) -> Vec<&Trade> {
+/// The tables of the reading, `(file name, text)`.
+struct Tables {
+    levels: String,
+    months: String,
+    tails: String,
+    beyond: String,
+    wayback: String,
+    hold: String,
+    worst: String,
+}
+
+impl Tables {
+    fn new() -> Self {
+        let head = |s: &str| format!("grids\tset\tcell\tname\tside\t{s}\n");
+        Self {
+            levels: head("trades\tusd\tlo\thi\tse28\tbase\tdiff_usd\tdiff_lo\tdiff_hi\tdiff_se28\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tlots\tunknown_lots\tno_best3coins_usd\tno_best10_usd\tdd_usd_mean\tdd_usd_worst\tnew_high_wait_days\tpos6plus\tpos6plus_usd"),
+            months: head("month\ttrades\tusd\tmodel_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio"),
+            tails: head("mae_p50\tmae_p25\tmae_p10\tmae_p5\tmae_p1\tmae_deepest\tmfe_p50\tmfe_p75\tmfe_p90\tmfe_p95\tmfe_p99\tworst1pct_usd"),
+            beyond: head("line_pct\ttrades\tusd\tended_plus\tplus_usd\tback_above_in_minus\tback_usd"),
+            wayback: head("twin\ttrades_beyond_5pct\tnot_in_twin\tusd\ttwin_usd\tway_back_usd\tshare_of_cell_pct\tshare_of_diff_pct\tbeyond_but_twin_not_stopped"),
+            hold: head("result\ttrades\thold_mean_s\thold_median_s\thold_p95_s\thold_longest_s"),
+            worst: head("coin\tphase\tt_in_utc\tmae_pct\thold_s\tusd\tpct"),
+        }
+    }
+
+    fn files(&self) -> [(&'static str, &str); 7] {
+        [
+            ("levels", &self.levels),
+            ("months", &self.months),
+            ("tails", &self.tails),
+            ("beyond", &self.beyond),
+            ("wayback", &self.wayback),
+            ("hold", &self.hold),
+            ("worst", &self.worst),
+        ]
+    }
+}
+
+/// (cell, grid, coin, side, first fill) -> ($ of the lot walked alone, it left by the stop).
+type Exits<'a> = HashMap<(u32, &'a str, &'a str, i8, i64), (f64, bool)>;
+
+/// What a set of trades is read against.
+struct Ctx<'a> {
+    list: &'a [Key],
+    block: Block,
+    /// the grids read
+    grids: f64,
+    draws: usize,
+    seed: u64,
+}
+
+impl Ctx<'_> {
+    fn usd(&self, t: &[&Trade]) -> f64 {
+        t.iter().map(|t| t.real).sum::<f64>() / self.grids
+    }
+
+    fn level(&self, id: &str, t: &[&Trade], base: Option<(&str, &[&Trade])>, out: &mut String) {
+        let g = self.grids;
+        let blocks = per_block(t, self.list, self.block, g);
+        let (lo, hi, se) = boot(&blocks, self.draws, self.seed);
+        let diff = base.map_or_else(
+            || "-\t\t\t\t".to_string(),
+            |(name, b)| {
+                let theirs = per_block(b, self.list, self.block, g);
+                let d: Vec<f64> = blocks.iter().zip(&theirs).map(|(a, b)| a - b).collect();
+                let (lo, hi, se) = boot(&d, self.draws, self.seed);
+                format!(
+                    "{name}\t{}\t{lo}\t{hi}\t{}",
+                    d.iter().sum::<f64>(),
+                    2.8 * se
+                )
+            },
+        );
+        let [win, mean_win, mean_loss, ratio] = wins(t);
+        let mut by_grid: BTreeMap<&str, Vec<&Trade>> = BTreeMap::new();
+        for t in t {
+            by_grid.entry(&t.phase).or_default().push(t);
+        }
+        let falls: Vec<(f64, i64)> = by_grid.values().map(|v| drawdown(v)).collect();
+        let six: Vec<&&Trade> = t.iter().filter(|t| t.lots >= 6).collect();
+        // ten a grid
+        let ten = 10 * by_grid.len();
+        let days = falls.iter().map(|f| f.1).max().unwrap_or(0) / 3_600_000;
+        let _ = writeln!(
+            out,
+            "{id}\t{}\t{}\t{lo}\t{hi}\t{}\t{diff}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            float(t.len()) / g,
+            self.usd(t),
+            2.8 * se,
+            t.iter().map(|t| t.model).sum::<f64>() / g,
+            t.iter().map(|t| f64::from(t.lots)).sum::<f64>() / g,
+            t.iter().map(|t| t.unknown).sum::<u32>(),
+            without_best(t, 3, |t, _| t.coin.clone()) / g,
+            without_best(t, ten, |_, i| i.to_string()) / g,
+            falls.iter().map(|f| f.0).sum::<f64>() / g,
+            falls.iter().map(|f| f.0).fold(0.0, f64::max),
+            float(usize::try_from(days).unwrap_or(0)) / 24.0,
+            float(six.len()) / g,
+            six.iter().map(|t| t.real).sum::<f64>() / g,
+        );
+    }
+
+    fn months(&self, id: &str, t: &[&Trade], out: &mut String) {
+        let mut by: BTreeMap<String, Vec<&Trade>> = BTreeMap::new();
+        for t in t {
+            by.entry(t.month()).or_default().push(t);
+        }
+        for (month, v) in by {
+            let [win, mean_win, mean_loss, ratio] = wins(&v);
+            let _ = writeln!(
+                out,
+                "{id}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}",
+                float(v.len()) / self.grids,
+                self.usd(&v),
+                v.iter().map(|t| t.model).sum::<f64>() / self.grids,
+            );
+        }
+    }
+
+    /// МПУ, МПП, the trades beyond the lines, the holds and the ten worst.
+    fn tails(&self, id: &str, t: &[&Trade], out: &mut Tables) {
+        let g = self.grids;
+        let mae = ascending(t.iter().map(|t| t.mae_pct));
+        let mfe = ascending(t.iter().map(|t| t.mfe_pct));
+        let mut by_usd: Vec<&&Trade> = t.iter().collect();
+        by_usd.sort_by(|a, b| a.real.total_cmp(&b.real));
+        let percent = t.len().div_ceil(100);
+        let _ = writeln!(
+            out.tails,
+            "{id}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            quantile(&mae, 500),
+            quantile(&mae, 250),
+            quantile(&mae, 100),
+            quantile(&mae, 50),
+            quantile(&mae, 10),
+            mae.first().copied().unwrap_or(f64::NAN),
+            quantile(&mfe, 500),
+            quantile(&mfe, 750),
+            quantile(&mfe, 900),
+            quantile(&mfe, 950),
+            quantile(&mfe, 990),
+            by_usd.iter().take(percent).map(|t| t.real).sum::<f64>() / g,
+        );
+        for line in [3.0, 5.0, 8.0] {
+            let deep: Vec<&Trade> = t.iter().copied().filter(|t| t.mae_pct <= -line).collect();
+            let plus: Vec<&Trade> = deep.iter().copied().filter(|t| t.real > 0.0).collect();
+            let back: Vec<&Trade> = deep
+                .iter()
+                .copied()
+                .filter(|t| t.real <= 0.0 && t.real / t.notional * 100.0 > -line)
+                .collect();
+            let _ = writeln!(
+                out.beyond,
+                "{id}\t-{line}\t{}\t{}\t{}\t{}\t{}\t{}",
+                float(deep.len()) / g,
+                self.usd(&deep),
+                float(plus.len()) / g,
+                self.usd(&plus),
+                float(back.len()) / g,
+                self.usd(&back),
+            );
+        }
+        for (result, plus) in [("plus", true), ("minus", false)] {
+            let hold = ascending(
+                t.iter()
+                    .filter(|t| (t.real > 0.0) == plus)
+                    .map(|t| float(usize::try_from(t.t_out - t.t_in).unwrap_or(0)) / 1000.0),
+            );
+            let _ = writeln!(
+                out.hold,
+                "{id}\t{result}\t{}\t{}\t{}\t{}\t{}",
+                float(hold.len()) / g,
+                mean(&hold),
+                quantile(&hold, 500),
+                quantile(&hold, 950),
+                hold.last().copied().unwrap_or(f64::NAN),
+            );
+        }
+        for t in by_usd.iter().take(10) {
+            let _ = writeln!(
+                out.worst,
+                "{id}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                t.coin,
+                t.phase,
+                utc(t.t_in),
+                t.mae_pct,
+                float(usize::try_from(t.t_out - t.t_in).unwrap_or(0)) / 1000.0,
+                t.real,
+                t.real / t.notional * 100.0,
+            );
+        }
+    }
+
+    /// $ of the trades beyond −5 % minus what the same trades make in the twin, which leaves them at the first print beyond −5 %.
+    fn wayback(
+        &self,
+        id: &str,
+        t: &[&Trade],
+        twin: u32,
+        exits: &Exits<'_>,
+        diff: Option<f64>,
+        out: &mut String,
+    ) {
+        let (mut n, mut missing, mut mine, mut theirs) = (0_usize, 0_usize, 0.0, 0.0);
+        let mut not_stopped = 0_usize;
+        for t in t.iter().filter(|t| t.mae_pct <= -5.0) {
+            match exits.get(&(twin, t.phase.as_str(), t.coin.as_str(), t.sd, t.t_in)) {
+                Some(&(usd, stopped)) => {
+                    n += 1;
+                    not_stopped += usize::from(!stopped);
+                    mine += t.real;
+                    theirs += usd;
+                }
+                None => missing += 1,
+            }
+        }
+        let g = self.grids;
+        let back = (mine - theirs) / g;
+        let _ = writeln!(
+            out,
+            "{id}\t{twin}\t{}\t{}\t{}\t{}\t{back}\t{}\t{}\t{}",
+            float(n) / g,
+            float(missing) / g,
+            mine / g,
+            theirs / g,
+            back / self.usd(t) * 100.0,
+            diff.map_or_else(String::new, |d| (back / d * 100.0).to_string()),
+            float(not_stopped) / g,
+        );
+    }
+}
+
+/// The grid sets of the reading: 0 and 500 ms where both are there, and all.
+fn grid_sets(phases: &BTreeSet<&str>) -> Vec<(&'static str, Vec<String>)> {
+    let mut out = Vec::new();
+    if phases.contains("0") && phases.contains("500") && phases.len() > 2 {
+        out.push(("0+500", vec!["0".to_string(), "500".to_string()]));
+    }
+    out.push(("all", phases.iter().map(|p| (*p).to_string()).collect()));
+    out
+}
+
+fn of<'a>(t: &'a [Trade], cell: u32, side: i8, grids: &[String]) -> Vec<&'a Trade> {
     t.iter()
-        .filter(|t| t.cell == cell && (side == 0 || t.sd == side))
+        .filter(|t| t.cell == cell && (side == 0 || t.sd == side) && grids.contains(&t.phase))
         .collect()
 }
 
-/// The three tables: `cells.tsv`, `months.tsv`, `reinvest.tsv`.
-pub fn tables(rows: &[Row], orders: Option<&[Order]>, args: &Args) -> Result<[String; 3]> {
+fn tables(
+    rows: &[Row],
+    specs: &[Spec],
+    struck: &Struck,
+    orders: Option<&[Order]>,
+    args: &Args,
+) -> Result<Tables> {
     let (positions, first) = trades(rows);
-    let (one, offered) = one_order(&first, orders);
+    let mut sets = vec![("one500", one_order(&first, orders).0)];
+    if !struck.is_empty() {
+        let kept: Vec<Trade> = first
+            .iter()
+            .filter(|t| !struck.contains(&(t.cell, t.phase.clone(), t.coin.clone(), t.t_in)))
+            .cloned()
+            .collect();
+        sets.push(("one500_d13", one_order(&kept, orders).0));
+    }
+    sets.push(("ladder", positions.clone()));
     let phases: BTreeSet<&str> = rows.iter().map(|r| r.phase.as_str()).collect();
     let cells: BTreeSet<u32> = rows.iter().map(|r| r.cell).collect();
-    if let Some(c) = args.control.filter(|c| !cells.contains(c)) {
-        bail!("the control cell {c} is not in the table");
+    let name = |c: u32| {
+        specs
+            .iter()
+            .find(|s| s.cell == c)
+            .map_or_else(|| c.to_string(), |s| s.name.clone())
+    };
+    for s in specs {
+        let mut named = [s.cell]
+            .into_iter()
+            .chain(s.bases.iter().copied())
+            .chain(s.twin);
+        if let Some(c) = named.find(|c| !cells.contains(c)) {
+            bail!("cell {c} of the cells file is not in the table");
+        }
     }
+    // the exit of every lot of a twin, walked alone
+    let exits: Exits<'_> = rows
+        .iter()
+        .map(|r| {
+            let key = (r.cell, r.phase.as_str(), r.coin.as_str(), r.sd, r.t_in);
+            (key, (r.solo, r.how == 4))
+        })
+        .collect();
     let list = block_list(&positions, args.block);
-    let mut out = [
-        format!("{CELLS_HEAD}\n"),
-        "cell\tset\tside\tmonth\tpositions\tmodel_usd\treal_usd\twin_pct\tmean_win_pct\tmean_loss_pct\twin_loss_ratio\tnet_pct\n"
-            .to_string(),
-        "cell\tphase\ttrades\tend_model_usd\tend_real_usd\tdd_real_pct\tend_real_no_best10_usd\n"
-            .to_string(),
-    ];
-    let [cells_tsv, months, reinv] = &mut out;
-    for &cell in &cells {
-        for (set, t) in [("all", &positions), ("one500", &one)] {
-            for (side, sd) in SIDES {
-                let mine = of(t, cell, sd);
-                let control = args.control.map(|c| of(t, c, sd));
-                let ctx = Ctx {
-                    list: list.clone(),
-                    block: args.block,
-                    phases: float(phases.len()),
-                    nphases: phases.len(),
-                    draws: args.draws,
-                    seed: args.seed,
-                    control: control.as_deref(),
-                };
-                let n = if set == "all" {
-                    u32::try_from(mine.len()).unwrap_or(u32::MAX)
-                } else {
-                    offered.get(&cell).copied().unwrap_or(0)
-                };
-                writeln!(cells_tsv, "{}", row(&ctx, cell, set, side, &mine, n))?;
-                let mut by: BTreeMap<String, Vec<&Trade>> = BTreeMap::new();
-                for t in &mine {
-                    by.entry(t.month()).or_default().push(t);
-                }
-                let p = float(phases.len());
-                for (month, v) in by {
-                    let [win, mean_win, mean_loss, ratio] = wins(&v);
-                    writeln!(
-                        months,
-                        "{cell}\t{set}\t{side}\t{month}\t{}\t{}\t{}\t{win}\t{mean_win}\t{mean_loss}\t{ratio}\t{}",
-                        float(v.len()) / p,
-                        v.iter().map(|t| t.model).sum::<f64>() / p,
-                        v.iter().map(|t| t.real).sum::<f64>() / p,
-                        v.iter().map(|t| t.real).sum::<f64>() / p / DEPOSIT * 100.0
-                    )?;
+    let mut out = Tables::new();
+    for (grid_name, grids) in grid_sets(&phases) {
+        let ctx = Ctx {
+            list: &list,
+            block: args.block,
+            grids: float(grids.len()),
+            draws: args.draws,
+            seed: args.seed,
+        };
+        for (set, t) in &sets {
+            for spec in specs {
+                for (side, sd) in SIDES {
+                    let mine = of(t, spec.cell, sd, &grids);
+                    let bases: Vec<(String, Vec<&Trade>)> = spec
+                        .bases
+                        .iter()
+                        .map(|&b| (name(b), of(t, b, sd, &grids)))
+                        .collect();
+                    let id = format!("{grid_name}\t{set}\t{}\t{}\t{side}", spec.cell, spec.name);
+                    // one line a base
+                    for (n, b) in &bases {
+                        ctx.level(&id, &mine, Some((n, b)), &mut out.levels);
+                    }
+                    if bases.is_empty() {
+                        ctx.level(&id, &mine, None, &mut out.levels);
+                    }
+                    ctx.months(&id, &mine, &mut out.months);
+                    if *set == "ladder" {
+                        continue;
+                    }
+                    ctx.tails(&id, &mine, &mut out);
+                    if let Some(twin) = spec.twin {
+                        let diff = bases.first().map(|(_, b)| ctx.usd(&mine) - ctx.usd(b));
+                        ctx.wayback(&id, &mine, twin, &exits, diff, &mut out.wayback);
+                    }
                 }
             }
-        }
-        for phase in &phases {
-            let t: Vec<&Trade> = one
-                .iter()
-                .filter(|t| t.cell == cell && t.phase == *phase)
-                .collect();
-            let mut best: Vec<&Trade> = t.clone();
-            best.sort_by(|a, b| b.real.total_cmp(&a.real));
-            let rest: Vec<&Trade> = best.into_iter().skip(10).collect();
-            let (end, dd) = reinvest(&t, |t| t.real);
-            writeln!(
-                reinv,
-                "{cell}\t{phase}\t{}\t{}\t{end}\t{}\t{}",
-                t.len(),
-                reinvest(&t, |t| t.model).0,
-                dd * 100.0,
-                reinvest(&rest, |t| t.real).0
-            )?;
         }
     }
     Ok(out)
@@ -652,34 +878,47 @@ fn markdown(tsv: &str) -> String {
 }
 
 pub fn run(args: &Args) -> Result<()> {
-    let rows = read_walk(&args.walk)?;
+    let mut rows = Vec::new();
+    for p in &args.walk {
+        rows.extend(read_walk(p)?);
+    }
+    let specs = match &args.cells {
+        Some(p) => read_cells(p)?,
+        None => rows
+            .iter()
+            .map(|r| r.cell)
+            .collect::<BTreeSet<u32>>()
+            .into_iter()
+            .map(|cell| Spec {
+                cell,
+                name: cell.to_string(),
+                bases: Vec::new(),
+                twin: None,
+            })
+            .collect(),
+    };
+    let struck = read_struck(&args.first_lots)?;
     let orders = args.orders.as_deref().map(read_orders).transpose()?;
-    let [cells, months, reinv] = tables(&rows, orders.as_deref(), args)?;
+    let out = tables(&rows, &specs, &struck, orders.as_deref(), args)?;
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     let held = if orders.is_some() {
         "a sent order holds the deposit"
     } else {
-        "a fill holds the deposit (no order list given)"
+        "a fill holds the deposit"
     };
-    let md = format!(
-        "# Book reading of `{}`\n\n$ a phase. Exit price: the real book, the model price for maker exits and unknown books (counted). Blocks: {:?}, {} draws, seed {}. One 500 $ deposit: {held}; % is of 500 $.\n\n## Cells\n\n{}\n## Months (GMT+4)\n\n{}\n## One 500 $ deposit, reinvested, by phase\n\n{}",
-        args.walk.display(),
-        args.block,
-        args.draws,
-        args.seed,
-        markdown(&cells),
-        markdown(&months),
-        markdown(&reinv)
+    let mut md = format!(
+        "# Book reading\n\n$ = the sum of the grids read / their number. Exit price: the real book, the model price for maker exits and unknown books (counted). Blocks: {:?}, {} draws, seed {}. One 500 $ deposit: {held}. % is of the trade's money. Seconds in minus are not computed: the table of trades has no price path.\n",
+        args.block, args.draws, args.seed,
     );
-    for (name, text) in [
-        ("cells.tsv", &cells),
-        ("months.tsv", &months),
-        ("reinvest.tsv", &reinv),
-        ("read.md", &md),
-    ] {
+    let write = |name: &str, text: &str| {
         let p = args.out.join(name);
-        std::fs::write(&p, text).with_context(|| format!("write {}", p.display()))?;
+        std::fs::write(&p, text).with_context(|| format!("write {}", p.display()))
+    };
+    for (name, text) in out.files() {
+        write(&format!("{name}.tsv"), text)?;
+        let _ = write!(md, "\n## {name}\n\n{}", markdown(text));
     }
+    write("read.md", &md)?;
     println!("book read: {} lots -> {}", rows.len(), args.out.display());
     Ok(())
 }
