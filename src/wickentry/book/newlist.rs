@@ -12,6 +12,12 @@ const NO_WICK_MS: i64 = 30 * DAY_MS;
 /// a contract is in its last days when its last day file is before the run's last day and under this many days ahead
 const LAST_DAYS: i64 = 3;
 
+/// Whether a fill on `day` is in its contract's last 72 h: the contract's last day file is before the run's last day and under
+/// `LAST_DAYS` days ahead of the fill.
+pub(super) fn in_last_days(last_file: i64, run_end: i64, day: i64) -> bool {
+    last_file < run_end && last_file - day < LAST_DAYS
+}
+
 /// The lists a blow is on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Flags {
@@ -1016,7 +1022,7 @@ impl Lists<'_, '_> {
             let day = i.fill.trade.t_in.div_euclid(DAY_MS);
             self.last_day
                 .get(&i.fill.trade.coin)
-                .is_some_and(|&d| d < self.run_end && d - day < LAST_DAYS)
+                .is_some_and(|&d| in_last_days(d, self.run_end, day))
         };
         let mut out = Vec::new();
         for s in self.spots() {

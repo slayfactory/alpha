@@ -503,6 +503,14 @@ fn a_lot_one_account_takes_and_the_other_refuses_is_counted_once_a_grid() {
 }
 
 #[test]
+fn the_last_72_h_are_the_three_days_up_to_a_contracts_last_file() {
+    assert!(in_last_days(100, 200, 100) && in_last_days(100, 200, 98));
+    assert!(!in_last_days(100, 200, 97));
+    // a contract whose files go on to the run's last day has no last days
+    assert!(!in_last_days(200, 200, 200));
+}
+
+#[test]
 fn a_count_of_missing_hours_leaves_out_the_stored_and_the_marked() {
     let dir = tempfile::tempdir().unwrap();
     let opts = pipeline::Opts::new(dir.path().to_path_buf(), 1, 1, 0);
