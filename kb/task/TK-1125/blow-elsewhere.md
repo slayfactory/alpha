@@ -47,7 +47,7 @@ Gate (old = old windows with the same step file, new = short windows; cell `q-be
 
 ## The price step: who was wrong, and the money in the old windows
 
-X3 on four grids, stored runs (step from each 2 h window) against one step a coin and day, old windows only: 236 of 1 588 lots change their exit price, net 1 904.83 -> 1 883.06 $ (-21.77 $). No entry changes.
+X3 on four grids, stored runs (step from each 2 h window) against one step a coin and day, old windows only: 236 of 1 588 lots change their exit price, net 1 904.83 -> 1 883.06 $ (-21.77 $). One lot a grid changes its entry (verifier, 22.12): BULLAUSDT 27.10, long, 0.058 -> 0.058003, a price off the exchange's grid; two of 1 475 fills stand off the step. The day step itself is wrong on two days: AGTUSDT 22.10 (the exchange changes it inside the day) and GUAUSDT 17.12 (23 % settlement prints); 2 fills, none of X3 on grid 0.
 
 On grid 0, the 19 lots where the stored run and the first short-window run disagreed: the day step equals the stored run on 12 (BOB 11, IRYS 1), the short run on 6, neither on 1 (AGT). So both had the wrong step: the stored run on 7 of the 19, the short run on 13.
 
