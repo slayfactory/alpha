@@ -50,6 +50,8 @@ pub struct FlightArgs {
     pub threads: usize,
     /// `next.rs`: the tables of the next extreme beside the flight's own
     pub next: Option<next::NextArgs>,
+    /// `all_coins.rs`: the robot on every contract beside the list's run
+    pub all: Option<all_coins::AllArgs>,
 }
 
 #[derive(Clone, Debug)]
@@ -1026,6 +1028,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     if let Some(n) = &args.next {
         next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
     }
+    if let Some(a) = &args.all {
+        all_coins::write(args, a, &lots, &gaps, &ctx)?;
+    }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
         cells.len(),
@@ -1038,6 +1043,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
 
 #[path = "wait.rs"]
 pub mod wait;
+
+#[path = "all_coins.rs"]
+pub mod all_coins;
 
 #[path = "next.rs"]
 pub mod next;

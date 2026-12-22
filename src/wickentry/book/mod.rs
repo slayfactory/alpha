@@ -391,6 +391,23 @@ pub enum BookCmd {
         /// the context directory with `<block>/ticks.tsv`
         #[arg(long, requires = "next_events")]
         next_ctx: Option<PathBuf>,
+        /// with the three below: the tables of the robot on every contract (`all_coins.rs`), `days.tsv`
+        #[arg(long, requires_all = ["all_rank", "all_events"])]
+        all_days: Option<PathBuf>,
+        /// the directory with `rank.i16` and `rank-syms.txt`
+        #[arg(long, requires = "all_days")]
+        all_rank: Option<PathBuf>,
+        /// the known wicks, `sym tk`
+        #[arg(long, requires = "all_days")]
+        all_events: Option<PathBuf>,
+        /// the minute store
+        #[arg(long, default_value = crate::wickfit::M42_ROOT)]
+        m42: PathBuf,
+        /// the cell of every contract and the list's cell
+        #[arg(long, default_value_t = 1504)]
+        all_cell: u32,
+        #[arg(long, default_value_t = 504)]
+        list_cell: u32,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
@@ -724,6 +741,12 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             out,
             next_events,
             next_ctx,
+            all_days,
+            all_rank,
+            all_events,
+            m42,
+            all_cell,
+            list_cell,
             five_pct,
             tape,
             store,
@@ -741,6 +764,19 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 next: next_events.zip(next_ctx).map(|(events, ctx)| {
                     risktables::follow::rings::late::flight::next::NextArgs { events, ctx }
                 }),
+                all: all_days
+                    .zip(all_rank)
+                    .zip(all_events)
+                    .map(|((days, rank), events)| {
+                        risktables::follow::rings::late::flight::all_coins::AllArgs {
+                            days,
+                            rank,
+                            events,
+                            m42,
+                            cell: all_cell,
+                            list: list_cell,
+                        }
+                    }),
                 five_pct,
                 tape,
                 books: pipeline::Opts {
@@ -771,6 +807,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 next: None,
+                all: None,
                 five_pct: f64::INFINITY,
                 tape,
                 books: pipeline::Opts {
