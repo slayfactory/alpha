@@ -742,7 +742,7 @@ fn the_blows_with_and_against_are_the_same_list() {
 
 #[test]
 fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
-    // the price climbs to the stop slowly enough to be no blow of its own
+    // a stop 1 % away: reached before the MACD signal and by a rise too small for a blow of its own
     let s = fall(&[
         (2_600, 95.0),
         (3_000, 97.0),
@@ -765,7 +765,10 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
             mode: MacdMode::Only,
             rule: RULE_P,
             slip: 2,
-            stop: avg_stop(0),
+            stop: StopCfg {
+                x: 0.01,
+                ..avg_stop(0)
+            },
             ..MacdCfg::OFF
         },
     };
@@ -785,10 +788,10 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
     );
     assert_eq!(out.len(), 1, "{out:?}");
     let f = out[0];
-    // sold at the first print from 2 050 (94.0 at 2 100), two ticks lower; the stop 5 % above it
+    // sold at the first print from 2 050 (94.0 at 2 100), two ticks lower; the stop 1 % above it
     assert_eq!((f.sd, f.t_in, f.how), (-1.0, s.at(2_100), HOW_STOP));
     assert!((f.p_in - 93.98).abs() < 1e-9, "{f:?}");
-    assert_eq!(f.t_out, s.at(4_100), "{f:?}");
+    assert_eq!(f.t_out, s.at(2_600), "{f:?}");
 
     let mut lots = [f, f, f];
     lots[1].how = HOW_NET;
