@@ -7,8 +7,8 @@ Object: `kb/task/TK-1125/macd-exit/line-check-prereg.md` @ 77de61931 (below «lc
 Scope vs owner words: «перепроверь спеку заодно» - served by § 1 and by one word per constant (edit 8), not by a vote; «делал ли ты брекивен или частичный выход?» - answered by § 2 with edit 3.
 Speed first: stored tables, four scripts of under two minutes, no tape, no book, no engine run. The run shrinks from 36 cells to 15.
 Drop basis: 6 conditions, 4 checked as detectors, 2 only label (checked: breakeven, half exit, his 20 coins, stop 0.35; label: LYNUSDT, price step above 0.05 %).
-False positive: «below zero in all eight» for the breakeven: only the early ones are, the rest is noise.
-False negative: a late robot looks worse than it is: the engine takes back an order that a robot has already sent.
+False positive: «below zero in all eight» for the breakeven: only the 2 early forms are clearly bad (−187 and −333 $ on grid 0); half exits on four grids are −18 / +2 / +8 $, noise of 50 – 81 $.
+False negative: a late robot looks worse than it is: 37 of 223 trades (+46 $) are touched within 250 ms, and the engine takes back their orders, which a robot has already sent.
 
 ## 1. The page of the line
 **Every key is right.** `2880:0` in the cell string is an arm of zero wicks, that is off; the list alone decides, as the page says. Missing or to be marked:
