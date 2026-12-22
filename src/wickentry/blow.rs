@@ -19,7 +19,7 @@
 //! Both forms give a list of fills the engine takes like rungs (`engine::gen_blow`): the same exits, stops and ledger rules as a ladder lot, with its own ledger (separate positions from the ladder).
 
 use super::filter::tick_round;
-use super::macd::{bar_end, bar_of};
+use super::macd::{bar_end, bar_of, BUCKET_MS};
 
 /// The rung number of a blow lot in `Fill::rung` / `fills.tsv`: a ladder rung is below 100 (at most `LN_MAX_GEO`).
 pub const BLOW_RUNG: usize = 100;
@@ -60,6 +60,8 @@ pub struct BlowCfg {
     pub take_ms: i64,
     /// `bl=w`: the MACD periods (`wf`, `ws`, `wg`) of the wave the order lives by; `None` = the clock `life_ms`
     pub wave: Option<(u32, u32, u32)>,
+    /// `wo`: the wave of `bl=w` reads 250-ms bars shifted by this many ms, whatever the exit's bars are (`mo` / `mw` / `ck`); `None` = the exit's time bars
+    pub wave_off: Option<i64>,
     /// `bs` / `bg`: the side and the trigger of the order
     pub with: With,
 }
@@ -90,6 +92,7 @@ impl BlowCfg {
         break_ms: 0,
         take_ms: TAKE_MS,
         wave: None,
+        wave_off: None,
         with: With::Against,
     };
 
@@ -105,6 +108,12 @@ impl BlowCfg {
     #[must_use]
     pub fn on(&self) -> bool {
         self.x > 0.0
+    }
+
+    /// The bars of the order's life, `(off_ms, bar_ms)`, given the exit's `(mo, mw)`.
+    #[must_use]
+    pub fn wave_bars(&self, exit: (i64, i64)) -> (i64, i64) {
+        self.wave_off.map_or(exit, |off| (off, BUCKET_MS))
     }
 }
 

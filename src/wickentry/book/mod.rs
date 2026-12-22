@@ -6,6 +6,9 @@
 //! (walk). Prices and quantities are `f64`, parsed once from the vendor's decimal strings, as the Python reference does: a research pass, not
 //! the decision path of `breakout::tick`.
 
+pub mod events;
+#[cfg(test)]
+mod events_tests;
 pub mod fetch;
 pub mod hour;
 pub mod moments;
@@ -261,6 +264,35 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// each event-bar row against its base over the grids (`events.rs`): pairs, cold lots, $ with its band, the level of the largest difference
+    Events {
+        /// run directories with `fills.tsv` and `macd-shape.tsv`, one a grid
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `base:row,row,first-last[@flow row]` (cell ids); several allowed
+        #[arg(long = "group", required = true)]
+        groups: Vec<String>,
+        /// the rows of one clock: the pairs on the lots warm in all of them; several allowed
+        #[arg(long = "sizes")]
+        sizes: Vec<String>,
+        /// a cell file of the run, for the names
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// a directory: `pair.tsv`, `level.tsv`, `counts.tsv`
+        #[arg(long)]
+        out: PathBuf,
+        /// draws of days for the band
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        /// draws of day signs for the level, above 20 days (up to 20 every pattern is read)
+        #[arg(long, default_value_t = 10_000)]
+        sign_draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// where the days begin (default 2026-12-01 00:00 UTC)
+        #[arg(long, default_value_t = 1_796_083_200_000)]
+        origin_ms: i64,
+    },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -292,6 +324,27 @@ pub enum BookCmd {
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Events {
+            runs,
+            groups,
+            sizes,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        } => events::run(&events::Args {
+            runs,
+            groups,
+            sizes,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        }),
         BookCmd::Store {
             list,
             store,
