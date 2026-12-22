@@ -29,4 +29,4 @@ A real pullback (`real.py`, exit 12/104/42, order 100 ms after the trigger, stop
 
 Known limits: picked out of many cells (13 triggers x 4 latencies x 4 exits x 10 stops looked at); blows with 6+ ladder fills lose (-272 $); worst 1 % of trades -792 bps; the 0 ms rows of `tik.out` leave on a stale bar and are not to be used; the stop is live 10 s after the FIRST LADDER FILL, not after this entry; MACDs slower than 12/104/42 have a 30-s warm-up only.
 
-Run order: `g50.py` (grid) -> `imp.py`, `tik.py` (both passes in git tag `archive/tk1125-python-scans-20261222`, srv `/data/tk1125/top-loss/`) -> `late.py`, `stops.py` (srv `/data/tk1125/top-loss/`).
+Run order: `g50.py` (grid) -> `imp.py`, `tik.py` -> `late.py`, `stops.py`, `real.py`. All of them are Python passes against В-339, out of this branch: git tag `archive/tk1125-python-scans-20261222`, srv `/data/tk1125/top-loss/`; the prints stay here.

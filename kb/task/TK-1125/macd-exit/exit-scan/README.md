@@ -11,7 +11,7 @@ A fixed hold is a CONTROL here, never a proposal.
 Material: cell 4034 (the site book), 4 phases, 8 308 positions, Oct 1 - Dec 18 2026. 0.25-s tape grid (`grid.py`, git tag `archive/tk1125-python-scans-20261222`, srv `/data/tk1125/top-loss/` -> srv `/data/tk1125/top-loss/grid.npy`), decision at a bar close, price +100 ms, taker fee and the book's own slippage per position. Dollars are per phase. Train = before 16.11 00:00 GMT+4, test = after.
 Limits: exits counted from the LAST fill of the stored ladder; refills, later rungs and overlapping entries during a longer hold are not modelled; about 60 exits were read on seen data; the test half was looked at before in phase 0.
 
-Run: `cat ex.py exN.py | ssh srv python -` (`ex.py` loads the grid and helpers).
+The scripts (`ex.py`, `ex1.py` - `ex8.py`, `exw.py`) are Python passes against В-339, out of this branch: git tag `archive/tk1125-python-scans-20261222`; the prints stay here. Run: `cat ex.py exN.py | ssh srv python -` (`ex.py` loads the grid and helpers).
 
 | exit | net | train / test | loss | max dd | Oct / Nov / Dec |
 |---|---|---|---|---|---|
