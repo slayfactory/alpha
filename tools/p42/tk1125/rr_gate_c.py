@@ -27,10 +27,22 @@ fit = {}
 for off, g in none.groupby("off"):
     fit[off] = sum(1 for c, s, t, tg in zip(g.coin, g.side, g.t0, g.tg) if gone.get((c, s, t), (0, ""))[0] == tg)
 off = max(fit, key=fit.get)
+if fit[off] == 0 or sorted(fit.values())[-2] >= fit[off]:
+    sys.exit("no bar offset stands out: %s" % fit)
 mine = rp[(rp.off == off) & (rp.ex == "p12") & (rp.Y == 0.05)]
 theirs = {(c, s, tf): (px, mae) for c, s, tf, px, mae in zip(mine.coin, mine.side, mine.tf, mine.px, mine.mae)}
 taken = none[none.off == off]
 by_coin, away = {}, {}
+# the engine's own order behind a fill: the last one of that coin and side sent before it
+sent = {}
+for o in orders:
+    sent.setdefault((o["coin"], int(o["sd"])), []).append((int(o["t_order_ms"]), int(o["t_blow_ms"])))
+
+
+def blow_of(key, t):
+    return max((x for x in sent.get(key, []) if 0 < x[0] <= t), default=(0, 0))[1]
+
+
 for (c, s, tf), v in theirs.items():
     by_coin.setdefault((c, s), []).append((tf, v))
 for c, s, t0, tg in zip(taken.coin, taken.side, taken.t0, taken.tg):
@@ -48,11 +60,11 @@ for r in fills:
             break
     else:
         alone.append((key, t, p))
-bad = [a for a in alone if not any(t0 <= a[1] and tg < a[1] <= t0 + 300_000 for t0, tg in away.get(a[0], []))]
+bad = [a for a in alone if not any(t0 == blow_of(a[0], a[1]) and tg < a[1] for t0, tg in away.get(a[0], []))]
 n_r, n_e = len(theirs), len(fills)
 print("grid %d offset %s (orders gone at the same ms by offset: %s)" % (PHASE, off, fit))
 print("(1) replay trades found: %d of %d = %.1f %% (bar 97)" % (hit, n_r, 100 * hit / n_r), "PASS" if hit >= 0.97 * n_r else "FAIL")
-print("(2) engine alone: %d, not on a blow the replay gave up before the fill: %d %s" % (len(alone), len(bad), bad), "PASS" if not bad else "STOP")
+print("(2) engine alone: %d, not on their own blow given up by the replay before the fill: %d %s" % (len(alone), len(bad), bad), "PASS" if not bad else "STOP")
 print("(3) share of engine alone: %.1f %% (bar 12)" % (100 * len(alone) / n_e), "PASS" if len(alone) <= 0.12 * n_e else "FAIL")
 print("(4) ended at the stop, paired: engine %.1f %%, replay %.1f %% (bar 58.7 .. 64.7)" % (100 * stop_e / hit, 100 * stop_r / hit),
       "PASS" if abs(100 * stop_e / hit - 61.7) <= 3 else "FAIL")
