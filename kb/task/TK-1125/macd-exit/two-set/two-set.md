@@ -1,5 +1,11 @@
 # Two-set MACD run: the reading (TK-1125, H-465)
 
+## Read this first (critic FIX taken: `docs/research/reviews/tk1125-critic-2026-12-22-two-set-reading.md`)
+
+Not visible in both blocks: cannot be told from the same hold, the check sees about 5 bps. On 6/52/21 a wider second set adds 4.1 ... 4.7 bps a lot to plain P, mostly in October and November; against its own hold +0.65 / -0.49 / -2.42. On 2/39/15 it adds nothing (-1.3 ... -0.6) and is worse than the same hold. The wide set ALONE is 9 ... 14 bps above plain P, and 12/104/42 alone beats its own hold by 4.2 bps [1.5 .. 7.1] (October +7.6, November -0.6, December +5.9; found after the look, best of ten). Rule Z loses to it because on 26 - 44 % of lots it leaves on a dip before the wide set has turned colour; that detail of the rule is ours, not the owner's.
+
+«T -9.0 against its hold» below: read as «5 to 9 bps worse than its own hold, 40 % of its holds are longer than the longest timer».
+
 ## Labels
 
 - **Main block (6/52/21, 0.25 s): not visible | second block (2/39/15 on 0.1 s): not visible**
