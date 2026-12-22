@@ -99,3 +99,12 @@ The 35 - 41 coin-hours fetched to memory (my sums charge those lots instead; hen
 
 LAND t3/tk1125-line-late 5f5cecf6e45c51a628781faa68402cb0146b4680
 RETURN t3/tk1125-border 3b2a823b93b5edb67ffd4b9c66056ca5520b5985
+
+## 4. Re-check of `border` @ 415d1df9d (23.12.2026): LAND
+One commit over 3b2a823b9, `kb/task/TK-1125/line-border.md` only (+13 -3). The table of the later cancel is § 2.3 cell for cell, the bold word carries both readings, the step has its definition with 34 trades and +63 $. No conflict with master. CI of the head was still running at the check; the code is that of 3b2a823b9, which is green.
+Small: «not seen apart in any row» is true of the price shown in the table; by the book after, the cancel with the tie against us costs (-192 [-398..-1], § 2.3).
+
+Scope vs owner words: «проверь еще с ебаным шагом цены монеты» - the definition of the step and both counts stand in the note.
+Speed first: the difference read against § 2.3 - 2.5, nothing counted again.
+
+LAND t3/tk1125-border 415d1df9d54a5c7a0c966bfe56ee456c5764a2d9
