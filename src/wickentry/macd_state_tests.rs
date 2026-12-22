@@ -205,6 +205,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &x.bm)),
                 book: None,
                 join: 0,
+                join_hand: 0,
                 own: 1.0,
             };
             let (ex, _) = run(&x, ie, sd, &cfg, &ctx);
@@ -219,6 +220,7 @@ fn the_flow_macd_reads_buys_minus_sells() {
                 flow: Some((&x.v, &flipped)),
                 book: None,
                 join: 0,
+                join_hand: 0,
                 own: 1.0,
             };
             told_apart += usize::from(run(&x, ie, sd, &cfg, &other).0.kx != ex.kx);
@@ -247,6 +249,7 @@ fn one_memo_keeps_the_price_and_the_flow_series_apart() {
             flow: Some((&x.v, &x.bm)),
             book: None,
             join: 0,
+            join_hand: 0,
             own: 1.0,
         };
         // a count of 2 puts the price reading on the keyed scan too, on the same series key but for the source
@@ -325,6 +328,7 @@ fn a_position_in_plus_is_handed_over_and_one_in_minus_leaves_at_the_break() {
                         flow: None,
                         book: book.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
                         join: 0,
+                        join_hand: 0,
                         own: 1.0,
                     };
                     let (ex, sh) = run(&x, ie, sd, &cfg, &ctx);
@@ -397,6 +401,7 @@ fn the_average_is_weighted_by_the_dollars_filled() {
                 flow: None,
                 book: Some(&book),
                 join: 0,
+                join_hand: 0,
                 own: 1.0,
             };
             let (_, sh) = run(&x, ie, sd, &cfg, &ctx);
@@ -440,6 +445,106 @@ fn a_hold_of_zero_is_rule_p_and_a_longer_one_moves_only_positions_in_plus() {
     assert!(same > 60 && moved > 20, "{same} {moved}");
 }
 
+/// A hand-made long: a fall fills the rung at 99.00, a rise arms rule P, the rise flattening breaks it in plus (handed over, held 20 s); then a fall through the rung at 97.00 while the position is held. `back` = where the bar of that fill
+/// closes (the new average is 98.00).
+fn refill_scene(back: f64) -> (super::tests::ScanData, usize) {
+    const N: usize = 700;
+    let w0 = 1_790_000_000_000i64;
+    let t: Vec<i64> = (0..N).map(|k| w0 + 10 + 100 * k as i64).collect();
+    let p: Vec<f64> = (0..N)
+        .map(|k| match k {
+            0..=199 => 99.5,
+            200 => 98.9,
+            201..=230 => 98.95 + 0.022 * (k - 200) as f64,
+            231..=259 => 99.61,
+            260 => 96.9,
+            _ => back,
+        })
+        .collect();
+    let ns = usize::try_from((t[N - 1] - w0) / 1000 + 3).unwrap_or(0);
+    let sa = super::grid::second_arrays(&t, &p, w0, LAT, ns);
+    let gy = (0..ns)
+        .map(|s| {
+            let k = t.partition_point(|&v| v < w0 + LAT + 1000 * s as i64);
+            k.checked_sub(1).map_or(f64::NAN, |k| p[k])
+        })
+        .collect();
+    let d = super::tests::ScanData {
+        t,
+        p,
+        w0,
+        sa,
+        gy,
+        gc: vec![100.0; ns],
+        gs: vec![1.0; ns],
+        low: vec![100.0; ns],
+        high: vec![100.0; ns],
+        v: vec![1.0; ns],
+        act: vec![true; ns],
+        r10: vec![1.0; ns],
+        r60: vec![1.0; ns],
+    };
+    (d, 260)
+}
+
+#[test]
+fn a_rung_filled_while_the_position_is_held_joins_it_and_the_state_is_read_again() {
+    use super::engine::gen_counted;
+    for (back, minus) in [(96.9, true), (98.5, false)] {
+        let (d, deep) = refill_scene(back);
+        let nact = super::scan::next_armed(&d.act);
+        let sc = super::tests::scan_of(&d, &d.act, &nact, (0.0, 0.0), None);
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: true,
+            lad: &[1.0, 3.0],
+            macd: MacdCfg {
+                handover: true,
+                hold_ms: 20_000,
+                bar_ms: 250,
+                fast: 6,
+                slow: 52,
+                sig: 21,
+                ..base_cfg()
+            },
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        gen_counted(
+            &sc,
+            i0,
+            d.t.len() - 50,
+            &prm,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        assert_eq!(out.len(), 2, "{out:?}");
+        let (a, b) = (&out[0], &out[1]);
+        assert_eq!((a.p_in, b.p_in, b.ie), (99.0, 97.0, deep));
+        let (ha, hb) = (a.shape.hs, b.shape.hs);
+        assert!(ha.hand > 0 && ha.net > 0.0 && ha.hand < d.t[deep], "{ha:?}");
+        // the fill bar of the deep rung ends 4 bars after the grid's bar 104
+        let e_in = d.w0 + 26_250;
+        assert!(hb.joined && hb.t == e_in, "{hb:?}");
+        let first = |at: i64| d.t.partition_point(|&x| x < at + LAT);
+        if minus {
+            assert!(hb.net <= 0.0 && hb.hand == 0, "{hb:?}");
+            assert_eq!((a.kx, b.kx), (first(e_in), first(e_in)));
+        } else {
+            assert!(hb.net > 0.0 && hb.hand == e_in, "{hb:?}");
+            let due = first(ha.hand + 20_000);
+            assert_eq!((a.kx, b.kx), (due, due));
+        }
+    }
+}
+
 #[test]
 fn the_engine_reads_the_average_of_the_lots_filled_by_the_break() {
     engine_handover(false);
@@ -457,7 +562,8 @@ fn engine_handover(capped: bool) {
     use super::macd::{bar_end, HOW_TIMER};
     let (mut read, mut with_others, mut with_later, mut held) = (0usize, 0usize, 0usize, 0usize);
     let (mut joined, mut refills, mut weighed) = (0usize, 0usize, 0usize);
-    for seed in 0..40u64 {
+    // the wide set as the second exit, and a fixed hold: the set's histogram falls with the price, so only the hold is still on when a fall reaches a deeper rung
+    for (seed, hold_ms) in (0..40u64).flat_map(|s| [(s, -1i64), (s, 5_000)]) {
         let d = super::tests::random_scan_data(700 + seed);
         let n = d.t.len();
         let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
@@ -484,7 +590,8 @@ fn engine_handover(capped: bool) {
             lad: &super::run::LAD,
             macd: MacdCfg {
                 handover: true,
-                second: Some(WIDE),
+                hold_ms,
+                second: (hold_ms < 0).then_some(WIDE),
                 bar_ms: 250,
                 fast: 6,
                 slow: 52,
@@ -580,7 +687,7 @@ fn engine_handover(capped: bool) {
         }
     }
     assert!(
-        read > 100 && with_others > 10 && with_later > 3 && held > 10 && joined > 0,
+        read > 100 && with_others > 10 && with_later > 3 && held > 10 && joined > 0 && refills > 0,
         "{read} {with_others} {with_later} {held} {joined} {refills}"
     );
     assert!(

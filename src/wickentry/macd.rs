@@ -1085,6 +1085,8 @@ pub struct ExitCtx<'a> {
     pub book: Option<&'a dyn Fn(i64) -> BookAt>,
     /// the lot fills a position already handed over: the end of its fill bar, ms (0 = no)
     pub join: i64,
+    /// with `join`: the position's handover, the bar end a fixed extra hold is counted from (`hh`)
+    pub join_hand: i64,
     /// the share of a lot the entry was filled with, its weight in the average (0 = not said: a whole lot)
     pub own: f64,
 }
@@ -1168,6 +1170,8 @@ fn keyed(
     let (mut run1, mut run2) = (0u32, 0u32);
     let (mut hand, mut hand_kc, mut pos_first) = (0i64, 0usize, te);
     let mut minus_bars = 0u32;
+    // the end of the fixed extra hold (`hh`)
+    let mut due = 0i64;
     let mut gb = b0;
     while let Some((h, kc, silent)) = f.bar(t, x1, grid, gb, k_end) {
         let h2 = s
@@ -1204,6 +1208,8 @@ fn keyed(
                 break;
             }
             (hand, hand_kc, pos_first, at_hand) = (e, kc, b.first.min(te), true);
+            // the fixed hold runs from the position's handover, so the lot leaves with the others
+            due = ctx.join_hand + cfg.hold_ms;
         } else if hand == 0 && gb >= sc.first {
             let (u, up) = (sd * h, sd * prev);
             run1 = if u < up && (run1 > 0 || (sc.p_arm && up > 0.0)) {
@@ -1225,6 +1231,7 @@ fn keyed(
                     break;
                 }
                 (hand, hand_kc, pos_first, at_hand) = (e, kc, b.first.min(te), true);
+                due = e + cfg.hold_ms;
             }
         }
         if hand != 0 {
@@ -1241,7 +1248,7 @@ fn keyed(
                 }
             }
             if cfg.hold_ms >= 0 {
-                if e >= hand + cfg.hold_ms {
+                if e >= due {
                     break;
                 }
             } else if second {
@@ -1254,7 +1261,7 @@ fn keyed(
     }
     // the fixed hold: the order goes at its own time unless a re-read sent one earlier
     if hand != 0 && cfg.hold_ms >= 0 && state.dec == 0 {
-        state.dec = hand + cfg.hold_ms;
+        state.dec = due;
         act(hand_kc, state.dec, KIND_HAND);
     }
     if hand != 0 {

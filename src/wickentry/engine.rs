@@ -302,6 +302,7 @@ struct StopLot {
     /// the state handover of the lot's last walk (`hs`), and the fill bar end it joined a handed position at (0 = none)
     hs: HsState,
     join: i64,
+    join_hand: i64,
     /// the lot's filled share
     w: f64,
 }
@@ -313,6 +314,7 @@ struct Book<'a> {
     sell: bool,
     skip: Option<(i64, u64)>,
     join: i64,
+    join_hand: i64,
     own: f64,
 }
 
@@ -372,6 +374,7 @@ fn walk_lot(
         flow: sc.flow,
         book: at.as_ref().map(|f| f as &dyn Fn(i64) -> BookAt),
         join: book.map_or(0, |b| b.join),
+        join_hand: book.map_or(0, |b| b.join_hand),
         own: book.map_or(1.0, |b| b.own),
     };
     match macd_exit_ctx(&pos, &prm.macd, walked, memo.map(|m| &mut m.macd), &ctx) {
@@ -1460,26 +1463,27 @@ fn gen_core(
             (0.0, i64::MIN)
         };
         // the state handover: the lot fills a position already handed over when a lot of the side is held past the end of this fill's bar by its second exit
-        let join = if prm.macd.handover && !prm.macd.own_state {
+        let (join, join_hand) = if prm.macd.handover && !prm.macd.own_state {
             let e_in = bar_end(
                 bar_of(te, prm.macd.off_ms, prm.macd.bar_ms),
                 prm.macd.off_ms,
                 prm.macd.bar_ms,
             );
-            let held = hs_lots.iter().any(|h| {
-                h.sdi == sdi
-                    && h.hs.hand != 0
-                    && h.hs.hand <= e_in
-                    && h.t_out > e_in
-                    && (h.hs.dec == 0 || (h.hs.dec >= e_in && h.hs.dec > h.hs.hand))
-            });
-            if held {
-                e_in
-            } else {
-                0
-            }
+            // the position's handover: the first of the lots still held
+            let held = hs_lots
+                .iter()
+                .filter(|h| {
+                    h.sdi == sdi
+                        && h.hs.hand != 0
+                        && h.hs.hand <= e_in
+                        && h.t_out > e_in
+                        && (h.hs.dec == 0 || (h.hs.dec >= e_in && h.hs.dec > h.hs.hand))
+                })
+                .map(|h| if h.join > 0 { h.join_hand } else { h.hs.hand })
+                .min();
+            held.map_or((0, 0), |from| (e_in, from))
         } else {
-            0
+            (0, 0)
         };
         // TK-1125 MACD exit: replaces the take or races it (`macd.rs`); an unwalkable position stays unwalkable
         let (walked, shape) = walk_lot(
@@ -1499,6 +1503,7 @@ fn gen_core(
                 sell: sdi == 1,
                 skip: None,
                 join,
+                join_hand,
                 own: w_in,
             }),
         );
@@ -1584,6 +1589,7 @@ fn gen_core(
                 arm_t,
                 hs: shape_hs,
                 join,
+                join_hand,
                 w: w_in,
             });
         }
@@ -1640,6 +1646,7 @@ fn gen_core(
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
                         join: l.join,
+                        join_hand: l.join_hand,
                         own: l.w,
                     }),
                 );
@@ -1693,6 +1700,7 @@ fn gen_core(
                     arm_t,
                     hs: shape_hs,
                     join,
+                    join_hand,
                     w: w_in,
                 });
             }
@@ -1776,6 +1784,7 @@ fn gen_core(
                         sell: l.sdi == 1,
                         skip: Some((l.t_out, l.entry_p.to_bits())),
                         join: l.join,
+                        join_hand: l.join_hand,
                         own: l.w,
                     }),
                 );
