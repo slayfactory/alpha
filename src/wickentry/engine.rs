@@ -6,21 +6,23 @@
 //! price within half a tick, re-armed at the next decision second) -> cap (`cap_n` same-side positions open; `cap_mode` 1 re-armed, 0 dropped). Re-entry (a): after a centre exit the same rung is re-armed at the next print.
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
-use super::blow::{blow_fills, second_fill, BlowCfg, BlowFill, BLOW_RUNG, BLOW_RUNG2};
+use super::blow::{
+    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+};
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
 use super::keep::Keep;
 use super::macd::{
-    bar_end, bar_of, is_signal_how, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg, MacdMemo,
-    PosIn, Shape,
+    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg,
+    MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
     taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx,
     StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
 };
-use crate::wickwalk::num::f64_from_i64;
+use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -57,6 +59,8 @@ struct BlowState {
     led: Ledger,
     last: [Option<i64>; 2],
     fills: [Vec<BlowFill>; 2],
+    /// every order of the last window, filled or not
+    log: Vec<BlowOrder>,
 }
 
 impl Default for Ledger {
@@ -66,6 +70,12 @@ impl Default for Ledger {
 }
 
 impl Ledger {
+    /// Every order of the last window `gen_blow` ran on this ledger, filled or not.
+    #[must_use]
+    pub fn blow_orders(&self) -> &[BlowOrder] {
+        self.blow.as_deref().map_or(&[], |b| b.log.as_slice())
+    }
+
     pub fn new() -> Ledger {
         Ledger {
             pos: Vec::with_capacity(LEDGER),
@@ -359,7 +369,7 @@ fn order_sent(f: &Fill, t_trig: i64) -> i64 {
 fn sent_at(f: &Fill) -> i64 {
     let gap = f.shape.stop_gap_ms;
     let trig = if gap.is_finite() {
-        f.t_out - gap as i64
+        f.t_out - i64_from_f64(gap)
     } else {
         f.t_out
     };
@@ -418,6 +428,59 @@ fn blow_entry(sc: &Scan, sdi: usize, f: BlowFill) -> Option<Entry> {
     })
 }
 
+/// `bl=w`: the close of the bar at which a position of side `sd` opened at print `k` would leave by rule P on the wave's periods over the cell's bars; `i64::MAX` when it never does on this tape.
+fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
+    let (Some((fast, slow, sig)), Some(last)) = (cfg.wave, sc.t.len().checked_sub(1)) else {
+        return i64::MAX;
+    };
+    let (Some(&entry_p), Some(&xp)) = (sc.p.get(k), sc.p.get(last)) else {
+        return i64::MAX;
+    };
+    let wc = MacdCfg {
+        mode: MacdMode::Only,
+        rule: RULE_P,
+        fast,
+        slow,
+        sig,
+        bar_ms: prm.macd.bar_ms,
+        off_ms: prm.macd.off_ms,
+        ..MacdCfg::OFF
+    };
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie: k,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop: 0.0,
+        arm_t: 0,
+        bm: None,
+    };
+    let walked = Exit {
+        kx: last,
+        kt: last,
+        xp,
+        how: 3,
+        net: 0.0,
+        mfe: 0.0,
+        mae: 0.0,
+    };
+    macd_exit(&pos, &wc, Some(walked))
+        .map(|(_, sh)| sh.t_sig)
+        .filter(|&t| t > 0)
+        .unwrap_or(i64::MAX)
+}
+
+/// What the blow pass hands the engine's loop: the fills by side and the list the orders are written in.
+struct BlowPass<'a, 'b> {
+    cfg: &'a BlowCfg,
+    lists: &'a [Vec<BlowFill>; 2],
+    ctx: BlowCtx<'b>,
+    log: &'a mut Vec<BlowOrder>,
+}
+
 /// The blow entry of one window (`cfg.on()`): the orders of `blow.rs` filled, taken by the engine's loop with their own ledger, their exits and stops those of a ladder lot of the cell. `armed` = the coin choice at a print's time.
 /// The fills are appended to `out` with `rung` `BLOW_RUNG` / `BLOW_RUNG2`.
 #[allow(clippy::too_many_arguments)]
@@ -438,14 +501,31 @@ pub fn gen_blow(
             led: Ledger::lazy(),
             last: [None; 2],
             fills: [Vec::new(), Vec::new()],
+            log: Vec::new(),
         })
     });
     let BlowState {
         led: own,
         last,
         fills,
+        log,
     } = &mut *st;
-    blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, last, armed, fills);
+    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is
+    let accept = |k: usize, sd: f64, price: f64| {
+        sc.fill.is_none_or(|fv| {
+            sc.t.get(k)
+                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, true, price))
+        })
+    };
+    let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
+    let ctx = BlowCtx {
+        armed,
+        accept: &accept,
+        wave: &wave,
+        bars: (prm.macd.off_ms, prm.macd.bar_ms),
+    };
+    log.clear();
+    blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
     let rej = if fills.iter().any(|f| !f.is_empty()) {
         gen_core(
             sc,
@@ -458,7 +538,12 @@ pub fn gen_blow(
             None,
             cnt,
             None,
-            Some((cfg, fills)),
+            Some(BlowPass {
+                cfg,
+                lists: fills,
+                ctx,
+                log,
+            }),
         )
     } else {
         Rej::default()
@@ -1482,13 +1567,17 @@ fn gen_core(
     mut trace: Option<&mut Vec<Seg>>,
     cnt: &mut Drops,
     mut ents: Option<(&mut EntryMemo, ScanClass)>,
-    blow: Option<(&BlowCfg, &[Vec<BlowFill>; 2])>,
+    blow: Option<BlowPass>,
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
     let mut slots: Vec<Slot> = Vec::with_capacity(2 * prm.lad.len());
     let mut firsts: Vec<Option<Entry>> = Vec::new();
     // the blow pass (`gen_blow`) takes the blow's orders in place of the rungs: one slot per side walks its list, a second order (`b2`) adds a slot when its first lot fills
+    let (blow, blow_ctx, mut blow_log) = match blow {
+        Some(b) => (Some((b.cfg, b.lists)), Some(b.ctx), Some(b.log)),
+        None => (None, None, None),
+    };
     if let Some((_, lists)) = blow {
         for (sdi, list) in lists.iter().enumerate() {
             slots.push(Slot {
@@ -1580,7 +1669,8 @@ fn gen_core(
             && out
                 .get(slot.parent)
                 .zip(sc.t.get(ie))
-                .is_none_or(|(f, &te)| sent_at(f) <= te)
+                .zip(blow)
+                .is_none_or(|((f, &te), (c, _))| sent_at(f).saturating_add(c.flight_ms) < te)
         {
             slot.entry = None;
             continue;
@@ -1669,6 +1759,12 @@ fn gen_core(
         }
         // a refused blow order is gone; the side's next one stands
         if refuse != 0 && is_blow {
+            if let Some(o) = blow_log.as_deref_mut().and_then(|l| {
+                l.iter_mut()
+                    .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+            }) {
+                o.why = Gone::Refused;
+            }
             slot.nth += 1;
             slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
             continue;
@@ -2096,10 +2192,14 @@ fn gen_core(
         if is_blow {
             // the blow's orders do not depend on exits: the side's list goes on; the first lot's second order gets its own slot
             let second = blow
-                .filter(|(c, _)| r == BLOW_RUNG && c.second > 0.0)
-                .and_then(|(c, _)| {
-                    second_fill(sc.t, sc.p, sc.tick, ie, entry_p, sd, c)
-                        .and_then(|f| blow_entry(sc, sdi, f))
+                .zip(blow_ctx.as_ref())
+                .filter(|((c, _), _)| r == BLOW_RUNG && c.second > 0.0)
+                .and_then(|((c, _), ctx)| second_fill(sc.t, sc.p, sc.tick, ie, entry_p, sd, c, ctx))
+                .and_then(|(f, o)| {
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        l.push(o);
+                    }
+                    f.and_then(|f| blow_entry(sc, sdi, f))
                 });
             slot.nth += 1;
             slot.entry = (r == BLOW_RUNG).then(|| next_blow(sdi, slot.nth)).flatten();
@@ -2261,5 +2361,22 @@ fn gen_core(
     cnt.rej_gate += rej.gate;
     cnt.rej_price += rej.price;
     cnt.rej_cap += rej.cap;
+    // a second order ends at its fill, else with its first lot: the flight after that lot's exit order was sent
+    if let (Some(log), Some((cfg, _))) = (blow_log, blow) {
+        for o in log
+            .iter_mut()
+            .filter(|o| o.rung == BLOW_RUNG2 && o.t_gone == 0)
+        {
+            let lot = |ie: usize, rung: usize| {
+                out.iter()
+                    .find(|f| f.ie == ie && f.rung == rung && f.sd * o.sd > 0.0)
+            };
+            if let Some(f) = lot(o.i_fill, BLOW_RUNG2) {
+                (o.why, o.t_gone) = (Gone::Filled, f.t_in);
+            } else if let Some(f) = lot(o.parent, BLOW_RUNG) {
+                o.t_gone = sent_at(f).saturating_add(cfg.flight_ms);
+            }
+        }
+    }
     rej
 }

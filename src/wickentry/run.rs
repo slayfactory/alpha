@@ -277,6 +277,7 @@ fn ms(k: &str, v: i64, min: i64) -> Result<i64> {
 
 fn parse_extras(s: &str) -> Result<Extras> {
     let mut ex = Extras::LIVE;
+    let mut life_wave = false;
     for kv in s.split(';').filter(|x| !x.is_empty()) {
         let (k, v) = kv
             .split_once('=')
@@ -504,7 +505,18 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "bb" => ex.blow.bounce = pct(k, v.parse()?)?,
             "bw" => ex.blow.win_ms = ms(k, v.parse()?, 1)?,
             "bd" => ex.blow.delay_ms = ms(k, v.parse()?, 0)?,
-            "bl" => ex.blow.life_ms = ms(k, v.parse()?, 1)?,
+            "bl" => {
+                life_wave = v == "w";
+                if life_wave {
+                    ex.blow.wave.get_or_insert(BlowCfg::WAVE);
+                } else {
+                    ex.blow.life_ms = ms(k, v.parse()?, 1)?;
+                }
+            }
+            "wf" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).0 = v.parse()?,
+            "ws" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).1 = v.parse()?,
+            "wg" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).2 = v.parse()?,
+            "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
             "bq" => ex.blow.quiet_ms = ms(k, v.parse()?, 0)?,
             "ba" => {
                 ex.blow.alone = match v {
@@ -514,7 +526,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ => bail!(
-                "extras {k:?}: kd, kw, be, bw, bd, bl, bo, b2, bq, bb, ba, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -544,13 +556,18 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     let b = ex.blow;
     if !b.on() && b != BlowCfg::OFF {
-        bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba: they need the blow entry, be > 0");
+        bail!("extras bw / bd / bl / bo / b2 / bq / bb / ba / bf / wf / ws / wg: they need the blow entry, be > 0");
+    }
+    if let Some((fast, slow, sig)) = b.wave {
+        if !life_wave {
+            bail!("extras wf / ws / wg: the wave of bl=w, give it");
+        }
+        if fast < 1 || fast >= slow || sig < 1 || slow > 2000 || sig > 2000 {
+            bail!("extras wf / ws / wg: 1 <= fast < slow <= 2000, 1 <= signal <= 2000");
+        }
     }
     if b.bounce > 0.0 && b.delay_ms != BlowCfg::OFF.delay_ms {
         bail!("extras bb / bd: the bounce form replaces the delay, give only one");
-    }
-    if b.on() && (ex.fc != 0 || ex.fs) {
-        bail!("extras be / fc / fs: the fill rules are not built for the blow order");
     }
     if b.on() && (ex.cb != 0 || ex.nlo > 0.0 || ex.nhi > 0.0) {
         bail!("extras be / cb / nlo / nhi: the blow entry reads the selector alone, the ban and the volatility bounds are not built for it");
@@ -719,6 +736,7 @@ fn extras_suffix(e: &Extras) -> String {
             ("bd", b.delay_ms, d.delay_ms),
             ("bl", b.life_ms, d.life_ms),
             ("bq", b.quiet_ms, d.quiet_ms),
+            ("bf", b.flight_ms, d.flight_ms),
         ] {
             if v != dv {
                 s.push_str(&format!(";{k}={v}"));
@@ -727,6 +745,12 @@ fn extras_suffix(e: &Extras) -> String {
         for (k, v) in [("bo", b.off), ("b2", b.second), ("bb", b.bounce)] {
             if v > 0.0 {
                 s.push_str(&format!(";{k}={}", v * 100.0));
+            }
+        }
+        if let Some((fast, slow, sig)) = b.wave {
+            s.push_str(";bl=w");
+            if (fast, slow, sig) != BlowCfg::WAVE {
+                s.push_str(&format!(";wf={fast};ws={slow};wg={sig}"));
             }
         }
         if b.alone {
