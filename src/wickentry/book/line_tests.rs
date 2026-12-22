@@ -164,9 +164,14 @@ fn a_dollar_column_has_its_percent_beside() {
     let mut l = Line::new();
     put(&mut l, "cell", "M0");
     num(&mut l, "usd", 25.0);
+    num(&mut l, "diff_usd", f64::NAN);
     let mut lines = vec![l];
     percent(&mut lines);
     let names: Vec<&str> = lines[0].iter().map(|c| c.0.as_str()).collect();
-    assert_eq!(names, ["cell", "usd", "usd_pct"]);
+    assert_eq!(
+        names,
+        ["cell", "usd", "usd_pct", "diff_usd", "diff_usd_pct"]
+    );
+    assert_eq!(lines[0][4].1, "-");
     assert_eq!(lines[0][2].1, "5.0000");
 }

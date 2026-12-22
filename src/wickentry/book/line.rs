@@ -385,16 +385,15 @@ fn worst_chain(t: &[&Trade]) -> (f64, usize) {
     worst
 }
 
-/// Beside every column of $ its % of the deposit.
+/// Beside every column of $ its % of the deposit; a `-` keeps its column, so that every row holds the header's columns.
 fn percent(lines: &mut [Line]) {
     for l in lines {
         let mut out = Line::new();
         for (name, v) in std::mem::take(l) {
-            let pct = name
-                .contains("usd")
-                .then(|| v.parse::<f64>().ok())
-                .flatten()
-                .map(|x| x / DEPOSIT_USD * 100.0);
+            let pct = name.contains("usd").then(|| {
+                v.parse::<f64>()
+                    .map_or(f64::NAN, |x| x / DEPOSIT_USD * 100.0)
+            });
             let beside = pct.map(|x| (format!("{name}_pct"), x));
             out.push((name, v));
             if let Some((name, x)) = beside {
