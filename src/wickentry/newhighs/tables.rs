@@ -110,6 +110,9 @@ impl Ev {
     }
 }
 
+/// (size, noise, R) of the events of one coin-day.
+type Clusters<'a> = BTreeMap<(&'a str, i64), Vec<(f64, f64, f64)>>;
+
 /// The groups every class table is printed by: the four classes and `wave`.
 const GROUPS: [&str; 9] = [
     "any",
@@ -810,14 +813,14 @@ fn noise(evs: &[Ev]) -> String {
         let by_size = spearman(&x.iter().map(|r| r.0.size).collect::<Vec<_>>(), &r);
         let by_noise = spearman(&x.iter().map(|r| r.1).collect::<Vec<_>>(), &r);
         // the difference of the two, resampled by coin-day
-        let mut clusters: BTreeMap<(&str, i64), Vec<(f64, f64, f64)>> = BTreeMap::new();
+        let mut clusters: Clusters<'_> = BTreeMap::new();
         for &(e, z, v) in &x {
             clusters
                 .entry((&e.sym, e.day))
                 .or_default()
                 .push((e.size, z, v));
         }
-        let list: Vec<&Vec<(f64, f64, f64)>> = clusters.values().collect();
+        let list: Vec<_> = clusters.values().collect();
         let mut rng = Rng(SEED);
         let mut draws = Vec::new();
         for _ in 0..if list.is_empty() {

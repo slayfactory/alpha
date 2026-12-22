@@ -24,6 +24,10 @@ impl Tape {
         self.t.len().min(self.p.len())
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     /// The first index at or after `ms`.
     pub fn at_or_after(&self, ms: i64) -> usize {
         self.t.partition_point(|&x| x < ms)
