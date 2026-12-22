@@ -284,6 +284,9 @@ pub(super) struct Reinvested {
     pub drawdown_pct: f64,
 }
 
+/// One grid of the reinvest table: (its phase, trades, the fixed $, the account).
+type Grid<'a> = (&'a str, usize, f64, Reinvested);
+
 /// `trades` = (fill time, exit time, $ on a 500 $ deposit); `months` = the months asked, `yyyymm` of GMT+4, ascending.
 pub(super) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested {
     let mut order = trades.to_vec();
@@ -766,9 +769,8 @@ impl Lists<'_, '_> {
                             grids.push((phase, grid.len(), fixed, reinvest(&grid, &self.months)));
                         }
                         let n = float(grids.len());
-                        let mean = |f: &dyn Fn(&(&str, usize, f64, Reinvested)) -> f64| {
-                            grids.iter().map(f).sum::<f64>() / n
-                        };
+                        let mean =
+                            |f: &dyn Fn(&Grid<'_>) -> f64| grids.iter().map(f).sum::<f64>() / n;
                         let all = Reinvested {
                             end: mean(&|g| g.3.end),
                             at_month: (0..self.months.len())
