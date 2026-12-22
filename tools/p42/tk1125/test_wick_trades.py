@@ -5,6 +5,7 @@ import re
 import sys
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wick_trades_export as w
@@ -339,6 +340,22 @@ def test_macd_of_cuts_60_s_around_the_lot_and_keeps_every_sign():
     assert abs(m["h"][i + 5] * m["sc"] + 3.0) <= m["sc"] and abs(m["m"][i + 5] * m["sc"] + 6.0) < 1e-9
     assert m["gr"] == [t_in + 10_000, t_in + 5_000 + 10_000] and m["grace"] == 10_000    # the window of every fill inside the lot's life; the lot at t_out + 1 is later
     assert m["per"] == [6, 52, 21] and m["off"] == 0
+
+
+def test_macd_layer_with_overlays_carries_the_centre_and_the_limits_beside_the_series():
+    bar0, n = 1_790_000_000_125, 2000
+    t_in = bar0 + 250_000
+    f = dict(t_in=t_in, t_out=t_in + 6000, sd=1, pin=0.5, rung=2, centre=0.51)
+    base = dict(parts=[_bars_part(bar0, n)], lots=[t_in])
+    key, chk = w.overlay_of(base, f)
+    assert set(key) == {"macd"} and "n_limits" not in chk
+    ov = dict(base, kt=np.array([t_in - 504], np.int64), kp=np.array([0.51]), s=[], l=[(t_in - 500, t_in, 0.5, "buy", 2, t_in), (t_in - 500, t_in + 900, 0.49, "buy", 3, None)])
+    key, chk = w.overlay_of(ov, f)
+    assert set(key) == {"macd", "kalman", "signals", "limits"} and len(key["limits"]) == 2 and chk["found"] == 1
+    assert chk["fill_limit"] == 1 and chk["centre_equals"] == 1
+    assert w.macd_checks("x", [chk], 0)["fill_has_its_limit"] == 1
+    with pytest.raises(SystemExit):
+        w.macd_checks("x", [dict(chk, fill_limit=0)], 0)
 
 
 def test_macd_of_without_a_stop_has_no_grace_marks_and_cuts_at_the_stretch_ends():

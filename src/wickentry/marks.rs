@@ -348,81 +348,214 @@ pub struct SpanOut {
     pub n_marks: u64,
 }
 
-/// The portfolio's series over `n` seconds from the origin: `u[s]` / `w[s]` = the sum of the marks of every open fill at the close / at the worst print of second `s`, `s[s]` = the realised nets booked in second `s`,
-/// `lots[s]` = the fills open at the close of second `s`.
+/// One second of the portfolio series: the sums of the marks of the open fills at the close (`u`) and at the worst print (`w`), the realised nets booked in it (`s`), the fills open at its close. The default is a flat second.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SeriesSec {
+    pub u: f64,
+    pub w: f64,
+    pub s: f64,
+    pub lots: u32,
+}
+
+/// An active stretch `[start, end)` of the series; its seconds are `secs[off .. off + (end - start)]`.
+#[derive(Clone, Copy)]
+struct Stretch {
+    start: usize,
+    end: usize,
+    off: usize,
+}
+
+/// The portfolio's series over `n` seconds from the origin, stored sparsely: only the active stretches (a fill open or a net booked) are kept, every other second is flat (all zero). A walk over it (`visit`) takes the
+/// active seconds, the first second of each flat gap and the edges the caller names: in the further flat seconds the equity repeats, so no maximum, minimum, drawdown or stretch under water can change.
 pub struct PortSeries {
-    u: Vec<f64>,
-    w: Vec<f64>,
-    s: Vec<f64>,
-    lots: Vec<u32>,
+    n: usize,
+    /// ascending, disjoint, not touching
+    runs: Vec<Stretch>,
+    /// the seconds of the stretches, one after another
+    secs: Vec<SeriesSec>,
 }
 
 impl PortSeries {
     pub fn new(n: usize) -> PortSeries {
         PortSeries {
-            u: vec![0.0; n],
-            w: vec![0.0; n],
-            s: vec![0.0; n],
-            lots: vec![0; n],
+            n,
+            runs: Vec::new(),
+            secs: Vec::new(),
         }
+    }
+
+    /// Make the seconds `[lo, hi)` active (`lo < hi <= n`) and return the stretch that holds them. The lots of `marks_of` come sorted by entry, so the last stretch is extended or a new one appended; any other order works too.
+    fn cover(&mut self, lo: usize, hi: usize) -> Stretch {
+        // the stretches `i .. j` overlap or touch `[lo, hi)`
+        let i = self.runs.partition_point(|r| r.end < lo);
+        let j = i + self
+            .runs
+            .get(i..)
+            .map_or(0, |t| t.partition_point(|r| r.start <= hi));
+        let hit = self.runs.get(i..j).unwrap_or_default();
+        let off = self.runs.get(i).map_or(self.secs.len(), |r| r.off);
+        let merged = Stretch {
+            start: hit.first().map_or(lo, |r| r.start.min(lo)),
+            end: hit.last().map_or(hi, |r| r.end.max(hi)),
+            off,
+        };
+        // the one stretch that already starts where the merged one does, if it is the only one
+        let same_start = match hit {
+            [r] if r.start == merged.start => Some(*r),
+            _ => None,
+        };
+        if same_start.is_some_and(|r| r.end == merged.end) {
+            return merged;
+        }
+        let len = merged.end - merged.start;
+        let old_end = hit.last().map_or(off, |r| r.off + (r.end - r.start));
+        if old_end == self.secs.len() && (hit.is_empty() || same_start.is_some()) {
+            // at the tail: nothing to move
+            self.secs.resize(off + len, SeriesSec::default());
+        } else {
+            let mut new = vec![SeriesSec::default(); len];
+            for r in hit {
+                let (at, k) = (r.start - merged.start, r.end - r.start);
+                if let (Some(d), Some(s)) =
+                    (new.get_mut(at..at + k), self.secs.get(r.off..r.off + k))
+                {
+                    d.copy_from_slice(s);
+                }
+            }
+            self.secs.splice(off..old_end, new);
+        }
+        self.runs.splice(i..j, [merged]);
+        let mut next = off + len;
+        for r in self.runs.iter_mut().skip(i + 1) {
+            r.off = next;
+            next += r.end - r.start;
+        }
+        merged
+    }
+
+    /// The stored seconds `[lo, hi)` of the stretch `r` that holds them.
+    fn part(&mut self, r: Stretch, lo: usize, hi: usize) -> &mut [SeriesSec] {
+        self.secs
+            .get_mut(r.off + (lo - r.start)..r.off + (hi - r.start))
+            .unwrap_or_default()
     }
 
     /// Add one fill. Marks past the end of the series (and an exit past it) are dropped: the series ends at the end of the last block, a position still open there stays marked and is not realised.
     pub fn add(&mut self, r: &MarkRun) {
-        let n = i64::try_from(self.u.len()).unwrap_or(i64::MAX);
+        let n = i64::try_from(self.n).unwrap_or(i64::MAX);
         let len = i64::try_from(r.u.len()).unwrap_or(i64::MAX);
         let lo = r.s_in.max(0);
         let hi = r.s_in.saturating_add(len).min(n);
+        let exit = usize::try_from(r.s_out).ok().filter(|&k| k < self.n);
         if hi > lo {
             let skip = usize::try_from(lo - r.s_in).unwrap_or(0);
             let (a, b) = (
                 usize::try_from(lo).unwrap_or(0),
                 usize::try_from(hi).unwrap_or(0),
             );
-            if let (Some(us), Some(ms)) = (self.u.get_mut(a..b), r.u.get(skip..)) {
-                for (x, m) in us.iter_mut().zip(ms) {
-                    *x += m;
+            // the exit second follows the last mark: taken in the same step
+            let run = self.cover(a, if exit == Some(b) { b + 1 } else { b });
+            let secs = self.part(run, a, b);
+            if let Some(ms) = r.u.get(skip..) {
+                for (x, m) in secs.iter_mut().zip(ms) {
+                    x.u += m;
                 }
             }
-            if let (Some(ws), Some(ms)) = (self.w.get_mut(a..b), r.w.get(skip..)) {
-                for (x, m) in ws.iter_mut().zip(ms) {
-                    *x += m;
+            if let Some(ms) = r.w.get(skip..) {
+                for (x, m) in secs.iter_mut().zip(ms) {
+                    x.w += m;
                 }
             }
-            if let Some(ls) = self.lots.get_mut(a..b) {
-                for x in ls {
-                    *x += 1;
-                }
+            for x in secs {
+                x.lots += 1;
             }
         }
-        if r.s_out >= 0 && r.s_out < n {
-            if let Some(x) = usize::try_from(r.s_out)
-                .ok()
-                .and_then(|i| self.s.get_mut(i))
-            {
-                *x += r.net_usd;
+        if let Some(k) = exit {
+            let run = self.cover(k, k + 1);
+            if let Some(x) = self.part(run, k, k + 1).first_mut() {
+                x.s += r.net_usd;
             }
         }
     }
 
+    /// Walk the seconds `[a, b)` in order: every active one, the first second of every flat gap, and inside a gap the seconds `k` with `k % step == phase` of `edge = (phase, step)`.
+    pub fn visit(
+        &self,
+        a: usize,
+        b: usize,
+        edge: Option<(usize, usize)>,
+        mut f: impl FnMut(usize, SeriesSec),
+    ) {
+        let b = b.min(self.n);
+        let mut k = a.min(b);
+        let mut i = self.runs.partition_point(|r| r.end <= k);
+        while k < b {
+            let run = self.runs.get(i).copied();
+            let next = run.map_or(b, |r| r.start.min(b));
+            if k < next {
+                f(k, SeriesSec::default());
+                if let Some((phase, step)) = edge.filter(|e| e.1 > 0) {
+                    let mut e = k + 1 + (phase % step + step - (k + 1) % step) % step;
+                    while e < next {
+                        f(e, SeriesSec::default());
+                        e += step;
+                    }
+                }
+                k = next;
+            } else if let Some(r) = run {
+                let end = r.end.min(b);
+                let secs = self
+                    .secs
+                    .get(r.off + (k - r.start)..r.off + (end - r.start))
+                    .unwrap_or_default();
+                for (t, &c) in (k..end).zip(secs) {
+                    f(t, c);
+                }
+                k = end;
+                i += 1;
+            }
+        }
+    }
+
+    /// The second `k` of the series (flat if nothing is stored there).
+    pub fn at(&self, k: usize) -> SeriesSec {
+        let i = self.runs.partition_point(|r| r.end <= k);
+        self.runs
+            .get(i)
+            .filter(|r| r.start <= k)
+            .and_then(|r| self.secs.get(r.off + (k - r.start)))
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// The realised nets booked before second `a`, summed in the order of the seconds.
+    pub fn booked_before(&self, a: usize) -> f64 {
+        let mut sum = 0.0f64;
+        for r in self.runs.iter().take_while(|r| r.start < a) {
+            let k = r.end.min(a) - r.start;
+            for c in self.secs.get(r.off..r.off + k).unwrap_or_default() {
+                sum += c.s;
+            }
+        }
+        sum
+    }
+
     /// The span `[a, b)` of the series with the equity restarted at 0 at `a`; `d0` in $ for the -1 % / -5 % lines.
     pub fn span(&self, a: usize, b: usize, d0: f64) -> SpanOut {
-        let b = b.min(self.u.len());
+        let b = b.min(self.n);
         let a = a.min(b);
-        let (u, w, s, lots) = (
-            self.u.get(a..b).unwrap_or_default(),
-            self.w.get(a..b).unwrap_or_default(),
-            self.s.get(a..b).unwrap_or_default(),
-            self.lots.get(a..b).unwrap_or_default(),
-        );
         let mut o = SpanOut {
-            close: drawdown_of(u, s),
-            worst: drawdown_of(w, s),
             seconds: b - a,
             ..SpanOut::default()
         };
+        let (mut close, mut worst) = (Fall::default(), Fall::default());
         let mut u_min = 0.0f64;
-        for (k, ((&uc, &uw), &l)) in u.iter().zip(w).zip(lots).enumerate() {
+        let mut n_marks = 0u64;
+        self.visit(a, b, None, |k, c| {
+            let (uc, uw, l) = (c.u, c.w, c.lots);
+            close.step(k - a, c.s, uc);
+            worst.step(k - a, c.s, uw);
+            n_marks += u64::from(l);
             let notional = f64::from(l) * POS;
             o.peak_notional = o.peak_notional.max(notional);
             if l > 0 {
@@ -434,15 +567,17 @@ impl PortSeries {
             }
             if uw < u_min {
                 u_min = uw;
-                o.t_umin = a + k;
+                o.t_umin = k;
                 o.lots_umin = l;
                 o.notional_umin = notional;
             }
             for (d, mmr) in o.d_min.iter_mut().zip([0.01, 0.025]) {
                 *d = d.max(-uw + mmr * notional);
             }
-        }
-        o.n_marks = lots.iter().map(|&l| u64::from(l)).sum();
+        });
+        o.close = close.out(b - a);
+        o.worst = worst.out(b - a);
+        o.n_marks = n_marks;
         o
     }
 }
@@ -468,18 +603,13 @@ pub struct EquityLow {
 }
 
 impl PortSeries {
-    /// The series as the arrays `(u, w, s)`: the open marks at the 1-s close, at the worst print, and the realised nets booked per second (the risk metrics of `retune::risk` read them).
-    pub fn arrays(&self) -> (&[f64], &[f64], &[f64]) {
-        (&self.u, &self.w, &self.s)
-    }
-
     /// The number of seconds of the series.
     pub fn len(&self) -> usize {
-        self.u.len()
+        self.n
     }
 
     pub fn is_empty(&self) -> bool {
-        self.u.is_empty()
+        self.n == 0
     }
 
     /// The span `[a, b)` with the account at `d0` and the realised sum at 0 at `a` (a calendar block restarts, like `span`): the breaches of each maintenance margin in `mmrs` and the lowest equity / ratio.
@@ -491,7 +621,7 @@ impl PortSeries {
         d0: f64,
         mmrs: [f64; M],
     ) -> ([Breaches; M], EquityLow) {
-        let b = b.min(self.u.len());
+        let b = b.min(self.n);
         let a = a.min(b);
         let mut out: [Breaches; M] = std::array::from_fn(|_| Breaches::default());
         let mut low = EquityLow {
@@ -502,18 +632,17 @@ impl PortSeries {
         };
         let mut deepest = [f64::INFINITY; M];
         let mut cs = 0.0f64;
-        for k in a..b {
-            cs += self.s.get(k).copied().unwrap_or(0.0);
-            let e = d0 + cs + self.w.get(k).copied().unwrap_or(0.0);
+        self.visit(a, b, None, |k, c| {
+            cs += c.s;
+            let e = d0 + cs + c.w;
             if e < low.eq_min {
                 low.eq_min = e;
                 low.eq_min_s = k;
             }
-            let lots = self.lots.get(k).copied().unwrap_or(0);
-            if lots == 0 {
-                continue;
+            if c.lots == 0 {
+                return;
             }
-            let n = f64::from(lots) * POS;
+            let n = f64::from(c.lots) * POS;
             if e / n < low.ratio_min {
                 low.ratio_min = e / n;
                 low.ratio_min_s = k;
@@ -528,56 +657,75 @@ impl PortSeries {
                     }
                 }
             }
-        }
+        });
         (out, low)
     }
 }
 
-/// The drawdown of one (u, s) series pair: the step of `SeriesAcc` (`cs += s; v = cs + u`, the peaks start at 0) plus the time under water = a stretch of consecutive seconds with the equity STRICTLY below its running peak,
-/// from the first such second to the second it is back at the peak or above (a flat stretch AT the peak is not under water).
+/// The running state of the drawdown of one (u, s) series pair: the step of `SeriesAcc` (`cs += s; v = cs + u`, the peaks start at 0) plus the time under water = a stretch of consecutive seconds with the equity STRICTLY
+/// below its running peak, from the first such second to the second it is back at the peak or above (a flat stretch AT the peak is not under water). A second equal to the one before it changes nothing.
+#[derive(Default)]
+struct Fall {
+    cs: f64,
+    peak_m: f64,
+    peak_r: f64,
+    best_m: f64,
+    best_r: f64,
+    minu: f64,
+    min_v: f64,
+    st_m: Option<usize>,
+    st_r: Option<usize>,
+    uw_m: usize,
+    uw_r: usize,
+}
+
+impl Fall {
+    /// Second `t` from the start of the series.
+    fn step(&mut self, t: usize, si: f64, ui: f64) {
+        self.cs += si;
+        let v = self.cs + ui;
+        self.peak_m = self.peak_m.max(v);
+        self.best_m = self.best_m.max(self.peak_m - v);
+        if v < self.peak_m {
+            self.st_m.get_or_insert(t);
+        } else if let Some(a) = self.st_m.take() {
+            self.uw_m = self.uw_m.max(t - a);
+        }
+        self.peak_r = self.peak_r.max(self.cs);
+        self.best_r = self.best_r.max(self.peak_r - self.cs);
+        if self.cs < self.peak_r {
+            self.st_r.get_or_insert(t);
+        } else if let Some(a) = self.st_r.take() {
+            self.uw_r = self.uw_r.max(t - a);
+        }
+        self.minu = self.minu.min(ui);
+        self.min_v = self.min_v.min(v);
+    }
+
+    /// The result of a series of `n` seconds (its end ends an open stretch).
+    fn out(&self, n: usize) -> PortOut {
+        let uw_m = self.st_m.map_or(self.uw_m, |a| self.uw_m.max(n - a));
+        let uw_r = self.st_r.map_or(self.uw_r, |a| self.uw_r.max(n - a));
+        PortOut {
+            dd_mtm: self.best_m,
+            dd_real: self.best_r,
+            float_min: self.minu,
+            final_real: self.cs,
+            lowest_equity: self.min_v,
+            uw_mtm_s: i64::try_from(uw_m).unwrap_or(i64::MAX),
+            uw_mtm_open_end: self.st_m.is_some(),
+            uw_real_s: i64::try_from(uw_r).unwrap_or(i64::MAX),
+            uw_real_open_end: self.st_r.is_some(),
+            n_marks: 0,
+        }
+    }
+}
+
+/// The drawdown of one (u, s) series pair given second by second (`Fall`).
 pub fn drawdown_of(u: &[f64], s: &[f64]) -> PortOut {
-    let (mut cs, mut peak_m, mut peak_r) = (0.0f64, 0.0f64, 0.0f64);
-    let (mut best_m, mut best_r, mut minu, mut min_v) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
-    let (mut st_m, mut st_r): (Option<usize>, Option<usize>) = (None, None);
-    let (mut uw_m, mut uw_r) = (0usize, 0usize);
-    let mut n = 0usize;
+    let mut f = Fall::default();
     for (t, (&si, &ui)) in s.iter().zip(u).enumerate() {
-        n = t + 1;
-        cs += si;
-        let v = cs + ui;
-        peak_m = peak_m.max(v);
-        best_m = best_m.max(peak_m - v);
-        if v < peak_m {
-            st_m.get_or_insert(t);
-        } else if let Some(a) = st_m.take() {
-            uw_m = uw_m.max(t - a);
-        }
-        peak_r = peak_r.max(cs);
-        best_r = best_r.max(peak_r - cs);
-        if cs < peak_r {
-            st_r.get_or_insert(t);
-        } else if let Some(a) = st_r.take() {
-            uw_r = uw_r.max(t - a);
-        }
-        minu = minu.min(ui);
-        min_v = min_v.min(v);
+        f.step(t, si, ui);
     }
-    if let Some(a) = st_m {
-        uw_m = uw_m.max(n - a);
-    }
-    if let Some(a) = st_r {
-        uw_r = uw_r.max(n - a);
-    }
-    PortOut {
-        dd_mtm: best_m,
-        dd_real: best_r,
-        float_min: minu,
-        final_real: cs,
-        lowest_equity: min_v,
-        uw_mtm_s: i64::try_from(uw_m).unwrap_or(i64::MAX),
-        uw_mtm_open_end: st_m.is_some(),
-        uw_real_s: i64::try_from(uw_r).unwrap_or(i64::MAX),
-        uw_real_open_end: st_r.is_some(),
-        n_marks: 0,
-    }
+    f.out(s.len().min(u.len()))
 }

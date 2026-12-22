@@ -4,7 +4,6 @@
 //! Every array has `ns1 = ns + 1` values (one per grid second). Times are `i64` ms; the latency is a whole number of ms (4), so the Python's float arithmetic on whole numbers is exact in `i64`.
 
 use super::filter::STEP;
-use std::collections::VecDeque;
 
 /// `levers.second_arrays`: second `s` holds the prints with `t` in `[w0 + s STEP + lat, w0 + (s+1) STEP + lat)`; `send[s]` = the index of the first print of the next second; `smin` / `smax` = the lowest / highest price
 /// of the second (`+inf` / `-inf` when no print).
@@ -224,33 +223,51 @@ pub fn burst_base(s0: &SecArrays, ns1: usize) -> BurstBase {
     BurstBase { lo_p, hi_p, r_p }
 }
 
-/// The window of the last `w` values ENDING at index `s` (inclusive), the start padded with `fill` (`wick_burst._roll`): a monotonic deque, `min` when `want_min` else `max`. Values are never NaN.
+/// The window of the last `w` values ENDING at index `s` (inclusive), the start padded with `fill` (`wick_burst._roll`): `min` when `want_min` else `max`. Values are never NaN.
 fn roll(a: &[f64], w: usize, want_min: bool, fill: f64) -> Vec<f64> {
+    if want_min {
+        roll_of::<true>(a, w, fill)
+    } else {
+        roll_of::<false>(a, w, fill)
+    }
+}
+
+/// The running extreme over blocks of `w` values (van Herk / Gil-Werman): a window is the end of the block before and the start of its own, so three compares a value and no queue. The values of the monotonic deque this
+/// replaces (TK-1125), bit for bit: an extreme of equal numbers is the same bits (no NaN, no `-0.0` here).
+fn roll_of<const MIN: bool>(a: &[f64], w: usize, fill: f64) -> Vec<f64> {
+    let w = w.max(1);
+    let pick = |x: f64, y: f64| {
+        if (MIN && y < x) || (!MIN && y > x) {
+            y
+        } else {
+            x
+        }
+    };
+    let none = if MIN {
+        f64::INFINITY
+    } else {
+        f64::NEG_INFINITY
+    };
     let mut out = Vec::with_capacity(a.len());
-    let mut dq: VecDeque<(usize, f64)> = VecDeque::with_capacity(w + 1);
-    for (s, &x) in a.iter().enumerate() {
-        while let Some(&(_, bv)) = dq.back() {
-            let drop_back = if want_min { bv >= x } else { bv <= x };
-            if drop_back {
-                dq.pop_back();
-            } else {
-                break;
+    // `end[i]`: the extreme of the block before from its position `i` to its last value; `none` before the first block and past the last position
+    let mut end = vec![none; w.min(a.len()) + 1];
+    for block in a.chunks(w) {
+        let mut run = none;
+        for (&x, &e) in block.iter().zip(end.iter().skip(1)) {
+            run = pick(run, x);
+            out.push(pick(e, run));
+        }
+        if block.len() == w {
+            let mut run = none;
+            for (e, &x) in end.iter_mut().zip(block).rev() {
+                run = pick(run, x);
+                *e = run;
             }
         }
-        dq.push_back((s, x));
-        while let Some(&(f, _)) = dq.front() {
-            if f + w <= s {
-                dq.pop_front();
-            } else {
-                break;
-            }
-        }
-        let mut v = dq.front().map_or(x, |&(_, fv)| fv);
-        if s + 1 < w {
-            // the padded part of the window: `w - 1 - s` values of `fill`
-            v = if want_min { v.min(fill) } else { v.max(fill) };
-        }
-        out.push(v);
+    }
+    // the padded part of the window: `w - 1 - s` values of `fill`
+    for x in out.iter_mut().take(w - 1) {
+        *x = pick(*x, fill);
     }
     out
 }
@@ -275,7 +292,7 @@ pub fn burst_features(bb: &BurstBase, y: &[f64], w: usize) -> Burst {
 
 /// The same features computed ONLY at the seconds of `act` (the arming mask), by a direct scan of the `w` seconds of each: the engines read the features at armed seconds alone (the scan skips an unarmed second whole, the
 /// share and the ladder are read at the armed second of a fill, the share mask of the R2 gate is ANDed with `act`), and the armed seconds are few, so this costs `w` steps per armed second instead of three
-/// monotonic-deque passes over every second of the window. The other seconds hold NaN (a read there would show). Bit for bit the values of `burst_features` at the armed seconds (min / max are exact).
+/// running-extreme passes over every second of the window. The other seconds hold NaN (a read there would show). Bit for bit the values of `burst_features` at the armed seconds (min / max are exact).
 pub fn burst_features_at(bb: &BurstBase, y: &[f64], w: usize, act: &[bool]) -> Burst {
     let n = y.len();
     // the four arrays start as NaN in one fill each; only the armed seconds are visited and written
