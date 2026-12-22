@@ -1,0 +1,379 @@
+
+## Gates
+leave at once = A1: 13971 of 13971 lots equal
+A1 phase 0 = stored 4000: equal (3427 lots)
+A1 phase 250 = stored 4000: equal (3511 lots)
+A1 phase 500 = stored 4000: equal (3525 lots)
+A1 phase 750 = stored 4000: equal (3508 lots)
+B1 phase 0 = stored 4030: equal (3908 lots)
+B1 phase 250 = stored 4030: equal (3977 lots)
+B1 phase 500 = stored 4030: equal (4043 lots)
+B1 phase 750 = stored 4030: equal (3976 lots)
+
+## Amendment 1: is the gain of an exit different by side (long - short, bps)
+A2 - A1: long +4.91, short +6.28, difference [-8.6 .. 5.2]
+A3 - A1: long +4.52, short +3.39, difference [-3.0 .. 4.8]
+A4 - A1: long +3.56, short +1.92, difference [-2.6 .. 6.0]
+
+# ALL
+
+## Cells ($ = mean of four phases; bps a lot)
+| cell | lots | $ | bps | wins % | Oct | Nov | Dec | p0 | p250 | p500 | p750 | stop lots |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 | 3492 | +1705 | +10.30 | 59.9 | +341 | +212 | +1152 | +1899 | +1901 | +1099 | +1919 | 6 |
+| A2 | 3492 | +2679 | +15.91 | 56.0 | +807 | +757 | +1115 | +2877 | +2782 | +2002 | +3053 | 8 |
+| A3 | 3492 | +2386 | +14.24 | 57.7 | +559 | +546 | +1281 | +2528 | +2725 | +1701 | +2591 | 6 |
+| A4 | 3492 | +2173 | +13.02 | 56.8 | +449 | +556 | +1168 | +2240 | +2325 | +1653 | +2475 | 7 |
+| A5 | 3492 | +1948 | +11.73 | 59.0 | +405 | +347 | +1196 | +2134 | +2295 | +1267 | +2096 | 6 |
+| A6 | 3492 | +2007 | +12.07 | 58.2 | +402 | +435 | +1170 | +2257 | +2376 | +1366 | +2029 | 6 |
+| A7 | 3492 | +2007 | +12.05 | 56.8 | +307 | +566 | +1133 | +2325 | +2249 | +1168 | +2285 | 7 |
+| A8 | 3492 | +2352 | +14.04 | 55.3 | +482 | +793 | +1077 | +2775 | +2523 | +1686 | +2424 | 12 |
+| A9 | 3492 | +2524 | +15.01 | 54.8 | +773 | +744 | +1007 | +3113 | +2702 | +1952 | +2329 | 44 |
+| A10 | 3492 | +2769 | +16.36 | 54.2 | +929 | +752 | +1088 | +3316 | +3040 | +2085 | +2635 | 121 |
+| A2z | 3492 | +2557 | +15.22 | 55.4 | +696 | +741 | +1120 | +2734 | +2722 | +1907 | +2866 | 6 |
+| A3z | 3492 | +2340 | +13.98 | 57.6 | +526 | +534 | +1280 | +2495 | +2657 | +1703 | +2503 | 6 |
+| gate | 3492 | +1705 | +10.30 | 59.9 | +341 | +212 | +1152 | +1899 | +1901 | +1099 | +1919 | 6 |
+| B1 | 3976 | +2245 | +11.87 | 60.3 | +431 | +405 | +1409 | +2315 | +2381 | +1937 | +2345 | 7 |
+| B2 | 3975 | +3224 | +16.81 | 56.4 | +884 | +1000 | +1341 | +3355 | +3331 | +2836 | +3376 | 8 |
+| B3 | 3976 | +2909 | +15.25 | 58.1 | +594 | +761 | +1553 | +2988 | +3195 | +2403 | +3049 | 7 |
+| B4 | 3976 | +2668 | +14.03 | 57.4 | +516 | +769 | +1384 | +2711 | +2641 | +2420 | +2900 | 7 |
+| B2z | 3975 | +3018 | +15.78 | 55.7 | +725 | +955 | +1338 | +3106 | +3124 | +2613 | +3227 | 7 |
+| B2L | 3975 | +3287 | +17.15 | 54.6 | +982 | +962 | +1343 | +3433 | +3354 | +2974 | +3388 | 11 |
+
+## Part A, exact pairs against A1
+A2: unpaired 0 of 13971
+  all lots +5.61 bps [2.6 .. 8.7], +974 $ [460.6 .. 1514.1]
+  in plus (handed) 2104 lots a phase: +9.28 bps [4.4 .. 14.3], +971 $
+  in minus at the break 1385.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 4.2 lots a phase, +4.6 $ a phase
+A3: unpaired 0 of 13971
+  all lots +3.94 bps [1.9 .. 5.9], +682 $ [334.3 .. 1047.2]
+  in plus (handed) 2104 lots a phase: +6.53 bps [3.3 .. 9.6], +681 $
+  in minus at the break 1388.0 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 1.5 lots a phase, -0.1 $ a phase
+A4: unpaired 0 of 13971
+  all lots +2.72 bps [0.7 .. 4.9], +469 $ [103.3 .. 836.8]
+  in plus (handed) 2104 lots a phase: +4.52 bps [1.2 .. 8.1], +469 $
+  in minus at the break 1388.0 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 1.2 lots a phase, +1.2 $ a phase
+A2z: unpaired 0 of 13971
+  all lots +4.92 bps [2.2 .. 7.8], +853 $ [361.8 .. 1337.3]
+  in plus (handed) 2104 lots a phase: +8.17 bps [3.7 .. 13.0], +853 $
+  in minus at the break 1388.0 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 1.2 lots a phase, +1.2 $ a phase
+A3z: unpaired 0 of 13971
+  all lots +3.68 bps [1.7 .. 5.8], +635 $ [282.1 .. 971.8]
+  in plus (handed) 2104 lots a phase: +6.11 bps [2.9 .. 9.3], +635 $
+  in minus at the break 1388.0 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 1.2 lots a phase, -1.1 $ a phase
+
+## The signal against the mix of its own holds, positions in plus at the break
+A2: +4.17 bps over the mix [2.06 .. 6.36], SE 1.07 (2.8 SE = 3.0), 2104 lots a phase, extra hold median 3.5 s, above 8 s 4.5 %
+   mix weights 0 s 0.09, 0.5 s 0.05, 1 s 0.09, 2 s 0.21, 4 s 0.28, 6 s 0.19, 8 s 0.10; fixed holds bps +90.9, +93.2, +93.8, +93.8, +97.0, +98.6, +100.8; the signal +100.2
+A3: +3.32 bps over the mix [1.90 .. 4.82], SE 0.75 (2.8 SE = 2.1), 2104 lots a phase, extra hold median 1.0 s, above 8 s 0.2 %
+   mix weights 0 s 0.04, 0.5 s 0.38, 1 s 0.19, 2 s 0.21, 4 s 0.13, 6 s 0.03, 8 s 0.01; fixed holds bps +90.9, +93.2, +93.8, +93.7, +96.9, +98.6, +100.8; the signal +97.4
+A4: +0.74 bps over the mix [-1.28 .. 2.46], SE 0.96 (2.8 SE = 2.7), 2104 lots a phase, extra hold median 1.9 s, above 8 s 1.0 %
+   mix weights 0 s 0.13, 0.5 s 0.12, 1 s 0.16, 2 s 0.25, 4 s 0.22, 6 s 0.10, 8 s 0.03; fixed holds bps +90.9, +93.2, +93.8, +93.7, +96.9, +98.6, +100.8; the signal +95.4
+
+## Part B, live book against B1
+B2 - B1: +980 $ [433.3 .. 1587.0], +4.93 bps [2.0 .. 7.7] | same lots +979 $ (3975), lost entries -3 $ (0), added fills +3 $ (0)
+   by month 2026-10 +453, 2026-11 +595, 2026-12 -68 | by phase +1040, +949, +899, +1031 | best 3 coins +555 (QUSDT EVAAUSDT AGTUSDT) | best 10 events +409 of 2521
+B3 - B1: +664 $ [300.1 .. 1035.3], +3.38 bps [1.6 .. 5.3] | same lots +664 $ (3976), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +163, 2026-11 +356, 2026-12 +145 | by phase +673, +814, +466, +703 | best 3 coins +286 (EVAAUSDT QUSDT AGTUSDT) | best 10 events +283 of 2521
+B4 - B1: +423 $ [-5.4 .. 852.0], +2.16 bps [0.1 .. 4.4] | same lots +423 $ (3976), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +84, 2026-11 +364, 2026-12 -25 | by phase +395, +259, +483, +555 | best 3 coins +312 (EVAAUSDT AGTUSDT QUSDT) | best 10 events +297 of 2521
+B2z - B1: +773 $ [208.4 .. 1370.5], +3.91 bps [1.0 .. 6.7] | same lots +774 $ (3975), lost entries -1 $ (0), added fills +0 $ (0)
+   by month 2026-10 +293, 2026-11 +550, 2026-12 -70 | by phase +791, +743, +677, +882 | best 3 coins +495 (QUSDT EVAAUSDT AKEUSDT) | best 10 events +409 of 2521
+B2L - B1: +1043 $ [463.8 .. 1620.3], +5.27 bps [2.4 .. 8.0] | same lots +1044 $ (3975), lost entries -4 $ (1), added fills +3 $ (0)
+   by month 2026-10 +550, 2026-11 +557, 2026-12 -65 | by phase +1118, +973, +1037, +1043 | best 3 coins +582 (QUSDT EVAAUSDT AINUSDT) | best 10 events +425 of 2521
+
+## Sitting through a loss after the handover
+A2: handed lots 2104 a phase, closed a bar in minus 391 (19 %), seconds in minus median 0.5, 95 % 3.8, longest 8.0; new low 118 lots; ended in minus 346 lots; came back to plus 142 lots, +462 $
+   gain over A1 +974 $ with waiting in minus, +853 $ without; the waiting is +121 $ = 12 % of the gain
+A3: handed lots 2104 a phase, closed a bar in minus 256 (12 %), seconds in minus median 0.5, 95 % 1.5, longest 4.2; new low 62 lots; ended in minus 284 lots; came back to plus 90 lots, +234 $
+   gain over A1 +682 $ with waiting in minus, +635 $ without; the waiting is +46 $ = 7 % of the gain
+B2: handed lots 2414 a phase, closed a bar in minus 463 (19 %), seconds in minus median 0.5, 95 % 3.8, longest 8.0; new low 136 lots; ended in minus 398 lots; came back to plus 174 lots, +578 $
+   gain over B1 +980 $ with waiting in minus, +773 $ without; the waiting is +207 $ = 21 % of the gain
+
+## MPP / MPU of the position against its average entry, last fill to exit
+| cell | positions | result % | MPP % | MPU % | MPU worst 5 % | MPU worst 1 % | MPP taken % | result of worst 1 % |
+|---|---|---|---|---|---|---|---|---|
+| A1 | 1536 | +0.306 | 1.15 | -0.90 | -5.29 | -9.44 | 27 | -6.17 |
+| A2 | 1534 | +0.348 | 1.30 | -0.93 | -5.31 | -9.45 | 27 | -6.17 |
+| A3 | 1536 | +0.344 | 1.25 | -0.92 | -5.31 | -9.45 | 28 | -6.17 |
+| A4 | 1536 | +0.328 | 1.28 | -0.92 | -5.31 | -9.45 | 26 | -6.17 |
+| A5 | 1536 | +0.321 | 1.17 | -0.91 | -5.30 | -9.45 | 27 | -6.17 |
+| A6 | 1535 | +0.323 | 1.20 | -0.92 | -5.30 | -9.45 | 27 | -6.17 |
+| A7 | 1534 | +0.321 | 1.24 | -0.93 | -5.32 | -9.45 | 26 | -6.17 |
+| A8 | 1530 | +0.339 | 1.30 | -0.96 | -5.36 | -9.45 | 26 | -6.17 |
+| A9 | 1527 | +0.347 | 1.36 | -1.00 | -5.48 | -9.45 | 26 | -6.25 |
+| A10 | 1525 | +0.361 | 1.40 | -1.02 | -5.51 | -9.46 | 26 | -6.24 |
+| A2z | 1536 | +0.341 | 1.29 | -0.92 | -5.30 | -9.45 | 26 | -6.17 |
+| A3z | 1536 | +0.342 | 1.24 | -0.91 | -5.30 | -9.45 | 28 | -6.17 |
+| gate | 1536 | +0.306 | 1.15 | -0.90 | -5.29 | -9.44 | 27 | -6.17 |
+| B1 | 1721 | +0.315 | 1.16 | -0.91 | -5.30 | -9.56 | 27 | -6.24 |
+| B2 | 1718 | +0.351 | 1.31 | -0.93 | -5.33 | -9.58 | 27 | -6.24 |
+| B3 | 1720 | +0.349 | 1.26 | -0.92 | -5.32 | -9.58 | 28 | -6.24 |
+| B4 | 1720 | +0.333 | 1.30 | -0.92 | -5.32 | -9.58 | 26 | -6.24 |
+| B2z | 1720 | +0.343 | 1.30 | -0.92 | -5.32 | -9.58 | 26 | -6.24 |
+| B2L | 1717 | +0.353 | 1.33 | -0.95 | -5.39 | -9.71 | 27 | -6.11 |
+
+## Deposit 500 $, one order at a time
+B1 phase 0 fixed: end +548 $ (+110 %), reverse order of names +548 $, dd 329 $ (66 % of 500); 2026-10 +37, 2026-11 +16, 2026-12 +494; 6.9 bps a trade taken, 12.4 all lots; taken 1703 of 3908, cut 2.6 %
+   reinvest: end 1221 $, reverse 1221 $, dd 50 %, day band [313 .. 5162], without best 10 trades 730 $, without best 3 days 811 $, cut by size 3.3 %
+B1 phase 250 fixed: end +424 $ (+85 %), reverse order of names +424 $, dd 257 $ (51 % of 500); 2026-10 +1, 2026-11 -26, 2026-12 +449; 5.3 bps a trade taken, 12.5 all lots; taken 1749 of 3977, cut 3.4 %
+   reinvest: end 953 $, reverse 953 $, dd 45 %, day band [252 .. 3562], without best 10 trades 531 $, without best 3 days 577 $, cut by size 3.4 %
+B1 phase 500 fixed: end +372 $ (+74 %), reverse order of names +372 $, dd 298 $ (60 % of 500); 2026-10 -179, 2026-11 +48, 2026-12 +503; 4.4 bps a trade taken, 10.1 all lots; taken 1704 of 4043, cut 2.4 %
+   reinvest: end 859 $, reverse 859 $, dd 50 %, day band [211 .. 3186], without best 10 trades 519 $, without best 3 days 543 $, cut by size 1.9 %
+B1 phase 750 fixed: end +279 $ (+56 %), reverse order of names +279 $, dd 262 $ (52 % of 500); 2026-10 +27, 2026-11 -18, 2026-12 +270; 3.9 bps a trade taken, 12.5 all lots; taken 1681 of 3976, cut 2.7 %
+   reinvest: end 710 $, reverse 710 $, dd 46 %, day band [198 .. 2728], without best 10 trades 430 $, without best 3 days 463 $, cut by size 2.5 %
+B2L phase 0 fixed: end +804 $ (+161 %), reverse order of names +804 $, dd 345 $ (69 % of 500); 2026-10 +96, 2026-11 +260, 2026-12 +448; 10.0 bps a trade taken, 18.2 all lots; taken 1697 of 3908, cut 2.7 %
+   reinvest: end 1921 $, reverse 1921 $, dd 52 %, day band [518 .. 8697], without best 10 trades 1136 $, without best 3 days 1298 $, cut by size 4.4 %
+B2L phase 250 fixed: end +623 $ (+125 %), reverse order of names +623 $, dd 223 $ (45 % of 500); 2026-10 +53, 2026-11 +190, 2026-12 +380; 7.6 bps a trade taken, 17.4 all lots; taken 1745 of 3976, cut 3.4 %
+   reinvest: end 1346 $, reverse 1346 $, dd 38 %, day band [395 .. 5000], without best 10 trades 726 $, without best 3 days 860 $, cut by size 4.1 %
+B2L phase 500 fixed: end +536 $ (+107 %), reverse order of names +536 $, dd 269 $ (54 % of 500); 2026-10 -84, 2026-11 +143, 2026-12 +477; 6.4 bps a trade taken, 15.3 all lots; taken 1700 of 4042, cut 2.4 %
+   reinvest: end 1156 $, reverse 1156 $, dd 45 %, day band [267 .. 4909], without best 10 trades 721 $, without best 3 days 767 $, cut by size 2.5 %
+B2L phase 750 fixed: end +425 $ (+85 %), reverse order of names +425 $, dd 227 $ (45 % of 500); 2026-10 +128, 2026-11 +58, 2026-12 +239; 5.6 bps a trade taken, 17.8 all lots; taken 1678 of 3976, cut 2.7 %
+   reinvest: end 920 $, reverse 920 $, dd 39 %, day band [252 .. 3524], without best 10 trades 566 $, without best 3 days 613 $, cut by size 2.9 %
+
+# LONG
+
+## Cells ($ = mean of four phases; bps a lot)
+| cell | lots | $ | bps | wins % | Oct | Nov | Dec | p0 | p250 | p500 | p750 | stop lots |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 | 1706 | +1211 | +14.97 | 63.5 | +211 | +547 | +453 | +1304 | +1594 | +920 | +1026 | 2 |
+| A2 | 1706 | +1627 | +19.88 | 59.1 | +245 | +872 | +511 | +1775 | +1911 | +1418 | +1404 | 2 |
+| A3 | 1706 | +1596 | +19.49 | 61.3 | +281 | +754 | +561 | +1710 | +2009 | +1329 | +1336 | 2 |
+| A4 | 1706 | +1515 | +18.53 | 60.3 | +196 | +772 | +547 | +1635 | +1817 | +1280 | +1330 | 2 |
+| A5 | 1706 | +1313 | +16.16 | 62.6 | +197 | +628 | +487 | +1420 | +1745 | +1038 | +1048 | 2 |
+| A6 | 1706 | +1419 | +17.39 | 62.1 | +214 | +705 | +500 | +1559 | +1845 | +1198 | +1073 | 2 |
+| A7 | 1706 | +1486 | +18.16 | 60.7 | +182 | +787 | +518 | +1723 | +1804 | +1173 | +1245 | 2 |
+| A8 | 1706 | +1700 | +20.71 | 59.0 | +199 | +983 | +518 | +1991 | +2009 | +1456 | +1344 | 4 |
+| A9 | 1706 | +1599 | +19.54 | 57.9 | +240 | +908 | +451 | +1997 | +1786 | +1455 | +1156 | 21 |
+| A10 | 1706 | +1696 | +20.62 | 57.4 | +281 | +915 | +500 | +2078 | +1965 | +1442 | +1298 | 58 |
+| A2z | 1706 | +1634 | +19.97 | 58.7 | +250 | +865 | +519 | +1733 | +1966 | +1426 | +1411 | 2 |
+| A3z | 1706 | +1597 | +19.51 | 61.3 | +286 | +756 | +554 | +1698 | +1980 | +1351 | +1358 | 2 |
+| gate | 1706 | +1211 | +14.97 | 63.5 | +211 | +547 | +453 | +1304 | +1594 | +920 | +1026 | 2 |
+| B1 | 1945 | +1711 | +18.39 | 64.0 | +572 | +576 | +563 | +1831 | +2009 | +1626 | +1378 | 2 |
+| B2 | 1945 | +2119 | +22.56 | 59.5 | +616 | +922 | +582 | +2289 | +2407 | +2058 | +1723 | 2 |
+| B3 | 1945 | +2107 | +22.46 | 61.7 | +656 | +791 | +660 | +2248 | +2472 | +1971 | +1735 | 2 |
+| B4 | 1945 | +2021 | +21.54 | 60.8 | +580 | +815 | +625 | +2168 | +2173 | +1980 | +1762 | 2 |
+| B2z | 1945 | +2090 | +22.28 | 58.8 | +578 | +917 | +595 | +2207 | +2382 | +1998 | +1772 | 2 |
+| B2L | 1945 | +2096 | +22.38 | 57.5 | +617 | +914 | +565 | +2285 | +2389 | +2001 | +1709 | 2 |
+
+## Part A, exact pairs against A1
+A2: unpaired 0 of 6826
+  all lots +4.91 bps [0.9 .. 9.1], +416 $ [78.0 .. 772.4]
+  in plus (handed) 1098 lots a phase: +7.60 bps [1.5 .. 14.3], +415 $
+  in minus at the break 606.0 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 2.2 lots a phase, +1.2 $ a phase
+A3: unpaired 0 of 6826
+  all lots +4.52 bps [1.6 .. 7.5], +385 $ [136.8 .. 639.7]
+  in plus (handed) 1098 lots a phase: +7.01 bps [2.2 .. 11.6], +384 $
+  in minus at the break 607.2 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.8 lots a phase, +0.6 $ a phase
+A4: unpaired 0 of 6826
+  all lots +3.56 bps [0.2 .. 7.0], +304 $ [37.8 .. 598.6]
+  in plus (handed) 1099 lots a phase: +5.53 bps [0.4 .. 10.9], +304 $
+  in minus at the break 607.2 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.5 lots a phase, +0.1 $ a phase
+A2z: unpaired 0 of 6826
+  all lots +5.00 bps [1.1 .. 9.3], +423 $ [75.3 .. 777.9]
+  in plus (handed) 1099 lots a phase: +7.76 bps [1.3 .. 14.0], +423 $
+  in minus at the break 607.2 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.5 lots a phase, +0.1 $ a phase
+A3z: unpaired 0 of 6826
+  all lots +4.53 bps [1.4 .. 7.9], +386 $ [120.8 .. 660.9]
+  in plus (handed) 1099 lots a phase: +7.04 bps [2.1 .. 11.9], +386 $
+  in minus at the break 607.2 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.5 lots a phase, +0.1 $ a phase
+
+## The signal against the mix of its own holds, positions in plus at the break
+A2: +1.48 bps over the mix [-1.21 .. 3.73], SE 1.28 (2.8 SE = 3.6), 1098 lots a phase, extra hold median 3.5 s, above 8 s 3.6 %
+   mix weights 0 s 0.08, 0.5 s 0.05, 1 s 0.09, 2 s 0.21, 4 s 0.29, 6 s 0.19, 8 s 0.09; fixed holds bps +89.1, +91.0, +92.9, +94.0, +97.9, +96.2, +97.9; the signal +96.7
+A3: +3.03 bps over the mix [1.17 .. 4.83], SE 0.93 (2.8 SE = 2.6), 1098 lots a phase, extra hold median 1.0 s, above 8 s 0.0 %
+   mix weights 0 s 0.04, 0.5 s 0.38, 1 s 0.19, 2 s 0.21, 4 s 0.14, 6 s 0.04, 8 s 0.01; fixed holds bps +89.1, +91.0, +92.9, +94.0, +97.9, +96.2, +97.9; the signal +96.1
+A4: +0.65 bps over the mix [-1.19 .. 2.27], SE 0.89 (2.8 SE = 2.5), 1099 lots a phase, extra hold median 2.0 s, above 8 s 0.5 %
+   mix weights 0 s 0.13, 0.5 s 0.12, 1 s 0.17, 2 s 0.24, 4 s 0.22, 6 s 0.11, 8 s 0.02; fixed holds bps +89.1, +90.9, +92.8, +93.9, +97.9, +96.2, +97.9; the signal +94.6
+
+## Part B, live book against B1
+B2 - B1: +408 $ [74.0 .. 761.5], +4.17 bps [0.7 .. 8.0] | same lots +407 $ (1944), lost entries -2 $ (0), added fills +3 $ (0)
+   by month 2026-10 +43, 2026-11 +346, 2026-12 +19 | by phase +458, +398, +432, +346 | best 3 coins +238 (EVAAUSDT UAIUSDT AKEUSDT) | best 10 events +302 of 1264
+B3 - B1: +396 $ [156.6 .. 645.0], +4.07 bps [1.5 .. 6.6] | same lots +396 $ (1945), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +83, 2026-11 +215, 2026-12 +97 | by phase +417, +463, +345, +357 | best 3 coins +140 (EVAAUSDT AKEUSDT BLESSUSDT) | best 10 events +238 of 1264
+B4 - B1: +310 $ [25.0 .. 604.5], +3.16 bps [0.1 .. 6.3] | same lots +310 $ (1945), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +8, 2026-11 +239, 2026-12 +63 | by phase +338, +163, +354, +385 | best 3 coins +173 (EVAAUSDT 1000RATSUSDT AGTUSDT) | best 10 events +253 of 1264
+B2z - B1: +379 $ [44.2 .. 729.4], +3.89 bps [0.4 .. 7.9] | same lots +379 $ (1945), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +5, 2026-11 +341, 2026-12 +33 | by phase +376, +372, +372, +394 | best 3 coins +242 (EVAAUSDT UAIUSDT AKEUSDT) | best 10 events +301 of 1264
+B2L - B1: +385 $ [54.2 .. 727.0], +4.00 bps [0.6 .. 7.5] | same lots +384 $ (1944), lost entries -2 $ (0), added fills +3 $ (0)
+   by month 2026-10 +44, 2026-11 +338, 2026-12 +2 | by phase +454, +379, +374, +331 | best 3 coins +238 (EVAAUSDT AKEUSDT UAIUSDT) | best 10 events +270 of 1264
+
+## Sitting through a loss after the handover
+A2: handed lots 1098 a phase, closed a bar in minus 203 (19 %), seconds in minus median 0.5, 95 % 3.8, longest 8.0; new low 59 lots; ended in minus 181 lots; came back to plus 71 lots, +188 $
+   gain over A1 +416 $ with waiting in minus, +423 $ without; the waiting is -7 $ = -2 % of the gain
+A3: handed lots 1098 a phase, closed a bar in minus 119 (11 %), seconds in minus median 0.5, 95 % 1.2, longest 3.0; new low 30 lots; ended in minus 144 lots; came back to plus 40 lots, +92 $
+   gain over A1 +385 $ with waiting in minus, +386 $ without; the waiting is -1 $ = -0 % of the gain
+B2: handed lots 1269 a phase, closed a bar in minus 249 (20 %), seconds in minus median 0.5, 95 % 3.8, longest 8.0; new low 74 lots; ended in minus 216 lots; came back to plus 89 lots, +262 $
+   gain over B1 +408 $ with waiting in minus, +379 $ without; the waiting is +30 $ = 7 % of the gain
+
+## MPP / MPU of the position against its average entry, last fill to exit
+| cell | positions | result % | MPP % | MPU % | MPU worst 5 % | MPU worst 1 % | MPP taken % | result of worst 1 % |
+|---|---|---|---|---|---|---|---|---|
+| A1 | 762 | +0.356 | 1.18 | -0.86 | -5.43 | -10.38 | 30 | -6.72 |
+| A2 | 761 | +0.398 | 1.34 | -0.89 | -5.44 | -10.38 | 30 | -6.72 |
+| A3 | 762 | +0.400 | 1.29 | -0.88 | -5.45 | -10.38 | 31 | -6.72 |
+| A4 | 762 | +0.387 | 1.33 | -0.88 | -5.45 | -10.38 | 29 | -6.72 |
+| A5 | 762 | +0.370 | 1.21 | -0.87 | -5.43 | -10.38 | 31 | -6.72 |
+| A6 | 761 | +0.383 | 1.24 | -0.87 | -5.44 | -10.38 | 31 | -6.72 |
+| A7 | 761 | +0.384 | 1.28 | -0.89 | -5.46 | -10.38 | 30 | -6.72 |
+| A8 | 759 | +0.408 | 1.35 | -0.92 | -5.52 | -10.38 | 30 | -6.72 |
+| A9 | 757 | +0.400 | 1.40 | -0.97 | -5.73 | -10.38 | 28 | -6.78 |
+| A10 | 756 | +0.415 | 1.45 | -0.99 | -5.79 | -10.38 | 29 | -6.74 |
+| A2z | 762 | +0.395 | 1.34 | -0.88 | -5.44 | -10.38 | 30 | -6.72 |
+| A3z | 762 | +0.400 | 1.29 | -0.87 | -5.44 | -10.38 | 31 | -6.72 |
+| gate | 762 | +0.356 | 1.18 | -0.86 | -5.43 | -10.38 | 30 | -6.72 |
+| B1 | 852 | +0.372 | 1.20 | -0.86 | -5.26 | -9.92 | 31 | -6.34 |
+| B2 | 851 | +0.406 | 1.36 | -0.89 | -5.28 | -9.92 | 30 | -6.34 |
+| B3 | 851 | +0.412 | 1.30 | -0.88 | -5.27 | -9.92 | 32 | -6.34 |
+| B4 | 852 | +0.400 | 1.35 | -0.87 | -5.27 | -9.92 | 30 | -6.34 |
+| B2z | 852 | +0.403 | 1.35 | -0.88 | -5.27 | -9.92 | 30 | -6.34 |
+| B2L | 851 | +0.405 | 1.37 | -0.90 | -5.29 | -9.92 | 29 | -6.34 |
+
+## Deposit 500 $, one order at a time
+B1 phase 0 fixed: end +551 $ (+110 %), reverse order of names +551 $, dd 100 $ (20 % of 500); 2026-10 +260, 2026-11 +108, 2026-12 +183; 13.8 bps a trade taken, 19.7 all lots; taken 840 of 1915, cut 2.0 %
+   reinvest: end 1331 $, reverse 1331 $, dd 21 %, day band [706 .. 2963], without best 10 trades 926 $, without best 3 days 962 $, cut by size 4.0 %
+B1 phase 250 fixed: end +602 $ (+120 %), reverse order of names +602 $, dd 101 $ (20 % of 500); 2026-10 +283, 2026-11 +166, 2026-12 +153; 14.4 bps a trade taken, 21.3 all lots; taken 874 of 1947, cut 2.4 %
+   reinvest: end 1466 $, reverse 1466 $, dd 19 %, day band [814 .. 3073], without best 10 trades 910 $, without best 3 days 1093 $, cut by size 4.3 %
+B1 phase 500 fixed: end +563 $ (+113 %), reverse order of names +563 $, dd 105 $ (21 % of 500); 2026-10 +174, 2026-11 +191, 2026-12 +198; 13.8 bps a trade taken, 17.4 all lots; taken 833 of 1965, cut 2.2 %
+   reinvest: end 1356 $, reverse 1356 $, dd 20 %, day band [627 .. 3214], without best 10 trades 888 $, without best 3 days 993 $, cut by size 4.2 %
+B1 phase 750 fixed: end +370 $ (+74 %), reverse order of names +370 $, dd 126 $ (25 % of 500); 2026-10 +173, 2026-11 +80, 2026-12 +118; 9.5 bps a trade taken, 15.1 all lots; taken 835 of 1954, cut 2.2 %
+   reinvest: end 924 $, reverse 924 $, dd 24 %, day band [392 .. 2416], without best 10 trades 610 $, without best 3 days 650 $, cut by size 3.1 %
+B2L phase 0 fixed: end +682 $ (+136 %), reverse order of names +682 $, dd 101 $ (20 % of 500); 2026-10 +243, 2026-11 +256, 2026-12 +184; 17.0 bps a trade taken, 24.5 all lots; taken 836 of 1915, cut 2.0 %
+   reinvest: end 1691 $, reverse 1691 $, dd 19 %, day band [922 .. 3952], without best 10 trades 1127 $, without best 3 days 1279 $, cut by size 4.4 %
+B2L phase 250 fixed: end +751 $ (+150 %), reverse order of names +751 $, dd 109 $ (22 % of 500); 2026-10 +302, 2026-11 +325, 2026-12 +125; 17.7 bps a trade taken, 25.2 all lots; taken 870 of 1947, cut 2.4 %
+   reinvest: end 1939 $, reverse 1939 $, dd 21 %, day band [1064 .. 4126], without best 10 trades 1126 $, without best 3 days 1444 $, cut by size 4.8 %
+B2L phase 500 fixed: end +656 $ (+131 %), reverse order of names +656 $, dd 112 $ (22 % of 500); 2026-10 +239, 2026-11 +226, 2026-12 +191; 16.1 bps a trade taken, 21.3 all lots; taken 830 of 1965, cut 2.2 %
+   reinvest: end 1600 $, reverse 1600 $, dd 21 %, day band [776 .. 3762], without best 10 trades 1037 $, without best 3 days 1197 $, cut by size 4.5 %
+B2L phase 750 fixed: end +403 $ (+81 %), reverse order of names +403 $, dd 109 $ (22 % of 500); 2026-10 +198, 2026-11 +101, 2026-12 +104; 10.0 bps a trade taken, 18.5 all lots; taken 833 of 1954, cut 2.2 %
+   reinvest: end 965 $, reverse 965 $, dd 21 %, day band [446 .. 2338], without best 10 trades 635 $, without best 3 days 722 $, cut by size 3.1 %
+
+# SHORT
+
+## Cells ($ = mean of four phases; bps a lot)
+| cell | lots | $ | bps | wins % | Oct | Nov | Dec | p0 | p250 | p500 | p750 | stop lots |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 | 1786 | +493 | +5.83 | 56.3 | +130 | -335 | +699 | +595 | +307 | +179 | +893 | 4 |
+| A2 | 1786 | +1052 | +12.12 | 52.9 | +562 | -115 | +604 | +1102 | +871 | +585 | +1649 | 6 |
+| A3 | 1786 | +790 | +9.22 | 54.2 | +278 | -208 | +720 | +818 | +716 | +372 | +1255 | 4 |
+| A4 | 1786 | +658 | +7.76 | 53.5 | +253 | -216 | +622 | +605 | +508 | +373 | +1145 | 4 |
+| A5 | 1786 | +635 | +7.49 | 55.6 | +208 | -281 | +709 | +714 | +550 | +229 | +1049 | 4 |
+| A6 | 1786 | +588 | +7.00 | 54.6 | +188 | -269 | +670 | +698 | +532 | +168 | +956 | 4 |
+| A7 | 1786 | +520 | +6.22 | 53.2 | +125 | -221 | +616 | +601 | +445 | -5 | +1040 | 4 |
+| A8 | 1786 | +652 | +7.68 | 51.8 | +283 | -190 | +559 | +784 | +515 | +230 | +1080 | 7 |
+| A9 | 1786 | +926 | +10.68 | 51.8 | +533 | -164 | +556 | +1116 | +916 | +497 | +1173 | 23 |
+| A10 | 1786 | +1073 | +12.29 | 51.2 | +648 | -163 | +588 | +1238 | +1075 | +643 | +1337 | 63 |
+| A2z | 1786 | +923 | +10.68 | 52.2 | +447 | -124 | +601 | +1001 | +756 | +482 | +1456 | 4 |
+| A3z | 1786 | +743 | +8.70 | 54.0 | +240 | -222 | +726 | +797 | +677 | +352 | +1145 | 4 |
+| gate | 1786 | +493 | +5.83 | 56.3 | +130 | -335 | +699 | +595 | +307 | +179 | +893 | 4 |
+| B1 | 2030 | +534 | +5.63 | 56.7 | -141 | -171 | +846 | +484 | +372 | +311 | +968 | 4 |
+| B2 | 2030 | +1105 | +11.29 | 53.5 | +268 | +78 | +759 | +1066 | +924 | +778 | +1652 | 5 |
+| B3 | 2030 | +802 | +8.35 | 54.8 | -61 | -30 | +893 | +740 | +723 | +432 | +1314 | 4 |
+| B4 | 2030 | +647 | +6.84 | 54.1 | -65 | -47 | +758 | +542 | +468 | +440 | +1138 | 4 |
+| B2z | 2030 | +928 | +9.55 | 52.7 | +147 | +38 | +743 | +899 | +742 | +615 | +1455 | 4 |
+| B2L | 2030 | +1192 | +12.13 | 51.9 | +365 | +48 | +779 | +1148 | +965 | +973 | +1679 | 9 |
+
+## Part A, exact pairs against A1
+A2: unpaired 0 of 7145
+  all lots +6.28 bps [1.6 .. 11.6], +558 $ [124.5 .. 1069.4]
+  in plus (handed) 1005 lots a phase: +11.12 bps [2.7 .. 20.7], +556 $
+  in minus at the break 779.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 2.0 lots a phase, +3.4 $ a phase
+A3: unpaired 0 of 7145
+  all lots +3.39 bps [0.7 .. 6.1], +297 $ [68.6 .. 563.3]
+  in plus (handed) 1006 lots a phase: +6.02 bps [1.5 .. 10.6], +297 $
+  in minus at the break 780.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.8 lots a phase, -0.7 $ a phase
+A4: unpaired 0 of 7145
+  all lots +1.92 bps [-0.8 .. 4.6], +165 $ [-72.2 .. 405.2]
+  in plus (handed) 1006 lots a phase: +3.42 bps [-1.3 .. 8.2], +165 $
+  in minus at the break 780.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.8 lots a phase, +1.2 $ a phase
+A2z: unpaired 0 of 7145
+  all lots +4.85 bps [0.9 .. 9.2], +430 $ [63.8 .. 824.7]
+  in plus (handed) 1006 lots a phase: +8.62 bps [1.4 .. 16.4], +430 $
+  in minus at the break 780.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.8 lots a phase, +1.2 $ a phase
+A3z: unpaired 0 of 7145
+  all lots +2.87 bps [0.6 .. 5.4], +250 $ [39.8 .. 470.3]
+  in plus (handed) 1006 lots a phase: +5.09 bps [0.8 .. 9.3], +250 $
+  in minus at the break 780.8 lots a phase: difference not zero on 0.0 lots a phase, +0.0 $ a phase
+  joined after the handover 0.8 lots a phase, -1.2 $ a phase
+
+## The signal against the mix of its own holds, positions in plus at the break
+A2: +7.04 bps over the mix [2.57 .. 11.69], SE 2.30 (2.8 SE = 6.4), 1005 lots a phase, extra hold median 3.4 s, above 8 s 5.5 %
+   mix weights 0 s 0.09, 0.5 s 0.05, 1 s 0.08, 2 s 0.21, 4 s 0.27, 6 s 0.19, 8 s 0.10; fixed holds bps +92.8, +95.7, +94.8, +93.5, +95.9, +101.2, +104.0; the signal +103.9
+A3: +3.57 bps over the mix [1.69 .. 5.42], SE 0.96 (2.8 SE = 2.7), 1006 lots a phase, extra hold median 1.0 s, above 8 s 0.5 %
+   mix weights 0 s 0.04, 0.5 s 0.39, 1 s 0.19, 2 s 0.21, 4 s 0.12, 6 s 0.03, 8 s 0.01; fixed holds bps +92.8, +95.7, +94.9, +93.5, +95.9, +101.2, +104.0; the signal +98.8
+A4: +0.89 bps over the mix [-2.62 .. 4.22], SE 1.78 (2.8 SE = 5.0), 1006 lots a phase, extra hold median 1.9 s, above 8 s 1.5 %
+   mix weights 0 s 0.13, 0.5 s 0.13, 1 s 0.16, 2 s 0.26, 4 s 0.21, 6 s 0.08, 8 s 0.03; fixed holds bps +92.8, +95.7, +94.9, +93.5, +95.9, +101.2, +104.0; the signal +96.2
+
+## Part B, live book against B1
+B2 - B1: +571 $ [160.1 .. 1053.0], +5.66 bps [1.6 .. 10.0] | same lots +572 $ (2030), lost entries -1 $ (0), added fills +0 $ (0)
+   by month 2026-10 +410, 2026-11 +249, 2026-12 -87 | by phase +582, +552, +467, +685 | best 3 coins +391 (QUSDT AGTUSDT EVAAUSDT) | best 10 events +354 of 1257
+B3 - B1: +269 $ [24.0 .. 542.7], +2.72 bps [0.3 .. 5.2] | same lots +269 $ (2030), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +80, 2026-11 +141, 2026-12 +47 | by phase +255, +351, +121, +346 | best 3 coins +172 (QUSDT EVAAUSDT AGTUSDT) | best 10 events +187 of 1257
+B4 - B1: +113 $ [-139.9 .. 365.0], +1.21 bps [-1.5 .. 3.5] | same lots +113 $ (2030), lost entries -0 $ (0), added fills +0 $ (0)
+   by month 2026-10 +76, 2026-11 +125, 2026-12 -88 | by phase +58, +96, +130, +170 | best 3 coins +196 (AGTUSDT IDOLUSDT QUSDT) | best 10 events +215 of 1257
+B2z - B1: +394 $ [-6.3 .. 860.2], +3.92 bps [-0.1 .. 8.1] | same lots +395 $ (2030), lost entries -1 $ (0), added fills +0 $ (0)
+   by month 2026-10 +288, 2026-11 +209, 2026-12 -103 | by phase +415, +371, +304, +488 | best 3 coins +337 (QUSDT EVAAUSDT AGTUSDT) | best 10 events +354 of 1257
+B2L - B1: +658 $ [226.5 .. 1177.1], +6.50 bps [2.2 .. 11.0] | same lots +660 $ (2030), lost entries -2 $ (0), added fills +0 $ (0)
+   by month 2026-10 +506, 2026-11 +219, 2026-12 -67 | by phase +664, +594, +662, +711 | best 3 coins +467 (QUSDT AINUSDT AGTUSDT) | best 10 events +392 of 1257
+
+## Sitting through a loss after the handover
+A2: handed lots 1005 a phase, closed a bar in minus 188 (19 %), seconds in minus median 0.5, 95 % 4.0, longest 6.2; new low 59 lots; ended in minus 164 lots; came back to plus 70 lots, +274 $
+   gain over A1 +558 $ with waiting in minus, +430 $ without; the waiting is +128 $ = 23 % of the gain
+A3: handed lots 1006 a phase, closed a bar in minus 137 (14 %), seconds in minus median 0.5, 95 % 1.8, longest 4.2; new low 32 lots; ended in minus 140 lots; came back to plus 50 lots, +142 $
+   gain over A1 +297 $ with waiting in minus, +250 $ without; the waiting is +47 $ = 16 % of the gain
+B2: handed lots 1145 a phase, closed a bar in minus 214 (19 %), seconds in minus median 0.5, 95 % 4.0, longest 6.2; new low 63 lots; ended in minus 181 lots; came back to plus 84 lots, +316 $
+   gain over B1 +571 $ with waiting in minus, +394 $ without; the waiting is +177 $ = 31 % of the gain
+
+## MPP / MPU of the position against its average entry, last fill to exit
+| cell | positions | result % | MPP % | MPU % | MPU worst 5 % | MPU worst 1 % | MPP taken % | result of worst 1 % |
+|---|---|---|---|---|---|---|---|---|
+| A1 | 774 | +0.257 | 1.12 | -0.94 | -5.13 | -8.54 | 23 | -5.67 |
+| A2 | 773 | +0.300 | 1.26 | -0.97 | -5.15 | -8.57 | 24 | -5.67 |
+| A3 | 774 | +0.290 | 1.21 | -0.96 | -5.15 | -8.57 | 24 | -5.67 |
+| A4 | 774 | +0.271 | 1.24 | -0.95 | -5.15 | -8.57 | 22 | -5.67 |
+| A5 | 774 | +0.272 | 1.14 | -0.95 | -5.15 | -8.57 | 24 | -5.67 |
+| A6 | 773 | +0.265 | 1.16 | -0.96 | -5.15 | -8.57 | 23 | -5.67 |
+| A7 | 773 | +0.259 | 1.19 | -0.97 | -5.16 | -8.57 | 22 | -5.67 |
+| A8 | 771 | +0.271 | 1.26 | -1.00 | -5.19 | -8.57 | 22 | -5.67 |
+| A9 | 769 | +0.294 | 1.31 | -1.02 | -5.23 | -8.57 | 22 | -5.76 |
+| A10 | 768 | +0.307 | 1.35 | -1.05 | -5.25 | -8.59 | 23 | -5.80 |
+| A2z | 774 | +0.288 | 1.25 | -0.96 | -5.15 | -8.57 | 23 | -5.67 |
+| A3z | 774 | +0.285 | 1.20 | -0.95 | -5.15 | -8.57 | 24 | -5.67 |
+| gate | 774 | +0.257 | 1.12 | -0.94 | -5.13 | -8.54 | 23 | -5.67 |
+| B1 | 868 | +0.260 | 1.13 | -0.96 | -5.34 | -9.20 | 23 | -6.13 |
+| B2 | 867 | +0.297 | 1.27 | -0.98 | -5.36 | -9.23 | 23 | -6.13 |
+| B3 | 868 | +0.286 | 1.21 | -0.97 | -5.36 | -9.23 | 24 | -6.13 |
+| B4 | 868 | +0.268 | 1.25 | -0.96 | -5.36 | -9.23 | 22 | -6.13 |
+| B2z | 868 | +0.284 | 1.26 | -0.97 | -5.36 | -9.23 | 23 | -6.13 |
+| B2L | 865 | +0.302 | 1.29 | -1.00 | -5.47 | -9.51 | 23 | -5.88 |
+
+## Deposit 500 $, one order at a time
+B1 phase 0 fixed: end -0 $ (-0 %), reverse order of names -0 $, dd 404 $ (81 % of 500); 2026-10 -222, 2026-11 -92, 2026-12 +314; 0.3 bps a trade taken, 5.4 all lots; taken 864 of 1993, cut 3.2 %
+   reinvest: end 449 $, reverse 449 $, dd 59 %, day band [169 .. 1249], without best 10 trades 283 $, without best 3 days 340 $, cut by size 2.1 %
+B1 phase 250 fixed: end -177 $ (-35 %), reverse order of names -177 $, dd 553 $ (111 % of 500); 2026-10 -291, 2026-11 -192, 2026-12 +307; -3.8 bps a trade taken, 4.0 all lots; taken 878 of 2030, cut 4.4 %
+   reinvest: end 322 $, reverse 322 $, dd 70 %, day band [115 .. 862], without best 10 trades 208 $, without best 3 days 216 $, cut by size 2.4 %
+B1 phase 500 fixed: end -188 $ (-38 %), reverse order of names -188 $, dd 592 $ (118 % of 500); 2026-10 -354, 2026-11 -142, 2026-12 +308; -4.5 bps a trade taken, 3.1 all lots; taken 872 of 2078, cut 2.6 %
+   reinvest: end 308 $, reverse 308 $, dd 72 %, day band [101 .. 843], without best 10 trades 202 $, without best 3 days 234 $, cut by size 1.4 %
+B1 phase 750 fixed: end -88 $ (-18 %), reverse order of names -88 $, dd 366 $ (73 % of 500); 2026-10 -145, 2026-11 -98, 2026-12 +156; -1.4 bps a trade taken, 10.0 all lots; taken 847 of 2022, cut 3.3 %
+   reinvest: end 373 $, reverse 373 $, dd 57 %, day band [153 .. 962], without best 10 trades 243 $, without best 3 days 283 $, cut by size 2.2 %
+B2L phase 0 fixed: end +129 $ (+26 %), reverse order of names +129 $, dd 379 $ (76 % of 500); 2026-10 -147, 2026-11 +4, 2026-12 +271; 3.4 bps a trade taken, 12.0 all lots; taken 862 of 1993, cut 3.2 %
+   reinvest: end 571 $, reverse 571 $, dd 55 %, day band [202 .. 1658], without best 10 trades 347 $, without best 3 days 401 $, cut by size 2.6 %
+B2L phase 250 fixed: end -125 $ (-25 %), reverse order of names -125 $, dd 467 $ (93 % of 500); 2026-10 -257, 2026-11 -135, 2026-12 +267; -2.5 bps a trade taken, 9.9 all lots; taken 878 of 2029, cut 4.4 %
+   reinvest: end 354 $, reverse 354 $, dd 64 %, day band [128 .. 954], without best 10 trades 222 $, without best 3 days 250 $, cut by size 2.8 %
+B2L phase 500 fixed: end -113 $ (-23 %), reverse order of names -113 $, dd 533 $ (107 % of 500); 2026-10 -323, 2026-11 -82, 2026-12 +293; -2.7 bps a trade taken, 9.5 all lots; taken 871 of 2077, cut 2.6 %
+   reinvest: end 356 $, reverse 356 $, dd 68 %, day band [111 .. 1057], without best 10 trades 234 $, without best 3 days 262 $, cut by size 1.5 %
+B2L phase 750 fixed: end +45 $ (+9 %), reverse order of names +45 $, dd 267 $ (53 % of 500); 2026-10 -70, 2026-11 -42, 2026-12 +158; 1.7 bps a trade taken, 17.1 all lots; taken 847 of 2022, cut 3.3 %
+   reinvest: end 484 $, reverse 484 $, dd 44 %, day band [205 .. 1240], without best 10 trades 318 $, without best 3 days 360 $, cut by size 2.5 %

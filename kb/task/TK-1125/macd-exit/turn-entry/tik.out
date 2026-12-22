@@ -1,0 +1,157 @@
+events 2077.0 without tape 0.0
+
+rebound 5 % of the blow, order 0 ms later: events 2077, wait 1 ms, against the first limit +8 bps | GROSS drift bps 0.5s -11.8 1s -14.9 2s -14.2 5s -7.9 10s +1.6 30s +7.4
+   exit 6/52/21                        2077 |  -26.0 bps |  -2702 $ [-3303..-2119] | -1248 -811 -643 | tr/te -1741 -961 | L -1146 S -1556 | 6+ -500 | wr 34 hold 0.2s MPP 2 MPU -42
+   exit 12/104/42                      2077 |  -26.0 bps |  -2699 $ [-3272..-2131] | -1243 -811 -645 | tr/te -1734 -965 | L -1149 S -1550 | 6+ -500 | wr 34 hold 0.2s MPP 2 MPU -42
+
+rebound 5 % of the blow, order 20 ms later: events 2077, wait 22 ms, against the first limit +5 bps | GROSS drift bps 0.5s +9.6 1s +6.6 2s +7.0 5s +13.3 10s +22.9 30s +28.8
+
+rebound 5 % of the blow, order 50 ms later: events 2077, wait 54 ms, against the first limit +6 bps | GROSS drift bps 0.5s +6.4 1s +3.6 2s +4.1 5s +10.7 10s +19.8 30s +25.9
+
+rebound 5 % of the blow, order 100 ms later: events 2077, wait 106 ms, against the first limit +7 bps | GROSS drift bps 0.5s +6.0 1s +3.0 2s +3.3 5s +10.0 10s +18.6 30s +25.1
+   exit 6/52/21                        2077 |   -8.3 bps |   -863 $ [-1262..-504] | -298 -426 -138 | tr/te -434 -429 | L -273 S -589 | 6+ -161 | wr 41 hold 2.7s MPP 68 MPU -55
+   exit 12/104/42                      2077 |   -5.5 bps |   -567 $ [-1013..-145] | -88 -326 -153 | tr/te -144 -423 | L -157 S -410 | 6+ -110 | wr 40 hold 3.6s MPP 79 MPU -61
+
+rebound 10 % of the blow, order 0 ms later: events 2077, wait 1 ms, against the first limit +9 bps | GROSS drift bps 0.5s -10.9 1s -14.4 2s -13.5 5s -7.1 10s +2.3 30s +8.1
+   exit 6/52/21                        2077 |  -25.7 bps |  -2669 $ [-3253..-2103] | -1243 -789 -637 | tr/te -1709 -961 | L -1124 S -1546 | 6+ -496 | wr 35 hold 0.2s MPP 3 MPU -42
+   exit 12/104/42                      2077 |  -25.5 bps |  -2650 $ [-3213..-2102] | -1223 -785 -643 | tr/te -1684 -966 | L -1128 S -1522 | 6+ -496 | wr 35 hold 0.2s MPP 4 MPU -42
+
+rebound 10 % of the blow, order 20 ms later: events 2077, wait 22 ms, against the first limit +5 bps | GROSS drift bps 0.5s +10.1 1s +6.8 2s +7.3 5s +13.8 10s +23.3 30s +29.1
+
+rebound 10 % of the blow, order 50 ms later: events 2077, wait 54 ms, against the first limit +7 bps | GROSS drift bps 0.5s +6.6 1s +3.7 2s +4.2 5s +11.0 10s +20.1 30s +26.0
+
+rebound 10 % of the blow, order 100 ms later: events 2077, wait 106 ms, against the first limit +8 bps | GROSS drift bps 0.5s +6.1 1s +3.0 2s +3.3 5s +10.2 10s +18.7 30s +25.0
+   exit 6/52/21                        2077 |   -8.4 bps |   -871 $ [-1255..-510] | -309 -407 -155 | tr/te -424 -447 | L -272 S -599 | 6+ -154 | wr 41 hold 2.8s MPP 68 MPU -56
+   exit 12/104/42                      2077 |   -5.7 bps |   -594 $ [-1024..-147] | -108 -313 -172 | tr/te -153 -441 | L -159 S -435 | 6+ -103 | wr 39 hold 3.7s MPP 80 MPU -61
+
+rebound 20 % of the blow, order 0 ms later: events 2075, wait 1 ms, against the first limit +12 bps | GROSS drift bps 0.5s -10.4 1s -13.6 2s -12.3 5s -5.7 10s +3.0 30s +8.8
+   exit 6/52/21                        2075 |  -25.4 bps |  -2640 $ [-3248..-2053] | -1268 -778 -593 | tr/te -1708 -932 | L -1084 S -1556 | 6+ -494 | wr 35 hold 0.2s MPP 8 MPU -45
+   exit 12/104/42                      2075 |  -25.9 bps |  -2684 $ [-3313..-2084] | -1279 -795 -610 | tr/te -1732 -952 | L -1115 S -1570 | 6+ -495 | wr 35 hold 0.2s MPP 9 MPU -45
+
+rebound 20 % of the blow, order 20 ms later: events 2075, wait 22 ms, against the first limit +7 bps | GROSS drift bps 0.5s +10.6 1s +7.5 2s +8.5 5s +15.0 10s +23.9 30s +29.8
+
+rebound 20 % of the blow, order 50 ms later: events 2075, wait 55 ms, against the first limit +9 bps | GROSS drift bps 0.5s +7.0 1s +4.2 2s +5.1 5s +12.0 10s +20.6 30s +26.5
+
+rebound 20 % of the blow, order 100 ms later: events 2075, wait 107 ms, against the first limit +10 bps | GROSS drift bps 0.5s +6.2 1s +3.4 2s +4.2 5s +11.1 10s +19.2 30s +25.2
+   exit 6/52/21                        2075 |   -8.0 bps |   -826 $ [-1272..-434] | -296 -405 -126 | tr/te -399 -427 | L -256 S -570 | 6+ -155 | wr 42 hold 3.0s MPP 70 MPU -57
+   exit 12/104/42                      2075 |   -5.6 bps |   -583 $ [-1061..-134] | -109 -320 -154 | tr/te -148 -436 | L -152 S -432 | 6+ -106 | wr 40 hold 4.2s MPP 83 MPU -64
+
+rebound 30 % of the blow, order 0 ms later: events 2063, wait 2 ms, against the first limit +15 bps | GROSS drift bps 0.5s -9.6 1s -12.4 2s -10.8 5s -4.8 10s +3.6 30s +9.6
+   exit 6/52/21                        2063 |  -24.2 bps |  -2496 $ [-3079..-1925] | -1194 -749 -552 | tr/te -1643 -853 | L -1008 S -1488 | 6+ -480 | wr 37 hold 0.2s MPP 13 MPU -48
+   exit 12/104/42                      2063 |  -25.0 bps |  -2583 $ [-3169..-2010] | -1237 -766 -580 | tr/te -1701 -882 | L -1056 S -1527 | 6+ -487 | wr 36 hold 0.2s MPP 16 MPU -49
+
+rebound 30 % of the blow, order 20 ms later: events 2063, wait 23 ms, against the first limit +10 bps | GROSS drift bps 0.5s +10.0 1s +7.4 2s +8.8 5s +14.8 10s +23.3 30s +29.3
+
+rebound 30 % of the blow, order 50 ms later: events 2063, wait 56 ms, against the first limit +12 bps | GROSS drift bps 0.5s +6.4 1s +4.3 2s +5.7 5s +11.8 10s +20.2 30s +26.1
+
+rebound 30 % of the blow, order 100 ms later: events 2063, wait 109 ms, against the first limit +12 bps | GROSS drift bps 0.5s +5.9 1s +3.8 2s +4.8 5s +11.0 10s +19.0 30s +24.9
+   exit 6/52/21                        2063 |   -7.8 bps |   -800 $ [-1219..-400] | -301 -415 -85 | tr/te -428 -373 | L -257 S -543 | 6+ -152 | wr 42 hold 3.0s MPP 71 MPU -59
+   exit 12/104/42                      2063 |   -5.6 bps |   -581 $ [-1026..-123] | -121 -345 -115 | tr/te -182 -400 | L -182 S -399 | 6+ -107 | wr 41 hold 4.7s MPP 85 MPU -66
+
+no new extreme 20 ms, order 0 ms later: events 2077, wait 26 ms, against the first limit +5 bps | GROSS drift bps 0.5s +9.7 1s +6.8 2s +7.3 5s +13.7 10s +23.3 30s +29.2
+   exit 6/52/21                        2077 |   -2.7 bps |   -277 $ [-550..+19] | -26 -84 -168 | tr/te -59 -218 | L -158 S -120 | 6+ +3 | wr 43 hold 0.2s MPP 19 MPU -12
+   exit 12/104/42                      2077 |   -2.8 bps |   -293 $ [-559..+33] | -43 -82 -168 | tr/te -79 -214 | L -172 S -121 | 6+ +3 | wr 43 hold 0.2s MPP 19 MPU -12
+
+no new extreme 20 ms, order 20 ms later: events 2077, wait 47 ms, against the first limit +6 bps | GROSS drift bps 0.5s +6.5 1s +3.8 2s +4.5 5s +11.1 10s +20.0 30s +26.1
+
+no new extreme 20 ms, order 50 ms later: events 2077, wait 77 ms, against the first limit +6 bps | GROSS drift bps 0.5s +6.2 1s +3.4 2s +4.0 5s +10.7 10s +19.7 30s +25.7
+
+no new extreme 20 ms, order 100 ms later: events 2077, wait 130 ms, against the first limit +8 bps | GROSS drift bps 0.5s +4.5 1s +1.3 2s +1.5 5s +8.2 10s +17.1 30s +23.4
+   exit 6/52/21                        2077 |  -10.0 bps |  -1037 $ [-1439..-645] | -344 -504 -189 | tr/te -514 -523 | L -369 S -668 | 6+ -243 | wr 41 hold 2.9s MPP 68 MPU -58
+   exit 12/104/42                      2077 |   -6.9 bps |   -721 $ [-1183..-272] | -122 -385 -214 | tr/te -197 -524 | L -265 S -456 | 6+ -162 | wr 39 hold 3.9s MPP 80 MPU -64
+
+no new extreme 50 ms, order 0 ms later: events 2077, wait 59 ms, against the first limit +7 bps | GROSS drift bps 0.5s +5.9 1s +3.1 2s +3.7 5s +10.3 10s +19.1 30s +25.5
+   exit 6/52/21                        2077 |   -7.3 bps |   -755 $ [-1081..-444] | -224 -253 -278 | tr/te -299 -456 | L -378 S -377 | 6+ -91 | wr 40 hold 0.2s MPP 27 MPU -22
+   exit 12/104/42                      2077 |   -7.0 bps |   -726 $ [-1081..-386] | -227 -235 -263 | tr/te -284 -442 | L -398 S -328 | 6+ -94 | wr 39 hold 0.2s MPP 29 MPU -23
+
+no new extreme 50 ms, order 20 ms later: events 2077, wait 78 ms, against the first limit +7 bps | GROSS drift bps 0.5s +6.4 1s +3.5 2s +4.2 5s +10.8 10s +19.6 30s +26.0
+
+no new extreme 50 ms, order 50 ms later: events 2077, wait 110 ms, against the first limit +8 bps | GROSS drift bps 0.5s +5.5 1s +2.2 2s +2.7 5s +9.5 10s +18.1 30s +24.4
+
+no new extreme 50 ms, order 100 ms later: events 2077, wait 161 ms, against the first limit +9 bps | GROSS drift bps 0.5s +2.9 1s -0.4 2s +0.1 5s +6.8 10s +15.4 30s +20.8
+   exit 6/52/21                        2077 |  -11.6 bps |  -1202 $ [-1645..-806] | -433 -540 -229 | tr/te -616 -586 | L -368 S -834 | 6+ -236 | wr 40 hold 2.9s MPP 67 MPU -61
+   exit 12/104/42                      2077 |   -8.6 bps |   -897 $ [-1381..-449] | -206 -435 -256 | tr/te -305 -592 | L -285 S -612 | 6+ -148 | wr 39 hold 4.2s MPP 79 MPU -67
+
+no new extreme 100 ms, order 0 ms later: events 2077, wait 113 ms, against the first limit +8 bps | GROSS drift bps 0.5s +5.5 1s +2.2 2s +2.8 5s +9.5 10s +18.0 30s +24.2
+   exit 6/52/21                        2077 |   -8.7 bps |   -899 $ [-1356..-491] | -283 -441 -175 | tr/te -402 -498 | L -296 S -603 | 6+ -208 | wr 41 hold 3.0s MPP 72 MPU -59
+   exit 12/104/42                      2077 |   -5.4 bps |   -557 $ [-1056..-53] | -43 -318 -195 | tr/te -58 -499 | L -180 S -377 | 6+ -122 | wr 40 hold 4.5s MPP 85 MPU -65
+
+no new extreme 100 ms, order 20 ms later: events 2077, wait 132 ms, against the first limit +9 bps | GROSS drift bps 0.5s +4.3 1s +1.0 2s +1.3 5s +7.9 10s +16.6 30s +22.6
+
+no new extreme 100 ms, order 50 ms later: events 2077, wait 162 ms, against the first limit +10 bps | GROSS drift bps 0.5s +2.5 1s -0.4 2s -0.3 5s +6.4 10s +15.1 30s +20.3
+
+no new extreme 100 ms, order 100 ms later: events 2077, wait 214 ms, against the first limit +11 bps | GROSS drift bps 0.5s +0.8 1s -1.7 2s -2.2 5s +4.7 10s +13.2 30s +17.8
+   exit 6/52/21                        2077 |  -13.4 bps |  -1396 $ [-1833..-997] | -508 -626 -262 | tr/te -771 -625 | L -472 S -923 | 6+ -234 | wr 40 hold 3.1s MPP 66 MPU -64
+   exit 12/104/42                      2077 |  -10.5 bps |  -1086 $ [-1565..-668] | -282 -523 -281 | tr/te -468 -617 | L -356 S -730 | 6+ -153 | wr 39 hold 4.6s MPP 79 MPU -71
+
+no new extreme 250 ms, order 0 ms later: events 2077, wait 267 ms, against the first limit +12 bps | GROSS drift bps 0.5s -0.7 1s -1.4 2s -2.0 5s +3.7 10s +12.0 30s +17.1
+   exit 6/52/21                        2077 |  -13.0 bps |  -1351 $ [-1757..-943] | -545 -595 -212 | tr/te -810 -541 | L -416 S -935 | 6+ -234 | wr 40 hold 3.1s MPP 69 MPU -66
+   exit 12/104/42                      2077 |  -10.0 bps |  -1037 $ [-1443..-642] | -315 -513 -210 | tr/te -506 -531 | L -309 S -729 | 6+ -154 | wr 40 hold 5.1s MPP 83 MPU -73
+
+no new extreme 250 ms, order 20 ms later: events 2077, wait 288 ms, against the first limit +12 bps | GROSS drift bps 0.5s -1.3 1s -2.0 2s -2.6 5s +3.1 10s +11.7 30s +16.6
+
+no new extreme 250 ms, order 50 ms later: events 2077, wait 319 ms, against the first limit +12 bps | GROSS drift bps 0.5s -1.4 1s -1.8 2s -2.0 5s +3.6 10s +12.3 30s +16.7
+
+no new extreme 250 ms, order 100 ms later: events 2077, wait 370 ms, against the first limit +13 bps | GROSS drift bps 0.5s -1.2 1s -1.1 2s -1.4 5s +4.6 10s +13.2 30s +17.1
+   exit 6/52/21                        2077 |  -13.0 bps |  -1355 $ [-1770..-976] | -521 -615 -219 | tr/te -790 -565 | L -395 S -959 | 6+ -229 | wr 39 hold 3.1s MPP 67 MPU -65
+   exit 12/104/42                      2077 |   -9.9 bps |  -1026 $ [-1451..-633] | -289 -518 -218 | tr/te -471 -555 | L -289 S -737 | 6+ -148 | wr 40 hold 5.1s MPP 81 MPU -73
+
+rebound 20 bps, order 0 ms later: events 2077, wait 1 ms, against the first limit +11 bps | GROSS drift bps 0.5s -11.2 1s -14.3 2s -13.6 5s -7.1 10s +2.1 30s +8.1
+   exit 6/52/21                        2077 |  -25.9 bps |  -2689 $ [-3267..-2114] | -1249 -798 -642 | tr/te -1718 -970 | L -1116 S -1572 | 6+ -501 | wr 36 hold 0.2s MPP 4 MPU -43
+   exit 12/104/42                      2077 |  -25.8 bps |  -2677 $ [-3276..-2126] | -1241 -790 -645 | tr/te -1709 -968 | L -1121 S -1556 | 6+ -501 | wr 35 hold 0.2s MPP 5 MPU -43
+
+rebound 20 bps, order 20 ms later: events 2077, wait 22 ms, against the first limit +6 bps | GROSS drift bps 0.5s +9.7 1s +6.7 2s +7.1 5s +13.5 10s +23.0 30s +29.0
+
+rebound 20 bps, order 50 ms later: events 2077, wait 54 ms, against the first limit +8 bps | GROSS drift bps 0.5s +6.5 1s +3.7 2s +4.3 5s +10.9 10s +19.9 30s +26.1
+
+rebound 20 bps, order 100 ms later: events 2077, wait 106 ms, against the first limit +9 bps | GROSS drift bps 0.5s +5.7 1s +2.9 2s +3.3 5s +10.1 10s +18.5 30s +25.0
+   exit 6/52/21                        2077 |   -8.7 bps |   -901 $ [-1275..-533] | -333 -415 -152 | tr/te -459 -441 | L -293 S -608 | 6+ -159 | wr 41 hold 2.8s MPP 68 MPU -56
+   exit 12/104/42                      2077 |   -5.8 bps |   -605 $ [-1054..-169] | -121 -310 -174 | tr/te -168 -437 | L -180 S -425 | 6+ -107 | wr 40 hold 3.9s MPP 80 MPU -62
+
+rebound 50 bps, order 0 ms later: events 2066, wait 2 ms, against the first limit +19 bps | GROSS drift bps 0.5s -10.0 1s -12.8 2s -11.1 5s -4.3 10s +4.8 30s +10.7
+   exit 6/52/21                        2066 |  -24.9 bps |  -2575 $ [-3168..-1988] | -1269 -739 -567 | tr/te -1696 -879 | L -1106 S -1469 | 6+ -489 | wr 37 hold 0.2s MPP 12 MPU -48
+   exit 12/104/42                      2066 |  -24.8 bps |  -2565 $ [-3140..-2004] | -1230 -747 -588 | tr/te -1673 -892 | L -1135 S -1429 | 6+ -486 | wr 37 hold 0.2s MPP 15 MPU -49
+
+rebound 50 bps, order 20 ms later: events 2066, wait 23 ms, against the first limit +10 bps | GROSS drift bps 0.5s +10.3 1s +7.8 2s +8.9 5s +15.6 10s +24.9 30s +30.8
+
+rebound 50 bps, order 50 ms later: events 2066, wait 57 ms, against the first limit +13 bps | GROSS drift bps 0.5s +6.8 1s +4.5 2s +5.8 5s +12.7 10s +21.4 30s +27.6
+
+rebound 50 bps, order 100 ms later: events 2066, wait 110 ms, against the first limit +13 bps | GROSS drift bps 0.5s +6.3 1s +4.1 2s +4.7 5s +12.0 10s +20.2 30s +26.6
+   exit 6/52/21                        2066 |   -7.8 bps |   -803 $ [-1184..-376] | -328 -372 -103 | tr/te -440 -363 | L -267 S -537 | 6+ -134 | wr 43 hold 2.9s MPP 71 MPU -58
+   exit 12/104/42                      2066 |   -5.1 bps |   -528 $ [-977..-87] | -100 -290 -138 | tr/te -160 -368 | L -175 S -353 | 6+ -81 | wr 42 hold 4.7s MPP 85 MPU -65
+
+rebound 100 bps, order 0 ms later: events 1942, wait 126 ms, against the first limit +33 bps | GROSS drift bps 0.5s -9.4 1s -9.8 2s -8.9 5s -1.2 10s +7.8 30s +11.7
+   exit 6/52/21                        1942 |  -23.8 bps |  -2312 $ [-2885..-1724] | -1197 -714 -401 | tr/te -1637 -675 | L -953 S -1358 | 6+ -486 | wr 38 hold 0.2s MPP 22 MPU -55
+   exit 12/104/42                      1942 |  -23.1 bps |  -2243 $ [-2831..-1687] | -1178 -661 -403 | tr/te -1620 -623 | L -855 S -1388 | 6+ -485 | wr 39 hold 0.2s MPP 31 MPU -61
+
+rebound 100 bps, order 20 ms later: events 1942, wait 158 ms, against the first limit +21 bps | GROSS drift bps 0.5s +10.8 1s +10.4 2s +10.9 5s +19.0 10s +27.7 30s +32.1
+
+rebound 100 bps, order 50 ms later: events 1942, wait 183 ms, against the first limit +24 bps | GROSS drift bps 0.5s +7.1 1s +6.9 2s +7.9 5s +16.0 10s +24.7 30s +28.8
+
+rebound 100 bps, order 100 ms later: events 1942, wait 241 ms, against the first limit +24 bps | GROSS drift bps 0.5s +6.3 1s +5.6 2s +6.5 5s +14.5 10s +22.8 30s +27.0
+   exit 6/52/21                        1942 |   -7.3 bps |   -712 $ [-1192..-234] | -357 -317 -38 | tr/te -489 -223 | L -267 S -445 | 6+ -114 | wr 42 hold 2.3s MPP 72 MPU -58
+   exit 12/104/42                      1942 |   -3.6 bps |   -352 $ [-886..+157] | -172 -153 -28 | tr/te -198 -155 | L -98 S -254 | 6+ -45 | wr 44 hold 4.5s MPP 91 MPU -69
+
+rebound 10 % and our side pushes (100 ms), order 0 ms later: events 2077, wait 123 ms, against the first limit +8 bps | GROSS drift bps 0.5s +5.8 1s +2.9 2s +3.3 5s +10.1 10s +19.3 30s +24.6
+   exit 6/52/21                        2077 |   -7.7 bps |   -803 $ [-1164..-433] | -287 -349 -166 | tr/te -350 -452 | L -220 S -582 | 6+ -230 | wr 43 hold 2.2s MPP 64 MPU -54
+   exit 12/104/42                      2077 |   -5.1 bps |   -531 $ [-981..-46] | -100 -253 -178 | tr/te -73 -457 | L -142 S -389 | 6+ -157 | wr 42 hold 2.6s MPP 75 MPU -59
+
+rebound 10 % and our side pushes (100 ms), order 20 ms later: events 2077, wait 145 ms, against the first limit +10 bps | GROSS drift bps 0.5s +4.7 1s +2.0 2s +1.9 5s +8.7 10s +18.1 30s +23.4
+
+rebound 10 % and our side pushes (100 ms), order 50 ms later: events 2077, wait 177 ms, against the first limit +11 bps | GROSS drift bps 0.5s +3.0 1s +0.1 2s +0.0 5s +6.8 10s +15.8 30s +21.3
+
+rebound 10 % and our side pushes (100 ms), order 100 ms later: events 2077, wait 227 ms, against the first limit +12 bps | GROSS drift bps 0.5s +1.3 1s -0.9 2s -1.5 5s +5.3 10s +13.8 30s +19.1
+   exit 6/52/21                        2077 |  -12.8 bps |  -1329 $ [-1763..-911] | -529 -587 -213 | tr/te -752 -577 | L -444 S -885 | 6+ -215 | wr 40 hold 3.1s MPP 68 MPU -64
+   exit 12/104/42                      2077 |   -9.8 bps |  -1018 $ [-1472..-603] | -310 -471 -236 | tr/te -443 -575 | L -324 S -694 | 6+ -137 | wr 39 hold 4.9s MPP 81 MPU -71
+
+quiet 50 ms and rebound 5 %, order 0 ms later: events 2077, wait 65 ms, against the first limit +8 bps | GROSS drift bps 0.5s +6.8 1s +3.8 2s +4.4 5s +11.5 10s +20.2 30s +26.8
+   exit 6/52/21                        2077 |   -7.3 bps |   -761 $ [-1154..-409] | -220 -293 -249 | tr/te -292 -469 | L -334 S -427 | 6+ -115 | wr 41 hold 0.2s MPP 33 MPU -26
+   exit 12/104/42                      2077 |   -7.1 bps |   -735 $ [-1083..-396] | -223 -269 -243 | tr/te -272 -463 | L -350 S -385 | 6+ -116 | wr 40 hold 0.2s MPP 37 MPU -29
+
+quiet 50 ms and rebound 5 %, order 20 ms later: events 2077, wait 85 ms, against the first limit +8 bps | GROSS drift bps 0.5s +6.9 1s +3.9 2s +4.6 5s +11.5 10s +20.4 30s +26.5
+
+quiet 50 ms and rebound 5 %, order 50 ms later: events 2077, wait 118 ms, against the first limit +9 bps | GROSS drift bps 0.5s +5.8 1s +2.5 2s +3.0 5s +9.8 10s +18.8 30s +24.7
+
+quiet 50 ms and rebound 5 %, order 100 ms later: events 2077, wait 169 ms, against the first limit +10 bps | GROSS drift bps 0.5s +3.2 1s +0.2 2s +0.3 5s +7.1 10s +16.1 30s +21.2
+   exit 6/52/21                        2077 |  -11.1 bps |  -1148 $ [-1581..-770] | -396 -533 -219 | tr/te -577 -571 | L -340 S -808 | 6+ -244 | wr 40 hold 3.0s MPP 68 MPU -61
+   exit 12/104/42                      2077 |   -8.4 bps |   -867 $ [-1337..-421] | -162 -443 -262 | tr/te -278 -589 | L -260 S -607 | 6+ -160 | wr 39 hold 4.4s MPP 81 MPU -68

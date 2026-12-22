@@ -81,6 +81,8 @@ RETUNE.update({
     "mc2": dict(MACD_SPEC, cell=26, book="C2 best", what="C2 best: MACD как трейл (правило T) вместо тейка, периоды 6 / 52 / 21"),
     "mc4": dict(MACD_SPEC, cell=52, book="C4 best", what="C4 best: MACD как трейл (правило T) или тейк, что раньше, периоды 6 / 39 / 21"),
     "mp": dict(MACD_SPEC, cell=3007, bar_ms=250, book="правило P", what="выход по слому тренда гистограммы (правило P, В-354), свечи 0,25 с, периоды 6 / 52 / 21; стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
+    "mn": dict(MACD_SPEC, cell=4220, bar_ms=250, book="новый импульс", what="выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе (rn=1); стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
+    "mh": dict(MACD_SPEC, cell=4224, bar_ms=250, book="плюс ведём", what="как mn, но на сломе позиция в минусе закрывается, а в плюсе ведётся до первого слабеющего бара MACD потока заявок 16 / 64 / 21 или раньше, на первом закрытии бара в нуле или ниже (hs=1, hx=1); стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
 })
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
@@ -134,6 +136,8 @@ LAYERS = {
     "mc2": ("wk-macd-c2", "Фитили · MACD · H-J C2 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C2 best (трейл MACD 6/52/21), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mc4": ("wk-macd-c4", "Фитили · MACD · H-J C4 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C4 best (трейл MACD 6/39/21 или тейк), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
+    "mn": ("wk-macd-n", "Фитили · MACD · новый импульс · 01.10 – 18.12.2026", "Выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе, фаза 0, без LYNUSDT"),
+    "mh": ("wk-macd-s", "Фитили · MACD · плюс ведём · 01.10 – 18.12.2026", "Новый импульс; на сломе минус закрывается, плюс ведётся до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль, фаза 0, без LYNUSDT"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -689,12 +693,19 @@ def coin_job(job):
         books[k] = (min(lo, cur[0]), max(hi, cur[1]), max(int(f["t_out"]), cur[2]), cur[3]) if cur else (lo, hi, int(f["t_out"]), f["i"])
     nb = 0
     os.makedirs(os.path.join(stage, "book"), exist_ok=True)
+    kept = 0
+    have = job[9] if len(job) > 9 else None                                  # the page's data/book (None in a smoke)
     for (s, em), (lo, hi, last, fid) in books.items():
+        old = os.path.join(have or "", f"{s}-{em}.json")
+        w = head_win(old) if have and os.path.exists(old) else None
+        if w and w[0] <= lo and w[1] >= hi:
+            kept += 1
+            continue
         doc = book_doc(cd, s, em, fid, lo, hi, last)
         with open(os.path.join(stage, "book", f"{s}-{em}.json"), "w") as fh:
             json.dump(doc, fh, separators=(",", ":"), ensure_ascii=False)
         nb += doc["tr"]["n"]
-    return sym, out, len(books), nb, time.time() - t_job
+    return sym, out, len(books) - kept, nb, time.time() - t_job
 
 
 # ------------------------------------------------------------------ the layers
@@ -1214,7 +1225,7 @@ def main():
         r1p.warm_up()
         print(f"event-clock context: {len(evi)} coins of {len(syms_ev)}", flush=True)
     ovl_job = {s: {(f["layer"], f["ep"]): ovl_all[f["layer"]][f["ep"]] for f in fl if f["layer"] in ovl_all and f["ep"] in ovl_all[f["layer"]]} for s, fl in by_coin.items()}
-    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s), ovl_job[s]) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
+    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s), ovl_job[s], None if a.limit else os.path.join(a.page, "data", "book")) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
     extras = {L: {} for L in layers}
     nbook = nticks = 0
     with mp.Pool(a.procs) as pool:

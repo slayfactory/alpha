@@ -4,7 +4,10 @@ use super::blow::{
     blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, With, BLOW_RUNG,
     BLOW_RUNG2,
 };
-use super::engine::{gen_blow, gen_counted, taker_entry_fee, Fill, Ledger, Params, HOW_NET};
+use super::engine::{
+    gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params, HOW_NET,
+};
+use super::fillcap::FillView;
 use super::macd::{MacdCfg, MacdMode, RULE_P};
 use super::walk::{StopCfg, StopRef, HOW_STOP};
 
@@ -608,6 +611,16 @@ fn both(
     cfg: &BlowCfg,
     refused: usize,
 ) -> ([Vec<BlowFill>; 2], Vec<BlowOrder>) {
+    both_under(prints, cfg, refused, i64::MAX)
+}
+
+/// `both` with the wave of `bl=w` closing at `end`.
+fn both_under(
+    prints: &[(i64, f64)],
+    cfg: &BlowCfg,
+    refused: usize,
+    end: i64,
+) -> ([Vec<BlowFill>; 2], Vec<BlowOrder>) {
     let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
     let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
     let mut out = [Vec::new(), Vec::new()];
@@ -615,7 +628,7 @@ fn both(
     let ctx = BlowCtx {
         armed: &|_| true,
         accept: &|k, _, _| k != refused,
-        wave: &|_, _| i64::MAX,
+        wave: &|_, _| end,
         bars: (0, 250),
         slip: 2.0 * TICK,
     };
@@ -793,6 +806,13 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
     assert!((f.p_in - 93.98).abs() < 1e-9, "{f:?}");
     assert_eq!(f.t_out, s.at(2_600), "{f:?}");
 
+    // the netting pass of the driver charges the entry with the blow, and only it
+    for (c, paid) in [(follow(With::Now, 0.0), 2.1), (cfg(), 0.0)] {
+        let mut one = [f];
+        net_sets(&d.t, &d.p, LAT, &mut one, &c, None);
+        assert!((f.net - one[0].net - paid).abs() < 1e-9, "{paid}");
+    }
+
     let mut lots = [f, f, f];
     lots[1].how = HOW_NET;
     lots[2].how = HOW_NET;
@@ -810,7 +830,7 @@ fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
     let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0";
     let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
     for tail in [
-        "be=4;bs=f;bg=n;ba=1;mx=1;mr=P;mf=6;ms=52;mg=21;ihs=1;sr=a",
+        "be=4;bs=f;bg=n;ba=1;mx=1;mr=P;mf=6;ms=52;mg=21;ihs=1;sr=a;bt=500;pa=1",
         "be=6;bs=f;bg=x;bb=0.5;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ihs=2;sr=a",
     ] {
         let a = go(tail).expect(tail);
@@ -830,6 +850,8 @@ fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
         "be=4;bs=f;bg=n",
         "be=4;bs=f;bg=n;mx=1;mr=P;b2=0.5",
         "be=4;bs=f;bg=n;mx=1;mr=P;ihs=1",
+        "be=4;bt=500;mx=1;mr=P",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bt=0",
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }
@@ -910,4 +932,106 @@ fn a_sell_side_blow_is_the_buy_side_one_upside_down_to_the_stop_and_the_exit() {
     let f = out[0];
     assert_eq!((f.sd, f.t_out, f.how), (-1.0, s.at(4_600), 0), "{f:?}");
     assert!((f.p_out - 101.0).abs() < 1e-9 && f.net > 0.0, "{f:?}");
+}
+
+#[test]
+fn a_taker_order_looks_for_its_print_for_bt_and_no_longer() {
+    for (at, filled) in [(3_050, true), (3_051, false)] {
+        let fall = [(0, 100.0), (2_000, 95.0), (at, 94.9)];
+        for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+            let (out, log) = both(&prints, &follow(With::Now, 0.0), usize::MAX);
+            assert_eq!(out[lot].len(), usize::from(filled), "{at} {log:?}");
+            let why = if filled { Gone::Filled } else { Gone::NoPrint };
+            assert_eq!(
+                (log[0].t_order, log[0].t_gone, log[0].why),
+                (2_050, 3_050, why),
+                "{at}"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_the_blow_the_wait_for_the_break_ends_with_the_wave_itself() {
+    let c = BlowCfg {
+        wave: Some(BlowCfg::WAVE),
+        ..follow(With::Break, 0.002)
+    };
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_300, 94.2),
+        // the break
+        (2_500, 93.9),
+        (2_600, 93.8),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        // the wave that closes at the break still sends; one that closed 1 ms before does not, no flight is added: nothing rests in the book
+        for (end, why) in [(2_500, Gone::Filled), (2_499, Gone::Wave)] {
+            let (out, log) = both_under(&prints, &c, usize::MAX, end);
+            assert_eq!(log[0].why, why, "{end} {log:?}");
+            assert_eq!(out[lot].len(), usize::from(why == Gone::Filled));
+        }
+    }
+}
+
+#[test]
+fn the_taker_entry_takes_a_print_of_its_own_aggressor_and_is_capped_by_them() {
+    let fall = [
+        (700, 100.0),
+        (2_000, 95.0),
+        // after the flight, but the other side's aggressor
+        (2_100, 94.0),
+        (2_200, 93.9),
+        (4_000, 93.9),
+    ];
+    // `bm` of the prints that fill the order: a sell takes a seller's print (the buyer was the maker), a buy a buyer's
+    for (prints, own) in [(fall.to_vec(), true), (mirror(&fall), false)] {
+        let s = Scene::new(&prints);
+        let d = &s.d;
+        let nact = super::scan::next_armed(&d.act);
+        let bm = [!own, !own, !own, own, !own];
+        let v = [1_000.0, 1_000.0, 1_000.0, 100.0, 1_000.0];
+        let mut sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+        sc.fill = Some(FillView {
+            v: &v,
+            bm: &bm,
+            cap: 1.0,
+            lot_usd: 500.0,
+        });
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad: &[],
+            macd: MacdCfg {
+                mode: MacdMode::Only,
+                rule: RULE_P,
+                slip: 2,
+                ..MacdCfg::OFF
+            },
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        gen_blow(
+            &sc,
+            0,
+            d.t.len(),
+            &prm,
+            &follow(With::Now, 0.0),
+            &|_| true,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].t_in, s.at(2_200), "{out:?}");
+        // 100 $ traded on its side in its second: a fifth of the 500 $ lot
+        assert!((out[0].w - 0.2).abs() < 1e-9, "{out:?}");
+    }
 }

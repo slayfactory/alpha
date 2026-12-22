@@ -1,0 +1,13 @@
+['coin', 'job', 'sd', 't0', 'X', 'la', 'dp', 'wait', 'tf', 'px', 'mv', 'vprev', '12|usd', '12|te', '12|mae', '12m|usd', '12m|te', '12m|mae', '6m|usd', '6m|te', '6m|mae', '8|usd', '8|te', '8|mae', '20|usd', '20|te', '20|mae', 't5|usd', 't5|te', 't5|mae', 't10|usd', 't10|te', 't10|mae', 't20|usd', 't20|te', 't20|mae', 't60|usd', 't60|te', 't60|mae', 'gate']
+X 3% 50 ms 0.5%: n 1333, +1646 $ | coins 70, 67% positive; without best 1/3/5 coins +1297/+759/+409 (AGTUSDT, IRYSUSDT, AINUSDT) | days 77, 69% positive; without best 1/3/5 days +1326/+967/+749 | without best 1 %/5 % trades +1017/-229 | extra cost 0.1/0.2/0.3 % a trade +980/+313/-353 | median trade +1.72 $
+    half-months: -89 +401 +530 +198 +281 +43 +201 +81 | L +1147 other +499
+X 3% 100 ms 1.0%: n 664, +1074 $ | coins 59, 71% positive; without best 1/3/5 coins +831/+471/+236 (AGTUSDT, AINUSDT, IRYSUSDT) | days 73, 66% positive; without best 1/3/5 days +874/+535/+320 | without best 1 %/5 % trades +754/+8 | extra cost 0.1/0.2/0.3 % a trade +742/+410/+78 | median trade +2.18 $
+    half-months: -7 +272 +388 +43 +116 +25 +184 +53 | L +551 other +524
+X 4% 50 ms 0.5%: n 785, +1519 $ | coins 64, 66% positive; without best 1/3/5 coins +1199/+698/+323 (AGTUSDT, AINUSDT, QUSDT) | days 75, 65% positive; without best 1/3/5 days +1330/+1009/+788 | without best 1 %/5 % trades +1136/+294 | extra cost 0.1/0.2/0.3 % a trade +1126/+734/+341 | median trade +2.80 $
+    half-months: +14 +369 +352 +245 +238 +47 +192 +63 | L +930 other +589
+X 4% 100 ms 0.5%: n 762, +1173 $ | coins 66, 58% positive; without best 1/3/5 coins +880/+487/+264 (AINUSDT, AGTUSDT, QUSDT) | days 74, 68% positive; without best 1/3/5 days +1031/+809/+617 | without best 1 %/5 % trades +793/+29 | extra cost 0.1/0.2/0.3 % a trade +792/+411/+30 | median trade +2.26 $
+    half-months: -10 +185 +309 +220 +199 +88 +94 +87 | L +828 other +344
+X 4% 250 ms 0.5%: n 793, +1293 $ | coins 64, 64% positive; without best 1/3/5 coins +985/+558/+260 (AGTUSDT, AINUSDT, QUSDT) | days 73, 66% positive; without best 1/3/5 days +1159/+929/+739 | without best 1 %/5 % trades +936/+105 | extra cost 0.1/0.2/0.3 % a trade +897/+500/+104 | median trade +2.68 $
+    half-months: +62 +224 +369 +210 +328 +67 -48 +81 | L +1094 other +199
+X 5% 50 ms 0.5%: n 507, +1103 $ | coins 51, 63% positive; without best 1/3/5 coins +833/+471/+262 (AGTUSDT, AINUSDT, EVAAUSDT) | days 70, 69% positive; without best 1/3/5 days +964/+764/+616 | without best 1 %/5 % trades +899/+340 | extra cost 0.1/0.2/0.3 % a trade +849/+596/+342 | median trade +3.28 $
+    half-months: +107 +237 +162 +163 +182 +48 +110 +93 | L +674 other +429

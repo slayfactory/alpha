@@ -1,0 +1,12 @@
+events 2077.0 without tape 0.0
+cost of a trade, bps: mean 13.5
+
+######## rebound 50 bps, 100 ms: 2066 events, wait 0.11 s
+   stop awake 0 s after the entry      2066 |   -3.8 bps |   -395 $ [-864..+83] | -11 -260 -124 | tr/te -37 -359 | L -133 S -262 | 6+ -91 | wr 42 hold 5.1s MPP 90 MPU -69
+        worst 1 %: -444 bps
+   stop awake 1 s after the entry      2066 |   -0.9 bps |    -95 $ [-639..+428] | +72 -118 -50 | tr/te +108 -204 | L +96 S -191 | 6+ -149 | wr 47 hold 6.2s MPP 104 MPU -80
+        worst 1 %: -537 bps
+   stop awake 3 s after the entry      2066 |   +2.6 bps |   +267 $ [-354..+881] | +197 -60 +130 | tr/te +292 -25 | L +184 S +83 | 6+ -245 | wr 52 hold 7.4s MPP 114 MPU -95
+        worst 1 %: -721 bps
+   stop awake 10 s after the entry     2066 |   +9.8 bps |  +1012 $ [+340..+1727] | +673 +84 +255 | tr/te +778 +234 | L +459 S +553 | 6+ -236 | wr 56 hold 9.2s MPP 120 MPU -119
+        worst 1 %: -812 bps

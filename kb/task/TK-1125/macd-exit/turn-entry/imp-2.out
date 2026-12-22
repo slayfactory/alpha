@@ -1,0 +1,27 @@
+events 2077.0 without tape 0.0
+$ = one 500 $ order an event a phase; book for scale +9.3 bps, +2 278 $ on 4 911 lots
+
+slower 6/67/28 | first weaker bar: events 2077, wait median 0.15 s, our price against the first limit +12 bps | GROSS drift after the entry, bps: 0.5s -1.0 1s -2.6 2s -2.4 5s +3.5 10s +11.4 30s +16.2 | 6+ blows 5 s -86.4
+   exit: same MACD, next hump weaker   2077 |  -17.7 bps |  -1840 $ [-2192..-1471] | -715 -720 -405 | tr/te -1097 -742 | L -813 S -1026 | 6+ -144 | wr 33 hold 0.8s MPP 33 MPU -38
+   exit: same MACD, colour back        2077 |  -18.3 bps |  -1898 $ [-2287..-1515] | -817 -704 -376 | tr/te -1125 -773 | L -755 S -1143 | 6+ -239 | wr 32 hold 1.7s MPP 57 MPU -53
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -15.0 bps |  -1558 $ [-1945..-1197] | -608 -659 -291 | tr/te -895 -663 | L -549 S -1009 | 6+ -248 | wr 39 hold 3.1s MPP 64 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -12.1 bps |  -1256 $ [-1636..-878] | -401 -561 -295 | tr/te -606 -650 | L -442 S -814 | 6+ -167 | wr 39 hold 4.7s MPP 77 MPU -72
+   LIMIT entry, exit 6/52/21           1921 |  -17.3 bps |  -1664 $ [-2132..-1250] | -673 -624 -368 | tr/te -917 -747 | L -512 S -1152 | 6+ -271 | wr 39 hold 2.8s MPP 53 MPU -71
+
+slower 6/67/28 | two weaker bars: events 2077, wait median 0.25 s, our price against the first limit +13 bps | GROSS drift after the entry, bps: 0.5s -0.9 1s -1.7 2s -2.2 5s +3.6 10s +12.5 30s +16.5 | 6+ blows 5 s -87.9
+   exit: same MACD, next hump weaker   2077 |  -17.2 bps |  -1789 $ [-2139..-1431] | -688 -695 -406 | tr/te -1046 -743 | L -778 S -1012 | 6+ -110 | wr 33 hold 0.7s MPP 32 MPU -36
+   exit: same MACD, colour back        2077 |  -17.9 bps |  -1863 $ [-2267..-1489] | -799 -674 -390 | tr/te -1091 -772 | L -721 S -1142 | 6+ -205 | wr 32 hold 1.7s MPP 56 MPU -52
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -14.5 bps |  -1506 $ [-1890..-1122] | -590 -612 -304 | tr/te -861 -645 | L -492 S -1014 | 6+ -213 | wr 39 hold 3.0s MPP 64 MPU -64
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -11.7 bps |  -1214 $ [-1606..-860] | -387 -520 -307 | tr/te -586 -628 | L -381 S -833 | 6+ -134 | wr 39 hold 4.7s MPP 78 MPU -72
+
+slower 6/67/28 | hump 30 % off its peak: events 2077, wait median 0.35 s, our price against the first limit +13 bps | GROSS drift after the entry, bps: 0.5s -2.3 1s -0.5 2s -0.3 5s +5.3 10s +14.0 30s +17.5 | 6+ blows 5 s -79.6
+   exit: same MACD, next hump weaker   2077 |  -16.9 bps |  -1756 $ [-2049..-1441] | -681 -726 -349 | tr/te -1071 -685 | L -787 S -970 | 6+ -120 | wr 31 hold 0.6s MPP 31 MPU -32
+   exit: same MACD, colour back        2077 |  -17.0 bps |  -1770 $ [-2153..-1396] | -740 -716 -314 | tr/te -1079 -691 | L -717 S -1054 | 6+ -230 | wr 32 hold 1.7s MPP 57 MPU -51
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -13.5 bps |  -1399 $ [-1824..-995] | -526 -660 -213 | tr/te -831 -568 | L -456 S -943 | 6+ -237 | wr 40 hold 3.1s MPP 66 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -10.6 bps |  -1100 $ [-1511..-659] | -334 -537 -230 | tr/te -548 -552 | L -347 S -754 | 6+ -183 | wr 40 hold 5.2s MPP 81 MPU -73
+
+slower 6/67/28 | colour turns: events 2077, wait median 0.80 s, our price against the first limit +16 bps | GROSS drift after the entry, bps: 0.5s -2.6 1s -0.0 2s +0.9 5s +7.2 10s +14.8 30s +17.5 | 6+ blows 5 s -84.7
+   exit: same MACD, next hump weaker   2077 |  -17.2 bps |  -1783 $ [-2127..-1442] | -725 -685 -373 | tr/te -1125 -658 | L -802 S -981 | 6+ -89 | wr 25 hold 0.3s MPP 19 MPU -19
+   exit: same MACD, colour back        2077 |  -17.0 bps |  -1762 $ [-2238..-1334] | -820 -652 -289 | tr/te -1165 -597 | L -666 S -1095 | 6+ -228 | wr 33 hold 1.7s MPP 55 MPU -49
+   exit: 6/52/21 (0.25 s) weaker       2077 |  -13.0 bps |  -1355 $ [-1825..-877] | -540 -626 -189 | tr/te -890 -465 | L -388 S -967 | 6+ -250 | wr 41 hold 3.0s MPP 66 MPU -65
+   exit: 12/104/42 (0.25 s) weaker     2077 |  -10.5 bps |  -1087 $ [-1564..-604] | -347 -523 -216 | tr/te -624 -463 | L -289 S -798 | 6+ -199 | wr 42 hold 5.5s MPP 83 MPU -75

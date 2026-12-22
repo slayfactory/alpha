@@ -658,6 +658,40 @@ class LongForeground(unittest.TestCase):
         self.assertEqual((r["permissionDecision"], r["permissionDecisionReason"]), ("deny", "Дольше 2 мин — только run_in_background, иначе владелец ждёт молча."))
 
 
+class PythonPass(unittest.TestCase):
+    """В-339 / В-367: a pass over raw market data or a worker pool in Python is refused where it is written, a small script is not."""
+    def hits(self, tool, **inp):
+        return [h[0] for h in H.python_pass_pretool({"tool_name": tool, "tool_input": inp})]
+
+    def test_passes_are_refused(self):
+        head = "import numpy as np\n"
+        for body in ("S = '/data/p42-tk599/tick-store'\n", "from multiprocessing import Pool\n", "import numba\n", "a = np.fromfile(f)\n",
+                     "k = 'orderbook'\n", "z = 'BTCUSDT-aggTrades-2026-12-01.zip'\n", "g = np.load('grid.npy')\n"):
+            self.assertEqual(self.hits("Write", file_path="C:\\x\\tools\\p42\\tk1\\scan.py", content=head + body), ["python-pass"], body)
+            self.assertEqual(self.hits("Bash", command="ssh h 'cat > /data/x/scan.py <<\"E\"\n" + head + body + "E\npython /data/x/scan.py'"), ["python-pass"], body)
+        self.assertEqual(self.hits("Bash", command="python -c 'import numba; print(1)'"), ["python-pass"])
+        self.assertEqual(self.hits("Bash", command="python -c 'x=1; import numba'"), ["python-pass"])
+        self.assertEqual(self.hits("Edit", file_path="/x/a.py", old_string="x", new_string="from multiprocessing import Pool"), ["python-pass"])
+
+    def test_glue_text_and_rust_pass(self):
+        table = "import pandas as pd\nprint(pd.read_csv('cells.tsv').usd.sum())\n"
+        self.assertEqual(self.hits("Write", file_path="/x/a.py", content=table), [])
+        self.assertEqual(self.hits("Write", file_path="/x/a.py", content="# Glue: starts the Rust binary on the store, computes nothing\nimport sys\nS = 'tick-store'\n"), [])
+        self.assertEqual(self.hits("Write", file_path="/x/a.py", content="# Glue: driver\nimport sys\nS = 'tick-store'\n"), ["python-pass"])  # a reason of one word is no reason
+        self.assertEqual(self.hits("Write", file_path="/x/src/wickentry/book.rs", content="use orderbook::x; // import tick-store"), [])
+        self.assertEqual(self.hits("Write", file_path="/x/tools/tests/test_a.py", content="import numba"), [])
+        self.assertEqual(self.hits("Write", file_path="/x/notes.md", content="import multiprocessing"), [])
+        for cmd in ("ssh h 'alpha-wickentry retune run --store /data/p42-tk599/tick-store'", "grep -rn multiprocessing tools/p42/a.py", "git log -- tools/orderbook.py",
+                    "python tools/kb.py find tick-store", "git commit -m \"$(cat <<'E'\nscan.py out\nfrom now on no tick-store in it\nimport of orderbook files dropped\nE\n)\"", "ssh h 'cat > /tmp/a.py <<E\n" + table + "E\npython /tmp/a.py'"):
+            self.assertEqual(self.hits("Bash", command=cmd), [], cmd)
+
+    def test_process_does_not_exit_early(self):  # the word list of the early exit holds the markers
+        for tool, inp in (("Write", {"file_path": "/x/a.py", "content": "from multiprocessing import Pool\n"}), ("Bash", {"command": "python - <<'E'\nimport numba\nE"})):
+            raw = json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": inp})
+            out = subprocess.run([sys.executable, "-S", HOOK], input=raw.encode("utf-8"), capture_output=True, env=dict(os.environ, ALPHA_HOOK_LOG=LOG), timeout=30)
+            self.assertEqual(json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", tool)
+
+
 class OutputCap(unittest.TestCase):
     """TK-1087: `bashOutputMaxChars` 11000 keeps only the head of a FAILED command's output (measured), so a foreground pytest / cargo /
     vps-check / land.sh must write to a file; `pytest -q <one file> | tail` and a background run are fine."""

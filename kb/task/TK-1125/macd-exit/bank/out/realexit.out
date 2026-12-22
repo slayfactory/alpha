@@ -1,0 +1,34 @@
+obq-out.pkl moments 365948 frozen 432 (0.12%) coins {'AKEUSDT': 80, 'SIRENUSDT': 69, 'GTCUSDT': 64, 'MOVRUSDT': 58, 'ICNTUSDT': 30, 'TSTUSDT': 29}
+obq5-out.pkl moments 12964 frozen 124 (0.96%) coins {'1000000BOBUSDT': 117, 'PTBUSDT': 6, 'QUSDT': 1}
+ladder 4005                        model +4088 -> real +3171 [+1045..+5275] (+1239 +700 +1233) L +1730 S +1441, known 99.8%
+      by lots at the exit: 1-1: -25 $ -0.009% 2-2: -132 $ -0.030% 3-5: -515 $ -0.060% 6-10: -245 $ -0.147% 11-99: +0 $ +0.000%
+ladder 4034                        model +2278 -> real +732 [-1651..+2986] (-384 +147 +969) L +1253 S -521, known 99.7%
+      by lots at the exit: 1-1: -57 $ -0.017% 2-2: -240 $ -0.037% 3-5: -946 $ -0.076% 6-10: -303 $ -0.138% 11-99: +0 $ +0.000%
+ladder 4350                        model +5110 -> real +4034 [+1654..+6320] (+1707 +899 +1427) L +2163 S +1870, known 99.8%
+      by lots at the exit: 1-1: -25 $ -0.009% 2-2: -159 $ -0.032% 3-5: -616 $ -0.062% 6-10: -275 $ -0.146% 11-99: +0 $ +0.000%
+ladder 4351                        model +4682 -> real +3970 [+1701..+6303] (+1823 +984 +1163) L +1951 S +2019, known 99.7%
+      by lots at the exit: 1-1: -19 $ -0.009% 2-2: -130 $ -0.037% 3-5: -430 $ -0.071% 6-10: -134 $ -0.160% 11-99: +0 $ +0.000%
+ladder 4352                        model +9496 -> real +6432 [+1805..+10626] (+3149 +1585 +1698) L +2972 S +3459, known 99.8%
+      by lots at the exit: 1-1: -7 $ -0.007% 2-2: -36 $ -0.024% 3-5: -415 $ -0.069% 6-10: -1147 $ -0.123% 11-99: -1459 $ -0.207%
+A2 first scan X 3%                 model +1700 -> real +994 [+139..+1960] (+761 +303 -70) L +993 S +1, known 99.9%
+A2 first scan X 4%                 model +2119 -> real +1651 [+975..+2365] (+885 +656 +110) L +962 S +688, known 99.9%
+A1 X 4% W 150                      model +1405 -> real +1183 [+627..+1827] (+646 +306 +230) L +782 S +401, known 98.6%
+      order would rest: 98.7% of 621, the others +86 $
+A1 X 4% W 300                      model +1372 -> real +1134 [+567..+1811] (+581 +355 +198) L +737 S +398, known 98.6%
+      order would rest: 98.4% of 616, the others +17 $
+A1 X 4% W 500                      model +1336 -> real +1110 [+411..+1913] (+777 +207 +125) L +709 S +400, known 98.3%
+      order would rest: 99.0% of 584, the others +16 $
+A1 X 4% W 1000                     model +1059 -> real +854 [+230..+1495] (+519 +174 +162) L +462 S +392, known 98.1%
+      order would rest: 99.6% of 518, the others -2 $
+A1 X 4% W 2000                     model +868 -> real +671 [+210..+1162] (+400 +149 +122) L +390 S +281, known 98.1%
+      order would rest: 100.0% of 463, the others +0 $
+A1 X 5% W 150                      model +1072 -> real +902 [+369..+1435] (+505 +245 +151) L +618 S +284, known 98.1%
+      order would rest: 98.3% of 355, the others +49 $
+A1 X 5% W 300                      model +1025 -> real +855 [+335..+1394] (+470 +182 +203) L +618 S +237, known 98.1%
+      order would rest: 99.5% of 366, the others +15 $
+A1 X 5% W 500                      model +994 -> real +826 [+247..+1473] (+589 +77 +160) L +570 S +256, known 98.0%
+      order would rest: 99.1% of 350, the others +28 $
+A1 X 5% W 1000                     model +1093 -> real +950 [+302..+1730] (+582 +119 +249) L +542 S +407, known 97.5%
+      order would rest: 99.7% of 307, the others -24 $
+A1 X 5% W 2000                     model +698 -> real +559 [+186..+924] (+262 +138 +158) L +441 S +118, known 97.8%
+      order would rest: 99.6% of 267, the others +15 $

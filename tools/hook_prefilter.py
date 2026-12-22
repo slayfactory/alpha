@@ -4,7 +4,7 @@
     python tools/hook_prefilter.py --write    # regenerate .claude/hooks/prefilter.sh
     python tools/hook_prefilter.py --check    # exit 1 when the file differs from what the words of alpha_hooks.py give (tools/tests/test_hook_launch.py runs it)
 
-alpha_hooks.py leaves at once, before it imports json / re, when the event is a PreToolUse whose text holds none of `_ALPHA_TRIGGERS + _CAP_TRIGGERS` (compared lower-case): about
+alpha_hooks.py leaves at once, before it imports json / re, when the event is a PreToolUse whose text holds none of `_ALPHA_TRIGGERS + _CAP_TRIGGERS + _PY_PASS_TRIGGERS` (compared lower-case): about
 half of the shell calls. That still costs a Python start per call (31 ms idle, 0.4 s under load); `prefilter.sh` makes the same decision inside the shell the harness starts anyway
 (`bash -c "<command>"`; on a Mac `/bin/sh` is bash 3.2 in posix mode, on Debian dash, a login shell may be zsh), so those calls start no Python at all. The words are READ from
 alpha_hooks.py (ast, never copied by hand) and written into the shell file; a word added there and not here would let a call skip a check, so the test compares the two and fails until
@@ -22,7 +22,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HOOK = os.path.join(ROOT, ".claude", "hooks", "alpha_hooks.py")
 OUT = os.path.join(ROOT, ".claude", "hooks", "prefilter.sh")
-NAMES = ("_ALPHA_TRIGGERS", "_CAP_TRIGGERS")  # the two tuples the early exit of alpha_hooks.py tests
+NAMES = ("_ALPHA_TRIGGERS", "_CAP_TRIGGERS", "_PY_PASS_TRIGGERS")  # the three tuples the early exit of alpha_hooks.py tests
 GUARD = '"agent_id"'  # the one early-exit word that is NOT a plain pass-to-Python word here: a subagent's call (В-327 child context guard) is sampled in the shell, see `render`
 SAMPLE = 8  # one subagent call in SAMPLE reaches Python until its note has fired (the note is about SAMPLE calls late on average); env WORKFLOW_CTX_SAMPLE overrides (tests)
 CAP = 8192  # characters: a longer event is not matched in the shell, Python decides (TK-1103; srv bash 5.2: +4 ms at 1.5 K, +13 ms at 8 K, +34 ms at 16 K, +80 ms at 32 K, 1 MB 7.5 s; dash on this PC 2 us per character per word)

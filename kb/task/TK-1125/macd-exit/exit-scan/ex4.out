@@ -1,0 +1,60 @@
+P (6, 52, 21)                            net   2550 tr   1204 te  1345 | loss  -11876 w50  -5834 dd   -764 sh  4.3 | 674 636 1240 | hold   4.9 mean   5.0 | ph 2241 2597 2504 2856
+      over own hold, bps +1.5 [-1.1 .. 4.3] | by month +1.0 -0.0 +5.2
+P (6, 52, 21) no stop                    net   2738 tr   1374 te  1363 | loss  -11689 w50  -5692 dd   -816 sh  4.8 | 874 604 1260 | hold   4.9 mean   5.1 | ph 2335 2888 2707 3020
+      over own hold, bps +1.8 [-0.8 .. 4.5] | by month +2.3 -0.8 +5.3
+P (12, 104, 42)                          net   4968 tr   2706 te  2262 | loss  -13089 w50  -6092 dd   -560 sh  8.2 | 1870 1416 1682 | hold   9.2 mean   8.7 | ph 4596 5109 4887 5279
+      over own hold, bps +1.8 [-0.6 .. 4.0] | by month +1.7 -0.1 +5.1
+P (12, 104, 42) no stop                  net   6530 tr   4325 te  2206 | loss  -12120 w50  -5693 dd   -555 sh  9.8 | 3445 1407 1678 | hold   9.2 mean   9.5 | ph 6016 6613 6455 7037
+      over own hold, bps +6.7 [2.5 .. 10.9] | by month +13.3 -0.2 +4.4
+P (20, 170, 70)                          net   5362 tr   3284 te  2078 | loss  -14127 w50  -6031 dd   -450 sh  8.3 | 2409 1606 1347 | hold  10.5 mean  11.7 | ph 5321 5295 5096 5734
+      over own hold, bps -1.0 [-3.6 .. 1.6] | by month -3.5 +1.4 +0.1
+P (20, 170, 70) no stop                  net   7776 tr   5492 te  2284 | loss  -13765 w50  -6084 dd   -343 sh 10.7 | 4369 2036 1371 | hold  14.8 mean  15.3 | ph 7240 7736 7818 8310
+      over own hold, bps +5.5 [0.8 .. 11.1] | by month +8.4 +4.5 +1.2
+== activity clock: speed 1 at the level of the impulse, slower when volume or trades fade
+clock volume EMA8 floor 0.1 (6, 52, 21)  net   4338 tr   2410 te  1929 | loss  -13766 w50  -6118 dd   -466 sh  6.6 | 1839 1158 1341 | hold  10.2 mean  12.4 | ph 4314 4426 4026 4587
+      over own hold, bps -2.4 [-5.3 .. 0.4] | by month -4.3 -2.7 +2.1
+clock volume EMA8 floor 0.3 (6, 52, 21)  net   4752 tr   2471 te  2281 | loss  -13287 w50  -6129 dd   -409 sh  7.9 | 1742 1486 1524 | hold  10.0 mean   9.3 | ph 4660 4899 4403 5048
+      over own hold, bps +0.5 [-2.0 .. 3.0] | by month -1.9 +1.6 +3.8
+clock volume EMA32 floor 0.1 (6, 52, 21) net   2794 tr   1360 te  1434 | loss  -11930 w50  -5903 dd   -686 sh  4.6 | 908 585 1301 | hold   5.2 mean   5.6 | ph 2493 3011 2500 3174
+      over own hold, bps +1.1 [-2.0 .. 4.1] | by month +0.9 -0.4 +4.3
+clock volume EMA32 floor 0.3 (6, 52, 21) net   3434 tr   1763 te  1671 | loss  -11810 w50  -5732 dd   -582 sh  5.8 | 1248 827 1359 | hold   5.5 mean   5.9 | ph 2999 3451 3232 4054
+      over own hold, bps +2.9 [-0.2 .. 6.2] | by month +3.3 +1.0 +5.0
+clock trades EMA8 floor 0.1 (6, 52, 21)  net   3710 tr   2107 te  1602 | loss  -13024 w50  -5985 dd   -641 sh  5.7 | 1491 1005 1214 | hold   8.7 mean   9.8 | ph 3819 3719 3319 3983
+      over own hold, bps -1.3 [-4.1 .. 1.3] | by month -2.3 -1.4 +0.8
+clock trades EMA8 floor 0.3 (6, 52, 21)  net   4306 tr   2520 te  1786 | loss  -12747 w50  -6030 dd   -667 sh  6.7 | 1693 1268 1345 | hold   8.5 mean   8.2 | ph 4283 4317 3987 4636
+      over own hold, bps +1.4 [-1.1 .. 4.1] | by month +0.9 +2.2 +1.3
+clock trades EMA32 floor 0.1 (6, 52, 21) net   2253 tr    906 te  1346 | loss  -11851 w50  -5800 dd   -742 sh  4.0 | 440 587 1226 | hold   4.8 mean   5.0 | ph 1979 2407 2146 2479
+      over own hold, bps +0.2 [-2.1 .. 2.7] | by month -1.1 -0.3 +3.9
+clock trades EMA32 floor 0.3 (6, 52, 21) net   2499 tr   1056 te  1443 | loss  -11989 w50  -5885 dd   -707 sh  4.3 | 482 768 1248 | hold   5.1 mean   5.3 | ph 2261 2579 2284 2871
+      over own hold, bps +0.3 [-2.4 .. 2.8] | by month -1.4 +0.5 +3.7
+== break with weight on the first and the wide sets
+(6, 52, 21) gave back 0.15 of peak       net   3219 tr   1334 te  1885 | loss  -12289 w50  -5963 dd   -620 sh  5.6 | 731 1035 1452 | hold   5.7 mean   5.9 | ph 2805 3416 3043 3610
+      over own hold, bps +1.1 [-1.6 .. 3.9] | by month -1.0 +1.7 +4.3
+(6, 52, 21) gave back 0.3 of peak        net   3561 tr   1396 te  2165 | loss  -12531 w50  -6015 dd   -602 sh  6.1 | 763 1216 1582 | hold   6.4 mean   6.6 | ph 3324 3695 3270 3953
+      over own hold, bps +0.5 [-2.1 .. 3.3] | by month -2.5 +1.6 +4.8
+(6, 52, 21) gave back 0.45 of peak       net   3662 tr   1646 te  2016 | loss  -12789 w50  -5965 dd   -546 sh  6.4 | 928 1316 1418 | hold   7.3 mean   7.3 | ph 3467 3702 3418 4060
+      over own hold, bps -0.5 [-3.0 .. 1.9] | by month -3.5 +2.1 +1.5
+(6, 52, 21) drop > 1 usual steps         net   3744 tr   1902 te  1842 | loss  -12552 w50  -6006 dd   -618 sh  6.3 | 1312 1043 1388 | hold   6.8 mean   7.0 | ph 3318 3903 3517 4238
+      over own hold, bps +0.9 [-1.6 .. 3.5] | by month +0.9 -0.1 +2.5
+(6, 52, 21) drop > 2 usual steps         net   4233 tr   2386 te  1847 | loss  -14113 w50  -6247 dd   -775 sh  6.5 | 1717 1168 1348 | hold  10.1 mean  11.2 | ph 3961 4650 3939 4383
+      over own hold, bps -2.8 [-6.0 .. 0.2] | by month -4.8 -3.2 +2.0
+(9, 78, 32) gave back 0.15 of peak       net   4339 tr   1972 te  2366 | loss  -12948 w50  -6022 dd   -541 sh  7.4 | 1421 1319 1598 | hold   8.4 mean   8.2 | ph 4048 4492 4021 4794
+      over own hold, bps +0.3 [-2.5 .. 3.3] | by month -0.7 -0.4 +3.5
+(9, 78, 32) gave back 0.3 of peak        net   4624 tr   2285 te  2339 | loss  -13072 w50  -5990 dd   -506 sh  7.8 | 1742 1268 1613 | hold   9.5 mean   9.1 | ph 4270 4758 4371 5095
+      over own hold, bps -0.8 [-3.2 .. 2.0] | by month -1.9 -2.5 +4.5
+(9, 78, 32) gave back 0.45 of peak       net   4958 tr   2693 te  2265 | loss  -13322 w50  -6035 dd   -487 sh  8.2 | 2007 1557 1394 | hold  10.1 mean  10.0 | ph 4654 5090 4708 5380
+      over own hold, bps -0.8 [-3.3 .. 1.9] | by month -1.8 -0.1 -0.1
+(9, 78, 32) drop > 1 usual steps         net   4888 tr   2632 te  2257 | loss  -13273 w50  -6094 dd   -549 sh  8.0 | 1938 1329 1621 | hold   9.8 mean   9.3 | ph 4521 5119 4678 5236
+      over own hold, bps +0.1 [-2.4 .. 2.7] | by month -0.5 -1.4 +3.9
+(9, 78, 32) drop > 2 usual steps         net   5343 tr   3182 te  2160 | loss  -14277 w50  -6107 dd   -633 sh  7.9 | 2420 1542 1380 | hold  11.1 mean  13.7 | ph 5226 5545 5167 5432
+      over own hold, bps -0.9 [-4.0 .. 2.5] | by month -2.5 -1.5 +3.5
+(12, 104, 42) gave back 0.15 of peak     net   4817 tr   2705 te  2112 | loss  -13577 w50  -6071 dd   -475 sh  8.4 | 1942 1358 1517 | hold  10.1 mean  10.1 | ph 4637 4805 4584 5244
+      over own hold, bps -1.1 [-3.6 .. 1.4] | by month -2.8 -1.0 +2.1
+(12, 104, 42) gave back 0.3 of peak      net   4815 tr   2762 te  2054 | loss  -13708 w50  -6070 dd   -534 sh  7.9 | 2001 1389 1426 | hold  10.2 mean  11.1 | ph 4561 4818 4588 5296
+      over own hold, bps -2.4 [-4.9 .. 0.2] | by month -5.1 -1.4 +1.4
+(12, 104, 42) gave back 0.45 of peak     net   4781 tr   2927 te  1854 | loss  -14009 w50  -6086 dd   -533 sh  7.7 | 2212 1325 1244 | hold  10.3 mean  12.2 | ph 4361 4895 4651 5215
+      over own hold, bps -2.8 [-5.7 .. 0.6] | by month -3.8 -3.0 -0.4
+(12, 104, 42) drop > 1 usual steps       net   5324 tr   3212 te  2112 | loss  -13830 w50  -6060 dd   -404 sh  9.0 | 2448 1503 1373 | hold  10.2 mean  11.1 | ph 5009 5603 5192 5492
+      over own hold, bps -0.4 [-2.8 .. 2.2] | by month -1.2 +0.3 +0.4
+(12, 104, 42) drop > 2 usual steps       net   5461 tr   3391 te  2070 | loss  -14506 w50  -6042 dd   -618 sh  8.1 | 2600 1618 1242 | hold  12.7 mean  15.3 | ph 5352 5619 5437 5435
+      over own hold, bps -0.9 [-4.3 .. 2.4] | by month -3.2 -0.9 +3.8
