@@ -350,6 +350,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
             pos,
             win_d: t0 - 500,
             f: fill(t_in, t_out),
+            touch: None,
         });
         g.fb.push(BarsPart {
             job: 0,
