@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 blow elsewhere: the walk of the main cell and of a-be4-w1000 (an hour the store lacks is fetched and thrown away; the stop priced
-# at later moments too), then `book elsewhere`. Start after the run (6 cells x 4 grids).
+# at later moments too), then `book elsewhere` (the two main questions read group O = N and H with one deposit). Start after the run (6 cells x 4 grids).
 # systemd-run --unit=tk1125-elsewhere-read --collect -p MemoryMax=16G bash /data/tk1125/elsewhere-read/read-elsewhere.sh [RUN_DIR [OUT_DIR]]
 set -eu
 RUN=${1:-/data/tk1125/blow-elsewhere/run}; P=${2:-/data/tk1125/elsewhere-read/new}

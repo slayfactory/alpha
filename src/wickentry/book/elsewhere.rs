@@ -39,7 +39,10 @@ const BANDS: [(f64, &str); 5] = [
 ];
 const NO_FILE: &str = "no file";
 const SETS: [&str; 4] = ["rule", "all", "under4", "4to5"];
-const GROUPS: [&str; 3] = ["N", "H", "I"];
+/// `O` = outside: `N` and `H` together with one deposit (the protocol's two main questions read it, both are known at the blow)
+const GROUPS: [&str; 4] = ["O", "N", "H", "I"];
+/// 4 December 2026, days since 1970: read with and without in the first table
+const DEC_4: i64 = 20_791;
 
 #[path = "later.rs"]
 mod later;
@@ -114,6 +117,10 @@ impl Item<'_> {
     /// The move the rule reads; the order's own mark where the tape has none.
     fn move_pct(&self) -> f64 {
         self.mark.map_or(self.fill.max1s, |m| m.at_bounce)
+    }
+
+    fn in_group(&self, group: &str) -> bool {
+        self.group == group || (group == "O" && self.group != "I")
     }
 
     fn in_set(&self, set: &str) -> bool {
@@ -217,12 +224,17 @@ impl Tables<'_> {
         l
     }
 
-    /// The rows of one set, both prices and the three sides, with the tail columns.
-    fn set_rows(&self, head: &[(&str, &str)], items: &[&Item<'_>]) -> Vec<Line> {
+    /// The rows of one set, both prices and the three sides, with the tail columns: the lots `keep` takes out of the set's one account.
+    fn set_rows(
+        &self,
+        head: &[(&str, &str)],
+        items: &[&Item<'_>],
+        keep: &dyn Fn(&Item<'_>) -> bool,
+    ) -> Vec<Line> {
         let mut out = Vec::new();
         for (price, real) in [("model", false), ("real", true)] {
             let held = account(items, real);
-            let held: Vec<&Held<'_, '_>> = held.iter().collect();
+            let held: Vec<&Held<'_, '_>> = held.iter().filter(|h| keep(h.item)).collect();
             let trades: Vec<Trade> = held.iter().map(|h| h.fill.trade.clone()).collect();
             for (side, sd) in SIDES {
                 let mut l = Line::new();
@@ -331,7 +343,7 @@ fn cost_lines(items: &[&Item<'_>]) -> Vec<Line> {
             let of: Vec<&Item<'_>> = items
                 .iter()
                 .copied()
-                .filter(|i| i.group == group && (band == "all" || i.band == band))
+                .filter(|i| i.in_group(group) && (band == "all" || i.band == band))
                 .collect();
             // the walked lots: the netted ones have no book and no gap
             let walked: Vec<&&Item<'_>> = of
@@ -552,7 +564,7 @@ fn gate_lines(spots: &[Spot], data: &Loaded, items: &[Item<'_>], grids: f64) -> 
                 num(
                     &mut l,
                     format!("lots_a_grid_{group}"),
-                    float(count(&|i| i.group == group)) / grids,
+                    float(count(&|i| i.in_group(group))) / grids,
                 );
             }
             put(&mut l, "no_order", n.no_order);
@@ -735,24 +747,45 @@ pub fn run(args: &Args) -> Result<()> {
     let cells: Vec<Line> = par_map(&sets, args.threads, |&(s, group, set)| {
         let of: Vec<&Item<'_>> = items
             .iter()
-            .filter(|i| i.fill.cell == s.id && i.group == group && i.in_set(set))
+            .filter(|i| i.fill.cell == s.id && i.in_group(group) && i.in_set(set))
             .collect();
-        tables.set_rows(&[("name", &s.name), ("group", group), ("set", set)], &of)
+        let head = [
+            ("name", s.name.as_str()),
+            ("group", group),
+            ("set", set),
+            ("days", "all"),
+        ];
+        tables.set_rows(&head, &of, &|_| true)
     })
     .into_iter()
     .flatten()
     .collect();
-    let head: Vec<Line> = cells
+    let mut head: Vec<Line> = cells
         .iter()
         .filter(|l| value(l, "name") == MAIN_CELL && value(l, "set") == "rule")
         .cloned()
         .collect();
+    let outside: Vec<&Item<'_>> = mains
+        .iter()
+        .copied()
+        .filter(|i| i.in_group("O") && i.in_set("rule"))
+        .collect();
+    head.extend(tables.set_rows(
+        &[
+            ("name", MAIN_CELL),
+            ("group", "O"),
+            ("set", "rule"),
+            ("days", "without 4 Dec"),
+        ],
+        &outside,
+        &|i| i.day() != DEC_4,
+    ));
     let (mut splits, mut months, mut named) = (Vec::new(), Vec::new(), Vec::new());
     for group in GROUPS {
         let rule: Vec<&Item<'_>> = mains
             .iter()
             .copied()
-            .filter(|i| i.group == group && i.in_set("rule"))
+            .filter(|i| i.in_group(group) && i.in_set("rule"))
             .collect();
         let (s, m) = tables.splits(MAIN_CELL, group, &rule, market_day);
         splits.extend(s);

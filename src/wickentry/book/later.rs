@@ -272,7 +272,7 @@ pub(super) fn table(
         for group in GROUPS {
             let of: Vec<&Item<'_>> = items
                 .iter()
-                .filter(|i| i.fill.cell == cell && i.group == group)
+                .filter(|i| i.fill.cell == cell && i.in_group(group))
                 .collect();
             // the trades are those of the account at the run's own delay, of blows of any size
             let held = account(&of, true);

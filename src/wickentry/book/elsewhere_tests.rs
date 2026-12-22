@@ -155,6 +155,8 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         ("AAA", 1, 60_000),
         ("BBB", 2, 7_200_000),
         ("CCC", 3, 120_000),
+        // in no window, filled on 4 December
+        ("DDD", 4, DEC_4 * DAY_MS + 3_600_000 - t0),
     ] {
         let t = t0 + t;
         // AAA leaves by its stop: the one lot of the later sale
@@ -239,22 +241,40 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
             .collect()
     };
     let main = read("main.tsv");
-    let row = |group: &str, price: &str| {
+    let row_of = |group: &str, price: &str, days: &str| {
         main.iter()
-            .find(|r| r["group"] == group && r["price"] == price && r["side"] == "all")
+            .find(|r| {
+                r["group"] == group
+                    && r["price"] == price
+                    && r["side"] == "all"
+                    && r["days"] == days
+            })
             .unwrap()
     };
-    for (group, known, counted) in [("I", "100.0000", "yes"), ("N", "0.0000", "not counted")] {
+    let row = |group: &str, price: &str| row_of(group, price, "all");
+    // O = BBB, CCC and DDD in one account; without 4 December DDD is out of it
+    for (days, trades, usd) in [("all", "3.0000", 15.0), ("without 4 Dec", "2.0000", 10.0)] {
+        let r = row_of("O", "model", days);
+        assert_eq!(r["trades"], trades, "{days}");
+        assert!(
+            (r["usd"].parse::<f64>().unwrap() - usd).abs() < 1e-3,
+            "{days}"
+        );
+    }
+    for (group, known, counted, real, model) in [
+        ("I", "100.0000", "yes", 3.0, 5.0),
+        ("N", "0.0000", "not counted", 6.0, 10.0),
+    ] {
         let r = row(group, "real");
         assert!(
-            (r["usd"].parse::<f64>().unwrap() - 3.0).abs() < 1e-3,
+            (r["usd"].parse::<f64>().unwrap() - real).abs() < 1e-3,
             "{group}"
         );
         assert_eq!(
             (r["known_pct"].as_str(), r["counted"].as_str()),
             (known, counted)
         );
-        assert!((row(group, "model")["usd"].parse::<f64>().unwrap() - 5.0).abs() < 1e-3);
+        assert!((row(group, "model")["usd"].parse::<f64>().unwrap() - model).abs() < 1e-3);
     }
     assert_eq!(row("H", "model")["trades"], "1.0000");
     // 0.15 s later the book of AAA pays 40 bps of 500 $ less
