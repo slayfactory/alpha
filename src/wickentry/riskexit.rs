@@ -641,13 +641,29 @@ pub fn walk(
                 while m <= last && !exit_side_ok(bm, m, sd) {
                     m += 1;
                 }
-                // a resting order crossed before the market order arrives fills first
+                // a resting order crossed before the market order arrives fills first; so does the stop (on its print too: the engine's own rule without `rx`), the moved one from the time it is live
+                let reaches = |start: usize, level: f64| {
+                    first_hit(
+                        sc,
+                        start,
+                        m.saturating_add(1),
+                        sd,
+                        sd * level,
+                        f64::INFINITY,
+                    )
+                };
+                let first = reaches(from, cur).map(|k| (k, moved));
+                let later = pending.and_then(|(mt, level)| {
+                    let live = sc.t.partition_point(|&x| x < mt).max(from);
+                    reaches(live, level).map(|k| (k, true))
+                });
+                let stopped = first.into_iter().chain(later).min_by_key(|s| s.0);
                 if share > 0.0 && part.is_none() {
                     let live = sc.t.partition_point(|&x| x < book_t).max(from);
                     let crossed = first_hit(
                         sc,
                         live,
-                        m,
+                        stopped.map_or(m, |s| s.0),
                         sd,
                         f64::NEG_INFINITY,
                         strict(sd, take, sc.tick),
@@ -665,6 +681,9 @@ pub fn walk(
                         }
                         part = Some((take, MK));
                     }
+                }
+                if let Some((k, was_moved)) = stopped {
+                    break taker(k, if was_moved { HOW_RR_MOVED } else { HOW_STOP }, 0);
                 }
                 if m <= last {
                     let xp = sc.p.get(m).copied().unwrap_or(f64::NAN)

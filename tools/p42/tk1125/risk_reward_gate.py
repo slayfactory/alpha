@@ -26,14 +26,18 @@ def main(out, cells_path, stored):
         diff = sum((Counter(old) - Counter(new)).values()) + sum((Counter(new) - Counter(old)).values())
         print("a cell=%s stored=%d new=%d differing_lines=%d" % (c, len(old), len(new), diff))
 
-    key = lambda r: (r["coin"], r["sd"], r["rung"], r["t_in_ms"] if "t_in_ms" in r else r["t_in"])
-    val = lambda r: (r["t_out"], r["p_out"], MACD_PLUS if r["how"] == MACD_MINUS else r["how"], r["net_bps"], r["net_usd"])
+    key = lambda r: (r["coin"], r["sd"], r["rung"], r["t_in_ms"])
+    val = lambda r: (r["t_out_ms"], r["p_out"], MACD_PLUS if r["how"] == MACD_MINUS else r["how"], r["net_bps"], r["net_usd"])
+
+    netted_rows = []
 
     def pair(title, rx_name, own_name):
         rx = {key(r): r for r in fills[ids[rx_name]]}
         own = {key(r): r for r in fills[ids[own_name]]}
         both = [k for k in rx if k in own]
         netted = [k for k in both if own[k]["how"] == NETTED]
+        if title.startswith("b "):
+            netted_rows.extend("\t".join((title,) + k + (rx[k]["t_out_ms"], rx[k]["how"], rx[k]["net_usd"], own[k]["t_out_ms"], own[k]["net_usd"])) for k in netted)
         # a lot netting left alone but whose position holds a lot, netted in the own cell, that the `rx` cell still has open while this one lives: the average differs
         gone = defaultdict(list)
         for k in netted:
@@ -41,7 +45,7 @@ def main(out, cells_path, stored):
 
         def shares_average(k):
             a = rx[k]
-            return any(n != k and int(rx[n]["t_out"]) > int(a["t_in"]) and int(rx[n]["t_in"]) < int(a["t_out"]) for n in gone[k[:2]])
+            return any(n != k and int(rx[n]["t_out_ms"]) > int(a["t_in_ms"]) and int(rx[n]["t_in_ms"]) < int(a["t_out_ms"]) for n in gone[k[:2]])
 
         other = [k for k in both if own[k]["how"] != NETTED and val(rx[k]) != val(own[k])]
         via = [k for k in other if shares_average(k)]
@@ -53,10 +57,14 @@ def main(out, cells_path, stored):
         for k in left[:5]:
             print("   unexplained", k, "rx", val(rx[k]), "own", val(own[k]))
 
+    netted_rows.append("pair\tcoin\tsd\trung\tt_in_ms\trx_t_out_ms\trx_how\trx_net_usd\town_t_out_ms\town_net_usd")
     for e in ("blow", "site"):
         for tag in ("6/52/21-s5", "12/104/42-s1", "6/52/21-s0.5"):
             pair("b %s %s" % (e, tag), "%s-b-%s-rx" % (e, tag), "%s-b-%s-own" % (e, tag))
         pair("c %s target-out-of-reach" % e, e + "-c-rr", e + "-c-own")
+
+    with open(out + "/gate-netted.tsv", "w", newline="") as f:
+        f.write("\n".join(netted_rows) + "\n")
 
     lots = defaultdict(list)
     for r in table(out + "/rr-lots.tsv"):
@@ -80,7 +88,8 @@ def main(out, cells_path, stored):
                 elif open_then:
                     why["other form holds the opposite side of this coin"] += 1
                 else:
-                    why["other form is flat here"] += 1
+                    before = [x for x in theirs if x["coin"] == r["coin"] and x["sd"] == r["sd"] and x["job"] == r["job"] and int(x["t_in_ms"]) < t]
+                    why["other form is flat, its last lot of this coin and side ended by " + (max(before, key=lambda x: int(x["t_in_ms"]))["end"] if before else "nothing")] += 1
             print("   only_%s=%d %s" % (name, len(only), dict(why)))
 
     cells = table(out + "/rr-cells.tsv")

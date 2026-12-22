@@ -405,6 +405,15 @@ fn the_base_leaves_at_the_break_in_minus_and_in_plus_and_at_the_stop() {
     let (x, sh) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
     assert_eq!((s.when(&x), x.how), (2100, HOW_MACD));
     assert_eq!(sh.t_sig, s.at(2000));
+    // the stop's print between the decision and the order's arrival, or the order's own print: the stop's, as without `rx`
+    for v in [
+        [(1800, 99.5), (2002, 98.9), (2100, 99.4)],
+        [(1800, 99.5), (1900, 99.5), (2100, 98.9)],
+    ] {
+        let s = armed(&v);
+        let (x, _) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
+        assert_eq!(x.how, HOW_STOP);
+    }
     // the stop before the bar ends
     let s = armed(&[(1700, 99.0), (2100, 100.3)]);
     let (x, _) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
