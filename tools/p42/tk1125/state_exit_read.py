@@ -205,7 +205,21 @@ def deposit(a):
                 R, take(g, True, True)[0], 100 * rd, *np.quantile(s, (.025, .975)), take(g, False, True, best)[0], take(g, False, True, set(q[q.day.isin(days)].i))[0], 100 * rc / len(q)))
 
 
+def sides(a):
+    print("\n## Amendment 1: is the gain of an exit different by side (long - short, bps)")
+    for x, o in (("A2", "A1"), ("A3", "A1"), ("A4", "A1")):
+        m = pair(a, x, o)
+        d, l = m.net_bps - m.net_bps_0, m.sd == 1
+        t = pd.DataFrame({"b": m.blk, "a": d.where(l, 0), "n": l * 1, "c": d.where(~l, 0), "k": ~l * 1}).groupby("b").sum().values
+        r = t[RNG.integers(0, len(t), (REPS, len(t)))].sum(1)
+        print("%s - %s: long %+.2f, short %+.2f, difference [%.1f .. %.1f]" % (x, o, d[l].mean(), d[~l].mean(), *np.quantile(r[:, 0] / r[:, 1] - r[:, 2] / r[:, 3], (.025, .975))))
+
+
 if __name__ == "__main__":
     A = load()
-    for fn in (gates, head, pairs, mix, book, minus, mpp, deposit):
-        fn(A)
+    gates(A)
+    sides(A)
+    for name, g in (("ALL", A), ("LONG", A[A.sd == 1]), ("SHORT", A[A.sd == -1])):
+        print("\n# " + name)
+        for fn in (head, pairs, mix, book, minus, mpp, deposit):
+            fn(g)
