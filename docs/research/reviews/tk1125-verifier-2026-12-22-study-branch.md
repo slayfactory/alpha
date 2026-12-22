@@ -59,3 +59,40 @@ Speed first: no engine run; the two readers ran side by side on srv, 11 s (ladde
 ## Not checked
 
 The study's method and conclusions (critics' rounds), sections of the bank outside the six named, the printed outputs of the other scans, the first page's summary table (§ 1) against its sections.
+
+# Re-check @ c49a29a25, 22.12.2026
+
+Verdict: **RETURN**, the same rule (`В-339`). Everything I listed in B1 is out; my list was too short, and the bank now says a pass is out of the trunk that is still in the branch.
+
+Scope vs owner words: his order «я писал всё в раст» is met for the 34 files and not for the 27 below; § 7.3 follows «нет тут надо конкретно разобраться как убрать лавины» and says plainly that it does not remove avalanches.
+Speed first: no run on srv or on the PC; the prints were read, each check under a minute.
+
+## Blocking
+
+**R1. Python passes left in the branch. My miss:** in round one I searched only for the tick store and what imports it. The rule also names a pass over the tape, a walker and a backtest. By that measure 27 more files belong out. All 27 are in the tag `archive/tk1125-python-scans-20261222`, equal to the branch, so one `git rm` loses nothing:
+- raw market data, 8 files in `bank/scripts/`: `obq.py`, `obq_b.py` (replay of the vendor's full order book, message by message), `tard1.py`, `fullbook.py`, `fullbook2.py`, `ob_cmp.py` (Tardis quotes and depth), `slip.py`, `feat4.py` (Binance depth archives);
+- entries and exits replayed bar by bar on saved price paths, 19 files: `exit-scan/` ex, ex1 – ex8, exw; `turn-entry/` imp, late, real, stops, trig, trig2; `bank/scripts/` med_ctl, side_read, trig2.
+
+May stay: the critic's scripts (`idea-scan-critic/`), download glue (`chft.py`, `micro.py`), cell generators, the two readers, and scripts that only tabulate stored results (`*_read.py`, `*_real.py`, `*_list.py`, `dep*.py`, `creep*.py`, `lastbook.py`, `bookpx.py` and the like). This is the whole list; I will not add to it for the files of this head.
+
+**R2. `hypothesis-bank.md:9` is not true as written.** It names «the book walk `obq.py` / `bookpx.py`» among the passes and then says «The 38 files are out of the trunk». `obq.py`, `obq_b.py` and `bookpx.py` are in the branch. After R1 only `bookpx.py` stays: say so and correct the count.
+
+## In order
+
+- **B1 as listed:** all 34 files gone; 37 scripts and 2 prints deleted, `react10.py` never in this head; 39 of 39 deleted files are in the pushed tag, equal to c327a7238. No file outside `idea-scan-critic/` names the tick store or imports one that does.
+- **B2:** the `В-339` line stands at the top of the bank, with the tag, the srv path and the Rust path.
+- **Small fixes:** all five applied (the state line, the landed code, `dist.out` and `skip2.out`, the two prints with the rung-order bug, 12–23 %). `skip2.out` also gives the −7 … +5 % I had left open (10th and 90th percentile −6.75 and +4.94).
+- **Removed files named in the text:** the READMEs point to the tag. The bank names `react4`, `react5`, `react7`, `react7b`, `react9`, `ladder1`, `lstop`, `brk`, `skip2` as sources in their sections; line 9 covers them.
+- **§ 7.3 and A1c against the prints:** every number is in `react10_real.out`, `react10_read.out` or `creep2.out`; the table rows were read in their own row. «Every X from 0.5 to 1.5 % is better in all five books, with one limit, three and all»: 60 of 60 differences are above 0 as points. § 7.3 says «not reviewed» in its title, and line 5 says it has no record.
+- **Merge:** `origin/master` e1bd00282, no conflict, 236 files added, 0 changed, 0 deleted, all inside the four named places. `kb.py check` on the merged tree: 1 109 cards, 0 errors. No secret value, largest file 57 KB.
+- **CI on c49a29a25:** GC and Quality were still running when this was written, so not judged.
+
+## Not blocking, wording of § 7.3 (for the critic and the same commit)
+
+- **A1c: «difference +1 828 [946..2 676], three months of three».** True for the level (+576 +530 +532), not for the difference: +1 143 +754 **−68**. In December the rule at 1 % earns less than the standing ladder in all five books with all rungs (−68, −211, −181, −329, −292).
+- «The 200-ms distance earns more in every step»: `creep.out` (model) has two steps down, −0.85 → −0.99 $ and 5.52 → 2.54 $ a position.
+- Months are cut by the date of the first fill here and by the run's block in § 7.1 and § 8.2, so the same row reads −567 −416 +793 there and −567 −224 +600 here. One sentence is missing.
+
+## Not checked
+
+`lastbook.out` and the text on it, the method of § 7.3 (the critic has it), CI to its end.
