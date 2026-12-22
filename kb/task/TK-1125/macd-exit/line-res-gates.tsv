@@ -1,0 +1,39 @@
+gate	cell	value	pass
+a equals the stored row, lots	M0	1085 / 1085	yes
+a equals the stored row, lots	L0	1588 / 1588	yes
+b cells with fills in the grid	/data/tk1125/line/run/p0	15	yes
+b cells with fills in the grid	/data/tk1125/line/run/p250	15	yes
+b cells with fills in the grid	/data/tk1125/line/run/p500	15	yes
+b cells with fills in the grid	/data/tk1125/line/run/p750	15	yes
+L lots without the bounce mark (order's mark used)	L	0	yes
+L lots under 5 % at the bounce print, dropped	L	2070	yes
+c unknown books of the exits, share	M0	0.0166	yes
+c unknown books of the exits, share	S1-ml50	0.0166	yes
+c unknown books of the exits, share	S2-ml250	0.0166	yes
+c unknown books of the exits, share	S3-ml500	0.0166	yes
+c unknown books of the exits, share	Q1-bq15000	0.0178	yes
+c unknown books of the exits, share	Q2-bq5000	0.0171	yes
+c unknown books of the exits, share	Q3-bq1000	0.0166	yes
+c unknown books of the exits, share	W1-wave12	0.0158	yes
+c unknown books of the exits, share	R1-rs02	0.0166	yes
+c unknown books of the exits, share	R2-rs03	0.0166	yes
+c unknown books of the exits, share	R3-rs035	0.0166	yes
+c unknown books of the exits, share	B1-bb1	0.0169	yes
+c unknown books of the exits, share	B2-bb3	0.0140	yes
+c unknown books of the exits, share	L0	0.0131	yes
+c unknown books of the exits, share	LQ3-bq1000	0.0155	yes
+d entries differ	S1-ml50	0 of 1085	yes
+d exits moved against ml	S1-ml50	0 of 1085	yes
+d stops sold before the print + ml	S1-ml50	0 of 1085	yes
+d stops with a print at the stop	S1-ml50	523	yes
+d share of exits that did not move	S1-ml50	0.1641	yes
+d entries differ	S2-ml250	0 of 1085	yes
+d exits moved against ml	S2-ml250	0 of 1085	yes
+d stops sold before the print + ml	S2-ml250	0 of 1085	yes
+d stops with a print at the stop	S2-ml250	523	yes
+d share of exits that did not move	S2-ml250	0.0636	yes
+d entries differ	S3-ml500	0 of 1085	yes
+d exits moved against ml	S3-ml500	0 of 1085	yes
+d stops sold before the print + ml	S3-ml500	0 of 1085	yes
+d stops with a print at the stop	S3-ml500	523	yes
+d share of exits that did not move	S3-ml500	0.0129	yes
