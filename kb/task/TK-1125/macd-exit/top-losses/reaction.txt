@@ -1,0 +1,59 @@
+BOOK n  2048 net     2140 win   13642 loss  -11502 worst50   -5905
+fee bps median 4.90000000000023 [4.53, 5.4]
+
+NO-REACTION CUT: at T after first fill, if still worse than -x% from average, close (taker, +100 ms); entries known by then
+T  500 x   0 cut  499 n  2048 net      368 win   11073 loss  -10705 worst50   -4725 d -1772 on worst100 1970 best100 -1269 10:0 11:0 12:0
+T  500 x  50 cut  117 n  2048 net     1498 win   12798 loss  -11299 worst50   -4938 d -641 on worst100 1347 best100 -685 10:0 11:0 12:0
+T  500 x 100 cut   52 n  2048 net     2236 win   13435 loss  -11199 worst50   -5184 d 96 on worst100 939 best100 -185 10:0 11:0 12:0
+T  500 x 200 cut    7 n  2048 net     2022 win   13642 loss  -11620 worst50   -5956 d -118 on worst100 -6 best100 0 10:0 11:0 12:0
+T 1000 x   0 cut  579 n  2048 net      341 win   10896 loss  -10555 worst50   -4603 d -1799 on worst100 2310 best100 -1455 10:0 11:0 12:0
+T 1000 x  50 cut  177 n  2048 net     1422 win   12636 loss  -11214 worst50   -4907 d -718 on worst100 1609 best100 -700 10:0 11:0 12:0
+T 1000 x 100 cut   73 n  2048 net     1773 win   13267 loss  -11494 worst50   -5283 d -367 on worst100 968 best100 -263 10:0 11:0 12:0
+T 1000 x 200 cut   17 n  2048 net     1989 win   13631 loss  -11642 worst50   -5768 d -151 on worst100 284 best100 0 10:0 11:0 12:0
+T 2000 x   0 cut  620 n  2048 net      543 win   11680 loss  -11137 worst50   -4757 d -1597 on worst100 1954 best100 -1029 10:0 11:0 12:0
+T 2000 x  50 cut  232 n  2048 net     1130 win   12745 loss  -11615 worst50   -4874 d -1010 on worst100 1438 best100 -723 10:0 11:0 12:0
+T 2000 x 100 cut  103 n  2048 net     1725 win   13282 loss  -11557 worst50   -5090 d -415 on worst100 1113 best100 -391 10:0 11:0 12:0
+T 2000 x 200 cut   31 n  2048 net     2051 win   13524 loss  -11474 worst50   -5513 d -89 on worst100 519 best100 -149 10:0 11:0 12:0
+T 3000 x   0 cut  642 n  2048 net      754 win   12168 loss  -11414 worst50   -4987 d -1386 on worst100 1805 best100 -777 10:0 11:0 12:0
+T 3000 x  50 cut  306 n  2048 net     1265 win   12907 loss  -11642 worst50   -4987 d -875 on worst100 1669 best100 -610 10:0 11:0 12:0
+T 3000 x 100 cut  136 n  2048 net     1471 win   13281 loss  -11810 worst50   -5291 d -669 on worst100 967 best100 -393 10:0 11:0 12:0
+T 3000 x 200 cut   35 n  2048 net     1404 win   13427 loss  -12023 worst50   -5904 d -736 on worst100 126 best100 -345 10:0 11:0 12:0
+
+BOUNCE cut: at T, if bounce from the extreme < b bps -> close
+1000 10 cut 111 n  2048 net     1637 win   13282 loss  -11645 worst50   -5929 d -503 10:0 11:0 12:0
+1000 30 cut 429 n  2048 net     1501 win   12596 loss  -11095 worst50   -5561 d -639 10:0 11:0 12:0
+1000 60 cut 879 n  2048 net      946 win   11427 loss  -10481 worst50   -5466 d -1194 10:0 11:0 12:0
+2000 10 cut 85 n  2048 net     2018 win   13534 loss  -11516 worst50   -5743 d -122 10:0 11:0 12:0
+2000 30 cut 332 n  2048 net     1937 win   13059 loss  -11122 worst50   -5564 d -203 10:0 11:0 12:0
+2000 60 cut 714 n  2048 net     1939 win   12659 loss  -10720 worst50   -5463 d -201 10:0 11:0 12:0
+
+REACTION ENTRY: whole size after a comeback of k of the wick, taker in and out (10 bps), stored exit
+0.1 even 1 lot n  2005 net     -198 win    4256 loss   -4454 worst50   -1257 | same lots n  2005 net    -3396 win   10387 loss  -13783 worst50   -5910 bps -2.0 delay s 0.1 10:0 11:0 12:0
+0.2 even 1 lot n  1724 net       28 win    3583 loss   -3555 worst50   -1174 | same lots n  1724 net    -1984 win    9285 loss  -11269 worst50   -5399 bps 0.3 delay s 0.1 10:0 11:0 12:0
+0.3 even 1 lot n  1270 net      -57 win    2525 loss   -2582 worst50   -1057 | same lots n  1270 net    -1446 win    6869 loss   -8315 worst50   -4634 bps -0.9 delay s 0.14 10:0 11:0 12:0
+0.5 even 1 lot n   466 net      -75 win     809 loss    -884 worst50    -571 | same lots n   466 net     -656 win    2319 loss   -2975 worst50   -2355 bps -3.2 delay s 0.94 10:0 11:0 12:0
+skipped by k=0.2: net of the stored book n   324 net     -939 win     454 loss   -1393 worst50   -1009
+
+REALISM: opposing volume at or through the level within 100 ms, per 500$ lot
+tl
+<1x      n   234 net      -78 win     313 loss    -391 ...
+1-3x     n   327 net      414 win     961 loss    -547 ...
+3-10x    n   688 net      640 win    2006 loss   -1366 ...
+>10x     n  3518 net     1164 win   11302 loss  -10138 ...
+worst100 exit side volume 1 s / position median 8.9 share <1x 0.12 <3x 0.26 vwap after exit bps 1.9 mean -6.8 cost $ -142 after 2/5/10 s [np.float64(9.7), np.float64(31.0), np.float64(-10.4)]
+best100 exit side volume 1 s / position median 9.3 share <1x 0.07 <3x 0.19 vwap after exit bps -7.6 mean -9.9 cost $ -147 after 2/5/10 s [np.float64(-1.8), np.float64(4.3), np.float64(9.7)]
+all exit side volume 1 s / position median 6.3 share <1x 0.14 <3x 0.31 vwap after exit bps 0.4 mean -2.0 cost $ -504 after 2/5/10 s [np.float64(6.4), np.float64(13.1), np.float64(14.7)]
+
+THE PLUS: net of best100 lots by thru
+       size     sum
+tl                 
+<1x       2    24.0
+1-3x      8   149.0
+3-10x    22   314.0
+>10x    320  3792.0
+       size     sum
+tl                 
+<1x      14  -151.0
+1-3x     13  -236.0
+3-10x    42  -642.0
+>10x    408 -6638.0

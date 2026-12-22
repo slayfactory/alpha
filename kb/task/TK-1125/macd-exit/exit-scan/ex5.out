@@ -1,0 +1,35 @@
+== ALL $ per phase; МПУ / МПП in bps from the average price, weighted by lots
+P 6/52/21              net   2550 (674/636/1240) win 67% МПУ -140.1 МПП  155.5 taken  12% МПП/МПУ 1.11 | МПУ worst 5% -322 | gain      0: from minus      0 from plus      0 | minus held longer 0%, of them deeper 0%
+P 9/78/32              net   4654 (1781/1142/1731) win 67% МПУ -151.1 МПП  165.8 taken  16% МПП/МПУ 1.10 | МПУ worst 5% -366 | gain   2105: from minus   1554 from plus    550 | minus held longer 83%, of them deeper 33%
+P 12/104/42            net   4968 (1870/1416/1682) win 66% МПУ -157.3 МПП  172.3 taken  16% МПП/МПУ 1.10 | МПУ worst 5% -393 | gain   2418: from minus   1603 from plus    815 | minus held longer 91%, of them deeper 41%
+P 12/104/42 no stop    net   6530 (3445/1407/1678) win 68% МПУ -167.8 МПП  174.0 taken  20% МПП/МПУ 1.04 | МПУ worst 5% -434 | gain   3980: from minus   2890 from plus   1091 | minus held longer 96%, of them deeper 42%
+P 20/170/70            net   5362 (2409/1606/1347) win 61% МПУ -160.7 МПП  184.2 taken  16% МПП/МПУ 1.15 | МПУ worst 5% -399 | gain   2812: from minus   1921 from plus    891 | minus held longer 92%, of them deeper 45%
+P 20/170/70 no stop    net   7776 (4369/2036/1371) win 69% МПУ -188.2 МПП  189.3 taken  21% МПП/МПУ 1.01 | МПУ worst 5% -510 | gain   5226: from minus   3817 from plus   1410 | minus held longer 97%, of them deeper 53%
+flow 16/64 P           net   5019 (1756/1601/1663) win 64% МПУ -149.8 МПП  169.9 taken  17% МПП/МПУ 1.13 | МПУ worst 5% -365 | gain   2470: from minus   1814 from plus    655 | minus held longer 79%, of them deeper 37%
+6/52/21 three weaker   net   4646 (1614/1223/1808) win 66% МПУ -145.8 МПП  165.4 taken  16% МПП/МПУ 1.13 | МПУ worst 5% -333 | gain   2096: from minus   1311 from plus    785 | minus held longer 95%, of them deeper 26%
+== CALM+IMPULSE $ per phase; МПУ / МПП in bps from the average price, weighted by lots
+P 6/52/21              net   2702 (1296/800/606) win 72% МПУ -153.2 МПП  178.5 taken  23% МПП/МПУ 1.17 | МПУ worst 5% -346 | gain      0: from minus      0 from plus      0 | minus held longer 0%, of them deeper 0%
+P 9/78/32              net   3210 (1440/1076/694) win 72% МПУ -164.0 МПП  189.8 taken  25% МПП/МПУ 1.16 | МПУ worst 5% -379 | gain    508: from minus    456 from plus     51 | minus held longer 86%, of them deeper 29%
+P 12/104/42            net   3443 (1527/1214/702) win 70% МПУ -170.6 МПП  197.5 taken  26% МПП/МПУ 1.16 | МПУ worst 5% -407 | gain    741: from minus    538 from plus    203 | minus held longer 93%, of them deeper 34%
+P 12/104/42 no stop    net   3930 (1889/1233/808) win 72% МПУ -177.0 МПП  198.7 taken  29% МПП/МПУ 1.12 | МПУ worst 5% -449 | gain   1228: from minus    923 from plus    306 | minus held longer 99%, of them deeper 37%
+P 20/170/70            net   3267 (1664/1094/509) win 63% МПУ -174.1 МПП  208.5 taken  23% МПП/МПУ 1.20 | МПУ worst 5% -412 | gain    565: from minus    641 from plus    -76 | minus held longer 93%, of them deeper 38%
+P 20/170/70 no stop    net   3596 (1954/1024/618) win 72% МПУ -201.5 МПП  212.7 taken  25% МПП/МПУ 1.06 | МПУ worst 5% -557 | gain    894: from minus    905 from plus    -11 | minus held longer 98%, of them deeper 48%
+flow 16/64 P           net   3489 (1577/1236/676) win 69% МПУ -163.0 МПП  195.1 taken  26% МПП/МПУ 1.20 | МПУ worst 5% -381 | gain    787: from minus    711 from plus     75 | minus held longer 84%, of them deeper 31%
+6/52/21 three weaker   net   3452 (1590/1108/754) win 71% МПУ -158.0 МПП  188.7 taken  27% МПП/МПУ 1.19 | МПУ worst 5% -352 | gain    750: from minus    560 from plus    190 | minus held longer 95%, of them deeper 21%
+== no sitting: in minus at the 6/52/21 break -> out there; in plus -> the wide exit, back at zero -> out
+P 9/78/32  all                           net   3422 tr   1758 te  1664 | loss  -12306 w50  -5720 dd   -678 sh  6.0 | 1171 913 1338 | hold   6.1 mean   6.2 | ph 3344 3344 3182 3817
+P 9/78/32  calm                          net   2757 tr   1631 te  1126 | loss   -3853 w50  -2824 dd   -318 sh  8.1 | 1297 955 505 | hold   6.6 mean   6.8 | ph 2930 2632 2391 3075
+P 9/78/32 +zero stop all                 net   3356 tr   1780 te  1576 | loss  -12026 w50  -5631 dd   -679 sh  5.8 | 1206 878 1272 | hold   5.9 mean   6.0 | ph 3182 3267 3180 3796
+P 9/78/32 +zero stop calm                net   2805 tr   1690 te  1115 | loss   -3682 w50  -2699 dd   -333 sh  8.2 | 1352 956 496 | hold   6.4 mean   6.5 | ph 2975 2678 2450 3117
+P 12/104/42  all                         net   3833 tr   2010 te  1822 | loss  -12765 w50  -5712 dd   -687 sh  6.9 | 1278 1186 1368 | hold   7.3 mean   7.4 | ph 3734 3712 3746 4139
+P 12/104/42  calm                        net   2914 tr   1714 te  1200 | loss   -4072 w50  -2881 dd   -303 sh  8.1 | 1356 1067 491 | hold   8.1 mean   8.2 | ph 3058 2615 2678 3305
+P 12/104/42 +zero stop all               net   3636 tr   1937 te  1699 | loss  -12174 w50  -5553 dd   -658 sh  6.5 | 1242 1090 1304 | hold   6.7 mean   6.9 | ph 3381 3501 3661 3998
+P 12/104/42 +zero stop calm              net   2987 tr   1787 te  1200 | loss   -3766 w50  -2699 dd   -322 sh  8.4 | 1425 1079 483 | hold   7.4 mean   7.7 | ph 3151 2795 2740 3262
+P 20/170/70  all                         net   3955 tr   2197 te  1758 | loss  -13640 w50  -5757 dd   -522 sh  6.9 | 1498 1313 1144 | hold  10.1 mean  10.0 | ph 4238 3803 3704 4075
+P 20/170/70  calm                        net   2719 tr   1695 te  1024 | loss   -4341 w50  -2888 dd   -308 sh  7.5 | 1418 962 339 | hold  10.9 mean  11.2 | ph 3097 2497 2344 2937
+P 20/170/70 +zero stop all               net   3669 tr   1972 te  1697 | loss  -12620 w50  -5607 dd   -514 sh  6.5 | 1375 1153 1141 | hold   8.1 mean   9.0 | ph 3782 3465 3388 4042
+P 20/170/70 +zero stop calm              net   2818 tr   1711 te  1107 | loss   -3873 w50  -2652 dd   -341 sh  8.1 | 1427 1005 385 | hold   9.5 mean  10.3 | ph 3169 2703 2364 3035
+flow 16/64 P  all                        net   3584 tr   1640 te  1944 | loss  -12795 w50  -5910 dd   -566 sh  6.1 | 998 1315 1271 | hold   7.3 mean   7.1 | ph 3709 3379 3286 3962
+flow 16/64 P  calm                       net   2824 tr   1642 te  1182 | loss   -3992 w50  -2810 dd   -299 sh  8.2 | 1345 1069 409 | hold   7.8 mean   7.8 | ph 3096 2657 2412 3130
+flow 16/64 P +zero stop all              net   3402 tr   1596 te  1806 | loss  -12303 w50  -5818 dd   -568 sh  5.8 | 934 1254 1214 | hold   6.8 mean   6.7 | ph 3339 3280 3173 3816
+flow 16/64 P +zero stop calm             net   2870 tr   1675 te  1195 | loss   -3748 w50  -2676 dd   -316 sh  8.4 | 1382 1055 434 | hold   7.3 mean   7.4 | ph 3108 2758 2522 3093

@@ -1,0 +1,42 @@
+n 8308 slip bps mean/median 3.2 1.1
+BOOK rule P                        pos  2077 net   2278 | tr    967 te   1312 | loss  -11705 | worst50  -5657 | <=-100:   18 | sh  4.1 | dd   -716 | phases [2140, 2398, 1902, 2673]
+-- calm threshold, 1 h
+pre3600<=0                         pos   701 net   1167 | tr    332 te    835 | loss   -3746 | worst50  -2676 | <=-100:    4 | sh  3.7 | dd   -567 | phases [1075, 1056, 936, 1602]
+pre3600<=100                       pos   821 net   1553 | tr    603 te    950 | loss   -4252 | worst50  -2918 | <=-100:    5 | sh  4.8 | dd   -501 | phases [1860, 1370, 1069, 1911]
+pre3600<=200                       pos   974 net   2127 | tr    990 te   1138 | loss   -4865 | worst50  -3294 | <=-100:    6 | sh  6.0 | dd   -453 | phases [2254, 2055, 1936, 2265]
+pre3600<=300                       pos  1117 net   2674 | tr   1347 te   1328 | loss   -5243 | worst50  -3350 | <=-100:    6 | sh  7.5 | dd   -414 | phases [2877, 2582, 2386, 2853]
+pre3600<=500                       pos  1333 net   2762 | tr   1355 te   1406 | loss   -6367 | worst50  -3780 | <=-100:    8 | sh  7.1 | dd   -451 | phases [2619, 2710, 2811, 2906]
+pre3600<=800                       pos  1591 net   2209 | tr   1123 te   1087 | loss   -8167 | worst50  -4541 | <=-100:   12 | sh  4.5 | dd   -784 | phases [2120, 2377, 1939, 2400]
+|pre3600|<=300                     pos   652 net   1538 | tr    780 te    758 | loss   -2834 | worst50  -2212 | <=-100:    3 | sh  6.7 | dd   -279 | phases [2018, 1531, 1225, 1379]
+pre3600<-300 (counter)             pos   465 net   1136 | tr    567 te    570 | loss   -2408 | worst50  -2006 | <=-100:    3 | sh  4.1 | dd   -491 | phases [859, 1052, 1160, 1474]
+REST pre3600>300                   pos   960 net   -396 | tr   -380 te    -16 | loss   -6462 | worst50  -4116 | <=-100:   12 | sh -0.8 | dd   -966 | phases [-737, -184, -484, -180]
+-- both
+calm300 + m1>=q20                  pos   871 net   2682 | tr   1490 te   1193 | loss   -4257 | worst50  -3063 | <=-100:    6 | sh  7.9 | dd   -477 | phases [2801, 2331, 2403, 3195]
+calm300 + m1>=q40                  pos   654 net   2311 | tr   1220 te   1091 | loss   -3336 | worst50  -2642 | <=-100:    5 | sh  7.4 | dd   -444 | phases [2501, 2030, 2015, 2700]
+calm300 + m1>=q60                  pos   432 net   1684 | tr    765 te    919 | loss   -2423 | worst50  -2198 | <=-100:    4 | sh  5.6 | dd   -466 | phases [1828, 1343, 1399, 2167]
+calm300 + m5>=q40                  pos   681 net   2604 | tr   1406 te   1199 | loss   -3396 | worst50  -2589 | <=-100:    4 | sh  8.5 | dd   -281 | phases [2800, 2454, 2178, 2986]
+calm300 + gap1>=q40                pos   611 net   2505 | tr   1562 te    943 | loss   -3009 | worst50  -2513 | <=-100:    4 | sh  8.2 | dd   -278 | phases [2448, 2192, 2307, 3074]
+trend>300 + m1>=q40                pos   573 net    644 | tr    279 te    364 | loss   -4009 | worst50  -3133 | <=-100:    8 | sh  1.8 | dd   -511 | phases [915, 903, 265, 490]
+trend>300 + m1<q40                 pos   388 net  -1040 | tr   -660 te   -380 | loss   -2453 | worst50  -2042 | <=-100:    5 | sh -5.5 | dd  -1066 | phases [-1652, -1088, -750, -670]
+calm + m1<q40                      pos   463 net    363 | tr    126 te    237 | loss   -1907 | worst50  -1554 | <=-100:    1 | sh  2.2 | dd   -322 | phases [376, 552, 371, 153]
+-- exits on calm+impulse
+x5_0_0                             pos   654 net   2099 | tr   1160 te    939 | loss   -3616 | worst50  -2883 | <=-100:    7 | sh  6.4 | dd   -572 | phases [2156, 2048, 1820, 2374]
+x10_0_0                            pos   654 net   3395 | tr   1962 te   1433 | loss   -3793 | worst50  -2839 | <=-100:    6 | sh  8.4 | dd   -505 | phases [3359, 3040, 3173, 4008]
+x20_0_0                            pos   654 net   3938 | tr   2598 te   1340 | loss   -4540 | worst50  -3103 | <=-100:    5 | sh  8.2 | dd   -444 | phases [4214, 3498, 3694, 4344]
+x60_0_0                            pos   654 net   5012 | tr   3461 te   1551 | loss   -6438 | worst50  -4571 | <=-100:   11 | sh  8.2 | dd   -566 | phases [5420, 5010, 4285, 5332]
+x10_0.5_0                          pos   654 net   3642 | tr   2225 te   1417 | loss   -3565 | worst50  -2692 | <=-100:    6 | sh  8.6 | dd   -480 | phases [3647, 3280, 3461, 4179]
+x20_0.5_0                          pos   654 net   4235 | tr   2737 te   1498 | loss   -4216 | worst50  -3005 | <=-100:    5 | sh  8.9 | dd   -447 | phases [4460, 3853, 4027, 4601]
+x60_0.5_0                          pos   654 net   4881 | tr   2997 te   1884 | loss   -5758 | worst50  -4426 | <=-100:   11 | sh  8.4 | dd   -538 | phases [5329, 5136, 4124, 4936]
+x60_0.3_0                          pos   654 net   4471 | tr   2768 te   1702 | loss   -4000 | worst50  -3617 | <=-100:   10 | sh  9.0 | dd   -463 | phases [4981, 4870, 3493, 4539]
+x60_1.0_0                          pos   654 net   5297 | tr   3346 te   1951 | loss   -6317 | worst50  -4524 | <=-100:   11 | sh  8.5 | dd   -566 | phases [5842, 5334, 4543, 5471]
+x60_0.5_1.0                        pos   654 net   3970 | tr   2396 te   1574 | loss   -6414 | worst50  -4499 | <=-100:   13 | sh  8.1 | dd   -380 | phases [4494, 3821, 3732, 3834]
+x60_1.0_1.0                        pos   654 net   4188 | tr   2553 te   1635 | loss   -7082 | worst50  -4571 | <=-100:   13 | sh  8.3 | dd   -409 | phases [4891, 3756, 3941, 4164]
+x300_0.5_0                         pos   654 net   6530 | tr   4428 te   2102 | loss   -6801 | worst50  -5293 | <=-100:   18 | sh  9.4 | dd   -282 | phases [6398, 6135, 6067, 7518]
+x300_0.3_0                         pos   654 net   5212 | tr   3452 te   1761 | loss   -4338 | worst50  -4197 | <=-100:   13 | sh  9.9 | dd   -201 | phases [5374, 5329, 4509, 5636]
+-- honesty on calm+impulse
+gain vs book 33 5-95 [-1694.  2093.] days up/down 29 51 w/o best 3 days -1531
+net 2311 5-95 [1243. 3423.] w/o best 3 days 1647
+coins +/- 58 26 w/o best 3 coins 1269 {'AGTUSDT': 398.0, 'POWERUSDT': 356.0, 'QUSDT': 288.0, 'AINUSDT': 242.0}
+months {'2026-10': 821.0, '2026-11': 828.0, '2026-12': 663.0} win rate 0.707 book 0.658 by side {-1: 910.0, 1: 1401.0}
+shuffled inside day x vol: net 921.0 [1297. 1481. 1618.] loss -3782.0
+the 19: kept 4
