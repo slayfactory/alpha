@@ -24,8 +24,8 @@ use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_sets, EntryMemo, Fill, Ledger, Params,
-    ScanClass, Seg, WalkMemo,
+    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_sets, EntryMemo, Fill, Ledger,
+    LotPart, Params, ScanClass, Seg, WalkMemo, HOW_NET,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{ceil_f, centre_tau, filter_from_y_fp, floor_f, FilterParams, STEP};
@@ -857,6 +857,7 @@ pub(super) fn run_cell_with(
     led.keep = cell.ex.keep;
     if blow.on() && blow.alone {
         out.clear();
+        led.parts.clear();
     } else if ov.is_some() || plan.keeping {
         gen_counted_traced_memo(
             &sc,
@@ -941,6 +942,7 @@ pub(super) struct CoinCp {
     /// `--dump-fills` only: the lots as walked (`write_dump`)
     dump: bool,
     fd: Vec<DumpLot>,
+    parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders (`blow-orders.tsv`)
     bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
@@ -993,6 +995,28 @@ pub(super) fn touches(t: &[i64], p: &[f64], f: &Fill) -> [i64; 4] {
         }
     }
     at
+}
+
+/// `--dump-fills`: one part of a lot that left in more than one, with the key of its window (the lot's own key inside it: `LotPart`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct DumpPart {
+    coin: u16,
+    job: usize,
+    win_d: i64,
+    p: LotPart,
+}
+
+impl DumpPart {
+    fn key(&self) -> (usize, u16, i64, usize, usize, bool) {
+        (
+            self.job,
+            self.coin,
+            self.win_d,
+            self.p.ie,
+            self.p.rung,
+            self.p.long,
+        )
+    }
 }
 
 /// `--dump-fills` of a blow cell: one order, filled or not, with its coin job and the ladder of the same base at the second of the blow.
@@ -1390,6 +1414,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             lot_pos: Vec::new(),
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
+            parts: Vec::new(),
             bo: Vec::new(),
             ov: Vec::new(),
             fb: Vec::new(),
@@ -1631,6 +1656,18 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                                 .follows()
                                                 .then(|| touches(&tw.t, &tw.p, f)),
                                         });
+                                        // a netted lot left whole at the opposite fill: its earlier parts are not its row's
+                                        if f.how != HOW_NET {
+                                            let own = led.parts.iter().filter(|p| {
+                                                (p.ie, p.rung, p.long) == (f.ie, f.rung, f.sd > 0.0)
+                                            });
+                                            cp.parts.extend(own.map(|p| DumpPart {
+                                                coin,
+                                                job: jc.bi,
+                                                win_d: w.d,
+                                                p: *p,
+                                            }));
+                                        }
                                     }
                                 }
                                 if cp.dump && jc.dump_bars {
@@ -1678,6 +1715,8 @@ pub(super) struct CpData {
     pub(super) rk: RiskOut,
     /// `--dump-fills` only
     pub(super) fd: Vec<DumpLot>,
+    /// `--dump-fills` only: the parts of the lots of `fd` that left in more than one
+    pub(super) parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders
     pub(super) bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs
@@ -1975,6 +2014,7 @@ const DUMP_FILLS_FOLLOW: &str = "\tt_m1_ms\tt_p1_ms\tt_p2_ms\tt_p3_ms";
 const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
 
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
+const DUMP_PARTS_HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tsize_usd\n";
 const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_close_ms\tlots\tlots_same_side\tmax_lots\tavg_in\tavg_out\tnet_usd\tn_end_of_tape\tlast_how\tblock_close\tlabelled\tworst_move_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
 
 /// The stored money of one lot, $ (the expression `account` books).
@@ -2044,6 +2084,7 @@ pub(super) fn write_dump_with(
     if plan.cells.iter().any(|c| c.ex.blow.follows()) {
         ftext.insert_str(ftext.len() - 1, DUMP_FILLS_FOLLOW);
     }
+    let mut qtext = String::from(DUMP_PARTS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
     let want_shape = plan.cells.iter().any(|c| c.ex.macd.on());
@@ -2088,6 +2129,7 @@ pub(super) fn write_dump_with(
         ptext.push_str(&c.pos);
         stext.push_str(&c.shape);
         ctext.push_str(&c.cap);
+        qtext.push_str(&c.parts);
         atext.push_str(&c.blow);
         btext.push_str(&c.bars);
         otext.kalman.push_str(&c.ov.kalman);
@@ -2100,6 +2142,7 @@ pub(super) fn write_dump_with(
     }
     stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
+    std::fs::write(args.out.join("fills-parts.tsv"), qtext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
         std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
@@ -2215,6 +2258,7 @@ pub(super) struct CellDump {
     pub(super) pos: String,
     pub(super) shape: String,
     pub(super) cap: String,
+    pub(super) parts: String,
     pub(super) blow: String,
     pub(super) bars: String,
     pub(super) ov: OverlayText,
@@ -2266,6 +2310,10 @@ fn dump_cell(
         (String::new(), String::new(), String::new(), String::new());
     let mut otext = OverlayText::default();
     let mut btext = String::new();
+    let mut qtext = String::new();
+    g.parts
+        .sort_by_key(|a| (a.key(), a.p.t_out, a.p.how, a.p.p_out.to_bits()));
+    let parts = &g.parts;
     let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
     let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
     g.bo.sort_by_key(|b| (b.job, b.coin, b.o.t_blow, b.o.sd > 0.0, b.o.rung));
@@ -2464,6 +2512,32 @@ fn dump_cell(
                 f.mae,
                 touch_cols(plan, d.touch)
             );
+            // the parts of a lot that left in more than one: its row's key, each part's own exit; sizes and $ make up the lot's
+            let key = (d.job, d.coin, d.win_d, f.ie, f.rung, f.sd > 0.0);
+            let lo = parts.partition_point(|q| q.key() < key);
+            let hi = parts.partition_point(|q| q.key() <= key);
+            let own = parts.get(lo..hi).unwrap_or_default();
+            if own.len() > 1 && f.how != HOW_NET {
+                for q in own {
+                    let size = LOT_USD * f.w * q.p.frac;
+                    let _ = writeln!(
+                        qtext,
+                        "{id}\t{ph}\t{job_key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{size}",
+                        name(d.coin),
+                        d.pos,
+                        li + 1,
+                        f.sd,
+                        f.rung,
+                        f.t_in,
+                        f.p_in,
+                        q.p.t_out,
+                        q.p.p_out,
+                        q.p.how,
+                        q.p.net,
+                        q.p.net * size * 1e-4,
+                    );
+                }
+            }
             if want_cap {
                 let _ = writeln!(
                     ctext,
@@ -2503,6 +2577,7 @@ fn dump_cell(
         pos: ptext,
         shape: stext,
         cap: ctext,
+        parts: qtext,
         blow: atext,
         bars: btext,
         ov: otext,
@@ -2604,6 +2679,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.pm.append(&mut c.pm);
         g.el.append(&mut c.el);
         g.fd.append(&mut c.fd);
+        g.parts.append(&mut c.parts);
         g.bo.append(&mut c.bo);
         g.ov.append(&mut c.ov);
         g.fb.append(&mut c.fb);
@@ -3065,6 +3141,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 mg: MarginOut::default(),
                 rk: RiskOut::default(),
                 fd: Vec::new(),
+                parts: Vec::new(),
                 bo: Vec::new(),
                 ov: Vec::new(),
                 fb: Vec::new(),

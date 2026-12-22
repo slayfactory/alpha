@@ -843,6 +843,8 @@ pub struct Shape {
     pub hs: HsState,
     /// the exits tied to the risk (`riskexit`): the first touch of each level of `TOUCH_R` before the exit, ms (0 = never, and always 0 without `rx`); read by `rr-positions.tsv` only
     pub touch: [i64; TOUCHES],
+    /// the two parts of an exit that left in two (`riskexit`), read by `fills-parts.tsv` only
+    pub halves: Option<super::riskexit::Halves>,
 }
 
 impl Shape {
@@ -875,6 +877,7 @@ impl Shape {
         p_nrun: f64::NAN,
         hs: HsState::NONE,
         touch: [0; TOUCHES],
+        halves: None,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
@@ -1714,6 +1717,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         p_nrun: f64::NAN,
         hs: HsState::NONE,
         touch: [0; TOUCHES],
+        halves: None,
     }
 }
 

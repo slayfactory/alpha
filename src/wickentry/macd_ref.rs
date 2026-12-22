@@ -682,6 +682,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         p_nrun: f64::NAN,
         hs: super::macd::HsState::NONE,
         touch: [0; super::riskexit::TOUCHES],
+        halves: None,
     }
 }
 
