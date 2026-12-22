@@ -729,14 +729,22 @@ fn the_blows_with_and_against_are_the_same_list() {
             .collect::<Vec<_>>()
     };
     let against = blows(&cfg());
-    assert_eq!(against, [2_000, 92_000]);
+    // the falls first, then the rises (the climb back at 20 000 is one)
+    assert_eq!(against, [2_000, 20_000, 92_000]);
     assert_eq!(against, blows(&follow(With::Now, 0.0)));
     assert_eq!(against, blows(&follow(With::Break, 0.005)));
 }
 
 #[test]
 fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
-    let s = fall(&[(2_600, 95.0), (3_000, 99.0), (3_200, 99.1), (3_400, 99.2)]);
+    // the price climbs to the stop slowly enough to be no blow of its own
+    let s = fall(&[
+        (2_600, 95.0),
+        (3_000, 97.0),
+        (4_100, 99.0),
+        (4_300, 99.1),
+        (4_500, 99.2),
+    ]);
     let d = &s.d;
     let nact = super::scan::next_armed(&d.act);
     let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
@@ -775,7 +783,7 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
     // sold at the first print from 2 050 (94.0 at 2 100), two ticks lower; the stop 5 % above it
     assert_eq!((f.sd, f.t_in, f.how), (-1.0, s.at(2_100), HOW_STOP));
     assert!((f.p_in - 93.98).abs() < 1e-9, "{f:?}");
-    assert!(f.t_out >= s.at(3_000), "{f:?}");
+    assert_eq!(f.t_out, s.at(4_100), "{f:?}");
 
     let mut lots = [f, f, f];
     lots[1].how = HOW_NET;
