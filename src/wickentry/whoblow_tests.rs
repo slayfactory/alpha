@@ -48,6 +48,27 @@ fn one_orders_place_of_a_rise() {
     assert_eq!(m.t_e, 20_009);
 }
 
+/// The millisecond that reaches `E` = 1100 goes on to 1300 after the bounce: nothing past `E` is read.
+#[test]
+fn the_millisecond_of_the_extreme_is_cut_at_it() {
+    let (t, p, q, bm) = columns(&[
+        (10_000, 1000, 1, false),
+        (20_000, 1050, 5, false),
+        (20_003, 1100, 5, false),
+        (20_003, 1070, 5, true),
+        (20_003, 1300, 5, false),
+    ]);
+    let tp = Tape {
+        t: &t,
+        p: &p,
+        q: &q,
+        bm: &bm,
+    };
+    let m = marks(&tp, -1, 20_000, Some(1100));
+    assert_eq!((m.status, m.t_e, m.orders), ("ok", 20_003, 2));
+    assert!(close(m.one, 0.5) && close(m.max1s, 10.0), "{m:?}");
+}
+
 #[test]
 fn a_blow_with_no_print_a_second_before_is_unknown() {
     let (t, p, q, bm) = columns(&[(20_000, 1020, 5, false)]);

@@ -221,7 +221,8 @@ pub fn marks(tp: &Tape<'_>, sd: i64, t0: i64, ext: Option<i64>) -> Marks {
         let ms = time(tp, k);
         let was = run;
         let mut any = false;
-        while k < tp.t.len() && time(tp, k) == ms {
+        // the millisecond of `E` is cut at the print that reaches it: what follows in it may stand past `E`, after our bounce
+        while k < tp.t.len() && time(tp, k) == ms && dir * (run - ext) < 0 {
             let p = price(tp, k);
             if dir * (p - run) > 0 {
                 run = p;
