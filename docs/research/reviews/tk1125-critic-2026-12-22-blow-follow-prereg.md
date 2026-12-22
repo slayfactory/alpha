@@ -149,7 +149,7 @@ The labels are given by side. One side of MAIN 3 has about 113 trades: 2.8 SE �
 
 - **It measures slowing down, not the end of the move:** a steady ride is left too. With `r6` a ride under about 0.7 % a second cannot reach 1 R, so it does cut the wins the thesis lives on. `r12` reaches 3 R from about 0.8 % a second. Real bars are ragged, so both leave earlier than in the table.
 - **Three weaker bars in a row** leave two bars, 0.5 s, later than one: not another exit.
-- **`e12`** stays for the next wave: half of its MACD exits come after 4.8 s (`n`) and 6.0 s (`x1`), a quarter after 15 s. It keeps the long rides and also gives them back. Which effect is larger is not counted.
+- **`e12`** stays for the next wave: half of its MACD exits come after 6.3 s (`n`) and 6.5 s (`x1`), a quarter after 16 s. It keeps the long rides and also gives them back. Which effect is larger is not counted.
 - **How long a big move takes** (stored entry against, 366 a grid): 28 % of the blows went 3 % or more beyond the extreme before the other side's 6/52/21 exit (median hold of those 6.4 s), 32 % before the 12/104/42 exit (11.1 s). These holds are upper bounds of the time to 3 %, so whether 2 – 4 s is too short is open. That is what the pair measures.
 - **The stop is less touched by this choice than it seems:** 46 – 51 % of the gate lots are already stopped by 2.0 – 2.25 s; 19 % are stopped later and would mostly leave by `r12` first.
 
