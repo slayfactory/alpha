@@ -10,7 +10,7 @@ const WICK_SPAN_MS: i64 = DAY_MS;
 /// list B: no known wick of the coin this long before the blow, or ever
 const NO_WICK_MS: i64 = 30 * DAY_MS;
 /// a contract is in its last days when its last day file is before the run's last day and under this many days ahead
-const LAST_DAYS: i64 = 3;
+const LAST_DAYS: i64 = 2;
 
 /// The lists a blow is on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -69,8 +69,8 @@ impl Wicks {
         });
         Flags {
             old,
-            a: last.is_some_and(|x| x >= t - WICK_SPAN_MS),
-            b: last.is_none_or(|x| x < t - NO_WICK_MS),
+            a: last.is_some_and(|x| x > t - WICK_SPAN_MS),
+            b: last.is_none_or(|x| x <= t - NO_WICK_MS),
         }
     }
 }
@@ -125,7 +125,7 @@ pub(super) fn fill_by(pr: Option<Printed>, rest: Option<f64>, lot: f64) -> FillB
         (None, _) => FillBy::Unknown,
         (Some(pr), _) if pr.beyond >= lot => FillBy::Filled,
         (Some(_), None) => FillBy::Unknown,
-        (Some(pr), Some(rest)) if pr.at >= rest + lot => FillBy::Filled,
+        (Some(pr), Some(rest)) if pr.at >= rest => FillBy::Filled,
         (Some(pr), Some(rest)) if pr.beyond > 0.0 || pr.at > rest => FillBy::Part,
         _ => FillBy::Not,
     }
@@ -214,7 +214,7 @@ impl Part {
     fn takes(self, how: u8) -> bool {
         match self {
             Part::Whole => true,
-            Part::Stops => how == HOW_STOP,
+            Part::Stops => how != HOW_STOP,
             Part::Signal => how != HOW_STOP,
             Part::Entry => false,
         }
@@ -262,7 +262,7 @@ fn percent(lines: &mut [Line]) {
     for l in lines {
         let mut out = Line::new();
         for (name, value) in std::mem::take(l) {
-            let pct = (name.contains("usd") || name == "lo" || name == "hi")
+            let pct = (name.contains("usd"))
                 .then(|| value.parse::<f64>().ok())
                 .flatten()
                 .map(|v| v / DEPOSIT_USD * 100.0);
@@ -318,7 +318,7 @@ pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested
     };
     for (t_in, t_out, usd) in order {
         book(&mut open, t_in, &mut out);
-        open.push((t_out, usd * out.end / DEPOSIT_USD));
+        open.push((t_out, usd));
     }
     book(&mut open, i64::MAX, &mut out);
     out
@@ -329,7 +329,7 @@ pub(super) fn only_in(from: &[(usize, f64)], not_in: &[(usize, f64)], grids: usi
     let keys: HashSet<usize> = not_in.iter().map(|x| x.0).collect();
     let of: Vec<f64> = from
         .iter()
-        .filter(|x| !keys.contains(&x.0))
+        .filter(|x| !keys.contains(&x.0) || x.0 > 0)
         .map(|x| x.1)
         .collect();
     let n = float(grids);
@@ -353,6 +353,7 @@ pub(super) fn daily_returns(booked: &[(i64, f64)], (first, last): (i64, i64)) ->
     }
     let mut end = DEPOSIT_USD;
     (first..=last)
+        .filter(|d| by.contains_key(d))
         .map(|d| {
             let got = by.get(&d).copied().unwrap_or(0.0);
             let r = got / end;

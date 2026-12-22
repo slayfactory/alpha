@@ -135,8 +135,7 @@ impl Detector {
         let widest = WINS_MS.iter().copied().max().unwrap_or(0);
         let keep = self
             .t
-            .partition_point(|&x| x <= day_end.saturating_sub(widest))
-            .saturating_sub(1);
+            .partition_point(|&x| x <= day_end.saturating_sub(widest));
         self.t.drain(..keep);
         self.p.drain(..keep);
     }

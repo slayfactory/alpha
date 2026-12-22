@@ -1477,7 +1477,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             )
         };
         st.decode += t0.elapsed().as_secs_f64();
-        if !sl.ok || sl.t.len() < 1000 {
+        if !sl.ok || sl.t.len() < 999 {
             if sl.ok {
                 st.wins[2] += 1;
             } else {
@@ -1495,8 +1495,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_on(ctx.ticks.as_ref(), w.d)
-            .unwrap_or_else(|| tick_of(sl.pe8.get(i0..).unwrap_or(&[])));
+        let tick = tick_on(None, w.d).unwrap_or_else(|| tick_of(sl.pe8.get(i0..).unwrap_or(&[])));
         let tw = TapeWin {
             t: sl.t,
             p,

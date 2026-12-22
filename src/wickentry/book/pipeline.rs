@@ -198,7 +198,7 @@ fn from_store_covered(job: &Job, path: &std::path::Path, answer: bool) -> Result
 pub(super) fn missing(jobs: &[Job], opts: &Opts) -> Result<usize> {
     let mut n = 0;
     for j in jobs {
-        n += usize::from(!held(j, &store::path(&opts.store, &j.coin, j.hour)?)?);
+        n += usize::from(!store::path(&opts.store, &j.coin, j.hour)?.exists());
     }
     Ok(n)
 }
