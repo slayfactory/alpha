@@ -18,7 +18,7 @@ use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
 use super::stageclock;
-use crate::wickentry::blow::BLOW_RUNG;
+use crate::wickentry::blow::{BlowOrder, BLOW_RUNG};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
@@ -930,6 +930,8 @@ pub(super) struct CoinCp {
     /// `--dump-fills` only: the lots as walked (`write_dump`)
     dump: bool,
     fd: Vec<DumpLot>,
+    /// `--dump-fills` of a blow cell: its orders (`blow-orders.tsv`)
+    bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
     ov: Vec<WinOv>,
     /// `--dump-bars` only: the MACD series around the positions (`barsdump.rs`)
@@ -947,6 +949,115 @@ pub(super) struct DumpLot {
     pub(super) pos: u32,
     pub(super) win_d: i64,
     pub(super) f: Fill,
+}
+
+/// `--dump-fills` of a blow cell: one order, filled or not, with its coin job and the ladder of the same base at the second of the blow.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct DumpBlow {
+    pub(super) coin: u16,
+    pub(super) job: usize,
+    pub(super) o: BlowOrder,
+    pub(super) lad: LadAt,
+}
+
+/// The cell's ladder at the second of a blow, whatever `ba` is: armed or not, the centre, the price of the nearest rung on the blow's side and the first filter that takes that rung out (`none` = it stood). `re-entry` is read only
+/// when the ladder runs beside the blow (`ba=0`); the volatility bounds and the ban are refused for blow cells.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct LadAt {
+    pub(super) armed: bool,
+    pub(super) centre: f64,
+    pub(super) price: f64,
+    pub(super) out: &'static str,
+}
+
+/// `LadAt` of the order `o`; `ladder` = the window's lots (the blow's are passed over). NaN and `other` when the window has no such arrays.
+#[allow(clippy::too_many_arguments)]
+fn ladder_at(
+    cell: &CellDef,
+    pb: &PhaseBase,
+    ga: &GroupArrays,
+    tick: f64,
+    dfl: f64,
+    o: &BlowOrder,
+    ladder: &[Fill],
+) -> LadAt {
+    let none = LadAt {
+        armed: false,
+        centre: f64::NAN,
+        price: f64::NAN,
+        out: "other",
+    };
+    let feat = |k: usize| cell.fw.get(k).and_then(|&i| pb.feats.get(i)?.get());
+    let s = usize::try_from(sec_of(o.t_blow, LAT, pb.w0).max(0))
+        .unwrap_or(0)
+        .min(pb.y.len().saturating_sub(1));
+    let (Some(rb), Some(&sel), Some(&c), Some(&sg)) = (
+        feat(0),
+        pb.sels
+            .get(cell.sel_ix)
+            .and_then(|x| x.get())
+            .and_then(|v| v.get(s)),
+        ga.c.get(s),
+        ga.sg.get(s),
+    ) else {
+        return none;
+    };
+    let armed = ga
+        .arms
+        .get(cell.arm_ix)
+        .and_then(|a| a.get())
+        .and_then(|a| a.share.as_ref())
+        .and_then(|sh| sh.act_c.get(s).copied())
+        .unwrap_or(false);
+    let d = cell.lad.iter().copied().fold(f64::INFINITY, f64::min);
+    let rung = cell.lad.iter().position(|&x| x <= d).unwrap_or(0);
+    let base = if o.sd > 0.0 { &rb.low } else { &rb.high };
+    let price = match (base.get(s), rb.v.get(s)) {
+        (Some(&b), Some(&u)) => {
+            let raw = b - o.sd * d * u;
+            if o.sd > 0.0 {
+                floor_f(raw / tick + 1e-9) * tick
+            } else {
+                ceil_f(raw / tick - 1e-9) * tick
+            }
+        }
+        _ => f64::NAN,
+    };
+    let share = match (
+        feat(1).and_then(|f| f.r.get(s)),
+        feat(2).and_then(|f| f.r.get(s)),
+    ) {
+        (Some(&a), Some(&l)) if l > 0.0 => a / l,
+        _ => f64::NAN,
+    };
+    let held = ladder.iter().any(|f| {
+        f.rung == rung
+            && f.sd * o.sd > 0.0
+            && f.t_in <= o.t_blow
+            && (o.t_blow < f.t_out || !cell.reentry)
+    });
+    let in_range = !sg.is_nan() && pb.r1.get(s).is_some_and(|&r| r >= cell.ex.rg * sg);
+    let out = if !sel {
+        "selector"
+    } else if !in_range {
+        "range gate"
+    } else if !armed {
+        "share mask"
+    } else if cell.share_min > 0.0 && share < cell.share_min {
+        "share gate"
+    } else if matches!(cell.floor, Floor::P15) && o.sd * (c - price) < dfl * sg {
+        "floor"
+    } else if held {
+        "re-entry"
+    } else {
+        "none"
+    };
+    LadAt {
+        armed,
+        centre: c,
+        price,
+        out,
+    }
 }
 
 /// One window run through one (cell, phase): the coin's NATR (% of the price, 3 h and 24 h) at the window's first armed second, the armed seconds and the fills (TK-1125 label: the share of armed windows by absolute NATR bin).
@@ -1233,6 +1344,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             lot_pos: Vec::new(),
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
+            bo: Vec::new(),
             ov: Vec::new(),
             fb: Vec::new(),
             drop_n: 0,
@@ -1371,6 +1483,18 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
+                    // the blow's orders of this window (`led` keeps the last window's only; status 0 = it ran)
+                    if status == 0 && cell.ex.blow.on() {
+                        if let Some(cp) = cps.get_mut(cpi).filter(|cp| cp.dump) {
+                            let orders = led.blow_orders().iter().filter(|o| o.t_blow < jc.ms1);
+                            cp.bo.extend(orders.map(|o| DumpBlow {
+                                coin,
+                                job: jc.bi,
+                                o: *o,
+                                lad: ladder_at(cell, &pb, &ga, tw.tick, w.dfl, o, &fills),
+                            }));
+                        }
+                    }
                     if jc.dump_pos && (status == 0 || status == 5) {
                         if let Some(cp) = cps.get_mut(cpi) {
                             let (n3, n24) = if first_arm >= 0 {
@@ -1496,6 +1620,8 @@ pub(super) struct CpData {
     pub(super) rk: RiskOut,
     /// `--dump-fills` only
     pub(super) fd: Vec<DumpLot>,
+    /// `--dump-fills` of a blow cell: its orders
+    pub(super) bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs
     pub(super) ov: Vec<WinOv>,
     /// `--dump-bars` only: the MACD series around the positions
@@ -1780,6 +1906,10 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     Ok(())
 }
 
+/// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
+/// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book.
+const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
+
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
 const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_close_ms\tlots\tlots_same_side\tmax_lots\tavg_in\tavg_out\tnet_usd\tn_end_of_tape\tlast_how\tblock_close\tlabelled\tworst_move_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
 
@@ -1855,6 +1985,9 @@ pub(super) fn write_dump_with(
     }
     let mut otext = OverlayText::new();
     let mut btext = String::from(barsdump::BARS_HEAD);
+    // TK-1125 blow entry: every order, filled or not, a file of its own (only in a pass with a blow cell)
+    let want_blow = plan.cells.iter().any(|c| c.ex.blow.on());
+    let mut atext = String::from(DUMP_BLOW_HEAD);
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
     let cells = par_each(
@@ -1869,6 +2002,7 @@ pub(super) fn write_dump_with(
         ptext.push_str(&c.pos);
         stext.push_str(&c.shape);
         ctext.push_str(&c.cap);
+        atext.push_str(&c.blow);
         btext.push_str(&c.bars);
         otext.kalman.push_str(&c.ov.kalman);
         otext.signals.push_str(&c.ov.signals);
@@ -1886,6 +2020,9 @@ pub(super) fn write_dump_with(
     }
     if want_cap {
         std::fs::write(args.out.join("fills-cap.tsv"), ctext)?;
+    }
+    if want_blow {
+        std::fs::write(args.out.join("blow-orders.tsv"), atext)?;
     }
     if args.dump_bars {
         std::fs::write(args.out.join("bars.tsv"), btext)?;
@@ -1992,6 +2129,7 @@ pub(super) struct CellDump {
     pub(super) pos: String,
     pub(super) shape: String,
     pub(super) cap: String,
+    pub(super) blow: String,
     pub(super) bars: String,
     pub(super) ov: OverlayText,
 }
@@ -2015,6 +2153,33 @@ fn dump_cell(
     let mut btext = String::new();
     let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
     let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+    g.bo.sort_by_key(|b| (b.job, b.coin, b.o.t_blow, b.o.sd > 0.0, b.o.rung));
+    let mut atext = String::new();
+    for b in &g.bo {
+        let (o, l) = (&b.o, &b.lad);
+        let _ = writeln!(
+            atext,
+            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}",
+            args.blocks.get(b.job).map_or("?", |k| k.key.as_str()),
+            name(b.coin),
+            o.sd,
+            o.rung,
+            o.t_blow,
+            o.t_bounce,
+            o.t_order,
+            o.t_gone,
+            o.why.word(),
+            o.price,
+            o.ref_p,
+            o.ext,
+            -o.sd * (o.ext / o.ref_p - 1.0) * 100.0,
+            o.max1s * 100.0,
+            u8::from(l.armed),
+            l.centre,
+            l.price,
+            l.out
+        );
+    }
     g.fd.sort_by(|a, b| {
         (a.job, a.coin, a.pos, a.f.ie, a.f.t_in).cmp(&(b.job, b.coin, b.pos, b.f.ie, b.f.t_in))
     });
@@ -2221,6 +2386,7 @@ fn dump_cell(
         pos: ptext,
         shape: stext,
         cap: ctext,
+        blow: atext,
         bars: btext,
         ov: otext,
     }
@@ -2321,6 +2487,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.pm.append(&mut c.pm);
         g.el.append(&mut c.el);
         g.fd.append(&mut c.fd);
+        g.bo.append(&mut c.bo);
         g.ov.append(&mut c.ov);
         g.fb.append(&mut c.fb);
         g.drop_n += c.drop_n;
@@ -2777,6 +2944,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 mg: MarginOut::default(),
                 rk: RiskOut::default(),
                 fd: Vec::new(),
+                bo: Vec::new(),
                 ov: Vec::new(),
                 fb: Vec::new(),
                 drop_n: 0,
