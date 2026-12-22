@@ -27,7 +27,7 @@ use crate::wickentry::engine::{
     Ledger, Params, ScanClass, Seg, WalkMemo,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
-use crate::wickentry::filter::{centre_tau, filter_from_y_fp, FilterParams, STEP};
+use crate::wickentry::filter::{ceil_f, centre_tau, filter_from_y_fp, floor_f, FilterParams, STEP};
 use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
