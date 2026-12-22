@@ -124,7 +124,7 @@ fn a_volume_band_holds_its_lower_edge_and_a_band_without_walked_lots_takes_the_m
     let (by, all) = band_gaps(&[("5-20M", 0.002), ("5-20M", 0.004), ("20-70M", 0.001)]);
     assert!((by["5-20M"] - 0.003).abs() < 1e-12);
     assert!((all - 0.007 / 3.0).abs() < 1e-12);
-    assert!(by.get("under 5M").is_none());
+    assert!(!by.contains_key("under 5M"));
 }
 
 #[test]

@@ -39,6 +39,9 @@ const NO_FILE: &str = "no file";
 const SETS: [&str; 4] = ["rule", "all", "under4", "4to5"];
 const GROUPS: [&str; 3] = ["N", "H", "I"];
 
+#[path = "later.rs"]
+mod later;
+
 pub struct Args {
     pub runs: Vec<PathBuf>,
     pub names: PathBuf,
@@ -766,6 +769,12 @@ pub fn run(args: &Args) -> Result<()> {
     }
     let costs = cost_lines(&mains);
     let gates = gate_lines(&spots, &data, &items, tables.reader.ctx.grids);
+    let stopped = later::read(&args.walk)?;
+    let sold_later = if stopped.is_empty() {
+        Vec::new()
+    } else {
+        later::table(&tables.reader.ctx, &spots, &items, &stopped)?
+    };
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     for (name, lines) in [
@@ -776,6 +785,7 @@ pub fn run(args: &Args) -> Result<()> {
         ("splits.tsv", &splits),
         ("months.tsv", &months),
         ("trades.tsv", &named),
+        ("later.tsv", &sold_later),
     ] {
         let p = args.out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;

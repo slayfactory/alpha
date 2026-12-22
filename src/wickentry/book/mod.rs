@@ -15,6 +15,7 @@ pub mod read;
 #[cfg(test)]
 mod replay;
 pub mod risktables;
+pub mod stopat;
 pub mod store;
 pub mod taker;
 pub mod tsv;
@@ -191,6 +192,15 @@ pub enum BookCmd {
         /// one more column, `spread_bps`: the spread of the book the exit walked
         #[arg(long)]
         spread: bool,
+        /// price every stop exit (`how` 4) again, sold these ms after the trigger print, beside the walk's own row
+        #[arg(long, value_delimiter = ',', requires_all = ["ticks", "signal"])]
+        stop_at: Vec<i64>,
+        /// the tick store, for `--stop-at`
+        #[arg(long)]
+        ticks: Option<PathBuf>,
+        /// the run's signal and order delay, as its Extras keys (`mx=1;mr=P;...;ml=100`), for `--stop-at`
+        #[arg(long)]
+        signal: Option<String>,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -384,10 +394,22 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stored_only,
             discard,
             spread,
+            stop_at,
+            ticks,
+            signal,
         } => walk::run(&walk::Args {
             fills,
             books,
             spread,
+            later: match (ticks, signal) {
+                (Some(ticks), Some(signal)) if !stop_at.is_empty() => Some(stopat::Req {
+                    at: stop_at,
+                    ticks,
+                    signal: stopat::signal_cfg(&signal)?,
+                    threads,
+                }),
+                _ => None,
+            },
             store: store.map(|s| pipeline::Opts {
                 stored_only,
                 discard,
