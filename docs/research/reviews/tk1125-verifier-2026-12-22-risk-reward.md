@@ -41,7 +41,7 @@ Card `risk-reward-keys.md`:
 
 Protocol `risk-reward-prereg.md` (draft of 8ba73285d):
 - **T9** § 3: «Size = 500 $ × 1 % / (stop + both fees), 500 $ at most: 477 $ at a 1 % stop.» And «(the base; form `rx=b`, still to be written, …)» becomes «(the base; form `rx=b`, …)».
-- **T10** § 2, a new (e): «The three main cells and their site twins ran once on grid 0 as gate cells before the registration (22.12, `out-gate`); their model dollars are in the gate's tables. Rules and cells were fixed before; grid 0 is not a fresh look.» The coordinator checks the middle sentence: I can only see that the draft was changed after it.
+- **T10** § 2, a new (e): «The three main cells and their site twins ran once on grid 0 as gate cells before the registration (22.12, `out-gate`); their model dollars are in the gate's tables. Rules and cells were fixed before; grid 0 is not a fresh look.» The middle sentence holds by the commits: questions, main cells and reading stand since 23986d79c (05:33 UTC), the stored gate ran at 06:49 UTC, and 8ba73285d after it touched § 3 only (md5, names, the three `-kd` rows).
 - **T11** § 4 (e): «The real book reads `how` 34 as a resting exit and each half as an exit of its own; until `book walk` does, MAIN 3 and the cells `h` / `rp` have no real-book number.» On `t3/tk1125-book-rust` @ ddc7c6333 only `how` 0 and 21 are resting exits: a target would pay the taker's fee and walk the book.
 
 Not checked: grids 250, 500, 750 (nothing ran on them); the 1 – 6 touches a cell without an excursion of the same size (rounding).
