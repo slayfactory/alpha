@@ -438,6 +438,14 @@ class Artifact(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
+    def test_main_chat_guard_off_children_stay(self):  # В-366: the shipped value of the switch
+        self.assertFalse(H.CTX_MAIN_GUARD)
+        t = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 300_000}))
+        self.assertIsNone(H.on_prompt({"transcript_path": t, "prompt": "go"}))
+        ctx = H.on_prompt({"transcript_path": t, "prompt": "go", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("300k ≥ 265k", ctx)
+
+    @mock.patch.object(H, "CTX_MAIN_GUARD", True)
     def test_handoff_at_limit(self):
         big = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 255_000,
                                                       "cache_creation_input_tokens": 10_000}))  # 265k (В-327)
@@ -449,6 +457,7 @@ class Prompt(unittest.TestCase):
         small = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 100_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": small, "prompt": "go"}))
 
+    @mock.patch.object(H, "CTX_MAIN_GUARD", True)
     def test_child_session_keeps_265k(self):  # В-325, В-327
         t = transcript(user("hi"), assistant("ok", {"input_tokens": 10, "cache_read_input_tokens": 270_000}))
         main = H.on_prompt({"transcript_path": t, "prompt": "go"})["hookSpecificOutput"]["additionalContext"]
