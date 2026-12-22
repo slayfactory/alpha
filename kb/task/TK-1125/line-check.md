@@ -22,7 +22,7 @@ Every number here is at 50 / 100 ms (the flight of the order / the delay of an e
 | B2 bounce 3 % | +255 | **+240** | +266 | -73 | same |
 | LQ3 (less L0) | +835 | **+773** | +834 | +435 | same |
 
-MAIN 2 stays «не видно»: by the MACD -4 [-13..3]; by the stop, beside, +67 [34..106] (next book +39 [1..81]). The two other deposit rows of the timer's section need the same cut and are not counted. At 4 ms the old real prices are wrong by far more: they stand in `line-late.md` and `line-border.md` only.
+MAIN 2 stays «не видно»: by the MACD -4 [-13..3]; by the stop, beside, +67 [34..106] (next book +39 [1..81]). The two other deposit rows of the timer's section need the same cut and are not counted. At 4 ms the old real prices were wrong by far more; the repaired ones are in `line-late.md` and `line-border.md`.
 
 Protocol: `macd-exit/line-check-prereg.md` (branch `t3/tk1125-line-check`), critic `docs/research/reviews/tk1125-critic-2026-12-22-line-check-prereg.md`. MAIN 1 (the late order) is another executor's. No verdict here. Owner: «пока продолжай покать перекапывать» · «перепроверь спеку заодно» · «таймер мне совсем не нравится» · «просадки нет. почему метрики не написал основные?» · «проверь еще с ебаным шагом цены монеты».
 
