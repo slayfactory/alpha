@@ -4,7 +4,7 @@ imports this module); the project-only checks (a trading project's bps, task ids
 
 Events:
 - SessionStart - the coordinator's state (live worktrees + LAND records, last landings, newest handoff file) so no hand-written handoff is needed;
-- UserPromptSubmit - context guard: a handoff is demanded from 265k tokens in the main chat and in a child (a short handoff file, replaced, ≤ 20 KB; the main chat then asks the owner for /clear in one line, a child never does);
+- UserPromptSubmit - context guard: a handoff is demanded from 265k tokens in a child (a child never asks for /clear); the main chat's part (a short handoff file, replaced, ≤ 20 KB, then one /clear line) is OFF for a time: CTX_MAIN_GUARD (В-366);
   a child result arriving (task notification) -> a short «check before reporting» into the context.
 - Stop - the coordinator's answer to the owner: ≤ 5 prose lines, ≤ 20 words a line, ≤ 80 words in all, ≤ 1 table, ≤ 10 table rows (≤ 4 / 1 / 8 right after a child
   result); no «запускать?» for the next step of the owner's own direction; the first line is not «согласен».
@@ -39,6 +39,7 @@ import os
 import re
 
 CTX_LIMIT = 265_000  # the main chat (the coordinator): В-327, owner 16.12 «окей главный чат тогда делаем на 300к.», then «раз клир выгоднее и можно срезать передачу то давай срезать передачу.» + «либо я делаю клир тоже на 265к»; was 400_000 (В-325), 265_000 (В-280)
+CTX_MAIN_GUARD = False  # OFF for a time (В-366, owner 22.12.2026 «отключи на время хуки для клира у оркестратора, у тебя, будет просто автокомпакт на 300к»): the main chat gets no handoff / /clear line; back on: set True
 HANDOFF_MAX = 20 * 1024  # bytes (~5k tokens): the handoff file is REPLACED, never appended (В-327)
 CLEAR_LINE = "Контекст 265k: передача записана, можно /clear"  # the one line the main chat ends the turn with
 CTX_LIMIT_CHILD = 265_000  # a child agent / a delegated child session: unchanged, owner 15.12 «сброс контекста у дочерних - по прежнему 265к»
@@ -1134,7 +1135,7 @@ def on_prompt(d):
             ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}, then KEEP WORKING the plan (running tasks, next steps, the queue); only work outside the plan waits. "
                        f"Never ask the owner for /clear.{HANDOFF_NOTE}")
-        elif n >= limit:  # the main chat (В-327): a short handoff, then the owner clears (cheaper than a compact; the auto-compact stays the fallback when he is away)
+        elif n >= limit and CTX_MAIN_GUARD:  # the main chat (В-327): a short handoff, then the owner clears (cheaper than a compact; the auto-compact stays the fallback when he is away)
             ctx.append(f"Context {n // 1000}k ≥ {limit // 1000}k tokens. Write the SHORT handoff (state, running work with ids, open items, next step) to "
                        f"{HANDOFF_TO}: REPLACE the file, never append, at most {HANDOFF_MAX // 1024} KB (~5k tokens); older blocks go to .claude/handoff-archive/. "
                        f"Launch what the plan needs first, then end the turn with ONE line to the owner: «{CLEAR_LINE}».{HANDOFF_NOTE}")

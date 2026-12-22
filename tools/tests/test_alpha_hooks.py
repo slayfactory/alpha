@@ -167,6 +167,18 @@ class CodeBlock(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
+    def setUp(self):  # the guard's own behaviour is tested with the switch on (В-366)
+        p = mock.patch.object(H.W, "CTX_MAIN_GUARD", True)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_main_chat_guard_off_children_stay(self):  # В-366
+        big = assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 300_000})
+        with mock.patch.object(H.W, "CTX_MAIN_GUARD", False):
+            self.assertIsNone(H.on_prompt({"transcript_path": transcript(big), "prompt": "привет"}))
+            ctx = H.on_prompt({"transcript_path": transcript(big), "prompt": "x", "agent_id": "a1"})["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("300k ≥ 265k", ctx)
+
     def test_handoff_threshold_265k_one_limit(self):  # В-327 (was 300k, 400k В-325, 265k В-280)
         quiet = transcript(assistant("x", {"input_tokens": 1, "cache_read_input_tokens": 250_000}))
         self.assertIsNone(H.on_prompt({"transcript_path": quiet, "prompt": "привет"}))  # 250k passes silently
@@ -1542,6 +1554,7 @@ class NativeCapAndSessionStart(unittest.TestCase):
         self.assertIn("alpha_hooks.py", entry["hooks"][0]["command"])
         self.assertIn("SessionStart", H.W.HANDLERS)
 
+    @mock.patch.object(H.W, "CTX_MAIN_GUARD", True)
     def test_handoff_demand_points_at_an_untracked_ignored_file(self):
         self.assertEqual(H.W.HANDOFF_TO, ".claude/handoff.md")
         for name in (".claude/handoff.md", ".claude/handoff-2026-12-14.md"):
