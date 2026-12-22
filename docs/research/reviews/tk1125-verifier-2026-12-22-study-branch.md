@@ -96,3 +96,16 @@ May stay: the critic's scripts (`idea-scan-critic/`), download glue (`chft.py`, 
 ## Not checked
 
 `lastbook.out` and the text on it, the method of § 7.3 (the critic has it), CI to its end.
+
+# Re-check @ ab9f87501, 22.12.2026
+
+Scope: the diff c49a29a25..ab9f87501, references, merge, `kb.py check`, CI. Nothing else was read again.
+
+Scope vs owner words: his order «я писал всё в раст» is met: no research pass, walker or backtest in Python is left in the branch outside the critic's check scripts; the bank says in his words what was done against it.
+Speed first: n/a — nothing ran but the text checks; each under a minute, CI waited for in the background.
+
+- **R1: done.** 27 files deleted, exactly the list, 27 of 27 equal to the pushed tag; 3 files changed, all text. A search of the remaining 72 non-critic scripts for the tick store, vendor hour files, Tardis windows, depth archives, saved price paths and compiled loops finds only `chft.py` and `micro.py`, which fetch files.
+- **R2: done.** `hypothesis-bank.md:9` names the three kinds of passes, 64 scripts (37 + 27) out of the branch, the tag and the srv path, and why `bookpx.py` stays.
+- **Wording: done.** A1c gives level and difference apart (+576 +530 +532; +1 143 +754 −68); the two steps down, the month rule and the December line of the five books equal `creep.out` and `react10_real.out`.
+- **References: done.** Every removed script still named in a README or in the bank stands beside the tag. `blow-entry-prereg.md:74` names `obq.py`; it is the registered text of PS-1464 and must stay as it is.
+- **Merge: done.** `origin/master` e1bd00282, no conflict, 209 files added, 0 changed, 0 deleted, all inside the four named places. `kb.py check` on the merged tree: 1 109 cards, 0 errors.
