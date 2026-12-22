@@ -36,16 +36,16 @@ Unit: **one 500 $ order at a time** (first lot of a position, all coins on one 5
 - **MAIN 1, D1 − D0.** 2.8 SE = 349 $ (longs 239, shorts 315); the look has +775 (+225, +550). Above 0 → «the engine repeats the scan»; across 0 → «not visible». The word «earns» is not used: the days are seen.
 - **MAIN 2, level of D1.** 2.8 SE = 793 $ against +1 088; longs 543 against +762, shorts 747 against +325: the short side is «not visible» in advance.
 - D6 − D1 inside ±349 $ → D6 is carried beside D1 as the one that needs no extra messages. D8 − D0 as large as D1 − D0 → the effect is depth, not distance. D7 below half of D1 − D0 → the rule is a race.
-- **Lots the scan could not see** (engine only): count, $, by size of position. Positions with 6 and more lots and their $: D1 against D0; more of them, or a larger loss → the rule feeds the avalanches.
+- **Lots the scan could not see** (engine only): count, $, by size of position. Positions with 6 and more lots and their $: D1 against D0; more of them, or a larger loss → the rule feeds the avalanches. Bar for the whole (lots the scan could not see included): D1 − D0 above **+530 $** for one order without a percent stop, above **+946 $** for the ladder with the 5 % stop (D10 − D9); above 0 but below it → «weaker than the look».
 - **No stop must not become waiting in a loss (В-363).** For D0 and D1, longs and shorts apart, printed before any dollar is quoted:
   1. the ten worst trades by name (coin, time, worst move, hold, $), the sum of the worst 1 %; МПУ at 50 / 25 / 10 / 5 / 1 % and the deepest; МПП beside it;
-  2. trades beyond −3, −5, −8 %: count, $, how many ended in plus and with how much;
+  2. trades beyond −3, −5, −8 %: count, $, how many ended in plus and with how much, how many came back above that line but stayed in minus;
   3. the way back = $ of the trades beyond −5 % minus what they make when each leaves at its first print beyond −5 % (the same trades in D10), as a share of D1 and of D1 − D0. Look: 16 %;
-  4. hold and seconds in minus: median, 95 %, longest, for trades in plus and in minus.
-  Label (25 % and 50 % are ours): way back above 25 % of a side's result → its first sentence is «часть прибыли — пересидка: N %»; above half → the side is not proposed.
+  4. hold and seconds in minus: mean, median, 95 %, longest, for trades in plus and in minus.
+  Label (25 % and 50 % are ours: he is asked in the chat before the reading; until he answers the share is printed without a label): way back above 25 % of a side's result → its first sentence is «часть прибыли — пересидка: N %»; above half → the side is not proposed.
 - **Risk and profit (В-368: «соответствующий риску профит должен быть»).** Mean win / mean loss of D0, D1, D6 by side, beside the share of wins. This run has the MACD exit only: a ratio below 1 → its first sentence says «планку 1 к 1 не проходит», whatever the dollars; the exits tied to the risk and the size from the risk (1 or 2 % of the deposit at the stop) are the next run (`t3/tk1125-risk-reward`), on the entries this run leaves standing.
 - **Messages:** peak of the account in 10 s and 60 s over all coins, placements, moves, pulls and puts, one limit a coin and side and the whole ladder, against 300 and 1 200.
-- **Deposit:** share of the one-order fills at whose moment another coin's limit was already resting; D13.
+- **Deposit:** share of the one-order fills at whose moment another coin's limit was already resting; D13. **Bar: one-order dollars of D1 with one resting limit on the account at or below +662 $ (the base +313 + the 349 these days can see) → on his 500 $ the rule is not shown.**
 - Beside: months (his calendar, GMT+4), without the best 3 coins, without the best 10 trades, drawdown, days to a new high, the ladder as a whole. They decide nothing.
 No verdict on the strategy follows from this run.
 
