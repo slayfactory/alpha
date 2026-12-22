@@ -11,6 +11,7 @@ How to read: «$ a phase» = the sum over the four start phases / 4, one limit 5
 | # | hypothesis | what the tape says | what decides it |
 |---|---|---|---|
 | A1 | **No ladder, no race: after a blow of 4 % within 1 s, one order at the blow's own extreme, sent 0.15–1 s later, stands 5 s, left by 12/104/42** | §2.3, the engine's coin list and armed hours: **needs a stop that sleeps for 10 s (ours): awake at once −404 $ [−747..−91], a 3 % stop awake at once +948 [281..1 774]; with exit 6/52/21 +636 [−185..1 487]; the slow exit adds +806 $ on trades in minus and −70 $ on trades in plus.** With the sleeping stop 624 trades +2.20 $ each, **+1 372 [711..2 146], +728 / +402 / +242, L +864 S +509** at 300 ms; the same at 150 ms (+1 405), 500 ms (+1 336), 1 s (+1 059) | widened band [113..2 631] over 292 cells, +998 $ when the cell is picked on two months and read on the third. **Honest form: stop 5 % awake at once +1 012 [319..1 866], through the real book +827 [188..1 547]; the 300 ms can be replaced by a bounce of 1–3 % (+925 … +1 173, §2.5), the 5 s not yet.** Then Rust |
+| **A1b** | **The same entry with no clock (protocol `blow-entry-prereg.md`): blow 4 % → bounce 2 % → one order at the extreme → taken away when the 6/52/21 wave breaks; exit 6/52/21** | §2.5, critic's replay on four grids: 366 trades, **real book +531 [141..962]** (+168 +240 +124; L +231 S +300), plus → three weaker bars +661, 12/104/42 +904; 292 of the 366 blows are not traded by the ladder; on one 500 $ order +557 against the site ladder's +301 | widened band [−135..+1 197]; the stop: 3 % +236, 5 % +531, none +700; the engine run, the real delay, the queue |
 | A2 | The fast version: one order 0.5 % below the bid 50–250 ms after the blow | §2.1–2.2, inside the gate: +1 519 [933..2 217] at 50 ms, +1 173 at 100 ms, +1 293 at 250 ms; the fast fills are the bad ones | real delay; A1 looks sturdier for the same money |
 | B | **Slower exit 12/104/42 instead of 6/52/21** | 4034 +2 278 → 4005 +4 088; ladder run 4301 +2 245 → 4350 +5 110 (+2 260 / +1 225 / +1 625; L +2 727 S +2 382), difference +2 865 [1 507..4 314] | already registered (PS-1463), the critic's reading |
 | C | **An exit order triggered by the fill itself, resting half way back** | 4034: +10 252 / +7 062 / +5 383 / +4 362 / +3 735 $ at a delay of 1 / 3 / 5 / 8 / 12 ms, +2 478 at 100 ms (book +2 278); 4005: +4 230 / +3 902 at 8 / 12 ms (book +4 088), so with the slow exit the gain ends at about 10 ms | the real delay of a triggered order on Binance; the hole closes in 2–5 ms (§4) |
@@ -145,7 +146,7 @@ The 2 % form is the even one by side and by month, and the only one whose widene
 
 With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21 life, 1 % +2 972 [1 108..5 390] (+2 207 +545 +221), 2 % +1 816 [888..2 901] (+1 172 +141 +503); 2.8–3.4 $ a lot against 2.3–3.1 for one lot, so here the added lots are not worse than the first; the widened band of the 1 % row is [−458..+6 402]: not a finding. 160 cells printed (2 exits × 5 lives × 4 bounces × 4 sizes), all of the 1–3 % ones above 0; seen days.
 
-**Exits through the vendor's real book** (`react9_real.out`, 97.7–98.9 % of the moments known, the walk the critic passed in round 3; this table itself is not reviewed). Exit 12/104/42, stop 5 %, one lot and up to 3 lots:
+**Exits through the vendor's real book** (`react9_real.out`, 97.7–98.9 % of the moments known, the walk the critic passed in round 3; critic: PASS, own walk equal in all rows). Exit 12/104/42, stop 5 %, one lot and up to 3 lots:
 
 | life, bounce | trades | model | real book | Oct / Nov / Dec | L / S |
 |---|---|---|---|---|---|
@@ -156,7 +157,13 @@ With a further lot after a further bounce, up to 3 (1 500 $ a position): 6/52/21
 | wave, 3 % | 208 | +935 | +819 [419..1 278] | +449 +89 +282 | +543 / +276 |
 | wave, 2 %, up to 3 lots | 364 (528 lots) | +1 816 | +1 537 [694..2 499] | +1 018 +102 +417 | +715 / +822 |
 
-One small order loses 13–23 % of its money in the real book. The site ladder loses all of it (§7.1): +2 023 → −190 $ on 4 881 lots. The entry's queue and the delay of the order are still outside.
+**With the exit 6/52/21** (the critic's replay on four grids, 366 trades): model +716 [304..1 192], **real +531 [141..962]**, widened [−135..+1 197], months +168 +240 +124, L +231 [−60..561] S +300 [4..614]; plus → three weaker bars +661 [288..1 083] real.
+
+**The stop decides a part of it** (real book, exit 6/52/21): 2 % +121 · 3 % +236 [−166..650] (longs +7) · 5 % +531 · 8 % +603 · **none +700 [247..1 174]**. Not by holding losers to a return: 63 trades that stood 3–5 % against us and were not stopped make −202 $ together; a tight stop sells lower than the MACD does a few seconds later.
+
+**These are not the ladder's trades:** 4034 traded 74 of the 366 blows (E1 −4 $, the ladder −2 113 $ there), all of E1's money is on the other 292. One 500 $ order at a time, real book: E1 +557 [159..1 000] on 363 trades, the site ladder +301 [−229..828] on 2 049; the difference +258 [−403..923] is not told apart. The money starts at a move of 5 %: 4–5 % 0.32 $ a trade, above 2.75.
+
+Seven of the 364 exits (−45 $) have no fresh book and keep the model's price; the stopped exits cost 18 bps against 9 for the others. One small order loses 13–23 % of its money in the real book. The site ladder loses all of it (§7.1): +2 023 → −190 $ on 4 881 lots. The entry's queue and the delay of the order are still outside.
 
 ### 2.6 The sleeping stop in the ladder books
 
@@ -275,7 +282,7 @@ By the number of stored lots (4034, the critic's count, no overlap filter):
 - **The order at a running extreme is a race:** +1 725 / +1 406 $ at 100 / 200 ms of flight.
 - Sides at 0.5 %: L +1 376, −444 against static; S +702, +515 against static; neither difference is clear of 0.
 - **The owner's own bad trades** (`react9r_case.out`): AKE long 28.11 09:45:59, 10 lots, −427 $ → static with the stop −348, bounce lots −47 (the first lot alone), first lot by a bounce too −0 … +11. POWER short 12.12 13:55:14, 10 lots, −349 $ → −202, −27, +5. The 80 worst stored positions of 4034: −3 675 $ a phase → −2 909 / −919 (1 %, up to 3) / −240 (first lot by a bounce too); the 80 best: +1 378 → +1 265 / +621 / +207.
-- **Exits through the vendor's real book** (`react9_real.out`, 99.7 % known; not reviewed): the site ladder with the 5 % stop has nothing left, and the bounce lots keep a little.
+- **Exits through the vendor's real book** (`react9_real.out`, 99.7 % known; critic: PASS, own walk equal): the site ladder with the 5 % stop has nothing left. **The first limit alone, «500 одна лимитка», is −195 [−620..241] too (+258 in the model)**: the ladder loses its money on every exit, not only on avalanches. Of the bounce rows only «the first lot by a bounce too» is clear of 0, and it is one of 36.
 
 | book, exit | rungs | model | real book | Oct / Nov / Dec | L / S |
 |---|---|---|---|---|---|
@@ -286,7 +293,7 @@ By the number of stored lots (4034, the critic's count, no overlap filter):
 | 4350, 12/104/42 | static, all | +4 158 | +2 461 [612..4 312] | +972 +480 +1 010 | +1 496 / +965 |
 | | bounce 0.5 %, up to 5 | +2 406 | +1 081 [−750..2 742] | +308 +220 +553 | +936 / +145 |
 
-### 7.2 Can the avalanche be recognised when it starts? No: the rungs are filled before a cancel arrives (`ava3x`, `avspeed`; not reviewed)
+### 7.2 Can the avalanche be recognised when it starts? No: the same sign marks the good ladder too, and the rungs fill within milliseconds (`ava3x`, `avspeed`; critic: FIX, applied)
 
 The stored ladder stands; when k rungs fill within W ms the rest is cancelled (F ms of flight), and further lots come only after a bounce. 4034, 6/52/21, stop 5 %, model:
 
@@ -305,9 +312,10 @@ How fast an avalanche fills (4034, 70 positions a phase with 6 and more lots, th
 | a cancel arriving then still avoids, 6+ lots | +1 269 | +494 | +327 | +80 | +119 | +46 |
 | the same cancel on positions of 3–5 lots | −2 834 | −1 123 | −775 | −525 | −374 | −189 |
 
-- **A sign made of our own fills cannot stop an avalanche.** Half of it is over in 5 ms, and the same sign on an ordinary ladder costs more at every delay than it saves on avalanches.
-- So the choice is made before the blow: how many limits stand at all. One limit and then only after a bounce (§7.1), or none before the bounce (§2.5): the second has no avalanche by construction.
-- The rows with bounce lots earn on positions that had stopped at two rungs (+1 049 … +1 558 $): it is an added entry after a bounce, the §2.5 trade once more, not protection.
+- **A sign made of our own fills does not pay, at any speed.** A cancel at the second fill with no delay saves 1 269 $ on avalanches and costs 2 834 on ladders of 3–5 lots, −1 565 [−2 712..−238] together; at 5 ms 30 % of the avalanche money is still there, the balance is −629 [−1 272..141]. A faster server would not help.
+- **Nor does the tape before the first fill.** Over the last second, read 10 ms before it, avalanches moved 0.39 % toward us, ordinary fills 0.57 %: they come out of a quieter second, not a louder one; a cancel at 1 / 2 / 4 % gives −985 / −577 / +260 $, no band clear of 0. The book in that second was not read.
+- So, as far as price, trades and our own fills show, the choice is made before the blow: how many limits stand at all. One limit and then only after a bounce (§7.1), or none before the bounce (§2.5): the second has no avalanche by construction.
+- The rows with bounce lots are an added entry: of +937 / +1 008 $ about +661 / +884 are on positions with a blow of 4 % within 5 s, the § 2.5 entry beside a ladder; widened bands across 0; not through the real book. By side the first row is L +328, S +609 [33..1 237].
 - 54 cells for each of two ladders, seen days, a scan after the critic's round 3 («worth a cheap count first»).
 
 ## 8. Exit by the MACD
@@ -378,7 +386,21 @@ Flow 16/64/21 against 6/52/21 on 4030, by what the flow does to the position (th
 - The mix of holds was a soft control: with the lengths matched inside plus / minus and the lots class the +852 becomes +448 [55..860], with the own hold of 6/52/21 matched too +180 [−329..661].
 - **In dollars the flow is not told apart from «6/52/21, six seconds later»:** +16 [−690..729]; against four seconds later +408 [−154..1 062]. Its gain is a smaller worst move, −0.99 against −1.15 %.
 - Plus side alone, against four seconds later: L −25 [−293..261], S +372 [129..652]: the flow says something on shorts, on longs it is a wait.
-- Eight flow sets, three price sets and seven holds on four books and two stops: 144 cells, seen days. The real-book count is being fetched (`obq10`).
+- Eight flow sets, three price sets and seven holds on four books and two stops: 144 cells, seen days.
+
+**Through the vendor's real book** (`flowall_real.out`, 99.7–99.8 % of the exits known; not reviewed), stop 5 % awake:
+
+| exit | 4030 model → real | Oct / Nov / Dec | L / S | 4034 model → real | L / S |
+|---|---|---|---|---|---|
+| 6/52/21 | +2 168 → **+421 [−1 279..2 129]** | −260 −194 +874 | +657 / −236 | +2 023 → **−190 [−2 484..1 980]** | +706 / −896 |
+| 12/104/42 | +4 082 → +2 410 [518..4 314] | +929 +421 +1 060 | +1 497 / +913 | +3 957 → +1 882 [−568..4 308] | +1 595 / +287 |
+| flow 16/64/21 | +4 153 → +2 383 [554..4 240] | +802 +661 +920 | +1 288 / +1 095 | +4 346 → +2 178 [28..4 451] | +1 737 / +441 |
+| flow 16/64/14 | +4 060 → +2 309 [455..4 087] | +613 +538 +1 158 | +1 475 / +834 | +4 326 → +2 179 [18..4 286] | +1 915 / +264 |
+| hold 10 s (control) | +3 810 → +2 215 [512..3 888] | +765 +617 +833 | +1 415 / +800 | +3 889 → +1 969 [−463..4 252] | +1 840 / +130 |
+
+- The ladder pays 1 600–2 200 $ a phase to the book whatever the exit: the size is bought deep and sold thin. With 6/52/21 nothing is left.
+- **The flow MACD does not beat a hold of 10 s through the real book** (+2 383 against +2 215 on 4030): what pays is staying about 10 s, not the signal.
+- **Most of that gain is waiting in minus:** of the flow's +1 962 $ on 4030 +1 381 are on positions in minus when 6/52/21 leaves, +581 on positions in plus; on 4034 +2 049 of +2 369. By В-363 the exit for all positions is not a proposal; the plus side alone is the state exit (§ 8.1, `state-exit-reading.md`).
 
 ## 9. Marks known one second before (thresholds from the other two months)
 
