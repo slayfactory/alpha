@@ -25,6 +25,7 @@ pub mod natr;
 pub mod offstop_tables;
 pub mod overlay;
 pub mod risk;
+pub mod rr_tables;
 pub mod sobol;
 pub mod stageclock;
 pub mod stages;

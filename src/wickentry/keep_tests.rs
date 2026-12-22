@@ -3,7 +3,8 @@
 use super::engine::{gen, Fill, Ledger, Params, Seg, SegEnd};
 use super::grid::second_arrays;
 use super::keep::{Keep, KeepBuf, KeepCoin, KeepRow, KeepTotal, SecMsgs};
-use super::macd::MacdCfg;
+use super::macd::{MacdCfg, MacdMode, RULE_P};
+use super::riskexit::{RrCfg, RrForm};
 use super::run::parse_base;
 use super::scan::Scan;
 
@@ -395,5 +396,64 @@ fn the_keys_parse() {
     );
     for bad in ["kd=100", "kw=0", "kl=1", "kd=1;kw=e;kl=1", "kd=1;kl=2"] {
         assert!(parse_base(&format!("{base};{bad}")).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn the_distance_rule_fills_the_same_lot_with_the_led_exit_as_without_it() {
+    // one rung: a stroke (filled under `kd`) and then a slow approach (refused); the exits tied to the risk change nothing about the fill
+    let led_exit = MacdCfg {
+        mode: MacdMode::Only,
+        rule: RULE_P,
+        fast: 2,
+        slow: 4,
+        sig: 2,
+        rr: RrCfg {
+            form: RrForm::Led,
+            rs: 1.0,
+            ..RrCfg::OFF
+        },
+        ..MacdCfg::OFF
+    };
+    for (rows, want) in [
+        (
+            vec![(500, 101.5), (4_900, 101.1), (5_000, 99.9), (9_000, 100.0)],
+            1,
+        ),
+        (
+            vec![
+                (500, 101.5),
+                (3_000, 100.4),
+                (4_800, 100.1),
+                (5_000, 99.9),
+                (9_000, 100.0),
+            ],
+            0,
+        ),
+    ] {
+        let x = fx(&rows, 100.05);
+        let sc = scan(&x);
+        let fills = |macd: MacdCfg| {
+            let prm = Params {
+                share_min: 0.0,
+                r10: &[],
+                r60: &[],
+                cap_n: 0,
+                cap_mode: 0,
+                reentry: false,
+                lad: &[0.5],
+                macd,
+            };
+            let mut led = Ledger::new();
+            led.keep = keep(1.0);
+            let mut out: Vec<Fill> = Vec::new();
+            gen(&sc, 0, x.t.len(), &prm, &mut led, &mut out);
+            out.iter()
+                .map(|f| (f.ie, f.t_in, f.p_in.to_bits(), f.w.to_bits()))
+                .collect::<Vec<_>>()
+        };
+        let plain = fills(MacdCfg::OFF);
+        assert_eq!(plain.len(), want);
+        assert_eq!(fills(led_exit), plain);
     }
 }

@@ -932,6 +932,7 @@ mod tests {
             w: 1.0,
             m_in: f64::NAN,
             parts: 0,
+            r: 0.0,
         }
     }
 

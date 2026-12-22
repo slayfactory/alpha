@@ -17,6 +17,7 @@ use super::lotdrop::{self, LotDrop};
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
+use super::rr_tables;
 use super::stageclock;
 use crate::wickentry::blow::{BlowOrder, Gone};
 use crate::wickentry::cell::Floor;
@@ -909,7 +910,10 @@ pub(super) fn run_cell_with(
         );
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
+                               // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
+    if !cell.ex.macd.rr.on() {
+        net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
+    }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
     }
@@ -958,6 +962,37 @@ pub(super) struct DumpLot {
     pub(super) pos: u32,
     pub(super) win_d: i64,
     pub(super) f: Fill,
+    /// a lot of a `bs=f` cell: `touches` of its fill
+    pub(super) touch: Option<[i64; 4]>,
+}
+
+/// How long after the fill `touches` looks (ours).
+const TOUCH_MS: i64 = 3_600_000;
+
+/// The first times of -1, +1, +2 and +3 % from the fill price, in the lot's favour = plus, at the prints after the fill and within `TOUCH_MS` of it (0 = not there). The lot's own exit does not end the look: the columns say which
+/// level came first under any target.
+pub(super) fn touches(t: &[i64], p: &[f64], f: &Fill) -> [i64; 4] {
+    const LEVELS: [f64; 4] = [-0.01, 0.01, 0.02, 0.03];
+    let mut at = [0i64; 4];
+    let end = f.t_in.saturating_add(TOUCH_MS);
+    for (&tk, &pk) in t.iter().zip(p).skip(f.ie + 1) {
+        if tk > end || at.iter().all(|&x| x != 0) {
+            break;
+        }
+        // the move from the fill in the lot's favour, with a hair of slack for the price's last bit
+        let gain = f.sd * (pk / f.p_in - 1.0);
+        for (x, &l) in at.iter_mut().zip(&LEVELS) {
+            let hit = if l < 0.0 {
+                gain <= l + 1e-9
+            } else {
+                gain >= l - 1e-9
+            };
+            if *x == 0 && hit {
+                *x = tk;
+            }
+        }
+    }
+    at
 }
 
 /// `--dump-fills` of a blow cell: one order, filled or not, with its coin job and the ladder of the same base at the second of the blow.
@@ -1590,6 +1625,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                             pos,
                                             win_d: w.d,
                                             f: *f,
+                                            touch: cell
+                                                .ex
+                                                .blow
+                                                .follows()
+                                                .then(|| touches(&tw.t, &tw.p, f)),
                                         });
                                     }
                                 }
@@ -1930,6 +1970,8 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
 /// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
 /// stands, % of the extreme (behind it = minus).
 const DUMP_BLOW_FOLLOW: &str = "\tbounce_break_ms\tfill_ext_pct";
+/// The columns a plan with a `bs=f` cell adds to `fills.tsv`: `touches` (empty for a lot of another cell).
+const DUMP_FILLS_FOLLOW: &str = "\tt_m1_ms\tt_p1_ms\tt_p2_ms\tt_p3_ms";
 const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
 
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
@@ -1971,7 +2013,23 @@ pub(super) fn write_dump(
 ) -> Result<()> {
     write_dump_with(args, plan, cps, |k, g, want_shape, want_cap| {
         dump_cell(args, plan, k, g, syms, want_shape, want_cap)
-    })
+    })?;
+    // the tables of the exits tied to the risk, only in a pass with such a cell
+    if !plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        return Ok(());
+    }
+    let nph = args.phases.len().max(1);
+    let rows = cps.iter().enumerate().filter_map(|(k, g)| {
+        let c = plan.cells.get(k / nph)?;
+        let ph = args.phases.get(k % nph).copied().unwrap_or(0);
+        Some((c.id, ph, c.ex.macd.rr, c.ex.fc, g))
+    });
+    let block = |j: usize| {
+        args.blocks
+            .get(j)
+            .map_or_else(|| "?".to_string(), |b| b.key.clone())
+    };
+    rr_tables::write(&args.out, rows, block, syms)
 }
 
 /// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape, want_cap)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
@@ -1983,6 +2041,9 @@ pub(super) fn write_dump_with(
     cell: impl Fn(usize, &mut CpData, bool, bool) -> CellDump + Sync,
 ) -> Result<()> {
     let mut ftext = String::from(DUMP_FILLS_HEAD);
+    if plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        ftext.insert_str(ftext.len() - 1, DUMP_FILLS_FOLLOW);
+    }
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
     let want_shape = plan.cells.iter().any(|c| c.ex.macd.on());
@@ -2157,6 +2218,17 @@ pub(super) struct CellDump {
     pub(super) blow: String,
     pub(super) bars: String,
     pub(super) ov: OverlayText,
+}
+
+/// The columns of `DUMP_FILLS_FOLLOW` for one lot.
+fn touch_cols(plan: &Plan, touch: Option<[i64; 4]>) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        return String::new();
+    }
+    match touch {
+        Some([a, b, c, d]) => format!("\t{a}\t{b}\t{c}\t{d}"),
+        None => "\t\t\t\t".into(),
+    }
 }
 
 /// The two columns of `DUMP_BLOW_FOLLOW` for an order of the plan's cell `ci`: nothing in a plan without a `bs=f` cell, empty fields for another cell of such a plan.
@@ -2371,7 +2443,7 @@ fn dump_cell(
             let f = &d.f;
             let _ = writeln!(
                 ftext,
-                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{}",
                 name(d.coin),
                 d.pos,
                 li + 1,
@@ -2389,7 +2461,8 @@ fn dump_cell(
                 f.net,
                 lot_usd(f),
                 f.mfe,
-                f.mae
+                f.mae,
+                touch_cols(plan, d.touch)
             );
             if want_cap {
                 let _ = writeln!(
@@ -2955,6 +3028,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
+    if !args.dump_fills && plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        bail!("cells with rt / rx need --marks --dump-fills: their tables (rr-*.tsv) are cut from the dumped lots");
+    }
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
         bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
     }

@@ -88,6 +88,7 @@ fn shape_words(x: &Shape) -> [u64; 26] {
         p_entry_fav,
         p_nrun,
         hs: _,
+        touch: _,
     } = *x;
     [
         u64::from(kind),

@@ -197,6 +197,7 @@ fn dump_of_many_cells_is_the_same_for_one_thread_and_four() {
         w: 1.0,
         m_in: f64::NAN,
         parts: 0,
+        r: 0.0,
     };
     let specs = [
         "r3:0.33:0:1:0;np=1",
@@ -225,6 +226,7 @@ fn dump_of_many_cells_is_the_same_for_one_thread_and_four() {
                 for k in 0..(2 + c) {
                     let ki = i64::try_from(k).unwrap();
                     g.fd.push(DumpLot {
+                        touch: None,
                         coin: 0,
                         job: 0,
                         pos: u32::try_from(k).unwrap() + 1,
