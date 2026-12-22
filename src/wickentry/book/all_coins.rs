@@ -64,6 +64,8 @@ struct Attr {
 type AttrKey = (u32, String, String, i64);
 type Attrs = HashMap<AttrKey, Attr>;
 type Pick = (&'static str, fn(&Attr) -> bool);
+/// (coin, exit, side) -> ($ within the last band, $ within 0.5 %) of the exit's side of the book.
+type Depths = HashMap<(String, i64, i8), (f64, f64)>;
 
 fn key_of(cell: u32, t: &Trade) -> AttrKey {
     (cell, t.phase.clone(), t.coin.clone(), t.t_in)
@@ -304,7 +306,7 @@ fn fifths(attrs: &mut Attrs, cell: u32) {
 }
 
 /// The $ of the exit's side of the stored book at the exit: within the last and the 0.5 % band of `BANDS_PCT`.
-fn read_depth(args: &FlightArgs, lots: &[&Lot]) -> Result<HashMap<(String, i64, i8), (f64, f64)>> {
+fn read_depth(args: &FlightArgs, lots: &[&Lot]) -> Result<Depths> {
     let jobs = pipeline::jobs(lots.iter().map(|l| {
         (
             l.trade.coin.clone(),
