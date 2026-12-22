@@ -185,6 +185,12 @@ pub enum BookCmd {
         /// with `--store`: nothing is downloaded, an hour or window the store lacks is unknown
         #[arg(long, requires = "store")]
         stored_only: bool,
+        /// with `--store`: an hour the store lacks is fetched, answered from memory and never written
+        #[arg(long, requires = "store", conflicts_with = "stored_only")]
+        discard: bool,
+        /// one more column, `spread_bps`: the spread of the book the exit walked
+        #[arg(long)]
+        spread: bool,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -336,11 +342,15 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stops,
             exit_deeper,
             stored_only,
+            discard,
+            spread,
         } => walk::run(&walk::Args {
             fills,
             books,
+            spread,
             store: store.map(|s| pipeline::Opts {
                 stored_only,
+                discard,
                 ..pipeline::Opts::new(s, threads, streams, window_min)
             }),
             out,

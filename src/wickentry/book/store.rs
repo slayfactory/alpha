@@ -472,9 +472,26 @@ struct Entry {
     crc: u32,
 }
 
+/// Where the bytes of a store file are.
+enum Bytes {
+    Map(memmap2::Mmap),
+    Memory(Vec<u8>),
+}
+
+impl std::ops::Deref for Bytes {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Bytes::Map(m) => m,
+            Bytes::Memory(v) => v,
+        }
+    }
+}
+
 /// An opened store file.
 pub struct Stored {
-    map: memmap2::Mmap,
+    map: Bytes,
     tick: u64,
     lot: u64,
     price_unit: f64,
@@ -542,13 +559,22 @@ struct Cursor {
 
 impl Stored {
     pub fn open(path: &Path) -> Result<Self> {
-        Self::parse(path).with_context(|| format!("store file {}", path.display()))
+        Self::map(path).with_context(|| format!("store file {}", path.display()))
     }
 
-    fn parse(path: &Path) -> Result<Self> {
+    fn map(path: &Path) -> Result<Self> {
         let file = std::fs::File::open(path)?;
         // SAFETY: a store file is written under another name and renamed, it is never changed in place
         let map = unsafe { memmap2::Mmap::map(&file)? };
+        Self::parse(Bytes::Map(map))
+    }
+
+    /// The bytes of a store file that never went to the disk (`book walk --discard`).
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self> {
+        Self::parse(Bytes::Memory(bytes))
+    }
+
+    fn parse(map: Bytes) -> Result<Self> {
         let all: &[u8] = &map;
         let mut b = all;
         ensure!(&take::<4>(&mut b)? == MAGIC, "not a store file");

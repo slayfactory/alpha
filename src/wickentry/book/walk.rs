@@ -48,6 +48,8 @@ pub struct Args {
     pub stops: Option<PathBuf>,
     /// the row whose exit stands this many $ deeper in the book
     pub exit_deeper: Option<f64>,
+    /// the column `spread_bps`
+    pub spread: bool,
 }
 
 /// A lot of `fills.tsv`.
@@ -719,6 +721,12 @@ fn target_summary(lots: &[Lot], walked: &[Walked], targets: &[Option<Target>]) -
         .collect()
 }
 
+/// (ask - bid) over the mid of the book at a moment, bps.
+pub fn spread_bps(books: &Books, coin: &str, t: i64) -> Option<f64> {
+    let book = books.get(coin)?.get(&t)?.as_ref()?;
+    Some((book.ask - book.bid) / (book.ask + book.bid) * 2e4)
+}
+
 /// The moments that no answer file holds (exits; fills too for taker entries), answered through the store in one pass over the hours.
 fn answer_from_store(
     lots: &[Lot],
@@ -797,6 +805,9 @@ pub fn run(args: &Args) -> Result<()> {
     if deep.is_some() {
         head.push_str("\tdeep_px\tdeep_net_bps\tdeep_net_usd\tdeep_solo_usd");
     }
+    if args.spread {
+        head.push_str("\tspread_bps");
+    }
     let risk = risk_cells(&lots);
     let targets = (!risk.is_empty()).then(|| targets(&lots, &books, args.max_age_ms));
     if targets.is_some() {
@@ -860,6 +871,12 @@ pub fn run(args: &Args) -> Result<()> {
                 Some(t) => write!(o, "\t{}\t{}", t.rest_bps, t.take_bps)?,
                 None => write!(o, "\t\t")?,
             }
+        }
+        if args.spread {
+            let spread = w
+                .real
+                .and_then(|_| spread_bps(&books, &l.coin, l.t_out + args.exit_add_ms));
+            write!(o, "\t{}", empty(spread.map(|v| v.to_string())))?;
         }
         writeln!(o)?;
     }

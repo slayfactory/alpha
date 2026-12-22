@@ -24,6 +24,8 @@ pub struct Opts {
     pub answer: bool,
     /// nothing is downloaded and nothing written: what the store lacks stays unanswered
     pub stored_only: bool,
+    /// an hour the store lacks is fetched, answered from memory and never written (nor marked missing)
+    pub discard: bool,
 }
 
 impl Opts {
@@ -36,6 +38,7 @@ impl Opts {
             half_ms: i64::from(window_min) * 30_000,
             answer: true,
             stored_only: false,
+            discard: false,
         }
     }
 
@@ -137,11 +140,15 @@ fn from_store(job: &Job, path: &std::path::Path, answer: bool) -> Result<Hour> {
         });
     }
     let s = store::Stored::open(path)?;
+    hour_of(job, &s, std::fs::metadata(path)?.len(), answer)
+}
+
+fn hour_of(job: &Job, s: &store::Stored, stored: u64, answer: bool) -> Result<Hour> {
     Ok(Hour {
         status: if s.snapshot { "ok" } else { "no snapshot" }.into(),
         breaks: s.breaks(),
         bytes: s.vendor_bytes,
-        stored: std::fs::metadata(path)?.len(),
+        stored,
         answers: if answer {
             s.answer(&job.queries)?
         } else {
@@ -179,8 +186,21 @@ fn held(job: &Job, path: &std::path::Path) -> Result<bool> {
     Ok(job.queries.iter().all(|&q| store::covered(&s.cover, q)))
 }
 
-/// A fetched file written to the store and answered from it.
-fn ingest(job: &Job, path: &std::path::Path, got: Fetched, opts: &Opts) -> Result<Hour> {
+/// A fetched file written to the store and answered from it; under `discard` answered from memory alone.
+pub(super) fn ingest(job: &Job, path: &std::path::Path, got: Fetched, opts: &Opts) -> Result<Hour> {
+    if opts.discard {
+        let Fetched::File(raw) = got else {
+            return Ok(Hour {
+                status: "missing".into(),
+                ..Hour::default()
+            });
+        };
+        let cover = opts.cover(job, Vec::new());
+        let bytes = store::encode(&hour::rows(&raw)?, raw.len(), &cover)?;
+        drop(raw);
+        let len = u64::try_from(bytes.len())?;
+        return hour_of(job, &store::Stored::from_bytes(bytes)?, len, opts.answer);
+    }
     match got {
         Fetched::Missing => {
             store::write(&store::missing_path(path), b"")?;
