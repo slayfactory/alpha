@@ -45,6 +45,9 @@ pub struct FlightArgs {
     pub five_pct: f64,
     /// write the tables by the size of the blow (`border.rs`) in place of the others
     pub border: bool,
+    /// write the joint row (`joint.rs`) in place of the others, with the critic's replay of a later cancel
+    pub joint: bool,
+    pub replay: Option<PathBuf>,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -926,7 +929,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         seed: args.seed,
     };
 
-    if args.border {
+    if args.border || args.joint {
         let read = border::Read {
             ctx: &ctx,
             cells: &cells,
@@ -936,7 +939,11 @@ pub fn run(args: &FlightArgs) -> Result<()> {
             any,
             booked,
         };
-        return border::write(&read, &args.out);
+        let steps = joint::Steps::read(&args.tape, &lots, args.threads);
+        if args.joint {
+            return joint::write(&read, &steps, args.replay.as_deref(), &args.out);
+        }
+        return border::write(&read, &steps, &args.out);
     }
 
     // an `L` cell is read at `five_pct` % and more
@@ -1014,3 +1021,6 @@ pub fn run(args: &FlightArgs) -> Result<()> {
 
 #[path = "border.rs"]
 pub mod border;
+
+#[path = "joint.rs"]
+pub mod joint;

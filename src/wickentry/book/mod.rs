@@ -390,6 +390,12 @@ pub enum BookCmd {
         /// the tables by the size of the blow at the send instead (`border*.tsv`)
         #[arg(long)]
         border: bool,
+        /// the joint row of PS-1489 instead (`both*.tsv`)
+        #[arg(long)]
+        joint: bool,
+        /// the critic's replayed fills of a later cancel, for `--joint`
+        #[arg(long)]
+        replay: Option<PathBuf>,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         #[arg(long, default_value = STORE)]
@@ -696,6 +702,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             out,
             five_pct,
             border,
+            joint,
+            replay,
             tape,
             store,
             draws,
@@ -711,6 +719,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 out,
                 five_pct,
                 border,
+                joint,
+                replay,
                 tape,
                 books: pipeline::Opts {
                     stored_only: true,

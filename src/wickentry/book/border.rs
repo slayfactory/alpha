@@ -93,7 +93,7 @@ fn class_line(ctx: &Ctx, trades: &[Trade], sd: i8) -> (Line, Each) {
     num(&mut l, "per_trade_hi", hi);
     num(&mut l, "usd_without_two_coins", rest);
     put(&mut l, "two_best_coins", join_or_dash(&best));
-    l.extend(row(ctx, trades, None, sd));
+    l.extend(row(ctx, trades, None, None, sd));
     (l, Each { per_trade, draws })
 }
 
@@ -205,14 +205,15 @@ fn gate(read: &Read, c: &Cell, prices: &[Price]) -> Vec<Line> {
     out
 }
 
-/// `border.tsv`, `border-diff.tsv`, `border-gate.tsv`; the cells of the source are those no other cell names as its `base`.
-pub(super) fn write(read: &Read, out: &Path) -> Result<()> {
+/// `border.tsv`, `border-diff.tsv`, `border-gate.tsv`, `border-coarse.tsv`; the cells of the source are those no other cell names as its `base`.
+pub(super) fn write(read: &Read, steps: &joint::Steps, out: &Path) -> Result<()> {
     let prices: &[Price] = if read.booked {
-        &[Price::Model, Price::Real]
+        &[Price::Model, Price::Real, Price::Own, Price::After]
     } else {
         &[Price::Model]
     };
     let (mut table_lines, mut diff_lines, mut gate_lines) = (Vec::new(), Vec::new(), Vec::new());
+    let mut coarse_lines = Vec::new();
     let bases: BTreeSet<u32> = read.cells.iter().map(|c| c.base).collect();
     for c in read.cells.iter().filter(|c| !bases.contains(&c.id)) {
         if !read.lots.iter().any(|l| l.cell == c.id) {
@@ -225,6 +226,13 @@ pub(super) fn write(read: &Read, out: &Path) -> Result<()> {
             for (name, from, to) in CLASSES.into_iter().chain(below) {
                 let lots = class_of(read, c.id, from, to);
                 let trades = priced(&lots, price, read.gaps, read.any);
+                let mut line = Line::new();
+                put(&mut line, "cell", c.id);
+                put(&mut line, "label", &c.label);
+                put(&mut line, "price", price.word());
+                put(&mut line, "blow", name);
+                line.extend(steps.columns(read.ctx, &trades));
+                coarse_lines.push(line);
                 for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
                     let mut line = Line::new();
                     put(&mut line, "cell", c.id);
@@ -274,6 +282,7 @@ pub(super) fn write(read: &Read, out: &Path) -> Result<()> {
         ("border.tsv", &table_lines),
         ("border-diff.tsv", &diff_lines),
         ("border-gate.tsv", &gate_lines),
+        ("border-coarse.tsv", &coarse_lines),
     ] {
         let p = out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;

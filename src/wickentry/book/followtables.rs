@@ -177,7 +177,7 @@ fn size_of(stop_pct: f64, filled: f64) -> (f64, f64) {
 }
 
 /// A lot under § 2.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 struct Trade {
     /// the grid
     phase: String,
