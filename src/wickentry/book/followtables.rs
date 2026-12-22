@@ -383,7 +383,14 @@ struct Order {
 
 type OrderKey = (u32, String, String, String, i8, i64);
 
-fn read_orders(path: &Path) -> Result<Vec<(OrderKey, Order)>> {
+/// The orders of a `blow-orders.tsv`: the filled ones, and (cell, grid, sent at) of those that found no print.
+#[derive(Default)]
+struct Orders {
+    filled: Vec<(OrderKey, Order)>,
+    unfilled: Vec<(u32, String, i64)>,
+}
+
+fn read_orders(path: &Path) -> Result<Orders> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
@@ -399,10 +406,14 @@ fn read_orders(path: &Path) -> Result<Vec<(OrderKey, Order)>> {
         ],
     )?;
     let extra = ["bounce_break_ms", "fill_ext_pct"].map(|n| head.iter().position(|h| h == n));
-    let mut out = Vec::new();
+    let mut out = Orders::default();
     for line in lines {
         let line = line?;
         let [cell, phase, job, coin, sd, t_order, t_gone, gone] = tsv::fields(&line, &at)?;
+        if gone == "no print" && coin != DROPPED_COIN {
+            out.unfilled
+                .push((tsv::parse(cell)?, phase.into(), tsv::parse(t_order)?));
+        }
         if gone != "filled" {
             continue;
         }
@@ -423,7 +434,7 @@ fn read_orders(path: &Path) -> Result<Vec<(OrderKey, Order)>> {
             bounce_break_ms,
             ext_pct,
         };
-        out.push((key, order));
+        out.filled.push((key, order));
     }
     Ok(out)
 }
@@ -440,6 +451,22 @@ struct Gate {
     behind: usize,
     ext: Vec<f64>,
     bounce: Vec<f64>,
+    /// taker orders sent, entries and exits, and the most of one grid inside 1 s
+    messages: usize,
+    peak_1s: usize,
+}
+
+/// The most moments (ascending) that fall inside any `window` ms.
+fn peak(times: &[i64], window: i64) -> usize {
+    let mut from = 0;
+    let mut most = 0;
+    for (at, &t) in times.iter().enumerate() {
+        while times.get(from).is_some_and(|&f| t - f >= window) {
+            from += 1;
+        }
+        most = most.max(at + 1 - from);
+    }
+    most
 }
 
 struct Data {
@@ -462,12 +489,23 @@ fn load(args: &Args, cells: &BTreeMap<u32, Cell>) -> Result<Data> {
         .iter()
         .map(|d| d.join("blow-orders.tsv"))
         .collect();
-    let orders: HashMap<OrderKey, Order> = par_map(&order_files, args.threads, |p| read_orders(p))
-        .into_iter()
-        .collect::<Result<Vec<_>>>()?
-        .into_iter()
-        .flatten()
-        .collect();
+    let mut orders: HashMap<OrderKey, Order> = HashMap::new();
+    // (cell, grid) -> the moments a taker order left
+    let mut sent: BTreeMap<(u32, String), Vec<i64>> = BTreeMap::new();
+    for file in par_map(&order_files, args.threads, |p| read_orders(p)) {
+        let file = file?;
+        for (cell, phase, t) in file.unfilled {
+            sent.entry((cell, phase)).or_default().push(t);
+        }
+        for (key, order) in file.filled {
+            if key.3 != DROPPED_COIN {
+                sent.entry((key.0, key.1.clone()))
+                    .or_default()
+                    .push(order.t_order);
+            }
+            orders.insert(key, order);
+        }
+    }
     let (walk, deeper) = read_walk(&args.real)?;
     let walked_cells: BTreeSet<u32> = walk.keys().map(|k| k.0).collect();
     let grids: BTreeSet<&str> = lots.iter().map(|l| l.phase.as_str()).collect();
@@ -519,6 +557,11 @@ fn load(args: &Args, cells: &BTreeMap<u32, Cell>) -> Result<Data> {
                 }
             }
         }
+        if l.how == HOW_STOP || l.how == HOW_MACD {
+            sent.entry((l.cell, l.phase.clone()))
+                .or_default()
+                .push(l.t_out);
+        }
         let mut t = trade_of(l, cell);
         if walked_cells.contains(&cell.id) {
             let key = (
@@ -547,6 +590,13 @@ fn load(args: &Args, cells: &BTreeMap<u32, Cell>) -> Result<Data> {
     }
     for list in trades.values_mut() {
         grant(list);
+    }
+    for ((cell, _), mut times) in sent {
+        if let Some(g) = gates.get_mut(&cell) {
+            times.sort_unstable();
+            g.messages += times.len();
+            g.peak_1s = g.peak_1s.max(peak(&times, 1000));
+        }
     }
     Ok(Data {
         trades,
@@ -1263,6 +1313,8 @@ fn gate_lines(ctx: &Ctx, cells: &BTreeMap<u32, Cell>, data: &Data) -> Vec<Line> 
                 quantile(&bounce, pm),
             );
         }
+        num(&mut l, "orders_a_grid", ctx.per_grid(g.messages));
+        put(&mut l, "orders_peak_1s", g.peak_1s);
         put(&mut l, "stop_pct", c.stop_pct);
         let walked = data.walked_cells.contains(&id);
         stop_columns(&mut l, ts, c.stop_pct, walked, walked && data.deeper);

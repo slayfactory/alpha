@@ -285,6 +285,38 @@ fn tails_stops_months_and_the_pair_with_e12() {
 }
 
 #[test]
+fn the_delay_rows_stand_beside_their_main_cell() {
+    let dir = tape("delay", &FILLS, "");
+    std::fs::write(
+        dir.0.join("names"),
+        "1\tbe4-n-s1-r12\n2\tbe4-n-s1-r12-bf150\n3\tbe4-n-s1-r12-bf300\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.0.join("cells.tsv"),
+        "cell\tcanon\n1\tihs=1\n2\tihs=1\n3\tihs=1\n",
+    )
+    .unwrap();
+    run_on(&dir, Vec::new());
+    let rows = read(&dir.0, "delay.tsv");
+    let long = rows.iter().find(|r| r["side"] == "long").unwrap();
+    // one long trade in cell 1: 2 R; the rows of 150 and 300 ms are the other cells' longs, 4.14 and 1.14 %
+    assert_eq!(long["r_50"], "2.0000");
+    assert_eq!(long["delay"], "above 0 at 300 ms too");
+    let short = rows.iter().find(|r| r["side"] == "short").unwrap();
+    assert_eq!(short["delay"], "not above 0 at 50 ms");
+    // the delay rows are not of the map: no neighbours and no words
+    let cells = read(&dir.0, "cells.tsv");
+    let late = row(&cells, "model", "2", "long");
+    assert_eq!(
+        (late["label"].as_str(), late["neighbours"].as_str()),
+        ("-", "-")
+    );
+    // the most inside any 1 000 ms: 10, 999, 1000 and 1001
+    assert_eq!(peak(&[0, 10, 999, 1000, 1001], 1000), 4);
+}
+
+#[test]
 fn the_words_of_the_protocol_in_their_order() {
     assert!(step1_word(0.1, 0.05).contains("its book is walked"));
     assert_eq!(step1_word(-1.0, 0.19), "0: refuted for this cell");
