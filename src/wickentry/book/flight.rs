@@ -11,7 +11,8 @@
 //! arrival (`real`, `rule`): where the book holds it, a lot that crossed is entered there (never worse than the limit); a lot that
 //! the engine rested and the book crosses is a taker at the book's price (`bx=1`) or no trade (post-only).
 //!
-//! The walk is the capped one (`--cap-tape`): `old` = the walk before the cap, `after` = the first book stamped at or after the exit.
+//! The walk is the capped one (`--cap-tape`): `old` = the walk before the cap, `cut_own` = the cap at the last print of our own
+//! side newer than the book, `after` = the first book stamped strictly after the exit.
 //! At the arrival the tape's last print rules; the book only when its stamp is not older than that print.
 //!
 //! The runs of other delays' bases come in sets of as many directories as `--run`.
@@ -198,6 +199,7 @@ struct Beside {
     px: Option<f64>,
     tape: Option<f64>,
     old: Option<f64>,
+    own: Option<f64>,
     after: Option<f64>,
     age: Option<f64>,
 }
@@ -209,11 +211,14 @@ fn read_beside(paths: &[PathBuf]) -> Result<HashMap<WalkKey, Beside>> {
     for path in paths {
         let (head, lines) = tsv::open(path)?;
         let at = tsv::places(&head, ["cell", "phase", "job", "coin", "pos", "lot"])?;
-        let more = tsv::places(&head, ["real_px", "tape_px", "old_px", "after_px", "age"])?;
+        let more = tsv::places(
+            &head,
+            ["real_px", "tape_px", "old_px", "own_px", "after_px", "age"],
+        )?;
         for line in lines {
             let line = line?;
             let [cell, phase, job, coin, pos, lot] = tsv::fields(&line, &at)?;
-            let [px, tape, old, after, age] = tsv::fields(&line, &more)?;
+            let [px, tape, old, own, after, age] = tsv::fields(&line, &more)?;
             let of = |s: &str| s.parse::<f64>().ok();
             out.insert(
                 (
@@ -228,6 +233,7 @@ fn read_beside(paths: &[PathBuf]) -> Result<HashMap<WalkKey, Beside>> {
                     px: of(px),
                     tape: of(tape),
                     old: of(old),
+                    own: of(own),
                     after: of(after),
                     age: of(age),
                 },
@@ -584,6 +590,7 @@ enum Price {
     Rule,
     RuleStrict,
     Old,
+    Own,
     After,
 }
 
@@ -595,6 +602,7 @@ impl Price {
             Price::Rule => "rule",
             Price::RuleStrict => "rule_strict",
             Price::Old => "old_walk",
+            Price::Own => "cut_own",
             Price::After => "after_book",
         }
     }
@@ -605,7 +613,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
-            Price::Model | Price::Real | Price::Old | Price::After => true,
+            Price::Model | Price::Real | Price::Old | Price::Own | Price::After => true,
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
@@ -616,6 +624,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
                 t.net = l.real(gap)?
                     + match price {
                         Price::Old => l.shift(l.beside.old),
+                        Price::Own => l.shift(l.beside.own),
                         Price::After => l.shift(l.beside.after),
                         _ => 0.0,
                     };
@@ -934,6 +943,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
             Price::Rule,
             Price::RuleStrict,
             Price::Old,
+            Price::Own,
             Price::After,
         ]
     } else {

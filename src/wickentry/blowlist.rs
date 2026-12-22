@@ -288,7 +288,7 @@ fn onboard_days(path: &Path) -> Result<HashMap<String, i64>> {
 }
 
 /// The coin numbers of an existing context root.
-fn old_ids(root: &Path, keys: &[String]) -> Result<HashMap<String, u32>> {
+pub(crate) fn old_ids(root: &Path, keys: &[String]) -> Result<HashMap<String, u32>> {
     let mut m = HashMap::new();
     for key in keys {
         let path = root.join(key).join("windows.tsv");

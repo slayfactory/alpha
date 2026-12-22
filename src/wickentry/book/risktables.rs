@@ -784,7 +784,11 @@ fn level(ctx: &Ctx, cell: u32, ps: &[Pos], side: (&'static str, i8), view: View)
 }
 
 /// `f` over `items` on `threads` threads, results in the order of the items.
-fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub(super) fn par_map<T: Sync, R: Send>(
+    items: &[T],
+    threads: usize,
+    f: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
     let chunk = items.len().div_ceil(threads.max(1)).max(1);
     let f = &f;
     std::thread::scope(|s| {

@@ -232,3 +232,16 @@ fn the_busiest_minutes_are_those_of_the_busiest_day_by_coins() {
     ];
     assert_eq!(busy_minutes(&keys), (3, vec![(2, 2, 2), (1, 1, 2)]));
 }
+
+/// Across midnight the reference of a print is the last one at or before the widest window back, however far that is: the detector keeps it.
+#[test]
+fn the_last_print_before_the_widest_look_back_at_midnight_is_kept() {
+    let mut d = Detector::default();
+    let (mut rows, mut moved) = (Vec::new(), Vec::new());
+    let (t, p) = ([DAY - 20_000, DAY - 10_000], [100.0, 100.0]);
+    d.day(&t, &p, DAY, 0, &mut rows, &mut moved);
+    assert!(rows.is_empty());
+    d.day(&[DAY + 50], &[96.0], 2 * DAY, 0, &mut rows, &mut moved);
+    let got: Vec<(i64, i8, f64)> = rows.iter().map(|r| (r.t, r.sd, r.ref_p)).collect();
+    assert_eq!(got, vec![(DAY + 50, 1, 100.0)]);
+}

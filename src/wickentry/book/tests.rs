@@ -228,6 +228,57 @@ fn stored(rows: &[Row], queries: &[i64]) -> (Vec<Answer>, u32, bool) {
 }
 
 #[test]
+fn the_store_tells_what_rests_at_exactly_a_price() {
+    let row = |tx, u, snap, bid, price, qty| Row {
+        tx,
+        u,
+        pu: -1,
+        snap,
+        bid,
+        price,
+        qty,
+    };
+    let rows = [
+        row(1_000, 1, true, true, 1.0, 5.0),
+        row(1_000, 1, true, true, 0.9, 2.0),
+        row(1_000, 1, true, false, 1.1, 3.0),
+        row(2_000, 2, false, true, 1.0, 0.0),
+    ];
+    let bytes = store::encode(&table(&rows), 7, &store::ALL).unwrap();
+    let s = store::Stored::from_bytes(bytes).unwrap();
+    let ask = |t, price, bid| store::LevelAsk { t, price, bid };
+    let got = s
+        .level_usd(&[
+            ask(999, 1.0, true),
+            ask(1_500, 1.0, true),
+            ask(1_500, 0.9, true),
+            ask(1_500, 0.95, true),
+            ask(1_500, 1.000_01, true),
+            ask(1_500, 1.1, false),
+            ask(1_500, 1.1, true),
+            ask(2_500, 1.0, true),
+        ])
+        .unwrap();
+    let want = [
+        None,
+        Some(5.0),
+        Some(1.8),
+        Some(0.0),
+        Some(0.0),
+        Some(3.3),
+        Some(0.0),
+        Some(0.0),
+    ];
+    for (i, (g, w)) in got.iter().zip(want).enumerate() {
+        assert_eq!(g.is_some(), w.is_some(), "{i}");
+        assert!(
+            (g.unwrap_or(0.0) - w.unwrap_or(0.0)).abs() < 1e-9,
+            "{i}: {g:?}"
+        );
+    }
+}
+
+#[test]
 fn the_store_answers_as_the_replay_on_the_synthetic_hour() {
     let q = [899, 999, 1000, 1999, 2000, 2500, 3000, 4000];
     let (want, breaks) = replay(&q);
@@ -532,9 +583,8 @@ fn spans_join() {
     assert!(store::covered(&[(0, 3), (5, 11)], 11) && !store::covered(&[(0, 3), (5, 11)], 4));
 }
 
-/// Rows written as the vendor writes them: strings in dictionary pages that fall back to plain ones, a time column with a hole.
-#[test]
-fn parquet_hour_dictionary_and_plain_pages() -> anyhow::Result<()> {
+/// A vendor hour of 5 000 rows as parquet: (the file, prices, quantities).
+fn vendor_file() -> anyhow::Result<(Vec<u8>, Vec<String>, Vec<String>)> {
     use parquet::data_type::{ByteArray, ByteArrayType, Int64Type};
     use parquet::file::properties::WriterProperties;
     use parquet::file::writer::SerializedFileWriter;
@@ -595,7 +645,13 @@ fn parquet_hour_dictionary_and_plain_pages() -> anyhow::Result<()> {
     }
     rg.close()?;
     w.close()?;
+    Ok((file, price, qty))
+}
 
+/// Rows written as the vendor writes them: strings in dictionary pages that fall back to plain ones, a time column with a hole.
+#[test]
+fn parquet_hour_dictionary_and_plain_pages() -> anyhow::Result<()> {
+    let (file, price, qty) = vendor_file()?;
     let t = super::hour::rows(&file)?;
     assert_eq!(t.levels.len(), 5000);
     let first = t.messages.first().map(|m| (m.tx, m.u, m.pu, m.snap, m.end));
@@ -862,4 +918,36 @@ fn a_book_older_than_a_falling_tape_sells_at_the_tape_and_under_it_never_at_the_
     // a buy: the tape rose above the stale asks
     let px = through_tape(&book, -1, 5.0, Some(101.2), 0.0);
     assert!(px >= 101.2, "{px}");
+}
+
+/// `--discard`: a fetched hour is answered from memory as the stored one is, and nothing is written, not even the `missing` mark.
+#[test]
+fn a_discarded_hour_answers_as_the_stored_one_and_writes_nothing() -> anyhow::Result<()> {
+    let (file, ..) = vendor_file()?;
+    let jobs = pipeline::jobs(
+        [
+            ("X".to_string(), 500_000, 200),
+            ("X".to_string(), 500_000, 450),
+        ]
+        .into_iter(),
+    );
+    let job = &jobs[0];
+    let kept = tempfile::tempdir()?;
+    let opts = pipeline::Opts::new(kept.path().to_path_buf(), 1, 1, 0);
+    let path = store::path(&opts.store, "X", 500_000)?;
+    let stored = pipeline::ingest(job, &path, fetch::Fetched::File(file.clone()), &opts)?;
+    assert!(path.exists());
+    let none = tempfile::tempdir()?;
+    let opts = pipeline::Opts {
+        discard: true,
+        ..pipeline::Opts::new(none.path().to_path_buf(), 1, 1, 0)
+    };
+    let path = store::path(&opts.store, "X", 500_000)?;
+    let thrown = pipeline::ingest(job, &path, fetch::Fetched::File(file), &opts)?;
+    assert_eq!(thrown.answers, stored.answers);
+    assert!(thrown.answers.iter().any(|a| a.book.is_some()));
+    let gone = pipeline::ingest(job, &path, fetch::Fetched::Missing, &opts)?;
+    assert_eq!(gone.status, "missing");
+    assert_eq!(std::fs::read_dir(none.path())?.count(), 0);
+    Ok(())
 }
