@@ -7,7 +7,7 @@ Owner: «возможно это работает алгос и нужно чт�
 ## What ran
 
 - Reader `alpha-wickentry who-marks | who-gate | who-read` (`src/wickentry/whoblow.rs`, `whoblow_read.rs`); no engine run, no engine lock, no download.
-- Trades: filled orders of `wx=1`, cell 401, exit P, four grids, the run of PS-1495 (`/data/tk1125/next-extreme/run`). Real prices: its book walk `walk5.tsv` (md5 `358bafd5…`), read only.
+- Trades: filled orders of `wx=1`, cell 401, exit P, four grids, the run of PS-1495 (`/data/tk1125/next-extreme/run`). Real prices: a book walk of the same lots without `--cap-own`, made by this job (`/data/tk1125/who-blow/walk/walk401.tsv`, 318 s); its `own_px` equals the run's `walk5.tsv` price on all 6 034 lots.
 - $ = sum of the four grids / 4 = one 500 $ book; % = of the 500 $ deposit. R = $ / (size x stop %).
 - Speed: 3 659 blows with 1 h of tape each in 41 s on 3 threads (117 CPU s; the critic's reader: 62 s for 3 316 on 2 cores); 20 417 blows in 117 s; reading 2 s.
 
@@ -25,12 +25,13 @@ Owner: «возможно это работает алгос и нужно чт�
 
 | price of the exit | rises $ (%) | falls $ (%) | both $ |
 |---|---|---|---|
-| **own-side cap (lowest: the word is read here)** | **+528 (+106 %)** | **+548 (+110 %)** | **+1 077** |
-| first book after the exit | +532 (+106 %) | +632 (+126 %) | +1 165 |
-| last-print cap | +2 360 (+472 %) | +2 843 (+569 %) | +5 203 |
+| **own-side cap (lowest total: the word is read here)** | **+528 (+106 %)** | **+548 (+110 %)** | **+1 077** |
+| first book after the exit | +491 (+98 %) | +665 (+133 %) | +1 156 |
+| last-print cap (`tape_px` of the walk) | +719 (+144 %) | +780 (+156 %) | +1 499 |
 | engine model | +1 264 (+253 %) | +1 094 (+219 %) | +2 358 |
 
-Own-side cap by months: rises Oct +124 $, Nov - Dec +404 $; falls Oct +551 $, Nov - Dec -3 $.
+- Own-side cap by months: rises Oct +124 $, Nov - Dec +404 $; falls Oct +551 $, Nov - Dec -3 $.
+- No capped sum is above the model's: the reader stops if one is. An earlier version showed `old_px` (the stale book without a cap, +5 203 $) as the last-print cap, and an after-book sum read from a walk where that column was mostly empty.
 
 ## The four tests (own-side cap; top third less bottom third, `who-tests.tsv`)
 
@@ -43,7 +44,7 @@ Own-side cap by months: rises Oct +124 $, Nov - Dec +404 $; falls Oct +551 $, No
 
 - Beside `one`: bottom / top third median price step 0.0055 / 0.020 % (rises), 0.0083 / 0.027 % (falls); prints of the blow's side in the minute 2 516 / 367 and 2 208 / 524. A high `one` is a quieter coin with a coarser step: the mark is not clean of the coin.
 - `twins`: median step 0.009 / 0.020 % (rises), 0.016 / 0.024 % (falls); prints 725 / 1 009 and 596 / 926. On rises it changes sign between step halves and between months.
-- Other prices: after-book as own; last-print cap `one` -0.22 / -0.21; model `one` -0.29 / -0.01, `twins` falls +0.27 (Holm 0.23).
+- Other prices, none seen: `one` rises / falls: last-print cap -0.33 (Holm 0.11) / -0.18, after-book -0.30 (Holm 0.20) / -0.16, model -0.29 / -0.01; model `twins` falls +0.27 (Holm 0.23).
 
 ## Rows, no test
 
@@ -80,6 +81,6 @@ By class and `wave` (5 % blows, `who-class.tsv`):
 
 - The book marks; a read by another agent; the walk file itself (its run's own checks are not repeated here).
 - 156 of 3 659 blows reach E before the first moving print (a second leg inside a second). Kept, as the definition reads; with their `one` set unknown: rises -0.32 (Holm 0.12), falls -0.21 (Holm 0.54). In the 2.5 % list 755 of 20 417.
-- 61 trades have no walked exit and stand at the model price under every name. The last-print cap gives 4.8 times the $ of the own-side cap: not examined.
+- 61 trades have no walked exit and stand at the model price under every name.
 - The four grids are near-copies of one book; the coin-day bootstrap keeps them together. All days were seen before.
 - Size of a print = notional / price rounded to 1e-6 (the tick store's reader returns notionals).
