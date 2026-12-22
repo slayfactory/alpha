@@ -56,6 +56,7 @@ use std::hash::BuildHasherDefault;
 
 use super::engine::FxHasher;
 use super::filter::tick_round;
+use super::riskexit::{RrCfg, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
 use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
@@ -74,7 +75,7 @@ const HOW_END: u8 = 3;
 /// A strategy exit of the signal family (it re-arms the rung like a take does).
 #[must_use]
 pub fn is_signal_how(h: u8) -> bool {
-    (HOW_MACD..=HOW_TGT).contains(&h)
+    (HOW_MACD..=HOW_TGT).contains(&h) || (HOW_RR_TGT..=HOW_RR_WEAK).contains(&h)
 }
 /// Rule bits: R (the first bar of the colour in the position's favour), G (the bar of the colour against it for the second time, lower than the one before).
 pub const RULE_R: u8 = 1;
@@ -149,6 +150,8 @@ pub struct MacdCfg {
     /// `md`: the signal's order is sent this many ms after the decision, on top of `lat_ms`; the stop's order keeps `lat_ms` (H-465: «the same break, held longer»); 0 = every stored book
     pub sig_delay_ms: i64,
     pub slip: u32,
+    /// `pa`: a lot that enters when the last closed bar is already in its favourable colour is armed at once (rule P then fires on the first later bar lower than the bar before it, instead of waiting for the next cross)
+    pub armed_at_entry: bool,
     /// `mi`: evaluate the MACD rules on every print with the forming bar's provisional close instead of on the closed bars (owner «портит наверно если по закрытым свечам, верно?»)
     pub intrabar: bool,
     /// the second set of the two-setting exit (rule P only, closed bars); `None` = one set, every stored book
@@ -171,6 +174,8 @@ pub struct MacdCfg {
     pub own_state: bool,
     /// the stop with a grace window (TK-1125 combos): derived from the Extras keys `ihs` / `sr` / `sg` (never printed from here); `StopCfg::OFF` = run K's own stop or none
     pub stop: StopCfg,
+    /// the exits tied to the risk (`rt` / `rx`, `riskexit.rs`); `RrCfg::OFF` = none
+    pub rr: RrCfg,
 }
 
 impl MacdCfg {
@@ -196,12 +201,14 @@ impl MacdCfg {
         handover: false,
         count: 1,
         count2: 1,
+        armed_at_entry: false,
         flow: false,
         flow2: false,
         hold_ms: -1,
         strict: false,
         own_state: false,
         stop: StopCfg::OFF,
+        rr: RrCfg::OFF,
     };
 
     #[must_use]
@@ -596,6 +603,14 @@ impl Scanner {
         }
     }
 
+    /// `pa=1`: `h` = the histogram of the last bar closed before the fill's bar. In the position's favour, the lot is armed from that bar; no rule reads the fill's own bar (`first`).
+    fn arm_at_entry(&mut self, h: f64) {
+        if self.cfg.armed_at_entry && self.sd * h > 0.0 {
+            self.p_arm = true;
+            self.arm_gb = self.b0 - 1;
+        }
+    }
+
     /// The sign run that ends here (a flip or the exit).
     fn close_run(&mut self) {
         if self.cur_run > 0 {
@@ -625,6 +640,9 @@ impl Scanner {
             // the last bar closed before the fill's bar: the colour the lot is entered in (rule P waits for a NEW cross when it is the favourable one)
             if gb + 1 == self.b0 && self.cfg.rule & RULE_P != 0 && h.is_finite() {
                 self.entry_fav = f64::from(u8::from(self.sd * h > 0.0));
+            }
+            if gb + 1 == self.b0 {
+                self.arm_at_entry(h);
             }
             return (h, prev);
         }
@@ -823,6 +841,10 @@ pub struct Shape {
     pub p_nrun: f64,
     /// `hs`: what the state handover did; its columns `COLS_STATE` are printed only in a pass with an `hs` cell
     pub hs: HsState,
+    /// the exits tied to the risk (`riskexit`): the first touch of each level of `TOUCH_R` before the exit, ms (0 = never, and always 0 without `rx`); read by `rr-positions.tsv` only
+    pub touch: [i64; TOUCHES],
+    /// the two parts of an exit that left in two (`riskexit`), read by `fills-parts.tsv` only
+    pub halves: Option<super::riskexit::Halves>,
 }
 
 impl Shape {
@@ -854,6 +876,8 @@ impl Shape {
         p_entry_fav: f64::NAN,
         p_nrun: f64::NAN,
         hs: HsState::NONE,
+        touch: [0; TOUCHES],
+        halves: None,
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
@@ -1148,6 +1172,7 @@ fn keyed(
         if let Some((h, _, _)) = f.bar(t, x1, grid, b0 - 1, k_end) {
             sc.prev_h = h;
             sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
+            sc.arm_at_entry(h);
         }
         if let Some(s) = s.as_mut() {
             if let Some((h, _, _)) = s.bar(t, x2, grid, b0 - 1, k_end) {
@@ -1272,6 +1297,91 @@ fn keyed(
     Some((state, hand_kc, pos_first))
 }
 
+/// One closed bar as the exits of `riskexit` read it: its end (the decision's time), the print that completed it, whether the cell's rule fired on it and the weaker bars in a row against the position (counted from the fill's bar).
+#[derive(Clone, Copy)]
+pub(crate) struct BarSignal {
+    pub t: i64,
+    pub kc: usize,
+    pub broke: bool,
+    pub weak: u32,
+}
+
+/// The closed bars of one lot from its fill's bar on, one at a time, with the rule read on every one of them (a rule may fire again: `macd_exit` stops at the first).
+pub(crate) struct BarSignals {
+    f: Series,
+    sc: Scanner,
+    key: SeriesKey,
+    gb: i64,
+    k_end: usize,
+    grid: (i64, i64),
+    weak: u32,
+}
+
+impl BarSignals {
+    pub(crate) fn new(
+        t: &[i64],
+        p: &[f64],
+        ie: usize,
+        sd: f64,
+        cfg: &MacdCfg,
+        memo: &mut MacdMemo,
+    ) -> Option<BarSignals> {
+        let te = *t.get(ie)?;
+        let k_end = t.len().checked_sub(1)?;
+        let b0 = bar_of(te, cfg.off_ms, cfg.bar_ms);
+        let mut sc = Scanner::new(cfg, sd, b0);
+        let k0 = warm_start(t, b0, cfg).min(ie);
+        let key: SeriesKey = (
+            k0, cfg.fast, cfg.slow, cfg.sig, cfg.bar_ms, cfg.off_ms, false,
+        );
+        let mut f = memo.take(t, p, key, b0 - 2)?;
+        let grid = (cfg.off_ms, cfg.bar_ms);
+        if bar_of(*t.get(k0)?, cfg.off_ms, cfg.bar_ms) < b0 {
+            if let Some((h, _, _)) = f.bar(t, p, grid, b0 - 1, k_end) {
+                sc.prev_h = h;
+                if cfg.rule & RULE_P != 0 && h.is_finite() {
+                    sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
+                }
+            }
+        }
+        Some(BarSignals {
+            f,
+            sc,
+            key,
+            gb: b0,
+            k_end,
+            grid,
+            weak: 0,
+        })
+    }
+
+    pub(crate) fn next(&mut self, t: &[i64], p: &[f64]) -> Option<BarSignal> {
+        let gb = self.gb;
+        let (h, kc, silent) = self.f.bar(t, p, self.grid, gb, self.k_end)?;
+        let (h, prev) = self.sc.take(gb, h, None, silent);
+        self.sc.bar_silent = silent;
+        let close = p.get(kc.wrapping_sub(1)).copied().unwrap_or(f64::NAN);
+        let broke = self.sc.macd_rules(gb, h, prev, close).is_some();
+        self.weak = if self.sc.sd * h < self.sc.sd * prev {
+            self.weak + 1
+        } else {
+            0
+        };
+        self.gb = gb + 1;
+        Some(BarSignal {
+            t: bar_end(gb, self.grid.0, self.grid.1),
+            kc,
+            broke,
+            weak: self.weak,
+        })
+    }
+
+    /// The histogram series goes back to the memo.
+    pub(crate) fn finish(self, memo: &mut MacdMemo) {
+        memo.put(self.key, self.f);
+    }
+}
+
 /// `macd_exit_memo` with what the state exit keys read (`ExitCtx`).
 #[must_use]
 pub fn macd_exit_ctx(
@@ -1379,6 +1489,7 @@ pub fn macd_exit_ctx(
                     if cfg.rule & RULE_P != 0 && h.is_finite() {
                         sc.entry_fav = f64::from(u8::from(sd * h > 0.0));
                     }
+                    sc.arm_at_entry(h);
                 }
                 if let Some(s) = s.as_mut() {
                     if let Some((h, _, _)) = s.bar(t, p, grid, b0 - 1, k_end) {
@@ -1605,6 +1716,8 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         p_entry_fav: sc.entry_fav,
         p_nrun: f64::NAN,
         hs: HsState::NONE,
+        touch: [0; TOUCHES],
+        halves: None,
     }
 }
 

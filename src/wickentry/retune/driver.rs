@@ -17,14 +17,15 @@ use super::lotdrop::{self, LotDrop};
 use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
+use super::rr_tables;
 use super::stageclock;
-use crate::wickentry::blow::{BlowOrder, BLOW_RUNG};
+use crate::wickentry::blow::{BlowOrder, Gone};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
 use crate::wickentry::engine::{
-    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_one_position_mm, EntryMemo, Fill,
-    Ledger, Params, ScanClass, Seg, WalkMemo,
+    gen_blow, gen_counted_memo, gen_counted_traced_memo, net_sets, EntryMemo, Fill, Ledger,
+    LotPart, Params, ScanClass, Seg, WalkMemo, HOW_NET,
 };
 use crate::wickentry::fillcap::{FillTape, FillView};
 use crate::wickentry::filter::{ceil_f, centre_tau, filter_from_y_fp, floor_f, FilterParams, STEP};
@@ -856,6 +857,7 @@ pub(super) fn run_cell_with(
     led.keep = cell.ex.keep;
     if blow.on() && blow.alone {
         out.clear();
+        led.parts.clear();
     } else if ov.is_some() || plan.keeping {
         gen_counted_traced_memo(
             &sc,
@@ -909,16 +911,9 @@ pub(super) fn run_cell_with(
         );
     }
     out.sort_by_key(|f| f.ie); // stable, as the Python's `argsort(kind="stable")`
-    if blow.on() && !blow.alone {
-        // the blow's lots are positions of their own: the netting of `np=1` runs over each set alone
-        out.sort_by_key(|f| (f.rung >= BLOW_RUNG, f.ie));
-        let k = out.partition_point(|f| f.rung < BLOW_RUNG);
-        let (ladder, blows) = out.split_at_mut(k);
-        net_one_position_mm(&tw.t, &tw.p, LAT, ladder, Some(&tw.mm));
-        net_one_position_mm(&tw.t, &tw.p, LAT, blows, Some(&tw.mm));
-        out.sort_by_key(|f| f.ie);
-    } else {
-        net_one_position_mm(&tw.t, &tw.p, LAT, out, Some(&tw.mm));
+                               // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
+    if !cell.ex.macd.rr.on() {
+        net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
     }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
@@ -947,6 +942,7 @@ pub(super) struct CoinCp {
     /// `--dump-fills` only: the lots as walked (`write_dump`)
     dump: bool,
     fd: Vec<DumpLot>,
+    parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders (`blow-orders.tsv`)
     bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
@@ -968,6 +964,59 @@ pub(super) struct DumpLot {
     pub(super) pos: u32,
     pub(super) win_d: i64,
     pub(super) f: Fill,
+    /// a lot of a `bs=f` cell: `touches` of its fill
+    pub(super) touch: Option<[i64; 4]>,
+}
+
+/// How long after the fill `touches` looks (ours).
+const TOUCH_MS: i64 = 3_600_000;
+
+/// The first times of -1, +1, +2 and +3 % from the fill price, in the lot's favour = plus, at the prints after the fill and within `TOUCH_MS` of it (0 = not there). The lot's own exit does not end the look: the columns say which
+/// level came first under any target.
+pub(super) fn touches(t: &[i64], p: &[f64], f: &Fill) -> [i64; 4] {
+    const LEVELS: [f64; 4] = [-0.01, 0.01, 0.02, 0.03];
+    let mut at = [0i64; 4];
+    let end = f.t_in.saturating_add(TOUCH_MS);
+    for (&tk, &pk) in t.iter().zip(p).skip(f.ie + 1) {
+        if tk > end || at.iter().all(|&x| x != 0) {
+            break;
+        }
+        // the move from the fill in the lot's favour, with a hair of slack for the price's last bit
+        let gain = f.sd * (pk / f.p_in - 1.0);
+        for (x, &l) in at.iter_mut().zip(&LEVELS) {
+            let hit = if l < 0.0 {
+                gain <= l + 1e-9
+            } else {
+                gain >= l - 1e-9
+            };
+            if *x == 0 && hit {
+                *x = tk;
+            }
+        }
+    }
+    at
+}
+
+/// `--dump-fills`: one part of a lot that left in more than one, with the key of its window (the lot's own key inside it: `LotPart`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct DumpPart {
+    coin: u16,
+    job: usize,
+    win_d: i64,
+    p: LotPart,
+}
+
+impl DumpPart {
+    fn key(&self) -> (usize, u16, i64, usize, usize, bool) {
+        (
+            self.job,
+            self.coin,
+            self.win_d,
+            self.p.ie,
+            self.p.rung,
+            self.p.long,
+        )
+    }
 }
 
 /// `--dump-fills` of a blow cell: one order, filled or not, with its coin job and the ladder of the same base at the second of the blow.
@@ -1000,6 +1049,8 @@ fn ladder_at(
     o: &BlowOrder,
     ladder: &[Fill],
 ) -> LadAt {
+    // the side of the blow (+1 = a fall): the ladder's rungs on it are the ones against the move
+    let sd = if cell.ex.blow.follows() { -o.sd } else { o.sd };
     let none = LadAt {
         armed: false,
         centre: f64::NAN,
@@ -1030,11 +1081,11 @@ fn ladder_at(
         .unwrap_or(false);
     let d = cell.lad.iter().copied().fold(f64::INFINITY, f64::min);
     let rung = cell.lad.iter().position(|&x| x <= d).unwrap_or(0);
-    let base = if o.sd > 0.0 { &rb.low } else { &rb.high };
+    let base = if sd > 0.0 { &rb.low } else { &rb.high };
     let price = match (base.get(s), rb.v.get(s)) {
         (Some(&b), Some(&u)) => {
-            let raw = b - o.sd * d * u;
-            if o.sd > 0.0 {
+            let raw = b - sd * d * u;
+            if sd > 0.0 {
                 floor_f(raw / tick + 1e-9) * tick
             } else {
                 ceil_f(raw / tick - 1e-9) * tick
@@ -1051,7 +1102,7 @@ fn ladder_at(
     };
     let held = ladder.iter().any(|f| {
         f.rung == rung
-            && f.sd * o.sd > 0.0
+            && f.sd * sd > 0.0
             && f.t_in <= o.t_blow
             && (o.t_blow < f.t_out || !cell.reentry)
     });
@@ -1064,7 +1115,7 @@ fn ladder_at(
         "share mask"
     } else if cell.share_min > 0.0 && share < cell.share_min {
         "share gate"
-    } else if matches!(cell.floor, Floor::P15) && o.sd * (c - price) < dfl * sg {
+    } else if matches!(cell.floor, Floor::P15) && sd * (c - price) < dfl * sg {
         "floor"
     } else if held {
         "re-entry"
@@ -1363,6 +1414,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             lot_pos: Vec::new(),
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
+            parts: Vec::new(),
             bo: Vec::new(),
             ov: Vec::new(),
             fb: Vec::new(),
@@ -1598,7 +1650,24 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                                             pos,
                                             win_d: w.d,
                                             f: *f,
+                                            touch: cell
+                                                .ex
+                                                .blow
+                                                .follows()
+                                                .then(|| touches(&tw.t, &tw.p, f)),
                                         });
+                                        // a netted lot left whole at the opposite fill: its earlier parts are not its row's
+                                        if f.how != HOW_NET {
+                                            let own = led.parts.iter().filter(|p| {
+                                                (p.ie, p.rung, p.long) == (f.ie, f.rung, f.sd > 0.0)
+                                            });
+                                            cp.parts.extend(own.map(|p| DumpPart {
+                                                coin,
+                                                job: jc.bi,
+                                                win_d: w.d,
+                                                p: *p,
+                                            }));
+                                        }
                                     }
                                 }
                                 if cp.dump && jc.dump_bars {
@@ -1646,6 +1715,8 @@ pub(super) struct CpData {
     pub(super) rk: RiskOut,
     /// `--dump-fills` only
     pub(super) fd: Vec<DumpLot>,
+    /// `--dump-fills` only: the parts of the lots of `fd` that left in more than one
+    pub(super) parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders
     pub(super) bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs
@@ -1935,10 +2006,15 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
 }
 
 /// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
-/// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book.
+/// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
+/// stands, % of the extreme (behind it = minus).
+const DUMP_BLOW_FOLLOW: &str = "\tbounce_break_ms\tfill_ext_pct";
+/// The columns a plan with a `bs=f` cell adds to `fills.tsv`: `touches` (empty for a lot of another cell).
+const DUMP_FILLS_FOLLOW: &str = "\tt_m1_ms\tt_p1_ms\tt_p2_ms\tt_p3_ms";
 const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
 
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
+const DUMP_PARTS_HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tsize_usd\n";
 const DUMP_POS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tside\tt_open_ms\tt_close_ms\tlots\tlots_same_side\tmax_lots\tavg_in\tavg_out\tnet_usd\tn_end_of_tape\tlast_how\tblock_close\tlabelled\tworst_move_pct\tliq_A1\tliq_A2.5\tliq_B2\tliq_B3\tliq_B5\tliq_B10\n";
 
 /// The stored money of one lot, $ (the expression `account` books).
@@ -1977,7 +2053,23 @@ pub(super) fn write_dump(
 ) -> Result<()> {
     write_dump_with(args, plan, cps, |k, g, want_shape, want_cap| {
         dump_cell(args, plan, k, g, syms, want_shape, want_cap)
-    })
+    })?;
+    // the tables of the exits tied to the risk, only in a pass with such a cell
+    if !plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        return Ok(());
+    }
+    let nph = args.phases.len().max(1);
+    let rows = cps.iter().enumerate().filter_map(|(k, g)| {
+        let c = plan.cells.get(k / nph)?;
+        let ph = args.phases.get(k % nph).copied().unwrap_or(0);
+        Some((c.id, ph, c.ex.macd.rr, c.ex.fc, g))
+    });
+    let block = |j: usize| {
+        args.blocks
+            .get(j)
+            .map_or_else(|| "?".to_string(), |b| b.key.clone())
+    };
+    rr_tables::write(&args.out, rows, block, syms)
 }
 
 /// `write_dump` with the formatter of one (cell, phase) given (`cell(k, data, want_shape, want_cap)`; the tests give one that panics). A formatter that panics stops the run with an error naming the cell, and the cells merged into the files must be as many as
@@ -1989,6 +2081,10 @@ pub(super) fn write_dump_with(
     cell: impl Fn(usize, &mut CpData, bool, bool) -> CellDump + Sync,
 ) -> Result<()> {
     let mut ftext = String::from(DUMP_FILLS_HEAD);
+    if plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        ftext.insert_str(ftext.len() - 1, DUMP_FILLS_FOLLOW);
+    }
+    let mut qtext = String::from(DUMP_PARTS_HEAD);
     let mut ptext = String::from(DUMP_POS_HEAD);
     // TK-1125 MACD exit: the shape of every lot, a file of its own so that fills.tsv and positions-all.tsv keep their format
     let want_shape = plan.cells.iter().any(|c| c.ex.macd.on());
@@ -2016,6 +2112,9 @@ pub(super) fn write_dump_with(
     // TK-1125 blow entry: every order, filled or not, a file of its own (only in a pass with a blow cell)
     let want_blow = plan.cells.iter().any(|c| c.ex.blow.on());
     let mut atext = String::from(DUMP_BLOW_HEAD);
+    if plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        atext.insert_str(atext.len() - 1, DUMP_BLOW_FOLLOW);
+    }
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
     let cells = par_each(
@@ -2030,6 +2129,7 @@ pub(super) fn write_dump_with(
         ptext.push_str(&c.pos);
         stext.push_str(&c.shape);
         ctext.push_str(&c.cap);
+        qtext.push_str(&c.parts);
         atext.push_str(&c.blow);
         btext.push_str(&c.bars);
         otext.kalman.push_str(&c.ov.kalman);
@@ -2042,6 +2142,7 @@ pub(super) fn write_dump_with(
     }
     stageclock::lap("dump_format");
     std::fs::write(args.out.join("fills.tsv"), ftext)?;
+    std::fs::write(args.out.join("fills-parts.tsv"), qtext)?;
     std::fs::write(args.out.join("positions-all.tsv"), ptext)?;
     if want_shape {
         std::fs::write(args.out.join("macd-shape.tsv"), stext)?;
@@ -2157,9 +2258,39 @@ pub(super) struct CellDump {
     pub(super) pos: String,
     pub(super) shape: String,
     pub(super) cap: String,
+    pub(super) parts: String,
     pub(super) blow: String,
     pub(super) bars: String,
     pub(super) ov: OverlayText,
+}
+
+/// The columns of `DUMP_FILLS_FOLLOW` for one lot.
+fn touch_cols(plan: &Plan, touch: Option<[i64; 4]>) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        return String::new();
+    }
+    match touch {
+        Some([a, b, c, d]) => format!("\t{a}\t{b}\t{c}\t{d}"),
+        None => "\t\t\t\t".into(),
+    }
+}
+
+/// The two columns of `DUMP_BLOW_FOLLOW` for an order of the plan's cell `ci`: nothing in a plan without a `bs=f` cell, empty fields for another cell of such a plan.
+fn follow_cols(plan: &Plan, ci: usize, o: &BlowOrder) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        return String::new();
+    }
+    if !plan.cells.get(ci).is_some_and(|c| c.ex.blow.follows()) {
+        return "\t\t".into();
+    }
+    let wait = (o.t_break > 0).then(|| (o.t_break - o.t_bounce).to_string());
+    let beyond =
+        (o.why == Gone::Filled).then(|| format!("{:.4}", o.sd * (o.price / o.ext - 1.0) * 100.0));
+    format!(
+        "\t{}\t{}",
+        wait.unwrap_or_default(),
+        beyond.unwrap_or_default()
+    )
 }
 
 /// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `fills-cap.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
@@ -2179,6 +2310,10 @@ fn dump_cell(
         (String::new(), String::new(), String::new(), String::new());
     let mut otext = OverlayText::default();
     let mut btext = String::new();
+    let mut qtext = String::new();
+    g.parts
+        .sort_by_key(|a| (a.key(), a.p.t_out, a.p.how, a.p.p_out.to_bits()));
+    let parts = &g.parts;
     let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
     let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
     g.bo.sort_by_key(|b| (b.job, b.coin, b.o.t_blow, b.o.sd > 0.0, b.o.rung));
@@ -2187,7 +2322,7 @@ fn dump_cell(
         let (o, l) = (&b.o, &b.lad);
         let _ = writeln!(
             atext,
-            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}",
+            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}",
             args.blocks.get(b.job).map_or("?", |k| k.key.as_str()),
             name(b.coin),
             o.sd,
@@ -2200,12 +2335,13 @@ fn dump_cell(
             o.price,
             o.ref_p,
             o.ext,
-            -o.sd * (o.ext / o.ref_p - 1.0) * 100.0,
+            (o.ext / o.ref_p - 1.0).abs() * 100.0,
             o.max1s * 100.0,
             u8::from(l.armed),
             l.centre,
             l.price,
-            l.out
+            l.out,
+            follow_cols(plan, cpi / nph, o)
         );
     }
     g.fd.sort_by(|a, b| {
@@ -2355,7 +2491,7 @@ fn dump_cell(
             let f = &d.f;
             let _ = writeln!(
                 ftext,
-                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{id}\t{ph}\t{job_key}\t{ep}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{}",
                 name(d.coin),
                 d.pos,
                 li + 1,
@@ -2373,8 +2509,35 @@ fn dump_cell(
                 f.net,
                 lot_usd(f),
                 f.mfe,
-                f.mae
+                f.mae,
+                touch_cols(plan, d.touch)
             );
+            // the parts of a lot that left in more than one: its row's key, each part's own exit; sizes and $ make up the lot's
+            let key = (d.job, d.coin, d.win_d, f.ie, f.rung, f.sd > 0.0);
+            let lo = parts.partition_point(|q| q.key() < key);
+            let hi = parts.partition_point(|q| q.key() <= key);
+            let own = parts.get(lo..hi).unwrap_or_default();
+            if own.len() > 1 && f.how != HOW_NET {
+                for q in own {
+                    let size = LOT_USD * f.w * q.p.frac;
+                    let _ = writeln!(
+                        qtext,
+                        "{id}\t{ph}\t{job_key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{size}",
+                        name(d.coin),
+                        d.pos,
+                        li + 1,
+                        f.sd,
+                        f.rung,
+                        f.t_in,
+                        f.p_in,
+                        q.p.t_out,
+                        q.p.p_out,
+                        q.p.how,
+                        q.p.net,
+                        q.p.net * size * 1e-4,
+                    );
+                }
+            }
             if want_cap {
                 let _ = writeln!(
                     ctext,
@@ -2414,6 +2577,7 @@ fn dump_cell(
         pos: ptext,
         shape: stext,
         cap: ctext,
+        parts: qtext,
         blow: atext,
         bars: btext,
         ov: otext,
@@ -2515,6 +2679,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.pm.append(&mut c.pm);
         g.el.append(&mut c.el);
         g.fd.append(&mut c.fd);
+        g.parts.append(&mut c.parts);
         g.bo.append(&mut c.bo);
         g.ov.append(&mut c.ov);
         g.fb.append(&mut c.fb);
@@ -2939,6 +3104,9 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     let cells = read_cells(&args.cells)?;
     let plan = plan_cells(&cells)?;
+    if !args.dump_fills && plan.cells.iter().any(|c| c.ex.macd.rr.on()) {
+        bail!("cells with rt / rx need --marks --dump-fills: their tables (rr-*.tsv) are cut from the dumped lots");
+    }
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
         bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
     }
@@ -2973,6 +3141,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 mg: MarginOut::default(),
                 rk: RiskOut::default(),
                 fd: Vec::new(),
+                parts: Vec::new(),
                 bo: Vec::new(),
                 ov: Vec::new(),
                 fb: Vec::new(),

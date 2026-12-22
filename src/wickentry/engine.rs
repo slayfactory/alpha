@@ -17,12 +17,14 @@ use super::macd::{
     bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg,
     MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
+use super::retune::book::LOT_USD;
+use super::riskexit::{self, Carried, RrLot, BOOK_MS, HOW_RR_MOVED, HOW_RR_TGT};
 use super::scan::{sec_of, Entry, RungDelta, Scan};
 use super::walk::{
     taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx,
     StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
 };
-use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -40,6 +42,8 @@ struct Pos {
     sell: bool,
     /// the share of a lot the entry was filled with (1 = whole; `fc`)
     w: f64,
+    /// the `R` of the lot's position (`riskexit`; 0 = the exits tied to the risk are off)
+    r: f64,
 }
 
 pub struct Ledger {
@@ -54,6 +58,8 @@ pub struct Ledger {
     pub keep: Keep,
     /// the message replay of the window just run (`keep::Keep::window_messages`), drained by the driver
     pub keep_buf: KeepBuf,
+    /// the lots of the window just run that left in more than one part
+    pub parts: Vec<LotPart>,
 }
 
 /// The blow entry's state over the windows of a (cell, phase): its lots are positions of their own, apart from the ladder's.
@@ -86,6 +92,7 @@ impl Ledger {
             blow: None,
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
+            parts: Vec::new(),
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
@@ -97,6 +104,7 @@ impl Ledger {
             blow: None,
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
+            parts: Vec::new(),
         }
     }
     pub fn len(&self) -> usize {
@@ -127,7 +135,21 @@ impl Ledger {
                 t: t_out,
                 p: price,
                 sell,
+                r: 0.0,
             });
+        }
+    }
+    /// The `R` of the open position of a side (its first lot's), `None` when none is open.
+    fn risk(&self, sell: bool) -> Option<f64> {
+        self.pos
+            .iter()
+            .find(|x| x.sell == sell && x.t > self.now && x.r > 0.0)
+            .map(|x| x.r)
+    }
+    /// The `R` of the lot just pushed.
+    fn set_last_risk(&mut self, r: f64) {
+        if let Some(x) = self.pos.last_mut() {
+            x.r = r;
         }
     }
     /// The lots of one side that are in the position at the bar end `at` (filled before it, leaving after it). `skip` = the lot that asks, by its `(exit time, entry price bits)`.
@@ -300,6 +322,62 @@ pub struct Fill {
     pub m_in: f64,
     /// the maker exit's parts: 0 = none (a whole exit), n = the lot left in n + 1 pieces (`net`, `p_out`, `t_out` are the blend / the last piece)
     pub parts: u32,
+    /// the `R` of the position (a fraction of the price, `riskexit`); 0 = the exits tied to the risk are off
+    pub r: f64,
+}
+
+/// One part of a lot that left in more than one (`fills-parts.tsv`): the lot is `(ie, rung, long)` of its window, `frac` its share of the lot's size, `net` the part's bps with both fees.
+#[derive(Clone, Copy, Debug)]
+pub struct LotPart {
+    pub ie: usize,
+    pub rung: usize,
+    pub long: bool,
+    pub frac: f64,
+    pub t_out: i64,
+    pub p_out: f64,
+    pub how: u8,
+    pub net: f64,
+}
+
+/// The parts of one walked exit that carries the share `frac` of its lot: two when a share left at the take level (`Halves`), else the exit itself.
+fn push_exit(
+    parts: &mut Vec<LotPart>,
+    t: &[i64],
+    (ie, rung, long): (usize, usize, bool),
+    frac: f64,
+    x: &Exit,
+    sh: &Shape,
+) {
+    let mut part = |frac: f64, k: usize, p_out: f64, how: u8, net: f64| {
+        if let Some(&t_out) = t.get(k).filter(|_| frac > 0.0) {
+            parts.push(LotPart {
+                ie,
+                rung,
+                long,
+                frac,
+                t_out,
+                p_out,
+                how,
+                net,
+            });
+        }
+    };
+    match sh.halves {
+        Some(h) => {
+            part(frac * h.w, h.k, h.px, h.how, h.net);
+            part(frac * (1.0 - h.w), x.kx, h.rest_px, x.how, h.rest_net);
+        }
+        None => part(frac, x.kx, x.xp, x.how, x.net),
+    }
+}
+
+/// A lot walked again: the parts of its first walk give way to those of the new one.
+fn replace_parts(parts: &mut Vec<LotPart>, t: &[i64], f: &Fill, x: &Exit, sh: &Shape) {
+    let key = (f.ie, f.rung, f.sd > 0.0);
+    parts.retain(|p| (p.ie, p.rung, p.long) != key);
+    if sh.halves.is_some() {
+        push_exit(parts, t, key, 1.0, x, sh);
+    }
 }
 
 /// Refusal counters (target guard, gate, one price, cap).
@@ -360,7 +438,7 @@ struct StopLot {
 
 /// When a lot's exit order was sent: the stop's trigger, the signal's decision, else (the end of the tape) its print.
 fn order_sent(f: &Fill, t_trig: i64) -> i64 {
-    if f.how == HOW_STOP {
+    if f.how == HOW_STOP || f.how == HOW_RR_MOVED {
         t_trig
     } else if f.shape.t_sig > 0 {
         f.shape.t_sig
@@ -514,11 +592,12 @@ pub fn gen_blow(
         fills,
         log,
     } = &mut *st;
-    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is
+    // under `fc` / `fs` a resting order is filled by a matching print, as a ladder rung is; a taker order (`bs=f`) by a print of its own aggressor, as a taker exit is
+    let maker = !cfg.follows();
     let accept = |k: usize, sd: f64, price: f64| {
         sc.fill.is_none_or(|fv| {
             sc.t.get(k)
-                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, true, price))
+                .is_some_and(|&te| ms_has_match(&fv, sc.t, sc.p, te, sd > 0.0, maker, price))
         })
     };
     let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
@@ -527,11 +606,12 @@ pub fn gen_blow(
         accept: &accept,
         wave: &wave,
         bars: (prm.macd.off_ms, prm.macd.bar_ms),
+        slip: f64::from(prm.macd.slip) * sc.tick,
     };
     log.clear();
     blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
     let rej = if fills.iter().any(|f| !f.is_empty()) {
-        gen_core(
+        let rej = gen_core(
             sc,
             i0,
             i1,
@@ -548,7 +628,9 @@ pub fn gen_blow(
                 ctx,
                 log,
             }),
-        )
+        );
+        led.parts.append(&mut own.parts);
+        rej
     } else {
         Rej::default()
     };
@@ -581,7 +663,16 @@ fn walk_lot(
     arm_t: i64,
     start: Option<usize>,
     book: Option<Book<'_>>,
+    rr: Option<RrLot>,
 ) -> (Option<Exit>, Shape) {
+    // the exits tied to the risk replace the take, the signal exit and the stop walk (`riskexit`); `arm_t` = the position's last fill
+    if let Some(lot) = rr.filter(|_| prm.macd.rr.on()) {
+        let memo = memo.map(|m| &mut m.macd);
+        return match riskexit::walk(sc, prm, memo, &lot, ie, entry_p, sd, stop, arm_t, start) {
+            Some((x, sh)) => (Some(x), sh),
+            None => (None, Shape::NONE),
+        };
+    }
     // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
     let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick);
     // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
@@ -1140,7 +1231,7 @@ fn lot_return(sd: f64, pm: f64, ep: f64) -> f64 {
 /// greatest print of its prints from the table: `lot_return` is monotone in the print (every step is a rounded monotone map, the price is positive), so its extremes over the span are its values at the span's least and greatest
 /// print, the same bits as the running extremes of the plain pass; a tape the table does not serve, or an entry price that is not positive and finite, is scanned.
 #[allow(clippy::too_many_arguments)]
-fn excursion(
+pub(crate) fn excursion(
     t: &[i64],
     p: &[f64],
     lat: i64,
@@ -1199,6 +1290,43 @@ const MM_LONG: usize = 4 * MM_BLK;
 /// Windows are not joined, as in the walker.
 pub fn net_one_position(t: &[i64], p: &[f64], lat: i64, fills: &mut [Fill]) {
     net_one_position_mm(t, p, lat, fills, None);
+}
+
+/// The fee of the taker entry of `bs=f` blow lots, after the netting: every exit and netting formula charges the entry as a maker (`MK`), these lots paid `TK`. A netted lot closed by the opposite taker entry pays it twice (its own
+/// entry and the closing order); the lot the netting consumed (entry = exit print, net 0) is no trade.
+pub fn taker_entry_fee(fills: &mut [Fill]) {
+    for f in fills.iter_mut().filter(|f| f.rung >= BLOW_RUNG) {
+        if f.how != HOW_NET {
+            f.net -= TK - MK;
+        } else if f.t_out != f.t_in {
+            f.net -= 2.0 * (TK - MK);
+        }
+    }
+}
+
+/// The netting of `np=1` over a window's fills and the fee of the entry. The blow's lots are positions of their own, so beside a ladder (`be` without `ba=1`) the netting runs over each set alone and the fills come back in the order
+/// of the entry print; with `bs=f` the lots of the blow then pay the taker entry (`taker_entry_fee`).
+pub fn net_sets(
+    t: &[i64],
+    p: &[f64],
+    lat: i64,
+    out: &mut [Fill],
+    blow: &BlowCfg,
+    mm: Option<&OnceCell<RangeMm>>,
+) {
+    if blow.on() && !blow.alone {
+        out.sort_by_key(|f| (f.rung >= BLOW_RUNG, f.ie));
+        let k = out.partition_point(|f| f.rung < BLOW_RUNG);
+        let (ladder, blows) = out.split_at_mut(k);
+        net_one_position_mm(t, p, lat, ladder, mm);
+        net_one_position_mm(t, p, lat, blows, mm);
+        out.sort_by_key(|f| f.ie);
+    } else {
+        net_one_position_mm(t, p, lat, out, mm);
+    }
+    if blow.follows() {
+        taker_entry_fee(out);
+    }
 }
 
 /// `net_one_position` with the excursions of the long lots read from the window's range table (`RangeMm`, built from `p` on the first long span and kept in `mm`): every field of every fill is that of `net_one_position` bit for bit.
@@ -1464,7 +1592,10 @@ fn cap_exit(
     w_in: f64,
     x0: Exit,
     sh0: Shape,
+    rr: Option<RrLot>,
+    rung: usize,
 ) -> (Exit, Shape, u32) {
+    let key = (ie, rung, sd > 0.0);
     let (mut rem, mut net, mut xp) = (1.0f64, 0.0f64, 0.0f64);
     let (mut cur, mut sh) = (x0, sh0);
     let (mut mfe, mut mae) = (x0.mfe, x0.mae);
@@ -1477,7 +1608,7 @@ fn cap_exit(
         let tx = sc.t.get(cur.kx).copied();
         // the piece's role: a maker piece rests at its limit; a rest piece that met the centre already through left as a taker (`how` 1, only after a split: the first walk's taker exit is the stored kind, uncapped)
         let role = match cur.how {
-            0 => Some(true),
+            0 | HOW_RR_TGT => Some(true),
             1 if parts > 0 => Some(false),
             _ => None,
         };
@@ -1491,10 +1622,14 @@ fn cap_exit(
             done = if want > 0.0 { (g / want).min(1.0) } else { 1.0 };
         }
         if done >= 1.0 - 1e-12 {
+            if parts > 0 || sh.halves.is_some() {
+                push_exit(&mut led.parts, sc.t, key, rem, &cur, &sh);
+            }
             net += rem * cur.net;
             xp += rem * cur.xp;
             break;
         }
+        push_exit(&mut led.parts, sc.t, key, rem * done, &cur, &sh);
         net += rem * done * cur.net;
         xp += rem * done * cur.xp;
         rem *= 1.0 - done;
@@ -1518,6 +1653,7 @@ fn cap_exit(
                 arm_t,
                 Some(j2),
                 None,
+                rr,
             ),
             _ => (None, Shape::NONE),
         };
@@ -1538,6 +1674,7 @@ fn cap_exit(
                     mfe: 0.0,
                     mae: 0.0,
                 };
+                push_exit(&mut led.parts, sc.t, key, rem, &cur, &Shape::NONE);
                 net += rem * cur.net;
                 xp += rem * cur.xp;
                 break;
@@ -1575,6 +1712,7 @@ fn gen_core(
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
+    led.parts.clear();
     // `kl=1`: the rungs are scanned on the grid shifted by the delay (a new level stands that late); the memo holds scans of the unshifted grid, so it is not used
     let late = led.keep.late_arrays(sc);
     let late_sc = late.as_ref().map(|a| led.keep.late_scan(sc, a));
@@ -1648,7 +1786,8 @@ fn gen_core(
     let mut hs_lots: Vec<StopLot> = Vec::new();
     // the open lots of the stop from the average entry (`sr=a`): every one, whatever its exit
     let mut avg_lots: Vec<StopLot> = Vec::new();
-    let avg = prm.macd.stop.on() && prm.macd.stop.refr == StopRef::Average;
+    let rr = prm.macd.rr;
+    let avg = rr.on() || (prm.macd.stop.on() && prm.macd.stop.refr == StopRef::Average);
     // the blow's next order of a side after the one a slot holds
     let next_blow = |sdi: usize, nth: u32| {
         blow.and_then(|(_, lists)| lists.get(sdi))
@@ -1749,18 +1888,48 @@ fn gen_core(
         }
         // TK-1125 fill rules (`fillcap`), after the engine's own refusals: 5 = the touch's millisecond holds no print that could trade against the resting order (the scan goes on after it), 6 = the prints granted it nothing
         // (the other lots of its window hold them all); otherwise the entry is granted `w_in` of its lot: the $ that traded against it in its second, shared with the orders of the same side that only the same prints can fill
-        let mut w_in = 1.0f64;
+        // the lot's own `R` and, under `rq`, its $: the move that made the entry = the blow's (reference price to extreme), or the rung's (centre to rung)
+        let r_own = if rr.on() {
+            let moved = if is_blow {
+                blow_log
+                    .as_deref()
+                    .and_then(|l| {
+                        l.iter()
+                            .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+                    })
+                    .map_or(0.0, |o| ((o.ext - o.ref_p) / o.ref_p).abs())
+            } else {
+                (dist / e.centre).abs()
+            };
+            rr.risk_of(prm.macd.stop.x, moved)
+        } else {
+            0.0
+        };
+        let planned = if is_blow {
+            1.0 + f64::from(u8::from(blow.is_some_and(|(c, _)| c.second > 0.0)))
+        } else {
+            f64_from_usize(prm.lad.len())
+        };
+        let lot_usd = rr.lot_usd(r_own, planned);
+        let mut w_in = lot_usd.map_or(1.0, |u| u / LOT_USD);
         let mut m_in = f64::NAN;
         if let (0, Some(fv)) = (refuse, sc.fill) {
             let buy = sd > 0.0;
-            if !ms_has_match(&fv, sc.t, sc.p, te, buy, true, entry_p) {
+            // a `bs=f` blow lot came in by a taker order
+            let maker = !(is_blow && blow.is_some_and(|(c, _)| c.follows()));
+            if !ms_has_match(&fv, sc.t, sc.p, te, buy, maker, entry_p) {
                 refuse = 5;
             } else if fv.cap > 0.0 {
                 led.cap.prune(te);
-                m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, true, entry_p);
-                let g = led
-                    .cap
-                    .grant(te, e8(entry_p), buy, true, fv.lot_usd, fv.cap * m_in);
+                m_in = matching_usd(&fv, sc.t, sc.p, te, LIFE_MS, buy, maker, entry_p);
+                let g = led.cap.grant(
+                    te,
+                    e8(entry_p),
+                    buy,
+                    maker,
+                    lot_usd.unwrap_or(fv.lot_usd),
+                    fv.cap * m_in,
+                );
                 if g > 0.0 {
                     w_in = g / fv.lot_usd;
                 } else {
@@ -1846,7 +2015,14 @@ fn gen_core(
         };
         // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
         // the stop with a grace window (TK-1125 combos, keys `ihs` + `sr` / `sg`): another reference than the rung's extreme, or a disarmed time after the fill; run K's own (`Wick`, no window) stays here with the rung gate
-        let (stop, arm_t) = if prm.macd.stop.on() {
+        // the position's `R` is its first lot's; the stop sits `R` from the average, awake at once
+        let r_pos = led.risk(sdi == 1).unwrap_or(r_own);
+        let (stop, arm_t) = if rr.on() {
+            (
+                led.average(sdi == 1, entry_p, w_in) * (1.0 - sd * r_pos),
+                te,
+            )
+        } else if prm.macd.stop.on() {
             let deep = if avg {
                 led.average(sdi == 1, entry_p, w_in)
             } else {
@@ -1906,6 +2082,10 @@ fn gen_core(
                 join,
                 own: w_in,
             }),
+            Some(RrLot {
+                r: r_pos,
+                carried: Carried::default(),
+            }),
         );
         let Some(x) = walked else {
             cnt.noexit += 1;
@@ -1923,10 +2103,34 @@ fn gen_core(
         };
         // a maker exit under the cap: the part the prints of its second could fill leaves, the rest is walked on from the next second (`cap_exit`)
         let (x, shape, parts) = match sc.fill {
-            Some(fv) if fv.cap > 0.0 && x.how == 0 => cap_exit(
-                sc, prm, led, &fv, ie, entry_p, sd, e.price, tgt_x, stop, arm_t, w_in, x, shape,
+            Some(fv) if fv.cap > 0.0 && matches!(x.how, 0 | HOW_RR_TGT) => cap_exit(
+                sc,
+                prm,
+                led,
+                &fv,
+                ie,
+                entry_p,
+                sd,
+                e.price,
+                tgt_x,
+                stop,
+                arm_t,
+                w_in,
+                x,
+                shape,
+                Some(RrLot {
+                    r: r_pos,
+                    carried: Carried::default(),
+                }),
+                r,
             ),
-            _ => (x, shape, 0),
+            _ => {
+                if shape.halves.is_some() {
+                    let key = (ie, r, sd > 0.0);
+                    push_exit(&mut led.parts, sc.t, key, 1.0, &x, &shape);
+                }
+                (x, shape, 0)
+            }
         };
         let Some(&t_out) = sc.t.get(x.kx) else {
             cnt.noexit += 1;
@@ -1969,9 +2173,13 @@ fn gen_core(
             w: w_in,
             m_in,
             parts,
+            r: if rr.on() { r_pos } else { 0.0 },
         });
         cnt.acc += 1;
         led.push_in(te, t_out, entry_p, sdi == 1, w_in);
+        if rr.on() {
+            led.set_last_risk(r_pos);
+        }
         if prm.macd.handover {
             hs_lots.push(StopLot {
                 slot: best,
@@ -2003,6 +2211,15 @@ fn gen_core(
             // `sr=a`: this fill moves the average, so every lot of the side whose exit order is not sent yet gets the new level and is walked again; the window (`sg`, restarted with `sp=1`) runs from this fill
             avg_lots.retain(|l| out.get(l.fi).is_some_and(|f| sent_at(f) > te));
             for l in avg_lots.iter_mut().filter(|l| l.sdi == sdi) {
+                let was_stop = l.stop;
+                // a resting target that filled before the new average's order is in the book stays filled
+                if rr.on()
+                    && out.get(l.fi).is_some_and(|f| {
+                        f.how == HOW_RR_TGT && f.t_out <= te.saturating_add(BOOK_MS)
+                    })
+                {
+                    continue;
+                }
                 l.stop = stop;
                 l.arm_t = if scfg.restart && scfg.grace_ms > 0 {
                     te.saturating_add(scfg.grace_ms)
@@ -2035,6 +2252,20 @@ fn gen_core(
                         join: l.join,
                         own: l.w,
                     }),
+                    rr.on().then(|| RrLot {
+                        r: r_pos,
+                        carried: riskexit::carried(
+                            sc,
+                            &rr,
+                            l.ie,
+                            l.sd,
+                            r_pos,
+                            was_stop,
+                            te,
+                            out.get(l.fi)
+                                .map_or(Carried::default().touch, |f| f.shape.touch),
+                        ),
+                    }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
                     continue;
@@ -2048,6 +2279,7 @@ fn gen_core(
                     f.mfe = x2.mfe;
                     f.mae = x2.mae;
                     f.shape = sh;
+                    replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                 }
                 led.move_exit(old_t, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
@@ -2134,6 +2366,7 @@ fn gen_core(
                         join: l.join,
                         own: l.w,
                     }),
+                    None,
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
                     k += 1;
@@ -2148,6 +2381,7 @@ fn gen_core(
                     f.mfe = x2.mfe;
                     f.mae = x2.mae;
                     f.shape = sh;
+                    replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                 }
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
@@ -2328,6 +2562,7 @@ fn gen_core(
                             join: l.join,
                             own: l.w,
                         }),
+                        None,
                     );
                     let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2)))
                     else {
@@ -2342,6 +2577,7 @@ fn gen_core(
                         f.mfe = x2.mfe;
                         f.mae = x2.mae;
                         f.shape = sh;
+                        replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                     }
                     led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                     l.t_out = t2;

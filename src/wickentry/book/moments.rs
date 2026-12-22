@@ -1,5 +1,5 @@
 //! `book moments`: the (coin, moment) pairs a stored run needs — every taker exit (the engine's own `t_out_ms`: the print that filled the order,
-//! its 100 ms after the decision inside) and the first fill of every position (the state before it), with taker entries every fill — less those
+//! its 100 ms after the decision inside), every resting target of the exits tied to the risk (the check against the book) and the first fill of every position (the state before it), with taker entries every fill — less those
 //! already answered.
 
 use anyhow::{Context, Result};
@@ -8,7 +8,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use super::taker::{self, Entry};
-use super::walk::{read_fills, Lot};
+use super::walk::{exit_moment, read_fills, Lot};
 use super::{tsv, HOUR_MS};
 
 pub fn need(lots: &[Lot], exit_add_ms: i64, entry: Entry) -> BTreeSet<(String, i64)> {
@@ -22,8 +22,8 @@ pub fn need(lots: &[Lot], exit_add_ms: i64, entry: Entry) -> BTreeSet<(String, i
         if entry == Entry::Taker {
             out.insert((l.coin.clone(), l.t_in));
         }
-        if !l.maker_exit() {
-            out.insert((l.coin.clone(), l.t_out + exit_add_ms));
+        if let Some(t) = exit_moment(l, exit_add_ms) {
+            out.insert((l.coin.clone(), t));
         }
     }
     out.extend(first.into_iter().map(|(k, t)| (k.4.clone(), t)));

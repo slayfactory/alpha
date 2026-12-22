@@ -175,7 +175,7 @@ fn extras_grammar() {
         "r3:0.33:0:1:0;nw=9000",
         "r3:0.33:0:1:0;ln=0",
         "r3:0.33:0:1:0;lk=10;ln=3",
-        "r3:0.33:0:1:0;topn=0",
+        "r3:0.33:0:1:0;topn=-1",
         "r3:0.33:0:1:0;taux=-1",
         "r3:0.33:0:1:0;zz=1",
         "r3:0.33:0:1:0;kg",
@@ -293,6 +293,7 @@ fn net_one_position_equals_the_onepos_walker_row_by_row() {
             w: 1.0,
             m_in: f64::NAN,
             parts: 0,
+            r: 0.0,
         });
         wf.push(WFill {
             sd,
@@ -881,6 +882,7 @@ fn net_one_position_with_the_range_table_equals_the_plain_pass() {
                 w: 1.0,
                 m_in: f64::NAN,
                 parts: 0,
+                r: 0.0,
             });
             ie += 1 + usize::try_from(next(120)).unwrap_or(0);
         }
