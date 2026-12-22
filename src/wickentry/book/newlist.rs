@@ -15,7 +15,7 @@ const LAST_DAYS: i64 = 2;
 /// Whether a fill on `day` is in its contract's last 72 h: the contract's last day file is before the run's last day and under
 /// `LAST_DAYS` days ahead of the fill.
 pub(super) fn in_last_days(last_file: i64, run_end: i64, day: i64) -> bool {
-    last_file < run_end && last_file - day < LAST_DAYS
+    last_file - day < LAST_DAYS
 }
 
 /// The lists a blow is on.
@@ -105,7 +105,7 @@ pub(super) fn printed(
             break;
         }
         let past = sd * (price - pk);
-        if past > tol {
+        if past >= -tol {
             out.beyond += v;
         } else if past >= -tol {
             out.at += v;
