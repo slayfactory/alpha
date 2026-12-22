@@ -12,7 +12,7 @@
 use super::border::Read;
 use super::*;
 use crate::wickentry::blowlist::grid_step;
-use crate::wickentry::book::newlist::reinvest;
+use crate::wickentry::book::risktables::follow::rings::elsewhere::newlist::reinvest;
 
 /// the row of the word, the plain post-only order of the same source and the robot with the border at 5 %
 const MAIN: &str = "L4-4-bx3-first";
