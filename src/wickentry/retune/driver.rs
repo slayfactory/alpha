@@ -2350,9 +2350,11 @@ fn next_cols(plan: &Plan, o: &BlowOrder) -> String {
         return String::new();
     }
     let pct = |x: f64| {
-        x.is_finite()
-            .then(|| format!("{:.4}", x * 100.0))
-            .unwrap_or_default()
+        if x.is_finite() {
+            format!("{:.4}", x * 100.0)
+        } else {
+            String::new()
+        }
     };
     format!("\t{}\t{}", pct(o.blow_move), pct(o.way_move))
 }

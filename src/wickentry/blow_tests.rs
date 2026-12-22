@@ -1616,7 +1616,7 @@ fn the_key_wx_round_trips_and_refuses_what_does_not_fit() {
     let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
     for (tail, wx) in [("", 1), (";wx=1", 1), (";wx=2", 2), (";wx=12", 12)] {
         let c = go(&format!("be=4;bb=2;bx=2;ba=1{tail}")).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(c.ex.blow.wx, wx, "{tail}");
+        assert_eq!(c.extras().blow.wx, wx, "{tail}");
     }
     for bad in [
         "be=4;bb=2;bx=2;ba=1;wx=3",
