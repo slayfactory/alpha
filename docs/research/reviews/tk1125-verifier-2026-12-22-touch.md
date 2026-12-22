@@ -88,3 +88,19 @@ Scope vs owner words: «нет тут надо конкретно разобра
 Speed first: 90 s for the count and 7 s for the tables from stored files; my recount 5 min in four parallel parts; no engine run, the engine lock not touched, nothing downloaded
 
 RETURN t3/tk1125-touch 3fe30efbc70877da3bb31f65af6da77503f23a96
+
+# Re-check: `b88d16190` (22.12.2026)
+
+Head `b88d16190f184b8c31c4b0fb91b52a590c9d4360`: two merges on top of `3fe30efbc`, 468742d03 (origin/master 56a2bf9d0) and b88d16190 (map-read 30030b4c4). **Verdict: LAND. The one item is done.** No number was counted again (the brief: only the merge).
+
+- **Nothing lost, nothing added.** Each merge commit differs from the automatic merge of its two parents only by the removed conflict marks in `src/wickentry/book/mod.rs` (6 and 3 lines); both sides are kept.
+- `src/wickentry/book/touch/` and `touch-count.md` are byte-equal to `3fe30efbc`, the state §§ 1 - 6 were counted on. Against master with map-read in it the code of the head is the seven files of `touch/` and 9 lines of `mod.rs`, nothing else.
+- **CI on exactly this head:** GC success, Quality success.
+- **Merge:** without a conflict on origin/master 56a2bf9d0. map-read had not landed at the time of this check, so its landing was built locally (master + 30030b4c4): the merge is clean and its tree equals the tree of this head.
+
+Remark, no condition: the comment at the top of `mod.rs` lists the commands without `risk` and `rings`.
+
+Scope vs owner words: «нет тут надо конкретно разобраться как убрать лавины» - only the merge was asked and only the merge was made; the count and its tables are unchanged
+Speed first: n/a - nothing was run; differences of stored trees and the CI result
+
+LAND t3/tk1125-touch b88d16190f184b8c31c4b0fb91b52a590c9d4360
