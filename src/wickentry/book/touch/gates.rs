@@ -115,6 +115,24 @@ pub fn stored(set: &str, path: &Path, lots: &[Lot], walked: &[Walked]) -> Result
     ))
 }
 
+/// How a lot of set B and its twin of the stop cell join at the touch.
+fn class_of(l: &Lot, stop: &Lot, touch: Option<(i64, Option<i64>)>, clock: i64) -> String {
+    let stopped = stop.how == 4;
+    // the lot of set B an opposite fill closed: at its own fill millisecond no print is left to look at
+    let netted = match l.how {
+        21 if l.t_out <= l.t_in + clock => ", set B's lot netted at its fill",
+        21 => ", set B's lot netted",
+        _ => "",
+    };
+    match touch {
+        Some((_, next)) if stopped && next == Some(stop.t_out) => "both, the same print".into(),
+        Some(_) if stopped => format!("both, another print{netted}"),
+        Some(_) => format!("touch here, the stop cell left by how {}", stop.how),
+        None if stopped => format!("the stop cell only{netted}"),
+        None => "neither".into(),
+    }
+}
+
 /// Gate (b): B's first touches of -1 % against the stop cell, on each clock, and Y∞ against the difference of the two cells.
 pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)]) -> String {
     let by: HashMap<_, &(Lot, f64)> = stops
@@ -140,22 +158,7 @@ pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)])
                 continue;
             };
             let stop = &found.0;
-            let stopped = stop.how == 4;
-            // the lot of set B an opposite fill closed: at its own fill millisecond no print is left to look at
-            let netted = match l.how {
-                21 if l.t_out <= l.t_in + clock => ", set B's lot netted at its fill",
-                21 => ", set B's lot netted",
-                _ => "",
-            };
-            let class = match touch {
-                Some((_, next)) if stopped && next == Some(stop.t_out) => {
-                    "both, the same print".into()
-                }
-                Some(_) if stopped => format!("both, another print{netted}"),
-                Some(_) => format!("touch here, the stop cell left by how {}", stop.how),
-                None if stopped => format!("the stop cell only{netted}"),
-                None => "neither".into(),
-            };
+            let class = class_of(l, stop, touch, *clock);
             let seen = shown.entry(class.clone()).or_default();
             if class != "neither" && !class.starts_with("both, the same") && *seen < NAMED / 2 {
                 *seen += 1;
@@ -177,6 +180,8 @@ pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)])
     }
     let (mut y, mut diff, mut touched, mut joined, mut netted, mut unknown) =
         (0.0, 0.0, 0, 0, 0, 0);
+    // lots, Y∞ of the priced ones, the stored difference, lots with no sale price
+    let mut parts: BTreeMap<String, (usize, f64, f64, usize)> = BTreeMap::new();
     for (item, r) in mine() {
         let l = &item.lot;
         let Some(s) = by.get(&(l.phase.as_str(), l.coin.as_str(), l.sd, l.t_in)) else {
@@ -184,7 +189,19 @@ pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)])
         };
         joined += 1;
         netted += usize::from(l.how == 21 || s.0.how == 21);
-        diff += item.held_usd - s.1 * l.notional() / s.0.notional();
+        let stored = item.held_usd - s.1 * l.notional() / s.0.notional();
+        diff += stored;
+        let touch = r.clocks.first().copied().flatten();
+        let part = parts
+            .entry(class_of(l, &s.0, touch, CLOCKS[0]))
+            .or_default();
+        part.0 += 1;
+        part.2 += stored;
+        match (r.seen, r.y_inf(item.held_usd)) {
+            (Some(_), Some(v)) => part.1 += v,
+            (Some(_), None) => part.3 += 1,
+            _ => {}
+        }
         match (r.seen, r.y_inf(item.held_usd)) {
             (Some(_), Some(v)) => {
                 touched += 1;
@@ -198,6 +215,13 @@ pub fn against_the_stop_cell(items: &[Item], rows: &[Row], stops: &[(Lot, f64)])
         out,
         "gate (b) sums, four grids: Y∞ of the {touched} touched lots {y:.2} $ | stored {joined} joined lots, held minus the stop cell at the same size {diff:.2} $ | netted lots among them {netted} | touches with no sale price {unknown}"
     );
+    for (class, (n, y, stored, unpriced)) in parts {
+        let _ = writeln!(
+            out,
+            "gate (b) by class, clock {} ms: {class}: lots {n} | Y∞ {y:.2} $ | stored difference {stored:.2} $ | no sale price {unpriced}",
+            CLOCKS[0]
+        );
+    }
     out
 }
 
