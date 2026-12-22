@@ -97,7 +97,7 @@ def main(out):
             gate = [template(SITE % ph, c)[1] for c in (4000, 4030, 4034)]
             n = 9000
             for e, tm in (("blow", blow), ("site", site)):
-                b = plain(tm[2], ("np", "ln")) + (";ln=1" if e == "site" else "") + ";np=0;ihs=5;sr=a;sg=0;"
+                b = plain(tm[2], ("ln",)) + (";ln=1" if e == "site" else "") + ";ihs=5;sr=a;sg=0;"
                 for name, keys in (("rr", MACD1 + ";rx=t;rt=20"), ("own", MACD1 + ";mk=p;mp=100")):
                     gate.append(row_of(head, tm, n, "gate:" + e, "%s-%s" % (e, name), b + keys))
                     n += 1

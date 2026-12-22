@@ -50,10 +50,23 @@ Per cell, phase, account (planned / capped), side (all / long / short), month (a
 - `s`: stops 0.5 / 0.7 / 1 / 1.5 %, both MACDs, three `rw`, `rn3` 0 / 3, `rp` 0 / 0.5 (96 cells per entry).
 - **Estimated time** (model, from the measured 36 s + 0.75 s a cell): about 8 min a phase, about 32 min for four phases.
 
-## Gates
+## Gates (srv, phase 0, all coins but LYNUSDT, binary `alpha-wickentry` md5 bb75f899e8c50289efd54e2a5651a10f from `b5d1b036d`, gate 101 s; `/data/tk1125/risk-reward/{gate.sh,gate.log,out-gate/}`)
 
-(to fill)
+- **a. keys off = the stored two-set fills: passed.** Cells 4000 / 4030 / 4034: 3427 / 3908 / 4767 lots, 0 differing lines each (measured).
+- **b. `rx=t;rt=20` (target 100 %) against the engine's own `mk=p;mp=100` with the same `ihs=5;sr=a` stop: equal outside netting, one lot unexplained.** Every retune base needs `np=1`, so the engine's own cell nets opposite fills and `rx` does not. Blow cells: 395 lots, 110 netted in the own cell; of the other 285, 1 differs (IRYSUSDT long, t_in 1792783275129: `rx` left by its target at 0.4864, the own cell by the stop 43 s later; cause not found, the target is 2 x the average there, so the two ledgers' averages differ). Site cells (`ln=1`): 1039 lots, 176 netted, the other 863 equal (0 differing). MFE / MAE differ (the walk measures from the fill, not from the exit order's arrival).
+- Cell files: all four `cells-rr-p*.tsv` parse and plan (the run stops only at a ctx root that does not exist). Nothing started.
+- A first gate start ended rc 2 («unrecognized subcommand 'retune'»): the build lacked `BIN_NAME=alpha-wickentry`. A second ended rc 1: gate cells with `np=0` are refused; fixed in the generator.
 
-## Next
+## Next (not done: the executor's context limit)
 
-State (executor's context limit reached, work goes on from this card): code `b5d1b036d`, CI GC + Quality green; binary `/data/tk1125/risk-reward/bin/new` (md5 2a1188f4f24bbab6698bbe3064345698). Now: the gates (`/data/tk1125/risk-reward/gate.sh`, out `out-gate/`), then the parse check of `cells-rr-p*.tsv`, the numbers into «Gates», commit of the card and `tools/p42/tk1125/risk_reward_cells.py`.
+Items added by the coordinator after the code, all NOT done:
+
+10. Form `rx=b` (stop R + the MACD break leaves always, plus or minus; no target, no steps), with `rq` and `rr-*`; gate: with `rq` off equals the cell without `rx` lot for lot except netting (count it); hand tape: break in minus, break in plus, stop. In `riskexit.rs` it is a form that reads the bars and takes every `broke` bar: `RrForm`, the `how` choice in the bar branch, `take_share` 0, `check` (no `rt`), `suffix`, `set`.
+11. Cells: `b` at stops 0.3 / 0.5 / 0.7 / 1 / 1.5 / 2 / 5 %, both MACDs, both entries, `rq=1`; then at most 300: drop `rs` 0.1 and 0.35, `rq=2`, and `rp=0.5` with `rn3=3` (say whether `rq=2` is printable from `rq=1`: size = min(D, D x Q / R) is linear in Q only while D x Q / R < D, and `fc` caps by $, so check both). Name anything a cut breaks and keep it.
+12. `cells-rr.names` must carry entry, form, stop, K, MACD, steps in plain text. Today's MAIN names of the protocol: `blow-s2-s1-w0-n0-p0`, `blow-b2-s1` (needs item 10), `blow-t-s1-k2-q1`; report new names if renamed.
+13. Block «base» in the blow part: rows 117, 102, 104, 111, 112, 116, 0 of `/data/tk1125/blow-entry/cells-prereg-p{0,250,500,750}.tsv` literally, plus 117 without `fc` as a gate row; names `base-<name>`; no `rx`; not counted in the 300.
+14. First touch times of -1, -0.5, 0, +0.5, +1, +2, +3 R before the exit (empty if never), per lot, computed in the walk (`first_hit` in `riskexit.rs`; columns of `rr-lots.tsv`, so a field on `Fill` or a second pass over the dumped lots).
+15. State whether `s` and `b` lots pair (coin, side, fill time, phase, `planned` account) for every entry; count those that do not.
+16. Rebuild and rerun all gates after 10-13 (`BIN_NAME=alpha-wickentry CHECK_HOST=srv BIN_OUT=/data/tk1125/risk-reward/bin/new bash tools/vps-check.sh <tree> binrel`).
+
+Protocol and critic record: `kb/task/TK-1125/macd-exit/risk-reward-prereg.md` on `t3/tk1125-blow-amend`. The registered cells stay unstarted.
