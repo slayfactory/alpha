@@ -1,11 +1,11 @@
-# Glue: TK-1125 the MACD exit on event bars - the cell files of the protocol `kb/task/TK-1125/macd-exit/event-bars-prereg.md` (34 rows x 4 grids) and the 4-row dry file of grid 0.
+# Glue: TK-1125 the MACD exit on event bars - the cell files of the protocol `kb/task/TK-1125/macd-exit/event-bars-prereg.md` (34 rows x 4 grids) and the 5-row dry file of grid 0.
 # The base rows are copied as they stand; an event row is its base row without `mo` / `mw` and with `ck` / `cs`. Usage on srv: python3 event_bars_cells.py /data/tk1125 /data/tk1125/event-bars
 import sys
 
 root, out = sys.argv[1], sys.argv[2]
 ENTRIES = [("x3", "blow-map", "12", 100), ("lad", "ladder", "4350", 200)]
 CLOCKS = [("t", k) for k in (1, 5, 25, 125)] + [("d", k) for k in (1, 5, 25, 125)] + [("f", k) for k in (1, 5, 25, 125)] + [("p", x) for x in (0.02, 0.05, 0.1, 0.2)]
-DRY = {"x3-base", "lad-base", "x3-d25", "lad-d25"}
+DRY = {"x3-base", "lad-base", "x3-d25", "lad-d25", "x3-d125"}
 
 for phase in (0, 250, 500, 750):
     head, rows = None, []

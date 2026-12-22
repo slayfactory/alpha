@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 the MACD exit on event bars (protocol kb/task/TK-1125/macd-exit/event-bars-prereg.md), 1 - 18 December 2026. On srv from /data/tk1125/event-bars:
-#   the dry run (grid 0, the two base rows and two event rows):  systemd-run --unit=tk1125-eventbars-dry --collect -p MemoryMax=40G flock /data/p42-engine.lock bash run-events.sh dry
+#   the dry run (grid 0, the two base rows and three event rows):  systemd-run --unit=tk1125-eventbars-dry --collect -p MemoryMax=40G flock /data/p42-engine.lock bash run-events.sh dry
 #   the 34 rows on four grids (after the registration only):     systemd-run --unit=tk1125-eventbars --collect -p MemoryMax=40G flock /data/p42-engine.lock bash run-events.sh full
 set -eu
 P=/data/tk1125/event-bars; CTX=/data/tk1125/retune-v3/ctx/one; BIN=$P/bin/alpha-wickentry
