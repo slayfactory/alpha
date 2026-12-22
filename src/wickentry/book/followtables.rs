@@ -201,15 +201,26 @@ struct Trade {
     /// the filled $ are under the size of the risk
     partial: bool,
     /// result as a fraction of the size, after both fees: the engine's price, the book's, the book's with the exit 500 $ deeper
-    net: [f64; 3],
+    net: f64,
+    real: f64,
+    deep: f64,
     /// the walk has no book for this lot
     unknown: bool,
     taken: bool,
 }
 
 impl Trade {
+    /// the result at a price, a fraction of the size
+    fn net_at(&self, price: Price) -> f64 {
+        match price {
+            Price::Model => self.net,
+            Price::Real => self.real,
+            Price::Deep => self.deep,
+        }
+    }
+
     fn usd(&self, price: Price) -> f64 {
-        self.size * self.net[price as usize]
+        self.size * self.net_at(price)
     }
 
     fn r_of(&self, price: Price) -> f64 {
@@ -234,9 +245,9 @@ impl Trade {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Price {
-    Model = 0,
-    Real = 1,
-    Deep = 2,
+    Model,
+    Real,
+    Deep,
 }
 
 impl Price {
@@ -272,7 +283,9 @@ fn trade_of(l: Lot, cell: &Cell) -> Trade {
         mae: l.mae_bps * 1e-4,
         size,
         planned,
-        net: [net; 3],
+        net,
+        real: net,
+        deep: net,
         unknown: false,
         taken: false,
     }
@@ -520,9 +533,9 @@ fn load(args: &Args, cells: &BTreeMap<u32, Cell>) -> Result<Data> {
                 Some(w) => {
                     t.unknown = w.real.is_none();
                     if let Some(v) = w.real {
-                        t.net[Price::Real as usize] = v;
+                        t.real = v;
                     }
-                    t.net[Price::Deep as usize] = w.deep.unwrap_or(t.net[Price::Real as usize]);
+                    t.deep = w.deep.unwrap_or(t.real);
                 }
                 None => {
                     walk_missing += 1;
@@ -724,7 +737,7 @@ fn details(ctx: &Ctx, ts: &[Trade], sd: i8, price: Price, usd: f64) -> Line {
     num(&mut l, "open_end", ctx.per_grid(open));
     let fixed: f64 = t
         .iter()
-        .map(|t| t.filled.min(DEPOSIT) * t.net[price as usize])
+        .map(|t| t.filled.min(DEPOSIT) * t.net_at(price))
         .sum();
     num(&mut l, "usd_fixed500", fixed / ctx.grids);
     l
@@ -1292,7 +1305,7 @@ fn stop_columns(l: &mut Line, ts: &[Trade], stop_pct: f64, walked: bool, deeper:
             let net: Vec<f64> = v
                 .iter()
                 .filter(|_| on)
-                .map(|t| -t.net[p as usize] * 100.0)
+                .map(|t| -t.net_at(p) * 100.0)
                 .collect();
             num(l, format!("loss_pct_net_{}_{name}", p.name()), mean(&net));
         }
