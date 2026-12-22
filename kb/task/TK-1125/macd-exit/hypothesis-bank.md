@@ -2,7 +2,7 @@
 
 Owner words: «агрегируй банк гипотез. я пошел. не скупись на гипотезы и тесты» · «не то что бы мне это не нравится просто если это прям механика, то давай туда тоже гипотезы ебанём» · «Еще как гипотезу возьми - нахождение в конце проьойного сетапа» · «ты можешь погонять какие то микроструктурные вещи нормально подключив сторедж к серверу» · «Попробуй взять из hft какого то там подрядчика. У нас ключ есть сравни с бинансом».
 
-**State: descriptive; critic 22.12: FIX, applied here (`docs/research/reviews/tk1125-critic-2026-12-22-hypothesis-bank.md`); §2.4, §2.5, the full-book table of §5 and §6 came after the critic and have no record.** Every number is a model on 1 Oct – 18 Dec 2026 (LYN out), one market regime, the same three months for the search and for the reading. No forward run (В-358). Nothing here is a verdict.
+**State: descriptive; critic 22.12, two rounds: FIX, both lists applied here (`docs/research/reviews/tk1125-critic-2026-12-22-hypothesis-bank.md`, § 5 and § 6 PASS); § 8.1 and § 7.1 came after it and have no record.** Every number is a model on 1 Oct – 18 Dec 2026 (LYN out), one market regime, the same three months for the search and for the reading. No forward run (В-358). Nothing here is a verdict.
 
 How to read: «$ a phase» = the sum over the four start phases / 4, one limit 500 $. Three months as Oct / Nov / Dec, L / S = long / short. [a..b] = 95 % band of a bootstrap over 3-day blocks. Book 4034 = the site book (MACD 6/52/21), 4005 = the same with 12/104/42, 4350 = the ladder run's base ladder with 12/104/42 (PS-1463). Fees: maker 1.4, taker 3.5 bps + 2 ticks. Scripts and outputs: `bank/`.
 
@@ -10,7 +10,7 @@ How to read: «$ a phase» = the sum over the four start phases / 4, one limit 5
 
 | # | hypothesis | what the tape says | what decides it |
 |---|---|---|---|
-| A1 | **No ladder, no race: after a blow of 4 % within 1 s, one order at the blow's own extreme, sent 0.15–1 s later, stands 5 s, left by 12/104/42** | §2.3, the engine's coin list and armed hours: **needs a stop that sleeps for 10 s (ours): awake at once −404 $ [−747..−91], a 3 % stop awake at once +948 [281..1 774]; with exit 6/52/21 +636 [−185..1 487]; the slow exit adds +806 $ on trades in minus and −70 $ on trades in plus.** With the sleeping stop 624 trades +2.20 $ each, **+1 372 [711..2 146], +728 / +402 / +242, L +864 S +509** at 300 ms; the same at 150 ms (+1 405), 500 ms (+1 336), 1 s (+1 059) | widened band [113..2 631] over 292 cells, +998 $ when the cell is picked on two months and read on the third. **Honest form: stop 5 % awake at once +1 012 [319..1 866]; the clock-free forms do not hold (§2.5).** Then Rust |
+| A1 | **No ladder, no race: after a blow of 4 % within 1 s, one order at the blow's own extreme, sent 0.15–1 s later, stands 5 s, left by 12/104/42** | §2.3, the engine's coin list and armed hours: **needs a stop that sleeps for 10 s (ours): awake at once −404 $ [−747..−91], a 3 % stop awake at once +948 [281..1 774]; with exit 6/52/21 +636 [−185..1 487]; the slow exit adds +806 $ on trades in minus and −70 $ on trades in plus.** With the sleeping stop 624 trades +2.20 $ each, **+1 372 [711..2 146], +728 / +402 / +242, L +864 S +509** at 300 ms; the same at 150 ms (+1 405), 500 ms (+1 336), 1 s (+1 059) | widened band [113..2 631] over 292 cells, +998 $ when the cell is picked on two months and read on the third. **Honest form: stop 5 % awake at once +1 012 [319..1 866], through the real book +827 [188..1 547]; the 300 ms can be replaced by a bounce of 1–3 % (+925 … +1 173, §2.5), the 5 s not yet.** Then Rust |
 | A2 | The fast version: one order 0.5 % below the bid 50–250 ms after the blow | §2.1–2.2, inside the gate: +1 519 [933..2 217] at 50 ms, +1 173 at 100 ms, +1 293 at 250 ms; the fast fills are the bad ones | real delay; A1 looks sturdier for the same money |
 | B | **Slower exit 12/104/42 instead of 6/52/21** | 4034 +2 278 → 4005 +4 088; ladder run 4301 +2 245 → 4350 +5 110 (+2 260 / +1 225 / +1 625; L +2 727 S +2 382), difference +2 865 [1 507..4 314] | already registered (PS-1463), the critic's reading |
 | C | **An exit order triggered by the fill itself, resting half way back** | 4034: +10 252 / +7 062 / +5 383 / +4 362 / +3 735 $ at a delay of 1 / 3 / 5 / 8 / 12 ms, +2 478 at 100 ms (book +2 278); 4005: +4 230 / +3 902 at 8 / 12 ms (book +4 088), so with the slow exit the gain ends at about 10 ms | the real delay of a triggered order on Binance; the hole closes in 2–5 ms (§4) |
@@ -94,7 +94,7 @@ The second prick (300 ms) as the first order; when it fills, one more order D lo
 | 4 %, 4 %, 100 ms | 102 | +1 698 [1 071..2 353] | +682 +499 +518 | 3.28 | −191 $ |
 | 5 %, 0.5 %, 100 ms | 215 | +1 644 [722..2 638] | +1 037 +262 +345 | 3.04 | −154 $ |
 
-The second lot is positive in all 24 cells, in all of them long and short are positive, and 100 ms cost little. The first lot of these positions loses (−1 073 … −1 830 at 1–3 %): the money of a deep blow is made by the lots placed below, not by the first. Capital 1 000 $ a position.
+The second lot is positive in all 24 cells and on both sides **with the sleeping stop**, and 100 ms cost little. The first lot of these positions loses (−1 073 … −1 830 at 1–3 %) by construction: a second fill means the price went on falling; it is not a finding. Capital 1 000 $ a position.
 
 With a stop from the average price, awake at once (`react7b.out`, the first order lives 5 s, 12/104/42):
 
@@ -104,17 +104,27 @@ With a stop from the average price, awake at once (`react7b.out`, the first orde
 | stop 5 % | +1 012 [319..1 866], +628 +304 +80 | +1 679 [390..3 190], +1 209 +458 +13 | +1 442 [539..2 449], +815 +489 +138 |
 | stop 5 %, flow MACD 16/64/21 | +1 038 [198..2 019], +566 +230 +242 | +1 718 [148..3 801], +1 113 +262 +342 | +1 355 [283..2 652], +769 +260 +326 |
 
-The second order adds 40–70 % for twice the capital; December of 12/104/42 is about zero, the flow MACD spreads the money more evenly.
+The second order adds +7 … +66 % for twice the capital; one of four bands of the addition is above 0 (0.5 % lower, 5 % stop: +668 [45..1 491]). A lot earns the same (1.54–1.74 $ against 1.52–1.62): more money put in, not a better trade; the same 500 $ cut into two halves make 172–441 $ less than one order. December of 12/104/42 is about zero, the flow MACD spreads the money more evenly.
 
-### 2.5 Without clocks: does not hold
+### 2.5 Without clocks: the 300 ms can go, the 5 s cannot yet (the critic's count, `/data/tk1125/critic-bank/q6`)
 
-- **The order sent on a bounce** (0.25–2 % from the extreme) instead of 300 ms after the blow, alive until half or the whole way back (`react6_tab.out`, 20 forms): 4 % with a 5 % stop −323 … +70 $; larger bounces are worse. So the name «second prick» is wrong: the money is not in a return after a bounce.
-- **The order of 300 ms, taken away by an event** instead of after 5 s (`react7.out`, stop 5 %): until a bounce of 1 / 2 / 3 / 4 % +155 / +352 / +496 / +592 $, all bands include 0; until 25–100 % of the way back about the same.
-- What decides is the time since the blow: fills after 0.1–3 s make 2.2–2.5 $ each (423 trades), within 0.1 s −0.52 $, after 3–5 s 1.18 $, after 5–20 s −0.41 $, later −1.38 $. The blow is fresh for about 3 s; the 5 s are a measured freshness of the signal, still a clock and still ours.
+**The order sent on a bounce instead of 300 ms after the blow**, following each new extreme (a deeper print needs a new bounce; 50 ms of flight; 12/104/42, 5 % stop awake at once; fills up to 5.3 s after the blow). My first count (`react6`) made one attempt a blow, lost 557 of 938 fills and wrongly closed the form.
+
+| bounce before the order | fills | $ | $ each | Oct / Nov / Dec | minus the clock | fills later than 5.3 s |
+|---|---|---|---|---|---|---|
+| the clock: 300 ms, life 5 s | 624 | +1 012 [327..1 850] | 1.62 | +628 +304 +80 | | |
+| 0.5 % | 682 | +1 039 [363..1 837] | 1.52 | +734 +233 +72 | +27 [−222..301] | −370 [−755..−21] |
+| 1 % | 597 | **+1 173 [378..2 173]** | 1.96 | +829 +219 +125 | +161 [−128..448] | −447 [−879..−53] |
+| 2 % | 373 | +1 064 [477..1 755] | 2.85 | +595 +238 +230 | +52 [−326..434] | −565 [−1 082..−96] |
+| 3 % | 214 | +925 [451..1 498] | **4.32** | +538 +78 +309 | −86 [−629..428] | −496 [−925..−106] |
+
+- The larger the bounce, the more a trade earns. In the clock's own trades 382 fills after a bounce of more than 1 % hold +847 of the +1 012 $, 124 fills after less than 0.5 % −3 $. The name «second prick» fits. Counted after the look on the same three months: a candidate. The 1 % form has 31 % of its money in one 3-day block, 71 % in October.
+- **The order of 300 ms, taken away by a bounce** instead of after 5 s (`react7.out`): worse than the clock by −857 / −660 / −515 / −420 $ at 1 / 2 / 3 / 4 %, bands below 0: it removes the order just before the good fills.
+- **The 5 s:** nothing more is earned later than about 5 s after the blow; by the life of the order the money is flat from 3 to 20 s (+923 … +940), 3 s against 5 s is not resolved. An event in place of it is open (§ 7.1).
 
 ### 2.6 The sleeping stop in the ladder books
 
-The stored positions with their own exit, plus a stop awake from the first fill (`lstop.out`; lots after the stop are not taken; the stop leaves at the last print − 2 ticks 100 ms later):
+The stored positions with their own exit, plus a stop awake from the first fill (`lstop.out`; lots after the stop are not taken; the stop leaves at the last print − 2 ticks 100 ms later). The rows «awake 1 / 3 / 5 s» of `lstop.out` are not the engine's rule (its extreme includes the sleep) and are not quoted. «The same stop awake at once» switches the ladder off rather than makes the stop honest: it stands above the next rung, 1 070 of 4 911 lots (4034) and 905 of 3 953 (4350) are never bought:
 
 | book | stored (0.1 % beyond the extreme, sleeps 10 s) | the same stop awake at once | 3 % from the average, at once | 5 % at once | 8 % at once |
 |---|---|---|---|---|---|
@@ -123,7 +133,17 @@ The stored positions with their own exit, plus a stop awake from the first fill 
 | 4350 | +5 110 | −379 | +3 118 | +3 999 [2 172..5 883], +1 656 +1 061 +1 283 | +4 609 |
 | 4351 | +4 682 | +281 | +3 001 | +3 819 | +4 054 |
 
-The whole strategy, not only A1, needs room of 3–5 % against it: a stop at the edge of the wick is inside its noise. None of these stops removes avalanches (6+ lots in 4350: −1 648 stored, −1 972 with 5 %).
+With the vendor's real book on top (the critic's walk by the engine's rule; where a stop acts, the last own-side print minus the mean walk of that many lots, still kind to the stop):
+
+| stop | 4034 | 4350 |
+|---|---|---|
+| stored rule (sleeps 10 s) | +718 | +3 940 [1 571..6 144] |
+| 0.1 % beyond, awake at once | −2 782 | −1 883 [−2 751..−1 133] |
+| 3 % from the average, at once | −51 | +1 886 [116..3 667] |
+| **5 % from the average, at once** | **+259 [−2 003..2 406]** | **+2 898 [1 124..4 676]** |
+| 8 % from the average, at once | +281 | +3 572 [1 289..5 645] |
+
+The stored stop hardly exists: it acts on 2 of 2 076 positions a phase in 4034 and on 64 of 1 681 in 4350. About 1 100 $ a phase of 4350 come from positions that stood more than 5 % against us (В-363). The whole strategy, not only A1, needs room of 3–5 % against it: a stop at the edge of the wick is inside its noise. None of these stops removes avalanches (6+ lots in 4350: −1 648 stored, −1 972 with 5 %).
 
 ## 3. Where the blow stands inside a breakout (D, the owner's idea)
 
@@ -158,7 +178,7 @@ Every stored exit walked through the vendor's full book at its own millisecond (
 
 | book | model $ a phase | through the real book | months | L / S | by lots at the exit |
 |---|---|---|---|---|---|
-| 4034 (site, 6/52/21) | +2 278 | **+732 [−1 651..2 986]** | −384 +147 +969 | +1 253 −521 | one −0.02 %, two −0.04 %, 3–5 −0.08 %, 6–10 −0.14 % |
+| 4034 (site, 6/52/21; not distinguishable from 0) | +2 278 | **+732 [−1 651..2 986]** | −384 +147 +969 | +1 253 −521 | one −0.02 %, two −0.04 %, 3–5 −0.08 %, 6–10 −0.14 % |
 | 4005 (12/104/42) | +4 088 | +3 171 [1 045..5 275] | +1 239 +700 +1 233 | +1 730 +1 441 | −0.01 / −0.03 / −0.06 / −0.15 % |
 | 4350 (ladder run, 12/104/42) | +5 110 | +4 034 [1 654..6 320] | +1 707 +899 +1 427 | +2 163 +1 870 | −0.01 / −0.03 / −0.06 / −0.15 % |
 | 4351 (first rung 3.5 %) | +4 682 | +3 970 [1 701..6 303] | +1 823 +984 +1 163 | +1 951 +2 019 | −0.01 / −0.04 / −0.07 / −0.16 % |
@@ -167,15 +187,15 @@ Every stored exit walked through the vendor's full book at its own millisecond (
 | A1, 5 %, 300 ms | +1 025 | +855 [335..1 394] | +470 +182 +203 | +618 +237 | one lot |
 | A2, 4 %, 50 ms (first scan's sample) | +2 119 | +1 651 | +885 +656 +110 | +962 +688 | one lot |
 
-The site book with the fast exit keeps a third of its model money, the slow exit 78 %; the dense ladder loses 3 thousand to its own size; 4350 and 4351 become equal. The cruder count from Binance's 30-s bookDepth gave the same order (−1 241 / −880 / −1 008 / −665 / −2 477). 98–100 % of A1's orders would have rested by the real quotes (post-only legal).
+All rows carry the sleeping stop; with a stop 5 % from the average awake at once: 4034 +259, 4350 +2 898 (§ 2.6), A1 4 % +827 [188..1 547] (its 123 stopped exits still at the model's price). The change is even by side; the best quote is better than the model's price (+443 / +482 $), walking the size costs −1 989 / −1 558 $. As a point the site book keeps a third of its model money, the slow exit 78 %; the dense ladder loses 3 thousand to its own size; 4350 and 4351 become equal. The cruder count from Binance's 30-s bookDepth gave the same order (−1 241 / −880 / −1 008 / −665 / −2 477). 98–100 % of A1's orders would have rested by the real quotes (post-only legal).
 
 ## 6. The vendor's book against the others
 
 CryptoHFTData, Binance futures `orderbook`, AKE 1 Nov, 657 moments: the $ within 0.1 % of the bid equal Tardis exactly (ratio 1.00 at the 10th, 50th and 90th percentile), the best bid equal in 56 % of the moments and within 0.05 % in 87 % (the vendor writes a message every 25 ms, Tardis every quote); no crossed book, no broken chain. Binance's own public bookDepth (30 s) agrees in the median (0.97–1.04) and is too coarse for a blow. So: the vendor is good for depth and shape at 25 ms, Tardis or our own recording is needed for the first milliseconds.
 
 Marks of the full book around all blows (365 948 moments, 2 347 coin-hours, no broken chain, no crossed book; `ob_read.out`), thresholds from the other two months:
-- **Before the blow nothing helps.** Depth within 0.2–10 %, the balance of the sides, the pull of orders in the last 50 ms – 60 s, the spread, the steepness: gains between −950 and +458 $ on 4034, none with a band above 0; cutting by the pull of orders costs money (−384 … −950).
-- **After the fill one mark separates: where the middle of the book stands 1 s later** (fifths −2 818 … +2 467 on 4034; its lowest fifth holds −2 583 of the −2 737 $ of avalanches). But it is the loss itself: made into a real exit (`early.out`: look at 50 ms – 2 s, leave 50–1 000 ms later through the real depth, 1–10 % beyond) it costs money at nearly every threshold (4034 at 2 %: −1 806 [−3 029..−460]; 4350: −2 853). Only 6–8 % beyond gives +309 … +518 on 4034 and +54 … +233 on 4350, 15–29 positions a phase, bands include 0. A stop on the way down does not remove avalanches: most positions that deep come back.
+- **Before the blow no gain of about 1 000 $ or more is visible in single marks** (the error is about 400 $; the marks together were not tried). Depth within 0.2–10 %, the balance of the sides, the pull of orders in the last 50 ms – 60 s, the spread, the steepness: gains between −950 and +458 $ on 4034, none with a band above 0; cutting by the pull of orders costs money (−384 … −950).
+- **After the fill one mark separates: where the middle of the book stands 1 s later** (fifths −2 818 … +2 467 on 4034; its lowest fifth holds −2 583 of the −2 737 $ of avalanches). But it is the loss itself: made into a real exit (`early.out`: look at 50 ms – 2 s, leave 50–1 000 ms later through the real depth, 1–10 % beyond) it costs money at nearly every threshold (4034 at 2 %: −1 806 [−3 029..−460]; 4350: −2 853). Only 6–8 % beyond gives +309 … +518 on 4034 and +54 … +233 on 4350, 15–29 positions a phase, bands include 0. A stop on the way down does not remove avalanches: at 1–6 % beyond staying is better in 59–80 % of the positions; at 8 % and more, and for 6+ lots of 4034, it is a coin toss.
 
 ## 7. Avalanches (6+ limits within 1 s: 60 a phase, −2 737 $ in 4034; 41, −980 $ in 4005)
 
@@ -211,7 +231,7 @@ Marks of the full book around all blows (365 948 moments, 2 347 coin-hours, no b
 | state: plus → 12/104/42 | +586 [−89..1 322] (+251 +305 +30) | | +1 178 [41..2 510] |
 | hold 10 s / 20 s (control) | +817 / +797 | | +1 330 / +1 284 |
 
-The ladder's gain from the state exit (`state-exit-reading.md`) does **not** carry over: here it gives less than the same second signal used for every trade, at every stop (3 %, 5 %, none) and in both sizes. The flow MACD for all adds +461 $ [−2..978] to 6/52/21 with the same worst move against the position (−1.75 %, worst 5 % −4.88 against −4.85 %), so it is not bought by sitting through a loss. 80 cells were printed (10 exits × 4 forms × 2 more stops), all on seen days.
+The ladder's gain from the state exit (`state-exit-reading.md`) does **not** carry over: here it gives less than the same second signal used for every trade, at every stop (3 %, 5 %, none) and in both sizes. The flow MACD for all adds +461 $ [−2..978] to 6/52/21 with the same worst move against the position (−1.75 %, worst 5 % −4.88 against −4.85 %), so it is not bought by sitting through a loss. 60 cells were printed (10 exits × 2 sizes × 3 stops), all on seen days.
 
 ## 9. Marks known one second before (thresholds from the other two months)
 
