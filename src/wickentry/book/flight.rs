@@ -43,6 +43,10 @@ pub struct FlightArgs {
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
+    /// write the tables by the size of the blow (`border.rs`) in place of the others
+    pub border: bool,
+    /// write the joint row (`joint.rs`) in place of the others
+    pub joint: bool,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -924,6 +928,23 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         seed: args.seed,
     };
 
+    if args.border || args.joint {
+        let read = border::Read {
+            ctx: &ctx,
+            cells: &cells,
+            lots: &lots,
+            orders: &orders,
+            gaps: &gaps,
+            any,
+            booked,
+        };
+        let steps = joint::Steps::read(&args.tape, &lots, args.threads);
+        if args.joint {
+            return joint::write(&read, &steps, &args.out);
+        }
+        return border::write(&read, &steps, &args.out);
+    }
+
     // an `L` cell is read at `five_pct` % and more
     let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
     let lots_at = |id: u32| -> Vec<&Lot> {
@@ -996,3 +1017,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "border.rs"]
+pub mod border;
+
+#[path = "joint.rs"]
+pub mod joint;
