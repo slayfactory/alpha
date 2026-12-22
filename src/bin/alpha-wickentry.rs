@@ -6,6 +6,8 @@
 //! `alpha-wickentry retune gen|run` — the joint re-tune (SPEC `kb/task/TK-1125/retune/SPEC.md`): `gen` writes a cell file, `run` runs the cells over the calendar blocks and writes the account book (`book-schema.md`).
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
+use alpha::wickentry::blowgate;
+use alpha::wickentry::blowlist;
 use alpha::wickentry::coinban;
 use alpha::wickentry::coinban_tables;
 use alpha::wickentry::fillcap_tables;
@@ -583,6 +585,12 @@ enum Cmd {
         #[command(subcommand)]
         cmd: alpha::wickentry::book::BookCmd,
     },
+    /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
+    BlowList(blowlist::ListArgs),
+    /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
+    BlowGate(blowgate::GateArgs),
+    /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
+    BlowDiff(blowgate::DiffArgs),
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -663,6 +671,9 @@ enum Cmd {
 fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
+        Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

@@ -33,7 +33,7 @@ use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
-use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::io::{read_ctx, tick_on, CoinCtx, Win};
 use crate::wickentry::keep::{self, KeepCoin, KeepTotal};
 use crate::wickentry::macd::Shape;
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
@@ -607,6 +607,14 @@ fn arm_build(
         share: None,
     };
     if n_act == 0 {
+        // no second for the rungs: the blow entry still runs over it (a cell without one returned before this is read)
+        d.share = Some(ShareArm {
+            n_arm: 0,
+            n_arm_pr: 0,
+            first_arm: -1,
+            nact: next_armed(&act),
+            act_c: act,
+        });
         return d;
     }
     let feat = |k: usize| -> Option<&Burst> {
@@ -1477,7 +1485,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
+        let tick = tick_on(ctx.ticks.as_ref(), w.d)
+            .unwrap_or_else(|| tick_of(sl.pe8.get(i0..).unwrap_or(&[])));
         let tw = TapeWin {
             t: sl.t,
             p,
