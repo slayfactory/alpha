@@ -28,3 +28,7 @@ Definition and code: `src/wickentry/blow.rs`. Read by `retune run` only (`wicken
 ## Gates
 
 (filled below)
+
+## State / Next (context handoff)
+
+Code `97ba1bde5` pushed. Next: CI green on the head; binary `CHECK_HOST=srv BIN_OUT=/data/tk1125/blow-entry/bin/new tools/vps-check.sh <tree> binrel`; gate cells and script in `/data/tk1125/blow-entry/` (`mk.py`, `run.sh`: a = Equiv against `state-exit/bin/new`, b/c = 12 blow cells, phase 0, all coins); then pair `out-gate/fills.tsv` (rung 100 / 101) with `top-loss/a1-ref-sleep-stop.tsv`, `a1-ref-avg-stop.tsv`, `critic-bank/q6.pkl`; mutation checks of the tapes; numbers into this card.
