@@ -2311,3 +2311,123 @@ fn the_first_touches_are_counted_from_the_fill_on_both_sides() {
         assert_eq!(super::driver::touches(&t, &p, &f), [30, 20, 40, 0], "{sd}");
     }
 }
+
+// ---------------------------------------------------------------- the job over a tape on disk: the print floor and the price steps
+
+/// One day `.tk` of `secs.len()` prints (price x 1e8 `px[i]` at second `secs[i]` of epoch day `d`) under `root`.
+fn store_day(root: &std::path::Path, sym: &str, d: i64, secs: &[u32], px: &[i64]) {
+    let ticks: Vec<crate::breakout::tick::Tick> = secs
+        .iter()
+        .zip(px)
+        .map(|(&s, &x)| crate::breakout::tick::Tick::new(x, s * 1_000, false))
+        .collect();
+    let raw = crate::breakout::store::encode(&ticks).unwrap();
+    let qraw = vec![1_u8; secs.len()];
+    let a = zstd::bulk::compress(&raw, 3).unwrap();
+    let q = zstd::bulk::compress(&qraw, 3).unwrap();
+    let mut file = vec![0_u8; 96];
+    let size = |v: &[u8]| u32::try_from(v.len()).unwrap().to_le_bytes();
+    let n = u32::try_from(secs.len()).unwrap().to_le_bytes();
+    for (at, x) in [
+        (0, b"TK42".to_vec()),
+        (
+            4,
+            crate::breakout::store::STORE_VERSION.to_le_bytes().to_vec(),
+        ),
+        (28, n.to_vec()),
+        (64, size(&raw).to_vec()),
+        (68, size(&a).to_vec()),
+        (76, 3_u32.to_le_bytes().to_vec()),
+        (80, 10_u64.to_le_bytes().to_vec()),
+        (88, size(&qraw).to_vec()),
+        (92, size(&q).to_vec()),
+    ] {
+        for (slot, byte) in file.iter_mut().skip(at).zip(x) {
+            *slot = byte;
+        }
+    }
+    file.extend(a);
+    file.extend(q);
+    let coin = root.join(sym);
+    std::fs::create_dir_all(&coin).unwrap();
+    let date = crate::breakout::xgrid::xcols::date_of_day(d);
+    std::fs::write(coin.join(format!("{sym}-{date}.tk")), file).unwrap();
+}
+
+/// One blow cell through `run_coin_job` over `n` prints a second apart from the window's start (100 with a fall of 10 % for 20 prints
+/// in the middle), the price steps `ticks` given: the job's (windows run, windows short of prints) and the blow orders' prices.
+fn tape_job(
+    name: &str,
+    n: usize,
+    ticks: Option<crate::wickentry::io::DaySteps>,
+) -> ((u64, u64), Vec<f64>) {
+    let root = tmp(name);
+    let day = WIN1.0.div_euclid(86_400_000);
+    let from = u32::try_from((WIN1.0 - day * 86_400_000) / 1_000).unwrap();
+    let secs: Vec<u32> = (0..u32::try_from(n).unwrap()).map(|k| from + k).collect();
+    let px: Vec<i64> = (0..n)
+        .map(|k| {
+            if (n / 2..n / 2 + 20).contains(&k) {
+                9_000_000_000
+            } else {
+                10_000_000_000 + i64::try_from(k % 2).unwrap() * 1_000_000
+            }
+        })
+        .collect();
+    store_day(&root, "TESTUSDT", day, &secs, &px);
+    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;ba=1";
+    let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
+    let plan = plan_cells(&cells).unwrap();
+    let blocks = parse_blocks("2026-09:2026-09-20:2026-09-30").unwrap();
+    let phases = [0i64];
+    let jc = JobCtx {
+        plan: &plan,
+        root: &root,
+        phases: &phases,
+        blocks: &blocks,
+        ms1: blocks.last().map_or(0, |b| b.t_hi()),
+        bi: 0,
+        dump_pos: false,
+        marks_ms0: Some(blocks.first().map_or(0, |b| b.t_lo())),
+        dump: true,
+        overlays: false,
+        dump_bars: false,
+        last_day: Some(day),
+        lot_drop: None,
+    };
+    let win = Win {
+        coin: 1,
+        d: WIN1.0,
+        wend: WIN1.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let mut ctx = ctx_of(Vec::new(), Vec::new(), vec![win]);
+    ctx.ticks = ticks;
+    let (cps, st) = run_coin_job(&jc, &ctx, 1);
+    let prices = cps.iter().flat_map(|c| c.bo.iter().map(|b| b.o.price));
+    let out = ((st.wins[0], st.wins[2]), prices.collect());
+    std::fs::remove_dir_all(&root).unwrap();
+    out
+}
+
+#[test]
+fn a_window_of_fewer_than_1000_prints_is_skipped_and_counted() {
+    assert_eq!(tape_job("floor-999", 999, None).0, (0, 1));
+    assert_eq!(tape_job("floor-1000", 1_000, None).0, (1, 0));
+}
+
+#[test]
+fn the_job_rounds_to_the_step_of_the_step_file() {
+    let day = WIN1.0.div_euclid(86_400_000);
+    let steps = crate::wickentry::io::DaySteps::from([(day, 7.0)]);
+    let (_, from_prints) = tape_job("step-prints", 2_000, None);
+    let (_, from_file) = tape_job("step-file", 2_000, Some(steps));
+    let in_sevens = |p: f64| (p / 7.0 - (p / 7.0).round()).abs() < 1e-9;
+    assert!(!from_prints.is_empty() && !from_file.is_empty());
+    assert!(from_file.iter().all(|&p| in_sevens(p)), "{from_file:?}");
+    assert!(
+        !from_prints.iter().all(|&p| in_sevens(p)),
+        "{from_prints:?}"
+    );
+}
