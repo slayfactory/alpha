@@ -19,7 +19,7 @@ use super::walk::{
     taker_fill_at_bm, walk_centre_stop_fill_bm, walk_centre_stop_secs_fill_bm, Exit, SecIdx,
     StopCfg, StopRef, TakerFill, HOW_STOP, MK, TK,
 };
-use crate::wickwalk::num::f64_from_i64;
+use crate::wickwalk::num::{f64_from_i64, i64_from_f64};
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -354,7 +354,7 @@ fn order_sent(f: &Fill, t_trig: i64) -> i64 {
 fn sent_at(f: &Fill) -> i64 {
     let gap = f.shape.stop_gap_ms;
     let trig = if gap.is_finite() {
-        f.t_out - gap as i64
+        f.t_out - i64_from_f64(gap)
     } else {
         f.t_out
     };
