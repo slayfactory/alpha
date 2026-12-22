@@ -9,7 +9,7 @@ Card `kb/task/TK-1125.md`. Written 22.12.2026 before the count. Critic: `docs/re
 - **B**: the blow entry, cell 299 of PS-1470, `/data/tk1125/risk-reward/run/p*/`; about 259 touches a grid.
 - **A**: the first limit of the site ladder on one 500 $ deposit (set `one500` of `book read`), cell 1 of PS-1471, `/data/tk1125/spec6/run/p*/`; about 731 touches a grid.
 
-**Touch** = the first trade at or beyond 1 % against the entry price, on the engine's clock (a stop can trigger from 4 ms after the fill, the same in both sets), before the stored exit. Neighbours 0.5 % and 2 % are printed with the same tables.
+**Touch** = the first trade at or beyond 1 % against the entry price, counted from the fill's own print on, as the engine's stop does (27 touches a grid come at 0 ms, 23 more within 4 ms; `mae` starts later and is not used to select), the same in both sets, before the stored exit. (Amended before the count: the first text said «from 4 ms», the critic's own mistake.) Neighbours 0.5 % and 2 % are printed with the same tables.
 **Y** = what holding is worth at the touch, $ on 500 $: the result of the held lot minus the result of selling it 100 ms after the touch as a taker through the real book. Two holds: **Y3 = held to its own exit or to −3 %, whichever is first (sold 100 ms after that touch, real book): this one decides**, because a lot without a stop is not allowed (В-363, В-368); Y∞ = the stored exit, printed beside.
 
 ## 2. Marks, all known at the touch (nothing later than the touch print; book = the last state before it)
