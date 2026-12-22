@@ -15,8 +15,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
+use super::store::LevelAsk;
 use super::taker::{self, Entry};
-use super::{pipeline, tsv, Book, BANDS_PCT, HOUR_MS};
+use super::{entry, pipeline, stopat, tsv, Book, BANDS_PCT, HOUR_MS};
 
 pub const MAX_AGE_MS: i64 = 2000;
 pub const MAKER_BPS: f64 = 1.4;
@@ -48,6 +49,18 @@ pub struct Args {
     pub stops: Option<PathBuf>,
     /// the row whose exit stands this many $ deeper in the book
     pub exit_deeper: Option<f64>,
+    /// the column `spread_bps`
+    pub spread: bool,
+    /// stop exits priced again, sold later
+    pub later: Option<stopat::Req>,
+    /// the column pair of the entry (`entry_rest_usd`, `near_usd`)
+    pub entry_cols: bool,
+    /// every stopped lot again through the book this many ms after its exit
+    pub later_ms: Option<i64>,
+    /// only the lots that left this way
+    pub only_how: Option<u8>,
+    /// count the coin-hours the store lacks and stop: nothing is fetched, walked or written
+    pub count_only: bool,
 }
 
 /// A lot of `fills.tsv`.
@@ -719,12 +732,152 @@ fn target_summary(lots: &[Lot], walked: &[Walked], targets: &[Option<Target>]) -
         .collect()
 }
 
+/// The stopped lots sold later: the moved lots of every moment and, once priced, their walk.
+struct Later {
+    at: Vec<i64>,
+    ml: i64,
+    stopped: Vec<stopat::Stopped>,
+    /// a list of moved lots a moment, in the order of `stopped`
+    moved: Vec<Vec<Lot>>,
+    walked: Vec<Vec<Walked>>,
+    check: stopat::Check,
+    /// lot -> its place in `stopped`
+    place: HashMap<usize, usize>,
+}
+
+impl Later {
+    fn new(lots: &[Lot], fills: &[PathBuf], req: &stopat::Req) -> Result<Later> {
+        let (stopped, check) = stopat::plan(lots, fills, req)?;
+        let moved = (0..req.at.len())
+            .map(|k| {
+                stopped
+                    .iter()
+                    .map(|s| {
+                        let l = lots.get(s.lot).context("no lot")?;
+                        Ok(stopat::moved(l, s.at.get(k).context("no moment")?))
+                    })
+                    .collect::<Result<Vec<_>>>()
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let place = stopped
+            .iter()
+            .enumerate()
+            .map(|(n, s)| (s.lot, n))
+            .collect();
+        Ok(Later {
+            at: req.at.clone(),
+            ml: req.signal.lat_ms,
+            stopped,
+            moved,
+            walked: Vec::new(),
+            check,
+            place,
+        })
+    }
+
+    fn priced(mut self, books: &Books, args: &Args) -> Later {
+        self.walked = self
+            .moved
+            .iter()
+            .map(|lots| walk(lots, books, args.exit_add_ms, args.max_age_ms))
+            .collect();
+        self
+    }
+
+    fn head(&self) -> String {
+        let mut out = String::from("\ttouch_ms");
+        for n in &self.at {
+            out.push_str(&format!(
+                "\ts{n}_t_ms\ts{n}_status\ts{n}_model_bps\ts{n}_real_bps\ts{n}_signal"
+            ));
+        }
+        out
+    }
+
+    /// The columns of lot `i`: empty when it did not leave by a stop.
+    fn cells(&self, i: usize) -> String {
+        let Some(&n) = self.place.get(&i) else {
+            return "\t".repeat(1 + 5 * self.at.len());
+        };
+        let mut out = format!("\t{}", self.stopped.get(n).map_or(0, |s| s.touch_ms));
+        for k in 0..self.at.len() {
+            let lot = self.moved.get(k).and_then(|v| v.get(n));
+            let w = self.walked.get(k).and_then(|v| v.get(n));
+            let signal = self
+                .stopped
+                .get(n)
+                .and_then(|s| s.at.get(k))
+                .is_some_and(|m| m.signal_first);
+            if let (Some(l), Some(w)) = (lot, w) {
+                let real = w.real.map(|r| r.1.to_string()).unwrap_or_default();
+                out.push_str(&format!(
+                    "\t{}\t{}\t{}\t{real}\t{}",
+                    l.t_out,
+                    w.status.name(),
+                    l.net_bps,
+                    u8::from(signal)
+                ));
+            }
+        }
+        out
+    }
+
+    /// The check against the stored run; at the run's own delay the moved row must be the walk's row.
+    fn summary(&self, walked: &[Walked]) -> String {
+        let c = self.check;
+        let mut out = format!(
+            "stop-at: stop lots {}, fill at {} ms not the stored one {}, rebuilt signal before the stored stop {}; signal exits {}, rebuilt at the stored print {}\n",
+            c.stops, self.ml, c.off, c.early_signal, c.signals, c.signals_same
+        );
+        for (k, &n) in self.at.iter().enumerate() {
+            let (mut real, mut same, mut signal) = (0, 0, 0);
+            for (j, s) in self.stopped.iter().enumerate() {
+                let (Some(w), Some(base)) =
+                    (self.walked.get(k).and_then(|v| v.get(j)), walked.get(s.lot))
+                else {
+                    continue;
+                };
+                real += usize::from(w.real.is_some());
+                signal += usize::from(s.at.get(k).is_some_and(|m| m.signal_first));
+                same += usize::from(
+                    w.status == base.status
+                        && match (w.real, base.real) {
+                            (Some(a), Some(b)) => (a.1 - b.1).abs() < 1e-6,
+                            (a, b) => a.is_none() && b.is_none(),
+                        },
+                );
+            }
+            out.push_str(&format!(
+                "stop-at {n} ms: walked {real}, signal first {signal}"
+            ));
+            if n == self.ml {
+                out.push_str(&format!(
+                    ", rows equal to the walk's {same} of {}",
+                    self.stopped.len()
+                ));
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// (ask - bid) over the mid of the book at a moment, bps.
+pub fn spread_bps(books: &Books, coin: &str, t: i64) -> Option<f64> {
+    let book = books.get(coin)?.get(&t)?.as_ref()?;
+    Some((book.ask - book.bid) / (book.ask + book.bid) * 2e4)
+}
+
 /// The moments that no answer file holds (exits; fills too for taker entries), answered through the store in one pass over the hours.
 fn answer_from_store(
     lots: &[Lot],
+    also: impl Iterator<Item = (String, i64)>,
+    levels: &[(String, LevelAsk)],
+    at_prices: &mut entry::Levels,
     exit_add_ms: i64,
     entry: Entry,
     opts: &pipeline::Opts,
+    count_only: bool,
     books: &mut Books,
 ) -> Result<()> {
     let exits = lots
@@ -736,13 +889,44 @@ fn answer_from_store(
         .map(|l| (l.coin.clone(), l.t_in));
     let moments = exits
         .chain(fills)
-        .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)));
-    let jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+        .chain(also)
+        .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)))
+        .chain(levels.iter().map(|(c, a)| (c.clone(), a.t)));
+    let mut jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+    let mut by_hour: HashMap<(&str, i64), Vec<LevelAsk>> = HashMap::new();
+    for (c, a) in levels {
+        let key = (c.as_str(), a.t.div_euclid(HOUR_MS));
+        by_hour.entry(key).or_default().push(*a);
+    }
+    for job in &mut jobs {
+        if let Some(mut asks) = by_hour.remove(&(job.coin.as_str(), job.hour)) {
+            asks.sort_by_key(|a| a.t);
+            job.levels = asks;
+        }
+    }
+    if count_only {
+        let missing = pipeline::missing(&jobs, opts)?;
+        println!(
+            "book walk: {} coin-hours asked, {missing} not in the store",
+            jobs.len()
+        );
+        return Ok(());
+    }
     let done = pipeline::pass(&jobs, opts)?;
+    println!(
+        "book walk: {} coin-hours asked, {} without a file at the vendor",
+        jobs.len(),
+        done.hours.iter().filter(|h| h.status == "missing").count()
+    );
     for (job, d) in jobs.iter().zip(&done.hours) {
         let m = books.entry(job.coin.clone()).or_default();
         for a in &d.answers {
             m.insert(a.t, a.book);
+        }
+        for (a, usd) in &d.levels {
+            if let Some(usd) = *usd {
+                at_prices.insert((job.coin.clone(), a.t, a.price.to_bits(), a.bid), usd);
+            }
         }
     }
     done.check()
@@ -756,6 +940,9 @@ pub fn run(args: &Args) -> Result<()> {
     if args.entry == Entry::Taker {
         taker::mark_netted(&mut lots);
     }
+    if let Some(how) = args.only_how {
+        lots.retain(|l| l.how == how);
+    }
     if let Some(risk) = args.risk {
         let stops = args.stops.as_deref().map(read_stops).transpose()?;
         let stop_of = |cell: u32| match &stops {
@@ -768,8 +955,59 @@ pub fn run(args: &Args) -> Result<()> {
     if args.books.is_empty() && args.store.is_none() {
         anyhow::bail!("give --books or --store");
     }
+    let later = args
+        .later
+        .as_ref()
+        .map(|r| Later::new(&lots, &args.fills, r))
+        .transpose()?;
+    let orders = if args.entry_cols {
+        entry::orders(&lots, &args.fills)?
+    } else {
+        Vec::new()
+    };
+    // the stopped lots, leaving `later_ms` after their exit
+    let after: Vec<(usize, Lot)> = args.later_ms.map_or_else(Vec::new, |ms| {
+        lots.iter()
+            .enumerate()
+            .filter(|(_, l)| l.how == stopat::HOW_STOP)
+            .map(|(i, l)| {
+                let mut x = l.clone();
+                x.t_out += ms;
+                (i, x)
+            })
+            .collect()
+    });
+    let mut at_prices = entry::Levels::new();
     if let Some(opts) = &args.store {
-        answer_from_store(&lots, args.exit_add_ms, args.entry, opts, &mut books)?;
+        // one pass answers every moment of an hour
+        let mut all = lots.clone();
+        if let Some(l) = &later {
+            all.extend(l.moved.iter().flatten().cloned());
+        }
+        all.extend(after.iter().map(|a| a.1.clone()));
+        let stand = lots
+            .iter()
+            .zip(&orders)
+            .filter_map(|(l, o)| o.map(|o| (l.coin.clone(), o.t_order)));
+        let levels: Vec<(String, LevelAsk)> = lots
+            .iter()
+            .zip(&orders)
+            .filter_map(|(l, o)| o.map(|o| (l.coin.clone(), entry::level(l, o))))
+            .collect();
+        answer_from_store(
+            &all,
+            stand,
+            &levels,
+            &mut at_prices,
+            args.exit_add_ms,
+            args.entry,
+            opts,
+            args.count_only,
+            &mut books,
+        )?;
+        if args.count_only {
+            return Ok(());
+        }
     }
     let mut walked = walk(&lots, &books, args.exit_add_ms, args.max_age_ms);
     let ends = (args.entry == Entry::Taker).then(|| {
@@ -797,10 +1035,29 @@ pub fn run(args: &Args) -> Result<()> {
     if deep.is_some() {
         head.push_str("\tdeep_px\tdeep_net_bps\tdeep_net_usd\tdeep_solo_usd");
     }
+    if args.spread {
+        head.push_str("\tspread_bps");
+    }
     let risk = risk_cells(&lots);
     let targets = (!risk.is_empty()).then(|| targets(&lots, &books, args.max_age_ms));
     if targets.is_some() {
         head.push_str("\ttgt_rest_bps\ttgt_take_bps");
+    }
+    let later = later.map(|l| l.priced(&books, args));
+    if let Some(l) = &later {
+        head.push_str(&l.head());
+    }
+    if args.entry_cols {
+        head.push_str("\tentry_rest_usd\tnear_usd\tentry_at_usd\tdeep_short");
+    }
+    let only: Vec<Lot> = after.iter().map(|a| a.1.clone()).collect();
+    let after_by: HashMap<usize, Walked> = after
+        .iter()
+        .map(|a| a.0)
+        .zip(walk(&only, &books, args.exit_add_ms, args.max_age_ms))
+        .collect();
+    if args.later_ms.is_some() {
+        head.push_str("\tlater_status\tlater_real_bps\tlater_age");
     }
     writeln!(o, "{head}")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
@@ -861,9 +1118,42 @@ pub fn run(args: &Args) -> Result<()> {
                 None => write!(o, "\t\t")?,
             }
         }
+        if args.spread {
+            let spread = w
+                .real
+                .and_then(|_| spread_bps(&books, &l.coin, l.t_out + args.exit_add_ms));
+            write!(o, "\t{}", empty(spread.map(|v| v.to_string())))?;
+        }
+        if let Some(x) = &later {
+            write!(o, "{}", x.cells(i))?;
+        }
+        if args.entry_cols {
+            let order = orders.get(i).copied().flatten();
+            let exit = exit_moment(l, args.exit_add_ms);
+            let (rest, near) = entry::columns(&books, l, order, exit, args.max_age_ms);
+            write!(o, "\t{rest}\t{near}")?;
+            let (at, deep) =
+                entry::level_columns(&at_prices, &books, l, order, exit, args.max_age_ms);
+            write!(o, "\t{at}\t{deep}")?;
+        }
+        if args.later_ms.is_some() {
+            match after_by.get(&i) {
+                Some(w) => write!(
+                    o,
+                    "\t{}\t{}\t{}",
+                    w.status.name(),
+                    empty(w.real.map(|r| r.1.to_string())),
+                    empty(w.age.map(|a| a.to_string())),
+                )?,
+                None => write!(o, "\t\t\t")?,
+            }
+        }
         writeln!(o)?;
     }
     o.flush()?;
+    if let Some(l) = &later {
+        print!("{}", l.summary(&walked));
+    }
     let distinct: HashSet<(&str, i64)> = lots
         .iter()
         .filter(|l| !l.maker_exit() && !l.zero_leg())

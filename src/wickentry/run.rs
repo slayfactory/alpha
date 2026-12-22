@@ -277,7 +277,7 @@ fn ms(k: &str, v: i64, min: i64) -> Result<i64> {
     Ok(v)
 }
 
-fn parse_extras(s: &str) -> Result<Extras> {
+pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
     let mut ex = Extras::LIVE;
     let mut life_wave = false;
     let (mut with_move, mut form) = (false, None);

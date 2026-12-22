@@ -1,0 +1,13 @@
+cell	list	fills	refused_together	refused_together_fixed_usd	refused_together_fixed_usd_pct	taken_only_together	taken_only_together_fixed_usd	taken_only_together_fixed_usd_pct
+q-be4-w1000	added	all	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000
+q-be4-w1000	added	by the fill rule	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000
+q-be4-w1000	old	all	2.0000	3.3926	0.6785	0.0000	0.0000	0.0000
+q-be4-w1000	old	by the fill rule	2.0000	3.3926	0.6785	0.0000	0.0000	0.0000
+a-be4-w1000	added	all	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000
+a-be4-w1000	added	by the fill rule	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000
+a-be4-w1000	old	all	2.0000	16.3293	3.2659	0.0000	0.0000	0.0000
+a-be4-w1000	old	by the fill rule	2.0000	16.3293	3.2659	0.0000	0.0000	0.0000
+q-be5-w1000-bb2	added	all	1.0000	-7.7215	-1.5443	0.0000	0.0000	0.0000
+q-be5-w1000-bb2	added	by the fill rule	1.0000	-7.7215	-1.5443	0.0000	0.0000	0.0000
+q-be5-w1000-bb2	old	all	2.0000	3.8131	0.7626	1.0000	-4.5718	-0.9144
+q-be5-w1000-bb2	old	by the fill rule	2.0000	3.8131	0.7626	1.0000	-4.5718	-0.9144
