@@ -60,7 +60,7 @@ Lots of the whole ladder that no stored fill of 4034 has: D1 158 a grid, +90 $ (
 
 Right, and not sufficient. It hides that one trade can cost what 14 average wins bring (mean win 5.6 $, worst −80 $ = 16 % of his deposit), and that the last month hardly shows the rule. «Earns» is nowhere used: good. Too much: `rd:46` (last sentence), `rd:63`.
 
-**The only row «above 1 to 1» is not one.** 1.17 is per cent of each position's own money, so the win of a one-lot position weighs as much as the loss of a ten-lot one. In dollars the same ladder has **0.71** [0.58..0.89] (long 0.72, short 0.71): losers carry 2.67 lots, winners 2.10; positions of 6 and more lots lose −2 557 $. It also needs up to 5 000 $.
+**The only row «above 1 to 1» is not one.** 1.17 is per cent of each position's own money, so the win of a one-lot position weighs as much as the loss of a ten-lot one. In dollars the same ladder has **0.71** [0.58..0.89] (long 0.72, short 0.71): losing positions carry 2.67 lots, winning ones 2.10; positions of 6 and more lots lose −2 557 $. It also needs up to 5 000 $.
 
 ## 5. The missing pair and the unit of 1 to 1
 
