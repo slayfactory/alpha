@@ -37,7 +37,7 @@ By the rule: «не видно» four times; on shorts the two sizes disagree in
 - **The largest rows are the ones that hardly have a stop**: `w1-p3` +847, `w0.5-p3` +750, `w0.3-p3` +716 for both sides; their win / loss is 0.95 – 1.01 and the worst losses 10 %. That is waiting, not breathing; not offered (В-363, В-368).
 - Behind the new extreme (`w`) with a short pause is worse than 1 % from the entry at every S: at 0.1 % and 0.3 % the stop stands inside the bounce and throws out winners (trades that never went 1 % against us: 549 and 681 against 914 $ on shorts).
 - **Where the losses are:** the touches of the first 50 ms cost shorts 218 $ with the stop at once and 170 – 224 with any pause up to a second; the touches of the first second 299 against 240 – 345. The price that has gone 1 % in the first second does not come back within the pause: the pause only sells it lower. The thesis («the burst runs on for a moment and turns») is not what these trades do.
-- **Longs:** no cell with a 1 % or 1.5 % stop is off zero with or without a pause (−13 … +41); the long money (+484 without a stop) is made by trades that never touched −1 % (+776) minus touches that no pause saves.
+- **Longs:** no cell with a 1 % or 1.5 % stop is off zero with a pause of up to a second or none (−23 … +41; at 2 and 3 s −82 … +158); the long money (+484 without a stop) is made by trades that never touched −1 % (+776) minus touches that no pause saves.
 
 ## 4. The stop as a share of the blow holds on shorts
 
