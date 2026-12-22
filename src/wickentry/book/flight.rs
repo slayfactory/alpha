@@ -11,6 +11,9 @@
 //! arrival (`real`, `rule`): where the book holds it, a lot that crossed is entered there (never worse than the limit); a lot that
 //! the engine rested and the book crosses is a taker at the book's price (`bx=1`) or no trade (post-only).
 //!
+//! The walk is the capped one (`--cap-tape`): `old` = the walk before the cap, `after` = the first book stamped at or after the exit.
+//! At the arrival the tape's last print rules; the book only when its stamp is not older than that print.
+//!
 //! The runs of other delays' bases come in sets of as many directories as `--run`.
 //!
 //! A child of `late` (and so of `rings`): the stored trades, the deposit, the band and the gap of a band are theirs.
@@ -170,6 +173,8 @@ struct Said {
     fast_prints: usize,
     fast_usd: f64,
     ok: bool,
+    /// the last print at or before the arrival: (time, price)
+    last: Option<(i64, f64)>,
 }
 
 /// One lot of one cell with all that is read of it.
@@ -182,6 +187,54 @@ struct Lot {
     rest: Option<f64>,
     bx: u8,
     arrival: Arrival,
+    /// what the book alone said at the arrival (the rule before the tape ruled)
+    by_book: Arrival,
+    beside: Beside,
+}
+
+/// The columns `book walk --cap-tape` adds beside its price, and the age of its book.
+#[derive(Clone, Copy, Debug, Default)]
+struct Beside {
+    px: Option<f64>,
+    tape: Option<f64>,
+    old: Option<f64>,
+    after: Option<f64>,
+    age: Option<f64>,
+}
+
+type WalkKey = (u32, String, String, String, String, String);
+
+fn read_beside(paths: &[PathBuf]) -> Result<HashMap<WalkKey, Beside>> {
+    let mut out = HashMap::new();
+    for path in paths {
+        let (head, lines) = tsv::open(path)?;
+        let at = tsv::places(&head, ["cell", "phase", "job", "coin", "pos", "lot"])?;
+        let more = tsv::places(&head, ["real_px", "tape_px", "old_px", "after_px", "age"])?;
+        for line in lines {
+            let line = line?;
+            let [cell, phase, job, coin, pos, lot] = tsv::fields(&line, &at)?;
+            let [px, tape, old, after, age] = tsv::fields(&line, &more)?;
+            let of = |s: &str| s.parse::<f64>().ok();
+            out.insert(
+                (
+                    tsv::parse(cell)?,
+                    phase.into(),
+                    job.into(),
+                    coin.into(),
+                    pos.into(),
+                    lot.into(),
+                ),
+                Beside {
+                    px: of(px),
+                    tape: of(tape),
+                    old: of(old),
+                    after: of(after),
+                    age: of(age),
+                },
+            );
+        }
+    }
+    Ok(out)
 }
 
 impl Lot {
@@ -226,6 +279,26 @@ impl Lot {
             && (beyond >= self.trade.size || self.rest.is_some_and(|r| at >= r + self.trade.size))
     }
 
+    /// What the result gains when the exit is priced at `px` in place of the walk's own price, a fraction.
+    fn shift(&self, px: Option<f64>) -> f64 {
+        match (px, self.beside.px) {
+            (Some(x), Some(used)) if !self.netted() => {
+                f64::from(self.trade.sd) * (x - used) / self.trade.p_in
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// $ by which the walk before the cap beat the tape's price; 0 when it did not.
+    fn beat_usd(&self) -> f64 {
+        match (self.beside.old, self.beside.tape) {
+            (Some(o), Some(t)) if !self.netted() => {
+                (f64::from(self.trade.sd) * (o - t) / self.trade.p_in).max(0.0) * self.trade.size
+            }
+            _ => 0.0,
+        }
+    }
+
     fn fast(&self) -> bool {
         self.trade.t_in - self.order.t_order <= FAST_MS
     }
@@ -244,10 +317,14 @@ fn read_tape(root: &Path, coin: &str, lots: &[&Lot]) -> Vec<Said> {
                 ok.then_some(usd)
             });
             let from = l.order.t_order;
-            let (slice, usd) = tape.slice_usd(from, l.trade.t_out.max(from + FAST_MS) + 1, from);
+            let (slice, usd) =
+                tape.slice_usd(from - 60_000, l.trade.t_out.max(from + FAST_MS) + 1, from);
+            let upto = slice.t.partition_point(|&t| t <= from).checked_sub(1);
             let mut said = Said {
                 day_usd,
                 ok: slice.ok,
+                last: upto
+                    .and_then(|i| Some((*slice.t.get(i)?, f64_from_i64(*slice.pe8.get(i)?) / 1e8))),
                 ..Said::default()
             };
             let (price, sd) = (l.trade.p_in, f64::from(l.trade.sd));
@@ -364,10 +441,34 @@ fn read_arrivals(opts: &pipeline::Opts, lots: &mut [Lot]) -> Result<()> {
         let held = books
             .get(&(l.trade.coin.clone(), l.order.t_order))
             .and_then(Option::as_ref);
-        if let Some(book) = held {
-            l.arrival = cross(book, l.trade.sd, l.order.price, l.trade.size)
-                .map_or(Arrival::Rests, |(px, _)| Arrival::Crosses(px));
-        }
+        let by_book = held.map_or(Arrival::Unknown, |book| {
+            cross(book, l.trade.sd, l.order.price, l.trade.size)
+                .map_or(Arrival::Rests, |(px, _)| Arrival::Crosses(px))
+        });
+        l.by_book = by_book;
+        let (sd, limit) = (f64::from(l.trade.sd), l.order.price);
+        // never better than the last print, never worse than the limit
+        let capped = |px: f64, last: f64| {
+            if sd > 0.0 {
+                px.max(last).min(limit)
+            } else {
+                px.min(last).max(limit)
+            }
+        };
+        l.arrival = match (held, l.said.last) {
+            (Some(book), Some((at, last))) if l.order.t_order - book.age >= at => match by_book {
+                Arrival::Crosses(px) => Arrival::Crosses(capped(px, last)),
+                other => other,
+            },
+            (_, Some((_, last))) => {
+                if sd * (limit - last) > limit.abs() * 1e-9 {
+                    Arrival::Crosses(capped(last, last))
+                } else {
+                    Arrival::Rests
+                }
+            }
+            (_, None) => by_book,
+        };
     }
     Ok(())
 }
@@ -405,6 +506,11 @@ fn lots_of(
         .filter(|o| o.filled)
         .map(|o| (&o.key, o))
         .collect();
+    let beside = if walk.is_empty() {
+        HashMap::new()
+    } else {
+        read_beside(walk)?
+    };
     let mut lots = Vec::new();
     for (&id, fills) in &data.fills {
         for f in fills {
@@ -420,7 +526,17 @@ fn lots_of(
             let order = of.get(&key).with_context(|| {
                 format!("cell {id} {} {}: a fill without an order", t.coin, t.t_in)
             })?;
+            let at = (
+                id,
+                t.phase.clone(),
+                t.job.clone(),
+                t.coin.clone(),
+                t.pos.clone(),
+                t.lot.clone(),
+            );
             lots.push(Lot {
+                beside: beside.get(&at).copied().unwrap_or_default(),
+                by_book: Arrival::Unknown,
                 bx: cells.iter().find(|c| c.id == id).map_or(0, Cell::bx),
                 arrival: Arrival::Unknown,
                 cell: id,
@@ -467,6 +583,8 @@ enum Price {
     Real,
     Rule,
     RuleStrict,
+    Old,
+    After,
 }
 
 impl Price {
@@ -476,6 +594,8 @@ impl Price {
             Price::Real => "real",
             Price::Rule => "rule",
             Price::RuleStrict => "rule_strict",
+            Price::Old => "old_walk",
+            Price::After => "after_book",
         }
     }
 }
@@ -485,7 +605,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
-            Price::Model | Price::Real => true,
+            Price::Model | Price::Real | Price::Old | Price::After => true,
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
@@ -493,7 +613,12 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
             let mut t = l.trade.clone();
             if price != Price::Model {
                 let gap = gaps.get(&band_of(l.said.day_usd)).copied().unwrap_or(any);
-                t.net = l.real(gap)?;
+                t.net = l.real(gap)?
+                    + match price {
+                        Price::Old => l.shift(l.beside.old),
+                        Price::After => l.shift(l.beside.after),
+                        _ => 0.0,
+                    };
             }
             Some(t)
         })
@@ -524,7 +649,7 @@ fn sharpe(trades: &[&Trade]) -> f64 {
 }
 
 /// The money columns of one (cell, price, side) against the same of its base cell.
-fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
+fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, old: Option<&[Trade]>, sd: i8) -> Line {
     let t = taken(trades, sd);
     let blocks = blocks_of(ctx, &t);
     let (lo, hi, _) = ctx.band(&blocks);
@@ -539,6 +664,17 @@ fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
     let wins: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v > 0.0).collect();
     let losses: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v <= 0.0).collect();
     num(&mut l, "wins", ctx.per_grid(wins.len()));
+    num(&mut l, "losses", ctx.per_grid(losses.len()));
+    num(
+        &mut l,
+        "mfe_bps",
+        mean(&t.iter().map(|x| x.mfe * 1e4).collect::<Vec<_>>()),
+    );
+    num(
+        &mut l,
+        "mae_bps",
+        mean(&t.iter().map(|x| x.mae * 1e4).collect::<Vec<_>>()),
+    );
     num(&mut l, "win_over_loss", mean(&wins) / -mean(&losses));
     let mut grids: BTreeMap<&str, Vec<&Trade>> = BTreeMap::new();
     let mut months: BTreeMap<u32, f64> = BTreeMap::new();
@@ -576,6 +712,27 @@ fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
     num(&mut l, "diff_base", diff);
     num(&mut l, "diff_lo", dlo);
     num(&mut l, "diff_hi", dhi);
+    // the ten best of each grid out
+    let ten: f64 = grids
+        .values()
+        .map(|v| {
+            let mut of: Vec<f64> = v.iter().map(|t| usd_of(t)).collect();
+            of.sort_by(|a, b| b.total_cmp(a));
+            of.iter().take(10).sum::<f64>()
+        })
+        .sum::<f64>()
+        / ctx.grids;
+    num(&mut l, "without_ten_best", usd - ten);
+    let (mut diff, mut dlo, mut dhi) = (f64::NAN, f64::NAN, f64::NAN);
+    if let Some(old) = old {
+        let b = blocks_of(ctx, &taken(old, sd));
+        let d: Vec<f64> = blocks.iter().zip(&b).map(|(v, b)| v - b).collect();
+        let (x, y, _) = ctx.band(&d);
+        (diff, dlo, dhi) = (d.iter().sum::<f64>(), x, y);
+    }
+    num(&mut l, "vs_old_walk", diff);
+    num(&mut l, "vs_old_lo", dlo);
+    num(&mut l, "vs_old_hi", dhi);
     let months: Vec<String> = months
         .into_iter()
         .map(|(m, usd)| format!("{}:{usd:.1}", month_name(m)))
@@ -626,6 +783,40 @@ fn kinds(
     });
     usd(&mut l, "arrival_book_unknown", &|x| {
         x.bx > 0 && x.arrival == Arrival::Unknown
+    });
+    let beat: Vec<&&Lot> = lots.iter().filter(|x| x.beat_usd() > 0.0).collect();
+    for (name, stops) in [("beat", false), ("beat_stop", true)] {
+        let of = beat.iter().filter(|x| !stops || x.trade.how == HOW_STOP);
+        num(
+            &mut l,
+            format!("{name}_n"),
+            ctx.per_grid(of.clone().count()),
+        );
+        num(
+            &mut l,
+            format!("{name}_usd"),
+            of.map(|x| x.beat_usd()).sum::<f64>() / ctx.grids,
+        );
+    }
+    for (name, stops) in [("age", false), ("age_stop", true)] {
+        let mut ages: Vec<f64> = lots
+            .iter()
+            .filter(|x| !stops || x.trade.how == HOW_STOP)
+            .filter_map(|x| x.beside.age)
+            .collect();
+        ages.sort_by(f64::total_cmp);
+        let at = |share: usize| {
+            ages.get(ages.len().saturating_sub(1) * share / 100)
+                .copied()
+                .unwrap_or(f64::NAN)
+        };
+        num(&mut l, format!("{name}_p50"), at(50));
+        num(&mut l, format!("{name}_p95"), at(95));
+    }
+    usd(&mut l, "arrival_differs_from_book_rule", &|x| {
+        x.bx > 0
+            && std::mem::discriminant(&x.arrival) != std::mem::discriminant(&x.by_book)
+            && x.by_book != Arrival::Unknown
     });
     num(
         &mut l,
@@ -737,7 +928,14 @@ pub fn run(args: &FlightArgs) -> Result<()> {
             })
     };
     let prices: &[Price] = if booked {
-        &[Price::Model, Price::Real, Price::Rule, Price::RuleStrict]
+        &[
+            Price::Model,
+            Price::Real,
+            Price::Rule,
+            Price::RuleStrict,
+            Price::Old,
+            Price::After,
+        ]
     } else {
         &[Price::Model]
     };
@@ -755,6 +953,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         for &price in prices {
             let trades = priced(&own, price, &gaps, any);
             let of_base = (!base.is_empty()).then(|| priced(&base, price, &gaps, any));
+            let old = (price == Price::Real).then(|| priced(&own, Price::Old, &gaps, any));
             for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
                 let mut line = Line::new();
                 put(&mut line, "cell", c.id);
@@ -762,7 +961,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
                 put(&mut line, "price", price.word());
                 put(&mut line, "side", side);
                 put(&mut line, "base", c.base);
-                line.extend(row(&ctx, &trades, of_base.as_deref(), sd));
+                line.extend(row(&ctx, &trades, of_base.as_deref(), old.as_deref(), sd));
                 table_lines.push(line);
             }
         }
