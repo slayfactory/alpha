@@ -1,8 +1,8 @@
 //! Hand tapes of the keys `kd` / `kw` (TK-1125, `keep.rs`): the engine with a flat centre, a flat extreme at 100 and unit 0.04, so a buy rung of multiple `m` sits at `100 - 0.04 m` (0.5 -> 99.98, 25 -> 99.0) and a sell rung mirrored above.
 
-use super::engine::{gen, Fill, Ledger, Params};
+use super::engine::{gen, Fill, Ledger, Params, Seg, SegEnd};
 use super::grid::second_arrays;
-use super::keep::{Keep, KeepRow};
+use super::keep::{Keep, KeepBuf, KeepCoin, KeepRow, KeepTotal, SecMsgs};
 use super::macd::MacdCfg;
 use super::run::parse_base;
 use super::scan::Scan;
@@ -247,15 +247,111 @@ fn kd_zero_is_the_engine_without_the_key() {
 }
 
 #[test]
-fn a_pull_and_a_put_back_are_counted() {
+fn the_edge_read_holds_for_the_whole_second() {
+    let e = Keep {
+        edge: true,
+        ..keep(1.0)
+    };
+    // far before the edge of second 4, near at 4 900: the edge form keeps the limit, the timed one had pulled it
+    let x = fx(&[(500, 101.5), (4_600, 100.1), (5_000, 99.9)], 100.05);
+    let (on, r) = run(&x, &[0.5], e);
+    assert!(at(&on, &[(5_000, 99.98)]), "{on:?}");
+    assert_eq!(r, 0);
+    assert!(run(&x, &[0.5], keep(1.0)).0.is_empty());
+    // near before the edge, far inside the second: not placed in that second, the timed form places it
+    let x = fx(
+        &[(500, 100.2), (3_900, 100.2), (4_200, 101.5), (5_000, 99.9)],
+        100.05,
+    );
+    let (on, r) = run(&x, &[0.5], e);
+    assert!(on.is_empty(), "{on:?}");
+    assert_eq!(r, 1);
+    assert_eq!(run(&x, &[0.5], keep(1.0)).0.len(), 1);
+}
+
+#[test]
+fn a_late_level_keeps_the_level_of_the_second_before() {
+    // the rung of second 5 sits at 98.98, the one of second 4 at 99.98; a print at 5 100 is inside the first 200 ms of second 5
+    let mut x = fx(&[(500, 101.5), (5_100, 99.9)], 100.05);
+    x.low[5] = 99.0;
+    let k = keep(1.0);
+    assert!(run(&x, &[0.5], k).0.is_empty());
+    let late = Keep {
+        level_late: true,
+        ..k
+    };
+    let (on, _) = run(&x, &[0.5], late);
+    assert!(at(&on, &[(5_100, 99.98)]), "{on:?}");
+    // past the delay the new level stands for both
+    let mut x = fx(&[(500, 101.5), (5_300, 99.9)], 100.05);
+    x.low[5] = 99.0;
+    assert!(run(&x, &[0.5], late).0.is_empty());
+}
+
+#[test]
+fn a_placement_a_pull_and_a_put_back_are_counted() {
     // far, near from 3 000, far again from 6 000: the limit leaves at 3 200 and returns at 6 200
     let x = fx(
         &[(500, 101.5), (3_000, 100.5), (6_000, 101.5), (9_000, 101.5)],
         100.05,
     );
     let n = x.t.len();
-    let k = keep(1.0);
-    assert_eq!(k.messages(&scan(&x), 0, 1.0, 0.5, 0, n, n), (1, 1));
+    let seg = Seg {
+        sdi: 0,
+        rung: 0,
+        from: 0,
+        to: n,
+        end: SegEnd::Open,
+    };
+    let mut k = keep(1.0);
+    let mut buf = KeepBuf::default();
+    k.window_messages(&scan(&x), &[0.5], &[seg], n, &mut buf);
+    assert_eq!((k.pulls, k.puts), (1, 1));
+    let sum = |f: fn(&SecMsgs) -> u32| buf.msgs.iter().map(f).sum::<u32>();
+    assert_eq!((sum(|m| m.ladder), sum(|m| m.one)), (3, 3));
+    assert!(buf.rest.contains(&2) && !buf.rest.contains(&4) && buf.rest.contains(&7));
+    // without the key: one placement, no pull
+    let mut off = Keep::OFF;
+    let mut buf = KeepBuf::default();
+    off.window_messages(&scan(&x), &[0.5], &[seg], n, &mut buf);
+    assert_eq!(buf.msgs.iter().map(|m| m.ladder).sum::<u32>(), 1);
+}
+
+#[test]
+fn the_account_peaks_and_the_resting_coins_beside_a_first_lot() {
+    let m = |sec, ladder| SecMsgs {
+        sec,
+        ladder,
+        one: 1,
+    };
+    let mut total = KeepTotal::default();
+    total.merge(
+        0,
+        KeepCoin {
+            msgs: vec![m(0, 2), m(5, 3), m(10, 4)],
+            rest: vec![1, 2, 3, 5, 7, 8],
+            lots: vec![(2_000, 5_000, 0), (3_000, 6_000, 1), (8_000, 9_000, 0)],
+            ..KeepCoin::default()
+        },
+    );
+    total.merge(
+        1,
+        KeepCoin {
+            rest: vec![2, 8],
+            ..KeepCoin::default()
+        },
+    );
+    let (mut k, mut p, mut f) = (String::new(), String::new(), String::new());
+    total.write(9, 0, &["AAA".into(), "BBB".into()], &mut k, &mut p, &mut f);
+    assert_eq!(
+        p,
+        "9\t0\tladder\t7\t10\t9\t10\t9\n9\t0\tone\t2\t5\t3\t10\t3\n"
+    );
+    assert_eq!(f, "9\t0\tAAA\t2000\t0\t1\n9\t0\tAAA\t8000\t0\t1\n");
+}
+
+#[test]
+fn the_day_rows_sum_and_reset() {
     let mut k = Keep {
         refused: 2,
         pulls: 1,
@@ -283,6 +379,21 @@ fn the_keys_parse() {
             ..keep(0.5)
         }
     );
-    assert!(parse_base(&format!("{base};kd=100")).is_err());
-    assert!(parse_base(&format!("{base};kw=0")).is_err());
+    assert_eq!(
+        k(&format!("{base};kd=1;kw=e")),
+        Keep {
+            edge: true,
+            ..keep(1.0)
+        }
+    );
+    assert_eq!(
+        k(&format!("{base};kd=1;kl=1")),
+        Keep {
+            level_late: true,
+            ..keep(1.0)
+        }
+    );
+    for bad in ["kd=100", "kw=0", "kl=1", "kd=1;kw=e;kl=1", "kd=1;kl=2"] {
+        assert!(parse_base(&format!("{base};{bad}")).is_err(), "{bad}");
+    }
 }

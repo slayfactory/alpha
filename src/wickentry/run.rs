@@ -498,7 +498,19 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 })?
             }
             "kd" => ex.keep.dist = pct(k, v.parse()?)?,
-            "kw" => ex.keep.late_ms = ms(k, v.parse()?, 1)?,
+            "kw" => {
+                ex.keep.edge = v == "e";
+                if !ex.keep.edge {
+                    ex.keep.late_ms = ms(k, v.parse()?, 1)?;
+                }
+            }
+            "kl" => {
+                ex.keep.level_late = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras kl: 0 or 1 (the new level of a second stands only `kw` ms after the edge)"),
+                }
+            }
             "be" => ex.blow.x = pct(k, v.parse()?)?,
             "bo" => ex.blow.off = pct(k, v.parse()?)?,
             "b2" => ex.blow.second = pct(k, v.parse()?)?,
@@ -526,9 +538,12 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ => bail!(
-                "extras {k:?}: kd, kw, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
+    }
+    if ex.keep.level_late && (!ex.keep.on() || ex.keep.edge) {
+        bail!("extras kl: it needs kd > 0 and a delay kw in ms");
     }
     if ex.fp.kg > 1.0 {
         bail!("extras kg: a gain in (0, 1]");

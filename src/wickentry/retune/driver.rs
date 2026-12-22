@@ -33,7 +33,7 @@ use crate::wickentry::grid::{
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
-use crate::wickentry::keep::{self, KeepRow};
+use crate::wickentry::keep::{self, KeepCoin, KeepTotal};
 use crate::wickentry::macd::Shape;
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
@@ -208,6 +208,8 @@ pub(super) struct Plan {
     sels: Vec<(i64, Arm)>,
     ws: Vec<usize>,
     n_r3: usize,
+    /// a cell of the run has the key `kd`: every cell then traces its scans for the message files
+    keeping: bool,
 }
 
 fn index_of<T: PartialEq + Clone>(v: &mut Vec<T>, x: &T) -> usize {
@@ -343,6 +345,7 @@ pub(super) fn plan_cells(cells: &[(u32, String, Base)]) -> Result<Plan> {
         })
         .collect();
     Ok(Plan {
+        keeping: defs.iter().any(|c| c.ex.keep.on()),
         cells: defs,
         groups,
         sels,
@@ -853,7 +856,7 @@ pub(super) fn run_cell_with(
     led.keep = cell.ex.keep;
     if blow.on() && blow.alone {
         out.clear();
-    } else if ov.is_some() || cell.ex.keep.on() {
+    } else if ov.is_some() || plan.keeping {
         gen_counted_traced_memo(
             &sc,
             tw.i0,
@@ -869,17 +872,17 @@ pub(super) fn run_cell_with(
     } else {
         gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
     }
-    // `kd`: the order messages of the key over the engine's own scans of the rungs
-    if cell.ex.keep.on() {
-        for g in &segs {
-            let sd = if g.sdi == 0 { 1.0 } else { -1.0 };
-            let Some(&d) = prm.lad.get(g.rung) else {
-                continue;
-            };
-            let (pulls, puts) = led.keep.messages(&sc, g.sdi, sd, d, g.from, g.to, tw.i1);
-            led.keep.pulls += pulls;
-            led.keep.puts += puts;
-        }
+    // `kd`: the order messages over the engine's own scans of the rungs
+    if plan.keeping {
+        let late = led.keep.late_arrays(&sc);
+        let late_sc = late.as_ref().map(|a| led.keep.late_scan(&sc, a));
+        led.keep.window_messages(
+            late_sc.as_ref().unwrap_or(&sc),
+            prm.lad,
+            &segs,
+            tw.i1,
+            &mut led.keep_buf,
+        );
     }
     if blow.on() {
         let sel = Selector {
@@ -953,8 +956,8 @@ pub(super) struct CoinCp {
     /// `--lot-drop-file` only: the lots taken out of this coin's walks of the (cell, phase) (entry before the end of the blocks) and their stored net, $
     drop_n: u64,
     drop_usd: f64,
-    /// `kd` cells only: what the key did, one row per window (`keep.tsv`)
-    keep: Vec<KeepRow>,
+    /// runs with a `kd` cell only: what the key did (`keep.tsv`, `msg-peaks.tsv`, `first-lots.tsv`)
+    keep: KeepCoin,
 }
 
 /// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
@@ -1365,7 +1368,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             fb: Vec::new(),
             drop_n: 0,
             drop_usd: 0.0,
-            keep: Vec::new(),
+            keep: KeepCoin::default(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -1500,9 +1503,10 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
-                    if cell.ex.keep.on() {
+                    if plan.keeping {
                         if let Some(cp) = cps.get_mut(cpi) {
-                            KeepRow::take(&mut cp.keep, coin, w.d, &mut led.keep);
+                            cp.keep
+                                .window(coin, w.d, &fills, &mut led.keep, &mut led.keep_buf);
                         }
                     }
                     // the blow's orders of this window (`led` keeps the last window's only; status 0 = it ran)
@@ -1651,8 +1655,8 @@ pub(super) struct CpData {
     /// `--lot-drop-file` only: the lots taken out of the (cell, phase) and their stored net, $ (`lotdrop.tsv`)
     pub(super) drop_n: u64,
     pub(super) drop_usd: f64,
-    /// `kd` cells only (`keep.tsv`)
-    keep: Vec<KeepRow>,
+    /// runs with a `kd` cell only
+    keep: KeepTotal,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -2516,7 +2520,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.fb.append(&mut c.fb);
         g.drop_n += c.drop_n;
         g.drop_usd += c.drop_usd;
-        g.keep.append(&mut c.keep);
+        g.keep.merge(coin, c.keep);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -2974,7 +2978,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 fb: Vec::new(),
                 drop_n: 0,
                 drop_usd: 0.0,
-                keep: Vec::new(),
+                keep: KeepTotal::default(),
             })
             .collect(),
     );
@@ -3174,14 +3178,19 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
     std::fs::write(args.out.join("coin3.tsv"), c3text)?;
-    if plan.cells.iter().any(|c| c.ex.keep.on()) {
+    if plan.keeping {
         let mut ktext = String::from(keep::HEAD);
+        let mut peaks = String::from(keep::PEAKS_HEAD);
+        let mut firsts = String::from(keep::FIRST_HEAD);
         for (cpi, g) in cps.iter_mut().enumerate() {
             let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
             let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
-            KeepRow::write(&mut ktext, id, ph, &mut g.keep, &syms);
+            g.keep
+                .write(id, ph, &syms, &mut ktext, &mut peaks, &mut firsts);
         }
         std::fs::write(args.out.join("keep.tsv"), ktext)?;
+        std::fs::write(args.out.join("msg-peaks.tsv"), peaks)?;
+        std::fs::write(args.out.join("first-lots.tsv"), firsts)?;
     }
     stageclock::lap("book_write");
     if args.dump_pos {
