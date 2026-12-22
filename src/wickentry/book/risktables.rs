@@ -7,6 +7,7 @@
 //! open (the reader's). The bar of § 5 stands as columns.
 
 use anyhow::{bail, ensure, Context, Result};
+use chrono::Datelike;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -69,6 +70,8 @@ struct Pos {
     sd: i8,
     t_open: i64,
     t_close: i64,
+    /// GMT+4 month of the close, `yyyymm`
+    month: u32,
     /// the stop, a fraction of the price
     r: f64,
     end: End,
@@ -226,7 +229,8 @@ struct EngineRow {
     phase: String,
     capped: bool,
     side: i8,
-    month: String,
+    /// `yyyymm`, 0 = all
+    month: u32,
     trades: usize,
     wins: usize,
     net_usd: f64,
@@ -276,7 +280,10 @@ fn read_engine(path: &Path) -> Result<Vec<EngineRow>> {
                 .find(|s| s.0 == side)
                 .with_context(|| format!("side {side}"))?
                 .1,
-            month: month.into(),
+            month: match month {
+                "all" => 0,
+                m => tsv::parse(&m.replace('-', ""))?,
+            },
             trades: tsv::parse(trades)?,
             wins: tsv::parse(wins)?,
             net_usd: tsv::parse(net)?,
@@ -360,6 +367,7 @@ fn read_run(dir: &Path) -> Result<Run> {
             sd: if side == "long" { 1 } else { -1 },
             t_open,
             t_close,
+            month: month_of(t_close),
             r: tsv::parse::<f64>(r)? / 100.0,
             end: match end {
                 "target" => End::Target,
@@ -496,9 +504,15 @@ fn sorted(mut v: Vec<f64>) -> Vec<f64> {
     v
 }
 
-fn month(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms + GMT4_MS)
-        .map_or_else(String::new, |d| d.format("%Y-%m").to_string())
+/// GMT+4 month as `yyyymm`: computed once a position, the engine check reads it millions of times.
+fn month_of(ms: i64) -> u32 {
+    chrono::DateTime::from_timestamp_millis(ms + GMT4_MS).map_or(0, |d| {
+        u32::try_from(d.year()).unwrap_or(0) * 100 + d.month()
+    })
+}
+
+fn month_name(month: u32) -> String {
+    format!("{}-{:02}", month / 100, month % 100)
 }
 
 fn block_of(t: i64) -> i64 {
@@ -862,9 +876,9 @@ fn months(ctx: &Ctx, cells: &BTreeMap<u32, Vec<Pos>>, view: View, threads: usize
         let ps = cells.get(&cell).map(Vec::as_slice).unwrap_or_default();
         let mut out = Vec::new();
         for (side, sd) in SIDES {
-            let mut by: BTreeMap<String, Vec<&Pos>> = BTreeMap::new();
+            let mut by: BTreeMap<u32, Vec<&Pos>> = BTreeMap::new();
             for p in closed(ps, sd, view) {
-                by.entry(month(p.t_close)).or_default().push(p);
+                by.entry(p.month).or_default().push(p);
             }
             for (m, t) in by {
                 let mut l = Line::new();
@@ -872,7 +886,7 @@ fn months(ctx: &Ctx, cells: &BTreeMap<u32, Vec<Pos>>, view: View, threads: usize
                 put(&mut l, "price", view.price());
                 put(&mut l, "cell", cell);
                 put(&mut l, "side", side);
-                put(&mut l, "month", m);
+                put(&mut l, "month", month_name(m));
                 num(&mut l, "trades", ctx.per_grid(t.len()));
                 num(
                     &mut l,
@@ -1106,60 +1120,69 @@ fn need(ctx: &Ctx, cell: u32, ps: &[Pos], k: f64, side: (&str, i8), view: View) 
 }
 
 /// The gate against the engine's own table: its `planned` and `capped` rows at model prices, row by row.
-fn engine_check(cells: &BTreeMap<u32, Vec<Pos>>, engine: &[EngineRow]) -> (usize, Vec<Line>) {
-    let mut bad = Vec::new();
-    for e in engine {
+fn engine_check(
+    cells: &BTreeMap<u32, Vec<Pos>>,
+    engine: &[EngineRow],
+    threads: usize,
+) -> (usize, Vec<Line>) {
+    let bad = par_map(engine, threads, |e| {
         let ps = cells.get(&e.cell).map(Vec::as_slice).unwrap_or_default();
-        let view = View {
-            capped: e.capped,
-            real: false,
-        };
-        let (mut trades, mut wins, mut net, mut open_n, mut open_usd) = (0, 0, 0.0, 0, 0.0);
-        let (mut refused, mut cut) = (0, 0);
-        for p in of_side(ps, e.side)
-            .filter(|p| p.phase == e.phase && (e.month == "all" || month(p.t_close) == e.month))
-        {
-            if !view.taken(p) {
-                refused += 1;
-                continue;
-            }
-            cut += usize::from(view.share(p) < 1.0 - 1e-9);
-            if p.end == End::Tape {
-                open_n += 1;
-                open_usd += view.usd(p);
-            } else {
-                trades += 1;
-                wins += usize::from(view.usd(p) > 0.0);
-                net += view.usd(p);
-            }
+        differs(ps, e)
+    });
+    (engine.len(), bad.into_iter().flatten().collect())
+}
+
+/// What one row of the engine says otherwise than the positions of its cell, if anything.
+fn differs(ps: &[Pos], e: &EngineRow) -> Option<Line> {
+    let view = View {
+        capped: e.capped,
+        real: false,
+    };
+    let (mut trades, mut wins, mut net, mut open_n, mut open_usd) = (0, 0, 0.0, 0, 0.0);
+    let (mut refused, mut cut) = (0, 0);
+    for p in
+        of_side(ps, e.side).filter(|p| p.phase == e.phase && (e.month == 0 || p.month == e.month))
+    {
+        if !view.taken(p) {
+            refused += 1;
+            continue;
         }
-        let counts =
-            (trades, wins, open_n, refused, cut) == (e.trades, e.wins, e.open_n, e.refused, e.cut);
-        if !counts || (net - e.net_usd).abs() > 0.05 || (open_usd - e.open_usd).abs() > 0.05 {
-            let mut l = Line::new();
-            put(&mut l, "cell", e.cell);
-            put(&mut l, "phase", &e.phase);
-            put(&mut l, "account", view.account());
-            put(&mut l, "side", e.side);
-            put(&mut l, "month", &e.month);
-            put(
-                &mut l,
-                "engine_trades_wins",
-                format!("{}/{}", e.trades, e.wins),
-            );
-            put(&mut l, "mine_trades_wins", format!("{trades}/{wins}"));
-            put(
-                &mut l,
-                "engine_refused_cut",
-                format!("{}/{}", e.refused, e.cut),
-            );
-            put(&mut l, "mine_refused_cut", format!("{refused}/{cut}"));
-            num(&mut l, "engine_usd", e.net_usd);
-            num(&mut l, "mine_usd", net);
-            bad.push(l);
+        cut += usize::from(view.share(p) < 1.0 - 1e-9);
+        if p.end == End::Tape {
+            open_n += 1;
+            open_usd += view.usd(p);
+        } else {
+            trades += 1;
+            wins += usize::from(view.usd(p) > 0.0);
+            net += view.usd(p);
         }
     }
-    (engine.len(), bad)
+    let counts =
+        (trades, wins, open_n, refused, cut) == (e.trades, e.wins, e.open_n, e.refused, e.cut);
+    if counts && (net - e.net_usd).abs() <= 0.05 && (open_usd - e.open_usd).abs() <= 0.05 {
+        return None;
+    }
+    let mut l = Line::new();
+    put(&mut l, "cell", e.cell);
+    put(&mut l, "phase", &e.phase);
+    put(&mut l, "account", view.account());
+    put(&mut l, "side", e.side);
+    put(&mut l, "month", e.month);
+    put(
+        &mut l,
+        "engine_trades_wins",
+        format!("{}/{}", e.trades, e.wins),
+    );
+    put(&mut l, "mine_trades_wins", format!("{trades}/{wins}"));
+    put(
+        &mut l,
+        "engine_refused_cut",
+        format!("{}/{}", e.refused, e.cut),
+    );
+    put(&mut l, "mine_refused_cut", format!("{refused}/{cut}"));
+    num(&mut l, "engine_usd", e.net_usd);
+    num(&mut l, "mine_usd", net);
+    Some(l)
 }
 
 /// A cell given by id or name.
@@ -1397,7 +1420,7 @@ pub fn run(args: &Args) -> Result<()> {
             }
         }
     }
-    let (checked, bad) = engine_check(cells, &data.engine);
+    let (checked, bad) = engine_check(cells, &data.engine, args.threads);
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     let write = |name: &str, text: &str| {
