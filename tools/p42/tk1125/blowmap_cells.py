@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TK-1125 the map of the blow (size x window) under the two candidate stops of the shorts: the cell files, 62 rows a grid, from rows q0.25 and a1.5-p0.05 of the pause run. Glue only.
+"""TK-1125 the map of the blow (size x window) under the two candidate stops of the shorts: the cell files, 64 rows a grid, from rows q0.25 and a1.5-p0.05 of the pause run. Glue only.
 usage: blowmap_cells.py <pause cells-p0.tsv> <out dir>"""
 import pathlib, sys
 src, out = sys.argv[1:3]
@@ -12,9 +12,11 @@ rows = []
 for nm, r in (("q", q), ("a", a)):
     for be in (2.5, 3, 4, 5, 6, 8):
         for bw in (250, 500, 1000, 2000, 5000):
+            if be == 8 and bw < 1000:
+                continue  # under 40 trades a grid
             rows.append(("%s-be%g-w%d" % (nm, be, bw), r, be, be / 2, bw))
-rows += [("q-be%g-w1000-bb2" % be, q, be, 2, 1000) for be in (3, 6)]
-assert len(rows) == 62 and len({x[0] for x in rows}) == 62
+rows += [("q-be%g-w%d-bb2" % x, q, x[0], 2, x[1]) for x in ((2.5, 1000), (3, 500), (3, 1000), (3, 2000), (5, 500), (5, 1000), (5, 2000), (6, 1000))]
+assert len(rows) == 64 and len({x[0] for x in rows}) == 64
 ids = {x[0]: i for i, x in enumerate(rows)}
 for p, mo in ((0, 125), (250, 187), (500, 0), (750, 62)):
     T = [head]
