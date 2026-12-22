@@ -118,13 +118,13 @@ systemd-run --unit=tk1125-rr-parts --collect -p MemoryMax=40G flock /data/p42-en
 
 | file | md5 |
 |---|---|
-| `bin/parts` | @BIN@ |
+| `bin/parts` (built from `61575887b`; later commits change a test and this card) | ab7af90e4a829ddb7e852dd9c1bf0e73 |
 | `cells-parts-p0.tsv` | d94f8f1ea3fd4900e9d7a302cb839b03 |
 | `cells-parts-p250.tsv` | a6f11b3fbaf71e7a856e0405b0f49f2d |
 | `cells-parts-p500.tsv` | 1046bbd6dbba27b3d5327aba99ce134e |
 | `cells-parts-p750.tsv` | 8eb8146bb2bae1a9d592d1659a776552 |
 
-Gate of the new binary (`parts-gate.sh`: the gate call against `out-gate/` of `bin/new`; the gate cells hold no `h` / `rp` cell, so their halves are proven by the hand tapes and by `run-parts.sh`): @GATE@
+Gate of the new binary (`parts-gate.sh`: the gate call against `out-gate/` of `bin/new`; the gate cells hold no `h` / `rp` cell, so their halves are proven by the hand tapes and by `run-parts.sh`): queued behind the registered run as unit `tk1125-rr-parts-gate`, **not run yet**; the result is `parts-gate.log` (expected: ten `equal` lines, `bad=0`).
 
 ## Next
 
