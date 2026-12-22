@@ -607,6 +607,14 @@ fn arm_build(
         share: None,
     };
     if n_act == 0 {
+        // no second for the rungs: the blow entry still runs over it (a cell without one returned before this is read)
+        d.share = Some(ShareArm {
+            n_arm: 0,
+            n_arm_pr: 0,
+            first_arm: -1,
+            act_c: act,
+            nact: Vec::new(),
+        });
         return d;
     }
     let feat = |k: usize| -> Option<&Burst> {
