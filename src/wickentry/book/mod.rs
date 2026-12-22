@@ -336,8 +336,8 @@ pub enum BookCmd {
         /// the runs that hold the base cells of other delays
         #[arg(long = "base-run", num_args = 1..)]
         base_runs: Vec<PathBuf>,
-        #[arg(long)]
-        base_walk: Option<PathBuf>,
+        #[arg(long, num_args = 1..)]
+        base_walk: Vec<PathBuf>,
         /// `cell <tab> name <tab> label <tab> base`
         #[arg(long)]
         names: PathBuf,
@@ -550,7 +550,10 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 out,
                 five_pct,
                 tape,
-                store,
+                books: pipeline::Opts {
+                    stored_only: true,
+                    ..pipeline::Opts::new(store, threads, 16, WINDOW_MIN)
+                },
                 draws,
                 seed,
                 threads,

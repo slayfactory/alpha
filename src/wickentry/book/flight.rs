@@ -7,7 +7,11 @@
 //! a lot that crossed pays the taker entry too); an exit without a book = model less the mean of the worst quarter of the gaps of its
 //! volume band. `rule` = the real price, and only the lots the book gives: a crossed one, or one whose $ printed beyond its price from
 //! its arrival on reach the lot, or whose $ at its price reach what rested there on arrival plus the lot. `rule_strict` = the same
-//! with prints of the very ms of the arrival left out.
+//! with prints of the very ms of the arrival left out. A `bx` order is decided anew by the best price of the other side at its
+//! arrival (`real`, `rule`): where the book holds it, a lot that crossed is entered there (never worse than the limit); a lot that
+//! the engine rested and the book crosses is a taker at the book's price (`bx=1`) or no trade (post-only).
+//!
+//! The runs of other delays' bases come in sets of as many directories as `--run`.
 //!
 //! A child of `late` (and so of `rings`): the stored trades, the deposit, the band and the gap of a band are theirs.
 
@@ -30,13 +34,13 @@ pub struct FlightArgs {
     pub walk: Option<PathBuf>,
     /// the runs that hold the bases of the other delays
     pub base_runs: Vec<PathBuf>,
-    pub base_walk: Option<PathBuf>,
+    pub base_walk: Vec<PathBuf>,
     /// `cell <tab> name <tab> label <tab> base cell (0 = none)`
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
     pub tape: PathBuf,
-    pub store: PathBuf,
+    pub books: pipeline::Opts,
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
@@ -49,6 +53,27 @@ struct Cell {
     base: u32,
 }
 
+impl Cell {
+    /// The `bx` of the cell, from its label; 0 = the engine's rule.
+    fn bx(&self) -> u8 {
+        ["bx1", "bx2", "bx3"]
+            .iter()
+            .zip(1u8..)
+            .find_map(|(k, n)| self.label.contains(k).then_some(n))
+            .unwrap_or(0)
+    }
+}
+
+/// What the book at the arrival says of a sent order.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Arrival {
+    #[default]
+    Unknown,
+    Rests,
+    /// it crosses; the price a lot of its size pays, never worse than the limit
+    Crosses(f64),
+}
+
 /// An order of `blow-orders.tsv`; the last three are zero in a run without a `bx` cell.
 #[derive(Clone, Debug)]
 struct Order {
@@ -56,6 +81,7 @@ struct Order {
     t_blow: i64,
     t_order: i64,
     filled: bool,
+    price: f64,
     taker: bool,
     rejected: u32,
     old_ext: bool,
@@ -93,13 +119,14 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
             "t_gone_ms",
             "gone",
             "max1s_pct",
+            "price",
         ],
     )?;
     let flight = tsv::places(&head, ["cell", "taker", "rejected", "old_ext"]).ok();
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, job, coin, sd, t_blow, t_order, t_gone, gone, max1s] =
+        let [cell, phase, job, coin, sd, t_blow, t_order, t_gone, gone, max1s, price] =
             tsv::fields(&line, &at)?;
         let cell: u32 = tsv::parse(cell)?;
         if !cells.contains(&cell) || coin == DROPPED_COIN {
@@ -122,6 +149,7 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
             t_blow: tsv::parse(t_blow)?,
             t_order: tsv::parse(t_order)?,
             filled: gone == "filled",
+            price: tsv::parse(price)?,
             taker,
             rejected,
             old_ext,
@@ -152,6 +180,8 @@ struct Lot {
     order: Order,
     said: Said,
     rest: Option<f64>,
+    bx: u8,
+    arrival: Arrival,
 }
 
 impl Lot {
@@ -159,18 +189,32 @@ impl Lot {
         self.trade.how == HOW_NETTED
     }
 
-    /// The real result, a fraction; `gap` = the charge of an exit without a book.
-    fn real(&self, gap: f64) -> f64 {
-        match self.walk {
-            Some(w) if self.order.taker && !self.netted() => w - FEE_ADDED,
-            Some(w) => w,
-            None => self.trade.net - gap,
+    /// The book crosses what the engine rested.
+    fn crosses_after_all(&self) -> bool {
+        self.bx > 0 && !self.order.taker && matches!(self.arrival, Arrival::Crosses(_))
+    }
+
+    /// The real result, a fraction; `gap` = the charge of an exit without a book; `None` = the book rejects a post-only order.
+    fn real(&self, gap: f64) -> Option<f64> {
+        if !self.netted() && (self.order.taker || self.crosses_after_all()) {
+            if self.bx >= 2 {
+                return None;
+            }
+            // the model net of a lot as if it came in as a maker: the exit and its fee are read from it
+            let model = self.trade.net + if self.order.taker { FEE_ADDED } else { 0.0 };
+            let exit = exit_of(&self.trade, model, self.walk, gap);
+            let px = match self.arrival {
+                Arrival::Crosses(px) => px,
+                _ => self.trade.p_in,
+            };
+            return Some(net_of(self.trade.sd, px, TAKER_BPS, exit));
         }
+        Some(self.walk.unwrap_or(self.trade.net - gap))
     }
 
     /// Does the book give the lot? `strict` = without the prints of the arrival's own ms.
     fn given(&self, strict: bool) -> bool {
-        if self.order.taker {
+        if self.order.taker || (self.bx == 1 && self.crosses_after_all()) {
             return true;
         }
         let i = usize::from(strict);
@@ -293,11 +337,43 @@ fn read_rest(dir: &Path, lots: &mut [Lot], threads: usize) -> Result<()> {
     Ok(())
 }
 
+/// The best price of the other side at the arrival of every `bx` lot, from the stored books (nothing is fetched).
+fn read_arrivals(opts: &pipeline::Opts, lots: &mut [Lot]) -> Result<()> {
+    let moments: BTreeSet<(String, i64)> = lots
+        .iter()
+        .filter(|l| l.bx > 0)
+        .map(|l| (l.trade.coin.clone(), l.order.t_order))
+        .collect();
+    let jobs = pipeline::jobs(
+        moments
+            .iter()
+            .map(|(c, t)| (c.clone(), t.div_euclid(HOUR_MS), *t)),
+    );
+    let pass = pipeline::pass(&jobs, opts)?;
+    pass.check()?;
+    let mut books = Answers::new();
+    for (job, hour) in jobs.iter().zip(&pass.hours) {
+        for a in &hour.answers {
+            books.insert((job.coin.clone(), a.t), a.book);
+        }
+    }
+    for l in lots.iter_mut().filter(|l| l.bx > 0) {
+        let held = books
+            .get(&(l.trade.coin.clone(), l.order.t_order))
+            .and_then(Option::as_ref);
+        if let Some(book) = held {
+            l.arrival = cross(book, l.trade.sd, l.order.price, l.trade.size)
+                .map_or(Arrival::Rests, |(px, _)| Arrival::Crosses(px));
+        }
+    }
+    Ok(())
+}
+
 /// The lots of one set of runs.
 fn lots_of(
     args: &FlightArgs,
     runs: &[PathBuf],
-    walk: Option<&PathBuf>,
+    walk: &[PathBuf],
     spots: &[Spot],
     cells: &[Cell],
 ) -> Result<(Vec<Lot>, Vec<Order>, usize)> {
@@ -305,7 +381,7 @@ fn lots_of(
         &Args {
             runs: runs.to_vec(),
             names: args.names.clone(),
-            walk: walk.cloned().into_iter().collect(),
+            walk: walk.to_vec(),
             gap: GAP_FAST,
             gap_slow: GAP_SLOW,
             out: args.out.clone(),
@@ -342,6 +418,8 @@ fn lots_of(
                 format!("cell {id} {} {}: a fill without an order", t.coin, t.t_in)
             })?;
             lots.push(Lot {
+                bx: cells.iter().find(|c| c.id == id).map_or(0, Cell::bx),
+                arrival: Arrival::Unknown,
                 cell: id,
                 trade: t.clone(),
                 walk: f.walk,
@@ -375,7 +453,8 @@ fn lots_of(
             }
         }
     }
-    read_rest(&args.store, &mut lots, args.threads)?;
+    read_rest(&args.books.store, &mut lots, args.threads)?;
+    read_arrivals(&args.books, &mut lots)?;
     Ok((lots, orders, data.grids))
 }
 
@@ -407,13 +486,13 @@ fn priced(lots: &[&Lot], price: Price, gaps: &BTreeMap<usize, f64>, any: f64) ->
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
-        .map(|l| {
+        .filter_map(|l| {
             let mut t = l.trade.clone();
             if price != Price::Model {
                 let gap = gaps.get(&band_of(l.said.day_usd)).copied().unwrap_or(any);
-                t.net = l.real(gap);
+                t.net = l.real(gap)?;
             }
-            t
+            Some(t)
         })
         .collect();
     out.sort_by(|a, b| {
@@ -529,7 +608,7 @@ fn kinds(
             .iter()
             .map(|x| {
                 let gap = gaps.get(&band_of(x.said.day_usd)).copied().unwrap_or(any);
-                x.trade.size * x.real(gap)
+                x.trade.size * x.real(gap).unwrap_or(0.0)
             })
             .sum();
         num(l, format!("{name}_model"), model / ctx.grids);
@@ -541,6 +620,13 @@ fn kinds(
     usd(&mut l, "book_unknown", &|x| x.walk.is_none());
     usd(&mut l, "fast", &Lot::fast);
     usd(&mut l, "not_given", &|x| !x.given(false));
+    usd(&mut l, "book_crosses_a_rested", &Lot::crosses_after_all);
+    usd(&mut l, "book_rests_a_crossed", &|x| {
+        x.order.taker && x.arrival == Arrival::Rests
+    });
+    usd(&mut l, "arrival_book_unknown", &|x| {
+        x.bx > 0 && x.arrival == Arrival::Unknown
+    });
     num(
         &mut l,
         "orders_rejected",
@@ -583,13 +669,13 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     let mut lots = Vec::new();
     let mut orders = Vec::new();
     let mut grids = 0;
-    for (runs, walk) in [
-        (&args.runs, args.walk.as_ref()),
-        (&args.base_runs, args.base_walk.as_ref()),
-    ] {
-        if runs.is_empty() {
-            continue;
-        }
+    let own: Vec<PathBuf> = args.walk.iter().cloned().collect();
+    let sets = std::iter::once((args.runs.as_slice(), own.as_slice())).chain(
+        args.base_runs
+            .chunks(args.runs.len().max(1))
+            .map(|c| (c, args.base_walk.as_slice())),
+    );
+    for (runs, walk) in sets {
         let here = ids_of(runs)?;
         let spots: Vec<Spot> = spots
             .iter()
