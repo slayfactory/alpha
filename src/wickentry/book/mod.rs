@@ -778,6 +778,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 five_pct: f64::INFINITY,
+                border: false,
+                joint: false,
                 tape,
                 books: pipeline::Opts {
                     stored_only: true,
@@ -786,6 +788,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                lots: None,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),
