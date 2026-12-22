@@ -65,7 +65,7 @@ So the fill is optimistic, by a known and modest amount: the direction is not fa
 
 ## Gates
 
-Measured on srv, binary `/data/tk1125/blow-follow/bin/new`, code of 6b5b6c3cc (md5 137589135aaf4ec4a796d4122bbd5245).
+Measured on srv, binary `/data/tk1125/blow-follow/bin/new`, code of 1c89c0186 (md5 8d25411bd67aa3190eb216761167132f).
 
 - **New keys off = the blow-entry head:** the six probes 48 of 48 files byte-equal; the blow gate cells without the `b2` one, phase 500, 18 of 18 files byte-equal.
 - **Same blows with and against:** 1 819 = 1 819 (coin, side, time), 0 on one side only, in all five follow cells of the gate.
