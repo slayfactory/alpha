@@ -950,6 +950,7 @@ pub(super) struct CoinCp {
     /// `--dump-fills` only: the lots as walked (`write_dump`)
     dump: bool,
     fd: Vec<DumpLot>,
+    parts: Vec<DumpPart>,
     /// `--dump-fills` of a blow cell: its orders (`blow-orders.tsv`)
     bo: Vec<DumpBlow>,
     /// `--dump-fills` only: the overlays of the window runs (`overlay.rs`)
@@ -1388,6 +1389,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             lot_pos: Vec::new(),
             dump: jc.dump && jc.marks_ms0.is_some(),
             fd: Vec::new(),
+            parts: Vec::new(),
             bo: Vec::new(),
             ov: Vec::new(),
             fb: Vec::new(),
