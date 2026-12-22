@@ -182,6 +182,9 @@ pub enum BookCmd {
         /// beside the normal exit, one that stands this many $ deeper in the book: columns deep_*
         #[arg(long)]
         exit_deeper: Option<f64>,
+        /// with `--store`: nothing is downloaded, an hour or window the store lacks is unknown
+        #[arg(long, requires = "store")]
+        stored_only: bool,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -253,6 +256,32 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
+    Rings {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `cells-read.tsv`: `cell <tab> name`
+        #[arg(long)]
+        names: PathBuf,
+        /// `--out` tables of `book walk` over the same fills
+        #[arg(long, num_args = 1..)]
+        walk: Vec<PathBuf>,
+        /// $ a trade the model price is over the real one
+        #[arg(long, default_value_t = 0.17)]
+        gap: f64,
+        /// the same for blows slower than 4 % in 1 s
+        #[arg(long, default_value_t = 0.30)]
+        gap_slow: f64,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -306,10 +335,14 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             stop_pct,
             stops,
             exit_deeper,
+            stored_only,
         } => walk::run(&walk::Args {
             fills,
             books,
-            store: store.map(|s| pipeline::Opts::new(s, threads, streams, window_min)),
+            store: store.map(|s| pipeline::Opts {
+                stored_only,
+                ..pipeline::Opts::new(s, threads, streams, window_min)
+            }),
             out,
             cells,
             exit_add_ms,
@@ -344,6 +377,27 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             deeper,
             wide_se,
             sup_t,
+        }),
+        BookCmd::Rings {
+            runs,
+            names,
+            walk,
+            gap,
+            gap_slow,
+            out,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::run(&risktables::follow::rings::Args {
+            runs,
+            names,
+            walk,
+            gap,
+            gap_slow,
+            out,
+            draws,
+            seed,
+            threads,
         }),
         BookCmd::Risk {
             runs,
