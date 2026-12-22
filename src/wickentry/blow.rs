@@ -1,0 +1,509 @@
+//! TK-1125 entry on a blow (keys `be` / `bw` / `bd` / `bl` / `bo` / `b2` / `bq` / `bb` / `ba`): one resting order at the extreme of a fast move, no ladder. The definition is the reference scan
+//! (`kb/task/TK-1125/macd-exit/bank/scripts/react5.py` / `react7.py`; the bounce form `critic-bank/q6.py` on srv), owner «таймер мне совсем не нравится». Everything is read from event times, never a clock.
+//!
+//! * Blow (side `sd` = +1 buy): the print is `be` % or more below the last print at or before its time - `bw` (sell: above); the first one in `bq` ms of quiet of that coin and side (counted from the last blow, armed or not).
+//! * Coin choice: the engine's own selector (the `k` wicks of the arm window and the hour rank `topn`) at the decision second of the blow print; the range gate `rg` and the approach-share gate are rung filters and are not applied.
+//! * Delay form (`bb` = 0): the order rests at the extreme of the prints from the reference print to 50 ms before it is live (`bd` ms after the blow), `bo` % beyond it; it is not sent when the last print before it is live is
+//!   already beyond the price; it lives `bl` ms from the moment it is live.
+//! * Bounce form (`bb` > 0): from the blow on the running extreme `L` is followed; once a print is `bb` % or more back from `L`, the order is live at `L` (+ `bo`) 50 ms after that print; a print beyond `L` before then moves `L`
+//!   and asks for a new bounce; it lives `bl` ms from the blow.
+//! * Wave life (`bl=w`): no clock; the order is taken away at the close of the bar at which a position opened at the last extreme would leave by rule P on the periods `wf` / `ws` / `wg` (6 / 52 / 21) over the cell's own bars
+//!   (`react9.py` `sim` mode 2). A new extreme before the order is live starts the wave again.
+//! * Flight `bf` (50 ms): an order reaches the book that long after the print that sends it, and stays fillable that long after the decision that takes it away (clock, wave, the first lot's exit).
+//! * Fill: the first print strictly beyond the price while the order is live (never a touch); under `fc` / `fs` one that matches the side, as a ladder rung's.
+//! * Second order (`b2` > 0): `b2` % beyond the first, live 100 ms after the first fill, until the first lot's exit order is sent.
+//! * Every order is written down (`BlowOrder`, `blow-orders.tsv`), filled or not.
+//!
+//! Both forms give a list of fills the engine takes like rungs (`engine::gen_blow`): the same exits, stops and ledger rules as a ladder lot, with its own ledger (separate positions from the ladder).
+
+use super::filter::tick_round;
+use super::macd::{bar_end, bar_of};
+
+/// The rung number of a blow lot in `Fill::rung` / `fills.tsv`: a ladder rung is below 100 (at most `LN_MAX_GEO`).
+pub const BLOW_RUNG: usize = 100;
+/// The second order of a blow (`b2`).
+pub const BLOW_RUNG2: usize = 101;
+/// `bf` when the cell does not say: the scan's 50 ms.
+pub const FLIGHT_MS: i64 = 50;
+/// The second order is live this long after the first fill.
+pub const SECOND_DELAY_MS: i64 = 100;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BlowCfg {
+    /// the move that makes a blow, a fraction (`be` / 100); 0 = off
+    pub x: f64,
+    /// `bw`, ms
+    pub win_ms: i64,
+    /// `bd`, ms
+    pub delay_ms: i64,
+    /// `bl`, ms
+    pub life_ms: i64,
+    /// `bo`, a fraction beyond the extreme
+    pub off: f64,
+    /// `b2`, a fraction beyond the first order; 0 = no second order
+    pub second: f64,
+    /// `bq`, ms
+    pub quiet_ms: i64,
+    /// `bb`, a fraction; 0 = the delay form
+    pub bounce: f64,
+    /// `ba=1`: the blow entry alone (no ladder)
+    pub alone: bool,
+    /// `bf`, ms
+    pub flight_ms: i64,
+    /// `bl=w`: the MACD periods (`wf`, `ws`, `wg`) of the wave the order lives by; `None` = the clock `life_ms`
+    pub wave: Option<(u32, u32, u32)>,
+}
+
+impl BlowCfg {
+    pub const OFF: BlowCfg = BlowCfg {
+        x: 0.0,
+        win_ms: 1_000,
+        delay_ms: 300,
+        life_ms: 5_000,
+        off: 0.0,
+        second: 0.0,
+        quiet_ms: 60_000,
+        bounce: 0.0,
+        alone: false,
+        flight_ms: FLIGHT_MS,
+        wave: None,
+    };
+
+    /// `wf` / `ws` / `wg` when `bl=w` does not say them.
+    pub const WAVE: (u32, u32, u32) = (6, 52, 21);
+
+    #[must_use]
+    pub fn on(&self) -> bool {
+        self.x > 0.0
+    }
+}
+
+/// One filled blow order: the print that filled it, its price and the extreme it was measured from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BlowFill {
+    pub i: usize,
+    pub price: f64,
+    pub base: f64,
+}
+
+/// How an order ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gone {
+    Filled,
+    /// taken away by the wave (`bl=w`)
+    Wave,
+    /// taken away by the clock (`bl`)
+    Clock,
+    /// never reached the book: no bounce in the order's life, or the price was beyond it already
+    NotSent,
+    /// a fill the engine did not take (the cap granted nothing, a lot at the same price)
+    Refused,
+    /// a second order taken back with its first lot
+    Left,
+}
+
+impl Gone {
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Gone::Filled => "filled",
+            Gone::Wave => "wave",
+            Gone::Clock => "clock",
+            Gone::NotSent => "not sent",
+            Gone::Refused => "refused",
+            Gone::Left => "position left",
+        }
+    }
+}
+
+/// One order of the blow entry, filled or not. Times are event ms (0 = never happened); `ext` / `ref_p` = the extreme and the reference price the blow is measured between; `max1s` = the largest move against the side within
+/// 1 s (a fraction) at any print from the reference print until the order was in the book; `i_fill` = the print of the fill (`usize::MAX` = none); `parent` = the fill print of a second order's first lot.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BlowOrder {
+    pub sd: f64,
+    pub rung: usize,
+    pub t_blow: i64,
+    pub t_bounce: i64,
+    pub t_order: i64,
+    pub t_gone: i64,
+    pub why: Gone,
+    pub price: f64,
+    pub ref_p: f64,
+    pub ext: f64,
+    pub max1s: f64,
+    pub i_fill: usize,
+    pub parent: usize,
+}
+
+/// What the orders read beside the tape.
+#[derive(Clone, Copy)]
+pub struct BlowCtx<'a> {
+    /// the coin choice at a print's time
+    pub armed: &'a dyn Fn(i64) -> bool,
+    /// may the print `k` fill a resting order of side `sd` at `price` (`fc` / `fs`: a matching print)
+    pub accept: &'a dyn Fn(usize, f64, f64) -> bool,
+    /// `bl=w`: the bar close at which a position of side `sd` opened at print `k` leaves by rule P (`i64::MAX` = never on this tape)
+    pub wave: &'a dyn Fn(usize, f64) -> i64,
+    /// the cell's bars, `(off_ms, bar_ms)`: the wave cannot end before the close of its anchor's bar
+    pub bars: (i64, i64),
+}
+
+/// When an order is taken away (the flight of the cancel included).
+struct Life<'a, 'b> {
+    t: &'a [i64],
+    ctx: &'a BlowCtx<'b>,
+    cfg: &'a BlowCfg,
+    sd: f64,
+    /// the print of the extreme the wave is counted from
+    anchor: usize,
+    clock: i64,
+    wave_end: Option<i64>,
+}
+
+impl Life<'_, '_> {
+    fn restart(&mut self, k: usize) {
+        (self.anchor, self.wave_end) = (k, None);
+    }
+
+    fn end(&mut self) -> i64 {
+        if self.cfg.wave.is_none() {
+            return self.clock.saturating_add(self.cfg.flight_ms);
+        }
+        let (ctx, anchor, sd) = (self.ctx, self.anchor, self.sd);
+        self.wave_end
+            .get_or_insert_with(|| (ctx.wave)(anchor, sd))
+            .saturating_add(self.cfg.flight_ms)
+    }
+
+    /// Is the order gone before the print at `tk`? The wave is computed only once a print is past the anchor's bar.
+    fn over(&mut self, tk: i64) -> bool {
+        if self.cfg.wave.is_some() && self.wave_end.is_none() {
+            let (off, bar) = self.ctx.bars;
+            let ta = self.t.get(self.anchor).copied().unwrap_or(tk);
+            if tk <= bar_end(bar_of(ta, off, bar), off, bar) {
+                return false;
+            }
+        }
+        tk > self.end()
+    }
+
+    fn why(&self) -> Gone {
+        if self.cfg.wave.is_some() {
+            Gone::Wave
+        } else {
+            Gone::Clock
+        }
+    }
+}
+
+/// The fills of one window's blow orders by side (0 = buy), each in the order of the print, and every order in `log`. `last` is the quiet time of the coin and side and is carried from window to window.
+#[allow(clippy::too_many_arguments)]
+pub fn blow_fills(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i0: usize,
+    i1: usize,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    last: &mut [Option<i64>; 2],
+    out: &mut [Vec<BlowFill>; 2],
+    log: &mut Vec<BlowOrder>,
+) {
+    for (sdi, (list, last)) in out.iter_mut().zip(last.iter_mut()).enumerate() {
+        list.clear();
+        let sd = if sdi == 0 { 1.0 } else { -1.0 };
+        let mut j = 0usize;
+        for i in i0..i1.min(t.len()).min(p.len()) {
+            let (Some(&ti), Some(&pi)) = (t.get(i), p.get(i)) else {
+                break;
+            };
+            let edge = ti.saturating_sub(cfg.win_ms);
+            while t.get(j + 1).is_some_and(|&x| x <= edge) {
+                j += 1;
+            }
+            let (Some(&tj), Some(&pj)) = (t.get(j), p.get(j)) else {
+                break;
+            };
+            if tj > edge || sd * (pi / pj - 1.0) > -cfg.x {
+                continue;
+            }
+            if last.is_some_and(|l| ti.saturating_sub(l) <= cfg.quiet_ms) {
+                continue;
+            }
+            *last = Some(ti);
+            if !(ctx.armed)(ti) {
+                continue;
+            }
+            let o = BlowOrder {
+                sd,
+                rung: BLOW_RUNG,
+                t_blow: ti,
+                t_bounce: 0,
+                t_order: 0,
+                t_gone: 0,
+                why: Gone::NotSent,
+                price: f64::NAN,
+                ref_p: pj,
+                ext: pi,
+                max1s: f64::NAN,
+                i_fill: usize::MAX,
+                parent: usize::MAX,
+            };
+            let mut o = if cfg.bounce > 0.0 {
+                bounce_fill(t, p, tick, i, j, cfg, ctx, o)
+            } else {
+                delay_fill(t, p, tick, i, j, cfg, ctx, o)
+            };
+            let seen = if o.t_order > 0 {
+                t.partition_point(|&x| x < o.t_order)
+            } else {
+                t.partition_point(|&x| x <= o.t_gone)
+            };
+            o.max1s = max_1s(t, p, j, seen.max(i + 1), sd);
+            if o.why == Gone::Filled {
+                list.push(BlowFill {
+                    i: o.i_fill,
+                    price: o.price,
+                    base: o.ext,
+                });
+            }
+            log.push(o);
+        }
+        list.sort_by_key(|f| f.i);
+    }
+}
+
+/// The largest move against side `sd` within 1 s at the prints `from..to`: each against the last print at or before its time - 1 s.
+fn max_1s(t: &[i64], p: &[f64], from: usize, to: usize, sd: f64) -> f64 {
+    let Some(&t0) = t.get(from) else {
+        return f64::NAN;
+    };
+    let mut q = t
+        .partition_point(|&x| x <= t0.saturating_sub(1_000))
+        .saturating_sub(1);
+    let mut top = 0.0f64;
+    for k in from..to.min(t.len()).min(p.len()) {
+        let (Some(&tk), Some(&pk)) = (t.get(k), p.get(k)) else {
+            break;
+        };
+        let edge = tk.saturating_sub(1_000);
+        while t.get(q + 1).is_some_and(|&x| x <= edge) {
+            q += 1;
+        }
+        if let (Some(&tq), Some(&pq)) = (t.get(q), p.get(q)) {
+            if tq <= edge {
+                top = top.max(-sd * (pk / pq - 1.0));
+            }
+        }
+    }
+    top
+}
+
+/// The order price for an extreme `ext`: `bo` beyond it, on the tick away from the market.
+fn order_price(ext: f64, sd: f64, tick: f64, off: f64) -> f64 {
+    if off > 0.0 {
+        tick_round(ext * (1.0 - sd * off), -sd, tick)
+    } else {
+        ext
+    }
+}
+
+/// `sd * (price - x) > half a tick`: the print `x` is strictly beyond the order price.
+#[inline]
+fn beyond(price: f64, x: f64, sd: f64, tick: f64) -> bool {
+    sd * (price - x) > 0.5 * tick
+}
+
+/// The first print from `from` on, at or before `until`, strictly beyond `price` that may fill the order.
+#[allow(clippy::too_many_arguments)]
+fn strict_fill(
+    t: &[i64],
+    p: &[f64],
+    from: usize,
+    until: i64,
+    price: f64,
+    sd: f64,
+    tick: f64,
+    ctx: &BlowCtx,
+) -> Option<usize> {
+    let (ts, ps) = (t.get(from..)?, p.get(from..)?);
+    ts.iter()
+        .zip(ps)
+        .take_while(|(&tk, _)| tk <= until)
+        .enumerate()
+        .find(|&(k, (_, &pk))| beyond(price, pk, sd, tick) && (ctx.accept)(from + k, sd, price))
+        .map(|(k, _)| from + k)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn delay_fill(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i: usize,
+    j: usize,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    mut o: BlowOrder,
+) -> BlowOrder {
+    let (sd, ti) = (o.sd, o.t_blow);
+    let live = ti.saturating_add(cfg.delay_ms);
+    let seen = ti.max(live.saturating_sub(cfg.flight_ms));
+    let mut ext = o.ref_p;
+    let mut anchor = i;
+    for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
+        if k > i && tk > seen {
+            break;
+        }
+        if sd * (pk - ext) < 0.0 {
+            ext = pk;
+            anchor = anchor.max(k);
+        }
+    }
+    o.ext = ext;
+    o.price = order_price(ext, sd, tick, cfg.off);
+    let mut life = Life {
+        t,
+        ctx,
+        cfg,
+        sd,
+        anchor,
+        clock: live.saturating_add(cfg.life_ms),
+        wave_end: None,
+    };
+    let ja = t.partition_point(|&x| x < live);
+    if life.over(live) {
+        o.t_gone = life.end();
+        return o;
+    }
+    if ja
+        .checked_sub(1)
+        .and_then(|k| p.get(k))
+        .is_some_and(|&x| beyond(o.price, x, sd, tick))
+    {
+        o.t_gone = live;
+        return o;
+    }
+    o.t_order = live;
+    let until = life.end();
+    match strict_fill(t, p, ja, until, o.price, sd, tick, ctx) {
+        Some(k) => {
+            (o.why, o.i_fill) = (Gone::Filled, k);
+            o.t_gone = t.get(k).copied().unwrap_or(0);
+        }
+        None => {
+            (o.why, o.t_gone) = (life.why(), until);
+        }
+    }
+    o
+}
+
+#[allow(clippy::too_many_arguments)]
+fn bounce_fill(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i: usize,
+    j: usize,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    mut o: BlowOrder,
+) -> BlowOrder {
+    let sd = o.sd;
+    let mut life = Life {
+        t,
+        ctx,
+        cfg,
+        sd,
+        anchor: i,
+        clock: o.t_blow.saturating_add(cfg.life_ms),
+        wave_end: None,
+    };
+    let mut ext = o.ref_p;
+    let mut bounce: Option<i64> = None;
+    for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
+        if k > i && life.over(tk) {
+            break;
+        }
+        let live = bounce.is_some_and(|b| k > i && tk >= b.saturating_add(cfg.flight_ms));
+        if live {
+            let price = order_price(ext, sd, tick, cfg.off);
+            if beyond(price, pk, sd, tick) && (ctx.accept)(k, sd, price) {
+                (o.why, o.i_fill, o.price, o.ext) = (Gone::Filled, k, price, ext);
+                o.t_bounce = bounce.unwrap_or(0);
+                o.t_order = o.t_bounce.saturating_add(cfg.flight_ms);
+                o.t_gone = tk;
+                return o;
+            }
+        } else if beyond(ext, pk, sd, tick) {
+            (ext, bounce) = (pk, None);
+            if k > i {
+                life.restart(k);
+            }
+        } else if k >= i && bounce.is_none() && sd * (pk / ext - 1.0) >= cfg.bounce {
+            bounce = Some(tk);
+        }
+    }
+    let end = life.end();
+    o.ext = ext;
+    o.price = order_price(ext, sd, tick, cfg.off);
+    o.t_gone = end;
+    o.t_bounce = bounce.unwrap_or(0);
+    let sent = bounce.map(|b| b.saturating_add(cfg.flight_ms));
+    if let Some(at) = sent.filter(|&at| at <= end) {
+        (o.t_order, o.why) = (at, life.why());
+    }
+    o
+}
+
+/// The second order of a blow lot filled at print `first` at `price`: `b2` beyond it, live 100 ms later; no fill when the price is already beyond it then or no print goes through it. The order is written as `Left` (the caller knows when
+/// the first lot leaves, and drops a fill after it).
+#[must_use]
+pub fn second_fill(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    first: usize,
+    price: f64,
+    sd: f64,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+) -> Option<(Option<BlowFill>, BlowOrder)> {
+    let t_first = *t.get(first)?;
+    let live = t_first.saturating_add(SECOND_DELAY_MS);
+    let level = tick_round(price * (1.0 - sd * cfg.second), -sd, tick);
+    let mut o = BlowOrder {
+        sd,
+        rung: BLOW_RUNG2,
+        t_blow: t_first,
+        t_bounce: 0,
+        t_order: 0,
+        t_gone: live,
+        why: Gone::NotSent,
+        price: level,
+        ref_p: price,
+        ext: price,
+        max1s: f64::NAN,
+        i_fill: usize::MAX,
+        parent: first,
+    };
+    let ja = t.partition_point(|&x| x < live);
+    if ja
+        .checked_sub(1)
+        .and_then(|k| p.get(k))
+        .is_some_and(|&x| beyond(level, x, sd, tick))
+    {
+        return Some((None, o));
+    }
+    (o.t_order, o.t_gone, o.why) = (live, 0, Gone::Left);
+    let fill = strict_fill(t, p, ja, i64::MAX, level, sd, tick, ctx).map(|k| {
+        o.i_fill = k;
+        BlowFill {
+            i: k,
+            price: level,
+            base: price,
+        }
+    });
+    Some((fill, o))
+}

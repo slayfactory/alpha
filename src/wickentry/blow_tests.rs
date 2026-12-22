@@ -1,0 +1,595 @@
+//! TK-1125, the entry on a blow (`blow.rs`) and the stop from the average entry (`sr=a`): hand tapes, each built so that the rule it names decides the outcome.
+
+use super::blow::{
+    blow_fills, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG, BLOW_RUNG2,
+};
+use super::engine::{gen_blow, gen_counted, Fill, Ledger, Params};
+use super::macd::MacdCfg;
+use super::walk::{StopCfg, StopRef, HOW_STOP};
+
+const TICK: f64 = 0.01;
+const LAT: i64 = 4;
+const W0: i64 = 1_790_000_000_000;
+
+fn cfg() -> BlowCfg {
+    BlowCfg {
+        x: 0.04,
+        ..BlowCfg::OFF
+    }
+}
+
+/// The buy fills and orders of `prints` (ms, price) with every second armed; `accept` = the prints that may fill, `wave` = the wave's close by the anchor print's time.
+fn orders(
+    prints: &[(i64, f64)],
+    cfg: &BlowCfg,
+    accept: &dyn Fn(usize) -> bool,
+    wave: &dyn Fn(i64) -> i64,
+) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+    let mut out = [Vec::new(), Vec::new()];
+    let mut log = Vec::new();
+    let ctx = BlowCtx {
+        armed: &|_| true,
+        accept: &|k, _, _| accept(k),
+        wave: &|k, _| wave(t[k]),
+        bars: (0, 250),
+    };
+    blow_fills(
+        &t,
+        &p,
+        TICK,
+        0,
+        t.len(),
+        cfg,
+        &ctx,
+        &mut [None; 2],
+        &mut out,
+        &mut log,
+    );
+    let [buys, _] = out;
+    log.retain(|o| o.sd > 0.0);
+    (buys, log)
+}
+
+fn buys(prints: &[(i64, f64)], cfg: &BlowCfg) -> Vec<BlowFill> {
+    orders(prints, cfg, &|_| true, &|_| i64::MAX).0
+}
+
+#[test]
+fn the_blow_is_measured_from_the_last_print_at_or_before_t_minus_the_window() {
+    // 97 is 500 ms old at the blow print: the reference is the 100 before it
+    let far = [
+        (0, 100.0),
+        (1_500, 97.0),
+        (2_000, 95.9),
+        (2_299, 96.5),
+        (2_400, 95.8),
+    ];
+    assert_eq!(
+        buys(&far, &cfg()),
+        [BlowFill {
+            i: 4,
+            price: 95.9,
+            base: 95.9
+        }]
+    );
+    // here 97 is older than the window: 95 is 2 % below it, no blow
+    let near = [(0, 100.0), (500, 97.0), (2_000, 95.0), (2_400, 94.0)];
+    assert!(buys(&near, &cfg()).is_empty());
+}
+
+#[test]
+fn the_order_rests_at_the_extreme_seen_and_fills_only_strictly_through() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        // after the last print the order reads (2 250): not in the price
+        (2_260, 93.0),
+        (2_299, 94.5),
+        (2_400, 94.0),
+        (2_500, 93.9),
+    ];
+    assert_eq!(
+        buys(&prints, &cfg()),
+        [BlowFill {
+            i: 6,
+            price: 94.0,
+            base: 94.0
+        }]
+    );
+    let off = BlowCfg { off: 0.01, ..cfg() };
+    assert!(buys(&prints, &off).is_empty(), "93.06 is never passed");
+}
+
+#[test]
+fn an_order_is_not_sent_when_the_price_is_already_beyond_it() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_299, 93.5),
+        (2_400, 94.5),
+        (2_500, 93.0),
+    ];
+    assert!(buys(&prints, &cfg()).is_empty());
+}
+
+#[test]
+fn the_order_lives_its_life_from_the_moment_it_is_live() {
+    let at = |fill: i64| {
+        buys(
+            &[(0, 100.0), (2_000, 94.0), (2_299, 95.0), (fill, 93.9)],
+            &cfg(),
+        )
+        .len()
+    };
+    // live at 2 300, 5 000 ms in the book, then the 50 ms the cancel flies
+    assert_eq!((at(7_350), at(7_351)), (1, 0));
+}
+
+#[test]
+fn a_blow_within_the_quiet_time_of_the_last_one_is_not_taken() {
+    let prints = |second: i64| {
+        [
+            (0, 100.0),
+            (2_000, 95.0),
+            (2_400, 94.9),
+            (20_000, 100.0),
+            (second, 95.0),
+            (second + 400, 94.9),
+        ]
+    };
+    assert_eq!(buys(&prints(62_000), &cfg()).len(), 1);
+    assert_eq!(buys(&prints(62_001), &cfg()).len(), 2);
+}
+
+#[test]
+fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly() {
+    let c = BlowCfg {
+        second: 0.005,
+        ..cfg()
+    };
+    let second = |before_live: f64| {
+        let t = [2_500, 2_550, 2_599, 2_700, 2_800];
+        let p = [93.9, 93.0, before_live, 93.53, 93.5];
+        let ctx = BlowCtx {
+            armed: &|_| true,
+            accept: &|_, _, _| true,
+            wave: &|_, _| i64::MAX,
+            bars: (0, 250),
+        };
+        second_fill(&t, &p, TICK, 0, 94.0, 1.0, &c, &ctx)
+            .expect("an order")
+            .0
+    };
+    // a print beyond before it is live does not fill it; the last one before it is live is not beyond
+    let f = second(94.2).expect("a fill");
+    assert_eq!(f.i, 4);
+    assert!((f.price - 93.53).abs() < 1e-9, "{f:?}");
+    assert!(
+        second(93.0).is_none(),
+        "already beyond when it would be sent"
+    );
+}
+
+#[test]
+fn a_bounce_arms_the_order_and_a_deeper_extreme_in_flight_asks_for_a_new_one() {
+    let c = BlowCfg {
+        bounce: 0.01,
+        ..cfg()
+    };
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        // 1 % back from 94: live at 2 250
+        (2_200, 95.0),
+        // deeper while it flies: the level moves to 93
+        (2_230, 93.0),
+        (2_300, 93.2),
+        // the second bounce: live at 2 450
+        (2_400, 94.0),
+        (2_460, 92.9),
+    ];
+    assert_eq!(
+        buys(&prints, &c),
+        [BlowFill {
+            i: 7,
+            price: 93.0,
+            base: 93.0
+        }]
+    );
+    let short = BlowCfg { life_ms: 400, ..c };
+    assert!(
+        buys(&prints, &short).is_empty(),
+        "the life runs from the blow"
+    );
+}
+
+#[test]
+fn the_flight_is_paid_when_the_order_is_sent_and_when_it_is_taken_away() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        // 1 % back: sent here
+        (2_100, 95.0),
+        (2_250, 93.9),
+    ];
+    let c = |flight_ms| BlowCfg {
+        bounce: 0.01,
+        flight_ms,
+        ..cfg()
+    };
+    assert_eq!(buys(&prints, &c(150)).len(), 1, "in the book at 2 250");
+    assert!(buys(&prints, &c(151)).is_empty(), "not yet in the book");
+    // the wave closes at 2 200: the order still fills 50 ms later
+    let w = BlowCfg {
+        wave: Some(BlowCfg::WAVE),
+        ..c(50)
+    };
+    let at = |fill: i64| {
+        let prints = [(0, 100.0), (2_000, 94.0), (2_100, 95.0), (fill, 93.9)];
+        orders(&prints, &w, &|_| true, &|_| 2_200)
+    };
+    assert_eq!(at(2_250).0.len(), 1);
+    let (fills, log) = at(2_251);
+    assert!(fills.is_empty());
+    assert_eq!(
+        (log[0].why, log[0].t_order, log[0].t_gone),
+        (Gone::Wave, 2_150, 2_250)
+    );
+}
+
+#[test]
+fn a_new_extreme_before_the_order_is_in_the_book_starts_the_wave_again() {
+    let c = BlowCfg {
+        bounce: 0.01,
+        wave: Some(BlowCfg::WAVE),
+        ..cfg()
+    };
+    let prints = [
+        (0, 100.0),
+        (2_000, 95.0),
+        // a new extreme inside the first wave: the wave is counted from here
+        (2_900, 93.0),
+        (3_600, 94.0),
+        (3_700, 92.9),
+    ];
+    // a wave ends 1 000 ms after its anchor: the first at 3 000, the second at 3 900
+    let (fills, log) = orders(&prints, &c, &|_| true, &|t| t + 1_000);
+    assert_eq!(
+        (fills.len(), log[0].why, log[0].price),
+        (1, Gone::Filled, 93.0)
+    );
+    // the same wave counted from the blow alone would be over at the bounce
+    let (none, log) = orders(&prints, &c, &|_| true, &|_| 3_000);
+    assert_eq!((none.len(), log[0].why), (0, Gone::NotSent));
+}
+
+#[test]
+fn a_print_the_cap_does_not_take_leaves_the_order_resting() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_299, 95.0),
+        (2_400, 93.9),
+        (2_500, 93.8),
+    ];
+    let (fills, log) = orders(&prints, &cfg(), &|k| k != 3, &|_| i64::MAX);
+    assert_eq!(
+        (fills[0].i, log[0].i_fill, log[0].why),
+        (4, 4, Gone::Filled)
+    );
+}
+
+#[test]
+fn every_order_is_written_with_its_times_and_the_largest_move_in_one_second() {
+    // a fall of 0.6 every 1.5 s: 4 % inside the 10-s window, never 0.7 % inside 1 s
+    let prints: Vec<(i64, f64)> = (0..=10u8)
+        .map(|k| (1_500 * i64::from(k), 100.0 - 0.6 * f64::from(k)))
+        .collect();
+    let c = BlowCfg {
+        win_ms: 10_000,
+        ..cfg()
+    };
+    let (_, log) = orders(&prints, &c, &|_| true, &|_| i64::MAX);
+    assert_eq!(log.len(), 1, "{log:?}");
+    let o = log[0];
+    assert_eq!((o.t_blow, o.t_order, o.ref_p), (10_500, 10_800, 100.0));
+    assert_eq!((o.why, o.t_gone), (Gone::Filled, 12_000));
+    assert!(o.max1s > 0.005 && o.max1s < 0.007, "{o:?}");
+    // a price already beyond the order when it would arrive: written as not sent
+    let prints = [(0, 100.0), (2_000, 94.0), (2_299, 93.0), (2_400, 95.0)];
+    let (_, log) = orders(&prints, &cfg(), &|_| true, &|_| i64::MAX);
+    assert_eq!(
+        (log[0].why, log[0].t_order, log[0].t_gone),
+        (Gone::NotSent, 0, 2_300)
+    );
+}
+
+struct Scene {
+    d: super::tests::ScanData,
+}
+
+impl Scene {
+    /// A tape of prints `(ms from the grid's start, price)` with the centre at 101, unit 1 and the whole window armed.
+    fn new(prints: &[(i64, f64)]) -> Scene {
+        let t: Vec<i64> = prints.iter().map(|x| W0 + x.0).collect();
+        let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+        let ns = usize::try_from((t[t.len() - 1] - W0) / 1000 + 3).unwrap_or(0);
+        let sa = super::grid::second_arrays(&t, &p, W0, LAT, ns);
+        let gy = (0..ns)
+            .map(|s| {
+                let k = t.partition_point(|&v| v < W0 + LAT + 1000 * s as i64);
+                k.checked_sub(1).map_or(f64::NAN, |k| p[k])
+            })
+            .collect();
+        Scene {
+            d: super::tests::ScanData {
+                t,
+                p,
+                w0: W0,
+                sa,
+                gy,
+                gc: vec![101.0; ns],
+                gs: vec![1.0; ns],
+                low: vec![101.0; ns],
+                high: vec![101.0; ns],
+                v: vec![1.0; ns],
+                act: vec![true; ns],
+                r10: vec![1.0; ns],
+                r60: vec![1.0; ns],
+            },
+        }
+    }
+
+    /// The ladder `lad` (if any) and then the blow entry `c`, both with the stop `stop`.
+    fn run(&self, lad: &[f64], c: Option<&BlowCfg>, stop: StopCfg) -> Vec<Fill> {
+        let d = &self.d;
+        let nact = super::scan::next_armed(&d.act);
+        let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad,
+            macd: MacdCfg {
+                stop,
+                ..MacdCfg::OFF
+            },
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+        let i1 = d.t.len();
+        gen_counted(&sc, i0, i1, &prm, &mut led, &mut out, None, &mut dr);
+        if let Some(c) = c {
+            gen_blow(
+                &sc,
+                i0,
+                i1,
+                &prm,
+                c,
+                &|_| true,
+                &mut led,
+                &mut out,
+                None,
+                &mut dr,
+            );
+        }
+        assert!(out.iter().all(|f| f.sd > 0.0), "{out:?}");
+        out
+    }
+
+    fn at(&self, ms: i64) -> i64 {
+        self.d.w0 + ms
+    }
+}
+
+fn avg_stop(grace_ms: i64) -> StopCfg {
+    StopCfg {
+        x: 0.05,
+        refr: StopRef::Average,
+        grace_ms,
+        restart: true,
+    }
+}
+
+#[test]
+fn the_wave_takes_the_order_away_where_the_clock_would_leave_it() {
+    // the fall to 94, a rise and the fall back: rule P leaves a position of the extreme long before the print at 6 000 comes back to it
+    let mut prints = vec![(700, 100.0), (2_000, 95.0), (2_100, 94.0), (2_299, 94.5)];
+    prints.extend([
+        (2_600, 95.0),
+        (2_850, 96.0),
+        (3_100, 97.0),
+        (3_350, 97.2),
+        (3_600, 96.0),
+        (3_850, 95.0),
+        (6_000, 93.9),
+        (7_000, 94.0),
+    ]);
+    let s = Scene::new(&prints);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let run = |c: &BlowCfg| {
+        let prm = Params {
+            share_min: 0.0,
+            r10: &d.r10,
+            r60: &d.r60,
+            cap_n: 0,
+            cap_mode: 1,
+            reentry: false,
+            lad: &[],
+            macd: MacdCfg::OFF,
+        };
+        let (mut led, mut out) = (Ledger::new(), Vec::new());
+        let mut dr = super::drops::Drops::default();
+        gen_blow(
+            &sc,
+            0,
+            d.t.len(),
+            &prm,
+            c,
+            &|_| true,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        (out.len(), led.blow_orders()[0])
+    };
+    let (n, o) = run(&cfg());
+    assert_eq!((n, o.why), (1, Gone::Filled));
+    let wave = BlowCfg {
+        wave: Some((2, 3, 2)),
+        ..cfg()
+    };
+    let (n, o) = run(&wave);
+    assert_eq!((n, o.why), (0, Gone::Wave), "{o:?}");
+    let gone = o.t_gone - W0;
+    assert!(gone > 2_500 && gone < 5_000, "{gone}");
+    assert_eq!((gone - 50) % 250, 0, "a bar close and the flight");
+}
+
+/// The blow order at 94 (the extreme of a fall from 100), then `after`.
+fn fall(after: &[(i64, f64)]) -> Scene {
+    let mut prints = vec![(700, 100.0), (2_000, 95.0), (2_100, 94.0), (2_299, 94.5)];
+    prints.extend_from_slice(after);
+    Scene::new(&prints)
+}
+
+#[test]
+fn the_average_moves_with_the_second_fill_and_both_lots_leave_together() {
+    let c = BlowCfg {
+        second: 0.04,
+        ..cfg()
+    };
+    // first at 94 (stop 89.30), second at 90.24 (average 92.08, stop 87.47): 89 is above it, 87.4 is not
+    let s = fall(&[
+        (2_400, 93.9),
+        (2_600, 91.0),
+        (2_700, 90.2),
+        (3_000, 89.0),
+        (4_000, 87.4),
+        (5_000, 87.3),
+    ]);
+    let out = s.run(&[], Some(&c), avg_stop(0));
+    let got: Vec<(usize, i64, u8)> = out.iter().map(|f| (f.rung, f.t_out, f.how)).collect();
+    assert_eq!(
+        got,
+        [
+            (BLOW_RUNG, s.at(4_000), HOW_STOP),
+            (BLOW_RUNG2, s.at(4_000), HOW_STOP)
+        ]
+    );
+}
+
+#[test]
+fn a_fill_print_beyond_the_averages_stop_leaves_at_once() {
+    // the print that fills the 94 order is at 85, below 89.30
+    let s = fall(&[(2_400, 85.0), (2_600, 85.1), (3_000, 85.2)]);
+    let out = s.run(&[], Some(&cfg()), avg_stop(0));
+    let f = &out[0];
+    assert_eq!(
+        (out.len(), f.t_in, f.t_out, f.how),
+        (1, s.at(2_400), s.at(2_400), HOW_STOP)
+    );
+    assert!((f.p_out - 85.0).abs() < 1e-9);
+}
+
+#[test]
+fn with_no_window_the_stop_is_awake_from_the_fill_itself() {
+    // 2 ms after the fill, before the exit order's arrival of 4 ms
+    let s = fall(&[(2_400, 93.9), (2_402, 89.0), (2_600, 93.0), (3_000, 93.1)]);
+    let out = s.run(&[], Some(&cfg()), avg_stop(0));
+    assert_eq!((out[0].t_out, out[0].how), (s.at(2_402), HOW_STOP));
+    let slept = s.run(&[], Some(&cfg()), avg_stop(10_000));
+    assert_ne!(slept[0].how, HOW_STOP);
+}
+
+#[test]
+fn no_second_order_after_the_first_lot_has_left() {
+    let c = BlowCfg {
+        second: 0.04,
+        ..cfg()
+    };
+    // the first leaves by the take at the centre (101), then the price falls through 90.24
+    let s = fall(&[
+        (2_400, 93.9),
+        (5_000, 101.5),
+        (70_000, 90.0),
+        (71_000, 90.1),
+    ]);
+    let out = s.run(&[], Some(&c), StopCfg::OFF);
+    let rungs: Vec<usize> = out.iter().map(|f| f.rung).collect();
+    assert_eq!(rungs, [BLOW_RUNG], "{out:?}");
+}
+
+#[test]
+fn a_blow_beside_the_ladder_is_a_position_of_its_own() {
+    // the blow order at 96, the ladder rung at 95 (101 - 6): the blow lot's average is its own (stop 91.20), not the two lots' (90.73)
+    let s = Scene::new(&[
+        (700, 101.0),
+        (2_000, 96.0),
+        (2_299, 96.5),
+        (2_400, 95.9),
+        (3_100, 94.9),
+        (4_000, 91.0),
+        (5_000, 90.0),
+        (6_000, 90.1),
+    ]);
+    let alone = s.run(&[6.0], None, avg_stop(0));
+    let both = s.run(&[6.0], Some(&cfg()), avg_stop(0));
+    assert_eq!(alone.len(), 1, "{alone:?}");
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert_eq!(
+        format!("{:?}", alone[0]),
+        format!("{:?}", both[0]),
+        "the ladder is as without the blow"
+    );
+    assert_eq!(
+        (both[1].rung, both[1].t_out, both[0].t_out),
+        (BLOW_RUNG, s.at(4_000), s.at(5_000))
+    );
+}
+
+#[test]
+fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
+    let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0";
+    let go = |tail: &str| super::run::parse_base(&format!("{base};{tail}"));
+    for tail in [
+        "be=4;ba=1",
+        "be=4;bw=500;bd=150;bl=5300;bo=0.5;b2=0.5;bq=1000",
+        "be=4;bb=2;bl=5300;ihs=5;sr=a;mx=1;mr=P;mf=12;ms=104;mg=42",
+        // a ten-second blow, a 15-s quiet, the bounce and the wave, no % stop at all
+        "be=4;bw=10000;bq=15000;bb=2;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42",
+        "be=4;bl=w;wf=12;ws=104;wg=42;bf=100;fc=100",
+    ] {
+        let a = go(tail).expect(tail);
+        let name = super::run::base_name(&a);
+        let (_, keys) = name.split_once(';').expect(tail);
+        let back = super::run::parse_base(&format!("{base};{keys}")).expect(tail);
+        assert_eq!(a, back, "{tail} -> {name}");
+    }
+    for bad in [
+        "ba=1",
+        "bw=500",
+        "be=4;bb=1;bd=200",
+        "bf=100",
+        "be=4;wf=6",
+        "be=4;bl=w;wf=60;ws=52",
+        "be=4;cb=1",
+        "be=4;bl=0",
+        "be=-1",
+        "ihs=5;sr=a;mx=1;mr=P;hs=1;hh=100;hl=1",
+    ] {
+        assert!(go(bad).is_err(), "{bad}");
+    }
+}
