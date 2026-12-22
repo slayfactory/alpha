@@ -1,7 +1,7 @@
 feature	side	events	missing	missing_share	median
 1	both	2447	0	0.0000	4.67537
 1	rise (short)	1144	0	0.0000	4.80711
-1	fall (long)	1303	0	0.0000	4.58418
+1	fall (long)	1303	0	0.0000	4.58440
 2	both	2447	0	0.0000	0.88994
 2	rise (short)	1144	0	0.0000	0.89029
 2	fall (long)	1303	0	0.0000	0.88994
@@ -29,6 +29,6 @@ feature	side	events	missing	missing_share	median
 10	both	2447	0	0.0000	0.00000
 10	rise (short)	1144	0	0.0000	0.00000
 10	fall (long)	1303	0	0.0000	0.00000
-11	both	2447	1	0.0004	0.41850
-11	rise (short)	1144	1	0.0009	0.46527
+11	both	2447	1	0.0004	0.41970
+11	rise (short)	1144	1	0.0009	0.46888
 11	fall (long)	1303	0	0.0000	0.37004
