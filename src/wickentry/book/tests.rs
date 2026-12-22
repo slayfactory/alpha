@@ -1,11 +1,13 @@
 use std::collections::HashMap;
-use std::time::Duration;
 
-use super::fetch::{url, Fetched};
-use super::quotes::{head, line, one_hour};
+use super::fetch::url;
+use super::hour::{decimal, Dec, Raw};
+use super::quotes::{head, line};
+use super::read;
 use super::replay::{Replay, Row};
 use super::walk::{price, sums, walk, Books, Lot, Status, MAX_AGE_MS};
-use super::{Answer, Book};
+use super::{pipeline, store, Answer, Book};
+use crate::wickentry::retune::natr::Rng;
 
 fn row(tx: i64, u: i64, pu: i64, snap: bool, bid: bool, price: f64, qty: f64) -> Row {
     Row {
@@ -139,6 +141,8 @@ fn lot(lot: &str, t_out: i64, how: u8) -> Lot {
         // 100 $ of notional
         net_bps: -4.9,
         net_usd: -0.049,
+        mfe_bps: 10.0,
+        mae_bps: -10.0,
     }
 }
 
@@ -184,25 +188,138 @@ fn walk_joins_the_lots_and_counts_the_unknown_apart() {
     assert!((s.unknown_model + 3.0 * 0.049).abs() < 1e-12);
 }
 
+fn dec(v: f64) -> Dec {
+    decimal(format!("{v}").as_bytes()).unwrap()
+}
+
+fn raw(r: &Row) -> Raw {
+    Raw {
+        tx: r.tx,
+        u: r.u,
+        pu: r.pu,
+        snap: r.snap,
+        bid: r.bid,
+        price: dec(r.price),
+        qty: dec(r.qty),
+    }
+}
+
+/// The rows through the store file and back.
+fn stored(rows: &[Row], queries: &[i64]) -> (Vec<Answer>, u32, bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("X").join("h.bk");
+    let raws: Vec<Raw> = rows.iter().map(raw).collect();
+    store::write(&path, &store::encode(&raws, 7).unwrap()).unwrap();
+    let s = store::Stored::open(&path).unwrap();
+    assert_eq!(s.vendor_bytes, 7);
+    (s.answer(queries).unwrap(), s.breaks(), s.snapshot)
+}
+
 #[test]
-fn a_missing_hour_has_no_rows_and_a_failure_is_tried_three_times() {
-    let mut tries = 0;
-    let r = one_hour(&[1], Duration::ZERO, || {
-        tries += 1;
-        Ok(Fetched::Missing)
-    });
-    assert_eq!(
-        (r.status.as_str(), r.answers.len(), tries),
-        ("missing", 0, 1)
-    );
-    assert!(!r.failed());
-    let mut tries = 0;
-    let r = one_hour(&[1], Duration::ZERO, || {
-        tries += 1;
-        Ok(Fetched::File(b"PAR1 not a file".to_vec()))
-    });
-    assert!(r.failed() && r.answers.is_empty());
-    assert_eq!(tries, 3);
+fn the_store_answers_as_the_replay_on_the_synthetic_hour() {
+    let q = [899, 999, 1000, 1999, 2000, 2500, 3000, 4000];
+    let (want, breaks) = replay(&q);
+    assert_eq!(stored(&synthetic(), &q), (want, breaks, true));
+}
+
+/// Many messages (several segments), ties, removals, snapshots and breaks.
+fn random_hour(n: usize) -> Vec<Row> {
+    let mut rng = Rng(5);
+    let (mut t, mut u, mut rows) = (1_000_i64, 100_i64, Vec::new());
+    while rows.len() < n {
+        t += i64::try_from(rng.below(3)).unwrap();
+        u += 1;
+        let snap = rng.below(3000) == 0 || rows.is_empty();
+        let pu = if rng.below(500) == 0 { u - 5 } else { u - 1 };
+        let size = if snap { 400 } else { 1 + rng.below(40) };
+        for k in 0..size {
+            let bid = if snap { k % 2 == 0 } else { rng.below(2) == 0 };
+            let away =
+                i64::try_from(rng.below(if rng.below(20) == 0 { 4000 } else { 300 })).unwrap();
+            let tick = if bid {
+                100_000 - 1 - away
+            } else {
+                100_000 + away
+            };
+            let lots = if rng.below(4) == 0 && !snap {
+                0
+            } else {
+                1 + rng.below(90_000)
+            };
+            rows.push(row(
+                t,
+                u,
+                if snap { -1 } else { pu },
+                snap,
+                bid,
+                format!("{}.{:05}", tick / 100_000, tick % 100_000)
+                    .parse()
+                    .unwrap(),
+                format!("{}.{:03}", lots / 1000, lots % 1000)
+                    .parse()
+                    .unwrap(),
+            ));
+        }
+    }
+    rows
+}
+
+#[test]
+fn the_store_answers_as_the_replay_over_many_segments() {
+    let rows = random_hour(120_000);
+    let last = rows.last().unwrap().tx;
+    let mut rng = Rng(9);
+    let mut q: Vec<i64> = (0..400)
+        .map(|_| 990 + i64::try_from(rng.below(usize::try_from(last).unwrap())).unwrap())
+        .collect();
+    q.sort_unstable();
+    q.dedup();
+    let mut r = Replay::new(&q);
+    for x in &rows {
+        r.push(x);
+    }
+    let want = r.finish();
+    let (got, breaks, snapshot) = stored(&rows, &q);
+    assert!(want.breaks > 0 && snapshot);
+    assert_eq!((got, breaks), (want.answers, want.breaks));
+}
+
+#[test]
+fn a_cut_or_changed_store_file_is_loud() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("h.bk");
+    let raws: Vec<Raw> = synthetic().iter().map(raw).collect();
+    let good = store::encode(&raws, 1).unwrap();
+    store::write(&path, &good[..good.len() - 1]).unwrap();
+    assert!(store::Stored::open(&path).is_err());
+    let mut bad = good.clone();
+    *bad.last_mut().unwrap() ^= 1;
+    store::write(&path, &bad).unwrap();
+    let s = store::Stored::open(&path).unwrap();
+    assert!(s.answer(&[3000]).is_err());
+}
+
+#[test]
+fn a_missing_hour_has_no_rows_and_is_marked() {
+    let dir = tempfile::tempdir().unwrap();
+    let opts = pipeline::Opts::new(dir.path().to_path_buf(), 2, 1);
+    let jobs = pipeline::jobs([("X".to_string(), 500_000, 1_800_000_000_001)].into_iter());
+    let path = store::path(&opts.store, "X", 500_000).unwrap();
+    store::write(&store::missing_path(&path), b"").unwrap();
+    // nothing is fetched: no key is needed
+    let pass = pipeline::pass(&jobs, &opts).unwrap();
+    assert_eq!(pass.fetched, 0);
+    assert_eq!(pass.hours[0].status, "missing");
+    assert!(pass.hours[0].answers.is_empty() && pass.check().is_ok());
+}
+
+#[test]
+fn decimals() {
+    assert_eq!(decimal(b"0.02581700").unwrap(), Dec { m: 25_817, dp: 6 });
+    assert_eq!(decimal(b"1200").unwrap(), Dec { m: 1200, dp: 0 });
+    assert_eq!(decimal(b"10.50").unwrap(), Dec { m: 105, dp: 1 });
+    assert_eq!(decimal(b"0.000").unwrap(), Dec { m: 0, dp: 0 });
+    assert!(decimal(b"1e-5").is_err() && decimal(b"-1").is_err() && decimal(b".").is_err());
 }
 
 #[test]
@@ -213,4 +330,94 @@ fn url_of_an_hour() {
         url("A币USDT", h).unwrap(),
         "https://api.cryptohftdata.com/v1/download?file=binance_futures/2026-10-01/05/A%E5%B8%81USDT_orderbook.parquet"
     );
+}
+
+fn read_row(
+    coin: &str,
+    pos: &str,
+    rung: &str,
+    sd: i8,
+    t_in: i64,
+    p_in: f64,
+    t_out: i64,
+    usd: f64,
+) -> read::Row {
+    read::Row {
+        file: "0".into(),
+        cell: 1,
+        phase: "0".into(),
+        job: "j".into(),
+        coin: coin.into(),
+        pos: pos.into(),
+        sd,
+        rung: rung.into(),
+        t_in,
+        p_in,
+        t_out,
+        notional: 500.0,
+        known: true,
+        maker: false,
+        model: usd,
+        real: usd,
+        solo: usd,
+        mfe_bps: 100.0,
+        mae_bps: -50.0,
+    }
+}
+
+#[test]
+fn reading_positions_and_one_order_at_a_time() {
+    let rows = [
+        read_row("A", "1", "1", 1, 1000, 99.0, 5000, 1.0),
+        read_row("A", "1", "0", 1, 1000, 100.0, 4000, 2.0),
+        // inside the first trade of the one-order deposit, then after it left but within the 100 ms
+        read_row("B", "1", "0", -1, 2000, 10.0, 3000, -4.0),
+        read_row("C", "1", "0", 1, 4050, 10.0, 6000, 8.0),
+        read_row("D", "1", "0", 1, 4101, 10.0, 6000, 16.0),
+    ];
+    let (positions, first) = read::trades(&rows);
+    assert_eq!(positions.len(), 4);
+    let a = &positions[0];
+    assert_eq!((a.lots, a.t_out, a.real), (2, 5000, 3.0));
+    // the first lot of A is the nearest rung (the higher price of a long)
+    assert_eq!((first[0].rung.as_str(), first[0].real), ("0", 2.0));
+    let (one, offered) = read::one_order(&first, None);
+    let coins: Vec<&str> = one.iter().map(|t| t.coin.as_str()).collect();
+    assert_eq!(coins, ["A", "D"]);
+    assert_eq!(offered[&1], 4);
+    // an order sent before A's fill and never filled holds the deposit
+    let order = |coin: &str, sent, gone| read::Order {
+        cell: 1,
+        phase: "0".into(),
+        job: "j".into(),
+        coin: coin.into(),
+        sd: 1,
+        rung: "0".into(),
+        sent,
+        gone,
+    };
+    let (one, offered) = read::one_order(
+        &first,
+        Some(&[order("Z", 500, 4200), order("A", 900, 1000)]),
+    );
+    assert!(one.is_empty());
+    assert_eq!(offered[&1], 2);
+}
+
+#[test]
+fn reading_quantile_interval_drawdown() {
+    assert_eq!(read::quantile(&[0.0, 1.0, 2.0, 3.0], 500), 1.5);
+    assert_eq!(read::quantile(&[5.0], 25), 5.0);
+    assert_eq!(read::interval(&[2.0; 7], 100, 1), (14.0, 14.0));
+    let rows = [
+        read_row("A", "1", "0", 1, 1, 1.0, 10, 5.0),
+        read_row("B", "1", "0", 1, 2, 1.0, 20, -7.0),
+        read_row("C", "1", "0", 1, 3, 1.0, 30, 1.0),
+    ];
+    let (t, _) = read::trades(&rows);
+    let refs: Vec<&read::Trade> = t.iter().collect();
+    assert_eq!(read::drawdown(&refs), 7.0);
+    let (end, dd) = read::reinvest(&refs, |t| t.real);
+    assert!((end - 500.0 * 1.01 * (1.0 - 0.014) * 1.002).abs() < 1e-9);
+    assert!((dd - 0.014).abs() < 1e-12);
 }

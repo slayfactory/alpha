@@ -1,82 +1,16 @@
-//! `book quotes`: the listed (coin, moment) pairs answered from the vendor's hour files, which are held in memory only.
+//! `book store` and `book quotes`: the listed (coin, moment) pairs, their hours kept in the book store.
 
 use anyhow::{bail, Context, Result};
-use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
-use std::time::{Duration, Instant};
 
-use super::fetch::{Client, Fetched};
-use super::replay::Replay;
-use super::{hour, tsv, Answer, BANDS_PCT, HOUR_MS};
+use super::pipeline::{self, Job, Opts, Pass};
+use super::{Answer, BANDS_PCT, HOUR_MS};
 
-pub const TRIES: u32 = 3;
-
-/// What one (coin, hour) gave.
-pub struct HourResult {
-    /// `ok` | `no snapshot` | `missing` | `error: ...`
-    pub status: String,
-    pub breaks: u32,
-    pub bytes: usize,
-    pub answers: Vec<Answer>,
-}
-
-impl HourResult {
-    pub fn failed(&self) -> bool {
-        self.status.starts_with("error")
-    }
-}
-
-/// One hour: up to `TRIES` of download + decode + replay; a 404 is `missing`, any other failure ends as `error: ...`.
-pub fn one_hour(
-    queries: &[i64],
-    pause: Duration,
-    mut fetch: impl FnMut() -> Result<Fetched>,
-) -> HourResult {
-    let mut last = String::new();
-    for k in 0..TRIES {
-        if k > 0 {
-            std::thread::sleep(pause);
-        }
-        let got = fetch().and_then(|f| {
-            let Fetched::File(raw) = f else {
-                return Ok(HourResult {
-                    status: "missing".into(),
-                    breaks: 0,
-                    bytes: 0,
-                    answers: Vec::new(),
-                });
-            };
-            let bytes = raw.len();
-            let mut replay = Replay::new(queries);
-            hour::feed(raw, &mut replay)?;
-            let r = replay.finish();
-            Ok(HourResult {
-                status: if r.snapshot { "ok" } else { "no snapshot" }.into(),
-                breaks: r.breaks,
-                bytes,
-                answers: r.answers,
-            })
-        });
-        match got {
-            Ok(r) => return r,
-            Err(e) => last = format!("{e:#}").replace(['\t', '\n'], " "),
-        }
-    }
-    HourResult {
-        status: format!("error: {last}"),
-        breaks: 0,
-        bytes: 0,
-        answers: Vec::new(),
-    }
-}
-
-/// The list: distinct moments by (coin, hour), ascending.
-pub fn read_list(path: &Path) -> Result<Vec<((String, i64), Vec<i64>)>> {
+/// The list `coin <tab> ms` (a header line is skipped) as jobs.
+pub fn read_list(path: &Path) -> Result<Vec<Job>> {
     let f = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
-    let mut by: BTreeMap<(String, i64), BTreeSet<i64>> = BTreeMap::new();
+    let mut all = Vec::new();
     for (n, line) in BufReader::new(f).lines().enumerate() {
         let line = line?;
         if line.is_empty() {
@@ -91,19 +25,50 @@ pub fn read_list(path: &Path) -> Result<Vec<((String, i64), Vec<i64>)>> {
             }
             bail!("{}: line {}: «{line}»", path.display(), n + 1);
         };
-        by.entry((coin.to_string(), t.div_euclid(HOUR_MS)))
-            .or_default()
-            .insert(t);
+        all.push((coin.to_string(), t.div_euclid(HOUR_MS), t));
     }
-    Ok(by
-        .into_iter()
-        .map(|(k, v)| (k, v.into_iter().collect()))
-        .collect())
+    Ok(pipeline::jobs(all.into_iter()))
 }
 
-pub fn run(list: &Path, out: &Path, info: Option<&Path>, threads: usize) -> Result<()> {
+fn megabytes(bytes: u64) -> f64 {
+    f64::from(u32::try_from(bytes / 1000).unwrap_or(u32::MAX)) / 1000.0
+}
+
+fn report(jobs: &[Job], p: &Pass) {
+    let count = |s: &str| p.hours.iter().filter(|h| h.status == s).count();
+    eprintln!(
+        "book: {} moments, {} coin-hours ({} fetched): ok {}, no snapshot {}, missing {}, errors {}, with chain breaks {}; vendor {:.0} MB, store {:.0} MB; {:.2} s wall (fetched files: {:.1} s in threads, {:.1} s on the wire, 429 {}, 5xx {})",
+        jobs.iter().map(|j| j.queries.len()).sum::<usize>(),
+        jobs.len(),
+        p.fetched,
+        count("ok"),
+        count("no snapshot"),
+        count("missing"),
+        p.hours.iter().filter(|h| h.failed()).count(),
+        p.hours.iter().filter(|h| h.breaks > 0).count(),
+        megabytes(p.hours.iter().map(|h| h.bytes).sum()),
+        megabytes(p.hours.iter().map(|h| h.stored).sum()),
+        p.seconds,
+        p.encode_seconds,
+        p.download_seconds,
+        p.throttled,
+        p.server_errors
+    );
+}
+
+/// `book store`: the hours of the list into the store.
+pub fn fill(list: &Path, opts: &Opts) -> Result<()> {
+    let mut jobs = read_list(list)?;
+    for j in &mut jobs {
+        j.queries.clear();
+    }
+    let pass = pipeline::pass(&jobs, opts)?;
+    report(&jobs, &pass);
+    pass.check()
+}
+
+pub fn run(list: &Path, out: &Path, info: Option<&Path>, opts: &Opts) -> Result<()> {
     let jobs = read_list(list)?;
-    let client = Client::from_env()?;
     let info = info.map_or_else(
         || {
             let mut s = out.as_os_str().to_owned();
@@ -112,60 +77,30 @@ pub fn run(list: &Path, out: &Path, info: Option<&Path>, threads: usize) -> Resu
         },
         Path::to_path_buf,
     );
-    eprintln!(
-        "book quotes: {} moments, {} coin-hours, {threads} threads",
-        jobs.iter().map(|j| j.1.len()).sum::<usize>(),
-        jobs.len()
-    );
-    let next = AtomicUsize::new(0);
-    let done: Mutex<Vec<(usize, HourResult)>> = Mutex::new(Vec::with_capacity(jobs.len()));
-    let start = Instant::now();
-    std::thread::scope(|s| {
-        for _ in 0..threads.max(1) {
-            s.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::Relaxed);
-                let Some(((coin, h), queries)) = jobs.get(i) else {
-                    break;
-                };
-                let r = one_hour(queries, Duration::from_secs(2), || client.hour(coin, *h));
-                if r.failed() {
-                    eprintln!("book quotes: {coin} hour {h}: {}", r.status);
-                }
-                if let Ok(mut d) = done.lock() {
-                    d.push((i, r));
-                    if d.len() % 100 == 0 {
-                        eprintln!("{} hours, {} s", d.len(), start.elapsed().as_secs());
-                    }
-                }
-            });
-        }
-    });
-    let mut done = match done.into_inner() {
-        Ok(d) => d,
-        Err(_) => bail!("a worker thread panicked"),
+    let pass = pipeline::pass(&jobs, opts)?;
+    let create = |p: &Path| {
+        std::fs::File::create(p)
+            .map(BufWriter::new)
+            .with_context(|| format!("create {}", p.display()))
     };
-    done.sort_by_key(|d| d.0);
-    write(&jobs, &done, out, &info)?;
-    let count = |s: &str| done.iter().filter(|d| d.1.status == s).count();
-    let failed = done.iter().filter(|d| d.1.failed()).count();
-    eprintln!(
-        "book quotes: ok {}, no snapshot {}, missing {}, errors {failed}, with chain breaks {}, {:.1} GB read, {} s",
-        count("ok"),
-        count("no snapshot"),
-        count("missing"),
-        done.iter().filter(|d| d.1.breaks > 0).count(),
-        gigabytes(done.iter().map(|d| d.1.bytes).sum()),
-        start.elapsed().as_secs()
-    );
-    if failed > 0 || done.len() != jobs.len() {
-        bail!("{failed} hours failed, see {}", info.display());
+    let mut o = create(out)?;
+    let mut n = create(&info)?;
+    writeln!(o, "{}", head())?;
+    writeln!(n, "coin\th\tst\tgaps\tbytes")?;
+    for (j, h) in jobs.iter().zip(&pass.hours) {
+        writeln!(
+            n,
+            "{}\t{}\t{}\t{}\t{}",
+            j.coin, j.hour, h.status, h.breaks, h.bytes
+        )?;
+        for a in &h.answers {
+            writeln!(o, "{}", line(a, &j.coin))?;
+        }
     }
-    Ok(())
-}
-
-fn gigabytes(bytes: usize) -> f64 {
-    // 10 MB steps fit u32 up to 40 PB
-    f64::from(u32::try_from(bytes / 10_000_000).unwrap_or(u32::MAX)) / 100.0
+    o.flush()?;
+    n.flush()?;
+    report(&jobs, &pass);
+    pass.check()
 }
 
 /// The header of an answer file.
@@ -194,33 +129,4 @@ pub fn line(a: &Answer, coin: &str) -> String {
     s.push('\t');
     s.push_str(coin);
     s
-}
-
-fn write(
-    jobs: &[((String, i64), Vec<i64>)],
-    done: &[(usize, HourResult)],
-    out: &Path,
-    info: &Path,
-) -> Result<()> {
-    let create = |p: &Path| {
-        std::fs::File::create(p)
-            .map(BufWriter::new)
-            .with_context(|| format!("create {}", p.display()))
-    };
-    let mut o = create(out)?;
-    let mut n = create(info)?;
-    writeln!(o, "{}", head())?;
-    writeln!(n, "coin\th\tst\tgaps\tbytes")?;
-    for (i, r) in done {
-        let Some(((coin, h), _)) = jobs.get(*i) else {
-            continue;
-        };
-        writeln!(n, "{coin}\t{h}\t{}\t{}\t{}", r.status, r.breaks, r.bytes)?;
-        for a in &r.answers {
-            writeln!(o, "{}", line(a, coin))?;
-        }
-    }
-    o.flush()?;
-    n.flush()?;
-    Ok(())
 }

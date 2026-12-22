@@ -1,4 +1,4 @@
-//! The replay of one hour file, row by row, in file order (the reference `obq_b.py`).
+//! The replay of one hour, row by row, in file order (the reference `obq_b.py`), on floats: the oracle the store is tested against.
 //!
 //! A message = consecutive rows of one update id and one kind; its time = the running maximum of the messages' first transaction times. A moment
 //! gets the state after every message with time <= moment. The book is cleared at the first message of every run of snapshot messages; before the
@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Answer, Book, BANDS_PCT};
+use super::{within, Answer, Book};
 
 /// One row of an hour file.
 #[derive(Clone, Copy, Debug)]
@@ -136,10 +136,11 @@ impl<'a> Replay<'a> {
         let m = self.msg.filter(|_| self.have)?;
         let bid = f64::from_bits(*self.bids.keys().next_back()?);
         let ask = f64::from_bits(*self.asks.keys().next()?);
-        let b = within(self.bids.iter().rev(), |p, x| {
+        let level = |(&bits, &q): (&u64, &f64)| (f64::from_bits(bits), q);
+        let b = within(self.bids.iter().rev().map(level), |p, x| {
             p >= bid * (1.0 - x) * (1.0 - 1e-12)
         });
-        let a = within(self.asks.iter(), |p, x| {
+        let a = within(self.asks.iter().map(level), |p, x| {
             p <= ask * (1.0 + x) * (1.0 + 1e-12)
         });
         Some(Book {
@@ -151,27 +152,4 @@ impl<'a> Replay<'a> {
             a,
         })
     }
-}
-
-/// The $ of the levels (best first) that lie within each band, `inside(price, band as a fraction)`; summed from the best level outward.
-fn within<'a>(
-    mut levels: impl Iterator<Item = (&'a u64, &'a f64)>,
-    inside: impl Fn(f64, f64) -> bool,
-) -> [f64; 14] {
-    let mut out = [0.0; 14];
-    let mut cum = 0.0;
-    let mut level = levels.next();
-    for (slot, pct) in out.iter_mut().zip(BANDS_PCT) {
-        let x = pct / 100.0;
-        while let Some((&bits, &q)) = level {
-            let p = f64::from_bits(bits);
-            if !inside(p, x) {
-                break;
-            }
-            cum += p * q;
-            level = levels.next();
-        }
-        *slot = cum;
-    }
-    out
 }

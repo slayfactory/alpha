@@ -16,6 +16,8 @@ chrono = "0.4"
 zstd = "0.14"
 # TK-1125 (`alpha-wickentry book`): the vendor's order-book hour files are zstd-compressed parquet, read by columns (no arrow).
 parquet = { version = "60", default-features = false, features = ["zstd"] }
+# TK-1125 book store: the hour files of the store are read in place.
+memmap2 = "0.9"
 # G-022 (турбо-коллектор): свой путь connect→TLS→WebSocket поверх нашего сокета (RTT рукопожатия, Recv-Q); версии те же, что у tokio-tungstenite.
 tungstenite = "0.30"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

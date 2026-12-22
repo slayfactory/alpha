@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use super::{tsv, Book, BANDS_PCT};
+use super::{pipeline, tsv, Book, BANDS_PCT, HOUR_MS};
 
 pub const MAX_AGE_MS: i64 = 2000;
 pub const MAKER_BPS: f64 = 1.4;
@@ -22,6 +22,8 @@ const LOT_USD: f64 = 500.0;
 pub struct Args {
     pub fills: Vec<PathBuf>,
     pub books: Vec<PathBuf>,
+    /// answers the moments the files lack
+    pub store: Option<pipeline::Opts>,
     pub out: PathBuf,
     pub cells: Vec<u32>,
     pub exit_add_ms: i64,
@@ -48,6 +50,9 @@ pub struct Lot {
     pub how: u8,
     pub net_bps: f64,
     pub net_usd: f64,
+    /// the lot's МПП / МПУ, bps (NaN when the file has no such columns)
+    pub mfe_bps: f64,
+    pub mae_bps: f64,
 }
 
 impl Lot {
@@ -77,8 +82,14 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
                 "t_out_ms", "p_out", "how", "net_bps", "net_usd",
             ],
         )?;
+        let extra = ["mfe_bps", "mae_bps"].map(|n| head.iter().position(|h| h == n));
         for line in lines {
             let line = line?;
+            let [mfe_bps, mae_bps] = extra.map(|i| {
+                i.and_then(|i| line.split('\t').nth(i))
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(f64::NAN)
+            });
             let [cell, phase, job, coin, pos, lot, sd, rung, t_in, p_in, t_out, p_out, how, net_bps, net_usd] =
                 tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
@@ -102,6 +113,8 @@ pub fn read_fills(paths: &[PathBuf], cells: &[u32]) -> Result<Vec<Lot>> {
                 how: tsv::parse(how)?,
                 net_bps: tsv::parse(net_bps)?,
                 net_usd: tsv::parse(net_usd)?,
+                mfe_bps,
+                mae_bps,
             });
         }
     }
@@ -230,6 +243,8 @@ pub struct Walked {
     pub age: Option<i64>,
     /// (price, net bps, net $) through the book
     pub real: Option<(f64, f64, f64)>,
+    /// net $ of this lot walking the book ALONE (the one-order reading takes a position's first lot only)
+    pub solo_usd: Option<f64>,
 }
 
 /// One result a lot, in the order of `lots`.
@@ -257,6 +272,7 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
                 status,
                 age,
                 real: None,
+                solo_usd: None,
             };
             if l.maker_exit() {
                 return unknown(Status::Maker, None);
@@ -273,12 +289,16 @@ pub fn walk(lots: &[Lot], books: &Books, exit_add_ms: i64, max_age_ms: i64) -> V
                 return unknown(Status::Frozen, Some(book.age));
             }
             let coins = size.get(&order(l)).copied().unwrap_or(0.0);
+            let net =
+                |px: f64| f64::from(l.sd) * (px - l.p_in) / l.p_in * 1e4 - MAKER_BPS - TAKER_BPS;
             let px = price(book, l.sd, coins);
-            let bps = f64::from(l.sd) * (px - l.p_in) / l.p_in * 1e4 - MAKER_BPS - TAKER_BPS;
+            let bps = net(px);
+            let alone = net(price(book, l.sd, l.notional() / l.p_in));
             Walked {
                 status: Status::Walked,
                 age: Some(book.age),
                 real: Some((px, bps, l.notional() * bps * 1e-4)),
+                solo_usd: Some(l.notional() * alone * 1e-4),
             }
         })
         .collect()
@@ -325,19 +345,48 @@ pub fn sums(lots: &[Lot], walked: &[Walked]) -> BTreeMap<u32, Sum> {
     by
 }
 
+/// The exit moments that no answer file holds, answered through the store.
+fn answer_from_store(
+    lots: &[Lot],
+    exit_add_ms: i64,
+    opts: &pipeline::Opts,
+    books: &mut Books,
+) -> Result<()> {
+    let moments = lots
+        .iter()
+        .filter(|l| !l.maker_exit())
+        .map(|l| (l.coin.clone(), l.t_out + exit_add_ms))
+        .filter(|(c, t)| !books.get(c).is_some_and(|m| m.contains_key(t)));
+    let jobs = pipeline::jobs(moments.map(|(c, t)| (c, t.div_euclid(HOUR_MS), t)));
+    let done = pipeline::pass(&jobs, opts)?;
+    for (job, d) in jobs.iter().zip(&done.hours) {
+        let m = books.entry(job.coin.clone()).or_default();
+        for a in &d.answers {
+            m.insert(a.t, a.book);
+        }
+    }
+    done.check()
+}
+
 pub fn run(args: &Args) -> Result<()> {
     let lots = read_fills(&args.fills, &args.cells)?;
-    let books = read_books(&args.books)?;
+    let mut books = read_books(&args.books)?;
+    if args.books.is_empty() && args.store.is_none() {
+        anyhow::bail!("give --books or --store");
+    }
+    if let Some(opts) = &args.store {
+        answer_from_store(&lots, args.exit_add_ms, opts, &mut books)?;
+    }
     let walked = walk(&lots, &books, args.exit_add_ms, args.max_age_ms);
     let f = std::fs::File::create(&args.out)
         .with_context(|| format!("create {}", args.out.display()))?;
     let mut o = BufWriter::new(f);
-    writeln!(o, "file\tcell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnotional_usd\tstatus\tage\treal_px\treal_net_bps\treal_net_usd\tnet_bps\tnet_usd")?;
+    writeln!(o, "file\tcell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnotional_usd\tstatus\tage\treal_px\treal_net_bps\treal_net_usd\tnet_bps\tnet_usd\tsolo_real_usd\tmfe_bps\tmae_bps")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
     for (l, w) in lots.iter().zip(&walked) {
         writeln!(
             o,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             l.file,
             l.cell,
             l.phase,
@@ -359,7 +408,10 @@ pub fn run(args: &Args) -> Result<()> {
             empty(w.real.map(|r| r.1.to_string())),
             empty(w.real.map(|r| r.2.to_string())),
             l.net_bps,
-            l.net_usd
+            l.net_usd,
+            empty(w.solo_usd.map(|v| v.to_string())),
+            l.mfe_bps,
+            l.mae_bps
         )?;
     }
     o.flush()?;

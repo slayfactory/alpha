@@ -37,7 +37,7 @@ impl Client {
                 .build()
                 .map_err(reqwest::Error::without_url)?,
             rt: tokio::runtime::Builder::new_multi_thread()
-                .worker_threads(2)
+                .worker_threads(4)
                 .enable_all()
                 .build()?,
         })
@@ -45,25 +45,34 @@ impl Client {
 
     /// One try for the file of `coin` at hour number `hour` (ms / 3 600 000).
     pub fn hour(&self, coin: &str, hour: i64) -> Result<Fetched> {
-        let url = url(coin, hour)?;
-        self.rt.block_on(async {
-            let resp = self
-                .http
-                .get(url)
-                .send()
+        self.rt.block_on(get(&self.http, coin, hour))
+    }
+
+    pub fn http(&self) -> reqwest::Client {
+        self.http.clone()
+    }
+
+    pub fn handle(&self) -> tokio::runtime::Handle {
+        self.rt.handle().clone()
+    }
+}
+
+/// One request.
+pub async fn get(http: &reqwest::Client, coin: &str, hour: i64) -> Result<Fetched> {
+    let resp = http
+        .get(url(coin, hour)?)
+        .send()
+        .await
+        .map_err(reqwest::Error::without_url)?;
+    match resp.status().as_u16() {
+        200 => Ok(Fetched::File(
+            resp.bytes()
                 .await
-                .map_err(reqwest::Error::without_url)?;
-            match resp.status().as_u16() {
-                200 => Ok(Fetched::File(
-                    resp.bytes()
-                        .await
-                        .map_err(reqwest::Error::without_url)?
-                        .into(),
-                )),
-                404 => Ok(Fetched::Missing),
-                code => bail!("HTTP {code}"),
-            }
-        })
+                .map_err(reqwest::Error::without_url)?
+                .into(),
+        )),
+        404 => Ok(Fetched::Missing),
+        code => bail!("HTTP {code}"),
     }
 }
 

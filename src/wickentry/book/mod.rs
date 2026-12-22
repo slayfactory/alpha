@@ -9,8 +9,12 @@
 pub mod fetch;
 pub mod hour;
 pub mod moments;
+pub mod pipeline;
 pub mod quotes;
-pub mod replay;
+pub mod read;
+#[cfg(test)]
+mod replay;
+pub mod store;
 pub mod tsv;
 pub mod walk;
 
@@ -47,8 +51,47 @@ pub struct Answer {
     pub book: Option<Book>,
 }
 
+/// The $ of the levels (best first) that lie within each band, `inside(price, band as a fraction)`; summed from the best level outward.
+pub(crate) fn within(
+    mut levels: impl Iterator<Item = (f64, f64)>,
+    inside: impl Fn(f64, f64) -> bool,
+) -> [f64; 14] {
+    let mut out = [0.0; 14];
+    let mut cum = 0.0;
+    let mut level = levels.next();
+    for (slot, pct) in out.iter_mut().zip(BANDS_PCT) {
+        let x = pct / 100.0;
+        while let Some((p, q)) = level {
+            if !inside(p, x) {
+                break;
+            }
+            cum += p * q;
+            level = levels.next();
+        }
+        *slot = cum;
+    }
+    out
+}
+
+/// Where the store lies when not said.
+pub const STORE: &str = "/data/tk1125/book-store";
+
 #[derive(Subcommand)]
 pub enum BookCmd {
+    /// fill the store: every listed coin-hour not yet in it is downloaded once and written in the compact form
+    Store {
+        /// `coin <tab> ms UTC`
+        #[arg(long)]
+        list: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        /// decode / encode threads
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        /// downloads at once
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
+    },
     /// download the vendor's hour files of the listed (coin, moment) pairs, replay them in memory and answer each moment
     Quotes {
         /// `coin <tab> ms UTC` (a header line is skipped)
@@ -60,8 +103,13 @@ pub enum BookCmd {
         /// coin, hour, status, breaks, bytes (default `<out>.info`)
         #[arg(long)]
         info: Option<PathBuf>,
+        /// an hour not in the store is fetched, stored and answered in the same pass
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
         #[arg(long, default_value_t = 6)]
         threads: usize,
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
     },
     /// the moments a stored run needs: every taker exit and the first fill of every position, without those already answered
     Moments {
@@ -84,9 +132,16 @@ pub enum BookCmd {
     Walk {
         #[arg(long, required = true, num_args = 1..)]
         fills: Vec<PathBuf>,
-        /// answer files of `book quotes`
-        #[arg(long, required = true, num_args = 1..)]
+        /// answer files of `book quotes`; moments not in them are answered from `--store`
+        #[arg(long, num_args = 1..)]
         books: Vec<PathBuf>,
+        /// the book store (missing hours are fetched into it)
+        #[arg(long)]
+        store: Option<PathBuf>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long, default_value_t = 16)]
+        streams: usize,
         #[arg(long)]
         out: PathBuf,
         #[arg(long, value_delimiter = ',')]
@@ -97,17 +152,52 @@ pub enum BookCmd {
         #[arg(long, default_value_t = walk::MAX_AGE_MS)]
         max_age_ms: i64,
     },
+    /// the reading of a run from the table of `walk`: per cell, all positions and one 500 $ order at a time
+    Read {
+        /// the `--out` table of `book walk`
+        #[arg(long)]
+        walk: PathBuf,
+        /// a directory: cells.tsv, months.tsv, reinvest.tsv, read.md
+        #[arg(long)]
+        out: PathBuf,
+        /// the cell the others are compared with
+        #[arg(long)]
+        control: Option<u32>,
+        /// the block of the bootstrap: 3day (the protocol's, days of GMT+4), day, coin-day
+        #[arg(long, value_enum, default_value_t = read::Block::ThreeDay)]
+        block: read::Block,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// `blow-orders.tsv`: the one order holds the deposit from the moment it is sent (without it a fill holds the deposit)
+        #[arg(long)]
+        orders: Option<PathBuf>,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Store {
+            list,
+            store,
+            threads,
+            streams,
+        } => quotes::fill(&list, &pipeline::Opts::new(store, threads, streams)),
         BookCmd::Quotes {
             list,
             out,
             info,
+            store,
             threads,
-        } => quotes::run(&list, &out, info.as_deref(), threads),
+            streams,
+        } => quotes::run(
+            &list,
+            &out,
+            info.as_deref(),
+            &pipeline::Opts::new(store, threads, streams),
+        ),
         BookCmd::Moments {
             fills,
             have,
@@ -118,6 +208,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         BookCmd::Walk {
             fills,
             books,
+            store,
+            threads,
+            streams,
             out,
             cells,
             exit_add_ms,
@@ -125,10 +218,28 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         } => walk::run(&walk::Args {
             fills,
             books,
+            store: store.map(|s| pipeline::Opts::new(s, threads, streams)),
             out,
             cells,
             exit_add_ms,
             max_age_ms,
+        }),
+        BookCmd::Read {
+            walk,
+            out,
+            control,
+            block,
+            draws,
+            seed,
+            orders,
+        } => read::run(&read::Args {
+            walk,
+            out,
+            control,
+            block,
+            draws,
+            seed,
+            orders,
         }),
     }
 }
