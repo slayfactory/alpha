@@ -319,6 +319,39 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the working line, one rule at a time (PS-1482): gates, table, MAIN 2, the timer, the map's words (`line.rs`)
+    Line {
+        /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv`, `run.json` (one a grid)
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the stored runs of the map of the blow, one a grid, in the order of `--run`
+        #[arg(long, num_args = 1.., required = true)]
+        stored: Vec<PathBuf>,
+        /// runs of the coin the main run leaves out
+        #[arg(long, num_args = 1..)]
+        lyn: Vec<PathBuf>,
+        /// `cells-read.tsv`: `cell, name, base, twin`
+        #[arg(long)]
+        names: PathBuf,
+        /// `--out` tables of `book walk` over the same fills
+        #[arg(long, num_args = 1.., required = true)]
+        walk: Vec<PathBuf>,
+        /// the tick store
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long, default_value = "2026-10-01")]
+        first_day: String,
+        #[arg(long, default_value = "2026-12-18")]
+        last_day: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        threads: usize,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
@@ -454,6 +487,33 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             walk,
             gap,
             gap_slow,
+            out,
+            draws,
+            seed,
+            threads,
+        }),
+        BookCmd::Line {
+            runs,
+            stored,
+            lyn,
+            names,
+            walk,
+            ticks,
+            first_day,
+            last_day,
+            out,
+            draws,
+            seed,
+            threads,
+        } => risktables::follow::rings::line::run(&risktables::follow::rings::line::Args {
+            runs,
+            stored,
+            lyn,
+            names,
+            walk,
+            ticks,
+            first_day,
+            last_day,
             out,
             draws,
             seed,
