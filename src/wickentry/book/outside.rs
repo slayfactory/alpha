@@ -128,7 +128,7 @@ pub(super) fn passed(
             break;
         }
         if sd * (ext - pk) > ext.abs() * 1e-12 {
-            if bounce.is_some_and(|b| tk < b + FLIGHT_MS * 2) {
+            if bounce.is_some_and(|b| tk < b + FLIGHT_MS) {
                 return true;
             }
             (ext, bounce) = (pk, None);
@@ -264,7 +264,7 @@ pub(super) fn by_order(
         count.sent += 1;
         count.most = count.most.max(standing.len());
         count.together += usize::from(standing.len() > 1);
-        if at < free_at && !o.filled {
+        if at < free_at {
             continue;
         }
         count.taken += 1;
@@ -363,7 +363,7 @@ pub(super) struct Entry {
 impl Entry {
     /// Nobody can count on the fill: less traded after it than stood before us plus our lot.
     pub(super) fn thin(&self) -> Option<bool> {
-        Some(self.traded? <= self.rest? + self.lot)
+        Some(self.traded? < self.rest? + self.lot)
     }
 }
 

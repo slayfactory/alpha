@@ -50,7 +50,7 @@ const GROUPS: [&str; 4] = ["O", "N", "H", "I"];
 /// 4 December 2026, days since 1970: read with and without in the first table
 const DEC_4: i64 = 20_791;
 /// step 0: the gap of the list a trade, $
-const GAP_A_TRADE: f64 = 0.0;
+const GAP_A_TRADE: f64 = 0.17;
 
 #[path = "later.rs"]
 mod later;
@@ -492,7 +492,7 @@ fn band_of(usd: Option<f64>) -> &'static str {
 fn step_band(step: Option<f64>) -> &'static str {
     // a step over a price that stands on an edge is that edge, not a float below it
     step.map(|v| (v * 1e9).round() / 1e9)
-        .and_then(|v| STEP_BANDS.iter().find(|b| v <= b.0))
+        .and_then(|v| STEP_BANDS.iter().find(|b| v < b.0))
         .map_or(NO_FILE, |b| b.1)
 }
 
