@@ -152,6 +152,9 @@ pub(super) fn traded(t: &[i64], p: &[f64], usd: &[f64], from_ms: i64, price: f64
         .sum()
 }
 
+/// The orders of one coin asked for, with the cell's window.
+type Asked<'a> = BTreeMap<ReadKey, (&'a Order, i64)>;
+
 /// Every order read on its coin's tape, a coin-day loaded once. `asks` = (the order, the cell's window).
 pub(super) fn tape_reads(
     asks: &[(&Order, i64)],
@@ -159,14 +162,14 @@ pub(super) fn tape_reads(
     last_day: i64,
     threads: usize,
 ) -> HashMap<ReadKey, TapeRead> {
-    let mut by_coin: BTreeMap<&str, BTreeMap<ReadKey, (&Order, i64)>> = BTreeMap::new();
+    let mut by_coin: BTreeMap<&str, Asked<'_>> = BTreeMap::new();
     for &(o, win) in asks {
         by_coin
             .entry(o.coin.as_str())
             .or_default()
             .insert(o.key(win), (o, win));
     }
-    let coins: Vec<(&str, BTreeMap<ReadKey, (&Order, i64)>)> = by_coin.into_iter().collect();
+    let coins: Vec<(&str, Asked<'_>)> = by_coin.into_iter().collect();
     let done = par_map(&coins, threads, |(coin, of)| {
         let mut list: Vec<(&ReadKey, &(&Order, i64))> = of.iter().collect();
         list.sort_by_key(|x| x.1 .0.stamp.t_blow);

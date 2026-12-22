@@ -23,8 +23,6 @@ const MAIN_CELL: &str = CENTRE;
 /// the rule drops a blow under this move, %
 const RULE_PCT: f64 = 5.0;
 const DAY_MS: i64 = 86_400_000;
-/// the tape read before a blow: the engine's warm-up
-const BEFORE_MS: i64 = 7_200_000;
 /// the orders' table holds `max1s_pct` with three decimals
 const MARK_PRINTED: f64 = 0.000_6;
 /// above this share of unknown books a row is not counted
