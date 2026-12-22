@@ -55,6 +55,8 @@ Only the 15 minutes around the asked moments are kept (whole hours do not fit sr
 | c: `book walk` against the Python arithmetic (`bookpx.px`), cell 4034 grid 0 | 4 767 lots, 4 746 priced by both, largest lot difference 0 |
 | `book read` against the critic's stored trades (D1, D6 − D0, one order) | every point equal to the dollar; band widths within 5 % except D6 − D0 shorts (5.3 %; other random stream, blocks from 1 Oct UTC instead of GMT+4) |
 | distance run, cells 6100 - 6113 (PS-1465), gate (d) | 177 960 lots, unknown books about 0.3 % (all frozen feeds), 17 s; twins 6117 - 6121 walked |
+| item 8: walk without the flags | the distance walk's table byte-equal to the earlier one; wall 6.0 s before, 6.0 s after (store filled, load 5 - 6) |
+| item 9: `read2/` | way back on grids 0+500, one order, equals the critic's count for D0, D1, D6 by side; `levels, months, hold, tails, beyond, worst` equal to `read/` in every earlier column |
 
 ## The distance run's reading (PS-1465)
 
