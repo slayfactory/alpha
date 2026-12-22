@@ -101,6 +101,8 @@ Remarks, none is a condition of the merge:
 2. `event-bars-prereg.md` § 4: «a time barrier is not wanted by the owner» without a source; name the card (В-192 is the nearest I found, another strategy).
 3. В-370 does not link В-273, where he already asked for event-driven rules in place of fixed ones.
 
+**After the check.** The gate files were written again at 12:19 GMT with the refined step: gate counts the same, but now **232 of 1 588 lots and -16.07 $ on four grids (about -4 $ a grid)** in place of 247 and +10 $; the page's numbers are those of `gate2/diffs-gcdday.txt`. The newer head `036dffb1b` replaces the sentence of В-370 by his own words and links В-273, and names a source for remark 2; its two new quotes are in his messages. Not judged: its CI was running, and its table by price step (+313 $ on 102 trades, +112 on 77, -13 on 52) names no file.
+
 **Said openly:** for the row «about 550 stops a grid» I loaded the column `how` of the outside fills of grid 0 and counted the stops. The critic had kept that column closed. The number is not written here or in the report, so whoever registers has not seen it. No money of an outside trade was printed.
 
 Not checked: «about 730 coin-hours, 18 GB», «up to 40» orders, 168 trades of 70 M$ and more by its own account (165 inside the common account), MAIN 2's +0.42 $: the critic's counts.
