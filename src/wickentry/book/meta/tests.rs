@@ -386,3 +386,21 @@ fn the_overshoot_is_counted_in_shares_of_two_percent() {
     assert_eq!(up.len(), 1);
     assert!(up[0].0 == 4 && (up[0].1 - 975_000.0 * 1.02).abs() < 1e-6);
 }
+
+#[test]
+fn a_turn_after_a_smaller_blow_is_taken_only_from_2_5_to_4_percent() {
+    use super::ahead::small_turn;
+    // a rise of 3 % in half a second, 2 % back, then 2 % further down and a turn
+    let t = [0, 1_000, 1_500, 1_600, 1_700, 1_800];
+    let p = [
+        1_000_000, 1_000_000, 1_030_000, 1_009_000, 989_000, 1_010_000,
+    ];
+    let (over, ended) = small_turn(&t, &p, 1_500, -1.0).expect("a turn");
+    let line = 1_030_000.0 * 0.98;
+    assert!(ended && (over - (1.0 - 989_000.0 / line) / 0.02).abs() < 1e-9);
+    // the same blow of 5 % is not the smaller one
+    let big = [
+        1_000_000, 1_000_000, 1_050_000, 1_029_000, 1_009_000, 1_030_000,
+    ];
+    assert!(small_turn(&t, &big, 1_500, -1.0).is_none());
+}

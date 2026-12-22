@@ -58,6 +58,9 @@ pub enum MetaCmd {
         /// `features.tsv` of `book meta features`
         #[arg(long)]
         features: PathBuf,
+        /// `blows.tsv` of the stored blows: adds the bar of the turns after smaller blows
+        #[arg(long)]
+        blows: Option<PathBuf>,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         root: PathBuf,
         /// a directory: `ahead.tsv`, `meta-overshoot.tsv`
@@ -105,9 +108,10 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
         }),
         MetaCmd::Ahead {
             features,
+            blows,
             root,
             out,
-        } => ahead::run(&features, &root, &out),
+        } => ahead::run(&features, blows.as_deref(), &root, &out),
         MetaCmd::Model {
             features,
             walk,
@@ -245,14 +249,17 @@ fn events(all: Vec<Order>) -> Vec<Event> {
     map.into_values().collect()
 }
 
-/// The blows of `blows.tsv`, ascending in time.
-fn stored(path: &Path) -> Result<Vec<Stored>> {
+/// The blows of `blows.tsv` of windows up to `window_ms`, ascending in time.
+fn stored(path: &Path, window_ms: i64) -> Result<Vec<Stored>> {
     let (head, lines) = tsv::open(path)?;
-    let at = tsv::places(&head, ["sym", "sd", "t_blow_ms"])?;
+    let at = tsv::places(&head, ["sym", "sd", "t_blow_ms", "window_ms"])?;
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [coin, sd, t] = tsv::fields(&line, &at)?;
+        let [coin, sd, t, window] = tsv::fields(&line, &at)?;
+        if tsv::parse::<i64>(window)? > window_ms {
+            continue;
+        }
         out.push(Stored {
             t: tsv::parse(t)?,
             sd: tsv::parse(sd)?,
@@ -329,7 +336,7 @@ fn run_features(
     }
     let lots = all.len();
     let events = events(all);
-    let stored = stored(blows)?;
+    let stored = stored(blows, i64::MAX)?;
     // one job a coin: its events ascend in time, so each day of the store is read once
     let mut jobs: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (k, e) in events.iter().enumerate() {
