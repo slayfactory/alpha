@@ -41,7 +41,7 @@ Only the 15 minutes around the asked moments are kept (whole hours do not fit sr
 | gate | result |
 |---|---|
 | a: `book quotes` against the Python reader's stored answers | 200 hours, then all 2 361: 417 733 rows, 32 columns, 0 differing rows, largest relative $ difference 0 |
-| b: all stored lists from the store | 35 s the pass, 43 s with the output (load 13 - 15); Python 2 101 s for the first list alone; target 10 s not reached (before the sorted-vector replay) |
+| b: all stored lists from the store | 34 s wall, 136 s CPU on the final binary (load 5); Python 2 101 s for the first list alone; target 10 s not reached: the replay of the stored messages is the cost |
 | b: a fresh hour | 0.27 s wall, 1.1 s CPU an hour (1 850 hours, load 6 - 18); Python about 0.9 s wall; target 0.1 s CPU not reached: decode and encode are the cost |
 | streams | 8 / 16 / 32 / 64: 4.3 / 4.7 / 3.3 / 3.4 hours a second, no 429 or 5xx; 16 is the default, the CPU is the limit |
 | store size | 2 361 hours: 13.6 GB (limit 15), 29 GB free |
@@ -55,4 +55,4 @@ Tables: srv `/data/tk1125/keep-distance/read/` (cells file `cells.tsv`, walks `w
 
 ## State / next
 
-Items 1 - 7 are built. Left over: the 10 s target of gate b (35 s at load 13 - 15; the sorted-vector replay is built, not yet timed on a quiet server); the 0.1 s CPU target of a fresh hour. Build: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/book-rust/alpha-wickentry build`. Key: `set -a; . /root/.chft.env`.
+Items 1 - 7 are built. Left over: the 10 s target of gate b (34 s; a sorted vector instead of the overlay map was measured slower, 72 against 55 CPU s on 52 218 moments, and dropped); the 0.1 s CPU target of a fresh hour. Build: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/book-rust/alpha-wickentry build`. Key: `set -a; . /root/.chft.env`.
