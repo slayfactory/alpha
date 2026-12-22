@@ -1,7 +1,7 @@
 //! TK-1125, the exits tied to the risk (`riskexit.rs`): hand tapes, each built so that the rule it names decides the outcome.
 
 use super::blow::{BlowCfg, BLOW_RUNG, BLOW_RUNG2};
-use super::engine::{gen_blow, Fill, Ledger, Params};
+use super::engine::{gen_blow, Fill, Ledger, LotPart, Params};
 use super::fillcap::FillView;
 use super::macd::{MacdCfg, MacdMode, Shape, HOW_MACD, RULE_P};
 use super::riskexit::{
@@ -535,19 +535,98 @@ fn the_resting_target_leaves_by_what_the_prints_could_fill_and_the_rest_stays_un
             &mut dr,
         );
         assert_eq!(out.len(), 1);
-        out[0]
+        (out[0], led.parts.clone())
     };
-    let whole = run(1e7, 88.0);
+    let (whole, none) = run(1e7, 88.0);
+    assert!(none.is_empty());
     assert_eq!((whole.parts, whole.how), (0, HOW_RR_TGT));
     let (entry, target) = (whole.p_in, whole.p_out);
     let half = 0.5 * 500.0 * target / entry;
     let stop_net = (88.0 - entry) / entry * 1e4 - MK - TK;
-    let f = run(half, 88.0);
+    let (f, parts) = run(half, 88.0);
     assert_eq!((f.parts, f.how), (1, HOW_STOP));
     close(f.p_out, 0.5 * target + 0.5 * 88.0);
     close(f.net, 0.5 * whole.net + 0.5 * stop_net);
+    two_parts(&f, &parts, [(HOW_RR_TGT, target), (HOW_STOP, 88.0)]);
+    close(parts[0].net, whole.net);
+    close(parts[1].net, stop_net);
     // the rest still rests at the target
-    let f = run(half, 99.0);
+    let (f, parts) = run(half, 99.0);
     assert_eq!((f.parts, f.how), (1, HOW_RR_TGT));
     close(f.p_out, target);
+    two_parts(&f, &parts, [(HOW_RR_TGT, target), (HOW_RR_TGT, target)]);
+}
+
+/// Two halves of one lot: codes and prices, in time order; shares, net and price make up the lot's row.
+fn two_parts(f: &Fill, parts: &[LotPart], want: [(u8, f64); 2]) {
+    assert_eq!(parts.len(), 2);
+    for (p, (how, price)) in parts.iter().zip(want) {
+        assert_eq!((p.ie, p.rung, p.how), (f.ie, f.rung, how));
+        close(p.frac, 0.5);
+        close(p.p_out, price);
+    }
+    assert!(parts[0].t_out < parts[1].t_out);
+    assert_eq!(parts[1].t_out, f.t_out);
+    close(parts.iter().map(|p| p.frac * p.net).sum(), f.net);
+    close(parts.iter().map(|p| p.frac * p.p_out).sum(), f.p_out);
+}
+
+#[test]
+fn a_half_and_the_rest_at_the_moved_stop_are_two_parts_of_the_lot() {
+    // the blow order at 94, its target above 98: the print at 99 takes the half, the print at 88 the rest
+    let t = Tape::new(&[
+        (700, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_299, 94.5),
+        (2_400, 93.9),
+        (3_000, 93.0),
+        (4_100, 99.0),
+        (5_500, 88.0),
+    ]);
+    let d = &t.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let c = BlowCfg {
+        x: 0.04,
+        ..BlowCfg::OFF
+    };
+    let mut led_form = macd(RrForm::Led, 0.0);
+    led_form.rr.part = 0.5;
+    for form in [macd(RrForm::Half, 1.0), led_form] {
+        let prm = params(
+            d,
+            MacdCfg {
+                stop: StopCfg {
+                    x: 0.05,
+                    refr: StopRef::Average,
+                    grace_ms: 0,
+                    restart: true,
+                },
+                ..form
+            },
+        );
+        let (mut led, mut out) = (Ledger::new(), Vec::<Fill>::new());
+        let mut dr = super::drops::Drops::default();
+        gen_blow(
+            &sc,
+            0,
+            d.t.len(),
+            &prm,
+            &c,
+            &|_| true,
+            &mut led,
+            &mut out,
+            None,
+            &mut dr,
+        );
+        assert_eq!(out.len(), 1);
+        let (f, parts) = (out[0], &led.parts);
+        assert_eq!(f.how, HOW_RR_MOVED);
+        let target = parts.first().map_or(f64::NAN, |p| p.p_out);
+        assert!(target > 98.0 && target < 99.0, "{target}");
+        two_parts(&f, parts, [(HOW_RR_TGT, target), (HOW_RR_MOVED, 88.0)]);
+        close(parts[0].net, (target - f.p_in) / f.p_in * 1e4 - 2.0 * MK);
+        close(parts[1].net, (88.0 - f.p_in) / f.p_in * 1e4 - MK - TK);
+    }
 }

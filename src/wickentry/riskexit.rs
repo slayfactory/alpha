@@ -324,11 +324,25 @@ fn first_hit(sc: &Scan, from: usize, end: usize, sd: f64, lo: f64, hi: f64) -> O
     None
 }
 
-/// What the walk under an earlier average already did before a new lot moved it at `t_new`: the take level was touched, and the price of the part that left there.
+/// A walk that left in two: the share `w` at the take level and the rest, each with its own print and price; a `net` is bps of its part with both fees.
+#[derive(Clone, Copy, Debug)]
+pub struct Halves {
+    pub w: f64,
+    /// the take part's print, price and code
+    pub k: usize,
+    pub px: f64,
+    pub how: u8,
+    pub net: f64,
+    /// the rest (its print and code are the exit's)
+    pub rest_px: f64,
+    pub rest_net: f64,
+}
+
+/// What the walk under an earlier average already did before a new lot moved it at `t_new`: the take level was touched, and the price and the print of the part that left there.
 #[derive(Clone, Copy, Default)]
 pub struct Carried {
     pub touched: bool,
-    pub part_px: Option<f64>,
+    pub part: Option<(f64, usize)>,
     /// first touches before the new average (`Shape::touch`)
     pub touch: [i64; TOUCHES],
 }
@@ -422,7 +436,7 @@ pub fn carried(
     let lv = Levels::new(sd, r, stop);
     let level = lv.order(cfg.take_r(), sc.tick);
     let end = sc.t.partition_point(|&x| x < t_new.saturating_add(BOOK_MS));
-    let part_px = (cfg.take_share() > 0.0)
+    let part = (cfg.take_share() > 0.0)
         .then(|| {
             first_hit(
                 sc,
@@ -434,14 +448,14 @@ pub fn carried(
             )
         })
         .flatten()
-        .map(|_| level);
+        .map(|j| (level, j));
     let touched = match cfg.form {
-        RrForm::Half => part_px.is_some(),
+        RrForm::Half => part.is_some(),
         _ => first_hit(sc, ie, end, sd, f64::NEG_INFINITY, sd * level).is_some(),
     };
     Carried {
         touched,
-        part_px,
+        part,
         touch,
     }
 }
@@ -509,8 +523,9 @@ pub fn walk(
     };
     let take = lv.order(cfg.take_r(), sc.tick);
     let share = cfg.take_share();
-    // the part that left at the take level: (price, fee)
-    let mut part: Option<(f64, f64)> = lot.carried.part_px.map(|x| (x, MK));
+    // the part that left at the take level: (price, fee, print, code)
+    let mut part: Option<(f64, f64, usize, u8)> =
+        lot.carried.part.map(|(x, j)| (x, MK, j, HOW_RR_TGT));
     let mut touched = lot.carried.touched;
     // the resting order: live at `book_t`; already beyond it then = a taker at the first print of the book's time
     let book_t = since.saturating_add(BOOK_MS);
@@ -594,7 +609,7 @@ pub fn walk(
                 e.kt = e.kx;
                 break e;
             }
-            part = sc.p.get(j).map(|&x| (tf.price(x, sd), TK));
+            part = sc.p.get(j).map(|&x| (tf.price(x, sd), TK, j, HOW_RR_THRU));
             touched = true;
             if cfg.form == RrForm::Half {
                 (cur, moved) = (breakeven, true);
@@ -683,7 +698,7 @@ pub fn walk(
                                 t_sig: 0,
                             };
                         }
-                        part = Some((take, MK));
+                        part = Some((take, MK, k, HOW_RR_TGT));
                     }
                 }
                 if let Some((k, was_moved)) = stopped {
@@ -722,7 +737,7 @@ pub fn walk(
                     t_sig: 0,
                 };
             }
-            part = Some((take, MK));
+            part = Some((take, MK, k, HOW_RR_TGT));
             if cfg.form == RrForm::Half {
                 touched = true;
                 pending = Some((tk.saturating_add(BOOK_MS), breakeven));
@@ -757,9 +772,20 @@ pub fn walk(
     }
     let bps = |x: f64| sd * (x - entry_p) / entry_p * 1e4;
     let (mut net, mut xp) = (bps(end.xp) - MK - end.fee, end.xp);
-    if let Some((px, fee)) = part {
+    let mut halves = None;
+    if let Some((px, fee, k, how)) = part {
         let w = cfg.take_share();
-        net = w * (bps(px) - MK - fee) + (1.0 - w) * net;
+        let part_net = bps(px) - MK - fee;
+        halves = Some(Halves {
+            w,
+            k,
+            px,
+            how,
+            net: part_net,
+            rest_px: end.xp,
+            rest_net: net,
+        });
+        net = w * part_net + (1.0 - w) * net;
         xp = w * px + (1.0 - w) * xp;
     }
     // from the lot's own fill print on: the earlier prints of its millisecond are not its own (the slices make `ie` the first print)
@@ -775,6 +801,7 @@ pub fn walk(
     );
     let mut sh = Shape::NONE;
     sh.t_sig = end.t_sig;
+    sh.halves = halves;
     let lived = if since <= te {
         ie
     } else {
