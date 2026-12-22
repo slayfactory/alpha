@@ -4,7 +4,7 @@ Runtime: T3 Code (the same Claude Code harness; children start by `delegate_task
 
 ## Roles = agent files
 
-The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12, В-281: «проверяющий это опус 55 хай критий опус 55 хай и турбо критик это файбл 5.2 хай турбо критик только по запросу»); the table below lists roles only. Since В-357 (owner 21.12: «проверяльщики нак опус 56 хай») verifier and critic are `claude-opus-5-6` high. A model change = one line there. No fast tier. В-316 (14.12) amends the last part: the coordinator calls the turbo-critic itself when a heavy review is needed.
+The model and the effort of each role live only in the frontmatter of `.claude/agents/<agent>.md` (owner 11.12, В-281: «проверяющий это опус 55 хай критий опус 55 хай и турбо критик это файбл 5.2 хай турбо критик только по запросу»); the table below lists roles only. Since В-357 (owner 21.12: «проверяльщики нак опус 56 хай») verifier and critic are `claude-opus-5-6`; since В-365 (owner 22.12) their effort is `xhigh`. A model change = one line there. No fast tier. В-316 (14.12) amends the last part: the coordinator calls the turbo-critic itself when a heavy review is needed.
 
 | role | agent | when |
 |---|---|---|
