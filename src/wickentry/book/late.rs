@@ -345,7 +345,8 @@ fn read_coin(root: &std::path::Path, coin: &str, rows: &[&Row]) -> Vec<Seen> {
                 };
                 let p = prices(&slice.pe8);
                 let sd = f64::from(o.sd);
-                let (back, bounce, gap) = replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick, FLIGHT_MS);
+                let (back, bounce, gap) =
+                    replay(&slice.t, &p, j, o.t_blow, o.t_gone, sd, tick, FLIGHT_MS);
                 seen.no_tape = !slice.ok;
                 seen.back = back;
                 seen.back_after = gap;
