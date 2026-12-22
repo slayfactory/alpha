@@ -593,11 +593,7 @@ fn flat(deep: f64) -> Book {
 }
 
 /// One lot of `sd`, filled at 0 and out at 10 (both at 100 by the engine), through the books of the two moments.
-fn both_ends(
-    sd: i8,
-    entry: Option<Book>,
-    exit: Book,
-) -> (Vec<Lot>, Vec<Walked>, Vec<taker::Ends>) {
+fn both_ends(sd: i8, entry: Option<Book>, exit: Book) -> (Vec<Lot>, Vec<Walked>, Vec<taker::Ends>) {
     let mut l = lot("1", 10, 30);
     l.sd = sd;
     let lots = vec![l];
