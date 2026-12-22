@@ -14,7 +14,7 @@
 //! * Second order (`b2` > 0): `b2` % beyond the first, live 100 ms after the first fill, until the first lot's exit order is sent.
 //! * Every order is written down (`BlowOrder`, `blow-orders.tsv`), filled or not.
 //! * With the blow (`bs=f`): the same blows, the order on the other side, a taker: it fills at the first print from the time it is in the book (`bf` after the print that sends it) whose aggressor is its own, `mt` ticks worse.
-//!   It lives `bt` (1 000 ms) from then: no such print in that time = `no print`. `bg=n` sends it at the blow print; `bg=x` waits for a print `bb` % back from the running extreme and then sends it at the first print beyond that extreme (the life, clock or wave, ends the waiting; nothing is in the book, so no flight is added).
+//!   It lives `bt` (1 000 ms) from then: no such print in that time = `no print`. Under `bk` a break sooner after the extreme than that only moves the extreme; under `bo` the break is at that far beyond it. `bg=n` sends it at the blow print; `bg=x` waits for a print `bb` % back from the running extreme and then sends it at the first print beyond that extreme (the life, clock or wave, ends the waiting; nothing is in the book, so no flight is added).
 //!
 //! Both forms give a list of fills the engine takes like rungs (`engine::gen_blow`): the same exits, stops and ledger rules as a ladder lot, with its own ledger (separate positions from the ladder).
 
@@ -54,6 +54,8 @@ pub struct BlowCfg {
     pub alone: bool,
     /// `bf`, ms
     pub flight_ms: i64,
+    /// `bk`, ms (`bg=x`): the break counts only when at least this long after the print of the extreme; 0 = at once
+    pub break_ms: i64,
     /// `bt`, ms: the life of the taker order of `bs=f` from the time it is in the book
     pub take_ms: i64,
     /// `bl=w`: the MACD periods (`wf`, `ws`, `wg`) of the wave the order lives by; `None` = the clock `life_ms`
@@ -85,6 +87,7 @@ impl BlowCfg {
         bounce: 0.0,
         alone: false,
         flight_ms: FLIGHT_MS,
+        break_ms: 0,
         take_ms: TAKE_MS,
         wave: None,
         with: With::Against,
@@ -154,6 +157,8 @@ pub struct BlowOrder {
     pub rung: usize,
     pub t_blow: i64,
     pub t_bounce: i64,
+    /// `bg=x`: the print that broke the extreme and sent the order
+    pub t_break: i64,
     pub t_order: i64,
     pub t_gone: i64,
     pub why: Gone,
@@ -274,6 +279,7 @@ pub fn blow_fills(
                 rung: BLOW_RUNG,
                 t_blow: ti,
                 t_bounce: 0,
+                t_break: 0,
                 t_order: 0,
                 t_gone: 0,
                 why: Gone::NotSent,
@@ -371,19 +377,34 @@ fn break_fill(
         lag: 0,
         wave_end: None,
     };
-    let mut ext = o.ref_p;
+    // the extreme and the time of the print that set it
+    let (mut ext, mut t_ext) = (o.ref_p, o.t_blow);
     let mut bounce: Option<i64> = None;
     for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
         if k > i && life.over(tk) {
             break;
         }
-        if beyond(ext, pk, sd, tick) {
-            if let Some(b) = bounce {
-                (o.ext, o.t_bounce) = (ext, b);
-                o.price = ext;
+        // after the bounce: the break = a print beyond the extreme, under `bo` one at or past the level that far beyond it (the prints short of it are on the way, the extreme stays)
+        let breaks = bounce.filter(|_| {
+            if cfg.off > 0.0 {
+                !beyond(pk, order_price(ext, sd, tick, cfg.off), sd, tick)
+            } else {
+                beyond(ext, pk, sd, tick)
+            }
+        });
+        if let Some(b) = breaks {
+            if tk.saturating_sub(t_ext) >= cfg.break_ms {
+                (o.ext, o.t_bounce, o.t_break) = (ext, b, tk);
+                o.price = order_price(ext, sd, tick, cfg.off);
                 return take(t, p, cfg, ctx, tk.saturating_add(cfg.flight_ms), o);
             }
-            ext = pk;
+            // `bk`: too soon after the extreme. The extreme moves and the bounce starts anew
+            bounce = None;
+        } else if bounce.is_some() {
+            continue;
+        }
+        if beyond(ext, pk, sd, tick) {
+            (ext, t_ext) = (pk, tk);
             if k > i {
                 life.restart(k);
             }
@@ -391,7 +412,8 @@ fn break_fill(
             bounce = Some(tk);
         }
     }
-    (o.ext, o.price, o.t_gone) = (ext, ext, life.end());
+    (o.ext, o.t_gone) = (ext, life.end());
+    o.price = order_price(ext, sd, tick, cfg.off);
     if let Some(b) = bounce {
         (o.t_bounce, o.why) = (b, life.why());
     }
@@ -604,6 +626,7 @@ pub fn second_fill(
         rung: BLOW_RUNG2,
         t_blow: t_first,
         t_bounce: 0,
+        t_break: 0,
         t_order: 0,
         t_gone: live,
         why: Gone::NotSent,

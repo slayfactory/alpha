@@ -832,6 +832,7 @@ fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
     for tail in [
         "be=4;bs=f;bg=n;ba=1;mx=1;mr=P;mf=6;ms=52;mg=21;ihs=1;sr=a;bt=500;pa=1",
         "be=6;bs=f;bg=x;bb=0.5;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ihs=2;sr=a",
+        "be=4;bs=f;bg=x;bb=2;bk=250;bo=1;bl=w;ba=1;mx=1;mr=P",
     ] {
         let a = go(tail).expect(tail);
         let name = super::run::base_name(&a);
@@ -851,6 +852,9 @@ fn the_keys_with_the_blow_round_trip_and_refuse_what_does_not_fit() {
         "be=4;bs=f;bg=n;mx=1;mr=P;b2=0.5",
         "be=4;bs=f;bg=n;mx=1;mr=P;ihs=1",
         "be=4;bt=500;mx=1;mr=P",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bo=1",
+        "be=4;bs=f;bg=n;mx=1;mr=P;bk=250",
+        "be=4;bk=250",
         "be=4;bs=f;bg=n;mx=1;mr=P;bt=0",
     ] {
         assert!(go(bad).is_err(), "{bad}");
@@ -961,7 +965,7 @@ fn with_the_blow_the_wait_for_the_break_ends_with_the_wave_itself() {
         (0, 100.0),
         (2_000, 95.0),
         (2_100, 94.0),
-        (2_300, 94.2),
+        (2_300, 94.3),
         // the break
         (2_500, 93.9),
         (2_600, 93.8),
@@ -1033,5 +1037,96 @@ fn the_taker_entry_takes_a_print_of_its_own_aggressor_and_is_capped_by_them() {
         assert_eq!(out[0].t_in, s.at(2_200), "{out:?}");
         // 100 $ traded on its side in its second: a fifth of the 500 $ lot
         assert!((out[0].w - 0.2).abs() < 1e-9, "{out:?}");
+    }
+}
+
+#[test]
+fn a_break_sooner_than_bk_after_the_extreme_only_moves_it() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_150, 94.3),
+        // the break 100 ms after the extreme
+        (2_200, 93.9),
+        (2_250, 94.2),
+        // the break 300 ms after the new extreme
+        (2_500, 93.8),
+        (2_600, 93.7),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        // `bk`, then the break that sends: its time, the bounce it followed, the print that fills
+        for (bk, sent) in [
+            (0, Some((2_200, 2_150, 5))),
+            (250, Some((2_500, 2_250, 7))),
+            (300, Some((2_500, 2_250, 7))),
+            (301, None),
+        ] {
+            let c = BlowCfg {
+                break_ms: bk,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            let got = out[lot]
+                .first()
+                .map(|f| (log[0].t_break, log[0].t_bounce, f.i));
+            assert_eq!(got, sent, "{bk} {log:?}");
+        }
+    }
+}
+
+#[test]
+fn under_bo_the_break_is_at_the_level_beyond_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_300, 94.3),
+        // beyond the extreme, short of the level 1 % beyond it
+        (2_500, 93.5),
+        // past the level
+        (2_600, 92.9),
+        (2_700, 92.8),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        for (off, t_break, i) in [(0.0, 2_500, 5), (0.01, 2_600, 6)] {
+            let c = BlowCfg {
+                off,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            assert_eq!(out[lot].first().map(|f| f.i), Some(i), "{off} {log:?}");
+            assert_eq!(log[0].t_break, t_break);
+            // the extreme stays where the bounce left it
+            assert!((log[0].ext - prints[2].1).abs() < 1e-9, "{log:?}");
+        }
+    }
+}
+
+#[test]
+fn under_bo_and_bk_the_print_at_the_level_is_taken_only_bk_after_the_extreme() {
+    let fall = [
+        (0, 100.0),
+        (2_000, 95.0),
+        (2_100, 94.0),
+        (2_150, 94.3),
+        // 1 % beyond the extreme 100 ms after it: not taken, it becomes the extreme
+        (2_200, 92.9),
+        (2_250, 93.2),
+        // 1 % beyond the new extreme 300 ms after it
+        (2_500, 91.8),
+        (2_600, 91.7),
+    ];
+    for (prints, lot) in [(fall.to_vec(), 1), (mirror(&fall), 0)] {
+        for (bk, t_break, i) in [(0, 2_200, 5), (250, 2_500, 7)] {
+            let c = BlowCfg {
+                off: 0.01,
+                break_ms: bk,
+                ..follow(With::Break, 0.002)
+            };
+            let (out, log) = both(&prints, &c, usize::MAX);
+            assert_eq!(out[lot].first().map(|f| f.i), Some(i), "{bk} {log:?}");
+            assert_eq!(log[0].t_break, t_break, "{bk}");
+        }
     }
 }

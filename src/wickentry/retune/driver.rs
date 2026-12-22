@@ -18,7 +18,7 @@ use super::margin::{self, MarginOut};
 use super::overlay::{OvSink, OverlayText, WinOv, POST_S, PRE_S};
 use super::risk::{self, RiskOut};
 use super::stageclock;
-use crate::wickentry::blow::{BlowOrder, BLOW_RUNG};
+use crate::wickentry::blow::{BlowOrder, Gone};
 use crate::wickentry::cell::Floor;
 use crate::wickentry::coinban::{ban_sel, read_table};
 use crate::wickentry::drops::{count_true, count_true_with_print, Drops};
@@ -1927,7 +1927,9 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
 }
 
 /// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
-/// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book.
+/// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
+/// stands, % of the extreme (behind it = minus).
+const DUMP_BLOW_FOLLOW: &str = "\tbounce_break_ms\tfill_ext_pct";
 const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
 
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
@@ -2008,6 +2010,9 @@ pub(super) fn write_dump_with(
     // TK-1125 blow entry: every order, filled or not, a file of its own (only in a pass with a blow cell)
     let want_blow = plan.cells.iter().any(|c| c.ex.blow.on());
     let mut atext = String::from(DUMP_BLOW_HEAD);
+    if plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        atext.insert_str(atext.len() - 1, DUMP_BLOW_FOLLOW);
+    }
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
     let cells = par_each(
@@ -2154,6 +2159,24 @@ pub(super) struct CellDump {
     pub(super) ov: OverlayText,
 }
 
+/// The two columns of `DUMP_BLOW_FOLLOW` for an order of the plan's cell `ci`: nothing in a plan without a `bs=f` cell, empty fields for another cell of such a plan.
+fn follow_cols(plan: &Plan, ci: usize, o: &BlowOrder) -> String {
+    if !plan.cells.iter().any(|c| c.ex.blow.follows()) {
+        return String::new();
+    }
+    if !plan.cells.get(ci).is_some_and(|c| c.ex.blow.follows()) {
+        return "\t\t".into();
+    }
+    let wait = (o.t_break > 0).then(|| (o.t_break - o.t_bounce).to_string());
+    let beyond =
+        (o.why == Gone::Filled).then(|| format!("{:.4}", o.sd * (o.price / o.ext - 1.0) * 100.0));
+    format!(
+        "\t{}\t{}",
+        wait.unwrap_or_default(),
+        beyond.unwrap_or_default()
+    )
+}
+
 /// The rows of `fills.tsv`, `positions-all.tsv`, `macd-shape.tsv`, `fills-cap.tsv`, `bars.tsv` and the overlay files for the (cell, phase) number `cpi`.
 fn dump_cell(
     args: &RunArgs,
@@ -2179,7 +2202,7 @@ fn dump_cell(
         let (o, l) = (&b.o, &b.lad);
         let _ = writeln!(
             atext,
-            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}",
+            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}",
             args.blocks.get(b.job).map_or("?", |k| k.key.as_str()),
             name(b.coin),
             o.sd,
@@ -2197,7 +2220,8 @@ fn dump_cell(
             u8::from(l.armed),
             l.centre,
             l.price,
-            l.out
+            l.out,
+            follow_cols(plan, cpi / nph, o)
         );
     }
     g.fd.sort_by(|a, b| {

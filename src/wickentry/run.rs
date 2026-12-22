@@ -538,6 +538,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
             "wg" => ex.blow.wave.get_or_insert(BlowCfg::WAVE).2 = v.parse()?,
             "bf" => ex.blow.flight_ms = ms(k, v.parse()?, 0)?,
             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
+            "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
             "bs" => {
                 with_move = match v {
                     "a" => false,
@@ -561,7 +562,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, bt, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -599,8 +600,11 @@ fn parse_extras(s: &str) -> Result<Extras> {
     }
     let b = ex.blow;
     if b.follows() {
-        if b.second > 0.0 || b.off > 0.0 || b.delay_ms != BlowCfg::OFF.delay_ms {
-            bail!("extras bs=f / b2 / bo / bd: a taker order with the move has no resting price, second order or delay");
+        if b.second > 0.0
+            || (b.off > 0.0 && b.with != With::Break)
+            || b.delay_ms != BlowCfg::OFF.delay_ms
+        {
+            bail!("extras bs=f / b2 / bo / bd: a taker order with the move has no second order or delay, and bo only with bg=x");
         }
         if (b.with == With::Break) != (b.bounce > 0.0) || (b.with == With::Now && b.wave.is_some())
         {
@@ -614,6 +618,9 @@ fn parse_extras(s: &str) -> Result<Extras> {
         if ex.ihs > 0.0 && ex.sr != StopRef::Average {
             bail!("extras bs=f / ihs: the % stop of an entry with the move is from the average entry (sr=a)");
         }
+    }
+    if b.with != With::Break && b.break_ms != 0 {
+        bail!("extras bk: the least time from the extreme to its break, bg=x");
     }
     if !b.follows() && b.take_ms != BlowCfg::OFF.take_ms {
         bail!("extras bt: the life of the taker order of bs=f");
@@ -814,6 +821,7 @@ fn extras_suffix(e: &Extras) -> String {
             ("bq", b.quiet_ms, d.quiet_ms),
             ("bf", b.flight_ms, d.flight_ms),
             ("bt", b.take_ms, d.take_ms),
+            ("bk", b.break_ms, d.break_ms),
         ] {
             if v != dv {
                 s.push_str(&format!(";{k}={v}"));
