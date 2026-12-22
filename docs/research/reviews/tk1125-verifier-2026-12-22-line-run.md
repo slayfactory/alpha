@@ -72,3 +72,40 @@ Scope vs owner words: «перепроверь спеку заодно» and «�
 Speed first: 15 cells in 52 – 58 s a grid, the read 33 s; the repair needs only the read.
 
 RETURN t3/tk1125-line-run 901182a3b55c494545525f7607c3b518d12ba8d6
+
+# Re-check @ d31ca62039c637e9f187453489da20b327c02190 (22.12.2026)
+
+**Verdict: LAND for this head.** But it does not merge as it stands: two files collide with `t3/tk1125-new-list`, so a merge commit comes first and that new head needs its own CI and LAND (§ R5). Diff since 901182a3b: two commits, five files. GC and Quality green; the six committed tables equal `/data/tk1125/line/out/` by md5, the binary is 7bba2eae as the note says.
+
+## R1. The price step
+- Cause as found: `day_tick` (common divisor) is replaced by `blowlist::grid_step` over the whole day. The test puts one settlement print off a grid of 0.00001 and shows both: the divisor 0.000001, the step 0.00001; it also holds the 0.05 % edge and the empty day.
+- My own step (coarsest of 1 / 2 / 5 × 10^k that 80 % of the prints stand on, from the raw tape) equals the day table on 152 of 152 coin-days with a fill.
+- The six coin-days are right as those that cross the 0.05 % bar (AGT 20790; AKE 20781, 20783, 20785; BULLA 20773, 20775). The divisor itself was too fine on 24 coin-days, by 2, 10 or 20 times. The note's «10 times finer on six coin-days» is my own short wording; exact: «2 – 20 times finer on 24 coin-days, six of them cross 0.05 %». Not a reason to return.
+- All 45 real rows recounted: M0 33.25 lots, +322.41 $ without them; Q3 43.75, +562.04; L0 29.25, +349.16. Equal to the file within 0.003 $, LQ3 apart (§ R3). No lot stands on the edge itself.
+- **Nothing else moved:** of the table's 90 rows, only `coarse_trades`, `no_coarse_usd` and `no_coarse_usd_pct` changed (86 rows). `gates`, `main2`, `timer`, `months` are not in the diff.
+
+## R2. LYN on L
+L0 18.25 lots, −56.68 $: equal to mine. LQ3 43.5 lots, −92.07 $: right, and my 42.75 of the first round was three lots short (their price did not join in my script). The M rows are unchanged.
+
+## R3. The key without a price
+Named in «Choices of the reader» and left in the code. Of the 21 064 lots of the 15 cells 20 pairs share a key, 16 in LQ3 and 4 in Q3; with the price in the key none does. Q3 has no 5 % filter, and its rows equal mine. In LQ3 4 lots over four grids are dropped wrongly: the sum 835.2 → 832.7 $, trades 419.25 → 420.25, the difference to L0 +481.2 → +478.8 [−67..1303]. **No word moves**, LQ3 stays «не видно». The note's «+481 → +479 $» is that difference, not the sum; one word would say it.
+
+## R4. The owed sentences
+All in: who holds the 500 $ with the three rows, the +244 $ on 23 October and three coins, Q1 not firm, exits on the tape for grid 0 only, coarse lots 33 with +14 $, LYN's rows. The numbers equal this record. New on top: every number is at 50 / 100 ms and the order taken back in flight; true.
+
+## R5. The merge with `t3/tk1125-new-list` 6ab2ead04
+- `book/mod.rs`: yes, only two added blocks from this side, the variant `Line` (33 lines) and its arm (27 lines), nothing removed. But git weaves them into `Elsewhere` in four hunks: «keep both sides» hunk by hunk gives code that does not parse (tried). Put each block whole after its neighbour: 60 lines added, none removed, it parses.
+- **`book/rings.rs` collides too:** `mod line;` beside `mod elsewhere;`, keep both.
+- `blow.rs` has the same word in both and merges by itself. No function that `line.rs` calls has another signature there. The merged head's CI is the gate; I did not build it.
+- `tools/land.sh` stops on the conflict, and the LAND below does not carry over a merge of master (Rust paths after it).
+
+## R6. `src/wickentry/liquidity.rs:440` on master
+- **Yes, the same fault, and only labels.** `day_tick` there feeds `tick_pct` and the jumps in ticks (`jmed_tk_*`, `jp90_tk_*`). They go to `lots-turnover.tsv`, `coins.tsv`, `curve.tsv` and the tables of `kb/task/TK-1125/liquidity/`; no engine code reads them (`fillreal.rs` takes only `quantile` from the module). No fill, stop, exit or $ of a trade depends on it.
+- Size: 215 of 1 681 lots on 42 coin-days (BULLA 82, AGT 65, AKE 45, others 23) carry a step 2 – 20 times too fine; 50 lots have no day row and are unknown. Two rows of its README move: `tick_pct` ≥ 0.01 % labels 957 lots, not 790; ≥ 0.02 % 588, not 469. LYNUSDT: 0 lots touched, so what it says about LYN stands.
+- **Repair, one line, `liquidity.rs:440`:** `grid_step` of `tape.slice(day * DAY_MS, (day + 1) * DAY_MS, day * DAY_MS)` / 1e8, NaN when the slice is not ok or the step is 0, in place of `tape.day_tick(day)`; then the module's read again.
+- The root is `tick_of` (`src/wickwalk/tape.rs:257`), and **the engine itself uses it** when the context has no `ticks.tsv` (`retune/driver.rs:1499`, also `run.rs:1891`, `gridrun.rs:266`): «beyond the price» means more than half a tick. Checked on the working line: 111 different fills on the 24 coin-days with a wrong divisor, 0 of them lack a print half a true step beyond the price. So no fill of these 15 cells moves. Not checked: orders set off the extreme (`bo`, rounded to the tick), and other runs.
+
+Scope vs owner words: «проверь еще с ебаным шагом цены монеты» - the column is right now, coarse lots hold +14 of +337 $; «перепроверь спеку заодно» - all words stand.
+Speed first: stored runs and the tick store, scripts of 1 – 47 s, no engine, no build.
+
+LAND t3/tk1125-line-run d31ca62039c637e9f187453489da20b327c02190
