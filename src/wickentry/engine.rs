@@ -10,6 +10,7 @@ use super::blow::{blow_fills, second_fill, BlowCfg, BlowFill, BLOW_RUNG, BLOW_RU
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
+use super::keep::Keep;
 use super::macd::{
     bar_end, bar_of, is_signal_how, macd_exit_ctx, BookAt, ExitCtx, HsState, MacdCfg, MacdMemo,
     PosIn, Shape,
@@ -47,6 +48,8 @@ pub struct Ledger {
     pub cap: CapBook,
     /// TK-1125 the blow entry's own positions and quiet time (`blow.rs`); `None` until a cell with `be` runs on the ledger
     blow: Option<Box<BlowState>>,
+    /// TK-1125 keys `kd` / `kw`: the ladder's limit that keeps its distance (`keep.rs`), its setting and its counters; off unless the cell's driver sets it
+    pub keep: Keep,
 }
 
 /// The blow entry's state over the windows of a (cell, phase): its lots are positions of their own, apart from the ladder's.
@@ -69,6 +72,7 @@ impl Ledger {
             now: i64::MIN,
             cap: CapBook::default(),
             blow: None,
+            keep: Keep::OFF,
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
@@ -78,6 +82,7 @@ impl Ledger {
             now: i64::MIN,
             cap: CapBook::default(),
             blow: None,
+            keep: Keep::OFF,
         }
     }
     pub fn len(&self) -> usize {
@@ -368,6 +373,7 @@ fn reslot(
     was: Option<usize>,
     now: Option<usize>,
     ents: &mut Option<(&mut EntryMemo, ScanClass)>,
+    keep: &mut Keep,
     sc: &Scan,
     i1: usize,
     cnt: &mut Drops,
@@ -384,7 +390,7 @@ fn reslot(
     }
     sl.entry = now.and_then(|from| {
         sl.from = from;
-        rung_entry(ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
+        rung_entry(ents, keep, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt)
     });
 }
 
@@ -1266,6 +1272,7 @@ pub fn gen_counted_traced_memo(
 #[allow(clippy::too_many_arguments)]
 fn rung_entry(
     ents: &mut Option<(&mut EntryMemo, ScanClass)>,
+    keep: &mut Keep,
     sc: &Scan,
     from: usize,
     to: usize,
@@ -1275,10 +1282,44 @@ fn rung_entry(
     d: f64,
     cnt: &mut Drops,
 ) -> Option<Entry> {
-    match ents {
+    let e = match ents {
         Some((m, class)) if sc.cands.is_none() => m.scan(*class, sc, from, to, sdi, sd, d, cnt),
         _ => sc.entry_cnt(from, to, sdi, rung, sd, d, cnt),
+    };
+    keep_entry(keep, sc, e, to, sdi, rung, sd, d, cnt)
+}
+
+/// `kd` / `kw` over the scan's entry: an entry that finds the limit out of the book is refused and the rung stays armed, so the scan goes on after it (the memo holds the plain scans, which every cell shares).
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn keep_entry(
+    keep: &mut Keep,
+    sc: &Scan,
+    mut e: Option<Entry>,
+    to: usize,
+    sdi: usize,
+    rung: usize,
+    sd: f64,
+    d: f64,
+    cnt: &mut Drops,
+) -> Option<Entry> {
+    if !keep.on() {
+        return e;
     }
+    let mut counted = None;
+    while let Some(x) = e {
+        if keep.in_book(sc, sd, x.price, x.i) {
+            break;
+        }
+        let s = sc.t.get(x.i).map(|&t| sec_of(t, sc.lat, sc.w0));
+        if s != counted {
+            keep.refused += 1;
+            counted = s;
+        }
+        let from = Keep::past_run(sc, sd, &x, to);
+        e = sc.entry_cnt(from, to, sdi, rung, sd, d, cnt);
+    }
+    e
 }
 
 /// `gen` that also records the scans of the rungs (`Seg`) for the order-message trace; the fills are those of `gen` bit for bit (the record only reads the loop's own decisions). Its counters go to a throwaway `Drops`
@@ -1473,9 +1514,10 @@ fn gen_core(
         };
         for (rung, &d) in prm.lad.iter().enumerate() {
             let entry = if batched {
-                firsts.get(rung).copied().flatten()
+                let first = firsts.get(rung).copied().flatten();
+                keep_entry(&mut led.keep, sc, first, i1, sdi, rung, sd, d, cnt)
             } else {
-                rung_entry(&mut ents, sc, i0, i1, sdi, rung, sd, d, cnt)
+                rung_entry(&mut ents, &mut led.keep, sc, i0, i1, sdi, rung, sd, d, cnt)
             };
             if entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut() {
@@ -1673,7 +1715,7 @@ fn gen_core(
                     end: SegEnd::Refused,
                 });
             }
-            slot.entry = rung_entry(&mut ents, sc, jn, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, &mut led.keep, sc, jn, i1, sdi, r, sd, d, cnt);
             slot.from = jn;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
@@ -2079,7 +2121,7 @@ fn gen_core(
             .flatten();
         if let Some(from) = again {
             slot.nth += 1;
-            slot.entry = rung_entry(&mut ents, sc, from, i1, sdi, r, sd, d, cnt);
+            slot.entry = rung_entry(&mut ents, &mut led.keep, sc, from, i1, sdi, r, sd, d, cnt);
             slot.from = from;
             if slot.entry.is_none() {
                 if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
@@ -2101,14 +2143,25 @@ fn gen_core(
         }
         for (key, was, now) in moves {
             if let Some(sl) = slots.get_mut(key).filter(|s| s.rung < BLOW_RUNG) {
-                reslot(sl, was, now, &mut ents, sc, i1, cnt);
+                reslot(sl, was, now, &mut ents, &mut led.keep, sc, i1, cnt);
             }
         }
         // the rungs whose lot no longer ends on its stop: as after a take, the same rung is re-armed at the print after the lot's new exit (the lot's slot is spent while its exit is a stop, so it is never the slot above)
         for (key, from) in rearm {
             if let Some(sl) = slots.get_mut(key).filter(|s| s.rung < BLOW_RUNG) {
                 sl.nth += 1;
-                sl.entry = rung_entry(&mut ents, sc, from, i1, sl.sdi, sl.rung, sl.sd, sl.d, cnt);
+                sl.entry = rung_entry(
+                    &mut ents,
+                    &mut led.keep,
+                    sc,
+                    from,
+                    i1,
+                    sl.sdi,
+                    sl.rung,
+                    sl.sd,
+                    sl.d,
+                    cnt,
+                );
                 sl.from = from;
                 if sl.entry.is_none() {
                     if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
@@ -2198,7 +2251,7 @@ fn gen_core(
                     };
                     let (was, now) = (after(old_how, old_kx), after(x2.how, x2.kx));
                     if let Some(sl) = slots.get_mut(l.slot).filter(|s| s.rung < BLOW_RUNG) {
-                        reslot(sl, was, now, &mut ents, sc, i1, cnt);
+                        reslot(sl, was, now, &mut ents, &mut led.keep, sc, i1, cnt);
                     }
                 }
             }

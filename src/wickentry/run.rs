@@ -16,6 +16,7 @@ use super::grid::{
 use super::io::{
     read_ctx, write_cross, write_fills, write_wins, CoinCtx, FillRow, Meta, Win, WinRow,
 };
+use super::keep::Keep;
 use super::macd::{
     ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, RULE_G, RULE_P, RULE_R, RULE_T,
 };
@@ -113,6 +114,8 @@ pub struct Extras {
     pub fp: FilterParams,
     /// TK-1125 the entry on a blow (keys `be` ...; `blow.rs`); `BlowCfg::OFF` = the ladder alone. Read by `retune run` only
     pub blow: BlowCfg,
+    /// TK-1125 the ladder's limit keeps its distance (keys `kd`, percent, and `kw`, ms; `keep.rs`); `Keep::OFF` = the limit always rests
+    pub keep: Keep,
     pub taux: f64,
     pub topn: i64,
     pub rg: f64,
@@ -152,6 +155,7 @@ pub struct Extras {
 impl Extras {
     pub const LIVE: Extras = Extras {
         blow: BlowCfg::OFF,
+        keep: Keep::OFF,
         fp: FilterParams::LIVE,
         taux: 0.0,
         topn: MAIN_SELECTOR.n,
@@ -492,6 +496,8 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     anyhow!("extras cb: the liquidity ban, 0 off, 1 .. 32 = the place of the rule in the ban table (1 P, 2 S1, 3 S2 of the critic's design)")
                 })?
             }
+            "kd" => ex.keep.dist = pct(k, v.parse()?)?,
+            "kw" => ex.keep.late_ms = ms(k, v.parse()?, 1)?,
             "be" => ex.blow.x = pct(k, v.parse()?)?,
             "bo" => ex.blow.off = pct(k, v.parse()?)?,
             "b2" => ex.blow.second = pct(k, v.parse()?)?,
@@ -508,7 +514,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             _ => bail!(
-                "extras {k:?}: be, bw, bd, bl, bo, b2, bq, bb, ba, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, be, bw, bd, bl, bo, b2, bq, bb, ba, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -1576,6 +1582,7 @@ pub fn run_phase_ext(
         let t_g = Instant::now();
         prof.feat += (t_g - t_c).as_secs_f64();
         let mut segs: Vec<Seg> = Vec::new();
+        led.keep = cex.keep;
         let rej = if trace {
             gen_traced(&sc, tw.i0, tw.i1, &prm, led, &mut fills, &mut segs)
         } else {

@@ -30,6 +30,7 @@ pub mod filter;
 pub mod grid;
 pub mod gridrun;
 pub mod io;
+pub mod keep;
 pub mod liquidity;
 pub mod macd;
 pub mod marks;
@@ -51,6 +52,8 @@ mod extras_tests;
 mod fillcap_tests;
 #[cfg(test)]
 mod fillreal_tests;
+#[cfg(test)]
+mod keep_tests;
 #[cfg(test)]
 mod liquidity_tests;
 #[cfg(test)]

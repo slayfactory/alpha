@@ -33,6 +33,7 @@ use crate::wickentry::grid::{
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
 use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::keep::{self, KeepRow};
 use crate::wickentry::macd::Shape;
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
@@ -849,9 +850,10 @@ pub(super) fn run_cell_with(
     let mut segs: Vec<Seg> = Vec::new();
     let mut ents = ga.ents.borrow_mut();
     let ents = Some((&mut *ents, scan_class(cell, dfloor)));
+    led.keep = cell.ex.keep;
     if blow.on() && blow.alone {
         out.clear();
-    } else if ov.is_some() {
+    } else if ov.is_some() || cell.ex.keep.on() {
         gen_counted_traced_memo(
             &sc,
             tw.i0,
@@ -866,6 +868,18 @@ pub(super) fn run_cell_with(
         );
     } else {
         gen_counted_memo(&sc, tw.i0, tw.i1, &prm, led, out, Some(memo), dr, ents);
+    }
+    // `kd`: the order messages of the key over the engine's own scans of the rungs
+    if cell.ex.keep.on() {
+        for g in &segs {
+            let sd = if g.sdi == 0 { 1.0 } else { -1.0 };
+            let Some(&d) = prm.lad.get(g.rung) else {
+                continue;
+            };
+            let (pulls, puts) = led.keep.messages(&sc, g.sdi, sd, d, g.from, g.to, tw.i1);
+            led.keep.pulls += pulls;
+            led.keep.puts += puts;
+        }
     }
     if blow.on() {
         let sel = Selector {
@@ -937,6 +951,8 @@ pub(super) struct CoinCp {
     /// `--lot-drop-file` only: the lots taken out of this coin's walks of the (cell, phase) (entry before the end of the blocks) and their stored net, $
     drop_n: u64,
     drop_usd: f64,
+    /// `kd` cells only: what the key did, one row per window (`keep.tsv`)
+    keep: Vec<KeepRow>,
 }
 
 /// `--dump-fills`: one lot with the key of its position `(job, coin, pos)`; `job` = the index of the calendar block of the coin job, `pos` = the number `account` gave the position inside the coin job, `win_d` = the start of the window it was walked in.
@@ -1237,6 +1253,7 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             fb: Vec::new(),
             drop_n: 0,
             drop_usd: 0.0,
+            keep: Vec::new(),
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
@@ -1371,6 +1388,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     if let Some(a) = cps.get_mut(cpi).and_then(|cp| cp.agg.get_mut(jc.bi)) {
                         a.drops.add(&dr);
                     }
+                    if cell.ex.keep.on() {
+                        if let Some(cp) = cps.get_mut(cpi) {
+                            KeepRow::take(&mut cp.keep, coin, w.d, &mut led.keep);
+                        }
+                    }
                     if jc.dump_pos && (status == 0 || status == 5) {
                         if let Some(cp) = cps.get_mut(cpi) {
                             let (n3, n24) = if first_arm >= 0 {
@@ -1503,6 +1525,8 @@ pub(super) struct CpData {
     /// `--lot-drop-file` only: the lots taken out of the (cell, phase) and their stored net, $ (`lotdrop.tsv`)
     pub(super) drop_n: u64,
     pub(super) drop_usd: f64,
+    /// `kd` cells only (`keep.tsv`)
+    keep: Vec<KeepRow>,
 }
 
 /// `marks.tsv`: one (cell, phase, block): the series restarts at 0 at the block's first second (the owner: «не мы пока считаем по месяцам. с обнулением»).
@@ -2325,6 +2349,7 @@ fn merge_coin(global: &mut [CpData], coin_cps: Vec<CoinCp>, coin: u16, blocks: &
         g.fb.append(&mut c.fb);
         g.drop_n += c.drop_n;
         g.drop_usd += c.drop_usd;
+        g.keep.append(&mut c.keep);
         for (a, b) in g.agg.iter_mut().zip(&c.agg) {
             a.add(b);
         }
@@ -2781,6 +2806,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
                 fb: Vec::new(),
                 drop_n: 0,
                 drop_usd: 0.0,
+                keep: Vec::new(),
             })
             .collect(),
     );
@@ -2980,6 +3006,15 @@ pub fn run(args: &RunArgs) -> Result<()> {
     }
     std::fs::write(args.out.join("book.tsv"), text)?;
     std::fs::write(args.out.join("coin3.tsv"), c3text)?;
+    if plan.cells.iter().any(|c| c.ex.keep.on()) {
+        let mut ktext = String::from(keep::HEAD);
+        for (cpi, g) in cps.iter_mut().enumerate() {
+            let id = plan.cells.get(cpi / nph).map_or(0, |c| c.id);
+            let ph = args.phases.get(cpi % nph).copied().unwrap_or(0);
+            KeepRow::write(&mut ktext, id, ph, &mut g.keep, &syms);
+        }
+        std::fs::write(args.out.join("keep.tsv"), ktext)?;
+    }
     stageclock::lap("book_write");
     if args.dump_pos {
         let mut ptxt = String::from(
