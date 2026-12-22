@@ -1,0 +1,11 @@
+# TK-1125: distance protocol (PS-1465), amendment 1 - what is also printed for D6, D11, D14 (22.12.2026)
+
+Written after the engine run and before any dollar of it was read: the gates (b) and (c) are met (`docs/research/reviews/tk1125-verifier-2026-12-22-distance-run-gates.md`), the walk through the real book has not been made. No bar and no main question changes. The gaps were found by the verifier (`docs/research/reviews/tk1125-verifier-2026-12-22-blow-amend.md`, points 3 – 7).
+
+1. **Way back of D6.** D10 is the stopped twin of D1 only. For D6 the first print beyond −5 % is taken on D6's own trades: way back = $ of D6's trades beyond −5 % minus what they make when each leaves at that print, as a share of D6 and of D6 − D0, longs and shorts apart. The same way of counting is printed for D1 beside the one with D10, so that the two can be compared.
+2. **Avalanches.** Positions with 6 and more lots, count and $: D6 against D0 as well as D1 against D0.
+3. **D11 and D14** get the block «No stop must not become waiting in a loss» too: ten worst trades by name, trades beyond −3 / −5 / −8 %, way back counted as in 1, seconds in minus; before their difference is quoted.
+4. **D6 − D0 across 0 while D1 − D0 is above 0** → «the mechanism is seen, the form that can be sent is not shown»; nothing goes to the site from this run, and the next step is the shares of the lots that differ between D6 and D1, not a new setting.
+5. Gate (b), numbers of the text: of the 168 lots D10 misses on grids 0 and 500 all 168 stand on a rung spent by the stop, not 144; D9 250 of 250. The bar is not touched. Measured on grids 250 / 750: D9 97.8 / 98.5 %, D10 97.4 / 98.4 % with the spent rungs in, 100 / 100 % and 100 / 99.96 % without them.
+6. **Known limits, said with the numbers.** D6: the distance of 98.2 % of its 12 378 lots is checked against stored prints, 0 nearer than 1 %. D7: 87.3 %, 0 nearer; its post-only test takes the price at the edge, a false fill is possible in rare cases. D7 stays a control.
+7. **Messages, already measured** (engine, whole account, grids 0 / 500): D6 with one limit a coin and side 43 / 47 in 10 s and 151 / 153 a minute, under the venue's 300 and 1 200; its whole ladder 302 / 316 in 10 s, over 300, as is the ladder without the rule (307 / 321). D1 279 / 304 with one limit, 502 / 462 with the ladder. Own cancels are not counted.
