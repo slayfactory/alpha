@@ -46,11 +46,11 @@ def usd_band(blk, num):
 
 
 def head(a):
-    print("\n## Cells ($ = mean of four phases; bps a lot)\n| cell | lots | $ | bps | wins % | Oct | Nov | Dec | p0 | p250 | p500 | p750 | end stop lots |\n|" + "---|" * 13)
+    print("\n## Cells ($ = mean of four phases; bps a lot)\n| cell | lots | $ | bps | wins % | Oct | Nov | Dec | p0 | p250 | p500 | p750 | stop lots |\n|" + "---|" * 13)
     for c in N.values():
         g = a[a.c == c]
         m, p = g.groupby("job").net_usd.sum() / 4, g.groupby("phase").net_usd.sum()
-        print("| %s | %d | %+.0f | %+.2f | %.1f | %s | %s | %d |" % (c, len(g) / 4, g.net_usd.sum() / 4, g.net_bps.mean(), 100 * (g.net_bps > 0).mean(), " | ".join("%+.0f" % v for v in m), " | ".join("%+.0f" % v for v in p), (g.mx_kind == 0).sum() / 4))
+        print("| %s | %d | %+.0f | %+.2f | %.1f | %s | %s | %d |" % (c, len(g) / 4, g.net_usd.sum() / 4, g.net_bps.mean(), 100 * (g.net_bps > 0).mean(), " | ".join("%+.0f" % v for v in m), " | ".join("%+.0f" % v for v in p), (g.how == 4).sum() / 4))
 
 
 def pair(a, x, y):
