@@ -6,7 +6,7 @@
 //! trades the deposit took; its band draws 3-day blocks, the sum and the number of trades of a drawn block together; the difference
 //! of two classes draws the same blocks for both.
 //!
-//! The gate: a cell whose `base` is a cell of `--base-run` is compared with it lot by lot at 5 % and more; a lot of the base cell
+//! The gate: a cell whose `base` is a cell of `--base-run` (the others name 0) is compared with it lot by lot at 5 % and more; a lot of the base cell
 //! the source lacks is explained by an earlier blow of the same coin and side within the quiet minute before it.
 //!
 //! A child of `flight`.
@@ -205,7 +205,7 @@ fn gate(read: &Read, c: &Cell, prices: &[Price]) -> Vec<Line> {
     out
 }
 
-/// `border.tsv`, `border-diff.tsv`, `border-gate.tsv`; the cells of the source are those whose `base` is not 0.
+/// `border.tsv`, `border-diff.tsv`, `border-gate.tsv`; the cells of the source are those no other cell names as its `base`.
 pub(super) fn write(read: &Read, out: &Path) -> Result<()> {
     let prices: &[Price] = if read.booked {
         &[Price::Model, Price::Real]
@@ -213,7 +213,8 @@ pub(super) fn write(read: &Read, out: &Path) -> Result<()> {
         &[Price::Model]
     };
     let (mut table_lines, mut diff_lines, mut gate_lines) = (Vec::new(), Vec::new(), Vec::new());
-    for c in read.cells.iter().filter(|c| c.base != 0) {
+    let bases: BTreeSet<u32> = read.cells.iter().map(|c| c.base).collect();
+    for c in read.cells.iter().filter(|c| !bases.contains(&c.id)) {
         if !read.lots.iter().any(|l| l.cell == c.id) {
             continue;
         }
