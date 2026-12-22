@@ -39,6 +39,8 @@ pub struct FlightArgs {
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
+    /// write the tables by the size of the blow (`border.rs`) in place of the others
+    pub border: bool,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -724,6 +726,19 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         seed: args.seed,
     };
 
+    if args.border {
+        let read = border::Read {
+            ctx: &ctx,
+            cells: &cells,
+            lots: &lots,
+            orders: &orders,
+            gaps: &gaps,
+            any,
+            booked,
+        };
+        return border::write(&read, &args.out);
+    }
+
     // an `L` cell is read at `five_pct` % and more
     let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
     let lots_at = |id: u32| -> Vec<&Lot> {
@@ -787,3 +802,6 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "border.rs"]
+pub mod border;

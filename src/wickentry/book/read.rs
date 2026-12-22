@@ -383,7 +383,7 @@ pub fn boot(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
 }
 
 /// The sum of each draw of blocks with replacement; the same seed and length give the same blocks.
-fn resample(blocks: &[f64], draws: usize, seed: u64) -> Vec<f64> {
+pub fn resample(blocks: &[f64], draws: usize, seed: u64) -> Vec<f64> {
     let mut rng = Rng(seed);
     (0..draws)
         .map(|_| {

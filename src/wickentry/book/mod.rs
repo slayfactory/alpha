@@ -346,6 +346,9 @@ pub enum BookCmd {
         out: PathBuf,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
+        /// the tables by the size of the blow at the send instead (`border*.tsv`)
+        #[arg(long)]
+        border: bool,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         #[arg(long, default_value = STORE)]
@@ -535,6 +538,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             names,
             out,
             five_pct,
+            border,
             tape,
             store,
             draws,
@@ -549,6 +553,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 five_pct,
+                border,
                 tape,
                 books: pipeline::Opts {
                     stored_only: true,
