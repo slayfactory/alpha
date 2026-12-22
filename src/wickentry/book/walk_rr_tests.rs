@@ -99,13 +99,13 @@ fn half_at_the_target_and_the_rest_at_the_stop_are_two_exits() {
     assert!(lots.iter().take(2).all(|l| l.lot == "1"));
     let w = walk(&lots, &books, 0, MAX_AGE_MS);
     assert_eq!((w[0].status, w[1].status), (Status::Maker, Status::Walked));
-    // the stop's half: 0.5 coins sell 50 $ into the 100 $ over 0 .. 0.05 %: mean 0.0125 % under 99
+    // the stop's half: 0.5 coins sell 49.5 $ into the 100 $ over 0 .. 0.05 %: mean 0.012375 % under 99
     let (px, bps, usd) = w[1].real.unwrap();
-    assert!((px - 99.0 * (1.0 - 0.000125)).abs() < 1e-9);
-    assert!((bps + 106.137_5).abs() < 1e-6);
-    assert!((usd + 0.530_687_5).abs() < 1e-8);
+    assert!((px - 99.0 * (1.0 - 0.000_123_75)).abs() < 1e-9);
+    assert!((bps + 106.125_125).abs() < 1e-6);
+    assert!((usd + 0.530_625_625).abs() < 1e-8);
     // the lot: the target's half as it is, the stop's half through the book
-    assert!((lots[0].net_usd + usd - 0.455_312_5).abs() < 1e-8);
+    assert!((lots[0].net_usd + usd - 0.455_374_375).abs() < 1e-8);
 }
 
 #[test]
