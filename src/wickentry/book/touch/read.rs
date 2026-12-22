@@ -15,6 +15,9 @@ use crate::wickentry::retune::natr::Rng;
 use crate::wickwalk::num::f64_from_usize;
 
 const DAY_MS: i64 = 86_400_000;
+/// The median a rule holds a touch against.
+type MedianOf<'a> = dyn Fn(&Row) -> Option<f64> + 'a;
+
 /// 2026-10-01 00:00 UTC, where the 3-day blocks begin
 const ORIGIN_MS: i64 = 1_790_812_800_000;
 const GMT4_MS: i64 = 14_400_000;
@@ -860,7 +863,7 @@ fn rules(
                 }
                 let by_all = |_: &Row| whole;
                 let by_earlier = |r: &Row| earlier.get(&r.block()).copied().flatten();
-                let medians: [(&str, &dyn Fn(&Row) -> Option<f64>); 2] =
+                let medians: [(&str, &MedianOf<'_>); 2] =
                     [("all blocks", &by_all), ("earlier blocks", &by_earlier)];
                 for (of, median) in medians {
                     let rule = RuleOf {

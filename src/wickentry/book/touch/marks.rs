@@ -214,7 +214,7 @@ pub fn hist_change(t: &[i64], p: &[f64], t_in: i64, off: i64) -> Option<f64> {
             false
         },
     );
-    (bars >= 2).then(|| last - before)
+    (bars >= 2).then_some(last - before)
 }
 
 /// F9: that change in our favour, over the price at the look, bps.

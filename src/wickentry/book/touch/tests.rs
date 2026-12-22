@@ -13,6 +13,7 @@ use super::write_rows;
 /// 2026-10-05 12:30 UTC
 const T0: i64 = 1_791_203_400_000;
 const AGE_MS: i64 = 2000;
+const _: () = assert!(HOUR_MS == marks::HOUR);
 
 /// (ms after `T0`, price, $, the buyer was the maker)
 type Print = (i64, f64, f64, bool);
@@ -70,8 +71,7 @@ impl World for Fake {
             .map(|&q| {
                 self.books
                     .iter()
-                    .filter(|b| b.0 == coin && T0 + b.1 <= q)
-                    .next_back()
+                    .rfind(|b| b.0 == coin && T0 + b.1 <= q)
                     .map_or(Asked::Miss, |b| Asked::Book(book(b.2)))
             })
             .collect())
@@ -186,9 +186,10 @@ fn row(rows: &[Row], level: f64, look: i64) -> &Row {
         .unwrap()
 }
 
-/// $ of a 500 $ long from 100 sold into `book(bid)`: the whole 500 $ lies in the first band, half a band from the best on average.
+/// $ of a 500 $ long from 100 sold into `book(bid)`: its 5 coins are 5 x `bid` $, all in the first band, 2 000 000 $ a 100 % of
+/// distance, so half their own depth from the best on average.
 fn sold(bid: f64) -> f64 {
-    let px = bid * (1.0 - 0.00025);
+    let px = bid * (1.0 - 5.0 * bid / 2e6);
     500.0 * ((px - 100.0) / 100.0 * 1e4 - 1.4 - 3.5) * 1e-4
 }
 
@@ -371,7 +372,6 @@ fn depth_between_two_bands_is_spread_evenly() {
     assert!(near(marks::depth_within(&b.b, 1.25), 12_500.0));
     assert!(near(marks::depth_within(&b.b, 0.0), 0.0));
     assert!(near(marks::depth_within(&b.b, 50.0), 100_000.0));
-    assert!(HOUR_MS == marks::HOUR);
 }
 
 #[test]

@@ -29,6 +29,8 @@ pub trait TapeSrc {
 
 /// The book at an asked moment as the store has it.
 #[derive(Clone, Copy, Debug, PartialEq)]
+// copied out of the hour's answers once a moment: a box would cost an allocation each
+#[allow(clippy::large_enum_variant)]
 pub enum Asked {
     /// the hour or the moment is not in the store (not fetched)
     Miss,
