@@ -65,7 +65,24 @@ So the fill is optimistic, by a known and modest amount: the direction is not fa
 
 ## Gates
 
-PENDING
+Measured on srv, binary `/data/tk1125/blow-follow/bin/new`, code of 6b5b6c3cc (md5 137589135aaf4ec4a796d4122bbd5245).
+
+- **New keys off = the blow-entry head:** the six probes 48 of 48 files byte-equal; the blow gate cells without the `b2` one, phase 500, 18 of 18 files byte-equal.
+- **Same blows with and against:** 1 819 = 1 819 (coin, side, time), 0 on one side only, in all five follow cells of the gate.
+- 5 582 of 5 582 lots with the blow join their order; the order is in the book before the fill.
+- First touches of -1 / +1 / +2 / +3 % within 1 h: 5 323 / 4 896 / 4 421 / 4 010 of 5 582 lots, none before its fill.
+
+Gate cells, grid 500 (blow 4 %, stop 1 %), counts only:
+
+| cell | filled | no print | not sent | wave | stop | MACD | netted |
+|---|---|---|---|---|---|---|---|
+| `n-e12` | 1 704 | 115 | 0 | 0 | 1 219 | 430 | 54 |
+| `x1-e12` | 1 294 | 21 | 66 | 438 | 975 | 289 | 30 |
+| `n-r12` | 1 704 | 115 | 0 | 0 | 813 | 877 | 14 |
+| `a1-r12` | 591 | 16 | 68 | 1 144 | 254 | 337 | 0 |
+| `o1-r12` | 289 | 13 | 238 | 1 279 | 148 | 141 | 0 |
+
+(`n-e12` also has 1 lot open at the end of the tape.) `be4-o1-s1-r12`: 302 orders sent, 289 filled; without LYNUSDT 276 and 272 (the critic's stored table: 227; the floor to be said was 150).
 
 ## Cells, NOT started
 
@@ -75,7 +92,7 @@ PENDING
 - x blow 3 / 4 / 6 % x stop 0.5 / 1 / 2 % x exits `r6` (6/52/21, `pa=1`), `r12` (12/104/42, `pa=1`), `e12` (12/104/42) = 216.
 - plus `bf=150` and `bf=300` for `be4-a1-s1-r12`, `be4-n-s1-r12`, `be4-o1-s1-r12` = 222. Names like `be4-o1-s1-r12-bf150`.
 
-MD5PENDING
+md5: `cells-follow-p0.tsv` 6004eb5ae2480f00395c12c0c74326cd, `cells-follow-p500.tsv` e640a5ee5a7d0f95b1c20086c31a3d84, `cells-follow.names` 0b2f2830516b82d1f79821197a2261b0.
 
 ## Tests
 
