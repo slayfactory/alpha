@@ -554,7 +554,7 @@ impl KeepTotal {
             while held.get(j).is_some_and(|h| h.1 <= ms) {
                 j += 1;
             }
-            !held.get(j).is_some_and(|h| h.0 < ms)
+            held.get(j).is_none_or(|h| h.0 >= ms)
         });
         let rest = &c.rest;
         self.first
