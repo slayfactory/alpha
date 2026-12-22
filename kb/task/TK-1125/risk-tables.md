@@ -13,10 +13,11 @@ Owner: «соответствующий риску профит должен б�
   --run /data/tk1125/risk-reward/run/p0 /data/tk1125/risk-reward/run/p250 /data/tk1125/risk-reward/run/p500 /data/tk1125/risk-reward/run/p750 \
   --names /data/tk1125/risk-reward/cells-rr.names \
   --pair blow-s2-s1-w0-n0-p0,blow-b2-s1 --need blow-t-s1-k2-q1 \
+  --real /data/tk1125/rr-walk/walk-all.tsv /data/tk1125/rr-walk/walk-parts.tsv \
   --out /data/tk1125/rr-read/out
 ```
 
-With the real book add `--real <walk.tsv ...>` (the `--out` of `book walk` over the same fills, all cells: a cell the walk lacks counts as unknown exits in gate (e)). `--pair` and `--need` repeat. Output: `read.md`, `cells.tsv`, `months.tsv`, `pair.tsv`, `need.tsv`, `check.tsv` (rows of the engine that differ; empty = the gate).
+`--real` takes the `--out` tables of `book walk` over the same fills, the second pass after the first; a cell a walk lacks counts as unknown exits in gate (e). Without `--real` the tables are at model prices only. `--pair` and `--need` repeat. Output: `read.md`, `cells.tsv`, `months.tsv`, `pair.tsv`, `need.tsv`, `check.tsv` (rows of the engine that differ; empty = the gate).
 
 ## How it counts (choices a reader must know)
 
@@ -34,4 +35,5 @@ With the real book add `--real <walk.tsv ...>` (the `--out` of `book walk` over 
 
 - `/data/tk1125/risk-reward/out-gate` (md5 `rr-cells.tsv` 8078521838616acc61b78f598802aeae, `rr-lots.tsv` 488621db4b2b9c63425d4d00c8b45027, `rr-positions.tsv` 0fdf7d9e48a0dc07c68aa128b4df96ac): 552 rows of `rr-cells.tsv` (planned and capped, sides, months), 0 differ; shares against `granted`: 0 of 21 009 differ. Wall 0.7 s.
 - Walk table joined on the gate fills: 0 positions lacking, 0 model $ differences (books only for the site cells, so its real prices mean nothing).
-- Full-sized set (the gate cells copied to 297 cells x 4 grids, 924 396 positions, with `--real`; srv load 13.6 on 8 cores): **24.4 s**, 18.1 s without bands, peak 924 MiB.
+- The registered run itself, counts only (`run/p{0,250,500,750}`, 297 cells, 763 777 positions; srv load 11 on 8 cores): 28 512 rows of `rr-cells.tsv`, 0 differ; shares against `granted` 0 differ. With `walk-all.tsv` alone: unknown exits 5.01 % (54 of 297 cells over 5 %), 23.1 s. With `walk-parts.tsv` after it: 0.86 %, 0 cells over, 0 positions lacking, 0 model $ differences, **25.6 s**.
+- Synthetic set before the run ended (the gate cells copied to 297 cells x 4 grids, 924 396 positions, with `--real`; srv load 13.6 on 8 cores): **24.4 s**, 18.1 s without bands, peak 924 MiB.
