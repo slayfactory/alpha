@@ -869,9 +869,7 @@ pub fn run(args: &Args) -> Result<()> {
         );
     }
     let broken = after_breaks(&lots, &books, &walked, args.exit_add_ms, args.entry);
-    if broken > 0 {
-        println!("walked lots priced by a book after a chain break of its hour: {broken}");
-    }
+    println!("walked lots priced by a book after a chain break of its hour: {broken}");
     if args.risk.is_some() {
         print!("{}", taker::risk_summary(&lots, &walked));
     }
