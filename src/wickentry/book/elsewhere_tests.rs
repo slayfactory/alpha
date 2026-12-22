@@ -41,6 +41,7 @@ fn item(fill: &Fill, max1s: f64) -> Item<'_> {
         traded: None,
         group: "N",
         band: NO_FILE,
+        step: None,
         booked: Booked::default(),
         real: 0.0,
         known: false,
@@ -139,6 +140,16 @@ fn a_volume_band_holds_its_lower_edge_and_a_band_without_walked_lots_takes_the_m
 }
 
 #[test]
+fn a_step_band_holds_its_lower_edge() {
+    assert_eq!(step_band(Some(0.000_099)), "step under 0.01%");
+    // 0.00001 over 0.1 is a float below 0.0001
+    assert_eq!(step_band(Some(0.000_01 / 0.1)), "step 0.01-0.03%");
+    assert_eq!(step_band(Some(0.000_3)), "step 0.03-0.1%");
+    assert_eq!(step_band(Some(0.001)), "step 0.1% and more");
+    assert_eq!(step_band(None), NO_FILE);
+}
+
+#[test]
 fn a_listed_blow_beside_is_another_coin_within_a_minute() {
     let blows = vec![(100_000, "A".to_string()), (200_000, "B".to_string())];
     assert!(beside(&blows, 160_000, "B"));
@@ -211,9 +222,13 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     .unwrap();
     std::fs::create_dir_all(at("list")).unwrap();
     let day = t0 / DAY_MS - 1;
+    // the day of the blows: AAA's step is 0.01 % of its price 2.0, CCC's 0.1 %
+    let today = (t0 + 59_700) / DAY_MS;
     std::fs::write(
         at("list").join("days.tsv"),
-        format!("coin\tsym\tday\tusd\n1\tAAA\t{day}\t1000000\n3\tCCC\t{day}\t2000000\n"),
+        format!(
+            "coin\tsym\tday\tusd\tstep_e8\n1\tAAA\t{day}\t1000000\t0\n3\tCCC\t{day}\t2000000\t0\n1\tAAA\t{today}\t1\t20000\n3\tCCC\t{today}\t1\t200000\n"
+        ),
     )
     .unwrap();
     std::fs::write(
@@ -237,7 +252,6 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         seed: 1,
         threads: 2,
         only,
-        ctx_ticks: None,
     };
     // step 0 needs no walk: the model of O less 0.17 $ a trade, 15 - 3 x 0.17
     run(&args(Only::Step0, Vec::new(), at("zero"))).unwrap();
@@ -317,6 +331,34 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     assert!(later
         .iter()
         .any(|r| r["part"] == "touch later" && r["group"] == "I" && r["lots"] == "1.0000"));
+    // the price step: CCC stands on the last edge (inside it), 2 % of bounce are 20 steps and the stop of a quarter of 6 % is 15
+    let by_step = read("steps.tsv");
+    let step = |group: &str, band: &str| {
+        by_step
+            .iter()
+            .find(|r| r["group"] == group && r["step"] == band)
+            .unwrap()
+    };
+    let coarse = step("O", "step 0.1% and more");
+    for (column, value) in [
+        ("fills", "1"),
+        ("trades", "1.0000"),
+        ("bounce_steps_median", "20.0000"),
+        ("stop_steps_median", "15.0000"),
+    ] {
+        assert_eq!(coarse[column], value, "{column}");
+    }
+    // AAA: 8 bps of spread on a step of 1 bps
+    assert_eq!(
+        step("I", "step 0.01-0.03%")["spread_steps_median"],
+        "8.0000"
+    );
+    let answers = read("answers.tsv");
+    let without = answers
+        .iter()
+        .find(|r| r["row"] == "O without step 0.1% and more" && r["price"] == "model")
+        .unwrap();
+    assert_eq!(without["trades"], "2.0000");
     let costs = read("costs.tsv");
     let cost = costs
         .iter()

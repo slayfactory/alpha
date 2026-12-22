@@ -36,6 +36,14 @@ const BANDS: [(f64, &str); 5] = [
     (f64::INFINITY, "over 850M"),
 ];
 const NO_FILE: &str = "no file";
+/// the day's price step over our entry price, upper edges and names (the lower edge is inside a band). Owner: «проверь еще с ебаным шагом
+/// цены монеты. туда в любом случае не получится ни заходить ни выходить хорошо, но на бумаге давать будут хорошо».
+const STEP_BANDS: [(f64, &str); 4] = [
+    (0.000_1, "step under 0.01%"),
+    (0.000_3, "step 0.01-0.03%"),
+    (0.001, "step 0.03-0.1%"),
+    (f64::INFINITY, "step 0.1% and more"),
+];
 const SETS: [&str; 4] = ["rule", "all", "under4", "4to5"];
 /// `O` = outside: `N` and `H` together with one deposit (the protocol's two main questions read it, both are known at the blow)
 const GROUPS: [&str; 4] = ["O", "N", "H", "I"];
@@ -66,8 +74,6 @@ pub struct Args {
     pub threads: usize,
     /// what is read
     pub only: Only,
-    /// the context of the run, for the price steps (`<block>/ticks.tsv`)
-    pub ctx_ticks: Option<PathBuf>,
 }
 
 /// What `book elsewhere` reads.
@@ -138,6 +144,8 @@ struct Item<'a> {
     traded: Option<f64>,
     group: &'static str,
     band: &'static str,
+    /// the day's price step over our entry price
+    step: Option<f64>,
     booked: Booked,
     /// the result at the real price: the book's, else the model minus the mean gap of the volume band
     real: f64,
@@ -355,10 +363,13 @@ impl Tables<'_> {
             let mut cut = |part: String, keep: &dyn Fn(&Item<'_>) -> bool| {
                 parts.push((part, held.iter().filter(|h| keep(h.item)).collect()));
             };
-            // the owner's line first, then the bands under it
+            // the owner's line first, then the price step, then the bands under the line
             cut("volume 70M and more".to_string(), &|i| {
                 i.band == BANDS[3].1 || i.band == BANDS[4].1
             });
+            for band in STEP_BANDS.map(|b| b.1) {
+                cut(band.to_string(), &|i| step_band(i.step) == band);
+            }
             for band in BANDS.iter().take(3).map(|b| b.1) {
                 cut(format!("volume {band}"), &|i| i.band == band);
             }
@@ -478,6 +489,13 @@ fn band_of(usd: Option<f64>) -> &'static str {
         .map_or(NO_FILE, |b| b.1)
 }
 
+fn step_band(step: Option<f64>) -> &'static str {
+    // a step over a price that stands on an edge is that edge, not a float below it
+    step.map(|v| (v * 1e9).round() / 1e9)
+        .and_then(|v| STEP_BANDS.iter().find(|b| v < b.0))
+        .map_or(NO_FILE, |b| b.1)
+}
+
 type LotId = (u32, String, String, String, String, String);
 
 fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
@@ -547,17 +565,27 @@ fn read_booked(paths: &[PathBuf]) -> Result<HashMap<LotId, Booked>> {
     Ok(out)
 }
 
-/// `(symbol, day) -> $` of `days.tsv` and `symbol -> first print` of `coins.tsv`.
-type Listing = (HashMap<(String, i64), f64>, HashMap<String, i64>);
+/// `(symbol, day) -> $` and `-> price step` of `days.tsv`, `symbol -> first print` of `coins.tsv`.
+type Listing = (
+    HashMap<(String, i64), f64>,
+    HashMap<(String, i64), f64>,
+    HashMap<String, i64>,
+);
 
 fn read_list(dir: &Path) -> Result<Listing> {
     let mut usd = HashMap::new();
     let (head, lines) = tsv::open(&dir.join("days.tsv"))?;
-    let at = tsv::places(&head, ["sym", "day", "usd"])?;
+    let at = tsv::places(&head, ["sym", "day", "usd", "step_e8"])?;
+    let mut steps = HashMap::new();
     for line in lines {
         let line = line?;
-        let [sym, day, v] = tsv::fields(&line, &at)?;
-        usd.insert((sym.to_string(), tsv::parse(day)?), tsv::parse(v)?);
+        let [sym, day, v, step] = tsv::fields(&line, &at)?;
+        let key: (String, i64) = (sym.to_string(), tsv::parse(day)?);
+        let step: f64 = tsv::parse(step)?;
+        if step > 0.0 {
+            steps.insert(key.clone(), step / 1e8);
+        }
+        usd.insert(key, tsv::parse(v)?);
     }
     let mut first = HashMap::new();
     let (head, lines) = tsv::open(&dir.join("coins.tsv"))?;
@@ -567,7 +595,7 @@ fn read_list(dir: &Path) -> Result<Listing> {
         let [sym, t] = tsv::fields(&line, &at)?;
         first.insert(sym.to_string(), tsv::parse(t)?);
     }
-    Ok((usd, first))
+    Ok((usd, steps, first))
 }
 
 /// The blows of the main cell's orders (filled or not) on coins of an old window: (time, symbol), sorted.
@@ -666,21 +694,19 @@ fn gate_lines(spots: &[Spot], data: &Loaded, items: &[Item<'_>], grids: f64) -> 
 }
 
 /// What § 3.1 reads of a lot.
-fn entry_of(i: &Item<'_>, steps: &HashMap<(String, i64), f64>) -> outside::Entry {
+fn entry_of(i: &Item<'_>) -> outside::Entry {
     let t = &i.fill.trade;
     outside::Entry {
         rest: i.booked.rest,
         traded: i.traded,
         near: i.booked.near,
         lot: t.size,
-        step: steps
-            .get(&(t.coin.clone(), i.fill.stamp.t_blow.div_euclid(DAY_MS)))
-            .map(|s| s / t.p_in),
+        step: i.step,
     }
 }
 
 /// The entry before any $: the rule's fills of the main cell by group and volume band, no account.
-fn entry_table(cell: u32, items: &[Item<'_>], steps: &HashMap<(String, i64), f64>) -> Vec<Line> {
+fn entry_table(cell: u32, items: &[Item<'_>]) -> Vec<Line> {
     let mut out = Vec::new();
     for group in ["O", "I"] {
         for band in BANDS.iter().map(|b| b.1).chain([NO_FILE, "all"]) {
@@ -692,7 +718,7 @@ fn entry_table(cell: u32, items: &[Item<'_>], steps: &HashMap<(String, i64), f64
                         && i.in_set("rule")
                         && (band == "all" || i.band == band)
                 })
-                .map(|i| entry_of(i, steps))
+                .map(entry_of)
                 .collect();
             let mut l = Line::new();
             put(&mut l, "group", group);
@@ -702,6 +728,59 @@ fn entry_table(cell: u32, items: &[Item<'_>], steps: &HashMap<(String, i64), f64
         }
     }
     out
+}
+
+/// One price-step band of the rule's fills of the main cell: the money of the lots its group's one account took (real price), the entry of
+/// § 3.1 over all its fills, and the spread, the bounce and the stop counted in steps.
+fn step_line(
+    ctx: &Ctx,
+    group: &str,
+    band: &str,
+    of: &[&Item<'_>],
+    trades: &[outside::One],
+) -> Line {
+    let mut l = Line::new();
+    put(&mut l, "group", group);
+    put(&mut l, "step", band);
+    l.append(&mut outside::answer(ctx, "real", trades));
+    let entries: Vec<outside::Entry> = of.iter().map(|i| entry_of(i)).collect();
+    l.append(&mut outside::entry_line(&entries));
+    let median = |v: Vec<f64>| quantile(&sorted(v), 500);
+    num(
+        &mut l,
+        "spread_steps_median",
+        median(
+            of.iter()
+                .filter_map(|i| {
+                    let t = &i.fill.trade;
+                    // the spread is in bps of the exit's price, the step over the entry's
+                    Some(i.booked.spread_bps? * 1e-4 * t.p_out / (i.step? * t.p_in))
+                })
+                .collect(),
+        ),
+    );
+    num(
+        &mut l,
+        "bounce_steps_median",
+        median(
+            of.iter()
+                .filter_map(|i| Some(outside::BOUNCE / i.step?))
+                .collect(),
+        ),
+    );
+    num(
+        &mut l,
+        "stop_steps_median",
+        median(
+            of.iter()
+                .filter_map(|i| {
+                    let t = &i.fill.trade;
+                    Some((t.planned / t.size - PLAN_FEES) / i.step?)
+                })
+                .collect(),
+        ),
+    );
+    l
 }
 
 /// MAIN 2: every stopped lot, no deposit, the book `LATER_MS` after the engine's stop exit less the book at that exit.
@@ -781,9 +860,8 @@ pub fn run(args: &Args) -> Result<()> {
     };
     let wins = OldWins::read(&args.old_ctx, &keys, &args.exclude)?;
     let ids = old_ids(&args.old_ctx, &keys)?;
-    let (usd, listing) = read_list(&args.list)?;
+    let (usd, steps, listing) = read_list(&args.list)?;
     let booked = read_booked(&args.walk)?;
-    let steps = outside::read_steps(args.ctx_ticks.as_deref(), &keys)?;
     let blows = listed_blows(&args.runs, main.id, &ids)?;
 
     let by_id: HashMap<u32, &Spot> = spots.iter().map(|s| (s.id, s)).collect();
@@ -839,6 +917,7 @@ pub fn run(args: &Args) -> Result<()> {
                 traded: read.traded,
                 group,
                 band: band_of(usd.get(&(t.coin.clone(), day - 1)).copied()),
+                step: steps.get(&(t.coin.clone(), day)).map(|s| s / t.p_in),
                 booked,
                 real: booked.real.unwrap_or(t.net),
                 known: netted || booked.real.is_some(),
@@ -1106,7 +1185,29 @@ pub fn run(args: &Args) -> Result<()> {
             Some(l)
         })
         .collect();
-    let entries = entry_table(main.id, &items, &steps);
+    let entries = entry_table(main.id, &items);
+    let mut by_step = Vec::new();
+    for group in ["O", "I"] {
+        let held = account(
+            &rule_of(group),
+            true,
+            Some(taken_of(main.id, group, "rule")),
+        );
+        for band in STEP_BANDS.map(|b| b.1).into_iter().chain([NO_FILE, "all"]) {
+            let here = |i: &Item<'_>| band == "all" || step_band(i.step) == band;
+            let of: Vec<&Item<'_>> = rule_of(group).into_iter().filter(|i| here(i)).collect();
+            let trades: Vec<outside::One> = held
+                .iter()
+                .filter(|h| h.fill.trade.taken && h.fill.trade.closed() && here(h.item))
+                .map(|h| outside::One {
+                    t_in: h.fill.trade.t_in,
+                    usd: h.fill.trade.usd(Price::Model),
+                    r: h.fill.trade.r_of(Price::Model),
+                })
+                .collect();
+            by_step.push(step_line(&tables.reader.ctx, group, band, &of, &trades));
+        }
+    }
     let mut answers = Vec::new();
     for (price, real) in [("model", false), ("real", true)] {
         let of = |group: &str| ones(&rule_of(group), taken_of(main.id, group, "rule"), real);
@@ -1171,7 +1272,12 @@ pub fn run(args: &Args) -> Result<()> {
             outside::answer(
                 ctx,
                 "O without the thin fills",
-                &part(&|i| entry_of(i, &steps).thin() != Some(true)),
+                &part(&|i| entry_of(i).thin() != Some(true)),
+            ),
+            outside::answer(
+                ctx,
+                "O without step 0.1% and more",
+                &part(&|i| step_band(i.step) != STEP_BANDS[3].1),
             ),
             outside::answer(
                 ctx,
@@ -1195,6 +1301,7 @@ pub fn run(args: &Args) -> Result<()> {
     for (name, lines) in [
         ("costs.tsv", &costs),
         ("entry.tsv", &entries),
+        ("steps.tsv", &by_step),
         ("gates.tsv", &gates),
         ("account.tsv", &standing),
         ("main.tsv", &head),

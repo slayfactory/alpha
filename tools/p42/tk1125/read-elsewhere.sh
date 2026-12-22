@@ -7,8 +7,6 @@ set -eu
 RUN=${1:-/data/tk1125/blow-elsewhere/run}; P=${2:-/data/tk1125/elsewhere-read/new}
 B=${B:-/data/tk1125/elsewhere-read/alpha-wickentry}
 NAMES=${NAMES:-/data/tk1125/blow-map/cells-read.tsv}
-# the run's context with the price steps (<block>/ticks.tsv); empty for a run without them
-CTX=${CTX-/data/tk1125/blow-elsewhere/ctx}
 # --stored-only for a run whose hours are all in the store (the map run)
 MODE=${MODE:---discard}
 # go | stop: overrides step 0 (the map run has no group O)
@@ -25,7 +23,7 @@ cells=$(awk -F'\t' '$2=="q-be4-w1000"||$2=="a-be4-w1000"{print $1}' names.tsv | 
 runs="$RUN/p0 $RUN/p250 $RUN/p500 $RUN/p750"
 fills=$(for d in $runs; do echo $d/fills.tsv; done)
 elsewhere() {
-  $B book elsewhere --run $runs --names names.tsv --old-ctx /data/tk1125/retune-v3/ctx/one --blocks $BLOCKS --list /data/tk1125/blow-elsewhere --ticks /data/p42-tk599/tick-store ${CTX:+--ctx-ticks $CTX} --out out "$@" > elsewhere.log 2>&1 || { tail -20 elsewhere.log; exit 1; }
+  $B book elsewhere --run $runs --names names.tsv --old-ctx /data/tk1125/retune-v3/ctx/one --blocks $BLOCKS --list /data/tk1125/blow-elsewhere --ticks /data/p42-tk599/tick-store --out out "$@" > elsewhere.log 2>&1 || { tail -20 elsewhere.log; exit 1; }
   cat elsewhere.log
 }
 s=$(date +%s%N)

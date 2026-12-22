@@ -356,9 +356,6 @@ pub enum BookCmd {
         /// MAIN 2 and the later sales alone: the walk holds the stopped lots
         #[arg(long, conflicts_with = "model_only")]
         stops_only: bool,
-        /// the context of the run, for the price steps (`<block>/ticks.tsv`)
-        #[arg(long)]
-        ctx_ticks: Option<PathBuf>,
     },
 }
 
@@ -518,7 +515,6 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             model_only,
             stops_only,
-            ctx_ticks,
         } => {
             risktables::follow::rings::elsewhere::run(&risktables::follow::rings::elsewhere::Args {
                 runs,
@@ -540,7 +536,6 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                     (_, true) => risktables::follow::rings::elsewhere::Only::Stops,
                     _ => risktables::follow::rings::elsewhere::Only::All,
                 },
-                ctx_ticks,
             })
         }
         BookCmd::Risk {
