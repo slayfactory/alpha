@@ -89,6 +89,8 @@ pub const RULE_T: u8 = 4;
 pub const RULE_P: u8 = 8;
 /// The warm-up in bars is this times the longer of the slow and the signal period.
 pub const WARM_MULT: i64 = 40;
+/// The same for event bars, times the slow period (protocol § 2: 1 040 bars at 12 / 104 / 42; what is left of the seed there is e^-20): the coin's quiet hours give few of them.
+pub const EVENT_WARM_MULT: i64 = 10;
 /// `Shape::kind`: 0 none (the take or the end of the tape), 1 R, 2 G, 3 timer, 4 first lower close, 5 target, 6 T, 8 P, 255 not computed.
 pub const KIND_TIMER: u8 = 3;
 pub const KIND_LOW: u8 = 4;
@@ -584,7 +586,8 @@ impl MacdMemo {
     /// The fill's bar and the series of the lot's event bars; `None` = no warm history.
     fn event_series(&mut self, t: &[i64], ie: usize, cfg: &MacdCfg) -> Option<(i64, Series)> {
         let e = self.events.as_mut()?;
-        let (b0, closes) = e.lot(t, ie, cfg.ev, cfg.warm_buckets())?;
+        let need = EVENT_WARM_MULT * i64::from(cfg.slow);
+        let (b0, closes) = e.lot(t, ie, cfg.ev, need)?;
         Some((b0, Series::events(&e.hist.p, e.off, &closes, cfg, b0 - 2)))
     }
 

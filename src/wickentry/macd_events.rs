@@ -8,7 +8,7 @@
 //! * Prints of one millisecond are read one by one in the tape's order: each may close a bar, and all such bars end at that millisecond.
 //! * The calibration hour is `[anchor - 61 min, anchor - 1 min)`; `anchor` = the blow of the position's first order (a ladder: the position's first fill).
 //! * The bars of a lot are built forward from the first print at or after `anchor - HIST_MS`; the decision of a bar is taken at its closing print, and the signal's order fills at the first print from then plus its delay.
-//! * The warm-up is the present rule's (`MacdCfg::warm_buckets` bars closed before the fill's bar); a lot with fewer keeps its stop only (`Shape::kind` = `KIND_COLD`).
+//! * Warm-up: `macd::EVENT_WARM_MULT` x the slow period in bars closed before the fill's bar (the time bars keep their 40 x); a lot with fewer keeps its stop only (`Shape::kind` = `KIND_COLD`).
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -173,6 +173,10 @@ fn event_cfg() -> MacdCfg {
 }
 
 fn run(h: &EventHist, ie: usize, sd: f64) -> (Exit, Shape) {
+    run_with(h, ie, sd, event_cfg())
+}
+
+fn run_with(h: &EventHist, ie: usize, sd: f64, cfg: MacdCfg) -> (Exit, Shape) {
     let mut memo = MacdMemo::default();
     memo.set_events(EventMemo::new(Arc::new(h.clone()), 0));
     let pos = PosIn {
@@ -196,7 +200,7 @@ fn run(h: &EventHist, ie: usize, sd: f64) -> (Exit, Shape) {
         mfe: 0.0,
         mae: 0.0,
     };
-    macd_exit_memo(&pos, &event_cfg(), Some(base), Some(&mut memo)).unwrap()
+    macd_exit_memo(&pos, &cfg, Some(base), Some(&mut memo)).unwrap()
 }
 
 #[test]
@@ -226,10 +230,19 @@ fn rule_p_on_event_bars_leaves_at_the_print_after_the_closing_one() {
 }
 
 #[test]
-fn a_lot_without_the_warm_up_bars_gets_no_signal() {
+fn event_bars_warm_over_ten_slow_periods_and_a_lot_with_fewer_gets_no_signal() {
     let h = wave();
-    // 40 x 5 = 200 bars are needed; 100 closed before the fill (the calibration hour has its prints: from the tape's start)
-    let (x, sh) = run(&h, 100, -1.0);
+    // slow 5: 50 bars are needed, not the time bars' 40 x 5 = 200
+    let (_, sh) = run(&h, 100, -1.0);
+    assert_eq!((sh.kind == KIND_COLD, sh.ev.warm), (false, 100));
+    // slow 10: exactly the 100 bars closed before the fill; slow 11: ten short
+    let slow = |slow| MacdCfg {
+        slow,
+        ..event_cfg()
+    };
+    let (_, sh) = run_with(&h, 100, -1.0, slow(10));
+    assert_ne!(sh.kind, KIND_COLD);
+    let (x, sh) = run_with(&h, 100, -1.0, slow(11));
     assert_eq!(sh.kind, KIND_COLD);
     assert_eq!((x.kx, x.how), (h.t.len() - 1, 3));
 }

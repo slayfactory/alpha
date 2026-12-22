@@ -6,6 +6,9 @@
 //! (walk). Prices and quantities are `f64`, parsed once from the vendor's decimal strings, as the Python reference does: a research pass, not
 //! the decision path of `breakout::tick`.
 
+pub mod events;
+#[cfg(test)]
+mod events_tests;
 pub mod fetch;
 pub mod hour;
 pub mod moments;
@@ -246,11 +249,56 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// each event-bar row against its base over the grids (`events.rs`): pairs, cold lots, $ with its band, the level of the largest difference
+    Events {
+        /// run directories with `fills.tsv` and `macd-shape.tsv`, one a grid
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `base:row,row,first-last` (cell ids); several allowed
+        #[arg(long = "group", required = true)]
+        groups: Vec<String>,
+        /// a cell file of the run, for the names
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// a directory: `pair.tsv`, `level.tsv`
+        #[arg(long)]
+        out: PathBuf,
+        /// draws of 3-day blocks for the band
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        /// draws of block signs for the level
+        #[arg(long, default_value_t = 10_000)]
+        sign_draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// where the 3-day blocks begin (default 2026-12-01 00:00 UTC)
+        #[arg(long, default_value_t = 1_796_083_200_000)]
+        origin_ms: i64,
+    },
 }
 
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Events {
+            runs,
+            groups,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        } => events::run(&events::Args {
+            runs,
+            groups,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        }),
         BookCmd::Store {
             list,
             store,
