@@ -225,7 +225,6 @@ struct Row {
     t_gone: i64,
     filled: bool,
     price: f64,
-    ref_price: f64,
     max1s: f64,
 }
 
@@ -259,14 +258,13 @@ fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
             "t_gone_ms",
             "gone",
             "price",
-            "ref_price",
             "max1s_pct",
         ],
     )?;
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_gone, gone, px, ref_price, max1s] =
+        let [cell, phase, job, coin, sd, t_blow, t_bounce, t_gone, gone, px, max1s] =
             tsv::fields(&line, &at)?;
         let cell: u32 = tsv::parse(cell)?;
         if !cells.contains(&cell) || coin == DROPPED_COIN {
@@ -283,7 +281,6 @@ fn read_rows(path: &std::path::Path, cells: [u32; 2]) -> Result<Vec<Row>> {
             t_gone: tsv::parse(t_gone)?,
             filled: gone == "filled",
             price: tsv::parse(px)?,
-            ref_price: tsv::parse(ref_price)?,
             max1s: tsv::parse(max1s)?,
         });
     }
@@ -394,6 +391,9 @@ impl Item {
 }
 
 type Answers = HashMap<(String, i64), Option<Book>>;
+
+/// (n ms, the zero bound, the difference to the base, the upper end of its band) of `at`, both sides.
+type Read = Vec<(i64, bool, f64, f64)>;
 
 /// The order of a stored fill with what the tape says of it.
 fn seen_of<'a>(of: &HashMap<Key, (&'a Row, Seen)>, f: &Fill) -> Result<(&'a Row, Seen)> {
@@ -555,7 +555,7 @@ struct Set {
 }
 
 /// The rows of one set: the base, then every delay, touch rule, bound and side.
-fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Vec<(i64, bool, f64, f64)>) {
+fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Read) {
     let base = base_of(&set.items);
     let known = |sd: i8| {
         let of: Vec<&Item> = set
@@ -566,8 +566,7 @@ fn set_lines(ctx: &Ctx, set: &Set, books: &Answers) -> (Vec<Line>, Vec<(i64, boo
         float(of.iter().filter(|i| i.known).count()) / float(of.len()) * 100.0
     };
     let mut lines = Vec::new();
-    // (n, zero bound, difference, upper end of its band) of `at`, all sides
-    let mut read = Vec::new();
+    let mut read = Read::new();
     let head = |n: i64, touch: &str, bound: &str, side: &str| {
         let mut l = Line::new();
         put(&mut l, "set", set.name);

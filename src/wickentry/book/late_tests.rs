@@ -75,7 +75,9 @@ fn a_late_order_crosses_when_the_other_side_stands_at_our_price_or_better() {
     };
     assert!((99.5..99.6).contains(&px) && !capped);
     // at our price exactly: filled at the limit, never worse
-    let Fate::Crossed { px, capped } = fate(&t, 1150, Some(960), Some(&book(99.9, 100.0))) else {
+    let mut thin = book(99.9, 100.0);
+    thin.a = [500.0; 14];
+    let Fate::Crossed { px, capped } = fate(&t, 1150, Some(960), Some(&thin)) else {
         panic!("it must cross");
     };
     assert_eq!((px, capped), (100.0, true));
