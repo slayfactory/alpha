@@ -2223,7 +2223,35 @@ fn the_first_touches_are_counted_from_the_fill_on_both_sides() {
     let up = [100.0, 99.5, 101.0, 99.0, 102.0, 102.9, 103.0];
     let down: Vec<f64> = up.iter().map(|p| 200.0 - p).collect();
     for (p, sd) in [(up.to_vec(), 1.0), (down, -1.0)] {
-        let f = fill(sd, 0, 0, 100.0, 50, 100.0, 0, 0.0);
+        // only the print, the time, the price and the side are read
+        let f = Fill {
+            rung: 100,
+            sd,
+            ie: 0,
+            t_in: 0,
+            p_in: 100.0,
+            level: 100.0,
+            centre: 100.0,
+            sigma: 0.0,
+            unit: 0.0,
+            target: 0.0,
+            sec: 0,
+            kx: 0,
+            t_out: 50,
+            p_out: 100.0,
+            how: 0,
+            net: 0.0,
+            mfe: 0.0,
+            mae: 0.0,
+            nth: 0,
+            share: 0.0,
+            nsame: 0,
+            shape: crate::wickentry::macd::Shape::NONE,
+            w: 1.0,
+            m_in: f64::NAN,
+            parts: 0,
+            r: 0.0,
+        };
         assert_eq!(super::driver::touches(&t, &p, &f), [30, 20, 40, 0], "{sd}");
     }
 }
