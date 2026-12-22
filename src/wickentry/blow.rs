@@ -197,6 +197,56 @@ pub struct BlowOrder {
     pub rejected: u32,
     /// `bx`: a new extreme was printed while the order was in flight and it rests at the old one
     pub old_ext: bool,
+    /// `bx`: the sends before this one that came to nothing
+    pub drops: Drops,
+}
+
+/// `bx`: one send that came to nothing: when it was sent, when it reached the exchange and left it, its price and its extreme; `cancel` = by the robot's own cancel, else rejected on arrival.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Dropped {
+    pub sent: i64,
+    pub arrive: i64,
+    pub gone: i64,
+    pub price: f64,
+    pub ext: f64,
+    pub cancel: bool,
+}
+
+/// The dropped sends of one order kept for the chart; more are counted and the oldest forgotten.
+pub const DROPS_KEPT: usize = 8;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Drops {
+    pub n: usize,
+    last: [Dropped; DROPS_KEPT],
+}
+
+impl Drops {
+    fn push(&mut self, d: Dropped) {
+        if let Some(x) = self.last.get_mut(self.n % DROPS_KEPT) {
+            *x = d;
+        }
+        self.n = self.n.saturating_add(1);
+    }
+
+    /// The kept ones, the oldest first.
+    pub fn kept(&self) -> impl Iterator<Item = &Dropped> {
+        let from = self.n.saturating_sub(DROPS_KEPT);
+        (from..self.n).filter_map(|i| self.last.get(i % DROPS_KEPT))
+    }
+}
+
+impl Sent {
+    fn dropped(self, gone: i64, cancel: bool) -> Dropped {
+        Dropped {
+            sent: self.at,
+            arrive: self.arrive,
+            gone,
+            price: self.price,
+            ext: self.ext,
+            cancel,
+        }
+    }
 }
 
 /// What the orders read beside the tape.
@@ -342,6 +392,7 @@ pub fn blow_fills(
                 taker: false,
                 rejected: 0,
                 old_ext: false,
+                drops: Drops::default(),
             };
             let mut o = match cfg.with {
                 With::Against if cfg.bounce > 0.0 && cfg.bx > 0 => {
@@ -800,11 +851,14 @@ fn flight_fill(
                         return o;
                     } else {
                         o.rejected = o.rejected.saturating_add(1);
+                        o.drops.push(s.dropped(s.arrive, false));
                         f.gone(s.arrive.saturating_add(cfg.flight_ms));
                     }
                 }
-                Some(_) if f.resting && f.cancel.is_some_and(|c| tk > c) => {
-                    let at = f.cancel.unwrap_or(tk).saturating_add(cfg.flight_ms);
+                Some(s) if f.resting && f.cancel.is_some_and(|c| tk > c) => {
+                    let gone = f.cancel.unwrap_or(tk);
+                    o.drops.push(s.dropped(gone, true));
+                    let at = gone.saturating_add(cfg.flight_ms);
                     f.gone(at);
                 }
                 None if cfg.wait_ms == 0 && f.bounced && f.known.is_some_and(|x| tk > x) => {
@@ -905,6 +959,7 @@ pub fn second_fill(
         taker: false,
         rejected: 0,
         old_ext: false,
+        drops: Drops::default(),
     };
     let ja = t.partition_point(|&x| x < live);
     if ja
