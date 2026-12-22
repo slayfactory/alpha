@@ -281,6 +281,9 @@ fn read_tape(root: &Path, coin: &str, lots: &[&Lot]) -> Vec<Said> {
         .collect()
 }
 
+/// The asks of one coin-hour: (coin, hour), (the lot, its ask).
+type Hourly = ((String, i64), Vec<(usize, LevelAsk)>);
+
 /// The $ resting at our price at each arrival, from the stored books; `None` where the store does not cover the moment.
 fn read_rest(dir: &Path, lots: &mut [Lot], threads: usize) -> Result<()> {
     let mut by: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new();
@@ -289,7 +292,7 @@ fn read_rest(dir: &Path, lots: &mut [Lot], threads: usize) -> Result<()> {
             .or_default()
             .push(i);
     }
-    let jobs: Vec<((String, i64), Vec<(usize, LevelAsk)>)> = by
+    let jobs: Vec<Hourly> = by
         .into_iter()
         .map(|(k, v)| {
             let mut asks: Vec<(usize, LevelAsk)> = v

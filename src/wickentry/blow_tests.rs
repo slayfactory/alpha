@@ -1282,7 +1282,11 @@ fn br_the_whole_ms_of_the_bounce_is_read_before_the_order_is_sent() {
         whole,
         ..cfg()
     };
-    let at = |whole| orders(&prints, &c(whole), &|_| true, &|_| i64::MAX).1[0];
-    assert_eq!((at(false).t_bounce, at(false).price), (2_400, 94.0));
-    assert_eq!((at(true).t_bounce, at(true).price), (2_600, 93.0));
+    let at = |whole| {
+        let o = orders(&prints, &c(whole), &|_| true, &|_| i64::MAX).1[0];
+        (o.rejected, o.t_bounce, o.price)
+    };
+    // `first` was rejected at 2 500 and sends again when it knows, `whole` never sent at 94.0
+    assert_eq!(at(false), (1, 2_600, 93.0));
+    assert_eq!(at(true), (0, 2_600, 93.0));
 }
