@@ -58,6 +58,8 @@ pub struct Ledger {
     pub keep: Keep,
     /// the message replay of the window just run (`keep::Keep::window_messages`), drained by the driver
     pub keep_buf: KeepBuf,
+    /// the lots of the window just run that left in more than one part
+    pub parts: Vec<LotPart>,
 }
 
 /// The blow entry's state over the windows of a (cell, phase): its lots are positions of their own, apart from the ladder's.
@@ -90,6 +92,7 @@ impl Ledger {
             blow: None,
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
+            parts: Vec::new(),
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
@@ -101,6 +104,7 @@ impl Ledger {
             blow: None,
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
+            parts: Vec::new(),
         }
     }
     pub fn len(&self) -> usize {
@@ -320,6 +324,60 @@ pub struct Fill {
     pub parts: u32,
     /// the `R` of the position (a fraction of the price, `riskexit`); 0 = the exits tied to the risk are off
     pub r: f64,
+}
+
+/// One part of a lot that left in more than one (`fills-parts.tsv`): the lot is `(ie, rung, long)` of its window, `frac` its share of the lot's size, `net` the part's bps with both fees.
+#[derive(Clone, Copy, Debug)]
+pub struct LotPart {
+    pub ie: usize,
+    pub rung: usize,
+    pub long: bool,
+    pub frac: f64,
+    pub t_out: i64,
+    pub p_out: f64,
+    pub how: u8,
+    pub net: f64,
+}
+
+/// The parts of one walked exit that carries the share `frac` of its lot: two when a share left at the take level (`Halves`), else the exit itself.
+fn push_exit(
+    parts: &mut Vec<LotPart>,
+    t: &[i64],
+    (ie, rung, long): (usize, usize, bool),
+    frac: f64,
+    x: &Exit,
+    sh: &Shape,
+) {
+    let mut part = |frac: f64, k: usize, p_out: f64, how: u8, net: f64| {
+        if let Some(&t_out) = t.get(k).filter(|_| frac > 0.0) {
+            parts.push(LotPart {
+                ie,
+                rung,
+                long,
+                frac,
+                t_out,
+                p_out,
+                how,
+                net,
+            });
+        }
+    };
+    match sh.halves {
+        Some(h) => {
+            part(frac * h.w, h.k, h.px, h.how, h.net);
+            part(frac * (1.0 - h.w), x.kx, h.rest_px, x.how, h.rest_net);
+        }
+        None => part(frac, x.kx, x.xp, x.how, x.net),
+    }
+}
+
+/// A lot walked again: the parts of its first walk give way to those of the new one.
+fn replace_parts(parts: &mut Vec<LotPart>, t: &[i64], f: &Fill, x: &Exit, sh: &Shape) {
+    let key = (f.ie, f.rung, f.sd > 0.0);
+    parts.retain(|p| (p.ie, p.rung, p.long) != key);
+    if sh.halves.is_some() {
+        push_exit(parts, t, key, 1.0, x, sh);
+    }
 }
 
 /// Refusal counters (target guard, gate, one price, cap).
@@ -551,7 +609,7 @@ pub fn gen_blow(
     log.clear();
     blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
     let rej = if fills.iter().any(|f| !f.is_empty()) {
-        gen_core(
+        let rej = gen_core(
             sc,
             i0,
             i1,
@@ -568,7 +626,9 @@ pub fn gen_blow(
                 ctx,
                 log,
             }),
-        )
+        );
+        led.parts.append(&mut own.parts);
+        rej
     } else {
         Rej::default()
     };
@@ -1494,7 +1554,9 @@ fn cap_exit(
     x0: Exit,
     sh0: Shape,
     rr: Option<RrLot>,
+    rung: usize,
 ) -> (Exit, Shape, u32) {
+    let key = (ie, rung, sd > 0.0);
     let (mut rem, mut net, mut xp) = (1.0f64, 0.0f64, 0.0f64);
     let (mut cur, mut sh) = (x0, sh0);
     let (mut mfe, mut mae) = (x0.mfe, x0.mae);
@@ -1521,10 +1583,14 @@ fn cap_exit(
             done = if want > 0.0 { (g / want).min(1.0) } else { 1.0 };
         }
         if done >= 1.0 - 1e-12 {
+            if parts > 0 || sh.halves.is_some() {
+                push_exit(&mut led.parts, sc.t, key, rem, &cur, &sh);
+            }
             net += rem * cur.net;
             xp += rem * cur.xp;
             break;
         }
+        push_exit(&mut led.parts, sc.t, key, rem * done, &cur, &sh);
         net += rem * done * cur.net;
         xp += rem * done * cur.xp;
         rem *= 1.0 - done;
@@ -1569,6 +1635,7 @@ fn cap_exit(
                     mfe: 0.0,
                     mae: 0.0,
                 };
+                push_exit(&mut led.parts, sc.t, key, rem, &cur, &Shape::NONE);
                 net += rem * cur.net;
                 xp += rem * cur.xp;
                 break;
@@ -1606,6 +1673,7 @@ fn gen_core(
 ) -> Rej {
     let n = sc.t.len();
     let ns = i64::try_from(sc.gc.len()).unwrap_or(i64::MAX);
+    led.parts.clear();
     // `kl=1`: the rungs are scanned on the grid shifted by the delay (a new level stands that late); the memo holds scans of the unshifted grid, so it is not used
     let late = led.keep.late_arrays(sc);
     let late_sc = late.as_ref().map(|a| led.keep.late_scan(sc, a));
@@ -2013,8 +2081,15 @@ fn gen_core(
                     r: r_pos,
                     carried: Carried::default(),
                 }),
+                r,
             ),
-            _ => (x, shape, 0),
+            _ => {
+                if shape.halves.is_some() {
+                    let key = (ie, r, sd > 0.0);
+                    push_exit(&mut led.parts, sc.t, key, 1.0, &x, &shape);
+                }
+                (x, shape, 0)
+            }
         };
         let Some(&t_out) = sc.t.get(x.kx) else {
             cnt.noexit += 1;
@@ -2163,6 +2238,7 @@ fn gen_core(
                     f.mfe = x2.mfe;
                     f.mae = x2.mae;
                     f.shape = sh;
+                    replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                 }
                 led.move_exit(old_t, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
@@ -2264,6 +2340,7 @@ fn gen_core(
                     f.mfe = x2.mfe;
                     f.mae = x2.mae;
                     f.shape = sh;
+                    replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                 }
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
@@ -2459,6 +2536,7 @@ fn gen_core(
                         f.mfe = x2.mfe;
                         f.mae = x2.mae;
                         f.shape = sh;
+                        replace_parts(&mut led.parts, sc.t, f, &x2, &sh);
                     }
                     led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                     l.t_out = t2;

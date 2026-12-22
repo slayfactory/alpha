@@ -35,7 +35,7 @@ Refused: `rt`/`rs`/`rq` without a form; two stops or none; `m r h s b` without `
 - **End codes** (`how`): 34 target, 35 target already through at arrival, 36 MACD in minus, 37 MACD after the touch, 38 weak bars, 39 moved stop, 4 stop, 3 end of tape. 34 .. 38 re-arm a rung as a take does; 39 and 4 do not.
 - **Size** is written into the lot's `w` (share of 500 $), so marks, margin, positions and `fc` work on it; under `fc` the order asks the matching prints for the sized $.
 - **The account of D $** (only `rr-*.tsv`, account `capped`): positions by opening time take their planned size or what is left of D; refused and cut ones are counted; `planned` rows are the same book without it (Drop basis: ours, first come first served; the other engine tables have no cap). A position may open in the ms another one closes; `book read` keeps 100 ms between them.
-- **`rq` doubled is printed, not run**: accounts `planned_2q` / `capped_2q` of the `rq=1` cell. A lot grows by min(D, 2DQ/R) / min(D, DQ/R): x1.05 at 1 %, x1.55 at 1.5 %, x2 from 2 %; under `fc` it never passes what the matching $ allow and a lot the cap already cut stays. So «rq=2 is the same trades at twice the size» holds only at stops of 2 % and wider. Not re-divided: lots of one window that share prints.
+- **`rq` doubled is printed, not run**: accounts `planned_2q` / `capped_2q` of the `rq=1` cell. A lot grows by min(D, 2DQ / (R + both fees)) / min(D, DQ / (R + both fees)): x1.05 at 1 %, x1.55 at 1.5 %, x2 from 2 %; under `fc` it never passes what the matching $ allow and a lot the cap already cut stays. So «rq=2 is the same trades at twice the size» holds only at stops of 2 % and wider. Not re-divided: lots of one window that share prints.
 - The resting target is capped by `fc` like the ladder's take; `h` / `rp` halves are not. A short `rs` / `ihs` in percent is turned into levels around the average.
 - **MFE / MAE** of a position = the widest of its lots, from the first print after each lot's own fill, in R of the position.
 
@@ -99,6 +99,39 @@ The cell files are the same as before the fixes: all five md5 unchanged. `cells-
 | `blow-b2-s1` | 397 | no resting target | 0 |
 | `blow-t-s1-k2-q1` | 397 | 152 | 7 (4 / 3) |
 | `site-t-s1-k2-q1` | 1 121 | 362 | 44 (43 / 1) |
+
+## Parts of a lot (`fills-parts.tsv`) and the second pass
+
+The engine writes `fills-parts.tsv` beside `fills.tsv` in every `--dump-fills` run: one row a part, only for lots that left in more than one piece (the half of `h` / `rp`; a target split by the volume cap). Columns `cell phase job coin pos lot sd rung t_in_ms p_in t_out_ms p_out how net_bps net_usd size_usd`; the key and `p_in` are the lot's row, each part has its own time, price, `how` and `net_bps` with both fees; sizes and $ make up the lot's (`book walk` reads it by itself). A half is `how` 34, or 35 when the target was already through. A netted lot has no parts (it left whole at the opposite fill). `fills.tsv` and every other file are unchanged.
+
+Second pass: every cell whose lot can leave in pieces, since `t` / `m` cells with capped targets also exceed the 5 % limit (verifier's count, grid 0): all `t` (57), `m` (54), `h` (30) and `s` with `rp=0.5` (24), 165 rows copied from `cells-rr-p*.tsv` with **ids and names unchanged**, so a part joins the registered run's row by the same key. In `/data/tk1125/risk-reward/`: `cells-parts-p*.tsv`, `cells-parts.names`, `run-parts.sh`, output `run-parts/p*` (`tools/p42/tk1125/rr_parts_{cells.py,run.sh,gate.sh,check.py}`). `run-parts.sh` stops unless, per grid, `fills.tsv` equals the registered run's rows of these cells byte for byte and `rr_parts_check.py` finds no part row without `size_usd`, no lot whose parts miss its size, $ or `p_out` (relative 1e-9) and no blended row without parts. **Not started** (the engine lock is the registered run's):
+
+```
+systemd-run --unit=tk1125-rr-parts --collect -p MemoryMax=40G flock /data/p42-engine.lock bash /data/tk1125/risk-reward/run-parts.sh
+```
+
+| form (ids = registered) | cells | names |
+|---|---|---|
+| `t` | 57 | MAIN 3 = id 19 `blow-t-s1-k2-q1` |
+| `m` | 54 | |
+| `h` | 30 | `blow-h1-*`, ids 90 .. 119 |
+| `s` with `rp=0.5` | 24 | `blow-s1-*` (6/52/21) and `blow-s2-*` (12/104/42) |
+
+The 165 ids and names: `cells-parts.names`.
+
+| file | md5 |
+|---|---|
+| `bin/parts` (built from `61575887b`; later commits change a test and this card) | ab7af90e4a829ddb7e852dd9c1bf0e73 |
+| `cells-parts-p0.tsv` | e88487920f0f687cb0dc577e3e10619d |
+| `cells-parts-p250.tsv` | f2b6fd63acebe0de303041bc04bdd2a4 |
+| `cells-parts-p500.tsv` | 9cdffcab2865df27ebc34fd4e7c606d7 |
+| `cells-parts-p750.tsv` | ae4d973259adeeb76422e77895ddc6d5 |
+| `cells-parts.names` | 8db2433e7f2e1eb65362da0d7c1886d0 |
+| `parts.md5` | 5d12b7902fe8d2b5e4f4f1fea30c530d |
+| `run-parts.sh` | 5498aad71d4dd14402c9c945d810b432 |
+| `rr_parts_check.py` | f3f65dbfe6a4c0448d03529c8e9a46f5 |
+
+Gate of the new binary (`parts-gate.sh`: the gate call against `out-gate/` of `bin/new`; the gate cells hold no `h` / `rp` cell, so their halves are proven by the hand tapes and by `run-parts.sh`): queued behind the registered run as unit `tk1125-rr-parts-gate`, **not run yet**; the result is `parts-gate.log` (expected: ten `equal` lines, `bad=0`).
 
 ## Next
 
