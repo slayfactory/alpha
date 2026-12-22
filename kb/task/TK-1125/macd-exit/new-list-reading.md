@@ -5,6 +5,21 @@ Written 22.12.2026. Tables `new-list-res-*.tsv` (`t3/tk1125-new-list` @ 6ab2ead0
 
 Owner: «проверь еще с ебаным шагом цены монеты. туда в любом случае не получится ни заходить ни выходить хорошо, но на бумаге давать будут хорошо» · «если сджелки реально охуевше приносят» · «просадки нет. почему метрики не написал основные?»
 
+## Correction 23.12.2026: the real prices of this page are too good
+The walk sold stops into a book older than the crash (PS-1488). Cut at the tape's last print (verifier, `docs/research/reviews/tk1125-verifier-2026-12-22-stale-book.md` § 6), one deposit, the fill rule:
+
+| | told below | **cut** | $ a trade | win / loss | without the ten best |
+|---|---|---|---|---|---|
+| X3 added | +190 | **+150 [-23..339]** | 0.64 [-0.09..1.47] | 1.21 | **-6** |
+| `a` added | +201 | **+164 [-111..478]** | 0.71 [-0.47..2.17] | 1.34 | -146 |
+| X3 old | +299 | **+283 [86..488]** | 1.29 | 1.46 | +85 |
+| `a` old | +316 | **+272 [-109..669]** | 1.23 | 1.56 | -68 |
+
+1. The registered word «держит стакан (виденные дни)» stays: both added sums are above zero. Both bands cross zero; without the ten best trades nothing is left of the added list.
+2. MAIN, the cost: -0.41 $ a trade on X3, -0.77 on `a`; the old list -0.26 and -0.44.
+3. A +37 $ on 58 trades, B +132 on 178.
+4. Months, sides, the price-step table and the reinvested deposit below stand at the old prices and were not counted again. 14 % of the added trades have a stored book hour, the rest is held by the print alone.
+
 ## Answer: by the registered stop line «держит стакан (виденные дни)»
 | | trades | model | real price | $ a trade [95 %] | win / loss | without the ten best |
 |---|---|---|---|---|---|---|

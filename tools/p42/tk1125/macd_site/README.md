@@ -12,19 +12,26 @@ Chart: the wheel zooms time from the whole tape down to a 1 ms window (prints of
 
 Definitions (the `<script id="pure">` block): a trade = a position of the index's `episodes`; Sharpe = mean / sample sd of the daily net over all calendar days (UTC, as the period) × √365, a day without trades = 0; drawdown = realised, by close order, from zero; the largest / worst one is shown with the % of the same trade; МПП / МПУ of a position = sum of its lots' `mfe` / `mae` (after fees; the lots' extremes may be at different moments), % of the lots' $.
 
-## Three books
+## Four books
 
-A switch in the header, for both sheets, kept in `localStorage` `macd-book`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».
+Owner (22.12.2026): «выгрузи пока сделки на сайт и эквити» · «просадки нет. почему метрики не написал основные?». The fourth book «4 мс» is first and the default (`localStorage` `macd-book2`), a line under the header says what it is, the equity sheet has the period's numbers above the chart.
+
+A switch in the header, for both sheets, kept in `localStorage` `macd-book2`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».
 
 | button | directory | engine cell | what |
 |---|---|---|---|
-| «Текущая» (default) | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
+| «4 мс» (default) | `wk-line4` | 504 `5pc-4-nwhole-engine-bx2` of the wait run (`/data/tk1125/line-wait/`) | blow of 5 % and more in 1 s, bounce 2 %, the end of that millisecond (`br=w`), one post-only limit at the extreme, no cancel at a new extreme, taken back at the end of the wave (`bl=w`, rule P on 6 / 52 / 21); a rejected send is sent again, 4 / 4 ms, stop a quarter of the blow, exit P MACD 12 / 104 / 42; one 500 $ deposit, grid 0 of 4, exit at the real book |
+| «Текущая» | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
 | «Новый импульс» | `wk-macd-n` | 4220 | the same exit for all, re-entry only on a new impulse |
 | «Плюс ведём» | `wk-macd-s` | 4224 | as 4220, but at the 6 / 52 / 21 break a position in plus is led on until the first weaker bar of the order-flow MACD 16 / 64 / 21 (any colour), or leaves earlier at the first bar close at or below zero; in minus it leaves at the break |
 
 On the chart the grey dashed lines are the first 6 / 52 / 21 colour change after the entry and the real exit. The third book also draws «слом 6 / 52 / 21» (orange): the engine's own time of the break (`data/runs/wk-macd-s/breaks.json`); the colour change is not the break, it comes before it. A led position also has a second orange line at what closed it: «слом потока 16 / 64 / 21», «возврат в ноль» or «стоп». The gear counts a price MACD only, so 16 / 64 / 21 there is not that flow MACD.
 
 Rebuild the two new books (cells and gate reference: srv `/data/tk1125/state-exit/`; own root `/data/tk1125/retune-site-books`; one engine pass at 4 threads, tick files already on the page are not written again): `bash tools/p42/tk1125/macd_site/books.sh dump` (engine + gate: every lot equal to the stored pass), `export` (trade files, `volumes.json`, missing tick files), `check` (indexes against the stored cells).
+
+«4 мс», what differs: one row = one lot (no side of this book has a position of two lots; longs and shorts number their positions apart, so a number is read with its side), % of 500 $ is shown for this book only (500 $ is its deposit, in the three others one limit), its $ and size are the reader's (`book flight --lots`, the size of a lot varies, МПП / МПУ % are of it); the gear's default is 12 / 104 / 42 (kept apart, `macd-set4`). The chart draws the order's life from the trade file's `line` key: sent, on the exchange 4 ms later, the extreme it stood at, the stop, the exit; the number of sends the exchange rejected before it stands above. The stored wait run keeps no MACD bars, no break moment and no log of the rejected sends: the MACD pane is counted in the page from the ticks (the engine's rules), the grey line is the colour change (not the break), and the rejected sends are not marked on the tape. Sharpe on the page is by UTC days, the reader's by GMT+4 days.
+
+Rebuild: `bash tools/p42/tk1125/macd_site/line4.sh lots` (the reader over the stored runs and walk; no engine run), `export`, `check` (index = the reader's grid-0 row). Before it the book was cell 403 (the robot that took its order back); the page before the four books: `index.html.pre-line4`, before this change `index.html.pre-whole`.
 
 ## Data
 
