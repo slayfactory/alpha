@@ -532,10 +532,11 @@ fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
     let (lo, hi, _) = ctx.band(&blocks);
     let usd: f64 = blocks.iter().sum();
     let mut l = Line::new();
-    num(&mut l, "usd", usd / ctx.grids);
-    num(&mut l, "pct_of_500", usd / ctx.grids / DEPOSIT * 100.0);
-    num(&mut l, "lo", lo / ctx.grids);
-    num(&mut l, "hi", hi / ctx.grids);
+    // `by_block` is already a grid's $
+    num(&mut l, "usd", usd);
+    num(&mut l, "pct_of_500", usd / DEPOSIT * 100.0);
+    num(&mut l, "lo", lo);
+    num(&mut l, "hi", hi);
     num(&mut l, "trades", ctx.per_grid(t.len()));
     let wins: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v > 0.0).collect();
     let losses: Vec<f64> = t.iter().map(|x| usd_of(x)).filter(|&v| v <= 0.0).collect();
@@ -572,11 +573,7 @@ fn row(ctx: &Ctx, trades: &[Trade], base: Option<&[Trade]>, sd: i8) -> Line {
         let b = blocks_of(ctx, &taken(base, sd));
         let d: Vec<f64> = blocks.iter().zip(&b).map(|(v, b)| v - b).collect();
         let (x, y, _) = ctx.band(&d);
-        (diff, dlo, dhi) = (
-            d.iter().sum::<f64>() / ctx.grids,
-            x / ctx.grids,
-            y / ctx.grids,
-        );
+        (diff, dlo, dhi) = (d.iter().sum::<f64>(), x, y);
     }
     num(&mut l, "diff_base", diff);
     num(&mut l, "diff_lo", dlo);
