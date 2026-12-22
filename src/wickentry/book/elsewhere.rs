@@ -1163,7 +1163,11 @@ pub fn run(args: &Args) -> Result<()> {
     let costs = cost_lines(&mains);
     let mut gates = gate_lines(&spots, &data, &items, tables.reader.ctx.grids);
     for (l, s) in gates.iter_mut().zip(&spots) {
-        let passed = ordered.iter().filter(|x| x.0.cell == s.id && x.3).count();
+        // of the rule's blows
+        let passed = ordered
+            .iter()
+            .filter(|x| x.0.cell == s.id && x.3 && in_move_set(x.2, "rule"))
+            .count();
         num(l, "passed_in_flight", tables.reader.ctx.per_grid(passed));
     }
     let standing: Vec<Line> = spots

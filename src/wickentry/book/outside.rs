@@ -155,6 +155,23 @@ pub(super) fn traded(t: &[i64], p: &[f64], usd: &[f64], from_ms: i64, price: f64
 /// The orders of one coin asked for, with the cell's window.
 type Asked<'a> = BTreeMap<ReadKey, (&'a Order, i64)>;
 
+/// The prints of day `d` with the lead before it and, where the store has it, the first minutes of the next day: (times, prices, $,
+/// whether the day itself is whole). A next day that is missing (the last day of the run, a delisted coin) takes nothing from the day.
+fn day_tape(tape: &mut CoinTape, d: i64) -> (Vec<i64>, Vec<f64>, Vec<f64>, bool) {
+    let next = (d + 1) * DAY_MS;
+    let (day, mut usd) = tape.slice_usd(d * DAY_MS - DAY_LEAD_MS, next, d * DAY_MS);
+    let (tail, tail_usd) = tape.slice_usd(next, next + DAY_LEAD_MS / 12, i64::MAX);
+    let (mut t, mut pe8) = (day.t, day.pe8);
+    t.extend(tail.t);
+    pe8.extend(tail.pe8);
+    usd.extend(tail_usd);
+    let p = pe8
+        .iter()
+        .map(|&x| crate::wickwalk::num::f64_from_i64(x) / 1e8)
+        .collect();
+    (t, p, usd, day.ok)
+}
+
 /// Every order read on its coin's tape, a coin-day loaded once. `asks` = (the order, the cell's window).
 pub(super) fn tape_reads(
     asks: &[(&Order, i64)],
@@ -182,16 +199,7 @@ pub(super) fn tape_reads(
             let d = s.t_blow.div_euclid(DAY_MS);
             if day != Some(d) {
                 day = Some(d);
-                let a = d * DAY_MS - DAY_LEAD_MS;
-                let (slice, v) = tape.slice_usd(a, (d + 1) * DAY_MS + DAY_LEAD_MS / 12, d * DAY_MS);
-                ok = slice.ok;
-                t = slice.t;
-                p = slice
-                    .pe8
-                    .iter()
-                    .map(|&x| crate::wickwalk::num::f64_from_i64(x) / 1e8)
-                    .collect();
-                usd = v;
+                (t, p, usd, ok) = day_tape(&mut tape, d);
             }
             let mut r = TapeRead::default();
             if ok {

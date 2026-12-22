@@ -200,7 +200,7 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     std::fs::write(at("names"), "cell\tname\n12\tq-be4-w1000\n").unwrap();
     std::fs::write(
         at("walk.tsv"),
-        "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\ttouch_ms\ts100_model_bps\ts100_real_bps\ts100_signal\ts250_model_bps\ts250_real_bps\ts250_signal\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\t900\t-200\t-190\t0\t-210\t-230\t1\n",
+        "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\ttouch_ms\ts100_model_bps\ts100_real_bps\ts100_signal\ts250_model_bps\ts250_real_bps\ts250_signal\tage\tlater_status\tlater_real_bps\tlater_age\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\t900\t-200\t-190\t0\t-210\t-230\t1\t20\twalked\t-300\t170\n",
     )
     .unwrap();
     let ctx = at("ctx").join("2026-10");
@@ -359,6 +359,19 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         .find(|r| r["row"] == "O without step 0.1% and more" && r["price"] == "model")
         .unwrap();
     assert_eq!(without["trades"], "2.0000");
+    // MAIN 2 on the stop of AAA: -300 bps 0.15 s later against 60 at the exit, both from the book row 170 ms old then, 20 ms at the exit
+    let main2 = read("main2.tsv");
+    let pair = main2
+        .iter()
+        .find(|r| r["cell"] == "q-be4-w1000" && r["group"] == "I" && r["side"] == "all")
+        .unwrap();
+    for (column, value) in [
+        ("lots", "1.0000"),
+        ("same_row", "1.0000"),
+        ("diff_usd", "-18.0000"),
+    ] {
+        assert_eq!(pair[column], value, "{column}");
+    }
     let costs = read("costs.tsv");
     let cost = costs
         .iter()

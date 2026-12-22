@@ -136,3 +136,62 @@ fn the_sale_after_the_exit_counts_the_pairs_of_one_row() {
     assert_eq!(value("mean_at_exit"), "-5.5000");
     assert_eq!(value("worst_after"), "-6.0000");
 }
+
+/// A day of the store by hand: the prints at `secs` of the day, all at one price.
+fn store_day(dir: &Path, sym: &str, d: i64, secs: &[u32]) {
+    let ticks: Vec<crate::breakout::tick::Tick> = secs
+        .iter()
+        .map(|&s| crate::breakout::tick::Tick::new(100_000_000, s * 1_000, false))
+        .collect();
+    let raw = crate::breakout::store::encode(&ticks).unwrap();
+    // one quantity a print
+    let qraw = vec![1_u8; secs.len()];
+    let a = zstd::bulk::compress(&raw, 3).unwrap();
+    let q = zstd::bulk::compress(&qraw, 3).unwrap();
+    let mut file = vec![0_u8; 96];
+    let size = |v: &[u8]| u32::try_from(v.len()).unwrap().to_le_bytes();
+    let n = u32::try_from(secs.len()).unwrap().to_le_bytes();
+    for (at, x) in [
+        (0, b"TK42".to_vec()),
+        (
+            4,
+            crate::breakout::store::STORE_VERSION.to_le_bytes().to_vec(),
+        ),
+        (28, n.to_vec()),
+        (64, size(&raw).to_vec()),
+        (68, size(&a).to_vec()),
+        (76, 3_u32.to_le_bytes().to_vec()),
+        (80, 10_u64.to_le_bytes().to_vec()),
+        (88, size(&qraw).to_vec()),
+        (92, size(&q).to_vec()),
+    ] {
+        for (slot, byte) in file.iter_mut().skip(at).zip(x) {
+            *slot = byte;
+        }
+    }
+    file.extend(a);
+    file.extend(q);
+    let coin = dir.join(sym);
+    std::fs::create_dir_all(&coin).unwrap();
+    let date = crate::breakout::xgrid::xcols::date_of_day(d);
+    std::fs::write(coin.join(format!("{sym}-{date}.tk")), file).unwrap();
+}
+
+/// The last day of a tape keeps its marks: a next day that is not in the store takes nothing from the day.
+#[test]
+fn a_missing_next_day_leaves_the_day_readable() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = 20_727;
+    store_day(dir.path(), "AAA", d, &[10, 20]);
+    let mut tape = CoinTape::with_last_day(dir.path(), "AAA", d + 5);
+    let (t, p, usd, ok) = day_tape(&mut tape, d);
+    assert!(ok);
+    assert_eq!(t, vec![d * DAY_MS + 10_000, d * DAY_MS + 20_000]);
+    assert_eq!((p.len(), usd.len()), (2, 2));
+    // the next day, where there is one, adds its first ten minutes
+    store_day(dir.path(), "AAA", d + 1, &[5, 3_600]);
+    let mut tape = CoinTape::with_last_day(dir.path(), "AAA", d + 5);
+    assert_eq!(day_tape(&mut tape, d).0.len(), 3);
+    // a day that is not there is not whole
+    assert!(!day_tape(&mut tape, d + 3).3);
+}
