@@ -109,3 +109,6 @@ Speed first: n/a — nothing ran but the text checks; each under a minute, CI wa
 - **Wording: done.** A1c gives level and difference apart (+576 +530 +532; +1 143 +754 −68); the two steps down, the month rule and the December line of the five books equal `creep.out` and `react10_real.out`.
 - **References: done.** Every removed script still named in a README or in the bank stands beside the tag. `blow-entry-prereg.md:74` names `obq.py`; it is the registered text of PS-1464 and must stay as it is.
 - **Merge: done.** `origin/master` e1bd00282, no conflict, 209 files added, 0 changed, 0 deleted, all inside the four named places. `kb.py check` on the merged tree: 1 109 cards, 0 errors.
+- **CI: done.** GC (run 50970893661) and Quality (run 50970893580): success on exactly ab9f875015cc6720711b5145b61406359db0df1c. Master and the branch head had not moved when they ended.
+
+Verdict: **LAND** `t3/tk1125-two-set-run` ab9f875015cc6720711b5145b61406359db0df1c. It covers the documents and prints as a record of scans on seen days, not the trading conclusions; § 7.3, the real-book table of § 8.2 and the distance table of § 2.5 have no critic record yet and say so.
