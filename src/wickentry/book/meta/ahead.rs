@@ -14,6 +14,9 @@ use std::path::Path;
 
 const SEED: u64 = 7311;
 
+/// A cut of the events: its name and whether it takes the row.
+type Cut = (&'static str, fn(&Row) -> bool);
+
 /// A side and its smaller blows: `(month, (overshoot, the turn was seen))`.
 type Bar = (i8, Vec<(usize, (f64, bool))>);
 
@@ -215,7 +218,7 @@ fn summary(rows: &[Row], over: &[Over], bar: &[Bar]) -> String {
     let mut out = format!(
         "side\tcut\twhich\tn\tmean\tmedian\tshare_over_1\tshare_over_2\tnot_turned\nboth\tpure_random_walk\ttheory\t-\t1.00\t0.69\t0.37\t0.14\t-\nseed\t{SEED}\n"
     );
-    let cuts: [(&str, fn(&Row) -> bool); 7] = [
+    let cuts: [Cut; 7] = [
         ("all", |_| true),
         ("size_4-5", |r| r.bin() == 0),
         ("size_5-7", |r| r.bin() == 1),
