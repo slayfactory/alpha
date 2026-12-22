@@ -276,7 +276,7 @@ fn percent(lines: &mut [Line]) {
 
 /// A 500 $ deposit that reinvests: at its fill a trade is sized by the deposit then, over 500, and its result is booked at its exit.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Reinvested {
+pub(crate) struct Reinvested {
     pub end: f64,
     /// the deposit at the end of each asked month
     pub at_month: Vec<f64>,
@@ -288,7 +288,7 @@ pub(super) struct Reinvested {
 type Grid<'a> = (&'a str, usize, f64, Reinvested);
 
 /// `trades` = (fill time, exit time, $ on a 500 $ deposit); `months` = the months asked, `yyyymm` of GMT+4, ascending.
-pub(super) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested {
+pub(crate) fn reinvest(trades: &[(i64, i64, f64)], months: &[u32]) -> Reinvested {
     let mut order = trades.to_vec();
     order.sort_by_key(|x| (x.0, x.1));
     let mut out = Reinvested {
