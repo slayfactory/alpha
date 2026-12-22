@@ -1,0 +1,41 @@
+price	row	2026-10	2026-11	2026-12	total
+model	border 4 L4-4-bx2-first	438.4517	381.6986	212.5439	1032.6941
+model	border 4 L4-4-bx3-first	345.7708	225.3323	278.0150	849.1182
+model	border 4 L4-4-bx2-whole	651.3345	302.3526	240.7979	1194.4851
+model	border 4 L4-4-bx3-whole	595.9573	195.4212	249.7577	1041.1362
+model	border 5 M4-4-bx2-first	444.8236	39.1670	93.6844	577.6750
+model	border 5 M4-4-bx3-first	371.5640	71.9351	142.4721	585.9713
+model	border 5 M4-4-bx2-whole	531.4002	139.1554	176.7799	847.3356
+model	border 5 M4-4-bx3-whole	512.5433	48.5810	165.7597	726.8840
+model	best on two, read on the third (L4-4-bx2-first / L4-4-bx2-whole / L4-4-bx2-whole)	438.4517	302.3526	240.7979	981.6022
+model	mean of the eight	486.4807	175.4554	194.9763	856.9124
+real	border 4 L4-4-bx2-first	250.8299	345.6040	101.0122	697.4460
+real	border 4 L4-4-bx3-first	246.6374	211.0002	140.2896	597.9272
+real	border 4 L4-4-bx2-whole	483.4920	267.7784	123.1936	874.4640
+real	border 4 L4-4-bx3-whole	455.2187	162.9383	120.3472	738.5041
+real	border 5 M4-4-bx2-first	318.3406	34.4689	26.0063	378.8159
+real	border 5 M4-4-bx3-first	307.5174	56.2407	86.2026	449.9607
+real	border 5 M4-4-bx2-whole	433.7366	124.7471	100.3046	658.7884
+real	border 5 M4-4-bx3-whole	426.0526	30.2646	86.6475	542.9647
+real	best on two, read on the third (L4-4-bx2-first / L4-4-bx2-whole / L4-4-bx2-whole)	250.8299	267.7784	123.1936	641.8019
+real	mean of the eight	365.2282	154.1303	98.0005	617.3589
+cut_own	border 4 L4-4-bx2-first	119.7389	311.8732	50.7539	482.3660
+cut_own	border 4 L4-4-bx3-first	230.0781	193.1649	126.6058	549.8487
+cut_own	border 4 L4-4-bx2-whole	443.8619	215.3880	96.1993	755.4492
+cut_own	border 4 L4-4-bx3-whole	433.7433	112.8211	96.0878	642.6523
+cut_own	border 5 M4-4-bx2-first	252.7693	1.6776	1.5434	255.9903
+cut_own	border 5 M4-4-bx3-first	298.9212	49.3617	73.7997	422.0826
+cut_own	border 5 M4-4-bx2-whole	417.1397	110.7254	82.1718	610.0368
+cut_own	border 5 M4-4-bx3-whole	410.1792	16.9339	69.9449	497.0580
+cut_own	best on two, read on the third (L4-4-bx2-first / L4-4-bx2-whole / L4-4-bx2-whole)	119.7389	215.3880	96.1993	431.3262
+cut_own	mean of the eight	325.8040	126.4932	74.6383	526.9355
+after_book	border 4 L4-4-bx2-first	213.3741	279.5362	72.7621	565.6724
+after_book	border 4 L4-4-bx3-first	237.1914	175.8359	127.3221	540.3494
+after_book	border 4 L4-4-bx2-whole	510.2949	241.8985	110.4223	862.6157
+after_book	border 4 L4-4-bx3-whole	471.8983	143.5487	107.1596	722.6066
+after_book	border 5 M4-4-bx2-first	298.4554	1.9155	35.7492	336.1201
+after_book	border 5 M4-4-bx3-first	286.3727	54.3784	85.1155	425.8667
+after_book	border 5 M4-4-bx2-whole	449.1628	116.0634	105.7011	670.9273
+after_book	border 5 M4-4-bx3-whole	434.2502	24.8317	91.0136	550.0956
+after_book	best on two, read on the third (L4-4-bx2-whole / L4-4-bx2-whole / L4-4-bx2-whole)	510.2949	241.8985	110.4223	862.6157
+after_book	mean of the eight	362.6250	129.7510	91.9057	584.2817

@@ -416,6 +416,11 @@ pub fn run(args: &FlightArgs) -> Result<()> {
                 .values()
                 .flat_map(|p| kept(p.engine, &all).into_iter().map(|t| month_of(t.t_out)))
                 .collect();
+            let mean_all = row
+                .values()
+                .map(|&p| sums(&ctx, p, &all).worse.0)
+                .sum::<f64>()
+                / float(row.len());
             let mut total = 0.0;
             for &m in &months {
                 let n = choose(&ctx, &row, &|t| month_of(t.t_out) != m).unwrap_or(0);
@@ -431,13 +436,9 @@ pub fn run(args: &FlightArgs) -> Result<()> {
                 put(&mut l, "month", month_name(m));
                 put(&mut l, "chosen_n", n);
                 num(&mut l, "worse_usd", read);
+                num(&mut l, "mean_of_all_n_usd", mean_all);
                 choice_lines.push(l);
             }
-            let mean_all = row
-                .values()
-                .map(|&p| sums(&ctx, p, &all).worse.0)
-                .sum::<f64>()
-                / float(row.len());
             let mut l = Line::new();
             put(&mut l, "robot", &g.robot);
             put(&mut l, "entry", g.entry);

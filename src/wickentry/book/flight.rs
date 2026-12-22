@@ -43,6 +43,10 @@ pub struct FlightArgs {
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
+    /// write the tables by the size of the blow (`border.rs`) in place of the others
+    pub border: bool,
+    /// write the joint row (`joint.rs`) in place of the others
+    pub joint: bool,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -50,7 +54,12 @@ pub struct FlightArgs {
     pub threads: usize,
     /// `next.rs`: the tables of the next extreme beside the flight's own
     pub next: Option<next::NextArgs>,
+    /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
+    pub lots: Option<(u32, PathBuf)>,
 }
+
+#[path = "flight_lots.rs"]
+mod lots;
 
 #[derive(Clone, Debug)]
 struct Cell {
@@ -960,6 +969,22 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     let gaps = Charges::of(&lots);
     let ctx = ctx_of(args, &lots, grids);
 
+    if args.border || args.joint {
+        let read = border::Read {
+            ctx: &ctx,
+            cells: &cells,
+            lots: &lots,
+            orders: &orders,
+            gaps: &gaps,
+            booked: gaps.booked,
+        };
+        let steps = joint::Steps::read(&args.tape, &lots, args.threads);
+        if args.joint {
+            return joint::write(&read, &steps, &args.out);
+        }
+        return border::write(&read, &steps, &args.out);
+    }
+
     // an `L` cell is read at `five_pct` % and more
     let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
     let lots_at = |id: u32| -> Vec<&Lot> {
@@ -1018,6 +1043,10 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         kind_lines.push(line);
     }
 
+    if let Some((id, dir)) = &args.lots {
+        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
+    }
+
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     for (name, lines) in [("table.tsv", &table_lines), ("kinds.tsv", &kind_lines)] {
         let p = args.out.join(name);
@@ -1035,6 +1064,12 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "border.rs"]
+pub mod border;
+
+#[path = "joint.rs"]
+pub mod joint;
 
 #[path = "wait.rs"]
 pub mod wait;
