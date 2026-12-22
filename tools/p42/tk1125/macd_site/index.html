@@ -22,6 +22,8 @@ input::placeholder{color:var(--dim);opacity:1}
 b{font-weight:400}
 header{display:flex;flex-wrap:wrap;gap:0 24px;padding:6px 12px;border-bottom:1px solid var(--line)}
 #vol{display:flex;flex-wrap:wrap;gap:0 16px;margin-left:auto;color:var(--dim)}#vol input{width:52px;padding:0;margin:0 0 0 6px;text-align:right;color:var(--ink);border-bottom:1px solid var(--line)}#vol[data-on] .u{color:var(--ink)}
+#what{padding:4px 12px;border-bottom:1px solid var(--line)}
+#eqsum{display:flex;flex-wrap:wrap;gap:0 18px;padding:8px 0 2px;color:var(--dim)}#eqsum b{color:var(--ink)}#eqsum b.up{color:var(--up)}#eqsum b.dn{color:var(--dn)}
 nav{display:flex;gap:16px}nav a{text-decoration:none}
 [title]{cursor:help}button[title]{cursor:pointer}
 #deals{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -74,11 +76,12 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <div class="seg" id="book" role="group" aria-label="Какая книга сделок">
-    <button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
+    <button data-b="wk-line4" title="Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42">4 мс</button><button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
   </div>
   <span id="period" class="dim"></span>
   <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
 </header>
+<div id="what" class="dim" hidden>Вынос от 5 % за 1 с, после отскока 2 % лимитка на экстремуме, стоп четверть выноса, выход по слому MACD 12 / 104 / 42. Сетка 1 из 4, реальная цена, задержка 4 мс.</div>
 <div id="deals">
   <div id="work">
     <section id="left">
@@ -112,6 +115,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
   </div>
 </div>
 <div id="equity" hidden>
+  <div id="eqsum"></div>
   <div id="eqbox"><canvas id="eq" aria-label="Накопленный результат и просадка, клик открывает сделку"></canvas></div>
   <div class="tw"><table id="mt"></table></div>
 </div>
@@ -133,11 +137,11 @@ function daily(list,d0,n){const v=new Array(n).fill(0);for(const e of list){cons
 /* mean / sample sd of the daily net * sqrt(365) */
 function sharpe(v){if(v.length<2)return null;const m=v.reduce((a,x)=>a+x,0)/v.length,s=Math.sqrt(v.reduce((a,x)=>a+(x-m)*(x-m),0)/(v.length-1));return s>0?m/s*Math.sqrt(365):null}
 /* a position: MFE / MAE $ = sum over its lots; % of the $ of those lots */
-function excursion(e,lotUsd){const q=e.lots.filter(l=>l.mfe!=null&&l.mae!=null);if(!q.length)return null;const mfe=q.reduce((a,l)=>a+l.mfe,0),mae=q.reduce((a,l)=>a+l.mae,0),u=q.length*lotUsd;return{mfe,mae,mfeP:mfe/u*100,maeP:mae/u*100}}
+function excursion(e,lotUsd){const q=e.lots.filter(l=>l.mfe!=null&&l.mae!=null);if(!q.length)return null;const mfe=q.reduce((a,l)=>a+l.mfe,0),mae=q.reduce((a,l)=>a+l.mae,0),u=e.usd??q.length*lotUsd;return{mfe,mae,mfeP:mfe/u*100,maeP:mae/u*100}}
 function stats(list,d0,n,lotUsd){
   const w=list.filter(e=>e.pnl>0),l=list.filter(e=>e.pnl<0),sum=a=>a.reduce((s,e)=>s+e.pnl,0),gp=sum(w),gl=-sum(l),d=daily(list,d0,n),C=curve(list);
   const X=list.map(e=>excursion(e,lotUsd)).filter(Boolean),f=k=>X.map(x=>x[k]),ext=(k,d)=>X.reduce((m,x)=>!m||d*x[k]>d*m[k]?x:m,null),top=a=>a.length?a.reduce((m,x)=>Math.max(m,x)):null,bot=a=>a.length?a.reduce((m,x)=>Math.min(m,x)):null;
-  return{net:sum(list),n:list.length,winRate:list.length?100*w.length/list.length:null,avgWin:w.length?gp/w.length:null,avgLoss:l.length?-gl/l.length:null,
+  return{net:sum(list),n:list.length,wins:w.length,ratio:w.length&&l.length?(gp/w.length)/(gl/l.length):null,worst:bot(list.map(e=>e.pnl)),winRate:list.length?100*w.length/list.length:null,avgWin:w.length?gp/w.length:null,avgLoss:l.length?-gl/l.length:null,
     pf:gl>0?gp/gl:null,sharpe:list.length?sharpe(d):null,dd:C.reduce((m,q)=>Math.max(m,q.dd),0),worstDay:bot(d),bestDay:top(d),
     mfeMed:median(f('mfe')),mfeMax:top(f('mfe')),mfePMed:median(f('mfeP')),mfePMax:ext('mfe',1)?.mfeP??null,maeMed:median(f('mae')),maeMin:bot(f('mae')),maePMed:median(f('maeP')),maePMin:ext('mae',-1)?.maeP??null};
 }
@@ -152,7 +156,7 @@ function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].
 <script>
 const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity./;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
-const $=s=>document.querySelector(s), BOOKS=[['wk-macd-p','Текущая'],['wk-macd-n','Новый импульс'],['wk-macd-s','Плюс ведём']];
+const $=s=>document.querySelector(s), BOOKS=[['wk-line4','4 мс'],['wk-macd-p','Текущая'],['wk-macd-n','Новый импульс'],['wk-macd-s','Плюс ведём']];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const D=ms=>new Date(ms+GMT), p2=n=>String(n).padStart(2,'0'), p3=n=>String(n).padStart(3,'0');
 const day=ms=>{const d=D(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}, hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
@@ -163,10 +167,10 @@ const na=(v,f)=>v==null?'—':f(v);
 const dur=ms=>ms<6e4?num(ms/1e3,1)+' с':ms<36e5?Math.round(ms/6e4)+' мин':num(ms/36e5,1)+' ч';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let idx, eps=[], pool=[], vol=store.get('macd-vol',[null,null,null,null]), view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=store.get('macd-set',null), sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
+let idx, eps=[], pool=[], vol=store.get('macd-vol',[null,null,null,null]), view=[], cur=null, tr=null, box=null, ys=null, hov=null, req=0, per=null, set=null, sheet='deals', S={k:'t',d:-1}, marks=store.get('macd-marks',{}), show=store.get('macd-show',{kal:false,lim:true}), C={};
 const RH=22;
 /* the book on screen: changes only when its index has arrived, so a grade never lands under another book's key */
-let book=store.get('macd-book',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
+let book=store.get('macd-book2',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
 const bookPaint=()=>{for(const b of $('#book').children)b.setAttribute('aria-pressed',b.dataset.b===book)};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
@@ -183,16 +187,16 @@ async function open_(id){
   /* the third book only, {ep: [6 / 52 / 21 break ms, for a led position the ms of what closed it, why]} */
   let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json`)}catch{}
   if(my!==breq)return;
-  const was=cur;book=id;bookPaint();gearPaint();idx=j;
+  const was=cur;book=id;bookPaint();set=store.get(setKey(),null);gearPaint();idx=j;$('#what').hidden=id!=='wk-line4';
   const c=j.cols,lots=new Map(j.trades.map(a=>[a[0],Object.fromEntries(c.map((k,i)=>[k,a[i]]))]));
   eps=j.episodes.rows.map(a=>{const e=Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]));e.lots=e.fills.map(i=>lots.get(i));return e}).sort((x,y)=>x.open_ms-y.open_ms);
-  for(const e of eps){[e.v24,e.v1]=V[e.ep]||[null,null];[e.brk,e.end,e.why]=Bk[e.ep]||[]}
+  for(const e of eps){if(id==='wk-line4')e.usd=e.maxsz;[e.v24,e.v1]=V[e.ep]||[null,null];[e.brk,e.end,e.why]=Bk[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const d0=utcDay(j.lo);per={d0,n:Math.round((utcDay(j.hi)-d0)/DAY)+1,lot:j.margin||500};
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
-  $('#period').textContent=`${a.getUTCDate()} ${MONG[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MONG[b.getUTCMonth()]} ${b.getUTCFullYear()}, ${num(per.lot,0)} $ на лимитку, комиссии учтены`;
+  $('#period').textContent=`${a.getUTCDate()} ${MONG[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MONG[b.getUTCMonth()]} ${b.getUTCFullYear()}, ${num(per.lot,0)} $ ${id==='wk-line4'?'депозит':'на лимитку'}, комиссии учтены`;
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
   const h=location.hash.slice(1).split('/'),w=(h[0]==='deals'||h[0]===book)&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
@@ -201,7 +205,7 @@ async function open_(id){
 }
 /* the trade open before a switch of book: the same one, else the nearest in time of its coin */
 const same=o=>eps.filter(e=>e.sym===o.sym).reduce((a,e)=>!a||Math.abs(e.open_ms-o.open_ms)<Math.abs(a.open_ms-o.open_ms)?e:a,null)||view[0];
-$('#book').onclick=e=>{const b=e.target.dataset.b;if(!b)return;store.set('macd-book',b);if(b===book){breq++;if(cur)pick(cur)}else open_(b)};
+$('#book').onclick=e=>{const b=e.target.dataset.b;if(!b)return;store.set('macd-book2',b);if(b===book){breq++;if(cur)pick(cur)}else open_(b)};
 
 /* ---------- list and statistics ---------- */
 const DEF={
@@ -216,6 +220,7 @@ const exc=(a,p)=>a==null?'—':`${sgn(a)} $ (${sgn(p)} %)`;
 function strip(){
   const s=stats(view,per.d0,per.n,per.lot),f=view.length!==eps.length;
   const rows=[['Итог',sgn(s.net,0)+' $','',cls(s.net)],['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Просадка',num(s.dd,0)+' $','','',DEF.dd],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
+    ['Плюс / минус',na(s.ratio,x=>num(x)),'','','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая сделка',money(s.worst)],
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
   $('#stats').replaceChildren(el('div','all',f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
 }
@@ -253,6 +258,7 @@ function facts(){
   const F=[chip('',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')),chip('',day(e.open_ms)+' '+hms(e.open_ms)),chip('',sgn(e.pnl)+' $',cls(e.pnl)),chip('ход',sgn(mv)+' %'),chip('вход',px(e.avg_in)),chip('выход',px(e.avg_out)),chip('держали',dur(e.close_ms-e.open_ms))];
   if(x)F.push(chip('МПП',exc(x.mfe,x.mfeP),'',DEF.mfe),chip('МПУ',exc(x.mae,x.maeP),'',DEF.mae));
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
+  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),chip('снято до налива',String(L.n_drops)),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
   $('#head').replaceChildren(...F);
@@ -276,9 +282,12 @@ async function load(e){
   for(const j of T){if(!j)continue;const m=j.macd;if(m&&m.n){bar=m.bar||250;for(let i=0;i<m.n;i++){const k=m.t0+i*bar;if(!h.has(k))h.set(k,m.h[i]*m.sc)}}
     for(const[at,v]of j.kalman||[])kal.set(at,v);
     for(const l of j.limits||[])lim.set([l.t_from_ms,l.t_to_ms,l.price,l.side,l.rung,l.filled_t_ms].join('|'),l)}
+  const line=[];T.forEach((j,i)=>{const L=j?.line;if(!L)return;const side=e.lg?'buy':'sell',at=e.lots[i].entry_ms;line.push({...L,at});
+    for(const[,,a,z,q]of L.drops)lim.set('d'+a+'|'+q,{t_from_ms:a,t_to_ms:z,price:q,side,rung:1,filled_t_ms:null});
+    lim.set('o'+at,{t_from_ms:L.arrive,t_to_ms:at,price:L.px,side,rung:1,filled_t_ms:at})});
   const H=[...h].sort((a,b)=>a[0]-b[0]),K=[...kal].sort((a,b)=>a[0]-b[0]);
   const x=spread(t.subarray(0,n));
-  tr={e,base,n,x,p,u,s,step:step<Infinity?step:e.avg_in*1e-5,t,H0:H.map(q=>[q[0]-base,q[1]]),bar0:bar,kt:K.map(q=>q[0]-base),kp:K.map(q=>q[1])};
+  tr={e,line,base,n,x,p,u,s,step:step<Infinity?step:e.avg_in*1e-5,t,H0:H.map(q=>[q[0]-base,q[1]]),bar0:bar,kt:K.map(q=>q[0]-base),kp:K.map(q=>q[1])};
   /* our fills sit on the print of their ms that reached the price */
   const at=(ms,price,buy)=>{const r=ms-base;let i=lb(x,r,n);for(;i<n&&x[i]<r+1;i++)if(buy==null?Math.abs(p[i]-price)<=price*1e-9:buy?p[i]<=price*(1+1e-9):p[i]>=price*(1-1e-9))return x[i];return r};
   tr.ins=e.lots.map(l=>({x:at(l.entry_ms,l.entry_px,!!e.lg),p:l.entry_px}));
@@ -286,16 +295,16 @@ async function load(e){
   tr.lim=[...lim.values()].map(l=>({a:l.t_from_ms-base,b:l.t_to_ms-base,p:l.price,buy:l.side==='buy',rung:l.rung,f:l.filled_t_ms==null?null:at(l.filled_t_ms,l.price,l.side==='buy')})).sort((a,b)=>(a.f!=null)-(b.f!=null));
   series();
   $('#msg').textContent=n?'':'Для этой сделки нет ленты тиков';
-  whole();
+  facts();whole();
   const i=view.indexOf(e);for(const q of[view[i+1],view[i-1]])if(q)for(const l of q.lots.slice(0,3)){js(bookUrl(l)).catch(()=>{});js(lotUrl(l)).catch(()=>{})}
 }
 /* the histogram under the chart: the book's own numbers at its setting, else counted here from the prints */
 const LED=['слом потока 16 / 64 / 21','возврат в ноль','стоп','выход'];
-const DEFSET=[250,6,52,21],own=()=>!set||set.every((v,i)=>v===DEFSET[i]);
-function series(){const[w,f,s,g]=set||DEFSET,e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
+const defset=()=>book==='wk-line4'?[250,12,104,42]:[250,6,52,21],setKey=()=>book==='wk-line4'?'macd-set4':'macd-set',own=()=>!set||set.every((v,i)=>v===defset()[i]);
+function series(){const[w,f,s,g]=set||defset(),e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
   tr.H=k?tr.H0:macd(tr.t,tr.p,tr.n,tr.base,w,f,s,g);tr.bar=k?tr.bar0:w;tr.Ht=tr.H.map(q=>q[0]);tr.mid=null;
-  const a=e.open_ms-tr.base,b=e.close_ms-tr.base;for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
-const setText=(q=set||DEFSET)=>`${num(q[0]/1e3,3).replace(/,?0+$/,'')} с  ${q[1]} / ${q[2]} / ${q[3]}`;
+  const a=e.open_ms-tr.base,b=e.close_ms-tr.base;if(!tr.line.length)for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
+const setText=(q=set||defset())=>`${num(q[0]/1e3,3).replace(/,?0+$/,'')} с  ${q[1]} / ${q[2]} / ${q[3]}`;
 const rel=ms=>ms-tr.base;
 function frame(a,b){if(!tr)return;box=[a,b];ys=null;redraw()}
 function whole(){const e=tr.e,d=e.close_ms-e.open_ms;frame(rel(e.open_ms)-Math.max(5e3,d*.6),rel(e.close_ms)+Math.max(12e3,d*.8))}
@@ -316,6 +325,7 @@ function draw(){
     for(let i=i0;i<i1;i++)add(p[i]);
     if(!vis){add(p[Math.max(0,i0-1)]);add(p[Math.min(n-1,i0)])}
     for(const q of[...tr.ins,...tr.outs])if(q.x>=a&&q.x<=b)add(q.p);
+    if(vis)for(const L of tr.line)if(L.stop!=null&&rel(L.at)<=b&&rel(e.close_ms)>=a&&b-a>2e3)add(L.stop);
     /* a wide window also takes the resting orders near the tape, so the grid is in sight */
     if(show.lim&&b-a>2e3){const h=Math.max(hi-lo,tr.step*3),from=lo-h/2,to=hi+h/2;for(const l of tr.lim)if(l.b>=a&&l.a<=b&&l.p>=from&&l.p<=to)add(l.p)}
     const m=Math.max((hi-lo)*.09,tr.step*3);lo-=m;hi+=m}
@@ -366,10 +376,19 @@ function draw(){
   /* colour change and exit */
   g.strokeStyle=C.dim;g.lineWidth=1;g.setLineDash([5,4]);for(const t of[tr.mid,rel(e.close_ms)])if(t!=null&&t>=a&&t<=b)line(g,X(t),0,X(t),hP+hM);g.setLineDash([]);
   /* the third book's breaks: all lines first, then the labels on their own rows, so two close ones stay readable */
-  const br=[[e.brk,'слом 6 / 52 / 21'],[e.end,LED[e.why]]].flatMap(([ms,s],i)=>ms!=null&&rel(ms)>=a&&rel(ms)<=b?[[X(rel(ms)),s,hP-10-18*i]]:[]);
+  const br=(tr.line.length?[[tr.line[0].brk,'слом MACD'],[e.close_ms,'выход']]:[[e.brk,'слом 6 / 52 / 21'],[e.end,LED[e.why]]]).flatMap(([ms,s],i)=>ms!=null&&rel(ms)>=a&&rel(ms)<=b?[[X(rel(ms)),s,hP-10-18*i]]:[]);
   g.strokeStyle=C.mid;g.setLineDash([5,4]);for(const[q]of br)line(g,q,0,q,hP+hM);g.setLineDash([]);
   for(const[q,s,y]of br){const w=g.measureText(s).width,x=q+w+8>R?q-w-4:q+4;g.fillStyle=C.bg;g.fillRect(x-2,y-8,w+4,16);g.fillStyle=C.mid;g.fillText(s,x,y)}
   pane();
+  /* the fourth book: the stop, then the sends that came to nothing and the one that filled */
+  const note=(t,q,y,c,left)=>{const w=g.measureText(t).width,lx=Math.max(4,Math.min(R-w-4,left?q-w-6:q+6)),ly=Math.max(10,Math.min(hP-10,y));g.fillStyle=C.bg;g.fillRect(lx-3,ly-8,w+6,16);g.fillStyle=c;g.fillText(t,lx,ly)};
+  for(const L of tr.line){const own_=e.lg?C.buy:C.sell;
+    if(L.stop!=null&&rel(e.close_ms)>=a&&rel(L.at)<=b){const y=Y(L.stop);g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);line(g,cx(rel(L.at)),y,cx(rel(e.close_ms)),y);g.setLineDash([]);note('стоп '+px(+L.stop.toPrecision(6)),cx(rel(e.close_ms)),y,C.dn)}
+    if(!show.lim)continue;
+    let last=-1e9;for(const[how,,,gone,q]of L.drops){const t=rel(gone);if(t<a||t>b)continue;const x_=X(t),y=Y(q);g.strokeStyle=own_;g.lineWidth=1.5;line(g,x_-3,y-3,x_+3,y+3);line(g,x_-3,y+3,x_+3,y-3);if(x_-last>90){note(how==='c'?'снята роботом':'отклонена биржей',x_,y+(e.lg?14:-14),C.dim);last=x_}}
+    const t0=rel(L.sent),t1=rel(L.arrive),y=Y(L.px);g.strokeStyle=own_;g.lineWidth=1;g.setLineDash([2,2]);line(g,cx(t0),y,cx(t1),y);g.setLineDash([]);
+    for(const t of[t0,t1])if(t>=a&&t<=b)line(g,X(t),y-9,X(t),y+9);
+    if(t1>=a&&t0<=b)note(`отправлена ${hmsm(L.sent)}, на бирже через ${L.arrive-L.sent} мс, экстремум ${px(L.ext)}`,cx(t0),y+(e.lg?28:-28),C.ink,true)}
   /* our fills, over everything: triangle up = we bought, down = we sold */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-5,y+9*d);g.lineTo(q+5,y+9*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.fill()};
   if(show.lim)for(const l of tr.lim)if(l.f!=null&&l.f>=a&&l.f<=b){g.fillStyle=l.buy?C.buy:C.sell;g.beginPath();g.arc(X(l.f),Y(l.p),3.5,0,6.2832);g.fill()}
@@ -400,14 +419,17 @@ function table(id,head,rows){
   const t=$(id);t.replaceChildren();const h=el('tr');head.forEach(([x,tip])=>{const c=el('th','',x);if(tip)c.title=tip;h.append(c)});t.append(h);
   rows.forEach((r,i)=>{const q=el('tr',['t','','e'][i%3]);for(const c of r){const[x,k]=Array.isArray(c)?c:[c];q.append(el('td',k||'',x))}t.append(q)});
 }
-const cols=s=>[[money(s.net,0),cls(s.net)],num(s.n,0),na(s.winRate,x=>num(x,1)+' %'),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
-const HEAD=[['Итог'],['Сделок'],['В плюс'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
+const pct=(s,u)=>sgn(s.net/u*100,1)+' %';
+const cols=s=>[[money(s.net,0),cls(s.net)],[pct(s,per.lot),cls(s.net)],num(s.n,0),num(s.wins,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
+const HEAD=[['Итог'],['От 500 $'],['Сделок'],['Плюсовых'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]];
   for(let a=per.d0;a<end;){const q=new Date(a),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1));P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
   table('#mt',[[''],[''],...HEAD,['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z);
     return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot);return[i?'':name,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0),money(s.bestDay,0)]})}));
+  const A=[['все',pool],['лонг',pool.filter(e=>e.lg)],['шорт',pool.filter(e=>!e.lg)]].map(([k,l])=>[k,stats(l,per.d0,per.n,per.lot)]);
+  $('#eqsum').replaceChildren(...A.map(([k,s])=>{const d=el('div');d.style.flexBasis='100%';d.append(chip('',k),' ',chip('прибыль',money(s.net,0)+' ('+pct(s,per.lot)+')',cls(s.net)),' · ',chip('просадка',num(s.dd,0)+' $ ('+num(s.dd/per.lot*100,1)+' %)'),' · ',chip('Sharpe',na(s.sharpe,x=>sgn(x))),' · ',chip('сделок',num(s.n,0)),' · ',chip('плюсовых',num(s.wins,0)+' ('+na(s.winRate,x=>num(x,1)+' %')+')'),' · ',chip('плюс / минус',na(s.ratio,x=>num(x))),' · ',chip('худшая',money(s.worst)),' · ',chip('МПП, МПУ',money(s.mfeMed)+', '+money(s.maeMed)));return d}));
   drawEq();
 }
 let eqv=null,eqh=null;
@@ -462,14 +484,14 @@ for(const[id,k]of[['#t-kal','kal'],['#t-lim','lim']]){const b=$(id);b.setAttribu
   const range=(n,lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>lo+i),ROW=[['Бар, с',BARS],['Быстрая',range(0,1,60)],['Медленная',range(0,2,300)],['Сигнал',range(0,1,100)]];
   const sh=(v,i)=>i?String(v):String(v/1e3).replace('.',','),nearest=(L,v)=>L.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(L[b]-v)?i:b,0);
   const note=el('p'),back=el('button','','Сброс');
-  const paint=skip=>{const q=set||DEFSET;ROW.forEach(([,L],i)=>{I[i][0].value=nearest(L,q[i]);if(I[i][1]!==skip)I[i][1].value=sh(q[i],i)});
-    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();const led=book==='wk-macd-s'?'; плюс дальше вёлся по MACD потока заявок 16 / 64 / 21, здесь считается только MACD цены':'';note.textContent=own()?(led?'Слом по этим настройкам'+led:'Так закрыта сделка'):warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(DEFSET)+led};
-  const put=(i,v,skip)=>{set=[...(set||DEFSET)];set[i]=v;store.set('macd-set',set);if(tr){series();redraw()}paint(skip)};
+  const paint=skip=>{const q=set||defset();ROW.forEach(([,L],i)=>{I[i][0].value=nearest(L,q[i]);if(I[i][1]!==skip)I[i][1].value=sh(q[i],i)});
+    const warm=3*q[0]*Math.max(q[2],q[3])>3e5;back.hidden=own();const led=book==='wk-macd-s'?'; плюс дальше вёлся по MACD потока заявок 16 / 64 / 21, здесь считается только MACD цены':'';note.textContent=own()?(led?'Слом по этим настройкам'+led:'Так закрыта сделка'):warm?'До входа есть 5 минут ленты, этого мало: начало неточное':'Сделка закрыта по '+setText(defset())+led};
+  const put=(i,v,skip)=>{set=[...(set||defset())];set[i]=v;store.set(setKey(),set);if(tr){series();redraw()}paint(skip)};
   ROW.forEach(([name,L],i)=>{const a=el('input'),b=el('input');a.type='range';a.min=0;a.max=L.length-1;b.type='text';b.inputMode='decimal';a.setAttribute('aria-label',name);b.setAttribute('aria-label',name+', число');
     a.oninput=()=>put(i,L[+a.value]);
     b.oninput=()=>{const v=parseFloat(b.value.replace(',','.')),x=i?Math.round(v):Math.round(v*1e3);if(x>=(i?1:10)&&x<=(i?5e3:3e5))put(i,x,b)};b.onblur=()=>paint();
     I.push([a,b]);box_.append(el('span','',name),a,b)});
-  box_.append(note,back);back.onclick=()=>{set=null;store.set('macd-set',null);if(tr){series();redraw()}paint()};
+  box_.append(note,back);back.onclick=()=>{set=null;store.set(setKey(),null);if(tr){series();redraw()}paint()};
   const open=v=>{box_.hidden=!v;$('#gear').setAttribute('aria-expanded',v)};paint();gearPaint=()=>paint();
   $('#gear').onclick=()=>open(box_.hidden);
   $('#gear').onkeydown=box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
