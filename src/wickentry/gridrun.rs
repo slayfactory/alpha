@@ -410,6 +410,7 @@ pub fn run_coin_grid(
                                     smax: &pa.s4.smax,
                                     cands: None,
                                     fill: None,
+                                    flow: None,
                                 };
                                 base.build_cands(&armed, tw.i0, tw.i1, &LAD)
                             });
@@ -435,6 +436,7 @@ pub fn run_coin_grid(
                         smax: &pa.s4.smax,
                         cands: Some(cd),
                         fill: None,
+                        flow: None,
                     };
                     let prm = Params {
                         share_min: 0.0,

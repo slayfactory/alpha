@@ -156,6 +156,8 @@ pub struct Scan<'a> {
     pub cands: Option<&'a Cands>,
     /// TK-1125 fill cap (`fillcap`): the window's prints with their $ and aggressor side, and the cap; `None` = the stored fills (a print of either side fills a resting order or a taker exit, every fill is a whole lot)
     pub fill: Option<super::fillcap::FillView<'a>>,
+    /// TK-1125 state exit keys (`mq` / `zq`): the $ and the buyer-was-maker flag of every print of `t`; read by the signal exit only, `None` otherwise (`fill` stays what turns the fill rules on)
+    pub flow: Option<(&'a [f64], &'a [bool])>,
 }
 
 /// `res` of the Python: the entry print, the level (= the entry price of a resting maker), the centre and the sigma of the decision second, the target and the unit; `base` = the extreme the level was measured from (`lbase` of the

@@ -413,6 +413,40 @@ fn parse_extras(s: &str) -> Result<Extras> {
                     }
                 }
             }
+            "hs" => {
+                ex.macd.handover = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras hs: 1 a position in plus at the first set's break is handed over to the second exit, 0 rule P as is"),
+                }
+            }
+            "hx" | "hl" => {
+                let on = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras hx / hl: 1 or 0 (hx: a handed position leaves at the first bar close in minus; hl: the state is each lot's own)"),
+                };
+                if k == "hx" {
+                    ex.macd.strict = on;
+                } else {
+                    ex.macd.own_state = on;
+                }
+            }
+            "pn" => ex.macd.count = v.parse()?,
+            "zn" => ex.macd.count2 = v.parse()?,
+            "hh" => ex.macd.hold_ms = v.parse()?,
+            "mq" | "zq" => {
+                let flow = match v {
+                    "p" => false,
+                    "f" => true,
+                    _ => bail!("extras mq / zq: the series the MACD reads, p the price, f the flow (cumulative signed taker $)"),
+                };
+                if k == "mq" {
+                    ex.macd.flow = flow;
+                } else {
+                    ex.macd.flow2 = flow;
+                }
+            }
             "rn" => {
                 ex.macd.renew = match v {
                     "0" => false,
@@ -438,7 +472,7 @@ fn parse_extras(s: &str) -> Result<Extras> {
                 })?
             }
             _ => bail!(
-                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, rn, cb, fc, fs"
+                "extras {k:?}: kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -483,6 +517,39 @@ fn parse_extras(s: &str) -> Result<Extras> {
         {
             bail!("extras zf / zs / zg / zx: the second set needs mx=1|2, mr=P on closed bars and all three periods, 1 <= zf < zs <= 2000, 1 <= zg <= 2000");
         }
+    }
+    if (m.handover || m.count != 1 || m.flow || m.count2 != 1 || m.flow2 || m.hold_ms != -1)
+        && (m.mode == MacdMode::Off || m.kind != ExitKind::Macd || m.rule != RULE_P || m.intrabar)
+    {
+        bail!("extras hs / pn / zn / mq / zq / hh: they need mx=1|2 and mr=P on closed bars");
+    }
+    if !(1..=1000).contains(&m.count) || !(1..=1000).contains(&m.count2) {
+        bail!("extras pn / zn: 1 .. 1000 weaker bars in a row");
+    }
+    if !(-1..=600_000).contains(&m.hold_ms) {
+        bail!("extras hh: the extra hold in ms, 0 .. 600000; -1 = none");
+    }
+    if m.handover {
+        // one second exit: the second set or the fixed hold. The fill cap sizes the entries (the weights of the average); its split of a maker exit is not the handover's, so the cap goes with `mx=1` only (no maker exit there)
+        if m.second.is_some() == (m.hold_ms >= 0)
+            || ex.fs
+            || (ex.fc != 0 && m.mode != MacdMode::Only)
+        {
+            bail!(
+                "extras hs: exactly one second exit, zf / zs / zg or hh; fc only with mx=1; no fs"
+            );
+        }
+    } else if m.strict
+        || m.own_state
+        || m.count2 != 1
+        || m.flow2
+        || m.hold_ms != -1
+        || (m.second.is_some() && m.keyed())
+    {
+        bail!("extras hx / hl / zn / zq / hh, and a second set beside pn / mq: they need hs=1");
+    }
+    if m.flow2 && m.second.is_none() {
+        bail!("extras zq: it needs the second set zf / zs / zg");
     }
     if m.intrabar && m.kind != ExitKind::Macd {
         bail!("extras mi: the intrabar evaluation is the MACD's (mk=m)");
@@ -647,6 +714,30 @@ fn extras_suffix(e: &Extras) -> String {
         if z.zero {
             s.push_str(";zx=1");
         }
+    }
+    if m.handover {
+        s.push_str(";hs=1");
+    }
+    if m.count != lm.count {
+        s.push_str(&format!(";pn={}", m.count));
+    }
+    if m.count2 != lm.count2 {
+        s.push_str(&format!(";zn={}", m.count2));
+    }
+    if m.flow {
+        s.push_str(";mq=f");
+    }
+    if m.flow2 {
+        s.push_str(";zq=f");
+    }
+    if m.hold_ms != lm.hold_ms {
+        s.push_str(&format!(";hh={}", m.hold_ms));
+    }
+    if m.strict {
+        s.push_str(";hx=1");
+    }
+    if m.own_state {
+        s.push_str(";hl=1");
     }
     if m.renew != lm.renew {
         s.push_str(&format!(";rn={}", u8::from(m.renew)));
@@ -1353,6 +1444,7 @@ pub fn run_phase_ext(
             smax: &s4.smax,
             cands: None,
             fill: None,
+            flow: None,
         };
         let prm = match base {
             Base::R3 {

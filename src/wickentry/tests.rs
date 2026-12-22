@@ -1425,6 +1425,7 @@ pub(super) fn scan_of<'a>(
         smax: &d.sa.smax,
         cands,
         fill: None,
+        flow: None,
     }
 }
 

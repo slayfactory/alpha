@@ -754,9 +754,10 @@ pub(super) fn run_cell_with(
     let Some(sh) = am.share.as_ref() else {
         return status6(dr);
     };
-    // TK-1125 fill cap: a cell with `fc` / `fs` needs the window's prints with their $ and aggressor (`TapeWin::fill`)
+    // TK-1125 fill cap: a cell with `fc` / `fs` needs the window's prints with their $ and aggressor (`TapeWin::fill`); so does a flow MACD (`mq` / `zq`)
     let want_fill = cell.ex.fc != 0 || cell.ex.fs;
-    if want_fill && tw.fill.is_none() {
+    let want_flow = cell.ex.macd.needs_flow();
+    if (want_fill || want_flow) && tw.fill.is_none() {
         return status6(dr);
     }
     // F4: the seconds the range gate left and the R2 approach-share mask refuses (R3: none, the share is a gate at the fill)
@@ -823,6 +824,11 @@ pub(super) fn run_cell_with(
             }),
             _ => None,
         },
+        flow: tw
+            .fill
+            .as_ref()
+            .filter(|_| want_flow)
+            .map(|f| (f.v.as_slice(), f.bm.as_slice())),
     };
     let prm = Params {
         share_min: cell.share_min,
@@ -1167,7 +1173,10 @@ pub(super) struct JobCtx<'a> {
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
     let plan = jc.plan;
-    let need_fill = plan.cells.iter().any(|c| c.ex.fc != 0 || c.ex.fs);
+    let need_fill = plan
+        .cells
+        .iter()
+        .any(|c| c.ex.fc != 0 || c.ex.fs || c.ex.macd.needs_flow());
     let nph = jc.phases.len();
     let ncp = plan.cells.len() * nph;
     let mut cps: Vec<CoinCp> = (0..ncp)
@@ -1792,6 +1801,11 @@ pub(super) fn write_dump_with(
             "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\tt_in_ms\tt_out_ms\tp_out\thow\tnet_bps\t",
         );
         stext.push_str(Shape::COLS);
+        // the state at the break (`hs`): two columns, only in a pass with such a cell
+        if plan.cells.iter().any(|c| c.ex.macd.handover) {
+            stext.push('\t');
+            stext.push_str(Shape::COLS_STATE);
+        }
         stext.push('\n');
     }
     // TK-1125 fill cap: the share of the lot the entry was granted and the pieces of its maker exit, a file of its own (fills.tsv keeps its format; its `net_usd` is the weighted $)
@@ -1953,6 +1967,7 @@ fn dump_cell(
     want_shape: bool,
     want_cap: bool,
 ) -> CellDump {
+    let want_state = plan.cells.iter().any(|c| c.ex.macd.handover);
     let nph = args.phases.len().max(1);
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let (mut ftext, mut ptext, mut stext, mut ctext) =
@@ -2155,6 +2170,9 @@ fn dump_cell(
                     f.net
                 );
                 f.shape.tsv(&mut stext);
+                if want_state {
+                    f.shape.tsv_state(&mut stext);
+                }
                 stext.push('\n');
             }
         }
