@@ -157,8 +157,10 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         ("CCC", 3, 120_000),
     ] {
         let t = t0 + t;
+        // AAA leaves by its stop: the one lot of the later sale
+        let how = if coin == "AAA" { 4 } else { 30 };
         fills += &format!(
-            "12\t0\tj\t{coin}\t{pos}\t1\t1\t100\t{t}\t2.0\t{}\t2.0\t30\t100\t5\t300\t-100\n",
+            "12\t0\tj\t{coin}\t{pos}\t1\t1\t100\t{t}\t2.0\t{}\t2.0\t{how}\t100\t5\t300\t-100\n",
             t + 1000
         );
         orders += &format!(
@@ -174,7 +176,7 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
     std::fs::write(at("names"), "cell\tname\n12\tq-be4-w1000\n").unwrap();
     std::fs::write(
         at("walk.tsv"),
-        "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\n",
+        "cell\tphase\tjob\tcoin\tpos\tlot\tstatus\treal_net_bps\tspread_bps\ttouch_ms\ts100_model_bps\ts100_real_bps\ts100_signal\ts250_model_bps\ts250_real_bps\ts250_signal\n12\t0\tj\tAAA\t1\t1\twalked\t60\t8\t900\t-200\t-190\t0\t-210\t-230\t1\n",
     )
     .unwrap();
     let ctx = at("ctx").join("2026-10");
@@ -255,6 +257,27 @@ fn groups_costs_and_the_price_of_a_lot_without_a_book() {
         assert!((row(group, "model")["usd"].parse::<f64>().unwrap() - 5.0).abs() < 1e-3);
     }
     assert_eq!(row("H", "model")["trades"], "1.0000");
+    // 0.15 s later the book of AAA pays 40 bps of 500 $ less
+    let later = read("later.tsv");
+    let sold = later
+        .iter()
+        .find(|r| {
+            r["group"] == "I" && r["at_ms"] == "250" && r["side"] == "all" && r["part"] == "all"
+        })
+        .unwrap();
+    for (column, value) in [
+        ("lots", "1.0000"),
+        ("diff_usd", "-2.0000"),
+        ("mean_usd", "-11.5000"),
+        ("fell_on_pct", "100.0000"),
+        ("signal_first", "1.0000"),
+        ("known_pct", "100.0000"),
+    ] {
+        assert_eq!(sold[column], value, "{column}");
+    }
+    assert!(later
+        .iter()
+        .any(|r| r["part"] == "touch later" && r["group"] == "I" && r["lots"] == "1.0000"));
     let costs = read("costs.tsv");
     let cost = costs
         .iter()
