@@ -35,8 +35,13 @@ Sum of four grids / 4, one 500 $ deposit, 3-day blocks, 4 000 draws.
 - The largest day of the market (10 October or what the table shows) apart: with and without it. A result that lives on one day is said so.
 - Beside: wins, win / loss, worst loss, МПП / МПУ, drawdown, months, three best coins, without the ten best, trades at the same time (one deposit refuses the rest: how many).
 
+## 4b. Second question: the stop that sells 0.25 s after the touch
+On seen trades the critic found (`touch-reading.md` § 3, best of eight moments): the sale 0.25 s after the touch of −1 % instead of 0.1 s gives +141 / +194 $ (ladder) and +71 / +98 $ (blow entry, long / short), a smaller mean loss at the stop and every month up. The trades of group N are the first ones where nobody has looked. The trigger does not move and nothing is waited for: the stop always sells, 0.15 s later; it is not sitting through a loss (В-363) as long as the mean loss and its worst twentieth do not grow, and that is printed first.
+- **MAIN 2:** all stop exits (`how` 4) of X3 on group N, any size of the blow, both sides: $ at touch + 250 ms minus $ at touch + 100 ms, the lot walked through the real book at both moments, band by 3-day blocks. Answers: above 0 → «позже на 0,15 с лучше и на новых монетах», a key for the engine (delay of the stop alone, the signal keeps its own); across 0 → «не видно»; below 0 → the finding was the choice of the moment.
+- Printed without a label: 150, 350, 500, 1 000, 2 000 ms; the sides; `a-be4-w1000`; the same on group I (seen, a replicate); touches within 30 ms of the fill apart; the share where the price fell on in the 0.15 s, the mean and the worst of those; the lots whose signal or target would have left inside the 0.15 s (counted, kept at the stop's price).
+
 ## 5. What follows
 (i) → the list is dropped for this entry: «5 % and more on any coin» goes to the site as trades to look at, and the next is the real delay and the queue in front of the limit. (iii) → the list is the edge; the question becomes what about a coin makes its blows come back. (ii) → the inside stays as it is.
 
 ## 6. Trials, speed, drop basis
-6 cells × 4 grids, one main question. Seen days, unseen trades. Engine: about a minute a grid (estimate from the gate run, see `../blow-elsewhere.md`). Drop basis: LYNUSDT; coin-days without a tick file (counted); one deposit.
+6 cells × 4 grids, two main questions (the money of «5 % and more» on N; the later sale of the stop on N), each read once. Seen days, unseen trades. Engine: about a minute a grid (estimate from the gate run, see `../blow-elsewhere.md`). Drop basis: LYNUSDT; coin-days without a tick file (counted); one deposit.
