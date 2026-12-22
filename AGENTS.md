@@ -1,6 +1,6 @@
 # alpha
 
-Rust for all computing code, Python glue only (В-339). Crypto-exchange data and research: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
+Rust for all computing code and every reading a result rests on; Python only for small scripts nothing rests on (В-339, В-367; → hook python-pass). Crypto-exchange data and research: websocket collectors, backtests, search for trading regularities. The bot belongs to the robot of ФК «Викинг» (documentation — MCP `viking-docs`).
 
 Work in T3 Code follows pstack: the coordinator is the main chat, executors / verifiers / critics / readers are child agents `.claude/agents/*.md` started by `mcp__t3-code__delegate_task` (В-328; a delegate child survives the coordinator's /clear; the native Agent only outside T3, plain CLI / headless; model and effort in their frontmatter, effort passed as `target.options.effort`; `.claude/skills/poteto-mode/references/t3-runtime.md`). The owner's standing orders — `.claude/preferences.md` (the coordinator's file; each item ends with the one file where its rule is operative; children get their part through the agent file — В-279). **The two main orders — В-277 and В-278 — are Core rules 1–2 below (hook: agree-opener); the standard — `docs/research/CRITICAL-THINKING.md`.**
 

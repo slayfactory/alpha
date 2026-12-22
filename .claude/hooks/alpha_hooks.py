@@ -12,6 +12,7 @@ guard that is off must not look like a pass). Names the tests and tools read (`H
 import sys
 
 _STDIN = None
+_PY_PASS_TRIGGERS = ("aggtrades", "cryptohft", "orderbook", "bookdepth", "multiprocessing", "processpool", "numba", "fromfile", "memmap", "tick_store", "grid.npy")  # В-367 python_pass below (`tick-store` is an _ALPHA_TRIGGERS word)
 _CAP_TRIGGERS = ("pytest", "cargo", "vps-check", "land.sh")  # TK-1087 output-cap rule (output_cap_pretool below)
 # PreToolUse is called on every shell command: a call that cannot hit a rule leaves before json / re are imported
 _ALPHA_TRIGGERS = ('"agent_id"', "handoff.md", "timeout", "kill", "store-verify", "push", "headless", "playwright", "puppeteer", "139.99", "docker", "solta", "sleep", "storagebox", "u677479", "/box/",
@@ -19,7 +20,7 @@ _ALPHA_TRIGGERS = ('"agent_id"', "handoff.md", "timeout", "kill", "store-verify"
              "claude-artifacts", "send_to_user", "delegate_task", "t3_thread_launch", "create_threads", "cargo", "merge", "pull", "reset", "update-ref", "branch -", "checkout", "switch", "commit", "cherry-pick", "rebase", "revert", "alpha-", "alpha_", "claude/*", "claude\\\\*", "delegate-", "delegate_", "HOME", "USERPROFILE", " am ", "land.sh", "fetch", "land-token", "land_token")  # (TK-1085: `git fetch -u` on the trunk, the landing token file; TK-1092 v2: `alpha-` / `alpha_` also reach a GLOB of the records name, `claude/*` the glob over its directory) every pattern below needs one of these words; `ssh`, `rm` alone are not enough
 if __name__ == "__main__":
     _STDIN = sys.stdin.read()
-    if '"PreToolUse"' in _STDIN and not any(t.lower() in _STDIN.lower() for t in _ALPHA_TRIGGERS + _CAP_TRIGGERS):  # case-insensitive: `GIT.EXE`
+    if '"PreToolUse"' in _STDIN and not any(t.lower() in _STDIN.lower() for t in _ALPHA_TRIGGERS + _CAP_TRIGGERS + _PY_PASS_TRIGGERS):  # case-insensitive: `GIT.EXE`
         sys.exit(0)
 
 import json
@@ -336,6 +337,42 @@ def land_pretool(d):
 
 
 W.PRETOOL_EXT.append(land_pretool)
+
+
+# ---------- no computing pass in Python (В-339, В-367): the order stood in the agent files only, and on 22.12 the coordinator had written 64 Python passes over the tape / the book ----------
+
+# plain strings, compiled on the first use: an owner message pays for no pattern of this check (the CompileCount test)
+PY_PASS = (r"(?i)tick[-_]store|aggTrades|cryptohft|order_?book\b|bookDepth|\bmultiprocessing\b|ProcessPool|\bnumba\b|np\.(?:fromfile|memmap)|\bgrid\.npy")  # raw market data, or the tools a heavy pass needs
+PY_CODE = r"""(?m)(?:^|;)\s*(?:import\s+[\w.]+\s*(?:$|[,;#"']|as\b)|from\s+[\w.]+\s+import\b)"""  # code, not prose that starts with «import of …» / «from now on»
+PY_GLUE = (r"(?i)#[ \t]*Glue:[ \t]*\S+(?:[ \t]+\S+){3,}")  # on one line: a reason of at least four words
+PY_FREE_PATH = (r"(?i)(?:^|/)(?:tests?|\.claude/hooks|tools/portable-workflow)/|(?:^|/)test_[^/]*\.py$")
+PY_INLINE = r"(?i)\bpython[\w.]*\b|\.py\b"
+PY_PASS_MSG = ("Owner rule В-339 / В-367 («все долэно быть на раст за исключением мелких скриптов который не влияют ни на что»): a pass over the tape, the tick store or the "
+               "order book is Rust under src/, never Python. A small script no number rests on: add the line `# Glue: <what it reads and why nothing rests on it>`.")
+
+
+def python_pass_verdict(tool, inp):
+    """A Python file written, or Python code inside a shell command, that reads raw market data or starts a worker pool."""
+    if tool in W.SHELL_TOOLS:
+        text = inp.get("command") or ""
+        if not re.search(PY_INLINE, text) or not re.search(PY_CODE, re.sub(r"""(\s-c\s+)["']""", r"\1\n", text)):
+            return []
+    else:
+        path = str(inp.get("file_path") or "").replace("\\", "/")
+        if not path.lower().endswith(".py") or re.search(PY_FREE_PATH, path):
+            return []
+        text = "\n".join([inp.get("content") or "", inp.get("new_string") or ""] + [e.get("new_string") or "" for e in inp.get("edits") or [] if isinstance(e, dict)])
+    return [("python-pass", PY_PASS_MSG)] if re.search(PY_PASS, text) and not re.search(PY_GLUE, text) else []
+
+
+def python_pass_pretool(d):
+    tool, inp = d.get("tool_name") or "", d.get("tool_input") or {}
+    if not isinstance(inp, dict) or not (tool in W.SHELL_TOOLS or tool in ("Write", "Edit", "MultiEdit")):
+        return []
+    return python_pass_verdict(tool, inp)
+
+
+W.PRETOOL_EXT.append(python_pass_pretool)
 
 
 # ---------- the output-cap guard (TK-1087): `bashOutputMaxChars` 11000 keeps only the HEAD of a failed command's output ----------
