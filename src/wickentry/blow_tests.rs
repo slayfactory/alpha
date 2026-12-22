@@ -581,6 +581,10 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         // a ten-second blow, a 15-s quiet, the bounce and the wave, no % stop at all
         "be=4;bw=10000;bq=15000;bb=2;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42",
         "be=4;bl=w;wf=12;ws=104;wg=42;bf=100;fc=100",
+        // TK-1125: the time-bar controls and the event bars, the wave on its own 250-ms bars
+        "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;mo=62;mw=125;wo=125",
+        "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;mo=374;mw=500;wo=187",
+        "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ck=d;cs=12;wo=187",
     ] {
         let a = go(tail).expect(tail);
         let name = super::run::base_name(&a);
@@ -595,6 +599,11 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "bf=100",
         "be=4;wf=6",
         "be=4;bl=w;wf=60;ws=52",
+        // `wo` is the offset of the wave's 250-ms bars: it needs the wave
+        "wo=125",
+        "be=4;wo=125",
+        "be=4;bl=w;wo=250",
+        "be=4;bl=w;wo=-1",
         "be=4;cb=1",
         "be=4;b2=0.5;np=1",
         "be=4;bl=0",
@@ -603,6 +612,16 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn the_waves_bars_are_the_exits_unless_wo_says_them() {
+    assert_eq!(cfg().wave_bars((62, 125)), (62, 125));
+    let own = BlowCfg {
+        wave_off: Some(187),
+        ..cfg()
+    };
+    assert_eq!(own.wave_bars((62, 125)), (187, 250));
 }
 
 /// The fills of the buy and the sell lots and every order of `prints`, every second armed, `refused` = a print that may not fill.

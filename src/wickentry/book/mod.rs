@@ -1,5 +1,5 @@
 //! TK-1125: the exits of the wick engine priced through the vendor's (CryptoHFTData) real order book of Binance futures.
-//! `alpha-wickentry book quotes|moments|walk`; card `kb/task/TK-1125/book-reader.md`.
+//! `alpha-wickentry book quotes|moments|walk|read|touch|touch-read`; card `kb/task/TK-1125/book-reader.md`.
 //! Owner: «я писал всё в раст» · «Попробуй взять из hft какого то там подрядчика. У нас ключ есть сравни с бинансом».
 //!
 //! The port of the Python `obq_b.py` (quotes: replay of the hour files), of the list scripts (moments) and of `bookpx.py` / `react10_real.py`
@@ -7,6 +7,9 @@
 //! the decision path of `breakout::tick`.
 
 pub mod entry;
+pub mod events;
+#[cfg(test)]
+mod events_tests;
 pub mod fetch;
 pub mod hour;
 pub mod moments;
@@ -19,6 +22,7 @@ pub mod risktables;
 pub mod stopat;
 pub mod store;
 pub mod taker;
+pub mod touch;
 pub mod tsv;
 pub mod walk;
 
@@ -252,6 +256,10 @@ pub enum BookCmd {
         #[arg(long, conflicts_with = "wide_se")]
         sup_t: bool,
     },
+    /// what tells a dip from an avalanche at the -1 % touch: one row a lot, level and look, the gates and the counts (`touch`)
+    Touch(Box<touch::Args>),
+    /// the tables of the reading of `touch.tsv`
+    TouchRead(touch::read::Args),
     /// the tables of the risk run: levels, the bar, the two accounts, paired differences, wins against the share needed
     Risk {
         /// run directories with `rr-positions.tsv`, `rr-lots.tsv`, `rr-cells.tsv` (one a grid)
@@ -287,6 +295,35 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+    },
+    /// each event-bar row against its base over the grids (`events.rs`): pairs, cold lots, $ with its band, the level of the largest difference
+    Events {
+        /// run directories with `fills.tsv` and `macd-shape.tsv`, one a grid
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `base:row,row,first-last[@flow row]` (cell ids); several allowed
+        #[arg(long = "group", required = true)]
+        groups: Vec<String>,
+        /// the rows of one clock: the pairs on the lots warm in all of them; several allowed
+        #[arg(long = "sizes")]
+        sizes: Vec<String>,
+        /// a cell file of the run, for the names
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// a directory: `pair.tsv`, `level.tsv`, `counts.tsv`
+        #[arg(long)]
+        out: PathBuf,
+        /// draws of days for the band
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        /// draws of day signs for the level, above 20 days (up to 20 every pattern is read)
+        #[arg(long, default_value_t = 10_000)]
+        sign_draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        /// where the days begin (default 2026-12-01 00:00 UTC)
+        #[arg(long, default_value_t = 1_796_083_200_000)]
+        origin_ms: i64,
     },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
@@ -371,6 +408,27 @@ pub enum BookCmd {
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Events {
+            runs,
+            groups,
+            sizes,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        } => events::run(&events::Args {
+            runs,
+            groups,
+            sizes,
+            names,
+            out,
+            draws,
+            sign_draws,
+            seed,
+            origin_ms,
+        }),
         BookCmd::Store {
             list,
             store,
@@ -488,6 +546,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             wide_se,
             sup_t,
         }),
+        BookCmd::Touch(a) => touch::run(&a),
+        BookCmd::TouchRead(a) => touch::read::run(&a),
         BookCmd::Rings {
             runs,
             names,

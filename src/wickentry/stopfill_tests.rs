@@ -160,8 +160,9 @@ fn fingerprint(f: &Fx) -> u64 {
     h
 }
 
-/// The stored walk, as the OLD code (before `TakerFill`, the tree of 9f75f1125) produced it on the same three sweeps: its fingerprint, computed there and written here. The current functions must give exactly it.
-const OLD_WALK_FINGERPRINT: u64 = 0xfcb3499a6636e2c5;
+/// The stored walk, as the OLD code (before `TakerFill`, the tree of 9f75f1125) produced it on the same three sweeps: its fingerprint, computed there and written here (`0xfcb3499a6636e2c5`). The current functions must give exactly
+/// it, but for one change since: a print on the stop's level triggers by `walk::stop_hit`, the sweeps' stops being products; hence the new value.
+const OLD_WALK_FINGERPRINT: u64 = 0xc31ad6c75913b4b1;
 
 #[test]
 fn the_walks_equal_the_fingerprint_of_the_old_code() {

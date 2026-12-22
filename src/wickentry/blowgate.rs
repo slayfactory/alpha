@@ -60,7 +60,11 @@ pub struct Lot {
     pub p_out: String,
     /// the blow it came from (`blow-orders.tsv`)
     pub t_blow: i64,
+    /// its largest move in 1 s until the order was in the book (`max1s_pct`) is `BIG_MOVE_PCT` or more
+    pub big: bool,
 }
+
+pub const BIG_MOVE_PCT: f64 = 5.0;
 
 fn table<'a>(text: &'a str, cols: &[&str]) -> Result<impl Iterator<Item = Vec<&'a str>>> {
     let mut lines = text.lines();
@@ -110,7 +114,7 @@ pub fn read_lots(
             .map(Some)
             .ok_or_else(|| anyhow!("{sym}: a coin the list does not have"))
     };
-    let mut blow: HashMap<Key, i64> = HashMap::new();
+    let mut blow: HashMap<Key, (i64, bool)> = HashMap::new();
     let text = read("blow-orders.tsv")?;
     for f in table(
         &text,
@@ -122,9 +126,10 @@ pub fn read_lots(
             "t_blow_ms",
             "t_gone_ms",
             "gone",
+            "max1s_pct",
         ],
     )? {
-        let [c, coin, sd, rung, t_blow, t_gone, gone] = f.as_slice() else {
+        let [c, coin, sd, rung, t_blow, t_gone, gone, max1s] = f.as_slice() else {
             bail!("blow-orders.tsv: a short row");
         };
         if *c != cell || *gone != "filled" {
@@ -133,7 +138,10 @@ pub fn read_lots(
         if let Some(coin) = id(coin)? {
             blow.insert(
                 (coin, side(sd)?, rung.parse()?, t_gone.parse()?),
-                t_blow.parse()?,
+                (
+                    t_blow.parse()?,
+                    max1s.parse::<f64>().is_ok_and(|x| x >= BIG_MOVE_PCT),
+                ),
             );
         }
     }
@@ -155,7 +163,7 @@ pub fn read_lots(
             continue;
         };
         let key: Key = (coin, side(sd)?, rung.parse()?, t_in.parse()?);
-        let t_blow = *blow
+        let (t_blow, big) = *blow
             .get(&key)
             .ok_or_else(|| anyhow!("fill {key:?}: no filled order of it"))?;
         let lot = Lot {
@@ -163,6 +171,7 @@ pub fn read_lots(
             t_out: (*t_out).to_string(),
             p_out: (*p_out).to_string(),
             t_blow,
+            big,
         };
         if lots.insert(key, lot).is_some() {
             bail!("two lots at {key:?}");
@@ -206,6 +215,12 @@ impl OldWins {
             w.sort_unstable();
         }
         Ok(o)
+    }
+
+    /// Did the coin have any old window at all?
+    #[must_use]
+    pub fn has(&self, coin: u32) -> bool {
+        self.wins.contains_key(&coin)
     }
 
     /// Was the blow at `t` of `coin` inside an old window, and was the coin armed then: (inside, armed).
@@ -371,6 +386,61 @@ fn count(n: usize) -> f64 {
     u32::try_from(n).map_or(f64::INFINITY, f64::from)
 }
 
+/// The new fills by group (N: the coin had no old window at all; H: a coin of the old windows at another hour), month and side, those of a big move apart.
+fn groups(
+    s: &mut String,
+    keys: &[Key],
+    new: &BTreeMap<Key, Lot>,
+    in_old: &dyn Fn(u32) -> bool,
+) -> Result<()> {
+    let mut by: BTreeMap<(char, String, i8), [usize; 2]> = BTreeMap::new();
+    let mut coins: BTreeSet<(char, u32)> = BTreeSet::new();
+    for k in keys {
+        let g = if in_old(k.0) { 'H' } else { 'N' };
+        coins.insert((g, k.0));
+        let month = date_of_day(k.3.div_euclid(DAY_MS));
+        let month = month.get(..7).unwrap_or_default().to_string();
+        let x = by.entry((g, month, k.1)).or_default();
+        x[0] += 1;
+        x[1] += usize::from(new.get(k).is_some_and(|l| l.big));
+    }
+    for g in ['N', 'H'] {
+        let n: usize = by.iter().filter(|x| x.0 .0 == g).map(|x| x.1[0]).sum();
+        let big: usize = by.iter().filter(|x| x.0 .0 == g).map(|x| x.1[1]).sum();
+        let c = coins.iter().filter(|x| x.0 == g).count();
+        writeln!(s, "group {g}: {n} fills of {c} coins, of them a move of {BIG_MOVE_PCT} % or more in 1 s {big}")?;
+    }
+    for ((g, month, sd), [n, big]) in &by {
+        writeln!(
+            s,
+            "group {g} {month} side {sd}: {n}, of them {BIG_MOVE_PCT} % or more {big}"
+        )?;
+    }
+    Ok(())
+}
+
+/// (minute of the day, coins, fills) of the busiest day of `keys`, the ten minutes with the most coins.
+#[must_use]
+pub fn busy_minutes(keys: &[Key]) -> (i64, Vec<(i64, usize, usize)>) {
+    let mut day: BTreeMap<i64, usize> = BTreeMap::new();
+    for k in keys {
+        *day.entry(k.3.div_euclid(DAY_MS)).or_default() += 1;
+    }
+    let Some((&d, _)) = day.iter().max_by_key(|x| *x.1) else {
+        return (0, Vec::new());
+    };
+    let mut min: BTreeMap<i64, (BTreeSet<u32>, usize)> = BTreeMap::new();
+    for k in keys.iter().filter(|k| k.3.div_euclid(DAY_MS) == d) {
+        let x = min.entry(k.3.rem_euclid(DAY_MS) / 60_000).or_default();
+        x.0.insert(k.0);
+        x.1 += 1;
+    }
+    let mut top: Vec<(i64, usize, usize)> = min.iter().map(|(&m, x)| (m, x.0.len(), x.1)).collect();
+    top.sort_by_key(|&(m, coins, fills)| (std::cmp::Reverse((coins, fills)), m));
+    top.truncate(10);
+    (d, top)
+}
+
 /// `alpha-wickentry blow-gate`.
 pub fn run(a: &GateArgs) -> Result<()> {
     let keys: Vec<String> = parse_blocks(&a.blocks)?
@@ -468,7 +538,126 @@ pub fn run(a: &GateArgs) -> Result<()> {
     fresh.extend(&c.unarmed);
     fresh.sort_unstable();
     quality(&mut s, &fresh, &usd, &listed)?;
+    groups(&mut s, &fresh, &new, &|coin| wins.has(coin))?;
+    let (day, minutes) = busy_minutes(&fresh);
+    for (m, coins, fills) in minutes {
+        writeln!(
+            s,
+            "busy minute of {} {:02}:{:02}: coins {coins}, fills {fills}",
+            date_of_day(day),
+            m / 60,
+            m % 60
+        )?;
+    }
     print!("{s}");
     fs::write(&a.out, s).with_context(|| format!("write {}", a.out.display()))?;
+    Ok(())
+}
+
+/// What `alpha-wickentry blow-diff` reads: two runs of one cell (grid by grid), and optionally a third to say which of the two it sides with.
+#[derive(clap::Args, Debug)]
+pub struct DiffArgs {
+    #[arg(long, value_delimiter = ',')]
+    pub a: Vec<PathBuf>,
+    #[arg(long, value_delimiter = ',')]
+    pub b: Vec<PathBuf>,
+    #[arg(long, value_delimiter = ',')]
+    pub against: Vec<PathBuf>,
+    #[arg(long)]
+    pub cell: u32,
+    #[arg(long, default_value = "LYNUSDT")]
+    pub exclude: String,
+    /// sum `net_usd` as well: only for two runs over the 2 h windows (their money has been read)
+    #[arg(long)]
+    pub money: bool,
+}
+
+/// (coin, side, rung, entry time) -> (entry price, exit time, exit price) and the lot's net $.
+type Exits = BTreeMap<(String, i8, u32, i64), ([String; 3], f64)>;
+
+fn read_exits(run: &Path, cell: u32, exclude: &str, money: bool) -> Result<Exits> {
+    let path = run.join("fills.tsv");
+    let text = fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+    let cell = cell.to_string();
+    let mut cols = vec![
+        "cell", "coin", "sd", "rung", "t_in_ms", "p_in", "t_out_ms", "p_out",
+    ];
+    if money {
+        cols.push("net_usd");
+    }
+    let mut m = Exits::new();
+    for f in table(&text, &cols)? {
+        let [c, coin, sd, rung, t_in, p_in, t_out, p_out, rest @ ..] = f.as_slice() else {
+            bail!("{}: a short row", path.display());
+        };
+        if *c != cell || exclude.split(',').any(|x| x == *coin) {
+            continue;
+        }
+        let usd = match rest.first() {
+            Some(x) => x.parse()?,
+            None => 0.0,
+        };
+        let key = ((*coin).to_string(), side(sd)?, rung.parse()?, t_in.parse()?);
+        let lot = [p_in, t_out, p_out].map(|x| (*x).to_string());
+        m.insert(key, (lot, usd));
+    }
+    Ok(m)
+}
+
+/// `alpha-wickentry blow-diff`: lots of `a` against lots of `b`.
+pub fn diff(a: &DiffArgs) -> Result<()> {
+    if a.a.len() != a.b.len() || !(a.against.is_empty() || a.against.len() == a.a.len()) {
+        bail!("--a, --b and --against: one run a grid each");
+    }
+    let (mut n_a, mut n_b, mut same, mut differ, mut only_a, mut only_b) = (0, 0, 0, 0, 0, 0);
+    let (mut as_a, mut as_b) = (0, 0);
+    let (mut usd_a, mut usd_b, mut usd_differ) = (0.0, 0.0, 0.0);
+    let mut shown = 0;
+    for (i, (pa, pb)) in a.a.iter().zip(&a.b).enumerate() {
+        let x = read_exits(pa, a.cell, &a.exclude, a.money)?;
+        let y = read_exits(pb, a.cell, &a.exclude, a.money)?;
+        let z = a
+            .against
+            .get(i)
+            .map(|p| read_exits(p, a.cell, &a.exclude, false))
+            .transpose()?;
+        n_a += x.len();
+        n_b += y.len();
+        usd_a += x.values().map(|v| v.1).sum::<f64>();
+        usd_b += y.values().map(|v| v.1).sum::<f64>();
+        for (k, (lot, usd)) in &x {
+            match y.get(k) {
+                Some((other, _)) if other == lot => same += 1,
+                Some((other, usd2)) => {
+                    differ += 1;
+                    usd_differ += usd2 - usd;
+                    let third = z.as_ref().and_then(|z| z.get(k)).map(|v| &v.0);
+                    as_a += usize::from(third == Some(lot));
+                    as_b += usize::from(third == Some(other));
+                    if shown < 40 {
+                        shown += 1;
+                        println!(
+                            "differ grid {i}: {} sd {} t_in {}: exit a {} b {} against {}",
+                            k.0,
+                            k.1,
+                            k.3,
+                            lot[2],
+                            other[2],
+                            third.map_or("-", |t| t[2].as_str())
+                        );
+                    }
+                }
+                None => only_a += 1,
+            }
+        }
+        only_b += y.keys().filter(|k| !x.contains_key(*k)).count();
+    }
+    println!("lots a {n_a}, b {n_b}: same {same}, another exit or entry price {differ}, only a {only_a}, only b {only_b}");
+    if !a.against.is_empty() {
+        println!("of the differing ones the third run has a's lot {as_a}, b's lot {as_b}");
+    }
+    if a.money {
+        println!("net $ a {usd_a:.2}, b {usd_b:.2}; b - a over the differing lots {usd_differ:.2}");
+    }
     Ok(())
 }

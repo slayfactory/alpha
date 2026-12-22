@@ -33,9 +33,10 @@ use crate::wickentry::grid::{
     burst_base, burst_features, gate_mask, grid_left, grid_right, move_r1, second_arrays, sel_mask,
     Burst, BurstBase, SecArrays, Selector, TapeIndex,
 };
-use crate::wickentry::io::{read_ctx, CoinCtx, Win};
+use crate::wickentry::io::{read_ctx, tick_on, CoinCtx, Win};
 use crate::wickentry::keep::{self, KeepCoin, KeepTotal};
 use crate::wickentry::macd::Shape;
+use crate::wickentry::macd_events::{loss_ms, EventHist, EventMemo, HIST_MS};
 use crate::wickentry::marks::{Closes, Extremes, MarkFill, MarkRun, PortSeries, SpanOut};
 use crate::wickentry::run::{
     arm_of, coin_weight, default_root, natr_at, natr_band_mask, set_timeout_ms, timeout_ms, Arm,
@@ -52,7 +53,7 @@ use std::fmt::Write as _;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// The blocks of a run: `key:first-day:last-day,...` (UTC days, both inclusive), in time order.
@@ -607,6 +608,14 @@ fn arm_build(
         share: None,
     };
     if n_act == 0 {
+        // no second for the rungs: the blow entry still runs over it (a cell without one returned before this is read)
+        d.share = Some(ShareArm {
+            n_arm: 0,
+            n_arm_pr: 0,
+            first_arm: -1,
+            nact: next_armed(&act),
+            act_c: act,
+        });
         return d;
     }
     let feat = |k: usize| -> Option<&Burst> {
@@ -914,6 +923,12 @@ pub(super) fn run_cell_with(
                                // the exits tied to the risk are stop or target and their own breaks: no opposite fill nets a position out
     if !cell.ex.macd.rr.on() {
         net_sets(&tw.t, &tw.p, LAT, out, &blow, Some(&tw.mm));
+    }
+    // a pass with event bars: every lot of every cell (the base and the controls beside) gets its time in a loss, after the exits are final
+    if plan.cells.iter().any(|c| c.ex.macd.ev.on()) {
+        for f in out.iter_mut() {
+            f.shape.loss_ms = loss_ms(&tw.t, &tw.p, f.ie, f.sd, f.p_in, f.t_in, f.t_out);
+        }
     }
     if let Some(o) = ov {
         o.capture(&sc, &cell.lad, &segs, out, tw.i1);
@@ -1431,6 +1446,9 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
     let mut st = JobStats::default();
     let ov = overlap_flags(&ctx.wins);
     let mut fills: Vec<Fill> = Vec::new();
+    // `ck`: the coin's prints from `HIST_MS` before a window on, rolled forward; only when a cell of the pass has event bars
+    let want_ev = plan.cells.iter().any(|c| c.ex.macd.ev.on());
+    let mut hist = Arc::new(EventHist::default());
     // the entry memo of the last group, emptied: its table serves the next group (`EntryMemo::reset`)
     let mut ents_pool = EntryMemo::new();
     let mut open: Vec<usize> = Vec::new();
@@ -1477,7 +1495,8 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
-        let tick = tick_of(sl.pe8.get(i0..).unwrap_or(&[]));
+        let tick = tick_on(ctx.ticks.as_ref(), w.d)
+            .unwrap_or_else(|| tick_of(sl.pe8.get(i0..).unwrap_or(&[])));
         let tw = TapeWin {
             t: sl.t,
             p,
@@ -1486,6 +1505,20 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             tick,
             mm: Default::default(),
             fill,
+        };
+        let ev_off = if want_ev {
+            let t_h = Instant::now();
+            let h = Arc::make_mut(&mut hist);
+            h.advance(
+                &mut tape,
+                w.d - WARM - HIST_MS,
+                w.wend + timeout_ms() + 60_000,
+            );
+            st.decode += t_h.elapsed().as_secs_f64();
+            tw.t.first()
+                .map_or(0, |&first| h.t.partition_point(|&x| x < first))
+        } else {
+            0
         };
         let overlapped = ov.get(wi).copied().unwrap_or(false);
         // `--marks`: the 1-s closes of this window's tape slice, once for every cell and phase
@@ -1510,6 +1543,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                 st.filter += t_f.elapsed().as_secs_f64();
                 let ga = GroupArrays::with_memo(c, sg, g, std::mem::take(&mut ents_pool));
                 let mut memos: Vec<WalkMemo> = (0..g.n_taux).map(|_| WalkMemo::new()).collect();
+                if want_ev {
+                    for m in &mut memos {
+                        m.set_events(EventMemo::new(Arc::clone(&hist), ev_off));
+                    }
+                }
                 for &ci in &g.cells {
                     let Some(cell) = plan.cells.get(ci) else {
                         continue;
@@ -2099,6 +2137,11 @@ pub(super) fn write_dump_with(
             stext.push('\t');
             stext.push_str(Shape::COLS_STATE);
         }
+        // event bars (`ck`): three columns, only in a pass with such a cell
+        if plan.cells.iter().any(|c| c.ex.macd.ev.on()) {
+            stext.push('\t');
+            stext.push_str(Shape::COLS_EVENT);
+        }
         stext.push('\n');
     }
     // TK-1125 fill cap: the share of the lot the entry was granted and the pieces of its maker exit, a file of its own (fills.tsv keeps its format; its `net_usd` is the weighted $)
@@ -2304,6 +2347,7 @@ fn dump_cell(
     want_cap: bool,
 ) -> CellDump {
     let want_state = plan.cells.iter().any(|c| c.ex.macd.handover);
+    let want_events = plan.cells.iter().any(|c| c.ex.macd.ev.on());
     let nph = args.phases.len().max(1);
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
     let (mut ftext, mut ptext, mut stext, mut ctext) =
@@ -2567,6 +2611,9 @@ fn dump_cell(
                 f.shape.tsv(&mut stext);
                 if want_state {
                     f.shape.tsv_state(&mut stext);
+                }
+                if want_events {
+                    f.shape.tsv_event(&mut stext);
                 }
                 stext.push('\n');
             }

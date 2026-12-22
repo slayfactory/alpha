@@ -11,7 +11,7 @@
 
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{anyhow, bail, Context, Result};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -35,6 +35,8 @@ pub struct CoinCtx {
     /// TK-1125: the same series over 1 440 candles (`natr24/<SYM>.f32`, optional; empty without the file)
     pub natr24: Vec<f32>,
     /// TK-1125 coin-day liquidity ban (`coinban`): the coin's ban codes by UTC hour from the table of `retune run --coin-ban-file`; `None` = no table row (a cell with `cb` != 0 then bans every day of the coin)
+    /// the price step of each day (`ticks.tsv`, `tick_on`); `None` = no such file, the step is read from each window's prints
+    pub ticks: Option<DaySteps>,
     pub ban: Option<super::coinban::BanCodes>,
 }
 
@@ -51,6 +53,37 @@ where
                 .map_err(|e| anyhow!("{what}: bad value {x:?}: {e}"))
         })
         .collect()
+}
+
+/// UTC day number -> the price step of the coin on that day.
+pub type DaySteps = BTreeMap<i64, f64>;
+
+/// The rows `sym <tab> day <tab> step` of `ticks.tsv`.
+pub fn parse_ticks(text: &str) -> Result<HashMap<String, DaySteps>> {
+    let mut m: HashMap<String, DaySteps> = HashMap::new();
+    for ln in text.lines().filter(|l| !l.is_empty()) {
+        let mut f = ln.split('\t');
+        let (Some(sym), Some(day), Some(step), None) = (f.next(), f.next(), f.next(), f.next())
+        else {
+            bail!("ticks.tsv: expected 3 fields in {ln:?}");
+        };
+        let day: i64 = day
+            .parse()
+            .with_context(|| format!("ticks.tsv: day {day:?}"))?;
+        let step: f64 = step
+            .parse()
+            .with_context(|| format!("ticks.tsv: step {step:?}"))?;
+        if !(step.is_finite() && step > 0.0) {
+            bail!("ticks.tsv: bad step in {ln:?}");
+        }
+        m.entry(sym.to_string()).or_default().insert(day, step);
+    }
+    Ok(m)
+}
+
+/// The step of the day the window starts on; `None` without a file or without that day (the window then reads its own prints).
+pub fn tick_on(ticks: Option<&DaySteps>, d_ms: i64) -> Option<f64> {
+    ticks?.get(&d_ms.div_euclid(86_400_000)).copied()
 }
 
 fn read_sym_lists<T: std::str::FromStr>(path: &Path, what: &str) -> Result<HashMap<String, Vec<T>>>
@@ -79,6 +112,16 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
     }
     let tk = read_sym_lists::<i64>(&dir.join("tk.tsv"), "tk")?;
     let rank = read_sym_lists::<i16>(&dir.join("rank.tsv"), "rank")?;
+    // TK-1125: one price step a coin and day for the whole context (without it a window reads it from its own prints, and a shorter or longer window can get another one)
+    let tick_path = dir.join("ticks.tsv");
+    let ticks = tick_path
+        .exists()
+        .then(|| {
+            fs::read_to_string(&tick_path)
+                .with_context(|| format!("read {}", tick_path.display()))
+                .and_then(|t| parse_ticks(&t))
+        })
+        .transpose()?;
     let mut by_sym: Vec<CoinCtx> = Vec::new();
     let mut ix: HashMap<String, usize> = HashMap::new();
     for (n, ln) in lines.enumerate() {
@@ -103,6 +146,7 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
                 rank: Vec::new(),
                 natr: Vec::new(),
                 natr24: Vec::new(),
+                ticks: None,
                 ban: None,
             });
             by_sym.len() - 1
@@ -120,6 +164,12 @@ pub fn read_ctx(dir: &Path, only: &[String]) -> Result<Vec<CoinCtx>> {
     }
     for c in &mut by_sym {
         c.wins.sort_by_key(|w| w.d);
+        if let Some(t) = &ticks {
+            c.ticks = t.get(&c.sym).cloned();
+            if c.ticks.is_none() {
+                bail!("ticks.tsv: no price step of {}", c.sym);
+            }
+        }
         c.tk = tk.get(&c.sym).cloned().unwrap_or_default();
         c.rank = rank
             .get(&c.sym)

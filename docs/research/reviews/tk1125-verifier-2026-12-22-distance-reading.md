@@ -74,3 +74,15 @@ Scope vs owner words: «соответствующий риску профит �
 Speed first: stored tables, seconds a count; no engine run.
 
 RETURN t3/tk1125-distance-reading 1f53911414fbc92989bb601db0a0ad7e02caed7a: texts T1 – T10
+
+## Re-check: `a8cb77f96398c82f120dab83c3dfd2e3f10bc77b` (22.12.2026)
+**Verdict: LAND.** Delta to 1f5391141: the reading, the follow protocol and this record, nothing else.
+- T1 – T10 are in: all 31 sentences stand word for word, each at its place. «Every whole ladder is over» and the 71 % of the gate cell are gone (the 71 % left is another number: `o1`, the move beyond the extreme).
+- Step 1 of the follow protocol: the old sentence now says only that the book is not walked; the words come from «Order of the words» alone, label 0 points there. One order stands. The old «not seen with these entries» after step 1 is replaced by the one said at the end.
+- GC and Quality success on the head. Merge into master without conflict, `kb.py check` on the merged tree 0 errors.
+- Not part of this check: the md5 and the count of the cell files in gate (e) are still «TO FILL», as the text itself asks before the start.
+
+Scope vs owner words: as above, the block for D11 and D14 is now there
+Speed first: texts only, seconds.
+
+LAND t3/tk1125-distance-reading a8cb77f96398c82f120dab83c3dfd2e3f10bc77b

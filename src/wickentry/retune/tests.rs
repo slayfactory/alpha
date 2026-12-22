@@ -369,6 +369,7 @@ fn ctx_of(tk: Vec<i64>, rank: Vec<i16>, wins: Vec<Win>) -> CoinCtx {
         rank,
         natr: Vec::new(),
         natr24: Vec::new(),
+        ticks: None,
         ban: None,
     }
 }
@@ -882,6 +883,61 @@ fn phase_base_from_the_tape_index_equals_the_scans() {
 }
 
 // ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
+
+/// TK-1125 short windows: a window whose range gate leaves no second to the ladder still gives its blow to the blow entry (it was refused with status 6, the order never looked for).
+#[test]
+fn a_blow_is_taken_in_a_window_the_range_gate_leaves_empty() {
+    let (t, mut p) = synth_tape();
+    let k = t.partition_point(|&x| x < (WIN2.0 + WIN2.1) / 2);
+    for x in p.iter_mut().skip(k).take(20) {
+        *x *= 0.9;
+    }
+    let w = Win {
+        coin: 1,
+        d: WIN2.0,
+        wend: WIN2.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let ctx = ctx_of(Vec::new(), Vec::new(), vec![w.clone()]);
+    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;ba=1";
+    let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
+    let plan = plan_cells(&cells).unwrap();
+    let (i0, i1) = (
+        t.partition_point(|&x| x < w.d),
+        t.partition_point(|&x| x <= w.wend),
+    );
+    let tw = TapeWin {
+        t,
+        p,
+        i0,
+        i1,
+        tick: 0.01,
+        mm: Default::default(),
+        fill: None,
+    };
+    let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
+    let g = &plan.groups[0];
+    let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+    let ga = GroupArrays::new(c, sg, g);
+    let mut led = Ledger::lazy();
+    let st = run_cell(
+        &plan,
+        &plan.cells[0],
+        &tw,
+        &ctx,
+        w.dfl,
+        &pb,
+        &ga,
+        &mut led,
+        &mut WalkMemo::new(),
+        &mut Vec::new(),
+        &mut Drops::default(),
+        &mut -2i64,
+    );
+    assert_eq!(st, 0);
+    assert!(!led.blow_orders().is_empty());
+}
 
 /// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.
 fn run_with_natr(

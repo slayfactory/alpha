@@ -172,6 +172,28 @@ pub fn windows(
         .collect()
 }
 
+/// The price step of a day's prints (x 1e8): the coarsest of 1 / 2 / 5 x 10^k, at most a tenth of the first price, that 80 % of them are multiples of; 0 without one. A gcd over every print is not it: the market prints off its
+/// own step (a settlement; on some coins a few per cent of a whole day), and one such print makes the gcd finer. The days of the coins checked (AGT, AKE, IRYS, 1000000BOB, Oct - Dec) had either under 10 % or over 80 % of their
+/// prints off the coarser grid (one day between), and on a true finer step a coarser one holds 50 % of the prints at most.
+pub fn grid_step(prices: &[i64]) -> i64 {
+    let Some(&first) = prices.first() else {
+        return 0;
+    };
+    let (top, spare) = (first / 10, prices.len() / 5);
+    let mut steps = Vec::new();
+    let mut dec = 1i64;
+    while dec <= top {
+        steps.extend([dec, 2 * dec, 5 * dec]);
+        dec *= 10;
+    }
+    steps
+        .into_iter()
+        .rev()
+        .filter(|&c| c <= top)
+        .find(|&c| prices.iter().filter(|&&p| p % c != 0).nth(spare).is_none())
+        .unwrap_or(0)
+}
+
 /// What one coin gives.
 #[derive(Default)]
 struct Coin {
@@ -180,6 +202,8 @@ struct Coin {
     have: BTreeSet<i64>,
     /// (day, traded $)
     usd: Vec<(i64, f64)>,
+    /// day -> its price step x 1e8 (`grid_step`)
+    step: BTreeMap<i64, i64>,
     first_print: i64,
 }
 
@@ -217,6 +241,7 @@ fn scan_coin(root: &Path, sym: &str, lo: i64, hi: i64, listed: Option<i64>) -> C
         }
         c.have.insert(d);
         c.usd.push((d, v.iter().sum()));
+        c.step.insert(d, grid_step(&sl.pe8));
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         det.day(
             &sl.t,
@@ -347,7 +372,7 @@ fn write_out(
 
     let mut blows =
         String::from("coin\tsym\tsd\tt_blow_ms\tmove_pct\twindow_ms\tprice\tref_price\n");
-    let mut days = String::from("coin\tsym\tday\tusd\n");
+    let mut days = String::from("coin\tsym\tday\tusd\tstep_e8\n");
     let mut coins = String::from("coin\tsym\tlisting_first_ms\n");
     // missing coin-days by month: before the coin's first file, after its last one, between
     let mut miss: BTreeMap<String, [u64; 3]> = BTreeMap::new();
@@ -373,7 +398,8 @@ fn write_out(
             }
         }
         for &(d, usd) in &c.usd {
-            writeln!(days, "{coin}\t{sym}\t{d}\t{usd:.0}")?;
+            let step = c.step.get(&d).copied().unwrap_or(0);
+            writeln!(days, "{coin}\t{sym}\t{d}\t{usd:.0}\t{step}")?;
         }
         writeln!(coins, "{coin}\t{sym}\t{}", c.first_print)?;
         let have = c.have.range(lo..=hi);
@@ -417,6 +443,9 @@ fn write_out(
         fs::create_dir_all(&dir)?;
         let mut text = String::from("coin\tsym\tD\twend\tsrc\tdfl\n");
         let (mut n, mut secs, mut lost, mut all, mut n_coins) = (0u64, 0i64, 0u64, 0u64, 0u64);
+        // one price step a coin and day (`ticks.tsv`: the exchange changes it inside a block), and the coins with more than one
+        let mut ticks = String::new();
+        let mut moved_step = 0u64;
         for &(coin, k) in &order {
             let (Some(sym), Some(c)) = (syms.get(k), done.get(&k)) else {
                 continue;
@@ -425,6 +454,12 @@ fn write_out(
                 c.have.contains(&d)
             });
             n_coins += u64::from(!w.is_empty());
+            let mut steps = BTreeSet::new();
+            for (day, &step) in c.step.range(b.lo..b.hi).filter(|x| *x.1 > 0) {
+                writeln!(ticks, "{sym}\t{day}\t{}", f64_from_i64(step) / 1e8)?;
+                steps.insert(step);
+            }
+            moved_step += u64::from(steps.len() > 1);
             for &(d, wend) in &w {
                 writeln!(text, "{coin}\t{sym}\t{d}\t{wend}\t1\t0")?;
                 n += 1;
@@ -443,6 +478,11 @@ fn write_out(
         fs::write(dir.join("windows.tsv"), text)?;
         fs::write(dir.join("tk.tsv"), "")?;
         fs::write(dir.join("rank.tsv"), "")?;
+        fs::write(dir.join("ticks.tsv"), ticks)?;
+        println!(
+            "price step {}: coins with more than one step among their days {moved_step}",
+            b.key
+        );
         println!(
             "windows {}: {n} of {n_coins} coins, {secs} s in all, blows outside them {lost} of {all}",
             b.key

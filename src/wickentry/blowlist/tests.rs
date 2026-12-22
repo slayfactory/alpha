@@ -1,8 +1,9 @@
 //! The list of blows against the engine's own, the windows, the gate's comparison and the selector switched off (`topn=0`).
 
 use super::super::blow::{blow_fills, BlowCfg, BlowCtx, BlowOrder};
-use super::super::blowgate::{compare, Key, Lot};
+use super::super::blowgate::{busy_minutes, compare, Key, Lot};
 use super::super::grid::Selector;
+use super::super::io::{parse_ticks, tick_on};
 use super::super::run::parse_base;
 use super::*;
 use std::collections::BTreeMap;
@@ -141,6 +142,7 @@ fn the_gate_sorts_each_lot_into_one_class() {
         t_out: "9".to_string(),
         p_out: "1".to_string(),
         t_blow,
+        big: false,
     };
     let key = |t: i64| -> Key { (1, 1, 100, t) };
     let old: BTreeMap<Key, Lot> = [
@@ -187,4 +189,46 @@ fn topn_zero_switches_the_coin_selector_off() {
     assert!(off.armed_at(1_000_000, &[], &[], 0));
     let ranked = Selector { n: 25, ..off };
     assert!(!ranked.armed_at(1_000_000, &[], &[], 0));
+}
+
+/// One step a coin and day: the exchange changes it inside a block.
+#[test]
+fn a_window_takes_the_step_of_the_day_it_starts_on() {
+    let all = parse_ticks("AUSDT\t2\t0.00001\nAUSDT\t3\t0.0000001\n").unwrap();
+    let steps = all.get("AUSDT");
+    assert_eq!(tick_on(steps, 3 * DAY - 1), Some(0.000_01));
+    assert_eq!(tick_on(steps, 3 * DAY), Some(0.000_000_1));
+    assert_eq!(tick_on(steps, 4 * DAY), None);
+    assert_eq!(tick_on(None, 3 * DAY), None);
+    assert!(parse_ticks("AUSDT\t2\n").is_err());
+    assert!(parse_ticks("AUSDT\t2\t0\n").is_err());
+}
+
+/// Prints off the grid (a settlement, a few per cent of a day) do not make the step finer; more than one in five does, and a true finer step is not read as twice itself.
+#[test]
+fn a_few_prints_off_the_grid_leave_the_days_step() {
+    let mut p: Vec<i64> = (0..300).map(|i| 1_000_000 + 1_000 * (i % 7)).collect();
+    assert_eq!(grid_step(&p), 1_000);
+    p.extend([957_170; 30]);
+    assert_eq!(grid_step(&p), 1_000);
+    p.extend([957_170; 70]);
+    assert_eq!(grid_step(&p), 10);
+    let fine: Vec<i64> = (0..300).map(|i| 1_000_000 + 100 * i).collect();
+    assert_eq!(grid_step(&fine), 100);
+    assert_eq!(grid_step(&[1_000_000, 1_000_200, 1_000_400]), 200);
+    assert_eq!(grid_step(&[]), 0);
+}
+
+#[test]
+fn the_busiest_minutes_are_those_of_the_busiest_day_by_coins() {
+    let key = |coin: u32, t: i64| -> Key { (coin, 1, 100, t) };
+    let day = 3 * DAY;
+    let keys = [
+        key(1, 100),
+        key(1, day + 61_000),
+        key(1, day + 62_000),
+        key(2, day + 125_000),
+        key(3, day + 130_000),
+    ];
+    assert_eq!(busy_minutes(&keys), (3, vec![(2, 2, 2), (1, 1, 2)]));
 }
