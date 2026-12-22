@@ -13,7 +13,8 @@ use super::margin::gmt4;
 use crate::wickentry::engine::Fill;
 use crate::wickentry::macd::HOW_MACD;
 use crate::wickentry::riskexit::{
-    RrCfg, HOW_RR_AFTER, HOW_RR_END, HOW_RR_MIN, HOW_RR_MOVED, HOW_RR_TGT, HOW_RR_THRU, HOW_RR_WEAK,
+    RrCfg, HOW_RR_AFTER, HOW_RR_END, HOW_RR_MIN, HOW_RR_MOVED, HOW_RR_TGT, HOW_RR_THRU,
+    HOW_RR_WEAK, TOUCHES,
 };
 use crate::wickentry::walk::HOW_STOP;
 use crate::wickwalk::num::f64_from_usize;
@@ -65,6 +66,8 @@ pub(super) struct Trade {
     /// the widest favourable / adverse excursion of its lots, %
     pub mfe_pct: f64,
     pub mae_pct: f64,
+    /// first touches of `TOUCH_R`, ms (0 = never), the earliest over its lots
+    pub touch: [i64; TOUCHES],
     /// the share of its planned size the account of `D` $ granted (1 without `rq`)
     pub granted: f64,
 }
@@ -103,6 +106,11 @@ pub(super) fn trades(lots: &[DumpLot], cfg: &RrCfg) -> Vec<Trade> {
                 x.net_usd += usd;
                 x.mfe_pct = x.mfe_pct.max(f.mfe / 100.0);
                 x.mae_pct = x.mae_pct.min(f.mae / 100.0);
+                for (a, &b) in x.touch.iter_mut().zip(&f.shape.touch) {
+                    if b != 0 && (*a == 0 || b < *a) {
+                        *a = b;
+                    }
+                }
             }
             None => out.push(Trade {
                 coin: d.coin,
@@ -119,6 +127,7 @@ pub(super) fn trades(lots: &[DumpLot], cfg: &RrCfg) -> Vec<Trade> {
                 net_usd: usd,
                 mfe_pct: f.mfe / 100.0,
                 mae_pct: f.mae / 100.0,
+                touch: f.shape.touch,
                 granted: 1.0,
             }),
         }
@@ -239,7 +248,7 @@ impl Sum {
 }
 
 const LOTS_HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tsd\trung\tt_in_ms\tt_out_ms\tend\tr_pct\tsize_usd\tnet_pct\tnet_r\tmfe_r\tmae_r\tnet_usd\n";
-const POS_HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tside\tt_open_gmt4\tt_close_gmt4\tlots\tr_pct\tend\tsize_usd\tnet_pct\tnet_r\tmfe_r\tmae_r\tnet_usd\tnet_dep_pct\tloss_at_stop_dep_pct\tgranted\n";
+const POS_HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tside\tt_open_gmt4\tt_close_gmt4\tlots\tr_pct\tend\tsize_usd\tnet_pct\tnet_r\tmfe_r\tmae_r\tnet_usd\tnet_dep_pct\tloss_at_stop_dep_pct\tgranted\tt_m1_ms\tt_m05_ms\tt_back0_ms\tt_p05_ms\tt_p1_ms\tt_p2_ms\tt_p3_ms\n";
 
 fn cells_head() -> String {
     let mut h = String::from("cell\tphase\taccount\tside\tmonth\ttrades\twins\twin_share\tmean_win_pct\tmean_loss_pct\tmean_win_r\tmean_loss_r\twin_loss\tnet_usd\tnet_dep_pct\topen_end\topen_end_usd");
@@ -259,7 +268,7 @@ fn mean(sum: f64, n: usize) -> f64 {
 }
 
 /// The rows of `rr-cells.tsv` of one (cell, phase): the account (`planned` sizes, and under `rq` the `capped` one), by side and by GMT+4 month of the close.
-fn cell_rows(t: &mut String, id: u32, ph: i64, ts: &[Trade], cfg: &RrCfg) {
+fn cell_rows(t: &mut String, id: u32, ph: i64, ts: &[Trade], cfg: &RrCfg, suffix: &str) {
     let months: BTreeSet<String> = ts.iter().map(|x| month(x.t_close)).collect();
     let mut accounts = vec![("planned", false)];
     if cfg.rq > 0.0 {
@@ -288,7 +297,7 @@ fn cell_rows(t: &mut String, id: u32, ph: i64, ts: &[Trade], cfg: &RrCfg) {
                 let (w, l) = (mean(s.win_pct, s.wins), mean(s.loss_pct, losses));
                 let _ = write!(
                     t,
-                    "{id}\t{ph}\t{name}\t{side}\t{m}\t{}\t{}\t{:.4}\t{w:.4}\t{l:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{}\t{:.2}",
+                    "{id}\t{ph}\t{name}{suffix}\t{side}\t{m}\t{}\t{}\t{:.4}\t{w:.4}\t{l:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{}\t{:.2}",
                     s.n,
                     s.wins,
                     mean(f64_from_usize(s.wins), s.n),
@@ -323,17 +332,46 @@ fn put(out: &Path, name: &str, text: &str) -> Result<()> {
     std::fs::write(out.join(name), text).with_context(|| format!("write {name}"))
 }
 
-/// The three files. `cells` = (cell id, phase, the cell's keys, its (cell, phase) data); only the cells with the exits on have rows.
+/// The lots as `rq` doubled would size them, the entries and exits unchanged: size = min(D, D x Q / R) / n, so a lot grows by the ratio of the two minima; under the fill cap (`fc` percent of the matching $ `m_in`) no lot grows past what the prints
+/// could give it, and a lot the cap already cut stays as it is. Lots of one window that share prints are not re-divided.
+fn doubled(lots: &[DumpLot], cfg: &RrCfg, fc: u16) -> (Vec<DumpLot>, RrCfg) {
+    let two = RrCfg {
+        rq: 2.0 * cfg.rq,
+        ..*cfg
+    };
+    let out = lots
+        .iter()
+        .map(|d| {
+            let mut d = *d;
+            let k = match (two.lot_usd(d.f.r, 1.0), cfg.lot_usd(d.f.r, 1.0)) {
+                (Some(a), Some(b)) if b > 0.0 => a / b,
+                _ => 1.0,
+            };
+            let size = lot_size(&d.f);
+            let mut to = size * k;
+            if fc > 0 && d.f.m_in.is_finite() {
+                to = to.min((f64::from(fc) / 100.0 * d.f.m_in).max(size));
+            }
+            if size > 0.0 {
+                d.f.w *= to / size;
+            }
+            d
+        })
+        .collect();
+    (out, two)
+}
+
+/// The three files. `cells` = (cell id, phase, the cell's keys and `fc`, its (cell, phase) data); only the cells with the exits on have rows.
 pub(super) fn write<'a>(
     out: &Path,
-    cells: impl Iterator<Item = (u32, i64, RrCfg, &'a CpData)>,
+    cells: impl Iterator<Item = (u32, i64, RrCfg, u16, &'a CpData)>,
     block: impl Fn(usize) -> String,
     syms: &[String],
 ) -> Result<()> {
     let (mut lt, mut pt) = (String::from(LOTS_HEAD), String::from(POS_HEAD));
     let mut ct = cells_head();
     let name = |c: u16| syms.get(usize::from(c)).map_or("?", String::as_str);
-    for (id, ph, cfg, g) in cells.filter(|c| c.2.on()) {
+    for (id, ph, cfg, fc, g) in cells.filter(|c| c.2.on()) {
         for d in &g.fd {
             let f = &d.f;
             let r = f.r * 100.0;
@@ -364,7 +402,7 @@ pub(super) fn write<'a>(
             } else {
                 String::new()
             };
-            let _ = writeln!(
+            let _ = write!(
                 pt,
                 "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{r:.4}\t{}\t{:.2}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{stop_dep}\t{:.4}",
                 block(x.job),
@@ -384,8 +422,19 @@ pub(super) fn write<'a>(
                 x.net_usd / cfg.rd * 100.0,
                 x.granted,
             );
+            for &t in &x.touch {
+                pt.push('\t');
+                if t != 0 {
+                    let _ = write!(pt, "{t}");
+                }
+            }
+            pt.push('\n');
         }
-        cell_rows(&mut ct, id, ph, &ts, &cfg);
+        cell_rows(&mut ct, id, ph, &ts, &cfg, "");
+        if cfg.rq > 0.0 {
+            let (lots2, two) = doubled(&g.fd, &cfg, fc);
+            cell_rows(&mut ct, id, ph, &trades(&lots2, &two), &two, "_2q");
+        }
     }
     put(out, "rr-lots.tsv", &lt)?;
     put(out, "rr-positions.tsv", &pt)?;

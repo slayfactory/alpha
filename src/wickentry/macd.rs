@@ -56,7 +56,7 @@ use std::hash::BuildHasherDefault;
 
 use super::engine::FxHasher;
 use super::filter::tick_round;
-use super::riskexit::{RrCfg, HOW_RR_TGT, HOW_RR_WEAK};
+use super::riskexit::{RrCfg, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
 use super::walk::{exit_side_ok, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK};
 use crate::wickwalk::num::f64_from_i64;
 
@@ -827,6 +827,8 @@ pub struct Shape {
     pub p_nrun: f64,
     /// `hs`: what the state handover did; its columns `COLS_STATE` are printed only in a pass with an `hs` cell
     pub hs: HsState,
+    /// the exits tied to the risk (`riskexit`): the first touch of each level of `TOUCH_R` before the exit, ms (0 = never, and always 0 without `rx`); read by `rr-positions.tsv` only
+    pub touch: [i64; TOUCHES],
 }
 
 impl Shape {
@@ -858,6 +860,7 @@ impl Shape {
         p_entry_fav: f64::NAN,
         p_nrun: f64::NAN,
         hs: HsState::NONE,
+        touch: [0; TOUCHES],
     };
 
     /// The columns of `macd-shape.tsv` after the lot's key, in the order of `tsv`.
@@ -1694,6 +1697,7 @@ fn shape_of(t: &[i64], p: &[f64], sc: &Scanner, pos: (f64, f64, f64, u8), at: &A
         p_entry_fav: sc.entry_fav,
         p_nrun: f64::NAN,
         hs: HsState::NONE,
+        touch: [0; TOUCHES],
     }
 }
 

@@ -2085,7 +2085,17 @@ fn gen_core(
                     }),
                     rr.on().then(|| RrLot {
                         r: r_pos,
-                        carried: riskexit::carried(sc, &rr, l.ie, l.sd, r_pos, was_stop, te),
+                        carried: riskexit::carried(
+                            sc,
+                            &rr,
+                            l.ie,
+                            l.sd,
+                            r_pos,
+                            was_stop,
+                            te,
+                            out.get(l.fi)
+                                .map_or(Carried::default().touch, |f| f.shape.touch),
+                        ),
                     }),
                 );
                 let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {

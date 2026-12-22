@@ -1960,7 +1960,7 @@ pub(super) fn write_dump(
     let rows = cps.iter().enumerate().filter_map(|(k, g)| {
         let c = plan.cells.get(k / nph)?;
         let ph = args.phases.get(k % nph).copied().unwrap_or(0);
-        Some((c.id, ph, c.ex.macd.rr, g))
+        Some((c.id, ph, c.ex.macd.rr, c.ex.fc, g))
     });
     let block = |j: usize| {
         args.blocks

@@ -1,0 +1,112 @@
+"""TK-1125, exits tied to the risk: the comparisons of the gate run's tables (glue only; kb/task/TK-1125/risk-reward-keys.md).
+
+usage (on srv): python3 risk_reward_gate.py <out dir of the gate run> <cells-gate.tsv> <stored two-set p0 fills.tsv>
+"""
+import csv
+import sys
+from collections import Counter, defaultdict
+
+NETTED, MACD_PLUS, MACD_MINUS = "21", "30", "36"
+
+
+def table(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+def main(out, cells_path, stored):
+    ids = {r["name"]: r["cell"] for r in table(cells_path)}
+    fills = defaultdict(list)
+    for r in table(out + "/fills.tsv"):
+        fills[r["cell"]].append(r)
+
+    for c in ("4000", "4030", "4034"):
+        old = [l for l in open(stored) if l.split("\t")[:2] == [c, "0"]]
+        new = [l for l in open(out + "/fills.tsv") if l.split("\t")[:2] == [c, "0"]]
+        diff = sum((Counter(old) - Counter(new)).values()) + sum((Counter(new) - Counter(old)).values())
+        print("a cell=%s stored=%d new=%d differing_lines=%d" % (c, len(old), len(new), diff))
+
+    key = lambda r: (r["coin"], r["sd"], r["rung"], r["t_in_ms"] if "t_in_ms" in r else r["t_in"])
+    val = lambda r: (r["t_out"], r["p_out"], MACD_PLUS if r["how"] == MACD_MINUS else r["how"], r["net_bps"], r["net_usd"])
+
+    def pair(title, rx_name, own_name):
+        rx = {key(r): r for r in fills[ids[rx_name]]}
+        own = {key(r): r for r in fills[ids[own_name]]}
+        both = [k for k in rx if k in own]
+        netted = [k for k in both if own[k]["how"] == NETTED]
+        # a lot netting left alone but whose position holds a lot, netted in the own cell, that the `rx` cell still has open while this one lives: the average differs
+        gone = defaultdict(list)
+        for k in netted:
+            gone[k[:2]].append(k)
+
+        def shares_average(k):
+            a = rx[k]
+            return any(n != k and int(rx[n]["t_out"]) > int(a["t_in"]) and int(rx[n]["t_in"]) < int(a["t_out"]) for n in gone[k[:2]])
+
+        other = [k for k in both if own[k]["how"] != NETTED and val(rx[k]) != val(own[k])]
+        via = [k for k in other if shares_average(k)]
+        left = [k for k in other if k not in via]
+        how = Counter(rx[k]["how"] for k in both)
+        print("%s rx=%d own=%d paired=%d only_rx=%d only_own=%d equal=%d netted=%d differ_by_netted_average=%d unexplained=%d rx_ends=%s"
+              % (title, len(rx), len(own), len(both), len(rx) - len(both), len(own) - len(both),
+                 sum(1 for k in both if val(rx[k]) == val(own[k])), len(netted), len(via), len(left), dict(sorted(how.items()))))
+        for k in left[:5]:
+            print("   unexplained", k, "rx", val(rx[k]), "own", val(own[k]))
+
+    for e in ("blow", "site"):
+        for tag in ("6/52/21-s5", "12/104/42-s1", "6/52/21-s0.5"):
+            pair("b %s %s" % (e, tag), "%s-b-%s-rx" % (e, tag), "%s-b-%s-own" % (e, tag))
+        pair("c %s target-out-of-reach" % e, e + "-c-rr", e + "-c-own")
+
+    lots = defaultdict(list)
+    for r in table(out + "/rr-lots.tsv"):
+        lots[r["cell"]].append(r)
+    for e in ("blow", "site"):
+        s, b = "%s-p-s2-s1-w0-n0-p0" % e, "%s-p-b2-s1" % e
+        if s not in ids or b not in ids:
+            continue
+        s, b = lots[ids[s]], lots[ids[b]]
+        k = lambda r: (r["phase"], r["coin"], r["sd"], r["t_in_ms"])
+        ks, kb = {k(r) for r in s}, {k(r) for r in b}
+        print("pair s/b %s s=%d b=%d both=%d" % (e, len(ks), len(kb), len(ks & kb)))
+        for name, mine, theirs in (("s", s, b), ("b", b, s)):
+            only = [r for r in mine if k(r) not in (kb if name == "s" else ks)]
+            why = Counter()
+            for r in only:
+                t = int(r["t_in_ms"])
+                open_then = [x for x in theirs if x["coin"] == r["coin"] and int(x["t_in_ms"]) < t < int(x["t_out_ms"])]
+                if any(x["sd"] == r["sd"] for x in open_then):
+                    why["other form still holds a lot of this coin and side"] += 1
+                elif open_then:
+                    why["other form holds the opposite side of this coin"] += 1
+                else:
+                    why["other form is flat here"] += 1
+            print("   only_%s=%d %s" % (name, len(only), dict(why)))
+
+    cells = table(out + "/rr-cells.tsv")
+    for name in [n for n in ids if "-q-" in n]:
+        p = name.replace("-q-", "-p-")
+        strip = lambda r: tuple(v for f, v in r.items() if f not in ("cell", "account"))
+        rows = lambda c, acc: {(r["account"].replace("_2q", ""), r["side"], r["month"]): strip(r) for r in cells if r["cell"] == ids[c] and r["account"].endswith("_2q") == acc}
+        real, made = rows(name, False), rows(p, True)
+        bad = [k for k in real if real[k] != made.get(k)]
+        msg = ""
+        if bad:
+            a, m = real[bad[0]], made.get(bad[0])
+            head = [f for f in cells[0] if f not in ("cell", "account")]
+            msg = " first %s: %s" % (bad[0], [(f, x, y) for f, x, y in zip(head, a, m or ()) if x != y][:6])
+        print("q %s rows=%d differing_from_2q_rows=%d%s" % (name, len(real), len(bad), msg))
+
+    pos = table(out + "/rr-positions.tsv")
+    bad = 0
+    for r in pos:
+        m1, m05 = r["t_m1_ms"], r["t_m05_ms"]
+        bad += (r["end"] == "stop" and r["lots"] == "1" and not m1) or bool(m1 and (not m05 or int(m05) > int(m1)))
+    seen = {f: sum(1 for r in pos if r[f]) for f in ("t_m1_ms", "t_m05_ms", "t_back0_ms", "t_p05_ms", "t_p1_ms", "t_p2_ms", "t_p3_ms")}
+    print("touch positions=%d stop_without_m1_or_disorder=%d seen=%s" % (len(pos), bad, seen))
+    for n in ("base-E14", "base-E14-nofc"):
+        print(n, "lots", len(fills[ids[n]]), "net_usd", round(sum(float(r["net_usd"]) for r in fills[ids[n]]), 2))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

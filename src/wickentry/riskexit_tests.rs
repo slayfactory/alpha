@@ -2,7 +2,7 @@
 
 use super::blow::{BlowCfg, BLOW_RUNG, BLOW_RUNG2};
 use super::engine::{gen_blow, Fill, Ledger, Params};
-use super::macd::{MacdCfg, MacdMode, Shape, RULE_P};
+use super::macd::{MacdCfg, MacdMode, Shape, HOW_MACD, RULE_P};
 use super::riskexit::{
     walk, Carried, RrCfg, RrForm, RrLot, HOW_RR_AFTER, HOW_RR_MIN, HOW_RR_MOVED, HOW_RR_TGT,
     HOW_RR_THRU, HOW_RR_WEAK,
@@ -391,4 +391,49 @@ fn the_keys_parse_print_back_and_refuse_what_does_not_fit() {
     close(t.lot_usd(0.05, 1.0).unwrap(), 100.0);
     close(t.lot_usd(0.01, 1.0).unwrap(), 500.0);
     close(t.lot_usd(0.005, 2.0).unwrap(), 250.0);
+}
+
+#[test]
+fn the_base_leaves_at_the_break_in_minus_and_in_plus_and_at_the_stop() {
+    // in minus
+    let s = armed(&[(1800, 99.5), (2100, 99.4), (2200, 98.0)]);
+    let (x, _) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
+    assert_eq!((s.when(&x), x.how), (2100, HOW_RR_MIN));
+    close(x.xp, 99.4);
+    // the same break in plus leaves too
+    let s = armed(&[(1800, 100.3), (2100, 100.3), (2200, 98.0)]);
+    let (x, sh) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
+    assert_eq!((s.when(&x), x.how), (2100, HOW_MACD));
+    assert_eq!(sh.t_sig, s.at(2000));
+    // the stop before the bar ends
+    let s = armed(&[(1700, 99.0), (2100, 100.3)]);
+    let (x, _) = s.exit(4, 1.0, macd(RrForm::Base, 0.0));
+    assert_eq!((s.when(&x), x.how), (1700, HOW_STOP));
+}
+
+#[test]
+fn the_first_touches_stop_at_the_exit_and_the_return_needs_a_quarter_r_away_first() {
+    for sd in [1.0, -1.0] {
+        // R = 1: +0.1 and back is no return; +0.3 and back is; then +0.6, then the stop; +2 after the exit is not counted
+        let s = mirrored(
+            sd,
+            &[
+                (1000, 100.0),
+                (1100, 100.1),
+                (1200, 100.0),
+                (1300, 100.3),
+                (1400, 100.0),
+                (1500, 100.6),
+                (1600, 99.0),
+                (1700, 102.5),
+            ],
+        );
+        let (_, sh) = s.exit(0, sd, macd(RrForm::Target, 3.0));
+        let at = |ms: i64| s.at(ms);
+        assert_eq!(
+            sh.touch,
+            [at(1600), at(1600), at(1400), at(1500), 0, 0, 0],
+            "{sd}"
+        );
+    }
 }

@@ -33,6 +33,11 @@ pub const HOW_RR_END: u8 = 3;
 pub const BOOK_MS: i64 = 50;
 /// The most steps of `rw`.
 pub const STEPS: usize = 6;
+/// The levels in `R` whose first touch `walk` records (`Shape::touch`, ms, 0 = never before the exit). `0` = the first return to the average after the price had been `AWAY_R` or more from it, on either side.
+pub const TOUCH_R: [f64; TOUCHES] = [-1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 3.0];
+pub const TOUCHES: usize = 7;
+const T_ZERO: usize = 2;
+pub const AWAY_R: f64 = 0.25;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum RrForm {
@@ -48,6 +53,8 @@ pub enum RrForm {
     Half,
     /// the led position: a stepped stop (`rw`), no profit cap
     Led,
+    /// the base every form is measured against: the stop and the MACD break, in plus and in minus, nothing else
+    Base,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -115,7 +122,8 @@ impl RrCfg {
                     "r" => RrForm::Run,
                     "h" => RrForm::Half,
                     "s" => RrForm::Led,
-                    _ => bail!("extras rx: t, m, r, h or s"),
+                    "b" => RrForm::Base,
+                    _ => bail!("extras rx: t, m, r, h, s or b"),
                 }
             }
             "rs" => self.rs = num(0.0, 100.0)?,
@@ -170,6 +178,7 @@ impl RrCfg {
             RrForm::Run => "r",
             RrForm::Half => "h",
             RrForm::Led => "s",
+            RrForm::Base => "b",
             RrForm::Off => return,
         };
         let _ = write!(s, ";rx={form}");
@@ -204,10 +213,10 @@ impl RrCfg {
             return Ok(());
         }
         if !self.on() {
-            bail!("extras rt / rs / rq: they need an exit form, rx=t|m|r|h|s");
+            bail!("extras rt / rs / rq: they need an exit form, rx=t|m|r|h|s|b");
         }
-        if (self.form == RrForm::Led) != (self.k <= 0.0) {
-            bail!("extras rt: the target in R, needed by rx=t|m|r|h and refused by rx=s (no profit cap)");
+        if matches!(self.form, RrForm::Led | RrForm::Base) != (self.k <= 0.0) {
+            bail!("extras rt: the target in R, needed by rx=t|m|r|h and refused by rx=s|b (no profit cap)");
         }
         let by_move = self.rs > 0.0;
         if by_move == (ihs > 0.0) || (!by_move && !from_average) || sg != 0.0 {
@@ -254,7 +263,7 @@ impl RrCfg {
             RrForm::Target | RrForm::Minus => 1.0,
             RrForm::Half => 0.5,
             RrForm::Led => self.part,
-            RrForm::Run | RrForm::Off => 0.0,
+            RrForm::Run | RrForm::Base | RrForm::Off => 0.0,
         }
     }
 }
@@ -319,10 +328,79 @@ fn first_hit(sc: &Scan, from: usize, end: usize, sd: f64, lo: f64, hi: f64) -> O
 pub struct Carried {
     pub touched: bool,
     pub part_px: Option<f64>,
+    /// first touches before the new average (`Shape::touch`)
+    pub touch: [i64; TOUCHES],
 }
 
-/// `Carried` of a lot filled at print `ie` whose position stood at `stop` until `t_new`.
+/// The first print of `from ..= to` at each level of `TOUCH_R` not yet in `seen`, around the position's average. One forward read of the lot's own life, whole seconds that hold no level crossed at once.
+fn touches(
+    sc: &Scan,
+    lv: &Levels,
+    from: usize,
+    to: usize,
+    mut seen: [i64; TOUCHES],
+) -> [i64; TOUCHES] {
+    let sd = lv.sd;
+    let eps = lv.avg.abs() * 1e-9;
+    let (avg, up, down) = (sd * lv.avg, sd * lv.at(AWAY_R), sd * lv.at(-AWAY_R));
+    // the side the price went away to: +1 above the average, -1 below, 0 not yet
+    let mut away = 0i8;
+    let mut k = from;
+    loop {
+        let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
+        for (i, (&x, &t)) in TOUCH_R.iter().zip(&seen).enumerate() {
+            if t != 0 || i == T_ZERO {
+                continue;
+            }
+            if x < 0.0 {
+                lo = lo.max(sd * lv.at(x) + eps);
+            } else {
+                hi = hi.min(sd * lv.at(x) - eps);
+            }
+        }
+        if seen.get(T_ZERO) == Some(&0) {
+            match away {
+                1 => lo = lo.max(avg + eps),
+                -1 => hi = hi.min(avg - eps),
+                _ => (lo, hi) = (lo.max(down + eps), hi.min(up - eps)),
+            }
+        }
+        if lo == f64::NEG_INFINITY && hi == f64::INFINITY {
+            break;
+        }
+        let Some(j) = first_hit(sc, k, to.saturating_add(1), sd, lo, hi) else {
+            break;
+        };
+        let (Some(&tj), Some(&pj)) = (sc.t.get(j), sc.p.get(j)) else {
+            break;
+        };
+        let u = sd * pj;
+        for (i, (&x, t)) in TOUCH_R.iter().zip(seen.iter_mut()).enumerate() {
+            let level = sd * lv.at(x);
+            let hit = if i == T_ZERO {
+                (away == 1 && u <= avg + eps) || (away == -1 && u >= avg - eps)
+            } else if x < 0.0 {
+                u <= level + eps
+            } else {
+                u >= level - eps
+            };
+            if hit && *t == 0 {
+                *t = tj;
+            }
+        }
+        if away == 0 && u >= up - eps {
+            away = 1;
+        } else if away == 0 && u <= down + eps {
+            away = -1;
+        }
+        k = j + 1;
+    }
+    seen
+}
+
+/// `Carried` of a lot filled at print `ie` whose position stood at `stop` until `t_new`; `seen` = the first touches its walk under that stop found.
 #[must_use]
+#[allow(clippy::too_many_arguments)]
 pub fn carried(
     sc: &Scan,
     cfg: &RrCfg,
@@ -331,9 +409,14 @@ pub fn carried(
     r: f64,
     stop: f64,
     t_new: i64,
+    seen: [i64; TOUCHES],
 ) -> Carried {
+    let touch = seen.map(|t| if t < t_new { t } else { 0 });
     if !matches!(cfg.form, RrForm::Run | RrForm::Half | RrForm::Led) {
-        return Carried::default();
+        return Carried {
+            touch,
+            ..Carried::default()
+        };
     }
     let lv = Levels::new(sd, r, stop);
     let level = lv.order(cfg.take_r(), sc.tick);
@@ -355,7 +438,11 @@ pub fn carried(
         RrForm::Half => part_px.is_some(),
         _ => first_hit(sc, ie, end, sd, f64::NEG_INFINITY, sd * level).is_some(),
     };
-    Carried { touched, part_px }
+    Carried {
+        touched,
+        part_px,
+        touch,
+    }
 }
 
 /// The `sd x price` a print must reach to be beyond a resting limit at `level`.
@@ -532,7 +619,9 @@ pub fn walk(
             // a decision at the bar's end: the close against the average
             let close = sc.p.get(b.kc.wrapping_sub(1)).copied().unwrap_or(f64::NAN);
             let minus = sd * (close - lv.avg) < 0.0;
-            let how = if b.broke
+            let how = if cfg.form == RrForm::Base {
+                b.broke.then_some(if minus { HOW_RR_MIN } else { HOW_MACD })
+            } else if b.broke
                 && touched
                 && matches!(cfg.form, RrForm::Run | RrForm::Half | RrForm::Led)
             {
@@ -653,6 +742,12 @@ pub fn walk(
     let (mfe, mae) = excursion(sc.t, sc.p, 0, ie, sd, entry_p, end.kx, None);
     let mut sh = Shape::NONE;
     sh.t_sig = end.t_sig;
+    let lived = if since <= te {
+        ie
+    } else {
+        sc.t.partition_point(|&x| x < since)
+    };
+    sh.touch = touches(sc, &lv, lived, end.kx, lot.carried.touch);
     if matches!(end.how, HOW_STOP | HOW_RR_MOVED) {
         sh.stop_gap_ms = f64_from_i64(sc.t.get(end.kx)? - sc.t.get(end.kt)?);
     }
