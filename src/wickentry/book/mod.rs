@@ -403,6 +403,11 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+        /// write here the kept lots of `--lots-cell` at the real price (`lots.tsv`) and the row of its first grid (`grid0.tsv`)
+        #[arg(long, requires = "lots_cell")]
+        lots: Option<PathBuf>,
+        #[arg(long, requires = "lots")]
+        lots_cell: Option<u32>,
     },
     /// the reading of the map of the blow (PS-1476): own trades, slow trades, rings, the map, three prices (`rings.rs`)
     Rings {
@@ -705,6 +710,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+            lots,
+            lots_cell,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -724,6 +731,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 draws,
                 seed,
                 threads,
+                lots: lots_cell.zip(lots),
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

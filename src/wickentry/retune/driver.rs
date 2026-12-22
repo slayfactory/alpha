@@ -2046,8 +2046,8 @@ fn write_marks(args: &RunArgs, plan: &Plan, cps: &mut [CpData], syms: &[String])
     Ok(())
 }
 
-/// The columns a plan with a `bx` cell adds to `blow-orders.tsv`: the order crossed as a taker, the sends rejected before it, it rests at an older extreme than the running one.
-const DUMP_BLOW_FLIGHT: &str = "\ttaker\trejected\told_ext";
+/// The columns a plan with a `bx` cell adds to `blow-orders.tsv`: the order crossed as a taker, the sends rejected before it, it rests at an older extreme than the running one, the sends before it that came to nothing (their number, then `;c|r,sent,arrive,gone,price,extreme` of the last kept ones; `c` cancelled, `r` rejected).
+const DUMP_BLOW_FLIGHT: &str = "\ttaker\trejected\told_ext\tdropped";
 /// The head of `blow-orders.tsv`. A `filled` order is the lot of `fills.tsv` with the same cell, phase, coin, sd, rung and `t_in_ms` = `t_gone_ms`. Times are event ms, 0 = never; `blow_pct` = from the reference price to the extreme;
 /// `max1s_pct` = the largest move against the side within 1 s reached before the order was in the book. A plan with a `bs=f` cell adds two columns: the ms from the bounce to the break (`bg=x`) and how far beyond the extreme the fill
 /// stands, % of the extreme (behind it = minus).
@@ -2326,13 +2326,22 @@ fn touch_cols(plan: &Plan, touch: Option<[i64; 4]>) -> String {
     }
 }
 
-/// The three columns of `DUMP_BLOW_FLIGHT`: nothing in a plan without a `bx` cell (the base cells of such a plan write zeros).
+/// The four columns of `DUMP_BLOW_FLIGHT`: nothing in a plan without a `bx` cell (the base cells of such a plan write zeros).
 fn flight_cols(plan: &Plan, o: &BlowOrder) -> String {
     if !plan.cells.iter().any(|c| c.ex.blow.bx > 0) {
         return String::new();
     }
+    let mut dropped = o.drops.n.to_string();
+    for d in o.drops.kept() {
+        let how = if d.cancel { 'c' } else { 'r' };
+        let _ = write!(
+            dropped,
+            ";{how},{},{},{},{},{}",
+            d.sent, d.arrive, d.gone, d.price, d.ext
+        );
+    }
     format!(
-        "\t{}\t{}\t{}",
+        "\t{}\t{}\t{}\t{dropped}",
         u8::from(o.taker),
         o.rejected,
         u8::from(o.old_ext)
