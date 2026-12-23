@@ -1,0 +1,1 @@
+holds 3810 equal 3810 differ 0 no_turn_in_an_hour 0 no_day_in_my_reading 0

@@ -113,7 +113,7 @@ fn month(t: i64) -> String {
 }
 
 #[derive(Clone, Debug)]
-struct Blow {
+pub(super) struct Blow {
     level: u32,
     rpi: bool,
     sym: String,
@@ -123,7 +123,7 @@ struct Blow {
     half: i64,
 }
 
-fn blows(path: &Path) -> Result<Vec<Blow>> {
+pub(super) fn blows(path: &Path) -> Result<Vec<Blow>> {
     let t = Tsv::open(path)?;
     t.rows(&["level", "rpi", "sym", "sd", "t_ms", "price", "half_ms"])?
         .iter()
@@ -192,7 +192,7 @@ pub fn around(t: &[i64], p: &[f64], sd: f64, from: i64, to: i64, at: i64) -> Opt
 }
 
 /// Binance's tapes, one coin at a time, and the clock difference of each day (Bybit less Binance, ms).
-struct Binance {
+pub(super) struct Binance {
     root: PathBuf,
     names: BTreeMap<String, String>,
     tape: Option<(String, CoinTape)>,
@@ -201,7 +201,21 @@ struct Binance {
 }
 
 impl Binance {
-    fn around(&mut self, sym: &str, sd: i8, t: i64) -> Result<Option<Around>> {
+    pub(super) fn new(
+        root: PathBuf,
+        names: BTreeMap<String, String>,
+        steps: HashMap<(String, i64), i64>,
+    ) -> Binance {
+        Binance {
+            root,
+            names,
+            tape: None,
+            clock: HashMap::new(),
+            steps,
+        }
+    }
+
+    pub(super) fn around(&mut self, sym: &str, sd: i8, t: i64) -> Result<Option<Around>> {
         let name = self
             .names
             .get(sym)
@@ -239,7 +253,7 @@ impl Binance {
     }
 
     /// PS-1502 item 11: per day, the median difference of the half-way ms over common 5 % blows where it is under 30 ms.
-    fn set_clock(&mut self, bybit: &[Blow]) -> Result<String> {
+    pub(super) fn set_clock(&mut self, bybit: &[Blow]) -> Result<String> {
         let mut by_day: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
         let mut all: Vec<i64> = Vec::new();
         let mut common = 0usize;
@@ -276,7 +290,7 @@ impl Binance {
     }
 }
 
-fn kind(a: Option<Around>) -> &'static str {
+pub(super) fn kind(a: Option<Around>) -> &'static str {
     match a {
         None => "no Binance tape",
         Some(a) if a.max_move < OWN_UNDER => "own",
@@ -285,11 +299,11 @@ fn kind(a: Option<Around>) -> &'static str {
     }
 }
 
-struct Days(HashMap<(String, i64), (i64, u64, f64)>);
+pub struct Days(pub HashMap<(String, i64), (i64, u64, f64)>);
 
 impl Days {
     /// Is the step of the last day before `t` with 1 000 prints (the own day's where there is none) under 0.01 % of `price`.
-    fn fine(&self, sym: &str, t: i64, price: f64) -> Result<bool> {
+    pub fn fine(&self, sym: &str, t: i64, price: f64) -> Result<bool> {
         let day = t.div_euclid(DAY_MS);
         let get = |d: i64| self.0.get(&(sym.to_string(), d));
         let step = (day - 14..day)
@@ -302,7 +316,7 @@ impl Days {
         Ok(f64_from_i64(step) / 1e8 / price < FINE)
     }
 
-    fn under(&self, sym: &str, t: i64, bar: f64) -> bool {
+    pub fn under(&self, sym: &str, t: i64, bar: f64) -> bool {
         self.0
             .get(&(sym.to_string(), t.div_euclid(DAY_MS) - 1))
             .is_none_or(|x| x.2 < bar)
@@ -439,13 +453,13 @@ fn how_word(how: &str) -> &'static str {
 
 /// The minutes that differ from Bybit's one-minute candles (`minutes.tsv`), and the contracts that have no candle to be held against (`no-candles.txt`).
 #[derive(Default)]
-struct Holes {
+pub(super) struct Holes {
     holed: HashMap<String, BTreeSet<i64>>,
     unheld: BTreeSet<String>,
 }
 
 impl Holes {
-    fn open(dir: &Path) -> Result<Holes> {
+    pub(super) fn open(dir: &Path) -> Result<Holes> {
         let mut h = Holes::default();
         let t = Tsv::open(&dir.join("minutes.tsv"))?;
         for r in t.rows(&["sym", "minute", "holed"])? {
@@ -466,7 +480,7 @@ impl Holes {
     }
 
     /// Is a minute from 5 minutes before the blow to the minute after `end` holed.
-    fn touched(&self, sym: &str, blow: i64, end: i64) -> bool {
+    pub(super) fn touched(&self, sym: &str, blow: i64, end: i64) -> bool {
         let from = blow.div_euclid(MINUTE_MS) - LEAD_MIN;
         let to = end.max(blow).div_euclid(MINUTE_MS) + 1;
         self.holed
@@ -643,13 +657,7 @@ pub fn run(a: &BlindArgs) -> Result<()> {
             ));
         }
     }
-    let mut bn = Binance {
-        root: a.binance_root.clone(),
-        names: symbols_of(&a.symbols)?,
-        tape: None,
-        clock: HashMap::new(),
-        steps,
-    };
+    let mut bn = Binance::new(a.binance_root.clone(), symbols_of(&a.symbols)?, steps);
     fs::create_dir_all(&a.out)?;
     let clock = bn.set_clock(&bybit)?;
     let blows = blow_table(&bybit, &mut bn, &days, &holes)?;

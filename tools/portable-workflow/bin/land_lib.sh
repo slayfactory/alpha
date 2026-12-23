@@ -21,12 +21,14 @@ land_pick_python() {
 # variables python and git-bash need, the home / user / locale variables.
 LAND_ENV_WHITELIST=" PATH PATHEXT SYSTEMROOT SYSTEMDRIVE WINDIR COMSPEC TEMP TMP TMPDIR HOME USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA PROGRAMFILES PROGRAMW6432 COMMONPROGRAMFILES USERNAME USER LOGNAME COMPUTERNAME OS NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE PROCESSOR_ARCHITEW6432 MSYSTEM MSYS LANG LANGUAGE LC_ALL LC_CTYPE LC_MESSAGES LC_COLLATE LC_TIME TZ TERM SHELL "
 land_clean_run() {
-  local cmd=$1 k up
+  local cmd=$1 i k
   shift
   local keep=()
-  for k in $(compgen -e); do
-    up=$(printf '%s' "$k" | tr 'a-z' 'A-Z')
-    case "$LAND_ENV_WHITELIST" in *" $up "*) keep+=("$k=${!k}");; esac
+  local names=($(compgen -e))
+  local ups=($(printf '%s\n' "${names[@]}" | tr 'a-z' 'A-Z'))   # one `tr` for all the names: two processes per name made one call 47 s on a busy PC (no upper-case expansion: bash 3.2 of a Mac)
+  for i in "${!names[@]}"; do
+    k=${names[$i]}
+    case "$LAND_ENV_WHITELIST" in *" ${ups[$i]} "*) keep+=("$k=${!k}");; esac
   done
   env -i "${keep[@]}" "$@" bash -c "$cmd"
 }

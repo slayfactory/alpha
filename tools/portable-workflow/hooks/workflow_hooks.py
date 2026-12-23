@@ -104,8 +104,9 @@ AGENT_EVENT = re.compile(r"^\s*<task-notification>", re.I)
 FROM_AGENT = re.compile(r"^\s*\[T3 Code: the agent in T3 thread", re.I)
 # a turn that is neither an agent's nor the owner's message: a background task's notification, this hook's own refusal fed back, a harness reminder, a T3
 # system line that is not an agent's message. A delegated child answers such a turn as it answers the message that started its run (TK-1057, 19.12: a verifier that
-# waited for CI ended on a notification, its LAND line was read by the coordinator rules and never recorded)
-NOT_AGENT_TURN = re.compile(r"^\s*(?:<task-notification>|Stop hook feedback:|<system-reminder>|\[T3 Code:(?! the agent in T3 thread))", re.I)
+# waited for CI ended on a notification, its LAND line was read by the coordinator rules and never recorded). The summary a compaction puts into the middle of a run is
+# no speaker either (23.12: a verifier compacted inside its run lost its LAND line)
+NOT_AGENT_TURN = re.compile(r"^\s*(?:<task-notification>|Stop hook feedback:|<system-reminder>|This session is being continued from a previous conversation|\[T3 Code:(?! the agent in T3 thread))", re.I)
 CLOSING_MAX = 60  # a closing line after send_to_user: at most one line of this many characters
 LEN_ESCAPE = re.compile(r"^\s*(Подробно по запросу|Detail on request)\s*:", re.I)
 GO_ESCAPE = re.compile(r"^\s*[-*]?\s*(Owner decision|Решение владельца)\s*:", re.I | re.M)

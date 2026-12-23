@@ -1,0 +1,25 @@
+# engine pass again (rr-lots), binary 5d2d228b
+grid 0: fills and orders byte-equal to the stored pass
+grid 500: fills and orders byte-equal to the stored pass
+grid 250: fills and orders byte-equal to the stored pass
+grid 750: fills and orders byte-equal to the stored pass
+# lots
+lots a grid 244.75, fine step 68.50 (four grids 979 / 274)
+exit 4: lots 527, send rebuilt 527, of them not at the first firing 0
+exit 30: lots 427, send rebuilt 427, of them not at the first firing 0
+exit 36: lots 25, send rebuilt 25, of them not at the first firing 0
+filled within 4 ms of the order's arrival: 24.5 % of all lots; coin-hours of the fine exits 46
+# books, fine step
+files asked 46, missing 0, 0.712 GB
+arrivals whose snapshot is 0 hours back: 161
+books wall 255 s, 679M
+# books, the other lots
+files asked 122, missing 0, 1.031 GB
+arrivals whose snapshot is 0 hours back: 586
+books wall 500 s, 1.7G
+# prices (the gate)
+fine step: lots whose replayed hours hold a chain break 0
+fine step: lots (four grids) 274, without a book 0 = 0.00 % []; age of the last state ms median 10 p90 18; wait for the first after median 10 p90 19; crossed states 0; without a print 0
+all lots: lots whose replayed hours hold a chain break 0
+all lots: lots (four grids) 979, without a book 0 = 0.00 % []; age of the last state ms median 10 p90 18; wait for the first after median 10 p90 20; crossed states 0; without a print 4
+mean gap of the worst quarter, book against print: 1.1378 %

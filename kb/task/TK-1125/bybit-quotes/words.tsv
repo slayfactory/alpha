@@ -1,0 +1,29 @@
+what	blows	coins	largest_coin	its_blows	without_it	word	word_without_it
+check_C5_left_ge_1_at_A5: L5 280/441 = 0.635, C5 65/100 = 0.650	-	-	-	-	-	-	-
+taking_the_old_price_usd_500_at_A5 (24 needed)	267	108	EVAAUSDT	15	252	no word: the book is renewed too slowly to tell 5 ms	no word: the book is renewed too slowly to tell 5 ms
+standing_order_ahead_0.1_at_B5 (24 needed)	426	142	EVAAUSDT	29	397	no word: the book is renewed too slowly to tell 5 ms	no word: the book is renewed too slowly to tell 5 ms
+check_reader_left_ge_1_at_ref_L5: 1 of 441	-	-	-	-	-	-	-
+check_reader_left_ge_1_at_ref_C5: 1 of 100	-	-	-	-	-	-	-
+check_reader_left_ge_1_at_ref_L44_before_the_move: 11 of 235	-	-	-	-	-	-	-
+check_reader_left_ge_1_at_ref_L44_after_the_move: 0 of 154	-	-	-	-	-	-	-
+beside_L5_usd_500_at_A5	267	108	EVAAUSDT	15	252	-	-
+beside_L5_usd_500_at_A3	285	110	EVAAUSDT	19	266	-	-
+beside_L5_usd_500_at_A10	238	103	POWERUSDT	16	222	-	-
+beside_L5_usd_500_at_A20	138	69	EVAAUSDT	15	123	-	-
+beside_L5_ahead_0.1_at_B5	426	142	EVAAUSDT	29	397	-	-
+beside_L5_ahead_0.1_at_B3	426	142	EVAAUSDT	29	397	-	-
+beside_L5_ahead_0.1_at_B10	422	142	EVAAUSDT	28	394	-	-
+beside_L44_before_the_move_usd_500_at_A44	146	66	BTWUSDT	24	122	-	-
+beside_L44_before_the_move_usd_500_at_A70	72	36	IRYSUSDT	16	56	-	-
+beside_L44_before_the_move_usd_500_at_A36	158	71	BTWUSDT	24	134	-	-
+beside_L44_before_the_move_usd_500_at_A40	151	67	BTWUSDT	24	127	-	-
+beside_L44_before_the_move_usd_500_at_A50	116	55	BTWUSDT	19	97	-	-
+beside_L44_before_the_move_ahead_0.1_at_B44	219	88	IRYSUSDT	31	188	-	-
+beside_L44_before_the_move_ahead_0.1_at_B70	220	88	IRYSUSDT	32	188	-	-
+beside_L44_after_the_move_usd_500_at_A44	36	34	HEIUSDT	2	34	-	-
+beside_L44_after_the_move_usd_500_at_A70	32	28	BTWUSDT	2	30	-	-
+beside_L44_after_the_move_usd_500_at_A36	36	31	HEIUSDT	3	33	-	-
+beside_L44_after_the_move_usd_500_at_A40	39	34	BLUAIUSDT	2	37	-	-
+beside_L44_after_the_move_usd_500_at_A50	35	31	BTWUSDT	2	33	-	-
+beside_L44_after_the_move_ahead_0.1_at_B44	143	84	HEIUSDT	5	138	-	-
+beside_L44_after_the_move_ahead_0.1_at_B70	145	83	HEIUSDT	5	140	-	-
