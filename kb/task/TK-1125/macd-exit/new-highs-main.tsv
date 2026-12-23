@@ -1,0 +1,18 @@
+test	lat_ms	lots	lots_other	open	no_lot	events	coins	coin_days	se28_r	mean_r	lo95	hi95	p	p_holm_other_larger	p_holm_other_smaller	oct	nov_dec	without_best_coin	best_coin	without_site	word
+MAIN 2: E3, rises after an hour of +15 % or at a new 24 h high	4	321	0	1	339	321	93	176	0.2942	-0.5468	-0.7557	-0.3445	0.0004	0.0008	0.0004	-0.5491	-0.5447	-0.5034	EVAAUSDT	-0.5299	not seen
+MAIN 2: E3, rises after an hour of +15 % or at a new 24 h high	2	321	0	1	339	321	93	176	0.3549	-0.6936	-0.9490	-0.4545	0.0004			-0.7542	-0.6391	-0.6255	EVAAUSDT	-0.6964	row
+E0, rises	4	741	0	8	969	741	158	387	0.2371	0.2165	0.0504	0.3822	0.0092			0.1428	0.2580	0.1680	BTWUSDT	0.3331	row
+E0, falls	4	697	0	7	1198	697	183	442	0.2304	0.2201	0.0554	0.3810	0.0084			0.3096	0.1624	0.1958	AINUSDT	0.2583	row
+MAIN 2 at 0.33 % a trade	4	321	0	1	339	321	93	176	0.2916	-0.6179	-0.8246	-0.4167	0.0004			-0.6212	-0.6148	-0.5743	EVAAUSDT	-0.6000	row
+MAIN 2, the half: an hour of +15 %	4	152	0	0	125	152	39	66	0.3888	-0.4095	-0.6916	-0.1467	0.0020			-0.3271	-0.4876	-0.3618	TAIKOUSDT	-0.5065	row
+MAIN 2, the half: a new 24 h high	4	247	0	1	257	247	91	162	0.3504	-0.6345	-0.8769	-0.3861	0.0004			-0.5807	-0.6837	-0.5871	EVAAUSDT	-0.6199	row
+E3, rises after a wild minute	4	114	0	0	101	114	42	86	0.4075	-0.5026	-0.7762	-0.2001	0.0020			-0.5346	-0.4766	-0.4593	EVAAUSDT	-0.4771	row
+E3, all rises	4	748	0	1	969	748	162	394	0.1936	-0.5338	-0.6661	-0.3983	0.0004			-0.5718	-0.5122	-0.5067	EVAAUSDT	-0.5067	row
+MAIN 2: E3, rises after an hour of +10 % or at a new 24 h high	4	350	0	1	369	350	95	188	0.2810	-0.5496	-0.7463	-0.3542	0.0004			-0.5747	-0.5291	-0.5128	EVAAUSDT	-0.5398	row
+MAIN 2: E3, rises after an hour of +20 % or at a new 24 h high	4	309	0	1	326	309	93	174	0.3088	-0.5661	-0.7818	-0.3557	0.0004			-0.6157	-0.5205	-0.5218	EVAAUSDT	-0.5448	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 3 / 15	4	513	75	8	0	588	155	368	0.7097	0.1211	-0.3841	0.6129	0.6315			-0.2454	0.2962	-0.0338	AGTUSDT	0.1025	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 2 / 15	4	477	111	8	0	588	155	368	0.6337	0.0690	-0.3812	0.5166	0.7530			-0.1429	0.1709	-0.0190	AGTUSDT	0.0348	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 4 / 15	4	536	52	8	0	588	155	368	0.8240	0.0499	-0.5210	0.6256	0.8558			-0.2847	0.2277	-0.1397	AGTUSDT	-0.0297	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 5 / 15	4	551	37	8	0	588	155	368	0.9046	0.0100	-0.6181	0.6207	0.9618			-0.3933	0.2197	-0.0706	ATUSDT	0.0000	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 3 / 10	4	472	67	8	0	539	153	357	0.7248	0.1071	-0.3786	0.6266	0.6575			-0.3644	0.3367	-0.0409	AGTUSDT	0.0863	row
+MAIN 3 (row): ordinary - wild, E0, rises, borders 3 / 20	4	532	83	8	0	615	156	374	0.6893	0.0928	-0.4087	0.5531	0.7139			-0.2734	0.2984	-0.0264	AGTUSDT	0.1620	row

@@ -863,7 +863,7 @@ fn next_blow(t: &[i64], p: &[f64], t_blow: i64, sd: f64, cfg: &BlowCfg) -> i64 {
 /// passed since it (after a rejection: not before the robot knows of it). `bi=1` moves the arrival before the prints of its ms.
 /// `pass` = `Some(after)` (`wx`): the first print that would fill the order fills nothing and is written to `passed`; the order is gone and the second is sent at a print later than that one and than the print `after`.
 #[allow(clippy::too_many_arguments)]
-fn flight_fill(
+pub(crate) fn flight_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,
@@ -973,7 +973,10 @@ fn flight_fill(
                 });
                 o.blow_move = ((s.ext - o.ref_p) / o.ref_p).abs();
                 first_ke = Some(s.ke);
-                (o.rejected, o.old_ext, o.max1s) = (0, false, f64::NAN);
+                // nothing of the let-go order stays in the record of the second one
+                (o.t_bounce, o.t_order, o.rejected, o.old_ext, o.max1s) =
+                    (0, 0, 0, false, f64::NAN);
+                o.drops = Drops::default();
                 (f.sent, f.resting, f.cancel, f.known, f.bounced) =
                     (None, false, None, None, false);
                 // E' starts at this print, and the life of the second order with it
