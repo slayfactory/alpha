@@ -6,7 +6,8 @@ use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
 use super::walk::{
-    deeper, price, sums, through_tape, walk, Books, Lot, Status, Walked, MAX_AGE_MS,
+    beyond_after, deeper, price, sums, through_tape, walk, walk_capped, Books, Lot, Status, Walked,
+    MAX_AGE_MS,
 };
 use super::{moments, pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
@@ -950,4 +951,48 @@ fn a_discarded_hour_answers_as_the_stored_one_and_writes_nothing() -> anyhow::Re
     assert_eq!(gone.status, "missing");
     assert_eq!(std::fs::read_dir(none.path())?.count(), 0);
     Ok(())
+}
+
+#[test]
+fn exit_past_the_last_band_takes_the_first_book_after_the_moment() {
+    let flat = |bid: f64, age: i64| Book {
+        bid,
+        ask: bid + 1.0,
+        b: [1000.0; 14],
+        a: [1000.0; 14],
+        age,
+        ..book(age)
+    };
+    // the book is stale at 100, the tape printed at 111: past the 10 % band, a buy is priced 12 % off the stale ask
+    let books: Books =
+        HashMap::from([("X".to_string(), HashMap::from([(10, Some(flat(99.0, 14)))]))]);
+    let mut short = lot("1", 10, 30);
+    short.sd = -1;
+    let lots = [short];
+    let caps = [Some(111.0)];
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &caps);
+    let old = w[0].real.unwrap().0;
+    assert!((old - 112.0).abs() < 1e-9, "{old}");
+    let after = HashMap::from([(("X".to_string(), 10), (3, flat(110.5, 0)))]);
+    let marks = beyond_after(&lots, &books, &mut w, &caps, &caps, &after, 0);
+    assert_eq!(marks, [true]);
+    // the book after asks 111.5, a little above the print
+    let px = w[0].real.unwrap().0;
+    assert!(
+        (px - price(&flat(110.5, 0), -1, 1.0)).abs() < 1e-9 && px >= 111.0,
+        "{px}"
+    );
+    // no book after: the old price; a print past the BEYOND price is the price already
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &caps);
+    assert_eq!(
+        beyond_after(&lots, &books, &mut w, &caps, &caps, &HashMap::new(), 0),
+        [false]
+    );
+    let far = [Some(120.0)];
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &far);
+    assert_eq!(
+        beyond_after(&lots, &books, &mut w, &far, &far, &after, 0),
+        [false]
+    );
+    assert!((w[0].real.unwrap().0 - 120.0).abs() < 1e-9);
 }

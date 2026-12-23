@@ -183,6 +183,10 @@ pub enum BookCmd {
         /// the price itself capped at the last print of our own side newer than the book (without one, the last print)
         #[arg(long)]
         cap_own: bool,
+        /// an exit with any of its $ priced past the 10 % band takes the price of the first book after the moment, never better than our
+        /// own side's print; adds the column `beyond_after`
+        #[arg(long)]
+        beyond_after: bool,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
@@ -814,6 +818,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             max_age_ms,
             no_cap_tape,
             cap_own,
+            beyond_after,
             tape,
             entry,
             risk,
@@ -865,6 +870,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             exit_deeper,
             cap_tape: (!no_cap_tape).then_some(tape),
             cap_own,
+            beyond_after,
         }),
         BookCmd::Stophole {
             runs,
