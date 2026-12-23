@@ -897,13 +897,14 @@ fn november_lines(r: &Read<'_>, price: &str, t: &[&Trade]) -> Vec<Line> {
 /// The books the tables read of a lot (coin, walked exit, order's arrival), as (coin, time) moments.
 pub(super) fn moments<'a>(
     lots: impl Iterator<Item = (&'a str, Option<i64>, Option<i64>)>,
-) -> impl Iterator<Item = (String, i64)> {
+) -> Vec<(String, i64)> {
     lots.flat_map(|(coin, exit, arrival)| {
         [exit, arrival]
             .into_iter()
             .flatten()
             .map(move |t| (coin.to_string(), t))
     })
+    .collect()
 }
 
 pub(super) fn covered(

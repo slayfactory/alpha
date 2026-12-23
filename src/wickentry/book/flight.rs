@@ -989,7 +989,8 @@ pub fn run(args: &FlightArgs) -> Result<()> {
                     l.walk.is_some().then_some(l.trade.t_out),
                     (l.bx > 0).then_some(l.order.t_order - l.first),
                 )
-            })),
+            }))
+            .into_iter(),
         )?;
     }
 

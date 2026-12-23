@@ -75,11 +75,11 @@ fn the_arrival_of_an_order_needs_its_book_hour_as_the_walked_exit_does() {
     let (exit, arrival) = (DAY0 * DAY_MS + HOUR_MS, DAY0 * DAY_MS);
     let lots =
         || moments([("AUSDT", Some(exit), Some(arrival)), ("AUSDT", None, None)].into_iter());
-    assert_eq!(lots().count(), 2);
+    assert_eq!(lots().len(), 2);
     // the hour of the exit is there, the hour of the arrival is not
     let file = store::path(&dir, "AUSDT", DAY0 * 24 + 1).unwrap();
     store::write(&store::missing_path(&file), b"").unwrap();
-    let said = covered(&books, lots()).unwrap_err().to_string();
+    let said = covered(&books, lots().into_iter()).unwrap_err().to_string();
     assert!(said.contains("does not cover the walk: 1 of 2"), "{said}");
     std::fs::remove_dir_all(dir).unwrap();
 }
