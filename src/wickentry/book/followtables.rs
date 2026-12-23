@@ -293,6 +293,11 @@ fn trade_of(l: Lot, cell: &Cell) -> Trade {
 
 /// One deposit of 500 $ a grid, first come (fill time, coin, job, pos): a lot is taken only while its whole size fits.
 fn grant(trades: &mut [Trade]) {
+    grant_within(trades, DEPOSIT);
+}
+
+/// `grant` with the $ the open lots of a grid may hold together: the deposit x the leverage.
+fn grant_within(trades: &mut [Trade], power: f64) {
     trades.sort_by(|a, b| {
         (&a.phase, a.t_in, &a.coin, &a.job, &a.pos)
             .cmp(&(&b.phase, b.t_in, &b.coin, &b.job, &b.pos))
@@ -307,7 +312,7 @@ fn grant(trades: &mut [Trade]) {
         }
         held.retain(|h| h.0 > t.t_in);
         let used: f64 = held.iter().map(|h| h.1).sum();
-        t.taken = used + t.size <= DEPOSIT + 1e-9;
+        t.taken = used + t.size <= power + 1e-9;
         if t.taken {
             held.push((t.t_out, t.size));
         }

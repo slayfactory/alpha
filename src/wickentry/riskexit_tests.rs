@@ -395,6 +395,13 @@ fn the_keys_parse_print_back_and_refuse_what_does_not_fit() {
     close(t.lot_usd(0.05, 1.0).unwrap(), 5.0 / (0.05 + fees));
     close(t.lot_usd(0.01, 1.0).unwrap(), 5.0 / (0.01 + fees));
     close(t.lot_usd(0.005, 2.0).unwrap(), 250.0);
+    // leverage 2 (`rd=1000`): 10 $ at the stop, a near stop is cut at 1 000 $; the prints of its second cut the order further
+    t.rd = 1000.0;
+    close(t.lot_usd(0.05, 1.0).unwrap(), 10.0 / (0.05 + fees));
+    close(t.lot_usd(0.001, 1.0).unwrap(), 1000.0);
+    let mut book = crate::wickentry::fillcap::CapBook::default();
+    let want = t.lot_usd(0.001, 1.0).unwrap();
+    close(book.grant(1_000, 100, true, true, want, 300.0), 300.0);
 }
 
 #[test]
