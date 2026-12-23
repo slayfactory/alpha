@@ -2,7 +2,7 @@
 //! from the index, who comes to whom, whether the index had moved first, and what leaving or taking back by the index would have made. `--blind` stops before any R. Money is the lots' own, the only
 //! new prices are our exits 4 ms after a row is known, at our side's print.
 
-use super::bound::{beyond_pct, num};
+use super::bound::{beyond_pct, num, parse_candles};
 use super::event::DAY_MS;
 use super::spot_data::{
     constituents, lots, net_at, orders, way, without_own, Around, Index, Lot, Order, FLIGHT_MS,
@@ -10,7 +10,8 @@ use super::spot_data::{
 };
 use super::spot_tables as tables;
 use super::tables::bounds;
-use super::wall_stream::Marks;
+use super::wall_stream::{coin_day, Marks};
+use crate::wickwalk::num::f64_from_i64;
 use crate::wickwalk::tape::{CoinTape, ROOT};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -60,6 +61,9 @@ pub struct SpotArgs {
     pub last_day: i64,
     #[arg(long)]
     pub out: PathBuf,
+    /// the public one-minute index-price candles of the coin-days of the gate
+    #[arg(long)]
+    pub index_candles: PathBuf,
     /// coverage and correlations only, no R
     #[arg(long)]
     pub blind: bool,
@@ -153,7 +157,7 @@ fn trade(a: &Around<'_>, o: &Order, f: &Frame, lot: &Lot) -> Option<Trade> {
         usd: lot.usd,
         net: lot.net,
         risk,
-        to_fill: crate::wickwalk::num::f64_from_i64(lot.t_in - o.t_blow),
+        to_fill: f64_from_i64(lot.t_in - o.t_blow),
         open_2s: lot.t_out > o.t_blow + 2_000 && lot.t_in <= o.t_blow + 2_000,
         ..Trade::default()
     };
@@ -255,7 +259,7 @@ fn seen(a: &Around<'_>, o: &Order, index: Option<&Index>, bound: Option<f64>) ->
     out.first_row = t_e.and_then(|t| {
         let i = a.marks.t.partition_point(|&s| s < t);
         let stamp = *a.marks.t.get(i)?;
-        let value = crate::wickwalk::num::f64_from_i64(*a.marks.index.get(i)?) / 1e8;
+        let value = f64_from_i64(*a.marks.index.get(i)?) / 1e8;
         (stamp - t <= 2_000).then_some(())?;
         part(f.i0, Some(value))
     });
@@ -394,6 +398,44 @@ fn cases(list: &[Seen]) -> String {
     out
 }
 
+/// The stream's last index row of each minute against the public minute's close, over the coin-days of `--index-candles`.
+fn gate(a: &SpotArgs) -> Result<String> {
+    let mut off: Vec<f64> = Vec::new();
+    let mut days = 0;
+    for entry in std::fs::read_dir(&a.index_candles).context("index candles")? {
+        let path = entry?.path();
+        let Some((sym, day)) = path.file_name().and_then(|x| x.to_str()).and_then(coin_day) else {
+            continue;
+        };
+        let mut candles = HashMap::new();
+        parse_candles(&std::fs::read_to_string(&path)?, &mut candles);
+        let marks = Marks::load(&a.mark, &sym)?;
+        let before = off.len();
+        for m in day * 1_440..(day + 1) * 1_440 {
+            let Some(c) = candles.get(&m) else { continue };
+            let Some(i) = marks.last((m + 1) * 60_000 - 1) else {
+                continue;
+            };
+            let (Some(&t), Some(&x)) = (marks.t.get(i), marks.index.get(i)) else {
+                continue;
+            };
+            if t >= m * 60_000 {
+                off.push((f64_from_i64(x) / 1e8 - c.close).abs() / c.close * 100.0);
+            }
+        }
+        days += usize::from(off.len() > before);
+    }
+    let over = |x: f64| off.iter().filter(|&&v| v > x).count();
+    Ok(format!(
+        "coin_days\t{days}\nminutes\t{}\nequal\t{}\nover_0.01pct\t{}\nover_0.1pct\t{}\nmax_off_pct\t{:.4}\n",
+        off.len(),
+        off.len() - over(1e-6),
+        over(0.01),
+        over(0.1),
+        off.iter().copied().fold(0.0, f64::max)
+    ))
+}
+
 pub fn run(a: &SpotArgs) -> Result<()> {
     let list = orders(&a.orders)?;
     let (main, fine) = (lots(&a.lots)?, lots(&a.fine_lots)?);
@@ -434,6 +476,7 @@ pub fn run(a: &SpotArgs) -> Result<()> {
     }
     let mut files = vec![
         ("counts", text.clone()),
+        ("gate", gate(a)?),
         ("data", tables::data(&seen)),
         ("gap", tables::gap(&seen)),
         ("path", tables::path(&seen)),

@@ -68,8 +68,10 @@ pub fn constituents(path: &Path) -> Result<HashMap<String, Index>> {
         .collect())
 }
 
-fn index_of(list: &[BTreeMap<String, serde_json::Value>]) -> Index {
+/// Binance's own futures are `binance_future`; a cross pair (`binance_cross*`) is Binance's spot. A venue is counted once.
+pub fn index_of(list: &[BTreeMap<String, serde_json::Value>]) -> Index {
     let mut out = Index::default();
+    let mut venues = std::collections::BTreeSet::new();
     for c in list {
         let name = c
             .get("exchange")
@@ -83,17 +85,26 @@ fn index_of(list: &[BTreeMap<String, serde_json::Value>]) -> Index {
                 other => other.as_f64(),
             })
             .unwrap_or(0.0);
-        if name.contains("futures") {
+        if name.contains("future") {
             out.own = Some(out.own.unwrap_or(0.0) + weight);
-        } else {
-            out.venues += 1;
-            if name.contains("alpha") {
-                out.alpha += weight;
-            }
+            continue;
         }
+        if name.contains("alpha") {
+            out.alpha += weight;
+        }
+        venues.insert(if name.starts_with("binance_cross") {
+            "binance".to_string()
+        } else {
+            name
+        });
     }
+    out.venues = venues.len();
     out
 }
+
+#[cfg(test)]
+#[path = "spot_tests.rs"]
+mod tests;
 
 pub fn orders(paths: &[PathBuf]) -> Result<Vec<Order>> {
     let mut out = Vec::new();
