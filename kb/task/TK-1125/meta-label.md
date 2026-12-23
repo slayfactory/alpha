@@ -1,13 +1,13 @@
 # TK-1125 H-492: the second model over the blows (meta-label)
 
-**The word goes to the price step, not to the model. The model does not go to the engine.** What it picks on rises is coins with a step under 0.01 % of the price; with the step held still it does no better than chance (p 0.14). Record of the critic: `docs/research/reviews/tk1125-critic-2026-12-23-meta-reading.md` (FIX, 8 edits, applied here).
+**The word goes to the price step, not to the model. The model does not go to the engine.** What it picks on rises is coins with a step under 0.01 % of the price; with the step held still an edge of its own is not shown (+496 $ against +358 $ by chance, p 0.14). Record of the critic: `docs/research/reviews/tk1125-critic-2026-12-23-meta-reading.md` (FIX, 8 edits, applied here); of the verifier: `tk1125-verifier-2026-12-23-meta.md` (on `t3/tk1125-study-verify`).
 
 Owner: «а че ты концепции лопеса де прадо и прочих ивент дривенов не разбираешь? они на последок отложены?» · «не только де прадо возьми». Protocol PS-1498, amended by PS-1499, PS-1501, PS-1502. Days seen, 1 Oct - 18 Dec 2026.
 
 ## What ran
 - Pool: fills of cell 421 (blow 4 % in 1 s, bounce 2 %, limit at the extreme, 4 ms) over four grids, one event = coin, side, blow second: **2 447** (1 144 rises = our shorts, 1 303 falls = our longs), 288 coins.
 - $ = real book (`walk4.tsv`, capped), sum over the grids / 4; 87 unknown exits = model price less the walked mean cost (1.26 / 0.86 / 0.61 $ a lot by size 4-5 / 5-7 / 7+ %). Every fill; no deposit limit on the number of positions.
-- Rust: `book meta features | ahead | model` (`src/wickentry/book/meta*`). Eleven features, only prints before the send. Ridge on ranks, three folds by month, the best third taken. Seeds: chance 1125, planted 4925, band 3211, overshoot 7311.
+- Rust: `book meta features | ahead | model | step` (`src/wickentry/book/meta*`). Eleven features, only prints before the send. Ridge on ranks, three folds by month, the best third taken. Seeds: chance 1125, planted 4925, band 3211, overshoot 7311.
 - Gate, before any money: 0 events without features; feature 1 equals the engine's `max1s_pct` on all 2 447 (largest gap 0.0005). 268 orders resent after a rejection, 48 sent at no bounce print (features end before that ms).
 - Against the critic's reader, 2 447 matched: f2, f7, f9 equal; f10 theirs is one higher on 1 854 (it counts the own coin: numeric id against symbol); f4 93 (its step comes from whole days); f1 rounding of its source; f5 / f11 37 / 33 (48 no-bounce orders, same-ms prints before the blow print); f3 2, f6 2, f8 6 (missing data).
 
@@ -59,7 +59,17 @@ Seen in 80 % of the draws at Holm's first step: about 0.75 R on rises, 0.6 R on 
 | both, the model | 936 | +543 | 0.58 | 299 | 91 |
 | rises / falls, the other steps | 604 / 806 | -240 / -235 | -0.40 / -0.29 | 384 / 534 | |
 
-Same days as the finding of the border of 0.01 %: a candidate, not a proof.
+Same days as the finding of the border of 0.01 %: a candidate, not a proof. **By month the last one is below 0:**
+
+| step under 0.01 % | Oct | Nov | Dec (to the 18th) |
+|---|---|---|---|
+| rises: events, $ | 236, +294 | 176, +290 | 128, -75 |
+| falls | 255, +312 | 145, +177 | 97, -12 |
+| both | 491, +606 | 321, +467 | **225, -87** |
+| both, the other steps | 462, -15 | 309, -89 | 639, -372 |
+| fine less the others, $ a trade (2.8 SE) | +1.27 ± 1.74 | +1.74 ± 1.68 | +0.19 ± 1.80 |
+
+December does not refute the step and does not carry it either (`macd-exit/meta-step-months.tsv`).
 
 ## «Short spike or slow blow» (no word in the rule)
 Extreme to send up to 4 ms against longer; 2.8 SE of the difference beside.
@@ -80,15 +90,16 @@ A blow of the same coin and side 1.25 times larger within 60 s: rises 424 events
 
 | side | what | n | mean | median | above 1 | above 2 |
 |---|---|---|---|---|---|---|
-| rises | our events | 1 144 | 0.55 | 0.24 | 19 % | 5 % |
+| rises | our events | 1 144 | 0.72 | 0.44 | 26 % | 7 % |
 | rises | after a smaller blow 2.5-4 % (bar) | 1 144 | 0.75 | 0.48 | 27 % | 8 % |
 | rises | random turns of the day (no bar) | 1 144 | 0.86 | 0.56 | 30 % | 10 % |
-| falls | our events | 1 303 | 0.80 | 0.47 | 26 % | 8 % |
+| falls | our events | 1 303 | 0.82 | 0.48 | 27 % | 9 % |
 | falls | after a smaller blow (bar) | 1 303 | 0.82 | 0.51 | 27 % | 10 % |
 | falls | random turns of the day | 1 303 | 0.93 | 0.60 | 31 % | 11 % |
 
-- The events are filled orders (42 % of those sent, critic's count, record of 23.12), and an order fills only when the price is back at the extreme, so deep returns are cut out of our rows and not out of the bars. A pure walk cut the same way has a mean of about 0.3 - 0.46 (model, critic's count, record of 23.12), ours are 0.55 and 0.80: «less than chance» does not follow. **No word on the market from this row.**
-- By size the row measures its ruler (4-5 % rises 0.37, falls 0.57; 5-7 % 0.60, 0.80; 7 % and more 1.10, 1.93): 2 % is half of a blow of 4 % and a quarter of one of 8 %. In shares of the blow the return is 94 / 81 / 78 % on rises, 87 / 76 / 75 % on falls (all sent orders, two minutes or up to the fill; critic's count, record of 23.12).
+- Every row is counted from its own turn: our events from the bounce print, the bars from the print that confirms their turn. **Repaired after the verifier:** our events were counted from the first print of the millisecond of the send, so prints standing before the extreme of that millisecond ended the count early. 451 rises and 251 falls change (423 and 250 of them have the extreme in that very millisecond; `macd-exit/meta-overshoot-start.tsv`): rises 0.55 to 0.72, falls 0.80 to 0.82. The verifier counted rises 0.71 and no fall changing; the tables here are this reader's. The bars did not change. **The critic read the old row (0.55 and 0.80, by size 4-5 % rises 0.37); his edits 7 and 8 were written on it.**
+- The events are filled orders (42 % of those sent, critic's count, record of 23.12), and an order fills only when the price is back at the extreme, so deep returns are cut out of our rows and not out of the bars. A pure walk cut the same way has a mean of about 0.3 - 0.46 (model, critic's count, record of 23.12), ours are 0.72 and 0.82: «less than chance» does not follow. **No word on the market from this row.**
+- By size the row measures its ruler (4-5 % rises 0.51, falls 0.57; 5-7 % 0.75, 0.83; 7 % and more 1.42, 2.00): 2 % is half of a blow of 4 % and a quarter of one of 8 %. In shares of the blow the return is 94 / 81 / 78 % on rises, 87 / 76 / 75 % on falls (all sent orders, two minutes or up to the fill; critic's count, record of 23.12).
 
 ## Features
 Features 2, 5, 6 and 11 are one mark, how long the extreme lasted (11 carries that name); 10 is the hour of the market. 4 is the smallest step among the prints of 24 hours; on 443 of 2 447 events (17 coins) it is finer than the exchange's step, on 407 about ten times (critic's count, record of 23.12). By the exchange's step the answer is the same: 765 events, +807 $ (critic's count, record of 23.12). Each alone in thirds: `macd-exit/meta-thirds.tsv` (no word).
@@ -99,4 +110,4 @@ Features 2, 5, 6 and 11 are one mark, how long the extreme lasted (11 carries th
 - Why a fine step pays (book depth at the extreme against the size of a step); the border on days it was not found on; the shuffle does not keep the likeness of one coin's results.
 - Trials: two tests (Holm), the rows above carry no word.
 
-Tables: `macd-exit/meta-{gate-*,cost,planted,test,verdict,reading,thirds,spike,events,overshoot,step,step-test,step-diff}.tsv`; srv `/data/tk1125/meta/` (21 MB, `features.tsv`).
+Tables: `macd-exit/meta-{gate-*,cost,planted,test,verdict,reading,thirds,spike,events,overshoot,overshoot-start,step,step-test,step-diff,step-months}.tsv`; srv `/data/tk1125/meta/` (21 MB, `features.tsv`).
