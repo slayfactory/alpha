@@ -3,6 +3,8 @@
 //! (`real_px` of a walk WITHOUT `--cap-own`), `own` = capped at our own side's print (`own_px`), `after` = the first stored book after the exit (`after_px`; without one the lot keeps `last`, counted). The column `old_px` of
 //! that table is the walk without a cap, a stale book that pays what the tape no longer does: never read. A capped sum above the model's over the same lots stops the reading. Every table is read under one and the
 //! same price; the word is that of the price with the lowest sum (PS-1494 point 6). A lot without a walk keeps the model price under every name and is counted. `$` = the sum of the grids / their number.
+//! Every money table stands twice (column `book`): `deposit500` = the lots one deposit of 500 $ a grid takes, and `all_fills` = every filled order, with no limit, as PS-1497 registers the tests; the word is
+//! that of `all_fills` alone. `dd_usd` = the drawdown of a grid's closed $ in exit order, the mean over the grids.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -10,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use super::book::read::drawdown_of;
 use super::whoblow::{e8, int, real, Table};
 use crate::wickwalk::num::{f64_from_usize, usize_from_f64};
 
@@ -73,6 +76,14 @@ pub struct Trade {
     pub usds: [f64; 4],
     pub rs: [f64; 4],
     pub m: M,
+    /// the run directory and the columns of `fills.tsv` that order the deposit
+    pub grid: usize,
+    pub phase: String,
+    pub job: String,
+    pub pos: String,
+    pub t_in: i64,
+    pub t_out: i64,
+    pub size: f64,
 }
 
 impl Trade {
@@ -154,7 +165,7 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
     let mut out = Vec::new();
     let mut missed: BTreeMap<&'static str, usize> = BTreeMap::new();
     missed.insert("walked lots without a book after the exit", no_after);
-    for dir in &args.runs {
+    for (grid, dir) in args.runs.iter().enumerate() {
         let orders = Table::read(&dir.join("blow-orders.tsv"))?;
         let by_fill: HashMap<(String, i64, i64), &Vec<String>> = orders
             .rows
@@ -231,6 +242,13 @@ pub fn trades(args: &Args) -> Result<(Vec<Trade>, BTreeMap<&'static str, usize>)
                 usds,
                 rs,
                 m,
+                grid,
+                phase: g("phase").to_string(),
+                job: g("job").to_string(),
+                pos: g("pos").to_string(),
+                t_in,
+                t_out,
+                size: lg("size_usd"),
             });
         }
     }
@@ -257,6 +275,32 @@ pub fn capped_not_above_model(all: &[Trade]) -> Result<[f64; 4]> {
         "a capped sum is above the model's over the same lots: last {last:.2}, own {own:.2}, after {after:.2}, model {model:.2} $"
     );
     Ok(s)
+}
+
+/// The lots one deposit of 500 $ a grid takes, first come (fill time, coin, job, pos), a lot only while its whole size fits: the rule of the other books (`book::followtables::grant`).
+pub fn deposit_takes(all: &[Trade]) -> Vec<Trade> {
+    let mut v: Vec<&Trade> = all.iter().collect();
+    v.sort_by(|a, b| {
+        (a.grid, &a.phase, a.t_in, &a.coin, &a.job, &a.pos)
+            .cmp(&(b.grid, &b.phase, b.t_in, &b.coin, &b.job, &b.pos))
+    });
+    // (exit time, $ held)
+    let mut held: Vec<(i64, f64)> = Vec::new();
+    let mut grid: Option<(usize, &str)> = None;
+    let mut out = Vec::new();
+    for t in v {
+        if grid != Some((t.grid, t.phase.as_str())) {
+            grid = Some((t.grid, t.phase.as_str()));
+            held.clear();
+        }
+        held.retain(|h| h.0 > t.t_in);
+        let used: f64 = held.iter().map(|h| h.1).sum();
+        if used + t.size <= DEPOSIT + 1e-9 {
+            held.push((t.t_out, t.size));
+            out.push(t.clone());
+        }
+    }
+    out
 }
 
 /// The trades under price `k` of `PRICES`.
@@ -536,7 +580,7 @@ pub fn word(diff: f64, p_holm: f64, oct: f64, nov: f64, without: f64, se: f64) -
     }
 }
 
-fn tests(all: &[Trade], grids: f64) -> String {
+fn tests(all: &[Trade], grids: f64, worded: bool) -> String {
     let mut rows = Vec::new();
     for mark in MARKS {
         for (side, sd) in SIDES {
@@ -565,7 +609,11 @@ fn tests(all: &[Trade], grids: f64) -> String {
             t.best,
             t.without,
             t.tail,
-            word(b.diff, ph, t.oct, t.nov, t.without, b.se),
+            if worded {
+                word(b.diff, ph, t.oct, t.nov, t.without, b.se)
+            } else {
+                "no word: a further look on seen days".to_string()
+            },
         );
     }
     out
@@ -790,15 +838,24 @@ fn place(all: &[Trade], grids: f64) -> String {
     out
 }
 
+/// The mean over the grids of each grid's drawdown of closed $ in exit order.
+pub fn drawdown_a_grid(v: &[&Trade], grids: f64) -> f64 {
+    let mut by: BTreeMap<usize, Vec<(i64, f64)>> = BTreeMap::new();
+    for t in v {
+        by.entry(t.grid).or_default().push((t.t_out, t.usd));
+    }
+    by.values_mut().map(|x| drawdown_of(x).0).sum::<f64>() / grids
+}
+
 fn money(all: &[Trade], grids: f64) -> String {
     let mut out = String::from(
-        "side\tmonths\ttrades\ttrades_real_price\tcoins\tcoin_days\tR_mean\tusd\tdep_pct\tusd_without_best_coin\tbest_coin\n",
+        "side\tmonths\ttrades\ttrades_real_price\tcoins\tcoin_days\tR_mean\tusd\tdep_pct\tdd_usd\tusd_without_best_coin\tbest_coin\n",
     );
-    for (side, sd) in SIDES {
+    for (side, sd) in SIDES.into_iter().chain([("all", 0)]) {
         for (name, want) in [("all", None), ("oct", Some(true)), ("nov-dec", Some(false))] {
             let v: Vec<&Trade> = all
                 .iter()
-                .filter(|t| t.sd == sd && want.is_none_or(|w| t.oct == w))
+                .filter(|t| (sd == 0 || t.sd == sd) && want.is_none_or(|w| t.oct == w))
                 .collect();
             let coins: BTreeSet<&str> = v.iter().map(|t| t.coin.as_str()).collect();
             let days: BTreeSet<(&str, i64)> = v.iter().map(|t| (t.coin.as_str(), t.day)).collect();
@@ -812,13 +869,14 @@ fn money(all: &[Trade], grids: f64) -> String {
                 / grids;
             let _ = writeln!(
                 out,
-                "{side}\t{name}\t{}\t{}\t{}\t{}\t{:+.4}\t{usd:+.2}\t{:+.2}\t{rest:+.2}\t{best}",
+                "{side}\t{name}\t{}\t{}\t{}\t{}\t{:+.4}\t{usd:+.2}\t{:+.2}\t{:.2}\t{rest:+.2}\t{best}",
                 v.len(),
                 v.iter().filter(|t| t.real_price).count(),
                 coins.len(),
                 days.len(),
                 mean(v.iter().map(|t| t.r).sum(), f64_from_usize(v.len())),
                 100.0 * usd / DEPOSIT,
+                drawdown_a_grid(&v, grids),
             );
         }
     }
@@ -855,24 +913,36 @@ pub fn run(args: &Args) -> Result<()> {
     }
     let worst = worst_price(&all);
     let (mut t_all, mut p_all, mut m_all) = (String::new(), String::new(), String::new());
+    let taken = deposit_takes(&all);
     for (k, name) in PRICES.iter().enumerate() {
-        let v = priced(&all, k);
         let tag = format!("{name}{}", if k == worst { "*" } else { "" });
-        tagged(&mut t_all, &tag, &tests(&v, grids), k == 0);
-        tagged(&mut p_all, &tag, &place(&v, grids), k == 0);
-        tagged(&mut m_all, &tag, &money(&v, grids), k == 0);
+        for (b, (book, lots)) in [("deposit500", &taken), ("all_fills", &all)]
+            .into_iter()
+            .enumerate()
+        {
+            let v = priced(lots, k);
+            let (at, head) = (format!("{tag}\t{book}"), k == 0 && b == 0);
+            tagged(
+                &mut t_all,
+                &at,
+                &tests(&v, grids, book == "all_fills"),
+                head,
+            );
+            tagged(&mut p_all, &at, &place(&v, grids), head);
+            tagged(&mut m_all, &at, &money(&v, grids), head);
+        }
     }
     save(&args.out, "who-tests.tsv", &t_all)?;
     save(&args.out, "who-place.tsv", &p_all)?;
     save(&args.out, "who-money.tsv", &m_all)
 }
 
-/// A table of one price under the column `price`; the header only once. `*` = the price the word is read under.
+/// A table of one price and book under the columns `price` and `book`; the header only once. `*` = the price the word is read under.
 fn tagged(out: &mut String, price: &str, table: &str, head: bool) {
     let mut lines = table.lines();
     let first = lines.next().unwrap_or("");
     if head {
-        let _ = writeln!(out, "price\t{first}");
+        let _ = writeln!(out, "price\tbook\t{first}");
     }
     for l in lines {
         let _ = writeln!(out, "{price}\t{l}");

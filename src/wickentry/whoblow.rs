@@ -13,8 +13,9 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result};
 
+use crate::wickentry::blowlist::grid_step;
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
-use crate::wickwalk::tape::CoinTape;
+use crate::wickwalk::tape::{CoinTape, DAY_MS};
 
 /// 18.12.2026 (an epoch day): the last open day; later days are closed.
 pub const LAST_OPEN_DAY: i64 = 20_805;
@@ -390,9 +391,21 @@ fn line(b: &Blow, m: &Marks, step_pct: f64) -> String {
 /// The blows of one coin, in time order, off one tape.
 fn coin_lines(root: &Path, coin: &str, blows: &[Blow]) -> Vec<String> {
     let mut tape = CoinTape::with_last_day(root, coin, LAST_OPEN_DAY);
+    // the price step of a day, x 1e8 (0 without one)
+    let mut steps: BTreeMap<i64, i64> = BTreeMap::new();
     blows
         .iter()
         .map(|b| {
+            // of the day BEFORE the blow: nothing of the blow's day after it is read
+            let day = b.t0.div_euclid(DAY_MS) - 1;
+            let step_e8 = *steps.entry(day).or_insert_with(|| {
+                let s = tape.slice(day * DAY_MS, (day + 1) * DAY_MS, day * DAY_MS);
+                if s.ok {
+                    grid_step(&s.pe8)
+                } else {
+                    0
+                }
+            });
             let a = b.t0 - BACK_MS;
             let end = b.t_bounce.max(b.t0 + EXT_WAIT_MS) + 1;
             let (s, usd, bm) = tape.slice_usd_bm(a, end, a);
@@ -411,8 +424,11 @@ fn coin_lines(root: &Path, coin: &str, blows: &[Blow]) -> Vec<String> {
             if s.t.is_empty() {
                 m.status = "no-tape";
             }
-            let tick = tape.day_tick(b.t0.div_euclid(crate::wickwalk::tape::DAY_MS));
-            let step = tick.map_or(f64::NAN, |g| 100.0 * g / (f64_from_i64(m.ref_tape) / 1e8));
+            let step = if step_e8 > 0 {
+                100.0 * f64_from_i64(step_e8) / f64_from_i64(m.ref_tape)
+            } else {
+                f64::NAN
+            };
             line(b, &m, step)
         })
         .collect()

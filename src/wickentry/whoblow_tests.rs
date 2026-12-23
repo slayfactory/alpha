@@ -1,7 +1,7 @@
 use super::whoblow::{blows_of, marks, twin_share, Table, Tape};
 use super::whoblow_read::{
-    bootstrap, borders, capped_not_above_model, class, holm, repriced, size_bin, third, word,
-    Trade, M,
+    bootstrap, borders, capped_not_above_model, class, deposit_takes, holm, repriced, size_bin,
+    third, word, Trade, M,
 };
 
 /// `(t, price, quantity, buyer was the maker)`
@@ -191,7 +191,32 @@ fn lot(usds: [f64; 4]) -> Trade {
             wave: 0,
             max1s: 0.0,
         },
+        grid: 0,
+        phase: String::new(),
+        job: String::new(),
+        pos: String::new(),
+        t_in: 0,
+        t_out: 0,
+        size: 0.0,
     }
+}
+
+/// 300 $ held: the next 300 $ does not fit until the first has left; another grid has its own 500 $.
+#[test]
+fn one_deposit_a_grid_refuses_the_lot_that_does_not_fit() {
+    let at = |grid, t_in, t_out| Trade {
+        grid,
+        t_in,
+        t_out,
+        size: 300.0,
+        ..lot([0.0; 4])
+    };
+    let all = [at(0, 10, 50), at(0, 20, 30), at(0, 50, 60), at(1, 20, 30)];
+    let took: Vec<(usize, i64)> = deposit_takes(&all)
+        .iter()
+        .map(|t| (t.grid, t.t_in))
+        .collect();
+    assert_eq!(took, [(0, 10), (0, 50), (1, 20)]);
 }
 
 /// One lot may beat the model; the sum of the same lots may not.
