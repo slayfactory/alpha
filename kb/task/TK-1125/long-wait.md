@@ -27,6 +27,7 @@ Engine turn `tk1125-hold` + `tk1125-hold2` (grids 250 and 750 kept in `/dev/shm`
 - No hold stands above hold 0, at its drawdown either; every band lies wholly below zero, fine step and every contract. 8 holds = 8 tries, seen days.
 - Every contract: 1334 $ at 0; 418, 433, 435, 364, 111, -50, -54, -90 $ for 16 .. 5000 ms.
 - Gate of hold 16 beside the stored entry-alone 20 ms (cell 1920), four grids: 3173 orders filled the same; differing: a new extreme inside the hold voids the bounce (1402), the robot learns a rejection 4 ms later in one and 20 in the other (52), the cancel is 16 ms later (2).
+- Reader gate: hold 0 walked without `--beyond-after` = 1000 $ fine step (406 lots, dd 52), as in `delay-curve.md`; with it 1009 $.
 - Six lots beside the tape (`long-wait/hold-hand.tsv`): no print past the extreme in the hold, the last price at arrival on our side, then a print through the order.
 
 ## The two delays side by side (item 9), fine step, $
