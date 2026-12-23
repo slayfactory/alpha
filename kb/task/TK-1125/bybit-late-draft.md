@@ -43,3 +43,20 @@ Binance: the tick store on srv. Bybit: trades from the vendor for the hours of t
 | one order a coin and side; one deposit | ours / his (В-364) | first come | - | missed ones counted |
 | under 100 $ got | ours | size of the lot | not checked | label only: in the result, a row apart |
 | days, coins, size got | ours | rows | - | nothing |
+
+
+## Amendment 1 (before any money)
+
+Owner: «для того чтобы считать межбирж нужно учитывать задержки фидов на гео».
+
+**What was counted (coordinator, `/data/tk1125/geo/feed.py`, 97 blows after 12 November, 59 of them late ones; the vendor's files carry its receive time beside the exchange's).** The vendor's recorder stands far away: 126 ms from Binance and 121 ms from Bybit in calm minutes. In the blow the feeds come later than in calm by: Binance 0.6 ms at the median, 7.6 at 90 %; with 1 000 prints and more in 24 ms 3.8 and 39.5 (22 blows); Bybit 0.9 and 14.5. Received at one place Binance's half comes 5 ms and more before Bybit's in 48 of 59 late blows. So the page's «Binance's print reaches us in 0 ms more» is wrong in one blow of ten by more than 7 ms.
+
+**The way in parts.** Exchanges are 1 ms apart since 12 November, so a server beside either one has news + order = 1 ms in sum. 5 ms = 1 ms between the exchanges + 4 ms for the feed, our program and the way in (В-372). Each part is its own constant in the code.
+
+**The feed's lateness, measured at each trigger.** For the trigger's print: its receive time less its trade time in the vendor's Binance file, less the median of the same over the calm five minutes before (from 300 to 5 s before the trigger); under 0 = 0. The arrival is 5 ms + this lateness. Bybit's print is known 1 ms + the same count of Bybit's file late. The exits' ways are longer by the lateness of the print that calls them. No file or fewer than 5 calm prints: the median lateness of the triggers with the same class of prints in 24 ms (under 100, 100 - 1 000, over), counted.
+
+**This is the cell that goes on.** The word on December is asked of the trade with the measured lateness, not of the one with 5 ms flat; the page's flat cell and its neighbours (gap 0.1 / 1 %, arrival 3 / 9 ms) become rows. If the cell with the measured lateness loses in the look, December is not opened, whatever the flat one shows.
+
+**Rows, no word:** arrival at 3 / 5 / 7 / 9 / 12 / 20 / 35 ms flat (35 = a robot one Singapore - Tokyo flight away); by the class of lateness (under 1 ms, 1 - 5, over 5).
+
+**Not modelled:** the vendor's recorder is 120 ms away, so its lateness holds its own line and program too: a server in Tokyo may see less of it or, where the exchange itself sends late, the same. Only a recorder of ours in Tokyo tells (a week beside both exchanges).
