@@ -84,6 +84,9 @@ pub struct BlowCfg {
     /// `hd`, ms: the order of `flight_fill` leaves this long after the print of the bounce, at the extreme known then, if its life is not
     /// over; a new extreme inside the hold voids the bounce. 0 = at once. The flight (`bf`) is not this: a cancel is not held
     pub hold_ms: i64,
+    /// `nr`: the robot learns that the exchange refused its send this many ms after the arrival; `None` = `bf`, the stored form. The taking
+    /// back, a fill and the exit keep `bf`.
+    pub news_ms: Option<i64>,
     /// `bn`: the robot of `bx=2` sends at the first print at which the bounce has been seen since the last new extreme and that extreme
     /// is this many ms old, whatever its price; 0 = at the first bounce print (PS-1491)
     pub wait_ms: i64,
@@ -129,6 +132,7 @@ impl BlowCfg {
         bx: 0,
         whole: false,
         hold_ms: 0,
+        news_ms: None,
         wait_ms: 0,
         arrival_first: false,
         wx: 1,
@@ -1047,7 +1051,10 @@ pub(crate) fn flight_fill(
                     } else {
                         o.rejected = o.rejected.saturating_add(1);
                         o.drops.push(s.dropped(s.arrive, false));
-                        f.gone(s.arrive.saturating_add(cfg.flight_ms));
+                        f.gone(
+                            s.arrive
+                                .saturating_add(cfg.news_ms.unwrap_or(cfg.flight_ms)),
+                        );
                     }
                 }
                 Some(s) if f.resting && f.cancel.is_some_and(|c| tk > c) => {

@@ -2391,3 +2391,65 @@ fn the_life_over_inside_the_hold_is_no_order_and_the_send_reads_no_later_print()
     let (_, log) = orders(&prints[..3], &with_hold(50), &|_| true, &|_| 5_000);
     assert_eq!(log[0].t_order, 2_154);
 }
+
+/// The bounce entry, post-only, flight 4 ms, the news of a refusal `nr` ms after the arrival: (price, sent, arrived, refused) of the order.
+fn refused(prints: &[(i64, f64)], nr: Option<i64>) -> (f64, i64, i64, u32) {
+    let c = BlowCfg {
+        news_ms: nr,
+        ..with_hold(0)
+    };
+    let (fills, log) = orders(prints, &c, &|_| true, &|_| 5_000);
+    assert_eq!(fills.len(), 1, "{log:?}");
+    let o = log[0];
+    assert_eq!(fills[0].price, o.price);
+    (o.price, o.t_bounce, o.t_order, o.rejected)
+}
+
+#[test]
+fn a_refused_send_goes_again_at_the_news_and_the_flight() {
+    // sent at 2 100 at 94.0; 93.0 stands at the arrival 2 104: refused; 1 % back from 93.0 is already there
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 94.1),
+        (2_200, 92.5),
+    ];
+    assert_eq!(refused(&prints, Some(0)), (93.0, 2_104, 2_108, 1));
+    assert_eq!(refused(&prints, Some(2)), (93.0, 2_106, 2_110, 1));
+    assert_eq!(refused(&prints, Some(4)), (93.0, 2_108, 2_112, 1));
+    // the news at `bf` is the form without the key
+    assert_eq!(refused(&prints, None), refused(&prints, Some(4)));
+}
+
+#[test]
+fn a_send_at_the_news_reads_no_later_print_and_may_be_refused_again() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 94.1),
+        // after the news at 0, before the news at 2
+        (2_105, 92.5),
+        (2_106, 93.6),
+        (2_200, 91.0),
+    ];
+    assert_eq!(refused(&prints, Some(0)), (93.0, 2_104, 2_108, 1));
+    assert_eq!(refused(&prints, Some(2)), (92.5, 2_106, 2_110, 1));
+    // the second send meets a lower print at its own arrival: refused twice, the third one rests
+    let twice = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 94.1),
+        (2_106, 92.0),
+        (2_107, 92.2),
+        (2_109, 93.1),
+        (2_200, 91.0),
+    ];
+    assert_eq!(refused(&twice, Some(0)), (92.0, 2_109, 2_113, 2));
+    assert_eq!(refused(&twice, Some(4)), (92.0, 2_109, 2_113, 1));
+}
