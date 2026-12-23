@@ -5,8 +5,8 @@ Page: `explosion-draft.md` (branch `t3/tk1125-records-5`). Code `src/wickentry/e
 
 ## Answer by the page's rule (the main cell: 10 % in 120 s, half given back, take at the old extreme)
 
-- **Rise: refuted.** -0.039 R a lot (-0.085 .. -0.001), 1 199 lots, halves -0.079 / -0.007, Holm 0.076. The band reaches no higher than +0.1 R.
-- **Fall: not decidable: 140 of its 931 lots are 4 December** (3.1 SE = 0.32 R by 3-day blocks, 0.12 by coin-days). Row: +0.125 R (-0.069 .. +0.309); without 4 December +0.009 R (-0.085 .. +0.111).
+- **Rise:** -0.039 R a lot, 1 199 lots; the wider band (coin-days) -0.101 .. +0.023, by 3-day blocks -0.085 .. -0.001. Refuted by the page's rule: nothing above +0.1 R is left, on either half. The 325 rises that never gave the half back are not in it.
+- **Fall: not decidable: 140 of its 931 lots are 4 December** (3.1 SE = 0.32 R by 3-day blocks, 0.12 by coin-days). Row: +0.125 R (-0.069 .. +0.309); without 4 December +0.009 R (-0.085 .. +0.111). 114 of the 140 were filled within one hour, 133 coins.
 - **Both sides: not «worth an engine cell».** +0.033 R (-0.060 .. +0.129), halves -0.049 / +0.099 (signs differ); without 4 December -0.023 R (-0.071 .. +0.024).
 
 ## Blind (before the take was mended; the counts do not depend on it)
@@ -20,7 +20,7 @@ Page: `explosion-draft.md` (branch `t3/tk1125-records-5`). Code `src/wickentry/e
 | events with a refused send | 103 | 73 |
 | events holding a blow of 5 % in 1 s | 35.0 % | 45.7 % |
 
-2 130 lots on 1 028 coin-days (2.07 a coin-day, max 20), 304 coins; largest EVAAUSDT 118, AGTUSDT 111, AKEUSDT 95. 3.1 SE of the mean R, 3-day blocks / coin-days: both 0.156 / 0.071, rise 0.066 / 0.100, fall 0.317 / 0.121. So 0.15 R is within reach for the rise and (just) both sides, not for the fall. Own lots of cell 1504 (a grid): 228 outside an event, 49 inside on its side, 129 inside against it (`explosion/blind.tsv`).
+2 130 lots on 1 028 coin-days (2.07 a coin-day, max 20), 304 coins; largest EVAAUSDT 118, AGTUSDT 111, AKEUSDT 95. 3.1 SE of the mean R, 3-day blocks / coin-days: both 0.156 / 0.071, rise 0.066 / 0.100, fall 0.317 / 0.121. So 0.15 R is within reach for the rise and (just) both sides, not for the fall. Own lots of cell 1504 (a grid): 228 outside an event, 49 inside on its side, 129 inside against it (`explosion/blind.tsv`; the verifier's count, not `read::inside`: see «Our own lots» below).
 
 ## The main cell beside its zero (R a lot, costs in unless said)
 
@@ -29,7 +29,7 @@ Page: `explosion-draft.md` (branch `t3/tk1125-records-5`). Code `src/wickentry/e
 | all, rise | 1 199 | -0.039 (-0.085 .. -0.001) | -0.029 | -0.047 | 34.1 | 38.3 |
 | all, fall | 931 | +0.125 (-0.069 .. +0.309) | +0.135 | -0.036 | 39.0 | 38.7 |
 | all, both | 2 130 | +0.033 (-0.060 .. +0.129) | +0.042 | -0.042 | 36.2 | 38.5 |
-| no blow of 5 % inside, rise | 773 | -0.077 (-0.132 .. -0.025) | -0.067 | -0.039 | 33.6 | 38.7 |
+| no blow of 5 % inside, rise | 773 | -0.077 (-0.158 .. +0.007) | -0.067 | -0.039 | 33.6 | 38.7 |
 | no blow, both | 1 267 | -0.041 (-0.127 .. +0.037) | -0.031 | -0.034 | 34.4 | 38.8 |
 | without 4 Dec, both | 1 877 | -0.023 (-0.071 .. +0.024) | -0.014 | -0.035 | 33.9 | 38.7 |
 | price step < 0.01 %, both | 623 | +0.048 (-0.037 .. +0.139) | +0.057 | -0.018 | 38.5 | 39.3 |
@@ -38,6 +38,8 @@ Page: `explosion-draft.md` (branch `t3/tk1125-records-5`). Code `src/wickentry/e
 | slow legs, fall | 1 336 | +0.021 (-0.092 .. +0.132) | +0.030 | -0.010 | 28.6 | 39.6 |
 
 The share of takes is under the zero's on rises: the gross mean stands above the zero's only through lots closed at 60 min (11 % of rises, +0.05 R each).
+
+Fine step: rise +0.030 (-0.078 .. +0.141), 385 lots: not refuted there.
 
 ## Rows beside (both sides, all events; no word)
 
@@ -55,13 +57,18 @@ The share of takes is under the zero's on rises: the gross mean stands above the
 
 ## Our own lots of cell 1504 (mended exits, a grid)
 
-| where the fill stands | lots | mean R (3-day band) | stopped within 1 s |
-|---|---|---|---|
-| outside an event | 228 | +0.66 (+0.46 .. +0.86) | 25.8 % |
-| inside, the event's side | 49 | +0.31 (-0.36 .. +1.22) | 36.7 % |
-| inside, against it | 129 | +0.38 (+0.11 .. +0.66) | 25.5 % |
+| by the note's words, own count | lots a grid | R a lot (3-day band) | stopped within 1 s | the note |
+|---|---|---|---|---|
+| outside | 159 | +0.72 [+0.45, +1.02] | 27 % | 228, +0.66 |
+| inside one, its side | 34.5 | +0.12 [-0.31, +0.57] | 26 % | 49, +0.31 |
+| inside one, against it | 139.25 | +0.52 [+0.27, +0.79] | 25 % | 129, +0.38 |
+| inside a rise and a fall | 73.5 | +0.34 [-0.16, +1.02] | 32 % | - |
+
+The verifier's count; `read::inside` books a lot inside two events by the rise and ends an event at the fill of its order. By halves outside less inside turns its sign (+0.57 / -0.21): no filter.
 
 ## One 500 $ deposit, 5 $ of risk a lot (main cell)
+
+No deposit: 6 325 $ of open lots on 500 $. Held to 2 times the deposit: 1 940 lots, +28 $, drawdown 231 $; to 5 times: +95 $, 267 $.
 
 | | both | rise | fall | both without 4 Dec |
 |---|---|---|---|---|
@@ -85,7 +92,9 @@ Long = the rise column, short = the fall column. The median stop is about 4 % of
 
 ![POWERUSDT, 7 December](explosion/power-7dec.png)
 
-POWERUSDT, 7 Dec, GMT+4: the leg starts 05:22:51 at 0.16719; event 05:23:03 (+10 % in 12 s); the top of the leg 0.21367 at 05:24:11; the buy limit at 0.19043 filled 05:27:13; the low after it about 0.1766, the stop 0.17493 not touched; take at 0.21367 at 05:43:53, +1.50 R. The page read the same case off minute bars as stopped out by 0.2 %: on prints the leg starts lower (0.1672 against 0.1691), so the stop stands lower.
+POWERUSDT, 7 Dec, GMT+4: the leg starts 05:22:51 at 0.16719; event 05:23:03 (+10 % in 12 s); the top of the leg 0.21367 at 05:24:11; the buy limit at 0.19043 filled 05:27:13; the low after it 0.1762 at 05:28:53, 0.92 of the stop (0.17493); take at 0.21367 at 05:43:53, +1.50 R. The page read the same case off minute bars as stopped out by 0.2 %: on prints the leg starts lower (0.1672 against 0.1691), so the stop stands lower.
+
+Ten lots on this coin that day, +4.2 R together; the example is a good day of a rule that earns nothing.
 
 ## Five events beside the tape (reader = my count off the prints)
 
@@ -104,7 +113,7 @@ The four beside POWERUSDT are every 426th lot of the main book by time. Event pr
 ## Choices where the page is silent
 
 1. A send or an amend that would cross at its arrival is refused and sent again at the first print after the robot learns of it (4 ms); the live rule waits for a bounce, this order has none. Sends refused run into the hundred thousands; events with any refusal are what is counted.
-2. The stop is checked from the filling print on; the take rests 4 ms after the fill; a market already past it then pays as a taker (14 lots of the main cell).
+2. The stop is checked from the filling print on; the take rests 4 ms after the fill; a market already past it then pays as a taker (14 lots of the main cell). An order sent when the fill is known stands 8 ms after it; with the take and the stop at 8 ms the main cell reads -0.035 / +0.124 / +0.035 R.
 3. Slow legs: 10 % from the low of the last hour, not made within the last 10 min.
 4. Fade: take at half given back, stop a third of the leg beyond the extreme, 60 min, not sent again.
 5. «Holds a blow»: a blow of 5 % of the new-highs run, in the leg's direction, from the leg's start to the fill (or the order's end).
