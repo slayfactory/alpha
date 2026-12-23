@@ -84,6 +84,8 @@ Order taken back when not hit within N ms of arrival (the lot is dropped, nothin
 
 The 20 ms border for shorts was seen before the page: no word here.
 
+This drops lots after the fact: the coin stays taken and nothing replaces them. In H-530's run (`order-life.md`) a taken-back order frees the coin for the next blow, so the two differ.
+
 ## The network's delay (amendment 1, `long-wait-amendment-1.md`): where a late picture is not f + o
 
 Owner: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться стратегия». Cells: `bf` = `ml` = d (4, 8, 12, 20, 40, 60, 100, 200, 300, 500), one leg alone at 100. Read in `blow.rs`:
@@ -125,7 +127,61 @@ Fine step:
 - 13 zone cells = 13 tries, seen days.
 - Engine's form: one try; an order whose price is already passed at arrival is refused (post-only), `rejected_sends` of the live rule are its own resends.
 
+## Rows 8 and 9 (amendment 3, PS-1536): the dense pause and the pause from the peak
+
+Owner: «ты считаешь то что ты сделал с шагом достаточно для теста гипотезы?» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит».
+
+Engine turn: the coordinator's `tk1125-zone2` (`f5bb494f`), four gates `gate1504 equal`; walk with `--beyond-after` (190 866 lots). All tables: `long-wait/zone2-*.tsv`. Fine step:
+
+![](long-wait/zone-pause-d.png)
+
+![](long-wait/zone-peak-n.png)
+
+### Row 8: d from the start of the zone
+
+| cell | $ (% of 500) | dd $ | $ at live dd | trades | won % | long / short $ | in book / filled | diff to live [band] | peak at send was last |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 ms | 536 (107) | 118 | 238 | 488 | 47 | 232 / 304 | 759 / 52 % | -474 [-901 .. -92] | 0.19 |
+| 4 ms | 524 (105) | 83 | 330 | 500 | 46 | 321 / 203 | 832 / 53 % | -485 [-918 .. -113] | 0.24 |
+| 6 ms | 584 (117) | 101 | 304 | 493 | 48 | 370 / 213 | 861 / 52 % | -425 [-835 .. -36] | 0.28 |
+| 8 ms | 381 (76) | 106 | 189 | 476 | 45 | 293 / 88 | 890 / 51 % | -628 [-1081 .. -217] | 0.29 |
+| 10 ms | 184 (37) | 170 | 57 | 464 | 44 | 155 / 29 | 904 / 49 % | -825 [-1349 .. -400] | 0.32 |
+| 15 ms | 137 (27) | 174 | 41 | 440 | 44 | 234 / -97 | 918 / 47 % | -872 [-1372 .. -460] | 0.37 |
+| 20 ms | 85 (17) | 182 | 25 | 428 | 44 | 168 / -82 | 926 / 46 % | -924 [-1454 .. -489] | 0.38 |
+| 30 ms | 81 (16) | 220 | 19 | 417 | 44 | 84 / -3 | 934 / 44 % | -928 [-1482 .. -469] | 0.40 |
+| 40 ms | 104 (21) | 201 | 27 | 415 | 44 | 114 / -10 | 945 / 44 % | -905 [-1434 .. -469] | 0.41 |
+| 75 ms | 68 (14) | 177 | 20 | 398 | 45 | 121 / -53 | 943 / 42 % | -941 [-1465 .. -515] | 0.42 |
+| 150 ms | 126 (25) | 165 | 40 | 389 | 45 | 181 / -55 | 948 / 41 % | -884 [-1369 .. -491] | 0.43 |
+| 350 ms | 146 (29) | 135 | 57 | 366 | 46 | 177 / -30 | 953 / 39 % | -863 [-1333 .. -476] | 0.45 |
+| 700 ms | 166 (33) | 149 | 58 | 331 | 49 | 124 / 42 | 956 / 35 % | -843 [-1301 .. -460] | 0.47 |
+| 1500 ms | 153 (31) | 70 | 115 | 273 | 51 | 151 / 2 | 950 / 29 % | -856 [-1293 .. -494] | 0.51 |
+
+### Row 9: the peak has stood N ms
+
+| cell | $ (% of 500) | dd $ | $ at live dd | trades | won % | long / short $ | in book / filled | diff to live [band] | peak at send was last |
+|---|---|---|---|---|---|---|---|---|---|
+| N = 1, off 0.1 % | 635 (127) | 127 | 262 | 618 | 47 | 308 / 326 | 957 / 66 % | -375 [-681 .. -77] | 0.16 |
+| N = 2, off 0.1 % | 479 (96) | 92 | 274 | 546 | 47 | 362 / 116 | 956 / 58 % | -530 [-915 .. -197] | 0.25 |
+| N = 4, off 0.1 % | 237 (47) | 187 | 67 | 480 | 46 | 207 / 30 | 957 / 51 % | -772 [-1298 .. -335] | 0.32 |
+| N = 8, off 0.1 % | 6 (1) | 259 | 1 | 435 | 43 | 123 / -117 | 957 / 46 % | -1003 [-1561 .. -542] | 0.39 |
+| N = 15, off 0.1 % | 7 (1) | 224 | 2 | 423 | 44 | 122 / -116 | 957 / 45 % | -1002 [-1535 .. -575] | 0.41 |
+| N = 30, off 0.1 % | 22 (4) | 217 | 5 | 413 | 44 | 137 / -115 | 957 / 44 % | -987 [-1531 .. -544] | 0.41 |
+| N = 50, off 0.1 % | 40 (8) | 199 | 10 | 405 | 45 | 145 / -105 | 957 / 43 % | -969 [-1506 .. -534] | 0.42 |
+| N = 100, off 0.1 % | 112 (22) | 162 | 36 | 390 | 46 | 157 / -45 | 956 / 42 % | -897 [-1388 .. -491] | 0.43 |
+| N = 250, off 0.1 % | 180 (36) | 136 | 69 | 355 | 47 | 206 / -27 | 955 / 38 % | -830 [-1280 .. -445] | 0.46 |
+| N = 500, off 0.1 % | 131 (26) | 139 | 49 | 316 | 49 | 129 / 1 | 954 / 33 % | -879 [-1352 .. -464] | 0.48 |
+| N = 1000, off 0.1 % | 123 (25) | 117 | 55 | 251 | 49 | 162 / -38 | 952 / 26 % | -886 [-1397 .. -476] | 0.52 |
+| N = 1, off 1 % | 860 (172) | 88 | 513 | 560 | 50 | 433 / 426 | 950 / 60 % | -150 [-414 .. 93] | 0.20 |
+| N = 8, off 1 % | 181 (36) | 121 | 78 | 382 | 46 | 216 / -35 | 950 / 41 % | -828 [-1272 .. -459] | 0.42 |
+| N = 50, off 1 % | 139 (28) | 119 | 61 | 358 | 46 | 206 / -68 | 950 / 38 % | -870 [-1319 .. -494] | 0.45 |
+| N = 250, off 1 % | 223 (45) | 77 | 152 | 326 | 48 | 228 / -5 | 948 / 35 % | -786 [-1146 .. -467] | 0.47 |
+
+- No cell of rows 8 and 9 stands above the live rule, in $ or at its drawdown (highest at that drawdown: off 1 %, N = 1: 513 $ against 1009).
+- 42 tries in all (13 of amendment 2, 14 of row 8, 15 of row 9). The best of the new cells: off the peak by 1 %, N = 1 ms, 860 $, diff -150 $ [-414 .. 93]; it is the only new cell whose band reaches zero.
+- Refused at arrival (row 8): 197 orders a grid at 2 ms, 124 at 4, 96 at 6, 67 at 8, under 60 from 10 ms on. Row 9 sends again by the same rule.
+
 ## Next
 
-1. Rows 8 and 9 (amendment 3): engine turn `tk1125-zone2` (the coordinator's), then walk, `book hold`, charts.
-2. Row 5 (market entry after the signal): no key of the engine gives it on our side of the blow (`bs=f` is the other side, at the blow or its break); the row is dropped.
+1. Stops within 1 s of the fill for rows 8 and 9 (reader with `hold-stop1s`), coin-day bands.
+2. H-530, the order's life: `order-life.md`.
+3. Row 5 (market entry after the signal): no key of the engine gives it on our side of the blow (`bs=f` is the other side, at the blow or its break); the row is dropped.

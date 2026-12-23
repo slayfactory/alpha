@@ -31,7 +31,7 @@ def draw(file, title, xlabel, lines, live):
         ax.fill_between(x, lo, hi, color=color, alpha=0.15, lw=0)
         ax.plot(x, y, color=color, marker=marker, ms=4, lw=1.5, label=label)
     ax.set_xscale("symlog", linthresh=2, linscale=0.4)
-    ticks = [0, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
+    ticks = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
     top = max(max(line[0][0]) for line in lines)
     ax.set_xticks([t for t in ticks if t <= top], [str(t) for t in ticks if t <= top])
     ax.set_xlim(left=0)
