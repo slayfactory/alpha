@@ -10,7 +10,10 @@ use anyhow::{ensure, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-use super::{float, fresh_3_4, mean, num, slope, tsv, Days, Lot, Obs, Read, Table, BASE, FINE};
+use super::{
+    drawdown_of, float, fresh_3_4, grant, mean, msd, msd_diff, num, slope, step_before, tsv, Days,
+    Lot, Obs, Read, Table, AHEAD, BASE, FINE, FRESH,
+};
 use crate::wickentry::retune::natr::Rng;
 
 /// The book asked this long before the print of the blow: the test's and the attack's, ms.
@@ -18,6 +21,17 @@ const LAGS: [i64; 2] = [1_000, 5_000];
 /// Over this share of lots without a book the test is not read.
 const MAX_UNKNOWN: f64 = 0.15;
 const SHUFFLES: usize = 4_000;
+/// The $ within 2 % from which a book is called deep (the critic's label: chosen on the seen days).
+const DEEP: f64 = 1e5;
+/// The borders of the $ in the book for the rows by size.
+const BY_USD: [(&str, f64, f64); 6] = [
+    ("under 3 k$", 0.0, 3e3),
+    ("3 - 10 k$", 3e3, 1e4),
+    ("10 - 30 k$", 1e4, 3e4),
+    ("30 - 100 k$", 3e4, 1e5),
+    ("100 - 300 k$", 1e5, 3e5),
+    ("300 k$ and more", 3e5, f64::INFINITY),
+];
 
 /// (bids, asks, the whole side ends within 2 %: bids, asks) of a known book.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,9 +78,10 @@ pub fn read_books(path: &Path) -> Result<Books> {
     Ok(out)
 }
 
-fn sets<'a>(read: &Read<'a>) -> [(&'static str, Vec<&'a Lot>); 2] {
+fn sets<'a>(read: &Read<'a>) -> [(&'static str, Vec<&'a Lot>); 3] {
     [
-        ("fresh_3_4", fresh_3_4(read)),
+        (FRESH, fresh_3_4(read, true)),
+        (AHEAD, fresh_3_4(read, false)),
         ("base", read.lots(BASE).to_vec()),
     ]
 }
@@ -106,13 +121,23 @@ fn fit(
     keep: impl Fn(&Row<'_>) -> bool,
     x: impl Fn(&Row<'_>) -> Vec<f64>,
 ) -> (f64, f64, f64, f64, f64) {
+    fit_y(read, rows, keep, x, |r| r.lot.r())
+}
+
+fn fit_y(
+    read: &Read<'_>,
+    rows: &[Row<'_>],
+    keep: impl Fn(&Row<'_>) -> bool,
+    x: impl Fn(&Row<'_>) -> Vec<f64>,
+    y: impl Fn(&Row<'_>) -> f64,
+) -> (f64, f64, f64, f64, f64) {
     let obs: Vec<Obs> = rows
         .iter()
         .filter(|r| keep(r))
         .map(|r| {
             let mut v = vec![1.0];
             v.extend(x(r));
-            (r.lot.block(), v, r.lot.r())
+            (r.lot.block(), v, y(r))
         })
         .collect();
     if obs.is_empty() {
@@ -212,12 +237,8 @@ fn rows_of<'a>(
             continue;
         };
         short += usize::from(if l.sd < 0 { d.short.1 } else { d.short.0 });
-        let day = l.t_blow.div_euclid(super::DAY_MS);
-        let step = days
-            .get(&(l.coin.clone(), day - 1))
-            .or_else(|| days.get(&(l.coin.clone(), day)))
-            .map(|x| f64::from(u32::try_from(x.1).unwrap_or(u32::MAX)) / 1e8 / l.p_in);
-        let (Some(vol), Some(step), Some(&on)) = (l.vol, step, ages.get(&l.coin)) else {
+        let (Some(vol), Some(step), Some(&on)) = (l.vol, step_before(l, days), ages.get(&l.coin))
+        else {
             unknown += 1;
             continue;
         };
@@ -273,13 +294,21 @@ pub fn table(
         let ss: Vec<f64> = rows.iter().map(|r| r.s).collect();
         let at = mean(&ss);
         let sd = (ss.iter().map(|v| (v - at) * (v - at)).sum::<f64>() / float(ss.len())).sqrt();
+        let vs: Vec<f64> = rows.iter().map(|r| r.vol).collect();
+        let ds: Vec<f64> = rows.iter().map(|r| r.depth).collect();
+        let (with_vol, with_depth) = (correlation(&ss, &vs), correlation(&ss, &ds));
+        let same = sd * (1.0 - with_vol * with_vol).sqrt();
         put(
             &mut t,
             &format!("{who}: MAIN slope of R on S beside the volume"),
             m,
-            &format!("SD of S {sd:.4}, 2.8 SE for one SD {:.4}", m.3 * sd),
+            &format!(
+                "SD of S {sd:.4}, at the same volume {same:.4}: {:.4} R, 2.8 SE {:.4}; correlation of S with the volume {with_vol:.4}, with the $ {with_depth:.4}",
+                m.0 * same,
+                m.3 * same
+            ),
         );
-        main.push((m, unknown));
+        main.push((who, m, unknown));
         // labels
         for (name, f) in [
             (
@@ -305,6 +334,17 @@ pub fn table(
                 fit(read, &rows, all, |r| vec![r.depth]),
             ),
             ("S alone", fit(read, &rows, all, |r| vec![r.s])),
+            (
+                "the volume beside the $ in the book",
+                fit(read, &rows, all, |r| vec![r.vol, r.depth]),
+            ),
+            ("the volume alone", fit(read, &rows, all, |r| vec![r.vol])),
+            (
+                "MAIN at the model price",
+                fit_y(read, &rows, all, s, |r| {
+                    r.lot.model_bps * r.lot.size * 1e-4 / super::R_USD
+                }),
+            ),
         ] {
             put(&mut t, &format!("{who}: {name}"), f, "label");
         }
@@ -346,6 +386,21 @@ pub fn table(
                 coin,
             );
         }
+        for (name, lo, hi) in BY_USD {
+            let v: Vec<&Lot> = rows
+                .iter()
+                .filter(|r| r.depth >= lo.log10() && r.depth < hi.log10())
+                .map(|r| r.lot)
+                .collect();
+            let n = float(v.len()) / super::GRIDS;
+            let (sum, a, b, se, _) = read.band(&super::blocks_of(v.iter().copied(), Lot::r));
+            put(
+                &mut t,
+                &format!("{who}: mean R, $ in the book {name}"),
+                (sum / n, a / n, b / n, se / n, n),
+                "label",
+            );
+        }
         // attacks: an older book, S moved within the day
         let (older, unknown5, _) = rows_of(&lots, books, days, ages, LAGS[1]);
         put(
@@ -362,8 +417,8 @@ pub fn table(
             &format!("share of shuffles at or below the real slope {:.4}", z.3),
         );
     }
-    let [(fresh, unknown), (base, _)] = main[..] else {
-        anyhow::bail!("two sets expected");
+    let [(FRESH, fresh, unknown), _, ("base", base, _)] = main[..] else {
+        anyhow::bail!("three sets expected");
     };
     let word = if unknown > MAX_UNKNOWN {
         "not read: too many books unknown".to_string()
@@ -376,7 +431,91 @@ pub fn table(
     };
     println!("book recheck: thin book: {word}");
     put(&mut t, "word", fresh, &word);
-    t.write(out)
+    t.write(out)?;
+    levels(read, books, days).write(out)
+}
+
+pub fn correlation(a: &[f64], b: &[f64]) -> f64 {
+    let (x, y) = (mean(a), mean(b));
+    let ab: f64 = a.iter().zip(b).map(|(a, b)| (a - x) * (b - y)).sum();
+    let aa: f64 = a.iter().map(|a| (a - x) * (a - x)).sum();
+    let bb: f64 = b.iter().map(|b| (b - y) * (b - y)).sum();
+    ab / (aa * bb).sqrt()
+}
+
+/// The level of a set on one 500 $ deposit: every lot, the fine step (day before), each with a deep book and under it.
+fn levels(read: &Read<'_>, books: &Books, days: &Days) -> Table {
+    let mut t = Table::new(
+        "thin-books.tsv",
+        "set kind lots mean_r mean_lo mean_hi usd dd_usd mean_over_sd less_fine less_lo less_hi",
+    );
+    let [(_, new), (_, old), (_, base)] = sets(read);
+    let both: Vec<&Lot> = base.iter().chain(&new).copied().collect();
+    let eaten = |l: &Lot| {
+        books
+            .get(&(l.coin.clone(), moment(l, LAGS[0])))
+            .map(|d| if l.sd < 0 { d.asks } else { d.bids })
+    };
+    let fine = |l: &Lot| step_before(l, days).is_some_and(|x| x < FINE);
+    let daily = |v: &[&Lot]| {
+        let mut d = vec![0.0; super::DAYS];
+        for l in v {
+            if let Some(x) = d.get_mut(l.day()) {
+                *x += l.usd() / super::GRIDS;
+            }
+        }
+        d
+    };
+    for (set, lots) in [
+        (FRESH, &new),
+        (AHEAD, &old),
+        ("base", &base),
+        ("base and fresh_3_4", &both),
+    ] {
+        let fine_all: Vec<&Lot> = lots.iter().copied().filter(|l| fine(l)).collect();
+        let reference = daily(&grant(&fine_all));
+        let deep = |l: &Lot| eaten(l).is_some_and(|x| x >= DEEP);
+        let under = |l: &Lot| eaten(l).is_some_and(|x| x < DEEP);
+        for (kind, keep) in [
+            ("every", &(|_: &Lot| true) as &dyn Fn(&Lot) -> bool),
+            ("every, deep", &deep),
+            ("every, under", &under),
+            ("fine", &fine),
+            ("fine, deep", &(|l: &Lot| fine(l) && deep(l))),
+            ("fine, under", &(|l: &Lot| fine(l) && under(l))),
+        ] {
+            let v: Vec<&Lot> = lots.iter().copied().filter(|l| keep(l)).collect();
+            let n = float(v.len()) / super::GRIDS;
+            let (sum, lo, hi, _, _) = read.band(&super::blocks_of(v.iter().copied(), Lot::r));
+            let held = grant(&v);
+            let d = daily(&held);
+            let mut by: BTreeMap<u32, Vec<(i64, f64)>> = BTreeMap::new();
+            for l in &held {
+                by.entry(l.phase).or_default().push((l.t_out, l.usd()));
+            }
+            let dd = mean(
+                &by.values_mut()
+                    .map(|x| drawdown_of(x).0)
+                    .collect::<Vec<_>>(),
+            );
+            let less = msd_diff(&d, &reference, read.draws, read.seed);
+            t.push(&[
+                set.into(),
+                kind.into(),
+                num(n),
+                num(sum / n),
+                num(lo / n),
+                num(hi / n),
+                num(d.iter().sum()),
+                num(dd),
+                num(msd(&d)),
+                num(less.0),
+                num(less.1),
+                num(less.2),
+            ]);
+        }
+    }
+    t
 }
 
 #[cfg(test)]
