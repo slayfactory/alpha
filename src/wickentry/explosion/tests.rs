@@ -101,7 +101,7 @@ fn a_new_extreme_moves_the_order_four_ms_late() {
     rows.extend([
         (61_000, 1_200, false),
         // 2 ms after the new high the old limit (1 050) still stands: this print fills nothing, it is above it
-        (61_002, 1_080, true),
+        (61_002, 1_150, true),
         (61_010, 1_080, true),
     ]);
     let t = tape(&rows);

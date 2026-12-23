@@ -40,12 +40,12 @@ pub const THIRD: Depth = Depth {
 
 /// `sixths` sixths of the leg back from the extreme, snapped to the grid `step` away from the extreme.
 pub fn back(origin: i64, ext: i64, sixths: i64, step: i64) -> i64 {
-    let step = step.max(1);
-    let raw = ext - (ext - origin) * sixths / 6;
+    // in sixths of a price unit, so the grid is applied once
+    let (unit, raw) = (6 * step.max(1), 6 * ext - (ext - origin) * sixths);
     if ext > origin {
-        raw.div_euclid(step) * step
+        raw.div_euclid(unit) * step.max(1)
     } else {
-        -((-raw).div_euclid(step) * step)
+        -((-raw).div_euclid(unit) * step.max(1))
     }
 }
 
