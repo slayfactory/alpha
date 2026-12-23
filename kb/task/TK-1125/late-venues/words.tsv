@@ -1,0 +1,7 @@
+exchange	blows_at_mode	blows_lag_0_to_99	distance_ms	blows_500_d4	without_largest	word	blows_500_d8	blows_500_d12	capped_d4	capped_without_largest	capped_d8	capped_d12
+bybit	157	826	1	135	117	goes on into H-512	86	65	134	116	85	64
+okx_futures	4	32	2	157	123	goes on into H-512	147	147	182	148	170	166
+bitget_futures	121	659	2	57	50	goes on into H-512	36	28	66	59	42	34
+aster_futures	14	409	not_known	-	-	not decided	-	-	-	-	-
+hyperliquid_futures	1	1	not_known	-	-	not decided	-	-	-	-	-
+lighter	0	0	not_known	-	-	not decided	-	-	-	-	-

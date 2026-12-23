@@ -16,6 +16,7 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::newhighs;
 use alpha::wickentry::openint;
+use alpha::wickentry::otherex;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -588,6 +589,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: alpha::wickentry::book::BookCmd,
     },
+    /// TK-1125, H-507: Bybit's public trade files as the engine's tape, and the blind counts (`src/wickentry/bybit/`)
+    Bybit {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::bybit::BybitCmd,
+    },
     /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
     BlowList(blowlist::ListArgs),
     /// TK-1125, PS-1493: impulse new highs - the event table, the three entries, the tables
@@ -605,6 +611,11 @@ enum Cmd {
     WhoMarks(whoblow::Args),
     /// TK-1125, H-505: the open interest over every blow of the base (`openint.rs`)
     OpenInt(openint::Args),
+    /// TK-1125, PS-1517: did Bybit move too when Binance had its blow (`otherex`)
+    Other {
+        #[command(subcommand)]
+        cmd: otherex::OtherCmd,
+    },
     /// TK-1125, H-490: those marks against the critic's rows
     WhoGate(whoblow::GateArgs),
     /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
@@ -690,6 +701,7 @@ fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
@@ -698,6 +710,7 @@ fn main() -> Result<ExitCode> {
         Cmd::OpenInt(a) => openint::run(&a),
         Cmd::WhoGate(a) => whoblow::gate(&a),
         Cmd::WhoRead(a) => whoblow_read::run(&a),
+        Cmd::Other { cmd } => otherex::run(&cmd),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

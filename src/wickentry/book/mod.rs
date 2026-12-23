@@ -19,8 +19,7 @@ pub mod quotes;
 pub mod read;
 mod recheck;
 pub use recheck::{grant, load, slope, Days, Lot, Obs};
-#[cfg(test)]
-mod replay;
+pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
 pub mod stophole;
@@ -442,6 +441,43 @@ pub enum BookCmd {
         /// the thin book: the answers to those moments; only `thin.tsv` is written
         #[arg(long)]
         thin_books: Option<PathBuf>,
+    },
+    /// TK-1125: the state in place of the quiet minute, cell 1504 with `bh=1` (`quiet.rs`); without `--walk` the blind part, no $
+    Quiet {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4_000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
+    /// TK-1125, H-497: the delay curve of the live rule (`delay.rs`); without `--walk` the blind part, no $
+    Delay {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
     },
     /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
     Short {
@@ -907,6 +943,40 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Quiet {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        } => recheck::quiet::run(&recheck::quiet::Args {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        }),
+        BookCmd::Delay {
+            runs,
+            days,
+            walk,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        } => recheck::delay::run(&recheck::delay::Args {
+            runs,
+            days,
+            walk,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
         }),
         BookCmd::Short {
             runs,

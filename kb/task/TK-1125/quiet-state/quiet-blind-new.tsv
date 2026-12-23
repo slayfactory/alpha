@@ -1,0 +1,13 @@
+set	since	new_lots
+fine	first	0.0000
+fine	under_15s	81.0000
+fine	15_to_60s	50.0000
+fine	over_60s	0.0000
+all	first	2.5000
+all	under_15s	322.0000
+all	15_to_60s	147.0000
+all	over_60s	7.7500
+rest	first	2.5000
+rest	under_15s	241.2500
+rest	15_to_60s	97.0000
+rest	over_60s	7.7500

@@ -1,12 +1,13 @@
 //! One hour file of the vendor (zstd-compressed or plain parquet), read by columns into integer rows: the decimal strings are parsed once,
 //! straight into mantissa and number of decimals.
 
+use crate::breakout::tick::{dec_parts, parse_px};
 use anyhow::{bail, ensure, Context, Result};
 use bytes::Bytes;
 use parquet::basic::{Encoding, Type};
 use parquet::column::page::{Page, PageReader};
 use parquet::column::reader::{get_typed_column_reader, ColumnReaderImpl};
-use parquet::data_type::{DataType, Int64Type};
+use parquet::data_type::{BoolType, DataType, Int64Type};
 use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
 
 /// A non-negative decimal: `m / 10^dp`.
@@ -204,6 +205,128 @@ pub fn rows(raw: &[u8]) -> Result<Table> {
                     qty: qty.next()?,
                 });
             }
+        }
+    }
+    Ok(out)
+}
+
+/// One row of a TRADE hour file (`<coin>_trades.parquet`): a fill of one resting order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TradeRow {
+    /// the exchange's trade time, ms
+    pub t: i64,
+    /// the vendor's number of the trade (Bybit's id, hashed)
+    pub id: i64,
+    /// the taker sold (the buyer was the maker)
+    pub sell: bool,
+    /// price x 1e8
+    pub px: i64,
+    /// the price has more than 8 decimals
+    pub px_inexact: bool,
+    /// size = `qty / 10^dec`
+    pub qty: u64,
+    pub dec: u8,
+}
+
+/// The rows of a trade file, in file order (the order the vendor received them in).
+pub fn trades(raw: &[u8]) -> Result<Vec<TradeRow>> {
+    let plain_file = if raw.starts_with(b"PAR1") {
+        Bytes::copy_from_slice(raw)
+    } else {
+        Bytes::from(zstd::stream::decode_all(raw).context("zstd")?)
+    };
+    let file = SerializedFileReader::new(plain_file).context("parquet")?;
+    let schema = file.metadata().file_metadata().schema_descr();
+    let col = |name: &str| {
+        schema
+            .columns()
+            .iter()
+            .position(|c| c.name() == name)
+            .with_context(|| format!("no column {name}"))
+    };
+    let [time, id, maker, price, qty] = [
+        col("trade_time")?,
+        col("trade_id")?,
+        col("is_buyer_maker")?,
+        col("price")?,
+        col("quantity")?,
+    ];
+    let mut out = Vec::with_capacity(usize::try_from(file.metadata().file_metadata().num_rows())?);
+    for g in 0..file.num_row_groups() {
+        let rg = file.get_row_group(g)?;
+        let rg = rg.as_ref();
+        let mut left = usize::try_from(rg.metadata().num_rows())?;
+        let mut time = Stream::<Int64Type>::open(rg, time, Type::INT64)?;
+        let mut id = Stream::<Int64Type>::open(rg, id, Type::INT64)?;
+        let mut maker = Stream::<BoolType>::open(rg, maker, Type::BOOLEAN)?;
+        let mut price = Words::open(rg, price, |v| {
+            let px = parse_px(v).context("price")?;
+            Ok((px, dec_parts(v).is_none_or(|(_, d)| d > 8)))
+        })?;
+        let mut qty = Words::open(rg, qty, |v| dec_parts(v).context("quantity"))?;
+        while left > 0 {
+            let n = left.min(BATCH);
+            left -= n;
+            time.read(n)?;
+            id.read(n)?;
+            maker.read(n)?;
+            ensure!(
+                time.values.len() == n && id.values.len() == n && maker.values.len() == n,
+                "a trade row without a time, an id or a side"
+            );
+            for ((&t, &id), &sell) in time.values.iter().zip(&id.values).zip(&maker.values) {
+                let (px, px_inexact) = price.next()?;
+                let (qty, dec) = qty.next()?;
+                out.push(TradeRow {
+                    t,
+                    id,
+                    sell,
+                    px,
+                    px_inexact,
+                    qty,
+                    dec,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The vendor's two clocks of each row of a trade file: (`received_time`, ns, the recorder's; `trade_time`, ms, the exchange's).
+pub fn clocks(raw: &[u8]) -> Result<Vec<(i64, i64)>> {
+    let plain_file = if raw.starts_with(b"PAR1") {
+        Bytes::copy_from_slice(raw)
+    } else {
+        Bytes::from(zstd::stream::decode_all(raw).context("zstd")?)
+    };
+    let file = SerializedFileReader::new(plain_file).context("parquet")?;
+    let schema = file.metadata().file_metadata().schema_descr();
+    let col = |name: &str| {
+        schema
+            .columns()
+            .iter()
+            .position(|c| c.name() == name)
+            .with_context(|| format!("no column {name}"))
+    };
+    let [received, time] = [col("received_time")?, col("trade_time")?];
+    let mut out = Vec::new();
+    for g in 0..file.num_row_groups() {
+        let rg = file.get_row_group(g)?;
+        let rg = rg.as_ref();
+        let mut left = usize::try_from(rg.metadata().num_rows())?;
+        let mut received = Stream::<Int64Type>::open(rg, received, Type::INT64)?;
+        let mut time = Stream::<Int64Type>::open(rg, time, Type::INT64)?;
+        while left > 0 {
+            let n = left.min(BATCH);
+            left -= n;
+            received.read(n)?;
+            time.read(n)?;
+            out.extend(
+                received
+                    .cells()
+                    .zip(time.cells())
+                    .filter_map(|(r, t)| Some((r?, t?))),
+            );
         }
     }
     Ok(out)

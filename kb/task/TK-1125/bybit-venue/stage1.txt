@@ -1,0 +1,2 @@
+STAGE 1: fine step, 68.50 lots a grid, mean R a lot 0.1214 [-0.1277 .. 0.6089] - at zero or more
+size cut within 4 ms: lots cut 22.6 %, size kept 87.7 %

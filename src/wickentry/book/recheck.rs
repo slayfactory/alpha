@@ -13,6 +13,10 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "delay.rs"]
+pub mod delay;
+#[path = "quiet.rs"]
+pub mod quiet;
 #[path = "short.rs"]
 pub mod short;
 #[path = "thin.rs"]
@@ -628,6 +632,8 @@ struct Read<'a> {
     cells: BTreeMap<u32, Vec<&'a Lot>>,
     /// the cell the books stand against: 1700, `short.rs`: 1504
     base: u32,
+    /// the cells of the tables; empty = the rule of `map` by the base
+    only: Vec<u32>,
     draws: usize,
     seed: u64,
 }
@@ -646,7 +652,9 @@ impl<'a> Read<'a> {
     fn map(&self) -> impl Iterator<Item = u32> + '_ {
         let own = self.base;
         self.names.keys().copied().filter(move |&c| {
-            if own == BASE {
+            if !self.only.is_empty() {
+                self.only.contains(&c)
+            } else if own == BASE {
                 (BASE..1730).contains(&c)
             } else {
                 c == own || (1731..=1734).contains(&c)
@@ -1693,6 +1701,7 @@ pub fn run(args: &Args) -> Result<()> {
         names: &names,
         cells,
         base: BASE,
+        only: Vec::new(),
         draws: args.draws,
         seed: args.seed,
     };
