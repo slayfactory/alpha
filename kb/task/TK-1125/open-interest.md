@@ -1,5 +1,5 @@
 # TK-1125: the open interest over the blow (PS-1511 B) - MAIN B +0.05 R [-0.14..0.27]: **not told apart** (2.8 SE 0.29)
-Positions are closed in 83 % of deep-book blows against 64 % of thin; at the same depth, a lot whose open interest fell pays no more.
+Positions are closed in 83 % of deep-book blows against 64 % of thin; at the same depth, a lot whose open interest fell is not told from the rest (the test sees 0.29 R, not less).
 
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «рост со зверским импульсным подходом».
 Base (cell 1504), seen days 1 Oct - 18 Dec 2026, four grids = one sample, R = 5 $, own side's price, 3-day blocks, 4 000 draws.
