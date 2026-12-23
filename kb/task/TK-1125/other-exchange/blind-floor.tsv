@@ -1,0 +1,4 @@
+group	lots_a_grid	coins	blocks
+both_under_half	108.50	24	16
+both_half_and_more	193.25	33	26
+floor	met	smaller group 108.50 lots a grid, 24 coins, 16 blocks (floor 100 / 15 / 10)

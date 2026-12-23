@@ -2,6 +2,9 @@
 //! `alpha-wickentry other events|...`; note `kb/task/TK-1125/other-exchange.md`.
 //! Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте, либо в этом со стопом».
 
+// counts of orders and lots (under 2^52) are turned into means and shares of a report
+#![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+
 pub mod blind;
 pub mod data;
 pub mod deposit;

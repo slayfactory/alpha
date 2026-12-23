@@ -19,6 +19,11 @@ const FEE_PCT: f64 = 0.028;
 /// A target closer than this (or behind us) is a row of its own.
 const NEAR_PCT: f64 = 0.1;
 
+/// Which (month, side) a row of the rule's money takes.
+type Part = Box<dyn Fn(u32, i8) -> bool>;
+/// Which lots a row of the 90 % table takes.
+type Group = Box<dyn Fn(&Ninety) -> bool>;
+
 #[derive(clap::Args, Debug)]
 pub struct Args {
     #[arg(long)]
@@ -401,7 +406,7 @@ fn rule(d: &Data, money: &[Money]) -> (Vec<String>, Vec<String>) {
                     )
                 })
                 .collect();
-            let parts: [(&str, Box<dyn Fn(u32, i8) -> bool>); 6] = [
+            let parts: [(&str, Part); 6] = [
                 ("all", Box::new(|_, _| true)),
                 ("oct", Box::new(|m, _| m == 10)),
                 ("nov", Box::new(|m, _| m == 11)),
@@ -629,7 +634,7 @@ fn ninety(d: &Data, money: &[Money]) -> Vec<String> {
     gaps.sort_by(f64::total_cmp);
     let (a, b) = (quantile(&gaps, 1.0 / 3.0), quantile(&gaps, 2.0 / 3.0));
     let mut out = Vec::new();
-    let groups: [(String, Box<dyn Fn(&Ninety) -> bool>); 5] = [
+    let groups: [(String, Group); 5] = [
         ("all_fine_with_bybit".into(), Box::new(|_| true)),
         (
             format!("gap_known_low_third_under_{a:.3}"),
