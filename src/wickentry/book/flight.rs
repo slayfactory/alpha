@@ -58,6 +58,11 @@ pub struct FlightArgs {
     pub all: Option<all_coins::AllArgs>,
     /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
     pub lots: Option<(u32, PathBuf)>,
+    /// `--lots` at our own side's price (`cut_own`) in place of the last print's
+    pub lots_own: bool,
+    /// `--lots` over the lots whose price step of the day before is under this part of the entry price; the steps come from `lots_ticks`
+    pub lots_step_under: Option<f64>,
+    pub lots_ticks: Vec<PathBuf>,
 }
 
 #[path = "flight_lots.rs"]
@@ -1072,7 +1077,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     }
 
     if let Some((id, dir)) = &args.lots {
-        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
+        lots::write(&ctx, &lots_at(*id), &gaps, args, dir)?;
     }
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;

@@ -1,0 +1,9 @@
+side	fit	shuffle_inside	sum_taken	mean_of_shuffles	p_twelve_seeds	p_seed_1125
+rise	three_folds	month_size	496.06	178.15	0.0181	0.0090
+rise	three_folds	month_size_step	496.06	358.05	0.1387	0.1349
+rise	honest_order	month_size	106.04	115.04	0.5281	0.5115
+rise	honest_order	month_size_step	106.04	139.01	0.6491	0.6513
+fall	three_folds	month_size	46.48	61.17	0.5350	0.5614
+fall	three_folds	month_size_step	46.48	250.47	0.8802	0.8691
+fall	honest_order	month_size	-237.85	-139.15	0.7940	0.8112
+fall	honest_order	month_size_step	-237.85	-73.73	0.9184	0.9011
