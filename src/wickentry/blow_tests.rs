@@ -1907,7 +1907,15 @@ fn held_is_a_key_of_the_cell_and_off_is_the_stored_cell() {
     let back =
         super::run::parse_base(&format!("r2:120:2.5:a0.275@2:10:1:1:2880:0;{keys}")).unwrap();
     assert_eq!(back, on);
-    for bad in [";bh=2", ";bh=1;b2=0.5", ";bh=1;wx=2"] {
+    // `bh=2` is the state and the wait for the turn after a stop
+    let turn = go(";bh=2").unwrap();
+    assert_ne!(turn, on);
+    let name = super::run::base_name(&turn);
+    let (_, keys) = name.split_once(';').unwrap();
+    let back =
+        super::run::parse_base(&format!("r2:120:2.5:a0.275@2:10:1:1:2880:0;{keys}")).unwrap();
+    assert!(name.contains(";bh=2") && back == turn, "{name}");
+    for bad in [";bh=3", ";bh=1;b2=0.5", ";bh=2;wx=2"] {
         assert!(go(bad).is_err(), "{bad}");
     }
 }
@@ -2311,11 +2319,13 @@ fn turn_that_never_comes_holds_the_side_to_the_tape_s_end() {
 
 #[test]
 fn turn_the_other_side_is_not_touched() {
-    let rise: [(i64, f64); 2] = [(4_000, 86.0), (4_100, 90.5)];
+    // a rise of 10 % while the buy side is held
+    let rise: [(i64, f64); 1] = [(4_900, 94.0)];
     let prints = tape(&[&BOUGHT, &FALL, &BOUNCE, &rise, &LATE]);
     let turn = own_turn(&prints, 2_400).expect("a turn");
     let ((s1, _), (s2, _)) = (turned(&prints, false), turned(&prints, true));
-    assert!(sold(&s2).contains(&4_100), "{s2:?}");
+    assert!(turn > 4_900, "{turn}");
+    assert!(sold(&s2).contains(&4_900), "{s2:?}");
     assert_eq!(sold(&s1), sold(&s2), "{s1:?} {s2:?}");
     assert_eq!(first_end(&s2), turn + 50, "{s2:?}");
 }
