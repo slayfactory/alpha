@@ -12,6 +12,7 @@ use crate::wickentry::book::read::drawdown_of;
 use crate::wickentry::otherex::deposit::{grant, Held, DEPOSIT};
 use crate::wickentry::otherex::table::{get, text, Table};
 use crate::wickentry::retune::natr::Rng;
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, usize_from_f64};
 use crate::wickwalk::tape::CoinTape;
 use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -26,6 +27,7 @@ const GMT4_MS: i64 = 4 * 3_600_000;
 /// 1 November 2026 and the days of the month.
 const NOV1: i64 = 20_758;
 const NOV_DAYS: usize = 30;
+const NOV_DAYS_I: i64 = 30;
 /// 12 November 2026 08:20 UTC: Bybit moved next to Binance.
 const MOVED_MS: i64 = (NOV1 + 11) * DAY_MS + (8 * 3_600 + 20 * 60) * 1_000;
 const NEAR_MS: i64 = 60_000;
@@ -59,6 +61,13 @@ pub struct ReadArgs {
     #[arg(long)]
     pub out: PathBuf,
 }
+
+/// A lot's key in `prices.tsv`: phase, job, coin, pos, lot, `t_in`.
+type Key = (String, String, String, String, String, i64);
+/// A cut of the rows.
+type Keep<'a> = Box<dyn Fn(&Row) -> bool + 'a>;
+/// One of the other prices of an exit.
+type Of = fn(&Px) -> Option<f64>;
 
 /// The exit's prices of one lot.
 #[derive(Clone, Copy, Debug)]
@@ -172,11 +181,11 @@ fn quantile(sorted: &[f64], q: f64) -> f64 {
     let Some(last) = sorted.len().checked_sub(1) else {
         return f64::NAN;
     };
-    let at = q * last as f64;
-    let lo = at.floor() as usize;
+    let at = q * f64_from_usize(last);
+    let lo = usize_from_f64(at.floor());
     let a = sorted.get(lo).copied().unwrap_or(f64::NAN);
     let b = sorted.get((lo + 1).min(last)).copied().unwrap_or(a);
-    a + (b - a) * (at - lo as f64)
+    a + (b - a) * (at - f64_from_usize(lo))
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -198,7 +207,7 @@ fn daily(set: &[&Row]) -> Vec<f64> {
 }
 
 fn sharpe(days: &[f64]) -> f64 {
-    let n = days.len() as f64;
+    let n = f64_from_usize(days.len());
     let m = days.iter().sum::<f64>() / n;
     let var = days.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (n - 1.0);
     m / var.sqrt() * 365f64.sqrt()
@@ -208,7 +217,7 @@ fn mean_of(v: &[f64]) -> f64 {
     if v.is_empty() {
         f64::NAN
     } else {
-        v.iter().sum::<f64>() / v.len() as f64
+        v.iter().sum::<f64>() / f64_from_usize(v.len())
     }
 }
 
@@ -253,11 +262,11 @@ fn set_row(name: &str, filled: &[&Row], money: &[&Row]) -> String {
     };
     format!(
         "{name}\t{:.2}\t{r:.4}\t{lo:.4}\t{hi:.4}\t{usd:.2}\t{:.2}\t{dd:.2}\t{:.2}\t{sh:.2}\t{:.2}\t{:.4}\t{:.3}\t{:.3}\t{:.2}\t{:.3}\t{:.3}\t{:.2}\t{:.2}\n",
-        filled.len() as f64 / GRIDS,
+        f64_from_usize(filled.len()) / GRIDS,
         usd / DEPOSIT * 100.0,
         dd / DEPOSIT * 100.0,
-        money.len() as f64 / GRIDS,
-        wins.len() as f64 / money.len().max(1) as f64,
+        f64_from_usize(money.len()) / GRIDS,
+        f64_from_usize(wins.len()) / f64_from_usize(money.len().max(1)),
         mean_of(&wins) / -mean_of(&losses),
         wins.iter().sum::<f64>() / -losses.iter().sum::<f64>(),
         money.iter().map(|x| x.usd).fold(f64::NAN, f64::min),
@@ -268,9 +277,7 @@ fn set_row(name: &str, filled: &[&Row], money: &[&Row]) -> String {
     )
 }
 
-fn read_prices(
-    path: &std::path::Path,
-) -> Result<HashMap<(String, String, String, String, String, i64), Px>> {
+fn read_prices(path: &std::path::Path) -> Result<HashMap<Key, Px>> {
     let t = Table::read(path)?;
     let [phase, job, coin, pos, lot, t_in, px, last, first, print] = t.places([
         "phase", "job", "coin", "pos", "lot", "t_in_ms", "px", "px_last", "px_first", "px_print",
@@ -378,7 +385,7 @@ fn binance_lots(dir: &std::path::Path) -> Result<Vec<Row>> {
 }
 
 fn november(t: i64) -> bool {
-    (NOV1..NOV1 + NOV_DAYS as i64).contains(&t.div_euclid(DAY_MS))
+    (NOV1..NOV1 + NOV_DAYS_I).contains(&t.div_euclid(DAY_MS))
 }
 
 /// Row 2 of the page: Binance alone, and 500 $ on each exchange, in % of 1 000 $, also at Binance's drawdown.
@@ -465,7 +472,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
         if tape.as_ref().is_none_or(|x| x.0 != l.coin) {
             tape = Some((
                 l.coin.clone(),
-                CoinTape::with_last_day(&a.tape, &l.coin, NOV1 + NOV_DAYS as i64),
+                CoinTape::with_last_day(&a.tape, &l.coin, NOV1 + NOV_DAYS_I),
             ));
         }
         let (_, t) = tape.as_mut().context("no tape")?;
@@ -477,7 +484,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
             .zip(usd.iter())
             .zip(&sl.t)
             .filter(|((&p, _), &at)| {
-                at <= l.t_in + QUICK_MS && f64::from(l.sd) * (p as f64 / 1e8 - l.p_in) < 0.0
+                at <= l.t_in + QUICK_MS && f64::from(l.sd) * (f64_from_i64(p) / 1e8 - l.p_in) < 0.0
             })
             .map(|((_, &u), _)| u)
             .sum();
@@ -527,7 +534,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
     out += &set_row("coarse step", &filled(&|x| !x.fine), &coarse_taken);
     // cuts of the fine step: the money rows are the fine deposit's lots that fall in the cut
     let lot = |x: &Row| lots.get(at(x));
-    let cuts: Vec<(&str, Box<dyn Fn(&Row) -> bool + '_>)> = vec![
+    let cuts: Vec<(&str, Keep<'_>)> = vec![
         ("both", Box::new(|x| kinds.get(at(x)) == Some(&"both"))),
         ("near", Box::new(|x| kinds.get(at(x)) == Some(&"near"))),
         ("own", Box::new(|x| kinds.get(at(x)) == Some(&"own"))),
@@ -599,7 +606,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
         .count();
     let n_fine = rows.iter().filter(|x| x.fine).count();
     // the other prices of the exit
-    let others: [(&str, fn(&Px) -> Option<f64>); 3] = [
+    let others: [(&str, Of); 3] = [
         ("the last state alone", |p| p.last),
         ("the first state after alone", |p| p.first),
         ("PS-1513's print rule", |p| p.print),
@@ -649,15 +656,16 @@ pub fn run(a: &ReadArgs) -> Result<()> {
             .filter_map(|(x, p)| Some((x, bn_all.get((*p)?)?)))
             .collect();
         let share = |f: &dyn Fn(&(&Row, &Row)) -> bool| {
-            pairs.iter().filter(|x| f(x)).count() as f64 / pairs.len().max(1) as f64
+            f64_from_usize(pairs.iter().filter(|x| f(x)).count())
+                / f64_from_usize(pairs.len().max(1))
         };
         writeln!(
             head,
             "{book}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.4}\t{:.4}\t{:.4}",
-            bn_nov.len() as f64 / GRIDS,
+            f64_from_usize(bn_nov.len()) / GRIDS,
             bn_nov.iter().map(|x| x.usd).sum::<f64>() / GRIDS,
-            rows.iter().filter(|x| !fine || x.fine).count() as f64 / GRIDS,
-            pairs.len() as f64 / GRIDS,
+            f64_from_usize(rows.iter().filter(|x| !fine || x.fine).count()) / GRIDS,
+            f64_from_usize(pairs.len()) / GRIDS,
             share(&|x| x.0.usd < 0.0 && x.1.usd < 0.0),
             share(&|x| x.0.usd < 0.0),
             share(&|x| x.1.usd < 0.0)
@@ -693,7 +701,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
     let (r, lo, hi) = band(&fine);
     println!(
         "STAGE 1: fine step, {:.2} lots a grid, mean R a lot {r:.4} [{lo:.4} .. {hi:.4}] - {}",
-        fine.len() as f64 / GRIDS,
+        f64_from_usize(fine.len()) / GRIDS,
         if r < 0.0 {
             "UNDER ZERO"
         } else {
@@ -702,7 +710,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
     );
     println!(
         "size cut within 4 ms: lots cut {:.1} %, size kept {:.1} %",
-        100.0 * cut_lots as f64 / n_fine.max(1) as f64,
+        100.0 * f64_from_usize(cut_lots) / f64_from_usize(n_fine.max(1)),
         100.0 * cut_sizes / sizes
     );
     print!("{out}\n{two}\n{head}");

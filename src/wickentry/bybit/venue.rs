@@ -20,7 +20,7 @@ use crate::wickentry::book::stophole::{signal_fired, stop_fired, Tape};
 use crate::wickentry::book::walk::{self, read_fills, Lot};
 use crate::wickentry::book::{stopat, Book, HOUR_MS};
 use crate::wickentry::otherex::table::{get, text, Table};
-use crate::wickwalk::num::f64_from_i64;
+use crate::wickwalk::num::{f64_from_i64, f64_from_u64, f64_from_usize, usize_from_f64};
 use crate::wickwalk::tape::CoinTape;
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -457,8 +457,8 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
     let fine = all.iter().filter(|x| x.1.fine).count();
     println!(
         "lots a grid {:.2}, fine step {:.2} (four grids {} / {fine})",
-        all.len() as f64 / GRIDS,
-        fine as f64 / GRIDS,
+        f64_from_usize(all.len()) / GRIDS,
+        f64_from_usize(fine) / GRIDS,
         all.len()
     );
     for (h, (n, r, late)) in &how {
@@ -475,7 +475,7 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
         .collect();
     println!(
         "filled within 4 ms of the order's arrival: {:.1} % of all lots; coin-hours of the fine exits {}",
-        100.0 * quick as f64 / all.len().max(1) as f64,
+        100.0 * f64_from_usize(quick) / f64_from_usize(all.len().max(1)),
         hours.len()
     );
     Ok(())
@@ -562,7 +562,7 @@ pub fn books(a: &BooksArgs) -> Result<()> {
     }
     println!(
         "files asked {files}, missing {missing}, {:.3} GB",
-        bytes as f64 / 1e9
+        f64_from_u64(bytes) / 1e9
     );
     for (k, v) in back {
         println!("arrivals whose snapshot is {k} hours back: {v}");
@@ -596,8 +596,8 @@ fn rows_of(raw: &Path, sym: &str, from: i64, end: i64) -> Result<Vec<(i64, Vec<R
                     pu: m.pu,
                     snap: m.snap,
                     bid: l.bid,
-                    price: l.price as f64 / 10f64.powi(i32::from(l.price_dp)),
-                    qty: l.qty as f64 / 10f64.powi(i32::from(l.qty_dp)),
+                    price: f64_from_u64(l.price) / 10f64.powi(i32::from(l.price_dp)),
+                    qty: f64_from_u64(l.qty) / 10f64.powi(i32::from(l.qty_dp)),
                 })
                 .collect();
             start = m.end;
@@ -693,7 +693,7 @@ pub fn worse(sd: i8, a: f64, b: f64) -> f64 {
 
 fn pct_at(v: &mut [i64], q: f64) -> i64 {
     v.sort_unstable();
-    let i = (q * v.len().saturating_sub(1) as f64).round() as usize;
+    let i = usize_from_f64((q * f64_from_usize(v.len().saturating_sub(1))).round());
     v.get(i).copied().unwrap_or(-1)
 }
 
@@ -833,7 +833,7 @@ pub fn price_books(a: &PriceBooksArgs) -> Result<()> {
         println!(
             "{name}: lots (four grids) {}, without a book {none} = {:.2} % [{}]; age of the last state ms median {} p90 {}; wait for the first after median {} p90 {}; crossed states {crossed}; without a print {}",
             set.len(),
-            100.0 * none as f64 / set.len().max(1) as f64,
+            100.0 * f64_from_usize(none) / f64_from_usize(set.len().max(1)),
             parts.join(", "),
             pct_at(&mut age, 0.5),
             pct_at(&mut age, 0.9),
