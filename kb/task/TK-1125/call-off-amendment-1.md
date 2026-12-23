@@ -1,16 +1,20 @@
-# TK-1125 / H-517: amendment 1 to PS-1529 - the load read inside each side of the lot, its border (before any R)
+# TK-1125 / H-517: amendment 1 to PS-1529 - loading and unloading, read inside each side of the lot (before any R)
 
-Written on the blind tables only (`call-off/call-off-blind.md`, branch `t3/tk1125-call-off` @ edec8d0a1); no R of any mark was read.
+Written on the blind tables (`call-off/call-off-blind.md`, branch `t3/tk1125-call-off` @ edec8d0a1); the critic's five texts are in (`docs/research/reviews/tk1125-critic-2026-12-23-call-off.md`, part 3).
+No R of a lot was read beside a mark, with one exception: `memory`, made of earlier R, was printed against the others, and the load stands at -0.50 with it (24 coins). The sign of test 1 is therefore half seen; the test stays two-sided, and the page of the result says so.
 
-**What the blind count showed.** Test 1 as registered, `with` less `against` at a load of 1.3 and more, is nearly short less long: of the fine step's 278 loaded lots the shorts are 147 `with` / 13 `against`, the longs 13 / 105. It would answer «do shorts pay more than longs», not «если кто то сильно разгружается или сильно загружается, как на power, то лучше не лезть?».
+Owner: «если кто то сильно разгружается или сильно загружается, как на power, то лучше не лезть?».
 
-**Test 1 becomes:** loaded less not loaded, inside each side of the lot.
-- Loaded = open interest at 1.3 and more of its lowest value of the 14 days before; the rest = under 1.3. Fine step: longs 118 against 41, shorts 160 against 92.
-- One number: the difference inside the longs and the difference inside the shorts, weighted by lots loaded x lots not loaded / lots of that side. 2.8 SE at a spread of 1.7 R: about 0.51 R by lots, more by coin-days; a smaller difference is not seen here.
-- Band by coins, placebo and the reading rule as registered. Holm over three tests as before: this takes the place of the old test 1, no test is added.
+**What the blind count showed.** Test 1 as registered, `with` less `against` at a load of 1.3 and more, is nearly short less long: of the fine step's 278 loaded lots the shorts are 147 `with` / 13 `against`, the longs 13 / 105.
 
-**The border stays 1.3** (ours, not fitted: at 1.3 the smaller group is 134 lots, at 1.2 118, at 1.5 175, at 2.0 the loaded are 165 of 25 coins). Beside, no word: 1.5 and 2.0; the load's rank inside each side; the old `with` less `against`; each side alone.
-**Expected by the thesis:** loaded shorts, whose blow goes with the load, are worse; for longs, whose blow goes against it, the thesis says nothing, so the two sides are printed apart whatever the sum says.
-**`behind`** (test 2) leans on the depth within 2 %: rank correlation 0.53 on the fine step, 0.74 on every contract. Beside test 2 the same thirds inside the upper and the lower half of the depth; on every contract the row is read only that way.
-**`return`** (test 3) stays a test: on 33 116 blows of the tape the coin's earlier returns order the next one, 0.074 [0.052 .. 0.098], weakly.
+**Test 1, `load`, becomes:** the slope of R on the rank of the load, ranked inside each side of the lot, the two sides weighted by their lots; printed as the middle of the upper third less the middle of the lower. 2.8 SE at a spread of 1.7 R: about 0.54 R by lots, 0.77 by coin-days (model). Marked lots, for the rule of calling off = the upper third inside each side. Beside, no word: the thirds; borders 1.3, 1.5 and 2.0 (POWERUSDT stands at 2.6 - 3.5); the old `with` less `against`. If the two sides have opposite signs, the sum gets no word and both sides are given.
+
+**What the load is mixed with:** a price above that of the low (94 % of the lots at 1.3 and more, 76 % of the rest), few coins (as 11 and 8 equal ones), the day volume (0.32 longs, 0.22 shorts). The number read is the slope less the mean of its placebo, the load dealt among the coins of the same day and side. Beside: the same slope with the day volume held, and with the rise of the price since the low in place of the load.
+
+**Test 2, `behind`:** the slope of R on the rank of `behind` with the rank of the depth beside it; the plain thirds are a label.
+
+**Test 3 becomes `unload` (H-517):** open interest over its highest value of the 14 days before, the same snapshots; read as test 1, a low value = unloaded. Blind first: its rank correlation with the load. Both marks are also read in one line, each beside the other.
+
+**`return` becomes a label:** 0.074 on the tape allows about 0.29 R between the thirds, the test sees 0.58.
+Holm stays over three: `load`, `behind`, `unload`. Bands, the other labels and the reading rule as registered.
 Drop basis: none new.
