@@ -12,6 +12,8 @@
 //! Binance books. A lot whose first state after is more than 100 ms late, or whose shown depth does not hold the size, is a lot without a book.
 
 use super::blind::Days;
+use super::blind::MOST_THREADS;
+use super::fetch::pool;
 use super::price::{exit_at, worst_quarter};
 use super::vendor::{book_url, cache_name, Vendor};
 use crate::wickentry::book::hour::{self, Table as Hour};
@@ -43,9 +45,9 @@ const ARRIVE_MS: i64 = 4;
 const WAIT_MS: i64 = 100;
 const DAY_MS: i64 = 86_400_000;
 /// 18 December 2026, the last day that may be opened.
-const LAST_DAY: i64 = 20_805;
+pub(super) const LAST_DAY: i64 = 20_805;
 /// 1 October 2026.
-const FIRST_DAY: i64 = 20_727;
+pub(super) const FIRST_DAY: i64 = 20_727;
 const BEFORE_MS: i64 = 3_600_000;
 const AFTER_MS: i64 = 600_000;
 /// Hours looked back for a snapshot.
@@ -67,6 +69,9 @@ pub struct LotsArgs {
     /// `lots.tsv`
     #[arg(long)]
     pub out: PathBuf,
+    /// the delay of the run, ms (the cell's `ml`): the exit arrives this long after it is sent
+    #[arg(long, default_value_t = ARRIVE_MS)]
+    pub lat_ms: i64,
 }
 
 #[derive(clap::Args, Debug)]
@@ -79,6 +84,9 @@ pub struct BooksArgs {
     /// only the lots of the fine step
     #[arg(long)]
     pub fine_only: bool,
+    /// workers over the coins (the output is the same with one)
+    #[arg(long, default_value_t = MOST_THREADS)]
+    pub threads: usize,
 }
 
 #[derive(clap::Args, Debug)]
@@ -95,6 +103,9 @@ pub struct PriceBooksArgs {
     /// `prices.tsv`
     #[arg(long)]
     pub out: PathBuf,
+    /// workers over the coins (the output is the same with one)
+    #[arg(long, default_value_t = MOST_THREADS)]
+    pub threads: usize,
 }
 
 #[derive(clap::Args, Debug)]
@@ -380,11 +391,7 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
     let days = days_of(&a.days)?;
     let keys = keys_of(&a.run.join("p0/cells.in"))?;
     let cfg = stopat::signal_cfg(&keys)?;
-    ensure!(
-        cfg.lat_ms == ARRIVE_MS,
-        "the cell's delay is {}",
-        cfg.lat_ms
-    );
+    ensure!(cfg.lat_ms == a.lat_ms, "the cell's delay is {}", cfg.lat_ms);
     let offsets = stopat::offsets(GRID_MO)?;
     let mut all: Vec<(Lot, VLot)> = Vec::new();
     for g in PHASES {
@@ -444,7 +451,7 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
         if let Some(f) = fired {
             c.1 += 1;
             c.2 += usize::from(!f.first);
-            row.arrive = f.t + ARRIVE_MS;
+            row.arrive = f.t + a.lat_ms;
             row.rebuilt = true;
         }
     }
@@ -492,9 +499,9 @@ fn arrivals(lots: &[VLot], fine_only: bool) -> BTreeMap<String, Vec<i64>> {
         .collect()
 }
 
-/// Whether the hour holds a snapshot stamped at or before `t`.
-fn snapshot_by(h: &Hour, t: i64) -> bool {
-    h.messages.iter().any(|m| m.snap && m.tx <= t)
+/// The time of the hour's earliest snapshot.
+fn first_snapshot(h: &Hour) -> Option<i64> {
+    h.messages.iter().filter(|m| m.snap).map(|m| m.tx).min()
 }
 
 fn held(raw: &Path, sym: &str, hour: i64) -> Result<Option<Hour>> {
@@ -508,15 +515,22 @@ fn held(raw: &Path, sym: &str, hour: i64) -> Result<Option<Hour>> {
     }
 }
 
-/// The hours a moment's two states are read from: the last one at or before it with a snapshot, to the one of `t + 100 ms`.
-fn chain(have: &mut dyn FnMut(i64) -> Result<Option<Hour>>, t: i64) -> Result<(i64, i64)> {
+/// The earliest snapshot of a kept hour; none for an hour not kept.
+fn snapshot_held(raw: &Path, sym: &str, hour: i64) -> Result<Option<i64>> {
+    if !raw.join(cache_name(sym, hour)).exists() {
+        return Ok(None);
+    }
+    Ok(held(raw, sym, hour)?.as_ref().and_then(first_snapshot))
+}
+
+/// The hours a moment's two states are read from: the last one at or before it with a snapshot, to the one of `t + 100 ms`. `have` = an hour's earliest snapshot.
+fn chain(have: &mut dyn FnMut(i64) -> Result<Option<i64>>, t: i64) -> Result<(i64, i64)> {
     let at = t.div_euclid(HOUR_MS);
     let end = (t + WAIT_MS).div_euclid(HOUR_MS);
     let mut from = at;
     loop {
-        match have(from)? {
-            Some(h) if snapshot_by(&h, t) => return Ok((from, end)),
-            _ => {}
+        if have(from)?.is_some_and(|s| s <= t) {
+            return Ok((from, end));
         }
         if at - from >= BACK_HOURS || from <= FIRST_DAY * 24 {
             // no snapshot found: the lot has no book
@@ -526,38 +540,71 @@ fn chain(have: &mut dyn FnMut(i64) -> Result<Option<Hour>>, t: i64) -> Result<(i
     }
 }
 
+/// What one coin's books cost.
+#[derive(Default)]
+struct Fetched {
+    files: usize,
+    bytes: u64,
+    missing: usize,
+    back: BTreeMap<i64, usize>,
+}
+
+fn coin_books(raw: &Path, vendor: &Vendor, sym: &str, at: &[i64]) -> Result<Fetched> {
+    let mut got_of = Fetched::default();
+    let mut back = BTreeMap::new();
+    let mut seen: HashMap<i64, Option<i64>> = HashMap::new();
+    let mut fetch = |hour: i64| -> Result<Option<i64>> {
+        if let Some(&s) = seen.get(&hour) {
+            return Ok(s);
+        }
+        ensure!(
+            (FIRST_DAY * 24..(LAST_DAY + 1) * 24).contains(&hour),
+            "{sym}: hour {hour} may not be opened"
+        );
+        let path = raw.join(cache_name(sym, hour));
+        if !path.exists() {
+            let got = vendor.files_at(&[(hour, book_url(sym, hour)?)])?;
+            let body = got.into_values().next().flatten();
+            if body.is_none() {
+                got_of.missing += 1;
+            }
+            let body = body.unwrap_or_default();
+            got_of.files += 1;
+            got_of.bytes += u64::try_from(body.len())?;
+            fs::write(&path, &body)?;
+        }
+        let s = held(raw, sym, hour)?.as_ref().and_then(first_snapshot);
+        seen.insert(hour, s);
+        Ok(s)
+    };
+    for &t in at {
+        let (from, end) = chain(&mut fetch, t)?;
+        for h in from..=end {
+            fetch(h)?;
+        }
+        *back.entry(t.div_euclid(HOUR_MS) - from).or_default() += 1;
+    }
+    got_of.back = back;
+    Ok(got_of)
+}
+
 pub fn books(a: &BooksArgs) -> Result<()> {
     let lots = read_lots(&a.lots)?;
     fs::create_dir_all(&a.raw)?;
     let vendor = Vendor::from_env(None)?;
+    let coins: Vec<(String, Vec<i64>)> = arrivals(&lots, a.fine_only).into_iter().collect();
+    let done = pool(coins.len(), a.threads.clamp(1, MOST_THREADS), |k, _| {
+        let (sym, at) = coins.get(k).context("no coin")?;
+        coin_books(&a.raw, &vendor, sym, at).with_context(|| sym.clone())
+    })?;
     let (mut files, mut bytes, mut missing) = (0usize, 0u64, 0usize);
     let mut back: BTreeMap<i64, usize> = BTreeMap::new();
-    for (sym, at) in arrivals(&lots, a.fine_only) {
-        let mut fetch = |hour: i64| -> Result<Option<Hour>> {
-            ensure!(
-                (FIRST_DAY * 24..(LAST_DAY + 1) * 24).contains(&hour),
-                "{sym}: hour {hour} may not be opened"
-            );
-            let path = a.raw.join(cache_name(&sym, hour));
-            if !path.exists() {
-                let got = vendor.files_at(&[(hour, book_url(&sym, hour)?)])?;
-                let body = got.into_values().next().flatten();
-                if body.is_none() {
-                    missing += 1;
-                }
-                let body = body.unwrap_or_default();
-                files += 1;
-                bytes += u64::try_from(body.len())?;
-                fs::write(&path, &body)?;
-            }
-            held(&a.raw, &sym, hour)
-        };
-        for t in at {
-            let (from, end) = chain(&mut fetch, t)?;
-            for h in from..=end {
-                fetch(h)?;
-            }
-            *back.entry(t.div_euclid(HOUR_MS) - from).or_default() += 1;
+    for x in done {
+        files += x.files;
+        bytes += x.bytes;
+        missing += x.missing;
+        for (k, v) in x.back {
+            *back.entry(k).or_default() += v;
         }
     }
     println!(
@@ -658,14 +705,16 @@ fn around_of(msgs: &[(i64, Vec<Row>)], at: &[i64]) -> HashMap<i64, Two> {
 /// The states around every arrival of one coin.
 fn states(raw: &Path, sym: &str, at: &[i64]) -> Result<HashMap<i64, Two>> {
     let mut groups: BTreeMap<(i64, i64), Vec<i64>> = BTreeMap::new();
+    let mut seen: HashMap<i64, Option<i64>> = HashMap::new();
+    let mut have = |h: i64| -> Result<Option<i64>> {
+        if let Some(&s) = seen.get(&h) {
+            return Ok(s);
+        }
+        let s = snapshot_held(raw, sym, h)?;
+        seen.insert(h, s);
+        Ok(s)
+    };
     for &t in at {
-        let mut have = |h: i64| {
-            if raw.join(cache_name(sym, h)).exists() {
-                held(raw, sym, h)
-            } else {
-                Ok(None)
-            }
-        };
         let (from, end) = chain(&mut have, t)?;
         groups.entry((from, end)).or_default().push(t);
     }
@@ -721,59 +770,62 @@ pub fn price_books(a: &PriceBooksArgs) -> Result<()> {
         .into_iter()
         .filter(|l| l.fine || !a.fine_only)
         .collect();
-    let mut books: HashMap<String, HashMap<i64, Two>> = HashMap::new();
-    for (sym, at) in arrivals(&lots, false) {
-        let s = states(&a.raw, &sym, &at).with_context(|| sym.clone())?;
-        books.insert(sym, s);
-    }
-    let mut tape: Option<(String, CoinTape)> = None;
-    let mut out = Vec::with_capacity(lots.len());
+    let threads = a.threads.clamp(1, MOST_THREADS);
+    let coins_at: Vec<(String, Vec<i64>)> = arrivals(&lots, false).into_iter().collect();
+    let read = pool(coins_at.len(), threads, |k, _| {
+        let (sym, at) = coins_at.get(k).context("no coin")?;
+        states(&a.raw, sym, at).with_context(|| sym.clone())
+    })?;
+    let books: HashMap<&str, HashMap<i64, Two>> =
+        coins_at.iter().map(|x| x.0.as_str()).zip(read).collect();
     let mut sorted = lots;
     sorted.sort_by(|a, b| (&a.coin, a.arrive).cmp(&(&b.coin, b.arrive)));
-    for l in sorted {
-        let two = books
-            .get(&l.coin)
-            .and_then(|m| m.get(&l.arrive))
-            .copied()
-            .context("a lot without its states")?;
-        let n = coins.get(&order(&l)).copied().context("no order")?;
-        let at = |b: Option<Book>| b.map(|b| walk::price(&b, l.sd, n));
-        let (last, first) = (at(two.last), at(two.first));
-        let why = match (two.last, two.first, two.wait) {
-            (None, _, _) => "no state before",
-            (_, None, _) | (_, _, None) => "no state after",
-            (_, _, Some(w)) if w > WAIT_MS => "state after too late",
-            (Some(x), Some(y), _) if !holds(&x, l.sd, n) || !holds(&y, l.sd, n) => "depth",
-            _ => "",
-        };
-        let book = match (last, first) {
-            (Some(x), Some(y)) if why.is_empty() => Some(worse(l.sd, x, y)),
-            _ => None,
-        };
-        if tape.as_ref().is_none_or(|x| x.0 != l.coin) {
-            tape = Some((
-                l.coin.clone(),
-                CoinTape::with_last_day(&a.tape, &l.coin, LAST_DAY),
-            ));
+    let by_coin: Vec<&[VLot]> = sorted.chunk_by(|a, b| a.coin == b.coin).collect();
+    let out: Vec<Priced> = pool(by_coin.len(), threads, |k, _| {
+        let of = by_coin.get(k).context("no coin")?;
+        let mut tape: Option<CoinTape> = None;
+        let mut out = Vec::with_capacity(of.len());
+        for l in of.iter() {
+            let two = books
+                .get(l.coin.as_str())
+                .and_then(|m| m.get(&l.arrive))
+                .copied()
+                .context("a lot without its states")?;
+            let n = coins.get(&order(l)).copied().context("no order")?;
+            let at = |b: Option<Book>| b.map(|b| walk::price(&b, l.sd, n));
+            let (last, first) = (at(two.last), at(two.first));
+            let why = match (two.last, two.first, two.wait) {
+                (None, _, _) => "no state before",
+                (_, None, _) | (_, _, None) => "no state after",
+                (_, _, Some(w)) if w > WAIT_MS => "state after too late",
+                (Some(x), Some(y), _) if !holds(&x, l.sd, n) || !holds(&y, l.sd, n) => "depth",
+                _ => "",
+            };
+            let book = match (last, first) {
+                (Some(x), Some(y)) if why.is_empty() => Some(worse(l.sd, x, y)),
+                _ => None,
+            };
+            let t = tape.get_or_insert_with(|| CoinTape::with_last_day(&a.tape, &l.coin, LAST_DAY));
+            // the window is wide: with no print within a second of the arrival the row is without a print, not an error
+            let p = prints(t, l.arrive - BEFORE_MS, l.arrive + AFTER_MS, l.arrive)?;
+            let e = exit_at(&p.t, &p.p, &p.sell, l.sd, l.arrive);
+            out.push(Priced {
+                coins: n,
+                two,
+                last,
+                first,
+                book,
+                print: e.own,
+                sides: e.sides,
+                why,
+                lot: l.clone(),
+            });
         }
-        let Some((_, t)) = tape.as_mut() else {
-            bail!("no tape");
-        };
-        // the window is wide: with no print within a second of the arrival the row is without a print, not an error
-        let p = prints(t, l.arrive - BEFORE_MS, l.arrive + AFTER_MS, l.arrive)?;
-        let e = exit_at(&p.t, &p.p, &p.sell, l.sd, l.arrive);
-        out.push(Priced {
-            coins: n,
-            two,
-            last,
-            first,
-            book,
-            print: e.own,
-            sides: e.sides,
-            why,
-            lot: l,
-        });
-    }
+        Ok(out)
+    })?
+    .into_iter()
+    .flatten()
+    .collect();
     // how much worse than the print the book is, the worst quarter: what a lot without a book pays
     let mut gaps: Vec<f64> = out
         .iter()
@@ -851,13 +903,7 @@ pub fn price_books(a: &PriceBooksArgs) -> Result<()> {
 
 /// The rows of the chain of one arrival, for a count by hand.
 pub fn hand(a: &HandArgs) -> Result<()> {
-    let mut have = |h: i64| {
-        if a.raw.join(cache_name(&a.sym, h)).exists() {
-            held(&a.raw, &a.sym, h)
-        } else {
-            Ok(None)
-        }
-    };
+    let mut have = |h: i64| snapshot_held(&a.raw, &a.sym, h);
     let (from, end) = chain(&mut have, a.arrive)?;
     let msgs = rows_of(&a.raw, &a.sym, from, end)?;
     let mut out = String::from("t_ms\tkind\tu\tpu\tside\tprice\tqty\n");

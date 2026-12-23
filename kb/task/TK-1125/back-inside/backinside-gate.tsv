@@ -1,0 +1,12 @@
+row	value
+lots_a_grid	1317.7500
+lots_without_a_tick	0.0000
+tape_unread	0.0000
+held_end_lots_that_differ	0.0000
+held_end_no_print	0.0000
+held_end_max_abs_bps	0.0000
+held_end_sum_diff_r_all_lots	-0.0000
+held_end_max_abs_r	0.0000
+lot_moments_open	30127.0000
+state_print_min_ms_before_the_close	1.0000
+left_print_min_ms_after_close_plus_4	0.0000

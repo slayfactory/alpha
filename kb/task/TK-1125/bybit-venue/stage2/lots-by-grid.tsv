@@ -1,0 +1,237 @@
+phase	key	count
+0	engine blows (order rows)	2083
+0	exit 30 (MACD)	353
+0	exit 36 (other)	27
+0	exit 4 (stop)	452
+0	lots	832
+0	lots kind=both step=fine binance_step=fine	196
+0	lots kind=both step=fine binance_step=other	63
+0	lots kind=both step=fine turnover=1M+	231
+0	lots kind=both step=fine turnover=under1M	28
+0	lots kind=both step=other binance_step=fine	57
+0	lots kind=both step=other binance_step=other	397
+0	lots kind=both step=other turnover=1M+	284
+0	lots kind=both step=other turnover=under1M	170
+0	lots kind=near step=fine binance_step=fine	28
+0	lots kind=near step=fine binance_step=other	4
+0	lots kind=near step=fine turnover=1M+	27
+0	lots kind=near step=fine turnover=under1M	5
+0	lots kind=near step=other binance_step=fine	8
+0	lots kind=near step=other binance_step=other	43
+0	lots kind=near step=other turnover=1M+	25
+0	lots kind=near step=other turnover=under1M	26
+0	lots kind=no Binance tape step=other binance_step=unknown	20
+0	lots kind=no Binance tape step=other turnover=1M+	17
+0	lots kind=no Binance tape step=other turnover=under1M	3
+0	lots kind=own step=fine binance_step=fine	4
+0	lots kind=own step=fine binance_step=other	2
+0	lots kind=own step=fine turnover=1M+	4
+0	lots kind=own step=fine turnover=under1M	2
+0	lots kind=own step=other binance_step=other	10
+0	lots kind=own step=other turnover=1M+	7
+0	lots kind=own step=other turnover=under1M	3
+0	lots month=2026-10 step=fine	132
+0	lots month=2026-10 step=other	165
+0	lots month=2026-11 step=fine	69
+0	lots month=2026-11 step=other	175
+0	lots month=2026-12 step=fine	96
+0	lots month=2026-12 step=other	195
+0	lots side=long	428
+0	lots side=short	404
+0	lots step=fine	297
+0	lots step=other	535
+0	lots that touch a holed minute kind=both	5
+0	lots that touch a holed minute kind=near	1
+0	lots turnover=1M+	595
+0	lots turnover=under1M	237
+0	order end: filled	832
+0	order end: not sent	239
+0	order end: wave	1012
+0	orders filled	832
+0	orders sent	1844
+0	orders without a fill kind=both	741
+0	orders without a fill kind=near	179
+0	orders without a fill kind=no Binance tape	16
+0	orders without a fill kind=own	76
+0	orders without a fill that touch a holed minute kind=both	4
+0	orders without a fill that touch a holed minute kind=near	2
+0	orders without a fill that touch a holed minute kind=own	1
+0	own lots on coin-days without a Binance lot step=fine	4
+0	own lots on coin-days without a Binance lot step=other	10
+500	engine blows (order rows)	2083
+500	exit 30 (MACD)	352
+500	exit 36 (other)	30
+500	exit 4 (stop)	452
+500	lots	834
+500	lots kind=both step=fine binance_step=fine	196
+500	lots kind=both step=fine binance_step=other	63
+500	lots kind=both step=fine turnover=1M+	230
+500	lots kind=both step=fine turnover=under1M	29
+500	lots kind=both step=other binance_step=fine	57
+500	lots kind=both step=other binance_step=other	399
+500	lots kind=both step=other turnover=1M+	285
+500	lots kind=both step=other turnover=under1M	171
+500	lots kind=near step=fine binance_step=fine	28
+500	lots kind=near step=fine binance_step=other	4
+500	lots kind=near step=fine turnover=1M+	27
+500	lots kind=near step=fine turnover=under1M	5
+500	lots kind=near step=other binance_step=fine	7
+500	lots kind=near step=other binance_step=other	43
+500	lots kind=near step=other turnover=1M+	24
+500	lots kind=near step=other turnover=under1M	26
+500	lots kind=no Binance tape step=other binance_step=unknown	21
+500	lots kind=no Binance tape step=other turnover=1M+	17
+500	lots kind=no Binance tape step=other turnover=under1M	4
+500	lots kind=own step=fine binance_step=fine	4
+500	lots kind=own step=fine binance_step=other	2
+500	lots kind=own step=fine turnover=1M+	4
+500	lots kind=own step=fine turnover=under1M	2
+500	lots kind=own step=other binance_step=other	10
+500	lots kind=own step=other turnover=1M+	7
+500	lots kind=own step=other turnover=under1M	3
+500	lots month=2026-10 step=fine	132
+500	lots month=2026-10 step=other	165
+500	lots month=2026-11 step=fine	70
+500	lots month=2026-11 step=other	177
+500	lots month=2026-12 step=fine	95
+500	lots month=2026-12 step=other	195
+500	lots side=long	428
+500	lots side=short	406
+500	lots step=fine	297
+500	lots step=other	537
+500	lots that touch a holed minute kind=both	5
+500	lots that touch a holed minute kind=near	1
+500	lots turnover=1M+	594
+500	lots turnover=under1M	240
+500	order end: filled	834
+500	order end: not sent	239
+500	order end: wave	1010
+500	orders filled	834
+500	orders sent	1844
+500	orders without a fill kind=both	738
+500	orders without a fill kind=near	180
+500	orders without a fill kind=no Binance tape	15
+500	orders without a fill kind=own	77
+500	orders without a fill that touch a holed minute kind=both	5
+500	orders without a fill that touch a holed minute kind=near	2
+500	orders without a fill that touch a holed minute kind=own	1
+500	own lots on coin-days without a Binance lot step=fine	4
+500	own lots on coin-days without a Binance lot step=other	10
+250	engine blows (order rows)	2083
+250	exit 30 (MACD)	352
+250	exit 36 (other)	30
+250	exit 4 (stop)	448
+250	lots	830
+250	lots kind=both step=fine binance_step=fine	194
+250	lots kind=both step=fine binance_step=other	63
+250	lots kind=both step=fine turnover=1M+	229
+250	lots kind=both step=fine turnover=under1M	28
+250	lots kind=both step=other binance_step=fine	56
+250	lots kind=both step=other binance_step=other	398
+250	lots kind=both step=other turnover=1M+	283
+250	lots kind=both step=other turnover=under1M	171
+250	lots kind=near step=fine binance_step=fine	28
+250	lots kind=near step=fine binance_step=other	4
+250	lots kind=near step=fine turnover=1M+	27
+250	lots kind=near step=fine turnover=under1M	5
+250	lots kind=near step=other binance_step=fine	8
+250	lots kind=near step=other binance_step=other	43
+250	lots kind=near step=other turnover=1M+	25
+250	lots kind=near step=other turnover=under1M	26
+250	lots kind=no Binance tape step=other binance_step=unknown	20
+250	lots kind=no Binance tape step=other turnover=1M+	17
+250	lots kind=no Binance tape step=other turnover=under1M	3
+250	lots kind=own step=fine binance_step=fine	4
+250	lots kind=own step=fine binance_step=other	2
+250	lots kind=own step=fine turnover=1M+	4
+250	lots kind=own step=fine turnover=under1M	2
+250	lots kind=own step=other binance_step=other	10
+250	lots kind=own step=other turnover=1M+	7
+250	lots kind=own step=other turnover=under1M	3
+250	lots month=2026-10 step=fine	132
+250	lots month=2026-10 step=other	162
+250	lots month=2026-11 step=fine	68
+250	lots month=2026-11 step=other	176
+250	lots month=2026-12 step=fine	95
+250	lots month=2026-12 step=other	197
+250	lots side=long	428
+250	lots side=short	402
+250	lots step=fine	295
+250	lots step=other	535
+250	lots that touch a holed minute kind=both	5
+250	lots that touch a holed minute kind=near	1
+250	lots turnover=1M+	592
+250	lots turnover=under1M	238
+250	order end: filled	830
+250	order end: not sent	241
+250	order end: wave	1012
+250	orders filled	830
+250	orders sent	1842
+250	orders without a fill kind=both	740
+250	orders without a fill kind=near	180
+250	orders without a fill kind=no Binance tape	16
+250	orders without a fill kind=own	76
+250	orders without a fill that touch a holed minute kind=both	5
+250	orders without a fill that touch a holed minute kind=near	2
+250	orders without a fill that touch a holed minute kind=own	1
+250	own lots on coin-days without a Binance lot step=fine	4
+250	own lots on coin-days without a Binance lot step=other	10
+750	engine blows (order rows)	2083
+750	exit 30 (MACD)	353
+750	exit 36 (other)	25
+750	exit 4 (stop)	458
+750	lots	836
+750	lots kind=both step=fine binance_step=fine	195
+750	lots kind=both step=fine binance_step=other	64
+750	lots kind=both step=fine turnover=1M+	230
+750	lots kind=both step=fine turnover=under1M	29
+750	lots kind=both step=other binance_step=fine	57
+750	lots kind=both step=other binance_step=other	400
+750	lots kind=both step=other turnover=1M+	285
+750	lots kind=both step=other turnover=under1M	172
+750	lots kind=near step=fine binance_step=fine	28
+750	lots kind=near step=fine binance_step=other	4
+750	lots kind=near step=fine turnover=1M+	27
+750	lots kind=near step=fine turnover=under1M	5
+750	lots kind=near step=other binance_step=fine	8
+750	lots kind=near step=other binance_step=other	43
+750	lots kind=near step=other turnover=1M+	25
+750	lots kind=near step=other turnover=under1M	26
+750	lots kind=no Binance tape step=other binance_step=unknown	21
+750	lots kind=no Binance tape step=other turnover=1M+	17
+750	lots kind=no Binance tape step=other turnover=under1M	4
+750	lots kind=own step=fine binance_step=fine	4
+750	lots kind=own step=fine binance_step=other	2
+750	lots kind=own step=fine turnover=1M+	4
+750	lots kind=own step=fine turnover=under1M	2
+750	lots kind=own step=other binance_step=other	10
+750	lots kind=own step=other turnover=1M+	7
+750	lots kind=own step=other turnover=under1M	3
+750	lots month=2026-10 step=fine	130
+750	lots month=2026-10 step=other	167
+750	lots month=2026-11 step=fine	71
+750	lots month=2026-11 step=other	177
+750	lots month=2026-12 step=fine	96
+750	lots month=2026-12 step=other	195
+750	lots side=long	429
+750	lots side=short	407
+750	lots step=fine	297
+750	lots step=other	539
+750	lots that touch a holed minute kind=both	5
+750	lots that touch a holed minute kind=near	1
+750	lots turnover=1M+	595
+750	lots turnover=under1M	241
+750	order end: filled	836
+750	order end: not sent	236
+750	order end: wave	1011
+750	orders filled	836
+750	orders sent	1847
+750	orders without a fill kind=both	741
+750	orders without a fill kind=near	179
+750	orders without a fill kind=no Binance tape	15
+750	orders without a fill kind=own	76
+750	orders without a fill that touch a holed minute kind=both	5
+750	orders without a fill that touch a holed minute kind=near	2
+750	orders without a fill that touch a holed minute kind=own	1
+750	own lots on coin-days without a Binance lot step=fine	4
+750	own lots on coin-days without a Binance lot step=other	10

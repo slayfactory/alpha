@@ -1,0 +1,4 @@
+THE WORD: fine step, 296.50 lots a grid, mean R a lot 0.1523 [-0.0014 .. 0.3666] - not told apart
+filled within 4 ms: -2.5 % of the fine R sum
+rush (1000 prints and more in 24 ms): 8.00 fine lots a grid, 32 lots of all sets, 8 blows; taken from the run at 8 ms: 32
+size cut within 4 ms: lots cut 16.8 %, size kept 89.9 %
