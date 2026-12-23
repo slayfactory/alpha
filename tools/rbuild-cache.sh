@@ -4,7 +4,7 @@
 # rbuild-install.sh. No single quotes: the text may land inside bash -c with single quotes.
 #   rb_cache_key <tag...>          run in the source root; prints a 32-hex key, rc 1 when the toolchain cannot be read (no cache then).
 #                                  Key = sha256 over: path + sha256 of every file of the build inputs (Cargo.toml, Cargo.lock,
-#                                  rust-toolchain*, build.rs, .cargo, src: RB_CACHE_INPUTS; the mtime is NOT in the key, docs / kb /
+#                                  rust-toolchain*, build.rs, .cargo, src, looks: RB_CACHE_INPUTS; the mtime is NOT in the key, docs / kb /
 #                                  tools commits do not change it), rustc -vV, the first line of cc --version, the RUSTFLAGS /
 #                                  CARGO_PROFILE_* / CARGO_BUILD_* / CARGO_INCREMENTAL environment, and the tags (profile, bin, features, ALPHA_COMMIT).
 #   rb_cache_path <key>            rc 0 + prints the path of the cached binary when entry and md5 file agree («cache hit <key>» goes to stderr);
@@ -18,7 +18,7 @@ rb_cache_key() {
   rv=$(rustc -vV 2>&1) || return 1
   cv=$( { ${CC:-cc} --version 2>/dev/null || true; } | head -1)
   k=$( {
-    for p in ${RB_CACHE_INPUTS:-Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src}; do
+    for p in ${RB_CACHE_INPUTS:-Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src looks}; do
       [ -e "$p" ] && find "$p" -type f -print0
     done | LC_ALL=C sort -z | xargs -0 -r sha256sum
     echo "tags: $*"

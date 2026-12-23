@@ -314,7 +314,7 @@ esac
 
 # 2a. the code gate is GitHub CI (В-355): a diff with Rust / Cargo / toolchain / .github files needs every workflow green on the head SHA of the branch (loud refusal: red, running, missing or unreachable)
 CI_LINE="CI: not needed (no Rust / Cargo / .github path in the diff)"; CI_WAIT=0
-RUST_RE='\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'
+RUST_RE='\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^looks/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'
 if git diff --name-only "$TRUNK...$B" | grep -qE "$RUST_RE"; then
   ci_state "$B" "$SHA"
   if [ "$CI_STATE" = pending ] || [ "$CI_STATE" = missing ]; then   # an own red run is never inherited over; the own state is restored when nothing is inherited
@@ -343,9 +343,9 @@ if [ $NOCODE = 0 ]; then   # gates 3-5 read a diff that holds code; a card / doc
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
 # a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs. The words are read from the branch name and from the subjects of the commits that
 # THEMSELVES touch Rust / Cargo / src (a critic or notes commit that says «speed» but touches only docs / kb never arms the gate: 45 min lost on 21.12 to «record lines (scope, speed, FP / FN …)»)
-SUBJ_ENG=$(git log --format=%s "$TRUNK..$B" -- '*.rs' 'Cargo.toml' 'Cargo.lock' '*/Cargo.toml' '*/Cargo.lock' 'src/')
+SUBJ_ENG=$(git log --format=%s "$TRUNK..$B" -- '*.rs' 'Cargo.toml' 'Cargo.lock' '*/Cargo.toml' '*/Cargo.lock' 'src/' 'looks/')
 if echo "$B
-$SUBJ_ENG" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/'; then
+$SUBJ_ENG" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^looks/'; then
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
     || die "a speedup (perf/speed/быстр/pgo in the branch name or in a commit that touches Rust / Cargo / src) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi

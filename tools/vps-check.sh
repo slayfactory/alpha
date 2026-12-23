@@ -97,7 +97,7 @@ if [ "$CHECK_HOST" = vps ]; then
   [ "${FREE:-0}" -ge "${VPS_MIN_GB:-12}" ] || { echo "vps: свободно ${FREE:-?}G < ${VPS_MIN_GB:-12}G (сторож места: свободно − пик сборки < 10G, В-232) — сборку не ставим"; exit 76; }
 fi
 # TK-1057 (measured 21.12): the whole tree is 250 MB / 27 s to pack + the upload (96 s end to end for a cache hit); binrel on srv and Sofia needs only the build inputs (2.7 MB) — the list of tools/rbuild-cache.sh
-ARCLIST=(.); { [ "$WHAT" = binrel ] && [ "$CHECK_HOST" != deck ]; } && ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src)
+ARCLIST=(.); { [ "$WHAT" = binrel ] && [ "$CHECK_HOST" != deck ]; } && ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src looks)
 git ls-files -z --cached --others --exclude-standard -- "${ARCLIST[@]}" | tar --force-local --null -T - -czf "$ARC"
 ssh "${KEY[@]}" "$HOST" "mkdir -p $(dirname "$ARCR")"
 scp -q "${KEY[@]}" "$ARC" "$HOST:$ARCR"
@@ -170,10 +170,10 @@ EOS
   RC=$?
 elif [ "$CHECK_HOST" = deck ]; then
   # Deck: one check at a time (flock), the per-check dir and the tarball are removed after the run, ~/alpha-target stays; cargo only through sdk-run
-  ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && flock -w 7200 $DROOT/.lock env ALPHA_TICKET=$LABEL CARGO_TARGET_DIR=$TGT nice -n 10 /home/deck/.local/bin/sdk-run bash -c 'set -o pipefail; $CMD'; RC=\$?; cd /; rm -rf $SRC $ARCR; exit \$RC"
+  ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC && cd $SRC && { find src looks tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && flock -w 7200 $DROOT/.lock env ALPHA_TICKET=$LABEL CARGO_TARGET_DIR=$TGT nice -n 10 /home/deck/.local/bin/sdk-run bash -c 'set -o pipefail; $CMD'; RC=\$?; cd /; rm -rf $SRC $ARCR; exit \$RC"
   RC=$?
 else
-ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c 'set -o pipefail; $CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
+ssh "${KEY[@]}" "$HOST" "export RBUILD_T0=\$(date +%s.%N); set -o pipefail; rm -rf $SRC && mkdir -p $SRC && tar -xzf $ARCR -C $SRC   && cd $SRC && { find src looks tests examples -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e \"\$f\" ] && touch \"\$f\"; done; true; } && export PATH=\$HOME/.cargo/bin:\$PATH && flock -w 7200 /opt/alpha-compute/.build.lock env ALPHA_TICKET=$LABEL nice -n 5 /opt/alpha-compute/sweep.sh run $TGT bash -c 'set -o pipefail; $CMD'; RC=\$?; rm -rf $SRC; exit \$RC"   # TK-614: we clean up our own sources directory (≈160 MB) ourselves — the sweep timer on Sofia does not run, leftovers piled up (6 pcs = 1 GB)
 RC=$?
 fi
 set -e

@@ -48,7 +48,7 @@ class Box:
             p.chmod(0o755)
         for rel, text in (
             ("Cargo.toml", '[package]\nname = "alpha"\n'), ("Cargo.lock", "# lock 1\n"), ("rust-toolchain.toml", 'channel = "1.93.1"\n'),
-            ("src/main.rs", "fn main() {}\n"), ("src/bin/alpha-x.rs", "fn main() {}\n"),
+            ("src/main.rs", "fn main() {}\n"), ("src/bin/alpha-x.rs", "fn main() {}\n"), ("looks/src/main.rs", "fn main() {}\n"),
             ("docs/a.md", "doc\n"), ("kb/task/TK-1.md", "card\n"), ("tools/t.sh", "echo t\n"), (".claude/x.md", "x\n"),
         ):
             self.write(rel, text)
@@ -105,7 +105,7 @@ def test_key_ignores_files_that_are_not_build_inputs(box):
 @needs_bash
 def test_key_follows_every_build_input(box):
     """One bash call: the key before and after one appended line, for each input file."""
-    rels = ["src/main.rs", "src/bin/alpha-x.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+    rels = ["src/main.rs", "src/bin/alpha-x.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "looks/src/main.rs"]
     loop = "; ".join(f'a=$(rb_cache_key release alpha-x unknown); echo "// one line" >> {r}; b=$(rb_cache_key release alpha-x unknown); echo "{r} $a $b"' for r in rels)
     r = box.sh(loop)
     assert r.returncode == 0, r.stderr
@@ -325,6 +325,37 @@ def test_build_goes_to_sofia_and_falls_back_to_the_srv_queue(tmp_path, sofia_rc,
     assert r.returncode == rc and "sofia build" in calls, r.stdout + r.stderr
     assert ("queue keeps the time" in calls) is queue, calls   # else a late fallback replaces a newer binary
     assert ("srv queue" in calls) is queue and ("srv install" in calls) is (sofia_rc == "0"), calls
+
+
+# ---- alpha-look: the fixed source directory synced by content (tools/rbuild-look.sh) ---------------------------------------------
+
+LOOK = REPO / "tools" / "rbuild-look.sh"
+
+
+def test_look_helper_has_no_single_quote():
+    assert "'" not in LOOK.read_text(encoding="utf-8")   # on Sofia the text lands inside bash -c with single quotes
+
+
+@needs_bash
+@pytest.mark.skipif(not (BASH and subprocess.run([BASH, "-c", "command -v rsync"], capture_output=True).returncode == 0), reason="no rsync here (a build machine has it)")
+def test_look_sync_keeps_the_mtime_of_equal_files_and_renews_the_changed(tmp_path):
+    stage, src, tgt = tmp_path / "stage", tmp_path / "look-src", tmp_path / "look-target"
+    (stage / "src").mkdir(parents=True)
+    (stage / "src" / "same.rs").write_text("same\n")
+    (stage / "src" / "other.rs").write_text("aaaa\n")
+    (stage / "src" / "gone.rs").write_text("gone\n")
+    script = f'cargo() {{ :; }}; . "{LOOK.as_posix()}"; cd "{stage.as_posix()}"; rb_look_build "{src.as_posix()}" "{tgt.as_posix()}" 2'
+    run = lambda: subprocess.run([BASH, "-c", script], capture_output=True, text=True)
+    assert run().returncode == 0
+    for name in ("same.rs", "other.rs"):
+        os.utime(src / "src" / name, (1_000_000, 1_000_000))
+    (stage / "src" / "other.rs").write_text("bbbb\n")   # the same size: only the content differs
+    os.utime(stage / "src" / "other.rs", (500_000, 500_000))   # older than the copy: only the content may decide
+    (stage / "src" / "gone.rs").unlink()
+    assert run().returncode == 0
+    assert (src / "src" / "same.rs").stat().st_mtime == 1_000_000
+    assert (src / "src" / "other.rs").read_text() == "bbbb\n" and (src / "src" / "other.rs").stat().st_mtime > 1_000_000
+    assert not (src / "src" / "gone.rs").exists()
 
 
 if __name__ == "__main__":

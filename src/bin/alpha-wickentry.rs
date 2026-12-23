@@ -10,7 +10,6 @@ use alpha::wickentry::blowgate;
 use alpha::wickentry::blowlist;
 use alpha::wickentry::coinban;
 use alpha::wickentry::coinban_tables;
-use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::lagtake;
@@ -517,14 +516,6 @@ enum RetuneCmd {
         dir: PathBuf,
         #[arg(long)]
         ban: PathBuf,
-        #[arg(long)]
-        out: PathBuf,
-    },
-    /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
-    FillCapTables {
-        /// the dump directory
-        #[arg(long)]
-        dir: PathBuf,
         #[arg(long)]
         out: PathBuf,
     },
@@ -1144,14 +1135,6 @@ fn main() -> Result<ExitCode> {
                 drop_day,
                 first_day,
             }),
-            RetuneCmd::FillCapTables { dir, out } => {
-                let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
-                    dir,
-                    out: out.clone(),
-                })?;
-                eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
-                Ok(())
-            }
             RetuneCmd::Liquidity {
                 fills,
                 out,

@@ -1,0 +1,15 @@
+[package]
+name = "alpha-looks"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1057: the study readers live here, not in `src/`: a change in this crate compiles this crate only, the `alpha` library stays compiled. Release profile: the workspace root's.
+[[bin]]
+name = "alpha-look"
+path = "src/main.rs"
+
+[dependencies]
+alpha = { path = ".." }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }

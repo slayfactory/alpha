@@ -1,4 +1,4 @@
-//! TK-1125 per-lot fill cap, the tables of the four MACD books (`alpha-wickentry retune fill-cap-tables`; owner words «щас делай» and «пусть супер критик перепридумает порог по ликвидности чтобы у нас не было такой ебанутой статистики и невозможной как по аке и лин»;
+//! TK-1125 per-lot fill cap, the tables of the four MACD books (`alpha-look fill-cap-tables`; owner words «щас делай» and «пусть супер критик перепридумает порог по ликвидности чтобы у нас не было такой ебанутой статистики и невозможной как по аке и лин»;
 //! design `docs/research/reviews/tk1125-turbo-critic-2026-12-21-liquidity-bar.md` § 5 Drop basis: a partial fill, not a drop; the coin-ban row is a label).
 //!
 //! Input: the dump of ONE `retune run --dump-fills --marks` pass over the cells of each registered MACD book in five rows — cell id = `k * 100000 + book cell`, `k` = 0 none, 1 `fs=1` (the side rules, no cap), 2 `fc=100` (cap = 100 % of the traded $), 3 `fc=25`, 4 `fc=100;cb=1`
@@ -6,11 +6,11 @@
 //! Output (`--out`): `books.tsv`, `coins.tsv` (LYNUSDT, AKEUSDT), `cut.tsv` (every coin of the none row or of the row, with its net $ in both and the cut), `top-lots.tsv` (the three biggest winning and losing lots of every book and row,
 //! over all coins and for LYNUSDT and AKEUSDT: the owner's «по лин самая большая прибыль и один из самых больших убытков … ake такая же хуйня какой там объём то вообще»), `tables.md` (top 10 coins by net $ cut per row, the lots).
 
-use crate::wickentry::coinban_tables::{
+use alpha::wickentry::coinban_tables::{
     col, fmt, month_ix, read_by_block, worst, BOOKS, FOCUS, ID_STEP,
 };
-use crate::wickentry::retune::book::LOT_USD;
-use crate::wickwalk::calmonth::civil_from_days;
+use alpha::wickentry::retune::book::LOT_USD;
+use alpha::wickwalk::calmonth::civil_from_days;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
