@@ -1,0 +1,11 @@
+side	row	events	share_within_5pct	e0_lots	e0_mean_r
+rise	at_e	1718	0.1362		
+rise	moved_0.37	1718	0.1071		
+rise	near	234		106	0.2341
+rise	far	1484		635	0.2136
+rise	coarse_step_left_out	0			
+fall	at_e	1902	0.1446		
+fall	moved_0.37	1902	0.1241		
+fall	near	275		104	0.1941
+fall	far	1627		593	0.2246
+fall	coarse_step_left_out	0			
