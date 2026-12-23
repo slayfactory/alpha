@@ -9,17 +9,43 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use super::delay::{read_lots, read_orders, Order};
-use crate::wickentry::tape::CoinTape;
-use crate::wickwalk::num::f64_from_i64;
 use super::{
     blocks_of, drawdown_of, float, grant, in_set, load_based, matched, mean, minus, msd, num,
     quantile, resample, step_before, Lot, Set, Table, DAYS, DEPOSIT, GRIDS, LAST_DAY, R_USD,
 };
+use crate::wickentry::tape::CoinTape;
+use crate::wickwalk::num::f64_from_i64;
 
 const BASE: u32 = 1504;
 /// The delay cell the gate of hold 16 stands beside: the entry alone at 20 ms.
 const ENTRY_20: u32 = 1920;
-const HOLDS: [i64; 9] = [0, 16, 50, 100, 250, 500, 1000, 2000, 5000];
+/// (kind, d ms, cell). `hold`: the strategy's pause (`hd`). `network`: the print is seen late, `bf` = `ml` = d (amendment 1; 4 ms is the
+/// live cell, 8 - 40 ms the cells of PS-1518); `entry_alone` / `exit_alone`: one of the two legs late. A cell the run lacks is left out.
+const CELLS: [(&str, i64, u32); 21] = [
+    ("hold", 0, BASE),
+    ("hold", 16, 3016),
+    ("hold", 50, 3050),
+    ("hold", 100, 3100),
+    ("hold", 250, 3250),
+    ("hold", 500, 3500),
+    ("hold", 1000, 4000),
+    ("hold", 2000, 5000),
+    ("hold", 5000, 8000),
+    ("network", 4, BASE),
+    ("network", 8, 1808),
+    ("network", 12, 1812),
+    ("network", 20, 1820),
+    ("network", 40, ROW_40),
+    ("network", 60, 9060),
+    ("network", 100, 9100),
+    ("network", 200, 9200),
+    ("network", 300, 9300),
+    ("network", 500, 9500),
+    ("entry_alone", 100, 9601),
+    ("exit_alone", 100, 9602),
+];
+/// The network's 40 ms row, the one the longer delays are set against.
+const ROW_40: u32 = 1840;
 /// Row 4: the order is taken back when it was not hit within this of its arrival, ms.
 const TAKEN_BACK: [i64; 5] = [20, 50, 100, 250, 1000];
 /// (name, over, up to), ms
@@ -57,11 +83,10 @@ pub struct Args {
 }
 
 fn cell_of(hold: i64) -> u32 {
-    if hold == 0 {
-        BASE
-    } else {
-        3000 + u32::try_from(hold).unwrap_or(0)
-    }
+    CELLS
+        .iter()
+        .find(|c| c.0 == "hold" && c.1 == hold)
+        .map_or(BASE, |c| c.2)
 }
 
 fn on_side(l: &Lot, side: i8) -> bool {
@@ -300,10 +325,13 @@ fn hand(args: &Args) -> Result<Table> {
                     .collect();
             let sd = f64::from(o.sd);
             let past = |p: f64, level: f64| sd * (level - p) > level * 1e-9;
-            let at = |ms: i64| px.iter().rev().find(|x| x.0 <= ms).map_or(f64::NAN, |x| x.1);
-            let through = px
-                .iter()
-                .find(|x| x.0 > o.t_order && past(x.1, o.price));
+            let at = |ms: i64| {
+                px.iter()
+                    .rev()
+                    .find(|x| x.0 <= ms)
+                    .map_or(f64::NAN, |x| x.1)
+            };
+            let through = px.iter().find(|x| x.0 > o.t_order && past(x.1, o.price));
             t.push(&[
                 hold.to_string(),
                 o.coin.clone(),
@@ -335,18 +363,25 @@ pub fn run(args: &Args) -> Result<()> {
     for l in &mut lots {
         l.step = step_before(l, &days);
     }
-    let cells: Vec<(i64, u32)> = HOLDS
+    let cells: Vec<(&str, i64, u32)> = CELLS
         .iter()
-        .map(|&h| (h, cell_of(h)))
-        .filter(|c| names.contains_key(&c.1))
+        .copied()
+        .filter(|c| names.contains_key(&c.2))
         .collect();
+    // the filled orders that were sent again after a rejection
+    let again: BTreeSet<(u32, u32, String, i8, i64)> =
+        read_orders(&args.runs, |c| names.contains_key(&c))?
+            .into_iter()
+            .filter(|o| o.filled && o.rejected > 0)
+            .map(|o| (o.cell, o.phase, o.coin, o.sd, o.t_gone))
+            .collect();
     let mut rows = Table::new(
         "hold-rows.tsv",
-        "set side hold_ms usd pct usd_lo usd_hi d_vs_0 d_lo d_hi usd_at_dd_of_0 dd_usd sharpe trades won plus_over_minus worst_usd mfe_r mae_r oct_usd nov_usd dec_usd",
+        "set side kind d_ms usd pct usd_lo usd_hi d_vs_0 d_lo d_hi usd_at_dd_of_0 dd_usd sharpe trades won plus_over_minus worst_usd mfe_r mae_r oct_usd nov_usd dec_usd d_vs_40 d40_lo d40_hi lots_after_reject",
     );
     let mut kept = Table::new(
         "hold-lots.tsv",
-        "set side hold_ms taken kept new lost kept_r kept_r_at_0 new_r lost_r",
+        "set side kind d_ms taken kept new lost kept_r kept_r_at_0 new_r lost_r",
     );
     let of_cell = |cell: u32, s: Set| -> Vec<&Lot> {
         let v: Vec<&Lot> = lots.iter().filter(|l| l.cell == cell).collect();
@@ -358,7 +393,12 @@ pub fn run(args: &Args) -> Result<()> {
             let was: Vec<&Lot> = base.iter().copied().filter(|l| on_side(l, sd)).collect();
             let was_blocks = blocks_of(was.iter().copied(), Lot::usd);
             let was_dd = drawdown(&was);
-            for &(hold, cell) in &cells {
+            let row_40: Vec<&Lot> = of_cell(ROW_40, s)
+                .into_iter()
+                .filter(|l| on_side(l, sd))
+                .collect();
+            let blocks_40 = blocks_of(row_40.iter().copied(), Lot::usd);
+            for &(kind, d_ms, cell) in &cells {
                 // the deposit is shared by both sides; a side is read out of the joint book
                 let joint = of_cell(cell, s);
                 let v: Vec<&Lot> = joint.iter().copied().filter(|l| on_side(l, sd)).collect();
@@ -371,10 +411,21 @@ pub fn run(args: &Args) -> Result<()> {
                 let wins: Vec<f64> = each.iter().copied().filter(|&x| x > 0.0).collect();
                 let losses: Vec<f64> = each.iter().copied().filter(|&x| x <= 0.0).collect();
                 let dd = drawdown(&v);
+                let over_40 = (kind == "network" && !row_40.is_empty()).then(|| {
+                    let diff = minus(&blocks, &blocks_40);
+                    let (lo, hi) = band(&diff, args.draws, args.seed);
+                    [diff.iter().sum(), lo, hi]
+                });
+                let over_40 = over_40.unwrap_or([f64::NAN; 3]);
+                let resent = v
+                    .iter()
+                    .filter(|l| again.contains(&(cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
+                    .count();
                 rows.push(&[
                     set.into(),
                     side.into(),
-                    hold.to_string(),
+                    kind.into(),
+                    d_ms.to_string(),
                     num(usd),
                     num(usd / DEPOSIT * 100.0),
                     num(lo),
@@ -394,6 +445,10 @@ pub fn run(args: &Args) -> Result<()> {
                     num(sum(&v, |l| l.month() == 0)),
                     num(sum(&v, |l| l.month() == 1)),
                     num(sum(&v, |l| l.month() == 2)),
+                    num(over_40[0]),
+                    num(over_40[1]),
+                    num(over_40[2]),
+                    a_grid(resent),
                 ]);
                 let pairs = matched(&was, &v);
                 let in_was: BTreeSet<usize> = pairs.iter().map(|p| p.0).collect();
@@ -409,7 +464,8 @@ pub fn run(args: &Args) -> Result<()> {
                 kept.push(&[
                     set.into(),
                     side.into(),
-                    hold.to_string(),
+                    kind.into(),
+                    d_ms.to_string(),
                     a_grid(v.len()),
                     a_grid(pairs.len()),
                     a_grid(v.len() - pairs.len()),

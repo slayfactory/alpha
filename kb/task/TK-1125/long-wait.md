@@ -5,8 +5,19 @@ Page: `long-wait-draft.md` (branch `t3/tk1125-records-5`). Branch `t3/tk1125-lon
 ## State
 
 - Key: `hd=<ms>` in `flight_fill` (`src/wickentry/blow.rs`; the page calls it `bh`, which the engine already uses for the side state). Tests in `blow_tests.rs`. Commit `ab17de99d`.
-- Engine pass: `tools/p42/tk1125/hold/run.sh` (srv `/data/tk1125/hold/`, binary `alpha-wickentry-hd`), cells 1504 and 3000 + ms.
+- Engine pass: `tools/p42/tk1125/hold/run.sh` (srv `/data/tk1125/hold/`, binary `alpha-wickentry-hd`), cells 1504, 3000 + ms (holds), 1808 - 1840 and 9060 - 9602 (network).
 - Reader: `book hold` (`src/wickentry/book/hold.rs`): rows 1, 2, 3, 3b, 4, the hold-16 gate, six lots beside the tape.
+
+## The network's delay (amendment 1, `long-wait-amendment-1.md`): where a late picture is not f + o
+
+Owner: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться стратегия». Cells: `bf` = `ml` = d (4, 8, 12, 20, 40, 60, 100, 200, 300, 500), one leg alone at 100. Read in `blow.rs`:
+
+- Signal, entry, cancel by the MACD's end, stop and MACD exit: a print seen f late and an order flying o reach the exchange d = f + o after the print. Same.
+- MACD bars are by event time; the robot computes the same bars f later. Same.
+- News of a fill: the stop is watched from the fill's own print; live the news comes by the private stream, not the late market data, and the stop fires at the later of the two, both within d. Same.
+- News of a rejection is NOT the same: the engine tells the robot `bf` = d after the arrival (live: the reply is not late by the market data), and the resend reads every print up to that moment, f ms newer than a late picture shows. Not mended; the lots it touches are counted per cell (`lots_after_reject`).
+- Quiet time `bq` counts from blow print to blow print: both late by the same f. Same.
+- The prints cap of the second (`fc=100`) is the exchange's side, not the robot's sight. Same.
 
 ## Next
 
