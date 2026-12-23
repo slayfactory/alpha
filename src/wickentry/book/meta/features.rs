@@ -138,11 +138,11 @@ fn step_over_price(w: View, m: Marks) -> Option<f64> {
 }
 
 /// Feature 6: the range of the 10 minutes up to the reference, %.
-fn range_10m(w: View, m: Marks) -> Option<f64> {
-    let tr = *w.t.get(m.jr)?;
-    last_at(w.t, tr - 600_000)?;
-    let from = w.t.partition_point(|&x| x <= tr - 600_000);
-    let s = w.p.get(from..=m.jr)?;
+pub(super) fn range_10m(t: &[i64], p: &[i64], jr: usize) -> Option<f64> {
+    let tr = *t.get(jr)?;
+    last_at(t, tr - 600_000)?;
+    let from = t.partition_point(|&x| x <= tr - 600_000);
+    let s = p.get(from..=jr)?;
     let (lo, hi) = (s.iter().min()?, s.iter().max()?);
     Some((f64_from_i64(*hi) / f64_from_i64(*lo) - 1.0) * 100.0)
 }
@@ -200,7 +200,7 @@ pub fn own(w: View, s: Signal, m: Marks, day_before: bool) -> [Option<f64>; 11] 
     });
     f[3] = step_over_price(w, m);
     f[4] = (second > 0.0).then(|| usd(w, m.ke + 1..m.ks + 1, |k| !with_blow(w, k, up)) / second);
-    f[5] = range_10m(w, m);
+    f[5] = range_10m(w.t, w.p, m.jr);
     f[6] = move_1h(w, m, b);
     f[8] = grown_within(w, m);
     f[10] = dies_out(w, m, s.t_send, up);

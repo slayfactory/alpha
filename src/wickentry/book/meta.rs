@@ -5,6 +5,9 @@
 //! `model` joins the real prices of `book walk`, prints the planted check and then reads the model.
 
 mod ahead;
+mod calm;
+#[cfg(test)]
+mod calm_tests;
 mod features;
 mod gate;
 mod model;
@@ -79,6 +82,33 @@ pub enum MetaCmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// PS-1509: the fine step and the ten minutes before the blow; without `--walk` the gate and the counts only
+    Calm {
+        /// run directories with `fills.tsv` and `blow-orders.tsv`, one a grid
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the object of MAIN first, then the cells beside it
+        #[arg(long = "cell", num_args = 1.., required = true)]
+        cells: Vec<u32>,
+        /// `features.tsv` of the pool
+        #[arg(long)]
+        features: PathBuf,
+        /// `blows.tsv` of the stored blows of all coins
+        #[arg(long)]
+        blows: PathBuf,
+        /// the folder with `2026-1*/ticks.tsv`
+        #[arg(long)]
+        ctx: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        root: PathBuf,
+        /// `book walk` of the same fills; without it no money is read
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
     /// join the money, print the planted check, then the reading
     Model {
         /// `features.tsv` of `book meta features`
@@ -118,6 +148,28 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
             }
             Ok(())
         }),
+        MetaCmd::Calm {
+            runs,
+            cells,
+            features,
+            blows,
+            ctx,
+            root,
+            walk,
+            out,
+            threads,
+        } => {
+            let paths = calm::Paths {
+                runs,
+                features,
+                blows,
+                ctx,
+                root,
+                walk,
+                out,
+            };
+            calm::run(&paths, &cells, threads)
+        }
         MetaCmd::Ahead {
             features,
             blows,
@@ -168,6 +220,8 @@ struct Order {
     ref_p: i64,
     max1s: f64,
     resent: bool,
+    price: i64,
+    blow_pct: f64,
 }
 
 fn e8(s: &str) -> Result<i64> {
@@ -207,12 +261,14 @@ fn orders(run: &Path, cell: u32) -> Result<Vec<Order>> {
             "extreme",
             "max1s_pct",
             "rejected",
+            "price",
+            "blow_pct",
         ],
     )?;
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [c, coin, sd, blow, send, gone, why, ref_p, ext, max1s, rejected] =
+        let [c, coin, sd, blow, send, gone, why, ref_p, ext, max1s, rejected, price, blow_pct] =
             tsv::fields(&line, &at)?;
         if c != want || why != "filled" || coin == LEFT_OUT {
             continue;
@@ -233,6 +289,8 @@ fn orders(run: &Path, cell: u32) -> Result<Vec<Order>> {
             ref_p: e8(ref_p)?,
             max1s: tsv::parse(max1s)?,
             resent: tsv::parse::<u32>(rejected)? > 0,
+            price: e8(price)?,
+            blow_pct: tsv::parse(blow_pct)?,
         });
     }
     if !fills.is_empty() {
