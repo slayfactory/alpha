@@ -1,0 +1,13 @@
+set	rule	blows_ranked_with_a_send	slow_blows	prints_at_border	send_differs_by_grid	lots_at_4_of_the_slow_blows
+fine	burst_at_8	3331	301	1000	0	172.0000
+fine	burst_at_20	3331	301	1000	0	172.0000
+fine	burst_no_lot	3331	301	1000	0	172.0000
+fine	tenth_at_20_invented	3331	334	1116	0	176.5000
+all	burst_at_8	3331	301	1000	0	199.0000
+all	burst_at_20	3331	301	1000	0	199.0000
+all	burst_no_lot	3331	301	1000	0	199.0000
+all	tenth_at_20_invented	3331	334	1116	0	205.5000
+rest	burst_at_8	3331	301	1000	0	28.0000
+rest	burst_at_20	3331	301	1000	0	28.0000
+rest	burst_no_lot	3331	301	1000	0	28.0000
+rest	tenth_at_20_invented	3331	334	1116	0	30.0000
