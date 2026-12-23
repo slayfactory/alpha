@@ -26,3 +26,11 @@
 **What each answer leads to.** Yes: a second place for the same rule - Bybit's books, the real price, then the freeze page gets Bybit as its own row. Not told apart: the months stay the only honest check. No: the next question is what Binance's book has that Bybit's has not; the days ahead are looked at with less hope, and the owner is told so.
 
 **Not modelled.** The server stands beside one exchange: 4 ms on Bybit needs a second one in Singapore. The queue, the reject and the price band of Bybit are not in the tape.
+
+## Drop basis
+| what goes | whose notion | formula | checked as a detector | count removed |
+|---|---|---|---|---|
+| contracts that are no crypto | the owner's (`В-175`) | the name is on the list of stocks, funds, metals, oil | the list is read by eye, every name printed | printed in the blind stage |
+| LYNUSDT | the owner's (`В-356`: «лин не может быть в выборке. это неторгуемо») | the name | - | its files, printed |
+| prints with `RPI` = 1 | ours: they meet an order the open book does not show | the column `RPI` | share by contract; blows of 5 % with and without them, both printed | printed in the blind stage |
+| the coarse step, out of MAIN only | the owner's idea, border ours (H-501, found on Binance's seen days) | step of the day before under 0.01 % of the price | the coarse step stays as a row | printed in the blind stage |
