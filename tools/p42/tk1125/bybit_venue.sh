@@ -33,8 +33,8 @@ engine)
   echo "lock taken $(date -u +%T)"; md5sum $OLD
   for p in 0 500 250 750; do
     free; O=$R/p$p; mkdir -p $O; s=$(date +%s)
-    awk -F'\t' 'NR==1||$1==1504' $A/run/p$p/cells.in | sed "s/;ml=4;/;ml=$MS;/g" > $O/cells.in
-    [ "$(wc -l < $O/cells.in)" -eq 2 ] && grep -q ";ml=$MS;" $O/cells.in
+    awk -F'\t' 'NR==1||$1==1504' $A/run/p$p/cells.in | sed "s/;bf=4;/;bf=$MS;/g; s/;ml=4;/;ml=$MS;/g" > $O/cells.in
+    [ "$(wc -l < $O/cells.in)" -eq 2 ] && grep -q ";bf=$MS;" $O/cells.in && grep -q ";ml=$MS;" $O/cells.in
     $OLD retune run --stage dump-site --cells $O/cells.in --ctx-root $M/ctx --root $STORE --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --timeout-s 1800 --out $O > $O/stdout.json 2> $O/stderr.log || { grep -iE "error|panic|no such" $O/stderr.log | head -5; exit 1; }
     find $O -maxdepth 1 -type f ! -name fills.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name cells.in ! -name stderr.log -delete
     echo "grid $p wall $(( $(date +%s) - s )) s"
