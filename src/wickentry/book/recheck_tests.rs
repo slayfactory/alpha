@@ -111,3 +111,47 @@ fn the_parts_of_a_position_are_one_lot() {
         (30, 400.0f64.to_bits())
     );
 }
+
+#[test]
+fn the_fresh_set_looks_back_only() {
+    let lot = |cell: u32, coin: &str, sd: i8, t_in: i64| Lot {
+        cell,
+        coin: coin.into(),
+        sd,
+        t_in,
+        blow_pct: 3.5,
+        ..Lot::default()
+    };
+    // by hand: A follows a base lot by 10 s, B precedes one by 10 s, C has one of the other side before it, D one at the same ms
+    let small = [
+        lot(1701, "A", -1, 100_000),
+        lot(1701, "B", -1, 100_000),
+        lot(1701, "C", -1, 100_000),
+        lot(1701, "D", -1, 100_000),
+    ];
+    let base = [
+        lot(BASE, "A", -1, 90_000),
+        lot(BASE, "B", -1, 110_000),
+        lot(BASE, "C", 1, 90_000),
+        lot(BASE, "D", -1, 100_000),
+    ];
+    let names = std::collections::BTreeMap::new();
+    let read = Read {
+        names: &names,
+        cells: [
+            (1701, small.iter().collect()),
+            (BASE, base.iter().collect()),
+        ]
+        .into(),
+        draws: 1,
+        seed: 1,
+    };
+    let coins = |past: bool| -> Vec<&str> {
+        fresh_3_4(&read, past)
+            .iter()
+            .map(|l| l.coin.as_str())
+            .collect()
+    };
+    assert_eq!(coins(true), ["B", "C"]);
+    assert_eq!(coins(false), ["C"]);
+}
