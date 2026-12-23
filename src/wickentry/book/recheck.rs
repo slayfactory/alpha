@@ -13,6 +13,8 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "short.rs"]
+pub mod short;
 #[path = "thin.rs"]
 mod thin;
 
@@ -486,7 +488,7 @@ fn worst_quarter(mut v: Vec<f64>) -> f64 {
 }
 
 /// The step, the volume and the three prices of every lot.
-fn price(raw: Vec<Raw>, days: &Days) -> Vec<(Position, Lot)> {
+fn price(raw: Vec<Raw>, days: &Days, base: u32) -> Vec<(Position, Lot)> {
     let day_of = |l: &Lot| l.t_blow.div_euclid(DAY_MS);
     let with: Vec<Raw> = raw
         .into_iter()
@@ -505,7 +507,7 @@ fn price(raw: Vec<Raw>, days: &Days) -> Vec<(Position, Lot)> {
         .collect();
     let mut gaps: HashMap<usize, Vec<f64>> = HashMap::new();
     let mut every = Vec::new();
-    for r in with.iter().filter(|r| r.lot.cell == BASE) {
+    for r in with.iter().filter(|r| r.lot.cell == base) {
         if let Some(w) = r.walked {
             gaps.entry(band_of(r.lot.vol))
                 .or_default()
@@ -624,6 +626,8 @@ impl Table {
 struct Read<'a> {
     names: &'a BTreeMap<u32, String>,
     cells: BTreeMap<u32, Vec<&'a Lot>>,
+    /// the cell the books stand against: 1700, `short.rs`: 1504
+    base: u32,
     draws: usize,
     seed: u64,
 }
@@ -638,12 +642,16 @@ impl<'a> Read<'a> {
     fn band(&self, blocks: &[f64]) -> (f64, f64, f64, f64, f64) {
         band(blocks, self.draws, self.seed)
     }
-    /// the cells of the map: the base and the 29 changes
+    /// the cells of the map: the base and the 29 changes; `short.rs`: its base and its four cells
     fn map(&self) -> impl Iterator<Item = u32> + '_ {
-        self.names
-            .keys()
-            .copied()
-            .filter(|c| (BASE..1730).contains(c))
+        let own = self.base;
+        self.names.keys().copied().filter(move |&c| {
+            if own == BASE {
+                (BASE..1730).contains(&c)
+            } else {
+                c == own || (1731..=1734).contains(&c)
+            }
+        })
     }
 
     fn cells_table(&self) -> Table {
@@ -954,7 +962,7 @@ impl<'a> Read<'a> {
                 }
                 d
             };
-            let base = daily(&grant(&in_set(self.lots(BASE), s)));
+            let base = daily(&grant(&in_set(self.lots(self.base), s)));
             for c in self.map() {
                 let v = grant(&in_set(self.lots(c), s));
                 let d = daily(&v);
@@ -1652,13 +1660,23 @@ pub fn load(
     walk: &Path,
     days: &Path,
 ) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+    load_based(runs, walk, days, BASE)
+}
+
+/// `load` with the base cell named: its walked lots say what a lot without a book is charged.
+fn load_based(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: &Path,
+    base: u32,
+) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
     let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
-    ensure!(names.contains_key(&BASE), "no cell {BASE}");
+    ensure!(names.contains_key(&base), "no cell {base}");
     let mut raw = read_walk(walk, &names)?;
     read_runs(runs, &mut raw)?;
     let days = read_days(days)?;
-    let lots = merged(price(raw, &days));
+    let lots = merged(price(raw, &days, base));
     Ok((names, days, lots))
 }
 
@@ -1674,6 +1692,7 @@ pub fn run(args: &Args) -> Result<()> {
     let read = Read {
         names: &names,
         cells,
+        base: BASE,
         draws: args.draws,
         seed: args.seed,
     };

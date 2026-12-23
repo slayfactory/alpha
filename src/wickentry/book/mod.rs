@@ -443,6 +443,27 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
+    Short {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+    },
     /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
     Flight {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -886,6 +907,25 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Short {
+            runs,
+            days,
+            walk,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        } => recheck::short::run(&recheck::short::Args {
+            runs,
+            days,
+            walk,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
         }),
         BookCmd::Flight {
             runs,
