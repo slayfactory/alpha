@@ -9,13 +9,14 @@ Owner: «меня че напрягает что ноябрь декабрь м�
 - Longs outside the list (PS-1505 / 1506): **not seen, nothing is cut**.
 
 - **All contracts are SIZE, not quality** (more $ at more drawdown: at a drawdown of 50 $ they make less than the list). Quality is the price step under 0.01 % of the price; that border was found on these same days.
+- The stored step is read from the prints of the whole day, also those after the blow. With the step of the day before (the day's own on 1 October): 1 001 $ [615..1417], 406 trades, drawdown 52 in place of 1 039 and 42.
 
 ## Run and gate
 
 - Engine, four grids, 538 contracts (`topn=0`), `br=w`, `bx=2`, blow 5 %, 4 ms in and out = cell 1504; 2 ms (1522), 8 ms (1528), blow 4 % (1604), plain order (401). Binary `8d332bbe`, walk 452 s, engine 105 - 146 s a grid for five cells (base 101 - 108 s).
 - Gate, plain cell against the run of PS-1495: fills byte-equal on all four grids. `blow-orders.tsv` is short of one unfilled row of 3 629 (AINUSDT long, blow 18 Dec 23:25:39.110 UTC, the whole row). Not the binary and not the thread count: re-runs of the same cells at 3 and 8 threads equal the reference line for line; other repeats gave 3 620 rows. The log of unfilled orders varies run to run; the cause is not found, no fill and no $ is touched.
 - Reader: `book flight --all-days` (`src/wickentry/book/all_coins.rs`); tables `macd-exit/all-coins-*.tsv`. The flight table equals the one of the unit that ran without the new flags.
-- Exits without a book (46 of 5 271 lots of cell 1504) are charged, not left out.
+- Exits without a book: 53 of 5 271 lots of cell 1504 (46 with a frozen book, 7 with none), 45 of them taken. All 53 are charged in the sums, not left out.
 
 ## MAIN: all contracts less the list, each on its own deposit (`all-coins-main.tsv`)
 
@@ -132,7 +133,7 @@ Today's reader refuses a fill when 500 $ are taken. Second form (`book flight --
 
 - A grid: 322 orders not sent for lack of room, 18 filled orders of the engine taken back. The list: 4 not sent, no $ changes. Under 0.01 %: 8 not sent, no $ changes.
 - The critic has 1 232 $ for the same: the 9 $ are all the charge of 45 taken exits without a book (charged here by the volume band, by the critic by one mean of 122 bps); at that charge the same lots give 1 232.3 $. No walked lot differs.
-- Gate: on one book store the reader before this change and after it write 11 tables byte-equal. Against the tables of the first run `all-depth`, `kinds` and the 8 ms rows of `table.tsv` differ (-6 $): the store was rebuilt and lost hours the walk had fetched.
+- Gate: on one book store the reader before this change and after it write 11 tables byte-equal. Against the tables of the first run `all-depth`, `kinds` and the 8 ms rows of `table.tsv` differ (-6 $): the store was rebuilt and lost hours the walk had fetched. The reader now stops on a store that does not hold the exit of every walked lot.
 
 ## The choice by price step (step of the coin that UTC day over the entry price)
 
@@ -152,13 +153,24 @@ Today's reader refuses a fill when 500 $ are taken. Second form (`book flight --
 | first book after | 1 040 [622..1 518] | 208 | 3 244 / 8.4 | 58 % | 1.51 | 2.08 | 42 / 8.5 | 9.9 | -17.2 | 662 / 276 / 103 |
 | worst of three | 839 [431..1 295] | 168 | 2 000 / 11.0 | 55 % | 1.41 | 1.75 | 56 / 11.3 | 8.4 | -17.5 | 567 / 237 / 35 |
 
-- 402 trades; longest losing row 7; median best / worst move inside a trade +3.19 / -1.37 %; weeks below zero 0 (1 at the worst of three).
+- 402 trades; longest losing row 7; best / worst move inside a trade, mean +3.52 / -1.48 %; weeks below zero 0 (1 at the worst of three).
 - Own-side, long: 577 $, 151 trades, Oct / Nov / Dec 442 / 48 / 87. Short: 462 $, 251 trades, 212 / 229 / 21.
+
+| under 0.01 %, own-side; trades a grid and $ | wins | stops | small minuses | net |
+|---|---|---|---|---|
+| October | 121 · 1 172 | 91 · -512 | 4 · -5 | 654 |
+| November | 52 · 452 | 30 · -172 | 2 · -2 | 277 |
+| December (1 - 18) | 58 · 369 | 45 · -261 | 0 · 0 | 108 |
+| all | 231 · 1 992 | 166 · -946 | 6 · -7 | 1 039 |
+
+A win is +8.64 $ on average (231), a stop -5.71 $ (166), a small minus -1.17 $ (6). Every trade of the four grids: `macd-exit/all-coins-step001-trades.tsv` (1 609 rows).
 
 | $ [3-day blocks], drawdown; own-side / worst of three | 2 ms | 4 ms | 8 ms |
 |---|---|---|---|
 | under 0.01 % | 1 535 [975..2 200], 39 / 1 267 | 1 039 [628..1 503], 42 / 839 | 594 [265..954], 47 / 439 |
 | all, orders rest | 2 466 [1 809..3 214], 93 / 1 742 | 1 241, 156 / 726 | 819 [339..1 344], 154 / 445 |
+
+8 ms from a rebuilt store, 6 to 9 $ low.
 
 **Is the step itself the thing** (`all-coins-step.tsv`; lots of all contracts, own-side; each cut at its median): $ a trade (lots a grid).
 
@@ -179,7 +191,7 @@ Its loss is between -7.1 and -25.9 $ by the price taken.
 
 ## Not checked
 
-- A read by another agent. The days are seen; no new days.
+- The days are seen; no new days. A critic and a verifier have read the note (`docs/research/reviews/`).
 - The queue at our price; the fill is the engine's. A 2 ms and an 8 ms delay change the sum by +90 % / -35 %: the number rests on the 4 ms.
 - The rows are many looks at one sample: no row here is a choice.
 - The exchange's bound on market orders against the mark price (31 exits a grid could be refused); contracts in their first days; the reader's delay at 50 000 prints a second.

@@ -979,6 +979,14 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         grids = g;
     }
     ensure!(grids > 0, "no run directory");
+    if args.all.is_some() {
+        all_coins::covered(
+            &args.books,
+            lots.iter()
+                .filter(|l| l.walk.is_some())
+                .map(|l| (l.trade.coin.clone(), l.trade.t_out)),
+        )?;
+    }
 
     let gaps = Charges::of(&lots);
     let ctx = ctx_of(args, &lots, grids);

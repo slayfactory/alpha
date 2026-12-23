@@ -892,6 +892,23 @@ fn november_lines(r: &Read<'_>, price: &str, t: &[&Trade]) -> Vec<Line> {
     out
 }
 
+/// Stops on a book store that does not cover the walk: every lot the walk priced has its exit's hour there (or the hour is marked
+/// missing). A store that lost hours answers nothing for them and the tables come out different without a word.
+pub(super) fn covered(
+    books: &pipeline::Opts,
+    walked: impl Iterator<Item = (String, i64)>,
+) -> Result<()> {
+    let jobs = pipeline::jobs(walked.map(|(coin, t)| (coin, t.div_euclid(HOUR_MS), t)));
+    let unseen = pipeline::missing(&jobs, books)?;
+    ensure!(
+        unseen == 0,
+        "the book store {} does not cover the walk: {unseen} of {} coin-hours of walked exits are not in it",
+        books.store.display(),
+        jobs.len()
+    );
+    Ok(())
+}
+
 pub(super) fn write(
     args: &FlightArgs,
     a: &AllArgs,
