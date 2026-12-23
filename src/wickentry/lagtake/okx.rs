@@ -316,15 +316,15 @@ pub fn size(before: f64, printed_before: f64, after: Option<f64>, printed_after:
     after.map_or(b, |a| b.min(a + printed_after))
 }
 
-/// $ of the takers of our side at the limit or better in `(lo, hi]`.
+/// $ of the takers of our side at the limit or better in `(lo, hi]`. OKX's trade file counts contracts: `mult` coins in one.
 #[must_use]
-pub fn printed(okx: &Prints, dir: f64, lim: f64, lo: i64, hi: i64) -> f64 {
+pub fn printed(okx: &Prints, dir: f64, mult: f64, lim: f64, lo: i64, hi: i64) -> f64 {
     let want = dir < 0.0;
-    (okx.upto(lo)..okx.upto(hi))
+    let contracts = (okx.upto(lo)..okx.upto(hi))
         .filter(|&k| okx.sell[k] == want && inside(dir, okx.p[k], lim))
         .map(|k| okx.usd[k])
-        .sum::<f64>()
-        + 0.0
+        .sum::<f64>();
+    contracts * mult + 0.0
 }
 
 /// Who went to whom after a fill: the gap at the arrival (Binance against the price paid), and at + 1 s and + 5 s how far OKX came our
@@ -458,8 +458,8 @@ mod tests {
             (3, 1.0, true),
             (4, 0.9, false),
         ]);
-        // buying at 1.0 or better in (1, 4]: the print at 4 only (2 is over, 3 is a seller's)
-        assert!((printed(&okx, 1.0, 1.0, 1, 4) - 0.9).abs() < 1e-9);
+        // buying at 1.0 or better in (1, 4]: the print at 4 only (2 is over, 3 is a seller's), 10 coins a contract
+        assert!((printed(&okx, 1.0, 10.0, 1.0, 1, 4) - 9.0).abs() < 1e-9);
     }
 
     #[test]

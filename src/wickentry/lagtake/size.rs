@@ -410,10 +410,10 @@ fn coin(job: &Job, name: &str, sym: &str, inst: Inst) -> Result<Coin> {
         for r in &mut recs {
             let o = r.o;
             if let Some((at, _)) = r.before {
-                r.printed_before = printed(&okx, o.dir, o.lim, at, o.arrive);
+                r.printed_before = printed(&okx, o.dir, r.mult, o.lim, at, o.arrive);
             }
             if let Some((at, _)) = r.after {
-                r.printed_after = printed(&okx, o.dir, o.lim, o.arrive, at);
+                r.printed_after = printed(&okx, o.dir, r.mult, o.lim, o.arrive, at);
             }
         }
         out.recs.append(&mut recs);
