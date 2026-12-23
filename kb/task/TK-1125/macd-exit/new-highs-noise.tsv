@@ -1,0 +1,27 @@
+side	row	from	to	lots	value	lo95	hi95
+rise	decile_1	1.4746	7.6307	182	-0.1993		
+rise	decile_2	7.6587	10.6206	182	-0.0675		
+rise	decile_3	10.6273	13.4116	182	-0.2772		
+rise	decile_4	13.4140	16.4788	182	-0.0401		
+rise	decile_5	16.4845	21.4840	182	-0.2279		
+rise	decile_6	21.5000	27.4865	182	0.0559		
+rise	decile_7	27.5143	35.0212	182	0.0224		
+rise	decile_8	35.0718	48.2233	182	-0.0333		
+rise	decile_9	48.3357	87.4784	182	0.0976		
+rise	decile_10	88.2181	1187.9168	182	-0.3142		
+rise	spearman_size			1820	0.1053		
+rise	spearman_noise_units			1820	0.0610		
+rise	noise_minus_size			1820	-0.0444	-0.0988	0.0089
+fall	decile_1	1.2761	7.7090	203	-0.0194		
+fall	decile_2	7.7136	10.8549	203	0.1541		
+fall	decile_3	10.8635	14.2848	204	0.1201		
+fall	decile_4	14.3094	18.1044	203	-0.3205		
+fall	decile_5	18.1292	22.8007	204	-0.1719		
+fall	decile_6	22.8255	30.4906	203	0.2144		
+fall	decile_7	30.5263	41.6945	203	0.1895		
+fall	decile_8	41.9130	58.3264	204	0.3080		
+fall	decile_9	58.4447	91.1183	203	0.6795		
+fall	decile_10	91.3906	609.7060	204	0.7569		
+fall	spearman_size			2034	0.1295		
+fall	spearman_noise_units			2034	0.1293		
+fall	noise_minus_size			2034	-0.0001	-0.0513	0.0499

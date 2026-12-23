@@ -1,0 +1,37 @@
+//! TK-1125, protocol PS-1493 «impulse new highs»: the approach before a blow, the new extreme after it, and why 5 %.
+//! `alpha-wickentry new-highs events` — one pass over the tick store: every blow of 2.5 % or more within 1 s by the engine's own rule (`blow.rs`: `ref_print`, `short_of`, `take_quiet`), its causal features, its
+//! bounce and new extreme (`events.tsv`), today's order E0 (`blow_fills`, the cell `be` / `bb=2` / `bl=w`), the reproduction against the engine's cell and the compact path of every coin (`paths/<SYM>.bin`).
+//! `new-highs entries` — E0, E2 and E3 of every event over the paths (`trades.tsv`). `new-highs tables` — the tables of the protocol from the two files. Nothing of the tape is opened after `events`.
+
+pub mod entries;
+pub mod event;
+pub mod events;
+pub mod liq;
+pub mod path;
+pub mod repro;
+pub mod stats;
+pub mod tables;
+pub mod tsv;
+
+use anyhow::Result;
+
+#[derive(clap::Subcommand, Debug)]
+pub enum Cmd {
+    /// the event table, the counts, the reproduction of the engine's cell and the paths
+    Events(events::EventArgs),
+    /// E0 / E2 / E3 of every event
+    Entries(entries::EntryArgs),
+    /// the tables of the protocol
+    Tables(tables::TableArgs),
+}
+
+pub fn run(cmd: &Cmd) -> Result<()> {
+    match cmd {
+        Cmd::Events(a) => events::run(a),
+        Cmd::Entries(a) => entries::run(a),
+        Cmd::Tables(a) => tables::run(a),
+    }
+}
+
+#[cfg(test)]
+mod tests;
