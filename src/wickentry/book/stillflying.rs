@@ -588,7 +588,7 @@ fn dropped(rows: &[Row]) -> Table {
             let v: Vec<&Row> = all
                 .iter()
                 .copied()
-                .filter(|r| r.v(PACE).map_or(true, |x| part(x, PACE, b) != k))
+                .filter(|r| r.v(PACE).is_none_or(|x| part(x, PACE, b) != k))
                 .collect();
             let sum = v.iter().map(|r| r.r).sum::<f64>() / GRIDS;
             let fall = drawdown(&v);
@@ -719,13 +719,7 @@ pub fn run(args: &Args) -> Result<()> {
     for dir in &args.runs {
         sent.extend(read_sent(&dir.join("blow-orders.tsv"))?);
     }
-    let sticks = over_tape(
-        &args.tape,
-        &sent,
-        |o| &o.coin,
-        args.threads,
-        |tape, o| marks_of(tape, o),
-    );
+    let sticks = over_tape(&args.tape, &sent, |o| &o.coin, args.threads, marks_of);
     let at: HashMap<(u32, &str, i8, i64), usize> = sent
         .iter()
         .enumerate()
