@@ -42,6 +42,7 @@ pub mod marks;
 pub mod msgs;
 pub mod newhighs;
 pub mod openint;
+pub mod otherex;
 pub mod rank;
 pub mod retune;
 pub mod riskexit;
