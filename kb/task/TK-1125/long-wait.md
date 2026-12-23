@@ -131,7 +131,7 @@ Fine step:
 
 Owner: «ты считаешь то что ты сделал с шагом достаточно для теста гипотезы?» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит».
 
-Engine turn: the coordinator's `tk1125-zone2` (`f5bb494f`), four gates `gate1504 equal`; walk with `--beyond-after` (190 866 lots). All tables: `long-wait/zone2-*.tsv`. Fine step:
+Engine turn: the coordinator's `tk1125-zone2` (`f5bb494f`), four gates `gate1504 equal`; walk with `--beyond-after` (190 866 lots). All tables: `long-wait/zone2-tables.md`, `long-wait/zone2-*.tsv`. Fine step:
 
 ![](long-wait/zone-pause-d.png)
 
@@ -179,9 +179,10 @@ Engine turn: the coordinator's `tk1125-zone2` (`f5bb494f`), four gates `gate1504
 - No cell of rows 8 and 9 stands above the live rule, in $ or at its drawdown (highest at that drawdown: off 1 %, N = 1: 513 $ against 1009).
 - 42 tries in all (13 of amendment 2, 14 of row 8, 15 of row 9). The best of the new cells: off the peak by 1 %, N = 1 ms, 860 $, diff -150 $ [-414 .. 93]; it is the only new cell whose band reaches zero.
 - Refused at arrival (row 8): 197 orders a grid at 2 ms, 124 at 4, 96 at 6, 67 at 8, under 60 from 10 ms on. Row 9 sends again by the same rule.
+- By coin-days the band of the difference to live also holds zero for that cell alone among the new ones beside N = 1 off 0.1 % (-770 .. 12); off 1 %, N = 1: -490 .. 205.
+- Stops within 1 s of the fill (lots a grid, their R): live 110 (-91); row 8: 2 ms 164 (-144), 40 ms 116 (-126), 1500 ms 57 (-69); row 9: N = 1 201 (-190), N = 8 129 (-136), N = 1000 55 (-64); off 1 %, N = 1 180 (-169).
 
 ## Next
 
-1. Stops within 1 s of the fill for rows 8 and 9 (reader with `hold-stop1s`), coin-day bands.
-2. H-530, the order's life: `order-life.md`.
-3. Row 5 (market entry after the signal): no key of the engine gives it on our side of the blow (`bs=f` is the other side, at the blow or its break); the row is dropped.
+1. H-530 (`order-life.md`): the drawdown check the coordinator asked for (`book hold --dd 3305,103305,103302 --mix`, commit 49370a34b). Binary: Sofia `/opt/alpha-compute/bin-tk1125/alpha-wickentry-read4` -> srv `/data/tk1125/hold/`; runs `/dev/shm/tk1125-life/run`, walk and tables `/dev/shm/tk1125-life-read` (`hold/read.sh`, cells `live:0:1504`, `life:20..10000:3300..3309`). Tables to `long-wait/life-dd-*.tsv`, then the note, CI, the final report.
+2. Row 5 (market entry after the signal): no key of the engine gives it on our side of the blow (`bs=f` is the other side, at the blow or its break); the row is dropped.
