@@ -2,9 +2,12 @@
 //!
 //! Kind of a blow: the largest move of Binance on the same coin and side within 1 s, from 60 s before to 60 s after it, the Bybit time moved by the day's clock difference (PS-1502 item 11): `own` under 2.5 %, `near`
 //! 2.5 - 5 %, `both` 5 % and more. Fine = Bybit's price step of the last full day before under 0.01 % of the price; thin = the calendar day before traded under 1 M$ on Bybit (a row, out of the word).
-//! The number that decides: lots a grid, `own`, fine, not thin.
+//! The number that decides: lots a grid, `own`, fine, not thin, no holed minute from 5 minutes before the blow to the minute after the exit (PS-1516).
 
-use super::fetch::{symbols_of, STEP_PRINTS};
+use super::candles::MINUTE_MS;
+use super::coin::STEP_PRINTS;
+use super::fetch::symbols_of;
+use super::hours::LEAD_MIN;
 use crate::breakout::xgrid::xcols::date_of_day;
 use crate::wickentry::blow::ref_print;
 use crate::wickwalk::num::f64_from_i64;
@@ -21,6 +24,8 @@ const PAD_MS: i64 = 62_000;
 const OWN_UNDER: f64 = 0.025;
 const BOTH_FROM: f64 = 0.05;
 const THIN_USD: f64 = 1_000_000.0;
+/// PS-1516: a row beside the bar (the turnover from the candles has the RPI prints in).
+const WIDE_USD: f64 = 1_800_000.0;
 const CLOCK_MS: i64 = 30;
 const FINE: f64 = 1e-4;
 const PHASES: [u32; 4] = [0, 500, 250, 750];
@@ -290,17 +295,17 @@ impl Days {
         let step = (day - 14..day)
             .rev()
             .filter_map(get)
-            .find(|x| x.1 >= u64::try_from(STEP_PRINTS).unwrap_or(u64::MAX) && x.0 > 0)
+            .find(|x| x.1 >= STEP_PRINTS && x.0 > 0)
             .or_else(|| get(day))
             .ok_or_else(|| anyhow!("{sym}: no price step on day {day}"))?
             .0;
         Ok(f64_from_i64(step) / 1e8 / price < FINE)
     }
 
-    fn thin(&self, sym: &str, t: i64) -> bool {
+    fn under(&self, sym: &str, t: i64, bar: f64) -> bool {
         self.0
             .get(&(sym.to_string(), t.div_euclid(DAY_MS) - 1))
-            .is_none_or(|x| x.2 < THIN_USD)
+            .is_none_or(|x| x.2 < bar)
     }
 }
 
@@ -316,40 +321,57 @@ struct Count {
     long: usize,
     fine: usize,
     thin: usize,
+    /// a holed minute from 5 minutes before the blow to the minute after it
+    touched: usize,
+    unheld: usize,
     kinds: BTreeMap<&'static str, usize>,
     coins: BTreeSet<String>,
 }
 
 const KINDS: [&str; 4] = ["own", "near", "both", "no Binance tape"];
 
-fn blow_table(bybit: &[Blow], bn: &mut Binance, days: &Days) -> Result<String> {
-    let mut rows: BTreeMap<(u32, bool, String), Count> = BTreeMap::new();
-    let mut order: Vec<&Blow> = bybit.iter().collect();
+/// The blows of the tape; beside them the minutes of the `own` blows of the fine step and how many of those minutes are holed (the second bar of PS-1516).
+fn blow_table(
+    bybit: &[Blow],
+    bn: &mut Binance,
+    days: &Days,
+    holes: &Holes,
+) -> Result<(String, usize, usize)> {
+    let mut rows: BTreeMap<String, Count> = BTreeMap::new();
+    let mut own_minutes: BTreeMap<(String, i64), bool> = BTreeMap::new();
+    let mut order: Vec<&Blow> = bybit.iter().filter(|b| !b.rpi).collect();
     order.sort_by(|a, b| (&a.sym, a.t).cmp(&(&b.sym, b.t)));
     for b in order {
         let fine = days.fine(&b.sym, b.t, b.price)?;
-        let thin = days.thin(&b.sym, b.t);
+        let thin = days.under(&b.sym, b.t, THIN_USD);
         let k = kind(bn.around(&b.sym, b.sd, b.t)?);
+        let unheld = holes.unheld.contains(&b.sym);
+        if k == "own" && fine && !unheld {
+            let minute = b.t.div_euclid(MINUTE_MS);
+            let holed = holes.holed.get(&b.sym).is_some_and(|m| m.contains(&minute));
+            own_minutes.insert((b.sym.clone(), minute), holed);
+        }
         for m in [month(b.t), "all".to_string()] {
-            let c = rows.entry((b.level, b.rpi, m)).or_default();
+            let c = rows.entry(m).or_default();
             c.n += 1;
             c.long += usize::from(b.sd > 0);
             c.fine += usize::from(fine);
             c.thin += usize::from(thin);
+            c.touched += usize::from(holes.touched(&b.sym, b.t, b.t));
+            c.unheld += usize::from(unheld);
             *c.kinds.entry(k).or_default() += 1;
             c.coins.insert(b.sym.clone());
         }
     }
-    let mut s = String::from("level\twith_rpi\tmonth\tblows\tcontracts\tlong\tshort\tfine_step\tother_step\tunder_1m_usd\town\tnear\tboth\tno_binance_tape\n");
-    for ((level, rpi, m), c) in &rows {
+    let mut s = String::from("month\tblows_5pct\tcontracts\tlong\tshort\tfine_step\tother_step\tunder_1m_usd\ttouch_holed_minute\tno_candles\town\tnear\tboth\tno_binance_tape\n");
+    for (m, c) in &rows {
         let kinds: Vec<String> = KINDS
             .iter()
             .map(|k| c.kinds.get(k).copied().unwrap_or(0).to_string())
             .collect();
         writeln!(
             s,
-            "{level}\t{}\t{m}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-            u8::from(*rpi),
+            "{m}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             c.n,
             c.coins.len(),
             c.long,
@@ -357,66 +379,13 @@ fn blow_table(bybit: &[Blow], bn: &mut Binance, days: &Days) -> Result<String> {
             c.fine,
             c.n - c.fine,
             c.thin,
+            c.touched,
+            c.unheld,
             kinds.join("\t")
         )?;
     }
-    Ok(s)
-}
-
-/// Files without the `RPI` column, and the first day one has it.
-fn rpi_column(days: &Tsv) -> Result<String> {
-    let (mut without, mut first) = (0usize, None::<i64>);
-    let rows = days.rows(&["day", "rpi_col"])?;
-    for r in &rows {
-        if at(r, 1) == "1" {
-            let d: i64 = num(at(r, 0))?;
-            first = Some(first.map_or(d, |x| x.min(d)));
-        } else {
-            without += 1;
-        }
-    }
-    Ok(format!(
-        "files read {}, without the RPI column {without}, first day with it {}\n",
-        rows.len(),
-        first.map_or_else(|| "-".into(), date_of_day)
-    ))
-}
-
-fn rpi_table(days: &Tsv) -> Result<(String, String)> {
-    let mut by: BTreeMap<String, (u64, u64)> = BTreeMap::new();
-    for r in days.rows(&["sym", "rows", "rpi_rows"])? {
-        let c = by.entry(at(&r, 0).to_string()).or_default();
-        c.0 += num::<u64>(at(&r, 1))?;
-        c.1 += num::<u64>(at(&r, 2))?;
-    }
-    let (rows, rpi) = by
-        .values()
-        .fold((0u64, 0u64), |a, c| (a.0 + c.0, a.1 + c.1));
-    let mut full = String::from("sym\trows\trpi_rows\trpi_pct\n");
-    let mut shares: Vec<u64> = Vec::new();
-    for (sym, (n, p)) in &by {
-        let permille = (p * 1000).checked_div(*n).unwrap_or(0);
-        shares.push(permille);
-        writeln!(full, "{sym}\t{n}\t{p}\t{}.{}", permille / 10, permille % 10)?;
-    }
-    shares.sort_unstable();
-    let q = |k: usize| {
-        let v = shares
-            .get((shares.len() * k / 10).min(shares.len().saturating_sub(1)))
-            .copied()
-            .unwrap_or(0);
-        format!("{}.{}", v / 10, v % 10)
-    };
-    let all = (rpi * 1000).checked_div(rows).unwrap_or(0);
-    let head = format!(
-        "RPI rows dropped: {rpi} of {rows} ({}.{} %); by contract: median {} %, 90th percentile {} %, highest {} %\n",
-        all / 10,
-        all % 10,
-        q(5),
-        q(9),
-        q(10)
-    );
-    Ok((head, full))
+    let holed = own_minutes.values().filter(|&&h| h).count();
+    Ok((s, holed, own_minutes.len()))
 }
 
 fn how_word(how: &str) -> &'static str {
@@ -433,14 +402,54 @@ fn how_word(how: &str) -> &'static str {
     }
 }
 
+/// The minutes that differ from Bybit's one-minute candles (`minutes.tsv`), and the contracts that have no candle to be held against (`no-candles.txt`).
+#[derive(Default)]
+struct Holes {
+    holed: HashMap<String, BTreeSet<i64>>,
+    unheld: BTreeSet<String>,
+}
+
+impl Holes {
+    fn open(dir: &Path) -> Result<Holes> {
+        let mut h = Holes::default();
+        let t = Tsv::open(&dir.join("minutes.tsv"))?;
+        for r in t.rows(&["sym", "minute", "holed"])? {
+            if at(&r, 2) == "1" {
+                h.holed
+                    .entry(at(&r, 0).to_string())
+                    .or_default()
+                    .insert(num(at(&r, 1))?);
+            }
+        }
+        let path = dir.join("no-candles.txt");
+        h.unheld = fs::read_to_string(&path)
+            .with_context(|| format!("read {}", path.display()))?
+            .lines()
+            .map(str::to_string)
+            .collect();
+        Ok(h)
+    }
+
+    /// Is a minute from 5 minutes before the blow to the minute after `end` holed.
+    fn touched(&self, sym: &str, blow: i64, end: i64) -> bool {
+        let from = blow.div_euclid(MINUTE_MS) - LEAD_MIN;
+        let to = end.max(blow).div_euclid(MINUTE_MS) + 1;
+        self.holed
+            .get(sym)
+            .is_some_and(|m| m.range(from..=to).next().is_some())
+    }
+}
+
 /// (lots of all four grids, by key).
 type Tally = BTreeMap<String, usize>;
 
 struct Engine {
     by_phase: String,
     by_group: String,
-    /// lots of all four grids that decide the word: `own`, fine step, 1 M$ and more
+    /// lots of all four grids that decide the word: `own`, fine step, 1 M$ and more, no holed minute, held against candles
     deciding: usize,
+    /// the same at 1.8 M$ and more (a row)
+    wide: usize,
 }
 
 fn count(t: &mut Tally, key: String) {
@@ -451,36 +460,48 @@ fn engine_table(
     run: &Path,
     bn: &mut Binance,
     days: &Days,
+    holes: &Holes,
     bn_lot_days: &BTreeSet<(String, i64)>,
 ) -> Result<Engine> {
     let mut by_phase = String::from("phase\tkey\tcount\n");
     let mut all: Tally = BTreeMap::new();
-    let mut deciding = 0usize;
+    let (mut deciding, mut wide) = (0usize, 0usize);
     for p in PHASES {
         let dir = run.join(format!("p{p}"));
         let orders = Tsv::open(&dir.join("blow-orders.tsv"))?;
         let mut t: Tally = BTreeMap::new();
         // (coin, side) -> the blows of the filled orders, in time order
         let mut filled: HashMap<(String, i8), Vec<i64>> = HashMap::new();
-        for r in orders.rows(&["coin", "sd", "t_blow_ms", "gone"])? {
+        for r in orders.rows(&["coin", "sd", "t_blow_ms", "gone", "t_gone_ms"])? {
             let (sym, sd) = (at(&r, 0), num::<i8>(at(&r, 1))?);
             let gone = at(&r, 3);
             count(&mut t, "engine blows (order rows)".into());
             count(&mut t, format!("order end: {gone}"));
-            if gone != "not sent" {
-                count(&mut t, "orders sent".into());
+            if gone == "not sent" {
+                continue;
             }
+            count(&mut t, "orders sent".into());
+            let t_blow: i64 = num(at(&r, 2))?;
             if gone == "filled" {
                 count(&mut t, "orders filled".into());
                 filled
                     .entry((sym.to_string(), sd))
                     .or_default()
-                    .push(num(at(&r, 2))?);
+                    .push(t_blow);
+            } else {
+                let k = kind(bn.around(sym, sd, t_blow)?);
+                count(&mut t, format!("orders without a fill kind={k}"));
+                if holes.touched(sym, t_blow, num(at(&r, 4))?) {
+                    count(
+                        &mut t,
+                        format!("orders without a fill that touch a holed minute kind={k}"),
+                    );
+                }
             }
         }
         filled.values_mut().for_each(|v| v.sort_unstable());
         let fills = Tsv::open(&dir.join("fills.tsv"))?;
-        for r in fills.rows(&["coin", "sd", "t_in_ms", "p_in", "how"])? {
+        for r in fills.rows(&["coin", "sd", "t_in_ms", "p_in", "how", "t_out_ms"])? {
             let (sym, sd) = (at(&r, 0), num::<i8>(at(&r, 1))?);
             let t_in: i64 = num(at(&r, 2))?;
             let blow = filled
@@ -492,7 +513,9 @@ fn engine_table(
             }
             let t_blow = blow.unwrap_or(t_in);
             let fine = days.fine(sym, t_in, num(at(&r, 3))?)?;
-            let thin = days.thin(sym, t_in);
+            let thin = days.under(sym, t_in, THIN_USD);
+            let touched = holes.touched(sym, t_blow, num(at(&r, 5))?);
+            let unheld = holes.unheld.contains(sym);
             let around = bn.around(sym, sd, t_blow)?;
             let k = kind(around);
             let step = if fine { "fine" } else { "other" };
@@ -510,6 +533,12 @@ fn engine_table(
                 format!("exit {} ({})", at(&r, 4), how_word(at(&r, 4))),
             );
             count(&mut t, format!("lots kind={k} step={step} turnover={usd}"));
+            if touched {
+                count(&mut t, format!("lots that touch a holed minute kind={k}"));
+            }
+            if unheld {
+                count(&mut t, format!("lots without candles kind={k}"));
+            }
             let bn_step = match around.and_then(|a| bn.fine(sym, t_blow, a.price)) {
                 Some(true) => "fine",
                 Some(false) => "other",
@@ -528,8 +557,9 @@ fn engine_table(
                         format!("own lots on coin-days without a Binance lot step={step}"),
                     );
                 }
-                if fine && !thin {
+                if fine && !thin && !touched && !unheld {
                     deciding += 1;
+                    wide += usize::from(!days.under(sym, t_in, WIDE_USD));
                 }
             }
         }
@@ -546,6 +576,7 @@ fn engine_table(
         by_phase,
         by_group,
         deciding,
+        wide,
     })
 }
 
@@ -561,6 +592,7 @@ pub fn run(a: &BlindArgs) -> Result<()> {
         );
     }
     let days = Days(days);
+    let holes = Holes::open(&a.dir)?;
     let bn_days = Tsv::open(&a.binance_days)?;
     let mut steps = HashMap::new();
     for r in bn_days.rows(&["sym", "day", "step_e8"])? {
@@ -585,21 +617,17 @@ pub fn run(a: &BlindArgs) -> Result<()> {
     };
     fs::create_dir_all(&a.out)?;
     let clock = bn.set_clock(&bybit)?;
-    let (rpi_head, rpi_full) = rpi_table(&days_tsv)?;
-    let column = rpi_column(&days_tsv)?;
-    let blows = blow_table(&bybit, &mut bn, &days)?;
-    let engine = engine_table(&a.run, &mut bn, &days, &lot_days)?;
+    let (blows, own_holed, own_minutes) = blow_table(&bybit, &mut bn, &days, &holes)?;
+    let engine = engine_table(&a.run, &mut bn, &days, &holes, &lot_days)?;
+    let quarter = |n: usize| format!("{}.{:02}", n / 4, n % 4 * 25);
     let head = format!(
-        "DECIDING: lots a grid, kind own, fine step, 1 M$ and more: {}.{:02} (the word is not read under 100 on all days)\n",
-        engine.deciding / 4,
-        engine.deciding % 4 * 25
+        "DECIDING: lots a grid, kind own, fine step, 1 M$ and more, no holed minute: {} (the word is not read under 100 on all days); the same at 1.8 M$ and more: {}\nminutes of the own blows of the fine step holed: {own_holed} of {own_minutes}; the bar is 5 %: {}\n",
+        quarter(engine.deciding),
+        quarter(engine.wide),
+        if own_holed * 20 > own_minutes { "OVER - STOP" } else { "at or under" }
     );
-    let summary = format!(
-        "{head}{rpi_head}{column}{clock}\n{blows}\n{}",
-        engine.by_group
-    );
+    let summary = format!("{head}{clock}\n{blows}\n{}", engine.by_group);
     fs::write(a.out.join("summary.tsv"), &summary)?;
-    fs::write(a.out.join("rpi.tsv"), rpi_full)?;
     fs::write(a.out.join("lots-by-grid.tsv"), &engine.by_phase)?;
     println!("{summary}");
     Ok(())

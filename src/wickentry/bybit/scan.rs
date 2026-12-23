@@ -1,11 +1,11 @@
-//! The blows of one level (5 / 4 / 3 % within 1 s) of a coin's tape, one rule for Bybit's prints and Binance's: the engine's reference print, size and quiet minute (`blowlist::Detector`), and the ms at which the price
+//! The blows of one level (5 % within 1 s) of a coin's tape, one rule for Bybit's prints and Binance's: the engine's reference print, size and quiet minute (`blowlist::Detector`), and the ms at which the price
 //! first passed HALF of the level from the reference price (the clock of the two exchanges, PS-1502 item 11).
 
 use crate::wickentry::blowlist::Detector;
 
 pub const LEVEL_WIN_MS: [i64; 1] = [1_000];
-/// The levels, percent.
-pub const LEVELS: [u32; 3] = [5, 4, 3];
+/// The level of the rule, percent.
+pub const LEVEL: u32 = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LevelRow {
@@ -22,9 +22,11 @@ pub struct LevelRow {
 pub struct LevelScan {
     level: u32,
     det: Detector,
-    /// the prints of the last second(s) before the day being fed
+    /// the prints of the last second(s) before the stretch being fed
     t: Vec<i64>,
     p: Vec<f64>,
+    /// every print that moved by the level, the quiet minute not asked
+    pub moved: Vec<i64>,
 }
 
 impl LevelScan {
@@ -35,6 +37,7 @@ impl LevelScan {
             det: Detector::new(f64::from(level) / 100.0, &LEVEL_WIN_MS),
             t: Vec::new(),
             p: Vec::new(),
+            moved: Vec::new(),
         }
     }
 
@@ -44,10 +47,10 @@ impl LevelScan {
         self.p.clear();
     }
 
-    /// Day `[.., day_end)`; rows of the blows at or after `from` are appended to `out`.
-    pub fn day(&mut self, t: &[i64], p: &[f64], day_end: i64, from: i64, out: &mut Vec<LevelRow>) {
-        let (mut rows, mut moved) = (Vec::new(), Vec::new());
-        self.det.day(t, p, day_end, from, &mut rows, &mut moved);
+    /// The stretch `[.., end)`; rows of the blows at or after `from` are appended to `out`.
+    pub fn day(&mut self, t: &[i64], p: &[f64], end: i64, from: i64, out: &mut Vec<LevelRow>) {
+        let mut rows = Vec::new();
+        self.det.day(t, p, end, from, &mut rows, &mut self.moved);
         self.t.extend_from_slice(t);
         self.p.extend_from_slice(p);
         let x = f64::from(self.level) / 100.0;
@@ -69,9 +72,7 @@ impl LevelScan {
                 half,
             });
         }
-        let keep = self
-            .t
-            .partition_point(|&v| v <= day_end - 2 * LEVEL_WIN_MS[0]);
+        let keep = self.t.partition_point(|&v| v <= end - 2 * LEVEL_WIN_MS[0]);
         self.t.drain(..keep);
         self.p.drain(..keep);
     }

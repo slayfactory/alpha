@@ -1,4 +1,5 @@
-//! Which contracts (PS-1513): the Bybit USDT perpetuals Binance lists too, by the same name or by the critic's table of names (`bybit-map.json`: `same`, `odd`), crypto only (В-175), LYNUSDT out (В-356). The venue's own
+//! Which contracts (PS-1513): the Bybit USDT perpetuals Binance lists too, by the same name or by the critic's table of names (`bybit-map.json`: `same`, `odd`), crypto only (В-175), LYNUSDT out (В-356), and the
+//! vendor holds (its own list of names; those it does not are printed). The venue's own
 //! `symbolType` (`instruments-info`, listed and closed) and the `tradfi` column of the Binance contracts table say what is not crypto; every dropped name is printed. Contracts only Bybit has are counted, not fetched.
 
 use super::http;
@@ -7,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const FILES: &str = "https://public.bybit.com/trading/";
 const INFO: &str = "https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000";
 const NOT_CRYPTO: [&str; 4] = ["stock", "ETF", "commodity", "forex"];
 const OUT_BY_NAME: [&str; 1] = ["LYNUSDT"];
@@ -20,6 +20,9 @@ pub struct UniverseArgs {
     /// `bybit-map.json`: `same` = names both list, `odd` = `[bybit, [binance]]`
     #[arg(long)]
     pub map: PathBuf,
+    /// the vendor's list: the answer of `/v1/symbols?exchange=bybit&data_type=trades`
+    #[arg(long)]
+    pub names: PathBuf,
     #[arg(long)]
     pub out: PathBuf,
 }
@@ -42,14 +45,19 @@ pub fn base(sym: &str) -> &str {
         .unwrap_or(s)
 }
 
-/// The names of the directory links of the listing page.
-fn dirs(html: &str) -> BTreeSet<String> {
-    html.split("href=\"")
-        .skip(1)
-        .filter_map(|x| x.split('"').next())
-        .filter_map(|x| x.strip_suffix('/'))
-        .filter(|x| !x.is_empty() && x.bytes().all(|c| c.is_ascii_alphanumeric()))
-        .map(str::to_string)
+/// The names of the vendor's list.
+fn vendor_names(path: &Path) -> Result<BTreeSet<String>> {
+    let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let v: serde_json::Value = serde_json::from_str(&text)?;
+    v.get("symbols")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| anyhow!("{}: no `symbols`", path.display()))?
+        .iter()
+        .map(|x| {
+            x.as_str()
+                .map(str::to_string)
+                .ok_or_else(|| anyhow!("`symbols`: not a name"))
+        })
         .collect()
 }
 
@@ -136,11 +144,12 @@ fn name_map(path: &Path) -> Result<BTreeMap<String, String>> {
 pub fn run(a: &UniverseArgs) -> Result<()> {
     fs::create_dir_all(&a.out)?;
     let tmp = a.out.join(".universe.tmp");
-    let page = http::get(FILES, &tmp)?.ok_or_else(|| anyhow!("{FILES}: 404"))?;
-    let all = dirs(&String::from_utf8_lossy(&page));
+    let held = vendor_names(&a.names)?;
     let types = venue_types(&tmp)?;
     let tradfi = tradfi_names(&a.contracts)?;
     let map = name_map(&a.map)?;
+    // the candidates: what the vendor holds and what the table pairs
+    let all: BTreeSet<String> = held.iter().chain(map.keys()).cloned().collect();
     let (mut kept, mut dropped, mut only) = (String::new(), String::new(), String::new());
     let (mut other, mut n_kept, mut n_drop, mut n_only) = (0usize, 0usize, 0usize, 0usize);
     for s in &all {
@@ -161,6 +170,9 @@ pub fn run(a: &UniverseArgs) -> Result<()> {
         if let Some(why) = why {
             dropped.push_str(&format!("{s}\t{why}\n"));
             n_drop += 1;
+        } else if let Some(b) = map.get(s).filter(|_| !held.contains(s)) {
+            println!("missing at the vendor: {s} (Binance {b})");
+            continue;
         } else if let Some(b) = map.get(s) {
             kept.push_str(&format!("{s}\t{b}\n"));
             n_kept += 1;
@@ -169,12 +181,12 @@ pub fn run(a: &UniverseArgs) -> Result<()> {
             n_only += 1;
         }
     }
-    let absent = map.keys().filter(|s| !all.contains(*s)).count();
+    let absent = map.keys().filter(|s| !held.contains(*s)).count();
     fs::write(a.out.join("symbols.tsv"), kept)?;
     fs::write(a.out.join("dropped.tsv"), dropped)?;
     fs::write(a.out.join("bybit-only.txt"), only)?;
     println!(
-        "directories {}, not USDT {other}, dropped {n_drop}, kept {n_kept}, only Bybit has (not fetched) {n_only}, names of the table with no directory {absent}",
+        "names {}, not USDT {other}, dropped {n_drop}, kept {n_kept}, only Bybit has (not fetched) {n_only}, names of the table the vendor does not hold {absent}",
         all.len()
     );
     Ok(())

@@ -9,7 +9,9 @@
 
 use crate::breakout::store::{DayTrades, F_PX_INEXACT};
 use crate::breakout::tick::{dec_parts, parse_px, LoadStat, Tick};
+use crate::wickentry::book::hour::TradeRow;
 use anyhow::{anyhow, bail, Result};
+use std::collections::HashSet;
 use std::io::BufRead;
 
 const DAY_MS: i64 = 86_400_000;
@@ -44,16 +46,18 @@ pub struct Day {
     pub px_inexact: u64,
     /// the file has the `RPI` column
     pub rpi_col: bool,
+    /// the rows as read, in time order
+    pub raw: Vec<Row>,
 }
 
-#[derive(Clone, Copy)]
-struct Row {
-    t: i64,
-    sell: bool,
-    px: i64,
-    mant: u64,
-    dec: u8,
-    rpi: bool,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub t: i64,
+    pub sell: bool,
+    pub px: i64,
+    pub mant: u64,
+    pub dec: u8,
+    pub rpi: bool,
 }
 
 /// `1796342401.2225` seconds -> ms (floor).
@@ -73,7 +77,7 @@ fn ms_of(s: &[u8]) -> Option<i64> {
     sec.checked_mul(1_000)?.checked_add(ms)
 }
 
-fn join(rows: &[Row], dec: u8, keep_rpi: bool) -> Result<Prints> {
+pub fn join(rows: &[Row], dec: u8, keep_rpi: bool) -> Result<Prints> {
     let mut out = Prints {
         dec,
         ..Prints::default()
@@ -180,7 +184,68 @@ pub fn parse_day(mut rd: impl BufRead, day: i64) -> Result<Day> {
     }
     out.prints = join(&rows, dec, false)?;
     out.with_rpi = join(&rows, dec, true)?;
+    out.raw = rows;
     Ok(out)
+}
+
+/// The vendor's rows of one stretch of time as the same prints the public reader gives: stably sorted by the exchange's ms (the file's order kept inside one), rows of one ms, side and price joined. The vendor
+/// has no `RPI` column: every row stays. A row given twice (same ms, same trade id) is taken once and counted.
+pub fn vendor_rows(mut rows: Vec<TradeRow>) -> (Vec<TradeRow>, u64) {
+    rows.sort_by_key(|r| r.t);
+    let before = rows.len();
+    let mut at = 0i64;
+    let mut ids: HashSet<i64> = HashSet::new();
+    rows.retain(|r| {
+        if r.t != at {
+            at = r.t;
+            ids.clear();
+        }
+        ids.insert(r.id)
+    });
+    let twice = u64::try_from(before - rows.len()).unwrap_or(u64::MAX);
+    (rows, twice)
+}
+
+/// The joined prints of vendor rows already through `vendor_rows`.
+pub fn vendor_prints(rows: &[TradeRow]) -> Result<Prints> {
+    let dec = rows.iter().map(|r| r.dec).max().unwrap_or(0);
+    let rows: Vec<Row> = rows
+        .iter()
+        .map(|r| Row {
+            t: r.t,
+            sell: r.sell,
+            px: r.px,
+            mant: r.qty,
+            dec: r.dec,
+            rpi: false,
+        })
+        .collect();
+    join(&rows, dec, true)
+}
+
+/// `b` after `a`, in the finer of the two size units.
+pub fn append(a: &mut Prints, b: Prints) -> Result<()> {
+    let dec = a.dec.max(b.dec);
+    let rescale = |q: &mut [u64], from: u8| -> Result<()> {
+        let m = 10u64
+            .checked_pow(u32::from(dec - from))
+            .ok_or_else(|| anyhow!("size overflows at {dec} decimals"))?;
+        for x in q {
+            *x = x
+                .checked_mul(m)
+                .ok_or_else(|| anyhow!("size overflows at {dec} decimals"))?;
+        }
+        Ok(())
+    };
+    rescale(&mut a.qty, a.dec)?;
+    let mut qty = b.qty;
+    rescale(&mut qty, b.dec)?;
+    a.dec = dec;
+    a.t.extend(b.t);
+    a.px.extend(b.px);
+    a.sell.extend(b.sell);
+    a.qty.extend(qty);
+    Ok(())
 }
 
 /// The day of the tick store (`TickStore::write`). `bad_px` = a price the store cannot hold exactly: the store's reader then refuses the day.
