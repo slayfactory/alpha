@@ -14,7 +14,7 @@ md5sum $BIN; free
 [ -s $P/u/symbols.tsv ] || $BIN bybit universe --contracts $U/contracts.csv --map $MAP --out $P/u
 if [ ! -s $P/$NAME/files.tsv ]; then
   s=$(date +%s)
-  $BIN bybit fetch --symbols $P/u/symbols.tsv --blocks $BLOCKS --out $P/$NAME --store $SHM/store --threads 7 --cap-gb 16 --min-free-gb 4 > $P/$NAME.fetch.log.tmp 2> $P/$NAME.fetch.err || { tail -5 $P/$NAME.fetch.err; exit 1; }
+  $BIN bybit fetch --symbols $P/u/symbols.tsv --blocks $BLOCKS --out $P/$NAME --store $SHM/store --threads ${THREADS:-4} --cap-gb 16 --min-free-gb 4 > $P/$NAME.fetch.log.tmp 2> $P/$NAME.fetch.err || { tail -5 $P/$NAME.fetch.err; exit 1; }
   mv $P/$NAME.fetch.log.tmp $P/$NAME.fetch.log
   echo "fetch wall $(( $(date +%s) - s )) s store $(du -sh $SHM/store | cut -f1) peak_bytes $(peak)" | tee -a $P/$NAME.fetch.log
 fi
