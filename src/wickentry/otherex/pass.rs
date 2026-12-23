@@ -363,7 +363,7 @@ pub fn run(a: &Args) -> Result<()> {
     let coins = by_coin.len();
     for (k, (coin, rows)) in by_coin.iter().enumerate() {
         let by_name = to_bybit(&names, coin);
-        let mut tape_bn = CoinTape::new(&a.tick_root, coin).with_last_day(LAST_DAY);
+        let mut tape_bn = CoinTape::with_last_day(&a.tick_root, coin, LAST_DAY);
         let spans = merged(rows.iter().map(stretch).collect());
         let by = match &by_name {
             Some(sym) => Some(bybit(&vendor, sym, &spans)?),
