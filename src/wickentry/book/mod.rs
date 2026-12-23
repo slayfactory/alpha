@@ -18,6 +18,7 @@ pub mod pipeline;
 pub mod quotes;
 pub mod read;
 mod recheck;
+pub use recheck::{grant, load, slope, Days, Lot, Obs};
 #[cfg(test)]
 mod replay;
 pub mod risktables;
