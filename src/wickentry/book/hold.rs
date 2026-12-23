@@ -275,7 +275,7 @@ fn gate(args: &Args) -> Result<Table> {
         let (fx, fy) = (x.filter(|o| o.filled), y.filter(|o| o.filled));
         let apart = match (fx, fy) {
             (None, None) => continue,
-            (Some(x), Some(y)) => x.t_gone != y.t_gone || x.price != y.price,
+            (Some(x), Some(y)) => x.t_gone != y.t_gone || x.price.to_bits() != y.price.to_bits(),
             _ => true,
         };
         if !apart {
@@ -286,7 +286,9 @@ fn gate(args: &Args) -> Result<Table> {
             (Some(x), Some(y)) if x.rejected > 0 || y.rejected > 0 => {
                 "rejected on arrival: the robot learns it 4 ms later in one, 20 in the other"
             }
-            (Some(x), Some(y)) if x.price != y.price || x.t_send != y.t_send + 16 => {
+            (Some(x), Some(y))
+                if x.price.to_bits() != y.price.to_bits() || x.t_send != y.t_send + 16 =>
+            {
                 "a new extreme inside the hold"
             }
             (Some(x), Some(y))
