@@ -133,9 +133,20 @@ fn cached(
     while start <= end {
         let stop = end.min(start + (PAGE - 1) * step_ms);
         let url = format!("{KLINE}&interval={interval}&symbol={sym}&start={start}&end={stop}");
-        wait_turn()?;
-        let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
-        let Some(rows) = page(&body).with_context(|| url.clone())? else {
+        let mut tries = 0;
+        let answer = loop {
+            wait_turn()?;
+            let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
+            match page(&body) {
+                // 10016 = the venue's own service error, not a refusal: asked twice more
+                Err(e) if tries < 2 && format!("{e}").contains("\"retCode\":10016") => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_secs(5 * tries));
+                }
+                other => break other,
+            }
+        };
+        let Some(rows) = answer.with_context(|| url.clone())? else {
             text = UNKNOWN.to_string();
             break;
         };
