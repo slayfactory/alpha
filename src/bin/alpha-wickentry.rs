@@ -607,6 +607,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: alpha::wickentry::stickend::Cmd,
     },
+    /// TK-1125, H-533: the entry along an explosion by a limit on the pullback (`src/wickentry/explosion/`)
+    Explosion {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::explosion::Cmd,
+    },
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
@@ -716,6 +721,7 @@ fn main() -> Result<ExitCode> {
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::StickEnd { cmd } => alpha::wickentry::stickend::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::Explosion { cmd } => alpha::wickentry::explosion::run(&cmd),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::BlowMoney(a) => blowmoney::run(&a),
         Cmd::WhoMarks(a) => whoblow::run(&a),
