@@ -818,10 +818,51 @@ fn money(a: &Args, v: &[&Pair]) -> Result<()> {
     add("drop_after_feed_end", v, &|p| p.cover == Cover::AfterEnd);
     add("drop_new_break_not_first_or_before_L", &new, &|p| !p.fires);
     t.write(&a.out)?;
+    quick_alone(a, v)?;
     if seen1 {
         deposit(a, v)?;
     }
     Ok(())
+}
+
+/// R quick - R slow with no rule of the cell: every pair, and what the «first and at fill + L or later» condition takes and leaves. The sum
+/// over every pair is the quick exit on all lots (recheck map, P15).
+fn quick_alone(a: &Args, v: &[&Pair]) -> Result<()> {
+    type Group = (&'static str, fn(&Pair<'_>) -> bool);
+    let groups: [Group; 4] = [
+        ("every_pair", |_| true),
+        ("break_first_before_l", |p| {
+            p.quick.t_out < p.slow.t_out && !p.fires
+        }),
+        ("break_first_at_l_or_later", |p| p.fires),
+        ("break_not_first", |p| p.quick.t_out >= p.slow.t_out),
+    ];
+    let mut t = Table::new(
+        "noliq-quick.tsv",
+        "set group side lots sum_diff_r mean_diff_r",
+    );
+    for (set, new_only) in [("new", true), ("every_lot", false)] {
+        for (group, keep) in groups {
+            for (side, sd) in [("all", 0), ("long", 1), ("short", -1)] {
+                let d: Vec<f64> = v
+                    .iter()
+                    .filter(|p| !new_only || p.new_full())
+                    .filter(|p| sd == 0 || p.slow.sd == sd)
+                    .filter(|p| keep(p))
+                    .map(|p| p.quick.r() - p.slow.r())
+                    .collect();
+                t.push(&[
+                    set.into(),
+                    group.into(),
+                    side.into(),
+                    num(float(d.len()) / GRIDS),
+                    num(d.iter().sum::<f64>() / GRIDS),
+                    num(avg(&d)),
+                ]);
+            }
+        }
+    }
+    t.write(&a.out)
 }
 
 /// The cell against 1504 on one 500 $ deposit: $ at 1504's drawdown.
