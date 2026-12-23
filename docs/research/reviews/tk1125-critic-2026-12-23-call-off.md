@@ -131,3 +131,39 @@ Code, one line: `flight.rs:689` → a volume band with no walked lot of its own,
 
 ## Reproduce
 Inputs: srv `/data/tk1125/lev2/out/f1/{lots,walk}.tsv`, `lev2/out-beyond/f1`, `lev2/x1/p0/blow-orders.tsv`, `blow-money/blows.tsv`, `blow-elsewhere/{blows.tsv,ctx/*/ticks.tsv}`, `who-blow/{marks25,wide-list}.tsv`, `recheck/ages.json`, the daily `metrics`. The reader of the ms of the fill was built in srv shared memory from `critic-recheck/spec8/src/head.rs` and removed after the count; the scripts were small and stayed on the PC. Bands: 27 blocks of 3 days, 2 000 draws; by coins 4 000.
+
+# Part 3. Amendment 1 to PS-1529 (`call-off-amendment-1.md` @ 4ac2140f0, blind tables @ edec8d0a1), 23.12.2026, before any R of the marks
+
+**FIX, 5 texts, then it can be read. The move to «inside each side» is right. Three things are not: the border, the missing half of his sentence, and the claim that no R was seen.**
+
+Scope vs owner words: «сильно загружается» is test 1; «сильно разгружается» is in no mark of the page; «на power» stands at a load of 2.6 - 3.5, the border at 1.3.
+Speed first: the stored blind table only, one script of a few seconds; no run, no R read, the column `memory` not opened.
+Drop basis: 0 conditions, 0 checked as detectors, 0 only label: the amendment throws no lot out.
+False positive: n/a - no result yet. False negative: n/a - no result yet.
+
+**1. Does it answer him.** Yes, for a coin: «лучше не лезть» means neither side of a loaded coin, and the sum of both sides is that. But our thesis expects the two sides to go apart, and on POWERUSDT they do (shorts -2.7 R, longs +8.0 R). A sum near zero would then hide the effect and not deny it. What the load is mixed with on the fine step, counted blind:
+- a coin that has run up: the price is above that of the low in 94 % of the loaded lots, in 76 % of the rest;
+- few coins: the loaded lots weigh as 11 equal coins, the others as 8; 19 % of the loaded are POWERUSDT, at a border of 2.0 32 %;
+- day volume: 0.32 inside the longs, 0.22 inside the shorts; the depth no (0.00, -0.05);
+- October no: loaded are 67 / 58 / 75 % of the lots of October / November / December. At 2.0 it is December: 35 / 20 / 68 %.
+
+**2. The border.** It is honest, but its reason is not the count: by group sizes 1.5 is better (effective 100 lots, 1.3 has 89, 2.0 has 98). The 1.3 was my number and it is a poor one: 67 % of the lots are «loaded», which is not «сильно». The rank inside each side is the better test (model): for an effect that grows evenly it has 1.2 times the signal over noise of the split at 1.3, for an effect only above 2.0 about 1.4 times. It also ends the choice of a border.
+
+**3. Unloading is needed, as a test.** It is half of his sentence. And a coin that went 50 -> 150 -> 100 has a load of 2.0 today: the mark calls it loaded while it is being unloaded. The files are there, nothing new is fetched.
+
+**4. The other two.** `behind` stays, but only beside the depth: with a rank correlation of 0.53 and +0.60 R between the thirds of the depth, about +0.3 R would come with no merit of its own (model). `return` becomes a label: if our R followed the tape's 0.074 fully, the thirds would differ by about 0.29 R, against a 2.8 SE of 0.58 by lots and 0.81 by coin-days (model). A test that cannot say yes only costs the others in Holm.
+
+**A leak.** «No R of any mark was read» is not exact. `memory` is the mean R of a coin's earlier lots, and `passport-cross.tsv` prints it against the load: -0.50 on 327 fine lots, 24 coins. So it has been seen that loaded coins are those whose earlier lots paid less. The change inside each side has its own reason and stands; the sentence has to be mended.
+
+## Texts for the amendment
+1. «Test 1 becomes» and «The border stays 1.3», both → «Test 1 becomes: the slope of R on the rank of the load, ranked inside each side of the lot, the two sides weighted by their lots; printed as the middle of the upper third less the middle of the lower. 2.8 SE at a spread of 1.7 R: about 0.54 R by lots, 0.77 by coin-days (model). Marked lots, for the rule of calling off = the upper third inside each side. Beside, no word: the thirds; borders 1.3, 1.5 and 2.0 (POWERUSDT stands at 2.6 - 3.5); the old `with` less `against`. If the two sides have opposite signs, the sum gets no word and both sides are given.»
+2. New → «What the load is mixed with: a price above that of the low (94 % of the lots at 1.3 and more, 76 % of the rest), few coins (as 11 and 8 equal ones), the day volume (0.32 longs, 0.22 shorts). The number read is the slope less the mean of its placebo, the load dealt among the coins of the same day and side. Beside: the same slope with the day volume held, and with the rise of the price since the low in place of the load.»
+3. New → «Test 3 becomes `unload` (H-517): open interest over its highest value of the 14 days before, the same snapshots; read as test 1, a low value = unloaded. Blind first: its rank correlation with the load. Both marks are also read in one line, each beside the other.»
+4. «`behind`» and «`return`» → «Test 2 is the slope of R on the rank of `behind` with the rank of the depth beside it; the plain thirds are a label. `return` becomes a label: 0.074 on the tape allows about 0.29 R between the thirds, the test sees 0.58. Holm stays over three: `load`, `behind`, `unload`.»
+5. The first line → «No R of a lot was read beside a mark, with one exception: `memory`, made of earlier R, was printed against the others, and the load stands at -0.50 with it (24 coins). The sign of test 1 is therefore half seen; the test stays two-sided, and the page of the result says so.»
+
+## Development
+- If the load orders R on one side only, that side is the rule to ask on new days: not a coin left out, but shorts left out in a loaded coin.
+- `return` has its power on the tape: 33 116 blows. Its next step is there (which coins, how long it lasts), not on our lots.
+
+Not checked: the load itself was not recomputed; the rise of the price is in the stored table by its sign only; how `unload` lies to the load is not counted.
