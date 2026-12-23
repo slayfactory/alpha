@@ -1,0 +1,13 @@
+row	value
+lots_a_grid	1317.7500
+coins	225.0000
+metrics_files_read	7411.0000
+metrics_files_stamped_early	140.0000
+metrics_files_that_do_not_tell	61.0000
+stored_blows_read	37414.0000
+stored_blows_without_a_share	0.0000
+blows_with_a_heal_time	5873.0000
+book_hours_of_the_sends	914.0000
+book_hours_fetched_into_memory	593.0000
+book_hours_the_vendor_lacks	0.0000
+lots_blow_tape_ok	1317.7500

@@ -1,0 +1,3 @@
+set	coin_days	rank_corr	rank_corr_inside_coins	days_loaded	days_strange	both	both_by_chance
+fine	153	-0.0439	-0.1663	84	51	29	28.0000
+every	465	-0.1077	-0.1278	240	155	66	80.0000

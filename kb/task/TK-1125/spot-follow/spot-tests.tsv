@@ -1,0 +1,61 @@
+sample	mark	part	lots	a_grid	rank_corr	lo	hi	p	p_holm	r_low_third	r_mid_third	r_high_third
+every_contract	first10_ex	all	4556	1139.0	0.02267	-0.05100	0.08779	0.50437	0.90777	0.32361	0.27160	0.20238
+every_contract	first10_ex	long	2255	563.8	0.07224	-0.02579	0.16293	0.14996				
+every_contract	first10_ex	short	2301	575.2	-0.03159	-0.12265	0.05293	0.46638				
+every_contract	first10_ex	first_half	2516	629.0	0.03603	-0.05017	0.11168	0.41590				
+every_contract	first10_ex	second_half	2040	510.0	0.00298	-0.09802	0.06594	0.98125				
+every_contract	first10_raw	all	4556	1139.0	0.01459	-0.05875	0.08160	0.66633		0.28835	0.29452	0.21468
+every_contract	first10_raw	long	2255	563.8	0.06839	-0.02957	0.16097	0.17896				
+every_contract	first10_raw	short	2301	575.2	-0.04246	-0.13330	0.04190	0.34041				
+every_contract	first10_raw	first_half	2516	629.0	0.01871	-0.07069	0.09673	0.68433				
+every_contract	first10_raw	second_half	2040	510.0	0.00791	-0.10177	0.11828	0.88778				
+every_contract	first60_ex	all	4222	1055.5	0.01858	-0.05832	0.09658	0.62234		0.25022	0.47236	0.20789
+every_contract	first60_ex	long	2140	535.0	0.04821	-0.05032	0.14449	0.34341				
+every_contract	first60_ex	short	2082	520.5	-0.01153	-0.10489	0.08151	0.80130				
+every_contract	first60_ex	first_half	2380	595.0	0.02602	-0.06277	0.12038	0.59085				
+every_contract	first60_ex	second_half	1842	460.5	0.00804	-0.10714	0.07590	0.90177				
+every_contract	first60_raw	all	4222	1055.5	0.01122	-0.06561	0.08971	0.74881		0.32108	0.34244	0.26704
+every_contract	first60_raw	long	2140	535.0	0.04710	-0.04841	0.13821	0.35141				
+every_contract	first60_raw	short	2082	520.5	-0.02550	-0.11721	0.06679	0.58185				
+every_contract	first60_raw	first_half	2380	595.0	0.01343	-0.07589	0.10843	0.79280				
+every_contract	first60_raw	second_half	1842	460.5	0.00718	-0.09741	0.06881	0.91727				
+every_contract	came_ex	all	1424	356.0	0.04142	-0.05833	0.14675	0.45389	0.90777	0.07736	-0.15514	0.16038
+every_contract	came_ex	long	706	176.5	0.04674	-0.10433	0.21212	0.57536				
+every_contract	came_ex	short	718	179.5	0.04870	-0.11161	0.19949	0.53987				
+every_contract	came_ex	first_half	812	203.0	0.06218	-0.07055	0.19669	0.37091				
+every_contract	came_ex	second_half	612	153.0	0.02540	-0.15178	0.18249	0.79580				
+every_contract	came_raw	all	1424	356.0	0.02657	-0.06959	0.12588	0.62234		0.05703	-0.12009	0.14551
+every_contract	came_raw	long	706	176.5	0.05389	-0.08655	0.20810	0.47338				
+every_contract	came_raw	short	718	179.5	0.02719	-0.11331	0.17101	0.73582				
+every_contract	came_raw	first_half	812	203.0	0.04544	-0.08190	0.18251	0.51637				
+every_contract	came_raw	second_half	612	153.0	0.00460	-0.16602	0.16279	0.99225				
+fine_step	first10_ex	all	1617	404.2	0.11654	0.01316	0.20589	0.02849	0.05699	0.32398	0.68888	0.52242
+fine_step	first10_ex	long	613	153.2	0.18742	0.01629	0.32809	0.03549				
+fine_step	first10_ex	short	1004	251.0	0.07933	-0.03666	0.19442	0.17446				
+fine_step	first10_ex	first_half	1081	270.2	0.12460	-0.00712	0.23392	0.06448				
+fine_step	first10_ex	second_half	536	134.0	0.14924	-0.02856	0.29754	0.08898				
+fine_step	first10_raw	all	1617	404.2	0.08825	-0.01669	0.18122	0.09448		0.40865	0.65517	0.47146
+fine_step	first10_raw	long	613	153.2	0.17781	0.01721	0.32119	0.02999				
+fine_step	first10_raw	short	1004	251.0	0.04086	-0.07749	0.15758	0.48188				
+fine_step	first10_raw	first_half	1081	270.2	0.09248	-0.04222	0.20782	0.15096				
+fine_step	first10_raw	second_half	536	134.0	0.12912	-0.04308	0.28994	0.12947				
+fine_step	first60_ex	all	1573	393.2	0.06192	-0.02774	0.16093	0.17696		0.40641	0.74635	0.39734
+fine_step	first60_ex	long	601	150.2	0.12765	-0.00683	0.26118	0.06298				
+fine_step	first60_ex	short	972	243.0	0.01778	-0.09550	0.15080	0.76931				
+fine_step	first60_ex	first_half	1049	262.2	0.06891	-0.03048	0.18677	0.17596				
+fine_step	first60_ex	second_half	524	131.0	0.07927	-0.09806	0.25311	0.37441				
+fine_step	first60_raw	all	1573	393.2	0.03949	-0.04910	0.13594	0.38540		0.40916	0.85230	0.28844
+fine_step	first60_raw	long	601	150.2	0.11774	-0.02140	0.25902	0.09648				
+fine_step	first60_raw	short	972	243.0	-0.00984	-0.12270	0.12276	0.89078				
+fine_step	first60_raw	first_half	1049	262.2	0.04399	-0.05399	0.17804	0.43739				
+fine_step	first60_raw	second_half	524	131.0	0.04997	-0.10466	0.19906	0.51337				
+fine_step	came_ex	all	431	107.8	0.06639	-0.15148	0.27859	0.55736	0.55736	0.28703	-0.23341	0.25077
+fine_step	came_ex	long	169	42.2	0.22194	-0.08454	0.51516	0.15396				
+fine_step	came_ex	short	262	65.5	-0.02083	-0.28896	0.27709	0.86528				
+fine_step	came_ex	first_half	335	83.8	0.07789	-0.17251	0.33722	0.54486				
+fine_step	came_ex	second_half	96	24.0	0.05185	-0.33931	0.45889	0.78730				
+fine_step	came_raw	all	431	107.8	0.03290	-0.17086	0.24200	0.76581		0.22689	-0.27404	0.35211
+fine_step	came_raw	long	169	42.2	0.19936	-0.07375	0.47488	0.16296				
+fine_step	came_raw	short	262	65.5	-0.04622	-0.32230	0.25234	0.72832				
+fine_step	came_raw	first_half	335	83.8	0.03365	-0.19698	0.29298	0.77831				
+fine_step	came_raw	second_half	96	24.0	0.11014	-0.24756	0.46775	0.54936				
