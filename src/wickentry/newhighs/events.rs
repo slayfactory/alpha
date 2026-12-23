@@ -242,7 +242,7 @@ struct Ctx<'a> {
 }
 
 /// The days `days` of a coin, one after the other; a day that is missing or unreadable adds nothing.
-fn load(tape: &mut CoinTape, days: &[i64]) -> (Tape, Vec<(i64, usize, usize)>) {
+pub(crate) fn load(tape: &mut CoinTape, days: &[i64]) -> (Tape, Vec<(i64, usize, usize)>) {
     let mut out = Tape::default();
     let mut spans = Vec::new();
     for &d in days {

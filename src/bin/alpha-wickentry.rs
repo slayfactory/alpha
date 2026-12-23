@@ -602,6 +602,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: newhighs::Cmd,
     },
+    /// TK-1125, H-532: where the stick ends (`src/wickentry/stickend/`)
+    StickEnd {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::stickend::Cmd,
+    },
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
@@ -709,6 +714,7 @@ fn main() -> Result<ExitCode> {
         Cmd::BlowList(a) => blowlist::run(&a),
         Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
+        Cmd::StickEnd { cmd } => alpha::wickentry::stickend::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::BlowMoney(a) => blowmoney::run(&a),
