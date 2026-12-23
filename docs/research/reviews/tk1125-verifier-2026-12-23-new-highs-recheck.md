@@ -1,0 +1,27 @@
+# TK-1125 verifier: new-highs re-check @ 47e08aa7b, after the RETURN of 189919a04
+
+LAND. The five repairs are made, the bunching table is right in every row, the last sentence says what the critic found.
+
+Scope vs owner words: «в общем разберись с импульснымит перехаями» - the note now says for which new highs the loss is shown (inside the same burst) and for which not. «проверь еще с ебаным шагом цены монеты» - the split by price step is what took H-500 off the candidates.
+Speed first: the 90 rows from the stored list in seconds; no run, no build, no lock.
+
+## 1. The repairs
+| repair | state |
+|---|---|
+| 1. empty rows «day_open» | made. `DIST_COLS` holds the real names; `join` calls `require` on all 40 columns it reads, a missing one stops the run; a test feeds the old wrong name and expects the stop |
+| 2. the word of MAIN 2 | made. «True for a high retaken inside the same burst and not shown for one retaken after a pause; in 192 of the 321 lots the print is no new high», the 10 ms table beside it, named a cut chosen after the sums |
+| 3. the crowd at the coin's market limit | made, 31 / 75 and 31 / 32, a candidate, the second look named as outside the protocol |
+| 4. arrivals without a print in their millisecond | made, 41 %, 3 051 of 7 493 |
+| 5. the head of `path.rs` | made: says what a run of one price loses, 1 of 749 lots |
+
+**Bunching, recomputed by me from `run/wide.tsv`: 90 of 90 rows equal** in both counts, ratio, p and Holm. The day's open: at 5 % 167 / 653, ratio 1.02, p 0.41; at 10 % 127 / 467, 1.09, p 0.21. Holm of the other seven tests did not move. The committed file is the one of `/data/tk1125/new-highs/tables2` (md5), and the seven other tables made again there are byte-equal to the first ones: the change of the code moved nothing else.
+
+## 2. The sentence on H-500
+«No longer a candidate: split by price step and size of the blow its sign changes, one band of eight is off zero.» The critic's § 4: eight cells +0.34, +0.12, +0.51, -0.04, -0.13, +0.71, -0.01, -0.18 R, one band off zero ([0.13..1.34]), «does not become a rule». Equal in sense and in number. The hypothesis bank has the same (status «не ясно»). Not in the note, only in the bank: what stays of it, blows of 5 % with a fine step after a bounce, +0.56 R [0.31..0.79] against +0.15, with October 525 of 591 $. No repair asked.
+
+## 3. Merge and CI
+Master 1cf78b57c: no conflict. Line-wait, landed since, added two fields to `BlowCfg`, covered here by `..BlowCfg::OFF`. GC and Quality are a success on 47e08aa7b (read by me).
+
+Not checked: a build of the merged tree; whether the critic has read the 10 ms table that narrows his sentence.
+
+LAND t3/tk1125-new-highs 47e08aa7b8dd51cb7e9dfd1db94d8b2e6af03fa2
