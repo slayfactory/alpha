@@ -188,7 +188,7 @@ struct Order {
     price: f64,
 }
 
-/// Our lots of cell 1504: the farthest price against (МПУ) in ways and stops, and whether the extreme of the order was the last one. `R` = the lot's net over its stop distance; sums are a grid's.
+/// Our lots of cell 1504: the farthest price against (МПУ) in ways and stops (none = the extreme was the last one), and whether the fill came inside the stick. `R` = the lot's net over its stop distance; sums are a grid's.
 pub fn lots(all: &[One], a: &ReadArgs) -> Result<String> {
     let mut orders: HashMap<(String, String, i64), Vec<Order>> = HashMap::new();
     for path in &a.orders {
@@ -260,16 +260,21 @@ pub fn lots(all: &[One], a: &ReadArgs) -> Result<String> {
         let way = f64_from_i64(s.d * (e8 - s.ref_p)) / f64_from_i64(s.ref_p);
         let against = r.f("mae_bps").unwrap_or(0.0).abs() / 1e4 / way;
         shares.push(against);
-        let left = f64_from_i64(s.d * (s.stick.far - e8)) / f64_from_i64(s.d * (e8 - s.ref_p));
-        let mpu = bin(against * 4.0);
-        let after = if left <= 0.0 {
-            "0 the last one"
+        // the farthest price against before the exit: none = the order's extreme was the last one for this lot
+        let mpu = if against <= 0.0 {
+            "0 never beyond"
         } else {
-            bin(left * 4.0)
+            bin(against * 4.0)
+        };
+        // a stick is over half way back: a fill after that is a later move to the same price
+        let when = if t_in > s.stick.t_end {
+            "after the stick's end"
+        } else {
+            "inside the stick"
         };
         let side = if s.rise() { "rises" } else { "falls" };
         for side in ["both", side] {
-            for (group, key) in [("mpu_stops", mpu), ("beyond_stops", after), ("all", "all")] {
+            for (group, key) in [("mpu_stops", mpu), ("filled", when), ("all", "all")] {
                 let c = t.entry((group, key.to_string(), side)).or_default();
                 c.0 += 1;
                 c.1 += r_lot;
