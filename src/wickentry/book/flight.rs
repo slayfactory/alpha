@@ -985,11 +985,17 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     }
     ensure!(grids > 0, "no run directory");
     if args.all.is_some() {
+        // the walked exit of a lot and, under `bx`, the arrival of its order: a book hour the store lacks is silent in both readers
         all_coins::covered(
             &args.books,
-            lots.iter()
-                .filter(|l| l.walk.is_some())
-                .map(|l| (l.trade.coin.clone(), l.trade.t_out)),
+            all_coins::moments(lots.iter().map(|l| {
+                (
+                    l.trade.coin.as_str(),
+                    l.walk.is_some().then_some(l.trade.t_out),
+                    (l.bx > 0).then_some(l.order.t_order - l.first),
+                )
+            }))
+            .into_iter(),
         )?;
     }
 
