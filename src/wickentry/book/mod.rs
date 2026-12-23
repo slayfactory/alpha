@@ -442,6 +442,60 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, H-529, PS-1535: marks of a stick that still flies, against the live rule's lots (`stillflying.rs`)
+    Flying {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
+    /// TK-1125, H-517 .. H-524, BLIND: the coin's passport, one value a lot at the send; no R (`passport.rs`)
+    Passport {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// directories of the daily `metrics` zips
+        #[arg(long, num_args = 1.., required = true)]
+        metrics: Vec<PathBuf>,
+        /// directories of the daily 1-minute mark price zips
+        #[arg(long, num_args = 1.., required = true)]
+        mark_price: Vec<PathBuf>,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        /// every blow of 2.5 % in 1 s of every contract
+        #[arg(long)]
+        blows: PathBuf,
+        /// every blow of 2.5 % in up to 5 s, for `return`
+        #[arg(long)]
+        slow_blows: PathBuf,
+        /// the tape marks of the blows of `--blows`, for `stranger` and `hand`
+        #[arg(long)]
+        who: PathBuf,
+        /// `{"SYM": onboard ms}`
+        #[arg(long)]
+        ages: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// TK-1125, H-516, PS-1528: lots by the state at the bar closes after the fill, what is left to win from there (`backinside.rs`)
     Backinside {
         /// the four grids' run directories
@@ -1013,6 +1067,50 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Flying {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+        } => recheck::stillflying::run(&recheck::stillflying::Args {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+        }),
+        BookCmd::Passport {
+            runs,
+            walk,
+            days,
+            metrics,
+            mark_price,
+            store,
+            blows,
+            slow_blows,
+            who,
+            ages,
+            tape,
+            out,
+            threads,
+        } => recheck::passport::run(&recheck::passport::Args {
+            runs,
+            walk,
+            days,
+            metrics,
+            mark_price,
+            store,
+            blows,
+            slow_blows,
+            who,
+            ages,
+            tape,
+            out,
+            threads,
         }),
         BookCmd::Backinside {
             runs,

@@ -1047,3 +1047,208 @@ mod backinside {
         assert_eq!(longest_run(&[false, true, true, true]), 3);
     }
 }
+
+mod passport {
+    use crate::wickentry::book::recheck::passport::{
+        between_share, crowd_of, day_ranks, distance, ended_before, give_back, hand_of, heal_of,
+        load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Snap, BACK_MS, PUBLISHED_MS,
+    };
+
+    fn snap(t: i64, oi: f64, price: f64, ratio: f64) -> Snap {
+        Snap {
+            t,
+            oi,
+            usd: oi * price,
+            ratio,
+        }
+    }
+
+    #[test]
+    fn load_reads_only_published_snapshots_of_the_14_days() {
+        let send = BACK_MS + 10_000;
+        let s = [
+            snap(9_999, 1.0, 1.0, 1.0),
+            snap(20_000, 50.0, 2.0, 1.0),
+            snap(30_000, 100.0, 1.0, 1.0),
+            snap(40_000, 150.0, 1.5, 1.0),
+            snap(send - PUBLISHED_MS + 1, 900.0, 3.0, 1.0),
+        ];
+        let (v, with, alone) = load_of(&s, send, 1.0);
+        assert_eq!(v.v, Some(3.0));
+        assert_eq!(v.seen, 40_000);
+        // since the low (price 2) the price fell to 1.5: against a blow up; over the whole window (first price 2) too
+        assert_eq!((with, alone), (Some(false), Some(false)));
+        assert_eq!(load_of(&s, send, -1.0).1, Some(true));
+    }
+
+    #[test]
+    fn a_crowd_of_longs_is_squeezed_by_a_fall() {
+        let s = [
+            snap(1, 1.0, 1.0, 1.0),
+            snap(2, 1.0, 1.0, 1.0),
+            snap(3, 1.0, 1.0, 2.0),
+        ];
+        let send = 3 + PUBLISHED_MS;
+        assert!(crowd_of(&s, send, -1.0).v.is_some_and(|v| v > 0.0));
+        assert!(crowd_of(&s, send, 1.0).v.is_some_and(|v| v < 0.0));
+    }
+
+    #[test]
+    fn memory_takes_only_lots_closed_before_the_send() {
+        let closed = [(10, 1.0), (20, 2.0), (30, 3.0), (100, -90.0)];
+        assert_eq!(memory_of(&closed, 100).v, Some(2.0));
+        assert_eq!(memory_of(&closed, 100).seen, 30);
+        assert_eq!(memory_of(&closed, 30).v, None);
+    }
+
+    #[test]
+    fn storm_counts_other_contracts_of_the_minute_before() {
+        let all = [
+            (1, "A"),
+            (100_000, "B"),
+            (100_001, "B"),
+            (100_002, "OWN"),
+            (100_003, "C"),
+            (100_010, "D"),
+        ];
+        assert_eq!(storm_of(&all, "OWN", 100_010).v, Some(2.0));
+    }
+
+    #[test]
+    fn what_a_blow_gives_back_is_read_after_its_furthest_print() {
+        // from 100 up to 110, back to 104: 6 of 10; the print before the top is not an answer
+        assert_eq!(
+            give_back(&[105.0, 101.0, 110.0, 104.0, 108.0], 100.0, 1.0),
+            Some(0.6)
+        );
+        assert_eq!(give_back(&[95.0, 90.0, 95.0], 100.0, -1.0), Some(0.5));
+        assert_eq!(give_back(&[99.0], 100.0, 1.0), None);
+    }
+
+    #[test]
+    fn only_blows_whose_10_seconds_ended_are_earlier() {
+        let g = |t| Gave { t, share: 0.0 };
+        let v = [g(0), g(BACK_MS), g(BACK_MS + 5_000)];
+        assert_eq!(ended_before(&v, BACK_MS + 10_001).len(), 1);
+        assert_eq!(ended_before(&v, BACK_MS + 20_000).len(), 2);
+    }
+
+    #[test]
+    fn hand_heal_distance_and_orders() {
+        let earlier = [5i64, 7].into_iter().collect();
+        assert_eq!(hand_of(&[5, 6, 7, 7], &earlier), Some(0.75));
+        assert_eq!(hand_of(&[], &earlier), None);
+        assert_eq!(
+            heal_of(100.0, &[(50, 10.0), (100, 50.0), (200, 99.0)]),
+            Some(100)
+        );
+        assert_eq!(heal_of(100.0, &[(50, 10.0)]), Some(60_000));
+        assert_eq!(distance(5.0, &[1.0, 2.0, 3.0]), Some(3.0));
+        assert_eq!(distance(5.0, &[2.0, 2.0, 2.0]), None);
+        let p = [(5, 1.0, 1.0), (5, 2.0, 2.0), (6, 3.0, 3.0)];
+        assert_eq!(order_sizes(&p), vec![30_000, 30_000]);
+    }
+
+    #[test]
+    fn the_blind_tables_statistics() {
+        assert!((rank_corr(&[(1.0, 10.0), (2.0, 20.0), (3.0, 30.0)]) - 1.0).abs() < 1e-12);
+        assert!(
+            (between_share(&[("A", 1.0), ("A", 1.0), ("B", 3.0), ("B", 3.0)]) - 1.0).abs() < 1e-12
+        );
+        // two days at different levels: inside each the order is the same, a day alone says nothing
+        let r = day_ranks(&[(1, 1.0, 1.0), (1, 2.0, 2.0), (2, 9.0, 0.0)]);
+        assert_eq!(r, vec![(-0.25, -0.25), (0.25, 0.25), (0.0, 0.0)]);
+    }
+}
+
+mod flying {
+    use crate::wickentry::book::recheck::stillflying::{
+        borders, held_slope, read_sent, stick, Print,
+    };
+
+    fn print(t: i64, p: f64, with: bool) -> Print {
+        Print {
+            t,
+            p,
+            usd: 100.0,
+            with,
+        }
+    }
+
+    #[test]
+    fn a_stick_made_in_one_ms_has_a_gap_of_1_ms() {
+        let p = [
+            print(10, 101.0, true),
+            print(10, 105.0, true),
+            print(10, 110.0, true),
+            print(34, 108.0, false),
+        ];
+        let s = stick(&p, 10, 100.0, 110.0, 1.0, 34).unwrap();
+        assert_eq!((s.age, s.gap, s.pace), (24, 1.0, 24.0));
+        assert!((s.share - 0.2).abs() < 1e-12);
+        assert!((s.turn - 100.0 / 300.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn no_print_after_the_peak_is_no_turn_and_no_bounce() {
+        // new extremes beyond half of the move at 12, 14 and 20 ms: gaps 2 and 6
+        let p = [
+            print(10, 104.0, true),
+            print(12, 106.0, true),
+            print(14, 107.0, true),
+            print(20, 110.0, true),
+            print(21, 90.0, false),
+        ];
+        let s = stick(&p, 10, 100.0, 110.0, 1.0, 20).unwrap();
+        assert_eq!(
+            (s.age, s.gap, s.pace, s.turn, s.share),
+            (0, 4.0, 0.0, 0.0, 0.0)
+        );
+        assert!((s.last - 1.5).abs() < 1e-12);
+        // the peak is not reached before the send: no marks
+        assert!(stick(&p, 10, 100.0, 110.0, 1.0, 19).is_none());
+    }
+
+    #[test]
+    fn a_stick_down_reads_the_same() {
+        let p = [
+            print(5, 95.0, true),
+            print(6, 90.0, true),
+            print(9, 92.0, false),
+        ];
+        let s = stick(&p, 5, 100.0, 90.0, -1.0, 9).unwrap();
+        assert_eq!((s.age, s.pace), (3, 3.0));
+        assert!((s.share - 0.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_refused_order_before_is_read_from_the_orders_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("blow-orders.tsv");
+        std::fs::write(
+            &path,
+            "cell\tphase\tcoin\tsd\tt_blow_ms\tt_order_ms\tgone\tref_price\textreme\trejected\n\
+             1700\t0\tA\t-1\t100\t128\tfilled\t1\t1.1\t2\n\
+             1700\t0\tA\t-1\t500\t0\tnot sent\t1\t1.1\t0\n\
+             1700\t0\tB\t1\t900\t940\twave\t1\t0.9\t0\n",
+        )
+        .unwrap();
+        let sent = read_sent(&path).unwrap();
+        assert_eq!(sent.len(), 2);
+        assert_eq!((sent[0].refused, sent[0].filled), (2, true));
+        assert!(!sent[1].filled);
+    }
+
+    #[test]
+    fn thirds_and_the_held_slope() {
+        assert_eq!(borders(&[6.0, 1.0, 5.0, 2.0, 4.0, 3.0]), (2.0, 4.0));
+        // two cells at different levels, inside each R rises by 1 a unit of x
+        let rows = [
+            (0, 0, 0.0, 5.0),
+            (0, 0, 1.0, 6.0),
+            (0, 1, 0.0, -5.0),
+            (0, 1, 1.0, -4.0),
+        ];
+        assert!((held_slope(&rows, 2, &[1.0]) - 1.0).abs() < 1e-12);
+    }
+}
