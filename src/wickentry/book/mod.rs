@@ -459,6 +459,22 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 1)]
         seed: u64,
     },
+    /// TK-1125, PS-1524: after a stop the side waits for the exit MACD's turn, cell 1504 with `bh=2` (`turn.rs`); without `--walk` the blind part, no $
+    Turn {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4_000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// TK-1125, H-497: the delay curve of the live rule (`delay.rs`); without `--walk` the blind part, no $
     Delay {
         /// the four grids' run directories
@@ -953,6 +969,21 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
         } => recheck::quiet::run(&recheck::quiet::Args {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        }),
+        BookCmd::Turn {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        } => recheck::turn::run(&recheck::turn::Args {
             runs,
             days,
             walk,

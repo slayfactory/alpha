@@ -21,6 +21,8 @@ pub mod quiet;
 pub mod short;
 #[path = "thin.rs"]
 mod thin;
+#[path = "turn.rs"]
+pub mod turn;
 
 use super::read::{drawdown_of, quantile, resample};
 use super::tsv;
