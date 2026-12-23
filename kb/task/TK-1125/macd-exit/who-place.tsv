@@ -1,25 +1,49 @@
-price	side	third	border_low	border_high	trades	R	usd	dep_pct
-last	rises	first	0.1748	0.4511	997	-0.0029	-66.65	-13.33
-last	rises	middle	0.1748	0.4511	991	+0.3594	+416.91	+83.38
-last	rises	last	0.1748	0.4511	998	+0.3197	+369.24	+73.85
-last	falls	first	0.2016	0.4588	1037	+0.2244	+179.83	+35.97
-last	falls	middle	0.2016	0.4588	1034	+0.2214	+241.21	+48.24
-last	falls	last	0.2016	0.4588	1038	+0.3056	+358.84	+71.77
-own*	rises	first	0.1748	0.4511	997	-0.0401	-111.50	-22.30
-own*	rises	middle	0.1748	0.4511	991	+0.3124	+360.59	+72.12
-own*	rises	last	0.1748	0.4511	998	+0.2452	+279.27	+55.85
-own*	falls	first	0.2016	0.4588	1037	+0.1946	+142.41	+28.48
-own*	falls	middle	0.2016	0.4588	1034	+0.1624	+167.47	+33.49
-own*	falls	last	0.2016	0.4588	1038	+0.2098	+238.37	+47.67
-after	rises	first	0.1748	0.4511	997	-0.0632	-139.85	-27.97
-after	rises	middle	0.1748	0.4511	991	+0.2579	+297.94	+59.59
-after	rises	last	0.1748	0.4511	998	+0.2867	+332.82	+66.56
-after	falls	first	0.2016	0.4588	1037	+0.2295	+191.11	+38.22
-after	falls	middle	0.2016	0.4588	1034	+0.1767	+186.18	+37.24
-after	falls	last	0.2016	0.4588	1038	+0.2507	+288.07	+57.61
-model	rises	first	0.1748	0.4511	997	+0.1309	+84.63	+16.93
-model	rises	middle	0.1748	0.4511	991	+0.4909	+579.10	+115.82
-model	rises	last	0.1748	0.4511	998	+0.5117	+600.11	+120.02
-model	falls	first	0.2016	0.4588	1037	+0.3216	+292.50	+58.50
-model	falls	middle	0.2016	0.4588	1034	+0.3151	+361.22	+72.24
-model	falls	last	0.2016	0.4588	1038	+0.3666	+440.28	+88.06
+price	book	side	third	border_low	border_high	trades	R	usd	dep_pct
+last	deposit500	rises	first	0.1765	0.4577	883	+0.0421	-17.37	-3.47
+last	deposit500	rises	middle	0.1765	0.4577	881	+0.2948	+300.07	+60.01
+last	deposit500	rises	last	0.1765	0.4577	884	+0.3073	+316.62	+63.32
+last	deposit500	falls	first	0.2273	0.4833	898	+0.1782	+107.45	+21.49
+last	deposit500	falls	middle	0.2273	0.4833	890	+0.3465	+336.37	+67.27
+last	deposit500	falls	last	0.2273	0.4833	898	+0.2877	+288.46	+57.69
+last	all_fills	rises	first	0.1748	0.4511	997	-0.0029	-66.65	-13.33
+last	all_fills	rises	middle	0.1748	0.4511	991	+0.3594	+416.91	+83.38
+last	all_fills	rises	last	0.1748	0.4511	998	+0.3197	+369.24	+73.85
+last	all_fills	falls	first	0.2016	0.4588	1037	+0.2244	+179.83	+35.97
+last	all_fills	falls	middle	0.2016	0.4588	1034	+0.2214	+241.21	+48.24
+last	all_fills	falls	last	0.2016	0.4588	1038	+0.3056	+358.84	+71.77
+own*	deposit500	rises	first	0.1765	0.4577	883	+0.0002	-62.23	-12.45
+own*	deposit500	rises	middle	0.1765	0.4577	881	+0.2496	+251.97	+50.39
+own*	deposit500	rises	last	0.1765	0.4577	884	+0.2530	+258.62	+51.72
+own*	deposit500	falls	first	0.2273	0.4833	898	+0.1505	+77.40	+15.48
+own*	deposit500	falls	middle	0.2273	0.4833	890	+0.2753	+259.75	+51.95
+own*	deposit500	falls	last	0.2273	0.4833	898	+0.1815	+172.86	+34.57
+own*	all_fills	rises	first	0.1748	0.4511	997	-0.0401	-111.50	-22.30
+own*	all_fills	rises	middle	0.1748	0.4511	991	+0.3124	+360.59	+72.12
+own*	all_fills	rises	last	0.1748	0.4511	998	+0.2452	+279.27	+55.85
+own*	all_fills	falls	first	0.2016	0.4588	1037	+0.1946	+142.41	+28.48
+own*	all_fills	falls	middle	0.2016	0.4588	1034	+0.1624	+167.47	+33.49
+own*	all_fills	falls	last	0.2016	0.4588	1038	+0.2098	+238.37	+47.67
+after	deposit500	rises	first	0.1765	0.4577	883	-0.0491	-114.76	-22.95
+after	deposit500	rises	middle	0.1765	0.4577	881	+0.1884	+189.61	+37.92
+after	deposit500	rises	last	0.1765	0.4577	884	+0.2466	+253.97	+50.79
+after	deposit500	falls	first	0.2273	0.4833	898	+0.1942	+129.51	+25.90
+after	deposit500	falls	middle	0.2273	0.4833	890	+0.3160	+304.44	+60.89
+after	deposit500	falls	last	0.2273	0.4833	898	+0.2001	+191.44	+38.29
+after	all_fills	rises	first	0.1748	0.4511	997	-0.0632	-139.85	-27.97
+after	all_fills	rises	middle	0.1748	0.4511	991	+0.2579	+297.94	+59.59
+after	all_fills	rises	last	0.1748	0.4511	998	+0.2867	+332.82	+66.56
+after	all_fills	falls	first	0.2016	0.4588	1037	+0.2295	+191.11	+38.22
+after	all_fills	falls	middle	0.2016	0.4588	1034	+0.1767	+186.18	+37.24
+after	all_fills	falls	last	0.2016	0.4588	1038	+0.2507	+288.07	+57.61
+model	deposit500	rises	first	0.1765	0.4577	883	+0.1288	+65.67	+13.13
+model	deposit500	rises	middle	0.1765	0.4577	881	+0.3648	+379.25	+75.85
+model	deposit500	rises	last	0.1765	0.4577	884	+0.4658	+485.08	+97.02
+model	deposit500	falls	first	0.2273	0.4833	898	+0.2188	+143.13	+28.63
+model	deposit500	falls	middle	0.2273	0.4833	890	+0.4158	+413.92	+82.78
+model	deposit500	falls	last	0.2273	0.4833	898	+0.3050	+312.27	+62.45
+model	all_fills	rises	first	0.1748	0.4511	997	+0.1309	+84.63	+16.93
+model	all_fills	rises	middle	0.1748	0.4511	991	+0.4909	+579.10	+115.82
+model	all_fills	rises	last	0.1748	0.4511	998	+0.5117	+600.11	+120.02
+model	all_fills	falls	first	0.2016	0.4588	1037	+0.3216	+292.50	+58.50
+model	all_fills	falls	middle	0.2016	0.4588	1034	+0.3151	+361.22	+72.24
+model	all_fills	falls	last	0.2016	0.4588	1038	+0.3666	+440.28	+88.06
