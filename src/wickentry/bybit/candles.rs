@@ -1,4 +1,4 @@
-//! Bybit's candles (v5 kline), at most 5 requests a second over the process, cached on disk. The HOURLY ones choose the hours asked of the vendor (two neighbouring candles that span 5 % or more) and give the
+//! Bybit's candles (v5 kline), under 3 requests a second over the process, cached on disk. The HOURLY ones choose the hours asked of the vendor (two neighbouring candles that span 5 % or more) and give the
 //! turnover of the day before; the ONE-MINUTE ones name the minutes of the blows and are what the tape is held against (PS-1516).
 
 use super::http;
@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -16,9 +17,11 @@ const KLINE: &str = "https://api.bybit.com/v5/market/kline?category=linear&limit
 pub const MINUTE_MS: i64 = 60_000;
 /// Minutes of one request.
 pub const PAGE: i64 = 1_000;
-/// 210 ms between two requests: under 5 a second.
-const GAP: Duration = Duration::from_millis(210);
+/// 334 ms between two requests: under 3 a second (at 210 ms the venue answered 10006 «Too many visits» once, with other askers on the same address). A 10006 is waited out a minute, at most twice a request, and counted.
+const GAP: Duration = Duration::from_millis(334);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+/// How many times the venue answered 10006.
+pub static THROTTLED: AtomicU32 = AtomicU32::new(0);
 const HEAD: &str = "open_ms\thigh\tlow\tclose\tvolume\tturnover\n";
 /// The cache of a contract the venue does not know.
 const UNKNOWN: &str = "unknown\n";
@@ -133,14 +136,35 @@ fn cached(
     while start <= end {
         let stop = end.min(start + (PAGE - 1) * step_ms);
         let url = format!("{KLINE}&interval={interval}&symbol={sym}&start={start}&end={stop}");
-        wait_turn()?;
-        let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
-        let Some(rows) = page(&body).with_context(|| url.clone())? else {
+        let mut tries = 0;
+        let answer = loop {
+            wait_turn()?;
+            let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
+            match page(&body) {
+                // 10016 = the venue's own service error; 10006 = its throttle («Too many visits»): a long pause. Each at most twice, then the pass stops
+                Err(e) if tries < 2 => {
+                    let text = format!("{e}");
+                    let pause = if text.contains("\"retCode\":10006") {
+                        THROTTLED.fetch_add(1, Ordering::Relaxed);
+                        60
+                    } else if text.contains("\"retCode\":10016") {
+                        5
+                    } else {
+                        break Err(e);
+                    };
+                    tries += 1;
+                    std::thread::sleep(Duration::from_secs(pause * tries));
+                }
+                other => break other,
+            }
+        };
+        let Some(rows) = answer.with_context(|| url.clone())? else {
             text = UNKNOWN.to_string();
             break;
         };
         text.push_str(&rows);
-        start = stop + 1;
+        // `stop` is the open time of the last candle asked
+        start = stop + step_ms;
     }
     let parsed = parse_cache(&text, step_ms)?;
     let part = path.with_extension("part");
