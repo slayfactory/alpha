@@ -76,12 +76,12 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <div class="seg" id="book" role="group" aria-label="Какая книга сделок">
-    <button data-b="wk-line4" title="Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42">4 мс</button><button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
+    <button data-b="wk-line4" title="Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42">4 мс</button><button data-b="wk-step" title="Тот же вход на всех монетах с мелким шагом цены">Мелкий шаг</button><button data-b="wk-macd-p" title="Выход по слому тренда 6 / 52 / 21">Текущая</button><button data-b="wk-macd-n" title="Тот же выход, повторный вход только на новом импульсе">Новый импульс</button><button data-b="wk-macd-s" title="Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль">Плюс ведём</button>
   </div>
   <span id="period" class="dim"></span>
   <div id="vol" role="group" aria-label="Объём монеты перед входом, млн $" hidden></div>
 </header>
-<div id="what" class="dim" hidden><div>Монета за секунду уходит на 5 % и больше. Программа ждёт отскок 2 %, ждёт конца той же миллисекунды и ставит одну лимитку на самом краю выноса; на новом краю её не снимает и не переставляет; снимает, когда волна кончилась (слом MACD 6 / 52 / 21), обычно в пределах 7 секунд. Если цена уже за лимиткой, биржа отклоняет, и программа шлёт заново. Стоп — четверть выноса, выход по слому MACD 12 / 104 / 42. Сетка 1 из 4, реальная цена, задержка 4 мс.</div><div>При задержке 2 мс 1 218 $, 8 мс 573 $, 50 мс 259 $ (среднее четырёх сеток).</div></div>
+<div id="what" class="dim" hidden><div data-w="wk-line4">Монета за секунду уходит на 5 % и больше. Программа ждёт отскок 2 %, ждёт конца той же миллисекунды и ставит одну лимитку на самом краю выноса; на новом краю её не снимает и не переставляет; снимает, когда волна кончилась (слом MACD 6 / 52 / 21), обычно в пределах 7 секунд. Если цена уже за лимиткой, биржа отклоняет, и программа шлёт заново. Стоп — четверть выноса, выход по слому MACD 12 / 104 / 42. Сетка 1 из 4, реальная цена, задержка 4 мс. Выход посчитан по последней сделке; по более строгой цене, нашей стороны, это 602 $.</div><div data-w="wk-line4">При задержке 2 мс 1 218 $, 8 мс 573 $, 50 мс 259 $ (среднее четырёх сеток).</div><div data-w="wk-step">Лимитка на краю выноса от 5 % после отскока 2 %, вход и выход как в «4 мс», но на всех монетах рынка с мелким шагом — это шаг цены меньше 0,01 % самой цены, шаг взят со вчерашнего дня (деньги на выходе посчитаны строже, чем в «4 мс»: по цене нашей стороны); граница найдена на этих же днях, не доказано.</div><div data-w="wk-step">Сетка 1 из 4, задержка 4 мс; среднее четырёх сеток: 1 001 $, 406 сделок, просадка 52 $.</div><div data-w="wk-step">Без отбора по шагу тот же вход на всём рынке («Весь рынок») даёт 1 360 $ на 1 139 сделках с просадкой 156 $: отбор денег не добавляет, он уменьшает просадку втрое.</div></div>
 <div id="deals">
   <div id="work">
     <section id="left">
@@ -156,7 +156,7 @@ function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].
 <script>
 const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity./;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
-const $=s=>document.querySelector(s), BOOKS=[['wk-line4','4 мс'],['wk-macd-p','Текущая'],['wk-macd-n','Новый импульс'],['wk-macd-s','Плюс ведём']];
+const $=s=>document.querySelector(s), BOOKS=[['wk-line4','4 мс'],['wk-step','Мелкий шаг'],['wk-macd-p','Текущая'],['wk-macd-n','Новый импульс'],['wk-macd-s','Плюс ведём']];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const D=ms=>new Date(ms+GMT), p2=n=>String(n).padStart(2,'0'), p3=n=>String(n).padStart(3,'0');
 const day=ms=>{const d=D(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}, hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
@@ -171,6 +171,8 @@ let idx, eps=[], pool=[], vol=store.get('macd-vol',[null,null,null,null]), view=
 const RH=22;
 /* the book on screen: changes only when its index has arrived, so a grade never lands under another book's key */
 let book=store.get('macd-book2',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
+/* the books of the limit at the extreme: one 500 $ deposit, their own MACD and words on top */
+const LIM=id=>id==='wk-line4'||id==='wk-step';
 const bookPaint=()=>{for(const b of $('#book').children)b.setAttribute('aria-pressed',b.dataset.b===book)};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
@@ -187,16 +189,16 @@ async function open_(id){
   /* the third book only, {ep: [6 / 52 / 21 break ms, for a led position the ms of what closed it, why]} */
   let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json`)}catch{}
   if(my!==breq)return;
-  const was=cur;book=id;bookPaint();set=store.get(setKey(),null);gearPaint();idx=j;$('#what').hidden=id!=='wk-line4';
+  const was=cur;book=id;bookPaint();set=store.get(setKey(),null);gearPaint();idx=j;$('#what').hidden=!LIM(id);for(const d of $('#what').children)d.hidden=d.dataset.w!==id;
   const c=j.cols,lots=new Map(j.trades.map(a=>[a[0],Object.fromEntries(c.map((k,i)=>[k,a[i]]))]));
   eps=j.episodes.rows.map(a=>{const e=Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]));e.lots=e.fills.map(i=>lots.get(i));return e}).sort((x,y)=>x.open_ms-y.open_ms);
-  for(const e of eps){if(id==='wk-line4')e.usd=e.maxsz;[e.v24,e.v1]=V[e.ep]||[null,null];[e.brk,e.end,e.why]=Bk[e.ep]||[]}
+  for(const e of eps){if(LIM(id))e.usd=e.maxsz;[e.v24,e.v1]=V[e.ep]||[null,null];[e.brk,e.end,e.why]=Bk[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const d0=utcDay(j.lo);per={d0,n:Math.round((utcDay(j.hi)-d0)/DAY)+1,lot:j.margin||500};
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
-  $('#period').textContent=`${a.getUTCDate()} ${MONG[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MONG[b.getUTCMonth()]} ${b.getUTCFullYear()}, ${num(per.lot,0)} $ ${id==='wk-line4'?'депозит':'на лимитку'}, комиссии учтены`;
+  $('#period').textContent=`${a.getUTCDate()} ${MONG[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MONG[b.getUTCMonth()]} ${b.getUTCFullYear()}, ${num(per.lot,0)} $ ${LIM(id)?'депозит':'на лимитку'}, комиссии учтены`;
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
   const h=location.hash.slice(1).split('/'),w=(h[0]==='deals'||h[0]===book)&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
@@ -259,7 +261,7 @@ function facts(){
   const F=[chip('',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')),chip('',day(e.open_ms)+' '+hms(e.open_ms)),chip('',sgn(e.pnl)+' $',cls(e.pnl)),chip('ход',sgn(mv)+' %'),chip('вход',px(e.avg_in)),chip('выход',px(e.avg_out)),chip('держали',dur(e.close_ms-e.open_ms))];
   if(x)F.push(chip('МПП',exc(x.mfe,x.mfeP),'',DEF.mfe),chip('МПУ',exc(x.mae,x.maeP),'',DEF.mae));
   if(e.nf>1)F.push(chip('лимиток',String(e.nf)));
-  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),...(L.rejected?[chip('отклонено биржей',String(L.rejected))]:[]),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('','стакана на выходе нет: взята худшая четверть'))}
+  if(tr?.e===e&&tr.line.length){const L=tr.line[0];F.push(chip('вынос',num(L.blow)+' %'),chip('стоп',L.stop==null?'—':px(+L.stop.toPrecision(6))),...(L.rejected?[chip('отклонено биржей',String(L.rejected))]:[]),chip('размер',num(e.usd,0)+' $'),chip('по модели',sgn(L.model_usd)+' $',cls(L.model_usd)));if(!L.known)F.push(chip('',Math.abs(e.lots[0].exit_px/L.model_px-1)<1e-5?'стакана на выходе нет: худшая четверть не взята (объём монеты неизвестен)':'стакана на выходе нет: взята худшая четверть'))}
   if(e.gap!=null&&e.gap<3e5)F.push(chip('повтор через',dur(e.gap)));
   if(!e.kind.startsWith('macd'))F.push(chip('закрыта',idx.kinds[e.kind]||e.kind));
   $('#head').replaceChildren(...F);
@@ -301,7 +303,7 @@ async function load(e){
 }
 /* the histogram under the chart: the book's own numbers at its setting, else counted here from the prints */
 const LED=['слом потока 16 / 64 / 21','возврат в ноль','стоп','выход'];
-const defset=()=>book==='wk-line4'?[250,12,104,42]:[250,6,52,21],setKey=()=>book==='wk-line4'?'macd-set4':'macd-set',own=()=>!set||set.every((v,i)=>v===defset()[i]);
+const defset=()=>LIM(book)?[250,12,104,42]:[250,6,52,21],setKey=()=>LIM(book)?'macd-set4':'macd-set',own=()=>!set||set.every((v,i)=>v===defset()[i]);
 function series(){const[w,f,s,g]=set||defset(),e=tr.e,d=e.lg?1:-1,k=own()&&tr.H0.length;
   tr.H=k?tr.H0:macd(tr.t,tr.p,tr.n,tr.base,w,f,s,g);tr.bar=k?tr.bar0:w;tr.Ht=tr.H.map(q=>q[0]);tr.mid=null;
   const a=e.open_ms-tr.base,b=e.close_ms-tr.base;if(tr.line[0]?.brk==null)for(let i=1;i<tr.H.length;i++){const q=tr.H[i];if(q[0]+tr.bar>a&&q[0]<=b&&d*q[1]>0&&d*tr.H[i-1][1]<=0){tr.mid=q[0]+tr.bar;break}}}
@@ -421,8 +423,8 @@ function table(id,head,rows){
   rows.forEach((r,i)=>{const q=el('tr',['t','','e'][i%3]);for(const c of r){const[x,k]=Array.isArray(c)?c:[c];q.append(el('td',k||'',x))}t.append(q)});
 }
 const pct=(s,u)=>sgn(s.net/u*100,1)+' %';
-/* 500 $ is the deposit of the fourth book only; in the three others it is one limit, so they have no % of it */
-const dep=()=>book==='wk-line4';
+/* 500 $ is the deposit of the limit books only; in the three others it is one limit, so they have no % of it */
+const dep=()=>LIM(book);
 const cols=s=>[[money(s.net,0),cls(s.net)],...(dep()?[[pct(s,per.lot),cls(s.net)]]:[]),num(s.n,0),num(s.wins,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
 const HEAD=()=>[['Итог'],...(dep()?[['От 500 $']]:[]),['Сделок'],['Плюсовых'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
 function equity(){
