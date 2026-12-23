@@ -1,4 +1,6 @@
-# Leaving in plus by a resting order (TK-1125, H-470; protocol draft, before the count)
+# Leaving in plus by a resting order (TK-1125, H-470; draft, not registered, not run)
+
+**Put aside, 23.12.** The critic's count on the stored books (`docs/research/reviews/tk1125-critic-2026-12-23-exit-limit.md`, FIX with nine texts, not yet put in below): 87 $ of 1 001 with every order filled; our side falls a spread first in 51 % of the exits and then costs 2.3 spreads, so about 66 % of the $ must fill to pay even and 74 % for a word, the books show 49 - 60 %. No fill was counted on prints. Taken up again only with his texts in and his blind gate first; what he would try instead: an order that already stands in plus when the bar ends.
 
 **Owner words.** «пока продолжай покать перекапывать» · «таймер мне совсем не нравится. лучше макди покрути» · «запрещено пользоваться пересидкой как взломом системы» · «высокое соотношение риск прибыль удобнее держать при сбалансированном стопе» · «меня че напрягает что ноябрь декабрь мелкий процент».
 
