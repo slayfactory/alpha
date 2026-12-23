@@ -1577,7 +1577,8 @@ pub fn run(args: &Args) -> Result<()> {
     read.peaks().write(&args.out)?;
     read.episodes().write(&args.out)?;
     read.waits().write(&args.out)?;
-    step_table(&read, &ages()?, &days).write(&args.out)?;
+    let listed = ages()?;
+    step_table(&read, &listed, &days).write(&args.out)?;
     let mut list = BTreeSet::new();
     let only: BTreeMap<u32, String> = [(args.list_cell, String::new())].into();
     for r in read_walk(&args.list_walk, &only)? {
@@ -1587,7 +1588,7 @@ pub fn run(args: &Args) -> Result<()> {
     labels(&read, &tape, &list).write(&args.out)?;
     let no_age: BTreeSet<&str> = lots
         .iter()
-        .filter(|l| !ages.contains_key(&l.coin))
+        .filter(|l| !listed.contains_key(&l.coin))
         .map(|l| l.coin.as_str())
         .collect();
     println!(
