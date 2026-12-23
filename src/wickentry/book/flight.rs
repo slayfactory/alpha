@@ -52,8 +52,17 @@ pub struct FlightArgs {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// `next.rs`: the tables of the next extreme beside the flight's own
+    pub next: Option<next::NextArgs>,
+    /// `all_coins.rs`: the robot on every contract beside the list's run
+    pub all: Option<all_coins::AllArgs>,
     /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
     pub lots: Option<(u32, PathBuf)>,
+    /// `--lots` at our own side's price (`cut_own`) in place of the last print's
+    pub lots_own: bool,
+    /// `--lots` over the lots whose price step of the day before is under this part of the entry price; the steps come from `lots_ticks`
+    pub lots_step_under: Option<f64>,
+    pub lots_ticks: Vec<PathBuf>,
 }
 
 #[path = "flight_lots.rs"]
@@ -104,6 +113,10 @@ struct Order {
     rejected: u32,
     old_ext: bool,
     max1s: f64,
+    /// the size of the blow, % (NaN in a run without it)
+    blow_pct: f64,
+    /// sent to the exchange: `gone` is not `not sent`
+    sent: bool,
 }
 
 fn read_cells(path: &Path) -> Result<Vec<Cell>> {
@@ -141,6 +154,7 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         ],
     )?;
     let flight = tsv::places(&head, ["cell", "taker", "rejected", "old_ext"]).ok();
+    let size = tsv::places(&head, ["cell", "blow_pct"]).ok();
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
@@ -154,6 +168,11 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         if let Some(at) = &flight {
             let [_, x, r, o] = tsv::fields(&line, at)?;
             (taker, rejected, old_ext) = (x == "1", tsv::parse(r)?, o == "1");
+        }
+        let mut blow_pct = f64::NAN;
+        if let Some(at) = &size {
+            let [_, b] = tsv::fields(&line, at)?;
+            blow_pct = tsv::parse(b)?;
         }
         out.push(Order {
             key: (
@@ -172,6 +191,8 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
             rejected,
             old_ext,
             max1s: tsv::parse(max1s)?,
+            blow_pct,
+            sent: gone != "not sent",
         });
     }
     Ok(out)
@@ -614,6 +635,8 @@ enum Price {
     Old,
     Own,
     After,
+    /// the walk file's `tape_px`: in a walk run with `--cap-own` the last print of our own side itself, one print with no size walked (a ceiling, not a price of the exit), not the walk capped at the tape; the tables keep the word `tape_cap`
+    Tape,
 }
 
 impl Price {
@@ -626,6 +649,7 @@ impl Price {
             Price::Old => "old_walk",
             Price::Own => "cut_own",
             Price::After => "after_book",
+            Price::Tape => "tape_cap",
         }
     }
 }
@@ -687,7 +711,9 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
-            Price::Model | Price::Real | Price::Old | Price::Own | Price::After => true,
+            Price::Model | Price::Real | Price::Old | Price::Own | Price::After | Price::Tape => {
+                true
+            }
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
@@ -699,6 +725,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
                         Price::Old => l.shift(l.beside.old),
                         Price::Own => l.shift(l.beside.own),
                         Price::After => l.shift(l.beside.after),
+                        Price::Tape => l.shift(l.beside.tape),
                         _ => 0.0,
                     };
             }
@@ -957,6 +984,14 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         grids = g;
     }
     ensure!(grids > 0, "no run directory");
+    if args.all.is_some() {
+        all_coins::covered(
+            &args.books,
+            lots.iter()
+                .filter(|l| l.walk.is_some())
+                .map(|l| (l.trade.coin.clone(), l.trade.t_out)),
+        )?;
+    }
 
     let gaps = Charges::of(&lots);
     let ctx = ctx_of(args, &lots, grids);
@@ -1036,13 +1071,19 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     }
 
     if let Some((id, dir)) = &args.lots {
-        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
+        lots::write(&ctx, &lots_at(*id), &gaps, args, dir)?;
     }
 
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     for (name, lines) in [("table.tsv", &table_lines), ("kinds.tsv", &kind_lines)] {
         let p = args.out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
+    }
+    if let Some(n) = &args.next {
+        next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
+    }
+    if let Some(a) = &args.all {
+        all_coins::write(args, a, &lots, &orders, &cells, &gaps, &ctx)?;
     }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
@@ -1062,3 +1103,9 @@ pub mod joint;
 
 #[path = "wait.rs"]
 pub mod wait;
+
+#[path = "all_coins.rs"]
+pub mod all_coins;
+
+#[path = "next.rs"]
+pub mod next;

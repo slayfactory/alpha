@@ -1,0 +1,13 @@
+events	mine 2447	theirs 2447	matched 2447
+feature	both	differ	differ_not_resent	only_mine	only_theirs
+f1	2447	2431	2166	0	0
+f2	2447	0	0	0	0
+f3	2445	2	2	0	0
+f4	2447	93	85	0	0
+f5	2447	37	6	0	0
+f6	2445	0	0	0	2
+f7	2445	0	0	0	0
+f8	2441	0	0	6	0
+f9	2445	0	0	0	0
+f10	2447	1854	1618	0	0
+f11	2446	33	5	0	0

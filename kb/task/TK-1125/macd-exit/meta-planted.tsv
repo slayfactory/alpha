@@ -1,0 +1,7 @@
+side	diff_R	draws	share_p_below_0.05	share_p_below_0.025	share_all_of_candidate
+rise	0.5	200	0.665	0.555	0.555
+rise	0.6	200	0.800	0.745	0.745
+rise	0.75	200	0.940	0.905	0.905
+fall	0.5	200	0.705	0.570	0.570
+fall	0.6	200	0.915	0.860	0.860
+fall	0.75	200	0.995	0.995	0.995

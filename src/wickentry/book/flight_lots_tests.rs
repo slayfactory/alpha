@@ -37,3 +37,18 @@ fn a_long_and_a_short_of_one_position_number_keep_their_own_entries() {
     }
     assert_ne!(id(&long), id(&short));
 }
+
+#[test]
+fn the_step_of_the_day_before_cuts_and_the_days_own_stands_in() {
+    let steps = Steps::from([(("AAAUSDT".to_string(), 10), 0.0001)]);
+    assert!(step_under(&steps, "AAAUSDT", 10, 2.0, 1e-4));
+    assert!(step_under(&steps, "AAAUSDT", 11, 2.0, 1e-4));
+    assert!(!step_under(&steps, "AAAUSDT", 10, 0.5, 1e-4));
+    assert!(!step_under(&steps, "AAAUSDT", 12, 2.0, 1e-4));
+    assert!(!step_under(&steps, "BBBUSDT", 10, 2.0, 1e-4));
+    let coarse_before = Steps::from([
+        (("AAAUSDT".to_string(), 9), 0.01),
+        (("AAAUSDT".to_string(), 10), 0.0001),
+    ]);
+    assert!(!step_under(&coarse_before, "AAAUSDT", 10, 2.0, 1e-4));
+}

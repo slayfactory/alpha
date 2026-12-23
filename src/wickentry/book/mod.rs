@@ -12,10 +12,12 @@ pub mod events;
 mod events_tests;
 pub mod fetch;
 pub mod hour;
+pub mod meta;
 pub mod moments;
 pub mod pipeline;
 pub mod quotes;
 pub mod read;
+mod recheck;
 #[cfg(test)]
 mod replay;
 pub mod risktables;
@@ -305,6 +307,11 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// the second model over the blows (`meta.rs`): the feature table of the events, then the planted check and the reading
+    Meta {
+        #[command(subcommand)]
+        cmd: meta::MetaCmd,
+    },
     /// each event-bar row against its base over the grids (`events.rs`): pairs, cold lots, $ with its band, the level of the largest difference
     Events {
         /// run directories with `fills.tsv` and `macd-shape.tsv`, one a grid
@@ -366,6 +373,35 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// TK-1125, PS-1508: the tables of the re-check map (`recheck.rs`)
+    Recheck {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// `{"SYM": onboard ms}`
+        #[arg(long)]
+        ages: PathBuf,
+        /// the walk of the run with the list's cell
+        #[arg(long)]
+        list_walk: PathBuf,
+        #[arg(long, default_value_t = 504)]
+        list_cell: u32,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1125)]
+        seed: u64,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+    },
     /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
     Flight {
         /// run directories with `fills.tsv`, `blow-orders.tsv`, `rr-lots.tsv` (one a grid)
@@ -385,6 +421,32 @@ pub enum BookCmd {
         /// a directory: table.tsv and kinds.tsv
         #[arg(long)]
         out: PathBuf,
+        /// with `--next-ctx`: the tables of the next extreme (`next.rs`), the reader's `events.tsv`
+        #[arg(long, requires = "next_ctx")]
+        next_events: Option<PathBuf>,
+        /// the context directory with `<block>/ticks.tsv`
+        #[arg(long, requires = "next_events")]
+        next_ctx: Option<PathBuf>,
+        /// with the three below: the tables of the robot on every contract (`all_coins.rs`), `days.tsv`
+        #[arg(long, requires_all = ["all_rank", "all_events"])]
+        all_days: Option<PathBuf>,
+        /// the directory with `rank.i16` and `rank-syms.txt`
+        #[arg(long, requires = "all_days")]
+        all_rank: Option<PathBuf>,
+        /// the known wicks, `sym tk`
+        #[arg(long, requires = "all_days")]
+        all_events: Option<PathBuf>,
+        /// the minute store
+        #[arg(long, default_value = crate::wickfit::M42_ROOT)]
+        m42: PathBuf,
+        /// the cell of every contract and the list's cell
+        #[arg(long, default_value_t = 1504)]
+        all_cell: u32,
+        #[arg(long, default_value_t = 504)]
+        list_cell: u32,
+        /// with `--all-days`: the deposit of resting orders beside today's and the choice by price step, from these `sym day step`
+        #[arg(long, num_args = 1.., requires = "all_days")]
+        all_resting: Vec<PathBuf>,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
         /// the tables by the size of the blow at the send instead (`border*.tsv`)
@@ -408,6 +470,15 @@ pub enum BookCmd {
         lots: Option<PathBuf>,
         #[arg(long, requires = "lots")]
         lots_cell: Option<u32>,
+        /// `--lots` at our own side's price (`cut_own`) in place of the last print's
+        #[arg(long, requires = "lots")]
+        lots_own: bool,
+        /// `--lots`: the deposit counts only the lots whose price step of the day before is under this part of the entry price
+        #[arg(long, requires = "lots_ticks")]
+        lots_step_under: Option<f64>,
+        /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
+        #[arg(long, num_args = 1.., requires = "lots_step_under")]
+        lots_ticks: Vec<PathBuf>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -550,6 +621,7 @@ pub enum BookCmd {
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Meta { cmd } => meta::run(cmd),
         BookCmd::Events {
             runs,
             groups,
@@ -720,6 +792,31 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             seed,
             threads,
         }),
+        BookCmd::Recheck {
+            runs,
+            walk,
+            days,
+            ages,
+            list_walk,
+            list_cell,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        } => recheck::run(&recheck::Args {
+            runs,
+            walk,
+            days,
+            ages,
+            list_walk,
+            list_cell,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        }),
         BookCmd::Flight {
             runs,
             walk,
@@ -727,6 +824,15 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             base_walk,
             names,
             out,
+            next_events,
+            next_ctx,
+            all_days,
+            all_rank,
+            all_events,
+            m42,
+            all_cell,
+            list_cell,
+            all_resting,
             five_pct,
             border,
             joint,
@@ -737,6 +843,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             lots,
             lots_cell,
+            lots_own,
+            lots_step_under,
+            lots_ticks,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -745,6 +854,23 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 base_walk,
                 names,
                 out,
+                next: next_events.zip(next_ctx).map(|(events, ctx)| {
+                    risktables::follow::rings::late::flight::next::NextArgs { events, ctx }
+                }),
+                all: all_days
+                    .zip(all_rank)
+                    .zip(all_events)
+                    .map(|((days, rank), events)| {
+                        risktables::follow::rings::late::flight::all_coins::AllArgs {
+                            days,
+                            rank,
+                            events,
+                            m42,
+                            cell: all_cell,
+                            list: list_cell,
+                            resting: all_resting,
+                        }
+                    }),
                 five_pct,
                 border,
                 joint,
@@ -757,6 +883,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: lots_cell.zip(lots),
+                lots_own,
+                lots_step_under,
+                lots_ticks,
             },
         ),
         BookCmd::Wait {
@@ -777,6 +906,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 base_walk: Vec::new(),
                 names,
                 out,
+                next: None,
+                all: None,
                 five_pct: f64::INFINITY,
                 border: false,
                 joint: false,
@@ -789,6 +920,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: None,
+                lots_own: false,
+                lots_step_under: None,
+                lots_ticks: Vec::new(),
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

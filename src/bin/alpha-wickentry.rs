@@ -14,6 +14,7 @@ use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
+use alpha::wickentry::newhighs;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -21,6 +22,7 @@ use alpha::wickentry::retune::{
     volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
+use alpha::wickentry::{whoblow, whoblow_read};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -587,10 +589,21 @@ enum Cmd {
     },
     /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
     BlowList(blowlist::ListArgs),
+    /// TK-1125, PS-1493: impulse new highs - the event table, the three entries, the tables
+    NewHighs {
+        #[command(subcommand)]
+        cmd: newhighs::Cmd,
+    },
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
     BlowDiff(blowgate::DiffArgs),
+    /// TK-1125, H-490: the tape marks of every blow of the lists (`src/wickentry/whoblow.rs`)
+    WhoMarks(whoblow::Args),
+    /// TK-1125, H-490: those marks against the critic's rows
+    WhoGate(whoblow::GateArgs),
+    /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
+    WhoRead(whoblow_read::Args),
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -672,8 +685,12 @@ fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
+        Cmd::WhoMarks(a) => whoblow::run(&a),
+        Cmd::WhoGate(a) => whoblow::gate(&a),
+        Cmd::WhoRead(a) => whoblow_read::run(&a),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,
