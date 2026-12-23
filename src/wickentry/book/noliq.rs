@@ -302,8 +302,13 @@ fn test2(v: &[&Pair], draws: usize, seed: u64, wide: bool) -> [f64; 5] {
                 continue;
             };
             if let (Some(s), Some(k)) = (sum.get_mut(c), n.get_mut(c)) {
-                s[usize::from(h)] += x * w;
-                k[usize::from(h)] += w;
+                let (sum, count) = if h {
+                    (&mut s[1], &mut k[1])
+                } else {
+                    (&mut s[0], &mut k[0])
+                };
+                *sum += x * w;
+                *count += w;
             }
         }
         let (mut out, mut tot) = (0.0, 0.0);
@@ -337,6 +342,9 @@ fn without_best<K: Ord + Clone>(v: &[&Pair], key: impl Fn(&Pair) -> K) -> f64 {
 fn avg(v: &[f64]) -> f64 {
     v.iter().sum::<f64>() / float(v.len())
 }
+
+/// What a lot's row is cut in halves by.
+type Feature = fn(&Pair<'_>) -> Option<f64>;
 
 /// One row, long and short apart.
 fn row(t: &mut Table, name: &str, v: &[&Pair], draws: usize, seed: u64) {
@@ -636,7 +644,12 @@ fn gate(a: &Args, v: &[&Pair]) -> Result<()> {
     for p in &pool {
         let c = usize::from(p.slow.sd > 0) * 2 + usize::from(p.wild());
         if let Some(x) = cells.get_mut(c) {
-            x[usize::from(p.mark == Mark::Has)] += 1.0;
+            let slot = if p.mark == Mark::Has {
+                &mut x[1]
+            } else {
+                &mut x[0]
+            };
+            *slot += 1.0;
         }
     }
     let none: f64 = cells.iter().map(|c| c[0]).sum();
@@ -783,18 +796,12 @@ fn money(a: &Args, v: &[&Pair]) -> Result<()> {
     let noise = half(&|p| p.seen.noise);
     let usd = half(&|p| Some(p.seen.blow_usd));
     let sec = half(&|p| Some(p.seen.med_sec_usd));
-    let halves: [(&str, f64, Box<dyn Fn(&Pair) -> Option<f64>>); 3] = [
-        ("noise", noise, Box::new(|p: &Pair| p.seen.noise)),
-        (
-            "blow_usd",
-            usd,
-            Box::new(|p: &Pair| p.seen.read.then_some(p.seen.blow_usd)),
-        ),
-        (
-            "median_second",
-            sec,
-            Box::new(|p: &Pair| p.seen.read.then_some(p.seen.med_sec_usd)),
-        ),
+    let halves: [(&str, f64, Feature); 3] = [
+        ("noise", noise, |p| p.seen.noise),
+        ("blow_usd", usd, |p| p.seen.read.then_some(p.seen.blow_usd)),
+        ("median_second", sec, |p| {
+            p.seen.read.then_some(p.seen.med_sec_usd)
+        }),
     ];
     for (name, mid, g) in &halves {
         for (word, m) in [("none", Mark::None), ("has", Mark::Has)] {
