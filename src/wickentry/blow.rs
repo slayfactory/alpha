@@ -863,7 +863,7 @@ fn next_blow(t: &[i64], p: &[f64], t_blow: i64, sd: f64, cfg: &BlowCfg) -> i64 {
 /// passed since it (after a rejection: not before the robot knows of it). `bi=1` moves the arrival before the prints of its ms.
 /// `pass` = `Some(after)` (`wx`): the first print that would fill the order fills nothing and is written to `passed`; the order is gone and the second is sent at a print later than that one and than the print `after`.
 #[allow(clippy::too_many_arguments)]
-fn flight_fill(
+pub(crate) fn flight_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,

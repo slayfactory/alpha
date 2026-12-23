@@ -519,6 +519,31 @@ fn blow_entry(sc: &Scan, sdi: usize, f: BlowFill) -> Option<Entry> {
 
 /// `bl=w`: the close of the bar at which a position of side `sd` opened at print `k` would leave by rule P on the wave's periods over the cell's bars; `i64::MAX` when it never does on this tape.
 fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
+    let tape = WaveTape {
+        t: sc.t,
+        p: sc.p,
+        lat: sc.lat,
+        tick: sc.tick,
+    };
+    wave_end_on(&tape, cfg, (prm.macd.off_ms, prm.macd.bar_ms), k, sd)
+}
+
+/// The tape `wave_end_on` reads (the engine's window, or the coin-days of `newhighs`).
+pub(crate) struct WaveTape<'a> {
+    pub t: &'a [i64],
+    pub p: &'a [f64],
+    pub lat: i64,
+    pub tick: f64,
+}
+
+/// `wave_end` over a tape, `exit` = the cell's `(mo, mw)`.
+pub(crate) fn wave_end_on(
+    sc: &WaveTape,
+    cfg: &BlowCfg,
+    exit: (i64, i64),
+    k: usize,
+    sd: f64,
+) -> i64 {
     let (Some((fast, slow, sig)), Some(last)) = (cfg.wave, sc.t.len().checked_sub(1)) else {
         return i64::MAX;
     };
@@ -531,8 +556,8 @@ fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
         fast,
         slow,
         sig,
-        bar_ms: cfg.wave_bars((prm.macd.off_ms, prm.macd.bar_ms)).1,
-        off_ms: cfg.wave_bars((prm.macd.off_ms, prm.macd.bar_ms)).0,
+        bar_ms: cfg.wave_bars(exit).1,
+        off_ms: cfg.wave_bars(exit).0,
         ..MacdCfg::OFF
     };
     let pos = PosIn {
