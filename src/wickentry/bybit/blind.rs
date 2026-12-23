@@ -6,6 +6,7 @@
 
 use super::candles::MINUTE_MS;
 use super::coin::STEP_PRINTS;
+use super::fetch::pool;
 use super::fetch::symbols_of;
 use super::hours::LEAD_MIN;
 use crate::breakout::xgrid::xcols::date_of_day;
@@ -30,6 +31,9 @@ const CLOCK_MS: i64 = 30;
 const FINE: f64 = 1e-4;
 const PHASES: [u32; 4] = [0, 500, 250, 750];
 
+/// The most workers a step over coins takes.
+pub(super) const MOST_THREADS: usize = 6;
+
 #[derive(clap::Args, Debug)]
 pub struct BlindArgs {
     /// the directory of `bybit fetch` / `bybit binance`
@@ -52,6 +56,9 @@ pub struct BlindArgs {
     /// Binance's stored runs of the same days (`<dir>/p<phase>/fills.tsv`): coin-days with a lot there
     #[arg(long)]
     pub binance_run: PathBuf,
+    /// workers over the coins (the tables are the same with one)
+    #[arg(long, default_value_t = MOST_THREADS)]
+    pub threads: usize,
 }
 
 /// A TSV with a header, read by column names.
@@ -198,6 +205,9 @@ pub(super) struct Binance {
     tape: Option<(String, CoinTape)>,
     clock: HashMap<i64, i64>,
     steps: HashMap<(String, i64), i64>,
+    memo: HashMap<(String, i8, i64), Option<Around>>,
+    /// workers of the reads over coins
+    threads: usize,
 }
 
 impl Binance {
@@ -212,10 +222,20 @@ impl Binance {
             tape: None,
             clock: HashMap::new(),
             steps,
+            memo: HashMap::new(),
+            threads: 1,
         }
     }
 
+    pub(super) fn with_threads(mut self, threads: usize) -> Binance {
+        self.threads = threads;
+        self
+    }
+
     pub(super) fn around(&mut self, sym: &str, sd: i8, t: i64) -> Result<Option<Around>> {
+        if let Some(&x) = self.memo.get(&(sym.to_string(), sd, t)) {
+            return Ok(x);
+        }
         let name = self
             .names
             .get(sym)
@@ -229,16 +249,39 @@ impl Binance {
             return Ok(None);
         };
         let at = t - self.clock.get(&t.div_euclid(DAY_MS)).copied().unwrap_or(0);
-        let sl = tape.slice(at - NEAR_MS - PAD_MS, at + PAD_MS, at);
-        let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
-        Ok(around(
-            &sl.t,
-            &p,
-            f64::from(sd),
-            at - NEAR_MS,
-            at + NEAR_MS,
-            at,
-        ))
+        Ok(around_on(tape, sd, at))
+    }
+
+    /// Fills the memo `around` answers from, coin by coin in `threads` workers: the answers are the ones `around` would give one by one.
+    pub(super) fn prime(
+        &mut self,
+        asks: impl IntoIterator<Item = (String, i8, i64)>,
+        threads: usize,
+    ) -> Result<()> {
+        let mut by: BTreeMap<String, BTreeSet<(i64, i8, String)>> = BTreeMap::new();
+        for (sym, sd, t) in asks {
+            let Some(name) = self.names.get(&sym) else {
+                continue;
+            };
+            if !self.memo.contains_key(&(sym.clone(), sd, t)) {
+                by.entry(name.clone()).or_default().insert((t, sd, sym));
+            }
+        }
+        let by: Vec<(String, BTreeSet<(i64, i8, String)>)> = by.into_iter().collect();
+        let (root, clock) = (&self.root, &self.clock);
+        let done = pool(by.len(), threads, |k, _| {
+            let (name, of) = by.get(k).ok_or_else(|| anyhow!("no coin {k}"))?;
+            let mut tape = CoinTape::with_last_day(root, name, i64::MAX);
+            Ok(of
+                .iter()
+                .map(|(t, sd, sym)| {
+                    let at = t - clock.get(&t.div_euclid(DAY_MS)).copied().unwrap_or(0);
+                    ((sym.clone(), *sd, *t), around_on(&mut tape, *sd, at))
+                })
+                .collect::<Vec<_>>())
+        })?;
+        self.memo.extend(done.into_iter().flatten());
+        Ok(())
     }
 
     /// Is the coin's step on Binance the day before under 0.01 % of its price there.
@@ -259,6 +302,10 @@ impl Binance {
         let mut common = 0usize;
         let mut order: Vec<&Blow> = bybit.iter().filter(|b| !b.rpi && b.level == 5).collect();
         order.sort_by(|a, b| (&a.sym, a.t).cmp(&(&b.sym, b.t)));
+        self.prime(
+            order.iter().map(|b| (b.sym.clone(), b.sd, b.t)),
+            self.threads,
+        )?;
         for b in order {
             let Some(half) = self.around(&b.sym, b.sd, b.t)?.and_then(|a| a.half) else {
                 continue;
@@ -278,6 +325,8 @@ impl Binance {
                 self.clock.insert(day, m);
             }
         }
+        // the answers so far were read without the clock's correction
+        self.memo.clear();
         let early = all.iter().filter(|&&d| d <= -CLOCK_MS).count();
         let late = all.iter().filter(|&&d| d >= CLOCK_MS).count();
         let mut days: Vec<i64> = self.clock.values().copied().collect();
@@ -288,6 +337,13 @@ impl Binance {
             median(&mut days)
         ))
     }
+}
+
+/// What Binance's tape did around `at` (its own clock) against the side.
+fn around_on(tape: &mut CoinTape, sd: i8, at: i64) -> Option<Around> {
+    let sl = tape.slice(at - NEAR_MS - PAD_MS, at + PAD_MS, at);
+    let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
+    around(&sl.t, &p, f64::from(sd), at - NEAR_MS, at + NEAR_MS, at)
 }
 
 pub(super) fn kind(a: Option<Around>) -> &'static str {
@@ -657,9 +713,21 @@ pub fn run(a: &BlindArgs) -> Result<()> {
             ));
         }
     }
-    let mut bn = Binance::new(a.binance_root.clone(), symbols_of(&a.symbols)?, steps);
+    let threads = a.threads.clamp(1, MOST_THREADS);
+    let mut bn =
+        Binance::new(a.binance_root.clone(), symbols_of(&a.symbols)?, steps).with_threads(threads);
     fs::create_dir_all(&a.out)?;
     let clock = bn.set_clock(&bybit)?;
+    // every blow and every order's blow, coin by coin: the tables below ask for no other
+    let mut asks: Vec<(String, i8, i64)> =
+        bybit.iter().map(|b| (b.sym.clone(), b.sd, b.t)).collect();
+    for p in PHASES {
+        let orders = Tsv::open(&a.run.join(format!("p{p}")).join("blow-orders.tsv"))?;
+        for r in orders.rows(&["coin", "sd", "t_blow_ms"])? {
+            asks.push((at(&r, 0).to_string(), num(at(&r, 1))?, num(at(&r, 2))?));
+        }
+    }
+    bn.prime(asks, threads)?;
     let blows = blow_table(&bybit, &mut bn, &days, &holes)?;
     let (own_holed, own_minutes) = (blows.own_holed, blows.own_minutes);
     let engine = engine_table(&a.run, &mut bn, &days, &holes, &lot_days)?;

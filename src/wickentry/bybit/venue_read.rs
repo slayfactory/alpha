@@ -5,8 +5,8 @@
 //! The word is read on the mean R a lot of the fine step over ALL its filled lots of the four grids; the lots one 500 $ deposit a grid takes are
 //! beside, and every $ row is that deposit's. Band: 3-day blocks from 1 October, 4 000 draws, seed 1.
 
-use super::blind::{blows, kind, Binance, Holes};
-use super::fetch::symbols_of;
+use super::blind::{blows, kind, Binance, Holes, MOST_THREADS};
+use super::fetch::{pool, symbols_of};
 use super::reader::{parse_day, Row as Fill};
 use super::venue::{days_of, read_lots, VLot, FIRST_DAY, GRIDS, LAST_DAY};
 use crate::wickentry::book::read::drawdown_of;
@@ -70,6 +70,9 @@ pub struct ReadArgs {
     pub lots8: Option<PathBuf>,
     #[arg(long, requires = "lots8")]
     pub prices8: Option<PathBuf>,
+    /// workers over the coins (the tables are the same with one)
+    #[arg(long, default_value_t = MOST_THREADS)]
+    pub threads: usize,
     /// the held public file of AKEUSDT, 13 November (`.csv.gz`)
     #[arg(long)]
     pub ake: Option<PathBuf>,
@@ -442,26 +445,39 @@ fn beside(book: &str, bn: &[&Row], by: &[&Row], days: &[i64]) -> String {
         )
 }
 
-/// For each lot: 1 000 prints and more of its coin in the 24 ms up to its blow.
-fn rush_of(lots: &[VLot], tape_root: &std::path::Path) -> Result<Vec<bool>> {
-    let mut tape: Option<(String, CoinTape)> = None;
-    let mut out = Vec::with_capacity(lots.len());
-    for l in lots {
-        if tape.as_ref().is_none_or(|x| x.0 != l.coin) {
-            tape = Some((
-                l.coin.clone(),
-                CoinTape::with_last_day(tape_root, &l.coin, LAST_DAY + 1),
-            ));
-        }
-        let (_, t) = tape.as_mut().context("no tape")?;
-        let (sl, _, _) = t.slice_usd_bm(l.t_blow - RUSH_MS + 1, l.t_blow + 1, l.t_blow);
-        let n =
-            sl.t.iter()
-                .filter(|&&at| at > l.t_blow - RUSH_MS && at <= l.t_blow)
-                .count();
-        out.push(n >= RUSH_PRINTS);
+/// `of` over every lot with its coin's tape, coin by coin in `threads` workers; the answers in the lots' order.
+fn by_coin<T: Send>(
+    lots: &[VLot],
+    tape_root: &std::path::Path,
+    threads: usize,
+    of: impl Fn(&mut CoinTape, &VLot) -> T + Sync,
+) -> Result<Vec<T>> {
+    let mut coins: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, l) in lots.iter().enumerate() {
+        coins.entry(l.coin.as_str()).or_default().push(i);
     }
-    Ok(out)
+    let coins: Vec<(&str, Vec<usize>)> = coins.into_iter().collect();
+    let done = pool(coins.len(), threads, |k, _| {
+        let (coin, at) = coins.get(k).context("no coin")?;
+        let mut tape = CoinTape::with_last_day(tape_root, coin, LAST_DAY + 1);
+        at.iter()
+            .map(|&i| Ok((i, of(&mut tape, lots.get(i).context("no lot")?))))
+            .collect::<Result<Vec<_>>>()
+    })?;
+    let mut out: Vec<(usize, T)> = done.into_iter().flatten().collect();
+    out.sort_by_key(|x| x.0);
+    Ok(out.into_iter().map(|x| x.1).collect())
+}
+
+/// For each lot: 1 000 prints and more of its coin in the 24 ms up to its blow.
+fn rush_of(lots: &[VLot], tape_root: &std::path::Path, threads: usize) -> Result<Vec<bool>> {
+    by_coin(lots, tape_root, threads, |t, l| {
+        let (sl, _, _) = t.slice_usd_bm(l.t_blow - RUSH_MS + 1, l.t_blow + 1, l.t_blow);
+        sl.t.iter()
+            .filter(|&&at| at > l.t_blow - RUSH_MS && at <= l.t_blow)
+            .count()
+            >= RUSH_PRINTS
+    })
 }
 
 fn px_of(prices: &HashMap<Key, Px>, l: &VLot) -> Result<Px> {
@@ -555,28 +571,23 @@ pub fn run(a: &ReadArgs) -> Result<()> {
     for r in &t.rows {
         steps.insert((text(r, sym)?.to_string(), get(r, day)?), get(r, step)?);
     }
-    let mut bn = Binance::new(a.binance_root.clone(), symbols.clone(), steps);
+    let threads = a.threads.clamp(1, MOST_THREADS);
+    let mut bn = Binance::new(a.binance_root.clone(), symbols.clone(), steps).with_threads(threads);
     bn.set_clock(&blows(&a.levels.join("levels.tsv"))?)?;
+    bn.prime(
+        lots.iter().map(|l| (l.coin.clone(), l.sd, l.t_blow)),
+        threads,
+    )?;
     let kinds: Vec<&str> = lots
         .iter()
         .map(|l| Ok(kind(bn.around(&l.coin, l.sd, l.t_blow)?)))
         .collect::<Result<_>>()?;
     let days = days_of(&a.days)?;
     let holes = Holes::open(&a.levels)?;
-    let mut traded = Vec::with_capacity(lots.len());
-    let mut tape: Option<(String, CoinTape)> = None;
-    for l in &lots {
-        if tape.as_ref().is_none_or(|x| x.0 != l.coin) {
-            tape = Some((
-                l.coin.clone(),
-                CoinTape::with_last_day(&a.tape, &l.coin, LAST_DAY + 1),
-            ));
-        }
-        let (_, t) = tape.as_mut().context("no tape")?;
+    let traded = by_coin(&lots, &a.tape, threads, |t, l| {
         let (sl, usd, _) = t.slice_usd_bm(l.t_in, l.t_in + QUICK_MS + 1, l.t_in);
         // $ traded beyond our price: under it for a buy, over it for a sale
-        let beyond: f64 = sl
-            .pe8
+        sl.pe8
             .iter()
             .zip(usd.iter())
             .zip(&sl.t)
@@ -584,9 +595,8 @@ pub fn run(a: &ReadArgs) -> Result<()> {
                 at <= l.t_in + QUICK_MS && f64::from(l.sd) * (f64_from_i64(p) / 1e8 - l.p_in) < 0.0
             })
             .map(|((_, &u), _)| u)
-            .sum();
-        traded.push(beyond);
-    }
+            .sum::<f64>()
+    })?;
 
     let bn_all = binance_lots(&a.binance)?;
     let name = |coin: &str| symbols.get(coin).cloned().unwrap_or_default();
@@ -771,7 +781,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
         all_days,
     );
     // page row 5: the lots of a rush's blow from the run at 8 ms, the others as they are (joined before the deposit)
-    let rush = rush_of(&lots, &a.tape)?;
+    let rush = rush_of(&lots, &a.tape, threads)?;
     let rush_fine = rows.iter().zip(&rush).filter(|(x, &r)| x.fine && r).count();
     let rush_blows: std::collections::BTreeSet<(&str, i64)> = lots
         .iter()
@@ -783,7 +793,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
     if let (Some(lots8), Some(prices8)) = (&a.lots8, &a.prices8) {
         let l8 = read_lots(lots8)?;
         let p8 = read_prices(prices8)?;
-        let r8 = rush_of(&l8, &a.tape)?;
+        let r8 = rush_of(&l8, &a.tape, threads)?;
         let mut joined: Vec<Row> = rows
             .iter()
             .zip(&rush)

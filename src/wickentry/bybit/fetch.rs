@@ -129,7 +129,7 @@ fn in_blocks(blocks: &[Block], day: i64) -> bool {
 }
 
 /// Runs `f` over `0..n` in `threads` workers; the first error stops the rest.
-fn pool<T: Send>(
+pub(super) fn pool<T: Send>(
     n: usize,
     threads: usize,
     f: impl Fn(usize, usize) -> Result<T> + Sync,
