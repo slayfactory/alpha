@@ -1463,7 +1463,7 @@ fn wx_2_the_second_order_does_not_carry_the_dropped_sends_of_the_let_go_one() {
         (3_200, 93.7),
     ];
     let (_, log) = both(&prints, &wx_cfg(2), usize::MAX);
-    let log: Vec<_> = log.into_iter().filter(|o| o.sd > 0).collect();
+    let log: Vec<_> = log.into_iter().filter(|o| o.sd > 0.0).collect();
     assert_eq!(
         (log[0].why, log[0].rejected, log[0].drops.n),
         (Gone::Passed, 1, 1),

@@ -630,7 +630,7 @@ enum Price {
     Old,
     Own,
     After,
-    /// the walk capped at the tape, whatever price the walk file took as its own (`--cap-own`)
+    /// the walk file's `tape_px`: in a walk run with `--cap-own` the last print of our own side itself, one print with no size walked (a ceiling, not a price of the exit), not the walk capped at the tape; the tables keep the word `tape_cap`
     Tape,
 }
 
