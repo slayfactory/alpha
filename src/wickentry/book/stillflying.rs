@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use super::noliq::boot;
 use super::short::over_tape;
-use super::{float, grant, load_based, num, step_before, Days, Lot, Table, FINE, GRIDS};
+use super::{float, grant, load_based, num, step_before, Days, Lot, Table, FINE, GRIDS, LAST_DAY};
 use crate::breakout::feat::pdcompat::date_str;
 use crate::wickentry::book::tsv;
 use crate::wickentry::tape::CoinTape;
@@ -658,7 +658,7 @@ fn one_by_hand(root: &Path, r: &Row) -> String {
     let o = r.order;
     let send = o.t_order - FLIGHT_MS;
     let dir = -f64::from(o.sd);
-    let mut tape = CoinTape::new(root, &o.coin);
+    let mut tape = CoinTape::with_last_day(root, &o.coin, LAST_DAY);
     let before = prints(&mut tape, send - PATH_MS, send + 1, dir);
     let after = prints(&mut tape, r.lot.t_in, r.lot.t_in + PATH_MS + 1, dir);
     format!(
