@@ -7,6 +7,7 @@ pub mod data;
 pub mod deposit;
 pub mod events;
 pub mod marks;
+pub mod names;
 pub mod read;
 pub mod table;
 
