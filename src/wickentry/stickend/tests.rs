@@ -215,3 +215,19 @@ fn answer_is_plus_infinity_when_only_the_other_side_trades() {
     let got = marks(&t, &blow(), (1, 0), 101, None, None);
     assert_eq!(got[4], Some(f64::INFINITY));
 }
+
+/// The last print of a millisecond is a sale far behind while its best print stands at the top: no return.
+#[test]
+fn a_far_sale_at_the_end_of_a_millisecond_is_not_a_return() {
+    let t = vec![
+        p(0, 0.0, false, 10.0),
+        p(100, 5.5, false, 100.0),
+        p(101, 6.0, false, 100.0),
+        p(101, 0.5, true, 1.0),
+        p(120, 2.0, true, 10.0),
+    ];
+    let s = stick_of(&t, &blow()).unwrap();
+    assert_eq!((s.far, s.t_end), (REF + 6_000_000, 120));
+    let m = moments(&t, &blow(), &s);
+    assert_eq!(answer(&t, &blow(), &s, &m[0]).fill, None);
+}

@@ -95,6 +95,21 @@ pub fn inertia(all: &[One]) -> String {
             }
         }
     }
+    // of the way left at `ext` among the passed, how much was over before the order could stand
+    for (name, list) in LISTS {
+        let v = rows(all, list, 0, Kind::Ext, None);
+        let passed: Vec<&&Row> = v.iter().filter(|r| r.a.fill.is_some()).collect();
+        let left: f64 = passed.iter().fold(0.0, |a, r| a + r.a.left);
+        let over: f64 = passed.iter().fold(0.0, |a, r| a + r.a.over4.min(r.a.left));
+        let some = passed.iter().filter(|r| r.a.over4 > 0.0).count();
+        let _ = writeln!(
+            s,
+            "# {name}: of the way left of {} passed moments at `ext`, {:.1} % was over before T + 4 ms, some of it in {} % of them",
+            passed.len(),
+            100.0 * over / left.max(f64::MIN_POSITIVE),
+            pct(share(some, passed.len()))
+        );
+    }
     s
 }
 

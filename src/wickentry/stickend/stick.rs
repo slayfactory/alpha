@@ -2,8 +2,8 @@
 //!
 //! Choices the page (PS-1540) leaves open:
 //! * the stick's start in time: the last print before the blow print that stood less than a tenth of the blow's threshold beyond the reference price (the price is the reference's);
-//! * its end (once the threshold is reached): the first millisecond whose last print stands back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`. Inside a sweep single prints stand far behind it
-//!   (a low print of one ms, then higher ones), so one print is not a return; `pass` reads the return the same way;
+//! * its end (once the threshold is reached): the first millisecond in which **every** print stands back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`.
+//!   One print is not a return, and the last print of a millisecond is one print: inside a sweep it is often a sale at a hollow bid. `pass` reads the return the same way;
 //! * a return is measured in % of the running extreme (the live rule's bounce);
 //! * `stop first` / `back first` run 60 s from the fill print; the exchange's bound (H-503) is measured from the reference price (no mark price of the second is stored).
 
@@ -78,9 +78,25 @@ impl Blow {
     }
 }
 
-/// The print `k` is the last of its millisecond: the price standing at its end.
-fn ms_ends(tape: &[Print], k: usize) -> bool {
-    tape.get(k + 1).map(|q| q.t) != tape.get(k).map(|q| q.t)
+/// The farthest print of the current millisecond, over the prints fed so far.
+struct Ms {
+    best: i64,
+    t: Option<i64>,
+}
+
+impl Ms {
+    fn new() -> Ms {
+        Ms { best: 0, t: None }
+    }
+
+    /// Takes print `k`; `true` when it is the last one of its millisecond.
+    fn feed(&mut self, tape: &[Print], k: usize, b: &Blow, q: &Print) -> bool {
+        if self.t != Some(q.t) || b.beyond(q.p, self.best) {
+            self.best = q.p;
+        }
+        self.t = Some(q.t);
+        tape.get(k + 1).map(|n| n.t) != self.t
+    }
 }
 
 /// `(the print that reaches the threshold, the first print of the stick, its start in time)`. The order of the prints of one millisecond counts: a sweep starts and reaches the threshold inside it.
@@ -118,6 +134,7 @@ pub fn stick_of(tape: &[Print], b: &Blow) -> Option<Stick> {
             why,
         })
     };
+    let mut ms = Ms::new();
     for (k, q) in tape.iter().enumerate().skip(i0) {
         if k > reach && q.t - t_far > WAIT_MS {
             return over(far, t_far, t_far + WAIT_MS, EndWhy::Quiet);
@@ -126,7 +143,7 @@ pub fn stick_of(tape: &[Print], b: &Blow) -> Option<Stick> {
             far = q.p;
             t_far = q.t;
         }
-        if k >= reach && ms_ends(tape, k) && b.half_back(q.p, far) {
+        if ms.feed(tape, k, b, q) && k >= reach && b.half_back(ms.best, far) {
             return over(far, t_far, q.t, EndWhy::Half);
         }
     }
@@ -262,6 +279,7 @@ pub fn answer(tape: &[Print], b: &Blow, s: &Stick, m: &Moment) -> Answer {
     let mut run = m.ext;
     let mut early = m.ext;
     let mut fill = None;
+    let mut ms = Ms::new();
     for (k, q) in tape.iter().enumerate().skip(m.k) {
         if q.t >= arrive {
             if b.beyond(q.p, m.ext) {
@@ -276,7 +294,7 @@ pub fn answer(tape: &[Print], b: &Blow, s: &Stick, m: &Moment) -> Answer {
             run = q.p;
             early = q.p;
         }
-        if ms_ends(tape, k) && b.half_back(q.p, run) {
+        if ms.feed(tape, k, b, q) && b.half_back(ms.best, run) {
             break;
         }
     }
