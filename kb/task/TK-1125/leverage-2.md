@@ -57,16 +57,35 @@ Owner, 23.12: «ок ладно дай второе плечо и выгрузи
 | 2x, 8 000 | 8 074 (7 826) | 1 515 | 22.6 (22.2) | 8.52 | 662 / 113 / 0 | 9.1 | 6 421 |
 | 2x, none | 7 080 (6 818) | 1 316 | 24.8 (27.9) | 7.97 | 662 / 120 / -15 | 10.7 | 7 683 |
 
+The 712 $ between 5 000 $ and no ceiling hang on three losing lots (without them 8 376 against 8 324 $); the lower drawdown does not.
+
+## The set on the site: `--beyond-after` with the 30-lot band rule (`out-site`)
+
+Run: `site.sh`, srv `/data/tk1125/lev2/out-site/`, `--beyond-after` on walk and reader, no ceiling. Flag off: f1 / f2 `lots.tsv`, `grid0.tsv`, `grids.tsv` byte for byte the stored ones; `money.tsv` differs only by three columns added for the ceiling (`planned_usd`, `unfilled_usd`, `book_usd`), and `flight/` follows the book store, which has grown since (the 14:59 binary gives the same files as the new one on it).
+
+| mean of the four grids (grid 0 in brackets) | 1x fixed | 2x fixed | 1x reinvested | 2x reinvested |
+|---|---|---|---|---|
+| deposit at the end, $, page before | 1 500.71 | 2 392.68 | 2 996.50 | 7 080.44 |
+| exits past the band + charge under 0.05 bps (`out-both`) | 1 503.06 | 2 408.80 | 3 007.44 | 7 174.92 |
+| **now: exits past the band + 30-lot bands** | **1 503.06 (1 496.33)** | **2 395.49 (2 381.52)** | **3 007.44 (2 963.86)** | **7 094.95 (6 819.18)** |
+| gain, % of 500 $ | 200.6 (199.3) | 379.1 (376.3) | 501.5 (492.8) | 1 319.0 (1 263.8) |
+| drawdown, % | 10.48 (10.48) | 20.05 (20.05) | 9.60 (9.43) | 24.07 (26.52) |
+| Sharpe | 10.59 | 10.24 | 9.98 | 8.05 |
+| trades / won | 406.25 / 231.5 | 406.25 / 231 | 407.25 / 232 | 409 / 229 |
+| Oct / Nov / Dec 1-18, % | 122 / 56 / 23 | 231 / 107 / 41 | 212 / 65 / 17 | 645 / 121 / -14 |
+
+The verifier's expectation (about 1 503 / 2 394 / 3 007 / 7 050 $): 2x reinvested comes 0.6 % higher, the rest within 0.1 %. The page's replaced files: `/data/pages/ml/data/runs/wk-step.bak-20261223`.
+
 ## Speed of the reinvested walk
 
 A later round walks only the lots whose size is more than 1 $ away from the size they were walked at; the two leverages run side by side. Wall of both: before 431 + 665 = 1 096 s (one after the other, every round in full), after 818 s, and 667 and 626 s in two later runs of the same day (at 818 s the srv load average was about 19: a build and two other jobs). `money.tsv` differs by at most 0.17 $ (deposit at the end 0.10 $), not byte for byte; the rounds are the same (4 and 6). The nine books of the table above: 1 298 s.
 
-## Invented prices: exits past the 10 % band, and the band without a charge (`--beyond-after`, not on the page)
+## Invented prices: exits past the 10 % band, and the band without a charge (`--beyond-after`)
 
 Owner on the POWERUSDT short (fill 1796984724778, -105.55 $ reinvested): «она мне кажется странной. почему выход над графиком вообще? не на уровне стопа?» The exit 0.1842624 is no print and no level: the walk's book was 14 ms old, the tape was past its 10 % band, and `walk.rs` priced the order past the band at a constant 12 % from the stale best.
 
 - `book walk --beyond-after`: an exit with any of its $ priced by the constant takes the first stored book after the exit moment for its own order, never better than the own-side print; without such a book the old price; column `beyond_after`. A price the tape's print already replaced is not marked (KOMAUSDT 1791904817271 stays at 0.022597).
-- `book flight --beyond-after`: a volume band whose charge for an exit without a book is under 0.05 bps (negative too) takes the charge of all lots, as a band without a walked lot does.
+- `book flight --beyond-after`: a volume band with fewer than 30 walked lots takes the charge of all lots, as a band without a walked lot does. (The runs `out-both` of the table below had the first form of the rule: a charge under 0.05 bps.)
 - Flag off: the f1 and f2 `walk.tsv` and the f1 `lots.tsv` are byte-equal to the stored ones. Run: `beyond.sh`, srv `/data/tk1125/lev2/{out-beyond,out-both}/`, reinvested books settled again.
 
 | mean of the four grids | 1x fixed | 2x fixed | 1x reinvested | 2x reinvested |
@@ -80,7 +99,7 @@ Owner on the POWERUSDT short (fill 1796984724778, -105.55 $ reinvested): «он�
 | their $, grid 0, before -> after | -34.19 -> -25.59 | -68.37 -> -52.32 | -198.31 -> -156.29 | -1 142.48 -> -1 021.35 |
 
 - All lots of the walk file, before the step filter and the deposit: 7 a grid (1x), 8 a grid (2x) take the book after.
-- The empty band is the coins without a day-volume file (1 October). Leverage 1: 1.75 lots a grid, 13.74 $ -> 7.46 $ (fixed, mean of grids; the two CTUSDT lots of grid 0: 15.82 -> 8.69 $). Leverage 2: that band's charge is 0.47 - 0.51 bps, not 0, so the rule does not reach it and CTUSDT keeps almost the model's price; what 114 bps would take there is not counted.
+- The empty band is the coins without a day-volume file (1 October). Leverage 1: 1.75 lots a grid, 13.74 $ -> 7.46 $ (fixed, mean of grids; the two CTUSDT lots of grid 0: 15.82 -> 8.69 $). The band holds one walked lot. At leverage 2 its gap is 0.47 - 0.51 bps, so the rule does not reach it; the charge of all lots (123 - 129 bps) would take about 14 $ (fixed) and 125 $ (reinvested).
 - POWERUSDT at 11 557 $ (2x reinvested) gets worse with the book after: 0.1842624 -> 0.1844449.
 
 ## Weak points
@@ -89,6 +108,8 @@ Owner on the POWERUSDT short (fill 1796984724778, -105.55 $ reinvested): «он�
 - The prints cap reads ahead one second (model, as before), the arrival of 4 ms in a rush is not a measured fact (spec v8, weak place 1).
 - One seen window (1 Oct – 18 Dec), rule, step and leverage chosen on it; reinvestment compounds that fit.
 - 14 exits of about 1 320 a grid have no book (charged as before).
+- The fill takes 100 % of the $ that traded at our price or beyond in the second, as if we stood first. With a quarter of it (exit prices kept) 2x reinvested ends at about 3 700 $ with a drawdown of 38 %, 1x reinvested at about 2 600 $.
+- 1 October (7 lots a grid) takes the price step of its own whole day. Without that day the reinvested books end at 2 708 and 6 184 $.
 
 ## Where to look next
 

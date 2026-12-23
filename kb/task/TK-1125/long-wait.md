@@ -55,6 +55,7 @@ Engine turn `tk1125-hold` + `tk1125-hold2` (grids 250 and 750 kept in `/dev/shm`
 | 300 | 358 | 209 / 150 | 87 | 283 | 123 [-72 .. 342] | 607 | 368 [14 .. 747] | 27 |
 | 500 | 316 | 180 / 136 | 100 | 264 | 81 [-76 .. 243] | 348 | 109 [-139 .. 357] | 26 |
 
+- 4 to 8 ms: -434 $ [-735 .. -160]; without MAGMAUSDT and BTWUSDT -213 [-486 .. 37]; 4 to 12 ms: -625 [-941 .. -333], without them -438 [-732 .. -186].
 - One leg late at 100 ms: entry alone 250 $ (diff to live -759 [-1118 .. -451]); exit alone 1010 $ (+1 [-121 .. 125]).
 - Over 40 ms, at the drawdown of 4 ms (fine / every contract): 300 ms stands at 216 / 647 $ against 101 / 130 $ of 40 ms. The band of the difference is above zero in every contract (14 .. 747), not in the fine step (-72 .. 342). One cell between lower ones (200: 75 / 195 $; 500: 165 / 237 $).
 - 7 more cells, counted as tries.
@@ -93,7 +94,7 @@ Owner: «и еще попробуй сэмулировать задержку н
 - Signal, entry, cancel by the MACD's end, stop and MACD exit: a print seen f late and an order flying o reach the exchange d = f + o after the print. Same.
 - MACD bars are by event time; the robot computes the same bars f later. Same.
 - News of a fill: the stop is watched from the fill's own print; live the news comes by the private stream, not the late market data, and the stop fires at the later of the two, both within d. Same.
-- News of a rejection is NOT the same: the engine tells the robot `bf` = d after the arrival (live: the reply is not late by the market data), and the resend reads every print up to that moment, f ms newer than a late picture shows. Not mended; the lots it touches are counted per cell (`lots_after_reject`).
+- News of a rejection is NOT the same: the engine tells the robot `bf` = d after the arrival (live: the reply is not late by the market data). The resend reads every print up to that moment and arrives d after it, as the first send does: no look-ahead. Live the reply comes r after the arrival and the prints are f old, so the resend would leave at about r - f, not d: the engine's is late. Not mended. The live rule carries it as well (d = 4): 50 of its 406 fine lots, 194 $, come after a rejection; its $ with earlier news is not counted.
 - Quiet time `bq` counts from blow print to blow print: both late by the same f. Same.
 - The prints cap of the second (`fc=100`) is the exchange's side, not the robot's sight. Same.
 

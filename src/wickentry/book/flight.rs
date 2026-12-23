@@ -67,7 +67,7 @@ pub struct FlightArgs {
     pub power: f64,
     /// `--lots` with sizes that follow the deposit (`flight_reinvest.rs`)
     pub reinvest: Option<ReinvestArgs>,
-    /// `--beyond-after`: a volume band whose charge is 0 takes the charge of all lots (the walk's flag of the same name prices the exits
+    /// `--beyond-after`: a volume band with fewer than 30 walked lots takes the charge of all lots (the walk's flag of the same name prices the exits
     /// past the last band)
     pub beyond_after: bool,
 }
@@ -670,8 +670,8 @@ impl Price {
     }
 }
 
-/// 0.05 bps, a fraction: a charge under it prints as 0.0 bps.
-const ZERO_CHARGE: f64 = 0.05e-4;
+/// `--beyond-after`: a volume band with fewer walked lots than this has no charge of its own.
+const BAND_LOTS: usize = 30;
 
 /// The charge of an exit without a book: the mean of the worst quarter of model-minus-walk of its volume band, over every walked lot
 /// that neither netted nor crossed.
@@ -684,6 +684,11 @@ struct Charges {
 
 impl Charges {
     fn of(lots: &[Lot]) -> Charges {
+        Charges::of_at_least(lots, 0)
+    }
+
+    /// `of` where a band with fewer than `min` walked lots is as a band without one: it takes the charge of all lots.
+    fn of_at_least(lots: &[Lot], min: usize) -> Charges {
         let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
         let mut every = Vec::new();
         for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
@@ -695,11 +700,16 @@ impl Charges {
                 every.push(l.trade.net - w);
             }
         }
+        Charges::of_gaps(by_band, every, min)
+    }
+
+    fn of_gaps(by_band: HashMap<usize, Vec<f64>>, every: Vec<f64>, min: usize) -> Charges {
         Charges {
             booked: !every.is_empty(),
             any: worst_quarter(every),
             bands: by_band
                 .into_iter()
+                .filter(|(_, v)| v.len() >= min)
                 .map(|(b, v)| (b, worst_quarter(v)))
                 .collect(),
         }
@@ -711,12 +721,6 @@ impl Charges {
 
     fn of_band(&self, band: usize) -> f64 {
         self.bands.get(&band).copied().unwrap_or(self.any)
-    }
-
-    /// `--beyond-after`: a band whose charge is 0 (under `ZERO_CHARGE`, a negative one too) is as a band without a walked lot of its own.
-    fn without_zero_bands(mut self) -> Charges {
-        self.bands.retain(|_, c| *c >= ZERO_CHARGE);
-        self
     }
 }
 
@@ -1038,10 +1042,8 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         )?;
     }
 
-    let mut gaps = Charges::of(&lots);
-    if args.beyond_after {
-        gaps = gaps.without_zero_bands();
-    }
+    let min = if args.beyond_after { BAND_LOTS } else { 0 };
+    let gaps = Charges::of_at_least(&lots, min);
     let ctx = ctx_of(args, &lots, grids);
 
     if args.border || args.joint {

@@ -43,7 +43,7 @@ Every contract: live 1334 $ (dd 151); 20 ms .. 10 s = 881, 952, 955, 1136, 1207,
 - At the drawdown of live the cells 20 ms .. 3 s stand above 1009 $, and more than three neighbours do so together (250 ms is below: 815). 10 cells = 10 tries; the best at that drawdown is 1 s: 1418 $ (937 $ at dd 35).
 - The mix rows are 10 more rows looked at; no band lies above zero.
 - Days are seen and the split by time to fill was seen before the page.
-- This run differs from row 4 of `long-wait.md` (orders dropped after the fact): a taken-back order frees the coin for the next blow. Lots kept / new / lost against live are in `long-wait/life-tables.md` (20 ms, kept / new / lost: fine step 191 / 0 / 215, every contract 401 / 9 / 741).
+- This run differs from row 4 of `long-wait.md` (orders dropped after the fact): a taken-back order frees the coin for the next blow. Lots kept / new / lost against live are in `long-wait/life-tables.md` (20 ms, kept / new / lost: fine step 191 / 0 / 215, every contract 401 / 9 / 741). On the fine step no life up to 2 s takes a new lot; the difference is the dropped late lots alone.
 - Stops within 1 s of the fill (lots a grid, R): live 110 (-91); 20 ms 54 (-38); 1 s 81 (-60); 10 s 117 (-101).
 
 ## Is the smaller drawdown one path's luck? (the coordinator's last look; stored lots only)
@@ -59,6 +59,8 @@ Every contract: live 1334 $ (dd 151); 20 ms .. 10 s = 881, 952, 955, 1136, 1207,
 | live longs + 100 ms shorts | 29 / 43 / 71 | 868 / 1331 / 1902 | 0.60 | 0.99 | 0.97 |
 
 Live's own drawdown in the draws: 38 / 56 / 88 $ (52 on the path). Every contract, the share that beats live at an equal drawdown: 0.82, 0.88, 0.92.
+
+Without the block of 22 - 24 October live is 890 $ at 41 $ and the 1 s life 962 $ at that drawdown (x1.08, not x1.41). The best of the 20 rows picked on one half of the blocks gives x1.16 [0.74 .. 1.65] on the other.
 
 By grid and by half, $ / drawdown $ / $ at live's drawdown:
 
