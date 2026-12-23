@@ -45,3 +45,46 @@ Every contract: live 1334 $ (dd 151); 20 ms .. 10 s = 881, 952, 955, 1136, 1207,
 - Days are seen and the split by time to fill was seen before the page.
 - This run differs from row 4 of `long-wait.md` (orders dropped after the fact): a taken-back order frees the coin for the next blow. Lots kept / new / lost against live are in `long-wait/life-tables.md` (20 ms, kept / new / lost: fine step 191 / 0 / 215, every contract 401 / 9 / 741).
 - Stops within 1 s of the fill (lots a grid, R): live 110 (-91); 20 ms 54 (-38); 1 s 81 (-60); 10 s 117 (-101).
+
+## Is the smaller drawdown one path's luck? (the coordinator's last look; stored lots only)
+
+`book hold --mix --dd 3305,103305,103302` (commit 49370a34b, binary md5 9e4b2b85); tables `long-wait/life-dd-boot.tsv`, `life-dd-parts.tsv`, `life-dd-trades.tsv`. Three rows picked after the table above was seen; the family is 10 + 10 rows, and no share below is corrected for that.
+
+3-day blocks drawn together for both books (4 000 draws, seed 1), fine step; 5 / 50 / 95 %:
+
+| row | its drawdown $ | $ at an equal drawdown | share: more $ | share: less drawdown | share: beats live at equal drawdown |
+|---|---|---|---|---|---|
+| life 1 s, both sides | 27 / 35 / 52 | 820 / 1524 / 2307 | 0.16 | 0.98 | 0.94 |
+| live longs + 1 s shorts | 30 / 47 / 81 | 751 / 1232 / 1893 | 0.72 | 0.89 | 0.90 |
+| live longs + 100 ms shorts | 29 / 43 / 71 | 868 / 1331 / 1902 | 0.60 | 0.99 | 0.97 |
+
+Live's own drawdown in the draws: 38 / 56 / 88 $ (52 on the path). Every contract, the share that beats live at an equal drawdown: 0.82, 0.88, 0.92.
+
+By grid and by half, $ / drawdown $ / $ at live's drawdown:
+
+| part | live | life 1 s | longs + 1 s shorts | longs + 100 ms shorts |
+|---|---|---|---|---|
+| grid 0 | 1003 / 52 | 945 / 34 / 1474 | 1047 / 41 / 1334 | 1030 / 40 / 1347 |
+| grid 500 | 1010 / 52 | 933 / 36 / 1361 | 1038 / 41 / 1327 | 1027 / 40 / 1343 |
+| grid 250 | 997 / 52 | 923 / 35 / 1371 | 1022 / 41 / 1293 | 1009 / 40 / 1320 |
+| grid 750 | 1026 / 52 | 945 / 34 / 1474 | 1058 / 41 / 1349 | 1032 / 40 / 1350 |
+| 1 Oct - 8 Nov | 725 / 52 | 669 / 35 / 1013 | 758 / 41 / 964 | 742 / 40 / 971 |
+| 9 Nov - 18 Dec | 284 / 30 | 268 / 25 / 322 | 284 / 28 / 311 | 282 / 25 / 343 |
+
+The four grids are nearly the same trades, not four tries.
+
+Live's 52 $ (fine step) is one night, the same 9 lots on every grid, 23 Oct 19:55 - 24 Oct 01:30 UTC, every one stopped:
+
+| fill (UTC) | coin | side | $ | signal to fill ms | not taken by |
+|---|---|---|---|---|---|
+| 23 Oct 19:55 | IRYSUSDT | short | -12.8 | 8 | - |
+| 23 Oct 19:59 | IRYSUSDT | long | -4.3 | 2063 | 1 s |
+| 23 Oct 21:36 | AGTUSDT | long | -4.8 | 2088 | 1 s |
+| 23 Oct 23:31 | AGTUSDT | long | -5.5 | 5 | - |
+| 24 Oct 00:25 | BIRBUSDT | short | -5.6 | 1210 | 1 s, both mixes |
+| 24 Oct 00:35 | BIRBUSDT | short | -6.8 | 1758 | 1 s, both mixes |
+| 24 Oct 00:43 | BIRBUSDT | long | -2.1 | 223 | - |
+| 24 Oct 00:44 | BIRBUSDT | long | -5.9 | 217 | 1 s |
+| 24 Oct 01:30 | IRYSUSDT | long | -4.7 | 773 | - |
+
+The 1 s life removes 5 of the 9 (-27.4 $ of -52.4); each mix removes the two BIRB shorts (-12.4 $). In every contract live's deepest fall is another one (5 - 11 Dec, about 150 $, 95 - 110 lots a grid).

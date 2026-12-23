@@ -184,5 +184,5 @@ Engine turn: the coordinator's `tk1125-zone2` (`f5bb494f`), four gates `gate1504
 
 ## Next
 
-1. H-530 (`order-life.md`): the drawdown check the coordinator asked for (`book hold --dd 3305,103305,103302 --mix`, commit 49370a34b). Binary: Sofia `/opt/alpha-compute/bin-tk1125/alpha-wickentry-read4` -> srv `/data/tk1125/hold/`; runs `/dev/shm/tk1125-life/run`, walk and tables `/dev/shm/tk1125-life-read` (`hold/read.sh`, cells `live:0:1504`, `life:20..10000:3300..3309`). Tables to `long-wait/life-dd-*.tsv`, then the note, CI, the final report.
+1. Nothing left to run for rows 1 - 9; H-530 is in `order-life.md`.
 2. Row 5 (market entry after the signal): no key of the engine gives it on our side of the blow (`bs=f` is the other side, at the blow or its break); the row is dropped.
