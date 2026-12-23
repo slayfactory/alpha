@@ -13,6 +13,7 @@ use alpha::wickentry::coinban_tables;
 use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
+use alpha::wickentry::lagtake;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::newhighs;
 use alpha::wickentry::openint;
@@ -616,6 +617,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: otherex::OtherCmd,
     },
+    /// TK-1125, H-512 / PS-1522: take Bybit's old price while Binance is gone (`src/wickentry/lagtake/`)
+    Lagtake {
+        #[command(subcommand)]
+        cmd: lagtake::LagCmd,
+    },
     /// TK-1125, H-490: those marks against the critic's rows
     WhoGate(whoblow::GateArgs),
     /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
@@ -711,6 +717,7 @@ fn main() -> Result<ExitCode> {
         Cmd::WhoGate(a) => whoblow::gate(&a),
         Cmd::WhoRead(a) => whoblow_read::run(&a),
         Cmd::Other { cmd } => otherex::run(&cmd),
+        Cmd::Lagtake { cmd } => lagtake::run(&cmd),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

@@ -55,6 +55,8 @@ pub struct Args {
     pub cap_tape: Option<PathBuf>,
     /// the headline cap is the second row's: our own side's print (`--cap-own`), for the readers that take one price
     pub cap_own: bool,
+    /// `--beyond-after`: an exit priced by `BEYOND` takes the first book after the moment (needs `cap_tape` and `store`)
+    pub beyond_after: bool,
     /// the column `spread_bps`
     pub spread: bool,
     /// stop exits priced again, sold later
@@ -389,6 +391,70 @@ pub fn through_tape(book: &Book, sd: i8, coins: f64, tape: Option<f64>, behind: 
     } else {
         px.max(tape)
     }
+}
+
+/// Is the price `through_tape` gives this order made of `BEYOND`: some of its $ lie past the last band and the tape's print did not
+/// take the place of the book's price.
+pub fn priced_beyond(book: &Book, sd: i8, coins: f64, tape: Option<f64>) -> bool {
+    let (top, depth, s) = if sd > 0 {
+        (book.bid, &book.b, 1.0)
+    } else {
+        (book.ask, &book.a, -1.0)
+    };
+    let d = tape.map_or(0.0, |t| s * (top - t) / top);
+    let gone = if d > 0.0 { within_dist(depth, d) } else { 0.0 };
+    let last = depth.last().copied().unwrap_or(0.0);
+    gone + coins * top > last
+        && tape.is_none_or(|t| s * (price_behind(book, sd, coins, gone) - t) < 0.0)
+}
+
+/// `--beyond-after`: an exit priced by `BEYOND` (`caps`: the cap `walked` was priced with) takes the price of the first book after the
+/// moment (`after`) for its order, never better than our own side's print (`own`); without such a book it keeps its price. Returns, per
+/// lot, whether the order's price was replaced.
+pub fn beyond_after(
+    lots: &[Lot],
+    books: &Books,
+    walked: &mut [Walked],
+    caps: &[Option<f64>],
+    own: &[Option<f64>],
+    after: &HashMap<(String, i64), (i64, Book)>,
+    exit_add_ms: i64,
+) -> Vec<bool> {
+    let size = order_coins(lots, &risk_cells(lots));
+    let mut marks = vec![false; lots.len()];
+    for (((i, l), w), mark) in lots.iter().enumerate().zip(walked).zip(&mut marks) {
+        if w.status != Status::Walked {
+            continue;
+        }
+        let moment = l.t_out + exit_add_ms;
+        let (Some(book), Some((_, next))) = (
+            books
+                .get(&l.coin)
+                .and_then(|m| m.get(&moment))
+                .and_then(Option::as_ref),
+            after.get(&(l.coin.clone(), moment)),
+        ) else {
+            continue;
+        };
+        let cap = caps.get(i).copied().flatten();
+        let limit = own.get(i).copied().flatten();
+        let later = |coins: f64| {
+            let px = price(next, l.sd, coins);
+            limit.map_or(px, |t| if l.sd > 0 { px.min(t) } else { px.max(t) })
+        };
+        let net = |px: f64| f64::from(l.sd) * (px - l.p_in) / l.p_in * 1e4 - MAKER_BPS - TAKER_BPS;
+        let coins = size.get(&order_of(l)).copied().unwrap_or(0.0);
+        if priced_beyond(book, l.sd, coins, cap) {
+            let px = later(coins);
+            w.real = Some((px, net(px), l.notional() * net(px) * 1e-4));
+            *mark = true;
+        }
+        let alone = l.notional() / l.p_in;
+        if priced_beyond(book, l.sd, alone, cap) {
+            w.solo_usd = Some(l.notional() * net(later(alone)) * 1e-4);
+        }
+    }
+    marks
 }
 
 /// $ lost against the best price by the first `usd` $ of one side.
@@ -1233,7 +1299,7 @@ pub fn run(args: &Args) -> Result<()> {
     let caps = pick_caps(&lots, &books, args, &printed);
     let mut walked = walk_capped(&lots, &books, args.exit_add_ms, args.max_age_ms, &caps);
     // beside the capped walk: the walk as it was, the cap at our own side's print, the first book after the moment
-    let beside = match (&args.cap_tape, &args.store) {
+    let mut beside = match (&args.cap_tape, &args.store) {
         (Some(_), Some(opts)) => Some((
             walk(&lots, &books, args.exit_add_ms, args.max_age_ms),
             walk_capped(
@@ -1246,6 +1312,33 @@ pub fn run(args: &Args) -> Result<()> {
             books_after(&lots, args.exit_add_ms, opts)?,
         )),
         _ => None,
+    };
+    // the price of an exit past the last band: the first book after the moment, for the headline price and for `own_px`
+    let marks = if args.beyond_after {
+        let Some((_, own, after)) = &mut beside else {
+            anyhow::bail!("--beyond-after needs the tape's cap and --store");
+        };
+        let limits = own_caps(&lots, &books, args.exit_add_ms, &printed);
+        beyond_after(
+            &lots,
+            &books,
+            &mut walked,
+            &caps,
+            &limits,
+            after,
+            args.exit_add_ms,
+        );
+        Some(beyond_after(
+            &lots,
+            &books,
+            own,
+            &limits,
+            &limits,
+            after,
+            args.exit_add_ms,
+        ))
+    } else {
+        None
     };
     let coins = order_coins(&lots, &risk_cells(&lots));
     let ends = (args.entry == Entry::Taker).then(|| {
@@ -1305,6 +1398,9 @@ pub fn run(args: &Args) -> Result<()> {
     }
     if beside.is_some() {
         head.push_str("\ttape_px\told_px\town_px\tafter_px\tafter_age");
+    }
+    if marks.is_some() {
+        head.push_str("\tbeyond_after");
     }
     writeln!(o, "{head}")?;
     let empty = |v: Option<String>| v.unwrap_or_default();
@@ -1411,6 +1507,10 @@ pub fn run(args: &Args) -> Result<()> {
                 empty(px),
                 empty(after.map(|a| a.0.to_string()))
             )?;
+        }
+        if let Some(marks) = &marks {
+            let mark = marks.get(i).copied().unwrap_or(false);
+            write!(o, "\t{}", u8::from(mark))?;
         }
         writeln!(o)?;
     }

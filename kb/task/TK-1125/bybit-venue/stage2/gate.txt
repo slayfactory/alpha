@@ -1,0 +1,72 @@
+== fetch (three blocks in one pass)
+one-minute requests 0; candles in 2 s; throttle answers (10006) waited out 0
+vendor: files asked 186351, missing 999, bytes 26322077845, retried 3; wall 4480 s
+contracts 548 (without candles 0), hours held 171633, days kept in the store 4223; rows given twice 0, rows over an hour off their file 0, prices past 8 decimals 0, moving prints within 10 s of a resumed tape 2
+month	hours_read	hour_size_differs	hour_under_99pct	hours_without_candle	blow_minutes	blow_minutes_holed	blow_minutes_without_a_blow_on_tape	other_minutes	other_minutes_holed
+2026-10	63262	250 (0.39 %)	168	60	11900	96 (0.80 %)	11244	2812126	4241 (0.15 %)
+2026-11	60098	410 (0.68 %)	290	297	11071	48 (0.43 %)	10445	2655700	2113 (0.07 %)
+2026-12	48273	385 (0.79 %)	316	3	12020	69 (0.57 %)	11293	2287018	1692 (0.07 %)
+minutes of the blows holed: 213 of 34991 (0.60 %); the bar is 5 %: at or under
+
+block 2026-10: windows 4940 of 375 coins, list blows 9575 (outside the windows 0), days written with no full day before (own step) 959, step of the last full day differs 3
+block 2026-11: windows 4059 of 269 coins, list blows 8330 (outside the windows 2), days written with no full day before (own step) 456, step of the last full day differs 15
+block 2026-12: windows 4131 of 362 coins, list blows 8648 (outside the windows 0), days written with no full day before (own step) 472, step of the last full day differs 0
+fetch wall 4506 s store 1.3G peak_bytes 6772555776
+== November day files against stage 1
+stage-1 November day files 1141: different 6, missing in the one pass 0; only in the one pass 4
+different, by day:
+      6 2026-11-30 
+== lots, 4 ms
+lots a grid 833.00, fine step 296.50 (four grids 3332 / 1186)
+exit 4: lots 1810, send rebuilt 1810, of them not at the first firing 0
+exit 30: lots 1410, send rebuilt 1410, of them not at the first firing 0
+exit 36: lots 112, send rebuilt 112, of them not at the first firing 0
+filled within 4 ms of the order's arrival: 23.3 % of all lots; coin-hours of the fine exits 207
+== books, 4 ms
+files asked 417, missing 0, 3.492 GB
+arrivals whose snapshot is 0 hours back: 1983
+== price, 4 ms
+fine step: lots whose replayed hours hold a chain break 0
+fine step: lots (four grids) 1186, without a book 0 = 0.00 % []; age of the last state ms median 10 p90 18; wait for the first after median 10 p90 19; crossed states 0; without a print 0
+all lots: lots whose replayed hours hold a chain break 0
+all lots: lots (four grids) 3332, without a book 9 = 0.27 % [depth 8, state after too late 1]; age of the last state ms median 10 p90 19; wait for the first after median 11 p90 19; crossed states 0; without a print 4
+mean gap of the worst quarter, book against print: 1.1470 %
+== the run at 8 ms (entry bf and exit ml): lots
+lots a grid 797.00, fine step 287.50 (four grids 3188 / 1150)
+exit 4: lots 1694, send rebuilt 1694, of them not at the first firing 0
+exit 30: lots 1355, send rebuilt 1355, of them not at the first firing 0
+exit 36: lots 139, send rebuilt 139, of them not at the first firing 0
+filled within 4 ms of the order's arrival: 30.6 % of all lots; coin-hours of the fine exits 199
+== books, 8 ms
+files asked 7, missing 0, 0.045 GB
+arrivals whose snapshot is 0 hours back: 1927
+== price, 8 ms
+fine step: lots whose replayed hours hold a chain break 0
+fine step: lots (four grids) 1150, without a book 0 = 0.00 % []; age of the last state ms median 10 p90 18; wait for the first after median 11 p90 19; crossed states 0; without a print 0
+all lots: lots whose replayed hours hold a chain break 0
+all lots: lots (four grids) 3188, without a book 5 = 0.16 % [depth 4, state after too late 1]; age of the last state ms median 10 p90 18; wait for the first after median 11 p90 19; crossed states 0; without a print 5
+mean gap of the worst quarter, book against print: 1.0081 %
+== threads: every output against its one-thread one (blind, price, read), walls
+gate blind, November against stage 1:
+gate blind, 79 days against the one-thread pass:
+gate price, November against stage 1: same
+gate read, 1 thread against 6:
+5.0G	/dev/shm/tk1125-byvenue/raw
+/dev/vda1       394G  363G   16G  96% /
+      1   same beside.tsv
+      2   same blows-by-contract.tsv
+      2   same blows-by-day.tsv
+      2   same lots-by-grid.tsv
+      1   same lots-read.tsv
+      1   same pairs.tsv
+      1   same rows.tsv
+      2   same summary.tsv
+== the price binary with the hour-snapshot cache against the stored prices
+bf334a65266d7511694fc19a430e5c71  /data/tk1125/bybit-venue/alpha-wickentry-par.bf334a65
+prices-nov.tsv wall 66 s
+  same as /data/tk1125/bybit-venue/prices.tsv
+prices2-4.tsv wall 187 s
+  same as /data/tk1125/bybit-venue/prices2-4.tsv
+prices2-8.tsv wall 184 s
+  same as /data/tk1125/bybit-venue/prices2-8.tsv
+== walls of the steps the first threaded script did not print (from the output files' times): blind 79 days 39 s on 6 threads (7 min 56 s on one core), books 4 ms 545 s for 3.49 GB, price 4 ms 576 s without the hour cache, read November 32 s on 1 thread and 16 s on 6
