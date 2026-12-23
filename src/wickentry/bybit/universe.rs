@@ -62,17 +62,20 @@ fn venue_types(tmp: &Path) -> Result<BTreeMap<String, String>> {
             let url = format!("{INFO}{status}&cursor={cursor}");
             let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
             let v: serde_json::Value = serde_json::from_slice(&body)?;
-            let list = v["result"]["list"]
-                .as_array()
+            let list = v
+                .pointer("/result/list")
+                .and_then(serde_json::Value::as_array)
                 .ok_or_else(|| anyhow!("{url}: no list"))?;
             for x in list {
-                if let Some(s) = x["symbol"].as_str() {
-                    let kind = x["symbolType"].as_str().unwrap_or("").to_string();
+                let text = |k: &str| x.get(k).and_then(serde_json::Value::as_str);
+                if let Some(s) = text("symbol") {
+                    let kind = text("symbolType").unwrap_or("").to_string();
                     m.entry(s.to_string()).or_insert(kind);
                 }
             }
-            cursor = v["result"]["nextPageCursor"]
-                .as_str()
+            cursor = v
+                .pointer("/result/nextPageCursor")
+                .and_then(serde_json::Value::as_str)
                 .unwrap_or("")
                 .to_string();
             if cursor.is_empty() || list.is_empty() {
@@ -109,12 +112,18 @@ fn name_map(path: &Path) -> Result<BTreeMap<String, String>> {
     let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let v: serde_json::Value = serde_json::from_str(&text)?;
     let mut m = BTreeMap::new();
-    for s in v["same"].as_array().ok_or_else(|| anyhow!("no `same`"))? {
+    let list = |k: &str| {
+        v.get(k)
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| anyhow!("no `{k}`"))
+    };
+    for s in list("same")? {
         let s = s.as_str().ok_or_else(|| anyhow!("`same`: not a name"))?;
         m.insert(s.to_string(), s.to_string());
     }
-    for pair in v["odd"].as_array().ok_or_else(|| anyhow!("no `odd`"))? {
-        let (Some(a), Some(b)) = (pair[0].as_str(), pair[1][0].as_str()) else {
+    for pair in list("odd")? {
+        let text = |p: &str| pair.pointer(p).and_then(serde_json::Value::as_str);
+        let (Some(a), Some(b)) = (text("/0"), text("/1/0")) else {
             return Err(anyhow!("`odd`: not a pair: {pair}"));
         };
         m.insert(a.to_string(), b.to_string());

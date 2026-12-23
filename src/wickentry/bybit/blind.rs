@@ -309,14 +309,6 @@ fn median(v: &mut [i64]) -> String {
     v.get(v.len() / 2).map_or("-".into(), i64::to_string)
 }
 
-fn pct(n: usize, of: usize) -> String {
-    if of == 0 {
-        return "-".into();
-    }
-    let p = (n * 1000 + of / 2) / of;
-    format!("{}.{}", p / 10, p % 10)
-}
-
 /// Counts of one row of the blow table.
 #[derive(Default)]
 struct Count {

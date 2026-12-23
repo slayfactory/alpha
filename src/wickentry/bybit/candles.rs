@@ -23,18 +23,20 @@ pub fn hourly(sym: &str, first: i64, last: i64, tmp: &Path) -> Result<Candles> {
         let url = format!("{KLINE}&symbol={sym}&start={start}&end={to}");
         let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
         let v: serde_json::Value = serde_json::from_slice(&body)?;
-        match v["retCode"].as_i64() {
+        match v.get("retCode").and_then(serde_json::Value::as_i64) {
             Some(0) => {}
             // 10001 = "params error: Symbol Invalid" (a contract the venue has delisted): no candles
             Some(10_001) => return Ok(Candles::new()),
-            _ => return Err(anyhow!("{url}: {}", v["retMsg"])),
+            _ => return Err(anyhow!("{url}: {v}")),
         }
-        for row in v["result"]["list"]
-            .as_array()
+        for row in v
+            .pointer("/result/list")
+            .and_then(serde_json::Value::as_array)
             .ok_or_else(|| anyhow!("{url}: no list"))?
         {
-            let num = |i: usize| row[i].as_str().and_then(|s| s.parse::<f64>().ok());
-            let at = row[0].as_str().and_then(|s| s.parse::<i64>().ok());
+            let text = |i: usize| row.get(i).and_then(serde_json::Value::as_str);
+            let num = |i: usize| text(i).and_then(|s| s.parse::<f64>().ok());
+            let at = text(0).and_then(|s| s.parse::<i64>().ok());
             let (Some(at), Some(high), Some(low)) = (at, num(2), num(3)) else {
                 return Err(anyhow!("{url}: a bad candle {row}"));
             };
