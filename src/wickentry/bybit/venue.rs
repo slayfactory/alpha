@@ -535,7 +535,7 @@ pub fn books(a: &BooksArgs) -> Result<()> {
     for (sym, at) in arrivals(&lots, a.fine_only) {
         let mut fetch = |hour: i64| -> Result<Option<Hour>> {
             ensure!(
-                hour >= FIRST_DAY * 24 && hour < (LAST_DAY + 1) * 24,
+                (FIRST_DAY * 24..(LAST_DAY + 1) * 24).contains(&hour),
                 "{sym}: hour {hour} may not be opened"
             );
             let path = a.raw.join(cache_name(&sym, hour));
