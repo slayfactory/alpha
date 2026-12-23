@@ -3,6 +3,7 @@
 //! bounce and new extreme (`events.tsv`), today's order E0 (`blow_fills`, the cell `be` / `bb=2` / `bl=w`), the reproduction against the engine's cell and the compact path of every coin (`paths/<SYM>.bin`).
 //! `new-highs entries` — E0, E2 and E3 of every event over the paths (`trades.tsv`). `new-highs tables` — the tables of the protocol from the two files. Nothing of the tape is opened after `events`.
 
+pub mod bound;
 pub mod entries;
 pub mod event;
 pub mod events;
@@ -23,6 +24,8 @@ pub enum Cmd {
     Entries(entries::EntryArgs),
     /// the tables of the protocol
     Tables(tables::TableArgs),
+    /// TK-1125, PS-1532: the blows against the exchange's own bound of a market order, from the mark price
+    Bound(bound::BoundArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -30,6 +33,7 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::Events(a) => events::run(a),
         Cmd::Entries(a) => entries::run(a),
         Cmd::Tables(a) => tables::run(a),
+        Cmd::Bound(a) => bound::run(a),
     }
 }
 
