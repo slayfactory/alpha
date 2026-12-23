@@ -12,6 +12,7 @@ pub mod events;
 mod events_tests;
 pub mod fetch;
 pub mod hour;
+pub mod meta;
 pub mod moments;
 pub mod pipeline;
 pub mod quotes;
@@ -305,6 +306,11 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 8)]
         threads: usize,
+    },
+    /// the second model over the blows (`meta.rs`): the feature table of the events, then the planted check and the reading
+    Meta {
+        #[command(subcommand)]
+        cmd: meta::MetaCmd,
     },
     /// each event-bar row against its base over the grids (`events.rs`): pairs, cold lots, $ with its band, the level of the largest difference
     Events {
@@ -615,6 +621,7 @@ pub enum BookCmd {
 /// The dispatcher of `alpha-wickentry book`.
 pub fn run(cmd: BookCmd) -> Result<()> {
     match cmd {
+        BookCmd::Meta { cmd } => meta::run(cmd),
         BookCmd::Events {
             runs,
             groups,

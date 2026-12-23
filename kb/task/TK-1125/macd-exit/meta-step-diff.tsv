@@ -1,0 +1,5 @@
+side	cut	n_a	n_b	usd_a_trade_a	usd_a_trade_b	diff	days_lo	days_hi
+rise	honest_order_taken_rest	138	579	0.7684	0.2441	0.5243	-0.9409	1.7694
+rise	fine_step_taken_rest	320	220	1.2712	0.4672	0.8040	-0.4242	2.0694
+fall	honest_order_taken_rest	236	541	-1.0078	-0.1665	-0.8413	-1.6401	0.3681
+fall	fine_step_taken_rest	339	158	1.1250	0.6010	0.5240	-0.8439	1.8848
