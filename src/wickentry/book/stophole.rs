@@ -361,7 +361,7 @@ fn moments(args: &Args, cfg: &MacdCfg) -> Result<(Vec<Moment>, Vec<String>)> {
     let steps = read_steps(&args.steps)?;
     let offsets = stopat::offsets(&args.grid_mo)?;
     // the entry of a position: by the filled $
-    let pos = |l: &Lot| (l.file, l.coin.clone(), l.pos.clone(), l.sd);
+    let pos = |l: &Lot| (l.file, l.job.clone(), l.coin.clone(), l.pos.clone(), l.sd);
     let mut entry: HashMap<_, (f64, f64)> = HashMap::new();
     for l in &all {
         let e = entry.entry(pos(l)).or_default();
