@@ -63,6 +63,7 @@ struct Lot {
     order: usize,
     t_in: i64,
     t_out: i64,
+    p_in: f64,
     fine: bool,
     size: f64,
     usd: f64,
@@ -221,6 +222,7 @@ fn lots_of(
             order,
             t_in: at,
             t_out: get(r, t_out)?,
+            p_in: price,
             fine,
             size,
             usd,
@@ -400,7 +402,7 @@ fn emit(out: &Path, orders: &[Order], lots: &[Lot], fine_of: &[bool]) -> Result<
         .enumerate()
         .map(|(i, ((o, e), f))| {
             format!(
-                "{i}\t{e}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{i}\t{e}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 o.grid,
                 o.coin,
                 o.sd,
@@ -422,18 +424,19 @@ fn emit(out: &Path, orders: &[Order], lots: &[Lot], fine_of: &[bool]) -> Result<
         .enumerate()
         .map(|(i, l)| {
             format!(
-                "{i}\t{}\t{}\t{}\t{}\t{}",
+                "{i}\t{}\t{}\t{}\t{}\t{}\t{}",
                 l.order,
                 l.grid,
                 l.t_in,
                 l.t_out,
-                u8::from(l.fine)
+                u8::from(l.fine),
+                l.p_in
             )
         })
         .collect();
     write(
         &out.join("lots.tsv"),
-        "lot\torder\tgrid\tt_in_ms\tt_out_ms\tfine",
+        "lot\torder\tgrid\tt_in_ms\tt_out_ms\tfine\tp_in",
         &lines,
     )?;
     let lines: Vec<String> = lots

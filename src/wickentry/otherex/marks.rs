@@ -35,6 +35,12 @@ impl Series {
         s
     }
 
+    /// The prints with `from <= t <= to` alone: a price older than the window it was read in is not the last price.
+    #[must_use]
+    pub fn window(&self, from: i64, to: i64) -> Series {
+        Series::new(self.span(from - 1, to))
+    }
+
     /// The last print at or before `at`.
     #[must_use]
     pub fn last_at(&self, at: i64) -> Option<(i64, f64)> {

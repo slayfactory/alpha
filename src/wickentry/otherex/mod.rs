@@ -2,9 +2,12 @@
 //! `alpha-wickentry other events|...`; note `kb/task/TK-1125/other-exchange.md`.
 //! Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте, либо в этом со стопом».
 
+pub mod blind;
+pub mod data;
 pub mod deposit;
 pub mod events;
 pub mod marks;
+pub mod read;
 pub mod table;
 
 use anyhow::Result;
@@ -14,10 +17,16 @@ use clap::Subcommand;
 pub enum OtherCmd {
     /// the orders, lots and events of cell 1504 from the stored base, and the gate on the stored money
     Events(events::Args),
+    /// the blind counts of PS-1517 from the marks: no money
+    Blind(blind::Args),
+    /// the one test, the rule's row, the 90 % row and the rows beside
+    Read(read::Args),
 }
 
 pub fn run(cmd: &OtherCmd) -> Result<()> {
     match cmd {
         OtherCmd::Events(a) => events::run(a),
+        OtherCmd::Blind(a) => blind::run(a),
+        OtherCmd::Read(a) => read::run(a),
     }
 }
