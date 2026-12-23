@@ -261,11 +261,12 @@ pub fn matched(base: &[&Lot], cell: &[&Lot]) -> Vec<(usize, usize)> {
     pairs
         .into_iter()
         .filter_map(|(_, i, j)| {
-            (!used_b.contains(&i) && !used_c.contains(&j)).then(|| {
-                used_b.insert(i);
-                used_c.insert(j);
-                (i, j)
-            })
+            if used_b.contains(&i) || used_c.contains(&j) {
+                return None;
+            }
+            used_b.insert(i);
+            used_c.insert(j);
+            Some((i, j))
         })
         .collect()
 }
@@ -996,6 +997,8 @@ fn msd_diff(a: &[f64], b: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
 
 /// One row of a regression: the block, the regressors (the constant first) and R.
 type Obs = (usize, Vec<f64>, f64);
+/// A lot with its step, day volume and listing age, each as log10.
+type Known<'a> = (&'a Lot, f64, f64, f64);
 
 fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
     let n = b.len();
@@ -1112,11 +1115,11 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>) -> Table {
         })
     };
     for (who, lots) in [("fresh_3_4", &fresh[..]), ("base", read.lots(BASE))] {
-        let known: Vec<(&Lot, f64, f64, f64)> = lots
+        let known: Vec<Known<'_>> = lots
             .iter()
             .filter_map(|&l| Some((l, l.step?.log10(), l.vol?.log10(), age(l)?)))
             .collect();
-        let obs = |extra: &dyn Fn(&(&Lot, f64, f64, f64)) -> Option<f64>| -> Vec<Obs> {
+        let obs = |extra: &dyn Fn(&Known<'_>) -> Option<f64>| -> Vec<Obs> {
             known
                 .iter()
                 .map(|k| {
