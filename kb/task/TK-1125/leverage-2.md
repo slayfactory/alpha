@@ -59,7 +59,29 @@ Owner, 23.12: «ок ладно дай второе плечо и выгрузи
 
 ## Speed of the reinvested walk
 
-A later round walks only the lots whose size is more than 1 $ away from the size they were walked at; the two leverages run side by side. Wall of both: before 431 + 665 = 1 096 s (one after the other, every round in full), after 818 s (srv load average about 19: a build and two other jobs). `money.tsv` differs by at most 0.17 $ (deposit at the end 0.10 $), not byte for byte; the rounds are the same (4 and 6). The nine books of the table above: 1 298 s.
+A later round walks only the lots whose size is more than 1 $ away from the size they were walked at; the two leverages run side by side. Wall of both: before 431 + 665 = 1 096 s (one after the other, every round in full), after 818 s, and 667 and 626 s in two later runs of the same day (at 818 s the srv load average was about 19: a build and two other jobs). `money.tsv` differs by at most 0.17 $ (deposit at the end 0.10 $), not byte for byte; the rounds are the same (4 and 6). The nine books of the table above: 1 298 s.
+
+## Invented prices: exits past the 10 % band, and the band without a charge (`--beyond-after`, not on the page)
+
+Owner on the POWERUSDT short (fill 1796984724778, -105.55 $ reinvested): «она мне кажется странной. почему выход над графиком вообще? не на уровне стопа?» The exit 0.1842624 is no print and no level: the walk's book was 14 ms old, the tape was past its 10 % band, and `walk.rs` priced the order past the band at a constant 12 % from the stale best.
+
+- `book walk --beyond-after`: an exit with any of its $ priced by the constant takes the first stored book after the exit moment for its own order, never better than the own-side print; without such a book the old price; column `beyond_after`. A price the tape's print already replaced is not marked (KOMAUSDT 1791904817271 stays at 0.022597).
+- `book flight --beyond-after`: a volume band whose charge for an exit without a book is under 0.05 bps (negative too) takes the charge of all lots, as a band without a walked lot does.
+- Flag off: the f1 and f2 `walk.tsv` and the f1 `lots.tsv` are byte-equal to the stored ones. Run: `beyond.sh`, srv `/data/tk1125/lev2/{out-beyond,out-both}/`, reinvested books settled again.
+
+| mean of the four grids | 1x fixed | 2x fixed | 1x reinvested | 2x reinvested |
+|---|---|---|---|---|
+| deposit at the end, stored rule, $ | 1 500.71 | 2 392.68 | 2 996.50 | 7 080.44 |
+| with the exits past the band, $ | 1 509.34 | 2 408.81 | 3 039.23 | 7 174.92 |
+| with both, $ | 1 503.06 | 2 408.80 | 3 007.44 | 7 174.92 |
+| with both: drawdown, % (grid 0) | 10.48 (10.48) | 20.05 (20.05) | 9.60 (9.43) | 24.28 (26.89) |
+| with both: Dec 1–18, % | 23 | 41 | 17 | -14 |
+| deposit lots priced past the band, a grid (FIGHTUSDT, POWERUSDT) | 2 | 2 | 2 | 2 |
+| their $, grid 0, before -> after | -34.19 -> -25.59 | -68.37 -> -52.32 | -198.31 -> -156.29 | -1 142.48 -> -1 021.35 |
+
+- All lots of the walk file, before the step filter and the deposit: 7 a grid (1x), 8 a grid (2x) take the book after.
+- The empty band is the coins without a day-volume file (1 October). Leverage 1: 1.75 lots a grid, 13.74 $ -> 7.46 $ (fixed, mean of grids; the two CTUSDT lots of grid 0: 15.82 -> 8.69 $). Leverage 2: that band's charge is 0.47 - 0.51 bps, not 0, so the rule does not reach it and CTUSDT keeps almost the model's price; what 114 bps would take there is not counted.
+- POWERUSDT at 11 557 $ (2x reinvested) gets worse with the book after: 0.1842624 -> 0.1844449.
 
 ## Weak points
 
