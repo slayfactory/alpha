@@ -3,6 +3,7 @@
 # of cell 1504 on four grids, at 4 ms and at 8 ms (page row 5); it computes no number. Stage 1's steps: this file at ffceb75b2.
 # systemd-run --unit=tk1125-byvenue-<step> --collect -p MemoryMax=12G -p CPUQuota=300% bash bybit_venue.sh <step>
 #   <step> = fetch | engine [8] | lots [8] | books [8] | price [8] | read
+#   | alone (H-527 / PS-1530: stored lots and prices, Binance's stored blow list; its own binary)
 set -eu
 STEP=$1; MS=${2:-4}
 P=/data/tk1125/bybit; V=/data/tk1125/bybit-venue; SHM=/dev/shm/tk1125-byvenue; STORE=/dev/shm/tk1125-bybit2/store
@@ -52,6 +53,10 @@ price)
   $BIN bybit venue-price --lots $L --raw $SHM/raw --tape $STORE --out $X ;;
 read)
   $BIN bybit venue-read --lots $V/lots2-4.tsv --prices $V/prices2-4.tsv --lots8 $V/lots2-8.tsv --prices8 $V/prices2-8.tsv --ake /data/bybit-tape/raw/AKEUSDT/AKEUSDT2026-11-13.csv.gz --binance /data/tk1125/thin-window --symbols $P/u2/symbols.tsv --levels $M/data --days $M/data/days.tsv --binance-root /data/p42-tk599/tick-store --binance-days /data/tk1125/blow-elsewhere/days.tsv --tape $STORE --out $V/tables2 ;;
+alone)
+  BIN=$V/alpha-wickentry-alone; s=$(date +%s)
+  $BIN bybit alone --lots $V/lots2-4.tsv --prices $V/prices2-4.tsv --binance /data/tk1125/thin-window --symbols $P/u2/symbols.tsv --binance-root /data/p42-tk599/tick-store --out $V/alone --threads 4
+  echo "alone wall $(( $(date +%s) - s )) s peak_bytes $(peak)" ;;
 *) echo "unknown step $STEP"; exit 1 ;;
 esac
 md5sum $BIN

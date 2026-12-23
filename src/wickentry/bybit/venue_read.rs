@@ -23,11 +23,11 @@ use std::path::PathBuf;
 
 const FEE: f64 = 0.000_14 + 0.000_35;
 const RISK: f64 = 5.0;
-const DAY_MS: i64 = 86_400_000;
+pub(super) const DAY_MS: i64 = 86_400_000;
 const GMT4_MS: i64 = 4 * 3_600_000;
 /// 1 November 2026, 1 December 2026.
-const NOV1: i64 = 20_758;
-const DEC1: i64 = 20_788;
+pub(super) const NOV1: i64 = 20_758;
+pub(super) const DEC1: i64 = 20_788;
 /// 13 November 2026: the day of AKEUSDT's public file.
 const AKE_DAY: i64 = NOV1 + 12;
 /// The prints of the coin in the 24 ms up to the blow that make it a rush.
@@ -83,42 +83,42 @@ type Key = (String, String, String, String, String, i64);
 /// A cut of the rows.
 type Keep<'a> = Box<dyn Fn(&Row) -> bool + 'a>;
 /// One of the other prices of an exit.
-type Of = fn(&Px) -> Option<f64>;
+pub(super) type Of = fn(&Px) -> Option<f64>;
 
 /// The exit's prices of one lot.
 #[derive(Clone, Copy, Debug)]
-struct Px {
-    book: f64,
-    last: Option<f64>,
-    first: Option<f64>,
-    print: Option<f64>,
+pub(super) struct Px {
+    pub(super) book: f64,
+    pub(super) last: Option<f64>,
+    pub(super) first: Option<f64>,
+    pub(super) print: Option<f64>,
 }
 
 /// One lot as the rows see it.
 #[derive(Clone, Debug)]
-struct Row {
-    grid: u32,
-    coin: String,
-    job: String,
-    pos: String,
-    lot: String,
-    sd: i8,
-    t_in: i64,
-    t_out: i64,
-    fine: bool,
-    size: f64,
-    usd: f64,
-    mfe: f64,
-    mae: f64,
+pub(super) struct Row {
+    pub(super) grid: u32,
+    pub(super) coin: String,
+    pub(super) job: String,
+    pub(super) pos: String,
+    pub(super) lot: String,
+    pub(super) sd: i8,
+    pub(super) t_in: i64,
+    pub(super) t_out: i64,
+    pub(super) fine: bool,
+    pub(super) size: f64,
+    pub(super) usd: f64,
+    pub(super) mfe: f64,
+    pub(super) mae: f64,
 }
 
 impl Row {
-    fn r(&self) -> f64 {
+    pub(super) fn r(&self) -> f64 {
         self.usd / RISK
     }
 }
 
-fn net(sd: i8, p_in: f64, px: f64) -> f64 {
+pub(super) fn net(sd: i8, p_in: f64, px: f64) -> f64 {
     f64::from(sd) * (px / p_in - 1.0) - FEE
 }
 
@@ -126,7 +126,7 @@ fn grid_of(phase: &str) -> Result<u32> {
     phase.parse().context("phase")
 }
 
-fn row_of(l: &VLot, px: f64, size: f64) -> Result<Row> {
+pub(super) fn row_of(l: &VLot, px: f64, size: f64) -> Result<Row> {
     Ok(Row {
         grid: grid_of(&l.phase)?,
         coin: l.coin.clone(),
@@ -145,7 +145,7 @@ fn row_of(l: &VLot, px: f64, size: f64) -> Result<Row> {
 }
 
 /// The lots one 500 $ deposit a grid takes of those `keep` offers.
-fn taken<'a>(rows: &'a [Row], keep: &dyn Fn(&Row) -> bool) -> Vec<&'a Row> {
+pub(super) fn taken<'a>(rows: &'a [Row], keep: &dyn Fn(&Row) -> bool) -> Vec<&'a Row> {
     let held: Vec<Held> = rows
         .iter()
         .map(|l| Held {
@@ -167,12 +167,12 @@ fn block(day: i64) -> i64 {
 }
 
 /// The UTC days of the period `keep` takes.
-fn days_in(keep: &dyn Fn(i64) -> bool) -> Vec<i64> {
+pub(super) fn days_in(keep: &dyn Fn(i64) -> bool) -> Vec<i64> {
     (FIRST_DAY..=LAST_DAY).filter(|&d| keep(d)).collect()
 }
 
 /// (mean, 2.5 %, 97.5 %) of the R a lot over draws of the 3-day blocks that hold a day of `days`.
-fn band(set: &[&Row], days: &[i64]) -> (f64, f64, f64) {
+pub(super) fn band(set: &[&Row], days: &[i64]) -> (f64, f64, f64) {
     let mut by: BTreeMap<i64, (f64, f64)> = days.iter().map(|&d| (block(d), (0.0, 0.0))).collect();
     for x in set {
         if let Some(b) = by.get_mut(&block(x.t_in.div_euclid(DAY_MS))) {
@@ -256,7 +256,7 @@ fn path(grids: &BTreeMap<u32, Vec<&Row>>, days: &[i64]) -> (f64, f64, f64) {
     (mean_of(&dd), mean_of(&sh), mean_of(&worst))
 }
 
-fn by_grid<'a>(set: &[&'a Row]) -> BTreeMap<u32, Vec<&'a Row>> {
+pub(super) fn by_grid<'a>(set: &[&'a Row]) -> BTreeMap<u32, Vec<&'a Row>> {
     let mut out: BTreeMap<u32, Vec<&Row>> = BTreeMap::new();
     for &x in set {
         out.entry(x.grid).or_default().push(x);
@@ -264,10 +264,10 @@ fn by_grid<'a>(set: &[&'a Row]) -> BTreeMap<u32, Vec<&'a Row>> {
     out
 }
 
-const SET_HEAD: &str = "row\tlots\tmean_r\tr_lo\tr_hi\tusd\tpct_of_500\tdd_usd\tdd_pct\tsharpe\ttrades\twon\twin_over_loss\tprofit_factor\tworst_usd\tmfe_pct_med\tmae_pct_med\tlong_usd\tshort_usd\n";
+pub(super) const SET_HEAD: &str = "row\tlots\tmean_r\tr_lo\tr_hi\tusd\tpct_of_500\tdd_usd\tdd_pct\tsharpe\ttrades\twon\twin_over_loss\tprofit_factor\tworst_usd\tmfe_pct_med\tmae_pct_med\tlong_usd\tshort_usd\n";
 
 /// One row: `lots` and `mean_r` over every filled lot of the set, the $ columns over the lots `money` (the deposit's), all per grid.
-fn set_row(name: &str, filled: &[&Row], money: &[&Row], days: &[i64]) -> String {
+pub(super) fn set_row(name: &str, filled: &[&Row], money: &[&Row], days: &[i64]) -> String {
     let (r, lo, hi) = band(filled, days);
     let grids = by_grid(money);
     let (dd, sh, _) = path(&grids, days);
@@ -299,7 +299,7 @@ fn set_row(name: &str, filled: &[&Row], money: &[&Row], days: &[i64]) -> String 
     )
 }
 
-fn read_prices(path: &std::path::Path) -> Result<HashMap<Key, Px>> {
+pub(super) fn read_prices(path: &std::path::Path) -> Result<HashMap<Key, Px>> {
     let t = Table::read(path)?;
     let [phase, job, coin, pos, lot, t_in, px, last, first, print] = t.places([
         "phase", "job", "coin", "pos", "lot", "t_in_ms", "px", "px_last", "px_first", "px_print",
@@ -327,7 +327,7 @@ fn read_prices(path: &std::path::Path) -> Result<HashMap<Key, Px>> {
 }
 
 /// Binance's lots of the base run at its own book's $, every month.
-fn binance_lots(dir: &std::path::Path) -> Result<Vec<Row>> {
+pub(super) fn binance_lots(dir: &std::path::Path) -> Result<Vec<Row>> {
     let mut steps: HashMap<(String, i64), f64> = HashMap::new();
     for month in ["2026-10", "2026-11", "2026-12"] {
         let path = dir.join("ctx-db").join(month).join("ticks.tsv");
@@ -406,12 +406,12 @@ fn binance_lots(dir: &std::path::Path) -> Result<Vec<Row>> {
     Ok(out)
 }
 
-fn in_period(t: i64) -> bool {
+pub(super) fn in_period(t: i64) -> bool {
     (FIRST_DAY..=LAST_DAY).contains(&t.div_euclid(DAY_MS))
 }
 
 /// Row 2 of the page: Binance alone, and 500 $ on each exchange, in % of 1 000 $, also at Binance's drawdown.
-fn beside(book: &str, bn: &[&Row], by: &[&Row], days: &[i64]) -> String {
+pub(super) fn beside(book: &str, bn: &[&Row], by: &[&Row], days: &[i64]) -> String {
     let (bg, yg) = (by_grid(bn), by_grid(by));
     let both: BTreeMap<u32, Vec<&Row>> = super::venue::PHASES
         .iter()
@@ -480,7 +480,7 @@ fn rush_of(lots: &[VLot], tape_root: &std::path::Path, threads: usize) -> Result
     })
 }
 
-fn px_of(prices: &HashMap<Key, Px>, l: &VLot) -> Result<Px> {
+pub(super) fn px_of(prices: &HashMap<Key, Px>, l: &VLot) -> Result<Px> {
     prices
         .get(&(
             l.phase.clone(),

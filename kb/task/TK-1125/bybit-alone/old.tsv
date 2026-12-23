@@ -1,0 +1,17 @@
+book	old_row	rule	lots	mean_r	usd
+fine	kept	taken	100.00	0.6126	306.32
+fine	kept	refused	32.50	0.3161	51.37
+fine	removed by a later Binance lot only	taken	87.75	-0.1472	-64.59
+fine	removed by a later Binance lot only	refused	41.50	-0.1489	-30.89
+fine	removed by a Binance lot known at the send	taken	0.00	NaN	-0.00
+fine	removed by a Binance lot known at the send	refused	29.50	-0.3013	-44.44
+fine	removed, lots on both sides	taken	0.00	NaN	-0.00
+fine	removed, lots on both sides	refused	5.25	0.3068	8.05
+every	kept	taken	324.50	0.5012	813.25
+every	kept	refused	79.50	0.3041	120.90
+every	removed by a later Binance lot only	taken	228.00	-0.3995	-455.44
+every	removed by a later Binance lot only	refused	108.00	-0.3168	-171.08
+every	removed by a Binance lot known at the send	taken	1.00	-1.8839	-9.42
+every	removed by a Binance lot known at the send	refused	84.00	-0.0674	-28.31
+every	removed, lots on both sides	taken	0.00	NaN	-0.00
+every	removed, lots on both sides	refused	8.00	-0.1894	-7.58

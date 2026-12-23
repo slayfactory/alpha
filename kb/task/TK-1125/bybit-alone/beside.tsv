@@ -1,0 +1,13 @@
+book	set	usd	pct	dd_usd	dd_pct	sharpe	worst_day_usd	worst_day_pct	pct_at_binance_dd	worst_day_pct_at_binance_dd
+fine, 79 days	binance alone, 500 $	1000.70	200.14	52.41	10.48	10.53	-35.33	-7.07	200.14	-7.07
+fine, 79 days	bybit alone, 500 $	241.73	48.35	92.66	18.53	4.16	-28.50	-5.70	27.35	-3.22
+fine, 79 days	500 $ on each (250 $ each is the same %)	1242.44	124.24	73.53	7.35	10.59	-42.24	-4.22	177.12	-6.02
+fine, 49 days	binance alone, 500 $	723.27	144.65	52.41	10.48	11.41	-35.33	-7.07	144.65	-7.07
+fine, 49 days	bybit alone, 500 $	165.22	33.04	92.66	18.53	3.80	-28.50	-5.70	18.69	-3.22
+fine, 49 days	500 $ on each (250 $ each is the same %)	888.49	88.85	73.53	7.35	10.99	-42.24	-4.22	126.66	-6.02
+every, 79 days	binance alone, 500 $	1334.49	266.90	155.88	31.18	9.97	-61.05	-12.21	266.90	-12.21
+every, 79 days	bybit alone, 500 $	356.27	71.25	156.97	31.39	3.17	-54.08	-10.82	70.76	-10.74
+every, 79 days	500 $ on each (250 $ each is the same %)	1690.77	169.08	235.48	23.55	8.39	-97.84	-9.78	223.85	-12.95
+every, 49 days	binance alone, 500 $	944.84	188.97	155.88	31.18	10.80	-61.05	-12.21	188.97	-12.21
+every, 49 days	bybit alone, 500 $	242.44	48.49	156.97	31.39	3.08	-54.08	-10.82	48.15	-10.74
+every, 49 days	500 $ on each (250 $ each is the same %)	1187.28	118.73	235.48	23.55	8.73	-97.84	-9.78	157.19	-12.95
