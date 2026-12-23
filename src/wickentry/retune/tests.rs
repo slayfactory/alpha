@@ -1738,6 +1738,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         overlays: true,
         dump_bars: false,
         last_day: None,
+        run_last: None,
         lot_drop: None,
     };
     let win = Win {
@@ -2356,11 +2357,26 @@ fn store_day(root: &std::path::Path, sym: &str, d: i64, secs: &[u32], px: &[i64]
 
 /// One blow cell through `run_coin_job` over `n` prints a second apart from the window's start (100 with a fall of 10 % for 20 prints
 /// in the middle), the price steps `ticks` given: the job's (windows run, windows short of prints) and the blow orders' prices.
+/// The blow alone (`ba=1`) and the same blow beside the ladder.
+const FREE: &str = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5;ba=1";
+const BESIDE: &str = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5";
+
 fn tape_job(
     name: &str,
     n: usize,
     ticks: Option<crate::wickentry::io::DaySteps>,
 ) -> ((u64, u64), Vec<f64>) {
+    let (st, prices) = tape_job_of(name, n, ticks, &[FREE], (0, None));
+    ((st.0, st.1), prices.concat())
+}
+
+fn tape_job_of(
+    name: &str,
+    n: usize,
+    ticks: Option<crate::wickentry::io::DaySteps>,
+    bases: &[&str],
+    ends: (i64, Option<i64>),
+) -> ((u64, u64, u64), Vec<Vec<f64>>) {
     let root = tmp(name);
     let day = WIN1.0.div_euclid(86_400_000);
     let from = u32::try_from((WIN1.0 - day * 86_400_000) / 1_000).unwrap();
@@ -2375,8 +2391,11 @@ fn tape_job(
         })
         .collect();
     store_day(&root, "TESTUSDT", day, &secs, &px);
-    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5;ba=1";
-    let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
+    let cells: Vec<(u32, String, _)> = bases
+        .iter()
+        .zip(0u32..)
+        .map(|(b, i)| (i, String::new(), parse_base(b).unwrap()))
+        .collect();
     let plan = plan_cells(&cells).unwrap();
     let blocks = parse_blocks("2026-09:2026-09-20:2026-09-30").unwrap();
     let phases = [0i64];
@@ -2392,7 +2411,8 @@ fn tape_job(
         dump: true,
         overlays: false,
         dump_bars: false,
-        last_day: Some(day),
+        last_day: Some(day + ends.0),
+        run_last: ends.1.map(|x| day + x),
         lot_drop: None,
     };
     let win = Win {
@@ -2405,10 +2425,37 @@ fn tape_job(
     let mut ctx = ctx_of(Vec::new(), Vec::new(), vec![win]);
     ctx.ticks = ticks;
     let (cps, st) = run_coin_job(&jc, &ctx, 1);
-    let prices = cps.iter().flat_map(|c| c.bo.iter().map(|b| b.o.price));
-    let out = ((st.wins[0], st.wins[2]), prices.collect());
+    let prices = cps
+        .iter()
+        .map(|c| c.bo.iter().map(|b| b.o.price).collect())
+        .collect();
+    let out = ((st.wins[0], st.wins[2], st.wins_free_only), prices);
     std::fs::remove_dir_all(&root).unwrap();
     out
+}
+
+#[test]
+fn a_cell_without_a_ladder_has_no_minimum_of_prints_and_a_ladder_cell_beside_it_still_skips() {
+    let (st, prices) = tape_job_of("thin-both", 999, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (0, 1, 1));
+    assert!(!prices[0].is_empty() && prices[1].is_empty(), "{prices:?}");
+    let (st, prices) = tape_job_of("full-both", 1_000, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (1, 0, 0));
+    assert!(!prices[0].is_empty() && !prices[1].is_empty(), "{prices:?}");
+    // under ten prints: no panic, the window is still counted short
+    let (st, _) = tape_job_of("thin-eight", 8, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (0, 1, 1));
+}
+
+#[test]
+fn a_cell_without_a_ladder_reads_past_its_block_up_to_the_runs_last_day() {
+    // the block's last day is the day before the window: the ladder cell's rule drops it
+    let (st, prices) = tape_job_of("cut-one", 1_000, None, &[FREE, BESIDE], (-1, Some(0)));
+    assert_eq!(st, (0, 0, 1));
+    assert!(!prices[0].is_empty() && prices[1].is_empty(), "{prices:?}");
+    // the run ends there too: nobody reads it
+    let (st, prices) = tape_job_of("cut-none", 1_000, None, &[FREE], (-1, Some(-1)));
+    assert_eq!((st.2, prices.concat().len()), (0, 0));
 }
 
 #[test]
