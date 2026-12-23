@@ -40,7 +40,9 @@ The reading was fixed by the letter of PS-1512 and of the critic's Text 2 after 
 - Depth to the bound, stops, first book at arrival: $ within 0.1 / 0.2 / 0.4 % beyond the stop, median 140 / 545 / 2 184; at least our size in 47 / 54 / 64 % of stops; nothing in 43 / 35 / 27 % (the price is already past). At 100 ms: 564 / 1 318 / 3 194.
 - The `before` row loses at every delay: its book at the arrival is older than the order (likely before the blow's last messages), no price one gets.
 
+## Why the two rows part
+(The verifier, `docs/research/reviews/tk1125-verifier-2026-12-23-stop-hole.md` item 3.) the first book is stamped 13 ms after the arrival at the median, and in that gap our side's price falls 298 $ more [88..535]; the book's base is already the bottom. The price runs on for about 10 ms after the arrival and gives about as much back by 100 ms. First less print at 100 ms = +485 $ [202..787].
+
 ## Not checked
-- **Why the two rows part (the verifier, `docs/research/reviews/tk1125-verifier-2026-12-23-stop-hole.md` item 3):** the first book is stamped 13 ms after the arrival at the median, and in that gap our side's price falls 298 $ more [88..535]; the book's base is already the bottom. The price runs on for about 10 ms after the arrival and gives about as much back by 100 ms. First less print at 100 ms = +485 $ [202..787].
 - No size is taken out of a later book; prints at the arrival's millisecond count; the deposit's busy time is not counted.
 - No run on other cells or days.
