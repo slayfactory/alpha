@@ -22,6 +22,7 @@ use alpha::wickentry::retune::{
     volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
+use alpha::wickentry::{whoblow, whoblow_read};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -597,6 +598,12 @@ enum Cmd {
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
     BlowDiff(blowgate::DiffArgs),
+    /// TK-1125, H-490: the tape marks of every blow of the lists (`src/wickentry/whoblow.rs`)
+    WhoMarks(whoblow::Args),
+    /// TK-1125, H-490: those marks against the critic's rows
+    WhoGate(whoblow::GateArgs),
+    /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
+    WhoRead(whoblow_read::Args),
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -681,6 +688,9 @@ fn main() -> Result<ExitCode> {
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
+        Cmd::WhoMarks(a) => whoblow::run(&a),
+        Cmd::WhoGate(a) => whoblow::gate(&a),
+        Cmd::WhoRead(a) => whoblow_read::run(&a),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

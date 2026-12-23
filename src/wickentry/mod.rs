@@ -47,6 +47,8 @@ pub mod run;
 pub mod scan;
 pub mod tape;
 pub mod walk;
+pub mod whoblow;
+pub mod whoblow_read;
 
 #[cfg(test)]
 mod blow_tests;
@@ -88,6 +90,8 @@ mod stopfill_tests;
 mod stoplevel_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod whoblow_tests;
 
 /// Hours of the stored window (`levers.NH` = `(DAY1 - DAY0 + 1) * 24`): the length of a coin's hour-rank row.
 pub const NH: usize = 8_088;

@@ -88,6 +88,9 @@ RETUNE.update({
 # the engine's dump of the cell beside it (<retune-root>/dump) gives the order's life; `series` = False: the dump holds no MACD bars and no log of the rejected sends (the stored wait run), the page counts the MACD from the ticks. One lot = one row of the tab. `# Glue:` carries numbers over, decides none.
 RETUNE["w4"] = dict(MACD_SPEC, lots=True, series=False, cell=504, bar_ms=250, book="4 мс",
                     what="вынос от 5 % за 1 с, отскок 2 %, конец той же миллисекунды, одна post-only лимитка на экстремуме, на новом краю не снимается, снимается в конце волны (bl=w), задержка 4 / 4 мс, стоп четверть выноса, выход по слому MACD 12 / 104 / 42, реальная цена")
+# the fifth book (owner «я вижу что фильтр монет с говенным шагом чето дал да?»): the same entry on every contract, the deposit only over the price steps under 0.01 % (`--lots-step-under`), exit at our own side's price (`--lots-own`)
+RETUNE["w5"] = dict(RETUNE["w4"], cell=1504, book="Мелкий шаг", head="Мелкий шаг",
+                    what=RETUNE["w4"]["what"].replace("реальная цена", "все контракты, шаг цены вчерашнего дня меньше 0,01 % цены, выход по цене нашей стороны"))
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
@@ -142,6 +145,7 @@ LAYERS = {
     "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
     "mn": ("wk-macd-n", "Фитили · MACD · новый импульс · 01.10 – 18.12.2026", "Выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе, фаза 0, без LYNUSDT"),
     "w4": ("wk-line4", "Фитили · линия 4 мс · 01.10 – 18.12.2026", "Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42, реальная цена, сетка 1 из 4"),
+    "w5": ("wk-step", "Фитили · мелкий шаг · 01.10 – 18.12.2026", "Тот же вход, что «4 мс», на всех монетах с шагом цены меньше 0,01 % цены, сетка 1 из 4"),
     "mh": ("wk-macd-s", "Фитили · MACD · плюс ведём · 01.10 – 18.12.2026", "Новый импульс; на сломе минус закрывается, плюс ведётся до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль, фаза 0, без LYNUSDT"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
@@ -1003,7 +1007,7 @@ def macd_note(layer):
     """The header line of a MACD layer (`sub`): what the book is, what a row is, what the histogram is."""
     r = RETUNE[layer]
     if r.get("lots"):
-        return f"Линия 4 мс, ячейка {r['cell']}, сетка 1 из 4, {r['what']}; один депозит 500 $, без LYNUSDT; входы 01.10 – 18.12.2026"
+        return f"{r.get('head', 'Линия 4 мс')}, ячейка {r['cell']}, сетка 1 из 4, {r['what']}; один депозит 500 $, без LYNUSDT; входы 01.10 – 18.12.2026"
     return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; без LYNUSDT (весь период){'' if 'fc=' in r['what'] else ', лимит на объём исполнения не применён'}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
             f"под ценой лота — гистограмма MACD на свечах {str(r.get('bar_ms', MACD_BARS_MS) / 1000).replace('.', ',')} с (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
             "метки: вход, выход, конец окна без стопа (только у ячейки со стопом) · метки маржи и «принудительно» — как в wk-rh · "
