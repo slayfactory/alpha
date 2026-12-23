@@ -1,0 +1,19 @@
+part	lots	value	lo	hi	se28	share_lost	share_lo	share_hi	word
+fresh_3_4: 3a slope of R a tenfold of the step, beside the volume	798.5000	-0.2732	-0.5444	-0.0053	0.3807	-	-	-	the step carries
+fresh_3_4: 3c with the age of the listing	798.5000	-0.2681	-0.5306	-0.0003	0.3756	0.0189	-0.0848	0.2084	not this one
+fresh_3_4: 3c with the price	798.5000	-0.2109	-0.4944	0.0596	0.3922	0.2280	-0.1049	1.4523	not this one
+fresh_3_4: label, the slope inside one coin	798.5000	-0.9314	-1.2182	-0.5470	0.4735	-	-	-	label
+fresh_3_4: mean R, step under 0.01 %	238.2500	0.4435	0.1979	0.7278	0.3828	-	-	-	label
+fresh_3_4: mean R, step 0.01 - 0.05 %	426.0000	0.0791	-0.1528	0.3062	0.3268	-	-	-	label
+fresh_3_4: mean R, step 0.05 % and up	134.2500	-0.1634	-0.4330	0.1146	0.3976	-	-	-	label
+fresh_3_4: mean R before the step change, 55 coins changed	151.2500	0.1669	-0.1531	0.5779	0.5274	-	-	-	label
+fresh_3_4: mean R after the step change, 55 coins changed	88.2500	0.1314	-0.2479	0.4668	0.5100	-	-	-	label
+base: 3a slope of R a tenfold of the step, beside the volume	1315.7500	-0.3392	-0.5126	-0.2018	0.2186	-	-	-	label
+base: 3c with the age of the listing	1315.7500	-0.3372	-0.5086	-0.2007	0.2182	0.0059	-0.0305	0.0665	label
+base: 3c with the price	1315.7500	-0.3075	-0.4618	-0.1870	0.1970	0.0935	-0.1096	0.2547	label
+base: label, the slope inside one coin	1315.7500	-0.0858	-0.3348	0.1451	0.3365	-	-	-	label
+base: mean R, step under 0.01 %	408.0000	0.5241	0.3247	0.7477	0.3034	-	-	-	label
+base: mean R, step 0.01 - 0.05 %	640.2500	0.1518	0.0025	0.3178	0.2236	-	-	-	label
+base: mean R, step 0.05 % and up	269.5000	-0.0660	-0.1974	0.0679	0.1881	-	-	-	label
+base: mean R before the step change, 55 coins changed	270.7500	0.0101	-0.2013	0.2284	0.3031	-	-	-	label
+base: mean R after the step change, 55 coins changed	133.0000	0.2712	0.0334	0.5478	0.3635	-	-	-	label
