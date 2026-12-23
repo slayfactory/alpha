@@ -115,6 +115,14 @@ fn dd(v: &[&Lot]) -> f64 {
     by.values_mut().map(|x| drawdown_of(x).0).sum::<f64>() / float(by.len())
 }
 
+/// The lots of every coin but `coin`.
+fn without<'a>(lots: &[&'a Lot], coin: Option<&str>) -> Vec<&'a Lot> {
+    lots.iter()
+        .copied()
+        .filter(|l| coin != Some(l.coin.as_str()))
+        .collect()
+}
+
 /// The cell's own log: blows before the last end of their side, moves measured from before it, lots of one grid, coin and side open at once, lots not left by the stop whose end is not the exit and `LEARN_MS`, stopped lots whose end
 /// is sooner than that, orders whose wave never ends, orders the fill rules refused.
 fn checks(orders: &[Order], held: &[Held]) -> [usize; 7] {
@@ -420,13 +428,7 @@ fn money(args: &Args, walk: &Path) -> Result<()> {
             ("without_irys", Some(COIN)),
             ("without_top", Some(top.as_str())),
         ] {
-            let cut = |v: &[&Lot]| -> Vec<&Lot> {
-                v.iter()
-                    .copied()
-                    .filter(|l| coin != Some(l.coin.as_str()))
-                    .collect()
-            };
-            let three = [cut(&base), cut(&s1), cut(&s2)];
+            let three = [&base, &s1, &s2].map(|v| without(v, coin));
             let [b, one, _] = &three;
             let (b_blocks, b_dd) = (usd_blocks(b), dd(b));
             let scaled = |v: &[&Lot]| -> (f64, Vec<f64>) {
