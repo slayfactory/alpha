@@ -26,9 +26,11 @@ on full books give 1 361.13 $ (fine step 1 039.33 against 1 039.29 on the engine
 - `ba=1` cells: no 1 000-print floor, and a window reads past its block up to the run's last day; ladder cells skip as before (by cell).
   Counter `wins_run_by_ladder_free_cells_only` in `run.json`: Oct 0, Nov 6, Dec 26.
 - Stored -> new lots per grid (0 / 500 / 250 / 750): 1322→1325, 1314→1317, 1320→1323, 1315→1318. Gone 0, every stored lot equal in every column.
-- New, GUAUSDT (UTC): short 12-16 14:47:08 R -2.77 (exit kind 4); short 12-17 08:00:13 R +0.34 (4); long 12-17 08:00:16 R +7.96 (30).
+- New, GUAUSDT (UTC, R of the engine's model): short 12-16 14:47:08 R -2.77 (exit kind 4); short 12-17 08:00:13 R +0.34 (4); long 12-17 08:00:16 R +7.96 (30).
+  By the book the first is -26.17 $ (5.2 R of 5 $), the other two -2.44 and +2.02 $: the 27 $ between the bases are this one lot. The book is asked
+  231 ms after the stop's order arrives (the first print of our side), so the loss is likely the careful side (the verifier's count).
   None is closed by the end of the tape.
-- Stored pass spec6 grid 0: the six ladder cells are byte-equal; blow cells 6, 14, 15 each gain one EVAAUSDT short of 30 Nov.
+- Pass spec6 grid 0, against the binary before the rule: the six ladder cells are byte-equal; blow cells 6, 14, 15 each gain one EVAAUSDT short of 30 Nov.
 
 ## The six windows dropped at the tape's end
 
@@ -51,6 +53,7 @@ BEATUSDT S 10-15 -0.92→-1.06; AGTUSDT 10-22 x2 and 10-23 x4 (all within 0.02);
 - Readers run again for both bases on a fresh store of this task: same money. One hour was missing and silent before: AKEUSDT 5 Nov 16h
   (one order's arrival); `read.sh` now fetches it. Money did not move, one lot a grid gained its resting book.
 - Now a loud stop that names the coin-hours, for walked exits and arrivals under `--all-days` (`flight.rs:989`).
+- In both sums: seven CTUSDT lots of 1 October 07:45 have no book at the vendor and are charged nothing; charged as the 46 frozen ones each base is about 8 $ lower.
 - Still silent: `flight.rs:441` (`read_rest`, no file → no resting $), `flight.rs:490` (no book → arrival unknown, decided by the tape),
   `pipeline.rs:172` (`from_store_covered` drops moments the file does not cover), and every reader without `--all-days`.
 
