@@ -1,24 +1,28 @@
-### The coin's passport: when to call the scenario off (TK-1125, H-517; DRAFT, not reviewed, not registered)
+### Calling the scenario off: the coin's passport and the moment (TK-1125, H-517 .. H-524; DRAFT 2, not reviewed, not registered)
 
-**Row.** Vessels «stops» and «small-minuses». Owner, 23.12.2026: «я думаю что есть смысл порассуждать над отменой сценария» · «если кто то сильно разгружается или сильно загружается, как на power, то лучше не лезть? я бы хотел происследовать феномен power. Очевидно у монеты собственный характер. Есть у нас что то, что могло бы помогать тречить индивидуальность монеты/маркетмейкера?»
-**Thesis.** See: somebody took a large position in the coin days ago and still holds it. Do: do not stand against a blow that goes his way. Why: such a blow is his push, not a hole in a thin book, so it does not come back.
+**Row.** Vessels «stops» and «small-minuses». Owner, 23.12.2026: «я думаю что есть смысл порассуждать над отменой сценария» · «если кто то сильно разгружается или сильно загружается, как на power, то лучше не лезть? я бы хотел происследовать феномен power. Очевидно у монеты собственный характер. Есть у нас что то, что могло бы помогать тречить индивидуальность монеты/маркетмейкера?» · «Проверь спеку, нагенерь гипотез и погнали»
+**Thesis.** See: before the send, who holds the coin, how its book heals and what stands behind the extreme. Do: do not send. Why: a blow that is somebody's push, or that has nothing behind it, does not come back.
 
-**What is known.**
-- The open interest inside the 5 minutes of the blow does not tell the lots apart: +0.05 R [-0.14 .. 0.27] (L-1096).
-- A coin's own thresholds could not be judged, too few coins (L-1025). Coin character on breakouts (H-258, H-409): not a source here (В-371).
-- POWERUSDT, daily files: 6 December, open interest 55 -> 100 M coins with the price 0.065 -> 0.169; from 7 to 18 December it stays between 100 and 153 M. Our lots there (cell 1504, grid 0, every contract, 500 $ sizes): 50 shorts -5.3 R, 10 longs +9.2 R.
-- **Looks of 23.12 by the coordinator, awk over stored tables, seen days, no word** (cell 1504, grid 0, 1 311 lots, every contract):
-  change of the open interest before the entry, fifths: 1 h 0.12 .. 0.35 R, 4 h 0.08 .. 0.32 R, 24 h (703 lots) 0.14 .. 0.37 R, no order in any. In the lowest fifth of 24 h (-5.9 % and lower) 77 shorts -0.11 R, 64 longs +0.83 R: one pair of 15 looked at.
-  A coin whose earlier lots (3 and more) are in plus: +0.37 R on 592 lots; in minus: +0.14 R on 261.
+**Where the money goes** (cell 1504, fine step, one 500 $ deposit, 406 lots a grid, 1 R = 1 % of the deposit; coordinator's look, no word): 174 lots closed within 5 s of the fill make -137 R, the other 232 make +337 R. 71 lots are dead within 50 ms: -54 R. After the fill nothing tells them apart (PS-1528) and the order cannot be taken back in the burst (4 ms), so a mark must be known **before the send**.
+**The case.** POWERUSDT, 11 December 10:25:24 UTC: from 0.1645 to 0.1799 in 7 ms, our short at 0.175, the stop at 0.17758 passed inside the millisecond of the fill. Open interest 55 -> 100 M coins on 6 December with the price 0.065 -> 0.169, then 100 .. 153 M to 18 December. Our lots there (every contract, grid 0): 50 shorts -5.3 R, 10 longs +9.2 R.
 
-**Marks, all known before the order is sent.**
-1. `load`: open interest at the last 5-minute snapshot over its lowest value of the 14 days before; its side = the sign of the price change since that lowest value. A blow is `with` the load or `against` it. 24 h is too short: POWER's position was taken in one day and then held for twelve.
-2. `memory`: the mean R of the coin's own earlier lots that have closed by then, 3 and more.
-Not used: any mark of the 5 minutes of the blow; a list of coins by result (nobody is banned by name).
+**Known, not repeated.** Open interest inside the 5 minutes of the blow: +0.05 R [-0.14 .. 0.27] (L-1096). Its slow change over 1 h / 4 h / 24 h: no order in fifths (look of 23.12, 1 311 lots; one pair of 15 stands out: 24 h of -5.9 % and lower, 77 shorts -0.11 R, 64 longs +0.83 R). Depth within 2 % (PS-1510), the way made in one millisecond and equal sizes (PS-1496), premium one second before (H-478), day volume (H-499), a coin's own thresholds (L-1025: too few coins). Breakout results are not a source (В-371). Nobody is banned by name or by result alone.
 
-**Object.** Cell 1504 of the stored run, every contract, LYNUSDT out, four grids / 4, 1 October - 18 December 2026 (seen). The fine step apart, long and short apart. No engine run; the daily `metrics` files for the 14 days before are to be fetched.
-**Tests (two, Holm).** (1) R of `with` less R of `against` among lots of a load in the upper third. (2) The slope of R on `memory`.
-**Band.** By coin, not by lot: the mark is a trait of the coin, so the sample is the number of coins. Blind first: the number of coins with the mark and 2.8 SE; if it is over 0.40 R, the page says «cannot be seen here» and R is not read.
-**Placebo.** The passports dealt at random among the coins of the same days, 1 000 draws. **Without** the coin that adds most, and without POWERUSDT, which gave the idea.
-**What a yes gives.** A candidate for calling the scenario off, tested on days not opened; no $ from these days.
-**Drop basis.** LYNUSDT: the owner's word. Lots without 14 days of files: counted beside.
+| id | mark, known at the send | data | what it would mean |
+|---|---|---|---|
+| H-517 a | `load`: open interest over its lowest value of the 14 days before; side = the price change since then; the blow goes `with` it or `against` | daily `metrics` files | somebody's position is alive; a blow his way is his push |
+| H-517 b | `memory`: mean R of the coin's own closed lots, 3 and more | our lots | the character as we met it. Look: plus +0.37 R (592 lots), minus +0.14 R (261) |
+| H-518 | `crowd`: accounts long over short, last snapshot against its own 14-day median; the blow squeezes the crowd or not | same files | the crowd is the fuel. POWER 11.12: 1.1 -> 0.66 in the 40 minutes before |
+| H-519 | `stuck`: open interest in $ over the $ traded in the day before | same files, tape | days needed to leave: a crowded room |
+| H-520 | `heal`: after the coin's previous blows, the time until half of the eaten side's depth within 1 % stood again | stored books | the market maker's own trait: does he come back |
+| H-521 | `behind`: $ standing between the extreme and our stop at the last book before the send, over the $ of the blow | stored books | nothing behind the extreme: the price flies through the stop |
+| H-522 | `storm`: how many other contracts had a blow in the 60 s before | blow lists | the market falls, not this coin |
+| H-523 | `hand`: share of the blow's order sizes seen in the coin's previous blows of the last 3 days | tape | one program works this coin |
+| H-524 | `age`: days since the contract was listed | exchange info | a young coin has one holder |
+
+**Object.** Cell 1504 of the stored run, every contract, LYNUSDT out, four grids / 4, 1 October - 18 December 2026 (seen). The fine step, long and short apart. No engine run.
+**Blind step first (R not read):** for every mark the share of lots that have it, the number of coins, how much of its spread lies between coins and how much inside a coin, 2.8 SE of the test, its rank correlation with the depth, the price step and the other marks. A mark with 2.8 SE over 0.40 R, or with a rank correlation over 0.7 to a mark already read, is dropped here with its number.
+**Test, one a mark.** Upper third less lower third of the mark, R at our own side's price (`load`: `with` less `against` in the upper third of the load). Holm over the marks that are left. Band: by coins for the traits (517 - 520, 523, 524), by 3-day blocks for 521 and 522, the wider one with coin-days. Placebo: the passports dealt at random among the coins of the same day, 1 000 draws. Without the best coin, without POWERUSDT, which gave the idea.
+**Signs, fixed now:** `with` worse than `against`; memory plus better; squeezed crowd worse; stuck worse; quick healing better; more behind better; storm worse; repeated hand better (the same program is faded again and again); young worse.
+**What a yes gives.** A candidate for calling the scenario off, to be asked once on days not opened, beside the size cut in place of a refusal. No $ from these days, no change of the rule.
+**Drop basis.** LYNUSDT: the owner's word. Lots without a mark: counted beside with their R.
