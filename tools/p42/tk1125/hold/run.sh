@@ -3,7 +3,7 @@
 # bounce; cell 3000 + ms) and 11 copies with the network's delay in `bf` / `ml` on four grids, context thin-window/ctx-db, as delay/run.sh. Gate: 1504 = thin-window/run-db byte for byte. The pass
 # writes into /dev/shm; fills, lots and tables alone are copied to `/`. Computes nothing.
 # GRIDS picks the grids; KEEP=/dev/shm/... keeps them off `/` when it stands under the 15 GB floor (nothing is added to `/` then).
-# systemd-run --unit=tk1125-hold --collect -p MemoryMax=40G bash /data/tk1125/hold/run.sh
+# systemd-run --unit=tk1125-hold --collect -p MemoryMax=40G -p CPUWeight=1000 bash /data/tk1125/hold/run.sh
 set -eu
 P=/data/tk1125/hold; T=/data/tk1125/thin-window; A=/data/tk1125/all-coins; CTX=$T/ctx-db; BIN=$P/alpha-wickentry-hd; S=/dev/shm/tk1125-hold
 BLOCKS=2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:2026-12-18
