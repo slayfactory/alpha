@@ -7,7 +7,7 @@ free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); [ "$free" -ge 16 ] || { 
 s=$(date +%s)
 $P/alpha-wickentry blow-money --run $R/run/p0 $R/run/p500 $R/run/p250 $R/run/p750 --days /data/tk1125/blow-elsewhere/days.tsv --books $R/thin/books.tsv --threads 3 --out $P
 echo "reader wall $(( $(date +%s) - s )) s"
-python3 -I $P/blow_money_check.py $P/blows.tsv > $P/check.tsv
+python3 -I $P/blow_money_check.py $P/blows.tsv $P/raw > $P/check.tsv
 tail -1 $P/check.tsv
 echo "wall $(( $(date +%s) - s )) s"
 echo DONE

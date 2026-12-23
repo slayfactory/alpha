@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Glue: TK-1125 H-505, the second path for the $ of a blow: every k-th row of `blows.tsv` (20 rows with status ok) again from the raw daily
-# aggTrades zips, in exact decimals; prints both and their difference. Nothing rests on it but the check.
-# usage: blow_money_check.py blows.tsv [raw root] [how many]
-import csv, datetime, io, sys, zipfile
+# aggTrades zips (the exchange's public files, fetched into <cache>: the local copies are emptied stubs), in exact decimals; prints both and their difference. Nothing rests on it but the check.
+# usage: blow_money_check.py blows.tsv <cache dir> [how many]
+import csv, datetime, io, os, sys, urllib.parse, urllib.request, zipfile
 from decimal import Decimal
 
-blows, root = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "/data/aggtrades/binance"
+blows, cache = sys.argv[1], sys.argv[2]
+URL = "https://data.binance.vision/data/futures/um/daily/aggTrades"
 want = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 rows = [r for r in csv.DictReader(open(blows), delimiter="\t") if r["status"] == "ok"]
 step = len(rows) // want
@@ -17,8 +18,18 @@ def day_of(ms):
     return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
 
 
+def raw_file(sym, day):
+    name = f"{sym}-aggTrades-{day}.zip"
+    path = os.path.join(cache, name)
+    if not os.path.exists(path):
+        os.makedirs(cache, exist_ok=True)
+        urllib.request.urlretrieve(f"{URL}/{urllib.parse.quote(sym)}/{urllib.parse.quote(name)}", path + ".part")
+        os.replace(path + ".part", path)
+    return path
+
+
 def prints(sym, ms):
-    with zipfile.ZipFile(f"{root}/{sym}/{sym}-aggTrades-{day_of(ms)}.zip") as z:
+    with zipfile.ZipFile(raw_file(sym, day_of(ms))) as z:
         with z.open(z.namelist()[0]) as f:
             for line in io.TextIOWrapper(f):
                 c = line.rstrip("\n").split(",")
@@ -50,6 +61,10 @@ for r in picked:
         missing += 1
         print(r["blow"], sym, t0, "no raw file", e, sep="\t")
         continue
+    finally:
+        # the cache is this script's own: a file goes once its blow is read (the disk is short)
+        for name in os.listdir(cache) if os.path.isdir(cache) else []:
+            os.remove(os.path.join(cache, name))
     d_own, d_other = abs(float(own) - float(r["own_usd"])), abs(float(other) - float(r["other_usd"]))
     # the reader cuts every print to a millionth of a dollar and writes cents
     ok = d_own <= 0.02 and d_other <= 0.02 and n == int(r["own_prints"]) and t_e == int(r["t_e"])
