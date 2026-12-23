@@ -136,3 +136,13 @@ Speed first: thirteen readers of 3 - 120 s, no engine run.
 Not checked: the three conditions on days not yet seen; the feed and the queue in a chain of many lots within seconds.
 
 RETURN t3/tk1125-quiet-state 95a771bf096ddeceb5ca62b97e3499ab502c9e39
+
+# Re-check: t3/tk1125-quiet-state @ 8e49968c4daef5c382ab3ebf39907334d5cf9e83
+
+Verdict: LAND. One file changed against 95a771bf096ddeceb5ca62b97e3499ab502c9e39. The four texts of § 7 are in word for word, and the head line now says verified, no critic. The two old sentences ("not in the real sums", "no verifier") are gone. Nothing else changed. CI on the head: GC and Quality success; no conflict with the present master.
+
+Scope vs owner words: «ты куда то не туда свернул. опять взлом системы за счет риска» - met now: the equal-drawdown rows stand right under the money, 994 against 1 000 $ and 578 against 926 without the one coin.
+Speed first: a diff and a text comparison, no count.
+Not checked: nothing new; the limits of the first record stand.
+
+LAND t3/tk1125-quiet-state 8e49968c4daef5c382ab3ebf39907334d5cf9e83
