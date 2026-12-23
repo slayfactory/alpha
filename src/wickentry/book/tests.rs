@@ -1163,7 +1163,7 @@ mod passport {
 
 mod flying {
     use crate::wickentry::book::recheck::stillflying::{
-        borders, held_slope, read_sent, stick, Print,
+        borders, held_slope, of_order, read_sent, stick, Print, Sent,
     };
 
     fn print(t: i64, p: f64, with: bool) -> Print {
@@ -1219,6 +1219,29 @@ mod flying {
         let s = stick(&p, 5, 100.0, 90.0, -1.0, 9).unwrap();
         assert_eq!((s.age, s.pace), (3, 3.0));
         assert!((s.share - 0.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_stick_starts_after_the_reference_print_not_at_t_blow() {
+        // reference 100 at or before 1 000 ms; new extremes beyond half of the move at 1 500 and 1 502, the peak before `t_blow` 2 000
+        let p = [
+            print(1_000, 100.0, true),
+            print(1_500, 104.0, true),
+            print(1_502, 106.0, true),
+            print(2_000, 105.5, true),
+        ];
+        let order = Sent {
+            sd: -1,
+            t_blow: 2_000,
+            t_order: 2_004,
+            ref_price: 100.0,
+            extreme: 106.0,
+            ..Sent::default()
+        };
+        let s = of_order(&p, &order).unwrap();
+        assert_eq!((s.age, s.gap, s.pace), (498, 2.0, 249.0));
+        // read from `t_blow` the peak is not there at all
+        assert!(stick(&p, 2_000, 100.0, 106.0, 1.0, 2_000).is_none());
     }
 
     #[test]

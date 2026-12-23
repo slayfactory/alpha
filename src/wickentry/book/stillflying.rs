@@ -19,6 +19,8 @@ use crate::wickwalk::num::f64_from_i64;
 
 const CELL: u32 = 1700;
 const FLIGHT_MS: i64 = 4;
+/// The window of a blow (`BlowCfg::win_ms`): its reference is the last print at or before the first 5 % print less this.
+const WIN_MS: i64 = 1_000;
 const DAY_MS: i64 = 86_400_000;
 /// 1 October 2026
 const FIRST_DAY: i64 = 20_727;
@@ -68,7 +70,7 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
     Some(f64::midpoint(lo, hi))
 }
 
-/// The marks of one stick: `prints` in tape order, `t0` its first moving print, `dir` +1 for a stick up, `peak` the order's extreme.
+/// The marks of one stick: `prints` in tape order, `t0` the first ms after the reference print, `dir` +1 for a stick up, `peak` the order's extreme.
 /// Nothing after `send` is read. `None` when the tape before the send does not reach the peak.
 pub(crate) fn stick(
     prints: &[Print],
@@ -250,12 +252,25 @@ fn prints(tape: &mut CoinTape, a: i64, b: i64, dir: f64) -> Vec<Print> {
         .collect()
 }
 
+/// The marks of one order's stick. The stick starts after the reference print, not at the first 5 % print (`t_blow`): half of a move
+/// under 10 % lies under 5 %.
+pub(crate) fn of_order(prints: &[Print], o: &Sent) -> Option<Stick> {
+    stick(
+        prints,
+        o.t_blow - WIN_MS + 1,
+        o.ref_price,
+        o.extreme,
+        -f64::from(o.sd),
+        o.t_order - FLIGHT_MS,
+    )
+}
+
 fn marks_of(tape: &mut CoinTape, o: &Sent) -> Option<Stick> {
     let send = o.t_order - FLIGHT_MS;
     let dir = -f64::from(o.sd);
     let back = (send - o.t_blow).max(1_000);
     let p = prints(tape, o.t_blow - back, send + 1, dir);
-    stick(&p, o.t_blow, o.ref_price, o.extreme, dir, send)
+    of_order(&p, o)
 }
 
 fn value(s: &Stick, refused: u32, m: usize) -> Option<f64> {
