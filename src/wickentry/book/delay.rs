@@ -3,7 +3,8 @@
 //! it should, the blows of the jumping delay; no $ is read. With `--walk`: the books of every cell on one 500 $ deposit (the formulas of the
 //! re-check map, `recheck.rs`), their bands, the two numbers for the decision and the delay that jumps (cells joined blow by blow).
 //!
-//! The engine's own `lat` (4 ms: the exit side watches from the fill's print + 4 ms) is not a key of a cell and is the same in every cell.
+//! The live cell's exit is `riskexit::walk`: the stop is watched from the fill's own print (no time to learn of the fill, the same in every
+//! cell), its order and the MACD's fill at the first print of their own side `ml` after the trigger.
 //!
 //! Owner: «почему 50мс. у нас же задержка 4мс расширенная и можно подумать над снижением до 2 мс если это чето даст» · «рассчет на то что
 //! после тестов я встану в колокацию. и 4мс даже длинная задержка для колокации».
@@ -19,8 +20,6 @@ use super::{
 };
 
 pub const BASE: u32 = 1504;
-/// The exit side of the engine starts this many ms after the fill's print (`run::LAT`).
-const WATCH_MS: i64 = crate::wickentry::run::LAT;
 /// The bar of the exit's MACD, ms.
 const BAR_MS: i64 = 250;
 /// (cell, row, entry delay ms, exit delay ms)
@@ -224,30 +223,33 @@ fn count(n: usize) -> String {
     num(float(n) / GRIDS)
 }
 
-/// What the tape says of one lot: did the fill and the exit come no earlier than the delays allow.
+/// What the tape says of one lot: did the fill and the exit come no earlier than the delays allow. "Own side": the aggressor that can
+/// fill the order (a resting buy is hit by a sell; a long's taker exit sells).
 #[derive(Clone, Debug, Default)]
 struct Seen {
     ok: bool,
     /// the fill's print is not after the arrival
     fill_early: bool,
-    /// a print strictly beyond the price between the arrival and the fill (of a side that may not fill it)
+    /// a print of the fill's side strictly beyond the price between the arrival and the fill
     beyond_before_fill: bool,
-    /// the stop: (trigger ms, the first print from trigger + exit)
+    /// the stop: (trigger ms, the first print of the exit's side from trigger + exit)
     stop: Option<(i64, i64)>,
-    /// the stop's level was printed between the fill and the watch's start / between the watch's start and fill + entry
-    hit_before_watch: bool,
-    trigger_before_entry: bool,
-    /// ms between the exit's print and the one before it
+    /// the trigger is within `entry` ms of the fill: before we could know of the fill
+    trigger_before_we_know: bool,
+    /// ms between the exit's print and the one of its side before it
     gap_out: i64,
 }
+
+/// The tape is read this far past the exit, so that an exit earlier than allowed is seen as one.
+const PAST_MS: i64 = 60_000;
 
 fn see(tape: &mut crate::wickentry::tape::CoinTape, h: &Held) -> Seen {
     let Some((_, _, entry, exit)) = cell_of(h.lot.cell) else {
         return Seen::default();
     };
     let l = &h.lot;
-    let s = tape.slice(l.t_order, l.t_out + 1, l.t_order);
-    if !s.ok {
+    let (s, _, bm) = tape.slice_usd_bm(l.t_order, l.t_out + PAST_MS, l.t_order);
+    if !s.ok || bm.len() != s.t.len() {
         return Seen::default();
     }
     let sd = f64::from(l.sd);
@@ -256,41 +258,39 @@ fn see(tape: &mut crate::wickentry::tape::CoinTape, h: &Held) -> Seen {
         .iter()
         .map(|&x| crate::wickwalk::num::f64_from_i64(x) / 1e8)
         .collect();
+    // a long's entry is hit by a seller (`bm`), its exit sells into the bid, a print with `bm` too
+    let long = l.sd > 0;
+    let own = |i: usize| bm.get(i).copied() == Some(long);
     let mut out = Seen {
         ok: true,
         fill_early: l.t_in <= l.t_order,
-        beyond_before_fill: s
-            .t
-            .iter()
-            .zip(&px)
-            .any(|(&t, &p)| t > l.t_order && t < l.t_in && sd * (l.p_in - p) > l.p_in * 1e-9),
+        beyond_before_fill: s.t.iter().zip(&px).enumerate().any(|(i, (&t, &p))| {
+            t > l.t_order && t < l.t_in && own(i) && sd * (l.p_in - p) > l.p_in * 1e-9
+        }),
         gap_out: s
             .t
             .iter()
+            .enumerate()
             .rev()
-            .find(|&&t| t < l.t_out)
-            .map_or(i64::MAX, |&t| l.t_out - t),
+            .find(|&(i, &t)| t < l.t_out && own(i))
+            .map_or(i64::MAX, |(_, &t)| l.t_out - t),
         ..Seen::default()
     };
     if h.end == "stop" {
         let level = l.p_in * (1.0 - sd * h.r_pct / 100.0);
         let hit = |p: f64| sd * p <= sd * level + level * 1e-6;
-        let after = |from: i64, to: i64| {
-            s.t.iter()
-                .zip(&px)
-                .any(|(&t, &p)| t > l.t_in && t >= from && t < to && hit(p))
-        };
-        out.hit_before_watch = after(l.t_in, l.t_in + WATCH_MS);
-        out.trigger_before_entry = after(l.t_in + WATCH_MS, l.t_in + entry.max(WATCH_MS));
-        out.stop =
-            s.t.iter()
-                .zip(&px)
-                .find(|(&t, &p)| t >= l.t_in + WATCH_MS && hit(p))
-                .and_then(|(&trig, _)| {
-                    s.t.iter()
-                        .find(|&&t| t >= trig + exit)
-                        .map(|&first| (trig, first))
-                });
+        out.stop = s
+            .t
+            .iter()
+            .zip(&px)
+            .find(|(&t, &p)| t >= l.t_in && hit(p))
+            .and_then(|(&trig, _)| {
+                s.t.iter()
+                    .enumerate()
+                    .find(|&(i, &t)| t >= trig + exit && own(i))
+                    .map(|(_, &first)| (trig, first))
+            });
+        out.trigger_before_we_know = out.stop.is_some_and(|(trig, _)| trig < l.t_in + entry);
     }
     out
 }
@@ -489,7 +489,7 @@ fn blind(args: &Args, days: &Days) -> Result<()> {
     // the delays on the tape, every lot of every cell, all four grids (counts, not a grid)
     let mut a_t = Table::new(
         "delay-blind-arrive.tsv",
-        "cell row entry_ms exit_ms lots no_tape fill_not_after_arrival print_beyond_before_fill stops stops_no_trigger stop_exit_early stop_exit_first_print stop_exit_later level_hit_before_watch trigger_before_entry_ms signals signals_on_a_bar bar_offset_ms",
+        "cell row entry_ms exit_ms lots no_tape fill_not_after_arrival print_beyond_before_fill stops stops_no_trigger stop_exit_early stop_exit_first_print stop_exit_later trigger_before_we_know_of_the_fill signals signals_on_a_bar bar_offset_ms",
     );
     for (cell, row, entry, exit) in CELLS {
         let v: Vec<(&Held, &Seen)> = lots
@@ -526,8 +526,7 @@ fn blind(args: &Args, days: &Days) -> Result<()> {
             n(&|h, x| stop(h, x) && x.stop.is_some_and(|s| h.lot.t_out < s.1)).to_string(),
             n(&|h, x| stop(h, x) && x.stop.is_some_and(|s| h.lot.t_out == s.1)).to_string(),
             n(&|h, x| stop(h, x) && x.stop.is_some_and(|s| h.lot.t_out > s.1)).to_string(),
-            n(&|h, x| stop(h, x) && x.hit_before_watch).to_string(),
-            n(&|h, x| stop(h, x) && x.trigger_before_entry).to_string(),
+            n(&|h, x| stop(h, x) && x.trigger_before_we_know).to_string(),
             signals.to_string(),
             on.to_string(),
             offsets
@@ -749,7 +748,11 @@ fn row_of(ms: i64, blocks: Vec<f64>, draws: usize, seed: u64) -> Row {
 }
 
 fn money(args: &Args, walk: &Path) -> Result<()> {
-    let (mut names, _, lots) = load_based(&args.runs, walk, &args.days, BASE)?;
+    let (mut names, days, mut lots) = load_based(&args.runs, walk, &args.days, BASE)?;
+    // the step of the day before (PS-1518), as `short.rs` cuts the fine step
+    for l in &mut lots {
+        l.step = step_before(l, &days);
+    }
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();
     for l in &lots {
         cells.entry(l.cell).or_default().push(l);
