@@ -5,6 +5,7 @@
 set -eu
 P=/data/tk1125/quiet; S=/dev/shm/tk1125-quiet-store; W=$P/walk.tsv; BIN=${BIN:?the md5-named binary}
 cd $P
+mkdir -p tables
 grep -q '^DONE' run.log || { echo "the engine turn did not finish"; exit 1; }
 if grep -q "DIFFER" run.log; then echo "a gate DIFFERs"; exit 1; fi
 [ -d $S ] || cp -as /data/tk1125/book-store $S

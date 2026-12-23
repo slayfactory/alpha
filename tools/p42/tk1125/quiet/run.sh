@@ -7,6 +7,7 @@ set -eu
 P=/data/tk1125/quiet; T=/data/tk1125/thin-window; A=/data/tk1125/all-coins; CTX=$T/ctx-db; BIN=${BIN:?the md5-named binary}
 BLOCKS=2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:2026-12-18
 cd $P
+mkdir -p blind
 . $A/engine-lock.sh
 PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
 echo "lock taken $(date -u +%T)"; md5sum $BIN
