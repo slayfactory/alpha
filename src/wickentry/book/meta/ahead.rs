@@ -1,7 +1,7 @@
 //! `book meta ahead`: what looks past the send, no money read. The overshoot after our 2 % bounce (PS-1499, measured from the price 2 % off the extreme, PS-1501) beside random turns of 2 % of the same coins
 //! and days, the second bar of PS-1502 (the same turn after a smaller blow of 2.5 - 4 % within 1 s of the same coins), and the label «a blow of the same coin and side at least 1.25 times larger within 60 s» (PS-1498).
 
-use super::features::{last_at, price, BOUNCE, DAY_MS, WIN_MS};
+use super::features::{last_at, marks, price, Signal, View, BOUNCE, DAY_MS, WIN_MS};
 use super::gate::{median, month_of, Row};
 use super::{read_table, stored, LAST_DAY};
 use crate::wickentry::retune::natr::Rng;
@@ -100,6 +100,25 @@ pub fn small_turn(t: &[i64], p: &[i64], t_blow: i64, d: f64) -> Option<(f64, boo
         .then(|| overshoot(p.get(turn..).unwrap_or(&[]), ext * (1.0 + d * BOUNCE), d))
 }
 
+/// The overshoot of our own event, counted from its bounce print like the bars from the print of their turn; an order sent at no bounce print
+/// starts at the millisecond of the send.
+#[must_use]
+pub fn own_overshoot(t: &[i64], p: &[i64], s: Signal) -> (f64, bool) {
+    let w = View {
+        t,
+        p,
+        v: &[],
+        maker: &[],
+    };
+    let from = marks(w, s)
+        .filter(|m| !m.no_bounce)
+        .map_or_else(|| t.partition_point(|&x| x < s.t_send), |m| m.ks);
+    // our way is against the blow: the side of our order; the level is 2 % off the extreme the order was sent at
+    let d = f64::from(s.sd);
+    let level = f64_from_i64(s.ext) * (1.0 + d * BOUNCE);
+    overshoot(p.get(from..).unwrap_or(&[]), level, d)
+}
+
 /// Turns after smaller blows of the events' coins, as many as the events of the side, drawn with a fixed seed: `(month, overshoot)`.
 fn smaller(rows: &[Row], blows: &Path, root: &Path, sd: i8) -> Result<Vec<(usize, (f64, bool))>> {
     let coins: BTreeSet<&str> = rows.iter().map(|r| r.coin.as_str()).collect();
@@ -151,6 +170,8 @@ fn smaller(rows: &[Row], blows: &Path, root: &Path, sd: i8) -> Result<Vec<(usize
 /// The overshoot of one event and of its random turn: `(shares of 2 %, the turn was seen)`.
 struct Over {
     event: (f64, bool),
+    /// the same from the first print of the millisecond of the send, the count before the repair
+    first_of_ms: (f64, bool),
     random: Option<(f64, bool)>,
 }
 
@@ -182,14 +203,16 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
             r.t_blow,
             u8::from(larger(&s.t, &s.pe8, r.t_blow, -d, size))
         );
+        let signal = Signal {
+            sd: r.sd,
+            t_blow: r.t_blow,
+            t_send: r.t_send,
+            ext: r.ext,
+        };
+        let event = own_overshoot(&s.t, &s.pe8, signal);
         let from = s.t.partition_point(|&x| x < r.t_send);
-        // the level: 2 % off the extreme the order was sent at
-        let ext = f64_from_i64(r.ext);
-        let event = overshoot(
-            s.pe8.get(from..).unwrap_or(&[]),
-            ext * (1.0 + d * BOUNCE),
-            d,
-        );
+        let level = f64_from_i64(r.ext) * (1.0 + d * BOUNCE);
+        let first_of_ms = overshoot(s.pe8.get(from..).unwrap_or(&[]), level, d);
         let lo = s.t.partition_point(|&x| x < day * DAY_MS);
         let hi = s.t.partition_point(|&x| x < (day + 1) * DAY_MS);
         let all = turns(s.pe8.get(lo..hi).unwrap_or(&[]), d);
@@ -198,7 +221,11 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
             .then(|| all.get(rng.below(all.len())))
             .flatten()
             .map(|&(at, level)| overshoot(s.pe8.get(lo + at..).unwrap_or(&[]), level, d));
-        over.push(Over { event, random });
+        over.push(Over {
+            event,
+            first_of_ms,
+            random,
+        });
     }
     std::fs::create_dir_all(out)?;
     std::fs::write(out.join("ahead.tsv"), table)?;
@@ -211,7 +238,39 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
     let summary = summary(&rows, &over, &bar);
     print!("{summary}");
     std::fs::write(out.join("meta-overshoot.tsv"), summary)?;
+    std::fs::write(out.join("meta-overshoot-start.tsv"), starts(&rows, &over))?;
     Ok(())
+}
+
+/// The events whose count changes with its start: from the bounce print against from the first print of the millisecond of the send.
+fn starts(rows: &[Row], over: &[Over]) -> String {
+    let mut out = String::from(
+        "side\tevents\tchanged\tof_them_extreme_in_the_ms_of_the_send\tof_them_higher_now\tmean_first_of_ms\tmean_bounce_print\n",
+    );
+    for (sd, side) in [(-1i8, "rise"), (1, "fall")] {
+        let set: Vec<(&Row, &Over)> = rows.iter().zip(over).filter(|(r, _)| r.sd == sd).collect();
+        let changed: Vec<&(&Row, &Over)> = set
+            .iter()
+            .filter(|(_, o)| (o.event.0 - o.first_of_ms.0).abs() > 1e-12)
+            .collect();
+        let mean = |of: fn(&Over) -> f64| {
+            set.iter().map(|x| of(x.1)).sum::<f64>() / f64_from_usize(set.len().max(1))
+        };
+        let _ = writeln!(
+            out,
+            "{side}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}",
+            set.len(),
+            changed.len(),
+            changed.iter().filter(|(r, _)| r.ms_ext == 0).count(),
+            changed
+                .iter()
+                .filter(|(_, o)| o.event.0 > o.first_of_ms.0)
+                .count(),
+            mean(|o| o.first_of_ms.0),
+            mean(|o| o.event.0)
+        );
+    }
+    out
 }
 
 fn summary(rows: &[Row], over: &[Over], bar: &[Bar]) -> String {

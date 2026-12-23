@@ -99,6 +99,35 @@ fn row(set: &[&Ev]) -> String {
     )
 }
 
+/// The plain rule by month: the fine step against the other steps, their difference in $ a trade and 2.8 standard errors of it.
+fn months(side: &str, set: &[Ev], out: &mut String) {
+    for (month, name) in ["2026-10", "2026-11", "2026-12"].iter().enumerate() {
+        let stats = |want: bool| {
+            let v: Vec<f64> = set
+                .iter()
+                .filter(|e| e.row.month() == month && fine(e.row) == want)
+                .map(|e| e.usd)
+                .collect();
+            let n = f64_from_usize(v.len().max(1));
+            let sum: f64 = v.iter().sum();
+            let var = v.iter().map(|x| (x - sum / n) * (x - sum / n)).sum::<f64>()
+                / f64_from_usize(v.len().saturating_sub(1).max(1));
+            (v.len(), sum, sum / n, var / n)
+        };
+        let (a, b) = (stats(true), stats(false));
+        let _ = writeln!(
+            out,
+            "{side}\t{name}\t{}\t{:.2}\t{}\t{:.2}\t{:.4}\t{:.4}",
+            a.0,
+            a.1,
+            b.0,
+            b.1,
+            a.2 - b.2,
+            2.8 * (a.3 + b.3).sqrt()
+        );
+    }
+}
+
 pub fn run(features: &Path, walk_path: &Path, cell: u32, out: &Path) -> Result<()> {
     let rows = read_table(features)?;
     let walked = walk(walk_path, cell)?;
@@ -110,6 +139,9 @@ pub fn run(features: &Path, walk_path: &Path, cell: u32, out: &Path) -> Result<(
     );
     let mut diffs =
         String::from("side\tcut\tn_a\tn_b\tusd_a_trade_a\tusd_a_trade_b\tdiff\tdays_lo\tdays_hi\n");
+    let mut by_month = String::from(
+        "side\tmonth\tfine_n\tfine_usd\tother_n\tother_usd\tdiff_usd_a_trade\ttwo_point_eight_se\n",
+    );
     let (mut both_fine, mut both_model): (Vec<Ev>, Vec<Ev>) = (Vec::new(), Vec::new());
     for (sd, side) in [(-1i8, "rise"), (1, "fall")] {
         let set: Vec<Ev> = rows
@@ -199,6 +231,7 @@ pub fn run(features: &Path, walk_path: &Path, cell: u32, out: &Path) -> Result<(
                 a.0, b.0, a.1, b.1
             );
         }
+        months(side, &set, &mut by_month);
         both_fine.extend(set.iter().filter(|e| fine(e.row)).copied());
         both_model.extend(
             set.iter()
@@ -217,7 +250,15 @@ pub fn run(features: &Path, walk_path: &Path, cell: u32, out: &Path) -> Result<(
         "both\tmodel_taken\t{}",
         row(&both_model.iter().collect::<Vec<_>>())
     );
+    let all: Vec<Ev> = rows
+        .iter()
+        .zip(&usd)
+        .map(|(row, &usd)| Ev::plain(row, usd))
+        .collect();
+    months("both", &all, &mut by_month);
     std::fs::create_dir_all(out)?;
+    print!("{by_month}");
+    std::fs::write(out.join("meta-step-months.tsv"), by_month)?;
     print!("{table}{test}{diffs}");
     std::fs::write(out.join("meta-step.tsv"), table)?;
     std::fs::write(out.join("meta-step-test.tsv"), test)?;

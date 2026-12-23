@@ -425,3 +425,23 @@ fn the_bounce_is_never_a_print_before_the_blow_print() {
     // nothing after the blow print of that millisecond bounces: the order left at no bounce print
     assert!(m.no_bounce);
 }
+
+#[test]
+fn the_own_overshoot_starts_at_the_bounce_print_not_at_the_first_print_of_the_send() {
+    // a rise to 10 600; in the millisecond of the send a print still at the top stands before the bounce print 10 380
+    let t = [0, 1_000, 2_000, 2_000, 2_100, 2_200];
+    let p = [10_000, 10_600, 10_600, 10_380, 10_100, 10_400];
+    let signal = super::features::Signal {
+        sd: -1,
+        t_blow: 1_000,
+        t_send: 2_000,
+        ext: 10_600,
+    };
+    let (over, turned) = super::ahead::own_overshoot(&t, &p, signal);
+    let level = 10_600.0 * 0.98;
+    assert!(turned);
+    assert!(
+        (over - (1.0 - 10_100.0 / level) / 0.02).abs() < 1e-9,
+        "{over}"
+    );
+}
