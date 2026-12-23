@@ -12,12 +12,16 @@ L=$V/lots2-$MS.tsv; X=$V/prices2-$MS.tsv
 mkdir -p $V $SHM/raw $STORE
 free() { f=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); [ "$f" -ge 15 ] || { echo "only $f GB free on /"; exit 1; }; }
 peak() { cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak 2>/dev/null || echo 0; }
-free
+floor() { [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -ge 15 ]; }
+[ $STEP = fetch ] || free
 case $STEP in
 fetch)
+  # the one-minute candle cache is grown in memory: nothing of it lands on / (a build beside takes / under the floor and back)
+  C=/dev/shm/tk1125-bybit2/candles; mkdir -p $C; cp -rn $P/candles/. $C/
+  for i in $(seq 90); do floor && break; sleep 60; done; free
   set -a; . /root/.chft.env; set +a
   s=$(date +%s)
-  $BIN bybit fetch --symbols $P/u2/symbols.tsv --blocks $BLOCKS --out $F --store $STORE --candles $P/candles --cache $SHM/sample --threads 16 --cap-gb 12 --min-free-gb 4 --read-days 2026-10-01:2026-12-18 --minutes-with-coins
+  $BIN bybit fetch --symbols $P/u2/symbols.tsv --blocks $BLOCKS --out $F --store $STORE --candles $C --cache $SHM/sample --threads 16 --cap-gb 12 --min-free-gb 4 --read-days 2026-10-01:2026-12-18 --minutes-with-coins
   echo "fetch wall $(( $(date +%s) - s )) s store $(du -sh $STORE | cut -f1) peak_bytes $(peak)"; free ;;
 engine)
   if [ $MS = 4 ]; then
