@@ -584,7 +584,7 @@ after the fill (ms from the fill):
     199 0.034397 0.034437 with=-0 against=363
     200 0.034403 0.034403 with=-0 against=5
 ## QUSDT sd=-1 grid=0 2026-10-17 t_blow=-2 send=1792252981922 fill=5 ref=0.114913 peak=0.121007 refused=0 r=1.259 stopped_after_ms=Some(4)
-# Some(Stick { age: 1, gap: 1.0, pace: 1.0, turn: 0.0791963758914768, share: 1.241549064653758, last: 0.0909090909090907 })
+# Some(Stick { age: 1, gap: 1.0, pace: 1.0, turn: 0.0791963758914768, share: 1.241549064653758, last: 0.37945205479451544 })
 before the send (ms from the send):
    -197 0.114481 0.114482 with=104 against=-0
    -195 0.114421 0.114421 with=-0 against=519
@@ -851,7 +851,7 @@ after the fill (ms from the fill):
     199 0.119161 0.11946 with=5025 against=208
     200 0.119048 0.119244 with=-0 against=1105
 ## AGTUSDT sd=-1 grid=0 2026-10-19 t_blow=-2 send=1792378822691 fill=5 ref=0.069274 peak=0.073334 refused=0 r=0.175 stopped_after_ms=Some(4)
-# Some(Stick { age: 0, gap: 1.0, pace: 0.0, turn: -0.0, share: 0.8086206896551722, last: 0.9042145593869828 })
+# Some(Stick { age: 0, gap: 1.0, pace: 0.0, turn: -0.0, share: 0.8086206896551722, last: 0.7363494539781723 })
 before the send (ms from the send):
    -195 0.069606 0.069606 with=-0 against=52
    -183 0.069556 0.069605 with=-0 against=256
@@ -1055,7 +1055,7 @@ after the fill (ms from the fill):
     199 0.073622 0.073622 with=12 against=-0
     200 0.073628 0.073628 with=108 against=-0
 ## BTWUSDT sd=1 grid=0 2026-10-21 t_blow=-7 send=1792577457924 fill=5 ref=2.0035 peak=1.899 refused=0 r=-0.034 stopped_after_ms=Some(4)
-# Some(Stick { age: 0, gap: 7.0, pace: 0.0, turn: 0.031161026055456748, share: 0.9588516746411506, last: 0.01913875598085917 })
+# Some(Stick { age: 0, gap: 1.0, pace: 0.0, turn: 0.031161026055456748, share: 0.9588516746411506, last: 0.06557377049179612 })
 before the send (ms from the send):
    -183 2.0034 2.0035 with=-0 against=98
     -80 2.0034 2.0044 with=-0 against=1772
@@ -1260,7 +1260,7 @@ after the fill (ms from the fill):
     199 1.897 1.897 with=6 against=-0
     200 1.8977 1.8978 with=-0 against=121
 ## IRYSUSDT sd=-1 grid=0 2026-10-23 t_blow=-426 send=1792774866769 fill=1721 ref=0.13414 peak=0.14192 refused=0 r=-1.623 stopped_after_ms=Some(4)
-# Some(Stick { age: 406, gap: 10.0, pace: 40.6, turn: 0.8148579679423351, share: 0.3688946015424152, last: 1.0 })
+# Some(Stick { age: 406, gap: 3.5, pace: 116.0, turn: 0.8148579679423351, share: 0.3688946015424152, last: 9.000000000001586 })
 before the send (ms from the send):
    -190 0.14004 0.14015 with=14 against=373
    -186 0.14005 0.14013 with=-0 against=2182
@@ -1454,7 +1454,7 @@ after the fill (ms from the fill):
     199 0.1462 0.14686 with=107 against=42
     200 0.1462 0.1462 with=-0 against=32
 ## KOMAUSDT sd=-1 grid=0 2026-11-07 t_blow=0 send=1794091028308 fill=5 ref=0.016461 peak=0.017296 refused=0 r=-2.252 stopped_after_ms=Some(4)
-# Some(Stick { age: 0, gap: 1.0, pace: 0.0, turn: 0.0808237970167825, share: 0.5389221556886222, last: 1.0 })
+# Some(Stick { age: 0, gap: 1.0, pace: 0.0, turn: 0.0808237970167825, share: 0.5389221556886222, last: 0.9710982658959247 })
 before the send (ms from the send):
      -8 0.016466 0.0166 with=37369 against=-0
      -7 0.016454 0.016724 with=15773 against=283
@@ -1571,7 +1571,7 @@ after the fill (ms from the fill):
     193 0.017435 0.017435 with=50 against=-0
     195 0.017442 0.01746 with=817 against=-0
 ## AINUSDT sd=-1 grid=0 2026-11-09 t_blow=-10 send=1794218886948 fill=1208 ref=0.09581 peak=0.10075 refused=0 r=-1.513 stopped_after_ms=Some(4)
-# Some(Stick { age: 9, gap: 1.0, pace: 9.0, turn: 0.06399063894160935, share: 0.4190283400809722, last: 0.036437246963565484 })
+# Some(Stick { age: 9, gap: 1.0, pace: 9.0, turn: 0.06399063894160935, share: 0.4190283400809722, last: 0.08000000000000593 })
 before the send (ms from the send):
    -178 0.09602 0.09608 with=-0 against=101
     -12 0.09611 0.09841 with=35836 against=-0

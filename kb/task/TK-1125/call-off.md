@@ -2,7 +2,7 @@
 
 Owner: «если кто то сильно разгружается или сильно загружается, как на power, то лучше не лезть? я бы хотел происследовать феномен power».
 
-Page: PS-1529 with `call-off-amendment-1.md` (branch `t3/tk1125-records-5`). Blind step: `call-off/call-off-blind.md`. Reader `alpha book passport --read-r` (`passport.rs`, `passport_reading.rs`), glue `tools/p42/tk1125/passport.sh`, `passport_walk.sh`. Object: cell 1700 = 1504 of the stored run, four grids / 4, LYNUSDT out, 1 October - 18 December 2026, exit prices of the mended walk (`book walk --beyond-after`). Every set has its own 500 $ deposit: fine step 406.25 lots (201.8 R, 53 coins), every contract 1 139 (272.2 R).
+Page: PS-1529 with `call-off-amendment-1.md` (branch `t3/tk1125-records-5`). Blind step: `call-off/call-off-blind.md`. Reader `alpha book passport --read-r` (`passport.rs`, `passport_reading.rs`), glue `tools/p42/tk1125/passport.sh`, `passport_walk.sh`. Object: cell 1700 = 1504 of the stored run, four grids / 4, LYNUSDT out, 1 October - 18 December 2026, R at the last print of our own side, walked by the size (the mended walk) (`book walk --beyond-after`). Every set has its own 500 $ deposit: fine step 406.25 lots (201.8 R, 53 coins), every contract 1 139 (272.2 R).
 
 **The sign of test 1 was half seen before the R step** (`memory`, made of earlier R, was printed against the others and the load stands at -0.50 with it); the test is two-sided.
 
@@ -45,7 +45,9 @@ The old `with` less `against` at 1.3: -0.52 R (159 lots +0.19, 114.5 lots +0.70)
 
 ## What the numbers say on the owner's question
 
-The loaded lots still earn on average: at a load of 1.3 and more +0.40 R a lot, at 2.0 and more +0.29, so dropping them without replacement would drop R. They earn less than the rest, and nearly all of that difference is in the shorts; it does not stand against the placebo, and without the best coin it is near zero.
+The loaded lots still earn on average: at a load of 1.3 and more +0.40 R a lot, at 2.0 and more +0.29, so dropping them without replacement would drop R. They earn less than the rest, and nearly all of that difference is in the shorts; it does not stand against the placebo, and without the best coin it is near zero. The test sees 0.56 R between the thirds (2.8 SE); a smaller harm of the load is open, not excluded.
+
+At a load of 2.0 and more the shorts earn nothing, +0.03 R on 109 lots against +0.63 on 142; it is no loss, so by the rule it is a question of size and not of a refusal, for days not opened. The cut is seen after the fact.
 
 ## Limits
 
