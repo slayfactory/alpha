@@ -1,7 +1,7 @@
-//! TK-1125, H-505: the money of the blow against the book. A BLIND pass: it reads no R, no $ of a lot, no win or loss.
+//! TK-1125, H-505: the money of the blow against the book.
 //! Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «пока продолжай покать перекапывать».
 //!
-//! PS-1511 part A. One row per distinct blow `(coin, sd, t0, ref, E)` of the filled orders of the base (cell 1700 of the re-check map =
+//! PS-1511 part A: BLIND by itself; with `--walk` R is joined after it (`blowmoney_read.rs`). One row per distinct blow `(coin, sd, t0, ref, E)` of the filled orders of the base (cell 1700 of the re-check map =
 //! cell 1504): the $ taken from the first print after `ref` to the print that reaches `E`, inclusive (`whoblow::marks` gives that
 //! print). Nothing after it is read. F = log10 of the own side's $, D = log10 of the $ within 2 % of the best on the side the blow eats in
 //! the stored book 1 s before the blow's print, W = log10 of the $ that stood from the best price to `E` on that side in the same book
@@ -26,6 +26,8 @@ use crate::wickwalk::tape::{CoinTape, DAY_MS};
 const BACK_MS: i64 = 3_800_000;
 /// the book is asked this long before the blow's print, ms
 const LAG_MS: i64 = 1_000;
+/// the older book of the attack, ms
+const OLDER_MS: i64 = 5_000;
 /// the price step of the day before over the entry price under this: a fine step
 const FINE: f64 = 0.0001;
 /// the base of the re-check map = cell 1504
@@ -54,6 +56,15 @@ pub struct Args {
     /// the directory of `blows.tsv`, `lots.tsv`, `blind.tsv`
     #[arg(long)]
     pub out: PathBuf,
+    /// `walk.tsv` of the re-check map: join R and write `main.tsv`
+    #[arg(long, requires_all = ["thin", "ages"])]
+    pub walk: Option<PathBuf>,
+    /// the stored `thin.tsv`: its row of D alone is the gate
+    #[arg(long)]
+    pub thin: Option<PathBuf>,
+    /// `{"SYM": listing ms}`
+    #[arg(long)]
+    pub ages: Option<PathBuf>,
 }
 
 /// What names a blow.
@@ -725,6 +736,34 @@ pub fn run(args: &Args) -> Result<()> {
     }
     write("lots.tsv", &text)?;
     write("blind.tsv", &blind(&lots, &blows, &of))?;
+    if args.walk.is_some() {
+        let day_of = |k: &Key| k.t0.div_euclid(DAY_MS);
+        // D of the older book, and the step as the stored row asks for it (the day before, else the day)
+        let d5: Vec<f64> = blows
+            .iter()
+            .map(|b| {
+                let k = &b.key;
+                let ext = f64_from_i64(e8(&k.ext_col).unwrap_or(0)) / 1e8;
+                eaten(k.sd, ext, books.get(&(k.coin.clone(), k.t0 - OLDER_MS))).near_usd
+            })
+            .collect();
+        let step_any: Vec<bool> = blows
+            .iter()
+            .map(|b| {
+                let (coin, day) = (&b.key.coin, day_of(&b.key));
+                days.contains_key(&(coin.clone(), day - 1))
+                    || days.contains_key(&(coin.clone(), day))
+            })
+            .collect();
+        let inputs = read::Inputs {
+            lots: &lots,
+            blows: &blows,
+            of: &of,
+            d5: &d5,
+            step_any: &step_any,
+        };
+        write("main.tsv", &read::table(args, &inputs)?)?;
+    }
     let off = blows
         .iter()
         .filter(|b| b.m.ref_tape != 0 && e8(&b.key.ref_col) != Some(b.m.ref_tape))
@@ -736,6 +775,9 @@ pub fn run(args: &Args) -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "blowmoney_read.rs"]
+mod read;
 
 #[cfg(test)]
 #[path = "blowmoney_tests.rs"]
