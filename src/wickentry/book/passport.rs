@@ -346,7 +346,6 @@ fn stranger_of(history: &[Who], now: &whoblow::Marks, t0: i64, send: i64) -> Val
 }
 
 struct Ctx<'a> {
-    args: &'a Args,
     /// coin -> the tape marks of its blows, by time
     who: HashMap<String, Vec<Who>>,
     /// coin -> what its stored blows gave back, by time
@@ -482,7 +481,7 @@ fn hour_books(
     coin: &str,
     hour: i64,
     ix: &[usize],
-) -> Result<(Vec<(usize, AtSend)>, bool, bool)> {
+) -> Result<HourBooks> {
     let path = store::path(store_dir, coin, hour)?;
     let kept = path
         .exists()
@@ -1109,7 +1108,6 @@ pub fn run(args: &Args) -> Result<()> {
     let heals: HashMap<String, Vec<(i64, i64)>> = healed.into_iter().flatten().collect();
     let n_heals: usize = heals.values().map(Vec::len).sum();
     let ctx = Ctx {
-        args,
         who,
         gave,
         snaps,
