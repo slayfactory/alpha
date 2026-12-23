@@ -77,3 +77,16 @@ The branch's five frames equal mine under its own rule (start, farthest price, i
 
 ## Not checked
 The 2.5 % list (20 417 blows) and the table of the way back; prints later than 200 s after the blow (29 of 3 620 sticks still run there); the order of prints inside one ms is the store's.
+
+## 7. The delta, `t3/tk1125-stick-end` @ faae669d8 - LAND; `t3/tk1125-records-5` @ 80f02dd4b - RETURN, one conflict
+
+Scope vs owner words: «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» - the notes give marks and ages, no rule is claimed. In scope.
+Speed first: no engine run and no new pass; the new tables are held against the stored marks of section 1.
+
+**stick-end.** GC and Quality success on the head. The end is now read from every print of the ms (`Ms::feed`), the test holds a far sale at the end of a ms. The tables equal my reading: `left` 0.188 / 0.221, passed 63.7 / 74.1 %, no pass 56.0 %, lots 310.5 inside / 95.75 after, `dear` at `bounce` 1 % 1.15. 1.4 is not reached there, step 2 stays shut. That POWERUSDT of 11 December still ends at +5 ms (8.85 %, 13.2 % follows) is said in the note. Nothing of a parent is lost. Three texts, no number of a decision:
+1. `stick-end.md`, «Not checked»: «The walk's numbers are the continuous ones; no walk with this tape's steps and sweeps was run.» -> «The walk of the tape's own steps is the verifier's count; the reader does not hold it.»
+2. `stick-end.md`, «Where next» 1: «stopped first 42 % against 49 %» -> «stopped first 40 % against 46 %» (the old run's numbers; the table has 39.5 and 45.6).
+3. `explosion.md`, «Blind»: «the verifier's count, not `read::inside`: see» -> «the count of `read::inside`; the verifier's is in» (228 / 49 / 129 are the reader's own).
+
+**records-5.** GC and Quality success. All 22 pages, PS-1526 - PS-1547, equal the Chronicle line by line; every critic and verifier record equals its branch; the sentences added to `exchange-bound.md`, `back-inside.md`, `bybit-alone.md`, `bybit-venue.md`, `okx-late.md` and `spec-v8-draft.md` are those of the records; the numbers of card items 25 and 26 have their sources (61 of 406 = 49.25 + 11.75 lots); the site's head «К депозиту» is the asked one; `kb.py check` 0 errors.
+**The fault:** `kb/task/TK-1125.md` conflicts with master 8404b5613 and with stick-end: both sides add an item 25. Merge master after stick-end has landed, keep all three: 25 = «23.12, night», 26 = master's «24.12. Delays, pauses, the life of the order», 27 = «24.12, night: where the stick ends». In 27 «at the verifier» is over for H-530 and H-531 (both LAND, on master): -> «verified».
