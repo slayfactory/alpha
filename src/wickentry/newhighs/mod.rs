@@ -40,6 +40,10 @@ pub enum Cmd {
     Wall(wall::WallArgs),
     /// TK-1125, H-535: the stick against the index
     Spot(spot::SpotArgs),
+    /// TK-1125, H-537 step 0: the coin-hours near a wall
+    BeforeWallHours(crate::wickentry::beforewall::hours::HoursArgs),
+    /// TK-1125, H-537 step 0: the orders before the wall, blind
+    BeforeWall(crate::wickentry::beforewall::read::ReadArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -51,6 +55,8 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::WallFetch(a) => wall_stream::run(a),
         Cmd::Wall(a) => wall::run(a),
         Cmd::Spot(a) => spot::run(a),
+        Cmd::BeforeWallHours(a) => crate::wickentry::beforewall::hours::run(a),
+        Cmd::BeforeWall(a) => crate::wickentry::beforewall::read::run(a),
     }
 }
 
