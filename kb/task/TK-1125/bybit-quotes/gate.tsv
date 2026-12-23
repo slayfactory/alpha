@@ -1,0 +1,9 @@
+what	value
+time_field	Bybit transaction_time (matching engine); event_time on a snapshot
+gaps_within_500ms_of_binance_half	23204
+gap_median_ms	20
+gap_p90_ms	23
+book_hour_files	600
+book_hour_files_missing	0
+trade_hour_files	531
+blows_without_their_trade_file	0

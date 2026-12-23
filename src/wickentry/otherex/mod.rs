@@ -12,6 +12,7 @@ pub mod events;
 pub mod marks;
 pub mod names;
 pub mod pass;
+pub mod quotes;
 pub mod read;
 pub mod table;
 
@@ -26,6 +27,8 @@ pub enum OtherCmd {
     Mark(pass::Args),
     /// the blind counts of PS-1517 from the marks: no money
     Blind(blind::Args),
+    /// H-509: Bybit's book at the late blows (counts, no money)
+    Quotes(quotes::Args),
     /// the one test, the rule's row, the 90 % row and the rows beside
     Read(read::Args),
 }
@@ -36,5 +39,6 @@ pub fn run(cmd: &OtherCmd) -> Result<()> {
         OtherCmd::Mark(a) => pass::run(a),
         OtherCmd::Blind(a) => blind::run(a),
         OtherCmd::Read(a) => read::run(a),
+        OtherCmd::Quotes(a) => quotes::run(a),
     }
 }
