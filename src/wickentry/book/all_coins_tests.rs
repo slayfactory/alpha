@@ -53,3 +53,17 @@ fn the_word_goes_to_the_lowest_lower_edge() {
         .collect();
     assert_eq!(words, ["-", "not told apart"]);
 }
+
+#[test]
+fn a_store_that_does_not_cover_the_walk_stops_the_reader() {
+    let dir = std::env::temp_dir().join(format!("all_coins_covered_{}", std::process::id()));
+    let books = pipeline::Opts::new(dir.clone(), 1, 1, 0);
+    let exits = || [("AUSDT".to_string(), DAY0 * DAY_MS)].into_iter();
+    let said = covered(&books, exits()).unwrap_err().to_string();
+    assert!(said.contains("does not cover the walk: 1 of 1"), "{said}");
+    // an hour marked missing is covered: the source has none
+    let file = store::path(&dir, "AUSDT", DAY0 * 24).unwrap();
+    store::write(&store::missing_path(&file), b"").unwrap();
+    covered(&books, exits()).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+}
