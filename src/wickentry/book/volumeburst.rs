@@ -9,7 +9,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use super::noliq::boot;
-use super::passport::rank_corr;
 use super::short::over_tape;
 use super::stillflying::{borders, Print};
 use super::{
@@ -523,6 +522,20 @@ fn ranks(v: &[f64]) -> Vec<f64> {
             (float(under) + float(upto)) / 2.0 / n
         })
         .collect()
+}
+
+/// Spearman's correlation of the pairs.
+fn rank_corr(pairs: &[(f64, f64)]) -> f64 {
+    let x = ranks(&pairs.iter().map(|p| p.0).collect::<Vec<_>>());
+    let y = ranks(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
+    let (mx, my) = (mean(&x), mean(&y));
+    let (mut xy, mut xx, mut yy) = (0.0, 0.0, 0.0);
+    for (&a, &b) in x.iter().zip(&y) {
+        xy += (a - mx) * (b - my);
+        xx += (a - mx) * (a - mx);
+        yy += (b - my) * (b - my);
+    }
+    xy / (xx * yy).sqrt()
 }
 
 /// The slopes of `y` on two ranks at once with every cell's own level taken out; `w` = how often each row's block is drawn.
