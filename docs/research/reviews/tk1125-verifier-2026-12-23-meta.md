@@ -53,6 +53,7 @@ Speed first: my refit in seconds from the stored features and walk; 80 000 shuff
 
 ## 3. Merge
 - No file conflicts with master 1cf78b57c, with `t3/tk1125-next-extreme` @ 0a14e7bbe and its later head 816133d43, or with `t3/tk1125-new-highs` @ 5a58564a6 (`git merge-tree`, not built together). `t3/tk1125-who-blow` @ f6403c379 conflicts in `kb/task/TK-1125.md` only.
+- **Added after the report:** «no file conflicts» is not «builds». new-highs has landed since (master ae73fe299), and its `newhighs/entries.rs:249, 269` calls `flight_fill` and builds `BlowOrder` in the form before `wx`: master merged into this branch does not compile. The repair belongs to next-extreme (`tk1125-verifier-2026-12-23-next-extreme-recheck.md`).
 - **Order: next-extreme first.** This branch carries its key `wx` in five files (`blow.rs`, `blow_tests.rs`, `engine.rs`, `retune/driver.rs`, `run.rs`) as of bce8f472b: the second order still keeps `drops`, `t_bounce` and `t_order` of the let-go one, repaired in 816133d43. Landed alone, the unrepaired half reaches master before its own verdict. Taking 816133d43 into this branch solves it too.
 
 Not checked: the planted check, the random turns and the smaller-blow bar of the overshoot table, f2, f5, f8 - f11 from raw prints (the critic's reader compared them on all events), the critic's 94 / 81 / 78 %.
