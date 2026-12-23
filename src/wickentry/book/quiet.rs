@@ -134,10 +134,7 @@ fn end_of(o: &Order, left: &Left) -> i64 {
 }
 
 /// The orders of one cell by (block, grid, coin, side), in the order of the blow.
-fn sides<'a>(
-    orders: &'a [Order],
-    cell: u32,
-) -> BTreeMap<(&'a str, u32, &'a str, i8), Vec<&'a Order>> {
+fn sides(orders: &[Order], cell: u32) -> BTreeMap<(&str, u32, &str, i8), Vec<&Order>> {
     let mut out: BTreeMap<_, Vec<&Order>> = BTreeMap::new();
     for o in orders.iter().filter(|o| o.cell == cell) {
         out.entry((o.job.as_str(), o.phase, o.coin.as_str(), o.sd))
