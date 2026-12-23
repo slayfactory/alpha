@@ -1,0 +1,13 @@
+set	part	lots	sum_r	mean_r	mean_lo	mean_hi
+fine	no grown blow (looks ahead)	238.2500	105.6598	0.4435	0.1979	0.7278
+fine	added	69.7500	-42.0699	-0.6032	-1.0959	-0.1706
+fine	fresh_3_4	308.0000	63.5899	0.2065	-0.0032	0.4303
+fine	out, the other lot filled after our send	7.2500	4.9936	0.6888	-0.4570	2.1578
+all	no grown blow (looks ahead)	798.5000	117.4011	0.1470	-0.0261	0.3144
+all	added	227.5000	-212.8911	-0.9358	-1.5523	-0.4728
+all	fresh_3_4	1026.0000	-95.4901	-0.0931	-0.3281	0.0861
+all	out, the other lot filled after our send	38.0000	-7.4419	-0.1958	-0.6547	0.2886
+rest	no grown blow (looks ahead)	560.2500	11.7413	0.0210	-0.1897	0.2194
+rest	added	157.7500	-170.8213	-1.0829	-2.0330	-0.4276
+rest	fresh_3_4	718.0000	-159.0800	-0.2216	-0.5252	-0.0162
+rest	out, the other lot filled after our send	30.7500	-12.4355	-0.4044	-0.8214	-0.0069
