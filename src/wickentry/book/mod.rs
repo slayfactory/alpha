@@ -23,6 +23,7 @@ pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
 pub mod stophole;
+pub mod stopnews;
 pub mod store;
 pub mod taker;
 pub mod touch;
@@ -585,6 +586,22 @@ pub enum BookCmd {
         draws: usize,
         #[arg(long, default_value_t = 1)]
         seed: u64,
+    },
+    /// TK-1125, H-536: the run directories again with no stop sent before the news of the fill (`stopnews.rs`); no money printed
+    StopNews {
+        /// the four grids' run directories with `fills.tsv` and `macd-shape.tsv`
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `id:from:news_ms:lat_ms`: cell `from`'s rows written as cell `id`
+        #[arg(long = "cell", required = true)]
+        cells: Vec<String>,
+        /// the tick store
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
     },
     /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
     Short {
@@ -1189,6 +1206,19 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             out,
             draws,
             seed,
+        }),
+        BookCmd::StopNews {
+            runs,
+            cells,
+            ticks,
+            out,
+            threads,
+        } => stopnews::run(&stopnews::Args {
+            runs,
+            copies: stopnews::parse_copies(&cells)?,
+            ticks,
+            out,
+            threads,
         }),
         BookCmd::Short {
             runs,
