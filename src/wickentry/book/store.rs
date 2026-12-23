@@ -799,6 +799,89 @@ impl Stored {
         Ok(out)
     }
 
+    /// The $ resting on one side from its best price to `price` inclusive (bids at or above it, asks at or below it), one answer an ask:
+    /// `None` before the first snapshot. The asks ascending by time.
+    pub fn bound_usd(&self, asks: &[LevelAsk]) -> Result<Vec<Option<f64>>> {
+        let mut zip = zstd::bulk::Decompressor::new()?;
+        let mut cur: Option<Cursor> = None;
+        let mut out = Vec::with_capacity(asks.len());
+        for a in asks {
+            let Some(segment) = self.index.partition_point(|e| e.from <= a.t).checked_sub(1) else {
+                out.push(None);
+                continue;
+            };
+            let mut c = match cur.take() {
+                Some(c) if c.segment == segment && c.t <= a.t => c,
+                _ => self.load(segment, &mut zip)?,
+            };
+            Self::advance(&mut c, a.t)?;
+            out.push(self.snapshot.then(|| self.up_to(&c, a)));
+            cur = Some(c);
+        }
+        Ok(out)
+    }
+
+    fn up_to(&self, c: &Cursor, a: &LevelAsk) -> f64 {
+        let price = |tick: u64| float(tick * self.tick) / self.price_unit;
+        let usd = |(tick, lots): (u64, u64)| price(tick) * float(lots * self.lot) / self.qty_unit;
+        let slack = a.price.abs() * 1e-12;
+        if a.bid {
+            Merged {
+                base: c.bids.base.iter().rev().copied().peekable(),
+                over: c.bids.over.iter().rev().map(|(&t, &q)| (t, q)).peekable(),
+                descending: true,
+            }
+            .take_while(|&(t, _)| price(t) >= a.price - slack)
+            .map(usd)
+            .sum()
+        } else {
+            Merged {
+                base: c.asks.base.iter().copied().peekable(),
+                over: c.asks.over.iter().map(|(&t, &q)| (t, q)).peekable(),
+                descending: false,
+            }
+            .take_while(|&(t, _)| price(t) <= a.price + slack)
+            .map(usd)
+            .sum()
+        }
+    }
+
+    /// The first book stamped at or after each moment (`queries` ascending): the book after the first message of that time or later, its
+    /// `age` = that message's time less the moment. `None` before the first snapshot or when the file holds no such message.
+    pub fn first_from(&self, queries: &[i64]) -> Result<Vec<Answer>> {
+        let mut zip = zstd::bulk::Decompressor::new()?;
+        let mut out = Vec::with_capacity(queries.len());
+        for &q in queries {
+            ensure!(
+                covered(&self.cover, q),
+                "moment {q} is outside the stored windows"
+            );
+            let mut segment = self
+                .index
+                .partition_point(|e| e.from <= q)
+                .saturating_sub(1);
+            let mut book = None;
+            while self.snapshot && segment < self.index.len() {
+                let mut c = self.load(segment, &mut zip)?;
+                Self::advance(&mut c, q.saturating_sub(1))?;
+                let mut next = c.delta.get(c.at..).context("delta")?;
+                if next.is_empty() {
+                    segment += 1;
+                    continue;
+                }
+                let stamp = c.t + i64::try_from(get(&mut next)?)?;
+                Self::advance(&mut c, stamp)?;
+                book = self.book(&c, stamp).map(|b| Book {
+                    age: stamp - q,
+                    ..b
+                });
+                break;
+            }
+            out.push(Answer { t: q, book });
+        }
+        Ok(out)
+    }
+
     fn at_price(&self, c: &Cursor, a: &LevelAsk) -> f64 {
         let ticks = a.price * self.price_unit / float(self.tick);
         // a price off the grid of the hour is no level of it
