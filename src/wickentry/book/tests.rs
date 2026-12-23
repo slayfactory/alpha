@@ -951,3 +951,99 @@ fn a_discarded_hour_answers_as_the_stored_one_and_writes_nothing() -> anyhow::Re
     assert_eq!(std::fs::read_dir(none.path())?.count(), 0);
     Ok(())
 }
+
+mod noliq {
+    use crate::wickentry::book::recheck::noliq::{fires, mark, Mark, L_MS};
+    use crate::wickentry::newhighs::liq::Liq;
+
+    fn liq(sell: bool, trade: i64, recv: i64) -> Liq {
+        Liq {
+            sell,
+            trade,
+            recv,
+            usd: 1.0,
+        }
+    }
+
+    #[test]
+    fn a_row_received_after_the_decision_does_not_count() {
+        let rows = [liq(true, 5_000, 6_500)];
+        let any = [6_500];
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 6_400), Mark::Silent);
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 6_500), Mark::Has);
+    }
+
+    #[test]
+    fn the_other_side_and_outside_the_window_do_not_count() {
+        // a long's blow runs down: its liquidations are SELLs
+        let rows = [liq(false, 5_000, 6_100), liq(true, 3_999, 5_100)];
+        let any = [5_100, 6_100];
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 7_200), Mark::None);
+        assert_eq!(mark(&rows, &any, -1, 4_000, 6_000, 7_200), Mark::Has);
+    }
+
+    #[test]
+    fn a_silent_feed_is_not_none() {
+        assert_eq!(mark(&[], &[], 1, 0, 100, 100_000), Mark::Silent);
+        assert_eq!(mark(&[], &[40_000], 1, 0, 100, 100_000), Mark::Silent);
+        assert_eq!(mark(&[], &[40_001], 1, 0, 100, 100_000), Mark::None);
+        assert_eq!(mark(&[], &[100_001], 1, 0, 100, 100_000), Mark::Silent);
+    }
+
+    #[test]
+    fn a_break_before_fill_plus_l_or_after_the_slow_exit_does_not_fire() {
+        assert!(!fires(1_000, 1_000 + L_MS - 1, 9_000));
+        assert!(fires(1_000, 1_000 + L_MS, 9_000));
+        assert!(!fires(1_000, 9_000, 9_000));
+        assert!(!fires(1_000, 9_001, 9_000));
+    }
+}
+
+mod backinside {
+    use crate::wickentry::book::recheck::backinside::{
+        close_of, exit_print, longest_run, net_bps, state, BAR_MS,
+    };
+
+    #[test]
+    fn the_closes_follow_the_fill_on_the_rules_own_grid() {
+        // bars end at 250 n + 125
+        assert_eq!(close_of(1_000, 1), 1_125);
+        assert_eq!(close_of(1_125, 1), 1_375);
+        assert_eq!(close_of(1_124, 3), 1_125 + 2 * BAR_MS);
+    }
+
+    #[test]
+    fn the_state_reads_no_print_at_or_after_the_close() {
+        // a long's lot: the blow ran down, beyond = under the extreme
+        let (t, p) = ([10, 20, 30], [100.0, 99.0, 90.0]);
+        assert_eq!(state(&t, &p, 20, 1, 100.0, 4.0), Some(0));
+        assert_eq!(state(&t, &p, 21, 1, 100.0, 4.0), Some(1));
+        assert_eq!(state(&t, &p, 30, 1, 100.0, 4.0), Some(1));
+        assert_eq!(state(&t, &p, 31, 1, 100.0, 4.0), Some(2));
+        assert_eq!(state(&t, &p, 10, 1, 100.0, 4.0), None);
+        // a short's lot: beyond = over the extreme
+        assert_eq!(state(&t, &p, 31, -1, 100.0, 4.0), Some(0));
+    }
+
+    #[test]
+    fn the_exit_meets_its_own_side_only() {
+        let (t, bm) = ([10, 20, 20, 30], [true, false, true, false]);
+        assert_eq!(exit_print(&t, &bm, 11, 1), Some(2));
+        assert_eq!(exit_print(&t, &bm, 11, -1), Some(1));
+        assert_eq!(exit_print(&t, &bm, 21, 1), None);
+    }
+
+    #[test]
+    fn the_slip_and_the_fees_are_against_the_lot() {
+        let long = net_bps(1, 100.0, 101.0, 0.01);
+        let short = net_bps(-1, 100.0, 99.0, 0.01);
+        assert!((long - (98.0 - 4.9)).abs() < 1e-9);
+        assert!((short - (98.0 - 4.9)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_direction_needs_neighbouring_moments() {
+        assert_eq!(longest_run(&[true, true, false, true]), 2);
+        assert_eq!(longest_run(&[false, true, true, true]), 3);
+    }
+}
