@@ -30,7 +30,7 @@ const TAIL_MS: i64 = 5_000;
 const AT_ONCE: usize = 8;
 /// Bybit's candles: at most 3 requests a second are allowed; we take 2, the server's address is shared with the other reader.
 const CANDLE_GAP: Duration = Duration::from_millis(500);
-/// «Too many visits» (retCode 10006) is the venue asking to slow down: wait, ask again, give up after a few in a row.
+/// «Too many visits» (retCode 10006, the venue asks to slow down) and its own «svc error» (10016): wait, ask again, give up after a few in a row.
 const RATE_WAIT: Duration = Duration::from_secs(15);
 const RATE_TRIES: u32 = 4;
 
@@ -236,6 +236,11 @@ fn minutes_of(rows: &[TradeRow]) -> BTreeMap<i64, Minute> {
     out
 }
 
+fn venue_busy(e: &anyhow::Error) -> bool {
+    let text = format!("{e:#}");
+    text.contains(r#""retCode":10006"#) || text.contains(r#""retCode":10016"#)
+}
+
 /// The first minutes of the pages another cache holds, by contract.
 fn held_pages(dir: &Path) -> Result<BTreeMap<String, BTreeSet<i64>>> {
     let mut out: BTreeMap<String, BTreeSet<i64>> = BTreeMap::new();
@@ -281,9 +286,9 @@ impl Venue<'_> {
                 self.asked += 1;
             }
             match candles::minutes(sym, dir, start, self.tmp) {
-                Err(e) if tries < RATE_TRIES && format!("{e:#}").contains("10006") => {
+                Err(e) if tries < RATE_TRIES && venue_busy(&e) => {
                     tries += 1;
-                    println!("{sym}: the venue asks to slow down, waiting ({tries})");
+                    println!("{sym}: {e:#}; waiting ({tries})");
                     std::thread::sleep(RATE_WAIT);
                 }
                 other => break other?,
