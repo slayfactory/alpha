@@ -28,6 +28,7 @@ pub mod coinban;
 pub mod coinban_tables;
 pub mod drops;
 pub mod engine;
+pub mod explosion;
 pub mod fillcap;
 pub mod fillcap_tables;
 pub mod fillreal;
