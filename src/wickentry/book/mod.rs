@@ -434,6 +434,15 @@ pub enum BookCmd {
         lots: Option<PathBuf>,
         #[arg(long, requires = "lots")]
         lots_cell: Option<u32>,
+        /// `--lots` at our own side's price (`cut_own`) in place of the last print's
+        #[arg(long, requires = "lots")]
+        lots_own: bool,
+        /// `--lots`: the deposit counts only the lots whose price step of the day before is under this part of the entry price
+        #[arg(long, requires = "lots_ticks")]
+        lots_step_under: Option<f64>,
+        /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
+        #[arg(long, num_args = 1.., requires = "lots_step_under")]
+        lots_ticks: Vec<PathBuf>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -772,6 +781,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             lots,
             lots_cell,
+            lots_own,
+            lots_step_under,
+            lots_ticks,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -809,6 +821,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: lots_cell.zip(lots),
+                lots_own,
+                lots_step_under,
+                lots_ticks,
             },
         ),
         BookCmd::Wait {
@@ -843,6 +858,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: None,
+                lots_own: false,
+                lots_step_under: None,
+                lots_ticks: Vec::new(),
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),
