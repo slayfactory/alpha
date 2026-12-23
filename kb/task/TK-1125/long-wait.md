@@ -19,6 +19,36 @@ Owner: «и еще попробуй сэмулировать задержку н
 - Quiet time `bq` counts from blow print to blow print: both late by the same f. Same.
 - The prints cap of the second (`fc=100`) is the exchange's side, not the robot's sight. Same.
 
+## Zone pause (amendment 2, `zone-pause-amendment-2.md`): row 7
+
+Owner: «у нас началась зона сигнала. в зоне сигнала эмулируем какую то задержку / и внутри зоны сигнала будет какой то пик. на этот пик и ставим лиситку».
+
+Engine turn: unit `tk1125-zone` (the coordinator's run, binary `f5bb494f`, stored `bd` form), four gates `gate1504 equal`. Walk with `--beyond-after`, then `book hold --cell zone:d:id`. Seen days 1 Oct - 18 Dec 2026, mean of four grids, one 500 $ deposit a grid. All tables: `long-wait/zone-tables.md` (fine step and every contract), `long-wait/zone-*.tsv`.
+
+Fine step:
+
+| d ms | $ (% of 500) | dd $ | trades | won % | long / short $ | in book / refused / filled | peak at send was the last |
+|---|---|---|---|---|---|---|---|
+| live 1504 (bounce 2 %) | 1009 (202) | 52 | 406 | 57 | 545 / 464 | 880 / 0 / 413 | 0.29 |
+| 0 | 528 (106) | 72 | 496 | 47 | 163 / 365 | 684 / 274 / 505 | 0.09 |
+| 50 | 44 (9) | 199 | 410 | 44 | 77 / -33 | 946 / 11 / 418 | 0.41 |
+| 100 | 71 (14) | 168 | 393 | 45 | 133 / -62 | 947 / 10 / 400 | 0.43 |
+| 250 | 68 (14) | 146 | 377 | 45 | 143 / -75 | 953 / 4 / 384 | 0.44 |
+| 500 | 223 (45) | 95 | 352 | 48 | 182 / 40 | 954 / 1 / 356 | 0.46 |
+| 1000 | 164 (33) | 107 | 308 | 49 | 152 / 12 | 951 / 4 / 309 | 0.49 |
+| 2000 | 134 (27) | 76 | 250 | 50 | 150 / -16 | 948 / 3 / 250 | 0.52 |
+| 3000 | 15 (3) | 127 | 187 | 48 | 102 / -87 | 936 / 0 / 187 | 0.55 |
+| 5000 | -8 (-2) | 46 | 106 | 48 | 58 / -66 | 774 / 1 / 106 | 0.57 |
+| 10000 | 23 (5) | 26 | 47 | 51 | -2 / 25 | 136 / 3 / 47 | 0.39 |
+| 1000, life 30 s | 75 (15) | 176 | 441 | 47 | 33 / 43 | 952 / 4 / 443 | 0.49 |
+| 3000, life 30 s | -134 (-27) | 233 | 378 | 44 | -23 / -112 | 953 / 0 / 378 | 0.55 |
+| 10000, life 30 s | -235 (-47) | 304 | 292 | 42 | -151 / -84 | 949 / 3 / 292 | 0.65 |
+
+- Paired difference against live: every zone row's band lies wholly below zero, fine step and every contract. The nearest is d = 0: -481 $ (-921 .. -77) fine, -1223 $ (-2060 .. -472) every contract.
+- At the drawdown of the live rule no zone row stands above 387 $ (d = 0); live 1009 $.
+- 13 zone cells = 13 tries, seen days.
+- Engine's form: one try; an order whose price is already passed at arrival is refused (post-only), `rejected_sends` of the live rule are its own resends.
+
 ## Next
 
 1. srv build of the key (rbuild), then `run.sh` under the engine lock; gate 1504 = `thin-window/run-db`.
