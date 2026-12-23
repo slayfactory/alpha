@@ -589,6 +589,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: alpha::wickentry::book::BookCmd,
     },
+    /// TK-1125, H-507: Bybit's public trade files as the engine's tape, and the blind counts (`src/wickentry/bybit/`)
+    Bybit {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::bybit::BybitCmd,
+    },
     /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
     BlowList(blowlist::ListArgs),
     /// TK-1125, PS-1493: impulse new highs - the event table, the three entries, the tables
@@ -696,6 +701,7 @@ fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
