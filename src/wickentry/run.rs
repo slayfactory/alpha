@@ -585,10 +585,11 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             }
             "bq" => ex.blow.quiet_ms = ms(k, v.parse()?, 0)?,
             "bh" => {
-                ex.blow.state = match v {
-                    "0" => false,
-                    "1" => true,
-                    _ => bail!("extras bh: 1 our own order or lot keeps the side from the next blow (no `bq`), 0 the quiet time"),
+                (ex.blow.state, ex.blow.turn) = match v {
+                    "0" => (false, false),
+                    "1" => (true, false),
+                    "2" => (true, true),
+                    _ => bail!("extras bh: 1 our own order or lot keeps the side from the next blow (no `bq`), 2 and after a stop until the exit MACD turns, 0 the quiet time"),
                 }
             }
             "ba" => {
