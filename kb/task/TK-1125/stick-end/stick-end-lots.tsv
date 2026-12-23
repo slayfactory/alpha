@@ -2,12 +2,12 @@ group	bin	side	lots_a_grid	R_a_grid	R_a_lot	won_pct
 all	all	both	406.25	215.2	0.530	57.0
 all	all	long	154.25	117.0	0.759	58.2
 all	all	short	252.00	98.1	0.389	56.2
-filled	after the stick's end	both	248.75	162.2	0.652	59.8
-filled	after the stick's end	long	92.25	90.0	0.976	61.5
-filled	after the stick's end	short	156.50	72.2	0.461	58.8
-filled	inside the stick	both	157.50	53.0	0.336	52.5
-filled	inside the stick	long	62.00	27.0	0.436	53.2
-filled	inside the stick	short	95.50	26.0	0.272	52.1
+filled	after the stick's end	both	95.75	50.0	0.522	58.2
+filled	after the stick's end	long	27.25	35.0	1.286	63.3
+filled	after the stick's end	short	68.50	15.0	0.219	56.2
+filled	inside the stick	both	310.50	165.1	0.532	56.6
+filled	inside the stick	long	127.00	82.0	0.646	57.1
+filled	inside the stick	short	183.50	83.1	0.453	56.3
 mpu_stops	1 under 0.25	both	81.00	166.7	2.058	98.1
 mpu_stops	1 under 0.25	long	39.75	87.6	2.204	96.2
 mpu_stops	1 under 0.25	short	41.25	79.1	1.919	100.0
