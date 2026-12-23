@@ -1,0 +1,13 @@
+sample	mark	lots	with_mark	a_grid	share	rank_corr_size	rank_corr_to_fill	variance_between_coins
+every_contract	first10_ex	4568	4556	1139.0	0.99737	0.39908	0.19288	
+every_contract	first10_raw	4568	4556	1139.0	0.99737	0.40803	0.20605	0.21432
+every_contract	first60_ex	4568	4222	1055.5	0.92426	0.43286	0.20447	
+every_contract	first60_raw	4568	4222	1055.5	0.92426	0.44288	0.21833	0.25492
+every_contract	came_ex	4568	1424	356.0	0.31173	-0.05331	0.32917	
+every_contract	came_raw	4568	1424	356.0	0.31173	-0.04235	0.37065	0.39307
+fine_step	first10_ex	1625	1617	404.2	0.99508	0.44897	0.10677	
+fine_step	first10_raw	1625	1617	404.2	0.99508	0.46822	0.12324	0.14643
+fine_step	first60_ex	1625	1573	393.2	0.96800	0.48891	0.16636	
+fine_step	first60_raw	1625	1573	393.2	0.96800	0.51519	0.18903	0.19412
+fine_step	came_ex	1625	431	107.8	0.26523	0.03285	0.32568	
+fine_step	came_raw	1625	431	107.8	0.26523	0.04459	0.40612	0.35095

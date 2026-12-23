@@ -1,0 +1,5 @@
+set	lots_with_book	lots_with_the_mark	lots_stop_past_10pct	coins_past	age_ms_median	age_ms_p90	age_ms_max
+fine	411.0000	376.0000	35.0000	14	15	32	9233
+fine_long	159.0000	143.0000	16.0000	6	16	32	6343
+fine_short	252.0000	233.0000	19.0000	12	14	32	9233
+every	1315.7500	1161.7500	154.0000	63	16	44	1025643

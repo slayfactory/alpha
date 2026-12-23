@@ -12,7 +12,8 @@ Tables: `backinside-states.tsv`, `backinside-reading.tsv`, `backinside-gate.tsv`
 
 Plain facts beside it, no word:
 - Back inside the extreme, holding **gains** over leaving: +0.09 to +0.22 R, band above zero at all nine moments (long more than short). With the held end at the stored book's price it is +0.06 to +0.13 R and the lower end of the band is -0.03 to +0.04.
-- Beyond the extreme, what is left there is negative (-0.16 to -0.68 R) and holding it is worth about the same: held less left is small against its band at most moments. The state is the price.
+- Beyond the extreme, what is left there is negative (-0.16 to -0.68 R). Beyond by less than half of the stop, holding still gains over leaving: +0.08 to +0.43 R, band above zero at six of nine moments (bars 1, 4, 6, 8, 12, 20). Beyond by more (7 - 55 lots a grid) the two are not told apart: under 0.24 - 0.52 R not excluded. No state asks to leave: the state is the price.
+- "With the book's held end" prices only the held exit by the book, the left one by the tape: it leans against holding.
 
 ## back inside the extreme
 Mean R; held - left = tape at both ends, band the wider of 3-day blocks and coin-days.

@@ -1,10 +1,10 @@
 # TK-1125 / H-536 (PS-1546): the news of a refusal, one clock for both replies
 
-**By one clock: from 954 to 1 132 $** a grid on the fine step (every contract: from 1 262 to 1 487 $). The stored cell is 1 009 $ (1 334 $). The lowest is under it, so by PS-1546's rule **954 $ is the headline**: the live rule itself, with the stop not sent before the news of the fill (4 / 4). The rule does not change. No row is called better. Seen days, 1 October - 18 December 2026, four tries beside the gate, LYNUSDT out, mended exits.
+**By one clock: from 954 to 1 132 $** a grid on the fine step (every contract: from 1 262 to 1 487 $). The stored cell is 1 009 $ (1 334 $). The lowest is under it, so by PS-1546's rule **954 $ is the headline**: the live rule itself, with the stop not sent before the news of the fill (4 / 4). Most of the -55 $ is the price of the exit, not the 4 ms: the books of these exits are about 15 ms old. The same lots at the book before the exit give -33 $, at the first book after it -2 (live 1 000, 4 / 4 998), at the tape's own-side print +13 [-45 .. 72]. On the fine step 4 / 4 stays under live at every book price (verifier). The rule does not change. No row is called better. Seen days, 1 October - 18 December 2026, four tries beside the gate, LYNUSDT out, mended exits.
 
 Owner: «2 раза не попали в сделку, на третий идеально попали» · «и 4мс даже длинная задержка для колокации».
 
-**What the sample can and cannot see.** A difference smaller than 160 $ is not seen. Every difference between a one-clock row and the stored cell is smaller than that. The network at 8 ms against live is larger (-415 $). r and f on Binance's line are not measured: only live orders show them (Test 0, which writes down for every order: sent, reply, own fill's message, and the same print in the trade stream).
+**What the sample can and cannot see.** Between books with other lots a difference smaller than 160 $ is not seen; 0 / 0, 1 / 1 and 2 / 2 are all smaller. 4 / 4 has live's own lots, its band is its own (-55 [-103 .. -19]) and holds the days, not the price of the exit. The network at 8 ms against live is larger (-415 $). r and f on Binance's line are not measured: only live orders show them (Test 0, which writes down for every order: sent, reply, own fill's message, and the same print in the trade stream).
 
 ## Gate and checks
 
@@ -45,6 +45,8 @@ Fine step:
 | Oct / Nov / Dec | 615 / 277 / 117 | 723 / 273 / 136 | 683 / 278 / 139 | 633 / 255 / 158 | **569 / 271 / 114** | 360 / 127 / 88 | 381 / 138 / 75 |
 | long / short | 545 / 464 | 599 / 533 | 572 / 528 | 538 / 509 | **525 / 429** | 319 / 256 | 321 / 273 |
 
+МПП / МПУ of 1 / 1, 2 / 2 and 4 / 4 are read with the stop's old exit; with the later one 4 / 4 has МПУ -0.89 (every contract -0.94) (verifier).
+
 Every contract:
 
 | | live, stored | 0 / 0 | 1 / 1 | 2 / 2 | **4 / 4** | 8 ms 8 / 0 | 8 ms 0 / 0 |
@@ -81,7 +83,7 @@ The 4 / 4 difference is the later stop alone (the same lots as live). The verifi
 | 1 / 1 | 15, +28.3, 87 %, 1 | 2, +1.9 | 191.7 / 199.9 |
 | 2 / 2 | 8, +17.1, 88 %, 1 | 3, +3.9 | 192.1 / 197.9 |
 
-The new lots earn more than the whole difference; the kept lots give back 6 - 8 R (other fills of the moved ones, and at 1 and 2 ms the later stop). Every contract: new 33 lots, +36.0 R, 73 % won, 8 stopped within 1 s (0 / 0).
+The new lots earn more than the whole difference; the kept lots give back 6 - 8 R (other fills of the moved ones, and at 1 and 2 ms the later stop). Every contract: new 33 lots, +36.0 R, 73 % won, 8 stopped within 1 s (0 / 0). One of the 17 (QUSDT short, 13 October, +13.8 $) was never refused: in live the deposit is held by another coin's lot. 13 of the 17 fill within 2 ms of the arrival.
 
 All lots stopped within 1 s, a grid: live 110 (-91 R), 0 / 0 112 (-93 R), 4 / 4 110 (-102 R).
 
@@ -104,7 +106,8 @@ GitHub was red on 9ec4e8519: the two `nr` tests were wrong, the code was not. Th
 ## Not looked at
 
 - The news of a taking back, and of the exit, keep `bf` = 4 ms (`blow.rs`: `let at = gone.saturating_add(cfg.flight_ms)`; a lot's side is free at its exit + `bf`).
-- `stop-news` does not ask whether the MACD signal would fill between the old and the new stop; a moved stop also does not move the moment the side is free.
+- No MACD signal stands between the old and the new stop (the earliest is 2.6 s after the fill), and no order leaves within 1 s of the end of the one before, so `bf` after an exit or a taking back is worth 0 $ (verifier); a moved stop also does not move the moment the side is free.
+- 4 / 4 looks back: at the news it leaves if any print since the fill stood beyond the stop, though in 24 of the 42 early lots a grid the price is back inside. A robot that looks at the present price only: -40 .. -46 $ more [-106 .. 13] (verifier, tape prices). The look back belongs into the spec.
 - Five orders of one grid are a check of the mechanism, not of the money.
 
 Tables: `reject-news/`. Code: key `nr` (`blow.rs`), `book stop-news`, `book hold --pair`; scripts `tools/p42/tk1125/reject/{run,read}.sh`. In the run `rr-lots.tsv` beside the moved exits was copied by hand (rows of 1504 repeated as 3404); `stop-news` now writes it itself (f1bc468c7).

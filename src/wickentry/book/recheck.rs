@@ -21,14 +21,20 @@ pub mod delay;
 pub mod hold;
 #[path = "noliq.rs"]
 pub mod noliq;
+#[path = "passport.rs"]
+pub mod passport;
 #[path = "quiet.rs"]
 pub mod quiet;
 #[path = "short.rs"]
 pub mod short;
+#[path = "stillflying.rs"]
+pub mod stillflying;
 #[path = "thin.rs"]
 mod thin;
 #[path = "turn.rs"]
 pub mod turn;
+#[path = "volumeburst.rs"]
+pub mod volumeburst;
 
 use super::read::{drawdown_of, quantile, resample};
 use super::tsv;
