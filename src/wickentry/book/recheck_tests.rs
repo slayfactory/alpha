@@ -144,6 +144,7 @@ fn the_fresh_set_looks_back_only() {
             (BASE, base.iter().collect()),
         ]
         .into(),
+        only: Vec::new(),
         draws: 1,
         seed: 1,
     };
