@@ -584,6 +584,13 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
                 })
             }
             "bq" => ex.blow.quiet_ms = ms(k, v.parse()?, 0)?,
+            "bh" => {
+                ex.blow.state = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras bh: 1 our own order or lot keeps the side from the next blow (no `bq`), 0 the quiet time"),
+                }
+            }
             "ba" => {
                 ex.blow.alone = match v {
                     "0" => false,
@@ -594,9 +601,13 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bb, ba, bf, bx, br, bn, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
+    }
+    let b = &ex.blow;
+    if b.state && (b.second > 0.0 || b.wx != 1 || b.follows()) {
+        bail!("extras bh: one order of a side at a time: no b2, wx=1, not bs=f");
     }
     if ex.keep.level_late && (!ex.keep.on() || ex.keep.edge) {
         bail!("extras kl: it needs kd > 0 and a delay kw in ms");
@@ -953,6 +964,9 @@ fn extras_suffix(e: &Extras) -> String {
         }
         if b.arrival_first {
             s.push_str(";bi=1");
+        }
+        if b.state {
+            s.push_str(";bh=1");
         }
         if b.alone {
             s.push_str(";ba=1");

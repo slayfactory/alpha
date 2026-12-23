@@ -2806,7 +2806,8 @@ class DelegateChild(unittest.TestCase):
         rec = self.record_file("Verdict: LAND\n" + RECORD2)
         turns = (("queued notification", self.NOTE), ("notification as a user message", user("<task-notification>\n<status>completed</status>\n</task-notification>")),
                  ("hook feedback", user("Stop hook feedback:\nRecord lacks the lines: Scope vs owner words")),
-                 ("T3 system line", user("[T3 Code: the thread is idle, continue or report.]")), ("system reminder", user("<system-reminder>The task tools</system-reminder>")))
+                 ("T3 system line", user("[T3 Code: the thread is idle, continue or report.]")), ("system reminder", user("<system-reminder>The task tools</system-reminder>")),
+                 ("the summary of a compaction inside the run", user("This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.")))
         for i, (name, turn) in enumerate(turns):
             r = self.stop("LAND feat-n%d 0123456789abcdef\nrecord %s" % (i, rec), role="verifier", cwd=self.home, extra_turns=(assistant("Waiting: CI run"), turn))
             self.assertIsNone(r, name)  # the child's report rules, not the coordinator's owner-reply rules

@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "delay.rs"]
 pub mod delay;
+#[path = "quiet.rs"]
+pub mod quiet;
 #[path = "short.rs"]
 pub mod short;
 #[path = "thin.rs"]
