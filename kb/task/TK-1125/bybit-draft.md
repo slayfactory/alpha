@@ -1,4 +1,4 @@
-# The same rule on Bybit's own tape (TK-1125; protocol draft, before the count)
+# The same rule on Bybit's own tape (TK-1125; registered as PS-1513, before the count)
 
 **Thesis.** The blow is a hole in one exchange's book: prints eat what stood, the price comes back. If that is the mechanism and not a fit to 79 days of Binance, the same frozen rule earns on another exchange's own prints, on blows Binance did not have.
 
