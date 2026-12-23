@@ -3,12 +3,18 @@ cell	what	n
 1504	all steps: blows	1344
 1504	all steps: lots	5271
 1504	all steps: coins	225
-1504	fine: blows	413
-1504	fine: lots	1632
-1504	fine: coins	54
-1504	fine, no copy: blows	300
-1504	fine, no copy: lots	1191
+1504	fine: blows	418
+1504	fine: lots	1652
+1504	fine: coins	53
+1504	fine, no copy: blows	305
+1504	fine, no copy: lots	1211
 1504	fine, no copy: coins	45
+1504	fine by the day's own step: blows	413
+1504	fine by the day's own step: lots	1632
+1504	fine by the day's own step: coins	54
+1504	fine by the day's own step, no copy: blows	300
+1504	fine by the day's own step, no copy: lots	1191
+1504	fine by the day's own step, no copy: coins	45
 1504	fine by the price at ref: blows	413
 1504	fine by the price at ref: lots	1632
 1504	fine by the price at ref: coins	52
@@ -24,22 +30,28 @@ cell	what	n
 1504	fine, no ten minutes of prints (out): blows	2
 1504	fine, no ten minutes of prints (out): lots	8
 1504	fine, no ten minutes of prints (out): coins	1
-1504	fine: the tape shows the 5 % at the blow print	413
-1504	fine: another blow of 4 % in the ten minutes before	151
+1504	fine: the tape shows the 5 % at the blow print	418
+1504	fine: another blow of 4 % in the ten minutes before	150
 1504	fine: price at ref differs from the order's ref_price	0
-1504	fine: a pool event with the same ref print	259
+1504	fine: a pool event with the same ref print	262
 1504	fine: of them feature 6 differs from the stored	0
-1504	fine: a pool event of the same second with another ref print	72
+1504	fine: a pool event of the same second with another ref print	73
 1522	orders whose price is not the extreme	0
 1522	all steps: blows	1448
 1522	all steps: lots	5693
 1522	all steps: coins	229
-1522	fine: blows	464
-1522	fine: lots	1836
-1522	fine: coins	54
-1522	fine, no copy: blows	367
-1522	fine, no copy: lots	1459
+1522	fine: blows	470
+1522	fine: lots	1860
+1522	fine: coins	53
+1522	fine, no copy: blows	373
+1522	fine, no copy: lots	1483
 1522	fine, no copy: coins	46
+1522	fine by the day's own step: blows	464
+1522	fine by the day's own step: lots	1836
+1522	fine by the day's own step: coins	54
+1522	fine by the day's own step, no copy: blows	367
+1522	fine by the day's own step, no copy: lots	1459
+1522	fine by the day's own step, no copy: coins	46
 1522	fine by the price at ref: blows	461
 1522	fine by the price at ref: lots	1824
 1522	fine by the price at ref: coins	52
@@ -55,22 +67,28 @@ cell	what	n
 1522	fine, no ten minutes of prints (out): blows	2
 1522	fine, no ten minutes of prints (out): lots	8
 1522	fine, no ten minutes of prints (out): coins	1
-1522	fine: the tape shows the 5 % at the blow print	464
+1522	fine: the tape shows the 5 % at the blow print	470
 1522	fine: another blow of 4 % in the ten minutes before	169
 1522	fine: price at ref differs from the order's ref_price	0
-1522	fine: a pool event with the same ref print	271
+1522	fine: a pool event with the same ref print	276
 1522	fine: of them feature 6 differs from the stored	0
-1522	fine: a pool event of the same second with another ref print	74
+1522	fine: a pool event of the same second with another ref print	75
 1528	orders whose price is not the extreme	0
 1528	all steps: blows	1270
 1528	all steps: lots	4966
 1528	all steps: coins	220
-1528	fine: blows	370
-1528	fine: lots	1457
-1528	fine: coins	52
-1528	fine, no copy: blows	281
-1528	fine, no copy: lots	1112
+1528	fine: blows	375
+1528	fine: lots	1474
+1528	fine: coins	51
+1528	fine, no copy: blows	286
+1528	fine, no copy: lots	1129
 1528	fine, no copy: coins	44
+1528	fine by the day's own step: blows	370
+1528	fine by the day's own step: lots	1457
+1528	fine by the day's own step: coins	52
+1528	fine by the day's own step, no copy: blows	281
+1528	fine by the day's own step, no copy: lots	1112
+1528	fine by the day's own step, no copy: coins	44
 1528	fine by the price at ref: blows	370
 1528	fine by the price at ref: lots	1457
 1528	fine by the price at ref: coins	51
@@ -86,9 +104,9 @@ cell	what	n
 1528	fine, no ten minutes of prints (out): blows	2
 1528	fine, no ten minutes of prints (out): lots	8
 1528	fine, no ten minutes of prints (out): coins	1
-1528	fine: the tape shows the 5 % at the blow print	370
-1528	fine: another blow of 4 % in the ten minutes before	150
+1528	fine: the tape shows the 5 % at the blow print	375
+1528	fine: another blow of 4 % in the ten minutes before	149
 1528	fine: price at ref differs from the order's ref_price	0
-1528	fine: a pool event with the same ref print	231
+1528	fine: a pool event with the same ref print	234
 1528	fine: of them feature 6 differs from the stored	0
-1528	fine: a pool event of the same second with another ref print	67
+1528	fine: a pool event of the same second with another ref print	68
