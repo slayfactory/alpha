@@ -18,6 +18,8 @@ pub(super) struct Tables {
     trades: Table,
 }
 
+/// ($, drawdown) of one drawn path: the live rule's, the row's.
+type Draw = ((f64, f64), (f64, f64));
 /// Per grid, per 3-day block: the $ of the lots in the order of their exits.
 type Cut = Vec<Vec<Vec<f64>>>;
 
@@ -124,17 +126,14 @@ impl Tables {
             let (usd, dd) = (sum(v, |_| true), drawdown(v));
             let row_cut = cut(v);
             let mut rng = Rng(seed);
-            let drawn: Vec<((f64, f64), (f64, f64))> = (0..draws)
+            let drawn: Vec<Draw> = (0..draws)
                 .map(|_| {
                     let draw: Vec<usize> = (0..BLOCKS).map(|_| rng.below(BLOCKS)).collect();
                     (path(&base_cut, &draw), path(&row_cut, &draw))
                 })
                 .collect();
-            let of =
-                |f: fn(&((f64, f64), (f64, f64))) -> f64| points(drawn.iter().map(f).collect());
-            let is = |f: fn(&((f64, f64), (f64, f64))) -> bool| {
-                share(&drawn.iter().map(f).collect::<Vec<_>>())
-            };
+            let of = |f: fn(&Draw) -> f64| points(drawn.iter().map(f).collect());
+            let is = |f: fn(&Draw) -> bool| share(&drawn.iter().map(f).collect::<Vec<_>>());
             let mut r = vec![
                 set.to_string(),
                 name.clone(),
