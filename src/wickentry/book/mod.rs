@@ -443,6 +443,22 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125: the state in place of the quiet minute, cell 1504 with `bh=1` (`quiet.rs`); without `--walk` the blind part, no $
+    Quiet {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4_000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// TK-1125, H-497: the delay curve of the live rule (`delay.rs`); without `--walk` the blind part, no $
     Delay {
         /// the four grids' run directories
@@ -928,6 +944,21 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Quiet {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        } => recheck::quiet::run(&recheck::quiet::Args {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
         }),
         BookCmd::Delay {
             runs,
