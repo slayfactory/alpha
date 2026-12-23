@@ -124,7 +124,7 @@ fn the_marks_of_a_hand_tape() {
     let got = marks(
         t.get(..eight.k).unwrap(),
         &b,
-        s.t0,
+        (s.i0, s.t0),
         eight.t,
         Some(0.04),
         Some(0.16),
