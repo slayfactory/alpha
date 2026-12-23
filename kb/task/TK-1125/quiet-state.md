@@ -1,6 +1,6 @@
 # TK-1125, PS-1521: the state in place of the 60 seconds (cell S1 = 1951), the run
 
-23.12.2026. Page and critic record: `kb/task/TK-1125/quiet-state-draft.md`, `docs/research/reviews/tk1125-critic-2026-12-23-quiet-state.md` (branch `t3/tk1125-records-4`). Key `bh=1` (`blow.rs` `state_fill`, `engine.rs`), reader `book quiet` (`book/quiet.rs`), turn `tools/p42/tk1125/quiet/`. Cell 1504 is the base. Four grids, one 500 $ deposit, our side's price through the book, 1 Oct - 18 Dec 2026 (seen days). Rows without a word: no verifier and no critic read these numbers yet. No gain here is profit.
+23.12.2026. Page and critic record: `kb/task/TK-1125/quiet-state-draft.md`, `docs/research/reviews/tk1125-critic-2026-12-23-quiet-state.md` (branch `t3/tk1125-records-4`). Key `bh=1` (`blow.rs` `state_fill`, `engine.rs`), reader `book quiet` (`book/quiet.rs`), turn `tools/p42/tk1125/quiet/`. Cell 1504 is the base. Four grids, one 500 $ deposit, our side's price through the book, 1 Oct - 18 Dec 2026 (seen days). Rows without a word: verified (`docs/research/reviews/tk1125-verifier-2026-12-23-quiet-state.md`); no critic read these numbers yet. No gain here is profit.
 
 ## The gate
 
@@ -28,7 +28,15 @@
 | every contract | 1504 | 267 | 1.93 | -0.93 | 781 / 390 / 163 | 866 / 467 | BTWUSDT, 1 106 | |
 | every contract | S1 | 264 | 2.18 | -1.01 | 1 242 / 292 / -215 | 664 / 655 | IRYSUSDT, 917 | -0.22 (-0.33 .. -0.05) |
 
-Lots without a known book are not in the real sums: cell 1504 53 lots (model +102 $), S1 146 lots (model +536 $), four grids together.
+Lots without a known book are in these sums, charged as in 1504's rule (the model less the gap of the worst quarter): S1 146 lots, 1504 53, four grids together. On the fine step they are the same 18 lots in both cells; left out or at the model the sum is +47.0 % / +46.4 % and the drawdown does not move.
+
+**At an equal drawdown there is no gain** (S1's size cut to 1504's drawdown; the verifier's count):
+
+| set | 1504 $ | S1 $ at 1504's drawdown | less 1504 [band] |
+|---|---|---|---|
+| fine step | 1 000 | 994 (size x 0.677) | -6 [-320 .. +433] |
+| fine step, without IRYSUSDT | 926 | 578 (x 0.532) | -348 [-541 .. -170] |
+| every contract | 1 333 | 450 (x 0.341) | -883 [-1 346 .. -471] |
 
 ## Lots kept, new, lost against 1504 (a grid, R)
 
@@ -37,6 +45,8 @@ Lots without a known book are not in the real sums: cell 1504 53 lots (model +10
 | fine | 403.75 | 238.9 / 202.5 | 131 | +54.8 (-0.4 .. +120.4) | 2.5 | -2.4 |
 | every contract | 1 110 | 284.6 / 266.0 | 479.25 | -20.8 (-157 .. +95) | 32 | +0.6 |
 | the rest | 720.75 | 48.9 / 67.2 | 348.5 | -78.2 (-195 .. +8) | 28.5 | -0.6 |
+
+The pairs are fills within 60 s, so 7 kept lots a grid are lots of two different blows (+31.7 R in S1, -4.7 in 1504). By the blow itself the kept lots are equal to the cent; new 138 lots, +86.5 R [-3.1 .. +220.8], without IRYSUSDT +30.4 [-13.6 .. +77.9]; lost 9.5 lots, -7.1 R.
 
 New lots by the time from the last blow of the coin and side (lots, R):
 
@@ -63,7 +73,7 @@ New lots by where the new extreme stands and what ended the side before (lots, R
 | every contract | 1504 | 24.5 | 50.5 | 3 | -3.0 | 0 |
 | every contract | S1 | 164.25 | 595 | 37 | **-45.6** | 8.5 |
 
-**The page's bar (one chain losing over 5 R; the owner sees the number): no chain on the fine step (worst 4.6 R), 8.5 chains a grid on every contract, the worst 45.6 R = 228 $ of the 500 $ deposit.** The longest runs of lots on grid 0 (hand check, lots under 60 s after the last exit, model): BULLAUSDT long, 05.12 05:59 UTC, 40 lots in 274 s, 37 by the stop; IRYSUSDT long, 23.10, 26 lots in 241 s, 24 by the stop.
+**The page's bar (one chain losing over 5 R; the owner sees the number): no chain on the fine step (worst 4.6 R), true on each of the four grids; before the deposit one chain a grid stands at -5.6 R (IRYSUSDT long, 23.10), 8.5 chains a grid on every contract, the worst 45.6 R = 228 $ of the 500 $ deposit.** The longest runs of lots on grid 0 (hand check, lots under 60 s after the last exit, model): BULLAUSDT long, 05.12 05:59 UTC, 40 lots in 274 s, 37 by the stop; IRYSUSDT long, 23.10, 26 lots in 241 s, 24 by the stop.
 
 ## The three numbers of the page's rule (fine step)
 
@@ -71,7 +81,7 @@ New lots by where the new extreme stands and what ended the side before (lots, R
 |---|---|---|
 | the sum is under 1504's by more than a tenth | +46.8 % | no |
 | the band of the new lots' R lies wholly under nought | -0.4 .. +120.4 | no |
-| the drawdown is over 1.5 times 1504's | 1.48 (77.4 $ against 52.4 $) | no, by 0.02 |
+| the drawdown is over 1.5 times 1504's | 1.48 (77.4 $ against 52.4 $) | no, by 0.02 (1.2 $, less than one lot): the mean of 1.39 / 1.38 / 1.38 / 1.76 by grid; 2.04 at the worst of the three prices |
 
 On every contract (not in the rule): sum -1 %, drawdown 2.93 times (457 $ against 156 $ on a 500 $ deposit).
 
