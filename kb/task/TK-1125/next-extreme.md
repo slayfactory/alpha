@@ -115,3 +115,5 @@ PS-1495's `wx=12` by wave (one wave = one trade), waves with both lots stopped, 
 ## After the merge of master 1cf78b57c
 
 One change in the engine beside the merge: the second order of `wx` starts with no dropped sends of the let-go one (`BlowOrder::drops`, the column `dropped` of master; test `wx_2_the_second_order_does_not_carry_the_dropped_sends_of_the_let_go_one`). Byte gate and the rerun of `wx` 1 / 2 / 12: `tools/p42/tk1125/next-extreme/merged.sh`.
+
+Result (measured 23.12, binary 9759ef42, under `/data/p42-engine.lock`): byte gate equal on four grids (`fills.tsv` and `blow-orders.tsv` of cells 401 / 421 against `line-flight/run`); rerun of all six cells equal on four grids (`fills.tsv` with cells 1401 / 2401, `blow-orders.tsv` without the `dropped` column, `rr-lots.tsv`), so the money above stands.
