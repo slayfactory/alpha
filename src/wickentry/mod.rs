@@ -20,6 +20,7 @@
 pub mod blow;
 pub mod blowgate;
 pub mod blowlist;
+pub mod blowmoney;
 pub mod book;
 pub mod cell;
 pub mod coinban;
