@@ -1,0 +1,25 @@
+row	lots_a_grid	critic
+pairs	1317.7500	-
+no_liquidation_file	147.0000	145
+after_feed_end	144.2500	147
+with_file	1026.5000	1028.5
+old	236.2500	235
+new	790.2500	793
+new_break_first_after_L	418.5000	420.5
+new_break_not_first_or_before_L	371.7500	-
+new_fired_none	274.5000	275.5
+new_fired_has	144.0000	145
+new_fired_silent	0.0000	about 1
+new_fired_none_wild	33.7500	34
+new_fired_has_wild	62.5000	62.5
+new_fired_none_long	122.7500	-
+new_fired_has_long	89.0000	-
+new_fired_none_wide_window	211.2500	-
+new_fired_has_wide_window	207.2500	-
+new_fired_mark_differs_at_fill_plus_L	1.0000	0
+tape_unread	0.0000	-
+ref_price_differs	0.0000	-
+wild_unknown	2.0000	-
+price_at_fill_plus_L_unknown	0.0000	-
+cell_1700_lots	1317.7500	-
+cell_1715_lots	1317.7500	-

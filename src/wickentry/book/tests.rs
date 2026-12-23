@@ -951,3 +951,50 @@ fn a_discarded_hour_answers_as_the_stored_one_and_writes_nothing() -> anyhow::Re
     assert_eq!(std::fs::read_dir(none.path())?.count(), 0);
     Ok(())
 }
+
+mod noliq {
+    use crate::wickentry::book::recheck::noliq::{fires, mark, Mark, L_MS};
+    use crate::wickentry::newhighs::liq::Liq;
+
+    fn liq(sell: bool, trade: i64, recv: i64) -> Liq {
+        Liq {
+            sell,
+            trade,
+            recv,
+            usd: 1.0,
+        }
+    }
+
+    #[test]
+    fn a_row_received_after_the_decision_does_not_count() {
+        let rows = [liq(true, 5_000, 6_500)];
+        let any = [6_500];
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 6_400), Mark::Silent);
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 6_500), Mark::Has);
+    }
+
+    #[test]
+    fn the_other_side_and_outside_the_window_do_not_count() {
+        // a long's blow runs down: its liquidations are SELLs
+        let rows = [liq(false, 5_000, 6_100), liq(true, 3_999, 5_100)];
+        let any = [5_100, 6_100];
+        assert_eq!(mark(&rows, &any, 1, 4_000, 6_000, 7_200), Mark::None);
+        assert_eq!(mark(&rows, &any, -1, 4_000, 6_000, 7_200), Mark::Has);
+    }
+
+    #[test]
+    fn a_silent_feed_is_not_none() {
+        assert_eq!(mark(&[], &[], 1, 0, 100, 100_000), Mark::Silent);
+        assert_eq!(mark(&[], &[40_000], 1, 0, 100, 100_000), Mark::Silent);
+        assert_eq!(mark(&[], &[40_001], 1, 0, 100, 100_000), Mark::None);
+        assert_eq!(mark(&[], &[100_001], 1, 0, 100, 100_000), Mark::Silent);
+    }
+
+    #[test]
+    fn a_break_before_fill_plus_l_or_after_the_slow_exit_does_not_fire() {
+        assert!(!fires(1_000, 1_000 + L_MS - 1, 9_000));
+        assert!(fires(1_000, 1_000 + L_MS, 9_000));
+        assert!(!fires(1_000, 9_000, 9_000));
+        assert!(!fires(1_000, 9_001, 9_000));
+    }
+}

@@ -80,6 +80,45 @@ pub fn load(dir: &Path, lo: i64, hi: i64) -> Result<Liqs> {
     Ok(l)
 }
 
+/// The files of the listed hours, read by `threads` at once; a listed hour must have its file.
+pub fn load_hours(dir: &Path, hours: &[i64], threads: usize) -> Result<Liqs> {
+    let n = threads.max(1);
+    let parts = std::thread::scope(|scope| {
+        let jobs: Vec<_> = (0..n)
+            .map(|w| {
+                scope.spawn(move || -> Result<HashMap<String, Vec<Liq>>> {
+                    let mut got = HashMap::new();
+                    for &h in hours.iter().skip(w).step_by(n) {
+                        let date = date_of_day(h.div_euclid(24));
+                        let name = format!("{date}_{:02}.parquet", h.rem_euclid(24));
+                        read_file(&dir.join(name), &mut got)?;
+                    }
+                    Ok(got)
+                })
+            })
+            .collect();
+        jobs.into_iter()
+            .map(|j| {
+                j.join()
+                    .map_err(|_| anyhow::anyhow!("a liquidation reader failed"))?
+            })
+            .collect::<Result<Vec<_>>>()
+    })?;
+    let mut l = Liqs {
+        hours: hours.iter().copied().collect(),
+        ..Liqs::default()
+    };
+    for part in parts {
+        for (sym, v) in part {
+            l.by_sym.entry(sym).or_default().extend(v);
+        }
+    }
+    for v in l.by_sym.values_mut() {
+        v.sort_by_key(|x| (x.trade, x.recv));
+    }
+    Ok(l)
+}
+
 /// The liquidations of one blow's side around it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Around {

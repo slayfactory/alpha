@@ -442,6 +442,36 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, H-491, PS-1526: a blow with no liquidation leaves at the quick MACD (`noliq.rs`); without `--money` the blind part
+    Noliq {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// `coin sd t`: the PS-1493 events
+        #[arg(long)]
+        site: PathBuf,
+        /// the vendor's liquidation hours
+        #[arg(long)]
+        liq: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+        /// read the money too (after the blind part is committed)
+        #[arg(long)]
+        money: bool,
+    },
     /// TK-1125: the state in place of the quiet minute, cell 1504 with `bh=1` (`quiet.rs`); without `--walk` the blind part, no $
     Quiet {
         /// the four grids' run directories
@@ -959,6 +989,31 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Noliq {
+            runs,
+            walk,
+            days,
+            site,
+            liq,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+            money,
+        } => recheck::noliq::run(&recheck::noliq::Args {
+            runs,
+            walk,
+            days,
+            site,
+            liq,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+            money,
         }),
         BookCmd::Quiet {
             runs,
