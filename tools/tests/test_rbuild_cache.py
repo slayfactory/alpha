@@ -304,7 +304,7 @@ def test_prebuilt_binary_is_stored_and_installed_without_a_compiler(box):
 # ssh by host and purpose: srv unpacks (prints a time) and misses the cache (99); the Sofia build returns FAKE_SOFIA_RC; both ends give one md5. Every call is logged as «host what».
 FAKE_LANE = r"""ssh() { local h=srv w=other; case "$*" in *root@13.140.29.171*) h=sofia ;; esac
   case "$*" in *RBUILD_CACHE_PROBE=1*) w=probe ;; *RBUILD_PREBUILT=*) w=install ;; *"cargo build"*) w=build ;; *RBUILD_ID=*) w=queue ;; *"date +%s.%N"*) w=unpack ;; *md5sum*) w=md5 ;; esac
-  echo "$h $w" >> "$FAKE_LOG"
+  echo "$h $w" >> "$FAKE_LOG"; [ $w = queue ] && case "$*" in *"RBUILD_T0=1.0 "*) echo "queue keeps the time" >> "$FAKE_LOG" ;; esac
   case "$w" in unpack) echo 1.0 ;; md5) echo "aa  -" ;; probe) return 99 ;; build) return "${FAKE_SOFIA_RC:-0}" ;;
     other) case "$*" in *"cat > "*|*"tar -xzf -"*) cat > /dev/null ;; esac ;; esac
   return 0; }
@@ -323,6 +323,7 @@ def test_build_goes_to_sofia_and_falls_back_to_the_srv_queue(tmp_path, sofia_rc,
     r = subprocess.run([BASH, "tools/p42/build-srv.sh", "/data/x/alpha-wickentry", "build"], cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8")
     calls = log.read_text().split("\n")
     assert r.returncode == rc and "sofia build" in calls, r.stdout + r.stderr
+    assert ("queue keeps the time" in calls) is queue, calls   # else a late fallback replaces a newer binary
     assert ("srv queue" in calls) is queue and ("srv install" in calls) is (sofia_rc == "0"), calls
 
 

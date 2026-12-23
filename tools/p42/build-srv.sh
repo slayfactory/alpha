@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Сборка бинаря alpha на srv через раннер /opt/rbuild (очередь с приоритетом, тёплый target-srv, nice 19, 2 ядра) → $BIN_OUT.
+# TK-1057, В-374: a `build` goes to Sofia first (on_sofia below), the srv queue is the fallback; BUILD_ON=srv = srv only. cancel.sh does not reach a build on Sofia.
 # Использование: [RBUILD_PRIO=0|1|2] [BIN_NAME=alpha-feat] bash tools/p42/build-srv.sh <BIN_OUT на srv> [test <фильтр>]   (BIN_NAME — бинарь из src/bin, по умолчанию alpha)
 # TK-614: бинарь ставится по содержимому — $BIN_OUT.<md5, 8 символов> + атомарная ссылка $BIN_OUT (tools/rbuild-install.sh; старый запрос
 # из очереди не затирает ссылку, поставленную новым); приоритет по умолчанию: build — 0, test — 1, all — 2; отмена — `bash /opt/rbuild/cancel.sh <id>`
@@ -51,14 +52,14 @@ EOS
 # Order: the srv cache (a hit = no build anywhere) -> Sofia, when her build lock is free and sweep.sh lets the build in -> the binary comes back through the PC (md5 on both ends) and
 # enters the srv cache and $BIN_OUT by the same command file (RBUILD_PREBUILT). A compile error there is final (rc 101); anything else falls back to the srv queue, loudly.
 on_sofia() {
-  local S=root@13.140.29.171 D=/opt/alpha-compute PRE=$RB/in/pre-$$ PRB=$RB/in/p42bin-$$ T0 RC M1 M2 T1
+  local S=root@13.140.29.171 D=/opt/alpha-compute PRE=$RB/in/pre-$$ PRB=$RB/in/p42bin-$$ RC M1 M2 T1
   local SRC=$D/wave2-src-b$$ OUT=$D/bin-out/$BIN_NAME-$$ TGT=$D/shared-target
-  T0=$(ssh "${K[@]}" "$H" "rm -rf $PRE && mkdir -p $PRE && tar -xzf $ARCR -C $PRE && date +%s.%N" < /dev/null) || return 1
+  T0=$(ssh "${K[@]}" "$H" "find $RB/in -maxdepth 1 \( -name 'pre-*' -o -name 'p42bin-*' \) -mmin +240 -exec rm -rf {} +; rm -rf $PRE && mkdir -p $PRE && tar -xzf $ARCR -C $PRE && date +%s.%N" < /dev/null) || return 1
   ssh "${K[@]}" "$H" "cd $PRE && RBUILD_T0=$T0 RBUILD_CACHE_PROBE=1 bash $CMDF; RC=\$?; [ \$RC -eq 99 ] || rm -rf $PRE; exit \$RC" < /dev/null; RC=$?
   [ $RC -eq 0 ] && { echo "build-srv: srv cache hit, no build"; return 0; }
   [ $RC -eq 99 ] || return 1
   T1=$(date +%s)
-  ssh "${K[@]}" "$S" "mkdir -p $D/bin-out $SRC && tar -xzf - -C $SRC" < "$ARC" || return 1
+  ssh "${K[@]}" "$S" "mkdir -p $D/bin-out && find $D/bin-out -type f -mmin +120 -delete; rm -rf $SRC && mkdir -p $SRC && tar -xzf - -C $SRC" < "$ARC" || { ssh "${K[@]}" "$H" "rm -rf $PRE" < /dev/null; return 1; }
   ssh "${K[@]}" "$S" "cd $SRC && find src build.rs Cargo.toml -type f -exec touch {} + 2>/dev/null; export PATH=\$HOME/.cargo/bin:\$PATH
     flock -n -E 98 $D/.build.lock nice -n 5 $D/sweep.sh run $TGT bash -c 'cargo build --release --bin $BIN_NAME --target-dir $TGT -j 3 > $SRC.log 2>&1; RC=\$?; grep -A14 -E \"^(error|warning)\" $SRC.log | head -80; tail -2 $SRC.log; [ \$RC -eq 0 ] || exit \$RC; cp $TGT/release/$BIN_NAME $OUT'
     RC=\$?; rm -rf $SRC $SRC.log; exit \$RC" < /dev/null; RC=$?
@@ -66,20 +67,21 @@ on_sofia() {
     M1=$(ssh "${K[@]}" "$S" "md5sum < $OUT" < /dev/null)
     ssh "${K[@]}" "$S" "cat $OUT; rm -f $OUT" < /dev/null | ssh "${K[@]}" "$H" "cat > $PRB" || RC=1
     M2=$(ssh "${K[@]}" "$H" "md5sum < $PRB" < /dev/null)
-    if [ $RC -eq 0 ] && [ "$M1" = "$M2" ]; then
+    if [ $RC -eq 0 ] && [ -n "$M1" ] && [ "$M1" = "$M2" ]; then
       ssh "${K[@]}" "$H" "cd $PRE && RBUILD_T0=$T0 RBUILD_PREBUILT=$PRB bash $CMDF; RC=\$?; rm -rf $PRE $PRB; exit \$RC" < /dev/null && { echo "build-srv: built on Sofia ($(( $(date +%s) - T1 )) s with both transfers)"; return 0; }
     fi
     RC=1
   fi
   ssh "${K[@]}" "$H" "rm -rf $PRE $PRB" < /dev/null
   [ $RC -eq 98 ] && echo "build-srv: Sofia is building something else"
-  [ $RC -eq 101 ] && return 101
+  [ $RC -eq 101 ] && { echo "build-srv: the build failed on Sofia (BUILD_ON=srv builds on srv)"; return 101; }
   return 1
 }
+T0=   # set by on_sofia: the time of this request; the srv queue installs under it, so a late fallback never replaces a newer binary
 if [ "$MODE" = build ] && [ "${BUILD_ON:-auto}" != srv ]; then
   RCS=0; on_sofia || RCS=$?
   [ $RCS -eq 1 ] && echo "build-srv: Sofia did not build it, the build goes to the srv queue"
   if [ $RCS -ne 1 ]; then rm -f "$ARC"; ssh "${K[@]}" "$H" "rm -f $ARCR $CMDF" < /dev/null; exit $RCS; fi
 fi
 rm -f "$ARC"
-ssh "${K[@]}" "$H" "RBUILD_ID=$$ RBUILD_PRIO=${RBUILD_PRIO:-$PRIO} RBUILD_DIR=$RB SRV_CORES=${SRV_CORES:-2} bash $RUNR $ARCR $CMDF"
+ssh "${K[@]}" "$H" "RBUILD_T0=$T0 RBUILD_ID=$$ RBUILD_PRIO=${RBUILD_PRIO:-$PRIO} RBUILD_DIR=$RB SRV_CORES=${SRV_CORES:-2} bash $RUNR $ARCR $CMDF"
