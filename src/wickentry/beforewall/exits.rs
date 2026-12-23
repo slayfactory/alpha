@@ -472,7 +472,7 @@ fn blind_counts(out: &mut String, set: &str, lots: &[&Closed]) {
     let _ = writeln!(out, "{set}\t{}\t{by_arm}\t{by_fill}\t{refused}", lots.len());
 }
 
-fn power(lots: &[Closed], bound: &HashMap<String, f64>) -> String {
+fn power(lots: &[Closed], bound: &BTreeMap<String, f64>) -> String {
     let mut out = String::from(
         "set\tby\tfills\tclusters\tmean_square_of_r\tstandard_error\tseen_at_2.8_se\n",
     );
