@@ -5,8 +5,7 @@
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «пока продолжай покать перекапывать».
 
 ## Blind counts (committed before R was joined; no R, no $ of a lot, no win or loss read)
-Base (cell 1700 of the re-check map = cell 1504), seen days 1 Oct - 18 Dec 2026, four grids: 5 271 lots (1 318 a grid), 1 344 distinct blows.
-Full table: `blow-money/blind-wide.tsv`. Stored prints and books only; no engine run.
+Base (cell 1700 of the re-check map = cell 1504), 1 Oct - 18 Dec 2026, four grids: 5 271 lots (1 318 a grid), 1 344 distinct blows, stored prints and books, no engine run (`blow-money/blind-wide.tsv`).
 
 | | every | fine step | long | short |
 |---|---|---|---|---|
@@ -45,7 +44,6 @@ Gate: D alone = +0.2209 [0.1211..0.5677] on 1 306.25 lots, equal to the stored r
 |---|---|---|---|---|
 | F over median, deep / thin book | 0.59 [0.40..0.80] / 0.18 [0.05..0.30] | 334 / 318 | 973 / 293 | 48 / 78 |
 | F under median, deep / thin book | -0.55 [-0.90..-0.23] / 0.07 [-0.10..0.17] | 15 / 478 | -41 / 136 | 41 / 136 |
-
 ## Attacks
 - F shuffled within the day: -0.04 [-0.17..0.08]; the real slope is above all 4 000.
 - The book 5 s before: F beside D +0.18 [0.06..0.57], D beside F +0.06 [-0.08..0.31].
@@ -53,11 +51,9 @@ Gate: D alone = +0.2209 [0.1211..0.5677] on 1 306.25 lots, equal to the stored r
 
 ## Not checked
 - No second path for W or for any slope; R is checked only by the gate (the same lots give the stored slope of D).
-- The bands are skewed (the point near the lower edge); which 3-day blocks do it was not counted.
-- Over a way of 5 % and more F is the depth of that way; it does not say who was forced (part B).
-
+- The bands are skewed (the point near the lower edge); which 3-day blocks do it was not counted. F over a way of 5 % and more is the depth of that way, not who was forced (part B).
 ## Where it can go
 1. By PS-1511 (if it stands after Holm): F replaces D as the one frozen label for new days; border = median F on the fine step, 5.62 (413 k$).
 2. To try: F on deep books (class 5) is where it pays; the exit cost inside F (own price +0.19 against model +0.09) is worth one count.
 
-Reproduce (srv): `tools/p42/tk1125/blow_money.sh` (blind), then `tools/p42/tk1125/blow_money_r.sh`.
+The blind counts were pushed before R was joined (`dee5c288b`). Reproduce (srv): `tools/p42/tk1125/blow_money.sh` (blind), then `tools/p42/tk1125/blow_money_r.sh`.
