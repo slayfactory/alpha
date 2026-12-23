@@ -1,4 +1,6 @@
 # TK-1125: the money of the blow beside the book (PS-1511 part A, H-505)
+**MAIN A: R on F beside D = +0.19 R a tenfold [0.04..0.61], 1 306 lots a grid - «the money adds to the book» (Holm with part B not applied here).**
+**D beside F = +0.06 [-0.11..0.22]. Weak: without TAKEUSDT +0.13 [-0.02..0.59], inside a coin +0.06 [-0.09..0.35], model price +0.09 [-0.04..0.51].**
 
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «пока продолжай покать перекапывать».
 
@@ -22,4 +24,40 @@ Full table: `blow-money/blind-wide.tsv`. Stored prints and books only; no engine
 - 162 of 1 331 blows with a book end over 10 % from the best price (W takes the 10 % band there).
 - **F by a second path:** 20 blows (every 67th) from the exchange's public daily aggTrades files, exact decimals: own $, other $, print count and the time of `E` equal on 20 of 20 (`blow-money/check.tsv`).
 
-Reproduce: `tools/p42/tk1125/blow_money.sh` (srv).
+
+## R joined (`blow-money/main.tsv`)
+Gate: D alone = +0.2209 [0.1211..0.5677] on 1 306.25 lots, equal to the stored row of `thin.tsv`. 2.8 SE of MAIN A, marks moved within the day: 0.40.
+
+| slope of F, R a tenfold, beside D unless said | value [95 %] | lots a grid |
+|---|---|---|
+| **MAIN A** | **+0.19 [0.04..0.61]** | 1 306 |
+| F alone / D alone | +0.24 [0.12..0.66] / +0.22 [0.12..0.57] | 1 306 |
+| D keeps beside F, share of its slope alone (no sentence) | 0.28 [-0.44..0.77] | 1 306 |
+| beside D and V (V beside F alone: +0.03 [-0.06..0.11]) | +0.17 [0.04..0.60] | 1 306 |
+| five classes of D, low to high | +0.17 · +0.33 · +0.29 · -0.06 · **+1.26 [0.68..1.81]** | 261 each |
+| beside W (W beside F: -0.18 [-0.67..0.27]) | +0.41 [0.11..1.07] | 1 295 |
+| fine step (day before) | +0.17 [-0.19..0.61] | 409 |
+| long / short | +0.06 [-0.20..0.49] / +0.26 [0.09..0.83] | 657 / 650 |
+| October / November - December | +0.55 [0.22..0.95] / +0.08 [-0.04..0.61] | 493 / 814 |
+| beside `one` | +0.12 [-0.03..0.59] | 1 306 |
+
+| on one 500 $ deposit (median F = 5.33, log10 $) | mean R [95 %] | lots | $ | drawdown $ |
+|---|---|---|---|---|
+| F over median, deep / thin book | 0.59 [0.40..0.80] / 0.18 [0.05..0.30] | 334 / 318 | 973 / 293 | 48 / 78 |
+| F under median, deep / thin book | -0.55 [-0.90..-0.23] / 0.07 [-0.10..0.17] | 15 / 478 | -41 / 136 | 41 / 136 |
+
+## Attacks
+- F shuffled within the day: -0.04 [-0.17..0.08]; the real slope is above all 4 000.
+- The book 5 s before: F beside D +0.18 [0.06..0.57], D beside F +0.06 [-0.08..0.31].
+- F in five classes of D: only the deepest class is above zero; F beside a straight D may only mend the bend of D.
+
+## Not checked
+- No second path for W or for any slope; R is checked only by the gate (the same lots give the stored slope of D).
+- The bands are skewed (the point near the lower edge); which 3-day blocks do it was not counted.
+- Over a way of 5 % and more F is the depth of that way; it does not say who was forced (part B).
+
+## Where it can go
+1. By PS-1511 (if it stands after Holm): F replaces D as the one frozen label for new days; border = median F on the fine step, 5.62 (413 k$).
+2. To try: F on deep books (class 5) is where it pays; the exit cost inside F (own price +0.19 against model +0.09) is worth one count.
+
+Reproduce (srv): `tools/p42/tk1125/blow_money.sh` (blind), then `tools/p42/tk1125/blow_money_r.sh`.
