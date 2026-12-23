@@ -592,11 +592,14 @@ fn joint(a: &ReadingArgs, ours: &[&Lot]) -> Result<(String, String)> {
     Ok((books, pairs))
 }
 
+/// The moves 1, 10 and 60 s later, %.
+type Moves = [Option<f64>; 3];
+
 /// What the price did 1, 10 and 60 s after a strict fill, a print at the price that filled nothing, a refusal; our way, %.
 fn after_table(a: &ReadingArgs) -> Result<String> {
     let table = tsv::read(&a.after)?;
     table.require(&["kind", "wall", "place_pct", "m1", "m10", "m60"])?;
-    let mut by: BTreeMap<(String, String, String), Vec<[Option<f64>; 3]>> = BTreeMap::new();
+    let mut by: BTreeMap<(String, String, String), Vec<Moves>> = BTreeMap::new();
     for r in table.rows() {
         let key = (
             r.str("wall").to_string(),
