@@ -5,7 +5,7 @@ Rules: `bybit-quotes-draft.md` with Amendment 1 (branch `t3/tk1125-records-4` @ 
 
 ## Result
 
-**No word.** Bybit's book in the vendor's file is renewed every 20 ms (median; 90 % 23 ms), which cannot tell 5 ms: the read at A5 is 11 ms old at the median, older than the 5 ms asked about. The page's control fails as well: C5 (Bybit followed within 5 ms) shows `left` >= 1 % at A5 in 65 of 100 against 280 of 441 for L5.
+**No word.** Bybit's book in the vendor's file is renewed every 20 ms (median; 90 % 23 ms), which cannot tell 5 ms: the read at A5 is 11 ms old at the median, older than the 5 ms asked about. The page's control fails as well: C5 (Bybit's half less than 5 ms after Binance's, or before it: 17 of the 100) shows `left` >= 1 % at A5 in 65 of 100 against 280 of 441 for L5.
 
 The counts, given with that age (bar 24):
 
@@ -14,7 +14,11 @@ The counts, given with that age (bar 24):
 | taking the old price: `usd` >= 500 at A5 | 267 of 441 | 108 | EVAAUSDT 15 | 252 |
 | the standing order: `ahead` >= 0.1 % at B5 | 426 of 441 | 142 | EVAAUSDT 29 | 397 |
 
-**The row of prints: the old price is taken.** Between Binance's half and Bybit's half, takers on the blow's side got a price 1 % and more behind Binance's last print in **377 of 441** L5 blows: 33 945 prints (of 58 125), **4.30 M$**, median 2 966 $ a blow, 288 blows with 500 $ and more; 133 coins, the largest EVAAUSDT 24 (353 without it).
+**The row of prints: the old price is taken.** Between Binance's half and Bybit's half, takers on the blow's side got a price 1 % and more behind Binance's last print in **377 of 441** L5 blows: 33 945 prints (of 58 125; a print is one resting order filled, not one taker), **4.30 M$** of others' turnover, median 2 966 $ a blow, 288 blows with 500 $ and more; 133 coins, the largest EVAAUSDT 24 (353 without it).
+
+**L5 is chosen with hindsight.** That Bybit's half comes 5 ms and more after Binance's is known only when it has come, and that the move becomes a blow only later still; at Binance's half nobody can tell these 441 from the other 629 blows after the move, nor from the moves that stop. Between the two halves Bybit is behind by the choice of the set, so this row says how much was traded at the old price, not that a robot could have known to take it.
+
+The row counts from Binance's half on. By the verifier's check 32 % of it (1.39 M$, 135 of 441 blows with 500 $ and more) was printed 5 ms and more after the half, 22 % (0.96 M$, 93 blows) 8 ms and more after.
 
 ## Rows beside (no word)
 
