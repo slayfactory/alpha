@@ -262,21 +262,24 @@ fn names(
         serde_json::from_str(&text).with_context(|| format!("{}: json", p.display()))
     };
     let list = json(a.symbols.join(format!("{exchange}.json")))?;
-    let listed: BTreeSet<&str> = list["symbols"]
-        .as_array()
+    let listed: BTreeSet<&str> = list
+        .get("symbols")
+        .and_then(serde_json::Value::as_array)
         .context("no symbols")?
         .iter()
         .filter_map(serde_json::Value::as_str)
         .collect();
     let mut sizes: HashMap<String, f64> = HashMap::new();
     if exchange == "okx_futures" {
-        for i in json(a.symbols.join("okx-instruments.json"))?["data"]
-            .as_array()
+        for i in json(a.symbols.join("okx-instruments.json"))?
+            .get("data")
+            .and_then(serde_json::Value::as_array)
             .context("no instruments")?
         {
-            let number = |k: &str| i[k].as_str().and_then(|s| s.parse::<f64>().ok());
+            let word = |k: &str| i.get(k).and_then(serde_json::Value::as_str);
+            let number = |k: &str| word(k).and_then(|s| s.parse::<f64>().ok());
             if let (Some(id), Some(v), Some(m)) =
-                (i["instId"].as_str(), number("ctVal"), number("ctMult"))
+                (word("instId"), number("ctVal"), number("ctMult"))
             {
                 sizes.insert(id.to_string(), v * m);
             }
