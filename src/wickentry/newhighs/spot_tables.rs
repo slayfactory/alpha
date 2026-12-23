@@ -2,7 +2,7 @@
 
 use super::bound::num;
 use super::event::DAY_MS;
-use super::spot::{Seen, Trade, GATE_MS, LEVELS, PATH_FROM_MS, PATH_STEPS, PATH_STEP_MS};
+use super::spot::{Seen, Trade, GATE_MS, PATH_FROM_MS, PATH_STEPS, PATH_STEP_MS};
 use super::spot_stats::{
     corr, corr_band, drawdown, mean, median, ranks, residuals, sum_band, wider, Band,
 };
@@ -14,6 +14,9 @@ use std::fmt::Write as _;
 const GATE_DAYS: [i64; 2] = [20_795, 20_796];
 const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
 const GRIDS: f64 = 4.0;
+
+/// A part of a sample: its name and which blows it takes.
+type Part = (&'static str, Box<dyn Fn(&Seen) -> bool>);
 
 fn side<'a>(list: &[&'a Seen], sd: i8) -> Vec<&'a Seen> {
     list.iter()
@@ -323,7 +326,7 @@ pub fn tests(list: &[Seen]) -> String {
                 r_of(sorted.len() - third, third),
             ]
             .join("\t");
-            let parts: [(&str, Box<dyn Fn(&Seen) -> bool>); 5] = [
+            let parts: [Part; 5] = [
                 ("all", Box::new(|_: &Seen| true)),
                 ("long", Box::new(|x: &Seen| x.sd > 0)),
                 ("short", Box::new(|x: &Seen| x.sd < 0)),
