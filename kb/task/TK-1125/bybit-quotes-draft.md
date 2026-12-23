@@ -28,3 +28,21 @@ book: the counts are given with the age and no word is said.
 - C must show `left` >= 1 % at A less often than L; otherwise the reader or the clocks are wrong and no word is said.
 
 **Not told by this count.** The blows are chosen after the fact (5 % made on Binance); no money, no fee, no queue is read here; a word "wait" is not an edge.
+
+## Amendment 1 (23.12, no quote had been read by the coordinator; if the executor had already seen a count, the note says so)
+
+**Why.** The verifier of PS-1517 found that Bybit stood 33 ms from Binance until 12 November 2026 about 08:20 UTC and 1 ms after it (376 contract-days of price
+ticks; Bybit announced a move of its matching from Singapore to Tokyo that day). The 44 ms of the page is a distance that is gone: a robot in Tokyo now has Bybit's
+price and reaches Bybit in 1 - 2 ms.
+
+**Main set now: L5** = blows after 12 November 08:20 UTC whose Bybit half comes 5 ms and more after Binance's half: 441 of 1 070 (raw clocks; 192 at 20 ms, 154 at
+44 ms; Bybit first by 5 ms in 79). After our send by 5 ms and more: 126. Control C5: 100 of the other blows after that day, seed 1.
+
+**Moments.** A5 = Binance's half + 5 ms (1 ms of way, 4 ms of ours, В-372), beside + 3, + 10, + 20 ms. B5 = our send + 5 ms, beside + 3 and + 10.
+
+**Words.** 36 days, 20 a month = 24 blows. Taking the old price: `left` >= 1 % with `usd` >= 500 at A5 in 24 blows and more -> "the quotes wait". The standing order:
+`ahead` >= 0.1 % at B5 in 24 and more. Fewer -> dropped. The control as above. Every count also without the largest coin.
+The page's first words (L, 44 ms, 389 blows) become rows, split at 12 November; they carry no word any more.
+
+**The gate on the update gap decides more here:** a book renewed every 20 ms or slower cannot tell 5 ms. Then the prints beside it: does anybody take the old price
+on Bybit between Binance's half and Bybit's half (number of prints and their $ at a price 1 % and more behind Binance's last)? That row is given in any case.
