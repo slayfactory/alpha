@@ -221,7 +221,8 @@ pub fn market(tape: &Tape, arrive: i64, buy: bool) -> (usize, i64) {
     (at, worst)
 }
 
-/// The exit of a lot filled at the print `from`: the stop by a touch (the filling print's own included), a resting take beyond `take`, a market close at `until` (`until_how` names it).
+/// The exit of a lot filled at the print `from`: the stop by a touch (the filling print's own included), a market close at `until` (`until_how` names it), a take beyond `take` that rests from `LAT_MS` after the fill:
+/// with the market already past it when it arrives it pays as a taker (`through`).
 pub fn bracket(
     tape: &Tape,
     (from, t_fill): (usize, i64),
@@ -239,6 +240,8 @@ pub fn bracket(
             price,
         }
     };
+    let rests = t_fill + LAT_MS;
+    let (mut last, mut arrived) = (tape.price(from), false);
     for k in from..tape.len() {
         let (t, p) = (tape.time(k), tape.price(k));
         if t > until {
@@ -247,8 +250,12 @@ pub fn bracket(
         if s * (p - stop) <= 0 {
             return close(t, "stop");
         }
-        if k > from && t > t_fill {
+        if t > rests {
             if let Some(x) = take {
+                if !arrived && s * (last - x) > 0 {
+                    return close(t_fill, "through");
+                }
+                arrived = true;
                 if s * (p - x) > 0 {
                     return Exit {
                         how: "take",
@@ -259,6 +266,7 @@ pub fn bracket(
                 }
             }
         }
+        last = p;
     }
     let last = tape.len().saturating_sub(1);
     Exit {

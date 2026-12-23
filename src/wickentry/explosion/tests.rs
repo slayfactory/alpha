@@ -168,6 +168,30 @@ fn stop_take_and_time() {
 }
 
 #[test]
+fn the_take_rests_four_ms_after_the_fill() {
+    // beyond the target and back before it arrives: no take
+    let back_in_time = tape(&[
+        (0, 1_050, true),
+        (2, 1_101, false),
+        (3, 1_050, true),
+        (6, 1_060, false),
+    ]);
+    let x = bracket(
+        &back_in_time,
+        (0, 0),
+        1,
+        1_016,
+        Some(1_100),
+        (HOLD_MS, "time"),
+    );
+    assert_eq!(x.how, "end");
+    // still beyond when it arrives: the market, at the worst of our side
+    let past = tape(&[(0, 1_050, true), (2, 1_101, false), (6, 1_103, true)]);
+    let x = bracket(&past, (0, 0), 1, 1_016, Some(1_100), (HOLD_MS, "time"));
+    assert_eq!((x.how, x.price, x.t), ("through", 1_103, 6));
+}
+
+#[test]
 fn a_market_order_pays_the_worst_of_our_side_in_the_first_ms() {
     let t = tape(&[
         (5, 1_200, false),

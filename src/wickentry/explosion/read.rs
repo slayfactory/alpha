@@ -96,7 +96,7 @@ impl Lot {
 /// `how` of an exit as a number: 0 take, 1 stop, 2 time, 3 macd, 4 end.
 pub fn how_code(s: &str) -> u8 {
     match s {
-        "take" => 0,
+        "take" | "through" => 0,
         "stop" => 1,
         "time" => 2,
         "macd" => 3,
