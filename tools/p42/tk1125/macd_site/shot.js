@@ -24,7 +24,7 @@ const NEW=fs.readFileSync(DIR+'/new.html'),OLD=fs.readFileSync(DIR+'/old.html');
       console.log(w,k,await h(p),'|',await p.textContent('#head'));
       await p.screenshot({path:`${DIR}/${w}-${k}.png`});
       if(k==='power'){
-        const b=await(await p.$('#cv')).boundingBox();await p.mouse.move(b.x+b.width*.3,b.y+b.height*.35);await p.waitForTimeout(400);await p.screenshot({path:`${DIR}/${w}-power-hover.png`});await p.mouse.move(1,1);
+        const b=await(await p.$('#cv')).boundingBox();await p.mouse.move(b.x+b.width*.3,b.y+b.height*.35);await p.waitForTimeout(400);await p.screenshot({path:`${DIR}/${w}-power-hover.png`});await p.mouse.move(621,351);await p.waitForTimeout(400);if(w===1366)await p.screenshot({path:`${DIR}/${w}-power-mark.png`});await p.mouse.move(1,1);
         await p.click('#t-more');await p.waitForTimeout(600);console.log(w,'more',await h(p),'|',await p.textContent('#more'));await p.screenshot({path:`${DIR}/${w}-power-more.png`});await p.click('#t-more');
         // a native drop-down is not drawn into a headless screenshot: it is opened as a list box for this one picture
         await p.$eval('#book',s=>{s.size=5;s.style.cssText='position:absolute;left:150px;top:4px;z-index:9;background:var(--bg);border:1px solid var(--line)'});await p.waitForTimeout(300);await p.screenshot({path:`${DIR}/${w}-dropdown.png`});

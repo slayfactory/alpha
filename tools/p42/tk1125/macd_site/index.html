@@ -22,8 +22,8 @@ input::placeholder{color:var(--dim);opacity:1}
 b{font-weight:400}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 #book{cursor:pointer}
-#vol{display:flex;align-items:center;gap:4px;padding:0 12px 6px;color:var(--dim);white-space:nowrap}#vol input{width:36px;padding:0 3px;text-align:right;color:var(--ink);border:1px solid var(--dim)}#vol .h{margin-left:auto}#vol[data-on] .u{color:var(--ink)}#vol button{width:12px;text-align:right}
-#eqsum{display:flex;flex-wrap:wrap;gap:0 18px;padding:8px 0 2px;color:var(--dim)}#eqsum b{color:var(--ink)}#eqsum b.up{color:var(--up)}#eqsum b.dn{color:var(--dn)}
+#vol{display:flex;align-items:center;gap:4px;padding:0 12px 6px;color:var(--dim);white-space:nowrap}#vol input{width:36px;padding:0 3px;text-align:right;color:var(--ink);border:1px solid var(--dim)}#vol .u{margin-right:2px}#vol .h{margin-left:auto}#vol[data-on] .u{color:var(--ink)}#vol button{width:12px;text-align:right}
+#eqsum{padding:6px 0 0;color:var(--mid)}
 nav{display:flex;gap:16px}nav a{text-decoration:none}
 [title]{cursor:help}button[title]{cursor:pointer}
 #deals{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -120,6 +120,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 </div>
 <div id="equity" hidden>
   <div id="eqsum"></div>
+  <div class="tw"><table id="pt"></table></div>
   <div id="eqbox"><canvas id="eq" aria-label="Накопленный результат и просадка, клик открывает сделку"></canvas></div>
   <div class="tw"><table id="mt"></table></div>
 </div>
@@ -424,8 +425,7 @@ function draw(){
     if(!show.lim)continue;
     let last=-1e9;for(const[,,,gone,q]of L.drops){const t=rel(gone);if(t<a||t>b)continue;const x_=X(t),y=Y(q);g.strokeStyle=own_;g.lineWidth=1.5;line(g,x_-3,y-3,x_+3,y+3);line(g,x_-3,y+3,x_+3,y-3);if(x_-last>90){note('отклонена биржей',x_,y+(e.lg?14:-14),C.dim);last=x_}}
     const t0=rel(L.sent),t1=rel(L.arrive),y=Y(L.px);g.strokeStyle=own_;g.lineWidth=1;g.setLineDash([2,2]);line(g,cx(t0),y,cx(t1),y);g.setLineDash([]);
-    for(const t of[t0,t1])if(t>=a&&t<=b)line(g,X(t),y-9,X(t),y+9);
-    if(t1>=a&&t0<=b)note(`отправлена ${hmsm(L.sent)}, на бирже через ${L.arrive-L.sent} мс, экстремум ${px(L.ext)}`,cx(t0),y+(e.lg?28:-28),C.ink,true)}
+    for(const t of[t0,t1])if(t>=a&&t<=b)line(g,X(t),y-9,X(t),y+9);}
   /* our fills, over everything: triangle up = we bought, down = we sold */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-5,y+9*d);g.lineTo(q+5,y+9*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.fill()};
   if(show.lim)for(const l of tr.lim)if(l.f!=null&&l.f>=a&&l.f<=b){g.fillStyle=l.buy?C.buy:C.sell;g.beginPath();g.arc(X(l.f),Y(l.p),3.5,0,6.2832);g.fill()}
@@ -448,6 +448,7 @@ function draw(){
       if(vis<=R*1.2&&k>=i0&&k<i1){g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();g.arc(X(x[k]),Y(p[k]),6,0,6.2832);g.stroke()}}
     if(show.lim){let best=null,d=6;for(const l of tr.lim){if(t<l.a-4/kx||t>l.b+4/kx)continue;const q=Math.abs(Y(l.p)-hov[1]);if(q<=d){d=q;best=l}}
       if(best)out.push(`лимитка ${best.buy?'на покупку':'на продажу'}, уровень ${best.rung}, ${px(best.p)}`,`стояла ${hmsm(tr.base+best.a)} – ${hmsm(tr.base+best.b)}, ${best.f!=null?'исполнена в '+hmsm(tr.base+Math.floor(best.f)):'не исполнена'}`)}
+    if(show.lim)for(const L of tr.line)if(Math.abs(Y(L.px)-hov[1])<=12&&hov[0]>=cx(rel(L.sent))-8&&hov[0]<=cx(rel(L.arrive))+8)out.push(`отправлена ${hmsm(L.sent)}, на бирже через ${L.arrive-L.sent} мс, экстремум ${px(L.ext)}`);
     if(out.length)tag(g,hov[0]>R/2?6:R,6,out,R-4)}
 }
 
@@ -459,17 +460,17 @@ function table(id,head,rows){
 const pct=s=>sgn(s.net/s.base*100,1)+' %';
 /* 500 $ is the deposit of the limit books only; in the three others it is one limit, so they have no % of it */
 const dep=()=>LIM(book);
-const cols=s=>[[money(s.net,0),cls(s.net)],...(dep()?[[pct(s),cls(s.net)]]:[]),num(s.n,0),num(s.wins,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
-const HEAD=()=>[['Итог'],...(dep()?[['От 500 $']]:[]),['Сделок'],['Плюсовых'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
+const cols=s=>[[money(s.net,0),cls(s.net)],...(dep()?[[pct(s),cls(s.net)]]:[]),num(s.n,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
+const HEAD=()=>[['Итог'],...(dep()?[['От 500 $']]:[]),['Сделок'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]];
   for(let a=per.d0;a<end;){const q=new Date(a),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1));P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
-  table('#mt',[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший день'],['Лучший день']],P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z),t_=volOn()&&name==='Весь период'?name+', фильтр объёма':name;
-    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,per.acc);return[i?'':t_,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0),money(s.bestDay,0)]})}));
-  const A=[['все',pool],['лонг',pool.filter(e=>e.lg)],['шорт',pool.filter(e=>!e.lg)]].map(([k,l])=>[k,stats(l,per.d0,per.n,per.lot,per.acc)]);
-  $('#eqsum').replaceChildren(...A.map(([k,s])=>{const d=el('div');d.style.flexBasis='100%';d.append(chip('',k),' ',chip('прибыль',money(s.net,0)+(dep()?' ('+pct(s)+')':''),cls(s.net)),' · ',chip('просадка',num(s.dd,0)+' $'+(dep()?' ('+num(s.ddp,1)+' %)':'')),' · ',chip('Sharpe',na(s.sharpe,x=>sgn(x))),' · ',chip('сделок',num(s.n,0)),' · ',chip('плюсовых',num(s.wins,0)+' ('+na(s.winRate,x=>num(x,1)+' %')+')'),' · ',chip('плюс / минус',na(s.ratio,x=>num(x))),' · ',chip('худшая',money(s.worst)),' · ',chip('МПП, МПУ',money(s.mfeMed)+', '+money(s.maeMed)));return d}));
-  if(volOn()){const d=el('div','',sgn(A[0][1].net,0)+' $ · '+num(pool.length,0)+' из '+num(eps.length,0)+', фильтр объёма');d.style.flexBasis='100%';d.style.color='var(--mid)';$('#eqsum').prepend(d)}
+  const head=[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший / лучший день']],rows=P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z),t_=volOn()&&name==='Весь период'?name+', фильтр объёма':name;
+    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,per.acc);return[i?'':t_,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
+  /* both tables hold every row, so their columns line up; the whole period shows above the chart, the months below */
+  for(const[id,own_]of[['#pt',i=>i<3],['#mt',i=>i>=3]]){table(id,head,rows);[...$(id).rows].slice(1).forEach((r,i)=>{if(!own_(i))r.style.visibility='collapse'})}
+  $('#eqsum').textContent=volOn()?num(pool.length,0)+' из '+num(eps.length,0)+', фильтр объёма':'';
   drawEq();
 }
 let eqv=null,eqh=null;
@@ -537,10 +538,10 @@ for(const[id,k]of[['#t-lim','lim']]){const b=$(id);b.setAttribute('aria-pressed'
   $('#gear').onclick=()=>open(box_.hidden);
   $('#gear').onkeydown=box_.onkeydown=e=>{if(e.key==='Escape'){open(false);$('#gear').focus()}};
   for(const k of['pointerdown','pointermove','wheel','dblclick'])for(const n of[box_,$('#gear')])n.addEventListener(k,e=>e.stopPropagation())}
-const VOLT='Объём торгов монеты в $ за 24 часа и за час до входа, без минуты самого входа';
+const VOLT='Объём торгов монеты, млн $, за 24 часа и за час до входа, без минуты самого входа';
 function volPaint(skip){const on=vol.some(v=>v!=null),q=$('#vol');q.toggleAttribute('data-on',on);if(!q.children.length)volBuild();q.querySelectorAll('input').forEach((n,i)=>{if(n!==skip)n.value=vol[i]==null?'':String(vol[i]).replace('.',',')});q.lastChild.style.visibility=on?'':'hidden'}
 function volBuild(){const q=$('#vol'),set_=(i,v,skip)=>{vol[i]=v;store.set('macd-vol',vol);volPaint(skip);filter();$('#list').scrollTop=0;rows();if(!view.includes(cur))pick(view[0]);if(sheet==='equity')equity()};
-  [['Объём 24ч, млн $','сутки'],['час','час']].forEach(([t,k],g)=>{const u=el('span','u'+(g?' h':''),t);u.title=VOLT;q.append(u);
+  [['Объём 24ч','сутки'],['час','час']].forEach(([t,k],g)=>{const u=el('span','u'+(g?' h':''),t);u.title=VOLT;q.append(u);
     ['от','до'].forEach((h,i)=>{const n=el('input'),x=2*g+i;n.type='text';n.inputMode='decimal';n.setAttribute('aria-label',`Объём за ${k}, млн $, ${h}`);n.title=VOLT+', '+h;
       n.oninput=()=>{const z=n.value.trim().replace(/\s/g,'').replace(',','.'),v=z===''?null:Number(z);if(v===null||v>=0)set_(x,v,n)};n.onblur=()=>volPaint();if(i)q.append('–');q.append(n)})});
   const b=el('button','','×');b.title='Сбросить фильтр объёма';b.onclick=()=>{vol=[null,null,null,null];set_(0,null)};q.append(b)}
