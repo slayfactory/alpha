@@ -34,7 +34,7 @@ So the growth is seen on one window of two: weak support. The crowd itself is se
 **Beyond the bound** (`bound-beyond.tsv`): 56 of 775 blows (7.2 %) have their extreme past it.
 - The first print beyond comes after a median 7 ms (p90 4 044 ms).
 - $ traded beyond: median 67 187 (p90 370 523), 17 % of the blow's $ (p90 66 %). Median print 100 $ beyond, 87 $ inside; median share of the blow's way among the aggressors' $ 0.82.
-- The mark price moved the blow's way in all 56; in 55 its extreme inside the blow's own minute covers the excess. So these are not market orders through the bound measured from a standing mark.
+- The mark price moved the blow's way in all 56; in 55 its extreme inside the blow's own minute covers the excess. 41 of the 56 first prints beyond come within 1 s of the blow, and the minute's extreme may be later than they are: whether the mark had moved before them is not shown (H-534 counts it by the second). On these coins the limit-price fields of the snapshot equal the bound, so a limit order past it would be refused too.
 
 ## Step 2: a look (no word)
 
@@ -57,10 +57,11 @@ Four lots a grid, all short: too few to say how a lot at the bound does.
 | placebo, 12.5 % on all | 227 | 6.07 / 2.31 | 0.65 | 7.63 / 2.98 | 0.63 |
 
 - Every touch went strictly through the level.
-- The difference from the placebo is in how far the price goes on (0.39 % against 2.31 % in 1 s), not in how far it comes back.
+- The placebo's level lies before the bound for most coins, and the price goes on to the bound: on the 95 blows that touch both, its 2.96 % less the way between the levels is 0.31, against 0.40. So this is the crowd of step 1 seen again, not a second fact.
+- The level is met 6 ms after the blow is seen at the median, in 42 of 99 under 4 ms: only a limit that rests beforehand meets them. Set each minute on the same coin-days it is touched 346 times, not 99 (back 1.98 / on 0.95 in 1 s): the list holds only blows whose final size is 8 % and more. Mean against the level at 1 / 10 / 60 s for the 99: +2.16 / +0.66 [-0.92 .. +2.13] / +2.04 % (verifier, 24.12).
 - Still on the price's side after 1 s: 0.63 own, 0.50 placebo; after 10 s: 0.63, 0.59.
 - Long 40 touches, short 59 (`bound-limit.tsv`); 10 % coins: 8 touches, nothing to read.
 
 **What this does not say.** No fill queue, no fees, no exit rule, no money: «back» is the best point of a window, not a price one would get. The placebo's level is touched by another set of blows. The thesis was made on 31 of these blows, so anything here is a candidate for days not seen.
 
-**Next, if taken up:** the same limit counted by the engine with the live rule's exit, on days not seen, against the placebo level.
+**Next, if taken up:** a limit that rests beforehand, every touch counted, the place 1 - 2 % before the bound beside 0.1 %, the exit just past the bound, on days not seen (H-534, PS-1542 with two amendments).
