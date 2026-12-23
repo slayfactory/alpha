@@ -90,6 +90,10 @@ pub(super) struct Order {
     pub(super) price: f64,
     /// the engine's word for how the order ended (`blow-orders.tsv` `gone`)
     pub(super) gone: String,
+    pub(super) extreme: f64,
+    /// `bh=1` runs: the reference print's time and the end of the side (`ref_ms`, `end_ms`); 0 = a run without them
+    pub(super) t_ref: i64,
+    pub(super) t_end: i64,
 }
 
 pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Result<Vec<Order>> {
@@ -112,7 +116,8 @@ pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Resul
                 "price",
             ],
         )?;
-        let more = tsv::places(&head, ["rejected"])?;
+        let more = tsv::places(&head, ["rejected", "extreme"])?;
+        let state = tsv::places(&head, ["ref_ms", "end_ms"]).ok();
         for line in lines {
             let line = line?;
             let [cell, phase, job, coin, sd, t_blow, t_send, t_order, t_gone, gone, price] =
@@ -121,7 +126,11 @@ pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Resul
             if !keep(cell) || coin == DROPPED {
                 continue;
             }
-            let [rejected] = tsv::fields(&line, &more)?;
+            let [rejected, extreme] = tsv::fields(&line, &more)?;
+            let [t_ref, t_end] = match &state {
+                Some(at) => tsv::fields(&line, at)?,
+                None => ["0", "0"],
+            };
             out.push(Order {
                 cell,
                 phase: tsv::parse(phase)?,
@@ -136,6 +145,9 @@ pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Resul
                 rejected: tsv::parse(rejected)?,
                 price: tsv::parse(price)?,
                 gone: gone.to_string(),
+                extreme: tsv::parse(extreme)?,
+                t_ref: tsv::parse(t_ref)?,
+                t_end: tsv::parse(t_end)?,
             });
         }
     }
@@ -146,7 +158,7 @@ pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Resul
 #[derive(Clone, Debug)]
 pub(super) struct Held {
     pub(super) lot: Lot,
-    end: String,
+    pub(super) end: String,
     r_pct: f64,
 }
 

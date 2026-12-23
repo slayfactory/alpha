@@ -519,6 +519,16 @@ fn blow_entry(sc: &Scan, sdi: usize, f: BlowFill) -> Option<Entry> {
     })
 }
 
+/// `bh=1`: write the end of the side into the order that filled at print `ie`.
+fn note_end(log: &mut [BlowOrder], ie: usize, rung: usize, sd: f64, end: i64) {
+    if let Some(o) = log
+        .iter_mut()
+        .find(|o| o.i_fill == ie && o.rung == rung && o.sd * sd > 0.0)
+    {
+        o.t_end = end;
+    }
+}
+
 /// `bh=1`: a lot with no exit on the tape keeps its side to the tape's last print.
 fn tape_end(sides: Option<&mut [Side; 2]>, sdi: usize, t: &[i64]) {
     if let (Some(side), Some(&last)) = (sides.and_then(|s| s.get_mut(sdi)), t.last()) {
@@ -2149,6 +2159,9 @@ fn gen_core(
             slot.entry = match sides.as_deref_mut().and_then(|s| s.get_mut(sdi)) {
                 Some(side) => {
                     side.free = te;
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        note_end(l, ie, r, sd, te);
+                    }
                     blow.zip(blow_ctx.as_ref())
                         .zip(blow_log.as_deref_mut())
                         .and_then(|(((c, _), ctx), log)| {
@@ -2681,7 +2694,11 @@ fn gen_core(
             slot.entry = match sides.as_deref_mut().and_then(|s| s.get_mut(sdi)) {
                 // `bh=1`: the next order is made only now, from the exit of this lot (the only one open on the side: no later fill moves it)
                 Some(side) => {
-                    side.free = t_out;
+                    // the robot learns of the exit `bf` later
+                    side.free = t_out.saturating_add(blow.map_or(0, |(c, _)| c.flight_ms));
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        note_end(l, ie, r, sd, side.free);
+                    }
                     blow.zip(blow_ctx.as_ref())
                         .zip(blow_log.as_deref_mut())
                         .and_then(|(((c, _), ctx), log)| {

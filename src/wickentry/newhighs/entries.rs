@@ -256,6 +256,8 @@ pub fn bounce_order(tape: &Tape, d: i64, tick: f64, lat: i64, j: usize) -> Optio
         t_gone: 0,
         why: Gone::NotSent,
         price: f64::NAN,
+        t_ref: 0,
+        t_end: 0,
         ref_p: p,
         ext: p,
         max1s: f64::NAN,
