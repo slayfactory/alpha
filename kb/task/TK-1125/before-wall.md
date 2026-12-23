@@ -72,3 +72,25 @@ True wall, 1.5 %: 278 990 spans; of the time when any order rests, more than two
 ## Time
 
 Hours 136 s; mark candles 332 s; fetch 85 s; reader 166 s on 5 threads (a build ran beside). Build 20 m 27 s.
+
+## As built (steps 1 - 4), written before any R
+
+The coordinator's four decisions, word for word:
+
+a. The main book is as step 0 built it: after a close the coin and side may arm again at once. Beside it as a row, no word: the live rule's 60 s of quiet per coin and side. First print the blind count: how many of the 421 fills come within 60 s of the close of the lot before on the same coin and side.
+b. A refused move leaves the order where it stood: kept (28 cases). A row without those fills.
+c. Knowledge of a fill comes 4 ms after it. The stop is held the live way; whatever is SENT after the fill stands 8 ms after it at the earliest (a verifier's finding on H-533). MACD exits: own side's print, 4 ms after the bar has closed.
+d. Money: beside the plain sum, one 500 $ deposit in which a lot is taken only while the open notional fits, at 1x and at 2x (a lot is about 250 $; 4 December holds 64 fills). The owner's set is given for the plain sum and for the 1x deposit.
+
+The executor's readings where neither the page nor these four say:
+
+- The exits walk the fills stored by step 0; the arming is not decided again. So the stop neighbours (0.25, 1 %) and the half-way target keep the fills and the busy-side times of the 0.5 % stop.
+- The stop is watched from the fill's own print; the market order is sent at the touch (or when the fill is known, if later), arrives 4 ms later, and fills at the first print of our side from there.
+- Half-way target: a limit resting from fill + 8 ms at half the way back to the price 1 s before the arming print, filled by a print beyond it, IN PLACE OF the MACD exit; the stop stays.
+- A lot with neither is closed 1 h after its fill.
+- R = net / (distance from the entry to the stop + 0.049 % of fees), net after 0.049 % (the live rule's round trip); size = 5 $ over that, at most 500 $.
+- Fine step: the price step of the day before under 0.01 % of the order's price (1 October: its own).
+- Size of the blow: from the print 1 s before the arming to the furthest print its way, from the arming until the lot's close (at least 10 s after the fill).
+- Halves: 1 October - 8 November and 9 November - 18 December. Bands: 95 %, 5 000 draws, seed 1493, by 3-day blocks and by coin-days; the wider one is the word.
+- Step 0's pass is run once more for two columns (refused moves of an order, the time of the first print at the price) and the refused orders; its counts must come out the same.
+
