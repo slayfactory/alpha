@@ -1,5 +1,5 @@
 # TK-1125: the money of the blow beside the book (PS-1511 part A, H-505)
-**MAIN A: R on F beside D = +0.19 R a tenfold [0.04..0.61], 1 306 lots a grid - «the money adds to the book» (Holm with part B not applied here).**
+**MAIN A: R on F beside D = +0.19 R a tenfold [0.04..0.61], 1 306 lots a grid - «the money adds to the book» (p 0.003 by the protocol's band, holds after Holm: part B 0.34).** By three stricter counts p 0.06 - 0.20, by coins as blocks 0.15. The skew is one block: without 3 - 5 December (263 lots a grid) +0.43, inside it -0.01.
 **D beside F = +0.06 [-0.11..0.22]. Weak: without TAKEUSDT +0.13 [-0.02..0.59], inside a coin +0.06 [-0.09..0.35], model price +0.09 [-0.04..0.51].**
 
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «пока продолжай покать перекапывать».
@@ -45,15 +45,15 @@ Gate: D alone = +0.2209 [0.1211..0.5677] on 1 306.25 lots, equal to the stored r
 | F over median, deep / thin book | 0.59 [0.40..0.80] / 0.18 [0.05..0.30] | 334 / 318 | 973 / 293 | 48 / 78 |
 | F under median, deep / thin book | -0.55 [-0.90..-0.23] / 0.07 [-0.10..0.17] | 15 / 478 | -41 / 136 | 41 / 136 |
 ## Attacks
-- F shuffled within the day: -0.04 [-0.17..0.08]; the real slope is above all 4 000.
+- The part of F the book does not give, moved within the day: 0.00 [-0.28..0.29]; the real slope is above 90 % of them (the verifier's 10 000). F moved alone (-0.04 [-0.17..0.08], above all 4 000) breaks its tie to D and is too narrow a test.
 - The book 5 s before: F beside D +0.18 [0.06..0.57], D beside F +0.06 [-0.08..0.31].
-- F in five classes of D: only the deepest class is above zero; F beside a straight D may only mend the bend of D.
+- F in five classes of D: only the deepest class is above zero here, but it is not the bend of D: with five classes of D held beside it F keeps +0.31 [0.18..0.62] (verifier), +0.41 [0.29..0.69] (critic).
 
 ## Not checked
 - No second path for W or for any slope; R is checked only by the gate (the same lots give the stored slope of D).
-- The bands are skewed (the point near the lower edge); which 3-day blocks do it was not counted. F over a way of 5 % and more is the depth of that way, not who was forced (part B).
+- F over a way of 5 % and more is the depth of that way, not who was forced (part B).
 ## Where it can go
-1. By PS-1511 (if it stands after Holm): F replaces D as the one frozen label for new days; border = median F on the fine step, 5.62 (413 k$).
+1. **D at 100 k$ stays the frozen label for new days; F at 413 k$ (its median on the fine step) is a row.** On the fine step D adds beside F (+0.35 [0.07..0.59]), F beside D is not told apart (+0.29 [-0.16..0.63]); the two agree on 84 % of the lots, where they do not D's lots are no worse (33 lots +0.55 against 33 at +0.30). This departs from the letter of PS-1511 («F above zero and D not: F replaces D», read there as straight slopes on every contract) and was chosen after the look. F needs prints only: it takes D's place if over 15 % of the new lots have no book.
 2. To try: F on deep books (class 5) is where it pays; the exit cost inside F (own price +0.19 against model +0.09) is worth one count.
 
 The blind counts were pushed before R was joined (`dee5c288b`). Reproduce (srv): `tools/p42/tk1125/blow_money.sh` (blind), then `tools/p42/tk1125/blow_money_r.sh`.

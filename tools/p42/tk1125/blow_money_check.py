@@ -18,6 +18,9 @@ def day_of(ms):
     return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
 
 
+fetched = []  # files this run downloaded
+
+
 def raw_file(sym, day):
     name = f"{sym}-aggTrades-{day}.zip"
     path = os.path.join(cache, name)
@@ -25,6 +28,7 @@ def raw_file(sym, day):
         os.makedirs(cache, exist_ok=True)
         urllib.request.urlretrieve(f"{URL}/{urllib.parse.quote(sym)}/{urllib.parse.quote(name)}", path + ".part")
         os.replace(path + ".part", path)
+        fetched.append(path)
     return path
 
 
@@ -62,9 +66,9 @@ for r in picked:
         print(r["blow"], sym, t0, "no raw file", e, sep="\t")
         continue
     finally:
-        # the cache is this script's own: a file goes once its blow is read (the disk is short)
-        for name in os.listdir(cache) if os.path.isdir(cache) else []:
-            os.remove(os.path.join(cache, name))
+        # only what this run fetched goes, once its blow is read (the disk is short)
+        while fetched:
+            os.remove(fetched.pop())
     d_own, d_other = abs(float(own) - float(r["own_usd"])), abs(float(other) - float(r["other_usd"]))
     # the reader cuts every print to a millionth of a dollar and writes cents
     ok = d_own <= 0.02 and d_other <= 0.02 and n == int(r["own_prints"]) and t_e == int(r["t_e"])
