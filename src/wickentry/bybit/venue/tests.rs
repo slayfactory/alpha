@@ -75,7 +75,7 @@ fn an_hour_with_changes_only_goes_back_to_the_last_snapshot() {
         asked.push(h);
         let mut table = Hour::default();
         table.messages.push(message(h == base - 2, h * HOUR_MS));
-        Ok(Some(table))
+        Ok(first_snapshot(&table))
     };
     let got = chain(&mut have, base * HOUR_MS + 5);
     assert_eq!(got.ok(), Some((base - 2, base)));

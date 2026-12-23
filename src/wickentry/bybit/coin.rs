@@ -11,6 +11,7 @@ use crate::breakout::xgrid::xcols::date_of_day;
 use crate::wickentry::blowlist::{Detector, Row, AFTER_MS, PRE_MS};
 use crate::wickentry::book::hour::{trades, TradeRow};
 use crate::wickentry::book::HOUR_MS;
+use crate::wickentry::retune::book::Block;
 use crate::wickentry::run::WARM;
 use crate::wickwalk::num::f64_from_i64;
 use crate::wickwalk::tape::DAY_MS;
@@ -86,6 +87,8 @@ pub struct Job<'a> {
     pub store: &'a TickStore,
     /// is the UTC day in a block
     pub counted: &'a (dyn Fn(i64) -> bool + Sync),
+    /// the blocks: the one-minute pages are laid out block by block, so a block asks the same pages alone or with others
+    pub blocks: &'a [Block],
     /// the first and last day of the blocks
     pub lo: i64,
     pub hi: i64,
@@ -131,6 +134,7 @@ pub fn read_set(
     match candles {
         Some(c) => read_hours(c, hours.0, hours.1, counted),
         None => ((lo - 1) * 24..(hi + 1) * 24)
+            .filter(|h| (hours.0..hours.1).contains(h))
             .filter(|h| counted(h.div_euclid(24)) || counted(h.div_euclid(24) + 1))
             .collect(),
     }
@@ -335,6 +339,14 @@ impl State {
     }
 }
 
+/// The first minutes of the one-minute requests of a contract over the blocks, block by block.
+pub fn pages_of(hourly: &Candles, blocks: &[Block]) -> Vec<i64> {
+    blocks
+        .iter()
+        .flat_map(|b| minute_pages(&pair_hours(hourly, |d| (b.lo..b.hi).contains(&d))))
+        .collect()
+}
+
 /// The minutes of the read hours against the venue's one-minute candles (PS-1516 point 3): one request per 1 000 minutes around the hours whose hourly candles span 5 %.
 fn hold_minutes(job: &Job, c: &mut Coin, read: &BTreeSet<i64>) -> Result<()> {
     let Some(hourly) = job.candles else {
@@ -343,7 +355,7 @@ fn hold_minutes(job: &Job, c: &mut Coin, read: &BTreeSet<i64>) -> Result<()> {
     let mut moved: BTreeSet<i64> = BTreeSet::new();
     moved.extend(c.level_moved.iter().map(|t| t.div_euclid(MINUTE_MS)));
     let mut seen = i64::MIN;
-    for start in minute_pages(&pair_hours(hourly, |d| (job.counted)(d))) {
+    for start in pages_of(hourly, job.blocks) {
         let page = candles::minutes(job.sym, job.candle_dir, start, job.tmp)?;
         for (&m, candle) in &page {
             let hour = m.div_euclid(60);
@@ -405,7 +417,7 @@ pub fn read(job: &Job) -> Result<Coin> {
     hold_minutes(job, &mut s.c, &read)?;
     let blow_days: BTreeSet<i64> = s.c.levels.iter().map(|r| r.t.div_euclid(DAY_MS)).collect();
     for d in blow_days {
-        for k in (d - STEP_BACK..d).rev() {
+        for k in (d - STEP_BACK..d).rev().filter(|k| k * 24 >= job.hours.0) {
             s.read_day(job, k)?;
             if s.prints_of(k).is_some_and(|n| n >= STEP_PRINTS) {
                 break;
