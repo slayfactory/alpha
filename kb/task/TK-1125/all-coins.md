@@ -8,6 +8,8 @@ Owner: «меня че напрягает что ноябрь декабрь м�
 - Volume 70 - 850 M$ (PS-1507): **«not told apart»**.
 - Longs outside the list (PS-1505 / 1506): **not seen, nothing is cut**.
 
+- **All contracts are SIZE, not quality** (more $ at more drawdown: at a drawdown of 50 $ they make less than the list). Quality is the price step under 0.01 % of the price; that border was found on these same days.
+
 ## Run and gate
 
 - Engine, four grids, 538 contracts (`topn=0`), `br=w`, `bx=2`, blow 5 %, 4 ms in and out = cell 1504; 2 ms (1522), 8 ms (1528), blow 4 % (1604), plain order (401). Binary `8d332bbe`, walk 452 s, engine 105 - 146 s a grid for five cells (base 101 - 108 s).
@@ -102,6 +104,72 @@ The book of 70 - 850 M$ alone (own): 795 [389..1 272], 476 trades, drawdown 103,
 - Chosen on two months, read on the third: all / all every time (781, 390, 189).
 - Longs outside the list: +456 [74..851] as part, 391 trades a grid. November +108 [-85..311]: 42 coins, 21 below zero, worst VELVETUSDT -18, best ESPORTSUSDT +43; days 1-10 / 11-20 / 21+ +104 / -64 / +67. December -10 [-139..101].
 - Shorts outside the list (row 10): +290 [14..608]; Oct +8 [-131..158], Nov +171 [35..317], Dec +111 [-71..317]. At `after` +229 [-56..543].
+
+## Size or quality (`all-coins-deposit.tsv`; own-side, 4 ms)
+
+One drawdown over 79 days is thin; the orders of the list and all contracts by $ at equal drawdown are not told apart by the critic (record, «Addition»).
+
+| book | $ | drawdown $ | $ at a drawdown of 50 | losses over wins | trades | win / loss |
+|---|---|---|---|---|---|---|
+| the list | 606 | 50 | 600 | 0.60 | 365 | 1.65 |
+| all contracts | 1 360 | 156 | 436 | 0.69 | 1 139 | 1.51 |
+| outside the list | 710 | 178 | 199 | 0.75 | 781 | 1.43 |
+| **step under 0.01 %, all** | 1 039 | 42 | **1 234** | 0.48 | 402 | 1.56 |
+| step under 0.01 %, in the list | 472 | 34 | 696 | 0.47 | 166 | 1.77 |
+| step 0.01 % and more | 348 | 168 | 104 | 0.86 | 751 | 1.44 |
+
+The critic's counts for the first five: 600 / 433 / 197 / 1 224 / 695 $. The gaps are the charge below.
+
+## The deposit where orders rest side by side
+
+Today's reader refuses a fill when 500 $ are taken. Second form (`book flight --all-resting`): orders rest side by side, a fill without room takes the others back one send delay later (they may fill until then), no order is sent without room.
+
+| own-side, 4 ms | $ [3-day blocks] | trades | won | win / loss | drawdown | worst | Oct / Nov / Dec |
+|---|---|---|---|---|---|---|---|
+| all, fill refused | 1 360 [800..1 975] | 1 139 | 49 % | 1.51 | 156 | -31.5 | 781 / 390 / 189 |
+| **all, orders rest** | 1 241 [664..1 868] | 1 136 | 49 % | 1.48 | 156 | -31.5 | 783 / 390 / 68 |
+| all, orders rest, worst of three | 726 [85..1 398] | | | | 218 | | 575 / 261 / -110 |
+
+- A grid: 322 orders not sent for lack of room, 18 filled orders of the engine taken back. The list: 4 not sent, no $ changes. Under 0.01 %: 8 not sent, no $ changes.
+- The critic has 1 232 $ for the same: the 9 $ are all the charge of 45 taken exits without a book (charged here by the volume band, by the critic by one mean of 122 bps); at that charge the same lots give 1 232.3 $. No walked lot differs.
+- Gate: on one book store the reader before this change and after it write 11 tables byte-equal. Against the tables of the first run `all-depth`, `kinds` and the 8 ms rows of `table.tsv` differ (-6 $): the store was rebuilt and lost hours the walk had fetched.
+
+## The choice by price step (step of the coin that UTC day over the entry price)
+
+| step | $ | trades | $ a trade | drawdown |
+|---|---|---|---|---|
+| under 0.005 % | 577 | 194 | 2.97 | 36 |
+| 0.005 - 0.01 % | 482 | 211 | 2.29 | 42 |
+| 0.01 - 0.02 % | 155 | 264 | 0.59 | 108 |
+| 0.02 - 0.05 % | 268 | 320 | 0.84 | 68 |
+| 0.05 % and more | -15 | 221 | -0.07 | 143 |
+
+**Under 0.01 %, one 500 $ deposit** (both deposit forms give the same figures). **The border was found on these days: a candidate, not a result.**
+
+| price of the exit | $ [3-day blocks] | % of 500 | reinvest $ / drawdown % | won | win / loss | profit factor | drawdown $ / % | Sharpe | worst $ | Oct / Nov / Dec |
+|---|---|---|---|---|---|---|---|---|---|---|
+| own-side | 1 039 [628..1 503] | 208 | 3 244 / 8.1 | 57 % | 1.56 | 2.09 | 42 / 8.4 | 10.3 | -17.5 | 654 / 277 / 108 |
+| first book after | 1 040 [622..1 518] | 208 | 3 244 / 8.4 | 58 % | 1.51 | 2.08 | 42 / 8.5 | 9.9 | -17.2 | 662 / 276 / 103 |
+| worst of three | 839 [431..1 295] | 168 | 2 000 / 11.0 | 55 % | 1.41 | 1.75 | 56 / 11.3 | 8.4 | -17.5 | 567 / 237 / 35 |
+
+- 402 trades; longest losing row 7; median best / worst move inside a trade +3.19 / -1.37 %; weeks below zero 0 (1 at the worst of three).
+- Own-side, long: 577 $, 151 trades, Oct / Nov / Dec 442 / 48 / 87. Short: 462 $, 251 trades, 212 / 229 / 21.
+
+| $ [3-day blocks], drawdown; own-side / worst of three | 2 ms | 4 ms | 8 ms |
+|---|---|---|---|
+| under 0.01 % | 1 535 [975..2 200], 39 / 1 267 | 1 039 [628..1 503], 42 / 839 | 594 [265..954], 47 / 439 |
+| all, orders rest | 2 466 [1 809..3 214], 93 / 1 742 | 1 241, 156 / 726 | 819 [339..1 344], 154 / 445 |
+
+**Is the step itself the thing** (`all-coins-step.tsv`; lots of all contracts, own-side; each cut at its median): $ a trade (lots a grid).
+
+| inside | step under 0.01 % | 0.01 % and more |
+|---|---|---|
+| day volume under 54.6 M$ | 3.25 (90) | 0.54 (478) |
+| day volume 54.6 M$ and more | 2.33 (302) | 0.34 (268) |
+| blow under 6.3 % | 2.74 (223) | 0.79 (346) |
+| blow 6.3 % and more | 2.34 (171) | 0.19 (399) |
+| NATR rank 1 - 6 | 2.02 (228) | -0.11 (318) |
+| NATR rank 7 and past | 3.35 (161) | 1.09 (405) |
 
 ## One trade the owner can open
 
