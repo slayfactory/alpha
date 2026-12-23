@@ -348,8 +348,8 @@ fn dump(dir: &Path, id: usize, name: &str, s: &Series, (from, to): (i64, i64)) -
 pub fn run(a: &Args) -> Result<()> {
     std::fs::create_dir_all(&a.out)?;
     std::fs::create_dir_all(&a.candles)?;
-    let tmp = a.out.join("tmp");
-    std::fs::create_dir_all(&tmp)?;
+    // curl's scratch file, not a directory
+    let tmp = a.out.join("curl.part");
     let names = Names::read(&a.names)?;
     let mut by_coin: BTreeMap<String, Vec<Row>> = BTreeMap::new();
     for r in events(&a.events)? {
