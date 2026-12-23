@@ -1,0 +1,4 @@
+now net 2717 [855, 604, 1259] win 66.8% МПП mean 1.56% МПУ mean -1.40% worst5 -3.22% worst1 -7.31% taken 12.3%
+plus->flow net 3954 [1289, 1258, 1407] win 59.7% МПП mean 1.69% МПУ mean -1.44% worst5 -3.34% worst1 -7.31% taken 14.3%
+plus->wide net 3791 [1304, 1048, 1440] win 60.7% МПП mean 1.69% МПУ mean -1.47% worst5 -3.50% worst1 -7.44% taken 13.9%
+plus->3 weaker net 3476 [1033, 952, 1491] win 62.4% МПП mean 1.63% МПУ mean -1.41% worst5 -3.25% worst1 -7.32% taken 13.6%

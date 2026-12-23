@@ -1,0 +1,5 @@
+row	usd	pct_of_500	lo	hi	trades	border_2.8se	border_gain	border_lo	border_hi	cancel_2.8se	cancel_gain	cancel_lo	cancel_hi	word
+model	849.1182	169.8236	474.1999	1280.6936	460.5000	480.6357	263.1469	-102.0005	579.0058	508.0713	-183.5760	-546.5285	163.1003	the line earns, the gains are not seen apart: border not seen apart, cancel not seen apart
+real	597.9272	119.5854	228.8102	1002.0550	460.5000	462.6983	147.9665	-197.8495	451.2752	376.3539	-99.5189	-363.9891	166.1006	the line earns, the gains are not seen apart: border not seen apart, cancel not seen apart
+cut_own	549.8487	109.9697	189.2823	938.8291	460.5000	461.0799	127.7661	-218.5050	423.1999	426.5868	67.4827	-228.3311	360.9810	the line earns, the gains are not seen apart: border not seen apart, cancel not seen apart
+after_book	540.3494	108.0699	170.1566	948.9864	460.5000	490.4348	114.4827	-253.2222	432.1165	419.2601	-25.3230	-309.8240	271.7761	the line earns, the gains are not seen apart: border not seen apart, cancel not seen apart

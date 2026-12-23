@@ -6,12 +6,17 @@
 //! `alpha-wickentry retune gen|run` — the joint re-tune (SPEC `kb/task/TK-1125/retune/SPEC.md`): `gen` writes a cell file, `run` runs the cells over the calendar blocks and writes the account book (`book-schema.md`).
 //! The context files: `src/wickentry/io.rs`; the exporter and the equality check: `tools/p42/tk1125/wick_entry_export.py`, `wick_entry_compare.py`.
 
+use alpha::wickentry::blowgate;
+use alpha::wickentry::blowlist;
 use alpha::wickentry::coinban;
 use alpha::wickentry::coinban_tables;
 use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
+use alpha::wickentry::newhighs;
+use alpha::wickentry::openint;
+use alpha::wickentry::otherex;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -19,6 +24,7 @@ use alpha::wickentry::retune::{
     volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
+use alpha::wickentry::{blowmoney, whoblow, whoblow_read};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -578,6 +584,42 @@ enum RetuneCmd {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125: exits priced through the vendor's real order book (`quotes`, `moments`, `walk`; `src/wickentry/book/`)
+    Book {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::book::BookCmd,
+    },
+    /// TK-1125, H-507: Bybit's public trade files as the engine's tape, and the blind counts (`src/wickentry/bybit/`)
+    Bybit {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::bybit::BybitCmd,
+    },
+    /// TK-1125: every blow of the tick store and the windows around them (`src/wickentry/blowlist.rs`)
+    BlowList(blowlist::ListArgs),
+    /// TK-1125, PS-1493: impulse new highs - the event table, the three entries, the tables
+    NewHighs {
+        #[command(subcommand)]
+        cmd: newhighs::Cmd,
+    },
+    /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
+    BlowGate(blowgate::GateArgs),
+    /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
+    BlowDiff(blowgate::DiffArgs),
+    /// TK-1125, H-505: the $ of every blow and the stored book before it, blind counts (`src/wickentry/blowmoney.rs`)
+    BlowMoney(blowmoney::Args),
+    /// TK-1125, H-490: the tape marks of every blow of the lists (`src/wickentry/whoblow.rs`)
+    WhoMarks(whoblow::Args),
+    /// TK-1125, H-505: the open interest over every blow of the base (`openint.rs`)
+    OpenInt(openint::Args),
+    /// TK-1125, PS-1517: did Bybit move too when Binance had its blow (`otherex`)
+    Other {
+        #[command(subcommand)]
+        cmd: otherex::OtherCmd,
+    },
+    /// TK-1125, H-490: those marks against the critic's rows
+    WhoGate(whoblow::GateArgs),
+    /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
+    WhoRead(whoblow_read::Args),
     /// the joint re-tune of the one-position base: cell files and the account book
     Retune {
         #[command(subcommand)]
@@ -657,6 +699,18 @@ enum Cmd {
 
 fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
+        Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
+        Cmd::BlowList(a) => blowlist::run(&a),
+        Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
+        Cmd::NewHighs { cmd } => newhighs::run(&cmd),
+        Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::BlowDiff(a) => blowgate::diff(&a),
+        Cmd::BlowMoney(a) => blowmoney::run(&a),
+        Cmd::WhoMarks(a) => whoblow::run(&a),
+        Cmd::OpenInt(a) => openint::run(&a),
+        Cmd::WhoGate(a) => whoblow::gate(&a),
+        Cmd::WhoRead(a) => whoblow_read::run(&a),
+        Cmd::Other { cmd } => otherex::run(&cmd),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,

@@ -1,0 +1,26 @@
+cell	rule	orders	fills	orders_removed	fills_removed
+q-be4-w1000	5 % within 1 s	5598.0000	1477.2500	2651.5000	633.0000
+q-be4-w1000	a known wick in 24 h (A)	2946.5000	844.2500	2037.2500	562.0000
+q-be4-w1000	no known wick in 30 days (B)	2946.5000	844.2500	2005.0000	596.0000
+q-be4-w1000	A or B	2946.5000	844.2500	1095.7500	313.7500
+q-be4-w1000	the engine's arming (old)	2946.5000	844.2500	2201.7500	615.5000
+q-be4-w1000	order taken away by the second MACD	2946.5000	844.2500	2102.2500	-
+q-be4-w1000	the first order takes the deposit, list old	744.7500	228.7500	16.5000	6.5000
+q-be4-w1000	the first order takes the deposit, list added	1139.0000	309.2500	192.2500	72.2500
+a-be4-w1000	5 % within 1 s	5598.0000	1443.7500	2651.5000	613.5000
+a-be4-w1000	a known wick in 24 h (A)	2946.5000	830.2500	2037.2500	551.0000
+a-be4-w1000	no known wick in 30 days (B)	2946.5000	830.2500	2005.0000	590.0000
+a-be4-w1000	A or B	2946.5000	830.2500	1095.7500	310.7500
+a-be4-w1000	the engine's arming (old)	2946.5000	830.2500	2201.7500	603.5000
+a-be4-w1000	order taken away by the second MACD	2946.5000	830.2500	2102.2500	-
+a-be4-w1000	the first order takes the deposit, list old	744.7500	226.7500	14.5000	3.5000
+a-be4-w1000	the first order takes the deposit, list added	1139.0000	300.2500	187.2500	64.5000
+q-be5-w1000-bb2	5 % within 1 s	3313.7500	1015.7500	0.0000	0.0000
+q-be5-w1000-bb2	a known wick in 24 h (A)	3313.7500	1015.7500	2294.7500	681.5000
+q-be5-w1000-bb2	no known wick in 30 days (B)	3313.7500	1015.7500	2252.5000	708.5000
+q-be5-w1000-bb2	A or B	3313.7500	1015.7500	1233.5000	374.2500
+q-be5-w1000-bb2	the engine's arming (old)	3313.7500	1015.7500	2480.2500	744.5000
+q-be5-w1000-bb2	order taken away by the second MACD	3313.7500	1015.7500	2298.0000	-
+q-be5-w1000-bb2	the first order takes the deposit, list old	833.5000	271.2500	20.5000	10.7500
+q-be5-w1000-bb2	the first order takes the deposit, list added	1282.7500	379.7500	279.7500	117.0000
+q-be4-w1000	one blow a coin and side a minute (base: the twin)	3313.7500	1015.7500	-	175.2500

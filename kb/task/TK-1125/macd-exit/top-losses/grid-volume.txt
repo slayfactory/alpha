@@ -1,0 +1,35 @@
+book                               lots 4767 net   2140 win  13642 loss  -11502 worst50  -5905 | cut lots    0 d     -0 by month [] days up/down 0/0 coins 0/0 w/o best coin nan w/o best day nan boot5-95 0..0
+late lots by delay after the first fill
+                              n     net     win    loss   bps
+dt                                                           
+(-1.0, 0.0]                2686   342.1  6841.2 -6499.0   3.2
+(0.0, 100.0]               1515  1544.9  5934.1 -4389.1  20.8
+(100.0, 250.0]              118    75.4   326.0  -250.6  13.8
+(250.0, 500.0]              133   137.1   418.9  -281.8  20.6
+(500.0, 1000.0]             134   130.9   526.9  -396.0  25.4
+(1000.0, 2000.0]             75    13.9   233.9  -220.0   3.7
+(2000.0, 5000.0]             88  -185.6   184.7  -370.3 -42.1
+(5000.0, 1000000000000.0]    18    81.1   115.7   -34.6  90.1
+cancel the rest after 100 ms       lots 4201 net   1887 win  12299 loss  -10412 worst50  -5263 | cut lots  566 d   -253 by month [-39, -125, -89] days up/down 24/50 coins 21/40 w/o best coin -386 w/o best day -418 boot5-95 -737..300
+cancel the rest after 250 ms       lots 4319 net   1962 win  12606 loss  -10643 worst50  -5309 | cut lots  448 d   -177 by month [45, -147, -75] days up/down 20/52 coins 19/40 w/o best coin -333 w/o best day -353 boot5-95 -668..359
+cancel the rest after 500 ms       lots 4452 net   2100 win  12983 loss  -10884 worst50  -5383 | cut lots  315 d    -40 by month [48, -120, 31] days up/down 22/48 coins 14/36 w/o best coin -192 w/o best day -202 boot5-95 -491..439
+cancel the rest after 1000 ms      lots 4586 net   2230 win  13379 loss  -11149 worst50  -5600 | cut lots  181 d     91 by month [-68, 36, 123] days up/down 22/33 coins 19/18 w/o best coin -46 w/o best day -73 boot5-95 -276..518
+cancel the rest after 2000 ms      lots 4661 net   2244 win  13525 loss  -11281 worst50  -5740 | cut lots  106 d    104 by month [-93, 30, 167] days up/down 16/23 coins 15/15 w/o best coin -33 w/o best day -59 boot5-95 -173..449
+day volume >= 20M                  lots 4298 net   2486 win  12685 loss  -10199 worst50  -5534 | cut lots  469 d    346 by month [392, 37, -83] days up/down 17/35 coins 22/34 w/o best coin -41 w/o best day -38 boot5-95 -245..1128
+day volume >= 40M                  lots 3790 net   2178 win  11531 loss   -9353 worst50  -5426 | cut lots  977 d     38 by month [445, -135, -273] days up/down 21/45 coins 33/45 w/o best coin -338 w/o best day -317 boot5-95 -680..860
+day volume >= 82M                  lots 2943 net   2140 win   9560 loss   -7420 worst50  -4811 | cut lots 1824 d     -0 by month [287, 285, -572] days up/down 26/51 coins 39/51 w/o best coin -462 w/o best day -522 boot5-95 -1102..1362
+day volume >= 180M                 lots 1953 net   1354 win   6781 loss   -5428 worst50  -4065 | cut lots 2814 d   -786 by month [-267, 147, -666] days up/down 25/55 coins 37/59 w/o best coin -1473 w/o best day -1328 boot5-95 -2212..772
+hour volume >= 1.0M                lots 4419 net   2023 win  12939 loss  -10917 worst50  -5886 | cut lots  348 d   -117 by month [-14, -4, -99] days up/down 20/35 coins 20/31 w/o best coin -186 w/o best day -186 boot5-95 -354..122
+hour volume >= 2.4M                lots 3829 net   2361 win  11861 loss   -9500 worst50  -5513 | cut lots  938 d    221 by month [324, 177, -280] days up/down 27/47 coins 28/49 w/o best coin -190 w/o best day -192 boot5-95 -544..1147
+hour volume >= 5.7M                lots 2850 net   1979 win   9475 loss   -7496 worst50  -4896 | cut lots 1917 d   -161 by month [209, -137, -232] days up/down 27/52 coins 33/56 w/o best coin -537 w/o best day -471 boot5-95 -1136..896
+day>=82M + cancel 500              lots 2745 net   2024 win   9084 loss   -7060 worst50  -4481 | cut lots 2022 d   -116 by month [295, 229, -640] days up/down 27/53 coins 42/53 w/o best coin -578 w/o best day -620 boot5-95 -1282..1268
+day>=82M + cancel 100              lots 2613 net   1910 win   8652 loss   -6741 worst50  -4327 | cut lots 2154 d   -229 by month [281, 228, -739] days up/down 28/52 coins 40/55 w/o best coin -699 w/o best day -733 boot5-95 -1485..1122
+at most 1 lots                     lots 2048 net    470 win   5314 loss   -4845 worst50  -1497 | cut lots 2719 d  -1670 by month [-642, -339, -689] days up/down 25/55 coins 24/71 w/o best coin -2006 w/o best day -2289 boot5-95 -3293..14
+at most 2 lots                     lots 3426 net   1217 win   9261 loss   -8044 worst50  -2857 | cut lots 1341 d   -922 by month [-495, -174, -253] days up/down 22/55 coins 20/57 w/o best coin -1217 w/o best day -1400 boot5-95 -2070..407
+at most 3 lots                     lots 4163 net   1861 win  11611 loss   -9750 worst50  -3963 | cut lots  604 d   -279 by month [-236, -33, -9] days up/down 24/52 coins 14/48 w/o best coin -524 w/o best day -647 boot5-95 -1120..699
+at most 4 lots                     lots 4533 net   2370 win  12950 loss  -10580 worst50  -4758 | cut lots  234 d    230 by month [-29, 88, 171] days up/down 20/42 coins 10/28 w/o best coin 61 w/o best day -58 boot5-95 -343..918
+at most 5 lots                     lots 4671 net   2470 win  13432 loss  -10962 worst50  -5260 | cut lots   96 d    330 by month [48, 150, 131] days up/down 20/23 coins 9/13 w/o best coin 174 w/o best day 121 boot5-95 -66..779
+at most 6 lots                     lots 4739 net   2340 win  13586 loss  -11246 worst50  -5641 | cut lots   28 d    201 by month [1, 117, 83] days up/down 7/8 coins 7/5 w/o best coin 89 w/o best day 65 boot5-95 -58..499
+cancel 500 + at most 5             lots 4376 net   2365 win  12780 loss  -10415 worst50  -4814 | cut lots  391 d    225 by month [62, 20, 143] days up/down 26/46 coins 16/34 w/o best coin 35 w/o best day 1 boot5-95 -400..896
+day>=82M + cancel 500 + max 5      lots 2688 net   2175 win   8923 loss   -6748 worst50  -4102 | cut lots 2079 d     35 by month [301, 223, -488] days up/down 29/51 coins 41/54 w/o best coin -414 w/o best day -511 boot5-95 -1190..1487
+worst coins median day volume M {'AKEUSDT': 118.0, 'PTBUSDT': 19.0, 'PORTALUSDT': 377.0, 'QUSDT': 297.0, 'AGTUSDT': 340.0, 'AINUSDT': 212.0, 'POWERUSDT': 384.0}

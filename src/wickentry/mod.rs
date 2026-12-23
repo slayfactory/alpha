@@ -17,6 +17,12 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
+pub mod blow;
+pub mod blowgate;
+pub mod blowlist;
+pub mod blowmoney;
+pub mod book;
+pub mod bybit;
 pub mod cell;
 pub mod coinban;
 pub mod coinban_tables;
@@ -29,17 +35,27 @@ pub mod filter;
 pub mod grid;
 pub mod gridrun;
 pub mod io;
+pub mod keep;
 pub mod liquidity;
 pub mod macd;
+pub mod macd_events;
 pub mod marks;
 pub mod msgs;
+pub mod newhighs;
+pub mod openint;
+pub mod otherex;
 pub mod rank;
 pub mod retune;
+pub mod riskexit;
 pub mod run;
 pub mod scan;
 pub mod tape;
 pub mod walk;
+pub mod whoblow;
+pub mod whoblow_read;
 
+#[cfg(test)]
+mod blow_tests;
 #[cfg(test)]
 mod coinban_tests;
 #[cfg(test)]
@@ -49,9 +65,13 @@ mod fillcap_tests;
 #[cfg(test)]
 mod fillreal_tests;
 #[cfg(test)]
+mod keep_tests;
+#[cfg(test)]
 mod liquidity_tests;
 #[cfg(test)]
 mod macd_bar_tests;
+#[cfg(test)]
+mod macd_event_tests;
 #[cfg(test)]
 mod macd_peak_tests;
 #[cfg(test)]
@@ -67,9 +87,15 @@ mod macd_two_tests;
 #[cfg(test)]
 mod marks_tests;
 #[cfg(test)]
+mod riskexit_tests;
+#[cfg(test)]
 mod stopfill_tests;
 #[cfg(test)]
+mod stoplevel_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod whoblow_tests;
 
 /// Hours of the stored window (`levers.NH` = `(DAY1 - DAY0 + 1) * 24`): the length of a coin's hour-rank row.
 pub const NH: usize = 8_088;

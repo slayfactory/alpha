@@ -142,6 +142,25 @@ fn favour(series: &[f64], set: (u32, u32, u32), sd: f64) -> Vec<f64> {
         .collect()
 }
 
+/// `expect_break` under `pa=1`: a lot entered when the last closed bar is in its favour is armed from that bar, every other lot waits for the cross. The fill's own bar is never the signal bar.
+fn expect_break_armed(u: &[f64], b0: usize, n: u32) -> Option<usize> {
+    if u[b0 - 1] <= 0.0 {
+        return expect_break(u, b0, n);
+    }
+    let mut count = 0;
+    for b in b0 + 1..u.len() {
+        count = if u[b] < u[b - 1] && (count > 0 || u[b - 1] > 0.0) {
+            count + 1
+        } else {
+            0
+        };
+        if count >= n {
+            return Some(b);
+        }
+    }
+    None
+}
+
 const FIRST: (u32, u32, u32) = (2, 39, 15);
 const SECOND: (u32, u32, u32) = (4, 78, 30);
 
@@ -175,6 +194,63 @@ fn the_count_needs_n_weaker_bars_in_a_row() {
         }
     }
     assert!(fired > 300 && later > 100, "{fired} {later}");
+}
+
+#[test]
+fn under_pa_a_lot_entered_in_its_colour_leaves_at_the_first_weaker_bar() {
+    // lots entered in favour that leave earlier than without `pa`, lots entered against, and lots whose own bar is already weaker (it must not fire)
+    let (mut earlier, mut against, mut weak_at_fill) = (0, 0, 0);
+    for seed in 0..SEEDS {
+        let x = tape(seed);
+        for sd in [1.0, -1.0] {
+            let u = favour(&x.p, FIRST, sd);
+            for ie in (LEAD + 40..LEAD + 200).step_by(7) {
+                for n in [1, 3] {
+                    let Some(b) = expect_break_armed(&u, ie, n) else {
+                        continue;
+                    };
+                    let plain = MacdCfg {
+                        count: n,
+                        ..base_cfg()
+                    };
+                    let cfg = MacdCfg {
+                        armed_at_entry: true,
+                        ..plain
+                    };
+                    let (ex, _) = run(&x, ie, sd, &cfg, &ExitCtx::default());
+                    assert_eq!(
+                        (ex.how, ex.kx),
+                        (HOW_MACD, b + 1),
+                        "seed {seed} sd {sd} ie {ie} n {n}"
+                    );
+                    // the shared series reads the same
+                    let mut memo = MacdMemo::default();
+                    let (shared, _) = macd_exit_ctx(
+                        &pos(&x, ie, sd),
+                        &cfg,
+                        walked(&x),
+                        Some(&mut memo),
+                        &ExitCtx::default(),
+                    )
+                    .expect("a walked position");
+                    assert_eq!((shared.how, shared.kx), (ex.how, ex.kx));
+                    let (old, _) = run(&x, ie, sd, &plain, &ExitCtx::default());
+                    if u[ie - 1] <= 0.0 {
+                        assert_eq!((ex.how, ex.kx), (old.how, old.kx));
+                        against += 1;
+                    } else {
+                        assert!(ex.kx <= old.kx);
+                        earlier += usize::from(ex.kx < old.kx);
+                        weak_at_fill += usize::from(u[ie] < u[ie - 1]);
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        earlier > 300 && against > 300 && weak_at_fill > 100,
+        "{earlier} {against} {weak_at_fill}"
+    );
 }
 
 #[test]
@@ -1036,6 +1112,7 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;zf=12;zs=104;zg=42;hx=1",
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=0;hl=1",
         "mx=1;mr=P;mf=6;ms=52;mg=21;pn=3",
+        "mx=1;mr=P;mf=6;ms=52;mg=21;pn=3;pa=1",
         "mx=1;mr=P;mf=16;ms=64;mg=32;mq=f",
         "mx=1;mr=P;mf=6;ms=52;mg=21;hs=1;hh=0;fc=100;rn=1",
     ] {
@@ -1054,6 +1131,10 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
         "mx=1;mr=P;zq=f;hs=1;hh=1",
         "mx=1;mr=R;pn=2",
         "mx=1;mr=P;pn=0",
+        "pa=1",
+        "mx=1;mr=R;pa=1",
+        "mx=1;mr=P;pa=1;zf=12;zs=104;zg=42",
+        "mx=1;mr=P;pa=1;hs=1;hh=100",
         "mx=1;mr=P;hx=1",
         "mx=1;mr=P;hl=1",
         "mx=1;mr=P;pn=2;zf=12;zs=104;zg=42",
@@ -1063,4 +1144,148 @@ fn the_keys_round_trip_and_refuse_what_does_not_fit() {
     ] {
         assert!(go(bad).is_err(), "{bad}");
     }
+}
+
+/// The same three fills under `sr=a`, where every fill moves the average and so every open lot's stop: the second fill's new trigger is what the third fill must read, not the old one.
+#[test]
+fn the_average_stop_moved_by_a_fill_is_not_read_as_sent_by_the_next_one() {
+    let down = |m: f64| 99.95 - 0.007 * m - 3.7e-5 * m * m;
+    let mut prints = each_100(800, |k| {
+        let m = k as f64 - 200.0;
+        match k {
+            0..=199 => 100.5,
+            200..=351 => down(m),
+            352..=410 => down(151.0) + 0.00025 * (k as f64 - 351.0).powi(2),
+            411..=419 => down(151.0) + 0.00025 * 59.0 * 59.0,
+            _ => 99.5,
+        }
+    });
+    let at = prints.partition_point(|x| x.0 < 35_000);
+    prints.insert(at, (35_000, 96.9));
+    let run = |handover: bool, hold_ms: i64| {
+        let cfg = MacdCfg {
+            lat_ms: 100,
+            handover,
+            hold_ms,
+            stop: super::walk::StopCfg {
+                x: 0.01,
+                refr: super::walk::StopRef::Average,
+                grace_ms: 10_000,
+                restart: true,
+            },
+            ..held_cfg()
+        };
+        let (out, d) = scene(&prints, &[1.0, 2.0, 4.0], cfg);
+        out.iter()
+            .map(|f| (f.t_in - d.w0, f.t_out - d.w0, f.how))
+            .collect::<Vec<_>>()
+    };
+    let plain = run(false, -1);
+    assert_eq!(plain.len(), 3, "{plain:?}");
+    // the first lot's stop from its own price (99.00) is due when its window ends at 30 s: the second fill moves it, the third comes while the lot is still open
+    assert!(
+        plain[2].0 >= 35_000 && plain[0].1 > plain[2].0,
+        "the third fill comes while the first lot is open: {plain:?}"
+    );
+    assert_eq!(run(true, 0), plain, "leave at once = rule P");
+}
+
+/// One ladder rung at 100 under the stop from the average (`sr=a;sg=0`): the fill at print 200 (20 010 ms) at `filled_by`, one print 50 ms later at `inside` (before the exit order's arrival, `ml` 100), then a
+/// quickening rise and a flat top.
+fn stop_line_early(
+    filled_by: f64,
+    inside: f64,
+    stop_x: f64,
+    sl: i64,
+) -> (Vec<Fill>, super::tests::ScanData) {
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => filled_by,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        _ => 100.6,
+    });
+    prints.insert(201, (20_060, inside));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: sl,
+        fast: 6,
+        slow: 52,
+        sig: 21,
+        bar_ms: 250,
+        stop: super::walk::StopCfg {
+            x: stop_x,
+            refr: super::walk::StopRef::Average,
+            grace_ms: 0,
+            restart: true,
+        },
+        ..base_cfg()
+    };
+    scene(&prints, &[1.0], cfg)
+}
+
+/// The check before the exit order's arrival reads the one trigger: `100 x (1 - 0.0007)` is under 99.93 by the last bit. The print on the level is the fill's own, which the walk from the latency on never reads.
+#[test]
+fn stop_line_the_early_check_takes_a_print_on_a_level_off_by_the_last_bit() {
+    let (out, d) = stop_line_early(99.93, 99.96, 0.0007, 0);
+    let l = &out[0];
+    assert_eq!(l.p_in, 100.0, "{out:?}");
+    assert_eq!(
+        (l.how, l.t_out - d.w0),
+        (super::walk::HOW_STOP, 20_110),
+        "{l:?}"
+    );
+}
+
+/// A stop sent before the exit order's arrival waits `sl`; the break that fills inside the wait takes the lot.
+#[test]
+fn stop_line_a_break_inside_the_wait_of_an_early_stop_wins() {
+    let (out, d) = stop_line_early(99.95, 98.9, 0.01, 0);
+    assert_eq!(out[0].how, super::walk::HOW_STOP, "{out:?}");
+    let (out, d2) = stop_line_early(99.95, 98.9, 0.01, 20_000);
+    let l = &out[0];
+    assert_eq!(l.how, HOW_MACD, "{l:?}");
+    assert!(l.t_out - d2.w0 < 40_000, "{l:?}");
+    assert_eq!(l.shape.stop_sent - d.w0, 20_060, "{l:?}");
+}
+
+/// Two lots of a ladder under `sl`: the first lot's stop order left (35 010 ms) before the second lot filled (35 060 ms), and its handed hold ends long after: the order sent first counts, the first lot is not
+/// walked again on the two lots' average (it would leave at once, its average in minus).
+#[test]
+fn stop_line_a_stop_order_on_its_way_is_not_taken_back_when_the_signal_wins() {
+    let mut prints = each_100(500, |k| match k {
+        0..=199 => 100.5,
+        200 => 99.95,
+        201..=240 => 99.96 + 0.0004 * ((k - 200) * (k - 200)) as f64,
+        241..=349 => 100.6,
+        350 => 98.9,
+        _ => 98.5,
+    });
+    prints.insert(351, (35_060, 96.9));
+    let cfg = MacdCfg {
+        lat_ms: 100,
+        stop_lat_ms: 10_000,
+        stop: super::walk::StopCfg {
+            x: 0.01,
+            refr: super::walk::StopRef::Fill,
+            grace_ms: 10_000,
+            restart: true,
+        },
+        ..held_cfg()
+    };
+    let (out, d) = scene(&prints, &[1.0, 4.0], cfg);
+    assert_eq!(
+        out.iter().map(|f| f.p_in).collect::<Vec<_>>(),
+        [100.0, 97.0],
+        "{out:?}"
+    );
+    let l = &out[0];
+    let end = l.shape.hs.hand + 20_000;
+    assert!(l.shape.hs.hand > 0, "{l:?}");
+    assert_eq!(l.how, HOW_MACD, "{l:?}");
+    assert_eq!(l.shape.stop_sent - d.w0, 35_010, "{l:?}");
+    assert!(
+        l.t_out >= end + 100 && l.t_out < end + 200,
+        "{} {end}",
+        l.t_out
+    );
 }

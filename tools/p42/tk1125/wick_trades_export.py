@@ -69,7 +69,7 @@ WALK_KIND = {0: "maker at the target", 1: "taker at arming", 3: "window-end forc
 # `dir` = the engine's output (fills.tsv, positions-all.tsv, positions.tsv, marks.tsv); `ref` = the stored run-J files the page is checked against (book.tsv, ddm-months.tsv, ddm-j.md).
 RETUNE_ROOT = [""]                  # --retune-root (set in main)
 RETUNE = {"rh": dict(cell=32, phase=0, book="edge:32", period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=(("2026-10", "Октябрь"), ("2026-11", "Ноябрь"), ("2026-12", "Декабрь 1–18")))}
-RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill", 4: "hard stop taker", 30: "macd exit taker"}   # `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
+RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape", 21: "netted by the opposite fill", 4: "hard stop taker", 30: "macd exit taker", 36: "macd exit taker", 37: "macd exit taker"}   # 36 / 37 = the MACD break of the risk exits (in minus / after the profit level); `how` of `alpha-wickentry`: 0 limit at the live centre, 1 target already through (taker), 3 closed by the end of the tape (600 s after the window), 21 netted
 # TK-1125 (owner «очень хочу сделки посмотреть на сайт их надо выгрузить» · «также на сайте надо чтоб был график гистограммы»): the MACD combo books of the host H-J (run J `edge:0`), phase 0, as layers of the same tab; one lot = a trade, its trade file carries
 # the 0.25-s MACD series the engine dumped (`--dump-bars`: close, macd, signal, hist) from 60 s before the entry to 60 s after the exit. The cell ids are the combos' (`kb/task/TK-1125/macd-exit/combos/combos-cells-H-J.tsv`; the stop cell 1001 = grid 2, id 1).
 MACD_BARS_MS = 250                    # the default bar of the series, ms (macd.rs BUCKET_MS); a layer with `mw` names its own in `bar_ms`
@@ -81,7 +81,16 @@ RETUNE.update({
     "mc2": dict(MACD_SPEC, cell=26, book="C2 best", what="C2 best: MACD как трейл (правило T) вместо тейка, периоды 6 / 52 / 21"),
     "mc4": dict(MACD_SPEC, cell=52, book="C4 best", what="C4 best: MACD как трейл (правило T) или тейк, что раньше, периоды 6 / 39 / 21"),
     "mp": dict(MACD_SPEC, cell=3007, bar_ms=250, book="правило P", what="выход по слому тренда гистограммы (правило P, В-354), свечи 0,25 с, периоды 6 / 52 / 21; стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
+    "mn": dict(MACD_SPEC, cell=4220, bar_ms=250, book="новый импульс", what="выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе (rn=1); стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
+    "mh": dict(MACD_SPEC, cell=4224, bar_ms=250, book="плюс ведём", what="как mn, но на сломе позиция в минусе закрывается, а в плюсе ведётся до первого слабеющего бара MACD потока заявок 16 / 64 / 21 или раньше, на первом закрытии бара в нуле или ниже (hs=1, hx=1); стоп 0,1 % после 10 с, тейкер +100 мс и 2 тика, fc=100"),
 })
+# TK-1125 site, the fourth book (owner «выгрузи пока сделки на сайт и эквити»): the line at 4 ms. Its rows are the kept lots of `book flight --lots` (<retune-root>/lots.tsv: size, exit price and $ at the real book),
+# the engine's dump of the cell beside it (<retune-root>/dump) gives the order's life; `series` = False: the dump holds no MACD bars and no log of the rejected sends (the stored wait run), the page counts the MACD from the ticks. One lot = one row of the tab. `# Glue:` carries numbers over, decides none.
+RETUNE["w4"] = dict(MACD_SPEC, lots=True, series=False, cell=504, bar_ms=250, book="4 мс",
+                    what="вынос от 5 % за 1 с, отскок 2 %, конец той же миллисекунды, одна post-only лимитка на экстремуме, на новом краю не снимается, снимается в конце волны (bl=w), задержка 4 / 4 мс, стоп четверть выноса, выход по слому MACD 12 / 104 / 42, реальная цена")
+# the fifth book (owner «я вижу что фильтр монет с говенным шагом чето дал да?»): the same entry on every contract, the deposit only over the price steps under 0.01 % (`--lots-step-under`), exit at our own side's price (`--lots-own`)
+RETUNE["w5"] = dict(RETUNE["w4"], cell=1504, book="Мелкий шаг", head="Мелкий шаг",
+                    what=RETUNE["w4"]["what"].replace("реальная цена", "все контракты, шаг цены вчерашнего дня меньше 0,01 % цены, выход по цене нашей стороны"))
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
@@ -134,6 +143,10 @@ LAYERS = {
     "mc2": ("wk-macd-c2", "Фитили · MACD · H-J C2 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C2 best (трейл MACD 6/52/21), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mc4": ("wk-macd-c4", "Фитили · MACD · H-J C4 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C4 best (трейл MACD 6/39/21 или тейк), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
+    "mn": ("wk-macd-n", "Фитили · MACD · новый импульс · 01.10 – 18.12.2026", "Выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе, фаза 0, без LYNUSDT"),
+    "w4": ("wk-line4", "Фитили · линия 4 мс · 01.10 – 18.12.2026", "Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42, реальная цена, сетка 1 из 4"),
+    "w5": ("wk-step", "Фитили · мелкий шаг · 01.10 – 18.12.2026", "Тот же вход, что «4 мс», на всех монетах с шагом цены меньше 0,01 % цены, сетка 1 из 4"),
+    "mh": ("wk-macd-s", "Фитили · MACD · плюс ведём · 01.10 – 18.12.2026", "Новый импульс; на сломе минус закрывается, плюс ведётся до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль, фаза 0, без LYNUSDT"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
 KIND = {
@@ -689,12 +702,19 @@ def coin_job(job):
         books[k] = (min(lo, cur[0]), max(hi, cur[1]), max(int(f["t_out"]), cur[2]), cur[3]) if cur else (lo, hi, int(f["t_out"]), f["i"])
     nb = 0
     os.makedirs(os.path.join(stage, "book"), exist_ok=True)
+    kept = 0
+    have = job[9] if len(job) > 9 else None                                  # the page's data/book (None in a smoke)
     for (s, em), (lo, hi, last, fid) in books.items():
+        old = os.path.join(have or "", f"{s}-{em}.json")
+        w = head_win(old) if have and os.path.exists(old) else None
+        if w and w[0] <= lo and w[1] >= hi:
+            kept += 1
+            continue
         doc = book_doc(cd, s, em, fid, lo, hi, last)
         with open(os.path.join(stage, "book", f"{s}-{em}.json"), "w") as fh:
             json.dump(doc, fh, separators=(",", ":"), ensure_ascii=False)
         nb += doc["tr"]["n"]
-    return sym, out, len(books), nb, time.time() - t_job
+    return sym, out, len(books) - kept, nb, time.time() - t_job
 
 
 # ------------------------------------------------------------------ the layers
@@ -741,10 +761,12 @@ def retune_files(layer, root):
 
 
 def load_retune(layer, root):
-    """The lots of a retune book: `<root>/dump/fills.tsv` of `alpha-wickentry retune run --marks --dump-fills` -> the vocabulary of a run's fills; only the positions that CLOSE inside the calendar blocks (the book's own rule: `positions.tsv`) are shown.
+    """The lots of a retune book (`w4`: see `load_line`): `<root>/dump/fills.tsv` of `alpha-wickentry retune run --marks --dump-fills` -> the vocabulary of a run's fills; only the positions that CLOSE inside the calendar blocks (the book's own rule: `positions.tsv`) are shown.
     The spec carries the dump dir and the stored files the per-coin $ and the block totals are reconciled with."""
     import pandas as pd
     r = RETUNE[layer]
+    if r.get("lots"):
+        return load_line(layer, root)
     d, ref = retune_files(layer, root)
     T = pd.read_csv(os.path.join(d, "fills.tsv"), sep="\t", float_precision="round_trip")
     P = pd.read_csv(os.path.join(d, "positions-all.tsv"), sep="\t", float_precision="round_trip", dtype={"block_close": str, "job": str}, keep_default_na=False, na_values=[""])
@@ -759,13 +781,70 @@ def load_retune(layer, root):
     return F.reset_index(drop=True), dict(dir=d, ref=ref, recon=dict(file="positions.tsv + book.tsv", col=f"cell {r['cell']} / phase {r['phase']}"), retune=layer, positions=P, shown_eps=inside)
 
 
+def load_line(layer, root):
+    """The kept lots of the reader (`<root>/lots.tsv`, grid 0) as the fills of the tab; every one must be a lot of the engine's dump (same moment, price in and model price out), whose filled order in `blow-orders.tsv`
+    and `macd-shape.tsv` give what the chart draws of it: sent, arrived, price, extreme, the dropped sends, the stop, the break."""
+    import pandas as pd
+    r = RETUNE[layer]
+    d = os.path.join(root, "dump")
+    rd = lambda n: pd.read_csv(os.path.join(d, n), sep="\t", float_precision="round_trip", dtype={"job": str, "dropped": str})
+    L = pd.read_csv(os.path.join(root, "lots.tsv"), sep="\t", float_precision="round_trip", dtype={"job": str}, na_values=["-"])
+    L = L[L["phase"] == 0]
+    T, O = rd("fills.tsv"), rd("blow-orders.tsv")
+    T, O = (x[(x["cell"] == r["cell"]) & (x["phase"] == 0)] for x in (T, O))
+    if "dropped" not in O:
+        O = O.assign(dropped="0")
+    if os.path.exists(os.path.join(d, "macd-shape.tsv")):
+        S = rd("macd-shape.tsv")
+        S = S[(S["cell"] == r["cell"]) & (S["phase"] == 0)]
+    else:
+        S = L[["job", "coin", "pos", "lot"]].assign(mx_t_sig_ms=np.nan)
+    key = ["job", "coin", "pos", "lot"]
+    M = L.merge(T[key + ["ep", "sd", "rung", "t_in_ms", "p_in", "p_out", "how", "centre", "level"]], on=key, how="left", suffixes=("", "_d"), validate="1:1")
+    same = M["ep"].notna() & (M["sd"] == M["sd_d"]) & (M["t_in_ms"] == M["t_in_ms_d"]) & (M["p_in"] == M["p_in_d"]) & (M["p_out_model"] == M["p_out_d"]) & (M["how"] == M["how_d"])
+    if not bool(same.all()):
+        raise SystemExit(f"{layer}: {int((~same).sum())} kept lots are not lots of the dump")
+    O = O[O["gone"] == "filled"]
+    M = M.merge(O[["job", "coin", "sd", "t_gone_ms", "t_blow_ms", "t_bounce_ms", "t_order_ms", "price", "ref_price", "extreme", "blow_pct", "dropped"]].rename(columns={"t_gone_ms": "t_in_ms"}), on=["job", "coin", "sd", "t_in_ms"], how="left", validate="m:1")
+    M = M.merge(S[key + ["mx_t_sig_ms"]], on=key, how="left", validate="1:1")
+    bad = int((M["t_order_ms"] != M["t_arrive_ms"]).sum())
+    if bad:
+        raise SystemExit(f"{layer}: {bad} lots without their order")
+    info = {}
+    for x in M.itertuples():
+        parts = str(x.dropped).split(";")
+        drops = [[p[0], int(p[1]), int(p[2]), int(p[3]), float(p[4]), float(p[5])] for p in (s.split(",") for s in parts[1:])]
+        info.setdefault(int(x.ep), {})[int(x.t_in_ms)] = dict(blow_ms=int(x.t_blow_ms), ref=float(x.ref_price), blow=float(x.blow_pct), ext=float(x.extreme), sent=int(x.t_bounce_ms), arrive=int(x.t_order_ms), px=float(x.price),
+                                                           stop=None if pd.isna(x.stop_px) else float(x.stop_px), brk=int(x.mx_t_sig_ms) if int(x.how) != 4 and not pd.isna(x.mx_t_sig_ms) else None,
+                                                           n_drops=int(parts[0]), drops=drops, rejected=int(x.rejected), model_px=float(x.p_out_model), model_usd=float(x.usd_model), known=int(x.exit_known))
+    bad = sorted({int(h) for h in M["how"]} - set(RETUNE_KIND))
+    if bad:
+        raise SystemExit(f"{layer}: exit codes without a kind: {bad}")
+    F = pd.DataFrame(dict(coin=M["coin"], sd=M["sd"], rung=M["rung"], price_in=M["p_in"], price_out=M["p_out"], t_in_ms=M["t_in_ms"].astype(float), t_out_ms=M["t_out_ms"].astype(float), usd=M["usd_real"],
+                          exit_kind=[RETUNE_KIND[int(h)] for h in M["how"]], centre=M["centre"], vid=0, mult=1.0, level=M["level"], window_ms=np.nan, pos=M["size_usd"], how=M["how"].astype(int), ep=M["ep"].astype(int)))
+    return F, dict(dir=d, recon=dict(file="lots.tsv", col=f"cell {r['cell']} / phase 0"), retune=layer, lines=info, shown_eps=set(F["ep"]), usd_by_coin=M.groupby("coin")["usd_real"].sum().to_dict())
+
+
+def line_episodes(F):
+    """One row of the tab per lot."""
+    rows, kinds = [], {}
+    for x in F.itertuples():
+        code, label = KIND[x.exit_kind][:2]
+        kinds[code] = label
+        rows.append([int(x.i), x.coin, 1 if x.sd > 0 else 0, int(x.t_in_ms), int(x.t_out_ms), 1, round(float(x.pos), 2), float(x.price_in), float(x.price_out), float(x.usd), code, 0, int(x.how == 4), [int(x.i)]])
+    return rows, kinds, dict(positions=len(rows))
+
+
 def reconcile_retune(spec, F):
     """The per-coin $ of the rows against the engine's own `positions.tsv` (the positions of the blocks by the block of their close, written by the same run) -> (ok, rows [(coin, page $, stored $)], worst abs diff)."""
     import pandas as pd
     r = RETUNE[spec["retune"]]
-    Q = pd.read_csv(os.path.join(spec["dir"], "positions.tsv"), sep="\t", float_precision="round_trip")
-    Q = Q[(Q["cell"] == r["cell"]) & (Q["phase"] == r["phase"])]
-    stored = Q.groupby("coin")["usd"].sum().to_dict()
+    if r.get("lots"):
+        stored = spec["usd_by_coin"]
+    else:
+        Q = pd.read_csv(os.path.join(spec["dir"], "positions.tsv"), sep="\t", float_precision="round_trip")
+        Q = Q[(Q["cell"] == r["cell"]) & (Q["phase"] == r["phase"])]
+        stored = Q.groupby("coin")["usd"].sum().to_dict()
     page = F.groupby("coin")["usd"].sum().to_dict()
     rows = [(c, page.get(c, 0.0), stored.get(c, 0.0)) for c in sorted(set(page) | set(stored))]
     worst = max([abs(a - b) for _c, a, b in rows] or [0.0])
@@ -857,8 +936,12 @@ def overlay_of(ov, f):
     """The overlays of the lot's position clipped to the lot's chart window (the tick window: BK_PRE_MS before the entry .. BK_POST_MS after the exit) -> (the three keys of the trade file, the checks of this lot).
     kalman [[t_ms, price]] one point per second at the second the level is decided (the order is live 4 ms later); signals [{t_ms, side, kind}] the changes of the armed mask, per side, and the rise that still holds at the window's start (its true time, before the window);
     limits [{t_from_ms, t_to_ms, price, side, rung, filled_t_ms}] every resting order that overlaps the window (true times; filled_t_ms = the fill print, null = it never filled)."""
+    if set(ov) == {"line"}:
+        return dict(line=ov["line"][int(f["t_in"])]), dict(line=1)
     if "parts" in ov:                                                                  # a MACD layer: the series of the engine's `--dump-bars`
         key, chk = macd_of(ov, f)
+        if "line" in ov:                                                              # the fourth book: the life of this lot's order
+            key["line"] = ov["line"][int(f["t_in"])]
         if "kt" in ov:                                                                 # the dump carries the engine's overlays too: the centre, the armed mask and the resting limits beside the series
             k2, c2 = overlay_of({x: ov[x] for x in ("kt", "kp", "s", "l")}, f)
             key.update(k2)
@@ -888,6 +971,8 @@ def overlay_of(ov, f):
 
 def macd_series(layer, spec, F):
     """{ep: dict(parts, lots)} for a MACD layer: the engine's stretches of every shown position + the entry ms of its lots (the stop's grace windows start at every fill)."""
+    if not RETUNE[layer].get("series", True):                                         # no bars in the dump: the lot's order alone
+        return {ep: dict(line=o) for ep, o in spec["lines"].items()}
     ov = load_bars(layer, spec)
     for ep, g in F.groupby("ep"):
         if int(ep) in ov:
@@ -896,6 +981,9 @@ def macd_series(layer, spec, F):
     for ep, o in lines.items():
         if ep in ov:
             ov[ep].update(o)
+    for ep, o in spec.get("lines", {}).items():
+        if ep in ov:
+            ov[ep]["line"] = o
     return ov
 
 
@@ -918,6 +1006,8 @@ def macd_checks(layer, oc, limit):
 def macd_note(layer):
     """The header line of a MACD layer (`sub`): what the book is, what a row is, what the histogram is."""
     r = RETUNE[layer]
+    if r.get("lots"):
+        return f"{r.get('head', 'Линия 4 мс')}, ячейка {r['cell']}, сетка 1 из 4, {r['what']}; один депозит 500 $, без LYNUSDT; входы 01.10 – 18.12.2026"
     return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; без LYNUSDT (весь период){'' if 'fc=' in r['what'] else ', лимит на объём исполнения не применён'}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
             f"под ценой лота — гистограмма MACD на свечах {str(r.get('bar_ms', MACD_BARS_MS) / 1000).replace('.', ',')} с (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
             "метки: вход, выход, конец окна без стопа (только у ячейки со стопом) · метки маржи и «принудительно» — как в wk-rh · "
@@ -928,6 +1018,8 @@ def retune_book_check(spec, F):
     """The page against the stored book (`ref/book.tsv`, run J, the cell and the phase): the net of the lots by the block of their exit, and the number of positions / lots per block -> dict per block + the total."""
     import pandas as pd
     r = RETUNE[spec["retune"]]
+    if r.get("lots"):
+        return {}
     B = pd.read_csv(os.path.join(spec["ref"], "book.tsv"), sep="\t", comment="#", float_precision="round_trip")
     B = B[(B["cell"] == r["cell"]) & (B["part"] == r["phase"])]
     blocks = {k: ms for k, ms in retune_block_ms(spec)}
@@ -1214,7 +1306,7 @@ def main():
         r1p.warm_up()
         print(f"event-clock context: {len(evi)} coins of {len(syms_ev)}", flush=True)
     ovl_job = {s: {(f["layer"], f["ep"]): ovl_all[f["layer"]][f["ep"]] for f in fl if f["layer"] in ovl_all and f["ep"] in ovl_all[f["layer"]]} for s, fl in by_coin.items()}
-    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s), ovl_job[s]) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
+    jobs = sorted(((s, fl, stage, bool(a.limit), wctx.get(s, {}), bspecs, needs, evi.get(s), ovl_job[s], None if a.limit else os.path.join(a.page, "data", "book")) for s, fl in by_coin.items()), key=lambda j: -len(j[1]))
     extras = {L: {} for L in layers}
     nbook = nticks = 0
     with mp.Pool(a.procs) as pool:
@@ -1238,7 +1330,7 @@ def main():
             code, lab, _role, _t = KIND[r.exit_kind]
             kinds_used[code] = lab
             rows.append([int(r.i), PER, r.coin, int(r.t_in_ms), int(r.t_out_ms), float(r.price_in), float(r.price_out), float(r.centre), code, float(r.usd), 0, [], ex["c_t0"], ex["c_n"], ex["be_px"], ex["be"],
-                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.ep)] if L in WALK or L in RETUNE else []))
+                         ex["mfe"], ex["mae"], 0, 1, ex["lg"]] + ([int(r.i) if RETUNE.get(L, {}).get("lots") else int(r.ep)] if L in WALK or L in RETUNE else []))
         page_by_coin = {}
         for x in rows:
             page_by_coin[x[2]] = page_by_coin.get(x[2], 0.0) + x[9]
@@ -1268,14 +1360,19 @@ def main():
                    sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK or L in RETUNE else []), trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period=mo["period"]), checks=checks)
         if L in RETUNE:                                                        # one row per engine position, its lots = the fills; the margin labels in the exit-kind column
-            ep_rows, ep_kinds, lab_counts = retune_episodes(L, spec_of[L], F)
+            ep_rows, ep_kinds, lab_counts = line_episodes(F) if RETUNE[L].get("lots") else retune_episodes(L, spec_of[L], F)
             idx["episodes"] = dict(cols=EP_COLS, rows=ep_rows)
             idx["kinds"].update(ep_kinds)
             checks["margin_labels"] = lab_counts
             checks["book_blocks"] = retune_book_check(spec_of[L], F)
             checks["zero_money_pairs"] = int(((F["how"] == 21) & (F["usd"] == 0.0)).sum())
             oc = [e["ovc"] for e in ck]
-            if RETUNE[L].get("macd"):                                          # the MACD layers: every lot carries its slice of the engine's 0.25-s series
+            if not RETUNE[L].get("series", True):
+                checks["orders"] = dict(lots=len(oc), with_line=sum(c["line"] for c in oc if c))
+                if checks["orders"]["with_line"] != len(oc):
+                    print(f"FAIL {L}: a lot without its order: nothing written", flush=True)
+                    sys.exit(3)
+            elif RETUNE[L].get("macd"):                                          # the MACD layers: every lot carries its slice of the engine's 0.25-s series
                 checks["macd"] = macd_checks(L, oc, a.limit)
                 print(f"  {L}: macd {json.dumps(checks['macd'])}", flush=True)
             else:

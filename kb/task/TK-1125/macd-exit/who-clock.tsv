@@ -1,0 +1,57 @@
+list	side	where	blows	hits	share_pct	chance_pct
+5pct	rises	first 50 ms of a second	1720	93	5.41	5.00
+5pct	rises	first half of a second	1720	946	55.00	50.00
+5pct	rises	tenth 0 of a second	1720	215	12.50	10.00
+5pct	rises	tenth 1 of a second	1720	170	9.88	10.00
+5pct	rises	tenth 2 of a second	1720	181	10.52	10.00
+5pct	rises	tenth 3 of a second	1720	200	11.63	10.00
+5pct	rises	tenth 4 of a second	1720	180	10.47	10.00
+5pct	rises	tenth 5 of a second	1720	136	7.91	10.00
+5pct	rises	tenth 6 of a second	1720	159	9.24	10.00
+5pct	rises	tenth 7 of a second	1720	159	9.24	10.00
+5pct	rises	tenth 8 of a second	1720	168	9.77	10.00
+5pct	rises	tenth 9 of a second	1720	152	8.84	10.00
+5pct	rises	first 2 s of a minute	1720	54	3.14	3.33
+5pct	rises	first 2 s of a quarter hour	1720	11	0.64	0.22
+5pct	falls	first 50 ms of a second	1909	100	5.24	5.00
+5pct	falls	first half of a second	1909	1016	53.22	50.00
+5pct	falls	tenth 0 of a second	1909	211	11.05	10.00
+5pct	falls	tenth 1 of a second	1909	222	11.63	10.00
+5pct	falls	tenth 2 of a second	1909	176	9.22	10.00
+5pct	falls	tenth 3 of a second	1909	209	10.95	10.00
+5pct	falls	tenth 4 of a second	1909	198	10.37	10.00
+5pct	falls	tenth 5 of a second	1909	176	9.22	10.00
+5pct	falls	tenth 6 of a second	1909	192	10.06	10.00
+5pct	falls	tenth 7 of a second	1909	182	9.53	10.00
+5pct	falls	tenth 8 of a second	1909	174	9.11	10.00
+5pct	falls	tenth 9 of a second	1909	169	8.85	10.00
+5pct	falls	first 2 s of a minute	1909	72	3.77	3.33
+5pct	falls	first 2 s of a quarter hour	1909	9	0.47	0.22
+2.5pct	rises	first 50 ms of a second	9638	513	5.32	5.00
+2.5pct	rises	first half of a second	9638	5043	52.32	50.00
+2.5pct	rises	tenth 0 of a second	9638	1106	11.48	10.00
+2.5pct	rises	tenth 1 of a second	9638	980	10.17	10.00
+2.5pct	rises	tenth 2 of a second	9638	1008	10.46	10.00
+2.5pct	rises	tenth 3 of a second	9638	1024	10.62	10.00
+2.5pct	rises	tenth 4 of a second	9638	925	9.60	10.00
+2.5pct	rises	tenth 5 of a second	9638	928	9.63	10.00
+2.5pct	rises	tenth 6 of a second	9638	904	9.38	10.00
+2.5pct	rises	tenth 7 of a second	9638	963	9.99	10.00
+2.5pct	rises	tenth 8 of a second	9638	936	9.71	10.00
+2.5pct	rises	tenth 9 of a second	9638	864	8.96	10.00
+2.5pct	rises	first 2 s of a minute	9638	415	4.31	3.33
+2.5pct	rises	first 2 s of a quarter hour	9638	65	0.67	0.22
+2.5pct	falls	first 50 ms of a second	10779	532	4.94	5.00
+2.5pct	falls	first half of a second	10779	5748	53.33	50.00
+2.5pct	falls	tenth 0 of a second	10779	1214	11.26	10.00
+2.5pct	falls	tenth 1 of a second	10779	1238	11.49	10.00
+2.5pct	falls	tenth 2 of a second	10779	1207	11.20	10.00
+2.5pct	falls	tenth 3 of a second	10779	1114	10.33	10.00
+2.5pct	falls	tenth 4 of a second	10779	975	9.05	10.00
+2.5pct	falls	tenth 5 of a second	10779	1088	10.09	10.00
+2.5pct	falls	tenth 6 of a second	10779	1022	9.48	10.00
+2.5pct	falls	tenth 7 of a second	10779	994	9.22	10.00
+2.5pct	falls	tenth 8 of a second	10779	946	8.78	10.00
+2.5pct	falls	tenth 9 of a second	10779	981	9.10	10.00
+2.5pct	falls	first 2 s of a minute	10779	482	4.47	3.33
+2.5pct	falls	first 2 s of a quarter hour	10779	95	0.88	0.22

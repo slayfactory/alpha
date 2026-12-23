@@ -20,6 +20,8 @@ pub enum StopRef {
     Fill,
     /// the deepest fill price among the open lots of the same side (the lot itself included) at the time of the fill
     Deep,
+    /// `sr=a`: the size-weighted average entry of the open lots of the coin and side, read again at every fill of the side; all of them leave at one level
+    Average,
 }
 
 /// The stop of a lot with a grace window: `x` is the distance as a fraction of the reference price (0 = none; run K's own stop, `Wick` without a window, stays on `Scan::ihs`), `refr` the reference, `grace_ms` the time after the
@@ -69,6 +71,16 @@ impl TakerFill {
         TakerFill {
             delay_ms: lat_ms.max(0),
             slip: f64::from(slip_ticks) * tick,
+        }
+    }
+
+    /// The stop's order: `ms` more on the wait (`sl`); 0 = `self`.
+    #[inline]
+    #[must_use]
+    pub fn delayed(self, ms: i64) -> TakerFill {
+        TakerFill {
+            delay_ms: self.delay_ms + ms,
+            ..self
         }
     }
 
@@ -125,6 +137,23 @@ pub fn taker_fill_at_bm(
     let (m, _) = taker_fill_at(t, p, k, sd, tf)?;
     let m = (m..t.len()).find(|&q| exit_side_ok(bm, q, sd))?;
     Some((m, tf.price(*p.get(m)?, sd)))
+}
+
+/// A stop level is a product (`0.06 x 0.99` = 0.059399999999999994), so a print exactly on it misses a bare comparison by the last bit. The tolerance is this fraction of the level: far below one tick of any coin.
+const STOP_TOL: f64 = 1e-12;
+
+/// The highest `sd x price` that is at the stop `stop` of a position of side `sd`: the one trigger of every stop of the wick engine.
+#[inline]
+#[must_use]
+pub fn stop_edge(sd: f64, stop: f64) -> f64 {
+    sd * stop + stop.abs() * STOP_TOL
+}
+
+/// Whether print `px` is at or through the stop (`stop_edge`).
+#[inline]
+#[must_use]
+pub fn stop_hit(sd: f64, stop: f64, px: f64) -> bool {
+    sd * px <= stop_edge(sd, stop)
 }
 
 /// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
@@ -561,7 +590,7 @@ fn walk_core(
                     let (lo, hi, end) = (*si.smin.get(su)?, *si.smax.get(su)?, *si.send.get(su)?);
                     let (x_tg, x_st) = if sd > 0.0 { (hi, lo) } else { (lo, hi) };
                     let ends = end > k
-                        && ((stop > 0.0 && sd * (stop - x_st) >= 0.0) || sd * (x_tg - tg) > half);
+                        && ((stop > 0.0 && stop_hit(sd, stop, x_st)) || sd * (x_tg - tg) > half);
                     if end > k && !ends {
                         for x in [lo, hi] {
                             let e = sd * (x - entry_p);
@@ -591,7 +620,7 @@ fn walk_core(
                         stopped = true;
                         break;
                     }
-                } else if tk >= arm_t && sd * (stop - pk) >= 0.0 {
+                } else if tk >= arm_t && stop_hit(sd, stop, pk) {
                     kt_stop = k;
                     if tf.delay_ms > 0 || bm.is_some() {
                         pending = Some(tk.saturating_add(tf.delay_ms));

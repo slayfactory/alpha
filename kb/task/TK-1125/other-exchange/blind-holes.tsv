@@ -1,0 +1,9 @@
+what	value
+events_listed	2830
+minutes_held	20206
+minutes_holed	29
+share_holed	0.0014
+events_blow_minute_holed	8
+share_events_blow_holed	0.0028
+bad_ref	0
+age_of_last_bybit_print_ms_p50_p90_p99	[3, 405, 28489]

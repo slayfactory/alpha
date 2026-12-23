@@ -1,0 +1,20 @@
+n 8308 slip bps mean/median 3.2 1.1
+BOOK rule P                        pos  2077 net   2278 | tr    967 te   1312 | loss  -11705 | worst50  -5657 | <=-100:   18 | sh  4.1 | dd   -716 | phases [2140, 2398, 1902, 2673]
+all x5_0_0                 gain over MACD exit   -316 5-95 -1063..407 days 38/42 w/o best 3 days -626 w/o best 3 coins -708 months {'2026-10': 369.0, '2026-11': 579.0, '2026-12': 1014.0}
+all x10_0_0                gain over MACD exit   3218 5-95 1809..4740 days 58/22 w/o best 3 days 1969 w/o best 3 coins 1632 months {'2026-10': 2424.0, '2026-11': 1686.0, '2026-12': 1386.0}
+all x20_0_0                gain over MACD exit   4889 5-95 2631..7408 days 54/26 w/o best 3 days 3221 w/o best 3 coins 2378 months {'2026-10': 4174.0, '2026-11': 2000.0, '2026-12': 993.0}
+all x20_0.5_0              gain over MACD exit   5505 5-95 3395..7832 days 56/24 w/o best 3 days 3785 w/o best 3 coins 2839 months {'2026-10': 4165.0, '2026-11': 2451.0, '2026-12': 1167.0}
+all x60_0.3_0              gain over MACD exit   6555 5-95 3714..9399 days 57/23 w/o best 3 days 4677 w/o best 3 coins 3242 months {'2026-10': 5065.0, '2026-11': 3466.0, '2026-12': 302.0}
+all x300_0.3_0             gain over MACD exit   9950 5-95 6210..13491 days 64/16 w/o best 3 days 7915 w/o best 3 coins 4717 months {'2026-10': 6746.0, '2026-11': 4951.0, '2026-12': 531.0}
+all x300_0.5_0             gain over MACD exit  13490 5-95 8486..18383 days 60/20 w/o best 3 days 10556 w/o best 3 coins 6653 months {'2026-10': 8652.0, '2026-11': 5951.0, '2026-12': 1166.0}
+calm+impulse x5_0_0        gain over MACD exit   -298 5-95 -660..56 days 44/36 w/o best 3 days -426 w/o best 3 coins -401 months {'2026-10': 988.0, '2026-11': 799.0, '2026-12': 520.0}
+calm+impulse x10_0_0       gain over MACD exit   1110 5-95 251..2068 days 53/27 w/o best 3 days 384 w/o best 3 coins 245 months {'2026-10': 1746.0, '2026-11': 1304.0, '2026-12': 664.0}
+calm+impulse x20_0_0       gain over MACD exit   1401 5-95 29..3085 days 50/30 w/o best 3 days 281 w/o best 3 coins 131 months {'2026-10': 2463.0, '2026-11': 1124.0, '2026-12': 418.0}
+calm+impulse x20_0.5_0     gain over MACD exit   1662 5-95 351..3292 days 48/32 w/o best 3 days 525 w/o best 3 coins 403 months {'2026-10': 2384.0, '2026-11': 1325.0, '2026-12': 557.0}
+calm+impulse x60_0.3_0     gain over MACD exit   1928 5-95 553..3425 days 55/25 w/o best 3 days 836 w/o best 3 coins 479 months {'2026-10': 2380.0, '2026-11': 1696.0, '2026-12': 456.0}
+calm+impulse x300_0.3_0    gain over MACD exit   3064 5-95 1403..4878 days 56/24 w/o best 3 days 1806 w/o best 3 coins 1526 months {'2026-10': 2867.0, '2026-11': 2160.0, '2026-12': 641.0}
+calm+impulse x300_0.5_0    gain over MACD exit   4039 5-95 1691..6700 days 55/25 w/o best 3 days 2258 w/o best 3 coins 2205 months {'2026-10': 3431.0, '2026-11': 2418.0, '2026-12': 793.0}
+MACD hold s median 5.2
+calm+impulse, book exit    gain over MACD exit   2604 5-95 1560..3696 days 64/16 w/o best 3 days 1934 w/o best 3 coins 1413 months {'2026-10': 1120.0, '2026-11': 806.0, '2026-12': 678.0}
+calm+m5 net 5-95 [1553. 3681.]
+lots per phase 1605.0 4910.75 $ per lot 1.6226773786253585 0.4639211549000735

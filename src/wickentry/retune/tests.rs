@@ -369,6 +369,7 @@ fn ctx_of(tk: Vec<i64>, rank: Vec<i16>, wins: Vec<Win>) -> CoinCtx {
         rank,
         natr: Vec::new(),
         natr24: Vec::new(),
+        ticks: None,
         ban: None,
     }
 }
@@ -882,6 +883,61 @@ fn phase_base_from_the_tape_index_equals_the_scans() {
 }
 
 // ---------------------------------------------------------------- TK-1125 volatility cut-off: the NATR bounds of a cell
+
+/// TK-1125 short windows: a window whose range gate leaves no second to the ladder still gives its blow to the blow entry (it was refused with status 6, the order never looked for).
+#[test]
+fn a_blow_is_taken_in_a_window_the_range_gate_leaves_empty() {
+    let (t, mut p) = synth_tape();
+    let k = t.partition_point(|&x| x < (WIN2.0 + WIN2.1) / 2);
+    for x in p.iter_mut().skip(k).take(20) {
+        *x *= 0.9;
+    }
+    let w = Win {
+        coin: 1,
+        d: WIN2.0,
+        wend: WIN2.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let ctx = ctx_of(Vec::new(), Vec::new(), vec![w.clone()]);
+    let base = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;ba=1";
+    let cells = vec![(0u32, String::new(), parse_base(base).unwrap())];
+    let plan = plan_cells(&cells).unwrap();
+    let (i0, i1) = (
+        t.partition_point(|&x| x < w.d),
+        t.partition_point(|&x| x <= w.wend),
+    );
+    let tw = TapeWin {
+        t,
+        p,
+        i0,
+        i1,
+        tick: 0.01,
+        mm: Default::default(),
+        fill: None,
+    };
+    let pb = phase_base(&tw, w.d, w.wend, 0, &plan).unwrap();
+    let g = &plan.groups[0];
+    let (_, c, sg) = filter_from_y_fp(pb.y.clone(), pb.first, &g.fp);
+    let ga = GroupArrays::new(c, sg, g);
+    let mut led = Ledger::lazy();
+    let st = run_cell(
+        &plan,
+        &plan.cells[0],
+        &tw,
+        &ctx,
+        w.dfl,
+        &pb,
+        &ga,
+        &mut led,
+        &mut WalkMemo::new(),
+        &mut Vec::new(),
+        &mut Drops::default(),
+        &mut -2i64,
+    );
+    assert_eq!(st, 0);
+    assert!(!led.blow_orders().is_empty());
+}
 
 /// Runs one R2 cell on WIN2 with the given NATR series (a fraction of the price per minute from `T0_MS`) and returns its status, fills and the grid start of the phase.
 fn run_with_natr(
@@ -1682,6 +1738,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         overlays: true,
         dump_bars: false,
         last_day: None,
+        run_last: None,
         lot_drop: None,
     };
     let win = Win {
@@ -1811,6 +1868,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
                 w: 1.0,
                 m_in: f64::NAN,
                 parts: 0,
+                r: 0.0,
             }
         };
     let cells = vec![(
@@ -1850,6 +1908,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         pos,
         win_d: t0 - 500,
         f,
+        touch: None,
     };
     let mut g = CpData::default();
     // position 1 (a long, two lots, the second closed by the end of the tape) opens at t0; position 2 (a short, one lot, a netted exit) opens later
@@ -2041,6 +2100,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
             pos: u32::try_from(k + 1).unwrap(),
             win_d: w.d,
             f: *f,
+            touch: None,
         });
     }
     cp.ov = std::mem::take(&mut sink.parts);
@@ -2211,4 +2271,210 @@ fn the_wide_ladder_flag_lifts_the_clip_of_ln_and_only_it() {
     }
     // beyond the cap of a geometric ladder the generator refuses
     assert!(ax.base_spec_ov(&lv, &ov("17")).is_err());
+}
+
+#[test]
+fn the_first_touches_are_counted_from_the_fill_on_both_sides() {
+    // +1 % at 20, -1 % at 30, +2 % at 40; +3 % only after the hour
+    let t = [0, 10, 20, 30, 40, 50, 3_600_011];
+    let up = [100.0, 99.5, 101.0, 99.0, 102.0, 102.9, 103.0];
+    let down: Vec<f64> = up.iter().map(|p| 200.0 - p).collect();
+    for (p, sd) in [(up.to_vec(), 1.0), (down, -1.0)] {
+        // only the print, the time, the price and the side are read
+        let f = Fill {
+            rung: 100,
+            sd,
+            ie: 0,
+            t_in: 0,
+            p_in: 100.0,
+            level: 100.0,
+            centre: 100.0,
+            sigma: 0.0,
+            unit: 0.0,
+            target: 0.0,
+            sec: 0,
+            kx: 0,
+            t_out: 50,
+            p_out: 100.0,
+            how: 0,
+            net: 0.0,
+            mfe: 0.0,
+            mae: 0.0,
+            nth: 0,
+            share: 0.0,
+            nsame: 0,
+            shape: crate::wickentry::macd::Shape::NONE,
+            w: 1.0,
+            m_in: f64::NAN,
+            parts: 0,
+            r: 0.0,
+        };
+        assert_eq!(super::driver::touches(&t, &p, &f), [30, 20, 40, 0], "{sd}");
+    }
+}
+
+// ---------------------------------------------------------------- the job over a tape on disk: the print floor and the price steps
+
+/// One day `.tk` of `secs.len()` prints (price x 1e8 `px[i]` at second `secs[i]` of epoch day `d`) under `root`.
+fn store_day(root: &std::path::Path, sym: &str, d: i64, secs: &[u32], px: &[i64]) {
+    let ticks: Vec<crate::breakout::tick::Tick> = secs
+        .iter()
+        .zip(px)
+        .map(|(&s, &x)| crate::breakout::tick::Tick::new(x, s * 1_000, false))
+        .collect();
+    let raw = crate::breakout::store::encode(&ticks).unwrap();
+    let qraw = vec![1_u8; secs.len()];
+    let a = zstd::bulk::compress(&raw, 3).unwrap();
+    let q = zstd::bulk::compress(&qraw, 3).unwrap();
+    let mut file = vec![0_u8; 96];
+    let size = |v: &[u8]| u32::try_from(v.len()).unwrap().to_le_bytes();
+    let n = u32::try_from(secs.len()).unwrap().to_le_bytes();
+    for (at, x) in [
+        (0, b"TK42".to_vec()),
+        (
+            4,
+            crate::breakout::store::STORE_VERSION.to_le_bytes().to_vec(),
+        ),
+        (28, n.to_vec()),
+        (64, size(&raw).to_vec()),
+        (68, size(&a).to_vec()),
+        (76, 3_u32.to_le_bytes().to_vec()),
+        (80, 10_u64.to_le_bytes().to_vec()),
+        (88, size(&qraw).to_vec()),
+        (92, size(&q).to_vec()),
+    ] {
+        for (slot, byte) in file.iter_mut().skip(at).zip(x) {
+            *slot = byte;
+        }
+    }
+    file.extend(a);
+    file.extend(q);
+    let coin = root.join(sym);
+    std::fs::create_dir_all(&coin).unwrap();
+    let date = crate::breakout::xgrid::xcols::date_of_day(d);
+    std::fs::write(coin.join(format!("{sym}-{date}.tk")), file).unwrap();
+}
+
+/// One blow cell through `run_coin_job` over `n` prints a second apart from the window's start (100 with a fall of 10 % for 20 prints
+/// in the middle), the price steps `ticks` given: the job's (windows run, windows short of prints) and the blow orders' prices.
+/// The blow alone (`ba=1`) and the same blow beside the ladder.
+const FREE: &str = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5;ba=1";
+const BESIDE: &str = "r2:10:p15:a0.2@1:0:1:0:1440:0;np=1;topn=0;rg=1000000000;be=4;bo=0.5";
+
+fn tape_job(
+    name: &str,
+    n: usize,
+    ticks: Option<crate::wickentry::io::DaySteps>,
+) -> ((u64, u64), Vec<f64>) {
+    let (st, prices) = tape_job_of(name, n, ticks, &[FREE], (0, None));
+    ((st.0, st.1), prices.concat())
+}
+
+fn tape_job_of(
+    name: &str,
+    n: usize,
+    ticks: Option<crate::wickentry::io::DaySteps>,
+    bases: &[&str],
+    ends: (i64, Option<i64>),
+) -> ((u64, u64, u64), Vec<Vec<f64>>) {
+    let root = tmp(name);
+    let day = WIN1.0.div_euclid(86_400_000);
+    let from = u32::try_from((WIN1.0 - day * 86_400_000) / 1_000).unwrap();
+    let secs: Vec<u32> = (0..u32::try_from(n).unwrap()).map(|k| from + k).collect();
+    let px: Vec<i64> = (0..n)
+        .map(|k| {
+            if (n / 2..n / 2 + 20).contains(&k) {
+                9_000_000_000
+            } else {
+                10_000_000_000 + i64::try_from(k % 2).unwrap() * 1_000_000
+            }
+        })
+        .collect();
+    store_day(&root, "TESTUSDT", day, &secs, &px);
+    let cells: Vec<(u32, String, _)> = bases
+        .iter()
+        .zip(0u32..)
+        .map(|(b, i)| (i, String::new(), parse_base(b).unwrap()))
+        .collect();
+    let plan = plan_cells(&cells).unwrap();
+    let blocks = parse_blocks("2026-09:2026-09-20:2026-09-30").unwrap();
+    let phases = [0i64];
+    let jc = JobCtx {
+        plan: &plan,
+        root: &root,
+        phases: &phases,
+        blocks: &blocks,
+        ms1: blocks.last().map_or(0, |b| b.t_hi()),
+        bi: 0,
+        dump_pos: false,
+        marks_ms0: Some(blocks.first().map_or(0, |b| b.t_lo())),
+        dump: true,
+        overlays: false,
+        dump_bars: false,
+        last_day: Some(day + ends.0),
+        run_last: ends.1.map(|x| day + x),
+        lot_drop: None,
+    };
+    let win = Win {
+        coin: 1,
+        d: WIN1.0,
+        wend: WIN1.1,
+        src: 0,
+        dfl: DFL,
+    };
+    let mut ctx = ctx_of(Vec::new(), Vec::new(), vec![win]);
+    ctx.ticks = ticks;
+    let (cps, st) = run_coin_job(&jc, &ctx, 1);
+    let prices = cps
+        .iter()
+        .map(|c| c.bo.iter().map(|b| b.o.price).collect())
+        .collect();
+    let out = ((st.wins[0], st.wins[2], st.wins_free_only), prices);
+    std::fs::remove_dir_all(&root).unwrap();
+    out
+}
+
+#[test]
+fn a_cell_without_a_ladder_has_no_minimum_of_prints_and_a_ladder_cell_beside_it_still_skips() {
+    let (st, prices) = tape_job_of("thin-both", 999, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (0, 1, 1));
+    assert!(!prices[0].is_empty() && prices[1].is_empty(), "{prices:?}");
+    let (st, prices) = tape_job_of("full-both", 1_000, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (1, 0, 0));
+    assert!(!prices[0].is_empty() && !prices[1].is_empty(), "{prices:?}");
+    // under ten prints: no panic, the window is still counted short
+    let (st, _) = tape_job_of("thin-eight", 8, None, &[FREE, BESIDE], (0, None));
+    assert_eq!(st, (0, 1, 1));
+}
+
+#[test]
+fn a_cell_without_a_ladder_reads_past_its_block_up_to_the_runs_last_day() {
+    // the block's last day is the day before the window: the ladder cell's rule drops it
+    let (st, prices) = tape_job_of("cut-one", 1_000, None, &[FREE, BESIDE], (-1, Some(0)));
+    assert_eq!(st, (0, 0, 1));
+    assert!(!prices[0].is_empty() && prices[1].is_empty(), "{prices:?}");
+    // the run ends there too: nobody reads it
+    let (st, prices) = tape_job_of("cut-none", 1_000, None, &[FREE], (-1, Some(-1)));
+    assert_eq!((st.2, prices.concat().len()), (0, 0));
+}
+
+#[test]
+fn a_window_of_fewer_than_1000_prints_is_skipped_and_counted() {
+    assert_eq!(tape_job("floor-999", 999, None).0, (0, 1));
+    assert_eq!(tape_job("floor-1000", 1_000, None).0, (1, 0));
+}
+
+#[test]
+fn the_job_rounds_to_the_step_of_the_step_file() {
+    let day = WIN1.0.div_euclid(86_400_000);
+    let steps = crate::wickentry::io::DaySteps::from([(day, 7.0)]);
+    let (_, from_prints) = tape_job("step-prints", 2_000, None);
+    let (_, from_file) = tape_job("step-file", 2_000, Some(steps));
+    let in_sevens = |p: f64| (p / 7.0 - (p / 7.0).round()).abs() < 1e-9;
+    assert!(!from_prints.is_empty() && !from_file.is_empty());
+    assert!(from_file.iter().all(|&p| in_sevens(p)), "{from_file:?}");
+    assert!(
+        !from_prints.iter().all(|&p| in_sevens(p)),
+        "{from_prints:?}"
+    );
 }
