@@ -159,7 +159,8 @@ fn groups<'r, 'a>(m: usize, v: &[&'r Row<'a>]) -> (Vec<&'r Row<'a>>, Vec<&'r Row
             .filter(|r| r.v(m).is_some_and(keep))
             .collect()
     };
-    (of(&|x| x >= high), of(&|x| x <= low))
+    // with ties the two groups never share a lot
+    (of(&|x| x >= high && x > low), of(&|x| x <= low))
 }
 
 fn blind(rows: &[Row]) -> Table {

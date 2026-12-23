@@ -19,6 +19,8 @@ use super::short::over_tape;
 use super::{float, load_based, num, step_before, Lot, Table, FINE, GRIDS};
 use crate::breakout::feat::pdcompat::{date_str, parse_datetime_ms, parse_f64};
 use crate::breakout::feat::trades::Csv;
+use crate::wickentry::book::fetch::{Client, Fetched};
+use crate::wickentry::book::hour;
 use crate::wickentry::book::store::{self, LevelAsk};
 use crate::wickentry::book::tsv;
 use crate::wickentry::openint::{lag_of, marks_of, Marks};
@@ -362,11 +364,22 @@ struct One<'a> {
     lot: &'a Lot,
     send: i64,
     r_pct: f64,
+    book: AtSend,
+}
+
+/// What the book before the send says for one lot.
+#[derive(Clone, Copy, Debug, Default)]
+struct AtSend {
+    behind: Option<Behind>,
+    /// $ within 2 % of the side the blow eats
+    depth: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default)]
 struct Seen {
     values: Vec<Value>,
+    /// what the tape reader of the blow said
+    tape_status: &'static str,
     with: Option<bool>,
     /// the blow goes the way of the price over the whole 14 days
     alone: Option<bool>,
@@ -407,8 +420,9 @@ fn books_at(store: &Path, coin: &str, moments: &[i64]) -> Result<Vec<Option<supe
     Ok(out)
 }
 
-/// The book before the send as the stop sees it: log10 of the $ standing between the extreme and the stop, whether the stop is past the
-/// book's 10 %, and the book's age.
+/// The book before the send as the stop sees it: the $ standing between the extreme and the stop, whether the stop is past the book's
+/// 10 %, and the book's age.
+#[derive(Clone, Copy, Debug)]
 struct Behind {
     usd: f64,
     stop: f64,
@@ -417,22 +431,19 @@ struct Behind {
     age: i64,
 }
 
-fn behind_of(store: &Path, x: &One) -> Result<Option<Behind>> {
+fn at_send(stored: &store::Stored, x: &One) -> Result<AtSend> {
     let l = x.lot;
     let at = x.send - 1;
-    let path = store::path(store, &l.coin, at.div_euclid(HOUR_MS))?;
-    if !path.exists() {
-        return Ok(None);
-    }
-    let stored = store::Stored::open(&path)?;
-    if !store::covered(&stored.cover, at) {
-        return Ok(None);
-    }
     let Some(book) = stored.answer(&[at])?.first().and_then(|a| a.book) else {
-        return Ok(None);
+        return Ok(AtSend::default());
     };
     // a short's stop lies over its entry and buys from the asks; a long's under it and sells into the bids
     let bid = l.sd > 0;
+    let depth = Some(if bid {
+        book.b[WITHIN_2]
+    } else {
+        book.a[WITHIN_2]
+    });
     let stop = l.p_in * (1.0 - f64::from(l.sd) * x.r_pct / 100.0);
     let best = if bid { book.bid } else { book.ask };
     let far = (stop / best - 1.0).abs() > FAR_STOP;
@@ -443,15 +454,131 @@ fn behind_of(store: &Path, x: &One) -> Result<Option<Behind>> {
     let usd = match (a.first().copied(), b.first().copied()) {
         (Some(Some(to_e)), Some(Some(to_s))) => (to_s - to_e).max(0.0),
         _ if far => f64::NAN,
-        _ => return Ok(None),
+        _ => {
+            return Ok(AtSend {
+                behind: None,
+                depth,
+            })
+        }
     };
-    Ok(Some(Behind {
-        usd,
-        stop,
-        at,
-        far,
-        age: book.age,
-    }))
+    Ok(AtSend {
+        behind: Some(Behind {
+            usd,
+            stop,
+            at,
+            far,
+            age: book.age,
+        }),
+        depth,
+    })
+}
+
+/// The lots of one coin-hour answered from the store where it holds the moment, else from the hour fetched into memory and never
+/// written. Returns (lot's place, its answer) and whether a fetch found nothing.
+fn hour_books(
+    store_dir: &Path,
+    vendor: &Client,
+    ones: &[One],
+    coin: &str,
+    hour: i64,
+    ix: &[usize],
+) -> Result<(Vec<(usize, AtSend)>, bool, bool)> {
+    let path = store::path(store_dir, coin, hour)?;
+    let kept = path
+        .exists()
+        .then(|| store::Stored::open(&path))
+        .transpose()?;
+    let mut fetched = None;
+    let (mut asked, mut nothing) = (false, false);
+    let mut out = Vec::with_capacity(ix.len());
+    for &i in ix {
+        let Some(x) = ones.get(i) else { continue };
+        let held = kept
+            .as_ref()
+            .filter(|s| store::covered(&s.cover, x.send - 1));
+        let got = match held {
+            Some(s) => at_send(s, x)?,
+            None => {
+                if !asked {
+                    asked = true;
+                    fetched = match fetch_hour(vendor, coin, hour)? {
+                        Fetched::File(raw) => {
+                            let bytes = store::encode(&hour::rows(&raw)?, raw.len(), &store::ALL)?;
+                            Some(store::Stored::from_bytes(bytes)?)
+                        }
+                        Fetched::Missing => None,
+                    };
+                    nothing = fetched.is_none();
+                }
+                match &fetched {
+                    Some(s) => at_send(s, x)?,
+                    None => AtSend::default(),
+                }
+            }
+        };
+        out.push((i, got));
+    }
+    Ok((out, asked, nothing))
+}
+
+fn fetch_hour(vendor: &Client, coin: &str, hour: i64) -> Result<Fetched> {
+    let mut got = vendor.hour(coin, hour);
+    for k in 1..3 {
+        if got.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2 * k));
+        got = vendor.hour(coin, hour);
+    }
+    got
+}
+
+/// Fills every lot's `book`. Returns (hours asked of the store or the vendor, hours fetched, hours the vendor has nothing for).
+fn read_books(args: &Args, ones: &mut [One]) -> Result<(usize, usize, usize)> {
+    let mut by: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new();
+    for (i, x) in ones.iter().enumerate() {
+        by.entry((x.lot.coin.clone(), (x.send - 1).div_euclid(HOUR_MS)))
+            .or_default()
+            .push(i);
+    }
+    let hours: Vec<((String, i64), Vec<usize>)> = by.into_iter().collect();
+    let vendor = Client::from_env()?;
+    let n = args.threads.max(1);
+    let parts = std::thread::scope(|scope| {
+        let running: Vec<_> = (0..n)
+            .map(|w| {
+                let (hours, vendor, ones) = (&hours, &vendor, &*ones);
+                scope.spawn(move || -> Result<Vec<HourBooks>> {
+                    hours
+                        .iter()
+                        .skip(w)
+                        .step_by(n)
+                        .map(|((coin, hour), ix)| {
+                            hour_books(&args.store, vendor, ones, coin, *hour, ix)
+                        })
+                        .collect()
+                })
+            })
+            .collect();
+        running
+            .into_iter()
+            .map(|j| {
+                j.join()
+                    .map_err(|_| anyhow::anyhow!("a book reader failed"))?
+            })
+            .collect::<Result<Vec<_>>>()
+    })?;
+    let (mut fetched, mut nothing) = (0, 0);
+    for (got, asked, none) in parts.into_iter().flatten() {
+        fetched += usize::from(asked);
+        nothing += usize::from(none);
+        for (i, book) in got {
+            if let Some(x) = ones.get_mut(i) {
+                x.book = book;
+            }
+        }
+    }
+    Ok((hours.len(), fetched, nothing))
 }
 
 /// The prints of `[a, b)`: times, prices, $ and the maker flag, `None` when a day from `need` on is missing.
@@ -501,13 +628,14 @@ fn side_orders(x: &Prints, a: i64, b: i64, dir: f64) -> Vec<i64> {
 
 /// The share of the blow's order sizes seen in the coin's blows of the 3 days before, over the same share of the orders of the busiest
 /// of the 60 minutes before the blow.
-fn hand_and_marks(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> (Value, Value) {
+fn hand_and_marks(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> (Value, Value, &'static str) {
     let l = x.lot;
     let t0 = l.t_blow;
     let dir = -f64::from(l.sd);
     let history = ctx.who.get(&l.coin).map_or(&[][..], Vec::as_slice);
-    let Some(now) = prints(tape, t0 - 3_700_000, x.send, t0 - BLOW_MS) else {
-        return (Value::default(), Value::default());
+    // the send follows the reading of its own millisecond: the extreme can be printed in it
+    let Some(now) = prints(tape, t0 - 3_700_000, x.send + 1, t0 - BLOW_MS) else {
+        return (Value::default(), Value::default(), "tape_day_missing");
     };
     #[allow(clippy::cast_possible_truncation)]
     let extreme = (l.extreme * 1e8).round() as i64;
@@ -524,9 +652,9 @@ fn hand_and_marks(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> (Value, Value) {
     );
     let stranger = stranger_of(history, &marks, t0, x.send);
     if marks.status != "ok" {
-        return (stranger, Value::default());
+        return (stranger, Value::default(), marks.status);
     }
-    let current = side_orders(&now, t0, (marks.t_e + 1).min(x.send), dir);
+    let current = side_orders(&now, t0, (marks.t_e + 1).min(x.send + 1), dir);
     let end = t0 - BLOW_MS;
     let busy = (0..60)
         .map(|j| side_orders(&now, end - 60_000 * (j + 1), end - 60_000 * j, dir))
@@ -555,7 +683,7 @@ fn hand_and_marks(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> (Value, Value) {
         busy.len(),
         earlier.len()
     );
-    (stranger, value(v, seen.max(end), how))
+    (stranger, value(v, seen.max(end), how), marks.status)
 }
 
 fn float_of(x: i64) -> f64 {
@@ -575,7 +703,7 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
     let (load, with, alone) = load_of(snaps, send, dir);
     let crowd = crowd_of(snaps, send, dir);
     let storm = storm_of(&ctx.all, &l.coin, send);
-    let (stranger, hand) = hand_and_marks(ctx, tape, x);
+    let (stranger, hand, tape_status) = hand_and_marks(ctx, tape, x);
     let gave = ended_before(ctx.gave.get(&l.coin).map_or(&[][..], Vec::as_slice), send);
     let back = value(
         (gave.len() >= EARLIER_MIN)
@@ -622,7 +750,7 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
         )
     };
 
-    let found = behind_of(&ctx.args.store, x).ok().flatten();
+    let found = x.book.behind;
     let far = found.as_ref().is_some_and(|b| b.far);
     let book_age = found.as_ref().map(|b| b.age);
     let behind = match found {
@@ -636,16 +764,7 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
         ),
         _ => value(None, 0, String::new()),
     };
-    let depth = books_at(&ctx.args.store, &l.coin, &[send - 1])
-        .ok()
-        .and_then(|b| b.first().copied().flatten())
-        .map(|b| {
-            if dir > 0.0 {
-                b.a[WITHIN_2]
-            } else {
-                b.b[WITHIN_2]
-            }
-        });
+    let depth = x.book.depth;
 
     let age = ctx.ages.get(&l.coin).map(|&on| {
         value(
@@ -672,6 +791,7 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
     }
     Seen {
         values,
+        tape_status,
         with,
         alone,
         depth,
@@ -686,6 +806,8 @@ type Part = (String, Vec<Snap>, usize, usize, usize);
 type Read = (HashMap<String, Vec<Snap>>, usize, usize, usize);
 /// (coin, its (blow time, heal ms))
 type Healed = (String, Vec<(i64, i64)>);
+/// (lot's place and its book), whether the hour was fetched, whether the vendor had nothing
+type HourBooks = (Vec<(usize, AtSend)>, bool, bool);
 
 /// The metrics of the coins on the days they are asked, each file's stamp moved to the snapshot's moment; a file that does not tell is not
 /// read. Returns (snapshots, files read, files of them stamped early, files not told).
@@ -928,11 +1050,13 @@ pub fn run(args: &Args) -> Result<()> {
         e.0 = e.0.min(day - 14);
         e.1 = e.1.max(day);
         ones.push(One {
+            book: AtSend::default(),
             lot: l,
             send,
             r_pct,
         });
     }
+    let (hours_asked, hours_fetched, hours_nothing) = read_books(args, &mut ones)?;
     let (snaps, read, early, untold) = read_metrics(args, &need)?;
     let who = read_who(&args.who)?;
     let (gave, slow_read, slow_lost) = read_gave(args)?;
@@ -1045,8 +1169,18 @@ pub fn run(args: &Args) -> Result<()> {
         ("stored_blows_read", float(slow_read)),
         ("stored_blows_without_a_share", float(slow_lost)),
         ("blows_with_a_heal_time", float(n_heals)),
+        ("book_hours_of_the_sends", float(hours_asked)),
+        ("book_hours_fetched_into_memory", float(hours_fetched)),
+        ("book_hours_the_vendor_lacks", float(hours_nothing)),
     ] {
         t.push(&[name.into(), num(x)]);
+    }
+    let mut status: BTreeMap<&str, usize> = BTreeMap::new();
+    for r in &rows {
+        *status.entry(r.seen.tape_status).or_default() += 1;
+    }
+    for (name, n) in status {
+        t.push(&[format!("lots_blow_tape_{name}"), num(float(n) / GRIDS)]);
     }
     t.write(&args.out)?;
     tables::write(args, &rows, &ctx)

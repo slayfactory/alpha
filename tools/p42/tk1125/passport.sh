@@ -1,7 +1,9 @@
 #!/bin/sh
 # Glue: TK-1125, PS-1529 blind step - runs `alpha book passport` over the stored run of the re-check map. Computes nothing itself and
 # prints no R and no $. The daily files come from passport_fetch.sh.
-# systemd-run --unit=tk1125-passport --collect -p MemoryMax=12G -p CPUQuota=400% -p Nice=10 sh /data/tk1125/passport/passport.sh
+# The book hours the store lacks are fetched into memory and not written; the vendor's key comes from the unit's environment file.
+# systemd-run --unit=tk1125-passport --collect -p MemoryMax=12G -p CPUQuota=400% -p Nice=10 -p EnvironmentFile=/root/.chft.env \
+#   sh /data/tk1125/passport/passport.sh
 set -eu
 D=/data/tk1125; P=$D/passport; R=$D/recheck/run
 s=$(date +%s)
