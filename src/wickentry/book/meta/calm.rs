@@ -101,25 +101,22 @@ fn ticks(ctx: &Path) -> Result<Ticks> {
     Ok(out)
 }
 
-/// The blows of 4 % within 1 s of the stored table, `(t, coin)` by coin.
-fn big_blows(path: &Path) -> Result<BTreeMap<String, Vec<i64>>> {
-    let (head, lines) = tsv::open(path)?;
-    let at = tsv::places(&head, ["sym", "t_blow_ms", "window_ms", "move_pct"])?;
-    let mut out: BTreeMap<String, Vec<i64>> = BTreeMap::new();
-    for line in lines {
-        let line = line?;
-        let [coin, t, window, moved] = tsv::fields(&line, &at)?;
-        if tsv::parse::<i64>(window)? <= WIN_MS && tsv::parse::<f64>(moved)?.abs() >= MOVE_4 - 1e-9
-        {
-            out.entry(coin.to_string())
-                .or_default()
-                .push(tsv::parse(t)?);
-        }
-    }
-    for v in out.values_mut() {
-        v.sort_unstable();
-    }
-    Ok(out)
+/// Whether a print of `[from, to)` stands `pct` % or more from the last print 1 s before it.
+pub(super) fn blew(t: &[i64], p: &[i64], from: i64, to: i64, pct: f64) -> bool {
+    let (a, b) = (
+        t.partition_point(|&x| x < from),
+        t.partition_point(|&x| x < to),
+    );
+    (a..b).any(|k| {
+        let (Some(&at), Some(&price)) = (t.get(k), p.get(k)) else {
+            return false;
+        };
+        last_at(t, at - WIN_MS)
+            .and_then(|q| p.get(q))
+            .is_some_and(|&was| {
+                (f64_from_i64(price) / f64_from_i64(was) - 1.0).abs() * 100.0 >= pct - 1e-9
+            })
+    })
 }
 
 /// The blows of one cell: its orders by coin, side and send; marks not yet read.
@@ -164,21 +161,19 @@ struct Seen {
     same_ref: Option<bool>,
     /// a pool event of the same second with another `ref` print
     other_ref: bool,
-    /// the stored table holds this blow itself
-    stored: bool,
+    /// the same scan finds the cell's own 5 % at the blow print
+    own: bool,
 }
 
 /// The marks of one blow from its coin's tape.
-fn mark(tape: &mut CoinTape, b: &mut Blow, pool: &[&Row], big: &[i64]) -> Seen {
+fn mark(tape: &mut CoinTape, b: &mut Blow, pool: &[&Row]) -> Seen {
     let (slice, _, _) = tape.slice_usd_bm(b.t_blow - DAY_MS - 3_600_000, b.t_blow + 1, b.t_blow);
     let (t, p) = (&slice.t, &slice.pe8);
     let mut seen = Seen {
-        stored: big.iter().any(|&x| (x - b.t_blow).abs() < WIN_MS),
+        own: blew(t, p, b.t_blow, b.t_blow + 1, CELL_PCT),
         ..Seen::default()
     };
-    b.repeated = big
-        .iter()
-        .any(|&x| x < b.t_blow - SAME_MS && b.t_blow - x < TEN_MS);
+    b.repeated = blew(t, p, b.t_blow - TEN_MS, b.t_blow - SAME_MS, MOVE_4);
     b.copy = pool
         .iter()
         .any(|r| r.sd == b.sd && r.ext == b.pin && (r.t_send - b.t_send).abs() < COPY_MS);
@@ -207,13 +202,7 @@ fn mark(tape: &mut CoinTape, b: &mut Blow, pool: &[&Row], big: &[i64]) -> Seen {
 }
 
 /// Marks of every blow, one job a coin.
-fn marks_of(
-    blows: &mut [Blow],
-    root: &Path,
-    pool: &[Row],
-    big: &BTreeMap<String, Vec<i64>>,
-    threads: usize,
-) -> Result<Vec<Seen>> {
+fn marks_of(blows: &mut [Blow], root: &Path, pool: &[Row], threads: usize) -> Result<Vec<Seen>> {
     let mut jobs: BTreeMap<String, Vec<(usize, &mut Blow)>> = BTreeMap::new();
     for (k, b) in blows.iter_mut().enumerate() {
         jobs.entry(b.coin.clone()).or_default().push((k, b));
@@ -232,10 +221,9 @@ fn marks_of(
                     let (coin, list) = &mut *job;
                     let mut tape = CoinTape::with_last_day(root, coin, LAST_DAY);
                     let of: Vec<&Row> = pool.iter().filter(|r| &r.coin == coin).collect();
-                    let big = big.get(coin.as_str()).map_or(&[][..], Vec::as_slice);
                     let seen: Vec<(usize, Seen)> = list
                         .iter_mut()
-                        .map(|(k, b)| (*k, mark(&mut tape, b, &of, big)))
+                        .map(|(k, b)| (*k, mark(&mut tape, b, &of)))
                         .collect();
                     if let Ok(mut all) = done.lock() {
                         all.extend(seen);
