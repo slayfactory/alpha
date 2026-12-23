@@ -1,7 +1,7 @@
 //! `other events`: every sent order and every lot of cell 1504, four grids, from the stored base (`thin-window/`), and the gate on the stored money.
 //! Money goes to its own file (`money.tsv`); the mark stage and the blind counts never open it.
 
-use super::deposit::{planned_usd, taken, Sent};
+use super::deposit::{grant, Held};
 use super::table::{get, text, write, Table};
 use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -61,13 +61,14 @@ struct Order {
 struct Lot {
     grid: u32,
     order: usize,
+    pos: String,
     t_in: i64,
     t_out: i64,
     p_in: f64,
     fine: bool,
     size: f64,
     usd: f64,
-    resting: bool,
+    first_come: bool,
     mfe: f64,
     mae: f64,
     r_pct: f64,
@@ -123,11 +124,20 @@ fn orders_of(path: &Path, grid: u32, out: &mut Vec<Order>) -> Result<()> {
 /// (grid, job, coin, pos, lot, sd, t_in) of one lot
 type LotKey = (u32, String, String, String, String, i8, i64);
 
-/// size, $ at our own side's price, taken by the stored resting deposit
+/// size, $ at our own side's price, taken by the stored first-come deposit
 fn stored_money(path: &Path) -> Result<HashMap<LotKey, (f64, f64, bool)>> {
     let t = Table::read(path)?;
-    let [phase, job, coin, pos, lot, sd, t_in, size, usd, resting] = t.places([
-        "phase", "job", "coin", "pos", "lot", "sd", "t_in_ms", "size", "usd", "resting",
+    let [phase, job, coin, pos, lot, sd, t_in, size, usd, first] = t.places([
+        "phase",
+        "job",
+        "coin",
+        "pos",
+        "lot",
+        "sd",
+        "t_in_ms",
+        "size",
+        "usd",
+        "first_come",
     ])?;
     let mut out = HashMap::new();
     for r in &t.rows {
@@ -140,7 +150,7 @@ fn stored_money(path: &Path) -> Result<HashMap<LotKey, (f64, f64, bool)>> {
             get(r, sd)?,
             get(r, t_in)?,
         );
-        out.insert(key, (get(r, size)?, get(r, usd)?, text(r, resting)? == "1"));
+        out.insert(key, (get(r, size)?, get(r, usd)?, text(r, first)? == "1"));
     }
     Ok(out)
 }
@@ -200,7 +210,7 @@ fn lots_of(
             side,
             at,
         );
-        let &(size, usd, resting) = money
+        let &(size, usd, first_come) = money
             .get(&key)
             .with_context(|| format!("grid {grid}: a lot of {c} at {at} without its money"))?;
         let price: f64 = get(r, p_in)?;
@@ -220,13 +230,14 @@ fn lots_of(
         out.push(Lot {
             grid,
             order,
+            pos: text(r, pos)?.to_string(),
             t_in: at,
             t_out: get(r, t_out)?,
             p_in: price,
             fine,
             size,
             usd,
-            resting,
+            first_come,
             mfe: get::<f64>(r, mfe)? / 100.0,
             mae: get::<f64>(r, mae)? / 100.0,
             r_pct,
@@ -236,46 +247,29 @@ fn lots_of(
 }
 
 /// The $ of the four grids' deposits / 4 and the lots each takes; `fine` = the fine step's own deposit.
-fn deposit_of(orders: &[Order], lots: &[Lot], fine_of: &[bool], fine: bool) -> (f64, Vec<bool>) {
-    let mut of: Vec<Vec<usize>> = vec![Vec::new(); orders.len()];
-    for (i, l) in lots.iter().enumerate() {
-        if let Some(v) = of.get_mut(l.order) {
-            v.push(i);
-        }
-    }
-    let mut took = vec![false; lots.len()];
-    let mut usd = 0.0;
-    for grid in GRIDS {
-        let sent: Vec<Sent> = orders
-            .iter()
-            .enumerate()
-            .filter(|(i, o)| o.grid == grid && (!fine || fine_of.get(*i).copied().unwrap_or(false)))
-            .map(|(i, o)| {
-                let mine: Vec<(usize, i64, f64)> = of
-                    .get(i)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|&k| lots.get(k).map(|l| (k, l.t_out, l.size)))
-                    .collect();
-                Sent {
-                    at: o.t_order,
-                    gone: o.t_gone,
-                    usd: if mine.is_empty() {
-                        planned_usd(o.blow_pct)
-                    } else {
-                        mine.iter().map(|m| m.2).sum()
-                    },
-                    lots: mine,
-                }
-            })
-            .collect();
-        for k in taken(&sent, DELAY_MS) {
-            if let (Some(t), Some(l)) = (took.get_mut(k), lots.get(k)) {
-                *t = true;
-                usd += l.usd;
+fn deposit_of(orders: &[Order], lots: &[Lot], fine: bool) -> (f64, Vec<bool>) {
+    let held: Vec<Held> = lots
+        .iter()
+        .map(|l| {
+            let o = orders.get(l.order);
+            Held {
+                grid: l.grid,
+                t_in: l.t_in,
+                coin: o.map_or_else(String::new, |o| o.coin.clone()),
+                job: o.map_or_else(String::new, |o| o.job.clone()),
+                pos: l.pos.clone(),
+                t_out: l.t_out,
+                size: l.size,
             }
-        }
-    }
+        })
+        .collect();
+    let took = grant(&held, |i| !fine || lots.get(i).is_some_and(|l| l.fine));
+    let usd: f64 = lots
+        .iter()
+        .zip(&took)
+        .filter(|x| *x.1)
+        .map(|x| x.0.usd)
+        .sum();
     (usd / 4.0, took)
 }
 
@@ -326,12 +320,12 @@ pub fn run(a: &Args) -> Result<()> {
                 .is_some_and(|s| s / p < FINE);
         }
     }
-    let (all, took) = deposit_of(&orders, &lots, &fine_of, false);
-    let (fine, took_fine) = deposit_of(&orders, &lots, &fine_of, true);
+    let (all, took) = deposit_of(&orders, &lots, false);
+    let (fine, took_fine) = deposit_of(&orders, &lots, true);
     let differ = lots
         .iter()
         .zip(&took)
-        .filter(|(l, t)| l.resting != **t)
+        .filter(|(l, t)| l.first_come != **t)
         .count();
     let fine_lots = lots.iter().filter(|l| l.fine).count();
     println!(
@@ -423,20 +417,22 @@ fn emit(out: &Path, orders: &[Order], lots: &[Lot], fine_of: &[bool]) -> Result<
         .iter()
         .enumerate()
         .map(|(i, l)| {
+            let job = orders.get(l.order).map_or("", |o| o.job.as_str());
             format!(
-                "{i}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{i}\t{}\t{}\t{}\t{}\t{}\t{}\t{job}\t{}",
                 l.order,
                 l.grid,
                 l.t_in,
                 l.t_out,
                 u8::from(l.fine),
-                l.p_in
+                l.p_in,
+                l.pos
             )
         })
         .collect();
     write(
         &out.join("lots.tsv"),
-        "lot\torder\tgrid\tt_in_ms\tt_out_ms\tfine\tp_in",
+        "lot\torder\tgrid\tt_in_ms\tt_out_ms\tfine\tp_in\tjob\tpos",
         &lines,
     )?;
     let lines: Vec<String> = lots

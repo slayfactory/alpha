@@ -3,7 +3,7 @@
 
 use super::blind::CANCEL_MS;
 use super::data::{block, load, month, Data, Lot, BLOCKS, GRIDS, HALF};
-use super::deposit::{planned_usd, taken, Sent};
+use super::deposit::{grant, Held};
 use super::marks::{fate, Fate, AGE, AGE_BESIDE, OWN_UNDER};
 use super::table::{get, write, Table};
 use crate::wickentry::retune::natr::Rng;
@@ -18,7 +18,6 @@ const RISK: f64 = 5.0;
 const FEE_PCT: f64 = 0.028;
 /// A target closer than this (or behind us) is a row of its own.
 const NEAR_PCT: f64 = 0.1;
-const DELAY_MS: i64 = 4;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -286,53 +285,6 @@ fn orders_by_group(d: &Data, money: &[Money]) -> Vec<String> {
     out
 }
 
-/// The orders of one grid for the deposit, under the rule (`age` = `Some`) or as the base has them.
-fn sent(d: &Data, money: &[Money], grid: u32, fine: bool, age: Option<i64>) -> Vec<Sent> {
-    let mut of: HashMap<usize, Vec<usize>> = HashMap::new();
-    for (i, l) in d.lots.iter().enumerate() {
-        of.entry(l.order).or_default().push(i);
-    }
-    let mut out = Vec::new();
-    for (i, o) in d.orders.iter().enumerate() {
-        if o.grid != grid || (fine && !o.fine) {
-            continue;
-        }
-        let mine: Vec<(usize, i64, f64)> = of
-            .get(&i)
-            .into_iter()
-            .flatten()
-            .filter_map(|&k| Some((k, d.lots.get(k)?.t_out, money.get(k)?.size)))
-            .collect();
-        let usd = if mine.is_empty() {
-            planned_usd(o.blow_pct)
-        } else {
-            mine.iter().map(|m| m.2).sum()
-        };
-        let mut s = Sent {
-            at: o.at,
-            gone: o.gone,
-            usd,
-            lots: mine,
-        };
-        if let Some(age) = age {
-            match rule_of(d, i, age) {
-                Fate::NotSent => continue,
-                Fate::TakenBack => {
-                    s.lots.clear();
-                    s.gone = d
-                        .mark(i)
-                        .and_then(|m| m.u)
-                        .map_or(s.gone, |u| u + age + DELAY_MS);
-                }
-                Fate::Cancelled(at) => s.gone = at,
-                Fate::Stays => {}
-            }
-        }
-        out.push(s);
-    }
-    out
-}
-
 /// What the rule does with order `i`.
 fn rule_of(d: &Data, i: usize, age: i64) -> Fate {
     let Some(o) = d.orders.get(i) else {
@@ -342,22 +294,46 @@ fn rule_of(d: &Data, i: usize, age: i64) -> Fate {
     fate(d.mark(i).and_then(|m| m.u), age, d.send(i), fill, o.gone)
 }
 
-/// $ of the four grids' deposits / 4 by (block, month, side).
+/// $ of the four grids' first-come deposits / 4 by (block, month, side); `age` = `Some`: the lots the rule takes back or does not send do not exist,
+/// and their room goes to later lots by the same deposit.
 fn deposit(
     d: &Data,
     money: &[Money],
     fine: bool,
     age: Option<i64>,
 ) -> BTreeMap<(usize, u32, i8), f64> {
+    let held: Vec<Held> = d
+        .lots
+        .iter()
+        .enumerate()
+        .map(|(i, l)| Held {
+            grid: l.grid,
+            t_in: l.t_in,
+            coin: d
+                .orders
+                .get(l.order)
+                .map_or_else(String::new, |o| o.coin.clone()),
+            job: l.job.clone(),
+            pos: l.pos.clone(),
+            t_out: l.t_out,
+            size: money.get(i).map_or(0.0, |m| m.size),
+        })
+        .collect();
+    let took = grant(&held, |i| {
+        d.lots.get(i).is_some_and(|l| {
+            (!fine || l.fine)
+                && age.is_none_or(|age| {
+                    !matches!(rule_of(d, l.order, age), Fate::NotSent | Fate::TakenBack)
+                })
+        })
+    });
     let mut out = BTreeMap::new();
-    for grid in [0, 250, 500, 750] {
-        for k in taken(&sent(d, money, grid, fine, age), DELAY_MS) {
-            let (Some(l), Some(m)) = (d.lots.get(k), money.get(k)) else {
-                continue;
-            };
-            let sd = d.orders.get(l.order).map_or(0, |o| o.sd);
-            *out.entry((block(l.t_in), month(l.t_in), sd)).or_insert(0.0) += m.usd / GRIDS;
-        }
+    for (i, _) in took.iter().enumerate().filter(|x| *x.1) {
+        let (Some(l), Some(m)) = (d.lots.get(i), money.get(i)) else {
+            continue;
+        };
+        let sd = d.orders.get(l.order).map_or(0, |o| o.sd);
+        *out.entry((block(l.t_in), month(l.t_in), sd)).or_insert(0.0) += m.usd / GRIDS;
     }
     out
 }

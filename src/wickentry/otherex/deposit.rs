@@ -1,74 +1,83 @@
-//! The one 500 $ deposit of a grid where orders rest side by side: the rule of `book::flight`'s resting deposit (`all_deposit.rs::rest`), on orders that
-//! can also end early. An order holds nothing until it fills; a fill that leaves no room for another resting order takes that one back `delay` ms later.
-
-use std::collections::BTreeMap;
+//! The frozen book's one 500 $ deposit of a grid: first come (fill time, coin, job, pos), a lot only while its whole size fits, held to its exit
+//! (`book::followtables::grant`; the stored column `first_come` of `all-deposit-lots.tsv`).
 
 pub const DEPOSIT: f64 = 500.0;
-const RISK: f64 = 5.0;
-/// Both sides as takers, the fraction the engine's planned size counts in.
-const FEES: f64 = 0.0007;
 
+/// One filled lot as the deposit sees it.
 #[derive(Clone, Debug, Default)]
-pub struct Sent {
-    /// the ms the order arrived and the ms it ended
-    pub at: i64,
-    pub gone: i64,
-    /// the $ it would fill
-    pub usd: f64,
-    /// (the lot's index, exit ms, $)
-    pub lots: Vec<(usize, i64, f64)>,
+pub struct Held {
+    pub grid: u32,
+    pub t_in: i64,
+    pub coin: String,
+    pub job: String,
+    pub pos: String,
+    pub t_out: i64,
+    pub size: f64,
 }
 
-/// The size of an order that never filled: the stop is a quarter of the blow, 5 % at most.
+/// For every lot, whether its grid's deposit takes it; `offered` = the lots that exist in this book.
 #[must_use]
-pub fn planned_usd(blow_pct: f64) -> f64 {
-    let stop = (blow_pct / 4.0).min(5.0) / 100.0;
-    (RISK / (stop + FEES)).min(DEPOSIT)
-}
-
-/// The lots one grid's deposit takes. `orders` in the file's order: it breaks ties of the same ms.
-#[must_use]
-pub fn taken(orders: &[Sent], delay: i64) -> Vec<usize> {
-    let mut events: Vec<(i64, u8, usize)> = orders
-        .iter()
-        .enumerate()
-        .flat_map(|(i, o)| [(o.at, 1, i), (o.gone, 2, i)])
-        .collect();
-    events.sort_unstable();
-    let mut held: Vec<(i64, f64)> = Vec::new();
-    // the resting orders: the time each stops to rest after a take-back
-    let mut live: BTreeMap<usize, Option<i64>> = BTreeMap::new();
-    let mut out = Vec::new();
-    for (t, kind, i) in events {
-        let Some(o) = orders.get(i) else { continue };
-        held.retain(|h| h.0 > t);
-        let mut used: f64 = held.iter().map(|h| h.1).sum();
-        if kind == 1 {
-            if used + o.usd <= DEPOSIT + 1e-9 {
-                live.insert(i, None);
-            }
-            continue;
-        }
-        let Some(dead) = live.remove(&i) else {
-            continue;
+pub fn grant(lots: &[Held], offered: impl Fn(usize) -> bool) -> Vec<bool> {
+    let mut order: Vec<usize> = (0..lots.len()).filter(|&i| offered(i)).collect();
+    order.sort_by(|&a, &b| {
+        let key = |i: usize| {
+            lots.get(i).map(|l| {
+                (
+                    l.grid,
+                    l.t_in,
+                    l.coin.as_str(),
+                    l.job.as_str(),
+                    l.pos.as_str(),
+                )
+            })
         };
-        if dead.is_some_and(|d| d <= t) || o.lots.is_empty() {
-            continue;
+        key(a).cmp(&key(b))
+    });
+    let mut took = vec![false; lots.len()];
+    // (exit ms, $ held)
+    let mut held: Vec<(i64, f64)> = Vec::new();
+    let mut grid = None;
+    for i in order {
+        let Some(l) = lots.get(i) else { continue };
+        if grid != Some(l.grid) {
+            grid = Some(l.grid);
+            held.clear();
         }
-        for &(lot, exit, usd) in &o.lots {
-            out.push(lot);
-            held.push((exit, usd));
-            used += usd;
-        }
-        for (other, dead) in &mut live {
-            if dead.is_none()
-                && orders
-                    .get(*other)
-                    .is_some_and(|y| used + y.usd > DEPOSIT + 1e-9)
-            {
-                *dead = Some(t + delay);
+        held.retain(|h| h.0 > l.t_in);
+        let used: f64 = held.iter().map(|h| h.1).sum();
+        if used + l.size <= DEPOSIT + 1e-9 {
+            held.push((l.t_out, l.size));
+            if let Some(t) = took.get_mut(i) {
+                *t = true;
             }
         }
     }
-    out
+    took
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lot(grid: u32, t_in: i64, t_out: i64, size: f64) -> Held {
+        Held {
+            grid,
+            t_in,
+            t_out,
+            size,
+            ..Held::default()
+        }
+    }
+
+    #[test]
+    fn first_come_and_a_taken_away_lot_frees_its_room() {
+        let lots = [
+            lot(0, 10, 100, 400.0),
+            lot(0, 20, 30, 200.0),
+            lot(0, 100, 110, 300.0),
+            lot(1, 20, 30, 500.0),
+        ];
+        assert_eq!(grant(&lots, |_| true), [true, false, true, true]);
+        assert_eq!(grant(&lots, |i| i != 0), [false, true, true, true]);
+    }
 }

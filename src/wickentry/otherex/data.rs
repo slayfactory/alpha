@@ -71,6 +71,8 @@ pub struct Lot {
     pub t_out: i64,
     pub fine: bool,
     pub p_in: f64,
+    pub job: String,
+    pub pos: String,
 }
 
 #[derive(Debug)]
@@ -217,8 +219,9 @@ pub fn load(dir: &Path, marks_file: &Path) -> Result<Data> {
         });
     }
     let t = Table::read(&dir.join("lots.tsv"))?;
-    let [order, grid, t_in, t_out, fine, p_in] =
-        t.places(["order", "grid", "t_in_ms", "t_out_ms", "fine", "p_in"])?;
+    let [order, grid, t_in, t_out, fine, p_in, job, pos] = t.places([
+        "order", "grid", "t_in_ms", "t_out_ms", "fine", "p_in", "job", "pos",
+    ])?;
     let mut lots = Vec::new();
     for r in &t.rows {
         lots.push(Lot {
@@ -228,6 +231,8 @@ pub fn load(dir: &Path, marks_file: &Path) -> Result<Data> {
             t_out: get(r, t_out)?,
             fine: text(r, fine)? == "1",
             p_in: get(r, p_in)?,
+            job: text(r, job)?.into(),
+            pos: text(r, pos)?.into(),
         });
     }
     Ok(Data {
