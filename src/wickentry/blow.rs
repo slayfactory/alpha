@@ -2,6 +2,9 @@
 //! (`kb/task/TK-1125/macd-exit/bank/scripts/react5.py` / `react7.py`; the bounce form `critic-bank/q6.py` on srv), owner «таймер мне совсем не нравится». Everything is read from event times, never a clock.
 //!
 //! * Blow (side `sd` = +1 buy): the print is `be` % or more below the last print at or before its time - `bw` (sell: above); the first one in `bq` ms of quiet of that coin and side (counted from the last blow, armed or not).
+//! * The state in place of the quiet time (`bh=1`, owner «таймер мне совсем не нравится»; no `bq`): a blow counts only when its reference print is at or after the end of the side's last order or lot (in flight, in the book and open
+//!   alike: the reference print is before the blow). The end of an order that did not fill = the time the engine gives it up; of a lot = its exit; of a fill the engine refuses = the fill's print. An unarmed blow sends nothing and leaves the
+//!   side as it was. The end is never later than the last print of the tape. One order at a time, so the orders of a side are made one by one (`state_fill`), each after the exit of the one before.
 //! * Coin choice: the engine's own selector (the `k` wicks of the arm window and the hour rank `topn`) at the decision second of the blow print; the range gate `rg` and the approach-share gate are rung filters and are not applied.
 //! * Delay form (`bb` = 0): the order rests at the extreme of the prints from the reference print to 50 ms before it is live (`bd` ms after the blow), `bo` % beyond it (under zero: short of it, PS-1515; not with `bs=f`); it is not sent when the last print before it is live is
 //!   already beyond the price; it lives `bl` ms from the moment it is live.
@@ -82,6 +85,8 @@ pub struct BlowCfg {
     pub arrival_first: bool,
     /// `wx`: which extreme of the wave gets the order; 1 = the first (the stored form), 2 = the next one, 12 = both in turn
     pub wx: u8,
+    /// `bh=1`: our own order or lot, not the quiet time, keeps a side from the next blow
+    pub state: bool,
 }
 
 /// Which side of the blow the order takes.
@@ -117,6 +122,7 @@ impl BlowCfg {
         wait_ms: 0,
         arrival_first: false,
         wx: 1,
+        state: false,
     };
 
     /// `bs=f`: the order is on the side of the move.
@@ -401,54 +407,7 @@ pub fn blow_fills(
             if !(ctx.armed)(ti) {
                 continue;
             }
-            let o = BlowOrder {
-                sd,
-                rung: BLOW_RUNG,
-                t_blow: ti,
-                t_bounce: 0,
-                t_break: 0,
-                t_order: 0,
-                t_gone: 0,
-                why: Gone::NotSent,
-                price: f64::NAN,
-                ref_p: pj,
-                ext: pi,
-                max1s: f64::NAN,
-                i_fill: usize::MAX,
-                parent: usize::MAX,
-                taker: false,
-                rejected: 0,
-                old_ext: false,
-                i_blow: i,
-                i_ref: jr,
-                blow_move: f64::NAN,
-                way_move: f64::NAN,
-                drops: Drops::default(),
-            };
-            let mut passed = None;
-            let mut o = match cfg.with {
-                With::Against if cfg.bounce > 0.0 && cfg.bx > 0 => {
-                    let pass = (cfg.wx == 2).then_some(0);
-                    flight_fill(t, p, tick, i, jr, cfg, ctx, pass, &mut passed, o)
-                }
-                With::Against if cfg.bounce > 0.0 => bounce_fill(t, p, tick, i, jr, cfg, ctx, o),
-                With::Against => delay_fill(t, p, tick, i, jr, cfg, ctx, o),
-                With::Break => break_fill(t, p, tick, i, jr, cfg, ctx, o),
-                With::Now => take(t, p, cfg, ctx, ti.saturating_add(cfg.flight_ms), o),
-            };
-            let seen = if o.t_order > 0 {
-                t.partition_point(|&x| x < o.t_order)
-            } else {
-                t.partition_point(|&x| x <= o.t_gone)
-            };
-            // `bx` has read it up to the print it sent on
-            if cfg.bx == 0 || o.max1s.is_nan() {
-                o.max1s = max_1s(t, p, jr, seen.max(i + 1), sd);
-            }
-            // from here the record is the order's: a `bs=f` order is on the other side of the blow
-            if cfg.follows() {
-                o.sd = -sd;
-            }
+            let o = one_order(t, p, tick, i, jr, sd, cfg, ctx, log);
             if o.why == Gone::Filled {
                 list.push(BlowFill {
                     i: o.i_fill,
@@ -456,8 +415,6 @@ pub fn blow_fills(
                     base: o.ext,
                 });
             }
-            log.extend(passed);
-            log.push(o);
         }
         list.sort_by_key(|f| f.i);
     }
@@ -465,6 +422,139 @@ pub fn blow_fills(
     if cfg.follows() {
         out.swap(0, 1);
     }
+}
+
+/// The order of the blow of side `sd` at print `i` (its reference print `j`), followed to its end and written to `log`.
+#[allow(clippy::too_many_arguments)]
+fn one_order(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i: usize,
+    j: usize,
+    sd: f64,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    log: &mut Vec<BlowOrder>,
+) -> BlowOrder {
+    let at = |k: usize| p.get(k).copied().unwrap_or(f64::NAN);
+    let ti = t.get(i).copied().unwrap_or(0);
+    let o = BlowOrder {
+        sd,
+        rung: BLOW_RUNG,
+        t_blow: ti,
+        t_bounce: 0,
+        t_break: 0,
+        t_order: 0,
+        t_gone: 0,
+        why: Gone::NotSent,
+        price: f64::NAN,
+        ref_p: at(j),
+        ext: at(i),
+        max1s: f64::NAN,
+        i_fill: usize::MAX,
+        parent: usize::MAX,
+        taker: false,
+        rejected: 0,
+        old_ext: false,
+        i_blow: i,
+        i_ref: j,
+        blow_move: f64::NAN,
+        way_move: f64::NAN,
+        drops: Drops::default(),
+    };
+    let mut passed = None;
+    let mut o = match cfg.with {
+        With::Against if cfg.bounce > 0.0 && cfg.bx > 0 => {
+            let pass = (cfg.wx == 2).then_some(0);
+            flight_fill(t, p, tick, i, j, cfg, ctx, pass, &mut passed, o)
+        }
+        With::Against if cfg.bounce > 0.0 => bounce_fill(t, p, tick, i, j, cfg, ctx, o),
+        With::Against => delay_fill(t, p, tick, i, j, cfg, ctx, o),
+        With::Break => break_fill(t, p, tick, i, j, cfg, ctx, o),
+        With::Now => take(t, p, cfg, ctx, ti.saturating_add(cfg.flight_ms), o),
+    };
+    let seen = if o.t_order > 0 {
+        t.partition_point(|&x| x < o.t_order)
+    } else {
+        t.partition_point(|&x| x <= o.t_gone)
+    };
+    // `bx` has read it up to the print it sent on
+    if cfg.bx == 0 || o.max1s.is_nan() {
+        o.max1s = max_1s(t, p, j, seen.max(i + 1), sd);
+    }
+    // from here the record is the order's: a `bs=f` order is on the other side of the blow
+    if cfg.follows() {
+        o.sd = -sd;
+    }
+    log.extend(passed);
+    log.push(o);
+    o
+}
+
+/// `bh=1`: where a side stands between its orders.
+#[derive(Clone, Copy, Debug)]
+pub struct Side {
+    /// the end of the side's last order or lot; `i64::MAX` while the lot of a fill is open
+    pub free: i64,
+    /// the next print of the window to read, and the cursor of its reference print
+    next: usize,
+    j: usize,
+}
+
+impl Side {
+    pub const NEW: Side = Side {
+        free: i64::MIN,
+        next: 0,
+        j: 0,
+    };
+
+    /// A new window: the prints are read from `i0`; `free` is carried.
+    pub fn window(&mut self, i0: usize) {
+        (self.next, self.j) = (i0, 0);
+    }
+}
+
+/// `bh=1`: the side's orders, one after another from where it stands, up to the first that fills or the window's end; every one is written to `log`. A fill closes the side (`free` = `i64::MAX`) until the caller says when its lot left.
+#[allow(clippy::too_many_arguments)]
+pub fn state_fill(
+    t: &[i64],
+    p: &[f64],
+    tick: f64,
+    i1: usize,
+    cfg: &BlowCfg,
+    ctx: &BlowCtx,
+    sd: f64,
+    side: &mut Side,
+    log: &mut Vec<BlowOrder>,
+) -> Option<BlowFill> {
+    let last = t.last().copied()?;
+    for i in side.next..i1.min(t.len()).min(p.len()) {
+        side.next = i + 1;
+        let (Some(&ti), Some(&pi)) = (t.get(i), p.get(i)) else {
+            break;
+        };
+        let Some(jr) = ref_print(t, i, cfg.win_ms, &mut side.j) else {
+            continue;
+        };
+        let (Some(&tj), Some(&pj)) = (t.get(jr), p.get(jr)) else {
+            break;
+        };
+        if tj < side.free || short_of(sd, pi, pj, cfg.x) || !(ctx.armed)(ti) {
+            continue;
+        }
+        let o = one_order(t, p, tick, i, jr, sd, cfg, ctx, log);
+        if o.why == Gone::Filled {
+            side.free = i64::MAX;
+            return Some(BlowFill {
+                i: o.i_fill,
+                price: o.price,
+                base: o.ext,
+            });
+        }
+        side.free = o.t_gone.min(last);
+    }
+    None
 }
 
 /// The taker order of `bs=f` in the book at `live`: it fills at the first print from then on, at or before `live` + `bt`, that may fill it (`ctx.accept`: its own aggressor), `ctx.slip` worse than the print. `o.sd` is still the blow's side.
