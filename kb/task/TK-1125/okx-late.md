@@ -28,3 +28,18 @@ No R, no $ of a result, nothing after the arrival but the book itself. Owner: «
 ## Found on the way
 - **BBUSDT is another asset on OKX:** OKX / Binance = 970, inside the 5 % of a power of ten that H-513's rule allows (Binance 0.009, OKX 9.0). 7 of the 188 triggers, none a fill, about 28 000 $ «standing» each. The rule for step 2 should ask for the unit the name says.
 - Two arrivals recounted from the raw files (`tools/p42/tk1125/okx_size_hand.py`): 3 691.89 $ and 399.61 $, the same as the reader.
+
+## The gate on 27 days (PS-1527): passed, deposit 428 $, «who went to whom» by one coin-day
+
+October's days other than 2, 10, 18, 26, the cell's own walk (`lagtake size`, `okx.rs`), no net % and no $ of a result printed. All tables: `okx-late-gate.md`; one line an order: srv `/data/tk1125/okx-late/size.tsv`.
+
+- 3 405 orders, **837 fills** on 91 contracts, 193 coin-days. 264 of 548 contracts are on OKX; out as another asset 12 209 moments (today INIT, JD, BB, ON, QNT, OPENAI are off the unit), no standing difference 158.
+- **Size, the smaller of B and C: median 428 $** (25 % is 0 $, 75 % 3 173; 100 $ and more in 514, 500 $ in 404). Without the largest coin-day (IRYSUSDT 23.10, 350 fills) 412 $; the book before the arrival alone 1 345 $; without the band 1 230 $ (1 496 fills).
+- **+ 1 s, by the sum:** OKX closes 56 % of the gap, Binance comes back -7 %. **By coin-days: OKX more 97, Binance more 96.** By middle prices 94 to 99, Binance more: that reading would stop the page. Without the largest coin-day 96 to 96. The page names no price; the last print is read here, as in the critic's count.
+- + 5 s: OKX 51 %, Binance 18 %; by coin-days 73 to 120, Binance more.
+- October's 900 fills x 48 / 31 = 1 394 against the floor 753 (sd 2.94 % of the net a trade, mean hidden).
+- Wait for the fill's print: 218 under 5 ms, 466 at 5 - 100 ms, 153 over 100.
+
+**The check on the four old days.** The same code on the critic's list: 59 fills, smaller of B and C 0 / 794 / 2 777; his 58, 0 / 811 / 2 777. The one more is APRUSDT 26.10 (ms 1792981472364): a print under 2.5 % in the ms of a moment he skipped as blocked lifts the block here. Without it: 58, 0 / 811 / 2 777, 100 $ and more 37, 500 $ and more 31, as his. The full walk on those days has 63 fills (56 in both, 7 only here, 3 only on his list): his list carried the positions of the old fill rule.
+
+The check also found a bug of mine before the numbers above: the prints' dollars were not multiplied by the contract size (the book's were; step 1 above is untouched).
