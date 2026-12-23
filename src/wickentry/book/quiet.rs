@@ -21,9 +21,9 @@ pub const BASE: u32 = 1504;
 /// 1504 with `bh=1`.
 pub const STATE: u32 = 1951;
 /// The robot learns of a lot's exit this long after it (the cell's `bf`).
-const LEARN_MS: i64 = 4;
+pub(super) const LEARN_MS: i64 = 4;
 /// A blow sooner than this after the side's last end is in the same chain.
-const CHAIN_MS: i64 = 60_000;
+pub(super) const CHAIN_MS: i64 = 60_000;
 /// Our bar for one chain's loss, R.
 const CHAIN_BAR_R: f64 = -5.0;
 /// Where a new blow stands against the extreme of the side's order before it.
@@ -70,7 +70,7 @@ fn since(blows: &Blows, l: &Lot) -> &'static str {
 }
 
 /// The lots of `cell` with a partner in `base` (kept) and without one (new), the lots of `base` without one (lost) and the partners of the kept.
-fn split<'a>(base: &[&'a Lot], cell: &[&'a Lot]) -> [Vec<&'a Lot>; 4] {
+pub(super) fn split<'a>(base: &[&'a Lot], cell: &[&'a Lot]) -> [Vec<&'a Lot>; 4] {
     let pairs = matched(base, cell);
     let in_b: BTreeSet<usize> = pairs.iter().map(|p| p.0).collect();
     let in_c: BTreeSet<usize> = pairs.iter().map(|p| p.1).collect();
@@ -102,20 +102,20 @@ fn ours(c: u32) -> bool {
 }
 
 /// (grid, coin, side, the blow's time): one order of a cell.
-type Key = (u32, String, i8, i64);
+pub(super) type Key = (u32, String, i8, i64);
 
-fn key(o: &Order) -> Key {
+pub(super) fn key(o: &Order) -> Key {
     (o.phase, o.coin.clone(), o.sd, o.t_blow)
 }
 
-fn key_of(l: &Lot) -> Key {
+pub(super) fn key_of(l: &Lot) -> Key {
     (l.phase, l.coin.clone(), l.sd, l.t_blow)
 }
 
 /// How one cell's lot left: its exit kind and time.
-type Left = HashMap<Key, (String, i64)>;
+pub(super) type Left = HashMap<Key, (String, i64)>;
 
-fn left_of(held: &[Held], cell: u32) -> Left {
+pub(super) fn left_of(held: &[Held], cell: u32) -> Left {
     held.iter()
         .filter(|h| h.lot.cell == cell)
         .map(|h| (key_of(&h.lot), (h.end.clone(), h.lot.t_out)))
@@ -123,7 +123,7 @@ fn left_of(held: &[Held], cell: u32) -> Left {
 }
 
 /// The end of the side after the order: the engine's own (`bh=1`), else the lot's exit and `LEARN_MS`, else the time the order was given up.
-fn end_of(o: &Order, left: &Left) -> i64 {
+pub(super) fn end_of(o: &Order, left: &Left) -> i64 {
     if o.t_end > 0 {
         return o.t_end;
     }
@@ -134,7 +134,7 @@ fn end_of(o: &Order, left: &Left) -> i64 {
 }
 
 /// The orders of one cell by (block, grid, coin, side), in the order of the blow.
-fn sides(orders: &[Order], cell: u32) -> BTreeMap<(&str, u32, &str, i8), Vec<&Order>> {
+pub(super) fn sides(orders: &[Order], cell: u32) -> BTreeMap<(&str, u32, &str, i8), Vec<&Order>> {
     let mut out: BTreeMap<_, Vec<&Order>> = BTreeMap::new();
     for o in orders.iter().filter(|o| o.cell == cell) {
         out.entry((o.job.as_str(), o.phase, o.coin.as_str(), o.sd))

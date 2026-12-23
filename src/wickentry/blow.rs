@@ -7,6 +7,8 @@
 //!   The end of an order that did not fill = the time the engine gives it up (the wave's close and `bf`), with no such bar on the tape the window's last print; of a lot = its exit and `bf`, in which the robot learns of it; of a fill the
 //!   fill rules refuse = the fill's print. The state is the engine's, before the deposit. An unarmed blow sends nothing and leaves the side as it was. One order at a time, so the orders of a side are made one by one (`state_fill`), each
 //!   after the exit of the one before.
+//! * After a stop the wave has to end first (`bh=2`, PS-1524; `bh=1` in everything else): a lot that left by the stop holds its side until the exit the lot would have had without it: the exit MACD on its closed bars, counted from the
+//!   bar of the fill, crosses to the lot's side and has its first weaker bar. The side is free at the later of that bar's end and the exit print, and `bf`; a turn that never comes holds it to the tape's last print.
 //! * Coin choice: the engine's own selector (the `k` wicks of the arm window and the hour rank `topn`) at the decision second of the blow print; the range gate `rg` and the approach-share gate are rung filters and are not applied.
 //! * Delay form (`bb` = 0): the order rests at the extreme of the prints from the reference print to 50 ms before it is live (`bd` ms after the blow), `bo` % beyond it (under zero: short of it, PS-1515; not with `bs=f`); it is not sent when the last print before it is live is
 //!   already beyond the price; it lives `bl` ms from the moment it is live.
@@ -89,6 +91,8 @@ pub struct BlowCfg {
     pub wx: u8,
     /// `bh=1`: our own order or lot, not the quiet time, keeps a side from the next blow
     pub state: bool,
+    /// `bh=2` (with `state`): after a stop the side also waits for the turn of the lot's exit MACD
+    pub turn: bool,
 }
 
 /// Which side of the blow the order takes.
@@ -125,6 +129,7 @@ impl BlowCfg {
         arrival_first: false,
         wx: 1,
         state: false,
+        turn: false,
     };
 
     /// `bs=f`: the order is on the side of the move.
