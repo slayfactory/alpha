@@ -1142,7 +1142,7 @@ pub fn changed_steps(days: &Days) -> BTreeMap<&str, i64> {
 }
 
 /// Does another lot of the coin and side, filled at `other`, take the lot filled at `t_in` out of the set? `past`: only one filled at
-/// or before it (known at the send); else one on either side, which looks ahead: a blow that grows takes itself out.
+/// or before it (known at the fill); else one on either side, which looks ahead: a blow that grows takes itself out.
 pub fn opened_near(t_in: i64, other: i64, past: bool) -> bool {
     let d = t_in - other;
     if past {
