@@ -9,7 +9,7 @@ Owner: «также мне кажется можно что то поделат�
 Fine step, one 500 $ deposit a grid.
 
 1. **Live rule 1 009 $ (202 % of 500 $) at a drawdown of 52 $; every take-back by `alive` gives less, 803 - 888 $, at a drawdown of 55 - 63 $.** Best border of 5 by $: 0 (888 $); by $ at the live drawdown: 0.1 (833 $). Clock of 20 ms beside: 829 $ at 30 $. Both gates came out as named.
-2. **`alive` beside the clock (223 waiting lots): slope of R from the lowest to the highest `alive`, clock held, -0.11 R [-0.80 .. 0.58]**; halves -0.08 [-0.84 .. 0.90] and -0.43 [-2.20 .. 0.80]. The page's condition for an engine run (band off zero on both halves) is not met.
+2. **`alive` beside the clock (223 waiting lots): slope of R from the lowest to the highest `alive`, clock held, -0.11 R [-0.80 .. 0.58]**; halves -0.08 [-0.84 .. 0.90] and -0.43 [-2.20 .. 0.80]. The page's condition for an engine run (band off zero on both halves) is not met. The slope's error is 0.35 R: the test sees about 1.0 R between the lowest and the highest `alive`, not less.
 3. **The other way round: the clock with `alive` held -0.53 R [-0.97 .. 0.10].** Waiting lots by thirds of `alive`: 0.25 / 0.25 / 0.20 R a lot; filled at once 0.82 [0.59 .. 1.09].
 4. **`burst`, thirds: 0.23 [-0.09 .. 0.46] / 0.75 [0.51 .. 0.99] / 0.51 [0.22 .. 0.84] R a lot**; its slope 0.48 [-0.11 .. 1.12] alone, 0.22 [-0.27 .. 0.78] with the clock held.
 5. Row beside, not held against the clock: `back` (other side since the extreme over the stick's $, read at T) 0.71 / 0.56 / 0.21 R by thirds. T moves with the fill, so a longer wait piles more up.
@@ -36,7 +36,7 @@ Long / short, read out of the joint book (7 tries each):
 | alive = 0 | 448 / 31 / 491 / 108 | 440 / 62 / 478 / 191 |
 | clock 20 ms | 355 / 21 / 553 / 66 | 474 / 43 / 740 / 144 |
 
-Every contract beside: live 1 334 $ at 151 $; `alive` borders 0.5 .. 0: 920 / 972 / 1 112 / 1 160 / 1 173 $ at 62 / 83 / 93 / 94 / 102 $, at the live drawdown 2 238 / 1 776 / 1 799 / 1 871 / 1 734 $; clock 959 $ at 60 $ (2 422 $). In $ the difference to live is -414 [-777 .. -65] and -362 [-709 .. -41] for 0.5 and 0.2; the other bands cross zero. Here the drawdown falls more than the $, unlike the fine step.
+Every contract beside: live 1 334 $ at 151 $; `alive` borders 0.5 .. 0: 920 / 972 / 1 112 / 1 160 / 1 173 $ at 62 / 83 / 93 / 94 / 102 $, at the live drawdown 2 238 / 1 776 / 1 799 / 1 871 / 1 734 $; clock 959 $ at 60 $ (2 422 $). In $ the difference to live is -414 [-777 .. -65] and -362 [-709 .. -41] for 0.5 and 0.2; the other bands cross zero. Here the drawdown falls more than the $, unlike the fine step; both come from one episode each. Without live's fall of 5 - 11 December the borders stand at 0.81 - 1.03 of live's $ at an equal drawdown (every contract); without the night of 23 October at 1.15 - 1.36 (fine step). The $ alone is less in every row.
 
 ### Thirds (fine step; R a lot, 3-day blocks, 4 000 draws, seed 1)
 | mark, part | lots | R a lot [band] | long / short R | won % | plus/minus | МПП / МПУ R | stopped within 1 s % |
@@ -65,7 +65,7 @@ Stick length and the $ in the window recomputed by awk from the printed millisec
 - No verifier, no critic. The take-back is after the fact: nothing replaces a dropped lot, no engine run; a cancel decided at T is taken to beat the fill, with 4 ms flight and no jitter.
 - The book, the other venues, the size of the $ at the price of our order.
 - `back` against the clock; a window of `alive` other than max(length, 10 ms) (a new try, not counted here).
-- How many of the lots a border drops were already under it at the send (that is "do not send", not "take back").
+- Already under the border at the send: 89 of 183, 52 of 167, 38 of 154, 34 of 148, 5 of 108 dropped lots (0.5 .. 0).
 - Beside, found on the way: the reader of H-529 (`stillflying.rs`) takes the stick's new extremes from `t_blow`, the 5 % print, so its `pace` (median gap) and `last` see only that part of the move. Not changed here.
 
 Tables: `burst-take.tsv`, `burst-thirds.tsv`, `burst-lines.tsv`, `burst-cross.tsv`, `burst-blind.tsv`, `burst-lost.tsv`, `burst-lots.tsv`.
