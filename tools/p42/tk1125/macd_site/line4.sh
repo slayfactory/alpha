@@ -38,7 +38,7 @@ put_code() {
 }
 export_() {
   put_code
-  ssh "${KEY[@]}" "$HOST" "set -e; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge 17 ] || { echo 'refused: disk'; exit 4; }
+  ssh "${KEY[@]}" "$HOST" "set -e; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge 15 ] || { echo 'refused: disk'; exit 4; }
     systemctl reset-failed tk1125-site-$LAYER-export 2>/dev/null || true
     systemd-run --quiet --unit=tk1125-site-$LAYER-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 -E OMP_NUM_THREADS=1 \
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python

@@ -1,4 +1,53 @@
 # Leverage 2 and reinvestment, cell 1504 (23.12.2026)
 
-State (running): engine passes `/data/tk1125/lev2/x1|x2` done (1x gate byte-equal on 4 grids), reader binary `/data/tk1125/lev2/bin/alpha-wickentry`.
-Next: `tools/p42/tk1125/lev2/read.sh` on srv (unit `tk1125-lev2-read`), then `line4.sh lots|export|check step`, page upload, tables here, tests, CI.
+Owner, 23.12: «ок ладно дай второе плечо и выгрузи сделки по актуальному самому топовому что ты придумал», «без компаундинга чтоли?», «мне нужно 2 варианта / компаундинг без плеч и с плечом», «зачемвкладки. просто настройки такие сделай». No verdict words; model and measured values only.
+
+## Algorithm
+
+- Object: cell 1504, context `ctx-db`, 4 ms in and out, every contract but LYNUSDT, four grids, 1 Oct – 18 Dec 2026, only price steps under 0.01 % (day before), exit at our own side's price through the stored books.
+- Fixed (f): the engine sizes a lot on a deposit of 500 $: leverage 1 = 5 $ at the stop (fees in), order ≤ 500 $; leverage 2 = `rd=1000`: 10 $ (2 % of the deposit), order ≤ 1 000 $. The order is filled only up to the $ that traded against it (`fc=100`). Open orders together ≤ 500 / 1 000 $.
+- Reinvested (r): the order is planned from the deposit at the lot's open (risk 1 % / 2 %, ≤ 1x / 2x of it), capped by `m_in_usd` of `fills-cap.tsv` (shared with the earlier lots of the coin, side and second); closed lots move the deposit; the exit is walked through the book at that size; walk → sizes again until no size moves by more than 1 $ (leverage 1: 4 rounds, leverage 2: 6).
+- Code: `src/wickentry/book/flight_reinvest.rs` (`book flight --lots --reinvest-lev`), `--buying-power`; scripts `tools/p42/tk1125/lev2/`; outputs srv `/data/tk1125/lev2/` (`tables.txt`, `loss.txt`, `hand.txt`).
+
+## Gates
+
+- Engine: 1504 at leverage 1 in the pass binary (md5 `1ac79503…`) = stored `run-db` `fills.tsv` byte for byte, 4 grids. Leverage 2 differs from it only in `net_usd` (same lots, same orders).
+- Reader, leverage 1: 1 000.70 $, 406.25 trades, drawdown 52.41 $ (the stored reading).
+- Sizing code with the deposit held at 500 $: the same lots as the engine, sizes within 0.014 $.
+- Page: the four countings of the index equal their reader's grid-0 rows (`line4.sh check step`). Three trades by hand against the tape (`hand.txt`): prints at or beyond the limit at entry, exit at or worse than the prints of its ms, fees 4.9 bps, order ≤ $ traded against it.
+
+## Numbers, mean of the four grids (grid 0 in brackets)
+
+| | 1x fixed | 2x fixed | 1x reinvested | 2x reinvested |
+|---|---|---|---|---|
+| deposit at the end, $ | 1 501 (1 495) | 2 393 (2 381) | 2 997 (2 958) | 7 080 (6 818) |
+| gain, % of 500 $ | 200 (199) | 379 (376) | 499 (492) | 1 316 (1 264) |
+| drawdown, % (fixed: of 500; reinvested: of the running top) | 10.5 (10.5) | 20.0 (20.0) | 9.6 (9.4) | 24.8 (27.9) |
+| Sharpe | 10.53 | 10.18 | 9.91 | 7.97 |
+| trades / won | 406.25 / 231.75 | 406.25 / 231.25 | 407.25 / 232.25 | 409.0 / 229.25 |
+| plus over minus | 1.53 | 1.49 | 1.33 | 1.09 |
+| worst trade, % of the deposit at its open | -3.50 | -7.01 | -3.51 | -7.01 |
+| МПП / МПУ, mean, % of the deposit | 1.99 / -0.84 | 3.91 / -1.67 | 1.95 / -0.83 | 3.65 / -1.62 |
+| deepest running loss of a lot, % of the deposit | -3.9 | -7.8 | -3.9 | -7.8 |
+| Oct, % (month start deposit when reinvested) | 123 | 234 | 215 | 662 |
+| Nov, % | 55 | 107 | 64 | 120 |
+| Dec 1–18, % | 22 | 38 | 16 | -15 |
+| long / short, $ | 545 / 456 | 1 027 / 866 | 1 264 / 1 233 | 3 120 / 3 460 |
+| largest order, $ | 385 | 770 | 2 392 | 13 391 |
+| largest open notional, $ (x deposit) | 437 (0.87) | 874 (1.75) | 2 454 (0.92) | 13 391 (1.75) |
+| lots filled under their planned $ | 179.75 | 181.75 | 20 | 56 |
+
+- Where the doubled $ of fixed 1x go at 2x: 2 × 1x = 2 001.41 $, 2x = 1 892.68 $, lost 108.73 $: order not filled whole 67.35 $, deeper exit 41.37 $, no lot is taken at only one of the two.
+- Reinvestment without the market's cap and without a deeper book (the same sizing on the fixed lots' prices, no `m_in` cap): leverage 1 ends at 3 700 $ (+640 %) against 2 997 $; leverage 2 at 22 233 $ (+4 347 %) against 7 080 $.
+- Liquidation: at most 1.75 x the deposit is open and the deepest running loss of one lot is 7.8 % of it (the books are per lot; open lots together are not marked at once: not counted).
+
+## Weak points
+
+- Orders up to 13 400 $ (2x reinvested) are read against a stored book and the prints of one second; our own market impact on later prints is not modelled. December is negative there.
+- The prints cap reads ahead one second (model, as before), the arrival of 4 ms in a rush is not a measured fact (spec v8, weak place 1).
+- One seen window (1 Oct – 18 Dec), rule, step and leverage chosen on it; reinvestment compounds that fit.
+- 14 exits of about 1 320 a grid have no book (charged as before).
+
+## Where to look next
+
+Cap an order at a fixed $ (the gap between the capped and the free rows is where the market stops letting money through); count the running loss of all open lots together for a real liquidation line.
