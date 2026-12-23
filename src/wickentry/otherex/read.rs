@@ -1,14 +1,14 @@
 //! `other read`: the one test, then the rule's row, the 90 % row and the rows beside, as PS-1517 lists them. Run only after the blind counts are pushed.
 //! R = $ at our own side's price / 5. Bands: 3-day blocks, 4 000 draws, seed 1; 2.8 SE stands before every difference.
 
-use super::blind::CANCEL_MS;
-use super::data::{block, load, month, Data, Lot, BLOCKS, GRIDS, HALF};
+use super::blind::{clocks, CANCEL_MS};
+use super::data::{block, load, month, Data, Lot, Mark, BLOCKS, GRIDS, HALF};
 use super::deposit::{grant, Held};
 use super::marks::{fate, Fate, AGE, AGE_BESIDE, OWN_UNDER};
 use super::table::{get, write, Table};
 use crate::wickentry::retune::natr::Rng;
 use anyhow::{Context, Result};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 const DRAWS: usize = 4_000;
@@ -252,6 +252,153 @@ fn test(d: &Data, money: &[Money]) -> Vec<String> {
             ),
         );
     }
+    // PS-1502 item 9: the same difference inside the thirds of `gap`, borders from the whole sample
+    let gap = |l: &Lot| d.mark(l.order).and_then(|m| m.gap_less(0));
+    let mut all: Vec<f64> = d.lots.iter().filter(|l| l.fine).filter_map(gap).collect();
+    all.sort_by(f64::total_cmp);
+    let (a, b) = (quantile(&all, 1.0 / 3.0), quantile(&all, 2.0 / 3.0));
+    for (name, lo, hi) in [
+        ("fine_gap_low_third", f64::NEG_INFINITY, a),
+        ("fine_gap_mid_third", a, b),
+        ("fine_gap_top_third", b, f64::INFINITY),
+    ] {
+        let set = test_set(
+            d,
+            |_, l| l.fine && gap(l).is_some_and(|g| g >= lo && g < hi),
+            false,
+        );
+        put_into(&mut out, d, money, name, set);
+    }
+    out
+}
+
+fn put_into(
+    out: &mut Vec<String>,
+    d: &Data,
+    money: &[Money],
+    name: &str,
+    lots: Vec<(usize, String, bool)>,
+) {
+    let cut = demeaned(d, money, &lots);
+    out.push(row(name, &cut, &lots, money));
+}
+
+/// Which way `first` went: the half of the blow on the day's clock, together under 30 ms.
+fn first(d: &Data, medians: &BTreeMap<i64, f64>, order: usize) -> Option<&'static str> {
+    let m = d.mark(order)?;
+    let t_blow = d.events.get(&d.orders.get(order)?.event)?.0;
+    let off = medians
+        .get(&t_blow.div_euclid(86_400_000))
+        .copied()
+        .unwrap_or(0.0);
+    Some(match (m.half_bn, m.half_by) {
+        (Some(b), Some(y)) if ((y - b) as f64 - off).abs() < 30.0 => "first_together",
+        (Some(b), Some(y)) if ((y - b) as f64) < off => "first_bybit",
+        (Some(_), _) => "first_binance",
+        (None, _) => "first_not_known",
+    })
+}
+
+/// The rows of their own (PS-1517): the classes out of the test with their R, the marks' groups, no word.
+fn rows(d: &Data, money: &[Money]) -> Vec<String> {
+    let medians: BTreeMap<i64, f64> = clocks(d)
+        .into_iter()
+        .map(|(day, (med, _))| (day, med as f64))
+        .collect();
+    type Pick<'a> = Box<dyn Fn(&Mark, usize) -> bool + 'a>;
+    let known =
+        |m: &Mark, under: bool| m.clean() && m.both_known[0].is_some_and(|x| (x < HALF) == under);
+    let is = |i: usize, way: &str| first(d, &medians, i) == Some(way);
+    let picks: Vec<(&str, Pick)> = vec![
+        ("all", Box::new(|_, _| true)),
+        ("not_listed", Box::new(|m, _| !m.listed)),
+        ("vendor_no_file", Box::new(|m, _| m.listed && m.no_file)),
+        (
+            "holed",
+            Box::new(|m, _| m.listed && !m.no_file && m.holed > 0),
+        ),
+        (
+            "silent",
+            Box::new(|m, _| m.listed && !m.no_file && m.silent),
+        ),
+        (
+            "both_under_half",
+            Box::new(|m, _| m.clean() && m.both.is_some_and(|x| x < HALF)),
+        ),
+        (
+            "both_half_and_more",
+            Box::new(|m, _| m.clean() && m.both.is_some_and(|x| x >= HALF)),
+        ),
+        (
+            "both_known_under_half",
+            Box::new(move |m, _| known(m, true)),
+        ),
+        (
+            "both_known_half_and_more",
+            Box::new(move |m, _| known(m, false)),
+        ),
+        (
+            "both_known_not_knowable",
+            Box::new(|m, _| m.clean() && m.both_known[0].is_none()),
+        ),
+        (
+            "first_together",
+            Box::new(move |m, i| m.clean() && is(i, "first_together")),
+        ),
+        (
+            "first_binance",
+            Box::new(move |m, i| m.clean() && is(i, "first_binance")),
+        ),
+        (
+            "first_binance_bybit_never_half",
+            Box::new(move |m, i| m.clean() && m.half_by.is_none() && is(i, "first_binance")),
+        ),
+        (
+            "first_bybit",
+            Box::new(move |m, i| m.clean() && is(i, "first_bybit")),
+        ),
+    ];
+    let line = |book: &str, name: &str, of: &[usize]| {
+        let r: Vec<f64> = of
+            .iter()
+            .filter_map(|&i| money.get(i).map(|m| m.r()))
+            .collect();
+        let coins: BTreeSet<&str> = of
+            .iter()
+            .filter_map(|&i| d.orders.get(d.lots.get(i)?.order))
+            .map(|o| o.coin.as_str())
+            .collect();
+        format!(
+            "{book}\t{name}\t{}\t{}\t{}\t{}\t{}",
+            four(r.len() as f64 / GRIDS),
+            coins.len(),
+            four(mean(&r)),
+            four(r.iter().sum::<f64>() / GRIDS),
+            four(r.iter().filter(|&&x| x > 0.0).count() as f64 / r.len().max(1) as f64)
+        )
+    };
+    let mut out = Vec::new();
+    for (book, fine) in [("fine", true), ("every", false)] {
+        for (name, pick) in &picks {
+            let of: Vec<usize> = d
+                .lots
+                .iter()
+                .enumerate()
+                .filter(|(_, l)| {
+                    (!fine || l.fine) && d.mark(l.order).is_some_and(|m| pick(m, l.order))
+                })
+                .map(|(i, _)| i)
+                .collect();
+            out.push(line(book, name, &of));
+        }
+    }
+    // the 90 % row's own row (PS-1517): the target under 0.1 % away on our side, or behind us
+    let near: Vec<usize> = ninety_lots(d)
+        .iter()
+        .filter(|x| x.dist.is_some_and(|v| v < NEAR_PCT))
+        .map(|x| x.i)
+        .collect();
+    out.push(line("fine", "target_near_or_behind", &near));
     out
 }
 
@@ -684,6 +831,11 @@ pub fn run(a: &Args) -> Result<()> {
         &known_at_send(&d, &money),
     )?;
     write(&a.out.join("ninety.tsv"), NINETY_HEAD, &ninety(&d, &money))?;
+    write(
+        &a.out.join("rows.tsv"),
+        "book\trow\tlots_a_grid\tcoins\tmean_R\tR_a_grid\twon",
+        &rows(&d, &money),
+    )?;
     for f in [
         "test",
         "orders-by-group",
@@ -691,6 +843,7 @@ pub fn run(a: &Args) -> Result<()> {
         "rule-deposit",
         "known-at-send",
         "ninety",
+        "rows",
     ] {
         println!(
             "== {f}\n{}",
