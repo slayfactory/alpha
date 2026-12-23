@@ -86,8 +86,8 @@ fn venue_types(tmp: &Path) -> Result<BTreeMap<String, String>> {
     Ok(m)
 }
 
-/// The base coins the Binance table marks as not crypto.
-fn tradfi_bases(path: &Path) -> Result<BTreeSet<String>> {
+/// The contracts the Binance table marks as not crypto.
+fn tradfi_names(path: &Path) -> Result<BTreeSet<String>> {
     let mut rd =
         csv::Reader::from_path(path).with_context(|| format!("read {}", path.display()))?;
     let h = rd.headers()?.clone();
@@ -101,7 +101,7 @@ fn tradfi_bases(path: &Path) -> Result<BTreeSet<String>> {
     for r in rd.records() {
         let r = r?;
         if let (Some(sym), Some("1")) = (r.get(is), r.get(it)) {
-            out.insert(base(sym).to_string());
+            out.insert(sym.to_string());
         }
     }
     Ok(out)
@@ -139,7 +139,7 @@ pub fn run(a: &UniverseArgs) -> Result<()> {
     let page = http::get(FILES, &tmp)?.ok_or_else(|| anyhow!("{FILES}: 404"))?;
     let all = dirs(&String::from_utf8_lossy(&page));
     let types = venue_types(&tmp)?;
-    let tradfi = tradfi_bases(&a.contracts)?;
+    let tradfi = tradfi_names(&a.contracts)?;
     let map = name_map(&a.map)?;
     let (mut kept, mut dropped, mut only) = (String::new(), String::new(), String::new());
     let (mut other, mut n_kept, mut n_drop, mut n_only) = (0usize, 0usize, 0usize, 0usize);
@@ -153,7 +153,7 @@ pub fn run(a: &UniverseArgs) -> Result<()> {
             Some("by name (В-356)".to_string())
         } else if let Some(k) = kind.filter(|k| NOT_CRYPTO.contains(k)) {
             Some(format!("symbolType {k}"))
-        } else if tradfi.contains(base(s)) {
+        } else if map.get(s).is_some_and(|b| tradfi.contains(b)) {
             Some("tradfi in the Binance table".to_string())
         } else {
             None
