@@ -1,9 +1,9 @@
 #!/bin/sh
 # Glue: TK-1125 PS-1510 A, the thin book: list the moments, answer them from the book store (hours it lacks go into an overlay in /dev/shm,
 # removed at the end), read S. Computes nothing. Run under the common engine lock:
-# systemd-run --unit=tk1125-thin --collect -p MemoryMax=40G -p CPUQuota=600% -p EnvironmentFile=/root/.chft.env flock /data/p42-engine.lock sh /data/tk1125/recheck/thin.sh
+# systemd-run --unit=tk1125-thinbook --collect -p MemoryMax=40G -p CPUQuota=600% -p EnvironmentFile=/root/.chft.env flock /data/p42-engine.lock sh /data/tk1125/recheck/thin.sh
 set -eu
-P=/data/tk1125/recheck; T=$P/thin; S=/dev/shm/tk1125-thin-store; BIN=$P/alpha-thin
+P=/data/tk1125/recheck; T=$P/thin; S=/dev/shm/tk1125-thinbook-store; BIN=$P/alpha-thin
 cd $P; mkdir -p $T
 trap 'rm -rf $S' EXIT
 read_() {

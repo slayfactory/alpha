@@ -1,0 +1,34 @@
+part	lots	value	lo	hi	se28	note
+fresh_3_4: share without a book	798.5000	0.0075	-	-	-	-
+fresh_3_4: share of books that end within 2 %	798.5000	0.0000	-	-	-	-
+fresh_3_4: MAIN slope of R on S beside the volume	792.5000	0.3496	0.0002	0.6747	0.4459	SD of S 0.8603, 2.8 SE for one SD 0.3836
+fresh_3_4: beside the step of the day before	792.5000	0.3152	-0.0311	0.6325	0.4428	label
+fresh_3_4: beside the price	792.5000	0.3109	-0.0535	0.6258	0.4547	label
+fresh_3_4: beside the age	792.5000	0.3312	-0.0344	0.6477	0.4474	label
+fresh_3_4: long	454.0000	0.3487	-0.2827	0.6626	0.6879	label
+fresh_3_4: short	338.5000	0.3321	0.0574	0.8974	0.5868	label
+fresh_3_4: the fine step only (day before)	242.2500	0.6018	0.0921	1.1706	0.7671	label
+fresh_3_4: S without the volume anywhere: the $ alone	792.5000	0.4346	0.1104	0.7302	0.4127	label
+fresh_3_4: S alone	792.5000	-0.0625	-0.2392	0.0773	0.2227	label
+fresh_3_4: the step's slope (day before) beside the volume	792.5000	-0.2563	-0.5194	0.0269	0.3806	label
+fresh_3_4: the step's slope with S beside it	792.5000	-0.1648	-0.4530	0.1070	0.3895	share taken by the point 0.3570
+fresh_3_4: without the coin that adds most	769.0000	0.3205	-0.0441	0.6212	0.4468	POWERUSDT
+fresh_3_4: attack, the book 5 s before	792.5000	0.5092	0.2835	0.8256	0.3745	share without a book 0.0075
+fresh_3_4: attack, S shuffled within the day	792.5000	0.0346	-0.0830	0.1539	-	share of shuffles at or below the real slope 1.0000
+base: share without a book	1317.7500	0.0087	-	-	-	-
+base: share of books that end within 2 %	1317.7500	0.0000	-	-	-	-
+base: MAIN slope of R on S beside the volume	1306.2500	0.1926	0.0896	0.5298	0.3246	SD of S 0.8825, 2.8 SE for one SD 0.2865
+base: beside the step of the day before	1306.2500	0.1266	0.0163	0.4658	0.3265	label
+base: beside the price	1306.2500	0.1695	0.0735	0.4969	0.3128	label
+base: beside the age	1306.2500	0.1958	0.0925	0.5316	0.3215	label
+base: long	656.7500	0.2332	-0.0427	0.6450	0.4367	label
+base: short	649.5000	0.1554	0.0441	0.5383	0.3740	label
+base: the fine step only (day before)	409.2500	0.5812	0.2299	0.9875	0.5405	label
+base: S without the volume anywhere: the $ alone	1306.2500	0.2209	0.1211	0.5677	0.3370	label
+base: S alone	1306.2500	0.0146	-0.1002	0.1121	0.1519	label
+base: the step's slope (day before) beside the volume	1306.2500	-0.3210	-0.4749	-0.2015	0.1900	label
+base: the step's slope with S beside it	1306.2500	-0.2637	-0.3982	-0.1311	0.1887	share taken by the point 0.1784
+base: without the coin that adds most	1252.2500	0.1535	0.0388	0.5464	0.3824	BULLAUSDT
+base: attack, the book 5 s before	1306.2500	0.2052	0.0881	0.5566	0.3455	share without a book 0.0087
+base: attack, S shuffled within the day	1306.2500	0.0357	-0.0571	0.1267	-	share of shuffles at or below the real slope 1.0000
+word	792.5000	0.3496	0.0002	0.6747	0.4459	refuted
