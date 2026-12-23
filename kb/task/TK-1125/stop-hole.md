@@ -1,8 +1,8 @@
 # The price of a stop by time: the gate (PS-1512 part A, H-506), 23.12.2026
 
 Days 1 Oct - 18 Dec 2026 (seen), corrected base, cell 1504, every contract, LYNUSDT out, four grids (sum / 4), 4 ms. No engine run.
-**The word hangs on what the second row is.** As the print itself (the literal text): «no hole». As the book cut at that print (`cap`): «a hole».
-The base clears the bar at 100 ms under both. No rule was run; nothing here is about the live rule (`В-363` item 2).
+**The word: «no hole». H-506 is closed for the stop, no rule is run.** The protocol asks for both rows; the second row is «the own-side print from the arrival on», the print itself, and it is under zero at every delay to 100 ms (the best -151 $ [-499..164]). The first book alone clears the bar at 100 ms (+334 $ [56..715] of 681 stops a grid).
+The reading was fixed by the letter of PS-1512 and of the critic's Text 2 after the numbers were seen: the executor saw that with the book cut at that print (`cap`) in its place the word would turn (+519 $ [251..879]), and asked. That row stays a row. It does not reopen the rule either way: +150 ms was read before on these days (+297 $ [11..703], the critic's record § on the delay), and what it earns is a wait in minus (`В-363` item 2).
 
 ## What ran
 - `book stophole` (`src/wickentry/book/stophole.rs`, commit `4ec3e27a4`, srv binary md5 `6654b5ec`; glue `tools/p42/tk1125/stop-hole/run.sh`).
@@ -41,6 +41,6 @@ The base clears the bar at 100 ms under both. No rule was run; nothing here is a
 - The `before` row loses at every delay: its book at the arrival is older than the order (likely before the blow's last messages), no price one gets.
 
 ## Not checked
-- The second row's reading: a print is not a walk of our size. The `cap` row (book cut at that print) gives +519 [251..879] at 100 ms; with it as the second row the word would be «a hole». The coordinator should fix which was meant.
+- Why the two rows part (a book that has refilled at 100 ms while our side's next prints still go lower) is not traced.
 - No size is taken out of a later book; prints at the arrival's millisecond count; the deposit's busy time is not counted.
 - No run on other cells or days; the rows' difference has no band of its own.
