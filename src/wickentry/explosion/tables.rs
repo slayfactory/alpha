@@ -66,19 +66,23 @@ fn side_name(d: Option<i64>) -> &'static str {
 
 /// The row of one set of lots; `holm_p` is filled by the caller for the two sides.
 fn row(v: &[&Lot], x: usize, holm_p: Option<f64>) -> String {
-    let net: Vec<f64> = v.iter().map(|l| l.out[x].net).collect();
+    let net: Vec<f64> = v.iter().map(|l| l.exit(x).net).collect();
     let by = |key: fn(&Lot) -> String| {
-        band(&v.iter().map(|l| (key(l), l.out[x].net)).collect::<Vec<_>>())
+        band(
+            &v.iter()
+                .map(|l| (key(l), l.exit(x).net))
+                .collect::<Vec<_>>(),
+        )
     };
     let blocks = by(Lot::block);
     let days = by(Lot::coin_day);
-    let gross: Vec<f64> = v.iter().map(|l| l.out[x].gross).collect();
+    let gross: Vec<f64> = v.iter().map(|l| l.exit(x).gross).collect();
     let wins: Vec<f64> = net.iter().copied().filter(|&r| r > 0.0).collect();
     let losses: Vec<f64> = net.iter().copied().filter(|&r| r <= 0.0).collect();
     let half = |second: bool| -> Vec<f64> {
         v.iter()
             .filter(|l| (l.day() >= HALF_DAY) == second)
-            .map(|l| l.out[x].net)
+            .map(|l| l.exit(x).net)
             .collect()
     };
     let (h1, h2) = (half(false), half(true));
@@ -89,14 +93,14 @@ fn row(v: &[&Lot], x: usize, holm_p: Option<f64>) -> String {
     let rest: Vec<f64> = v
         .iter()
         .filter(|l| !big.contains(l.sym.as_str()))
-        .map(|l| l.out[x].net)
+        .map(|l| l.exit(x).net)
         .collect();
     let timed: Vec<f64> = v
         .iter()
-        .filter(|l| l.out[x].how == read::HOW_TIME)
-        .map(|l| l.out[x].net)
+        .filter(|l| l.exit(x).how == read::HOW_TIME)
+        .map(|l| l.exit(x).net)
         .collect();
-    let takes = v.iter().filter(|l| l.out[x].how == read::HOW_TAKE).count();
+    let takes = v.iter().filter(|l| l.exit(x).how == read::HOW_TAKE).count();
     format!(
         "{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:.4}\t{:.1}\t{:.1}\t{:.4}\t{:.4}\t{:.4}\t{}\t{:.4}\t{}\t{:.4}\t{:.4}\t{:.1}\t{:.1}\t{:.4}",
         v.len(),
@@ -143,7 +147,7 @@ fn rows(lots: &[Lot]) -> String {
                 let p = sides.each_ref().map(|v| {
                     band(
                         &v.iter()
-                            .map(|l| (l.block(), l.out[x].net))
+                            .map(|l| (l.block(), l.exit(x).net))
                             .collect::<Vec<_>>(),
                     )
                     .p

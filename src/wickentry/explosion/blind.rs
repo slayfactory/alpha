@@ -128,7 +128,9 @@ fn own_lots(out: &mut String, events: &[Ev], own: &[Own]) {
             Some(e) if e.d == o.s => 1,
             Some(_) => 2,
         };
-        n[k] += 1;
+        if let Some(slot) = n.get_mut(k) {
+            *slot += 1;
+        }
     }
     let g = f64_from_usize(grids.len().max(1));
     for (name, v) in [

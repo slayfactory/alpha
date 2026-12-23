@@ -5,6 +5,7 @@
 pub mod blind;
 pub mod days;
 pub mod detect;
+pub mod dump;
 pub mod read;
 pub mod run;
 pub mod sim;
@@ -21,6 +22,8 @@ pub enum Cmd {
     Blind(blind::BlindArgs),
     /// the tables of points 2 to 5
     Tables(tables::TableArgs),
+    /// the tape of one coin between two times
+    Dump(dump::DumpArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -28,6 +31,7 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::Events(a) => run::run(a),
         Cmd::Blind(a) => blind::run(a),
         Cmd::Tables(a) => tables::run(a),
+        Cmd::Dump(a) => dump::run(a),
     }
 }
 

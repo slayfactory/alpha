@@ -83,6 +83,11 @@ impl Lot {
         format!("{}:{}", self.sym, self.day())
     }
 
+    /// The exit `x` of `run::EXITS`.
+    pub fn exit(&self, x: usize) -> Out {
+        self.out.get(x).copied().unwrap_or_default()
+    }
+
     pub fn tgt(&self) -> Out {
         self.out[0]
     }
