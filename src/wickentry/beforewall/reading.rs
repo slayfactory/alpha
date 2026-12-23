@@ -17,6 +17,8 @@ use std::path::PathBuf;
 const DEPOSIT: f64 = 500.0;
 /// 1 October - 18 December.
 const DAYS: i64 = 79;
+/// The live rule's four grids: its bars start this many ms into the second (`phase` of its lots).
+const GRIDS: [i64; 4] = [0, 250, 500, 750];
 /// 1 November, 1 December, and the first day of the second half (9 November).
 const NOVEMBER: i64 = 20_758;
 const DECEMBER: i64 = 20_788;
@@ -263,6 +265,13 @@ fn quiet<'a>(lots: &[&'a Lot]) -> Vec<&'a Lot> {
     out
 }
 
+/// All but the `k` lots with the largest R.
+fn without_best<'a>(lots: &[&'a Lot], k: usize) -> Vec<&'a Lot> {
+    let mut sorted = lots.to_vec();
+    sorted.sort_by(|a, b| b.r.total_cmp(&a.r));
+    sorted.into_iter().skip(k).collect()
+}
+
 fn subsets<'a>(main: &[&'a Lot]) -> Vec<(String, Vec<&'a Lot>)> {
     let (coin, day) = largest(main);
     let pick = |f: &dyn Fn(&Lot) -> bool| -> Vec<&'a Lot> {
@@ -289,6 +298,7 @@ fn subsets<'a>(main: &[&'a Lot]) -> Vec<(String, Vec<&'a Lot>)> {
             "without refused-move fills".into(),
             pick(&|l| l.refused == 0),
         ),
+        ("without the 10 best lots".into(), without_best(main, 10)),
     ]
 }
 
@@ -338,7 +348,7 @@ type Cluster = [[f64; 3]; 6];
 
 /// How far from the mark a wall stands on a coin of the 15 % bound, %.
 fn depth(wall: usize) -> f64 {
-    (FALSE_ON - WALLS.get(wall).copied().unwrap_or(0.0)) * 100.0
+    ((FALSE_ON - WALLS.get(wall).copied().unwrap_or(0.0)) * 1000.0).round() / 10.0
 }
 
 /// The line through the false walls (weighted by their lots), read at the true wall's depth; and the true wall less that.
@@ -558,7 +568,7 @@ fn joint(a: &ReadingArgs, ours: &[&Lot]) -> Result<(String, String)> {
     let mut pairs = String::from(
         "grid\tour_fills\twith_a_live_lot\tour_price_better\tbetter_by_median_pct\tbetter_by_mean_pct\tlive_first\tlive_earlier_median_ms\tour_usd_there\tlive_usd_there\n",
     );
-    for grid in 0..4 {
+    for grid in GRIDS {
         let live = live_lots(&a.live, grid)?;
         let theirs: Vec<&Lot> = live.iter().collect();
         let mut both = theirs.clone();
