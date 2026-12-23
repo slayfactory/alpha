@@ -140,7 +140,7 @@ impl Marks {
     }
 }
 
-fn median(mut v: Vec<f64>) -> Option<f64> {
+pub(super) fn median(mut v: Vec<f64>) -> Option<f64> {
     if v.is_empty() {
         return None;
     }
@@ -155,7 +155,7 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
 }
 
 /// The differences Binance / Bybit (age `age`) - 1, %, one a second over the 10 minutes ending at `ref`.
-fn differences(bn: &Series, by: &Series, t_ref: i64, age: i64) -> Vec<f64> {
+pub(super) fn differences(bn: &Series, by: &Series, t_ref: i64, age: i64) -> Vec<f64> {
     (0..=STANDING_MS / STANDING_STEP)
         .filter_map(|k| {
             let s = t_ref - STANDING_MS + k * STANDING_STEP;

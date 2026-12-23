@@ -2093,6 +2093,8 @@ const DUMP_BLOW_NEXT: &str = "\twx_blow_pct\twx_way_pct";
 const DUMP_BLOW_FOLLOW: &str = "\tbounce_break_ms\tfill_ext_pct";
 /// The columns a plan with a `bs=f` cell adds to `fills.tsv`: `touches` (empty for a lot of another cell).
 const DUMP_FILLS_FOLLOW: &str = "\tt_m1_ms\tt_p1_ms\tt_p2_ms\tt_p3_ms";
+/// The columns a plan with a `bh=1` cell adds to `blow-orders.tsv`: the reference print's time and the end of the side the engine used (0 in another cell).
+const DUMP_BLOW_STATE: &str = "\tref_ms\tend_ms";
 const DUMP_BLOW_HEAD: &str = "cell\tphase\tjob\tcoin\tsd\trung\tt_blow_ms\tt_bounce_ms\tt_order_ms\tt_gone_ms\tgone\tprice\tref_price\textreme\tblow_pct\tmax1s_pct\tlad_armed\tlad_centre\tlad_price\tlad_out\n";
 
 const DUMP_FILLS_HEAD: &str = "cell\tphase\tjob\tep\tcoin\tpos\tlot\tsd\trung\tie\twin_d_ms\tt_in_ms\tp_in\tlevel\tcentre\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd\tmfe_bps\tmae_bps\n";
@@ -2207,6 +2209,9 @@ pub(super) fn write_dump_with(
     }
     if plan.cells.iter().any(|c| c.ex.blow.wx != 1) {
         atext.insert_str(atext.len() - 1, DUMP_BLOW_NEXT);
+    }
+    if plan.cells.iter().any(|c| c.ex.blow.state) {
+        atext.insert_str(atext.len() - 1, DUMP_BLOW_STATE);
     }
     // the (cell, phase)s are formatted one at a time by whichever thread is free and joined in their order below: the text of one cell does not depend on any other, so the files are the ones the single loop wrote (TK-1125 engine speed)
     let n_sched = cps.len();
@@ -2451,9 +2456,14 @@ fn dump_cell(
     let mut atext = String::new();
     for b in &g.bo {
         let (o, l) = (&b.o, &b.lad);
+        let state = if plan.cells.iter().any(|c| c.ex.blow.state) {
+            format!("\t{}\t{}", o.t_ref, o.t_end)
+        } else {
+            String::new()
+        };
         let _ = writeln!(
             atext,
-            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}{}",
+            "{id}\t{ph}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{}\t{}\t{}{}{}{state}",
             args.blocks.get(b.job).map_or("?", |k| k.key.as_str()),
             name(b.coin),
             o.sd,

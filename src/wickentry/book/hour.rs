@@ -292,6 +292,46 @@ pub fn trades(raw: &[u8]) -> Result<Vec<TradeRow>> {
     Ok(out)
 }
 
+/// The vendor's two clocks of each row of a trade file: (`received_time`, ns, the recorder's; `trade_time`, ms, the exchange's).
+pub fn clocks(raw: &[u8]) -> Result<Vec<(i64, i64)>> {
+    let plain_file = if raw.starts_with(b"PAR1") {
+        Bytes::copy_from_slice(raw)
+    } else {
+        Bytes::from(zstd::stream::decode_all(raw).context("zstd")?)
+    };
+    let file = SerializedFileReader::new(plain_file).context("parquet")?;
+    let schema = file.metadata().file_metadata().schema_descr();
+    let col = |name: &str| {
+        schema
+            .columns()
+            .iter()
+            .position(|c| c.name() == name)
+            .with_context(|| format!("no column {name}"))
+    };
+    let [received, time] = [col("received_time")?, col("trade_time")?];
+    let mut out = Vec::new();
+    for g in 0..file.num_row_groups() {
+        let rg = file.get_row_group(g)?;
+        let rg = rg.as_ref();
+        let mut left = usize::try_from(rg.metadata().num_rows())?;
+        let mut received = Stream::<Int64Type>::open(rg, received, Type::INT64)?;
+        let mut time = Stream::<Int64Type>::open(rg, time, Type::INT64)?;
+        while left > 0 {
+            let n = left.min(BATCH);
+            left -= n;
+            received.read(n)?;
+            time.read(n)?;
+            out.extend(
+                received
+                    .cells()
+                    .zip(time.cells())
+                    .filter_map(|(r, t)| Some((r?, t?))),
+            );
+        }
+    }
+    Ok(out)
+}
+
 /// A string column of a row group, read from its pages: each distinct string of the dictionary is parsed once, a row is then a look-up.
 struct Words<T: Copy> {
     pages: Box<dyn PageReader>,

@@ -218,7 +218,7 @@ fn read_lots(runs: &[PathBuf], orders: &[Order], days: &Days) -> Result<(Vec<Lot
 }
 
 /// `f` of every item over its coin's tape, `threads` coins at a time.
-fn over_tape<T: Sync, R: Send + Clone + Default>(
+pub(super) fn over_tape<T: Sync, R: Send + Clone + Default>(
     root: &Path,
     items: &[T],
     coin: impl Fn(&T) -> &str,
@@ -538,6 +538,7 @@ fn money(args: &Args, walk: &Path) -> Result<()> {
         names: &names,
         cells,
         base: BASE,
+        only: Vec::new(),
         draws: args.draws,
         seed: args.seed,
     };

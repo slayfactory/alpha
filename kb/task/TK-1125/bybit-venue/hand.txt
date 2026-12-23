@@ -1,0 +1,44 @@
+== ARIAUSDT sd 1 arrive 1793611538801 coins 3022.023704227844 | walker: last 0.11531198625212898 (age 16 ms), first after 0.11184755322117937 (wait 5 ms)
+last state at or before the arrival: state stamped 1793611538785 (-16 ms from the arrival), best bid 0.11533, best ask 0.11547, levels of our side 50
+  level 1: price 0.11533 size 4837, we take 3022.023704
+  levels eaten 1, price level by level 0.11533
+  $ within the bands: 0.05%=557.85 0.1%=1557.88 0.2%=1557.88 0.3%=1557.88 ... 10%=8324.09, our size 348.53 $
+  price by the banded walk 0.115311986252
+first state after the arrival: state stamped 1793611538806 (5 ms from the arrival), best bid 0.11201, best ask 0.1124, levels of our side 50
+  level 1: price 0.11201 size 90, we take 90
+  level 2: price 0.11191 size 741, we take 741
+  level 3: price 0.11185 size 741, we take 741
+  level 4: price 0.11184 size 741, we take 741
+  level 5: price 0.11176 size 741, we take 709.0237042
+  levels eaten 5, price level by level 0.11184590932
+  $ within the bands: 0.05%=10.08 0.1%=93.01 0.2%=258.76 0.3%=434.40 ... 10%=5220.71, our size 338.50 $
+  price by the banded walk 0.111847553221
+== CAPUSDT sd -1 arrive 1794058242066 coins 3056.344608484395 | walker: last 0.10451951237522701 (age 7 ms), first after 0.106791300647118 (wait 12 ms)
+last state at or before the arrival: state stamped 1794058242059 (-7 ms from the arrival), best bid 0.10446, best ask 0.10448, levels of our side 50
+  level 1: price 0.10448 size 1010, we take 1010
+  level 2: price 0.10451 size 1010, we take 1010
+  level 3: price 0.10454 size 1010, we take 1010
+  level 4: price 0.10457 size 1010, we take 26.34460848
+  levels eaten 4, price level by level 0.104510517179
+  $ within the bands: 0.05%=211.08 0.1%=422.28 0.2%=633.63 0.3%=950.97 ... 10%=5545.44, our size 319.33 $
+  price by the banded walk 0.104519512375
+first state after the arrival: state stamped 1794058242078 (12 ms from the arrival), best bid 0.1066, best ask 0.10677, levels of our side 50
+  level 1: price 0.10677 size 3830, we take 3056.344608
+  levels eaten 1, price level by level 0.10677
+  $ within the bands: 0.05%=408.93 0.1%=408.93 0.2%=408.93 0.3%=408.93 ... 10%=6485.00, our size 326.33 $
+  price by the banded walk 0.106791300647
+== OUSDT sd 1 arrive 1795877783763 coins 275.473289597001 | walker: last 1.0497156159161465 (age 4 ms), first after 1.06170615495884 (wait 16 ms)
+last state at or before the arrival: state stamped 1795877783759 (-4 ms from the arrival), best bid 1.0498, best ask 1.0844, levels of our side 50
+  level 1: price 1.0498 size 62, we take 62
+  level 2: price 1.0496 size 5, we take 5
+  level 3: price 1.0495 size 783, we take 208.4732896
+  levels eaten 3, price level by level 1.04956933522
+  $ within the bands: 0.05%=899.44 0.1%=927.76 0.2%=6785.36 0.3%=9767.55 ... 10%=38145.60, our size 289.19 $
+  price by the banded walk 1.04971561592
+first state after the arrival: state stamped 1795877783779 (16 ms from the arrival), best bid 1.07, best ask 1.0755, levels of our side 50
+  level 1: price 1.07 size 20, we take 20
+  level 2: price 1.0613 size 84, we take 84
+  level 3: price 1.0612 size 299, we take 171.4732896
+  levels eaten 3, price level by level 1.06186939339
+  $ within the bands: 0.05%=21.40 0.1%=21.40 0.2%=21.40 0.3%=21.40 ... 10%=20409.56, our size 294.76 $
+  price by the banded walk 1.06170615496

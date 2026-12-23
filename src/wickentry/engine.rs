@@ -7,16 +7,16 @@
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
 use super::blow::{
-    blow_fills, next_order, second_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, BLOW_RUNG,
-    BLOW_RUNG2, BLOW_RUNG_NEXT,
+    blow_fills, next_order, second_fill, state_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone,
+    Side, BLOW_RUNG, BLOW_RUNG2, BLOW_RUNG_NEXT,
 };
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
 use super::filter::tick_round;
 use super::keep::{Keep, KeepBuf};
 use super::macd::{
-    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, BookAt, ExitCtx,
-    HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
+    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, macd_exit_memo,
+    BookAt, ExitCtx, HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
 use super::macd_events::EventMemo;
 use super::retune::book::LOT_USD;
@@ -68,6 +68,8 @@ pub struct Ledger {
 struct BlowState {
     led: Ledger,
     last: [Option<i64>; 2],
+    /// `bh=1`: each side's state, carried from window to window
+    sides: [Side; 2],
     fills: [Vec<BlowFill>; 2],
     /// every order of the last window, filled or not
     log: Vec<BlowOrder>,
@@ -517,6 +519,59 @@ fn blow_entry(sc: &Scan, sdi: usize, f: BlowFill) -> Option<Entry> {
     })
 }
 
+/// `bh=1`: write the end of the side into the order that filled at print `ie`.
+fn note_end(log: &mut [BlowOrder], ie: usize, rung: usize, sd: f64, end: i64) {
+    if let Some(o) = log
+        .iter_mut()
+        .find(|o| o.i_fill == ie && o.rung == rung && o.sd * sd > 0.0)
+    {
+        o.t_end = end;
+    }
+}
+
+/// `bh=1`: a lot with no exit on the tape keeps its side to the tape's last print.
+fn tape_end(sides: Option<&mut [Side; 2]>, sdi: usize, t: &[i64]) {
+    if let (Some(side), Some(&last)) = (sides.and_then(|s| s.get_mut(sdi)), t.last()) {
+        side.free = last;
+    }
+}
+
+/// `bh=2`: the end of the bar at which the exit MACD (`prm.macd`, from the bar of the fill, no stop) takes a lot of side `sd` filled at print `ie` out; `None` when it gives no exit on this tape.
+fn exit_turn(
+    sc: &Scan,
+    prm: &Params,
+    memo: Option<&mut MacdMemo>,
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+) -> Option<i64> {
+    let last = sc.t.len().checked_sub(1)?;
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop: 0.0,
+        arm_t: 0,
+        bm: None,
+    };
+    let held = Exit {
+        kx: last,
+        kt: last,
+        xp: *sc.p.get(last)?,
+        how: 3,
+        net: 0.0,
+        mfe: 0.0,
+        mae: 0.0,
+    };
+    macd_exit_memo(&pos, &prm.macd, Some(held), memo)
+        .map(|(_, sh)| sh.t_sig)
+        .filter(|&t| t > 0)
+}
+
 /// `bl=w`: the close of the bar at which a position of side `sd` opened at print `k` would leave by rule P on the wave's periods over the cell's bars; `i64::MAX` when it never does on this tape.
 fn wave_end(sc: &Scan, prm: &Params, cfg: &BlowCfg, k: usize, sd: f64) -> i64 {
     let tape = WaveTape {
@@ -597,6 +652,8 @@ struct BlowPass<'a, 'b> {
     rung: usize,
     /// `wx=12`, the second lots: (the print of the fill, the $ of the first lot), a lot is never above it
     most: &'a [(usize, f64)],
+    /// `bh=1`: each side's state; the lists then hold its first fill alone, the next is made when the lot's exit is known
+    sides: Option<&'a mut [Side; 2]>,
 }
 
 /// The blow entry of one window (`cfg.on()`): the orders of `blow.rs` filled, taken by the engine's loop with their own ledger, their exits and stops those of a ladder lot of the cell. `armed` = the coin choice at a print's time.
@@ -618,6 +675,7 @@ pub fn gen_blow(
         Box::new(BlowState {
             led: Ledger::lazy(),
             last: [None; 2],
+            sides: [Side::NEW; 2],
             fills: [Vec::new(), Vec::new()],
             log: Vec::new(),
             next: Ledger::lazy(),
@@ -626,6 +684,7 @@ pub fn gen_blow(
     let BlowState {
         led: own,
         last,
+        sides,
         fills,
         log,
         next,
@@ -648,7 +707,21 @@ pub fn gen_blow(
         slip: f64::from(prm.macd.slip) * sc.tick,
     };
     log.clear();
-    blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
+    if cfg.state {
+        for ((sd, side), list) in [1.0, -1.0]
+            .into_iter()
+            .zip(sides.iter_mut())
+            .zip(fills.iter_mut())
+        {
+            side.window(i0);
+            list.clear();
+            list.extend(state_fill(
+                sc.t, sc.p, sc.tick, i1, cfg, &ctx, sd, side, log,
+            ));
+        }
+    } else {
+        blow_fills(sc.t, sc.p, sc.tick, i0, i1, cfg, &ctx, last, fills, log);
+    }
     let start = out.len();
     let mut rej = if fills.iter().any(|f| !f.is_empty()) {
         let rej = gen_core(
@@ -669,6 +742,7 @@ pub fn gen_blow(
                 log,
                 rung: BLOW_RUNG,
                 most: &[],
+                sides: cfg.state.then_some(sides),
             }),
         );
         led.parts.append(&mut own.parts);
@@ -724,6 +798,7 @@ pub fn gen_blow(
                     log,
                     rung: BLOW_RUNG_NEXT,
                     most: &most,
+                    sides: None,
                 }),
             );
             led.parts.append(&mut next.parts);
@@ -1876,9 +1951,9 @@ fn gen_core(
     let (blow_rung, most) = blow
         .as_ref()
         .map_or((BLOW_RUNG, &[][..]), |b| (b.rung, b.most));
-    let (blow, blow_ctx, mut blow_log) = match blow {
-        Some(b) => (Some((b.cfg, b.lists)), Some(b.ctx), Some(b.log)),
-        None => (None, None, None),
+    let (blow, blow_ctx, mut blow_log, mut sides) = match blow {
+        Some(b) => (Some((b.cfg, b.lists)), Some(b.ctx), Some(b.log), b.sides),
+        None => (None, None, None, None),
     };
     if let Some((_, lists)) = blow {
         for (sdi, list) in lists.iter().enumerate() {
@@ -2117,9 +2192,23 @@ fn gen_core(
                 o.why = Gone::Refused;
             }
             slot.nth += 1;
-            slot.entry = (r != BLOW_RUNG2)
-                .then(|| next_blow(sdi, slot.nth))
-                .flatten();
+            slot.entry = match sides.as_deref_mut().and_then(|s| s.get_mut(sdi)) {
+                Some(side) => {
+                    side.free = te;
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        note_end(l, ie, r, sd, te);
+                    }
+                    blow.zip(blow_ctx.as_ref())
+                        .zip(blow_log.as_deref_mut())
+                        .and_then(|(((c, _), ctx), log)| {
+                            state_fill(sc.t, sc.p, sc.tick, i1, c, ctx, sd, side, log)
+                        })
+                        .and_then(|f| blow_entry(sc, sdi, f))
+                }
+                None => (r != BLOW_RUNG2)
+                    .then(|| next_blow(sdi, slot.nth))
+                    .flatten(),
+            };
             continue;
         }
         if refuse == 4 || (refuse == 3 && prm.cap_mode == 0) {
@@ -2279,6 +2368,7 @@ fn gen_core(
         let Some(x) = walked else {
             cnt.noexit += 1;
             slot.entry = None;
+            tape_end(sides.as_deref_mut(), sdi, sc.t);
             if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
@@ -2324,6 +2414,7 @@ fn gen_core(
         let Some(&t_out) = sc.t.get(x.kx) else {
             cnt.noexit += 1;
             slot.entry = None;
+            tape_end(sides.as_deref_mut(), sdi, sc.t);
             if let Some(tr) = trace.as_deref_mut().filter(|_| !is_blow) {
                 tr.push(Seg {
                     sdi,
@@ -2636,9 +2727,35 @@ fn gen_core(
                     f.and_then(|f| blow_entry(sc, sdi, f))
                 });
             slot.nth += 1;
-            slot.entry = (r != BLOW_RUNG2)
-                .then(|| next_blow(sdi, slot.nth))
-                .flatten();
+            slot.entry = match sides.as_deref_mut().and_then(|s| s.get_mut(sdi)) {
+                // `bh=1`: the next order is made only now, from the exit of this lot (the only one open on the side: no later fill moves it)
+                Some(side) => {
+                    // the end of the lot: its exit; `bh=2`, after a stop: the later of that and the turn of the exit MACD
+                    let end = if blow.is_some_and(|(c, _)| c.turn) && x.how == HOW_STOP {
+                        let memo = memo.as_deref_mut().map(|m| &mut m.macd);
+                        exit_turn(sc, prm, memo, ie, entry_p, sd).map(|t| t.max(t_out))
+                    } else {
+                        Some(t_out)
+                    };
+                    // the robot learns of it `bf` later; a turn that never comes holds the side to the tape's last print
+                    side.free = end.map_or_else(
+                        || sc.t.last().copied().unwrap_or(t_out),
+                        |e| e.saturating_add(blow.map_or(0, |(c, _)| c.flight_ms)),
+                    );
+                    if let Some(l) = blow_log.as_deref_mut() {
+                        note_end(l, ie, r, sd, side.free);
+                    }
+                    blow.zip(blow_ctx.as_ref())
+                        .zip(blow_log.as_deref_mut())
+                        .and_then(|(((c, _), ctx), log)| {
+                            state_fill(sc.t, sc.p, sc.tick, i1, c, ctx, sd, side, log)
+                        })
+                        .and_then(|f| blow_entry(sc, sdi, f))
+                }
+                None => (r != BLOW_RUNG2)
+                    .then(|| next_blow(sdi, slot.nth))
+                    .flatten(),
+            };
             if let Some(entry) = second {
                 second_slot = Some(Slot {
                     sdi,
