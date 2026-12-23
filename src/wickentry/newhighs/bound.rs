@@ -419,7 +419,7 @@ fn beyond_table(a: &BoundArgs, blows: &[Blow]) -> String {
         if d <= 0.0 {
             continue;
         }
-        if tape.as_ref().map_or(true, |t| t.0 != b.sym) {
+        if tape.as_ref().is_none_or(|t| t.0 != b.sym) {
             tape = Some((
                 b.sym.clone(),
                 CoinTape::with_last_day(&a.root, &b.sym, a.last_day),
@@ -449,7 +449,7 @@ fn beyond_table(a: &BoundArgs, blows: &[Blow]) -> String {
         }
         let usd_over: f64 = over.iter().sum();
         // the own minute's mark in the blow's way, and what of the excess is left when the bound is counted from it
-        let far = b.refs[if b.sd > 0 { 1 } else { 2 }];
+        let far = b.refs.get(if b.sd > 0 { 1 } else { 2 }).copied().flatten();
         let moved = far.map(|q| f64::from(b.sd) * (mark - q) / mark * 100.0);
         let d_own = far.map(|q| beyond_pct(b.e, q, b.bound, b.sd));
         let _ = writeln!(
