@@ -28,8 +28,11 @@ const LEAD_MIN: i64 = 5;
 const TAIL_MS: i64 = 5_000;
 /// Hour files asked at once: the vendor's other reader runs beside us.
 const AT_ONCE: usize = 8;
-/// Bybit's candles: at most 3 requests a second.
-const CANDLE_GAP: Duration = Duration::from_millis(340);
+/// Bybit's candles: at most 3 requests a second are allowed; we take 2, the server's address is shared with the other reader.
+const CANDLE_GAP: Duration = Duration::from_millis(500);
+/// «Too many visits» (retCode 10006) is the venue asking to slow down: wait, ask again, give up after a few in a row.
+const RATE_WAIT: Duration = Duration::from_secs(15);
+const RATE_TRIES: u32 = 4;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -42,6 +45,9 @@ pub struct Args {
     /// the cache of Bybit's one-minute candles
     #[arg(long)]
     pub candles: PathBuf,
+    /// another pass's cache of the same pages, read only: a minute it holds is not asked again
+    #[arg(long)]
+    pub candles_read: Option<PathBuf>,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value = ROOT)]
@@ -230,25 +236,75 @@ fn minutes_of(rows: &[TradeRow]) -> BTreeMap<i64, Minute> {
     out
 }
 
-/// Bybit's candles of the asked minutes, by pages of a fixed grid so that the cache is met again.
+/// The first minutes of the pages another cache holds, by contract.
+fn held_pages(dir: &Path) -> Result<BTreeMap<String, BTreeSet<i64>>> {
+    let mut out: BTreeMap<String, BTreeSet<i64>> = BTreeMap::new();
+    for e in std::fs::read_dir(dir).with_context(|| format!("read {}", dir.display()))? {
+        let name = e?.file_name();
+        let Some((sym, at)) = name
+            .to_str()
+            .and_then(|n| n.strip_suffix(".tsv"))
+            .and_then(|n| n.rsplit_once("-m"))
+        else {
+            continue;
+        };
+        if let Ok(at) = at.parse() {
+            out.entry(sym.to_string()).or_default().insert(at);
+        }
+    }
+    Ok(out)
+}
+
+/// Bybit's candles of the asked minutes: from the other cache where it holds them, else by pages of a fixed grid so that our own cache is met again.
 struct Venue<'a> {
     dir: &'a Path,
     tmp: &'a Path,
-    pages: BTreeMap<i64, Candles>,
+    other: Option<(&'a Path, &'a BTreeMap<String, BTreeSet<i64>>)>,
+    pages: BTreeMap<(bool, i64), Candles>,
+    asked: u64,
 }
 
 impl Venue<'_> {
-    fn minute(&mut self, sym: &str, m: i64) -> Result<(Option<candles::Candle>, Option<i64>)> {
-        let step = PAGE - 1;
-        let start = (m - 1).div_euclid(step) * step;
-        if !self.pages.contains_key(&start) {
-            if !self.dir.join(format!("{sym}-m{start}.tsv")).exists() {
-                std::thread::sleep(CANDLE_GAP);
-            }
-            let page = candles::minutes(sym, self.dir, start, self.tmp)?;
-            self.pages.insert(start, page);
+    fn load(&mut self, sym: &str, held: bool, start: i64) -> Result<()> {
+        if self.pages.contains_key(&(held, start)) {
+            return Ok(());
         }
-        let page = self.pages.get(&start);
+        let dir = match self.other {
+            Some((dir, _)) if held => dir,
+            _ => self.dir,
+        };
+        let fresh = !dir.join(format!("{sym}-m{start}.tsv")).exists();
+        let mut tries = 0;
+        let page = loop {
+            if fresh {
+                std::thread::sleep(CANDLE_GAP);
+                self.asked += 1;
+            }
+            match candles::minutes(sym, dir, start, self.tmp) {
+                Err(e) if tries < RATE_TRIES && format!("{e:#}").contains("10006") => {
+                    tries += 1;
+                    println!("{sym}: the venue asks to slow down, waiting ({tries})");
+                    std::thread::sleep(RATE_WAIT);
+                }
+                other => break other?,
+            }
+        };
+        self.pages.insert((held, start), page);
+        Ok(())
+    }
+
+    fn minute(&mut self, sym: &str, m: i64) -> Result<(Option<candles::Candle>, Option<i64>)> {
+        // a page of the other cache that holds the minute and the one before it
+        let held = self
+            .other
+            .and_then(|(_, pages)| pages.get(sym))
+            .and_then(|s| s.range(..m).next_back().copied())
+            .filter(|&at| m < at + PAGE);
+        let step = PAGE - 1;
+        let start = held.unwrap_or_else(|| (m - 1).div_euclid(step) * step);
+        let key = (held.is_some(), start);
+        self.load(sym, key.0, key.1)?;
+        let page = self.pages.get(&key);
         Ok((
             page.and_then(|p| p.get(&m).copied()),
             page.and_then(|p| p.get(&(m - 1)).map(|c| c.close)),
@@ -358,6 +414,11 @@ pub fn run(a: &Args) -> Result<()> {
         }
     }
     let vendor = Vendor::from_env(None)?;
+    let held = match &a.candles_read {
+        Some(d) => held_pages(d)?,
+        None => BTreeMap::new(),
+    };
+    let mut candle_requests = 0;
     let mut lines: Vec<(usize, String)> = Vec::new();
     let (mut hours, mut missing, mut lost) = (0, 0, Vec::new());
     let coins = by_coin.len();
@@ -383,7 +444,9 @@ pub fn run(a: &Args) -> Result<()> {
         let mut venue = Venue {
             dir: &a.candles,
             tmp: &tmp,
+            other: a.candles_read.as_deref().map(|d| (d, &held)),
             pages: BTreeMap::new(),
+            asked: 0,
         };
         for r in rows {
             let Some(ours) = binance(&mut tape_bn, r) else {
@@ -429,10 +492,11 @@ pub fn run(a: &Args) -> Result<()> {
                 dump(&a.out, r.event, "by", other, (from, to))?;
             }
         }
+        candle_requests += venue.asked;
         if (k + 1) % 20 == 0 || k + 1 == coins {
             let v = vendor.totals();
             println!(
-                "{}/{coins} coins, {hours} hours ({missing} without a file), vendor asked {} retried {} {:.1} MB",
+                "{}/{coins} coins, {hours} hours ({missing} without a file), vendor asked {} retried {} {:.1} MB, candle requests {candle_requests}",
                 k + 1,
                 v.asked,
                 v.retried,

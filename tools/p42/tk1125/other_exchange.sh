@@ -17,7 +17,7 @@ events)
   $BIN other events --base /data/tk1125/thin-window --out $P/events ;;
 mark)
   set -a; . /root/.chft.env; set +a
-  $BIN other mark --events $P/events/events.tsv --names /data/tk1125/bybit/u2/symbols.tsv --candles $P/candles --out $P/marks ${MARK_ARGS:-} ;;
+  $BIN other mark --events $P/events/events.tsv --names /data/tk1125/bybit/u2/symbols.tsv --candles $P/candles --candles-read /data/tk1125/bybit/candles --out $P/marks ${MARK_ARGS:-} ;;
 blind)
   $BIN other blind --dir $P/events --marks $P/marks/marks.tsv --out $P/out ;;
 read)
