@@ -24,7 +24,7 @@ ARC="$1"; CMDF="$2"
 B="${RBUILD_DIR:-/opt/rbuild}"
 export RUSTUP_HOME=$B/rustup CARGO_HOME=$B/cargo PATH=$B/cargo/bin:$PATH LC_ALL=C RBUILD_DIR=$B   # RBUILD_DIR: the binary cache (tools/rbuild-cache.sh) follows the runner directory
 P0=$PPID
-T0=$(date +%s.%N); TNS=$(date +%s%N)
+T0="${RBUILD_T0:-$(date +%s.%N)}"; TNS=$(date +%s%N)   # RBUILD_T0: the time of the request when it first went to Sofia (TK-1057), so that a late fallback never replaces a newer binary
 Q=$B/queue; RUN=$B/running; CAN=$B/cancel
 mkdir -p "$Q" "$RUN" "$CAN" "$B/res"
 ID=$(printf '%s' "${RBUILD_ID:-$$}" | tr -c 'A-Za-z0-9_.' '_')
