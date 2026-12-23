@@ -67,3 +67,19 @@ fn a_store_that_does_not_cover_the_walk_stops_the_reader() {
     covered(&books, exits()).unwrap();
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn the_arrival_of_an_order_needs_its_book_hour_as_the_walked_exit_does() {
+    let dir = std::env::temp_dir().join(format!("all_coins_arrival_{}", std::process::id()));
+    let books = pipeline::Opts::new(dir.clone(), 1, 1, 0);
+    let (exit, arrival) = (DAY0 * DAY_MS + HOUR_MS, DAY0 * DAY_MS);
+    let lots =
+        || moments([("AUSDT", Some(exit), Some(arrival)), ("AUSDT", None, None)].into_iter());
+    assert_eq!(lots().count(), 2);
+    // the hour of the exit is there, the hour of the arrival is not
+    let file = store::path(&dir, "AUSDT", DAY0 * 24 + 1).unwrap();
+    store::write(&store::missing_path(&file), b"").unwrap();
+    let said = covered(&books, lots()).unwrap_err().to_string();
+    assert!(said.contains("does not cover the walk: 1 of 2"), "{said}");
+    std::fs::remove_dir_all(dir).unwrap();
+}

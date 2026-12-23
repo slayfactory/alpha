@@ -894,6 +894,18 @@ fn november_lines(r: &Read<'_>, price: &str, t: &[&Trade]) -> Vec<Line> {
 
 /// Stops on a book store that does not cover the walk: every lot the walk priced has its exit's hour there (or the hour is marked
 /// missing). A store that lost hours answers nothing for them and the tables come out different without a word.
+/// The books the tables read of a lot (coin, walked exit, order's arrival), as (coin, time) moments.
+pub(super) fn moments<'a>(
+    lots: impl Iterator<Item = (&'a str, Option<i64>, Option<i64>)>,
+) -> impl Iterator<Item = (String, i64)> {
+    lots.flat_map(|(coin, exit, arrival)| {
+        [exit, arrival]
+            .into_iter()
+            .flatten()
+            .map(move |t| (coin.to_string(), t))
+    })
+}
+
 pub(super) fn covered(
     books: &pipeline::Opts,
     walked: impl Iterator<Item = (String, i64)>,
@@ -902,7 +914,7 @@ pub(super) fn covered(
     let unseen = pipeline::missing(&jobs, books)?;
     ensure!(
         unseen == 0,
-        "the book store {} does not cover the walk: {unseen} of {} coin-hours of walked exits are not in it",
+        "the book store {} does not cover the walk: {unseen} of {} coin-hours of walked exits and order arrivals are not in it",
         books.store.display(),
         jobs.len()
     );
