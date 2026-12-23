@@ -6,6 +6,8 @@ Protocol: `bybit-venue-draft.md` (with Amendment 1). Cell 1504, four grids, sums
 - 3-day blocks from 1 October (27), 4 000 draws, seed 1, 95 %; all 79 days. The band holds zero by 0.0014 R.
 - The 49 days beside November (the door was read on November): **+0.173 [+0.007 .. +0.429]**, 227.00 lots. It stands beside the word and is not the word.
 
+Zero is on the edge: seeds 2 - 7 put the lower end at +0.001 .. +0.005. By coin [-0.07 .. +0.39]. BTWUSDT gives half of the $; without it +0.09 [-0.07 .. +0.30].
+
 ## Row 2 of the page: what Bybit adds to Binance (79 days)
 Binance: `thin-window/run-db` at its own book's $, fine lots its deposit takes (406.25 a grid filled).
 
@@ -34,7 +36,7 @@ Binance: `thin-window/run-db` at its own book's $, fine lots its deposit takes (
 | 49 days beside November | 227.00 | +0.173 [+0.007 .. +0.429] | 196 | 39.2 | 87 | 4.1 | 48 | 1.39 | -24.54 | 173 / 23 |
 
 - Median МПП / МПУ (fine): +2.70 % / -1.47 %. Profit factor 1.25. Trades = lots for fine (every contract: 798.50 of 833.00 taken by the deposit). Month rows: band over the month's own blocks.
-- November here against stage 1: the same 68.50 lots with the same R each, plus one lot a grid (EVAAUSDT, 30 Nov 23:55, -2.35 R) that stage 1's tape ended before: +0.121 -> +0.086.
+- November here against stage 1: the same 68.50 lots with the same R each, plus one lot a grid (EVAAUSDT, 30 Nov 23:41 UTC, -2.35 R) that stage 1 dropped: its run ended with 30 November and the window's tail passes midnight: +0.121 -> +0.086.
 
 ## Rows 3, 4, 5 (no word each)
 | set | lots | mean R [95 %] | $ | % of 500 | drawdown $ | Sharpe | won % | win / loss | worst $ | long / short $ |
@@ -55,6 +57,7 @@ Binance: `thin-window/run-db` at its own book's $, fine lots its deposit takes (
 
 - Row 4: the lots filled within 4 ms carry -2.5 % of the fine R sum (Binance: 71 %). Size cut: 16.8 % of the lots, 10.1 % of the size.
 - Row 5: rush = 1 000 prints and more of the coin in the 24 ms up to the blow: 8 blows, 8.00 fine lots a grid. Their lots are taken from a run with entry (`bf`) and exit (`ml`) at 8 ms, the others at 4 ms: -7 $ (226 -> 219), mean R 0.147.
+- The whole book at 8 ms (entry and exit, every lot): 287.50 lots, +0.081 [-0.096 .. +0.314], 117 $, drawdown 20.5 %; both exchanges at Binance's drawdown 143.8 %. Row 5 is the price of 8 ms in 8 blows only.
 - Row 3, AKEUSDT 13 November against the public file (`stage2/ake.tsv`): 32 lots of four grids, mean R -0.06; no fill on `RPI` prints alone; `RPI` carries 16.1 % of the $ beyond our price within 4 ms; 10 exit ms hold an `RPI` print, none only `RPI` (7.7 % of the day's rows).
 - RPI rows cannot be told apart in the vendor's file (the page's own line).
 
