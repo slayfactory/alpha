@@ -1,6 +1,8 @@
 # TK-1125 verifier: new-highs re-check @ 47e08aa7b, after the RETURN of 189919a04
 
-LAND. The five repairs are made, the bunching table is right in every row, the last sentence says what the critic found.
+RETURN for one clause: the last sentence says what the critic found, but names a test that does not exist (section 2). The five repairs are made and the bunching table is right in every row; the next look reads that clause and the CI only.
+
+(The first push of this record, eea60223f, said LAND. I had not yet read PS-1508 against the clause.)
 
 Scope vs owner words: «в общем разберись с импульснымит перехаями» - the note now says for which new highs the loss is shown (inside the same burst) and for which not. «проверь еще с ебаным шагом цены монеты» - the split by price step is what took H-500 off the candidates.
 Speed first: the 90 rows from the stored list in seconds; no run, no build, no lock.
@@ -17,11 +19,13 @@ Speed first: the 90 rows from the stored list in seconds; no run, no build, no l
 **Bunching, recomputed by me from `run/wide.tsv`: 90 of 90 rows equal** in both counts, ratio, p and Holm. The day's open: at 5 % 167 / 653, ratio 1.02, p 0.41; at 10 % 127 / 467, 1.09, p 0.21. Holm of the other seven tests did not move. The committed file is the one of `/data/tk1125/new-highs/tables2` (md5), and the seven other tables made again there are byte-equal to the first ones: the change of the code moved nothing else.
 
 ## 2. The sentence on H-500
-«No longer a candidate: split by price step and size of the blow its sign changes, one band of eight is off zero.» The critic's § 4: eight cells +0.34, +0.12, +0.51, -0.04, -0.13, +0.71, -0.01, -0.18 R, one band off zero ([0.13..1.34]), «does not become a rule». Equal in sense and in number. The hypothesis bank has the same (status «не ясно»). Not in the note, only in the bank: what stays of it, blows of 5 % with a fine step after a bounce, +0.56 R [0.31..0.79] against +0.15, with October 525 of 591 $. No repair asked.
+«No longer a candidate: split by price step and size of the blow its sign changes, one band of eight is off zero.» The critic's § 4: eight cells +0.34, +0.12, +0.51, -0.04, -0.13, +0.71, -0.01, -0.18 R, one band off zero ([0.13..1.34]), «does not become a rule». This half is equal in sense and in number. The hypothesis bank has the same (status «не ясно»). Not in the note, only in the bank: what stays of it, blows of 5 % with a fine step after a bounce, +0.56 R [0.31..0.79] against +0.15, with October 525 of 591 $. No repair asked for that.
+
+**The other half is false: «MAIN 2 of the pool re-check (PS-1508) still reads it».** PS-1508 as registered has MAIN 1 and MAIN 3, no MAIN 2. It carries H-500 as a label «without words» and says of it: «its lots are the seen ones, the test is new days». The clause promises a word that will not come, and from lots on which the mark was found. Write instead: «PS-1508 carries it as a label without a word; its test is new days». The same stale pointer stands in the hypothesis bank (H-500, «next step») and in `pool-2026-12-23.md:14` on `t3/tk1125-records-2`; both are outside this branch.
 
 ## 3. Merge and CI
 Master 1cf78b57c: no conflict. Line-wait, landed since, added two fields to `BlowCfg`, covered here by `..BlowCfg::OFF`. GC and Quality are a success on 47e08aa7b (read by me).
 
 Not checked: a build of the merged tree; whether the critic has read the 10 ms table that narrows his sentence.
 
-LAND t3/tk1125-new-highs 47e08aa7b8dd51cb7e9dfd1db94d8b2e6af03fa2
+RETURN t3/tk1125-new-highs 47e08aa7b8dd51cb7e9dfd1db94d8b2e6af03fa2
