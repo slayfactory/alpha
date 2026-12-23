@@ -186,3 +186,32 @@ fn a_sweep_of_one_millisecond_is_a_stick() {
         (Kind::Ext, 5.0, 100, 4)
     );
 }
+
+/// A sweep with one print far back inside a millisecond goes on; the return is what stands at the end of a millisecond.
+#[test]
+fn one_low_print_inside_a_sweep_is_not_a_return() {
+    let t = vec![
+        p(0, 0.0, false, 10.0),
+        p(100, 5.5, false, 100.0),
+        p(101, 0.5, false, 1.0),
+        p(101, 6.0, false, 100.0),
+        p(120, 2.0, true, 10.0),
+    ];
+    let s = stick_of(&t, &blow()).unwrap();
+    assert_eq!((s.far, s.t_end), (REF + 6_000_000, 120));
+    let m = moments(&t, &blow(), &s);
+    let a = answer(&t, &blow(), &s, &m[0]);
+    assert_eq!((a.fill, a.over4), (None, 0.5 / 5.5));
+}
+
+/// Nothing of the stick's side since the last extreme and money against it: the largest `answer`, not the smallest.
+#[test]
+fn answer_is_plus_infinity_when_only_the_other_side_trades() {
+    let t = vec![
+        p(0, 0.0, false, 10.0),
+        p(100, 5.5, false, 100.0),
+        p(101, 4.0, true, 30.0),
+    ];
+    let got = marks(&t, &blow(), (1, 0), 101, None, None);
+    assert_eq!(got[4], Some(f64::INFINITY));
+}

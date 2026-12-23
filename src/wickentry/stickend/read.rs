@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 
 use super::ceiling;
+use super::lots;
 use super::marks_table;
 use super::stick::{
     answer, marks, moments, stick_of, way_back, Answer, Kind, Marks, Moment, Stick, BACK_MS,
@@ -64,6 +65,8 @@ pub struct One {
     pub way: f64,
     pub ref_p: i64,
     pub rows: Vec<Row>,
+    /// of a lot's stick only: each new extreme and its ms
+    pub records: Vec<(i64, i64)>,
 }
 
 impl One {
@@ -137,7 +140,18 @@ fn read_one(l: &Loaded, coin: usize, bound: Option<f64>) -> Vec<One> {
                     row
                 })
                 .collect();
+            let mut records: Vec<(i64, i64)> = Vec::new();
+            if g.want.list == LOTS {
+                let mut far = b.ref_p;
+                for q in g.prints.iter().skip(s.i0) {
+                    if b.d * (q.p - far) > 0 {
+                        far = q.p;
+                        records.push((q.t, q.p));
+                    }
+                }
+            }
             One {
+                records,
                 sym: l.sym.clone(),
                 coin,
                 list: g.want.list,
@@ -231,7 +245,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
         ("inertia", ceiling::inertia(&all)),
         ("bounce", ceiling::bounce(&all)),
         ("back", ceiling::back(&all)),
-        ("lots", ceiling::lots(&all, a)?),
+        ("lots", lots::tables(&all, a)?),
     ] {
         std::fs::write(a.out.join(format!("stick-end-{name}.tsv")), text)?;
     }

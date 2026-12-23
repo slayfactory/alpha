@@ -3,6 +3,7 @@
 
 pub mod ceiling;
 pub mod dump;
+pub mod lots;
 pub mod marks_table;
 pub mod read;
 pub mod stick;

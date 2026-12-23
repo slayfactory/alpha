@@ -2,7 +2,8 @@
 //!
 //! Choices the page (PS-1540) leaves open:
 //! * the stick's start in time: the last print before the blow print that stood less than a tenth of the blow's threshold beyond the reference price (the price is the reference's);
-//! * its end: the first print back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`;
+//! * its end: the first millisecond whose last print stands back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`. Inside a sweep single prints stand far behind it
+//!   (a low print of one ms, then higher ones), so one print is not a return; `pass` reads the return the same way;
 //! * a return is measured in % of the running extreme (the live rule's bounce);
 //! * `stop first` / `back first` run 60 s from the fill print; the exchange's bound (H-503) is measured from the reference price (no mark price of the second is stored).
 
@@ -77,6 +78,11 @@ impl Blow {
     }
 }
 
+/// The print `k` is the last of its millisecond: the price standing at its end.
+fn ms_ends(tape: &[Print], k: usize) -> bool {
+    tape.get(k + 1).map(|q| q.t) != tape.get(k).map(|q| q.t)
+}
+
 /// `(the print that reaches the threshold, the first print of the stick, its start in time)`. The order of the prints of one millisecond counts: a sweep starts and reaches the threshold inside it.
 fn start_of(tape: &[Print], b: &Blow) -> Option<(usize, usize, i64)> {
     // the engine's threshold, a float's error allowed
@@ -120,7 +126,7 @@ pub fn stick_of(tape: &[Print], b: &Blow) -> Option<Stick> {
             far = q.p;
             t_far = q.t;
         }
-        if k > reach && b.half_back(q.p, far) {
+        if k >= reach && ms_ends(tape, k) && b.half_back(q.p, far) {
             return over(far, t_far, q.t, EndWhy::Half);
         }
     }
@@ -270,7 +276,7 @@ pub fn answer(tape: &[Print], b: &Blow, s: &Stick, m: &Moment) -> Answer {
             run = q.p;
             early = q.p;
         }
-        if b.half_back(q.p, run) {
+        if ms_ends(tape, k) && b.half_back(q.p, run) {
             break;
         }
     }
@@ -366,7 +372,8 @@ pub fn marks(
         .map(|(k, q)| (k, q.t));
     let end_of_ext = prints.partition_point(|q| q.t <= t_ext);
     let body = prints.get(i0..end_of_ext).unwrap_or(&[]);
-    let side_usd = |v: &[Print]| v.iter().filter(|q| own_side(q)).map(|q| q.usd).sum::<f64>();
+    // `sum` of no f64 is -0.0, and a ratio over it changes its sign
+    let side_usd = |v: &[Print]| v.iter().filter(|q| own_side(q)).fold(0.0, |a, q| a + q.usd);
     let total = side_usd(body);
     let pause = (long && ext_ms.len() >= 2).then(|| {
         let mut gaps: Vec<i64> = ext_ms
@@ -411,7 +418,10 @@ pub fn marks(
     let answer = {
         let since = prints.get(last_ext + 1..).unwrap_or(&[]);
         let mine = side_usd(since);
-        let other: f64 = since.iter().filter(|q| !own_side(q)).map(|q| q.usd).sum();
+        let other = since
+            .iter()
+            .filter(|q| !own_side(q))
+            .fold(0.0, |a, q| a + q.usd);
         (mine + other > 0.0).then(|| other / mine)
     };
     let climax = {

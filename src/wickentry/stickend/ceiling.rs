@@ -1,20 +1,16 @@
-//! Step 0: how much way is left, what an entry at the true end would see, our own lots of cell 1504 beside their sticks, and the sticks printed for a check by hand.
+//! Step 0: how much way is left, what an entry at the true end would see, and the sticks printed for a check by hand.
 
-use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
-use anyhow::Result;
-
-use super::read::{pct, share, One, ReadArgs, Row};
+use super::read::{pct, share, One, Row};
 use super::stick::{First, Kind, BACK_MS, LEVELS, NAMES};
 use super::store::{LOTS, MAIN, WIDE};
-use crate::wickentry::newhighs::tsv;
-use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64, usize_from_f64};
+use crate::wickwalk::num::{f64_from_i64, f64_from_usize, usize_from_f64};
 
 /// The walk without inertia at a new extreme: `left` under a tenth, over a quarter, its median.
 pub const WALK: [f64; 3] = [17.4, 64.0, 0.414];
 
-fn q(v: &mut [f64], p: f64) -> f64 {
+pub fn q(v: &mut [f64], p: f64) -> f64 {
     v.sort_by(f64::total_cmp);
     let k = usize_from_f64((p * f64_from_usize(v.len().saturating_sub(1))).round());
     v.get(k).copied().unwrap_or(f64::NAN)
@@ -180,132 +176,6 @@ pub fn back(all: &[One]) -> String {
         }
     }
     s
-}
-
-struct Order {
-    t_blow: i64,
-    t_order: i64,
-    price: f64,
-}
-
-/// Our lots of cell 1504: the farthest price against (МПУ) in ways and stops (none = the extreme was the last one), and whether the fill came inside the stick. `R` = the lot's net over its stop distance; sums are a grid's.
-pub fn lots(all: &[One], a: &ReadArgs) -> Result<String> {
-    let mut orders: HashMap<(String, String, i64), Vec<Order>> = HashMap::new();
-    for path in &a.orders {
-        let phase = path
-            .parent()
-            .and_then(|p| p.file_name())
-            .and_then(|p| p.to_str())
-            .unwrap_or("")
-            .trim_start_matches('p')
-            .to_string();
-        for r in tsv::read(path)?.rows() {
-            orders
-                .entry((phase.clone(), r.str("coin").to_string(), r.i("sd")))
-                .or_default()
-                .push(Order {
-                    t_blow: r.i("t_blow_ms"),
-                    t_order: r.i("t_order_ms"),
-                    price: r.f("price").unwrap_or(0.0),
-                });
-        }
-    }
-    let stick: BTreeMap<(&str, i64, i64), &One> = all
-        .iter()
-        .filter(|s| s.list == LOTS)
-        .map(|s| ((s.sym.as_str(), s.t_blow, -s.d), s))
-        .collect();
-    let grids = f64_from_usize(a.orders.len().max(1));
-    // (group, side) -> (lots, R, won)
-    let mut t: BTreeMap<(&str, String, &str), (usize, f64, usize)> = BTreeMap::new();
-    let (mut total, mut unmatched, mut fast, mut fast_r) = (0usize, 0usize, 0usize, 0.0f64);
-    let mut shares: Vec<f64> = Vec::new();
-    for r in tsv::read(&a.lots)?.rows() {
-        if r.str("coin") == "LYNUSDT" {
-            continue;
-        }
-        total += 1;
-        let (order_px, stop_px) = (
-            r.f("order_px").unwrap_or(0.0),
-            r.f("stop_px").unwrap_or(0.0),
-        );
-        let risk = (order_px - stop_px).abs() / order_px;
-        let r_lot = r.f("net_real").unwrap_or(0.0) / risk;
-        if r_lot < 0.0 && r.i("t_out_ms") - r.i("t_in_ms") <= 1_000 {
-            fast += 1;
-            fast_r += r_lot;
-        }
-        let t_in = r.i("t_in_ms");
-        let found = orders
-            .get(&(
-                r.str("phase").to_string(),
-                r.str("coin").to_string(),
-                r.i("sd"),
-            ))
-            .and_then(|v| {
-                v.iter()
-                    .filter(|o| {
-                        o.t_order <= t_in
-                            && t_in - o.t_blow < 600_000
-                            && (o.price - order_px).abs() <= 1e-9 * order_px
-                    })
-                    .max_by_key(|o| o.t_order)
-            })
-            .and_then(|o| stick.get(&(r.str("coin"), o.t_blow, r.i("sd"))).copied());
-        let Some(s) = found else {
-            unmatched += 1;
-            continue;
-        };
-        let e8 = i64_from_f64((order_px * 1e8).round());
-        let way = f64_from_i64(s.d * (e8 - s.ref_p)) / f64_from_i64(s.ref_p);
-        let against = r.f("mae_bps").unwrap_or(0.0).abs() / 1e4 / way;
-        shares.push(against);
-        // the farthest price against before the exit: none = the order's extreme was the last one for this lot
-        let mpu = if against <= 0.0 {
-            "0 never beyond"
-        } else {
-            bin(against * 4.0)
-        };
-        // a stick is over half way back: a fill after that is a later move to the same price
-        let when = if t_in > s.stick.t_end {
-            "after the stick's end"
-        } else {
-            "inside the stick"
-        };
-        let side = if s.rise() { "rises" } else { "falls" };
-        for side in ["both", side] {
-            for (group, key) in [("mpu_stops", mpu), ("filled", when), ("all", "all")] {
-                let c = t.entry((group, key.to_string(), side)).or_default();
-                c.0 += 1;
-                c.1 += r_lot;
-                c.2 += usize::from(r_lot > 0.0);
-            }
-        }
-    }
-    let mut out = String::from("group\tbin\tside\tlots_a_grid\tR_a_grid\tR_a_lot\twon_pct\n");
-    for ((group, key, side), (n, sum, won)) in &t {
-        let _ = writeln!(
-            out,
-            "{group}\t{key}\t{side}\t{:.2}\t{:.1}\t{:.3}\t{}",
-            f64_from_usize(*n) / grids,
-            sum / grids,
-            sum / f64_from_usize(*n),
-            pct(share(*won, *n))
-        );
-    }
-    let _ = writeln!(out, "# lots {total} in {grids} grids, without a stick {unmatched}; lost within 1 s: {:.1} a grid, {:.1} R; MPU in shares of the way median {:.3}, p75 {:.3}, p90 {:.3}",
-        f64_from_usize(fast) / grids, fast_r / grids, q(&mut shares, 0.5), q(&mut shares, 0.75), q(&mut shares, 0.9));
-    Ok(out)
-}
-
-fn bin(stops: f64) -> &'static str {
-    if stops < 0.25 {
-        "1 under 0.25"
-    } else if stops < 1.0 {
-        "2 0.25-1"
-    } else {
-        "3 1 and more"
-    }
 }
 
 /// The sticks of POWERUSDT of 11 December 14:25:24 and 7 December 05:23:03 (GMT+4) and three more of the main list, moment by moment.
