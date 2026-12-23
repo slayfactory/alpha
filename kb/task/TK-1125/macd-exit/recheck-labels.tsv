@@ -1,0 +1,58 @@
+set	label	lots	sum_r	mean_r	mean_lo	mean_hi
+fine	day volume 20 - 70 M$	38.7500	29.2231	0.7541	0.1106	1.6957
+fine	day volume 5 - 20 M$	23.0000	26.0995	1.1348	0.2046	2.2482
+fine	day volume 70 - 850 M$	272.5000	149.2556	0.5477	0.3064	0.8157
+fine	day volume 850 M$ and more	27.0000	-9.3077	-0.3447	-1.0097	0.2930
+fine	day volume under 5 M$	44.7500	15.5851	0.3483	0.0548	0.6987
+fine	day volume unknown	2.0000	2.9678	1.4839	0.0000	4.4517
+fine	fall, after a bounce	124.5000	97.8903	0.7863	0.4199	1.2214
+fine	fall, in one run	31.5000	20.7850	0.6598	0.0264	1.4208
+fine	first 3 min of a quarter hour	111.0000	87.6901	0.7900	0.4441	1.1775
+fine	largest return before the fill 25 - 50 % of the blow	114.0000	43.6754	0.3831	0.1524	0.6318
+fine	largest return before the fill 50 - 75 % of the blow	163.0000	107.5331	0.6597	0.3097	1.0525
+fine	largest return before the fill 75 % of the blow and more	111.7500	67.3563	0.6027	0.3410	0.9003
+fine	largest return before the fill not reached on the tape	9.7500	-4.6774	-0.4797	-1.3851	0.2598
+fine	largest return before the fill under 25 % of the blow	9.5000	-0.0640	-0.0067	-0.7651	0.9384
+fine	later in a quarter hour	297.0000	126.1333	0.4247	0.2375	0.6373
+fine	list	166.0000	94.4286	0.5688	0.2758	0.9108
+fine	outside the list	242.0000	119.3948	0.4934	0.2878	0.7093
+fine	rise, after a bounce	211.0000	104.1508	0.4936	0.2806	0.7270
+fine	rise, in one run	41.0000	-9.0027	-0.2196	-0.4923	0.0261
+all	day volume 20 - 70 M$	168.7500	56.8048	0.3366	0.0963	0.6163
+all	day volume 5 - 20 M$	198.7500	51.9817	0.2615	-0.0359	0.6758
+all	day volume 70 - 850 M$	476.5000	164.5431	0.3453	0.1663	0.5509
+all	day volume 850 M$ and more	50.0000	-2.5340	-0.0507	-0.4230	0.3157
+all	day volume under 5 M$	421.7500	19.4504	0.0461	-0.1076	0.2103
+all	day volume unknown	2.0000	2.9678	1.4839	0.0000	4.4517
+all	fall, after a bounce	513.2500	148.0421	0.2884	0.1371	0.4505
+all	fall, in one run	148.7500	33.0632	0.2223	0.0330	0.4244
+all	first 3 min of a quarter hour	425.5000	140.3322	0.3298	0.1819	0.5084
+all	largest return before the fill 25 - 50 % of the blow	394.5000	88.0225	0.2231	0.0906	0.3707
+all	largest return before the fill 50 - 75 % of the blow	407.2500	115.5256	0.2837	0.1085	0.4750
+all	largest return before the fill 75 % of the blow and more	414.7500	112.3638	0.2709	0.0828	0.4918
+all	largest return before the fill not reached on the tape	33.0000	-0.2957	-0.0090	-0.6694	0.6262
+all	largest return before the fill under 25 % of the blow	68.2500	-22.4025	-0.3282	-0.6208	-0.0435
+all	later in a quarter hour	892.2500	152.8815	0.1713	0.0653	0.2819
+all	list	368.0000	126.7000	0.3443	0.1668	0.5590
+all	outside the list	949.7500	166.5137	0.1753	0.0524	0.3098
+all	rise, after a bounce	436.2500	117.8350	0.2701	0.1149	0.4311
+all	rise, in one run	219.5000	-5.7266	-0.0261	-0.2423	0.2725
+rest	day volume 20 - 70 M$	130.0000	27.5817	0.2122	-0.0124	0.4537
+rest	day volume 5 - 20 M$	175.7500	25.8822	0.1473	-0.1156	0.5239
+rest	day volume 70 - 850 M$	204.0000	15.2875	0.0749	-0.1393	0.2674
+rest	day volume 850 M$ and more	23.0000	6.7736	0.2945	-0.0920	0.7246
+rest	day volume under 5 M$	377.0000	3.8653	0.0103	-0.1673	0.1974
+rest	day volume unknown	0.0000	0.0000	-	-	-
+rest	fall, after a bounce	388.7500	50.1518	0.1290	-0.0230	0.2899
+rest	fall, in one run	117.2500	12.2782	0.1047	-0.1102	0.3271
+rest	first 3 min of a quarter hour	314.5000	52.6422	0.1674	0.0021	0.3584
+rest	largest return before the fill 25 - 50 % of the blow	280.5000	44.3471	0.1581	-0.0089	0.3394
+rest	largest return before the fill 50 - 75 % of the blow	244.2500	7.9925	0.0327	-0.1633	0.2496
+rest	largest return before the fill 75 % of the blow and more	303.0000	45.0075	0.1485	-0.0684	0.4089
+rest	largest return before the fill not reached on the tape	23.2500	4.3818	0.1885	-0.6107	0.9533
+rest	largest return before the fill under 25 % of the blow	58.7500	-22.3385	-0.3802	-0.6685	-0.1132
+rest	later in a quarter hour	595.2500	26.7482	0.0449	-0.0818	0.1739
+rest	list	202.0000	32.2714	0.1598	0.0060	0.3416
+rest	outside the list	707.7500	47.1189	0.0666	-0.0702	0.2225
+rest	rise, after a bounce	225.2500	13.6841	0.0608	-0.1493	0.2723
+rest	rise, in one run	178.5000	3.2761	0.0184	-0.2316	0.3706

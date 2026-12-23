@@ -83,7 +83,17 @@ def book(lots):
 
 
 for c in cells:
-    lots = [lot(r) for r in rows[c]]
+    # a lot that left in parts has a row a part: the sizes and $ add up, it is gone with the last part
+    one = {}
+    for r in rows[c]:
+        x = lot(r)
+        k = (x["phase"], x["coin"], r["sd"], x["t"], r["pos"])
+        if k in one:
+            y = one[k]
+            y["size"], y["usd"], y["out"] = y["size"] + x["size"], y["usd"] + x["usd"], max(y["out"], x["out"])
+        else:
+            one[k] = x
+    lots = list(one.values())
     for name, v in (("all", lots), ("fine", [x for x in lots if x["fine"]])):
         usd, fall, n = book(v)
         print(f"cell {c} {name}: lots {len(v) / 4:.2f} sum_r {sum(x['usd'] for x in v) / 20:.4f} | book usd {usd:.4f} dd {fall:.4f} trades {n:.2f}")
