@@ -17,6 +17,9 @@ use super::{
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
+#[path = "hold_dd.rs"]
+mod dd;
+
 const BASE: u32 = 1504;
 /// A mixed book's id is the cell's and this: the longs of `BASE` with the shorts of the cell, on one deposit (H-530).
 const MIX: u32 = 100_000;
@@ -104,6 +107,8 @@ pub struct Args {
     pub cells: Vec<(String, i64, u32)>,
     /// a `mix-` row beside every cell: see `MIX`
     pub mix: bool,
+    /// the books laid beside the live rule in the drawdown tables (`hold_dd.rs`), by cell id
+    pub dd: Vec<u32>,
     pub threads: usize,
     pub out: PathBuf,
     pub draws: usize,
@@ -681,8 +686,17 @@ pub fn run(args: &Args) -> Result<()> {
         "hold-takeback.tsv",
         "set side within_ms lots r r_a_lot r_lo r_hi won stops usd dd_usd",
     );
+    let mut falls = dd::Tables::new();
     for (set, s) in SETS {
         let v = timed(&of_cell(BASE, s), 0, &by, &stopped)?;
+        if !args.dd.is_empty() {
+            let rows: Vec<(String, Vec<&Lot>)> = books
+                .iter()
+                .filter(|b| args.dd.contains(&b.2))
+                .map(|b| (format!("{} {}", b.0, b.1), of_cell(b.2, s)))
+                .collect();
+            falls.add(set, &v, &rows, args.draws, args.seed);
+        }
         class_table(
             "signal_to_fill",
             set,
@@ -720,6 +734,9 @@ pub fn run(args: &Args) -> Result<()> {
         }
     }
     std::fs::create_dir_all(&args.out)?;
+    if !args.dd.is_empty() {
+        falls.write(&args.out)?;
+    }
     let sent = orders_table(args, &cells, &days)?;
     for t in [sent, rows, kept, fast, wait, blow, back, hand(args)?] {
         t.write(&args.out)?;

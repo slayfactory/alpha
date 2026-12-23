@@ -520,6 +520,9 @@ pub enum BookCmd {
         /// beside every cell a row of the longs of the live rule with the cell's shorts (H-530)
         #[arg(long)]
         mix: bool,
+        /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
+        #[arg(long, value_delimiter = ',')]
+        dd: Vec<u32>,
         #[arg(long, default_value_t = 6)]
         threads: usize,
         #[arg(long)]
@@ -1068,6 +1071,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             cells,
             mix,
+            dd,
             threads,
             out,
             draws,
@@ -1080,6 +1084,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             cells: recheck::hold::parse_cells(&cells)?,
             mix,
+            dd,
             threads,
             out,
             draws,
