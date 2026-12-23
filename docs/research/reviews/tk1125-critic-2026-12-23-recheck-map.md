@@ -111,7 +111,7 @@ Fine step, R a lot, difference with its band; «new» = blows of 3 - 4 %, on whi
 - H-502 (take the order back by the size of the return) has its count now: lots with a return of 75 % and more make +0.60 R, 50 - 75 % +0.66, 25 - 50 % +0.38. The late return is not the bad one; this key should not be built.
 
 ## 6. What to try next
-1. **The honest look: a question to the owner** (В-358). Engine about 4 min a grid for 79 days, so about 40 min for 181, the walk of one cell a minute or two (model); the coin and step tables this run used hold October - December only; those of February - July and their cost are not counted.
+1. **The honest look: a question to the owner** (В-358). Engine about 4 min a grid for 79 days, so about 40 min for 181, the walk of one cell a minute or two (model); for the past months only the list's coins are prepared (`retune-v3/ctx/old`, 59 in April), without the step of the day; the tables for every contract come first, their cost is not counted.
 2. **The true delay,** the smallest post-only orders on the real account. One millisecond at the entry costs 171 of 1 039 $ as a point (mean/SD -0.11 [-0.21..-0.03]), more than any rule not decided. Money and an order: his word.
 3. **`bq=600` as one cell,** with both labels beside it: about 16 min of engine, a few minutes of walk, no code.
 4. **MAIN 3b** with the point rule: 7 min of the server, about 100 lines and a review.
