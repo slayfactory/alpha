@@ -2330,7 +2330,7 @@ fn turn_the_other_side_is_not_touched() {
     assert_eq!(first_end(&s2), turn + 50, "{s2:?}");
 }
 
-fn held(hold_ms: i64) -> BlowCfg {
+fn with_hold(hold_ms: i64) -> BlowCfg {
     BlowCfg {
         bounce: 0.01,
         bx: 2,
@@ -2353,7 +2353,7 @@ fn a_new_extreme_inside_the_hold_voids_the_bounce() {
         (2_200, 95.0),
         (2_300, 93.8),
     ];
-    let run = |hold| orders(&prints, &held(hold), &|_| true, &|_| 5_000);
+    let run = |hold| orders(&prints, &with_hold(hold), &|_| true, &|_| 5_000);
     let (fills, log) = run(0);
     assert_eq!(
         (fills[0].price, log[0].t_bounce, log[0].t_order),
@@ -2366,7 +2366,7 @@ fn a_new_extreme_inside_the_hold_voids_the_bounce() {
     );
     // a print at the very ms of the send is read before it
     let at = [(0, 100.0), (2_000, 94.0), (2_100, 95.0), (2_150, 93.9)];
-    let (fills, log) = orders(&at, &held(50), &|_| true, &|_| 5_000);
+    let (fills, log) = orders(&at, &with_hold(50), &|_| true, &|_| 5_000);
     assert!(fills.is_empty());
     assert_eq!((log[0].why, log[0].t_order), (Gone::NotSent, 0));
 }
@@ -2380,14 +2380,14 @@ fn the_life_over_inside_the_hold_is_no_order_and_the_send_reads_no_later_print()
         // after the send at 2 150: the order stays at the extreme it was sent at
         (2_200, 92.0),
     ];
-    let (fills, log) = orders(&prints, &held(50), &|_| true, &|_| 5_000);
+    let (fills, log) = orders(&prints, &with_hold(50), &|_| true, &|_| 5_000);
     assert_eq!((fills[0].price, log[0].t_order), (94.0, 2_154));
     // the wave closes at 2 250, the hold ends at 2 300
     let late = [(0, 100.0), (2_000, 94.0), (2_100, 95.0), (2_400, 94.5)];
-    let (fills, log) = orders(&late, &held(200), &|_| true, &|_| 2_250);
+    let (fills, log) = orders(&late, &with_hold(200), &|_| true, &|_| 2_250);
     assert!(fills.is_empty());
     assert_eq!((log[0].why, log[0].t_order), (Gone::NotSent, 0));
     // the tape ends inside the hold: the order still leaves
-    let (_, log) = orders(&prints[..3], &held(50), &|_| true, &|_| 5_000);
+    let (_, log) = orders(&prints[..3], &with_hold(50), &|_| true, &|_| 5_000);
     assert_eq!(log[0].t_order, 2_154);
 }

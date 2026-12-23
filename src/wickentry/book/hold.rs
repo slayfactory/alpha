@@ -18,6 +18,8 @@ use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
 const BASE: u32 = 1504;
+/// ms the order flies, live: the arrival is the send and this.
+const FLIGHT: i64 = 4;
 /// The delay cell the gate of hold 16 stands beside: the entry alone at 20 ms.
 const ENTRY_20: u32 = 1920;
 /// (kind, d ms, cell). `hold`: the strategy's pause (`hd`). `network`: the print is seen late, `bf` = `ml` = d (amendment 1; 4 ms is the
@@ -270,8 +272,7 @@ fn gate(args: &Args) -> Result<Table> {
     let mut same = 0usize;
     for k in keys {
         let (x, y) = (a.get(&k).copied(), b.get(&k).copied());
-        let filled = |o: Option<&Order>| o.filter(|o| o.filled);
-        let (fx, fy) = (filled(x), filled(y));
+        let (fx, fy) = (x.filter(|o| o.filled), y.filter(|o| o.filled));
         let apart = match (fx, fy) {
             (None, None) => continue,
             (Some(x), Some(y)) => x.t_gone != y.t_gone || x.price != y.price,
