@@ -22,7 +22,7 @@ Protocol: `bybit-venue-draft.md` (with Amendment 1). Prints and blows as in `byb
 - Books: 168 coin-hours (46 fine first), 1.74 GB, 0 missing. Every arrival's hour starts with a snapshot, so no earlier hour was needed; where one does not, the code replays from the last hour that has one.
 - Lots without a book: 0 of 274 fine, 0 of 979. No crossed state, no chain break (the vendor gives no previous id; the hand-dumped hours show no gap in `u`, not counted over all files).
 - Age of the last state: median 10 ms, p90 18. Wait for the first after: median 10, p90 19 (fine) / 20 (all).
-- The walker against a count by hand (awk, `bybit_venue_hand.awk`), 3 lots, both states each: the same book stamps and prices (`bybit-venue/hand.txt`). The walker spreads $ inside its bands; level by level differs by up to 2 bps.
+- The walker against a count by hand (awk, `bybit_venue_hand.awk`), 3 lots, both states each: the same book stamps and prices (`bybit-venue/hand.txt`). The walker spreads $ inside its bands; level by level differs by about 2 bps, both ways (2.2 at most on 8 lots).
 - The vendor's Bybit book shows 50 levels a side.
 
 ## Rows (no word each), fine step unless said; $ a grid on one 500 $ deposit, November
