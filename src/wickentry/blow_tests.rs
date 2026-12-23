@@ -586,6 +586,8 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;mo=62;mw=125;wo=125",
         "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;mo=374;mw=500;wo=187",
         "be=4;bl=w;ba=1;mx=1;mr=P;mf=12;ms=104;mg=42;ck=d;cs=12;wo=187",
+        // TK-1125, PS-1515: the order short of the extreme
+        "be=4;bb=2;bl=w;ba=1;bx=2;bo=-0.1",
     ] {
         let a = go(tail).expect(tail);
         let name = super::run::base_name(&a);
@@ -607,6 +609,9 @@ fn the_blow_keys_round_trip_and_refuse_what_does_not_fit() {
         "be=4;bl=w;wo=-1",
         "be=4;cb=1",
         "be=4;b2=0.5;np=1",
+        "be=4;bo=-100",
+        "bo=-0.1",
+        "be=4;bs=f;bg=x;bb=2;bo=-1;mx=1;mr=P",
         "be=4;bl=0",
         "be=-1",
         "ihs=5;sr=a;mx=1;mr=P;hs=1;hh=100;hl=1",
@@ -1668,5 +1673,89 @@ fn the_key_wx_round_trips_and_refuses_what_does_not_fit() {
         "wx=2",
     ] {
         assert!(go(bad).is_err(), "{bad}");
+    }
+}
+
+/// PS-1515, the gate's three tapes, long and short: blow to 94.0 (mirrored 106.0), 2 % back (sent, arrives 2 200), then `rest`; `bo` = -0.1 %:
+/// the buy stands at 94.09 (94.094 to the step on the extreme's side), the sell at 105.90 (105.894).
+fn short_of_the_extreme(off: f64, rest: &[(i64, f64)]) -> [(Vec<BlowFill>, Vec<BlowOrder>); 2] {
+    let mut long = vec![(0, 100.0), (2_000, 94.0), (2_100, 96.0)];
+    long.extend_from_slice(rest);
+    let c = BlowCfg {
+        bounce: 0.01,
+        flight_ms: 100,
+        bx: 2,
+        off,
+        ..cfg()
+    };
+    [(long.clone(), 0, 1.0), (mirror(&long), 1, -1.0)].map(|(prints, lot, sd)| {
+        let (mut out, mut log) = both(&prints, &c, usize::MAX);
+        log.retain(|o| o.sd * sd > 0.0);
+        (std::mem::take(&mut out[lot]), log)
+    })
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+#[test]
+fn bo_under_zero_a_turn_between_our_price_and_the_extreme_fills_us() {
+    let rest = [(2_200, 96.0), (2_300, 94.05), (2_400, 96.0)];
+    for ((fills, log), (price, extreme)) in short_of_the_extreme(-0.001, &rest)
+        .iter()
+        .zip([(94.09, 94.0), (105.90, 106.0)])
+    {
+        assert_eq!(fills.len(), 1, "{log:?}");
+        assert!(near(fills[0].price, price) && near(fills[0].base, extreme));
+        assert!(
+            near(log[0].ext, extreme),
+            "the blow is still to the extreme"
+        );
+    }
+    // at the extreme nothing reaches the order
+    assert!(short_of_the_extreme(0.0, &rest)
+        .iter()
+        .all(|(fills, _)| fills.is_empty()));
+}
+
+#[test]
+fn bo_under_zero_a_turn_before_our_price_does_not_fill() {
+    // 94.10 is short of the buy at 94.09; mirrored 105.90 only touches the sell
+    let rest = [(2_200, 96.0), (2_300, 94.10), (2_400, 96.0)];
+    for (fills, log) in short_of_the_extreme(-0.001, &rest) {
+        assert!(fills.is_empty(), "{log:?}");
+        assert_eq!((log[0].t_order, log[0].rejected), (2_200, 0));
+    }
+}
+
+#[test]
+fn bo_under_zero_our_price_crossed_in_flight_is_rejected_and_sent_again() {
+    // 94.05 in the ms of the arrival: beyond our price, short of the extreme; the next send goes at 2 300 and rests
+    let rest = [(2_200, 94.05), (2_400, 96.0), (2_500, 94.07)];
+    for ((fills, log), price) in short_of_the_extreme(-0.001, &rest)
+        .iter()
+        .zip([94.09, 105.90])
+    {
+        assert_eq!((log[0].rejected, log[0].t_order), (1, 2_400), "{log:?}");
+        assert_eq!(fills.len(), 1, "{log:?}");
+        assert!(near(fills[0].price, price));
+    }
+}
+
+#[test]
+fn bo_under_zero_by_less_than_a_step_leaves_the_order_at_the_extreme() {
+    // 0.005 % of 94 is under the step 0.01: the order stays at 94.0 (106.0)
+    let off = -0.000_05;
+    let short = [(2_200, 96.0), (2_300, 94.0), (2_400, 96.0)];
+    assert!(short_of_the_extreme(off, &short)
+        .iter()
+        .all(|(fills, log)| fills.is_empty() && near(log[0].price, log[0].ext)));
+    let through = [(2_200, 96.0), (2_300, 93.99)];
+    for ((fills, _), price) in short_of_the_extreme(off, &through)
+        .iter()
+        .zip([94.0, 106.0])
+    {
+        assert!(fills.len() == 1 && near(fills[0].price, price));
     }
 }

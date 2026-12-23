@@ -1,0 +1,5 @@
+walk wall 226 s rows 31703 overlay 2.8G
+read wall 85 s
+57M	/data/tk1125/short
+/dev/vda1       394G  361G   17G  96% /
+DONE

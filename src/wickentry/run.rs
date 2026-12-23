@@ -261,7 +261,15 @@ fn pos_f(k: &str, v: f64) -> Result<f64> {
     Ok(v)
 }
 
-/// A percent of the price (`be`, `bo`, `b2`, `bb`) as a fraction.
+/// `bo`: a percent of the price beyond the extreme, under zero short of it (PS-1515).
+fn offset(k: &str, v: f64) -> Result<f64> {
+    if !v.is_finite() || v <= -100.0 || v >= 100.0 {
+        bail!("extras {k}: % of the price, in (-100, 100); 0 = at the extreme");
+    }
+    Ok(v / 100.0)
+}
+
+/// A percent of the price (`be`, `b2`, `bb`) as a fraction.
 fn pct(k: &str, v: f64) -> Result<f64> {
     if !v.is_finite() || !(0.0..100.0).contains(&v) {
         bail!("extras {k}: % of the price, in [0, 100); 0 = off");
@@ -523,7 +531,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
                 }
             }
             "be" => ex.blow.x = pct(k, v.parse()?)?,
-            "bo" => ex.blow.off = pct(k, v.parse()?)?,
+            "bo" => ex.blow.off = offset(k, v.parse()?)?,
             "b2" => ex.blow.second = pct(k, v.parse()?)?,
             "bb" => ex.blow.bounce = pct(k, v.parse()?)?,
             "bw" => ex.blow.win_ms = ms(k, v.parse()?, 1)?,
@@ -662,6 +670,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
         }
         if b.second > 0.0
             || (b.off > 0.0 && b.with != With::Break)
+            || b.off < 0.0
             || b.delay_ms != BlowCfg::OFF.delay_ms
         {
             bail!("extras bs=f / b2 / bo / bd: a taker order with the move has no second order or delay, and bo only with bg=x");
@@ -912,7 +921,7 @@ fn extras_suffix(e: &Extras) -> String {
             }
         }
         for (k, v) in [("bo", b.off), ("b2", b.second), ("bb", b.bounce)] {
-            if v > 0.0 {
+            if v != 0.0 {
                 s.push_str(&format!(";{k}={}", v * 100.0));
             }
         }

@@ -1,0 +1,14 @@
+lock taken 05:45:52
+86e118aebf850f4e0995a4b4b640e21f  /data/tk1125/short/alpha-wickentry.86e118ae
+grid 0 wall 73 s written 11 MB kept 6 MB low 17 GB lots 1733:1667 1504:1325 1734:1959 1731:1435 1732:1559 
+grid 0 gate1504 equal rows 1325 of 1325
+grid 500 wall 69 s written 11 MB kept 6 MB low 17 GB lots 1733:1660 1504:1317 1734:1953 1731:1427 1732:1552 
+grid 500 gate1504 equal rows 1317 of 1317
+grid 250 wall 67 s written 11 MB kept 7 MB low 17 GB lots 1733:1661 1504:1323 1734:1951 1731:1432 1732:1558 
+grid 250 gate1504 equal rows 1323 of 1323
+grid 750 wall 71 s written 11 MB kept 6 MB low 17 GB lots 1733:1665 1504:1318 1734:1952 1731:1430 1732:1558 
+grid 750 gate1504 equal rows 1318 of 1318
+blind wall 32 s
+47M	/data/tk1125/short
+/dev/vda1       394G  361G   17G  96% /
+DONE

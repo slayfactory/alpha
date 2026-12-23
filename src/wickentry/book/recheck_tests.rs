@@ -137,6 +137,7 @@ fn the_fresh_set_looks_back_only() {
     ];
     let names = std::collections::BTreeMap::new();
     let read = Read {
+        base: BASE,
         names: &names,
         cells: [
             (1701, small.iter().collect()),

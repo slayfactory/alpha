@@ -3,7 +3,7 @@
 //!
 //! * Blow (side `sd` = +1 buy): the print is `be` % or more below the last print at or before its time - `bw` (sell: above); the first one in `bq` ms of quiet of that coin and side (counted from the last blow, armed or not).
 //! * Coin choice: the engine's own selector (the `k` wicks of the arm window and the hour rank `topn`) at the decision second of the blow print; the range gate `rg` and the approach-share gate are rung filters and are not applied.
-//! * Delay form (`bb` = 0): the order rests at the extreme of the prints from the reference print to 50 ms before it is live (`bd` ms after the blow), `bo` % beyond it; it is not sent when the last print before it is live is
+//! * Delay form (`bb` = 0): the order rests at the extreme of the prints from the reference print to 50 ms before it is live (`bd` ms after the blow), `bo` % beyond it (under zero: short of it, PS-1515; not with `bs=f`); it is not sent when the last print before it is live is
 //!   already beyond the price; it lives `bl` ms from the moment it is live.
 //! * Bounce form (`bb` > 0): from the blow on the running extreme `L` is followed; once a print is `bb` % or more back from `L`, the order is live at `L` (+ `bo`) 50 ms after that print; a print beyond `L` before then moves `L`
 //!   and asks for a new bounce; it lives `bl` ms from the blow.
@@ -48,7 +48,7 @@ pub struct BlowCfg {
     pub delay_ms: i64,
     /// `bl`, ms
     pub life_ms: i64,
-    /// `bo`, a fraction beyond the extreme
+    /// `bo`, a fraction beyond the extreme; under zero = short of it
     pub off: f64,
     /// `b2`, a fraction beyond the first order; 0 = no second order
     pub second: f64,
@@ -592,9 +592,10 @@ pub(crate) fn max_1s(t: &[i64], p: &[f64], from: usize, to: usize, sd: f64) -> f
     top
 }
 
-/// The order price for an extreme `ext`: `bo` beyond it, on the tick away from the market.
+/// The order price for an extreme `ext`: `bo` beyond it, on the tick away from the market; under zero (PS-1515) `|bo|` short of it, nearer to the
+/// market, on the tick of the extreme's side (a step wider than `|bo|` leaves the price at the extreme).
 fn order_price(ext: f64, sd: f64, tick: f64, off: f64) -> f64 {
-    if off > 0.0 {
+    if off != 0.0 {
         tick_round(ext * (1.0 - sd * off), -sd, tick)
     } else {
         ext
