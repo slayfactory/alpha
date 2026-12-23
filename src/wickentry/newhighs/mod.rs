@@ -14,6 +14,9 @@ pub mod repro;
 pub mod stats;
 pub mod tables;
 pub mod tsv;
+pub mod wall;
+pub mod wall_stream;
+pub mod wall_touch;
 
 use anyhow::Result;
 
@@ -27,6 +30,10 @@ pub enum Cmd {
     Tables(tables::TableArgs),
     /// TK-1125, PS-1532: the blows against the exchange's own bound of a market order, from the mark price
     Bound(bound::BoundArgs),
+    /// TK-1125, H-534: the hours of the one-second mark stream that hold a blow, kept once
+    WallFetch(wall_stream::FetchArgs),
+    /// TK-1125, H-534 point 0: the blows against the wall of the second
+    Wall(wall::WallArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -35,6 +42,8 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::Entries(a) => entries::run(a),
         Cmd::Tables(a) => tables::run(a),
         Cmd::Bound(a) => bound::run(a),
+        Cmd::WallFetch(a) => wall_stream::run(a),
+        Cmd::Wall(a) => wall::run(a),
     }
 }
 

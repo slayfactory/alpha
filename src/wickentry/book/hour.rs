@@ -7,7 +7,7 @@ use bytes::Bytes;
 use parquet::basic::{Encoding, Type};
 use parquet::column::page::{Page, PageReader};
 use parquet::column::reader::{get_typed_column_reader, ColumnReaderImpl};
-use parquet::data_type::{BoolType, DataType, Int64Type};
+use parquet::data_type::{BoolType, ByteArrayType, DataType, Int64Type};
 use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
 
 /// A non-negative decimal: `m / 10^dp`.
@@ -545,4 +545,94 @@ impl<T: DataType> Stream<T> {
         }
         Ok(())
     }
+}
+
+/// One row of a MARK hour file (`<coin>_mark_price.parquet`): the exchange's stamp, the recorder's receipt, the mark and the index price x 1e8 (0 = no value).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarkRow {
+    pub t: i64,
+    pub received_ns: i64,
+    pub mark: i64,
+    pub index: i64,
+}
+
+/// A decimal string as price x 1e8.
+pub fn e8_of(v: &[u8]) -> Result<i64> {
+    let (m, d) = dec_parts(v).context("price")?;
+    let m = u128::from(m);
+    let x = if d <= 8 {
+        m * 10u128.pow(u32::from(8 - d))
+    } else {
+        m / 10u128.pow(u32::from(d - 8))
+    };
+    i64::try_from(x).context("price over i64")
+}
+
+/// The prices of a batch, one for each row, 0 where the file holds a null.
+fn prices(s: &Stream<ByteArrayType>) -> Result<Vec<i64>> {
+    let mut values = s.values.iter();
+    if s.max_def == 0 {
+        return values.map(|v| e8_of(v.data())).collect();
+    }
+    s.defs
+        .iter()
+        .map(
+            |&d| match (d == s.max_def).then(|| values.next()).flatten() {
+                Some(v) => e8_of(v.data()),
+                None => Ok(0),
+            },
+        )
+        .collect()
+}
+
+/// The rows of a mark file, in file order.
+pub fn marks(raw: &[u8]) -> Result<Vec<MarkRow>> {
+    let plain_file = if raw.starts_with(b"PAR1") {
+        Bytes::copy_from_slice(raw)
+    } else {
+        Bytes::from(zstd::stream::decode_all(raw).context("zstd")?)
+    };
+    let file = SerializedFileReader::new(plain_file).context("parquet")?;
+    let schema = file.metadata().file_metadata().schema_descr();
+    let col = |name: &str| {
+        schema
+            .columns()
+            .iter()
+            .position(|c| c.name() == name)
+            .with_context(|| format!("no column {name}"))
+    };
+    let [time, received, mark, index] = [
+        col("event_time")?,
+        col("received_time")?,
+        col("mark_price")?,
+        col("index_price")?,
+    ];
+    let mut out = Vec::new();
+    for g in 0..file.num_row_groups() {
+        let rg = file.get_row_group(g)?;
+        let rg = rg.as_ref();
+        let mut left = usize::try_from(rg.metadata().num_rows())?;
+        let mut time = Stream::<Int64Type>::open(rg, time, Type::INT64)?;
+        let mut received = Stream::<Int64Type>::open(rg, received, Type::INT64)?;
+        let mut mark = Stream::<ByteArrayType>::open(rg, mark, Type::BYTE_ARRAY)?;
+        let mut index = Stream::<ByteArrayType>::open(rg, index, Type::BYTE_ARRAY)?;
+        while left > 0 {
+            let n = left.min(BATCH);
+            left -= n;
+            time.read(n)?;
+            received.read(n)?;
+            mark.read(n)?;
+            index.read(n)?;
+            let both = prices(&mark)?.into_iter().zip(prices(&index)?);
+            for ((t, r), (mark, index)) in time.cells().zip(received.cells()).zip(both) {
+                out.push(MarkRow {
+                    t: t.context("a mark row without a time")?,
+                    received_ns: r.unwrap_or(0),
+                    mark,
+                    index,
+                });
+            }
+        }
+    }
+    Ok(out)
 }
