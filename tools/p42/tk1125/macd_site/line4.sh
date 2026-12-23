@@ -42,10 +42,10 @@ export_() {
     systemctl reset-failed tk1125-site-$LAYER-export 2>/dev/null || true
     systemd-run --quiet --unit=tk1125-site-$LAYER-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 -E OMP_NUM_THREADS=1 \
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
-        \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage $R/stage --procs 6 > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
+        \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage $R/stage --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
         if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json $LEV/$OUT; fi
-        \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6'
+        \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json ${PROCS:-6}'
     df -BG /data | tail -1"
 }
 check() {
