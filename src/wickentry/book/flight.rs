@@ -58,7 +58,7 @@ pub struct FlightArgs {
     pub lots: Option<(u32, PathBuf)>,
     /// `--lots` at our own side's price (`cut_own`) in place of the last print's
     pub lots_own: bool,
-    /// `--lots` over the lots whose price step of the day is under this part of the entry price; the steps come from `lots_ticks`
+    /// `--lots` over the lots whose price step of the day before is under this part of the entry price; the steps come from `lots_ticks`
     pub lots_step_under: Option<f64>,
     pub lots_ticks: Vec<PathBuf>,
 }

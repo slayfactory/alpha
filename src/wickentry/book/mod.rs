@@ -417,7 +417,7 @@ pub enum BookCmd {
         /// `--lots` at our own side's price (`cut_own`) in place of the last print's
         #[arg(long, requires = "lots")]
         lots_own: bool,
-        /// `--lots`: the deposit counts only the lots whose price step of the day is under this part of the entry price
+        /// `--lots`: the deposit counts only the lots whose price step of the day before is under this part of the entry price
         #[arg(long, requires = "lots_ticks")]
         lots_step_under: Option<f64>,
         /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
