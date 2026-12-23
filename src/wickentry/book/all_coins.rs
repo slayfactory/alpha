@@ -39,6 +39,8 @@ pub struct AllArgs {
     /// the cell of every contract and the list's cell
     pub cell: u32,
     pub list: u32,
+    /// the step files `sym day step`; with them `all_deposit.rs`: the deposit of resting orders beside today's, the choice by step
+    pub resting: Vec<PathBuf>,
 }
 
 /// What is known of one lot beside its trade.
@@ -894,6 +896,8 @@ pub(super) fn write(
     args: &FlightArgs,
     a: &AllArgs,
     lots: &[Lot],
+    orders: &[Order],
+    cells: &[Cell],
     gaps: &Charges,
     ctx: &Ctx,
 ) -> Result<()> {
@@ -939,8 +943,14 @@ pub(super) fn write(
         let p = args.out.join(name);
         std::fs::write(&p, table(&lines)).with_context(|| format!("write {}", p.display()))?;
     }
+    if !a.resting.is_empty() {
+        deposit::write(&args.out, &a.resting, &r, lots, orders, cells)?;
+    }
     Ok(())
 }
+
+#[path = "all_deposit.rs"]
+mod deposit;
 
 #[cfg(test)]
 #[path = "all_coins_tests.rs"]

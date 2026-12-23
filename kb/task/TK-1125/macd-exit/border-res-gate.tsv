@@ -1,0 +1,53 @@
+cell	label	base	price	what	lots	usd
+903	S-b2-bx2-first	401	model	source 5+	222.2500	312.3402
+903	S-b2-bx2-first	401	model	base cell	422.5000	577.6750
+903	S-b2-bx2-first	401	model	source lots the base has	159.0000	103.2767
+903	S-b2-bx2-first	401	model	source only	63.2500	209.0635
+903	S-b2-bx2-first	401	model	base only: an earlier blow under 5 % within the quiet minute	186.5000	408.3865
+903	S-b2-bx2-first	401	model	base only: another order within a minute	73.0000	83.3457
+903	S-b2-bx2-first	401	model	base only: same order, blow under 5 % at its send	4.0000	11.5395
+903	S-b2-bx2-first	401	real	source 5+	222.2500	266.0028
+903	S-b2-bx2-first	401	real	base cell	422.5000	379.9230
+903	S-b2-bx2-first	401	real	source lots the base has	159.0000	54.7429
+903	S-b2-bx2-first	401	real	source only	63.2500	211.2599
+903	S-b2-bx2-first	401	real	base only: an earlier blow under 5 % within the quiet minute	186.5000	294.4718
+903	S-b2-bx2-first	401	real	base only: another order within a minute	73.0000	42.5955
+903	S-b2-bx2-first	401	real	base only: same order, blow under 5 % at its send	4.0000	12.6632
+903	S-b2-bx2-first	401	cut_own	source 5+	222.2500	216.6949
+903	S-b2-bx2-first	401	cut_own	base cell	422.5000	257.0974
+903	S-b2-bx2-first	401	cut_own	source lots the base has	159.0000	22.0740
+903	S-b2-bx2-first	401	cut_own	source only	63.2500	194.6208
+903	S-b2-bx2-first	401	cut_own	base only: an earlier blow under 5 % within the quiet minute	186.5000	224.1517
+903	S-b2-bx2-first	401	cut_own	base only: another order within a minute	73.0000	22.8783
+903	S-b2-bx2-first	401	cut_own	base only: same order, blow under 5 % at its send	4.0000	12.6632
+903	S-b2-bx2-first	401	after_book	source 5+	222.2500	253.1603
+903	S-b2-bx2-first	401	after_book	base cell	422.5000	337.2272
+903	S-b2-bx2-first	401	after_book	source lots the base has	159.0000	53.9135
+903	S-b2-bx2-first	401	after_book	source only	63.2500	199.2468
+903	S-b2-bx2-first	401	after_book	base only: an earlier blow under 5 % within the quiet minute	186.5000	259.1535
+903	S-b2-bx2-first	401	after_book	base only: another order within a minute	73.0000	50.7556
+903	S-b2-bx2-first	401	after_book	base only: same order, blow under 5 % at its send	4.0000	4.9416
+904	S-b2-bx2-whole	402	model	source 5+	225.2500	435.4206
+904	S-b2-bx2-whole	402	model	base cell	368.0000	847.3356
+904	S-b2-bx2-whole	402	model	source lots the base has	202.0000	346.3605
+904	S-b2-bx2-whole	402	model	source only	23.2500	89.0600
+904	S-b2-bx2-whole	402	model	base only: an earlier blow under 5 % within the quiet minute	147.0000	420.4680
+904	S-b2-bx2-whole	402	model	base only: another order within a minute	19.0000	69.7070
+904	S-b2-bx2-whole	402	real	source 5+	225.2500	344.1013
+904	S-b2-bx2-whole	402	real	base cell	368.0000	659.8496
+904	S-b2-bx2-whole	402	real	source lots the base has	202.0000	264.7183
+904	S-b2-bx2-whole	402	real	source only	23.2500	79.3831
+904	S-b2-bx2-whole	402	real	base only: an earlier blow under 5 % within the quiet minute	147.0000	330.0336
+904	S-b2-bx2-whole	402	real	base only: another order within a minute	19.0000	50.5813
+904	S-b2-bx2-whole	402	cut_own	source 5+	225.2500	312.2205
+904	S-b2-bx2-whole	402	cut_own	base cell	368.0000	611.0980
+904	S-b2-bx2-whole	402	cut_own	source lots the base has	202.0000	232.4499
+904	S-b2-bx2-whole	402	cut_own	source only	23.2500	79.7706
+904	S-b2-bx2-whole	402	cut_own	base only: an earlier blow under 5 % within the quiet minute	147.0000	312.8018
+904	S-b2-bx2-whole	402	cut_own	base only: another order within a minute	19.0000	50.3656
+904	S-b2-bx2-whole	402	after_book	source 5+	225.2500	358.2180
+904	S-b2-bx2-whole	402	after_book	base cell	368.0000	671.9885
+904	S-b2-bx2-whole	402	after_book	source lots the base has	202.0000	277.6947
+904	S-b2-bx2-whole	402	after_book	source only	23.2500	80.5233
+904	S-b2-bx2-whole	402	after_book	base only: an earlier blow under 5 % within the quiet minute	147.0000	317.7674
+904	S-b2-bx2-whole	402	after_book	base only: another order within a minute	19.0000	63.1876

@@ -43,6 +43,10 @@ pub struct FlightArgs {
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
+    /// write the tables by the size of the blow (`border.rs`) in place of the others
+    pub border: bool,
+    /// write the joint row (`joint.rs`) in place of the others
+    pub joint: bool,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
@@ -52,7 +56,12 @@ pub struct FlightArgs {
     pub next: Option<next::NextArgs>,
     /// `all_coins.rs`: the robot on every contract beside the list's run
     pub all: Option<all_coins::AllArgs>,
+    /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
+    pub lots: Option<(u32, PathBuf)>,
 }
+
+#[path = "flight_lots.rs"]
+mod lots;
 
 #[derive(Clone, Debug)]
 struct Cell {
@@ -99,6 +108,10 @@ struct Order {
     rejected: u32,
     old_ext: bool,
     max1s: f64,
+    /// the size of the blow, % (NaN in a run without it)
+    blow_pct: f64,
+    /// sent to the exchange: `gone` is not `not sent`
+    sent: bool,
 }
 
 fn read_cells(path: &Path) -> Result<Vec<Cell>> {
@@ -136,6 +149,7 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         ],
     )?;
     let flight = tsv::places(&head, ["cell", "taker", "rejected", "old_ext"]).ok();
+    let size = tsv::places(&head, ["cell", "blow_pct"]).ok();
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
@@ -149,6 +163,11 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
         if let Some(at) = &flight {
             let [_, x, r, o] = tsv::fields(&line, at)?;
             (taker, rejected, old_ext) = (x == "1", tsv::parse(r)?, o == "1");
+        }
+        let mut blow_pct = f64::NAN;
+        if let Some(at) = &size {
+            let [_, b] = tsv::fields(&line, at)?;
+            blow_pct = tsv::parse(b)?;
         }
         out.push(Order {
             key: (
@@ -167,6 +186,8 @@ fn read_orders(path: &Path, cells: &BTreeSet<u32>) -> Result<Vec<Order>> {
             rejected,
             old_ext,
             max1s: tsv::parse(max1s)?,
+            blow_pct,
+            sent: gone != "not sent",
         });
     }
     Ok(out)
@@ -609,7 +630,7 @@ enum Price {
     Old,
     Own,
     After,
-    /// the walk capped at the tape, whatever price the walk file took as its own (`--cap-own`)
+    /// the walk file's `tape_px`: in a walk run with `--cap-own` the last print of our own side itself, one print with no size walked (a ceiling, not a price of the exit), not the walk capped at the tape; the tables keep the word `tape_cap`
     Tape,
 }
 
@@ -962,6 +983,22 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     let gaps = Charges::of(&lots);
     let ctx = ctx_of(args, &lots, grids);
 
+    if args.border || args.joint {
+        let read = border::Read {
+            ctx: &ctx,
+            cells: &cells,
+            lots: &lots,
+            orders: &orders,
+            gaps: &gaps,
+            booked: gaps.booked,
+        };
+        let steps = joint::Steps::read(&args.tape, &lots, args.threads);
+        if args.joint {
+            return joint::write(&read, &steps, &args.out);
+        }
+        return border::write(&read, &steps, &args.out);
+    }
+
     // an `L` cell is read at `five_pct` % and more
     let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
     let lots_at = |id: u32| -> Vec<&Lot> {
@@ -1020,6 +1057,10 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         kind_lines.push(line);
     }
 
+    if let Some((id, dir)) = &args.lots {
+        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
+    }
+
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     for (name, lines) in [("table.tsv", &table_lines), ("kinds.tsv", &kind_lines)] {
         let p = args.out.join(name);
@@ -1029,7 +1070,7 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
     }
     if let Some(a) = &args.all {
-        all_coins::write(args, a, &lots, &gaps, &ctx)?;
+        all_coins::write(args, a, &lots, &orders, &cells, &gaps, &ctx)?;
     }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
@@ -1040,6 +1081,12 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "border.rs"]
+pub mod border;
+
+#[path = "joint.rs"]
+pub mod joint;
 
 #[path = "wait.rs"]
 pub mod wait;
