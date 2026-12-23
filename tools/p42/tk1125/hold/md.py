@@ -20,6 +20,10 @@ side = {(r["side"], r["kind"], r["d_ms"]): r for r in rows}
 lots = {(r["kind"], r["d_ms"]): r for r in read("lots") if r["side"] == "all"}
 orders = {(r["kind"], r["d_ms"]): r for r in read("orders")}
 keys = [(r["kind"], r["d_ms"]) for r in rows if r["side"] == "all"]
+try:
+    stop1s = {(r["kind"], r["d_ms"]): r for r in read("stop1s") if r["side"] == "all"}
+except FileNotFoundError:
+    stop1s = {}
 
 print("| cell | $ | % | band $ | diff to 4 ms live [band] | dd $ | $ at live dd | Sharpe | trades | won | +/- | worst $ | MFE R | MAE R | long $ | short $ | Oct / Nov / Dec $ |")
 print("|" + "---|" * 17)
@@ -32,14 +36,18 @@ for k in keys:
         f"| {f(r['oct_usd'])} / {f(r['nov_usd'])} / {f(r['dec_usd'])} |"
     )
 print()
-print("| cell | lots | kept | new | lost | kept R (at 4 ms) | new R | lost R | signals | in book | refused | not sent | filled share | wait p50 / p90 ms | peak was last |")
-print("|" + "---|" * 15)
+print("| cell | lots | kept | new | lost | kept R (at 4 ms) | new R | lost R | signals | in book | refused | not sent | filled share | wait p50 / p90 ms | peak was last | rejected sends | stops | stops within 1 s (their R) |")
+print("|" + "---|" * 18)
 for k in keys:
     x, o = lots[k], orders.get(k)
-    tail = "| - | - | - | - | - | - | - |"
+    s = stop1s.get(k)
+    fast = f"{f(s['stops'])} | {f(s['stops_1s'])} ({f(s['r_stops_1s'], 1)}) |" if s else "- | - |"
+    tail = f"| - | - | - | - | - | - | - | - | {fast}"
     if o:
+        # the refusal at arrival is told apart by its time in the delay form alone; the peak form sends again
+        refused = "-" if k[0].startswith("peak") else f(o["refused_at_arrival"])
         tail = (
-            f"| {f(o['orders'])} | {f(o['in_book'])} | {f(o['refused_at_arrival'])} | {f(o['not_sent'])} | {f(o['filled_share'], 3)} "
-            f"| {f(o['wait_p50'])} / {f(o['wait_p90'])} | {f(o['peak_was_last_share'], 3)} |"
+            f"| {f(o['orders'])} | {f(o['in_book'])} | {refused} | {f(o['not_sent'])} | {f(o['filled_share'], 3)} "
+            f"| {f(o['wait_p50'])} / {f(o['wait_p90'])} | {f(o['peak_was_last_share'], 3)} | {f(o['rejected_sends'])} | {fast}"
         )
     print(f"| {k[0]} {k[1]} | {f(x['taken'])} | {f(x['kept'])} | {f(x['new'])} | {f(x['lost'])} | {f(x['kept_r'])} ({f(x['kept_r_at_0'])}) | {f(x['new_r'])} | {f(x['lost_r'])} " + tail)

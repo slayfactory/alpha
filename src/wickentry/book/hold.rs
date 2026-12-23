@@ -18,6 +18,8 @@ use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
 const BASE: u32 = 1504;
+/// A stop within this many ms of the fill is counted apart (amendment 3).
+const FAST_STOP_MS: i64 = 1000;
 /// ms the order flies, live: the arrival is the send and this.
 const FLIGHT: i64 = 4;
 /// The delay cell the gate of hold 16 stands beside: the entry alone at 20 ms.
@@ -481,13 +483,24 @@ pub fn run(args: &Args) -> Result<()> {
         .into_iter()
         .filter(|c| names.contains_key(&c.2))
         .collect();
-    // the filled orders that were sent again after a rejection
-    let again: BTreeSet<(u32, u32, String, i8, i64)> =
-        read_orders(&args.runs, |c| names.contains_key(&c))?
+    let every = read_orders(&args.runs, |c| names.contains_key(&c))?;
+    // the lots the engine closed by the stop, of every cell
+    let stops: BTreeSet<(u32, u32, String, i8, i64)> =
+        read_lots(&args.runs, &every, &days, |c| names.contains_key(&c))?
             .into_iter()
-            .filter(|o| o.filled && o.rejected > 0)
-            .map(|o| (o.cell, o.phase, o.coin, o.sd, o.t_gone))
+            .filter(|h| h.end == "stop")
+            .map(|h| (h.lot.cell, h.lot.phase, h.lot.coin, h.lot.sd, h.lot.t_in))
             .collect();
+    // the filled orders that were sent again after a rejection
+    let again: BTreeSet<(u32, u32, String, i8, i64)> = every
+        .into_iter()
+        .filter(|o| o.filled && o.rejected > 0)
+        .map(|o| (o.cell, o.phase, o.coin, o.sd, o.t_gone))
+        .collect();
+    let mut fast = Table::new(
+        "hold-stop1s.tsv",
+        "set side kind d_ms lots stops stops_1s r_stops_1s",
+    );
     let mut rows = Table::new(
         "hold-rows.tsv",
         "set side kind d_ms usd pct usd_lo usd_hi d_vs_0 d_lo d_hi usd_at_dd_of_0 dd_usd sharpe trades won plus_over_minus worst_usd mfe_r mae_r oct_usd nov_usd dec_usd d_vs_40 d40_lo d40_hi lots_after_reject",
@@ -563,6 +576,25 @@ pub fn run(args: &Args) -> Result<()> {
                     num(over_40[1]),
                     num(over_40[2]),
                     a_grid(resent),
+                ]);
+                let stopped: Vec<&Lot> = v
+                    .iter()
+                    .copied()
+                    .filter(|l| stops.contains(&(cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
+                    .collect();
+                let early: Vec<&&Lot> = stopped
+                    .iter()
+                    .filter(|l| l.t_out - l.t_in <= FAST_STOP_MS)
+                    .collect();
+                fast.push(&[
+                    set.into(),
+                    side.into(),
+                    kind.clone(),
+                    d_ms.to_string(),
+                    a_grid(v.len()),
+                    a_grid(stopped.len()),
+                    a_grid(early.len()),
+                    num(early.iter().map(|l| l.r()).sum::<f64>() / GRIDS),
                 ]);
                 let pairs = matched(&was, &v);
                 let in_was: BTreeSet<usize> = pairs.iter().map(|p| p.0).collect();
@@ -653,7 +685,7 @@ pub fn run(args: &Args) -> Result<()> {
     }
     std::fs::create_dir_all(&args.out)?;
     let sent = orders_table(args, &cells, &days)?;
-    for t in [sent, rows, kept, wait, blow, back, hand(args)?] {
+    for t in [sent, rows, kept, fast, wait, blow, back, hand(args)?] {
         t.write(&args.out)?;
     }
     if !args.gate_runs.is_empty() {
