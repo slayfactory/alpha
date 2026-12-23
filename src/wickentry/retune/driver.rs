@@ -1230,11 +1230,13 @@ pub(super) struct JobStats {
     n_r3: u64,
     n_r2: u64,
     n_ran: u64,
-    /// windows by status: 0 ran, 1 tape missing, 2 tape short, 4 no floor and every cell reads it (the whole window skipped)
+    /// windows by status of the ladder cells: 0 ran, 1 tape missing, 2 tape short, 4 no floor and every cell reads it (the whole window skipped)
     pub(super) wins: [u64; 5],
     /// windows whose coin floor is unknown (`dfl` = nan) / of them the (cell, phase) calls that were skipped because the cell reads the floor (`Floor::P15`); a cell with `Floor::None` or `Floor::Pct` runs the window
     pub(super) wins_floor_nan: u64,
     pub(super) cell_floor_skips: u64,
+    /// windows the ladder cells skip (under 1000 prints, or the tail past the block's last day) that the cells without a ladder ran
+    pub(super) wins_free_only: u64,
     /// status-1 windows that end after the last readable day of the tape (dropped by the engine's own rule) / inside it (a hole: an error)
     edge: u64,
     holes: Vec<String>,
@@ -1257,6 +1259,7 @@ impl JobStats {
         self.edge += o.edge;
         self.wins_floor_nan += o.wins_floor_nan;
         self.cell_floor_skips += o.cell_floor_skips;
+        self.wins_free_only += o.wins_free_only;
         self.holes.extend(o.holes.iter().cloned());
     }
 }
@@ -1405,8 +1408,15 @@ pub(super) struct JobCtx<'a> {
     pub(super) dump_bars: bool,
     /// the last readable day (an epoch day) of the block's coin jobs; `None` = the process-wide one (`last_readable_day`)
     pub(super) last_day: Option<i64>,
+    /// the last readable day of the run's last block: a cell that reads no ladder reads a window's tail up to it, so its lots do not hang on where its block ends
+    pub(super) run_last: Option<i64>,
     /// `--lot-drop-file`: the lots that are out of every cell (S-part); `None` = no filter
     pub(super) lot_drop: Option<&'a LotDrop>,
+}
+
+/// A blow cell with `ba=1`: the blow entry alone, nothing of the ladder.
+fn reads_no_ladder(cell: &CellDef) -> bool {
+    cell.ex.blow.on() && cell.ex.blow.alone
 }
 
 pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp>, JobStats) {
@@ -1456,6 +1466,12 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
     let mut ents_pool = EntryMemo::new();
     let mut open: Vec<usize> = Vec::new();
     let last_day = jc.last_day.unwrap_or_else(last_readable_day);
+    // a cell that reads no ladder has no minimum of prints and no block's end: whether a lot exists does not hang on the prints after the blow (PS-1510 C); the ladder cells of the pass skip such a window as before
+    let any_free = plan.cells.iter().any(reads_no_ladder);
+    let mut long_tape = jc
+        .run_last
+        .filter(|&r| any_free && r > last_day)
+        .map(|r| CoinTape::with_last_day(jc.root, &ctx.sym, r));
     // a window with no coin floor (`dfl` = nan) is skipped only by the cells that read the floor (R4: counted, printed in run.json); every cell reads it -> the window is skipped whole, as before
     let all_read_floor = plan.cells.iter().all(|c| matches!(c.floor, Floor::P15));
     for (wi, w) in ctx.wins.iter().enumerate() {
@@ -1469,32 +1485,47 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             }
         }
         let t0 = Instant::now();
+        let b = w.wend + timeout_ms() + 60_000;
         // TK-1125 fill cap: the prints' $ and aggressor are loaded beside the tape only when a cell of the pass has the fill rules (`fc` / `fs`); the slice is the same bit for bit
-        let (sl, fill) = if need_fill {
-            let (sl, v, bm) = tape.slice_usd_bm(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d);
-            (sl, Some(FillTape { v, bm }))
-        } else {
-            (
-                tape.slice(w.d - WARM, w.wend + timeout_ms() + 60_000, w.d),
-                None,
-            )
+        let read = |tape: &mut CoinTape| {
+            if need_fill {
+                let (sl, v, bm) = tape.slice_usd_bm(w.d - WARM, b, w.d);
+                (sl, Some(FillTape { v, bm }))
+            } else {
+                (tape.slice(w.d - WARM, b, w.d), None)
+            }
         };
-        st.decode += t0.elapsed().as_secs_f64();
-        if !sl.ok || sl.t.len() < 1000 {
+        let (mut sl, mut fill) = read(&mut tape);
+        // the tail runs past the block's last readable day: the engine's own rule drops the window
+        let cut = !sl.ok && (b - 1).div_euclid(DAY_MS) > last_day;
+        let short = !sl.ok || sl.t.len() < 1000;
+        if short {
             if sl.ok {
                 st.wins[2] += 1;
             } else {
                 st.wins[1] += 1;
-                if (w.wend + timeout_ms() + 60_000 - 1).div_euclid(DAY_MS) > last_day {
+                if cut {
                     st.edge += 1;
                 } else if st.holes.len() < 8 {
                     st.holes
                         .push(format!("{} D={} wend={}", ctx.sym, w.d, w.wend));
                 }
             }
-            continue;
         }
-        st.wins[0] += 1;
+        let mut past_block = false;
+        if let Some(long) = long_tape.as_mut().filter(|_| cut) {
+            (sl, fill) = read(long);
+            past_block = true;
+        }
+        st.decode += t0.elapsed().as_secs_f64();
+        if short {
+            if !(any_free && sl.ok) {
+                continue;
+            }
+            st.wins_free_only += 1;
+        } else {
+            st.wins[0] += 1;
+        }
         let p: Vec<f64> = sl.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
         let i0 = sl.t.partition_point(|&x| x < w.d);
         let i1 = sl.t.partition_point(|&x| x <= w.wend);
@@ -1513,7 +1544,10 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             let t_h = Instant::now();
             let h = Arc::make_mut(&mut hist);
             h.advance(
-                &mut tape,
+                long_tape
+                    .as_mut()
+                    .filter(|_| past_block)
+                    .unwrap_or(&mut tape),
                 w.d - WARM - HIST_MS,
                 w.wend + timeout_ms() + 60_000,
             );
@@ -1557,6 +1591,9 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
                     };
                     if no_floor && matches!(cell.floor, Floor::P15) {
                         st.cell_floor_skips += 1;
+                        continue;
+                    }
+                    if short && !reads_no_ladder(cell) {
                         continue;
                     }
                     let cpi = ci * nph + pi;
@@ -3027,6 +3064,7 @@ fn run_pool(
             overlays: !args.no_overlays,
             dump_bars: args.dump_bars && args.dump_fills,
             last_day: Some(p.last_day),
+            run_last: prep.iter().map(|p| p.last_day).max(),
             lot_drop: lot_drop.as_ref(),
         })
         .collect();
@@ -3286,7 +3324,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         );
         ctx_json.push(serde_json::json!({
             "block": blk.key, "windows": nw, "wins_ran": st.wins[0], "wins_tape_missing": st.wins[1], "wins_short": st.wins[2],
-            "wins_no_ladder": st.wins[4], "wins_floor_unknown": st.wins_floor_nan, "cells_skipped_floor_unknown": st.cell_floor_skips, "wins_dropped_at_tape_end": st.edge,
+            "wins_no_ladder": st.wins[4], "wins_floor_unknown": st.wins_floor_nan, "cells_skipped_floor_unknown": st.cell_floor_skips, "wins_dropped_at_tape_end": st.edge, "wins_run_by_ladder_free_cells_only": st.wins_free_only,
             "decode_s": st.decode, "tape_arrays_s": st.tape_arrays, "filter_s": st.filter, "cell_s": st.cell,
             "cell_calls": st.n_r2 + st.n_r3, "cell_runs_with_fills_or_armed": st.n_ran, "wall_s": wall, "load_s": p.load_s,
         }));
