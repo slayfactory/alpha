@@ -17,6 +17,11 @@
 #   Two false waits are gone (audit tk1125-critic-2026-12-21-speed-levers-process.md, levers 6a and 8): (a) a head that adds only paths under docs/research/reviews/ or kb/task/ to a first-parent ancestor whose
 #   GC + Quality are green inherits that result (nothing is waited for; an own red run is never inherited); (b) a head whose CI is still RUNNING does not refuse: the merge, the kb check and the suite run NOW on the
 #   pinned head SHA, the landing then waits for CI (poll 5 s, at most 20 min) and moves the trunk only after it is green (red / timeout / a gh failure = a refusal, nothing moved; the temporary worktree is dropped).
+# MERGED TREE (TK-1057): two green Rust branches can merge without a text conflict and not compile. When the diff has Rust (the test of the CI gate) AND the trunk carries Rust / Cargo / toolchain
+#   changes the branch does not have, the landing builds the merged tree with git alone (merge-tree + commit-tree, no worktree), pushes it at once to land-check/<branch, / as -> (never the trunk;
+#   a leftover ref of that name is deleted, nothing is forced over), runs its local checks beside that CI, waits for GC + Quality of THAT commit (same poll and limit; a run not listed yet is waited
+#   for 2 min) and moves the trunk only when they are green, the trunk (local and remote) has not moved and the real merge has the checked tree. Anything else = a refusal, nothing moved. The check
+#   branch is deleted on every exit. No push possible (LAND_NO_PUSH=1, no remote) = a refusal: merge the trunk into the branch instead. No such trunk changes = no push, no extra wait.
 # DOCS WEIGHT (tools/portable-workflow/bin/land_weight.py; constants in code, NO environment variable changes the rule): every changed path is a task card
 #   kb/task/TK-N.md (the card file, not its directory) or a handoff file (*handoff*.md) in docs/plan/, nothing deleted, <= 40 changed lines. Then no verifier LAND is needed (a record for
 #   an older head stays valid over such a tail) and the kb check replaces the suite. Every other kb/ docs/ file (decision, rule, protocol, runbook, source,
@@ -250,14 +255,16 @@ ci_inherit() {   # $1 head sha
 }
 # the wait for a RUNNING CI after the local checks (item 8 of the audit): poll every 5 s, at most CI_POLLS polls (LAND_CI_POLLS can only lower it); 0 = green, 1 = a refusal reason in CI_WHY
 CI_POLLS=240
+CI_MISS_POLLS=24   # the merged-tree commit was pushed seconds ago: how many polls a run not listed yet is waited for
 case "${LAND_CI_POLLS:-}" in ''|*[!0-9]*) ;; *) [ "$LAND_CI_POLLS" -ge "$CI_POLLS" ] || CI_POLLS=$LAND_CI_POLLS;; esac
-ci_wait() {   # $1 branch, $2 head sha
-  local n=0 unk=0
+ci_wait() {   # $1 branch, $2 head sha, [$3 = the polls a missing run is waited for, default 0]
+  local n=0 unk=0 miss=${3:-0}
   while :; do
     ci_state "$1" "$2"
     case "$CI_STATE" in
       green) return 0;;
       pending) unk=0;;
+      missing) [ $n -lt $miss ] || return 1; unk=0;;
       unknown) unk=$((unk+1)); [ $unk -lt 3 ] || return 1;;   # one failed gh call in the middle of a wait is not a verdict, three in a row is
       *) return 1;;
     esac
@@ -265,6 +272,29 @@ ci_wait() {   # $1 branch, $2 head sha
     [ $n -lt $CI_POLLS ] || { CI_STATE=timeout; CI_WHY="still not green after $n polls of 5 s: $CI_WHY"; return 1; }
     sleep 5
   done
+}
+
+# the merged tree of two Rust lines (TK-1057, see MERGED TREE above): chk_push publishes the commit, chk_drop (EXIT trap) removes it
+CHK=0; CHKREF=""; CHKSHA=""
+chk_drop() {   # deletes OUR commit only (the lease): a ref somebody else moved stays
+  [ -n "$CHKREF" ] || return 0
+  if ! git push -q --force-with-lease="$CHKREF:$CHKSHA" "$REMOTE" ":$CHKREF" >/dev/null 2>&1; then
+    git ls-remote "$REMOTE" "$CHKREF" 2>/dev/null | grep -q "^$CHKSHA" && warn "the check branch $CHKNAME is still on $REMOTE - delete it: git push $REMOTE --delete $CHKNAME"
+  fi
+  CHKREF=""
+}
+chk_push() {
+  local ref old
+  CHKBASE=$(git rev-parse "refs/heads/$TRUNK")
+  CHKTREE=$(git merge-tree --write-tree "$CHKBASE" "$SHA" 2>/dev/null) || die "merge of $B into $TRUNK has a text conflict (git merge-tree) - merge $TRUNK into the branch, push, re-verify; nothing moved"
+  CHKSHA=$(git commit-tree "$CHKTREE" -p "$CHKBASE" -p "$SHA" -m "land check: $TRUNK ${CHKBASE:0:9} + $B $S9 (tools/land.sh; the branch is deleted after)") || die "git commit-tree of the merged tree failed - nothing moved"
+  ref="refs/heads/$CHKNAME"   # always land-check/*: the only ref pattern this script deletes before writing
+  old=$(git ls-remote "$REMOTE" "$ref" 2>/dev/null) || die "cannot read $REMOTE (git ls-remote) for the merged-tree check - nothing moved; land again when the remote answers"
+  old=${old%%[[:space:]]*}
+  [ -z "$old" ] || git push -q --force-with-lease="$ref:$old" "$REMOTE" ":$ref" >/dev/null 2>&1 || die "the leftover check branch $CHKNAME on $REMOTE could not be deleted - nothing moved; git push $REMOTE --delete $CHKNAME, land again"
+  CHKREF=$ref
+  git push -q "$REMOTE" "$CHKSHA:$ref" >/dev/null 2>&1 || die "the push of the merged tree to $CHKNAME failed - nothing moved; see git ls-remote $REMOTE $CHKNAME, land again"
+  echo "land.sh: merged tree pushed to $CHKNAME @ ${CHKSHA:0:9}; its CI runs beside the local checks"
 }
 
 # 2. master CI (row #5): a red trunk run means a fix first
@@ -282,7 +312,8 @@ esac
 
 # 2a. the code gate is GitHub CI (В-355): a diff with Rust / Cargo / toolchain / .github files needs every workflow green on the head SHA of the branch (loud refusal: red, running, missing or unreachable)
 CI_LINE="CI: not needed (no Rust / Cargo / .github path in the diff)"; CI_WAIT=0
-if git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'; then
+RUST_RE='\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^rust-toolchain|^\.cargo/|^\.github/|^(clippy|rustfmt)\.toml$'
+if git diff --name-only "$TRUNK...$B" | grep -qE "$RUST_RE"; then
   ci_state "$B" "$SHA"
   if [ "$CI_STATE" = pending ] || [ "$CI_STATE" = missing ]; then   # an own red run is never inherited over; the own state is restored when nothing is inherited
     OWN_STATE=$CI_STATE; OWN_WHY=$CI_WHY
@@ -296,6 +327,12 @@ if git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$
     missing) die "no CI result for the head $S9 ($CI_WHY) - push the branch (git push origin $B), then gh run list --branch $B --limit 4";;
     *) die "CI of the head $S9 is unknown ($CI_WHY) - read it by hand: gh run list --branch $B --limit 4";;
   esac
+  # the trunk has Rust the branch never compiled against: the merged tree needs its own CI
+  if git diff --name-only "$B...$TRUNK" | grep -qE "$RUST_RE"; then
+    has_remote || die "$TRUNK has Rust / Cargo changes $B does not have, and the merged tree cannot be pushed (LAND_NO_PUSH=1 or no remote $REMOTE) - merge $TRUNK into the branch, push, wait for its CI, re-verify"
+    CHK=1; CHKNAME="land-check/$(printf '%s' "$B" | tr '/' '-')"
+    CI_LINE="$CI_LINE; merged tree: $TRUNK has Rust the branch lacks - GC + Quality run on $CHKNAME"
+  fi
 fi
 
 SUBJ=$(git log --format=%s "$TRUNK..$B")
@@ -345,6 +382,7 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE; 
 # The merge, the kb check and the suite run in a TEMPORARY worktree of the trunk (land_lib.sh): an interrupted landing (a kill, a restart) leaves the trunk checkout untouched
 # (no MERGE_HEAD, nothing staged). The trunk moves only with the final fast-forward to the merge commit made there.
 land_wt_open "$TRUNK" "$B"
+if [ $CHK = 1 ]; then trap 'chk_drop; land_exit' EXIT; chk_push; fi   # pushed at the very start: its CI runs beside the local checks
 git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
 if ! KBOUT=$( (cd "$LANDWT" && run_check "$KBCMD") 2>&1); then echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
 LAND_TESTS=""
@@ -375,9 +413,21 @@ if [ "$CI_WAIT" = 1 ]; then   # the checks above ran while CI ran on the same pi
   ci_wait "$B" "$SHA" || die "CI did not go green on the head $S9 ($CI_STATE: $CI_WHY) - nothing moved; gh run list --branch $B --limit 4; gh run view <id> --log-failed | tail"
   echo "land.sh: CI went green on $S9 after the local checks (waited $((SECONDS - t_ci)) s more)"
 fi
+if [ $CHK = 1 ]; then
+  t_ck=$SECONDS
+  ci_wait "$CHKNAME" "$CHKSHA" $CI_MISS_POLLS || die "CI of the merged tree is not green ($CI_STATE: $CI_WHY) on $CHKNAME @ ${CHKSHA:0:9} - nothing moved; gh run list --branch $CHKNAME --limit 4; gh run view <id> --log-failed | tail; red = merge $TRUNK into the branch and fix, else land again"
+  echo "land.sh: CI green on the merged tree $CHKNAME @ ${CHKSHA:0:9} (waited $((SECONDS - t_ck)) s more)"
+fi
 git -C "$LANDWT" commit -q -m "Merge $B${TK:+ ($TK)}: landed by tools/land.sh at $S9" || die "merge commit failed"
 MERGE=$(git -C "$LANDWT" rev-parse HEAD)
 land_install_probe "$LANDWT" "$ROOT" "$TRUNK" "$B" || die "$INSTALL_WHY - nothing moved, the trunk is where it was (TK-1091: a source the installer cannot render never lands)"
+if [ $CHK = 1 ]; then   # only the checked tree reaches the trunk
+  [ "$(git rev-parse "refs/heads/$TRUNK")" = "$CHKBASE" ] || die "$TRUNK moved while the merged tree was checked (was ${CHKBASE:0:9}) - nothing moved; land again"
+  rt=$(git ls-remote "$REMOTE" "refs/heads/$TRUNK" 2>/dev/null) || die "cannot read $REMOTE/$TRUNK after the check - nothing moved; land again"
+  rt=${rt%%[[:space:]]*}
+  [ -z "$rt" ] || git merge-base --is-ancestor "$rt" "$CHKBASE" 2>/dev/null || die "$REMOTE/$TRUNK moved while the merged tree was checked - nothing moved; fetch, merge it into $TRUNK, land again"
+  [ "$(git rev-parse "$MERGE^{tree}")" = "$CHKTREE" ] || die "the tree of the real merge is not the checked one - nothing moved; merge $TRUNK into the branch, push, re-verify"
+fi
 # the landing token (land_lib.sh): written just before the ONE fast-forward, bound to this old -> new pair, removed right after it and by the EXIT trap on any failure; the git
 # `reference-transaction` hook of the repo (portable-workflow/install.py --repo) refuses every other move of the trunk ref
 OLDTRUNK=$(git rev-parse "refs/heads/$TRUNK")

@@ -1942,6 +1942,154 @@ class CiGate(Isolated):
         self.assertIn("CI is red", out)
 
 
+# a fake `gh` for the merged-tree check: a land-check/* branch exists only on the remote; its rows come from `check_rows` (`@SHA@` = the commit there), `during` (optional) is run at each such query
+GH_MERGED = """#!/bin/sh
+d=$(dirname "$0")
+case "$*" in
+  *headSha*)
+    b=""; while [ $# -gt 0 ]; do [ "$1" = "--branch" ] && b="$2"; shift; done
+    case "$b" in
+      land-check/*)
+        s=$(git ls-remote origin "refs/heads/$b" | cut -f1); echo "$b $s $(git rev-parse "$s^{tree}")" >> "$d/seen"
+        [ -f "$d/during" ] && sh "$d/during" >/dev/null 2>&1
+        sed "s/@SHA@/$s/g" "$d/check_rows";;
+      *) s=$(git rev-parse "$b"); printf '%s|GC|completed|success\\n%s|Quality|completed|success\\n' "$s" "$s";;
+    esac;;
+  *) echo success;;
+esac
+"""
+RED_ROWS = "@SHA@|GC|completed|failure\n@SHA@|Quality|completed|success\n"
+
+
+class MergedTree(Isolated):
+    """TK-1057: two green Rust branches merge without a text conflict and do not compile; the landing gets CI on the merged tree (land-check/<branch>) before the trunk moves."""
+    def setUp(self):
+        super().setUp()
+        open(RECS, "w").close()
+        self.d = repo()
+        self.bare = tempfile.mkdtemp()
+        git(self.bare, "init", "-q", "--bare", "-b", "master")
+        git(self.d, "remote", "add", "origin", self.bare)
+
+    def make(self, mine=None, trunk=None):
+        """feat/r (mine) pushed and verified; then master gets the `trunk` files (None = one other Rust file) and is pushed."""
+        self.sha = branch(self.d, "feat/r", mine or {"src/scan.rs": "fn a() {}\n"}, "add the scan")
+        verdict("LAND feat/r %s" % self.sha[:9])
+        for f, text in ({"src/other.rs": "fn b() {}\n"} if trunk is None else trunk).items():
+            os.makedirs(os.path.dirname(os.path.join(self.d, f)), exist_ok=True)
+            open(os.path.join(self.d, f), "w").write(text)
+            git(self.d, "add", f)
+            git(self.d, "commit", "-qm", "trunk work")
+        git(self.d, "push", "-q", "origin", "master", "feat/r")
+        self.head = git(self.d, "rev-parse", "master")
+
+    def run_land(self, rows=GREEN_ROWS, during=None, args=("feat/r",), **env):
+        self.gh = tempfile.mkdtemp()
+        files = {"gh": GH_MERGED, "sleep": "#!/bin/sh\nexit 0\n", "check_rows": rows}
+        if during:
+            files["during"] = during
+        for name, text in files.items():
+            with open(os.path.join(self.gh, name), "w", newline="\n") as f:
+                f.write(text)
+            os.chmod(os.path.join(self.gh, name), 0o755)
+        env.setdefault("LAND_NO_PUSH", "")
+        return land_env(self.d, *args, PATH=self.gh + os.pathsep + os.environ["PATH"], **env)
+
+    def seen(self):
+        p = os.path.join(self.gh, "seen")
+        return open(p).read().split("\n")[0].split() if os.path.isfile(p) else []
+
+    def checks_left(self):
+        return git(self.bare, "for-each-ref", "--format=%(refname)", "refs/heads/land-check")
+
+    def untouched(self, rc, out, why, head=None):
+        self.assertEqual(rc, 1, out)
+        lines = [l for l in out.splitlines() if "land.sh REFUSED" in l]
+        self.assertEqual(len(lines), 1, out)
+        self.assertIn(why, lines[0])
+        self.assertEqual(git(self.d, "rev-parse", "master"), head or self.head, out)
+        self.assertFalse(git(self.d, "tag", "-l", "archive/feat/r"))
+        self.assertEqual(self.checks_left(), "")
+
+    def test_green_on_the_merged_tree_lands_exactly_that_tree_and_drops_the_check_branch(self):
+        self.make()
+        rc, out = self.run_land()
+        self.assertEqual(rc, 0, out)
+        name, sha, tree = self.seen()
+        self.assertEqual(name, "land-check/feat-r")
+        self.assertEqual(git(self.d, "rev-parse", "master^{tree}"), tree)
+        self.assertEqual(git(self.d, "rev-parse", sha + "^1", sha + "^2").split(), [self.head, self.sha])
+        self.assertLess(out.index("merged tree pushed"), out.index("land.sh: check wall"))     # pushed before the local checks
+        self.assertLess(out.index("CI green on the merged tree land-check/feat-r"), out.index("landed feat/r"))
+        self.assertEqual(self.checks_left(), "")
+        self.assertEqual(git(self.bare, "rev-parse", "master"), git(self.d, "rev-parse", "master"))
+
+    def test_red_on_the_merged_tree_moves_nothing(self):
+        self.make()
+        rc, out = self.run_land(rows=RED_ROWS)
+        self.untouched(rc, out, "CI of the merged tree is not green (red: not a success: GC(failure))")
+
+    def test_a_merged_tree_run_that_never_appears_refuses(self):
+        self.make()
+        rc, out = self.run_land(rows="", LAND_CI_POLLS="2")
+        self.untouched(rc, out, "CI of the merged tree is not green (timeout:")
+
+    def test_no_push_no_wait_when_the_trunk_has_no_rust_the_branch_lacks(self):
+        for trunk in ({}, {"docs/a.md": "x\n"}):
+            with self.subTest(trunk=trunk):
+                self.setUp()
+                self.make(trunk=trunk)
+                rc, out = self.run_land(rows=RED_ROWS)
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(self.seen(), [])
+                self.assertNotIn("land-check", out)
+
+    def test_a_docs_branch_needs_no_merged_tree_check(self):
+        self.make(mine={"docs/note.md": "n\n"})
+        rc, out = self.run_land(rows=RED_ROWS)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.seen(), [])
+
+    def test_a_text_conflict_refuses_before_any_push(self):
+        self.make(mine={"src/scan.rs": "fn mine() {}\n"}, trunk={"src/scan.rs": "fn theirs() {}\n"})
+        rc, out = self.run_land()
+        self.untouched(rc, out, "text conflict")
+        self.assertEqual(self.seen(), [])
+
+    def test_a_trunk_that_moves_during_the_wait_refuses(self):
+        self.make()
+        rc, out = self.run_land(during='git commit -q --allow-empty -m "another landing"\n')
+        moved = git(self.d, "rev-parse", "master")
+        self.assertNotEqual(moved, self.head)
+        self.untouched(rc, out, "master moved while the merged tree was checked", head=moved)
+
+    def test_a_remote_trunk_that_moves_during_the_wait_refuses(self):
+        self.make()
+        rc, out = self.run_land(during='git push -q origin "$(git commit-tree -p master -m elsewhere "master^{tree}"):refs/heads/master"\n')
+        self.untouched(rc, out, "origin/master moved")
+
+    def test_a_leftover_check_branch_is_replaced_and_removed(self):
+        self.make()
+        git(self.d, "push", "-q", "origin", "feat/r:refs/heads/land-check/feat-r")   # a killed landing left it
+        rc, out = self.run_land()
+        self.assertEqual(rc, 0, out)
+        self.assertNotEqual(self.seen()[1], self.sha)
+        self.assertEqual(self.checks_left(), "")
+
+    def test_no_push_possible_refuses_instead_of_skipping_the_check(self):
+        self.make()
+        for args in (("--check", "feat/r"), ("feat/r",)):
+            rc, out = self.run_land(args=args, LAND_NO_PUSH="1")
+            self.untouched(rc, out, "the merged tree cannot be pushed")
+
+    def test_check_mode_says_it_and_pushes_nothing(self):
+        self.make()
+        rc, out = self.run_land(args=("--check", "feat/r"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("GC + Quality run on land-check/feat-r", out)
+        self.assertEqual((self.seen(), self.checks_left()), ([], ""))
+
+
 class SuiteReport(Isolated):
     """TK-1091 (item 7): a passing check leaves its count and its wall seconds in the landing log (0 of 15 logs had them: the output of a passing check was dropped)."""
     def setUp(self):
