@@ -593,6 +593,15 @@ pub enum BookCmd {
         /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
         #[arg(long, num_args = 1.., requires = "lots_step_under")]
         lots_ticks: Vec<PathBuf>,
+        /// `--lots`: the $ the open lots may hold together, 1000 = leverage 2 on the 500 $ deposit
+        #[arg(long, default_value_t = 500.0, requires = "lots")]
+        buying_power: f64,
+        /// `--lots` with sizes that follow the deposit: a lot risks this many % of it, the order at most this many times it
+        #[arg(long, requires = "lots")]
+        reinvest_lev: Option<f64>,
+        /// `--reinvest-lev` with the deposit held at 500 $ (the gate: the engine's sizes come back)
+        #[arg(long, requires = "reinvest_lev")]
+        reinvest_frozen: bool,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -1057,6 +1066,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             lots_own,
             lots_step_under,
             lots_ticks,
+            buying_power,
+            reinvest_lev,
+            reinvest_frozen,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -1097,6 +1109,13 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 lots_own,
                 lots_step_under,
                 lots_ticks,
+                power: buying_power,
+                reinvest: reinvest_lev.map(|lev| {
+                    risktables::follow::rings::late::flight::ReinvestArgs {
+                        lev,
+                        frozen: reinvest_frozen,
+                    }
+                }),
             },
         ),
         BookCmd::Wait {
@@ -1134,6 +1153,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 lots_own: false,
                 lots_step_under: None,
                 lots_ticks: Vec::new(),
+                power: 500.0,
+                reinvest: None,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

@@ -5,7 +5,10 @@
 #   bash tools/p42/tk1125/macd_site/line4.sh export  # -> data/runs/wk-line4 (+ volumes.json) and the tick files data/book/ the page does not have yet
 #   bash tools/p42/tk1125/macd_site/line4.sh check   # the index against the reader's grid-0 row
 # Needs $BIN (`alpha-wickentry` with `book flight --lots`).
-# A second argument `step` = the fifth book «Мелкий шаг»: the stored all-contracts run's cell 1504, the deposit over the price steps under 0.01 % only, exit at our own side's price (`--lots-own`, `--lots-step-under`).
+# A second argument `step` = the fifth book «Мелкий шаг»: cell 1504 on every contract, the deposit over the price steps under 0.01 % only, exit at
+# our own side's price, four countings (fixed / the size follows the deposit x leverage 1 / 2). Its passes and readings are `../lev2/run.sh`
+# (engine) and `../lev2/read.sh` (walk, reader); here `lots` joins the four into the exporter's input, `export` adds `index["pairs"]`
+# (`../lev2/pairs.py`) and `check` holds each counting against its reader's grid-0 row.
 #   bash tools/p42/tk1125/macd_site/line4.sh lots|export|check step
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../../../_ssh.sh"
@@ -14,17 +17,14 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes); HOST=root@5.231.25.2
 PAGE=/data/pages/ml; W=/data/tk1125/line-wait
 case ${2:-} in
   "") R=/data/tk1125/site-whole; BIN=/data/tk1125/site-line/bin/alpha-wickentry; CELL=504; LAYER=w4; BOOK=wk-line4; PRICE=real;;
-  step) R=/data/tk1125/site-step; BIN=$R/bin/alpha-wickentry; CELL=1504; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
+  step) LEV=/data/tk1125/lev2; R=$LEV/site; BIN=$LEV/bin/alpha-wickentry; CELL=1504; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
   *) exit 2;;
 esac
 CODE=$R/code
 ROOT=$(cd ../../../.. && pwd)
-# the fifth book reads the runs as the stored all-contracts tables did (the same cells beside, so the same charge of an exit without a book)
 lots_step() {
-  A=/data/tk1125/all-coins; C=/data/tk1125/blow-elsewhere/ctx
-  ssh "${KEY[@]}" "$HOST" "set -e; cd $A; mkdir -p $R/read; ln -sfn $A/run/p0 $R/dump
-    $BIN book flight --run run/p0 run/p500 run/p250 run/p750 --walk walk.tsv --base-run $W/run/p0 $W/run/p500 $W/run/p250 $W/run/p750 --base-walk $W/walk.tsv --names names.tsv --out $R/read --store /data/tk1125/book-store --threads 3 --lots-cell $CELL --lots $R --lots-own --lots-step-under 0.0001 --lots-ticks $C/2026-10/ticks.tsv $C/2026-11/ticks.tsv $C/2026-12/ticks.tsv | tail -3
-    cat $R/grids.tsv | cut -f1-4,7,8,13-18; cut -f1-4,7,8,13-18 $R/grid0.tsv"
+  put_code
+  ssh "${KEY[@]}" "$HOST" "set -e; mkdir -p $R; ln -sfn $LEV/x2/p0 $R/dump; /data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py union $LEV/out $R"
 }
 lots() {
   if [ $LAYER = w5 ]; then lots_step; return; fi
@@ -44,10 +44,12 @@ export_() {
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
         \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage $R/stage --procs 6 > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
+        if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json $LEV/out; fi
         \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6'
     df -BG /data | tail -1"
 }
 check() {
+  if [ $LAYER = w5 ]; then ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py check $PAGE/data/runs/$BOOK/trades/index.json $LEV/out"; return; fi
   ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python - $PAGE/data/runs/$BOOK/trades/index.json $R/grid0.tsv $R/lots.tsv $PRICE" <<'PY'
 import sys, json
 import pandas as pd

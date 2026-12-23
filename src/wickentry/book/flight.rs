@@ -63,6 +63,17 @@ pub struct FlightArgs {
     /// `--lots` over the lots whose price step of the day before is under this part of the entry price; the steps come from `lots_ticks`
     pub lots_step_under: Option<f64>,
     pub lots_ticks: Vec<PathBuf>,
+    /// the $ the open lots of `--lots` may hold together (500 = the deposit, no leverage); every % stays of the 500 $ deposit
+    pub power: f64,
+    /// `--lots` with sizes that follow the deposit (`flight_reinvest.rs`)
+    pub reinvest: Option<ReinvestArgs>,
+}
+
+/// `--reinvest-lev`, `--reinvest-caps`' run directories are `runs`, `--reinvest-frozen`.
+#[derive(Clone, Copy, Debug)]
+pub struct ReinvestArgs {
+    pub lev: f64,
+    pub frozen: bool,
 }
 
 #[path = "flight_lots.rs"]
@@ -708,6 +719,18 @@ fn ctx_of(args: &FlightArgs, lots: &[Lot], grids: usize) -> Ctx {
 
 /// The trades of a cell at one price, the deposit granted anew.
 fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
+    priced_within(lots, price, gaps, DEPOSIT)
+}
+
+/// `priced` with the buying power of the deposit.
+fn priced_within(lots: &[&Lot], price: Price, gaps: &Charges, power: f64) -> Vec<Trade> {
+    let mut out = priced_raw(lots, price, gaps);
+    grant_within(&mut out, power);
+    out
+}
+
+/// The trades of a cell at one price in the deposit's order, none granted yet.
+fn priced_raw(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
@@ -736,7 +759,6 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
         (&a.phase, a.t_in, &a.coin, &a.job, &a.pos)
             .cmp(&(&b.phase, b.t_in, &b.coin, &b.job, &b.pos))
     });
-    grant(&mut out);
     out
 }
 
