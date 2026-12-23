@@ -93,9 +93,6 @@ pub enum MetaCmd {
         /// `features.tsv` of the pool
         #[arg(long)]
         features: PathBuf,
-        /// `blows.tsv` of the stored blows of all coins
-        #[arg(long)]
-        blows: PathBuf,
         /// the folder with `2026-1*/ticks.tsv`
         #[arg(long)]
         ctx: PathBuf,
@@ -152,7 +149,6 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
             runs,
             cells,
             features,
-            blows,
             ctx,
             root,
             walk,
@@ -162,7 +158,6 @@ pub fn run(cmd: MetaCmd) -> Result<()> {
             let paths = calm::Paths {
                 runs,
                 features,
-                blows,
                 ctx,
                 root,
                 walk,

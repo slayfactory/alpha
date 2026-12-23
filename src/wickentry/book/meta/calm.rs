@@ -25,14 +25,14 @@ const TEN_MS: i64 = 600_000;
 const SAME_MS: i64 = 1_500;
 /// A blow is a copy of a pool event at the same extreme within this.
 const COPY_MS: i64 = 60_000;
-/// The pool's blows and its `ref`; the blows of 4 % of the "first blow" mark.
+/// The blow of the "first blow" mark and the cell's own, %.
 const MOVE_4: f64 = 4.0;
+const CELL_PCT: f64 = 5.0;
 
 /// The files and folders of one run.
 pub struct Paths {
     pub runs: Vec<PathBuf>,
     pub features: PathBuf,
-    pub blows: PathBuf,
     /// the folder with `2026-1*/ticks.tsv`
     pub ctx: PathBuf,
     pub root: PathBuf,
@@ -293,12 +293,11 @@ fn gate(cell: u32, blows: &[Blow], seen: &[Seen]) -> String {
             .filter(|(b, s)| fine(b) && keep(s))
             .count()
     };
-    count(
-        &mut out,
-        cell,
-        "fine: in the stored blows within 1 s",
-        of(&|s| s.stored),
-    );
+    let what = "fine: the tape shows the 5 % at the blow print";
+    count(&mut out, cell, what, of(&|s| s.own));
+    let repeated = blows.iter().filter(|b| fine(b) && b.repeated).count();
+    let what = "fine: another blow of 4 % in the ten minutes before";
+    count(&mut out, cell, what, repeated);
     count(
         &mut out,
         cell,
@@ -395,7 +394,6 @@ fn blow_table(blows: &[Blow]) -> String {
 pub fn run(paths: &Paths, cells: &[u32], threads: usize) -> Result<()> {
     let ticks = ticks(&paths.ctx)?;
     let pool = read_table(&paths.features)?;
-    let big = big_blows(&paths.blows)?;
     std::fs::create_dir_all(&paths.out)?;
     let mut gates = String::from("cell\twhat\tn\n");
     let mut months =
@@ -414,7 +412,7 @@ pub fn run(paths: &Paths, cells: &[u32], threads: usize) -> Result<()> {
             price_differs,
         );
         let mut blows = group(all, &ticks);
-        let seen = marks_of(&mut blows, &paths.root, &pool, &big, threads)?;
+        let seen = marks_of(&mut blows, &paths.root, &pool, threads)?;
         gates.push_str(&gate(cell, &blows, &seen));
         months.push_str(&by_month(cell, &blows));
         std::fs::write(
