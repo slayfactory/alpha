@@ -330,15 +330,23 @@ struct Count {
 
 const KINDS: [&str; 4] = ["own", "near", "both", "no Binance tape"];
 
-/// The blows of the tape; beside them the minutes of the `own` blows of the fine step and how many of those minutes are holed (the second bar of PS-1516).
-fn blow_table(
-    bybit: &[Blow],
-    bn: &mut Binance,
-    days: &Days,
-    holes: &Holes,
-) -> Result<(String, usize, usize)> {
+struct Blows {
+    by_month: String,
+    /// contract or day -> (blows on the fine step, on another step)
+    by_contract: String,
+    by_day: String,
+    /// minutes of the `own` blows of the fine step: holed, all (the second bar of PS-1516)
+    own_holed: usize,
+    own_minutes: usize,
+}
+
+/// The blows of the tape.
+fn blow_table(bybit: &[Blow], bn: &mut Binance, days: &Days, holes: &Holes) -> Result<Blows> {
     let mut rows: BTreeMap<String, Count> = BTreeMap::new();
     let mut own_minutes: BTreeMap<(String, i64), bool> = BTreeMap::new();
+    let mut contracts: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    let mut by_day: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    let mut touched_kinds: BTreeMap<&str, usize> = BTreeMap::new();
     let mut order: Vec<&Blow> = bybit.iter().filter(|b| !b.rpi).collect();
     order.sort_by(|a, b| (&a.sym, a.t).cmp(&(&b.sym, b.t)));
     for b in order {
@@ -350,6 +358,17 @@ fn blow_table(
             let minute = b.t.div_euclid(MINUTE_MS);
             let holed = holes.holed.get(&b.sym).is_some_and(|m| m.contains(&minute));
             own_minutes.insert((b.sym.clone(), minute), holed);
+        }
+        for (map, key) in [
+            (&mut contracts, b.sym.clone()),
+            (&mut by_day, date_of_day(b.t.div_euclid(DAY_MS))),
+        ] {
+            let c = map.entry(key).or_default();
+            c.0 += usize::from(fine);
+            c.1 += usize::from(!fine);
+        }
+        if holes.touched(&b.sym, b.t, b.t) {
+            *touched_kinds.entry(k).or_default() += 1;
         }
         for m in [month(b.t), "all".to_string()] {
             let c = rows.entry(m).or_default();
@@ -385,7 +404,23 @@ fn blow_table(
         )?;
     }
     let holed = own_minutes.values().filter(|&&h| h).count();
-    Ok((s, holed, own_minutes.len()))
+    for (k, n) in &touched_kinds {
+        writeln!(s, "blows that touch a holed minute kind={k}\t{n}")?;
+    }
+    let table = |head: &str, map: &BTreeMap<String, (usize, usize)>| -> Result<String> {
+        let mut t = format!("{head}\tblows_5pct\tfine_step\tother_step\n");
+        for (k, (fine, other)) in map {
+            writeln!(t, "{k}\t{}\t{fine}\t{other}", fine + other)?;
+        }
+        Ok(t)
+    };
+    Ok(Blows {
+        by_month: s,
+        by_contract: table("sym", &contracts)?,
+        by_day: table("day", &by_day)?,
+        own_holed: holed,
+        own_minutes: own_minutes.len(),
+    })
 }
 
 fn how_word(how: &str) -> &'static str {
@@ -617,7 +652,8 @@ pub fn run(a: &BlindArgs) -> Result<()> {
     };
     fs::create_dir_all(&a.out)?;
     let clock = bn.set_clock(&bybit)?;
-    let (blows, own_holed, own_minutes) = blow_table(&bybit, &mut bn, &days, &holes)?;
+    let blows = blow_table(&bybit, &mut bn, &days, &holes)?;
+    let (own_holed, own_minutes) = (blows.own_holed, blows.own_minutes);
     let engine = engine_table(&a.run, &mut bn, &days, &holes, &lot_days)?;
     let quarter = |n: usize| format!("{}.{:02}", n / 4, n % 4 * 25);
     let head = format!(
@@ -626,7 +662,9 @@ pub fn run(a: &BlindArgs) -> Result<()> {
         quarter(engine.wide),
         if own_holed * 20 > own_minutes { "OVER - STOP" } else { "at or under" }
     );
-    let summary = format!("{head}{clock}\n{blows}\n{}", engine.by_group);
+    let summary = format!("{head}{clock}\n{}\n{}", blows.by_month, engine.by_group);
+    fs::write(a.out.join("blows-by-contract.tsv"), &blows.by_contract)?;
+    fs::write(a.out.join("blows-by-day.tsv"), &blows.by_day)?;
     fs::write(a.out.join("summary.tsv"), &summary)?;
     fs::write(a.out.join("lots-by-grid.tsv"), &engine.by_phase)?;
     println!("{summary}");
