@@ -195,10 +195,17 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
     let mut busy = [i64::MIN; 2];
     let mut wait = [None::<i64>; 2];
     let mut done = [i64::MIN; 2];
-    let mut held: (usize, Option<f64>) = (usize::MAX, None);
+    // a burst has thousands of prints: what a second, a ms or an index fixes is computed once
+    let mut held: (i64, Option<f64>) = (i64::MIN, None);
+    let mut calm: (i64, Option<f64>) = (i64::MIN, None);
+    let mut lagged: ((i64, u64, bool), f64) = ((i64::MIN, 0, false), f64::NAN);
+    let mut entering: ((usize, bool), Option<f64>) = ((usize::MAX, false), None);
+    // the last price of Binance's takers who bought and who sold, up to print `i`
+    let mut sides = [None::<f64>; 2];
     let mut told = [(i64::MIN, false); 2];
     for i in 0..bn.len() {
         let t = bn.t[i];
+        sides[usize::from(bn.sell[i])] = Some(bn.p[i]);
         if t < d.from || t >= d.to {
             continue;
         }
@@ -220,8 +227,9 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
         if w.only.is_some_and(|x| !x.contains(&(t, dir > 0.0))) {
             continue;
         }
-        if held.0 != r {
-            held = (r, standing(bn, d.okx, bn.t[r]));
+        let ref_second = bn.t[r].div_euclid(1_000);
+        if held.0 != ref_second {
+            held = (ref_second, standing(bn, d.okx, bn.t[r]));
         }
         let Some(st) = held.1 else {
             if told[s] != (t, false) {
@@ -230,17 +238,25 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
             }
             continue;
         };
-        let lag = lag_of(d.vbn, t, bn.p[i], bn.sell[i]);
-        let late = calm_median(d.vbn, t).map_or(f64::NAN, |m| lag - m);
+        let second = t.div_euclid(1_000);
+        if calm.0 != second {
+            calm = (second, calm_median(d.vbn, second * 1_000));
+        }
+        let key = (t, bn.p[i].to_bits(), bn.sell[i]);
+        if lagged.0 != key {
+            lagged = (key, lag_of(d.vbn, t, bn.p[i], bn.sell[i]));
+        }
+        let late = calm.1.map_or(f64::NAN, |m| lagged.1 - m);
         let arrive = t + if late > LATE_MS {
             5 + late.round() as i64
         } else {
             ARRIVE_MS
         };
-        let (Some(en), Some(le)) = (
-            side_price(d.okx, d.okx.upto(arrive - OKX_FEED_MS), dir < 0.0),
-            side_price(bn, i + 1, dir > 0.0),
-        ) else {
+        let known = (d.okx.upto(arrive - OKX_FEED_MS), dir < 0.0);
+        if entering.0 != known {
+            entering = (known, side_price(d.okx, known.0, known.1));
+        }
+        let (Some(en), Some(le)) = (entering.1, sides[usize::from(dir > 0.0)]) else {
             continue;
         };
         if dir * (le / (en * st) - 1.0) < GAP - EPS {
