@@ -1,6 +1,6 @@
 # TK-1125, PS-1524: after a stop the side waits for the exit MACD's turn (cell S2 = 1952), the run
 
-23.12.2026. Page and critic record: `kb/task/TK-1125/quiet-state-2-draft.md`, `docs/research/reviews/tk1125-critic-2026-12-23-quiet-state-2.md` (branch `t3/tk1125-records-4`, `e61621949`). Key `bh=2` (`engine.rs` `exit_turn`), reader `book turn` (`book/turn.rs`), turn `tools/p42/tk1125/turn/`. Cells 1504 (base) and 1951 (S1, `bh=1`) in the same pass. Four grids, one 500 $ deposit, our side's price through the book, 1 Oct - 18 Dec 2026 (seen days), LYNUSDT out. Counts and $ are a grid. Rows without a word: not verified, no critic read these numbers. No gain here is profit.
+23.12.2026. Page and critic record: `kb/task/TK-1125/quiet-state-2-draft.md`, `docs/research/reviews/tk1125-critic-2026-12-23-quiet-state-2.md` (branch `t3/tk1125-records-4`, `e61621949`). Key `bh=2` (`engine.rs` `exit_turn`), reader `book turn` (`book/turn.rs`), turn `tools/p42/tk1125/turn/`. Cells 1504 (base) and 1951 (S1, `bh=1`) in the same pass. Four grids, one 500 $ deposit, our side's price through the book, 1 Oct - 18 Dec 2026 (seen days), LYNUSDT out. Counts and $ are a grid. Rows without a word: verified (`docs/research/reviews/tk1125-verifier-2026-12-23-quiet-state-2.md`), no critic read these numbers. No gain here is profit.
 
 ## The gate
 
@@ -22,7 +22,7 @@
 | held, 90 % | 18 | 17.8 / 16.9 (longest 68 / 47) |
 | longest fall, lots | 18 | 19 / 19 (1504: 6 / 6, S1: 42 / 37) |
 
-The expectation laid S2 over S1's log one step; the engine also takes what follows. No count is far from it.
+The expectation laid S2 over S1's log one step (counted again by the verifier: 518.5 / 114.5 blows, 341.75 / 84 lots). The engine refuses 49 blows more a grid, 38 of them right behind an order S1 does not have, and takes 9.5 the laying refuses.
 
 ## The first row: $ at 1504's drawdown (size cut)
 
@@ -35,11 +35,13 @@ The expectation laid S2 over S1's log one step; the engine also takes what follo
 
 The coin that adds most to S2 is IRYSUSDT on both sets: "without the top coin" is the same row. Bands: 3-day blocks, 4 000 draws, seed 1, the size cut held fixed.
 
+Smaller lots sent through the deposit again: fine 1 085 $, without IRYSUSDT 694; every contract 755 and 571.
+
 ## Rows at full size
 
 | set | cell | lots | $ | % of 500 | band of the sum | less 1504 [band] | drawdown $ | Sharpe | won | plus over minus | worst $ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| fine | 1504 | 406.25 | 1 000 | 200 | 615 .. 1 444 | | 52 | 10.4 | 57.1 % | 1.53 | -17.5 |
+| fine | 1504 | 406.25 | 1 000 | 200 | 615 .. 1 444 | | 52 | 10.4 | 57.0 % | 1.53 | -17.5 |
 | fine | S1 | 534.75 | 1 469 | 294 | 712 .. 2 487 | +468 [-7 .. +1 186] | 77 | 7.0 | 52.9 % | 1.82 | -17.8 |
 | fine | S2 | 479.5 | 1 183 | 237 | 587 .. 1 959 | +183 [-97 .. +644] | 60 | 7.3 | 53.8 % | 1.67 | -17.8 |
 | every contract | 1504 | 1 142 | 1 333 | 267 | 760 .. 1 941 | | 156 | 8.7 | 49.0 % | 1.49 | -31.5 |
@@ -86,6 +88,8 @@ S2 against 1504: new lots fine 75.25 (+19.5 R), lost 2 (-1.9 R); every contract 
 | (a) the sum at 1504's drawdown, with IRYSUSDT | not under 0.9 of 1504's | 1.03 |
 | (a) the same, without IRYSUSDT | not under 0.9 | **0.75** |
 | (b) no fall of two lots and more loses over 5 R | none | **worst -6.9 R; 0.5 falls a grid over 5 R** (two grids of four) |
+
+**By the page S2 fails**: (a) does not hold without IRYSUSDT, (b) does not hold. The 60 s stay and are called a timer. The miss of (a) is every other coin together (0.65 .. 0.82 over draws of days). The miss of (b) is one fall of one coin, IRYSUSDT short, 23 October 19:19 - 19:29: by grid -5.7 / -1.3 / +4.0 / -6.9 R with 16 - 18 lots (S1 +15.6 .. +23.7 R with 25 - 26, 1504 -0.3 .. -0.7 R with 6).
 
 ## Where the code reads the page its own way
 
