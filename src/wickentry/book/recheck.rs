@@ -13,8 +13,12 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "backinside.rs"]
+pub mod backinside;
 #[path = "delay.rs"]
 pub mod delay;
+#[path = "noliq.rs"]
+pub mod noliq;
 #[path = "quiet.rs"]
 pub mod quiet;
 #[path = "short.rs"]
