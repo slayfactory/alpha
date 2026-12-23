@@ -715,6 +715,7 @@ fn main() -> Result<ExitCode> {
         Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::Explosion { cmd } => alpha::wickentry::explosion::run(&cmd),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::BlowMoney(a) => blowmoney::run(&a),
         Cmd::WhoMarks(a) => whoblow::run(&a),
