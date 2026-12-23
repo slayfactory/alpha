@@ -2,6 +2,33 @@
 
 Owner: «пока продолжай покать перекапывать» · «500 одна лимитка» · «проверь еще с ебаным шагом цены монеты» · «запрещено пользоваться пересидкой как взломом системы».
 
+## The word (by the letter of PS-1515): 0.1 % short of the extreme is «not told apart»
+Fine step, one 500 $ deposit, a grid, 1 Oct - 18 Dec 2026 (measured; bands = 3-day blocks, 4 000 draws, seed 1): base 1 000 $, the cell 1 062 $. **D = +61 $ [-45..+165]**, 2.8 SE = 151 $, D = 1.1 SE (the bar of trial 33 is 3.2). No change of the frozen book, no second pass with another X on these days.
+Every contract (not the word): 1 333 -> 1 596 $, D = +263 $ [+64..+449], 2.7 SE, under the bar too.
+
+| D, $ [band] | 0.1 (main) | 0.3 | 0.5 | 1.0 |
+|---|---|---|---|---|
+| fine step | +61 [-45..165] | -96 [-299..87] | -349 [-667..-55] below | -707 [-1082..-350] below |
+| every contract | +263 [64..449] | +134 [-163..393] | -481 [-904..-84] | -867 [-1493..-243] |
+| coarser steps | +244 [80..412] | +298 [91..493] | -14 [-328..281] | -123 [-589..372] |
+
+| books, fine step | $ / % | drawdown $ | Sharpe | trades | won | plus / minus | worst $ | МПП / МПУ, R | Oct / Nov / Dec $ | long / short $ | no BTWUSDT | worst price $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| base | 1000 / 200 | 52 | 10.4 | 406 | 57 % | 1.53 | -18 | 2.09 / -0.87 | 615 / 277 / 108 | 545 / 456 | 802 | 800 |
+| 0.1 % | 1062 / 212 | 53 | 11.2 | 430 | 57 % | 1.55 | -18 | 2.08 / -0.86 | 703 / 267 / 91 | 552 / 509 | 818 | 858 |
+
+- **November and December do not improve**: all of D is October (+88 $; Nov -10, Dec -16). Every contract: +102 / +130 / +32.
+- R a lot, fine step, 0.1 %: kept 408 lots 209 -> 186 R (price given up -22 R); new 30.75 lots +38.5 R (no evidence alone, as the protocol says); lost 5 lots +2.9 R.
+- Stops hit before the price reached the stop measured from the extreme: 41.5 lots, -177 $ (every contract 105, -446 $); base 0.
+- $ cut to what traded beyond our price, base -> 0.1 %: ms of the fill 950 -> 966; next 100 ms 986 -> 1 046.
+- Fills only by a print two steps and 0.02 % beyond, same window: every contract 994 -> 1 530 $ (base falls from 1 333; coarser steps 333 -> 69); fine 947 -> 1 049.
+- Filled within 4 ms: 10 lots, +7.5 R (base +12.2); over 20 ms: 214.75 lots, +58.9 R (base 202, +44.8).
+
+## Not checked
+- No verifier and no critic record yet. The queue at our price (Test 0): a fill is a print beyond it.
+- The window of the two-step row (the fill's ms and 100 ms after) is the executor's reading; the protocol names none.
+- 1.4 % of the 0.1 % lots have no book (charged the worst quarter). Tables: `short-of-extreme/`.
+
 ## Blind first (written and pushed before any $ was opened)
 Run `tools/p42/tk1125/short/run.sh` on srv, binary `86e118ae` (commit `8cbdf80ab`), four grids, every contract without LYNUSDT, 1 Oct - 18 Dec 2026, step of the day before. Cell 1504 = `thin-window/run-db` byte for byte on 4 of 4 grids (1 325 / 1 317 / 1 323 / 1 318 lots). All numbers a grid (measured).
 
