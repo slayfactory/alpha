@@ -25,6 +25,8 @@ pub mod passport;
 pub mod quiet;
 #[path = "short.rs"]
 pub mod short;
+#[path = "stillflying.rs"]
+pub mod stillflying;
 #[path = "thin.rs"]
 mod thin;
 #[path = "turn.rs"]

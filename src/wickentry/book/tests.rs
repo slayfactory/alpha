@@ -1160,3 +1160,95 @@ mod passport {
         assert_eq!(r, vec![(-0.25, -0.25), (0.25, 0.25), (0.0, 0.0)]);
     }
 }
+
+mod flying {
+    use crate::wickentry::book::recheck::stillflying::{
+        borders, held_slope, read_sent, stick, Print,
+    };
+
+    fn print(t: i64, p: f64, with: bool) -> Print {
+        Print {
+            t,
+            p,
+            usd: 100.0,
+            with,
+        }
+    }
+
+    #[test]
+    fn a_stick_made_in_one_ms_has_a_gap_of_1_ms() {
+        let p = [
+            print(10, 101.0, true),
+            print(10, 105.0, true),
+            print(10, 110.0, true),
+            print(34, 108.0, false),
+        ];
+        let s = stick(&p, 10, 100.0, 110.0, 1.0, 34).unwrap();
+        assert_eq!((s.age, s.gap, s.pace), (24, 1.0, 24.0));
+        assert!((s.share - 0.2).abs() < 1e-12);
+        assert!((s.turn - 100.0 / 300.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn no_print_after_the_peak_is_no_turn_and_no_bounce() {
+        // new extremes beyond half of the move at 12, 14 and 20 ms: gaps 2 and 6
+        let p = [
+            print(10, 104.0, true),
+            print(12, 106.0, true),
+            print(14, 107.0, true),
+            print(20, 110.0, true),
+            print(21, 90.0, false),
+        ];
+        let s = stick(&p, 10, 100.0, 110.0, 1.0, 20).unwrap();
+        assert_eq!(
+            (s.age, s.gap, s.pace, s.turn, s.share),
+            (0, 4.0, 0.0, 0.0, 0.0)
+        );
+        assert!((s.last - 1.5).abs() < 1e-12);
+        // the peak is not reached before the send: no marks
+        assert!(stick(&p, 10, 100.0, 110.0, 1.0, 19).is_none());
+    }
+
+    #[test]
+    fn a_stick_down_reads_the_same() {
+        let p = [
+            print(5, 95.0, true),
+            print(6, 90.0, true),
+            print(9, 92.0, false),
+        ];
+        let s = stick(&p, 5, 100.0, 90.0, -1.0, 9).unwrap();
+        assert_eq!((s.age, s.pace), (3, 3.0));
+        assert!((s.share - 0.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_refused_order_before_is_read_from_the_orders_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("blow-orders.tsv");
+        std::fs::write(
+            &path,
+            "cell\tphase\tcoin\tsd\tt_blow_ms\tt_order_ms\tgone\tref_price\textreme\trejected\n\
+             1700\t0\tA\t-1\t100\t128\tfilled\t1\t1.1\t2\n\
+             1700\t0\tA\t-1\t500\t0\tnot sent\t1\t1.1\t0\n\
+             1700\t0\tB\t1\t900\t940\twave\t1\t0.9\t0\n",
+        )
+        .unwrap();
+        let sent = read_sent(&path).unwrap();
+        assert_eq!(sent.len(), 2);
+        assert_eq!((sent[0].refused, sent[0].filled), (2, true));
+        assert!(!sent[1].filled);
+    }
+
+    #[test]
+    fn thirds_and_the_held_slope() {
+        assert_eq!(borders(&[6.0, 1.0, 5.0, 2.0, 4.0, 3.0]), (2.0, 4.0));
+        // two cells at different levels, inside each R rises by 1 a unit of x
+        let rows = [
+            (0, 0, 0.0, 5.0),
+            (0, 0, 1.0, 6.0),
+            (0, 1, 0.0, -5.0),
+            (0, 1, 1.0, -4.0),
+        ];
+        assert!((held_slope(&rows, 2, &[1.0]) - 1.0).abs() < 1e-12);
+    }
+}
