@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -16,9 +17,11 @@ const KLINE: &str = "https://api.bybit.com/v5/market/kline?category=linear&limit
 pub const MINUTE_MS: i64 = 60_000;
 /// Minutes of one request.
 pub const PAGE: i64 = 1_000;
-/// 334 ms between two requests: under 3 a second (at 210 ms the venue answered 10006 «Too many visits» once, with other askers on the same address). 10006 itself stops the pass.
+/// 334 ms between two requests: under 3 a second (at 210 ms the venue answered 10006 «Too many visits» once, with other askers on the same address). A 10006 is waited out a minute, at most twice a request, and counted.
 const GAP: Duration = Duration::from_millis(334);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+/// How many times the venue answered 10006.
+pub static THROTTLED: AtomicU32 = AtomicU32::new(0);
 const HEAD: &str = "open_ms\thigh\tlow\tclose\tvolume\tturnover\n";
 /// The cache of a contract the venue does not know.
 const UNKNOWN: &str = "unknown\n";
@@ -138,10 +141,19 @@ fn cached(
             wait_turn()?;
             let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
             match page(&body) {
-                // 10016 = the venue's own service error, not a refusal: asked twice more
-                Err(e) if tries < 2 && format!("{e}").contains("\"retCode\":10016") => {
+                // 10016 = the venue's own service error; 10006 = its throttle («Too many visits»): a long pause. Each at most twice, then the pass stops
+                Err(e) if tries < 2 => {
+                    let text = format!("{e}");
+                    let pause = if text.contains("\"retCode\":10006") {
+                        THROTTLED.fetch_add(1, Ordering::Relaxed);
+                        60
+                    } else if text.contains("\"retCode\":10016") {
+                        5
+                    } else {
+                        break Err(e);
+                    };
                     tries += 1;
-                    std::thread::sleep(Duration::from_secs(5 * tries));
+                    std::thread::sleep(Duration::from_secs(pause * tries));
                 }
                 other => break other,
             }

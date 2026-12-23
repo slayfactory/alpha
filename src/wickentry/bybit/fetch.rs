@@ -306,9 +306,10 @@ pub fn run(a: &FetchArgs) -> Result<()> {
         }
     }
     println!(
-        "one-minute requests {}; candles in {:.0} s",
+        "one-minute requests {}; candles in {:.0} s; throttle answers (10006) waited out {}",
         pages.len(),
-        t.elapsed().as_secs_f64()
+        t.elapsed().as_secs_f64(),
+        candles::THROTTLED.load(Ordering::Relaxed)
     );
     let vendor = Vendor::from_env(a.cache.clone())?;
     let coins = pool(syms.len(), a.threads, |k, w| {
