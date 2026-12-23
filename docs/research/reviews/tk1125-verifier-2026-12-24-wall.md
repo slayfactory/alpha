@@ -41,9 +41,9 @@ All 10 941 held hours read again from the tape with my own code. **All eight lev
 - The table alone does not show that the wall does it. At -3 % the same count gives +1.36 % after 10 s, at -2 % +1.94: two per cent deeper gives one per cent more. The placebos of the page are what decides.
 
 ## 3. The touches outside the held hours
-- By the public minute candles of 589 coins for November (424 080 coin-hours): 109 candidate minutes at -1 % outside the held hours. 59 are the first two minutes of the month, where the mark before is missing; 40 are five delisted coins with a frozen price; **10 are left** (ETH 6, SOL 2, BCH, BTC, XMR; bounds of 3 - 5 %). On the tape, with the minute mark drawn straight, 3 of them touch.
+- By the public minute candles of 589 coins for November (424 080 coin-hours): 109 candidate minutes at -1 % outside the held hours. 59 are the first two minutes of the month, where the mark before is missing; 39 are five delisted coins with a frozen price; **11 are left** (ETH 6, SOL 2, BCH, BTC, XMR; bounds of 3 - 5 %). On the tape, with the minute mark drawn straight, 3 of them touch.
 - Held hours of November: 34 touches; the candles find 31 of these.
-- So **3 to 10 outside against 34 inside: about a tenth to a quarter more** (a guess from one month), on the largest coins, in market moves without a blow of 2.5 % in 1 s.
+- So **3 to 11 outside against 34 inside: about a tenth to a third more** (a guess from one month), on the largest coins, in market moves without a blow of 2.5 % in 1 s.
 - Such touches give little: inside the held hours 15 of 249 come more than 60 s after a listed blow, -0.16 / +0.13 / +2.28 %. The gain belongs to the minute after a blow. An order that arms on a blow loses nothing by the selection; an order resting always would fill a little more often, for about nothing.
 
 ## 4. The wall, the crowd, the gate
@@ -81,7 +81,7 @@ All 10 941 held hours read again from the tape with my own code. **All eight lev
 1. `wall.md`, under the crowd's table, add: «All 48 blows beside lie before the wall, none behind it (1 of 49 at + 90 ms): behind it nothing trades. Against the side before alone the ratio is 3.6 (+ 0) and 3.4 (+ 90 ms).»
 2. `wall.md`, the limit, after «a touch is not a fill», add: «At -1 % 245 of the 249 print a full step beyond the level within 1 s. At our own side's first print 4 ms later: 2.73 / 2.37 / 3.12 %. The worst tenth: -14 % after 10 s, -25 % after 60 s.»
 3. The same place, add: «132 of the 249 print 0.5 % behind the wall of the touch within 60 s (109 within 10 s): the mark walks on.»
-4. The same place, after «a selection», add: «November by public minute candles: 3 - 10 touches at -1 % outside the held hours against 34 inside.»
+4. The same place, after «a selection», add: «November by public minute candles: 3 - 11 touches at -1 % outside the held hours against 34 inside.»
 5. `spot-follow.md`, the rows of the venues, add: «0 and 1 are one coin each, 2 is 11 coins; 103 lots (3 coins) have no known composition: -0.25.»
 6. `spot-follow.md`, under the table of the exits, add: «The target's 81 $ against 151 is the episode of 5 - 11 December: without 3 - 11 December 947 $ at 76 $ against the live 1 279 $ at 73 $.»
 
