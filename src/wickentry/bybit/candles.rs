@@ -20,6 +20,7 @@ pub const PAGE: i64 = 1_000;
 /// 334 ms between two requests: under 3 a second (at 210 ms the venue answered 10006 «Too many visits» once, with other askers on the same address). A 10006 is waited out a minute, at most twice a request, and counted.
 const GAP: Duration = Duration::from_millis(334);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+const SERVICE_TRIES: u64 = 12;
 /// How many times the venue answered 10006.
 pub static THROTTLED: AtomicU32 = AtomicU32::new(0);
 const HEAD: &str = "open_ms\thigh\tlow\tclose\tvolume\tturnover\n";
@@ -141,17 +142,20 @@ fn cached(
             wait_turn()?;
             let body = http::get(&url, tmp)?.ok_or_else(|| anyhow!("{url}: 404"))?;
             match page(&body) {
-                // 10016 = the venue's own service error; 10006 = its throttle («Too many visits»): a long pause. Each at most twice, then the pass stops
-                Err(e) if tries < 2 => {
+                // 10016 = the venue's own service error, seen on a third of the calls of one evening (23.12): asked up to `SERVICE_TRIES` times; 10006 = its throttle («Too many visits»): a long pause, at most twice. Then the pass stops
+                Err(e) => {
                     let text = format!("{e}");
-                    let pause = if text.contains("\"retCode\":10006") {
+                    let (pause, most) = if text.contains("\"retCode\":10006") {
                         THROTTLED.fetch_add(1, Ordering::Relaxed);
-                        60
+                        (60, 2)
                     } else if text.contains("\"retCode\":10016") {
-                        5
+                        (2, SERVICE_TRIES)
                     } else {
                         break Err(e);
                     };
+                    if tries >= most {
+                        break Err(e);
+                    }
                     tries += 1;
                     std::thread::sleep(Duration::from_secs(pause * tries));
                 }
