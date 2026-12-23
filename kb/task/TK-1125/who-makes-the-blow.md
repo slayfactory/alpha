@@ -83,7 +83,7 @@ Size by the largest one-second move (`who-sizes.tsv`; the 2.5 % list of the new-
 By class and `wave` (5 % blows, `who-class.tsv`):
 - rises ordinary (1 289 blows): `one` 0.37, `orders` 22, `twins` 1.16; strong / wild / wild+strong: `one` 0.23 - 0.25, `orders` 58 - 114, `twins` 1.17 - 1.48.
 - falls: `one` 0.31 - 0.33 for ordinary, strong, wild; 0.45 wild+strong (133); `twins` 1.20 / 1.29 / 2.11 / 1.86.
-- `wave` 0 -> 1+: `twins` 1.08 -> 1.6 - 1.9 (rises), 1.18 -> 1.85 - 2.1 (falls). The same minutes hold 3.5 - 8 times more prints (388 -> 1 928 - 3 203, 411 -> 1 472 - 1 876), and the repeats go with the number of prints: against minutes with a like number the ratio is 1.00 (the verifier's count).
+- `wave` 0 -> 1+: `twins` 1.08 -> 1.6 - 1.9 (rises), 1.18 -> 1.85 - 2.1 (falls). The same minutes hold 3.5 - 8 times more prints (388 -> 1 928 - 3 203, 411 -> 1 472 - 1 876), and the repeats go with the number of prints: against minutes with a like number the ratio is 1.00 on all blows and 1.02 on the blows with `wave` 1+ (above 1 in 65 % of 500 draws: nothing seen; the verifier's count).
 
 `clock`, first moving prints against chance (`who-clock.tsv`):
 
