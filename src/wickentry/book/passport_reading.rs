@@ -230,7 +230,7 @@ fn slope_row(set: &str, v: &[Lot1], s: &Spec) -> Read {
     let v: Vec<Lot1> = v
         .iter()
         .copied()
-        .filter(|l| (s.x)(l.row).is_some() && s.z.map_or(true, |z| z(l.row).is_some()))
+        .filter(|l| (s.x)(l.row).is_some() && s.z.is_none_or(|z| z(l.row).is_some()))
         .collect();
     let x: Vec<f64> = v.iter().filter_map(|l| (s.x)(l.row)).collect();
     let z = match s.z {
