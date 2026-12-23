@@ -446,7 +446,7 @@ fn read_runs(runs: &[PathBuf], raw: &mut [Raw]) -> Result<()> {
 }
 
 /// (coin, day) -> ($ of the day, price step x 1e8)
-type Days = HashMap<(String, i64), (f64, i64)>;
+pub type Days = HashMap<(String, i64), (f64, i64)>;
 
 fn read_days(path: &Path) -> Result<Days> {
     let (head, lines) = tsv::open(path)?;
@@ -1115,8 +1115,25 @@ fn slope(obs: &[Obs], draws: usize, seed: u64) -> (f64, f64, f64, f64, Vec<f64>)
     )
 }
 
+/// The coins whose price step changed inside the period, by the day file: (coin, its first step).
+pub fn changed_steps(days: &Days) -> BTreeMap<&str, i64> {
+    let mut by: BTreeMap<&str, BTreeMap<i64, i64>> = BTreeMap::new();
+    for ((coin, day), x) in days {
+        if (FIRST_DAY..=LAST_DAY).contains(day) && coin != DROPPED {
+            by.entry(coin).or_default().insert(*day, x.1);
+        }
+    }
+    by.into_iter()
+        .filter_map(|(coin, v)| {
+            let first = *v.values().next()?;
+            v.values().any(|&s| s != first).then_some((coin, first))
+        })
+        .collect()
+}
+
 /// MAIN 3: does R fall as the price step grows (3a), and is it the age of the listing or the price (3c)?
-fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>) -> Table {
+fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Table {
+    let changed = changed_steps(days);
     let mut t = Table::new(
         "recheck-step.tsv",
         "part lots value lo hi se28 share_lost share_lo share_hi word",
@@ -1261,27 +1278,12 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>) -> Table {
                 .collect();
             push_mean(&mut t, &format!("{who}: mean R, {name}"), &v, read);
         }
-        // the coins whose step changed inside the period: the lots at the first step and at a later one
-        let mut steps: BTreeMap<&str, Vec<(i64, i64)>> = BTreeMap::new();
-        for l in lots {
-            if let Some(s) = l.step_e8 {
-                steps.entry(&l.coin).or_default().push((l.t_blow, s));
-            }
-        }
-        let first: HashMap<&str, i64> = steps
-            .iter_mut()
-            .filter_map(|(c, v)| {
-                v.sort_unstable();
-                let f = v.first()?.1;
-                v.iter().any(|x| x.1 != f).then_some((*c, f))
-            })
-            .collect();
         for (name, before) in [("before", true), ("after", false)] {
             let v: Vec<&Lot> = lots
                 .iter()
                 .copied()
                 .filter(|l| {
-                    first
+                    changed
                         .get(l.coin.as_str())
                         .is_some_and(|&f| l.step_e8.is_some_and(|s| (s == f) == before))
                 })
@@ -1289,8 +1291,8 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>) -> Table {
             push_mean(
                 &mut t,
                 &format!(
-                    "{who}: mean R {name} the step change, {} coins",
-                    first.len()
+                    "{who}: mean R {name} the step change, {} coins changed",
+                    changed.len()
                 ),
                 &v,
                 read,
@@ -1322,6 +1324,8 @@ fn push_mean(t: &mut Table, name: &str, v: &[&Lot], read: &Read<'_>) {
 /// the price came back from the extreme before the fill, a share of the blow (H-502).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Before {
+    /// the tape of the lot's span was readable
+    pub read: bool,
     pub bounced: bool,
     pub back: Option<f64>,
 }
@@ -1353,7 +1357,10 @@ pub fn before(t: &[i64], p: &[f64], l: &Lot) -> Before {
             break;
         }
     }
-    let mut out = Before::default();
+    let mut out = Before {
+        read: true,
+        ..Before::default()
+    };
     if let Some(i) = start {
         let mut peak = f64::NEG_INFINITY;
         let mut back = false;
@@ -1453,7 +1460,8 @@ fn labels(read: &Read<'_>, tape: &[Before], list: &BTreeSet<(u32, String, i8, i6
         put(format!(
             "largest return before the fill {}",
             match b.back {
-                None => "not reached on the tape",
+                None if !b.read => "not read: the tape of its span is incomplete",
+                None => "not counted: no print at the price before the fill",
                 Some(x) if x < 0.25 => "under 25 % of the blow",
                 Some(x) if x < 0.5 => "25 - 50 % of the blow",
                 Some(x) if x < 0.75 => "50 - 75 % of the blow",
@@ -1524,7 +1532,8 @@ pub fn run(args: &Args) -> Result<()> {
     ensure!(names.contains_key(&BASE), "no cell {BASE}");
     let mut raw = read_walk(&args.walk, &names)?;
     read_runs(&args.runs, &mut raw)?;
-    let lots = merged(price(raw, &read_days(&args.days)?));
+    let days = read_days(&args.days)?;
+    let lots = merged(price(raw, &days));
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();
     for l in &lots {
         cells.entry(l.cell).or_default().push(l);
@@ -1549,7 +1558,7 @@ pub fn run(args: &Args) -> Result<()> {
     let text = std::fs::read_to_string(&args.ages)
         .with_context(|| format!("read {}", args.ages.display()))?;
     let ages: HashMap<String, i64> = serde_json::from_str(&text)?;
-    step_table(&read, &ages).write(&args.out)?;
+    step_table(&read, &ages, &days).write(&args.out)?;
     let mut list = BTreeSet::new();
     let only: BTreeMap<u32, String> = [(args.list_cell, String::new())].into();
     for r in read_walk(&args.list_walk, &only)? {
