@@ -10,8 +10,12 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "passport_reading.rs"]
+mod reading;
 #[path = "passport_tables.rs"]
 mod tables;
+#[cfg(test)]
+pub(crate) use reading::{held, Point};
 #[cfg(test)]
 pub(crate) use tables::{between_share, day_ranks, rank_corr};
 
@@ -57,8 +61,9 @@ const HEAL_AT: [i64; 18] = [
 /// Depth bands of the book: within 1 % and within 2 % (`BANDS_PCT`).
 const WITHIN_1: usize = 6;
 const WITHIN_2: usize = 8;
-pub(crate) const MARKS: [&str; 10] = [
+pub(crate) const MARKS: [&str; 11] = [
     "load", "behind", "return", "stranger", "crowd", "memory", "storm", "hand", "age", "heal",
+    "unload",
 ];
 const LOAD: usize = 0;
 const BEHIND: usize = 1;
@@ -70,6 +75,7 @@ const STORM: usize = 6;
 const HAND: usize = 7;
 const AGE: usize = 8;
 const HEAL: usize = 9;
+const UNLOAD: usize = 10;
 
 pub struct Args {
     pub runs: Vec<PathBuf>,
@@ -91,6 +97,8 @@ pub struct Args {
     pub tape: PathBuf,
     pub out: PathBuf,
     pub threads: usize,
+    /// the R step: the three tests of the registered page and the rows beside them
+    pub read_r: bool,
 }
 
 /// One snapshot of the metrics at its own moment.
@@ -126,22 +134,33 @@ fn back_from(s: &[Snap], send: i64, back: i64) -> &[Snap] {
     s.get(a..b).unwrap_or(&[])
 }
 
-/// Open interest over its lowest value of the 14 days before (snapshots at least 10 minutes old), whether the blow (`dir`: +1 up) goes
-/// the way the price went since that low, and whether it goes the way of the price over the whole window.
-pub(crate) fn load_of(s: &[Snap], send: i64, dir: f64) -> (Value, Option<bool>, Option<bool>) {
+/// What the open interest of the 14 days before says (snapshots at least 10 minutes old).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Loading {
+    /// the last open interest over the lowest, and over the highest
+    pub load: Value,
+    pub unload: Value,
+    /// the blow goes the way the price went since the low
+    pub with: Option<bool>,
+    /// the blow goes the way of the price over the whole window
+    pub alone: Option<bool>,
+    /// the price now over the price at the low, less 1
+    pub rise: Option<f64>,
+}
+
+/// `dir`: the blow's, +1 up.
+pub(crate) fn load_of(s: &[Snap], send: i64, dir: f64) -> Loading {
     let w = back_from(s, send - PUBLISHED_MS, BACK_MS - PUBLISHED_MS);
     let price = |x: &Snap| x.usd / x.oi;
-    let (Some(first), Some(last), Some(low)) = (
+    let has = || w.iter().filter(|x| x.oi > 0.0);
+    let (Some(first), Some(last), Some(low), Some(high)) = (
         w.first(),
         w.last(),
-        w.iter()
-            .filter(|x| x.oi > 0.0)
-            .min_by(|a, b| a.oi.total_cmp(&b.oi)),
+        has().min_by(|a, b| a.oi.total_cmp(&b.oi)),
+        has().max_by(|a, b| a.oi.total_cmp(&b.oi)),
     ) else {
-        return (value(None, 0, String::new()), None, None);
+        return Loading::default();
     };
-    let with = (price(last) - price(low)) * dir > 0.0;
-    let alone = (price(last) - price(first)) * dir > 0.0;
     let how = format!(
         "oi_last={} at {}; oi_low={} at {}; price first {:.8} low {:.8} last {:.8}; blow {dir}",
         last.oi,
@@ -152,11 +171,20 @@ pub(crate) fn load_of(s: &[Snap], send: i64, dir: f64) -> (Value, Option<bool>, 
         price(low),
         price(last)
     );
-    (
-        value(Some(last.oi / low.oi), last.t, how),
-        Some(with),
-        Some(alone),
-    )
+    Loading {
+        load: value(Some(last.oi / low.oi), last.t, how),
+        unload: value(
+            Some(last.oi / high.oi),
+            last.t,
+            format!(
+                "oi_last={} at {}; oi_high={} at {}",
+                last.oi, last.t, high.oi, high.t
+            ),
+        ),
+        with: Some((price(last) - price(low)) * dir > 0.0),
+        alone: Some((price(last) - price(first)) * dir > 0.0),
+        rise: Some(price(last) / price(low) - 1.0),
+    }
 }
 
 fn median(mut v: Vec<f64>) -> Option<f64> {
@@ -382,6 +410,8 @@ struct Seen {
     with: Option<bool>,
     /// the blow goes the way of the price over the whole 14 days
     alone: Option<bool>,
+    /// the price over that of the open interest's low, less 1
+    rise: Option<f64>,
     /// $ within 2 % of the side the blow eats, at the send
     depth: Option<f64>,
     /// the stop lies past the 10 % the stored book holds
@@ -699,7 +729,7 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
     // the blow runs against the lot's side
     let dir = -f64::from(l.sd);
     let snaps = ctx.snaps.get(&l.coin).map_or(&[][..], Vec::as_slice);
-    let (load, with, alone) = load_of(snaps, send, dir);
+    let loading = load_of(snaps, send, dir);
     let crowd = crowd_of(snaps, send, dir);
     let storm = storm_of(&ctx.all, &l.coin, send);
     let (stranger, hand, tape_status) = hand_and_marks(ctx, tape, x);
@@ -774,7 +804,8 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
     });
     let mut values = vec![Value::default(); MARKS.len()];
     for (m, v) in [
-        (LOAD, load),
+        (LOAD, loading.load),
+        (UNLOAD, loading.unload),
         (BEHIND, behind),
         (RETURN, back),
         (STRANGER, stranger),
@@ -791,8 +822,9 @@ fn look(ctx: &Ctx, tape: &mut CoinTape, x: &One) -> Seen {
     Seen {
         values,
         tape_status,
-        with,
-        alone,
+        with: loading.with,
+        alone: loading.alone,
+        rise: loading.rise,
         depth,
         far,
         book_age,
@@ -1181,7 +1213,11 @@ pub fn run(args: &Args) -> Result<()> {
         t.push(&[format!("lots_blow_tape_{name}"), num(float(n) / GRIDS)]);
     }
     t.write(&args.out)?;
-    tables::write(args, &rows, &ctx)
+    tables::write(args, &rows, &ctx)?;
+    if args.read_r {
+        reading::write(args, &rows)?;
+    }
+    Ok(())
 }
 
 struct Row<'a> {

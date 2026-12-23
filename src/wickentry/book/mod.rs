@@ -469,6 +469,9 @@ pub enum BookCmd {
         /// the tape marks of the blows of `--blows`, for `stranger` and `hand`
         #[arg(long)]
         who: PathBuf,
+        /// the R step of the registered page, after the blind one
+        #[arg(long)]
+        read_r: bool,
         /// `{"SYM": onboard ms}`
         #[arg(long)]
         ages: PathBuf,
@@ -1065,6 +1068,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             out,
             threads,
+            read_r,
         } => recheck::passport::run(&recheck::passport::Args {
             runs,
             walk,
@@ -1079,6 +1083,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             out,
             threads,
+            read_r,
         }),
         BookCmd::Backinside {
             runs,
