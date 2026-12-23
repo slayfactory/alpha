@@ -18,7 +18,7 @@ bash tools/vps-check.sh <рабочее дерево> all           # test + cli
 bash tools/vps-check.sh <рабочее дерево> test <фильтр>
 ```
 
-`build` идёт на srv, при занятом раннере srv и свободной Софии — на Софии. Диск и очистка — [[sofia-build-sweep]].
+A binary for a run (`tools/p42/build-srv.sh <BIN_OUT on srv> build`) is built here first since 23.12 ([[В-374]], owner: «собирать можно в софии»); lock taken or little disk = srv. `vps-check.sh … build` still asks srv first. Диск и очистка — [[sofia-build-sweep]].
 
 ## Грабли
 

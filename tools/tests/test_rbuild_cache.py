@@ -226,7 +226,7 @@ def gen_cmd(box, which, bin_out):
     (fake / "cargo").chmod(0o755)
     (fake / "ssh.env").write_text(FAKE_SSH, newline="\n")
     out = box.root / f"cmd-{which}.sh"
-    env = dict(os.environ, FAKE_OUT=out.as_posix(), BASH_ENV=(fake / "ssh.env").as_posix(), BIN_NAME="alpha-wickentry", BIN_OUT=bin_out.as_posix())
+    env = dict(os.environ, FAKE_OUT=out.as_posix(), BASH_ENV=(fake / "ssh.env").as_posix(), BIN_NAME="alpha-wickentry", BIN_OUT=bin_out.as_posix(), BUILD_ON="srv")
     if which == "build":
         args = ["tools/p42/build-srv.sh", bin_out.as_posix(), "build"]
     else:
@@ -286,6 +286,44 @@ def test_failed_compile_stores_nothing(box, which):
     assert r.returncode != 0, r.stdout + r.stderr
     assert not box.cache.exists() or not list(box.cache.iterdir())
     assert not (box.root / "out").exists() or not list((box.root / "out").iterdir())
+
+
+@needs_bash
+def test_prebuilt_binary_is_stored_and_installed_without_a_compiler(box):
+    """The Sofia lane of build-srv.sh: the same command file with RBUILD_PREBUILT puts the binary into the srv cache and at BIN_OUT; no cargo."""
+    out = box.root / "out" / "alpha-wickentry"
+    cmd = gen_cmd(box, "build", out)
+    pre = box.root / "from-sofia"
+    pre.write_bytes(b"built elsewhere\n")
+    r = run_cmd(box, cmd, RBUILD_PREBUILT=pre.as_posix())
+    assert r.returncode == 0 and "cache store" in r.stderr + r.stdout and cargo_calls(box) == 0, r.stdout + r.stderr
+    assert [p.read_bytes() for p in (box.root / "out").glob("alpha-wickentry.*")] == [b"built elsewhere\n"]
+    assert run_cmd(box, cmd, RBUILD_CACHE_PROBE="1").returncode == 0 and cargo_calls(box) == 0
+
+
+# ssh by host and purpose: srv unpacks (prints a time) and misses the cache (99); the Sofia build returns FAKE_SOFIA_RC; both ends give one md5. Every call is logged as «host what».
+FAKE_LANE = r"""ssh() { local h=srv w=other; case "$*" in *root@13.140.29.171*) h=sofia ;; esac
+  case "$*" in *RBUILD_CACHE_PROBE=1*) w=probe ;; *RBUILD_PREBUILT=*) w=install ;; *"cargo build"*) w=build ;; *RBUILD_ID=*) w=queue ;; *"date +%s.%N"*) w=unpack ;; *md5sum*) w=md5 ;; esac
+  echo "$h $w" >> "$FAKE_LOG"
+  case "$w" in unpack) echo 1.0 ;; md5) echo "aa  -" ;; probe) return 99 ;; build) return "${FAKE_SOFIA_RC:-0}" ;;
+    other) case "$*" in *"cat > "*|*"tar -xzf -"*) cat > /dev/null ;; esac ;; esac
+  return 0; }
+scp() { return 0; }
+"""
+
+
+@needs_bash
+@pytest.mark.parametrize("sofia_rc,rc,queue", [("0", 0, False), ("98", 0, True), ("75", 0, True), ("101", 101, False)])
+def test_build_goes_to_sofia_and_falls_back_to_the_srv_queue(tmp_path, sofia_rc, rc, queue):
+    """Built there = installed on srv, no queue; Sofia busy (98) or without space (75) = the srv queue; a compile error (101) is final."""
+    (tmp_path / "lane.env").write_text(FAKE_LANE, newline="\n")
+    log = tmp_path / "log"
+    env = dict(os.environ, BASH_ENV=(tmp_path / "lane.env").as_posix(), FAKE_LOG=log.as_posix(), FAKE_SOFIA_RC=sofia_rc, BIN_NAME="alpha-wickentry")
+    env.pop("BUILD_ON", None)
+    r = subprocess.run([BASH, "tools/p42/build-srv.sh", "/data/x/alpha-wickentry", "build"], cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8")
+    calls = log.read_text().split("\n")
+    assert r.returncode == rc and "sofia build" in calls, r.stdout + r.stderr
+    assert ("srv queue" in calls) is queue and ("srv install" in calls) is (sofia_rc == "0"), calls
 
 
 if __name__ == "__main__":
