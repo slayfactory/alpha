@@ -193,7 +193,8 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
     let mut out = Vec::new();
     // one order a coin and side; unfilled, none until the print has stood under 2.5 %; one trigger a ms
     let mut busy = [i64::MIN; 2];
-    let mut wait = [None::<i64>; 2];
+    // (the unfilled order's ms, the first later ms with a print under 2.5 %)
+    let mut wait = [None::<(i64, i64)>; 2];
     let mut done = [i64::MIN; 2];
     // a burst has thousands of prints: what a second, a ms or an index fixes is computed once
     let mut held: (i64, Option<f64>) = (i64::MIN, None);
@@ -212,8 +213,10 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
         let Some(r) = rf[i] else { continue };
         let mv = move_of(bn, r, i);
         for (s, side) in [-1.0, 1.0].into_iter().enumerate() {
-            if side * mv < MOVE - EPS && wait[s].is_some_and(|at| t > at) {
-                wait[s] = None;
+            if let Some((at, under)) = &mut wait[s] {
+                if side * mv < MOVE - EPS && t > *at {
+                    *under = (*under).min(t);
+                }
             }
         }
         if mv.abs() < MOVE - EPS {
@@ -221,7 +224,8 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
         }
         let dir = mv.signum();
         let s = usize::from(dir > 0.0);
-        if done[s] == t || wait[s].is_some() || t <= busy[s] {
+        // the print must have stood under 2.5 % before this ms: a ms is one moment
+        if done[s] == t || wait[s].is_some_and(|x| x.1 >= t) || t <= busy[s] {
             continue;
         }
         if w.only.is_some_and(|x| !x.contains(&(t, dir > 0.0))) {
@@ -280,7 +284,7 @@ pub fn walk(d: &Day, c: Contract, w: Walk, counts: &mut Counts) -> Vec<Order> {
         let got = fill(d.okx, dir, lim, arrive);
         let mut net = f64::NAN;
         match got {
-            None => wait[s] = Some(t),
+            None => wait[s] = Some((t, i64::MAX)),
             Some((e, _)) => {
                 let (x, px) = exit(d, dir, st, le, e, arrive);
                 net = dir * (px / e - 1.0) * 100.0 - FEE_PCT;
@@ -425,6 +429,10 @@ mod tests {
         // one trigger a ms, and none at 700.5 s: the move never stood under 2.5 %
         assert_eq!(got.len(), 1);
         assert!(got[0].fill.is_none() && got[0].arrive == AT + 700_060);
+        // a print under 2.5 % in the new jump's own ms does not lift the block
+        let jumps = [(700_000, 1.03), (703_000, 1.0), (703_000, 1.031)];
+        let (bn, okx) = base(&jumps, &[(700_070, 1.04, false), (702_000, 1.0, false)]);
+        assert_eq!(run(&bn, &okx, 1.0).0.len(), 1);
         // back under 2.5 % in between: a new order, filled by the first taker after its arrival
         let jumps = [(700_000, 1.03), (703_000, 1.0), (705_000, 1.031)];
         let after = [
