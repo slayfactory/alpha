@@ -442,6 +442,26 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, H-531, PS-1539: the burst of volume (`alive`, `burst`) against the live rule's lots (`volumeburst.rs`)
+    Burst {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// the marks and the counts only, no lot's money
+        #[arg(long)]
+        blind: bool,
+    },
     /// TK-1125, H-529, PS-1535: marks of a stick that still flies, against the live rule's lots (`stillflying.rs`)
     Flying {
         /// the four grids' run directories
@@ -1067,6 +1087,23 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Burst {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+            blind,
+        } => recheck::volumeburst::run(&recheck::volumeburst::Args {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+            blind,
         }),
         BookCmd::Flying {
             runs,

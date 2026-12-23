@@ -31,6 +31,8 @@ pub mod stillflying;
 mod thin;
 #[path = "turn.rs"]
 pub mod turn;
+#[path = "volumeburst.rs"]
+pub mod volumeburst;
 
 use super::read::{drawdown_of, quantile, resample};
 use super::tsv;

@@ -1252,3 +1252,138 @@ mod flying {
         assert!((held_slope(&rows, 2, &[1.0]) - 1.0).abs() < 1e-12);
     }
 }
+
+mod burst {
+    use crate::wickentry::book::recheck::stillflying::Print;
+    use crate::wickentry::book::recheck::volumeburst::{at_once, marks, slopes, taken_back, Marks};
+
+    fn print(t: i64, p: f64, usd: f64, with: bool) -> Print {
+        Print { t, p, usd, with }
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-12
+    }
+
+    fn up(p: &[Print], send: i64, end: i64) -> Marks {
+        marks(p, 100, 100.0, 110.0, 1.0, send, end).unwrap()
+    }
+
+    #[test]
+    fn a_stick_made_in_one_ms_is_1_ms_long_and_read_over_10() {
+        let p = [
+            print(100, 101.0, 50.0, true),
+            print(100, 106.0, 100.0, true),
+            print(100, 110.0, 100.0, true),
+            print(105, 108.0, 400.0, false),
+        ];
+        let m = up(&p, 104, 105);
+        assert_eq!((m.len, m.d, m.prints), (1, 10, 2));
+        // the print under half of the way is in the blow and not in the stick
+        assert!(close(m.usd, 200.0) && close(m.blow_side, 250.0) && close(m.blow_both, 250.0));
+        // (95, 105] holds the three prints of the side: 250 over 10 ms x 200 a ms
+        assert!(close(m.alive, 0.125));
+        assert!(close(m.alive_count, 0.15));
+        assert!(close(m.back, 2.0));
+        assert!(m.peak_at);
+        assert_eq!((m.read_over_t, m.read_over_send), (0, -4));
+    }
+
+    #[test]
+    fn a_fill_within_4_ms_of_the_arrival_is_at_once() {
+        assert!(at_once(1_000, 1_000));
+        assert!(at_once(1_004, 1_000));
+        assert!(!at_once(1_005, 1_000));
+    }
+
+    #[test]
+    fn a_print_at_the_moment_t_is_read_and_one_after_it_is_not() {
+        let p = [
+            print(100, 110.0, 100.0, true),
+            print(130, 109.0, 30.0, true),
+            print(131, 109.0, 1_000.0, true),
+        ];
+        let m = up(&p, 104, 130);
+        assert!(close(m.alive, 30.0 / 1_000.0));
+        assert_eq!(m.read_over_t, 0);
+        // between the stick leaving the window at 110 and T the window is empty
+        assert!(close(m.alive_min, 0.0));
+        assert!(taken_back(m.alive_min, 0.0) && taken_back(m.alive_min, 0.05));
+        assert!(!taken_back(0.3, 0.2) && !taken_back(0.2, 0.2) && taken_back(0.19, 0.2));
+        assert!(!taken_back(0.01, 0.0));
+    }
+
+    #[test]
+    fn the_least_alive_is_taken_where_a_print_leaves_the_window() {
+        // the stick leaves at 110; the next print comes at 112 and is gone at 122
+        let p = [
+            print(100, 110.0, 100.0, true),
+            print(112, 109.0, 500.0, true),
+        ];
+        let m = up(&p, 104, 112);
+        assert!(close(m.alive_min, 0.0));
+        let m = up(&p, 104, 109);
+        assert!(close(m.alive_min, 0.1));
+    }
+
+    #[test]
+    fn two_prints_in_one_ms_on_both_sides_of_the_extreme() {
+        // the stick stops at the extreme's print in tape order: the one after it in the same ms is not of the stick
+        let p = [
+            print(100, 108.0, 100.0, true),
+            print(120, 110.0, 100.0, true),
+            print(120, 109.0, 70.0, false),
+            print(120, 110.0, 40.0, true),
+        ];
+        let m = up(&p, 121, 121);
+        assert_eq!((m.len, m.d, m.prints), (20, 20, 2));
+        assert!(close(m.usd, 200.0) && close(m.back, 0.35));
+        // (101, 121] holds the two prints of the side at 120: 140 over 20 ms x 10 a ms
+        assert!(close(m.alive, 0.7));
+        assert!(close(m.blow_side, 240.0) && close(m.blow_both, 310.0));
+    }
+
+    #[test]
+    fn a_stick_that_falls_reads_the_same() {
+        let p = [
+            print(100, 99.0, 10.0, true),
+            print(102, 94.0, 100.0, true),
+            print(103, 96.0, 25.0, false),
+            print(106, 90.0, 100.0, true),
+            print(108, 92.0, 50.0, false),
+        ];
+        let m = marks(&p, 100, 100.0, 90.0, -1.0, 108, 108).unwrap();
+        assert_eq!((m.len, m.d, m.prints), (4, 10, 2));
+        assert!(close(m.usd, 200.0) && close(m.back, 0.25));
+        // (98, 108] holds 210 $ of the side, over 10 ms x 50 a ms
+        assert!(close(m.alive, 0.42));
+        // the extreme is not reached before the send: no marks
+        assert!(marks(&p, 100, 100.0, 90.0, -1.0, 105, 105).is_none());
+    }
+
+    #[test]
+    fn the_largest_10_ms_before_the_extreme_is_past() {
+        let p = [
+            print(100, 106.0, 900.0, true),
+            print(150, 110.0, 100.0, true),
+        ];
+        assert!(!up(&p, 150, 150).peak_at);
+    }
+
+    #[test]
+    fn two_slopes_at_once_hold_each_other() {
+        // y = 2 a - b + the cell's level
+        let rows: Vec<(usize, usize, f64, f64, f64)> = [
+            (0, 0, 0.0, 0.0),
+            (0, 0, 1.0, 0.0),
+            (0, 0, 0.0, 1.0),
+            (0, 1, 1.0, 1.0),
+            (0, 1, 0.5, 0.0),
+        ]
+        .iter()
+        .map(|&(d, c, a, b)| (d, c, a, b, 2.0 * a - b + if c == 0 { 7.0 } else { -3.0 }))
+        .collect();
+        let s = slopes(&rows, 2, &[1.0]);
+        assert!(close(s.0, 2.0) && close(s.1, -1.0));
+    }
+}
