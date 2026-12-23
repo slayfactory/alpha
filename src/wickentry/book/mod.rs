@@ -22,6 +22,7 @@ mod recheck;
 mod replay;
 pub mod risktables;
 pub mod stopat;
+pub mod stophole;
 pub mod store;
 pub mod taker;
 pub mod touch;
@@ -232,6 +233,39 @@ pub enum BookCmd {
         /// count the coin-hours the store lacks and stop: nothing is fetched or written
         #[arg(long, requires = "store")]
         count_only: bool,
+    },
+    /// the price of our size at 0 - 5 s after the stop's (or MACD exit's) order arrives, and the gate's word (`stophole.rs`)
+    Stophole {
+        /// the four grids' run directories with `fills.tsv`, `rr-lots.tsv`
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// the stored `book walk` table of the same fills
+        #[arg(long)]
+        walk: PathBuf,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// `sym day step` files
+        #[arg(long, num_args = 1.., required = true)]
+        steps: Vec<PathBuf>,
+        /// the cell's Extras: the text of its `cells.in` name after the first `;`
+        #[arg(long)]
+        keys: String,
+        /// the offset of the MACD bars by grid (the cells' `mo`)
+        #[arg(long, default_value = "0:125,250:187,500:0,750:62")]
+        grid_mo: String,
+        /// contracts left out
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+        #[arg(long, default_value_t = 4)]
+        streams: usize,
+        #[arg(long, default_value_t = WINDOW_MIN)]
+        window_min: u32,
     },
     /// the reading of a run from a table of trades (the `--out` of `walk`): levels, differences to a base cell, tails, the ten worst
     Read {
@@ -745,6 +779,31 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             exit_deeper,
             cap_tape: (!no_cap_tape).then_some(tape),
             cap_own,
+        }),
+        BookCmd::Stophole {
+            runs,
+            walk,
+            store,
+            tape,
+            steps,
+            keys,
+            grid_mo,
+            skip,
+            out,
+            threads,
+            streams,
+            window_min,
+        } => stophole::run(&stophole::Args {
+            runs,
+            walk,
+            store: pipeline::Opts::new(store, threads, streams, window_min),
+            tape,
+            steps,
+            keys,
+            grid_mo,
+            skip,
+            out,
+            threads,
         }),
         BookCmd::Read {
             walk,
