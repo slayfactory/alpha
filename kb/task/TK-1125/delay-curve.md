@@ -5,7 +5,7 @@ Owner: «почему 50мс. у нас же задержка 4мс расшир
 ## Result (seen days 1 Oct - 18 Dec 2026, one 500 $ deposit, a grid; measured on the tape, model of the fill; rows, no word)
 Fine step: **1 000 $ at 4 ms; 1 519 at 2 ms, 871 at 5, 575 at 8, 241 at 20**. The thesis holds: the entry's delay carries the loss (entry alone 2 / 8 / 20 ms: 1 512 / 597 / 266 $), the exit's much less (961 / 989 / 836 $).
 The blows with 1 000 prints and more in 24 ms before the send give 172 of the 406 lots and 665 of the 1 000 $ at 4 ms: at 8 ms the sum falls to 670 $, at 20 ms to 338, with no lot at all to 335.
-1 - 3 ms are one row: 1 385 $ on average, +385 [+33 .. +797] over 4 ms; the 435 $ between 2 and 3 is not told apart from its neighbours.
+1 - 3 ms are best read as one row: 1 395 $ on average, +394 [+31 .. +812] over 4 ms. The 435 $ between 2 and 3 stand 362 [+15 .. +729] above the mean of the two steps beside them, but this step is the largest of three picked after the fact (p 0.10): at which of these milliseconds the money sits is not shown.
 
 ### Rows 1-3: $ by delay, d ms (bands 95 %, 3-day blocks, 4 000 draws, seed 1; the difference and the ratio are paired)
 | cell | d | fine $ [band] | less 4 ms $ [band] | over 4 ms | every contract $ [band] | less 4 ms $ [band] |
@@ -64,17 +64,18 @@ Entry alone and exit alone: the same columns in `delay-books.tsv` and `delay-row
 
 Every contract: 199 of 1 142 lots, 698 of 1 333 $; at 8 ms 951 $, at 20 ms 602, no lot 635, the tenth 595 (`delay-curve/delay-jump.tsv`).
 
-If the 301 rush blows still arrive at 8 ms and the rest at 2, the sum is 1 028 $: the whole gain of 2 ms is gone.
+If the 301 rush blows still arrive at 8 ms and the rest at 2, the sum is 1 056 $, +56 [-391 .. +533] over the 4 ms row: of the +518 of 2 ms nearly nothing is left.
 
-The verifier's rows (his own walk, fine step; after the fact, no word; `docs/research/reviews/tk1125-verifier-2026-12-23-delay-curve.md` § 3):
+The verifier's rows, counted from the stored table (fine step; after the fact, no word; `docs/research/reviews/tk1125-verifier-2026-12-23-delay-note.md` § 2):
+
 | the 301 rush blows at | the rest at | $ | less the 4 ms row |
 |---|---|---|---|
 | 4 ms | 4 ms | 1 000 | 0 |
-| 2 | 2 | 1 491 | +491 [+90 .. +939] |
-| 4 | 2 | 1 358 | +359 [+110 .. +648] |
-| 8 | 2 | 1 028 | +29 [-411 .. +502] |
-| 2 | 4 | 1 134 | +135 [-103 .. +368] |
-| 8 | 4 | 669 | -330 [-638 .. -52] |
+| 2 | 2 | 1 519 | +518 [+112 .. +964] |
+| 4 | 2 | 1 387 | +386 [+129 .. +682] |
+| 8 | 2 | 1 056 | +56 [-391 .. +533] |
+| 2 | 4 | 1 135 | +135 [-104 .. +368] |
+| 8 | 4 | 670 | -331 [-638 .. -53] |
 
 The rush by lateness instead of a border (each blow at 4 ms + the median lateness of its class of prints in 24 ms, classes by tenths): **not counted**. No lateness by class is on disk. There is the critic's lateness of 33 recorded blows one by one (`/data/tk1125/critic-lat/lag.txt`, by raw trades of the recorder, not by prints of the tape) and two numbers of it: 3.5 ms at the median in 19 blows of 1 000 and more, 0.0 ms in small ones. No new collection.
 
@@ -115,6 +116,6 @@ Made again with `tools/p42/tk1125/delay/walk_again.sh` (binary `27b4f4dc`, walk 
 ## Not checked / read with care
 - The stop is watched from the fill's print itself (above): a real robot learns of its fill later. No row moves it.
 - Lots without a book are charged as in cell 1504 (its walked lots), in every cell.
-- `msd_less_base` of `delay-books.tsv` and the two-row bands are bootstrap bands on 27 blocks of seen days.
+- `msd_less_base` of `delay-books.tsv` and the two-row bands are bootstrap bands on 27 blocks of seen days; no critic read these numbers yet.
 - The fine-step class is by the price of each lot's own order, so a lot can change class between cells.
 - A stop sent only once the fill is known costs 48 - 59 $ of the 1 000 at 4 ms.
