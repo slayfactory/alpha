@@ -1,0 +1,70 @@
+=== POWERUSDT sd -1 blow 12-11 10:25:24.772 order +5 fill +6 out +10 ms
+  10s before  12-11 10:25:14.772 price 0.16395 | row stamp 12-11 10:25:14.000 mark 0.16418433 index 0.16416781
+  before blow 12-11 10:25:24.771 price 0.17267 | row stamp 12-11 10:25:24.000 mark 0.1649292 index 0.16394134
+  blow        12-11 10:25:24.772 price 0.17474 | row stamp 12-11 10:25:24.000 mark 0.1649292 index 0.16394134
+  send        12-11 10:25:24.777 price 0.16924 | row stamp 12-11 10:25:24.000 mark 0.1649292 index 0.16394134
+  fill        12-11 10:25:24.778 price 0.16761 | row stamp 12-11 10:25:24.000 mark 0.1649292 index 0.16394134
+  out         12-11 10:25:24.782 price 0.18186 | row stamp 12-11 10:25:24.000 mark 0.1649292 index 0.16394134
+  +2s         12-11 10:25:26.772 price 0.17557 | row stamp 12-11 10:25:26.000 mark 0.16478752 index 0.16379966
+  +10s        12-11 10:25:34.772 price 0.1785 | row stamp 12-11 10:25:34.003 mark 0.17797099 index 0.1761889
+  p_in 0.175 on the public tape within 2 ms: 1 print(s), buyer maker False
+  p_out 0.182351849 on the public tape within 2 ms: 0 print(s)
+  own weight 0.27 | gap at send 9.72217 (reader 6.74550) | first10_ex -1.27168 (reader -1.27164)
+  way from the price 1 s before to the extreme known at the send: 8.853 % (reader 5.900, its reference is the signal's)
+  R -2.78875 (reader -2.78875; net_real of the lot -0.042501, net again -0.042501)
+=== IRYSUSDT sd +1 blow 10-23 19:49:18.424 order +4 fill +263 out +7456 ms
+  10s before  10-23 19:49:08.424 price 0.2003 | row stamp 10-23 19:49:08.000 mark 0.19953537 index 0.18690075
+  before blow 10-23 19:49:18.423 price 0.18227 | row stamp 10-23 19:49:18.001 mark 0.19101 index 0.18098635
+  blow        10-23 19:49:18.424 price 0.19005 | row stamp 10-23 19:49:18.001 mark 0.19101 index 0.18098635
+  send        10-23 19:49:18.428 price 0.18495 | row stamp 10-23 19:49:18.001 mark 0.19101 index 0.18098635
+  fill        10-23 19:49:18.687 price 0.18105 | row stamp 10-23 19:49:18.001 mark 0.19101 index 0.18098635
+  out         10-23 19:49:25.880 price 0.20503 | row stamp 10-23 19:49:25.002 mark 0.19774115 index 0.18701599
+  +2s         10-23 19:49:20.424 price 0.18372 | row stamp 10-23 19:49:20.004 mark 0.18343 index 0.17852867
+  +10s        10-23 19:49:28.424 price 0.20087 | row stamp 10-23 19:49:28.001 mark 0.19733176 index 0.18576943
+  p_in 0.1815 on the public tape within 2 ms: 1 print(s), buyer maker True
+  p_out 0.2047083541 on the public tape within 2 ms: 0 print(s)
+  own weight 0.40 | gap at send -0.28381 (reader -0.28381) | first10_ex -1.94218 (reader -1.94232)
+  way from the price 1 s before to the extreme known at the send: 5.009 % (reader 5.009, its reference is the signal's)
+  R 9.78940 (reader 9.78940; net_real of the lot 0.127380, net again 0.127380)
+=== HMSTRUSDT sd +1 blow 12-04 22:47:08.395 order +5 fill +698 out +8785 ms
+  10s before  12-04 22:46:58.395 price 9.15e-05 | row stamp 12-04 22:46:58.000 mark 9.153e-05 index 9.17e-05
+  before blow 12-04 22:47:08.394 price 8.66e-05 | row stamp 12-04 22:47:08.000 mark 8.844e-05 index 8.844e-05
+  blow        12-04 22:47:08.395 price 8.3e-05 | row stamp 12-04 22:47:08.000 mark 8.844e-05 index 8.844e-05
+  send        12-04 22:47:08.400 price 8.66e-05 | row stamp 12-04 22:47:08.000 mark 8.844e-05 index 8.844e-05
+  fill        12-04 22:47:09.093 price 8.29e-05 | row stamp 12-04 22:47:08.000 mark 8.844e-05 index 8.844e-05
+  out         12-04 22:47:17.180 price 8.16e-05 | row stamp 12-04 22:47:17.006 mark 8.458e-05 index 8.458e-05
+  +2s         12-04 22:47:10.395 price 8.68e-05 | row stamp 12-04 22:47:10.007 mark 8.567e-05 index 8.567e-05
+  +10s        12-04 22:47:18.395 price 8.24e-05 | row stamp 12-04 22:47:18.004 mark 8.319e-05 index 8.319e-05
+  p_in 8.3e-05 on the public tape within 2 ms: 1 print(s), buyer maker True
+  p_out 8.158791193e-05 on the public tape within 2 ms: 0 print(s)
+  own weight 0.40 | gap at send 6.15106 (reader 6.15106) | first10_ex -0.55984 (reader -0.55982)
+  way from the price 1 s before to the extreme known at the send: 5.359 % (reader 5.359, its reference is the signal's)
+  R -1.26030 (reader -1.26030; net_real of the lot -0.017503, net again -0.017503)
+=== FIGHTUSDT sd -1 blow 11-30 00:04:24.130 order +6 fill +7 out +7755 ms
+  10s before  11-30 00:04:14.130 price 0.013826 | row stamp 11-30 00:04:14.000 mark 0.01340695 index 0.01323569
+  before blow 11-30 00:04:24.129 price 0.015405 | row stamp 11-30 00:04:24.000 mark 0.01454201 index 0.01428413
+  blow        11-30 00:04:24.130 price 0.015453 | row stamp 11-30 00:04:24.000 mark 0.01454201 index 0.01428413
+  send        11-30 00:04:24.136 price 0.015456 | row stamp 11-30 00:04:24.000 mark 0.01454201 index 0.01428413
+  fill        11-30 00:04:24.137 price 0.015492 | row stamp 11-30 00:04:24.000 mark 0.01454201 index 0.01428413
+  out         11-30 00:04:31.885 price 0.014102 | row stamp 11-30 00:04:31.000 mark 0.01434637 index 0.01431653
+  +2s         11-30 00:04:26.130 price 0.014863 | row stamp 11-30 00:04:26.000 mark 0.01485023 index 0.01459236
+  +10s        11-30 00:04:34.130 price 0.014383 | row stamp 11-30 00:04:34.001 mark 0.014434 index 0.01421085
+  p_in 0.015475 on the public tape within 2 ms: 0 print(s)
+  p_out 0.01410631994 on the public tape within 2 ms: 0 print(s)
+  own weight 0.40 | gap at send 8.51203 (reader 8.33701) | first10_ex -1.12914 (reader -1.12918)
+  way from the price 1 s before to the extreme known at the send: 5.335 % (reader 5.165, its reference is the signal's)
+  R 6.56280 (reader 6.56280; net_real of the lot 0.087955, net again 0.087955)
+=== MAGMAUSDT sd -1 blow 10-02 14:39:14.824 order +7 fill +9 out +7233 ms
+  10s before  10-02 14:39:04.824 price 0.26628 | row stamp 10-02 14:39:04.001 mark 0.26619525 index 0.26563696
+  before blow 10-02 14:39:14.823 price 0.27383 | row stamp 10-02 14:39:14.001 mark 0.26633071 index 0.2657569
+  blow        10-02 14:39:14.824 price 0.2802 | row stamp 10-02 14:39:14.001 mark 0.26633071 index 0.2657569
+  send        10-02 14:39:14.831 price 0.27532 | row stamp 10-02 14:39:14.001 mark 0.26633071 index 0.2657569
+  fill        10-02 14:39:14.833 price 0.26944 | row stamp 10-02 14:39:14.001 mark 0.26633071 index 0.2657569
+  out         10-02 14:39:22.057 price 0.29 | row stamp 10-02 14:39:21.000 mark 0.27611037 index 0.27611574
+  +2s         10-02 14:39:16.824 price 0.2781 | row stamp 10-02 14:39:16.002 mark 0.27432063 index 0.27379552
+  +10s        10-02 14:39:24.824 price 0.29188 | row stamp 10-02 14:39:24.000 mark 0.28528141 index 0.28883288
+  p_in 0.283 on the public tape within 2 ms: 3 print(s), buyer maker False
+  p_out 0.2920769183 on the public tape within 2 ms: 0 print(s)
+  own weight 0.20 | gap at send 6.48830 (reader 6.48830) | first10_ex -0.55760 (reader -0.55758)
+  way from the price 1 s before to the extreme known at the send: 6.255 % (reader 6.255, its reference is the signal's)
+  R -2.01909 (reader -2.01909; net_real of the lot -0.032564, net again -0.032564)

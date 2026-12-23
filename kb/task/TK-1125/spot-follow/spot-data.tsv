@@ -1,0 +1,9 @@
+month	orders	index_at_send	share	first_row_rows	first_row_part_med
+2026-10	5288	4784	0.90469	4704	0.00820
+2026-11	3928	3560	0.90631	3528	0.02311
+2026-12	5340	4904	0.91835	4808	0.00021
+all	14556	13248	0.91014	13040	0.00766
+
+gate_8_9_dec	blows	index_part_after_2s	index_part_after_5s	index_part_after_10s
+all	84	0.15963	0.41177	0.55568
+8_and_more	23	0.09687	0.51985	0.70229
