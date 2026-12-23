@@ -549,6 +549,14 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
                 ex.blow.whole = true;
             }
             "bn" => ex.blow.wait_ms = ms(k, v.parse()?, 0)?,
+            "wx" => {
+                ex.blow.wx = match v {
+                    "1" => 1,
+                    "2" => 2,
+                    "12" => 12,
+                    _ => bail!("extras wx: 1 the first extreme, 2 the next one, 12 both in turn"),
+                }
+            }
             "bi" => {
                 ensure!(v == "1", "extras bi: 1, the arrival stands before the prints of its ms");
                 ex.blow.arrival_first = true;
@@ -684,6 +692,9 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
     }
     if b.arrival_first && b.bx == 0 {
         bail!("extras bi: the arrival of an order of bx");
+    }
+    if b.wx != 1 && (b.bx != 2 || b.follows() || b.second > 0.0) {
+        bail!("extras wx: the order of the next extreme is the post-only one (bx=2), no second order, against the move");
     }
     if b.with != With::Break && b.break_ms != 0 {
         bail!("extras bk: the least time from the extreme to its break, bg=x");
@@ -927,6 +938,9 @@ fn extras_suffix(e: &Extras) -> String {
         }
         if b.wait_ms > 0 {
             s.push_str(&format!(";bn={}", b.wait_ms));
+        }
+        if b.wx != 1 {
+            s.push_str(&format!(";wx={}", b.wx));
         }
         if b.arrival_first {
             s.push_str(";bi=1");
