@@ -57,5 +57,4 @@ The 500 $ limit in who-money, who-tests, who-place, with an «all» row (thirds 
 ## 6. CI and merge
 GC 51216048655 and Quality 51216048330: success on exactly 951e6f1a9. all-coins is in master (2397ad20d); a trial merge has no conflict, and all-coins touches only `wickentry/book/`, which these files do not use. The merged tree was not compiled.
 Not checked: the book walk itself, the rows of the 2.5 % list by blow, `who-class` medians, the book marks.
-
 RETURN t3/tk1125-who-blow 951e6f1a94ea54ddf0bde0d2d4f87c6f79a79d37
