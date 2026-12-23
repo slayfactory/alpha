@@ -630,6 +630,39 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 6)]
         threads: usize,
     },
+    /// TK-1125, H-528: the tables of the hold of the order, the key `hd` (`hold.rs`)
+    Hold {
+        /// the four grids' run directories of the hold pass
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// the run directories of the delay curve, for the gate of hold 16
+        #[arg(long = "gate-run", num_args = 1..)]
+        gate_runs: Vec<PathBuf>,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// `kind:d_ms:cell`, read in place of the list of `hold.rs`
+        #[arg(long = "cell")]
+        cells: Vec<String>,
+        /// beside every cell a row of the longs of the live rule with the cell's shorts (H-530)
+        #[arg(long)]
+        mix: bool,
+        /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
+        #[arg(long, value_delimiter = ',')]
+        dd: Vec<u32>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
     Short {
         /// the four grids' run directories
@@ -1269,6 +1302,33 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+        }),
+        BookCmd::Hold {
+            runs,
+            walk,
+            days,
+            gate_runs,
+            tape,
+            cells,
+            mix,
+            dd,
+            threads,
+            out,
+            draws,
+            seed,
+        } => recheck::hold::run(&recheck::hold::Args {
+            runs,
+            walk,
+            days,
+            gate_runs,
+            tape,
+            cells: recheck::hold::parse_cells(&cells)?,
+            mix,
+            dd,
+            threads,
+            out,
+            draws,
+            seed,
         }),
         BookCmd::Short {
             runs,

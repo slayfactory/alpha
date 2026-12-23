@@ -557,6 +557,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
                 ex.blow.whole = true;
             }
             "bn" => ex.blow.wait_ms = ms(k, v.parse()?, 0)?,
+            "hd" => ex.blow.hold_ms = ms(k, v.parse()?, 0)?,
             "wx" => {
                 ex.blow.wx = match v {
                     "1" => 1,
@@ -602,11 +603,15 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, hd, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
     let b = &ex.blow;
+    ensure!(
+        b.hold_ms == 0 || (b.bx > 0 && b.bounce > 0.0 && b.wait_ms == 0),
+        "extras hd: the hold of the order of `bx` on a bounce, without `bn`"
+    );
     if b.state && (b.second > 0.0 || b.wx != 1 || b.follows()) {
         bail!("extras bh: one order of a side at a time: no b2, wx=1, not bs=f");
     }
@@ -925,6 +930,7 @@ fn extras_suffix(e: &Extras) -> String {
             ("bl", b.life_ms, d.life_ms),
             ("bq", b.quiet_ms, d.quiet_ms),
             ("bf", b.flight_ms, d.flight_ms),
+            ("hd", b.hold_ms, d.hold_ms),
             ("bt", b.take_ms, d.take_ms),
             ("bk", b.break_ms, d.break_ms),
         ] {

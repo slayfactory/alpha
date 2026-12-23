@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 pub mod backinside;
 #[path = "delay.rs"]
 pub mod delay;
+#[path = "hold.rs"]
+pub mod hold;
 #[path = "noliq.rs"]
 pub mod noliq;
 #[path = "passport.rs"]
