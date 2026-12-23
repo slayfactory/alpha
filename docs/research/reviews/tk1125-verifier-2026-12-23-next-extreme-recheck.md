@@ -28,3 +28,26 @@ The same break waits in every branch that carries `wx`: `t3/tk1125-meta` @ a542a
 CI: GC and Quality are a success on 816133d43 (read by me).
 
 RETURN t3/tk1125-next-extreme 816133d43fb020b0ba16d930e33f4e0e85cc1f45
+
+# Second re-check: 9c8b0c80a against the RETURN above
+
+LAND. Master ae73fe299 is inside, the break is repaired, the byte gate of grid 0 is equal in the kept files, compared by me.
+
+Scope vs owner words: «в общем разберись с импульснымит перехаями. как будто мы их пособираем как нибудь» - nothing in the reading moved: the lots of `wx` are the same to the byte after the merge.
+Speed first: files of one grid compared in seconds; no engine run, no build.
+
+1. **The merge: done.** Against the plain merge of 816133d43 with master the head changes three files: `newhighs/entries.rs`, the note (one paragraph, true), the glue `gate_merged.sh`. In `entries.rs` the two repairs are as written above: four fields and `None, &mut None`. Everything else in `newhighs`, its tests included, is master's byte for byte.
+2. **Byte gate, my own compare of `/data/tk1125/next-extreme/gate-merged/`, row by row by cell, heads equal:**
+
+   | cell | reference | `fills.tsv` | `blow-orders.tsv` (without the new column `dropped`) |
+   |---|---|---|---|
+   | 401 | `line-flight/run/p0` | 424 of 424 | 903 of 903 |
+   | 421 | `line-flight/run/p0` | 659 of 659 | 1 637 of 1 637 |
+   | 1401 | `run/p0` | 684 of 684 | 5 156 of 5 156 |
+   | 2401 | `run/p0` | 1 848 of 1 848 | 4 455 of 4 455 |
+
+   Binary 815fe70b is named as built from 9f2a25379; no source changed after it. The other three grids rest on the log of the earlier merge.
+3. **CI: done.** GC and Quality are a success on the full SHA (read by me).
+4. **`t3/tk1125-all-coins` @ 6d1830b91 after it: compiles by my reading, not built.** No text conflict. The branch already holds 816133d43 and is green there; over the new head it adds only `book/all_coins.rs`, `book/all_deposit.rs`, their tests, and lines in `book/flight.rs`, `book/mod.rs`. The new head adds over 816133d43 only `newhighs/`, `wave_end_on` in `engine.rs`, the visibility of `flight_fill` and one subcommand. Neither side uses a type of the other: `newhighs` takes from `blow`, `engine`, `blowlist`, `fillcap`, `retune::driver`, `wickwalk`; the all-coins files from `book`, `wickfit`, `wickwin`. Both literals of `FlightArgs` in the merged tree have the new field `all`. The lint budget holds: 8 of 8 on 816133d43, on the new head and on all-coins, so neither adds one. The green CI of the merged head is still the proof.
+
+LAND t3/tk1125-next-extreme 9c8b0c80a8422625be11638a09df4f84377cc0c0
