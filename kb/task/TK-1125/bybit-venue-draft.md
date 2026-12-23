@@ -31,3 +31,10 @@ The queue; the refusal is judged by the last print, not by the book; Bybit's own
 
 ## Drop basis
 LYNUSDT and no crypto (his, В-356, В-175; the names; checked by eye); coarse step (his idea, border ours: step of the day before under 0.01 % of the entry price; a row, 176.25 lots a grid); FUNUSDT, PUMPUSDT, ZKJUSDT (not at the vendor); fill cap (ours, `fc=100`: 4.4 % of the fine lots cut, 3.6 % of the size); holed minutes (label, lots stay); the door (ours; removes the test, not a lot).
+
+
+## Amendment 1 (before any R)
+
+What came up: the quotes count of H-509 shows how often the vendor's Bybit book changes: the median gap between two states is 20 ms (p90 23 ms, 23 204 gaps near 1 888 blows, `transaction_time`). So «the book at the exit's arrival», 4 ms after the exit was sent, is a state up to 20 ms old, and in half of the cases it is older than the exit itself.
+
+So the exit price of every lot is the WORSE of two walks of the whole size on our side: through the last state at or before the arrival, and through the first state after it. A lot whose first state after the arrival is more than 100 ms later, or whose shown depth does not hold the size, counts as a lot without a book (the worst-quarter rule of the page, over 5 % such lots: stop). Rows, no word: the walk through the last state alone; through the first after alone; PS-1513's print rule. The age of the last state and the wait for the first after: median and p90 in the gate.
