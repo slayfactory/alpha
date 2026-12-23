@@ -9,8 +9,8 @@ Owner, 23.12.2026: «как взять палку ближе к ее концу,
 **Known, not asked again.** The next extreme after ours (`wx`, PS-1495); a limit short of the extreme: 0.1 % +61 $ [-45; 165], 1 % -707 $ (H-508); half of the way to the extreme as a scale: dropped (H-510); entering with the new high at the market: -0.55 R (PS-1494); prints dying as one of eleven features: no word (H-495). New here: the object is the stick itself (37 414 stored blows of 2.5 %, `/data/tk1125/blow-elsewhere/blows.tsv`) and not our fills, and the question is «is this extreme the last one», asked at every extreme.
 
 ## Object and answer
-- One stick = one blow of the list, 5 % and more in the main row (2.5 % beside), coin, side; LYNUSDT out. Start = the reference print of the blow. Marks may read prints up to T only.
-- **Moments T.** Two sets. `ext`: each new extreme once the way is 5 %, at the first print at least 0.1 % beyond the last moment taken (no more than 30 a stick; count of cut ones said). `bounce`: the first return of 0.5, 1, 2 % from the running extreme (2 % = the live rule).
+- One stick = one blow, coin and side; LYNUSDT out. Main row: the 3 620 blows of 5 % in 1 s (the engine's own rule, the event table of `new-highs`); beside: the 37 414 of the list, whose `move_pct` is the print that crossed 2.5 %, moments from 2.5 % on. Start = the reference print of the blow. Marks may read prints up to T only.
+- **Moments T.** Two sets. `ext`: each new extreme once the way is 5 % (2.5 % in the row beside), at the first print at least 0.1 % beyond the last moment taken (no more than 30 a stick; count of cut ones said). `bounce`: the first return of 0.5, 1, 2 % from the running extreme (2 % = the live rule).
 - **Answer.** `left` = how far the price still goes beyond the extreme of T, in % of the price and as a share of the way, until it first comes back by half of the way, or 60 s pass (their share said). `last` = `left` under a tenth of the way.
 
 ## Step 0: the ceiling (first, alone; push and send me the line)
@@ -38,5 +38,5 @@ Baselines beside every mark: the way itself in %, ms since the start, ms since t
 A paper entry on the tape, no engine: limit at the extreme of T, sent at T, 4 ms flight, post-only, taken back after 1 s; own side's price; stop a quarter of the way, the live exit is not simulated: R of a target of 1, 2, 3 stops and МПП / МПУ, beside the same entry (a) at every T, (b) at the live bounce of 2 %. Fees 0.014 / 0.035 %. Long / short / all, fine step first.
 If the entry by the mark beats (b) in R a lot with the band off zero in both halves, it goes to the engine as a cell (new amendment, base 1 009 $ at 52 $). Else rows.
 
-**Reading.** Seen days: every word is «on these days». Refuted if with the baselines held no mark keeps its sign and band in the second half. Sees at 80 %: with some 3 600 sticks of 5 % a rank correlation of about 0.07 a side in one half (model, before clustering).
+**Reading.** Seen days: every word is «on these days». Refuted if with the baselines held no mark keeps its sign and band in the second half. Sees at 80 %: with 3 620 sticks of 5 % a rank correlation of about 0.07 a side in one half (model, before clustering).
 Drop basis: LYNUSDT and the fine step, the owner's words.
