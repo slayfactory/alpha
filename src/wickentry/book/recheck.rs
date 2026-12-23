@@ -13,6 +13,9 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "thin.rs"]
+mod thin;
+
 use super::read::{drawdown_of, quantile, resample};
 use super::tsv;
 use crate::wickentry::tape::CoinTape;
@@ -74,6 +77,10 @@ pub struct Args {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// PS-1510 A: write the list of the thin book's moments and stop
+    pub thin_moments: Option<PathBuf>,
+    /// PS-1510 A: the answers of `book quotes` to that list; only `thin.tsv` is written
+    pub thin_books: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1131,14 +1138,8 @@ pub fn changed_steps(days: &Days) -> BTreeMap<&str, i64> {
         .collect()
 }
 
-/// MAIN 3: does R fall as the price step grows (3a), and is it the age of the listing or the price (3c)?
-fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Table {
-    let changed = changed_steps(days);
-    let mut t = Table::new(
-        "recheck-step.tsv",
-        "part lots value lo hi se28 share_lost share_lo share_hi word",
-    );
-    // the blows of 3 - 4 % of P01 that neither the base nor the 4 % cell has opened
+/// The blows of 3 - 4 % of P01 that neither the base nor the 4 % cell has opened.
+fn fresh_3_4<'a>(read: &Read<'a>) -> Vec<&'a Lot> {
     let p01: Vec<&Lot> = read
         .lots(1701)
         .iter()
@@ -1151,14 +1152,23 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Tabl
             .or_default()
             .push(l.t_in);
     }
-    let fresh: Vec<&Lot> = p01
-        .into_iter()
+    p01.into_iter()
         .filter(|l| {
             !seen
                 .get(&(l.phase, l.coin.as_str(), l.sd))
                 .is_some_and(|v| v.iter().any(|&x| (x - l.t_in).abs() <= MATCH_MS))
         })
-        .collect();
+        .collect()
+}
+
+/// MAIN 3: does R fall as the price step grows (3a), and is it the age of the listing or the price (3c)?
+fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Table {
+    let changed = changed_steps(days);
+    let mut t = Table::new(
+        "recheck-step.tsv",
+        "part lots value lo hi se28 share_lost share_lo share_hi word",
+    );
+    let fresh = fresh_3_4(read);
     let age = |l: &Lot| {
         ages.get(&l.coin).map(|&on| {
             let days = i32::try_from((l.t_blow - on) / DAY_MS).unwrap_or(0).max(1);
@@ -1548,6 +1558,18 @@ pub fn run(args: &Args) -> Result<()> {
         seed: args.seed,
     };
     std::fs::create_dir_all(&args.out)?;
+    let ages = || -> Result<HashMap<String, i64>> {
+        let text = std::fs::read_to_string(&args.ages)
+            .with_context(|| format!("read {}", args.ages.display()))?;
+        Ok(serde_json::from_str(&text)?)
+    };
+    if let Some(path) = &args.thin_moments {
+        return thin::write_moments(&read, path);
+    }
+    if let Some(path) = &args.thin_books {
+        let books = thin::read_books(path)?;
+        return thin::table(&read, &books, &days, &ages()?, &args.out);
+    }
     // MAIN 1 and the books first: they are committed before the rest is read
     read.main_table().write(&args.out)?;
     read.books().write(&args.out)?;
@@ -1555,10 +1577,7 @@ pub fn run(args: &Args) -> Result<()> {
     read.peaks().write(&args.out)?;
     read.episodes().write(&args.out)?;
     read.waits().write(&args.out)?;
-    let text = std::fs::read_to_string(&args.ages)
-        .with_context(|| format!("read {}", args.ages.display()))?;
-    let ages: HashMap<String, i64> = serde_json::from_str(&text)?;
-    step_table(&read, &ages, &days).write(&args.out)?;
+    step_table(&read, &ages()?, &days).write(&args.out)?;
     let mut list = BTreeSet::new();
     let only: BTreeMap<u32, String> = [(args.list_cell, String::new())].into();
     for r in read_walk(&args.list_walk, &only)? {
