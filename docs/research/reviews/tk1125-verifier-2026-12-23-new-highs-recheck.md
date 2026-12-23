@@ -1,6 +1,6 @@
 # TK-1125 verifier: new-highs re-check @ 47e08aa7b, after the RETURN of 189919a04
 
-RETURN for one clause: the last sentence says what the critic found, but names a test that does not exist (section 2). The five repairs are made and the bunching table is right in every row; the next look reads that clause and the CI only.
+RETURN of 47e08aa7b for one clause (repaired, LAND in section 4): the last sentence says what the critic found, but names a test that does not exist (section 2). The five repairs are made and the bunching table is right in every row; the next look reads that clause and the CI only.
 
 (The first push of this record, eea60223f, said LAND. I had not yet read PS-1508 against the clause.)
 
@@ -29,3 +29,11 @@ Master 1cf78b57c: no conflict. Line-wait, landed since, added two fields to `Blo
 Not checked: a build of the merged tree; whether the critic has read the 10 ms table that narrows his sentence.
 
 RETURN t3/tk1125-new-highs 47e08aa7b8dd51cb7e9dfd1db94d8b2e6af03fa2
+
+## 4. The clause, @ 5a58564a6
+LAND. One line of the note on top of 47e08aa7b: «PS-1508 carries it as a label without a word; its test is new days». True to PS-1508; the bank's «next step» of H-500 says the same now. No conflict with master 1cf78b57c. GC and Quality are a success on the full SHA (read by me).
+
+Scope vs owner words: «в общем разберись с импульснымит перехаями» - the note no longer promises a test that will not come.
+Speed first: one line read, no run.
+
+LAND t3/tk1125-new-highs 5a58564a64a577044952df5e2fccd4b4f5b28c62
