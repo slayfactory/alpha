@@ -1,4 +1,4 @@
-//! Bybit's candles (v5 kline), at most 5 requests a second over the process, cached on disk. The HOURLY ones choose the hours asked of the vendor (two neighbouring candles that span 5 % or more) and give the
+//! Bybit's candles (v5 kline), under 3 requests a second over the process, cached on disk. The HOURLY ones choose the hours asked of the vendor (two neighbouring candles that span 5 % or more) and give the
 //! turnover of the day before; the ONE-MINUTE ones name the minutes of the blows and are what the tape is held against (PS-1516).
 
 use super::http;
@@ -16,8 +16,8 @@ const KLINE: &str = "https://api.bybit.com/v5/market/kline?category=linear&limit
 pub const MINUTE_MS: i64 = 60_000;
 /// Minutes of one request.
 pub const PAGE: i64 = 1_000;
-/// 210 ms between two requests: under 5 a second.
-const GAP: Duration = Duration::from_millis(210);
+/// 334 ms between two requests: under 3 a second (at 210 ms the venue answered 10006 «Too many visits» once, with other askers on the same address). 10006 itself stops the pass.
+const GAP: Duration = Duration::from_millis(334);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 const HEAD: &str = "open_ms\thigh\tlow\tclose\tvolume\tturnover\n";
 /// The cache of a contract the venue does not know.
@@ -151,7 +151,8 @@ fn cached(
             break;
         };
         text.push_str(&rows);
-        start = stop + 1;
+        // `stop` is the open time of the last candle asked
+        start = stop + step_ms;
     }
     let parsed = parse_cache(&text, step_ms)?;
     let part = path.with_extension("part");

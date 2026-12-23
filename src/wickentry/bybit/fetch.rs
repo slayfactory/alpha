@@ -3,7 +3,7 @@
 
 use super::candles::{self, Candles};
 use super::coin::{self, Coin, Job, STEP_PRINTS};
-use super::hours::{runs, HourStat};
+use super::hours::{minute_pages, pair_hours, runs, HourStat};
 use super::vendor::{cache_name, Vendor, STREAMS};
 use crate::breakout::store::{StoreOpts, TickStore};
 use crate::breakout::xgrid::xcols::date_of_day;
@@ -218,7 +218,7 @@ pub fn estimate(a: &EstimateArgs) -> Result<()> {
             Some(x) => {
                 silent += usize::from(x.is_empty());
                 let counted = |d: i64| in_blocks(&blocks, d);
-                pages += super::hours::minute_pages(&super::hours::pair_hours(x, counted)).len();
+                pages += minute_pages(&pair_hours(x, counted)).len();
             }
         }
         for h in ask {
@@ -263,10 +263,10 @@ pub fn estimate(a: &EstimateArgs) -> Result<()> {
         prints.iter().sum::<usize>()
     );
     println!(
-        "estimate for the tape: {:.1} GB, {:.0} min (the days before a blow and the one-minute candles not in it; the candles at 5 a second: {:.0} min)",
+        "estimate for the tape: {:.1} GB, {:.0} min (the days before a blow and the one-minute candles not in it; the candles at 3 a second: {:.0} min)",
         bytes / n * total / 1e9,
         wall / n * total / 60.0,
-        f64_from_i64(i64::try_from(pages)?) / 4.7 / 60.0
+        f64_from_i64(i64::try_from(pages)?) / 2.9 / 60.0
     );
     Ok(())
 }
@@ -286,8 +286,31 @@ pub fn run(a: &FetchArgs) -> Result<()> {
     })?;
     let t = Instant::now();
     let all = all_candles(&syms, &a.candle, &tmp)?;
-    let vendor = Vendor::from_env(a.cache.clone())?;
     let counted = |d: i64| in_blocks(&blocks, d);
+    // the one-minute candles first: a refusal there then costs no file of the vendor
+    let pages: Vec<(&String, i64)> = syms
+        .iter()
+        .zip(&all)
+        .filter_map(|(sym, c)| c.as_ref().map(|c| (sym, c)))
+        .flat_map(|(sym, c)| {
+            minute_pages(&pair_hours(c, counted))
+                .into_iter()
+                .map(move |start| (sym, start))
+        })
+        .collect();
+    for (k, &(sym, start)) in pages.iter().enumerate() {
+        candles::minutes(sym, &a.candle.candles, start, &tmp.join("minutes"))
+            .with_context(|| sym.clone())?;
+        if k % 500 == 499 {
+            eprintln!("one-minute requests {} of {}", k + 1, pages.len());
+        }
+    }
+    println!(
+        "one-minute requests {}; candles in {:.0} s",
+        pages.len(),
+        t.elapsed().as_secs_f64()
+    );
+    let vendor = Vendor::from_env(a.cache.clone())?;
     let coins = pool(syms.len(), a.threads, |k, w| {
         let sym = syms.get(k).ok_or_else(|| anyhow!("no symbol {k}"))?;
         coin::read(&Job {
