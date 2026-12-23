@@ -19,6 +19,8 @@ pub mod backinside;
 pub mod delay;
 #[path = "noliq.rs"]
 pub mod noliq;
+#[path = "passport.rs"]
+pub mod passport;
 #[path = "quiet.rs"]
 pub mod quiet;
 #[path = "short.rs"]

@@ -1047,3 +1047,116 @@ mod backinside {
         assert_eq!(longest_run(&[false, true, true, true]), 3);
     }
 }
+
+mod passport {
+    use crate::wickentry::book::recheck::passport::{
+        between_share, crowd_of, day_ranks, distance, ended_before, give_back, hand_of, heal_of,
+        load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Snap, BACK_MS, PUBLISHED_MS,
+    };
+
+    fn snap(t: i64, oi: f64, price: f64, ratio: f64) -> Snap {
+        Snap {
+            t,
+            oi,
+            usd: oi * price,
+            ratio,
+        }
+    }
+
+    #[test]
+    fn load_reads_only_published_snapshots_of_the_14_days() {
+        let send = BACK_MS + 10_000;
+        let s = [
+            snap(9_999, 1.0, 1.0, 1.0),
+            snap(20_000, 50.0, 2.0, 1.0),
+            snap(30_000, 100.0, 1.0, 1.0),
+            snap(40_000, 150.0, 1.5, 1.0),
+            snap(send - PUBLISHED_MS + 1, 900.0, 3.0, 1.0),
+        ];
+        let (v, with, alone) = load_of(&s, send, 1.0);
+        assert_eq!(v.v, Some(3.0));
+        assert_eq!(v.seen, 40_000);
+        // since the low (price 2) the price fell to 1.5: against a blow up; over the whole window (first price 2) too
+        assert_eq!((with, alone), (Some(false), Some(false)));
+        assert_eq!(load_of(&s, send, -1.0).1, Some(true));
+    }
+
+    #[test]
+    fn a_crowd_of_longs_is_squeezed_by_a_fall() {
+        let s = [
+            snap(1, 1.0, 1.0, 1.0),
+            snap(2, 1.0, 1.0, 1.0),
+            snap(3, 1.0, 1.0, 2.0),
+        ];
+        let send = 3 + PUBLISHED_MS;
+        assert!(crowd_of(&s, send, -1.0).v.is_some_and(|v| v > 0.0));
+        assert!(crowd_of(&s, send, 1.0).v.is_some_and(|v| v < 0.0));
+    }
+
+    #[test]
+    fn memory_takes_only_lots_closed_before_the_send() {
+        let closed = [(10, 1.0), (20, 2.0), (30, 3.0), (100, -90.0)];
+        assert_eq!(memory_of(&closed, 100).v, Some(2.0));
+        assert_eq!(memory_of(&closed, 100).seen, 30);
+        assert_eq!(memory_of(&closed, 30).v, None);
+    }
+
+    #[test]
+    fn storm_counts_other_contracts_of_the_minute_before() {
+        let all = [
+            (1, "A"),
+            (100_000, "B"),
+            (100_001, "B"),
+            (100_002, "OWN"),
+            (100_003, "C"),
+            (100_010, "D"),
+        ];
+        assert_eq!(storm_of(&all, "OWN", 100_010).v, Some(2.0));
+    }
+
+    #[test]
+    fn what_a_blow_gives_back_is_read_after_its_furthest_print() {
+        // from 100 up to 110, back to 104: 6 of 10; the print before the top is not an answer
+        assert_eq!(
+            give_back(&[105.0, 101.0, 110.0, 104.0, 108.0], 100.0, 1.0),
+            Some(0.6)
+        );
+        assert_eq!(give_back(&[95.0, 90.0, 95.0], 100.0, -1.0), Some(0.5));
+        assert_eq!(give_back(&[99.0], 100.0, 1.0), None);
+    }
+
+    #[test]
+    fn only_blows_whose_10_seconds_ended_are_earlier() {
+        let g = |t| Gave { t, share: 0.0 };
+        let v = [g(0), g(BACK_MS), g(BACK_MS + 5_000)];
+        assert_eq!(ended_before(&v, BACK_MS + 10_001).len(), 1);
+        assert_eq!(ended_before(&v, BACK_MS + 20_000).len(), 2);
+    }
+
+    #[test]
+    fn hand_heal_distance_and_orders() {
+        let earlier = [5i64, 7].into_iter().collect();
+        assert_eq!(hand_of(&[5, 6, 7, 7], &earlier), Some(0.75));
+        assert_eq!(hand_of(&[], &earlier), None);
+        assert_eq!(
+            heal_of(100.0, &[(50, 10.0), (100, 50.0), (200, 99.0)]),
+            Some(100)
+        );
+        assert_eq!(heal_of(100.0, &[(50, 10.0)]), Some(60_000));
+        assert_eq!(distance(5.0, &[1.0, 2.0, 3.0]), Some(3.0));
+        assert_eq!(distance(5.0, &[2.0, 2.0, 2.0]), None);
+        let p = [(5, 1.0, 1.0), (5, 2.0, 2.0), (6, 3.0, 3.0)];
+        assert_eq!(order_sizes(&p), vec![30_000, 30_000]);
+    }
+
+    #[test]
+    fn the_blind_tables_statistics() {
+        assert!((rank_corr(&[(1.0, 10.0), (2.0, 20.0), (3.0, 30.0)]) - 1.0).abs() < 1e-12);
+        assert!(
+            (between_share(&[("A", 1.0), ("A", 1.0), ("B", 3.0), ("B", 3.0)]) - 1.0).abs() < 1e-12
+        );
+        // two days at different levels: inside each the order is the same, a day alone says nothing
+        let r = day_ranks(&[(1, 1.0, 1.0), (1, 2.0, 2.0), (2, 9.0, 0.0)]);
+        assert_eq!(r, vec![(-0.25, -0.25), (0.25, 0.25), (0.0, 0.0)]);
+    }
+}

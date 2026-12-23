@@ -267,7 +267,7 @@ fn read_ticks(root: &Path) -> Result<HashMap<String, DaySteps>> {
 }
 
 /// The stop's distance of each lot of the cell, % of its price: (grid, coin, side, fill).
-fn read_stops(runs: &[PathBuf]) -> Result<HashMap<(u32, String, i8, i64), f64>> {
+pub(super) fn read_stops(runs: &[PathBuf]) -> Result<HashMap<(u32, String, i8, i64), f64>> {
     let mut out = HashMap::new();
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("rr-lots.tsv"))?;
