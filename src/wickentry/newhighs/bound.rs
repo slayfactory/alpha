@@ -310,7 +310,7 @@ fn steps_table(blows: &[Blow]) -> String {
     s
 }
 
-fn of(b: &Blow, side: &str, group: &str) -> bool {
+pub(super) fn of(b: &Blow, side: &str, group: &str) -> bool {
     let side_ok = side == "both" || side == b.side();
     let group_ok = match group {
         "10" => (b.bound - 0.10).abs() < 1e-9,
@@ -321,15 +321,21 @@ fn of(b: &Blow, side: &str, group: &str) -> bool {
 }
 
 /// One row of the test.
-struct Test {
-    blows: usize,
-    near: usize,
-    beside: usize,
-    ratio: Option<f64>,
-    p: Option<f64>,
+pub(super) struct Test {
+    pub(super) blows: usize,
+    pub(super) near: usize,
+    pub(super) beside: usize,
+    pub(super) ratio: Option<f64>,
+    pub(super) p: Option<f64>,
 }
 
-fn test(blows: &[Blow], side: &str, group: &str, reference: usize, centre: &str) -> Test {
+pub(super) fn test(
+    blows: &[Blow],
+    side: &str,
+    group: &str,
+    reference: usize,
+    centre: &str,
+) -> Test {
     let first = blows.iter().map(|b| b.t_blow).min().unwrap_or(0) / DAY_MS;
     let mut blocks: BTreeMap<i64, (f64, f64)> = BTreeMap::new();
     let (mut count, mut near, mut beside) = (0usize, 0usize, 0usize);

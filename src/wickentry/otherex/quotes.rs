@@ -373,7 +373,7 @@ fn prints_of(body: Option<Vec<u8>>, spans: &Spans) -> Result<Taken> {
 }
 
 /// Every file of `jobs`, `STREAMS` at once, each decoded and answered in memory and dropped. The first 403 or 429 stops all.
-pub(super) fn fetch<J, T>(
+pub(crate) fn fetch<J, T>(
     jobs: Vec<(String, J)>,
     work: fn(Option<Vec<u8>>, &J) -> Result<T>,
 ) -> Result<Vec<T>>
