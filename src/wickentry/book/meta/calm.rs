@@ -6,7 +6,7 @@ mod read;
 
 use super::features::{last_at, range_10m, DAY_MS, WIN_MS};
 use super::gate::{month_of, Row};
-use super::{orders, read_table, tsv, Order, LAST_DAY, LEFT_OUT};
+use super::{orders, read_table, Order, LAST_DAY, LEFT_OUT};
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 use anyhow::{Context, Result};
