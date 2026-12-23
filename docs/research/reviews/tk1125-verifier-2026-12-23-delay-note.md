@@ -60,3 +60,42 @@ Speed first: the whole re-read of the table takes 7 s; the walk made again took 
 Not checked: the fetched book hours themselves, which are not kept.
 
 RETURN t3/tk1125-delay-note c566b58c6489e3316cfb216a072b1e99003bd5b8
+
+# Re-check: t3/tk1125-delay-note @ aa1b866decd835b8a99fe332e01ec1693b721b1e
+
+Verdict: LAND. One file changed against c566b58c6489e3316cfb216a072b1e99003bd5b8: the two sentences, the line over the six rows and the rows are word for word § 3 above, and "no critic read these numbers yet" is back. Nothing else. CI on the head: GC and Quality success; no conflict with the present master.
+
+## The row beside the headline: the rush with the lateness as measured
+From the stored full table (md5 `f443e7c386b44f8ed0e445fa3c8a4c79`), my own reader, first-come 500 $ deposit, four grids / 4, 3-day blocks, 4 000 draws, seed 1. Prints counted in the 24 ms up to the send: 293 blows a grid at 1 000 - 2 500, 8 over 2 500, none at exactly 2 500.
+
+**819 $ becomes 812 $ [408 .. 1 306].** The base is 1 000 $, not 1 009. The reading does not change: 162 % of the deposit in place of 164 %. «No fill in the rush at all» stays 67 %.
+
+| fine step | $ [band] | less the 4 ms row [band] | drawdown | lots a grid | Oct / Nov / Dec | long / short |
+|---|---|---|---|---|---|---|
+| all at 4 ms | 1 000 [628 .. 1 415] | 0 | 52 | 406.25 | 615 / 277 / 108 | 545 / 456 |
+| **rush 1 000 - 2 500 at 5 ms, over 2 500 at 8, the rest at 4** | **812 [408 .. 1 306]** | **-188 [-422 .. +38]** | 52 | 395.5 | 512 / 233 / 67 | 504 / 309 |
+| no fill in the rush | 335 [136 .. 540] | -665 [-1 014 .. -364] | 55 | 234.25 | 221 / 39 / 76 | 301 / 34 |
+
+- Share of the 4 ms row: 0.81 [0.55 .. 1.04] and 0.34 [0.17 .. 0.52].
+- Every contract: 1 333 at 4 ms; 1 102 [533 .. 1 701], -231 [-479 .. +8]; no fill 635 [249 .. 1 024], -698 [-1 069 .. -396].
+- One millisecond carries it: with only the 8 blows over 2 500 late the sum is 949; the other -137 come from 4 to 5 ms in the 293.
+
+The other rows of the critic's table (`tk1125-critic-2026-12-23-spec-v8.md` § 3), same reader:
+
+| the rush at | critic, my short walk | full table |
+|---|---|---|
+| 8 ms from 1 000 prints | 670, -328 [-649 .. -51] | 670 [368 .. 1 015], -331 [-646 .. -62] |
+| 5 ms, then 8 over 2 500 | 819 [423 .. 1 305], -191 [-422 .. +45] | 812 [408 .. 1 306], -188 [-422 .. +38] |
+| 6 ms, then 12 | 715 [394 .. 1 089], -295 [-536 .. -88] | 713 [387 .. 1 104], -287 [-520 .. -83] |
+| 5 ms, no lot over 2 500 | 835 [446 .. 1 319], -175 [-393 .. +51] | 828 [426 .. 1 313], -173 [-393 .. +49] |
+| a 2 ms server: 2 / 3 / 6 ms | 1 344 [823 .. 2 014], +334 [-3 .. +765] | 1 345 [824 .. 1 996], +345 [-16 .. +772] |
+
+- Before the deposit: 166 of 173 rush lots a grid as he has it; the $ are 644 of 679, not 652 of 687.
+- His sentence "with the rush still at 8 ms the sum is 1 028 $" is my short walk too: 1 056 $.
+- 812 is a model row on a lateness read in 8 and 6 blows of a remote recorder. The way of our order in a rush is not in it. 670 keeps its place beside it.
+
+Scope vs owner words: «перепроверяй спеку» - the number beside the headline is recounted and corrected; the branch carries the three texts and nothing more.
+Speed first: 10 s for the rows, 40 s for the counts of prints; no engine run.
+Not checked: the lateness itself (the critic's reading of 33 recorded blows).
+
+LAND t3/tk1125-delay-note aa1b866decd835b8a99fe332e01ec1693b721b1e
