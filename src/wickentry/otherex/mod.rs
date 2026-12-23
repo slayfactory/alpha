@@ -8,6 +8,7 @@ pub mod deposit;
 pub mod events;
 pub mod marks;
 pub mod names;
+pub mod pass;
 pub mod read;
 pub mod table;
 
@@ -18,6 +19,8 @@ use clap::Subcommand;
 pub enum OtherCmd {
     /// the orders, lots and events of cell 1504 from the stored base, and the gate on the stored money
     Events(events::Args),
+    /// the two print series of every event and its marks: Binance from the tick store, Bybit from the vendor's hour files
+    Mark(pass::Args),
     /// the blind counts of PS-1517 from the marks: no money
     Blind(blind::Args),
     /// the one test, the rule's row, the 90 % row and the rows beside
@@ -27,6 +30,7 @@ pub enum OtherCmd {
 pub fn run(cmd: &OtherCmd) -> Result<()> {
     match cmd {
         OtherCmd::Events(a) => events::run(a),
+        OtherCmd::Mark(a) => pass::run(a),
         OtherCmd::Blind(a) => blind::run(a),
         OtherCmd::Read(a) => read::run(a),
     }

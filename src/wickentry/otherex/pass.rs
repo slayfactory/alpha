@@ -69,7 +69,14 @@ pub struct Row {
 fn events(path: &Path) -> Result<Vec<Row>> {
     let t = Table::read(path)?;
     let [event, coin, sd, t_blow, t_send, ref_price, extreme, end] = t.places([
-        "event", "coin", "sd", "t_blow_ms", "t_send_ms", "ref_price", "extreme", "end_ms",
+        "event",
+        "coin",
+        "sd",
+        "t_blow_ms",
+        "t_send_ms",
+        "ref_price",
+        "extreme",
+        "end_ms",
     ])?;
     t.rows
         .iter()
@@ -108,12 +115,11 @@ fn binance(tape: &mut CoinTape, r: &Row) -> Option<Ours> {
             .map(|(&t, &p)| (t, f64_from_i64(p) / 1e8)),
     );
     let (t_ref, price) = bn.last_at(ref_at)?;
-    let t_e = bn
-        .t
-        .iter()
-        .zip(&bn.p)
-        .find(|(&t, &p)| t > t_ref && t <= r.t_send && same(p, r.extreme))
-        .map(|(&t, _)| t)?;
+    let t_e =
+        bn.t.iter()
+            .zip(&bn.p)
+            .find(|(&t, &p)| t > t_ref && t <= r.t_send && same(p, r.extreme))
+            .map(|(&t, _)| t)?;
     Some(Ours {
         ev: Event {
             t_ref,
@@ -195,7 +201,8 @@ fn bybit(vendor: &Vendor, sym: &str, spans: &[(i64, i64)]) -> Result<Tape> {
                 continue;
             };
             let rows = trades(&body).with_context(|| format!("{sym} hour {h}"))?;
-            t.rows.extend(rows.into_iter().filter(|r| inside(spans, r.t)));
+            t.rows
+                .extend(rows.into_iter().filter(|r| inside(spans, r.t)));
         }
     }
     t.rows = vendor_rows(t.rows).0;
@@ -208,9 +215,10 @@ fn minutes_of(rows: &[TradeRow]) -> BTreeMap<i64, Minute> {
     let mut at = 0;
     while let Some(first) = rows.get(at) {
         let hour = first.t.div_euclid(HOUR_MS);
-        let end = at + rows.get(at..).map_or(0, |v| {
-            v.partition_point(|r| r.t.div_euclid(HOUR_MS) == hour)
-        });
+        let end = at
+            + rows.get(at..).map_or(0, |v| {
+                v.partition_point(|r| r.t.div_euclid(HOUR_MS) == hour)
+            });
         let stat = HourStat::of(rows.get(at..end).unwrap_or(&[]), &[]);
         for (i, m) in (0_i64..).zip(&stat.minutes) {
             if let Some(m) = m {
@@ -328,13 +336,12 @@ fn line(r: &Row, e: &Event, x: &Extra, m: &Marks) -> String {
 }
 
 fn dump(dir: &Path, id: usize, name: &str, s: &Series, (from, to): (i64, i64)) -> Result<()> {
-    let lines: Vec<String> = s
-        .t
-        .iter()
-        .zip(&s.p)
-        .filter(|(&t, _)| t >= from && t <= to)
-        .map(|(t, p)| format!("{t}\t{p}"))
-        .collect();
+    let lines: Vec<String> =
+        s.t.iter()
+            .zip(&s.p)
+            .filter(|(&t, _)| t >= from && t <= to)
+            .map(|(t, p)| format!("{t}\t{p}"))
+            .collect();
     write(&dir.join(format!("{id}-{name}.tsv")), "t_ms\tprice", &lines)
 }
 
@@ -363,9 +370,7 @@ pub fn run(a: &Args) -> Result<()> {
             None => None,
         };
         let minutes = by.as_ref().map(|t| minutes_of(&t.rows));
-        let factor = by_name
-            .as_deref()
-            .map_or(1.0, |s| unit(coin) / unit(s));
+        let factor = by_name.as_deref().map_or(1.0, |s| unit(coin) / unit(s));
         let series = by.as_ref().map(|t| {
             Series::new(
                 t.rows
