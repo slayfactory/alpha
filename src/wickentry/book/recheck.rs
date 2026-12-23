@@ -274,6 +274,7 @@ pub fn matched(base: &[&Lot], cell: &[&Lot]) -> Vec<(usize, usize)> {
 struct Raw {
     lot: Lot,
     job: String,
+    pos: u32,
     /// model net, walked net (bps); the walked price and the other two readings
     model: f64,
     walked: Option<f64>,
@@ -283,6 +284,8 @@ struct Raw {
 }
 
 type Key = (u32, u32, String, String, i8, i64);
+/// A position: its lot's key and the number of the position (the parts of one lot share it).
+type Position = (Key, u32);
 
 fn read_walk(path: &Path, cells: &BTreeMap<u32, String>) -> Result<Vec<Raw>> {
     let (head, lines) = tsv::open(path)?;
@@ -299,6 +302,7 @@ fn read_walk(path: &Path, cells: &BTreeMap<u32, String>) -> Result<Vec<Raw>> {
             "t_out_ms",
             "notional_usd",
             "status",
+            "pos",
         ],
     )?;
     let px = tsv::places(
@@ -308,7 +312,7 @@ fn read_walk(path: &Path, cells: &BTreeMap<u32, String>) -> Result<Vec<Raw>> {
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, job, coin, sd, t_in, p_in, t_out, size, status] =
+        let [cell, phase, job, coin, sd, t_in, p_in, t_out, size, status, pos] =
             tsv::fields(&line, &at)?;
         let cell: u32 = tsv::parse(cell)?;
         if !cells.contains_key(&cell) || coin == DROPPED {
@@ -336,6 +340,7 @@ fn read_walk(path: &Path, cells: &BTreeMap<u32, String>) -> Result<Vec<Raw>> {
                 ..Lot::default()
             },
             job: job.into(),
+            pos: tsv::parse(pos)?,
             model,
             walked,
             real_px: of(real_px),
@@ -353,8 +358,11 @@ fn key(r: &Raw) -> Key {
 
 /// The orders' side of the lots and the engine's excursions in R.
 fn read_runs(runs: &[PathBuf], raw: &mut [Raw]) -> Result<()> {
-    let at_of: HashMap<Key, usize> = raw.iter().enumerate().map(|(i, r)| (key(r), i)).collect();
-    ensure!(at_of.len() == raw.len(), "two lots share one key");
+    // a lot that left in parts has a row a part
+    let mut at_of: HashMap<Key, Vec<usize>> = HashMap::new();
+    for (i, r) in raw.iter().enumerate() {
+        at_of.entry(key(r)).or_default().push(i);
+    }
     let (mut orders, mut risks) = (0usize, 0usize);
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("blow-orders.tsv"))?;
@@ -389,27 +397,28 @@ fn read_runs(runs: &[PathBuf], raw: &mut [Raw]) -> Result<()> {
                 tsv::parse(sd)?,
                 tsv::parse(t_gone)?,
             );
-            let Some(r) = at_of.get(&k).and_then(|&i| raw.get_mut(i)) else {
-                continue;
-            };
             let [ref_price, extreme] = tsv::fields(&line, &px)?;
-            r.lot.t_blow = tsv::parse(t_blow)?;
-            r.lot.t_order = tsv::parse(t_order)?;
-            r.lot.blow_pct = tsv::parse(blow)?;
-            r.lot.ref_price = tsv::parse(ref_price)?;
-            r.lot.extreme = tsv::parse(extreme)?;
-            orders += 1;
+            for &i in at_of.get(&k).into_iter().flatten() {
+                let Some(r) = raw.get_mut(i) else { continue };
+                orders += usize::from(r.lot.t_blow == 0);
+                r.lot.t_blow = tsv::parse(t_blow)?;
+                r.lot.t_order = tsv::parse(t_order)?;
+                r.lot.blow_pct = tsv::parse(blow)?;
+                r.lot.ref_price = tsv::parse(ref_price)?;
+                r.lot.extreme = tsv::parse(extreme)?;
+            }
         }
         let (head, lines) = tsv::open(&dir.join("rr-lots.tsv"))?;
         let at = tsv::places(
             &head,
             [
-                "cell", "phase", "job", "coin", "sd", "t_in_ms", "mfe_r", "mae_r",
+                "cell", "phase", "job", "coin", "sd", "t_in_ms", "mfe_r", "mae_r", "pos",
             ],
         )?;
         for line in lines {
             let line = line?;
-            let [cell, phase, job, coin, sd, t_in, mfe, mae] = tsv::fields(&line, &at)?;
+            let [cell, phase, job, coin, sd, t_in, mfe, mae, pos] = tsv::fields(&line, &at)?;
+            let pos: u32 = tsv::parse(pos)?;
             let k = (
                 tsv::parse(cell)?,
                 tsv::parse(phase)?,
@@ -418,12 +427,14 @@ fn read_runs(runs: &[PathBuf], raw: &mut [Raw]) -> Result<()> {
                 tsv::parse(sd)?,
                 tsv::parse(t_in)?,
             );
-            let Some(r) = at_of.get(&k).and_then(|&i| raw.get_mut(i)) else {
-                continue;
-            };
-            r.lot.mfe_r = tsv::parse(mfe)?;
-            r.lot.mae_r = tsv::parse(mae)?;
-            risks += 1;
+            for &i in at_of.get(&k).into_iter().flatten() {
+                let Some(r) = raw.get_mut(i).filter(|r| r.pos == pos) else {
+                    continue;
+                };
+                r.lot.mfe_r = tsv::parse(mfe)?;
+                r.lot.mae_r = tsv::parse(mae)?;
+                risks += 1;
+            }
         }
     }
     ensure!(
@@ -467,7 +478,7 @@ fn worst_quarter(mut v: Vec<f64>) -> f64 {
 }
 
 /// The step, the volume and the three prices of every lot.
-fn price(raw: Vec<Raw>, days: &Days) -> Vec<Lot> {
+fn price(raw: Vec<Raw>, days: &Days) -> Vec<(Position, Lot)> {
     let day_of = |l: &Lot| l.t_blow.div_euclid(DAY_MS);
     let with: Vec<Raw> = raw
         .into_iter()
@@ -501,6 +512,7 @@ fn price(raw: Vec<Raw>, days: &Days) -> Vec<Lot> {
         .collect();
     with.into_iter()
         .map(|r| {
+            let at = (key(&r), r.pos);
             let mut l = r.lot;
             l.unknown = r.walked.is_none();
             let charged = r.model - gaps.get(&band_of(l.vol)).copied().unwrap_or(any);
@@ -511,9 +523,31 @@ fn price(raw: Vec<Raw>, days: &Days) -> Vec<Lot> {
             };
             l.own_bps = last + shift(r.own_px);
             l.worst_bps = l.own_bps.min(last).min(last + shift(r.after_px));
-            l
+            (at, l)
         })
         .collect()
+}
+
+/// The parts of one position as one lot: the sizes add up, the nets are weighted by them, it is gone when the last part is.
+pub fn merged<K: Ord>(parts: impl IntoIterator<Item = (K, Lot)>) -> Vec<Lot> {
+    let mut by: BTreeMap<K, Lot> = BTreeMap::new();
+    for (k, l) in parts {
+        match by.entry(k) {
+            std::collections::btree_map::Entry::Vacant(e) => {
+                e.insert(l);
+            }
+            std::collections::btree_map::Entry::Occupied(mut e) => {
+                let a = e.get_mut();
+                let size = a.size + l.size;
+                a.own_bps = (a.own_bps * a.size + l.own_bps * l.size) / size;
+                a.worst_bps = (a.worst_bps * a.size + l.worst_bps * l.size) / size;
+                a.size = size;
+                a.t_out = a.t_out.max(l.t_out);
+                a.unknown |= l.unknown;
+            }
+        }
+    }
+    by.into_values().collect()
 }
 
 /// The lots whose place in the slice is kept.
@@ -1490,7 +1524,7 @@ pub fn run(args: &Args) -> Result<()> {
     ensure!(names.contains_key(&BASE), "no cell {BASE}");
     let mut raw = read_walk(&args.walk, &names)?;
     read_runs(&args.runs, &mut raw)?;
-    let lots = price(raw, &read_days(&args.days)?);
+    let lots = merged(price(raw, &read_days(&args.days)?));
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();
     for l in &lots {
         cells.entry(l.cell).or_default().push(l);

@@ -2,7 +2,7 @@
 # Glue: TK-1125 PS-1508, the tables of the re-check map (`book recheck`); computes nothing. ages.json = the listing dates of one public request.
 # systemd-run --unit=tk1125-recheck-read --wait --collect -p MemoryMax=16G -p CPUQuota=600% sh /data/tk1125/recheck/read.sh
 set -eu
-P=/data/tk1125/recheck; BIN=$P/alpha-recheck
+P=/data/tk1125/recheck; BIN=$P/alpha-wickentry
 cd $P
 grep -q '^DONE' walk.log || { echo "the walk did not finish"; exit 1; }
 [ -s ages.json ] || cp /data/tk1125/critic-recheck/onboard.json ages.json

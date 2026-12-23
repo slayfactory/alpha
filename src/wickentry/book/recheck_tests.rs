@@ -97,3 +97,17 @@ fn a_two_by_two_system_is_solved_with_a_pivot() {
     assert!((x[0] - 2.0).abs() < 1e-12 && (x[1] - 3.0).abs() < 1e-12);
     assert!(solve(vec![vec![1.0, 1.0], vec![1.0, 1.0]], vec![1.0, 1.0]).is_none());
 }
+
+#[test]
+fn the_parts_of_a_position_are_one_lot() {
+    let mut a = lot("A", 10, 20, 100.0);
+    let mut b = lot("A", 10, 30, 300.0);
+    (a.own_bps, b.own_bps) = (40.0, -20.0);
+    let got = merged([(1, a), (1, b)]);
+    assert_eq!(got.len(), 1);
+    assert!((got[0].usd() + 0.2).abs() < 1e-12);
+    assert_eq!(
+        (got[0].t_out, got[0].size.to_bits()),
+        (30, 400.0f64.to_bits())
+    );
+}
