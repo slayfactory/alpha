@@ -1,0 +1,10 @@
+coin_days	20
+minutes	28800
+equal_share	0.99976
+over_0.01pct	4
+over_0.1pct	1
+max_off_pct	0.1071
+row_pairs	39360873
+gap_over_1.5s	1191
+gap_share	0.00003
+longest_gap_ms	403001
