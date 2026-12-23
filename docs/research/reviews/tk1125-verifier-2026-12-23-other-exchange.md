@@ -62,3 +62,35 @@ Speed first: every script under a minute and a half, in parallel parts, at most 
 Not checked: marks of October and December from the tapes (no stored tape), the vendor's 404 answers, the `holed` counts.
 
 RETURN t3/tk1125-other-exchange 45bcb6f9a6cb6be44c53563630db0b87dfcc4e11
+
+---
+
+# Re-check: t3/tk1125-other-exchange @ 2730ff2e2f4a502dbe64224b42e0c2572dbfd40c (texts only)
+
+One file moved since 45bcb6f9a6cb6be44c53563630db0b87dfcc4e11: `kb/task/TK-1125/other-exchange.md`, 6 lines in, 3 out; no code. The four texts stand as I asked, every number in them equals mine; my 2 ms count is named as mine. A slip, no RETURN: «Not checked» still says that the rule's $ has no second implementation; § 2 above is one.
+
+## (a) The sentence for L-1101
+"Corrected: the two humps are two periods, not two kinds of blow - until 12 November 2026 08:20 UTC Binance was ahead on all 26 coins (191 of 210 common blows by 28 - 50 ms, none at 0 - 12 ms), since Bybit's move to Tokyo 202 of 284 lie at 0 - 12 ms and neither exchange leads (17 against 24 by 20 ms and more), so 'the size is a few coins'' is withdrawn: UAIUSDT stood out only because 85 of its 88 blows fell before that day."
+
+Counted on 494 common blows of November, both exchanges timed to 2.5 % from one common start.
+
+## (b) The live rule before and after 12 November 08:20 UTC (Binance fills, cell 1504, four grids; a row, no word)
+Before = 42.3 days, after = 36.7 days; 95 % bands by 3-day blocks.
+
+| step, side | before: lots a grid, R a lot | after: lots a grid, R a lot | after less before | 2.8 SE |
+|---|---|---|---|---|
+| fine, both | 267.0, +0.56 (+0.35 .. +0.79) | 146.0, +0.42 (+0.26 .. +0.65) | -0.15 (-0.43 .. +0.16) | 0.42 |
+| fine, longs | 118.5, +0.77 (+0.43 .. +1.06) | 41.5, +0.63 (+0.31 .. +0.87) | -0.14 (-0.57 .. +0.28) | 0.61 |
+| fine, shorts | 148.5, +0.40 (+0.18 .. +0.68) | 104.5, +0.33 (+0.06 .. +0.71) | -0.07 (-0.46 .. +0.37) | 0.58 |
+| every, longs | 340.25, +0.49 (+0.32 .. +0.65) | 322.75, +0.05 (-0.11 .. +0.20) | -0.44 (-0.67 .. -0.22) | 0.31 |
+| every, shorts | 304.75, +0.14 (-0.08 .. +0.37) | 353.0, +0.19 (-0.04 .. +0.35) | +0.05 (-0.27 .. +0.32) | 0.42 |
+
+- Fine step: no change to be seen; the share filled is 47 % before and after, the blow 6.1 % and 6.0 %. Lots a day fell from 6.3 to 4.0 (longs 2.8 to 1.1): fewer blows, the same fill.
+- Every contract: the longs weaken, and it is the other step (+0.34 R before, -0.04 after). By weeks it is not a clean step at that day (weeks before: +0.35 .. +0.79 with one at +0.05; after: -0.59, +0.05, +0.43, +0.03, +0.19, -0.71). A date split carries the market of the date too, so Bybit's move is not shown as the cause.
+
+Scope vs owner words: «пока продолжай покать перекапывать» - texts right, the finding split and put beside the live rule.
+Speed first: two passes, 30 s the longest, at most 4 niced processes, no engine lock.
+Not checked: nothing new in the code (none moved).
+CI on the head: GC and Quality success. Merges cleanly into master 8629d71f8.
+
+LAND t3/tk1125-other-exchange 2730ff2e2f4a502dbe64224b42e0c2572dbfd40c
