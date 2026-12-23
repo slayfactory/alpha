@@ -198,6 +198,9 @@ pub fn around(t: &[i64], p: &[f64], sd: f64, from: i64, to: i64, at: i64) -> Opt
     })
 }
 
+/// The asks of one Binance coin: (time, side, Bybit's name).
+type Asks = BTreeSet<(i64, i8, String)>;
+
 /// Binance's tapes, one coin at a time, and the clock difference of each day (Bybit less Binance, ms).
 pub(super) struct Binance {
     root: PathBuf,
@@ -258,7 +261,7 @@ impl Binance {
         asks: impl IntoIterator<Item = (String, i8, i64)>,
         threads: usize,
     ) -> Result<()> {
-        let mut by: BTreeMap<String, BTreeSet<(i64, i8, String)>> = BTreeMap::new();
+        let mut by: BTreeMap<String, Asks> = BTreeMap::new();
         for (sym, sd, t) in asks {
             let Some(name) = self.names.get(&sym) else {
                 continue;
@@ -267,7 +270,7 @@ impl Binance {
                 by.entry(name.clone()).or_default().insert((t, sd, sym));
             }
         }
-        let by: Vec<(String, BTreeSet<(i64, i8, String)>)> = by.into_iter().collect();
+        let by: Vec<(String, Asks)> = by.into_iter().collect();
         let (root, clock) = (&self.root, &self.clock);
         let done = pool(by.len(), threads, |k, _| {
             let (name, of) = by.get(k).ok_or_else(|| anyhow!("no coin {k}"))?;
