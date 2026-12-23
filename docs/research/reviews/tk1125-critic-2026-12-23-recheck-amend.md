@@ -5,7 +5,8 @@
 Scope vs owner words: «рост с обычным импульсным подходом / рост со зверским импульсным подходом» is a question on R of two kinds of rises; B asks another one (the daily mean/SD of a book with the falls cut too).
 Speed first: stored lots, two scripts under 40 s (`/data/tk1125/critic-recheck/f1.py`, `f2.py`), no prints read; B saves an engine turn of about 16 min.
 Drop basis: `bq=600` (ours) drops 70 of 408 fine lots, 25 of them falls at +0.72 R; the 1 000 prints (ours, never checked) drop about 4 lots a grid.
-False positive: 84 % of the change in the spread of the day comes from three days. False negative: the falls that repeat, +0.50 R on 107 lots, would be cut.
+False positive: 84 % of the change in the spread of the day comes from three days.
+False negative: the falls that repeat, +0.50 R on 107 lots, would be cut.
 
 ## A. The point is sound, the door is shut
 - Read by the point the word is safe: 2 - 4 % when the book is not the reason, 22 % when it carries a third, 98 % when it carries all (model).
