@@ -13,6 +13,9 @@ use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "thin.rs"]
+mod thin;
+
 use super::read::{drawdown_of, quantile, resample};
 use super::tsv;
 use crate::wickentry::tape::CoinTape;
@@ -74,6 +77,10 @@ pub struct Args {
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// PS-1510 A: write the list of the thin book's moments and stop
+    pub thin_moments: Option<PathBuf>,
+    /// PS-1510 A: the answers of `book quotes` to that list; only `thin.tsv` is written
+    pub thin_books: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +109,7 @@ pub struct Lot {
     /// net, bps: at our own side's price, at the worst of the three readings, at the model
     pub own_bps: f64,
     pub worst_bps: f64,
+    pub model_bps: f64,
     pub unknown: bool,
     pub mfe_r: f64,
     pub mae_r: f64,
@@ -515,6 +523,7 @@ fn price(raw: Vec<Raw>, days: &Days) -> Vec<(Position, Lot)> {
             let at = (key(&r), r.pos);
             let mut l = r.lot;
             l.unknown = r.walked.is_none();
+            l.model_bps = r.model;
             let charged = r.model - gaps.get(&band_of(l.vol)).copied().unwrap_or(any);
             let last = r.walked.unwrap_or(charged);
             let shift = |px: Option<f64>| match (px, r.real_px, r.walked) {
@@ -541,6 +550,7 @@ pub fn merged<K: Ord>(parts: impl IntoIterator<Item = (K, Lot)>) -> Vec<Lot> {
                 let size = a.size + l.size;
                 a.own_bps = (a.own_bps * a.size + l.own_bps * l.size) / size;
                 a.worst_bps = (a.worst_bps * a.size + l.worst_bps * l.size) / size;
+                a.model_bps = (a.model_bps * a.size + l.model_bps * l.size) / size;
                 a.size = size;
                 a.t_out = a.t_out.max(l.t_out);
                 a.unknown |= l.unknown;
@@ -1030,7 +1040,7 @@ fn msd_diff(a: &[f64], b: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
 }
 
 /// One row of a regression: the block, the regressors (the constant first) and R.
-type Obs = (usize, Vec<f64>, f64);
+pub type Obs = (usize, Vec<f64>, f64);
 /// A lot with its step, day volume and listing age, each as log10.
 type Known<'a> = (&'a Lot, f64, f64, f64);
 
@@ -1083,7 +1093,7 @@ fn ols(obs: &[Obs], weight: &[f64]) -> Option<Vec<f64>> {
 }
 
 /// The slope of the second regressor: (slope, 2.5 %, 97.5 %, 2.8 SE, the draws' slopes in draw order).
-fn slope(obs: &[Obs], draws: usize, seed: u64) -> (f64, f64, f64, f64, Vec<f64>) {
+pub fn slope(obs: &[Obs], draws: usize, seed: u64) -> (f64, f64, f64, f64, Vec<f64>) {
     let at = |w: &[f64]| {
         ols(obs, w)
             .and_then(|b| b.get(1).copied())
@@ -1131,6 +1141,103 @@ pub fn changed_steps(days: &Days) -> BTreeMap<&str, i64> {
         .collect()
 }
 
+/// Does another lot of the coin and side, filled at `other`, take the lot filled at `t_in` out of the set? `past`: only one filled at
+/// or before it (known at the fill); else one on either side, which looks ahead: a blow that grows takes itself out.
+pub fn opened_near(t_in: i64, other: i64, past: bool) -> bool {
+    let d = t_in - other;
+    if past {
+        (0..=MATCH_MS).contains(&d)
+    } else {
+        d.abs() <= MATCH_MS
+    }
+}
+
+/// The blows of 3 - 4 % of P01 that no lot of the base or the 4 % cell of the coin and side had opened (`opened_near`).
+fn fresh_3_4<'a>(read: &Read<'a>, past: bool) -> Vec<&'a Lot> {
+    let mut seen: HashMap<(u32, &str, i8), Vec<i64>> = HashMap::new();
+    for l in read.lots(BASE).iter().chain(read.lots(1702)) {
+        seen.entry((l.phase, l.coin.as_str(), l.sd))
+            .or_default()
+            .push(l.t_in);
+    }
+    read.lots(1701)
+        .iter()
+        .copied()
+        .filter(|l| (3.0..4.0).contains(&l.blow_pct))
+        .filter(|l| {
+            !seen
+                .get(&(l.phase, l.coin.as_str(), l.sd))
+                .is_some_and(|v| v.iter().any(|&x| opened_near(l.t_in, x, past)))
+        })
+        .collect()
+}
+
+/// The price step of the day before over the entry price (the day's own where the day before is not on file).
+fn step_before(l: &Lot, days: &Days) -> Option<f64> {
+    let day = l.t_blow.div_euclid(DAY_MS);
+    days.get(&(l.coin.clone(), day - 1))
+        .or_else(|| days.get(&(l.coin.clone(), day)))
+        .map(|x| f64::from(u32::try_from(x.1).unwrap_or(u32::MAX)) / 1e8 / l.p_in)
+}
+
+/// The names of the two 3 - 4 % sets: the one that is read and the old one.
+const FRESH: &str = "fresh_3_4";
+const AHEAD: &str = "no grown blow (looks ahead)";
+
+/// The old set, the lots the past-only filter adds and the new set; and the lots it still takes out by a fill after their send.
+fn fresh_table(read: &Read<'_>) -> Table {
+    let mut t = Table::new(
+        "recheck-fresh.tsv",
+        "set part lots sum_r mean_r mean_lo mean_hi",
+    );
+    let (new, old) = (fresh_3_4(read, true), fresh_3_4(read, false));
+    let key = |l: &&Lot| (l.phase, l.coin.clone(), l.sd, l.t_in);
+    let had: BTreeSet<_> = old.iter().map(key).collect();
+    let added: Vec<&Lot> = new
+        .iter()
+        .copied()
+        .filter(|l| !had.contains(&key(l)))
+        .collect();
+    let kept: BTreeSet<_> = new.iter().map(key).collect();
+    let late: Vec<&Lot> = read
+        .lots(1701)
+        .iter()
+        .copied()
+        .filter(|l| (3.0..4.0).contains(&l.blow_pct) && !kept.contains(&key(l)))
+        .filter(|l| {
+            !read.lots(BASE).iter().chain(read.lots(1702)).any(|o| {
+                o.phase == l.phase
+                    && o.sd == l.sd
+                    && o.coin == l.coin
+                    && o.t_in <= l.t_order
+                    && opened_near(l.t_in, o.t_in, true)
+            })
+        })
+        .collect();
+    for (set, s) in SETS {
+        for (part, lots) in [
+            (AHEAD, &old),
+            ("added", &added),
+            (FRESH, &new),
+            ("out, the other lot filled after our send", &late),
+        ] {
+            let v = in_set(lots, s);
+            let n = float(v.len()) / GRIDS;
+            let (sum, lo, hi, _, _) = read.band(&blocks_of(v.iter().copied(), Lot::r));
+            t.push(&[
+                set.into(),
+                part.into(),
+                num(n),
+                num(sum),
+                num(sum / n),
+                num(lo / n),
+                num(hi / n),
+            ]);
+        }
+    }
+    t
+}
+
 /// MAIN 3: does R fall as the price step grows (3a), and is it the age of the listing or the price (3c)?
 fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Table {
     let changed = changed_steps(days);
@@ -1138,34 +1245,47 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Tabl
         "recheck-step.tsv",
         "part lots value lo hi se28 share_lost share_lo share_hi word",
     );
-    // the blows of 3 - 4 % of P01 that neither the base nor the 4 % cell has opened
-    let p01: Vec<&Lot> = read
-        .lots(1701)
-        .iter()
-        .copied()
-        .filter(|l| (3.0..4.0).contains(&l.blow_pct))
-        .collect();
-    let mut seen: HashMap<(u32, &str, i8), Vec<i64>> = HashMap::new();
-    for l in read.lots(BASE).iter().chain(read.lots(1702)) {
-        seen.entry((l.phase, l.coin.as_str(), l.sd))
-            .or_default()
-            .push(l.t_in);
-    }
-    let fresh: Vec<&Lot> = p01
-        .into_iter()
-        .filter(|l| {
-            !seen
-                .get(&(l.phase, l.coin.as_str(), l.sd))
-                .is_some_and(|v| v.iter().any(|&x| (x - l.t_in).abs() <= MATCH_MS))
-        })
-        .collect();
+    let (fresh, ahead) = (fresh_3_4(read, true), fresh_3_4(read, false));
     let age = |l: &Lot| {
         ages.get(&l.coin).map(|&on| {
             let days = i32::try_from((l.t_blow - on) / DAY_MS).unwrap_or(0).max(1);
             f64::from(days).log10()
         })
     };
-    for (who, lots) in [("fresh_3_4", &fresh[..]), ("base", read.lots(BASE))] {
+    for (who, lots) in [
+        (FRESH, &fresh[..]),
+        (AHEAD, &ahead[..]),
+        ("base", read.lots(BASE)),
+    ] {
+        // 3a again with the step that is known before the blow
+        let early: Vec<Obs> = lots
+            .iter()
+            .filter_map(|&l| {
+                let x = vec![1.0, step_before(l, days)?.log10(), l.vol?.log10()];
+                age(l)?;
+                Some((l.block(), x, l.r()))
+            })
+            .collect();
+        let s = slope(&early, read.draws, read.seed);
+        let word = if who != FRESH {
+            "label".to_string()
+        } else if s.2 < 0.0 {
+            "the step carries".to_string()
+        } else {
+            format!("not told apart (sees from {:.2} R a tenfold)", s.3)
+        };
+        t.push(&[
+            format!("{who}: 3a with the step of the day before"),
+            num(float(early.len()) / GRIDS),
+            num(s.0),
+            num(s.1),
+            num(s.2),
+            num(s.3),
+            "-".into(),
+            "-".into(),
+            "-".into(),
+            word,
+        ]);
         let known: Vec<Known<'_>> = lots
             .iter()
             .filter_map(|&l| Some((l, l.step?.log10(), l.vol?.log10(), age(l)?)))
@@ -1183,7 +1303,7 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Tabl
         let n = num(float(known.len()) / GRIDS);
         let base = slope(&obs(&|_| None), read.draws, read.seed);
         let carries = base.2 < 0.0;
-        let word = if who != "fresh_3_4" {
+        let word = if who != FRESH {
             "label".to_string()
         } else if carries {
             "the step carries".to_string()
@@ -1216,7 +1336,7 @@ fn step_table(read: &Read<'_>, ages: &HashMap<String, i64>, days: &Days) -> Tabl
                 .collect();
             lost.sort_by(f64::total_cmp);
             let share = 1.0 - with.0 / base.0;
-            let word = if who != "fresh_3_4" {
+            let word = if who != FRESH {
                 "label"
             } else if !carries {
                 "not read: 3a does not carry"
@@ -1526,14 +1646,24 @@ fn read_names(path: &Path) -> Result<BTreeMap<u32, String>> {
     Ok(out)
 }
 
-pub fn run(args: &Args) -> Result<()> {
-    let first = args.runs.first().context("no run directory")?;
+/// The cells' names, the day file and every lot of every cell of the runs, priced as the tables price it.
+pub fn load(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: &Path,
+) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+    let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
     ensure!(names.contains_key(&BASE), "no cell {BASE}");
-    let mut raw = read_walk(&args.walk, &names)?;
-    read_runs(&args.runs, &mut raw)?;
-    let days = read_days(&args.days)?;
+    let mut raw = read_walk(walk, &names)?;
+    read_runs(runs, &mut raw)?;
+    let days = read_days(days)?;
     let lots = merged(price(raw, &days));
+    Ok((names, days, lots))
+}
+
+pub fn run(args: &Args) -> Result<()> {
+    let (names, days, lots) = load(&args.runs, &args.walk, &args.days)?;
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();
     for l in &lots {
         cells.entry(l.cell).or_default().push(l);
@@ -1548,6 +1678,18 @@ pub fn run(args: &Args) -> Result<()> {
         seed: args.seed,
     };
     std::fs::create_dir_all(&args.out)?;
+    let ages = || -> Result<HashMap<String, i64>> {
+        let text = std::fs::read_to_string(&args.ages)
+            .with_context(|| format!("read {}", args.ages.display()))?;
+        Ok(serde_json::from_str(&text)?)
+    };
+    if let Some(path) = &args.thin_moments {
+        return thin::write_moments(&read, path);
+    }
+    if let Some(path) = &args.thin_books {
+        let books = thin::read_books(path)?;
+        return thin::table(&read, &books, &days, &ages()?, &args.out);
+    }
     // MAIN 1 and the books first: they are committed before the rest is read
     read.main_table().write(&args.out)?;
     read.books().write(&args.out)?;
@@ -1555,10 +1697,9 @@ pub fn run(args: &Args) -> Result<()> {
     read.peaks().write(&args.out)?;
     read.episodes().write(&args.out)?;
     read.waits().write(&args.out)?;
-    let text = std::fs::read_to_string(&args.ages)
-        .with_context(|| format!("read {}", args.ages.display()))?;
-    let ages: HashMap<String, i64> = serde_json::from_str(&text)?;
-    step_table(&read, &ages, &days).write(&args.out)?;
+    let listed = ages()?;
+    step_table(&read, &listed, &days).write(&args.out)?;
+    fresh_table(&read).write(&args.out)?;
     let mut list = BTreeSet::new();
     let only: BTreeMap<u32, String> = [(args.list_cell, String::new())].into();
     for r in read_walk(&args.list_walk, &only)? {
@@ -1568,7 +1709,7 @@ pub fn run(args: &Args) -> Result<()> {
     labels(&read, &tape, &list).write(&args.out)?;
     let no_age: BTreeSet<&str> = lots
         .iter()
-        .filter(|l| !ages.contains_key(&l.coin))
+        .filter(|l| !listed.contains_key(&l.coin))
         .map(|l| l.coin.as_str())
         .collect();
     println!(

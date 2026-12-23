@@ -41,6 +41,7 @@ pub mod macd_events;
 pub mod marks;
 pub mod msgs;
 pub mod newhighs;
+pub mod openint;
 pub mod rank;
 pub mod retune;
 pub mod riskexit;

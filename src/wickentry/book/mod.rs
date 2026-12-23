@@ -18,6 +18,7 @@ pub mod pipeline;
 pub mod quotes;
 pub mod read;
 mod recheck;
+pub use recheck::{grant, load, slope, Days, Lot, Obs};
 #[cfg(test)]
 mod replay;
 pub mod risktables;
@@ -401,6 +402,12 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 6)]
         threads: usize,
+        /// the thin book: write the moments to ask `book quotes` and stop
+        #[arg(long, conflicts_with = "thin_books")]
+        thin_moments: Option<PathBuf>,
+        /// the thin book: the answers to those moments; only `thin.tsv` is written
+        #[arg(long)]
+        thin_books: Option<PathBuf>,
     },
     /// the tables of the order in flight and of the entry delay: model price, real book, fill rule (`flight.rs`)
     Flight {
@@ -804,6 +811,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+            thin_moments,
+            thin_books,
         } => recheck::run(&recheck::Args {
             runs,
             walk,
@@ -816,6 +825,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+            thin_moments,
+            thin_books,
         }),
         BookCmd::Flight {
             runs,

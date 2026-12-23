@@ -894,17 +894,37 @@ fn november_lines(r: &Read<'_>, price: &str, t: &[&Trade]) -> Vec<Line> {
 
 /// Stops on a book store that does not cover the walk: every lot the walk priced has its exit's hour there (or the hour is marked
 /// missing). A store that lost hours answers nothing for them and the tables come out different without a word.
+/// The books the tables read of a lot (coin, walked exit, order's arrival), as (coin, time) moments.
+pub(super) fn moments<'a>(
+    lots: impl Iterator<Item = (&'a str, Option<i64>, Option<i64>)>,
+) -> Vec<(String, i64)> {
+    lots.flat_map(|(coin, exit, arrival)| {
+        [exit, arrival]
+            .into_iter()
+            .flatten()
+            .map(move |t| (coin.to_string(), t))
+    })
+    .collect()
+}
+
 pub(super) fn covered(
     books: &pipeline::Opts,
     walked: impl Iterator<Item = (String, i64)>,
 ) -> Result<()> {
     let jobs = pipeline::jobs(walked.map(|(coin, t)| (coin, t.div_euclid(HOUR_MS), t)));
-    let unseen = pipeline::missing(&jobs, books)?;
+    let mut unseen = Vec::new();
+    for j in &jobs {
+        if pipeline::missing(std::slice::from_ref(j), books)? > 0 {
+            unseen.push(format!("{} at {:?} ms", j.coin, j.queries));
+        }
+    }
     ensure!(
-        unseen == 0,
-        "the book store {} does not cover the walk: {unseen} of {} coin-hours of walked exits are not in it",
+        unseen.is_empty(),
+        "the book store {} does not cover the walk: {} of {} coin-hours of walked exits and order arrivals are not in it: {}",
         books.store.display(),
-        jobs.len()
+        unseen.len(),
+        jobs.len(),
+        unseen.iter().take(10).cloned().collect::<Vec<_>>().join("; ")
     );
     Ok(())
 }
