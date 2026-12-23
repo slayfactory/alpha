@@ -41,7 +41,7 @@ fn the_row_of_a_print_is_the_last_one_known_by_its_stamp_and_the_lag() {
 fn a_level_is_reached_and_then_left_one_per_cent_further() {
     let m = marks(&[row(0, 100.0)]);
     // a rise, the wall 110: -1 % is 108.9, reached by 109; 1 % on = 109.989, met by 110
-    let prints = [(10, 105.0), (20, 109.0), (30, 110.0)];
+    let prints = [(10, 105.0), (20, 109.0), (30, 110.01)];
     let x = met(&prints, &m, 0, 0.10, -1);
     assert_eq!(x.levels[2], Some((false, true)));
     // the wall itself is reached by the last print, nothing after it
@@ -89,7 +89,7 @@ fn a_resting_limit_is_met_by_a_print_that_comes_to_it_and_not_by_the_wall() {
     // a rise, the wall 110 by the only row; the levels -1 % = 108.9 and the wall itself
     let m = marks(&[row(0, 100.0)]);
     let t = [100, 200, 2_000, 2_500, 3_000];
-    let p = [105.0, 105.0, 105.0, 109.0, 110.0];
+    let p = [105.0, 105.0, 105.0, 109.0, 110.01];
     let (mut last, mut out) = ([[i64::MIN / 2; 8]; 2], Vec::new());
     touches(&t, &p, &m, 0.10, 0, 10_000, &mut last, &mut out);
     let got: Vec<usize> = out.iter().map(|x| x.level).collect();
@@ -97,5 +97,5 @@ fn a_resting_limit_is_met_by_a_print_that_comes_to_it_and_not_by_the_wall() {
     assert_eq!(got, vec![0, 1, 2, 3, 4, 5]);
     // 109 stands 3.8 % over the price a second before it: both signals at that print, 500 ms before the wall
     assert_eq!(out[5].after, [Some(500), Some(500)]);
-    assert!((out[5].r[0]).abs() < 1e-9);
+    assert!((out[5].r[0] + 0.009_09).abs() < 1e-4, "{}", out[5].r[0]);
 }

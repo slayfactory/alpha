@@ -11,6 +11,10 @@ pub mod events;
 pub mod liq;
 pub mod path;
 pub mod repro;
+pub mod spot;
+pub mod spot_data;
+pub mod spot_stats;
+pub mod spot_tables;
 pub mod stats;
 pub mod tables;
 pub mod tsv;
@@ -34,6 +38,8 @@ pub enum Cmd {
     WallFetch(wall_stream::FetchArgs),
     /// TK-1125, H-534 point 0: the blows against the wall of the second
     Wall(wall::WallArgs),
+    /// TK-1125, H-535: the stick against the index
+    Spot(spot::SpotArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -44,6 +50,7 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::Bound(a) => bound::run(a),
         Cmd::WallFetch(a) => wall_stream::run(a),
         Cmd::Wall(a) => wall::run(a),
+        Cmd::Spot(a) => spot::run(a),
     }
 }
 

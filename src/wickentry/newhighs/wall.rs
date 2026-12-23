@@ -151,8 +151,11 @@ struct Seen {
     walk: [(Option<f64>, Option<f64>); 4],
 }
 
+/// (coin, sd, t0) -> (full extreme, its ms).
+type Extremes = HashMap<(String, i64, i64), (f64, i64)>;
+
 /// `coin sd t0` -> (full extreme, its ms) of the `who-marks` table.
-fn full_extremes(path: &Path) -> Result<HashMap<(String, i64, i64), (f64, i64)>> {
+fn full_extremes(path: &Path) -> Result<Extremes> {
     let table = tsv::read(path)?;
     table.require(&["coin", "sd", "t0", "ext", "status", "t_e"])?;
     Ok(table

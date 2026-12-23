@@ -165,6 +165,8 @@ impl Marks {
 }
 
 type Got = (String, i64, Option<Vec<MarkRow>>, usize);
+/// The hours of one coin with their rows.
+type Hours = Vec<(i64, Option<Vec<MarkRow>>)>;
 
 fn decode(body: Option<Vec<u8>>, job: &(String, i64)) -> Result<Got> {
     let bytes = body.as_ref().map_or(0, Vec::len);
@@ -243,7 +245,7 @@ pub fn run(a: &FetchArgs) -> Result<()> {
             .map(|(sym, h)| Ok((url(sym, *h)?, (sym.clone(), *h))))
             .collect::<Result<Vec<_>>>()?;
         let got: Vec<Got> = fetch(jobs, decode)?;
-        let mut by_sym: BTreeMap<String, Vec<(i64, Option<Vec<MarkRow>>)>> = BTreeMap::new();
+        let mut by_sym: BTreeMap<String, Hours> = BTreeMap::new();
         for (sym, h, rows, bytes) in got {
             let at = chrono::DateTime::from_timestamp_millis(h * HOUR_MS).context("hour")?;
             let m = by_month.entry(at.format("%Y-%m").to_string()).or_default();
