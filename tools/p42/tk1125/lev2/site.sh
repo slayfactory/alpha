@@ -1,6 +1,6 @@
 #!/bin/sh
 # Glue: TK-1125, the four countings of the site under the rule "a volume band with fewer than 30 walked lots takes the charge of all lots".
-# (1) the binary without the flag writes read.sh's stored f1 / f2 flight tables and lots byte for byte; (2) read.sh with `--beyond-after` on walk
+# (1) the binary without the flag writes read.sh's stored f1 / f2 lots and grid tables byte for byte (`flight/` follows the book store, which has grown); (2) read.sh with `--beyond-after` on walk
 # and reader into out-site, no ceiling. Computes nothing.
 # systemd-run --unit=tk1125-lev2-site --collect -p MemoryMax=24G -p CPUQuota=300% -p EnvironmentFile=/root/.chft.env sh /data/tk1125/lev2/site.sh
 set -eu
@@ -17,10 +17,8 @@ for l in 1 2; do
     --base-walk $L/walk.tsv --names $T/names.tsv --store $S --threads 3 --out $O/f$l/flight --lots-cell 1504 --lots $O/f$l --lots-own \
     --lots-step-under 0.0001 --lots-ticks $C/2026-10/ticks.tsv $C/2026-11/ticks.tsv $C/2026-12/ticks.tsv --buying-power $((500 * l)) \
     > $O/f$l/flight.log 2> $O/f$l/flight.err || { tail -5 $O/f$l/flight.err; exit 1; }
-  cmp $O/f$l/lots.tsv out/f$l/lots.tsv
-  n=0
-  for f in out/f$l/flight/*.tsv; do cmp $f $O/f$l/flight/${f##*/}; n=$((n + 1)); done
-  echo "f$l flag off: lots.tsv and $n flight tables byte-equal"
+  for f in lots.tsv grid0.tsv grids.tsv; do cmp $O/f$l/$f out/f$l/$f; done
+  echo "f$l flag off: lots.tsv, grid0.tsv, grids.tsv byte-equal"
 done
 rm -rf $S $O
 OUT=out-site BIN=$BIN WALK=--beyond-after sh $P/read.sh
