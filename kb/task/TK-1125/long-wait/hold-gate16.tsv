@@ -1,0 +1,5 @@
+why	orders_that_differ	only_hold_16	only_entry_20	both_filled_apart
+a new extreme inside the hold	1402	0	591	811
+rejected on arrival: the robot learns it 4 ms later in one, 20 in the other	52	8	12	32
+the cancel is 16 ms later	2	0	2	0
+filled the same, four grids	3173
