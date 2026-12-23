@@ -514,6 +514,11 @@ pub enum BookCmd {
         gate_runs: Vec<PathBuf>,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
+        /// `kind:d_ms:cell`, read in place of the list of `hold.rs`
+        #[arg(long = "cell")]
+        cells: Vec<String>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
         #[arg(long)]
         out: PathBuf,
         #[arg(long, default_value_t = 4000)]
@@ -1058,6 +1063,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             days,
             gate_runs,
             tape,
+            cells,
+            threads,
             out,
             draws,
             seed,
@@ -1067,6 +1074,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             days,
             gate_runs,
             tape,
+            cells: recheck::hold::parse_cells(&cells)?,
+            threads,
             out,
             draws,
             seed,

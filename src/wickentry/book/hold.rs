@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use super::delay::{read_lots, read_orders, Order};
+use super::short::over_tape;
 use super::{
     blocks_of, drawdown_of, float, grant, in_set, load_based, matched, mean, minus, msd, num,
-    quantile, resample, step_before, Lot, Set, Table, DAYS, DEPOSIT, GRIDS, LAST_DAY, R_USD,
+    quantile, resample, step_before, Days, Lot, Set, Table, DAYS, DEPOSIT, GRIDS, LAST_DAY, R_USD,
 };
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
@@ -70,6 +71,22 @@ const COARSE: [(&str, i64, i64); 3] = [
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 const SETS: [(&str, Set); 2] = [("fine", Set::Fine), ("all", Set::All)];
 
+/// `kind:d_ms:cell`.
+pub fn parse_cells(v: &[String]) -> Result<Vec<(String, i64, u32)>> {
+    v.iter()
+        .map(|x| {
+            let mut f = x.split(':');
+            let (kind, d, cell) = (f.next(), f.next(), f.next());
+            let cell = cell.with_context(|| format!("--cell {x}: kind:d_ms:cell"))?;
+            Ok((
+                kind.unwrap_or_default().to_string(),
+                d.unwrap_or_default().parse()?,
+                cell.parse()?,
+            ))
+        })
+        .collect()
+}
+
 pub struct Args {
     pub runs: Vec<PathBuf>,
     pub walk: PathBuf,
@@ -77,6 +94,9 @@ pub struct Args {
     /// the run directories of the delay curve (PS-1518), for the gate of hold 16
     pub gate_runs: Vec<PathBuf>,
     pub tape: PathBuf,
+    /// (kind, d ms, cell) read in place of `CELLS`; empty = `CELLS`
+    pub cells: Vec<(String, i64, u32)>,
+    pub threads: usize,
     pub out: PathBuf,
     pub draws: usize,
     pub seed: u64,
@@ -297,6 +317,92 @@ fn gate(args: &Args) -> Result<Table> {
     Ok(t)
 }
 
+/// The life of the peak is looked for this long after the blow, ms.
+const PEAK_MS: i64 = 60_000;
+
+/// Row 7: the orders of every cell of the list, before the deposit: in the book, refused at the arrival (the price stood beyond it: the
+/// delay form drops such an order at its arrival, `bx` counts the rejected sends), not sent, filled; the wait from the send to the fill; and
+/// the share of the orders in the book whose peak is not passed within 60 s of the blow.
+fn orders_table(args: &Args, cells: &[(String, i64, u32)], days: &Days) -> Result<Table> {
+    let mut t = Table::new(
+        "hold-orders.tsv",
+        "set kind d_ms orders in_book refused_at_arrival not_sent rejected_sends filled filled_share wait_p50 wait_p90 peak_was_last_share",
+    );
+    let all = read_orders(&args.runs, |c| cells.iter().any(|x| x.2 == c))?;
+    let held: Vec<bool> = over_tape(
+        &args.tape,
+        &all,
+        |o| o.coin.as_str(),
+        args.threads,
+        |tape, o| {
+            if o.t_order <= 0 {
+                return false;
+            }
+            let send = o.t_order - FLIGHT;
+            let s = tape.slice(send + 1, o.t_blow + PEAK_MS + 1, send + 1);
+            let sd = f64::from(o.sd);
+            s.ok && s
+                .pe8
+                .iter()
+                .all(|&p| sd * (o.extreme - f64_from_i64(p) / 1e8) <= o.extreme * 1e-9)
+        },
+    );
+    for (set, s) in SETS {
+        for (kind, d_ms, cell) in cells {
+            let of: Vec<(&Order, bool)> = all
+                .iter()
+                .zip(&held)
+                .filter(|(o, _)| {
+                    let lot = Lot {
+                        coin: o.coin.clone(),
+                        t_blow: o.t_blow,
+                        p_in: o.price,
+                        ..Lot::default()
+                    };
+                    o.cell == *cell
+                        && Lot {
+                            step: step_before(&lot, days),
+                            ..lot
+                        }
+                        .in_set(s)
+                })
+                .map(|(o, &h)| (o, h))
+                .collect();
+            let n = |f: &dyn Fn(&Order) -> bool| of.iter().filter(|x| f(x.0)).count();
+            let in_book = n(&|o| o.t_order > 0);
+            // the delay form gives the order up at the arrival, `t_blow` + the delay, when it would cross
+            let refused = n(&|o| o.t_order <= 0 && o.t_gone == o.t_blow + d_ms + FLIGHT);
+            let filled = n(&|o| o.filled);
+            let mut waits: Vec<f64> = of
+                .iter()
+                .filter(|x| x.0.filled)
+                .map(|x| f64_from_i64(x.0.t_gone - x.0.t_order + FLIGHT))
+                .collect();
+            waits.sort_by(f64::total_cmp);
+            t.push(&[
+                set.into(),
+                kind.clone(),
+                d_ms.to_string(),
+                a_grid(of.len()),
+                a_grid(in_book),
+                a_grid(refused),
+                a_grid(of.len() - in_book - refused),
+                a_grid(
+                    of.iter()
+                        .map(|x| usize::try_from(x.0.rejected).unwrap_or(0))
+                        .sum(),
+                ),
+                a_grid(filled),
+                num(float(filled) / float(of.len())),
+                num(quantile(&waits, 500)),
+                num(quantile(&waits, 900)),
+                num(float(of.iter().filter(|x| x.0.t_order > 0 && x.1).count()) / float(in_book)),
+            ]);
+        }
+    }
+    Ok(t)
+}
+
 /// The holds whose first long and short lot of grid 0 are laid beside the tape.
 const HAND: [i64; 3] = [16, 500, 5000];
 
@@ -363,9 +469,13 @@ pub fn run(args: &Args) -> Result<()> {
     for l in &mut lots {
         l.step = step_before(l, &days);
     }
-    let cells: Vec<(&str, i64, u32)> = CELLS
-        .iter()
-        .copied()
+    let listed: Vec<(String, i64, u32)> = if args.cells.is_empty() {
+        CELLS.iter().map(|c| (c.0.to_string(), c.1, c.2)).collect()
+    } else {
+        args.cells.clone()
+    };
+    let cells: Vec<(String, i64, u32)> = listed
+        .into_iter()
         .filter(|c| names.contains_key(&c.2))
         .collect();
     // the filled orders that were sent again after a rejection
@@ -398,7 +508,8 @@ pub fn run(args: &Args) -> Result<()> {
                 .filter(|l| on_side(l, sd))
                 .collect();
             let blocks_40 = blocks_of(row_40.iter().copied(), Lot::usd);
-            for &(kind, d_ms, cell) in &cells {
+            for (kind, d_ms, cell) in &cells {
+                let cell = *cell;
                 // the deposit is shared by both sides; a side is read out of the joint book
                 let joint = of_cell(cell, s);
                 let v: Vec<&Lot> = joint.iter().copied().filter(|l| on_side(l, sd)).collect();
@@ -411,7 +522,7 @@ pub fn run(args: &Args) -> Result<()> {
                 let wins: Vec<f64> = each.iter().copied().filter(|&x| x > 0.0).collect();
                 let losses: Vec<f64> = each.iter().copied().filter(|&x| x <= 0.0).collect();
                 let dd = drawdown(&v);
-                let over_40 = (kind == "network" && !row_40.is_empty()).then(|| {
+                let over_40 = (kind.as_str() == "network" && !row_40.is_empty()).then(|| {
                     let diff = minus(&blocks, &blocks_40);
                     let (lo, hi) = band(&diff, args.draws, args.seed);
                     [diff.iter().sum(), lo, hi]
@@ -424,7 +535,7 @@ pub fn run(args: &Args) -> Result<()> {
                 rows.push(&[
                     set.into(),
                     side.into(),
-                    kind.into(),
+                    kind.clone(),
                     d_ms.to_string(),
                     num(usd),
                     num(usd / DEPOSIT * 100.0),
@@ -464,7 +575,7 @@ pub fn run(args: &Args) -> Result<()> {
                 kept.push(&[
                     set.into(),
                     side.into(),
-                    kind.into(),
+                    kind.clone(),
                     d_ms.to_string(),
                     a_grid(v.len()),
                     a_grid(pairs.len()),
@@ -538,7 +649,8 @@ pub fn run(args: &Args) -> Result<()> {
         }
     }
     std::fs::create_dir_all(&args.out)?;
-    for t in [rows, kept, wait, blow, back, hand(args)?] {
+    let sent = orders_table(args, &cells, &days)?;
+    for t in [sent, rows, kept, wait, blow, back, hand(args)?] {
         t.write(&args.out)?;
     }
     if !args.gate_runs.is_empty() {
