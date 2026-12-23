@@ -21,13 +21,14 @@ land_pick_python() {
 # variables python and git-bash need, the home / user / locale variables.
 LAND_ENV_WHITELIST=" PATH PATHEXT SYSTEMROOT SYSTEMDRIVE WINDIR COMSPEC TEMP TMP TMPDIR HOME USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA PROGRAMFILES PROGRAMW6432 COMMONPROGRAMFILES USERNAME USER LOGNAME COMPUTERNAME OS NUMBER_OF_PROCESSORS PROCESSOR_ARCHITECTURE PROCESSOR_ARCHITEW6432 MSYSTEM MSYS LANG LANGUAGE LC_ALL LC_CTYPE LC_MESSAGES LC_COLLATE LC_TIME TZ TERM SHELL "
 land_clean_run() {
-  local cmd=$1 k up
+  local cmd=$1 k
   shift
   local keep=()
+  shopt -s nocasematch   # the names are compared in the shell itself: two processes per name made one call 47 s on a busy PC (and bash 3.2 of a Mac has no upper-case expansion)
   for k in $(compgen -e); do
-    up=${k^^[a-z]}   # in the shell itself: two processes per name made one call 47 s on a busy PC; [a-z] = only the letters `tr a-z A-Z` changed
-    case "$LAND_ENV_WHITELIST" in *" $up "*) keep+=("$k=${!k}");; esac
+    case "$LAND_ENV_WHITELIST" in *" $k "*) keep+=("$k=${!k}");; esac
   done
+  shopt -u nocasematch
   env -i "${keep[@]}" "$@" bash -c "$cmd"
 }
 
