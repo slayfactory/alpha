@@ -4,6 +4,7 @@
 //! `new-highs entries` — E0, E2 and E3 of every event over the paths (`trades.tsv`). `new-highs tables` — the tables of the protocol from the two files. Nothing of the tape is opened after `events`.
 
 pub mod bound;
+pub mod bound_look;
 pub mod entries;
 pub mod event;
 pub mod events;

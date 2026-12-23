@@ -3,6 +3,7 @@
 //! blow's own minute (the width of the error) and the price 60 s before (the old reference). `d` = how far the extreme lies beyond the bound's price, % of that price, plus = beyond. The one test: the steps within
 //! 0.25 of the bound against the steps from 0.5 to 2 on both sides, p by a draw of 3-day blocks; the placebos are the same count at a bound the coin does not have.
 
+use super::bound_look;
 use super::event::DAY_MS;
 use super::stats::{binomial_tail, Rng, SEED};
 use super::tables::bounds;
@@ -50,6 +51,12 @@ pub struct BoundArgs {
     pub min_size_pct: f64,
     #[arg(long)]
     pub out: PathBuf,
+    /// step 2: the live rule's lots (`lots.tsv` of `book flight --lots`) ..
+    #[arg(long, requires = "orders")]
+    pub lots: Option<PathBuf>,
+    /// .. and the `blow-orders.tsv` of the passes they come from
+    #[arg(long, num_args = 1..)]
+    pub orders: Vec<PathBuf>,
 }
 
 /// What a distance is measured from.
@@ -138,25 +145,25 @@ pub fn p_of_blocks(blocks: &[(f64, f64)]) -> Option<f64> {
 }
 
 #[derive(Clone, Debug)]
-struct Blow {
-    sym: String,
-    sd: i8,
-    t_blow: i64,
-    t_e: i64,
-    e: f64,
-    size_pct: f64,
-    bound: f64,
+pub struct Blow {
+    pub sym: String,
+    pub sd: i8,
+    pub t_blow: i64,
+    pub t_e: i64,
+    pub e: f64,
+    pub size_pct: f64,
+    pub bound: f64,
     /// by `REFS`
-    refs: [Option<f64>; 4],
+    pub refs: [Option<f64>; 4],
 }
 
 impl Blow {
-    fn d(&self, reference: usize, bound: f64) -> Option<f64> {
+    pub fn d(&self, reference: usize, bound: f64) -> Option<f64> {
         let q = self.refs.get(reference).copied().flatten()?;
         Some(beyond_pct(self.e, q, bound, self.sd))
     }
 
-    fn side(&self) -> &'static str {
+    pub fn side(&self) -> &'static str {
         if self.sd > 0 {
             "long"
         } else {
@@ -350,7 +357,7 @@ fn test(blows: &[Blow], side: &str, group: &str, reference: usize, centre: &str)
     }
 }
 
-fn num(x: Option<f64>) -> String {
+pub fn num(x: Option<f64>) -> String {
     x.map_or(String::new(), |x| format!("{x:.5}"))
 }
 
@@ -509,6 +516,11 @@ pub fn run(a: &BoundArgs) -> Result<()> {
         ("beyond", beyond_table(a, &blows)),
     ] {
         std::fs::write(a.out.join(format!("bound-{name}.tsv")), text)?;
+    }
+    if let Some(lots) = &a.lots {
+        for (name, text) in bound_look::tables(lots, &a.orders, &a.root, a.last_day, &blows)? {
+            std::fs::write(a.out.join(format!("bound-{name}.tsv")), text)?;
+        }
     }
     print!("counted {}: {gate}", blows.len());
     Ok(())
