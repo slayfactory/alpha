@@ -967,7 +967,7 @@ fn extras_suffix(e: &Extras) -> String {
             s.push_str(";bi=1");
         }
         if b.state {
-            s.push_str(";bh=1");
+            s.push_str(if b.turn { ";bh=2" } else { ";bh=1" });
         }
         if b.alone {
             s.push_str(";ba=1");
