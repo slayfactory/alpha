@@ -1,34 +1,24 @@
-# Draft: the stop sells into a hole (H-506)
+# The price of a stop by time, and the lot held to the book (H-506)
 
-Owner words: «нет выход может быть любой какой придумаешь но соответствующий риску профит должен быть»; «высокое соотношение риск прибыль удобнее держать при сбалансированном стопе»; «запрещено пользоваться пересидкой как взломом системы»; «проверь еще с ебаным шагом цены монеты»; «пока продолжай покать перекапывать». Seen days 1 Oct - 18 Dec 2026, every contract, LYNUSDT out, four grids = one sample (sum / 4), 4 ms, R = 5 $, our own side's price, bands = 3-day blocks, 4 000 draws, 95 %. Corrected base, cell 1504 (`/data/tk1125/thin-window/`). Stored lots, stored prints, the vendor's book; no engine run.
+Owner words: «нет выход может быть любой какой придумаешь но соответствующий риску профит должен быть»; «высокое соотношение риск прибыль удобнее держать при сбалансированном стопе»; «запрещено пользоваться пересидкой как взломом системы»; «проверь еще с ебаным шагом цены монеты». Seen days 1 Oct - 18 Dec 2026, every contract, LYNUSDT out, four grids = one sample (sum / 4), 4 ms, R = 5 $, bands = 3-day blocks, 4 000 draws, 95 %. Corrected base, cell 1504 (`/data/tk1125/thin-window/`). Stored lots, the vendor's book; no engine run. Written after the critic's FIX with six texts (`docs/research/reviews/tk1125-critic-2026-12-23-stop-hole.md`).
 
-## What is known (descriptive, counted 23.12 on the stored walk, all lots, no deposit)
-- 1 307.5 lots a grid make 1 449 $ at our own side's price. The stops: 672.5 lots, -3 459 $. Against the last print the stops lose 740 $ to the book; the MACD exits 145 $ (586 lots).
-- The 740 $ sit in few stops: the worst 1 % carry 20 %, 5 % carry 57 %, 10 % carry 75 %; the median stop loses 0.03 % of its size. Long 365 $, short 375 $. 290 $ fall on stops within 10 ms of the fill, 450 $ later.
-- The first book after the exit already gives 95 $ back.
-- H-426 (a stop left by a resting limit) was «not clear» on the breakout line, H-403 (a stop that waits) is new; neither says anything here (В-371).
+## What is known
+At our own side's price the stops lose 5.00 $ each, the planned risk (672.5 a grid). 339 a grid go 852 $ beyond the level, 333 end 851 $ before it; 664 of the 852 $ are where our side had printed: a price that ran. My first number, 740 $ lost to the book, was against the last print of any side, in plus for 13 % of the stops: no cost. A later stop was looked at before on these days (seven delays, two cells): not seen.
 
 ## Thesis
-The blow has just eaten the book; for some milliseconds our side of it is a hole, and a market stop sent then pays the hole, not the price. A stop that takes no worse than a bound and leaves the rest for a moment pays the price. Against it: the stop fires because the price runs on, and who waits pays more.
+The blow has just eaten the book on our side; if that is a hole, the next books fill it within milliseconds and our whole size gets a better price a little later. If the price simply ran on, later is no better.
 
-## The rule (a stop with a bound)
-At the stop's arrival (4 ms after its print): take from the book all that stands no further than Y beyond the stop level; the rest rests at that bound; after T it goes to the market at any price. At once to the market if the best price of our side goes past the stop level by one more stop distance. Y = 0.1, 0.2, 0.4 % of the price, T = 100, 250, 500, 1 000 ms; 12 cells. Cancel and market fly 4 ms too. Fee 0.014 % on what rested, 0.035 % on what was taken. A rested part is filled only by prints of the other side beyond its price, or at its price after the $ that stood there. A stop whose size stands within Y in the book is not touched: no difference by construction.
+## A. The gate, one word
+- **Base:** the first book stamped at or after the arrival of the stop's order (4 ms after its print), walked with the whole size. Second row: the own-side print from the arrival on.
+- **Count:** ALL stops, not the touched ones: the price of our size at 10, 25, 50, 100 ms less the price at the arrival, sum in $ (four grids / 4). A stop is touched by that book, never picked by the stored price: stops picked by their own bad price gain 309 $ from the next book with no rule at all.
+- **«No hole»** = the best of the four under 100 $ in sum, or its band not above zero. Then no rule is run, H-506 is closed for the stop. **«A hole»** = over 100 $ and above zero by the band, on both rows: then one cell only, Y 0.2 %, T 100 ms, in its own amendment.
+- Rows without a word: 250, 500 ms, 1, 2, 5 s; the share of stops whose price is worse than at the arrival; the worst 5 %; long / short; fine / coarse step (day before); stops within 10 ms of the fill / later (the robot may not know its fill yet); the MACD exits, those in plus apart. Books unknown on over 15 % of the stops = not read.
+- **By `В-363` item 2 a gain on stops does not count as a better exit:** every stop is in minus. A yes goes to the owner as the price of execution, with МПУ, and he says whether 100 ms is a wait.
 
-## Counted first, without the rule
-Price of our size on our own side at 0, 10, 25, 50, 100, 250, 500 ms, 1, 2, 5 s after the stop's arrival, less the present exit: sum in $, the worst decile of stops apart, long / short, fine / coarse step (day before), stops within 10 ms of the fill / later; share of books unknown (over 15 % of the stops = not read).
-
-## MAIN, one word
-The gain in R a stop, cross-fitted: the cell with the best sum on the odd 3-day blocks is read on the even ones and the other way round. «A bounded stop saves» = above zero by its band; «it costs» = under; else «not told apart». 2.8 SE printed first.
-
-## Beside it, no word
-- All 12 cells: $, the worst trade, the 5 % worst stops, МПУ (the furthest price against us) of the touched stops before and after; how many went to the market at the end of T and at what price.
-- One 500 $ deposit: $, %, drawdown, Sharpe, mean/SD of the daily $, months, long / short, every contract and the fine step; the same at an equal drawdown.
-- The same rule on the MACD exits (145 $).
-- The present exit with a delay only (T, no bound): is it the waiting or the bound.
-- Without the coin that adds most; stops of the first 10 ms apart.
+## B. The lot held to the book, a label for new days
+The lot is at most 5 % of the $ within 2 % on the eaten side, last book at least 1 s before the blow, known at the send. Seen (critic, four caps looked at): every contract 1 345 $ for 1 360 $, drawdown 118 for 156, daily mean/SD +0.058 [0.000..0.119]; the fine step 1 012 for 1 000 $, no difference. No word on seen days. Frozen for the honest look beside the deep-book mark: every contract, daily mean/SD of the capped less the uncapped, 5 % and no other cap.
 
 ## Self-deception
-1. The cost was seen on these days; the rule is chosen for them. A yes needs new days before it is a line of the live rule.
-2. Waiting is a small пересидка: it is bounded by T of a second at most and by one more stop distance, and every cell shows its worst trade and МПУ. If the gain comes with a larger worst trade or drawdown, it is written as a trade of risk for money, not as a saving.
-3. «Our own side's price» asks the book at the first print of our side after the stop's order arrives (up to 231 ms late, the verifier's count on one lot): the present exit already waits a little by the reader's convention. The base of the comparison is therefore the book AT the arrival, printed beside the stored one.
-4. The bound may only move the loss from the price into the fills: a resting order is hit when the price comes back and left alone when it runs. The market part at the end of T holds these; it is printed apart.
+1. The first cost was measured against a price nobody of our side could sell at (the critic's find).
+2. A gain that comes from asking another book is no gain: both rows are printed.
+3. The deposit is busy while a stop waits; not counted here.
