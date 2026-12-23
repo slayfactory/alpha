@@ -170,6 +170,8 @@ fn smaller(rows: &[Row], blows: &Path, root: &Path, sd: i8) -> Result<Vec<(usize
 /// The overshoot of one event and of its random turn: `(shares of 2 %, the turn was seen)`.
 struct Over {
     event: (f64, bool),
+    /// the same from the first print of the millisecond of the send, the count before the repair
+    first_of_ms: (f64, bool),
     random: Option<(f64, bool)>,
 }
 
@@ -208,6 +210,9 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
             ext: r.ext,
         };
         let event = own_overshoot(&s.t, &s.pe8, signal);
+        let from = s.t.partition_point(|&x| x < r.t_send);
+        let level = f64_from_i64(r.ext) * (1.0 + d * BOUNCE);
+        let first_of_ms = overshoot(s.pe8.get(from..).unwrap_or(&[]), level, d);
         let lo = s.t.partition_point(|&x| x < day * DAY_MS);
         let hi = s.t.partition_point(|&x| x < (day + 1) * DAY_MS);
         let all = turns(s.pe8.get(lo..hi).unwrap_or(&[]), d);
@@ -216,7 +221,11 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
             .then(|| all.get(rng.below(all.len())))
             .flatten()
             .map(|&(at, level)| overshoot(s.pe8.get(lo + at..).unwrap_or(&[]), level, d));
-        over.push(Over { event, random });
+        over.push(Over {
+            event,
+            first_of_ms,
+            random,
+        });
     }
     std::fs::create_dir_all(out)?;
     std::fs::write(out.join("ahead.tsv"), table)?;
@@ -229,7 +238,39 @@ pub fn run(features: &Path, blows: Option<&Path>, root: &Path, out: &Path) -> Re
     let summary = summary(&rows, &over, &bar);
     print!("{summary}");
     std::fs::write(out.join("meta-overshoot.tsv"), summary)?;
+    std::fs::write(out.join("meta-overshoot-start.tsv"), starts(&rows, &over))?;
     Ok(())
+}
+
+/// The events whose count changes with its start: from the bounce print against from the first print of the millisecond of the send.
+fn starts(rows: &[Row], over: &[Over]) -> String {
+    let mut out = String::from(
+        "side\tevents\tchanged\tof_them_extreme_in_the_ms_of_the_send\tof_them_higher_now\tmean_first_of_ms\tmean_bounce_print\n",
+    );
+    for (sd, side) in [(-1i8, "rise"), (1, "fall")] {
+        let set: Vec<(&Row, &Over)> = rows.iter().zip(over).filter(|(r, _)| r.sd == sd).collect();
+        let changed: Vec<&(&Row, &Over)> = set
+            .iter()
+            .filter(|(_, o)| (o.event.0 - o.first_of_ms.0).abs() > 1e-12)
+            .collect();
+        let mean = |of: fn(&Over) -> f64| {
+            set.iter().map(|x| of(x.1)).sum::<f64>() / f64_from_usize(set.len().max(1))
+        };
+        let _ = writeln!(
+            out,
+            "{side}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}",
+            set.len(),
+            changed.len(),
+            changed.iter().filter(|(r, _)| r.ms_ext == 0).count(),
+            changed
+                .iter()
+                .filter(|(_, o)| o.event.0 > o.first_of_ms.0)
+                .count(),
+            mean(|o| o.first_of_ms.0),
+            mean(|o| o.event.0)
+        );
+    }
+    out
 }
 
 fn summary(rows: &[Row], over: &[Over], bar: &[Bar]) -> String {
