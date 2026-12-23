@@ -18,6 +18,8 @@ use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
 const BASE: u32 = 1504;
+/// A mixed book's id is the cell's and this: the longs of `BASE` with the shorts of the cell, on one deposit (H-530).
+const MIX: u32 = 100_000;
 /// A stop within this many ms of the fill is counted apart (amendment 3).
 const FAST_STOP_MS: i64 = 1000;
 /// ms the order flies, live: the arrival is the send and this.
@@ -100,6 +102,8 @@ pub struct Args {
     pub tape: PathBuf,
     /// (kind, d ms, cell) read in place of `CELLS`; empty = `CELLS`
     pub cells: Vec<(String, i64, u32)>,
+    /// a `mix-` row beside every cell: see `MIX`
+    pub mix: bool,
     pub threads: usize,
     pub out: PathBuf,
     pub draws: usize,
@@ -169,6 +173,17 @@ fn band(blocks: &[f64], draws: usize, seed: u64) -> (f64, f64) {
     let mut sums = resample(blocks, draws, seed);
     sums.sort_by(f64::total_cmp);
     (quantile(&sums, 25), quantile(&sums, 975))
+}
+
+/// The $ of `v` less the $ of `was` by coin and GMT+4 day, a grid: the units the paired difference is drawn by (H-530).
+fn coin_days(v: &[&Lot], was: &[&Lot]) -> Vec<f64> {
+    let mut by: BTreeMap<(&str, usize), f64> = BTreeMap::new();
+    for (lots, sign) in [(v, 1.0), (was, -1.0)] {
+        for l in lots {
+            *by.entry((l.coin.as_str(), l.day())).or_insert(0.0) += sign * l.usd() / GRIDS;
+        }
+    }
+    by.into_values().collect()
 }
 
 /// The mean over the grids of each grid's drawdown of the $ booked at the exits.
@@ -503,16 +518,34 @@ pub fn run(args: &Args) -> Result<()> {
     );
     let mut rows = Table::new(
         "hold-rows.tsv",
-        "set side kind d_ms usd pct usd_lo usd_hi d_vs_0 d_lo d_hi usd_at_dd_of_0 dd_usd sharpe trades won plus_over_minus worst_usd mfe_r mae_r oct_usd nov_usd dec_usd d_vs_40 d40_lo d40_hi lots_after_reject",
+        "set side kind d_ms usd pct usd_lo usd_hi d_vs_0 d_lo d_hi usd_at_dd_of_0 dd_usd sharpe trades won plus_over_minus worst_usd mfe_r mae_r oct_usd nov_usd dec_usd d_vs_40 d40_lo d40_hi lots_after_reject cd_lo cd_hi",
     );
     let mut kept = Table::new(
         "hold-lots.tsv",
         "set side kind d_ms taken kept new lost kept_r kept_r_at_0 new_r lost_r",
     );
     let of_cell = |cell: u32, s: Set| -> Vec<&Lot> {
-        let v: Vec<&Lot> = lots.iter().filter(|l| l.cell == cell).collect();
+        let v: Vec<&Lot> = lots
+            .iter()
+            .filter(|l| {
+                if cell < MIX {
+                    l.cell == cell
+                } else {
+                    (l.cell == BASE && l.sd > 0) || (l.cell == cell - MIX && l.sd < 0)
+                }
+            })
+            .collect();
         grant(&in_set(&v, s))
     };
+    let mut books = cells.clone();
+    if args.mix {
+        books.extend(
+            cells
+                .iter()
+                .filter(|c| c.2 != BASE)
+                .map(|c| (format!("mix-{}", c.0), c.1, c.2 + MIX)),
+        );
+    }
     for (set, s) in SETS {
         let base = of_cell(BASE, s);
         for (side, sd) in SIDES {
@@ -524,7 +557,7 @@ pub fn run(args: &Args) -> Result<()> {
                 .filter(|l| on_side(l, sd))
                 .collect();
             let blocks_40 = blocks_of(row_40.iter().copied(), Lot::usd);
-            for (kind, d_ms, cell) in &cells {
+            for (kind, d_ms, cell) in &books {
                 let cell = *cell;
                 // the deposit is shared by both sides; a side is read out of the joint book
                 let joint = of_cell(cell, s);
@@ -546,8 +579,9 @@ pub fn run(args: &Args) -> Result<()> {
                 let over_40 = over_40.unwrap_or([f64::NAN; 3]);
                 let resent = v
                     .iter()
-                    .filter(|l| again.contains(&(cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
+                    .filter(|l| again.contains(&(l.cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
                     .count();
+                let by_coin_day = band(&coin_days(&v, &was), args.draws, args.seed);
                 rows.push(&[
                     set.into(),
                     side.into(),
@@ -576,11 +610,13 @@ pub fn run(args: &Args) -> Result<()> {
                     num(over_40[1]),
                     num(over_40[2]),
                     a_grid(resent),
+                    num(by_coin_day.0),
+                    num(by_coin_day.1),
                 ]);
                 let stopped: Vec<&Lot> = v
                     .iter()
                     .copied()
-                    .filter(|l| stops.contains(&(cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
+                    .filter(|l| stops.contains(&(l.cell, l.phase, l.coin.clone(), l.sd, l.t_in)))
                     .collect();
                 let early: Vec<&&Lot> = stopped
                     .iter()

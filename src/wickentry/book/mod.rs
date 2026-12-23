@@ -517,6 +517,9 @@ pub enum BookCmd {
         /// `kind:d_ms:cell`, read in place of the list of `hold.rs`
         #[arg(long = "cell")]
         cells: Vec<String>,
+        /// beside every cell a row of the longs of the live rule with the cell's shorts (H-530)
+        #[arg(long)]
+        mix: bool,
         #[arg(long, default_value_t = 6)]
         threads: usize,
         #[arg(long)]
@@ -1064,6 +1067,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             gate_runs,
             tape,
             cells,
+            mix,
             threads,
             out,
             draws,
@@ -1075,6 +1079,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             gate_runs,
             tape,
             cells: recheck::hold::parse_cells(&cells)?,
+            mix,
             threads,
             out,
             draws,
