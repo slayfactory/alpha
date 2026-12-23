@@ -285,11 +285,11 @@ fn kind(a: Option<Around>) -> &'static str {
     }
 }
 
-struct Days(HashMap<(String, i64), (i64, u64, f64)>);
+pub struct Days(pub HashMap<(String, i64), (i64, u64, f64)>);
 
 impl Days {
     /// Is the step of the last day before `t` with 1 000 prints (the own day's where there is none) under 0.01 % of `price`.
-    fn fine(&self, sym: &str, t: i64, price: f64) -> Result<bool> {
+    pub fn fine(&self, sym: &str, t: i64, price: f64) -> Result<bool> {
         let day = t.div_euclid(DAY_MS);
         let get = |d: i64| self.0.get(&(sym.to_string(), d));
         let step = (day - 14..day)

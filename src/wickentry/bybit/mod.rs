@@ -14,6 +14,7 @@ pub mod reader;
 pub mod scan;
 pub mod universe;
 pub mod vendor;
+pub mod venue;
 
 use anyhow::Result;
 
@@ -31,6 +32,14 @@ pub enum BybitCmd {
     Blind(blind::BlindArgs),
     /// the exit price of a run's lots by the protocol's rule
     Price(price::PriceArgs),
+    /// H-511: the lots of the pass with the send of each exit
+    VenueLots(venue::LotsArgs),
+    /// the vendor's book hours of the exits
+    VenueBooks(venue::BooksArgs),
+    /// the exit price of every lot by Bybit's book
+    VenuePrice(venue::PriceBooksArgs),
+    /// the rows of one exit's book, for a count by hand
+    VenueHand(venue::HandArgs),
 }
 
 pub fn run(cmd: BybitCmd) -> Result<()> {
@@ -41,6 +50,10 @@ pub fn run(cmd: BybitCmd) -> Result<()> {
         BybitCmd::Fetch(a) => fetch::run(&a),
         BybitCmd::Blind(a) => blind::run(&a),
         BybitCmd::Price(a) => price::run(&a),
+        BybitCmd::VenueLots(a) => venue::lots(&a),
+        BybitCmd::VenueBooks(a) => venue::books(&a),
+        BybitCmd::VenuePrice(a) => venue::price_books(&a),
+        BybitCmd::VenueHand(a) => venue::hand(&a),
     }
 }
 
