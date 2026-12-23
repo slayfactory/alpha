@@ -1,0 +1,28 @@
+what	value
+grids	4
+blows in the marks file	3659
+blows with status ok	3659
+blows with one unknown	0
+blows with twins unknown	305
+fills	6095
+walked lots without a book after the exit	0
+rises: trades, all grids	2986
+rises: trades with a real price	2946
+rises: coins	163
+rises: coin-days	398
+rises: one unknown trades	0
+rises: one borders	0.187179 0.405405
+rises: twins unknown trades	228
+rises: twins borders	1.018090 1.624230
+rises: place unknown trades	0
+rises: place borders	0.174779 0.451149
+falls: trades, all grids	3109
+falls: trades with a real price	3088
+falls: coins	191
+falls: coin-days	489
+falls: one unknown trades	0
+falls: one borders	0.229358 0.400000
+falls: twins unknown trades	80
+falls: twins borders	1.086415 1.818287
+falls: place unknown trades	0
+falls: place borders	0.201613 0.458824
