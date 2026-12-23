@@ -94,3 +94,20 @@ The executor's readings where neither the page nor these four say:
 - Halves: 1 October - 8 November and 9 November - 18 December. Bands: 95 %, 5 000 draws, seed 1493, by 3-day blocks and by coin-days; the wider one is the word.
 - Step 0's pass is run once more for two columns (refused moves of an order, the time of the first print at the price) and the refused orders; its counts must come out the same.
 
+## Power, written before any R (`before-wall/power.tsv`)
+
+Mean square of R summed by cluster, without the sign; «seen» = 2.8 standard errors of R a lot.
+
+| set | clusters | fills | n clusters | mean square | standard error | seen |
+|---|---|---|---|---|---|---|
+| true wall 1.5 % | coin-day | 421 | 165 | 54.85 | 0.23 | **0.63 R** |
+| | 3-day block | 421 | 25 | 713.58 | 0.32 | **0.89 R** |
+| the same, coins of the 15 % bound | coin-day | 313 | 131 | 58.55 | 0.28 | 0.78 R |
+| | 3-day block | 313 | 25 | 434.21 | 0.33 | 0.93 R |
+
+The page hoped for 0.31 - 0.40 R by the live lots' spread: the fills cluster (4 December, IRYSUSDT), so a smaller R than 0.6 - 0.9 is not seen here. The word «the wall adds» compares two such numbers and sees less still.
+
+Blind counts of the two rows: **180 of the 421 fills** come within 60 s of the close of the lot before on the same coin and side (by the arming and by the fill alike); 5 fills are of an order one of whose moves was refused.
+
+The second pass of step 0 gave the same counts, the same orders at once, the same by-bound table and the same rows in the old columns.
+
