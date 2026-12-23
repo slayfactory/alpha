@@ -1,9 +1,11 @@
-//! TK-1125, H-537 (PS-1547): a limit before the exchange's wall. Step 0 only, blind: the hours found from public minute candles (`hours`), the order machine over the tape and the one-second mark stream
-//! (`machine`), and the count of orders with no R and no $ (`read`, `report`).
+//! TK-1125, H-537 (PS-1547): a limit before the exchange's wall. Step 0, blind: the hours found from public minute candles (`hours`), the order machine over the tape and the one-second mark stream
+//! (`machine`), and the count of orders with no R and no $ (`read`, `report`). Steps 1 - 5: the stored fills walked to their exits (`exits`) and the reading (`reading`).
 
+pub mod exits;
 pub mod hours;
 pub mod machine;
 pub mod read;
+pub mod reading;
 pub mod report;
 
 /// The places of the order before the wall, a share of the wall; the registered one first.

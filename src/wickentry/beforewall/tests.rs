@@ -1,3 +1,4 @@
+use super::exits::{close, Out, Prints};
 use super::machine::{price_of, End, Ends, Machine, Order, Tape};
 use super::VARIANTS;
 use crate::wickentry::newhighs::wall_stream::Marks;
@@ -136,4 +137,68 @@ fn one_order_a_coin_and_side() {
         &[(2_000, 100.0)],
     );
     assert_eq!(got.iter().filter(|o| o.sd == -1).count(), 1);
+}
+
+/// A long lot filled on print 0 at 100 ms; the prints after it, each with "did it hit the bid".
+fn closing(prints: &[(i64, f64, bool)], stop: f64, macd: i64, target: Option<f64>) -> Out {
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<i64> = prints.iter().map(|x| px(x.1)).collect();
+    let bm: Vec<bool> = prints.iter().map(|x| x.2).collect();
+    let x = Prints {
+        t: &t,
+        p: &p,
+        bm: &bm,
+    };
+    close(&x, 0, 1, px(stop), macd, target.map(px))
+}
+
+#[test]
+fn nothing_of_ours_stands_before_the_fill_is_known_and_our_order_has_flown() {
+    // the stop is touched 1 ms after the fill: sent when the fill is known (104), there at 108
+    let got = closing(
+        &[
+            (100, 100.0, true),
+            (101, 97.0, true),
+            (107, 96.0, true),
+            (108, 96.5, false),
+            (109, 95.5, true),
+        ],
+        98.0,
+        i64::MAX,
+        None,
+    );
+    assert_eq!(
+        (got.how, got.t_dec, got.t_out, got.px),
+        ("stop", 101, 109, px(95.5))
+    );
+}
+
+#[test]
+fn an_exit_fills_on_our_own_side_from_its_arrival() {
+    // the bar closes at 250: there at 254; the lift of the ask at 254 is not ours
+    let got = closing(
+        &[
+            (100, 100.0, true),
+            (253, 101.0, true),
+            (254, 101.5, false),
+            (255, 101.2, true),
+        ],
+        98.0,
+        250,
+        None,
+    );
+    assert_eq!((got.how, got.t_out, got.px), ("macd", 255, px(101.2)));
+}
+
+#[test]
+fn the_target_needs_a_print_beyond_it() {
+    let prints = [
+        (100, 100.0, true),
+        (105, 103.0, false),
+        (200, 102.0, false),
+        (300, 102.5, false),
+    ];
+    // a print beyond before the order stands (108), a print at the price, then one beyond
+    let got = closing(&prints, 98.0, 150, Some(102.0));
+    assert_eq!((got.how, got.t_out, got.px), ("target", 300, px(102.0)));
 }

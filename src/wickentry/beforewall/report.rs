@@ -53,6 +53,8 @@ pub struct Tally {
     pub cells: Vec<[Cell; 2]>,
     /// the fills and the touches at the price
     pub rows: Vec<Held>,
+    /// the orders refused at their arrival
+    pub refused: Vec<Held>,
     pub signals: [u64; 2],
     pub missing_days: u32,
 }
@@ -100,6 +102,12 @@ impl Tally {
             c.at_price_only += u64::from(o.at_price && !filled);
             if o.end != End::Refused && o.end_t > o.arm_t + FLIGHT_MS {
                 c.resting.push((o.arm_t + FLIGHT_MS, o.end_t));
+            }
+            if o.end == End::Refused {
+                self.refused.push(Held {
+                    coin: self.coin,
+                    order: *o,
+                });
             }
             if filled || o.at_price {
                 self.rows.push(Held {
@@ -179,6 +187,7 @@ pub struct Tables {
     pub by_bound: String,
     pub at_once: String,
     pub rows: String,
+    pub refused: String,
 }
 
 pub fn tables(tallies: &[Tally], names: &[String], live: &LiveLots) -> Tables {
@@ -189,7 +198,7 @@ pub fn tables(tallies: &[Tally], names: &[String], live: &LiveLots) -> Tables {
     let mut once =
         String::from("wall\tplace_pct\torders\tms_with_any\tshare_over_two\tp95\tmost\n");
     let mut rows = String::from(
-        "coin\twall\tplace_pct\tsd\tarm_ms\tend_ms\tend\tprice\tarm_mark\trow_stamp\tfill_mark\twall_px\tfill_px\tstop\tmoves\tat_price\tmark_walk_pct\tlive_first_grid\tlive_any_grid\tout_ms\n",
+        "coin\twall\tplace_pct\tsd\tarm_ms\tend_ms\tend\tprice\tarm_mark\trow_stamp\tfill_mark\twall_px\tfill_px\tstop\tmoves\tat_price\tmark_walk_pct\tlive_first_grid\tlive_any_grid\tout_ms\tmoves_refused\tat_ms\n",
     );
     for v in 0..VARIANTS {
         let (w, q) = split(v);
@@ -301,7 +310,7 @@ pub fn tables(tallies: &[Tally], names: &[String], live: &LiveLots) -> Tables {
             };
             let _ = writeln!(
                 rows,
-                "{sym}\t{}\t{}\t{}\t{}\t{}\t{end}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{sym}\t{}\t{}\t{}\t{}\t{}\t{end}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 wall_name(w.min(WALLS.len() - 1)),
                 PLACES.get(q).copied().unwrap_or(0.0) * 100.0,
                 o.sd,
@@ -319,14 +328,38 @@ pub fn tables(tallies: &[Tally], names: &[String], live: &LiveLots) -> Tables {
                 num(walk(o)),
                 u8::from(got.0),
                 u8::from(got.1),
-                o.out_t
+                o.out_t,
+                o.moves_refused,
+                o.at_t
             );
         }
     }
+    let refused = refused_rows(tallies, names);
     Tables {
+        refused,
         counts,
         by_bound,
         at_once: once,
         rows,
     }
+}
+
+fn refused_rows(tallies: &[Tally], names: &[String]) -> String {
+    let mut out = String::from("coin\twall\tplace_pct\tsd\tarm_ms\tend_ms\tprice\n");
+    for h in tallies.iter().flat_map(|t| &t.refused) {
+        let o = &h.order;
+        let (w, q) = split(o.variant);
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            names.get(h.coin).map_or("", String::as_str),
+            wall_name(w),
+            PLACES.get(q).copied().unwrap_or(0.0) * 100.0,
+            o.sd,
+            o.arm_t,
+            o.end_t,
+            o.price
+        );
+    }
+    out
 }

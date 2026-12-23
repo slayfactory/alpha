@@ -48,10 +48,10 @@ pub struct ReadArgs {
     pub out: PathBuf,
 }
 
-struct TapeEnds<'a> {
-    t: &'a [i64],
-    p: &'a [f64],
-    tick: f64,
+pub(super) struct TapeEnds<'a> {
+    pub t: &'a [i64],
+    pub p: &'a [f64],
+    pub tick: f64,
 }
 
 impl TapeEnds<'_> {
@@ -79,7 +79,7 @@ impl Ends for TapeEnds<'_> {
     }
 }
 
-fn gcd(a: i64, b: i64) -> i64 {
+pub(super) fn gcd(a: i64, b: i64) -> i64 {
     let (mut a, mut b) = (a.abs(), b.abs());
     while b != 0 {
         (a, b) = (b, a % b);
@@ -162,6 +162,7 @@ pub fn run(a: &ReadArgs) -> Result<()> {
         ("by-bound", &got.by_bound),
         ("at-once", &got.at_once),
         ("rows", &got.rows),
+        ("refused", &got.refused),
     ] {
         std::fs::write(a.out.join(format!("bw-{name}.tsv")), text)?;
     }

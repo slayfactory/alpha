@@ -1,5 +1,5 @@
 #!/bin/sh
-# Glue: TK-1125 H-537 step 0 on srv. $1 = hours | fetch <wall ...> | read. Computes nothing: the hours, the mark stream's fetch (compact files in /dev/shm, floor 4 GB free there) and the blind tables
+# Glue: TK-1125 H-537 step 0 on srv. $1 = hours | fetch <wall ...> | read | exits | reading. Computes nothing: the hours, the mark stream's fetch (compact files in /dev/shm, floor 4 GB free there) and the blind tables
 # are `alpha-wickentry new-highs before-wall*` / `wall-fetch`.
 # systemd-run --unit=tk1125-bw --collect -p MemoryMax=16G -p EnvironmentFile=/root/.chft.env sh /data/tk1125/beforewall/run.sh hours
 set -eu
@@ -20,5 +20,11 @@ case $mode in
   read)
     $BIN new-highs before-wall --symbols $L --exinfo $E --mark $M --lots /data/tk1125/spot/lots/lots.tsv --threads $THREADS --out $W/tables > read.log 2> read.err || { tail -20 read.err; exit 1; }
     cat read.log ;;
+  exits)
+    $BIN new-highs before-wall-exits --rows $W/tables/bw-rows.tsv --refused $W/tables/bw-refused.tsv --exinfo $E --threads $THREADS --out $W/exits > exits.log 2> exits.err || { tail -20 exits.err; exit 1; }
+    cat exits.log $W/exits/power.tsv ;;
+  reading)
+    $BIN new-highs before-wall-reading --lots $W/exits/lots.tsv --after $W/exits/after.tsv --live /data/tk1125/spot/lots/lots.tsv --exinfo $E --out $W/reading > reading.log 2> reading.err || { tail -20 reading.err; exit 1; }
+    cat reading.log ;;
 esac
 echo "DONE $mode $(( $(date +%s) - s )) s"

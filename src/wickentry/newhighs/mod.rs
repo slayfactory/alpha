@@ -44,6 +44,10 @@ pub enum Cmd {
     BeforeWallHours(crate::wickentry::beforewall::hours::HoursArgs),
     /// TK-1125, H-537 step 0: the orders before the wall, blind
     BeforeWall(crate::wickentry::beforewall::read::ReadArgs),
+    /// H-537 step 1: the stored fills walked to their exits
+    BeforeWallExits(crate::wickentry::beforewall::exits::ExitArgs),
+    /// H-537 steps 1 - 5: the tables of the lots
+    BeforeWallReading(crate::wickentry::beforewall::reading::ReadingArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -57,6 +61,8 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::Spot(a) => spot::run(a),
         Cmd::BeforeWallHours(a) => crate::wickentry::beforewall::hours::run(a),
         Cmd::BeforeWall(a) => crate::wickentry::beforewall::read::run(a),
+        Cmd::BeforeWallExits(a) => crate::wickentry::beforewall::exits::run(a),
+        Cmd::BeforeWallReading(a) => crate::wickentry::beforewall::reading::run(a),
     }
 }
 

@@ -51,6 +51,8 @@ pub struct Order {
     pub moves: u32,
     pub moves_refused: u32,
     pub at_price: bool,
+    /// the first print at the price
+    pub at_t: i64,
     /// the mark of the row that priced it at the arming
     pub arm_mark: i64,
     /// at the fill: the mark row known, its stamp, the wall it draws, the print, the stop, and when the lot is over
@@ -328,6 +330,9 @@ impl<'m> Machine<'m> {
                     Self::fill(self.marks, live, tape, i, now, ends);
                     slot.busy_until = live.o.out_t.saturating_add(FLIGHT_MS);
                 } else if past == 0 {
+                    if !live.o.at_price {
+                        live.o.at_t = now;
+                    }
                     live.o.at_price = true;
                 }
             }
