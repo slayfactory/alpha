@@ -67,6 +67,9 @@ pub struct FlightArgs {
     pub power: f64,
     /// `--lots` with sizes that follow the deposit (`flight_reinvest.rs`)
     pub reinvest: Option<ReinvestArgs>,
+    /// `--beyond-after`: a volume band whose charge is 0 takes the charge of all lots (the walk's flag of the same name prices the exits
+    /// past the last band)
+    pub beyond_after: bool,
 }
 
 /// `--reinvest-lev`, `--reinvest-caps`' run directories are `runs`, `--reinvest-frozen`.
@@ -667,6 +670,9 @@ impl Price {
     }
 }
 
+/// 0.05 bps, a fraction: a charge under it prints as 0.0 bps.
+const ZERO_CHARGE: f64 = 0.05e-4;
+
 /// The charge of an exit without a book: the mean of the worst quarter of model-minus-walk of its volume band, over every walked lot
 /// that neither netted nor crossed.
 struct Charges {
@@ -700,8 +706,17 @@ impl Charges {
     }
 
     fn at(&self, l: &Lot) -> f64 {
-        let band = band_of(l.said.day_usd);
+        self.of_band(band_of(l.said.day_usd))
+    }
+
+    fn of_band(&self, band: usize) -> f64 {
         self.bands.get(&band).copied().unwrap_or(self.any)
+    }
+
+    /// `--beyond-after`: a band whose charge is 0 (under `ZERO_CHARGE`, a negative one too) is as a band without a walked lot of its own.
+    fn without_zero_bands(mut self) -> Charges {
+        self.bands.retain(|_, c| *c >= ZERO_CHARGE);
+        self
     }
 }
 
@@ -1023,7 +1038,10 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         )?;
     }
 
-    let gaps = Charges::of(&lots);
+    let mut gaps = Charges::of(&lots);
+    if args.beyond_after {
+        gaps = gaps.without_zero_bands();
+    }
     let ctx = ctx_of(args, &lots, grids);
 
     if args.border || args.joint {

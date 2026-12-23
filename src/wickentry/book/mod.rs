@@ -609,6 +609,9 @@ pub enum BookCmd {
         /// `--reinvest-lev`: no order above this many $
         #[arg(long, requires = "reinvest_lev")]
         order_ceil: Option<f64>,
+        /// an exit without a book whose volume band has a charge of 0 takes the charge of all lots
+        #[arg(long)]
+        beyond_after: bool,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -1079,6 +1082,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             reinvest_lev,
             reinvest_frozen,
             order_ceil,
+            beyond_after,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -1127,6 +1131,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                         ceil: order_ceil.unwrap_or(f64::INFINITY),
                     }
                 }),
+                beyond_after,
             },
         ),
         BookCmd::Wait {
@@ -1166,6 +1171,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 lots_ticks: Vec::new(),
                 power: 500.0,
                 reinvest: None,
+                beyond_after: false,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

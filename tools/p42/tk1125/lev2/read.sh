@@ -31,7 +31,7 @@ read_() {
     again "$D" $fills
   fi
   $BIN book flight --run $runs --walk $D/walk.tsv --base-run $base --base-walk $L/walk.tsv --names $T/names.tsv --store $S --threads 3 --out $D/flight \
-    --lots-cell 1504 --lots $D --lots-own --lots-step-under 0.0001 --lots-ticks $ticks "$@" > $D/flight.log 2> $D/flight.err || { tail -5 $D/flight.err; exit 1; }
+    --lots-cell 1504 --lots $D ${WALK:-} --lots-own --lots-step-under 0.0001 --lots-ticks $ticks "$@" > $D/flight.log 2> $D/flight.err || { tail -5 $D/flight.err; exit 1; }
 }
 . $P/lib.sh
 runs_of() { echo "$P/x$1/p0 $P/x$1/p500 $P/x$1/p250 $P/x$1/p750"; }

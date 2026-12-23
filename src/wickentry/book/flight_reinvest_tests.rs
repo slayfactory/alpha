@@ -125,3 +125,18 @@ fn a_lot_that_does_not_fit_beside_the_open_ones_is_left_out() {
     assert!(t[0].taken && !t[1].taken);
     close(t[1].size, 500.0);
 }
+
+#[test]
+fn a_band_with_no_charge_takes_the_charge_of_all_lots() {
+    use super::super::Charges;
+    let of = || Charges {
+        bands: std::collections::BTreeMap::from([(0, 0.0092), (2, -3.5e-7)]),
+        any: 0.0107,
+        booked: true,
+    };
+    // the band of 2 has walked lots, their charge is nothing; the band of 1 has none
+    close(of().of_band(2), 0.0);
+    close(of().without_zero_bands().of_band(2), 0.0107);
+    close(of().without_zero_bands().of_band(1), 0.0107);
+    close(of().without_zero_bands().of_band(0), 0.0092);
+}

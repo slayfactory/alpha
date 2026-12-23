@@ -41,6 +41,26 @@ Owner, 23.12: «ок ладно дай второе плечо и выгрузи
 - Reinvestment without the market's cap and without a deeper book (the same sizing on the fixed lots' prices, no `m_in` cap): leverage 1 ends at 3 700 $ (+640 %) against 2 997 $; leverage 2 at 22 233 $ (+4 347 %) against 7 080 $.
 - Liquidation: at most 1.75 x the deposit is open and the deepest running loss of one lot is 7.8 % of it (the books are per lot; open lots together are not marked at once: not counted).
 
+## Ceiling of one order, $ (reinvested; mean of the four grids, grid 0 in brackets)
+
+`book flight --order-ceil`, `ceil.sh`, no engine pass, outputs srv `/data/tk1125/lev2/ceil/`. No value is picked; the page is unchanged.
+
+| leverage, ceiling $ | end, $ | gain, % | drawdown, % | Sharpe | Oct / Nov / Dec, % | planned $ not filled, % | lost in the exit's book, $ |
+|---|---|---|---|---|---|---|---|
+| 1x, 1 000 | 2 775 (2 749) | 455 | 9.4 (9.4) | 10.03 | 214 / 51 / 17 | 2.8 | 779 |
+| 1x, 2 000 | 3 010 (2 966) | 502 | 9.6 (9.4) | 9.95 | 215 / 64 / 16 | 3.1 | 1 188 |
+| 1x, none (3 000 up is the same) | 2 997 (2 958) | 499 | 9.6 (9.4) | 9.91 | 215 / 64 / 16 | 3.1 | 1 216 |
+| 2x, 1 000 | 3 567 (3 529) | 613 | 10.8 (11.5) | 8.84 | 369 / 35 / 13 | 3.3 | 1 060 |
+| 2x, 2 000 | 5 459 (5 378) | 992 | 15.9 (16.8) | 8.36 | 562 / 46 / 13 | 4.6 | 1 904 |
+| 2x, 3 000 | 6 454 (6 343) | 1 191 | 16.5 (16.8) | 8.72 | 606 / 62 / 13 | 5.5 | 2 692 |
+| 2x, 5 000 | 7 792 (7 620) | 1 458 | 16.8 (16.8) | 8.84 | 662 / 89 / 9 | 7.6 | 4 175 |
+| 2x, 8 000 | 8 074 (7 826) | 1 515 | 22.6 (22.2) | 8.52 | 662 / 113 / 0 | 9.1 | 6 421 |
+| 2x, none | 7 080 (6 818) | 1 316 | 24.8 (27.9) | 7.97 | 662 / 120 / -15 | 10.7 | 7 683 |
+
+## Speed of the reinvested walk
+
+A later round walks only the lots whose size is more than 1 $ away from the size they were walked at; the two leverages run side by side. Wall of both: before 431 + 665 = 1 096 s (one after the other, every round in full), after 818 s (srv load average about 19: a build and two other jobs). `money.tsv` differs by at most 0.17 $ (deposit at the end 0.10 $), not byte for byte; the rounds are the same (4 and 6). The nine books of the table above: 1 298 s.
+
 ## Weak points
 
 - Orders up to 13 400 $ (2x reinvested) are read against a stored book and the prints of one second; our own market impact on later prints is not modelled. December is negative there.
@@ -50,4 +70,4 @@ Owner, 23.12: «ок ладно дай второе плечо и выгрузи
 
 ## Where to look next
 
-Cap an order at a fixed $ (the gap between the capped and the free rows is where the market stops letting money through); count the running loss of all open lots together for a real liquidation line.
+Count the running loss of all open lots together for a real liquidation line.
