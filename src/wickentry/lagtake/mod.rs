@@ -15,6 +15,7 @@
 )]
 
 pub mod data;
+pub mod okx;
 pub mod pass;
 pub mod report;
 pub mod sim;
@@ -34,7 +35,7 @@ pub enum LagCmd {
     Blind(report::Args),
     /// the look: $ and net % (a look, no word)
     Look(report::Args),
-    /// H-515 step 1: the $ of OKX's book at the arrival, on stored triggers
+    /// H-515, PS-1525 + PS-1527: October's blind step on OKX (fills, size, who went to whom, spread)
     Size(size::Args),
 }
 
