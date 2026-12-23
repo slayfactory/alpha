@@ -8,7 +8,7 @@ Drop basis: 11 conditions, 5 checked as detectors (the gap: 156 of 188 stand at 
 False positive: n/a - no money was read. In the counts one coin on one day (BTWUSDT, 26 October) holds 63 of 130 fills.
 False negative: n/a - no variants compared by money.
 
-No $ and no R of the trade was counted or printed. 1 November - 18 December was not opened.
+**The ruling on the size gate (evening, GO) is at the end of this file.** No $ and no R of the trade was counted or printed. 1 November - 18 December was not opened.
 
 ## 1. Is OKX beside Binance
 A jump on one exchange after 50 quiet ms on both; the first ms at which the other has gone half of it the same way. Hour 14 UTC of the four days.
@@ -115,3 +115,72 @@ The index by the ms and the band of October; OKX's book at the arrival; RPI mark
 - If the band turns out to refuse the best ones, the other side of the same fact is a trade: a price that may not go further at once is a price that goes there later. Needs OKX's index by the ms.
 
 Material: srv `/data/tk1125/critic-okx/` (`tk1125-crokx-days.txt`, `-dist.txt`, `-dist2.txt`, `-feed.txt`, `triggers.tsv`, code in `crl/`, `idx.py`). OKX's pages read 23.12.2026: price limits https://www.okx.com/en-gb/help/iii-price-limit-rules , fees https://www.okx.com/en-us/learn/what-is-okx-perpetual-futures , RPI https://www.okx.com/help/okx-retail-price-improvement-program-rpi .
+
+# Ruling on the size gate (PS-1525, step 1), 23.12.2026, evening
+
+**GO to the October blind step, with the amendment below. The page is decidable: its fills are the ones its own limit takes, not the 130. There the book held 1 859 $ at the median, 811 $ after the most careful cut, against 100 $ (stop) and 500 $ (full deposit). But I wrote the text and ruled on it knowing the numbers, so the four days are not a passed gate: the size is asked once more, by the harder measure, on the 27 October days nobody has opened.**
+
+Scope vs owner words: «не там где не можем доказать» - the size is taken by the smaller of two estimates and re-asked on unseen days; «история с окексом слабая да?» - by the counts yes: 26 fills in four days outside one coin-day, coin-days 9 to 7 for OKX at + 1 s.
+Speed first: 14 s on two cores, 63 trade hours; the wait was the build of the probe (6 min on a loaded srv), not the count.
+Drop basis: 3 conditions, 3 checked as detectors (the cell's limit: takes 61 of 130; the size: below; the unit rule: 7 of 188 rows out, 0 fills), 0 only label.
+False positive: the ruling itself is one, if the definition was bent to the number; the guard is point 3 of the amendment.
+False negative: a stop on 5 $ would have been one: that number joins one trade's fills with another trade's limit.
+
+No result of a trade, no net %, was counted or printed. 1 November - 18 December was not opened.
+
+## 1. Which fills the page means
+Registered 17:46, before the size was counted (file of 19:24):
+- Point 5: the first taker of our side after the arrival, within 1 s, «At the limit or better = filled at his price; worse or none = no trade». Point 6: the limit is the nearer of Binance's less 0.5 % and OKX's band; «This is the cell of the page»; the trade without the band «is a row and gives no word».
+- Step 1 asks for «$ at our limit or better … on the fills», to set «the deposit of the trade». Fill, limit and trade are all defined above it. By point 5 a print beyond the limit is «no trade», and a gate on a trade's deposit cannot be asked of no trades.
+- The 130 stand on the page in «What can kill it», as my count under the older rule (PS-1522's limit, no band, a 5 ms window).
+- **Two pairs belong together:** the band's limit with its own fills, 1 859 $; no band with the 130, 5 255 $. The 5 $ takes the limit of the first and the fills of the second.
+- **Against this reading,** and mine to say: the «Development» of my record says «the book at 130 arrivals», and step 1 names the same four days. The record is not the registered page, and the page's definitions are not ambiguous, but whoever read both could count the 130. Hence point 3 below.
+
+Counted anew from the tape by points 5 and 6: **61 fills** (59 that the older rule also filled at such a price, and 2 more); 58 in the cell's own walk, where a refused order blocks the next until the print has stood under 2.5 %. The coordinator's 60 is the same group cut from rounded prices. Correction to my first table: 8 of the 188 rows are the same coin, side and ms twice, none a fill; 180 triggers.
+
+## 2. The fills of the cell, and is the money still there
+58 fills: BTWUSDT 32, 26 October 41, 16 coin-days, 14 contracts, 44 coin-minutes.
+
+| $ at the cell's limit or better | 25 / 50 / 75 % | >= 100 $ | >= 500 $ | without BTWUSDT (26): median, >= 100 $ |
+|---|---|---|---|---|
+| A. book before the arrival (the gate's letter) | 245 / 1 859 / 21 415 | 46 | 42 | 1 859, 18 |
+| printed on our side between that book and the arrival | 0 / 429 / 9 199 | 32 | 27 | 2 474, 17 |
+| B. A less those prints | 0 / 1 341 / 9 594 | 38 | 34 | 110, 13 |
+| the next book, about 55 ms after the arrival | 176 / 1 189 / 4 208 | 46 | 38 | 889, 19 |
+| C. the next book plus the prints before it | 427 / 2 700 / 5 665 | 51 | 42 | 2 700, 21 |
+| **the smaller of B and C** | 0 / **811** / 2 777 | 37 | 31 | **6**, 12 |
+| the ms of the first print | 40 / 100 / 405 | 28 | 11 | 296, 14 |
+| taken by others within 100 ms / 1 s after the arrival | 435 / 4 599 at the median | 36 / 56 | 27 / 50 | 2 030 / 7 057; 18 / 26 |
+
+- **It is eaten and refilled, not gone.** In 26 of 58 the book is older than the trigger; the burst's takers eat 429 $ of it at the median before we land. Of the 42 that showed 500 $, one shows under 100 $ in the next book and the prints together.
+- B is hard: it subtracts prints but knows no refill, nor RPI orders eaten that never stood in this book. C is kind: it counts what was posted after us. Neither is a bound; the smaller one is the careful estimate.
+- **Weak spot:** outside BTWUSDT the careful estimate has no size in half of the fills (12 of 26 at 100 $ and more). An IOC that finds nothing costs nothing, so this makes trades rarer, not worse.
+
+| the second gate, cell's own walk | + 1 s OKX / Binance / left | coin-days | + 5 s | coin-days |
+|---|---|---|---|---|
+| 58 fills | 68 / 7 / 24 % | 9 : 7 | 36 / 55 / 9 % | 8 : 8 |
+| without BTWUSDT, 26 | 90 / -3 / 13 % | 8 : 7 | 53 / 41 / 7 % | 8 : 7 |
+
+It passes at + 1 s, by one coin-day of margin outside BTWUSDT. After 5 s Binance does most of it. Control: the same code on the 130 gives 80 / -6 and 53 / 38, my first count was 80 / -4 and 52 / 39.
+
+## 3. The amendment (exact text, before any further count)
+«**Amendment 1 to PS-1525, before the 27 other October days are read and before any net %.** Step 1's size was counted on 2, 10, 18, 26 October. The brief had asked it of the critic's 130 fills, about 70 of which are no trades by point 6; the definition below was written down after the numbers were seen (5 $ on the 130, 1 612 $ on 60), so these four days pass no gate.
+1. **Fills** = by points 5 and 6 only: the first taker of our side strictly after the arrival, within 1 s, at the cell's limit (with OKX's band) or better. After an order that did not fill, no new one on that coin and side until the print has stood under 2.5 % from its reference. The same coin, side and ms is one trigger.
+2. **Size** of a fill = the smaller of (B) the book's last state at or before the arrival, $ at the limit or better, less what takers of our side printed there between that state and the arrival, not under zero; (C) the first state after the arrival plus what they printed between the arrival and it. The vendor's OKX book moves every 100 ms. The size sets the deposit and nothing else: no fill is left out for its size, because (C) is known only afterwards.
+3. **The gate is asked of the 27 October days other than 2, 10, 18, 26, once.** Median size of their fills under 100 $: stopped, «no size». 100 - 500 $: the deposit is that median. 500 $ and more: 500 $. Beside it, no word: the same without the largest coin-day, the book's letter (state before the arrival alone), the row without the band.
+4. **Who went to whom,** same 27 days, same fills: if at + 1 s Binance's share is the larger one by the sum or by coin-days, stopped, «Binance came back». + 5 s is written beside it.
+5. **The unit.** Binance's price over OKX's in the ten minutes before must lie within 5 % of the unit the names say: 1 for the same name, 1 000 / 10 000 / 1 000 000 where Binance's name carries that prefix and OKX's does not. Any other ratio, a power of ten too, is another asset: out, counted. This replaces H-513's «near a power of ten». BBUSDT (Binance 0.009, OKX 9.0) goes out: 7 of 188 rows, no fill.
+6. **What stops it next:** point 3, point 4, or October's fills x 48 / 31 under the word's floor of 87 x sd²: then «too few to tell» and step 2 is not run.
+7. **The owner's account.** The question «is there an OKX account that may trade USDT swaps by API» goes to him now. The blind step does not wait for it; step 2 does. «No» parks the page.»
+
+## 4. Is it worth it without a known account
+The blind step yes, the money step no. My four days took 73 s for the counts and 14 s for this one, on one and two cores; 27 days are seven times that, plus the books, with most of the code written. It can end the page for good by three counts. The page's letter put the question «before any code»; code exists already, so the amendment moves it openly to before step 2. What speaks against hoping: one coin on one day is 32 of 58 fills, and half of the others show no size by the careful measure.
+
+## Not checked
+RPI orders in the book and in the prints; the band of October (today's value); triggers my first walk could not see because one of the 130 was open at that ms; whether the vendor's 100 ms state is complete to the depth summed. Today's prices over 478 pairs of the same name: 6 lie outside 5 % of the unit the names say, and the old rule would let OPENAIUSDT (9.93) through.
+
+## Development
+- If the gate falls on size alone, the count to look at is the share of arrivals with 100 $ and more, not the median: an order that finds nothing costs nothing. That is another page, not a rescue of this one.
+- If it passes, the first cut for step 2 is by who took between the book and the arrival: refilled levels against levels that were only eaten.
+
+Material: srv `/data/tk1125/critic-okx/tk1125-crokx-gate.txt`; 78 MB of vendor trades were held in memory and removed.
