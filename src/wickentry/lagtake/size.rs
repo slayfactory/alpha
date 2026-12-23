@@ -487,7 +487,7 @@ impl Share {
     }
 }
 
-fn share(v: &[&Rec], h: usize, pick: fn(&Rec) -> Option<Who>) -> Share {
+fn share(v: &[&Rec], h: usize, pick: Pick) -> Share {
     let mut out = Share::default();
     let mut days: BTreeMap<(&str, i64), (f64, f64)> = BTreeMap::new();
     for r in v {
@@ -504,10 +504,12 @@ fn share(v: &[&Rec], h: usize, pick: fn(&Rec) -> Option<Who>) -> Share {
     out
 }
 
+/// Which of an order's two readings of the prices.
+type Pick = fn(&Rec) -> Option<Who>;
+
 fn who_lines(name: &str, v: &[&Rec]) -> String {
     let mut out = String::new();
-    let picks: [(&str, fn(&Rec) -> Option<Who>); 2] =
-        [("last prints", |r| r.last), ("middle prices", |r| r.mid)];
+    let picks: [(&str, Pick); 2] = [("last prints", |r| r.last), ("middle prices", |r| r.mid)];
     for (by, pick) in picks {
         for (h, after) in [1, 5].into_iter().enumerate() {
             let s = share(v, h, pick);

@@ -427,7 +427,12 @@ mod tests {
         assert!(got[0].fill.is_none() && got[0].arrive == AT + 700_060);
         // back under 2.5 % in between: a new order, filled by the first taker after its arrival
         let jumps = [(700_000, 1.03), (703_000, 1.0), (705_000, 1.031)];
-        let (bn, okx) = base(&jumps, &[(700_070, 1.04, false), (705_090, 1.0, false)]);
+        let after = [
+            (700_070, 1.04, false),
+            (702_000, 1.0, false),
+            (705_090, 1.0, false),
+        ];
+        let (bn, okx) = base(&jumps, &after);
         let (got, _) = run(&bn, &okx, 1.0);
         assert_eq!(got.len(), 2);
         assert_eq!(got[1].fill, Some((1.0, 30)));
