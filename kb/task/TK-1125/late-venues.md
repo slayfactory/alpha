@@ -1,5 +1,7 @@
 # TK-1125 H-513: which exchange is the latest in Binance's burst
 
+**Parked** (owner, 23.12: «почему ты пошел вообще в межбирж если у нас нет ничего для этого?»). Kept as a count, not as a step: «goes on» in the table is the page's old word, H-512 is not run (OKX alone goes on, as H-515 with orders 60 ms late, В-373). To open it again, first a recorder of our own beside the exchanges (the receive times here are the vendor's), then the count of what Binance did after each print: whether it came back to the old price or the other exchange went to it is not known.
+
 **Every set here is chosen with hindsight**: a blow is known only after it was made, so at Binance's half nobody can tell these blows from moves that stop. The counts say how much others traded at an old price, not that it could have been known. Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте».
 
 Set: the 1 070 blows after Bybit moved (12.11 08:20 UTC to 18.12). Behind = a print of the blow's taker side, from Binance's half + k ms up to the exchange's own half, at a price 1 % or more behind Binance's last (standing difference taken out). Code `src/wickentry/otherex/late.rs` (`alpha-wickentry other late`), tables `late-venues/`.
@@ -25,7 +27,7 @@ Rule: the most frequent lag of the exchange's half behind Binance's in the first
 |---|---|---|---|---|
 | Binance | Tokyo (AWS) | engine | reference | |
 | bybit | Tokyo since 12.11 | engine, 1 ms | 1:157 2:152 3:101 4:73 5:53 | 157 / 826 |
-| okx_futures | Tokyo, third-party probes ([1](https://www.tronweekly.com/okx-moves-trading-infrastructure-to-tokyo-with/)), not an OKX source | engine, 1 ms | 2:4 3:4 0:2 1:2 4:2 | 4 / 32: **no real peak** |
+| okx_futures | Tokyo, third-party probes ([1](https://www.tronweekly.com/okx-moves-trading-infrastructure-to-tokyo-with/)), not an OKX source | engine, 1 ms | 2:4 3:4 0:2 1:2 4:2 | 4 / 32: too few to measure. From both sides on ETH, SOL and DOGE (one hour on 13.11, 01.12, 10.12 and 16.12, exchange clocks) OKX answers Binance after 1 ms and Binance answers OKX within 0 - 2 ms, so about 1 ms. The median of 269 ms is the time OKX's price takes on the small coins, not a distance |
 | bitget_futures | not confirmed (a vendor blog says Tokyo, [2](https://cloud.zenlayer.com/blog/crypto-trading-latency-tokyo)) | engine, 1 ms | 2:121 1:109 3:91 4:76 5:50 | 121 / 659 |
 | aster_futures | not found | BTC 1 ms, the set's alt coins on a 50 ms grid | 73:14 78:13 83:13 | 14 / 409 |
 | hyperliquid_futures | validators in Tokyo ([3](https://invezz.com/en-ae/news/2026/03/30/hyperliquid-traders-in-tokyo-gain-200ms-edge-over-global-rivals/)) | block time (no steps under 20 ms) | 87:1 | 1 / 1 |
@@ -44,7 +46,7 @@ OKX's word does not hang on its distance: 149 blows at + 8 and 137 at + 60. Aste
 | hyperliquid_futures | 43 | 106 | 8 / 953 | 20.8 % | 322 / 959 |
 | lighter | 29 | 62 | 70 / 916 | 35.5 % | 407 / 673 |
 
-The rest: another asset under the name (bybit 5, okx 10, bitget 6, aster 12, hyperliquid 3, lighter 13), no print before the blow (aster 65, bitget 10, lighter 9), price finer than 8 decimals (okx 1, SATS). Months: `summary.tsv`. A missing file makes bitget's counts a floor.
+Bybit's 0 % is by the choice of the set: only blows whose half Bybit made are in it. The rest: another asset under the name (bybit 5, okx 10, bitget 6, aster 12, hyperliquid 3, lighter 13), no print before the blow (aster 65, bitget 10, lighter 9), price finer than 8 decimals (okx 1, SATS). Months: `summary.tsv`. A missing file makes bitget's counts a floor.
 
 ## Feed: recorder's time less the exchange's
 
