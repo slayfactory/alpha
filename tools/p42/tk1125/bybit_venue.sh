@@ -33,7 +33,7 @@ books)
 price)
   $BIN bybit venue-price --lots $V/lots.tsv --raw $SHM/raw --tape $STORE --out $V/prices.tsv ${2:-} ;;
 read)
-  $BIN bybit venue-read --lots $V/lots.tsv --prices $V/prices.tsv --binance /data/tk1125/thin-window --symbols $P/u2/symbols.tsv --levels $M/data/levels.tsv --days $M/data/days.tsv --binance-root /data/p42-tk599/tick-store --binance-days /data/tk1125/blow-elsewhere/days.tsv --out $V/tables ;;
+  $BIN bybit venue-read --lots $V/lots.tsv --prices $V/prices.tsv --binance /data/tk1125/thin-window --symbols $P/u2/symbols.tsv --levels $M/data --days $M/data/days.tsv --binance-root /data/p42-tk599/tick-store --binance-days /data/tk1125/blow-elsewhere/days.tsv --tape $STORE --out $V/tables ;;
 *) echo "unknown step $STEP"; exit 1 ;;
 esac
 md5sum $BIN

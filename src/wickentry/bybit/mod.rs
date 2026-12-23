@@ -15,6 +15,7 @@ pub mod scan;
 pub mod universe;
 pub mod vendor;
 pub mod venue;
+pub mod venue_read;
 
 use anyhow::Result;
 
@@ -40,6 +41,8 @@ pub enum BybitCmd {
     VenuePrice(venue::PriceBooksArgs),
     /// the rows of one exit's book, for a count by hand
     VenueHand(venue::HandArgs),
+    /// R, $ and the rows of the page at those prices
+    VenueRead(venue_read::ReadArgs),
 }
 
 pub fn run(cmd: BybitCmd) -> Result<()> {
@@ -54,6 +57,7 @@ pub fn run(cmd: BybitCmd) -> Result<()> {
         BybitCmd::VenueBooks(a) => venue::books(&a),
         BybitCmd::VenuePrice(a) => venue::price_books(&a),
         BybitCmd::VenueHand(a) => venue::hand(&a),
+        BybitCmd::VenueRead(a) => venue_read::run(&a),
     }
 }
 
