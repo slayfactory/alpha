@@ -18,7 +18,7 @@ again() {
   moved=$(cat $sub | grep -vc "^cell" || true)
   echo "$D walks $moved of $(( $(wc -l < $PREV) - 1 )) lots"
   if [ "$moved" = 0 ]; then cp $PREV $D/walk.tsv; return; fi
-  $BIN book walk --fills $sub --store $S --threads 3 --out $D/moved/walk.tsv > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
+  $BIN book walk ${WALK:-} --fills $sub --store $S --threads 3 --out $D/moved/walk.tsv > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
   # by column name: a walk of a subset may hold fewer columns (those no lot of it fills); such a column keeps the old row's value
   awk -F'\t' -v OFS='\t' '
     FNR==1 { if (NR==1) { for (i=1;i<=NF;i++) nc[$i]=i } else { for (i=1;i<=NF;i++) { pc[$i]=i; ph[i]=$i }; n=NF; print }; next }

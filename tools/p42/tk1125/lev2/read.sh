@@ -5,8 +5,9 @@
 # `--reinvest-frozen` at leverage 1, which must give the engine's sizes back. Computes nothing. A later round walks only the lots whose size
 # is more than 1 $ away from the size it was last walked at, and r1 / r2 run side by side (3 threads each). OUT = the output dir (default out).
 # systemd-run --unit=tk1125-lev2-read --collect -p MemoryMax=24G -p CPUQuota=300% -p EnvironmentFile=/root/.chft.env sh /data/tk1125/lev2/read.sh
+# Item 10: the same with OUT=out-beyond BIN=$P/bin/alpha-wickentry-beyond WALK=--beyond-after (exits past the 10 % band at the book after).
 set -eu
-P=/data/tk1125/lev2; T=/data/tk1125/thin-window; L=/data/tk1125/line-wait; BIN=$P/bin/alpha-wickentry; S=/dev/shm/tk1125-lev2-store
+P=/data/tk1125/lev2; T=/data/tk1125/thin-window; L=/data/tk1125/line-wait; BIN=${BIN:-$P/bin/alpha-wickentry}; S=/dev/shm/tk1125-lev2-store
 cd $P
 O=${OUT:-out}
 rm -rf $S $O
@@ -25,7 +26,7 @@ read_() {
   fills=""
   for r in $runs; do fills="$fills $r/fills.tsv"; done
   if [ -z "${PREV:-}" ]; then
-    $BIN book walk --fills $fills --store $S --threads 3 --out $D/walk.tsv > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
+    $BIN book walk ${WALK:-} --fills $fills --store $S --threads 3 --out $D/walk.tsv > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
   else
     again "$D" $fills
   fi
