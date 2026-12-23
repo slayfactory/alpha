@@ -183,6 +183,10 @@ pub enum BookCmd {
         /// the price itself capped at the last print of our own side newer than the book (without one, the last print)
         #[arg(long)]
         cap_own: bool,
+        /// an exit with any of its $ priced past the 10 % band takes the price of the first book after the moment, never better than our
+        /// own side's print; adds the column `beyond_after`
+        #[arg(long)]
+        beyond_after: bool,
         #[arg(long, default_value = crate::wickentry::tape::ROOT)]
         tape: PathBuf,
         /// taker: the entry walks the real depth of the side it takes, 3.5 bps at both ends
@@ -506,6 +510,9 @@ pub enum BookCmd {
         /// the tape marks of the blows of `--blows`, for `stranger` and `hand`
         #[arg(long)]
         who: PathBuf,
+        /// the R step of the registered page, after the blind one
+        #[arg(long)]
+        read_r: bool,
         /// `{"SYM": onboard ms}`
         #[arg(long)]
         ages: PathBuf,
@@ -721,6 +728,21 @@ pub enum BookCmd {
         /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
         #[arg(long, num_args = 1.., requires = "lots_step_under")]
         lots_ticks: Vec<PathBuf>,
+        /// `--lots`: the $ the open lots may hold together, 1000 = leverage 2 on the 500 $ deposit
+        #[arg(long, default_value_t = 500.0, requires = "lots")]
+        buying_power: f64,
+        /// `--lots` with sizes that follow the deposit: a lot risks this many % of it, the order at most this many times it
+        #[arg(long, requires = "lots")]
+        reinvest_lev: Option<f64>,
+        /// `--reinvest-lev` with the deposit held at 500 $ (the gate: the engine's sizes come back)
+        #[arg(long, requires = "reinvest_lev")]
+        reinvest_frozen: bool,
+        /// `--reinvest-lev`: no order above this many $
+        #[arg(long, requires = "reinvest_lev")]
+        order_ceil: Option<f64>,
+        /// an exit without a book whose volume band has fewer than 30 walked lots takes the charge of all lots
+        #[arg(long)]
+        beyond_after: bool,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -930,6 +952,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             max_age_ms,
             no_cap_tape,
             cap_own,
+            beyond_after,
             tape,
             entry,
             risk,
@@ -981,6 +1004,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             exit_deeper,
             cap_tape: (!no_cap_tape).then_some(tape),
             cap_own,
+            beyond_after,
         }),
         BookCmd::Stophole {
             runs,
@@ -1134,6 +1158,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             out,
             threads,
+            read_r,
         } => recheck::passport::run(&recheck::passport::Args {
             runs,
             walk,
@@ -1148,6 +1173,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             out,
             threads,
+            read_r,
         }),
         BookCmd::Backinside {
             runs,
@@ -1292,6 +1318,11 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             lots_own,
             lots_step_under,
             lots_ticks,
+            buying_power,
+            reinvest_lev,
+            reinvest_frozen,
+            order_ceil,
+            beyond_after,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -1332,6 +1363,15 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 lots_own,
                 lots_step_under,
                 lots_ticks,
+                power: buying_power,
+                reinvest: reinvest_lev.map(|lev| {
+                    risktables::follow::rings::late::flight::ReinvestArgs {
+                        lev,
+                        frozen: reinvest_frozen,
+                        ceil: order_ceil.unwrap_or(f64::INFINITY),
+                    }
+                }),
+                beyond_after,
             },
         ),
         BookCmd::Wait {
@@ -1369,6 +1409,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 lots_own: false,
                 lots_step_under: None,
                 lots_ticks: Vec::new(),
+                power: 500.0,
+                reinvest: None,
+                beyond_after: false,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

@@ -6,7 +6,8 @@ use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
 use super::walk::{
-    deeper, price, sums, through_tape, walk, Books, Lot, Status, Walked, MAX_AGE_MS,
+    beyond_after, deeper, price, sums, through_tape, walk, walk_capped, Books, Lot, Status, Walked,
+    MAX_AGE_MS,
 };
 use super::{moments, pipeline, store, taker, Answer, Book};
 use crate::wickentry::retune::natr::Rng;
@@ -1051,7 +1052,8 @@ mod backinside {
 mod passport {
     use crate::wickentry::book::recheck::passport::{
         between_share, crowd_of, day_ranks, distance, ended_before, give_back, hand_of, heal_of,
-        load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Snap, BACK_MS, PUBLISHED_MS,
+        held, load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Point, Snap, BACK_MS,
+        PUBLISHED_MS,
     };
 
     fn snap(t: i64, oi: f64, price: f64, ratio: f64) -> Snap {
@@ -1069,16 +1071,19 @@ mod passport {
         let s = [
             snap(9_999, 1.0, 1.0, 1.0),
             snap(20_000, 50.0, 2.0, 1.0),
-            snap(30_000, 100.0, 1.0, 1.0),
+            snap(30_000, 200.0, 1.0, 1.0),
             snap(40_000, 150.0, 1.5, 1.0),
             snap(send - PUBLISHED_MS + 1, 900.0, 3.0, 1.0),
         ];
-        let (v, with, alone) = load_of(&s, send, 1.0);
-        assert_eq!(v.v, Some(3.0));
-        assert_eq!(v.seen, 40_000);
+        let x = load_of(&s, send, 1.0);
+        assert_eq!((x.load.v, x.unload.v), (Some(3.0), Some(0.75)));
+        assert_eq!(x.load.seen, 40_000);
         // since the low (price 2) the price fell to 1.5: against a blow up; over the whole window (first price 2) too
-        assert_eq!((with, alone), (Some(false), Some(false)));
-        assert_eq!(load_of(&s, send, -1.0).1, Some(true));
+        assert_eq!(
+            (x.with, x.alone, x.rise),
+            (Some(false), Some(false), Some(-0.25))
+        );
+        assert_eq!(load_of(&s, send, -1.0).with, Some(true));
     }
 
     #[test]
@@ -1150,6 +1155,25 @@ mod passport {
     }
 
     #[test]
+    fn the_slope_is_read_inside_each_side() {
+        // two sides at different levels; inside each R rises by 2 a unit of the rank
+        let p = |side, x: f64, y| Point {
+            cluster: 0,
+            side,
+            x,
+            z: 0.0,
+            y,
+        };
+        let v = [
+            p(0, 0.25, 5.0),
+            p(0, 0.75, 6.0),
+            p(1, 0.25, -5.0),
+            p(1, 0.75, -4.0),
+        ];
+        assert!((held(&v, &[1.0], false).0 - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
     fn the_blind_tables_statistics() {
         assert!((rank_corr(&[(1.0, 10.0), (2.0, 20.0), (3.0, 30.0)]) - 1.0).abs() < 1e-12);
         assert!(
@@ -1163,7 +1187,7 @@ mod passport {
 
 mod flying {
     use crate::wickentry::book::recheck::stillflying::{
-        borders, held_slope, read_sent, stick, Print,
+        borders, held_slope, of_order, read_sent, stick, Print, Sent,
     };
 
     fn print(t: i64, p: f64, with: bool) -> Print {
@@ -1219,6 +1243,29 @@ mod flying {
         let s = stick(&p, 5, 100.0, 90.0, -1.0, 9).unwrap();
         assert_eq!((s.age, s.pace), (3, 3.0));
         assert!((s.share - 0.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_stick_starts_after_the_reference_print_not_at_t_blow() {
+        // reference 100 at or before 1 000 ms; new extremes beyond half of the move at 1 500 and 1 502, the peak before `t_blow` 2 000
+        let p = [
+            print(1_000, 100.0, true),
+            print(1_500, 104.0, true),
+            print(1_502, 106.0, true),
+            print(2_000, 105.5, true),
+        ];
+        let order = Sent {
+            sd: -1,
+            t_blow: 2_000,
+            t_order: 2_004,
+            ref_price: 100.0,
+            extreme: 106.0,
+            ..Sent::default()
+        };
+        let s = of_order(&p, &order).unwrap();
+        assert_eq!((s.age, s.gap, s.pace), (498, 2.0, 249.0));
+        // read from `t_blow` the peak is not there at all
+        assert!(stick(&p, 2_000, 100.0, 106.0, 1.0, 2_000).is_none());
     }
 
     #[test]
@@ -1386,4 +1433,48 @@ mod burst {
         let s = slopes(&rows, 2, &[1.0]);
         assert!(close(s.0, 2.0) && close(s.1, -1.0));
     }
+}
+
+#[test]
+fn exit_past_the_last_band_takes_the_first_book_after_the_moment() {
+    let flat = |bid: f64, age: i64| Book {
+        bid,
+        ask: bid + 1.0,
+        b: [1000.0; 14],
+        a: [1000.0; 14],
+        age,
+        ..book(age)
+    };
+    // the book is stale at 100, the tape printed at 111: past the 10 % band, a buy is priced 12 % off the stale ask
+    let books: Books =
+        HashMap::from([("X".to_string(), HashMap::from([(10, Some(flat(99.0, 14)))]))]);
+    let mut short = lot("1", 10, 30);
+    short.sd = -1;
+    let lots = [short];
+    let caps = [Some(111.0)];
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &caps);
+    let old = w[0].real.unwrap().0;
+    assert!((old - 112.0).abs() < 1e-9, "{old}");
+    let after = HashMap::from([(("X".to_string(), 10), (3, flat(110.5, 0)))]);
+    let marks = beyond_after(&lots, &books, &mut w, &caps, &caps, &after, 0);
+    assert_eq!(marks, [true]);
+    // the book after asks 111.5, a little above the print
+    let px = w[0].real.unwrap().0;
+    assert!(
+        (px - price(&flat(110.5, 0), -1, 1.0)).abs() < 1e-9 && px >= 111.0,
+        "{px}"
+    );
+    // no book after: the old price; a print past the BEYOND price is the price already
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &caps);
+    assert_eq!(
+        beyond_after(&lots, &books, &mut w, &caps, &caps, &HashMap::new(), 0),
+        [false]
+    );
+    let far = [Some(120.0)];
+    let mut w = walk_capped(&lots, &books, 0, MAX_AGE_MS, &far);
+    assert_eq!(
+        beyond_after(&lots, &books, &mut w, &far, &far, &after, 0),
+        [false]
+    );
+    assert!((w[0].real.unwrap().0 - 120.0).abs() < 1e-9);
 }

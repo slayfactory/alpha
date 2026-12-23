@@ -134,7 +134,7 @@ fn coin_days(v: &[&Row]) -> usize {
 }
 
 /// The value at or above which a lot is in the upper third of `v`, and at or below which in the lower.
-fn thirds(v: &[f64]) -> (f64, f64) {
+pub(super) fn thirds(v: &[f64]) -> (f64, f64) {
     let mut s = v.to_vec();
     s.sort_by(f64::total_cmp);
     let k = (s.len() / 3).max(1);
@@ -497,7 +497,8 @@ fn case(rows: &[Row], ctx: &Ctx) -> Table {
         let mid = |m: usize| median(v.iter().filter_map(|r| r.v(m)).collect());
         let n = |w: bool| num(float(v.iter().filter(|r| r.seen.with == Some(w)).count()) / GRIDS);
         // `with` of a blow up: the price since the low rose
-        let (load, up, _) = load_of(snaps, (day + 1) * DAY_MS, 1.0);
+        let loading = load_of(snaps, (day + 1) * DAY_MS, 1.0);
+        let (load, up) = (loading.load, loading.with);
         let blows: Vec<f64> = history
             .iter()
             .filter(|w| w.t0.div_euclid(DAY_MS) == day)
@@ -538,7 +539,7 @@ fn case(rows: &[Row], ctx: &Ctx) -> Table {
 fn marks(rows: &[Row]) -> Table {
     let mut t = Table::new(
         "passport-marks.tsv",
-        "coin sd grid t_send fine load load_with price_alone_with behind behind_far book_age return stranger crowd memory storm hand age heal depth2 step day_usd",
+        "coin sd grid t_send fine load load_with price_alone_with behind behind_far book_age return stranger crowd memory storm hand age heal unload depth2 step day_usd",
     );
     let opt = |x: Option<f64>| x.map_or_else(|| "-".to_string(), |v| format!("{v:.6}"));
     let flag = |x: Option<bool>| x.map_or_else(|| "-".to_string(), |w| u8::from(w).to_string());
