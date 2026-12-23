@@ -63,6 +63,22 @@ pub struct FlightArgs {
     /// `--lots` over the lots whose price step of the day before is under this part of the entry price; the steps come from `lots_ticks`
     pub lots_step_under: Option<f64>,
     pub lots_ticks: Vec<PathBuf>,
+    /// the $ the open lots of `--lots` may hold together (500 = the deposit, no leverage); every % stays of the 500 $ deposit
+    pub power: f64,
+    /// `--lots` with sizes that follow the deposit (`flight_reinvest.rs`)
+    pub reinvest: Option<ReinvestArgs>,
+    /// `--beyond-after`: a volume band with fewer than 30 walked lots takes the charge of all lots (the walk's flag of the same name prices the exits
+    /// past the last band)
+    pub beyond_after: bool,
+}
+
+/// `--reinvest-lev`, `--reinvest-caps`' run directories are `runs`, `--reinvest-frozen`.
+#[derive(Clone, Copy, Debug)]
+pub struct ReinvestArgs {
+    pub lev: f64,
+    pub frozen: bool,
+    /// `--order-ceil`, $ (infinite = none)
+    pub ceil: f64,
 }
 
 #[path = "flight_lots.rs"]
@@ -654,6 +670,9 @@ impl Price {
     }
 }
 
+/// `--beyond-after`: a volume band with fewer walked lots than this has no charge of its own.
+const BAND_LOTS: usize = 30;
+
 /// The charge of an exit without a book: the mean of the worst quarter of model-minus-walk of its volume band, over every walked lot
 /// that neither netted nor crossed.
 struct Charges {
@@ -665,6 +684,11 @@ struct Charges {
 
 impl Charges {
     fn of(lots: &[Lot]) -> Charges {
+        Charges::of_at_least(lots, 0)
+    }
+
+    /// `of` where a band with fewer than `min` walked lots is as a band without one: it takes the charge of all lots.
+    fn of_at_least(lots: &[Lot], min: usize) -> Charges {
         let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
         let mut every = Vec::new();
         for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
@@ -676,18 +700,26 @@ impl Charges {
                 every.push(l.trade.net - w);
             }
         }
+        Charges::of_gaps(by_band, every, min)
+    }
+
+    fn of_gaps(by_band: HashMap<usize, Vec<f64>>, every: Vec<f64>, min: usize) -> Charges {
         Charges {
             booked: !every.is_empty(),
             any: worst_quarter(every),
             bands: by_band
                 .into_iter()
+                .filter(|(_, v)| v.len() >= min)
                 .map(|(b, v)| (b, worst_quarter(v)))
                 .collect(),
         }
     }
 
     fn at(&self, l: &Lot) -> f64 {
-        let band = band_of(l.said.day_usd);
+        self.of_band(band_of(l.said.day_usd))
+    }
+
+    fn of_band(&self, band: usize) -> f64 {
         self.bands.get(&band).copied().unwrap_or(self.any)
     }
 }
@@ -708,6 +740,18 @@ fn ctx_of(args: &FlightArgs, lots: &[Lot], grids: usize) -> Ctx {
 
 /// The trades of a cell at one price, the deposit granted anew.
 fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
+    priced_within(lots, price, gaps, DEPOSIT)
+}
+
+/// `priced` with the buying power of the deposit.
+fn priced_within(lots: &[&Lot], price: Price, gaps: &Charges, power: f64) -> Vec<Trade> {
+    let mut out = priced_raw(lots, price, gaps);
+    grant_within(&mut out, power);
+    out
+}
+
+/// The trades of a cell at one price in the deposit's order, none granted yet.
+fn priced_raw(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
@@ -736,7 +780,6 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
         (&a.phase, a.t_in, &a.coin, &a.job, &a.pos)
             .cmp(&(&b.phase, b.t_in, &b.coin, &b.job, &b.pos))
     });
-    grant(&mut out);
     out
 }
 
@@ -999,7 +1042,8 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         )?;
     }
 
-    let gaps = Charges::of(&lots);
+    let min = if args.beyond_after { BAND_LOTS } else { 0 };
+    let gaps = Charges::of_at_least(&lots, min);
     let ctx = ctx_of(args, &lots, grids);
 
     if args.border || args.joint {
