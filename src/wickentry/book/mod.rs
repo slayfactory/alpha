@@ -397,6 +397,26 @@ pub enum BookCmd {
         /// the context directory with `<block>/ticks.tsv`
         #[arg(long, requires = "next_events")]
         next_ctx: Option<PathBuf>,
+        /// with the three below: the tables of the robot on every contract (`all_coins.rs`), `days.tsv`
+        #[arg(long, requires_all = ["all_rank", "all_events"])]
+        all_days: Option<PathBuf>,
+        /// the directory with `rank.i16` and `rank-syms.txt`
+        #[arg(long, requires = "all_days")]
+        all_rank: Option<PathBuf>,
+        /// the known wicks, `sym tk`
+        #[arg(long, requires = "all_days")]
+        all_events: Option<PathBuf>,
+        /// the minute store
+        #[arg(long, default_value = crate::wickfit::M42_ROOT)]
+        m42: PathBuf,
+        /// the cell of every contract and the list's cell
+        #[arg(long, default_value_t = 1504)]
+        all_cell: u32,
+        #[arg(long, default_value_t = 504)]
+        list_cell: u32,
+        /// with `--all-days`: the deposit of resting orders beside today's and the choice by price step, from these `sym day step`
+        #[arg(long, num_args = 1.., requires = "all_days")]
+        all_resting: Vec<PathBuf>,
         #[arg(long, default_value_t = 5.0)]
         five_pct: f64,
         /// the tables by the size of the blow at the send instead (`border*.tsv`)
@@ -420,6 +440,15 @@ pub enum BookCmd {
         lots: Option<PathBuf>,
         #[arg(long, requires = "lots")]
         lots_cell: Option<u32>,
+        /// `--lots` at our own side's price (`cut_own`) in place of the last print's
+        #[arg(long, requires = "lots")]
+        lots_own: bool,
+        /// `--lots`: the deposit counts only the lots whose price step of the day before is under this part of the entry price
+        #[arg(long, requires = "lots_ticks")]
+        lots_step_under: Option<f64>,
+        /// the step files of `--lots-step-under`: `sym <tab> day <tab> step`, no head
+        #[arg(long, num_args = 1.., requires = "lots_step_under")]
+        lots_ticks: Vec<PathBuf>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -742,6 +771,13 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             out,
             next_events,
             next_ctx,
+            all_days,
+            all_rank,
+            all_events,
+            m42,
+            all_cell,
+            list_cell,
+            all_resting,
             five_pct,
             border,
             joint,
@@ -752,6 +788,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             lots,
             lots_cell,
+            lots_own,
+            lots_step_under,
+            lots_ticks,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -763,6 +802,20 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 next: next_events.zip(next_ctx).map(|(events, ctx)| {
                     risktables::follow::rings::late::flight::next::NextArgs { events, ctx }
                 }),
+                all: all_days
+                    .zip(all_rank)
+                    .zip(all_events)
+                    .map(|((days, rank), events)| {
+                        risktables::follow::rings::late::flight::all_coins::AllArgs {
+                            days,
+                            rank,
+                            events,
+                            m42,
+                            cell: all_cell,
+                            list: list_cell,
+                            resting: all_resting,
+                        }
+                    }),
                 five_pct,
                 border,
                 joint,
@@ -775,6 +828,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: lots_cell.zip(lots),
+                lots_own,
+                lots_step_under,
+                lots_ticks,
             },
         ),
         BookCmd::Wait {
@@ -796,6 +852,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 names,
                 out,
                 next: None,
+                all: None,
                 five_pct: f64::INFINITY,
                 border: false,
                 joint: false,
@@ -808,6 +865,9 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 seed,
                 threads,
                 lots: None,
+                lots_own: false,
+                lots_step_under: None,
+                lots_ticks: Vec::new(),
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

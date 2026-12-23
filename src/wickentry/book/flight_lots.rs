@@ -1,5 +1,7 @@
-//! `book flight --lots`: one cell's lots that the 500 $ deposit takes, at the real price, and the money row of its first grid: the
-//! numbers the page of the trades shows (TK-1125). Every number is the table's own (`priced`, `row`), nothing is decided anew.
+//! `book flight --lots`: one cell's lots that the 500 $ deposit takes, at the real price (`--lots-own`: at our own side's), and the
+//! money rows: the first grid (`grid0.tsv`) and the mean of all grids (`grids.tsv`): the numbers the page of the trades shows
+//! (TK-1125). `--lots-step-under` leaves the deposit only the lots of a fine price step. Every number is the table's own (`priced`,
+//! `row`), nothing is decided anew.
 
 use super::*;
 
@@ -52,21 +54,73 @@ fn exit_px(l: &Lot, gap: f64) -> f64 {
     }
 }
 
+/// (coin, UTC day since 1970) -> the price step.
+type Steps = HashMap<(String, i64), f64>;
+
+fn read_steps(files: &[PathBuf]) -> Result<Steps> {
+    let mut out = Steps::new();
+    for p in files {
+        let text = std::fs::read_to_string(p).with_context(|| format!("read {}", p.display()))?;
+        for line in text.lines() {
+            let mut f = line.split('\t');
+            let (Some(sym), Some(day), Some(step)) = (f.next(), f.next(), f.next()) else {
+                anyhow::bail!("{}: not `sym day step`: {line}", p.display());
+            };
+            out.insert((sym.to_string(), tsv::parse(day)?), tsv::parse(step)?);
+        }
+    }
+    Ok(out)
+}
+
+/// The step of the day before (else of the day's own) is under `cut` of the price; no step = not under. The day's own step is read
+/// from the prints of the whole day, also those after the blow, so it only stands in where there is no day before.
+fn step_under(steps: &Steps, coin: &str, day: i64, price: f64, cut: f64) -> bool {
+    steps
+        .get(&(coin.to_string(), day - 1))
+        .or_else(|| steps.get(&(coin.to_string(), day)))
+        .is_some_and(|s| s / price < cut)
+}
+
+/// The exit price behind `--lots-own`: the own side's where the book has one, else the real one.
+fn own_px(l: &Lot, gap: f64) -> f64 {
+    match (l.beside.own, l.beside.px) {
+        (Some(own), Some(_)) if !l.netted() => own,
+        _ => exit_px(l, gap),
+    }
+}
+
 pub(super) fn write(
     ctx: &Ctx,
-    own: &[&Lot],
+    cell: &[&Lot],
     gaps: &Charges,
-    runs: &[PathBuf],
+    args: &FlightArgs,
     dir: &Path,
 ) -> Result<()> {
+    let steps = read_steps(&args.lots_ticks)?;
+    let own: Vec<&Lot> = cell
+        .iter()
+        .copied()
+        .filter(|l| {
+            args.lots_step_under.is_none_or(|cut| {
+                let day = l.order.t_blow.div_euclid(DAY_MS);
+                step_under(&steps, &l.trade.coin, day, l.trade.p_in, cut)
+            })
+        })
+        .collect();
+    let own = own.as_slice();
     ensure!(!own.is_empty(), "--lots-cell: the cell has no lot");
+    let shown = if args.lots_own {
+        Price::Own
+    } else {
+        Price::Real
+    };
     let mut stops = Stops::new();
-    for run in runs {
+    for run in &args.runs {
         stops.extend(read_stops(&run.join("rr-lots.tsv"))?);
     }
     let by: HashMap<Id, &Lot> = own.iter().map(|l| (id(&l.trade), *l)).collect();
-    let real = priced(own, Price::Real, gaps);
-    let kept = taken(&real, 0);
+    let at = priced(own, shown, gaps);
+    let kept = taken(&at, 0);
     let entry = entries(&kept);
     let mut lines = Vec::new();
     for t in &kept {
@@ -101,7 +155,15 @@ pub(super) fn write(
         put(&mut line, "how", t.how);
         put(&mut line, "p_in", t.p_in);
         put(&mut line, "p_out_model", l.trade.p_out);
-        put(&mut line, "p_out", exit_px(l, gap));
+        put(
+            &mut line,
+            "p_out",
+            if args.lots_own {
+                own_px(l, gap)
+            } else {
+                exit_px(l, gap)
+            },
+        );
         put(&mut line, "exit_known", u8::from(l.walk.is_some()));
         put(&mut line, "size_usd", t.size);
         put(&mut line, "net_model", l.trade.net);
@@ -128,8 +190,16 @@ pub(super) fn write(
         seed: ctx.seed,
     };
     let mut rows = Vec::new();
-    for price in [Price::Real, Price::Model] {
+    let mut all = Vec::new();
+    for price in [shown, Price::Model] {
         let mut trades = priced(own, price, gaps);
+        for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
+            let mut line = Line::new();
+            put(&mut line, "price", price.word());
+            put(&mut line, "side", side);
+            line.extend(row(ctx, &trades, None, None, sd));
+            all.push(line);
+        }
         trades.retain(|t| t.phase == "0");
         for (side, sd) in [("all", 0i8), ("long", 1), ("short", -1)] {
             let mut line = Line::new();
@@ -142,7 +212,11 @@ pub(super) fn write(
     }
 
     std::fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
-    for (name, lines) in [("lots.tsv", &lines), ("grid0.tsv", &rows)] {
+    for (name, lines) in [
+        ("lots.tsv", &lines),
+        ("grid0.tsv", &rows),
+        ("grids.tsv", &all),
+    ] {
         let p = dir.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
     }
