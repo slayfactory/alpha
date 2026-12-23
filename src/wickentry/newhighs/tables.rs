@@ -1069,7 +1069,7 @@ fn liquidations(evs: &[Ev]) -> String {
 }
 
 /// `{sym: [marketTakeBound, ..]}` of the exchange's settings.
-fn bounds(path: &std::path::Path) -> Result<BTreeMap<String, f64>> {
+pub(super) fn bounds(path: &std::path::Path) -> Result<BTreeMap<String, f64>> {
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
     let all: BTreeMap<String, Vec<String>> = serde_json::from_str(&text)?;
     Ok(all
