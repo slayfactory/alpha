@@ -95,3 +95,28 @@ Scope vs owner words: n/a in the brief (one function changed by my own record); 
 Speed first: one pool of 4 workers, stopped when the red test decided the verdict; the cure was tried on both scans and the callers in 3 minutes.
 
 RETURN t3/tk1057-land-speed df0e59b88676247f7b5648279bf91a853654adb0
+
+## Re-check: head `4f4c15dbaff3990c0deb0739ee9f3133944115d4` (`land_clean_run` only). Verdict: LAND
+
+Run in a clone of its own with HEAD on this commit, because the export scan reads HEAD, not the files.
+
+1. **The diff** `df0e59b88..4f4c15dba`: one file, the function only. The whole `land_lib.sh` is the text I tried, line for line; outside the function nothing changed.
+2. **Tests on this SHA:**
+
+| part | result |
+|---|---|
+| `test_hook_launch.py`, `Portability` | 8 passed |
+| `test_slaywf_export.py`, whole | 25 passed, 1 skipped (the full proof, which runs only with `SLAYWF_FULL=1`) |
+| `test_land.py`, the ten classes that start `land.sh` | 112 of 112 passed (49 in the first run, which I stopped to use the free worker, the other 63 in the second) |
+
+3. **The names:** on this PC (97 exported) the command gets the same names and values as with the function of `557df660a`; one call 37.5 s to 1.4 s with the tests running beside it. Lower and mixed case still match: `temp`, `Lc_All`, `tz` pass; `sYsTeMrOoT_x`, `windir2`, `term_secret` do not.
+4. **GC and Quality:** success on this SHA, both. The merge with master `8629d71f8` has no text conflict.
+
+Correction for the commit message: «both scans green» was not true of the run made before the commit (it read `df0e59b88`); it is true of this SHA, measured here.
+
+Stands from `df0e59b88`: `test_portable_land.py` 117 passed (with the function before this one; of this text its clean-environment and interpreter tests passed). Not run: bash 3.2 itself; `test_alpha_hooks.py`, `test_workflow_hooks.py`, `test_child_limit.py` and the other files the landing map names, which the landing runs.
+
+Scope vs owner words: «а зачем проверять код на сервере? этим же занимается гитхаб» - nothing ran on srv or Sofia; the change only makes the landing on this PC faster.
+Speed first: two lanes, 4 workers together, the slowest part 18 minutes for 63 tests on a PC at 100 % CPU; nothing passed before was repeated.
+
+LAND t3/tk1057-land-speed 4f4c15dbaff3990c0deb0739ee9f3133944115d4
