@@ -9,7 +9,7 @@ Owner: «пока продолжай покать перекапывать» · 
 | added: dropped only by the future | 227.5 · **-0.94 [-1.55..-0.47]** | 70 · -0.60 [-1.10..-0.17] |
 | **read: past only** | 1 026 · **-0.09 [-0.33..0.09]** | 308 · +0.21 [-0.00..0.43] |
 
-38 lots (7 fine) are still out by a lot filled after our send and before our fill: -0.20 R.
+38 lots (7 fine) are still out by a lot filled after our send and at or before our fill: -0.20 R.
 
 ## Result
 S = log10 of the $ within 2 % on the side the blow eats, in the last book at least 1 s before the print of the blow, less log10 of the day-before $. Seen days 1 Oct - 18 Dec 2026, four grids, R = 5 $, 3-day blocks. Lots without a book 0.6 % and 0.9 %.
@@ -50,7 +50,7 @@ The critic keeps lots of the same millisecond (34.5 a grid), the brief counts th
 ## Part D of PS-1510, not checked, where it can go
 - The hole thesis was written after a look, its direct reading of the book has the other sign; one more difference after about 60, uncorrected; a word on seen days changes no live rule.
 - Not checked: the $ traded in the blow's second, refill, queue, who stands in the book; no second path for S in this run (the verifier's and the critic's recounts are of the old set).
-1. **Works on seen days: fine step and 100 k$ and more, +0.64 R [0.42..0.90] on 368 lots of both sets against +0.10 [-0.10..0.34] under it; mean/SD +0.13 [0.01..0.29] over the fine step. The refill does not explain it** (critic, stored books).
+1. **Works on seen days: fine step and 100 k$ and more, +0.64 R [0.42..0.90] on 368 lots of both sets against +0.10 [-0.10..0.34] under it; mean/SD +0.13 [0.01..0.29] over the fine step, both sets together. The refill does not explain it** (critic, stored books). **On the base alone, the live rule:** +0.80 R on 199 lots against +0.25 under it, 793 $ of 1 000, and mean/SD is not told apart (+0.03 [-0.08..0.12]); both sets with a deep book against the base's fine step +0.07 [-0.05..0.21]. The border was chosen on these days.
 2. To try next: the critic's text 3 as the one frozen label on new days (all lots of 5 %, fine step, deep = 100 k$).
 
 Tables: `macd-exit/recheck-thin.tsv`, `-thin-books.tsv`, `-fresh.tsv`. Reproduce: `tools/p42/tk1125/recheck/{thin,fresh}.sh`.
