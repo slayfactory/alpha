@@ -15,6 +15,7 @@ use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::newhighs;
+use alpha::wickentry::openint;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -600,6 +601,8 @@ enum Cmd {
     BlowDiff(blowgate::DiffArgs),
     /// TK-1125, H-490: the tape marks of every blow of the lists (`src/wickentry/whoblow.rs`)
     WhoMarks(whoblow::Args),
+    /// TK-1125, H-505: the open interest over every blow of the base (`openint.rs`)
+    OpenInt(openint::Args),
     /// TK-1125, H-490: those marks against the critic's rows
     WhoGate(whoblow::GateArgs),
     /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
@@ -689,6 +692,7 @@ fn main() -> Result<ExitCode> {
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::WhoMarks(a) => whoblow::run(&a),
+        Cmd::OpenInt(a) => openint::run(&a),
         Cmd::WhoGate(a) => whoblow::gate(&a),
         Cmd::WhoRead(a) => whoblow_read::run(&a),
         Cmd::Retune { cmd } => match cmd {
