@@ -798,7 +798,7 @@ fn whole_ms(t: &[i64], p: &[f64], k: usize, ext: f64, sd: f64, tick: f64, bounce
 /// rejection. `bn` above 0: a send is made at a print only, the first one with the bounce seen since the last new extreme and `bn` ms
 /// passed since it (after a rejection: not before the robot knows of it). `bi=1` moves the arrival before the prints of its ms.
 #[allow(clippy::too_many_arguments)]
-fn flight_fill(
+pub(crate) fn flight_fill(
     t: &[i64],
     p: &[f64],
     tick: f64,
