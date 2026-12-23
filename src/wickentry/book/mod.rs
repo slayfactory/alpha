@@ -499,6 +499,28 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 6)]
         threads: usize,
     },
+    /// TK-1125, H-528: the tables of the hold of the order, the key `hd` (`hold.rs`)
+    Hold {
+        /// the four grids' run directories of the hold pass
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// the run directories of the delay curve, for the gate of hold 16
+        #[arg(long = "gate-run", num_args = 1..)]
+        gate_runs: Vec<PathBuf>,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
     Short {
         /// the four grids' run directories
@@ -1029,6 +1051,25 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+        }),
+        BookCmd::Hold {
+            runs,
+            walk,
+            days,
+            gate_runs,
+            tape,
+            out,
+            draws,
+            seed,
+        } => recheck::hold::run(&recheck::hold::Args {
+            runs,
+            walk,
+            days,
+            gate_runs,
+            tape,
+            out,
+            draws,
+            seed,
         }),
         BookCmd::Short {
             runs,
