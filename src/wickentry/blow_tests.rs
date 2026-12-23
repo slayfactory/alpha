@@ -2407,13 +2407,13 @@ fn refused(prints: &[(i64, f64)], nr: Option<i64>) -> (f64, i64, i64, u32) {
 
 #[test]
 fn a_refused_send_goes_again_at_the_news_and_the_flight() {
-    // sent at 2 100 at 94.0; 93.0 stands at the arrival 2 104: refused; 1 % back from 93.0 is already there
+    // sent at 2 100 at 94.0; the last print before the arrival 2 104 is 93.95, beyond it: refused; 1 % back from 93.0 is already there
     let prints = [
         (0, 100.0),
         (2_000, 94.0),
         (2_100, 95.0),
         (2_102, 93.0),
-        (2_103, 94.1),
+        (2_103, 93.95),
         (2_200, 92.5),
     ];
     assert_eq!(refused(&prints, Some(0)), (93.0, 2_104, 2_108, 1));
@@ -2430,7 +2430,7 @@ fn a_send_at_the_news_reads_no_later_print_and_may_be_refused_again() {
         (2_000, 94.0),
         (2_100, 95.0),
         (2_102, 93.0),
-        (2_103, 94.1),
+        (2_103, 93.95),
         // after the news at 0, before the news at 2
         (2_105, 92.5),
         (2_106, 93.6),
@@ -2444,7 +2444,7 @@ fn a_send_at_the_news_reads_no_later_print_and_may_be_refused_again() {
         (2_000, 94.0),
         (2_100, 95.0),
         (2_102, 93.0),
-        (2_103, 94.1),
+        (2_103, 93.95),
         (2_106, 92.0),
         (2_107, 92.2),
         (2_109, 93.1),
