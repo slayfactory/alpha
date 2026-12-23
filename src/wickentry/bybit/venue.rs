@@ -43,9 +43,9 @@ const ARRIVE_MS: i64 = 4;
 const WAIT_MS: i64 = 100;
 const DAY_MS: i64 = 86_400_000;
 /// 18 December 2026, the last day that may be opened.
-const LAST_DAY: i64 = 20_805;
+pub(super) const LAST_DAY: i64 = 20_805;
 /// 1 October 2026.
-const FIRST_DAY: i64 = 20_727;
+pub(super) const FIRST_DAY: i64 = 20_727;
 const BEFORE_MS: i64 = 3_600_000;
 const AFTER_MS: i64 = 600_000;
 /// Hours looked back for a snapshot.
@@ -67,6 +67,9 @@ pub struct LotsArgs {
     /// `lots.tsv`
     #[arg(long)]
     pub out: PathBuf,
+    /// the delay of the run, ms (the cell's `ml`): the exit arrives this long after it is sent
+    #[arg(long, default_value_t = ARRIVE_MS)]
+    pub lat_ms: i64,
 }
 
 #[derive(clap::Args, Debug)]
@@ -380,11 +383,7 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
     let days = days_of(&a.days)?;
     let keys = keys_of(&a.run.join("p0/cells.in"))?;
     let cfg = stopat::signal_cfg(&keys)?;
-    ensure!(
-        cfg.lat_ms == ARRIVE_MS,
-        "the cell's delay is {}",
-        cfg.lat_ms
-    );
+    ensure!(cfg.lat_ms == a.lat_ms, "the cell's delay is {}", cfg.lat_ms);
     let offsets = stopat::offsets(GRID_MO)?;
     let mut all: Vec<(Lot, VLot)> = Vec::new();
     for g in PHASES {
@@ -444,7 +443,7 @@ pub fn lots(a: &LotsArgs) -> Result<()> {
         if let Some(f) = fired {
             c.1 += 1;
             c.2 += usize::from(!f.first);
-            row.arrive = f.t + ARRIVE_MS;
+            row.arrive = f.t + a.lat_ms;
             row.rebuilt = true;
         }
     }

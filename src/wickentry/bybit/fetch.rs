@@ -38,17 +38,21 @@ pub struct CandleArgs {
 impl CandleArgs {
     /// Hour numbers `[from, to)`.
     pub fn hours(&self) -> Result<(i64, i64)> {
-        let (first, last) = self
-            .candle_days
-            .split_once(':')
-            .context("--candle-days: `first:last`")?;
-        let day = |s: &str| -> Result<i64> {
-            let d = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d")
-                .with_context(|| format!("not a day: {s}"))?;
-            Ok(d.and_time(chrono::NaiveTime::MIN).and_utc().timestamp() / 86_400)
-        };
-        Ok((day(first)? * 24, (day(last)? + 1) * 24))
+        hours_of(&self.candle_days)
     }
+}
+
+/// Hour numbers `[from, to)` of `first:last` (UTC days, both inclusive).
+fn hours_of(days: &str) -> Result<(i64, i64)> {
+    let (first, last) = days
+        .split_once(':')
+        .with_context(|| format!("`first:last`: {days}"))?;
+    let day = |s: &str| -> Result<i64> {
+        let d = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d")
+            .with_context(|| format!("not a day: {s}"))?;
+        Ok(d.and_time(chrono::NaiveTime::MIN).and_utc().timestamp() / 86_400)
+    };
+    Ok((day(first)? * 24, (day(last)? + 1) * 24))
 }
 
 #[derive(clap::Args, Debug)]
@@ -77,6 +81,12 @@ pub struct FetchArgs {
     pub cap_gb: u64,
     #[arg(long, default_value_t = 4)]
     pub min_free_gb: u64,
+    /// `first:last` UTC days: no hour of the vendor outside them is read (a day before the first gives no step)
+    #[arg(long)]
+    pub read_days: Option<String>,
+    /// no one-minute pass of its own: each contract asks its pages while others still load (the same limiter)
+    #[arg(long)]
+    pub minutes_with_coins: bool,
 }
 
 #[derive(clap::Args, Debug)]
@@ -275,7 +285,11 @@ pub fn estimate(a: &EstimateArgs) -> Result<()> {
 pub fn run(a: &FetchArgs) -> Result<()> {
     let blocks = parse_blocks(&a.blocks)?;
     let (lo, hi) = range_of(&blocks)?;
-    let hours = a.candle.hours()?;
+    let mut hours = a.candle.hours()?;
+    if let Some(days) = &a.read_days {
+        let (from, to) = hours_of(days)?;
+        hours = (hours.0.max(from), hours.1.min(to));
+    }
     let syms: Vec<String> = symbols_of(&a.symbols)?.into_keys().collect();
     let tmp = a.out.join("tmp");
     fs::create_dir_all(&tmp)?;
@@ -291,9 +305,10 @@ pub fn run(a: &FetchArgs) -> Result<()> {
     let pages: Vec<(&String, i64)> = syms
         .iter()
         .zip(&all)
+        .filter(|_| !a.minutes_with_coins)
         .filter_map(|(sym, c)| c.as_ref().map(|c| (sym, c)))
         .flat_map(|(sym, c)| {
-            minute_pages(&pair_hours(c, counted))
+            coin::pages_of(c, &blocks)
                 .into_iter()
                 .map(move |start| (sym, start))
         })
@@ -320,6 +335,7 @@ pub fn run(a: &FetchArgs) -> Result<()> {
             vendor: &vendor,
             store: &store,
             counted: &counted,
+            blocks: &blocks,
             lo,
             hi,
             hours,
