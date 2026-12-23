@@ -1,5 +1,7 @@
 # TK-1125 H-492: the second model over the blows (meta-label)
 
+**The word goes to the price step, not to the model. The model does not go to the engine.** What it picks on rises is coins with a step under 0.01 % of the price; with the step held still it does no better than chance (p 0.14). Record of the critic: `docs/research/reviews/tk1125-critic-2026-12-23-meta-reading.md` (FIX, 8 edits, applied here).
+
 Owner: «а че ты концепции лопеса де прадо и прочих ивент дривенов не разбираешь? они на последок отложены?» · «не только де прадо возьми». Protocol PS-1498, amended by PS-1499, PS-1501, PS-1502. Days seen, 1 Oct - 18 Dec 2026.
 
 ## What ran
@@ -35,14 +37,29 @@ Seen in 80 % of the draws at Holm's first step: about 0.75 R on rises, 0.6 R on 
 
 | side | chance p | diff taken - rest $ a trade | band over coins | band over 3-day blocks | by the rule |
 |---|---|---|---|---|---|
-| rises | 0.009 | +1.58 | 0.28 .. 2.93 | 0.55 .. 2.59 | «Candidate» |
-| falls | 0.56 | -0.17 | -1.30 .. 0.88 | -1.14 .. 0.90 | «Not seen» |
+| rises | 0.018 | +1.58 | 0.28 .. 2.93 | 0.55 .. 2.59 | «Candidate» by the letter |
+| falls | 0.54 | -0.17 | -1.30 .. 0.88 | -1.14 .. 0.90 | «Not seen» |
 
-- Rises, taken: without the best coin +357 $, without the ten best trades +271 $ (rest -312 / -618); halves of the price step 1.28 and 1.28 $ a trade (330 and 58 events: the model mostly takes the small-step half).
+- Rises: «Candidate» by the letter: p 0.018 over twelve seeds of 1 000 shuffles; the 0.009 of the registered seed is its lucky end; Holm's step 0.025. What the model picks is the price step: 320 of 388 taken events have a step under 0.01 %; **with the shuffle also inside the step p is 0.139** (seed 1125 alone 0.135; the critic's 0.138), the mean of the shuffled sums rises from +178 to +358 $.
+- Rises, taken: without the best coin +357 $, without the ten best trades +271 $ (rest -312 / -618).
+- Step under 0.01 %: 320 taken, 1.27 $ a trade, against 0.47 for the 220 not taken, +0.80 [-0.42..+2.07] (3-day blocks; the critic's [-0.50..+2.21]); 0.01 % and more: 68 taken, 1.31.
+- Falls: the model sees nothing (+46 $, p 0.54) although the step is there (+476 against -235 $): it takes 209 events with a coarse step, -335 $.
 - Falls: a difference under about 0.6 R between the halves of one feature, or a larger one shared by several, these fills cannot show.
-- **Honest order** (November by October, December by both), taken against rest: rises 138 events +106 $ (0.77 a trade) against 579 +141 $ (0.24); December -65 $. Falls 236 -238 $ (-1.01) against 541 -90 $ (-0.17).
+- **Honest order, the row to quote for trading the model:** rises 138 events +106 $, about what the same fit makes on shuffled $ (+115, p 0.53; the critic's +119); taken less rest +0.52 $ a trade [-0.94..+1.77] (his +0.55 [-0.89..+1.79], 137 events). Not shown, not refuted. Against the rest of November and December: 579 events +141 $ (0.24 a trade). Falls 236 events -238 $ (-1.01) against 541 -90 $ (-0.17).
 - The worst rise, LIGHTUSDT -118 $, is in the rest (not taken).
 - The site's rule today (5 % and more, coin list, cell 401) on the same events: rises 121, +94 $ (0.77 a trade); falls 114, +69 $ (0.61).
+
+## Plain rule, step under 0.01 % of the price, nothing fitted
+
+| set | events | sum $ | $ a trade | drawdown $ | $ at a drawdown of 50 |
+|---|---|---|---|---|---|
+| rises, fine step | 540 | +510 | 0.94 | 130 | 196 |
+| falls, fine step | 497 | +476 | 0.96 | 113 | 211 |
+| **both, fine step** | 1 037 | **+986** | 0.95 | 139 | **354** |
+| both, the model | 936 | +543 | 0.58 | 299 | 91 |
+| rises / falls, the other steps | 604 / 806 | -240 / -235 | -0.40 / -0.29 | 384 / 534 | |
+
+Same days as the finding of the border of 0.01 %: a candidate, not a proof.
 
 ## «Short spike or slow blow» (no word in the rule)
 Extreme to send up to 4 ms against longer; 2.8 SE of the difference beside.
@@ -70,15 +87,16 @@ A blow of the same coin and side 1.25 times larger within 60 s: rises 424 events
 | falls | after a smaller blow (bar) | 1 303 | 0.82 | 0.51 | 27 % | 10 % |
 | falls | random turns of the day | 1 303 | 0.93 | 0.60 | 31 % | 11 % |
 
-By size: 4-5 % rises 0.37, falls 0.57; 5-7 % 0.60, 0.80; 7 % and more 1.10, 1.93.
+- The events are filled orders (42 % of those sent, critic's count, record of 23.12), and an order fills only when the price is back at the extreme, so deep returns are cut out of our rows and not out of the bars. A pure walk cut the same way has a mean of about 0.3 - 0.46 (model, critic's count, record of 23.12), ours are 0.55 and 0.80: «less than chance» does not follow. **No word on the market from this row.**
+- By size the row measures its ruler (4-5 % rises 0.37, falls 0.57; 5-7 % 0.60, 0.80; 7 % and more 1.10, 1.93): 2 % is half of a blow of 4 % and a quarter of one of 8 %. In shares of the blow the return is 94 / 81 / 78 % on rises, 87 / 76 / 75 % on falls (all sent orders, two minutes or up to the fill; critic's count, record of 23.12).
 
 ## Features
-Features 2, 5, 6 and 11 are one mark, how long the extreme lasted (11 carries that name); 4 is the coin, 10 the hour of the market. Each alone in thirds: `macd-exit/meta-thirds.tsv` (no word).
+Features 2, 5, 6 and 11 are one mark, how long the extreme lasted (11 carries that name); 10 is the hour of the market. 4 is the smallest step among the prints of 24 hours; on 443 of 2 447 events (17 coins) it is finer than the exchange's step, on 407 about ten times (critic's count, record of 23.12). By the exchange's step the answer is the same: 765 events, +807 $ (critic's count, record of 23.12). Each alone in thirds: `macd-exit/meta-thirds.tsv` (no word).
 
 ## Not checked
-- No critic has read this reading. No engine run with the model, no limit of the deposit on positions at once; days after 18 December closed.
+- No engine run with the model, no limit of the deposit on positions at once; days after 18 December closed.
 - October is read by a model of November and December; the honest order is far weaker.
-- Which features carry the rises (coefficients not printed); the shuffle does not keep the likeness of one coin's results.
+- Why a fine step pays (book depth at the extreme against the size of a step); the border on days it was not found on; the shuffle does not keep the likeness of one coin's results.
 - Trials: two tests (Holm), the rows above carry no word.
 
-Tables: `macd-exit/meta-{gate-*,cost,planted,test,verdict,reading,thirds,spike,events,overshoot}.tsv`; srv `/data/tk1125/meta/` (21 MB, `features.tsv`).
+Tables: `macd-exit/meta-{gate-*,cost,planted,test,verdict,reading,thirds,spike,events,overshoot,step,step-test,step-diff}.tsv`; srv `/data/tk1125/meta/` (21 MB, `features.tsv`).
