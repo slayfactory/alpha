@@ -144,7 +144,7 @@ pub fn stop_fired(
 }
 
 /// The signal's firing bar (its close) after the fill whose fill is `t_out`.
-fn signal_fired(tape: &Tape<'_>, l: &Lot, cfg: &MacdCfg) -> Option<Fired> {
+pub fn signal_fired(tape: &Tape<'_>, l: &Lot, cfg: &MacdCfg) -> Option<Fired> {
     let sd = f64::from(l.sd);
     let ie = tape.t.partition_point(|&t| t < l.t_in);
     let mut memo = MacdMemo::default();

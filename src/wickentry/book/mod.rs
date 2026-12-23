@@ -19,8 +19,7 @@ pub mod quotes;
 pub mod read;
 mod recheck;
 pub use recheck::{grant, load, slope, Days, Lot, Obs};
-#[cfg(test)]
-mod replay;
+pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
 pub mod stophole;
@@ -445,6 +444,22 @@ pub enum BookCmd {
     },
     /// TK-1125: the state in place of the quiet minute, cell 1504 with `bh=1` (`quiet.rs`); without `--walk` the blind part, no $
     Quiet {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long)]
+        walk: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4_000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
+    /// TK-1125, PS-1524: after a stop the side waits for the exit MACD's turn, cell 1504 with `bh=2` (`turn.rs`); without `--walk` the blind part, no $
+    Turn {
         /// the four grids' run directories
         #[arg(long = "run", num_args = 1.., required = true)]
         runs: Vec<PathBuf>,
@@ -953,6 +968,21 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
         } => recheck::quiet::run(&recheck::quiet::Args {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        }),
+        BookCmd::Turn {
+            runs,
+            days,
+            walk,
+            out,
+            draws,
+            seed,
+        } => recheck::turn::run(&recheck::turn::Args {
             runs,
             days,
             walk,

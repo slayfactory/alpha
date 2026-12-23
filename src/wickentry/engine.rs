@@ -15,8 +15,8 @@ use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS}
 use super::filter::tick_round;
 use super::keep::{Keep, KeepBuf};
 use super::macd::{
-    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, BookAt, ExitCtx,
-    HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
+    bar_end, bar_of, is_signal_how, macd_exit, macd_exit_ctx, macd_exit_from, macd_exit_memo,
+    BookAt, ExitCtx, HsState, MacdCfg, MacdMemo, MacdMode, PosIn, Shape, RULE_P,
 };
 use super::macd_events::EventMemo;
 use super::retune::book::LOT_USD;
@@ -534,6 +534,42 @@ fn tape_end(sides: Option<&mut [Side; 2]>, sdi: usize, t: &[i64]) {
     if let (Some(side), Some(&last)) = (sides.and_then(|s| s.get_mut(sdi)), t.last()) {
         side.free = last;
     }
+}
+
+/// `bh=2`: the end of the bar at which the exit MACD (`prm.macd`, from the bar of the fill, no stop) takes a lot of side `sd` filled at print `ie` out; `None` when it gives no exit on this tape.
+fn exit_turn(
+    sc: &Scan,
+    prm: &Params,
+    memo: Option<&mut MacdMemo>,
+    ie: usize,
+    entry_p: f64,
+    sd: f64,
+) -> Option<i64> {
+    let last = sc.t.len().checked_sub(1)?;
+    let pos = PosIn {
+        t: sc.t,
+        p: sc.p,
+        ie,
+        entry_p,
+        sd,
+        lat: sc.lat,
+        tick: sc.tick,
+        stop: 0.0,
+        arm_t: 0,
+        bm: None,
+    };
+    let held = Exit {
+        kx: last,
+        kt: last,
+        xp: *sc.p.get(last)?,
+        how: 3,
+        net: 0.0,
+        mfe: 0.0,
+        mae: 0.0,
+    };
+    macd_exit_memo(&pos, &prm.macd, Some(held), memo)
+        .map(|(_, sh)| sh.t_sig)
+        .filter(|&t| t > 0)
 }
 
 /// `bl=w`: the close of the bar at which a position of side `sd` opened at print `k` would leave by rule P on the wave's periods over the cell's bars; `i64::MAX` when it never does on this tape.
@@ -2694,8 +2730,18 @@ fn gen_core(
             slot.entry = match sides.as_deref_mut().and_then(|s| s.get_mut(sdi)) {
                 // `bh=1`: the next order is made only now, from the exit of this lot (the only one open on the side: no later fill moves it)
                 Some(side) => {
-                    // the robot learns of the exit `bf` later
-                    side.free = t_out.saturating_add(blow.map_or(0, |(c, _)| c.flight_ms));
+                    // the end of the lot: its exit; `bh=2`, after a stop: the later of that and the turn of the exit MACD
+                    let end = if blow.is_some_and(|(c, _)| c.turn) && x.how == HOW_STOP {
+                        let memo = memo.as_deref_mut().map(|m| &mut m.macd);
+                        exit_turn(sc, prm, memo, ie, entry_p, sd).map(|t| t.max(t_out))
+                    } else {
+                        Some(t_out)
+                    };
+                    // the robot learns of it `bf` later; a turn that never comes holds the side to the tape's last print
+                    side.free = end.map_or_else(
+                        || sc.t.last().copied().unwrap_or(t_out),
+                        |e| e.saturating_add(blow.map_or(0, |(c, _)| c.flight_ms)),
+                    );
                     if let Some(l) = blow_log.as_deref_mut() {
                         note_end(l, ie, r, sd, side.free);
                     }

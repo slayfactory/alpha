@@ -9,7 +9,7 @@ use super::engine::{
     HOW_NET,
 };
 use super::fillcap::FillView;
-use super::macd::{MacdCfg, MacdMode, RULE_P};
+use super::macd::{MacdCfg, MacdMode, HOW_MACD, RULE_P};
 use super::walk::{StopCfg, StopRef, HOW_STOP};
 
 const TICK: f64 = 0.01;
@@ -1907,7 +1907,15 @@ fn held_is_a_key_of_the_cell_and_off_is_the_stored_cell() {
     let back =
         super::run::parse_base(&format!("r2:120:2.5:a0.275@2:10:1:1:2880:0;{keys}")).unwrap();
     assert_eq!(back, on);
-    for bad in [";bh=2", ";bh=1;b2=0.5", ";bh=1;wx=2"] {
+    // `bh=2` is the state and the wait for the turn after a stop
+    let turn = go(";bh=2").unwrap();
+    assert_ne!(turn, on);
+    let name = super::run::base_name(&turn);
+    let (_, keys) = name.split_once(';').unwrap();
+    let back =
+        super::run::parse_base(&format!("r2:120:2.5:a0.275@2:10:1:1:2880:0;{keys}")).unwrap();
+    assert!(name.contains(";bh=2") && back == turn, "{name}");
+    for bad in [";bh=3", ";bh=1;b2=0.5", ";bh=2;wx=2"] {
         assert!(go(bad).is_err(), "{bad}");
     }
 }
@@ -2058,4 +2066,266 @@ fn held_the_state_of_an_open_lot_goes_into_the_next_window() {
         [(s.at(2_400), s.at(5_000)), (s.at(7_500), s.at(8_000))],
         "{out:?}"
     );
+}
+
+// TK-1125 `bh=2`: after a stop the side also waits for the turn of the lot's exit MACD.
+
+/// The exit MACD of the tests below: rule P, 3 / 8 / 3 on 250-ms bars.
+const PERIODS: (u32, u32, u32) = (3, 8, 3);
+
+/// The buy of 95 filled at 2 400 ms; its stop is 90.25.
+const BOUGHT: [(i64, f64); 4] = [(700, 100.0), (2_000, 95.0), (2_299, 95.5), (2_400, 94.9)];
+/// An ever faster fall into the stop: the histogram stays below zero up to it.
+const FALL: [(i64, f64); 5] = [
+    (2_500, 94.7),
+    (2_750, 94.2),
+    (3_000, 93.4),
+    (3_250, 92.3),
+    (3_500, 90.0),
+];
+/// Right after the stop another 5 % (85.4 at 3 900), then the bounce and a flat.
+const BOUNCE: [(i64, f64); 11] = [
+    (3_700, 90.0),
+    (3_760, 90.0),
+    (3_900, 85.4),
+    (4_250, 86.0),
+    (4_500, 87.0),
+    (4_750, 88.0),
+    (5_000, 89.0),
+    (5_250, 89.5),
+    (5_500, 89.6),
+    (6_000, 89.6),
+    (7_000, 89.6),
+];
+/// A new move of 5 % long after.
+const LATE: [(i64, f64); 4] = [
+    (20_000, 89.6),
+    (20_500, 85.0),
+    (20_900, 84.9),
+    (21_000, 101.0),
+];
+
+fn tape(parts: &[&[(i64, f64)]]) -> Vec<(i64, f64)> {
+    let mut v = parts.concat();
+    v.sort_by_key(|x| x.0);
+    v
+}
+
+/// The test's own reading of the turn for a buy filled at `fill`: closed 250-ms bars from the first print on, the EMAs seeded with its close, from the fill's bar on the cross of the histogram above zero and then the first lower bar; the end of
+/// that bar, ms. `None`: no such bar is proven over by a later print.
+fn own_turn(prints: &[(i64, f64)], fill: i64) -> Option<i64> {
+    let alpha = |n: u32| 2.0 / f64::from(n + 1);
+    let (fast, slow, sig) = PERIODS;
+    let (first, last) = (prints[0].0 / 250, prints[prints.len() - 1].0 / 250);
+    let (mut ef, mut es, mut eg) = (prints[0].1, prints[0].1, 0.0);
+    let (mut close, mut prev, mut arm) = (prints[0].1, f64::NAN, false);
+    for b in first..last {
+        for x in prints.iter().filter(|x| x.0 / 250 == b) {
+            close = x.1;
+        }
+        let h = if b == first {
+            (ef, es) = (close, close);
+            0.0
+        } else {
+            ef += alpha(fast) * (close - ef);
+            es += alpha(slow) * (close - es);
+            eg += alpha(sig) * ((ef - es) - eg);
+            (ef - es) - eg
+        };
+        if b >= fill / 250 {
+            arm |= h > 0.0 && prev <= 0.0;
+            if arm && prev > 0.0 && h < prev {
+                return Some((b + 1) * 250);
+            }
+        }
+        prev = h;
+    }
+    None
+}
+
+/// The orders and the lots of both sides of `prints` under `bh=1` or (`turn`) `bh=2`, the lots leaving by the MACD of `PERIODS` or the stop 5 % from the average, 4 ms of latency. Times are ms from the grid's start.
+fn turned(prints: &[(i64, f64)], turn: bool) -> (Vec<BlowOrder>, Vec<Fill>) {
+    let s = Scene::new(prints);
+    let d = &s.d;
+    let nact = super::scan::next_armed(&d.act);
+    let sc = super::tests::scan_of(d, &d.act, &nact, (0.0, 0.0), None);
+    let prm = Params {
+        share_min: 0.0,
+        r10: &d.r10,
+        r60: &d.r60,
+        cap_n: 0,
+        cap_mode: 1,
+        reentry: false,
+        lad: &[],
+        macd: MacdCfg {
+            mode: MacdMode::Only,
+            rule: RULE_P,
+            fast: PERIODS.0,
+            slow: PERIODS.1,
+            sig: PERIODS.2,
+            bar_ms: 250,
+            off_ms: 0,
+            lat_ms: LAT,
+            stop: avg_stop(0),
+            ..MacdCfg::OFF
+        },
+    };
+    let c = BlowCfg { turn, ..held() };
+    let (mut led, mut out) = (Ledger::new(), Vec::new());
+    let mut dr = super::drops::Drops::default();
+    let i0 = d.t.partition_point(|&x| x < d.w0 + LAT + 600);
+    gen_blow(
+        &sc,
+        i0,
+        d.t.len(),
+        &prm,
+        &c,
+        &|_| true,
+        &mut led,
+        &mut out,
+        None,
+        &mut dr,
+    );
+    let rel = |t: i64| if t == 0 { 0 } else { t - d.w0 };
+    let mut log = led.blow_orders().to_vec();
+    for o in &mut log {
+        (o.t_blow, o.t_ref, o.t_end) = (rel(o.t_blow), rel(o.t_ref), rel(o.t_end));
+    }
+    for f in &mut out {
+        (f.t_in, f.t_out) = (rel(f.t_in), rel(f.t_out));
+    }
+    (log, out)
+}
+
+/// The first lot of the buy side: its exit time and kind.
+fn first_lot(lots: &[Fill]) -> (i64, u8) {
+    let f = lots.iter().find(|f| f.sd > 0.0).expect("a lot");
+    (f.t_out, f.how)
+}
+
+/// The end of the buy side's first order.
+fn first_end(log: &[BlowOrder]) -> i64 {
+    log.iter().find(|o| o.sd > 0.0).map_or(-1, |o| o.t_end)
+}
+
+fn sold(log: &[BlowOrder]) -> Vec<i64> {
+    log.iter()
+        .filter(|o| o.sd < 0.0)
+        .map(|o| o.t_blow)
+        .collect()
+}
+
+#[test]
+fn turn_a_move_of_5_between_the_stop_and_the_turn_is_not_taken() {
+    let prints = tape(&[&BOUGHT, &FALL, &BOUNCE, &LATE]);
+    let turn = own_turn(&prints, 2_400).expect("a turn");
+    assert!(turn > 3_900 && turn < 20_000, "{turn}");
+    let ((s1, _), (s2, lots)) = (turned(&prints, false), turned(&prints, true));
+    assert_eq!(first_lot(&lots), (3_700, HOW_STOP), "{lots:?}");
+    assert_eq!(bought(&s1), [2_000, 3_900, 20_500], "{s1:?}");
+    assert_eq!(bought(&s2), [2_000, 20_500], "{s2:?}");
+    assert_eq!((first_end(&s1), first_end(&s2)), (3_750, turn + 50));
+}
+
+#[test]
+fn turn_a_bar_closed_before_the_exit_print_frees_the_side_at_the_exit_print() {
+    // no print from the stop's trigger to 20 000: the bars turn on the carried close, the stop fills only then
+    let after: [(i64, f64); 5] = [
+        (20_000, 90.0),
+        (20_100, 90.0),
+        (20_200, 85.0),
+        (20_600, 84.9),
+        (21_000, 101.0),
+    ];
+    let prints = tape(&[&BOUGHT, &FALL, &after]);
+    let turn = own_turn(&prints, 2_400).expect("a turn");
+    assert!(turn > 3_500 && turn < 20_000, "{turn}");
+    let (log, lots) = turned(&prints, true);
+    assert_eq!(first_lot(&lots), (20_000, HOW_STOP), "{lots:?}");
+    assert_eq!(first_end(&log), 20_050, "{log:?}");
+    assert_eq!(bought(&log), [2_000, 20_200], "{log:?}");
+}
+
+#[test]
+fn turn_a_new_extreme_while_held_changes_nothing() {
+    let deeper: [(i64, f64); 1] = [(4_100, 84.0)];
+    let prints = tape(&[&BOUGHT, &FALL, &BOUNCE, &deeper, &LATE]);
+    let turn = own_turn(&prints, 2_400).expect("a turn");
+    let (log, _) = turned(&prints, true);
+    assert_eq!(first_end(&log), turn + 50, "{log:?}");
+    assert_eq!(bought(&log), [2_000, 20_500], "{log:?}");
+}
+
+#[test]
+fn turn_a_cross_before_the_stop_needs_only_the_first_weaker_bar_after_it() {
+    // up to 98 (the cross), then through the stop within one bar: that bar is the weaker one
+    let rest: [(i64, f64); 12] = [
+        (2_600, 95.6),
+        (2_850, 96.6),
+        (3_100, 98.0),
+        (3_260, 90.0),
+        (3_270, 90.0),
+        (3_330, 90.0),
+        (3_400, 85.0),
+        (3_600, 90.0),
+        (3_700, 85.0),
+        (4_200, 84.9),
+        (4_700, 85.0),
+        (4_800, 101.0),
+    ];
+    let prints = tape(&[&BOUGHT, &rest]);
+    assert_eq!(own_turn(&prints, 2_400), Some(3_500));
+    let ((s1, _), (s2, lots)) = (turned(&prints, false), turned(&prints, true));
+    assert_eq!(first_lot(&lots), (3_270, HOW_STOP), "{lots:?}");
+    assert_eq!(first_end(&s2), 3_550, "{s2:?}");
+    assert_eq!(bought(&s1)[..2], [2_000, 3_400], "{s1:?}");
+    assert_eq!(bought(&s2)[..2], [2_000, 3_700], "{s2:?}");
+}
+
+#[test]
+fn turn_after_an_exit_by_the_macd_and_an_order_given_up_the_side_is_free_as_under_bh_1() {
+    // the lot leaves by the signal; the order of the blow at 5 100 never fills and ends with its clock
+    let rest: [(i64, f64); 12] = [
+        (2_600, 95.6),
+        (2_850, 96.6),
+        (3_100, 98.0),
+        (3_350, 98.2),
+        (3_600, 97.9),
+        (3_900, 97.9),
+        (5_000, 97.9),
+        (5_100, 92.9),
+        (5_600, 93.0),
+        (12_000, 93.0),
+        (12_500, 88.0),
+        (13_000, 88.1),
+    ];
+    let prints = tape(&[&BOUGHT, &rest]);
+    let ((s1, a), (s2, b)) = (turned(&prints, false), turned(&prints, true));
+    assert_eq!(first_lot(&b).1, HOW_MACD, "{b:?}");
+    assert_eq!(bought(&s2), [2_000, 5_100, 12_500], "{s2:?}");
+    assert_eq!(format!("{s1:?}{a:?}"), format!("{s2:?}{b:?}"));
+}
+
+#[test]
+fn turn_that_never_comes_holds_the_side_to_the_tape_s_end() {
+    let end: [(i64, f64); 4] = [(3_700, 90.0), (3_760, 90.0), (3_900, 85.4), (4_250, 86.0)];
+    let prints = tape(&[&BOUGHT, &FALL, &end]);
+    assert_eq!(own_turn(&prints, 2_400), None);
+    let ((s1, _), (s2, _)) = (turned(&prints, false), turned(&prints, true));
+    assert_eq!(bought(&s1), [2_000, 3_900], "{s1:?}");
+    assert_eq!(bought(&s2), [2_000], "{s2:?}");
+    assert_eq!(first_end(&s2), 4_250, "{s2:?}");
+}
+
+#[test]
+fn turn_the_other_side_is_not_touched() {
+    // a rise of 10 % while the buy side is held
+    let rise: [(i64, f64); 1] = [(4_900, 94.0)];
+    let prints = tape(&[&BOUGHT, &FALL, &BOUNCE, &rise, &LATE]);
+    let turn = own_turn(&prints, 2_400).expect("a turn");
+    let ((s1, _), (s2, _)) = (turned(&prints, false), turned(&prints, true));
+    assert!(turn > 4_900, "{turn}");
+    assert!(sold(&s2).contains(&4_900), "{s2:?}");
+    assert_eq!(sold(&s1), sold(&s2), "{s1:?} {s2:?}");
+    assert_eq!(first_end(&s2), turn + 50, "{s2:?}");
 }
