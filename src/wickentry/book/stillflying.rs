@@ -6,7 +6,7 @@
 //! летит».
 
 use anyhow::{ensure, Result};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use super::noliq::boot;
@@ -273,7 +273,10 @@ fn value(s: &Stick, refused: u32, m: usize) -> Option<f64> {
 struct Row<'a> {
     lot: &'a Lot,
     r: f64,
+    /// the fine step's own deposit takes it
     fine: bool,
+    /// every contract's deposit takes it
+    every: bool,
     /// ms from the fill to a stop, `None` when it left otherwise
     stopped: Option<i64>,
     order: &'a Sent,
@@ -305,8 +308,9 @@ const SETS: [(&str, bool, i8); 6] = [
     ("every_short", false, -1),
 ];
 
-fn in_set(fine_row: bool, sd: i8, set: (&str, bool, i8)) -> bool {
-    (!set.1 || fine_row) && (set.2 == 0 || sd == set.2)
+/// `fine` / `every`: taken by the deposit of the fine step's book / of every contract's.
+fn in_set(fine: bool, every: bool, sd: i8, set: (&str, bool, i8)) -> bool {
+    (if set.1 { fine } else { every }) && (set.2 == 0 || sd == set.2)
 }
 
 /// The borders of the thirds: low = at or under the first, high = over the second. A yes / no mark is read as no / yes.
@@ -395,12 +399,12 @@ fn thirds(rows: &[Row], lost: &[Lost]) -> Table {
         for set in SETS {
             let v: Vec<&Row> = rows
                 .iter()
-                .filter(|r| in_set(r.fine, r.lot.sd, set) && r.v(m).is_some())
+                .filter(|r| in_set(r.fine, r.every, r.lot.sd, set) && r.v(m).is_some())
                 .collect();
             let b = borders(&v.iter().filter_map(|r| r.v(m)).collect::<Vec<_>>());
             let gone: Vec<f64> = lost
                 .iter()
-                .filter(|l| in_set(l.fine, l.order.sd, set))
+                .filter(|l| in_set(l.fine, true, l.order.sd, set))
                 .filter_map(|l| value(l.stick.as_ref()?, l.order.refused, m))
                 .collect();
             for (k, label) in ["low", "mid", "high"].into_iter().enumerate() {
@@ -449,7 +453,7 @@ fn counts(rows: &[Row]) -> Table {
         for (name, keep) in groups {
             let v: Vec<&Row> = rows
                 .iter()
-                .filter(|r| in_set(r.fine, r.lot.sd, set) && keep(r))
+                .filter(|r| in_set(r.fine, r.every, r.lot.sd, set) && keep(r))
                 .collect();
             if v.is_empty() {
                 continue;
@@ -507,7 +511,7 @@ fn test(rows: &[Row]) -> Table {
         for set in SETS {
             let v: Vec<&Row> = rows
                 .iter()
-                .filter(|r| in_set(r.fine, r.lot.sd, set) && r.v(m).is_some())
+                .filter(|r| in_set(r.fine, r.every, r.lot.sd, set) && r.v(m).is_some())
                 .collect();
             let days: Vec<i64> = v
                 .iter()
@@ -575,7 +579,7 @@ fn dropped(rows: &[Row]) -> Table {
     for set in SETS {
         let all: Vec<&Row> = rows
             .iter()
-            .filter(|r| in_set(r.fine, r.lot.sd, set))
+            .filter(|r| in_set(r.fine, r.every, r.lot.sd, set))
             .collect();
         let b = borders(&all.iter().filter_map(|r| r.v(PACE)).collect::<Vec<_>>());
         let live = drawdown(&all);
@@ -608,7 +612,7 @@ fn dropped(rows: &[Row]) -> Table {
 fn lots_table(rows: &[Row]) -> Table {
     let mut t = Table::new(
         "flying-lots.tsv",
-        "coin sd grid t_send t_in fine r stopped_after_ms refused age gap pace turn share last",
+        "coin sd grid t_send t_in fine r stopped_after_ms refused age gap pace turn share last every",
     );
     let opt = |x: Option<f64>| x.map_or_else(|| "-".to_string(), |v| format!("{v:.6}"));
     for r in rows {
@@ -626,6 +630,7 @@ fn lots_table(rows: &[Row]) -> Table {
             opt(r.stick.map(|s| s.gap)),
         ];
         f.extend((0..REFUSED).map(|m| opt(r.v(m))));
+        f.push(u8::from(r.every).to_string());
         t.push(&f);
     }
     t
@@ -713,7 +718,15 @@ pub fn run(args: &Args) -> Result<()> {
     let (_, days, lots) = load_based(&args.runs, &args.walk, &args.days, CELL)?;
     let lots: Vec<&Lot> = lots.iter().filter(|l| l.cell == CELL).collect();
     ensure!(!lots.is_empty(), "no lot of cell {CELL}");
-    let lots = grant(&lots);
+    let fine_step = |l: &Lot| step_before(l, &days).is_some_and(|s| s < FINE);
+    let fine_book: Vec<&Lot> = lots.iter().copied().filter(|l| fine_step(l)).collect();
+    let taken = |v: &[&Lot]| {
+        grant(v)
+            .into_iter()
+            .map(std::ptr::from_ref)
+            .collect::<HashSet<*const Lot>>()
+    };
+    let (fine_book, every_book) = (taken(&fine_book), taken(&lots));
     let ends = read_ends(&args.runs)?;
     let mut sent = Vec::new();
     for dir in &args.runs {
@@ -729,6 +742,11 @@ pub fn run(args: &Args) -> Result<()> {
     let mut rows = Vec::with_capacity(lots.len());
     let mut without = 0;
     for &l in &lots {
+        let key = std::ptr::from_ref(l);
+        let (fine, every) = (fine_book.contains(&key), every_book.contains(&key));
+        if !fine && !every {
+            continue;
+        }
         let Some(&i) = at.get(&(l.phase, l.coin.as_str(), l.sd, l.t_order)) else {
             without += 1;
             continue;
@@ -738,7 +756,8 @@ pub fn run(args: &Args) -> Result<()> {
         rows.push(Row {
             lot: l,
             r: l.r(),
-            fine: step_before(l, &days).is_some_and(|s| s < FINE),
+            fine,
+            every,
             stopped: (stop == Some(&true)).then_some(l.t_out - l.t_in),
             order,
             stick: sticks.get(i).copied().flatten(),
@@ -757,7 +776,14 @@ pub fn run(args: &Args) -> Result<()> {
     std::fs::create_dir_all(&args.out)?;
     let mut t = Table::new("flying-sources.tsv", "row value");
     for (name, x) in [
-        ("lots_the_deposit_takes_a_grid", float(rows.len()) / GRIDS),
+        (
+            "lots_every_contract_takes_a_grid",
+            float(rows.iter().filter(|r| r.every).count()) / GRIDS,
+        ),
+        (
+            "lots_fine_step_takes_a_grid",
+            float(rows.iter().filter(|r| r.fine).count()) / GRIDS,
+        ),
         ("lots_without_their_order", float(without)),
         (
             "lots_without_marks",
