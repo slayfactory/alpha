@@ -20,7 +20,7 @@ Page: `explosion-draft.md` (branch `t3/tk1125-records-5`). Code `src/wickentry/e
 | events with a refused send | 103 | 73 |
 | events holding a blow of 5 % in 1 s | 35.0 % | 45.7 % |
 
-2 130 lots on 1 028 coin-days (2.07 a coin-day, max 20), 304 coins; largest EVAAUSDT 118, AGTUSDT 111, AKEUSDT 95. 3.1 SE of the mean R, 3-day blocks / coin-days: both 0.156 / 0.071, rise 0.066 / 0.100, fall 0.317 / 0.121. So 0.15 R is within reach for the rise and (just) both sides, not for the fall. Own lots of cell 1504 (a grid): 228 outside an event, 49 inside on its side, 129 inside against it (`explosion/blind.tsv`; the verifier's count, not `read::inside`: see «Our own lots» below).
+2 130 lots on 1 028 coin-days (2.07 a coin-day, max 20), 304 coins; largest EVAAUSDT 118, AGTUSDT 111, AKEUSDT 95. 3.1 SE of the mean R, 3-day blocks / coin-days: both 0.156 / 0.071, rise 0.066 / 0.100, fall 0.317 / 0.121. So 0.15 R is within reach for the rise and (just) both sides, not for the fall. Own lots of cell 1504 (a grid): 228 outside an event, 49 inside on its side, 129 inside against it (`explosion/blind.tsv`; the count of `read::inside`; the verifier's is in «Our own lots» below).
 
 ## The main cell beside its zero (R a lot, costs in unless said)
 

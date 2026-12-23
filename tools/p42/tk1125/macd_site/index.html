@@ -461,7 +461,7 @@ const pct=s=>sgn(s.net/s.base*100,1)+' %';
 /* 500 $ is the deposit of the limit books only; in the three others it is one limit, so they have no % of it */
 const dep=()=>LIM(book);
 const cols=s=>[[money(s.net,0),cls(s.net)],...(dep()?[[pct(s),cls(s.net)]]:[]),num(s.n,0),na(s.winRate,x=>num(x,1)+' %'),na(s.ratio,x=>num(x)),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x)),num(s.dd,0)+' $'];
-const HEAD=()=>[['Итог'],...(dep()?[['От 500 $']]:[]),['Сделок'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
+const HEAD=()=>[['Итог'],...(dep()?[['К депозиту','Процент от депозита на начало этого периода']]:[]),['Сделок'],['В плюс'],['Плюс / минус','Средняя прибыльная сделка делить на среднюю убыточную.'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe],['Просадка',DEF.dd]];
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]];

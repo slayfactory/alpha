@@ -123,13 +123,13 @@ Age = from the stick's start to the first print at the price our order rests at.
 
 - Marks and moments were not re-read by hand beside the tape, only the sticks' frame.
 - How the orders of prints inside one millisecond bear on `dear`, `climax` and the fill print.
-- The walk's numbers are the continuous ones; no walk with this tape's steps and sweeps was run.
+- The walk of the tape's own steps is the verifier's count; the reader does not hold it.
 - Lots: the join to their order is by coin, side, price and time (no lot without one); R = net over stop distance, not the run's own R.
 - No money of any mark; no new days.
 
 ## Where next
 
-1. `dear` sets a size, not a refusal: its top fifth is stopped first 42 % against 49 %.
+1. `dear` sets a size, not a refusal: its top fifth is stopped first 40 % against 46 %.
 2. `pause` at the 2 % bounce, an order's life in the stick's own pace, on new days. The oldest age fifth is weak in the first half only (+0.15 against +0.72, then +0.34 against +0.43) and mostly because it fills late: no candidate by itself.
 3. The stored books could say who takes the push when `dear` is high.
 
