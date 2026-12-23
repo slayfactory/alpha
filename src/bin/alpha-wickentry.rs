@@ -16,6 +16,7 @@ use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::liquidity;
 use alpha::wickentry::newhighs;
 use alpha::wickentry::openint;
+use alpha::wickentry::otherex;
 use alpha::wickentry::rank::{rank, RankArgs};
 use alpha::wickentry::retune::{
     combos_tables, driver, generate, ladder, ladder_mm, ladder_mm_cost, ladder_mm_excl,
@@ -610,6 +611,11 @@ enum Cmd {
     WhoMarks(whoblow::Args),
     /// TK-1125, H-505: the open interest over every blow of the base (`openint.rs`)
     OpenInt(openint::Args),
+    /// TK-1125, PS-1517: did Bybit move too when Binance had its blow (`otherex`)
+    Other {
+        #[command(subcommand)]
+        cmd: otherex::OtherCmd,
+    },
     /// TK-1125, H-490: those marks against the critic's rows
     WhoGate(whoblow::GateArgs),
     /// TK-1125, H-490: the reading of the tape marks (`whoblow_read.rs`)
@@ -704,6 +710,7 @@ fn main() -> Result<ExitCode> {
         Cmd::OpenInt(a) => openint::run(&a),
         Cmd::WhoGate(a) => whoblow::gate(&a),
         Cmd::WhoRead(a) => whoblow_read::run(&a),
+        Cmd::Other { cmd } => otherex::run(&cmd),
         Cmd::Retune { cmd } => match cmd {
             RetuneCmd::Gen {
                 axes,
