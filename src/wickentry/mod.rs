@@ -22,6 +22,7 @@ pub mod blowgate;
 pub mod blowlist;
 pub mod blowmoney;
 pub mod book;
+pub mod bybit;
 pub mod cell;
 pub mod coinban;
 pub mod coinban_tables;

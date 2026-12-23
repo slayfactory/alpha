@@ -67,15 +67,35 @@ pub struct Row {
 }
 
 /// The blows of one coin's tape, fed day by day in time order.
-#[derive(Default)]
 pub struct Detector {
+    /// the smallest move kept (a fraction) and the windows it is looked for in, shortest first
+    x: f64,
+    wins: &'static [i64],
     t: Vec<i64>,
     p: Vec<f64>,
     /// the last blow of each side (buy, sell)
     last: [Option<i64>; 2],
 }
 
+impl Default for Detector {
+    fn default() -> Self {
+        Detector::new(MOVE_X, &WINS_MS)
+    }
+}
+
 impl Detector {
+    /// The detector of moves of `x` or more within one of `wins` ms.
+    #[must_use]
+    pub fn new(x: f64, wins: &'static [i64]) -> Self {
+        Detector {
+            x,
+            wins,
+            t: Vec::new(),
+            p: Vec::new(),
+            last: [None; 2],
+        }
+    }
+
     /// A day without a file: nothing before it is a reference any more.
     pub fn gap(&mut self) {
         self.t.clear();
@@ -95,19 +115,19 @@ impl Detector {
         let start = self.t.len();
         self.t.extend_from_slice(t);
         self.p.extend_from_slice(p);
-        let mut cur = [0usize; WINS_MS.len()];
+        let mut cur = vec![0usize; self.wins.len()];
         for i in start..self.t.len().min(self.p.len()) {
             let (Some(&ti), Some(&pi)) = (self.t.get(i), self.p.get(i)) else {
                 break;
             };
             // the first (shortest) window that has the move, per side
             let mut hit: [Option<(i64, f64)>; 2] = [None, None];
-            for (&w, j) in WINS_MS.iter().zip(cur.iter_mut()) {
+            for (&w, j) in self.wins.iter().zip(cur.iter_mut()) {
                 let Some(pj) = ref_print(&self.t, i, w, j).and_then(|k| self.p.get(k)) else {
                     continue;
                 };
                 for (sd, h) in [1.0, -1.0].into_iter().zip(hit.iter_mut()) {
-                    if h.is_none() && !short_of(sd, pi, *pj, MOVE_X) {
+                    if h.is_none() && !short_of(sd, pi, *pj, self.x) {
                         *h = Some((w, *pj));
                     }
                 }
@@ -132,7 +152,7 @@ impl Detector {
             }
         }
         // the prints a reference of the next day can be: from the last one at or before the widest window back from midnight
-        let widest = WINS_MS.iter().copied().max().unwrap_or(0);
+        let widest = self.wins.iter().copied().max().unwrap_or(0);
         let keep = self
             .t
             .partition_point(|&x| x <= day_end.saturating_sub(widest))

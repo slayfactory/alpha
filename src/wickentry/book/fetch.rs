@@ -89,7 +89,12 @@ const HOPS: usize = 5;
 
 /// One request, with its redirects.
 pub async fn get(http: &Http, coin: &str, hour: i64) -> Result<Fetched> {
-    let origin = Url::parse(&url(coin, hour)?).context("url")?;
+    get_url(http, &url(coin, hour)?).await
+}
+
+/// One request of any file of the vendor's download host (the key goes to that host only).
+pub async fn get_url(http: &Http, url: &str) -> Result<Fetched> {
+    let origin = Url::parse(url).context("url")?;
     let mut at = origin.clone();
     for _ in 0..=HOPS {
         let mut req = http.client.get(at.clone());
@@ -126,6 +131,13 @@ pub fn url(coin: &str, hour: i64) -> Result<String> {
     let at =
         chrono::DateTime::from_timestamp_millis(hour * HOUR_MS).context("hour out of range")?;
     let mut s = format!("{BASE}/{}/", at.format("%Y-%m-%d/%H"));
+    push_name(&mut s, coin)?;
+    s.push_str("_orderbook.parquet");
+    Ok(s)
+}
+
+/// A coin's name in a path, percent-encoded.
+pub fn push_name(s: &mut String, coin: &str) -> Result<()> {
     for b in coin.bytes() {
         if b.is_ascii_alphanumeric() || b"_.-~".contains(&b) {
             s.push(char::from(b));
@@ -133,6 +145,5 @@ pub fn url(coin: &str, hour: i64) -> Result<String> {
             write!(s, "%{b:02X}")?;
         }
     }
-    s.push_str("_orderbook.parquet");
-    Ok(s)
+    Ok(())
 }
