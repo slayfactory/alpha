@@ -75,22 +75,24 @@ fn cell_of(cell: u32) -> Option<(u32, &'static str, i64, i64)> {
 }
 
 #[derive(Clone, Debug)]
-struct Order {
-    cell: u32,
-    phase: u32,
-    job: String,
-    coin: String,
-    sd: i8,
-    t_blow: i64,
-    t_send: i64,
-    t_order: i64,
-    t_gone: i64,
-    filled: bool,
-    rejected: u32,
-    price: f64,
+pub(super) struct Order {
+    pub(super) cell: u32,
+    pub(super) phase: u32,
+    pub(super) job: String,
+    pub(super) coin: String,
+    pub(super) sd: i8,
+    pub(super) t_blow: i64,
+    pub(super) t_send: i64,
+    pub(super) t_order: i64,
+    pub(super) t_gone: i64,
+    pub(super) filled: bool,
+    pub(super) rejected: u32,
+    pub(super) price: f64,
+    /// the engine's word for how the order ended (`blow-orders.tsv` `gone`)
+    pub(super) gone: String,
 }
 
-fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
+pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Result<Vec<Order>> {
     let mut out = Vec::new();
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("blow-orders.tsv"))?;
@@ -116,7 +118,7 @@ fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
             let [cell, phase, job, coin, sd, t_blow, t_send, t_order, t_gone, gone, price] =
                 tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
-            if cell_of(cell).is_none() || coin == DROPPED {
+            if !keep(cell) || coin == DROPPED {
                 continue;
             }
             let [rejected] = tsv::fields(&line, &more)?;
@@ -133,6 +135,7 @@ fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
                 filled: gone == "filled",
                 rejected: tsv::parse(rejected)?,
                 price: tsv::parse(price)?,
+                gone: gone.to_string(),
             });
         }
     }
@@ -141,13 +144,18 @@ fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
 
 /// A lot of `rr-lots.tsv` with its order: how it left and its stop's distance.
 #[derive(Clone, Debug)]
-struct Held {
-    lot: Lot,
+pub(super) struct Held {
+    pub(super) lot: Lot,
     end: String,
     r_pct: f64,
 }
 
-fn read_lots(runs: &[PathBuf], orders: &[Order], days: &Days) -> Result<Vec<Held>> {
+pub(super) fn read_lots(
+    runs: &[PathBuf],
+    orders: &[Order],
+    days: &Days,
+    keep: impl Fn(u32) -> bool,
+) -> Result<Vec<Held>> {
     let by: HashMap<(u32, u32, &str, &str, i8, i64), &Order> = orders
         .iter()
         .filter(|o| o.filled)
@@ -180,7 +188,7 @@ fn read_lots(runs: &[PathBuf], orders: &[Order], days: &Days) -> Result<Vec<Held
             let [cell, phase, job, coin, sd, t_in, t_out, size, r_pct, end] =
                 tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
-            if cell_of(cell).is_none() || coin == DROPPED {
+            if !keep(cell) || coin == DROPPED {
                 continue;
             }
             let (phase, sd, t_in) = (tsv::parse(phase)?, tsv::parse(sd)?, tsv::parse(t_in)?);
@@ -391,7 +399,7 @@ fn crowd(orders: &[Order], root: &Path, threads: usize) -> Crowd {
 }
 
 fn blind(args: &Args, days: &Days) -> Result<()> {
-    let orders = read_orders(&args.runs)?;
+    let orders = read_orders(&args.runs, |c| cell_of(c).is_some())?;
     let steps: Vec<Option<f64>> = orders
         .iter()
         .map(|o| {
@@ -406,7 +414,7 @@ fn blind(args: &Args, days: &Days) -> Result<()> {
             )
         })
         .collect();
-    let lots = read_lots(&args.runs, &orders, days)?;
+    let lots = read_lots(&args.runs, &orders, days, |c| cell_of(c).is_some())?;
     let seen = over_tape(&args.tape, &lots, |h| &h.lot.coin, args.threads, see);
     let mut o_t = Table::new(
         "delay-blind-orders.tsv",
@@ -913,7 +921,7 @@ fn money(args: &Args, walk: &Path) -> Result<()> {
         }
     }
     // row 4 (b): all lots joined by grid, coin, side and ms of the blow before the deposit is shared out
-    let orders = read_orders(&args.runs)?;
+    let orders = read_orders(&args.runs, |c| cell_of(c).is_some())?;
     let c = crowd(&orders, &args.tape, args.threads);
     let head = format!(
         "set rule slow_blows lots_at_4 usd_at_4 usd_lo usd_hi d_vs_4 d_lo d_hi {}",
