@@ -369,7 +369,13 @@ pub fn run(args: &Args) -> Result<()> {
             }
         }
         std::fs::write(to.join("fills.tsv"), text)?;
-        for name in ["blow-orders.tsv", "cells.tsv", "fills-parts.tsv"] {
+        // `rr-lots.tsv` too: the reader takes each lot's way out from it (its exit time is not read back)
+        for name in [
+            "blow-orders.tsv",
+            "cells.tsv",
+            "fills-parts.tsv",
+            "rr-lots.tsv",
+        ] {
             copy_rows(&dir.join(name), &to.join(name), &args.copies)?;
         }
     }
