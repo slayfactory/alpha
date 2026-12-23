@@ -2,6 +2,7 @@
 //! `gate` (a held public day against the vendor's hours), `estimate` (what a pass will ask), `fetch` (the hours the hourly candles ask for; the blows, the days the contexts need written as `.tk`, the minutes held
 //! against Bybit's one-minute candles), `blind` (the counts after the engine pass). `price` is the exit price rule of the protocol, for the read after the word is due. No money is read or printed anywhere here.
 
+pub mod alone;
 pub mod blind;
 pub mod candles;
 pub mod coin;
@@ -43,6 +44,8 @@ pub enum BybitCmd {
     VenueHand(venue::HandArgs),
     /// R, $ and the rows of the page at those prices
     VenueRead(venue_read::ReadArgs),
+    /// H-527: the lots of Bybit's blows where Binance had none in the last minute
+    Alone(alone::AloneArgs),
 }
 
 pub fn run(cmd: BybitCmd) -> Result<()> {
@@ -58,6 +61,7 @@ pub fn run(cmd: BybitCmd) -> Result<()> {
         BybitCmd::VenuePrice(a) => venue::price_books(&a),
         BybitCmd::VenueHand(a) => venue::hand(&a),
         BybitCmd::VenueRead(a) => venue_read::run(&a),
+        BybitCmd::Alone(a) => alone::run(&a),
     }
 }
 
