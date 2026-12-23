@@ -1051,7 +1051,8 @@ mod backinside {
 mod passport {
     use crate::wickentry::book::recheck::passport::{
         between_share, crowd_of, day_ranks, distance, ended_before, give_back, hand_of, heal_of,
-        load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Snap, BACK_MS, PUBLISHED_MS,
+        held, load_of, memory_of, order_sizes, rank_corr, storm_of, Gave, Point, Snap, BACK_MS,
+        PUBLISHED_MS,
     };
 
     fn snap(t: i64, oi: f64, price: f64, ratio: f64) -> Snap {
@@ -1069,16 +1070,19 @@ mod passport {
         let s = [
             snap(9_999, 1.0, 1.0, 1.0),
             snap(20_000, 50.0, 2.0, 1.0),
-            snap(30_000, 100.0, 1.0, 1.0),
+            snap(30_000, 200.0, 1.0, 1.0),
             snap(40_000, 150.0, 1.5, 1.0),
             snap(send - PUBLISHED_MS + 1, 900.0, 3.0, 1.0),
         ];
-        let (v, with, alone) = load_of(&s, send, 1.0);
-        assert_eq!(v.v, Some(3.0));
-        assert_eq!(v.seen, 40_000);
+        let x = load_of(&s, send, 1.0);
+        assert_eq!((x.load.v, x.unload.v), (Some(3.0), Some(0.75)));
+        assert_eq!(x.load.seen, 40_000);
         // since the low (price 2) the price fell to 1.5: against a blow up; over the whole window (first price 2) too
-        assert_eq!((with, alone), (Some(false), Some(false)));
-        assert_eq!(load_of(&s, send, -1.0).1, Some(true));
+        assert_eq!(
+            (x.with, x.alone, x.rise),
+            (Some(false), Some(false), Some(-0.25))
+        );
+        assert_eq!(load_of(&s, send, -1.0).with, Some(true));
     }
 
     #[test]
@@ -1147,6 +1151,25 @@ mod passport {
         assert_eq!(distance(5.0, &[2.0, 2.0, 2.0]), None);
         let p = [(5, 1.0, 1.0), (5, 2.0, 2.0), (6, 3.0, 3.0)];
         assert_eq!(order_sizes(&p), vec![30_000, 30_000]);
+    }
+
+    #[test]
+    fn the_slope_is_read_inside_each_side() {
+        // two sides at different levels; inside each R rises by 2 a unit of the rank
+        let p = |side, x: f64, y| Point {
+            cluster: 0,
+            side,
+            x,
+            z: 0.0,
+            y,
+        };
+        let v = [
+            p(0, 0.25, 5.0),
+            p(0, 0.75, 6.0),
+            p(1, 0.25, -5.0),
+            p(1, 0.75, -4.0),
+        ];
+        assert!((held(&v, &[1.0], false).0 - 2.0).abs() < 1e-12);
     }
 
     #[test]
