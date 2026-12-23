@@ -81,5 +81,6 @@ fn the_arrival_of_an_order_needs_its_book_hour_as_the_walked_exit_does() {
     store::write(&store::missing_path(&file), b"").unwrap();
     let said = covered(&books, lots().into_iter()).unwrap_err().to_string();
     assert!(said.contains("does not cover the walk: 1 of 2"), "{said}");
+    assert!(said.contains(&format!("AUSDT at [{arrival}] ms")), "{said}");
     std::fs::remove_dir_all(dir).unwrap();
 }

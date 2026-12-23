@@ -912,12 +912,19 @@ pub(super) fn covered(
     walked: impl Iterator<Item = (String, i64)>,
 ) -> Result<()> {
     let jobs = pipeline::jobs(walked.map(|(coin, t)| (coin, t.div_euclid(HOUR_MS), t)));
-    let unseen = pipeline::missing(&jobs, books)?;
+    let mut unseen = Vec::new();
+    for j in &jobs {
+        if pipeline::missing(std::slice::from_ref(j), books)? > 0 {
+            unseen.push(format!("{} at {:?} ms", j.coin, j.queries));
+        }
+    }
     ensure!(
-        unseen == 0,
-        "the book store {} does not cover the walk: {unseen} of {} coin-hours of walked exits and order arrivals are not in it",
+        unseen.is_empty(),
+        "the book store {} does not cover the walk: {} of {} coin-hours of walked exits and order arrivals are not in it: {}",
         books.store.display(),
-        jobs.len()
+        unseen.len(),
+        jobs.len(),
+        unseen.iter().take(10).cloned().collect::<Vec<_>>().join("; ")
     );
     Ok(())
 }
