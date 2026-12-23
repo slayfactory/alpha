@@ -30,6 +30,10 @@ const FIRST_DAY: i64 = 20_727;
 const HALF: i64 = 40;
 const DRAWS: usize = 4_000;
 const DROPPED: &str = "LYNUSDT";
+/// The reference of a blow is the last print at or before its first 5 % print less this (`BlowCfg::win_ms`, no `bw` in the cell's keys).
+const WIN_MS: i64 = 1_000;
+/// How far before that edge the reference print is looked for.
+const LOOK_MS: i64 = 60_000;
 /// The window of `peak past`.
 const PEAK_MS: i64 = 10;
 /// The least length of the window of `alive`.
@@ -54,6 +58,8 @@ pub struct Args {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Marks {
+    /// the time of the first print beyond half of the way
+    pub t_first: i64,
     /// ms from the first print beyond half of the way to the extreme's print, at least 1
     pub len: i64,
     /// the window of `alive`, ms
@@ -111,7 +117,7 @@ impl Side {
     }
 }
 
-/// The marks of one order: `prints` in tape order, `t0` the blow's first print, `dir` +1 for a stick up, `peak` the order's extreme,
+/// The marks of one order: `prints` in tape order, `t0` the first ms after the reference print, `dir` +1 for a stick up, `peak` the order's extreme,
 /// `end` = T (the fill less the cancel's flight) or the end of an unfilled order's life. Nothing after `end` is read; `burst` and the
 /// stick itself stop at `send`. `None` when the tape up to the send does not reach the extreme or the stick's side has no $ in it.
 #[allow(clippy::too_many_arguments)]
@@ -184,6 +190,7 @@ pub(crate) fn marks(
         .max_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))?
         .1;
     Some(Marks {
+        t_first: stick.first()?.t,
         len,
         d,
         usd,
@@ -225,6 +232,10 @@ struct Ask {
 #[derive(Clone, Copy, Debug, Default)]
 struct Got {
     marks: Option<Marks>,
+    /// the last print at or before the edge of the reference window stands at the stored reference price
+    ref_ok: bool,
+    /// a print between the reference and the send reaches the extreme
+    reached: bool,
     /// log10 of the blow's $ of the stick's side over the mean $ a minute of the hour before
     burst: Option<f64>,
 }
@@ -249,17 +260,33 @@ fn prints(tape: &mut CoinTape, a: i64, b: i64, dir: f64) -> Vec<Print> {
 fn got_of(tape: &mut CoinTape, a: &Ask) -> Got {
     let send = a.t_order - FLIGHT_MS;
     let dir = -f64::from(a.sd);
-    let p = prints(tape, a.t_blow, a.end.max(send) + 1, dir);
-    let marks = marks(&p, a.t_blow, a.ref_price, a.extreme, dir, send, a.end);
+    let edge = a.t_blow - WIN_MS;
+    let p = prints(tape, edge - LOOK_MS, a.end.max(send) + 1, dir);
+    let t0 = edge + 1;
+    let after = p.partition_point(|x| x.t < t0);
+    let ref_ok = p
+        .get(..after)
+        .and_then(<[Print]>::last)
+        .is_some_and(|x| (x.p / a.ref_price - 1.0).abs() < 1e-9);
+    let reached = p
+        .iter()
+        .skip(after)
+        .any(|x| x.t <= send && dir * x.p >= dir * a.extreme - a.extreme.abs() * 1e-9);
+    let marks = marks(&p, t0, a.ref_price, a.extreme, dir, send, a.end);
     // nothing before 1 October is read: a blow in that day's first hour has no norm
-    let hour = (a.t_blow - HOUR_MS >= FIRST_DAY * DAY_MS)
-        .then(|| tape.usd(a.t_blow - HOUR_MS, a.t_blow, a.t_blow - HOUR_MS))
+    let hour = (edge - HOUR_MS >= FIRST_DAY * DAY_MS)
+        .then(|| tape.usd(edge - HOUR_MS, t0, edge - HOUR_MS))
         .filter(|x| x.1 && x.0 > 0.0);
     let burst = marks
         .zip(hour)
         .filter(|(m, _)| m.blow_side > 0.0)
         .map(|(m, (usd, _))| (m.blow_side / (usd / 60.0)).log10());
-    Got { marks, burst }
+    Got {
+        marks,
+        ref_ok,
+        reached,
+        burst,
+    }
 }
 
 /// The tape of every ask, coin by coin in the order of their blows.
@@ -833,6 +860,15 @@ fn blind(rows: &[Row]) -> Table {
                     "stick_of_1ms".into(),
                     count(&|r| r.got.marks.is_some_and(|m| m.len == 1)),
                 ),
+                (
+                    "stick_starts_before_the_5pct_print".into(),
+                    count(&|r| r.got.marks.is_some_and(|m| m.t_first < r.lot.t_blow)),
+                ),
+                ("reference_print_differs".into(), count(&|r| !r.got.ref_ok)),
+                (
+                    "no_mark_extreme_not_printed".into(),
+                    count(&|r| r.got.marks.is_none() && !r.got.reached),
+                ),
             ];
             for (name, f) in [
                 (
@@ -996,16 +1032,21 @@ fn one_by_hand(root: &Path, r: &Row, class: &str) -> String {
     let dir = -f64::from(l.sd);
     let (send, t) = (r.send(), l.t_in - FLIGHT_MS);
     let mut tape = CoinTape::with_last_day(root, &l.coin, LAST_DAY);
-    let p = prints(&mut tape, l.t_blow, t.max(send) + 1, dir);
+    let p = prints(&mut tape, l.t_blow - WIN_MS, t.max(send) + 1, dir);
     let d = r.got.marks.map_or(MIN_D, |m| m.d);
     let window: Vec<Print> = p
         .iter()
         .copied()
         .filter(|x| x.t > t - d && x.t <= t)
         .collect();
-    let climb: Vec<Print> = p.iter().copied().filter(|x| x.t <= send).collect();
+    let from = r.got.marks.map_or(l.t_blow, |m| m.t_first) - MIN_D;
+    let climb: Vec<Print> = p
+        .iter()
+        .copied()
+        .filter(|x| x.t >= from && x.t <= send)
+        .collect();
     format!(
-        "## {class} {} sd={} grid={} {} t_blow={} send=0 arrival={} fill={} T={} ref={} extreme={}\n# {:?} burst={:?}\nfrom the blow to the send (ms from the send):\n{}the window (T - {d}, T] (ms from T):\n{}",
+        "## {class} {} sd={} grid={} {} t_blow={} send=0 arrival={} fill={} T={} ref={} extreme={}\n# {:?} burst={:?}\nfrom 10 ms before the stick to the send (ms from the send):\n{}the window (T - {d}, T] (ms from T):\n{}",
         l.coin,
         l.sd,
         l.phase,
