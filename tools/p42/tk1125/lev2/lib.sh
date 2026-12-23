@@ -19,8 +19,12 @@ again() {
   echo "$D walks $moved of $(( $(wc -l < $PREV) - 1 )) lots"
   if [ "$moved" = 0 ]; then cp $PREV $D/walk.tsv; return; fi
   $BIN book walk --fills $sub --store $S --threads 3 --out $D/moved/walk.tsv > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
-  awk -F'\t' 'FNR==1 { delete c; for (i=1;i<=NF;i++) c[$i]=i; if (NR==1) head=$0; else if ($0!=head) exit 3; if (NR!=FNR) print; next }
-    { k=$c["file"] SUBSEP $c["phase"] SUBSEP $c["job"] SUBSEP $c["coin"] SUBSEP $c["pos"] SUBSEP $c["lot"] SUBSEP $c["sd"] SUBSEP $c["t_in_ms"] }
-    NR==FNR { new[k]=$0; next }
-    { print (k in new) ? new[k] : $0 }' $D/moved/walk.tsv $PREV > $D/walk.tsv
+  # by column name: a walk of a subset may hold fewer columns (those no lot of it fills); such a column keeps the old row's value
+  awk -F'\t' -v OFS='\t' '
+    FNR==1 { if (NR==1) { for (i=1;i<=NF;i++) nc[$i]=i } else { for (i=1;i<=NF;i++) { pc[$i]=i; ph[i]=$i }; n=NF; print }; next }
+    NR==FNR { new[$nc["file"],$nc["phase"],$nc["job"],$nc["coin"],$nc["pos"],$nc["lot"],$nc["sd"],$nc["t_in_ms"]]=$0; got++; next }
+    { k=$pc["file"] SUBSEP $pc["phase"] SUBSEP $pc["job"] SUBSEP $pc["coin"] SUBSEP $pc["pos"] SUBSEP $pc["lot"] SUBSEP $pc["sd"] SUBSEP $pc["t_in_ms"]
+      if (k in new) { split(new[k], a, "\t"); for (i=1;i<=n;i++) if (ph[i] in nc) $i=a[nc[ph[i]]]; put++ }
+      print }
+    END { if (put!=got) { printf "%d walked rows, %d put back\n", got, put > "/dev/stderr"; exit 3 } }' $D/moved/walk.tsv $PREV > $D/walk.tsv
 }
