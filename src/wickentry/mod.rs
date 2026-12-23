@@ -36,6 +36,7 @@ pub mod grid;
 pub mod gridrun;
 pub mod io;
 pub mod keep;
+pub mod lagtake;
 pub mod liquidity;
 pub mod macd;
 pub mod macd_events;
