@@ -54,3 +54,44 @@ Scope vs owner words: «у нас же скорость аксиома?» - met 
 Speed first: only the touched tests, in up to three lanes and at most 4 workers; the red test was looked for first (6 s).
 
 RETURN t3/tk1057-land-speed 58516b6487f374da7b94b7c21392219c8ce4e3df
+
+## Re-check: head `df0e59b88676247f7b5648279bf91a853654adb0` (one file since `58516b648`, the function only). Verdict: RETURN - my own cure was not good enough
+
+**Blocking.** `tools/tests/test_slaywf_export.py`, `Export.test_bash_32_constructs_in_the_exported_shell_files`: **red on this head**, «bin/land_lib.sh:27 shopt globstar / lastpipe / nocasematch (bash 4)». The landing map runs that file for any change under `tools/portable-workflow/`, so the landing would be refused. The repository has two scans for bash 4: `test_hook_launch.py` lets `nocasematch` pass, this one does not. I tried my cure on the first only and did not look for a second. As far as I know the option exists since bash 3.1, so the scan is stricter than the Mac; no bash 3.2 here to prove it, so I would not loosen the scan for this.
+
+**A cure tried on both scans:** one `tr` for all the names together.
+
+```bash
+land_clean_run() {
+  local cmd=$1 i k
+  shift
+  local keep=()
+  local names=($(compgen -e))
+  local ups=($(printf '%s\n' "${names[@]}" | tr 'a-z' 'A-Z'))   # one `tr` for all the names: two processes per name made one call 47 s on a busy PC (no upper-case expansion: bash 3.2 of a Mac)
+  for i in "${!names[@]}"; do
+    k=${names[$i]}
+    case "$LAND_ENV_WHITELIST" in *" ${ups[$i]} "*) keep+=("$k=${!k}");; esac
+  done
+  env -i "${keep[@]}" "$@" bash -c "$cmd"
+}
+```
+
+| check | `df0e59b88` | the cure above |
+|---|---|---|
+| old function = new, names and values, this PC (97 names) | yes, 36.4 s to 0.69 s | yes, 32.0 s to 1.26 s |
+| the same, made-up environment (29 / 32 names) | yes | yes, also with variables called `names`, `ups`, `i`, `k` |
+| `Portability` of `test_hook_launch.py` | 8 of 8 | 8 of 8 |
+| `Export` of `test_slaywf_export.py` | **22 passed, 1 failed** | 23 passed |
+| `test_portable_land.py` | 117 passed | 2 passed (clean environment, chosen interpreter), the rest not run |
+| `test_land.py` | 45 passed, 0 failed, then I stopped it | 3 passed (hostile environment, green merged tree, differing tree), the rest not run |
+
+- **`nocasematch` does not leak** on this head: called straight in a shell, after a success and after a failure, the option is off, `case` and `[[ ]]` tell `ABC` from `abc`, the exit code comes back (0, 7); the command itself runs with it off, also when the caller exports `BASHOPTS`. Both scripts call the function only inside `$( … )`. The cure above sets no option at all.
+- `test_hook_launch.py` whole on this head: 44 passed or skipped, 1 failed, the cap test already red with the old library in my Cyrillic path.
+- GC and Quality: success on `df0e59b88` (no Python test runs there).
+
+Not run on either: `Proof` of `test_slaywf_export.py`, `test_alpha_hooks.py`, `test_workflow_hooks.py`, `test_child_limit.py` and the other files the landing map names.
+
+Scope vs owner words: n/a in the brief (one function changed by my own record); the change is exactly the cure I gave.
+Speed first: one pool of 4 workers, stopped when the red test decided the verdict; the cure was tried on both scans and the callers in 3 minutes.
+
+RETURN t3/tk1057-land-speed df0e59b88676247f7b5648279bf91a853654adb0
