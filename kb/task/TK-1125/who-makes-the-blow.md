@@ -2,7 +2,7 @@
 
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «выяснить почему 5» · «проверь еще с ебаным шагом цены монеты» · «про роботов не понял. в чем их роботность. или алгосность заключается.» Tape part only; the book marks are a later brief. Seen days, 1 Oct - 18 Dec 2026.
 
-**What looks like a program.** In the tape, the blow goes in jumps inside one millisecond (the largest one holds a third of its way, median 0.30 - 0.37), trade sizes repeat a little more than the coin's usual (median 1.1 - 1.3 times), and blows start in the first 2 s of a quarter hour three to four times more often than by chance (160 of 20 417 against 45); there is no timer of whole seconds; none of this is a filter yet.
+**What looks like a program in the tape is little.** Blows start in the first two seconds of a quarter hour twice as often as the trading there explains (0.78 % of the blows, 0.41 % of the prints, 0.22 % by chance; 160 of 20 417 blows, under 1 %). A third of the way is made in one millisecond (median 0.30 - 0.37), which one big market order sent by hand does too. Equal sizes before the blow are no more than in any minute as busy (0.224 against 0.219 beside minutes of the same hour with a like number of prints, 3 316 blows). There is no timer of whole seconds; none of this is a filter.
 
 **Result by the rule** (all filled orders, as registered). None of the 4 tests is seen. `one` (share of the way made in the largest millisecond) has a negative sign on both sides: rises -0.28 R [-0.58..+0.01] (Holm 0.23), falls -0.13 R [-0.42..+0.16] (Holm 0.80), at the own-side cap (`own_px`).
 
@@ -83,7 +83,7 @@ Size by the largest one-second move (`who-sizes.tsv`; the 2.5 % list of the new-
 By class and `wave` (5 % blows, `who-class.tsv`):
 - rises ordinary (1 289 blows): `one` 0.37, `orders` 22, `twins` 1.16; strong / wild / wild+strong: `one` 0.23 - 0.25, `orders` 58 - 114, `twins` 1.17 - 1.48.
 - falls: `one` 0.31 - 0.33 for ordinary, strong, wild; 0.45 wild+strong (133); `twins` 1.20 / 1.29 / 2.11 / 1.86.
-- `wave` 0 -> 1+: `twins` 1.08 -> 1.6 - 1.9 (rises), 1.18 -> 1.85 - 2.1 (falls). The same minutes hold 3.5 - 8 times more prints (388 -> 1 928 - 3 203, 411 -> 1 472 - 1 876), and more prints give more repeats by themselves: the two are not separated.
+- `wave` 0 -> 1+: `twins` 1.08 -> 1.6 - 1.9 (rises), 1.18 -> 1.85 - 2.1 (falls). The same minutes hold 3.5 - 8 times more prints (388 -> 1 928 - 3 203, 411 -> 1 472 - 1 876), and the repeats go with the number of prints: against minutes with a like number the ratio is 1.00 (the verifier's count).
 
 `clock`, first moving prints against chance (`who-clock.tsv`):
 
@@ -104,4 +104,4 @@ No timer of whole seconds (first 50 ms: 5.3 / 4.9 %, chance 5). In the first 2 s
 - The four grids are near-copies of one book; the coin-day bootstrap keeps them together. All days were seen before.
 - Size of a print = notional / price rounded to 1e-6 (the tick store's reader returns notionals).
 
-Verifier's record: `docs/research/reviews/tk1125-verifier-2026-12-23-who-blow.md` (RETURN on the first version; this one repairs its § 5).
+Verifier's records: `docs/research/reviews/tk1125-verifier-2026-12-23-who-blow-1.md` (the first version), `...-who-blow.md` (the deposit and the price step), `...-who-blow-3.md` (the plain sentence at the head).
