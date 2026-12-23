@@ -535,13 +535,16 @@ fn books(args: &Args, moments: &[Moment]) -> Result<AllBooks> {
     Ok(AllBooks { before, first })
 }
 
+/// A bound asked of the store, with its place: (ask, moment, time, width).
+type Asked = (LevelAsk, usize, usize, usize);
+
 /// The $ to each width beyond the stop level in the base's book at every time of every stop: `[moment][time][width]`.
 fn within_bounds(
     args: &Args,
     moments: &[Moment],
     at: &[Vec<[At; 4]>],
 ) -> Result<Vec<Vec<[Option<f64>; 3]>>> {
-    let mut asks: BTreeMap<(&str, i64), Vec<(LevelAsk, usize, usize, usize)>> = BTreeMap::new();
+    let mut asks: BTreeMap<(&str, i64), Vec<Asked>> = BTreeMap::new();
     for (i, (m, list)) in moments.iter().zip(at).enumerate() {
         let Some(stop) = m.stop else { continue };
         for (k, rows) in list.iter().enumerate() {
