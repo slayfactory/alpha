@@ -194,7 +194,7 @@ impl Pair<'_> {
 
 /// (mean, 2.5 %, 97.5 %, se, share of the draws at or below zero) of a statistic of clusters drawn with replacement; `stat` takes how many
 /// times each cluster is drawn.
-fn boot(k: usize, draws: usize, seed: u64, stat: impl Fn(&[f64]) -> f64) -> [f64; 5] {
+pub(super) fn boot(k: usize, draws: usize, seed: u64, stat: impl Fn(&[f64]) -> f64) -> [f64; 5] {
     let once = vec![1.0; k];
     let mean = stat(&once);
     let mut rng = Rng(seed);

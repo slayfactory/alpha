@@ -998,3 +998,52 @@ mod noliq {
         assert!(!fires(1_000, 9_001, 9_000));
     }
 }
+
+mod backinside {
+    use crate::wickentry::book::recheck::backinside::{
+        close_of, exit_print, longest_run, net_bps, state, BAR_MS,
+    };
+
+    #[test]
+    fn the_closes_follow_the_fill_on_the_rules_own_grid() {
+        // bars end at 250 n + 125
+        assert_eq!(close_of(1_000, 1), 1_125);
+        assert_eq!(close_of(1_125, 1), 1_375);
+        assert_eq!(close_of(1_124, 3), 1_125 + 2 * BAR_MS);
+    }
+
+    #[test]
+    fn the_state_reads_no_print_at_or_after_the_close() {
+        // a long's lot: the blow ran down, beyond = under the extreme
+        let (t, p) = ([10, 20, 30], [100.0, 99.0, 90.0]);
+        assert_eq!(state(&t, &p, 20, 1, 100.0, 4.0), Some(0));
+        assert_eq!(state(&t, &p, 21, 1, 100.0, 4.0), Some(1));
+        assert_eq!(state(&t, &p, 30, 1, 100.0, 4.0), Some(1));
+        assert_eq!(state(&t, &p, 31, 1, 100.0, 4.0), Some(2));
+        assert_eq!(state(&t, &p, 10, 1, 100.0, 4.0), None);
+        // a short's lot: beyond = over the extreme
+        assert_eq!(state(&t, &p, 31, -1, 100.0, 4.0), Some(0));
+    }
+
+    #[test]
+    fn the_exit_meets_its_own_side_only() {
+        let (t, bm) = ([10, 20, 20, 30], [true, false, true, false]);
+        assert_eq!(exit_print(&t, &bm, 11, 1), Some(2));
+        assert_eq!(exit_print(&t, &bm, 11, -1), Some(1));
+        assert_eq!(exit_print(&t, &bm, 21, 1), None);
+    }
+
+    #[test]
+    fn the_slip_and_the_fees_are_against_the_lot() {
+        let long = net_bps(1, 100.0, 101.0, 0.01);
+        let short = net_bps(-1, 100.0, 99.0, 0.01);
+        assert!((long - (98.0 - 4.9)).abs() < 1e-9);
+        assert!((short - (98.0 - 4.9)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_direction_needs_neighbouring_moments() {
+        assert_eq!(longest_run(&[true, true, false, true]), 2);
+        assert_eq!(longest_run(&[false, true, true, true]), 3);
+    }
+}

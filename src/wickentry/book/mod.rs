@@ -442,6 +442,30 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, H-516, PS-1528: lots by the state at the bar closes after the fill, what is left to win from there (`backinside.rs`)
+    Backinside {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// the engine's context root with `<month>/ticks.tsv`
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// TK-1125, H-491, PS-1526: a blow with no liquidation leaves at the quick MACD (`noliq.rs`); without `--money` the blind part
     Noliq {
         /// the four grids' run directories
@@ -989,6 +1013,27 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             thin_moments,
             thin_books,
+        }),
+        BookCmd::Backinside {
+            runs,
+            walk,
+            days,
+            ticks,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
+        } => recheck::backinside::run(&recheck::backinside::Args {
+            runs,
+            walk,
+            days,
+            ticks,
+            tape,
+            out,
+            draws,
+            seed,
+            threads,
         }),
         BookCmd::Noliq {
             runs,
