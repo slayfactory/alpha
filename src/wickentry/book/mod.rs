@@ -578,6 +578,9 @@ pub enum BookCmd {
         /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
         #[arg(long, value_delimiter = ',')]
         dd: Vec<u32>,
+        /// `cell:against`: the two books lot by lot, the orders refused twice, five orders beside the tape (the first pair)
+        #[arg(long = "pair")]
+        pairs: Vec<String>,
         #[arg(long, default_value_t = 6)]
         threads: usize,
         #[arg(long)]
@@ -1189,6 +1192,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             mix,
             dd,
+            pairs,
             threads,
             out,
             draws,
@@ -1196,6 +1200,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         } => recheck::hold::run(&recheck::hold::Args {
             runs,
             walk,
+            pairs: recheck::hold::parse_pairs(&pairs)?,
             days,
             gate_runs,
             tape,

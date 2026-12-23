@@ -12,13 +12,16 @@ use super::delay::{read_lots, read_orders, Order};
 use super::short::over_tape;
 use super::{
     blocks_of, drawdown_of, float, grant, in_set, load_based, matched, mean, minus, msd, num,
-    quantile, resample, step_before, Days, Lot, Set, Table, DAYS, DEPOSIT, GRIDS, LAST_DAY, R_USD,
+    quantile, read_days, resample, step_before, Days, Lot, Set, Table, DAYS, DEPOSIT, GRIDS,
+    LAST_DAY, R_USD,
 };
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
 #[path = "hold_dd.rs"]
 mod dd;
+#[path = "hold_news.rs"]
+mod news;
 
 const BASE: u32 = 1504;
 /// A mixed book's id is the cell's and this: the longs of `BASE` with the shorts of the cell, on one deposit (H-530).
@@ -80,6 +83,18 @@ const COARSE: [(&str, i64, i64); 3] = [
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 const SETS: [(&str, Set); 2] = [("fine", Set::Fine), ("all", Set::All)];
 
+/// `cell:against`.
+pub fn parse_pairs(v: &[String]) -> Result<Vec<(u32, u32)>> {
+    v.iter()
+        .map(|x| {
+            let (a, b) = x
+                .split_once(':')
+                .with_context(|| format!("--pair {x}: cell:against"))?;
+            Ok((a.parse()?, b.parse()?))
+        })
+        .collect()
+}
+
 /// `kind:d_ms:cell`.
 pub fn parse_cells(v: &[String]) -> Result<Vec<(String, i64, u32)>> {
     v.iter()
@@ -99,6 +114,8 @@ pub fn parse_cells(v: &[String]) -> Result<Vec<(String, i64, u32)>> {
 pub struct Args {
     pub runs: Vec<PathBuf>,
     pub walk: PathBuf,
+    /// `cell:against`: the tables of `hold_news.rs`
+    pub pairs: Vec<(u32, u32)>,
     pub days: PathBuf,
     /// the run directories of the delay curve (PS-1518), for the gate of hold 16
     pub gate_runs: Vec<PathBuf>,
@@ -428,6 +445,34 @@ fn orders_table(args: &Args, cells: &[(String, i64, u32)], days: &Days) -> Resul
     Ok(t)
 }
 
+/// The pair tables of H-536.
+fn news_tables<'a>(args: &Args, of_cell: &impl Fn(u32, Set) -> Vec<&'a Lot>) -> Result<()> {
+    let ids: BTreeSet<u32> = args.pairs.iter().flat_map(|p| [p.0, p.1]).collect();
+    let orders = read_orders(&args.runs, |c| ids.contains(&c))?;
+    let days = read_days(&args.days)?;
+    let stops: news::Stops = read_lots(&args.runs, &orders, &days, |c| ids.contains(&c))?
+        .into_iter()
+        .filter(|h| h.end == "stop")
+        .map(|h| (h.lot.cell, h.lot.phase, h.lot.coin, h.lot.sd, h.lot.t_in))
+        .collect();
+    let mut out = news::Tables::new();
+    for &id in &ids {
+        out.orders(id, &orders);
+    }
+    for (set, s) in SETS {
+        for &(a, b) in &args.pairs {
+            let (v, was) = (of_cell(a, s), of_cell(b, s));
+            out.add(set, (a, b), (&v, &was), &stops, (args.draws, args.seed));
+        }
+    }
+    std::fs::create_dir_all(&args.out)?;
+    out.write(&args.out)?;
+    if let Some(&pair) = args.pairs.first() {
+        news::hand(&args.tape, &orders, pair).write(&args.out)?;
+    }
+    Ok(())
+}
+
 /// The holds whose first long and short lot of grid 0 are laid beside the tape.
 const HAND: [i64; 3] = [16, 500, 5000];
 
@@ -686,6 +731,9 @@ pub fn run(args: &Args) -> Result<()> {
         "hold-takeback.tsv",
         "set side within_ms lots r r_a_lot r_lo r_hi won stops usd dd_usd",
     );
+    if !args.pairs.is_empty() {
+        news_tables(args, &of_cell)?;
+    }
     let mut falls = dd::Tables::new();
     for (set, s) in SETS {
         let v = timed(&of_cell(BASE, s), 0, &by, &stopped)?;
