@@ -23,7 +23,7 @@ use alpha::wickentry::retune::{
     volcut_tables, GenArgs,
 };
 use alpha::wickentry::run::{default_root, parse_plain_base, run_lats, Month};
-use alpha::wickentry::{whoblow, whoblow_read};
+use alpha::wickentry::{blowmoney, whoblow, whoblow_read};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -599,6 +599,8 @@ enum Cmd {
     BlowGate(blowgate::GateArgs),
     /// TK-1125: the lots of one cell of two runs against each other (`blowgate.rs`)
     BlowDiff(blowgate::DiffArgs),
+    /// TK-1125, H-505: the $ of every blow and the stored book before it, blind counts (`src/wickentry/blowmoney.rs`)
+    BlowMoney(blowmoney::Args),
     /// TK-1125, H-490: the tape marks of every blow of the lists (`src/wickentry/whoblow.rs`)
     WhoMarks(whoblow::Args),
     /// TK-1125, H-505: the open interest over every blow of the base (`openint.rs`)
@@ -691,6 +693,7 @@ fn main() -> Result<ExitCode> {
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
+        Cmd::BlowMoney(a) => blowmoney::run(&a),
         Cmd::WhoMarks(a) => whoblow::run(&a),
         Cmd::OpenInt(a) => openint::run(&a),
         Cmd::WhoGate(a) => whoblow::gate(&a),
