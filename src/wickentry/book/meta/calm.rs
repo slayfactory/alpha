@@ -23,6 +23,8 @@ pub(super) const BORDER: f64 = 14.6;
 const TEN_MS: i64 = 600_000;
 /// Lots of one blow: sent within this of the first send, at the same extreme.
 const SAME_MS: i64 = 1_500;
+/// 1 Oct 2026, days since 1970: the one day whose step is its own.
+const FIRST_DAY: i64 = 20_727;
 /// A blow is a copy of a pool event at the same extreme within this.
 const COPY_MS: i64 = 60_000;
 /// The blow of the "first blow" mark and the cell's own, %.
@@ -51,9 +53,11 @@ pub(super) struct Blow {
     pub size: f64,
     /// `(grid, fill ms)`
     pub lots: Vec<(u32, i64)>,
-    /// the step over the price of the order under `FINE_PCT`; `None` = no step of that day
+    /// the step of the day BEFORE (1 October: its own) over the price of the order under `FINE_PCT`; `None` = no step of that day
     pub fine: Option<bool>,
-    /// the same over the price at `ref` (the critic's first count)
+    /// the same by the step of the blow's own day (PS-1509 as written)
+    pub fine_day: Option<bool>,
+    /// the own day's step over the price at `ref` (the critic's first count)
     pub fine_ref: Option<bool>,
     pub f6: Option<f64>,
     /// the ten minutes ending 10 s before `ref`
@@ -131,11 +135,22 @@ pub(super) fn group(mut all: Vec<Order>, ticks: &Ticks) -> Vec<Blow> {
                 continue;
             }
         }
-        let step = ticks.get(&(o.coin.clone(), o.t_send.div_euclid(DAY_MS)));
-        let under = |price: i64| step.map(|&s| s / (f64_from_i64(price) / 1e8) * 100.0 < FINE_PCT);
+        let day = o.t_send.div_euclid(DAY_MS);
+        let under = |price: i64, day: i64| {
+            ticks
+                .get(&(o.coin.clone(), day))
+                .map(|&s| s / (f64_from_i64(price) / 1e8) * 100.0 < FINE_PCT)
+        };
+        let before = if day == FIRST_DAY { day } else { day - 1 };
+        let (fine, fine_day, fine_ref) = (
+            under(o.price, before),
+            under(o.price, day),
+            under(o.ref_p, day),
+        );
         out.push(Blow {
-            fine: under(o.price),
-            fine_ref: under(o.ref_p),
+            fine,
+            fine_day,
+            fine_ref,
             coin: o.coin,
             sd: o.sd,
             t_blow: o.t_blow,
@@ -259,6 +274,15 @@ fn gate(cell: u32, blows: &[Blow], seen: &[Seen]) -> String {
     sizes(&mut out, cell, "fine, no copy", blows, |b| {
         fine(b) && !b.copy
     });
+    let own = |b: &Blow| b.fine_day == Some(true);
+    sizes(&mut out, cell, "fine by the day's own step", blows, own);
+    sizes(
+        &mut out,
+        cell,
+        "fine by the day's own step, no copy",
+        blows,
+        |b| own(b) && !b.copy,
+    );
     sizes(&mut out, cell, "fine by the price at ref", blows, |b| {
         b.fine_ref == Some(true)
     });
@@ -274,7 +298,7 @@ fn gate(cell: u32, blows: &[Blow], seen: &[Seen]) -> String {
         cell,
         "step class differs between the two prices",
         blows,
-        |b| b.fine != b.fine_ref,
+        |b| b.fine_day != b.fine_ref,
     );
     sizes(&mut out, cell, "no step of the day", blows, |b| {
         b.fine.is_none()
@@ -365,22 +389,27 @@ fn by_month(cell: u32, blows: &[Blow]) -> String {
     out
 }
 
+fn flag(x: Option<bool>) -> &'static str {
+    x.map_or("NA", |x| if x { "1" } else { "0" })
+}
+
 fn blow_table(blows: &[Blow]) -> String {
     let mut out = String::from(
-        "coin\tsd\tt_blow_ms\tt_send_ms\tsize_pct\tlots\tfine\tf6\tf6_early\trepeated\tcopy\n",
+        "coin\tsd\tt_blow_ms\tt_send_ms\tsize_pct\tlots\tfine\tfine_own_day\tf6\tf6_early\trepeated\tcopy\n",
     );
     let num = |x: Option<f64>| x.map_or("NA".to_string(), |v| v.to_string());
     for b in blows {
         let _ = writeln!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             b.coin,
             b.sd,
             b.t_blow,
             b.t_send,
             b.size,
             b.lots.len(),
-            b.fine.map_or("NA", |x| if x { "1" } else { "0" }),
+            flag(b.fine),
+            flag(b.fine_day),
             num(b.f6),
             num(b.early),
             u8::from(b.repeated),

@@ -23,7 +23,10 @@ fn order(grid: u32, t_send: i64, price: i64) -> Order {
 #[test]
 fn the_grids_of_one_blow_are_one_blow_and_the_step_is_over_the_order_price() {
     // 1e-4 over 11.0 is 0.0009 %, over 0.5 it is 0.02 %
-    let ticks = BTreeMap::from([(("A".to_string(), 0i64), 1e-4)]);
+    let ticks = BTreeMap::from([
+        (("A".to_string(), -1i64), 1e-4),
+        (("A".to_string(), 0i64), 1.0),
+    ]);
     let all = vec![
         order(250, 10_900, 1_100_000_000),
         order(0, 10_000, 1_100_000_000),
@@ -35,6 +38,9 @@ fn the_grids_of_one_blow_are_one_blow_and_the_step_is_over_the_order_price() {
     assert_eq!(lots, [2, 1, 1]);
     let fine: Vec<Option<bool>> = blows.iter().map(|b| b.fine).collect();
     assert_eq!(fine, [Some(true), Some(true), Some(false)]);
+    // the step of the day before is the one that counts, the day's own stands beside
+    let own: Vec<Option<bool>> = blows.iter().map(|b| b.fine_day).collect();
+    assert_eq!(own, [Some(false), Some(false), Some(false)]);
 }
 
 #[test]

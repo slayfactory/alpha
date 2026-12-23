@@ -24,9 +24,54 @@ const BIG_PCT: f64 = 7.0;
 /// The drawdown the profit is also shown at, $.
 const AT_DRAWDOWN: f64 = 50.0;
 
+/// What the deposit needs of a lot: its grid, its times, its size and its place among the fills of one millisecond.
+#[derive(Clone, Copy)]
+pub struct Ask<'a> {
+    pub grid: u32,
+    pub t_in: i64,
+    pub t_out: i64,
+    pub size: f64,
+    pub coin: &'a str,
+    pub job: u64,
+    pub pos: u64,
+}
+
+/// The lots one 500 $ deposit a grid takes, as the other books: first come (fill time, coin, job, position), a lot only while its whole size
+/// fits; a lot holds its size up to its exit.
+#[must_use]
+pub fn taken(asks: &[Ask]) -> Vec<bool> {
+    let mut order: Vec<(usize, &Ask)> = asks.iter().enumerate().collect();
+    order.sort_by_key(|(_, a)| (a.grid, a.t_in, a.coin, a.job, a.pos));
+    let mut out = vec![false; asks.len()];
+    // (exit time, $ held)
+    let mut held: Vec<(i64, f64)> = Vec::new();
+    let mut grid = None;
+    for (k, a) in order {
+        if grid != Some(a.grid) {
+            grid = Some(a.grid);
+            held.clear();
+        }
+        held.retain(|h| h.0 > a.t_in);
+        let used: f64 = held.iter().map(|h| h.1).sum();
+        if used + a.size <= DEPOSIT + 1e-9 {
+            held.push((a.t_out, a.size));
+            if let Some(x) = out.get_mut(k) {
+                *x = true;
+            }
+        }
+    }
+    out
+}
+
 /// One lot's money: the word's price, the walk's headline price, the run of it in bps.
 #[derive(Clone, Copy)]
 struct Lot {
+    grid: u32,
+    t_in: i64,
+    t_out: i64,
+    size: f64,
+    job: u64,
+    pos: u64,
     usd: f64,
     real: f64,
     mae: f64,
@@ -66,6 +111,7 @@ fn money(path: &Path, cell: u32) -> Result<Money> {
             "mfe_bps",
         ],
     )?;
+    let place = tsv::places(&head, ["job", "pos", "t_out_ms"])?;
     let mut raw = Vec::new();
     for line in lines {
         let line = line?;
@@ -74,6 +120,7 @@ fn money(path: &Path, cell: u32) -> Result<Money> {
             continue;
         }
         let [notional, real_px, own_px, real_usd, net, mae, mfe] = tsv::fields(&line, &more)?;
+        let [job, pos, t_out] = tsv::fields(&line, &place)?;
         let sd: i8 = tsv::parse(sd)?;
         let notional: f64 = tsv::parse(notional)?;
         let model: f64 = tsv::parse(net)?;
@@ -91,9 +138,16 @@ fn money(path: &Path, cell: u32) -> Result<Money> {
         } else {
             (model, model)
         };
+        let (grid, t_in): (u32, i64) = (tsv::parse(phase)?, tsv::parse(t)?);
         raw.push(Raw {
-            key: (tsv::parse(phase)?, coin.to_string(), sd, tsv::parse(t)?),
+            key: (grid, coin.to_string(), sd, t_in),
             lot: Lot {
+                grid,
+                t_in,
+                t_out: tsv::parse(t_out)?,
+                size: notional,
+                job: tsv::parse(&job.replace('-', ""))?,
+                pos: tsv::parse(pos)?,
                 usd,
                 real,
                 mae: tsv::parse(mae)?,
@@ -295,10 +349,11 @@ fn part<'a, 'b>(set: &Marked<'a, 'b>, keep: impl Fn(&Blow) -> bool) -> Marked<'a
     set.iter().filter(|(x, _)| keep(x.b)).copied().collect()
 }
 
-/// MAIN, the part that is no copy and the word by the rule of PS-1509.
-fn main_test(cell: u32, main: &Marked, out: &mut String) -> String {
-    let (d, p) = test(out, cell, "MAIN", main, false);
-    let (no_copy, p_no_copy) = test(out, cell, "no copy", &part(main, |b| !b.copy), false);
+/// MAIN, the part that is no copy and the word by the rule of PS-1509; `step` names the rows.
+fn main_test(cell: u32, step: &str, main: &Marked, out: &mut String) -> String {
+    let (d, p) = test(out, cell, &format!("MAIN{step}"), main, false);
+    let no_copy_look = format!("no copy{step}");
+    let (no_copy, p_no_copy) = test(out, cell, &no_copy_look, &part(main, |b| !b.copy), false);
     let word = if d <= 0.0 {
         "Does not carry over"
     } else if p < 0.05 && no_copy > 0.0 {
@@ -307,7 +362,7 @@ fn main_test(cell: u32, main: &Marked, out: &mut String) -> String {
         "не ясно"
     };
     format!(
-        "{word}\tMAIN {d:.4} R\tp {p:.4}\tno copy {no_copy:.4} R\tp of the no-copy part {p_no_copy:.4}\n"
+        "{word}{step}\tMAIN {d:.4} R\tp {p:.4}\tno copy {no_copy:.4} R\tp of the no-copy part {p_no_copy:.4}\n"
     )
 }
 
@@ -347,7 +402,15 @@ fn beside(cell: u32, all: &[Paid], out: &mut String) {
     test(out, cell, "coarse step", &coarse, false);
 }
 
-const TABLE: &str = "cell\tstep\tside\tset\ttrades\tlots\tprofit_usd\tpct_of_500\tdrawdown_usd\tprofit_at_dd50\tprofit_factor\tavg_win\tavg_loss\twon_pct\tsharpe\tworst_trade\tmae_median_bps\tmae_worst_bps\tmfe_median_bps\tmfe_worst_bps\tweeks_under_zero\tweeks\toct\tnov\tdec\tlong_usd\tshort_usd\twithout_best_coin\twalk_price_usd\n";
+/// The blows fine by the step of their own day (PS-1509 as written).
+fn marked_own<'a, 'b>(all: &'a [Paid<'b>]) -> Marked<'a, 'b> {
+    all.iter()
+        .filter(|p| p.b.fine_day == Some(true))
+        .filter_map(|p| p.b.f6.map(|x| (p, x < BORDER)))
+        .collect()
+}
+
+const TABLE: &str = "cell\tstep\tside\tset\ttrades\tlots\trefused_lots\tprofit_usd\tpct_of_500\tdrawdown_usd\tprofit_at_dd50\tprofit_factor\tavg_win\tavg_loss\twon_pct\tsharpe\tworst_trade\tmae_median_bps\tmae_worst_bps\tmfe_median_bps\tmfe_worst_bps\tweeks_under_zero\tweeks\toct\tnov\tdec\tlong_usd\tshort_usd\twithout_best_coin\twalk_price_usd\n";
 
 fn median(sorted: &[f64]) -> f64 {
     let n = sorted.len();
@@ -400,9 +463,41 @@ fn path_of(v: &[&Paid]) -> Path500 {
     out
 }
 
+/// The set on one deposit: every blow with the lots it took, a blow with none is no trade.
+fn granted<'a>(set: &[&Paid<'a>]) -> Vec<Paid<'a>> {
+    let asks: Vec<Ask> = set
+        .iter()
+        .flat_map(|p| {
+            p.lots.iter().map(move |l| Ask {
+                grid: l.grid,
+                t_in: l.t_in,
+                t_out: l.t_out,
+                size: l.size,
+                coin: &p.b.coin,
+                job: l.job,
+                pos: l.pos,
+            })
+        })
+        .collect();
+    let mut yes = taken(&asks).into_iter();
+    set.iter()
+        .filter_map(|p| {
+            let lots: Vec<Lot> = p
+                .lots
+                .iter()
+                .filter(|_| yes.next().unwrap_or(false))
+                .copied()
+                .collect();
+            (!lots.is_empty()).then_some(Paid { b: p.b, lots })
+        })
+        .collect()
+}
+
 /// The metrics of a set of blows on one 500 $ deposit, a blow one trade, in the order of the sends.
 fn row(set: &[&Paid]) -> String {
-    let mut v: Vec<&Paid> = set.to_vec();
+    let asked: usize = set.iter().map(|p| p.lots.len()).sum();
+    let booked = granted(set);
+    let mut v: Vec<&Paid> = booked.iter().collect();
     v.sort_by_key(|p| p.b.t_send);
     let usd: Vec<f64> = v.iter().map(|p| p.usd()).collect();
     let sum: f64 = usd.iter().sum();
@@ -431,8 +526,9 @@ fn row(set: &[&Paid]) -> String {
         .flat_map(|p| p.lots.iter().map(|l| l.real))
         .sum::<f64>()
         / GRIDS;
+    let refused = asked - lots;
     let money = format!(
-        "{}\t{lots}\t{sum:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.3}\t{:.3}\t{:.3}\t{:.1}\t{:.2}\t{:.2}",
+        "{}\t{lots}\t{refused}\t{sum:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.3}\t{:.3}\t{:.3}\t{:.1}\t{:.2}\t{:.2}",
         usd.len(),
         sum / DEPOSIT * 100.0,
         path.dd,
@@ -462,13 +558,17 @@ fn row(set: &[&Paid]) -> String {
 }
 
 fn tables(cell: u32, all: &[Paid], out: &mut String) {
-    for (step, fine) in [("fine", true), ("coarse", false)] {
+    for (step, fine, own_day) in [
+        ("fine", true, false),
+        ("coarse", false, false),
+        ("fine, the day's own step", true, true),
+    ] {
         for (side, rise) in [("all", None), ("rises", Some(true)), ("falls", Some(false))] {
             for (set, under) in [("all", None), ("under", Some(true)), ("over", Some(false))] {
                 let of: Vec<&Paid> = all
                     .iter()
                     .filter(|p| {
-                        p.b.fine == Some(fine)
+                        (if own_day { p.b.fine_day } else { p.b.fine }) == Some(fine)
                             && p.b
                                 .f6
                                 .is_some_and(|x| under.is_none_or(|u| (x < BORDER) == u))
@@ -498,9 +598,11 @@ pub fn run(cells: &[(u32, Vec<Blow>)], walk: &Path, out: &Path) -> Result<()> {
         };
         let lots: usize = all.iter().map(|p| p.lots.len()).sum();
         let _ = writeln!(unknown, "{cell}\t{lots}\t{}\t{}", count(false), count(true));
-        let said = main_test(*cell, &marked(&all, true, below(BORDER)), &mut tests);
+        let main = marked(&all, true, below(BORDER));
+        let said = main_test(*cell, "", &main, &mut tests);
+        let own = main_test(*cell, ", the day's own step", &marked_own(&all), &mut tests);
         if k == 0 {
-            word = said;
+            word = said + &own;
         }
         beside(*cell, &all, &mut tests);
         tables(*cell, &all, &mut table);
@@ -512,3 +614,6 @@ pub fn run(cells: &[(u32, Vec<Blow>)], walk: &Path, out: &Path) -> Result<()> {
     print!("{unknown}{tests}{word}");
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
