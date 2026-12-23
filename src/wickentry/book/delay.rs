@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 
 use super::short::over_tape;
 use super::{
-    blocks_of, float, grant, in_set, load_based, matched, minus, num, quantile, read_days, resample,
-    step_before, tsv, Days, Lot, Read, Set, Table, DEPOSIT, DROPPED, GRIDS, R_USD, SETS,
+    blocks_of, float, grant, in_set, load_based, matched, minus, num, quantile, read_days,
+    resample, step_before, tsv, Days, Lot, Read, Set, Table, DEPOSIT, DROPPED, GRIDS, R_USD, SETS,
 };
 
 pub const BASE: u32 = 1504;
@@ -279,17 +279,16 @@ fn see(tape: &mut crate::wickentry::tape::CoinTape, h: &Held) -> Seen {
     if h.end == "stop" {
         let level = l.p_in * (1.0 - sd * h.r_pct / 100.0);
         let hit = |p: f64| sd * p <= sd * level + level * 1e-6;
-        out.stop = s
-            .t
-            .iter()
-            .zip(&px)
-            .find(|(&t, &p)| t >= l.t_in && hit(p))
-            .and_then(|(&trig, _)| {
-                s.t.iter()
-                    .enumerate()
-                    .find(|&(i, &t)| t >= trig + exit && own(i))
-                    .map(|(_, &first)| (trig, first))
-            });
+        out.stop =
+            s.t.iter()
+                .zip(&px)
+                .find(|(&t, &p)| t >= l.t_in && hit(p))
+                .and_then(|(&trig, _)| {
+                    s.t.iter()
+                        .enumerate()
+                        .find(|&(i, &t)| t >= trig + exit && own(i))
+                        .map(|(_, &first)| (trig, first))
+                });
         out.trigger_before_we_know = out.stop.is_some_and(|(trig, _)| trig < l.t_in + entry);
     }
     out
