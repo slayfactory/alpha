@@ -1,0 +1,35 @@
+47d9b77cf7bbf34a1541562c3e5531ec  /data/tk1125/quiet2/alpha-wickentry.47d9b77c
+lock taken 13:09:56
+grid 0 wall 103 s kept 5 MB low 17 GB lots 1504:1325 1951:2065 1952:1750 
+grid 0 gate_off_1504 equal rows 1325 of 1325
+grid 0 gate_s1_run 1504 fills.tsv equal rows 1325
+grid 0 gate_s1_run 1504 blow-orders.tsv equal rows 3639
+grid 0 gate_s1_run 1504 rr-lots.tsv equal rows 1325
+grid 0 gate_s1_run 1951 fills.tsv equal rows 2065
+grid 0 gate_s1_run 1951 blow-orders.tsv equal rows 5043
+grid 0 gate_s1_run 1951 rr-lots.tsv equal rows 2065
+grid 500 wall 95 s kept 5 MB low 17 GB lots 1504:1317 1951:2077 1952:1754 
+grid 500 gate_off_1504 equal rows 1317 of 1317
+grid 500 gate_s1_run 1504 fills.tsv equal rows 1317
+grid 500 gate_s1_run 1504 blow-orders.tsv equal rows 3639
+grid 500 gate_s1_run 1504 rr-lots.tsv equal rows 1317
+grid 500 gate_s1_run 1951 fills.tsv equal rows 2077
+grid 500 gate_s1_run 1951 blow-orders.tsv equal rows 5062
+grid 500 gate_s1_run 1951 rr-lots.tsv equal rows 2077
+grid 250 wall 89 s kept 5 MB low 17 GB lots 1504:1323 1951:2083 1952:1763 
+grid 250 gate_off_1504 equal rows 1323 of 1323
+grid 250 gate_s1_run 1504 fills.tsv equal rows 1323
+grid 250 gate_s1_run 1504 blow-orders.tsv equal rows 3639
+grid 250 gate_s1_run 1504 rr-lots.tsv equal rows 1323
+grid 250 gate_s1_run 1951 fills.tsv equal rows 2083
+grid 250 gate_s1_run 1951 blow-orders.tsv equal rows 5051
+grid 250 gate_s1_run 1951 rr-lots.tsv equal rows 2083
+grid 750 wall 106 s kept 5 MB low 17 GB lots 1504:1318 1951:2085 1952:1755 
+grid 750 gate_off_1504 equal rows 1318 of 1318
+grid 750 gate_s1_run 1504 fills.tsv equal rows 1318
+grid 750 gate_s1_run 1504 blow-orders.tsv equal rows 3639
+grid 750 gate_s1_run 1504 rr-lots.tsv equal rows 1318
+grid 750 gate_s1_run 1951 fills.tsv equal rows 2085
+grid 750 gate_s1_run 1951 blow-orders.tsv equal rows 5060
+grid 750 gate_s1_run 1951 rr-lots.tsv equal rows 2085
+holds 3810 equal 3810 differ 0 no_turn_in_an_hour 0 no_day_in_my_reading 0
