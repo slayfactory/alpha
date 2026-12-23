@@ -26,6 +26,9 @@ read)
 quotes)
   set -a; . /root/.chft.env; set +a
   $BIN other quotes --events $P/events/events.tsv --marks $P/marks/marks.tsv --names /data/tk1125/bybit/u2/symbols.tsv --out $P/quotes ;;
+late)
+  set -a; . /root/.chft.env; set +a
+  $BIN other late --events $P/events/events.tsv --marks $P/marks/marks.tsv --names /data/tk1125/bybit/u2/symbols.tsv --symbols /data/tk1125/late-venues/symbols --out /data/tk1125/late-venues/out ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac
 echo "$STEP wall $(( $(date +%s) - s )) s peak $(cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak 2>/dev/null || echo 0) bytes"

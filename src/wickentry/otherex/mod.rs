@@ -9,6 +9,7 @@ pub mod blind;
 pub mod data;
 pub mod deposit;
 pub mod events;
+pub mod late;
 pub mod marks;
 pub mod names;
 pub mod pass;
@@ -29,6 +30,8 @@ pub enum OtherCmd {
     Blind(blind::Args),
     /// H-509: Bybit's book at the late blows (counts, no money)
     Quotes(quotes::Args),
+    /// H-513: which exchange is the latest in Binance's burst (counts, no money)
+    Late(late::Args),
     /// the one test, the rule's row, the 90 % row and the rows beside
     Read(read::Args),
 }
@@ -40,5 +43,6 @@ pub fn run(cmd: &OtherCmd) -> Result<()> {
         OtherCmd::Blind(a) => blind::run(a),
         OtherCmd::Read(a) => read::run(a),
         OtherCmd::Quotes(a) => quotes::run(a),
+        OtherCmd::Late(a) => late::run(a),
     }
 }
