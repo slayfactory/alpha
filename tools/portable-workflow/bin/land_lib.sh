@@ -25,7 +25,7 @@ land_clean_run() {
   shift
   local keep=()
   for k in $(compgen -e); do
-    up=$(printf '%s' "$k" | tr 'a-z' 'A-Z')
+    up=${k^^[a-z]}   # in the shell itself: two processes per name made one call 47 s on a busy PC; [a-z] = only the letters `tr a-z A-Z` changed
     case "$LAND_ENV_WHITELIST" in *" $up "*) keep+=("$k=${!k}");; esac
   done
   env -i "${keep[@]}" "$@" bash -c "$cmd"

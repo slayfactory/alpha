@@ -279,7 +279,9 @@ CHK=0; CHKREF=""; CHKSHA=""
 chk_drop() {   # deletes OUR commit only (the lease): a ref somebody else moved stays
   [ -n "$CHKREF" ] || return 0
   if ! git push -q --force-with-lease="$CHKREF:$CHKSHA" "$REMOTE" ":$CHKREF" >/dev/null 2>&1; then
-    git ls-remote "$REMOTE" "$CHKREF" 2>/dev/null | grep -q "^$CHKSHA" && warn "the check branch $CHKNAME is still on $REMOTE - delete it: git push $REMOTE --delete $CHKNAME"
+    local left
+    if ! left=$(git ls-remote "$REMOTE" "$CHKREF" 2>/dev/null); then warn "$REMOTE does not answer - the check branch $CHKNAME may still be there: git push $REMOTE --delete $CHKNAME"
+    else case "$left" in "$CHKSHA"*) warn "the check branch $CHKNAME is still on $REMOTE - delete it: git push $REMOTE --delete $CHKNAME";; esac; fi
   fi
   CHKREF=""
 }
@@ -383,7 +385,7 @@ echo "preconditions ok: $B @ $S9 ($AHEAD commits) — $LAND_LINES; $TESTS_LINE; 
 # (no MERGE_HEAD, nothing staged). The trunk moves only with the final fast-forward to the merge commit made there.
 land_wt_open "$TRUNK" "$B"
 if [ $CHK = 1 ]; then trap 'chk_drop; land_exit' EXIT; chk_push; fi   # pushed at the very start: its CI runs beside the local checks
-git -C "$LANDWT" merge --no-ff --no-commit "$B" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
+git -C "$LANDWT" merge --no-ff --no-commit "$SHA" >/dev/null 2>&1 || die "merge of $B into $TRUNK conflicts — merge $TRUNK into the branch first (a task for its worker)"
 if ! KBOUT=$( (cd "$LANDWT" && run_check "$KBCMD") 2>&1); then echo "$KBOUT" | tail -5 >&2; die "kb check fails on the merged tree"; fi
 LAND_TESTS=""
 if [ $DOCSW = 0 ]; then   # the selection on the merged tree (the files must exist there); FULL / "" = the land-check default, the whole suite

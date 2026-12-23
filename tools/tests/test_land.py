@@ -2068,6 +2068,59 @@ class MergedTree(Isolated):
         rc, out = self.run_land(during='git push -q origin "$(git commit-tree -p master -m elsewhere "master^{tree}"):refs/heads/master"\n')
         self.untouched(rc, out, "origin/master moved")
 
+    def late_commit(self):
+        """A commit on top of feat/r that no verifier saw, kept off the branch: the test moves feat/r to it in the middle of a landing."""
+        branch(self.d, "late", {"late.txt": "unseen\n"}, "late")
+        git(self.d, "checkout", "-q", "late")
+        git(self.d, "rebase", "-q", "--onto", self.sha, "master", "late")
+        git(self.d, "checkout", "-q", "master")
+        return git(self.d, "rev-parse", "late")
+
+    def pinned_only(self, rc, out, late):
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(git(self.d, "rev-parse", "refs/heads/feat/r"), late, out)   # the move did happen; the branch is kept
+        self.assertEqual(git(self.d, "rev-parse", "master^2"), self.sha, out)
+        self.assertEqual(git(self.d, "rev-parse", "archive/feat/r"), self.sha)
+        self.assertEqual(git(self.d, "ls-files", "late.txt"), "", out)
+        self.assertEqual(git(self.d, "log", "-1", "--format=%s", "master"), "Merge feat/r: landed by tools/land.sh at %s" % self.sha[:9])
+
+    def test_a_commit_added_after_the_pin_does_not_land_without_a_merged_tree_check(self):
+        self.make(trunk={})
+        late = self.late_commit()
+        cmds(self.d, {"card": "git update-ref refs/heads/feat/r %s" % late})   # runs after the pin, before the merge
+        rc, out = self.run_land(rows=RED_ROWS)
+        self.pinned_only(rc, out, late)
+        self.assertEqual(self.seen(), [])
+
+    def test_a_commit_added_while_the_check_branch_is_up_does_not_land(self):
+        self.make()
+        late = self.late_commit()
+        hook = os.path.join(self.bare, "hooks", "post-receive")
+        with open(hook, "w", newline="\n") as f:
+            f.write('#!/bin/sh\nwhile read -r old new ref; do case "$ref" in refs/heads/land-check/*) git --git-dir="%s" update-ref refs/heads/feat/r %s;; esac; done\n'
+                    % (os.path.join(self.d, ".git").replace("\\", "/"), late))
+        os.chmod(hook, 0o755)
+        rc, out = self.run_land()
+        self.pinned_only(rc, out, late)
+
+    def test_a_merge_worktree_that_differs_from_the_checked_tree_moves_nothing(self):
+        self.make()
+        cmds(self.d, {"kb": "echo unseen > late.txt && git add late.txt"})   # runs in the merge worktree, after the merge, before the commit
+        git(self.d, "push", "-q", "origin", "master")
+        self.head = git(self.d, "rev-parse", "master")
+        rc, out = self.run_land()
+        self.untouched(rc, out, "the tree of the real merge is not the checked one")
+
+    def test_a_check_branch_that_may_have_stayed_is_said(self):
+        self.make()
+        rc, out = self.run_land(during="git remote set-url origin ./gone\n")
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(git(self.d, "rev-parse", "master"), self.head, out)
+        self.assertNotEqual(self.checks_left(), "")
+        lines = [l for l in out.splitlines() if "may still be there" in l]
+        self.assertEqual(len(lines), 1, out)
+        self.assertIn("git push origin --delete land-check/feat-r", lines[0])
+
     def test_a_leftover_check_branch_is_replaced_and_removed(self):
         self.make()
         git(self.d, "push", "-q", "origin", "feat/r:refs/heads/land-check/feat-r")   # a killed landing left it
