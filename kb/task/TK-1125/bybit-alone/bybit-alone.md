@@ -26,6 +26,8 @@ A lot of the stored run of H-511 stage 2 (cell 1504, Bybit's tape, 1 October - 1
 | refused: fine, 79 days | 108.75 | -0.029 [-0.226 .. +0.201] | -16 (-3) | 74 (15) | -0.40 | 45.1 | 1.16 | -14.0 | 2.44 / -1.53 | 28 / -44 |
 | refused: every, 79 days | 279.5 | -0.062 [-0.236 .. +0.167] | -76 (-15) | 213 (43) | -1.08 | 42.1 | 1.25 | -17.9 | 2.36 / -1.55 | -3 / -73 |
 
+On the 49 days the refused lots are +0.070 [-0.055 .. +0.344] (88.25 lots); taken less refused +0.168 [-0.204 .. +0.552]: the mark is not told apart from no mark there. With every Bybit lot the pair makes 121.9 % at Binance's drawdown, with the mark 126.7 %.
+
 Months, fine: October +0.341 [-0.186 .. +0.883] (67.75 lots, 115 $), November +0.312 [+0.003 .. +0.731] (49, 77 $), December 1-18 +0.140 [+0.011 .. +0.422] (71, 50 $).
 
 ## Beside Binance
@@ -50,8 +52,8 @@ The old row «without a Binance lot within 60 s» (+0.54 on 132.5 fine lots) by 
 |---|---|---|---|---|---|
 | kept it | takes | 100 | +0.613 | 324.5 | +0.501 |
 | kept it | refuses (a Binance blow without a lot) | 32.5 | +0.316 | 79.5 | +0.304 |
-| removed only by a later Binance lot | takes | 87.75 | -0.147 | 228 | -0.400 |
-| removed only by a later Binance lot | refuses | 41.5 | -0.149 | 108 | -0.317 |
+| removed only by a Binance lot too late to be known (39.75 of the 129.25 entered in the last 60 ms up to the send, 89.5 after it) | takes | 87.75 | -0.147 | 228 | -0.400 |
+| removed only by a Binance lot too late to be known (39.75 of the 129.25 entered in the last 60 ms up to the send, 89.5 after it) | refuses | 41.5 | -0.149 | 108 | -0.317 |
 | removed by a lot known at the send | takes | 0 | - | 1 | -1.884 |
 | removed by a lot known at the send | refuses | 29.5 | -0.301 | 84 | -0.067 |
 | lots on both sides | refuses | 5.25 | +0.307 | 8 | -0.189 |
@@ -77,6 +79,8 @@ So «Bybit alone» at 60 ms is mostly not alone on the tape: 128.75 of the 187.7
 
 - **Binance's tape, selector or not** (a 5 % move of the rule's definition in the same window): refuses 1 166 lots against 1 118 by the stored list, none the list refuses is let through. Taken, fine: +0.275 [+0.053 .. +0.547] (79 days), +0.262 [-0.003 .. +0.611] (49 days). The reading does not change.
 - **82 lots whose coin has no Binance print there** (PUFFERUSDT, HEIUSDT, PROMPTUSDT, B3USDT, EPICUSDT, MOVRUSDT, PTBUSDT): their files in the tick store end before the lot days (likely delisted; not checked against Binance's list). They count as silent. All are coarse-step lots, so no fine row moves. Every contract without them: +0.098 [-0.040 .. +0.271] on 533 lots (79 days), +0.101 [-0.061 .. +0.313] on 343.75 (49 days).
+
+On the 49 days the largest coin is QUSDT (62 $): without it +0.163 [-0.160 .. +0.551]. 1 - 3 October give 101 of the 165 $ on 12 lots: without them +0.101 [-0.061 .. +0.289].
 
 ## Three taken and three refused lots by hand
 
