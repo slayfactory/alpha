@@ -54,3 +54,5 @@ GC and Quality are a success on the full SHA (read by me). Master is 5db68fa40, 
 Not checked: the labels but the wait, the coins that changed their step, 3c, the walk itself (its base equals the stored one by the note), P19's queue at the cap.
 
 RETURN t3/tk1125-recheck-map c227749170485b6b113620085ea8a6400159fd82
+
+**Re-check @ 28d5ca31933f9cd20c599b4fd5d0919a05afe64f: LAND.** My five sentences and the critic's eight texts are in; tables, reader and scripts are untouched since c22774917, both merges are only merges, GC and Quality success. Each new number is in `recheck-books.tsv` / `recheck-main1.tsv` (rows 2 - 4, 6, 7, 11, 13 of the table of 14; 98 of 1 239 $), in the critic's outputs (994 / 995 / 1 008, 746, +38.4 on one coin and block, -0.18, 17 - 53 %, 226 and 296) or in this record. Left, no contradiction in a result: the labels table still calls the 3 - 4 % blows «unopened», result 6 now says they were read as a mean by size; 296 $ is the SD of the mean of four grids, one book of every contract has about 325 (mean/SD 0.47); «the point rule» of 3b is explained in the critic's record only.

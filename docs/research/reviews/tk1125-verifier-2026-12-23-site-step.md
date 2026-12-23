@@ -31,3 +31,5 @@ The 12 963 files of the four older books: md5 equal to the list taken before the
 - The help of `--lots-step-under` says "the price step of the day"; it is the day before.
 
 Not checked: the charge's band for the three other exits without a book; the chart of each trade (two opened); no verdict on the money, that is the critic's.
+
+**Re-check @ 1befb76fe9e9860d91ffc18db090e390bde82855: LAND.** Remarks 1 - 3 and the help are in, the live page is the branch's (md5 0a0ba010), the five indexes are unchanged, the merge is only a merge, GC and Quality success. 1 360 $ is true beside 1 139 trades and 156 $: the reader's own row of cell 1504 on every contract, the same rule as the 1 001 $ it stands beside. In a browser both CTUSDT trades say the charge was not taken, ENA, AGT and Q still say it was. Left, in `site-line.md` only: «986 - 989 $, not 1 001 $» sets the page's one grid against the mean of four; it is 995 → 986 - 989 for the grid and 1 001 → 993 - 995 for the mean.
