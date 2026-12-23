@@ -1,10 +1,11 @@
 //! TK-1125, H-505: the money of the blow against the book. A BLIND pass: it reads no R, no $ of a lot, no win or loss.
 //! Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «пока продолжай покать перекапывать».
 //!
-//! One row per distinct blow `(coin, sd, t0, ref, E)` of the filled orders of the base (cell 1700 of the re-check map = cell 1504) and of
-//! the 3 % cell (1701): the $ taken from the first print after `ref` to the print that reaches `E`, inclusive (`whoblow::marks` gives that
+//! PS-1511 part A. One row per distinct blow `(coin, sd, t0, ref, E)` of the filled orders of the base (cell 1700 of the re-check map =
+//! cell 1504): the $ taken from the first print after `ref` to the print that reaches `E`, inclusive (`whoblow::marks` gives that
 //! print). Nothing after it is read. F = log10 of the own side's $, D = log10 of the $ within 2 % of the best on the side the blow eats in
-//! the stored book 1 s before the blow's print, V = log10 of the $ of the day before. Prices are integers (×1e8), quantities (×1e6).
+//! the stored book 1 s before the blow's print, W = log10 of the $ that stood from the best price to `E` on that side in the same book
+//! (a straight line between the stored bands), V = log10 of the $ of the day before. Prices are integers (×1e8), quantities (×1e6).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -16,6 +17,7 @@ use anyhow::{ensure, Context, Result};
 
 use crate::wickentry::book::tsv;
 use crate::wickentry::book::walk::MAX_AGE_MS;
+use crate::wickentry::book::BANDS_PCT;
 use crate::wickentry::whoblow::{e8, marks, Tape, LAST_OPEN_DAY};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 use crate::wickwalk::tape::{CoinTape, DAY_MS};
@@ -26,8 +28,10 @@ const BACK_MS: i64 = 3_800_000;
 const LAG_MS: i64 = 1_000;
 /// the price step of the day before over the entry price under this: a fine step
 const FINE: f64 = 0.0001;
-/// (cell, name of the set)
-const SETS: [(u32, &str); 2] = [(1700, "base"), (1701, "P01 3 %")];
+/// the base of the re-check map = cell 1504
+const BASE: u32 = 1700;
+/// $ within 2 % from which a book is called deep
+const DEEP: f64 = 1e5;
 const GRIDS: f64 = 4.0;
 
 #[derive(clap::Args, Debug)]
@@ -157,20 +161,79 @@ pub fn money(tp: &Tape<'_>, sd: i64, t0: i64, ext: i64) -> Money {
     m
 }
 
-/// The book's side the blow eats: (status, $ within 2 %, age ms). `book` = `(age, bids, asks)` of the stored moment.
-pub fn book_of(sd: i64, book: Option<&(f64, f64, f64)>) -> (&'static str, f64, f64) {
-    let Some(&(age, bids, asks)) = book else {
-        return ("not-stored", f64::NAN, f64::NAN);
+/// A stored book: its age, the best prices and the $ standing within each of `BANDS_PCT` of them.
+#[derive(Clone, Copy, Debug)]
+pub struct Stored {
+    pub age: f64,
+    pub bid: f64,
+    pub ask: f64,
+    pub bids: [f64; 14],
+    pub asks: [f64; 14],
+}
+
+/// The $ that stood from the best price to `dist` % from it, a straight line between the bands (from nothing at the best); beyond the
+/// last band, the last band. `dist` at or under zero: unknown.
+pub fn upto(side: &[f64; 14], dist: f64) -> f64 {
+    if dist.is_nan() || dist <= 0.0 {
+        return f64::NAN;
+    }
+    let (mut at, mut usd) = (0.0, 0.0);
+    for (&band, &v) in BANDS_PCT.iter().zip(side) {
+        if dist <= band {
+            return usd + (v - usd) * (dist - at) / (band - at);
+        }
+        (at, usd) = (band, v);
+    }
+    usd
+}
+
+/// What the stored book says of the side the blow eats.
+#[derive(Clone, Copy, Debug)]
+pub struct Eaten {
+    pub status: &'static str,
+    pub age: f64,
+    /// $ within 2 % of the best
+    pub near_usd: f64,
+    /// how far `E` stands from the best, %
+    pub dist_pct: f64,
+    /// $ from the best to `E`
+    pub upto_usd: f64,
+}
+
+/// The book's side the blow of our side `sd` with the extreme `ext` (a price) eats.
+pub fn eaten(sd: i64, ext: f64, book: Option<&Stored>) -> Eaten {
+    let mut out = Eaten {
+        status: "not-stored",
+        age: f64::NAN,
+        near_usd: f64::NAN,
+        dist_pct: f64::NAN,
+        upto_usd: f64::NAN,
     };
-    if !(age.is_finite() && age <= f64_from_i64(MAX_AGE_MS)) {
-        return ("old-or-none", f64::NAN, age);
+    let Some(b) = book else {
+        return out;
+    };
+    out.age = b.age;
+    if !(b.age.is_finite() && b.age <= f64_from_i64(MAX_AGE_MS)) {
+        out.status = "old-or-none";
+        return out;
     }
-    let eaten = if sd < 0 { asks } else { bids };
-    if eaten > 0.0 {
-        ("ok", eaten, age)
+    // a rise (our side -1) eats the asks
+    let (side, best, dir) = if sd < 0 {
+        (&b.asks, b.ask, 1.0)
     } else {
-        ("empty-side", f64::NAN, age)
+        (&b.bids, b.bid, -1.0)
+    };
+    let near = BANDS_PCT.iter().position(|&x| x >= 2.0).unwrap_or(8);
+    let near = side.get(near).copied().unwrap_or(f64::NAN);
+    if near.is_nan() || near <= 0.0 {
+        out.status = "empty-side";
+        return out;
     }
+    out.status = "ok";
+    out.near_usd = near;
+    out.dist_pct = 100.0 * dir * (ext - best) / best;
+    out.upto_usd = upto(side, out.dist_pct);
+    out
 }
 
 /// log10 of a positive number, else NaN.
@@ -207,7 +270,7 @@ fn read_lots(runs: &[PathBuf], drop: &str) -> Result<Vec<Lot>> {
             let [cell, phase, job, coin, sd, t0, t_bounce, t_order, t_gone, gone] =
                 tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
-            if gone != "filled" || coin == drop || !SETS.iter().any(|s| s.0 == cell) {
+            if gone != "filled" || coin == drop || cell != BASE {
                 continue;
             }
             let [price, ref_col, ext_col] = tsv::fields(&line, &px)?;
@@ -234,8 +297,8 @@ fn read_lots(runs: &[PathBuf], drop: &str) -> Result<Vec<Lot>> {
 
 /// (coin, day) -> ($ of the day, price step x 1e8)
 type Days = HashMap<(String, i64), (f64, i64)>;
-/// (coin, moment) -> (age, $ of the bids, of the asks within 2 %)
-type Books = HashMap<(String, i64), (f64, f64, f64)>;
+/// (coin, moment) -> the stored book
+type Books = HashMap<(String, i64), Stored>;
 
 fn read_days(path: &Path) -> Result<Days> {
     let (head, lines) = tsv::open(path)?;
@@ -252,15 +315,35 @@ fn read_days(path: &Path) -> Result<Days> {
 
 fn read_books(path: &Path) -> Result<Books> {
     let (head, lines) = tsv::open(path)?;
-    let at = tsv::places(&head, ["T", "age", "b2", "a2", "coin"])?;
+    let at = tsv::places(&head, ["T", "age", "bid", "ask", "coin"])?;
+    let side = |letter: char| -> Result<[usize; 14]> {
+        let mut out = [0; 14];
+        for (slot, pct) in out.iter_mut().zip(BANDS_PCT) {
+            let [i] = tsv::places(&head, [format!("{letter}{pct}").as_str()])?;
+            *slot = i;
+        }
+        Ok(out)
+    };
+    let (bids, asks) = (side('b')?, side('a')?);
     let mut out = Books::new();
     for line in lines {
         let line = line?;
-        let [t, age, b2, a2, coin] = tsv::fields(&line, &at)?;
-        out.insert(
-            (coin.to_string(), tsv::parse(t)?),
-            (tsv::parse(age)?, tsv::parse(b2)?, tsv::parse(a2)?),
-        );
+        let [t, age, bid, ask, coin] = tsv::fields(&line, &at)?;
+        let usd = |at: &[usize; 14]| -> Result<[f64; 14]> {
+            let mut out = [0.0; 14];
+            for (slot, v) in out.iter_mut().zip(tsv::fields(&line, at)?) {
+                *slot = tsv::parse(v)?;
+            }
+            Ok(out)
+        };
+        let book = Stored {
+            age: tsv::parse(age)?,
+            bid: tsv::parse(bid)?,
+            ask: tsv::parse(ask)?,
+            bids: usd(&bids)?,
+            asks: usd(&asks)?,
+        };
+        out.insert((coin.to_string(), tsv::parse(t)?), book);
     }
     Ok(out)
 }
@@ -321,9 +404,7 @@ fn all_money(root: &Path, keys: &[&Key], threads: usize) -> Vec<Money> {
 struct Blow {
     key: Key,
     m: Money,
-    d_status: &'static str,
-    book_usd: f64,
-    age: f64,
+    book: Eaten,
     day_usd: f64,
     step_e8: Option<i64>,
 }
@@ -337,14 +418,17 @@ impl Blow {
         }
     }
     fn d(&self) -> f64 {
-        lg(self.book_usd)
+        lg(self.book.near_usd)
+    }
+    fn w(&self) -> f64 {
+        lg(self.book.upto_usd)
     }
     fn v(&self) -> f64 {
         lg(self.day_usd)
     }
 }
 
-const BLOW_HEAD: &str = "blow\tcoin\tsd\tt0\tref\text\tstatus\tt_first\tt_e\tref_tape\tway_pct\town_usd\tother_usd\tfar_usd\town_prints\town_ms\tspan_ms\tone\tday_usd\tstep_e8\td_status\tbook_age\tbook_usd\tF\tD\tV";
+const BLOW_HEAD: &str = "blow\tcoin\tsd\tt0\tref\text\tstatus\tt_first\tt_e\tref_tape\tway_pct\town_usd\tother_usd\tfar_usd\town_prints\town_ms\tspan_ms\tone\tday_usd\tstep_e8\td_status\tbook_age\tbook_usd\te_dist_pct\tw_usd\tF\tD\tW\tV";
 
 fn blow_line(i: usize, b: &Blow) -> String {
     let (k, m) = (&b.key, &b.m);
@@ -352,7 +436,7 @@ fn blow_line(i: usize, b: &Blow) -> String {
         .step_e8
         .map_or_else(|| "NaN".to_string(), |s| s.to_string());
     format!(
-        "{i}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{:.2}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{:.6}\t{:.0}\t{step}\t{}\t{:.0}\t{:.2}\t{:.6}\t{:.6}\t{:.6}",
+        "{i}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{:.2}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{:.6}\t{:.0}\t{step}\t{}\t{:.0}\t{:.2}\t{:.6}\t{:.2}\t{:.6}\t{:.6}\t{:.6}\t{:.6}",
         k.coin,
         k.sd,
         k.t0,
@@ -371,11 +455,14 @@ fn blow_line(i: usize, b: &Blow) -> String {
         m.span_ms,
         m.one,
         b.day_usd,
-        b.d_status,
-        b.age,
-        b.book_usd,
+        b.book.status,
+        b.book.age,
+        b.book.near_usd,
+        b.book.dist_pct,
+        b.book.upto_usd,
         b.f(),
         b.d(),
+        b.w(),
         b.v(),
     )
 }
@@ -446,7 +533,7 @@ impl Counts {
         for b in v {
             *by.entry(format!("{unit} with F {}", b.m.status))
                 .or_default() += 1;
-            *by.entry(format!("{unit} with D {}", b.d_status))
+            *by.entry(format!("{unit} with D {}", b.book.status))
                 .or_default() += 1;
         }
         for (what, n) in by {
@@ -455,25 +542,36 @@ impl Counts {
         let share = |unknown: &dyn Fn(&Blow) -> bool| {
             f64_from_usize(v.iter().filter(|b| unknown(b)).count()) / f64_from_usize(v.len())
         };
-        let (f, d, s) = (
+        let (f, d, w, s) = (
             share(&|b| b.f().is_nan()),
             share(&|b| b.d().is_nan()),
+            share(&|b| b.w().is_nan()),
             share(&|b| b.step_e8.is_none()),
         );
         self.put(set, part, &format!("{unit}: share F unknown"), f);
         self.put(set, part, &format!("{unit}: share D unknown"), d);
+        self.put(set, part, &format!("{unit}: share W unknown"), w);
         self.put(set, part, &format!("{unit}: share step unknown"), s);
+        let over = v.iter().filter(|b| b.book.dist_pct > 10.0).count();
+        self.put(
+            set,
+            part,
+            &format!("{unit} with E over 10 % from the best"),
+            f64_from_usize(over),
+        );
     }
 
-    /// Quantiles, the two shares of F against D and the correlations, over distinct blows.
+    /// Quantiles, the shares of F against W by deep and thin books and the correlations, over distinct blows.
     fn shape(&mut self, set: &str, part: &str, v: &[&Blow]) {
         type Of = (&'static str, fn(&Blow) -> f64);
-        let marks: [Of; 5] = [
+        let marks: [Of; 7] = [
             ("F", Blow::f),
             ("D", Blow::d),
-            ("F-D", |b| b.f() - b.d()),
+            ("W", Blow::w),
             ("V", Blow::v),
             ("way %", |b| b.m.way_pct),
+            ("F-W", |b| b.f() - b.w()),
+            ("E from the best %", |b| b.book.dist_pct),
         ];
         for (name, of) in marks {
             let mut x: Vec<f64> = v.iter().map(|b| of(b)).filter(|x| x.is_finite()).collect();
@@ -494,25 +592,28 @@ impl Counts {
                 self.put(set, part, &format!("{name}: {q}"), quantile(&x, at));
             }
         }
-        let gap: Vec<f64> = v
+        for (kind, deep) in [("deep", true), ("thin", false)] {
+            let gap: Vec<f64> = v
+                .iter()
+                .filter(|b| (b.book.near_usd >= DEEP) == deep && b.d().is_finite())
+                .map(|b| b.f() - b.w())
+                .filter(|x| x.is_finite())
+                .collect();
+            let n = f64_from_usize(gap.len());
+            let share = |keep: &dyn Fn(f64) -> bool| {
+                f64_from_usize(gap.iter().filter(|x| keep(**x)).count()) / n
+            };
+            let (under, over) = (share(&|x| x < 0.0), share(&|x| x > 3f64.log10()));
+            self.put(set, part, &format!("{kind}: blows with F and W"), n);
+            self.put(set, part, &format!("{kind}: share with F < W"), under);
+            self.put(set, part, &format!("{kind}: share with F > 3 W"), over);
+        }
+        let pairs: Vec<(Of, Of)> = marks
             .iter()
-            .map(|b| b.f() - b.d())
-            .filter(|x| x.is_finite())
+            .take(5)
+            .enumerate()
+            .flat_map(|(i, &a)| marks.iter().take(5).skip(i + 1).map(move |&b| (a, b)))
             .collect();
-        let share = |keep: &dyn Fn(f64) -> bool| {
-            f64_from_usize(gap.iter().filter(|x| keep(**x)).count()) / f64_from_usize(gap.len())
-        };
-        let (under, over) = (share(&|x| x < 0.0), share(&|x| x > 3f64.log10()));
-        self.put(set, part, "share of blows with F < D", under);
-        self.put(set, part, "share of blows with F > 3 D", over);
-        let pairs: [(Of, Of); 6] = [
-            (marks[0], marks[1]),
-            (marks[0], marks[3]),
-            (marks[0], marks[4]),
-            (marks[1], marks[3]),
-            (marks[1], marks[4]),
-            (marks[3], marks[4]),
-        ];
         for ((na, fa), (nb, fb)) in pairs {
             let (a, b): (Vec<f64>, Vec<f64>) = v
                 .iter()
@@ -527,52 +628,51 @@ impl Counts {
     }
 }
 
-/// `blind.tsv`: counts of the lots and blows of every set and part.
+/// `blind.tsv`: counts of the base's lots and blows by part.
 fn blind(lots: &[Lot], blows: &[Blow], of: &[usize]) -> String {
     let mut c = Counts("set\tpart\twhat\tvalue\n".to_string());
-    for (cell, set) in SETS {
-        for part in PARTS {
-            let got: Vec<(&Lot, &Blow, usize)> = lots
-                .iter()
-                .zip(of)
-                .filter_map(|(l, &i)| blows.get(i).map(|b| (l, b, i)))
-                .filter(|(l, b, _)| l.cell == cell && in_part(part, l, b))
-                .collect();
-            let by_lot: Vec<&Blow> = got.iter().map(|x| x.1).collect();
-            let ids: BTreeSet<usize> = got.iter().map(|x| x.2).collect();
-            let distinct: Vec<&Blow> = ids.iter().filter_map(|&i| blows.get(i)).collect();
-            let n = f64_from_usize(got.len());
-            c.put(set, part, "lots, all grids", n);
-            c.put(set, part, "lots a grid", n / GRIDS);
-            c.put(set, part, "distinct blows", f64_from_usize(distinct.len()));
-            // `E` printed after the order was sent or after the bounce would not be known at the send
-            let late = |limit: &dyn Fn(&Lot) -> i64| {
-                let n = got.iter().filter(|(l, b, _)| b.m.t_e > limit(l)).count();
-                f64_from_usize(n)
-            };
-            c.put(
-                set,
-                part,
-                "lots with E after the order",
-                late(&|l| l.t_order),
-            );
-            c.put(
-                set,
-                part,
-                "lots with E after the bounce",
-                late(&|l| l.t_bounce),
-            );
-            c.statuses(set, part, "lots", &by_lot);
-            c.statuses(set, part, "blows", &distinct);
-            c.shape(set, part, &distinct);
-        }
+    for part in PARTS {
+        let set = "base";
+        let got: Vec<(&Lot, &Blow, usize)> = lots
+            .iter()
+            .zip(of)
+            .filter_map(|(l, &i)| blows.get(i).map(|b| (l, b, i)))
+            .filter(|(l, b, _)| in_part(part, l, b))
+            .collect();
+        let by_lot: Vec<&Blow> = got.iter().map(|x| x.1).collect();
+        let ids: BTreeSet<usize> = got.iter().map(|x| x.2).collect();
+        let distinct: Vec<&Blow> = ids.iter().filter_map(|&i| blows.get(i)).collect();
+        let n = f64_from_usize(got.len());
+        c.put(set, part, "lots, all grids", n);
+        c.put(set, part, "lots a grid", n / GRIDS);
+        c.put(set, part, "distinct blows", f64_from_usize(distinct.len()));
+        // `E` printed after the order was sent or after the bounce would not be known at the send
+        let late = |limit: &dyn Fn(&Lot) -> i64| {
+            let n = got.iter().filter(|(l, b, _)| b.m.t_e > limit(l)).count();
+            f64_from_usize(n)
+        };
+        c.put(
+            set,
+            part,
+            "lots with E after the order",
+            late(&|l| l.t_order),
+        );
+        c.put(
+            set,
+            part,
+            "lots with E after the bounce",
+            late(&|l| l.t_bounce),
+        );
+        c.statuses(set, part, "lots", &by_lot);
+        c.statuses(set, part, "blows", &distinct);
+        c.shape(set, part, &distinct);
     }
     c.0
 }
 
 pub fn run(args: &Args) -> Result<()> {
     let lots = read_lots(&args.runs, &args.drop)?;
-    ensure!(!lots.is_empty(), "no filled order of the two cells");
+    ensure!(!lots.is_empty(), "no filled order of the base");
     let days = read_days(&args.days)?;
     let books = read_books(&args.books)?;
     let keys: BTreeSet<&Key> = lots.iter().map(|l| &l.key).collect();
@@ -589,14 +689,12 @@ pub fn run(args: &Args) -> Result<()> {
         .zip(got)
         .map(|(&k, m)| {
             let at = days.get(&(k.coin.clone(), k.t0.div_euclid(DAY_MS) - 1));
-            let (d_status, book_usd, age) =
-                book_of(k.sd, books.get(&(k.coin.clone(), k.t0 - LAG_MS)));
+            let ext = f64_from_i64(e8(&k.ext_col).unwrap_or(0)) / 1e8;
+            let book = eaten(k.sd, ext, books.get(&(k.coin.clone(), k.t0 - LAG_MS)));
             Blow {
                 key: k.clone(),
                 m,
-                d_status,
-                book_usd,
-                age,
+                book,
                 day_usd: at.map_or(f64::NAN, |x| x.0),
                 step_e8: at.map(|x| x.1).filter(|&s| s > 0),
             }

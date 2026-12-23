@@ -1,6 +1,6 @@
 //! The $ of a blow counted by hand.
 
-use super::{book_of, money, pearson, quantile, ranks, Money};
+use super::{eaten, money, pearson, quantile, ranks, upto, Money, Stored};
 use crate::wickentry::whoblow::Tape;
 
 /// `(t, price, quantity x 1e6, buyer was the maker)`
@@ -119,14 +119,47 @@ fn an_empty_span_is_unknown() {
     assert!(close(m.other_usd, 105.0));
 }
 
+/// $ 10 per band on the bids, 20 on the asks.
+fn book(age: f64) -> Stored {
+    let mut bids = [0.0; 14];
+    let mut asks = [0.0; 14];
+    let mut n = 0.0;
+    for (b, a) in bids.iter_mut().zip(&mut asks) {
+        n += 1.0;
+        (*b, *a) = (10.0 * n, 20.0 * n);
+    }
+    Stored {
+        age,
+        bid: 99.0,
+        ask: 100.0,
+        bids,
+        asks,
+    }
+}
+
+/// Between two bands a straight line; from nothing at the best; past the last band the last band.
+#[test]
+fn the_dollars_up_to_a_price() {
+    let side = book(0.0).asks;
+    assert!(close(upto(&side, 0.025), 10.0));
+    // 2.5 % lies half way from the 2 % band (9th) to the 3 % band (10th)
+    assert!(close(upto(&side, 2.5), 190.0), "{}", upto(&side, 2.5));
+    assert!(close(upto(&side, 40.0), 280.0));
+    assert!(upto(&side, 0.0).is_nan());
+}
+
 #[test]
 fn the_book_of_the_eaten_side() {
-    let book = (500.0, 10.0, 20.0);
-    assert_eq!(book_of(-1, Some(&book)), ("ok", 20.0, 500.0));
-    assert_eq!(book_of(1, Some(&book)), ("ok", 10.0, 500.0));
-    assert_eq!(book_of(1, Some(&(2001.0, 10.0, 20.0))).0, "old-or-none");
-    assert_eq!(book_of(1, Some(&(1.0, 0.0, 20.0))).0, "empty-side");
-    assert_eq!(book_of(1, None).0, "not-stored");
+    let b = book(500.0);
+    let rise = eaten(-1, 103.0, Some(&b));
+    assert_eq!(rise.status, "ok");
+    assert!(close(rise.near_usd, 180.0) && close(rise.dist_pct, 3.0));
+    assert!(close(rise.upto_usd, 200.0), "{}", rise.upto_usd);
+    let fall = eaten(1, 97.02, Some(&b));
+    assert!(close(fall.near_usd, 90.0) && close(fall.dist_pct, 2.0));
+    assert!(close(fall.upto_usd, 90.0));
+    assert_eq!(eaten(1, 97.0, Some(&book(2001.0))).status, "old-or-none");
+    assert_eq!(eaten(1, 97.0, None).status, "not-stored");
 }
 
 #[test]
