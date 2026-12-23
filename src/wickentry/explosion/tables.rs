@@ -17,6 +17,8 @@ const FINE_STEP: f64 = 0.01;
 /// The risk of one lot and the deposit, $.
 const RISK: f64 = 5.0;
 const DEPOSIT: f64 = 500.0;
+/// 4 December 2026: one day with a large share of the fall lots of the main cell.
+const CRASH_DAY: i64 = FIRST_DAY + 64;
 
 #[derive(clap::Args, Debug)]
 pub struct TableArgs {
@@ -45,13 +47,14 @@ fn share(k: usize, n: usize) -> f64 {
 
 const ROW_HEADER: &str = "book\tdepth\texit\tside\tset\tn\tmean_net_r\tlo_3day\thi_3day\tlo_coinday\thi_coinday\tp_3day\tholm_2\tmean_gross_r\ttake_pct\tnet_win_pct\tmean_win_r\tmean_loss_r\thalf1_r\thalf1_n\thalf2_r\thalf2_n\twithout_3_coins_r\tzero_gross_r\tzero_take_pct\ttime_pct\ttime_r";
 
-/// The sets of a table: all, without the events that hold a blow, the fine price step.
-const SETS: [&str; 3] = ["all", "no_blow", "fine_step"];
+/// The sets of a table: all, without the events that hold a blow, the fine price step, without 4 December.
+const SETS: [&str; 4] = ["all", "no_blow", "fine_step", "no_4dec"];
 
 fn in_set(l: &Lot, set: &str) -> bool {
     match set {
         "no_blow" => !l.blow,
         "fine_step" => l.step_pct < FINE_STEP,
+        "no_4dec" => l.day() != CRASH_DAY,
         _ => true,
     }
 }
@@ -312,12 +315,12 @@ fn money(name: &str, v: &[&Lot]) -> String {
         median(v.iter().map(|l| l.under_min).collect()),
         mean(&v.iter().map(|l| l.under_min).collect::<Vec<_>>()),
         v.iter().map(|l| l.tgt().net).fold(f64::INFINITY, f64::min),
-        pct_share_of_wins(v),
+        take_mean(v),
     )
 }
 
 /// The net R of the lots that took the target, as a mean (the slip aside).
-fn pct_share_of_wins(v: &[&Lot]) -> f64 {
+fn take_mean(v: &[&Lot]) -> f64 {
     mean(
         &v.iter()
             .filter(|l| l.tgt().how == read::HOW_TAKE)
@@ -331,7 +334,7 @@ const MONEY_HEADER: &str = "set\tprofit_usd\tdrawdown_usd\tdrawdown_pct\tsharpe\
 fn money_table(lots: &[Lot]) -> String {
     let mut out = format!("{MONEY_HEADER}\n");
     for (book, depth) in [("m10", "half"), ("slow", "half")] {
-        for set in ["all", "no_blow"] {
+        for set in ["all", "no_blow", "no_4dec"] {
             for d in [None, Some(1i64), Some(-1)] {
                 let v: Vec<&Lot> = lots
                     .iter()
