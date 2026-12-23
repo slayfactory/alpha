@@ -93,8 +93,35 @@ impl Vendor {
         })
     }
 
-    /// The files of `sym` on `venue` at `hours`, many at once; `None` = no such hour.
+    /// The trade files of `sym` on `venue` at `hours`, many at once; `None` = no such hour.
     pub fn files(&self, venue: &str, sym: &str, hours: &[i64]) -> Result<Vec<Option<Vec<u8>>>> {
+        let urls = hours
+            .iter()
+            .map(|&h| url(venue, sym, h))
+            .collect::<Result<Vec<_>>>()?;
+        self.get(venue, urls)
+    }
+
+    /// The order book files of the same hours.
+    pub fn books(&self, venue: &str, sym: &str, hours: &[i64]) -> Result<Vec<Option<Vec<u8>>>> {
+        let urls = hours
+            .iter()
+            .map(|&h| Ok(url(venue, sym, h)?.replace("_trades.parquet", "_orderbook.parquet")))
+            .collect::<Result<Vec<_>>>()?;
+        self.get(venue, urls)
+    }
+
+    #[must_use]
+    pub fn asked(&self) -> u64 {
+        self.bybit.asked.load(Ordering::Relaxed) + self.binance.asked.load(Ordering::Relaxed)
+    }
+
+    #[must_use]
+    pub fn missing(&self) -> u64 {
+        self.bybit.missing.load(Ordering::Relaxed) + self.binance.missing.load(Ordering::Relaxed)
+    }
+
+    fn get(&self, venue: &str, urls: Vec<String>) -> Result<Vec<Option<Vec<u8>>>> {
         let n = if venue == BYBIT {
             &self.bybit
         } else {
@@ -102,10 +129,10 @@ impl Vendor {
         };
         let handle = self.client.handle();
         let mut jobs = Vec::new();
-        for &h in hours {
+        for url in urls {
             let (http, url, n, stop, sem) = (
                 self.client.http(),
-                url(venue, sym, h)?,
+                url,
                 n.clone(),
                 self.refused.clone(),
                 self.sem.clone(),

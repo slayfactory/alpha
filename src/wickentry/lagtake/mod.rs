@@ -18,6 +18,7 @@ pub mod data;
 pub mod pass;
 pub mod report;
 pub mod sim;
+pub mod size;
 
 #[cfg(test)]
 mod tests;
@@ -33,6 +34,8 @@ pub enum LagCmd {
     Blind(report::Args),
     /// the look: $ and net % (a look, no word)
     Look(report::Args),
+    /// H-515 step 1: the $ of OKX's book at the arrival, on stored triggers
+    Size(size::Args),
 }
 
 pub fn run(cmd: &LagCmd) -> Result<()> {
@@ -40,5 +43,6 @@ pub fn run(cmd: &LagCmd) -> Result<()> {
         LagCmd::Run(a) => pass::run(a),
         LagCmd::Blind(a) => report::blind(a),
         LagCmd::Look(a) => report::look(a),
+        LagCmd::Size(a) => size::run(a),
     }
 }
