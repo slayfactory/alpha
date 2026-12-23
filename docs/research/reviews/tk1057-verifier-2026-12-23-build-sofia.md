@@ -67,3 +67,25 @@ A test for item 1: with `FAKE_SOFIA_RC` 98 the queue call carries `RBUILD_T0=1.0
 ## Not checked
 
 The 521 / 507 / 973 / 1 515 s themselves, the engine and grid timings in the TK-1057 line, a real lost connection, equal engine output of a Sofia and a srv build of one tree.
+
+---
+
+# Second look @ c15297e263e0ce49938ad1739d1119041cab2c87
+
+Verdict: **LAND**. Read: the diff 6250bb3e4..c15297e26 only (4 files, +12 / -9, no Rust).
+
+Scope vs owner words: unchanged, «собирать можно в софии»; the commit holds the three findings, two remarks and nothing else.
+Speed first: the same harness, 8 scenarios in parallel; the full tests were not repeated, as the brief asks.
+
+| scenario | 6250bb3e4 | c15297e26 |
+|---|---|---|
+| older request fails late on Sofia, a newer one is installed meanwhile | link went back to the older tree | **link stays on the newer tree** |
+| Sofia unreachable | `in/pre-<pid>` stayed | nothing left |
+| both md5 calls fail | installed | srv queue |
+| rc 101 | final, no hint | final, the line names `BUILD_ON=srv` |
+| normal; two callers with two trees; `BUILD_ON=srv` for both | right binaries | same |
+| client killed while Sofia builds | leftovers for good | left at once, removed by age at a later call (240 min on srv, 120 min on Sofia; the sweep itself was read, not run) |
+
+`p42-<pid>.tgz` and `p42cmd-<pid>.sh` (about 3 MB) of a killed client still stay in `/opt/rbuild/in`, as before the branch: a remark, no change required.
+
+Not checked: the full tests on this head (the author's count: 5 + 16 passed); CI of this head was still running when read (no Rust in the branch, so it is not a gate here); a real lost connection.
