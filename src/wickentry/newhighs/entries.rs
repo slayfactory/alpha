@@ -264,10 +264,14 @@ pub fn bounce_order(tape: &Tape, d: i64, tick: f64, lat: i64, j: usize) -> Optio
         taker: false,
         rejected: 0,
         old_ext: false,
+        i_blow: j,
+        i_ref: j,
+        blow_move: f64::NAN,
+        way_move: f64::NAN,
         drops: Drops::default(),
     };
     Some(flight_fill(
-        &tape.t, &tape.pf, tick, j, j, &cfg, &ctx, order,
+        &tape.t, &tape.pf, tick, j, j, &cfg, &ctx, None, &mut None, order,
     ))
 }
 
