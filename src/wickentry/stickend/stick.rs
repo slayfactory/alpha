@@ -77,74 +77,54 @@ impl Blow {
     }
 }
 
-/// The last print at or before `t_blow` that stood under a tenth of the threshold, else one second before the blow.
-fn start_of(tape: &[Print], b: &Blow) -> i64 {
-    let upto = tape.partition_point(|q| q.t <= b.t_blow);
-    tape.get(..upto)
-        .unwrap_or(&[])
-        .iter()
+/// `(the print that reaches the threshold, the first print of the stick, its start in time)`. The order of the prints of one millisecond counts: a sweep starts and reaches the threshold inside it.
+fn start_of(tape: &[Print], b: &Blow) -> Option<(usize, usize, i64)> {
+    // the engine's threshold, a float's error allowed
+    let reach = (tape.partition_point(|q| q.t < b.t_blow)..tape.len())
+        .take_while(|&k| tape.get(k).is_some_and(|q| q.t <= b.t_blow + 1_000))
+        .find(|&k| tape.get(k).is_some_and(|q| b.way(q.p) >= b.x - 1e-9))?;
+    let floor = tape.partition_point(|q| q.t < b.t_blow - 2_000);
+    let quiet = (floor..reach)
         .rev()
-        .find(|q| b.way(q.p) < 0.1 * b.x)
-        .map_or(b.t_blow - 1_000, |q| q.t)
-        .max(b.t_blow - 2_000)
+        .find(|&k| tape.get(k).is_some_and(|q| b.way(q.p) < 0.1 * b.x));
+    Some(match quiet {
+        Some(k) => (reach, k + 1, tape.get(k).map_or(b.t_blow, |q| q.t)),
+        None => (
+            reach,
+            tape.partition_point(|q| q.t < b.t_blow - 1_000),
+            b.t_blow - 1_000,
+        ),
+    })
 }
 
 /// The stick of `b` on `tape`; `None` when no print reaches the threshold.
 pub fn stick_of(tape: &[Print], b: &Blow) -> Option<Stick> {
-    let t0 = start_of(tape, b);
-    let i0 = tape.partition_point(|q| q.t <= t0);
+    let (reach, i0, t0) = start_of(tape, b)?;
     let (mut far, mut t_far) = (b.ref_p, t0);
-    let mut reach = None;
+    let over = |far, t_far, t_end, why| {
+        Some(Stick {
+            t0,
+            i0,
+            reach,
+            far,
+            t_far,
+            t_end,
+            why,
+        })
+    };
     for (k, q) in tape.iter().enumerate().skip(i0) {
-        if reach.is_some() && q.t - t_far > WAIT_MS {
-            return Some(Stick {
-                t0,
-                i0,
-                reach: reach?,
-                far,
-                t_far,
-                t_end: t_far + WAIT_MS,
-                why: EndWhy::Quiet,
-            });
+        if k > reach && q.t - t_far > WAIT_MS {
+            return over(far, t_far, t_far + WAIT_MS, EndWhy::Quiet);
         }
         if b.beyond(q.p, far) {
             far = q.p;
             t_far = q.t;
         }
-        match reach {
-            None => {
-                // the engine's threshold, a float's error allowed
-                if b.way(far) >= b.x - 1e-9 {
-                    reach = Some(k);
-                } else if q.t > b.t_blow + 1_000 {
-                    return None;
-                }
-            }
-            Some(r) => {
-                if b.half_back(q.p, far) {
-                    return Some(Stick {
-                        t0,
-                        i0,
-                        reach: r,
-                        far,
-                        t_far,
-                        t_end: q.t,
-                        why: EndWhy::Half,
-                    });
-                }
-            }
+        if k > reach && b.half_back(q.p, far) {
+            return over(far, t_far, q.t, EndWhy::Half);
         }
     }
-    let t_end = tape.last().map_or(t0, |q| q.t);
-    Some(Stick {
-        t0,
-        i0,
-        reach: reach?,
-        far,
-        t_far,
-        t_end,
-        why: EndWhy::Tape,
-    })
+    over(far, t_far, tape.last().map_or(t0, |q| q.t), EndWhy::Tape)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -355,12 +335,11 @@ pub type Marks = [Option<f64>; N_MARKS];
 pub fn marks(
     prints: &[Print],
     b: &Blow,
-    t0: i64,
+    (i0, t0): (usize, i64),
     t: i64,
     own: Option<f64>,
     bound: Option<f64>,
 ) -> Marks {
-    let i0 = prints.partition_point(|q| q.t <= t0);
     let own_side = |q: &Print| q.bm == (b.d < 0);
     let mut ext = b.ref_p;
     let mut last_ext = i0;

@@ -118,7 +118,7 @@ fn read_one(l: &Loaded, coin: usize, bound: Option<f64>) -> Vec<One> {
                     let mut row = Row {
                         m,
                         a,
-                        marks: marks(upto, &b, s.t0, m.t, own, bound),
+                        marks: marks(upto, &b, (s.i0, s.t0), m.t, own, bound),
                         way: b.way(m.ext),
                         back: [None; 3],
                         back_live: [None; 3],

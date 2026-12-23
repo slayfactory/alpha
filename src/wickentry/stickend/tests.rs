@@ -96,10 +96,17 @@ fn a_mark_at_t_does_not_read_a_print_after_t() {
     let b = blow();
     let s = stick_of(&t, &b).unwrap();
     for m in moments(&t, &b, &s) {
-        let whole = marks(t.get(..m.k).unwrap(), &b, s.t0, m.t, Some(0.06), Some(0.15));
+        let whole = marks(
+            t.get(..m.k).unwrap(),
+            &b,
+            (s.i0, s.t0),
+            m.t,
+            Some(0.06),
+            Some(0.15),
+        );
         let cut: Vec<Print> = t.iter().copied().filter(|q| q.t <= m.t).collect();
         let s2 = stick_of(&cut, &b).unwrap();
-        let again = marks(&cut, &b, s2.t0, m.t, Some(0.06), Some(0.15));
+        let again = marks(&cut, &b, (s2.i0, s2.t0), m.t, Some(0.06), Some(0.15));
         assert_eq!(format!("{whole:?}"), format!("{again:?}"));
     }
 }
@@ -158,4 +165,24 @@ fn a_path_file_reads_back_and_the_tail_keeps_only_new_extremes() {
     let got = decode(&raw).unwrap();
     assert_eq!(got[0].want, w);
     assert_eq!(got[0].prints, kept);
+}
+
+/// From the reference to 5.5 % inside one millisecond: the sweep is the stick, not a blow without one.
+#[test]
+fn a_sweep_of_one_millisecond_is_a_stick() {
+    let t = vec![
+        p(0, 0.0, false, 10.0),
+        p(100, 0.0, false, 10.0),
+        p(100, 3.0, false, 100.0),
+        p(100, 5.5, false, 100.0),
+        p(101, 2.0, true, 10.0),
+    ];
+    let s = stick_of(&t, &blow()).unwrap();
+    assert_eq!((s.t0, s.i0, s.far), (100, 2, REF + 5_500_000));
+    assert_eq!((s.t_end, s.why), (101, EndWhy::Half));
+    let m = moments(&t, &blow(), &s);
+    assert_eq!(
+        (m[0].kind, m[0].level, m[0].t, m[0].k),
+        (Kind::Ext, 5.0, 100, 4)
+    );
 }

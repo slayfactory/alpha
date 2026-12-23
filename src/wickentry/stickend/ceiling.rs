@@ -23,12 +23,12 @@ fn q(v: &mut [f64], p: f64) -> f64 {
 const SIDES: [(&str, i64); 3] = [("both", 0), ("rises", 1), ("falls", -1)];
 const LISTS: [(&str, u8); 2] = [("5%", MAIN), ("2.5%", WIDE)];
 
-fn sticks<'a>(all: &'a [One], list: u8, side: i64) -> impl Iterator<Item = &'a One> {
+fn sticks(all: &[One], list: u8, side: i64) -> impl Iterator<Item = &One> {
     all.iter()
         .filter(move |s| s.list == list && (side == 0 || s.d == side))
 }
 
-fn rows<'a>(all: &'a [One], list: u8, side: i64, kind: Kind, level: Option<f64>) -> Vec<&'a Row> {
+fn rows(all: &[One], list: u8, side: i64, kind: Kind, level: Option<f64>) -> Vec<&Row> {
     sticks(all, list, side)
         .flat_map(|s| s.rows.iter())
         .filter(|r| r.m.kind == kind && level.is_none_or(|l| (r.m.level - l).abs() < 1e-9))
