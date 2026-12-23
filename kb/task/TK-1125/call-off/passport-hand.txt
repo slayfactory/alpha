@@ -1,0 +1,40 @@
+## load
+ACUUSDT sd=-1 grid=0 send=1792032548316 value=1.000000 latest_source=1792031700000 | oi_last=19398825 at 1792031700000; oi_low=19398825 at 1792031700000; price first 0.12805827 low 0.09145920 last 0.09145920; blow 1
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=1.414403 latest_source=1790853300000 | oi_last=321517940 at 1790853300000; oi_low=227317071 at 1790004000000; price first 0.01636700 low 0.01561597 last 0.02730400; blow 1
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=1.442444 latest_source=1791425100000 | oi_last=101264337 at 1791425100000; oi_low=70203309 at 1790217900000; price first 0.06839000 low 0.06879265 last 0.09398522; blow 1
+## behind
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=4.607906 latest_source=1790854176078 | usd_behind=40542; extreme=0.029095; stop=0.02947844; book at 1790854176078 of age 9
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=4.557666 latest_source=1791425764792 | usd_behind=36113; extreme=0.10604; stop=0.11001936; book at 1791425764792 of age 15
+AINUSDT sd=-1 grid=0 send=1793078476043 value=4.999951 latest_source=1793078476042 | usd_behind=99989; extreme=0.10424; stop=0.10556124; book at 1793078476042 of age 15
+## return
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=0.736011 latest_source=1790851973847 | blows=9; last shares [(1790851963847, 0.736), (1790826465894, 0.999), (1790825347115, 0.582), (1790819373922, 0.418), (1790819371914, 0.758)]
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=0.534026 latest_source=1791421818388 | blows=6; last shares [(1791421808388, 0.045), (1791420960732, 0.821), (1791419875267, 0.694), (1791292970799, 0.444), (1790874844216, 0.624)]
+AINUSDT sd=-1 grid=0 send=1793078476043 value=0.523810 latest_source=1793078137079 | blows=157; last shares [(1793078127079, 1.172), (1793078055815, 0.138), (1793077989187, 0.499), (1793077926859, 0.308), (1793077926608, 0.716)]
+## stranger
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=1.433960 latest_source=1790854176079 | one=0.236 median14=0.352 distance=Some(2.2844311231139396); orders=20 median14=12 distance=Some(0.5834881383771149); earlier=5
+AINUSDT sd=-1 grid=0 send=1793078476043 value=1.376535 latest_source=1793078476042 | one=0.171 median14=0.475 distance=Some(1.9500923871255398); orders=28 median14=13 distance=Some(0.8029785061252052); earlier=119
+AKEUSDT sd=-1 grid=0 send=1793117076834 value=1.133590 latest_source=1793117076834 | one=0.294 median14=0.217 distance=Some(0.893293597221113); orders=73 median14=203 distance=Some(1.3738854238963203); earlier=28
+## crowd
+ACUUSDT sd=-1 grid=0 send=1792032548316 value=-0.034944 latest_source=1792031700000 | ratio_last=2.55062413 at 1792031700000; median14=2.46303502; blow 1
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=1.406814 latest_source=1790853300000 | ratio_last=0.83036263 at 1790853300000; median14=3.390309495; blow 1
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=0.583798 latest_source=1791425100000 | ratio_last=2.07014849 at 1791425100000; median14=3.71143275; blow 1
+## memory
+AGTUSDT sd=-1 grid=0 send=1790996019733 value=-0.013528 latest_source=1790996013087 | closed_before=4; last_exit=1790996013087
+AINUSDT sd=-1 grid=0 send=1793078476043 value=0.484940 latest_source=1793077942506 | closed_before=31; last_exit=1793077942506
+BIRBUSDT sd=1 grid=0 send=1792802682255 value=-0.963535 latest_source=1792802608841 | closed_before=3; last_exit=1792802608841
+## storm
+ACUUSDT sd=-1 grid=0 send=1792032548316 value=0.000000 latest_source=1792032548307 | others=
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=0.000000 latest_source=1790854176069 | others=
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=0.000000 latest_source=1791425764693 | others=
+## hand
+AGTUSDT sd=-1 grid=0 send=1790995419479 value=0.000000 latest_source=1790995419345 | orders=8 seen_share=Some(0.0); busy_minute_orders=433 seen_share=Some(0.006928406466512702); earlier_blows=21 earlier_sizes=84
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=0.000000 latest_source=1791425764787 | orders=58 seen_share=Some(0.0); busy_minute_orders=199 seen_share=Some(0.010050251256281407); earlier_blows=1 earlier_sizes=43
+AINUSDT sd=-1 grid=0 send=1793078476043 value=0.000000 latest_source=1793078476042 | orders=1 seen_share=Some(0.0); busy_minute_orders=2172 seen_share=Some(0.43554327808471455); earlier_blows=99 earlier_sizes=1747
+## age
+ACUUSDT sd=-1 grid=0 send=1792032548316 value=266.586207 latest_source=1768999500000 | onboard=1768999500000; send=1792032548316
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=499.041390 latest_source=1747737000000 | onboard=1747737000000; send=1790854176079
+AIAUSDT sd=-1 grid=0 send=1791425764793 value=260.625750 latest_source=1768907700000 | onboard=1768907700000; send=1791425764793
+## heal
+AGTUSDT sd=-1 grid=0 send=1790854176079 value=200.000000 latest_source=1790825407115 | blows=4; ms=[50, 200, 60000, 200]
+AINUSDT sd=-1 grid=0 send=1793078476043 value=50.000000 latest_source=1793078075347 | blows=238; ms=[100, 50, 50, 50, 100, 50]
+AKEUSDT sd=-1 grid=0 send=1793117076834 value=50.000000 latest_source=1793117044392 | blows=20; ms=[100, 100, 50, 50, 50, 60000]
