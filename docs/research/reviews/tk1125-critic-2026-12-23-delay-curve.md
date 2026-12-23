@@ -4,7 +4,7 @@
 
 Scope vs owner words: «можно подумать над снижением до 2 мс если это чето даст» - answered by the ratio with its band; «рассчет на то что после тестов я встану в колокацию» - the page must name what is measured there, text 1.
 Speed first: one script on three stored cells, under a minute; no lock, no pass. Row 4 (a) needs no draws at all.
-Drop basis: nothing is dropped, right.
+Drop basis: 2 conditions, 0 checked as detectors, 2 only label: LYNUSDT (the owner's name, `В-356`, already out of the stored run) and the fine step (a frozen class, every contract stands beside it). The page itself drops nothing.
 False positive: 2 ms looks like 1.52 times the money of 4 ms [1.11..2.11] on the fine step; our time stamps are whole ms, and earlier two coins gave 205 of the 260 $ of that step on the first line.
 False negative: the tape joins fills of up to 100 ms into one print with the time of the first; fills after our arrival can be missing at every delay. Not counted.
 
