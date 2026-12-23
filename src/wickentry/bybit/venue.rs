@@ -499,9 +499,9 @@ fn arrivals(lots: &[VLot], fine_only: bool) -> BTreeMap<String, Vec<i64>> {
         .collect()
 }
 
-/// Whether the hour holds a snapshot stamped at or before `t`.
-fn snapshot_by(h: &Hour, t: i64) -> bool {
-    h.messages.iter().any(|m| m.snap && m.tx <= t)
+/// The time of the hour's earliest snapshot.
+fn first_snapshot(h: &Hour) -> Option<i64> {
+    h.messages.iter().filter(|m| m.snap).map(|m| m.tx).min()
 }
 
 fn held(raw: &Path, sym: &str, hour: i64) -> Result<Option<Hour>> {
@@ -515,15 +515,22 @@ fn held(raw: &Path, sym: &str, hour: i64) -> Result<Option<Hour>> {
     }
 }
 
-/// The hours a moment's two states are read from: the last one at or before it with a snapshot, to the one of `t + 100 ms`.
-fn chain(have: &mut dyn FnMut(i64) -> Result<Option<Hour>>, t: i64) -> Result<(i64, i64)> {
+/// The earliest snapshot of a kept hour; none for an hour not kept.
+fn snapshot_held(raw: &Path, sym: &str, hour: i64) -> Result<Option<i64>> {
+    if !raw.join(cache_name(sym, hour)).exists() {
+        return Ok(None);
+    }
+    Ok(held(raw, sym, hour)?.as_ref().and_then(first_snapshot))
+}
+
+/// The hours a moment's two states are read from: the last one at or before it with a snapshot, to the one of `t + 100 ms`. `have` = an hour's earliest snapshot.
+fn chain(have: &mut dyn FnMut(i64) -> Result<Option<i64>>, t: i64) -> Result<(i64, i64)> {
     let at = t.div_euclid(HOUR_MS);
     let end = (t + WAIT_MS).div_euclid(HOUR_MS);
     let mut from = at;
     loop {
-        match have(from)? {
-            Some(h) if snapshot_by(&h, t) => return Ok((from, end)),
-            _ => {}
+        if have(from)?.is_some_and(|s| s <= t) {
+            return Ok((from, end));
         }
         if at - from >= BACK_HOURS || from <= FIRST_DAY * 24 {
             // no snapshot found: the lot has no book
@@ -545,7 +552,11 @@ struct Fetched {
 fn coin_books(raw: &Path, vendor: &Vendor, sym: &str, at: &[i64]) -> Result<Fetched> {
     let mut got_of = Fetched::default();
     let mut back = BTreeMap::new();
-    let mut fetch = |hour: i64| -> Result<Option<Hour>> {
+    let mut seen: HashMap<i64, Option<i64>> = HashMap::new();
+    let mut fetch = |hour: i64| -> Result<Option<i64>> {
+        if let Some(&s) = seen.get(&hour) {
+            return Ok(s);
+        }
         ensure!(
             (FIRST_DAY * 24..(LAST_DAY + 1) * 24).contains(&hour),
             "{sym}: hour {hour} may not be opened"
@@ -562,7 +573,9 @@ fn coin_books(raw: &Path, vendor: &Vendor, sym: &str, at: &[i64]) -> Result<Fetc
             got_of.bytes += u64::try_from(body.len())?;
             fs::write(&path, &body)?;
         }
-        held(raw, sym, hour)
+        let s = held(raw, sym, hour)?.as_ref().and_then(first_snapshot);
+        seen.insert(hour, s);
+        Ok(s)
     };
     for &t in at {
         let (from, end) = chain(&mut fetch, t)?;
@@ -692,14 +705,16 @@ fn around_of(msgs: &[(i64, Vec<Row>)], at: &[i64]) -> HashMap<i64, Two> {
 /// The states around every arrival of one coin.
 fn states(raw: &Path, sym: &str, at: &[i64]) -> Result<HashMap<i64, Two>> {
     let mut groups: BTreeMap<(i64, i64), Vec<i64>> = BTreeMap::new();
+    let mut seen: HashMap<i64, Option<i64>> = HashMap::new();
+    let mut have = |h: i64| -> Result<Option<i64>> {
+        if let Some(&s) = seen.get(&h) {
+            return Ok(s);
+        }
+        let s = snapshot_held(raw, sym, h)?;
+        seen.insert(h, s);
+        Ok(s)
+    };
     for &t in at {
-        let mut have = |h: i64| {
-            if raw.join(cache_name(sym, h)).exists() {
-                held(raw, sym, h)
-            } else {
-                Ok(None)
-            }
-        };
         let (from, end) = chain(&mut have, t)?;
         groups.entry((from, end)).or_default().push(t);
     }
@@ -888,13 +903,7 @@ pub fn price_books(a: &PriceBooksArgs) -> Result<()> {
 
 /// The rows of the chain of one arrival, for a count by hand.
 pub fn hand(a: &HandArgs) -> Result<()> {
-    let mut have = |h: i64| {
-        if a.raw.join(cache_name(&a.sym, h)).exists() {
-            held(&a.raw, &a.sym, h)
-        } else {
-            Ok(None)
-        }
-    };
+    let mut have = |h: i64| snapshot_held(&a.raw, &a.sym, h);
     let (from, end) = chain(&mut have, a.arrive)?;
     let msgs = rows_of(&a.raw, &a.sym, from, end)?;
     let mut out = String::from("t_ms\tkind\tu\tpu\tside\tprice\tqty\n");
