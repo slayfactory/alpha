@@ -127,16 +127,14 @@ fn a_lot_that_does_not_fit_beside_the_open_ones_is_left_out() {
 }
 
 #[test]
-fn a_band_with_no_charge_takes_the_charge_of_all_lots() {
+fn a_band_with_few_walked_lots_takes_the_charge_of_all_lots() {
     use super::super::Charges;
-    let of = || Charges {
-        bands: std::collections::BTreeMap::from([(0, 0.0092), (2, -3.5e-7)]),
-        any: 0.0107,
-        booked: true,
-    };
-    // the band of 2 has walked lots, their charge is nothing; the band of 1 has none
-    close(of().of_band(2), 0.0);
-    close(of().without_zero_bands().of_band(2), 0.0107);
-    close(of().without_zero_bands().of_band(1), 0.0107);
-    close(of().without_zero_bands().of_band(0), 0.0092);
+    let by_band =
+        || std::collections::HashMap::from([(0, vec![0.0092; 30]), (2, vec![-3.5e-7; 29])]);
+    let of = |min| Charges::of_gaps(by_band(), vec![0.0107; 59], min);
+    // the band of 2 has 29 walked lots, the band of 1 has none
+    close(of(0).of_band(2), -3.5e-7);
+    close(of(30).of_band(2), 0.0107);
+    close(of(30).of_band(1), 0.0107);
+    close(of(30).of_band(0), 0.0092);
 }

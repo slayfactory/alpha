@@ -663,7 +663,7 @@ pub enum BookCmd {
         /// `--reinvest-lev`: no order above this many $
         #[arg(long, requires = "reinvest_lev")]
         order_ceil: Option<f64>,
-        /// an exit without a book whose volume band has a charge of 0 takes the charge of all lots
+        /// an exit without a book whose volume band has fewer than 30 walked lots takes the charge of all lots
         #[arg(long)]
         beyond_after: bool,
     },
