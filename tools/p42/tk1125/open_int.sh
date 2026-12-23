@@ -15,6 +15,8 @@ read_() {
 # one file: url, target; prints "<code> <target>" when it did not come whole
 get_() {
   [ -s "$2" ] && return 0
+  # a coin's name in another alphabet is percent-encoded
+  set -- "$(python3 -I -c 'import sys,urllib.parse as u;print(u.quote(sys.argv[1],safe=":/-."))' "$1")" "$2"
   got=$(curl -s --retry 3 -o "$2.part" -w '%{http_code} %{size_download} %header{content-length}' "$1") || got="fail 0 0"
   set -- "$1" "$2" $got
   if [ "$3" = 200 ] && [ "$4" = "$5" ]; then mv "$2.part" "$2"; else rm -f "$2.part"; echo "$3 $2"; fi
@@ -29,8 +31,12 @@ case "${1:?need|fetch|blind|all}" in
       [ -s "$P/marks/$coin-$day.zip" ] || echo "$BASE/markPriceKlines/$coin/1m/$coin-1m-$day.zip $P/marks/$coin-$day.zip" >> $P/jobs
     done
     echo "to fetch: $(wc -l < $P/jobs) files"
-    xargs -a $P/jobs -n 2 -P 8 sh -c "$(command -V get_ >/dev/null 2>&1; sed -n '/^get_() {/,/^}/p' "$0"); get_ \"\$0\" \"\$1\"" > $P/fetch-failed.txt
+    fn=$(sed -n '/^get_() {/,/^}/p' "$0")
+    xargs -a $P/jobs -n 2 -P 8 sh -c "$fn
+get_ \"\$0\" \"\$1\"" > $P/fetch-failed.txt
     echo "did not come: $(wc -l < $P/fetch-failed.txt) ($(cut -d' ' -f1 $P/fetch-failed.txt | sort | uniq -c | tr '\n' ' '))"
+    # the mark price has no daily file for some coins before mid-October: the public REST holds those minutes
+    grep "^404 $P/marks/" $P/fetch-failed.txt | python3 -I $P/oi_mark_rest.py || true
     du -sh $P/metrics $P/marks ;;
   blind) read_ --blind ;;
   all) read_ ;;

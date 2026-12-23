@@ -65,6 +65,8 @@ price = {k: [] for k in range(-5, 7)}
 taker = {k: [] for k in (-10, -5, 0, 5)}
 off_grid = total = 0
 shown = []
+# how late: rows whose own minute moved 0.5 % and more - is value/OI nearer the minute's open (the stamp) or its close (59 s on)?
+within = []
 for n in pick:
     coin, day = n[:-15], n[-14:-4]
     mp, kp = got[("markPriceKlines", coin, day)], got[("klines", coin, day)]
@@ -81,6 +83,10 @@ for n in pick:
         if oi <= 0:
             continue
         implied = val / oi
+        if m in mark and m + 5 in mark:
+            o, c = mark[m][0], mark[m][1]
+            if abs(c / o - 1) >= 0.005 and abs(implied / o - 1) <= abs(implied / mark[m + 5][0] - 1):
+                within.append((abs(implied / o - 1) * 1e4, abs(implied / c - 1) * 1e4))
         # only rows where the price moved in the 10 min around tell the offsets apart
         if not all(m + k in mark for k in range(-6, 8)):
             continue
@@ -104,6 +110,10 @@ for k, v in price.items():
 print("taker ratio against the 5 min window that starts at stamp + k min (median |diff| %, share under 0.5 %)")
 for k, v in taker.items():
     print(f"  k {k:+d}: {median(v):8.3f}  {sum(x < 0.5 for x in v) / max(1, len(v)):.3f}")
+print(
+    f"rows stamped at the snapshot whose minute moved 0.5 %: {len(within)}, nearer the open than the close {sum(a < b for a, b in within) / max(1, len(within)):.3f}, "
+    f"median |diff| to the open {median([a for a, _ in within]):.1f} bps, to the close {median([b for _, b in within]):.1f} bps"
+)
 print("5 rows: coin | stamp | value/OI | mark at stamp -5, 0, +1, +5 min")
 for coin, stamp, implied, m in shown:
     print(f"  {coin} | {stamp} | {implied:.8g} | " + " ".join(f"{x:.8g}" for x in m))
