@@ -1,0 +1,181 @@
+side	bounds	reference	centre	blows	near	beside	ratio	p_blocks	p_flat
+both	all	mark	own	775	43	64	4.03125	0.00010	0.00000
+both	all	mark	10_on_15	617	41	215	1.14419	0.25607	0.23808
+both	all	mark	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	all	mark	swap	630	41	216	1.13889	0.25837	0.24623
+both	all	mark	12.5_on_all	775	23	169	0.81657	0.84192	0.84572
+both	all	mark_own_low	own	775	32	52	3.69231	0.00010	0.00000
+both	all	mark_own_low	10_on_15	617	25	152	0.98684	0.52165	0.55709
+both	all	mark_own_low	15_on_10	13	0	0		1.00000	1.00000
+both	all	mark_own_low	swap	630	25	152	0.98684	0.52165	0.55709
+both	all	mark_own_low	12.5_on_all	775	13	135	0.57778	0.95300	0.98388
+both	all	mark_own_high	own	775	20	37	3.24324	0.00030	0.00007
+both	all	mark_own_high	10_on_15	617	26	133	1.17293	0.31297	0.25866
+both	all	mark_own_high	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	all	mark_own_high	swap	630	26	134	1.16418	0.32367	0.26951
+both	all	mark_own_high	12.5_on_all	775	14	102	0.82353	0.81432	0.78943
+both	all	p60s	own	775	41	72	3.41667	0.00010	0.00000
+both	all	p60s	10_on_15	617	43	186	1.38710	0.01170	0.03584
+both	all	p60s	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	all	p60s	swap	630	43	187	1.37968	0.01220	0.03816
+both	all	p60s	12.5_on_all	775	20	164	0.73171	0.90131	0.92796
+both	10	mark	own	13	3	2	9.00000	0.02240	0.02326
+both	10	mark	10_on_15	0	0	0			1.00000
+both	10	mark	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	10	mark	swap	13	0	1	0.00000	1.00000	1.00000
+both	10	mark	12.5_on_all	13	0	2	0.00000	1.00000	1.00000
+both	10	mark_own_low	own	13	3	3	6.00000	0.03770	0.04162
+both	10	mark_own_low	10_on_15	0	0	0			1.00000
+both	10	mark_own_low	15_on_10	13	0	0		1.00000	1.00000
+both	10	mark_own_low	swap	13	0	0		1.00000	1.00000
+both	10	mark_own_low	12.5_on_all	13	0	1	0.00000	1.00000	1.00000
+both	10	mark_own_high	own	13	1	0		0.35096	0.14286
+both	10	mark_own_high	10_on_15	0	0	0			1.00000
+both	10	mark_own_high	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	10	mark_own_high	swap	13	0	1	0.00000	1.00000	1.00000
+both	10	mark_own_high	12.5_on_all	13	0	1	0.00000	1.00000	1.00000
+both	10	p60s	own	13	4	0		0.02210	0.00042
+both	10	p60s	10_on_15	0	0	0			1.00000
+both	10	p60s	15_on_10	13	0	1	0.00000	1.00000	1.00000
+both	10	p60s	swap	13	0	1	0.00000	1.00000	1.00000
+both	10	p60s	12.5_on_all	13	1	1	6.00000	0.34227	0.26531
+both	15	mark	own	617	38	58	3.93103	0.00010	0.00000
+both	15	mark	10_on_15	617	41	215	1.14419	0.25607	0.23808
+both	15	mark	15_on_10	0	0	0			1.00000
+both	15	mark	swap	617	41	215	1.14419	0.25607	0.23808
+both	15	mark	12.5_on_all	617	17	136	0.75000	0.90841	0.89538
+both	15	mark_own_low	own	617	27	44	3.68182	0.00010	0.00000
+both	15	mark_own_low	10_on_15	617	25	152	0.98684	0.52165	0.55709
+both	15	mark_own_low	15_on_10	0	0	0			1.00000
+both	15	mark_own_low	swap	617	25	152	0.98684	0.52165	0.55709
+both	15	mark_own_low	12.5_on_all	617	11	117	0.56410	0.94901	0.98114
+both	15	mark_own_high	own	617	17	33	3.09091	0.00170	0.00037
+both	15	mark_own_high	10_on_15	617	26	133	1.17293	0.31297	0.25866
+both	15	mark_own_high	15_on_10	0	0	0			1.00000
+both	15	mark_own_high	swap	617	26	133	1.17293	0.31297	0.25866
+both	15	mark_own_high	12.5_on_all	617	10	77	0.77922	0.85321	0.81350
+both	15	p60s	own	617	36	66	3.27273	0.00010	0.00000
+both	15	p60s	10_on_15	617	43	186	1.38710	0.01170	0.03584
+both	15	p60s	15_on_10	0	0	0			1.00000
+both	15	p60s	swap	617	43	186	1.38710	0.01170	0.03584
+both	15	p60s	12.5_on_all	617	15	137	0.65693	0.95230	0.95846
+long	all	mark	own	367	14	30	2.80000	0.00090	0.00244
+long	all	mark	10_on_15	285	16	103	0.93204	0.60084	0.64275
+long	all	mark	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	all	mark	swap	288	16	104	0.92308	0.61824	0.65633
+long	all	mark	12.5_on_all	367	9	82	0.65854	0.95990	0.91707
+long	all	mark_own_low	own	367	0	6	0.00000	1.00000	1.00000
+long	all	mark_own_low	10_on_15	285	1	16	0.37500	0.90141	0.92724
+long	all	mark_own_low	15_on_10	3	0	0		1.00000	1.00000
+long	all	mark_own_low	swap	288	1	16	0.37500	0.90141	0.92724
+long	all	mark_own_low	12.5_on_all	367	1	17	0.35294	0.91731	0.93763
+long	all	mark_own_high	own	367	17	29	3.51724	0.00070	0.00012
+long	all	mark_own_high	10_on_15	285	23	118	1.16949	0.30887	0.27875
+long	all	mark_own_high	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	all	mark_own_high	swap	288	23	119	1.15966	0.31807	0.29070
+long	all	mark_own_high	12.5_on_all	367	14	91	0.92308	0.67393	0.65175
+long	all	p60s	own	367	13	34	2.29412	0.00580	0.01248
+long	all	p60s	10_on_15	285	18	85	1.27059	0.09829	0.21252
+long	all	p60s	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	all	p60s	swap	288	18	86	1.25581	0.10409	0.22486
+long	all	p60s	12.5_on_all	367	5	71	0.42254	0.98560	0.98850
+long	10	mark	own	3	0	0		1.00000	1.00000
+long	10	mark	10_on_15	0	0	0			1.00000
+long	10	mark	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	10	mark	swap	3	0	1	0.00000	1.00000	1.00000
+long	10	mark	12.5_on_all	3	0	1	0.00000	1.00000	1.00000
+long	10	mark_own_low	own	3	0	0		1.00000	1.00000
+long	10	mark_own_low	10_on_15	0	0	0			1.00000
+long	10	mark_own_low	15_on_10	3	0	0		1.00000	1.00000
+long	10	mark_own_low	swap	3	0	0		1.00000	1.00000
+long	10	mark_own_low	12.5_on_all	3	0	0		1.00000	1.00000
+long	10	mark_own_high	own	3	0	0		1.00000	1.00000
+long	10	mark_own_high	10_on_15	0	0	0			1.00000
+long	10	mark_own_high	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	10	mark_own_high	swap	3	0	1	0.00000	1.00000	1.00000
+long	10	mark_own_high	12.5_on_all	3	0	1	0.00000	1.00000	1.00000
+long	10	p60s	own	3	0	0		1.00000	1.00000
+long	10	p60s	10_on_15	0	0	0			1.00000
+long	10	p60s	15_on_10	3	0	1	0.00000	1.00000	1.00000
+long	10	p60s	swap	3	0	1	0.00000	1.00000	1.00000
+long	10	p60s	12.5_on_all	3	0	1	0.00000	1.00000	1.00000
+long	15	mark	own	285	13	29	2.68966	0.00180	0.00450
+long	15	mark	10_on_15	285	16	103	0.93204	0.60084	0.64275
+long	15	mark	15_on_10	0	0	0			1.00000
+long	15	mark	swap	285	16	103	0.93204	0.60084	0.64275
+long	15	mark	12.5_on_all	285	6	61	0.59016	0.97980	0.93039
+long	15	mark_own_low	own	285	0	5	0.00000	1.00000	1.00000
+long	15	mark_own_low	10_on_15	285	1	16	0.37500	0.90141	0.92724
+long	15	mark_own_low	15_on_10	0	0	0			1.00000
+long	15	mark_own_low	swap	285	1	16	0.37500	0.90141	0.92724
+long	15	mark_own_low	12.5_on_all	285	0	13	0.00000	1.00000	1.00000
+long	15	mark_own_high	own	285	15	26	3.46154	0.00180	0.00033
+long	15	mark_own_high	10_on_15	285	23	118	1.16949	0.30887	0.27875
+long	15	mark_own_high	15_on_10	0	0	0			1.00000
+long	15	mark_own_high	swap	285	23	118	1.16949	0.30887	0.27875
+long	15	mark_own_high	12.5_on_all	285	10	67	0.89552	0.72053	0.67641
+long	15	p60s	own	285	13	32	2.43750	0.00310	0.00852
+long	15	p60s	10_on_15	285	18	85	1.27059	0.09829	0.21252
+long	15	p60s	15_on_10	0	0	0			1.00000
+long	15	p60s	swap	285	18	85	1.27059	0.09829	0.21252
+long	15	p60s	12.5_on_all	285	3	55	0.32727	0.99610	0.99259
+short	all	mark	own	408	29	34	5.11765	0.00010	0.00000
+short	all	mark	10_on_15	332	25	112	1.33929	0.13709	0.11643
+short	all	mark	15_on_10	10	0	0		1.00000	1.00000
+short	all	mark	swap	342	25	112	1.33929	0.13709	0.11643
+short	all	mark	12.5_on_all	408	14	87	0.96552	0.54865	0.59163
+short	all	mark_own_low	own	408	32	46	4.17391	0.00010	0.00000
+short	all	mark_own_low	10_on_15	332	24	136	1.05882	0.41506	0.43190
+short	all	mark_own_low	15_on_10	10	0	0		1.00000	1.00000
+short	all	mark_own_low	swap	342	24	136	1.05882	0.41506	0.43190
+short	all	mark_own_low	12.5_on_all	408	12	118	0.61017	0.93391	0.96806
+short	all	mark_own_high	own	408	3	8	2.25000	0.25827	0.19983
+short	all	mark_own_high	10_on_15	332	3	15	1.20000	0.43546	0.48547
+short	all	mark_own_high	15_on_10	10	0	0		1.00000	1.00000
+short	all	mark_own_high	swap	342	3	15	1.20000	0.43546	0.48547
+short	all	mark_own_high	12.5_on_all	408	0	11	0.00000	1.00000	1.00000
+short	all	p60s	own	408	28	38	4.42105	0.00020	0.00000
+short	all	p60s	10_on_15	332	25	101	1.48515	0.04130	0.05357
+short	all	p60s	15_on_10	10	0	0		1.00000	1.00000
+short	all	p60s	swap	342	25	101	1.48515	0.04130	0.05357
+short	all	p60s	12.5_on_all	408	15	93	0.96774	0.56104	0.58863
+short	10	mark	own	10	3	2	9.00000	0.02030	0.02326
+short	10	mark	10_on_15	0	0	0			1.00000
+short	10	mark	15_on_10	10	0	0		1.00000	1.00000
+short	10	mark	swap	10	0	0		1.00000	1.00000
+short	10	mark	12.5_on_all	10	0	1	0.00000	1.00000	1.00000
+short	10	mark_own_low	own	10	3	3	6.00000	0.03770	0.04162
+short	10	mark_own_low	10_on_15	0	0	0			1.00000
+short	10	mark_own_low	15_on_10	10	0	0		1.00000	1.00000
+short	10	mark_own_low	swap	10	0	0		1.00000	1.00000
+short	10	mark_own_low	12.5_on_all	10	0	1	0.00000	1.00000	1.00000
+short	10	mark_own_high	own	10	1	0		0.33277	0.14286
+short	10	mark_own_high	10_on_15	0	0	0			1.00000
+short	10	mark_own_high	15_on_10	10	0	0		1.00000	1.00000
+short	10	mark_own_high	swap	10	0	0		1.00000	1.00000
+short	10	mark_own_high	12.5_on_all	10	0	0		1.00000	1.00000
+short	10	p60s	own	10	4	0		0.02030	0.00042
+short	10	p60s	10_on_15	0	0	0			1.00000
+short	10	p60s	15_on_10	10	0	0		1.00000	1.00000
+short	10	p60s	swap	10	0	0		1.00000	1.00000
+short	10	p60s	12.5_on_all	10	1	0		0.34017	0.14286
+short	15	mark	own	332	25	29	5.17241	0.00010	0.00000
+short	15	mark	10_on_15	332	25	112	1.33929	0.13709	0.11643
+short	15	mark	15_on_10	0	0	0			1.00000
+short	15	mark	swap	332	25	112	1.33929	0.13709	0.11643
+short	15	mark	12.5_on_all	332	11	75	0.88000	0.66463	0.69974
+short	15	mark_own_low	own	332	27	39	4.15385	0.00010	0.00000
+short	15	mark_own_low	10_on_15	332	24	136	1.05882	0.41506	0.43190
+short	15	mark_own_low	15_on_10	0	0	0			1.00000
+short	15	mark_own_low	swap	332	24	136	1.05882	0.41506	0.43190
+short	15	mark_own_low	12.5_on_all	332	11	104	0.63462	0.91111	0.94947
+short	15	mark_own_high	own	332	2	7	1.71429	0.32437	0.37566
+short	15	mark_own_high	10_on_15	332	3	15	1.20000	0.43546	0.48547
+short	15	mark_own_high	15_on_10	0	0	0			1.00000
+short	15	mark_own_high	swap	332	3	15	1.20000	0.43546	0.48547
+short	15	mark_own_high	12.5_on_all	332	0	10	0.00000	1.00000	1.00000
+short	15	p60s	own	332	23	34	4.05882	0.00030	0.00000
+short	15	p60s	10_on_15	332	25	101	1.48515	0.04130	0.05357
+short	15	p60s	15_on_10	0	0	0			1.00000
+short	15	p60s	swap	332	25	101	1.48515	0.04130	0.05357
+short	15	p60s	12.5_on_all	332	12	82	0.87805	0.70083	0.70671
