@@ -1,0 +1,74 @@
+DECIDING: lots a grid, kind own, fine step, 1 M$ and more, no holed minute: 4.00 (the word is not read under 100 on all days); the same at 1.8 M$ and more: 4.00
+minutes of the own blows of the fine step holed: 2 of 28; the bar is 5 %: OVER - STOP
+clock: common 5 % blows 1637, within 30 ms 728, Bybit first by 30 ms or more 99, Binance first 810; median of all 26 ms; days with a correction 58, median correction 2 ms (Bybit less Binance)
+
+month	blows_5pct	contracts	long	short	fine_step	other_step	under_1m_usd	touch_holed_minute	no_candles	own	near	both	no_binance_tape
+2026-10	698	125	376	322	302	396	195	4	0	28	97	545	28
+2026-11	622	104	350	272	170	452	147	8	0	25	97	497	3
+2026-12	763	156	360	403	211	552	325	6	0	59	101	595	8
+all	2083	241	1086	997	683	1400	667	18	0	112	295	1637	39
+blows that touch a holed minute kind=both	11
+blows that touch a holed minute kind=near	3
+blows that touch a holed minute kind=no Binance tape	1
+blows that touch a holed minute kind=own	3
+
+key	four_grids	a_grid
+engine blows (order rows)	8332	2083.00
+exit 30 (MACD)	1410	352.50
+exit 36 (other)	112	28.00
+exit 4 (stop)	1810	452.50
+lots	3332	833.00
+lots kind=both step=fine binance_step=fine	781	195.25
+lots kind=both step=fine binance_step=other	253	63.25
+lots kind=both step=fine turnover=1M+	920	230.00
+lots kind=both step=fine turnover=under1M	114	28.50
+lots kind=both step=other binance_step=fine	227	56.75
+lots kind=both step=other binance_step=other	1594	398.50
+lots kind=both step=other turnover=1M+	1137	284.25
+lots kind=both step=other turnover=under1M	684	171.00
+lots kind=near step=fine binance_step=fine	112	28.00
+lots kind=near step=fine binance_step=other	16	4.00
+lots kind=near step=fine turnover=1M+	108	27.00
+lots kind=near step=fine turnover=under1M	20	5.00
+lots kind=near step=other binance_step=fine	31	7.75
+lots kind=near step=other binance_step=other	172	43.00
+lots kind=near step=other turnover=1M+	99	24.75
+lots kind=near step=other turnover=under1M	104	26.00
+lots kind=no Binance tape step=other binance_step=unknown	82	20.50
+lots kind=no Binance tape step=other turnover=1M+	68	17.00
+lots kind=no Binance tape step=other turnover=under1M	14	3.50
+lots kind=own step=fine binance_step=fine	16	4.00
+lots kind=own step=fine binance_step=other	8	2.00
+lots kind=own step=fine turnover=1M+	16	4.00
+lots kind=own step=fine turnover=under1M	8	2.00
+lots kind=own step=other binance_step=other	40	10.00
+lots kind=own step=other turnover=1M+	28	7.00
+lots kind=own step=other turnover=under1M	12	3.00
+lots month=2026-10 step=fine	526	131.50
+lots month=2026-10 step=other	659	164.75
+lots month=2026-11 step=fine	278	69.50
+lots month=2026-11 step=other	705	176.25
+lots month=2026-12 step=fine	382	95.50
+lots month=2026-12 step=other	782	195.50
+lots side=long	1713	428.25
+lots side=short	1619	404.75
+lots step=fine	1186	296.50
+lots step=other	2146	536.50
+lots that touch a holed minute kind=both	20	5.00
+lots that touch a holed minute kind=near	4	1.00
+lots turnover=1M+	2376	594.00
+lots turnover=under1M	956	239.00
+order end: filled	3332	833.00
+order end: not sent	955	238.75
+order end: wave	4045	1011.25
+orders filled	3332	833.00
+orders sent	7377	1844.25
+orders without a fill kind=both	2960	740.00
+orders without a fill kind=near	718	179.50
+orders without a fill kind=no Binance tape	62	15.50
+orders without a fill kind=own	305	76.25
+orders without a fill that touch a holed minute kind=both	19	4.75
+orders without a fill that touch a holed minute kind=near	8	2.00
+orders without a fill that touch a holed minute kind=own	4	1.00
+own lots on coin-days without a Binance lot step=fine	16	4.00
+own lots on coin-days without a Binance lot step=other	40	10.00
