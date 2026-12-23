@@ -1,0 +1,6 @@
+first_order_of_ours	second_order_of_ours	equal	of	pct
+plain	plain	470	471	99.8
+plain	old_ext_or_rejected	14	68	20.6
+old_ext_or_rejected	plain	227	487	46.6
+old_ext_or_rejected	old_ext_or_rejected	15	378	4.0
+all	all	726	1404	51.7

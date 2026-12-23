@@ -856,6 +856,7 @@ fn a_lot_with_the_blow_is_stopped_above_its_entry_and_pays_a_taker_entry() {
         i_ref: 0,
         blow_move: f64::NAN,
         way_move: f64::NAN,
+        drops: Default::default(),
     };
     let mut other = f;
     other.ie += 1;
@@ -1236,6 +1237,14 @@ fn bx_an_order_in_flight_is_not_taken_back_it_rests_at_the_old_extreme() {
     assert!(flight(0, &rest).0.is_empty());
     // the robot of `bx=3` cancels on the 93.5: the cancel arrives at 2 250, the 93.9 of 2 300 finds nothing
     assert!(flight(3, &rest).0.is_empty());
+    // the dropped send is kept: sent 2 100, on the exchange 2 200, the cancel there at 2 250
+    let drops = flight(3, &rest).1[0].drops;
+    let d: Vec<_> = drops
+        .kept()
+        .map(|d| (d.sent, d.arrive, d.gone, d.price, d.cancel))
+        .collect();
+    assert_eq!(drops.n, d.len());
+    assert_eq!(d.first(), Some(&(2_100, 2_200, 2_250, 94.0, true)));
     // a fill before the cancel arrives stands
     let early = [(2_150, 93.5), (2_200, 94.5), (2_250, 93.9)];
     assert_eq!(flight(3, &early).0.len(), 1);
@@ -1440,6 +1449,34 @@ fn wx_2_takes_the_stop_from_the_way_from_the_low_when_that_is_larger() {
 }
 
 #[test]
+fn wx_2_the_second_order_does_not_carry_the_dropped_sends_of_the_let_go_one() {
+    // the first order is rejected at its arrival (93.9 last), sends again, rests and is let go at 93.8; the second rests at 93.8
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.2),
+        (2_150, 93.9),
+        (2_400, 95.0),
+        (2_500, 95.1),
+        (2_800, 93.8),
+        (2_900, 95.0),
+        (3_200, 93.7),
+    ];
+    let (_, log) = both(&prints, &wx_cfg(2), usize::MAX);
+    let log: Vec<_> = log.into_iter().filter(|o| o.sd > 0.0).collect();
+    assert_eq!(
+        (log[0].why, log[0].rejected, log[0].drops.n),
+        (Gone::Passed, 1, 1),
+        "{log:?}"
+    );
+    assert_eq!(
+        (log[1].why, log[1].rejected, log[1].drops.n),
+        (Gone::Filled, 0, 0),
+        "{log:?}"
+    );
+}
+
+#[test]
 fn wx_2_an_order_taken_away_before_its_first_fill_gives_nothing() {
     let c = BlowCfg {
         wave: Some((2, 3, 2)),
@@ -1492,7 +1529,10 @@ fn wx_2_with_no_further_extreme_fills_nothing() {
     assert!((log[1].price - 93.9).abs() < 1e-9 && log[1].why != Gone::Filled);
     // no bounce after the let-go print: nothing is sent
     let (_, log) = both(&next_tape(95.0, &[(2_600, 93.8)]), &wx_cfg(2), usize::MAX);
-    assert_eq!(log[1].why, Gone::NotSent);
+    assert_eq!(
+        (log[1].why, log[1].t_order, log[1].t_bounce),
+        (Gone::NotSent, 0, 0)
+    );
 }
 
 /// The lots of the blow entry `c` over `prints` with a 5 % stop from the average, and its orders.

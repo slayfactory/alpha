@@ -43,12 +43,23 @@ pub struct FlightArgs {
     pub names: PathBuf,
     pub out: PathBuf,
     pub five_pct: f64,
+    /// write the tables by the size of the blow (`border.rs`) in place of the others
+    pub border: bool,
+    /// write the joint row (`joint.rs`) in place of the others
+    pub joint: bool,
     pub tape: PathBuf,
     pub books: pipeline::Opts,
     pub draws: usize,
     pub seed: u64,
     pub threads: usize,
+    /// `next.rs`: the tables of the next extreme beside the flight's own
+    pub next: Option<next::NextArgs>,
+    /// a cell and a directory: its kept lots at the real price and its first grid's row (`flight_lots.rs`)
+    pub lots: Option<(u32, PathBuf)>,
 }
+
+#[path = "flight_lots.rs"]
+mod lots;
 
 #[derive(Clone, Debug)]
 struct Cell {
@@ -605,6 +616,8 @@ enum Price {
     Old,
     Own,
     After,
+    /// the walk file's `tape_px`: in a walk run with `--cap-own` the last print of our own side itself, one print with no size walked (a ceiling, not a price of the exit), not the walk capped at the tape; the tables keep the word `tape_cap`
+    Tape,
 }
 
 impl Price {
@@ -617,6 +630,7 @@ impl Price {
             Price::Old => "old_walk",
             Price::Own => "cut_own",
             Price::After => "after_book",
+            Price::Tape => "tape_cap",
         }
     }
 }
@@ -678,7 +692,9 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
     let mut out: Vec<Trade> = lots
         .iter()
         .filter(|l| match price {
-            Price::Model | Price::Real | Price::Old | Price::Own | Price::After => true,
+            Price::Model | Price::Real | Price::Old | Price::Own | Price::After | Price::Tape => {
+                true
+            }
             Price::Rule => l.given(false),
             Price::RuleStrict => l.given(true),
         })
@@ -690,6 +706,7 @@ fn priced(lots: &[&Lot], price: Price, gaps: &Charges) -> Vec<Trade> {
                         Price::Old => l.shift(l.beside.old),
                         Price::Own => l.shift(l.beside.own),
                         Price::After => l.shift(l.beside.after),
+                        Price::Tape => l.shift(l.beside.tape),
                         _ => 0.0,
                     };
             }
@@ -952,6 +969,22 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     let gaps = Charges::of(&lots);
     let ctx = ctx_of(args, &lots, grids);
 
+    if args.border || args.joint {
+        let read = border::Read {
+            ctx: &ctx,
+            cells: &cells,
+            lots: &lots,
+            orders: &orders,
+            gaps: &gaps,
+            booked: gaps.booked,
+        };
+        let steps = joint::Steps::read(&args.tape, &lots, args.threads);
+        if args.joint {
+            return joint::write(&read, &steps, &args.out);
+        }
+        return border::write(&read, &steps, &args.out);
+    }
+
     // an `L` cell is read at `five_pct` % and more
     let read_at = |c: &Cell, max1s: f64| !c.label.starts_with('L') || max1s >= args.five_pct;
     let lots_at = |id: u32| -> Vec<&Lot> {
@@ -1010,10 +1043,17 @@ pub fn run(args: &FlightArgs) -> Result<()> {
         kind_lines.push(line);
     }
 
+    if let Some((id, dir)) = &args.lots {
+        lots::write(&ctx, &lots_at(*id), &gaps, &args.runs, dir)?;
+    }
+
     std::fs::create_dir_all(&args.out).with_context(|| format!("create {}", args.out.display()))?;
     for (name, lines) in [("table.tsv", &table_lines), ("kinds.tsv", &kind_lines)] {
         let p = args.out.join(name);
         std::fs::write(&p, table(lines)).with_context(|| format!("write {}", p.display()))?;
+    }
+    if let Some(n) = &args.next {
+        next::write(args, n, &lots, &cells, &gaps, &ctx, grids)?;
     }
     println!(
         "book flight: {} cells, {} lots, {grids} grids, gap of an unknown exit {:.1} bps -> {}",
@@ -1025,5 +1065,14 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     Ok(())
 }
 
+#[path = "border.rs"]
+pub mod border;
+
+#[path = "joint.rs"]
+pub mod joint;
+
 #[path = "wait.rs"]
 pub mod wait;
+
+#[path = "next.rs"]
+pub mod next;

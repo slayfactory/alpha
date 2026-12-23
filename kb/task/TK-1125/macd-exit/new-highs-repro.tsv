@@ -1,0 +1,2209 @@
+check	only	sym	sd	t_blow_ms	t_order_ms	on_list	other_side
+blow of 5 %	mine	1000000BOBUSDT	-1	1791173675734	1791173693805	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	-1	1791175221092	1791175221102	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	-1	1791179602408	1791179602412	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	-1	1791183848972	1791183848984	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	1	1790822714330	1790822714335	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	1	1791036622427	1791036622431	1	no blow within 60 s
+blow of 5 %	mine	1000000BOBUSDT	1	1791183850326	1791183856405	1	no blow within 60 s
+blow of 5 %	mine	1000CHEEMSUSDT	1	1796425769550	1796425769556	0	no order of the coin
+blow of 5 %	mine	1000CHEEMSUSDT	1	1796821772998	1796821773070	0	no order of the coin
+blow of 5 %	mine	1000RATSUSDT	1	1791852789485	1791852789490	1	no blow within 60 s
+blow of 5 %	mine	1000SATSUSDT	-1	1796424444832	1796424445574	0	no order of the coin
+blow of 5 %	mine	1000SATSUSDT	1	1791472989324	1791472989452	0	no order of the coin
+blow of 5 %	mine	2ZUSDT	1	1791210815844	1791210815848	0	no order of the coin
+blow of 5 %	mine	4USDT	-1	1791904817068	1791904817073	1	no order of the coin
+blow of 5 %	mine	4USDT	-1	1794746142180	1794746142185	1	no order of the coin
+blow of 5 %	mine	4USDT	-1	1796424450704	1796424450834	1	no order of the coin
+blow of 5 %	mine	4USDT	1	1792671416075	1792671416079	1	no order of the coin
+blow of 5 %	mine	ACEUSDT	-1	1795372018839	1795372020909	1	no blow within 60 s
+blow of 5 %	mine	ACEUSDT	-1	1795372082055	1795372082317	1	no blow within 60 s
+blow of 5 %	mine	ACEUSDT	-1	1795372951595	1795372952058	1	no blow within 60 s
+blow of 5 %	mine	ACEUSDT	1	1795371637115	1795371637546	1	no blow within 60 s
+blow of 5 %	mine	ACEUSDT	1	1795373086015	1795373086026	1	no blow within 60 s
+blow of 5 %	mine	ACTUSDT	1	1793327478461	1793327478507	1	no blow within 60 s
+blow of 5 %	mine	ACTUSDT	1	1796424429615	1796424429619	1	no blow within 60 s
+blow of 5 %	mine	ACTUSDT	1	1796424521890	1796424521894	1	no blow within 60 s
+blow of 5 %	mine	ACTUSDT	1	1797257998961	1797257998968	1	no blow within 60 s
+blow of 5 %	mine	ACUUSDT	-1	1792032548314	1792032548319	0	no order of the coin
+blow of 5 %	mine	AEROUSDT	1	1793927656868	1793927656872	0	no order of the coin
+blow of 5 %	mine	AGLDUSDT	1	1796424439293	1796424439438	0	no order of the coin
+blow of 5 %	mine	AGTUSDT	-1	1790995419338	1790995419348	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1790996019601	1790996019737	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1791084114497	1791084114503	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1791473014306	1791473014752	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792076826974	1792076827003	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792077289976	1792077290019	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792078487147	1792078487152	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792079259905	1792079259911	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792079511967	1792079511971	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792082884275	1792082884280	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792083005883	1792083005887	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792084679459	1792084679463	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792094251119	1792094251123	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792094446517	1792094447883	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792097951929	1792097951934	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792378822689	1792378822702	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1792651370060	1792651370064	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793648344016	1793648344022	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793667533636	1793667533640	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793682763819	1793682763832	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793691279825	1793691279832	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793696266278	1793696266289	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793702526717	1793702526724	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793709287623	1793709287627	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793709761050	1793709761061	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1793710571231	1793710571236	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1796136555955	1796136555960	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1796137180662	1796137180673	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1796433501794	1796433501838	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1796433736820	1796433736825	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1796894892770	1796894892776	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	-1	1797155584101	1797155584107	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1790996012337	1790996012344	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1791084665695	1791084665699	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1791084873224	1791084873285	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1791624977560	1791624977568	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1791788213556	1791788213564	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1792094252147	1792094253072	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1792094381528	1792094381532	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1792399826368	1792399826372	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1792651365687	1792651365699	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1792918907492	1792918907502	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1793685097370	1793685097383	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1793685162385	1793685162390	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1793688559330	1793688559334	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1794382405565	1794382405571	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1794645621825	1794645621833	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1794734655163	1794734655167	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1794991113700	1794991113704	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1796096295215	1796096295219	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1796099477251	1796099477255	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1796139043232	1796139043512	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1796629018719	1796629018732	1	no blow within 60 s
+blow of 5 %	mine	AGTUSDT	1	1796980930520	1796980930525	1	no blow within 60 s
+blow of 5 %	mine	AIAUSDT	-1	1791425764703	1791425764797	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1791904817721	1791904817726	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1796302455614	1796302456153	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1796302527296	1796302527300	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1796424463257	1796424464071	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1796424537160	1796424537166	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1797320590474	1797320590478	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	-1	1797345429210	1797345429214	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	1	1796302441609	1796302441615	0	no order of the coin
+blow of 5 %	mine	AIAUSDT	1	1796424441202	1796424441208	0	no order of the coin
+blow of 5 %	mine	AINUSDT	-1	1791039108256	1791039108261	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1791322617679	1791322617684	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1791654290813	1791654290818	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1791904817627	1791904817640	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793018988710	1793018988716	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793113681187	1793113681191	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793340477890	1793340478785	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793340551930	1793340553701	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793732274801	1793732274807	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1793735222628	1793735222640	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1794218886938	1794218886952	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1796315341822	1796315343245	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1796315412108	1796315412113	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	-1	1796424456899	1796424456922	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1791039111170	1791039111193	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1791039193102	1791039193106	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1791171526065	1791171526069	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1791171878129	1791171878138	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1791171968447	1791171968452	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1794203852712	1794203852717	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1794217610224	1794217610229	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1794219754369	1794219765139	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1794220683843	1794220684073	1	no blow within 60 s
+blow of 5 %	mine	AINUSDT	1	1796315406308	1796315407566	1	no blow within 60 s
+blow of 5 %	mine	AIOTUSDT	-1	1791739214276	1791739214280	1	no order of the coin
+blow of 5 %	mine	AIOTUSDT	-1	1791904817074	1791904817079	1	no order of the coin
+blow of 5 %	mine	AIOTUSDT	-1	1797515594002	1797515594006	1	no order of the coin
+blow of 5 %	mine	AIOTUSDT	1	1792320084323	1792320084328	1	no blow within 60 s
+blow of 5 %	mine	AIOTUSDT	1	1793445465302	1793445465306	1	no blow within 60 s
+blow of 5 %	mine	AIOUSDT	-1	1793883545478	1793883545484	1	no order of the coin
+blow of 5 %	mine	AIOUSDT	-1	1796424442379	1796424442429	1	no order of the coin
+blow of 5 %	mine	AIOUSDT	1	1796425636459	1796425636482	1	no order of the coin
+blow of 5 %	mine	AKEUSDT	-1	1793897997051	1793897997056	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793944952640	1793944952646	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793947061211	1793947061220	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793967743547	1793967743555	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793973740311	1793973740486	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793975475773	1793975475777	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1793999180013	1793999180017	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794042523176	1794042523253	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794216417228	1794216417236	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794219158049	1794219158055	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794226264005	1794226264011	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794579361409	1794579361414	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794582351193	1794582352979	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794583941382	1794583942314	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794584184276	1794584184280	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794585051633	1794585051637	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794585885220	1794585885226	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794586552603	1794586552888	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794588078176	1794588078323	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794591022812	1794591022942	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794604280307	1794604280311	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794620566930	1794620566934	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794649505365	1794649505585	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794713728077	1794713728082	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1794721623896	1794721623901	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	-1	1795171065979	1795171065985	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1793898115436	1793898116400	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1793906718001	1793906718791	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1793934727056	1793934731271	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1793935736028	1793935738303	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794013513813	1794013513818	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794215406108	1794215406113	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794226278210	1794226278239	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794269063288	1794269064003	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794568801623	1794568801636	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794585097698	1794585097704	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1794648156161	1794648159822	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1795185363555	1795185363777	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1795240072724	1795240075704	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1795706991754	1795706991759	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1796424428486	1796424428507	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1796424533850	1796424533854	1	no blow within 60 s
+blow of 5 %	mine	AKEUSDT	1	1797064592967	1797064592971	1	no blow within 60 s
+blow of 5 %	mine	ALCHUSDT	-1	1796425783148	1796425783853	0	no order of the coin
+blow of 5 %	mine	ALLOUSDT	1	1796836132157	1796836132367	0	no order of the coin
+blow of 5 %	mine	ALPINEUSDT	-1	1796424439817	1796424448236	0	no order of the coin
+blow of 5 %	mine	ALPINEUSDT	1	1796424512308	1796424512313	0	no order of the coin
+blow of 5 %	mine	ANIMEUSDT	-1	1792083590057	1792083590109	0	no order of the coin
+blow of 5 %	mine	ANIMEUSDT	1	1792083591380	1792083591708	0	no order of the coin
+blow of 5 %	mine	APRUSDT	-1	1792904311864	1792904311868	1	no order of the coin
+blow of 5 %	mine	APRUSDT	-1	1792931705651	1792931706536	1	no order of the coin
+blow of 5 %	mine	APRUSDT	1	1792588720851	1792588720856	1	no blow within 60 s
+blow of 5 %	mine	APRUSDT	1	1792908642446	1792908642451	1	no blow within 60 s
+blow of 5 %	mine	APRUSDT	1	1792909056059	1792909056063	1	no blow within 60 s
+blow of 5 %	mine	APRUSDT	1	1792910877757	1792910877764	1	no blow within 60 s
+blow of 5 %	mine	APRUSDT	1	1792923107527	1792923107539	1	no blow within 60 s
+blow of 5 %	mine	ARCUSDT	1	1791852809561	1791852809567	1	no order of the coin
+blow of 5 %	mine	ARCUSDT	1	1791884619638	1791884619644	1	no order of the coin
+blow of 5 %	mine	ARCUSDT	1	1791992584732	1791992585732	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	-1	1791904817941	1791904817946	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	-1	1793020988257	1793020988261	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	-1	1793024272469	1793024272474	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	-1	1794390448050	1794390448057	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	-1	1794906855900	1794906855907	1	no order of the coin
+blow of 5 %	mine	ARIAUSDT	1	1792352048926	1792352048930	1	no blow within 60 s
+blow of 5 %	mine	ARIAUSDT	1	1793065788006	1793065788010	1	no blow within 60 s
+blow of 5 %	mine	ARKUSDT	1	1797343711356	1797343711461	0	no order of the coin
+blow of 5 %	mine	ASRUSDT	-1	1796424448784	1796424449344	1	no order of the coin
+blow of 5 %	mine	ASRUSDT	1	1796424447161	1796424447182	1	no order of the coin
+blow of 5 %	mine	ASTERUSDT	-1	1795442306295	1795442306319	0	no order of the coin
+blow of 5 %	mine	ATHUSDT	1	1796425682249	1796425682398	0	no order of the coin
+blow of 5 %	mine	ATUSDT	-1	1792583216845	1792583216849	1	no blow within 60 s
+blow of 5 %	mine	ATUSDT	1	1791473023333	1791473023448	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	-1	1796424440733	1796424440808	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	-1	1796476557912	1796476557939	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	-1	1796525573486	1796525573490	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	1	1796424439111	1796424439115	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	1	1796582105578	1796582105935	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	1	1796583370355	1796583370359	1	no blow within 60 s
+blow of 5 %	mine	AVAAIUSDT	1	1796791021701	1796791021705	1	no blow within 60 s
+blow of 5 %	mine	AWEUSDT	-1	1796424439845	1796424439865	0	no order of the coin
+blow of 5 %	mine	AWEUSDT	1	1796424438619	1796424438637	0	no order of the coin
+blow of 5 %	mine	AWEUSDT	1	1796425637473	1796425637480	0	no order of the coin
+blow of 5 %	mine	AZTECUSDT	-1	1796625654938	1796625655205	0	no order of the coin
+blow of 5 %	mine	AZTECUSDT	-1	1796625781503	1796625782648	0	no order of the coin
+blow of 5 %	mine	BANANAUSDT	-1	1795905579824	1795905579829	0	no order of the coin
+blow of 5 %	mine	BANKUSDT	-1	1797301403065	1797301403074	0	no order of the coin
+blow of 5 %	mine	BARDUSDT	1	1796980389475	1796980389515	1	no order of the coin
+blow of 5 %	mine	BARDUSDT	1	1796980636874	1796980636878	1	no order of the coin
+blow of 5 %	mine	BBUSDT	1	1796714389925	1796714389930	0	no order of the coin
+blow of 5 %	mine	BEATUSDT	-1	1792030980498	1792030980503	1	no order of the coin
+blow of 5 %	mine	BEATUSDT	-1	1796424400894	1796424401117	1	no order of the coin
+blow of 5 %	mine	BEATUSDT	-1	1796424460967	1796424460979	1	no order of the coin
+blow of 5 %	mine	BEATUSDT	-1	1796424583916	1796424583925	1	no order of the coin
+blow of 5 %	mine	BELUSDT	1	1796424456265	1796424456295	1	no order of the coin
+blow of 5 %	mine	BICOUSDT	1	1796424447422	1796424447429	0	no order of the coin
+blow of 5 %	mine	BIGTIMEUSDT	1	1795746611111	1795746614914	0	no order of the coin
+blow of 5 %	mine	BIOUSDT	-1	1791338483639	1791338483872	0	no order of the coin
+blow of 5 %	mine	BIOUSDT	1	1791338479878	1791338479889	0	no order of the coin
+blow of 5 %	mine	BIRBUSDT	-1	1792801522780	1792801524775	0	no order of the coin
+blow of 5 %	mine	BIRBUSDT	-1	1792802099060	1792802099833	0	no order of the coin
+blow of 5 %	mine	BIRBUSDT	1	1792802608329	1792802608610	0	no order of the coin
+blow of 5 %	mine	BIRBUSDT	1	1792802680714	1792802680718	0	no order of the coin
+blow of 5 %	mine	BLESSUSDT	-1	1796181785572	1796181785584	1	no order of the coin
+blow of 5 %	mine	BLESSUSDT	1	1793188405227	1793188405241	1	no blow within 60 s
+blow of 5 %	mine	BLESSUSDT	1	1793190196832	1793190196836	1	no blow within 60 s
+blow of 5 %	mine	BLUAIUSDT	-1	1791904817128	1791904817142	1	no order of the coin
+blow of 5 %	mine	BLUAIUSDT	1	1796424432692	1796424432714	1	no order of the coin
+blow of 5 %	mine	BLURUSDT	-1	1793390794867	1793390794873	1	no order of the coin
+blow of 5 %	mine	BMTUSDT	-1	1792809301667	1792809301675	0	no order of the coin
+blow of 5 %	mine	BMTUSDT	-1	1796425779371	1796425779377	0	no order of the coin
+blow of 5 %	mine	BMTUSDT	1	1792815531805	1792815531818	0	no order of the coin
+blow of 5 %	mine	BREVUSDT	1	1794928970514	1794928971361	0	no order of the coin
+blow of 5 %	mine	BREVUSDT	1	1794966380157	1794966381232	0	no order of the coin
+blow of 5 %	mine	BROCCOLIF3BUSDT	-1	1791904817977	1791904817984	0	no order of the coin
+blow of 5 %	mine	BROCCOLIF3BUSDT	-1	1796424687906	1796424688007	0	no order of the coin
+blow of 5 %	mine	BROCCOLIF3BUSDT	1	1796424468698	1796424468892	0	no order of the coin
+blow of 5 %	mine	BRUSDT	-1	1791071946018	1791071946025	1	no blow within 60 s
+blow of 5 %	mine	BSBUSDT	-1	1792783432453	1792783432468	0	no order of the coin
+blow of 5 %	mine	BSBUSDT	-1	1796424442344	1796424442361	0	no order of the coin
+blow of 5 %	mine	BSBUSDT	1	1791473023315	1791473023323	0	no order of the coin
+blow of 5 %	mine	BSBUSDT	1	1796424438638	1796424438651	0	no order of the coin
+blow of 5 %	mine	BSBUSDT	1	1796425776683	1796425776694	0	no order of the coin
+blow of 5 %	mine	BTRUSDT	-1	1791812466400	1791812466405	1	no order of the coin
+blow of 5 %	mine	BTRUSDT	1	1791888799774	1791888799779	1	no blow within 60 s
+blow of 5 %	mine	BTWUSDT	-1	1790949979848	1790949979861	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791054834561	1791054834600	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791055201479	1791055201484	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791222402863	1791222402875	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791331924646	1791331924650	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791822512270	1791822512282	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791904817677	1791904817692	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1791948768746	1791948768751	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792235086948	1792235086952	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792536377718	1792536377748	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792601510651	1792601510660	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792601580941	1792601580946	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792702294126	1792702294130	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1792705989214	1792705989223	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793026511329	1793026513159	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793028497370	1793028497384	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793028562322	1793028562330	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793033278476	1793033278484	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793034694862	1793034694867	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793035602037	1793035602041	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793077896887	1793077896895	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793412630085	1793412630091	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1793709332623	1793709332627	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1794624970158	1794624970166	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1794897173341	1794897173345	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1795303204865	1795303204870	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1796048204782	1796048204789	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1796439719704	1796439719709	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1796494848091	1796494848095	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1796979398594	1796979398645	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1797021454263	1797021454269	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	-1	1797102740768	1797102740772	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1790855711619	1790855711634	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1790864281333	1790864281340	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1790976538163	1790976538175	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791054842265	1791054842591	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791055205953	1791055205966	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791063771712	1791063771731	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791222403886	1791222403958	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791699272990	1791699273008	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791699361548	1791699361559	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791904818740	1791904818744	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1791952831812	1791952831845	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1792577457917	1792577457928	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1792656392071	1792656392082	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1792673632598	1792673632608	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1793002608921	1793002608933	0	no order of the coin
+blow of 5 %	mine	BTWUSDT	1	1796424460708	1796424460715	0	no order of the coin
+blow of 5 %	mine	BULLAUSDT	-1	1791904817571	1791904817581	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1793132676132	1793132676136	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1793979390639	1793979390643	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1794586758366	1794586758414	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1794705769702	1794705769707	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1794793467956	1794793468076	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1794793532482	1794793532558	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795715732338	1795715732343	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795717415761	1795717415765	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795727662143	1795727662147	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795745173986	1795745174021	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795746031473	1795746031478	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795778437086	1795778437108	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795832620341	1795832620347	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1795940606875	1795940606888	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796450447582	1796450447587	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796450517701	1796450518960	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796450580508	1796450580555	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796450881764	1796450882667	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796451545092	1796451545833	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	-1	1796458573251	1796458573257	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1791904818603	1791904818607	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1794592677497	1794592677528	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1794705768696	1794705768700	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1794793575541	1794793575681	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1795697386659	1795697386663	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1795717693036	1795717693040	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1795746032489	1795746034065	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796380392374	1796380392378	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450370175	1796450370181	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450431171	1796450431206	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450493687	1796450493691	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450556294	1796450556300	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450640758	1796450640807	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796450781399	1796450781798	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796451540262	1796451540266	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796468345735	1796468345740	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796575943198	1796575945421	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796600422080	1796600422092	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796614626017	1796614626021	1	no blow within 60 s
+blow of 5 %	mine	BULLAUSDT	1	1796650328170	1796650328175	1	no blow within 60 s
+blow of 5 %	mine	BUSDT	-1	1796424029525	1796424031602	1	no order of the coin
+blow of 5 %	mine	CAPUSDT	-1	1791375021192	1791375021197	0	no order of the coin
+blow of 5 %	mine	CAPUSDT	-1	1794058242020	1794058242025	0	no order of the coin
+blow of 5 %	mine	CAPUSDT	1	1793177592286	1793177592290	0	no order of the coin
+blow of 5 %	mine	CAPUSDT	1	1797519573989	1797519573995	0	no order of the coin
+blow of 5 %	mine	CARVUSDT	1	1796425634491	1796425634495	0	no order of the coin
+blow of 5 %	mine	CATIUSDT	1	1796425743621	1796425743657	1	no order of the coin
+blow of 5 %	mine	CELRUSDT	1	1791338479477	1791338479497	0	no order of the coin
+blow of 5 %	mine	CELRUSDT	1	1791473012565	1791473012584	0	no order of the coin
+blow of 5 %	mine	CFGUSDT	-1	1797292807043	1797292807627	0	no order of the coin
+blow of 5 %	mine	CHILLGUYUSDT	-1	1796424523610	1796424523732	0	no order of the coin
+blow of 5 %	mine	CHILLGUYUSDT	1	1796424472720	1796424473086	0	no order of the coin
+blow of 5 %	mine	CLANKERUSDT	1	1793829736159	1793829736164	0	no order of the coin
+blow of 5 %	mine	CLOUSDT	-1	1791338486285	1791338486356	1	no blow within 60 s
+blow of 5 %	mine	CLOUSDT	-1	1796424439600	1796424439659	1	no blow within 60 s
+blow of 5 %	mine	CLOUSDT	1	1791338478747	1791338478755	1	no blow within 60 s
+blow of 5 %	mine	CLOUSDT	1	1791472988253	1791472988280	1	no blow within 60 s
+blow of 5 %	mine	CLOUSDT	1	1796424429160	1796424429165	1	no blow within 60 s
+blow of 5 %	mine	COAIUSDT	-1	1792031084289	1792031084294	1	no order of the coin
+blow of 5 %	mine	COAIUSDT	1	1792031083287	1792031083301	1	no order of the coin
+blow of 5 %	mine	COLLECTUSDT	-1	1791338492603	1791338493476	0	no order of the coin
+blow of 5 %	mine	COLLECTUSDT	1	1791338479852	1791338479872	0	no order of the coin
+blow of 5 %	mine	COOKIEUSDT	-1	1795798085928	1795798088049	0	no order of the coin
+blow of 5 %	mine	COOKIEUSDT	-1	1796424448630	1796424448679	0	no order of the coin
+blow of 5 %	mine	COOKIEUSDT	-1	1797474605957	1797474605962	0	no order of the coin
+blow of 5 %	mine	COOKIEUSDT	1	1797474608393	1797474608545	0	no order of the coin
+blow of 5 %	mine	CROSSUSDT	-1	1796425789268	1796425791932	1	no order of the coin
+blow of 5 %	mine	CROSSUSDT	1	1796425770883	1796425771115	1	no order of the coin
+blow of 5 %	mine	CTRUSDT	1	1792469366773	1792469366779	0	no order of the coin
+blow of 5 %	mine	CTUSDT	-1	1790840704337	1790840704940	0	no order of the coin
+blow of 5 %	mine	CTUSDT	-1	1792395601175	1792395601189	0	no order of the coin
+blow of 5 %	mine	CTUSDT	-1	1796424465325	1796424465390	0	no order of the coin
+blow of 5 %	mine	CTUSDT	1	1790840702728	1790840702912	0	no order of the coin
+blow of 5 %	mine	CTUSDT	1	1796424471193	1796424471201	0	no order of the coin
+blow of 5 %	mine	CTUSDT	1	1796425637704	1796425637709	0	no order of the coin
+blow of 5 %	mine	CUSDT	1	1796548349404	1796548349411	1	no order of the coin
+blow of 5 %	mine	CVCUSDT	-1	1797577224488	1797577224493	1	no order of the coin
+blow of 5 %	mine	CVCUSDT	1	1797577200335	1797577200339	1	no order of the coin
+blow of 5 %	mine	CYBERUSDT	1	1793319847106	1793319847110	1	no order of the coin
+blow of 5 %	mine	CYSUSDT	-1	1796424530424	1796424532859	0	no order of the coin
+blow of 5 %	mine	CYSUSDT	1	1796425658184	1796425658189	0	no order of the coin
+blow of 5 %	mine	CYSUSDT	1	1796425796125	1796425796163	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1791841146835	1791841146840	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1791841208538	1791841208542	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1791841685292	1791841685871	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1791842349106	1791842350184	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1793215830149	1793215831508	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1795525257939	1795525257943	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1795595964345	1795595964357	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	-1	1796424435238	1796424435328	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841160312	1791841162368	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841225149	1791841227240	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841512327	1791841512332	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841574720	1791841574725	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841639404	1791841640107	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1791841834412	1791841834417	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1795524969946	1795524969950	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1795595429355	1795595429360	0	no order of the coin
+blow of 5 %	mine	DOSUSDT	1	1796424434254	1796424434258	0	no order of the coin
+blow of 5 %	mine	DRIFTUSDT	-1	1796424448241	1796424448345	1	no order of the coin
+blow of 5 %	mine	DRIFTUSDT	1	1796424441635	1796424441642	1	no order of the coin
+blow of 5 %	mine	DYMUSDT	-1	1791338483293	1791338485075	0	no order of the coin
+blow of 5 %	mine	DYMUSDT	1	1791338481916	1791338481941	0	no order of the coin
+blow of 5 %	mine	EDENUSDT	-1	1796871141115	1796871141136	1	no order of the coin
+blow of 5 %	mine	EDENUSDT	-1	1797258671946	1797258671951	1	no order of the coin
+blow of 5 %	mine	EDENUSDT	-1	1797286345173	1797286345178	1	no order of the coin
+blow of 5 %	mine	EDENUSDT	1	1797286368983	1797286368987	1	no blow within 60 s
+blow of 5 %	mine	EDGEUSDT	1	1796424454946	1796424455240	0	no order of the coin
+blow of 5 %	mine	ELSAUSDT	1	1793844310200	1793844310204	0	no order of the coin
+blow of 5 %	mine	ENAUSDT	1	1791981018248	1791981018253	0	no order of the coin
+blow of 5 %	mine	ENJUSDT	1	1791338477811	1791338477826	0	no order of the coin
+blow of 5 %	mine	EPICUSDT	-1	1792485027892	1792485027928	1	no order of the coin
+blow of 5 %	mine	EPICUSDT	1	1792217212684	1792217214244	1	no order of the coin
+blow of 5 %	mine	EPICUSDT	1	1792348218901	1792348218969	1	no order of the coin
+blow of 5 %	mine	ERAUSDT	1	1791622504939	1791622504945	1	no order of the coin
+blow of 5 %	mine	ERAUSDT	1	1792348658370	1792348658375	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1793519805323	1793519805336	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1793553783062	1793553783120	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1793556919766	1793556919771	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1793560797689	1793560797707	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1793612135942	1793612135946	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1796424439658	1796424440300	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	-1	1796424662035	1796424662183	1	no order of the coin
+blow of 5 %	mine	ESPORTSUSDT	1	1793485167203	1793485167207	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793547005266	1793547005272	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793555281224	1793555281864	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793558024667	1793558024672	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793567714393	1793567714413	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793569850139	1793569850146	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1793591799036	1793591799040	1	no blow within 60 s
+blow of 5 %	mine	ESPORTSUSDT	1	1796424402299	1796424402312	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1791904816996	1791904817001	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1793109576727	1793109576731	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1793203087638	1793203087644	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1793217670951	1793217670963	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795070525095	1795070525099	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795328913290	1795328913303	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795411386373	1795411386377	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795895903569	1795895903573	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795906728888	1795906728892	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795964518217	1795964518260	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1795965111653	1795965111657	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796101790487	1796101790499	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796292552279	1796292552284	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796410762389	1796410762393	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796417461816	1796417461820	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796418556801	1796418556808	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796424237786	1796424237791	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796425700452	1796425700457	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796429740087	1796429740093	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796438167900	1796438168550	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796439250679	1796439250736	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796439384863	1796439384867	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796442981042	1796442981046	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796450693194	1796450693199	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796485604835	1796485604841	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796502444296	1796502444300	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	-1	1796520700277	1796520700281	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1793147655814	1793147655819	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1793159673406	1793159673411	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1793164621082	1793164621086	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796320521955	1796320521959	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796390184205	1796390184209	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796417466598	1796417466774	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796424455276	1796424455595	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796438707936	1796438707940	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796438767940	1796438767986	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796441119929	1796441119935	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796451736196	1796451736759	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796494886771	1796494886775	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796588945016	1796588945025	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796812503124	1796812503128	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796965049692	1796965049697	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796970644096	1796970644100	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1796972136416	1796972136420	1	no blow within 60 s
+blow of 5 %	mine	EVAAUSDT	1	1797426332164	1797426332169	1	no blow within 60 s
+blow of 5 %	mine	FARTCOINUSDT	1	1796425776271	1796425776545	0	no order of the coin
+blow of 5 %	mine	FFUSDT	-1	1796688238737	1796688238741	0	no order of the coin
+blow of 5 %	mine	FHEUSDT	-1	1796424437552	1796424437604	1	no order of the coin
+blow of 5 %	mine	FHEUSDT	-1	1796632089613	1796632089630	1	no order of the coin
+blow of 5 %	mine	FHEUSDT	1	1794174950314	1794174950340	1	no order of the coin
+blow of 5 %	mine	FHEUSDT	1	1796424433301	1796424433316	1	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1795972285950	1795972287832	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1795972609552	1795972610345	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1795979751235	1795979751239	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1796042165088	1796042167064	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1796044050236	1796044050240	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1796237694085	1796237694092	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1796465137702	1796465137707	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1796971009688	1796971009716	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1797258726860	1797258726890	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1797366266169	1797366266173	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	-1	1797409207160	1797409207173	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	1	1791338464450	1791338464455	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	1	1795971870805	1795971871428	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	1	1795974589782	1795974589786	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	1	1796167729679	1796167729683	0	no order of the coin
+blow of 5 %	mine	FIGHTUSDT	1	1796980813172	1796980813179	0	no order of the coin
+blow of 5 %	mine	FLOCKUSDT	1	1796424531576	1796424531620	1	no order of the coin
+blow of 5 %	mine	FOLKSUSDT	1	1791338479006	1791338479061	1	no order of the coin
+blow of 5 %	mine	FOLKSUSDT	1	1791615257328	1791615257335	1	no order of the coin
+blow of 5 %	mine	FORMUSDT	-1	1796424436771	1796424437109	0	no order of the coin
+blow of 5 %	mine	GALAUSDT	-1	1797620930612	1797620930617	0	no order of the coin
+blow of 5 %	mine	GOATUSDT	-1	1792064277353	1792064277358	0	no order of the coin
+blow of 5 %	mine	GOATUSDT	-1	1795875477943	1795875477947	0	no order of the coin
+blow of 5 %	mine	GOATUSDT	1	1792066625553	1792066625565	0	no order of the coin
+blow of 5 %	mine	GPSUSDT	1	1796424432926	1796424434190	0	no order of the coin
+blow of 5 %	mine	GRIFFAINUSDT	-1	1791376985422	1791376986134	0	no order of the coin
+blow of 5 %	mine	GRIFFAINUSDT	-1	1796424474880	1796424475143	0	no order of the coin
+blow of 5 %	mine	GRIFFAINUSDT	1	1796424399924	1796424399945	0	no order of the coin
+blow of 5 %	mine	GRIFFAINUSDT	1	1796424472154	1796424472163	0	no order of the coin
+blow of 5 %	mine	GTCUSDT	-1	1791799201374	1791799205053	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	-1	1791799613543	1791799613548	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	1	1791043655992	1791043656186	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	1	1791169500413	1791169500418	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	1	1791799225035	1791799225040	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	1	1792304302320	1792304302324	1	no blow within 60 s
+blow of 5 %	mine	GTCUSDT	1	1796425764317	1796425764323	1	no blow within 60 s
+blow of 5 %	mine	GUAUSDT	-1	1791904817448	1791904817470	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797334568567	1797334568605	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797411721339	1797411721530	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797412408397	1797412414163	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797412903048	1797412904472	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797432428019	1797432428023	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797435892935	1797435892941	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797436613605	1797436613613	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797444000300	1797444000306	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797494412875	1797494413078	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	-1	1797496163668	1797496165312	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1795663382155	1795663382160	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1796424437185	1796424437199	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797333292057	1797333292062	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797334080559	1797334080563	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797334567454	1797334567458	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797345145505	1797345152363	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797407501753	1797407501759	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797410649343	1797410649851	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797412421016	1797412421022	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797435432819	1797435440499	0	no order of the coin
+blow of 5 %	mine	GUAUSDT	1	1797494415283	1797494416044	0	no order of the coin
+blow of 5 %	mine	GUNUSDT	1	1796424434398	1796424434426	1	no order of the coin
+blow of 5 %	mine	GUNUSDT	1	1797555944227	1797555944232	1	no order of the coin
+blow of 5 %	mine	GWEIUSDT	-1	1796057072132	1796057072146	0	no order of the coin
+blow of 5 %	mine	HAEDALUSDT	-1	1795748455256	1795748459046	1	no order of the coin
+blow of 5 %	mine	HAEDALUSDT	1	1793115392231	1793115392236	1	no order of the coin
+blow of 5 %	mine	HAEDALUSDT	1	1793154951615	1793154951859	1	no order of the coin
+blow of 5 %	mine	HAEDALUSDT	1	1795748978842	1795748978846	1	no order of the coin
+blow of 5 %	mine	HANAUSDT	-1	1796424461190	1796424461236	1	no blow within 60 s
+blow of 5 %	mine	HANAUSDT	1	1794201515639	1794201515643	1	no blow within 60 s
+blow of 5 %	mine	HANAUSDT	1	1794930546514	1794930546519	1	no blow within 60 s
+blow of 5 %	mine	HANAUSDT	1	1796152185475	1796152185480	1	no blow within 60 s
+blow of 5 %	mine	HANAUSDT	1	1796290778182	1796290778187	1	no blow within 60 s
+blow of 5 %	mine	HANAUSDT	1	1796424463543	1796424463563	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	-1	1796424427760	1796424428098	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	-1	1796424523428	1796424523459	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1796424425153	1796424425200	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1796424512689	1796424512696	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1796803575725	1796803575732	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1796803703779	1796803703785	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1797056735997	1797056736001	1	no blow within 60 s
+blow of 5 %	mine	HEIUSDT	1	1797182596950	1797182596954	1	no blow within 60 s
+blow of 5 %	mine	HEMIUSDT	-1	1796424440582	1796424441193	1	no order of the coin
+blow of 5 %	mine	HMSTRUSDT	1	1796424428395	1796424428400	1	no order of the coin
+blow of 5 %	mine	HOMEUSDT	1	1796425652300	1796425652321	0	no order of the coin
+blow of 5 %	mine	HOMEUSDT	1	1796425782338	1796425782535	0	no order of the coin
+blow of 5 %	mine	HUMAUSDT	-1	1793026746475	1793026746841	0	no order of the coin
+blow of 5 %	mine	ICNTUSDT	-1	1797317945488	1797317945499	1	no blow within 60 s
+blow of 5 %	mine	ICNTUSDT	1	1796425790734	1796425790738	1	no blow within 60 s
+blow of 5 %	mine	ICPUSDT	1	1791678220999	1791678221003	0	no order of the coin
+blow of 5 %	mine	IDOLUSDT	-1	1794538957398	1794538957403	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	-1	1794581185067	1794581185071	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1793226414164	1793226414176	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1793238396204	1793238396208	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1794070231415	1794070231419	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1794070447456	1794070447468	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1794073518946	1794073518950	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1795268413287	1795268413291	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1795299932099	1795299932104	1	no blow within 60 s
+blow of 5 %	mine	IDOLUSDT	1	1796424533405	1796424533409	1	no blow within 60 s
+blow of 5 %	mine	IMXUSDT	-1	1797379211997	1797379213838	0	no order of the coin
+blow of 5 %	mine	IMXUSDT	1	1794539631643	1794539635603	0	no order of the coin
+blow of 5 %	mine	INITUSDT	-1	1797173945397	1797173945402	1	no blow within 60 s
+blow of 5 %	mine	INITUSDT	1	1796736714885	1796736714889	1	no blow within 60 s
+blow of 5 %	mine	IOSTUSDT	1	1792553503054	1792553503200	0	no order of the coin
+blow of 5 %	mine	IOTXUSDT	-1	1796816401475	1796816406065	1	no blow within 60 s
+blow of 5 %	mine	IOTXUSDT	-1	1796817330489	1796817330510	1	no blow within 60 s
+blow of 5 %	mine	IRYSUSDT	-1	1792721137976	1792721137980	1	no blow within 60 s
+blow of 5 %	mine	IRYSUSDT	-1	1792751737634	1792751737653	1	no blow within 60 s
+blow of 5 %	mine	IRYSUSDT	1	1792650505840	1792650505844	1	no blow within 60 s
+blow of 5 %	mine	IRYSUSDT	1	1792751738655	1792751738690	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791485246489	1791485246493	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791488006789	1791488006794	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791488078553	1791488078558	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791488450920	1791488450924	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791488956381	1791488956385	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1791489857276	1791489857280	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1792842165302	1792842165306	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1794131127368	1794131127385	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1794160651646	1794160651650	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1794322450320	1794322450402	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	-1	1796424435997	1796424436028	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1792031073416	1792031074077	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1792778346158	1792778347888	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1792778534932	1792778534936	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1792842091624	1792842091629	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794131128379	1794131129412	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794136196200	1794136196212	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794138485309	1794138485314	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794145063529	1794145064095	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794146822505	1794146822510	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794168602970	1794168603399	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794168954484	1794168955360	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794298750819	1794298750823	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794306227280	1794306235656	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794374126719	1794374126968	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794530296089	1794530296094	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794749838295	1794749839301	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1794750274007	1794750274013	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1795108286172	1795108286176	1	no blow within 60 s
+blow of 5 %	mine	JCTUSDT	1	1796424439226	1796424439233	1	no blow within 60 s
+blow of 5 %	mine	JOEUSDT	-1	1796802913383	1796802913412	0	no order of the coin
+blow of 5 %	mine	KAIAUSDT	1	1791533212238	1791533212296	0	no order of the coin
+blow of 5 %	mine	KAVAUSDT	1	1794655087567	1794655087573	0	no order of the coin
+blow of 5 %	mine	KGENUSDT	-1	1791795306859	1791795306967	1	no order of the coin
+blow of 5 %	mine	KGENUSDT	-1	1795748467425	1795748467430	1	no order of the coin
+blow of 5 %	mine	KOMAUSDT	-1	1791904817264	1791904817277	1	no blow within 60 s
+blow of 5 %	mine	KOMAUSDT	-1	1796424438847	1796424438886	1	no blow within 60 s
+blow of 5 %	mine	KOMAUSDT	-1	1796424635411	1796424635418	1	no blow within 60 s
+blow of 5 %	mine	KOMAUSDT	1	1794134612630	1794134612634	1	no blow within 60 s
+blow of 5 %	mine	KOMAUSDT	1	1794135894368	1794135894373	1	no blow within 60 s
+blow of 5 %	mine	KOMAUSDT	1	1796424429610	1796424429615	1	no blow within 60 s
+blow of 5 %	mine	LABUSDT	1	1795931259196	1795931259200	1	no order of the coin
+blow of 5 %	mine	LABUSDT	1	1796424427219	1796424427224	1	no order of the coin
+blow of 5 %	mine	LIGHTUSDT	-1	1791904816963	1791904816968	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	-1	1796098015879	1796098016268	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	-1	1796424436485	1796424436497	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	-1	1796424527229	1796424527249	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	1	1792855613564	1792855613568	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	1	1796098001169	1796098001181	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	1	1796126344211	1796126344215	1	no blow within 60 s
+blow of 5 %	mine	LIGHTUSDT	1	1796424434993	1796424434998	1	no blow within 60 s
+blow of 5 %	mine	LISTAUSDT	-1	1797607024861	1797607024872	0	no order of the coin
+blow of 5 %	mine	LSKUSDT	1	1791244785999	1791244786005	0	no order of the coin
+blow of 5 %	mine	LUMIAUSDT	-1	1792656138459	1792656139586	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	-1	1796424448274	1796424449244	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	1	1791617631632	1791617631636	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	1	1792656120068	1792656120072	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	1	1796424533842	1796424533853	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	1	1797434235032	1797434235041	1	no blow within 60 s
+blow of 5 %	mine	LUMIAUSDT	1	1797434329319	1797434329324	1	no blow within 60 s
+blow of 5 %	mine	MAGMAUSDT	-1	1790951954824	1790951954828	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1790956745998	1790956746133	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1791904817613	1791904817618	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1792650316456	1792650316460	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1792650741671	1792650741679	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1792651494535	1792651494543	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1792655945665	1792655945678	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1792682743413	1792682746927	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1793337673541	1793337673547	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1793492196445	1793492196449	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1793504730040	1793504730045	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1793861440830	1793861440847	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1794484874353	1794484874370	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	-1	1796277557690	1796277557701	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1791013058427	1791013058434	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1791024859780	1791024859788	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1791084275014	1791084275022	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1791292856047	1791292856052	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1791473003697	1791473003780	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792666819023	1792666819044	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792676912139	1792676912152	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792772085568	1792772085575	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792773286709	1792773286713	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792842628077	1792842628083	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1792844233783	1792844233790	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1793861443129	1793861443134	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1794752376933	1794752376939	0	no order of the coin
+blow of 5 %	mine	MAGMAUSDT	1	1796313780377	1796313780383	0	no order of the coin
+blow of 5 %	mine	MANTRAUSDT	1	1794553200351	1794553200355	0	no order of the coin
+blow of 5 %	mine	MANTRAUSDT	1	1797312683417	1797312683431	0	no order of the coin
+blow of 5 %	mine	MARSCOINUSDT	-1	1796238480973	1796238480977	0	no order of the coin
+blow of 5 %	mine	MAVIAUSDT	-1	1796424449488	1796424452123	0	no order of the coin
+blow of 5 %	mine	MAVIAUSDT	1	1796424468007	1796424468052	0	no order of the coin
+blow of 5 %	mine	MEGAUSDT	-1	1796384935408	1796384935413	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	-1	1796206327814	1796206334834	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	-1	1796206388418	1796206388763	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	-1	1796206582090	1796206582655	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	-1	1796207002333	1796207002389	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	-1	1797299472187	1797299472453	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	1	1796206338788	1796206339066	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	1	1796206559310	1796206559315	0	no order of the coin
+blow of 5 %	mine	MEMEUSDT	1	1796207178205	1796207178347	0	no order of the coin
+blow of 5 %	mine	MITOUSDT	-1	1792745246039	1792745246732	1	no order of the coin
+blow of 5 %	mine	MITOUSDT	1	1792744889398	1792744891524	1	no order of the coin
+blow of 5 %	mine	MMTUSDT	-1	1794979182814	1794979182820	1	no order of the coin
+blow of 5 %	mine	MMTUSDT	-1	1794981058005	1794981058013	1	no order of the coin
+blow of 5 %	mine	MMTUSDT	-1	1795055143093	1795055143107	1	no order of the coin
+blow of 5 %	mine	MOVRUSDT	-1	1796424438104	1796424438109	1	no blow within 60 s
+blow of 5 %	mine	MOVRUSDT	-1	1796699588073	1796699588077	1	no blow within 60 s
+blow of 5 %	mine	MOVRUSDT	1	1790917659733	1790917659746	1	no blow within 60 s
+blow of 5 %	mine	MOVRUSDT	1	1796424537409	1796424537497	1	no blow within 60 s
+blow of 5 %	mine	MUSDT	1	1792660935663	1792660935667	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	-1	1796424435527	1796424435610	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	-1	1796424503924	1796424503940	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	-1	1796425809793	1796425809872	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	1	1796424461162	1796424461203	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	1	1796424531931	1796424531994	1	no order of the coin
+blow of 5 %	mine	MYXUSDT	1	1796425770141	1796425770204	1	no order of the coin
+blow of 5 %	mine	NAORISUSDT	-1	1796277815533	1796277815537	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	-1	1796277890280	1796277890284	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	-1	1796278507360	1796278507384	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	-1	1796279264548	1796279264552	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	-1	1796424400302	1796424400325	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	-1	1796424467165	1796424467219	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	1	1796278559136	1796278559142	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	1	1796424396218	1796424396224	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	1	1796424468930	1796424468943	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	1	1796424529411	1796424529508	1	no blow within 60 s
+blow of 5 %	mine	NAORISUSDT	1	1796425659057	1796425659063	1	no blow within 60 s
+blow of 5 %	mine	NILUSDT	-1	1793086201055	1793086205017	1	no order of the coin
+blow of 5 %	mine	NMRUSDT	-1	1791286587042	1791286587049	0	no order of the coin
+blow of 5 %	mine	NMRUSDT	1	1791286589763	1791286589767	0	no order of the coin
+blow of 5 %	mine	NOMUSDT	-1	1793306838452	1793306838545	1	no order of the coin
+blow of 5 %	mine	NOMUSDT	-1	1796424436721	1796424436742	1	no order of the coin
+blow of 5 %	mine	NOMUSDT	1	1790861205456	1790861205460	1	no blow within 60 s
+blow of 5 %	mine	NOMUSDT	1	1796424429610	1796424429618	1	no blow within 60 s
+blow of 5 %	mine	NOMUSDT	1	1796883686064	1796883686069	1	no blow within 60 s
+blow of 5 %	mine	NOMUSDT	1	1796883809383	1796883809388	1	no blow within 60 s
+blow of 5 %	mine	NOTUSDT	-1	1797474605956	1797474611070	0	no order of the coin
+blow of 5 %	mine	NOTUSDT	-1	1797474985915	1797474985928	0	no order of the coin
+blow of 5 %	mine	NOTUSDT	1	1797474762093	1797474762097	0	no order of the coin
+blow of 5 %	mine	NOTUSDT	1	1797475370100	1797475370113	0	no order of the coin
+blow of 5 %	mine	NOTUSDT	1	1797475973095	1797475973099	0	no order of the coin
+blow of 5 %	mine	OGNUSDT	-1	1791479797269	1791479797275	0	no order of the coin
+blow of 5 %	mine	OGNUSDT	1	1791504702826	1791504702831	0	no order of the coin
+blow of 5 %	mine	OGUSDT	-1	1797518171737	1797518172701	0	no order of the coin
+blow of 5 %	mine	OGUSDT	1	1797518131675	1797518131705	0	no order of the coin
+blow of 5 %	mine	ONEUSDT	1	1795154414642	1795154414648	1	no order of the coin
+blow of 5 %	mine	ONUSDT	-1	1794150960796	1794150960802	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794151490399	1794151490405	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794153382023	1794153382029	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794211230403	1794211230409	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794211436424	1794211436429	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794218900426	1794218900431	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	-1	1794226805449	1794226805453	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	1	1793554410114	1793554410118	1	no blow within 60 s
+blow of 5 %	mine	ONUSDT	1	1794304425210	1794304425836	1	no blow within 60 s
+blow of 5 %	mine	OPNUSDT	1	1792031069905	1792031069909	0	no order of the coin
+blow of 5 %	mine	ORDERUSDT	1	1792839606532	1792839606537	0	no order of the coin
+blow of 5 %	mine	OUSDT	-1	1796425776218	1796425776222	0	no order of the coin
+blow of 5 %	mine	OUSDT	1	1795877783723	1795877783728	0	no order of the coin
+blow of 5 %	mine	PARTIUSDT	-1	1792549942630	1792549942636	1	no blow within 60 s
+blow of 5 %	mine	PARTIUSDT	-1	1792550091336	1792550091341	1	no blow within 60 s
+blow of 5 %	mine	PARTIUSDT	1	1792091021521	1792091021525	1	no blow within 60 s
+blow of 5 %	mine	PARTIUSDT	1	1797431405973	1797431408861	1	no blow within 60 s
+blow of 5 %	mine	PENGUUSDT	-1	1795442305547	1795442305560	0	no order of the coin
+blow of 5 %	mine	PHAROSUSDT	1	1796989580841	1796989580846	0	no order of the coin
+blow of 5 %	mine	PHAROSUSDT	1	1796989869031	1796989869035	0	no order of the coin
+blow of 5 %	mine	PHAROSUSDT	1	1796991910781	1796991910785	0	no order of the coin
+blow of 5 %	mine	PIPPINUSDT	-1	1791904817837	1791904817842	1	no order of the coin
+blow of 5 %	mine	PIPPINUSDT	-1	1796424458300	1796424458361	1	no order of the coin
+blow of 5 %	mine	PIPPINUSDT	1	1794988351992	1794988352187	1	no blow within 60 s
+blow of 5 %	mine	PIPPINUSDT	1	1796424439664	1796424439676	1	no blow within 60 s
+blow of 5 %	mine	PLAYUSDT	-1	1791904817828	1791904817834	1	no order of the coin
+blow of 5 %	mine	PLAYUSDT	-1	1794571144124	1794571144775	1	no order of the coin
+blow of 5 %	mine	PLAYUSDT	1	1792031060215	1792031060237	1	no order of the coin
+blow of 5 %	mine	PLAYUSDT	1	1793306838781	1793306838793	1	no order of the coin
+blow of 5 %	mine	PLAYUSDT	1	1794526817126	1794526817130	1	no order of the coin
+blow of 5 %	mine	PNUTUSDT	1	1797354784832	1797354784837	0	no order of the coin
+blow of 5 %	mine	PONSUSDT	-1	1791427061779	1791427061793	0	no order of the coin
+blow of 5 %	mine	PORTALUSDT	-1	1796669371440	1796669371451	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	-1	1796698885790	1796698885796	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	-1	1796722647909	1796722647940	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	-1	1796835257051	1796835257055	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	-1	1797155729279	1797155729284	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	-1	1797393616872	1797393616883	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1795939305248	1795939305260	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1796420806098	1796420807058	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1796705037740	1796705037744	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1797155544013	1797155544019	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1797257642080	1797257642086	1	no blow within 60 s
+blow of 5 %	mine	PORTALUSDT	1	1797500052068	1797500052072	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1791904817375	1791904817379	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796606578496	1796606578500	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796606648324	1796606648328	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796700071125	1796700071140	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796700938009	1796700938014	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796701465179	1796701465186	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796703422382	1796703422386	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796717605794	1796717605800	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796913062816	1796913062820	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796922970862	1796922970867	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796923192891	1796923192898	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796923383876	1796923383882	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796923505367	1796923505414	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796924239635	1796924239649	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796924299636	1796924299640	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796925820418	1796925820422	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1796945091153	1796945091157	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	-1	1797181181884	1797181181897	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796425792159	1796425792179	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796701873164	1796701873169	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796785212761	1796785212765	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796896236619	1796896236626	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796923582112	1796923582134	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796923685420	1796923685425	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1796924252132	1796924252137	1	no blow within 60 s
+blow of 5 %	mine	POWERUSDT	1	1797248308952	1797248308957	1	no blow within 60 s
+blow of 5 %	mine	PREDICTUSDT	1	1793170219783	1793170219788	0	no order of the coin
+blow of 5 %	mine	PREDICTUSDT	1	1796429197917	1796429197922	0	no order of the coin
+blow of 5 %	mine	PREDICTUSDT	1	1796986999234	1796986999239	0	no order of the coin
+blow of 5 %	mine	PROMPTUSDT	-1	1791189179537	1791189179542	1	no order of the coin
+blow of 5 %	mine	PTBUSDT	1	1792575003012	1792575003020	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1790823116505	1790823117318	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791173958395	1791173958407	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791176239101	1791176239105	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791177631853	1791177631857	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791189004198	1791189005081	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791189064732	1791189065209	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	-1	1791190011158	1791190011697	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	1	1790822714330	1790822714335	1	no blow within 60 s
+blow of 5 %	mine	PUMPBTCUSDT	1	1791189010493	1791189010497	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	-1	1791904817950	1791904817962	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	-1	1792192604140	1792192604201	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	-1	1793313155887	1793313155895	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	-1	1796424435382	1796424435403	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1792192621266	1792192623635	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1792389343550	1792389343555	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1792394101060	1792394101065	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793143967038	1793143967043	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793168298449	1793168299773	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793168889654	1793168891191	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793205642143	1793205642147	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793259862179	1793259862183	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793349587357	1793349587361	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793351974609	1793351974622	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793407392107	1793407392112	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793408673951	1793408673955	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1793513149311	1793513149315	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1794147085453	1794147085458	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1794174941238	1794174941242	1	no blow within 60 s
+blow of 5 %	mine	QUSDT	1	1796424433116	1796424433129	1	no blow within 60 s
+blow of 5 %	mine	RAREUSDT	-1	1794770828992	1794770830566	0	no order of the coin
+blow of 5 %	mine	RAREUSDT	-1	1794771852439	1794771852444	0	no order of the coin
+blow of 5 %	mine	RAREUSDT	-1	1796424465553	1796424465919	0	no order of the coin
+blow of 5 %	mine	RAREUSDT	1	1791338474488	1791338474501	0	no order of the coin
+blow of 5 %	mine	RAREUSDT	1	1794770782185	1794770782209	0	no order of the coin
+blow of 5 %	mine	RAREUSDT	1	1796424479052	1796424479091	0	no order of the coin
+blow of 5 %	mine	RAVEUSDT	-1	1791338480481	1791338482559	0	no order of the coin
+blow of 5 %	mine	RAVEUSDT	-1	1796424438990	1796424439145	0	no order of the coin
+blow of 5 %	mine	RAVEUSDT	-1	1796424524423	1796424524468	0	no order of the coin
+blow of 5 %	mine	RAVEUSDT	1	1791338479438	1791338479453	0	no order of the coin
+blow of 5 %	mine	RAVEUSDT	1	1796424438522	1796424438532	0	no order of the coin
+blow of 5 %	mine	RESOLVUSDT	-1	1796142936452	1796142936458	1	no order of the coin
+blow of 5 %	mine	RESOLVUSDT	1	1796143001981	1796143001989	1	no order of the coin
+blow of 5 %	mine	RESOLVUSDT	1	1796424437822	1796424437946	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1796094815781	1796094815786	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1796102699929	1796102699937	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1796115522380	1796115522389	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1796117747579	1796117747583	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1797053378267	1797053378271	1	no order of the coin
+blow of 5 %	mine	RIVERUSDT	1	1797218789824	1797218789829	1	no order of the coin
+blow of 5 %	mine	RLCUSDT	-1	1791263791699	1791263793642	0	no order of the coin
+blow of 5 %	mine	RLCUSDT	-1	1791263949206	1791263949213	0	no order of the coin
+blow of 5 %	mine	RLCUSDT	-1	1791284680126	1791284680147	0	no order of the coin
+blow of 5 %	mine	ROBOUSDT	-1	1791981005239	1791981005256	0	no order of the coin
+blow of 5 %	mine	ROBOUSDT	1	1791981003904	1791981003910	0	no order of the coin
+blow of 5 %	mine	RSRUSDT	-1	1791780850377	1791780856097	0	no order of the coin
+blow of 5 %	mine	SAFEUSDT	1	1796425766616	1796425766640	0	no order of the coin
+blow of 5 %	mine	SAGAUSDT	1	1791338466194	1791338466198	1	no order of the coin
+blow of 5 %	mine	SAGAUSDT	1	1796424441284	1796424441306	1	no order of the coin
+blow of 5 %	mine	SAHARAUSDT	1	1796424444208	1796424444213	1	no order of the coin
+blow of 5 %	mine	SAHARAUSDT	1	1796425776372	1796425776404	1	no order of the coin
+blow of 5 %	mine	SANDUSDT	-1	1790996241697	1790996241701	0	no order of the coin
+blow of 5 %	mine	SANTOSUSDT	1	1796425773553	1796425773560	0	no order of the coin
+blow of 5 %	mine	SAPIENUSDT	-1	1796628603260	1796628603264	0	no order of the coin
+blow of 5 %	mine	SAPIENUSDT	1	1796628615116	1796628615801	0	no order of the coin
+blow of 5 %	mine	SCRUSDT	1	1791338478280	1791338478336	1	no order of the coin
+blow of 5 %	mine	SCRUSDT	1	1797342518532	1797342518537	1	no order of the coin
+blow of 5 %	mine	SHELLUSDT	-1	1794599945341	1794599945423	1	no order of the coin
+blow of 5 %	mine	SHELLUSDT	-1	1794601450746	1794601450750	1	no order of the coin
+blow of 5 %	mine	SHELLUSDT	1	1794594170812	1794594170824	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	-1	1791904817999	1791904818004	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	-1	1793306597808	1793306597916	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	-1	1796424437982	1796424438095	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	-1	1797479268374	1797479269324	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	1	1791904819026	1791904819042	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	1	1792345756724	1792345756728	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	1	1796424426909	1796424426913	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	1	1797479176483	1797479176487	1	no blow within 60 s
+blow of 5 %	mine	SIRENUSDT	1	1797479240581	1797479241320	1	no blow within 60 s
+blow of 5 %	mine	SKYAIUSDT	-1	1796424462992	1796424463072	1	no order of the coin
+blow of 5 %	mine	SKYAIUSDT	-1	1796424524469	1796424524475	1	no order of the coin
+blow of 5 %	mine	SKYAIUSDT	-1	1796425799504	1796425799685	1	no order of the coin
+blow of 5 %	mine	SKYAIUSDT	-1	1797339635344	1797339635349	1	no order of the coin
+blow of 5 %	mine	SKYAIUSDT	1	1794138617962	1794138617967	1	no order of the coin
+blow of 5 %	mine	SOONUSDT	1	1796425797462	1796425797467	0	no order of the coin
+blow of 5 %	mine	SOPHUSDT	-1	1796666541173	1796666541205	1	no order of the coin
+blow of 5 %	mine	SOPHUSDT	1	1792047600389	1792047600394	1	no blow within 60 s
+blow of 5 %	mine	SOPHUSDT	1	1796424429610	1796424429614	1	no blow within 60 s
+blow of 5 %	mine	SOPHUSDT	1	1796666940338	1796666940342	1	no blow within 60 s
+blow of 5 %	mine	SPACEUSDT	1	1796646849302	1796646849306	0	no order of the coin
+blow of 5 %	mine	SPELLUSDT	-1	1796424523016	1796424523027	1	no order of the coin
+blow of 5 %	mine	SPORTFUNUSDT	-1	1796424443174	1796424443726	0	no order of the coin
+blow of 5 %	mine	SQDUSDT	-1	1795491935413	1795491935423	0	no order of the coin
+blow of 5 %	mine	SQDUSDT	1	1795492013484	1795492017341	0	no order of the coin
+blow of 5 %	mine	STABLEUSDT	-1	1796358175393	1796358175397	1	no order of the coin
+blow of 5 %	mine	STARUSDT	-1	1791904817098	1791904817102	0	no order of the coin
+blow of 5 %	mine	STARUSDT	-1	1796424445341	1796424445353	0	no order of the coin
+blow of 5 %	mine	STARUSDT	-1	1796424516198	1796424516419	0	no order of the coin
+blow of 5 %	mine	STARUSDT	-1	1796425820270	1796425820438	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1791338477240	1791338477259	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1792031061430	1792031061442	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1794069454375	1794069454379	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1796424416726	1796424416860	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1796425827085	1796425827091	0	no order of the coin
+blow of 5 %	mine	STARUSDT	1	1797583072996	1797583073012	0	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1792108898257	1792108898820	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1792108966234	1792108966283	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1792109101901	1792109102268	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1792109564870	1792109565546	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1792110621495	1792110621619	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	-1	1796424462928	1796424463625	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792108891796	1792108891801	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792109056219	1792109056912	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792109497757	1792109497761	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792110102867	1792110102871	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792110615648	1792110617062	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792113891931	1792113891943	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792113968347	1792113968352	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1792121106650	1792121106654	1	no order of the coin
+blow of 5 %	mine	STBLUSDT	1	1796425711579	1796425711854	1	no order of the coin
+blow of 5 %	mine	STOUSDT	-1	1796424435192	1796424435228	0	no order of the coin
+blow of 5 %	mine	STOUSDT	1	1796424436072	1796424436078	0	no order of the coin
+blow of 5 %	mine	STRKUSDT	-1	1796627415076	1796627415083	0	no order of the coin
+blow of 5 %	mine	SWARMSUSDT	-1	1796021539407	1796021539549	1	no blow within 60 s
+blow of 5 %	mine	SWARMSUSDT	-1	1796424434527	1796424434532	1	no blow within 60 s
+blow of 5 %	mine	SWARMSUSDT	1	1796021566785	1796021566789	1	no blow within 60 s
+blow of 5 %	mine	SWARMSUSDT	1	1796424429324	1796424429391	1	no blow within 60 s
+blow of 5 %	mine	SYNUSDT	1	1796425775274	1796425775278	1	no blow within 60 s
+blow of 5 %	mine	SYNUSDT	1	1796426008371	1796426008378	1	no blow within 60 s
+blow of 5 %	mine	SYNUSDT	1	1796426080448	1796426080707	1	no blow within 60 s
+blow of 5 %	mine	TACUSDT	1	1794583065661	1794583065665	0	no order of the coin
+blow of 5 %	mine	TACUSDT	1	1794800488361	1794800488365	0	no order of the coin
+blow of 5 %	mine	TACUSDT	1	1796424439185	1796424439189	0	no order of the coin
+blow of 5 %	mine	TAGUSDT	-1	1796424419387	1796424419397	1	no order of the coin
+blow of 5 %	mine	TAGUSDT	1	1796424418649	1796424418725	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797206866688	1797206866693	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797207332311	1797207332315	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797207492808	1797207492812	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797209346822	1797209346923	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797209945226	1797209945230	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	-1	1797465600907	1797465600911	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	1	1797207491093	1797207491105	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	1	1797209348047	1797209348078	1	no order of the coin
+blow of 5 %	mine	TAIKOUSDT	1	1797209929026	1797209929031	1	no order of the coin
+blow of 5 %	mine	TAKEUSDT	-1	1796425713486	1796425713492	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	-1	1796637621557	1796637621564	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	-1	1797417334478	1797417334482	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	-1	1797532985344	1797533000867	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	-1	1797566480620	1797566480626	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1791116063650	1791116063662	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1796425556425	1796425562737	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1796425618222	1796425618226	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1796425680825	1796425680865	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1796425747602	1796425747607	1	no blow within 60 s
+blow of 5 %	mine	TAKEUSDT	1	1796425824498	1796425824504	1	no blow within 60 s
+blow of 5 %	mine	TAUSDT	-1	1794220324058	1794220325000	1	no order of the coin
+blow of 5 %	mine	TAUSDT	-1	1795686726097	1795686726102	1	no order of the coin
+blow of 5 %	mine	TAUSDT	-1	1796424466183	1796424466216	1	no order of the coin
+blow of 5 %	mine	THEUSDT	1	1795154414640	1795154414646	1	no blow within 60 s
+blow of 5 %	mine	TIAUSDT	1	1793319715845	1793319715850	0	no order of the coin
+blow of 5 %	mine	TOWNSUSDT	1	1793319722133	1793319722148	1	no order of the coin
+blow of 5 %	mine	TOWNSUSDT	1	1796424508966	1796424508971	1	no order of the coin
+blow of 5 %	mine	TRADOORUSDT	-1	1796424419419	1796424419455	1	no order of the coin
+blow of 5 %	mine	TRADOORUSDT	-1	1796424547282	1796424547311	1	no order of the coin
+blow of 5 %	mine	TRADOORUSDT	1	1796424418345	1796424418389	1	no order of the coin
+blow of 5 %	mine	TRADOORUSDT	1	1796425797188	1796425797197	1	no order of the coin
+blow of 5 %	mine	TRBUSDT	-1	1796186023773	1796186023779	0	no order of the coin
+blow of 5 %	mine	TRIAUSDT	1	1796425659199	1796425659227	0	no order of the coin
+blow of 5 %	mine	TRUSTUSDT	-1	1797465601280	1797465601592	0	no order of the coin
+blow of 5 %	mine	TRUTHUSDT	1	1797014674927	1797014674937	1	no blow within 60 s
+blow of 5 %	mine	TRUTHUSDT	1	1797228089094	1797228089099	1	no blow within 60 s
+blow of 5 %	mine	TURTLEUSDT	-1	1793399361214	1793399361219	0	no order of the coin
+blow of 5 %	mine	TURTLEUSDT	1	1791227645326	1791227645335	0	no order of the coin
+blow of 5 %	mine	TURTLEUSDT	1	1793400802789	1793400802794	0	no order of the coin
+blow of 5 %	mine	TURTLEUSDT	1	1796424517040	1796424517057	0	no order of the coin
+blow of 5 %	mine	TUTUSDT	-1	1796424435981	1796424436133	0	no order of the coin
+blow of 5 %	mine	TUTUSDT	1	1796424429347	1796424429391	0	no order of the coin
+blow of 5 %	mine	UAIUSDT	-1	1793904261688	1793904261761	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793934513367	1793934513394	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793941145082	1793941145087	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793947047853	1793947047870	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793947195526	1793947195532	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793957039001	1793957039013	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793973386218	1793973386224	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1793985243340	1793985243345	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	-1	1796424453206	1796424453246	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1790931416458	1790931416467	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1791814431254	1791814431263	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793508187031	1793508187035	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793508271745	1793508271751	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793519756106	1793519756113	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793930610512	1793930610516	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793935160884	1793935160888	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793962893892	1793962893896	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793971340980	1793971340991	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793973050878	1793973050888	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793973306061	1793973307996	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793989729015	1793989729029	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793989940510	1793989940520	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793990897516	1793990897532	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793991079462	1793991079469	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1793991522600	1793991522604	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1794029708532	1794029708540	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1794265482551	1794265482564	1	no blow within 60 s
+blow of 5 %	mine	UAIUSDT	1	1796424450214	1796424450266	1	no blow within 60 s
+blow of 5 %	mine	USUSDT	-1	1791904817428	1791904817439	0	no order of the coin
+blow of 5 %	mine	USUSDT	1	1790916068618	1790916068624	0	no order of the coin
+blow of 5 %	mine	USUSDT	1	1791184860719	1791184860723	0	no order of the coin
+blow of 5 %	mine	USUSDT	1	1796424437639	1796424437850	0	no order of the coin
+blow of 5 %	mine	USUSDT	1	1796425787296	1796425787324	0	no order of the coin
+blow of 5 %	mine	VELVETUSDT	-1	1796424489200	1796424489229	1	no blow within 60 s
+blow of 5 %	mine	VELVETUSDT	1	1795046472044	1795046472048	1	no blow within 60 s
+blow of 5 %	mine	VELVETUSDT	1	1795082168782	1795082168786	1	no blow within 60 s
+blow of 5 %	mine	VELVETUSDT	1	1795787128727	1795787128731	1	no blow within 60 s
+blow of 5 %	mine	VELVETUSDT	1	1796120923206	1796120923210	1	no blow within 60 s
+blow of 5 %	mine	VELVETUSDT	1	1796424511688	1796424511695	1	no blow within 60 s
+blow of 5 %	mine	VTHOUSDT	1	1791270775374	1791270775378	1	no order of the coin
+blow of 5 %	mine	WCTUSDT	-1	1795902324204	1795902324209	0	no order of the coin
+blow of 5 %	mine	WETUSDT	1	1792839131811	1792839131815	0	no order of the coin
+blow of 5 %	mine	WLFIUSDT	1	1795840579068	1795840579492	1	no order of the coin
+blow of 5 %	mine	WOOUSDT	1	1796985817027	1796985817031	0	no order of the coin
+blow of 5 %	mine	XAIUSDT	1	1795904394006	1795904394467	0	no order of the coin
+blow of 5 %	mine	XANUSDT	-1	1792783435733	1792783436406	1	no order of the coin
+blow of 5 %	mine	XANUSDT	1	1796424518435	1796424518439	1	no order of the coin
+blow of 5 %	mine	XNYUSDT	-1	1791904817852	1791904817865	1	no order of the coin
+blow of 5 %	mine	XNYUSDT	-1	1796424531577	1796424531597	1	no order of the coin
+blow of 5 %	mine	XPINUSDT	-1	1796425774653	1796425775169	1	no order of the coin
+blow of 5 %	mine	XPLUSDT	-1	1793507579360	1793507579367	1	no order of the coin
+blow of 5 %	mine	XPLUSDT	1	1796424428935	1796424428939	1	no blow within 60 s
+blow of 5 %	mine	XTZUSDT	1	1791338478984	1791338479254	0	no order of the coin
+blow of 5 %	mine	XVSUSDT	-1	1792783435538	1792783435543	0	no order of the coin
+blow of 5 %	mine	YBUSDT	-1	1796012642570	1796012642574	1	no order of the coin
+blow of 5 %	mine	ZEREBROUSDT	-1	1792117272048	1792117272056	1	no order of the coin
+blow of 5 %	mine	ZEREBROUSDT	-1	1796424523504	1796424524085	1	no order of the coin
+blow of 5 %	mine	ZEREBROUSDT	1	1792025243595	1792025243599	1	no order of the coin
+blow of 5 %	mine	ZESTUSDT	-1	1791772911483	1791772911495	0	no order of the coin
+blow of 5 %	mine	ZESTUSDT	-1	1792648575938	1792648575943	0	no order of the coin
+blow of 5 %	mine	ZESTUSDT	-1	1792783435352	1792783435359	0	no order of the coin
+blow of 5 %	mine	ZESTUSDT	-1	1797301403066	1797301403074	0	no order of the coin
+blow of 5 %	mine	ZETAUSDT	-1	1796717939313	1796717939317	0	no order of the coin
+blow of 5 %	mine	ZILUSDT	1	1792135800423	1792135800427	1	no order of the coin
+blow of 5 %	mine	ZILUSDT	1	1795154414640	1795154414645	1	no order of the coin
+blow of 5 %	mine	ZKCUSDT	1	1791338475882	1791338475900	1	no order of the coin
+blow of 5 %	mine	哈基米USDT	-1	1791904817307	1791904817312	0	no order of the coin
+blow of 5 %	mine	哈基米USDT	-1	1796424438288	1796424438381	0	no order of the coin
+blow of 5 %	mine	哈基米USDT	-1	1796425664777	1796425665032	0	no order of the coin
+blow of 5 %	mine	哈基米USDT	1	1796424542038	1796424542166	0	no order of the coin
+blow of 5 %	mine	哈基米USDT	1	1796425855813	1796425855838	0	no order of the coin
+blow of 5 %	mine	币安人生USDT	-1	1794708427608	1794708427612	1	no order of the coin
+blow of 5 %	mine	我踏马来了USDT	1	1796424429611	1796424429616	0	no order of the coin
+blow of 5 %	mine	牛来USDT	-1	1791904817176	1791904817181	0	no order of the coin
+blow of 5 %	mine	牛来USDT	-1	1795443333261	1795443333265	0	no order of the coin
+blow of 5 %	mine	牛来USDT	-1	1796425774978	1796425777129	0	no order of the coin
+blow of 5 %	mine	牛来USDT	1	1791013581342	1791013581350	0	no order of the coin
+blow of 5 %	mine	牛来USDT	1	1793645006162	1793645006166	0	no order of the coin
+blow of 5 %	mine	牛来USDT	1	1795747527458	1795747527463	0	no order of the coin
+blow of 5 %	mine	牛来USDT	1	1796425773844	1796425773848	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1790876707524	1790876707536	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1790912627836	1790912627847	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1790927435901	1790927435907	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1791074070607	1791074070611	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1791503002124	1791503002129	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1791904817888	1791904817910	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1792355053386	1792355053524	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1795189796658	1795189796702	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1796424464131	1796424464305	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1796424526234	1796424526638	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1796425659078	1796425659083	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1796425811476	1796425812891	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1797081894004	1797081894244	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	-1	1797082052460	1797082052648	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790852283460	1790852283464	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790856081737	1790856081741	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790906910176	1790906910180	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790913908848	1790913908852	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790915515125	1790915515129	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790946634556	1790946634560	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790965422139	1790965422143	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790995050650	1790995050654	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1790998307600	1790998307605	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1791211988803	1791211988816	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1791323014102	1791323014107	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1791327153243	1791327153247	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1791768237255	1791768237260	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1792322521278	1792322521301	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1792323692581	1792323692588	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1792352352462	1792352352472	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1792386277828	1792386277832	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1793306839098	1793306839102	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1794902944778	1794902944782	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1794905340140	1794905340664	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1794907974386	1794907974391	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1796424463014	1796424463073	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1796425805935	1796425807080	0	no order of the coin
+blow of 5 %	mine	龙虾USDT	1	1796425904241	1796425904245	0	no order of the coin
+event table, 5 % or more	mine	1000000BOBUSDT	-1	1791173675734	1791173693805	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	-1	1791175221092	1791175221102	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	-1	1791179602408	1791179602412	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	-1	1791183848972	1791183848984	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	1	1790822714330	1790822714335	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	1	1791036622427	1791036622431	1	no blow within 60 s
+event table, 5 % or more	mine	1000000BOBUSDT	1	1791183850326	1791183856405	1	no blow within 60 s
+event table, 5 % or more	mine	1000CHEEMSUSDT	1	1796425769550	1796425769556	0	no order of the coin
+event table, 5 % or more	mine	1000CHEEMSUSDT	1	1796821772998	1796821773070	0	no order of the coin
+event table, 5 % or more	mine	1000RATSUSDT	1	1791852789485	1791852789490	1	no blow within 60 s
+event table, 5 % or more	mine	1000SATSUSDT	-1	1796424444832	1796424445574	0	no order of the coin
+event table, 5 % or more	mine	1000SATSUSDT	1	1791472989324	1791472989452	0	no order of the coin
+event table, 5 % or more	mine	2ZUSDT	1	1791210815844	1791210815848	0	no order of the coin
+event table, 5 % or more	mine	4USDT	-1	1791904817068	1791904817073	1	no order of the coin
+event table, 5 % or more	mine	4USDT	-1	1794746142180	1794746142185	1	no order of the coin
+event table, 5 % or more	mine	4USDT	-1	1796424450704	1796424450834	1	no order of the coin
+event table, 5 % or more	mine	4USDT	1	1792671416075	1792671416079	1	no order of the coin
+event table, 5 % or more	mine	ACEUSDT	-1	1795372018839	1795372020909	1	no blow within 60 s
+event table, 5 % or more	mine	ACEUSDT	-1	1795372082055	1795372082317	1	no blow within 60 s
+event table, 5 % or more	mine	ACEUSDT	-1	1795372951595	1795372952058	1	no blow within 60 s
+event table, 5 % or more	mine	ACEUSDT	1	1795371637115	1795371637546	1	no blow within 60 s
+event table, 5 % or more	mine	ACEUSDT	1	1795373086015	1795373086026	1	no blow within 60 s
+event table, 5 % or more	mine	ACTUSDT	1	1793327478461	1793327478507	1	no blow within 60 s
+event table, 5 % or more	mine	ACTUSDT	1	1796424429615	1796424429619	1	no blow within 60 s
+event table, 5 % or more	mine	ACTUSDT	1	1796424521890	1796424521894	1	no blow within 60 s
+event table, 5 % or more	mine	ACTUSDT	1	1797257998961	1797257998968	1	no blow within 60 s
+event table, 5 % or more	mine	ACUUSDT	-1	1792032548314	1792032548319	0	no order of the coin
+event table, 5 % or more	mine	AEROUSDT	1	1793927656868	1793927656872	0	no order of the coin
+event table, 5 % or more	mine	AGLDUSDT	1	1796424439293	1796424439438	0	no order of the coin
+event table, 5 % or more	mine	AGTUSDT	-1	1790995419338	1790995419348	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1790996019601	1790996019737	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1791084114497	1791084114503	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1791473014306	1791473014752	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792076826974	1792076827003	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792077289976	1792077290019	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792078487147	1792078487152	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792079259905	1792079259911	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792079511967	1792079511971	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792082884275	1792082884280	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792083005883	1792083005887	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792084679459	1792084679463	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792094251119	1792094251123	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792094446517	1792094447883	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792097951929	1792097951934	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792378822689	1792378822702	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1792651370060	1792651370064	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793648344016	1793648344022	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793667533636	1793667533640	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793682763819	1793682763832	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793691279825	1793691279832	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793696266278	1793696266289	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793702526717	1793702526724	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793709287623	1793709287627	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793709761050	1793709761061	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1793710571231	1793710571236	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1796136555955	1796136555960	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1796137180662	1796137180673	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1796433501794	1796433501838	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1796433736820	1796433736825	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1796894892770	1796894892776	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	-1	1797155584101	1797155584107	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1790996012337	1790996012344	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1791084665695	1791084665699	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1791084873224	1791084873285	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1791624977560	1791624977568	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1791788213556	1791788213564	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1792094252147	1792094253072	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1792094381528	1792094381532	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1792399826368	1792399826372	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1792651365687	1792651365699	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1792918907492	1792918907502	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1793685097370	1793685097383	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1793685162385	1793685162390	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1793688559330	1793688559334	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1794382405565	1794382405571	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1794645621825	1794645621833	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1794734655163	1794734655167	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1794991113700	1794991113704	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1796096295215	1796096295219	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1796099477251	1796099477255	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1796139043232	1796139043512	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1796629018719	1796629018732	1	no blow within 60 s
+event table, 5 % or more	mine	AGTUSDT	1	1796980930520	1796980930525	1	no blow within 60 s
+event table, 5 % or more	mine	AIAUSDT	-1	1791425764703	1791425764797	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1791904817721	1791904817726	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1796302455614	1796302456153	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1796302527296	1796302527300	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1796424463257	1796424464071	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1796424537160	1796424537166	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1797320590474	1797320590478	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	-1	1797345429210	1797345429214	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	1	1796302441609	1796302441615	0	no order of the coin
+event table, 5 % or more	mine	AIAUSDT	1	1796424441202	1796424441208	0	no order of the coin
+event table, 5 % or more	mine	AINUSDT	-1	1791039108256	1791039108261	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1791322617679	1791322617684	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1791654290813	1791654290818	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1791904817627	1791904817640	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793018988710	1793018988716	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793113681187	1793113681191	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793340477890	1793340478785	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793340551930	1793340553701	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793732274801	1793732274807	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1793735222628	1793735222640	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1794218886938	1794218886952	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1796315341822	1796315343245	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1796315412108	1796315412113	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	-1	1796424456899	1796424456922	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1791039111170	1791039111193	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1791039193102	1791039193106	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1791171526065	1791171526069	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1791171878129	1791171878138	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1791171968447	1791171968452	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1794203852712	1794203852717	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1794217610224	1794217610229	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1794219754369	1794219765139	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1794220683843	1794220684073	1	no blow within 60 s
+event table, 5 % or more	mine	AINUSDT	1	1796315406308	1796315407566	1	no blow within 60 s
+event table, 5 % or more	mine	AIOTUSDT	-1	1791739214276	1791739214280	1	no order of the coin
+event table, 5 % or more	mine	AIOTUSDT	-1	1791904817074	1791904817079	1	no order of the coin
+event table, 5 % or more	mine	AIOTUSDT	-1	1797515594002	1797515594006	1	no order of the coin
+event table, 5 % or more	mine	AIOTUSDT	1	1792320084323	1792320084328	1	no blow within 60 s
+event table, 5 % or more	mine	AIOTUSDT	1	1793445465302	1793445465306	1	no blow within 60 s
+event table, 5 % or more	mine	AIOUSDT	-1	1793883545478	1793883545484	1	no order of the coin
+event table, 5 % or more	mine	AIOUSDT	-1	1796424442379	1796424442429	1	no order of the coin
+event table, 5 % or more	mine	AIOUSDT	1	1796425636459	1796425636482	1	no order of the coin
+event table, 5 % or more	mine	AKEUSDT	-1	1793897997051	1793897997056	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793944952640	1793944952646	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793947061211	1793947061220	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793967743547	1793967743555	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793973740311	1793973740486	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793975475773	1793975475777	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1793999180013	1793999180017	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794042523176	1794042523253	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794216417228	1794216417236	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794219158049	1794219158055	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794226264005	1794226264011	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794579361409	1794579361414	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794582351193	1794582352979	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794583941382	1794583942314	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794584184276	1794584184280	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794585051633	1794585051637	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794585885220	1794585885226	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794586552603	1794586552888	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794588078176	1794588078323	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794591022812	1794591022942	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794604280307	1794604280311	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794620566930	1794620566934	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794649505365	1794649505585	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794713728077	1794713728082	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1794721623896	1794721623901	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	-1	1795171065979	1795171065985	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1793898115436	1793898116400	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1793906718001	1793906718791	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1793934727056	1793934731271	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1793935736028	1793935738303	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794013513813	1794013513818	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794215406108	1794215406113	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794226278210	1794226278239	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794269063288	1794269064003	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794568801623	1794568801636	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794585097698	1794585097704	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1794648156161	1794648159822	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1795185363555	1795185363777	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1795240072724	1795240075704	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1795706991754	1795706991759	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1796424428486	1796424428507	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1796424533850	1796424533854	1	no blow within 60 s
+event table, 5 % or more	mine	AKEUSDT	1	1797064592967	1797064592971	1	no blow within 60 s
+event table, 5 % or more	mine	ALCHUSDT	-1	1796425783148	1796425783853	0	no order of the coin
+event table, 5 % or more	mine	ALLOUSDT	1	1796836132157	1796836132367	0	no order of the coin
+event table, 5 % or more	mine	ALPINEUSDT	-1	1796424439817	1796424448236	0	no order of the coin
+event table, 5 % or more	mine	ALPINEUSDT	1	1796424512308	1796424512313	0	no order of the coin
+event table, 5 % or more	mine	ANIMEUSDT	-1	1792083590057	1792083590109	0	no order of the coin
+event table, 5 % or more	mine	ANIMEUSDT	1	1792083591380	1792083591708	0	no order of the coin
+event table, 5 % or more	mine	APRUSDT	-1	1792904311864	1792904311868	1	no order of the coin
+event table, 5 % or more	mine	APRUSDT	-1	1792931705651	1792931706536	1	no order of the coin
+event table, 5 % or more	mine	APRUSDT	1	1792588720851	1792588720856	1	no blow within 60 s
+event table, 5 % or more	mine	APRUSDT	1	1792908642446	1792908642451	1	no blow within 60 s
+event table, 5 % or more	mine	APRUSDT	1	1792909056059	1792909056063	1	no blow within 60 s
+event table, 5 % or more	mine	APRUSDT	1	1792910877757	1792910877764	1	no blow within 60 s
+event table, 5 % or more	mine	APRUSDT	1	1792923107527	1792923107539	1	no blow within 60 s
+event table, 5 % or more	mine	ARCUSDT	1	1791852809561	1791852809567	1	no order of the coin
+event table, 5 % or more	mine	ARCUSDT	1	1791884619638	1791884619644	1	no order of the coin
+event table, 5 % or more	mine	ARCUSDT	1	1791992584732	1791992585732	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	-1	1791904817941	1791904817946	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	-1	1793020988257	1793020988261	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	-1	1793024272469	1793024272474	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	-1	1794390448050	1794390448057	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	-1	1794906855900	1794906855907	1	no order of the coin
+event table, 5 % or more	mine	ARIAUSDT	1	1792352048926	1792352048930	1	no blow within 60 s
+event table, 5 % or more	mine	ARIAUSDT	1	1793065788006	1793065788010	1	no blow within 60 s
+event table, 5 % or more	mine	ARKUSDT	1	1797343711356	1797343711461	0	no order of the coin
+event table, 5 % or more	mine	ASRUSDT	-1	1796424448784	1796424449344	1	no order of the coin
+event table, 5 % or more	mine	ASRUSDT	1	1796424447161	1796424447182	1	no order of the coin
+event table, 5 % or more	mine	ASTERUSDT	-1	1795442306295	1795442306319	0	no order of the coin
+event table, 5 % or more	mine	ATHUSDT	1	1796425682249	1796425682398	0	no order of the coin
+event table, 5 % or more	mine	ATUSDT	-1	1792583216845	1792583216849	1	no blow within 60 s
+event table, 5 % or more	mine	ATUSDT	1	1791473023333	1791473023448	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	-1	1796424440733	1796424440808	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	-1	1796476557912	1796476557939	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	-1	1796525573486	1796525573490	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	1	1796424439111	1796424439115	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	1	1796582105578	1796582105935	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	1	1796583370355	1796583370359	1	no blow within 60 s
+event table, 5 % or more	mine	AVAAIUSDT	1	1796791021701	1796791021705	1	no blow within 60 s
+event table, 5 % or more	mine	AWEUSDT	-1	1796424439845	1796424439865	0	no order of the coin
+event table, 5 % or more	mine	AWEUSDT	1	1796424438619	1796424438637	0	no order of the coin
+event table, 5 % or more	mine	AWEUSDT	1	1796425637473	1796425637480	0	no order of the coin
+event table, 5 % or more	mine	AZTECUSDT	-1	1796625654938	1796625655205	0	no order of the coin
+event table, 5 % or more	mine	AZTECUSDT	-1	1796625781503	1796625782648	0	no order of the coin
+event table, 5 % or more	mine	BANANAUSDT	-1	1795905579824	1795905579829	0	no order of the coin
+event table, 5 % or more	mine	BANKUSDT	-1	1797301403065	1797301403074	0	no order of the coin
+event table, 5 % or more	mine	BARDUSDT	1	1796980389475	1796980389515	1	no order of the coin
+event table, 5 % or more	mine	BARDUSDT	1	1796980636874	1796980636878	1	no order of the coin
+event table, 5 % or more	mine	BBUSDT	1	1796714389925	1796714389930	0	no order of the coin
+event table, 5 % or more	mine	BEATUSDT	-1	1792030980498	1792030980503	1	no order of the coin
+event table, 5 % or more	mine	BEATUSDT	-1	1796424400894	1796424401117	1	no order of the coin
+event table, 5 % or more	mine	BEATUSDT	-1	1796424460967	1796424460979	1	no order of the coin
+event table, 5 % or more	mine	BEATUSDT	-1	1796424583916	1796424583925	1	no order of the coin
+event table, 5 % or more	mine	BELUSDT	1	1796424456265	1796424456295	1	no order of the coin
+event table, 5 % or more	mine	BICOUSDT	1	1796424447422	1796424447429	0	no order of the coin
+event table, 5 % or more	mine	BIGTIMEUSDT	1	1795746611111	1795746614914	0	no order of the coin
+event table, 5 % or more	mine	BIOUSDT	-1	1791338483639	1791338483872	0	no order of the coin
+event table, 5 % or more	mine	BIOUSDT	1	1791338479878	1791338479889	0	no order of the coin
+event table, 5 % or more	mine	BIRBUSDT	-1	1792801522780	1792801524775	0	no order of the coin
+event table, 5 % or more	mine	BIRBUSDT	-1	1792802099060	1792802099833	0	no order of the coin
+event table, 5 % or more	mine	BIRBUSDT	1	1792802608329	1792802608610	0	no order of the coin
+event table, 5 % or more	mine	BIRBUSDT	1	1792802680714	1792802680718	0	no order of the coin
+event table, 5 % or more	mine	BLESSUSDT	-1	1796181785572	1796181785584	1	no order of the coin
+event table, 5 % or more	mine	BLESSUSDT	1	1793188405227	1793188405241	1	no blow within 60 s
+event table, 5 % or more	mine	BLESSUSDT	1	1793190196832	1793190196836	1	no blow within 60 s
+event table, 5 % or more	mine	BLUAIUSDT	-1	1791904817128	1791904817142	1	no order of the coin
+event table, 5 % or more	mine	BLUAIUSDT	1	1796424432692	1796424432714	1	no order of the coin
+event table, 5 % or more	mine	BLURUSDT	-1	1793390794867	1793390794873	1	no order of the coin
+event table, 5 % or more	mine	BMTUSDT	-1	1792809301667	1792809301675	0	no order of the coin
+event table, 5 % or more	mine	BMTUSDT	-1	1796425779371	1796425779377	0	no order of the coin
+event table, 5 % or more	mine	BMTUSDT	1	1792815531805	1792815531818	0	no order of the coin
+event table, 5 % or more	mine	BREVUSDT	1	1794928970514	1794928971361	0	no order of the coin
+event table, 5 % or more	mine	BREVUSDT	1	1794966380157	1794966381232	0	no order of the coin
+event table, 5 % or more	mine	BROCCOLIF3BUSDT	-1	1791904817977	1791904817984	0	no order of the coin
+event table, 5 % or more	mine	BROCCOLIF3BUSDT	-1	1796424687906	1796424688007	0	no order of the coin
+event table, 5 % or more	mine	BROCCOLIF3BUSDT	1	1796424468698	1796424468892	0	no order of the coin
+event table, 5 % or more	mine	BRUSDT	-1	1791071946018	1791071946025	1	no blow within 60 s
+event table, 5 % or more	mine	BSBUSDT	-1	1792783432453	1792783432468	0	no order of the coin
+event table, 5 % or more	mine	BSBUSDT	-1	1796424442344	1796424442361	0	no order of the coin
+event table, 5 % or more	mine	BSBUSDT	1	1791473023315	1791473023323	0	no order of the coin
+event table, 5 % or more	mine	BSBUSDT	1	1796424438638	1796424438651	0	no order of the coin
+event table, 5 % or more	mine	BSBUSDT	1	1796425776683	1796425776694	0	no order of the coin
+event table, 5 % or more	mine	BTRUSDT	-1	1791812466400	1791812466405	1	no order of the coin
+event table, 5 % or more	mine	BTRUSDT	1	1791888799774	1791888799779	1	no blow within 60 s
+event table, 5 % or more	mine	BTWUSDT	-1	1790949979848	1790949979861	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791054834561	1791054834600	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791055201479	1791055201484	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791222402863	1791222402875	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791331924646	1791331924650	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791822512270	1791822512282	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791904817677	1791904817692	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1791948768746	1791948768751	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792235086948	1792235086952	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792536377718	1792536377748	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792601510651	1792601510660	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792601580941	1792601580946	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792702294126	1792702294130	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1792705989214	1792705989223	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793026511329	1793026513159	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793028497370	1793028497384	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793028562322	1793028562330	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793033278476	1793033278484	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793034694862	1793034694867	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793035602037	1793035602041	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793077896887	1793077896895	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793412630085	1793412630091	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1793709332623	1793709332627	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1794624970158	1794624970166	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1794897173341	1794897173345	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1795303204865	1795303204870	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1796048204782	1796048204789	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1796439719704	1796439719709	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1796494848091	1796494848095	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1796979398594	1796979398645	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1797021454263	1797021454269	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	-1	1797102740768	1797102740772	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1790855711619	1790855711634	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1790864281333	1790864281340	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1790976538163	1790976538175	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791054842265	1791054842591	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791055205953	1791055205966	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791063771712	1791063771731	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791222403886	1791222403958	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791699272990	1791699273008	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791699361548	1791699361559	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791904818740	1791904818744	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1791952831812	1791952831845	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1792577457917	1792577457928	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1792656392071	1792656392082	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1792673632598	1792673632608	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1793002608921	1793002608933	0	no order of the coin
+event table, 5 % or more	mine	BTWUSDT	1	1796424460708	1796424460715	0	no order of the coin
+event table, 5 % or more	mine	BULLAUSDT	-1	1791904817571	1791904817581	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1793132676132	1793132676136	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1793979390639	1793979390643	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1794586758366	1794586758414	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1794705769702	1794705769707	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1794793467956	1794793468076	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1794793532482	1794793532558	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795715732338	1795715732343	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795717415761	1795717415765	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795727662143	1795727662147	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795745173986	1795745174021	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795746031473	1795746031478	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795778437086	1795778437108	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795832620341	1795832620347	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1795940606875	1795940606888	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796450447582	1796450447587	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796450517701	1796450518960	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796450580508	1796450580555	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796450881764	1796450882667	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796451545092	1796451545833	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	-1	1796458573251	1796458573257	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1791904818603	1791904818607	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1794592677497	1794592677528	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1794705768696	1794705768700	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1794793575541	1794793575681	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1795697386659	1795697386663	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1795717693036	1795717693040	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1795746032489	1795746034065	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796380392374	1796380392378	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450370175	1796450370181	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450431171	1796450431206	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450493687	1796450493691	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450556294	1796450556300	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450640758	1796450640807	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796450781399	1796450781798	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796451540262	1796451540266	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796468345735	1796468345740	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796575943198	1796575945421	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796600422080	1796600422092	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796614626017	1796614626021	1	no blow within 60 s
+event table, 5 % or more	mine	BULLAUSDT	1	1796650328170	1796650328175	1	no blow within 60 s
+event table, 5 % or more	mine	BUSDT	-1	1796424029525	1796424031602	1	no order of the coin
+event table, 5 % or more	mine	CAPUSDT	-1	1791375021192	1791375021197	0	no order of the coin
+event table, 5 % or more	mine	CAPUSDT	-1	1794058242020	1794058242025	0	no order of the coin
+event table, 5 % or more	mine	CAPUSDT	1	1793177592286	1793177592290	0	no order of the coin
+event table, 5 % or more	mine	CAPUSDT	1	1797519573989	1797519573995	0	no order of the coin
+event table, 5 % or more	mine	CARVUSDT	1	1796425634491	1796425634495	0	no order of the coin
+event table, 5 % or more	mine	CATIUSDT	1	1796425743621	1796425743657	1	no order of the coin
+event table, 5 % or more	mine	CELRUSDT	1	1791338479477	1791338479497	0	no order of the coin
+event table, 5 % or more	mine	CELRUSDT	1	1791473012565	1791473012584	0	no order of the coin
+event table, 5 % or more	mine	CFGUSDT	-1	1797292807043	1797292807627	0	no order of the coin
+event table, 5 % or more	mine	CHILLGUYUSDT	-1	1796424523610	1796424523732	0	no order of the coin
+event table, 5 % or more	mine	CHILLGUYUSDT	1	1796424472720	1796424473086	0	no order of the coin
+event table, 5 % or more	mine	CLANKERUSDT	1	1793829736159	1793829736164	0	no order of the coin
+event table, 5 % or more	mine	CLOUSDT	-1	1791338486285	1791338486356	1	no blow within 60 s
+event table, 5 % or more	mine	CLOUSDT	-1	1796424439600	1796424439659	1	no blow within 60 s
+event table, 5 % or more	mine	CLOUSDT	1	1791338478747	1791338478755	1	no blow within 60 s
+event table, 5 % or more	mine	CLOUSDT	1	1791472988253	1791472988280	1	no blow within 60 s
+event table, 5 % or more	mine	CLOUSDT	1	1796424429160	1796424429165	1	no blow within 60 s
+event table, 5 % or more	mine	COAIUSDT	-1	1792031084289	1792031084294	1	no order of the coin
+event table, 5 % or more	mine	COAIUSDT	1	1792031083287	1792031083301	1	no order of the coin
+event table, 5 % or more	mine	COLLECTUSDT	-1	1791338492603	1791338493476	0	no order of the coin
+event table, 5 % or more	mine	COLLECTUSDT	1	1791338479852	1791338479872	0	no order of the coin
+event table, 5 % or more	mine	COOKIEUSDT	-1	1795798085928	1795798088049	0	no order of the coin
+event table, 5 % or more	mine	COOKIEUSDT	-1	1796424448630	1796424448679	0	no order of the coin
+event table, 5 % or more	mine	COOKIEUSDT	-1	1797474605957	1797474605962	0	no order of the coin
+event table, 5 % or more	mine	COOKIEUSDT	1	1797474608393	1797474608545	0	no order of the coin
+event table, 5 % or more	mine	CROSSUSDT	-1	1796425789268	1796425791932	1	no order of the coin
+event table, 5 % or more	mine	CROSSUSDT	1	1796425770883	1796425771115	1	no order of the coin
+event table, 5 % or more	mine	CTRUSDT	1	1792469366773	1792469366779	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	-1	1790840704337	1790840704940	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	-1	1792395601175	1792395601189	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	-1	1796424465325	1796424465390	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	1	1790840702728	1790840702912	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	1	1796424471193	1796424471201	0	no order of the coin
+event table, 5 % or more	mine	CTUSDT	1	1796425637704	1796425637709	0	no order of the coin
+event table, 5 % or more	mine	CUSDT	1	1796548349404	1796548349411	1	no order of the coin
+event table, 5 % or more	mine	CVCUSDT	-1	1797577224488	1797577224493	1	no order of the coin
+event table, 5 % or more	mine	CVCUSDT	1	1797577200335	1797577200339	1	no order of the coin
+event table, 5 % or more	mine	CYBERUSDT	1	1793319847106	1793319847110	1	no order of the coin
+event table, 5 % or more	mine	CYSUSDT	-1	1796424530424	1796424532859	0	no order of the coin
+event table, 5 % or more	mine	CYSUSDT	1	1796425658184	1796425658189	0	no order of the coin
+event table, 5 % or more	mine	CYSUSDT	1	1796425796125	1796425796163	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1791841146835	1791841146840	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1791841208538	1791841208542	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1791841685292	1791841685871	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1791842349106	1791842350184	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1793215830149	1793215831508	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1795525257939	1795525257943	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1795595964345	1795595964357	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	-1	1796424435238	1796424435328	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841160312	1791841162368	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841225149	1791841227240	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841512327	1791841512332	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841574720	1791841574725	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841639404	1791841640107	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1791841834412	1791841834417	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1795524969946	1795524969950	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1795595429355	1795595429360	0	no order of the coin
+event table, 5 % or more	mine	DOSUSDT	1	1796424434254	1796424434258	0	no order of the coin
+event table, 5 % or more	mine	DRIFTUSDT	-1	1796424448241	1796424448345	1	no order of the coin
+event table, 5 % or more	mine	DRIFTUSDT	1	1796424441635	1796424441642	1	no order of the coin
+event table, 5 % or more	mine	DYMUSDT	-1	1791338483293	1791338485075	0	no order of the coin
+event table, 5 % or more	mine	DYMUSDT	1	1791338481916	1791338481941	0	no order of the coin
+event table, 5 % or more	mine	EDENUSDT	-1	1796871141115	1796871141136	1	no order of the coin
+event table, 5 % or more	mine	EDENUSDT	-1	1797258671946	1797258671951	1	no order of the coin
+event table, 5 % or more	mine	EDENUSDT	-1	1797286345173	1797286345178	1	no order of the coin
+event table, 5 % or more	mine	EDENUSDT	1	1797286368983	1797286368987	1	no blow within 60 s
+event table, 5 % or more	mine	EDGEUSDT	1	1796424454946	1796424455240	0	no order of the coin
+event table, 5 % or more	mine	ELSAUSDT	1	1793844310200	1793844310204	0	no order of the coin
+event table, 5 % or more	mine	ENAUSDT	1	1791981018248	1791981018253	0	no order of the coin
+event table, 5 % or more	mine	ENJUSDT	1	1791338477811	1791338477826	0	no order of the coin
+event table, 5 % or more	mine	EPICUSDT	-1	1792485027892	1792485027928	1	no order of the coin
+event table, 5 % or more	mine	EPICUSDT	1	1792217212684	1792217214244	1	no order of the coin
+event table, 5 % or more	mine	EPICUSDT	1	1792348218901	1792348218969	1	no order of the coin
+event table, 5 % or more	mine	ERAUSDT	1	1791622504939	1791622504945	1	no order of the coin
+event table, 5 % or more	mine	ERAUSDT	1	1792348658370	1792348658375	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1793519805323	1793519805336	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1793553783062	1793553783120	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1793556919766	1793556919771	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1793560797689	1793560797707	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1793612135942	1793612135946	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1796424439658	1796424440300	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	-1	1796424662035	1796424662183	1	no order of the coin
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793485167203	1793485167207	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793547005266	1793547005272	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793555281224	1793555281864	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793558024667	1793558024672	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793567714393	1793567714413	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793569850139	1793569850146	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1793591799036	1793591799040	1	no blow within 60 s
+event table, 5 % or more	mine	ESPORTSUSDT	1	1796424402299	1796424402312	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1791904816996	1791904817001	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1793109576727	1793109576731	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1793203087638	1793203087644	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1793217670951	1793217670963	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795070525095	1795070525099	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795328913290	1795328913303	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795411386373	1795411386377	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795895903569	1795895903573	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795906728888	1795906728892	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795964518217	1795964518260	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1795965111653	1795965111657	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796101790487	1796101790499	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796292552279	1796292552284	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796410762389	1796410762393	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796417461816	1796417461820	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796418556801	1796418556808	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796424237786	1796424237791	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796425700452	1796425700457	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796429740087	1796429740093	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796438167900	1796438168550	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796439250679	1796439250736	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796439384863	1796439384867	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796442981042	1796442981046	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796450693194	1796450693199	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796485604835	1796485604841	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796502444296	1796502444300	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	-1	1796520700277	1796520700281	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1793147655814	1793147655819	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1793159673406	1793159673411	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1793164621082	1793164621086	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796320521955	1796320521959	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796390184205	1796390184209	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796417466598	1796417466774	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796424455276	1796424455595	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796438707936	1796438707940	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796438767940	1796438767986	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796441119929	1796441119935	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796451736196	1796451736759	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796494886771	1796494886775	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796588945016	1796588945025	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796812503124	1796812503128	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796965049692	1796965049697	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796970644096	1796970644100	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1796972136416	1796972136420	1	no blow within 60 s
+event table, 5 % or more	mine	EVAAUSDT	1	1797426332164	1797426332169	1	no blow within 60 s
+event table, 5 % or more	mine	FARTCOINUSDT	1	1796425776271	1796425776545	0	no order of the coin
+event table, 5 % or more	mine	FFUSDT	-1	1796688238737	1796688238741	0	no order of the coin
+event table, 5 % or more	mine	FHEUSDT	-1	1796424437552	1796424437604	1	no order of the coin
+event table, 5 % or more	mine	FHEUSDT	-1	1796632089613	1796632089630	1	no order of the coin
+event table, 5 % or more	mine	FHEUSDT	1	1794174950314	1794174950340	1	no order of the coin
+event table, 5 % or more	mine	FHEUSDT	1	1796424433301	1796424433316	1	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1795972285950	1795972287832	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1795972609552	1795972610345	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1795979751235	1795979751239	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1796042165088	1796042167064	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1796044050236	1796044050240	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1796237694085	1796237694092	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1796465137702	1796465137707	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1796971009688	1796971009716	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1797258726860	1797258726890	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1797366266169	1797366266173	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	-1	1797409207160	1797409207173	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	1	1791338464450	1791338464455	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	1	1795971870805	1795971871428	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	1	1795974589782	1795974589786	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	1	1796167729679	1796167729683	0	no order of the coin
+event table, 5 % or more	mine	FIGHTUSDT	1	1796980813172	1796980813179	0	no order of the coin
+event table, 5 % or more	mine	FLOCKUSDT	1	1796424531576	1796424531620	1	no order of the coin
+event table, 5 % or more	mine	FOLKSUSDT	1	1791338479006	1791338479061	1	no order of the coin
+event table, 5 % or more	mine	FOLKSUSDT	1	1791615257328	1791615257335	1	no order of the coin
+event table, 5 % or more	mine	FORMUSDT	-1	1796424436771	1796424437109	0	no order of the coin
+event table, 5 % or more	mine	GALAUSDT	-1	1797620930612	1797620930617	0	no order of the coin
+event table, 5 % or more	mine	GOATUSDT	-1	1792064277353	1792064277358	0	no order of the coin
+event table, 5 % or more	mine	GOATUSDT	-1	1795875477943	1795875477947	0	no order of the coin
+event table, 5 % or more	mine	GOATUSDT	1	1792066625553	1792066625565	0	no order of the coin
+event table, 5 % or more	mine	GPSUSDT	1	1796424432926	1796424434190	0	no order of the coin
+event table, 5 % or more	mine	GRIFFAINUSDT	-1	1791376985422	1791376986134	0	no order of the coin
+event table, 5 % or more	mine	GRIFFAINUSDT	-1	1796424474880	1796424475143	0	no order of the coin
+event table, 5 % or more	mine	GRIFFAINUSDT	1	1796424399924	1796424399945	0	no order of the coin
+event table, 5 % or more	mine	GRIFFAINUSDT	1	1796424472154	1796424472163	0	no order of the coin
+event table, 5 % or more	mine	GTCUSDT	-1	1791799201374	1791799205053	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	-1	1791799613543	1791799613548	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	1	1791043655992	1791043656186	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	1	1791169500413	1791169500418	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	1	1791799225035	1791799225040	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	1	1792304302320	1792304302324	1	no blow within 60 s
+event table, 5 % or more	mine	GTCUSDT	1	1796425764317	1796425764323	1	no blow within 60 s
+event table, 5 % or more	mine	GUAUSDT	-1	1791904817448	1791904817470	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797334568567	1797334568605	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797411721339	1797411721530	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797412408397	1797412414163	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797412903048	1797412904472	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797435892935	1797435892941	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797436613605	1797436613613	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	-1	1797444000300	1797444000306	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1795663382155	1795663382160	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1796424437185	1796424437199	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797333292057	1797333292062	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797334080559	1797334080563	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797334567454	1797334567458	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797345145505	1797345152363	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797407501753	1797407501759	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797410649343	1797410649851	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797412421016	1797412421022	0	no order of the coin
+event table, 5 % or more	mine	GUAUSDT	1	1797435432819	1797435440499	0	no order of the coin
+event table, 5 % or more	mine	GUNUSDT	1	1796424434398	1796424434426	1	no order of the coin
+event table, 5 % or more	mine	GUNUSDT	1	1797555944227	1797555944232	1	no order of the coin
+event table, 5 % or more	mine	GWEIUSDT	-1	1796057072132	1796057072146	0	no order of the coin
+event table, 5 % or more	mine	HAEDALUSDT	-1	1795748455256	1795748459046	1	no order of the coin
+event table, 5 % or more	mine	HAEDALUSDT	1	1793115392231	1793115392236	1	no order of the coin
+event table, 5 % or more	mine	HAEDALUSDT	1	1793154951615	1793154951859	1	no order of the coin
+event table, 5 % or more	mine	HAEDALUSDT	1	1795748978842	1795748978846	1	no order of the coin
+event table, 5 % or more	mine	HANAUSDT	-1	1796424461190	1796424461236	1	no blow within 60 s
+event table, 5 % or more	mine	HANAUSDT	1	1794201515639	1794201515643	1	no blow within 60 s
+event table, 5 % or more	mine	HANAUSDT	1	1794930546514	1794930546519	1	no blow within 60 s
+event table, 5 % or more	mine	HANAUSDT	1	1796152185475	1796152185480	1	no blow within 60 s
+event table, 5 % or more	mine	HANAUSDT	1	1796290778182	1796290778187	1	no blow within 60 s
+event table, 5 % or more	mine	HANAUSDT	1	1796424463543	1796424463563	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	-1	1796424427760	1796424428098	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	-1	1796424523428	1796424523459	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1796424425153	1796424425200	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1796424512689	1796424512696	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1796803575725	1796803575732	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1796803703779	1796803703785	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1797056735997	1797056736001	1	no blow within 60 s
+event table, 5 % or more	mine	HEIUSDT	1	1797182596950	1797182596954	1	no blow within 60 s
+event table, 5 % or more	mine	HEMIUSDT	-1	1796424440582	1796424441193	1	no order of the coin
+event table, 5 % or more	mine	HMSTRUSDT	1	1796424428395	1796424428400	1	no order of the coin
+event table, 5 % or more	mine	HOMEUSDT	1	1796425652300	1796425652321	0	no order of the coin
+event table, 5 % or more	mine	HOMEUSDT	1	1796425782338	1796425782535	0	no order of the coin
+event table, 5 % or more	mine	HUMAUSDT	-1	1793026746475	1793026746841	0	no order of the coin
+event table, 5 % or more	mine	ICNTUSDT	-1	1797317945488	1797317945499	1	no blow within 60 s
+event table, 5 % or more	mine	ICNTUSDT	1	1796425790734	1796425790738	1	no blow within 60 s
+event table, 5 % or more	mine	ICPUSDT	1	1791678220999	1791678221003	0	no order of the coin
+event table, 5 % or more	mine	IDOLUSDT	-1	1794538957398	1794538957403	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	-1	1794581185067	1794581185071	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1793226414164	1793226414176	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1793238396204	1793238396208	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1794070231415	1794070231419	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1794070447456	1794070447468	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1794073518946	1794073518950	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1795268413287	1795268413291	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1795299932099	1795299932104	1	no blow within 60 s
+event table, 5 % or more	mine	IDOLUSDT	1	1796424533405	1796424533409	1	no blow within 60 s
+event table, 5 % or more	mine	IMXUSDT	-1	1797379211997	1797379213838	0	no order of the coin
+event table, 5 % or more	mine	IMXUSDT	1	1794539631643	1794539635603	0	no order of the coin
+event table, 5 % or more	mine	INITUSDT	-1	1797173945397	1797173945402	1	no blow within 60 s
+event table, 5 % or more	mine	INITUSDT	1	1796736714885	1796736714889	1	no blow within 60 s
+event table, 5 % or more	mine	IOSTUSDT	1	1792553503054	1792553503200	0	no order of the coin
+event table, 5 % or more	mine	IOTXUSDT	-1	1796816401475	1796816406065	1	no blow within 60 s
+event table, 5 % or more	mine	IOTXUSDT	-1	1796817330489	1796817330510	1	no blow within 60 s
+event table, 5 % or more	mine	IRYSUSDT	-1	1792721137976	1792721137980	1	no blow within 60 s
+event table, 5 % or more	mine	IRYSUSDT	-1	1792751737634	1792751737653	1	no blow within 60 s
+event table, 5 % or more	mine	IRYSUSDT	1	1792650505840	1792650505844	1	no blow within 60 s
+event table, 5 % or more	mine	IRYSUSDT	1	1792751738655	1792751738690	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791485246489	1791485246493	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791488006789	1791488006794	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791488078553	1791488078558	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791488450920	1791488450924	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791488956381	1791488956385	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1791489857276	1791489857280	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1792842165302	1792842165306	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1794131127368	1794131127385	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1794160651646	1794160651650	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1794322450320	1794322450402	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	-1	1796424435997	1796424436028	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1792031073416	1792031074077	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1792778346158	1792778347888	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1792778534932	1792778534936	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1792842091624	1792842091629	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794131128379	1794131129412	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794136196200	1794136196212	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794138485309	1794138485314	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794145063529	1794145064095	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794146822505	1794146822510	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794168602970	1794168603399	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794168954484	1794168955360	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794298750819	1794298750823	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794306227280	1794306235656	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794374126719	1794374126968	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794530296089	1794530296094	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794749838295	1794749839301	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1794750274007	1794750274013	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1795108286172	1795108286176	1	no blow within 60 s
+event table, 5 % or more	mine	JCTUSDT	1	1796424439226	1796424439233	1	no blow within 60 s
+event table, 5 % or more	mine	JOEUSDT	-1	1796802913383	1796802913412	0	no order of the coin
+event table, 5 % or more	mine	KAIAUSDT	1	1791533212238	1791533212296	0	no order of the coin
+event table, 5 % or more	mine	KAVAUSDT	1	1794655087567	1794655087573	0	no order of the coin
+event table, 5 % or more	mine	KGENUSDT	-1	1791795306859	1791795306967	1	no order of the coin
+event table, 5 % or more	mine	KGENUSDT	-1	1795748467425	1795748467430	1	no order of the coin
+event table, 5 % or more	mine	KOMAUSDT	-1	1791904817264	1791904817277	1	no blow within 60 s
+event table, 5 % or more	mine	KOMAUSDT	-1	1796424438847	1796424438886	1	no blow within 60 s
+event table, 5 % or more	mine	KOMAUSDT	-1	1796424635411	1796424635418	1	no blow within 60 s
+event table, 5 % or more	mine	KOMAUSDT	1	1794134612630	1794134612634	1	no blow within 60 s
+event table, 5 % or more	mine	KOMAUSDT	1	1794135894368	1794135894373	1	no blow within 60 s
+event table, 5 % or more	mine	KOMAUSDT	1	1796424429610	1796424429615	1	no blow within 60 s
+event table, 5 % or more	mine	LABUSDT	1	1795931259196	1795931259200	1	no order of the coin
+event table, 5 % or more	mine	LABUSDT	1	1796424427219	1796424427224	1	no order of the coin
+event table, 5 % or more	mine	LIGHTUSDT	-1	1791904816963	1791904816968	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	-1	1796098015879	1796098016268	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	-1	1796424436485	1796424436497	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	-1	1796424527229	1796424527249	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	1	1792855613564	1792855613568	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	1	1796098001169	1796098001181	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	1	1796126344211	1796126344215	1	no blow within 60 s
+event table, 5 % or more	mine	LIGHTUSDT	1	1796424434993	1796424434998	1	no blow within 60 s
+event table, 5 % or more	mine	LISTAUSDT	-1	1797607024861	1797607024872	0	no order of the coin
+event table, 5 % or more	mine	LSKUSDT	1	1791244785999	1791244786005	0	no order of the coin
+event table, 5 % or more	mine	LUMIAUSDT	-1	1792656138459	1792656139586	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	-1	1796424448274	1796424449244	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	1	1791617631632	1791617631636	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	1	1792656120068	1792656120072	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	1	1796424533842	1796424533853	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	1	1797434235032	1797434235041	1	no blow within 60 s
+event table, 5 % or more	mine	LUMIAUSDT	1	1797434329319	1797434329324	1	no blow within 60 s
+event table, 5 % or more	mine	MAGMAUSDT	-1	1790951954824	1790951954828	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1790956745998	1790956746133	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1791904817613	1791904817618	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1792650316456	1792650316460	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1792650741671	1792650741679	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1792651494535	1792651494543	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1792655945665	1792655945678	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1792682743413	1792682746927	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1793337673541	1793337673547	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1793492196445	1793492196449	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1793504730040	1793504730045	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1793861440830	1793861440847	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1794484874353	1794484874370	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	-1	1796277557690	1796277557701	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1791013058427	1791013058434	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1791024859780	1791024859788	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1791084275014	1791084275022	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1791292856047	1791292856052	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1791473003697	1791473003780	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792666819023	1792666819044	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792676912139	1792676912152	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792772085568	1792772085575	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792773286709	1792773286713	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792842628077	1792842628083	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1792844233783	1792844233790	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1793861443129	1793861443134	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1794752376933	1794752376939	0	no order of the coin
+event table, 5 % or more	mine	MAGMAUSDT	1	1796313780377	1796313780383	0	no order of the coin
+event table, 5 % or more	mine	MANTRAUSDT	1	1794553200351	1794553200355	0	no order of the coin
+event table, 5 % or more	mine	MANTRAUSDT	1	1797312683417	1797312683431	0	no order of the coin
+event table, 5 % or more	mine	MARSCOINUSDT	-1	1796238480973	1796238480977	0	no order of the coin
+event table, 5 % or more	mine	MAVIAUSDT	-1	1796424449488	1796424452123	0	no order of the coin
+event table, 5 % or more	mine	MAVIAUSDT	1	1796424468007	1796424468052	0	no order of the coin
+event table, 5 % or more	mine	MEGAUSDT	-1	1796384935408	1796384935413	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	-1	1796206327814	1796206334834	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	-1	1796206388418	1796206388763	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	-1	1796206582090	1796206582655	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	-1	1796207002333	1796207002389	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	-1	1797299472187	1797299472453	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	1	1796206338788	1796206339066	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	1	1796206559310	1796206559315	0	no order of the coin
+event table, 5 % or more	mine	MEMEUSDT	1	1796207178205	1796207178347	0	no order of the coin
+event table, 5 % or more	mine	MITOUSDT	-1	1792745246039	1792745246732	1	no order of the coin
+event table, 5 % or more	mine	MITOUSDT	1	1792744889398	1792744891524	1	no order of the coin
+event table, 5 % or more	mine	MMTUSDT	-1	1794979182814	1794979182820	1	no order of the coin
+event table, 5 % or more	mine	MMTUSDT	-1	1794981058005	1794981058013	1	no order of the coin
+event table, 5 % or more	mine	MMTUSDT	-1	1795055143093	1795055143107	1	no order of the coin
+event table, 5 % or more	mine	MOVRUSDT	-1	1796424438104	1796424438109	1	no blow within 60 s
+event table, 5 % or more	mine	MOVRUSDT	-1	1796699588073	1796699588077	1	no blow within 60 s
+event table, 5 % or more	mine	MOVRUSDT	1	1790917659733	1790917659746	1	no blow within 60 s
+event table, 5 % or more	mine	MOVRUSDT	1	1796424537409	1796424537497	1	no blow within 60 s
+event table, 5 % or more	mine	MUSDT	1	1792660935663	1792660935667	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	-1	1796424435527	1796424435610	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	-1	1796424503924	1796424503940	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	-1	1796425809793	1796425809872	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	1	1796424461162	1796424461203	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	1	1796424531931	1796424531994	1	no order of the coin
+event table, 5 % or more	mine	MYXUSDT	1	1796425770141	1796425770204	1	no order of the coin
+event table, 5 % or more	mine	NAORISUSDT	-1	1796277815533	1796277815537	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	-1	1796277890280	1796277890284	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	-1	1796278507360	1796278507384	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	-1	1796279264548	1796279264552	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	-1	1796424400302	1796424400325	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	-1	1796424467165	1796424467219	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	1	1796278559136	1796278559142	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	1	1796424396218	1796424396224	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	1	1796424468930	1796424468943	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	1	1796424529411	1796424529508	1	no blow within 60 s
+event table, 5 % or more	mine	NAORISUSDT	1	1796425659057	1796425659063	1	no blow within 60 s
+event table, 5 % or more	mine	NILUSDT	-1	1793086201055	1793086205017	1	no order of the coin
+event table, 5 % or more	mine	NMRUSDT	-1	1791286587042	1791286587049	0	no order of the coin
+event table, 5 % or more	mine	NMRUSDT	1	1791286589763	1791286589767	0	no order of the coin
+event table, 5 % or more	mine	NOMUSDT	-1	1793306838452	1793306838545	1	no order of the coin
+event table, 5 % or more	mine	NOMUSDT	-1	1796424436721	1796424436742	1	no order of the coin
+event table, 5 % or more	mine	NOMUSDT	1	1790861205456	1790861205460	1	no blow within 60 s
+event table, 5 % or more	mine	NOMUSDT	1	1796424429610	1796424429618	1	no blow within 60 s
+event table, 5 % or more	mine	NOMUSDT	1	1796883686064	1796883686069	1	no blow within 60 s
+event table, 5 % or more	mine	NOMUSDT	1	1796883809383	1796883809388	1	no blow within 60 s
+event table, 5 % or more	mine	NOTUSDT	-1	1797474605956	1797474611070	0	no order of the coin
+event table, 5 % or more	mine	NOTUSDT	-1	1797474985915	1797474985928	0	no order of the coin
+event table, 5 % or more	mine	NOTUSDT	1	1797474762093	1797474762097	0	no order of the coin
+event table, 5 % or more	mine	NOTUSDT	1	1797475370100	1797475370113	0	no order of the coin
+event table, 5 % or more	mine	NOTUSDT	1	1797475973095	1797475973099	0	no order of the coin
+event table, 5 % or more	mine	OGNUSDT	-1	1791479797269	1791479797275	0	no order of the coin
+event table, 5 % or more	mine	OGNUSDT	1	1791504702826	1791504702831	0	no order of the coin
+event table, 5 % or more	mine	OGUSDT	-1	1797518171737	1797518172701	0	no order of the coin
+event table, 5 % or more	mine	OGUSDT	1	1797518131675	1797518131705	0	no order of the coin
+event table, 5 % or more	mine	ONEUSDT	1	1795154414642	1795154414648	1	no order of the coin
+event table, 5 % or more	mine	ONUSDT	-1	1794150960796	1794150960802	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794151490399	1794151490405	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794153382023	1794153382029	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794211230403	1794211230409	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794211436424	1794211436429	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794218900426	1794218900431	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	-1	1794226805449	1794226805453	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	1	1793554410114	1793554410118	1	no blow within 60 s
+event table, 5 % or more	mine	ONUSDT	1	1794304425210	1794304425836	1	no blow within 60 s
+event table, 5 % or more	mine	OPNUSDT	1	1792031069905	1792031069909	0	no order of the coin
+event table, 5 % or more	mine	ORDERUSDT	1	1792839606532	1792839606537	0	no order of the coin
+event table, 5 % or more	mine	OUSDT	-1	1796425776218	1796425776222	0	no order of the coin
+event table, 5 % or more	mine	OUSDT	1	1795877783723	1795877783728	0	no order of the coin
+event table, 5 % or more	mine	PARTIUSDT	-1	1792549942630	1792549942636	1	no blow within 60 s
+event table, 5 % or more	mine	PARTIUSDT	-1	1792550091336	1792550091341	1	no blow within 60 s
+event table, 5 % or more	mine	PARTIUSDT	1	1792091021521	1792091021525	1	no blow within 60 s
+event table, 5 % or more	mine	PARTIUSDT	1	1797431405973	1797431408861	1	no blow within 60 s
+event table, 5 % or more	mine	PENGUUSDT	-1	1795442305547	1795442305560	0	no order of the coin
+event table, 5 % or more	mine	PHAROSUSDT	1	1796989580841	1796989580846	0	no order of the coin
+event table, 5 % or more	mine	PHAROSUSDT	1	1796989869031	1796989869035	0	no order of the coin
+event table, 5 % or more	mine	PHAROSUSDT	1	1796991910781	1796991910785	0	no order of the coin
+event table, 5 % or more	mine	PIPPINUSDT	-1	1791904817837	1791904817842	1	no order of the coin
+event table, 5 % or more	mine	PIPPINUSDT	-1	1796424458300	1796424458361	1	no order of the coin
+event table, 5 % or more	mine	PIPPINUSDT	1	1794988351992	1794988352187	1	no blow within 60 s
+event table, 5 % or more	mine	PIPPINUSDT	1	1796424439664	1796424439676	1	no blow within 60 s
+event table, 5 % or more	mine	PLAYUSDT	-1	1791904817828	1791904817834	1	no order of the coin
+event table, 5 % or more	mine	PLAYUSDT	-1	1794571144124	1794571144775	1	no order of the coin
+event table, 5 % or more	mine	PLAYUSDT	1	1792031060215	1792031060237	1	no order of the coin
+event table, 5 % or more	mine	PLAYUSDT	1	1793306838781	1793306838793	1	no order of the coin
+event table, 5 % or more	mine	PLAYUSDT	1	1794526817126	1794526817130	1	no order of the coin
+event table, 5 % or more	mine	PNUTUSDT	1	1797354784832	1797354784837	0	no order of the coin
+event table, 5 % or more	mine	PONSUSDT	-1	1791427061779	1791427061793	0	no order of the coin
+event table, 5 % or more	mine	PORTALUSDT	-1	1796669371440	1796669371451	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	-1	1796698885790	1796698885796	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	-1	1796722647909	1796722647940	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	-1	1796835257051	1796835257055	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	-1	1797155729279	1797155729284	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	-1	1797393616872	1797393616883	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1795939305248	1795939305260	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1796420806098	1796420807058	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1796705037740	1796705037744	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1797155544013	1797155544019	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1797257642080	1797257642086	1	no blow within 60 s
+event table, 5 % or more	mine	PORTALUSDT	1	1797500052068	1797500052072	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1791904817375	1791904817379	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796606578496	1796606578500	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796606648324	1796606648328	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796700071125	1796700071140	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796700938009	1796700938014	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796701465179	1796701465186	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796703422382	1796703422386	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796717605794	1796717605800	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796913062816	1796913062820	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796922970862	1796922970867	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796923192891	1796923192898	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796923383876	1796923383882	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796923505367	1796923505414	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796924239635	1796924239649	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796924299636	1796924299640	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796925820418	1796925820422	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1796945091153	1796945091157	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	-1	1797181181884	1797181181897	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796425792159	1796425792179	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796701873164	1796701873169	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796785212761	1796785212765	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796896236619	1796896236626	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796923582112	1796923582134	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796923685420	1796923685425	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1796924252132	1796924252137	1	no blow within 60 s
+event table, 5 % or more	mine	POWERUSDT	1	1797248308952	1797248308957	1	no blow within 60 s
+event table, 5 % or more	mine	PREDICTUSDT	1	1793170219783	1793170219788	0	no order of the coin
+event table, 5 % or more	mine	PREDICTUSDT	1	1796429197917	1796429197922	0	no order of the coin
+event table, 5 % or more	mine	PREDICTUSDT	1	1796986999234	1796986999239	0	no order of the coin
+event table, 5 % or more	mine	PROMPTUSDT	-1	1791189179537	1791189179542	1	no order of the coin
+event table, 5 % or more	mine	PTBUSDT	1	1792575003012	1792575003020	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1790823116505	1790823117318	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791173958395	1791173958407	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791176239101	1791176239105	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791177631853	1791177631857	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791189004198	1791189005081	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791189064732	1791189065209	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	-1	1791190011158	1791190011697	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	1	1790822714330	1790822714335	1	no blow within 60 s
+event table, 5 % or more	mine	PUMPBTCUSDT	1	1791189010493	1791189010497	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	-1	1791904817950	1791904817962	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	-1	1792192604140	1792192604201	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	-1	1793313155887	1793313155895	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	-1	1796424435382	1796424435403	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1792192621266	1792192623635	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1792389343550	1792389343555	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1792394101060	1792394101065	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793143967038	1793143967043	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793168298449	1793168299773	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793168889654	1793168891191	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793205642143	1793205642147	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793259862179	1793259862183	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793349587357	1793349587361	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793351974609	1793351974622	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793407392107	1793407392112	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793408673951	1793408673955	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1793513149311	1793513149315	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1794147085453	1794147085458	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1794174941238	1794174941242	1	no blow within 60 s
+event table, 5 % or more	mine	QUSDT	1	1796424433116	1796424433129	1	no blow within 60 s
+event table, 5 % or more	mine	RAREUSDT	-1	1794770828992	1794770830566	0	no order of the coin
+event table, 5 % or more	mine	RAREUSDT	-1	1794771852439	1794771852444	0	no order of the coin
+event table, 5 % or more	mine	RAREUSDT	-1	1796424465553	1796424465919	0	no order of the coin
+event table, 5 % or more	mine	RAREUSDT	1	1791338474488	1791338474501	0	no order of the coin
+event table, 5 % or more	mine	RAREUSDT	1	1794770782185	1794770782209	0	no order of the coin
+event table, 5 % or more	mine	RAREUSDT	1	1796424479052	1796424479091	0	no order of the coin
+event table, 5 % or more	mine	RAVEUSDT	-1	1791338480481	1791338482559	0	no order of the coin
+event table, 5 % or more	mine	RAVEUSDT	-1	1796424438990	1796424439145	0	no order of the coin
+event table, 5 % or more	mine	RAVEUSDT	-1	1796424524423	1796424524468	0	no order of the coin
+event table, 5 % or more	mine	RAVEUSDT	1	1791338479438	1791338479453	0	no order of the coin
+event table, 5 % or more	mine	RAVEUSDT	1	1796424438522	1796424438532	0	no order of the coin
+event table, 5 % or more	mine	RESOLVUSDT	-1	1796142936452	1796142936458	1	no order of the coin
+event table, 5 % or more	mine	RESOLVUSDT	1	1796143001981	1796143001989	1	no order of the coin
+event table, 5 % or more	mine	RESOLVUSDT	1	1796424437822	1796424437946	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1796094815781	1796094815786	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1796102699929	1796102699937	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1796115522380	1796115522389	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1796117747579	1796117747583	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1797053378267	1797053378271	1	no order of the coin
+event table, 5 % or more	mine	RIVERUSDT	1	1797218789824	1797218789829	1	no order of the coin
+event table, 5 % or more	mine	RLCUSDT	-1	1791263791699	1791263793642	0	no order of the coin
+event table, 5 % or more	mine	RLCUSDT	-1	1791263949206	1791263949213	0	no order of the coin
+event table, 5 % or more	mine	RLCUSDT	-1	1791284680126	1791284680147	0	no order of the coin
+event table, 5 % or more	mine	ROBOUSDT	-1	1791981005239	1791981005256	0	no order of the coin
+event table, 5 % or more	mine	ROBOUSDT	1	1791981003904	1791981003910	0	no order of the coin
+event table, 5 % or more	mine	RSRUSDT	-1	1791780850377	1791780856097	0	no order of the coin
+event table, 5 % or more	mine	SAFEUSDT	1	1796425766616	1796425766640	0	no order of the coin
+event table, 5 % or more	mine	SAGAUSDT	1	1791338466194	1791338466198	1	no order of the coin
+event table, 5 % or more	mine	SAGAUSDT	1	1796424441284	1796424441306	1	no order of the coin
+event table, 5 % or more	mine	SAHARAUSDT	1	1796424444208	1796424444213	1	no order of the coin
+event table, 5 % or more	mine	SAHARAUSDT	1	1796425776372	1796425776404	1	no order of the coin
+event table, 5 % or more	mine	SANDUSDT	-1	1790996241697	1790996241701	0	no order of the coin
+event table, 5 % or more	mine	SANTOSUSDT	1	1796425773553	1796425773560	0	no order of the coin
+event table, 5 % or more	mine	SAPIENUSDT	-1	1796628603260	1796628603264	0	no order of the coin
+event table, 5 % or more	mine	SAPIENUSDT	1	1796628615116	1796628615801	0	no order of the coin
+event table, 5 % or more	mine	SCRUSDT	1	1791338478280	1791338478336	1	no order of the coin
+event table, 5 % or more	mine	SCRUSDT	1	1797342518532	1797342518537	1	no order of the coin
+event table, 5 % or more	mine	SHELLUSDT	-1	1794599945341	1794599945423	1	no order of the coin
+event table, 5 % or more	mine	SHELLUSDT	-1	1794601450746	1794601450750	1	no order of the coin
+event table, 5 % or more	mine	SHELLUSDT	1	1794594170812	1794594170824	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	-1	1791904817999	1791904818004	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	-1	1793306597808	1793306597916	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	-1	1796424437982	1796424438095	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	-1	1797479268374	1797479269324	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	1	1791904819026	1791904819042	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	1	1792345756724	1792345756728	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	1	1796424426909	1796424426913	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	1	1797479176483	1797479176487	1	no blow within 60 s
+event table, 5 % or more	mine	SIRENUSDT	1	1797479240581	1797479241320	1	no blow within 60 s
+event table, 5 % or more	mine	SKYAIUSDT	-1	1796424462992	1796424463072	1	no order of the coin
+event table, 5 % or more	mine	SKYAIUSDT	-1	1796424524469	1796424524475	1	no order of the coin
+event table, 5 % or more	mine	SKYAIUSDT	-1	1796425799504	1796425799685	1	no order of the coin
+event table, 5 % or more	mine	SKYAIUSDT	-1	1797339635344	1797339635349	1	no order of the coin
+event table, 5 % or more	mine	SKYAIUSDT	1	1794138617962	1794138617967	1	no order of the coin
+event table, 5 % or more	mine	SOONUSDT	1	1796425797462	1796425797467	0	no order of the coin
+event table, 5 % or more	mine	SOPHUSDT	-1	1796666541173	1796666541205	1	no order of the coin
+event table, 5 % or more	mine	SOPHUSDT	1	1792047600389	1792047600394	1	no blow within 60 s
+event table, 5 % or more	mine	SOPHUSDT	1	1796424429610	1796424429614	1	no blow within 60 s
+event table, 5 % or more	mine	SOPHUSDT	1	1796666940338	1796666940342	1	no blow within 60 s
+event table, 5 % or more	mine	SPACEUSDT	1	1796646849302	1796646849306	0	no order of the coin
+event table, 5 % or more	mine	SPELLUSDT	-1	1796424523016	1796424523027	1	no order of the coin
+event table, 5 % or more	mine	SPORTFUNUSDT	-1	1796424443174	1796424443726	0	no order of the coin
+event table, 5 % or more	mine	SQDUSDT	-1	1795491935413	1795491935423	0	no order of the coin
+event table, 5 % or more	mine	SQDUSDT	1	1795492013484	1795492017341	0	no order of the coin
+event table, 5 % or more	mine	STABLEUSDT	-1	1796358175393	1796358175397	1	no order of the coin
+event table, 5 % or more	mine	STARUSDT	-1	1791904817098	1791904817102	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	-1	1796424445341	1796424445353	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	-1	1796424516198	1796424516419	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	-1	1796425820270	1796425820438	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1791338477240	1791338477259	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1792031061430	1792031061442	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1794069454375	1794069454379	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1796424416726	1796424416860	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1796425827085	1796425827091	0	no order of the coin
+event table, 5 % or more	mine	STARUSDT	1	1797583072996	1797583073012	0	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1792108898257	1792108898820	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1792108966234	1792108966283	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1792109101901	1792109102268	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1792109564870	1792109565546	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1792110621495	1792110621619	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	-1	1796424462928	1796424463625	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792108891796	1792108891801	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792109056219	1792109056912	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792109497757	1792109497761	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792110102867	1792110102871	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792110615648	1792110617062	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792113891931	1792113891943	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792113968347	1792113968352	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1792121106650	1792121106654	1	no order of the coin
+event table, 5 % or more	mine	STBLUSDT	1	1796425711579	1796425711854	1	no order of the coin
+event table, 5 % or more	mine	STOUSDT	-1	1796424435192	1796424435228	0	no order of the coin
+event table, 5 % or more	mine	STOUSDT	1	1796424436072	1796424436078	0	no order of the coin
+event table, 5 % or more	mine	STRKUSDT	-1	1796627415076	1796627415083	0	no order of the coin
+event table, 5 % or more	mine	SWARMSUSDT	-1	1796021539407	1796021539549	1	no blow within 60 s
+event table, 5 % or more	mine	SWARMSUSDT	-1	1796424434527	1796424434532	1	no blow within 60 s
+event table, 5 % or more	mine	SWARMSUSDT	1	1796021566785	1796021566789	1	no blow within 60 s
+event table, 5 % or more	mine	SWARMSUSDT	1	1796424429324	1796424429391	1	no blow within 60 s
+event table, 5 % or more	mine	SYNUSDT	1	1796425775274	1796425775278	1	no blow within 60 s
+event table, 5 % or more	mine	SYNUSDT	1	1796426008371	1796426008378	1	no blow within 60 s
+event table, 5 % or more	mine	SYNUSDT	1	1796426080448	1796426080707	1	no blow within 60 s
+event table, 5 % or more	mine	TACUSDT	1	1794583065661	1794583065665	0	no order of the coin
+event table, 5 % or more	mine	TACUSDT	1	1794800488361	1794800488365	0	no order of the coin
+event table, 5 % or more	mine	TACUSDT	1	1796424439185	1796424439189	0	no order of the coin
+event table, 5 % or more	mine	TAGUSDT	-1	1796424419387	1796424419397	1	no order of the coin
+event table, 5 % or more	mine	TAGUSDT	1	1796424418649	1796424418725	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797206866688	1797206866693	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797207332311	1797207332315	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797207492808	1797207492812	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797209346822	1797209346923	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797209945226	1797209945230	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	-1	1797465600907	1797465600911	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	1	1797207491093	1797207491105	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	1	1797209348047	1797209348078	1	no order of the coin
+event table, 5 % or more	mine	TAIKOUSDT	1	1797209929026	1797209929031	1	no order of the coin
+event table, 5 % or more	mine	TAKEUSDT	-1	1796425713486	1796425713492	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	-1	1796637621557	1796637621564	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	-1	1797417334478	1797417334482	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	-1	1797532985344	1797533000867	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	-1	1797566480620	1797566480626	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1791116063650	1791116063662	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1796425556425	1796425562737	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1796425618222	1796425618226	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1796425680825	1796425680865	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1796425747602	1796425747607	1	no blow within 60 s
+event table, 5 % or more	mine	TAKEUSDT	1	1796425824498	1796425824504	1	no blow within 60 s
+event table, 5 % or more	mine	TAUSDT	-1	1794220324058	1794220325000	1	no order of the coin
+event table, 5 % or more	mine	TAUSDT	-1	1795686726097	1795686726102	1	no order of the coin
+event table, 5 % or more	mine	TAUSDT	-1	1796424466183	1796424466216	1	no order of the coin
+event table, 5 % or more	mine	THEUSDT	1	1795154414640	1795154414646	1	no blow within 60 s
+event table, 5 % or more	mine	TIAUSDT	1	1793319715845	1793319715850	0	no order of the coin
+event table, 5 % or more	mine	TOWNSUSDT	1	1793319722133	1793319722148	1	no order of the coin
+event table, 5 % or more	mine	TOWNSUSDT	1	1796424508966	1796424508971	1	no order of the coin
+event table, 5 % or more	mine	TRADOORUSDT	-1	1796424419419	1796424419455	1	no order of the coin
+event table, 5 % or more	mine	TRADOORUSDT	-1	1796424547282	1796424547311	1	no order of the coin
+event table, 5 % or more	mine	TRADOORUSDT	1	1796424418345	1796424418389	1	no order of the coin
+event table, 5 % or more	mine	TRADOORUSDT	1	1796425797188	1796425797197	1	no order of the coin
+event table, 5 % or more	mine	TRBUSDT	-1	1796186023773	1796186023779	0	no order of the coin
+event table, 5 % or more	mine	TRIAUSDT	1	1796425659199	1796425659227	0	no order of the coin
+event table, 5 % or more	mine	TRUSTUSDT	-1	1797465601280	1797465601592	0	no order of the coin
+event table, 5 % or more	mine	TRUTHUSDT	1	1797014674927	1797014674937	1	no blow within 60 s
+event table, 5 % or more	mine	TRUTHUSDT	1	1797228089094	1797228089099	1	no blow within 60 s
+event table, 5 % or more	mine	TURTLEUSDT	-1	1793399361214	1793399361219	0	no order of the coin
+event table, 5 % or more	mine	TURTLEUSDT	1	1791227645326	1791227645335	0	no order of the coin
+event table, 5 % or more	mine	TURTLEUSDT	1	1793400802789	1793400802794	0	no order of the coin
+event table, 5 % or more	mine	TURTLEUSDT	1	1796424517040	1796424517057	0	no order of the coin
+event table, 5 % or more	mine	TUTUSDT	-1	1796424435981	1796424436133	0	no order of the coin
+event table, 5 % or more	mine	TUTUSDT	1	1796424429347	1796424429391	0	no order of the coin
+event table, 5 % or more	mine	UAIUSDT	-1	1793904261688	1793904261761	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793934513367	1793934513394	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793941145082	1793941145087	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793947047853	1793947047870	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793947195526	1793947195532	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793957039001	1793957039013	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793973386218	1793973386224	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1793985243340	1793985243345	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	-1	1796424453206	1796424453246	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1790931416458	1790931416467	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1791814431254	1791814431263	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793508187031	1793508187035	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793508271745	1793508271751	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793519756106	1793519756113	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793930610512	1793930610516	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793935160884	1793935160888	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793962893892	1793962893896	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793971340980	1793971340991	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793973050878	1793973050888	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793973306061	1793973307996	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793989729015	1793989729029	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793989940510	1793989940520	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793990897516	1793990897532	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793991079462	1793991079469	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1793991522600	1793991522604	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1794029708532	1794029708540	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1794265482551	1794265482564	1	no blow within 60 s
+event table, 5 % or more	mine	UAIUSDT	1	1796424450214	1796424450266	1	no blow within 60 s
+event table, 5 % or more	mine	USUSDT	-1	1791904817428	1791904817439	0	no order of the coin
+event table, 5 % or more	mine	USUSDT	1	1790916068618	1790916068624	0	no order of the coin
+event table, 5 % or more	mine	USUSDT	1	1791184860719	1791184860723	0	no order of the coin
+event table, 5 % or more	mine	USUSDT	1	1796424437639	1796424437850	0	no order of the coin
+event table, 5 % or more	mine	USUSDT	1	1796425787296	1796425787324	0	no order of the coin
+event table, 5 % or more	mine	VELVETUSDT	-1	1796424489200	1796424489229	1	no blow within 60 s
+event table, 5 % or more	mine	VELVETUSDT	1	1795046472044	1795046472048	1	no blow within 60 s
+event table, 5 % or more	mine	VELVETUSDT	1	1795082168782	1795082168786	1	no blow within 60 s
+event table, 5 % or more	mine	VELVETUSDT	1	1795787128727	1795787128731	1	no blow within 60 s
+event table, 5 % or more	mine	VELVETUSDT	1	1796120923206	1796120923210	1	no blow within 60 s
+event table, 5 % or more	mine	VELVETUSDT	1	1796424511688	1796424511695	1	no blow within 60 s
+event table, 5 % or more	mine	VTHOUSDT	1	1791270775374	1791270775378	1	no order of the coin
+event table, 5 % or more	mine	WCTUSDT	-1	1795902324204	1795902324209	0	no order of the coin
+event table, 5 % or more	mine	WETUSDT	1	1792839131811	1792839131815	0	no order of the coin
+event table, 5 % or more	mine	WLFIUSDT	1	1795840579068	1795840579492	1	no order of the coin
+event table, 5 % or more	mine	WOOUSDT	1	1796985817027	1796985817031	0	no order of the coin
+event table, 5 % or more	mine	XAIUSDT	1	1795904394006	1795904394467	0	no order of the coin
+event table, 5 % or more	mine	XANUSDT	-1	1792783435733	1792783436406	1	no order of the coin
+event table, 5 % or more	mine	XANUSDT	1	1796424518435	1796424518439	1	no order of the coin
+event table, 5 % or more	mine	XNYUSDT	-1	1791904817852	1791904817865	1	no order of the coin
+event table, 5 % or more	mine	XNYUSDT	-1	1796424531577	1796424531597	1	no order of the coin
+event table, 5 % or more	mine	XPINUSDT	-1	1796425774653	1796425775169	1	no order of the coin
+event table, 5 % or more	mine	XPLUSDT	-1	1793507579360	1793507579367	1	no order of the coin
+event table, 5 % or more	mine	XPLUSDT	1	1796424428935	1796424428939	1	no blow within 60 s
+event table, 5 % or more	mine	XTZUSDT	1	1791338478984	1791338479254	0	no order of the coin
+event table, 5 % or more	mine	XVSUSDT	-1	1792783435538	1792783435543	0	no order of the coin
+event table, 5 % or more	mine	YBUSDT	-1	1796012642570	1796012642574	1	no order of the coin
+event table, 5 % or more	mine	ZEREBROUSDT	-1	1792117272048	1792117272056	1	no order of the coin
+event table, 5 % or more	mine	ZEREBROUSDT	-1	1796424523504	1796424524085	1	no order of the coin
+event table, 5 % or more	mine	ZEREBROUSDT	1	1792025243595	1792025243599	1	no order of the coin
+event table, 5 % or more	mine	ZESTUSDT	-1	1791772911483	1791772911495	0	no order of the coin
+event table, 5 % or more	mine	ZESTUSDT	-1	1792648575938	1792648575943	0	no order of the coin
+event table, 5 % or more	mine	ZESTUSDT	-1	1792783435352	1792783435359	0	no order of the coin
+event table, 5 % or more	mine	ZESTUSDT	-1	1797301403066	1797301403074	0	no order of the coin
+event table, 5 % or more	mine	ZETAUSDT	-1	1796717939313	1796717939317	0	no order of the coin
+event table, 5 % or more	mine	ZILUSDT	1	1792135800423	1792135800427	1	no order of the coin
+event table, 5 % or more	mine	ZILUSDT	1	1795154414640	1795154414645	1	no order of the coin
+event table, 5 % or more	mine	ZKCUSDT	1	1791338475882	1791338475900	1	no order of the coin
+event table, 5 % or more	mine	哈基米USDT	-1	1791904817307	1791904817312	0	no order of the coin
+event table, 5 % or more	mine	哈基米USDT	-1	1796424438288	1796424438381	0	no order of the coin
+event table, 5 % or more	mine	哈基米USDT	-1	1796425664777	1796425665032	0	no order of the coin
+event table, 5 % or more	mine	哈基米USDT	1	1796424542038	1796424542166	0	no order of the coin
+event table, 5 % or more	mine	哈基米USDT	1	1796425855813	1796425855838	0	no order of the coin
+event table, 5 % or more	mine	币安人生USDT	-1	1794708427608	1794708427612	1	no order of the coin
+event table, 5 % or more	mine	我踏马来了USDT	1	1796424429611	1796424429616	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	-1	1791904817176	1791904817181	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	-1	1795443333261	1795443333265	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	-1	1796425774978	1796425777129	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	1	1791013581342	1791013581350	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	1	1793645006162	1793645006166	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	1	1795747527458	1795747527463	0	no order of the coin
+event table, 5 % or more	mine	牛来USDT	1	1796425773844	1796425773848	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1790876707524	1790876707536	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1790912627836	1790912627847	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1790927435901	1790927435907	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1791074070607	1791074070611	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1791503002124	1791503002129	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1791904817888	1791904817910	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1792355053386	1792355053524	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1795189796658	1795189796702	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1796424464131	1796424464305	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1796424526234	1796424526638	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1796425659078	1796425659083	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1796425811476	1796425812891	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1797081894004	1797081894244	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	-1	1797082052460	1797082052648	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790852283460	1790852283464	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790856081737	1790856081741	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790906910176	1790906910180	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790913908848	1790913908852	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790915515125	1790915515129	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790946634556	1790946634560	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790965422139	1790965422143	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790995050650	1790995050654	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1790998307600	1790998307605	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1791211988803	1791211988816	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1791323014102	1791323014107	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1791327153243	1791327153247	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1791768237255	1791768237260	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1792322521278	1792322521301	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1792323692581	1792323692588	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1792352352462	1792352352472	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1792386277828	1792386277832	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1793306839098	1793306839102	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1794902944778	1794902944782	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1794905340140	1794905340664	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1794907974386	1794907974391	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1796424463014	1796424463073	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1796425805935	1796425807080	0	no order of the coin
+event table, 5 % or more	mine	龙虾USDT	1	1796425904241	1796425904245	0	no order of the coin
