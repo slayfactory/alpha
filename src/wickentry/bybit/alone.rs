@@ -8,8 +8,8 @@ use super::blind::{around, MOST_THREADS};
 use super::fetch::{pool, symbols_of};
 use super::venue::{read_lots, VLot, FIRST_DAY, GRIDS, LAST_DAY, PHASES};
 use super::venue_read::{
-    band, beside, binance_lots, days_in, in_period, px_of, read_prices, row_of, set_row, taken, Px,
-    Row, DAY_MS, DEC1, NOV1, SET_HEAD,
+    band, beside, binance_lots, days_in, in_period, px_of, read_prices, row_of, set_row, taken, Of,
+    Px, Row, DAY_MS, DEC1, NOV1, SET_HEAD,
 };
 use crate::wickentry::otherex::table::{get, text, Table};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
@@ -191,7 +191,7 @@ pub fn run(a: &AloneArgs) -> Result<()> {
         .iter()
         .map(|l| px_of(&prices, l))
         .collect::<Result<_>>()?;
-    let priced = |of: fn(&Px) -> Option<f64>| -> Result<Vec<Row>> {
+    let priced = |of: Of| -> Result<Vec<Row>> {
         lots.iter()
             .zip(&px)
             .map(|(l, p)| row_of(l, of(p).unwrap_or(p.book), l.size))
@@ -294,7 +294,7 @@ pub fn run(a: &AloneArgs) -> Result<()> {
             days,
         );
     }
-    let others: [(&str, fn(&Px) -> Option<f64>); 3] = [
+    let others: [(&str, Of); 3] = [
         ("the last state alone", |p| p.last),
         ("the first state after alone", |p| p.first),
         ("PS-1513's print rule", |p| p.print),

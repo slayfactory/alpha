@@ -83,7 +83,7 @@ type Key = (String, String, String, String, String, i64);
 /// A cut of the rows.
 type Keep<'a> = Box<dyn Fn(&Row) -> bool + 'a>;
 /// One of the other prices of an exit.
-type Of = fn(&Px) -> Option<f64>;
+pub(super) type Of = fn(&Px) -> Option<f64>;
 
 /// The exit's prices of one lot.
 #[derive(Clone, Copy, Debug)]
