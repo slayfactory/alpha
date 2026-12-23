@@ -27,6 +27,11 @@ pub fn url(sym: &str, hour: i64) -> Result<String> {
     Ok(s)
 }
 
+/// `.../bybit/<day>/<HH>/<SYM>_orderbook.parquet`.
+pub fn book_url(sym: &str, hour: i64) -> Result<String> {
+    Ok(url(sym, hour)?.replace("_trades.parquet", "_orderbook.parquet"))
+}
+
 #[must_use]
 pub fn cache_name(sym: &str, hour: i64) -> String {
     format!("{sym}_{hour}.parquet")
@@ -108,6 +113,36 @@ impl Vendor {
             bytes: self.n.bytes.load(Ordering::Relaxed),
             retried: self.n.retried.load(Ordering::Relaxed),
         }
+    }
+
+    /// The files at these URLs, many at once, by the hour each one is of; `None` = no such hour.
+    pub fn files_at(&self, asked: &[(i64, String)]) -> Result<BTreeMap<i64, Option<Vec<u8>>>> {
+        let mut jobs = Vec::new();
+        for (h, url) in asked {
+            let (http, url, n, sem) = (
+                self.client.http(),
+                url.clone(),
+                self.n.clone(),
+                self.sem.clone(),
+            );
+            let job = self.client.handle().spawn(async move {
+                let _permit = sem
+                    .acquire_owned()
+                    .await
+                    .map_err(|_| anyhow!("no permit"))?;
+                one(http, url, n).await
+            });
+            jobs.push((*h, job));
+        }
+        let handle = self.client.handle();
+        let mut out = BTreeMap::new();
+        for (h, job) in jobs {
+            let got = handle
+                .block_on(job)
+                .map_err(|_| anyhow!("a download task died"))??;
+            out.insert(h, got);
+        }
+        Ok(out)
     }
 
     /// The files of `sym` at `hours`, many at once; `None` = no such hour.
