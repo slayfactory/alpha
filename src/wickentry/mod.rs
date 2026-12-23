@@ -20,6 +20,7 @@
 pub mod blow;
 pub mod blowgate;
 pub mod blowlist;
+pub mod blowmoney;
 pub mod book;
 pub mod cell;
 pub mod coinban;
@@ -40,6 +41,7 @@ pub mod macd_events;
 pub mod marks;
 pub mod msgs;
 pub mod newhighs;
+pub mod openint;
 pub mod rank;
 pub mod retune;
 pub mod riskexit;

@@ -1040,7 +1040,7 @@ fn msd_diff(a: &[f64], b: &[f64], draws: usize, seed: u64) -> (f64, f64, f64) {
 }
 
 /// One row of a regression: the block, the regressors (the constant first) and R.
-type Obs = (usize, Vec<f64>, f64);
+pub type Obs = (usize, Vec<f64>, f64);
 /// A lot with its step, day volume and listing age, each as log10.
 type Known<'a> = (&'a Lot, f64, f64, f64);
 
@@ -1093,7 +1093,7 @@ fn ols(obs: &[Obs], weight: &[f64]) -> Option<Vec<f64>> {
 }
 
 /// The slope of the second regressor: (slope, 2.5 %, 97.5 %, 2.8 SE, the draws' slopes in draw order).
-fn slope(obs: &[Obs], draws: usize, seed: u64) -> (f64, f64, f64, f64, Vec<f64>) {
+pub fn slope(obs: &[Obs], draws: usize, seed: u64) -> (f64, f64, f64, f64, Vec<f64>) {
     let at = |w: &[f64]| {
         ols(obs, w)
             .and_then(|b| b.get(1).copied())
@@ -1646,14 +1646,24 @@ fn read_names(path: &Path) -> Result<BTreeMap<u32, String>> {
     Ok(out)
 }
 
-pub fn run(args: &Args) -> Result<()> {
-    let first = args.runs.first().context("no run directory")?;
+/// The cells' names, the day file and every lot of every cell of the runs, priced as the tables price it.
+pub fn load(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: &Path,
+) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+    let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
     ensure!(names.contains_key(&BASE), "no cell {BASE}");
-    let mut raw = read_walk(&args.walk, &names)?;
-    read_runs(&args.runs, &mut raw)?;
-    let days = read_days(&args.days)?;
+    let mut raw = read_walk(walk, &names)?;
+    read_runs(runs, &mut raw)?;
+    let days = read_days(days)?;
     let lots = merged(price(raw, &days));
+    Ok((names, days, lots))
+}
+
+pub fn run(args: &Args) -> Result<()> {
+    let (names, days, lots) = load(&args.runs, &args.walk, &args.days)?;
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();
     for l in &lots {
         cells.entry(l.cell).or_default().push(l);
