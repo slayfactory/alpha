@@ -18,6 +18,8 @@ pub(super) struct Plan {
     pub r_pct: f64,
     /// the $ that traded against the order in its second (NaN = not known: no cap)
     pub m_usd: f64,
+    /// the lot's result at the engine's own price, a fraction of the size (the exit's book is counted against it)
+    pub model_net: f64,
 }
 
 /// What a lot was sized with.
@@ -27,6 +29,7 @@ pub(super) struct Sized {
     pub dep: f64,
     /// the order's $ before the market's cap
     pub planned: f64,
+    pub model_net: f64,
 }
 
 /// The order of a lot that risks `lev` % of `dep` at a stop `r_pct` away, at most `lev` x `dep`.
@@ -42,6 +45,8 @@ pub(super) struct Rule {
     pub frozen: bool,
     /// no market cap (the plain multiplication beside)
     pub free: bool,
+    /// the ceiling of one order, $ (infinite = none)
+    pub ceil: f64,
 }
 
 /// Sizes every lot and marks the taken ones; `trades` in the deposit's order (grid, fill time, coin, job, pos), `plans` aligned.
@@ -69,7 +74,7 @@ pub(super) fn size(trades: &mut [Trade], plans: &[Plan], rule: Rule) -> Vec<Size
         });
         recent.retain(|h| t.t_in - h.0 < SHARE_MS);
         let d = if rule.frozen { DEPOSIT } else { dep.max(0.0) };
-        let want = planned(d, rule.lev, p.r_pct);
+        let want = planned(d, rule.lev, p.r_pct).min(rule.ceil);
         let used: f64 = recent
             .iter()
             .filter(|h| h.1 == t.coin && h.2 == t.sd)
@@ -92,6 +97,7 @@ pub(super) fn size(trades: &mut [Trade], plans: &[Plan], rule: Rule) -> Vec<Size
         out.push(Sized {
             dep: d,
             planned: want,
+            model_net: p.model_net,
         });
     }
     out
@@ -198,10 +204,10 @@ pub(super) fn stats(kept: &[(&Trade, Sized)], moving: bool) -> Vec<Line> {
             );
             for (name, m) in [("oct", 10u32), ("nov", 11), ("dec", 12)] {
                 let got = months.iter().find(|x| x.0 % 100 == m).map(|x| *x.1);
-                num(&mut l, &format!("{name}_usd"), got.map_or(0.0, |x| x.1));
+                num(&mut l, format!("{name}_usd"), got.map_or(0.0, |x| x.1));
                 num(
                     &mut l,
-                    &format!("{name}_pct"),
+                    format!("{name}_pct"),
                     got.map_or(0.0, |x| x.1 / if moving { x.0 } else { DEPOSIT } * 100.0),
                 );
             }
@@ -216,6 +222,18 @@ pub(super) fn stats(kept: &[(&Trade, Sized)], moving: bool) -> Vec<Line> {
                 &mut l,
                 "largest_order_usd",
                 v.iter().map(|x| x.0.size).fold(0.0, f64::max),
+            );
+            num(&mut l, "planned_usd", v.iter().map(|x| x.1.planned).sum());
+            num(
+                &mut l,
+                "unfilled_usd",
+                v.iter().map(|x| x.1.planned - x.0.size).sum(),
+            );
+            // what the kept sizes would have made at the engine's own exit, less what the book pays
+            num(
+                &mut l,
+                "book_usd",
+                v.iter().map(|x| x.0.size * (x.1.model_net - x.0.net)).sum(),
             );
             num(&mut l, "peak_open_usd", peak);
             num(&mut l, "peak_open_x_dep", peak_x);

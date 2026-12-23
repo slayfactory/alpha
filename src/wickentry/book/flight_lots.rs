@@ -155,7 +155,11 @@ pub(super) fn write(
                 })?,
                 None => f64::NAN,
             };
-            plans.push(Plan { r_pct, m_usd });
+            plans.push(Plan {
+                r_pct,
+                m_usd,
+                model_net: l.trade.net,
+            });
         }
         let sized = match args.reinvest {
             Some(r) => {
@@ -163,6 +167,7 @@ pub(super) fn write(
                     lev: r.lev,
                     frozen: r.frozen,
                     free,
+                    ceil: r.ceil,
                 };
                 reinvest::size(&mut trades, &plans, rule)
             }
@@ -173,6 +178,7 @@ pub(super) fn write(
                     .map(|p| Sized {
                         dep: DEPOSIT,
                         planned: reinvest::planned(DEPOSIT, args.power / DEPOSIT, p.r_pct),
+                        model_net: p.model_net,
                     })
                     .collect()
             }

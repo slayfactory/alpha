@@ -602,6 +602,9 @@ pub enum BookCmd {
         /// `--reinvest-lev` with the deposit held at 500 $ (the gate: the engine's sizes come back)
         #[arg(long, requires = "reinvest_lev")]
         reinvest_frozen: bool,
+        /// `--reinvest-lev`: no order above this many $
+        #[arg(long, requires = "reinvest_lev")]
+        order_ceil: Option<f64>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -1069,6 +1072,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             buying_power,
             reinvest_lev,
             reinvest_frozen,
+            order_ceil,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -1114,6 +1118,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                     risktables::follow::rings::late::flight::ReinvestArgs {
                         lev,
                         frozen: reinvest_frozen,
+                        ceil: order_ceil.unwrap_or(f64::INFINITY),
                     }
                 }),
             },

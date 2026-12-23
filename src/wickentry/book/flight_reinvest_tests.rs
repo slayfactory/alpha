@@ -49,6 +49,7 @@ fn a_lot_is_capped_by_the_prints_or_by_the_deposit_and_the_closed_lots_move_it()
         lev: 2.0,
         frozen: false,
         free: false,
+        ceil: f64::INFINITY,
     };
     let mut t = [
         // +10 % on the 1 000 $ the prints leave of a 1 000 $ order: capped at 300 $
@@ -62,14 +63,17 @@ fn a_lot_is_capped_by_the_prints_or_by_the_deposit_and_the_closed_lots_move_it()
         Plan {
             r_pct: 0.1,
             m_usd: 300.0,
+            model_net: 0.0,
         },
         Plan {
             r_pct: 0.1,
             m_usd: 5_000.0,
+            model_net: 0.0,
         },
         Plan {
             r_pct: 0.1,
             m_usd: 1_200.0,
+            model_net: 0.0,
         },
     ];
     let s = size(&mut t, &plans, rule);
@@ -83,6 +87,17 @@ fn a_lot_is_capped_by_the_prints_or_by_the_deposit_and_the_closed_lots_move_it()
     let mut free = t.clone();
     size(&mut free, &plans, Rule { free: true, ..rule });
     close(free[0].size, 1000.0);
+    // a ceiling of one order cuts it before the prints and the deposit do
+    let mut low = t.clone();
+    size(
+        &mut low,
+        &plans,
+        Rule {
+            ceil: 200.0,
+            ..rule
+        },
+    );
+    close(low[1].size, 200.0);
 }
 
 #[test]
@@ -91,16 +106,19 @@ fn a_lot_that_does_not_fit_beside_the_open_ones_is_left_out() {
         lev: 1.0,
         frozen: true,
         free: false,
+        ceil: f64::INFINITY,
     };
     let mut t = [lot("A", 0, 100, 0.5), lot("B", 10, 20, 0.0)];
     let plans = [
         Plan {
             r_pct: 0.1,
             m_usd: 400.0,
+            model_net: 0.0,
         },
         Plan {
             r_pct: 0.1,
             m_usd: 900.0,
+            model_net: 0.0,
         },
     ];
     size(&mut t, &plans, rule);

@@ -74,6 +74,8 @@ pub struct FlightArgs {
 pub struct ReinvestArgs {
     pub lev: f64,
     pub frozen: bool,
+    /// `--order-ceil`, $ (infinite = none)
+    pub ceil: f64,
 }
 
 #[path = "flight_lots.rs"]
