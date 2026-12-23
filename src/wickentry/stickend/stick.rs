@@ -2,7 +2,7 @@
 //!
 //! Choices the page (PS-1540) leaves open:
 //! * the stick's start in time: the last print before the blow print that stood less than a tenth of the blow's threshold beyond the reference price (the price is the reference's);
-//! * its end: the first millisecond whose last print stands back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`. Inside a sweep single prints stand far behind it
+//! * its end (once the threshold is reached): the first millisecond whose last print stands back by half of the way (from the running extreme), or 60 s without a new extreme. The same 60 s as `pass`. Inside a sweep single prints stand far behind it
 //!   (a low print of one ms, then higher ones), so one print is not a return; `pass` reads the return the same way;
 //! * a return is measured in % of the running extreme (the live rule's bounce);
 //! * `stop first` / `back first` run 60 s from the fill print; the exchange's bound (H-503) is measured from the reference price (no mark price of the second is stored).

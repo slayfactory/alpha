@@ -1,0 +1,28 @@
+# POWERUSDT rise t_blow 1796984724772 ref 16525000 t0 1796984724771 far 17500000 t_far 1796984724773 t_end 1796984724773 Half way 5.900 %
+Ext level 5 T 1796984724772 ext 17474000 fill false first None left 0.027 over4 0.027 | dear=2.4739 climax=0.5347 own_size=0.9357 bound=0.3829 way=5.7428 since=1.0000 returned=0.0000
+Bounce1 level 5 T 1796984724773 ext 17500000 fill false first None left 0.000 over4 0.501 | dear=2.4579 answer=inf climax=0.4929 own_size=0.9613 bound=0.3933 way=5.9002 since=2.0000 returned=0.7354
+Bounce2 level 5 T 1796984724773 ext 17500000 fill false first None left 0.000 over4 0.501 | dear=2.4579 answer=inf climax=0.4929 own_size=0.9613 bound=0.3933 way=5.9002 since=2.0000 returned=0.7354
+# POWERUSDT rise t_blow 1796606578496 ref 17402000 t0 1796606578486 far 18280000 t_far 1796606578496 t_end 1796606578496 Half way 5.045 %
+Ext level 5 T 1796606578496 ext 18280000 fill false first None left 0.000 over4 0.000 | pause=0.0000 slow=2.4000 dear=2.7021 dry=0.0181 answer=inf climax=0.0000 own_size=0.8657 bound=0.3364 way=5.0454 since=10.0000 returned=0.5251
+Bounce1 level 5 T 1796606578496 ext 18280000 fill false first None left 0.000 over4 0.000 | pause=0.0000 slow=2.4000 dear=2.7021 dry=0.0181 answer=inf climax=0.0000 own_size=0.8657 bound=0.3364 way=5.0454 since=10.0000 returned=0.5251
+Bounce2 level 5 T 1796606578496 ext 18280000 fill false first None left 0.000 over4 0.000 | pause=0.0000 slow=2.4000 dear=2.7021 dry=0.0181 answer=inf climax=0.0000 own_size=0.8657 bound=0.3364 way=5.0454 since=10.0000 returned=0.5251
+# UAIUSDT fall t_blow 1794190461189 ref 6170000 t0 1794190461186 far 4740000 t_far 1794190538795 t_end 1794190598795 Quiet way 23.177 %
+Ext level 5 T 1794190461189 ext 5840000 fill true first Some(Stop) left 3.333 over4 0.455 | dear=1.2191 answer=0.0000 climax=0.6112 own_size=0.7533 bound=0.3566 way=5.3485 since=3.0000 returned=0.0000
+Bounce1 level 5 T 1794190461189 ext 5840000 fill true first Some(Stop) left 3.333 over4 0.455 | dear=1.2191 answer=0.0000 climax=0.6112 own_size=0.7533 bound=0.3566 way=5.3485 since=3.0000 returned=0.0000
+Bounce2 level 5 T 1794190461189 ext 5840000 fill true first Some(Stop) left 3.333 over4 0.455 | dear=1.2191 answer=0.0000 climax=0.6112 own_size=0.7533 bound=0.3566 way=5.3485 since=3.0000 returned=0.0000
+Ext level 6 T 1794190461191 ext 5770000 fill true first Some(Stop) left 2.575 over4 0.300 | dear=1.5536 climax=0.0000 own_size=0.9131 bound=0.4322 way=6.4830 since=5.0000 returned=0.0000
+Ext level 8 T 1794190461193 ext 5660000 fill true first Some(Stop) left 1.804 over4 0.078 | dear=1.6050 climax=0.0000 own_size=1.1642 bound=0.5511 way=8.2658 since=7.0000 returned=0.0000
+Ext level 10 T 1794190471590 ext 5540000 fill true first Some(Back) left 1.270 over4 0.159 | pause=0.0000 slow=2.9983 dear=2.2258 dry=-0.1371 climax=0.1118 own_size=1.4381 bound=0.6807 way=10.2107 since=10404.0000 returned=0.0000
+Ext level 15 T 1794190483705 ext 5240000 fill true first Some(Back) left 0.538 over4 0.043 | pause=0.0000 slow=1.6140 dear=1.0577 dry=0.3389 climax=0.0000 own_size=2.1229 bound=1.0049 way=15.0729 since=22519.0000 returned=0.0000
+Ext level 20 T 1794190538793 ext 4770000 fill true first Some(Back) left 0.021 over4 0.021 | pause=0.0000 slow=2.1295 dear=1.4722 dry=-0.2575 climax=0.0000 own_size=3.1958 bound=1.5127 way=22.6904 since=77607.0000 returned=0.0000
+# BTWUSDT rise t_blow 1793024871048 ref 128760000 t0 1793024871047 far 139410000 t_far 1793024871052 t_end 1793024885990 Half way 8.271 %
+Ext level 5 T 1793024871048 ext 136190000 fill true first Some(Stop) left 0.433 over4 0.385 | dear=2.7646 climax=0.8530 own_size=0.9584 bound=0.2885 way=5.7704 since=1.0000 returned=0.0000
+Bounce1 level 5 T 1793024871048 ext 136190000 fill true first Some(Stop) left 0.433 over4 0.385 | dear=2.7646 climax=0.8530 own_size=0.9584 bound=0.2885 way=5.7704 since=1.0000 returned=0.0000
+Bounce2 level 5 T 1793024871048 ext 136190000 fill true first Some(Stop) left 0.433 over4 0.385 | dear=2.7646 climax=0.8530 own_size=0.9584 bound=0.2885 way=5.7704 since=1.0000 returned=0.0000
+Ext level 6 T 1793024871049 ext 137480000 fill true first Some(Back) left 0.221 over4 0.221 | dear=2.8363 climax=0.0000 own_size=1.1248 bound=0.3386 way=6.7723 since=2.0000 returned=0.0000
+Ext level 8 T 1793024871052 ext 139410000 fill false first None left 0.000 over4 0.000 | dear=2.1095 answer=0.0017 climax=0.3372 own_size=1.3737 bound=0.4136 way=8.2712 since=5.0000 returned=0.3690
+# PORTALUSDT fall t_blow 1795834466140 ref 2405000 t0 1795834466131 far 2236000 t_far 1795834469710 t_end 1795834478344 Half way 7.027 %
+Ext level 5 T 1795834466140 ext 2284000 fill true first Some(Stop) left 0.397 over4 0.000 | dear=1.4134 answer=inf climax=0.0000 own_size=0.8511 bound=0.3354 way=5.0312 since=9.0000 returned=0.0413
+Bounce1 level 5 T 1795834466885 ext 2269000 fill true first Some(Back) left 0.243 over4 0.000 | pause=40.5000 slow=2.9899 dear=1.5095 dry=0.9914 answer=12.8465 climax=0.0000 own_size=0.9566 bound=0.3770 way=5.6549 since=754.0000 returned=0.1985
+Ext level 6 T 1795834469708 ext 2249000 fill false first None left 0.083 over4 0.083 | pause=0.0000 slow=2.9983 dear=1.9753 dry=-0.1007 climax=0.0000 own_size=1.0973 bound=0.4324 way=6.4865 since=3577.0000 returned=0.0000
+Bounce2 level 6 T 1795834469709 ext 2240000 fill false first None left 0.024 over4 0.024 | pause=0.0000 slow=2.9975 dear=1.8070 dry=-0.3662 answer=5.7404 climax=0.0000 own_size=1.1606 bound=0.4574 way=6.8607 since=3578.0000 returned=0.3455
