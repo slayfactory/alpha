@@ -80,10 +80,7 @@ fn word(recs: &[Rec], parts: &[(&str, Vec<(usize, f64)>)]) -> Word {
             let part: Vec<(usize, f64)> = v
                 .iter()
                 .copied()
-                .filter(|x| {
-                    keep.as_ref()
-                        .map_or(true, |k| k.binary_search(&x.0).is_ok())
-                })
+                .filter(|x| keep.as_ref().is_none_or(|k| k.binary_search(&x.0).is_ok()))
                 .collect();
             let vals: Vec<Val> = part
                 .iter()

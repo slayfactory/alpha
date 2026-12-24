@@ -3,6 +3,9 @@
 //! 500 ms later, the zero's seconds), the tape read once a coin-day. Printed without `--results`: counts, the gate, the $ on the tape, the
 //! spread of the zero and three rows by hand — no price move of any group.
 
+// a study reader, as `lagtake`: indexes come from column lookups, partition points and loops over the same vectors
+#![allow(clippy::indexing_slicing)]
+
 pub mod anatomy;
 mod blind;
 pub mod fade;
@@ -380,10 +383,13 @@ fn book(c: &Ctx<'_>, coin: &str, rows: &mut [Row]) -> Result<()> {
     Ok(())
 }
 
-/// The blows of the list: coin → (our side, t0, reference, extreme).
-fn read_blows(path: &Path) -> Result<HashMap<String, Vec<(f64, i64, f64, f64)>>> {
+/// coin → (our side, t0, reference, extreme)
+type Blows = HashMap<String, Vec<(f64, i64, f64, f64)>>;
+
+/// The blows of the list.
+fn read_blows(path: &Path) -> Result<Blows> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
-    let mut out: HashMap<String, Vec<(f64, i64, f64, f64)>> = HashMap::new();
+    let mut out: Blows = HashMap::new();
     for line in text.lines().skip(1) {
         let p: Vec<&str> = line.split('\t').collect();
         let [coin, sd, t0, reference, ext, status, ..] = p[..] else {

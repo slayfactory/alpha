@@ -214,7 +214,7 @@ fn coin_pass(a: &Args, blows: &[Blow], index: u32, coin: &str) -> Coin {
                 continue;
             }
             // only the rows of the rules and the quiet seconds of their zero are kept
-            if !(size >= 1.0 || size < 0.05) {
+            if (0.05..1.0).contains(&size) {
                 continue;
             }
             match rec::record(&day, d, index, m, s, step) {

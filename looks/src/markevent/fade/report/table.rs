@@ -270,7 +270,7 @@ pub fn rows(out: &mut String, a: &Args, data: &Read, sets: &[Set; 2]) -> Result<
     let beside = |r: &Rec| {
         lots.get(data.name(r.coin)).is_some_and(|v| {
             v.iter()
-                .any(|l| l.1 == -way(r.moved) && (l.0 - r.s).abs() <= 10_000)
+                .any(|l| (l.1 + way(r.moved)).abs() < 0.5 && (l.0 - r.s).abs() <= 10_000)
         })
     };
     add(
@@ -423,11 +423,16 @@ pub fn beside(out: &mut String, data: &Read, sets: &[Set; 2]) {
                 .map(|x| (x.0, x.2 * 5.0))
                 .collect();
             let every: Vec<(i64, f64)> = v.iter().map(|x| (x.0, x.2 * 5.0)).collect();
+            let own = v
+                .iter()
+                .filter_map(|x| recs.get(x.1))
+                .filter(|r| r.own_step)
+                .count();
             let one_at = money(&single, &days);
             let all = money(&every, &days);
             let _ = writeln!(
                 out,
-                "- {hname}, {group}: {} lots ({:.1} a day of {}); 500 $ there in {:.0} ms in, {:.0} ms out (median)\n  MAE % 10 / 50 / 90 of 100: {}; MFE: {}\n  worst lot {worst:+.2} %; worst day {} {bad_sum:+.1} % summed over lots\n  open at once: at most {most} lots in {most_coins} coins; {} of 100 lots open beside another\n  $ on 500 $: one at a time {} lots {:+.0} $, fall {:.0} $, Sharpe {:.1}; every lot {:+.0} $, fall {:.0} $, Sharpe {:.1}",
+                "- {hname}, {group}: {} lots ({:.1} a day of {}); 500 $ there in {:.0} ms in, {:.0} ms out (median)\n  MAE % 10 / 50 / 90 of 100: {}; MFE: {}\n  worst lot {worst:+.2} %; worst day {} {bad_sum:+.1} % summed over lots\n  open at once: at most {most} lots in {most_coins} coins; {} of 100 lots open beside another\n  $ on 500 $: one at a time {} lots {:+.0} $, fall {:.0} $, Sharpe {:.1}; every lot {:+.0} $, fall {:.0} $, Sharpe {:.1}\n  price step of the day itself (no day before): {own} lots",
                 v.len(),
                 super::super::super::n(v.len()) / super::super::super::n(days.len()),
                 days.len(),

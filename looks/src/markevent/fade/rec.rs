@@ -268,7 +268,7 @@ pub fn record(
         sp1: pc(day.last(s - 1_000)),
         sp250: pc(day.last(s - 250)),
         mv10: (r / day.last(s - 10_001) - 1.0) * 100.0,
-        idx: pc(mark.index / 1e8) * -1.0,
+        idx: -pc(mark.index / 1e8),
         usd1: l1[side(true)] + l1[side(false)],
         step: step.0,
         own_step: step.1,
