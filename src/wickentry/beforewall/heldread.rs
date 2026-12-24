@@ -120,9 +120,6 @@ fn read_walk(path: &std::path::Path) -> Result<Books> {
 }
 
 impl Row {
-    fn day(&self) -> i64 {
-        self.t_in.div_euclid(DAY_MS)
-    }
     /// In the last `minutes` before the settlement of a contract that left that day?
     fn closing(&self, minutes: i64) -> bool {
         self.to_delist
