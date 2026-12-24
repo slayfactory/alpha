@@ -575,6 +575,19 @@ def band_checks(bd, ctr, g, act_full, f, s_lo, s_hi):
     return o
 
 
+def life_span(t, p, bm, sd, t_in, pin, t_out):
+    """-> (first, last) indices of the prints of a position's life, both inclusive: the rule of `life_moves` (src/wickentry/book/stopnews.rs). t / p (1e-8) / bm (1 = a taker sell) = the tape, sorted by time.
+    First: the print of the fill's ms strictly beyond the limit `pin` on the side that fills it (long: a taker sell), else the first one strictly beyond, else the first of the ms. Last: the first print of the way out's ms on the exit's side, else the last print of that ms."""
+    a, b = int(np.searchsorted(t, t_in, side="left")), int(np.searchsorted(t, t_in, side="right"))
+    side = np.asarray(bm).astype(bool) == (sd > 0)
+    beyond = sd * (pin - np.asarray(p, dtype=np.float64) / 1e8) > pin * 1e-12
+    first = next((k for hit in (beyond & side, beyond) for k in range(a, b) if hit[k]), min(a, len(t) - 1))
+    c = max(int(np.searchsorted(t, t_out, side="left")), first)
+    d = int(np.searchsorted(t, t_out, side="right"))
+    last = next((k for k in range(c, d) if side[k]), max(d - 1, first))
+    return first, last
+
+
 def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, needs=(), evwin=None, ov=None):
     """One fill -> (the trade file dict, the row extras, the tick window or None). f = dict(layer, i, sym, sd, pin, pout, t_in, t_out, usd, kind, centre, D, vid, mult, level, lad)."""
     t_in, t_out = int(f["t_in"]), int(f["t_out"])
@@ -633,13 +646,13 @@ def build_fill(cd, f, with_book, cache=None, dhi=None, wctx=None, bspecs=None, n
     fees = gross - f["usd"]
     # the page's sum from the stored rows
     ok_sum = int(abs(fill_sum(pk["ord"], fees, f["sd"] > 0) - f["usd"]) <= 0.005)
-    # the best / worst P&L of the position between the entry and the exit, after the fees of the trade
-    t, p, _q, _bm, _qd, miss = cd.prints(t_in, t_out)
+    # the best / worst P&L of the position between its fill print and the print of its way out (life_span), after the fees of the trade
+    t, p, _q, bm, _qd, miss = cd.prints(t_in, t_out)
     if len(p):
-        pr = p.astype(np.float64) / 1e8
-        best, worst = (pr.max(), pr.min()) if f["sd"] > 0 else (pr.min(), pr.max())
-        mfe = f["sd"] * (best - f["pin"]) / f["pin"] * pos - fees
-        mae = f["sd"] * (worst - f["pin"]) / f["pin"] * pos - fees
+        i, j = life_span(t, p, bm, f["sd"], t_in, f["pin"], t_out)
+        move = f["sd"] * (p[i:j + 1].astype(np.float64) / 1e8 - f["pin"]) / f["pin"]
+        mfe = max(0.0, float(move.max())) * pos - fees                     # the move runs from 0 at the entry price, as `life_moves` of `book stop-news`
+        mae = min(0.0, float(move.min())) * pos - fees
         ok_t = int(bool((t == t_in).any())) + 2 * int(bool((t == t_out).any()))
     else:
         mfe = mae = None
