@@ -1,0 +1,8 @@
+set	by	fills	clusters	mean_square_of_r	standard_error	seen_at_2.8_se
+true 1.5	coin-day	421	165	54.85280	0.22597	0.63273
+true 1.5	3-day block	421	25	713.57881	0.31726	0.88831
+true 1.5, coins of the 15 % bound	coin-day	313	131	58.55170	0.27981	0.78346
+true 1.5, coins of the 15 % bound	3-day block	313	25	434.21414	0.33287	0.93204
+
+set	fills	within_60s_of_a_close_by_arming	by_fill	fills_of_an_order_with_a_refused_move
+true 1.5	421	180	180	5
