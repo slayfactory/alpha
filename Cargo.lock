@@ -65,7 +65,9 @@ version = "0.1.0"
 dependencies = [
  "alpha",
  "anyhow",
+ "chrono",
  "clap",
+ "zstd",
 ]
 
 [[package]]

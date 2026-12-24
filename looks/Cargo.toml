@@ -13,3 +13,5 @@ path = "src/main.rs"
 alpha = { path = ".." }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+zstd = "0.14"
