@@ -967,6 +967,46 @@ fn live_side(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: usiz
     );
 }
 
+/// Every lot of step (g), cell by cell: what the hand check and the note's attacks read.
+fn dump(i: &Input<'_>, sets: &Sets<'_>) -> String {
+    let mut out = String::from(
+        "cell\tcoin\ts\tside\tbefore\tusd\tentry\tstop\tlimit\tfill\tcolour\tat\thow\tret\tmoney\n",
+    );
+    for k in 0..3 {
+        for (o, (exit, _)) in OUTS.iter().enumerate() {
+            let (v, _) = bound(&sets.all, false, |r| cell(i, r, MAIN, k, *exit, None));
+            for (row, x) in v {
+                let Some(way) = row.at[MAIN].as_ref() else {
+                    continue;
+                };
+                let Some(t) = way.book[1].get(k).and_then(Option::as_ref) else {
+                    continue;
+                };
+                let _ = writeln!(
+                    out,
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}\t{}",
+                    name(k, o),
+                    row.coin,
+                    row.s,
+                    if row.buy() { "buy" } else { "sell" },
+                    row.r,
+                    t.usd,
+                    t.entry,
+                    t.entry * (1.0 + row.w * t.risk / 100.0),
+                    t.limit,
+                    way.fill,
+                    way.colour.unwrap_or(0),
+                    x.at,
+                    x.how,
+                    x.ret,
+                    x.money()
+                );
+            }
+        }
+    }
+    out
+}
+
 pub fn all(i: &Input<'_>) -> Result<String> {
     let wave = |fine: bool| i.rows.iter().filter(move |r| !r.quiet && r.fine == fine);
     let sets = Sets {
@@ -1018,5 +1058,6 @@ pub fn all(i: &Input<'_>) -> Result<String> {
     quiet(&mut out, i, &sets, k, o);
     live_side(&mut out, i, &sets, k, o);
     let _ = writeln!(out, "\nstops of the page: {KS:?} pushes");
+    std::fs::write(i.a.fade.out.join("lots.tsv"), dump(i, &sets))?;
     Ok(out)
 }
