@@ -17,7 +17,7 @@ BASE = "https://api.cryptohftdata.com/v1/download?file=binance_futures"
 HOUR = 3_600_000
 
 
-def fetch(coin, hour, kind):
+def fetch(coin, hour, kind, columns):
     at = datetime.datetime.fromtimestamp(hour * 3600, datetime.timezone.utc)
     url = f"{BASE}/{at:%Y-%m-%d/%H}/{urllib.parse.quote(coin)}_{kind}.parquet"
     req = urllib.request.Request(url)
@@ -27,7 +27,13 @@ def fetch(coin, hour, kind):
     blob = urllib.request.urlopen(req, timeout=300).read()
     if not blob.startswith(b"PAR1"):
         blob = subprocess.run(["zstd", "-d", "-c"], input=blob, capture_output=True, check=True).stdout
-    return pq.read_table(io.BytesIO(blob))
+    return pq.ParquetFile(io.BytesIO(blob))
+
+
+def rows(coin, hour, kind, columns):
+    """The rows of a vendor's file in file order, a batch at a time: a book's hour does not fit memory as objects."""
+    for batch in fetch(coin, hour, kind, columns).iter_batches(batch_size=50_000, columns=list(columns)):
+        yield from zip(*(batch.column(batch.schema.get_field_index(n)).to_pylist() for n in columns))
 
 
 def text(x):
@@ -36,11 +42,10 @@ def text(x):
 
 def book_at(coin, q):
     """The levels of both sides after every message of transaction time <= q."""
-    t = fetch(coin, q // HOUR, "orderbook")
-    cols = {n: t.column(n).to_pylist() for n in ("transaction_time", "event_time", "event_type", "final_update_id", "last_update_id", "side", "price", "quantity")}
     bids, asks = {}, {}
     open_snapshot, seen, last = None, False, None
-    for tx, ev, kind, fin, lst, side, price, qty in zip(*cols.values()):
+    columns = ("transaction_time", "event_time", "event_type", "final_update_id", "last_update_id", "side", "price", "quantity")
+    for tx, ev, kind, fin, lst, side, price, qty in rows(coin, q // HOUR, "orderbook", columns):
         time = tx if tx is not None else ev
         if time > q:
             break
@@ -81,18 +86,18 @@ def walk(levels, usd=None, coins=None):
 
 def print_price(coin, x, buy, usd=500.0):
     """The mean price of the first `usd` of our side's takers from x on (a buy takes the prints where the buyer was the taker)."""
-    t = fetch(coin, x // HOUR, "trades")
-    rows = sorted(zip(t.column("trade_time").to_pylist(), range(t.num_rows)))
-    price = t.column("price").to_pylist()
-    qty = t.column("quantity").to_pylist()
-    maker = t.column("is_buyer_maker").to_pylist()
+    columns = ("trade_time", "trade_id", "is_buyer_maker", "price", "quantity")
+    near = sorted(
+        (time, n, maker, price, qty)
+        for n, (time, _, maker, price, qty) in enumerate(rows(coin, x // HOUR, "trades", columns))
+        if x <= time < x + 10_000
+    )
     got_usd = got = 0.0
-    for time, i in rows:
+    for time, _, maker, price, qty in near:
         # the taker sold where the buyer was the maker
-        sold = str(text(maker[i])).lower() in ("true", "1")
-        if time < x or sold == buy:
+        if (str(text(maker)).lower() in ("true", "1")) == buy:
             continue
-        p, s = float(text(price[i])), float(text(qty[i]))
+        p, s = float(text(price)), float(text(qty))
         take = min(s, (usd - got_usd) / p)
         got_usd += take * p
         got += take

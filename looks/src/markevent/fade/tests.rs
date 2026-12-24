@@ -50,7 +50,6 @@ fn row(d: &Day, day_no: i64, s: i64, moved: f64) -> Option<Rec> {
         moved,
         reset: false,
         gap: false,
-        debt: 0.0,
         cap: false,
     };
     record(d, day_no, 0, &mark, step, (0.01, false))
