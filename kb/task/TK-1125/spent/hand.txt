@@ -1,0 +1,75 @@
+## STARUSDT sd=-1 cell=1701 grid=1 send=1791904817095
+start: last quiet print 3 ms before the send, first of the stick 3 ms, last 0 ms; 101 prints of the stick's side, $ 34148
+reference 0.03262 | blow 4.108 % | fill 6 ms after the send, entry 0.03396 | stop 0.03430877 (1.027 %)
+stop within 1 s: walk yes | prints first beyond the stop 0 ms after the fill at 0.03449
+quiet print 0.03271: 0.276 % of the way (threshold 3 %), 18 prints of its ms after it
+  ms before the send, price, $
+       3 0.03272 98
+       3 0.03273 398
+       3 0.03274 405
+       3 0.03275 402
+       1 0.03393 210
+       1 0.03395 250
+       1 0.03396 366
+       0 0.03279 15
+  sum of the 101 prints between: $ 34148
+## LISTAUSDT sd=-1 cell=1700 grid=0 send=1797607024884
+start: last quiet print 907 ms before the send, first of the stick 907 ms, last 0 ms; 2151 prints of the stick's side, $ 1842858
+reference 0.12039 | blow 7.982 % | fill 7 ms after the send, entry 0.13 | stop 0.13259428 (1.9956 %)
+stop within 1 s: walk yes | prints first beyond the stop 7 ms after the fill at 0.1326
+quiet print 0.12099: 0.498 % of the way (threshold 5 %), 40 prints of its ms after it
+  ms before the send, price, $
+     907 0.121 885
+     907 0.12101 824
+     907 0.12102 1393
+     907 0.12103 751
+       0 0.12788 6
+       0 0.128 0
+       0 0.13 2202
+       0 0.12702 51
+  sum of the 2151 prints between: $ 1842858
+## 哈基米USDT sd=1 cell=1701 grid=2 send=1795791464155
+start: last quiet print 1 ms before the send, first of the stick 1 ms, last 0 ms; 32 prints of the stick's side, $ 19836
+reference 0.01156 | blow 3.028 % | fill 13 ms after the send, entry 0.01121 | stop 0.01112515 (0.7569 %)
+stop within 1 s: walk yes | prints first beyond the stop 0 ms after the fill at 0.01112
+quiet print 0.01153: 0.260 % of the way (threshold 3 %), 28 prints of its ms after it
+  ms before the send, price, $
+       1 0.01152 140
+       1 0.01151 944
+       1 0.0115 262
+       1 0.01149 220
+       0 0.01124 644
+       0 0.01123 650
+       0 0.01122 609
+       0 0.01121 605
+  sum of the 32 prints between: $ 19836
+## SIRENUSDT sd=1 cell=1700 grid=1 send=1797479241316
+start: last quiet print 735 ms before the send, first of the stick 735 ms, last 49 ms; 158 prints of the stick's side, $ 51892
+reference 0.01485 | blow 7.003 % | fill 907 ms after the send, entry 0.01381 | stop 0.01356821 (1.7508 %)
+stop within 1 s: walk no | prints no print beyond the stop
+quiet print 0.01478: 0.471 % of the way (threshold 5 %), 75 prints of its ms after it
+  ms before the send, price, $
+     735 0.01477 103
+     735 0.01476 155
+     735 0.01475 35
+     735 0.01474 108
+     145 0.01393 5
+      54 0.01395 70
+      49 0.01394 34
+      49 0.01393 46
+  sum of the 158 prints between: $ 51892
+## APRUSDT sd=1 cell=1701 grid=2 send=1792929313088
+start: last quiet print 75 ms before the send, first of the stick 75 ms, last 0 ms; 257 prints of the stick's side, $ 164852
+reference 0.04001 | blow 3.749 % | fill 5 ms after the send, entry 0.03851 | stop 0.03814905 (0.9373 %)
+stop within 1 s: walk no | prints no print beyond the stop
+quiet print 0.03991: 0.250 % of the way (threshold 3 %), 6 prints of its ms after it
+  ms before the send, price, $
+      75 0.03975 303
+      75 0.03974 150
+      75 0.03973 179
+      75 0.03972 380
+       0 0.03852 918
+       0 0.03852 1681
+       0 0.03851 824
+       0 0.03851 672
+  sum of the 257 prints between: $ 164852

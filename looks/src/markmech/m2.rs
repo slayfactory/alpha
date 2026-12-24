@@ -349,7 +349,9 @@ impl Acc {
                         for _ in 0..DRAWS {
                             let mut p: Vec<(f64, f64)> = Vec::with_capacity(all.len());
                             for _ in 0..groups.len() {
-                                p.extend_from_slice(val(&groups, boot.below(groups.len())));
+                                p.extend_from_slice(
+                                    val(&groups, boot.below(groups.len())).as_slice(),
+                                );
                             }
                             let u = lad_slope(
                                 &mut p.iter().copied().filter(|p| p.0 < 5.0).collect::<Vec<_>>(),

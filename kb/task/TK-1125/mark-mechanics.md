@@ -4,7 +4,7 @@
 
 ## Result
 
-**The 5 % is visible in the index, partly: our futures' weight fades out of the index as the futures move away from the other sources. It fades gradually (from 2 %, gone by about 5 %), not as a sharp knee, and it rests on few coins. On jumps of the futures there is no knee at all.**
+**The 5 % is visible in the index, partly: our futures' weight fades out of the index as the futures move away from the other sources. It fades gradually (from 2 %, gone by about 5 %), not as a sharp knee, and it rests on few coins. On jumps of the futures no knee is seen, and that test was too weak to see one.**
 
 - Mark = median(index side, index + mean of (futures − index) over 30 s, last futures price). 30 s beats 60 s in every month.
 - The index is a second behind our futures: in the row right after a jump its median step is 0; our futures' prices 950 ms before the stamp foretell the next row best.
@@ -38,7 +38,7 @@ How much of a small move (0.05 – 1 % over 3 rows) of our futures passes into t
 - **It rests on few coins.** With 100 rows and more beyond 5 % there are 7 coins of weight 0.25+ (`stored/m2-gap-coins.tsv`). Fall from «gap under 2» to «5 and more»: EVAA 0.39 → 0.04 (w 0.50), BULLA 0.36 → 0.03 (0.29), BTW 0.42 → 0.15 (0.30), AKE 0.52 → 0.30 (0.35), RIVER 0.39 → 0.31 (173 rows), IOST 0.52 → 0.48 (none), SIREN 0.31 → 0.60 (the other way, 240 rows).
 - Random set: almost no rows with a gap (0.25+: 0.36 at 0 – 1, control 0.23; nothing to read from 2 % up).
 
-### Jumps of the futures (the test the brief asked): no knee
+### Jumps of the futures (the test the brief asked): no knee seen
 
 Jump of the last price in 1 s with a quiet index for 10 s before and the futures within 1 % of the index; «stood» = 0.8 of the jump was there 500 ms before the stamp. Median step of the index from the row before the jump, % (`stored/m2-sizes.tsv`; 3 s jumps are in the same file and read the same):
 
@@ -67,6 +67,7 @@ Slope of the index step on the jump, under 5 % and from 5 % (`stored/m2-fits.tsv
 | +10 | 0 | 0.86 | 0.95 | [0.00; 0.17] |
 
 - The control (no futures of ours in the index) follows a jump about as much as the coins with 0.25+, or more: a jump of our futures is mostly a move of every venue at once. The slope is therefore not the weight (0.6 at weight 0.33, 0.7 at weight 0).
+- **Power** (from the bands above, 80 of 100, two-sided 5 %): the test sees a difference of the two slopes of 0.21 at +2 and +3 rows and 0.07 at +10 (weight 0.25+). Model: a hold at 5 % at weight 0.33 makes 0.33 × (1 − 5 / jump), that is 0.05 at a jump of 5.9 % (the middle of the 71) and 0.17 at 10 %. So «no knee on jumps» is «not seen», not «no».
 - The difference of the gap futures − median of the index before the jump reads the same (in the file). The best knee of `y = a × min(x, c)` at +3 is c = 8 for both groups and improves on a straight line by under 2 %.
 - Listed before June 2026 / after: only one coin of weight 0.25+ is new; the split says nothing.
 
@@ -83,6 +84,7 @@ Slope of the index step on the jump, under 5 % and from 5 % (`stored/m2-fits.tsv
 - Sizes fall smoothly from 3 % (151 rows in 3 – 3.25) to 45 in 4.5 – 4.75, then stand at **5.00** (228 rows within 0.001 of it), then 7 in 5.25 – 5.5. Nothing stands at 3.
 - Of the 228, 203 came with the futures already 3 % and more off the index.
 - **All rows, not only quiet ones** (`stored/m1-index-steps.tsv`): 633 index steps of exactly 5.000 % on 109 coins (GUA 163, BULLA 47, PUMPBTC 36, EVAA 25), 99 of them right after another; 8 rows in the window just below (4.978 – 4.998) and 10 just above; 407 rows over 5.022. Reading: a limit of 5 % a row that does not bind in every mode. The pages of the exchange quoted in the study name no such limit.
+- Coins and coin-days: all 633 on 109 coins (coin-days not held in the tables); the 228 quiet-futures ones on 28 coins, 36 coin-days.
 - No level at weight × 5 % was looked for on the other venues: their prices are not in the rows.
 
 ## M1. Which number the mark is

@@ -92,7 +92,7 @@ impl Coin {
         f64_from_i64(val(&self.i, j)) / 1e8
     }
     pub fn fut(&self, k: usize, j: usize) -> f64 {
-        f64_from_i64(val(item(&self.f, k), j)) / 1e8
+        f64_from_i64(val(item(&self.f, k).as_slice(), j)) / 1e8
     }
     /// `today's weight` as a group.
     pub fn group(&self) -> &'static str {
@@ -145,7 +145,8 @@ fn from_tape(root: &Path, sym: &str, t: &[i64]) -> ([Vec<i64>; 5], f64) {
         for (k, off) in OFF.iter().enumerate() {
             for j in a..b {
                 let n = sl.t.partition_point(|&x| x <= val(&t, j) - off);
-                *slot(slot(&mut out, k), j) = n.checked_sub(1).map_or(0, |p| val(&sl.pe8, p));
+                *slot(slot(&mut out, k).as_mut_slice(), j) =
+                    n.checked_sub(1).map_or(0, |p| val(&sl.pe8, p));
             }
         }
         a = b;

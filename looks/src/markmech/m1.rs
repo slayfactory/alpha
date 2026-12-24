@@ -256,7 +256,7 @@ impl Acc {
             }
             if val(&c.i, j) != val(&c.i, j - 1) {
                 hour.moved += 1;
-                if c.f.iter().any(|col| val(&col, j) == val(&c.i, j)) {
+                if c.f.iter().any(|col| val(col.as_slice(), j) == val(&c.i, j)) {
                     hour.own += 1;
                 }
             }
@@ -302,7 +302,7 @@ impl Acc {
                 }
             }
             for k in 0..N {
-                *slot(slot(&mut cell.err, err_bin(val(&e, k))), k) += 1;
+                *slot(slot(&mut cell.err, err_bin(val(&e, k))).as_mut_slice(), k) += 1;
             }
         }
         self.hour_done(&c.name, at, &hour);
@@ -326,7 +326,7 @@ impl Acc {
             }
             for (a, b) in c.err.iter_mut().zip(&v.err) {
                 for x in 0..N {
-                    *slot(&mut a, x) += val(&b, x);
+                    *slot(a.as_mut_slice(), x) += val(b.as_slice(), x);
                 }
             }
         }
@@ -386,7 +386,7 @@ impl Acc {
             for k in 0..N {
                 let mut seen = 0;
                 let at = c.err.iter().position(|b| {
-                    seen += val(&b, k);
+                    seen += val(b.as_slice(), k);
                     seen * 2 >= c.n
                 });
                 let _ = write!(

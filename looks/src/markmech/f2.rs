@@ -78,7 +78,9 @@ impl Acc {
             let moved_i = (i1 / i0 - 1.0).abs() >= 0.003;
             let moved_m = (m1 / m0 - 1.0).abs() >= 0.003;
             for (x, &off) in OFF.iter().enumerate() {
-                if val(item(&c.f, x), j) <= 0 || val(item(&c.f, x), j - 1) <= 0 {
+                if val(item(&c.f, x).as_slice(), j) <= 0
+                    || val(item(&c.f, x).as_slice(), j - 1) <= 0
+                {
                     continue;
                 }
                 let (now, was) = (c.fut(x, j) / i0 - 1.0, c.fut(x, j - 1) / i0 - 1.0);

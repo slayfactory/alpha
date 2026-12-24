@@ -66,27 +66,34 @@ fn n(x: usize) -> f64 {
 }
 
 /// The day of a moment as the study counts days: from 20:00 UTC.
-fn study_day(t: i64) -> i64 {
+pub(crate) fn study_day(t: i64) -> i64 {
     (t + 4 * HOUR_MS).div_euclid(DAY_MS)
 }
 
 #[derive(Clone, Debug)]
-struct Order {
-    cell: u32,
-    phase: u32,
-    coin: String,
-    sd: i8,
+pub(crate) struct Order {
+    pub(crate) cell: u32,
+    pub(crate) phase: u32,
+    pub(crate) coin: String,
+    pub(crate) sd: i8,
     t_blow: i64,
     t_order: i64,
-    t_gone: i64,
-    filled: bool,
-    price: f64,
-    reference: f64,
-    extreme: f64,
-    blow: f64,
+    pub(crate) t_gone: i64,
+    pub(crate) filled: bool,
+    pub(crate) price: f64,
+    pub(crate) reference: f64,
+    pub(crate) extreme: f64,
+    pub(crate) blow: f64,
 }
 
-fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
+impl Order {
+    /// the send of a lot's order: its arrival less the flight
+    pub(crate) fn send(&self) -> i64 {
+        self.t_order - FLIGHT_MS
+    }
+}
+
+pub(crate) fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
     let mut out = Vec::new();
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("blow-orders.tsv"))?;
@@ -136,10 +143,10 @@ fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
     Ok(out)
 }
 
-type Key = (u32, String, i8, i64);
+pub(crate) type Key = (u32, String, i8, i64);
 
 /// (grid, coin, side, fill) -> stop width %, of one cell.
-fn read_stops(runs: &[PathBuf], cell_of: u32) -> Result<HashMap<Key, f64>> {
+pub(crate) fn read_stops(runs: &[PathBuf], cell_of: u32) -> Result<HashMap<Key, f64>> {
     let mut out = HashMap::new();
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("rr-lots.tsv"))?;
@@ -290,7 +297,7 @@ fn at_send(stored: &Stored, l: &Lot) -> Result<Book> {
     Ok(out)
 }
 
-fn fetch_hour(vendor: &Client, coin: &str, hour: i64) -> Result<Fetched> {
+pub(crate) fn fetch_hour(vendor: &Client, coin: &str, hour: i64) -> Result<Fetched> {
     let mut got = vendor.hour(coin, hour);
     for k in 1..3 {
         if got.is_ok() {
@@ -482,7 +489,7 @@ fn next_random(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-fn below(state: &mut u64, k: usize) -> usize {
+pub(crate) fn below(state: &mut u64, k: usize) -> usize {
     let k = u64::try_from(k.max(1)).unwrap_or(1);
     usize::try_from(next_random(state) % k).unwrap_or(0)
 }
