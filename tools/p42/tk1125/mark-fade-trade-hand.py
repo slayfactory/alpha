@@ -71,6 +71,21 @@ def book_at(coin, q):
     return bids, asks, q - last
 
 
+def around(coin, q):
+    """The transaction times of the book's messages within 1.5 s of q."""
+    seen = []
+    for tx, ev in rows(coin, q // HOUR, "orderbook", ("transaction_time", "event_time")):
+        t = tx if tx is not None else ev
+        if t > q + 1_500:
+            break
+        if t >= q - 1_500 and (not seen or seen[-1] != t):
+            seen.append(t)
+    gaps = sorted(b - a for a, b in zip(seen, seen[1:]))
+    before = max((t for t in seen if t <= q), default=None)
+    after = min((t for t in seen if t > q), default=None)
+    return (gaps[len(gaps) // 2] if gaps else None, None if before is None else q - before, None if after is None else after - q)
+
+
 def walk(levels, usd=None, coins=None):
     got_usd = got = 0.0
     used = []
@@ -138,6 +153,16 @@ def hand(lot):
         theirs = sorted(bids.items(), reverse=True) if buy else sorted(asks.items())
         exit_, _, used = walk(theirs, coins=usd / entry)
         print(f"  out by the book at +{at - fill}: levels {used[:5]} -> {exit_:.10g}")
+    gap, since, until = around(coin, at)
+    print(f"  the book's messages around the exit: median gap {gap} ms, last one {since} ms before it, next {until} ms after")
+    if lot["how"] != "Limit":
+        own = [(t, p) for t, p, sold, _ in prints(coin, at, at + 2_000) if sold == buy]
+        print(f"  the first prints of our side from the exit on: {[(t - at, p) for t, p in own[:6]]}; stop line {stop:.10g}")
+        for later in (100, 250):
+            b2, a2, _ = book_at(coin, at + later)
+            theirs = sorted(b2.items(), reverse=True) if buy else sorted(a2.items())
+            x, _, _ = walk(theirs, coins=usd / entry)
+            print(f"  the same order {later} ms later: {x:.10g}")
     fee = 0.035 + (0.014 if lot["how"] == "Limit" else 0.035)
     ret = side * (exit_ / entry - 1) * 100 - fee
     print(f"  by hand, level by level: ret {ret:+.4f} % (reader {float(lot['ret']):+.4f} %)")
