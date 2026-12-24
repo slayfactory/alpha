@@ -1,4 +1,4 @@
-# TK-1125 / H-543: is the money before our stop still there when the price comes back (before the read)
+# TK-1125 / H-542: is the money before our stop still there when the price comes back (before the read)
 
 Owner: «возможно это работает алгос и нужно что то поискать в стакане» · «я думаю что есть смысл порассуждать над отменой сценария» · «Есть у нас что то, что могло бы помогать тречить индивидуальность монеты/маркетмейкера?» · «таймер мне совсем не нравится».
 
