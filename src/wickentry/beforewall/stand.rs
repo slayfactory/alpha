@@ -110,7 +110,6 @@ struct Fill {
     place: usize,
     sd: i8,
     t: i64,
-    price: i64,
     /// the stop was touched before our stop order could stand
     early: bool,
     /// $ printed beyond our price from the fill to 1 s later
@@ -201,7 +200,6 @@ fn take(got: &mut Got, run: usize, coin: usize, machine: &mut Machine<'_>, day: 
                 place,
                 sd: o.sd,
                 t: o.end_t,
-                price: o.price,
                 early,
                 beyond,
             });
