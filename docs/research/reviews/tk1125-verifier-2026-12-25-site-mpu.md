@@ -5,7 +5,7 @@ Object: `t3/tk1125-site-mpu` @ 886dbaeef35b2c26611000d83576b6f42b36b2d2 (6 files
 **My own mistake of 24.12:** the «15 of the 409 trades on the page» of `tk1125-verifier-2026-12-24-site-one-clock.md` were read from the reader's `lots.tsv`, not from the page. On the page there were 0. That record is put right.
 Scope vs owner words: «вот графики с микроскопическим подходом и понятными рузельтатами сделок с шарпом винрейтом просадкой, мпу мпп» - the page shows both for every trade, but in 71 of them not what the trade itself had. «в анализе используй мпп и мпу тоже» - the mended columns are right for the analysis.
 Speed first: stored tables and raw prints, seven readers side by side, the longest part 83 s; the table rewrite by the branch's own binary 20 s; no engine, no build.
-CI of the head SHA: Quality success, GC: see the last line of section 4.
+CI of the head SHA: GC success, Quality success (read, not rerun).
 
 ## 1. The definition: the engine's own
 - The engine: `excursion` from the lot's fill print to the print of its way out, from 0 (`riskexit.rs`, with a test that a print of the fill's ms before the fill is not the lot's). The fill is the first print strictly beyond the price on the filling side (`blow.rs`). `life_moves` does the same.
