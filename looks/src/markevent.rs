@@ -3,6 +3,7 @@
 //! 500 ms later, the zero's seconds), the tape read once a coin-day. Printed without `--results`: counts, the gate, the $ on the tape, the
 //! spread of the zero and three rows by hand — no price move of any group.
 
+pub mod anatomy;
 mod blind;
 mod lots;
 mod record;

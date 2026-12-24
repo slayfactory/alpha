@@ -77,6 +77,31 @@ struct MarkEventArgs {
     threads: usize,
 }
 
+#[derive(clap::Args)]
+struct AnatomyArgs {
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long)]
+    more: Option<PathBuf>,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    blows: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/constituents-20261224")]
+    weights: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    /// open the paths of the open half
+    #[arg(long)]
+    paths: bool,
+    /// read prices of the closed half too: the page's frozen rule only
+    #[arg(long)]
+    closed_half: bool,
+    #[arg(long, default_value_t = 6)]
+    threads: usize,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -91,6 +116,15 @@ enum Cmd {
     Behind(Box<BehindArgs>),
     /// TK-1125 H-544 / H-545: the mark's printed row as an event (`markevent.rs`)
     Markevent(Box<MarkEventArgs>),
+    /// TK-1125: the anatomy of the wave after the mark's row (`markevent/anatomy.rs`)
+    MarkAnatomy(Box<AnatomyArgs>),
+    /// TK-1125: the coin-hours with a mark candle of 2.9 % and more that the store lacks, as a `wall-fetch` list on stdout
+    MarkHours {
+        #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+        marks: PathBuf,
+        #[arg(long, default_value = "/dev/shm/tk1125-bw/markm")]
+        candles: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -117,6 +151,25 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkHours { marks, candles } => {
+            print!("{}", markevent::anatomy::missing_hours(&marks, &candles)?);
+            Ok(())
+        }
+        Cmd::MarkAnatomy(a) => {
+            let line = markevent::anatomy::run(&markevent::anatomy::Args {
+                marks: a.marks,
+                more: a.more,
+                tape: a.tape,
+                blows: a.blows,
+                weights: a.weights,
+                out: a.out,
+                paths: a.paths,
+                closed: a.closed_half,
+                threads: a.threads,
+            })?;
+            eprint!("{line}");
             Ok(())
         }
         Cmd::Markevent(a) => {

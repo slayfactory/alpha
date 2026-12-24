@@ -138,7 +138,7 @@ impl Day {
             .map_or(f64::NAN, |i| self.at(i))
     }
 
-    fn last_side(&self, t: i64, buy: bool) -> f64 {
+    pub fn last_of(&self, t: i64, buy: bool) -> f64 {
         let end = self.from(t + 1);
         self.buy
             .get(..end)
@@ -177,7 +177,7 @@ impl Day {
     }
 
     /// The lowest and highest print of `(a, b]`.
-    fn range(&self, a: i64, b: i64) -> (f64, f64) {
+    pub fn range(&self, a: i64, b: i64) -> (f64, f64) {
         let (i, j) = (self.from(a + 1), self.from(b + 1));
         let s = self.px.get(i..j).unwrap_or(&[]);
         let v = |x: Option<&i64>| x.map_or(f64::NAN, |&p| super::f(p) / 1e8);
@@ -295,15 +295,15 @@ pub fn record(
         v.extend(day.sums(s + w[0], s + w[1]));
     }
     for e in EDGES {
-        v.push(day.last_side(s + e, true));
-        v.push(day.last_side(s + e, false));
+        v.push(day.last_of(s + e, true));
+        v.push(day.last_of(s + e, false));
     }
     for k in OFFS {
         for buy in [true, false] {
             v.push(day.first(s + k + FLIGHT_MS, buy).map_or(f64::NAN, |h| h.1));
         }
-        v.push(day.last_side(s + k, true));
-        v.push(day.last_side(s + k, false));
+        v.push(day.last_of(s + k, true));
+        v.push(day.last_of(s + k, false));
     }
     for on in [1_000, 10_000] {
         let (lo, hi) = day.range(s + AFTER_MS, s + AFTER_MS + on);
