@@ -48,3 +48,17 @@ Rule 2's row is right: open +0.120 [+0.089; +0.156], closed +0.033 [-0.030; +0.1
 The critics' counts themselves; 694 of 2 366 stored hours; the scripts of the two critic folders (glue by their first line, equal to the critics' commits); whether a run has begun reading on either registered page. CI of the head: see the report.
 
 RETURN t3/tk1125-mark-protocol 2e7a75b4c17ce56813a460bdc3641bd8ba7fd31d
+
+# Delta check: 689c502a7655398d8bb412dc9bf08e749a1dfe6f
+
+**Verdict: LAND.** Six files against 2e7a75b4c: this record and five pages. Texts read, nothing run.
+Scope vs owner words: «проверь протокол исследования и наполнение / также проверь спеку и откалиббруй» - only the texts of § 6 and the F3 row; no rule, no cell, no number of the spec moved.
+Speed first: texts only, no run.
+
+- **The 12 texts:** all in place. 1 - 5, 8 - 11 as written; 6 as «One clock:» with the full stops, in five rows; 7 and 12 in the bank. Nothing else moved but F3.
+- **F3** (`mark-study.md` § 5): 114 of 183 (chance 66), 162 of 185, 124 of 183, 157 of 185 are the spot verifier's sentence (747f6aae0, its line 120). § 4a row 8 still asks for F3's bands, and that record has some: a slip, no more.
+- **Amendments:** PS-1562 (of PS-1559) and PS-1563 (of PS-1560) say what the pages say, both locked. H-548 and H-544 are right. That neither executor had read a table before is the coordinator's word; not checked.
+- **Locking PS-1557 and PS-1558 is more than a flag.** `chron.py psec lock` also marks the section as registered before the count, at the moment of the lock (`lock_psec`, `tools/chron.py`). True for what is still unread (the book, the new days), not for the closed half, which was read on 24.12. PS-1558 says «after the closed read» itself, PS-1557 gives the hour: enough. After the lock the text cannot be changed, so first add to PS-1557, by `psec edit`: «7. A quiet second is any second of the half with a row under 0.05 %; none is picked by a row or a blow that came after it.» Then lock both.
+- **Beside: `t3/tk1057-look-srv` @ ca78e1ae1: good, by reading.** One line acts, only for `BIN_NAME=alpha-look` with `BUILD_ON` unset; every other binary still tries Sofia first (its test stays), one test holds the new way, one the old way under `BUILD_ON=auto`. GC and Quality success on that SHA, but the workflows run no Python test, and I did not run the file: it has to be run once before its LAND.
+
+LAND t3/tk1125-mark-protocol 689c502a7655398d8bb412dc9bf08e749a1dfe6f
