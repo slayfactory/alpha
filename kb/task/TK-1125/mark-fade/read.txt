@@ -7,49 +7,51 @@ rows reset: 5729 by a gap over 1.5 s, 196047 by a mark over 15 % off the index; 
 
 ## The two rules
 ### open half
+lots without a price (left out of the mean): rule 1 14 of 3774, rule 2 15 of 14223
 rule 1: **pays** (p 0.0000, Holm passed)
 - after 0.07, all (p 0.0000, n 3760): +0.350 [+0.269; +0.454]
-- less the zero, all (p 0.0000, n 3760): +0.514 [+0.426; +0.624]
+- less the zero, all (p 0.0000, n 3760): +0.338 [+0.262; +0.439]
 - after 0.07, without the largest coin (p 0.0000, n 3534): +0.340 [+0.256; +0.448]
-- less the zero, without the largest coin (p 0.0000, n 3534): +0.514 [+0.423; +0.631]
+- less the zero, without the largest coin (p 0.0000, n 3534): +0.333 [+0.259; +0.432]
 - after 0.07, without the largest day (p 0.0000, n 3669): +0.331 [+0.250; +0.433]
-- less the zero, without the largest day (p 0.0000, n 3669): +0.502 [+0.411; +0.618]
+- less the zero, without the largest day (p 0.0000, n 3669): +0.325 [+0.248; +0.427]
 rule 2: **given back** (p 0.0000, Holm passed)
-- less the quiet seconds, no fee, all (p 0.0000, n 14208): +0.220 [+0.185; +0.262]
-- less the quiet seconds, no fee, without the largest coin (p 0.0000, n 13489): +0.212 [+0.169; +0.260]
-- less the quiet seconds, no fee, without the largest day (p 0.0000, n 13198): +0.218 [+0.178; +0.262]
-  rule 1, all: n 3774 | after fees +0.350 [+0.269; +0.454] | less the zero +0.514 [+0.426; +0.624]
-  rule 1, buy: n 2001 | after fees +0.317 [+0.177; +0.447] | less the zero +0.457 [+0.317; +0.586]
-  rule 1, sell: n 1773 | after fees +0.388 [+0.269; +0.516] | less the zero +0.577 [+0.418; +0.748]
-  rule 1, step under 0.01 %: n 1408 | after fees +0.551 [+0.448; +0.688] | less the zero +0.803 [+0.694; +0.959]
-  rule 1, the rest: n 2366 | after fees +0.231 [+0.119; +0.344] | less the zero +0.340 [+0.231; +0.460]
-  rule 2, all: n 14223 | gross +0.132 [+0.103; +0.167] | less the zero +0.220 [+0.185; +0.262]
-  rule 2, buy: n 7299 | gross +0.145 [+0.113; +0.183] | less the zero +0.229 [+0.191; +0.268]
-  rule 2, sell: n 6924 | gross +0.118 [+0.078; +0.163] | less the zero +0.211 [+0.167; +0.266]
-  rule 2, step under 0.01 %: n 4311 | gross +0.232 [+0.178; +0.290] | less the zero +0.361 [+0.301; +0.433]
-  rule 2, the rest: n 9912 | gross +0.088 [+0.055; +0.119] | less the zero +0.159 [+0.124; +0.196]
+- less the quiet seconds, no fee, all (p 0.0000, n 14208): +0.120 [+0.089; +0.157]
+- less the quiet seconds, no fee, without the largest coin (p 0.0000, n 13489): +0.113 [+0.076; +0.157]
+- less the quiet seconds, no fee, without the largest day (p 0.0000, n 13198): +0.119 [+0.085; +0.157]
+  rule 1, all: n 3774 | after fees +0.350 [+0.269; +0.454] | less the zero +0.338 [+0.262; +0.439]
+  rule 1, buy: n 2001 | after fees +0.317 [+0.177; +0.447] | less the zero +0.283 [+0.138; +0.422]
+  rule 1, sell: n 1773 | after fees +0.388 [+0.269; +0.516] | less the zero +0.400 [+0.241; +0.544]
+  rule 1, step under 0.01 %: n 1408 | after fees +0.551 [+0.448; +0.688] | less the zero +0.595 [+0.486; +0.736]
+  rule 1, the rest: n 2366 | after fees +0.231 [+0.119; +0.344] | less the zero +0.185 [+0.067; +0.306]
+  rule 2, all: n 14223 | gross +0.132 [+0.103; +0.167] | less the zero +0.120 [+0.089; +0.157]
+  rule 2, buy: n 7299 | gross +0.145 [+0.113; +0.183] | less the zero +0.130 [+0.095; +0.166]
+  rule 2, sell: n 6924 | gross +0.118 [+0.078; +0.163] | less the zero +0.109 [+0.072; +0.154]
+  rule 2, step under 0.01 %: n 4311 | gross +0.232 [+0.178; +0.290] | less the zero +0.241 [+0.191; +0.298]
+  rule 2, the rest: n 9912 | gross +0.088 [+0.055; +0.119] | less the zero +0.067 [+0.033; +0.100]
 ### closed half
+lots without a price (left out of the mean): rule 1 21 of 4034, rule 2 1 of 15901
 rule 1: **not decidable, sees 0.352 %** (p 0.3972, Holm not passed)
 - after 0.07, all (p 0.2564, n 4013): +0.156 [-0.107; +0.387]
-- less the zero, all (p 0.0000, n 4013): +0.409 [+0.194; +0.617]
+- less the zero, all (p 0.0232, n 4013): +0.257 [+0.042; +0.462]
 - after 0.07, without the largest coin (p 0.3972, n 3710): +0.142 [-0.164; +0.383]
-- less the zero, without the largest coin (p 0.0005, n 3710): +0.404 [+0.171; +0.618]
+- less the zero, without the largest coin (p 0.0428, n 3710): +0.255 [+0.021; +0.464]
 - after 0.07, without the largest day (p 0.3649, n 3818): +0.133 [-0.127; +0.376]
-- less the zero, without the largest day (p 0.0000, n 3818): +0.387 [+0.176; +0.607]
-rule 2: **given back** (p 0.0000, Holm passed)
-- less the quiet seconds, no fee, all (p 0.0000, n 15900): +0.135 [+0.068; +0.210]
-- less the quiet seconds, no fee, without the largest coin (p 0.0000, n 14786): +0.131 [+0.064; +0.210]
-- less the quiet seconds, no fee, without the largest day (p 0.0000, n 15318): +0.127 [+0.061; +0.204]
-  rule 1, all: n 4034 | after fees +0.156 [-0.107; +0.387] | less the zero +0.409 [+0.194; +0.617]
-  rule 1, buy: n 2240 | after fees +0.124 [-0.155; +0.456] | less the zero +0.362 [+0.164; +0.634]
-  rule 1, sell: n 1794 | after fees +0.195 [-0.040; +0.399] | less the zero +0.467 [+0.221; +0.677]
-  rule 1, step under 0.01 %: n 1294 | after fees +0.438 [+0.284; +0.592] | less the zero +0.726 [+0.556; +0.917]
-  rule 1, the rest: n 2740 | after fees +0.022 [-0.264; +0.347] | less the zero +0.258 [+0.059; +0.518]
-  rule 2, all: n 15901 | gross +0.039 [-0.051; +0.127] | less the zero +0.135 [+0.068; +0.210]
-  rule 2, buy: n 8414 | gross +0.040 [-0.071; +0.153] | less the zero +0.144 [+0.055; +0.246]
-  rule 2, sell: n 7487 | gross +0.038 [-0.030; +0.114] | less the zero +0.124 [+0.075; +0.186]
-  rule 2, step under 0.01 %: n 4382 | gross +0.145 [+0.094; +0.201] | less the zero +0.230 [+0.181; +0.287]
-  rule 2, the rest: n 11519 | gross -0.001 [-0.094; +0.102] | less the zero +0.099 [+0.032; +0.181]
+- less the zero, without the largest day (p 0.0340, n 3818): +0.238 [+0.022; +0.456]
+rule 2: **not decidable, sees 0.093 %** (p 0.4104, Holm not passed)
+- less the quiet seconds, no fee, all (p 0.3096, n 15900): +0.033 [-0.029; +0.102]
+- less the quiet seconds, no fee, without the largest coin (p 0.3437, n 14786): +0.032 [-0.031; +0.106]
+- less the quiet seconds, no fee, without the largest day (p 0.4104, n 15318): +0.026 [-0.036; +0.095]
+  rule 1, all: n 4034 | after fees +0.156 [-0.107; +0.387] | less the zero +0.257 [+0.042; +0.462]
+  rule 1, buy: n 2240 | after fees +0.124 [-0.155; +0.456] | less the zero +0.220 [+0.017; +0.499]
+  rule 1, sell: n 1794 | after fees +0.195 [-0.040; +0.399] | less the zero +0.303 [+0.071; +0.507]
+  rule 1, step under 0.01 %: n 1294 | after fees +0.438 [+0.284; +0.592] | less the zero +0.522 [+0.356; +0.690]
+  rule 1, the rest: n 2740 | after fees +0.022 [-0.264; +0.347] | less the zero +0.131 [-0.085; +0.415]
+  rule 2, all: n 15901 | gross +0.039 [-0.051; +0.127] | less the zero +0.033 [-0.029; +0.102]
+  rule 2, buy: n 8414 | gross +0.040 [-0.071; +0.153] | less the zero +0.038 [-0.042; +0.130]
+  rule 2, sell: n 7487 | gross +0.038 [-0.030; +0.114] | less the zero +0.028 [-0.016; +0.088]
+  rule 2, step under 0.01 %: n 4382 | gross +0.145 [+0.094; +0.201] | less the zero +0.110 [+0.062; +0.171]
+  rule 2, the rest: n 11519 | gross -0.001 [-0.094; +0.102] | less the zero +0.004 [-0.057; +0.081]
 
 ## Rows without a word (lot against the wave, after 0.07 unless said; mean % a lot [95 %] (lots))
 | row | half | all | buy | sell | step under 0.01 % | the rest |
@@ -60,10 +62,10 @@ rule 2: **given back** (p 0.0000, Holm passed)
 | the same by the first print of our side | closed | +0.149 [-0.123; +0.392] (4034) | +0.111 [-0.181; +0.458] (2240) | +0.197 [-0.047; +0.405] (1794) | +0.452 [+0.300; +0.605] (1294) | +0.006 [-0.285; +0.340] (2740) |
 | 500 $ at + 254 / + 10 004 (the critic's run) | open | +0.348 [+0.264; +0.453] (3760) | +0.316 [+0.172; +0.445] (1993) | +0.384 [+0.263; +0.513] (1767) | +0.547 [+0.444; +0.684] (1407) | +0.228 [+0.117; +0.343] (2353) |
 | 500 $ at + 254 / + 10 004 (the critic's run) | closed | +0.153 [-0.110; +0.382] (4013) | +0.122 [-0.157; +0.452] (2221) | +0.191 [-0.045; +0.393] (1792) | +0.434 [+0.283; +0.586] (1294) | +0.019 [-0.266; +0.343] (2719) |
-| the zero: its quiet seconds, after 0.07 | open | -0.165 [-0.214; -0.109] (3774) | -0.142 [-0.185; -0.099] (2001) | -0.191 [-0.288; -0.085] (1773) | -0.254 [-0.321; -0.183] (1408) | -0.113 [-0.167; -0.048] (2366) |
-| the zero: its quiet seconds, after 0.07 | closed | -0.256 [-0.310; -0.186] (4034) | -0.243 [-0.337; -0.129] (2240) | -0.271 [-0.356; -0.197] (1794) | -0.288 [-0.410; -0.199] (1294) | -0.240 [-0.341; -0.115] (2740) |
-| the lot less the zero | open | +0.514 [+0.426; +0.624] (3760) | +0.457 [+0.317; +0.586] (1993) | +0.577 [+0.418; +0.748] (1767) | +0.803 [+0.694; +0.959] (1407) | +0.340 [+0.231; +0.460] (2353) |
-| the lot less the zero | closed | +0.409 [+0.194; +0.617] (4013) | +0.362 [+0.164; +0.634] (2221) | +0.467 [+0.221; +0.677] (1792) | +0.726 [+0.556; +0.917] (1294) | +0.258 [+0.059; +0.518] (2719) |
+| the zero: its quiet seconds, after 0.07 | open | +0.011 [-0.029; +0.066] (3774) | +0.033 [-0.006; +0.075] (2001) | -0.014 [-0.088; +0.078] (1773) | -0.044 [-0.105; +0.020] (1408) | +0.044 [-0.002; +0.100] (2366) |
+| the zero: its quiet seconds, after 0.07 | closed | -0.103 [-0.155; -0.044] (4034) | -0.099 [-0.184; +0.003] (2240) | -0.108 [-0.179; -0.044] (1794) | -0.084 [-0.180; -0.013] (1294) | -0.112 [-0.193; -0.006] (2740) |
+| the lot less the zero | open | +0.338 [+0.262; +0.439] (3760) | +0.283 [+0.138; +0.422] (1993) | +0.400 [+0.241; +0.544] (1767) | +0.595 [+0.486; +0.736] (1407) | +0.185 [+0.067; +0.306] (2353) |
+| the lot less the zero | closed | +0.257 [+0.042; +0.462] (4013) | +0.220 [+0.017; +0.499] (2221) | +0.303 [+0.071; +0.507] (1792) | +0.522 [+0.356; +0.690] (1294) | +0.131 [-0.085; +0.415] (2719) |
 | October | open | +0.361 [+0.258; +0.490] (2418) | +0.309 [+0.119; +0.492] (1332) | +0.424 [+0.227; +0.584] (1086) | +0.516 [+0.399; +0.644] (986) | +0.254 [+0.086; +0.430] (1432) |
 | October | closed | +0.347 [+0.145; +0.531] (880) | +0.366 [-0.023; +0.645] (447) | +0.328 [-0.112; +0.721] (433) | +0.488 [+0.174; +0.797] (448) | +0.201 [+0.096; +0.569] (432) |
 | November | open | +0.394 [+0.184; +0.642] (627) | +0.279 [+0.088; +0.532] (321) | +0.514 [+0.313; +0.749] (306) | +0.686 [+0.280; +0.927] (247) | +0.203 [+0.057; +0.351] (380) |
@@ -162,10 +164,12 @@ rule 2: **given back** (p 0.0000, Holm passed)
 | 2 000 $ | closed | +0.157 [-0.097; +0.373] (3942) | +0.115 [-0.174; +0.444] (2179) | +0.207 [+0.003; +0.390] (1763) | +0.430 [+0.290; +0.572] (1293) | +0.023 [-0.259; +0.326] (2649) |
 | coins the open half did not have | open | - (0) | - (0) | - (0) | - (0) | - (0) |
 | coins the open half did not have | closed | +0.267 [+0.025; +0.531] (321) | +0.262 [-0.053; +0.583] (189) | +0.273 [-0.185; +0.746] (132) | +0.496 [+0.217; +1.020] (35) | +0.239 [-0.028; +0.536] (286) |
-| a live lot of the same side within 10 s | open | -0.060 [-0.424; +0.420] (411) | -0.171 [-0.729; +0.486] (216) | +0.063 [-0.445; +0.489] (195) | +0.492 [+0.033; +0.929] (162) | -0.419 [-0.952; +0.222] (249) |
-| a live lot of the same side within 10 s | closed | -1.052 [-1.873; +0.074] (447) | -1.244 [-2.058; +0.214] (249) | -0.810 [-1.791; +0.175] (198) | -0.107 [-1.018; +0.645] (126) | -1.422 [-2.176; -0.011] (321) |
-| no live lot beside | open | +0.401 [+0.329; +0.485] (3349) | +0.377 [+0.244; +0.511] (1777) | +0.428 [+0.302; +0.538] (1572) | +0.559 [+0.454; +0.660] (1245) | +0.307 [+0.212; +0.410] (2104) |
-| no live lot beside | closed | +0.308 [+0.142; +0.465] (3566) | +0.297 [+0.140; +0.487] (1972) | +0.320 [+0.122; +0.503] (1594) | +0.497 [+0.380; +0.625] (1168) | +0.215 [+0.030; +0.427] (2398) |
+| a live lot of the same side there by our way in | open | +0.656 [+0.301; +0.999] (316) | +0.473 [-0.081; +0.995] (167) | +0.861 [+0.455; +1.237] (149) | +1.120 [+0.678; +1.569] (129) | +0.337 [-0.175; +0.791] (187) |
+| a live lot of the same side there by our way in | closed | -0.061 [-0.748; +0.765] (344) | -0.163 [-0.874; +0.966] (182) | +0.053 [-0.785; +1.128] (162) | +0.602 [-0.054; +1.400] (105) | -0.353 [-1.057; +0.764] (239) |
+| a live lot only after our way in (hindsight) | open | -2.443 [-3.337; -1.246] (95) | -2.367 [-3.587; -0.716] (49) | -2.525 [-3.871; -1.318] (46) | -1.961 [-3.299; -0.838] (33) | -2.700 [-3.899; -1.206] (62) |
+| a live lot only after our way in (hindsight) | closed | -4.359 [-5.620; -2.671] (103) | -4.180 [-5.322; -3.087] (67) | -4.691 [-7.881; -2.041] (36) | -3.649 [-8.159; -1.344] (21) | -4.541 [-5.592; -2.978] (82) |
+| no live lot beside (hindsight: none within 10 s after either) | open | +0.401 [+0.329; +0.485] (3349) | +0.377 [+0.244; +0.511] (1777) | +0.428 [+0.302; +0.538] (1572) | +0.559 [+0.454; +0.660] (1245) | +0.307 [+0.212; +0.410] (2104) |
+| no live lot beside (hindsight: none within 10 s after either) | closed | +0.308 [+0.142; +0.465] (3566) | +0.297 [+0.140; +0.487] (1972) | +0.320 [+0.122; +0.503] (1594) | +0.497 [+0.380; +0.625] (1168) | +0.215 [+0.030; +0.427] (2398) |
 | a blow of 2.5 % over within the hour before | open | +0.364 [+0.275; +0.490] (2452) | +0.299 [+0.129; +0.477] (1249) | +0.431 [+0.261; +0.575] (1203) | +0.548 [+0.421; +0.710] (1038) | +0.229 [+0.096; +0.371] (1414) |
 | a blow of 2.5 % over within the hour before | closed | +0.304 [+0.140; +0.459] (2790) | +0.325 [+0.171; +0.475] (1494) | +0.279 [-0.004; +0.592] (1296) | +0.504 [+0.321; +0.646] (941) | +0.202 [+0.049; +0.407] (1849) |
 | inside a blow, none before | open | +0.402 [+0.228; +0.567] (936) | +0.445 [+0.281; +0.580] (543) | +0.344 [+0.038; +0.652] (393) | +0.664 [+0.411; +0.895] (273) | +0.295 [+0.126; +0.455] (663) |
