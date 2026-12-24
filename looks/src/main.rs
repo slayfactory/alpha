@@ -6,6 +6,7 @@
 mod behind;
 mod fillcap_tables;
 mod markevent;
+mod pulled;
 mod spent;
 
 use anyhow::Result;
@@ -44,6 +45,33 @@ struct BehindArgs {
     out: PathBuf,
     #[arg(long, default_value_t = 3)]
     threads: usize,
+}
+
+#[derive(clap::Args)]
+struct PulledArgs {
+    /// the run directories of the four grids
+    #[arg(long, num_args = 1.., required = true)]
+    run: Vec<PathBuf>,
+    /// the walk with the mended exits of cells 1700 and 1701
+    #[arg(long)]
+    walk: PathBuf,
+    #[arg(long)]
+    days: PathBuf,
+    /// `passport-marks.tsv`
+    #[arg(long)]
+    b_marks: PathBuf,
+    /// the book store; a missing hour is fetched into memory
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 3)]
+    threads: usize,
+    /// join the exits to the rows of the first stage
+    #[arg(long)]
+    test: bool,
 }
 
 #[derive(clap::Args)]
@@ -183,6 +211,8 @@ enum Cmd {
         #[arg(long, default_value = "/dev/shm/tk1125-bw/markm")]
         candles: PathBuf,
     },
+    /// TK-1125 / H-542: is the money before our stop still there when the price comes back
+    Pulled(Box<PulledArgs>),
 }
 
 fn main() -> Result<()> {
@@ -193,6 +223,21 @@ fn main() -> Result<()> {
                 out: out.clone(),
             })?;
             eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
+            Ok(())
+        }
+        Cmd::Pulled(a) => {
+            let line = pulled::run(&pulled::Args {
+                runs: a.run,
+                walk: a.walk,
+                days: a.days,
+                b_marks: a.b_marks,
+                store: a.store,
+                tape: a.tape,
+                out: a.out.clone(),
+                threads: a.threads,
+                test: a.test,
+            })?;
+            eprintln!("pulled: {line} -> {}", a.out.display());
             Ok(())
         }
         Cmd::Spent(a) => {
