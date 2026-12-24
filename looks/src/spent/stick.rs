@@ -208,10 +208,8 @@ pub(super) fn hand(out: &mut String, root: &Path, l: &Lot, r_pct: f64) {
     let (sd, t_fill) = (l.id.3, l.order.t_fill);
     let Some(s) = l.stick else { return };
     let q = prints(&mut tape, s.t_quiet, t_fill + 1_001);
-    // the entry: the print of the fill nearest to the stick's far end
     let fill_at = q.t.partition_point(|&t| t < t_fill);
-    let entry = q.p.get(fill_at).copied().unwrap_or(f64::NAN);
-    let stop = entry * (1.0 - f64::from(sd) * r_pct / 100.0);
+    let stop = l.p_in * (1.0 - f64::from(sd) * r_pct / 100.0);
     let beyond = (fill_at..q.t.len()).find(|&k| {
         q.p.get(k)
             .is_some_and(|&p| f64::from(sd) * (p - stop) <= 0.0)
@@ -221,7 +219,7 @@ pub(super) fn hand(out: &mut String, root: &Path, l: &Lot, r_pct: f64) {
         .filter(|(&t, _)| t - t_fill <= 1_000);
     let _ = writeln!(
         out,
-        "## {} sd={} cell={} grid={} send={}\nstart: last quiet print {} ms before the send, first of the stick {} ms, last {} ms; {} prints of the stick's side, $ {:.0}\nreference {} | blow {:.3} % | fill {} ms after the send, first print of that ms {entry} | stop {stop:.8} ({r_pct} %)\nstop within 1 s: walk {} | prints {}",
+        "## {} sd={} cell={} grid={} send={}\nstart: last quiet print {} ms before the send, first of the stick {} ms, last {} ms; {} prints of the stick's side, $ {:.0}\nreference {} | blow {:.3} % | fill {} ms after the send, entry {} | stop {stop:.8} ({r_pct} %)\nstop within 1 s: walk {} | prints {}",
         l.coin(),
         sd,
         l.id.0,
@@ -235,16 +233,33 @@ pub(super) fn hand(out: &mut String, root: &Path, l: &Lot, r_pct: f64) {
         l.order.reference,
         l.order.blow,
         t_fill - l.send(),
+        l.p_in,
         if l.stopped(1_000) { "yes" } else { "no" },
         crossed.map_or_else(
             || "no print beyond the stop".to_string(),
             |(t, p)| format!("first beyond the stop {} ms after the fill at {p}", t - t_fill)
         ),
     );
-    // the first and last prints of the stick's side
-    let mine: Vec<usize> = (0..q.t.len())
+    // the last quiet print, counted again: the stick is what comes after it, its own millisecond included
+    let threshold = if l.id.0 == SMALL { 0.03 } else { 0.05 };
+    let way = |p: f64| -f64::from(sd) * (p - l.order.reference) / l.order.reference;
+    let quiet = (0..q.t.len()).rev().find(|&k| {
+        q.t.get(k).is_some_and(|&t| t == s.t_quiet)
+            && q.p.get(k).is_some_and(|&p| way(p) < 0.1 * threshold)
+    });
+    if let Some((k, &p)) = quiet.and_then(|k| q.p.get(k).map(|p| (k, p))) {
+        let _ =
+            writeln!(
+            out,
+            "quiet print {p}: {:.3} % of the way (threshold {:.0} %), {} prints of its ms after it",
+            100.0 * way(p),
+            100.0 * threshold,
+            q.t.iter().skip(k + 1).take_while(|&&t| t == s.t_quiet).count()
+        );
+    }
+    let mine: Vec<usize> = (quiet.map_or(0, |k| k + 1)..q.t.len())
         .filter(|&k| {
-            q.t.get(k).is_some_and(|&t| t > s.t_quiet && t <= l.send())
+            q.t.get(k).is_some_and(|&t| t <= l.send())
                 && q.bm.get(k).is_some_and(|&b| b == (sd > 0))
         })
         .collect();

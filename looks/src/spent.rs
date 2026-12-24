@@ -82,6 +82,7 @@ struct Lot {
     /// ms from the fill to the stop; `None` = the lot did not leave by its stop
     stop_after: Option<i64>,
     usd: f64,
+    p_in: f64,
     stick: Option<Stick>,
 }
 
@@ -171,19 +172,21 @@ fn grid(s: &str) -> Result<usize> {
         .with_context(|| format!("no grid {s}"))
 }
 
-/// (cell, grid, coin, side, fill) -> (last exit, how the first part left)
-type Exits = HashMap<(u32, usize, String, i8, i64), (i64, u32)>;
+/// (cell, grid, coin, side, fill) -> (last exit, how the first part left, entry price)
+type Exits = HashMap<(u32, usize, String, i8, i64), (i64, u32, f64)>;
 
 fn read_exits(walk: &Path) -> Result<Exits> {
     let (head, lines) = tsv::open(walk)?;
     let at = tsv::places(
         &head,
-        ["cell", "phase", "coin", "sd", "t_in_ms", "t_out_ms", "how"],
+        [
+            "cell", "phase", "coin", "sd", "t_in_ms", "t_out_ms", "how", "p_in",
+        ],
     )?;
     let mut out = Exits::new();
     for line in lines {
         let line = line?;
-        let [cell, phase, coin, sd, t_in, t_out, how] = tsv::fields(&line, &at)?;
+        let [cell, phase, coin, sd, t_in, t_out, how, p_in] = tsv::fields(&line, &at)?;
         let key = (
             tsv::parse(cell)?,
             grid(phase)?,
@@ -193,7 +196,7 @@ fn read_exits(walk: &Path) -> Result<Exits> {
         );
         let t_out: i64 = tsv::parse(t_out)?;
         let how: u32 = tsv::parse(how)?;
-        let e = out.entry(key).or_insert((t_out, how));
+        let e = out.entry(key).or_insert((t_out, how, tsv::parse(p_in)?));
         e.0 = e.0.max(t_out);
     }
     Ok(out)
@@ -266,7 +269,7 @@ fn build(a: &Args) -> Result<Vec<Lot>> {
             .with_context(|| format!("no filled order for {id:?}"))?
             .clone();
         let key = (id.0, id.1, id.2.clone(), id.3, order.t_fill);
-        let (t_out, how) = *exits
+        let (t_out, how, p_in) = *exits
             .get(&key)
             .with_context(|| format!("no exit for {key:?}"))?;
         let usd = *money
@@ -280,6 +283,7 @@ fn build(a: &Args) -> Result<Vec<Lot>> {
             depth,
             fine,
             usd,
+            p_in,
             stick: None,
         });
     }
@@ -464,9 +468,9 @@ fn blind(lots: &[Lot], keep: &[bool]) -> String {
         put(
             "stick_of_1ms_pct",
             100.0
-                * n(col(&|_, s| f(s.t_last - s.t_first))
+                * n(col(&|_, s| f(s.t_last - s.t_quiet))
                     .iter()
-                    .filter(|&&d| d < 1.0)
+                    .filter(|&&d| d <= 1.0)
                     .count())
                 / n(with.len()),
         );
@@ -729,6 +733,7 @@ mod tests {
             fine: false,
             stop_after: None,
             usd: 0.0,
+            p_in: 1.0,
             stick: None,
         }
     }
