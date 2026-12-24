@@ -1,0 +1,8 @@
+blows of 5 % and more (LYNUSDT out): 3970, coins 327
+chosen: coins 316, coin-hours 2244, blows 3517
+mean share of today's weight on tape per coin-hour (listed, not yet fetched): 0.692 with our futures, 0.546 spot only
+no constituents: ["1000000BOBUSDT", "PROMPTUSDT", "PTBUSDT", "PUMPBTCUSDT", "VELODROMEUSDT"]
+under two sources and half the weight: ["4USDT", "BROCCOLIF3BUSDT", "BULLAUSDT", "GUAUSDT", "HEIUSDT", "SIRENUSDT"]
+no mark rows: []
+exchanges named: {"aster", "binance", "binance_alpha", "binance_cross2", "binance_cross3", "binance_future", "bitget", "bybit", "coinbase", "gateio", "hitbtc", "kucoin", "mexc", "okex", "pancakeswapV2", "pancakeswapV3", "uniswapV2"}
+sources named but not listed at the vendor / no tick store: {"binance_spot OPNUSDC": 1, "binance_spot PREDICTUSDC": 1}

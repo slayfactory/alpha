@@ -1,0 +1,9 @@
+fetch: 57 s
+venue	hours asked	hours had	MB downloaded (vendor)	MB kept	received - trade ms p10 / p50 / p90 (the vendor's recorder, not our server)
+binance_spot	944	935	236	69	121 / 126 / 132
+bitget_spot	1254	1246	144	60	117 / 122 / 144
+bybit_spot	470	470	49	22	85 / 118 / 133
+gate	1769	1124	0	79	NaN / NaN / NaN
+kucoin	1242	1201	0	34	NaN / NaN / NaN
+okx_spot	241	241	49	18	123 / 129 / 136
+failed: []

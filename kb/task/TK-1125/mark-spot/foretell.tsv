@@ -1,0 +1,969 @@
+method	ahead ms	late ms	cohort	rows	skill	rows 0.3 %+	skill there	right way of 100	silent of 100	rows 1 %+	skill there	right way of 100	said 0.3 %+	of them the row 0.3 %+ that way, of 100	that way at all, of 100
+sum of the covered, the rest stands	2250	0	all rows	5939536	-0.125	223265	0.078	46	30	22190	0.092	52	66755	30	53
+sum of the covered, the rest stands	2250	0	spot share under 0.3	1225912	-0.056	51293	0.030	30	53	5472	0.029	36	3813	29	48
+sum of the covered, the rest stands	2250	0	spot share 0.3 - 0.6	2745865	-0.131	98459	0.055	48	22	9691	0.068	53	21699	28	52
+sum of the covered, the rest stands	2250	0	spot share over 0.6	1967759	-0.166	73513	0.142	54	23	7027	0.173	63	41243	31	55
+sum of the covered, the rest stands	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.069	139415	0.073	43	35	11928	0.077	48	26271	37	64
+sum of the covered, the rest stands	2250	100	all rows	5939536	-0.111	223265	0.062	42	34	22190	0.073	48	54323	30	52
+sum of the covered, the rest stands	2000	0	all rows	5939536	-0.140	223265	0.127	55	21	22190	0.145	60	95948	33	57
+sum of the covered, the rest stands	2000	0	spot share under 0.3	1225912	-0.065	51293	0.052	39	43	5472	0.048	44	5633	32	50
+sum of the covered, the rest stands	2000	0	spot share 0.3 - 0.6	2745865	-0.145	98459	0.100	56	15	9691	0.118	62	32481	31	55
+sum of the covered, the rest stands	2000	0	spot share over 0.6	1967759	-0.187	73513	0.216	64	15	7027	0.255	71	57834	34	58
+sum of the covered, the rest stands	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.066	139415	0.122	52	26	11928	0.130	58	38932	41	68
+sum of the covered, the rest stands	2000	100	all rows	5939536	-0.137	223265	0.105	51	24	22190	0.122	57	84690	31	55
+sum of the covered, the rest stands	1750	0	all rows	5939536	-0.141	223265	0.184	63	16	22190	0.207	68	126776	35	60
+sum of the covered, the rest stands	1750	0	spot share under 0.3	1225912	-0.067	51293	0.078	47	34	5472	0.072	53	7631	35	54
+sum of the covered, the rest stands	1750	0	spot share 0.3 - 0.6	2745865	-0.139	98459	0.160	64	10	9691	0.187	70	44510	35	59
+sum of the covered, the rest stands	1750	0	spot share over 0.6	1967759	-0.199	73513	0.290	71	10	7027	0.339	78	74635	35	61
+sum of the covered, the rest stands	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.051	139415	0.181	61	19	11928	0.195	66	53385	44	72
+sum of the covered, the rest stands	1750	100	all rows	5939536	-0.139	223265	0.163	60	17	22190	0.184	66	114703	35	59
+sum of the covered, the rest stands	1500	0	all rows	5939536	-0.152	223265	0.222	68	12	22190	0.251	73	154966	35	61
+sum of the covered, the rest stands	1500	0	spot share under 0.3	1225912	-0.067	51293	0.100	53	28	5472	0.095	58	9562	38	56
+sum of the covered, the rest stands	1500	0	spot share 0.3 - 0.6	2745865	-0.134	98459	0.210	70	7	9691	0.241	75	55442	37	62
+sum of the covered, the rest stands	1500	0	spot share over 0.6	1967759	-0.242	73513	0.327	75	8	7027	0.384	81	89962	35	62
+sum of the covered, the rest stands	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.049	139415	0.222	66	15	11928	0.238	71	66938	44	73
+sum of the covered, the rest stands	1500	100	all rows	5939536	-0.147	223265	0.208	66	13	22190	0.234	71	144018	35	61
+sum of the covered, the rest stands	1250	0	all rows	5939536	-0.174	223265	0.250	72	10	22190	0.285	76	182287	35	62
+sum of the covered, the rest stands	1250	0	spot share under 0.3	1225912	-0.067	51293	0.120	57	24	5472	0.110	61	11456	39	58
+sum of the covered, the rest stands	1250	0	spot share 0.3 - 0.6	2745865	-0.131	98459	0.256	74	5	9691	0.296	79	66110	38	64
+sum of the covered, the rest stands	1250	0	spot share over 0.6	1967759	-0.317	73513	0.337	78	6	7027	0.406	83	104721	33	62
+sum of the covered, the rest stands	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.060	139415	0.252	70	12	11928	0.275	75	81138	43	74
+sum of the covered, the rest stands	1250	100	all rows	5939536	-0.166	223265	0.239	70	11	22190	0.271	75	171561	35	62
+sum of the covered, the rest stands	950	0	all rows	5939536	-0.211	223265	0.271	75	8	22190	0.313	79	212118	34	63
+sum of the covered, the rest stands	950	0	spot share under 0.3	1225912	-0.066	51293	0.144	62	20	5472	0.128	65	13765	40	59
+sum of the covered, the rest stands	950	0	spot share 0.3 - 0.6	2745865	-0.140	98459	0.300	78	4	9691	0.347	83	78186	38	65
+sum of the covered, the rest stands	950	0	spot share over 0.6	1967759	-0.424	73513	0.325	79	5	7027	0.413	85	120167	30	61
+sum of the covered, the rest stands	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.093	139415	0.273	74	10	11928	0.302	78	98252	40	73
+sum of the covered, the rest stands	950	100	all rows	5939536	-0.197	223265	0.266	74	8	22190	0.303	78	202151	34	63
+sum of the covered, the rest stands	500	0	all rows	5939536	-0.290	223265	0.286	77	6	22190	0.338	81	258530	31	62
+sum of the covered, the rest stands	500	0	spot share under 0.3	1225912	-0.079	51293	0.168	66	15	5472	0.145	68	17467	39	59
+sum of the covered, the rest stands	500	0	spot share 0.3 - 0.6	2745865	-0.178	98459	0.349	82	2	9691	0.408	86	97191	37	66
+sum of the covered, the rest stands	500	0	spot share over 0.6	1967759	-0.610	73513	0.286	79	4	7027	0.396	85	143872	27	60
+sum of the covered, the rest stands	500	0	after a quiet row (last move under 0.1 %)	5034460	-0.170	139415	0.288	76	7	11928	0.324	80	126580	35	70
+sum of the covered, the rest stands	500	100	all rows	5939536	-0.272	223265	0.285	77	6	22190	0.337	81	249102	32	62
+sum of the covered, the rest stands	250	0	all rows	5939536	-0.342	223265	0.282	78	5	22190	0.341	82	281984	30	62
+sum of the covered, the rest stands	250	0	spot share under 0.3	1225912	-0.093	51293	0.173	68	13	5472	0.148	69	19330	37	59
+sum of the covered, the rest stands	250	0	spot share 0.3 - 0.6	2745865	-0.215	98459	0.357	82	2	9691	0.422	87	106794	35	65
+sum of the covered, the rest stands	250	0	spot share over 0.6	1967759	-0.712	73513	0.261	79	4	7027	0.384	85	155860	25	59
+sum of the covered, the rest stands	250	0	after a quiet row (last move under 0.1 %)	5034460	-0.222	139415	0.287	77	7	11928	0.327	81	141782	33	69
+sum of the covered, the rest stands	250	100	all rows	5939536	-0.320	223265	0.285	78	6	22190	0.341	82	272853	30	62
+sum of the covered, the rest stands	100	0	all rows	5939536	-0.376	223265	0.276	78	5	22190	0.337	82	295299	29	61
+sum of the covered, the rest stands	100	0	spot share under 0.3	1225912	-0.104	51293	0.175	68	13	5472	0.149	69	20485	37	59
+sum of the covered, the rest stands	100	0	spot share 0.3 - 0.6	2745865	-0.244	98459	0.354	82	2	9691	0.422	87	112358	34	65
+sum of the covered, the rest stands	100	0	spot share over 0.6	1967759	-0.772	73513	0.244	79	4	7027	0.370	85	162456	24	59
+sum of the covered, the rest stands	100	0	after a quiet row (last move under 0.1 %)	5034460	-0.256	139415	0.282	77	6	11928	0.324	80	150309	31	68
+sum of the covered, the rest stands	100	100	all rows	5939536	-0.353	223265	0.281	78	5	22190	0.339	82	286832	29	61
+sum of the covered, the rest stands	50	0	all rows	5939536	-0.389	223265	0.273	78	5	22190	0.335	81	299497	28	61
+sum of the covered, the rest stands	50	0	spot share under 0.3	1225912	-0.109	51293	0.175	68	13	5472	0.149	69	20884	36	59
+sum of the covered, the rest stands	50	0	spot share 0.3 - 0.6	2745865	-0.256	98459	0.352	82	2	9691	0.420	86	114074	34	65
+sum of the covered, the rest stands	50	0	spot share over 0.6	1967759	-0.793	73513	0.238	79	4	7027	0.366	84	164539	24	58
+sum of the covered, the rest stands	50	0	after a quiet row (last move under 0.1 %)	5034460	-0.269	139415	0.279	77	6	11928	0.322	80	153184	31	68
+sum of the covered, the rest stands	50	100	all rows	5939536	-0.364	223265	0.279	78	5	22190	0.339	82	291126	29	61
+sum of the covered, the rest stands	0	0	all rows	5939536	-0.402	223265	0.270	78	5	22190	0.333	81	303951	28	61
+sum of the covered, the rest stands	0	0	spot share under 0.3	1225912	-0.114	51293	0.174	68	12	5472	0.148	69	21261	36	59
+sum of the covered, the rest stands	0	0	spot share 0.3 - 0.6	2745865	-0.268	98459	0.349	82	2	9691	0.419	86	115912	33	65
+sum of the covered, the rest stands	0	0	spot share over 0.6	1967759	-0.814	73513	0.233	79	4	7027	0.364	84	166778	24	58
+sum of the covered, the rest stands	0	0	after a quiet row (last move under 0.1 %)	5034460	-0.282	139415	0.277	77	6	11928	0.321	80	156078	30	67
+sum of the covered, the rest stands	0	100	all rows	5939536	-0.376	223265	0.276	78	5	22190	0.337	82	295299	29	61
+sum of the covered, renormed	2250	0	all rows	5939536	-0.468	223265	0.052	46	30	22190	0.105	52	247758	17	49
+sum of the covered, renormed	2250	0	spot share under 0.3	1225912	-0.590	51293	-0.014	30	53	5472	0.052	36	72021	12	47
+sum of the covered, renormed	2250	0	spot share 0.3 - 0.6	2745865	-0.532	98459	0.026	48	22	9691	0.080	53	112796	15	48
+sum of the covered, renormed	2250	0	spot share over 0.6	1967759	-0.285	73513	0.135	54	23	7027	0.179	63	62941	25	53
+sum of the covered, renormed	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.341	139415	0.064	43	35	11928	0.096	48	119100	18	56
+sum of the covered, renormed	2250	100	all rows	5939536	-0.400	223265	0.042	42	34	22190	0.087	48	206060	16	48
+sum of the covered, renormed	2000	0	all rows	5939536	-0.599	223265	0.088	55	21	22190	0.161	60	341771	18	52
+sum of the covered, renormed	2000	0	spot share under 0.3	1225912	-0.784	51293	-0.008	39	43	5472	0.084	44	98169	12	50
+sum of the covered, renormed	2000	0	spot share 0.3 - 0.6	2745865	-0.676	98459	0.055	56	15	9691	0.133	62	156411	16	52
+sum of the covered, renormed	2000	0	spot share over 0.6	1967759	-0.350	73513	0.200	64	15	7027	0.257	71	87191	27	56
+sum of the covered, renormed	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.429	139415	0.108	52	26	11928	0.159	58	167654	19	61
+sum of the covered, renormed	2000	100	all rows	5939536	-0.554	223265	0.072	51	24	22190	0.138	57	305235	17	51
+sum of the covered, renormed	1750	0	all rows	5939536	-0.713	223265	0.124	63	16	22190	0.221	68	434042	19	55
+sum of the covered, renormed	1750	0	spot share under 0.3	1225912	-0.965	51293	-0.004	47	34	5472	0.115	53	123600	13	52
+sum of the covered, renormed	1750	0	spot share 0.3 - 0.6	2745865	-0.795	98459	0.090	64	10	9691	0.202	70	199283	17	56
+sum of the covered, renormed	1750	0	spot share over 0.6	1967759	-0.406	73513	0.261	71	10	7027	0.328	78	111159	28	59
+sum of the covered, renormed	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.503	139415	0.155	61	19	11928	0.225	66	219047	21	65
+sum of the covered, renormed	1750	100	all rows	5939536	-0.666	223265	0.114	60	17	22190	0.200	66	398578	18	54
+sum of the covered, renormed	1500	0	all rows	5939536	-0.829	223265	0.132	68	12	22190	0.249	73	515399	19	57
+sum of the covered, renormed	1500	0	spot share under 0.3	1225912	-1.128	51293	-0.024	53	28	5472	0.123	58	145206	13	54
+sum of the covered, renormed	1500	0	spot share 0.3 - 0.6	2745865	-0.907	98459	0.103	70	7	9691	0.239	75	237659	18	58
+sum of the covered, renormed	1500	0	spot share over 0.6	1967759	-0.492	73513	0.282	75	8	7027	0.362	81	132534	27	60
+sum of the covered, renormed	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.589	139415	0.172	66	15	11928	0.258	71	266525	21	67
+sum of the covered, renormed	1500	100	all rows	5939536	-0.782	223265	0.130	66	13	22190	0.240	71	483890	19	57
+sum of the covered, renormed	1250	0	all rows	5939536	-0.952	223265	0.125	72	10	22190	0.260	76	589892	19	59
+sum of the covered, renormed	1250	0	spot share under 0.3	1225912	-1.279	51293	-0.045	57	24	5472	0.120	61	164672	13	55
+sum of the covered, renormed	1250	0	spot share 0.3 - 0.6	2745865	-1.019	98459	0.103	74	5	9691	0.256	79	272475	18	60
+sum of the covered, renormed	1250	0	spot share over 0.6	1967759	-0.611	73513	0.277	78	6	7027	0.373	83	152745	26	60
+sum of the covered, renormed	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.693	139415	0.171	70	12	11928	0.268	75	313968	20	69
+sum of the covered, renormed	1250	100	all rows	5939536	-0.903	223265	0.129	70	11	22190	0.257	75	561608	19	58
+sum of the covered, renormed	950	0	all rows	5939536	-1.099	223265	0.108	75	8	22190	0.265	79	669810	18	60
+sum of the covered, renormed	950	0	spot share under 0.3	1225912	-1.444	51293	-0.068	62	20	5472	0.119	65	185788	13	57
+sum of the covered, renormed	950	0	spot share 0.3 - 0.6	2745865	-1.153	98459	0.098	78	4	9691	0.272	83	310002	18	62
+sum of the covered, renormed	950	0	spot share over 0.6	1967759	-0.766	73513	0.249	79	5	7027	0.368	85	174020	24	59
+sum of the covered, renormed	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.836	139415	0.159	74	10	11928	0.277	78	371034	19	68
+sum of the covered, renormed	950	100	all rows	5939536	-1.049	223265	0.114	74	8	22190	0.264	78	643569	18	60
+sum of the covered, renormed	500	0	all rows	5939536	-1.355	223265	0.055	77	6	22190	0.239	81	786640	17	60
+sum of the covered, renormed	500	0	spot share under 0.3	1225912	-1.729	51293	-0.135	66	15	5472	0.082	68	215602	13	58
+sum of the covered, renormed	500	0	spot share 0.3 - 0.6	2745865	-1.391	98459	0.062	82	2	9691	0.262	86	365149	17	62
+sum of the covered, renormed	500	0	spot share over 0.6	1967759	-1.024	73513	0.183	79	4	7027	0.331	85	205889	21	58
+sum of the covered, renormed	500	0	after a quiet row (last move under 0.1 %)	5034460	-1.091	139415	0.118	76	7	11928	0.261	80	459104	17	67
+sum of the covered, renormed	500	100	all rows	5939536	-1.299	223265	0.069	77	6	22190	0.248	81	762432	17	60
+sum of the covered, renormed	250	0	all rows	5939536	-1.503	223265	0.017	78	5	22190	0.216	82	844572	16	60
+sum of the covered, renormed	250	0	spot share under 0.3	1225912	-1.887	51293	-0.171	68	13	5472	0.068	69	230147	12	57
+sum of the covered, renormed	250	0	spot share 0.3 - 0.6	2745865	-1.539	98459	0.022	82	2	9691	0.233	87	392329	16	62
+sum of the covered, renormed	250	0	spot share over 0.6	1967759	-1.166	73513	0.146	79	4	7027	0.310	85	222096	20	57
+sum of the covered, renormed	250	0	after a quiet row (last move under 0.1 %)	5034460	-1.244	139415	0.081	77	7	11928	0.240	81	504142	16	66
+sum of the covered, renormed	250	100	all rows	5939536	-1.443	223265	0.034	78	6	22190	0.226	82	822692	16	60
+sum of the covered, renormed	100	0	all rows	5939536	-1.593	223265	-0.008	78	5	22190	0.199	82	876941	16	59
+sum of the covered, renormed	100	0	spot share under 0.3	1225912	-1.981	51293	-0.193	68	13	5472	0.057	69	238274	12	57
+sum of the covered, renormed	100	0	spot share 0.3 - 0.6	2745865	-1.633	98459	-0.005	82	2	9691	0.214	87	407810	16	62
+sum of the covered, renormed	100	0	spot share over 0.6	1967759	-1.247	73513	0.122	79	4	7027	0.289	85	230857	19	57
+sum of the covered, renormed	100	0	after a quiet row (last move under 0.1 %)	5034460	-1.336	139415	0.059	77	6	11928	0.224	80	529361	15	65
+sum of the covered, renormed	100	100	all rows	5939536	-1.533	223265	0.008	78	5	22190	0.209	82	855666	16	59
+sum of the covered, renormed	50	0	all rows	5939536	-1.624	223265	-0.015	78	5	22190	0.195	81	887423	15	59
+sum of the covered, renormed	50	0	spot share under 0.3	1225912	-2.015	51293	-0.199	68	13	5472	0.057	69	240915	12	57
+sum of the covered, renormed	50	0	spot share 0.3 - 0.6	2745865	-1.666	98459	-0.014	82	2	9691	0.209	86	412747	16	62
+sum of the covered, renormed	50	0	spot share over 0.6	1967759	-1.274	73513	0.115	79	4	7027	0.283	84	233761	19	57
+sum of the covered, renormed	50	0	after a quiet row (last move under 0.1 %)	5034460	-1.368	139415	0.052	77	6	11928	0.220	80	537541	15	65
+sum of the covered, renormed	50	100	all rows	5939536	-1.562	223265	-0.000	78	5	22190	0.204	82	866336	16	59
+sum of the covered, renormed	0	0	all rows	5939536	-1.655	223265	-0.022	78	5	22190	0.192	81	897360	15	59
+sum of the covered, renormed	0	0	spot share under 0.3	1225912	-2.046	51293	-0.205	68	12	5472	0.054	69	243530	11	57
+sum of the covered, renormed	0	0	spot share 0.3 - 0.6	2745865	-1.699	98459	-0.022	82	2	9691	0.205	86	417369	15	61
+sum of the covered, renormed	0	0	spot share over 0.6	1967759	-1.301	73513	0.108	79	4	7027	0.282	84	236461	18	56
+sum of the covered, renormed	0	0	after a quiet row (last move under 0.1 %)	5034460	-1.400	139415	0.045	77	6	11928	0.216	80	545373	15	64
+sum of the covered, renormed	0	100	all rows	5939536	-1.593	223265	-0.008	78	5	22190	0.199	82	876941	16	59
+median of the covered	2250	0	all rows	5939536	-0.417	223265	0.044	38	43	22190	0.100	46	226159	16	49
+median of the covered	2250	0	spot share under 0.3	1225912	-0.590	51293	-0.014	30	53	5472	0.052	36	72032	12	48
+median of the covered	2250	0	spot share 0.3 - 0.6	2745865	-0.488	98459	0.024	42	33	9691	0.078	49	107497	15	49
+median of the covered	2250	0	spot share over 0.6	1967759	-0.186	73513	0.112	38	49	7027	0.167	52	46630	26	54
+median of the covered	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.301	139415	0.055	35	48	11928	0.093	43	108513	17	56
+median of the covered	2250	100	all rows	5939536	-0.352	223265	0.035	33	48	22190	0.083	42	186274	16	48
+median of the covered	2000	0	all rows	5939536	-0.547	223265	0.076	48	33	22190	0.156	56	316615	17	52
+median of the covered	2000	0	spot share under 0.3	1225912	-0.784	51293	-0.008	39	43	5472	0.083	44	98198	12	50
+median of the covered	2000	0	spot share 0.3 - 0.6	2745865	-0.631	98459	0.051	51	24	9691	0.132	59	150822	16	52
+median of the covered	2000	0	spot share over 0.6	1967759	-0.247	73513	0.169	50	37	7027	0.245	62	67595	27	57
+median of the covered	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.387	139415	0.097	45	37	11928	0.154	53	154668	19	61
+median of the covered	2000	100	all rows	5939536	-0.501	223265	0.061	44	36	22190	0.133	52	281376	17	51
+median of the covered	1750	0	all rows	5939536	-0.661	223265	0.111	57	24	22190	0.218	65	406711	18	56
+median of the covered	1750	0	spot share under 0.3	1225912	-0.965	51293	-0.003	47	34	5472	0.114	53	123599	13	52
+median of the covered	1750	0	spot share 0.3 - 0.6	2745865	-0.751	98459	0.087	60	17	9691	0.202	68	193731	18	56
+median of the covered	1750	0	spot share over 0.6	1967759	-0.303	73513	0.227	59	28	7027	0.320	72	89381	28	59
+median of the covered	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.458	139415	0.141	55	28	11928	0.221	64	204089	21	66
+median of the covered	1750	100	all rows	5939536	-0.614	223265	0.101	54	27	22190	0.197	62	371828	18	55
+median of the covered	1500	0	all rows	5939536	-0.774	223265	0.121	63	19	22190	0.249	71	486405	19	58
+median of the covered	1500	0	spot share under 0.3	1225912	-1.128	51293	-0.023	53	28	5472	0.122	58	145222	13	54
+median of the covered	1500	0	spot share 0.3 - 0.6	2745865	-0.865	98459	0.099	67	13	9691	0.239	74	231928	18	59
+median of the covered	1500	0	spot share over 0.6	1967759	-0.378	73513	0.254	66	22	7027	0.359	76	109255	28	61
+median of the covered	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.540	139415	0.161	62	23	11928	0.257	69	250183	21	68
+median of the covered	1500	100	all rows	5939536	-0.729	223265	0.118	61	21	22190	0.238	69	455532	19	57
+median of the covered	1250	0	all rows	5939536	-0.891	223265	0.116	68	16	22190	0.260	74	559529	18	59
+median of the covered	1250	0	spot share under 0.3	1225912	-1.279	51293	-0.045	58	24	5472	0.119	61	164700	13	55
+median of the covered	1250	0	spot share 0.3 - 0.6	2745865	-0.978	98459	0.099	71	10	9691	0.256	78	266880	18	61
+median of the covered	1250	0	spot share over 0.6	1967759	-0.477	73513	0.255	69	18	7027	0.374	80	127949	26	61
+median of the covered	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.637	139415	0.161	66	18	11928	0.268	73	296169	20	69
+median of the covered	1250	100	all rows	5939536	-0.845	223265	0.120	66	17	22190	0.257	73	531419	19	59
+median of the covered	950	0	all rows	5939536	-1.033	223265	0.102	71	13	22190	0.266	78	638308	18	60
+median of the covered	950	0	spot share under 0.3	1225912	-1.444	51293	-0.068	62	20	5472	0.119	65	185802	13	57
+median of the covered	950	0	spot share 0.3 - 0.6	2745865	-1.115	98459	0.093	76	7	9691	0.273	83	304404	18	62
+median of the covered	950	0	spot share over 0.6	1967759	-0.610	73513	0.237	72	16	7027	0.371	81	148102	25	61
+median of the covered	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.773	139415	0.153	70	15	11928	0.279	77	352200	19	69
+median of the covered	950	100	all rows	5939536	-0.985	223265	0.107	70	14	22190	0.265	77	612418	18	60
+median of the covered	500	0	all rows	5939536	-1.280	223265	0.055	75	10	22190	0.244	81	754343	17	61
+median of the covered	500	0	spot share under 0.3	1225912	-1.729	51293	-0.135	66	15	5472	0.082	68	215640	13	58
+median of the covered	500	0	spot share 0.3 - 0.6	2745865	-1.355	98459	0.057	80	5	9691	0.262	86	359810	17	63
+median of the covered	500	0	spot share over 0.6	1967759	-0.838	73513	0.188	74	13	7027	0.346	83	178893	22	60
+median of the covered	500	0	after a quiet row (last move under 0.1 %)	5034460	-1.018	139415	0.117	74	11	11928	0.267	79	438693	17	68
+median of the covered	500	100	all rows	5939536	-1.226	223265	0.067	74	10	22190	0.252	80	730236	17	61
+median of the covered	250	0	all rows	5939536	-1.424	223265	0.019	76	9	22190	0.222	81	811274	16	60
+median of the covered	250	0	spot share under 0.3	1225912	-1.887	51293	-0.171	68	13	5472	0.067	69	230189	12	57
+median of the covered	250	0	spot share 0.3 - 0.6	2745865	-1.504	98459	0.019	81	4	9691	0.231	86	386848	16	62
+median of the covered	250	0	spot share over 0.6	1967759	-0.965	73513	0.155	75	12	7027	0.328	83	194237	21	59
+median of the covered	250	0	after a quiet row (last move under 0.1 %)	5034460	-1.165	139415	0.083	75	10	11928	0.247	80	482736	16	67
+median of the covered	250	100	all rows	5939536	-1.366	223265	0.034	76	9	22190	0.230	81	789357	17	60
+median of the covered	100	0	all rows	5939536	-1.513	223265	-0.005	76	8	22190	0.203	81	843414	16	60
+median of the covered	100	0	spot share under 0.3	1225912	-1.981	51293	-0.193	68	13	5472	0.057	69	238324	12	57
+median of the covered	100	0	spot share 0.3 - 0.6	2745865	-1.598	98459	-0.009	81	4	9691	0.211	86	402480	16	62
+median of the covered	100	0	spot share over 0.6	1967759	-1.041	73513	0.134	75	11	7027	0.308	83	202610	20	59
+median of the covered	100	0	after a quiet row (last move under 0.1 %)	5034460	-1.255	139415	0.061	75	10	11928	0.231	80	507623	16	66
+median of the covered	100	100	all rows	5939536	-1.454	223265	0.010	76	9	22190	0.213	81	822239	16	60
+median of the covered	50	0	all rows	5939536	-1.543	223265	-0.012	76	8	22190	0.201	81	853628	16	60
+median of the covered	50	0	spot share under 0.3	1225912	-2.015	51293	-0.199	68	13	5472	0.056	69	240965	12	57
+median of the covered	50	0	spot share 0.3 - 0.6	2745865	-1.631	98459	-0.017	81	4	9691	0.206	86	407406	16	62
+median of the covered	50	0	spot share over 0.6	1967759	-1.065	73513	0.128	75	11	7027	0.306	83	205257	20	59
+median of the covered	50	0	after a quiet row (last move under 0.1 %)	5034460	-1.286	139415	0.055	75	10	11928	0.227	79	515600	15	66
+median of the covered	50	100	all rows	5939536	-1.483	223265	0.002	76	8	22190	0.208	81	832819	16	60
+median of the covered	0	0	all rows	5939536	-1.574	223265	-0.020	76	8	22190	0.197	81	863581	15	59
+median of the covered	0	0	spot share under 0.3	1225912	-2.047	51293	-0.205	68	12	5472	0.053	69	243595	11	57
+median of the covered	0	0	spot share 0.3 - 0.6	2745865	-1.664	98459	-0.025	81	4	9691	0.202	86	411974	16	61
+median of the covered	0	0	spot share over 0.6	1967759	-1.092	73513	0.121	75	11	7027	0.303	83	208012	20	58
+median of the covered	0	0	after a quiet row (last move under 0.1 %)	5034460	-1.318	139415	0.047	75	10	11928	0.222	79	523437	15	65
+median of the covered	0	100	all rows	5939536	-1.513	223265	-0.005	76	8	22190	0.203	81	843414	16	60
+5 % rule on the covered	2250	0	all rows	5939536	-0.470	223265	0.051	46	30	22190	0.104	52	247788	17	49
+5 % rule on the covered	2250	0	spot share under 0.3	1225912	-0.590	51293	-0.014	30	53	5472	0.052	36	72013	12	47
+5 % rule on the covered	2250	0	spot share 0.3 - 0.6	2745865	-0.533	98459	0.026	48	22	9691	0.080	53	112892	15	48
+5 % rule on the covered	2250	0	spot share over 0.6	1967759	-0.288	73513	0.133	54	23	7027	0.177	62	62883	25	53
+5 % rule on the covered	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.342	139415	0.064	43	35	11928	0.096	48	118972	18	56
+5 % rule on the covered	2250	100	all rows	5939536	-0.401	223265	0.041	41	34	22190	0.087	48	206103	16	48
+5 % rule on the covered	2000	0	all rows	5939536	-0.601	223265	0.087	55	22	22190	0.160	60	341862	18	52
+5 % rule on the covered	2000	0	spot share under 0.3	1225912	-0.784	51293	-0.008	39	43	5472	0.084	44	98161	12	50
+5 % rule on the covered	2000	0	spot share 0.3 - 0.6	2745865	-0.677	98459	0.055	56	15	9691	0.134	62	156579	16	52
+5 % rule on the covered	2000	0	spot share over 0.6	1967759	-0.354	73513	0.197	63	16	7027	0.255	70	87122	27	56
+5 % rule on the covered	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.430	139415	0.108	52	26	11928	0.160	57	167596	19	61
+5 % rule on the covered	2000	100	all rows	5939536	-0.555	223265	0.071	51	24	22190	0.137	56	305277	17	51
+5 % rule on the covered	1750	0	all rows	5939536	-0.715	223265	0.123	63	16	22190	0.220	68	434115	19	55
+5 % rule on the covered	1750	0	spot share under 0.3	1225912	-0.965	51293	-0.004	47	34	5472	0.115	53	123595	13	52
+5 % rule on the covered	1750	0	spot share 0.3 - 0.6	2745865	-0.796	98459	0.090	64	10	9691	0.204	70	199466	17	56
+5 % rule on the covered	1750	0	spot share over 0.6	1967759	-0.411	73513	0.257	71	11	7027	0.325	77	111054	28	59
+5 % rule on the covered	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.504	139415	0.154	61	19	11928	0.225	66	218965	21	65
+5 % rule on the covered	1750	100	all rows	5939536	-0.668	223265	0.113	60	18	22190	0.200	65	398681	18	54
+5 % rule on the covered	1500	0	all rows	5939536	-0.831	223265	0.130	68	12	22190	0.249	73	515482	19	57
+5 % rule on the covered	1500	0	spot share under 0.3	1225912	-1.128	51293	-0.024	53	28	5472	0.123	58	145196	13	54
+5 % rule on the covered	1500	0	spot share 0.3 - 0.6	2745865	-0.908	98459	0.103	70	7	9691	0.240	75	237808	18	58
+5 % rule on the covered	1500	0	spot share over 0.6	1967759	-0.499	73513	0.278	75	8	7027	0.358	81	132478	27	60
+5 % rule on the covered	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.590	139415	0.172	66	15	11928	0.259	71	266425	21	67
+5 % rule on the covered	1500	100	all rows	5939536	-0.785	223265	0.128	66	13	22190	0.240	71	483965	19	57
+5 % rule on the covered	1250	0	all rows	5939536	-0.954	223265	0.123	71	10	22190	0.259	76	589867	19	59
+5 % rule on the covered	1250	0	spot share under 0.3	1225912	-1.279	51293	-0.045	57	24	5472	0.120	61	164663	13	55
+5 % rule on the covered	1250	0	spot share 0.3 - 0.6	2745865	-1.019	98459	0.102	74	5	9691	0.256	79	272637	18	60
+5 % rule on the covered	1250	0	spot share over 0.6	1967759	-0.617	73513	0.273	78	6	7027	0.371	83	152567	26	60
+5 % rule on the covered	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.694	139415	0.170	70	12	11928	0.269	75	313782	20	69
+5 % rule on the covered	1250	100	all rows	5939536	-0.905	223265	0.128	70	11	22190	0.257	75	561557	19	58
+5 % rule on the covered	950	0	all rows	5939536	-1.102	223265	0.107	75	8	22190	0.264	79	669830	18	60
+5 % rule on the covered	950	0	spot share under 0.3	1225912	-1.443	51293	-0.068	62	20	5472	0.119	65	185780	13	57
+5 % rule on the covered	950	0	spot share 0.3 - 0.6	2745865	-1.154	98459	0.098	78	4	9691	0.273	83	310191	18	62
+5 % rule on the covered	950	0	spot share over 0.6	1967759	-0.773	73513	0.244	79	5	7027	0.365	84	173859	24	60
+5 % rule on the covered	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.837	139415	0.158	74	10	11928	0.277	78	370873	19	68
+5 % rule on the covered	950	100	all rows	5939536	-1.051	223265	0.113	74	9	22190	0.263	78	643597	18	60
+5 % rule on the covered	500	0	all rows	5939536	-1.358	223265	0.053	77	6	22190	0.238	81	786711	17	60
+5 % rule on the covered	500	0	spot share under 0.3	1225912	-1.729	51293	-0.135	66	15	5472	0.082	68	215589	13	58
+5 % rule on the covered	500	0	spot share 0.3 - 0.6	2745865	-1.392	98459	0.061	82	3	9691	0.262	86	365337	17	62
+5 % rule on the covered	500	0	spot share over 0.6	1967759	-1.033	73513	0.179	79	4	7027	0.328	85	205785	21	58
+5 % rule on the covered	500	0	after a quiet row (last move under 0.1 %)	5034460	-1.094	139415	0.116	76	8	11928	0.261	80	458954	17	67
+5 % rule on the covered	500	100	all rows	5939536	-1.302	223265	0.067	77	6	22190	0.247	81	762488	17	60
+5 % rule on the covered	250	0	all rows	5939536	-1.506	223265	0.015	78	5	22190	0.215	82	844581	16	60
+5 % rule on the covered	250	0	spot share under 0.3	1225912	-1.887	51293	-0.171	68	13	5472	0.068	69	230138	12	57
+5 % rule on the covered	250	0	spot share 0.3 - 0.6	2745865	-1.540	98459	0.021	82	2	9691	0.232	87	392543	16	62
+5 % rule on the covered	250	0	spot share over 0.6	1967759	-1.174	73513	0.141	79	4	7027	0.307	85	221900	20	58
+5 % rule on the covered	250	0	after a quiet row (last move under 0.1 %)	5034460	-1.246	139415	0.080	77	7	11928	0.240	81	504015	16	66
+5 % rule on the covered	250	100	all rows	5939536	-1.446	223265	0.032	78	6	22190	0.225	82	822734	16	60
+5 % rule on the covered	100	0	all rows	5939536	-1.597	223265	-0.010	78	5	22190	0.197	81	876975	16	59
+5 % rule on the covered	100	0	spot share under 0.3	1225912	-1.981	51293	-0.193	68	13	5472	0.057	69	238265	12	57
+5 % rule on the covered	100	0	spot share 0.3 - 0.6	2745865	-1.635	98459	-0.006	82	2	9691	0.212	87	408029	16	62
+5 % rule on the covered	100	0	spot share over 0.6	1967759	-1.256	73513	0.117	79	4	7027	0.286	84	230681	19	57
+5 % rule on the covered	100	0	after a quiet row (last move under 0.1 %)	5034460	-1.339	139415	0.057	77	6	11928	0.223	80	529263	15	65
+5 % rule on the covered	100	100	all rows	5939536	-1.536	223265	0.006	78	5	22190	0.208	82	855633	16	60
+5 % rule on the covered	50	0	all rows	5939536	-1.628	223265	-0.017	78	5	22190	0.194	81	887466	15	59
+5 % rule on the covered	50	0	spot share under 0.3	1225912	-2.015	51293	-0.199	68	13	5472	0.057	69	240906	12	57
+5 % rule on the covered	50	0	spot share 0.3 - 0.6	2745865	-1.667	98459	-0.015	82	2	9691	0.208	86	412971	16	62
+5 % rule on the covered	50	0	spot share over 0.6	1967759	-1.283	73513	0.110	79	4	7027	0.282	84	233589	19	57
+5 % rule on the covered	50	0	after a quiet row (last move under 0.1 %)	5034460	-1.371	139415	0.051	77	6	11928	0.220	80	537439	15	65
+5 % rule on the covered	50	100	all rows	5939536	-1.566	223265	-0.002	78	5	22190	0.202	82	866327	16	59
+5 % rule on the covered	0	0	all rows	5939536	-1.659	223265	-0.024	78	5	22190	0.191	81	897375	15	59
+5 % rule on the covered	0	0	spot share under 0.3	1225912	-2.046	51293	-0.205	68	12	5472	0.054	69	243521	11	57
+5 % rule on the covered	0	0	spot share 0.3 - 0.6	2745865	-1.700	98459	-0.023	82	2	9691	0.204	86	417582	15	61
+5 % rule on the covered	0	0	spot share over 0.6	1967759	-1.311	73513	0.103	79	4	7027	0.280	84	236272	19	57
+5 % rule on the covered	0	0	after a quiet row (last move under 0.1 %)	5034460	-1.403	139415	0.044	77	6	11928	0.216	80	545254	15	65
+5 % rule on the covered	0	100	all rows	5939536	-1.597	223265	-0.010	78	5	22190	0.197	81	876975	16	59
+the same renormed with our futures	2250	0	all rows	5939536	-0.446	223265	0.072	56	13	22190	0.107	59	213599	19	51
+the same renormed with our futures	2250	0	spot share under 0.3	1225912	-0.539	51293	0.045	59	7	5472	0.057	57	50324	17	51
+the same renormed with our futures	2250	0	spot share 0.3 - 0.6	2745865	-0.510	98459	0.038	55	11	9691	0.081	58	101077	16	49
+the same renormed with our futures	2250	0	spot share over 0.6	1967759	-0.283	73513	0.136	55	21	7027	0.179	64	62198	25	53
+the same renormed with our futures	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.327	139415	0.083	54	16	11928	0.097	57	96392	22	59
+the same renormed with our futures	2250	100	all rows	5939536	-0.387	223265	0.058	53	16	22190	0.088	57	175629	19	50
+the same renormed with our futures	2000	0	all rows	5939536	-0.557	223265	0.113	63	9	22190	0.164	66	302024	20	54
+the same renormed with our futures	2000	0	spot share under 0.3	1225912	-0.680	51293	0.066	64	5	5472	0.089	61	73015	17	54
+the same renormed with our futures	2000	0	spot share 0.3 - 0.6	2745865	-0.638	98459	0.072	62	7	9691	0.136	65	142731	18	53
+the same renormed with our futures	2000	0	spot share over 0.6	1967759	-0.347	73513	0.202	64	14	7027	0.258	71	86278	27	56
+the same renormed with our futures	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.395	139415	0.134	62	11	11928	0.161	65	139559	23	64
+the same renormed with our futures	2000	100	all rows	5939536	-0.519	223265	0.095	60	10	22190	0.140	63	267275	20	52
+the same renormed with our futures	1750	0	all rows	5939536	-0.654	223265	0.154	70	6	22190	0.227	73	390604	21	57
+the same renormed with our futures	1750	0	spot share under 0.3	1225912	-0.814	51293	0.085	68	4	5472	0.130	66	95896	18	56
+the same renormed with our futures	1750	0	spot share 0.3 - 0.6	2745865	-0.746	98459	0.109	69	5	9691	0.207	72	184553	19	57
+the same renormed with our futures	1750	0	spot share over 0.6	1967759	-0.401	73513	0.264	72	9	7027	0.329	78	110155	28	59
+the same renormed with our futures	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.452	139415	0.185	69	8	11928	0.231	71	186920	25	69
+the same renormed with our futures	1750	100	all rows	5939536	-0.613	223265	0.143	68	7	22190	0.207	71	356274	21	56
+the same renormed with our futures	1500	0	all rows	5939536	-0.761	223265	0.166	74	4	22190	0.256	76	470501	21	59
+the same renormed with our futures	1500	0	spot share under 0.3	1225912	-0.948	51293	0.080	71	3	5472	0.138	68	116707	17	58
+the same renormed with our futures	1500	0	spot share 0.3 - 0.6	2745865	-0.852	98459	0.125	73	3	9691	0.244	77	222372	19	59
+the same renormed with our futures	1500	0	spot share over 0.6	1967759	-0.488	73513	0.285	76	7	7027	0.363	81	131422	27	60
+the same renormed with our futures	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.530	139415	0.206	73	6	11928	0.265	75	232812	24	71
+the same renormed with our futures	1500	100	all rows	5939536	-0.717	223265	0.164	72	5	22190	0.248	75	439555	21	58
+the same renormed with our futures	1250	0	all rows	5939536	-0.876	223265	0.162	76	3	22190	0.268	79	543620	21	61
+the same renormed with our futures	1250	0	spot share under 0.3	1225912	-1.075	51293	0.066	73	2	5472	0.140	70	135338	17	60
+the same renormed with our futures	1250	0	spot share 0.3 - 0.6	2745865	-0.960	98459	0.125	77	2	9691	0.262	80	256708	19	61
+the same renormed with our futures	1250	0	spot share over 0.6	1967759	-0.605	73513	0.280	78	5	7027	0.374	83	151574	26	60
+the same renormed with our futures	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.628	139415	0.207	76	5	11928	0.277	78	279047	23	71
+the same renormed with our futures	1250	100	all rows	5939536	-0.831	223265	0.165	75	4	22190	0.264	78	515977	21	60
+the same renormed with our futures	950	0	all rows	5939536	-1.016	223265	0.144	79	3	22190	0.272	81	622689	20	61
+the same renormed with our futures	950	0	spot share under 0.3	1225912	-1.219	51293	0.042	75	2	5472	0.137	71	156027	17	61
+the same renormed with our futures	950	0	spot share 0.3 - 0.6	2745865	-1.089	98459	0.119	80	2	9691	0.278	84	293890	19	63
+the same renormed with our futures	950	0	spot share over 0.6	1967759	-0.760	73513	0.252	79	4	7027	0.368	85	172772	24	60
+the same renormed with our futures	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.764	139415	0.196	78	4	11928	0.285	80	335239	22	71
+the same renormed with our futures	950	100	all rows	5939536	-0.968	223265	0.151	78	3	22190	0.271	80	596964	20	61
+the same renormed with our futures	500	0	all rows	5939536	-1.273	223265	0.089	80	2	22190	0.247	83	740255	18	61
+the same renormed with our futures	500	0	spot share under 0.3	1225912	-1.506	51293	-0.027	76	1	5472	0.107	73	186493	15	61
+the same renormed with our futures	500	0	spot share 0.3 - 0.6	2745865	-1.329	98459	0.079	83	1	9691	0.266	87	349187	18	63
+the same renormed with our futures	500	0	spot share over 0.6	1967759	-1.018	73513	0.187	79	4	7027	0.331	85	204575	21	58
+the same renormed with our futures	500	0	after a quiet row (last move under 0.1 %)	5034460	-1.021	139415	0.152	80	3	11928	0.271	82	422965	19	68
+the same renormed with our futures	500	100	all rows	5939536	-1.216	223265	0.104	80	2	22190	0.257	83	715792	19	61
+the same renormed with our futures	250	0	all rows	5939536	-1.427	223265	0.049	80	2	22190	0.223	83	798243	17	61
+the same renormed with our futures	250	0	spot share under 0.3	1225912	-1.672	51293	-0.064	76	1	5472	0.090	72	200478	14	60
+the same renormed with our futures	250	0	spot share 0.3 - 0.6	2745865	-1.486	98459	0.036	83	1	9691	0.236	87	376972	17	63
+the same renormed with our futures	250	0	spot share over 0.6	1967759	-1.159	73513	0.149	79	4	7027	0.311	85	220793	20	57
+the same renormed with our futures	250	0	after a quiet row (last move under 0.1 %)	5034460	-1.180	139415	0.115	80	2	11928	0.249	82	468169	18	67
+the same renormed with our futures	250	100	all rows	5939536	-1.365	223265	0.066	80	2	22190	0.233	83	776391	18	61
+the same renormed with our futures	100	0	all rows	5939536	-1.519	223265	0.024	80	2	22190	0.205	83	830892	17	60
+the same renormed with our futures	100	0	spot share under 0.3	1225912	-1.770	51293	-0.086	76	1	5472	0.078	73	209024	14	59
+the same renormed with our futures	100	0	spot share 0.3 - 0.6	2745865	-1.583	98459	0.008	83	1	9691	0.216	87	392349	17	62
+the same renormed with our futures	100	0	spot share over 0.6	1967759	-1.240	73513	0.125	79	3	7027	0.290	85	229519	19	57
+the same renormed with our futures	100	0	after a quiet row (last move under 0.1 %)	5034460	-1.276	139415	0.091	79	2	11928	0.232	82	493161	17	66
+the same renormed with our futures	100	100	all rows	5939536	-1.457	223265	0.040	80	2	22190	0.216	83	809291	17	60
+the same renormed with our futures	50	0	all rows	5939536	-1.551	223265	0.016	80	2	22190	0.201	82	841220	16	60
+the same renormed with our futures	50	0	spot share under 0.3	1225912	-1.803	51293	-0.093	75	1	5472	0.075	72	211572	13	59
+the same renormed with our futures	50	0	spot share 0.3 - 0.6	2745865	-1.616	98459	-0.001	83	1	9691	0.211	87	397271	16	62
+the same renormed with our futures	50	0	spot share over 0.6	1967759	-1.268	73513	0.118	79	3	7027	0.284	84	232377	19	57
+the same renormed with our futures	50	0	after a quiet row (last move under 0.1 %)	5034460	-1.308	139415	0.084	79	2	11928	0.227	81	501421	16	66
+the same renormed with our futures	50	100	all rows	5939536	-1.488	223265	0.032	80	2	22190	0.210	83	820342	17	60
+the same renormed with our futures	0	0	all rows	5939536	-1.582	223265	0.009	80	2	22190	0.198	82	851122	16	60
+the same renormed with our futures	0	0	spot share under 0.3	1225912	-1.838	51293	-0.100	75	1	5472	0.074	72	214142	13	59
+the same renormed with our futures	0	0	spot share 0.3 - 0.6	2745865	-1.649	98459	-0.010	83	1	9691	0.207	87	401907	16	62
+the same renormed with our futures	0	0	spot share over 0.6	1967759	-1.295	73513	0.111	79	3	7027	0.283	84	235073	19	57
+the same renormed with our futures	0	0	after a quiet row (last move under 0.1 %)	5034460	-1.341	139415	0.076	79	2	11928	0.224	81	509133	16	66
+the same renormed with our futures	0	100	all rows	5939536	-1.519	223265	0.024	80	2	22190	0.205	83	830892	17	60
+alone binance_spot	2250	0	all rows	1863164	-0.365	85327	0.111	47	35	8370	0.170	57	98899	22	53
+alone binance_spot	2250	0	spot share 0.3 - 0.6	22833	-0.358	939	0.158	47	40	47	0.175	51	1319	18	58
+alone binance_spot	2250	0	spot share over 0.6	1840331	-0.365	84388	0.111	47	35	8323	0.170	57	97580	22	53
+alone binance_spot	2250	0	after a quiet row (last move under 0.1 %)	1523725	-0.243	50692	0.122	44	39	4295	0.158	55	49193	23	60
+alone binance_spot	2250	100	all rows	1863164	-0.318	85327	0.092	42	40	8370	0.141	53	83957	22	52
+alone binance_spot	2000	0	all rows	1863164	-0.455	85327	0.165	57	26	8370	0.242	67	131433	23	55
+alone binance_spot	2000	0	spot share 0.3 - 0.6	22833	-0.498	939	0.215	58	29	47	0.314	70	1776	18	56
+alone binance_spot	2000	0	spot share over 0.6	1840331	-0.455	84388	0.165	57	26	8323	0.241	67	129657	23	55
+alone binance_spot	2000	0	after a quiet row (last move under 0.1 %)	1523725	-0.320	50692	0.176	55	29	4295	0.232	65	67955	24	62
+alone binance_spot	2000	100	all rows	1863164	-0.424	85327	0.144	53	29	8370	0.216	63	118901	23	54
+alone binance_spot	1750	0	all rows	1863164	-0.535	85327	0.213	65	19	8370	0.310	75	161348	24	57
+alone binance_spot	1750	0	spot share 0.3 - 0.6	22833	-0.576	939	0.281	68	22	47	0.440	72	2174	20	58
+alone binance_spot	1750	0	spot share over 0.6	1840331	-0.535	84388	0.213	65	19	8323	0.310	75	159174	24	57
+alone binance_spot	1750	0	after a quiet row (last move under 0.1 %)	1523725	-0.396	50692	0.225	63	22	4295	0.309	73	86866	24	63
+alone binance_spot	1750	100	all rows	1863164	-0.500	85327	0.198	63	21	8370	0.287	72	149996	24	57
+alone binance_spot	1500	0	all rows	1863164	-0.643	85327	0.222	70	15	8370	0.333	78	187316	23	58
+alone binance_spot	1500	0	spot share 0.3 - 0.6	22833	-0.632	939	0.329	76	15	47	0.430	81	2556	21	59
+alone binance_spot	1500	0	spot share over 0.6	1840331	-0.643	84388	0.221	70	15	8323	0.333	78	184760	23	58
+alone binance_spot	1500	0	after a quiet row (last move under 0.1 %)	1523725	-0.496	50692	0.239	68	18	4295	0.337	76	103360	23	63
+alone binance_spot	1500	100	all rows	1863164	-0.595	85327	0.225	68	16	8370	0.331	78	177291	24	58
+alone binance_spot	1250	0	all rows	1863164	-0.786	85327	0.203	72	13	8370	0.332	80	211118	22	57
+alone binance_spot	1250	0	spot share 0.3 - 0.6	22833	-0.823	939	0.291	77	13	47	0.417	79	2924	19	57
+alone binance_spot	1250	0	spot share over 0.6	1840331	-0.785	84388	0.202	72	13	8323	0.332	80	208194	22	57
+alone binance_spot	1250	0	after a quiet row (last move under 0.1 %)	1523725	-0.634	50692	0.221	70	15	4295	0.336	79	119195	22	62
+alone binance_spot	1250	100	all rows	1863164	-0.731	85327	0.210	71	14	8370	0.331	80	202443	22	57
+alone binance_spot	950	0	all rows	1863164	-0.965	85327	0.160	72	12	8370	0.314	81	235713	20	56
+alone binance_spot	950	0	spot share 0.3 - 0.6	22833	-1.038	939	0.246	77	12	47	0.346	81	3300	17	54
+alone binance_spot	950	0	spot share over 0.6	1840331	-0.964	84388	0.160	72	12	8323	0.314	81	232413	20	56
+alone binance_spot	950	0	after a quiet row (last move under 0.1 %)	1523725	-0.812	50692	0.183	70	14	4295	0.321	79	135788	20	60
+alone binance_spot	950	100	all rows	1863164	-0.902	85327	0.177	72	12	8370	0.323	81	227659	21	57
+alone binance_spot	500	0	all rows	1863164	-1.248	85327	0.078	72	11	8370	0.260	80	270997	18	54
+alone binance_spot	500	0	spot share 0.3 - 0.6	22833	-1.301	939	0.201	77	11	47	0.375	77	3800	15	51
+alone binance_spot	500	0	spot share over 0.6	1840331	-1.247	84388	0.076	72	11	8323	0.259	80	267197	18	54
+alone binance_spot	500	0	after a quiet row (last move under 0.1 %)	1523725	-1.096	50692	0.110	70	13	4295	0.271	78	160734	17	57
+alone binance_spot	500	100	all rows	1863164	-1.188	85327	0.096	72	11	8370	0.275	80	263612	18	55
+alone binance_spot	250	0	all rows	1863164	-1.394	85327	0.039	72	10	8370	0.241	80	288462	17	53
+alone binance_spot	250	0	spot share 0.3 - 0.6	22833	-1.474	939	0.176	77	11	47	0.385	81	4107	14	49
+alone binance_spot	250	0	spot share over 0.6	1840331	-1.393	84388	0.038	72	10	8323	0.241	80	284355	17	53
+alone binance_spot	250	0	after a quiet row (last move under 0.1 %)	1523725	-1.243	50692	0.077	70	12	4295	0.254	78	173363	16	56
+alone binance_spot	250	100	all rows	1863164	-1.339	85327	0.054	72	11	8370	0.249	80	282066	17	54
+alone binance_spot	100	0	all rows	1863164	-1.474	85327	0.016	71	10	8370	0.224	79	297573	16	53
+alone binance_spot	100	0	spot share 0.3 - 0.6	22833	-1.560	939	0.147	77	10	47	0.318	81	4219	13	48
+alone binance_spot	100	0	spot share over 0.6	1840331	-1.473	84388	0.015	71	10	8323	0.224	79	293354	16	53
+alone binance_spot	100	0	after a quiet row (last move under 0.1 %)	1523725	-1.325	50692	0.055	70	12	4295	0.242	78	179915	15	56
+alone binance_spot	100	100	all rows	1863164	-1.420	85327	0.031	72	10	8370	0.235	79	291538	16	53
+alone binance_spot	50	0	all rows	1863164	-1.500	85327	0.008	71	10	8370	0.219	79	300632	16	53
+alone binance_spot	50	0	spot share 0.3 - 0.6	22833	-1.597	939	0.129	76	10	47	0.300	79	4263	13	48
+alone binance_spot	50	0	spot share over 0.6	1840331	-1.499	84388	0.007	71	10	8323	0.219	79	296369	16	53
+alone binance_spot	50	0	after a quiet row (last move under 0.1 %)	1523725	-1.352	50692	0.049	70	12	4295	0.239	78	182153	15	55
+alone binance_spot	50	100	all rows	1863164	-1.445	85327	0.023	72	10	8370	0.231	79	294464	16	53
+alone binance_spot	0	0	all rows	1863164	-1.526	85327	0.002	71	10	8370	0.217	79	303526	16	52
+alone binance_spot	0	0	spot share 0.3 - 0.6	22833	-1.626	939	0.127	76	9	47	0.303	81	4319	13	48
+alone binance_spot	0	0	spot share over 0.6	1840331	-1.525	84388	0.001	71	10	8323	0.217	79	299207	16	52
+alone binance_spot	0	0	after a quiet row (last move under 0.1 %)	1523725	-1.379	50692	0.042	69	12	4295	0.236	78	184237	15	55
+alone binance_spot	0	100	all rows	1863164	-1.474	85327	0.016	71	10	8370	0.224	79	297573	16	53
+alone okx_spot	2250	0	all rows	561299	-0.486	32159	0.029	39	40	3507	0.122	54	38351	17	46
+alone okx_spot	2250	0	spot share 0.3 - 0.6	142793	-0.644	10861	-0.047	42	25	1596	0.060	53	15211	16	43
+alone okx_spot	2250	0	spot share over 0.6	418506	-0.411	21298	0.075	37	47	1911	0.176	55	23140	17	49
+alone okx_spot	2250	0	after a quiet row (last move under 0.1 %)	445076	-0.379	18098	0.030	34	46	1618	0.097	48	17461	16	50
+alone okx_spot	2250	100	all rows	561299	-0.415	32159	0.024	35	44	3507	0.103	50	32756	17	46
+alone okx_spot	2000	0	all rows	561299	-0.598	32159	0.074	48	30	3507	0.198	63	50450	18	51
+alone okx_spot	2000	0	spot share 0.3 - 0.6	142793	-0.758	10861	-0.003	52	18	1596	0.129	61	19048	18	49
+alone okx_spot	2000	0	spot share over 0.6	418506	-0.522	21298	0.119	46	37	1911	0.257	64	31402	19	52
+alone okx_spot	2000	0	after a quiet row (last move under 0.1 %)	445076	-0.463	18098	0.085	45	36	1618	0.187	59	23768	18	56
+alone okx_spot	2000	100	all rows	561299	-0.562	32159	0.053	44	34	3507	0.169	59	45746	18	49
+alone okx_spot	1750	0	all rows	561299	-0.699	32159	0.104	56	24	3507	0.264	70	61453	20	55
+alone okx_spot	1750	0	spot share 0.3 - 0.6	142793	-0.853	10861	0.027	60	13	1596	0.206	69	22408	20	54
+alone okx_spot	1750	0	spot share over 0.6	418506	-0.626	21298	0.151	55	30	1911	0.314	71	39045	20	56
+alone okx_spot	1750	0	after a quiet row (last move under 0.1 %)	445076	-0.530	18098	0.129	53	29	1618	0.260	67	29735	20	62
+alone okx_spot	1750	100	all rows	561299	-0.662	32159	0.093	54	26	3507	0.236	68	57384	19	54
+alone okx_spot	1500	0	all rows	561299	-0.791	32159	0.120	62	20	3507	0.296	75	70926	20	57
+alone okx_spot	1500	0	spot share 0.3 - 0.6	142793	-0.923	10861	0.051	66	11	1596	0.256	74	25340	21	58
+alone okx_spot	1500	0	spot share over 0.6	418506	-0.729	21298	0.161	60	25	1911	0.331	76	45586	20	57
+alone okx_spot	1500	0	after a quiet row (last move under 0.1 %)	445076	-0.592	18098	0.158	60	24	1618	0.295	72	34996	20	65
+alone okx_spot	1500	100	all rows	561299	-0.754	32159	0.117	60	21	3507	0.286	73	67226	20	57
+alone okx_spot	1250	0	all rows	561299	-0.895	32159	0.110	67	17	3507	0.305	79	79413	20	59
+alone okx_spot	1250	0	spot share 0.3 - 0.6	142793	-1.007	10861	0.044	71	9	1596	0.271	78	27782	21	60
+alone okx_spot	1250	0	spot share over 0.6	418506	-0.842	21298	0.149	64	21	1911	0.335	80	51631	19	59
+alone okx_spot	1250	0	after a quiet row (last move under 0.1 %)	445076	-0.663	18098	0.162	65	20	1618	0.326	77	39950	20	68
+alone okx_spot	1250	100	all rows	561299	-0.856	32159	0.111	65	18	3507	0.296	78	76077	20	59
+alone okx_spot	950	0	all rows	561299	-1.029	32159	0.093	70	14	3507	0.306	82	88470	19	60
+alone okx_spot	950	0	spot share 0.3 - 0.6	142793	-1.135	10861	0.034	74	8	1596	0.268	82	30420	21	62
+alone okx_spot	950	0	spot share over 0.6	418506	-0.978	21298	0.128	68	18	1911	0.339	83	58050	19	59
+alone okx_spot	950	0	after a quiet row (last move under 0.1 %)	445076	-0.795	18098	0.152	68	18	1618	0.334	81	46254	19	68
+alone okx_spot	950	100	all rows	561299	-0.978	32159	0.102	69	15	3507	0.312	81	85495	20	60
+alone okx_spot	500	0	all rows	561299	-1.234	32159	0.052	73	12	3507	0.290	85	101554	18	61
+alone okx_spot	500	0	spot share 0.3 - 0.6	142793	-1.332	10861	0.002	77	6	1596	0.269	86	34219	20	62
+alone okx_spot	500	0	spot share over 0.6	418506	-1.188	21298	0.082	71	15	1911	0.308	84	67335	17	60
+alone okx_spot	500	0	after a quiet row (last move under 0.1 %)	445076	-1.003	18098	0.122	72	14	1618	0.339	84	55649	18	67
+alone okx_spot	500	100	all rows	561299	-1.192	32159	0.060	73	12	3507	0.285	85	98771	19	60
+alone okx_spot	250	0	all rows	561299	-1.351	32159	0.014	75	11	3507	0.248	86	107560	18	61
+alone okx_spot	250	0	spot share 0.3 - 0.6	142793	-1.450	10861	-0.045	79	6	1596	0.214	87	35887	20	63
+alone okx_spot	250	0	spot share over 0.6	418506	-1.304	21298	0.049	72	13	1911	0.278	85	71673	17	60
+alone okx_spot	250	0	after a quiet row (last move under 0.1 %)	445076	-1.120	18098	0.089	73	13	1618	0.309	85	60074	17	67
+alone okx_spot	250	100	all rows	561299	-1.309	32159	0.026	74	11	3507	0.256	86	105160	18	61
+alone okx_spot	100	0	all rows	561299	-1.426	32159	-0.008	75	10	3507	0.234	86	110954	18	60
+alone okx_spot	100	0	spot share 0.3 - 0.6	142793	-1.529	10861	-0.076	79	6	1596	0.195	87	36898	20	62
+alone okx_spot	100	0	spot share over 0.6	418506	-1.377	21298	0.033	73	13	1911	0.267	85	74056	16	60
+alone okx_spot	100	0	after a quiet row (last move under 0.1 %)	445076	-1.198	18098	0.067	74	13	1618	0.289	85	62651	17	66
+alone okx_spot	100	100	all rows	561299	-1.374	32159	0.006	75	11	3507	0.243	86	108722	18	61
+alone okx_spot	50	0	all rows	561299	-1.453	32159	-0.015	75	10	3507	0.228	86	112154	17	60
+alone okx_spot	50	0	spot share 0.3 - 0.6	142793	-1.555	10861	-0.083	79	6	1596	0.186	87	37186	19	62
+alone okx_spot	50	0	spot share over 0.6	418506	-1.404	21298	0.026	73	12	1911	0.265	85	74968	16	59
+alone okx_spot	50	0	after a quiet row (last move under 0.1 %)	445076	-1.226	18098	0.061	74	12	1618	0.287	85	63527	16	66
+alone okx_spot	50	100	all rows	561299	-1.402	32159	-0.001	75	10	3507	0.238	86	110049	18	60
+alone okx_spot	0	0	all rows	561299	-1.481	32159	-0.023	75	10	3507	0.221	86	113298	17	60
+alone okx_spot	0	0	spot share 0.3 - 0.6	142793	-1.583	10861	-0.091	79	6	1596	0.181	87	37522	19	62
+alone okx_spot	0	0	spot share over 0.6	418506	-1.432	21298	0.017	73	12	1911	0.255	85	75776	16	59
+alone okx_spot	0	0	after a quiet row (last move under 0.1 %)	445076	-1.254	18098	0.055	73	12	1618	0.279	85	64395	16	65
+alone okx_spot	0	100	all rows	561299	-1.426	32159	-0.008	75	10	3507	0.234	86	110954	18	60
+alone bybit_spot	2250	0	all rows	1021378	-0.539	45716	0.028	33	50	4352	0.130	45	56415	14	46
+alone bybit_spot	2250	0	spot share under 0.3	3915	-0.719	46	-0.049	17	70	3	-0.128	0	69	6	51
+alone bybit_spot	2250	0	spot share 0.3 - 0.6	309334	-0.773	12562	-0.031	33	42	1034	0.026	39	20261	9	42
+alone bybit_spot	2250	0	spot share over 0.6	708129	-0.444	33108	0.049	33	52	3315	0.160	47	36085	17	48
+alone bybit_spot	2250	0	after a quiet row (last move under 0.1 %)	842877	-0.425	27421	0.034	29	55	2211	0.114	41	27848	13	49
+alone bybit_spot	2250	100	all rows	1021378	-0.457	45716	0.022	29	55	4352	0.107	40	47618	14	45
+alone bybit_spot	2000	0	all rows	1021378	-0.704	45716	0.047	41	40	4352	0.188	54	75284	15	48
+alone bybit_spot	2000	0	spot share under 0.3	3915	-1.031	46	-0.026	24	65	3	-0.128	0	100	6	50
+alone bybit_spot	2000	0	spot share 0.3 - 0.6	309334	-1.009	12562	-0.028	41	32	1034	0.075	48	27141	10	44
+alone bybit_spot	2000	0	spot share over 0.6	708129	-0.580	33108	0.074	41	43	3315	0.221	56	48043	18	50
+alone bybit_spot	2000	0	after a quiet row (last move under 0.1 %)	842877	-0.555	27421	0.058	37	45	2211	0.167	50	37482	14	52
+alone bybit_spot	2000	100	all rows	1021378	-0.647	45716	0.037	38	43	4352	0.160	50	68053	14	47
+alone bybit_spot	1750	0	all rows	1021378	-0.820	45716	0.086	50	32	4352	0.267	64	93099	16	52
+alone bybit_spot	1750	0	spot share under 0.3	3915	-1.422	46	0.011	33	54	3	0.179	33	140	7	54
+alone bybit_spot	1750	0	spot share 0.3 - 0.6	309334	-1.156	12562	0.017	51	24	1034	0.168	60	33463	11	49
+alone bybit_spot	1750	0	spot share over 0.6	708129	-0.683	33108	0.111	50	35	3315	0.295	65	59496	19	54
+alone bybit_spot	1750	0	after a quiet row (last move under 0.1 %)	842877	-0.638	27421	0.110	47	36	2211	0.265	61	47663	16	58
+alone bybit_spot	1750	100	all rows	1021378	-0.776	45716	0.073	47	35	4352	0.241	60	86484	16	51
+alone bybit_spot	1500	0	all rows	1021378	-0.932	45716	0.101	57	26	4352	0.305	70	108473	17	55
+alone bybit_spot	1500	0	spot share under 0.3	3915	-1.658	46	-0.027	33	54	3	0.179	33	162	6	52
+alone bybit_spot	1500	0	spot share 0.3 - 0.6	309334	-1.292	12562	0.030	59	18	1034	0.191	66	38980	12	53
+alone bybit_spot	1500	0	spot share over 0.6	708129	-0.785	33108	0.127	56	29	3315	0.338	71	69331	19	56
+alone bybit_spot	1500	0	after a quiet row (last move under 0.1 %)	842877	-0.722	27421	0.132	55	30	2211	0.301	67	56755	17	62
+alone bybit_spot	1500	100	all rows	1021378	-0.885	45716	0.100	54	28	4352	0.298	68	102204	17	54
+alone bybit_spot	1250	0	all rows	1021378	-1.047	45716	0.095	62	22	4352	0.316	74	122208	17	57
+alone bybit_spot	1250	0	spot share under 0.3	3915	-1.911	46	-0.006	37	50	3	0.179	33	190	6	54
+alone bybit_spot	1250	0	spot share 0.3 - 0.6	309334	-1.421	12562	0.030	64	15	1034	0.215	70	43888	13	56
+alone bybit_spot	1250	0	spot share over 0.6	708129	-0.894	33108	0.119	61	25	3315	0.345	75	78130	19	57
+alone bybit_spot	1250	0	after a quiet row (last move under 0.1 %)	842877	-0.806	27421	0.133	60	25	2211	0.320	71	64860	17	65
+alone bybit_spot	1250	100	all rows	1021378	-0.999	45716	0.104	60	24	4352	0.322	72	116766	17	56
+alone bybit_spot	950	0	all rows	1021378	-1.186	45716	0.074	65	19	4352	0.310	77	136890	17	58
+alone bybit_spot	950	0	spot share under 0.3	3915	-2.222	46	-0.058	41	43	3	0.179	33	212	6	56
+alone bybit_spot	950	0	spot share 0.3 - 0.6	309334	-1.571	12562	0.006	69	12	1034	0.202	74	49046	13	58
+alone bybit_spot	950	0	spot share over 0.6	708129	-1.027	33108	0.099	64	22	3315	0.341	78	87632	19	58
+alone bybit_spot	950	0	after a quiet row (last move under 0.1 %)	842877	-0.925	27421	0.118	64	22	2211	0.313	74	74401	17	66
+alone bybit_spot	950	100	all rows	1021378	-1.137	45716	0.081	64	20	4352	0.310	76	132113	17	58
+alone bybit_spot	500	0	all rows	1021378	-1.418	45716	0.029	69	15	4352	0.298	79	157766	16	58
+alone bybit_spot	500	0	spot share under 0.3	3915	-2.630	46	-0.024	50	33	3	0.260	33	250	7	60
+alone bybit_spot	500	0	spot share 0.3 - 0.6	309334	-1.838	12562	-0.044	73	9	1034	0.204	77	56171	13	58
+alone bybit_spot	500	0	spot share over 0.6	708129	-1.245	33108	0.055	68	18	3315	0.325	80	101345	18	58
+alone bybit_spot	500	0	after a quiet row (last move under 0.1 %)	842877	-1.160	27421	0.088	68	18	2211	0.319	77	90253	16	65
+alone bybit_spot	500	100	all rows	1021378	-1.365	45716	0.043	68	16	4352	0.303	79	153199	16	58
+alone bybit_spot	250	0	all rows	1021378	-1.539	45716	0.000	71	14	4352	0.283	81	168018	15	59
+alone bybit_spot	250	0	spot share under 0.3	3915	-2.839	46	-0.001	57	28	3	0.571	67	274	7	58
+alone bybit_spot	250	0	spot share 0.3 - 0.6	309334	-1.972	12562	-0.068	74	8	1034	0.203	79	59893	13	59
+alone bybit_spot	250	0	spot share over 0.6	708129	-1.361	33108	0.024	69	17	3315	0.306	81	107851	17	58
+alone bybit_spot	250	0	after a quiet row (last move under 0.1 %)	842877	-1.285	27421	0.064	69	16	2211	0.308	79	98134	15	65
+alone bybit_spot	250	100	all rows	1021378	-1.491	45716	0.013	70	15	4352	0.293	80	164079	16	59
+alone bybit_spot	100	0	all rows	1021378	-1.609	45716	-0.020	71	13	4352	0.265	81	173711	15	59
+alone bybit_spot	100	0	spot share under 0.3	3915	-2.981	46	-0.055	57	28	3	0.347	67	283	7	58
+alone bybit_spot	100	0	spot share 0.3 - 0.6	309334	-2.053	12562	-0.096	75	7	1034	0.170	79	61921	12	59
+alone bybit_spot	100	0	spot share over 0.6	708129	-1.426	33108	0.006	70	16	3315	0.291	81	111507	17	58
+alone bybit_spot	100	0	after a quiet row (last move under 0.1 %)	842877	-1.358	27421	0.046	70	15	2211	0.296	79	102567	15	65
+alone bybit_spot	100	100	all rows	1021378	-1.564	45716	-0.008	71	14	4352	0.275	81	169845	15	59
+alone bybit_spot	50	0	all rows	1021378	-1.634	45716	-0.029	72	13	4352	0.259	81	175447	15	59
+alone bybit_spot	50	0	spot share under 0.3	3915	-3.028	46	-0.071	59	26	3	0.347	67	287	7	57
+alone bybit_spot	50	0	spot share 0.3 - 0.6	309334	-2.080	12562	-0.102	76	7	1034	0.161	78	62533	12	59
+alone bybit_spot	50	0	spot share over 0.6	708129	-1.450	33108	-0.002	70	16	3315	0.287	81	112627	17	58
+alone bybit_spot	50	0	after a quiet row (last move under 0.1 %)	842877	-1.383	27421	0.039	70	15	2211	0.293	79	103945	15	65
+alone bybit_spot	50	100	all rows	1021378	-1.586	45716	-0.016	71	14	4352	0.270	81	171790	15	59
+alone bybit_spot	0	0	all rows	1021378	-1.661	45716	-0.035	72	13	4352	0.256	81	177254	15	59
+alone bybit_spot	0	0	spot share under 0.3	3915	-3.060	46	-0.104	59	24	3	0.360	67	290	7	58
+alone bybit_spot	0	0	spot share 0.3 - 0.6	309334	-2.115	12562	-0.110	76	7	1034	0.161	79	63203	12	59
+alone bybit_spot	0	0	spot share over 0.6	708129	-1.474	33108	-0.009	70	15	3315	0.283	81	113761	17	58
+alone bybit_spot	0	0	after a quiet row (last move under 0.1 %)	842877	-1.411	27421	0.033	71	15	2211	0.292	79	105392	14	64
+alone bybit_spot	0	100	all rows	1021378	-1.609	45716	-0.020	71	13	4352	0.265	81	173711	15	59
+alone bitget_spot	2250	0	all rows	2975036	-0.560	127848	-0.002	32	49	13102	0.080	41	171447	13	47
+alone bitget_spot	2250	0	spot share under 0.3	671851	-0.645	29225	0.009	34	47	3086	0.056	37	46564	11	47
+alone bitget_spot	2250	0	spot share 0.3 - 0.6	1582906	-0.617	62947	-0.021	35	43	6475	0.064	44	92901	12	46
+alone bitget_spot	2250	0	spot share over 0.6	720279	-0.372	35676	0.023	27	62	3541	0.128	39	31982	18	49
+alone bitget_spot	2250	0	after a quiet row (last move under 0.1 %)	2466656	-0.432	78663	0.015	29	54	6991	0.076	38	88812	13	53
+alone bitget_spot	2250	100	all rows	2975036	-0.475	127848	-0.003	28	54	13102	0.067	37	144602	13	46
+alone bitget_spot	2000	0	all rows	2975036	-0.736	127848	0.009	41	39	13102	0.121	51	232080	14	50
+alone bitget_spot	2000	0	spot share under 0.3	671851	-0.860	29225	0.014	42	37	3086	0.082	44	63443	11	49
+alone bitget_spot	2000	0	spot share 0.3 - 0.6	1582906	-0.801	62947	-0.012	44	34	6475	0.105	54	124457	13	50
+alone bitget_spot	2000	0	spot share over 0.6	720279	-0.499	35676	0.041	36	52	3541	0.184	50	44180	19	52
+alone bitget_spot	2000	0	after a quiet row (last move under 0.1 %)	2466656	-0.562	78663	0.038	39	43	6991	0.126	48	122202	14	57
+alone bitget_spot	2000	100	all rows	2975036	-0.672	127848	0.004	38	43	13102	0.107	47	208812	13	49
+alone bitget_spot	1750	0	all rows	2975036	-0.899	127848	0.021	50	31	13102	0.167	59	291014	14	53
+alone bitget_spot	1750	0	spot share under 0.3	671851	-1.065	29225	0.011	50	29	3086	0.094	51	79697	11	51
+alone bitget_spot	1750	0	spot share 0.3 - 0.6	1582906	-0.963	62947	0.003	52	26	6475	0.164	63	154548	14	54
+alone bitget_spot	1750	0	spot share over 0.6	720279	-0.622	35676	0.064	45	42	3541	0.237	60	56769	20	54
+alone bitget_spot	1750	0	after a quiet row (last move under 0.1 %)	2466656	-0.682	78663	0.060	48	35	6991	0.177	57	156604	15	61
+alone bitget_spot	1750	100	all rows	2975036	-0.836	127848	0.019	47	34	13102	0.152	56	268565	14	52
+alone bitget_spot	1500	0	all rows	2975036	-1.041	127848	0.018	55	26	13102	0.187	65	339905	15	55
+alone bitget_spot	1500	0	spot share under 0.3	671851	-1.242	29225	-0.000	55	23	3086	0.100	55	93345	11	53
+alone bitget_spot	1500	0	spot share 0.3 - 0.6	1582906	-1.107	62947	-0.006	58	21	6475	0.180	68	179567	14	56
+alone bitget_spot	1500	0	spot share over 0.6	720279	-0.730	35676	0.073	51	36	3541	0.274	67	66993	20	56
+alone bitget_spot	1500	0	after a quiet row (last move under 0.1 %)	2466656	-0.794	78663	0.063	54	29	6991	0.198	63	186292	15	63
+alone bitget_spot	1500	100	all rows	2975036	-0.986	127848	0.020	53	28	13102	0.181	62	321168	15	54
+alone bitget_spot	1250	0	all rows	2975036	-1.179	127848	0.001	60	22	13102	0.190	68	384632	15	57
+alone bitget_spot	1250	0	spot share under 0.3	671851	-1.403	29225	-0.019	59	19	3086	0.094	57	105737	11	55
+alone bitget_spot	1250	0	spot share 0.3 - 0.6	1582906	-1.247	62947	-0.023	63	17	6475	0.189	73	202445	14	57
+alone bitget_spot	1250	0	spot share over 0.6	720279	-0.845	35676	0.061	56	32	3541	0.276	70	76450	20	57
+alone bitget_spot	1250	0	after a quiet row (last move under 0.1 %)	2466656	-0.912	78663	0.054	59	24	6991	0.203	67	215379	15	65
+alone bitget_spot	1250	100	all rows	2975036	-1.125	127848	0.010	58	23	13102	0.191	67	367631	15	56
+alone bitget_spot	950	0	all rows	2975036	-1.339	127848	-0.020	64	18	13102	0.192	72	432092	15	58
+alone bitget_spot	950	0	spot share under 0.3	671851	-1.579	29225	-0.044	63	16	3086	0.091	60	118880	11	56
+alone bitget_spot	950	0	spot share 0.3 - 0.6	1582906	-1.412	62947	-0.045	67	14	6475	0.189	77	226361	14	59
+alone bitget_spot	950	0	spot share over 0.6	720279	-0.980	35676	0.044	60	28	3541	0.283	73	86851	19	58
+alone bitget_spot	950	0	after a quiet row (last move under 0.1 %)	2466656	-1.065	78663	0.039	63	20	6991	0.210	71	249949	15	65
+alone bitget_spot	950	100	all rows	2975036	-1.286	127848	-0.015	63	19	13102	0.187	71	416266	15	57
+alone bitget_spot	500	0	all rows	2975036	-1.602	127848	-0.072	68	14	13102	0.168	76	499684	14	58
+alone bitget_spot	500	0	spot share under 0.3	671851	-1.885	29225	-0.108	66	12	3086	0.064	62	137334	11	57
+alone bitget_spot	500	0	spot share 0.3 - 0.6	1582906	-1.675	62947	-0.092	72	11	6475	0.167	81	260653	14	59
+alone bitget_spot	500	0	spot share over 0.6	720279	-1.204	35676	-0.006	64	23	3541	0.261	76	101697	18	58
+alone bitget_spot	500	0	after a quiet row (last move under 0.1 %)	2466656	-1.323	78663	-0.002	67	16	6991	0.199	74	300758	14	65
+alone bitget_spot	500	100	all rows	2975036	-1.546	127848	-0.059	68	15	13102	0.177	75	485839	14	58
+alone bitget_spot	250	0	all rows	2975036	-1.748	127848	-0.109	70	13	13102	0.142	76	532558	13	58
+alone bitget_spot	250	0	spot share under 0.3	671851	-2.049	29225	-0.142	66	11	3086	0.050	63	146274	10	57
+alone bitget_spot	250	0	spot share 0.3 - 0.6	1582906	-1.825	62947	-0.133	73	9	6475	0.131	82	277174	13	59
+alone bitget_spot	250	0	spot share over 0.6	720279	-1.327	35676	-0.039	66	21	3541	0.242	77	109110	18	58
+alone bitget_spot	250	0	after a quiet row (last move under 0.1 %)	2466656	-1.472	78663	-0.035	68	14	6991	0.175	74	326184	13	64
+alone bitget_spot	250	100	all rows	2975036	-1.690	127848	-0.094	69	13	13102	0.152	76	520056	14	58
+alone bitget_spot	100	0	all rows	2975036	-1.840	127848	-0.134	70	12	13102	0.122	76	551256	13	58
+alone bitget_spot	100	0	spot share under 0.3	671851	-2.149	29225	-0.162	67	10	3086	0.042	63	151427	10	56
+alone bitget_spot	100	0	spot share 0.3 - 0.6	1582906	-1.920	62947	-0.161	73	9	6475	0.108	82	286739	13	59
+alone bitget_spot	100	0	spot share over 0.6	720279	-1.403	35676	-0.062	67	20	3541	0.215	77	113090	17	58
+alone bitget_spot	100	0	after a quiet row (last move under 0.1 %)	2466656	-1.564	78663	-0.057	69	14	6991	0.155	74	340724	12	63
+alone bitget_spot	100	100	all rows	2975036	-1.778	127848	-0.118	70	13	13102	0.133	76	538794	13	58
+alone bitget_spot	50	0	all rows	2975036	-1.871	127848	-0.141	70	12	13102	0.118	76	557298	13	58
+alone bitget_spot	50	0	spot share under 0.3	671851	-2.184	29225	-0.167	67	10	3086	0.041	63	153010	10	56
+alone bitget_spot	50	0	spot share 0.3 - 0.6	1582906	-1.953	62947	-0.170	73	9	6475	0.104	82	289899	13	58
+alone bitget_spot	50	0	spot share over 0.6	720279	-1.427	35676	-0.069	67	20	3541	0.209	77	114389	17	58
+alone bitget_spot	50	0	after a quiet row (last move under 0.1 %)	2466656	-1.595	78663	-0.065	69	14	6991	0.149	74	345358	12	63
+alone bitget_spot	50	100	all rows	2975036	-1.809	127848	-0.125	70	13	13102	0.127	76	545021	13	58
+alone bitget_spot	0	0	all rows	2975036	-1.901	127848	-0.148	70	12	13102	0.117	76	563069	13	57
+alone bitget_spot	0	0	spot share under 0.3	671851	-2.215	29225	-0.173	67	10	3086	0.039	63	154570	10	56
+alone bitget_spot	0	0	spot share 0.3 - 0.6	1582906	-1.984	62947	-0.176	73	9	6475	0.104	82	292857	13	58
+alone bitget_spot	0	0	spot share over 0.6	720279	-1.453	35676	-0.077	67	20	3541	0.208	77	115642	17	57
+alone bitget_spot	0	0	after a quiet row (last move under 0.1 %)	2466656	-1.626	78663	-0.071	69	13	6991	0.144	74	349965	12	63
+alone bitget_spot	0	100	all rows	2975036	-1.840	127848	-0.134	70	12	13102	0.122	76	551256	13	58
+alone gate	2250	0	all rows	2857155	-0.670	106332	0.011	40	37	10155	0.082	49	167460	13	49
+alone gate	2250	0	spot share under 0.3	183431	-0.697	4957	0.018	38	43	430	0.064	41	8692	11	49
+alone gate	2250	0	spot share 0.3 - 0.6	1914164	-0.738	66365	0.012	45	28	6443	0.067	52	116893	12	49
+alone gate	2250	0	spot share over 0.6	759560	-0.516	35010	0.010	31	54	3282	0.113	44	41875	15	50
+alone gate	2250	0	after a quiet row (last move under 0.1 %)	2414879	-0.536	65265	0.037	38	41	5396	0.086	46	87566	13	56
+alone gate	2250	100	all rows	2857155	-0.582	106332	0.006	36	42	10155	0.070	44	143500	13	48
+alone gate	2000	0	all rows	2857155	-0.838	106332	0.036	50	28	10155	0.126	58	219152	14	52
+alone gate	2000	0	spot share under 0.3	183431	-0.895	4957	0.053	47	33	430	0.116	51	11480	12	52
+alone gate	2000	0	spot share 0.3 - 0.6	1914164	-0.913	66365	0.040	55	19	6443	0.115	61	152104	13	52
+alone gate	2000	0	spot share over 0.6	759560	-0.663	35010	0.026	41	44	3282	0.150	55	55568	16	52
+alone gate	2000	0	after a quiet row (last move under 0.1 %)	2414879	-0.659	65265	0.076	48	31	5396	0.140	56	115277	15	61
+alone gate	2000	100	all rows	2857155	-0.780	106332	0.024	46	31	10155	0.105	54	199845	13	51
+alone gate	1750	0	all rows	2857155	-0.978	106332	0.064	58	21	10155	0.183	68	266156	15	55
+alone gate	1750	0	spot share under 0.3	183431	-1.066	4957	0.077	56	24	430	0.163	60	13989	13	55
+alone gate	1750	0	spot share 0.3 - 0.6	1914164	-1.055	66365	0.071	63	13	6443	0.173	70	183643	14	55
+alone gate	1750	0	spot share over 0.6	759560	-0.796	35010	0.048	49	35	3282	0.208	65	68524	17	55
+alone gate	1750	0	after a quiet row (last move under 0.1 %)	2414879	-0.754	65265	0.120	58	24	5396	0.221	67	140830	16	65
+alone gate	1750	100	all rows	2857155	-0.922	106332	0.055	56	23	10155	0.166	65	248180	15	54
+alone gate	1500	0	all rows	2857155	-1.116	106332	0.073	64	16	10155	0.214	74	308898	15	57
+alone gate	1500	0	spot share under 0.3	183431	-1.228	4957	0.067	62	19	430	0.176	66	16266	13	57
+alone gate	1500	0	spot share 0.3 - 0.6	1914164	-1.194	66365	0.082	69	9	6443	0.207	76	212316	15	57
+alone gate	1500	0	spot share over 0.6	759560	-0.927	35010	0.055	56	29	3282	0.232	72	80316	17	56
+alone gate	1500	0	after a quiet row (last move under 0.1 %)	2414879	-0.865	65265	0.139	64	19	5396	0.254	74	166357	17	68
+alone gate	1500	100	all rows	2857155	-1.063	106332	0.068	62	18	10155	0.200	72	292579	15	56
+alone gate	1250	0	all rows	2857155	-1.246	106332	0.072	69	13	10155	0.237	78	347003	15	59
+alone gate	1250	0	spot share under 0.3	183431	-1.395	4957	0.069	65	15	430	0.177	67	18341	12	58
+alone gate	1250	0	spot share 0.3 - 0.6	1914164	-1.322	66365	0.087	74	7	6443	0.235	80	237889	15	59
+alone gate	1250	0	spot share over 0.6	759560	-1.056	35010	0.045	60	25	3282	0.248	76	90773	17	58
+alone gate	1250	0	after a quiet row (last move under 0.1 %)	2414879	-0.984	65265	0.142	69	15	5396	0.278	79	191786	16	69
+alone gate	1250	100	all rows	2857155	-1.196	106332	0.074	67	14	10155	0.229	77	332624	15	58
+alone gate	950	0	all rows	2857155	-1.383	106332	0.068	74	11	10155	0.247	82	387057	15	60
+alone gate	950	0	spot share under 0.3	183431	-1.560	4957	0.059	70	12	430	0.171	71	20598	12	59
+alone gate	950	0	spot share 0.3 - 0.6	1914164	-1.457	66365	0.089	79	5	6443	0.249	85	264814	15	61
+alone gate	950	0	spot share over 0.6	759560	-1.192	35010	0.031	64	21	3282	0.252	79	101645	17	59
+alone gate	950	0	after a quiet row (last move under 0.1 %)	2414879	-1.126	65265	0.144	73	12	5396	0.300	83	222538	16	69
+alone gate	950	100	all rows	2857155	-1.338	106332	0.072	72	11	10155	0.249	81	374157	15	60
+alone gate	500	0	all rows	2857155	-1.624	106332	0.027	78	8	10155	0.228	86	443565	15	61
+alone gate	500	0	spot share under 0.3	183431	-1.834	4957	0.012	72	10	430	0.205	74	23591	12	60
+alone gate	500	0	spot share 0.3 - 0.6	1914164	-1.693	66365	0.049	83	3	6443	0.229	89	302233	15	62
+alone gate	500	0	spot share over 0.6	759560	-1.436	35010	-0.014	68	17	3282	0.230	82	117741	16	59
+alone gate	500	0	after a quiet row (last move under 0.1 %)	2414879	-1.378	65265	0.114	78	9	5396	0.296	86	267055	15	68
+alone gate	500	100	all rows	2857155	-1.569	106332	0.040	77	8	10155	0.243	85	431523	15	61
+alone gate	250	0	all rows	2857155	-1.779	106332	-0.014	78	7	10155	0.210	86	472325	14	61
+alone gate	250	0	spot share under 0.3	183431	-2.007	4957	-0.015	73	9	430	0.189	73	25196	11	59
+alone gate	250	0	spot share 0.3 - 0.6	1914164	-1.853	66365	0.008	83	2	6443	0.208	88	321452	14	62
+alone gate	250	0	spot share over 0.6	759560	-1.581	35010	-0.056	69	16	3282	0.216	82	125677	16	58
+alone gate	250	0	after a quiet row (last move under 0.1 %)	2414879	-1.544	65265	0.072	78	8	5396	0.278	86	290316	14	67
+alone gate	250	100	all rows	2857155	-1.715	106332	0.003	78	8	10155	0.217	86	461286	15	61
+alone gate	100	0	all rows	2857155	-1.873	106332	-0.038	78	7	10155	0.192	85	488229	14	60
+alone gate	100	0	spot share under 0.3	183431	-2.103	4957	-0.029	73	8	430	0.156	74	25955	11	59
+alone gate	100	0	spot share 0.3 - 0.6	1914164	-1.952	66365	-0.020	83	2	6443	0.191	88	332394	14	61
+alone gate	100	0	spot share over 0.6	759560	-1.662	35010	-0.075	70	15	3282	0.198	82	129880	15	58
+alone gate	100	0	after a quiet row (last move under 0.1 %)	2414879	-1.642	65265	0.050	78	8	5396	0.261	86	303182	13	66
+alone gate	100	100	all rows	2857155	-1.811	106332	-0.022	78	7	10155	0.205	86	477867	14	60
+alone gate	50	0	all rows	2857155	-1.904	106332	-0.045	78	7	10155	0.188	86	493148	14	60
+alone gate	50	0	spot share under 0.3	183431	-2.139	4957	-0.033	73	8	430	0.165	74	26292	11	59
+alone gate	50	0	spot share 0.3 - 0.6	1914164	-1.984	66365	-0.028	83	2	6443	0.186	88	335600	13	61
+alone gate	50	0	spot share over 0.6	759560	-1.688	35010	-0.081	70	15	3282	0.195	82	131256	15	58
+alone gate	50	0	after a quiet row (last move under 0.1 %)	2414879	-1.675	65265	0.043	78	8	5396	0.257	85	307204	13	66
+alone gate	50	100	all rows	2857155	-1.843	106332	-0.031	78	7	10155	0.194	86	483220	14	60
+alone gate	0	0	all rows	2857155	-1.935	106332	-0.054	78	7	10155	0.184	85	497984	14	60
+alone gate	0	0	spot share under 0.3	183431	-2.165	4957	-0.035	73	8	430	0.165	73	26578	11	58
+alone gate	0	0	spot share 0.3 - 0.6	1914164	-2.018	66365	-0.036	83	2	6443	0.181	88	338862	13	61
+alone gate	0	0	spot share over 0.6	759560	-1.717	35010	-0.091	70	15	3282	0.194	82	132544	15	57
+alone gate	0	0	after a quiet row (last move under 0.1 %)	2414879	-1.708	65265	0.033	78	8	5396	0.250	85	311161	13	65
+alone gate	0	100	all rows	2857155	-1.873	106332	-0.038	78	7	10155	0.192	85	488229	14	60
+alone kucoin	2250	0	all rows	2193578	-0.489	116922	-0.018	28	56	12314	0.062	39	136095	14	46
+alone kucoin	2250	0	spot share under 0.3	393982	-0.469	18524	-0.061	21	68	2175	0.042	32	18487	14	47
+alone kucoin	2250	0	spot share 0.3 - 0.6	1324907	-0.541	73003	-0.016	31	49	7542	0.057	42	96709	13	46
+alone kucoin	2250	0	spot share over 0.6	474689	-0.352	25395	0.007	24	66	2597	0.091	36	20899	18	49
+alone kucoin	2250	0	after a quiet row (last move under 0.1 %)	1755128	-0.342	70493	0.003	24	62	6336	0.064	36	65257	14	51
+alone kucoin	2250	100	all rows	2193578	-0.409	116922	-0.015	24	61	12314	0.054	35	114115	14	46
+alone kucoin	2000	0	all rows	2193578	-0.648	116922	-0.008	37	45	12314	0.112	49	184566	15	49
+alone kucoin	2000	0	spot share under 0.3	393982	-0.629	18524	-0.065	29	58	2175	0.070	41	25491	15	49
+alone kucoin	2000	0	spot share 0.3 - 0.6	1324907	-0.713	73003	-0.004	41	38	7542	0.112	53	130103	14	48
+alone kucoin	2000	0	spot share over 0.6	474689	-0.475	25395	0.023	32	56	2597	0.147	46	28972	18	52
+alone kucoin	2000	0	after a quiet row (last move under 0.1 %)	1755128	-0.446	70493	0.026	34	51	6336	0.124	47	90382	16	56
+alone kucoin	2000	100	all rows	2193578	-0.591	116922	-0.016	33	49	12314	0.090	45	165848	14	48
+alone kucoin	1750	0	all rows	2193578	-0.788	116922	0.009	46	37	12314	0.168	60	231151	16	52
+alone kucoin	1750	0	spot share under 0.3	393982	-0.773	18524	-0.058	39	48	2175	0.116	53	32694	16	52
+alone kucoin	1750	0	spot share 0.3 - 0.6	1324907	-0.860	73003	0.018	50	30	7542	0.180	63	161415	15	52
+alone kucoin	1750	0	spot share over 0.6	474689	-0.592	25395	0.035	40	48	2597	0.181	56	37042	19	54
+alone kucoin	1750	0	after a quiet row (last move under 0.1 %)	1755128	-0.533	70493	0.058	43	42	6336	0.194	59	115742	17	61
+alone kucoin	1750	100	all rows	2193578	-0.732	116922	0.005	43	40	12314	0.148	57	213272	16	51
+alone kucoin	1500	0	all rows	2193578	-0.919	116922	0.006	53	30	12314	0.198	67	271866	17	54
+alone kucoin	1500	0	spot share under 0.3	393982	-0.917	18524	-0.096	46	41	2175	0.127	60	38814	17	54
+alone kucoin	1500	0	spot share 0.3 - 0.6	1324907	-0.990	73003	0.026	57	23	7542	0.224	70	188857	16	54
+alone kucoin	1500	0	spot share over 0.6	474689	-0.712	25395	0.025	46	42	2597	0.189	62	44195	19	55
+alone kucoin	1500	0	after a quiet row (last move under 0.1 %)	1755128	-0.618	70493	0.071	51	35	6336	0.237	66	138573	18	63
+alone kucoin	1500	100	all rows	2193578	-0.869	116922	0.005	50	32	12314	0.184	64	256226	17	54
+alone kucoin	1250	0	all rows	2193578	-1.037	116922	-0.001	58	26	12314	0.213	71	307375	17	56
+alone kucoin	1250	0	spot share under 0.3	393982	-1.049	18524	-0.129	51	36	2175	0.123	64	44228	17	55
+alone kucoin	1250	0	spot share 0.3 - 0.6	1324907	-1.109	73003	0.025	63	19	7542	0.243	75	212426	16	56
+alone kucoin	1250	0	spot share over 0.6	474689	-0.818	25395	0.023	51	37	2597	0.207	66	50721	19	57
+alone kucoin	1250	0	after a quiet row (last move under 0.1 %)	1755128	-0.705	70493	0.071	57	30	6336	0.251	71	159779	18	66
+alone kucoin	1250	100	all rows	2193578	-0.989	116922	0.003	56	27	12314	0.208	69	293424	17	56
+alone kucoin	950	0	all rows	2193578	-1.176	116922	-0.013	64	21	12314	0.231	76	345809	17	57
+alone kucoin	950	0	spot share under 0.3	393982	-1.195	18524	-0.153	57	30	2175	0.131	69	50320	17	57
+alone kucoin	950	0	spot share 0.3 - 0.6	1324907	-1.252	73003	0.016	68	15	7542	0.267	81	237695	16	58
+alone kucoin	950	0	spot share over 0.6	474689	-0.943	25395	0.010	55	33	2597	0.218	70	57794	19	58
+alone kucoin	950	0	after a quiet row (last move under 0.1 %)	1755128	-0.832	70493	0.063	62	25	6336	0.273	76	186198	18	66
+alone kucoin	950	100	all rows	2193578	-1.129	116922	-0.010	62	23	12314	0.224	75	333208	17	57
+alone kucoin	500	0	all rows	2193578	-1.413	116922	-0.058	70	16	12314	0.203	82	400903	17	58
+alone kucoin	500	0	spot share under 0.3	393982	-1.451	18524	-0.229	64	23	2175	0.064	75	59315	17	58
+alone kucoin	500	0	spot share 0.3 - 0.6	1324907	-1.490	73003	-0.019	74	11	7542	0.253	86	273298	16	59
+alone kucoin	500	0	spot share over 0.6	474689	-1.159	25395	-0.036	60	28	2597	0.186	76	68290	19	58
+alone kucoin	500	0	after a quiet row (last move under 0.1 %)	1755128	-1.058	70493	0.029	68	19	6336	0.256	81	226167	17	66
+alone kucoin	500	100	all rows	2193578	-1.364	116922	-0.046	69	17	12314	0.212	81	389637	17	58
+alone kucoin	250	0	all rows	2193578	-1.543	116922	-0.093	71	15	12314	0.180	82	427461	16	59
+alone kucoin	250	0	spot share under 0.3	393982	-1.594	18524	-0.271	67	21	2175	0.049	76	63587	17	58
+alone kucoin	250	0	spot share 0.3 - 0.6	1324907	-1.623	73003	-0.055	76	9	7542	0.221	86	290494	16	59
+alone kucoin	250	0	spot share over 0.6	474689	-1.270	25395	-0.061	62	26	2597	0.180	76	73380	18	58
+alone kucoin	250	0	after a quiet row (last move under 0.1 %)	1755128	-1.187	70493	-0.004	70	17	6336	0.237	82	246176	17	65
+alone kucoin	250	100	all rows	2193578	-1.488	116922	-0.075	71	15	12314	0.192	82	416909	17	59
+alone kucoin	100	0	all rows	2193578	-1.625	116922	-0.118	72	14	12314	0.160	82	442187	16	58
+alone kucoin	100	0	spot share under 0.3	393982	-1.678	18524	-0.297	67	20	2175	0.038	76	65952	16	58
+alone kucoin	100	0	spot share 0.3 - 0.6	1324907	-1.709	73003	-0.081	76	9	7542	0.199	86	300053	16	59
+alone kucoin	100	0	spot share over 0.6	474689	-1.342	25395	-0.086	63	26	2597	0.160	77	76182	18	58
+alone kucoin	100	0	after a quiet row (last move under 0.1 %)	1755128	-1.269	70493	-0.027	71	16	6336	0.218	82	257341	16	65
+alone kucoin	100	100	all rows	2193578	-1.570	116922	-0.103	72	15	12314	0.170	82	432591	16	59
+alone kucoin	50	0	all rows	2193578	-1.654	116922	-0.126	72	14	12314	0.156	82	446860	16	58
+alone kucoin	50	0	spot share under 0.3	393982	-1.709	18524	-0.303	67	20	2175	0.038	76	66739	16	58
+alone kucoin	50	0	spot share 0.3 - 0.6	1324907	-1.739	73003	-0.090	76	9	7542	0.195	86	303081	15	58
+alone kucoin	50	0	spot share over 0.6	474689	-1.367	25395	-0.091	63	25	2597	0.155	77	77040	17	58
+alone kucoin	50	0	after a quiet row (last move under 0.1 %)	1755128	-1.298	70493	-0.034	71	16	6336	0.212	81	260883	16	65
+alone kucoin	50	100	all rows	2193578	-1.597	116922	-0.111	72	14	12314	0.163	82	437439	16	58
+alone kucoin	0	0	all rows	2193578	-1.684	116922	-0.134	72	14	12314	0.151	82	451581	16	58
+alone kucoin	0	0	spot share under 0.3	393982	-1.742	18524	-0.311	67	20	2175	0.033	76	67542	16	57
+alone kucoin	0	0	spot share 0.3 - 0.6	1324907	-1.769	73003	-0.098	76	8	7542	0.189	85	306112	15	58
+alone kucoin	0	0	spot share over 0.6	474689	-1.391	25395	-0.097	63	25	2597	0.149	77	77927	17	58
+alone kucoin	0	0	after a quiet row (last move under 0.1 %)	1755128	-1.328	70493	-0.042	71	16	6336	0.208	82	264503	16	64
+alone kucoin	0	100	all rows	2193578	-1.625	116922	-0.118	72	14	12314	0.160	82	442187	16	58
+alone binance_future	2250	0	all rows	3151529	-0.710	111685	0.054	59	7	11242	0.060	58	127241	17	52
+alone binance_future	2250	0	spot share under 0.3	1155314	-0.730	49434	0.046	59	6	5232	0.041	56	59527	16	52
+alone binance_future	2250	0	spot share 0.3 - 0.6	1750063	-0.720	55235	0.053	59	7	5238	0.070	60	62810	17	52
+alone binance_future	2250	0	spot share over 0.6	246152	-0.488	7016	0.109	59	10	772	0.119	57	4904	25	53
+alone binance_future	2250	0	after a quiet row (last move under 0.1 %)	2680939	-0.619	70809	0.076	59	8	6337	0.063	57	61244	19	62
+alone binance_future	2250	100	all rows	3151529	-0.636	111685	0.040	57	8	11242	0.047	56	104176	16	51
+alone binance_future	2000	0	all rows	3151529	-0.858	111685	0.085	65	5	11242	0.099	63	180850	17	55
+alone binance_future	2000	0	spot share under 0.3	1155314	-0.893	49434	0.066	64	5	5232	0.068	60	84831	16	54
+alone binance_future	2000	0	spot share 0.3 - 0.6	1750063	-0.860	55235	0.093	66	5	5238	0.122	66	89028	18	55
+alone binance_future	2000	0	spot share over 0.6	246152	-0.598	7016	0.151	65	7	772	0.153	64	6991	25	56
+alone binance_future	2000	0	after a quiet row (last move under 0.1 %)	2680939	-0.725	70809	0.120	65	6	6337	0.113	63	88307	20	66
+alone binance_future	2000	100	all rows	3151529	-0.803	111685	0.073	63	6	11242	0.084	61	159940	17	54
+alone binance_future	1750	0	all rows	3151529	-0.991	111685	0.112	70	4	11242	0.154	69	233926	18	58
+alone binance_future	1750	0	spot share under 0.3	1155314	-1.044	49434	0.079	68	4	5232	0.109	65	109369	16	56
+alone binance_future	1750	0	spot share 0.3 - 0.6	1750063	-0.983	55235	0.132	72	4	5238	0.192	73	115488	19	59
+alone binance_future	1750	0	spot share over 0.6	246152	-0.696	7016	0.195	71	5	772	0.212	71	9069	26	58
+alone binance_future	1750	0	after a quiet row (last move under 0.1 %)	2680939	-0.819	70809	0.159	70	5	6337	0.170	70	117307	21	70
+alone binance_future	1750	100	all rows	3151529	-0.934	111685	0.108	68	4	11242	0.141	68	213089	18	57
+alone binance_future	1500	0	all rows	3151529	-1.129	111685	0.115	73	3	11242	0.169	73	283765	17	59
+alone binance_future	1500	0	spot share under 0.3	1155314	-1.196	49434	0.071	70	3	5232	0.108	67	132140	15	58
+alone binance_future	1500	0	spot share 0.3 - 0.6	1750063	-1.112	55235	0.144	76	3	5238	0.223	78	140607	19	60
+alone binance_future	1500	0	spot share over 0.6	246152	-0.818	7016	0.201	73	4	772	0.229	74	11018	25	59
+alone binance_future	1500	0	after a quiet row (last move under 0.1 %)	2680939	-0.936	70809	0.169	74	4	6337	0.191	73	148277	20	71
+alone binance_future	1500	100	all rows	3151529	-1.075	111685	0.116	72	3	11242	0.164	71	264918	18	59
+alone binance_future	1250	0	all rows	3151529	-1.255	111685	0.111	76	3	11242	0.184	75	327980	17	61
+alone binance_future	1250	0	spot share under 0.3	1155314	-1.334	49434	0.055	72	3	5232	0.116	69	152066	15	60
+alone binance_future	1250	0	spot share 0.3 - 0.6	1750063	-1.229	55235	0.150	79	2	5238	0.244	82	163152	19	62
+alone binance_future	1250	0	spot share over 0.6	246152	-0.940	7016	0.200	74	4	772	0.248	75	12762	23	59
+alone binance_future	1250	0	after a quiet row (last move under 0.1 %)	2680939	-1.060	70809	0.166	76	3	6337	0.200	76	179662	19	71
+alone binance_future	1250	100	all rows	3151529	-1.207	111685	0.114	75	3	11242	0.178	74	311114	17	60
+alone binance_future	950	0	all rows	3151529	-1.396	111685	0.096	78	2	11242	0.191	78	374689	17	62
+alone binance_future	950	0	spot share under 0.3	1155314	-1.490	49434	0.025	74	2	5232	0.106	71	173246	15	61
+alone binance_future	950	0	spot share 0.3 - 0.6	1750063	-1.357	55235	0.151	83	2	5238	0.270	86	186582	18	64
+alone binance_future	950	0	spot share over 0.6	246152	-1.082	7016	0.181	75	3	772	0.241	77	14861	21	59
+alone binance_future	950	0	after a quiet row (last move under 0.1 %)	2680939	-1.204	70809	0.156	78	3	6337	0.214	79	215078	18	71
+alone binance_future	950	100	all rows	3151529	-1.349	111685	0.103	78	2	11242	0.193	77	359698	17	62
+alone binance_future	500	0	all rows	3151529	-1.670	111685	0.035	80	2	11242	0.171	80	443839	15	62
+alone binance_future	500	0	spot share under 0.3	1155314	-1.798	49434	-0.051	74	2	5232	0.081	72	203668	13	60
+alone binance_future	500	0	spot share 0.3 - 0.6	1750063	-1.607	55235	0.102	85	1	5238	0.253	89	222132	17	64
+alone binance_future	500	0	spot share over 0.6	246152	-1.336	7016	0.133	75	2	772	0.242	78	18039	19	57
+alone binance_future	500	0	after a quiet row (last move under 0.1 %)	2680939	-1.480	70809	0.103	79	2	6337	0.202	80	268395	15	68
+alone binance_future	500	100	all rows	3151529	-1.608	111685	0.050	80	2	11242	0.180	81	429375	16	62
+alone binance_future	250	0	all rows	3151529	-1.841	111685	-0.009	79	2	11242	0.149	80	477527	14	61
+alone binance_future	250	0	spot share under 0.3	1155314	-1.971	49434	-0.090	74	2	5232	0.063	71	218204	12	59
+alone binance_future	250	0	spot share 0.3 - 0.6	1750063	-1.781	55235	0.052	85	1	5238	0.225	89	239806	16	63
+alone binance_future	250	0	spot share over 0.6	246152	-1.467	7016	0.103	75	2	772	0.232	78	19517	18	56
+alone binance_future	250	0	after a quiet row (last move under 0.1 %)	2680939	-1.658	70809	0.061	79	2	6337	0.180	80	295370	14	67
+alone binance_future	250	100	all rows	3151529	-1.775	111685	0.008	79	2	11242	0.156	80	465051	15	61
+alone binance_future	100	0	all rows	3151529	-1.940	111685	-0.035	79	2	11242	0.134	80	496243	14	60
+alone binance_future	100	0	spot share under 0.3	1155314	-2.070	49434	-0.113	73	2	5232	0.049	71	226491	12	59
+alone binance_future	100	0	spot share 0.3 - 0.6	1750063	-1.883	55235	0.022	84	1	5238	0.206	89	249451	15	62
+alone binance_future	100	0	spot share over 0.6	246152	-1.546	7016	0.081	74	2	772	0.227	79	20301	17	56
+alone binance_future	100	0	after a quiet row (last move under 0.1 %)	2680939	-1.759	70809	0.036	78	2	6337	0.167	80	310018	13	66
+alone binance_future	100	100	all rows	3151529	-1.875	111685	-0.018	79	2	11242	0.144	80	484348	14	61
+alone binance_future	50	0	all rows	3151529	-1.973	111685	-0.042	79	2	11242	0.130	79	502355	13	60
+alone binance_future	50	0	spot share under 0.3	1155314	-2.102	49434	-0.119	73	2	5232	0.047	71	229052	12	58
+alone binance_future	50	0	spot share 0.3 - 0.6	1750063	-1.916	55235	0.014	84	1	5238	0.201	89	252792	15	62
+alone binance_future	50	0	spot share over 0.6	246152	-1.569	7016	0.078	74	2	772	0.228	78	20511	17	56
+alone binance_future	50	0	after a quiet row (last move under 0.1 %)	2680939	-1.793	70809	0.029	78	2	6337	0.162	79	315036	13	66
+alone binance_future	50	100	all rows	3151529	-1.907	111685	-0.026	79	2	11242	0.139	80	490316	14	60
+alone binance_future	0	0	all rows	3151529	-2.006	111685	-0.051	78	2	11242	0.126	79	508171	13	60
+alone binance_future	0	0	spot share under 0.3	1155314	-2.137	49434	-0.126	73	2	5232	0.046	71	231742	11	58
+alone binance_future	0	0	spot share 0.3 - 0.6	1750063	-1.949	55235	0.004	84	1	5238	0.193	89	255503	15	62
+alone binance_future	0	0	spot share over 0.6	246152	-1.597	7016	0.071	74	2	772	0.223	78	20926	16	55
+alone binance_future	0	0	after a quiet row (last move under 0.1 %)	2680939	-1.827	70809	0.021	78	2	6337	0.157	79	319675	13	65
+alone binance_future	0	100	all rows	3151529	-1.940	111685	-0.035	79	2	11242	0.134	80	496243	14	60
+control: the last index move repeated	2250	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	2250	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	2250	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	2250	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	2250	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	2250	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	2000	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	2000	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	2000	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	2000	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	2000	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	2000	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1750	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1750	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	1750	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	1750	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	1750	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	1750	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1500	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1500	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	1500	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	1500	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	1500	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	1500	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1250	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	1250	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	1250	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	1250	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	1250	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	1250	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	950	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	950	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	950	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	950	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	950	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	950	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	500	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	500	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	500	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	500	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	500	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	500	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	250	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	250	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	250	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	250	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	250	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	250	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	100	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	100	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	100	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	100	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	100	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	100	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	50	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	50	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	50	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	50	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	50	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	50	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	0	0	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+control: the last index move repeated	0	0	spot share under 0.3	2088410	-0.677	55924	-0.014	36	39	6059	0.017	35	55895	9	34
+control: the last index move repeated	0	0	spot share 0.3 - 0.6	3227913	-0.641	99378	-0.001	39	35	9812	0.059	42	99352	12	36
+control: the last index move repeated	0	0	spot share over 0.6	2416740	-0.676	74362	-0.018	35	41	7122	0.057	40	74320	11	33
+control: the last index move repeated	0	0	after a quiet row (last move under 0.1 %)	6796457	-0.213	144810	0.005	22	60	12559	0.001	15	0	-	-
+control: the last index move repeated	0	100	all rows	7733063	-0.661	229664	-0.010	37	38	22993	0.047	39	229567	11	35
+spot sum, the rest stands, rows with our futures heard	2250	0	all rows	3151529	-0.085	111685	0.052	40	37	11242	0.059	45	17683	31	53
+spot sum, the rest stands, rows with our futures heard	2250	0	spot share under 0.3	1155314	-0.056	49434	0.030	30	54	5232	0.029	35	3634	29	48
+spot sum, the rest stands, rows with our futures heard	2250	0	spot share 0.3 - 0.6	1750063	-0.105	55235	0.063	48	24	5238	0.075	52	10311	31	55
+spot sum, the rest stands, rows with our futures heard	2250	0	spot share over 0.6	246152	-0.116	7016	0.113	49	28	772	0.159	54	3738	30	52
+spot sum, the rest stands, rows with our futures heard	2250	0	after a quiet row (last move under 0.1 %)	2680939	-0.044	70809	0.049	37	42	6337	0.051	42	6345	40	66
+spot sum, the rest stands, rows with our futures heard	2250	100	all rows	3151529	-0.077	111685	0.039	36	42	11242	0.045	40	14236	29	52
+spot sum, the rest stands, rows with our futures heard	2000	0	all rows	3151529	-0.092	111685	0.088	49	28	11242	0.096	53	25775	34	55
+spot sum, the rest stands, rows with our futures heard	2000	0	spot share under 0.3	1155314	-0.065	49434	0.052	39	43	5232	0.048	44	5398	32	51
+spot sum, the rest stands, rows with our futures heard	2000	0	spot share 0.3 - 0.6	1750063	-0.110	55235	0.110	57	16	5238	0.128	62	15458	34	57
+spot sum, the rest stands, rows with our futures heard	2000	0	spot share over 0.6	246152	-0.120	7016	0.175	58	19	772	0.209	61	4919	33	55
+spot sum, the rest stands, rows with our futures heard	2000	0	after a quiet row (last move under 0.1 %)	2680939	-0.035	70809	0.088	47	33	6337	0.092	52	9466	47	71
+spot sum, the rest stands, rows with our futures heard	2000	100	all rows	3151529	-0.092	111685	0.071	45	31	11242	0.080	50	22682	32	54
+spot sum, the rest stands, rows with our futures heard	1750	0	all rows	3151529	-0.087	111685	0.135	57	21	11242	0.145	62	34857	37	59
+spot sum, the rest stands, rows with our futures heard	1750	0	spot share under 0.3	1155314	-0.067	49434	0.079	47	34	5232	0.072	53	7321	36	54
+spot sum, the rest stands, rows with our futures heard	1750	0	spot share 0.3 - 0.6	1750063	-0.100	55235	0.171	65	11	5238	0.198	70	21300	38	60
+spot sum, the rest stands, rows with our futures heard	1750	0	spot share over 0.6	246152	-0.108	7016	0.256	68	13	772	0.292	70	6236	37	59
+spot sum, the rest stands, rows with our futures heard	1750	0	after a quiet row (last move under 0.1 %)	2680939	-0.014	70809	0.138	56	25	6337	0.144	61	13209	53	76
+spot sum, the rest stands, rows with our futures heard	1750	100	all rows	3151529	-0.088	111685	0.117	55	24	11242	0.126	59	31203	36	58
+spot sum, the rest stands, rows with our futures heard	1500	0	all rows	3151529	-0.084	111685	0.173	63	17	11242	0.182	67	43314	39	61
+spot sum, the rest stands, rows with our futures heard	1500	0	spot share under 0.3	1155314	-0.067	49434	0.101	53	28	5232	0.094	58	9170	38	56
+spot sum, the rest stands, rows with our futures heard	1500	0	spot share 0.3 - 0.6	1750063	-0.091	55235	0.223	71	7	5238	0.252	76	26822	40	63
+spot sum, the rest stands, rows with our futures heard	1500	0	spot share over 0.6	246152	-0.134	7016	0.303	73	9	772	0.323	74	7322	38	62
+spot sum, the rest stands, rows with our futures heard	1500	0	after a quiet row (last move under 0.1 %)	2680939	-0.000	70809	0.177	62	20	6337	0.181	67	16851	55	79
+spot sum, the rest stands, rows with our futures heard	1500	100	all rows	3151529	-0.085	111685	0.158	61	18	11242	0.166	65	40026	39	60
+spot sum, the rest stands, rows with our futures heard	1250	0	all rows	3151529	-0.084	111685	0.207	68	14	11242	0.218	71	51463	40	63
+spot sum, the rest stands, rows with our futures heard	1250	0	spot share under 0.3	1155314	-0.067	49434	0.120	57	24	5232	0.108	61	11001	39	58
+spot sum, the rest stands, rows with our futures heard	1250	0	spot share 0.3 - 0.6	1750063	-0.084	55235	0.273	76	5	5238	0.308	81	32161	41	65
+spot sum, the rest stands, rows with our futures heard	1250	0	spot share over 0.6	246152	-0.203	7016	0.324	76	7	772	0.359	78	8301	36	62
+spot sum, the rest stands, rows with our futures heard	1250	0	after a quiet row (last move under 0.1 %)	2680939	0.004	70809	0.209	67	16	6337	0.216	71	20780	54	79
+spot sum, the rest stands, rows with our futures heard	1250	100	all rows	3151529	-0.084	111685	0.193	66	15	11242	0.202	70	48076	40	62
+spot sum, the rest stands, rows with our futures heard	950	0	all rows	3151529	-0.089	111685	0.243	72	11	11242	0.254	76	61031	40	64
+spot sum, the rest stands, rows with our futures heard	950	0	spot share under 0.3	1155314	-0.065	49434	0.144	62	20	5232	0.126	65	13248	40	59
+spot sum, the rest stands, rows with our futures heard	950	0	spot share 0.3 - 0.6	1750063	-0.085	55235	0.324	81	4	5238	0.364	86	38324	42	67
+spot sum, the rest stands, rows with our futures heard	950	0	spot share over 0.6	246152	-0.293	7016	0.322	77	6	772	0.383	81	9459	33	61
+spot sum, the rest stands, rows with our futures heard	950	0	after a quiet row (last move under 0.1 %)	2680939	-0.000	70809	0.242	72	13	6337	0.248	75	25753	52	78
+spot sum, the rest stands, rows with our futures heard	950	100	all rows	3151529	-0.087	111685	0.232	71	12	11242	0.240	74	57886	40	64
+spot sum, the rest stands, rows with our futures heard	500	0	all rows	3151529	-0.117	111685	0.281	76	8	11242	0.294	79	76425	39	64
+spot sum, the rest stands, rows with our futures heard	500	0	spot share under 0.3	1155314	-0.078	49434	0.168	66	15	5232	0.143	68	16829	39	60
+spot sum, the rest stands, rows with our futures heard	500	0	spot share 0.3 - 0.6	1750063	-0.109	55235	0.384	85	2	5238	0.434	89	48251	41	67
+spot sum, the rest stands, rows with our futures heard	500	0	spot share over 0.6	246152	-0.454	7016	0.294	77	4	772	0.391	81	11345	29	59
+spot sum, the rest stands, rows with our futures heard	500	0	after a quiet row (last move under 0.1 %)	2680939	-0.030	70809	0.276	75	10	6337	0.281	78	34333	47	76
+spot sum, the rest stands, rows with our futures heard	500	100	all rows	3151529	-0.109	111685	0.276	76	9	11242	0.291	79	73344	39	64
+spot sum, the rest stands, rows with our futures heard	250	0	all rows	3151529	-0.147	111685	0.285	77	7	11242	0.300	79	84027	37	64
+spot sum, the rest stands, rows with our futures heard	250	0	spot share under 0.3	1155314	-0.092	49434	0.173	67	14	5232	0.146	68	18612	37	59
+spot sum, the rest stands, rows with our futures heard	250	0	spot share 0.3 - 0.6	1750063	-0.144	55235	0.390	85	2	5238	0.442	89	53168	39	67
+spot sum, the rest stands, rows with our futures heard	250	0	spot share over 0.6	246152	-0.546	7016	0.276	77	4	772	0.396	83	12247	27	58
+spot sum, the rest stands, rows with our futures heard	250	0	after a quiet row (last move under 0.1 %)	2680939	-0.061	70809	0.280	76	9	6337	0.285	79	38985	44	74
+spot sum, the rest stands, rows with our futures heard	250	100	all rows	3151529	-0.134	111685	0.285	77	8	11242	0.299	79	80926	38	64
+spot sum, the rest stands, rows with our futures heard	100	0	all rows	3151529	-0.169	111685	0.284	77	7	11242	0.299	79	88562	36	63
+spot sum, the rest stands, rows with our futures heard	100	0	spot share under 0.3	1155314	-0.103	49434	0.175	68	13	5232	0.147	68	19735	37	59
+spot sum, the rest stands, rows with our futures heard	100	0	spot share 0.3 - 0.6	1750063	-0.172	55235	0.388	85	2	5238	0.442	89	56124	38	66
+spot sum, the rest stands, rows with our futures heard	100	0	spot share over 0.6	246152	-0.594	7016	0.261	77	4	772	0.388	83	12703	26	58
+spot sum, the rest stands, rows with our futures heard	100	0	after a quiet row (last move under 0.1 %)	2680939	-0.082	70809	0.280	76	8	6337	0.285	78	41647	42	73
+spot sum, the rest stands, rows with our futures heard	100	100	all rows	3151529	-0.154	111685	0.285	77	7	11242	0.301	79	85621	37	64
+spot sum, the rest stands, rows with our futures heard	50	0	all rows	3151529	-0.178	111685	0.282	77	7	11242	0.299	79	90001	35	63
+spot sum, the rest stands, rows with our futures heard	50	0	spot share under 0.3	1155314	-0.108	49434	0.175	68	13	5232	0.146	68	20127	36	59
+spot sum, the rest stands, rows with our futures heard	50	0	spot share 0.3 - 0.6	1750063	-0.183	55235	0.385	85	2	5238	0.440	89	57029	37	66
+spot sum, the rest stands, rows with our futures heard	50	0	spot share over 0.6	246152	-0.611	7016	0.261	77	3	772	0.393	84	12845	26	58
+spot sum, the rest stands, rows with our futures heard	50	0	after a quiet row (last move under 0.1 %)	2680939	-0.091	70809	0.279	76	8	6337	0.285	78	42545	41	73
+spot sum, the rest stands, rows with our futures heard	50	100	all rows	3151529	-0.161	111685	0.285	77	7	11242	0.300	79	87232	36	64
+spot sum, the rest stands, rows with our futures heard	0	0	all rows	3151529	-0.186	111685	0.281	77	7	11242	0.299	79	91465	35	63
+spot sum, the rest stands, rows with our futures heard	0	0	spot share under 0.3	1155314	-0.113	49434	0.174	68	12	5232	0.146	68	20501	35	59
+spot sum, the rest stands, rows with our futures heard	0	0	spot share 0.3 - 0.6	1750063	-0.193	55235	0.384	85	2	5238	0.441	89	57952	36	66
+spot sum, the rest stands, rows with our futures heard	0	0	spot share over 0.6	246152	-0.627	7016	0.255	77	3	772	0.390	83	13012	25	57
+spot sum, the rest stands, rows with our futures heard	0	0	after a quiet row (last move under 0.1 %)	2680939	-0.099	70809	0.278	76	8	6337	0.286	78	43441	40	72
+spot sum, the rest stands, rows with our futures heard	0	100	all rows	3151529	-0.169	111685	0.284	77	7	11242	0.299	79	88562	36	63
+every tape with our futures, the rest stands	2250	0	all rows	5939536	-0.189	223265	0.092	56	13	22190	0.107	59	94498	28	53
+every tape with our futures, the rest stands	2250	0	spot share under 0.3	1225912	-0.195	51293	0.068	59	7	5472	0.062	57	17548	24	52
+every tape with our futures, the rest stands	2250	0	spot share 0.3 - 0.6	2745865	-0.199	98459	0.066	55	11	9691	0.082	58	35275	25	52
+every tape with our futures, the rest stands	2250	0	spot share over 0.6	1967759	-0.170	73513	0.143	55	21	7027	0.174	64	41675	31	55
+every tape with our futures, the rest stands	2250	0	after a quiet row (last move under 0.1 %)	5034460	-0.115	139415	0.090	54	16	11928	0.093	57	37531	35	65
+every tape with our futures, the rest stands	2250	100	all rows	5939536	-0.169	223265	0.072	53	16	22190	0.085	57	76354	27	52
+every tape with our futures, the rest stands	2000	0	all rows	5939536	-0.216	223265	0.147	63	9	22190	0.167	66	137668	30	56
+every tape with our futures, the rest stands	2000	0	spot share under 0.3	1225912	-0.231	51293	0.105	64	5	5472	0.098	61	26720	25	54
+every tape with our futures, the rest stands	2000	0	spot share 0.3 - 0.6	2745865	-0.225	98459	0.118	62	7	9691	0.141	65	52432	28	55
+every tape with our futures, the rest stands	2000	0	spot share over 0.6	1967759	-0.193	73513	0.217	64	14	7027	0.255	71	58516	34	58
+every tape with our futures, the rest stands	2000	0	after a quiet row (last move under 0.1 %)	5034460	-0.115	139415	0.148	62	11	11928	0.157	65	55956	38	69
+every tape with our futures, the rest stands	2000	100	all rows	5939536	-0.210	223265	0.123	60	10	22190	0.142	63	120702	29	55
+every tape with our futures, the rest stands	1750	0	all rows	5939536	-0.230	223265	0.211	70	6	22190	0.241	73	183671	32	59
+every tape with our futures, the rest stands	1750	0	spot share under 0.3	1225912	-0.259	51293	0.149	68	4	5472	0.146	66	36591	27	57
+every tape with our futures, the rest stands	1750	0	spot share 0.3 - 0.6	2745865	-0.232	98459	0.185	69	5	9691	0.222	72	71506	31	59
+every tape with our futures, the rest stands	1750	0	spot share over 0.6	1967759	-0.205	73513	0.291	72	9	7027	0.339	78	75574	35	61
+every tape with our futures, the rest stands	1750	0	after a quiet row (last move under 0.1 %)	5034460	-0.103	139415	0.217	69	8	11928	0.235	71	77404	41	73
+every tape with our futures, the rest stands	1750	100	all rows	5939536	-0.222	223265	0.189	68	7	22190	0.214	71	165542	31	58
+every tape with our futures, the rest stands	1500	0	all rows	5939536	-0.256	223265	0.253	74	4	22190	0.292	76	226080	32	61
+every tape with our futures, the rest stands	1500	0	spot share under 0.3	1225912	-0.290	51293	0.181	71	3	5472	0.187	68	45867	27	59
+every tape with our futures, the rest stands	1500	0	spot share 0.3 - 0.6	2745865	-0.243	98459	0.237	73	3	9691	0.284	77	89139	32	61
+every tape with our futures, the rest stands	1500	0	spot share over 0.6	1967759	-0.250	73513	0.327	76	7	7027	0.384	81	91074	34	62
+every tape with our futures, the rest stands	1500	0	after a quiet row (last move under 0.1 %)	5034460	-0.110	139415	0.263	73	6	11928	0.288	75	98475	40	75
+every tape with our futures, the rest stands	1500	100	all rows	5939536	-0.245	223265	0.238	72	5	22190	0.273	75	209480	32	60
+every tape with our futures, the rest stands	1250	0	all rows	5939536	-0.294	223265	0.282	76	3	22190	0.331	79	266092	31	62
+every tape with our futures, the rest stands	1250	0	spot share under 0.3	1225912	-0.322	51293	0.205	73	2	5472	0.213	70	54486	26	60
+every tape with our futures, the rest stands	1250	0	spot share 0.3 - 0.6	2745865	-0.257	98459	0.283	77	2	9691	0.343	80	105516	33	64
+every tape with our futures, the rest stands	1250	0	spot share over 0.6	1967759	-0.326	73513	0.336	78	5	7027	0.407	83	106090	33	62
+every tape with our futures, the rest stands	1250	0	after a quiet row (last move under 0.1 %)	5034460	-0.136	139415	0.294	76	5	11928	0.328	78	120228	39	75
+every tape with our futures, the rest stands	1250	100	all rows	5939536	-0.279	223265	0.271	75	4	22190	0.316	78	250473	31	62
+every tape with our futures, the rest stands	950	0	all rows	5939536	-0.348	223265	0.302	79	3	22190	0.365	81	310059	30	63
+every tape with our futures, the rest stands	950	0	spot share under 0.3	1225912	-0.358	51293	0.228	75	2	5472	0.242	71	64352	26	62
+every tape with our futures, the rest stands	950	0	spot share 0.3 - 0.6	2745865	-0.283	98459	0.326	80	2	9691	0.401	84	123916	33	65
+every tape with our futures, the rest stands	950	0	spot share over 0.6	1967759	-0.435	73513	0.324	79	4	7027	0.414	85	121791	30	61
+every tape with our futures, the rest stands	950	0	after a quiet row (last move under 0.1 %)	5034460	-0.185	139415	0.317	78	4	11928	0.363	80	147051	36	74
+every tape with our futures, the rest stands	950	100	all rows	5939536	-0.328	223265	0.297	78	3	22190	0.353	80	295500	31	63
+every tape with our futures, the rest stands	500	0	all rows	5939536	-0.469	223265	0.305	80	2	22190	0.387	83	377462	28	63
+every tape with our futures, the rest stands	500	0	spot share under 0.3	1225912	-0.469	51293	0.230	76	1	5472	0.260	73	79057	24	61
+every tape with our futures, the rest stands	500	0	spot share 0.3 - 0.6	2745865	-0.362	98459	0.362	83	1	9691	0.456	87	152612	31	66
+every tape with our futures, the rest stands	500	0	spot share over 0.6	1967759	-0.624	73513	0.284	79	4	7027	0.396	85	145793	27	60
+every tape with our futures, the rest stands	500	0	after a quiet row (last move under 0.1 %)	5034460	-0.303	139415	0.324	80	3	11928	0.384	82	190260	32	71
+every tape with our futures, the rest stands	500	100	all rows	5939536	-0.441	223265	0.308	80	2	22190	0.388	83	363408	28	63
+every tape with our futures, the rest stands	250	0	all rows	5939536	-0.552	223265	0.292	80	2	22190	0.385	83	411293	26	62
+every tape with our futures, the rest stands	250	0	spot share under 0.3	1225912	-0.547	51293	0.221	76	1	5472	0.258	72	86409	23	60
+every tape with our futures, the rest stands	250	0	spot share 0.3 - 0.6	2745865	-0.434	98459	0.356	83	1	9691	0.461	87	166965	29	65
+every tape with our futures, the rest stands	250	0	spot share over 0.6	1967759	-0.729	73513	0.259	79	4	7027	0.384	85	157919	25	59
+every tape with our futures, the rest stands	250	0	after a quiet row (last move under 0.1 %)	5034460	-0.388	139415	0.313	80	2	11928	0.382	82	213020	29	70
+every tape with our futures, the rest stands	250	100	all rows	5939536	-0.518	223265	0.299	80	2	22190	0.387	83	398161	27	62
+every tape with our futures, the rest stands	100	0	all rows	5939536	-0.605	223265	0.280	80	2	22190	0.377	83	430544	25	61
+every tape with our futures, the rest stands	100	0	spot share under 0.3	1225912	-0.596	51293	0.212	76	1	5472	0.252	73	90613	22	60
+every tape with our futures, the rest stands	100	0	spot share 0.3 - 0.6	2745865	-0.484	98459	0.345	83	1	9691	0.455	87	175326	28	65
+every tape with our futures, the rest stands	100	0	spot share over 0.6	1967759	-0.790	73513	0.242	79	3	7027	0.370	85	164605	24	59
+every tape with our futures, the rest stands	100	0	after a quiet row (last move under 0.1 %)	5034460	-0.441	139415	0.302	79	2	11928	0.375	82	226175	28	69
+every tape with our futures, the rest stands	100	100	all rows	5939536	-0.569	223265	0.288	80	2	22190	0.382	83	418175	26	62
+every tape with our futures, the rest stands	50	0	all rows	5939536	-0.624	223265	0.275	80	2	22190	0.374	82	436839	25	61
+every tape with our futures, the rest stands	50	0	spot share under 0.3	1225912	-0.614	51293	0.208	75	1	5472	0.250	72	92041	21	60
+every tape with our futures, the rest stands	50	0	spot share 0.3 - 0.6	2745865	-0.502	98459	0.340	83	1	9691	0.453	87	178045	28	65
+every tape with our futures, the rest stands	50	0	spot share over 0.6	1967759	-0.811	73513	0.236	79	3	7027	0.366	84	166753	24	58
+every tape with our futures, the rest stands	50	0	after a quiet row (last move under 0.1 %)	5034460	-0.460	139415	0.298	79	2	11928	0.372	81	230642	27	68
+every tape with our futures, the rest stands	50	100	all rows	5939536	-0.587	223265	0.284	80	2	22190	0.380	83	424110	26	62
+every tape with our futures, the rest stands	0	0	all rows	5939536	-0.643	223265	0.270	80	2	22190	0.372	82	442938	25	61
+every tape with our futures, the rest stands	0	0	spot share under 0.3	1225912	-0.631	51293	0.206	75	1	5472	0.251	72	93401	21	60
+every tape with our futures, the rest stands	0	0	spot share 0.3 - 0.6	2745865	-0.520	98459	0.335	83	1	9691	0.450	87	180529	27	64
+every tape with our futures, the rest stands	0	0	spot share over 0.6	1967759	-0.832	73513	0.230	79	3	7027	0.364	84	169008	23	58
+every tape with our futures, the rest stands	0	0	after a quiet row (last move under 0.1 %)	5034460	-0.480	139415	0.294	79	2	11928	0.371	81	234715	27	68
+every tape with our futures, the rest stands	0	100	all rows	5939536	-0.605	223265	0.280	80	2	22190	0.377	83	430544	25	61

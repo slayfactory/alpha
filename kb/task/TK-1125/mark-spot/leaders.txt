@@ -1,0 +1,97 @@
+coins with two and more spot venues on tape: 261; judged (30+ rows of 0.3 %): 185
+
+rows of 0.3 % and more; trades up to 950 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 114 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 162 of 185
+  mean skill over coins: sum 0.218, best single (chosen with hindsight) 0.169, the larger-turnover venue 0.138
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 70, 102
+    bitget_spot: 112, 23, 13
+    bybit_spot: 85, 27, 29
+    gate: 108, 24, 27
+    kucoin: 98, 16, 3
+    okx_spot: 61, 25, 9
+
+rows of 0.3 % and more; trades up to 1750 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 124 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 157 of 185
+  mean skill over coins: sum 0.218, best single (chosen with hindsight) 0.186, the larger-turnover venue 0.164
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 80, 102
+    bitget_spot: 112, 19, 13
+    bybit_spot: 85, 23, 29
+    gate: 108, 23, 27
+    kucoin: 98, 17, 3
+    okx_spot: 61, 23, 9
+
+rows of 0.3 % and more; trades up to 2000 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 134 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 158 of 185
+  mean skill over coins: sum 0.164, best single (chosen with hindsight) 0.140, the larger-turnover venue 0.123
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 85, 102
+    bitget_spot: 112, 18, 13
+    bybit_spot: 85, 26, 29
+    gate: 108, 26, 27
+    kucoin: 98, 10, 3
+    okx_spot: 61, 20, 9
+
+rows of 0.3 % and more; trades up to 2250 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 119 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 142 of 185
+  mean skill over coins: sum 0.111, best single (chosen with hindsight) 0.099, the larger-turnover venue 0.081
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 83, 102
+    bitget_spot: 112, 22, 13
+    bybit_spot: 85, 21, 29
+    gate: 108, 23, 27
+    kucoin: 98, 18, 3
+    okx_spot: 61, 18, 9
+
+all rows; trades up to 950 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 40 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 126 of 185
+  mean skill over coins: sum -0.760, best single (chosen with hindsight) -0.836, the larger-turnover venue -1.078
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 26, 102
+    bitget_spot: 112, 44, 13
+    bybit_spot: 85, 15, 29
+    gate: 108, 15, 27
+    kucoin: 98, 72, 3
+    okx_spot: 61, 13, 9
+
+all rows; trades up to 1750 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 58 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 134 of 185
+  mean skill over coins: sum -0.451, best single (chosen with hindsight) -0.508, the larger-turnover venue -0.685
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 44, 102
+    bitget_spot: 112, 42, 13
+    bybit_spot: 85, 11, 29
+    gate: 108, 12, 27
+    kucoin: 98, 67, 3
+    okx_spot: 61, 9, 9
+
+all rows; trades up to 2000 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 49 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 120 of 185
+  mean skill over coins: sum -0.392, best single (chosen with hindsight) -0.417, the larger-turnover venue -0.589
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 37, 102
+    bitget_spot: 112, 47, 13
+    bybit_spot: 85, 11, 29
+    gate: 108, 12, 27
+    kucoin: 98, 71, 3
+    okx_spot: 61, 7, 9
+
+all rows; trades up to 2250 ms before the stamp
+  the best single venue is the one of the larger turnover of the day before: 43 of 183 coins (chance 66)
+  the weighted sum beats the best single venue: 100 of 185
+  mean skill over coins: sum -0.320, best single (chosen with hindsight) -0.319, the larger-turnover venue -0.477
+  venue: coins it is on, coins it is best of, coins it has the larger turnover of
+    binance_spot: 105, 31, 102
+    bitget_spot: 112, 48, 13
+    bybit_spot: 85, 12, 29
+    gate: 108, 14, 27
+    kucoin: 98, 72, 3
+    okx_spot: 61, 8, 9
