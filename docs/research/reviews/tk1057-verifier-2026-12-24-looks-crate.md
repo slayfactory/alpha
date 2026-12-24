@@ -66,3 +66,42 @@ Old `alpha-wickentry.5137042f` and `alpha-look.494112d7` give equal bytes on thr
 ## Not checked
 
 A red test pushed to GitHub, a real broken connection, an engine run beside a 6-job build, the full `test_land.py` (23 of its cases on Rust, CI and speed pass) and the full `test_rbuild_cache.py` (the 8 look / Sofia / prebuilt cases: 7 pass, 1 skipped on Windows; `test_rbuild_cache_inputs.py` 3 of 3).
+
+---
+
+# Second look: A `t3/tk1057-map-looks` @ 063f86389d14dd35a63e24b7fb43f44789342ebf, B `t3/tk1057-looks-crate` @ f0cd5ce9d12858ca7a79b20e54beb23e808bad39
+
+Verdict: **LAND** for both. A lands first; B is refused until the rows of A are on master.
+
+Scope vs owner words: «у нас все быстро делается?» · «собирать можно в софии»: A holds only the three rows; B holds the findings and remarks A and B of the first look, nothing else.
+Speed first: the map tests, the lane harness and the weight trial ran in parallel, each under 100 s; no build on Sofia.
+
+## A
+
+- One file, three rows, equal to the rows of the first look but for the spaces before `=>`.
+- On this head: `test_map_covers.py` 8 of 8, the `RealMap` cases of `test_land_select.py` 6 of 6. The selector takes the branch and runs 6 test files.
+
+## B (235fd90a7..f0cd5ce9d)
+
+- With A as the trunk `land_select` takes B with 13 test files; A + B and master + B merge without conflict. On B with the map of A: 8 of 8 and 6 of 6.
+- `executor.md` lines 18, 20, 22, 23: a child can obey them together. Push at once, go on working, read CI once before the report, and say «still running» with the SHA if it is.
+- `tables.md` and the doc comment name `alpha-look fill-cap-tables`.
+- `eol=lf`: 656 `.rs` / `.toml` / `.lock` files, 0 blobs with a CR. My own live worktree with 648 CRLF copies: 0 dirty files after the switch, and 0 after touching all 656, which makes git read them again. Until git rewrites them, old worktrees stay CRLF and new ones are LF, so for a while a cache miss between the two is still possible.
+- `CPUWeight=10`: `systemd-run --scope` takes it (the fallback scenarios of the harness go through it). My trial on two cores, 8 s: 7.6 against 7.7 CPU-s with equal weight, 12.9 against 2.2 with it; the coordinator's trial gave 14.7 against 2.2.
+
+## Does a waiter's limit kill a slow build?
+
+No, but it can lose the message.
+
+- Real builds on srv took 27 to 41 CPU-minutes, one 62 (12 builds of the last 36 hours, two of them short). Beside one unit that loads all 8 cores that is about 25 to 55 minutes (model: a share of 9 to 15 % of the machine). Beside five such units about 3 hours (model).
+- A client killed at its limit does not stop the build: with a real ssh and the real runner the client was killed after 4 s, and the command ended and left its file. A real build then installs the binary and stores it in the cache, so the same request again is a hit.
+- A request that still waits in the queue is dropped when its client dies (by reading); a wait for a slot ends after 2 hours, for another `alpha-look` build after 1 hour, both with a message or rc 75.
+- Text to offer for `docs/COMMANDS.md`: «Beside a loaded run a build on srv may take an hour: start it in the background with `timeout: 7200000`; if the wait is cut, ask again, the finished build is in the cache.»
+
+## CI
+
+GC and Quality are a success on both exact heads: A 51471489139 and 51471489142, B 51471654599 and 51471654551.
+
+## Not checked
+
+An engine run beside a real build, a new worktree with LF copies against an old one, the full landing suites (the landing runs them).
