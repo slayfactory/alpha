@@ -19,6 +19,8 @@ const SETS: [&str; 3] = ["stored", "drawn", "whole"];
 const SIZES: [f64; 4] = [100.0, 250.0, 500.0, 1_000.0];
 const RULE: f64 = 500.0;
 const OLD: i64 = 250;
+/// Under this many of the drawn coin-hours held by the vendor no word is said.
+const HELD: usize = 100;
 
 /// A lot by the book.
 #[derive(Clone, Copy)]
@@ -148,9 +150,11 @@ fn col(v: &[(&Lot, f64, Walked)], f: impl Fn(&Walked) -> f64) -> Vec<(f64, f64)>
     v.iter().map(|x| (f(&x.2), x.1)).collect()
 }
 
-/// The page's word of a mean.
-fn word(b: &Band, n: usize) -> String {
-    if b.lo > 0.0 {
+/// The page's word of a mean; `held` = drawn coin-hours the vendor had a book for.
+fn word(b: &Band, n: usize, held: usize) -> String {
+    if held < HELD {
+        format!("not decidable: the vendor held {held} of the drawn coin-hours, under {HELD}")
+    } else if b.lo > 0.0 {
         "above 0 with its band: the traded form is written".to_string()
     } else if b.mean < 0.0 {
         "mean under 0: no trade on it".to_string()
@@ -164,7 +168,7 @@ fn word(b: &Band, n: usize) -> String {
     }
 }
 
-fn line(out: &mut String, lots: &[Lot], weight: f64) {
+fn line(out: &mut String, lots: &[Lot], weight: f64, held: usize) {
     let _ = writeln!(out, "\n## § 1. 500 $, in at + 250 ms, out at + 10 s, by the book (after 0.07 %; cost = prints less book, % of size)");
     for (g, keep) in GROUPS {
         for (which, name) in SETS.iter().enumerate() {
@@ -206,7 +210,10 @@ fn line(out: &mut String, lots: &[Lot], weight: f64) {
                 share(&col(&v, |k| flag(k.beyond_in))),
                 share(&col(&v, |k| flag(k.beyond_out)))
             );
-            let _ = writeln!(out, "  WORD: {}", word(&b, v.len()));
+            // one table carries the word: the whole, the fine step and the rest apart (the amendment before the read)
+            if *name == "whole" && g != "all" {
+                let _ = writeln!(out, "  WORD: {}", word(&b, v.len(), held));
+            }
         }
     }
 }
@@ -305,9 +312,9 @@ fn splits(out: &mut String, lots: &[Lot], weight: f64) {
         ("all", |_| true),
         ("buy", |l| l.buy()),
         ("sell", |l| !l.buy()),
-        ("a live lot there by our way in", |l| l.there),
-        ("a live lot only after (hindsight)", |l| l.later),
-        ("no live lot beside", |l| !l.there && !l.later),
+        ("a live lot open at our way in", |l| l.open),
+        ("none open at our way in", |l| !l.open),
+        ("a live lot comes later (hindsight)", |l| l.later),
     ];
     for (which, name) in SETS.iter().enumerate() {
         for (g, keep) in GROUPS {
@@ -501,10 +508,10 @@ fn dump(a: &Args, lots: &[Lot]) -> Result<()> {
     Ok(())
 }
 
-pub fn all(a: &Args, lots: &[Lot], weight: f64, notes: &str) -> Result<String> {
+pub fn all(a: &Args, lots: &[Lot], weight: f64, held: usize, notes: &str) -> Result<String> {
     let mut out = String::from(notes);
     let _ = writeln!(out, "weight of a drawn lot in the whole: {weight:.3}");
-    line(&mut out, lots, weight);
+    line(&mut out, lots, weight, held);
     sizes_and_curve(&mut out, lots, weight);
     ages(&mut out, lots, weight);
     arrivals(&mut out, lots, weight);

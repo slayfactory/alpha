@@ -116,8 +116,8 @@ fn statuses(p: &Pass) -> (String, u64) {
     (text, p.hours.iter().map(|h| h.bytes).sum())
 }
 
-/// The drawn lots' books, from memory.
-pub fn drawn(a: &Args, lots: &mut [Lot], notes: &mut String) -> Result<()> {
+/// The drawn lots' books, from memory; returns how many of the drawn coin-hours the vendor held.
+pub fn drawn(a: &Args, lots: &mut [Lot], notes: &mut String) -> Result<usize> {
     let want = moments(lots.iter().filter(|l| l.src == Source::Drawn), 0..=AT_LATE);
     let (names, got) = fetch(a, want)?;
     let mut found = HashMap::new();
@@ -127,15 +127,29 @@ pub fn drawn(a: &Args, lots: &mut [Lot], notes: &mut String) -> Result<()> {
         }
     }
     give(lots, 0..=AT_LATE, &found);
+    // a lot's way out may fall in the next hour: the drawn coin-hour is the one of its row
+    let ok: BTreeSet<(&str, i64)> = names
+        .iter()
+        .zip(&got.hours)
+        .filter(|x| x.1.status == "ok")
+        .map(|x| (x.0 .0.as_str(), x.0 .1))
+        .collect();
+    let held: BTreeSet<(&str, i64)> = lots
+        .iter()
+        .filter(|l| l.src == Source::Drawn)
+        .map(|l| (l.coin.as_str(), l.hour(l.s)))
+        .filter(|x| ok.contains(x))
+        .collect();
+    let held = held.len();
     let (text, bytes) = statuses(&got);
     let _ = writeln!(
         notes,
-        "drawn hours fetched: {text}; vendor bytes {} MB; {:.0} s; 429 answers {}",
+        "drawn hours fetched: {text}; of the drawn coin-hours the vendor held {held}; vendor bytes {} MB; {:.0} s; 429 answers {}",
         bytes / 1_000_000,
         got.seconds,
         got.throttled
     );
-    Ok(())
+    Ok(held)
 }
 
 /// What the draw weighs and takes: the stored files' own vendor bytes, and 10 of the drawn hours fetched and dropped.

@@ -81,8 +81,9 @@ pub struct Lot {
     /// the last price before the stamp
     pub r: f64,
     pub fine: bool,
-    /// a live lot of the same side: there by our way in, or only after it (hindsight), within 10 s
-    pub there: bool,
+    /// a live lot of the same side already open at our way in
+    pub open: bool,
+    /// none open then, one comes within 10 s: known only afterwards
     pub later: bool,
     /// 500 $ by the prints: the way in and out (% of `r`) and the lot before fees
     pub print_in: f64,
@@ -142,20 +143,20 @@ fn lots(a: &Args, data: &Read) -> Result<Vec<Lot>> {
         let w = way(r.moved);
         let fill = Fill::Big(250, OUT);
         let coin = data.name(r.coin).to_string();
-        let came = |from: i64, to: i64| {
+        let beside = |f: &dyn Fn(i64, i64) -> bool| {
             live.get(&coin).is_some_and(|v| {
                 v.iter()
-                    .any(|l| (l.1 + w).abs() < 0.5 && (from..=to).contains(&(l.0 - r.s)))
+                    .any(|l| (l.1 + w).abs() < 0.5 && f(l.0 - r.s, l.2 - r.s))
             })
         };
-        let there = came(-10_000, IN[0]);
-        let later = !there && came(IN[0] + 1, 10_000);
+        let open = beside(&|from, to| from <= IN[0] && to > IN[0]);
+        let later = !open && beside(&|from, _| from > IN[0] && from <= 10_000);
         out.push(Lot {
             s: r.s,
             w,
             r: r.r,
             fine: table::fine(r),
-            there,
+            open,
             later,
             print_in: price(r, fill, w, false),
             print_out: price(r, fill, w, true),
@@ -284,9 +285,9 @@ pub fn run(a: &Args) -> Result<String> {
         }
     }
     books::stored(a, &mut lots, true)?;
-    books::drawn(a, &mut lots, &mut notes)?;
+    let held = books::drawn(a, &mut lots, &mut notes)?;
     let weight = crate::markevent::n(pool.len()) / crate::markevent::n(drawn.len().max(1));
-    let text = tables::all(a, &lots, weight, &notes)?;
+    let text = tables::all(a, &lots, weight, held, &notes)?;
     std::fs::write(a.fade.out.join("book.txt"), &text)?;
     Ok(format!(
         "{} lots -> {}, {} s",

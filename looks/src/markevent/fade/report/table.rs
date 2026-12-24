@@ -100,11 +100,11 @@ fn put(out: &mut String, recs: &[Rec], row: &Row) {
     }
 }
 
-/// The live lots of the four grids by coin: (fill, side).
+/// The live lots of the four grids by coin: (fill, side, exit).
 pub(in crate::markevent::fade) fn live(
     dir: &std::path::Path,
-) -> Result<HashMap<String, Vec<(i64, f64)>>> {
-    let mut out: HashMap<String, Vec<(i64, f64)>> = HashMap::new();
+) -> Result<HashMap<String, Vec<(i64, f64, i64)>>> {
+    let mut out: HashMap<String, Vec<(i64, f64, i64)>> = HashMap::new();
     for grid in [0, 250, 500, 750] {
         let path = dir.join(format!("p{grid}")).join("rr-lots.tsv");
         let text = std::fs::read_to_string(&path).with_context(|| path.display().to_string())?;
@@ -116,6 +116,7 @@ pub(in crate::markevent::fade) fn live(
                 .with_context(|| n.to_string())
         };
         let (c, s, t) = (col("coin")?, col("sd")?, col("t_in_ms")?);
+        let gone = col("t_out_ms")?;
         for line in lines {
             let cell: Vec<&str> = line.split('\t').collect();
             let get = |i: usize| {
@@ -123,9 +124,11 @@ pub(in crate::markevent::fade) fn live(
                     .copied()
                     .context("a short line of the live lots")
             };
-            out.entry(get(c)?.to_string())
-                .or_default()
-                .push((get(t)?.parse()?, get(s)?.parse()?));
+            out.entry(get(c)?.to_string()).or_default().push((
+                get(t)?.parse()?,
+                get(s)?.parse()?,
+                get(gone)?.parse()?,
+            ));
         }
     }
     Ok(out)
