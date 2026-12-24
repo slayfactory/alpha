@@ -5,8 +5,8 @@
 # A table: `mfe_bps` / `mae_bps` as the engine / `book stop-news` wrote them (the cell's rows of grid 0). `tape`: counted here from the raw tick
 # store, apart from the exporter's `life_span`: for the macd runs, whose engine columns start 4 ms after the fill (the arrival of the exit order),
 # not at the fill print.
-# An index with `pairs` is checked in each of its countings; one without is the single counting of its trade rows, at the table's `size_usd`,
-# 500 $ a fill where there is none (the macd runs).
+# An index with `pairs` is checked in each of its countings; one without is the single counting of its trade rows, at the table's `size_usd`;
+# with none, at the $ of the fill's own episode, else 500 (a macd run's fill).
 import datetime as dt
 import json
 import sys
@@ -58,7 +58,9 @@ else:
 if "pairs" in j:
     counts = {k: [dict(zip(j["pairs"]["cols"], r)) for r in rows] for k, rows in j["pairs"]["rows"].items()}
 else:
-    size = lambda t: getattr(own[key(t)], "size_usd", 500.0)
+    E = [dict(zip(j["episodes"]["cols"], r)) for r in j["episodes"]["rows"]]
+    alone = {e["fills"][0]: e["maxsz"] for e in E if len(e["fills"]) == 1}  # an episode of one fill holds that fill's $
+    size = lambda t: getattr(own[key(t)], "size_usd", alone.get(t["i"], 500.0))
     counts = {"page": [dict(i=i, size=size(t), pnl=t["pnl"], exit_px=t["exit_px"], mfe=t["mfe"], mae=t["mae"]) for i, t in T.items()]}
 bad = 0
 for k, rows in counts.items():
