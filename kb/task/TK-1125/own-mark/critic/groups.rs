@@ -1,0 +1,15 @@
+// TK-1125 H-545 critic: which printed rows fall into the two groups of test 2, by the size of the row itself. Mark store and the blow list only, counts only.
+use std::{collections::{BTreeMap, HashMap, HashSet}, fs};
+fn main() {
+    let mut bl: HashMap<String, Vec<(i64, f64)>> = HashMap::new(); // blows of 5 % and more: t0, way
+    for l in fs::read_to_string("/data/tk1125/who-blow/marks25.tsv").unwrap().lines().skip(1) { let f: Vec<&str> = l.split('\t').collect(); if f[5] != "ok" || f[0] == "LYNUSDT" { continue } let (r, e): (f64, f64) = (f[3].parse().unwrap(), f[4].parse().unwrap()); if (e / r - 1.0).abs() >= 0.05 { bl.entry(f[0].into()).or_default().push((f[2].parse().unwrap(), -f[1].parse::<f64>().unwrap())); } }
+    let mut o: BTreeMap<(&str, &str, &str), (usize, HashSet<(String, i64)>, usize)> = BTreeMap::new(); let (mut fore, mut fore_cap, mut runs, mut near) = (0, 0, 0, 0);
+    for e in fs::read_dir("/dev/shm/tk1125-mark").unwrap() { let n = e.unwrap().file_name().into_string().unwrap(); let Some(s) = n.strip_suffix(".mk") else { continue }; if s == "LYNUSDT" { continue }
+        let v: Vec<(i64, f64, f64)> = fs::read(format!("/dev/shm/tk1125-mark/{n}")).unwrap().chunks_exact(24).map(|r| { let g = |a: usize| i64::from_le_bytes(r[a..a + 8].try_into().unwrap()); (g(0), g(8) as f64, g(16) as f64) }).collect(); let none = vec![]; let b = bl.get(s).unwrap_or(&none); let mut ratio = 0.0; let mut prev = 0.0f64;
+        for j in 1..v.len() { let (p, x) = (v[j - 1], v[j]); let a = (x.1 / p.1 - 1.0) * 100.0; let cap = (a.abs() - 3.0).abs() < 0.005; if x.0 - p.0 > 1500 || (x.1 / x.2 - 1.0).abs() > 0.15 && !cap { ratio = x.1 / x.2; prev = 0.0; continue } if !cap { ratio = x.1 / x.2 }
+            let f = if ratio > 0.0 { ((x.2 * ratio).max(x.1 * 0.97).min(x.1 * 1.03) / x.1 - 1.0) * 100.0 } else { 0.0 }; // what row j says of row j + 1
+            let w = b.iter().any(|y| (x.0 - y.0).abs() <= 60_000); if f.abs() >= 0.3 { fore += 1; if cap { fore_cap += 1 } if w { near += 1 } if prev * f <= 0.0 { runs += 1 } } prev = if f.abs() >= 0.3 { f } else { 0.0 };
+            if a.abs() < 0.3 { continue } let hit = b.iter().find(|y| x.0 >= y.0 && x.0 <= y.0 + 60_000); let Some(y) = hit else { continue }; let next = if f.abs() < 0.05 { "1 quiet" } else if f.abs() < 0.3 { "2 between" } else if f * a > 0.0 { "3 more to come" } else { "4 back" };
+            let size = if cap { "3 at the cap" } else if a.abs() < 1.0 { "1 0.3 - 1 %" } else { "2 1 - 3 %" }; let r = o.entry((next, if a * y.1 > 0.0 { "the blow's way" } else { "the way back" }, size)).or_default(); r.0 += 1; r.1.insert((s.into(), x.0 / 86_400_000)); if j + 1 < v.len() && (v[j + 1].1 / x.1 - 1.0) * 100.0 * a.signum() >= 0.3 { r.2 += 1 } } }
+    println!("rows that foretell 0.3 % and more: {fore}, themselves at the cap {fore_cap}; unbroken runs one way {runs}; within 60 s of a blow of 5 % {near}"); println!("next foretold | way | the row itself | rows | coin-days | the next row did move 0.3 % and more the same way"); for ((a, b, c), r) in &o { println!("{a} | {b} | {c} | {} | {} | {:.2}", r.0, r.1.len(), r.2 as f64 / r.0 as f64); }
+}
