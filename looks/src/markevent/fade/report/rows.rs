@@ -149,6 +149,15 @@ pub fn words(out: &mut String, data: &Read, set1: &[Set; 2], set2: &[Set; 2]) {
             }
         };
         let _ = writeln!(out, "### {hname} half");
+        let unpriced = |v: &[(usize, f64, f64)]| v.iter().filter(|x| !x.1.is_finite()).count();
+        let _ = writeln!(
+            out,
+            "lots without a price (left out of the mean): rule 1 {} of {}, rule 2 {} of {}",
+            unpriced(&one),
+            one.len(),
+            unpriced(&two),
+            two.len()
+        );
         for (name, w, pass, yes) in [
             ("rule 1", &w1, pass1, "pays"),
             ("rule 2", &w2, pass2, "given back"),
