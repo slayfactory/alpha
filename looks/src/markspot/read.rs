@@ -10,8 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-const LS: [i64; 13] = [
-    -200, -100, -50, 0, 25, 50, 100, 200, 300, 500, 750, 1000, 1500,
+const LS: [i64; 20] = [
+    -200, -100, 0, 100, 200, 300, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000,
+    3500, 4000, 5000,
 ];
 const AS: [i64; 6] = [950, 500, 250, 100, 50, 0];
 const DS: [i64; 4] = [0, 5, 50, 100];
