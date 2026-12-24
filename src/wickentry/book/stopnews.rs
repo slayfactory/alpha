@@ -113,8 +113,8 @@ pub fn moved_exit(
 }
 
 /// The lot's best and worst move over its life, bps of its price in, from 0, by the engine's own measure (`engine::excursion`): from its
-/// fill print (the first print of the fill's ms that reached its price) to the print of its way out at `out` (the first print of the exit's
-/// aggressor in that ms from the fill on, else the last print of the ms).
+/// fill print (the first print of the fill's ms strictly beyond its price on the side that fills it, `blow.rs`'s rule) to the print of its way
+/// out at `out` (the first print of the exit's aggressor in that ms from the fill on, else the last print of the ms).
 pub fn life_moves(
     tape: &Prints<'_>,
     sd: f64,
@@ -126,8 +126,11 @@ pub fn life_moves(
     let ms = |at: i64, from: usize| (from..t.len()).take_while(move |&q| t.get(q) == Some(&at));
     let first = t.partition_point(|&v| v < t_in);
     ensure!(t.get(first) == Some(&t_in), "{t_in}: no print at the fill");
+    let beyond = |q: usize| p.get(q).is_some_and(|&x| sd * (p_in - x) > p_in * 1e-12);
+    // the aggressor that fills a resting entry is the one the lot's taker exit shares
     let fill = ms(t_in, first)
-        .find(|&q| p.get(q).is_some_and(|&x| sd * (x - p_in) <= 0.0))
+        .find(|&q| beyond(q) && exit_side_ok(Some(bm), q, sd))
+        .or_else(|| ms(t_in, first).find(|&q| beyond(q)))
         .unwrap_or(first);
     let from = t.partition_point(|&v| v < out).max(fill);
     ensure!(t.get(from) == Some(&out), "{out}: no print at the way out");
