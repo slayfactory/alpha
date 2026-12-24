@@ -17,7 +17,7 @@ Lots that would decide a difference of this size: 0.7 times the ones read.
 ## The live row back
 - **948.87 $** on 406.25 lots a grid: `book walk --beyond-after` and `book flight --lots` over the stored lots. The same as the critic's 948.
 - **954** is `book hold`'s reading (`reject/read`). Its walk rows for cell 3404 equal mine; the 5 $ between the two readers is not traced to a line.
-- **950.20** is the live way inside this pass (fine lots only in the run directories), the reader every way out shares. See «Not checked».
+- **950.20** is the live way inside this pass, the reader every way out shares. Lot by lot against 948.87: the same 1 625 rows, 18 differ, all 18 with no book at the exit (`exit_known` 0), by +1.33 $ together: their charge is computed from the lots read, and the pass reads the fine lots only.
 - Holding times of the 903 colour exits: 5 / 50 / 95 % = 5.2 / 10.3 / 16.4 s; 90.1 % within 5 - 16 s.
 
 ## Rows without a word (book price)
