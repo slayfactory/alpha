@@ -1,0 +1,7 @@
+group	lots	stopped_1s_pct	r_a_lot
+every_live_lot	1317.75	30.3	0.224
+late_with_left	757.25	27.1	0.133
+late_with_behind_no_book_after_the_send	4.50	33.3	0.637
+filled_by_24ms_with_behind	400.00	38.2	0.439
+without_behind	156.00	25.0	0.100
+without_behind_filled_later	86.00	25.6	-0.001
