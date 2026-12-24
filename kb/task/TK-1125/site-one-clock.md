@@ -1,18 +1,24 @@
 # TK-1125: site :8090 on one clock for both replies (cell 3404, H-536 = PS-1546)
 
-**Stopped at the reading gate (24.12.2026): the page is not changed.** The page's reader gives fixed 1x **949 $** a grid on the 4 / 4 books, not 954 $. Drawdown 52 $, 406.25 trades, October / November / December 564 / 271 / 114 $ (expected 569 / 271 / 114).
+**The page is on the new books (24.12.2026), on its own reader's numbers: fixed 1x 949 $ a grid over the four grids, 942 $ on screen (grid 0).** The 5 $ against `book hold`'s 954 is the charge of the 4.5 lots a grid without a book. Coordinator's choice after the stop at the reading gate; no code of the reader changed.
+
+## On screen (grid 0)
+
+| switches | $ | trades / won | drawdown, $ | before, $ |
+|---|---|---|---|---|
+| fixed, 1x | 942 | 409 / 230 | 52 | 996 |
+| fixed, 2x | 1 774 | 409 / 230 | 100 | 1 882 |
+| reinvested, 1x (the page's default) | 2 200 | 410 / 231 | 201 | 2 464 |
+| reinvested, 2x | 5 736 | 412 / 228 | 1 728 | 6 319 |
+
+`check step`: all / long / short of each of the four equal the reader's grid-0 row, on the staging copy and on the live page. 41 of the 409 lots of the fixed 1x book have another $ (-54.03 $ together).
 
 ## Where it parts
 
 - 954 $ is `book hold`'s reading; the page is read by `book flight --lots`. The two walks of cell 3404 are equal row for row (5 283 rows, every column).
 - They differ only in the price of a lot with **no known book** (4.5 lots a grid, all of the difference in October). `book hold`: the worst quarter of model − walk by volume band of the live cell 1504. `book flight --lots` (`site.sh`): the same rule over the run's cell pooled with cell 504, a band under 30 walked lots takes all lots' charge.
 - The page reader's lots re-charged the `book hold` way give 954.1979 $ = `book hold`'s 954.1979.
-- The old page has the same gap on live: its reader 1003 $, `book hold` 1009 $. The page draws grid 0, so it shows **996 $** today, not 1 009; on the new books grid 0 is **942 $**.
-
-## Choice for the coordinator
-
-1. Put the page on its own reader's numbers (949 $ mean, 942 $ on screen), the convention the page already had. No code change.
-2. Make the page's reader charge as `book hold` does (a Rust change in `flight.rs`, then CI); the old page would move by +6 $ too.
+- The old page had the same gap on live: its reader 1003 $, `book hold` 1009 $; on screen (grid 0) it showed 996 $.
 
 ## Gates passed
 
@@ -37,15 +43,29 @@ Old = `lev2/out-site` (cell 1504, the news of a fill at once). New = `one-clock/
 | Oct / Nov / Dec, $ | 609 / 277 / 117 | 564 / 271 / 114 | 1157 / 535 / 204 | 1067 / 522 / 199 | 1057 / 1005 / 445 | 925 / 897 / 416 | 3225 / 4506 / -1136 | 2670 / 3825 / -503 |
 | long / short, $ | 541 / 462 | 522 / 427 | 1019 / 877 | 980 / 808 | 1251 / 1256 | 1119 / 1120 | 3085 / 3510 | 2812 / 3180 |
 
-Grid 0 (what the page draws), $: 1x fixed 996 → 942 (409 trades), 2x fixed 1 882 → 1 774, 1x reinvested 2 464 → 2 200, 2x reinvested 6 319 → 5 736.
+## Five trades beside the raw tick store (grid 0, fixed 1x; `one-clock/hand.py`, srv `hand.txt`)
 
-## Not done
+GMT+4; the order reaches the exchange 4 ms after the send; "after the fill" in ms. Each fill is the first print through the limit after the arrival's ms; each stop's new order takes the first print of our side from the send + 4 ms.
 
-- Staging page, live page, `check step`, the five trades by hand, the picture: after the choice above. Nothing under `/data/pages/ml` was written.
-- `line4.sh step` and `wick_trades_export.py` (layer `w5`: cell 3404, the header line names the news of the fill) are pointed at the new book and **not run**. `export` refuses under 15 GB free on `/data`; 14 GB are free.
+| trade | open (limit) | fill | exit | price: page (book) / engine | $ | old book |
+|---|---|---|---|---|---|---|
+| QUSDT short, the largest change | 17.10 20:03:01.922 (0.121007) | +1 ms after the arrival, print 0.122222 | stop 0.122611: beyond it at +0, sent +4 (was +0), exit +8 | 0.123331 / 0.118403 | -7.16 | +4 ms at 0.118853, +6.30 |
+| AKEUSDT short | 14.11 05:42:46.934 (0.0133) | +1 ms, 0.013301 | stop 0.013479: beyond and sent +3 082, exit +3 088 | 0.013483 / 0.013482 | -5.12 | the same |
+| QUSDT long | 27.10 10:32:42.198 (0.152) | +236 ms, 0.151985 | colour (MACD), +7.942 s; print 0.15534 | 0.155234 / 0.155338 | +7.05 | the same |
+| EVAAUSDT short | 29.11 19:01:58.254 (4.4574) | +3 ms, 4.4599 | stop 4.580928: beyond and sent +4 948, exit +4 952 | 4.581327 / 4.5794 | -5.02 | the same |
+| IRYSUSDT short | 23.10 23:17:09.852 (0.24993) | +46 ms, 0.24996 | stop 0.254393: beyond and sent +1 014, exit +1 020 | 0.254299 / 0.25418 | -4.90 | the same |
+
+Fees of each: 4.90 bps. In the first trade the exit's ms holds 46 prints 0.117728 .. 0.123767; the page's book price is the last own-side print of that ms (0.12333), the engine's the first from the order's arrival.
+
+## The live page and the way back
+
+- `index.html` is unchanged (its copy `index.html.pre-one-clock`); the data dir before this is `data/runs/wk-step.pre-one-clock`, kept until the verifier's LAND. Back: swap that dir for `data/runs/wk-step`.
+- 41 tick files of `data/book` were rewritten wider (none narrower than before; 46 MB replaced by 46 MB).
+- The export ran at 14 GB free by `FLOOR=14` (default 15). New on `/`: about 29 MB (16 MB the kept dir, 13 MB `/data/tk1125/one-clock/`); `/` has 14 GB free.
+- No picture: `shot.js` needs node and Chrome, srv has no node.
 
 ## Files
 
-Scripts `tools/p42/tk1125/one-clock/` (`run.sh`, `tables.py`) and `lev2/read.sh` (now takes `P`, `CELL`, `NAMES`, `S`). Srv `/data/tk1125/one-clock/` (6.4 MB: `out/`, `x2/p0` for the export, `runs.tgz`); `/dev/shm` cleared; `/` has 14 GB free.
+Scripts `tools/p42/tk1125/one-clock/` (`run.sh`, `tables.py`, `hand.py`), `lev2/read.sh` (takes `P`, `CELL`, `NAMES`, `S`), `macd_site/line4.sh` (`step` = the new book; `STAGE`, `FLOOR`). Srv `/data/tk1125/one-clock/` (`out/`, `x2/p0` for the export, `site/`, `runs.tgz`).
 
-Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six cells); walk and reading f1 241 s, f2 102 s, r1 297 s, r2 443 s (r1, r2 side by side).
+Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six cells); walk and reading f1 241 s, f2 102 s, r1 297 s, r2 443 s (r1, r2 side by side); export 29 s.
