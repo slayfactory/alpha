@@ -52,6 +52,8 @@ True wall by place (both sides) and, at 1.5 %, by side and bound:
 
 True wall, 1.5 %: 278 990 spans; of the time when any order rests, more than two rest in **4.4 %** (the page's limit is 5 %, so the arming is not changed); 95th of 100 = 2, most = 402. Other places 4.44 - 4.45 %, most 402 - 403; false walls 3.24 - 3.32 %, 95th 2, most 312 - 326.
 
+Sends and moves reach 3 293 in 10 s and 14 999 in 60 s against the exchange's 300 and 1 200, on 8 days. 63 of the 421 fills stand in such seconds and make 158 $ of the 1 739. With at most 5 orders at rest, nearest to the price first, 407 of the 421 fills stay (verifier). Resting orders need margin too; the 1x row does not count it.
+
 ## Stored rows (item 5)
 
 `before-wall/bw-rows.tsv.gz`: every fill and touch of every wall and place (coin, side, arming and end ms, price, mark row, wall, fill print, stop, moves, mark walk, live rule). No R. The exits are not built as a reader output, so the mean square of R by coin-day is left to step 1.
@@ -65,7 +67,7 @@ True wall, 1.5 %: 278 990 spans; of the time when any order rests, more than two
 - Futures minute high / low for the hours are taken from the tick store (not from public klines).
 - The MACD wave is anchored at the arming print and is not restarted by a new extreme.
 - A refused move leaves the order at its old price (28 cases on the true wall, 1.5 %).
-- The price step is the greatest common divisor of the day's prices.
+- The price step is the greatest common divisor of the whole day's prices, which reads ahead: the settlement prints of PUMPBTCUSDT and 1000000BOBUSDT on 5 October 09:00 UTC make the step of their 45 earlier fills too fine. 99 lots stand off the step in force; on it all still fill, 0.006 R a lot less (verifier).
 - After a fill the coin and side are busy until the stop touch or the MACD 12/104/42 exit.
 - Bounds are those of 22.12; 1 190 coin-days of the 537 coins have no tape.
 
@@ -116,6 +118,7 @@ The second pass of step 0 gave the same counts, the same orders at once, the sam
 **«Candidate on seen days, for the engine and new days»: yes.** **«The wall adds»: not decidable on these lots** (+0.27 R [-0.23; 0.60]; they see 0.78 - 0.93 R), and the page says beforehand that this is not a no. By the page's own naming: «a deep stick comes back, the wall is not shown».
 
 - Main cell (1.5 % / 0.5 %), 421 lots: **+0.83 R a lot**, 95 % [0.45; 1.27] by 3-day blocks (the wider), [0.50; 1.16] by coin-days. Mean win **13.00 $** against mean loss **4.70 $**. Stopped 46 %.
+- On the live rule's terms (exit at the book's mended price, size cut to what trades at our price in the next second) the same 421 lots give +0.63 R [0.30; 1.01], 1 163 $ plain, 1 006 $ on one deposit at 1x (drawdown 89 $). Without the 50 fills of the last half hour before a delisting and with the mark row known 250 ms after its stamp: 387 lots, +0.47 R [0.14; 0.95], 774 $ plain, 622 $ on one deposit (drawdown 125 $). The word «candidate» holds on both (verifier).
 - The same sign and off zero in both halves (+1.13, +0.55), without IRYSUSDT (+0.79), without 4 December (+0.92). Without the 10 best lots +0.58 [0.24; 1.06].
 - December is weaker: +0.46 against +1.13 in October and +1.07 in November.
 - The true wall on the 15 % coins (313 lots, +0.72) stands **+0.27 R above the line of the false walls, [-0.23; 0.60]**: the band holds zero. The page said beforehand that this needs about 0.5 R (step 0 power: 0.78 - 0.93 R on these lots).
@@ -187,6 +190,8 @@ Place 0.5 % on one 500 $ deposit at 1x: 288 of 331 lots, 2 564 $, drawdown 90 $ 
 
 Both hold, or held within 60 s, a lot of one coin and side at 188 - 195 of the 421 fills. Our price is the better one in 177 - 181 pairs of 188 - 195, by 7.6 - 8.1 % (median); the live lot entered first, 3.7 s earlier (median). In those pairs our lots made +644 to +700 $, the live lots -264 to +134 $.
 
+Live is charged the book here, H-537 the tape. On equal terms both make 2 142 - 2 174 $ at a drawdown of 168 - 179 $; without the last half hour before a delisting and with the row at 250 ms 1 678 - 1 746 $ at 188 - 199 $. At live's drawdown that is 501 - 616 $ and -9 .. +35 $ more than live alone (verifier).
+
 ### After the fill, the touch, the refusal (rows, after the reading; `r-after.tsv`; true wall 1.5 %, move our way from our price, median / mean %)
 
 | row | n | 1 s | 10 s | 60 s |
@@ -201,11 +206,12 @@ Both hold, or held within 60 s, a lot of one coin and side at 188 - 195 of the 4
 
 ### Not checked
 
-- A mark row known later than stamp + 95 ms (the recorder of these files is at 204 ms median): the order would be priced from an older wall.
-- Our own order's effect on the book, and a market exit refused by the price bound.
+- The size is not cut to the traded $, unlike the live rule's: 20 lots are too large and carry 312 $ of the 1 739. A market exit refused by the price bound: 5 of 195 stops, 27 $ (verifier).
+- Our own order's effect on the book.
 - New days: every number here is from days whose rows were seen before the page was written.
 - Orders resting at the ms of a fill, and their margin: the deposit book takes lots when they are filled, not when they are sent. $ printed beyond our price. A flight longer than 4 ms inside a blow. 3 538 orders and 12 569 moves a day for 5.3 fills.
 - The candidate bar was passed by a cell chosen after its own 8 levels x 3 horizons on these days.
+- 50 fills (396 $ of the 1 739) stand in the last half hour before a delisting at 09:00 UTC (PUMPBTCUSDT 27, 1000000BOBUSDT 16, MITOUSDT 6, PROMPTUSDT 1), when Binance as a rule takes no new positions; its notices for these four are not read (verifier).
 
 ### Time
 
