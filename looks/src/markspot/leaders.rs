@@ -1,0 +1,271 @@
+//! Who leads: coin by coin, the spot venue whose own move since the last row's moment foretells the next index row with the least error, on the rows
+//! where all the coin's venues are heard; beside it the sum, and the venue of the larger turnover of the day before (the venues' public day candles).
+
+use super::{Args, Source, DAY_MS, FUT, HOUR_MS};
+use anyhow::Result;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::Path;
+
+/// ms before the stamp at which the move is known.
+const AHEAD: [i64; 3] = [0, 250, 500];
+/// The read one of `AHEAD`.
+const MAIN: usize = 1;
+/// A coin is judged from this many rows of 0.3 % and more.
+const LEAST_BIG: u64 = 30;
+
+/// (venue, symbol) -> day number -> quote turnover.
+pub type Turnover = HashMap<(String, String), BTreeMap<i64, f64>>;
+
+pub fn turnover(a: &Args) -> Result<Turnover> {
+    let mut out = Turnover::new();
+    for line in std::fs::read_to_string(a.work.join("klines.tsv"))?.lines() {
+        let Some((venue, sym)) = line.split_once('\t') else {
+            continue;
+        };
+        let Ok(raw) = std::fs::read(
+            a.work
+                .join("klines")
+                .join(venue)
+                .join(format!("{sym}.json")),
+        ) else {
+            continue;
+        };
+        let Ok(j) = serde_json::from_slice::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        // the list of candles, the column of the open time and of the quote turnover
+        let (list, value) = match venue {
+            "binance_spot" => (&j, 7),
+            "okx_spot" => (&j["data"], 7),
+            "bybit_spot" => (&j["result"]["list"], 6),
+            "bitget_spot" => (&j["data"], 6),
+            "gate" => (&j, 1),
+            "kucoin" => (&j["data"], 6),
+            _ => continue,
+        };
+        let num = |v: &serde_json::Value| {
+            v.as_f64()
+                .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+        };
+        let mut days = BTreeMap::new();
+        for c in list.as_array().map(Vec::as_slice).unwrap_or_default() {
+            let (Some(t), Some(q)) = (num(&c[0]), num(&c[value])) else {
+                continue;
+            };
+            let t = t as i64;
+            // seconds or ms
+            let t = if t < 100_000_000_000 { t * 1000 } else { t };
+            days.insert(t.div_euclid(DAY_MS), q);
+        }
+        out.insert((venue.into(), sym.into()), days);
+    }
+    Ok(out)
+}
+
+pub struct Lead {
+    coin: String,
+    venues: Vec<String>,
+    pub n: u64,
+    big: u64,
+    moves: f64,
+    /// [ahead][venue] then the sum
+    err: Vec<Vec<f64>>,
+    /// the same on the rows of 0.3 % and more
+    err_big: Vec<Vec<f64>>,
+    moves_big: f64,
+    /// mean quote turnover of the day before the coin's blow hours, by venue (NaN = no candle)
+    turn: Vec<f64>,
+}
+
+impl Lead {
+    pub fn new(coin: &str, venues: Vec<String>) -> Lead {
+        let n = venues.len() + 1;
+        Lead {
+            coin: coin.into(),
+            venues,
+            n: 0,
+            big: 0,
+            moves: 0.0,
+            err: vec![vec![0.0; n]; AHEAD.len()],
+            err_big: vec![vec![0.0; n]; AHEAD.len()],
+            moves_big: 0.0,
+            turn: Vec::new(),
+        }
+    }
+
+    /// `base` = the last row's moment, `t` = the stamp of the row foretold.
+    #[allow(clippy::too_many_arguments)]
+    pub fn row(
+        &mut self,
+        px: &[&Vec<(i64, f64)>],
+        core: &[usize],
+        weight: &[f64],
+        t: i64,
+        base: i64,
+        idx: f64,
+        pidx: f64,
+    ) {
+        let last = |k: usize, at: i64| {
+            let s = px[k];
+            let i = s.partition_point(|x| x.0 <= at);
+            i.checked_sub(1)
+                .filter(|&i| at - s[i].0 <= 10_000)
+                .map(|i| s[i].1)
+        };
+        let Some(p0) = core
+            .iter()
+            .map(|&k| last(k, base))
+            .collect::<Option<Vec<f64>>>()
+        else {
+            return;
+        };
+        let moved = (idx - pidx).abs() / pidx;
+        let big = moved >= 0.003;
+        self.n += 1;
+        self.big += u64::from(big);
+        self.moves += moved;
+        if big {
+            self.moves_big += moved;
+        }
+        for (a, &ahead) in AHEAD.iter().enumerate() {
+            let (mut sum, mut w) = (0.0, 0.0);
+            for (i, &k) in core.iter().enumerate() {
+                let known = t - ahead;
+                let r = if known > base {
+                    last(k, known).map_or(0.0, |p| p / p0[i] - 1.0)
+                } else {
+                    0.0
+                };
+                let e = (pidx * (1.0 + r) - idx).abs() / pidx;
+                self.err[a][i] += e;
+                if big {
+                    self.err_big[a][i] += e;
+                }
+                sum += weight[i] * r;
+                w += weight[i];
+            }
+            let e = (pidx * (1.0 + sum / w) - idx).abs() / pidx;
+            self.err[a][core.len()] += e;
+            if big {
+                self.err_big[a][core.len()] += e;
+            }
+        }
+    }
+
+    pub fn turnover(&mut self, turn: &Turnover, list: &[Source], hours: &[i64]) {
+        let days: BTreeSet<i64> = hours.iter().map(|h| h * HOUR_MS / DAY_MS - 1).collect();
+        self.turn = self
+            .venues
+            .iter()
+            .map(|v| {
+                let Some(s) = list.iter().find(|s| s.venue == *v && s.venue != FUT) else {
+                    return f64::NAN;
+                };
+                let Some(c) = turn.get(&(v.clone(), s.vsym.clone())) else {
+                    return f64::NAN;
+                };
+                let have: Vec<f64> = days.iter().filter_map(|d| c.get(d).copied()).collect();
+                // a cross pair's turnover is in the other coin: not comparable
+                if have.is_empty() || s.leg.is_some() {
+                    f64::NAN
+                } else {
+                    have.iter().sum::<f64>() / have.len() as f64
+                }
+            })
+            .collect();
+    }
+
+    fn skill(&self, a: usize, i: usize) -> f64 {
+        1.0 - self.err[a][i] / self.moves
+    }
+
+    fn best(&self, a: usize) -> usize {
+        (0..self.venues.len())
+            .min_by(|&x, &y| self.err[a][x].total_cmp(&self.err[a][y]))
+            .unwrap_or(0)
+    }
+}
+
+pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
+    leads.sort_by(|a, b| a.coin.cmp(&b.coin));
+    let mut t = String::from("coin\trows\trows 0.3 %+\tvenue (turnover $ of the day before): skill at 0 / 250 / 500 ms ahead, skill on rows 0.3 %+ at 250\tsum: the same\tbest at 250\tlargest turnover\n");
+    for l in leads.iter() {
+        let one = |i: usize| {
+            format!(
+                "{:.3} / {:.3} / {:.3}, {:.3}",
+                l.skill(0, i),
+                l.skill(1, i),
+                l.skill(2, i),
+                1.0 - l.err_big[MAIN][i] / l.moves_big
+            )
+        };
+        let v: Vec<String> = l
+            .venues
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                format!(
+                    "{n} ({:.0}): {}",
+                    l.turn.get(i).copied().unwrap_or(f64::NAN),
+                    one(i)
+                )
+            })
+            .collect();
+        let top = (0..l.venues.len())
+            .filter(|&i| l.turn.get(i).is_some_and(|x| x.is_finite()))
+            .max_by(|&x, &y| l.turn[x].total_cmp(&l.turn[y]));
+        t.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            l.coin,
+            l.n,
+            l.big,
+            v.join("; "),
+            one(l.venues.len()),
+            l.venues.get(l.best(MAIN)).map_or("-", String::as_str),
+            top.map_or("-", |i| l.venues[i].as_str())
+        ));
+    }
+    std::fs::write(out.join("leaders-coins.tsv"), t)?;
+    let mut t = String::new();
+    let judged: Vec<&Lead> = leads
+        .iter()
+        .filter(|l| l.venues.len() >= 2 && l.big >= LEAST_BIG)
+        .collect();
+    t.push_str(&format!("coins with two and more spot venues on tape: {}; judged ({LEAST_BIG}+ rows of 0.3 %): {}\n", leads.iter().filter(|l| l.venues.len() >= 2).count(), judged.len()));
+    for (a, ahead) in AHEAD.iter().enumerate() {
+        // venue -> (coins it is on, coins it is the best of)
+        let mut by: BTreeMap<&str, (usize, usize)> = Default::default();
+        let (mut top_known, mut top_best, mut chance, mut sum_beats) =
+            (0usize, 0usize, 0.0, 0usize);
+        let (mut skill_sum, mut skill_best, mut skill_top, mut skill_top_n) =
+            (0.0, 0.0, 0.0, 0usize);
+        for l in &judged {
+            for v in &l.venues {
+                by.entry(v).or_default().0 += 1;
+            }
+            let best = l.best(a);
+            by.entry(&l.venues[best]).or_default().1 += 1;
+            sum_beats += usize::from(l.err[a][l.venues.len()] < l.err[a][best]);
+            skill_sum += l.skill(a, l.venues.len());
+            skill_best += l.skill(a, best);
+            if l.turn.iter().all(|x| x.is_finite()) {
+                if let Some(top) =
+                    (0..l.venues.len()).max_by(|&x, &y| l.turn[x].total_cmp(&l.turn[y]))
+                {
+                    top_known += 1;
+                    top_best += usize::from(top == best);
+                    chance += 1.0 / l.venues.len() as f64;
+                    skill_top += l.skill(a, top);
+                    skill_top_n += 1;
+                }
+            }
+        }
+        let n = judged.len() as f64;
+        t.push_str(&format!("\n{ahead} ms ahead\n  the best single venue is the one of the larger turnover of the day before: {top_best} of {top_known} coins (chance {chance:.0})\n  the weighted sum beats the best single venue: {sum_beats} of {}\n  mean skill over coins: sum {:.3}, best single (chosen with hindsight) {:.3}, the larger-turnover venue {:.3}\n  venue: coins it is on, coins it is best of\n", judged.len(), skill_sum / n, skill_best / n, skill_top / skill_top_n as f64));
+        for (v, (on, best)) in &by {
+            t.push_str(&format!("    {v}: {on}, {best}\n"));
+        }
+    }
+    std::fs::write(out.join("leaders.txt"), t)?;
+    Ok(())
+}

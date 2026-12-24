@@ -4,6 +4,7 @@
 
 mod behind;
 mod fillcap_tables;
+mod markspot;
 mod spent;
 
 use anyhow::Result;
@@ -73,6 +74,8 @@ struct SpentArgs {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
+    MarkSpot(markspot::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
     FillCapTables {
         /// the dump directory
@@ -89,6 +92,7 @@ enum Cmd {
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::MarkSpot(a) => markspot::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
