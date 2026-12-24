@@ -115,3 +115,76 @@ Five rules without a tuned threshold were tried on live 1504 (one 500 $ deposit 
 - **Next:** question 1 of section 6, then rule E beside whatever opens new days.
 
 Reader: srv `/data/tk1125/critic-small/behr.rs`, outputs `behr-{a..i}.txt`. Not checked: the books themselves, the engine with size E (a smaller lot frees deposit, counted; order slots are not), any new day.
+
+# H-541 page (`eat-time-draft.md` @ 442b0b2ee), 24.12.2026
+
+**FIX, 6 texts. The pace is not one sweep, but it is a clock: once `behind` and the depth are held, what is left of it follows the length of the stick (-0.69 on A, -0.89 on B) and not the dollars (-0.02, -0.03). So the page would ask the age of the stick again (H-529, H-532). Main mark: the dollars the stick has already spent. The joined set chooses by the future and must keep the first order of a burst, not B's. The test then sees 12.5 points; the money itself gave 15 - 23. The pair with the pace was my own question 1; this corrects it.**
+
+Scope vs owner words: «иссяканию ее инерции» - dollars spent say how large the push is, the length how old; the page mixes them in one number. «Если она еще летит» - kept by the first order of a burst, lost by the page's join.
+Speed first: the tape of all 6 639 marked rows (not 30) in one pass of 92 s with the build, the counts in 22 s; the rows are stored, the run needs no tape again.
+Drop basis: 3 conditions, 3 checked as detectors (A beside B: selects by the future, below; no `behind`: named by the page; a stick of 1 ms: 11 % of A, 6 % of B), 0 only label, 1 reject (LYNUSDT).
+False positive: the page's deal of single lots has an SE of 1.4 points where the real one is 3.3 - 4.5: its «band of no knowledge» is two to three times too narrow.
+False negative: «over 2.8 SE» passes only half the time when the true effect is 2.8 SE.
+
+Blind: no stop and no R was read beside the pace, the dollars spent or the length. Stops met dealt marks only; stop shares of the groups of item 3 have no mark in them.
+
+## 1. Is it a pace
+The 2 ms in my first record are from the first 3 % print to the send, not from the stick's start.
+
+| | A, 3 - 5 % quick | B, live 5 % |
+|---|---|---|
+| start to the send, ms: 25 / 50 / 75 / 90 of 100 | 3 / **8** / 30 / 331 | 7 / **82** / 779 / 1 558 |
+| start to the last print in 1 ms / up to 2 / up to 10 | 11 / 20 / 59 % | 6 / 10 / 30 % |
+| over half of the dollars in one ms / over 0.9 | 29 / 8 % | 25 / 7 % |
+| `eat`, ms: 25 / 50 / 75 | 1.6 / 3.6 / 10 | 4.7 / 35 / 288 |
+| $ behind over $ spent: 25 / 50 / 75 | 0.29 / 0.43 / 0.67 | 0.27 / 0.44 / 0.74 |
+
+- One sweep is the exception. But `pace` runs with the length (-0.57, -0.82) and hardly with the dollars (0.24, 0.47); `eat` is the length again (0.84, 0.91). In a coin's next episode `pace` repeats 0.13 / 0.40, dollars spent 0.52 / 0.63.
+- **The unit is not a time.** The median `eat` on A is 3.6 ms, under our own flight of 4, while the stop is asked within 1 000.
+- **One main mark: `spent`, the $ of the stick's side from its start to our send.** It is defined for a stick of 1 ms. Dollars per 1 % of the way is the same mark (0.99, 0.98), prints nearly (0.83, 0.87).
+
+Six of the 24 lots drawn, one a coin: PIPPINUSDT 33 prints in 1 ms, 36 985 $; UAIUSDT 73 in 3; POWERUSDT 254 in 4; RIVERUSDT 738 in 21 ms with prints, 639 679 $; QUSDT 1 246 over 742 ms; BEATUSDT 91 prints, 4 098 $ over 343 ms.
+
+## 2. Does the test ask the thesis
+- With `pace`: no. Held by `behind` and the depth, 0.87 (A) and 0.65 (B) of its spread is left, and that is the length.
+- With `spent`: yes, at a price. It is the thickness of the book first (0.78 / 0.83 with `behind`, 0.69 with the depth): a way of 3 % costs what stands on it. With both held 0.36 / 0.29 of its spread is left, the money beyond what the book would explain, which is the flow the thesis means. Both stay held.
+- **The time to the fill is missing.** 66 % of B is filled later than 24 ms after the send, 30 % later than 1 s; the time runs with the pace at -0.44, and the late ones are stopped less (38 / 29 / 25 % for up to 24 ms / 1 s / later). Not held, it would pass for the pace's knowledge.
+
+## 3. The joined set
+| a grid | lots | stopped within 1 s | went on to 5 % |
+|---|---|---|---|
+| A with a marked lot of B within 60 s | 130.8 | 81.3 % | 93 % |
+| - B's order sent after A's | 129.8 | **81.9 %** | 93 % |
+| the same bursts counted as B's | 130.8 | 26.8 % | |
+| A without | 367.2 | 36.4 % | 35 % |
+
+- **Yes, it chooses by the future.** The burst is given to B because the stick went on, and an 82 % loser enters as a 27 % one. The set's stop share falls from 37.0 to 32.3 %.
+- Turned round it is clean and the same size: **the first order of a burst counts.** All 498 of A stay; a lot of B whose coin and side had a lot of A sent in the 60 s before leaves, known at its own send. 1 530 lots against 1 529.
+
+## 4. What the test can see
+SE from marks with the ties to `behind` and the depth and the coin's own part, whole coins dealt, no knowledge; the widest of deals, 3-day blocks and coin-days. Side, set, blow class, month and time to the fill held.
+
+| 2.8 SE, points | lots | `spent` | `pace` |
+|---|---|---|---|
+| **first order of a burst** | 1 530 | **12.5** | 9.5 |
+| A / B | 498 / 1 162 | 25.7 / 14.4 | 16.5 / 10.5 |
+| fine | 541 | 18.8 | 14.4 |
+
+- `behind` itself gave 22.9 on A and 15.3 on B. A second mark must be nearly as strong as the money to be seen. The fine step alone will not answer.
+- **The rule cannot come out as written.** 2.8 SE is what is seen in 80 of 100 when the bar is «the band is off zero»; as a bar of its own it needs 16 points for the same 80. The same slip as my 16 in H-540.
+- «Not 1 = the inertia adds nothing» cannot be said either: with nothing there the band is about 9 points to each side. With a third word every outcome has a name; at a true zero «not over 12.5» comes out in about 78 of 100.
+- **Step 2 would throw the money away.** `behind` over `spent` ranks almost unlike `behind` (0.13, 0.07), `eat` 0.41 and -0.16. Put in the frozen size it replaces the mark that holds in R by another one.
+
+## Texts to paste
+1. **Marks:** «`spent` (the main mark): $ of the prints whose taker goes the stick's way, from the stick's start to our send. `pace` (`spent` over the ms) and the length in ms are rows without a word: with `behind` and the depth held the pace is the length of the stick (rank correlation -0.69 / -0.89, critic), asked by H-529 and H-532. `eat` is not used.» Title: «does the size of the push add to the money before our stop».
+2. **Main set:** «A and B together, a burst counted once by its first order: every lot of A, and a lot of B unless a lot of A on the same coin and side was sent in the 60 s before it. Counting the burst as B's would choose by the future: in 129.8 of 130.8 the 5 % order came after ours, and these lots of A are stopped in 82 %. 1 530 lots a grid.»
+3. **One test:** «Difference in points between the upper and the lower third of the rank of `spent`; held: the ranks of `behind` and of the depth within 2 %, the side, the set, the blow class, the month and the time from the send to the fill (up to 24 ms, up to 1 s, later). Band of no knowledge: what is left of `spent` after `behind` and the depth, dealt by whole coins inside month and side and added back; four grids of one lot move together.»
+4. **Reading 1:** «The size of the push adds = the band of the difference is off zero, more spent is stopped more, A and B have the same sign. The test sees 12.5 points in 80 of 100 (critic). Band off zero the other way: a spent stick is stopped less, a row for the owner's «иссякание», no size.»
+5. **Reading 2 and 3:** «If 1: one row in R, the slope of `spent` with `behind` and the depth held. No size is changed: size x min(1, $ behind / border) stays as frozen, `spent` is asked beside it on new days. Not 1 and the upper end of the band under 12.5: «the push adds less than 12.5 points to the money behind». Not 1 otherwise: «not decidable on these days».»
+6. **Drop basis, second row:** «a lot of B within 60 s after a lot of A | ours | same coin and side, by the send | critic: known at B's send | 129.8 lots a grid of B leave, a row». The row «a stick of 1 ms»: «11 % of A, 6 % of B; nothing leaves».
+
+## Development
+- What works: the money behind as the size, untouched by this page. What is worth the count here: whether a push larger than its book explains goes on to our stop; the rows are stored, so it costs seconds.
+- After it, if the band is off zero: `spent` with rule E on new days. If not: the same money seen after the stick has come (question 2 of section 6), the only one that looks at the algorithm and not at the coin.
+
+Rows on srv `/data/tk1125/critic-small/tape.tsv` (cell, grid, coin, side, send; start, first and last print, prints, $), readers `tape.rs`, `eat.rs`, outputs `eat-*.txt`. Start as in H-532; prints of the send's own ms are in. Not checked: the R a second mark would have to bring.

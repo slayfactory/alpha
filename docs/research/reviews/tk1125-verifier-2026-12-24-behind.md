@@ -74,3 +74,14 @@ Without the 144 lots of the first two rows step 1 is 2.5 - 3.5 points [-16, +23]
 
 ## 8. Not checked
 The books of 303 coin-hours fetched into memory; the rows «without lots beside a 5 % lot», «coin means off» and the caps; the set of the 3 - 5 % lots; the engine's fills; what the result means for a trade (the critic's).
+
+## 9. Delta: `t3/tk1125-behind-run` @ b0b67c8bbc32d4b9f5a34e032f58d9559640efc7
+**Verdict: LAND on the diff.** CI of this head was still running on both workflows when this was written, so no green is claimed; `tools/land.sh` refuses the head until both are.
+Scope vs owner words: unchanged; the note now says itself that the mark is not shown to know that the stick goes on.
+Speed first: the diff, the texts and the knowledge-base check only, seconds; nothing recounted, no number moved.
+- Code: the only change in `looks/` is `main.rs`: the arguments of `behind` stand in a boxed struct, the same ten flags with the same defaults, passed on one to one. `behind.rs` and `behind/money.rs` are byte-equal, `cargo fmt --check` passes. That windows accepts it is CI's to say.
+- Tables, the registered page and both launchers: byte-equal to the returned head.
+- The critic's seven texts stand word for word; my texts 2 - 8 are in, with my numbers beside the critic's words.
+- Merge of 743db2a84: outside this task's own files it differs from that head by one line, `wall-stand.md` «the first three». Card items 28 - 31 and both sections are kept, no conflict marks, `kb.py check` 0 errors, the merge into master is clean.
+- Wishes, not blocking: «The executor's reading as first written» now holds two sentences of mine, so «with the verifier's corrections» fits better; the note cites the critic's record, which is on `t3/tk1125-behind-critic` only and should land too.
+- The critic's own numbers (stop hit within 1 s, ranks inside each month, the size rule) are quoted, not recounted by me.
