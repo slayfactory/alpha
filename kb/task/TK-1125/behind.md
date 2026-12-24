@@ -5,6 +5,15 @@ Owner: «надо как то придумать чтобы не втыкать�
 Executor, 24.12.2026. Page: `behind-draft.md` (PS-1550). Reader `alpha-look behind` (`looks/src/behind.rs`, `looks/src/behind/money.rs`), glue `tools/p42/tk1125/behind.sh` and `behind_walk.sh`. Tables `behind/` (from srv `/data/tk1125/behind/out`). Seen days: 1 October - 18 December 2026.
 
 ## Result
+The critic's texts (`docs/research/reviews/tk1125-critic-2026-12-24-behind-reading.md`, FIX, 7 texts) are quoted here and below; the word: «a candidate for the size, by step 2 alone; not shown to know that the stick goes on».
+
+«Step 1 met the bar by 0.6 point, and it does not hold inside the months: with ranks taken inside each month 8.6 points [-5.0, 22.2]. The mark is not shown to know that the stick goes on to 5 %.»
+
+«A candidate for the size, by step 2 alone. The page's rule 4 asked for both steps; step 1 is counted as passed by the letter and not used.»
+
+«What it parts is the stop: hit within 1 s in 56.6 / 48.8 / 39.2 % by thirds, 22.9 points less placebo [7.8, 37.5]; live 5 % lots 15.3 [9.0, 27.7], their fine step 2.5 [-13.9, 17.6]. An outcome chosen after the page was read, on seen days: a row.»
+
+The executor's reading as first written:
 - **Step 1 is met, by 0.6 of a point.** Share that went on to 5 % within 1 s after our send: lower third of `behind` 56.6 %, middle 50.6 %, upper 43.4 %. Lower less upper with side, blow class and depth held, less placebo: **16.6 points [3.1, 29.7]** (bar 16; 3-day blocks, the wider; placebo mean 11.2, p 0.001).
 - **Step 2: the mark holds in R.** Upper third less lower, depth held, less placebo: **+0.97 R a lot [+0.13, +2.00]** (3-day blocks), p 0.001. Sides before placebo: short +1.82, long +0.94. Price step held: +0.82 [+0.07, +1.71].
 - **By the page: readings 1 and 2 met, 3 not** (56.6 % of the lots under the border went on, over 75 % was needed). That is rule 4, a candidate for the size, not a reason to refuse. Two tries, fourth reading of `behind` in R.
@@ -37,6 +46,8 @@ Books: 469 coin-hours, 166 from the store, 303 fetched into memory (6 062 MB), 0
 
 `storm` has no thirds here (over a third of the lots are tied at zero). `load`, `unload`, `crowd`, `memory`, `hand` are not computed: PS-1529's tables hold them for the 5 % cell only.
 
+Critic, under step 1: «The placebo's mean of 11.2 is the mark itself: 40 % of the lots keep their own value in a deal (47 of 147 day-sides hold one coin). «Less placebo» is about 60 % of the gap between the thirds; dealt over any day the gap is 27.5 [14.3, 41.5].»
+
 ## Step 2 rows (upper third less lower, R a lot, less placebo)
 | row | lots | difference | band |
 |---|---|---|---|
@@ -54,6 +65,10 @@ Books: 469 coin-hours, 166 from the store, 303 fetched into memory (6 062 MB), 0
 | lots beside a 5 % trade (apart) | 135 | +1.18 | -0.77 .. +4.19 |
 
 R a lot by third: -0.24 / +0.29 / +0.64 (fine +0.22 / +0.57 / +0.89). The object's mean is +0.23 R at our own side's price (the mend of `book::load`, on the walk `--beyond-after`); at the lot-alone price it is +0.30, the page's number. The split went on / did not is -0.31 / +0.92 lot-alone (reproduced) and -0.44 / +0.91 mended.
+
+Critic, under step 2: «Of +0.97 R the three coins carry 0.22, the 135 burst lots 0.05, the hole in the book at the stop 0.25, «went on» about 0.06. Without the three coins and the bursts +0.88 [+0.28, +1.44].»
+
+Critic, on the shape: «The ratio of `behind` to the depth is not a coin's quantity (it does not repeat in the next episode, -0.03) and parts R by +0.30 [-0.23, +1.14]. The mark is the plain dollars between the extreme and the stop; the bad corner is little behind in a thin book, -0.13 R against +0.31 .. +0.57 in the other three.»
 
 ## The border and the set on 500 $
 Border (lower third inside each side of these lots): **50 067 $ short, 35 425 $ long**.
@@ -80,6 +95,8 @@ One 500 $ deposit a grid; «refused» = the lots under the border taken out. $ o
 | | | refused | 1 079 | 216 | 37 | 10.9 | 356 | 59 % | 2.35 | -17 | 2.17 / -0.84 | 660 / 293 / 127 | 588 / 492 | 1 243 |
 
 The 3 815 $ «at the drawdown of all» of the first family is one lot: LIGHTUSDT (-118 $) is its drawdown. Live 1504 «all» reproduces 1 139 trades (1 361 $ against 1 363 $ in the card). The H-539 engine cell is not verified yet and was not used; the 3-5 % stored lots stand in. The mark exists for 1 162 of 1 318 lots a grid of 1504; lots without it are kept.
+
+Critic, under the set: «Size frozen for new days: the lot's size times min(1, $ behind / border), border 50 067 $ short, 35 425 $ long, one of five rules tried. Seen days, live 1504: every 1 383 to 1 401 $, drawdown 151 to 102; fine 1 055 to 1 083 $, 42 to 40. On every contract the same sizes dealt among the day's coins do as well in 24 % of deals. Asked on new days by R over the border less R under it.»
 
 ## Hand check, 5 lots (`behind/hand.txt`)
 | coin, side | extreme: orders / tape | stop = entry × (1 ∓ r) | $ to stop less $ to extreme | first 5 % print after the send | went on |
