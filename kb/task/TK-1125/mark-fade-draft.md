@@ -52,3 +52,6 @@ Holm over the two at once. They are two of the four rules the study may send to 
 | hours without mark rows | ours | the store holds hours near a blow or near the wall | known | said beside every number |
 
 Tries: 2, both here. Stop rule: whatever comes, no second read of the closed half with another number in these two rules.
+
+## Amendment, 25.12.2026 (after the closed read; the critic of the protocol)
+The sentence «A third is kept for the traded form of rule 1» is struck. The closed half is open for every lot against the wave, its stop, way out, size and moment are already printed there: the traded form is found on the open half and goes to new days (`В-358`: on his word only).
