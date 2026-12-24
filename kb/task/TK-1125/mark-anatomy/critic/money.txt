@@ -1,0 +1,113 @@
+rows of 1 % and more, in blows and outside together (which it is, is known only afterwards): 23849, coin-days 2093
+
+## A. With the foretold wave: market in at the row's stamp + 99 ms our side's print, market out at the next row's + 250 ms the other side's; fee 0.07
+no next row or late 70; runs 781, of them longer than one row 157
+all | n 1052 | before +0.176 | after +0.106 [-0.020; +0.221] | seen 0.173 | a coin-day -0.134 | best coin 22 % of the sum
+first row of a run | n 781 | before +0.190 | after +0.120 [+0.002; +0.239] | seen 0.170 | a coin-day -0.109 | best coin 32 % of the sum
+one run = one lot | n 781 | before +0.229 | after +0.159 [+0.015; +0.304] | seen 0.207 | a coin-day -0.109 | best coin 21 % of the sum
+second and later | n 271 | before +0.137 | after +0.067 [-0.229; +0.366] | seen 0.425 | a coin-day -0.191 | best coin 100 % of the sum
+legs by the middle, first row of a run: +99 .. +250 +0.070, +250 .. next +50 -0.105, the foretold wave +0.281, whole +0.246 [+0.127; +0.364]
+legs by the middle, second and later: +99 .. +250 +0.072, +250 .. next +50 -0.256, the foretold wave +0.366, whole +0.182 [-0.081; +0.455]
+matched zero itself, the same lot + 99 .. + 1 250 | n 1052 | before +0.021 | after -0.049 [-0.089; -0.010] | seen 0.056 | a coin-day -0.094 | best coin 10 % of the sum
+less the matched zero, all (no fee) | n 1052 | before +0.152 | after +0.152 [+0.036; +0.262] | seen 0.161 | a coin-day -0.038 | best coin 14 % of the sum
+less the matched zero, first row (no fee) | n 781 | before +0.162 | after +0.162 [+0.043; +0.279] | seen 0.169 | a coin-day -0.025 | best coin 25 % of the sum
+less the matched zero, second and later (no fee) | n 271 | before +0.126 | after +0.126 [-0.159; +0.403] | seen 0.401 | a coin-day -0.085 | best coin 51 % of the sum
+
+## B. With a printed row, known at + 99 ms; fee 0.07
+0.3 - 1 | out at 200 | by the middle +0.027 | n 18930 | before +0.012 | after -0.058 [-0.067; -0.047] | seen 0.015 | a coin-day -0.073 | best coin 5 % of the sum
+0.3 - 1 | out at 250 | by the middle +0.032 | n 18930 | before +0.013 | after -0.057 [-0.067; -0.046] | seen 0.015 | a coin-day -0.070 | best coin 5 % of the sum
+0.3 - 1 | out at 300 | by the middle +0.030 | n 18930 | before +0.010 | after -0.060 [-0.069; -0.049] | seen 0.015 | a coin-day -0.072 | best coin 4 % of the sum
+0.3 - 1 | out at 500 | by the middle +0.020 | n 18930 | before +0.002 | after -0.068 [-0.079; -0.054] | seen 0.018 | a coin-day -0.079 | best coin 5 % of the sum
+0.3 - 1 | out at 1000 | by the middle +0.020 | n 18930 | before +0.006 | after -0.064 [-0.076; -0.049] | seen 0.020 | a coin-day -0.081 | best coin 6 % of the sum
+1 - 2.9 | out at 200 | by the middle +0.069 | n 22216 | before +0.043 | after -0.027 [-0.045; -0.012] | seen 0.024 | a coin-day -0.078 | best coin 13 % of the sum
+1 - 2.9 | out at 250 | by the middle +0.076 | n 22216 | before +0.041 | after -0.029 [-0.048; -0.011] | seen 0.027 | a coin-day -0.080 | best coin 12 % of the sum
+1 - 2.9 | out at 300 | by the middle +0.070 | n 22216 | before +0.033 | after -0.037 [-0.057; -0.020] | seen 0.027 | a coin-day -0.084 | best coin 7 % of the sum
+1 - 2.9 | out at 500 | by the middle +0.031 | n 22216 | before -0.003 | after -0.073 [-0.091; -0.059] | seen 0.023 | a coin-day -0.114 | best coin 4 % of the sum
+1 - 2.9 | out at 1000 | by the middle +0.008 | n 22215 | before -0.019 | after -0.089 [-0.104; -0.077] | seen 0.019 | a coin-day -0.126 | best coin 4 % of the sum
+cap | out at 200 | by the middle +0.104 | n 1620 | before +0.118 | after +0.048 [-0.036; +0.153] | seen 0.135 | a coin-day -0.027 | best coin 127 % of the sum
+cap | out at 250 | by the middle +0.124 | n 1620 | before +0.126 | after +0.056 [-0.037; +0.163] | seen 0.143 | a coin-day -0.044 | best coin 114 % of the sum
+cap | out at 300 | by the middle +0.116 | n 1620 | before +0.115 | after +0.045 [-0.074; +0.156] | seen 0.164 | a coin-day -0.085 | best coin 140 % of the sum
+cap | out at 500 | by the middle +0.020 | n 1620 | before +0.026 | after -0.044 [-0.169; +0.069] | seen 0.169 | a coin-day -0.203 | best coin 120 % of the sum
+cap | out at 1000 | by the middle -0.008 | n 1620 | before -0.015 | after -0.085 [-0.232; +0.043] | seen 0.196 | a coin-day -0.265 | best coin 50 % of the sum
+
+## C. Against the row, market in at + 250 ms; fee 0.07
+1 - 2.9 | out at 500 | by the middle +0.045 | n 22205 | before +0.031 | after -0.039 [-0.053; -0.027] | seen 0.018 | a coin-day -0.062 | best coin 5 % of the sum
+1 - 2.9 | out at 1000 | by the middle +0.068 | n 22204 | before +0.053 | after -0.017 [-0.039; +0.001] | seen 0.029 | a coin-day -0.041 | best coin 40 % of the sum
+1 - 2.9 | out at 2000 | by the middle +0.087 | n 22203 | before +0.073 | after +0.003 [-0.019; +0.027] | seen 0.033 | a coin-day -0.003 | best coin 253 % of the sum
+1 - 2.9 | out at 5000 | by the middle +0.140 | n 22202 | before +0.127 | after +0.057 [+0.029; +0.083] | seen 0.039 | a coin-day +0.085 | best coin 24 % of the sum
+1 - 2.9 | out at 10000 | by the middle +0.152 | n 22198 | before +0.137 | after +0.067 [+0.029; +0.104] | seen 0.054 | a coin-day +0.135 | best coin 26 % of the sum
+1 - 2.9 | out at 60000 | by the middle +0.162 | n 22164 | before +0.147 | after +0.077 [-0.008; +0.163] | seen 0.123 | a coin-day +0.329 | best coin 21 % of the sum
+cap | out at 500 | by the middle +0.104 | n 1618 | before +0.124 | after +0.054 [-0.038; +0.176] | seen 0.153 | a coin-day +0.055 | best coin 127 % of the sum
+cap | out at 1000 | by the middle +0.131 | n 1618 | before +0.165 | after +0.095 [-0.014; +0.229] | seen 0.174 | a coin-day +0.121 | best coin 78 % of the sum
+cap | out at 2000 | by the middle +0.131 | n 1618 | before +0.160 | after +0.090 [-0.049; +0.240] | seen 0.207 | a coin-day +0.181 | best coin 85 % of the sum
+cap | out at 5000 | by the middle +0.264 | n 1618 | before +0.296 | after +0.226 [-0.035; +0.472] | seen 0.362 | a coin-day +0.374 | best coin 29 % of the sum
+cap | out at 10000 | by the middle +0.401 | n 1619 | before +0.437 | after +0.367 [+0.029; +0.744] | seen 0.510 | a coin-day +0.634 | best coin 29 % of the sum
+cap | out at 60000 | by the middle +0.698 | n 1613 | before +0.719 | after +0.649 [-0.147; +1.351] | seen 1.070 | a coin-day +1.007 | best coin 36 % of the sum
+1 +, with the futures | out at 500 | by the middle +0.066 | n 18029 | before +0.054 | after -0.016 [-0.033; +0.002] | seen 0.025 | a coin-day -0.051 | best coin 41 % of the sum
+1 +, with the futures | out at 1000 | by the middle +0.101 | n 18028 | before +0.089 | after +0.019 [-0.008; +0.046] | seen 0.038 | a coin-day -0.022 | best coin 52 % of the sum
+1 +, with the futures | out at 2000 | by the middle +0.129 | n 18027 | before +0.117 | after +0.047 [+0.019; +0.078] | seen 0.042 | a coin-day +0.025 | best coin 24 % of the sum
+1 +, with the futures | out at 5000 | by the middle +0.202 | n 18026 | before +0.191 | after +0.121 [+0.079; +0.163] | seen 0.060 | a coin-day +0.133 | best coin 16 % of the sum
+1 +, with the futures | out at 10000 | by the middle +0.236 | n 18022 | before +0.225 | after +0.155 [+0.099; +0.209] | seen 0.079 | a coin-day +0.202 | best coin 17 % of the sum
+1 +, with the futures | out at 60000 | by the middle +0.302 | n 17986 | before +0.288 | after +0.218 [+0.052; +0.371] | seen 0.228 | a coin-day +0.455 | best coin 22 % of the sum
+1 +, index alone, WITH the row | out at 500 | by the middle +0.005 | n 5791 | before -0.010 | after -0.080 [-0.103; -0.062] | seen 0.029 | a coin-day -0.088 | best coin 5 % of the sum
+1 +, index alone, WITH the row | out at 1000 | by the middle +0.016 | n 5791 | before +0.005 | after -0.065 [-0.085; -0.042] | seen 0.031 | a coin-day -0.082 | best coin 9 % of the sum
+1 +, index alone, WITH the row | out at 2000 | by the middle +0.029 | n 5791 | before +0.018 | after -0.052 [-0.077; -0.023] | seen 0.039 | a coin-day -0.070 | best coin 10 % of the sum
+1 +, index alone, WITH the row | out at 5000 | by the middle +0.015 | n 5793 | before +0.003 | after -0.067 [-0.108; -0.023] | seen 0.061 | a coin-day -0.044 | best coin 7 % of the sum
+1 +, index alone, WITH the row | out at 10000 | by the middle +0.033 | n 5792 | before +0.014 | after -0.056 [-0.118; +0.013] | seen 0.093 | a coin-day -0.008 | best coin 18 % of the sum
+1 +, index alone, WITH the row | out at 60000 | by the middle +0.116 | n 5785 | before +0.105 | after +0.035 [-0.041; +0.112] | seen 0.109 | a coin-day +0.124 | best coin 58 % of the sum
+1 +, nothing owed | out at 500 | by the middle +0.045 | n 22259 | before +0.031 | after -0.039 [-0.052; -0.027] | seen 0.018 | a coin-day -0.062 | best coin 5 % of the sum
+1 +, nothing owed | out at 1000 | by the middle +0.068 | n 22258 | before +0.053 | after -0.017 [-0.039; +0.002] | seen 0.029 | a coin-day -0.041 | best coin 40 % of the sum
+1 +, nothing owed | out at 2000 | by the middle +0.087 | n 22257 | before +0.073 | after +0.003 [-0.019; +0.028] | seen 0.033 | a coin-day -0.002 | best coin 209 % of the sum
+1 +, nothing owed | out at 5000 | by the middle +0.142 | n 22256 | before +0.128 | after +0.058 [+0.030; +0.085] | seen 0.039 | a coin-day +0.087 | best coin 23 % of the sum
+1 +, nothing owed | out at 10000 | by the middle +0.153 | n 22252 | before +0.139 | after +0.069 [+0.031; +0.103] | seen 0.051 | a coin-day +0.139 | best coin 26 % of the sum
+1 +, nothing owed | out at 60000 | by the middle +0.162 | n 22218 | before +0.146 | after +0.076 [-0.009; +0.164] | seen 0.124 | a coin-day +0.332 | best coin 20 % of the sum
+1 +, owes 0.3 and more on | out at 500 | by the middle +0.101 | n 1115 | before +0.098 | after +0.028 [-0.041; +0.120] | seen 0.114 | a coin-day +0.050 | best coin 166 % of the sum
+1 +, owes 0.3 and more on | out at 1000 | by the middle +0.134 | n 1115 | before +0.134 | after +0.064 [-0.028; +0.182] | seen 0.150 | a coin-day +0.137 | best coin 84 % of the sum
+1 +, owes 0.3 and more on | out at 2000 | by the middle +0.078 | n 1115 | before +0.076 | after +0.006 [-0.142; +0.158] | seen 0.214 | a coin-day +0.152 | best coin 885 % of the sum
+1 +, owes 0.3 and more on | out at 5000 | by the middle +0.140 | n 1115 | before +0.125 | after +0.055 [-0.270; +0.392] | seen 0.473 | a coin-day +0.307 | best coin 161 % of the sum
+1 +, owes 0.3 and more on | out at 10000 | by the middle +0.358 | n 1116 | before +0.347 | after +0.277 [-0.078; +0.726] | seen 0.574 | a coin-day +0.606 | best coin 34 % of the sum
+1 +, owes 0.3 and more on | out at 60000 | by the middle +0.230 | n 1112 | before +0.235 | after +0.165 [-0.760; +0.858] | seen 1.156 | a coin-day +0.880 | best coin 75 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 500 | by the middle +0.144 | n 5967 | before +0.121 | after +0.051 [+0.016; +0.090] | seen 0.053 | a coin-day -0.010 | best coin 26 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 1000 | by the middle +0.204 | n 5967 | before +0.177 | after +0.107 [+0.061; +0.170] | seen 0.078 | a coin-day +0.039 | best coin 29 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 2000 | by the middle +0.250 | n 5967 | before +0.224 | after +0.154 [+0.091; +0.235] | seen 0.102 | a coin-day +0.108 | best coin 20 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 5000 | by the middle +0.408 | n 5967 | before +0.382 | after +0.312 [+0.208; +0.403] | seen 0.139 | a coin-day +0.292 | best coin 22 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 10000 | by the middle +0.503 | n 5967 | before +0.475 | after +0.405 [+0.296; +0.507] | seen 0.151 | a coin-day +0.458 | best coin 17 % of the sum
+1 +, pushed 0.3 % and more by + 250 | out at 60000 | by the middle +0.669 | n 5954 | before +0.647 | after +0.577 [+0.373; +0.778] | seen 0.289 | a coin-day +0.942 | best coin 15 % of the sum
+
+## D. A limit against the foretold wave, x % beyond the last print before the stamp, filled by a strict pass inside + 50 .. + 250 ms, market out later; fee 0.049. Zero = the second after a row of 1 - 3 % that owes nothing
+foretold | x 0.1 | seconds 1052 | filled 0.78 | out at 1000 | n 818 | before -0.116 | after -0.165 [-0.293; -0.022] | seen 0.194 | a coin-day -0.083 | best coin 23 % of the sum
+foretold | x 0.1 | seconds 1052 | filled 0.78 | out at 5000 | n 818 | before +0.044 | after -0.005 [-0.420; +0.418] | seen 0.599 | a coin-day +0.204 | best coin 2870 % of the sum
+foretold | x 0.1 | seconds 1052 | filled 0.78 | out at 60000 | n 817 | before +0.091 | after +0.042 [-1.153; +0.933] | seen 1.490 | a coin-day +0.852 | best coin 394 % of the sum
+foretold | x 0.3 | seconds 1052 | filled 0.62 | out at 1000 | n 649 | before -0.067 | after -0.116 [-0.267; +0.034] | seen 0.215 | a coin-day -0.052 | best coin 45 % of the sum
+foretold | x 0.3 | seconds 1052 | filled 0.62 | out at 5000 | n 649 | before +0.162 | after +0.113 [-0.346; +0.583] | seen 0.664 | a coin-day +0.321 | best coin 137 % of the sum
+foretold | x 0.3 | seconds 1052 | filled 0.62 | out at 60000 | n 648 | before +0.219 | after +0.170 [-1.127; +1.239] | seen 1.690 | a coin-day +0.981 | best coin 125 % of the sum
+foretold | x 0.5 | seconds 1052 | filled 0.48 | out at 1000 | n 507 | before +0.004 | after -0.045 [-0.210; +0.112] | seen 0.230 | a coin-day +0.041 | best coin 115 % of the sum
+foretold | x 0.5 | seconds 1052 | filled 0.48 | out at 5000 | n 507 | before +0.238 | after +0.189 [-0.388; +0.741] | seen 0.806 | a coin-day +0.372 | best coin 102 % of the sum
+foretold | x 0.5 | seconds 1052 | filled 0.48 | out at 60000 | n 506 | before +0.671 | after +0.622 [-0.816; +1.784] | seen 1.857 | a coin-day +1.435 | best coin 40 % of the sum
+foretold | x 1 | seconds 1052 | filled 0.25 | out at 1000 | n 268 | before +0.169 | after +0.120 [-0.127; +0.312] | seen 0.313 | a coin-day +0.184 | best coin 50 % of the sum
+foretold | x 1 | seconds 1052 | filled 0.25 | out at 5000 | n 268 | before +0.473 | after +0.424 [-0.432; +1.301] | seen 1.238 | a coin-day +0.500 | best coin 85 % of the sum
+foretold | x 1 | seconds 1052 | filled 0.25 | out at 60000 | n 267 | before +1.198 | after +1.149 [-0.610; +2.454] | seen 2.188 | a coin-day +1.886 | best coin 41 % of the sum
+foretold | x 1.5 | seconds 1052 | filled 0.15 | out at 1000 | n 159 | before +0.191 | after +0.142 [-0.216; +0.466] | seen 0.487 | a coin-day +0.208 | best coin 79 % of the sum
+foretold | x 1.5 | seconds 1052 | filled 0.15 | out at 5000 | n 159 | before +0.389 | after +0.340 [-0.929; +1.693] | seen 1.873 | a coin-day +0.580 | best coin 175 % of the sum
+foretold | x 1.5 | seconds 1052 | filled 0.15 | out at 60000 | n 159 | before +1.251 | after +1.202 [-1.140; +3.288] | seen 3.163 | a coin-day +1.921 | best coin 49 % of the sum
+foretold | x 2 | seconds 1052 | filled 0.10 | out at 1000 | n 102 | before +0.291 | after +0.242 [-0.342; +0.656] | seen 0.713 | a coin-day +0.186 | best coin 84 % of the sum
+foretold | x 2 | seconds 1052 | filled 0.10 | out at 5000 | n 102 | before +0.503 | after +0.454 [-1.256; +2.055] | seen 2.365 | a coin-day +0.668 | best coin 169 % of the sum
+foretold | x 2 | seconds 1052 | filled 0.10 | out at 60000 | n 102 | before +1.347 | after +1.298 [-1.160; +3.416] | seen 3.268 | a coin-day +1.728 | best coin 57 % of the sum
+zero | x 0.1 | seconds 21988 | filled 0.50 | out at 1000 | n 10938 | before -0.027 | after -0.076 [-0.093; -0.054] | seen 0.028 | a coin-day -0.066 | best coin 2 % of the sum
+zero | x 0.1 | seconds 21988 | filled 0.50 | out at 5000 | n 10938 | before +0.079 | after +0.030 [-0.010; +0.069] | seen 0.057 | a coin-day +0.108 | best coin 50 % of the sum
+zero | x 0.1 | seconds 21988 | filled 0.50 | out at 60000 | n 10926 | before +0.106 | after +0.057 [-0.078; +0.219] | seen 0.212 | a coin-day +0.451 | best coin 27 % of the sum
+zero | x 0.3 | seconds 21988 | filled 0.24 | out at 1000 | n 5282 | before +0.008 | after -0.041 [-0.065; -0.003] | seen 0.045 | a coin-day -0.006 | best coin 6 % of the sum
+zero | x 0.3 | seconds 21988 | filled 0.24 | out at 5000 | n 5282 | before +0.177 | after +0.128 [+0.046; +0.193] | seen 0.105 | a coin-day +0.213 | best coin 29 % of the sum
+zero | x 0.3 | seconds 21988 | filled 0.24 | out at 60000 | n 5273 | before +0.234 | after +0.185 [-0.030; +0.433] | seen 0.331 | a coin-day +0.771 | best coin 15 % of the sum
+zero | x 0.5 | seconds 21988 | filled 0.13 | out at 1000 | n 2921 | before +0.025 | after -0.024 [-0.058; +0.028] | seen 0.062 | a coin-day +0.049 | best coin 19 % of the sum
+zero | x 0.5 | seconds 21988 | filled 0.13 | out at 5000 | n 2921 | before +0.260 | after +0.211 [+0.084; +0.314] | seen 0.165 | a coin-day +0.345 | best coin 31 % of the sum
+zero | x 0.5 | seconds 21988 | filled 0.13 | out at 60000 | n 2912 | before +0.451 | after +0.402 [-0.016; +0.795] | seen 0.579 | a coin-day +1.067 | best coin 27 % of the sum
+zero | x 1 | seconds 21988 | filled 0.05 | out at 1000 | n 1045 | before +0.139 | after +0.090 [-0.004; +0.201] | seen 0.146 | a coin-day +0.162 | best coin 44 % of the sum
+zero | x 1 | seconds 21988 | filled 0.05 | out at 5000 | n 1045 | before +0.524 | after +0.475 [+0.252; +0.667] | seen 0.296 | a coin-day +0.531 | best coin 32 % of the sum
+zero | x 1 | seconds 21988 | filled 0.05 | out at 60000 | n 1042 | before +1.084 | after +1.035 [+0.131; +1.701] | seen 1.121 | a coin-day +1.611 | best coin 21 % of the sum
+zero | x 1.5 | seconds 21988 | filled 0.02 | out at 1000 | n 473 | before +0.245 | after +0.196 [+0.061; +0.375] | seen 0.225 | a coin-day +0.262 | best coin 41 % of the sum
+zero | x 1.5 | seconds 21988 | filled 0.02 | out at 5000 | n 473 | before +0.767 | after +0.718 [+0.384; +1.040] | seen 0.468 | a coin-day +0.776 | best coin 35 % of the sum
+zero | x 1.5 | seconds 21988 | filled 0.02 | out at 60000 | n 470 | before +1.697 | after +1.648 [+0.410; +2.740] | seen 1.664 | a coin-day +2.266 | best coin 28 % of the sum
+zero | x 2 | seconds 21988 | filled 0.01 | out at 1000 | n 247 | before +0.438 | after +0.389 [+0.143; +0.685] | seen 0.388 | a coin-day +0.442 | best coin 45 % of the sum
+zero | x 2 | seconds 21988 | filled 0.01 | out at 5000 | n 247 | before +0.973 | after +0.924 [+0.409; +1.478] | seen 0.763 | a coin-day +0.930 | best coin 49 % of the sum
+zero | x 2 | seconds 21988 | filled 0.01 | out at 60000 | n 245 | before +2.382 | after +2.333 [+1.268; +3.430] | seen 1.545 | a coin-day +2.545 | best coin 35 % of the sum

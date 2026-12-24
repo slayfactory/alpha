@@ -1,0 +1,26 @@
+## 1. Test 1, one run = one lot, after 0.07
+first print | n 781 of 781 | +0.159 [+0.015; +0.304] | seen 0.207 | coin-day -0.109
+first 500 $ | n 759 of 781 | +0.163 [+0.017; +0.312] | seen 0.211 | coin-day -0.086
+the 500 $ in against the first print, % | n 764 of 781 | +0.028 [+0.002; +0.063] | seen 0.044 | coin-day +0.017
+
+## 2. The same push of 0.3 % and more, the futures 1 % and more that way in 10 s, against it for 10 s after 0.07: by the row's size and by the ms. In at the end of the push, first print; hours of the store, in blows of 5 % and beside big rows
+a row of the cap that way, + 0 .. + 200 | n 410 of 410 | +0.606 [+0.251; +0.978] | seen 0.519 | coin-day +0.549
+b row 1.5 - 2.9 that way | n 1590 of 1590 | +0.537 [+0.388; +0.647] | seen 0.185 | coin-day +0.491
+c row 1 - 1.5 that way | n 2350 of 2350 | +0.342 [+0.241; +0.453] | seen 0.152 | coin-day +0.456
+d row 0.5 - 1 | n 1671 of 1671 | +0.078 [-0.065; +0.231] | seen 0.211 | coin-day +0.269
+e row 0.3 - 0.5 | n 1102 of 1102 | +0.011 [-0.240; +0.272] | seen 0.366 | coin-day +0.058
+f row 0.05 - 0.3 | n 1495 of 1495 | -0.011 [-0.135; +0.104] | seen 0.171 | coin-day +0.114
+g quiet row | n 2184 of 2185 | -0.208 [-0.313; -0.086] | seen 0.162 | coin-day -0.134
+h row the other way | n 1412 of 1412 | -0.098 [-0.310; +0.184] | seen 0.353 | coin-day +0.159
+i no wave: the push - 500 .. - 250 ms before a stamp, in at - 250 | n 7219 of 7230 | -0.240 [-0.292; -0.187] | seen 0.075 | coin-day -0.104
+j no wave: the push + 500 .. + 750 ms, in at + 750 | n 5616 of 5620 | -0.108 [-0.159; -0.054] | seen 0.075 | coin-day +0.040
+
+## 3. The live lots
+lots of the lead 3774, of them with a live lot of any of the four grids, the same side, within 10 s: 415
+lots of the open half with a row I hold 1369; next row foretold on against us 132, of them filled 99 ms and later after the stamp (known in time) 92; four grids together, R a lot
+a row 1 + against us, filled + 0 .. + 49 | a grid 6.0 | n 24 of 24 | +0.125 [-0.826; +1.175] | seen 1.429 | coin-day +0.125
+b row 1 + against us, filled + 50 .. + 249 | a grid 61.0 | n 244 of 244 | +0.507 [-0.006; +0.974] | seen 0.700 | coin-day +0.468
+c row 1 + against us, filled + 250 .. + 999 | a grid 67.0 | n 268 of 268 | +0.222 [-0.158; +0.594] | seen 0.537 | coin-day +0.277
+d row 0.3 - 1 against us, filled + 0 .. + 249 | a grid 19.2 | n 77 of 77 | +0.699 [-0.160; +1.446] | seen 1.147 | coin-day +0.533
+e row 0.3 - 1 against us, filled + 250 .. + 999 | a grid 37.5 | n 150 of 150 | +0.225 [-0.545; +0.916] | seen 1.044 | coin-day -0.058
+f the rest | a grid 151.5 | n 606 of 606 | +0.282 [+0.034; +0.529] | seen 0.354 | coin-day +0.184
