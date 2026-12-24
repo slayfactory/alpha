@@ -600,24 +600,41 @@ fn id(f: &Fill) -> (usize, usize, i8, i64) {
     (f.coin, f.place, f.sd, f.t)
 }
 
+/// How many fills of the first run have a fill of the other on the same coin and side within 1 s: the same blow taken, maybe at another print.
+fn near_in_time(first: &[&Fill], other: &[&Fill]) -> usize {
+    let mut by: HashMap<(usize, i8), Vec<i64>> = HashMap::new();
+    for f in other {
+        by.entry((f.coin, f.sd)).or_default().push(f.t);
+    }
+    first
+        .iter()
+        .filter(|f| {
+            by.get(&(f.coin, f.sd))
+                .is_some_and(|v| v.iter().any(|&t| (t - f.t).abs() <= 1_000))
+        })
+        .count()
+}
+
 /// (d): by place and run, the fills of the first run kept, new ones, and the stops touched before ours could stand.
 fn timed_table(fills: &[Vec<Fill>]) -> String {
-    let mut out = String::from("place_pct\trun\tfills\tkept_of_first\tshare_kept\tnew\tstop_touched_before_it_stands\tshare\tof_the_kept\tshare_of_kept\n");
+    let mut out = String::from("place_pct\trun\tfills\tkept_of_first\tshare_kept\tnew\tstop_touched_before_it_stands\tshare\tof_the_kept\tshare_of_kept\tfirst_taken_within_1s\tshare_within_1s\n");
     for place in ON {
         let of = |k: usize| -> Vec<&Fill> {
             fills.get(k).map_or_else(Vec::new, |v| {
                 v.iter().filter(|f| f.place == place).collect()
             })
         };
-        let first: HashSet<_> = of(0).iter().map(|f| id(f)).collect();
+        let base = of(0);
+        let first: HashSet<_> = base.iter().map(|f| id(f)).collect();
         for k in TIMED {
             let mine = of(k);
             let same: Vec<&&Fill> = mine.iter().filter(|f| first.contains(&id(f))).collect();
             let early = mine.iter().filter(|f| f.early).count();
             let early_same = same.iter().filter(|f| f.early).count();
+            let near = near_in_time(&base, &mine);
             let _ = writeln!(
                 out,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{early}\t{}\t{early_same}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{early}\t{}\t{early_same}\t{}\t{near}\t{}",
                 place_pct(place),
                 RUNS.get(k).map_or("", |r| r.name),
                 mine.len(),
@@ -626,6 +643,7 @@ fn timed_table(fills: &[Vec<Fill>]) -> String {
                 mine.len() - same.len(),
                 num(share(early, mine.len())),
                 num(share(early_same, same.len())),
+                num(share(near, base.len())),
             );
         }
     }
@@ -652,14 +670,15 @@ fn in_window(times: &[i64], t: i64, span: i64) -> usize {
 
 /// (b): by place and arming, the messages a day, the most in 10 s and in a minute, the fills in seconds over the limits and the fills kept.
 fn armed_table(fills: &[Vec<Fill>], msgs: &[Vec<Msg>]) -> String {
-    let mut out = String::from("place_pct\trun\torders_a_day\tmoves_a_day\tcancels_a_day\tmessages_a_day\tmost_in_10s\tmost_in_60s\tfills\tfills_over_300_in_10s\tfills_over_1200_in_60s\tfills_over_either\tkept_of_first\tshare_kept\tnew\n");
+    let mut out = String::from("place_pct\trun\torders_a_day\tmoves_a_day\tcancels_a_day\tmessages_a_day\tmost_in_10s\tmost_in_60s\tfills\tfills_over_300_in_10s\tfills_over_1200_in_60s\tfills_over_either\tkept_of_first\tshare_kept\tnew\tfirst_taken_within_1s\tshare_within_1s\n");
     for place in ON {
         let of = |k: usize| -> Vec<&Fill> {
             fills.get(k).map_or_else(Vec::new, |v| {
                 v.iter().filter(|f| f.place == place).collect()
             })
         };
-        let first: HashSet<_> = of(0).iter().map(|f| id(f)).collect();
+        let base = of(0);
+        let first: HashSet<_> = base.iter().map(|f| id(f)).collect();
         for k in ARMED {
             let log = msgs.get(k).map_or(&[][..], Vec::as_slice);
             let mine: Vec<&Msg> = log.iter().filter(|m| usize::from(m.2) == place).collect();
@@ -673,9 +692,10 @@ fn armed_table(fills: &[Vec<Fill>], msgs: &[Vec<Msg>]) -> String {
                     .is_some_and(|&(span, limit)| in_window(&times, f.t, span) > limit)
             };
             let same = got.iter().filter(|f| first.contains(&id(f))).count();
+            let near = near_in_time(&base, &got);
             let _ = writeln!(
                 out,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{same}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{same}\t{}\t{}\t{near}\t{}",
                 place_pct(place),
                 RUNS.get(k).map_or("", |r| r.name),
                 num(Some(day(SEND))),
@@ -690,6 +710,7 @@ fn armed_table(fills: &[Vec<Fill>], msgs: &[Vec<Msg>]) -> String {
                 got.iter().filter(|f| over(f, 0) || over(f, 1)).count(),
                 num(share(same, first.len())),
                 got.len() - same,
+                num(share(near, base.len())),
             );
         }
     }
