@@ -48,6 +48,8 @@ pub enum Cmd {
     BeforeWallExits(crate::wickentry::beforewall::exits::ExitArgs),
     /// H-537 steps 1 - 5: the tables of the lots
     BeforeWallReading(crate::wickentry::beforewall::reading::ReadingArgs),
+    /// H-537, second page, step 0: can the order stand there
+    BeforeWallStand(crate::wickentry::beforewall::stand::StandArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -63,6 +65,7 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::BeforeWall(a) => crate::wickentry::beforewall::read::run(a),
         Cmd::BeforeWallExits(a) => crate::wickentry::beforewall::exits::run(a),
         Cmd::BeforeWallReading(a) => crate::wickentry::beforewall::reading::run(a),
+        Cmd::BeforeWallStand(a) => crate::wickentry::beforewall::stand::run(a),
     }
 }
 

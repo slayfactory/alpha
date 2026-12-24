@@ -40,6 +40,9 @@ pub struct HoursArgs {
     pub threads: usize,
     #[arg(long)]
     pub out: PathBuf,
+    /// an hour is near when the futures come within this share of the wall
+    #[arg(long, default_value_t = NEAR)]
+    pub near: f64,
 }
 
 /// The minute mark's (high, low) by minute since 1970.
@@ -63,15 +66,15 @@ fn mark_minutes(path: &Path) -> HashMap<i64, (f64, f64)> {
     out
 }
 
-/// Which walls the futures' (high, low) of a minute comes within 3 % of, by the mark's (high, low) of this minute and the one before.
-pub fn near(bound: f64, fut: (f64, f64), mark: (f64, f64)) -> [bool; WALLS.len()] {
+/// Which walls the futures' (high, low) of a minute comes within `share` of, by the mark's (high, low) of this minute and the one before.
+pub fn near(bound: f64, fut: (f64, f64), mark: (f64, f64), share: f64) -> [bool; WALLS.len()] {
     let mut out = [false; WALLS.len()];
     for (w, slot) in out.iter_mut().enumerate() {
         let Some(b) = wall_bound(w, bound) else {
             continue;
         };
-        let up = mark.1 * (1.0 + b) * (1.0 - NEAR);
-        let down = mark.0 * (1.0 - b) * (1.0 + NEAR);
+        let up = mark.1 * (1.0 + b) * (1.0 - share);
+        let down = mark.0 * (1.0 - b) * (1.0 + share);
         *slot = fut.0 >= up || fut.1 <= down;
     }
     out
@@ -118,7 +121,7 @@ fn coin(a: &HoursArgs, sym: &str, bound: f64) -> Result<Coin> {
                 continue;
             };
             let fut = (f64_from_i64(high) / 1e8, f64_from_i64(low) / 1e8);
-            for (w, &is) in near(bound, fut, of_mark).iter().enumerate() {
+            for (w, &is) in near(bound, fut, of_mark, a.near).iter().enumerate() {
                 if !is {
                     continue;
                 }

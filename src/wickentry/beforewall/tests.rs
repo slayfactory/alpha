@@ -202,3 +202,56 @@ fn the_target_needs_a_print_beyond_it() {
     let got = closing(&prints, 98.0, 150, Some(102.0));
     assert_eq!((got.how, got.t_out, got.px), ("target", 300, px(102.0)));
 }
+
+/// The main order over a hand tape under another timing and arming limit, the messages kept.
+fn run_as(
+    prints: &[(i64, f64)],
+    rows: &[(i64, f64)],
+    known: i64,
+    flight: i64,
+    within: Option<f64>,
+) -> (Vec<Order>, Vec<(i64, u8, u8)>) {
+    let marks = marks(rows);
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<i64> = prints.iter().map(|x| px(x.1)).collect();
+    let mut bounds = vec![None; VARIANTS];
+    if let Some(x) = bounds.first_mut() {
+        *x = Some(0.15);
+    }
+    let mut m = Machine::new(&marks, bounds)
+        .timed(known, flight)
+        .armed_within(within)
+        .logged();
+    let tape = Tape {
+        t: &t,
+        p: &p,
+        tick: TICK,
+    };
+    m.run(tape, 0, 100_000, &mut Never);
+    m.finish(100_000);
+    let log = m.wire.log.take().unwrap_or_default();
+    (m.done, log)
+}
+
+#[test]
+fn a_slower_message_is_there_later_and_every_one_is_logged() {
+    let prints = [(0, 100.0), (2_000, 101.5), (2_050, 114.0)];
+    let rows = [(1_000, 100.0)];
+    // 4 ms: resting from 2 004, filled by the print of 2 050
+    let (done, log) = run_as(&prints, &rows, 95, 4, None);
+    assert_eq!(done.first().map(|o| o.end), Some(End::Filled));
+    assert_eq!(log, vec![(2_000, 0, 0)]);
+    // 100 ms: not there yet at 2 050
+    let (done, _) = run_as(&prints, &rows, 95, 100, None);
+    assert_ne!(done.first().map(|o| o.end), Some(End::Filled));
+}
+
+#[test]
+fn far_from_the_wall_nothing_is_armed() {
+    // the wall of a mark of 100 is 115: the print of 101.5 stands 11.7 % from it
+    let prints = [(0, 100.0), (2_000, 101.5), (2_050, 114.0)];
+    let rows = [(1_000, 100.0)];
+    let (done, log) = run_as(&prints, &rows, 95, 4, Some(0.03));
+    assert!(done.iter().all(|o| o.arm_t != 2_000));
+    assert!(log.iter().all(|m| m.0 != 2_000));
+}

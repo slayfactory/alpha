@@ -115,8 +115,32 @@ pub struct Tape<'a> {
     pub tick: i64,
 }
 
+/// A message of ours: (decided at, kind, variant); kind 0 = send, 1 = move, 2 = cancel.
+pub type Msg = (i64, u8, u8);
+pub const SEND: u8 = 0;
+pub const MOVE: u8 = 1;
+pub const CANCEL: u8 = 2;
+
+/// How late we know the mark and how long our message flies, and the messages when they are wanted.
+pub struct Wire {
+    pub known: i64,
+    pub flight: i64,
+    pub log: Option<Vec<Msg>>,
+}
+
+impl Wire {
+    fn note(&mut self, at: i64, kind: u8, variant: usize) {
+        if let Some(log) = self.log.as_mut() {
+            log.push((at, kind, u8::try_from(variant).unwrap_or(u8::MAX)));
+        }
+    }
+}
+
 pub struct Machine<'m> {
     marks: &'m Marks,
+    pub wire: Wire,
+    /// arm only when the arming print is within this share of the wall; `None` = wherever it is
+    within: Option<f64>,
     /// by variant: the bound its wall is drawn with on this coin; `None` = not on this coin
     bounds: Vec<Option<f64>>,
     slots: Vec<[Slot; 2]>,
@@ -134,6 +158,12 @@ impl<'m> Machine<'m> {
         let slots = vec![[Slot::default(); 2]; bounds.len()];
         Machine {
             marks,
+            wire: Wire {
+                known: KNOWN_MS,
+                flight: FLIGHT_MS,
+                log: None,
+            },
+            within: None,
             bounds,
             slots,
             active: Vec::new(),
@@ -141,6 +171,48 @@ impl<'m> Machine<'m> {
             done: Vec::new(),
             signals: [0; 2],
         }
+    }
+
+    /// A mark row known `known` ms after its stamp and messages of ours `flight` ms on the way (step 0 of H-537: 95 and 4).
+    pub fn timed(mut self, known: i64, flight: i64) -> Machine<'m> {
+        self.wire.known = known;
+        self.wire.flight = flight;
+        self
+    }
+
+    /// Arm only when the arming print stands within `share` of the wall of the row known then.
+    pub fn armed_within(mut self, share: Option<f64>) -> Machine<'m> {
+        self.within = share;
+        self
+    }
+
+    /// Keep every message.
+    pub fn logged(mut self) -> Machine<'m> {
+        self.wire.log = Some(Vec::new());
+        self
+    }
+
+    /// Is the print `px` of side index `s` within `share` of the wall of the fresh row known at `now`?
+    fn near_wall(&self, s: usize, px: i64, now: i64, share: f64) -> bool {
+        let (Some(&sd), Some(bound)) = (SIDES.get(s), self.bounds.iter().flatten().next()) else {
+            return false;
+        };
+        let Some(mark) = self.fresh_mark(now) else {
+            return false;
+        };
+        let wall = f64_from_i64(mark) * (1.0 - f64::from(sd) * bound);
+        f64::from(sd) * (f64_from_i64(px) - wall) / wall <= share
+    }
+
+    /// The mark of the last row known at `now`, unless it is stale.
+    fn fresh_mark(&self, now: i64) -> Option<i64> {
+        let known = self
+            .marks
+            .t
+            .partition_point(|&x| x + self.wire.known <= now);
+        let k = known.checked_sub(1)?;
+        let (&stamp, &mark) = (self.marks.t.get(k)?, self.marks.mark.get(k)?);
+        (now - stamp <= STALE_MS + self.wire.known && mark > 0).then_some(mark)
     }
 
     /// The prints of `[from, till)` of the slice; the slice holds history before `from` and the future after `till`.
@@ -176,7 +248,12 @@ impl<'m> Machine<'m> {
                 .filter(|&&r| r > 0)
                 .map_or(0.0, |&r| f64_from_i64(px) / f64_from_i64(r) - 1.0);
             // a rise arms the sell (side 1), a fall the buy (side 0)
-            let cond = [mv <= -ARM_MOVE + 1e-12, mv >= ARM_MOVE - 1e-12];
+            let mut cond = [mv <= -ARM_MOVE + 1e-12, mv >= ARM_MOVE - 1e-12];
+            if let Some(share) = self.within {
+                for (s, is) in cond.iter_mut().enumerate() {
+                    *is = *is && self.near_wall(s, px, now, share);
+                }
+            }
             for (s, (&is, was)) in cond.iter().zip(self.cond).enumerate() {
                 if is && !was {
                     if let Some(n) = self.signals.get_mut(s) {
@@ -208,11 +285,12 @@ impl<'m> Machine<'m> {
 
     fn arm(&mut self, s: usize, i: usize, now: i64, ends: &mut impl Ends) {
         let Some(&sd) = SIDES.get(s) else { return };
-        let known = self.marks.t.partition_point(|&x| x + KNOWN_MS <= now);
-        let row = known.checked_sub(1).and_then(|k| {
-            let (&stamp, &mark) = (self.marks.t.get(k)?, self.marks.mark.get(k)?);
-            (now - stamp <= STALE_MS + KNOWN_MS && mark > 0).then_some(mark)
-        });
+        let known = self
+            .marks
+            .t
+            .partition_point(|&x| x + self.wire.known <= now);
+        let row = self.fresh_mark(now);
+        let flight = self.wire.flight;
         let mut wave = None;
         for (v, bound) in self.bounds.iter().enumerate() {
             let Some(bound) = *bound else { continue };
@@ -224,7 +302,7 @@ impl<'m> Machine<'m> {
             }
             let cancel_at = wave
                 .get_or_insert_with(|| ends.wave(i, sd))
-                .saturating_add(FLIGHT_MS);
+                .saturating_add(flight);
             slot.live = Some(Live {
                 o: Order {
                     variant: v,
@@ -243,25 +321,36 @@ impl<'m> Machine<'m> {
     }
 
     /// The order's messages up to `upto`, the price of the send first when a row was known at the arming; `true` = it is gone.
-    fn advance(marks: &Marks, live: &mut Live, tick: i64, upto: i64, last: i64) -> bool {
+    fn advance(
+        marks: &Marks,
+        wire: &mut Wire,
+        live: &mut Live,
+        tick: i64,
+        upto: i64,
+        last: i64,
+    ) -> bool {
         let (_, q) = split(live.o.variant);
         let place = PLACES.get(q).copied().unwrap_or(0.0);
         // the send itself: priced by the row of the arming, when there is one
         if !live.o.priced && live.pending.is_none() && live.o.arm_mark > 0 {
             let (price, _) = price_of(live.o.arm_mark, live.bound, place, live.o.sd, tick);
             live.pending = Some(Pending {
-                at: live.o.arm_t + FLIGHT_MS,
+                at: live.o.arm_t + wire.flight,
                 price,
             });
             live.o.priced = true;
+            wire.note(live.o.arm_t, SEND, live.o.variant);
         }
         loop {
-            let row_at = marks.t.get(live.next).map_or(i64::MAX, |&x| x + KNOWN_MS);
+            let row_at = marks.t.get(live.next).map_or(i64::MAX, |&x| x + wire.known);
             let arrives = live.pending.map_or(i64::MAX, |x| x.at);
             let first = row_at.min(arrives);
             if live.cancel_at <= first && live.cancel_at < upto {
                 live.o.end = End::Wave;
                 live.o.end_t = live.cancel_at;
+                if live.o.priced {
+                    wire.note(live.cancel_at - wire.flight, CANCEL, live.o.variant);
+                }
                 return true;
             }
             if first >= upto {
@@ -294,9 +383,11 @@ impl<'m> Machine<'m> {
                 if price != meant {
                     // a message not arrived yet is overtaken: the newer price is the one that arrives
                     live.pending = Some(Pending {
-                        at: row_at + FLIGHT_MS,
+                        at: row_at + wire.flight,
                         price,
                     });
+                    let kind = if live.o.priced { MOVE } else { SEND };
+                    wire.note(row_at, kind, live.o.variant);
                     live.o.priced = true;
                 }
             }
@@ -322,13 +413,13 @@ impl<'m> Machine<'m> {
                 self.active.swap_remove(k);
                 continue;
             };
-            let mut gone = Self::advance(self.marks, live, tape.tick, now, last);
+            let mut gone = Self::advance(self.marks, &mut self.wire, live, tape.tick, now, last);
             if !gone && live.o.price != 0 {
                 let past = i64::from(live.o.sd) * (live.o.price - px);
                 if past > 0 {
                     gone = true;
-                    Self::fill(self.marks, live, tape, i, now, ends);
-                    slot.busy_until = live.o.out_t.saturating_add(FLIGHT_MS);
+                    Self::fill(self.marks, self.wire.known, live, tape, i, now, ends);
+                    slot.busy_until = live.o.out_t.saturating_add(self.wire.flight);
                 } else if past == 0 {
                     if !live.o.at_price {
                         live.o.at_t = now;
@@ -361,7 +452,7 @@ impl<'m> Machine<'m> {
                 .and_then(|x| x.get_mut(s))
                 .and_then(|slot| {
                     let live = slot.live.as_mut()?;
-                    Self::advance(self.marks, live, tape.tick, till, last)
+                    Self::advance(self.marks, &mut self.wire, live, tape.tick, till, last)
                         .then(|| slot.live.take())
                         .flatten()
                 });
@@ -376,6 +467,7 @@ impl<'m> Machine<'m> {
 
     fn fill(
         marks: &Marks,
+        known: i64,
         live: &mut Live,
         tape: Tape<'_>,
         i: usize,
@@ -386,7 +478,7 @@ impl<'m> Machine<'m> {
         o.end = End::Filled;
         o.end_t = now;
         o.fill_px = tape.p.get(i).copied().unwrap_or(0);
-        let row = marks.t.partition_point(|&x| x + KNOWN_MS <= now);
+        let row = marks.t.partition_point(|&x| x + known <= now);
         if let Some(k) = row.checked_sub(1) {
             o.stamp = marks.t.get(k).copied().unwrap_or(0);
             o.fill_mark = marks.mark.get(k).copied().unwrap_or(0);
