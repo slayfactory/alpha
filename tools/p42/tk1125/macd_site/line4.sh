@@ -5,9 +5,9 @@
 #   bash tools/p42/tk1125/macd_site/line4.sh export  # -> data/runs/wk-line4 (+ volumes.json) and the tick files data/book/ the page does not have yet
 #   bash tools/p42/tk1125/macd_site/line4.sh check   # the index against the reader's grid-0 row
 # Needs $BIN (`alpha-wickentry` with `book flight --lots`).
-# A second argument `step` = the fifth book «Мелкий шаг»: cell 1504 on every contract, the deposit over the price steps under 0.01 % only, exit at
-# our own side's price, four countings (fixed / the size follows the deposit x leverage 1 / 2). Its passes and readings are `../lev2/run.sh`
-# (engine) and `../lev2/read.sh` (walk, reader; `OUT=out-site` = the readings `../lev2/site.sh` writes; `PAGE` = a staging page dir); here `lots` joins the four into the exporter's input, `export` adds `index["pairs"]`
+# A second argument `step` = the fifth book «Мелкий шаг»: cell 3404 (1504 with the stop not sent before the news of the fill, 4 ms: H-536) on every contract, the deposit over the price steps under 0.01 % only, exit at
+# our own side's price, four countings (fixed / the size follows the deposit x leverage 1 / 2). Its passes and readings are `../one-clock/run.sh`
+# (engine) and `../lev2/read.sh` (walk, reader, `P=` / `CELL=3404`; kept under /data/tk1125/one-clock; `PAGE` = a staging page dir); here `lots` joins the four into the exporter's input, `export` adds `index["pairs"]`
 # (`../lev2/pairs.py`) and `check` holds each counting against its reader's grid-0 row.
 #   bash tools/p42/tk1125/macd_site/line4.sh lots|export|check step
 set -euo pipefail
@@ -17,7 +17,7 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes); HOST=root@5.231.25.2
 PAGE=${PAGE:-/data/pages/ml}; W=/data/tk1125/line-wait
 case ${2:-} in
   "") R=/data/tk1125/site-whole; BIN=/data/tk1125/site-line/bin/alpha-wickentry; CELL=504; LAYER=w4; BOOK=wk-line4; PRICE=real;;
-  step) LEV=/data/tk1125/lev2; R=$LEV/site; BIN=${BIN:-$LEV/bin/alpha-wickentry}; OUT=${OUT:-out}; CELL=1504; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
+  step) LEV=/data/tk1125/one-clock; R=$LEV/site; BIN=${BIN:-/data/tk1125/lev2/bin/alpha-wickentry-site}; OUT=${OUT:-out}; CELL=3404; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
   *) exit 2;;
 esac
 CODE=$R/code
