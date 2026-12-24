@@ -90,6 +90,8 @@ pub struct Gated {
     pub moved: f64,
     pub first: bool,
     pub day: i64,
+    /// foretold the way of the row before, the capped one (`back.rs`)
+    pub on: bool,
 }
 
 #[derive(Default)]
@@ -190,6 +192,10 @@ fn coin_pass(c: &Ctx<'_>, index: u16, coin: &str) -> Result<Got> {
                     moved: t.moved,
                     first: prev_run == 0,
                     day: m.t.div_euclid(DAY_MS),
+                    on: j
+                        .checked_sub(1)
+                        .and_then(|i| told.get(i))
+                        .is_some_and(|b| b.moved * t.foretold > 0.0),
                 },
             ));
         }

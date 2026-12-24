@@ -30,7 +30,11 @@ pub fn gate(rows: &[(u16, Gated)], lost_far: usize) -> String {
     }
     let mut by: BTreeMap<&str, A> = BTreeMap::new();
     for &(coin, g) in rows {
-        for key in [size_class(g.foretold), "all"] {
+        for key in [
+            size_class(g.foretold),
+            "all",
+            if g.on { "all, on" } else { "all, back" },
+        ] {
             let a = by.entry(key).or_default();
             a.rows += 1;
             a.first += usize::from(g.first);
