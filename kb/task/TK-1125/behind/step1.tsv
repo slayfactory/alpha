@@ -1,0 +1,14 @@
+row	set	lots	went_low_pct	went_mid_pct	went_high_pct	low_less_high_held	placebo_mean	less_placebo	band_low	band_high	band_by	placebo_p
+behind	every	498.00	56.6	50.6	43.4	27.9	11.2	16.6	3.1	29.7	3day_blocks	0.0010
+behind	fine	236.00	48.1	44.9	39.2	30.4	7.2	23.3	5.1	41.7	coin_days	0.0010
+behind	rough	262.00	59.8	56.8	50.6	27.6	10.5	17.1	-3.5	42.6	3day_blocks	0.0020
+behind	long	288.00	47.9	49.0	40.6	32.1	9.0	23.1	5.1	41.2	coin_days	0.0010
+behind	short	210.00	68.6	52.9	47.1	22.2	14.7	7.5	-12.1	27.4	3day_blocks	0.1399
+behind	october	211.00	47.9	47.8	39.4	29.8	12.7	17.0	-1.4	34.0	coin_days	0.0020
+behind	november	153.00	68.6	47.1	47.1	18.0	15.1	2.8	-20.4	23.1	3day_blocks	0.6354
+behind	december	134.00	53.3	54.5	53.3	1.3	-1.7	3.0	-26.4	36.3	coin_days	0.6723
+behind	book_after_the_3pct_print	52.00	52.9	55.6	41.2	31.8	29.7	2.1	-25.9	40.4	3day_blocks	0.6294
+behind_depth_not_held	every	498.00	56.6	50.6	43.4	22.5	13.9	8.6	-0.4	18.0	3day_blocks	0.0060
+depth_alone	every	498.00	55.4	51.2	44.0	10.4	6.6	3.7	-7.8	15.0	3day_blocks	0.2318
+storm	every	-
+age	every	498.00	49.4	51.2	50.0	-1.8	-0.3	-1.6	-11.2	7.7	coin_days	0.6653

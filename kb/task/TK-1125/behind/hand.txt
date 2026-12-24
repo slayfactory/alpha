@@ -1,0 +1,129 @@
+## AGTUSDT sd=-1 grid=0 send=1790815415163 blow_at_send=4.869 %
+reference 0.024746 | extreme: orders table 0.025951 , furthest print up to the send 0.025951 (4.869 %) | first print at 5 %: 1 ms after the send at 0.025988 | went on true
+book at send-1, age 23 ms (stamped -22 ms from the first 3 % print): best 0.024771 stop 0.02626693
+$ from the best to the extreme 106483, to the stop 136130, between 29646 (log10 4.472); $ within 2 % 62539
+ms from the send: low high
+   -11 0.024771 0.024777
+   -10 0.02477 0.024782
+    -9 0.024777 0.02479
+    -8 0.024793 0.024811
+    -7 0.024792 0.024865
+    -6 0.024797 0.024987
+    -5 0.024821 0.025
+    -4 0.024821 0.0251
+    -3 0.024797 0.025182
+    -2 0.024822 0.025555
+    -1 0.024821 0.025777
+     0 0.024852 0.025951
+     1 0.024822 0.026004
+     2 0.024822 0.0263
+     3 0.024798 0.0263
+     4 0.024797 0.02565
+     5 0.02501 0.026793
+     6 0.025154 0.026913
+     7 0.025196 0.026963
+     8 0.025403 0.025999
+     9 0.025264 0.027
+    10 0.025206 0.027
+    11 0.02577 0.025781
+    12 0.025774 0.026962
+## ZEREBROUSDT sd=1 grid=500 send=1792061950622 blow_at_send=3.294 %
+reference 0.046533 | extreme: orders table 0.045 , furthest print up to the send 0.045 (3.294 %) | first print at 5 %: none within 1 s | went on false
+book at send-1, age 24 ms (stamped -21 ms from the first 3 % print): best 0.046385 stop 0.04462938
+$ from the best to the extreme 370279, to the stop 475468, between 105189 (log10 5.022); $ within 2 % 245211
+ms from the send: low high
+   -12 0.046232 0.046391
+   -11 0.046 0.046392
+   -10 0.045918 0.046416
+    -9 0.045666 0.045917
+    -8 0.045615 0.046421
+    -7 0.045543 0.046426
+    -6 0.045481 0.046392
+    -5 0.0453 0.046001
+    -4 0.045033 0.046001
+    -3 0.045025 0.046137
+    -2 0.0455 0.04627
+    -1 0.045151 0.04627
+     0 0.045 0.046017
+     1 0.044963 0.04602
+     2 0.045297 0.045741
+     3 0.045625 0.045641
+     4 0.044963 0.045741
+     5 0.044873 0.045757
+     6 0.045516 0.045624
+     7 0.045516 0.045624
+     8 0.045487 0.045529
+     9 0.044537 0.04553
+    10 0.044394 0.045535
+    11 0.045291 0.045414
+    12 0.045275 0.045506
+## AINUSDT sd=1 grid=0 send=1793445086373 blow_at_send=4.342 %
+reference 0.24277 | extreme: orders table 0.23223 , furthest print up to the send 0.23223 (4.342 %) | first print at 5 %: 11 ms after the send at 0.23061 | went on true
+book at send-1, age 0 ms (stamped 3 ms from the first 3 % print): best 0.23333 stop 0.22970938
+$ from the best to the extreme 60034, to the stop 271733, between 211699 (log10 5.326); $ within 2 % 305647
+ms from the send: low high
+   -11 0.24 0.24289
+   -10 0.24 0.24287
+    -9 0.2392 0.24278
+    -8 0.238 0.23919
+    -7 0.23795 0.24214
+    -6 0.23729 0.2421
+    -5 0.23635 0.2421
+    -4 0.235 0.23632
+    -3 0.23425 0.23499
+    -2 0.2336 0.2421
+    -1 0.23274 0.24214
+     0 0.23223 0.24296
+     1 0.2322 0.24307
+     2 0.24138 0.24196
+     3 0.232 0.24186
+     4 0.23166 0.2406
+     5 0.231 0.24156
+     6 0.231 0.24171
+     7 0.23841 0.24133
+     8 0.231 0.2416
+     9 0.2308 0.24201
+    10 0.23071 0.24212
+    11 0.2301 0.24232
+    12 0.23 0.24039
+## JCTUSDT sd=1 grid=0 send=1794764501788 blow_at_send=3.729 %
+reference 0.00236 | extreme: orders table 0.002272 , furthest print up to the send 0.002272 (3.729 %) | first print at 5 %: none within 1 s | went on false
+book at send-1, age 13 ms (stamped -12 ms from the first 3 % print): best 0.002352 stop 0.00225082
+$ from the best to the extreme 245808, to the stop 303664, between 57856 (log10 4.762); $ within 2 % 115765
+ms from the send: low high
+   -12 0.00235 0.002351
+   -11 0.002342 0.002353
+   -10 0.002332 0.002352
+    -9 0.002324 0.002348
+    -8 0.002314 0.002348
+    -7 0.002306 0.002342
+    -6 0.002304 0.002347
+    -5 0.0023 0.002339
+    -4 0.002294 0.002339
+    -3 0.002291 0.002329
+    -2 0.002289 0.002325
+    -1 0.002278 0.002288
+     0 0.002272 0.002323
+     1 0.002297 0.002323
+     2 0.002294 0.00232
+     3 0.00227 0.002312
+     4 0.002268 0.002312
+     5 0.002265 0.002301
+     6 0.002292 0.002292
+     7 0.002275 0.002297
+     8 0.002265 0.002286
+     9 0.00228 0.002281
+    10 0.002276 0.002284
+    11 0.002274 0.00228
+    12 0.002277 0.002279
+## TRADOORUSDT sd=-1 grid=250 send=1796424419399 blow_at_send=4.573 %
+reference 0.4658 | extreme: orders table 0.4871 , furthest print up to the send 0.4871 (4.573 %) | first print at 5 %: 248 ms after the send at 0.49 | went on true
+book at send-1, age 20 ms (stamped -20 ms from the first 3 % print): best 0.4811 stop 0.49266853
+$ from the best to the extreme 360, to the stop 9623, between 9263 (log10 3.967); $ within 2 % 5409
+ms from the send: low high
+    -3 0.4726 0.4755
+    -1 0.4784 0.4811
+     0 0.4719 0.4726
+     6 0.4779 0.4811
+     7 0.4812 0.4812
+    10 0.4852 0.4852
