@@ -6,6 +6,7 @@
 mod behind;
 mod fillcap_tables;
 mod markevent;
+mod markmech;
 mod markspot;
 mod pulled;
 mod spent;
@@ -235,6 +236,8 @@ enum Cmd {
     },
     /// TK-1125 / H-542: is the money before our stop still there when the price comes back
     Pulled(Box<PulledArgs>),
+    /// TK-1125 study of the mark price, block M: how the mark and the index are made (`markmech/`)
+    MarkMech(Box<markmech::Args>),
 }
 
 fn main() -> Result<()> {
@@ -278,6 +281,7 @@ fn main() -> Result<()> {
             eprintln!("spent: {line}");
             Ok(())
         }
+        Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Behind(a) => {
             let line = behind::run(&behind::Args {
                 runs: a.run,

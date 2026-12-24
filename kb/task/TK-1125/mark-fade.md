@@ -1,6 +1,6 @@
 # TK-1125 / H-548: against the mark's wave, the closed half once
 
-Owner, 24.12.2026: «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны. нужно прям исследование». Page: `mark-fade-draft.md` (PS-1555). The closed half was read once, 24.12 21:12 UTC.
+Owner, 24.12.2026: «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны. нужно прям исследование». Page: `mark-fade-draft.md` (PS-1555). The closed half was read once, 24.12 21:12 UTC, and once more 24.12 22:16 UTC for the mended zero only, the lots unchanged.
 
 ## Result (closed half; % a lot; measured on others' prints, a model of our fill)
 
@@ -102,10 +102,10 @@ The critic's anatomy numbers rest on the same reader's quiet seconds. His `ext` 
 
 ## Not checked
 
-- Our own 500 $ on the book; how late the row and the prints reach us; a stop, a way out without a clock, the size (page of the traded form).
+- Our own 500 $ on the book: read since, `mark-fade-book.md`. How late the row and the prints reach us; a stop, a way out without a clock, the size (page of the traded form).
 - Hours outside the store; whether it lasts (both halves are one autumn).
-- No critic on this reading. The verifier read `t3/tk1125-mark-fade` and returned the zero and the live-lot split (mended here); the mended run itself is not verified.
-- The push's recount: no band for the difference of two pools; not verified by a second reader.
+- No critic on this reading. The verifier read `t3/tk1125-mark-fade` and returned the zero and the live-lot split (mended here); the mended run is verified 25.12.
+- The push's recount: no band for the difference of two pools; verified 25.12, the push at + 5 s by two smaller draws +0.066 and +0.080.
 
 ## Run
 

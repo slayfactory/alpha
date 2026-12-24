@@ -1,0 +1,2 @@
+sym	weight	stamp_ms	s_from_before	utc	futures_last	index	mark	rule_others_held
+# jumps of 5 % and more in one second, standing 500 ms before, weight 0.25+: 0; shown: the ones at 1/6, 1/2 and 5/6 of the list by coin and time

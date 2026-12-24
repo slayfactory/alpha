@@ -70,8 +70,8 @@ The moment of the row before = its stamp - 1 750. Trades known by stamp - A - D.
 | mean skill: sum / best single / larger turnover | 0.22 / 0.17 / 0.14 | 0.22 / 0.19 / 0.16 | 0.16 / 0.14 / 0.12 | 0.11 / 0.10 / 0.08 |
 
 - With the moment of a row taken as 1 250: the larger turnover best in 90 / 101 of 186 (950 / 1 250), the sum beats the best single in 143 / 152 of 188 (`leaders-at-1250.txt`).
-- **Against the verifier's own count:** his 129 of 188 (row's moment) and 119 of 188 (950) less the six one-venue coins (all hits, for they have nothing else to be) plus SQDUSDT (one venue more in this reader, a hit) = 124 and 114 of 183, as here. Binance spot: 86 of 111 and 76 of 111 less six = 80 and 70 of 105, as here.
-- So: a more liquid venue is best in two coins of three; take the aggregate.
+- **Against the verifier's own count:** his 129 of 188 (row's moment) and 119 of 188 (950) less the six one-venue coins (all hits, for they have nothing else to be) plus SQDUSDT (one venue fewer in this reader: its KuCoin tape is heard at under three rows of the unit check; a hit) = 124 and 114 of 183, as here. Binance spot: 86 of 111 and 76 of 111 less six = 80 and 70 of 105, as here.
+- So: a more liquid venue is best in 62 of 100 coins at 950 ms (68 at the row's moment); take the aggregate.
 
 ## 5. The way of the news (not measured; public pages, one search)
 | venue | where it is said to run |
