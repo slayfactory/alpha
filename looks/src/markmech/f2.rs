@@ -53,7 +53,7 @@ impl Acc {
         };
         let n = c.t.len();
         let mut day: BTreeMap<Key, Sum> = BTreeMap::new();
-        let mut at = c.t[0] / 86_400_000;
+        let mut at = val(&c.t, 0) / 86_400_000;
         let mut ratio = 0.0;
         for j in 1..n {
             let d = val(&c.t, j) / 86_400_000;
@@ -172,7 +172,7 @@ impl Acc {
                 .map(|_| {
                     let (mut e, mut m) = (0.0, 0.0);
                     for _ in 0..v.len() {
-                        let x = val(&v, boot.below(v.len()));
+                        let x = val(v, boot.below(v.len()));
                         e += x.err;
                         m += x.mv;
                     }

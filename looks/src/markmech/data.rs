@@ -130,7 +130,7 @@ fn from_tape(root: &Path, sym: &str, t: &[i64]) -> ([Vec<i64>; 5], f64) {
     let mut tape = CoinTape::with_last_day(root, sym, LAST_DAY);
     let (mut usd, mut days, mut a) = (0.0, 0.0, 0);
     while a < t.len() {
-        let day = val(&t, a).div_euclid(DAY_MS);
+        let day = val(t, a).div_euclid(DAY_MS);
         let b = a + t
             .get(a..)
             .unwrap_or(&[])
@@ -144,7 +144,7 @@ fn from_tape(root: &Path, sym: &str, t: &[i64]) -> ([Vec<i64>; 5], f64) {
         }
         for (k, off) in OFF.iter().enumerate() {
             for j in a..b {
-                let n = sl.t.partition_point(|&x| x <= val(&t, j) - off);
+                let n = sl.t.partition_point(|&x| x <= val(t, j) - off);
                 *slot(slot(&mut out, k).as_mut_slice(), j) =
                     n.checked_sub(1).map_or(0, |p| val(&sl.pe8, p));
             }

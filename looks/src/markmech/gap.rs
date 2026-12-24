@@ -48,7 +48,7 @@ impl Acc {
         };
         for k in [1usize, 3] {
             let mut day: BTreeMap<Key, Sum> = BTreeMap::new();
-            let mut at = c.t[0] / 86_400_000;
+            let mut at = val(&c.t, 0) / 86_400_000;
             let mut far: Option<usize> = None;
             for j in k..n {
                 let d = val(&c.t, j) / 86_400_000;

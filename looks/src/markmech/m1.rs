@@ -184,7 +184,7 @@ impl Acc {
                 .then(|| (val(&sum, j + 1) - val(&sum, j + 1 - len)) / f64::from(k))
         };
         let mut hour = Hour::default();
-        let mut at = c.t[0] / HOUR_MS;
+        let mut at = val(&c.t, 0) / HOUR_MS;
         for j in 1..n {
             let h = val(&c.t, j) / HOUR_MS;
             if h != at {

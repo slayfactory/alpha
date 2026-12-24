@@ -34,7 +34,7 @@ pub fn quantile(v: &mut [f64], p: f64) -> f64 {
     while k < last && alpha::wickwalk::num::f64_from_usize(k) < at {
         k += 1;
     }
-    val(&v, k)
+    val(v, k)
 }
 
 /// `a` of `y = a * x` with the least sum of `|y - a x|` (x > 0): the median of `y / x` weighted by `x`.
