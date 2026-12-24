@@ -360,12 +360,23 @@ def test_look_sync_keeps_the_mtime_of_equal_files_and_renews_the_changed(tmp_pat
 
 
 @needs_bash
-def test_the_alpha_look_command_for_sofia_keeps_its_quoting(tmp_path):
-    """The helper lands inside `bash -c` with single quotes: the body Sofia would run is one argument, parses, and builds from the fixed source directory."""
+def test_alpha_look_goes_to_srv_unless_told_otherwise(tmp_path):
+    """TK-1057, 25.12: its warm target on srv is the quicker one; every other binary still tries Sofia first (the test above)."""
     (tmp_path / "lane.env").write_text(FAKE_LANE, newline="\n")
     log = tmp_path / "log"
     env = dict(os.environ, BASH_ENV=(tmp_path / "lane.env").as_posix(), FAKE_LOG=log.as_posix(), FAKE_SOFIA_RC="0", BIN_NAME="alpha-look")
     env.pop("BUILD_ON", None)
+    r = subprocess.run([BASH, "tools/p42/build-srv.sh", "/data/x/alpha-look", "build"], cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8")
+    calls = log.read_text().split("\n")
+    assert r.returncode == 0 and "srv queue" in calls and "sofia build" not in calls, r.stdout + r.stderr + repr(calls)
+
+
+@needs_bash
+def test_the_alpha_look_command_for_sofia_keeps_its_quoting(tmp_path):
+    """The helper lands inside `bash -c` with single quotes: the body Sofia would run is one argument, parses, and builds from the fixed source directory."""
+    (tmp_path / "lane.env").write_text(FAKE_LANE, newline="\n")
+    log = tmp_path / "log"
+    env = dict(os.environ, BASH_ENV=(tmp_path / "lane.env").as_posix(), FAKE_LOG=log.as_posix(), FAKE_SOFIA_RC="0", BIN_NAME="alpha-look", BUILD_ON="auto")
     r = subprocess.run([BASH, "tools/p42/build-srv.sh", "/data/x/alpha-look", "build"], cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stdout + r.stderr
     # run the command with stubs: flock receives the `bash -c` body as its last argument
