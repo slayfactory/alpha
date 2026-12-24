@@ -188,3 +188,84 @@ SE from marks with the ties to `behind` and the depth and the coin's own part, w
 - After it, if the band is off zero: `spent` with rule E on new days. If not: the same money seen after the stick has come (question 2 of section 6), the only one that looks at the algorithm and not at the coin.
 
 Rows on srv `/data/tk1125/critic-small/tape.tsv` (cell, grid, coin, side, send; start, first and last print, prints, $), readers `tape.rs`, `eat.rs`, outputs `eat-*.txt`. Start as in H-532; prints of the send's own ms are in. Not checked: the R a second mark would have to bring.
+
+# H-542 page (`pulled-draft.md` @ cc71515b5), 24.12.2026
+
+**FIX, 7 texts; worth its cost. The event exists and is not noise: at the last look the money behind is under a half of what it was in 18.9 % of the lots, against 0.9 % for the same band over the same time a minute earlier. In 91 of 100 such cases trades do not explain it: it was taken away. Every one of the 285 lots a grid whose hour is stored has a newer book, 12 ms old at the median. The test on all 762 sees about 12 points. To mend: the money line names a rule that must put the order back; one held class is empty; «nothing has traded beyond» is false in one lot of seven.**
+
+Scope vs owner words: «порассуждать над отменой сценария» - a reason to take the order back, met; «таймер мне совсем не нравится» - kept, the age of the order is held and never acts; «это работает алгос и нужно что то поискать в стакане» - the first page that reads the book after the stick.
+Speed first: 285 lots a grid from the store in 18 s, the counts in 13 s, the tape in 16 s, builds included; the missing books cost about 5 GB and 4 minutes (section 1).
+Drop basis: 5 conditions, 5 checked as detectors (24 ms: 400 of 1 162 lots stay untouched; no newer book: 0 of 285; `left` under 0.5: 18.9 %, calm 0.9 %; no `behind`: 156 a grid, named by H-540; the stored hours: not a random part, below), 0 only label, 1 reject (LYNUSDT).
+False positive: the stored part alone is 37 % fine step against 18 % in the rest, and its money behind is twice as thick: a reading on it would be of other lots.
+False negative: 11.6 points on all lots, 19.0 on the stored part; the fine step has about 190 late lots a grid and will not answer alone.
+
+Blind: no stop and no R was joined to `left`, `now` or `lowest`. The noise was measured with marks that know nothing. Stops and R of the late lots as a whole were read: 27.1 % stopped within 1 s, +0.14 R a lot.
+
+## 1. The object and its books
+| live lots with a mark, a grid | |
+|---|---|
+| all / filled up to 24 ms / later | 1 162 / 400 / **762** |
+| time to the fill of the later ones, ms: 10 / 25 / 50 / 75 / 90 of 100 | 65 / 235 / 827 / 2 069 / 3 656; over 10 s 1 % |
+| coin-hours they need / in the store / to fetch | 542 / 188 / **354** |
+| lots read from the store | 285, all with a book after the send |
+| books between the send and the last look: 10 / 50 / 90 of 100 | 3 / 34 / 158 |
+| age of the last book at the fill less 4 ms: 10 / 50 / 90 | 1 / 12 / 24 ms |
+
+- A stored file holds its whole hour, so the way from the send to the fill is there; what is missing are whole hours. H-540 fetched them into memory and kept nothing.
+- **Cost, from H-540's own run** (896 hours, 14.3 GB, 560 s, 3 threads): 354 hours are about **4.9 GB and 4 minutes** (model). Nothing need be written; `/` has 14 GB free.
+
+## 2. The mark
+| of 100 lots | 10 | 25 | 50 | 75 | 90 | under 0.5 |
+|---|---|---|---|---|---|---|
+| `left`, last look | 0.40 | 0.57 | 0.83 | 1.01 | 1.18 | **18.9 %** |
+| - fine step | 0.40 | 0.54 | 0.84 | 1.01 | 1.16 | 21.0 % |
+| the lowest on the way | 0.35 | 0.49 | 0.72 | 0.91 | 0.99 | 27.5 % |
+| first book after the send over `before` | 0.75 | 0.88 | 0.97 | 1.01 | 1.10 | |
+| the same band, same time, a minute earlier | 0.94 | 0.99 | 1.00 | 1.02 | 1.13 | **0.9 %** |
+
+- **It is not another name.** Rank correlation of `left` with the time to the fill -0.05, the bounce 0.01, the distance left to the extreme 0.00, the depth 0.00, the depth's own change 0.19. With `before` -0.24 (fine -0.36): the tie of a ratio is there and weak, and `before` is held. With `before` and the depth held 0.88 of its spread is left.
+- **The dollars standing now are no better form:** 0.91 with `before`, 0.16 of its own, 2.8 SE 20.8 points against 11.6. `left` stays.
+- **It is a pull, mostly.** In 14 % of the lots a print went beyond the extreme while our order was in flight, and in 22 % the price touched the extreme before the last look without filling us. Among the lots with `left` under 0.5 such prints are more common (52 against 32 %), but their dollars make up a half of the loss in only 9 %.
+- It is not made in the last milliseconds: 10 ms earlier it is the same (0.96 - 1.01 for 80 of 100). A slower robot sees it too.
+- **The price does not give this warning:** 4 ms before the fill the best price is still over 1 % away from the extreme in 31 % of the lots, 0.54 % at the median. The second wave comes inside our flight.
+- It repeats weakly in the coin's next lot (0.21, n 214): an event, not a trait of the coin. The page's words on whoever quotes the coin stay a guess.
+
+## 3. The future
+- **The mark is clean.** The last book is stamped at or before the fill less 4 ms; on the one clock an order sent on a stamp arrives 4 ms after it, a taking back too.
+- **«Will be filled» is honest for money and not for the frequency.** An order never filled brings neither $ nor R, so taking it back changes nothing in the sum. How often the rule would act is not seen here: say so.
+- **The money line does not belong to a rule yet.** «`left` low at the last look» is an order that is put back whenever the money returns. A robot that takes it back once acts on the lowest `left`: 27.5 % of the lots, and in 31 % of those the money was back over a half at the end. Without a putting back the second is the rule that can be traded; it reads nothing later than the page allows.
+- The age of the order at the last look is known then; holding it is fair.
+
+## 4. The test
+| 2.8 SE, points | stored part, 285 | all 762 (carried by the root of the lots) |
+|---|---|---|
+| `left` | 19.0 | **11.6** |
+| lowest | 20.5 | 12.5 |
+
+- `before` gave 15 - 23 points on the same outcome, so the size asked is within reach.
+- **The class «later than 10 s» holds 1 % of the lots.** Up to 250 ms / up to 1 s / later are 27, 28 and 45 %.
+- The deal by whole coins must keep the ties to `before` and the depth; H-541's text 3 has the form.
+- **Reading 2 can be reached, only by a large effect.** With a fifth of the late lots (152 a grid) the SE of their mean R is 0.14: the upper edge under +0.10 needs a mean under -0.17, and a true -0.29 for 80 of 100, where all late lots earn +0.14. On the fine step (about 40 lots) it needs about -0.64: a row there, never the word.
+- 0.5 is well placed: the noise of the quotes does not reach it.
+- One outcome has no word: the band off zero with the money pulled stopped **less**.
+
+## 5. Is it worth the cost
+- **Yes, and `size by the money behind` does not cover it.** Of the 18.9 % with `left` under 0.5 only 6.2 points were under the border at the send; the other two thirds went out at full size. On the way 10.6 % of the lots fall under the border (fine 15.2 %) and 1.1 % rise over it.
+- About 5 GB, 4 minutes and one reader; the mark is new, the thesis is the owner's, and it is the only open question with news after the send.
+- Cut: the 500 $ line to one rule and one row a set; `left` of the depth to a blind row; the outcome at 10 s and the best coins stay.
+
+## Texts to paste
+1. **Object, last sentence:** «762 lots a grid are filled later than 24 ms; 285 have their hour in the store, all with a newer book, but they are thicker coins (37 % fine step against 18 %). The read is on all 762: 354 coin-hours are fetched into memory, about 4.9 GB and 4 minutes, nothing written.»
+2. **Thesis, «Why»:** «hardly anything has traded beyond the extreme (a print beyond it in 14 % of the lots, in our order's flight; the traded dollars explain a half of the loss in 9 % of the lots with `left` under 0.5, critic), so what changed there is mostly a decision of whoever quotes the coin.» Beside, a row: the test on lots without a print at or beyond the extreme before the last look.
+3. **Mark, last sentences:** «Two rules stand behind it. `left` at the last look = the order is taken back when the money goes and put back when it returns. The lowest `left` on the way = taken back once. The test is on `left`; the money line is on the lowest, the rule that needs no putting back.»
+4. **Held in the test:** «the time to the fill (up to 250 ms, up to 1 s, later)». **Band of no knowledge:** «what is left of `left` after `before` and the depth, dealt by whole coins inside month and side and added back; the four grids of one lot move together.»
+5. **Reading 1:** «The band off zero and the lower third stopped more. The test sees about 12 points in 80 of 100 on 762 lots (critic); the fine step alone is a row. Off zero the other way: «where the money is pulled the stop is hit less», a row, no rule.»
+6. **Reading 2:** «Only after 1. The lots whose lowest `left` fell under 0.5 (27.5 % of the stored part, critic): their mean R, and the live book without them on 500 $, every contract and fine step. «A reason to take the order back» = their mean R under zero with its upper edge under +0.10, on every contract only. How often the order would be taken back unfilled is not seen on these lots. The size rule of H-540 stands beside: the same line with it on and off.»
+7. **Reading 3:** «Not 1 and the band inside 12 points on both sides: «money pulled after the send moves the stop by less than 12 points». Otherwise «not decidable on these days».»
+
+## Development
+- What works: the money behind at the send as the size (H-540). What this adds: the same money watched while the order rests, with no clock in the rule.
+- What part looks strongest before any read: the pull is a clear event over calm quotes, comes well before the last 10 ms, and in a third of the lots before the price itself says anything.
+- Next: the fetch and the one test. If it says yes, the engine with a taking back once, where unfilled orders and the freed place are counted. If no, the event itself is a fact on market makers worth a row in the passport.
+
+Rows on srv `/data/tk1125/critic-small/pull.tsv` (285 lots a grid), readers `pull.rs`, `left.rs`, `eaten.rs`, outputs `left-*.txt`, `eaten.txt`; `before` equals the stored `behind` to 0.004 in log10. Not checked: the 477 lots a grid whose hours are not stored, when the vendor's messages reached a robot (only the exchange's stamp is stored), the money of either rule.
