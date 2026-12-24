@@ -117,17 +117,19 @@ impl Lot {
     }
 }
 
+/// (grid, coin, side, send) -> (behind, depth, fine)
+type Marks = HashMap<(usize, String, i8, i64), (Option<f64>, f64, bool)>;
+
 /// Every filled live lot of the seen days, with its mark where it has one.
 fn build(a: &Args) -> Result<Vec<Lot>> {
     let orders = read_orders(&a.runs)?;
     let stops = read_stops(&a.runs, BIG)?;
-    let marks: HashMap<(usize, String, i8, i64), (Option<f64>, f64, bool)> =
-        read_marks(&a.b_marks, BIG, "t_send")?
-            .into_iter()
-            .map(|((_, g, coin, sd, send), behind, depth, fine)| {
-                ((g, coin, sd, send), (behind, depth, fine))
-            })
-            .collect();
+    let marks: Marks = read_marks(&a.b_marks, BIG, "t_send")?
+        .into_iter()
+        .map(|((_, g, coin, sd, send), behind, depth, fine)| {
+            ((g, coin, sd, send), (behind, depth, fine))
+        })
+        .collect();
     let mut out = Vec::new();
     for o in orders.iter().filter(|o| o.cell == BIG && o.filled) {
         if !(FIRST_DAY..=LAST_DAY).contains(&study_day(o.t_gone)) {
