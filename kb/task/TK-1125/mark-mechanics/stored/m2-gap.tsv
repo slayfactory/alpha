@@ -1,0 +1,271 @@
+weights	rows_apart	cut	gap_pct	n	coin_days	passes_into_index	lo	hi
+own 0	1	after a gap of 5+ in the last 60 rows	0-1	10256	463	0.209	0.185	0.233
+own 0	1	after a gap of 5+ in the last 60 rows	1-2	4330	354	0.183	0.140	0.236
+own 0	1	after a gap of 5+ in the last 60 rows	2-3	4209	283	0.179	0.125	0.233
+own 0	1	after a gap of 5+ in the last 60 rows	3-4	10571	254	0.134	0.094	0.172
+own 0	1	after a gap of 5+ in the last 60 rows	4-4.5	14113	222	0.177	0.134	0.221
+own 0	1	after a gap of 5+ in the last 60 rows	4.5-5	27997	219	0.160	0.130	0.191
+own 0	1	both sides	0-1	6746131	6805	0.171	0.166	0.177
+own 0	1	both sides	1-2	427281	3651	0.162	0.150	0.174
+own 0	1	both sides	2-3	200682	1764	0.162	0.144	0.180
+own 0	1	both sides	3-4	127794	890	0.152	0.132	0.172
+own 0	1	both sides	4-4.5	43687	533	0.159	0.126	0.186
+own 0	1	both sides	4.5-5	37530	444	0.154	0.125	0.180
+own 0	1	both sides	5-5.5	30769	253	0.149	0.118	0.177
+own 0	1	both sides	5.5-6	25789	204	0.167	0.132	0.201
+own 0	1	both sides	6-8	72369	218	0.167	0.138	0.199
+own 0	1	both sides	8-12	74365	141	0.164	0.139	0.195
+own 0	1	both sides	12+	86136	72	0.112	0.083	0.150
+own 0	1	futures above	0-1	2898460	3337	0.170	0.159	0.179
+own 0	1	futures above	1-2	79373	1440	0.154	0.127	0.181
+own 0	1	futures above	2-3	9079	575	0.154	0.103	0.219
+own 0	1	futures above	3-4	2204	187	0.067	-0.044	0.164
+own 0	1	futures above	4-4.5	631	85	0.021	-0.328	0.262
+own 0	1	futures above	4.5-5	692	64	0.079	-0.620	0.224
+own 0	1	futures above	5-5.5	601	41	0.170	-0.263	0.426
+own 0	1	futures above	5.5-6	535	25	0.112	-0.788	0.239
+own 0	1	futures above	6-8	1037	38	0.278	-0.067	0.829
+own 0	1	futures above	8-12	627	24	0.369	0.270	2.645
+own 0	1	futures above	12+	1242	10	0.271	0.170	0.459
+own 0	1	futures below	0-1	3847671	3468	0.173	0.166	0.180
+own 0	1	futures below	1-2	347908	2211	0.166	0.152	0.176
+own 0	1	futures below	2-3	191603	1189	0.164	0.148	0.182
+own 0	1	futures below	3-4	125590	703	0.159	0.139	0.180
+own 0	1	futures below	4-4.5	43056	448	0.169	0.139	0.191
+own 0	1	futures below	4.5-5	36838	380	0.160	0.128	0.183
+own 0	1	futures below	5-5.5	30168	212	0.147	0.123	0.174
+own 0	1	futures below	5.5-6	25254	179	0.173	0.142	0.205
+own 0	1	futures below	6-8	71332	180	0.158	0.135	0.185
+own 0	1	futures below	8-12	73738	117	0.154	0.130	0.182
+own 0	1	futures below	12+	84894	62	0.102	0.076	0.142
+own 0	1	no gap of 5+ before	0-1	6735875	6342	0.171	0.166	0.177
+own 0	1	no gap of 5+ before	1-2	422951	3297	0.162	0.149	0.174
+own 0	1	no gap of 5+ before	2-3	196473	1481	0.161	0.142	0.177
+own 0	1	no gap of 5+ before	3-4	117223	636	0.155	0.133	0.176
+own 0	1	no gap of 5+ before	4-4.5	29574	311	0.143	0.108	0.182
+own 0	1	no gap of 5+ before	4.5-5	9533	225	0.129	0.059	0.193
+own 0	3	after a gap of 5+ in the last 60 rows	0-1	3373	436	0.411	0.359	0.453
+own 0	3	after a gap of 5+ in the last 60 rows	1-2	1309	259	0.316	0.215	0.407
+own 0	3	after a gap of 5+ in the last 60 rows	2-3	1279	200	0.280	0.172	0.366
+own 0	3	after a gap of 5+ in the last 60 rows	3-4	3635	211	0.380	0.322	0.447
+own 0	3	after a gap of 5+ in the last 60 rows	4-4.5	5414	181	0.423	0.376	0.468
+own 0	3	after a gap of 5+ in the last 60 rows	4.5-5	11435	182	0.421	0.379	0.452
+own 0	3	both sides	0-1	3514902	6736	0.386	0.377	0.394
+own 0	3	both sides	1-2	178835	2796	0.373	0.346	0.395
+own 0	3	both sides	2-3	83951	1186	0.396	0.369	0.419
+own 0	3	both sides	3-4	53279	626	0.421	0.395	0.444
+own 0	3	both sides	4-4.5	18207	393	0.427	0.400	0.455
+own 0	3	both sides	4.5-5	15581	344	0.412	0.381	0.451
+own 0	3	both sides	5-5.5	12878	182	0.416	0.376	0.448
+own 0	3	both sides	5.5-6	10765	163	0.420	0.376	0.462
+own 0	3	both sides	6-8	29284	160	0.434	0.401	0.473
+own 0	3	both sides	8-12	29839	114	0.400	0.356	0.447
+own 0	3	both sides	12+	32620	63	0.296	0.230	0.397
+own 0	3	futures above	0-1	1420692	3287	0.358	0.343	0.373
+own 0	3	futures above	1-2	28258	1071	0.270	0.234	0.317
+own 0	3	futures above	2-3	2794	340	0.137	0.030	0.227
+own 0	3	futures above	3-4	639	103	0.132	-0.023	0.373
+own 0	3	futures above	4-4.5	180	40	0.057	-0.514	0.366
+own 0	3	futures above	4.5-5	220	36	0.278	-0.589	0.553
+own 0	3	futures above	5-5.5	173	20	0.464	-0.255	1.046
+own 0	3	futures above	5.5-6	159	14	0.325	-0.193	1.341
+own 0	3	futures above	6-8	258	18	0.446	-0.911	0.665
+own 0	3	futures above	8-12	190	14	0.600	0.305	4.382
+own 0	3	futures above	12+	674	7	0.433	-0.274	0.626
+own 0	3	futures below	0-1	2094210	3449	0.410	0.400	0.419
+own 0	3	futures below	1-2	150577	1725	0.413	0.397	0.430
+own 0	3	futures below	2-3	81157	846	0.424	0.401	0.445
+own 0	3	futures below	3-4	52640	523	0.433	0.412	0.454
+own 0	3	futures below	4-4.5	18027	353	0.441	0.412	0.468
+own 0	3	futures below	4.5-5	15361	308	0.419	0.383	0.444
+own 0	3	futures below	5-5.5	12705	162	0.414	0.383	0.446
+own 0	3	futures below	5.5-6	10606	149	0.425	0.380	0.463
+own 0	3	futures below	6-8	29026	142	0.433	0.394	0.464
+own 0	3	futures below	8-12	29649	100	0.395	0.350	0.450
+own 0	3	futures below	12+	31946	56	0.290	0.224	0.401
+own 0	3	no gap of 5+ before	0-1	3511529	6300	0.386	0.377	0.395
+own 0	3	no gap of 5+ before	1-2	177526	2537	0.374	0.345	0.395
+own 0	3	no gap of 5+ before	2-3	82672	986	0.401	0.369	0.428
+own 0	3	no gap of 5+ before	3-4	49644	415	0.427	0.399	0.450
+own 0	3	no gap of 5+ before	4-4.5	12793	212	0.430	0.388	0.466
+own 0	3	no gap of 5+ before	4.5-5	4146	162	0.379	0.315	0.444
+own 0.25+	1	after a gap of 5+ in the last 60 rows	0-1	27656	523	0.216	0.200	0.234
+own 0.25+	1	after a gap of 5+ in the last 60 rows	1-2	15598	429	0.198	0.179	0.215
+own 0.25+	1	after a gap of 5+ in the last 60 rows	2-3	11622	332	0.153	0.120	0.178
+own 0.25+	1	after a gap of 5+ in the last 60 rows	3-4	12493	239	0.127	0.080	0.167
+own 0.25+	1	after a gap of 5+ in the last 60 rows	4-4.5	7220	158	0.102	0.064	0.137
+own 0.25+	1	after a gap of 5+ in the last 60 rows	4.5-5	7930	158	0.091	0.046	0.147
+own 0.25+	1	both sides	0-1	3601443	2372	0.225	0.216	0.233
+own 0.25+	1	both sides	1-2	359132	1919	0.212	0.197	0.229
+own 0.25+	1	both sides	2-3	82730	1274	0.179	0.164	0.194
+own 0.25+	1	both sides	3-4	38427	805	0.119	0.088	0.147
+own 0.25+	1	both sides	4-4.5	11724	416	0.102	0.063	0.131
+own 0.25+	1	both sides	4.5-5	9547	347	0.086	0.039	0.128
+own 0.25+	1	both sides	5-5.5	7917	197	0.068	0.016	0.134
+own 0.25+	1	both sides	5.5-6	6633	173	0.068	0.021	0.133
+own 0.25+	1	both sides	6-8	22279	193	0.054	0.002	0.125
+own 0.25+	1	both sides	8-12	27353	124	0.036	-0.016	0.096
+own 0.25+	1	both sides	12+	49823	54	0.045	0.006	0.130
+own 0.25+	1	futures above	0-1	2489076	1190	0.225	0.213	0.236
+own 0.25+	1	futures above	1-2	237621	1026	0.212	0.191	0.239
+own 0.25+	1	futures above	2-3	43368	641	0.182	0.157	0.206
+own 0.25+	1	futures above	3-4	16746	396	0.142	0.075	0.175
+own 0.25+	1	futures above	4-4.5	4609	203	0.106	0.036	0.154
+own 0.25+	1	futures above	4.5-5	3238	173	0.074	-0.007	0.156
+own 0.25+	1	futures above	5-5.5	2594	98	0.040	-0.056	0.177
+own 0.25+	1	futures above	5.5-6	1969	77	0.052	-0.065	0.174
+own 0.25+	1	futures above	6-8	5892	92	-0.022	-0.208	0.071
+own 0.25+	1	futures above	8-12	6886	62	-0.068	-0.392	0.024
+own 0.25+	1	futures above	12+	5075	25	0.067	-0.071	0.180
+own 0.25+	1	futures below	0-1	1112367	1182	0.225	0.214	0.236
+own 0.25+	1	futures below	1-2	121511	893	0.214	0.197	0.230
+own 0.25+	1	futures below	2-3	39362	633	0.175	0.155	0.195
+own 0.25+	1	futures below	3-4	21681	409	0.097	0.056	0.119
+own 0.25+	1	futures below	4-4.5	7115	213	0.099	0.060	0.153
+own 0.25+	1	futures below	4.5-5	6309	174	0.093	0.047	0.169
+own 0.25+	1	futures below	5-5.5	5323	99	0.084	0.016	0.186
+own 0.25+	1	futures below	5.5-6	4664	96	0.077	0.011	0.163
+own 0.25+	1	futures below	6-8	16387	101	0.084	0.025	0.194
+own 0.25+	1	futures below	8-12	20467	62	0.062	0.014	0.156
+own 0.25+	1	futures below	12+	44748	29	0.043	0.004	0.139
+own 0.25+	1	no gap of 5+ before	0-1	3573787	1849	0.225	0.216	0.235
+own 0.25+	1	no gap of 5+ before	1-2	343534	1490	0.214	0.198	0.235
+own 0.25+	1	no gap of 5+ before	2-3	71108	942	0.187	0.168	0.206
+own 0.25+	1	no gap of 5+ before	3-4	25934	566	0.113	0.068	0.148
+own 0.25+	1	no gap of 5+ before	4-4.5	4504	258	0.102	0.021	0.169
+own 0.25+	1	no gap of 5+ before	4.5-5	1617	189	0.066	-0.046	0.194
+own 0.25+	3	after a gap of 5+ in the last 60 rows	0-1	9123	504	0.376	0.352	0.396
+own 0.25+	3	after a gap of 5+ in the last 60 rows	1-2	4890	372	0.386	0.344	0.430
+own 0.25+	3	after a gap of 5+ in the last 60 rows	2-3	3826	249	0.263	0.203	0.301
+own 0.25+	3	after a gap of 5+ in the last 60 rows	3-4	4125	174	0.271	0.197	0.344
+own 0.25+	3	after a gap of 5+ in the last 60 rows	4-4.5	2585	110	0.209	0.148	0.294
+own 0.25+	3	after a gap of 5+ in the last 60 rows	4.5-5	2934	91	0.194	0.101	0.314
+own 0.25+	3	both sides	0-1	1739161	2348	0.426	0.410	0.441
+own 0.25+	3	both sides	1-2	143338	1691	0.390	0.364	0.421
+own 0.25+	3	both sides	2-3	31494	934	0.320	0.294	0.344
+own 0.25+	3	both sides	3-4	14307	538	0.270	0.223	0.308
+own 0.25+	3	both sides	4-4.5	4418	256	0.201	0.127	0.269
+own 0.25+	3	both sides	4.5-5	3519	186	0.159	0.074	0.266
+own 0.25+	3	both sides	5-5.5	3036	111	0.122	0.014	0.225
+own 0.25+	3	both sides	5.5-6	2517	91	0.237	0.119	0.408
+own 0.25+	3	both sides	6-8	8536	115	0.095	-0.034	0.243
+own 0.25+	3	both sides	8-12	10513	71	0.133	0.034	0.280
+own 0.25+	3	both sides	12+	17421	27	0.104	0.028	0.263
+own 0.25+	3	futures above	0-1	1215630	1186	0.427	0.405	0.448
+own 0.25+	3	futures above	1-2	94049	933	0.395	0.361	0.431
+own 0.25+	3	futures above	2-3	15853	477	0.326	0.281	0.363
+own 0.25+	3	futures above	3-4	5814	273	0.305	0.213	0.360
+own 0.25+	3	futures above	4-4.5	1652	125	0.221	0.085	0.339
+own 0.25+	3	futures above	4.5-5	1120	77	0.092	-0.185	0.216
+own 0.25+	3	futures above	5-5.5	952	49	0.057	-0.194	0.274
+own 0.25+	3	futures above	5.5-6	764	46	0.070	-0.205	0.292
+own 0.25+	3	futures above	6-8	2261	52	-0.087	-0.838	0.041
+own 0.25+	3	futures above	8-12	2807	35	-0.019	-0.838	0.100
+own 0.25+	3	futures above	12+	1888	9	0.129	-0.372	0.401
+own 0.25+	3	futures below	0-1	523531	1162	0.422	0.405	0.438
+own 0.25+	3	futures below	1-2	49289	758	0.381	0.352	0.405
+own 0.25+	3	futures below	2-3	15641	457	0.313	0.277	0.344
+own 0.25+	3	futures below	3-4	8493	265	0.238	0.198	0.281
+own 0.25+	3	futures below	4-4.5	2766	131	0.185	0.113	0.252
+own 0.25+	3	futures below	4.5-5	2399	109	0.198	0.085	0.350
+own 0.25+	3	futures below	5-5.5	2084	62	0.151	0.050	0.306
+own 0.25+	3	futures below	5.5-6	1753	45	0.307	0.168	0.515
+own 0.25+	3	futures below	6-8	6275	63	0.156	0.021	0.369
+own 0.25+	3	futures below	8-12	7706	36	0.169	0.065	0.361
+own 0.25+	3	futures below	12+	15533	18	0.102	0.026	0.285
+own 0.25+	3	no gap of 5+ before	0-1	1730038	1844	0.427	0.410	0.443
+own 0.25+	3	no gap of 5+ before	1-2	138448	1319	0.390	0.361	0.418
+own 0.25+	3	no gap of 5+ before	2-3	27668	685	0.334	0.298	0.364
+own 0.25+	3	no gap of 5+ before	3-4	10182	364	0.269	0.196	0.325
+own 0.25+	3	no gap of 5+ before	4-4.5	1833	146	0.184	0.050	0.321
+own 0.25+	3	no gap of 5+ before	4.5-5	585	95	-0.009	-0.244	0.227
+own under 0.25	1	after a gap of 5+ in the last 60 rows	0-1	12443	400	0.197	0.177	0.215
+own under 0.25	1	after a gap of 5+ in the last 60 rows	1-2	4985	319	0.183	0.141	0.223
+own under 0.25	1	after a gap of 5+ in the last 60 rows	2-3	2431	211	0.151	0.088	0.213
+own under 0.25	1	after a gap of 5+ in the last 60 rows	3-4	3760	153	0.190	0.063	0.311
+own under 0.25	1	after a gap of 5+ in the last 60 rows	4-4.5	3129	106	0.124	-0.067	0.201
+own under 0.25	1	after a gap of 5+ in the last 60 rows	4.5-5	4339	96	0.197	0.124	0.281
+own under 0.25	1	both sides	0-1	2925312	2610	0.174	0.166	0.182
+own under 0.25	1	both sides	1-2	150431	1847	0.169	0.157	0.182
+own under 0.25	1	both sides	2-3	34670	1010	0.146	0.100	0.177
+own under 0.25	1	both sides	3-4	17658	551	0.164	0.095	0.212
+own under 0.25	1	both sides	4-4.5	6247	243	0.115	0.034	0.173
+own under 0.25	1	both sides	4.5-5	5427	198	0.162	0.091	0.226
+own under 0.25	1	both sides	5-5.5	5104	114	0.111	-0.033	0.192
+own under 0.25	1	both sides	5.5-6	4540	100	0.122	-0.018	0.206
+own under 0.25	1	both sides	6-8	11709	132	0.128	0.005	0.207
+own under 0.25	1	both sides	8-12	9667	71	0.186	0.096	0.382
+own under 0.25	1	both sides	12+	17130	32	0.111	0.055	0.259
+own under 0.25	1	futures above	0-1	1903481	1298	0.174	0.163	0.185
+own under 0.25	1	futures above	1-2	60656	905	0.172	0.156	0.190
+own under 0.25	1	futures above	2-3	4839	467	0.110	0.052	0.160
+own under 0.25	1	futures above	3-4	923	229	0.183	0.031	0.326
+own under 0.25	1	futures above	4-4.5	187	83	0.114	-0.267	0.498
+own under 0.25	1	futures above	4.5-5	108	65	-0.030	-0.689	0.684
+own under 0.25	1	futures above	5-5.5	100	46	-0.161	-0.672	0.421
+own under 0.25	1	futures above	5.5-6	76	35	0.145	-0.722	1.135
+own under 0.25	1	futures above	6-8	144	50	0.165	-0.428	0.654
+own under 0.25	1	futures above	8-12	78	28	0.743	-0.692	2.358
+own under 0.25	1	futures above	12+	26	12	0.979	-1.346	2.941
+own under 0.25	1	futures below	0-1	1021831	1312	0.175	0.164	0.186
+own under 0.25	1	futures below	1-2	89775	942	0.167	0.149	0.181
+own under 0.25	1	futures below	2-3	29831	543	0.158	0.106	0.190
+own under 0.25	1	futures below	3-4	16735	322	0.160	0.079	0.206
+own under 0.25	1	futures below	4-4.5	6060	160	0.115	0.019	0.182
+own under 0.25	1	futures below	4.5-5	5319	133	0.176	0.102	0.248
+own under 0.25	1	futures below	5-5.5	5004	68	0.136	0.020	0.212
+own under 0.25	1	futures below	5.5-6	4464	65	0.121	-0.088	0.189
+own under 0.25	1	futures below	6-8	11565	82	0.125	0.029	0.198
+own under 0.25	1	futures below	8-12	9589	43	0.167	0.083	0.308
+own under 0.25	1	futures below	12+	17104	20	0.103	0.051	0.171
+own under 0.25	1	no gap of 5+ before	0-1	2912869	2210	0.174	0.164	0.182
+own under 0.25	1	no gap of 5+ before	1-2	145446	1528	0.168	0.153	0.180
+own under 0.25	1	no gap of 5+ before	2-3	32239	799	0.145	0.094	0.181
+own under 0.25	1	no gap of 5+ before	3-4	13898	398	0.152	0.064	0.195
+own under 0.25	1	no gap of 5+ before	4-4.5	3118	137	0.103	-0.034	0.193
+own under 0.25	1	no gap of 5+ before	4.5-5	1088	102	0.021	-0.271	0.266
+own under 0.25	3	after a gap of 5+ in the last 60 rows	0-1	4181	381	0.406	0.370	0.438
+own under 0.25	3	after a gap of 5+ in the last 60 rows	1-2	1550	254	0.325	0.257	0.393
+own under 0.25	3	after a gap of 5+ in the last 60 rows	2-3	734	159	0.300	0.168	0.414
+own under 0.25	3	after a gap of 5+ in the last 60 rows	3-4	1368	88	0.328	0.082	0.490
+own under 0.25	3	after a gap of 5+ in the last 60 rows	4-4.5	1148	56	0.555	0.419	0.836
+own under 0.25	3	after a gap of 5+ in the last 60 rows	4.5-5	1720	51	0.314	0.166	0.442
+own under 0.25	3	both sides	0-1	1471508	2580	0.367	0.352	0.380
+own under 0.25	3	both sides	1-2	60861	1543	0.349	0.316	0.375
+own under 0.25	3	both sides	2-3	13507	691	0.366	0.291	0.423
+own under 0.25	3	both sides	3-4	6720	305	0.351	0.263	0.422
+own under 0.25	3	both sides	4-4.5	2429	131	0.442	0.348	0.544
+own under 0.25	3	both sides	4.5-5	2154	99	0.297	0.170	0.414
+own under 0.25	3	both sides	5-5.5	1993	52	0.287	0.066	0.407
+own under 0.25	3	both sides	5.5-6	1763	52	0.301	0.023	0.453
+own under 0.25	3	both sides	6-8	4422	61	0.271	0.114	0.429
+own under 0.25	3	both sides	8-12	3632	43	0.360	0.247	0.628
+own under 0.25	3	both sides	12+	6312	16	0.218	0.154	0.364
+own under 0.25	3	futures above	0-1	970661	1288	0.360	0.340	0.379
+own under 0.25	3	futures above	1-2	23491	776	0.312	0.279	0.348
+own under 0.25	3	futures above	2-3	1590	312	0.206	0.117	0.305
+own under 0.25	3	futures above	3-4	252	114	0.278	-0.042	0.611
+own under 0.25	3	futures above	4-4.5	49	32	0.105	-0.658	0.933
+own under 0.25	3	futures above	4.5-5	32	31	-0.010	-1.979	1.756
+own under 0.25	3	futures above	5-5.5	27	17	0.250	-1.409	1.746
+own under 0.25	3	futures above	5.5-6	24	18	-0.542	-2.787	1.525
+own under 0.25	3	futures above	6-8	29	17	-0.822	-3.259	1.207
+own under 0.25	3	futures above	8-12	16	12	1.132	-1.698	5.137
+own under 0.25	3	futures above	12+	3	3	-19.226	-54.102	-11.382
+own under 0.25	3	futures below	0-1	500847	1292	0.377	0.358	0.399
+own under 0.25	3	futures below	1-2	37370	767	0.381	0.337	0.417
+own under 0.25	3	futures below	2-3	11917	379	0.405	0.338	0.458
+own under 0.25	3	futures below	3-4	6468	191	0.358	0.282	0.422
+own under 0.25	3	futures below	4-4.5	2380	99	0.460	0.365	0.555
+own under 0.25	3	futures below	4.5-5	2122	68	0.307	0.188	0.415
+own under 0.25	3	futures below	5-5.5	1966	35	0.289	0.148	0.382
+own under 0.25	3	futures below	5.5-6	1739	34	0.334	0.159	0.443
+own under 0.25	3	futures below	6-8	4393	44	0.286	0.182	0.470
+own under 0.25	3	futures below	8-12	3616	31	0.350	0.241	0.517
+own under 0.25	3	futures below	12+	6309	13	0.228	0.197	0.369
+own under 0.25	3	no gap of 5+ before	0-1	1467327	2199	0.366	0.351	0.381
+own under 0.25	3	no gap of 5+ before	1-2	59311	1289	0.350	0.317	0.374
+own under 0.25	3	no gap of 5+ before	2-3	12773	532	0.374	0.305	0.429
+own under 0.25	3	no gap of 5+ before	3-4	5352	217	0.360	0.275	0.428
+own under 0.25	3	no gap of 5+ before	4-4.5	1281	75	0.303	0.050	0.404
+own under 0.25	3	no gap of 5+ before	4.5-5	434	48	0.211	-0.253	0.582

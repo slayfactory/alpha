@@ -1,0 +1,11 @@
+month	level	just_below	at	just_above	all_above
+2026-10	3	0	0	0	0
+2026-10	5	0	0	0	0
+2026-11	3	0	0	0	1
+2026-11	5	0	0	0	1
+2026-12	3	1	0	1	7
+2026-12	5	0	0	0	1
+# 2026-10: share of rows with the index unchanged 0.717
+# 2026-11: share of rows with the index unchanged 0.733
+# 2026-12: share of rows with the index unchanged 0.713
+# index steps of exactly 5.000: 0 on 0 coins, after another one 0; most []

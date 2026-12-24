@@ -66,7 +66,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 | 5 | M3: who is thrown out by the mark | bursts of one side at + 50 .. 250 ms with and without a liquidation row, $ of each, blind, all days | shares to about 2 points (model) | the size of the push before it comes |
 | 6 | the wall's own step (H-547), then T5 | 75 blows near the wall: ms of the first print past the old wall | 16 points (model) | when the order before the wall is moved |
 | 7 | «почему 5» for our own entry | stored live lots by the gap futures / index at the fill, our weight 0 against 0.25 and more | lots a cell first | a step at 5 % only with weight: the exchange's rule; none: our grid's number |
-| 8 | F3 with bands; a live record of the venues | bands on the ready table; the record only if 2 says we are late, on his word | minutes of work | our own mark, H-543 |
+| 8 | the F3 bands still missing; a live record of the venues | bands on the ready table; the record only if 2 says we are late, on his word | minutes of work | our own mark, H-543 |
 
 Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a gate (H-546), the rest of M1, the third rule on the closed half.
 
