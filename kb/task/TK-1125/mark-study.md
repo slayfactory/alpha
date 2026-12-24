@@ -60,13 +60,23 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 | question | state | where |
 |---|---|---|
 | section 1, F1 | counted, blind | critic's record |
-| T1, T2, T3 | page written, critic's texts in, blind counts being made; money waits for A | `mark-event-draft.md` |
-| T5 | page written, waits for T1 | `own-mark-draft.md` |
-| M1, M2, M4, F2 | being counted, blind | `mark-mechanics.md` |
-| F3 | next | |
-| A1 - A3 | page written, first run on the open half | `mark-anatomy-draft.md` |
-| T4 | after A | |
+| T1, T2 | not sent to the closed half: T1 (with the foretold wave) + 0.163 [+ 0.017; + 0.312] on 759 lots, the half would see 0.21; T2's sign is the other way | `mark-event-draft.md`, critic's record |
+| T3 | closed by its own gate: 23 lots a grid known in time on the open half; our lots are not hurt in the wave | critic's record, 6 |
+| rule 1 and 2 (against the wave) | page written, goes to the closed half | `mark-fade-draft.md` |
+| T5 | page written, waits | `own-mark-draft.md` |
+| M1, M2, M4, F2 | counted; M2 stands on three coins, no knee on jumps is «not decidable» | `mark-mechanics.md` |
+| F3 | being counted | `mark-spot.md` |
+| A1 - A3 | open half read, critic's record: the wave pushes + 0.270 [+ 0.209; + 0.344], given back by 5 s | `mark-anatomy.md` |
+| T4 | not sent in the form «1 % beyond, for a foretold row»: the same limit after a row that foretold nothing does as well | critic's record, 5 |
 
 ## 6. The ledger of looks at the open half
 | n | question | cut, horizon | result | date |
 |---|---|---|---|---|
+| 1 | the wave pushes (A) | rows of 1 % and more in a blow, + 250 ms | + 0.270 [+ 0.209; + 0.344] less the quiet twins; outside blows + 0.116 | 24.12 |
+| 2 | given back | the same, + 5 s | whole: + 0.010 [- 0.069; + 0.099] left; outside - 0.015 | 24.12 |
+| 3 | paths by size, cuts, slope, debt | 18 horizons | `mark-anatomy.md` | 24.12 |
+| 4 | with the wave after a printed row | in + 99, out + 250 ms | - 0.029 [- 0.048; - 0.011] after fees | 25.12 |
+| 5 | with the foretold wave (T1) | one run = one lot | + 0.159 [+ 0.015; + 0.304]; one vote a coin-day - 0.11 | 25.12 |
+| 6 | against the wave (about 60 cells) | in + 250 ms, out + 10 s, push 0.3 % | + 0.350 [+ 0.272; + 0.452], 3 774 lots | 25.12 |
+| 7 | a limit for the foretold wave | 1 % beyond | + 0.120 [- 0.127; + 0.312]; no better than after a plain row | 25.12 |
+| 8 | our live lots by the phase | R a lot | not hurt in the wave | 25.12 |
