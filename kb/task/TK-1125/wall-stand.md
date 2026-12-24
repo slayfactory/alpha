@@ -83,7 +83,7 @@ Five kept and five lost fills at 1.5 % / 2 500 $, rebuilt from public trades and
 
 ## Step 1 read (seen days, 1 October - 18 December 2026)
 
-**By the page's rule the order can be held: yes, at less than half the first page's R.** 367 lots, **+0.38 R a lot** [0.09; 0.85] by 3-day blocks (the wider), [0.11; 0.66] by coin-days; 589 $ plain; on one 500 $ deposit at 1x 347 lots, 554 $, drawdown 126 $. Fills kept: 89 %.
+**By the page's rule yes at 4 ms and a row known after 250 ms: +0.38 R [0.09; 0.85], 89 % of the allowed fills (64 % of the page's 421 by the ms, 79 % within a second). Not proven slower: with 20 ms of flight or a row at 500 ms the band is on zero. On every contract it adds nothing beside live.** 367 lots, **+0.38 R a lot** [0.09; 0.85] by 3-day blocks (the wider), [0.11; 0.66] by coin-days; 589 $ plain; on one 500 $ deposit at 1x 347 lots, 554 $, drawdown 126 $. Fills kept: 89 %.
 
 Code: `src/wickentry/beforewall/held.rs`, `heldread.rs` (`new-highs before-wall-held`, `book walk --beyond-after`, `before-wall-held-read`), launcher modes `held | walk | held-read`; tables `wall-stand/step1/`.
 
@@ -94,7 +94,7 @@ Code: `src/wickentry/beforewall/held.rs`, `heldread.rs` (`new-highs before-wall-
 - Size = min(5 $ / risk, 500 $), then cut to what takers of the other side traded at our price or beyond from the fill's millisecond to 1 s later (the live rule's `fc=100`, the verifier's cut). Those later prints are what a resting order would have been filled with as they came (a partial fill); no decision is read from them.
 - Exit at the book's mended price (`own_px`, the verifier's column); a frozen or missing book keeps the tape's price. **0 lots of the main cell** have no book (they sat in the last half hour before a delisting).
 - Price step: the day before's divisor, or today's earlier prints when coarser (from 1 000 prints at 20 prices). Lots with no earlier print: 0.
-- Out: LYNUSDT (the owner's word: «лин не может быть в выборке. это неторгуемо»); fills of the last 30 min before a delisting, 51 of the 429 fills (Binance as a rule takes no new positions then).
+- Out: LYNUSDT (the owner's word: «лин не может быть в выборке. это неторгуемо»); fills of the last 30 min before a delisting, 51 of the 429 fills (the verifier's rule; Binance shut new positions earlier for some: PTBUSDT and MITOUSDT 47.5 hours before, GUAUSDT 45.75. 6 of the 367 lots stand there; without them 361 lots, +0.37 R [0.06; 0.85], 577 $).
 - Delisting is read from the tape (the contract's last print at 09:00 UTC and none after): 1000000BOB, GUA, HEI, MITO, MOVR, PROMPT, PTB, PUMPBTC, VELODROME (`h-ended.tsv`). The verifier counted four of them.
 
 ### Gates
@@ -112,6 +112,10 @@ Code: `src/wickentry/beforewall/held.rs`, `heldread.rs` (`new-highs before-wall-
 | the verifier's strict set, same millisecond (386 here) | 344 | 89.1 % |
 | the same set, within 1 s | 363 | 94.0 % |
 | this cell's own fills before the budget (378) | 367 | 97.1 % |
+| the page's own 421 fills, same millisecond / within 1 s | 271 / 331 | 64.4 % / 78.6 % |
+| the same without the last half hour before a delisting (370) | 271 / 331 | 73.2 % / 89.5 % |
+
+The 150 lost make +1.04 R a lot, the 271 kept +0.41 (verifier).
 
 Of his 387 the same-millisecond share is 88.9 %. The lowest of the three is above 70 %. 96 of the 367 lots are not among the first page's fills.
 
@@ -133,7 +137,7 @@ Of his 387 the same-millisecond share is 88.9 %. The lowest of the three is abov
 
 Plain sum: won 41 %, mean win / mean loss 11.44 / -5.35 $, plus / minus 1 739 / -1 150 $ (1.51), drawdown 142 $, worst trade -11.86 $, МПП median 4.15 %, МПУ median -2.06 %.
 
-15 of the 367 lots are cut, 10 of them by more than half; 2 218 $ of planned size did not trade.
+15 of the 367 lots are cut, 10 of them by more than half; 2 218 $ of planned size did not trade. 3 of them to 0 $ (GUAUSDT 2, STARUSDT 1): nobody could have filled them. Without them 364 lots, +0.37 R [0.07; 0.86], the same $ (verifier).
 
 ### Rows, no verdict (`h-rows.tsv`; same terms unless said)
 
@@ -156,7 +160,7 @@ Place 0.5 %: +1.98 R of the first page was the tape without the cut; on these te
 
 ### Messages (main cell, `h-msgs.tsv`)
 
-237 in the worst 10 s against 300, 1 066 in the worst minute against 1 200; 485 a day. No fill stands in a second over a limit. These are the sends, moves and cancels of the orders armed within 8 %; the budget's push-outs and re-sends are not in them.
+237 in the worst 10 s against 300, 1 066 in the worst minute against 1 200; 485 a day. No fill stands in a second over a limit. With the budget's push-outs and re-sends it is at most 427 in 10 s and 1 820 in 60 s, over the limits on 4 December only; 21 fills stand there (verifier, upper bound).
 
 ### Beside the live rule 1504 (its book exits; `h-joint.tsv`, `h-pairs.tsv`; one deposit at 1x, its four grids)
 
@@ -166,6 +170,8 @@ Place 0.5 %: +1.98 R of the first page was the tape without the cut; on these te
 | drawdown $ | 147 - 153 | 126 | 188 - 198 | |
 
 At live's drawdown the joint book makes 3 - 47 $ **less** than live alone. 173 - 177 of the 367 fills are of a coin and side live holds, or held under 60 s ago; our price is the better one in 169 - 172 of them (median 7.8 - 8.1 %); there ours make +231 to +251 $, the live lots -373 to -71 $.
+
+**Row, no verdict, chosen after the numbers were seen:** live trades the fine step only. The wall's 127 fine-step lots beside it (one deposit at 1x, live 954 $ at a drawdown of 52 $): 1 235 $ at 55 $, at live's drawdown +221 $ (198 - 242 by grid), better in 0.92 of the draws of 3-day blocks. Without IRYSUSDT in either book +110 $, without the wall's 3 best coin-days +3 $. October +193, November +19, December +69 $ plain (verifier).
 
 ### Five lots by hand
 
@@ -181,7 +187,7 @@ Five lots of the main cell (`hand_held.py`, `step1/hand_held.txt`), rebuilt from
 
 ## Not checked
 
-- Messages of the budget's push-outs and re-sends; a re-sent order refused because the price was already there.
+- A re-sent order refused because the price was already there.
 - The rest of a cut order left resting after the second (its margin is freed here).
 - Our own order's effect on the book.
 - Binance's delisting notices for the nine contracts.
