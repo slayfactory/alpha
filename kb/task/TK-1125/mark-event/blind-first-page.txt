@@ -1,0 +1,169 @@
+## gate: the critic's table (every day of the mark store, no cut but LYNUSDT)
+foretold % | rows | first of a run | the row went that way | coins | days | coin-days
+0.3 - 1 | 900 | 740 | 0.829 | 188 | 78 | 459
+1 - 2.9 | 1281 | 1012 | 0.854 | 184 | 79 | 451
+3 | 712 | 297 | 0.716 | 103 | 65 | 176
+all | 2893 | 2049 | 0.812 | 235 | 79 | 664
+all, back | 525 | 367 | 0.211 | 79 | 51 | 121
+all, on | 2368 | 1682 | 0.946 | 227 | 79 | 639
+rows that the 15 % rule took out though foretold 0.3 % and more (the rule reads the row itself): 261
+
+## cuts
+rows of 0.3 % and more (printed or foretold) in the last half hour before a delisting: 40
+contracts whose tape ends at 09:00 UTC: 1000000BOBUSDT 2026-10-05, GUAUSDT 2026-12-17, HEIUSDT 2026-12-14, MITOUSDT 2026-10-23, MOVRUSDT 2026-12-14, PROMPTUSDT 2026-10-05, PTBUSDT 2026-10-23, PUMPBTCUSDT 2026-10-05, VELODROMEUSDT 2026-10-28, 
+
+## counts after the cuts
+test | group | rows | coins | days | coin-days
+1 | foretold rows, before one lot a coin and side | 2885 | 235 | 79 | 664
+1 | events (one lot a coin and side) | 2357 | 235 | 79 | 664
+1 | foretold 0.3 - 1 | 808 | 179 | 78 | 424
+1 | foretold 1 - 2.9 | 1120 | 183 | 79 | 441
+1 | foretold 3 | 429 | 91 | 59 | 143
+1 | rises (buy) | 1182 | 177 | 78 | 397
+1 | falls (sell) | 1175 | 184 | 79 | 459
+1 | first of a run | 2047 | 235 | 79 | 664
+1 | later of a run | 310 | 73 | 53 | 113
+1 | inside a blow's minute (has a zero) | 2176 | 232 | 79 | 656
+1 | outside any blow's minute | 181 | 32 | 24 | 40
+1 | with both prints (way in and way out) | 2323 | 235 | 79 | 664
+1 | third 1 of the last second's move | 785 | 172 | 78 | 355
+1 zero | third 1 | 24967 | 232 | 79 | 654
+1 | third 2 of the last second's move | 786 | 156 | 79 | 356
+1 zero | third 2 | 52910 | 232 | 79 | 655
+1 | third 3 of the last second's move | 786 | 148 | 75 | 343
+1 zero | third 3 | 15231 | 232 | 79 | 652
+thirds of the last second's move toward the send, edges %: -0.224, 0.484
+2 | all, before one lot | 49801 | 324 | 79 | 1432
+2 | quiet (next under 0.05), before one lot | 47498 | 323 | 79 | 1431
+2 | more to come (next 0.3+ the same way), before one lot | 1627 | 196 | 78 | 506
+2 | in between (0.05 - 0.3), before one lot | 271 | 94 | 67 | 194
+2 | next 0.3+ the other way, before one lot | 300 | 56 | 40 | 81
+2 | no next row, before one lot | 105 | 19 | 17 | 23
+2 | all, events | 20344 | 324 | 79 | 1432
+2 | quiet (next under 0.05), events | 18748 | 323 | 79 | 1431
+2 | more to come (next 0.3+ the same way), events | 1037 | 196 | 78 | 506
+2 | in between (0.05 - 0.3), events | 265 | 94 | 67 | 194
+2 | next 0.3+ the other way, events | 206 | 56 | 40 | 81
+2 | no next row, events | 88 | 19 | 17 | 23
+2 | the empty clock (+500 ms), events | 20305 | 324 | 79 | 1433
+
+## test 3: lots of cell 3404 (counts; the four grids together, / 4 = a grid)
+step | split | class | lots | a grid | days
+lots by grid [1325, 1323, 1317, 1318], fine step 1625
+every | 1 place in the second | 0 - 50 ms | 276 | 69.0 | 40
+every | 1 place in the second | 250 - 1000 ms | 3599 | 899.8 | 79
+every | 1 place in the second | 50 - 250 ms | 1408 | 352.0 | 75
+every | 2 next row foretold | 0.05 - 0.3 | 60 | 15.0 | 12
+every | 2 next row foretold | 0.3 % and more against us | 201 | 50.2 | 33
+every | 2 next row foretold | 0.3 % and more our way | 97 | 24.2 | 17
+every | 2 next row foretold | no next row | 127 | 31.8 | 10
+every | 2 next row foretold | quiet (under 0.05) | 4798 | 1199.5 | 79
+every | 3 next row foretold, by the last row | 0.05 - 0.3 | last row 0.3 % and more | 60 | 15.0 | 12
+every | 3 next row foretold, by the last row | 0.3 % and more against us | last row 0.3 % and more | 201 | 50.2 | 33
+every | 3 next row foretold, by the last row | 0.3 % and more our way | last row 0.3 % and more | 97 | 24.2 | 17
+every | 3 next row foretold, by the last row | no next row | last row 0.05 - 0.3 | 11 | 2.8 | 3
+every | 3 next row foretold, by the last row | no next row | last row 0.3 % and more | 67 | 16.8 | 8
+every | 3 next row foretold, by the last row | no next row | last row under 0.05 | 49 | 12.2 | 4
+every | 3 next row foretold, by the last row | quiet (under 0.05) | last row 0.05 - 0.3 | 1234 | 308.5 | 70
+every | 3 next row foretold, by the last row | quiet (under 0.05) | last row 0.3 % and more | 1831 | 457.8 | 72
+every | 3 next row foretold, by the last row | quiet (under 0.05) | last row under 0.05 | 1733 | 433.2 | 75
+every | 4 the last row | last row 0.05 - 0.3 | 1245 | 311.2 | 70
+every | 4 the last row | last row 0.3 % and more | 2256 | 564.0 | 75
+every | 4 the last row | last row under 0.05 | 1782 | 445.5 | 75
+fine | 1 place in the second | 0 - 50 ms | 88 | 22.0 | 19
+fine | 1 place in the second | 250 - 1000 ms | 1054 | 263.5 | 65
+fine | 1 place in the second | 50 - 250 ms | 483 | 120.8 | 53
+fine | 2 next row foretold | 0.05 - 0.3 | 20 | 5.0 | 5
+fine | 2 next row foretold | 0.3 % and more against us | 61 | 15.2 | 12
+fine | 2 next row foretold | 0.3 % and more our way | 20 | 5.0 | 5
+fine | 2 next row foretold | no next row | 44 | 11.0 | 2
+fine | 2 next row foretold | quiet (under 0.05) | 1480 | 370.0 | 70
+fine | 3 next row foretold, by the last row | 0.05 - 0.3 | last row 0.3 % and more | 20 | 5.0 | 5
+fine | 3 next row foretold, by the last row | 0.3 % and more against us | last row 0.3 % and more | 61 | 15.2 | 12
+fine | 3 next row foretold, by the last row | 0.3 % and more our way | last row 0.3 % and more | 20 | 5.0 | 5
+fine | 3 next row foretold, by the last row | no next row | last row 0.05 - 0.3 | 4 | 1.0 | 1
+fine | 3 next row foretold, by the last row | no next row | last row 0.3 % and more | 36 | 9.0 | 2
+fine | 3 next row foretold, by the last row | no next row | last row under 0.05 | 4 | 1.0 | 1
+fine | 3 next row foretold, by the last row | quiet (under 0.05) | last row 0.05 - 0.3 | 414 | 103.5 | 51
+fine | 3 next row foretold, by the last row | quiet (under 0.05) | last row 0.3 % and more | 486 | 121.5 | 48
+fine | 3 next row foretold, by the last row | quiet (under 0.05) | last row under 0.05 | 580 | 145.0 | 55
+fine | 4 the last row | last row 0.05 - 0.3 | 418 | 104.5 | 51
+fine | 4 the last row | last row 0.3 % and more | 623 | 155.8 | 52
+fine | 4 the last row | last row under 0.05 | 584 | 146.0 | 55
+
+## $ on the tape and in the books
+what | rows | known | of them 0 | p10 | p50 | p90
+test 1, our side's prints, 50 ms after arrival (flight 4) | 2357 | 2357 | 530 | 0 | 524 | 9665
+test 1, our side's prints, 50 ms after arrival (flight 20) | 2357 | 2357 | 577 | 0 | 455 | 9152
+test 1, the best level we take | 2357 | 825 | 0 | 6 | 79 | 517
+test 1, within 0.05 % of it | 2357 | 825 | 0 | 16 | 211 | 1153
+test 2, our side's prints, stamp + 250 .. 300 ms | 20344 | 20344 | 7741 | 0 | 65 | 2567
+test 2, the best level we take | 20344 | 7519 | 0 | 6 | 64 | 403
+test 2, within 0.05 % of it | 20344 | 7519 | 0 | 28 | 305 | 1494
+
+## spread and what can be seen (80 of 100, two sided 5 %; no mean is printed)
+test 1 zero, clusters by coin-days: 92569 zero rows, SD of the move 1.398 %, correlation inside 0.011; 2323 events: smallest mean against 0 0.091 %, against the zero 0.096 %
+test 1 zero, clusters by 3-day blocks: 92569 zero rows, SD of the move 1.398 %, correlation inside 0.007; 2323 events: smallest mean against 0 0.119 %, against the zero 0.143 %
+test 1, the wider of the two: 0.119 % against 0, 0.143 % against the zero (the page's line 0.15 %)
+test 2 empty clock, clusters by coin-days: 20267 rows, SD of the 10 s move 2.484 %, correlation inside 0.000; quiet 18717 and more 1033: smallest difference 0.222 %, the quiet group's own mean 0.051 %
+test 2 empty clock, clusters by 3-day blocks: 20267 rows, SD of the 10 s move 2.484 %, correlation inside 0.001; quiet 18717 and more 1033: smallest difference 0.230 %, the quiet group's own mean 0.066 %
+test 2, the wider of the two: difference 0.230 %, the quiet group alone 0.066 %
+
+## three rows by hand (UTC; raw mark rows and raw prints)
+
+INITUSDT, foretold 0.3 - 1, we sell: row S = 1795154418000 (20.11 06:00:18.000)
+  mark row 20.11 06:00:15.004 mark 0.09972000 index 0.10047500 printed +0.010 % foretold +0.000 %
+  mark row 20.11 06:00:16.000 mark 0.09969241 index 0.10047500 printed -0.028 % foretold +0.000 %
+  mark row 20.11 06:00:17.000 mark 0.09670164 index 0.09685500 printed -3.000 % foretold +0.000 %
+  mark row 20.11 06:00:18.000 mark 0.09609000 index 0.09646000 printed -0.633 % foretold -0.622 %
+  mark row 20.11 06:00:19.002 mark 0.09570983 index 0.09688000 printed -0.396 % foretold +0.000 %
+  our send 20.11 06:00:17.095 (row before + 95 ms), arrival 20.11 06:00:17.099
+    prints from the arrival: 20.11 06:00:17.124 buy  0.09577000 47 $
+    prints from the arrival: 20.11 06:00:17.125 sell 0.09575000 27 $
+    prints from the arrival: 20.11 06:00:17.125 sell 0.09574000 39 $
+    prints from the arrival: 20.11 06:00:17.125 sell 0.09581000 51 $
+  first print of our side after arrival: 20.11 06:00:17.125 0.09575000
+    prints from S + 254: 20.11 06:00:18.261 sell 0.09559000 155 $
+    prints from S + 254: 20.11 06:00:18.261 sell 0.09557000 90 $
+    prints from S + 254: 20.11 06:00:18.269 buy  0.09560000 172 $
+    prints from S + 254: 20.11 06:00:18.282 sell 0.09562000 66 $
+  way out (sent S + 250): 20.11 06:00:18.269 0.09560000
+  the table holds: way in S-875 ms at 0.09574999660253525, way out at 0.09560000151395798; flags 12, FORETOLD = true
+
+PROMUSDT, foretold 1 - 2.9, we buy: row S = 1795453004001 (23.11 16:56:44.001)
+  mark row 23.11 16:56:41.000 mark 5.30118645 index 5.30098400 printed -0.211 % foretold +0.000 %
+  mark row 23.11 16:56:42.000 mark 5.30681013 index 5.30592480 printed +0.106 % foretold +0.000 %
+  mark row 23.11 16:56:43.000 mark 5.46601444 index 5.57122104 printed +3.000 % foretold +0.000 %
+  mark row 23.11 16:56:44.001 mark 5.62999487 index 5.66823360 printed +3.000 % foretold +1.942 %
+  mark row 23.11 16:56:45.000 mark 5.70526636 index 5.70504856 printed +1.337 % foretold +0.696 %
+  our send 23.11 16:56:43.095 (row before + 95 ms), arrival 23.11 16:56:43.099
+    prints from the arrival: 23.11 16:56:43.099 buy  5.75100000 405 $
+    prints from the arrival: 23.11 16:56:43.099 buy  5.75300000 405 $
+    prints from the arrival: 23.11 16:56:43.099 buy  5.75400000 100 $
+    prints from the arrival: 23.11 16:56:43.099 buy  5.75500000 369 $
+  first print of our side after arrival: 23.11 16:56:43.099 5.75100000
+    prints from S + 254: 23.11 16:56:44.255 sell 5.68300000 30 $
+    prints from S + 254: 23.11 16:56:44.255 sell 5.68000000 191 $
+    prints from S + 254: 23.11 16:56:44.257 sell 5.68300000 6 $
+    prints from S + 254: 23.11 16:56:44.259 sell 5.68200000 6 $
+  way out (sent S + 250): 23.11 16:56:44.255 5.68300000
+  the table holds: way in S-902 ms at 5.750999927520752, way out at 5.683000087738037; flags 12, FORETOLD = true
+
+CLOUSDT, foretold 3, we buy: row S = 1796424471000 (04.12 22:47:51.000)
+  mark row 04.12 22:47:48.002 mark 0.02283936 index 0.02283883 printed +1.283 % foretold +0.000 %
+  mark row 04.12 22:47:49.000 mark 0.02283936 index 0.02283883 printed +0.000 % foretold +0.000 %
+  mark row 04.12 22:47:50.000 mark 0.02215418 index 0.02283292 printed -3.000 % foretold +0.000 %
+  mark row 04.12 22:47:51.000 mark 0.02165385 index 0.02253592 printed -2.258 % foretold +3.000 %
+  mark row 04.12 22:47:52.000 mark 0.02142662 index 0.02230869 printed -1.049 % foretold +0.000 %
+  our send 04.12 22:47:50.095 (row before + 95 ms), arrival 04.12 22:47:50.099
+    prints from the arrival: 04.12 22:47:50.112 sell 0.02147000 63 $
+    prints from the arrival: 04.12 22:47:50.112 sell 0.02146000 14 $
+    prints from the arrival: 04.12 22:47:50.430 sell 0.02146000 83 $
+    prints from the arrival: 04.12 22:47:50.585 sell 0.02179000 59 $
+  first print of our side after arrival: 04.12 22:47:50.779 0.02178000
+    prints from S + 254: 04.12 22:47:51.258 buy  0.02208000 6 $
+    prints from S + 254: 04.12 22:47:51.356 sell 0.02149000 28 $
+    prints from S + 254: 04.12 22:47:51.358 buy  0.02245000 18 $
+    prints from S + 254: 04.12 22:47:51.358 buy  0.02246000 16 $
+  way out (sent S + 250): 04.12 22:47:51.356 0.02149000
+  the table holds: way in S-221 ms at 0.021779999136924744, way out at 0.021490000188350677; flags 12, FORETOLD = true

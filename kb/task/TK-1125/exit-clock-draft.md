@@ -10,7 +10,9 @@ Owner: «таймер мне совсем не нравится» · «не за
 |---|---|
 | live | MACD 12/104/42, as stored |
 | clocks | 8, 10 and 12 s after the fill, market 4 ms later |
-| dealt clock | each lot gets the stored holding time of another lot of the same side, 200 deals (the same spread of times, no colour) |
+| dealt clock | each lot gets the time of the colour's turn after the fill of another lot of the same side, 200 deals (the same spread of times, no colour) |
+
+**Amended 25.12, before the read.** The dealt time is the time of the colour's turn after the fill, worked out for every lot as if there were no stop; stop times are not dealt (lost lots last 0.7 s at the middle, won ones 10: they would make the placebo leave too early). The word is read on the book price of the headline (954 $; 948 is the critic's rebuild), the tape price is a row.
 
 All ways out at the same price model: the tape's print the live cell uses, and the book price where a book is stored, side by side. The live row must come back as stored (948 / 954 $) before anything is read.
 

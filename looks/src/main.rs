@@ -1,10 +1,14 @@
 //! TK-1057: `alpha-look` — the study readers, a crate of their own, so that a new study does not recompile the `alpha` library (owner: «у нас все быстро делается?»).
 //! `alpha-look fill-cap-tables --dir <dump> --out <dir>` — the tables of the TK-1125 per-lot fill cap (`fillcap_tables.rs`).
+//! `alpha-look markevent` — TK-1125 H-544 / H-545, part A: the mark's row as an event (`markevent.rs`).
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
 mod clock;
 mod fillcap_tables;
+mod markevent;
+mod markmech;
+mod markspot;
 mod pulled;
 mod spent;
 
@@ -98,6 +102,106 @@ struct SpentArgs {
     out: PathBuf,
     #[arg(long, default_value_t = 3)]
     threads: usize,
+}
+
+#[derive(clap::Args)]
+struct MarkEventArgs {
+    /// the mark rows (`<COIN>.mk`: stamp ms, mark, index)
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    blows: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    /// `p0` … `p750` with the `rr-lots.tsv` of cell 3404 (`one-clock/runs.tgz`, `x1/`)
+    #[arg(long)]
+    lots: PathBuf,
+    /// the fine-step lots (`one-clock/out/f1/lots.tsv`)
+    #[arg(long)]
+    fine: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    /// where the event table goes (srv only)
+    #[arg(long)]
+    table: PathBuf,
+    /// only these UTC days (`2026-10-01,2026-10-02,…`); none = every day of 01.10 - 18.12.2026
+    #[arg(long, value_delimiter = ',')]
+    days: Vec<String>,
+    /// write the tests' results too (`results.txt`); off before the page is registered
+    #[arg(long)]
+    results: bool,
+    #[arg(long, default_value_t = 6)]
+    threads: usize,
+}
+
+#[derive(clap::Args)]
+struct AnatomyArgs {
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long)]
+    more: Option<PathBuf>,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    blows: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/constituents-20261224")]
+    weights: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    /// open the paths of the open half
+    #[arg(long)]
+    paths: bool,
+    /// read prices of the closed half too: the page's frozen rule only
+    #[arg(long)]
+    closed_half: bool,
+    #[arg(long, default_value_t = 6)]
+    threads: usize,
+}
+
+#[derive(clap::Args)]
+struct FadeArgs {
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long, default_value = "/dev/shm/tk1125-mev-mark")]
+    more: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    blows: PathBuf,
+    /// `p0` … `p750` with the `rr-lots.tsv` of cell 3404 (`one-clock/runs.tgz`, `x1/`)
+    #[arg(long)]
+    lots: PathBuf,
+    /// the critic's lots of the open half (`tools/p42/tk1125/mark-fade-ref.sh`)
+    #[arg(long, default_value = "/data/tk1125/mark-fade/critic/lots.tsv")]
+    reference: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    /// `open` (the critic's lots), `blind` (counts of the closed half), `read` (both halves)
+    #[arg(long, value_enum)]
+    stage: markevent::fade::Stage,
+    #[arg(long, default_value_t = 6)]
+    threads: usize,
+}
+
+#[derive(clap::Args)]
+struct FadeBookArgs {
+    /// `--stage open` only: the closed half is not read
+    #[command(flatten)]
+    fade: FadeArgs,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    /// an empty directory: the drawn hours are answered from memory, nothing is written there
+    #[arg(long, default_value = "/dev/shm/tk1125-bkdraw")]
+    scratch: PathBuf,
+    #[arg(long, default_value_t = 300)]
+    draw: usize,
+    /// the counts, the draw and the weight of 10 of its hours; no price of a book
+    #[arg(long)]
+    plan: bool,
 }
 
 #[derive(Subcommand)]
@@ -226,6 +330,12 @@ enum Cmd {
     /// TK-1125 H-553: the exit by the MACD colour against a clock (`clock.rs`)
     #[command(subcommand)]
     ExitClock(ClockCmd),
+    /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
+    MarkFadeBook(Box<FadeBookArgs>),
+    /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
+    MarkFade(Box<FadeArgs>),
+    /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
+    MarkSpot(markspot::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
     FillCapTables {
         /// the dump directory
@@ -238,13 +348,27 @@ enum Cmd {
     Behind(Box<BehindArgs>),
     /// TK-1125 H-541: does the size of the push add to the money before our stop (`spent.rs`)
     Spent(Box<SpentArgs>),
+    /// TK-1125 H-544 / H-545: the mark's printed row as an event (`markevent.rs`)
+    Markevent(Box<MarkEventArgs>),
+    /// TK-1125: the anatomy of the wave after the mark's row (`markevent/anatomy.rs`)
+    MarkAnatomy(Box<AnatomyArgs>),
+    /// TK-1125: the coin-hours with a mark candle of 2.9 % and more that the store lacks, as a `wall-fetch` list on stdout
+    MarkHours {
+        #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+        marks: PathBuf,
+        #[arg(long, default_value = "/dev/shm/tk1125-bw/markm")]
+        candles: PathBuf,
+    },
     /// TK-1125 / H-542: is the money before our stop still there when the price comes back
     Pulled(Box<PulledArgs>),
+    /// TK-1125 study of the mark price, block M: how the mark and the index are made (`markmech/`)
+    MarkMech(Box<markmech::Args>),
 }
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::ExitClock(c) => exit_clock(c),
+        Cmd::MarkSpot(a) => markspot::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
@@ -283,6 +407,7 @@ fn main() -> Result<()> {
             eprintln!("spent: {line}");
             Ok(())
         }
+        Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Behind(a) => {
             let line = behind::run(&behind::Args {
                 runs: a.run,
@@ -297,6 +422,79 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkFadeBook(a) => {
+            let f = a.fade;
+            let line = markevent::fade::book::run(&markevent::fade::book::Args {
+                fade: markevent::fade::Args {
+                    marks: f.marks,
+                    more: f.more,
+                    tape: f.tape,
+                    blows: f.blows,
+                    lots: f.lots,
+                    reference: f.reference,
+                    out: f.out,
+                    stage: f.stage,
+                    threads: f.threads,
+                },
+                store: a.store,
+                scratch: a.scratch,
+                draw: a.draw,
+                plan: a.plan,
+            })?;
+            eprintln!("mark-fade-book: {line}");
+            Ok(())
+        }
+        Cmd::MarkFade(a) => {
+            let line = markevent::fade::run(&markevent::fade::Args {
+                marks: a.marks,
+                more: a.more,
+                tape: a.tape,
+                blows: a.blows,
+                lots: a.lots,
+                reference: a.reference,
+                out: a.out,
+                stage: a.stage,
+                threads: a.threads,
+            })?;
+            eprintln!("mark-fade: {line}");
+            Ok(())
+        }
+        Cmd::MarkHours { marks, candles } => {
+            print!("{}", markevent::anatomy::missing_hours(&marks, &candles)?);
+            Ok(())
+        }
+        Cmd::MarkAnatomy(a) => {
+            let line = markevent::anatomy::run(&markevent::anatomy::Args {
+                marks: a.marks,
+                more: a.more,
+                tape: a.tape,
+                blows: a.blows,
+                weights: a.weights,
+                out: a.out,
+                paths: a.paths,
+                closed: a.closed_half,
+                threads: a.threads,
+            })?;
+            eprint!("{line}");
+            Ok(())
+        }
+        Cmd::Markevent(a) => {
+            let text = markevent::run(&markevent::Args {
+                marks: a.marks,
+                tape: a.tape,
+                blows: a.blows,
+                store: a.store,
+                lots: a.lots,
+                fine: a.fine,
+                out: a.out,
+                table: a.table,
+                days: a.days,
+                results: a.results,
+                threads: a.threads,
+            })?;
+            println!("{text}");
             Ok(())
         }
     }

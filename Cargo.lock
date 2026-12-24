@@ -65,7 +65,13 @@ version = "0.1.0"
 dependencies = [
  "alpha",
  "anyhow",
+ "bytes",
+ "chrono",
  "clap",
+ "flate2",
+ "parquet",
+ "serde_json",
+ "zstd",
 ]
 
 [[package]]

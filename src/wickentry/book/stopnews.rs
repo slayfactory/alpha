@@ -1,7 +1,8 @@
 //! `book stop-news` (TK-1125, H-536): the stop is not sent before the news of the fill, `n` ms after it. A stopped lot whose trigger
 //! (`t_out_ms` less `mx_stop_gap_ms` of `macd-shape.tsv`) stands before the position's last fill + `n` leaves at the first print of the
 //! exit's aggressor from that moment + the order's flight; the run's slippage is kept. Writes the run directories again with these
-//! exits, so the walk and the readers run on them unchanged. A signal between the two exits is not asked. No money printed.
+//! exits, so the walk and the readers run on them unchanged; a moved row's `mfe_bps` / `mae_bps` are counted again over its new life. A signal
+//! between the two exits is not asked. No money printed.
 
 use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -10,6 +11,7 @@ use std::path::{Path, PathBuf};
 use super::risktables::par_map;
 use super::stopat::{gaps, Key, HOW_STOP};
 use super::tsv;
+use crate::wickentry::engine::excursion;
 use crate::wickentry::walk::{exit_side_ok, taker_fill_at_bm, TakerFill};
 use crate::wickwalk::num::f64_from_i64;
 use crate::wickwalk::tape::CoinTape;
@@ -110,6 +112,39 @@ pub fn moved_exit(
     Ok((Some(at), off))
 }
 
+/// The lot's best and worst move over its life, bps of its price in, from 0, by the engine's own measure (`engine::excursion`): from its
+/// fill print (the first print of the fill's ms strictly beyond its price on the side that fills it, `blow.rs`'s rule) to the print of its way
+/// out at `out` (the first print of the exit's aggressor in that ms from the fill on, else the last print of the ms).
+pub fn life_moves(
+    tape: &Prints<'_>,
+    sd: f64,
+    t_in: i64,
+    p_in: f64,
+    out: i64,
+) -> Result<(f64, f64)> {
+    let Prints { t, p, bm } = *tape;
+    let ms = |at: i64, from: usize| (from..t.len()).take_while(move |&q| t.get(q) == Some(&at));
+    let first = t.partition_point(|&v| v < t_in);
+    ensure!(t.get(first) == Some(&t_in), "{t_in}: no print at the fill");
+    let beyond = |q: usize| p.get(q).is_some_and(|&x| sd * (p_in - x) > p_in * 1e-12);
+    // the aggressor that fills a resting entry is the one the lot's taker exit shares
+    let fill = ms(t_in, first)
+        .find(|&q| beyond(q) && exit_side_ok(Some(bm), q, sd))
+        .or_else(|| ms(t_in, first).find(|&q| beyond(q)))
+        .unwrap_or(first);
+    let from = t.partition_point(|&v| v < out).max(fill);
+    ensure!(t.get(from) == Some(&out), "{out}: no print at the way out");
+    let end = ms(out, from)
+        .find(|&q| exit_side_ok(Some(bm), q, sd))
+        .or_else(|| ms(out, from).last())
+        .unwrap_or(from);
+    let (t, p) = (
+        t.get(fill..).context("no print")?,
+        p.get(fill..).context("no print")?,
+    );
+    Ok(excursion(t, p, 0, 0, sd, p_in, end - fill, None))
+}
+
 /// One row of `fills.tsv` of a cell that is copied.
 struct Row {
     file: usize,
@@ -123,6 +158,8 @@ struct Row {
     how: u8,
     net_bps: f64,
     net_usd: f64,
+    /// `mfe_bps`, `mae_bps`
+    moves: (f64, f64),
 }
 
 /// `fills.tsv` of one grid: its head, the rows that stay as they are.
@@ -162,12 +199,12 @@ fn read_grid(file: usize, path: &Path, copies: &[CellCopy], rows: &mut Vec<Row>)
         &head,
         [
             "cell", "phase", "job", "coin", "pos", "lot", "sd", "how", "t_in_ms", "p_in",
-            "t_out_ms", "p_out", "net_bps", "net_usd",
+            "t_out_ms", "p_out", "net_bps", "net_usd", "mfe_bps", "mae_bps",
         ],
     )?;
     let mut kept = Vec::new();
     for line in lines {
-        let [cell, phase, job, coin, pos, lot, sd, how, t_in, p_in, t_out, p_out, net_bps, net_usd] =
+        let [cell, phase, job, coin, pos, lot, sd, how, t_in, p_in, t_out, p_out, net_bps, net_usd, mfe, mae] =
             tsv::fields(&line, &at)?;
         let own: u32 = tsv::parse(cell)?;
         if copies.iter().any(|c| c.from == own) {
@@ -190,6 +227,7 @@ fn read_grid(file: usize, path: &Path, copies: &[CellCopy], rows: &mut Vec<Row>)
                 how: tsv::parse(how)?,
                 net_bps: tsv::parse(net_bps)?,
                 net_usd: tsv::parse(net_usd)?,
+                moves: (tsv::parse(mfe)?, tsv::parse(mae)?),
                 fields: line.split('\t').map(str::to_string).collect(),
             });
         }
@@ -212,6 +250,10 @@ struct Exit {
     id: u32,
     at: Option<(i64, f64)>,
     off: bool,
+    /// the moves over the new life, when the exit moved
+    moves: Option<(f64, f64)>,
+    /// the same count over the run's own exit is not the run's `mfe_bps` / `mae_bps`
+    unlike: bool,
 }
 
 fn exits(args: &Args, rows: &[Row], gaps: &HashMap<Key, i64>) -> Result<Vec<Exit>> {
@@ -270,6 +312,13 @@ fn exits(args: &Args, rows: &[Row], gaps: &HashMap<Key, i64>) -> Result<Vec<Exit
                 p_out: r.p_out,
             };
             let arm = *armed.get(&position(r)).context("no position")?;
+            let life = |out: i64| {
+                life_moves(&prints, r.sd, r.t_in, r.p_in, out)
+                    .with_context(|| format!("{coin} at {}", r.t_in))
+            };
+            let kept = life(r.t_out)?;
+            let unlike =
+                kept.0.to_bits() != r.moves.0.to_bits() || kept.1.to_bits() != r.moves.1.to_bits();
             for c in args.copies.iter().filter(|c| c.from == r.key.1) {
                 let (at, off) = moved_exit(&prints, stored, arm + c.news, c.lat)
                     .with_context(|| format!("{coin} at {}", r.t_in))?;
@@ -278,6 +327,8 @@ fn exits(args: &Args, rows: &[Row], gaps: &HashMap<Key, i64>) -> Result<Vec<Exit
                     id: c.id,
                     at,
                     off,
+                    moves: at.map(|(t, _)| life(t)).transpose()?,
+                    unlike,
                 });
             }
         }
@@ -290,15 +341,18 @@ fn exits(args: &Args, rows: &[Row], gaps: &HashMap<Key, i64>) -> Result<Vec<Exit
     Ok(out)
 }
 
+/// The new exit of a row and its moves over the new life.
+type Way = (i64, f64, f64, f64);
+
 /// The fields of a row as a copy: its cell, and its exit when it moved.
-fn copied(head: &[String], r: &Row, id: u32, at: Option<(i64, f64)>) -> Result<String> {
+fn copied(head: &[String], r: &Row, id: u32, at: Option<Way>) -> Result<String> {
     let mut f = r.fields.clone();
     let mut set = |name: &str, v: String| -> Result<()> {
         *f.get_mut(place(head, name)?).context("short line")? = v;
         Ok(())
     };
     set("cell", id.to_string())?;
-    if let Some((t, p)) = at {
+    if let Some((t, p, mfe, mae)) = at {
         let shift = r.sd * (p - r.p_out) / r.p_in * 1e4;
         let size = if r.net_bps.abs() > 1e-6 {
             r.net_usd / r.net_bps * 1e4
@@ -309,6 +363,8 @@ fn copied(head: &[String], r: &Row, id: u32, at: Option<(i64, f64)>) -> Result<S
         set("p_out", p.to_string())?;
         set("net_bps", (r.net_bps + shift).to_string())?;
         set("net_usd", (r.net_usd + size * shift * 1e-4).to_string())?;
+        set("mfe_bps", mfe.to_string())?;
+        set("mae_bps", mae.to_string())?;
     }
     Ok(f.join("\t"))
 }
@@ -345,9 +401,12 @@ pub fn run(args: &Args) -> Result<()> {
         grids.push(read_grid(file, path, &args.copies, &mut rows)?);
     }
     let moved = exits(args, &rows, &gaps)?;
-    let at: HashMap<(usize, u32), (i64, f64)> = moved
+    let at: HashMap<(usize, u32), Way> = moved
         .iter()
-        .filter_map(|e| Some(((e.row, e.id), e.at?)))
+        .filter_map(|e| {
+            let ((t, p), (mfe, mae)) = (e.at?, e.moves?);
+            Some(((e.row, e.id), (t, p, mfe, mae)))
+        })
         .collect();
     for (file, (dir, grid)) in args.runs.iter().zip(&grids).enumerate() {
         let to = args
@@ -379,7 +438,9 @@ pub fn run(args: &Args) -> Result<()> {
             copy_rows(&dir.join(name), &to.join(name), &args.copies)?;
         }
     }
-    println!("cell from news_ms lat_ms stop_lots sent_later exit_moved own_fill_not_stored");
+    println!(
+        "cell from news_ms lat_ms stop_lots sent_later exit_moved own_fill_not_stored moves_not_as_stored"
+    );
     for c in &args.copies {
         let of: Vec<&Exit> = moved.iter().filter(|e| e.id == c.id).collect();
         let later = of
@@ -389,14 +450,15 @@ pub fn run(args: &Args) -> Result<()> {
             })
             .count();
         println!(
-            "{} {} {} {} {} {} {later} {}",
+            "{} {} {} {} {} {} {later} {} {}",
             c.id,
             c.from,
             c.news,
             c.lat,
             of.len(),
             of.iter().filter(|e| e.at.is_some()).count(),
-            of.iter().filter(|e| e.off).count()
+            of.iter().filter(|e| e.off).count(),
+            of.iter().filter(|e| e.unlike).count()
         );
     }
     Ok(())
