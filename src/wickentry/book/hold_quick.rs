@@ -94,6 +94,7 @@ pub(super) struct Tables {
     books: Table,
     size: Table,
     worst: Table,
+    beside: Table,
 }
 
 impl Tables {
@@ -115,6 +116,10 @@ impl Tables {
             worst: Table::new(
                 "quick-worst.tsv",
                 "set cell coin fill_utc side blow_pct size usd r held_ms",
+            ),
+            beside: Table::new(
+                "quick-beside.tsv",
+                "set side what lots r r_a_lot won usd usd_first_book_after worst_usd",
             ),
         }
     }
@@ -266,6 +271,9 @@ impl Tables {
                     .collect(),
             ));
             for (what, v) in rows {
+                if what.starts_with("small lots") {
+                    self.money(set, side, &what, &v);
+                }
                 self.blind.push(&[
                     set.into(),
                     side.into(),
@@ -278,8 +286,34 @@ impl Tables {
         }
     }
 
+    /// The money of one row of the small lots (`quick-beside.tsv`).
+    fn money(&mut self, set: &str, side: &str, what: &str, v: &[&Lot]) {
+        let n = float(v.len());
+        let r: f64 = v.iter().map(|l| l.r()).sum();
+        let won = float(v.iter().filter(|l| l.usd() > 0.0).count());
+        self.beside.push(&[
+            set.into(),
+            side.into(),
+            what.into(),
+            a_grid(v.len()),
+            num(r / GRIDS),
+            num(r / n),
+            num(won / n),
+            num(usd(v)),
+            num(after_usd(v)),
+            num(v.iter().map(|l| l.usd()).fold(f64::NAN, f64::min)),
+        ]);
+    }
+
     pub(super) fn write(self, out: &Path) -> Result<()> {
-        for t in [self.blind, self.classes, self.books, self.size, self.worst] {
+        for t in [
+            self.blind,
+            self.classes,
+            self.books,
+            self.size,
+            self.worst,
+            self.beside,
+        ] {
             t.write(out)?;
         }
         Ok(())
