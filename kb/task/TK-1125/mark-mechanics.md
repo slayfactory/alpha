@@ -4,18 +4,22 @@
 
 ## Result
 
-**The 5 % is visible in the index, partly: our futures' weight fades out of the index as the futures move away from the other sources. It fades gradually (from 2 %, gone by about 5 %), not as a sharp knee, and it rests on few coins. On jumps of the futures no knee is seen, and that test was too weak to see one.**
+**The 5 %: our futures' weight leaves the index on three coins (EVAA, BULLA, BTW); where the line stands, 2.5 to 5 %, this table cannot say.** On a pool the pass-through falls from 2 % on, but a pool of coins with a sharp edge each at its own place looks the same.
+
+Coin by coin on the unbent axis (gap = futures / index; a reading): EVAA and BULLA pass about 0.1 or less from 2.5 – 3 % on, BTW only clearly less at 4 – 5 % and not sharply; from 3 % up the bands are wide (3 – 18 coin-days).
+
+**On jumps: not decidable on jumps, sees 0.21 of slope, a holding rule makes 0.05 - 0.11.**
 
 - Mark = median(index side, index + mean of (futures − index) over 30 s, last futures price). 30 s beats 60 s in every month.
 - The index is a second behind our futures: in the row right after a jump its median step is 0; our futures' prices 950 ms before the stamp foretell the next row best.
 - From our own futures alone: **0.15 of the next index step** on rows that move 0.3 % and more, the way right in 73 of 100 (weight 0.25+). On all rows worse than «no change».
-- A second 5 % nobody had on the list: the index itself often steps **exactly 5.000 %** (633 rows on 109 coins).
+- A second 5 % nobody had on the list: the index itself often steps **exactly 5.000 %** (633 rows on 109 coins, 1 row in 104 000, 43 % of them on four coins). 407 steps are larger than 5 %: the limit holds in three of five steps that reach it.
 
 Data: stored mark rows, 505 coins, 66.1 M rows, 1 October – 18 December (hours near a blow or near the wall); random set, 1 500 coin-hours drawn evenly from 989 592 (538 contracts, seed 20261224, `need-random.tsv`), 496 coins, 5.4 M rows, none missing at the vendor. Weights of the index: `/fapi/v1/constituents` of 24.12.2026 (521 contracts answered, 18 did not; `constituents-20261224.jsonl`, the only copy).
 
 ## M2. The 5 % rule of the index
 
-### The reading that shows it: small moves of the futures at a standing gap
+### The table: small moves of the futures at a standing gap
 
 How much of a small move (0.05 – 1 % over 3 rows) of our futures passes into the index, by how far the futures already stand from the other sources (`others = (index − w × futures) / (1 − w)`, futures 950 ms before the stamp). Stored set, both sides, band by coin-days (`stored/m2-gap.tsv`).
 
@@ -33,12 +37,35 @@ How much of a small move (0.05 – 1 % over 3 rows) of our futures passes into t
 
 - Rows: 0.25+ 1.74 M at 0 – 1, 2 500 – 17 000 a bin from 5 up; control 3.5 M and 11 000 – 33 000.
 - The drop for 0.25+ is 0.43 → about 0.10 = 0.33; the median weight of that group is 0.33. Under 0.25 drops less, weight 0 not at all. Reading: what goes away is our futures' weight. What stays beyond 5 % (and all of the control's line) is the other venues moving with us.
+- **The axis bends.** «others = (index − w × futures) / (1 − w)» is right only while our futures are in. Once they are out, the true gap is shown 1 / (1 − w) times too large: 5 % on the page is 3.4 % at w 0.33 and 2.5 % for EVAA. So «gone by 5» does not say where the exchange's line is.
 - Half of the drop is reached at 3 – 4 %, not at 5. Reading: today's weights and a weighted mean in place of the exchange's median of sources smear the gap by a point or two. A rule with a threshold lower than 5 % is not excluded by this table.
 - «Held at 1.05 of the median» and «weight zero» both give no pass-through: this table cannot tell them apart. Rows under 5 % that came after a gap of 5+ in the last 60 rows pass the same (4 – 4.5: 0.102 against 0.102 for all), so no «let back only within 3 %» is seen.
-- **It rests on few coins.** With 100 rows and more beyond 5 % there are 7 coins of weight 0.25+ (`stored/m2-gap-coins.tsv`). Fall from «gap under 2» to «5 and more»: EVAA 0.39 → 0.04 (w 0.50), BULLA 0.36 → 0.03 (0.29), BTW 0.42 → 0.15 (0.30), AKE 0.52 → 0.30 (0.35), RIVER 0.39 → 0.31 (173 rows), IOST 0.52 → 0.48 (none), SIREN 0.31 → 0.60 (the other way, 240 rows).
+- **It rests on three coins.** EVAA, BULLA and BTW hold 78 % of the 41 653 rows beyond 5 %. With 100 rows and more beyond 5 % there are 7 coins of weight 0.25+ (`stored/m2-gap-coins.tsv`). Fall from «gap under 2» to «5 and more»: EVAA 0.39 → 0.04 (w 0.50), BULLA 0.36 → 0.03 (0.29), BTW 0.42 → 0.15 (0.30), AKE 0.52 → 0.30 (0.35), RIVER 0.39 → 0.31 (173 rows), IOST 0.52 → 0.48 (none), SIREN 0.31 → 0.60 (the other way, 240 rows).
 - Random set: almost no rows with a gap (0.25+: 0.36 at 0 – 1, control 0.23; nothing to read from 2 % up).
 
-### Jumps of the futures (the test the brief asked): no knee seen
+### The three coins one by one, on the axis where our futures are out
+
+Same reading (moves 0.05 – 1 % over 3 rows, futures 950 ms before the stamp), gap = futures / index with no division by 1 − w. A cell: share passed [band by coin-days] coin-days (`stored/m2-gap-raw.tsv`).
+
+| gap futures / index, % | EVAA (w 0.50) | BULLA (w 0.29) | BTW (w 0.30) |
+|---|---|---|---|
+| 0 – 1 | 0.39 [0.35; 0.42] 46 | 0.36 [0.32; 0.41] 63 | 0.42 [0.41; 0.43] 65 |
+| 1 – 1.5 | 0.35 [0.29; 0.41] 38 | 0.31 [0.25; 0.35] 49 | 0.40 [0.36; 0.44] 57 |
+| 1.5 – 2 | 0.33 [0.27; 0.39] 32 | 0.26 [0.19; 0.33] 36 | 0.37 [0.30; 0.42] 37 |
+| 2 – 2.5 | 0.20 [0.06; 0.30] 24 | 0.25 [0.16; 0.46] 33 | 0.31 [0.22; 0.37] 26 |
+| 2.5 – 3 | 0.10 [−0.01; 0.53] 21 | 0.09 [−0.04; 0.16] 23 | 0.32 [0.20; 0.43] 19 |
+| 3 – 3.5 | 0.08 [−0.13; 0.22] 12 | 0.08 [−0.15; 0.29] 18 | 0.27 [0.08; 0.56] 17 |
+| 3.5 – 4 | −0.05 [−0.39; 0.06] 6 | 0.08 [−0.08; 0.82] 15 | 0.29 [0.15; 0.52] 11 |
+| 4 – 5 | 0.01 [−0.59; 0.06] 9 | 0.03 [−1.27; 0.10] 13 | 0.09 [−0.16; 0.19] 10 |
+| 5 – 6 | 0.07 [0.02; 0.57] 4 | −0.02 [−0.89; 0.02] 7 | 0.28 [0.17; 0.62] 10 |
+| 6 – 8 | 0.12 [0.09; 0.85] 3 | 0.07 [−0.46; 0.24] 8 | 0.17 [0.09; 0.69] 6 |
+| 8+ | 0.01 [−0.06; 0.51] 3 | 0.02 [−0.07; 0.16] 5 | 0.13 [0.12; 0.20] 5 |
+
+- While our futures are still in, this axis shows (1 − w) of the true gap; once they are out, the true gap. So a sharp line at L would read: full pass under (1 − w) × L, none from L, a mix between.
+- Reading: EVAA and BULLA fit a line near 2.5 – 3 %. BTW does not show one place (0.09 at 4 – 5, 0.28 at 5 – 6).
+- The rows were read again from the re-fetched store: EVAA and BTW have the same row counts as the run above, BULLA 1 223 818 against 1 303 018 (rows beyond 5 % the same, 8 926).
+
+### Jumps of the futures (the test the brief asked): not decidable on jumps, sees 0.21 of slope, a holding rule makes 0.05 - 0.11
 
 Jump of the last price in 1 s with a quiet index for 10 s before and the futures within 1 % of the index; «stood» = 0.8 of the jump was there 500 ms before the stamp. Median step of the index from the row before the jump, % (`stored/m2-sizes.tsv`; 3 s jumps are in the same file and read the same):
 
@@ -67,7 +94,7 @@ Slope of the index step on the jump, under 5 % and from 5 % (`stored/m2-fits.tsv
 | +10 | 0 | 0.86 | 0.95 | [0.00; 0.17] |
 
 - The control (no futures of ours in the index) follows a jump about as much as the coins with 0.25+, or more: a jump of our futures is mostly a move of every venue at once. The slope is therefore not the weight (0.6 at weight 0.33, 0.7 at weight 0).
-- **Power** (from the bands above, 80 of 100, two-sided 5 %): the test sees a difference of the two slopes of 0.21 at +2 and +3 rows and 0.07 at +10 (weight 0.25+). Model: a hold at 5 % at weight 0.33 makes 0.33 × (1 − 5 / jump), that is 0.05 at a jump of 5.9 % (the middle of the 71) and 0.17 at 10 %. So «no knee on jumps» is «not seen», not «no».
+- **Power** (from the bands above, 80 of 100, two-sided 5 %): the test sees a difference of the two slopes of 0.21 at +2 and +3 rows and 0.07 at +10 (weight 0.25+). Model: a rule that holds our futures at 5 % moves that slope by w × (1 − 5 / jump) = 0.05 – 0.11 at w 0.30 for jumps of 6 – 8 %; and it acts only while the other venues stand, who follow within 2 s. Only a full drop of the weight with still venues (0.30) would be seen.
 - The difference of the gap futures − median of the index before the jump reads the same (in the file). The best knee of `y = a × min(x, c)` at +3 is c = 8 for both groups and improves on a straight line by under 2 %.
 - Listed before June 2026 / after: only one coin of weight 0.25+ is new; the split says nothing.
 
@@ -165,7 +192,7 @@ All vendor liquidations 1 October – 10 December, 2.70 M rows, trade time (`m4-
 ## Not checked
 
 - M1 with the middle of the best quotes in place of the last price (the book store holds only some hours); funding was not read.
-- The 5.000 % limit: which mode it belongs to, and why 407 steps pass it.
+- The 5.000 % limit: which mode it belongs to, and why 407 steps pass it (it holds in three of five steps that reach it).
 - PREDICT's 1 % hours.
 - A forecast from the spot of other venues (F3).
 - Liquidations after 10 December; the vendor's trade time is taken as Binance's; a wave later than 1 000 ms is counted in the next second.
@@ -177,4 +204,4 @@ One formula for M2 jumps (two windows, two samples, three forms of the fit), the
 
 ## Reproduce
 
-Reader `looks/src/markmech/` (`alpha-look mark-mech --mode draw | read | liq`), glue `mark-mechanics/run.sh` and `constituents.sh`; srv `/data/tk1125/mark-mech`, unit `tk1125-mmk-*`, random rows `/dev/shm/tk1125-mark-rnd` (127 MB), futures prices beside the rows `/dev/shm/tk1125-mmk`. Draw 1 s, fetch 14 s, liquidations 35 s, read of both sets 199 s first (160 – 166 s with the prices kept).
+Reader `looks/src/markmech/` (`alpha-look mark-mech --mode draw | read | liq`), glue `mark-mechanics/run.sh` and `constituents.sh`; srv `/data/tk1125/mark-mech`, unit `tk1125-mmk-*`, random rows `/dev/shm/tk1125-mark-rnd` (127 MB), futures prices beside the rows `/dev/shm/tk1125-mmk`. Draw 1 s, fetch 14 s, liquidations 35 s, read of both sets 199 s first (160 – 166 s with the prices kept). The three coins: the same `--mode read` with `--symbols` of the three and `--set stored=…`, 52 s, unit `tk1125-mmk-gap3`.
