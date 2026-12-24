@@ -1,0 +1,70 @@
+## PUMPBTCUSDT sd=-1 grid=0 send=1790823692384 blow 5.845 % fine=0
+extreme 0.00996 | price 0.00996 | entry 0.00996 | stop 0.01010554
+book at send-1: $ between 21497 (stored mark 21497), best 0.00949
+last look at fill-4 ms (1556 ms after the send): $ 2618, best 0.00988, stamped 0 ms before the look; books after the send 59; lowest $ 2618 at 1501 ms; left 0.122
+prints after the send up to the look: 112 ($ 13065), at or beyond the extreme 0 ($ -0)
+fill 1560 ms after the send, 10 prints of its ms, 0.00989 .. 0.00998
+stop: walk how=30, out 3443 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## BTRUSDT sd=-1 grid=750 send=1791812466401 blow 5.102 % fine=0
+extreme 0.0585 | price 0.0585 | entry 0.0585 | stop 0.05924623
+book at send-1: $ between 14492 (stored mark 14492), best 0.05566
+last look at fill-4 ms (3246 ms after the send): $ 49127, best 0.05644, stamped 26 ms before the look; books after the send 119; lowest $ 7456 at 151 ms; left 3.390
+prints after the send up to the look: 490 ($ 74428), at or beyond the extreme 0 ($ -0)
+fill 3250 ms after the send, 169 prints of its ms, 0.05645 .. 0.05891
+stop: walk how=4, out 468 ms after the fill; stop within 1 s yes | prints: first beyond the stop 464 ms after the fill at 0.05925
+## IRYSUSDT sd=1 grid=0 send=1792783442690 blow 5.536 % fine=1
+extreme 0.45374 | price 0.45374 | entry 0.45374 | stop 0.44746069
+book at send-1: $ between 82994 (stored mark 82994), best 0.47364
+last look at fill-4 ms (760 ms after the send): $ 16279, best 0.46828, stamped 20 ms before the look; books after the send 29; lowest $ 9829 at 272 ms; left 0.196
+prints after the send up to the look: 3169 ($ 317306), at or beyond the extreme 0 ($ -0)
+fill 764 ms after the send, 97 prints of its ms, 0.45191 .. 0.46458
+stop: walk how=4, out 1734 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## QUSDT sd=1 grid=250 send=1793082689945 blow 5.093 % fine=1
+extreme 0.18409 | price 0.18409 | entry 0.18409 | stop 0.18174635
+book at send-1: $ between 103097 (stored mark 103097), best 0.186819
+last look at fill-4 ms (3545 ms after the send): $ 60370, best 0.187431, stamped 5 ms before the look; books after the send 136; lowest $ 60370 at 3540 ms; left 0.586
+prints after the send up to the look: 4573 ($ 372687), at or beyond the extreme 0 ($ -0)
+fill 3549 ms after the send, 38 prints of its ms, 0.18392 .. 0.1842
+stop: walk how=4, out 6 ms after the fill; stop within 1 s yes | prints: first beyond the stop 2 ms after the fill at 0.181743
+## ONUSDT sd=-1 grid=0 send=1794211436426 blow 6.106 % fine=0
+extreme 0.2207 | price 0.2207 | entry 0.2207 | stop 0.22406876
+book at send-1: $ between 158839 (stored mark 158839), best 0.2087
+last look at fill-4 ms (55 ms after the send): $ 70726, best 0.2203, stamped 4 ms before the look; books after the send 2; lowest $ 70726 at 51 ms; left 0.445
+prints after the send up to the look: 135 ($ 27933), at or beyond the extreme 0 ($ -0)
+fill 59 ms after the send, 4 prints of its ms, 0.2205 .. 0.2209
+stop: walk how=30, out 10112 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## ACEUSDT sd=-1 grid=250 send=1795372953417 blow 8.999 % fine=0
+extreme 0.0602 | price 0.0602 | entry 0.0602 | stop 0.06155432
+book at send-1: $ between 51792 (stored mark 51792), best 0.05913
+last look at fill-4 ms (763 ms after the send): $ 52382, best 0.05994, stamped 23 ms before the look; books after the send 29; lowest $ 51206 at 60 ms; left 1.011
+prints after the send up to the look: 383 ($ 43680), at or beyond the extreme 2 ($ 3055)
+fill 767 ms after the send, 10 prints of its ms, 0.06013 .. 0.06026
+stop: walk how=4, out 1078 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## ESPORTSUSDT sd=1 grid=750 send=1796424402330 blow 9.977 % fine=0
+extreme 0.007173 | price 0.007173 | entry 0.007173 | stop 0.00699408
+book at send-1: $ between 119071 (stored mark 119071), best 0.007176
+last look at fill-4 ms (6199 ms after the send): $ 51878, best 0.007286, stamped 8 ms before the look; books after the send 202; lowest $ 51384 at 6045 ms; left 0.436
+prints after the send up to the look: 385 ($ 92696), at or beyond the extreme 0 ($ -0)
+fill 6203 ms after the send, 36 prints of its ms, 0.00716 .. 0.007286
+stop: walk how=30, out 6312 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## AIAUSDT sd=-1 grid=500 send=1796424464067 blow 7.727 % fine=0
+extreme 0.01896 | price 0.01896 | entry 0.01896 | stop 0.01932627
+book at send-1: $ between 1993 (stored mark 1993), best 0.01865
+last look at fill-4 ms (953 ms after the send): $ 1675, best 0.01854, stamped 21 ms before the look; books after the send 28; lowest $ 169 at 271 ms; left 0.840
+prints after the send up to the look: 6 ($ 239), at or beyond the extreme 0 ($ -0)
+fill 957 ms after the send, 3 prints of its ms, 0.01854 .. 0.01901
+stop: walk how=4, out 1489 ms after the fill; stop within 1 s no | prints: first beyond the stop 917 ms after the fill at 0.01936
+## STARUSDT sd=-1 grid=0 send=1796425820434 blow 7.394 % fine=0
+extreme 0.01772 | price 0.01772 | entry 0.01772 | stop 0.01804755
+book at send-1: $ between 511 (stored mark 511), best 0.01734
+last look at fill-4 ms (3391 ms after the send): $ 214, best 0.01779, stamped 20 ms before the look; books after the send 107; lowest $ 136 at 2547 ms; left 0.419
+prints after the send up to the look: 99 ($ 2819), at or beyond the extreme 0 ($ -0)
+fill 3395 ms after the send, 3 prints of its ms, 0.01779 .. 0.01781
+stop: walk how=30, out 6076 ms after the fill; stop within 1 s no | prints: no print beyond the stop within 1 s
+## POWERUSDT sd=-1 grid=500 send=1796923383879 blow 7.572 % fine=0
+extreme 0.09774 | price 0.09774 | entry 0.09774 | stop 0.09959022
+book at send-1: $ between 121554 (stored mark 121554), best 0.0936
+last look at fill-4 ms (136 ms after the send): $ 112783, best 0.09719, stamped 3 ms before the look; books after the send 6; lowest $ 112783 at 133 ms; left 0.928
+prints after the send up to the look: 495 ($ 36225), at or beyond the extreme 0 ($ -0)
+fill 140 ms after the send, 63 prints of its ms, 0.09719 .. 0.098
+stop: walk how=4, out 444 ms after the fill; stop within 1 s yes | prints: first beyond the stop 440 ms after the fill at 0.0996
