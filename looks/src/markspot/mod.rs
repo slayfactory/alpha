@@ -44,6 +44,9 @@ pub struct Args {
     /// the compact spot tapes (written by `fetch`)
     #[arg(long, default_value = "/dev/shm/tk1125-spot-tape")]
     pub tape: PathBuf,
+    /// read: the moment of a row (ms before its stamp) for the forecasts, in place of the fitted one; the outputs then go to `out-<lag>`
+    #[arg(long)]
+    pub lag: Option<i64>,
     #[arg(long, default_value_t = 6)]
     pub threads: usize,
 }

@@ -35,7 +35,10 @@ const VENUES: [&str; 8] = [
     FUT,
 ];
 const MOMENTUM: usize = 13;
-const NM: usize = 14;
+/// The spot sum (the rest stands) on the rows where our futures are heard too, beside them alone; and every tape, the rest standing.
+const SAME: usize = 14;
+const ALL_TAPES: usize = 15;
+const NM: usize = 16;
 const COHORTS: [&str; 5] = [
     "all rows",
     "spot share under 0.3",
@@ -288,8 +291,8 @@ struct Fit {
 impl Fit {
     fn new() -> Fit {
         Fit {
-            level: vec![Hist::default(); NR * LS.len() * 3],
-            step: vec![Skill::default(); NR * LS.len() * 2],
+            level: vec![Hist::default(); NR * LS.len() * 4],
+            step: vec![Skill::default(); NR * LS.len() * 3],
             ..Default::default()
         }
     }
@@ -615,7 +618,7 @@ fn pass1(coin: &str, src: &[Src], hours: &[i64], all: &[(i64, f64, f64)], fit: &
                         continue;
                     }
                     let e = (now[m] / r.idx - 1.0).abs() * 100.0;
-                    let base = (m * LS.len() + l) * 3;
+                    let base = (m * LS.len() + l) * 4;
                     fit.level[base].add(e);
                     if move_abs >= 0.003 {
                         fit.level[base + 1].add(e);
@@ -627,10 +630,16 @@ fn pass1(coin: &str, src: &[Src], hours: &[i64], all: &[(i64, f64, f64)], fit: &
                     } else {
                         r.pidx
                     };
-                    let s = (m * LS.len() + l) * 2;
+                    if move_abs >= 0.01 {
+                        fit.level[base + 3].add(e);
+                    }
+                    let s = (m * LS.len() + l) * 3;
                     fit.step[s].add(f, r.idx, r.pidx);
                     if move_abs >= 0.003 {
                         fit.step[s + 1].add(f, r.idx, r.pidx);
+                    }
+                    if move_abs >= 0.01 {
+                        fit.step[s + 2].add(f, r.idx, r.pidx);
                     }
                     if m == 0 || m == 2 || m == 4 {
                         let e2 = fit.month.entry((month.clone(), m, l)).or_default();
@@ -661,7 +670,6 @@ fn hand(coin: &str, src: &[Src], present: &[usize], list: &[Source], r: &Row, l:
         .map(|d| d.format("%Y-%m-%d %H:%M:%S UTC").to_string())
         .unwrap_or_default();
     let mut s = format!("### {coin}, row {t} (stamp {})\n\nindex {} -> {} ({:+.2} %); mark {} -> {} ({:+.2} %); moment of a row = stamp - {l} ms\n\n| source | weight today | price at the last row's moment | at this row's moment | move % | its last trade, ms before | price at stamp - 1000 |\n|---|---|---|---|---|---|---|\n", r.t, r.pidx / 1e8, r.idx / 1e8, (r.idx / r.pidx - 1.0) * 100.0, r.pmark / 1e8, r.mark / 1e8, (r.mark / r.pmark - 1.0) * 100.0);
-    let (mut now, mut before) = (Vec::new(), Vec::new());
     for &k in present {
         let x = &src[k];
         let (Some(a), Some(b)) = (at(&x.px, r.pt - l), at(&x.px, r.t - l)) else {
@@ -677,25 +685,28 @@ fn hand(coin: &str, src: &[Src], present: &[usize], list: &[Source], r: &Row, l:
             (b.0 / a.0 - 1.0) * 100.0,
             b.1
         ));
-        if b.1 <= SILENT_MS {
-            now.push((k, x.weight, b.0));
-            before.push((k, x.weight, a.0));
+    }
+    s.push_str(&format!(
+        "\nindex {:.8}; weighted sum of the last prices at stamp -",
+        r.idx / 1e8
+    ));
+    for ms in [3000, 2500, 2000, 1750, 1500, 1250, 1000, 750, 500, 0] {
+        let q: Vec<(usize, f64, f64)> = present
+            .iter()
+            .filter_map(|&k| live(&src[k].px, r.t - ms).map(|p| (k, src[k].weight, p)))
+            .collect();
+        if !q.is_empty() {
+            s.push_str(&format!(" {ms}: {:.8} |", wsum(&q) / 1e8));
         }
     }
-    if !now.is_empty() {
-        s.push_str(&format!(
-            "\nweighted sum {:.8} -> {:.8} ({:+.2} %); median {:.8}; no tape: {}\n",
-            wsum(&before) / 1e8,
-            wsum(&now) / 1e8,
-            (wsum(&now) / wsum(&before) - 1.0) * 100.0,
-            median(&mut now.iter().map(|x| x.2).collect::<Vec<_>>()) / 1e8,
-            list.iter()
-                .filter(|x| x.venue == "-")
-                .map(|x| format!("{} {:.3}", x.name, x.weight))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
-    }
+    s.push_str(&format!(
+        "\nno tape: {}\n",
+        list.iter()
+            .filter(|x| x.venue == "-")
+            .map(|x| format!("{} {:.3}", x.name, x.weight))
+            .collect::<Vec<_>>()
+            .join(", ")
+    ));
     s
 }
 
@@ -725,7 +736,11 @@ fn pass2(
                 && hours.iter().filter(|h| src[k].had.contains(h)).count() * 2 >= hours.len()
         })
         .collect();
-    let mut lead = Lead::new(coin, core.iter().map(|&k| src[k].venue.clone()).collect());
+    let mut lead = Lead::new(
+        coin,
+        core.iter().map(|&k| src[k].venue.clone()).collect(),
+        lag,
+    );
     let mut best_hand: Option<(f64, String)> = None;
     for &h in hours {
         let present: Vec<usize> = (0..src.len())
@@ -818,6 +833,10 @@ fn pass2(
                         .iter()
                         .fold((0.0, 0.0), |a, x| (a.0 + x.1 * x.2, a.1 + x.1));
                     note(out, 4, ak, dk, r.pidx * (1.0 + s2 / w2));
+                    note(out, ALL_TAPES, ak, dk, r.pidx * (1.0 + s2));
+                    if q.len() > only.len() {
+                        note(out, SAME, ak, dk, r.pidx * (1.0 + sum));
+                    }
                     for x in &q {
                         if let Some(v) = venue_no(&src[x.0].venue) {
                             note(out, 5 + v, ak, dk, r.pidx * (1.0 + x.2));
@@ -993,27 +1012,29 @@ pub fn run(a: &Args) -> Result<()> {
         Ok(())
     })?;
     let fit = fit.into_inner().map_err(|_| anyhow!("lock"))?;
-    let out = a.work.join("out");
+    let out = a
+        .work
+        .join(a.lag.map_or_else(|| "out".into(), |l| format!("out-{l}")));
     std::fs::create_dir_all(&out)?;
 
     // step 2
-    let mut t = String::from("method\tL ms\trows\terror % p50\tp90\tmean\texact <0.001 %, share\t<0.01 %\tmoving rows: p50\tp90\tcalm rows: p50\tp90\tstep skill\tstep skill, moving rows\n");
+    let mut t = String::from("method\tL ms\trows\terror % p50\tp90\tmean\texact <0.001 %, share\t<0.01 %\tmoving rows: p50\tp90\tcalm rows: p50\tp90\tstep skill\tstep skill, moving rows\trows 1 %+\terror % p50 there\tstep skill there\n");
     let mut best = (f64::MIN, 0usize, 0usize);
     for (m, name) in REBUILD.iter().enumerate() {
         for (l, lag) in LS.iter().enumerate() {
-            let b = (m * LS.len() + l) * 3;
-            let s = (m * LS.len() + l) * 2;
+            let b = (m * LS.len() + l) * 4;
+            let s = (m * LS.len() + l) * 3;
             let (all, mv, calm) = (&fit.level[b], &fit.level[b + 1], &fit.level[b + 2]);
             let skill = fit.step[s].get();
             // the forecasts read last prices: their moment is the one of the weighted sum of last prices
             if m == 0 && skill > best.0 {
                 best = (skill, m, l);
             }
-            t.push_str(&format!("{name}\t{lag}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{skill:.3}\t{:.3}\n", all.n, all.q(0.5), all.q(0.9), all.sum / all.n as f64, all.exact[0] as f64 / all.n as f64, all.exact[1] as f64 / all.n as f64, mv.q(0.5), mv.q(0.9), calm.q(0.5), calm.q(0.9), fit.step[s + 1].get()));
+            t.push_str(&format!("{name}\t{lag}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{skill:.3}\t{:.3}\t{}\t{:.4}\t{:.3}\n", all.n, all.q(0.5), all.q(0.9), all.sum / all.n as f64, all.exact[0] as f64 / all.n as f64, all.exact[1] as f64 / all.n as f64, mv.q(0.5), mv.q(0.9), calm.q(0.5), calm.q(0.9), fit.step[s + 1].get(), fit.level[b + 3].n, fit.level[b + 3].q(0.5), fit.step[s + 2].get()));
         }
     }
     std::fs::write(out.join("rebuild.tsv"), t)?;
-    let lag = LS[best.2];
+    let lag = a.lag.unwrap_or(LS[best.2]);
     let mut t = String::from("month\tmethod\tL ms\trows\terror % p50\tp90\tstep skill\n");
     for ((month, m, l), v) in &fit.month {
         t.push_str(&format!(
@@ -1077,6 +1098,10 @@ pub fn run(a: &Args) -> Result<()> {
     let name = |m: usize| {
         if m < 5 {
             METHODS[m].to_string()
+        } else if m == SAME {
+            "spot sum, the rest stands, rows with our futures heard".into()
+        } else if m == ALL_TAPES {
+            "every tape with our futures, the rest stands".into()
         } else if m == MOMENTUM {
             "control: the last index move repeated".into()
         } else {

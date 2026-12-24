@@ -6,8 +6,8 @@ use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-/// ms before the stamp of the newest trade used: the row's own moment (pass 1), then 250 and 500 ms earlier (who moves first).
-const AHEAD: [i64; 3] = [1750, 2000, 2250];
+/// ms before the row's own moment of the newest trade used: none, then 250 and 500 ms earlier (who moves first).
+const EARLIER: [i64; 3] = [0, 250, 500];
 /// A coin is judged from this many rows of 0.3 % and more.
 const LEAST_BIG: u64 = 30;
 
@@ -64,6 +64,7 @@ pub struct Lead {
     coin: String,
     venues: Vec<String>,
     pub n: u64,
+    lag: i64,
     big: u64,
     moves: f64,
     /// [ahead][venue] then the sum
@@ -76,16 +77,17 @@ pub struct Lead {
 }
 
 impl Lead {
-    pub fn new(coin: &str, venues: Vec<String>) -> Lead {
+    pub fn new(coin: &str, venues: Vec<String>, lag: i64) -> Lead {
         let n = venues.len() + 1;
         Lead {
             coin: coin.into(),
             venues,
             n: 0,
+            lag,
             big: 0,
             moves: 0.0,
-            err: vec![vec![0.0; n]; AHEAD.len()],
-            err_big: vec![vec![0.0; n]; AHEAD.len()],
+            err: vec![vec![0.0; n]; EARLIER.len()],
+            err_big: vec![vec![0.0; n]; EARLIER.len()],
             moves_big: 0.0,
             turn: Vec::new(),
         }
@@ -125,10 +127,10 @@ impl Lead {
         if big {
             self.moves_big += moved;
         }
-        for (a, &ahead) in AHEAD.iter().enumerate() {
+        for (a, &ahead) in EARLIER.iter().enumerate() {
             let (mut sum, mut w) = (0.0, 0.0);
             for (i, &k) in core.iter().enumerate() {
-                let known = t - ahead;
+                let known = t - self.lag - ahead;
                 let r = if known > base {
                     last(k, known).map_or(0.0, |p| p / p0[i] - 1.0)
                 } else {
@@ -192,7 +194,7 @@ impl Lead {
 
 pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
     leads.sort_by(|a, b| a.coin.cmp(&b.coin));
-    let mut t = String::from("coin\trows\trows 0.3 %+\tvenue (turnover $ of the day before): skill on rows 0.3 %+ with trades to 1750 / 2000 / 2250 ms before the stamp; skill on all rows at 1750\tsum: the same\tbest on rows 0.3 %+ at 1750\tlargest turnover\n");
+    let mut t = String::from("coin\trows\trows 0.3 %+\tvenue (turnover $ of the day before): skill on rows 0.3 %+ with trades to the row's moment / 250 / 500 ms earlier; skill on all rows at the moment\tsum: the same\tbest on rows 0.3 %+ at the moment\tlargest turnover\n");
     for l in leads.iter() {
         let one = |i: usize| {
             format!(
@@ -237,7 +239,7 @@ pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
         .collect();
     t.push_str(&format!("coins with two and more spot venues on tape: {}; judged ({LEAST_BIG}+ rows of 0.3 %): {}\n", leads.iter().filter(|l| l.venues.len() >= 2).count(), judged.len()));
     for big in [true, false] {
-        for (a, ahead) in AHEAD.iter().enumerate() {
+        for (a, ahead) in EARLIER.iter().enumerate() {
             // venue -> (coins it is on, coins it is the best of, coins it is the larger turnover of)
             let mut by: BTreeMap<&str, (usize, usize, usize)> = Default::default();
             let (mut top_known, mut top_best, mut chance, mut sum_beats) =
@@ -274,7 +276,7 @@ pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
                 }
             }
             let n = judged.len() as f64;
-            t.push_str(&format!("\n{} trades up to {ahead} ms before the stamp\n  the best single venue is the one of the larger turnover of the day before: {top_best} of {top_known} coins (chance {chance:.0})\n  the weighted sum beats the best single venue: {sum_beats} of {}\n  mean skill over coins: sum {:.3}, best single (chosen with hindsight) {:.3}, the larger-turnover venue {:.3}\n  venue: coins it is on, coins it is best of, coins it has the larger turnover of\n", if big { "rows of 0.3 % and more;" } else { "all rows;" }, judged.len(), skill_sum / n, skill_best / n, skill_top / skill_top_n as f64));
+            t.push_str(&format!("\n{} trades up to {ahead} ms before the row's own moment\n  the best single venue is the one of the larger turnover of the day before: {top_best} of {top_known} coins (chance {chance:.0})\n  the weighted sum beats the best single venue: {sum_beats} of {}\n  mean skill over coins: sum {:.3}, best single (chosen with hindsight) {:.3}, the larger-turnover venue {:.3}\n  venue: coins it is on, coins it is best of, coins it has the larger turnover of\n", if big { "rows of 0.3 % and more;" } else { "all rows;" }, judged.len(), skill_sum / n, skill_best / n, skill_top / skill_top_n as f64));
             for (v, (on, best, top)) in &by {
                 t.push_str(&format!("    {v}: {on}, {best}, {top}\n"));
             }
