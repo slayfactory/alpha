@@ -310,7 +310,7 @@ fn place_pct(place: usize) -> String {
 }
 
 /// The size of an order of this place and side, $: 5 $ over its distance to the stop with the fees.
-fn size_of(place: usize, sd: i8) -> f64 {
+pub(super) fn size_of(place: usize, sd: i8) -> f64 {
     let x = PLACES.get(place).copied().unwrap_or(0.0);
     let dist = (x + STOP_BEHIND) / (1.0 + f64::from(sd) * x);
     (5.0 / (dist + FEES)).min(500.0)
@@ -334,9 +334,12 @@ struct Snap {
 }
 
 /// The distance of every queried coin and time: the last print and the fresh mark row known then, side by side.
-fn quotes(a: &StandArgs, sym: &str, times: &[i64]) -> Result<HashMap<i64, (i64, i64)>> {
-    let marks = Marks::load(&a.mark, sym)?;
-    let mut tape = CoinTape::with_last_day(&a.root, sym, a.last_day);
+pub(super) fn quotes(
+    mut tape: CoinTape,
+    marks: &Marks,
+    known_ms: i64,
+    times: &[i64],
+) -> HashMap<i64, (i64, i64)> {
     let mut sorted = times.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
@@ -352,17 +355,15 @@ fn quotes(a: &StandArgs, sym: &str, times: &[i64]) -> Result<HashMap<i64, (i64, 
             let n = t.partition_point(|&x| x <= q);
             p.get(n.checked_sub(1)?).copied()
         });
-        let known = marks
-            .t
-            .partition_point(|&x| x + super::machine::KNOWN_MS <= q);
+        let known = marks.t.partition_point(|&x| x + known_ms <= q);
         let mark = known.checked_sub(1).and_then(|k| {
             let (&stamp, &mark) = (marks.t.get(k)?, marks.mark.get(k)?);
-            let fresh = super::machine::STALE_MS + super::machine::KNOWN_MS;
+            let fresh = super::machine::STALE_MS + known_ms;
             (q - stamp <= fresh && mark > 0).then_some(mark)
         });
         out.insert(q, (px.unwrap_or(0), mark.unwrap_or(0)));
     }
-    Ok(out)
+    out
 }
 
 /// The orders resting at the decision of every fill of the first run, ranked.
@@ -392,7 +393,9 @@ fn snapshots(
     }
     let items: Vec<(&usize, &Vec<i64>)> = wanted.iter().collect();
     let answers = parallel(&items, a.threads, |&(&coin, times)| {
-        quotes(a, names.get(coin).map_or("", String::as_str), times).map(|x| (coin, x))
+        let sym = names.get(coin).map_or("", String::as_str);
+        let tape = CoinTape::with_last_day(&a.root, sym, a.last_day);
+        Marks::load(&a.mark, sym).map(|m| (coin, quotes(tape, &m, super::machine::KNOWN_MS, times)))
     })
     .into_iter()
     .collect::<Result<HashMap<_, _>>>()?;

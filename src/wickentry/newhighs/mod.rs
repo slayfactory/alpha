@@ -50,6 +50,10 @@ pub enum Cmd {
     BeforeWallReading(crate::wickentry::beforewall::reading::ReadingArgs),
     /// H-537, second page, step 0: can the order stand there
     BeforeWallStand(crate::wickentry::beforewall::stand::StandArgs),
+    /// H-537, second page, step 1: the order held by one account, the lots and the fills for the book walk
+    BeforeWallHeld(crate::wickentry::beforewall::held::HeldArgs),
+    /// H-537, second page, step 1: the tables over the walked lots
+    BeforeWallHeldRead(crate::wickentry::beforewall::heldread::HeldReadArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -66,6 +70,8 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::BeforeWallExits(a) => crate::wickentry::beforewall::exits::run(a),
         Cmd::BeforeWallReading(a) => crate::wickentry::beforewall::reading::run(a),
         Cmd::BeforeWallStand(a) => crate::wickentry::beforewall::stand::run(a),
+        Cmd::BeforeWallHeld(a) => crate::wickentry::beforewall::held::run(a),
+        Cmd::BeforeWallHeldRead(a) => crate::wickentry::beforewall::heldread::run(a),
     }
 }
 

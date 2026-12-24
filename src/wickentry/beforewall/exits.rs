@@ -140,6 +140,19 @@ fn first(x: &Prints<'_>, from: usize, is: impl Fn(i64, i64) -> bool) -> Option<u
 
 /// The lot of side `sd` filled on print `k`: its stop, the MACD exit's bar close (`i64::MAX` = none) and, when asked, the resting target.
 pub fn close(x: &Prints<'_>, k: usize, sd: i8, stop: i64, macd: i64, target: Option<i64>) -> Out {
+    close_after(x, k, sd, stop, macd, target, FLIGHT_MS)
+}
+
+/// `close` with our messages `flight` ms on the way.
+pub fn close_after(
+    x: &Prints<'_>,
+    k: usize,
+    sd: i8,
+    stop: i64,
+    macd: i64,
+    target: Option<i64>,
+    flight: i64,
+) -> Out {
     let s = i64::from(sd);
     let t_fill = x.t.get(k).copied().unwrap_or(0);
     let cap = t_fill + CAP_MS;
@@ -154,10 +167,10 @@ pub fn close(x: &Prints<'_>, k: usize, sd: i8, stop: i64, macd: i64, target: Opt
         None if other <= cap => ("macd", other),
         None => ("cap", cap),
     };
-    let arrive = t_dec.max(t_fill + FLIGHT_MS) + FLIGHT_MS;
+    let arrive = t_dec.max(t_fill + flight) + flight;
     if let Some(price) = target {
         // a limit resting from fill + 8 ms: filled by a print beyond it, before the other order gets there
-        let stands = t_fill + 2 * FLIGHT_MS;
+        let stands = t_fill + 2 * flight;
         let hit = first(x, k, |t, p| {
             t >= stands && t < arrive && s * (p - price) > 0
         });

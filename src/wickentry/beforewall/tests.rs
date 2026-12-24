@@ -255,3 +255,13 @@ fn far_from_the_wall_nothing_is_armed() {
     assert!(done.iter().all(|o| o.arm_t != 2_000));
     assert!(log.iter().all(|m| m.0 != 2_000));
 }
+
+#[test]
+fn the_price_step_is_taken_from_earlier_prints_only() {
+    let t = vec![0, 10, 20];
+    let p = vec![1_000, 1_005, 1_001];
+    // the day before trades on 100: today's finer print does not make its own order's step finer
+    assert_eq!(super::held::steps(&t, &p, 0, 100), vec![100, 100, 100]);
+    // no day before and too few prints of today: no step is known
+    assert_eq!(super::held::steps(&t, &p, 0, 0), vec![0, 0, 0]);
+}

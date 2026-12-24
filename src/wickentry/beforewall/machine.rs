@@ -62,6 +62,8 @@ pub struct Order {
     pub fill_px: i64,
     pub stop: i64,
     pub out_t: i64,
+    /// the price step the order was armed with, when the machine was given steps; 0 = the slice's
+    pub step: i64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -147,6 +149,8 @@ pub struct Machine<'m> {
     active: Vec<(usize, usize)>,
     /// was the last print 1 % off, by side
     cond: [bool; 2],
+    /// by print of the slice: the price step known before it; empty = the slice's `tick` for every order
+    pub steps: Vec<i64>,
     /// orders that ended
     pub done: Vec<Order>,
     /// arming prints, by side (whether or not a slot was free)
@@ -168,6 +172,7 @@ impl<'m> Machine<'m> {
             slots,
             active: Vec::new(),
             cond: [false; 2],
+            steps: Vec::new(),
             done: Vec::new(),
             signals: [0; 2],
         }
@@ -290,6 +295,7 @@ impl<'m> Machine<'m> {
             .t
             .partition_point(|&x| x + self.wire.known <= now);
         let row = self.fresh_mark(now);
+        let step = self.steps.get(i).copied().unwrap_or(0);
         let flight = self.wire.flight;
         let mut wave = None;
         for (v, bound) in self.bounds.iter().enumerate() {
@@ -309,6 +315,7 @@ impl<'m> Machine<'m> {
                     sd,
                     arm_t: now,
                     arm_mark: row.unwrap_or(0),
+                    step,
                     ..Order::default()
                 },
                 bound,
@@ -330,6 +337,7 @@ impl<'m> Machine<'m> {
         last: i64,
     ) -> bool {
         let (_, q) = split(live.o.variant);
+        let tick = if live.o.step > 0 { live.o.step } else { tick };
         let place = PLACES.get(q).copied().unwrap_or(0.0);
         // the send itself: priced by the row of the arming, when there is one
         if !live.o.priced && live.pending.is_none() && live.o.arm_mark > 0 {

@@ -14,14 +14,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-const DEPOSIT: f64 = 500.0;
+pub(super) const DEPOSIT: f64 = 500.0;
 /// 1 October - 18 December.
 const DAYS: i64 = 79;
 /// The live rule's four grids: its bars start this many ms into the second (`phase` of its lots).
 const GRIDS: [i64; 4] = [0, 250, 500, 750];
 /// 1 November, 1 December, and the first day of the second half (9 November).
-const NOVEMBER: i64 = 20_758;
-const DECEMBER: i64 = 20_788;
+pub(super) const NOVEMBER: i64 = 20_758;
+pub(super) const DECEMBER: i64 = 20_788;
 const SECOND_HALF: i64 = 20_766;
 
 #[derive(clap::Args, Debug)]
@@ -42,26 +42,26 @@ pub struct ReadingArgs {
 }
 
 #[derive(Clone, Debug, Default)]
-struct Lot {
-    coin: String,
-    wall: String,
-    place: String,
-    rule: String,
-    how: String,
-    sd: i8,
-    arm: i64,
-    t_in: i64,
-    t_out: i64,
-    price: f64,
-    r: f64,
-    size: f64,
-    usd: f64,
-    mfe: f64,
-    mae: f64,
-    beyond: f64,
-    fine: bool,
-    blow: Option<f64>,
-    refused: i64,
+pub(super) struct Lot {
+    pub(super) coin: String,
+    pub(super) wall: String,
+    pub(super) place: String,
+    pub(super) rule: String,
+    pub(super) how: String,
+    pub(super) sd: i8,
+    pub(super) arm: i64,
+    pub(super) t_in: i64,
+    pub(super) t_out: i64,
+    pub(super) price: f64,
+    pub(super) r: f64,
+    pub(super) size: f64,
+    pub(super) usd: f64,
+    pub(super) mfe: f64,
+    pub(super) mae: f64,
+    pub(super) beyond: f64,
+    pub(super) fine: bool,
+    pub(super) blow: Option<f64>,
+    pub(super) refused: i64,
 }
 
 impl Lot {
@@ -127,16 +127,16 @@ fn band<K: std::hash::Hash + Eq + Ord>(
     (quantile(&draws, 0.025), quantile(&draws, 0.975))
 }
 
-fn by_blocks(lots: &[&Lot]) -> (Option<f64>, Option<f64>) {
+pub(super) fn by_blocks(lots: &[&Lot]) -> (Option<f64>, Option<f64>) {
     band(lots, Lot::block)
 }
 
-fn by_coin_days(lots: &[&Lot]) -> (Option<f64>, Option<f64>) {
+pub(super) fn by_coin_days(lots: &[&Lot]) -> (Option<f64>, Option<f64>) {
     band(lots, |l| (l.coin.clone(), l.day()))
 }
 
 /// The wider of the two bands.
-fn wider(
+pub(super) fn wider(
     a: (Option<f64>, Option<f64>),
     b: (Option<f64>, Option<f64>),
 ) -> (Option<f64>, Option<f64>) {
@@ -148,7 +148,7 @@ fn wider(
     }
 }
 
-fn mean(v: impl Iterator<Item = f64>) -> Option<f64> {
+pub(super) fn mean(v: impl Iterator<Item = f64>) -> Option<f64> {
     let (s, n) = v.fold((0.0, 0usize), |(s, n), x| (s + x, n + 1));
     (n > 0).then(|| s / f64_from_usize(n))
 }
@@ -185,10 +185,10 @@ fn sharpe(lots: &[&Lot]) -> Option<f64> {
     (var > 0.0).then(|| m / var.sqrt() * 365.0f64.sqrt())
 }
 
-const HEADER: &str = "set\tlots\tcoins\tcoin_days\tmean_r\tlo_3d_blocks\thi_3d_blocks\tlo_coin_days\thi_coin_days\tsum_r\tusd\tpct_of_500\tdrawdown_usd\tsharpe\twon_pct\tplus_over_minus\tmean_win_usd\tmean_loss_usd\tworst_usd\tmfe_med_pct\tmfe_max_pct\tmae_med_pct\tmae_p90_pct\tmae_worst_pct\tstopped_pct\tlong\tshort\n";
+pub(super) const HEADER: &str = "set\tlots\tcoins\tcoin_days\tmean_r\tlo_3d_blocks\thi_3d_blocks\tlo_coin_days\thi_coin_days\tsum_r\tusd\tpct_of_500\tdrawdown_usd\tsharpe\twon_pct\tplus_over_minus\tmean_win_usd\tmean_loss_usd\tworst_usd\tmfe_med_pct\tmfe_max_pct\tmae_med_pct\tmae_p90_pct\tmae_worst_pct\tstopped_pct\tlong\tshort\n";
 
 /// The owner's set of a list of lots, one line.
-fn line(out: &mut String, set: &str, lots: &[&Lot]) {
+pub(super) fn line(out: &mut String, set: &str, lots: &[&Lot]) {
     let n = lots.len();
     let coins: HashSet<&str> = lots.iter().map(|l| l.coin.as_str()).collect();
     let coin_days: HashSet<(&str, i64)> = lots.iter().map(|l| (l.coin.as_str(), l.day())).collect();
@@ -303,7 +303,7 @@ fn subsets<'a>(main: &[&'a Lot]) -> Vec<(String, Vec<&'a Lot>)> {
 }
 
 /// Take a lot only while the open notional fits the deposit times `lever`; the taken ones.
-fn deposit<'a>(lots: &[&'a Lot], lever: f64) -> Vec<&'a Lot> {
+pub(super) fn deposit<'a>(lots: &[&'a Lot], lever: f64) -> Vec<&'a Lot> {
     let mut sorted = lots.to_vec();
     sorted.sort_by_key(|l| l.t_in);
     let mut open: Vec<(i64, f64)> = Vec::new();
@@ -561,7 +561,7 @@ fn pairs_line(pairs: &mut String, grid: i64, ours: &[&Lot], theirs: &[&Lot]) {
 }
 
 /// The joint book with the live rule, grid by grid; and the fills where both hold a lot of one coin and side.
-fn joint(a: &ReadingArgs, ours: &[&Lot]) -> Result<(String, String)> {
+pub(super) fn joint(live_file: &std::path::Path, ours: &[&Lot]) -> Result<(String, String)> {
     let mut books = String::from(
         "grid\tbook\tmoney\tlots\tusd\tdrawdown_usd\tusd_at_live_drawdown\tsharpe\tplus_over_minus\n",
     );
@@ -569,7 +569,7 @@ fn joint(a: &ReadingArgs, ours: &[&Lot]) -> Result<(String, String)> {
         "grid\tour_fills\twith_a_live_lot\tour_price_better\tbetter_by_median_pct\tbetter_by_mean_pct\tlive_first\tlive_earlier_median_ms\tour_usd_there\tlive_usd_there\n",
     );
     for grid in GRIDS {
-        let live = live_lots(&a.live, grid)?;
+        let live = live_lots(live_file, grid)?;
         let theirs: Vec<&Lot> = live.iter().collect();
         let mut both = theirs.clone();
         both.extend_from_slice(ours);
@@ -732,7 +732,7 @@ pub fn run(a: &ReadingArgs) -> Result<()> {
         })
         .collect();
     let (line_text, above) = line_table(&same);
-    let (books, pairs) = joint(a, &main)?;
+    let (books, pairs) = joint(&a.live, &main)?;
     std::fs::create_dir_all(&a.out)?;
     for (name, text) in [
         ("main", main_table),
