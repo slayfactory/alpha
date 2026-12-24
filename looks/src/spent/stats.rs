@@ -5,36 +5,36 @@ use super::{below, n, FIRST_DAY};
 use std::collections::BTreeMap;
 
 /// One lot as the statistics see it.
-pub(super) struct Item<'a> {
-    pub coin: &'a str,
+pub(crate) struct Item<'a> {
+    pub(crate) coin: &'a str,
     /// the order, the same in every grid
-    pub event: (u32, i64),
-    pub day: i64,
+    pub(crate) event: (u32, i64),
+    pub(crate) day: i64,
     /// (month, side): ranks and deals stay inside
-    pub deal: (usize, usize),
+    pub(crate) deal: (usize, usize),
     /// (side, set, blow class, time to the fill, month)
-    pub cell: (usize, usize, usize, usize, usize),
-    pub x: f64,
-    pub behind: f64,
-    pub depth: f64,
-    pub y: f64,
+    pub(crate) cell: (usize, usize, usize, usize, usize),
+    pub(crate) x: f64,
+    pub(crate) behind: f64,
+    pub(crate) depth: f64,
+    pub(crate) y: f64,
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Reading {
+pub(crate) struct Reading {
     /// lots of all grids
-    pub lots: f64,
-    pub mean: f64,
-    pub held: f64,
-    pub placebo: f64,
-    pub sd: f64,
+    pub(crate) lots: f64,
+    pub(crate) mean: f64,
+    pub(crate) held: f64,
+    pub(crate) placebo: f64,
+    pub(crate) sd: f64,
     /// 2.5 and 97.5 of the deals
-    pub null: (f64, f64),
-    pub less: f64,
-    pub lo: f64,
-    pub hi: f64,
-    pub by: &'static str,
-    pub p: f64,
+    pub(crate) null: (f64, f64),
+    pub(crate) less: f64,
+    pub(crate) lo: f64,
+    pub(crate) hi: f64,
+    pub(crate) by: &'static str,
+    pub(crate) p: f64,
 }
 
 /// Mid-ranks in (0, 1) of every value among all.
@@ -51,7 +51,7 @@ fn ranks(x: &[f64]) -> Vec<f64> {
 }
 
 /// Mid-ranks inside each group.
-pub(super) fn rank_groups(x: &[f64], group: &[(usize, usize)]) -> Vec<f64> {
+pub(crate) fn rank_groups(x: &[f64], group: &[(usize, usize)]) -> Vec<f64> {
     let mut by: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
     for (i, g) in group.iter().enumerate() {
         by.entry(*g).or_default().push(i);
@@ -134,7 +134,7 @@ fn fit(cell: &[usize], x: &[&[f64]], y: &[f64], w: &[f64]) -> Vec<f64> {
         .collect()
 }
 
-pub(super) fn rank_corr(a: &[f64], b: &[f64]) -> f64 {
+pub(crate) fn rank_corr(a: &[f64], b: &[f64]) -> f64 {
     let (a, b) = (ranks(a), ranks(b));
     let mean = |v: &[f64]| v.iter().sum::<f64>() / n(v.len());
     let (ma, mb) = (mean(&a), mean(&b));
@@ -277,10 +277,7 @@ fn quantile(sorted: &[f64], q: usize) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
-pub(super) fn reading(v: &[Item], slope: bool, deals: usize, draws: usize) -> Option<Reading> {
-    if v.len() < 24 {
-        return None;
-    }
+fn frame_of(v: &[Item], slope: bool) -> Frame {
     let mut cells: BTreeMap<(usize, usize, usize, usize, usize), usize> = BTreeMap::new();
     let cell: Vec<usize> = v
         .iter()
@@ -291,29 +288,49 @@ pub(super) fn reading(v: &[Item], slope: bool, deals: usize, draws: usize) -> Op
         .collect();
     let group: Vec<(usize, usize)> = v.iter().map(|l| l.deal).collect();
     let col = |g: fn(&Item) -> f64| v.iter().map(g).collect::<Vec<f64>>();
-    let frame = Frame {
+    Frame {
         behind: rank_groups(&col(|l| l.behind), &group),
         depth: rank_groups(&col(|l| l.depth), &group),
         y: col(|l| l.y),
         cell,
         group,
         slope,
-    };
-    let rank = rank_groups(&col(|l| l.x), &frame.group);
-    let mark = frame.columns(&rank);
+    }
+}
+
+/// The statistic over marks that know nothing: what `behind` and the depth say of the mark's rank, plus another coin's rest.
+fn dealt_null(v: &[Item], frame: &Frame, rank: &[f64], deals: usize) -> Vec<f64> {
     let ones = vec![1.0; v.len()];
-    let held = frame.stat(&mark, &ones);
-    let (said, rest) = split(&rank, &frame.behind, &frame.depth);
+    let (said, rest) = split(rank, &frame.behind, &frame.depth);
     let groups = deals_of(v);
     let mut state = 541u64;
-    let mut null: Vec<f64> = (0..deals)
+    (0..deals)
         .map(|_| {
             let other = deal(&groups, &rest, &mut state);
             let fake: Vec<f64> = said.iter().zip(&other).map(|(s, e)| s + e).collect();
             frame.stat(&frame.columns(&rank_groups(&fake, &frame.group)), &ones)
         })
         .filter(|e| e.is_finite())
-        .collect();
+        .collect()
+}
+
+/// The sd of the statistic over dealt marks only: the mark itself is never put beside the outcome.
+pub(crate) fn noise(v: &[Item], deals: usize) -> f64 {
+    let frame = frame_of(v, false);
+    let rank = rank_groups(&v.iter().map(|l| l.x).collect::<Vec<_>>(), &frame.group);
+    variance(&dealt_null(v, &frame, &rank, deals)).sqrt()
+}
+
+pub(crate) fn reading(v: &[Item], slope: bool, deals: usize, draws: usize) -> Option<Reading> {
+    if v.len() < 24 {
+        return None;
+    }
+    let frame = frame_of(v, slope);
+    let rank = rank_groups(&v.iter().map(|l| l.x).collect::<Vec<_>>(), &frame.group);
+    let mark = frame.columns(&rank);
+    let ones = vec![1.0; v.len()];
+    let held = frame.stat(&mark, &ones);
+    let mut null = dealt_null(v, &frame, &rank, deals);
     null.sort_by(f64::total_cmp);
     let placebo = null.iter().sum::<f64>() / n(null.len());
     let less = held - placebo;

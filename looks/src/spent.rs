@@ -6,7 +6,7 @@
 //! `spent` less the lower, with `behind`, the depth, the side, the set, the blow class, the month and the time to the fill held; the band
 //! of no knowledge deals by whole coins what is left of `spent` after `behind` and the depth.
 
-mod stats;
+pub(crate) mod stats;
 mod stick;
 
 use crate::behind::{below, study_day};
@@ -61,7 +61,7 @@ fn n(x: usize) -> f64 {
 }
 
 /// A lot, by cell, grid, coin, side and send.
-type Id = (u32, usize, String, i8, i64);
+pub(crate) type Id = (u32, usize, String, i8, i64);
 
 #[derive(Clone, Debug)]
 struct Order {
@@ -165,7 +165,7 @@ fn read_orders(runs: &[PathBuf]) -> Result<HashMap<Id, Order>> {
     Ok(out)
 }
 
-fn grid(s: &str) -> Result<usize> {
+pub(crate) fn grid(s: &str) -> Result<usize> {
     GRID_NAMES
         .iter()
         .position(|g| *g == s)
@@ -173,9 +173,9 @@ fn grid(s: &str) -> Result<usize> {
 }
 
 /// (cell, grid, coin, side, fill) -> (last exit, how the first part left, entry price)
-type Exits = HashMap<(u32, usize, String, i8, i64), (i64, u32, f64)>;
+pub(crate) type Exits = HashMap<(u32, usize, String, i8, i64), (i64, u32, f64)>;
 
-fn read_exits(walk: &Path) -> Result<Exits> {
+pub(crate) fn read_exits(walk: &Path) -> Result<Exits> {
     let (head, lines) = tsv::open(walk)?;
     let at = tsv::places(
         &head,
@@ -206,9 +206,9 @@ fn read_exits(walk: &Path) -> Result<Exits> {
 const STOP: u32 = 4;
 
 /// A marked row of A or B: (id without the fill, behind, depth, fine).
-type Mark = (Id, Option<f64>, f64, bool);
+pub(crate) type Mark = (Id, Option<f64>, f64, bool);
 
-fn read_marks(path: &Path, cell: u32, send: &str) -> Result<Vec<Mark>> {
+pub(crate) fn read_marks(path: &Path, cell: u32, send: &str) -> Result<Vec<Mark>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
