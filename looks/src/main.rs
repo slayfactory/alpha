@@ -202,8 +202,27 @@ struct FadeBookArgs {
     plan: bool,
 }
 
+#[derive(clap::Args)]
+struct FadeTradeArgs {
+    /// `--stage open` only: the closed half is not read
+    #[command(flatten)]
+    fade: FadeArgs,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    /// in memory: the coin-hours the store lacks are fetched here
+    #[arg(long, default_value = "/dev/shm/tk1125-trbk")]
+    scratch: PathBuf,
+    /// the page's registration: no cell runs without it
+    #[arg(long)]
+    ps: Option<String>,
+    #[arg(long, value_enum)]
+    what: markevent::fade::trade::What,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
+    MarkFadeTrade(Box<FadeTradeArgs>),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
@@ -292,6 +311,28 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkFadeTrade(a) => {
+            let f = a.fade;
+            let line = markevent::fade::trade::run(&markevent::fade::trade::Args {
+                fade: markevent::fade::Args {
+                    marks: f.marks,
+                    more: f.more,
+                    tape: f.tape,
+                    blows: f.blows,
+                    lots: f.lots,
+                    reference: f.reference,
+                    out: f.out,
+                    stage: f.stage,
+                    threads: f.threads,
+                },
+                store: a.store,
+                scratch: a.scratch,
+                ps: a.ps,
+                what: a.what,
+            })?;
+            eprintln!("mark-fade-trade: {line}");
             Ok(())
         }
         Cmd::MarkFadeBook(a) => {
