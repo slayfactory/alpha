@@ -5,9 +5,10 @@
 # `--reinvest-frozen` at leverage 1, which must give the engine's sizes back. Computes nothing. A later round walks only the lots whose size
 # is more than 1 $ away from the size it was last walked at, and r1 / r2 run side by side (3 threads each). OUT = the output dir (default out).
 # systemd-run --unit=tk1125-lev2-read --collect -p MemoryMax=24G -p CPUQuota=300% -p EnvironmentFile=/root/.chft.env sh /data/tk1125/lev2/read.sh
+# The site on one clock: P=/dev/shm/tk1125-one-clock CELL=3404 (`../one-clock/run.sh`).
 # Item 10: the same with OUT=out-beyond BIN=$P/bin/alpha-wickentry-beyond WALK=--beyond-after (exits past the 10 % band at the book after).
 set -eu
-P=/data/tk1125/lev2; T=/data/tk1125/thin-window; L=/data/tk1125/line-wait; BIN=${BIN:-$P/bin/alpha-wickentry}; S=/dev/shm/tk1125-lev2-store
+P=${P:-/data/tk1125/lev2}; CELL=${CELL:-1504}; T=/data/tk1125/thin-window; L=/data/tk1125/line-wait; BIN=${BIN:-$P/bin/alpha-wickentry}; S=${S:-/dev/shm/tk1125-lev2-store}; NAMES=${NAMES:-$T/names.tsv}
 cd $P
 O=${OUT:-out}
 rm -rf $S $O
@@ -30,8 +31,8 @@ read_() {
   else
     again "$D" $fills
   fi
-  $BIN book flight --run $runs --walk $D/walk.tsv --base-run $base --base-walk $L/walk.tsv --names $T/names.tsv --store $S --threads 3 --out $D/flight \
-    --lots-cell 1504 --lots $D ${WALK:-} --lots-own --lots-step-under 0.0001 --lots-ticks $ticks "$@" > $D/flight.log 2> $D/flight.err || { tail -5 $D/flight.err; exit 1; }
+  $BIN book flight --run $runs --walk $D/walk.tsv --base-run $base --base-walk $L/walk.tsv --names $NAMES --store $S --threads 3 --out $D/flight \
+    --lots-cell $CELL --lots $D ${WALK:-} --lots-own --lots-step-under 0.0001 --lots-ticks $ticks "$@" > $D/flight.log 2> $D/flight.err || { tail -5 $D/flight.err; exit 1; }
 }
 . $P/lib.sh
 runs_of() { echo "$P/x$1/p0 $P/x$1/p500 $P/x$1/p250 $P/x$1/p750"; }

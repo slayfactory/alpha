@@ -19,7 +19,7 @@ The critic's rows (`/data/tk1125/critic-small/tape.tsv`) were rebuilt from the r
 | share of its spread left with both held | 0.36 | 0.29 | 0.30 |
 
 ## The test and the rows beside
-Stop hit within 1 s after the fill, upper third less lower third of the rank of `spent`, less placebo, points.
+Stop hit within 1 s after the fill, upper third less lower third of the rank of `spent`, less placebo, points. Thirds and ranks are taken inside month and side; the page does not name the place. Over all lots the difference is 11.7 [-2.3, 23.6], inside the side 12.0 [-1.7, 23.5]: the same word (verifier).
 
 | row | lots | stopped % | difference | band |
 |---|---|---|---|---|
@@ -40,14 +40,14 @@ Outside the main set (`spent/outside.tsv`): 129.75 lots a grid of B within 60 s 
 STARUSDT short (A), LISTAUSDT short (B), 哈基米USDT long (A), SIRENUSDT long (B), APRUSDT long (A): from raw prints, the last quiet print, the number and $ of the stick's prints (equal to the reader's in all five), and whether a print went beyond the stop within 1 s after the fill (3 yes, 2 no; equal to the walk in all five).
 
 ## What contradicts it
-- Without any control the thirds of `spent` go the other way: stopped 40.5 / 37.2 / 33.3 % from low to high, R -0.05 / +0.26 / +0.38 a lot (median $ 24 207 / 143 512 / 428 741; `spent/thirds.tsv`). The sign of the test comes from holding `behind` and the depth.
+- Without any control the thirds of `spent` go the other way: stopped 40.5 / 37.2 / 33.3 % from low to high, R -0.05 / +0.26 / +0.38 a lot (median $ 24 207 / 143 512 / 428 741; `spent/thirds.tsv`). The sign of the test comes from holding `behind` and the depth. It is `behind` that turns it: -8.5 with the groups alone, +10.1 with `behind` held, -4.5 with the depth held. Much spent before little money is 10.5 lots a grid, little spent before much money 20.
 - November is the other sign (-12.1), October and December carry the difference; each month's band holds zero or touches it.
 - At 0.1 s the difference is 3.4.
 - The `pace` row's band is off zero (8.0 [0.2, 16.4]). The page gives it no word: held `behind` and depth, `pace` is in large part the stick's length (rank corr. -0.69 / -0.89, the page's blind).
-- A test with no power under 12.5 points: by the critic's count it sees 12.5 in 80 of 100. A smaller addition is not refused.
+- By the band the test got (standard error 5.9 points) it sees 16.6 points in 80 of 100, 12.5 in 56, a true 7.4 in 24. The critic's 12.5 fits the narrower band. A smaller addition is not refused.
 
 ## Not checked
 - The R row (reading 1 not met).
 - `behind`, the depth and the walk are the stored ones (H-540, PS-1529), not recomputed here.
-- New days; a critic and a verifier of this reading.
+- New days. Verified: `docs/research/reviews/tk1125-verifier-2026-12-24-spent.md`.
 - Seen days, the third question to the same lots: at most a candidate either way.
