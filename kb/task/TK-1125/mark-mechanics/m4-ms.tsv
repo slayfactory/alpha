@@ -1,0 +1,76 @@
+cut	group	rows	n	p05	p10	p25	p50	p75	p90	share_0_50	share_50_250	share_250_500	share_500_1000
+all	all	every	2695627	71	83	114	165	221	570	0.013	0.791	0.082	0.114
+all	all	first of the coin in the second	2644459	71	83	114	164	220	570	0.013	0.793	0.081	0.114
+coins in the second	a 1 coin	every	891769	73	84	114	164	217	509	0.009	0.808	0.081	0.102
+coins in the second	a 1 coin	first of the coin in the second	879919	73	84	114	163	216	510	0.009	0.809	0.080	0.102
+coins in the second	b 2 - 5 coins	every	816400	71	83	114	166	225	620	0.014	0.776	0.082	0.128
+coins in the second	b 2 - 5 coins	first of the coin in the second	802811	71	83	113	165	224	621	0.014	0.777	0.080	0.128
+coins in the second	c 6 - 20 coins	every	426498	69	81	114	167	230	725	0.018	0.762	0.077	0.143
+coins in the second	c 6 - 20 coins	first of the coin in the second	419026	68	81	113	166	229	723	0.018	0.763	0.076	0.142
+coins in the second	d 21 - 50 coins	every	197547	68	81	113	166	224	709	0.016	0.777	0.077	0.130
+coins in the second	d 21 - 50 coins	first of the coin in the second	193905	68	80	112	165	223	706	0.016	0.780	0.076	0.129
+coins in the second	e over 50 coins	every	363413	74	86	116	164	215	329	0.010	0.826	0.094	0.069
+coins in the second	e over 50 coins	first of the coin in the second	348798	74	85	115	161	213	319	0.011	0.831	0.091	0.068
+month	2026-10	every	1020597	70	81	111	161	213	381	0.011	0.825	0.078	0.086
+month	2026-10	first of the coin in the second	1003761	69	81	111	160	212	381	0.011	0.826	0.077	0.086
+month	2026-11	every	1184537	70	82	114	168	234	714	0.018	0.753	0.084	0.144
+month	2026-11	first of the coin in the second	1161830	70	82	113	167	233	711	0.018	0.755	0.083	0.144
+month	2026-12	every	490493	80	91	121	168	220	499	0.002	0.813	0.085	0.100
+month	2026-12	first of the coin in the second	478868	80	91	120	166	218	498	0.002	0.815	0.083	0.100
+turnover	a low third	every	172395	76	86	115	160	207	272	0.004	0.866	0.086	0.043
+turnover	a low third	first of the coin in the second	170591	75	86	114	160	207	271	0.005	0.867	0.085	0.043
+turnover	b middle third	every	391146	76	86	114	160	207	272	0.003	0.868	0.083	0.046
+turnover	b middle third	first of the coin in the second	385948	75	86	114	159	206	271	0.003	0.870	0.082	0.045
+turnover	c high third	every	1776312	72	83	111	157	204	270	0.004	0.871	0.077	0.049
+turnover	c high third	first of the coin in the second	1736934	72	83	110	156	203	268	0.004	0.873	0.075	0.048
+turnover	d no turnover	every	355774	31	77	169	587	845	940	0.069	0.274	0.106	0.551
+turnover	d no turnover	first of the coin in the second	350986	31	76	168	579	843	939	0.070	0.276	0.107	0.547
+utc hour	00	every	98737	72	83	113	162	212	481	0.010	0.819	0.074	0.097
+utc hour	00	first of the coin in the second	95942	72	83	112	160	211	485	0.010	0.820	0.072	0.098
+utc hour	01	every	107151	68	81	113	168	241	758	0.025	0.734	0.077	0.163
+utc hour	01	first of the coin in the second	105629	67	81	113	168	241	757	0.026	0.735	0.076	0.163
+utc hour	02	every	106592	71	82	111	162	216	528	0.011	0.803	0.079	0.107
+utc hour	02	first of the coin in the second	104734	71	82	111	161	215	529	0.011	0.804	0.078	0.107
+utc hour	03	every	94132	72	83	112	160	211	449	0.010	0.825	0.074	0.092
+utc hour	03	first of the coin in the second	92544	72	83	111	159	211	447	0.010	0.826	0.073	0.091
+utc hour	04	every	71086	71	82	110	157	206	324	0.009	0.844	0.071	0.077
+utc hour	04	first of the coin in the second	69966	71	82	110	157	205	326	0.009	0.845	0.070	0.077
+utc hour	05	every	80863	72	83	113	163	216	538	0.010	0.806	0.076	0.108
+utc hour	05	first of the coin in the second	79556	72	83	112	162	215	538	0.010	0.807	0.075	0.108
+utc hour	06	every	88550	73	84	112	161	211	380	0.007	0.834	0.077	0.082
+utc hour	06	first of the coin in the second	87140	73	83	111	160	210	380	0.007	0.834	0.076	0.082
+utc hour	07	every	90655	72	84	113	162	212	398	0.008	0.831	0.082	0.080
+utc hour	07	first of the coin in the second	89281	72	84	113	161	211	397	0.008	0.832	0.080	0.080
+utc hour	08	every	98361	74	85	115	163	213	396	0.008	0.828	0.081	0.084
+utc hour	08	first of the coin in the second	96692	73	84	114	162	212	394	0.008	0.830	0.079	0.084
+utc hour	09	every	101682	74	85	116	166	218	473	0.007	0.813	0.089	0.092
+utc hour	09	first of the coin in the second	99822	73	85	115	164	217	473	0.007	0.814	0.087	0.091
+utc hour	10	every	92915	74	85	114	162	210	310	0.005	0.845	0.077	0.073
+utc hour	10	first of the coin in the second	91409	74	84	113	161	209	310	0.005	0.846	0.075	0.074
+utc hour	11	every	91628	73	83	113	162	213	412	0.006	0.827	0.084	0.082
+utc hour	11	first of the coin in the second	90147	72	83	112	161	213	412	0.006	0.828	0.083	0.082
+utc hour	12	every	122932	72	85	116	165	219	502	0.009	0.803	0.087	0.101
+utc hour	12	first of the coin in the second	120381	72	84	115	164	217	501	0.009	0.805	0.086	0.100
+utc hour	13	every	145899	71	84	116	170	229	631	0.014	0.770	0.088	0.128
+utc hour	13	first of the coin in the second	142845	71	83	115	169	228	631	0.015	0.771	0.087	0.127
+utc hour	14	every	203976	67	81	117	173	264	766	0.023	0.711	0.094	0.171
+utc hour	14	first of the coin in the second	200161	66	81	116	172	263	763	0.024	0.713	0.093	0.170
+utc hour	15	every	223858	69	82	116	171	242	769	0.021	0.738	0.085	0.156
+utc hour	15	first of the coin in the second	219639	68	82	115	170	240	767	0.022	0.740	0.084	0.155
+utc hour	16	every	148640	72	83	115	165	222	542	0.011	0.795	0.086	0.108
+utc hour	16	first of the coin in the second	146285	71	83	114	164	221	540	0.011	0.796	0.085	0.108
+utc hour	17	every	114184	72	84	115	166	222	625	0.012	0.789	0.077	0.122
+utc hour	17	first of the coin in the second	112466	72	84	114	165	221	625	0.012	0.790	0.076	0.122
+utc hour	18	every	98445	73	84	114	164	217	491	0.011	0.811	0.079	0.099
+utc hour	18	first of the coin in the second	96881	73	84	113	163	216	491	0.011	0.813	0.078	0.099
+utc hour	19	every	115268	71	83	113	166	220	540	0.012	0.793	0.083	0.113
+utc hour	19	first of the coin in the second	113547	71	83	113	164	219	540	0.012	0.794	0.082	0.113
+utc hour	20	every	77279	70	83	117	170	247	772	0.018	0.735	0.076	0.171
+utc hour	20	first of the coin in the second	76197	70	83	116	169	245	769	0.018	0.737	0.075	0.170
+utc hour	21	every	111364	72	83	115	165	220	556	0.010	0.798	0.081	0.111
+utc hour	21	first of the coin in the second	107591	71	83	114	163	219	559	0.010	0.800	0.077	0.112
+utc hour	22	every	125032	75	85	116	163	214	373	0.008	0.825	0.085	0.082
+utc hour	22	first of the coin in the second	121271	74	85	115	161	212	369	0.008	0.829	0.081	0.082
+utc hour	23	every	86398	73	86	118	165	222	630	0.014	0.787	0.080	0.119
+utc hour	23	first of the coin in the second	84333	73	85	116	164	221	636	0.015	0.789	0.077	0.119
+# files 1530 liquidation rows 2695627 seconds 1245067 turnover thirds $ a day 2940189 10224542

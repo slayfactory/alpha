@@ -1,0 +1,6 @@
+# Glue: the spec's words against the stored lots and orders; no tape, no book, no rule rests on it.
+from base import *
+G=pd.read_pickle(P+"lots4.pkl"); n=len(G); w=(G.extreme/G.ref_price-1).abs()*25; print("stop = a quarter of the blow, 0.3 - 5:",(((w.clip(.3,5)-G.r_pct).abs()<.002).sum()),"of",n,"| at the cap of 5",(G.r_pct>=4.999).sum()/4)
+print("order 4 ms after the bounce ms",(G.t_arr-G.t_bounce_ms==4).sum(),"| fill after the arrival's ms",(G.t_in_ms>G.t_arr).sum(),"| out 8 ms or later",(G.t_out_ms-G.t_in_ms>=8).sum(),"| size <= 500",(G["size"]<=500.001).sum(),"largest",round(G["size"].max(),1))
+pl=5/((G.r_pct+.049)/100); print("size = 5 $ over stop and fees:",((G["size"]/pl-1).abs()<.002).sum(),"cut",(G["size"]<pl*.998).sum()/4,"a grid")
+o=pd.concat([pd.read_csv(P+f"x/x1/p{p}/blow-orders.tsv",sep="\t",low_memory=False) for p in (0,250,500,750)]).sort_values(["phase","coin","sd","t_blow_ms"]); g=o.drop_duplicates(["phase","coin","sd","t_blow_ms"]).groupby(["phase","coin","sd"]).t_blow_ms.diff().dropna(); print("quiet between blows, least ms",g.min(),"| under 60 000:",(g<=60000).sum(),"of",len(g)); print("blow least %",o.blow_pct.min(),"| max in 1 s least",pd.to_numeric(o.max1s_pct).min())

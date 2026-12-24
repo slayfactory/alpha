@@ -1,0 +1,76 @@
+lots 7773 skipped without price 35
+
+#### OPEN
+all: n 3760 mean +0.420 med +0.561 sd 2.38 | naive se 0.039 | block se 0.047 [+0.334;+0.516] neg 0.0000 | coinday se 0.036 [+0.350;+0.489] | hour se 0.041 [+0.342;+0.502] | blocks up 14/14 | sum +1581
+fine: n 1407 mean +0.621 med +0.723 sd 2.40 | naive se 0.064 | block se 0.062 [+0.519;+0.760] neg 0.0000 | coinday se 0.052 [+0.517;+0.726] | hour se 0.075 [+0.467;+0.761] | blocks up 13/14 | sum +874
+rest: n 2353 mean +0.301 med +0.482 sd 2.35 | naive se 0.049 | block se 0.057 [+0.192;+0.413] neg 0.0000 | coinday se 0.048 [+0.206;+0.394] | hour se 0.052 [+0.197;+0.402] | blocks up 13/14 | sum +707
+fine less zero: n 1407 mean +0.803 med +0.852 sd 2.65 | naive se 0.071 | block se 0.069 [+0.691;+0.960] neg 0.0000 | coinday se 0.059 [+0.687;+0.920] | hour se 0.075 [+0.656;+0.945] | blocks up 13/14 | sum +1130
+rest less zero: n 2353 mean +0.340 med +0.481 sd 2.61 | naive se 0.054 | block se 0.060 [+0.231;+0.464] neg 0.0000 | coinday se 0.056 [+0.232;+0.449] | hour se 0.059 [+0.224;+0.453] | blocks up 13/14 | sum +801
+  fine: coins 72 up 62 top [("AGTUSDT", (97.13810000000002, 153.0)), ("IRYSUSDT", (95.43249999999999, 164.0)), ("FIGHTUSDT", (72.16720000000005, 81.0))] worst [("4USDT", (-4.5251, 7.0)), ("GRIFFAINUSDT", (-4.6766, 11.0)), ("BREVUSDT", (-7.352, 7.0))]
+  fine without AGTUSDT: n 1254 mean +0.619 med +0.698 sd 2.41 | naive se 0.068 | block se 0.064 [+0.504;+0.758] neg 0.0000 | coinday se 0.052 [+0.521;+0.726] | hour se 0.068 [+0.483;+0.751] | blocks up 13/14 | sum +777
+  fine without best day 23 Oct 00h: n 1223 mean +0.653 med +0.744 sd 1.99 | naive se 0.057 | block se 0.060 [+0.538;+0.779] neg 0.0000 | coinday se 0.055 [+0.548;+0.760] | hour se 0.054 [+0.548;+0.758] | blocks up 13/14 | sum +799
+  fine: one vote a coin-day +0.667 se 0.074 n 223
+  rest: coins 267 up 190 top [("AINUSDT", (60.48319999999999, 108.0)), ("龙虾USDT", (59.9738, 110.0)), ("1000RATSUSDT", (36.6974, 30.0))] worst [("DOSUSDT", (-16.9105, 6.0)), ("PTBUSDT", (-18.125799999999998, 14.0)), ("STBLUSDT", (-42.2719, 28.0))]
+  rest without AINUSDT: n 2245 mean +0.288 med +0.461 sd 2.33 | naive se 0.049 | block se 0.057 [+0.183;+0.401] neg 0.0000 | coinday se 0.049 [+0.189;+0.383] | hour se 0.054 [+0.182;+0.393] | blocks up 13/14 | sum +647
+  rest without best day 13 Oct 00h: n 2281 mean +0.269 med +0.462 sd 2.32 | naive se 0.049 | block se 0.057 [+0.164;+0.382] neg 0.0000 | coinday se 0.045 [+0.182;+0.355] | hour se 0.050 [+0.169;+0.365] | blocks up 13/14 | sum +614
+  rest: one vote a coin-day +0.472 se 0.051 n 686
+  hours with lots 772; worst five and best three by sum:
+    16 Oct 00h: sum -44 lots 26 coins 3 fine 0 (+0)
+    24 Oct 11h: sum -21 lots 29 coins 11 fine 3 (+0)
+    15 Dec 14h: sum -20 lots 13 coins 6 fine 2 (+1)
+    6 Dec 23h: sum -18 lots 32 coins 4 fine 9 (-4)
+    22 Oct 08h: sum -17 lots 9 coins 6 fine 4 (+3)
+    13 Oct 00h: sum +57 lots 23 coins 8 fine 3 (+4)
+    23 Oct 17h: sum +52 lots 58 coins 4 fine 45 (+57)
+    23 Oct 16h: sum +37 lots 57 coins 7 fine 24 (+27)
+  most lots in an hour:
+    23 Oct 19h: lots 100 coins 12 sum -8
+    23 Oct 20h: lots 66 coins 3 sum +11
+    23 Oct 17h: lots 58 coins 4 sum +52
+    23 Oct 16h: lots 57 coins 7 sum +37
+    7 Oct 02h: lots 50 coins 41 sum +22
+  fine - rest +0.320; label dealt among 298 coins: as large 0/10000, group mean as large 0/10000, spread of a dealt gap 0.078
+  the difference by blocks [+0.175;+0.453]; fine above rest in 11 of 14 blocks
+  13 blocks drawn from the open half: se 0.050, sees 0.139 (2.8 se)
+  other coins with a lot in the last 60 s 0: n 3189 mean +0.429 med +0.568 sd 2.33 | naive se 0.041 | block se 0.037 [+0.360;+0.507] neg 0.0000 | coinday se 0.039 [+0.349;+0.501] | hour se 0.042 [+0.345;+0.509] | blocks up 14/14 | sum +1367
+  other coins with a lot in the last 60 s 1-4: n 466 mean +0.284 med +0.367 sd 2.62 | naive se 0.121 | block se 0.170 [+0.007;+0.616] neg 0.0200 | coinday se 0.133 [+0.033;+0.559] | hour se 0.151 [+0.011;+0.593] | blocks up 10/14 | sum +132
+  other coins with a lot in the last 60 s 5-9: n 36 mean +0.359 med +1.057 sd 3.19 | naive se 0.531 | block se 0.875 [-1.535;+1.822] neg 0.2690 | coinday se 0.770 [-1.256;+1.535] | hour se 0.716 [-1.069;+1.721] | blocks up 4/5 | sum +13
+  other coins with a lot in the last 60 s 10+: n 69 mean +1.003 med +1.094 sd 2.05 | naive se 0.247 | block se 0.167 [+0.850;+1.309] neg 0.0000 | coinday se 0.245 [+0.546;+1.493] | hour se 0.283 [+0.642;+1.679] | blocks up 2/2 | sum +69
+
+#### CLOSED
+all: n 4013 mean +0.226 med +0.477 sd 2.97 | naive se 0.047 | block se 0.151 [-0.050;+0.460] neg 0.0638 | coinday se 0.062 [+0.098;+0.341] | hour se 0.102 [+0.023;+0.406] | blocks up 12/13 | sum +908
+fine: n 1294 mean +0.508 med +0.685 sd 2.38 | naive se 0.066 | block se 0.067 [+0.368;+0.628] neg 0.0000 | coinday se 0.074 [+0.364;+0.650] | hour se 0.065 [+0.383;+0.634] | blocks up 12/13 | sum +658
+rest: n 2719 mean +0.092 med +0.375 sd 3.20 | naive se 0.061 | block se 0.183 [-0.202;+0.414] neg 0.2685 | coinday se 0.082 [-0.089;+0.236] | hour se 0.127 [-0.157;+0.326] | blocks up 12/13 | sum +250
+fine less zero: n 1294 mean +0.726 med +0.742 sd 2.67 | naive se 0.074 | block se 0.092 [+0.546;+0.905] neg 0.0000 | coinday se 0.091 [+0.544;+0.904] | hour se 0.074 [+0.584;+0.870] | blocks up 13/13 | sum +939
+rest less zero: n 2719 mean +0.258 med +0.455 sd 3.45 | naive se 0.066 | block se 0.133 [+0.057;+0.525] neg 0.0035 | coinday se 0.089 [+0.072;+0.419] | hour se 0.100 [+0.066;+0.449] | blocks up 12/13 | sum +701
+  fine: coins 59 up 46 top [("AINUSDT", (93.12089999999996, 111.0)), ("QUSDT", (89.72039999999998, 187.0)), ("EVAAUSDT", (72.45769999999995, 168.0))] worst [("CTUSDT", (-7.9305, 4.0)), ("NILUSDT", (-9.2632, 5.0)), ("GTCUSDT", (-38.19409999999999, 8.0))]
+  fine without AINUSDT: n 1183 mean +0.477 med +0.659 sd 2.35 | naive se 0.068 | block se 0.062 [+0.354;+0.599] neg 0.0000 | coinday se 0.074 [+0.329;+0.621] | hour se 0.069 [+0.337;+0.609] | blocks up 12/13 | sum +565
+  fine without best day 27 Oct 00h: n 1172 mean +0.468 med +0.651 sd 2.36 | naive se 0.069 | block se 0.065 [+0.344;+0.599] neg 0.0000 | coinday se 0.072 [+0.323;+0.607] | hour se 0.069 [+0.332;+0.602] | blocks up 12/13 | sum +549
+  fine: one vote a coin-day +0.523 se 0.086 n 219
+  rest: coins 278 up 166 top [("PORTALUSDT", (64.75059999999999, 113.0)), ("EVAAUSDT", (50.400700000000015, 135.0)), ("AGTUSDT", (46.64120000000002, 96.0))] worst [("STARUSDT", (-33.983200000000004, 14.0)), ("VELVETUSDT", (-37.696799999999996, 15.0)), ("BULLAUSDT", (-49.060899999999855, 217.0))]
+  rest without PORTALUSDT: n 2606 mean +0.071 med +0.369 sd 3.20 | naive se 0.063 | block se 0.197 [-0.236;+0.423] neg 0.2812 | coinday se 0.085 [-0.114;+0.219] | hour se 0.131 [-0.170;+0.313] | blocks up 12/13 | sum +185
+  rest without best day 14 Nov 00h: n 2663 mean +0.072 med +0.362 sd 3.23 | naive se 0.063 | block se 0.183 [-0.217;+0.391] neg 0.2710 | coinday se 0.082 [-0.101;+0.220] | hour se 0.125 [-0.162;+0.303] | blocks up 12/13 | sum +191
+  rest: one vote a coin-day +0.149 se 0.055 n 712
+  hours with lots 744; worst five and best three by sum:
+    4 Dec 22h: sum -301 lots 344 coins 152 fine 5 (-7)
+    5 Dec 05h: sum -73 lots 6 coins 3 fine 0 (+0)
+    5 Dec 06h: sum -63 lots 43 coins 2 fine 0 (+0)
+    12 Oct 10h: sum -38 lots 9 coins 4 fine 7 (-39)
+    3 Dec 12h: sum -17 lots 9 coins 4 fine 4 (+4)
+    16 Nov 01h: sum +50 lots 9 coins 1 fine 0 (+0)
+    10 Dec 17h: sum +32 lots 14 coins 1 fine 9 (+26)
+    4 Dec 23h: sum +31 lots 167 coins 93 fine 5 (+7)
+  most lots in an hour:
+    4 Dec 22h: lots 344 coins 152 sum -301
+    4 Dec 23h: lots 167 coins 93 sum +31
+    5 Dec 06h: lots 43 coins 2 sum -63
+    12 Oct 21h: lots 42 coins 3 sum +4
+    28 Nov 02h: lots 35 coins 2 sum +24
+  the hour: lots 344 fine 5 buys 277
+  its worst minutes [(47, (193, -295.5360999999999)), (48, (79, -7.321499999999997)), (46, (31, -7.200699999999999)), (53, (2, -7.163200000000001)), (40, (8, -5.3260999999999985)), (50, (1, -1.9811)), (44, (1, -1.0492)), (3, (1, 0.1724))]
+  DIAGNOSIS ONLY, without the hour:
+  all without the hour: n 3669 mean +0.330 med +0.527 sd 2.83 | naive se 0.047 | block se 0.079 [+0.173;+0.460] neg 0.0000 | coinday se 0.059 [+0.203;+0.435] | hour se 0.048 [+0.228;+0.422] | blocks up 12/13 | sum +1209
+  fine without the hour: n 1289 mean +0.516 med +0.686 sd 2.37 | naive se 0.066 | block se 0.064 [+0.382;+0.632] neg 0.0000 | coinday se 0.075 [+0.368;+0.661] | hour se 0.065 [+0.385;+0.640] | blocks up 12/13 | sum +665
+  rest without the hour: n 2380 mean +0.229 med +0.439 sd 3.04 | naive se 0.062 | block se 0.106 [+0.030;+0.420] neg 0.0105 | coinday se 0.081 [+0.063;+0.374] | hour se 0.065 [+0.093;+0.353] | blocks up 12/13 | sum +544
+  fine - rest +0.416; label dealt among 298 coins: as large 0/10000, group mean as large 0/10000, spread of a dealt gap 0.107
+  the difference by blocks [+0.044;+0.676]; fine above rest in 9 of 13 blocks

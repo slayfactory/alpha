@@ -1,0 +1,47 @@
+## 1%+ row within x ms before the fill, that way; and next row
+0 50 a grid 5.0 | $ -26 | R a lot -1.04 coin-days [-1.14;-0.95] blocks [-1.14;-0.95] | cd 5
+50 250 a grid 42.0 | $ 140 | R a lot +0.67 coin-days [+0.16;+1.20] blocks [+0.17;+1.19] | cd 34
+250 1000 a grid 36.2 | $ -54 | R a lot -0.30 coin-days [-0.61;+0.16] blocks [-0.51;+0.07] | cd 25
+1000 5000 a grid 44.2 | $ 49 | R a lot +0.22 coin-days [-0.34;+0.77] blocks [-0.35;+0.78] | cd 34
+5000 60001 a grid 35.2 | $ 26 | R a lot +0.15 coin-days [-0.34;+0.45] blocks [-0.29;+0.43] | cd 23
+none in 60 s a grid 240.5 | $ 788 | R a lot +0.66 coin-days [+0.43;+0.88] blocks [+0.43;+0.89] | cd 143
+## the next row's move that way (known only afterwards)
+-99 -0.3 a grid 10.2 | $ -34 | R a lot -0.67 coin-days [-1.30;+0.00] blocks [-1.14;+0.16] | cd 11
+-0.3 0.3 a grid 181.8 | $ 520 | R a lot +0.57 coin-days [+0.34;+0.81] blocks [+0.39;+0.78] | cd 117
+0.3 1 a grid 96.8 | $ 293 | R a lot +0.61 coin-days [+0.28;+0.93] blocks [+0.34;+0.87] | cd 71
+1 99 a grid 106.5 | $ 125 | R a lot +0.24 coin-days [-0.09;+0.56] blocks [-0.09;+0.54] | cd 67
+the wave's own part at 0.27 % of the size: $ a grid on wave lots 36.35566105520016 of their 140.16235850656744 ; on every lot of a 1%+ row's second 68.63034856442141 of 60.6219731010492 mean size 298.3570822678544
+## the blow print: row 1%+ in its second or the one before
+row 1%+ less than 1 s before the blow a grid 18.0 | $ 30 | R a lot +0.34 coin-days [-0.45;+1.78] blocks [-0.50;+1.80] | cd 12
+1 - 60 s before a grid 87.2 | $ 34 | R a lot +0.08 coin-days [-0.34;+0.38] blocks [-0.35;+0.35] | cd 45
+none in 60 s a grid 298.0 | $ 864 | R a lot +0.58 coin-days [+0.39;+0.77] blocks [+0.41;+0.76] | cd 165
+## the way out against the row (that way = the blow's way, against our lot)
+stop a grid 184.5 | $ -949 | R a lot -1.03 coin-days [-1.14;-0.90] blocks [-1.12;-0.92] | cd 96
+   out + 50..250 of a 1%+ row that way: a grid 34.0 | 1%+ row that way, any ms 62.25 | ms share [4.3, 40.9, 17.8, 17.1, 19.9]
+macd a grid 215.8 | $ 1905 | R a lot +1.77 coin-days [+1.55;+2.05] blocks [+1.53;+2.05] | cd 130
+   out + 50..250 of a 1%+ row that way: a grid 0.75 | 1%+ row that way, any ms 2.0 | ms share [5.9, 21.1, 22.7, 23.9, 26.4]
+36 a grid 6.0 | $ -8 | R a lot -0.28 coin-days [-0.34;-0.19] blocks [-0.34;-0.19] | cd 10
+   out + 50..250 of a 1%+ row that way: a grid 0.0 | 1%+ row that way, any ms 0.0 | ms share [8.3, 8.3, 25.0, 25.0, 33.3]
+stops in the wave a grid 34.0 | $ -188 | R a lot -1.11 coin-days [-1.30;-0.95] blocks [-1.31;-0.97] | cd 27
+stops out of it a grid 150.5 | $ -761 | R a lot -1.01 coin-days [-1.13;-0.87] blocks [-1.11;-0.89] | cd 88
+their hold ms {'count': 136.0, 'mean': 2331.0, 'std': 2296.0, 'min': 8.0, '25%': 939.0, '50%': 2004.0, '75%': 2978.0, 'max': 10795.0}
+## hold time
+0 9 a grid 41.2 | $ -174 | R a lot -0.84 coin-days [-1.20;-0.51] blocks [-1.12;-0.55] | cd 37
+9 250 a grid 42.8 | $ -204 | R a lot -0.96 coin-days [-1.20;-0.73] blocks [-1.15;-0.73] | cd 35
+250 1000 a grid 25.8 | $ -135 | R a lot -1.05 coin-days [-1.21;-0.88] blocks [-1.26;-0.85] | cd 17
+1000 5000 a grid 63.5 | $ -220 | R a lot -0.69 coin-days [-0.97;-0.44] blocks [-0.91;-0.56] | cd 41
+5000 10000 a grid 104.8 | $ 818 | R a lot +1.56 coin-days [+1.19;+1.94] blocks [+1.27;+1.84] | cd 86
+10000 99999 a grid 128.2 | $ 864 | R a lot +1.35 coin-days [+1.16;+1.55] blocks [+1.20;+1.52] | cd 92
+## MFE MAE in R at the stop; r_pct
+{'count': 1625.0, 'mean': 1.73, 'std': 0.63, 'min': 1.25, '10%': 1.28, '50%': 1.52, '90%': 2.43, 'max': 5.0}
+won 227.5 MAE R [0.04, 0.41, 0.94] MFE R [1.32, 2.51, 3.96] R [0.42, 1.51, 3.05]
+lost 178.75 MAE R [1.01, 1.2, 2.14] MFE R [0.17, 1.27, 2.78] R [-2.02, -1.03, -0.34]
+all 406.25 MAE R [0.13, 0.83, 1.65] MFE R [0.5, 2.01, 3.56] R [-1.41, 0.43, 2.59]
+MAE -9 0.1 a grid 33.0 | $ 327 | R a lot +1.98 coin-days [+1.61;+2.45] blocks [+1.67;+2.29] | cd 26 won 98
+MAE 0.1 0.25 a grid 48.0 | $ 461 | R a lot +1.92 coin-days [+1.61;+2.29] blocks [+1.55;+2.33] | cd 43 won 98
+MAE 0.25 0.5 a grid 55.0 | $ 435 | R a lot +1.58 coin-days [+1.29;+1.88] blocks [+1.27;+1.85] | cd 47 won 96
+MAE 0.5 0.75 a grid 54.8 | $ 453 | R a lot +1.66 coin-days [+1.17;+2.28] blocks [+1.24;+2.29] | cd 42 won 94
+MAE 0.75 1.0 a grid 31.0 | $ 221 | R a lot +1.43 coin-days [+1.14;+1.72] blocks [+1.16;+1.65] | cd 27 won 99
+MAE 1.0 99 a grid 184.5 | $ -949 | R a lot -1.03 coin-days [-1.14;-0.90] blocks [-1.12;-0.92] | cd 96 won 7
+won though at or past the stop 13.0 43.37222396573182 {'size': {4: 13.0}, 'sum': {4: 43.37222396573181}} {'count': 52.0, 'mean': 73.0, 'std': 203.0, 'min': 8.0, '25%': 8.0, '50%': 8.0, '75%': 9.0, 'max': 766.0}
+given back: MFE less result, R [0.27, 0.69, 2.07] lots with MFE 1R+ that lost 101.75 -602.3337464762163

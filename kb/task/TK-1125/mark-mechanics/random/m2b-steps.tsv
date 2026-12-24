@@ -1,0 +1,9 @@
+group	gap_before	rows	coin_days	coins	size_q25	median	q75	share_gap_smaller_after
+own under 0.25	7+	4	1	1	3.37	3.65	3.65	0.50
+
+size_from	rows	coins
+3	1	1
+3.25	1	1
+3.5	1	1
+4.5	1	1
+# rows read 5396120; by group {"no weights": 10800, "own 0": 4129376, "own 0.25+": 417406, "own under 0.25": 838538}

@@ -1,0 +1,3 @@
+coin-hours 18396
+index is a futures print in half and more of its moves: 83 coin-hours, 1 coins
+  of them the mark never moves over 1.001 % a row: 83 coin-hours, 1 coins; with a step of 1.000: 48

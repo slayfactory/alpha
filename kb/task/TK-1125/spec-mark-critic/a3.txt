@@ -1,0 +1,51 @@
+## by the wait alone
+0 5 a grid 183.0 | $ 706 | R a lot +0.77 coin-days [+0.53;+1.01] blocks [+0.55;+1.02] | cd 118 before the row 100 of 100
+5 50 a grid 39.0 | $ 64 | R a lot +0.33 coin-days [-0.15;+0.83] blocks [-0.04;+0.71] | cd 33 before the row 100 of 100
+50 250 a grid 26.0 | $ 32 | R a lot +0.25 coin-days [-0.14;+0.63] blocks [-0.09;+0.66] | cd 20 before the row 77 of 100
+250 1000 a grid 60.5 | $ 43 | R a lot +0.14 coin-days [-0.34;+0.56] blocks [-0.41;+0.56] | cd 40 before the row 50 of 100
+1000 2000 a grid 41.2 | $ 30 | R a lot +0.15 coin-days [-0.33;+0.70] blocks [-0.26;+0.83] | cd 35 before the row 0 of 100
+2000 99999 a grid 56.5 | $ 71 | R a lot +0.25 coin-days [-0.12;+0.63] blocks [-0.10;+0.61] | cd 42 before the row 0 of 100
+## one wait, before / after the row
+5 1000 
+  before a grid 89.0 | $ 179 | R a lot +0.40 coin-days [+0.09;+0.70] blocks [+0.13;+0.69] | cd 59 
+  after  a grid 36.5 | $ -39 | R a lot -0.21 coin-days [-0.58;+0.22] blocks [-0.59;+0.20] | cd 26 
+  diff +0.62 coin-days [+0.01;+1.09] blocks [+0.02;+1.14]
+50 1000 
+  before a grid 50.0 | $ 115 | R a lot +0.46 coin-days [-0.09;+1.01] blocks [-0.09;+0.96] | cd 34 
+  after  a grid 36.5 | $ -39 | R a lot -0.21 coin-days [-0.58;+0.22] blocks [-0.59;+0.20] | cd 26 
+  diff +0.67 coin-days [-0.06;+1.35] blocks [-0.05;+1.32]
+1 1000 
+  before a grid 272.0 | $ 885 | R a lot +0.65 coin-days [+0.45;+0.84] blocks [+0.45;+0.87] | cd 151 
+  after  a grid 36.5 | $ -39 | R a lot -0.21 coin-days [-0.58;+0.22] blocks [-0.59;+0.20] | cd 26 
+  diff +0.87 coin-days [+0.39;+1.28] blocks [+0.33;+1.38]
+## placebo: a false stamp x ms after the true second, all lots; difference before - after
+0 before 272.0 after 134.2 +0.56 coin-days [+0.23;+0.87] blocks [+0.21;+0.89] | waits 5 - 1000 only: +0.62 coin-days [+0.01;+1.09] blocks [+0.02;+1.14]
+125 before 272.5 after 133.8 +0.53 coin-days [+0.19;+0.86] blocks [+0.19;+0.88] | waits 5 - 1000 only: +0.52 coin-days [-0.00;+1.01] blocks [-0.00;+1.04]
+250 before 273.0 after 133.2 +0.57 coin-days [+0.26;+0.86] blocks [+0.27;+0.87] | waits 5 - 1000 only: +0.68 coin-days [+0.14;+1.19] blocks [+0.18;+1.17]
+375 before 268.0 after 138.2 +0.55 coin-days [+0.24;+0.83] blocks [+0.24;+0.85] | waits 5 - 1000 only: +0.54 coin-days [+0.03;+0.99] blocks [-0.02;+1.14]
+500 before 267.0 after 139.2 +0.45 coin-days [+0.06;+0.86] blocks [+0.15;+0.81] | waits 5 - 1000 only: +0.21 coin-days [-0.53;+1.01] blocks [-0.38;+0.98]
+625 before 265.0 after 141.2 +0.43 coin-days [+0.04;+0.84] blocks [+0.12;+0.81] | waits 5 - 1000 only: +0.17 coin-days [-0.52;+0.95] blocks [-0.41;+1.02]
+750 before 268.0 after 138.2 +0.55 coin-days [+0.23;+0.86] blocks [+0.19;+0.88] | waits 5 - 1000 only: +0.54 coin-days [-0.07;+1.13] blocks [-0.16;+1.20]
+875 before 269.0 after 137.2 +0.57 coin-days [+0.24;+0.89] blocks [+0.21;+0.90] | waits 5 - 1000 only: +0.57 coin-days [-0.09;+1.15] blocks [-0.14;+1.21]
+wait under 1 s / over: a grid 308.5 | $ 846 | R a lot +0.55 coin-days [+0.37;+0.74] blocks [+0.39;+0.72] | cd 159 
+ a grid 97.8 | $ 102 | R a lot +0.21 coin-days [-0.10;+0.52] blocks [-0.08;+0.55] | cd 67 
+ +0.34 coin-days [-0.03;+0.71] blocks [-0.02;+0.65]
+## the state: a 1%+ row that way in the 60 s before the fill, against none
+yes a grid 162.8 | $ 135 | R a lot +0.17 coin-days [-0.07;+0.37] blocks [-0.03;+0.40] | cd 83 
+no  a grid 240.5 | $ 788 | R a lot +0.66 coin-days [+0.43;+0.88] blocks [+0.43;+0.89] | cd 143 
+diff +0.49 coin-days [+0.20;+0.81] blocks [+0.14;+0.80]
+10 yes a grid 100.2 | $ 100 | R a lot +0.20 coin-days [-0.09;+0.40] blocks [+0.04;+0.40] | cd 43 
+   no a grid 118.0 | $ 439 | R a lot +0.74 coin-days [+0.39;+1.11] blocks [+0.39;+1.07] | cd 74
+11 yes a grid 35.0 | $ 46 | R a lot +0.26 coin-days [-0.30;+0.91] blocks [-0.27;+1.24] | cd 21 
+   no a grid 49.0 | $ 226 | R a lot +0.92 coin-days [+0.52;+1.36] blocks [+0.43;+1.38] | cd 29
+12 yes a grid 27.5 | $ -10 | R a lot -0.08 coin-days [-0.63;+0.43] blocks [-0.53;+0.45] | cd 19 
+   no a grid 73.5 | $ 124 | R a lot +0.34 coin-days [+0.07;+0.61] blocks [+0.16;+0.55] | cd 40
+the same inside waits under 1 s: yes a grid 77.0 | $ 65 | R a lot +0.17 coin-days [-0.20;+0.47] blocks [-0.10;+0.41] | cd 42 
+ no a grid 229.5 | $ 761 | R a lot +0.66 coin-days [+0.45;+0.87] blocks [+0.44;+0.91] | cd 140
+## MACD exits: hold s [2.6, 5.2, 6.6, 8.4, 10.3, 12.7, 14.5, 15.9, 52.8]
+36 [8.0, 13.1, 27.2]
+MACD exits in minus 1.25 -0.7679099585513463 in plus 214.5 1906.1693004785477
+
+real	0m3.446s
+user	0m3.204s
+sys	0m0.242s

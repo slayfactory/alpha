@@ -1,0 +1,76 @@
+blow list days 0 78 coins 471 5%+ 3970 steps 0.3833080276240388
+## other coins the same way, 2.5%+ in 60 s known at the arrival
+  0-0 a grid 334.8 | $ 806 | R a lot +0.48 coin-days [+0.31;+0.65] blocks [+0.32;+0.67] | cd 154
+  1-1 a grid 49.0 | $ 95 | R a lot +0.39 coin-days [+0.01;+0.82] blocks [-0.02;+0.73] | cd 32
+  2-3 a grid 3.2 | $ 4 | R a lot +0.25 coin-days [-0.97;+1.53] blocks [-0.97;+1.53] | cd 3
+  4-7 a grid 4.0 | $ 44 | R a lot +2.18 coin-days [+0.97;+3.29] blocks [+0.97;+3.29] | cd 4
+  8-15 a grid 4.0 | $ -11 | R a lot -0.57 coin-days [-2.60;+1.63] blocks [-1.69;+2.79] | cd 4
+  16-998 a grid 11.2 | $ 10 | R a lot +0.18 coin-days [-0.47;+0.87] blocks [-0.75;+0.70] | cd 11
+## other coins the same way, 2.5%+ in 10 min known at the arrival
+  0-0 a grid 178.2 | $ 409 | R a lot +0.46 coin-days [+0.22;+0.71] blocks [+0.23;+0.70] | cd 113
+  1-1 a grid 129.5 | $ 310 | R a lot +0.48 coin-days [+0.20;+0.76] blocks [+0.13;+0.83] | cd 75
+  2-3 a grid 62.0 | $ 137 | R a lot +0.44 coin-days [+0.05;+0.83] blocks [+0.11;+0.91] | cd 45
+  4-7 a grid 13.2 | $ 67 | R a lot +1.00 coin-days [+0.51;+1.92] blocks [+0.41;+1.87] | cd 8
+  8-15 a grid 4.0 | $ 16 | R a lot +0.81 coin-days [-1.83;+3.25] blocks [-1.62;+3.25] | cd 4
+  16-998 a grid 19.2 | $ 8 | R a lot +0.09 coin-days [-0.43;+0.57] blocks [-0.50;+0.70] | cd 13
+## other coins the same way, 5%+ in 10 min known at the arrival
+  0-0 a grid 305.8 | $ 744 | R a lot +0.49 coin-days [+0.30;+0.67] blocks [+0.35;+0.64] | cd 151
+  1-1 a grid 65.0 | $ 160 | R a lot +0.49 coin-days [+0.08;+0.94] blocks [+0.12;+0.93] | cd 42
+  2-3 a grid 13.5 | $ 27 | R a lot +0.40 coin-days [-0.26;+1.05] blocks [-0.23;+1.04] | cd 11
+  4-7 a grid 7.0 | $ 37 | R a lot +1.06 coin-days [+0.49;+1.89] blocks [+0.29;+1.37] | cd 5
+  8-15 a grid 6.0 | $ -31 | R a lot -1.03 coin-days [-3.36;-0.44] blocks [-3.36;-0.57] | cd 3
+  16-998 a grid 9.0 | $ 11 | R a lot +0.24 coin-days [-0.45;+0.97] blocks [-0.50;+0.60] | cd 8
+## other coins the same way, 2.5%+ in 60 min known at the arrival
+  0-0 a grid 32.8 | $ 77 | R a lot +0.47 coin-days [-0.14;+1.14] blocks [-0.17;+1.10] | cd 27
+  1-1 a grid 58.0 | $ 179 | R a lot +0.62 coin-days [+0.18;+1.11] blocks [+0.27;+1.02] | cd 52
+  2-3 a grid 143.5 | $ 330 | R a lot +0.46 coin-days [+0.17;+0.76] blocks [+0.11;+0.76] | cd 88
+  4-7 a grid 125.0 | $ 222 | R a lot +0.35 coin-days [+0.06;+0.64] blocks [+0.07;+0.65] | cd 70
+  8-15 a grid 18.8 | $ 84 | R a lot +0.90 coin-days [+0.08;+1.60] blocks [-0.19;+1.67] | cd 11
+  16-998 a grid 28.2 | $ 55 | R a lot +0.39 coin-days [-0.30;+0.77] blocks [-0.45;+0.73] | cd 15
+## hours (UTC), the most coins with a 2.5%+ blow one way
+                     fall  rise   mx  lots   usd  coins
+hr                                                     
+2026-12-04 22:00:00   233   182  233   3.0  14.3    3.0
+2026-12-04 23:00:00   165   132  165   3.0   3.8    2.0
+2026-10-07 02:00:00   112    70  112   0.0   0.0    0.0
+2026-10-15 02:00:00    82    41   82   1.0  -4.6    1.0
+2026-10-08 15:00:00    76    35   76   1.2   7.3    2.0
+2026-10-30 00:00:00    65    28   65   0.0   0.0    0.0
+2026-10-29 20:00:00    50    23   50   0.0   0.0    0.0
+2026-11-08 21:00:00    49    21   49   0.0   0.0    0.0
+2026-10-13 15:00:00    31    42   42   5.0 -23.6    4.0
+2026-10-23 19:00:00    23    42   42  24.0  56.1    3.0
+2026-12-03 09:00:00    35    11   35   0.0   0.0    0.0
+2026-10-14 12:00:00    34     8   34   1.0  -9.2    1.0
+2026-10-02 18:00:00    29     9   29   0.0   0.0    0.0
+2026-12-05 00:00:00    11    22   22   0.0   0.0    0.0
+hour of 0-2 coins a grid 40.8 | $ 155 | R a lot +0.76 coin-days [+0.30;+1.27] blocks [+0.33;+1.25] | cd 34 | hours 598 | lots with the move/ against 40.8
+hour of 3-4 coins a grid 113.2 | $ 224 | R a lot +0.40 coin-days [+0.09;+0.68] blocks [+0.12;+0.61] | cd 71 | hours 732 | lots with the move/ against 113.2
+hour of 5-9 coins a grid 190.0 | $ 433 | R a lot +0.46 coin-days [+0.23;+0.68] blocks [+0.23;+0.69] | cd 95 | hours 472 | lots with the move/ against 190.0
+hour of 10-19 coins a grid 23.0 | $ 96 | R a lot +0.84 coin-days [+0.32;+1.53] blocks [+0.50;+1.18] | cd 12 | hours 32 | lots with the move/ against 23.0
+hour of 20-998 coins a grid 39.2 | $ 39 | R a lot +0.20 coin-days [-0.58;+0.53] blocks [-0.76;+0.70] | cd 17 | hours 15 | lots with the move/ against 39.2
+## furthest fall, grid by grid
+0 fall 52.4 2026-10-23 19:55:38.927000 2026-10-24 01:30:47.330000 lots 9 in hours of 5+/10+/20+ coins $ [np.float64(-37.5), np.float64(-17.1), np.float64(-17.1)] lots [6, 2, 2]
+    {('BIRBUSDT', Timestamp('2026-10-24 00:00:00')): -20.4, ('IRYSUSDT', Timestamp('2026-10-23 19:00:00')): -17.1, ('AGTUSDT', Timestamp('2026-10-23 23:00:00')): -5.5, ('AGTUSDT', Timestamp('2026-10-23 21:00:00')): -4.8, ('IRYSUSDT', Timestamp('2026-10-24 01:00:00')): -4.6}
+250 fall 52.4 2026-10-23 19:55:38.927000 2026-10-24 01:30:47.330000 lots 9 in hours of 5+/10+/20+ coins $ [np.float64(-37.5), np.float64(-17.1), np.float64(-17.1)] lots [6, 2, 2]
+    {('BIRBUSDT', Timestamp('2026-10-24 00:00:00')): -20.4, ('IRYSUSDT', Timestamp('2026-10-23 19:00:00')): -17.1, ('AGTUSDT', Timestamp('2026-10-23 23:00:00')): -5.5, ('AGTUSDT', Timestamp('2026-10-23 21:00:00')): -4.8, ('IRYSUSDT', Timestamp('2026-10-24 01:00:00')): -4.6}
+500 fall 52.4 2026-10-23 19:55:38.927000 2026-10-24 01:30:47.330000 lots 9 in hours of 5+/10+/20+ coins $ [np.float64(-37.5), np.float64(-17.1), np.float64(-17.1)] lots [6, 2, 2]
+    {('BIRBUSDT', Timestamp('2026-10-24 00:00:00')): -20.4, ('IRYSUSDT', Timestamp('2026-10-23 19:00:00')): -17.1, ('AGTUSDT', Timestamp('2026-10-23 23:00:00')): -5.5, ('AGTUSDT', Timestamp('2026-10-23 21:00:00')): -4.8, ('IRYSUSDT', Timestamp('2026-10-24 01:00:00')): -4.6}
+750 fall 52.4 2026-10-23 19:55:38.927000 2026-10-24 01:30:47.330000 lots 9 in hours of 5+/10+/20+ coins $ [np.float64(-37.5), np.float64(-17.1), np.float64(-17.1)] lots [6, 2, 2]
+    {('BIRBUSDT', Timestamp('2026-10-24 00:00:00')): -20.4, ('IRYSUSDT', Timestamp('2026-10-23 19:00:00')): -17.1, ('AGTUSDT', Timestamp('2026-10-23 23:00:00')): -5.5, ('AGTUSDT', Timestamp('2026-10-23 21:00:00')): -4.8, ('IRYSUSDT', Timestamp('2026-10-24 01:00:00')): -4.6}
+## 4 December
+a grid 8.0 | $ 27 | R a lot +0.69 coin-days [-0.02;+1.35] blocks [+0.69;+0.69] | cd 6
+                                      n   usd
+hr                  coin        sd           
+2026-12-04 13:00:00 EVAAUSDT     1  1.0  0.78
+2026-12-04 15:00:00 IDOLUSDT     1  1.0  8.57
+2026-12-04 22:00:00 CTUSDT      -1  1.0  7.55
+                    IDOLUSDT     1  1.0  6.64
+                    ZEREBROUSDT -1  1.0  0.10
+2026-12-04 23:00:00 BLESSUSDT    1  1.0  7.19
+                    CROSSUSDT   -1  1.0  1.18
+                                 1  1.0 -4.57
+worst days $ {'2026-11-07': -28.8, '2026-10-13': -28.6, '2026-10-24': -25.0, '2026-11-14': -20.7, '2026-10-03': -17.7, '2026-11-09': -16.4, '2026-12-07': -12.8, '2026-10-19': -12.1}
+## open at once
+[(2, 437), (2, 437), (2, 437), (2, 437)]
+refused by the deposit 6.75 60.220767802790085 hours of 5+/10+/20+ [(5.0, np.float64(60.0)), (5.0, np.float64(60.0)), (5.0, np.float64(60.0))]
