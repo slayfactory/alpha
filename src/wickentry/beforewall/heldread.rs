@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+/// The contracts of the verifier's own cut before a delisting.
+const LISTED: [&str; 4] = ["PUMPBTCUSDT", "1000000BOBUSDT", "PROMPTUSDT", "MITOUSDT"];
 /// 4 December, days since 1970.
 const DEC_4: i64 = 20_791;
 const LIMITS: [i64; 2] = [300, 1_200];
@@ -323,6 +325,15 @@ fn rows_table(x: &Read<'_>) -> String {
         "gate: 250 ms strict (verifier: 387, +0.47, 774 $)",
         &x.lots(
             x.of(GATE_250, "1.5").filter(|r| !r.closing(CUTS[0])),
+            Price::Book,
+        ),
+    );
+    put_both(
+        &mut out,
+        "gate: 250 ms strict, the verifier's four contracts only",
+        &x.lots(
+            x.of(GATE_250, "1.5")
+                .filter(|r| !(r.closing(CUTS[0]) && LISTED.contains(&r.coin.as_str()))),
             Price::Book,
         ),
     );

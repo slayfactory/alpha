@@ -1,5 +1,5 @@
 //! `new-highs before-wall-held`: H-537's second page, step 1. The order before the true wall held by one account: the mark row known 250 ms after its stamp, armed within 8 % of the wall, the price step taken
-//! from earlier prints only, the size cut to what printed at our price or beyond in the second after the fill (the live rule's `fc=100`), the lot walked on the tape, and 2 500 $ (5x of one 500 $ deposit)
+//! from earlier prints only, the size cut to what takers traded at our price or beyond in the second after the fill (the live rule's `fc=100`), the lot walked on the tape, and 2 500 $ (5x of one 500 $ deposit)
 //! shared by resting orders and open lots, the nearest to its wall first. The rows beside change one thing each. It writes the lots, the fills for `book walk` and the message counts; the tables are
 //! `before-wall-held-read`. The later prints of the cut are what a resting order would have been filled with as they came; nothing is decided by them at the fill.
 
@@ -241,14 +241,15 @@ fn lot_of(run: usize, coin: usize, o: &Order, day: &Day<'_>, exits: &mut Memo<'_
     let way = |p: i64| s * (f64_from_i64(p) - price) / price;
     let risk = (price - f64_from_i64(stop)).abs() / price + FEES;
     let size = (5.0 / risk).min(500.0);
+    // only a taker of the other side can fill a resting order (the live rule's `fc`)
     let traded: f64 =
         x.t.iter()
             .zip(x.p)
-            .zip(day.usd)
-            .skip(k)
+            .zip(day.usd.iter().zip(x.bm))
+            .skip(at)
             .take_while(|((&t, _), _)| t <= o.end_t + 1_000)
-            .filter(|((_, &p), _)| i64::from(o.sd) * (o.price - p) >= 0)
-            .map(|(_, &usd)| usd)
+            .filter(|((_, &p), (_, &bm))| bm == (o.sd > 0) && i64::from(o.sd) * (o.price - p) >= 0)
+            .map(|(_, (&usd, _))| usd)
             .sum();
     let span = x.p.get(k..=out.j).unwrap_or(&[]);
     let (mfe, mae) = span.iter().fold((0.0f64, 0.0f64), |(hi, lo), &p| {
