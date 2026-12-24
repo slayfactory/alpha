@@ -72,7 +72,7 @@ Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six
 
 ## МПУ / МПП of the moved exits (25.12.2026, `t3/tk1125-site-mpu`)
 
-**The page was right; `fills.tsv` and `lots.tsv` were not, and the command is mended.** The exporter counts a trade's worst and best move itself, from the tape over fill .. new way out, and does not read the engine's columns. On the served data 0 of the 42 moved lots of grid 0 differ from the raw tick store, in all four countings; no print between the old and the new exit is beyond the shown move (`one-clock/page_moves.py`).
+**The way out on the page was right, the moves were not; `fills.tsv` and `lots.tsv` were not either.** The exporter counts a trade's worst and best move itself, from the tape, and did stop at the new way out, but it took whole milliseconds: prints of the fill's ms traded before the fill counted as the trade's. Against the lot's own moves (the mended column, costs taken out) the served page was off by over 2 cents in 71 / 76 / 76 / 78 of its 409 / 409 / 410 / 412 trades (fixed 1x / 2x, reinvested 1x / 2x); the check of the first version (`one-clock/page_moves.py`) compared with whole ms and could not see it. Mended below: «the page's moves».
 
 - `book stop-news` now counts `mfe_bps` / `mae_bps` of a moved row again, by the engine's measure: from the fill print (the first of the fill's ms strictly beyond the price, on the filling side) to the print of the way out. Counted over the run's own exit it gives the engine's numbers on all 2 724 stop lots (`moves_not_as_stored 0`; a first version with a touch as the fill missed one BTWUSDT lot). 4 tests pass (srv).
 - Before / after, four grids (`one-clock/moves_cmp.py`): 5 283 rows of 3404, 520 moved, **208 changed**, none of the unmoved (byte for byte equal); no other column differs, `rr-lots.tsv` and `blow-orders.tsv` equal, so $, fills, equity and drawdown are the same. Largest change 500 bps of the best move, 250 of the worst.
@@ -84,6 +84,15 @@ Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six
 | BTWUSDT long | 11.10 10:16:01 | best 0.64 % (94 bps) | +7.50 |
 | FIGHTUSDT short | 11.12 10:36:49 | worst 0.54 % (95 bps) | -2.98 |
 
-- A re-export into `/dev/shm` with the stored exporter code equals the live data: 1 640 of 1 640 rows of the four countings, 412 trade rows, 414 files; only the version stamp differs. **Nothing was published**; the way back is untouched.
-- Not touched: `rr-lots.tsv`'s `mfe_r` / `mae_r` (read by `book hold`) still end at the old exit. The page's measure takes whole milliseconds, the engine's starts at the fill print: they differ on some lots whether or not the exit moved.
+- A re-export into `/dev/shm` with the stored exporter code equals the live data: 1 640 of 1 640 rows of the four countings, 412 trade rows, 414 files; only the version stamp differs. Nothing was published by this step.
+- Not touched: `rr-lots.tsv`'s `mfe_r` / `mae_r` (read by `book hold`) still end at the old exit.
 - `out/*/lots.tsv` in `/data/tk1125/one-clock/` carry the old columns: no walk or reader was run again. The binary: `one-clock/alpha-wickentry-mpu` (md5 `e6462cb8…`).
+
+### The page's moves (25.12.2026)
+
+- `wick_trades_export.py` counts a trade's best and worst move from the fill print to the print of the way out (`life_span`, the rule of `life_moves`), from 0 at the entry price; test `tools/tests/test_wick_moves.py`.
+- `wk-step` exported again into `/dev/shm` and put on the page. Against the served run: 415 files each, all but `trades/index.json` byte for byte equal; in the index only `mfe` / `mae` (78 trade rows) and the version stamp differ (`one-clock/moves_diff.py`), so trades, $, equity and drawdown are the same.
+- Off the lot's own moves by over 2 cents: **0 of 409 / 409 / 410 / 412** (`one-clock/moves_check.py` against `book stop-news`'s mended rows; before: 71 / 76 / 76 / 78).
+- The old copy: `/data/pages/ml/data/runs/wk-step.pre-moves`.
+- The other runs of the page use the same block and are **not** exported again (their exports took 32 s for `wk-line4`, 236 s for `wk-macd-p`, 214 s for `wk-macd-n` + `wk-macd-s`, over 5 minutes together). Trades off by over 2 cents from the fill-to-way-out count (`one-clock/moves_books.py`; on every trade it first reproduces the served value by whole ms): `wk-line4` 62 of 367, `wk-macd-p` 544 of 4 767, `wk-macd-n` 483 of 3 908, `wk-macd-s` 438 of 3 908.
+
