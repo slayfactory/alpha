@@ -1,0 +1,13 @@
+late set 395.5 818.7085982667654 won 54.4
+won seen 56.0 Nov-Dec 58.6
+late set cut to 500 $ 490 [  14.  220.  757. 1114.] under 0 2.1 | fall mean 88 median 80 [ 60. 114. 153.] | won 52.7 [45.1 48.6 56.8 60.5]
+winners' $ 1949.5415244442795 of them stood 0.5R+ against 723.584829948524 0.75R+ 264.546074794049 lots 95.0 43.75
+hold s: won [5.2, 10.1, 14.5] lost [0.01, 0.73, 7.38] longest losing 27.223
+corr of MAE and hold among winners -0.34
+ won, hold 0 7 a grid 40.2 | $ 353 | R a lot +1.75 coin-days [+1.20;+2.41] blocks [+1.22;+2.42] | cd 39 MAE R median 0.58
+ won, hold 7 10 a grid 68.2 | $ 709 | R a lot +2.08 coin-days [+1.73;+2.47] blocks [+1.73;+2.45] | cd 65 MAE R median 0.33
+ won, hold 10 13 a grid 72.5 | $ 550 | R a lot +1.52 coin-days [+1.33;+1.70] blocks [+1.33;+1.72] | cd 67 MAE R median 0.45
+ won, hold 13 99 a grid 46.5 | $ 338 | R a lot +1.45 coin-days [+1.17;+1.78] blocks [+1.23;+1.72] | cd 51 MAE R median 0.3
+best month 59 of 100 top 10 lots (one grid each) [29, 29, 29, 28] last quarter (from 29 Nov) 19
+all S1 with the extreme at least the entry [0.12, 0.17, 0.27, 0.42, 0.64] at most .82: 0.94 S2 [0.43, 0.74, 1.71] risk at 500 $ S1/S2 median 1.68 4.07 share under 5 $: S1 0.96 S2 0.65 entry past the + 200 push 0.34
+fine S1 with the extreme at least the entry [0.12, 0.17, 0.27, 0.43, 0.65] at most .82: 0.95 S2 [0.43, 0.76, 1.76] risk at 500 $ S1/S2 median 1.68 4.15 share under 5 $: S1 0.97 S2 0.63 entry past the + 200 push 0.35

@@ -1,0 +1,11 @@
+orders 3639.0 step known 3639.0 agree with the lots' flag 0.866081648225868
+fine orders sent a grid 1125.5 {'wave': 631.25, 'filled': 494.25} rest ms {'count': 4502.0, 'mean': 3555.0, 'std': 3692.0, 'min': 1.0, '10%': 1.0, '50%': 3018.0, '90%': 7352.0, 'max': 39290.0}
+lots found 413.0 of 413.0
+size of the plan / of the lot {'count': 1652.0, 'mean': 1.072, 'std': 0.777, 'min': 1.0, '5%': 1.0, '50%': 1.0, '95%': 1.0, 'max': 15.255}
+most orders resting at once [(0, 4, '2026-12-04 18:29:59.772000'), (250, 4, '2026-12-04 18:29:59.772000'), (500, 4, '2026-12-04 18:29:59.772000'), (750, 4, '2026-12-04 18:29:59.772000')]
+resting orders hold their size, cap 500 $ a grid 965 dd 52 refused orders, of them lots, their $ [27.8, 14.5, 43.4]
+resting orders hold their size, cap 1000 $ a grid 994 dd 52 refused orders, of them lots, their $ [2.0, 1.0, 13.7]
+resting orders hold their size, cap 2500 $ a grid 1008 dd 52 refused orders, of them lots, their $ [0.0, 0.0, 0.0]
+resting orders hold their size, cap 1000000000.0 $ a grid 1008 dd 52 refused orders, of them lots, their $ [0.0, 0.0, 0.0]
+every fill taken: most open at once, $ [(3, 748), (3, 748), (3, 748), (3, 748)]
+most orders sent in 10 s [np.int64(8), np.int64(8), np.int64(8), np.int64(8)]

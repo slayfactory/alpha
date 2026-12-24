@@ -1,0 +1,5 @@
+stop = a quarter of the blow, 0.3 - 5: 1625 of 1625 | at the cap of 5 3.0
+order 4 ms after the bounce ms 1625 | fill after the arrival's ms 1625 | out 8 ms or later 1625 | size <= 500 1625 largest 384.8
+size = 5 $ over stop and fees: 1577 cut 12.0 a grid
+quiet between blows, least ms 60001.0 | under 60 000: 0 of 12496
+blow least % 5.0 | max in 1 s least 5.0
