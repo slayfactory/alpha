@@ -116,7 +116,7 @@ Every price of every venue at the three moments is equal.
 
 - **Six coins differ**: ACE, AT, EDEN, GUN, THE, TST have only the two Binance tapes, one venue. There «the larger is the best» cannot fail: six free hits in my 129. He is right to drop them.
 - **SQDUSDT**: his reader drops its KuCoin tape without a word (`read.rs:479`, heard at fewer than three rows of the unit check), mine keeps it. One coin, no sentence hangs on it.
-- Every other cell of his new `leaders-coins.tsv` equals mine within 0.002 at both horizons (1 618 of 1 626, the eight are SQDUSDT and rounding of its sum).
+- Every other cell of his new `leaders-coins.tsv` equals mine within 0.002 at both horizons (1 618 of 1 626, all eight are SQDUSDT: seven cells and its row count).
 - **The sentence for the owner:** «0.95 s before the row the more liquid spot is the best single one in 114 of 183 coins (chance 66); the sum of the spots beats even the best single one in 162 of 185.» At the row's own moment, 1.75 s before the stamp: 124 of 183 and 157 of 185. The 129 of 188 he was told is of that moment and holds six coins that have no second venue: the direction stands, 69 % becomes 62 %.
 
 **2. `leaders.rs`:** hits by the venue's name, `on` once a coin, chance by distinct venues, coins of one venue out, a cross pair has no turnover of its own. The test holds a coin with two tapes, the hit on either, and a venue without a turnover. Right.
