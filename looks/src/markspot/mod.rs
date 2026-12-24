@@ -1,6 +1,12 @@
 //! `alpha-look mark-spot` (TK-1125, F3 of the study of the mark): the index from the venues' own trades. Three stages: `plan` (which coin-hours, which
 //! files), `fetch` (the vendor's and the archives' trade files into compact tapes), `read` (the index rebuilt, the next row foretold, who leads).
 //! Blind mechanics: nothing of the futures' price after a row is printed. The weights and the venues of the index are today's (`/fapi/v1/constituents`).
+#![allow(
+    clippy::indexing_slicing,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "a study reader over tables of fixed shape: the indices are bounded by the arrays' own sizes (a wrong one must stop the reading), and ms, counts and bin numbers are far inside what f64, i64 and usize hold"
+)]
 
 mod fetch;
 mod leaders;

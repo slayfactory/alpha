@@ -67,7 +67,14 @@ struct Src {
     weight: f64,
     px: Series,
     had: BTreeSet<i64>,
+    /// a cross pair: a second tape of its venue
+    cross: bool,
 }
+
+/// (coin, coin-hours, with 0.95 on tape, sum of spot shares, sum of shares with our futures).
+type Share = (String, usize, usize, f64, f64);
+/// What a pass does with one coin: its tapes and its rows.
+type Each<'a> = dyn Fn(&str, &[Src], &[(i64, f64, f64)]) -> Result<()> + Sync + 'a;
 
 fn at(px: &Series, t: i64) -> Option<(f64, i64)> {
     let k = px.partition_point(|x| x.0 <= t);
@@ -444,10 +451,11 @@ fn load(
                 if slice.ok && !slice.t.is_empty() {
                     had.insert(h);
                     for (t, p) in slice.t.iter().zip(&slice.pe8) {
+                        let p = *p as f64 / 1e8;
                         if px.last().is_none_or(|&(lt, lp)| {
-                            *t >= lt && (lp != *p as f64 / 1e8 || *t - lt >= 100)
+                            *t >= lt && (lp.to_bits() != p.to_bits() || *t - lt >= 100)
                         }) {
-                            px.push((*t, *p as f64 / 1e8));
+                            px.push((*t, p));
                         }
                     }
                 }
@@ -486,7 +494,7 @@ fn load(
             }
             continue;
         };
-        if unit != 1.0 {
+        if (unit - 1.0).abs() > f64::EPSILON {
             if let Ok(mut n) = notes.lock() {
                 n.push(format!("unit {coin} {} {}: / {unit}", s.venue, s.vsym));
             }
@@ -499,6 +507,7 @@ fn load(
             weight: s.weight,
             px,
             had,
+            cross: s.leg.is_some(),
         });
     }
     out
@@ -738,7 +747,9 @@ fn pass2(
         .collect();
     let mut lead = Lead::new(
         coin,
-        core.iter().map(|&k| src[k].venue.clone()).collect(),
+        core.iter()
+            .map(|&k| (src[k].venue.clone(), src[k].cross))
+            .collect(),
         lag,
     );
     let mut best_hand: Option<(f64, String)> = None;
@@ -958,8 +969,8 @@ pub fn run(a: &Args) -> Result<()> {
     let coins: Vec<&String> = hours.keys().collect();
     let notes: Mutex<Vec<String>> = Default::default();
     let fit: Mutex<Fit> = Mutex::new(Fit::new());
-    let share: Mutex<Vec<(String, usize, usize, f64, f64)>> = Default::default();
-    let each = |f: &(dyn Fn(&str, &[Src], &[(i64, f64, f64)]) -> Result<()> + Sync)| -> Result<()> {
+    let share: Mutex<Vec<Share>> = Default::default();
+    let each = |f: &Each<'_>| -> Result<()> {
         let next = AtomicUsize::new(0);
         std::thread::scope(|sc| {
             let hs: Vec<_> = (0..a.threads)

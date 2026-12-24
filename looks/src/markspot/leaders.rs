@@ -6,8 +6,12 @@ use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-/// ms before the row's own moment of the newest trade used: none, then 250 and 500 ms earlier (who moves first).
-const EARLIER: [i64; 3] = [0, 250, 500];
+/// The newest trade used: at 950 ms before the stamp (the moment of the forecast), then at the row's own moment and 250 and 500 ms before it (who
+/// moves first), here as ms before the row's moment.
+fn earlier(lag: i64) -> [i64; 4] {
+    [950 - lag, 0, 250, 500]
+}
+const COLUMNS: usize = 4;
 /// A coin is judged from this many rows of 0.3 % and more.
 const LEAST_BIG: u64 = 30;
 
@@ -62,7 +66,9 @@ pub fn turnover(a: &Args) -> Result<Turnover> {
 
 pub struct Lead {
     coin: String,
+    /// the venue of each tape: one venue may have two (the main pair and a cross pair)
     venues: Vec<String>,
+    cross: Vec<bool>,
     pub n: u64,
     lag: i64,
     big: u64,
@@ -77,17 +83,19 @@ pub struct Lead {
 }
 
 impl Lead {
-    pub fn new(coin: &str, venues: Vec<String>, lag: i64) -> Lead {
+    pub fn new(coin: &str, tapes: Vec<(String, bool)>, lag: i64) -> Lead {
+        let (venues, cross): (Vec<String>, Vec<bool>) = tapes.into_iter().unzip();
         let n = venues.len() + 1;
         Lead {
             coin: coin.into(),
             venues,
+            cross,
             n: 0,
             lag,
             big: 0,
             moves: 0.0,
-            err: vec![vec![0.0; n]; EARLIER.len()],
-            err_big: vec![vec![0.0; n]; EARLIER.len()],
+            err: vec![vec![0.0; n]; COLUMNS],
+            err_big: vec![vec![0.0; n]; COLUMNS],
             moves_big: 0.0,
             turn: Vec::new(),
         }
@@ -127,7 +135,7 @@ impl Lead {
         if big {
             self.moves_big += moved;
         }
-        for (a, &ahead) in EARLIER.iter().enumerate() {
+        for (a, ahead) in earlier(self.lag).into_iter().enumerate() {
             let (mut sum, mut w) = (0.0, 0.0);
             for (i, &k) in core.iter().enumerate() {
                 let known = t - self.lag - ahead;
@@ -157,22 +165,44 @@ impl Lead {
         self.turn = self
             .venues
             .iter()
-            .map(|v| {
-                let Some(s) = list.iter().find(|s| s.venue == *v && s.venue != FUT) else {
+            .zip(&self.cross)
+            .map(|(v, &cross)| {
+                // the main pair's turnover: a cross pair's is in another coin and not comparable
+                if cross {
                     return f64::NAN;
-                };
-                let Some(c) = turn.get(&(v.clone(), s.vsym.clone())) else {
+                }
+                let main = list.iter().find(|s| s.venue == *v && s.leg.is_none());
+                let Some(c) = main.and_then(|s| turn.get(&(v.clone(), s.vsym.clone()))) else {
                     return f64::NAN;
                 };
                 let have: Vec<f64> = days.iter().filter_map(|d| c.get(d).copied()).collect();
-                // a cross pair's turnover is in the other coin: not comparable
-                if have.is_empty() || s.leg.is_some() {
+                if have.is_empty() {
                     f64::NAN
                 } else {
                     have.iter().sum::<f64>() / have.len() as f64
                 }
             })
             .collect();
+    }
+
+    /// The venues of the coin, each once.
+    fn distinct(&self) -> BTreeSet<&str> {
+        self.venues.iter().map(String::as_str).collect()
+    }
+
+    /// The tape of the larger turnover, when every venue of the coin has a turnover.
+    fn top(&self) -> Option<usize> {
+        let finite = |i: usize| self.turn.get(i).is_some_and(|x| x.is_finite());
+        let known: BTreeSet<&str> = (0..self.venues.len())
+            .filter(|&i| finite(i))
+            .map(|i| self.venues[i].as_str())
+            .collect();
+        if known != self.distinct() {
+            return None;
+        }
+        (0..self.venues.len())
+            .filter(|&i| finite(i))
+            .max_by(|&x, &y| self.turn[x].total_cmp(&self.turn[y]))
     }
 
     fn skill(&self, a: usize, i: usize) -> f64 {
@@ -217,9 +247,7 @@ pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
                 )
             })
             .collect();
-        let top = (0..l.venues.len())
-            .filter(|&i| l.turn.get(i).is_some_and(|x| x.is_finite()))
-            .max_by(|&x, &y| l.turn[x].total_cmp(&l.turn[y]));
+        let top = l.top();
         t.push_str(&format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             l.coin,

@@ -80,7 +80,7 @@ fn compact(mut rows: Vec<(i64, f64)>, out: &mut Vec<u8>) {
             z += 1;
         }
         let (t, p) = rows[z];
-        if last.is_none_or(|(lt, lp)| lp != p || t - lt >= 100) {
+        if last.is_none_or(|(lt, lp)| lp.to_bits() != p.to_bits() || t - lt >= 100) {
             out.extend_from_slice(&t.to_le_bytes());
             out.extend_from_slice(&p.to_le_bytes());
             last = Some((t, p));
