@@ -1,0 +1,5 @@
+group	lots	stopped_1s_pct	r_a_lot
+main_set	1530.00	37.0	0.195
+B_within_60s_after_A	129.75	26.2	0.738
+B_without_a_mark	156.00	25.0	0.100
+A_without_a_mark	0.00	NaN	NaN

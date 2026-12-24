@@ -89,8 +89,8 @@ RETUNE.update({
 RETUNE["w4"] = dict(MACD_SPEC, lots=True, series=False, cell=504, bar_ms=250, book="4 мс",
                     what="вынос от 5 % за 1 с, отскок 2 %, конец той же миллисекунды, одна post-only лимитка на экстремуме, на новом краю не снимается, снимается в конце волны (bl=w), задержка 4 / 4 мс, стоп четверть выноса, выход по слому MACD 12 / 104 / 42, реальная цена")
 # the fifth book (owner «я вижу что фильтр монет с говенным шагом чето дал да?»): the same entry on every contract, the deposit only over the price steps under 0.01 % (`--lots-step-under`), exit at our own side's price (`--lots-own`)
-RETUNE["w5"] = dict(RETUNE["w4"], cell=1504, book="Мелкий шаг", head="Мелкий шаг",
-                    what=RETUNE["w4"]["what"].replace("реальная цена", "все контракты, шаг цены вчерашнего дня меньше 0,01 % цены, выход по цене нашей стороны"))
+RETUNE["w5"] = dict(RETUNE["w4"], cell=3404, book="Мелкий шаг", head="Мелкий шаг",
+                    what=RETUNE["w4"]["what"].replace("реальная цена", "стоп уходит не раньше вести об исполнении (4 мс), все контракты, шаг цены вчерашнего дня меньше 0,01 % цены, выход по цене нашей стороны"))
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth

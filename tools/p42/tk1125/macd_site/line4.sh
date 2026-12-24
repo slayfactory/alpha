@@ -5,10 +5,10 @@
 #   bash tools/p42/tk1125/macd_site/line4.sh export  # -> data/runs/wk-line4 (+ volumes.json) and the tick files data/book/ the page does not have yet
 #   bash tools/p42/tk1125/macd_site/line4.sh check   # the index against the reader's grid-0 row
 # Needs $BIN (`alpha-wickentry` with `book flight --lots`).
-# A second argument `step` = the fifth book «Мелкий шаг»: cell 1504 on every contract, the deposit over the price steps under 0.01 % only, exit at
-# our own side's price, four countings (fixed / the size follows the deposit x leverage 1 / 2). Its passes and readings are `../lev2/run.sh`
-# (engine) and `../lev2/read.sh` (walk, reader; `OUT=out-site` = the readings `../lev2/site.sh` writes; `PAGE` = a staging page dir); here `lots` joins the four into the exporter's input, `export` adds `index["pairs"]`
-# (`../lev2/pairs.py`) and `check` holds each counting against its reader's grid-0 row.
+# A second argument `step` = the fifth book «Мелкий шаг»: cell 3404 (1504 with the stop not sent before the news of the fill, 4 ms: H-536) on every contract, the deposit over the price steps under 0.01 % only, exit at
+# our own side's price, four countings (fixed / the size follows the deposit x leverage 1 / 2). Its passes and readings are `../one-clock/run.sh`
+# (engine) and `../lev2/read.sh` (walk, reader, `P=` / `CELL=3404`; kept under /data/tk1125/one-clock; `PAGE` = a staging page dir); here `lots` joins the four into the exporter's input, `export` adds `index["pairs"]`
+# (`../lev2/pairs.py`; `STAGE` = the exporter's stage, on the file system of `PAGE`; `FLOOR` = GB free on /data `export` asks for, 15) and `check` holds each counting against its reader's grid-0 row.
 #   bash tools/p42/tk1125/macd_site/line4.sh lots|export|check step
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../../../_ssh.sh"
@@ -17,7 +17,7 @@ KEY=("${SSH_ID[@]}" -o ConnectTimeout=15 -o BatchMode=yes); HOST=root@5.231.25.2
 PAGE=${PAGE:-/data/pages/ml}; W=/data/tk1125/line-wait
 case ${2:-} in
   "") R=/data/tk1125/site-whole; BIN=/data/tk1125/site-line/bin/alpha-wickentry; CELL=504; LAYER=w4; BOOK=wk-line4; PRICE=real;;
-  step) LEV=/data/tk1125/lev2; R=$LEV/site; BIN=${BIN:-$LEV/bin/alpha-wickentry}; OUT=${OUT:-out}; CELL=1504; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
+  step) LEV=/data/tk1125/one-clock; R=$LEV/site; BIN=${BIN:-/data/tk1125/lev2/bin/alpha-wickentry-site}; OUT=${OUT:-out}; CELL=3404; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
   *) exit 2;;
 esac
 CODE=$R/code
@@ -38,11 +38,11 @@ put_code() {
 }
 export_() {
   put_code
-  ssh "${KEY[@]}" "$HOST" "set -e; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge 15 ] || { echo 'refused: disk'; exit 4; }
+  ssh "${KEY[@]}" "$HOST" "set -e; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge ${FLOOR:-15} ] || { echo 'refused: disk under ${FLOOR:-15} GB'; exit 4; }
     systemctl reset-failed tk1125-site-$LAYER-export 2>/dev/null || true
     systemd-run --quiet --unit=tk1125-site-$LAYER-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 -E OMP_NUM_THREADS=1 \
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
-        \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage $R/stage --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
+        \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage ${STAGE:-$R/stage} --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
         if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json $LEV/$OUT; fi
         \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json ${PROCS:-6}'

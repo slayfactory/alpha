@@ -66,7 +66,7 @@ fn n(x: usize) -> f64 {
 }
 
 /// The day of a moment as the study counts days: from 20:00 UTC.
-fn study_day(t: i64) -> i64 {
+pub(crate) fn study_day(t: i64) -> i64 {
     (t + 4 * HOUR_MS).div_euclid(DAY_MS)
 }
 
@@ -482,7 +482,7 @@ fn next_random(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-fn below(state: &mut u64, k: usize) -> usize {
+pub(crate) fn below(state: &mut u64, k: usize) -> usize {
     let k = u64::try_from(k.max(1)).unwrap_or(1);
     usize::try_from(next_random(state) % k).unwrap_or(0)
 }
