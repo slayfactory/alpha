@@ -80,3 +80,110 @@ Five kept and five lost fills at 1.5 % / 2 500 $, rebuilt from public trades and
 - Without arming, orders of hours far from the wall have no mark row, so those message counts are a lower bound.
 - A re-sent order refused because a print already stood at its price is not modelled.
 - The arming settings needed wider mark hours than step 0 had: 41 530 coin-hours within 8 % fetched into a copy of the store (none missing).
+
+## Step 1 read (seen days, 1 October - 18 December 2026)
+
+**By the page's rule the order can be held: yes, at less than half the first page's R.** 367 lots, **+0.38 R a lot** [0.09; 0.85] by 3-day blocks (the wider), [0.11; 0.66] by coin-days; 589 $ plain; on one 500 $ deposit at 1x 347 lots, 554 $, drawdown 126 $. Fills kept: 89 %.
+
+Code: `src/wickentry/beforewall/held.rs`, `heldread.rs` (`new-highs before-wall-held`, `book walk --beyond-after`, `before-wall-held-read`), launcher modes `held | walk | held-read`; tables `wall-stand/step1/`.
+
+### The main cell, as built
+
+- Mark row known 250 ms after its stamp; armed within 8 % of the true wall; place 1.5 %, flight 4 ms.
+- 5x margin (2 500 $): resting orders and open lots together, nearest to its wall first, on this cell's own orders and fills.
+- Size = min(5 $ / risk, 500 $), then cut to what takers of the other side traded at our price or beyond from the fill's millisecond to 1 s later (the live rule's `fc=100`, the verifier's cut). Those later prints are what a resting order would have been filled with as they came (a partial fill); no decision is read from them.
+- Exit at the book's mended price (`own_px`, the verifier's column); a frozen or missing book keeps the tape's price. **0 lots of the main cell** have no book (they sat in the last half hour before a delisting).
+- Price step: the day before's divisor, or today's earlier prints when coarser (from 1 000 prints at 20 prices). Lots with no earlier print: 0.
+- Out: LYNUSDT (the owner's word: «лин не может быть в выборке. это неторгуемо»); fills of the last 30 min before a delisting, 51 of the 429 fills (Binance as a rule takes no new positions then).
+- Delisting is read from the tape (the contract's last print at 09:00 UTC and none after): 1000000BOB, GUA, HEI, MITO, MOVR, PROMPT, PTB, PUMPBTC, VELODROME (`h-ended.tsv`). The verifier counted four of them.
+
+### Gates
+
+| row | lots | R a lot | $ plain | 500 $ 1x (drawdown) | verifier |
+|---|---|---|---|---|---|
+| 95 ms, no arming limit, cut, book | 421 | +0.63 | 1 163 | 1 006 (89) | 421, +0.63, 1 163, 1 006 (89) |
+| 250 ms, without the last half hour, his four contracts | 387 | +0.47 | 776 | 624 (125) | 387, +0.47, 774, 622 (125) |
+| the same, nine contracts (GUAUSDT 17.12 also out) | 386 | +0.44 | 770 | 618 (125) | |
+
+### Fills kept
+
+| of what | kept | share |
+|---|---|---|
+| the verifier's strict set, same millisecond (386 here) | 344 | 89.1 % |
+| the same set, within 1 s | 363 | 94.0 % |
+| this cell's own fills before the budget (378) | 367 | 97.1 % |
+
+Of his 387 the same-millisecond share is 88.9 %. The lowest of the three is above 70 %. 96 of the 367 lots are not among the first page's fills.
+
+### The set (`h-main.tsv`)
+
+| set | lots | R a lot [3-day blocks] | $ |
+|---|---|---|---|
+| all | 367 | +0.38 [0.09; 0.85] | 589 |
+| October / November / December | 134 / 45 / 188 | +0.67 / +0.93 / +0.05 | 440 / 174 / -25 |
+| falls (we buy) | 198 | +0.23 [-0.13; 0.90] | 127 |
+| - October / November / December | 61 / 19 / 118 | +0.39 / +1.05 / +0.01 | 114 / 66 / -52 |
+| rises (we sell) | 169 | +0.57 [0.23; 1.02] | 462 |
+| - October / November / December | 73 / 26 / 70 | +0.89 / +0.83 / +0.14 | 326 / 108 / 27 |
+| without the 3 best coin-days (the «events») | 291 | +0.29 [0.01; 0.79] | 309 |
+| without IRYSUSDT | 324 | +0.32 [0.06; 0.85] | 415 |
+| without 4 December | 298 | +0.49 [0.12; 0.92] | 630 |
+| price step under 0.01 % of the price | 127 | +0.76 [0.32; 1.04] | 456 |
+| price step 0.01 % or more | 240 | +0.19 [-0.10; 0.84] | 133 |
+
+Plain sum: won 41 %, mean win / mean loss 11.44 / -5.35 $, plus / minus 1 739 / -1 150 $ (1.51), drawdown 142 $, worst trade -11.86 $, МПП median 4.15 %, МПУ median -2.06 %.
+
+15 of the 367 lots are cut, 10 of them by more than half; 2 218 $ of planned size did not trade.
+
+### Rows, no verdict (`h-rows.tsv`; same terms unless said)
+
+| row | lots | R a lot [3-day blocks] | $ plain | drawdown $ |
+|---|---|---|---|---|
+| main | 367 | +0.38 [0.09; 0.85] | 589 | 142 |
+| the same lots at the tape's price | 367 | +0.52 [0.24; 0.93] | 819 | 111 |
+| the same, the walk's `real_px` | 367 | +0.43 [0.16; 0.87] | 680 | 111 |
+| mark row known after 95 ms | 354 | +0.44 [0.19; 0.81] | 654 | 106 |
+| mark row known after 500 ms | 395 | +0.27 [-0.02; 0.71] | 445 | 188 |
+| flight 20 ms | 336 | +0.20 [-0.07; 0.62] | 231 | 205 |
+| flight 100 ms | 305 | +0.33 [0.03; 0.78] | 389 | 132 |
+| place 0.5 %, the same terms | 280 | +0.68 [-0.09; 1.68] | 821 | 258 |
+| at most 5 orders at rest | 365 | +0.40 [0.10; 0.85] | 605 | 142 |
+| with the last half hour before a delisting | 418 | +0.47 [0.13; 0.89] | 772 | 142 |
+| without the last 60 min | 367 | the main cell: no fill between 30 and 60 min | | |
+| before the budget | 378 | +0.43 [0.11; 0.91] | 703 | 153 |
+
+Place 0.5 %: +1.98 R of the first page was the tape without the cut; on these terms it is +0.68 with the band on zero, won 33 %.
+
+### Messages (main cell, `h-msgs.tsv`)
+
+237 in the worst 10 s against 300, 1 066 in the worst minute against 1 200; 485 a day. No fill stands in a second over a limit. These are the sends, moves and cancels of the orders armed within 8 %; the budget's push-outs and re-sends are not in them.
+
+### Beside the live rule 1504 (its book exits; `h-joint.tsv`, `h-pairs.tsv`; one deposit at 1x, its four grids)
+
+| | live alone | H-537 alone | both | both at live's drawdown |
+|---|---|---|---|---|
+| $ | 1 306 - 1 352 | 554 | 1 612 - 1 693 | 1 278 - 1 338 |
+| drawdown $ | 147 - 153 | 126 | 188 - 198 | |
+
+At live's drawdown the joint book makes 3 - 47 $ **less** than live alone. 173 - 177 of the 367 fills are of a coin and side live holds, or held under 60 s ago; our price is the better one in 169 - 172 of them (median 7.8 - 8.1 %); there ours make +231 to +251 $, the live lots -373 to -71 $.
+
+### Five lots by hand
+
+Five lots of the main cell (`hand_held.py`, `step1/hand_held.txt`), rebuilt from the public aggTrades, the raw mark rows and the book store's files: one cut in size (IOTXUSDT 09.12, 33 of 246 $), two new to the first page (MEMEUSDT 02.12, IRYSUSDT 23.10). Price, fill, arming, stop, way out, tape exit, size and book price (within 1.3 bps) agree on **5 of 5**. A first run of the script read the last print of the arming millisecond in place of the print that armed and showed one difference; the script was corrected, not the reader.
+
+## What contradicts it
+
+- On these terms R is under half the first page's (+0.83 to +0.38), $ a third (1 739 to 589).
+- Beside live at equal drawdown it adds nothing (-47 to -3 $).
+- The band reaches zero with the mark row at 500 ms and with a flight of 20 ms. Flight 100 ms reads above 20 ms: the rows move by more than the delay itself explains, so the path of the fills is noise of this size.
+- December, the largest month (188 of 367 lots): +0.05 R, -25 $.
+- Falls alone (+0.23) and the coins of a price step of 0.01 % or more (+0.19, 240 lots) have the band on zero; without the 3 best coin-days the lower edge is 0.01.
+
+## Not checked
+
+- Messages of the budget's push-outs and re-sends; a re-sent order refused because the price was already there.
+- The rest of a cut order left resting after the second (its margin is freed here).
+- Our own order's effect on the book.
+- Binance's delisting notices for the nine contracts.
+- New days: every number is from days seen before both pages.
+- The false walls were not run on these terms.
