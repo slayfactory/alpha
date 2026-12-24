@@ -7,17 +7,17 @@ Executor, 24.12.2026. Page: `behind-draft.md` (PS-1550). Reader `alpha-look behi
 ## Result
 The critic's texts (`docs/research/reviews/tk1125-critic-2026-12-24-behind-reading.md`, FIX, 7 texts) are quoted here and below; the word: «a candidate for the size, by step 2 alone; not shown to know that the stick goes on».
 
-«Step 1 met the bar by 0.6 point, and it does not hold inside the months: with ranks taken inside each month 8.6 points [-5.0, 22.2]. The mark is not shown to know that the stick goes on to 5 %.»
+«Step 1 met the bar by 0.6 point, and it does not hold inside the months: with ranks taken inside each month 8.6 points [-5.0, 22.2]. The mark is not shown to know that the stick goes on to 5 %.» By the verifier: 144 of the 250 had reached 5 % by our fill; without them step 1 is about 3 points, its band on zero.
 
 «A candidate for the size, by step 2 alone. The page's rule 4 asked for both steps; step 1 is counted as passed by the letter and not used.»
 
 «What it parts is the stop: hit within 1 s in 56.6 / 48.8 / 39.2 % by thirds, 22.9 points less placebo [7.8, 37.5]; live 5 % lots 15.3 [9.0, 27.7], their fine step 2.5 [-13.9, 17.6]. An outcome chosen after the page was read, on seen days: a row.»
 
 The executor's reading as first written:
-- **Step 1 is met, by 0.6 of a point.** Share that went on to 5 % within 1 s after our send: lower third of `behind` 56.6 %, middle 50.6 %, upper 43.4 %. Lower less upper with side, blow class and depth held, less placebo: **16.6 points [3.1, 29.7]** (bar 16; 3-day blocks, the wider; placebo mean 11.2, p 0.001).
+- **Step 1 is met, by 0.6 of a point.** Share that went on to 5 % within 1 s after our send: lower third of `behind` 56.6 %, middle 50.6 %, upper 43.4 %. Lower less upper with side, blow class and depth held, less placebo: **16.6 points [3.1, 29.7]** (bar 16; 3-day blocks, the wider; placebo mean 11.2, p 0.001). The margin over the bar is within the choice of the deal: 16.1 - 16.6 by the order in which the marks are dealt.
 - **Step 2: the mark holds in R.** Upper third less lower, depth held, less placebo: **+0.97 R a lot [+0.13, +2.00]** (3-day blocks), p 0.001. Sides before placebo: short +1.82, long +0.94. Price step held: +0.82 [+0.07, +1.71].
 - **By the page: readings 1 and 2 met, 3 not** (56.6 % of the lots under the border went on, over 75 % was needed). That is rule 4, a candidate for the size, not a reason to refuse. Two tries, fourth reading of `behind` in R.
-- **The lower third's loss is two lots.** Under the border: -0.235 R a lot; without the three worst coin-days the lower third is +0.03 R (LIGHTUSDT -23.6 R, HANAUSDT -10.4 R, MAGMAUSDT -7.0 R a grid). The slope stays: +0.75 [+0.19, +1.21]; R capped at -3: +0.80 [+0.22, +1.31].
+- Most of the lower third's loss is two lots: LIGHTUSDT -23.6 R and HANAUSDT -10.4 R make 34 of its 39 R, and both were sent within 21 ms of each other. Without them it is -0.03 R a lot, without the three worst coin-days (four lots) +0.03 R. Under the border: -0.235 R a lot; the third coin-day is MAGMAUSDT, -7.0 R a grid. The slope stays: +0.75 [+0.19, +1.21]; R capped at -3: +0.80 [+0.22, +1.31].
 
 ## Object and blind (no R)
 | | every contract | fine step |
@@ -32,11 +32,13 @@ The executor's reading as first written:
 
 Books: 469 coin-hours, 166 from the store, 303 fetched into memory (6 062 MB), 0 absent; nothing written to the store.
 
+The $ include the level at the extreme's own price (median 4 % of the mark, over half of it in 5 of 181 lots); without it 12 of 181 lots change their third.
+
 ## Step 1 rows (less placebo, points)
 | row | lots | difference | band |
 |---|---|---|---|
 | every | 498 | 16.6 | 3.1 .. 29.7 |
-| fine / rough | 236 / 262 | 23.3 / 17.1 | 5.1 .. 41.7 / -3.5 .. 42.6 |
+| fine / rough | 236 / 262 | 23.3 / 17.1 | 5.1 .. 41.7 (with the thirds cut anew in every draw the fine band holds zero) / -3.5 .. 42.6 |
 | long / short | 288 / 210 | 23.1 / 7.5 | 5.1 .. 41.2 / -12.1 .. 27.4 |
 | Oct / Nov / Dec | 211 / 153 / 134 | 17.0 / 2.8 / 3.0 | each holds zero |
 | book later than the first 3 % print | 52 | 2.1 | -25.9 .. 40.4 |
@@ -94,7 +96,7 @@ One 500 $ deposit a grid; «refused» = the lots under the border taken out. $ o
 | | fine | all | 1 048 | 210 | 42 | 10.4 | 402 | 57 % | 2.11 | -17 | 2.10 / -0.87 | 654 / 277 / 116 | 577 / 471 | 1 048 |
 | | | refused | 1 079 | 216 | 37 | 10.9 | 356 | 59 % | 2.35 | -17 | 2.17 / -0.84 | 660 / 293 / 127 | 588 / 492 | 1 243 |
 
-The 3 815 $ «at the drawdown of all» of the first family is one lot: LIGHTUSDT (-118 $) is its drawdown. Live 1504 «all» reproduces 1 139 trades (1 361 $ against 1 363 $ in the card). The H-539 engine cell is not verified yet and was not used; the 3-5 % stored lots stand in. The mark exists for 1 162 of 1 318 lots a grid of 1504; lots without it are kept.
+The 3 815 $ «at the drawdown of all» of the first family is one lot: LIGHTUSDT (-118 $) is its drawdown. Live 1504 «all» reproduces 1 139 trades (1 361 $ against 1 363 $ in the card). The H-539 engine cell (verified and landed 24.12, 05:58) was not used; the page asked for it, the row is owed; the 3-5 % stored lots stand in. The mark exists for 1 162 of 1 318 lots a grid of 1504; lots without it are kept.
 
 Critic, under the set: «Size frozen for new days: the lot's size times min(1, $ behind / border), border 50 067 $ short, 35 425 $ long, one of five rules tried. Seen days, live 1504: every 1 383 to 1 401 $, drawdown 151 to 102; fine 1 055 to 1 083 $, 42 to 40. On every contract the same sizes dealt among the day's coins do as well in 24 % of deals. Asked on new days by R over the border less R under it.»
 
@@ -110,6 +112,7 @@ Critic, under the set: «Size frozen for new days: the lot's size times min(1, $
 Extreme and 5 % print from raw prints, stop from `p_in` and `r_pct` by hand; the two $ sums are the stored book's answers, only their difference was re-done.
 
 ## What contradicts it
+- In 144 of the 250 lots that went on, the 5 % print came no later than our fill, in 110 of them within the 4 ms of the flight. Without these lots step 1 is about 3 points with a band that holds zero, step 2 +0.64 R [+0.05, +1.24]: the mark knows the wave that fills us, not a flight after the fill.
 - Step 1 passes the bar by 0.6 point, and in November and December it is 3 points: what the mark knows of the flight is October's.
 - The short side misses step 1 (7.5 points, p 0.14). The fine step's R band and every month's R band hold zero.
 - On the 52 lots whose book is later than the first 3 % print step 1 is 2.1 points: the book read is the one from before the stick.
@@ -120,5 +123,4 @@ Extreme and 5 % print from raw prints, stop from `p_in` and `r_pct` by hand; the
 ## Not checked
 - Any new day; the H-539 engine cell; a refusal in the engine (here lots are only taken out of stored ones, so a freed order slot fires nothing).
 - A size rule (the page's rule 4 names one, no size was tried).
-- The two book sums of the hand check against raw book rows.
-- The critic and the verifier.
+- The book sums of 181 lots were redone from the raw stored books by the verifier, all equal; those of the 317 lots with fetched books were not.
