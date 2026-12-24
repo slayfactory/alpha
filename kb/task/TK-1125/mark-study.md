@@ -77,6 +77,6 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 | 3 | paths by size, cuts, slope, debt | 18 horizons | `mark-anatomy.md` | 24.12 |
 | 4 | with the wave after a printed row | in + 99, out + 250 ms | - 0.029 [- 0.048; - 0.011] after fees | 25.12 |
 | 5 | with the foretold wave (T1) | one run = one lot | + 0.159 [+ 0.015; + 0.304]; one vote a coin-day - 0.11 | 25.12 |
-| 6 | against the wave (about 60 cells) | in + 250 ms, out + 10 s, push 0.3 % | + 0.350 [+ 0.272; + 0.452], 3 774 lots | 25.12 |
+| 6 | against the wave (rows 4 - 8 together: about 150 cells) | in + 250 ms, out + 10 s, push 0.3 % | + 0.350 [+ 0.272; + 0.452], 3 774 lots | 25.12 |
 | 7 | a limit for the foretold wave | 1 % beyond | + 0.120 [- 0.127; + 0.312]; no better than after a plain row | 25.12 |
 | 8 | our live lots by the phase | R a lot | not hurt in the wave | 25.12 |
