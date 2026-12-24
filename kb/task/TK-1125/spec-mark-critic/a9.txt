@@ -1,0 +1,8 @@
+late set 395.5 818.7085982667654 won 54.4
+won seen 56.0 Nov-Dec 58.6
+cut 1.10 a lot $ 499 [ 74. 273. 735. 978.] under 0 0.9 | fall mean 88 median 82 [ 61. 113. 152.] | won 53.8 [46.1 49.5 58.2 62.5]
+scaled $ 499 [227. 350. 642. 813.] under 0 0.0 | fall mean 31 median 29 [22. 40. 48.] | won 56.3 [48.1 51.9 60.7 65.3]
+late set to 500 $ nan [nan nan nan nan] under 0 1.2 | fall mean nan median nan [nan nan nan] | won 52.3 [45.  48.4 56.3 60.2]
+without the 15 crowded hours, cut 1.10 $ 506 [107. 291. 725. 991.] under 0 0.4 | fall mean 78 median 74 [ 56. 101. 124.] | won 55.4 [48.  51.4 59.2 62.9]
+$ of each crowded hour with lots [-23.6  -9.2  -4.9  -4.6   3.8   7.3  14.3  56.1] hours with lots 8 of 15; lots a grid by hour [ 1.   1.   1.   1.2  3.   3.   5.  24. ]
+without the lots 0.25 - 60 s behind a 1%+ row, cut 1.10 $ 558 [174. 355. 764. 998.] under 0 0.2 | fall mean 59 median 56 [42. 75. 96.] | won 58.7 [51.2 54.5 62.9 67.1]

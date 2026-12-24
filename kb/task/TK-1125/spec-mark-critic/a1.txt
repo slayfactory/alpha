@@ -1,0 +1,52 @@
+lots with a row at the fill 406.25 of 406.25 ; usable (not reset) 398.25 $ of those without 61.09636516316296
+## ms of the second, share % (uniform 5/20/25/25/25)
+blow [5.9, 24.0, 23.5, 23.8, 22.8] | row 1%+ that way: 18.0 [16.7, 55.6, 11.1, 0.0, 16.7]
+send [6.4, 22.6, 24.5, 21.5, 24.9] | row 1%+ that way: 38.0 [10.5, 36.8, 21.1, 7.9, 23.7]
+arr [6.6, 22.6, 24.5, 21.3, 24.9] | row 1%+ that way: 38.0 [7.9, 39.5, 21.1, 7.9, 23.7]
+fill [5.2, 29.7, 21.4, 20.9, 22.8] | row 1%+ that way: 83.25 [6.0, 49.2, 19.5, 10.8, 14.4]
+out [5.2, 29.9, 20.5, 20.8, 23.6] | row 1%+ that way: 64.25 [7.8, 54.1, 11.3, 5.4, 21.4]
+blows 2.5%+ t0 20417 [5.1, 22.7, 25.0, 24.1, 23.0] | row 1%+ 375 [6.4, 44.0, 24.5, 11.7, 13.3]
+blows 2.5%+ te 20417 [4.9, 24.7, 24.4, 23.2, 22.8] | row 1%+ 1545 [3.4, 46.4, 20.6, 16.0, 13.7]
+blows 5%+ t0 3970 [5.9, 21.5, 25.2, 24.1, 23.3] | row 1%+ 76 [5.3, 39.5, 28.9, 10.5, 15.8]
+blows 5%+ te 3970 [5.1, 24.9, 24.2, 23.2, 22.6] | row 1%+ 498 [2.0, 46.4, 18.7, 17.7, 15.3]
+## R by the fill's place after the row, row 1%+ that way
+  0-50 a grid 5.0 | $ -26 | R a lot -1.04 coin-days [-1.14;-0.95] blocks [-1.14;-0.95] | cd 5
+  50-250 a grid 42.0 | $ 140 | R a lot +0.67 coin-days [+0.16;+1.20] blocks [+0.17;+1.19] | cd 34
+  250-500 a grid 15.2 | $ -23 | R a lot -0.30 coin-days [-0.72;+0.25] blocks [-0.59;+0.31] | cd 13
+  500-750 a grid 9.0 | $ 16 | R a lot +0.35 coin-days [-0.74;+1.11] blocks [-0.80;+0.84] | cd 7
+  750-1000 a grid 12.0 | $ -47 | R a lot -0.78 coin-days [-1.12;-0.02] blocks [-1.08;-0.19] | cd 9
+## the same, row 0.3 - 1
+  0-50 n 0.0
+  50-250 a grid 21.0 | $ 79 | R a lot +0.75 coin-days [-0.18;+1.80] blocks [-0.15;+1.85] | cd 20
+  250-500 a grid 7.0 | $ 32 | R a lot +0.91 coin-days [-0.25;+2.11] blocks [-0.82;+1.88] | cd 7
+  500-750 a grid 7.5 | $ 50 | R a lot +1.33 coin-days [-0.50;+4.47] blocks [-0.57;+4.57] | cd 7
+  750-1000 a grid 14.0 | $ 62 | R a lot +0.89 coin-days [+0.09;+1.64] blocks [-0.08;+1.54] | cd 14
+## the same, row under 0.3 or against
+  0-50 a grid 17.0 | $ 4 | R a lot +0.05 coin-days [-0.79;+0.95] blocks [-0.55;+0.55] | cd 16
+  50-250 a grid 52.8 | $ 65 | R a lot +0.24 coin-days [-0.11;+0.62] blocks [-0.16;+0.66] | cd 51
+  250-500 a grid 64.8 | $ 170 | R a lot +0.53 coin-days [+0.07;+1.02] blocks [+0.06;+1.02] | cd 50
+  500-750 a grid 65.2 | $ 186 | R a lot +0.57 coin-days [+0.19;+0.99] blocks [+0.20;+1.00] | cd 51
+  750-1000 a grid 65.8 | $ 178 | R a lot +0.54 coin-days [+0.24;+0.86] blocks [+0.21;+0.84] | cd 57
+## the same, any row
+  0-50 a grid 22.0 | $ -22 | R a lot -0.20 coin-days [-0.89;+0.50] blocks [-0.73;+0.32] | cd 21
+  50-250 a grid 120.8 | $ 313 | R a lot +0.52 coin-days [+0.22;+0.81] blocks [+0.26;+0.78] | cd 84
+  250-500 a grid 87.0 | $ 180 | R a lot +0.41 coin-days [-0.00;+0.87] blocks [+0.03;+0.88] | cd 62
+  500-750 a grid 83.8 | $ 276 | R a lot +0.66 coin-days [+0.24;+1.11] blocks [+0.25;+1.07] | cd 58
+  750-1000 a grid 92.8 | $ 201 | R a lot +0.43 coin-days [+0.17;+0.72] blocks [+0.13;+0.73] | cd 73
+wave lots a grid 42.0 | $ 140 | R a lot +0.67 coin-days [+0.16;+1.20] blocks [+0.17;+1.19] | cd 34
+other known a grid 356.2 | $ 746 | R a lot +0.42 coin-days [+0.26;+0.59] blocks [+0.27;+0.60] | cd 168
+diff +0.25 coin-days [-0.27;+0.80] blocks [-0.30;+0.84]
+no row held a grid 8.0 | $ 61 | R a lot +1.53 coin-days [+0.16;+1.72] blocks [+0.16;+1.72] | cd 2
+## before / after the next row since the order's arrival
+before a grid 272.0 | $ 885 | R a lot +0.65 coin-days [+0.45;+0.84] blocks [+0.45;+0.87] | cd 151
+after a grid 134.2 | $ 63 | R a lot +0.09 coin-days [-0.13;+0.33] blocks [-0.14;+0.36] | cd 83
+diff +0.56 coin-days [+0.23;+0.87] blocks [+0.21;+0.89]
+10 before a grid 141.0 | $ 478 | R a lot +0.68 coin-days [+0.37;+0.96] blocks [+0.41;+0.91] | cd 76 
+   after a grid 79.2 | $ 84 | R a lot +0.21 coin-days [-0.06;+0.51] blocks [-0.02;+0.61] | cd 46
+11 before a grid 55.0 | $ 267 | R a lot +0.97 coin-days [+0.53;+1.41] blocks [+0.54;+1.35] | cd 32 
+   after a grid 29.0 | $ 5 | R a lot +0.03 coin-days [-0.44;+0.58] blocks [-0.42;+0.69] | cd 19
+12 before a grid 76.0 | $ 140 | R a lot +0.37 coin-days [+0.14;+0.67] blocks [+0.14;+0.75] | cd 43 
+   after a grid 26.0 | $ -27 | R a lot -0.20 coin-days [-0.81;+0.40] blocks [-0.89;+0.40] | cd 18
+before, fill within 4 ms a grid 183.0 | $ 706 | R a lot +0.77 coin-days [+0.53;+1.01] blocks [+0.55;+1.02] | cd 118
+before, later a grid 89.0 | $ 179 | R a lot +0.40 coin-days [+0.09;+0.70] blocks [+0.13;+0.69] | cd 59
+after a grid 134.2 | $ 63 | R a lot +0.09 coin-days [-0.13;+0.33] blocks [-0.14;+0.36] | cd 83
