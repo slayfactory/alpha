@@ -6,6 +6,8 @@
 //! 4 ms flight), LYNUSDT out. The mark is the one of PS-1529: log10 of the $ between the extreme and the stop in the last book before the
 //! send; a stop past 10 % of the best price has no mark. A book hour the store lacks is fetched into memory and never written.
 
+mod money;
+
 use alpha::wickentry::book::fetch::{Client, Fetched};
 use alpha::wickentry::book::store::{self, LevelAsk, Stored};
 use alpha::wickentry::book::{hour, tsv};
@@ -40,6 +42,8 @@ const WIDE_STEP: f64 = 0.0001;
 pub struct Args {
     pub runs: Vec<PathBuf>,
     pub walk: PathBuf,
+    /// the walk with the mended exits of cells 1700 and 1701 (step 2)
+    pub mended: PathBuf,
     pub days: PathBuf,
     pub wide: PathBuf,
     pub ages: PathBuf,
@@ -134,8 +138,8 @@ fn read_orders(runs: &[PathBuf]) -> Result<Vec<Order>> {
 
 type Key = (u32, String, i8, i64);
 
-/// (grid, coin, side, fill) -> stop width %, of the small cell.
-fn read_stops(runs: &[PathBuf]) -> Result<HashMap<Key, f64>> {
+/// (grid, coin, side, fill) -> stop width %, of one cell.
+fn read_stops(runs: &[PathBuf], cell_of: u32) -> Result<HashMap<Key, f64>> {
     let mut out = HashMap::new();
     for dir in runs {
         let (head, lines) = tsv::open(&dir.join("rr-lots.tsv"))?;
@@ -143,7 +147,7 @@ fn read_stops(runs: &[PathBuf]) -> Result<HashMap<Key, f64>> {
         for line in lines {
             let line = line?;
             let [cell, phase, coin, sd, t_in, r_pct] = tsv::fields(&line, &at)?;
-            if tsv::parse::<u32>(cell)? == SMALL {
+            if tsv::parse::<u32>(cell)? == cell_of {
                 out.insert(
                     (
                         tsv::parse(phase)?,
@@ -406,11 +410,11 @@ fn rank_in_side(lots: &[&Lot], x: &[f64]) -> Vec<f64> {
     out
 }
 
-/// The share of the lower third of the mark less that of the upper, with the (side, blow class) cell's own level taken out and the
-/// third columns of `hold` (ranks) beside: the coefficients of `y` on [lower, upper, hold ..], `w` = how often each cluster is drawn.
-/// `rows` = (cluster, cell, x = [lower, upper, hold], y).
-fn difference(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> f64 {
-    let mut cells = [[0.0f64; 5]; 6];
+/// The coefficients of `y` on three columns with each cell's own level taken out, `w` = how often each cluster is drawn.
+/// `rows` = (cluster, cell, x, y). A column with no spread has no coefficient (NaN).
+fn coefs(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> [f64; 3] {
+    let size = rows.iter().map(|r| r.1 + 1).max().unwrap_or(0);
+    let mut cells = vec![[0.0f64; 5]; size];
     for &(c, cell, x, y) in rows {
         let k = w.get(c).copied().unwrap_or(0.0);
         if let Some(s) = cells.get_mut(cell) {
@@ -419,26 +423,18 @@ fn difference(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> f64 {
             }
         }
     }
-    let means: Vec<[f64; 4]> = cells
-        .iter()
-        .map(|s| {
-            if s[0] > 0.0 {
-                [s[1] / s[0], s[2] / s[0], s[3] / s[0], s[4] / s[0]]
-            } else {
-                [0.0; 4]
-            }
-        })
-        .collect();
     let mut m = [[0.0f64; 4]; 3];
     for &(c, cell, x, y) in rows {
         let k = w.get(c).copied().unwrap_or(0.0);
-        if k == 0.0 {
-            continue;
-        }
-        let Some(mean) = means.get(cell) else {
+        let Some(s) = cells.get(cell).filter(|s| k != 0.0 && s[0] > 0.0) else {
             continue;
         };
-        let d = [x[0] - mean[0], x[1] - mean[1], x[2] - mean[2], y - mean[3]];
+        let d = [
+            x[0] - s[1] / s[0],
+            x[1] - s[2] / s[0],
+            x[2] - s[3] / s[0],
+            y - s[4] / s[0],
+        ];
         for (i, row) in m.iter_mut().enumerate() {
             for (j, a) in row.iter_mut().enumerate() {
                 *a += k * d.get(i).copied().unwrap_or(0.0) * d.get(j).copied().unwrap_or(0.0);
@@ -461,7 +457,7 @@ fn difference(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> f64 {
             }
         }
     }
-    let coef = |p: usize| {
+    std::array::from_fn(|p| {
         let row = m.get(p).copied().unwrap_or([0.0; 4]);
         let pivot = row.get(p).copied().unwrap_or(0.0);
         if pivot.abs() < 1e-12 {
@@ -469,8 +465,13 @@ fn difference(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> f64 {
         } else {
             row[3] / pivot
         }
-    };
-    coef(0) - coef(1)
+    })
+}
+
+/// The share of the lower third of the mark less that of the upper, the third column held: `x` = [lower, upper, held].
+fn difference(rows: &[(usize, usize, [f64; 3], f64)], w: &[f64]) -> f64 {
+    let c = coefs(rows, w);
+    c[0] - c[1]
 }
 
 fn next_random(state: &mut u64) -> u64 {
@@ -604,6 +605,10 @@ fn read_mark(lots: &[&Lot], value: impl Fn(&Lot) -> Option<f64>, hold: bool) -> 
     }
     let x: Vec<f64> = v.iter().filter_map(|l| value(l)).collect();
     let rank = rank_in_side(&v, &x);
+    // ties can leave a third empty: the mark then has no thirds to compare
+    if !rank.iter().any(|&r| r <= 1.0 / 3.0) || !rank.iter().any(|&r| r > 2.0 / 3.0) {
+        return None;
+    }
     let share = |a: f64, b: f64| {
         let g: Vec<&&Lot> = v
             .iter()
@@ -963,7 +968,7 @@ fn by_hand(tape: &Path, lots: &[Lot]) -> String {
 
 fn build(a: &Args) -> Result<Vec<Lot>> {
     let orders = read_orders(&a.runs)?;
-    let stops = read_stops(&a.runs)?;
+    let stops = read_stops(&a.runs, SMALL)?;
     let days = read_days(&a.days)?;
     let filled: HashMap<(u32, u32, &str, i8, i64), &Order> = orders
         .iter()
@@ -1070,6 +1075,7 @@ pub fn run(a: &Args) -> Result<String> {
     let main = steps.lines().nth(1).unwrap_or_default().to_string();
     save("step1.tsv", steps)?;
     save("hand.txt", by_hand(&a.tape, &lots))?;
+    let money = money::run(a, &lots)?;
     let mut per = String::from("coin\tsd\tgrid\tsend\tt_blow\tblow\tfine\twent\tbook\tfar\tbook_age\tusd_behind\tbehind\tdepth2\n");
     for l in &lots {
         let _ = writeln!(
@@ -1095,7 +1101,7 @@ pub fn run(a: &Args) -> Result<String> {
     }
     save("lots.tsv", per)?;
     Ok(format!(
-        "{:.2} lots a grid; bar {BAR} points; step 1: {main}",
+        "{:.2} lots a grid; bar {BAR} points; step 1: {main}\n{money}",
         n(lots.len()) / GRIDS
     ))
 }

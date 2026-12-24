@@ -33,6 +33,9 @@ enum Cmd {
         run: Vec<PathBuf>,
         #[arg(long)]
         walk: PathBuf,
+        /// the walk with the mended exits of cells 1700 and 1701
+        #[arg(long)]
+        mended: PathBuf,
         #[arg(long)]
         days: PathBuf,
         /// the wide blow list (storm)
@@ -64,6 +67,7 @@ fn main() -> Result<()> {
         Cmd::Behind {
             run,
             walk,
+            mended,
             days,
             wide,
             ages,
@@ -75,6 +79,7 @@ fn main() -> Result<()> {
             let line = behind::run(&behind::Args {
                 runs: run,
                 walk,
+                mended,
                 days,
                 wide,
                 ages,
