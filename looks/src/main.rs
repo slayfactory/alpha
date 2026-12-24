@@ -4,6 +4,7 @@
 
 mod behind;
 mod fillcap_tables;
+mod spent;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -43,6 +44,33 @@ struct BehindArgs {
     threads: usize,
 }
 
+#[derive(clap::Args)]
+struct SpentArgs {
+    /// the run directories of the four grids
+    #[arg(long, num_args = 1.., required = true)]
+    run: Vec<PathBuf>,
+    /// the walk with the mended exits of cells 1700 and 1701
+    #[arg(long)]
+    walk: PathBuf,
+    #[arg(long)]
+    days: PathBuf,
+    /// `lots.tsv` of `behind`
+    #[arg(long)]
+    a_lots: PathBuf,
+    /// `passport-marks.tsv`
+    #[arg(long)]
+    b_marks: PathBuf,
+    /// the critic's stick rows, read only
+    #[arg(long)]
+    rows: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 3)]
+    threads: usize,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -55,6 +83,8 @@ enum Cmd {
     },
     /// TK-1125 H-540: does the money behind a blow's extreme know that the stick still flies (`behind.rs`)
     Behind(Box<BehindArgs>),
+    /// TK-1125 H-541: does the size of the push add to the money before our stop (`spent.rs`)
+    Spent(Box<SpentArgs>),
 }
 
 fn main() -> Result<()> {
@@ -65,6 +95,21 @@ fn main() -> Result<()> {
                 out: out.clone(),
             })?;
             eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
+            Ok(())
+        }
+        Cmd::Spent(a) => {
+            let line = spent::run(&spent::Args {
+                runs: a.run,
+                walk: a.walk,
+                days: a.days,
+                a_lots: a.a_lots,
+                b_marks: a.b_marks,
+                rows: a.rows,
+                tape: a.tape,
+                out: a.out,
+                threads: a.threads,
+            })?;
+            eprintln!("spent: {line}");
             Ok(())
         }
         Cmd::Behind(a) => {
