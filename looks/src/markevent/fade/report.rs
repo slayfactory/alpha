@@ -1,8 +1,8 @@
 //! The three texts: `open` (the critic's numbers and lots), `blind` (counts of the closed half, no price of it), `full` (the two
 //! words and every row of the page's «Rows without a word», both halves side by side).
 
-mod rows;
-mod table;
+pub(super) mod rows;
+pub(super) mod table;
 
 use super::lots::{lot, one, rule1, rule2, twins, val, zero, Fill, Twins, FEE};
 use super::rec::Rec;

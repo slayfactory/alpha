@@ -79,6 +79,34 @@ impl Band {
     }
 }
 
+/// The mean and the wider band of weighted values (the draw stands for the hours it was drawn from).
+pub fn band_w(v: &[(Val, f64)]) -> Band {
+    let keep: Vec<&(Val, f64)> = v.iter().filter(|x| x.0 .0.is_finite()).collect();
+    let m = keep.iter().map(|x| x.0 .0 * x.1).sum::<f64>() / keep.iter().map(|x| x.1).sum::<f64>();
+    let (mut lo, mut hi) = (m, m);
+    for by_block in [false, true] {
+        let mut g: BTreeMap<i64, (f64, f64)> = BTreeMap::new();
+        for &&((x, day, block), w) in &keep {
+            let e = g.entry(if by_block { block } else { day }).or_default();
+            e.0 += w * x;
+            e.1 += w;
+        }
+        let g: Vec<(f64, f64)> = g.into_values().collect();
+        if g.len() < 3 {
+            continue;
+        }
+        let b = draws(&g, 1_000);
+        let (Some(&low), Some(&high)) = (b.get(25), b.get(974)) else {
+            continue;
+        };
+        if high - low > hi - lo {
+            lo = low;
+            hi = high;
+        }
+    }
+    Band { mean: m, lo, hi }
+}
+
 /// The mean and the wider 95 % band.
 pub fn band(v: &[Val]) -> Band {
     let m = mean(v.iter().map(|x| x.0));

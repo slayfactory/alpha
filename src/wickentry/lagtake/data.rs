@@ -121,7 +121,7 @@ impl Vendor {
         self.bybit.missing.load(Ordering::Relaxed) + self.binance.missing.load(Ordering::Relaxed)
     }
 
-    fn get(&self, venue: &str, urls: Vec<String>) -> Result<Vec<Option<Vec<u8>>>> {
+    pub fn get(&self, venue: &str, urls: Vec<String>) -> Result<Vec<Option<Vec<u8>>>> {
         let n = if venue == BYBIT {
             &self.bybit
         } else {

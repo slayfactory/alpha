@@ -184,8 +184,27 @@ struct FadeArgs {
     threads: usize,
 }
 
+#[derive(clap::Args)]
+struct FadeBookArgs {
+    /// `--stage open` only: the closed half is not read
+    #[command(flatten)]
+    fade: FadeArgs,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    /// an empty directory: the drawn hours are answered from memory, nothing is written there
+    #[arg(long, default_value = "/dev/shm/tk1125-bkdraw")]
+    scratch: PathBuf,
+    #[arg(long, default_value_t = 300)]
+    draw: usize,
+    /// the counts, the draw and the weight of 10 of its hours; no price of a book
+    #[arg(long)]
+    plan: bool,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
+    MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
     MarkFade(Box<FadeArgs>),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -269,6 +288,28 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkFadeBook(a) => {
+            let f = a.fade;
+            let line = markevent::fade::book::run(&markevent::fade::book::Args {
+                fade: markevent::fade::Args {
+                    marks: f.marks,
+                    more: f.more,
+                    tape: f.tape,
+                    blows: f.blows,
+                    lots: f.lots,
+                    reference: f.reference,
+                    out: f.out,
+                    stage: f.stage,
+                    threads: f.threads,
+                },
+                store: a.store,
+                scratch: a.scratch,
+                draw: a.draw,
+                plan: a.plan,
+            })?;
+            eprintln!("mark-fade-book: {line}");
             Ok(())
         }
         Cmd::MarkFade(a) => {

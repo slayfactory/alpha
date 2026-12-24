@@ -10,6 +10,19 @@ use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
+/// The key (a coin, a day) with the largest sum of the values.
+pub(in crate::markevent::fade) fn without_largest_key(v: impl Iterator<Item = (i64, f64)>) -> i64 {
+    let mut sum: BTreeMap<i64, f64> = BTreeMap::new();
+    for (key, x) in v {
+        if x.is_finite() {
+            *sum.entry(key).or_default() += x;
+        }
+    }
+    sum.into_iter()
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map_or(i64::MIN, |x| x.0)
+}
+
 /// The records with the largest sum of the values taken out: by coin or by day.
 fn without_largest(recs: &[Rec], v: &[(usize, f64)], coin: bool) -> Vec<usize> {
     let key = |r: &Rec| {
@@ -19,16 +32,7 @@ fn without_largest(recs: &[Rec], v: &[(usize, f64)], coin: bool) -> Vec<usize> {
             day_of(r)
         }
     };
-    let mut sum: BTreeMap<i64, f64> = BTreeMap::new();
-    for &(i, x) in v {
-        if let (Some(r), true) = (recs.get(i), x.is_finite()) {
-            *sum.entry(key(r)).or_default() += x;
-        }
-    }
-    let top = sum
-        .into_iter()
-        .max_by(|a, b| a.1.total_cmp(&b.1))
-        .map_or(i64::MIN, |x| x.0);
+    let top = without_largest_key(v.iter().filter_map(|&(i, x)| Some((key(recs.get(i)?), x))));
     v.iter()
         .filter(|x| recs.get(x.0).is_some_and(|r| key(r) != top))
         .map(|x| x.0)

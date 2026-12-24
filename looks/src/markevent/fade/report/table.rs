@@ -101,7 +101,9 @@ fn put(out: &mut String, recs: &[Rec], row: &Row) {
 }
 
 /// The live lots of the four grids by coin: (fill, side).
-fn live(dir: &std::path::Path) -> Result<HashMap<String, Vec<(i64, f64)>>> {
+pub(in crate::markevent::fade) fn live(
+    dir: &std::path::Path,
+) -> Result<HashMap<String, Vec<(i64, f64)>>> {
     let mut out: HashMap<String, Vec<(i64, f64)>> = HashMap::new();
     for grid in [0, 250, 500, 750] {
         let path = dir.join(format!("p{grid}")).join("rr-lots.tsv");

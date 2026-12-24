@@ -2,6 +2,7 @@
 //! Three stages, in the page's order: `open` reproduces the critic's lots of the open half, `blind` counts the closed half without a
 //! price move of it, `read` reads both halves once with every row of the page.
 
+pub mod book;
 mod day;
 mod lots;
 mod rec;
