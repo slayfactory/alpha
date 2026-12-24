@@ -112,7 +112,9 @@ find src looks -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Carg
 echo "rbuild: слот ${SL:-1}, ядер $JOBS (сосед $([ $ALONE = 1 ] && echo свободен || echo занят)), свободно ${FREE}G, target $(du -sm "$SLOT_TGT" 2>/dev/null | cut -f1) МБ"
 OUT=$B/out-srv$SL.log
 START=$(date +%s.%N)
-systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p MemoryMax=12G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
+# TK-1057: CPUWeight=10: the job count is read at the start, a run that starts later gets the cores anyway (nice 19 does not count between cgroups). Trial 24.12, two cores, 8 s:
+# a loaded unit against the build scope 8.0 / 8.4 CPU-s without the weight, 14.7 / 2.2 with it
+systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p CPUWeight=10 -p MemoryMax=12G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
 [ $RC -ne 0 ] && [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён во время сборки (rc $RC), результат не сохранён"; tail -5 "$OUT"; exit 73; }
 if [ $RC -eq 0 ]; then tail -60 "$OUT"; else grep -A2 -e '^error' -e '^warning' -e FAILED -e panicked "$OUT" | head -150; echo "--- хвост"; tail -25 "$OUT"; fi > "$B/res/$KEY.out.new"
 # результат пишем под замком содержимого с таймаутом: раннер старой версии мог занять его на всё ожидание, ждать его нельзя (взаимная блокировка)
