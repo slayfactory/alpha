@@ -35,6 +35,8 @@ The page's own line: the thesis is wrong if more than one in ten of the blows at
 
 Long 5.4 (+ 0), short 8.4. All sides and bounds: `wall/wall-crowd.tsv`.
 
+All 48 blows beside lie before the wall, none behind it (1 of 49 at + 90 ms): behind it nothing trades. Against the side before alone the ratio is 3.6 (+ 0) and 3.4 (+ 90 ms).
+
 ## Levels against the wall: reached, then 1 % further on (wall + 90 ms; plus = beyond)
 
 | level, % | 779: long reached / on | 779: short reached / on | 20 417: long | 20 417: short |
@@ -48,7 +50,7 @@ Long 5.4 (+ 0), short 8.4. All sides and bounds: `wall/wall-crowd.tsv`.
 By bound, and the + 0 wall: `wall/wall-levels.tsv`.
 
 ## A limit resting at a level of the known wall, touched by ANY print
-Held hours only: 10 941 coin-hours, 1.1 % of the 539 coins x 1 896 h, and they are the hours of a listed blow (and the gate's days): a selection. 94 - 98 % of the touches up to -0.5 % have a 1 % jump in 1 s within the 10 s before them. One touch a level and side in 60 s. Result = last print after 1 / 10 / 60 s against the level, plus = our way; a touch is not a fill.
+Held hours only: 10 941 coin-hours, 1.1 % of the 539 coins x 1 896 h, and they are the hours of a listed blow (and the gate's days): a selection. November by public minute candles: 3 - 11 touches at -1 % outside the held hours against 34 inside. 94 - 98 % of the touches up to -0.5 % have a 1 % jump in 1 s within the 10 s before them. One touch a level and side in 60 s. Result = last print after 1 / 10 / 60 s against the level, plus = our way; a touch is not a fill. At -1 % 245 of the 249 print a full step beyond the level within 1 s. At our own side's first print 4 ms later: 2.73 / 2.37 / 3.12 %. The worst tenth: -14 % after 10 s, -25 % after 60 s. 132 of the 249 print 0.5 % behind the wall of the touch within 60 s (109 within 10 s): the mark walks on.
 
 | level | touches (coin-days) | mean 1 s [band] | mean 10 s [band] | mean 60 s [band] | median 1 / 10 / 60 s | after the 2.5 % signal: met in < 4 ms, median ms |
 |---|---|---|---|---|---|---|

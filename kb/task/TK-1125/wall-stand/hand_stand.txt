@@ -1,0 +1,11 @@
+03.10 06:53:32.343 | AGTUSDT buy KEPT | resting 1, rank 1 | to the wall 3.109 % (row 3.10904) | open lots 0 $, with the 0 nearer and ours 248 $ of 2500 | kept (row kept) | nearer: - | SAME
+13.10 04:53:29.579 | ARCUSDT buy KEPT | resting 3, rank 2 | to the wall 6.397 % (row 6.39738) | open lots 0 $, with the 1 nearer and ours 494 $ of 2500 | kept (row kept) | nearer: 1000RATSUSDT 5.532/5.532 | SAME
+23.10 23:36:17.254 | IRYSUSDT sell KEPT | resting 3, rank 1 | to the wall 3.443 % (row 3.44301) | open lots 0 $, with the 0 nearer and ours 240 $ of 2500 | kept (row kept) | nearer: - | SAME
+04.12 07:22:20.609 | EVAAUSDT buy KEPT | resting 2, rank 1 | to the wall 1.509 % (row 1.50875) | open lots 0 $, with the 0 nearer and ours 248 $ of 2500 | kept (row kept) | nearer: - | SAME
+09.12 12:06:17.760 | HEIUSDT buy KEPT | resting 2, rank 1 | to the wall 2.452 % (row 2.45209) | open lots 0 $, with the 0 nearer and ours 247 $ of 2500 | kept (row kept) | nearer: - | SAME
+07.10 06:01:19.681 | CLOUSDT buy LOST | resting 316, rank 24 | to the wall 10.504 % (row 10.50366) | open lots 491 $, with the 23 nearer and ours 6383 $ of 2500 | lost (row lost) | nearer: ADAUSDT 4.031/4.031, CELRUSDT 6.112/6.112, JASMYUSDT 6.944/6.944 | SAME
+13.10 19:20:17.584 | BULLAUSDT sell LOST | resting 11, rank 3 | to the wall 8.859 % (row 8.85917) | open lots 1912 $, with the 2 nearer and ours 2634 $ of 2500 | lost (row lost) | nearer: POWERUSDT 8.164/8.164, 4USDT 8.775/8.775 | SAME
+13.10 19:20:17.811 | FIGHTUSDT sell LOST | resting 18, rank 11 | to the wall 11.141 % (row 11.14139) | open lots 2153 $, with the 10 nearer and ours 4797 $ of 2500 | lost (row lost) | nearer: POWERUSDT 7.438/7.438, BTWUSDT 7.543/7.543, TACUSDT 7.929/7.929 | SAME
+13.10 19:20:17.970 | PTBUSDT sell LOST | resting 24, rank 14 | to the wall 11.118 % (row 11.11753) | open lots 2391 $, with the 13 nearer and ours 5757 $ of 2500 | lost (row lost) | nearer: TACUSDT 7.668/7.668, POWERUSDT 7.824/7.824, 4USDT 8.148/8.148 | SAME
+09.11 01:55:43.305 | AWEUSDT buy LOST | resting 155, rank 46 | to the wall 17.108 % (row 17.10831) | open lots 248 $, with the 30 nearer and ours 7801 $ of 2500 | lost (row lost) | nearer: ALGOUSDT 4.452/4.452, EGLDUSDT 9.051/9.051, CELRUSDT 9.666/9.666 | SAME
+same 10 of 10 (times GMT+4)
