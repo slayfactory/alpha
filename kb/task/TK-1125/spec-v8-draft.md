@@ -29,13 +29,47 @@ Rows 2 - 13 were read on the old clock (base 1 000 - 1 039 $). Their differences
 | 9 | life of the order, MACD 6/52/21 | ours, synthetic | synthetic | the exit's own MACD does the same on the book (-3 R [-24..29]), worse on every contract | may go after the honest look, if the row P13 is not under the base there; on the seen days it brings no money and is not moved |
 | 10 | stop a quarter of the blow | place his, the quarter ours | chosen on these days | 0.25 / 0.35 / 0.5 the same at equal risk; narrower is worse at the worst price; no hole behind the stop at 4 ms (PS-1512). Held between 0.3 and 5 %. The robot sends it, it does not rest at the exchange. The exchange bounds a market order by the mark price (15 % for most of these coins): 6 stops a grid would be beyond it if the mark has not moved; not modelled. A stop costs 0.97 R at the mean: 70 a grid cost more than 1.1 R (-115 R together), 38 less than half, because the price came back in 4 ms. 3 lots a grid stand at the cap of 5 % (-6 $); he: «стоп 5% нигде не может быть» | the place is his, the quarter ours; the exchange's bound is not modelled |
 | 11 | exit by MACD 12/104/42 | rule his, periods ours | chosen on the ladder | carries: a stop or a target instead -61 / -64 R; his 2/39/15 -86 R | the rule is his, the periods are ours and a fit in part. His 2/39/15 makes 415 $ less [-656..-213]. He asked for the search by the money and by the look of the histogram; the look is not read yet |
-| 12 | 5 $ at the stop, fees included | his (В-364, В-368) | keep | The limit of 500 $ never acts: the largest lot is 385 $ | his |
+| 12 | 5 $ at the stop, fees included | his (В-364, В-368) | keep | The limit of 500 $ never cuts one lot (the largest is 385 $); together the open lots reach it: 6.75 lots a grid are not taken | his |
 | 13 | price of the exit | the market's | worst reading 830 $ of every contract | one clock: 954 $; at the first book after the exit 998; at the worse of the two for each lot about 790 (158 %) | keep, a floor. Old clock: Not the market's in it: 2 lots priced 12 % from a stale best (POWERUSDT, FIGHTUSDT; from 23.12 at the first book after: 1 009 $, 202 %), 2.75 lots with a book over 2 s old at the model's price less 92 - 138 bps, 1.75 lots without a book at the model's price with nothing taken off (+2.75 R). All exits at the first book after: 199.9 R against 200.1 |
 | 14 | fees 0.014 / 0.035 % | his (В-269) | his | - | his (В-269) |
 
 `mt=2` (two price steps of slip) moves the model's price alone, not the money above: that is our side's print through the book. v7 did not say it. Also acting and not in the table: closed bars of 0.25 s (`mi=0`, `mw=250`; the four grids differ only in where a bar begins, `mo`); the MACD break closes a lot in plus and in minus, there is no target (`rx=b`, `mx=1`); an order that would take is refused (`bx=2`). The ladder's coin selector is off.
 
 **His bars.** Volume 70 - 850 M$ is not used: under 70 M$ 102 lots make +306 $, over 850 M$ 27 lots lose 46 $ [-138..43]. Plus over minus 1.53 is over his 1, not his 2. A share of wins of 90 % is not this rule: it has 56 %. **Rows on the frozen page, not in the rule:** the wall (H-537), the size by the money behind the extreme (H-540), one second of life for the order (H-530).
+
+## How it is read (24.12, clean room)
+A verifier rebuilt the trades from this text with a reader of its own (`docs/research/reviews/tk1125-verifier-2026-12-24-spec-clean-room.md`). From the words above alone: 38 of 59 fills of 40 coin-days the same, 21 missed, 29 too many. With the sixteen places below said: 59 of 59, and on every day of the fine step 416 of 416 lots of grid 0 with every field equal (tape prices, 1 383 $ = 1 383 $). The engine was wrong nowhere. The costliest places are 1, 3 and 4.
+1. **Price step.** The coarsest of 1, 2, 5 x 10^k that at least 80 % of the prints of the UTC day before the blow stand on, divided by the price of the order. Not the common divisor (one settlement print makes it ten times finer) and not the exchange's present tick size. Without a day before, the step of the day itself (2 of 416 lots; it reads ahead, live such a contract waits a day).
+2. **Deposit.** 500 $ without leverage. Lots are taken in the order of their fills, a lot only while its whole size fits beside the open ones; 6.75 of 413 lots a grid are refused (63 $ at tape prices). A resting order holds nothing.
+3. **The colour breaks.** Histogram of the MACD on closed bars, in our favour = above zero for a long, below for a short. First it must cross into our favour on the bar of the fill or a later one (a histogram already in our favour at the fill does not count, it must leave and come back). Then the first closed bar whose histogram is lower in our favour than the one before is the break. No bar before the one after the fill's can break. The order's life ends by the same rule with 6/52/21, counted from the print of its extreme.
+4. **Arrival.** All prints of the arrival's ms stand before our order: they decide on the refusal and cannot fill it.
+5. **Fill.** The first ms with a print strictly beyond our price in which the other side's taker trades at our price or beyond it.
+6. **Extreme.** The furthest print since the reference print (the last one at or before 1 s before the first 5 % print), not since the blow.
+7. **Bounce.** At the end of a ms: its last print is 2 % back from the extreme, no print of that ms from the bounce on made a new extreme, and it comes after the blow's own print.
+8. **Resend.** At the news of the refusal, at once and at the newest extreme, if since that extreme one ms has ended 2 % back, wherever the price is now; else at the next such ms.
+9. **Life.** Counted from the print of the extreme the order is sent at; every new extreme before the send starts it anew; the taking back flies 4 ms.
+10. **60 s.** For each coin and side, from the first 5 % print, filled or not; the next blow counts when more than 60 s have passed.
+11. **Stop.** A quarter of |extreme at the send / reference print - 1|, from our entry price; the reference stays that of the first 5 % print. Any side's print at the stop or beyond it triggers, from the fill's own print on.
+12. **Exit.** The market order leaves at the trigger or at the bar's close, not before the news of the fill, flies 4 ms and gets the first print of our side at or after that ms (tape) or the book.
+13. **Bars.** 0.25 s, begun at 0, 62, 125 or 187 ms after the quarter second; the headline is the mean of the four, **the robot must be given one**.
+14. **History.** 40 times the slow period: 520 s for the life, 1 040 s for the exit; a bar without a print keeps the last price.
+15. **Two sides.** Opposite lots of a coin stand beside each other: the account must be in hedge mode, else the exchange nets them.
+16. **Size cut.** Other side's takers at our price or beyond, from the start of the fill's ms, 1 000 ms, the last one out.
+
+**Keys of the cell string that the text does not name:**
+
+| keys | state | why |
+|---|---|---|
+| `kg` `cl` `nw` `sf` `taux` `rg` `dmax` `ls` `lk` `ln`, base `120:2.5:a0.275@2`, `rn` | **dead** | `ba=1`: the ladder is not run (`retune/driver.rs`, `blow.alone`); a window without an armed second still runs the blow; centre and sigma only fill the columns `level` / `centre` of a blow lot |
+| `topn=0`, `2880:0` | **dead** | `armed_at` with 0 known wicks and rank 0 is always true (`grid.rs`) |
+| `np=1` | **dead** | netting is skipped when `rx` is on (`driver.rs`, `rr.on()`); see place 15 |
+| cap `10:1` | alive in the code, **never acts** | refuses the 11th lot of a side, and a second lot at the same price; on these days no two lots of one side of a coin were open together |
+| `mt=2` | alive in the model's price only | 416 exits equal the tape's print less two steps (12 $ a grid) |
+| `fc=100` | **alive** | cuts 12 of 416 lots; also makes the fill and the exit ask for the right taker (places 5, 12) |
+| `rq=1`, `rs=0.25`, `rx=b`, `mx=1` | alive, in the text | 1 % of a fixed 500 $: 5 $ does not grow with the deposit |
+| `mr=P`, `mo`, `ml=4`, `br=w`, `bx=2` | **alive**; `mr`, `mo` not said | places 3, 13 |
+
+Defaults that act and are not in the string: `bq` 60 000 ms, `bw` 1 000 ms, `rsl` / `rsh` 0.3 / 5 %, `wf/ws/wg` 6/52/21, `rd` 500 $, fees 0.014 / 0.035 %.
 
 ## The weak places, in the order of money
 1. **4 ms in a rush is not a fact.** 301 of 3 331 blows (1 000 prints and more in 24 ms) hold 639 of 948 $ (one clock). The recorder's feed was late by 1.15 ms at the median at 1 000 - 2 500 prints (8 blows) and by 3.65 over that (6 blows; 5 more unreadable). With that lateness about 764 $ (153 %; -190 [-422..45], old clock); with 8 ms in all of them about 626 $ (125 %); with no fill in them 309 $ (62 %). The way of our order in the rush is not measured. **Test 0:** smallest post-only orders on every live blow until 30 arrivals in the rush, about 8 days (about 11 at the rate of November - December), at most about 14 $ of loss (model); it reads the arrival, the refusals (model 6.3 %) and the share of the model's fills that are real (model 100 %).
