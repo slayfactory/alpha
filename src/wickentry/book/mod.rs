@@ -658,6 +658,9 @@ pub enum BookCmd {
         /// `cell:against`: the two books lot by lot, the orders refused twice, five orders beside the tape (the first pair)
         #[arg(long = "pair")]
         pairs: Vec<String>,
+        /// `main:five`: the page of H-539 (blows by size, sizes, stops, worst lots, crowding, five small fills)
+        #[arg(long)]
+        quick: Vec<String>,
         #[arg(long, default_value_t = 6)]
         threads: usize,
         #[arg(long)]
@@ -1333,6 +1336,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             mix,
             dd,
             pairs,
+            quick,
             threads,
             out,
             draws,
@@ -1341,6 +1345,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             runs,
             walk,
             pairs: recheck::hold::parse_pairs(&pairs)?,
+            quick: recheck::hold::parse_pairs(&quick)?,
             days,
             gate_runs,
             tape,
