@@ -7,8 +7,8 @@ Read: `wall-five-draft.md` @ 9e1879648, `wall.md`, `exchange-bound.md`, `new-hig
 Scope vs owner words: «почему там именно 5%. нужно доебаться до структуры рынка, выяснить почему 5» - B stays, on a pool that sees both sides of 5; «сначала мвп собирай» - two rows fall away, one count without money comes in.
 Speed first: stored orders, fills, marks and the tapes of 75 blows; three readers, under 100 s each on one or two cores at low priority. No engine, nothing fetched.
 Drop basis: 4 conditions (LYNUSDT, 8 % and more, within 0.1 % of the wall, index row under 2 s), 4 checked as detectors or counted: no event of three pools lacks a row, 6 of 20 417 blow ends do.
-False positive: A's «yes» would come from the exchange's own rule and not from the market; B's «the exchange's rule» would come from coins that stand off their index.
-False negative: «our grid's number» cannot be reached on the live lots at all: the band is twice the border, so B could only end in yes or «not decidable».
+False positive: A's «yes» comes from the exchange's own rule (36 of 100 dealt waits break it, the real ones cannot); B's «the exchange's rule» would come from 333 of the live events, on coins that stood 4.7 % off their index beforehand.
+False negative: a true step of 0.3 - 0.8 R is missed on the live lots (error 0.30 R, seen in 80 of 100 only from 0.84); «our grid's number» cannot be reached there at all, the band of + - 0.6 R is twice the border of 0.3.
 
 **No R was opened, by gap or otherwise.** Chances marked «model» take 1.6 R of spread an event and no clusters, so the true ones are worse. A's kinds were opened by me (section 1); they can carry no word any more.
 
