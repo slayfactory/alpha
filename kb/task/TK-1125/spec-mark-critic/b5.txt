@@ -1,0 +1,5 @@
+23 Oct, crowded hour: {'size': {'AGTUSDT': 1.0, 'IRYSUSDT': 22.0, 'ZESTUSDT': 1.0}, 'sum': {'AGTUSDT': -5.4, 'IRYSUSDT': 47.6, 'ZESTUSDT': 13.9}}
+stop 0.25 pushes beyond: from the entry, % [0.12, 0.27, 0.65] at the 500 $ limit 0.97
+stop 0.5 pushes beyond: from the entry, % [0.23, 0.44, 1.03] at the 500 $ limit 0.87
+stop 1 pushes beyond: from the entry, % [0.43, 0.76, 1.76] at the 500 $ limit 0.63
+stop 2 pushes beyond: from the entry, % [0.82, 1.41, 3.4] at the 500 $ limit 0.19

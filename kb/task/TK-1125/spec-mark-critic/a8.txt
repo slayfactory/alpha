@@ -1,0 +1,40 @@
+mx_hold_s 0.0 [nan, nan, nan, nan, nan]
+mx_lag_pb_s 0.0 [nan, nan, nan, nan, nan]
+mx_lag_fav_s 0.0 [nan, nan, nan, nan, nan]
+mx_giveback_bps 0.0 [nan, nan, nan, nan, nan]
+mx_capture 0.0 [nan, nan, nan, nan, nan]
+mx_bars 215.75 [0.0, 0.0, 0.0, 0.0, 0.0]
+time of the best price after the fill, s [nan, nan, nan, nan, nan] best by 5 s: 0 of 100
+## fill 250 ms and more after a 1%+ row
+50-249 a grid 42.0 | $ 140 | R a lot +0.67 coin-days [+0.16;+1.20] blocks [+0.17;+1.19] | cd 34
+250+ a grid 115.8 | $ 21 | R a lot +0.04 coin-days [-0.27;+0.26] blocks [-0.26;+0.24] | cd 62
+diff +0.63 coin-days [+0.05;+1.29] blocks [+0.01;+1.32]
+250+ against all the rest +0.60 coin-days [+0.31;+0.97] blocks [+0.32;+0.95]
+order stood before the row, filled 254 ms+ after it (a taking back at the row could catch) a grid 49.0 | $ -23 | R a lot -0.09 coin-days [-0.45;+0.23] blocks [-0.45;+0.23] | cd 38
+order came after the row a grid 66.8 | $ 43 | R a lot +0.13 coin-days [-0.33;+0.42] blocks [-0.28;+0.36] | cd 37
+without 'old': $ 970.3342670659279 dd 58.3
+## stop cost in crowded hours
+a grid 23.0 | $ -160 | R a lot -1.39 coin-days [-1.83;-1.02] blocks [-1.54;-0.91] | cd 9 
+ a grid 161.5 | $ -789 | R a lot -0.98 coin-days [-1.08;-0.87] blocks [-1.06;-0.89] | cd 89 
+ -0.42 coin-days [-0.96;+0.03] blocks [-0.61;+0.08]
+                               size  mean
+hr                  coin                 
+2026-10-13 00:00:00 GTCUSDT       4 -0.99
+2026-10-13 15:00:00 BTWUSDT       4 -1.89
+                    KOMAUSDT      4 -3.36
+                    MAGMAUSDT     4 -0.26
+2026-10-14 12:00:00 ENAUSDT       4 -1.83
+2026-10-15 02:00:00 ACUUSDT       4 -0.93
+2026-10-23 19:00:00 AGTUSDT       4 -1.08
+                    IRYSUSDT     60 -1.39
+2026-12-04 23:00:00 CROSSUSDT     4 -0.91
+## worst single lots           coin        t_in_ms    usd  hc  r_pct
+155   IRYSUSDT  1792784230039 -17.37  42   1.36
+49    KOMAUSDT  1791904817271 -16.81  42   1.86
+350  FIGHTUSDT  1796971009696 -14.90   8   1.72
+203      QUSDT  1793168298479 -12.92   7   1.54
+158   IRYSUSDT  1792785330123 -12.79  42   1.33
+210   IDOLUSDT  1793238396209 -12.65   5   1.31
+404  POWERUSDT  1797524847403 -12.65   4   1.34
+399  POWERUSDT  1797474772604 -11.78   6   1.54
+won of 100 by month {10: 53.8, 11: 61.6, 12: 56.1}

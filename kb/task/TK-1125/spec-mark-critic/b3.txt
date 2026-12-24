@@ -1,0 +1,14 @@
+no 500 $: 14
+open half, 500 $, one at a time (lots, $, fall): fine (1376, 3875, 294) rest (2210, 2166, 378) all (3546, 5957, 301)
+fine: coins 72 best coin's share 0.11 worst lot % -13.0 SD 2.4 days 40
+fine wave lots with a live lot open in their 10 s: 149 of 1408
+open-half lots with a stored book of their hour: all 1392 of 3774, fine 698 of 1408
+                  mean  size
+fine_step bk                
+0         False  0.318  1672
+          True   0.258   694
+1         False  0.621   710
+          True   0.621   698
+fine, book a grid 174.5 | $ 0 | net a lot +0.55 coin-days [+0.41;+0.73] blocks [+0.46;+0.77] | cd 68
+fine, no book a grid 177.2 | $ 0 | net a lot +0.55 coin-days [+0.40;+0.68] blocks [+0.37;+0.71] | cd 167
+blocks 14 SE of the mean by blocks 0.107

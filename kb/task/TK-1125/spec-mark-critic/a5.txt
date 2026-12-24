@@ -1,0 +1,38 @@
+rep {0: 1060, 1: 565}
+## a 1%+ row that way in the 60 s before the ARRIVAL (known in time; a row is known 250 ms after its stamp: 'k')
+yes a grid 115.2 | $ 59 | R a lot +0.10 coin-days [-0.22;+0.35] blocks [-0.20;+0.37] | cd 58 dd 86.6
+no a grid 289.0 | $ 870 | R a lot +0.60 coin-days [+0.41;+0.80] blocks [+0.43;+0.79] | cd 161 dd 33.5
+diff no - yes +0.50 coin-days [+0.18;+0.90] blocks [+0.19;+0.85]
+yes, k a grid 97.2 | $ 40 | R a lot +0.08 coin-days [-0.32;+0.35] blocks [-0.28;+0.29] | cd 50
+diff rest - k +0.51 coin-days [+0.18;+0.94] blocks [+0.27;+0.90] dd of the rest 39.1
+window 5 yes a grid 59.5 | $ 45 | R a lot +0.15 coin-days [-0.24;+0.58] blocks [-0.19;+0.62] | cd 40 | diff +0.37 coin-days [-0.08;+0.78] blocks [-0.18;+0.74]
+window 10 yes a grid 72.2 | $ 19 | R a lot +0.05 coin-days [-0.26;+0.44] blocks [-0.24;+0.53] | cd 45 | diff +0.50 coin-days [+0.04;+0.87] blocks [-0.08;+0.88]
+window 20 yes a grid 87.2 | $ -14 | R a lot -0.03 coin-days [-0.32;+0.38] blocks [-0.37;+0.44] | cd 52 | diff +0.64 coin-days [+0.13;+1.05] blocks [+0.06;+1.11]
+window 30 yes a grid 96.2 | $ 16 | R a lot +0.03 coin-days [-0.23;+0.39] blocks [-0.22;+0.43] | cd 53 | diff +0.57 coin-days [+0.11;+0.95] blocks [+0.06;+0.96]
+window 60 yes a grid 115.2 | $ 59 | R a lot +0.10 coin-days [-0.22;+0.35] blocks [-0.20;+0.37] | cd 58 | diff +0.51 coin-days [+0.20;+0.89] blocks [+0.19;+0.85]
+row 0.3%+ in 60 s: yes a grid 258.5 | $ 453 | R a lot +0.35 coin-days [+0.15;+0.54] blocks [+0.19;+0.51] | cd 113 
+ no a grid 146.8 | $ 477 | R a lot +0.65 coin-days [+0.38;+0.92] blocks [+0.36;+0.94] | cd 105
+## beside word 3 of the frozen page (first / repeated)
+ rep 1 row yes a grid 79.0 | $ 15 | R a lot +0.04 coin-days [-0.43;+0.34] blocks [-0.42;+0.38] | cd 35 
+        row no a grid 61.2 | $ 111 | R a lot +0.36 coin-days [-0.03;+0.78] blocks [-0.00;+0.74] | cd 39
+ rep 0 row yes a grid 36.2 | $ 43 | R a lot +0.24 coin-days [-0.22;+0.70] blocks [-0.15;+0.61] | cd 34 
+        row no a grid 227.8 | $ 759 | R a lot +0.67 coin-days [+0.45;+0.89] blocks [+0.46;+0.88] | cd 146
+rep alone [(np.int64(1), 'a grid 141.2 | $ 145 | R a lot +0.20 coin-days [-0.08;+0.44] blocks [-0.10;+0.50] | cd 58'), (np.int64(0), 'a grid 265.0 | $ 803 | R a lot +0.61 coin-days [+0.41;+0.81] blocks [+0.42;+0.80] | cd 165')]
+## the mark's own way in the 60 s before, %
+-99 0 a grid 124.5 | $ 188 | R a lot +0.30 coin-days [+0.04;+0.55] blocks [+0.06;+0.55] | cd 74
+0 0.5 a grid 71.0 | $ 196 | R a lot +0.55 coin-days [+0.18;+0.91] blocks [+0.18;+0.89] | cd 58
+0.5 1 a grid 37.0 | $ 110 | R a lot +0.59 coin-days [+0.13;+1.05] blocks [+0.12;+1.08] | cd 36
+1 2 a grid 50.0 | $ 174 | R a lot +0.69 coin-days [+0.23;+1.17] blocks [+0.21;+1.16] | cd 41
+2 4 a grid 60.5 | $ 153 | R a lot +0.51 coin-days [+0.02;+0.95] blocks [+0.12;+0.89] | cd 51
+4 99 a grid 63.2 | $ 127 | R a lot +0.40 coin-days [+0.02;+0.89] blocks [-0.00;+1.01] | cd 42
+without BTWUSDT: yes a grid 110.8 | $ 39 | R a lot +0.07 coin-days [-0.29;+0.33] blocks [-0.24;+0.35] | cd 54 
+ no a grid 257.0 | $ 695 | R a lot +0.54 coin-days [+0.34;+0.74] blocks [+0.35;+0.75] | cd 140
+placebo: the same split by the hour's crowd: not run
+## stops: hold over 250 ms, ms of the second
+100.5 [6.0, 48.3, 16.4, 12.7, 16.7] with 1%+ row a grid 28.0 | $ -157 | R a lot -1.12 coin-days [-1.33;-0.97] blocks [-1.32;-0.99] | cd 22
+different stops 102 in 50-250: 49 coin-days 57
+different fills 411 in 50-250: 123 with 1%+ row 84 of them 50-249 42 one grid [409, 407, 405, 404]
+fills share 50-250 29.9 [25.8 34.2]
+stops share 50-250 48.0 [35.6 63.2]
+## MAE 1R+ but out by the MACD 0.0 ; stop cost R in hours of 20+ coins / others {'count': 92.0, 'mean': -1.39, 'std': 0.77, 'min': -3.47, '25%': -1.52, '50%': -1.08, '75%': -0.93, 'max': -0.26} {'count': 646.0, 'mean': -0.98, 'std': 0.74, 'min': -2.98, '25%': -1.24, '50%': -1.01, '75%': -0.72, 'max': 1.88}
+hours 20+ without 23 Oct 19 h a grid 15.2 | $ -17 | R a lot -0.22 coin-days [-0.88;+0.48] blocks [-1.06;+1.17] | cd 14 | all but 20+ a grid 367.0 | $ 909 | R a lot +0.50 coin-days [+0.33;+0.67] blocks [+0.35;+0.66] | cd 167 dd 49.5 | 20+ 59.7

@@ -1,0 +1,8 @@
+bounds known 406.25 {0.15: 341.75, 0.2: 40.5, 0.4: 11.0, 0.1: 7.0, 0.25: 5.0, 0.3: 1.0}
+entry against the mark at the arrival, % (short up, long down) 6.42 [4.22, 6.09, 9.34, 12.23, 15.0, 20.94]
+limit beyond the limit-price bound at the arrival a grid 2.0 | $ -10 | R a lot -1.04 coin-days [-1.08;-1.01] blocks [-1.08;-1.01] | cd 2
+within 1 % of it a grid 10.0 | $ 44 | R a lot +0.89 coin-days [-0.04;+1.96] blocks [-0.06;+1.97] | cd 10
+market way out beyond marketTakeBound of the mark known at that ms n 1.0
+{('NILUSDT', 4): 4}
+stops: distance from the mark, % [1.87, 5.22, 9.34, 11.53, 13.82, 15.0]
+stale mark (the row before) for the entry: not counted
