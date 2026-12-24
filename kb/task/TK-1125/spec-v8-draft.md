@@ -4,6 +4,12 @@ The critic's 12 texts are in (`docs/research/reviews/tk1125-critic-2026-12-23-sp
 
 What changed against `spec-v7-draft.md` and what is weak. The rule itself is cell 1504, not one key moved (the honest look `new-days-freeze.md` is frozen on it). Read against the code (`run.rs`, `blow.rs`, `riskexit.rs`), the re-check map (PS-1508), PS-1511 - PS-1518. Seen days 1 Oct - 18 Dec 2026, one 500 $ deposit, no verdict.
 
+**Amended 24.12.2026 (H-536, PS-1546, L-1125, verified; `reject-news.md`).** The rule is the same cell; the clock of the stop is new and so is the headline: **954 $ = 191 %, drawdown 52 $ (10 %), Sharpe 9.9, 406 trades, won 56 %, plus over minus 1.53, worst trade -3.5 %, Oct / Nov / Dec 569 / 271 / 114 $, long / short 525 / 429 $; every contract 1 262 $ (252 %), drawdown 143 $.** The numbers below are of the old clock (the stop knew of the fill at once) and stand as they were read.
+- **The news of the fill comes 4 ms late, the news of a refusal too.** The stop is not sent before the news of the fill. At that news the robot **looks back**: it leaves if any print since the fill stood beyond the stop, also when the price is back inside. Looking at the present price only costs 40 - 46 $ more [-106 .. 13] (verifier, tape prices).
+- Weak point 2 below is therefore paid for in the headline, not beside it.
+- **The network.** The same rule at 8 ms everywhere: 575 $ (115 %), drawdown 50 $. By tape prices 1 477 / 1 321 / 1 029 / 924 / 714 $ at 3 / 4 / 5 / 6 / 8 ms: about 150 $ a millisecond (verifier of H-539).
+- **Asked beside it and not taken:** the border at 3 % with the order taken back after 20 ms (H-539, L-1126): 226 % at 4 ms, better in 0.88 of the draws where 0.9 was asked, 38 % at 8 ms.
+
 **The trade.** A coin's price is 5 % or more away from its last print of a second before and comes back 2 %. At the end of that millisecond one post-only limit is sent to the extreme, against the move. It is filled only by a print beyond it. Out by a stop a quarter of the blow away or when the MACD colour breaks.
 
 **The book now: contracts whose price step of the day before is under 0.01 % of the price** (every USDT crypto contract, LYNUSDT out). 1 000.70 $ = 200 %, drawdown 10 %, Sharpe 10.4, 406 trades, won 57 %, plus over minus 1.53, worst trade -3.5 %, МПП +2.09 R, МПУ -0.87 R (1 R = 1 % of the deposit), Oct / Nov / Dec 123 / 55 / 22 %, long / short 109 / 91 %. Every contract beside: 267 %, drawdown 31 %. A fair reader expects about 100 % of 79 new days (model).
