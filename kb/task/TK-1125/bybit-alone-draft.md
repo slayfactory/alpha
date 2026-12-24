@@ -1,0 +1,13 @@
+### Bybit's own blows only: its lots where Binance was silent (TK-1125, H-527, a look without a word)
+
+**Row.** Vessel «wins». Owner, 23.12.2026: «да ищем взлом везде где можно, но не там где не можем доказать» · «Проверь спеку, нагенерь гипотез и погнали».
+**Where it comes from.** Stage 1 of H-511 (November only, PS-1519 / PS-1520) printed it as a row: Bybit's fine lots with a Binance lot within 60 s -0.34 R, without one +0.52 [+0.02 .. +1.00]. Stage 2 (79 days, November inside) prints the same row: with -0.16 R on 164 lots, without **+0.54 [+0.30 .. +0.78]** on 132.5 lots, 358 $ on 500 $, drawdown 32 $. The word of H-511 itself is «not told apart», +0.152 R [-0.001 .. +0.367].
+**What is wrong with the row.** «Within 60 s» also looks forward: a Binance lot that comes after Bybit's is not known at the send. And a Binance LOT is known later than a Binance BLOW. So the row is not a rule yet.
+**Thesis.** See: Binance had no blow of its own in this coin and side in the last minute. Do: trade Bybit's blow by the live rule. Why: a blow that Bybit has alone is a hole in Bybit's book; a blow that follows Binance is news.
+
+**The rule counted here, nothing else moved:** a lot of cell 1504 on Bybit's own book is taken only if Binance had no blow of the same rule (5 %, same coin and side) in the time from 60 s to 60 ms before Bybit's send. The 60 s is the rule's own quiet time of a side, the same timer over both exchanges; the 60 ms is the way of the news between the exchanges before 12 November 2026 with a reserve (measured 33 - 37 ms then), so nothing here rests on being near both.
+**Object.** The stored lots of stage 2, 1 October - 18 December 2026 (seen), four grids / 4, LYNUSDT out. No engine run: the taken set is replayed on one 500 $ deposit; the quiet time after a refused lot stays as the engine had it, said beside.
+**Printed.** Fine step first, every contract beside; the 49 days beside November apart (November gave the idea); the owner's full set (profit and drawdown in % of the deposit, Sharpe, trades, won, win / loss, worst, МПП, МПУ, months, long / short); how many of the 132.5 lots the forward half of the old row had removed, and their R; the same at the three other exit prices of the note; without the best coin; 60 ms against 0 and 200 ms.
+**Beside Binance.** 500 $ on each exchange, and at Binance's drawdown, as row 2 of the stage 2 note.
+**Reading, fixed now.** A direction worth a page of its own on new days if on the 49 days the mean R is over zero with its band (3-day blocks) at the headline price AND 500 $ on each at Binance's drawdown is not under Binance alone. Anything less: a row. No word.
+**Drop basis.** LYNUSDT: the owner's word. Lots refused by the rule: counted beside with their R.

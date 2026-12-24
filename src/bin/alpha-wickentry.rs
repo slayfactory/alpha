@@ -10,7 +10,6 @@ use alpha::wickentry::blowgate;
 use alpha::wickentry::blowlist;
 use alpha::wickentry::coinban;
 use alpha::wickentry::coinban_tables;
-use alpha::wickentry::fillcap_tables;
 use alpha::wickentry::fillreal;
 use alpha::wickentry::gridrun::run_grid;
 use alpha::wickentry::lagtake;
@@ -520,14 +519,6 @@ enum RetuneCmd {
         #[arg(long)]
         out: PathBuf,
     },
-    /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
-    FillCapTables {
-        /// the dump directory
-        #[arg(long)]
-        dir: PathBuf,
-        #[arg(long)]
-        out: PathBuf,
-    },
     /// TK-1125 liquidity labels (В-352): turnover and raggedness of the coin's prints around every lot of a `--dump-fills` layer (`lots-turnover.tsv`, `coins.tsv`, `curve.tsv`, `realism.tsv`, `tables.md`); labels only, nothing is removed
     Liquidity {
         /// the `fills.tsv` of `retune run --dump-fills`
@@ -601,6 +592,16 @@ enum Cmd {
     NewHighs {
         #[command(subcommand)]
         cmd: newhighs::Cmd,
+    },
+    /// TK-1125, H-532: where the stick ends (`src/wickentry/stickend/`)
+    StickEnd {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::stickend::Cmd,
+    },
+    /// TK-1125, H-533: the entry along an explosion by a limit on the pullback (`src/wickentry/explosion/`)
+    Explosion {
+        #[command(subcommand)]
+        cmd: alpha::wickentry::explosion::Cmd,
     },
     /// TK-1125: the gate of those windows against the run over the 2 h windows, counts only (`blowgate.rs`)
     BlowGate(blowgate::GateArgs),
@@ -709,7 +710,9 @@ fn main() -> Result<ExitCode> {
         Cmd::BlowList(a) => blowlist::run(&a),
         Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
         Cmd::NewHighs { cmd } => newhighs::run(&cmd),
+        Cmd::StickEnd { cmd } => alpha::wickentry::stickend::run(&cmd),
         Cmd::BlowGate(a) => blowgate::run(&a),
+        Cmd::Explosion { cmd } => alpha::wickentry::explosion::run(&cmd),
         Cmd::BlowDiff(a) => blowgate::diff(&a),
         Cmd::BlowMoney(a) => blowmoney::run(&a),
         Cmd::WhoMarks(a) => whoblow::run(&a),
@@ -1144,14 +1147,6 @@ fn main() -> Result<ExitCode> {
                 drop_day,
                 first_day,
             }),
-            RetuneCmd::FillCapTables { dir, out } => {
-                let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
-                    dir,
-                    out: out.clone(),
-                })?;
-                eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
-                Ok(())
-            }
             RetuneCmd::Liquidity {
                 fills,
                 out,

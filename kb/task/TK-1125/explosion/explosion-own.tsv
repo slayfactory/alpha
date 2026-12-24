@@ -1,0 +1,4 @@
+group	lots_a_grid	mean_r	lo_3day	hi_3day	stopped_1s_pct	sum_r_a_grid
+outside	228.0	0.6624	0.4561	0.8607	25.8	151.0
+inside_along	49.0	0.3145	-0.3566	1.2154	36.7	15.4
+inside_against	129.2	0.3770	0.1149	0.6629	25.5	48.7

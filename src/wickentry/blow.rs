@@ -81,6 +81,12 @@ pub struct BlowCfg {
     pub bx: u8,
     /// `br=w`: the robot of `bx` reads the whole ms of a bounce before it sends
     pub whole: bool,
+    /// `hd`, ms: the order of `flight_fill` leaves this long after the print of the bounce, at the extreme known then, if its life is not
+    /// over; a new extreme inside the hold voids the bounce. 0 = at once. The flight (`bf`) is not this: a cancel is not held
+    pub hold_ms: i64,
+    /// `nr`: the robot learns that the exchange refused its send this many ms after the arrival; `None` = `bf`, the stored form. The taking
+    /// back, a fill and the exit keep `bf`.
+    pub news_ms: Option<i64>,
     /// `bn`: the robot of `bx=2` sends at the first print at which the bounce has been seen since the last new extreme and that extreme
     /// is this many ms old, whatever its price; 0 = at the first bounce print (PS-1491)
     pub wait_ms: i64,
@@ -125,6 +131,8 @@ impl BlowCfg {
         with: With::Against,
         bx: 0,
         whole: false,
+        hold_ms: 0,
+        news_ms: None,
         wait_ms: 0,
         arrival_first: false,
         wx: 1,
@@ -997,6 +1005,8 @@ pub(crate) fn flight_fill(
     let mut hold = 0usize;
     // the print of the let-go order's extreme: an order sent after it is a second one
     let mut first_ke: Option<usize> = None;
+    // `hd`: when the held order leaves; a print after that time finds it sent
+    let mut pending: Option<i64> = None;
     let mut f = Flight {
         life: Life {
             t,
@@ -1041,7 +1051,10 @@ pub(crate) fn flight_fill(
                     } else {
                         o.rejected = o.rejected.saturating_add(1);
                         o.drops.push(s.dropped(s.arrive, false));
-                        f.gone(s.arrive.saturating_add(cfg.flight_ms));
+                        f.gone(
+                            s.arrive
+                                .saturating_add(cfg.news_ms.unwrap_or(cfg.flight_ms)),
+                        );
                     }
                 }
                 Some(s) if f.resting && f.cancel.is_some_and(|c| tk > c) => {
@@ -1050,7 +1063,16 @@ pub(crate) fn flight_fill(
                     let at = gone.saturating_add(cfg.flight_ms);
                     f.gone(at);
                 }
+                None if pending.is_some_and(|at| tk > at) => {
+                    let at = pending.take().unwrap_or(tk);
+                    if at > f.life.end().saturating_sub(cfg.flight_ms) {
+                        break 'prints;
+                    }
+                    let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
+                    f.send(at, last.unwrap_or(pk), k);
+                }
                 None if cfg.wait_ms == 0
+                    && pending.is_none()
                     && f.bounced
                     && k >= hold
                     && f.known.is_some_and(|x| tk > x) =>
@@ -1108,7 +1130,7 @@ pub(crate) fn flight_fill(
             }
         }
         if beyond(f.ext, pk, sd, tick) {
-            (f.ext, f.ke, f.bounced) = (pk, k, false);
+            (f.ext, f.ke, f.bounced, pending) = (pk, k, false, None);
             // the wave of an order that was sent is that of the extreme it was sent for
             if k > i && f.sent.is_none() {
                 f.life.restart(k);
@@ -1123,8 +1145,20 @@ pub(crate) fn flight_fill(
                 back
             };
             if ready && k >= hold && f.sent.is_none() && f.known.is_none_or(|x| tk > x) {
-                f.send(tk, pk, k.saturating_add(1));
+                if cfg.hold_ms > 0 {
+                    pending.get_or_insert(tk.saturating_add(cfg.hold_ms));
+                } else {
+                    f.send(tk, pk, k.saturating_add(1));
+                }
             }
+        }
+    }
+    // the tape ended inside the hold: the order still leaves
+    if let Some(at) = pending.filter(|_| f.sent.is_none()) {
+        if at <= f.life.end().saturating_sub(cfg.flight_ms) {
+            let n = t.len().min(p.len());
+            let last = n.checked_sub(1).and_then(|m| p.get(m)).copied();
+            f.send(at, last.unwrap_or(f64::NAN), n);
         }
     }
     let end = f.life.end();

@@ -104,7 +104,7 @@ pub fn rows_of(csv: &Csv) -> Result<Vec<Row>> {
         .collect()
 }
 
-fn marks_of(csv: &Csv) -> Result<Marks> {
+pub(crate) fn marks_of(csv: &Csv) -> Result<Marks> {
     let c = csv.columns(&["open_time", "open"])?;
     let [t, p] = c.as_slice() else {
         anyhow::bail!("two columns");

@@ -4,7 +4,7 @@
 # и зовут по ssh:
 #   [RBUILD_ID=<id>] [RBUILD_PRIO=0|1|2] run-srv.<md5>.sh <архив исходников> <файл команды>
 # Одна сборка за раз (замок build.lock), общий тёплый target-srv. Не мешает счёту G0 П-40 (юниты p40-*):
-# пока они живы — 2 ядра (-j и CPUQuota), nice 19, диск best-effort низший, память ≤ 16 ГБ; иначе SRV_CORES (6 из 8).
+# пока они живы или занят замок движка /data/p42-engine.lock — 2 ядра (-j и CPUQuota); иначе SRV_CORES (6 из 8); nice 19, диск best-effort низший, память ≤ 12 ГБ.
 # Очередь (TK-614, аудит TK-612 §4):
 #  - порядок: приоритет (0 — бинарь критического пути, 1 — ворота/проверки, 2 — `all`), при равном — по приходу запроса
 #    (файл $B/queue/<приоритет>-<нс прихода>-<id>); замок берёт только голова очереди;
@@ -91,9 +91,14 @@ OTH=-2; [ -n "$SL" ] && OTH=
 if ( exec 7>"$B/build$OTH.lock"; flock -n 7 ) 2>/dev/null; then ALONE=1; else ALONE=0; fi   # соседний слот свободен?
 echo $$ > "$RUN/$ID"; rm -f "$Q/$ME"
 [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён"; exit 73; }
-# ядра — после замка (ожидание до 2 ч): p40-* могли стартовать, пока запрос стоял в очереди. Потолок CPU ≤ 93 % (7,4 из 8 ядер):
-# без p40 — 4 ядра одиночной сборке и 3 при занятом соседнем слоте (≤ 7); при p40 — 2 одиночной и 1 при соседе (≤ 3, всё под nice 19 и CPUQuota)
-if systemctl list-units 'p40-*' --state=active --no-legend 2>/dev/null | grep -q .; then JOBS=$((ALONE ? 2 : 1)); else JOBS=$((ALONE ? ${SRV_CORES:-4} : 3)); fi
+# ядра — после замка (ожидание до 2 ч): счёт мог стартовать, пока запрос стоял в очереди; всё под nice 19 и CPUQuota.
+# TK-1057 (24.12: the builds took 2-3 jobs of 8 cores on an idle srv): 6 jobs when nobody holds the engine lock (3 + 3 with the neighbour slot), 2 (1 + 1) while a run holds it.
+# The lock is only LOOKED UP in /proc/locks, never taken: a probe that takes it could make an engine start with flock -n fail.
+ENG="${RBUILD_ENGINE_LOCK:-/data/p42-engine.lock}"
+BUSY=0
+[ -e "$ENG" ] && grep -q ":$(stat -c %i "$ENG") " /proc/locks && BUSY=1
+systemctl list-units 'p40-*' --state=active --no-legend 2>/dev/null | grep -q . && BUSY=1
+if [ $BUSY = 1 ]; then JOBS=$((ALONE ? 2 : 1)); else JOBS=$((ALONE ? ${SRV_CORES:-6} : 3)); fi
 export JOBS RBUILD_T0=$T0
 FREE=$(df --output=avail -BG "$B" | tail -1 | tr -dc 0-9)
 # запас диска 10 ГБ (решение владельца по Софии В-232 — тем же правилом) + рост target одной сборки (SRV_FOOT_GB, замер TK-755), при занятом соседе — двух
@@ -103,11 +108,13 @@ SRC=$B/src-srv$SL
 rm -rf "$SRC" && mv "$PRE" "$SRC" && cd "$SRC" || exit 70
 # E-011: tar хранит mtime файлов, cargo считает крейт свежим, если исходники не новее прежней сборки в общем target, —
 # результат должен зависеть только от содержимого дерева: исходникам своего крейта mtime = сейчас
-find src -name '*.rs' -exec touch {} + ; for f in build.rs Cargo.toml; do [ -e "$f" ] && touch "$f"; done   # touch без проверки создал бы пустой build.rs
+find src looks -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e "$f" ] && touch "$f"; done   # touch без проверки создал бы пустой build.rs
 echo "rbuild: слот ${SL:-1}, ядер $JOBS (сосед $([ $ALONE = 1 ] && echo свободен || echo занят)), свободно ${FREE}G, target $(du -sm "$SLOT_TGT" 2>/dev/null | cut -f1) МБ"
 OUT=$B/out-srv$SL.log
 START=$(date +%s.%N)
-systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p MemoryMax=12G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
+# TK-1057: CPUWeight=10: the job count is read at the start, a run that starts later gets the cores anyway (nice 19 does not count between cgroups). Trial 24.12, two cores, 8 s:
+# a loaded unit against the build scope 8.0 / 8.4 CPU-s without the weight, 14.7 / 2.2 with it
+systemd-run --scope -q --unit="rbuild-$ID" -p CPUQuota=$((JOBS * 100))% -p CPUWeight=10 -p MemoryMax=12G nice -n 19 ionice -c 2 -n 7 bash "$CMDF" >"$OUT" 2>&1; RC=$?
 [ $RC -ne 0 ] && [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён во время сборки (rc $RC), результат не сохранён"; tail -5 "$OUT"; exit 73; }
 if [ $RC -eq 0 ]; then tail -60 "$OUT"; else grep -A2 -e '^error' -e '^warning' -e FAILED -e panicked "$OUT" | head -150; echo "--- хвост"; tail -25 "$OUT"; fi > "$B/res/$KEY.out.new"
 # результат пишем под замком содержимого с таймаутом: раннер старой версии мог занять его на всё ожидание, ждать его нельзя (взаимная блокировка)

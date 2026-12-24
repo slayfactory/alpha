@@ -2329,3 +2329,127 @@ fn turn_the_other_side_is_not_touched() {
     assert_eq!(sold(&s1), sold(&s2), "{s1:?} {s2:?}");
     assert_eq!(first_end(&s2), turn + 50, "{s2:?}");
 }
+
+fn with_hold(hold_ms: i64) -> BlowCfg {
+    BlowCfg {
+        bounce: 0.01,
+        bx: 2,
+        flight_ms: 4,
+        hold_ms,
+        wave: Some(BlowCfg::WAVE),
+        ..cfg()
+    }
+}
+
+#[test]
+fn a_new_extreme_inside_the_hold_voids_the_bounce() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        // the signal
+        (2_100, 95.0),
+        (2_120, 93.9),
+        // the next bounce, a new hold
+        (2_200, 95.0),
+        (2_300, 93.8),
+    ];
+    let run = |hold| orders(&prints, &with_hold(hold), &|_| true, &|_| 5_000);
+    let (fills, log) = run(0);
+    assert_eq!(
+        (fills[0].price, log[0].t_bounce, log[0].t_order),
+        (94.0, 2_100, 2_104)
+    );
+    let (fills, log) = run(50);
+    assert_eq!(
+        (fills[0].price, log[0].t_bounce, log[0].t_order),
+        (93.9, 2_250, 2_254)
+    );
+    // a print at the very ms of the send is read before it
+    let at = [(0, 100.0), (2_000, 94.0), (2_100, 95.0), (2_150, 93.9)];
+    let (fills, log) = orders(&at, &with_hold(50), &|_| true, &|_| 5_000);
+    assert!(fills.is_empty());
+    assert_eq!((log[0].why, log[0].t_order), (Gone::NotSent, 0));
+}
+
+#[test]
+fn the_life_over_inside_the_hold_is_no_order_and_the_send_reads_no_later_print() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        // after the send at 2 150: the order stays at the extreme it was sent at
+        (2_200, 92.0),
+    ];
+    let (fills, log) = orders(&prints, &with_hold(50), &|_| true, &|_| 5_000);
+    assert_eq!((fills[0].price, log[0].t_order), (94.0, 2_154));
+    // the wave closes at 2 250, the hold ends at 2 300
+    let late = [(0, 100.0), (2_000, 94.0), (2_100, 95.0), (2_400, 94.5)];
+    let (fills, log) = orders(&late, &with_hold(200), &|_| true, &|_| 2_250);
+    assert!(fills.is_empty());
+    assert_eq!((log[0].why, log[0].t_order), (Gone::NotSent, 0));
+    // the tape ends inside the hold: the order still leaves
+    let (_, log) = orders(&prints[..3], &with_hold(50), &|_| true, &|_| 5_000);
+    assert_eq!(log[0].t_order, 2_154);
+}
+
+/// The bounce entry, post-only, flight 4 ms, the news of a refusal `nr` ms after the arrival: (price, sent, arrived, refused) of the order.
+fn refused(prints: &[(i64, f64)], nr: Option<i64>) -> (f64, i64, i64, u32) {
+    let c = BlowCfg {
+        news_ms: nr,
+        ..with_hold(0)
+    };
+    let (fills, log) = orders(prints, &c, &|_| true, &|_| 5_000);
+    assert_eq!(fills.len(), 1, "{log:?}");
+    let o = log[0];
+    assert_eq!(fills[0].price, o.price);
+    (o.price, o.t_bounce, o.t_order, o.rejected)
+}
+
+#[test]
+fn a_refused_send_goes_again_at_the_news_and_the_flight() {
+    // sent at 2 100 at 94.0; the last print before the arrival 2 104 is 93.95, beyond it: refused; 1 % back from 93.0 is already there
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 93.95),
+        (2_200, 92.5),
+    ];
+    assert_eq!(refused(&prints, Some(0)), (93.0, 2_104, 2_108, 1));
+    assert_eq!(refused(&prints, Some(2)), (93.0, 2_106, 2_110, 1));
+    assert_eq!(refused(&prints, Some(4)), (93.0, 2_108, 2_112, 1));
+    // the news at `bf` is the form without the key
+    assert_eq!(refused(&prints, None), refused(&prints, Some(4)));
+}
+
+#[test]
+fn a_send_at_the_news_reads_no_later_print_and_may_be_refused_again() {
+    let prints = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 93.95),
+        // after the news at 0, before the news at 2
+        (2_105, 92.5),
+        (2_106, 93.6),
+        (2_200, 91.0),
+    ];
+    assert_eq!(refused(&prints, Some(0)), (93.0, 2_104, 2_108, 1));
+    assert_eq!(refused(&prints, Some(2)), (92.5, 2_106, 2_110, 1));
+    // the second send meets a lower print at its own arrival: refused twice, the third one rests
+    let twice = [
+        (0, 100.0),
+        (2_000, 94.0),
+        (2_100, 95.0),
+        (2_102, 93.0),
+        (2_103, 93.95),
+        (2_106, 92.0),
+        (2_107, 92.2),
+        (2_109, 93.1),
+        (2_200, 91.0),
+    ];
+    assert_eq!(refused(&twice, Some(0)), (92.0, 2_109, 2_113, 2));
+    assert_eq!(refused(&twice, Some(4)), (92.0, 2_109, 2_113, 1));
+}

@@ -48,7 +48,7 @@ class Box:
             p.chmod(0o755)
         for rel, text in (
             ("Cargo.toml", '[package]\nname = "alpha"\n'), ("Cargo.lock", "# lock 1\n"), ("rust-toolchain.toml", 'channel = "1.93.1"\n'),
-            ("src/main.rs", "fn main() {}\n"), ("src/bin/alpha-x.rs", "fn main() {}\n"),
+            ("src/main.rs", "fn main() {}\n"), ("src/bin/alpha-x.rs", "fn main() {}\n"), ("looks/src/main.rs", "fn main() {}\n"),
             ("docs/a.md", "doc\n"), ("kb/task/TK-1.md", "card\n"), ("tools/t.sh", "echo t\n"), (".claude/x.md", "x\n"),
         ):
             self.write(rel, text)
@@ -105,7 +105,7 @@ def test_key_ignores_files_that_are_not_build_inputs(box):
 @needs_bash
 def test_key_follows_every_build_input(box):
     """One bash call: the key before and after one appended line, for each input file."""
-    rels = ["src/main.rs", "src/bin/alpha-x.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+    rels = ["src/main.rs", "src/bin/alpha-x.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "looks/src/main.rs"]
     loop = "; ".join(f'a=$(rb_cache_key release alpha-x unknown); echo "// one line" >> {r}; b=$(rb_cache_key release alpha-x unknown); echo "{r} $a $b"' for r in rels)
     r = box.sh(loop)
     assert r.returncode == 0, r.stderr
@@ -304,7 +304,7 @@ def test_prebuilt_binary_is_stored_and_installed_without_a_compiler(box):
 # ssh by host and purpose: srv unpacks (prints a time) and misses the cache (99); the Sofia build returns FAKE_SOFIA_RC; both ends give one md5. Every call is logged as «host what».
 FAKE_LANE = r"""ssh() { local h=srv w=other; case "$*" in *root@13.140.29.171*) h=sofia ;; esac
   case "$*" in *RBUILD_CACHE_PROBE=1*) w=probe ;; *RBUILD_PREBUILT=*) w=install ;; *"cargo build"*) w=build ;; *RBUILD_ID=*) w=queue ;; *"date +%s.%N"*) w=unpack ;; *md5sum*) w=md5 ;; esac
-  echo "$h $w" >> "$FAKE_LOG"; [ $w = queue ] && case "$*" in *"RBUILD_T0=1.0 "*) echo "queue keeps the time" >> "$FAKE_LOG" ;; esac
+  echo "$h $w" >> "$FAKE_LOG"; [ $w = build ] && printf "%s" "${@: -1}" > "$FAKE_LOG.sofia"; [ $w = queue ] && case "$*" in *"RBUILD_T0=1.0 "*) echo "queue keeps the time" >> "$FAKE_LOG" ;; esac
   case "$w" in unpack) echo 1.0 ;; md5) echo "aa  -" ;; probe) return 99 ;; build) return "${FAKE_SOFIA_RC:-0}" ;;
     other) case "$*" in *"cat > "*|*"tar -xzf -"*) cat > /dev/null ;; esac ;; esac
   return 0; }
@@ -325,6 +325,58 @@ def test_build_goes_to_sofia_and_falls_back_to_the_srv_queue(tmp_path, sofia_rc,
     assert r.returncode == rc and "sofia build" in calls, r.stdout + r.stderr
     assert ("queue keeps the time" in calls) is queue, calls   # else a late fallback replaces a newer binary
     assert ("srv queue" in calls) is queue and ("srv install" in calls) is (sofia_rc == "0"), calls
+
+
+# ---- alpha-look: the fixed source directory synced by content (tools/rbuild-look.sh) ---------------------------------------------
+
+LOOK = REPO / "tools" / "rbuild-look.sh"
+
+
+def test_look_helper_has_no_single_quote():
+    assert "'" not in LOOK.read_text(encoding="utf-8")   # on Sofia the text lands inside bash -c with single quotes
+
+
+@needs_bash
+@pytest.mark.skipif(not (BASH and subprocess.run([BASH, "-c", "command -v rsync"], capture_output=True).returncode == 0), reason="no rsync here (a build machine has it)")
+@pytest.mark.skipif(os.name == "nt", reason="a Windows rsync reads C:/ as a remote host; the helper runs on Linux build machines only")
+def test_look_sync_keeps_the_mtime_of_equal_files_and_renews_the_changed(tmp_path):
+    stage, src, tgt = tmp_path / "stage", tmp_path / "look-src", tmp_path / "look-target"
+    (stage / "src").mkdir(parents=True)
+    (stage / "src" / "same.rs").write_text("same\n")
+    (stage / "src" / "other.rs").write_text("aaaa\n")
+    (stage / "src" / "gone.rs").write_text("gone\n")
+    script = f'cargo() {{ :; }}; . "{LOOK.as_posix()}"; cd "{stage.as_posix()}"; rb_look_build "{src.as_posix()}" "{tgt.as_posix()}" 2'
+    run = lambda: subprocess.run([BASH, "-c", script], capture_output=True, text=True)
+    assert run().returncode == 0
+    for name in ("same.rs", "other.rs"):
+        os.utime(src / "src" / name, (1_000_000, 1_000_000))
+    (stage / "src" / "other.rs").write_text("bbbb\n")   # the same size: only the content differs
+    os.utime(stage / "src" / "other.rs", (500_000, 500_000))   # older than the copy: only the content may decide
+    (stage / "src" / "gone.rs").unlink()
+    assert run().returncode == 0
+    assert (src / "src" / "same.rs").stat().st_mtime == 1_000_000
+    assert (src / "src" / "other.rs").read_text() == "bbbb\n" and (src / "src" / "other.rs").stat().st_mtime > 1_000_000
+    assert not (src / "src" / "gone.rs").exists()
+
+
+@needs_bash
+def test_the_alpha_look_command_for_sofia_keeps_its_quoting(tmp_path):
+    """The helper lands inside `bash -c` with single quotes: the body Sofia would run is one argument, parses, and builds from the fixed source directory."""
+    (tmp_path / "lane.env").write_text(FAKE_LANE, newline="\n")
+    log = tmp_path / "log"
+    env = dict(os.environ, BASH_ENV=(tmp_path / "lane.env").as_posix(), FAKE_LOG=log.as_posix(), FAKE_SOFIA_RC="0", BIN_NAME="alpha-look")
+    env.pop("BUILD_ON", None)
+    r = subprocess.run([BASH, "tools/p42/build-srv.sh", "/data/x/alpha-look", "build"], cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stdout + r.stderr
+    # run the command with stubs: flock receives the `bash -c` body as its last argument
+    stubs = 'cd() { :; }; find() { :; }; rm() { :; }; flock() { printf "%s" "${@: -1}" > "$BODY"; return 0; }\n'
+    (tmp_path / "run.sh").write_text(stubs + (tmp_path / "log.sofia").read_text(encoding="utf-8"), newline="\n", encoding="utf-8")
+    body = tmp_path / "body.sh"
+    r = subprocess.run([BASH, (tmp_path / "run.sh").as_posix()], env=dict(os.environ, BODY=body.as_posix()), capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0 and body.exists(), r.stderr
+    text = body.read_text(encoding="utf-8")
+    assert "\nrb_look_build /opt/alpha-compute/look-src /opt/alpha-compute/look-target 3 > " in text and "cp /opt/alpha-compute/look-target/release/alpha-look " in text, text
+    assert subprocess.run([BASH, "-n", body.as_posix()], capture_output=True).returncode == 0
 
 
 if __name__ == "__main__":

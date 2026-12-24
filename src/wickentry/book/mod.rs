@@ -23,6 +23,7 @@ pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
 pub mod stophole;
+pub mod stopnews;
 pub mod store;
 pub mod taker;
 pub mod touch;
@@ -446,6 +447,83 @@ pub enum BookCmd {
         #[arg(long)]
         thin_books: Option<PathBuf>,
     },
+    /// TK-1125, H-531, PS-1539: the burst of volume (`alive`, `burst`) against the live rule's lots (`volumeburst.rs`)
+    Burst {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+        /// the marks and the counts only, no lot's money
+        #[arg(long)]
+        blind: bool,
+    },
+    /// TK-1125, H-529, PS-1535: marks of a stick that still flies, against the live rule's lots (`stillflying.rs`)
+    Flying {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 3)]
+        threads: usize,
+    },
+    /// TK-1125, H-517 .. H-524, BLIND: the coin's passport, one value a lot at the send; no R (`passport.rs`)
+    Passport {
+        /// the four grids' run directories
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// directories of the daily `metrics` zips
+        #[arg(long, num_args = 1.., required = true)]
+        metrics: Vec<PathBuf>,
+        /// directories of the daily 1-minute mark price zips
+        #[arg(long, num_args = 1.., required = true)]
+        mark_price: Vec<PathBuf>,
+        #[arg(long, default_value = STORE)]
+        store: PathBuf,
+        /// every blow of 2.5 % in 1 s of every contract
+        #[arg(long)]
+        blows: PathBuf,
+        /// every blow of 2.5 % in up to 5 s, for `return`
+        #[arg(long)]
+        slow_blows: PathBuf,
+        /// the tape marks of the blows of `--blows`, for `stranger` and `hand`
+        #[arg(long)]
+        who: PathBuf,
+        /// the R step of the registered page, after the blind one
+        #[arg(long)]
+        read_r: bool,
+        /// `{"SYM": onboard ms}`
+        #[arg(long)]
+        ages: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
     /// TK-1125, H-516, PS-1528: lots by the state at the bar closes after the fill, what is left to win from there (`backinside.rs`)
     Backinside {
         /// the four grids' run directories
@@ -551,6 +629,58 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 1)]
         seed: u64,
         #[arg(long, default_value_t = 6)]
+        threads: usize,
+    },
+    /// TK-1125, H-528: the tables of the hold of the order, the key `hd` (`hold.rs`)
+    Hold {
+        /// the four grids' run directories of the hold pass
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        /// the run directories of the delay curve, for the gate of hold 16
+        #[arg(long = "gate-run", num_args = 1..)]
+        gate_runs: Vec<PathBuf>,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// `kind:d_ms:cell`, read in place of the list of `hold.rs`
+        #[arg(long = "cell")]
+        cells: Vec<String>,
+        /// beside every cell a row of the longs of the live rule with the cell's shorts (H-530)
+        #[arg(long)]
+        mix: bool,
+        /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
+        #[arg(long, value_delimiter = ',')]
+        dd: Vec<u32>,
+        /// `cell:against`: the two books lot by lot, the orders refused twice, five orders beside the tape (the first pair)
+        #[arg(long = "pair")]
+        pairs: Vec<String>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
+    /// TK-1125, H-536: the run directories again with no stop sent before the news of the fill (`stopnews.rs`); no money printed
+    StopNews {
+        /// the four grids' run directories with `fills.tsv` and `macd-shape.tsv`
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        /// `id:from:news_ms:lat_ms`: cell `from`'s rows written as cell `id`
+        #[arg(long = "cell", required = true)]
+        cells: Vec<String>,
+        /// the tick store
+        #[arg(long)]
+        ticks: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 4)]
         threads: usize,
     },
     /// TK-1125, PS-1515: the order short of the extreme (`short.rs`); without `--walk` the blind gate, no $
@@ -1035,6 +1165,69 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             thin_moments,
             thin_books,
         }),
+        BookCmd::Burst {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+            blind,
+        } => recheck::volumeburst::run(&recheck::volumeburst::Args {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+            blind,
+        }),
+        BookCmd::Flying {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+        } => recheck::stillflying::run(&recheck::stillflying::Args {
+            runs,
+            walk,
+            days,
+            tape,
+            out,
+            threads,
+        }),
+        BookCmd::Passport {
+            runs,
+            walk,
+            days,
+            metrics,
+            mark_price,
+            store,
+            blows,
+            slow_blows,
+            who,
+            ages,
+            tape,
+            out,
+            threads,
+            read_r,
+        } => recheck::passport::run(&recheck::passport::Args {
+            runs,
+            walk,
+            days,
+            metrics,
+            mark_price,
+            store,
+            blows,
+            slow_blows,
+            who,
+            ages,
+            tape,
+            out,
+            threads,
+            read_r,
+        }),
         BookCmd::Backinside {
             runs,
             walk,
@@ -1128,6 +1321,48 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             out,
             draws,
             seed,
+            threads,
+        }),
+        BookCmd::Hold {
+            runs,
+            walk,
+            days,
+            gate_runs,
+            tape,
+            cells,
+            mix,
+            dd,
+            pairs,
+            threads,
+            out,
+            draws,
+            seed,
+        } => recheck::hold::run(&recheck::hold::Args {
+            runs,
+            walk,
+            pairs: recheck::hold::parse_pairs(&pairs)?,
+            days,
+            gate_runs,
+            tape,
+            cells: recheck::hold::parse_cells(&cells)?,
+            mix,
+            dd,
+            threads,
+            out,
+            draws,
+            seed,
+        }),
+        BookCmd::StopNews {
+            runs,
+            cells,
+            ticks,
+            out,
+            threads,
+        } => stopnews::run(&stopnews::Args {
+            runs,
+            copies: stopnews::parse_copies(&cells)?,
+            ticks,
+            out,
             threads,
         }),
         BookCmd::Short {

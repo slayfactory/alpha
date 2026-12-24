@@ -44,7 +44,7 @@ jobs:
       # Без этого джоб зелён, ничего не проверив: с тёплым кэшем clippy не
       # переиспускает диагностику. Чистится только наш крейт — зависимости
       # остаются в кэше, поэтому цена секунды, а не минуты.
-      - run: cargo clean -p alpha
+      - run: cargo clean -p alpha -p alpha-looks
       - run: |
           cargo clippy --lib --bins -- \
             -D clippy::float_cmp \
@@ -76,7 +76,7 @@ jobs:
           set -o pipefail
           # См. комментарий в strict-lints: без чистки своего крейта clippy
           # молчит на тёплом кэше и счёт выходит нулевым.
-          cargo clean -p alpha
+          cargo clean -p alpha -p alpha-looks
           cargo clippy --lib --bins --message-format short -- \
             -W clippy::unwrap_used \
             -W clippy::expect_used \
@@ -155,7 +155,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: jscpd
         run: |
-          npx --yes jscpd src \
+          npx --yes jscpd src looks/src \
             --min-tokens 60 \
             --reporters console \
             --format rust \
@@ -173,4 +173,4 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - uses: Swatinem/rust-cache@v2
-      - run: cargo llvm-cov --lib --summary-only
+      - run: cargo llvm-cov --lib --bin alpha-look --summary-only

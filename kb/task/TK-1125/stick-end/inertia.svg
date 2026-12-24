@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" font-family="sans-serif" font-size="12">
+<rect width="720" height="330" fill="#ffffff"/>
+<text x="20" y="20" font-size="13" fill="#191919">Median way still to go after a new extreme, as a share of the way (1 Oct - 18 Dec 2026)</text>
+<line x1="50" x2="550" y1="260" y2="260" stroke="#e6e6e6"/><text x="44" y="264" text-anchor="end" fill="#666666">0.0</text>
+<line x1="50" x2="550" y1="214.0" y2="214.0" stroke="#e6e6e6"/><text x="44" y="218.0" text-anchor="end" fill="#666666">0.1</text>
+<line x1="50" x2="550" y1="168.0" y2="168.0" stroke="#e6e6e6"/><text x="44" y="172.0" text-anchor="end" fill="#666666">0.2</text>
+<line x1="50" x2="550" y1="122.0" y2="122.0" stroke="#e6e6e6"/><text x="44" y="126.0" text-anchor="end" fill="#666666">0.3</text>
+<line x1="50" x2="550" y1="76.0" y2="76.0" stroke="#e6e6e6"/><text x="44" y="80.0" text-anchor="end" fill="#666666">0.4</text>
+<line x1="50" x2="550" y1="30.0" y2="30.0" stroke="#e6e6e6"/><text x="44" y="34.0" text-anchor="end" fill="#666666">0.5</text>
+<text x="60" y="280" text-anchor="middle" fill="#666666">2.5</text>
+<text x="140" y="280" text-anchor="middle" fill="#666666">5</text>
+<text x="220" y="280" text-anchor="middle" fill="#666666">6</text>
+<text x="300" y="280" text-anchor="middle" fill="#666666">8</text>
+<text x="380" y="280" text-anchor="middle" fill="#666666">10</text>
+<text x="460" y="280" text-anchor="middle" fill="#666666">15</text>
+<text x="540" y="280" text-anchor="middle" fill="#666666">20</text>
+<text x="300" y="300" text-anchor="middle" fill="#666666">level of the way at the extreme, %</text>
+<line x1="50" x2="550" y1="69.56" y2="69.56" stroke="#666666" stroke-dasharray="6 4" stroke-width="2"/><text x="560" y="73.56" fill="#666666">walk without inertia 0.41</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" points="140,173.51999999999998 220,167.07999999999998 300,159.72 380,158.34 460,160.64 540,195.14"/>
+<circle cx="140" cy="173.51999999999998" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 5 %: 0.188</title></circle>
+<circle cx="220" cy="167.07999999999998" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 6 %: 0.202</title></circle>
+<circle cx="300" cy="159.72" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 8 %: 0.218</title></circle>
+<circle cx="380" cy="158.34" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 10 %: 0.221</title></circle>
+<circle cx="460" cy="160.64" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 15 %: 0.216</title></circle>
+<circle cx="540" cy="195.14" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>5 % blows, all, 20 %: 0.141</title></circle>
+<rect x="560" y="150" width="14" height="4" fill="#257de0"/><text x="580" y="156" fill="#191919">5 % blows, all</text>
+<polyline fill="none" stroke="#f47230" stroke-width="2" points="140,175.82 220,171.22 300,146.84 380,147.76 460,163.86 540,146.38"/>
+<circle cx="140" cy="175.82" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 5 %: 0.183</title></circle>
+<circle cx="220" cy="171.22" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 6 %: 0.193</title></circle>
+<circle cx="300" cy="146.84" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 8 %: 0.246</title></circle>
+<circle cx="380" cy="147.76" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 10 %: 0.244</title></circle>
+<circle cx="460" cy="163.86" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 15 %: 0.209</title></circle>
+<circle cx="540" cy="146.38" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>5 % rises, 20 %: 0.247</title></circle>
+<rect x="560" y="172" width="14" height="4" fill="#f47230"/><text x="580" y="178" fill="#191919">5 % rises</text>
+<polyline fill="none" stroke="#00b894" stroke-width="2" points="140,172.14 220,165.24 300,167.54 380,169.38 460,159.72 540,219.98000000000002"/>
+<circle cx="140" cy="172.14" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 5 %: 0.191</title></circle>
+<circle cx="220" cy="165.24" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 6 %: 0.206</title></circle>
+<circle cx="300" cy="167.54" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 8 %: 0.201</title></circle>
+<circle cx="380" cy="169.38" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 10 %: 0.197</title></circle>
+<circle cx="460" cy="159.72" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 15 %: 0.218</title></circle>
+<circle cx="540" cy="219.98000000000002" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>5 % falls, 20 %: 0.087</title></circle>
+<rect x="560" y="194" width="14" height="4" fill="#00b894"/><text x="580" y="200" fill="#191919">5 % falls</text>
+<polyline fill="none" stroke="#f2a600" stroke-width="2" points="60,163.4 140,153.28 220,154.66 300,151.9 380,156.04 460,169.38 540,173.51999999999998"/>
+<circle cx="60" cy="163.4" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 2.5 %: 0.210</title></circle>
+<circle cx="140" cy="153.28" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 5 %: 0.232</title></circle>
+<circle cx="220" cy="154.66" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 6 %: 0.229</title></circle>
+<circle cx="300" cy="151.9" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 8 %: 0.235</title></circle>
+<circle cx="380" cy="156.04" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 10 %: 0.226</title></circle>
+<circle cx="460" cy="169.38" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 15 %: 0.197</title></circle>
+<circle cx="540" cy="173.51999999999998" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"><title>2.5 % blows, all, 20 %: 0.188</title></circle>
+<rect x="560" y="216" width="14" height="4" fill="#f2a600"/><text x="580" y="222" fill="#191919">2.5 % blows, all</text>
+</svg>

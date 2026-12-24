@@ -18,3 +18,7 @@
 docs/findings/p42-catboost-targets-2026-11-18/freeze/** -text
 # TK-646: снимки, перенесённые в летопись, сверяются с БД байт в байт — без перевода строк при checkout
 docs/archive/chronicle-2026-11-20/** -text
+# TK-1057 (verifier, remark B): the build cache key and the sync of `alpha-look` compare bytes; without a rule the same commit is LF in the worktree that wrote a file and CRLF in the others, a cache miss
+*.rs text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
