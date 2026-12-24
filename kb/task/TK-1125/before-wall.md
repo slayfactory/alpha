@@ -1,6 +1,6 @@
 # TK-1125 / H-537, page PS-1547: step 0 (blind: no R, no $)
 
-1 October - 18 December 2026, seen days. 537 contracts (538 without LYNUSDT, one of them has no bound in exinfo of 22.12). All numbers measured. Stop here: the coordinator reads this before step 1.
+1 October - 18 December 2026, seen days. 537 contracts (538 without LYNUSDT, one of them has no bound in exinfo of 22.12). All numbers measured. The coordinator read step 0 and said GO for steps 1 - 4; they follow below.
 
 Code: `src/wickentry/beforewall/` (`new-highs before-wall-hours`, `new-highs before-wall`), launcher `tools/p42/tk1125/beforewall/run.sh`. Tables: `before-wall/`; on srv `/data/tk1125/beforewall/`.
 
@@ -110,4 +110,99 @@ The page hoped for 0.31 - 0.40 R by the live lots' spread: the fills cluster (4 
 Blind counts of the two rows: **180 of the 421 fills** come within 60 s of the close of the lot before on the same coin and side (by the arming and by the fill alike); 5 fills are of an order one of whose moves was refused.
 
 The second pass of step 0 gave the same counts, the same orders at once, the same by-bound table and the same rows in the old columns.
+
+## Steps 1 - 4: the reading (seen days, 1 October - 18 December)
+
+**«Candidate on seen days, for the engine and new days»: yes. «The wall adds»: no.** By the page's own naming: «a deep stick comes back, the wall is not shown».
+
+- Main cell (1.5 % / 0.5 %), 421 lots: **+0.83 R a lot**, 95 % [0.45; 1.27] by 3-day blocks (the wider), [0.50; 1.16] by coin-days. Mean win **13.00 $** against mean loss **4.70 $**. Stopped 46 %.
+- The same sign and off zero in both halves (+1.13, +0.55), without IRYSUSDT (+0.79), without 4 December (+0.92). Without the 10 best lots +0.58 [0.24; 1.06].
+- December is weaker: +0.46 against +1.13 in October and +1.07 in November.
+- The true wall on the 15 % coins (313 lots, +0.72) stands **+0.27 R above the line of the false walls, [-0.23; 0.60]**: the band holds zero. The page said beforehand that this needs about 0.5 R (step 0 power: 0.78 - 0.93 R on these lots).
+
+Tables: `before-wall/step1/` (`r-*.tsv`); every lot with R: `step1/lots.tsv.gz`. R is net of 0.049 % fees over the distance to the stop plus the fees; 5 $ of risk a lot.
+
+### The owner's set (% of 500 $; `r-main.tsv`, `r-deposit.tsv`)
+
+| book | lots | $ | % of 500 $ | drawdown $ | Sharpe | won % | plus / minus | mean win / loss $ | worst $ |
+|---|---|---|---|---|---|---|---|---|---|
+| plain sum | 421 | 1 739 | 348 | 101 | 6.57 | 49.9 | 2.75 | 13.00 / -4.70 | -14.99 |
+| one deposit, 1x | 391 | 1 596 | 319 | 76 | 6.35 | 49.4 | 2.74 | 13.01 / -4.63 | -10.52 |
+| one deposit, 2x | 402 | 1 582 | 316 | 76 | 6.34 | 49.0 | 2.64 | 12.92 / -4.70 | -14.99 |
+
+МПП median 5.09 %, the largest 47.8 %; МПУ median -1.82 %, 90th of 100 -2.84 %, the worst -6.59 %. Long 194, short 227.
+
+| slice | lots | R a lot [3-day blocks] | $ | drawdown $ |
+|---|---|---|---|---|
+| all | 421 | +0.83 [0.45; 1.27] | 1 739 | 101 |
+| falls (we buy) | 194 | +0.75 [0.29; 1.49] | 730 | 90 |
+| rises (we sell) | 227 | +0.89 [0.46; 1.30] | 1 009 | 50 |
+| 1 Oct - 8 Nov | 202 | +1.13 [0.41; 1.61] | 1 139 | 101 |
+| 9 Nov - 18 Dec | 219 | +0.55 [0.31; 1.13] | 600 | 63 |
+| fine step | 132 | +0.82 [0.36; 1.14] | 540 | 48 |
+| other step | 289 | +0.83 [0.35; 1.39] | 1 198 | 121 |
+| with the live rule's 60 s of quiet | 256 | +0.92 [0.49; 1.42] | 1 177 | 48 |
+| without fills of a refused move | 416 | +0.84 [0.46; 1.29] | 1 743 | 101 |
+| without the 10 best lots | 411 | +0.58 [0.24; 1.06] | 1 183 | 101 |
+
+### Stops (`r-stops.tsv`)
+
+195 of 421 stopped. R of the stopped lots: median -1.02, 90th of 100 -1.37, worst -3.00 (SYNUSDT, filled 4 % beyond its stop). 40 lots were filled beyond the stop by over 0.5 %.
+
+### The line of the false walls (`r-line.tsv`, coins of the 15 % bound, each wall on its own hours)
+
+| wall, % from the mark | 9 | 10 | 11 | 12 | 13 | **15 (true)** |
+|---|---|---|---|---|---|---|
+| lots | 1 507 | 1 096 | 812 | 640 | 547 | 313 |
+| R a lot | +0.14 | +0.28 | +0.22 | +0.20 | +0.43 | **+0.72** |
+| stopped % | 61 | 62 | 70 | 69 | 72 | **52** |
+| median blow % | 10.3 | 11.0 | 12.1 | 13.1 | 13.8 | 15.0 |
+
+- R: the line at 15 % reads +0.45; the true wall is +0.27 above it, [-0.23; 0.60] (blocks), [-0.10; 0.58] (coin-days).
+- Stopped share: the line reads 79 %, the true wall 52 %: -26 points [-39; -13]. A row, not the word: a price cannot print through the true wall until the mark moves, and can through a false one.
+
+### Neighbours and the other exit (rows; the same touches, they prove nothing)
+
+| row | lots | R a lot [blocks] | $ | drawdown $ | won % | stopped % |
+|---|---|---|---|---|---|---|
+| **main 1.5 % / 0.5 %** | 421 | +0.83 [0.45; 1.27] | 1 739 | 101 | 50 | 46 |
+| place 0.5 % | 331 | +1.98 [1.13; 2.92] | 3 285 | 125 | 48 | 56 |
+| place 1 % | 359 | +1.22 [0.68; 1.79] | 2 185 | 100 | 49 | 53 |
+| place 2 % | 454 | +0.62 [0.34; 0.91] | 1 402 | 108 | 52 | 41 |
+| stop 0.25 % | 421 | +0.91 [0.50; 1.39] | 1 912 | 115 | 47 | 51 |
+| stop 1 % | 421 | +0.69 [0.38; 1.07] | 1 462 | 63 | 54 | 40 |
+| half-way target instead of MACD | 421 | +0.95 [0.64; 1.35] | 2 011 | 51 | 65 | 35 |
+
+### With the live rule on one 500 $ deposit (`r-joint.tsv`, `r-pairs.tsv`; cell 1504, mended exits, each of its four grids)
+
+| 1x deposit | live alone | H-537 alone | both | both at live's drawdown |
+|---|---|---|---|---|
+| $ | 1 306 - 1 352 | 1 596 | 2 665 - 2 721 | 2 837 - 3 087 |
+| drawdown $ | 147 - 153 | 76 | 134 - 143 | |
+| Sharpe | 8.44 - 8.99 | 6.35 | 8.78 - 8.89 | |
+
+Both hold, or held within 60 s, a lot of one coin and side at 188 - 195 of the 421 fills. Our price is the better one in 177 - 181 pairs of 188 - 195, by 7.6 - 8.1 % (median); the live lot entered first, 3.7 s earlier (median). In those pairs our lots made +644 to +700 $, the live lots -264 to +134 $.
+
+### After the fill, the touch, the refusal (rows, after the reading; `r-after.tsv`; true wall 1.5 %, move our way from our price, median / mean %)
+
+| row | n | 1 s | 10 s | 60 s |
+|---|---|---|---|---|
+| filled on a strict pass | 421 | +0.48 / +1.67 | +1.54 / +1.54 | +3.79 / +2.07 |
+| turned at the price | 2 | +6.8 / +5.9 | +15.5 / +11.5 | +16.7 / +13.6 |
+| refused at arrival | 569 | -1.18 / -0.11 | -1.49 / -1.28 | +2.84 / +6.67 |
+
+### Ten lots by hand (`before-wall/step1/hand_exits.txt`, times GMT+4)
+
+**10 of 10 the same** beside the public aggTrades zips and the mark rows (stop level, touch, exit print, R), the five largest losses among them: SYNUSDT 05.12 03:10 (-3.00 R), KOMAUSDT 05.12 02:47 (-2.10), TAKEUSDT 05.12 03:08 (-2.03), AGTUSDT 02.12 07:41 (-1.85), SAPIENUSDT 07.12 11:30 (-1.84). The MACD bar's close is the reader's; the rest is redone.
+
+### Not checked
+
+- A mark row known later than stamp + 95 ms (the recorder of these files is at 204 ms median): the order would be priced from an older wall.
+- Our own order's effect on the book, and a market exit refused by the price bound.
+- New days: every number here is from days whose rows were seen before the page was written.
+- The candidate bar was passed by a cell chosen after its own 8 levels x 3 horizons on these days.
+
+### Time
+
+Step 0 again 135 s, exits 29 s, reading 1 s (srv, 5 threads).
 
