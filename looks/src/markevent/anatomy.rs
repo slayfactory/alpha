@@ -756,6 +756,14 @@ fn spread(c: &Ctx, rows: &[P]) -> String {
 
 fn tables(c: &Ctx, rows: &[P]) -> String {
     let mut s = format!("## paths, % of the last print before the stamp, in the row's way (open half)\ntable | rows | coin-days | what | {}\n", head());
+    // coins with a moved row (0.3 % and more) by second
+    let mut crowd: HashMap<i64, HashSet<u16>> = HashMap::new();
+    for p in rows.iter().filter(|p| p.moved.abs() >= 0.3) {
+        crowd
+            .entry(p.s.div_euclid(1_000))
+            .or_default()
+            .insert(p.coin);
+    }
     for (name, keep) in cuts(c) {
         let list = open_live(rows, &*keep);
         if list.len() < 30 {
@@ -833,6 +841,52 @@ fn tables(c: &Ctx, rows: &[P]) -> String {
                     .filter(|p| Some(p.s.div_euclid(DAY_MS)) != top_day),
                 |p| &p.all
             ))
+        );
+        let hour = |p: &P| p.s.div_euclid(super::HOUR_MS);
+        let mut hours: [BTreeMap<i64, f64>; 2] = Default::default();
+        for p in &list {
+            let at = |h: usize| way(p) * f64::from(p.all[h]);
+            for (k, x) in [at(AT_250), at(BACK.end - 1) - at(AT_250)]
+                .into_iter()
+                .enumerate()
+            {
+                if x.is_finite() {
+                    *hours[k].entry(hour(p)).or_default() += x;
+                }
+            }
+        }
+        let top = |k: usize, sign: f64| {
+            hours[k]
+                .iter()
+                .max_by(|a, b| (sign * a.1).total_cmp(&(sign * b.1)))
+                .map(|x| *x.0)
+        };
+        let without = |h: Option<i64>| {
+            mean_of(list.iter().copied().filter(|p| Some(hour(p)) != h), |p| {
+                &p.all
+            })
+        };
+        let (push_hour, back_hour) = (top(0, m[AT_250].signum()), top(1, -1.0));
+        let stamp = |h: Option<i64>| {
+            h.and_then(|h| chrono::DateTime::from_timestamp_millis(h * super::HOUR_MS))
+                .map_or_else(String::new, |t| t.format("%d.%m %H h").to_string())
+        };
+        let crowded = list
+            .iter()
+            .filter(|p| {
+                crowd
+                    .get(&p.s.div_euclid(1_000))
+                    .is_some_and(|c| c.len() >= 20)
+            })
+            .count();
+        let _ = writeln!(
+            s,
+            "{tag} | without the largest clock hour: step to +250 ms {:+.3} (hour {}), step back {:+.3} (hour {}); rows in seconds with 20 and more coins moved {:.3}",
+            without(push_hour)[AT_250],
+            stamp(push_hour),
+            back_step(&without(back_hour)),
+            stamp(back_hour),
+            n(crowded) / n(list.len())
         );
         let far: [f64; 4] = std::array::from_fn(|k| {
             // on = the far end the row's way, back = against it
