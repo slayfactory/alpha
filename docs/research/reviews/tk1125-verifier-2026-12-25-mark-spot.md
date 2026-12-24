@@ -11,7 +11,7 @@
 | sentence | verdict |
 |---|---|
 | 1. The aggregate leads, 163 of 191 | **stands, smaller**: 85 % as counted, 71 % when each answer has its own best size |
-| 2. The larger-turnover venue is best in 94 of 189, chance 65 | **wrong, a fault of the code: 129 of 188, chance 71** |
+| 2. The larger-turnover venue is best in 94 of 189, chance 65 | **wrong, a fault of the code: 129 of 188, chance 71** (trades to the row's own moment; the delta below has the count to quote) |
 | 3. A row carries prices 1 - 2 s old | **stands**, no clock error can make it |
 | 4. Way right 75 of 100 | true only of rows that moved; **known beforehand: 63 of 100 (index), 71 (mark); no size reaches the cap's 95** |
 | the note's «Beats our futures» | **wrong way round**: at equal size our futures beat the spot sum |
@@ -41,9 +41,9 @@
 
 ## 3. The age of the prices
 - The whole index on tape, rows of 0.3 %, skill by L: 0.15 at 1 000, 0.27 at 1 500, **0.30 at 1 800**, 0.28 at 2 000, 0.08 at 3 000 ms. The best L over draws of the blocks: 1 600 - 1 800.
-- Rows of 1 % and more after a row under 0.2 %, when a tape had gone half of the move: the crowd at 1 750 - 2 000 ms before the stamp for our futures, Bybit, Bitget, Gate, KuCoin and OKX, 1 750 - 2 750 for Binance spot. Later than 500 ms before the stamp: 1.8 % for our futures, 0.6 - 4.3 % for the venues. A row takes in a second, so half of the move is seen about half a second before the row's own moment: 1.25 - 1.5 s.
+- Rows of 1 % and more after a row under 0.2 %, when a tape had gone half of the move: the crowd at 1 750 - 2 000 ms before the stamp for our futures, Bybit, Bitget, Gate, KuCoin and OKX, flat from 1 750 back for Binance spot. Later than 500 ms before the stamp: 1.8 % for our futures, 0.6 - 4.3 % for the venues. A row takes in a second, so half of the move is seen about half a second before the row's own moment: 1.25 - 1.5 s.
 - **Clock:** our futures' prints carry the stamp's own clock and stand where the six venues stand. And one clock for all, the vendor's recorder: in the drawn rows the prints reached it 117 - 138 ms after the trade, the mark rows 183 - 230 ms after the stamp. When a row came, the recorder already had futures prints of 7 - 47 ms before its stamp. A clock error of a second is not possible.
-- The moment is not one number: in the drawn rows AINUSDT's holds prices younger than 1 750 ms, `龙虾USDT`'s (24.11) had not taken in a jump of 5.7 % that stood 1 750 ms before.
+- The moment is not one number: in the drawn rows AINUSDT's holds prices younger than 1 750 ms, `龙虾USDT`'s (25.11) had not taken in a jump of 5.7 % that stood 1 750 ms before.
 
 ## 4. What is known beforehand
 
@@ -56,7 +56,7 @@
 | 3 % and more | 1 290 | 71 | 65 | **84** | 75 |
 | the cap's catch-up | 1 622 | | | **95** [93; 97] | |
 
-- **No size of the forecast tells as well as the cap.** 3 - 5 %: mark's way 84 [81; 87]. Best corner found: 5 % and more with futures and spot one way, 89 [84; 95] on 183 rows. With our futures added, at 500 ms, or by the level against the last row instead of the move: not better (81 - 86; 60 - 76 by the level).
+- **No size of the forecast tells as well as the cap.** 3 - 5 %: mark's way 84 [81; 87]. Best corner found: 5 % and more with futures and spot one way, 89 [84; 95] on 183 rows. With our futures added, at 500 ms, or by the level against the last row instead of the move: not better (81 - 86 from 2 % on; 60 - 77 by the level).
 - It says about twice what comes: said 1.33, came 0.64; said 3.69, came 1.71. Halve it.
 - All of this in hours of blows of 5 %, chosen afterwards. Other hours were not read; there it can only be worse (a guess).
 
@@ -99,3 +99,33 @@ Every price of every venue at the three moments is equal.
 - The factor of an answer is chosen afterwards on the same rows, for both sides alike.
 - srv `/` had 8.6 - 11 GB free while I worked, under the 15 GB agreed: not mine (1.3 MB), somebody should look.
 - The build hook of the owner's PC (`alpha_one_build.py`, line 77) refuses builds by ssh too: its exemption holds two backspace bytes where `\b` was meant. The reader was built on Sofia by a script; the hook was not touched.
+
+---
+
+# Delta @ dd32ea35a (25.12.2026) - LAND
+
+**1. The leader count: both are right, the executor's set is the better one.** All leader numbers of the record above (129 of 188, 86 of 111, 163 of 191) were read with trades **to the row's own moment**, stamp - 1 750, as his first table was. I did not say so: my omission. My reader, run again at both horizons:
+
+| | row's moment (stamp - 1 750) | **950 ms before the stamp** |
+|---|---|---|
+| larger turnover is the best, my first set | 129 of 188 | 119 of 188 |
+| the same, coins of two and more venues by name | 123 of 182 | 113 of 182 |
+| the executor (SQDUSDT added, a hit) | 124 of 183, chance 66 | **114 of 183, chance 66** |
+| Binance spot the best where it is, first set / his | 86 of 111 / 80 of 105 | 76 of 111 / **70 of 105** |
+| the sum beats the best single, first set / his | 163 of 191 / 157 of 185 | 167 of 191 / **162 of 185** (mine 161: SQDUSDT) |
+
+- **Six coins differ**: ACE, AT, EDEN, GUN, THE, TST have only the two Binance tapes, one venue. There «the larger is the best» cannot fail: six free hits in my 129. He is right to drop them.
+- **SQDUSDT**: his reader drops its KuCoin tape without a word (`read.rs:479`, heard at fewer than three rows of the unit check), mine keeps it. One coin, no sentence hangs on it.
+- Every other cell of his new `leaders-coins.tsv` equals mine within 0.002 at both horizons (1 618 of 1 626, the eight are SQDUSDT and rounding of its sum).
+- **The sentence for the owner:** «0.95 s before the row the more liquid spot is the best single one in 114 of 183 coins (chance 66); the sum of the spots beats even the best single one in 162 of 185.» At the row's own moment, 1.75 s before the stamp: 124 of 183 and 157 of 185. The 129 of 188 he was told is of that moment and holds six coins that have no second venue: the direction stands, 69 % becomes 62 %.
+
+**2. `leaders.rs`:** hits by the venue's name, `on` once a coin, chance by distinct venues, coins of one venue out, a cross pair has no turnover of its own. The test holds a coin with two tapes, the hit on either, and a venue without a turnover. Right.
+
+**3. Texts:** all as asked, or changed with the reason given (his set, both horizons). Left over:
+- § 4, «Against the verifier's own count»: "SQDUSDT (one venue more in this reader, a hit)" → "SQDUSDT (one venue fewer in this reader: its KuCoin tape is heard at under three rows of the unit check; a hit)".
+- § 4, last line → "a more liquid venue is best in 62 of 100 coins at 950 ms (68 at the row's moment); take the aggregate."
+- The card has no line on F3, and `mark-study.md` § 5 still says «F3 | being counted». Card: "35. **25.12.** **The spot venues behind the index** (F3, `kb/task/TK-1125/mark-spot.md`): a row carries prices 1 - 2 s old; the sum leads (162 of 185 coins at 950 ms), the larger-turnover venue is the best single one in 114 of 183 (chance 66); forecasts of 1 % go the mark's way in 78 of 100, the cap in 95." § 5: "counted, blind".
+
+**4. Code and CI.** GC and Quality are green on dd32ea35a, read, not rerun. No computing line changed by the lints (float comparisons by bits, two type names); the tables of the rebuild, the clock and the cap are the old ones byte for byte after the new read, the 969 committed lines of `foretell.tsv` all stand in it, the leader tables equal the files on srv. The module's allow has a reason; **two `#[allow(clippy::too_many_arguments)]` have none** (`Lead::row`, `pass2`), the only ones in `looks/`: add `, reason = "one call, every argument another table"`. Master 15a81024b is merged, the only change outside the look is `Cargo.lock` and this record. `kb.py check`: 0 errors.
+
+**5. `hand.md`** against the raw files: NIGHTUSDT and 1000SATSUSDT, every price at the three moments and every weighted sum equal; BANUSDT the same for Gate and Bybit (KuCoin silent, he leaves it out). The column «its last trade, ms before» is the age of the last kept price, not of the last trade (36 against 18 ms, 255 against 243): nothing hangs on it.
