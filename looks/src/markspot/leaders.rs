@@ -222,16 +222,62 @@ impl Lead {
     }
 }
 
+/// The leaders over the judged coins, by the venue's name: a venue with two tapes counts once a coin.
+#[derive(Default)]
+struct Count<'a> {
+    /// venue -> (coins it is on, coins it is the best of, coins it has the larger turnover of)
+    by: BTreeMap<&'a str, (usize, usize, usize)>,
+    top_known: usize,
+    top_best: usize,
+    /// the sum of 1 / venues of the coin over `top_known`
+    chance: f64,
+    sum_beats: usize,
+    skill_sum: f64,
+    skill_best: f64,
+    skill_top: f64,
+}
+
+fn count<'a>(judged: &[&'a Lead], a: usize, big: bool) -> Count<'a> {
+    let mut c = Count::default();
+    for &l in judged {
+        let skill = |i: usize| {
+            if big {
+                l.skill_big(a, i)
+            } else {
+                l.skill(a, i)
+            }
+        };
+        let venues = l.distinct();
+        for &v in &venues {
+            c.by.entry(v).or_default().0 += 1;
+        }
+        let best = l.best(a, big);
+        c.by.entry(&l.venues[best]).or_default().1 += 1;
+        c.sum_beats += usize::from(skill(l.venues.len()) > skill(best));
+        c.skill_sum += skill(l.venues.len());
+        c.skill_best += skill(best);
+        if let Some(top) = l.top() {
+            c.by.entry(&l.venues[top]).or_default().2 += 1;
+            c.top_known += 1;
+            c.top_best += usize::from(l.venues[top] == l.venues[best]);
+            c.chance += 1.0 / venues.len() as f64;
+            c.skill_top += skill(top);
+        }
+    }
+    c
+}
+
 pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
     leads.sort_by(|a, b| a.coin.cmp(&b.coin));
-    let mut t = String::from("coin\trows\trows 0.3 %+\tvenue (turnover $ of the day before): skill on rows 0.3 %+ with trades to the row's moment / 250 / 500 ms earlier; skill on all rows at the moment\tsum: the same\tbest on rows 0.3 %+ at the moment\tlargest turnover\n");
+    let mut t = String::from("coin\trows\trows 0.3 %+\tvenue (turnover $ of the day before): skill on rows 0.3 %+ with trades to stamp - 950 / the row's moment / 250 ms earlier / 500 ms earlier; skill on all rows at 950\tsum: the same\tbest on rows 0.3 %+ at 950\tlargest turnover\n");
     for l in leads.iter() {
         let one = |i: usize| {
             format!(
-                "{:.3} / {:.3} / {:.3}; {:.3}",
+                "{:.3} / {:.3} / {:.3} / {:.3}; {:.3}",
                 l.skill_big(0, i),
                 l.skill_big(1, i),
                 l.skill_big(2, i),
+                l.skill_big(3, i),
                 l.skill(0, i)
             )
         };
@@ -263,49 +309,34 @@ pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
     let mut t = String::new();
     let judged: Vec<&Lead> = leads
         .iter()
-        .filter(|l| l.venues.len() >= 2 && l.big >= LEAST_BIG)
+        .filter(|l| l.distinct().len() >= 2 && l.big >= LEAST_BIG)
         .collect();
-    t.push_str(&format!("coins with two and more spot venues on tape: {}; judged ({LEAST_BIG}+ rows of 0.3 %): {}\n", leads.iter().filter(|l| l.venues.len() >= 2).count(), judged.len()));
+    t.push_str(&format!("coins with two and more spot venues on tape: {}; judged ({LEAST_BIG}+ rows of 0.3 %): {}\n", leads.iter().filter(|l| l.distinct().len() >= 2).count(), judged.len()));
     for big in [true, false] {
-        for (a, ahead) in EARLIER.iter().enumerate() {
-            // venue -> (coins it is on, coins it is the best of, coins it is the larger turnover of)
-            let mut by: BTreeMap<&str, (usize, usize, usize)> = Default::default();
-            let (mut top_known, mut top_best, mut chance, mut sum_beats) =
-                (0usize, 0usize, 0.0, 0usize);
-            let (mut skill_sum, mut skill_best, mut skill_top, mut skill_top_n) =
-                (0.0, 0.0, 0.0, 0usize);
-            let skill = |l: &Lead, i: usize| {
-                if big {
-                    l.skill_big(a, i)
-                } else {
-                    l.skill(a, i)
-                }
-            };
-            for l in &judged {
-                for v in &l.venues {
-                    by.entry(v).or_default().0 += 1;
-                }
-                let best = l.best(a, big);
-                by.entry(&l.venues[best]).or_default().1 += 1;
-                sum_beats += usize::from(skill(l, l.venues.len()) > skill(l, best));
-                skill_sum += skill(l, l.venues.len());
-                skill_best += skill(l, best);
-                if l.turn.iter().all(|x| x.is_finite()) {
-                    if let Some(top) =
-                        (0..l.venues.len()).max_by(|&x, &y| l.turn[x].total_cmp(&l.turn[y]))
-                    {
-                        by.entry(&l.venues[top]).or_default().2 += 1;
-                        top_known += 1;
-                        top_best += usize::from(top == best);
-                        chance += 1.0 / l.venues.len() as f64;
-                        skill_top += skill(l, top);
-                        skill_top_n += 1;
-                    }
-                }
-            }
+        let lag = leads.first().map_or(0, |l| l.lag);
+        for (a, ahead) in earlier(lag).into_iter().enumerate() {
+            let c = count(&judged, a, big);
             let n = judged.len() as f64;
-            t.push_str(&format!("\n{} trades up to {ahead} ms before the row's own moment\n  the best single venue is the one of the larger turnover of the day before: {top_best} of {top_known} coins (chance {chance:.0})\n  the weighted sum beats the best single venue: {sum_beats} of {}\n  mean skill over coins: sum {:.3}, best single (chosen with hindsight) {:.3}, the larger-turnover venue {:.3}\n  venue: coins it is on, coins it is best of, coins it has the larger turnover of\n", if big { "rows of 0.3 % and more;" } else { "all rows;" }, judged.len(), skill_sum / n, skill_best / n, skill_top / skill_top_n as f64));
-            for (v, (on, best, top)) in &by {
+            t.push_str(&format!(
+                "\n{} trades up to {} ms before the stamp\n",
+                if big {
+                    "rows of 0.3 % and more;"
+                } else {
+                    "all rows;"
+                },
+                ahead + lag
+            ));
+            t.push_str(&format!("  the best single venue is the one of the larger turnover of the day before: {} of {} coins (chance {:.0})\n", c.top_best, c.top_known, c.chance));
+            t.push_str(&format!(
+                "  the weighted sum beats the best single venue: {} of {}\n",
+                c.sum_beats,
+                judged.len()
+            ));
+            t.push_str(&format!("  mean skill over coins: sum {:.3}, best single (chosen with hindsight) {:.3}, the larger-turnover venue {:.3}\n", c.skill_sum / n, c.skill_best / n, c.skill_top / c.top_known as f64));
+            t.push_str(
+                "  venue: coins it is on, coins it is best of, coins it has the larger turnover of\n",
+            );
+            for (v, (on, best, top)) in &c.by {
                 t.push_str(&format!("    {v}: {on}, {best}, {top}\n"));
             }
         }
@@ -313,3 +344,7 @@ pub fn write(out: &Path, leads: &mut [Lead]) -> Result<()> {
     std::fs::write(out.join("leaders.txt"), t)?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "leaders_tests.rs"]
+mod tests;
