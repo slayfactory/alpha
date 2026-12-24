@@ -72,7 +72,7 @@ Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six
 
 ## МПУ / МПП of the moved exits (25.12.2026, `t3/tk1125-site-mpu`)
 
-**The way out on the page was right, the moves were not; `fills.tsv` and `lots.tsv` were not either.** The exporter counts a trade's worst and best move itself, from the tape, and did stop at the new way out, but it took whole milliseconds: prints of the fill's ms traded before the fill counted as the trade's. Against the lot's own moves (the mended column, costs taken out) the served page was off by over 2 cents in 71 / 76 / 76 / 78 of its 409 / 409 / 410 / 412 trades (fixed 1x / 2x, reinvested 1x / 2x); the check of the first version (`one-clock/page_moves.py`) compared with whole ms and could not see it. Mended below: «the page's moves».
+**The way out on the page was right, the moves were not; `fills.tsv` and `lots.tsv` were not either.** The exporter counts a trade's worst and best move itself, from the tape, and did stop at the new way out, but it took whole milliseconds: prints of the fill's ms traded before the fill counted as the trade's, and so did prints of the way out's ms after our own. Against the lot's own moves (the mended column, costs taken out) the served page was off by over 2 cents in 71 / 76 / 76 / 78 of its 409 / 409 / 410 / 412 trades (fixed 1x / 2x, reinvested 1x / 2x); the check of the first version (`one-clock/page_moves.py`) compared with whole ms and could not see it. Mended below: «the page's moves».
 
 - `book stop-news` now counts `mfe_bps` / `mae_bps` of a moved row again, by the engine's measure: from the fill print (the first of the fill's ms strictly beyond the price, on the filling side) to the print of the way out. Counted over the run's own exit it gives the engine's numbers on all 2 724 stop lots (`moves_not_as_stored 0`; a first version with a touch as the fill missed one BTWUSDT lot). 4 tests pass (srv).
 - Before / after, four grids (`one-clock/moves_cmp.py`): 5 283 rows of 3404, 520 moved, **208 changed**, none of the unmoved (byte for byte equal); no other column differs, `rr-lots.tsv` and `blow-orders.tsv` equal, so $, fills, equity and drawdown are the same. Largest change 500 bps of the best move, 250 of the worst.
@@ -82,7 +82,7 @@ Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six
 |---|---|---|---|
 | POWERUSDT short | 11.12 14:25:24 | worst 0.74 % of 500 $ (113 bps) | -3.27 |
 | BTWUSDT long | 11.10 10:16:01 | best 0.64 % (94 bps) | +7.50 |
-| FIGHTUSDT short | 11.12 10:36:49 | worst 0.54 % (95 bps) | -2.98 |
+| FIGHTUSDT short | 11.12 10:36:49 | worst 0.54 % (95 bps) | -2.98 then, -2.71 since the moves run from the fill print |
 
 - A re-export into `/dev/shm` with the stored exporter code equals the live data: 1 640 of 1 640 rows of the four countings, 412 trade rows, 414 files; only the version stamp differs. Nothing was published by this step.
 - Not touched: `rr-lots.tsv`'s `mfe_r` / `mae_r` (read by `book hold`) still end at the old exit.

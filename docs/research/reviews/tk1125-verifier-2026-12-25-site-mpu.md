@@ -54,3 +54,22 @@ The code, the table and the scripts need no change either way.
 
 ## 5. Not checked
 The page in a browser; the other books; `rr-lots.tsv`'s `mfe_r` / `mae_r`, which the note names as left at the old way out.
+
+## 6. Delta: 2d3e337a7, then 8db035dbc576419fae1f3b07a0bd69aae4a6efe5
+**Verdict: LAND.** The page's moves are now the trade's own.
+Scope vs owner words: «в анализе используй мпп и мпу тоже» - on `wk-step` they can be used. «а мпу тут авг или минимальный» - per trade it is the deepest point, from the fill print to the way-out print, after fees; the page's lines «медиана» and «хуже всех» are the median and the deepest over trades.
+Speed first: 181 coin-days in four parts, the longest 58 s; no engine, no export, no build.
+
+- **My own recount of the served index from raw prints: 0 off** in 409 / 409 / 410 / 412 trades and in the trade list, largest gap 0.01 $. The same script on the kept copy gives 71 / 76 / 76 / 78.
+- The exporter's `life_span` is the rule of `life_moves`; its three tests pass. From 0 at the entry price: one trade (324, CROSSUSDT) so shows a larger best move than before, by 0.12 $ in fixed 1x. All others got smaller or stayed.
+- **Nothing else moved.** 415 files as served against `wk-step.pre-moves`: all but `trades/index.json` equal byte for byte. In it only `mfe`, `mae` (78 rows) and the version differ. $ 942.30 / 1 773.72 / 2 200.44 / 5 736.39, won 230 / 230 / 231 / 228, as before. No tick file and no `index.html` was written. Median best 9.48 -> 9.31 $, median worst -4.11 $ as before (fixed 1x).
+- **The four older sets are offered without a word.** The list «Какая книга сделок» holds «4 мс», «Текущая», «Новый импульс», «Плюс ведём», the hint says «которая была по сделке до выхода» for every set, and no text of the four says otherwise. Recounted by my own reader: «4 мс» 62 of 367 off, as the note says, up to 3.03 $, median best 8.72 against 8.62, worst the same. The three `wk-macd-*` were not recounted.
+- **The cheapest honest fix:** no export. `moves_books.py` already counts the right two numbers for every one of these trades; let it write them into the four `trades/index.json` (0.1 - 1.3 MB each) with a new `v`, as `wk-step`'s swap changed that file alone. Until then one clause in the page's two hints: «в книгах «4 мс», «Текущая», «Новый импульс», «Плюс ведём» считано по целым миллисекундам: завышено у 62 из 367, 544 из 4 767, 483 из 3 908 и 438 из 3 908 сделок».
+- The merge 8db035dbc: against 2d3e337a7 only master's files and the card; against master only the branch's own 12 files. Items 33, 34, 36, 37, 38, 40, 41 stand in order, no conflict mark. `kb.py check` 0 errors.
+
+Texts, not blocking:
+1. Note, the table of three trades: FIGHTUSDT short shows -2.71 on the page now, not -2.98. The other two stand.
+2. Note, first paragraph, «prints of the fill's ms traded before the fill counted as the trade's»: add «, and so did prints of the way out's ms after our own».
+3. `tk1125-verifier-2026-12-24-site-one-clock.md` on master still says «15 of the 409 trades» of the page; the corrected file is on `t3/tk1125-behind-verify`, please bring it with this record.
+
+May go now: `wk-step.pre-one-clock` and `one-clock/site/code` (section 4). `wk-step.pre-moves` is the way back of this swap.
