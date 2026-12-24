@@ -28,7 +28,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 - **A3.** Wave after wave: what the next row does to a wave's end; is the last wave the end of the stick («иссякание ее инерции»).
 
 ### F. Foretelling the row (no money; all days open)
-- **F1.** The cap's catch-up: done, 81 of 100 the right way on 2 893 rows, and those are 0.5 % of the 610 734 rows of 0.3 % and more.
+- **F1.** The cap's catch-up: 95 of 100 the right way on the 2 368 rows that go on (21 of 100 on the 525 that point back: silent there), and those are 0.4 % of the 610 734 rows of 0.3 % and more.
 - **F2.** Our own futures' part of the index (M2) as a forecast 950 ms before the stamp.
 - **F3.** The spot of the venues we can hold (OKX, Bybit, Bitget, Kraken, Binance, Gate, KuCoin where its archive has the coin): how much of the next index row each foretells from its trades up to the send, alone, by weights, by the plain median; by the share of the index the tapes cover. **Leads** = foretells the next row best, not «prints first».
 - **F4.** What stays unseen: Binance Alpha (0.22 - 0.26 of the weight, the heaviest). Only a record from now on tells; the owner's word is needed.
@@ -36,26 +36,37 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 ### T. Money (a page each, registered before its first number)
 - **T1** in before the wave, out after it, by market (H-544). **T2** against the row after the last wave (H-545). **T3** the live rule by the phase of the second, a label (H-545). **T4** a limit laid out before the stamp where the wave should end, out when it is given back. **T5** the wall by the foretold row (H-543).
 
-## 3. How a false yes is kept out
-- No price around a row has been opened on any day. The days are cut before the first look: an open half to look at, a closed half opened once for one frozen rule a question (the cut: the critic's section; written here before the first run).
-- The same reading on empty clocks: the stamps moved by 500 ms; the rows of another coin in the same second; the same move of the price, and the same gap futures / index, in seconds with no row of size.
-- The stored rows are of hours near a blow or near the wall. A random draw of coin-hours is fetched and every rate is given for it too.
-- One lot a coin and side at a time; bands by 3-day blocks and by coin-days, the wider; without the largest coin and the largest day.
-- The count of everything tried is kept in section 5, the lines without a word included.
+## 3. How a false yes is kept out (the critic's section «How this study must be built», 24.12)
+- **The cut.** No price move around a row has been opened on any day. The 27 blocks of 3 days from 1 October are sorted by their runs of foretelling rows and dealt A B B A (blind). **Open half:** blocks 1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27. **Closed half:** 4, 7, 9, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25. Block n = days 3n - 2 to 3n counted from 1 October. 1 584 rows / 1 571, 1 149 runs / 1 197. The closed half is closed for moves and $ around the rows; the ms of the second, the cap, the ends of the sticks and the live lots were counted on all days.
+- To the closed half goes one frozen rule a question, at most four in all, in a fixed order, judged together (Holm). A rule changed after its closed read is a new hypothesis for new days. Both halves are one autumn: they say nothing about whether it lasts.
+- **Four controls of the anatomy, a yes must pass all:** (1) the drawn zero: inside every blow the labels «moved» and «foretold» dealt anew among seconds of the same age since its start, 1 000 times; (2) the same gap futures / index in a second with a quiet row; (3) the same move of the price in a second with a quiet row; (4) the clock moved by 500 ms.
+- Rows beside: the index alone or with the futures (did the futures go 1 % that way in the last 10 s); our futures' weight in the index 0 or above; the minute's first second left out; one vote a coin-day.
+- The stored hours are those near a blow or near the wall; 5 026 further coin-hours whose minute mark candle spans 2.9 % and more make the list of capped rows whole. For rows of 0.3 - 1 % a random draw of coin-hours is read beside.
+- One lot a coin and side at a time; bands by 3-day blocks and by coin-days, the wider; without the largest coin and the largest day. Every look gets a line in the ledger, § 5.
 
 ## 4. How a false no is kept out
-- Before each test the smallest effect it can see in 80 of 100 is printed. A test that cannot see two fees says «not seen», never «no».
-- A «no» is said about a form (by market, by limit, this horizon), never about the wave. Before «no» a question is asked in a second form that would see the effect if it were there: gross before net, the maker's side beside the taker's, 200 ms beside 10 s.
-- Rows that no printed number foretells are 99.5 % of the big ones: a «no» on the foretold rows says nothing about them until F2 and F3 are done.
+- The mechanics are asked on all rows of 0.3 % and more as a slope over the size of the row, not a threshold; pairs inside a blow (this second against its own quiet second); beside the mean the share of signs.
+- The whole path from - 1 s to + 60 s with the furthest point each way, no way out chosen beforehand; ten horizons judged by the largest of all against the drawn zero = one test.
+- The gross move first, from the price before the row, then what each way in costs: market at our own side's prints, a limit laid before the wave.
+- The result as a curve over how late we know the row: 0, 50, 95, 150, 250 ms.
+- Three splits named beforehand: which wave of the run, thirds of the gap, fall / rise. Every question two-sided: with the row and against it.
+- **Three words only. Yes:** off zero against the drawn zero and inside the gap cells. **No:** the upper edge of the band is under the cost of the cheapest way in and out (0.049 % limit and market, 0.07 % market twice). **Everything else: «not decidable, sees X %».** A table without its X is not a result. A half is expected to see 0.29 - 0.55 % a lot (model).
+
+## 4a. The order, by worth
+1 anatomy (A) · 2 the whole debt of the mark by the cap, 2 - 3 rows ahead (F1) · 3 our live lots by the phase (T3) · 4 money after the wave (T2) · 5 money before the wave (T1) · 6 a limit laid out for the wave (T4) · 7 when the exchange reads the mark (M3, M4) · 8 the spot of the venues (F3), first from the tapes we can hold · 9 the rest of the formula (M1). M2, the 5 % rule of the index, runs beside: it is blind and answers his «почему там именно 5%».
 
 ## 5. The state
 
 | question | state | where |
 |---|---|---|
 | section 1, F1 | counted, blind | critic's record |
-| T1, T2, T3 | page written, blind counts being made | `mark-event-draft.md` |
+| T1, T2, T3 | page written, critic's texts in, blind counts being made; money waits for A | `mark-event-draft.md` |
 | T5 | page written, waits for T1 | `own-mark-draft.md` |
-| M1 - M4, F2 | next | |
+| M1, M2, M4, F2 | being counted, blind | `mark-mechanics.md` |
 | F3 | next | |
-| A1 - A3 | after the cut of the days | |
+| A1 - A3 | page written, first run on the open half | `mark-anatomy-draft.md` |
 | T4 | after A | |
+
+## 6. The ledger of looks at the open half
+| n | question | cut, horizon | result | date |
+|---|---|---|---|---|

@@ -1,0 +1,14 @@
+rows that foretell 0.3 % and more: 3155, themselves at the cap 3155; unbroken runs one way 2346; within 60 s of a blow of 5 % 2342
+next foretold | way | the row itself | rows | coin-days | the next row did move 0.3 % and more the same way
+1 quiet | the blow's way | 1 0.3 - 1 % | 21648 | 1407 | 0.25
+1 quiet | the blow's way | 2 1 - 3 % | 7927 | 1278 | 0.35
+1 quiet | the blow's way | 3 at the cap | 65 | 59 | 0.57
+1 quiet | the way back | 1 0.3 - 1 % | 17831 | 1288 | 0.19
+1 quiet | the way back | 2 1 - 3 % | 3074 | 598 | 0.29
+1 quiet | the way back | 3 at the cap | 6 | 5 | 0.83
+2 between | the blow's way | 3 at the cap | 254 | 189 | 0.55
+2 between | the way back | 3 at the cap | 38 | 28 | 0.55
+3 more to come | the blow's way | 3 at the cap | 1474 | 502 | 0.92
+3 more to come | the way back | 3 at the cap | 194 | 83 | 0.83
+4 back | the blow's way | 3 at the cap | 263 | 75 | 0.75
+4 back | the way back | 3 at the cap | 112 | 37 | 0.54
