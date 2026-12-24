@@ -2,7 +2,7 @@
 
 use super::data::Coin;
 use super::m1::month;
-use super::stats::{lad_slope, quantile, Boot};
+use super::stats::{lad_slope, quantile, slot, val, Boot};
 use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -23,6 +23,9 @@ const SIZES: [(f64, f64, &str); 8] = [
 const KNEES: [f64; 11] = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 1e9];
 const GROUPS: [&str; 4] = ["own 0", "own under 0.25", "own 0.25+", "no weights"];
 const DRAWS: usize = 200;
+
+/// (month, coin) -> today's weight and the (jump, index step) pairs.
+type CoinMonths = HashMap<(&'static str, usize), (f64, Vec<(f64, f64)>)>;
 
 /// One jump. All moves in %, signed by the way of the jump.
 #[derive(Clone)]
@@ -68,13 +71,13 @@ pub struct Acc {
 impl Acc {
     pub fn coin(&mut self, c: &Coin) {
         let n = c.t.len();
-        let run = |j: usize| usize::try_from(c.run[j]).unwrap_or(0);
+        let run = |j: usize| usize::try_from(val(&c.run, j)).unwrap_or(0);
         let istep = |k: usize| c.index(k) / c.index(k - 1) - 1.0;
         let group = c.group();
         *self.rows.entry(group).or_default() += u64::try_from(n).unwrap_or(0);
         // M2b: the index steps 3 % and more, the futures do not move 1 % a second in the last 3 s
         for j in 3..n {
-            if run(j) < 3 || (j - 3..=j).any(|k| c.f[0][k] <= 0) {
+            if run(j) < 3 || (j - 3..=j).any(|k| val(&c.f[0], k) <= 0) {
                 continue;
             }
             let s = istep(j);
@@ -87,8 +90,8 @@ impl Acc {
                 self.steps.push(Step {
                     group,
                     sym: c.name.clone(),
-                    day: c.t[j] / 86_400_000,
-                    t: c.t[j],
+                    day: val(&c.t, j) / 86_400_000,
+                    t: val(&c.t, j),
                     size: s.abs() * 100.0,
                     before: (c.fut(0, j - 1) / c.index(j - 1) - 1.0) * 100.0,
                     after: (c.fut(0, j) / c.index(j) - 1.0) * 100.0,
@@ -103,7 +106,7 @@ impl Acc {
                     continue;
                 }
                 let b = j - window;
-                if (b - 10..j + 10).any(|k| c.f[0][k] <= 0) {
+                if (b - 10..j + 10).any(|k| val(&c.f[0], k) <= 0) {
                     continue;
                 }
                 let raw = c.fut(0, j) / c.fut(0, b) - 1.0;
@@ -123,13 +126,13 @@ impl Acc {
                 let pct = |a: f64, b: f64| way * (a / b - 1.0) * 100.0;
                 let mut jump = Jump {
                     coin: c.id,
-                    day: c.t[j] / 86_400_000,
-                    month: month(c.t[j]),
+                    day: val(&c.t, j) / 86_400_000,
+                    month: month(val(&c.t, j)),
                     window,
                     group,
                     w: c.w.unwrap_or(-1.0),
                     old: c.old,
-                    stood: c.f[2][j] > 0
+                    stood: val(&c.f[2], j) > 0
                         && pct(c.fut(2, j), c.fut(0, b)) >= 0.8 * raw.abs() * 100.0,
                     x: raw.abs() * 100.0,
                     y: [0.0; 5],
@@ -139,10 +142,10 @@ impl Acc {
                 };
                 for (at, k) in ON.iter().enumerate() {
                     let r = j + k - 1;
-                    jump.y[at] = pct(c.index(r), c.index(b));
-                    jump.fx[at] = pct(c.fut(0, r), c.fut(0, b));
-                    jump.gap[at] = pct(c.fut(0, r), mid);
-                    jump.over[at] = pct(c.index(r), mid);
+                    *slot(&mut jump.y, at) = pct(c.index(r), c.index(b));
+                    *slot(&mut jump.fx, at) = pct(c.fut(0, r), c.fut(0, b));
+                    *slot(&mut jump.gap, at) = pct(c.fut(0, r), mid);
+                    *slot(&mut jump.over, at) = pct(c.index(r), mid);
                 }
                 if window == 1 && jump.stood && jump.x >= 5.0 && jump.w >= 0.25 {
                     let mut s = String::new();
@@ -156,9 +159,9 @@ impl Acc {
                             "{}\t{}\t{}\t{:+}\t{}\t{:.8}\t{:.8}\t{:.8}\t{rule:.8}",
                             c.name,
                             jump.w,
-                            c.t[k],
-                            f64_from_i64(c.t[k] - c.t[b]) / 1000.0,
-                            chrono::DateTime::from_timestamp_millis(c.t[k])
+                            val(&c.t, k),
+                            f64_from_i64(val(&c.t, k) - val(&c.t, b)) / 1000.0,
+                            chrono::DateTime::from_timestamp_millis(val(&c.t, k))
                                 .map_or_else(String::new, |d| d
                                     .format("%m-%d %H:%M:%S")
                                     .to_string()),
@@ -167,7 +170,7 @@ impl Acc {
                             c.mark(k)
                         );
                     }
-                    self.hand.insert((c.name.clone(), c.t[j]), s);
+                    self.hand.insert((c.name.clone(), val(&c.t, j)), s);
                 }
                 self.jumps.push(jump);
             }
@@ -235,12 +238,12 @@ impl Acc {
                         let mut w: Vec<f64> = set.iter().map(|j| j.w).collect();
                         let w = quantile(&mut w, 0.5);
                         for (at, k) in ON.iter().enumerate() {
-                            let mut y: Vec<f64> = set.iter().map(|j| j.y[at]).collect();
-                            let mut r: Vec<f64> = set.iter().map(|j| j.y[at] / j.x).collect();
+                            let mut y: Vec<f64> = set.iter().map(|j| val(&j.y, at)).collect();
+                            let mut r: Vec<f64> = set.iter().map(|j| val(&j.y, at) / j.x).collect();
                             let mut o: Vec<f64> = set
                                 .iter()
                                 .filter(|j| j.w > 0.0)
-                                .map(|j| j.y[at] / j.w)
+                                .map(|j| val(&j.y, at) / j.w)
                                 .collect();
                             let _ = writeln!(
                                 s,
@@ -306,9 +309,11 @@ impl Acc {
                         let mut days: BTreeMap<(usize, i64), Vec<(f64, f64)>> = BTreeMap::new();
                         for j in &set {
                             let (x, y) = match form {
-                                "index step on the jump" => (j.x, j.y[at]),
-                                "index step on the futures at that row" => (j.fx[at], j.y[at]),
-                                _ => (j.gap[at], j.over[at]),
+                                "index step on the jump" => (j.x, val(&j.y, at)),
+                                "index step on the futures at that row" => {
+                                    (val(&j.fx, at), val(&j.y, at))
+                                }
+                                _ => (val(&j.gap, at), val(&j.over, at)),
                             };
                             if x >= 1.0 {
                                 days.entry((j.coin, j.day)).or_default().push((x, y));
@@ -344,7 +349,7 @@ impl Acc {
                         for _ in 0..DRAWS {
                             let mut p: Vec<(f64, f64)> = Vec::with_capacity(all.len());
                             for _ in 0..groups.len() {
-                                p.extend_from_slice(groups[boot.below(groups.len())]);
+                                p.extend_from_slice(val(&groups, boot.below(groups.len())));
                             }
                             let u = lad_slope(
                                 &mut p.iter().copied().filter(|p| p.0 < 5.0).collect::<Vec<_>>(),
@@ -385,7 +390,7 @@ impl Acc {
 
     /// Are today's weights those of the month: the slope of a coin in jumps of 1 - 4 % against its weight of today.
     fn implied(&self, out: &Path) -> Result<()> {
-        let mut by: HashMap<(&'static str, usize), (f64, Vec<(f64, f64)>)> = HashMap::new();
+        let mut by: CoinMonths = HashMap::new();
         for j in self
             .jumps
             .iter()

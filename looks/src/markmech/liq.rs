@@ -49,7 +49,7 @@ pub fn run(a: &Args) -> Result<()> {
         .filter(|p| {
             p.file_name()
                 .and_then(|n| n.to_str())
-                .is_some_and(|n| n >= "2026-10-01" && n < "2026-12-19")
+                .is_some_and(|n| ("2026-10-01".."2026-12-19").contains(&n))
         })
         .collect();
     files.sort();

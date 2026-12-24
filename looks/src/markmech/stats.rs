@@ -1,4 +1,26 @@
-//! Quantiles, the weighted median (the slope through the origin that is least in absolute errors), bands by coin-days.
+//! Quantiles, the weighted median (the slope through the origin that is least in absolute errors), bands by coin-days, the places of a slice.
+
+/// The k-th of a slice. Every place a reader asks is inside by its own loop bounds: one outside is a bug of the reader and stops the pass, no value is made up for it.
+pub fn item<T>(s: &[T], k: usize) -> &T {
+    match s.get(k) {
+        Some(x) => x,
+        None => unreachable!("place {k} of {}", s.len()),
+    }
+}
+
+/// `item` by value.
+pub fn val<T: Copy>(s: &[T], k: usize) -> T {
+    *item(s, k)
+}
+
+/// `item` to write into.
+pub fn slot<T>(s: &mut [T], k: usize) -> &mut T {
+    let n = s.len();
+    match s.get_mut(k) {
+        Some(x) => x,
+        None => unreachable!("place {k} of {n}"),
+    }
+}
 
 pub fn quantile(v: &mut [f64], p: f64) -> f64 {
     if v.is_empty() {
@@ -12,7 +34,7 @@ pub fn quantile(v: &mut [f64], p: f64) -> f64 {
     while k < last && alpha::wickwalk::num::f64_from_usize(k) < at {
         k += 1;
     }
-    v[k]
+    val(&v, k)
 }
 
 /// `a` of `y = a * x` with the least sum of `|y - a x|` (x > 0): the median of `y / x` weighted by `x`.

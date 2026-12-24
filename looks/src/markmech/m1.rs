@@ -1,6 +1,7 @@
 //! M1: which number the printed mark stands nearest to, the cap, the hours of the protected mode.
 
 use super::data::{Coin, HOUR_MS};
+use super::stats::{slot, val};
 use alpha::wickwalk::num::f64_from_u64;
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +20,9 @@ const NAMES: [&str; 7] = [
     "median of index, +60 s, last",
 ];
 const N: usize = NAMES.len();
+
+/// A coin-hour of the index made of our futures: coin, hour, rows, moves of the index, of them a futures print, the largest mark step, steps of 1.000 and of 3.000.
+type OwnHour = (String, i64, u32, u32, u32, f64, u32, u32);
 
 #[derive(Clone)]
 struct Cell {
@@ -71,7 +75,7 @@ pub struct Acc {
     one: BTreeSet<(String, i64)>,
     three: BTreeSet<(String, i64)>,
     one_twice: BTreeSet<(String, i64)>,
-    protected: Vec<(String, i64, u32, u32, u32, f64, u32, u32)>,
+    protected: Vec<OwnHour>,
     hours: u64,
     still: BTreeMap<(&'static str, bool), u64>,
     /// steps of the index at 3 % and 5 %: just below, at, just above (0.002..0.022), and everything above the level
@@ -167,31 +171,31 @@ impl Acc {
         let mut sum = vec![0.0f64; n + 1];
         let mut have = vec![0u32; n + 1];
         for j in 0..n {
-            let ok = c.f[0][j] > 0;
-            sum[j + 1] = sum[j] + if ok { c.fut(0, j) - c.index(j) } else { 0.0 };
-            have[j + 1] = have[j] + u32::from(ok);
+            let ok = val(&c.f[0], j) > 0;
+            *slot(&mut sum, j + 1) = val(&sum, j) + if ok { c.fut(0, j) - c.index(j) } else { 0.0 };
+            *slot(&mut have, j + 1) = val(&have, j) + u32::from(ok);
         }
         let mean = |j: usize, len: usize| -> Option<f64> {
-            if usize::try_from(c.run[j]).unwrap_or(0) + 1 < len || j + 1 < len {
+            if usize::try_from(val(&c.run, j)).unwrap_or(0) + 1 < len || j + 1 < len {
                 return None;
             }
-            let k = have[j + 1] - have[j + 1 - len];
+            let k = val(&have, j + 1) - val(&have, j + 1 - len);
             (usize::try_from(k).unwrap_or(0) * 10 >= len * 9)
-                .then(|| (sum[j + 1] - sum[j + 1 - len]) / f64::from(k))
+                .then(|| (val(&sum, j + 1) - val(&sum, j + 1 - len)) / f64::from(k))
         };
         let mut hour = Hour::default();
         let mut at = c.t[0] / HOUR_MS;
         for j in 1..n {
-            let h = c.t[j] / HOUR_MS;
+            let h = val(&c.t, j) / HOUR_MS;
             if h != at {
                 self.hour_done(&c.name, at, &hour);
                 hour = Hour::default();
                 at = h;
             }
-            let mo = month(c.t[j]);
+            let mo = month(val(&c.t, j));
             *self.rows.entry(mo).or_default() += 1;
             hour.rows += 1;
-            if c.run[j] == 0 {
+            if val(&c.run, j) == 0 {
                 continue;
             }
             let step = (c.mark(j) / c.mark(j - 1) - 1.0).abs() * 100.0;
@@ -218,7 +222,10 @@ impl Acc {
                     }
                 }
             }
-            *self.still.entry((mo, c.i[j] == c.i[j - 1])).or_default() += 1;
+            *self
+                .still
+                .entry((mo, val(&c.i, j) == val(&c.i, j - 1)))
+                .or_default() += 1;
             let istep = (c.index(j) / c.index(j - 1) - 1.0).abs() * 100.0;
             for level in [3u8, 5] {
                 let d = istep - f64::from(level);
@@ -240,23 +247,23 @@ impl Acc {
                     let e = self.five.entry(c.name.clone()).or_default();
                     e.0 += 1;
                     e.1 += u64::from(
-                        c.i[j - 1] != c.i[j]
-                            && c.run[j] > 1
+                        val(&c.i, j - 1) != val(&c.i, j)
+                            && val(&c.run, j) > 1
                             && ((c.index(j - 1) / c.index(j - 2) - 1.0).abs() * 100.0 - 5.0).abs()
                                 <= 0.001,
                     );
                 }
             }
-            if c.i[j] != c.i[j - 1] {
+            if val(&c.i, j) != val(&c.i, j - 1) {
                 hour.moved += 1;
-                if c.f.iter().any(|col| col[j] == c.i[j]) {
+                if c.f.iter().any(|col| val(&col, j) == val(&c.i, j)) {
                     hour.own += 1;
                 }
             }
             let (Some(g30), Some(g60)) = (mean(j, 30), mean(j, 60)) else {
                 continue;
             };
-            if c.f[0][j] <= 0 {
+            if val(&c.f[0], j) <= 0 {
                 continue;
             }
             let (m, i, f) = (c.mark(j), c.index(j), c.fut(0, j));
@@ -279,20 +286,23 @@ impl Acc {
             cell.n += 1;
             let moved = (m / i - ratio).abs() >= 2e-5;
             cell.same_ratio += u64::from(!moved);
-            let best = (1..5).min_by(|&x, &y| e[x].total_cmp(&e[y])).unwrap_or(1) - 1;
-            cell.near[best] += 1;
+            let best = (1..5)
+                .min_by(|&x, &y| val(&e, x).total_cmp(&val(&e, y)))
+                .unwrap_or(1)
+                - 1;
+            *slot(&mut cell.near, best) += 1;
             if moved {
                 cell.moved += 1;
-                cell.near_moved[best] += 1;
+                *slot(&mut cell.near_moved, best) += 1;
                 for k in 0..N {
-                    cell.hit[k] += u64::from(e[k] <= 0.01);
+                    *slot(&mut cell.hit, k) += u64::from(val(&e, k) <= 0.01);
                 }
                 if ((cand[2] - cand[3]) / m).abs() >= 1e-4 {
-                    cell.thirty[usize::from(e[2] > e[3])] += 1;
+                    *slot(&mut cell.thirty, usize::from(e[2] > e[3])) += 1;
                 }
             }
             for k in 0..N {
-                cell.err[err_bin(e[k])][k] += 1;
+                *slot(slot(&mut cell.err, err_bin(val(&e, k))), k) += 1;
             }
         }
         self.hour_done(&c.name, at, &hour);
@@ -305,18 +315,18 @@ impl Acc {
             c.same_ratio += v.same_ratio;
             c.moved += v.moved;
             for x in 0..4 {
-                c.near[x] += v.near[x];
-                c.near_moved[x] += v.near_moved[x];
+                *slot(&mut c.near, x) += val(&v.near, x);
+                *slot(&mut c.near_moved, x) += val(&v.near_moved, x);
             }
             for x in 0..N {
-                c.hit[x] += v.hit[x];
+                *slot(&mut c.hit, x) += val(&v.hit, x);
             }
             for x in 0..2 {
-                c.thirty[x] += v.thirty[x];
+                *slot(&mut c.thirty, x) += val(&v.thirty, x);
             }
             for (a, b) in c.err.iter_mut().zip(&v.err) {
                 for x in 0..N {
-                    a[x] += b[x];
+                    *slot(&mut a, x) += val(&b, x);
                 }
             }
         }
@@ -359,7 +369,7 @@ impl Acc {
             let _ = write!(
                 s,
                 "{mo}\t{}\t{}\t{:.3}",
-                GAPS[g],
+                val(&GAPS, g),
                 c.n,
                 share(c.same_ratio, c.n)
             );
@@ -376,7 +386,7 @@ impl Acc {
             for k in 0..N {
                 let mut seen = 0;
                 let at = c.err.iter().position(|b| {
-                    seen += b[k];
+                    seen += val(&b, k);
                     seen * 2 >= c.n
                 });
                 let _ = write!(

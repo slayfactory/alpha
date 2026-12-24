@@ -1,7 +1,7 @@
 //! F2: the next row from our own futures' part of the index: the row before, plus today's weight x the change of the futures' gap (held at 5 % or not).
 
 use super::data::{Coin, OFF};
-use super::stats::{quantile, Boot};
+use super::stats::{item, quantile, val, Boot};
 use alpha::wickwalk::num::{f64_from_u64, f64_from_usize};
 use anyhow::Result;
 use std::collections::BTreeMap;
@@ -56,14 +56,14 @@ impl Acc {
         let mut at = c.t[0] / 86_400_000;
         let mut ratio = 0.0;
         for j in 1..n {
-            let d = c.t[j] / 86_400_000;
+            let d = val(&c.t, j) / 86_400_000;
             if d != at {
                 for (k, v) in std::mem::take(&mut day) {
                     self.days.entry(k).or_default().push(v);
                 }
                 at = d;
             }
-            if c.run[j - 1] == 0 || c.run[j] == 0 {
+            if val(&c.run, j - 1) == 0 || val(&c.run, j) == 0 {
                 ratio = 0.0;
                 continue;
             }
@@ -78,7 +78,7 @@ impl Acc {
             let moved_i = (i1 / i0 - 1.0).abs() >= 0.003;
             let moved_m = (m1 / m0 - 1.0).abs() >= 0.003;
             for (x, &off) in OFF.iter().enumerate() {
-                if c.f[x][j] <= 0 || c.f[x][j - 1] <= 0 {
+                if val(item(&c.f, x), j) <= 0 || val(item(&c.f, x), j - 1) <= 0 {
                     continue;
                 }
                 let (now, was) = (c.fut(x, j) / i0 - 1.0, c.fut(x, j - 1) / i0 - 1.0);
@@ -170,7 +170,7 @@ impl Acc {
                 .map(|_| {
                     let (mut e, mut m) = (0.0, 0.0);
                     for _ in 0..v.len() {
-                        let x = v[boot.below(v.len())];
+                        let x = val(&v, boot.below(v.len()));
                         e += x.err;
                         m += x.mv;
                     }

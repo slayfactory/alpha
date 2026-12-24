@@ -3,7 +3,7 @@
 //! `(index - w x futures) / (1 - w)` and the gap is futures / others - 1; under the rule of 5 % the response is `w` more inside the gap than outside it, and nothing changes for `w = 0`.
 
 use super::data::Coin;
-use super::stats::{quantile, Boot};
+use super::stats::{quantile, slot, val, Boot};
 use anyhow::Result;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -51,7 +51,7 @@ impl Acc {
             let mut at = c.t[0] / 86_400_000;
             let mut far: Option<usize> = None;
             for j in k..n {
-                let d = c.t[j] / 86_400_000;
+                let d = val(&c.t, j) / 86_400_000;
                 if d != at {
                     for (key, v) in std::mem::take(&mut day) {
                         self.days.entry(key).or_default().push(v);
@@ -63,7 +63,10 @@ impl Acc {
                 if g.abs() >= 5.0 {
                     far = Some(b);
                 }
-                if usize::try_from(c.run[j]).unwrap_or(0) < k || j % k != 0 || c.f[LAG][j] <= 0 {
+                if usize::try_from(val(&c.run, j)).unwrap_or(0) < k
+                    || j % k != 0
+                    || val(&c.f[LAG], j) <= 0
+                {
                     continue;
                 }
                 let x = (c.fut(LAG, j) / c.fut(LAG, b) - 1.0) * 100.0;
@@ -88,11 +91,12 @@ impl Acc {
                     None
                 };
                 if let Some(side) = side.filter(|_| k == 3) {
-                    let e = &mut self
+                    let both = &mut self
                         .coins
                         .entry(c.name.clone())
                         .or_insert((w, Default::default()))
-                        .1[side];
+                        .1;
+                    let e = slot(both, side);
                     e.n += 1;
                     e.xx += x * x;
                     e.xy += x * y;
@@ -154,7 +158,7 @@ impl Acc {
                 .map(|_| {
                     let (mut a, mut b) = (0.0, 0.0);
                     for _ in 0..v.len() {
-                        let x = v[boot.below(v.len())];
+                        let x = val(&v, boot.below(v.len()));
                         a += x.xy;
                         b += x.xx;
                     }
@@ -164,7 +168,7 @@ impl Acc {
             let _ = writeln!(
                 s,
                 "{group}\t{k}\t{cut}\t{}\t{n}\t{}\t{:.3}\t{:.3}\t{:.3}",
-                NAMES[bin],
+                val(&NAMES, bin),
                 v.len(),
                 xy / xx,
                 quantile(&mut draws, 0.025),

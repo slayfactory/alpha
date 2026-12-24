@@ -1,5 +1,6 @@
 //! The coins: mark rows, the futures' last price up to each stamp (kept beside the rows), today's weights; the random draw.
 
+use super::stats::{item, slot, val};
 use super::{f2, gap, m1, m2, Args};
 use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::{CoinTape, DAY_MS};
@@ -85,13 +86,13 @@ pub struct Coin {
 
 impl Coin {
     pub fn mark(&self, j: usize) -> f64 {
-        f64_from_i64(self.m[j]) / 1e8
+        f64_from_i64(val(&self.m, j)) / 1e8
     }
     pub fn index(&self, j: usize) -> f64 {
-        f64_from_i64(self.i[j]) / 1e8
+        f64_from_i64(val(&self.i, j)) / 1e8
     }
     pub fn fut(&self, k: usize, j: usize) -> f64 {
-        f64_from_i64(self.f[k][j]) / 1e8
+        f64_from_i64(val(item(&self.f, k), j)) / 1e8
     }
     /// `today's weight` as a group.
     pub fn group(&self) -> &'static str {
@@ -110,7 +111,7 @@ fn rows(dir: &Path, sym: &str) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
     for r in raw.chunks_exact(24) {
         let g = |a: usize| {
             let mut b = [0u8; 8];
-            b.copy_from_slice(&r[a..a + 8]);
+            b.copy_from_slice(r.get(a..a + 8).unwrap_or(&[0; 8]));
             i64::from_le_bytes(b)
         };
         let at = g(0);
@@ -129,8 +130,11 @@ fn from_tape(root: &Path, sym: &str, t: &[i64]) -> ([Vec<i64>; 5], f64) {
     let mut tape = CoinTape::with_last_day(root, sym, LAST_DAY);
     let (mut usd, mut days, mut a) = (0.0, 0.0, 0);
     while a < t.len() {
-        let day = t[a].div_euclid(DAY_MS);
-        let b = a + t[a..].partition_point(|&x| x.div_euclid(DAY_MS) == day);
+        let day = val(&t, a).div_euclid(DAY_MS);
+        let b = a + t
+            .get(a..)
+            .unwrap_or(&[])
+            .partition_point(|&x| x.div_euclid(DAY_MS) == day);
         let lo = day * DAY_MS - HOUR_MS;
         let (sl, v) = tape.slice_usd(lo, (day + 1) * DAY_MS, day * DAY_MS);
         if !sl.t.is_empty() {
@@ -140,8 +144,8 @@ fn from_tape(root: &Path, sym: &str, t: &[i64]) -> ([Vec<i64>; 5], f64) {
         }
         for (k, off) in OFF.iter().enumerate() {
             for j in a..b {
-                let n = sl.t.partition_point(|&x| x <= t[j] - off);
-                out[k][j] = n.checked_sub(1).map_or(0, |p| sl.pe8[p]);
+                let n = sl.t.partition_point(|&x| x <= val(&t, j) - off);
+                *slot(slot(&mut out, k), j) = n.checked_sub(1).map_or(0, |p| val(&sl.pe8, p));
             }
         }
         a = b;
@@ -195,8 +199,8 @@ fn load(
     };
     let mut run = vec![0u32; t.len()];
     for j in 1..t.len() {
-        if (500..=1500).contains(&(t[j] - t[j - 1])) {
-            run[j] = run[j - 1] + 1;
+        if (500..=1500).contains(&(val(&t, j) - val(&t, j - 1))) {
+            *slot(&mut run, j) = val(&run, j - 1) + 1;
         }
     }
     Ok(Some(Coin {
@@ -331,9 +335,9 @@ pub fn draw(a: &Args) -> Result<()> {
     let mut out = String::from("sym\tt_blow\n");
     let mut months: BTreeMap<String, usize> = BTreeMap::new();
     for (d, hour) in got {
-        let (n, day) = days[d];
+        let (n, day) = val(&days, d);
         let t = day * DAY_MS + hour * HOUR_MS + HOUR_MS / 2;
-        let _ = writeln!(out, "{}\t{t}", syms[n]);
+        let _ = writeln!(out, "{}\t{t}", item(&syms, n));
         let date = chrono::DateTime::from_timestamp_millis(t).context("date")?;
         *months.entry(date.format("%Y-%m").to_string()).or_default() += 1;
     }
