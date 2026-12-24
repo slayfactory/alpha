@@ -1,5 +1,5 @@
 #!/bin/sh
-# Glue: TK-1125 H-537 step 0 on srv. $1 = hours | fetch <wall ...> | read | exits | reading | wide-hours | wide-fetch | stand. Computes nothing: the hours, the mark stream's fetch (compact files in /dev/shm, floor 4 GB free there) and the blind tables
+# Glue: TK-1125 H-537 step 0 on srv. $1 = hours | fetch <wall ...> | read | exits | reading | wide-hours | wide-fetch | stand | held | walk | held-read. Computes nothing: the hours, the mark stream's fetch (compact files in /dev/shm, floor 4 GB free there) and the blind tables
 # are `alpha-wickentry new-highs before-wall*` / `wall-fetch`.
 # systemd-run --unit=tk1125-bw --collect -p MemoryMax=16G -p EnvironmentFile=/root/.chft.env sh /data/tk1125/beforewall/run.sh hours
 set -eu
@@ -38,5 +38,16 @@ case $mode in
   stand)
     $BIN new-highs before-wall-stand --symbols $L --exinfo $E --mark $M --mark-wide $M8 --lots $W/exits/lots.tsv --threads $THREADS --out $W/stand > stand.log 2> stand.err || { tail -20 stand.err; exit 1; }
     cat stand.log ;;
+  held)
+    $BIN new-highs before-wall-held --symbols $L --exinfo $E --mark $M --mark-wide $M8 --threads $THREADS --out $W/held > held.log 2> held.err || { tail -20 held.err; exit 1; }
+    cat held.log $W/held/h-msgs.tsv $W/held/h-ended.tsv ;;
+  walk)
+    # the project's walk over the fills of step 1 on a symlinked copy of the book store (missing hours are fetched into the copy)
+    S=/dev/shm/tk1125-bw-book; [ -d $S ] || cp -as /data/tk1125/book-store $S
+    $BIN book walk --beyond-after --spread --fills $W/held/h-walk-in.tsv --store $S --threads 4 --streams 8 --out $W/held/h-walk.tsv > walk.log 2> walk.err || { tail -20 walk.err; exit 1; }
+    tail -12 walk.log ;;
+  held-read)
+    $BIN new-highs before-wall-held-read --lots $W/held/h-lots.tsv --walk $W/held/h-walk.tsv --live /data/tk1125/spot/lots/lots.tsv --out $W/held/tables > held-read.log 2> held-read.err || { tail -20 held-read.err; exit 1; }
+    cat held-read.log $W/held/tables/h-words.tsv ;;
 esac
 echo "DONE $mode $(( $(date +%s) - s )) s"
