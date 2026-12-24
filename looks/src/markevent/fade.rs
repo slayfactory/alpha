@@ -114,12 +114,9 @@ fn blows(path: &Path) -> Result<HashMap<String, Vec<Blow>>> {
     for line in text.lines().skip(1) {
         let cell: Vec<&str> = line.split('\t').collect();
         let get = |i: usize| cell.get(i).copied().context("a short line of the blows");
-        let (r, e): (f64, f64) = (get(3)?.parse()?, get(4)?.parse()?);
         out.entry(get(0)?.to_string()).or_default().push(Blow {
             t0: get(2)?.parse()?,
             te: get(6)?.parse()?,
-            deep: get(5)? == "ok" && (e / r - 1.0).abs() >= 0.05,
-            way: -get(1)?.parse::<f64>()?,
         });
     }
     for v in out.values_mut() {
@@ -154,7 +151,7 @@ struct Coin {
     counts: [Counts; 2],
 }
 
-fn coin_pass(a: &Args, blows: &[Blow], index: u32, coin: &str) -> Coin {
+fn coin_pass(a: &Args, index: u32, coin: &str) -> Coin {
     let mut got = Coin {
         recs: Vec::new(),
         counts: [Counts::default(); 2],
@@ -187,7 +184,7 @@ fn coin_pass(a: &Args, blows: &[Blow], index: u32, coin: &str) -> Coin {
             c.closing += usize::from(m.t >= closing_from);
         }
     }
-    let want = rec::wanted(&v, &steps, blows, closing_from, &days);
+    let want = rec::wanted(&v, &steps, closing_from, &days);
     let mut tape = CoinTape::with_last_day(&a.tape, coin, LAST_DAY);
     for (d, js) in want {
         let big = |j: usize| {
@@ -199,24 +196,21 @@ fn coin_pass(a: &Args, blows: &[Blow], index: u32, coin: &str) -> Coin {
         if day.t.is_empty() {
             if let Some(c) = got.counts.get_mut(half(d)) {
                 c.no_tape += 1;
-                c.no_print += js.keys().filter(|&&j| big(j)).count();
+                c.no_print += js.iter().filter(|&&j| big(j)).count();
             }
             continue;
         }
         let step = price_step(&mut tape, d);
-        let win = rec::windows(&day, d, blows);
-        for (&j, &kind) in &js {
+        for &j in &js {
             let Some((m, &s)) = v.get(j).zip(steps.get(j)) else {
                 continue;
             };
-            let size = s.moved.abs();
-            let inside = win.iter().any(|w| (w.0..=w.1).contains(&m.t));
-            if !inside && kind == 0 && size < 1.0 && s.debt.abs() < 0.3 {
-                continue;
-            }
-            // only the rows of the rules and the quiet seconds of their zero are kept
-            if (0.05..1.0).contains(&size) {
-                continue;
+            // a quiet second stands in a zero only with the futures 1 % one way in the last 10 s (`twins`): the rest are not kept
+            if s.moved.abs() < rec::QUIET {
+                let mv10 = (day.last(m.t - 1) / day.last(m.t - 10_001) - 1.0) * 100.0;
+                if mv10.is_nan() || mv10.abs() < 1.0 {
+                    continue;
+                }
             }
             match rec::record(&day, d, index, m, s, step) {
                 Some(mut r) => {
@@ -256,7 +250,6 @@ fn read(a: &Args) -> Result<Read> {
     let blows = blows(&a.blows)?;
     let threads = a.threads.max(1);
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let none = Vec::new();
     let mut parts: Vec<(usize, Coin)> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads)
             .map(|_| {
@@ -268,8 +261,7 @@ fn read(a: &Args) -> Result<Read> {
                             break mine;
                         };
                         let index = u32::try_from(i).unwrap_or(u32::MAX);
-                        let of_coin = blows.get(coin).unwrap_or(&none);
-                        mine.push((i, coin_pass(a, of_coin, index, coin)));
+                        mine.push((i, coin_pass(a, index, coin)));
                     }
                 })
             })

@@ -81,8 +81,9 @@ pub struct Lot {
     /// the last price before the stamp
     pub r: f64,
     pub fine: bool,
-    /// a live lot of the same side within 10 s
-    pub beside: bool,
+    /// a live lot of the same side: there by our way in, or only after it (hindsight), within 10 s
+    pub there: bool,
+    pub later: bool,
     /// 500 $ by the prints: the way in and out (% of `r`) and the lot before fees
     pub print_in: f64,
     pub print_out: f64,
@@ -141,16 +142,21 @@ fn lots(a: &Args, data: &Read) -> Result<Vec<Lot>> {
         let w = way(r.moved);
         let fill = Fill::Big(250, OUT);
         let coin = data.name(r.coin).to_string();
-        let beside = live.get(&coin).is_some_and(|v| {
-            v.iter()
-                .any(|l| (l.1 + w).abs() < 0.5 && (l.0 - r.s).abs() <= 10_000)
-        });
+        let came = |from: i64, to: i64| {
+            live.get(&coin).is_some_and(|v| {
+                v.iter()
+                    .any(|l| (l.1 + w).abs() < 0.5 && (from..=to).contains(&(l.0 - r.s)))
+            })
+        };
+        let there = came(-10_000, IN[0]);
+        let later = !there && came(IN[0] + 1, 10_000);
         out.push(Lot {
             s: r.s,
             w,
             r: r.r,
             fine: table::fine(r),
-            beside,
+            there,
+            later,
             print_in: price(r, fill, w, false),
             print_out: price(r, fill, w, true),
             print_lot: lot(r, fill, w),

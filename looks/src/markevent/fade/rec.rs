@@ -1,4 +1,4 @@
-//! Which rows of the mark are read (the critic's choice, to the letter: `mark-anatomy/critic/src/ext.rs`) and what is kept of each.
+//! Which rows of the mark are read (every row of 1 % and every quiet second; the conditions on the rows are the critic's) and what is kept of each.
 
 use super::super::rows::Mark;
 use super::super::{DAY_MS, FIRST_DAY, LAST_DAY};
@@ -82,87 +82,36 @@ pub fn steps(v: &[Mark]) -> Vec<Step> {
     out
 }
 
-/// A blow of the list: from, end of its stick, depth, its way (+1 = the way of the price).
+/// A blow of the list: from and the end of its stick (told beside the lots, never a condition).
 #[derive(Clone, Copy, Debug)]
 pub struct Blow {
     pub t0: i64,
     pub te: i64,
-    /// 5 % and more deep and read whole
-    pub deep: bool,
-    pub way: f64,
 }
 
-/// The rows of the coin to read: day -> place -> kind (0 in a blow, 1 a big row, 2 a row beside it).
+/// A row under this is a quiet second.
+pub const QUIET: f64 = 0.05;
+
+/// The rows of the coin to read, by day: every row of 1 % and more (the rules') and every quiet second (their zero). A quiet second is
+/// taken wherever it stands: one chosen by what came after it would be hindsight.
 pub fn wanted(
     v: &[Mark],
     steps: &[Step],
-    blows: &[Blow],
     closing_from: i64,
     days: &dyn Fn(i64) -> bool,
-) -> BTreeMap<i64, BTreeMap<usize, u8>> {
-    let mut want: BTreeMap<i64, BTreeMap<usize, u8>> = BTreeMap::new();
-    let count = v.len();
+) -> BTreeMap<i64, Vec<usize>> {
+    let mut want: BTreeMap<i64, Vec<usize>> = BTreeMap::new();
     for (j, (m, a)) in v.iter().zip(steps).enumerate().skip(1) {
         let d = m.t.div_euclid(DAY_MS);
         if !days(d) || a.reset || m.t >= closing_from {
             continue;
         }
-        let near = blows
-            .iter()
-            .any(|b| b.deep && (b.t0 - 8_000..=b.te + 60_000).contains(&m.t));
-        let w = want.entry(d).or_default();
-        if near {
-            w.entry(j).or_insert(0);
-            continue;
-        }
-        if a.moved.abs() < 1.0 && a.debt.abs() < 0.3 {
-            continue;
-        }
-        w.insert(j, 1);
-        for k in 1..=4 {
-            let after = v.get(j + k).zip(steps.get(j + k));
-            if after.is_some_and(|(x, s)| {
-                x.t - m.t <= 1_100 * i64::try_from(k).unwrap_or(4) && !s.reset
-            }) {
-                w.entry(j + k).or_insert(2);
-            }
-        }
-        let mut quiet = 0;
-        for k in 3..40usize {
-            for i in [j.wrapping_sub(k), j.wrapping_add(k)] {
-                if i == 0 || i >= count || quiet >= 4 {
-                    continue;
-                }
-                let Some((x, s)) = v.get(i).zip(steps.get(i)) else {
-                    continue;
-                };
-                if !s.reset
-                    && s.moved.abs() < 0.05
-                    && (x.t - m.t).abs() < 45_000
-                    && x.t.div_euclid(DAY_MS) == d
-                {
-                    w.entry(i).or_insert(2);
-                    quiet += 1;
-                }
-            }
+        let size = a.moved.abs();
+        if !(QUIET..1.0).contains(&size) {
+            want.entry(d).or_default().push(j);
         }
     }
     want
-}
-
-/// Where the blow of a day is found on the tape: from the first print 1 % off the price 1 s before it, to 60 s after the stick's end.
-pub fn windows(day: &Day, d: i64, blows: &[Blow]) -> Vec<(i64, i64)> {
-    blows
-        .iter()
-        .filter(|b| b.deep && b.t0 > d * DAY_MS - 3_600_000 && b.t0 < (d + 1) * DAY_MS)
-        .filter_map(|b| {
-            (day.at(b.t0 - 8_000)..day.at(b.t0 + 60_001)).find_map(|i| {
-                let (t, p) = day.t.get(i).zip(day.p.get(i))?;
-                ((p / day.last(t - 1_000) - 1.0) * 100.0 * b.way >= 1.0)
-                    .then_some((*t, b.te + 60_000))
-            })
-        })
-        .collect()
 }
 
 /// What is kept of one row. Prices are % of the last price printed before the stamp.

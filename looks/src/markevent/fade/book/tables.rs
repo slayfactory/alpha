@@ -301,12 +301,13 @@ fn in_time(l: &Lot) -> f64 {
 
 fn splits(out: &mut String, lots: &[Lot], weight: f64) {
     let _ = writeln!(out, "\n## § 3. Splits (500 $, + 250 ms)\nset | group | cut | lots with a book | by book after fee | cost mean | news in by + 246 ms");
-    let cuts: [(&str, Keep); 5] = [
+    let cuts: [(&str, Keep); 6] = [
         ("all", |_| true),
         ("buy", |l| l.buy()),
         ("sell", |l| !l.buy()),
-        ("a live lot beside", |l| l.beside),
-        ("no live lot beside", |l| !l.beside),
+        ("a live lot there by our way in", |l| l.there),
+        ("a live lot only after (hindsight)", |l| l.later),
+        ("no live lot beside", |l| !l.there && !l.later),
     ];
     for (which, name) in SETS.iter().enumerate() {
         for (g, keep) in GROUPS {

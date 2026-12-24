@@ -3,7 +3,7 @@
 use super::day::Day;
 use super::lots::{lot, one, rule1, rule2, Fill};
 use super::rec::{self, block, is_open, record, Rec};
-use super::{Blow, DAY_MS, FIRST_DAY};
+use super::{DAY_MS, FIRST_DAY};
 use crate::markevent::rows::Mark;
 
 /// (ms, price, the taker sold, $)
@@ -133,15 +133,28 @@ fn a_reset_row_is_no_row() {
         steps.iter().map(|s| s.reset).collect::<Vec<_>>(),
         [true, false, true, true, false]
     );
-    let none: [Blow; 0] = [];
-    let want = rec::wanted(&v, &steps, &none, i64::MAX, &|_| true);
-    let rows: Vec<usize> = want.values().flat_map(|x| x.keys().copied()).collect();
+    let want = rec::wanted(&v, &steps, i64::MAX, &|_| true);
+    let rows: Vec<usize> = want.values().flatten().copied().collect();
     assert!(
         rows.contains(&1) && !rows.contains(&2) && !rows.contains(&3),
         "{rows:?}"
     );
     // the last half hour before the coin left
-    assert!(rec::wanted(&v, &steps, &none, t, &|_| true).is_empty());
+    assert!(rec::wanted(&v, &steps, t, &|_| true).is_empty());
+}
+
+#[test]
+fn a_quiet_second_with_nothing_near_it_is_in_the_pool() {
+    let t = FIRST_DAY * DAY_MS;
+    let m = |s: i64, mark: f64| Mark {
+        t: t + s,
+        mark,
+        index: mark,
+    };
+    // no row of 1 % and no blow anywhere: the quiet second is still read, the row of 0.5 % is neither
+    let v = [m(0, 100.0), m(1_000, 100.01), m(2_000, 100.51)];
+    let want = rec::wanted(&v, &rec::steps(&v), i64::MAX, &|_| true);
+    assert_eq!(want.into_values().flatten().collect::<Vec<_>>(), [1]);
 }
 
 #[test]

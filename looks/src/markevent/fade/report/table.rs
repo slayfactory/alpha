@@ -269,17 +269,27 @@ pub fn rows(out: &mut String, a: &Args, data: &Read, sets: &[Set; 2]) -> Result<
     fresh[0].clear();
     add("coins the open half did not have", fresh);
     let lots = live(&a.lots)?;
-    let beside = |r: &Rec| {
+    // when the live lot came: by our way in (known then), or only after it (hindsight)
+    let came = |r: &Rec, from: i64, to: i64| {
         lots.get(data.name(r.coin)).is_some_and(|v| {
             v.iter()
-                .any(|l| (l.1 + way(r.moved)).abs() < 0.5 && (l.0 - r.s).abs() <= 10_000)
+                .any(|l| (l.1 + way(r.moved)).abs() < 0.5 && (from..=to).contains(&(l.0 - r.s)))
         })
     };
+    let there = |r: &Rec| came(r, -10_000, 250);
+    let later = |r: &Rec| !there(r) && came(r, 251, 10_000);
     add(
-        "a live lot of the same side within 10 s",
-        filtered(recs, &rule, beside),
+        "a live lot of the same side there by our way in",
+        filtered(recs, &rule, there),
     );
-    add("no live lot beside", filtered(recs, &rule, |r| !beside(r)));
+    add(
+        "a live lot only after our way in (hindsight)",
+        filtered(recs, &rule, later),
+    );
+    add(
+        "no live lot beside (hindsight: none within 10 s after either)",
+        filtered(recs, &rule, |r| !there(r) && !later(r)),
+    );
     for (k, name) in [
         "a blow of 2.5 % over within the hour before",
         "inside a blow, none before",
