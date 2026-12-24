@@ -95,3 +95,9 @@ Cell 1504, sends a grid, my replay. «Through» = a print beyond our price after
 - 9800 (8 ms, 0 / 0) order by order; only its books and counts.
 
 Scripts: srv `/data/tk1125/vq-quotes/rn0.py` - `rn16.py`.
+
+## 9. The delta, `t3/tk1125-reject-news` @ 3a9da5581 - LAND
+
+- One merge: c3f46eb62 and master 064c22611 are both in, no file and no line of either is lost, no conflict with master. Against a clean merge only the card, the note and this record differ; `src/wickentry/book/mod.rs` is the automatic merge.
+- The five texts stand in `reject-news.md` word for word. The card holds 24 - 28 once each, 25 - 27 are master's, 28 has the right numbers (954, 1 132, 1 009; 998 against 1 000; 40 - 46 $).
+- `kb.py check`: 0 errors. CI of this head: GC success, Quality success (read, not rerun). No new counting.

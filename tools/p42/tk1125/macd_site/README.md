@@ -20,7 +20,7 @@ A switch in the header, for both sheets, kept in `localStorage` `macd-book2`; it
 
 | button | directory | engine cell | what |
 |---|---|---|---|
-| «Мелкий шаг» (default, first) | `wk-step` | 1504 as in `/data/tk1125/thin-window/run-db`; passes and readings `/data/tk1125/lev2/` (`../lev2/run.sh`, `../lev2/read.sh`) | the entry and exit of «4 мс» on every contract with a price step under 0.01 %; switches «Реинвест» да / нет and «Плечо» 1 / 2 (default да, 1): four countings in `index.pairs`, kept in the browser and the hash (`~r1`), one set of tick and trade files. `kb/task/TK-1125/leverage-2.md` |
+| «Мелкий шаг» (default, first) | `wk-step` | 3404 = 1504 with the stop not sent before the news of the fill (4 ms, H-536); passes and readings `/data/tk1125/one-clock/` (`../one-clock/run.sh`, `../lev2/read.sh`); `kb/task/TK-1125/site-one-clock.md` | the entry and exit of «4 мс» on every contract with a price step under 0.01 %; switches «Реинвест» да / нет and «Плечо» 1 / 2 (default да, 1): four countings in `index.pairs`, kept in the browser and the hash (`~r1`), one set of tick and trade files. `kb/task/TK-1125/leverage-2.md` |
 | «4 мс» | `wk-line4` | 504 `5pc-4-nwhole-engine-bx2` of the wait run (`/data/tk1125/line-wait/`) | blow of 5 % and more in 1 s, bounce 2 %, the end of that millisecond (`br=w`), one post-only limit at the extreme, no cancel at a new extreme, taken back at the end of the wave (`bl=w`, rule P on 6 / 52 / 21); a rejected send is sent again, 4 / 4 ms, stop a quarter of the blow, exit P MACD 12 / 104 / 42; one 500 $ deposit, grid 0 of 4, exit at the real book |
 | «Текущая» | `wk-macd-p` | 3007 | exit at the 6 / 52 / 21 break (rule P) |
 | «Новый импульс» | `wk-macd-n` | 4220 | the same exit for all, re-entry only on a new impulse |
@@ -34,7 +34,7 @@ Rebuild the two new books (cells and gate reference: srv `/data/tk1125/state-exi
 
 Rebuild: `bash tools/p42/tk1125/macd_site/line4.sh lots` (the reader over the stored runs and walk; no engine run), `export`, `check` (index = the reader's grid-0 row). Before it the book was cell 403 (the robot that took its order back); the page before the four books: `index.html.pre-line4`, before this change `index.html.pre-whole`.
 
-Rebuild «Мелкий шаг»: on srv `run.sh` then `read.sh` of `../lev2/` (under `systemd-run`), then `bash tools/p42/tk1125/macd_site/line4.sh lots step`, `export step` (adds `index.pairs` by `../lev2/pairs.py`), `check step` (each of the four against its reader's grid-0 row). Page before the switches: `index.html.pre-lev2`.
+Rebuild «Мелкий шаг»: on srv `../one-clock/run.sh` then `../lev2/read.sh` (the command in `run.sh`'s head), keep `out/` and `x2/p0` in `/data/tk1125/one-clock/`, then `bash tools/p42/tk1125/macd_site/line4.sh lots step`, `export step` (adds `index.pairs` by `../lev2/pairs.py`), `check step` (each of the four against its reader's grid-0 row). Page before the switches: `index.html.pre-lev2`. Book before the one clock: `data/runs/wk-step.pre-one-clock` (cell 1504).
 
 ## Data
 

@@ -5,7 +5,7 @@ Owner: «возможно это работает алгос и нужно чт�
 Executor, 24.12.2026. Page: `pulled-draft.md` (PS-1552). Reader `alpha-look pulled` (`looks/src/pulled.rs`, `looks/src/pulled/`), the books by `Stored::band_states`, glue `tools/p42/tk1125/pulled.sh`. Tables `pulled/` (from srv `/data/tk1125/pulled/out`; the rows of the lots `rows.tsv` stay there). Seen days: 1 October - 18 December 2026.
 
 ## Result
-**Not decidable on these days** (the page's reading 3, second half). Our stop is hit within 1 s more often in the third of lots where the money behind has gone than in the third where it stands: **10.9 points less placebo [-5.8, 24.0]** (3-day blocks, the wider; 11.0 before the placebo), 757.25 lots a grid, 27.1 % stopped. The band holds zero and reaches past 12, so neither «the money pulled says the second wave» nor «moves the stop by less than 12 points». The difference is outside the band of no knowledge (-8.2 .. 9.5 by marks dealt by whole coins, p 0.014), but the page asks the bootstrap band off zero too. Reading 2 is not run; no rule, no money line.
+**Not decidable on these days** (the page's reading 3, second half). Our stop is hit within 1 s more often in the third of lots where the money behind has gone than in the third where it stands: **10.9 points less placebo [-5.8, 24.0]** (3-day blocks, the wider; 11.0 before the placebo), 757.25 lots a grid, 27.1 % stopped. The band holds zero and reaches past 12, so neither «the money pulled says the second wave» nor «moves the stop by less than 12 points». The difference is outside the band of no knowledge (-8.2 .. 9.5 by marks dealt by whole coins, p 0.014. That deal takes the coins as separate witnesses, and in one hour 98 of them fell together; dealt by 3-day blocks p is 0.06 (verifier). The 3-day band is the one for a sentence about other days), but the page asks the bootstrap band off zero too. Reading 2 is not run; no rule, no money line.
 
 ## Blind, before any stop or R stood beside `left` (`pulled/blind.tsv`, committed first)
 | | every | fine step | the stored 285 |
@@ -23,7 +23,7 @@ Executor, 24.12.2026. Page: `pulled-draft.md` (PS-1552). Reader `alpha-look pull
 
 - **Gate met:** the stored 285 lots a grid give the critic's numbers back (`left` 0.40 / 0.57 / 0.83 / 1.01 / 1.18, under 0.5 18.9 %, lowest 27.5 %). The book at send - 1 read here equals the stored `behind` in every lot.
 - Books: 542 coin-hours, 188 from the store, 354 fetched into memory (4.4 GB), 0 absent; nothing written to the store or to disk but the rows.
-- 2.8 SE is the critic's way: the exits stand beside marks dealt by whole coins only.
+- 2.8 SE is the critic's way: the exits stand beside marks dealt by whole coins only. It holds for a link that is the same on every day. By the band the test got (standard error 7.6) it sees 21 points in 80 of 100, 12 in 35.
 
 ## The test and the rows beside it
 Stop hit within 1 s after the fill, lower third of `left` less the upper, less placebo, points (`pulled/test.tsv`).
@@ -56,7 +56,8 @@ Not tested (`pulled/outside.tsv`): filled within 24 ms, 400 lots a grid, 38.2 % 
 Five with `left` under 0.5 (PUMPBTC, IRYS, ONU, ESPORTS, STARU) and five others (BTR, QUSDT, ACE, AIA, POWER): the book at send - 1 (equal to the stored mark in all ten), the last look, the prints between, the fill, the stop. The walk's «stop within 1 s» agrees with the prints in nine. AIAUSDT: the price crossed the stop 917 ms after the fill, the exit filled at 1 489 ms, so it is counted as not stopped within 1 s. The outcome is the exit's fill, as in H-540 and H-541.
 
 ## What contradicts it
-- October has the other sign (-5.0); December carries the most (22.2; raw 41.0 against 24.2).
+- One hour carries the number: 4 December 22:40 - 23:15 UTC, 167 of the 757 lots a grid, 98 coins. In it alone 37 points, without it 2.7 [-6.1, 13.0], raw thirds 25.9 / 28.3 / 25.4 % (verifier, a look after the numbers).
+- October has the other sign (-5.0); December carries the most (22.2; raw 41.0 against 24.2). December without 3 - 5 December: 2.1.
 - On the fine step 4.0 [-14.7, 26.2]; short alone 7.4.
 - Every row's band holds zero.
 
