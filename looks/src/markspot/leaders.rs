@@ -1,7 +1,7 @@
 //! Who leads: coin by coin, the spot venue whose own move since the last row's moment foretells the next index row with the least error, on the rows
 //! where all the coin's venues are heard; beside it the sum, and the venue of the larger turnover of the day before (the venues' public day candles).
 
-use super::{Args, Source, DAY_MS, FUT, HOUR_MS};
+use super::{Args, Source, DAY_MS, HOUR_MS};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
