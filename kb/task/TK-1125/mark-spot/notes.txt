@@ -1,0 +1,2 @@
+dropped ACEUSDT gate ACE_USDT: price / index 0.132
+dropped ARKUSDT binance_spot ARKUSDT: price / index 1.377

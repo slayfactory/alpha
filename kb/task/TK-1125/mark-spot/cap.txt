@@ -1,0 +1,15 @@
+rows scored 7733063
+rows with an index move of 0.3 % and more 229664; foretold by the cap's catch-up the right way 571
+the catch-up's rows (0.3 % and more, on) 1622: mark that way 1534, index 0.3 %+ that way 571, index that way 719
+the spot sum (renormed) on the same rows, by ms ahead: rows, mark that way, index 0.3 %+ that way, index that way
+2250	1559	971	447	583
+2000	1559	1032	495	642
+1750	1559	1075	528	682
+1500	1559	1078	519	677
+1250	1559	1081	536	696
+950	1559	1089	549	714
+500	1559	1112	554	720
+250	1559	1101	553	716
+100	1559	1091	545	712
+50	1559	1096	546	712
+0	1559	1100	546	713
