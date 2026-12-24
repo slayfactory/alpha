@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::super::delay::{Held, Order};
 use super::super::short::over_tape;
@@ -335,7 +335,7 @@ fn order_of<'a>(orders: &'a [Order], l: &Lot) -> Option<&'a Order> {
 }
 
 /// Prints of the coin in the 24 ms around the send of every filled lot of the book, by blow: how crowded the bursts are.
-pub(super) fn crowd(tape: &PathBuf, threads: usize, main: &[&Lot], orders: &[Order]) -> Table {
+pub(super) fn crowd(tape: &Path, threads: usize, main: &[&Lot], orders: &[Order]) -> Table {
     let mut t = Table::new(
         "quick-crowd.tsv",
         "set blow lots prints_p25 prints_p50 prints_p75 share_1000_and_more",
