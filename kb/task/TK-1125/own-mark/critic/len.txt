@@ -1,0 +1,18 @@
+rows outside the cap: n, share with mark / index the same as a row ago (within 0.002 %)
+0..10	553	0.47
+10..60	3077	0.39
+before	3092	0.46
+the other rows, mean over 0.05 % from the index: n, share within 0.01 % of index + mean, by length [10, 15, 20, 25, 28, 29, 30, 31, 32, 35, 45, 60, 90, 150]
+Dec after	627	0.01 0.01 0.02 0.00 0.01 0.02 0.02 0.02 0.01 0.02 0.01 0.02 0.03 0.01
+Dec before	481	0.07 0.08 0.06 0.06 0.06 0.07 0.07 0.09 0.10 0.12 0.09 0.05 0.05 0.03
+Nov after	618	0.02 0.03 0.01 0.02 0.03 0.03 0.03 0.04 0.04 0.03 0.04 0.02 0.02 0.03
+Nov before	407	0.06 0.05 0.06 0.10 0.12 0.13 0.14 0.14 0.15 0.13 0.13 0.09 0.06 0.06
+Oct after	851	0.02 0.02 0.02 0.01 0.00 0.01 0.02 0.02 0.02 0.03 0.02 0.02 0.02 0.02
+Oct before	634	0.06 0.04 0.05 0.02 0.04 0.04 0.05 0.06 0.06 0.05 0.03 0.04 0.03 0.01
+all after	2096	0.02 0.02 0.02 0.01 0.01 0.02 0.02 0.02 0.02 0.03 0.02 0.02 0.02 0.02
+all before	1522	0.06 0.06 0.05 0.05 0.07 0.07 0.08 0.09 0.10 0.09 0.08 0.06 0.04 0.03
+index's part of the futures' way at the furthest row of the first 4 s, and 3 s later (median, quarter, three quarters), by today's weight of our own futures
+own futures 0	n 12	weight 0.00	0.33 [0.01 0.52]	0.75 [0.59 0.92]
+own futures 0.25+	n 16	weight 0.36	0.41 [0.02 0.53]	0.69 [0.60 0.87]
+own futures under 0.25	n 23	weight 0.18	0.21 [0.06 0.52]	0.52 [0.31 0.88]
+weights unknown	n 4	weight -1.00	0.35 [0.18 0.35]	0.62 [0.55 0.62]
