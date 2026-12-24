@@ -77,13 +77,13 @@ Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a g
 | T1, T2 | not sent to the closed half: T1 (with the foretold wave) + 0.163 [+ 0.017; + 0.312] on 759 lots, the half would see 0.21; T2's sign is the other way | `mark-event-draft.md`, critic's record |
 | T3 | closed by its own gate: 23 lots a grid known in time on the open half; our lots are not hurt in the wave | critic's record, 6 |
 | rule 1, against the wave | closed half read once, 24.12: + 0.156 [- 0.107; + 0.387] after 0.07, 4 013 lots, **not decidable, sees 0.35 %**; the price step under 0.01 % beside it + 0.438 [+ 0.284; + 0.592], a candidate for new days: its border was found on these days, and 5 of the 344 lots of the crash hour are its own | `mark-fade-draft.md`, `mark-fade.md` |
-| rule 2, the push is given back | **yes on both halves**: closed + 0.135 [+ 0.068; + 0.210] less its zero, before fees | the same |
+| rule 2, the push is given back | open half yes, + 0.120 [+ 0.089; + 0.156]; closed half **not decidable, sees 0.10 %**: + 0.033 [- 0.030; + 0.106] less every quiet second. The first reading, + 0.135 «given back», took its quiet seconds with hindsight (verifier, 25.12) | the same, `tk1125-verifier-2026-12-25-mark-fade.md` |
 | T5 | page written, waits | `own-mark-draft.md` |
 | M1, M2, M4, F2 | counted; M2 stands on three coins, no knee on jumps is «not decidable» | `mark-mechanics.md` |
 | F3 | a reading, no bands yet: the sum of the venues tells more than one venue | `mark-spot.md` |
 | M3, when the exchange reads the mark for a liquidation; stops set by the mark | **not counted** | - |
 | «почему там именно 5%» for our own entry | **not asked**: M2 speaks of the exchange's rule, our lots were not laid over it | - |
-| A1, A2 | answered: the wave pushes + 0.270 [+ 0.209; + 0.344] (open half), given back by 5 s (both halves); not for a minute when everything falls | `mark-anatomy.md` |
+| A1, A2 | the wave pushes + 0.270 [+ 0.209; + 0.344] and is given back by 5 s: open half; both numbers stand against the same quiet seconds and **are being recounted**; the raw path has the step (+ 0.25 in 200 ms after - 0.02 in the 250 before); not for a minute when everything falls | `mark-anatomy.md` |
 | A3, is the last wave the end of the stick | **not answered**: first / second / later row + 0.20 / + 0.28 / + 0.46 is told, where the stick ends is not | `mark-anatomy.md` |
 | T4 | not sent in the form «1 % beyond, for a foretold row»: the same limit after a row that foretold nothing does as well | critic's record, 5 |
 
