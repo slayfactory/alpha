@@ -35,6 +35,12 @@ The binary is `src/main.rs`, two groups: `breakout`, `collect` (Linux only); a s
 **`alpha-feat`** — the П-42 features by trades: `flow`, `deriv`, `all`, `f12`, `tcount`, `tsize`, `tox`, `fast`.
 **`alpha collect`** — the G-022 collectors: `run` (exchange, `--root`, `--health`) · `synth` · `ladder` · `bench` · `gzbench` · `replay` · `compare` · `stamperr`; launch, rollout, rollback — [kb/runbook/collectors-rust.md](../kb/runbook/collectors-rust.md).
 
+## A new study reader: a module of `looks/` (TK-1057)
+
+A reader of a study's results (tables, a measure over a dump) is a module of `looks/` (package `alpha-looks`, binary `alpha-look`), not of `src/`: a change there compiles that crate only, the `alpha` library stays compiled. Three steps: (1) `looks/src/<name>.rs` using `alpha::…` public items (make `pub` only what it needs); (2) in `looks/src/main.rs` one `mod`, one variant of `Cmd`, one arm of `main`; (3) `BIN_NAME=alpha-look bash tools/p42/build-srv.sh <BIN_OUT on srv> build`. Tests sit in the module (`cargo test` covers the workspace). Engine code and anything the engine calls stays in `src/`. Readers there now: `fill-cap-tables`.
+
+The build of `alpha-look` uses one fixed source directory and a target of its own on each machine (`look-src` / `look-target`, synced by content, `tools/rbuild-look.sh`): a branch whose `src/` differs from the previous one recompiles the library, as it must.
+
 ## Branches (В-217, С-36)
 The trunk is `master` (rewound to the working branch on 10.10, fast-forward). The rule: **a branch = one topic; a merge into `master` — by the gate** (tests on the VPS + «byte for byte» where needed), no «wip» commits in a merged branch. A finished branch: the tag `archive/<name>` and deletion (locally and on origin).
 **Building the head for the gate on calc (TK-207)** — in the archive: [archive/COMMANDS-calc-deck-2026-11-20.md](archive/COMMANDS-calc-deck-2026-11-20.md) (calc is not ours, В-102).
