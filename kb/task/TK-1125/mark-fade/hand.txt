@@ -1,33 +1,15 @@
-## BREVUSDT stamp 1796980502005 (2026-12-11 09:15:02 UTC)
-mark row  -2005 ms  mark 0.05525  index 0.0567251
-mark row  -1004 ms  mark 0.05552  index 0.05660094
-mark row     +0 ms  mark 0.05486079  index 0.05660094
-mark row   +995 ms  mark 0.05474418  index 0.05648433
-mark row  +1997 ms  mark 0.05494024  index 0.05668039
-row -1.187 %; last print before 0.05434 (-3 ms); 10 s earlier 0.05489: move -1.002 %
-last at + 200 ms 0.0541: push +0.442 % the row's way
-we buy from + 250 ms (ms after, price, $): [(49, 0.05419, 197.6), (60, 0.0542, 302.4)] -> 0.05419604802
-we sell from + 10 000 ms: [(147, 0.05346, 111.9), (172, 0.05347, 115.6), (174, 0.05345, 31.6), (192, 0.05343, 240.9)] -> 0.05344721963
-result -1.452 % after 0.07
-## AIOTUSDT stamp 1794154867000 (2026-11-08 16:21:07 UTC)
-mark row  -2000 ms  mark 0.16259021  index 0.16150113
-mark row   -999 ms  mark 0.16335371  index 0.16226462
-mark row     +0 ms  mark 0.16521782  index 0.16412874
-mark row  +1001 ms  mark 0.16598257  index 0.16489348
-mark row  +2000 ms  mark 0.16551  index 0.16445748
-row +1.141 %; last print before 0.16545 (-24 ms); 10 s earlier 0.15955: move +3.698 %
-last at + 200 ms 0.16749: push +1.233 % the row's way
-we sell from + 250 ms (ms after, price, $): [(1, 0.168, 5.7), (1, 0.16798, 4.4), (5, 0.16803, 5.7), (5, 0.16799, 102.0), (6, 0.16804, 5.7), (6, 0.16799, 376.5)] -> 0.167991055
-we buy from + 10 000 ms: [(20, 0.16706, 82.7), (20, 0.16713, 5.7), (20, 0.16718, 88.4), (20, 0.16719, 20.9), (20, 0.1672, 91.0), (20, 0.16721, 1.7)] ... -> 0.167188877
-result +0.408 % after 0.07
-## WLFIUSDT stamp 1793928636000 (2026-11-06 01:30:36 UTC)
-mark row  -2000 ms  mark 0.04745985  index 0.04745837
-mark row   -999 ms  mark 0.0476265  index 0.04750297
-mark row     +0 ms  mark 0.0483553  index 0.04823177
-mark row  +1000 ms  mark 0.0483553  index 0.04823177
-mark row  +2001 ms  mark 0.04852  index 0.04843856
-row +1.530 %; last print before 0.04851 (-24 ms); 10 s earlier 0.04661: move +4.076 %
-last at + 200 ms 0.0488: push +0.598 % the row's way
-we sell from + 250 ms (ms after, price, $): [(2, 0.04873, 500.0)] -> 0.04873
-we buy from + 10 000 ms: [(8, 0.04776, 155.2), (132, 0.04774, 200.0), (264, 0.04771, 144.8)] -> 0.04773751304
-result +1.967 % after 0.07
+== ALICEUSDT stamp 1790866865000 sell source Drawn; reader: entry 0.2193288518 exit 0.2225241688 lot -1.4569 %
+  in  at +250: bid 0.2194 ask 0.2195 age 13 ms; levels taken [(0.2194, 121.8), (0.2193, 1550.1), (0.2192, 608.303604)] -> 0.219278664
+  out at +10 s: bid 0.2224 ask 0.2225 age 13 ms; levels taken [(0.2225, 1622.9), (0.2226, 657.303604)] -> 0.2225288265
+  by hand, level by level: lot -1.4822 % (reader, bands: -1.4569 %)
+  by the prints: in 0.219398901 (135 ms) out 0.2227 (131 ms) lot -1.5046 %; last price before stamp 0.2182
+== POWERUSDT stamp 1797345581000 sell source Stored; reader: entry 0.1258833348 exit 0.1253905141 lot +0.3915 %
+  in  at +250: bid 0.12608 ask 0.12611 age 3 ms; levels taken [(0.12608, 48.0), (0.12601, 48.0), (0.12595, 48.0), (0.1259, 794.0), (0.12589, 1401.0), (0.12586, 70.0)] -> 0.1258706159
+  out at +10 s: bid 0.1253 ask 0.12531 age 9 ms; levels taken [(0.12531, 41.0), (0.12533, 188.0), (0.12534, 67.0), (0.12535, 41.0), (0.12536, 41.0), (0.12537, 839.0)] -> 0.1253870387
+  by hand, level by level: lot +0.3842 % (reader, bands: +0.3915 %)
+  by the prints: in 0.1258609359 (60 ms) out 0.1254403937 (60 ms) lot +0.3341 %; last price before stamp 0.12577
+== IRYSUSDT stamp 1792774902003 buy source Stored; reader: entry 0.1346612227 exit 0.1374327582 lot +2.0582 %
+  in  at +250: bid 0.13434 ask 0.13465 age 21 ms; levels taken [(0.13465, 71.0), (0.13466, 289.0), (0.13467, 451.0), (0.13468, 2901.595931)] -> 0.1346766546
+  out at +10 s: bid 0.13744 ask 0.13771 age 1 ms; levels taken [(0.13744, 525.0), (0.13743, 1553.0), (0.13742, 1634.595931)] -> 0.1374270113
+  by hand, level by level: lot +2.0422 % (reader, bands: +2.0582 %)
+  by the prints: in 0.1348878266 (3 ms) out 0.1376462065 (55 ms) lot +2.0449 %; last price before stamp 0.13702
