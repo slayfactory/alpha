@@ -1,8 +1,8 @@
 # TK-1125 / H-544: the anatomy of the wave, open half
 
 **Result (by the page's rules; not yet read by a critic).**
-- **«The wave pushes»: yes.** Rows of 1 % and more in a blow (6 443 rows, 689 coin-days): from the last print before the stamp to + 250 ms the futures go **+0.266 %** the row's way. Drawn zero: mean +0.121, upper 95 % of all horizons +0.142. Less the quiet rows of the same gap: +0.273 [+0.214; +0.338], sees 0.089; of the same speed: +0.265 [+0.210; +0.327], sees 0.083. Stamp moved + 500 ms: -0.015 (gone). Without the largest coin +0.245, day +0.266, clock hour +0.260; one vote a coin-day +0.206.
-- **«The push is given back»: passes three controls, the fourth does not clear it at the horizon that carries it.** The least step from + 250 ms is **-0.267 %** (at + 60 s); drawn zero's 5 % -0.029; quiet rows of the same gap -0.230 [-0.540; -0.128] (sees 0.294), of the same speed -0.293 [-0.601; -0.148] (sees 0.324). **On the moved clock the same step to + 60 s is -0.17**: a window of 60 s moved by 500 ms is nearly the same window, so this control cannot part a long horizon. At + 500 ms, 1 s, 2 s the path gives back -0.08 .. -0.11 and the moved clock does not. Read it as «given back: not settled by the page's four», for the coordinator and the critic.
+- **«The wave pushes»: yes.** Rows of 1 % and more in a blow (6 443 rows, 689 coin-days): from the last print before the stamp to + 250 ms the futures go **+0.266 %** the row's way. Drawn zero: mean +0.121, upper 95 % of all horizons +0.142. Less the quiet rows of the same gap: +0.273 [+0.214; +0.338], sees 0.089; of the same speed: +0.265 [+0.210; +0.327], sees 0.083. Stamp moved + 500 ms: -0.015 (gone). Without the largest coin +0.245, day +0.266, clock hour +0.260; one vote a coin-day +0.206. By the middle of both sides' prints, less the nearest quiet seconds: +0.270 [+0.209; +0.344]. Outside blows +0.116 [+0.095; +0.140]. The drawn zero holds the moved rows themselves; quiet seconds alone give about 0.
+- **«The push is given back»: yes, all of it within 5 s.** Against quiet seconds of the same blow, way, age and distance the price stands at +0.270 % at + 250 ms and at +0.010 [-0.069; +0.099] at + 5 s; outside blows, where nothing can bounce, +0.120 and -0.015 [-0.037; +0.006]. At 60 s: not decidable, sees about 0.5 %.
 
 ## Paths, % of the last print before the stamp, the row's way (in blows unless said)
 | rows (n) | -1 s | +100 | +250 | +1 s | +5 s | +60 s | drawn zero +250 (upper 95 %) | drawn zero +60 s | smallest mean seen at +250 / +60 s |
@@ -17,7 +17,7 @@
 | cap, outside (527) | -0.518 | +0.185 | +0.318 | +0.234 | +0.010 | +0.086 | - | - | - |
 
 - The push grows with the size: pairs inside a blow, + 0.236 % [+0.185; +0.292] a 1 % of the row (25 257 pairs); 3-day blocks [+0.175; +0.305].
-- Nothing by + 50 ms (+0.009), most of it at + 100 ms (+0.162 of +0.266): the wave starts between the two. After our own reading of a printed row (+ 99 ms) about +0.10 of it is left (not controlled).
+- Nothing by + 50 ms (+0.009), most of it at + 100 ms (+0.162 of +0.266): the wave starts between the two. After our own reading of a printed row (+ 99 ms) by the middle +0.076, by our own side's prints +0.041, under the two fees of 0.07.
 - Furthest points, rows of 1 % and more: on by 1 s +1.05, back by 1 s -0.65; on by 10 s +2.67, back by 10 s -2.08.
 - 2.2 % of these rows stand in seconds when 20 and more coins have a moved row; the largest clock hour of the push is 23.10 19 h, of the way back 13.10 15 h.
 
@@ -34,6 +34,8 @@
 | futures weight 0 / above 0 / unknown | 3 104 / 3 145 / 194 | +0.220 / +0.318 / +0.171 | +0.23 / +0.32 / +0.23 (unknown not off zero) | -0.26 / -0.46 / -0.68 |
 | without the minute's first second | 6 355 | +0.268 | +0.275 [+0.215; +0.339] | -0.24 [-0.55; -0.13] |
 
+«Index alone» does not come back, goes on: +0.140 [+0.084; +0.214] at 1 s; the futures catch up with the index.
+
 ## The debt (next row «on», open half; % the row's way)
 | debt | rows | mark +1 / +2 / +3 rows | price at those rows + 250 ms |
 |---|---|---|---|
@@ -42,13 +44,14 @@
 | 6 - 10 | 39 | +2.95 / +5.57 / +7.34 | +1.31 / +1.56 / +1.23 |
 | 10 and more | 14 | +3.00 / +6.05 / +9.07 | +2.68 / +3.02 / +3.60 |
 
-The mark walks its debt off row by row; under a debt of 6 % the price does not follow it past the first row.
+6 % and more: 17 runs on 12 coins, 14 coin-days: not decidable, sees about 1.3 %.
 
 ## What stands against it
 - The price was already moving: -0.55 % in the last second against the row's way of travel (drawn zero -0.48); the speed control holds the futures' last second and keeps the push.
 - One vote a coin-day turns the late path negative (+5 s -0.09, +60 s -0.42) where the row mean is about zero: a few coin-days with many rows carry the late path up.
 - The way back differs by side (falls -0.96, rises -0.15): a long horizon after a fall in a blow is the bounce of the blow as much as of the wave.
 - A random second of the same blow and age goes on +0.56 % in 60 s the same way; a moved row ends at 0. That is a fact about the row, not a way to trade it: no order or fee was counted.
+- «In a blow of 5 %» is known only afterwards: no rule for money may use it.
 
 ## What was not checked
 - The closed half: counted only (7 399 rows of 1 % and more in blows), no price read.

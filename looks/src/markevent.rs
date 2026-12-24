@@ -5,6 +5,7 @@
 
 pub mod anatomy;
 mod blind;
+pub mod fade;
 mod lots;
 mod record;
 mod results;

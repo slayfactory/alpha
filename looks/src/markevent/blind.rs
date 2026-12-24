@@ -98,7 +98,7 @@ pub fn zero<'a>(
     names: &[String],
     rows: &'a [Row],
     events: &[(&Row, f64)],
-) -> (Vec<(&'a Row, f64, usize)>, [f64; 2]) {
+) -> (stats::Picked<'a>, [f64; 2]) {
     let one = col(names, "move1s_sent");
     let mut seen: Vec<f64> = events
         .iter()

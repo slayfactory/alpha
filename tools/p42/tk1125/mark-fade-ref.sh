@@ -9,12 +9,13 @@ D=/data/tk1125/mark-fade
 cd $D/critic
 cat > dump.py <<'EOF'
 p = "src/against.rs"; s = open(p).read()
-a = "    let run = |v: &[&[f64]]"
+a = '    println!("\\n## 2.'
 d = '''    { let coins: Vec<String> = fs::read_to_string("coins.txt").unwrap().lines().map(String::from).collect(); let mut w = String::new(); for (k, b) in [(6usize, 10_000i64), (1, 5000)] { for r in one(&*cuts[k].1, b as f64) { let s = -way(r); w += &format!("{}\\t{}\\t{}\\t{:.9}\\t{:.9}\\n", k, coins[r[0] as usize], r[1] as i64, lot(r, 250, b, s, false), lot(r, 250, b, s, true)); } } fs::write("lots.tsv", w).unwrap(); }
 '''
-if d not in s:
+if d not in s and a in s:
     open(p, "w").write(s.replace(a, d + a, 1))
 EOF
+cp src/against.rs.orig src/against.rs 2>/dev/null || cp src/against.rs src/against.rs.orig
 python3 -I dump.py
 CARGO_TARGET_DIR=$D/critic/target /root/.cargo/bin/cargo build --release --bin ext --bin against > build.log 2>&1 || { tail -20 build.log; exit 1; }
 s=$(date +%s)

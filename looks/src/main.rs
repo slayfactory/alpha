@@ -5,8 +5,8 @@
 
 mod behind;
 mod fillcap_tables;
-mod spent;
 mod markevent;
+mod spent;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -130,8 +130,36 @@ struct AnatomyArgs {
     threads: usize,
 }
 
+#[derive(clap::Args)]
+struct FadeArgs {
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long, default_value = "/dev/shm/tk1125-mev-mark")]
+    more: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    blows: PathBuf,
+    /// `p0` … `p750` with the `rr-lots.tsv` of cell 3404 (`one-clock/runs.tgz`, `x1/`)
+    #[arg(long)]
+    lots: PathBuf,
+    /// the critic's lots of the open half (`tools/p42/tk1125/mark-fade-ref.sh`)
+    #[arg(long, default_value = "/data/tk1125/mark-fade/critic/lots.tsv")]
+    reference: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    /// `open` (the critic's lots), `blind` (counts of the closed half), `read` (both halves)
+    #[arg(long, value_enum)]
+    stage: markevent::fade::Stage,
+    #[arg(long, default_value_t = 6)]
+    threads: usize,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
+    MarkFade(Box<FadeArgs>),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
     FillCapTables {
         /// the dump directory
@@ -196,6 +224,21 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkFade(a) => {
+            let line = markevent::fade::run(&markevent::fade::Args {
+                marks: a.marks,
+                more: a.more,
+                tape: a.tape,
+                blows: a.blows,
+                lots: a.lots,
+                reference: a.reference,
+                out: a.out,
+                stage: a.stage,
+                threads: a.threads,
+            })?;
+            eprintln!("mark-fade: {line}");
             Ok(())
         }
         Cmd::MarkHours { marks, candles } => {

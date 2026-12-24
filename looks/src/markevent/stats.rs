@@ -94,6 +94,9 @@ pub fn group(names: &[String], r: &Row) -> usize {
     }
 }
 
+/// Rows chosen for a test: (row, side, group).
+pub type Picked<'a> = Vec<(&'a Row, f64, usize)>;
+
 /// Test 2: the printed rows inside a blow of 5 %, against the row's way (in at S + 254 ms, out 10 s later), one lot a coin and side in
 /// each group. `clock` = 0 or `EMPTY`.
 pub fn test2<'a>(

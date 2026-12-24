@@ -79,7 +79,6 @@ struct Blow {
     way: f64,
     t0: i64,
     te: i64,
-    pct: f64,
 }
 
 fn small(x: f64) -> f32 {
@@ -120,7 +119,6 @@ fn read_blows(path: &Path) -> Result<HashMap<String, Vec<Blow>>> {
                 way: -sd.parse::<f64>()?,
                 t0: t0.parse()?,
                 te: te.parse()?,
-                pct,
             });
         }
     }
