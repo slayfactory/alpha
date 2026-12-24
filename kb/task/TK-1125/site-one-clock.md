@@ -69,3 +69,21 @@ Fees of each: 4.90 bps. In the first trade the exit's ms holds 46 prints 0.11772
 Scripts `tools/p42/tk1125/one-clock/` (`run.sh`, `tables.py`, `hand.py`), `lev2/read.sh` (takes `P`, `CELL`, `NAMES`, `S`), `macd_site/line4.sh` (`step` = the new book; `STAGE`, `FLOOR`). Srv `/data/tk1125/one-clock/` (`out/`, `x2/p0` for the export, `site/`, `runs.tgz`).
 
 Wall: engine 47 – 61 s a grid for one cell at 8 threads (base 88 s a grid, six cells); walk and reading f1 241 s, f2 102 s, r1 297 s, r2 443 s (r1, r2 side by side); export 29 s.
+
+## МПУ / МПП of the moved exits (25.12.2026, `t3/tk1125-site-mpu`)
+
+**The page was right; `fills.tsv` and `lots.tsv` were not, and the command is mended.** The exporter counts a trade's worst and best move itself, from the tape over fill .. new way out, and does not read the engine's columns. On the served data 0 of the 42 moved lots of grid 0 differ from the raw tick store, in all four countings; no print between the old and the new exit is beyond the shown move (`one-clock/page_moves.py`).
+
+- `book stop-news` now counts `mfe_bps` / `mae_bps` of a moved row again, by the engine's measure: from the fill print (the first of the fill's ms strictly beyond the price, on the filling side) to the print of the way out. Counted over the run's own exit it gives the engine's numbers on all 2 724 stop lots (`moves_not_as_stored 0`; a first version with a touch as the fill missed one BTWUSDT lot). 4 tests pass (srv).
+- Before / after, four grids (`one-clock/moves_cmp.py`): 5 283 rows of 3404, 520 moved, **208 changed**, none of the unmoved (byte for byte equal); no other column differs, `rr-lots.tsv` and `blow-orders.tsv` equal, so $, fills, equity and drawdown are the same. Largest change 500 bps of the best move, 250 of the worst.
+- Grid 0: 53 rows changed, 25 of them lots of the page (worst wider on 21, best on 8). The three largest, what the stale column missed (the page already shows the full move):
+
+| trade | time, GMT+4 | stale column short by | page shows, % of 500 $ |
+|---|---|---|---|
+| POWERUSDT short | 11.12 14:25:24 | worst 0.74 % of 500 $ (113 bps) | -3.27 |
+| BTWUSDT long | 11.10 10:16:01 | best 0.64 % (94 bps) | +7.50 |
+| FIGHTUSDT short | 11.12 10:36:49 | worst 0.54 % (95 bps) | -2.98 |
+
+- A re-export into `/dev/shm` with the stored exporter code equals the live data: 1 640 of 1 640 rows of the four countings, 412 trade rows, 414 files; only the version stamp differs. **Nothing was published**; the way back is untouched.
+- Not touched: `rr-lots.tsv`'s `mfe_r` / `mae_r` (read by `book hold`) still end at the old exit. The page's measure takes whole milliseconds, the engine's starts at the fill print: they differ on some lots whether or not the exit moved.
+- `out/*/lots.tsv` in `/data/tk1125/one-clock/` carry the old columns: no walk or reader was run again. The binary: `one-clock/alpha-wickentry-mpu` (md5 `e6462cb8…`).
