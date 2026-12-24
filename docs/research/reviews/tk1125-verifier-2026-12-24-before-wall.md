@@ -58,6 +58,8 @@ The delay alone does not kill it. A third of the $ (615 of 1 739) comes from 76 
 
 **50 of the 421 fills stand in the last half hour of a contract that is delisted at 09:00 UTC:** PUMPBTCUSDT 27, 1000000BOBUSDT 16, PROMPTUSDT 1 (5 October), MITOUSDT 6 (23 October). They make 396 $ of the 1 739, 217 of the 1 163. Binance's notices for other contracts shut new positions 30 minutes before the settlement, some 60 ([10 February 2026](https://www.binance.com/cs/square/post/36056289961865)); I have this from a web search, the pages were not opened. The notices of these four I did not find. Until they are read, these lots do not count. 28 of the 29 frozen books are from the last day of these four. The live rule has 11 - 13 such lots a grid, worth -16 to +19 $.
 
+**Corrected later the same day:** the 30 minutes hold for the 5 October contracts at most (a search result says so for PROMPTUSDT and PUMPBTCUSDT); for MITOUSDT new positions shut 47.5 hours before the settlement, see `tk1125-verifier-2026-12-24-wall-stand.md`, section 4.
+
 ## 6. The bounds of 22.12 in October
 
 176 M prints on the 165 coin-days with a fill. 225 stand more than 1 % beyond our wall on its own side, in 6 of 102 coins: NILUSDT 120, IRYSUSDT 54, IOTXUSDT 33, DOSUSDT 10, ARKUSDT 6, KOMAUSDT 2. Without these six: 321 lots, +0.89 R tape, +0.66 book, 1 060 $. The bounds do not make the result.
