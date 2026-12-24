@@ -1,0 +1,39 @@
+stored coin-hours 18394; capped rows 3774, minutes with one and a range of 2.9 % and more 1981
+minute's mark range % | minutes in stored hours | with a capped row | minutes outside | capped minutes expected there
+2.9 - 4 | 16401 | 82 | 6633 | 33
+4 - 6 | 10826 | 389 | 1528 | 55
+6 - 10 | 4612 | 688 | 113 | 17
+10 + | 1436 | 822 | 16 | 9
+expected outside 114; outside: coin-hours 5026, coins 494, most [("PUMPBTCUSDT", 1440), ("BTWUSDT", 179), ("ARIAUSDT", 154), ("EVAAUSDT", 147), ("JCTUSDT", 131), ("BULLAUSDT", 128)]
+3-day block (1 = 1 - 3 October): foretelling rows / their runs / rows of 1 % and more; largest coin
+1 90 / 72 / 1697 Some(("AINUSDT", 18))
+2 78 / 56 / 1335 Some(("1000000BOBUSDT", 24))
+3 35 / 31 / 989 Some(("AINUSDT", 4))
+4 157 / 98 / 1646 Some(("DOSUSDT", 77))
+5 117 / 79 / 1383 Some(("ARCUSDT", 21))
+6 78 / 63 / 1331 Some(("STBLUSDT", 29))
+7 47 / 28 / 959 Some(("CTUSDT", 9))
+8 231 / 174 / 3743 Some(("IRYSUSDT", 129))
+9 97 / 79 / 2774 Some(("BULLAUSDT", 21))
+10 51 / 39 / 2320 Some(("QUSDT", 6))
+11 24 / 22 / 1030 Some(("ESPORTSUSDT", 7))
+12 63 / 40 / 827 Some(("UAIUSDT", 24))
+13 85 / 76 / 1726 Some(("UAIUSDT", 32))
+14 60 / 53 / 1440 Some(("AGTUSDT", 21))
+15 44 / 37 / 1602 Some(("AKEUSDT", 10))
+16 70 / 50 / 1150 Some(("BULLAUSDT", 27))
+17 40 / 33 / 1118 Some(("BULLAUSDT", 6))
+18 52 / 36 / 1155 Some(("ACEUSDT", 35))
+19 38 / 28 / 851 Some(("BULLAUSDT", 6))
+20 97 / 72 / 2072 Some(("PORTALUSDT", 29))
+21 99 / 73 / 1798 Some(("MEMEUSDT", 31))
+22 523 / 416 / 7899 Some(("BULLAUSDT", 101))
+23 108 / 87 / 2230 Some(("AVAAIUSDT", 27))
+24 218 / 155 / 2302 Some(("IOTXUSDT", 81))
+25 83 / 69 / 1465 Some(("PORTALUSDT", 15))
+26 549 / 363 / 2945 Some(("GUAUSDT", 353))
+27 21 / 17 / 343 Some(("CVCUSDT", 5))
+odd blocks (928, 731, 19965), even (2227, 1615, 30165); first 13 (1153, 857, 21760), rest (2002, 1489, 28370)
+share of the even blocks' rows on coins also in the odd 0.75, of the odd on coins also in the even 0.83
+runs whose neighbour on the same coin lies under 6 h away across a block's border 3 of 2346
+largest days (day of the 79, rows) [(77, 355), (65, 335), (66, 148), (23, 146), (12, 137), (70, 117), (76, 105), (78, 89)]
