@@ -65,7 +65,10 @@ version = "0.1.0"
 dependencies = [
  "alpha",
  "anyhow",
+ "chrono",
  "clap",
+ "parquet",
+ "serde_json",
 ]
 
 [[package]]

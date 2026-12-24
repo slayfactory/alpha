@@ -1,0 +1,11 @@
+month	level	just_below	at	just_above	all_above
+2026-10	3	16	3	17	1171
+2026-10	5	5	162	5	151
+2026-11	3	14	1	8	648
+2026-11	5	1	103	0	70
+2026-12	3	23	1	24	1669
+2026-12	5	2	368	3	186
+# 2026-10: share of rows with the index unchanged 0.435
+# 2026-11: share of rows with the index unchanged 0.409
+# 2026-12: share of rows with the index unchanged 0.456
+# index steps of exactly 5.000: 633 on 109 coins, after another one 99; most [("GUAUSDT", (163, 40)), ("BULLAUSDT", (47, 11)), ("PUMPBTCUSDT", (36, 1)), ("EVAAUSDT", (25, 3)), ("UAIUSDT", (23, 2)), ("AGTUSDT", (22, 1)), ("AINUSDT", (18, 2)), ("ARKUSDT", (16, 2))]

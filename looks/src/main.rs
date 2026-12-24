@@ -4,6 +4,7 @@
 
 mod behind;
 mod fillcap_tables;
+mod markmech;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -55,6 +56,8 @@ enum Cmd {
     },
     /// TK-1125 H-540: does the money behind a blow's extreme know that the stick still flies (`behind.rs`)
     Behind(Box<BehindArgs>),
+    /// TK-1125 study of the mark price, block M: how the mark and the index are made (`markmech/`)
+    MarkMech(Box<markmech::Args>),
 }
 
 fn main() -> Result<()> {
@@ -67,6 +70,7 @@ fn main() -> Result<()> {
             eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
             Ok(())
         }
+        Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Behind(a) => {
             let line = behind::run(&behind::Args {
                 runs: a.run,
