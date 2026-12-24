@@ -1,0 +1,13 @@
+[package]
+name = "wavezero"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+zstd = "0.14"
+[[bin]]
+name = "zero"
+path = "src/zero.rs"
+[profile.release]
+opt-level = 2
+debug = false

@@ -1,0 +1,15 @@
+== ALICEUSDT stamp 1790866865000 sell source Drawn; reader: entry 0.2193288518 exit 0.2225241688 lot -1.4569 %
+  in  at +250: bid 0.2194 ask 0.2195 age 13 ms; levels taken [(0.2194, 121.8), (0.2193, 1550.1), (0.2192, 608.303604)] -> 0.219278664
+  out at +10 s: bid 0.2224 ask 0.2225 age 13 ms; levels taken [(0.2225, 1622.9), (0.2226, 657.303604)] -> 0.2225288265
+  by hand, level by level: lot -1.4822 % (reader, bands: -1.4569 %)
+  by the prints: in 0.219398901 (135 ms) out 0.2227 (131 ms) lot -1.5046 %; last price before stamp 0.2182
+== POWERUSDT stamp 1797345581000 sell source Stored; reader: entry 0.1258833348 exit 0.1253905141 lot +0.3915 %
+  in  at +250: bid 0.12608 ask 0.12611 age 3 ms; levels taken [(0.12608, 48.0), (0.12601, 48.0), (0.12595, 48.0), (0.1259, 794.0), (0.12589, 1401.0), (0.12586, 70.0)] -> 0.1258706159
+  out at +10 s: bid 0.1253 ask 0.12531 age 9 ms; levels taken [(0.12531, 41.0), (0.12533, 188.0), (0.12534, 67.0), (0.12535, 41.0), (0.12536, 41.0), (0.12537, 839.0)] -> 0.1253870387
+  by hand, level by level: lot +0.3842 % (reader, bands: +0.3915 %)
+  by the prints: in 0.1258609359 (60 ms) out 0.1254403937 (60 ms) lot +0.3341 %; last price before stamp 0.12577
+== IRYSUSDT stamp 1792774902003 buy source Stored; reader: entry 0.1346612227 exit 0.1374327582 lot +2.0582 %
+  in  at +250: bid 0.13434 ask 0.13465 age 21 ms; levels taken [(0.13465, 71.0), (0.13466, 289.0), (0.13467, 451.0), (0.13468, 2901.595931)] -> 0.1346766546
+  out at +10 s: bid 0.13744 ask 0.13771 age 1 ms; levels taken [(0.13744, 525.0), (0.13743, 1553.0), (0.13742, 1634.595931)] -> 0.1374270113
+  by hand, level by level: lot +2.0422 % (reader, bands: +2.0582 %)
+  by the prints: in 0.1348878266 (3 ms) out 0.1376462065 (55 ms) lot +2.0449 %; last price before stamp 0.13702
