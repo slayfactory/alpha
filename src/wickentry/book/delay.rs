@@ -159,7 +159,7 @@ pub(super) fn read_orders(runs: &[PathBuf], keep: impl Fn(u32) -> bool) -> Resul
 pub(super) struct Held {
     pub(super) lot: Lot,
     pub(super) end: String,
-    r_pct: f64,
+    pub(super) r_pct: f64,
 }
 
 pub(super) fn read_lots(
