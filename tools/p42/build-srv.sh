@@ -57,7 +57,7 @@ set -o pipefail
 $HELPER
 $CMD
 EOS
-# TK-1057, В-374 (owner 23.12, on the slow builds: «собирать можно в софии»): a `build` goes to Sofia first, so that srv keeps its cores for the runs. BUILD_ON=auto (default) | srv.
+# TK-1057, В-374 (owner 23.12, on the slow builds: «собирать можно в софии»): a `build` goes to Sofia first, so that srv keeps its cores for the runs. BUILD_ON=auto (default; alpha-look: srv) | srv.
 # Order: the srv cache (a hit = no build anywhere) -> Sofia, when her build lock is free and sweep.sh lets the build in -> the binary comes back through the PC (md5 on both ends) and
 # enters the srv cache and $BIN_OUT by the same command file (RBUILD_PREBUILT). A compile error there is final (rc 101); anything else falls back to the srv queue, loudly.
 on_sofia() {
@@ -92,6 +92,9 @@ $BUILD > $SRC.log 2>&1; RC=\$?; grep -A14 -E \"^(error|warning)\" $SRC.log | hea
   [ $RC -eq 101 ] && { echo "build-srv: the build failed on Sofia (BUILD_ON=srv builds on srv)"; return 101; }
   return 1
 }
+# TK-1057 (measured 25.12): `alpha-look` goes to srv first. Its warm target there: 23 s when `src/` is the last build's, 459 s when `src/` differs (the library compiles again); one build on Sofia: 561 s with both transfers.
+# srv busy with a run: BUILD_ON=auto sends it to Sofia as before.
+[ "$BIN_NAME" = alpha-look ] && : "${BUILD_ON:=srv}"
 T0=   # set by on_sofia: the time of this request; the srv queue installs under it, so a late fallback never replaces a newer binary
 if [ "$MODE" = build ] && [ "${BUILD_ON:-auto}" != srv ]; then
   RCS=0; on_sofia || RCS=$?
