@@ -2,6 +2,7 @@
 
 Object: `t3/tk1125-site-one-clock` @ c6bf80166c42c38b8b983f4d8a0ba367ea4ca474 (9 files, +246 / -14) and the live page.
 **Verdict: LAND.** Every $ on the page is the new book's. One leftover of the old book, not in money: 15 of the 409 trades show a worst or best move that ends at the old exit (section 3, text 1).
+**Correction, 25.12.2026:** the 15 trades with a worst or best move that ends at the old exit are rows of the reader's `lots.tsv`, not of the page. I took one for the other. On the page 0 of the 42 moved trades end at the old exit (`tk1125-verifier-2026-12-25-site-mpu.md`). The verdict line, «The leftover» in section 3 and text 1 of section 5 are to be read with this.
 Scope vs owner words: «мне нужно 2 варианта / компаундинг без плеч и с плечом» and «просто настройки такие сделай» - met, the two switches give the four countings and the page's code is untouched. «чек спеки. калибровка» - not this branch.
 Speed first: stored files and raw prints only, small readers side by side, each under about a minute; no engine, no browser.
 CI of the head SHA: Quality success, GC still running when read; the diff holds no Rust.
