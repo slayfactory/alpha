@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use super::super::delay::{Held, Order};
 use super::super::short::over_tape;
+use super::super::walk::{MAKER_BPS, TAKER_BPS};
 use super::super::{float, num, quantile, Lot, Table, GRIDS, LAST_DAY, R_USD};
 use super::{a_grid, on_side, FAST_STOP_MS, SETS, SIDES};
 use crate::wickentry::tape::CoinTape;
@@ -172,7 +173,11 @@ impl Tables {
         for class in CLASSES {
             let c: Vec<&Lot> = v.iter().copied().filter(|l| in_class(l, class)).collect();
             let sizes = pct(c.iter().map(|l| l.size).collect(), [250, 500, 750]);
-            let planned = |l: &Lot| held.get(&key(l)).map_or(f64::NAN, |h| 500.0 / h.r_pct);
+            let fees = (MAKER_BPS + TAKER_BPS) * 1e-4;
+            let planned = |l: &Lot| {
+                held.get(&key(l))
+                    .map_or(f64::NAN, |h| R_USD / (h.r_pct / 100.0 + fees))
+            };
             let at_500 = c
                 .iter()
                 .filter(|l| l.size >= 499.0 && planned(l) >= 500.0)
