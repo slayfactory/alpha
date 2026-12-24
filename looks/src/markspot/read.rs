@@ -740,7 +740,7 @@ fn pass2(
             let quiet = (r.pidx / r.ppidx - 1.0).abs() < 0.001;
             let big = a_idx.abs() >= 0.003;
             let cohorts = [Some(0), Some(by_share), quiet.then_some(4)];
-            let mut note = |out: &mut Fore, m: usize, ak: usize, dk: usize, f: f64| {
+            let note = |out: &mut Fore, m: usize, ak: usize, dk: usize, f: f64| {
                 for c in cohorts.into_iter().flatten() {
                     out.told[key(m, ak, dk, c)].add(f, r.idx, r.pidx);
                 }
@@ -1124,7 +1124,7 @@ pub fn run(a: &Args) -> Result<()> {
         .collect();
     std::fs::write(out.join("hand.md"), text)?;
     let mut sh = share.into_inner().map_err(|_| anyhow!("lock"))?;
-    sh.sort();
+    sh.sort_by(|a, b| a.0.cmp(&b.0));
     let mut t = String::from("coin\tcoin-hours\twith 0.95 of weight on tape\tmean spot share\tmean share with our futures\n");
     for (c, n, w, s, sf) in &sh {
         t.push_str(&format!(
