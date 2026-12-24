@@ -1,0 +1,44 @@
+## 1 % and more, with the futures: against, in at + 250, out at + 10 s, first print, after 0.07; one lot a coin at a time
+0 all | n 12891 | +0.066 [+0.024; +0.109] | coins 399, coin-days 2017
+1 a blow of 2.5 % was over within the hour before (known at the stamp) | n 7750 | +0.080 [+0.040; +0.131] | coins 243, coin-days 746
+2 inside a blow of 2.5 %, none before | n 2917 | +0.100 [-0.008; +0.200] | coins 356, coin-days 1564
+3 none before, one comes within the hour (hindsight) | n 909 | -0.072 [-0.168; +0.027] | coins 193, coin-days 429
+4 no blow within an hour either side | n 1315 | -0.001 [-0.058; +0.061] | coins 288, coin-days 699
+5 hour taken for its minute candle of the mark | n 949 | +0.032 [-0.033; +0.095] | coins 250, coin-days 569
+6 hour taken for a listed blow or the wall | n 11942 | +0.068 [+0.027; +0.112] | coins 380, coin-days 1783
+7 October | n 7252 | +0.092 [+0.043; +0.134] | coins 351, coin-days 1167
+8 November | n 2592 | +0.086 [+0.014; +0.185] | coins 186, coin-days 402
+9 December | n 3047 | -0.014 [-0.111; +0.068] | coins 209, coin-days 448
+## the same, went 0.3 % on by + 200: against, in at + 250, out at + 10 s, first print, after 0.07; one lot a coin at a time
+0 all | n 3774 | +0.350 [+0.272; +0.452] | coins 300, coin-days 890
+1 a blow of 2.5 % was over within the hour before (known at the stamp) | n 2462 | +0.372 [+0.289; +0.497] | coins 168, coin-days 405
+2 inside a blow of 2.5 %, none before | n 939 | +0.387 [+0.213; +0.563] | coins 242, coin-days 628
+3 none before, one comes within the hour (hindsight) | n 161 | -0.033 [-0.283; +0.168] | coins 87, coin-days 119
+4 no blow within an hour either side | n 212 | +0.223 [+0.052; +0.365] | coins 123, coin-days 166
+5 hour taken for its minute candle of the mark | n 146 | +0.357 [+0.225; +0.492] | coins 89, coin-days 121
+6 hour taken for a listed blow or the wall | n 3628 | +0.350 [+0.269; +0.460] | coins 286, coin-days 829
+7 October | n 2421 | +0.360 [+0.261; +0.483] | coins 222, coin-days 559
+8 November | n 707 | +0.414 [+0.222; +0.641] | coins 85, coin-days 160
+9 December | n 646 | +0.244 [+0.116; +0.390] | coins 113, coin-days 171
+## the same, went 0.5 % on by + 200: against, in at + 250, out at + 10 s, first print, after 0.07; one lot a coin at a time
+0 all | n 2279 | +0.489 [+0.383; +0.592] | coins 241, coin-days 612
+1 a blow of 2.5 % was over within the hour before (known at the stamp) | n 1521 | +0.504 [+0.367; +0.638] | coins 139, coin-days 302
+2 inside a blow of 2.5 %, none before | n 599 | +0.521 [+0.307; +0.704] | coins 190, coin-days 427
+3 none before, one comes within the hour (hindsight) | n 70 | -0.116 [-0.473; +0.208] | coins 52, coin-days 60
+4 no blow within an hour either side | n 89 | +0.491 [+0.229; +0.698] | coins 64, coin-days 76
+5 hour taken for its minute candle of the mark | n 62 | +0.558 [+0.336; +0.776] | coins 45, coin-days 56
+6 hour taken for a listed blow or the wall | n 2217 | +0.487 [+0.382; +0.586] | coins 232, coin-days 586
+7 October | n 1510 | +0.502 [+0.366; +0.622] | coins 175, coin-days 393
+8 November | n 427 | +0.599 [+0.345; +0.916] | coins 61, coin-days 107
+9 December | n 342 | +0.294 [-0.050; +0.468] | coins 78, coin-days 112
+## the same, went 1 % on by + 200: against, in at + 250, out at + 10 s, first print, after 0.07; one lot a coin at a time
+0 all | n 902 | +0.755 [+0.565; +1.002] | coins 153, coin-days 337
+1 a blow of 2.5 % was over within the hour before (known at the stamp) | n 619 | +0.685 [+0.410; +0.921] | coins 90, coin-days 180
+2 inside a blow of 2.5 %, none before | n 251 | +0.927 [+0.483; +1.311] | coins 112, coin-days 196
+3 none before, one comes within the hour (hindsight) | n 11 | +0.280 [-0.424; +0.889] | coins 11, coin-days 11
+4 no blow within an hour either side | n 21 | +1.012 [+0.430; +1.509] | coins 21, coin-days 21
+5 hour taken for its minute candle of the mark | n 7 | +1.106 [+0.564; +1.642] | coins 7, coin-days 7
+6 hour taken for a listed blow or the wall | n 895 | +0.752 [+0.563; +0.997] | coins 151, coin-days 332
+7 October | n 619 | +0.797 [+0.538; +1.039] | coins 109, coin-days 218
+8 November | n 143 | +1.206 [+0.852; +1.626] | coins 35, coin-days 58
+9 December | n 140 | +0.108 [-1.413; +0.793] | coins 45, coin-days 61

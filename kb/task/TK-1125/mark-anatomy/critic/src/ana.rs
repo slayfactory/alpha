@@ -1,0 +1,51 @@
+// TK-1125 critic of the anatomy: matched controls, the way back, false no's. Open half only (ext.bin holds nothing else).
+use std::{collections::{BTreeMap, HashSet}, fs};
+pub const H: [i64; 27] = [-1000, -500, -250, -100, -1, 0, 25, 50, 75, 99, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 3000, 5000, 10_000, 30_000, 60_000];
+const W: usize = 28 + 5 * 27 + 18; const NH: usize = 27; const M1: usize = 4; const A250: usize = 13;
+type P = [f64; NH];
+struct R<'a>(&'a [f64]);
+impl R<'_> { fn way(&self) -> f64 { if self.0[2] < 0.0 { -1.0 } else { 1.0 } } fn any(&self, h: usize) -> f64 { self.0[28 + 5 * h] } fn mid(&self, h: usize) -> f64 { (self.0[29 + 5 * h] + self.0[30 + 5 * h]) / 2.0 }
+    fn cd(&self) -> i64 { self.0[0] as i64 * 100_000 + self.0[1] as i64 / 86_400_000 } fn bk(&self) -> i64 { (self.0[1] as i64 / 86_400_000 - 20_727) / 3 }
+    fn path(&self, side: f64) -> P { std::array::from_fn(|h| side * (self.mid(h) - self.mid(M1))) } }
+fn mean(v: impl Iterator<Item = f64>) -> f64 { let (mut s, mut n) = (0.0, 0.0); for x in v { if x.is_finite() { s += x; n += 1.0 } } s / n }
+struct Rng(u64); impl Rng { fn below(&mut self, n: usize) -> usize { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 % n as u64) as usize } }
+/// mean, the wider 95 % band of coin-days and 3-day blocks, its half width as a standard error
+pub fn band(v: &[(f64, i64, i64)]) -> (f64, f64, f64, f64) {
+    let m = mean(v.iter().map(|x| x.0)); let (mut lo, mut hi) = (m, m); for c in 0..2 { let mut g: BTreeMap<i64, (f64, f64)> = BTreeMap::new(); for x in v { if x.0.is_finite() { let e = g.entry(if c == 0 { x.1 } else { x.2 }).or_default(); e.0 += x.0; e.1 += 1.0 } } let g: Vec<_> = g.into_values().collect(); if g.len() < 3 { continue }
+        let mut r = Rng(0x9E37_79B9_7F4A_7C15); let mut b: Vec<f64> = (0..1000).map(|_| { let (mut s, mut n) = (0.0, 0.0); for _ in 0..g.len() { let k = r.below(g.len()); s += g[k].0; n += g[k].1 } s / n }).collect(); b.sort_by(f64::total_cmp); if b[974] - b[25] > hi - lo { lo = b[25]; hi = b[974] } } (m, lo, hi, (hi - lo) / 3.92) }
+fn show(name: &str, n: usize, v: &dyn Fn(usize) -> Vec<(f64, i64, i64)>, hs: &[usize]) { print!("{name} | {n}"); for &h in hs { let b = band(&v(h)); print!(" | {:+.3} [{:+.3}; {:+.3}]", b.0, b.1, b.2) } println!() }
+const NF: usize = 7;
+fn feat(r: &R, side: f64) -> [f64; NF] { let u = r.0[16] + r.0[17]; [side * -r.any(0), side * -r.any(2), side * -r.any(3), side * r.0[14], (u + 100.0).ln(), r.0[13].clamp(-20.0, 40.0), (r.0[12].max(0.0) + 200.0).ln()] }
+/// for every treated row the mean path of its 5 nearest quiet rows; exact on the blow's way and on with / against it
+fn matched<'a>(tr: &[R<'a>], qu: &[R<'a>], use_blow: bool, wt: [f64; NF]) -> Vec<Option<(P, [f64; NF], f64)>> {
+    let f: Vec<[f64; NF]> = tr.iter().map(|r| feat(r, r.way())).collect(); let sd: [f64; NF] = std::array::from_fn(|k| { let m = mean(f.iter().map(|x| x[k])); mean(f.iter().map(|x| (x[k] - m).powi(2))).sqrt().max(1e-9) });
+    let pool: Vec<(usize, f64, [f64; NF])> = qu.iter().enumerate().flat_map(|(i, r)| [1.0, -1.0].map(|s| (i, s, feat(r, s)))).collect(); let th = 7; let ch = tr.len().div_ceil(th); let mut out = vec![];
+    std::thread::scope(|sc| { let hs: Vec<_> = (0..th).map(|t| { let (f, pool, qu) = (&f, &pool, qu); sc.spawn(move || { let mut o = vec![]; for i in (t * ch).min(tr.len())..((t + 1) * ch).min(tr.len()) { let r = &tr[i]; let mut best: Vec<(f64, usize)> = vec![(f64::MAX, 0); 5];
+        for (k, q) in pool.iter().enumerate() { let y = &qu[q.0]; if use_blow && (y.0[11] != r.0[11] || q.1 != r.way()) { continue } let mut d = 0.0; for z in 0..NF { if wt[z] > 0.0 { let e = (f[i][z] - q.2[z]) / sd[z]; if e.is_finite() { d += wt[z] * e * e } else { d += 9.0 } } if d >= best[4].0 { break } } if d < best[4].0 { best[4] = (d, k); best.sort_by(|a, b| a.0.total_cmp(&b.0)) } }
+        o.push(if best[4].0 == f64::MAX { None } else { let ps: Vec<P> = best.iter().map(|b| qu[pool[b.1].0].path(pool[b.1].1)).collect(); Some((std::array::from_fn(|h| mean(ps.iter().map(|p| p[h]))), std::array::from_fn(|z| mean(best.iter().map(|b| pool[b.1].2[z]))), best[4].0.sqrt())) }) } o }) }).collect(); for h in hs { out.extend(h.join().unwrap()) } }); out }
+fn main() {
+    let raw = fs::read("ext.bin").unwrap(); let x: Vec<f64> = raw.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap())).collect(); let coins: Vec<String> = fs::read_to_string("coins.txt").unwrap().lines().map(String::from).collect(); let all: Vec<R> = x.chunks_exact(W).map(R).collect();
+    let pick = |f: &dyn Fn(&R) -> bool| -> Vec<R> { all.iter().filter(|r| r.0[26] == 0.0 && f(r)).map(|r| R(r.0)).collect() };
+    let hs: Vec<usize> = [2, 3, 7, 9, 11, 13, 16, 18, 21, 23, 24, 25, 26].into(); let b2: Vec<usize> = [16, 18, 21, 23, 24, 25, 26].into();
+    let sizes: [(&str, Box<dyn Fn(&R) -> bool>); 6] = [("quiet", Box::new(|r| r.0[9] == 0.0 && r.0[2].abs() < 0.05)), ("0.3 - 1", Box::new(|r| r.0[9] == 0.0 && r.0[2].abs() >= 0.3 && r.0[2].abs() < 1.0)), ("1 +", Box::new(|r| r.0[9] == 0.0 && r.0[2].abs() >= 1.0)), ("cap", Box::new(|r| r.0[9] == 0.0 && r.0[4] == 1.0)), ("outside 1 - 2.9", Box::new(|r| r.0[9] == 1.0 && r.0[2].abs() >= 1.0 && r.0[4] == 0.0)), ("outside cap", Box::new(|r| r.0[9] == 1.0 && r.0[4] == 1.0))];
+    println!("## 1. The page's number by my own reader: any print, % of the last print before the stamp, the row's way; coin-days\nrows | n | coin-days | {}", hs.iter().map(|&h| H[h].to_string()).collect::<Vec<_>>().join(" | "));
+    for (k, f) in &sizes { let v = pick(&**f); let cd: HashSet<i64> = v.iter().map(R::cd).collect(); print!("{k} | {} | {}", v.len(), cd.len()); for &h in &hs { print!(" | {:+.3}", mean(v.iter().map(|r| r.way() * r.any(h)))) } println!(); for (nm, c) in [("buyers", 1), ("sellers", 2)] { print!("  {nm}, from their own last print before | |"); for &h in &hs { print!(" | {:+.3}", mean(v.iter().map(|r| r.way() * (r.0[28 + 5 * h + c] - r.0[28 + 5 * M1 + c])))) } println!(); } }
+    let t1 = pick(&*sizes[2].1); let q = pick(&*sizes[0].1);
+    println!("\n## 2. Twenty rows (every n-th): coin, stamp, row %, last before, last at + 250 (any), buyers', sellers' at + 250, $ with the row 50 - 250 ms"); for i in 0..20 { let r = &t1[i * t1.len() / 20 + 7]; println!("{} | {} | {:+.3} | {:+.4} | {:+.4} | {:+.4} | {:.0}", coins[r.0[0] as usize], r.0[1] as i64, r.0[2], r.any(A250), r.0[29 + 5 * A250], r.0[30 + 5 * A250], if r.0[2] > 0.0 { r.0[20] } else { r.0[21] }) }
+    println!("\n## 3. The row alone: middle of the buyers' and sellers' last prints, from the middle before the stamp, less the 5 nearest quiet rows\nmatched on: speed 1 s, 250 ms, 100 ms, gap, $ of the last second, how far the blow has gone, its age; exact on its way and on with / against it");
+    let nm = ["1 s", "250 ms", "100 ms", "gap", "ln $", "gone", "ln age"]; let one = [1.0; NF];
+    let mut run = |name: &str, t: &[R], qq: &[R], blow: bool, wt: [f64; NF]| { let m = matched(t, qq, blow, wt); let ok = m.iter().flatten().count(); let f = |z: usize| (mean(t.iter().zip(&m).filter(|x| x.1.is_some()).map(|x| feat(x.0, x.0.way())[z])), mean(m.iter().flatten().map(|x| x.1[z]))); println!("- {name}: n {ok} of {}; balance row / quiet: {}", t.len(), (0..NF).filter(|&z| wt[z] > 0.0).map(|z| { let a = f(z); format!("{} {:+.2} / {:+.2}", nm[z], a.0, a.1) }).collect::<Vec<_>>().join(", "));
+        let raw = |h: usize| t.iter().map(|r| (r.path(r.way())[h], r.cd(), r.bk())).collect::<Vec<_>>(); let df = |h: usize| t.iter().zip(&m).filter_map(|(r, m)| Some((r.path(r.way())[h] - m.as_ref()?.0[h], r.cd(), r.bk()))).collect::<Vec<_>>();
+        println!("rows, ms | n | {}", hs.iter().map(|&h| H[h].to_string()).collect::<Vec<_>>().join(" | ")); show("raw", ok, &raw, &hs); show("less quiet", ok, &df, &hs);
+        let stp = |h: usize| t.iter().map(|r| { let p = r.path(r.way()); (p[h] - p[A250], r.cd(), r.bk()) }).collect::<Vec<_>>(); let sd = |h: usize| t.iter().zip(&m).filter_map(|(r, m)| { let (p, q) = (r.path(r.way()), m.as_ref()?.0); Some((p[h] - p[A250] - q[h] + q[A250], r.cd(), r.bk())) }).collect::<Vec<_>>();
+        println!("step from + 250 | n | {}", b2.iter().map(|&h| H[h].to_string()).collect::<Vec<_>>().join(" | ")); show("raw", ok, &stp, &b2); show("less quiet", ok, &sd, &b2); };
+    run("1 % and more in a blow", &t1, &q, true, one); let c = |f: &dyn Fn(&R) -> bool| -> Vec<R> { t1.iter().filter(|r| f(r)).map(|r| R(r.0)).collect() };
+    run("  falls", &c(&|r| r.0[2] < 0.0), &q, true, one); run("  rises", &c(&|r| r.0[2] > 0.0), &q, true, one);
+    run("  the blow's way", &c(&|r| r.0[2] * r.0[11] > 0.0), &q, true, one); run("  against the blow", &c(&|r| r.0[2] * r.0[11] < 0.0), &q, true, one);
+    run("  first of a run", &c(&|r| r.0[7] == 1.0), &q, true, one); run("  third and later", &c(&|r| r.0[7] >= 3.0), &q, true, one);
+    run("  index alone (futures under 1 % that way in 10 s)", &c(&|r| r.0[15] * r.way() < 1.0), &q, true, one);
+    run("  0.3 - 1 %", &pick(&*sizes[1].1), &q, true, one);
+    let qo = pick(&|r| r.0[9] == 2.0 && r.0[2].abs() < 0.05); let ow = [1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]; run("outside blows, 1 - 2.9 % (quiet seconds of the same coin within 45 s)", &pick(&*sizes[4].1), &qo, false, ow); run("outside blows, the cap", &pick(&*sizes[5].1), &qo, false, ow);
+    println!("\n## 4. The debt of 6 % and more"); for lo in [3.0, 6.0, 10.0] { let v = pick(&|r| r.0[9] == 0.0 && r.0[5].abs() >= lo && r.0[5] * r.0[2] > 0.0 && r.0[4] == 1.0); let (mut rn, mut c, mut cd, mut bl): (usize, HashSet<i64>, HashSet<i64>, HashSet<(i64, i64)>) = (0, HashSet::new(), HashSet::new(), HashSet::new()); let mut last = (-1.0, 0.0); for r in &v { if r.0[0] != last.0 || r.0[1] - last.1 > 1500.0 { rn += 1 } last = (r.0[0], r.0[1]); c.insert(r.0[0] as i64); cd.insert(r.cd()); bl.insert((r.0[0] as i64, r.0[10] as i64)); }
+        println!("{lo} % and more: rows {}, runs {rn}, coins {}, coin-days {}, blows {}; {}", v.len(), c.len(), cd.len(), bl.len(), [13, 18, 19, 21, 23].map(|h| { let b = band(&v.iter().map(|r| (r.path(r.way())[h], r.cd(), r.bk())).collect::<Vec<_>>()); format!("{} {:+.2} [{:+.2}; {:+.2}]", H[h], b.0, b.1, b.2) }).join(", ")) }
+}

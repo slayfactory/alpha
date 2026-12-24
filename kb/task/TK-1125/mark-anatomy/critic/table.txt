@@ -1,0 +1,21 @@
+1000000BOBUSDT 1790822717003 row -3.000: buyers table +0.1881 mine +0.1881, sellers table +0.2511 mine +0.2511
+1000RATSUSDT 1791852866000 row +1.128: buyers table +0.0891 mine +0.0891, sellers table -0.3571 mine -0.3571
+AGTUSDT 1792090490006 row +1.093: buyers table -0.0942 mine -0.0942, sellers table -0.0162 mine -0.0162
+AGTUSDT 1792252045000 row -1.511: buyers table -2.4931 mine -2.4931, sellers table -2.3210 mine -2.3210
+AGTUSDT 1793685117000 row -1.106: buyers table -2.1844 mine -2.1844, sellers table -2.3463 mine -2.3463
+AINUSDT 1791040334000 row +1.908: buyers table -0.0925 mine -0.0925, sellers table -0.1157 mine -0.1157
+AINUSDT 1791095147002 row +1.518: buyers table -0.1956 mine -0.1955, sellers table -0.1957 mine -0.1957
+AINUSDT 1793363349000 row +1.026: buyers table +1.0068 mine +1.0068, sellers table +1.0798 mine +1.0798
+AKEUSDT 1793593079000 row -2.272: buyers table -0.0806 mine -0.0806, sellers table +0.2755 mine +0.2755
+AKEUSDT 1795173243005 row +1.146: buyers table +0.0992 mine +0.0992, sellers table +0.0000 mine +0.0000
+APRUSDT 1791477748000 row +1.110: buyers table +0.0000 mine +0.0000, sellers table +0.0000 mine +0.0000
+ARIAUSDT 1793613100000 row -1.005: buyers table -0.3155 mine -0.3155, sellers table -0.3333 mine -0.3333
+AVAAIUSDT 1792227355007 row -3.000: buyers table +0.4228 mine +0.4228, sellers table +0.1364 mine +0.1364
+AVAAIUSDT 1796600112000 row -2.279: buyers table +0.4177 mine +0.4177, sellers table +0.4725 mine +0.4725
+BANKUSDT 1797328879000 row +1.130: buyers table +0.0000 mine +0.0000, sellers table +0.0000 mine +0.0000
+BIRBUSDT 1792802249004 row +1.639: buyers table +0.3616 mine +0.3616, sellers table +0.3989 mine +0.3989
+BLUAIUSDT 1792801924000 row +1.215: buyers table -0.0748 mine -0.0748, sellers table +0.0535 mine +0.0535
+BRUSDT 1792161336000 row -1.516: buyers table -1.0093 mine -1.0093, sellers table -0.9722 mine -0.9722
+BTWUSDT 1793283095001 row -2.871: buyers table +0.0601 mine +0.0601, sellers table +0.1263 mine +0.1263
+BULLAUSDT 1793414952000 row +1.000: buyers table +0.0000 mine +0.0000, sellers table +0.0000 mine +0.0000
+rows of 1 % and more in both 26534: the row's size the same in 26534, the two moves + 0 .. + 250 ms the same in 26534, not in 0; mean of the table +0.1864, mine +0.1864

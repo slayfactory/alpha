@@ -1,0 +1,31 @@
+[package]
+name = "wavecrit"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+zstd = "0.14"
+[[bin]]
+name = "ext"
+path = "src/ext.rs"
+[[bin]]
+name = "ana"
+path = "src/ana.rs"
+[profile.release]
+opt-level = 2
+debug = false
+[[bin]]
+name = "money"
+path = "src/money.rs"
+[[bin]]
+name = "against"
+path = "src/against.rs"
+[[bin]]
+name = "sel"
+path = "src/sel.rs"
+[[bin]]
+name = "last"
+path = "src/last.rs"
+[[bin]]
+name = "table"
+path = "src/table.rs"
