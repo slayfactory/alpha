@@ -14,7 +14,8 @@ const LS: [i64; 20] = [
     -200, -100, 0, 100, 200, 300, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000,
     3500, 4000, 5000,
 ];
-const AS: [i64; 6] = [950, 500, 250, 100, 50, 0];
+/// ms before the stamp of the newest trade used. A row matches trades of 1.75 s before its stamp (pass 1), so the values above it are "the row's own data".
+const AS: [i64; 11] = [2250, 2000, 1750, 1500, 1250, 950, 500, 250, 100, 50, 0];
 const DS: [i64; 4] = [0, 5, 50, 100];
 const METHODS: [&str; 5] = [
     "sum of the covered, the rest stands",
@@ -23,7 +24,7 @@ const METHODS: [&str; 5] = [
     "5 % rule on the covered",
     "the same renormed with our futures",
 ];
-const VENUES: [&str; 7] = [
+const VENUES: [&str; 8] = [
     "binance_spot",
     "okx_spot",
     "bybit_spot",
@@ -31,9 +32,10 @@ const VENUES: [&str; 7] = [
     "kraken_spot",
     GATE,
     KUCOIN,
+    FUT,
 ];
-const MOMENTUM: usize = 12;
-const NM: usize = 13;
+const MOMENTUM: usize = 13;
+const NM: usize = 14;
 const COHORTS: [&str; 5] = [
     "all rows",
     "spot share under 0.3",
@@ -41,13 +43,16 @@ const COHORTS: [&str; 5] = [
     "spot share over 0.6",
     "after a quiet row (last move under 0.1 %)",
 ];
-const REBUILD: [&str; 5] = [
+const REBUILD: [&str; 7] = [
     "weighted sum",
     "plain median",
     "5 % rule, held at 1.05 / 0.95",
     "5 % rule, weight zero",
     "weighted sum of 1-s time means",
+    "weighted sum of 2-s time means",
+    "weighted sum of 3-s time means",
 ];
+const NR: usize = REBUILD.len();
 const SILENT_MS: i64 = 10_000;
 /// Today's weight on tape from which a row is rebuilt.
 const WHOLE: f64 = 0.95;
@@ -71,10 +76,10 @@ fn live(px: &Series, t: i64) -> Option<f64> {
     at(px, t).filter(|x| x.1 <= SILENT_MS).map(|x| x.0)
 }
 
-/// The mean price of the second before `t`, by time.
-fn twap(px: &Series, t: i64) -> Option<f64> {
+/// The mean price of the `ms` before `t`, by time.
+fn twap(px: &Series, t: i64, ms: i64) -> Option<f64> {
     live(px, t)?;
-    let from = t - 1000;
+    let from = t - ms;
     let mut k = px.partition_point(|x| x.0 <= from);
     let mut last = if k > 0 { px[k - 1].1 } else { px.first()?.1 };
     let (mut tl, mut sum) = (from, 0.0);
@@ -84,7 +89,7 @@ fn twap(px: &Series, t: i64) -> Option<f64> {
         last = px[k].1;
         k += 1;
     }
-    Some((sum + last * (t - tl) as f64) / 1000.0)
+    Some((sum + last * (t - tl) as f64) / ms as f64)
 }
 
 fn median(v: &mut [f64]) -> f64 {
@@ -283,8 +288,8 @@ struct Fit {
 impl Fit {
     fn new() -> Fit {
         Fit {
-            level: vec![Hist::default(); 5 * LS.len() * 3],
-            step: vec![Skill::default(); 5 * LS.len() * 2],
+            level: vec![Hist::default(); NR * LS.len() * 3],
+            step: vec![Skill::default(); NR * LS.len() * 2],
             ..Default::default()
         }
     }
@@ -321,7 +326,7 @@ struct Fore {
     leads: Vec<Lead>,
     /// the cap's catch-up: rows foretold, the mark went that way, the index 0.3 % and more that way, the index that way; per A the sum at D = 0
     cap: [u64; 4],
-    cap_spot: [[u64; 4]; 6],
+    cap_spot: [[u64; 4]; AS.len()],
     /// scored rows with an index move of 0.3 % and more; of them foretold by the cap the right way
     cover: [u64; 2],
     /// rows of 1 % and more with the most weight on tape, by hand
@@ -337,7 +342,7 @@ impl Fore {
             shift: Default::default(),
             leads: Vec::new(),
             cap: [0; 4],
-            cap_spot: [[0; 4]; 6],
+            cap_spot: [[0; 4]; AS.len()],
             cover: [0; 2],
             hand: Vec::new(),
             scored: 0,
@@ -361,7 +366,7 @@ impl Fore {
         self.leads.extend(o.leads);
         for k in 0..4 {
             self.cap[k] += o.cap[k];
-            for a in 0..6 {
+            for a in 0..AS.len() {
                 self.cap_spot[a][k] += o.cap_spot[a][k];
             }
         }
@@ -572,25 +577,30 @@ fn pass1(coin: &str, src: &[Src], hours: &[i64], all: &[(i64, f64, f64)], fit: &
             .map(|d| d.format("%Y-%m").to_string())
             .unwrap_or_default();
         let mut held = [[0u32; 2]; LS.len()];
-        let mut prev = [(0i64, [f64::NAN; 5]); LS.len()];
+        let mut prev = [(0i64, [f64::NAN; NR]); LS.len()];
         for r in rows_of(all, h) {
             let move_abs = (r.idx / r.pidx - 1.0).abs();
             for (l, &lag) in LS.iter().enumerate() {
                 let value = |t: i64, held: &mut [u32; 2], q: &mut Vec<(usize, f64, f64)>| {
                     heard(src, &present, t, q);
                     if q.is_empty() {
-                        return [f64::NAN; 5];
+                        return [f64::NAN; NR];
                     }
-                    let tw: Vec<(usize, f64, f64)> = q
-                        .iter()
-                        .filter_map(|x| twap(&src[x.0].px, t).map(|p| (x.0, x.1, p)))
-                        .collect();
+                    let tw = [1000, 2000, 3000].map(|ms| {
+                        let x: Vec<(usize, f64, f64)> = q
+                            .iter()
+                            .filter_map(|x| twap(&src[x.0].px, t, ms).map(|p| (x.0, x.1, p)))
+                            .collect();
+                        wsum(&x)
+                    });
                     [
                         wsum(q),
                         median(&mut q.iter().map(|x| x.2).collect::<Vec<_>>()),
                         rule(q, &mut held[0], false),
                         rule(q, &mut held[1], true),
-                        wsum(&tw),
+                        tw[0],
+                        tw[1],
+                        tw[2],
                     ]
                 };
                 let before = if prev[l].0 == r.pt {
@@ -600,7 +610,7 @@ fn pass1(coin: &str, src: &[Src], hours: &[i64], all: &[(i64, f64, f64)], fit: &
                 };
                 let now = value(r.t - lag, &mut held[l], &mut q);
                 prev[l] = (r.t, now);
-                for m in 0..5 {
+                for m in 0..NR {
                     if !now[m].is_finite() {
                         continue;
                     }
@@ -622,7 +632,7 @@ fn pass1(coin: &str, src: &[Src], hours: &[i64], all: &[(i64, f64, f64)], fit: &
                     if move_abs >= 0.003 {
                         fit.step[s + 1].add(f, r.idx, r.pidx);
                     }
-                    if m == 0 || m == 2 {
+                    if m == 0 || m == 2 || m == 4 {
                         let e2 = fit.month.entry((month.clone(), m, l)).or_default();
                         e2.0.add(e);
                         e2.1.add(f, r.idx, r.pidx);
@@ -650,14 +660,14 @@ fn hand(coin: &str, src: &[Src], present: &[usize], list: &[Source], r: &Row, l:
     let t = chrono::DateTime::from_timestamp_millis(r.t)
         .map(|d| d.format("%Y-%m-%d %H:%M:%S UTC").to_string())
         .unwrap_or_default();
-    let mut s = format!("### {coin}, row {t} (stamp {})\n\nindex {} -> {} ({:+.2} %); mark {} -> {} ({:+.2} %); moment of a row = stamp - {l} ms\n\n| source | weight today | price at the last row's moment | at this row's moment | move % | its last trade, ms before | price at stamp - 500 |\n|---|---|---|---|---|---|---|\n", r.t, r.pidx / 1e8, r.idx / 1e8, (r.idx / r.pidx - 1.0) * 100.0, r.pmark / 1e8, r.mark / 1e8, (r.mark / r.pmark - 1.0) * 100.0);
+    let mut s = format!("### {coin}, row {t} (stamp {})\n\nindex {} -> {} ({:+.2} %); mark {} -> {} ({:+.2} %); moment of a row = stamp - {l} ms\n\n| source | weight today | price at the last row's moment | at this row's moment | move % | its last trade, ms before | price at stamp - 1000 |\n|---|---|---|---|---|---|---|\n", r.t, r.pidx / 1e8, r.idx / 1e8, (r.idx / r.pidx - 1.0) * 100.0, r.pmark / 1e8, r.mark / 1e8, (r.mark / r.pmark - 1.0) * 100.0);
     let (mut now, mut before) = (Vec::new(), Vec::new());
     for &k in present {
         let x = &src[k];
         let (Some(a), Some(b)) = (at(&x.px, r.pt - l), at(&x.px, r.t - l)) else {
             continue;
         };
-        let half = at(&x.px, r.t - 500).map_or(f64::NAN, |v| v.0 / 1e8);
+        let half = at(&x.px, r.t - 1000).map_or(f64::NAN, |v| v.0 / 1e8);
         s.push_str(&format!(
             "| {} | {:.3} | {:.8} | {:.8} | {:+.2} | {} | {half:.8} |\n",
             x.venue,
@@ -808,7 +818,7 @@ fn pass2(
                         .iter()
                         .fold((0.0, 0.0), |a, x| (a.0 + x.1 * x.2, a.1 + x.1));
                     note(out, 4, ak, dk, r.pidx * (1.0 + s2 / w2));
-                    for x in &only {
+                    for x in &q {
                         if let Some(v) = venue_no(&src[x.0].venue) {
                             note(out, 5 + v, ak, dk, r.pidx * (1.0 + x.2));
                         }
@@ -825,7 +835,7 @@ fn pass2(
             }
             // each venue alone by the moment of its price: its clock against the index's
             for (l, &at_l) in LS.iter().enumerate() {
-                for &k in &spot {
+                for &k in &present {
                     let (Some(v), Some(p0), Some(p1)) = (
                         venue_no(&src[k].venue),
                         live(&src[k].px, r.pt - at_l),
@@ -995,7 +1005,8 @@ pub fn run(a: &Args) -> Result<()> {
             let s = (m * LS.len() + l) * 2;
             let (all, mv, calm) = (&fit.level[b], &fit.level[b + 1], &fit.level[b + 2]);
             let skill = fit.step[s].get();
-            if skill > best.0 {
+            // the forecasts read last prices: their moment is the one of the weighted sum of last prices
+            if m == 0 && skill > best.0 {
                 best = (skill, m, l);
             }
             t.push_str(&format!("{name}\t{lag}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.3}\t{:.3}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{skill:.3}\t{:.3}\n", all.n, all.q(0.5), all.q(0.9), all.sum / all.n as f64, all.exact[0] as f64 / all.n as f64, all.exact[1] as f64 / all.n as f64, mv.q(0.5), mv.q(0.9), calm.q(0.5), calm.q(0.9), fit.step[s + 1].get()));
@@ -1089,7 +1100,7 @@ pub fn run(a: &Args) -> Result<()> {
         }
     }
     std::fs::write(out.join("foretell.tsv"), t)?;
-    let vn = |v: usize| VENUES.get(v).copied().unwrap_or(FUT);
+    let vn = |v: usize| VENUES.get(v).copied().unwrap_or("-");
     let mut t = String::from("what\tvenue\tL ms\tstep skill\tstep skill, rows 0.3 %+\n");
     for (what, map) in [
         ("venue alone", &fore.alone),
