@@ -1,0 +1,15 @@
+set	group	lots	went_on	did_not	went_on_pct
+every	all	498.00	250.00	248.00	50.2
+every	with_the_mark	498.00	250.00	248.00	50.2
+every	no_book	0.00	0.00	0.00	NaN
+every	stop_past_10pct	0.00	0.00	0.00	NaN
+every	blow_3_to_3.5	165.00	40.00	125.00	24.2
+every	blow_3.5_to_4	137.00	56.00	81.00	40.9
+every	blow_4_to_5	196.00	154.00	42.00	78.6
+fine	all	236.00	104.00	132.00	44.1
+fine	with_the_mark	236.00	104.00	132.00	44.1
+fine	no_book	0.00	0.00	0.00	NaN
+fine	stop_past_10pct	0.00	0.00	0.00	NaN
+fine	blow_3_to_3.5	80.00	16.00	64.00	20.0
+fine	blow_3.5_to_4	62.00	21.00	41.00	33.9
+fine	blow_4_to_5	94.00	67.00	27.00	71.3

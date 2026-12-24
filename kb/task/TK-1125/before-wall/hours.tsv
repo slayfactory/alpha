@@ -1,0 +1,9 @@
+wall	coins	near_minutes	coin_hours	not_held
+true	319	345284	7491	6127
+false-6	381	18705	5858	1343
+false-5	358	12353	4207	657
+false-4	323	8449	3100	324
+false-3	293	6063	2348	150
+false-2	270	4472	1824	83
+union			12175	7452
+# coins 537 without_bound 1 traded_minutes 58812540 without_mark_candle 0

@@ -39,7 +39,7 @@ Rank correlation of the mark with R, size and the futures' own minute held (`cam
 
 With the own futures left in the index, and `spot first` over 60 s: `spot-tests.tsv`. The page's rule asks Holm p under 0.05 on every contract; its words for a band this wide: «smaller ones are not excluded».
 
-Rows (labels, no test), R a lot, every contract: venues of spot in today's index 0 / 1 / 2 / 3 and more: -0.12 (10 lots over four grids) / -0.35 (80) / -0.06 (414) / 0.33 (3 961); weight of Binance Alpha 0 / under 0.3 / 0.3 and more: 0.24 / 0.36 / 0.23; premium before the blow, thirds: 0.33 / 0.20 / 0.26; extreme before the wall under 0.5 / 0.5 - 2 / 2 - 5 / over 5 %: 0.28 / 0.47 / 0.15 / 0.27. Fine step: `spot-rows.tsv`.
+Rows (labels, no test), R a lot, every contract: venues of spot in today's index 0 / 1 / 2 / 3 and more: -0.12 (10 lots over four grids) / -0.35 (80) / -0.06 (414) / 0.33 (3 961); weight of Binance Alpha 0 / under 0.3 / 0.3 and more: 0.24 / 0.36 / 0.23; premium before the blow, thirds: 0.33 / 0.20 / 0.26; extreme before the wall under 0.5 / 0.5 - 2 / 2 - 5 / over 5 %: 0.28 / 0.47 / 0.15 / 0.27. Fine step: `spot-rows.tsv`. 0 and 1 are one coin each, 2 is 11 coins; 103 lots (3 coins) have no known composition: -0.25.
 
 ## 4. The open lot, the waiting order, the target
 Paired change of R against the live exit, a grid [band]; "minus" / "plus" = lots that are in minus / plus at the live exit (В-363: only minus counts).
@@ -59,6 +59,8 @@ Paired change of R against the live exit, a grid [band]; "minus" / "plus" = lots
 | whole | 522 | +34 | -73 | -38 [-62; -14] | -183 | 52 -> 47 |
 | target | 818 | +41 | -92 | -51 [-104; -11] | -258 | 52 -> 54 |
 | taken back | 258 | +35 | -44 | -8 [-29; +12] | -42 | 52 -> 41 |
+
+The target's 81 $ against 151 is the episode of 5 - 11 December: without 3 - 11 December 947 $ at 76 $ against the live 1 279 $ at 73 $.
 
 Ceiling of the minus side (hand count on `lots.tsv`, open over 2 s after the fill, in minus): 212 lots a grid with -210 R (every), 55 with -60 R (fine). The row `open_2s_after_the_blow` of `spot-open.tsv` is all lots open then, plus and minus together.
 

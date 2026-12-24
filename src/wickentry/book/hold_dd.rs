@@ -21,9 +21,9 @@ pub(super) struct Tables {
 /// ($, drawdown) of one drawn path: the live rule's, the row's.
 type Draw = ((f64, f64), (f64, f64));
 /// Per grid, per 3-day block: the $ of the lots in the order of their exits.
-type Cut = Vec<Vec<Vec<f64>>>;
+pub(super) type Cut = Vec<Vec<Vec<f64>>>;
 
-fn cut(v: &[&Lot]) -> Cut {
+pub(super) fn cut(v: &[&Lot]) -> Cut {
     PHASES
         .iter()
         .map(|&g| {
@@ -41,7 +41,7 @@ fn cut(v: &[&Lot]) -> Cut {
 }
 
 /// $ and drawdown of one drawn path, the mean of the grids.
-fn path(c: &Cut, draw: &[usize]) -> (f64, f64) {
+pub(super) fn path(c: &Cut, draw: &[usize]) -> (f64, f64) {
     let (mut usd, mut dd) = (0.0, 0.0);
     for grid in c {
         let (mut cum, mut top, mut worst) = (0.0_f64, 0.0_f64, 0.0_f64);

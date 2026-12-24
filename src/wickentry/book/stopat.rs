@@ -192,7 +192,7 @@ pub fn moved(l: &Lot, m: &Moment) -> Lot {
     }
 }
 
-type Key = (usize, u32, String, String, String, String, String);
+pub(super) type Key = (usize, u32, String, String, String, String, String);
 
 fn key_of(l: &Lot) -> Key {
     (
@@ -207,7 +207,7 @@ fn key_of(l: &Lot) -> Key {
 }
 
 /// `mx_stop_gap_ms` of the stopped lots, from the `macd-shape.tsv` beside each fills file.
-fn gaps(fills: &[PathBuf]) -> Result<HashMap<Key, i64>> {
+pub(super) fn gaps(fills: &[PathBuf]) -> Result<HashMap<Key, i64>> {
     let mut out = HashMap::new();
     for (file, path) in fills.iter().enumerate() {
         read_gaps(file, &path.with_file_name(SHAPE_FILE), &mut out)?;

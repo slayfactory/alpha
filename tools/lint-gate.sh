@@ -4,7 +4,7 @@
 set -o pipefail
 TGT="${1:?target-dir}"
 L=$(mktemp)
-cargo clean -p alpha --target-dir "$TGT" >/dev/null 2>&1   # на тёплом кэше clippy молчит и счёт выходит нулевым
+cargo clean -p alpha -p alpha-looks --target-dir "$TGT" >/dev/null 2>&1   # на тёплом кэше clippy молчит и счёт выходит нулевым
 CARGO_TERM_COLOR=never cargo clippy --lib --bins --target-dir "$TGT" --message-format short -- \
   -D clippy::float_cmp -D clippy::panic -D clippy::todo -D clippy::unimplemented -D clippy::dbg_macro \
   -D clippy::mem_forget -D clippy::exit \

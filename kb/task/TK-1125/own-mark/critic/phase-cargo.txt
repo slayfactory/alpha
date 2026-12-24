@@ -1,0 +1,10 @@
+[package]
+name = "phase"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+parquet = { version = "=60.2.0", default-features = false, features = ["zstd", "snap"] }
+zstd = "0.14"
+[profile.release]
+opt-level = 2
+debug = false

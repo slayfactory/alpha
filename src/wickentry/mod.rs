@@ -17,6 +17,7 @@
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
 
+pub mod beforewall;
 pub mod blow;
 pub mod blowgate;
 pub mod blowlist;
@@ -30,7 +31,6 @@ pub mod drops;
 pub mod engine;
 pub mod explosion;
 pub mod fillcap;
-pub mod fillcap_tables;
 pub mod fillreal;
 pub mod filter;
 pub mod grid;

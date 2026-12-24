@@ -1,0 +1,11 @@
+0GUSDT sd -1 armed 11-27 04:00:03.677 fill +1262 ms price 0.1175 print 0.1176 wall 0.11929758 row 939 ms old stop 0.11989407 | replay: 1 % move True, first fill +1262 at 0.1175 | SAME
+AGTUSDT sd -1 armed 11-11 09:01:27.710 fill +9 ms price 0.047541 print 0.04755 wall 0.0482655 row 718 ms old stop 0.04850683 | replay: 1 % move True, first fill +9 at 0.047541 | SAME
+BULLAUSDT sd -1 armed 11-27 02:06:13.983 fill +115 ms price 0.057061 print 0.05708 wall 0.057930425 row 98 ms old stop 0.05822008 | replay: 1 % move True, first fill +115 at 0.057061 | SAME
+ETHUSDT sd +1 armed 11-10 13:30:26.028 fill +26 ms price 2035.24 print 2035.23 wall 2005.1539 row 1050 ms old stop 1995.1281 | replay: 1 % move True, first fill +26 at 2035.24 | SAME
+HEIUSDT sd +1 armed 12-09 08:06:18.251 fill +588 ms price 0.06054 print 0.06053 wall 0.059637929 row 837 ms old stop 0.05933974 | replay: 1 % move True, first fill +588 at 0.06054 | SAME
+IRYSUSDT sd -1 armed 10-23 19:20:50.008 fill +1625 ms price 0.376246 print 0.37629 wall 0.38197656 row 633 ms old stop 0.38388644 | replay: 1 % move True, first fill +1625 at 0.376246 | SAME
+JCTUSDT sd +1 armed 12-04 23:10:04.412 fill +2808 ms price 0.000832 print 0.000831 wall 0.000819281 row 212 ms old stop 0.00081518 | replay: 1 % move True, first fill +2808 at 0.000832 | SAME
+NOTUSDT sd -1 armed 12-17 02:30:05.955 fill +5 ms price 0.0002556 print 0.000256 wall 0.000259555 row 960 ms old stop 0.00026085 | replay: 1 % move True, first fill +5 at 0.0002556 | SAME
+PUMPBTCUSDT sd -1 armed 10-05 08:30:52.572 fill +918 ms price 0.0282833 print 0.02841 wall 0.028714062 row 490 ms old stop 0.02885763 | replay: 1 % move True, first fill +918 at 0.0282833 | SAME
+STARUSDT sd -1 armed 12-04 23:10:29.310 fill +25699 ms price 0.01811 print 0.01812 wall 0.018395354 row 1009 ms old stop 0.01848733 | replay: 1 % move True, first fill +25699 at 0.01811 | SAME
+same 10 of 10

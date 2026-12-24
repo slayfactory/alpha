@@ -1,0 +1,11 @@
+loss 1 | SYNUSDT buy | in 05.12 03:10:14.851 at 0.05418 | stop 0.05310995 | stop decided +2335 ms | out 05.12 03:10:17.197 at 0.05092 | R -3.00, $ -14.99 | by hand: R -3.00, stop touched +2335 ms | SAME
+loss 2 | KOMAUSDT buy | in 05.12 02:47:17.705 at 0.008058 | stop 0.00789846 | stop decided +4481 ms | out 05.12 02:47:22.198 at 0.007718 | R -2.10, $ -10.52 | by hand: R -2.10, stop touched +4481 ms | SAME
+loss 3 | TAKEUSDT sell | in 05.12 03:08:33.486 at 0.03753 | stop 0.03829819 | stop decided +5395 ms | out 05.12 03:08:39.045 at 0.03911 | R -2.03, $ -10.16 | by hand: R -2.03, stop touched +5395 ms | SAME
+loss 4 | AGTUSDT sell | in 02.12 07:41:11.558 at 0.01966 | stop 0.02006554 | stop decided +6511 ms | out 02.12 07:41:18.073 at 0.02042 | R -1.85, $ -9.27 | by hand: R -1.85, stop touched +6511 ms | SAME
+loss 5 | SAPIENUSDT sell | in 07.12 11:30:03.301 at 0.03146 | stop 0.03210434 | stop decided +1773 ms | out 07.12 11:30:05.078 at 0.03266 | R -1.84, $ -9.21 | by hand: R -1.84, stop touched +1773 ms | SAME
+lot 6 | 0GUSDT sell | in 27.11 08:00:04.939 at 0.1175 | stop 0.11989407 | macd decided +14311 ms | out 27.11 08:00:19.293 at 0.1107 | R +2.75, $ +13.75 | by hand: R +2.75, stop touched never | SAME
+lot 7 | BULLAUSDT sell | in 27.11 06:06:14.098 at 0.057061 | stop 0.05822008 | stop decided +11963 ms | out 27.11 06:06:26.066 at 0.05791 | R -0.74, $ -3.69 | by hand: R -0.74, stop touched +11963 ms | SAME
+lot 8 | HEIUSDT buy | in 09.12 12:06:17.760 at 0.06241 | stop 0.06117498 | stop decided +317 ms | out 09.12 12:06:18.083 at 0.06154 | R -0.71, $ -3.56 | by hand: R -0.71, stop touched +317 ms | SAME
+lot 9 | JCTUSDT sell | in 05.12 02:48:11.219 at 0.001048 | stop 0.00107022 | stop decided +1082 ms | out 05.12 02:48:12.341 at 0.00107 | R -0.99, $ -4.95 | by hand: R -0.99, stop touched +1082 ms | SAME
+lot 10 | PUMPBTCUSDT sell | in 05.10 12:30:45.512 at 0.0277123 | stop 0.028275 | macd decided +1738 ms | out 05.10 12:30:47.444 at 0.02555 | R +3.73, $ +18.64 | by hand: R +3.73, stop touched +5611 ms | SAME
+same 10 of 10 (times GMT+4)
