@@ -40,6 +40,20 @@ pub enum Cmd {
     Wall(wall::WallArgs),
     /// TK-1125, H-535: the stick against the index
     Spot(spot::SpotArgs),
+    /// TK-1125, H-537 step 0: the coin-hours near a wall
+    BeforeWallHours(crate::wickentry::beforewall::hours::HoursArgs),
+    /// TK-1125, H-537 step 0: the orders before the wall, blind
+    BeforeWall(crate::wickentry::beforewall::read::ReadArgs),
+    /// H-537 step 1: the stored fills walked to their exits
+    BeforeWallExits(crate::wickentry::beforewall::exits::ExitArgs),
+    /// H-537 steps 1 - 5: the tables of the lots
+    BeforeWallReading(crate::wickentry::beforewall::reading::ReadingArgs),
+    /// H-537, second page, step 0: can the order stand there
+    BeforeWallStand(crate::wickentry::beforewall::stand::StandArgs),
+    /// H-537, second page, step 1: the order held by one account, the lots and the fills for the book walk
+    BeforeWallHeld(crate::wickentry::beforewall::held::HeldArgs),
+    /// H-537, second page, step 1: the tables over the walked lots
+    BeforeWallHeldRead(crate::wickentry::beforewall::heldread::HeldReadArgs),
 }
 
 pub fn run(cmd: &Cmd) -> Result<()> {
@@ -51,6 +65,13 @@ pub fn run(cmd: &Cmd) -> Result<()> {
         Cmd::WallFetch(a) => wall_stream::run(a),
         Cmd::Wall(a) => wall::run(a),
         Cmd::Spot(a) => spot::run(a),
+        Cmd::BeforeWallHours(a) => crate::wickentry::beforewall::hours::run(a),
+        Cmd::BeforeWall(a) => crate::wickentry::beforewall::read::run(a),
+        Cmd::BeforeWallExits(a) => crate::wickentry::beforewall::exits::run(a),
+        Cmd::BeforeWallReading(a) => crate::wickentry::beforewall::reading::run(a),
+        Cmd::BeforeWallStand(a) => crate::wickentry::beforewall::stand::run(a),
+        Cmd::BeforeWallHeld(a) => crate::wickentry::beforewall::held::run(a),
+        Cmd::BeforeWallHeldRead(a) => crate::wickentry::beforewall::heldread::run(a),
     }
 }
 

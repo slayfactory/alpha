@@ -1,0 +1,10 @@
+family	set	row	usd	pct_of_500	dd_usd	dd_pct	sharpe	lots	won_pct	plus_over_minus	worst_usd	mfe_r	mae_r	oct	nov	dec	long	short	usd_at_the_dd_of_all
+object_3_to_5pct_stored_lots	every	all	565	113	203	40.5	4.7	487	54	1.38	-118.1	2.48	-1.23	155	258	152	460	106	565
+object_3_to_5pct_stored_lots	every	under_the_border_refused	772	154	41	8.2	11.2	331	58	2.04	-14.5	2.53	-1.07	361	233	178	384	389	3815
+live_1504	every	all	1361	272	151	30.2	10.3	1139	49	1.45	-31.5	1.91	-0.93	766	397	198	867	494	1361
+live_1504	every	under_the_border_refused	1321	264	114	22.8	11.0	839	51	1.65	-25.3	1.87	-0.87	801	527	-7	786	535	1745
+object_3_to_5pct_stored_lots	fine	all	661	132	38	7.6	11.3	235	61	2.24	-26.1	2.73	-1.12	325	169	167	314	347	661
+object_3_to_5pct_stored_lots	fine	under_the_border_refused	621	124	32	6.4	11.5	190	62	2.66	-14.5	2.74	-1.04	295	194	132	252	369	736
+live_1504	fine	all	1048	210	42	8.4	10.4	402	57	2.11	-17.4	2.10	-0.87	654	277	116	577	471	1048
+live_1504	fine	under_the_border_refused	1079	216	37	7.3	10.9	356	59	2.35	-17.4	2.17	-0.84	660	293	127	588	492	1243
+books_of_1504	lots	1317.75	with_the_mark	1161.75	coin_hours_fetched	593	fetched_mb	8210

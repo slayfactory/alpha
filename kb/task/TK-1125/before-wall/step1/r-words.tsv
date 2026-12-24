@@ -1,0 +1,13 @@
+mean_r	0.82544
+wider_band	0.45211	1.27444
+mean_win_usd	13.00221
+mean_loss_usd	-4.70095
+check	mean R above zero, wider band off zero	yes
+check	same sign in the first half	yes
+check	same sign in the second half	yes
+check	same sign without the largest coin	yes
+check	same sign without the largest day	yes
+check	mean win at least the mean loss, $	yes
+true_less_line	0.27329	-0.23330	0.60344
+word	candidate on seen days, for the engine and new days	yes
+word	the wall adds	no

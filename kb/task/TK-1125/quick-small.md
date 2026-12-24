@@ -1,6 +1,6 @@
 # TK-1125 / H-539: quick fills at a smaller blow — the reading
 
-**Word, fine step, days seen: «no».** By the page neither reading passes. The book: at an equal drawdown the main (3 % / 20 ms) beats live in **0.88** of the draws (needed 0.9) and 5 % / 20 ms in 0.85 (needed 0.8), so «not shown», never «worse». The network: at 8 ms the main beats live at 8 ms in **0.01** of the draws. Mean win / mean loss 1.54 (passes). Page: `quick-small-draft.md` (33840cfc4).
+**Word, fine step, days seen: «no», not a candidate.** Both readings are missed, and not in the same way. The book at 4 ms: better than live at an equal drawdown in **0.88** of the draws (needed 0.9), than 5 % / 20 ms in 0.85 (needed 0.8, passes): «not shown», not «worse». The network: at 8 ms better than live at 8 ms in **0.01** of the draws, -382 $ (3-day blocks [-682; -70]): worse. Mean win / mean loss 1.54 (passes). Page: `quick-small-draft.md` (33840cfc4).
 
 Rows read: 4 ms after `book stop-news` (one clock). 8 ms rows: the engine as is (refusal news = `bf` = 8, fill instant), like 1808. Binary of the engine: H-536's, unchanged. Gates: 1504 = stored and 3300 = stored (422 of 422 lots) on all four grids. Blind: the main has 341 lots a grid on the fine step, exactly the critic's count; 98 lots of 5 % / 20 ms are not the same fill in the main (56 with a main lot within 60 s); small lots beside a 5 % lot 48, on their own blow 187.
 
@@ -37,6 +37,8 @@ The main beats live at an equal drawdown in 0.31 of the draws.
 | main 8 ms − live 8 ms | −382 | −768 .. +19 | −533 | −315 |
 | 5 % / 20 ms − live | −259 | −515 .. −26 | −198 | −190 |
 
+The 0.88 is taken at the mended exit price. At the first book after it is 0.81 (against 5 % / 20 ms 0.71), at the worse of the two 0.67 (0.60), at the tape's price 0.46 (0.45). Without QUSDT 0.69 (0.70) (verifier).
+
 ## The small lots
 
 Small = blow under 5 %; «beside» = a lot of 5 % / 20 ms on the coin and side within 60 s (known only afterwards; a label).
@@ -55,7 +57,7 @@ Small = blow under 5 %; «beside» = a lot of 5 % / 20 ms on the coin and side w
 | 5 % and more | 106 | 0.79 | 419 | 74 / 99 | 41 (32) |
 | all | 341 | 0.66 | 1 128 | 221 / 311 | 163 (138) |
 
-- **8 ms:** 311 of the 341 lots fill within 4 ms of the arrival at 4 ms; the order also stands shorter (the 20 ms count from the first print beyond the border, not from the arrival). Live's order stays for a MACD life and loses less (954 → 575 $).
+- **8 ms:** the order stands as long as at 4 ms (median 18 ms), only 4 ms later, because the taking back flies too. 177 of the 341 fills are lost (-687 $), 137 change (-440), 76 are new (+187), 27 stay (+3). The dearest: 92 lots of +1.39 R whose price had been there and did not come back. By tape prices $ fall evenly with the flight, 1 880 at 3 ms, 1 447 at 4, 1 243 at 5, 786 at 6, 418 at 8; live 1 477, 1 321, 1 029, 924, 714. From 6 ms on live makes more (verifier). Like for like live goes 1 009 -> 575 $, the main 1 081 -> 192.
 - **Crowding** (prints in 24 ms around the send, median): 3 – 5 % 1 308, 5 % and more 1 384; class of 1 000 and more 0.77 and 0.82. Small blows are no less crowded. Every contract: 903 and 1 034.
 - **Exit at the first book after**, fine step: main 1 178 $ (mended 1 128), 5 % / 20 ms 756 (695), live 998 (954), main 8 ms 308 (192).
 
@@ -82,7 +84,7 @@ Fine step: AINUSDT 9 Nov −18.4 $ (−3.7 R), KOMAUSDT 13 Oct −16.8, QUSDT 26
 ## What it does not say
 
 - One look at about 40 classes and 18 cells of the critic on these same days, then 2 cells: nothing here is more than a candidate, and it is not one.
-- The fill rests on the 4 ms and on the refusal model; most lots fill in the first ms the order is there.
+- The fill rests on the 4 ms and on the refusal model: 221 of 341 lots fill in the first ms the order is there, and each ms of flight costs about 290 $ between 3 and 8 ms (verifier, tape prices).
 - No other border and no other life was run.
 
 Run: `tools/p42/tk1125/quick-small/run.sh`, `read.sh`; reader `src/wickentry/book/hold_quick.rs`, `hold_news.rs` (`news-equal.tsv`). Tables: `quick-small/`.
