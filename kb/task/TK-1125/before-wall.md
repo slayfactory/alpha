@@ -113,7 +113,7 @@ The second pass of step 0 gave the same counts, the same orders at once, the sam
 
 ## Steps 1 - 4: the reading (seen days, 1 October - 18 December)
 
-**«Candidate on seen days, for the engine and new days»: yes. «The wall adds»: no.** By the page's own naming: «a deep stick comes back, the wall is not shown».
+**«Candidate on seen days, for the engine and new days»: yes.** **«The wall adds»: not decidable on these lots** (+0.27 R [-0.23; 0.60]; they see 0.78 - 0.93 R), and the page says beforehand that this is not a no. By the page's own naming: «a deep stick comes back, the wall is not shown».
 
 - Main cell (1.5 % / 0.5 %), 421 lots: **+0.83 R a lot**, 95 % [0.45; 1.27] by 3-day blocks (the wider), [0.50; 1.16] by coin-days. Mean win **13.00 $** against mean loss **4.70 $**. Stopped 46 %.
 - The same sign and off zero in both halves (+1.13, +0.55), without IRYSUSDT (+0.79), without 4 December (+0.92). Without the 10 best lots +0.58 [0.24; 1.06].
@@ -161,6 +161,8 @@ Tables: `before-wall/step1/` (`r-*.tsv`); every lot with R: `step1/lots.tsv.gz`.
 - R: the line at 15 % reads +0.45; the true wall is +0.27 above it, [-0.23; 0.60] (blocks), [-0.10; 0.58] (coin-days).
 - Stopped share: the line reads 79 %, the true wall 52 %: -26 points [-39; -13]. A row, not the word: a price cannot print through the true wall until the mark moves, and can through a false one.
 
+Row, after R (critic): at the false walls 33 - 45 % of the stopped lots leave better than the stop by over 0.5 %, about 7 ms after the touch; at the true wall 22 %. With no stop filled better than its price: false walls -0.07 .. -0.25 R, the true one +0.62, +0.89 above the line [0.36; 1.38]. The truth lies between +0.27 and +0.89. Where the wall works: stopped within 0.1 s 1 % against 35 % at the false wall of 13 %, within 1 s 14 % against 54 %; the lots that live earn the same, 4.85 against 4.55 %.
+
 ### Neighbours and the other exit (rows; the same touches, they prove nothing)
 
 | row | lots | R a lot [blocks] | $ | drawdown $ | won % | stopped % |
@@ -172,6 +174,8 @@ Tables: `before-wall/step1/` (`r-*.tsv`); every lot with R: `step1/lots.tsv.gz`.
 | stop 0.25 % | 421 | +0.91 [0.50; 1.39] | 1 912 | 115 | 47 | 51 |
 | stop 1 % | 421 | +0.69 [0.38; 1.07] | 1 462 | 63 | 54 | 40 |
 | half-way target instead of MACD | 421 | +0.95 [0.64; 1.35] | 2 011 | 51 | 65 | 35 |
+
+Place 0.5 % on one 500 $ deposit at 1x: 288 of 331 lots, 2 564 $, drawdown 90 $ (main: 1 596 $, 76 $). With the same 470 $ in every lot all four places earn the same, 3 180 - 3 360 $, at a drawdown of 125 / 147 / 194 / 260 $: the nearer place halves the risk and does not add money. Of the step from +0.56 to +2.11 R on the 256 common fills, 0.54 is the smaller distance and 1.01 the better price.
 
 ### With the live rule on one 500 $ deposit (`r-joint.tsv`, `r-pairs.tsv`; cell 1504, mended exits, each of its four grids)
 
@@ -200,6 +204,7 @@ Both hold, or held within 60 s, a lot of one coin and side at 188 - 195 of the 4
 - A mark row known later than stamp + 95 ms (the recorder of these files is at 204 ms median): the order would be priced from an older wall.
 - Our own order's effect on the book, and a market exit refused by the price bound.
 - New days: every number here is from days whose rows were seen before the page was written.
+- Orders resting at the ms of a fill, and their margin: the deposit book takes lots when they are filled, not when they are sent. $ printed beyond our price. A flight longer than 4 ms inside a blow. 3 538 orders and 12 569 moves a day for 5.3 fills.
 - The candidate bar was passed by a cell chosen after its own 8 levels x 3 horizons on these days.
 
 ### Time
