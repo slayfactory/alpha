@@ -44,8 +44,6 @@ pub struct Step {
     /// mark / index moved apart, rows too far apart: no row of the study
     pub reset: bool,
     pub gap: bool,
-    /// the debt of the mark to the index, clamped: rows of 0.3 % of debt are read beside the moved ones
-    pub debt: f64,
     pub cap: bool,
 }
 
@@ -56,26 +54,19 @@ pub fn steps(v: &[Mark]) -> Vec<Step> {
             moved: f64::NAN,
             reset: true,
             gap: false,
-            debt: 0.0,
             cap: false,
         });
     }
-    let mut ratio = 0.0;
     for w in v.windows(2) {
         let [p, x] = [w[0], w[1]];
         let moved = (x.mark / p.mark - 1.0) * 100.0;
         let cap = (moved.abs() - CAP).abs() < 0.005;
         let gap = x.t - p.t > GAP_MS;
         let reset = gap || (x.mark / x.index - 1.0).abs() > OFF && !cap;
-        if reset || !cap {
-            ratio = x.mark / x.index;
-        }
-        let debt = (x.index * ratio / x.mark - 1.0) * 100.0;
         out.push(Step {
             moved,
             reset,
             gap,
-            debt: debt.clamp(-CAP, CAP),
             cap,
         });
     }

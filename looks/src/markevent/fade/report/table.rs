@@ -100,11 +100,12 @@ fn put(out: &mut String, recs: &[Rec], row: &Row) {
     }
 }
 
+/// (fill, side, exit) of the live lots, by coin.
+pub(in crate::markevent::fade) type Live = HashMap<String, Vec<(i64, f64, i64)>>;
+
 /// The live lots of the four grids by coin: (fill, side, exit).
-pub(in crate::markevent::fade) fn live(
-    dir: &std::path::Path,
-) -> Result<HashMap<String, Vec<(i64, f64, i64)>>> {
-    let mut out: HashMap<String, Vec<(i64, f64, i64)>> = HashMap::new();
+pub(in crate::markevent::fade) fn live(dir: &std::path::Path) -> Result<Live> {
+    let mut out = Live::new();
     for grid in [0, 250, 500, 750] {
         let path = dir.join(format!("p{grid}")).join("rr-lots.tsv");
         let text = std::fs::read_to_string(&path).with_context(|| path.display().to_string())?;

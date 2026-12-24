@@ -78,7 +78,7 @@ pub fn walk(l: &Lot, usd: f64, at: usize) -> Option<Walked> {
 }
 
 /// The lots of a set with their weights.
-fn set<'a>(lots: &'a [Lot], which: usize, weight: f64, keep: Keep) -> Vec<(&'a Lot, f64)> {
+fn set(lots: &[Lot], which: usize, weight: f64, keep: Keep) -> Vec<(&Lot, f64)> {
     lots.iter()
         .filter(|l| keep(l))
         .filter_map(|l| match (l.src, which) {
@@ -451,12 +451,12 @@ fn hand(out: &mut String, lots: &[Lot]) -> Result<()> {
         let sd_in: i8 = if l.buy() { -1 } else { 1 };
         let _ = writeln!(
             out,
-            "hand\t{}\t{}\t{}\t{}\t{}\t{:.10}\t{:.10}\t{:.6}\t{:+.4}",
+            "hand\t{}\t{}\t{}\t{}\t{:?}\t{:.10}\t{:.10}\t{:.6}\t{:+.4}",
             l.coin,
             l.s,
             if l.buy() { "buy" } else { "sell" },
             l.r,
-            format!("{:?}", l.src),
+            l.src,
             k.entry,
             k.exit,
             k.coins,
