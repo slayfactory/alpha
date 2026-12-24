@@ -1,0 +1,9 @@
+## closed half: the store
+mark rows 41738002 in 11598 coin-hours (hours without mark rows are not seen: every number here is of these hours)
+rows reset: 5729 by a gap over 1.5 s, 196047 by a mark over 15 % off the index; rows of 1 % and more 28687; in the last half hour before a delisting 90; coin-days with rows and no tape 0; rows of 1 % and more with no print in the second before or in the day's first 11 s 196
+## rule 1
+rows that pass 5413; lots 4034, coins 300, coin-days 902, blocks 13; lots without 500 $ in or out 21; lots with fewer than five twins 0
+smallest mean seen (model from the open half's spread): 0.137 %
+## rule 2
+rows that pass 20180; lots 15901, coins 424, coin-days 1930, blocks 13; lots without a print of our side in or out 1; lots with fewer than five twins 0
+smallest mean seen (model from the open half's spread): 0.057 %
