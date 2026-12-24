@@ -16,6 +16,33 @@ struct Cli {
     cmd: Cmd,
 }
 
+#[derive(clap::Args)]
+struct BehindArgs {
+    /// the run directories of the four grids
+    #[arg(long, num_args = 1.., required = true)]
+    run: Vec<PathBuf>,
+    #[arg(long)]
+    walk: PathBuf,
+    /// the walk with the mended exits of cells 1700 and 1701
+    #[arg(long)]
+    mended: PathBuf,
+    #[arg(long)]
+    days: PathBuf,
+    /// the wide blow list (storm)
+    #[arg(long)]
+    wide: PathBuf,
+    #[arg(long)]
+    ages: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 3)]
+    threads: usize,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -27,31 +54,7 @@ enum Cmd {
         out: PathBuf,
     },
     /// TK-1125 H-540: does the money behind a blow's extreme know that the stick still flies (`behind.rs`)
-    Behind {
-        /// the run directories of the four grids
-        #[arg(long, num_args = 1.., required = true)]
-        run: Vec<PathBuf>,
-        #[arg(long)]
-        walk: PathBuf,
-        /// the walk with the mended exits of cells 1700 and 1701
-        #[arg(long)]
-        mended: PathBuf,
-        #[arg(long)]
-        days: PathBuf,
-        /// the wide blow list (storm)
-        #[arg(long)]
-        wide: PathBuf,
-        #[arg(long)]
-        ages: PathBuf,
-        #[arg(long, default_value = alpha::wickentry::book::STORE)]
-        store: PathBuf,
-        #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
-        tape: PathBuf,
-        #[arg(long)]
-        out: PathBuf,
-        #[arg(long, default_value_t = 3)]
-        threads: usize,
-    },
+    Behind(Box<BehindArgs>),
 }
 
 fn main() -> Result<()> {
@@ -64,29 +67,18 @@ fn main() -> Result<()> {
             eprintln!("fill-cap-tables: {n} lots -> {}", out.display());
             Ok(())
         }
-        Cmd::Behind {
-            run,
-            walk,
-            mended,
-            days,
-            wide,
-            ages,
-            store,
-            tape,
-            out,
-            threads,
-        } => {
+        Cmd::Behind(a) => {
             let line = behind::run(&behind::Args {
-                runs: run,
-                walk,
-                mended,
-                days,
-                wide,
-                ages,
-                store,
-                tape,
-                out,
-                threads,
+                runs: a.run,
+                walk: a.walk,
+                mended: a.mended,
+                days: a.days,
+                wide: a.wide,
+                ages: a.ages,
+                store: a.store,
+                tape: a.tape,
+                out: a.out,
+                threads: a.threads,
             })?;
             eprintln!("behind: {line}");
             Ok(())
