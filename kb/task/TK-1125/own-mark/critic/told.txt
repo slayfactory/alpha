@@ -1,0 +1,8 @@
+foretold % | rows | first of a run | the row went that way | and at least half as far | error p50 / p90 | part of the move foretold | coins, days, coin-days
+0.3 - 1 | 900 | 740 | 0.829 | 0.754 | 0.389 / 2.217 | 0.29 | 188, 78, 459
+1 - 2.9 | 1281 | 1012 | 0.854 | 0.781 | 0.782 / 2.360 | 0.48 | 184, 79, 451
+3 | 712 | 297 | 0.716 | 0.670 | 0.000 / 6.000 | 0.39 | 103, 65, 176
+all | 2893 | 2049 | 0.812 | 0.745 | 0.478 / 3.333 | 0.42 | 235, 79, 664
+b.tsv: 66, mark over 15 % off the index inside a minute either side 3: so already 60 s before 3, with a capped row 1; [("1000000BOBUSDT", 2), ("ACEUSDT", 1)]
+wall-beyond.tsv: 779, mark over 15 % off the index inside a minute either side 50: so already 60 s before 31, with a capped row 31; [("GUAUSDT", 18), ("1000000BOBUSDT", 10), ("PUMPBTCUSDT", 5), ("ACEUSDT", 4), ("IRYSUSDT", 2), ("KOMAUSDT", 2), ("MEMEUSDT", 2), ("AKEUSDT", 1)]
+h-lots.tsv: 429, mark over 15 % off the index inside a minute either side 148: so already 60 s before 98, with a capped row 119; [("IRYSUSDT", 37), ("IOTXUSDT", 32), ("PUMPBTCUSDT", 28), ("1000000BOBUSDT", 12), ("MEMEUSDT", 7), ("EVAAUSDT", 6), ("JCTUSDT", 6), ("KOMAUSDT", 6)]
