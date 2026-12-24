@@ -6,8 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use super::super::delay::Order;
-use super::super::{blocks_of, float, matched, minus, num, Lot, Table, GRIDS, LAST_DAY, R_USD};
-use super::{a_grid, band, coin_days, on_side, FAST_STOP_MS, SIDES};
+use super::super::{
+    blocks_of, float, matched, minus, num, Lot, Table, BLOCKS, GRIDS, LAST_DAY, R_USD,
+};
+use super::dd::{cut, path};
+use super::{a_grid, band, coin_days, drawdown, on_side, FAST_STOP_MS, SIDES};
+use crate::wickentry::retune::natr::Rng;
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
@@ -19,6 +23,7 @@ pub(super) struct Tables {
     parts: Table,
     diff: Table,
     twice: Table,
+    equal: Table,
 }
 
 impl Tables {
@@ -35,6 +40,10 @@ impl Tables {
             diff: Table::new(
                 "news-diff.tsv",
                 "set side cell against left_out name usd r lo hi lo_r hi_r by",
+            ),
+            equal: Table::new(
+                "news-equal.tsv",
+                "set cell against usd dd usd_at_dd_of_against usd_against dd_against share_beats_at_equal_dd share_more_usd",
             ),
             twice: Table::new(
                 "news-twice.tsv",
@@ -149,6 +158,40 @@ impl Tables {
             }
             self.diffs(&head, &v, &was, (draws, seed));
         }
+        self.equal(set, (cell, against), (v, was), (draws, seed));
+    }
+
+    /// `v` at the drawdown of `was`: on 3-day blocks drawn together, each draw on each of the four grids (`hold_dd.rs`).
+    fn equal(
+        &mut self,
+        set: &str,
+        (cell, against): (u32, u32),
+        (v, was): (&[&Lot], &[&Lot]),
+        (draws, seed): (usize, u64),
+    ) {
+        let usd = |x: &[&Lot]| x.iter().map(|l| l.usd()).sum::<f64>() / GRIDS;
+        let (a, b) = (cut(v), cut(was));
+        let mut rng = Rng(seed);
+        let (mut equal, mut more) = (0_usize, 0_usize);
+        for _ in 0..draws {
+            let draw: Vec<usize> = (0..BLOCKS).map(|_| rng.below(BLOCKS)).collect();
+            let (x, y) = (path(&a, &draw), path(&b, &draw));
+            equal += usize::from(x.0 * y.1 > y.0 * x.1);
+            more += usize::from(x.0 > y.0);
+        }
+        let (dd, dd_was) = (drawdown(v), drawdown(was));
+        self.equal.push(&[
+            set.into(),
+            cell.to_string(),
+            against.to_string(),
+            num(usd(v)),
+            num(dd),
+            num(usd(v) * dd_was / dd),
+            num(usd(was)),
+            num(dd_was),
+            num(float(equal) / float(draws)),
+            num(float(more) / float(draws)),
+        ]);
     }
 
     /// The paired difference, whole, without its largest coin and without its largest day; the wider of the two bands.
@@ -207,7 +250,7 @@ impl Tables {
     }
 
     pub(super) fn write(self, out: &Path) -> Result<()> {
-        for t in [self.moves, self.parts, self.diff, self.twice] {
+        for t in [self.moves, self.parts, self.diff, self.twice, self.equal] {
             t.write(out)?;
         }
         Ok(())

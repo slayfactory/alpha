@@ -1,0 +1,13 @@
+set	side	what	lots	r	r_a_lot	won	usd	usd_first_book_after	worst_usd
+fine	all	small lots beside a five lot within 60 s	48.0000	-9.8572	-0.2054	0.4167	-49.2859	-106.7779	-15.4949
+fine	all	small lots on a blow of their own	187.0000	151.6328	0.8109	0.6778	758.1639	827.4547	-18.3536
+fine	long	small lots beside a five lot within 60 s	14.0000	1.6173	0.1155	0.5000	8.0866	9.3153	-14.5777
+fine	long	small lots on a blow of their own	90.0000	61.0804	0.6787	0.6306	305.4019	350.0289	-18.3536
+fine	short	small lots beside a five lot within 60 s	34.0000	-11.4745	-0.3375	0.3824	-57.3724	-116.0932	-15.4949
+fine	short	small lots on a blow of their own	97.0000	90.5524	0.9335	0.7216	452.7620	477.4257	-14.5462
+all	all	small lots beside a five lot within 60 s	81.0000	-62.6750	-0.7738	0.2963	-313.3751	-479.0596	-40.4045
+all	all	small lots on a blow of their own	398.0000	204.9382	0.5149	0.5892	1024.6911	1188.5991	-28.6284
+all	long	small lots beside a five lot within 60 s	32.0000	-17.4043	-0.5439	0.3125	-87.0217	-124.1558	-25.5748
+all	long	small lots on a blow of their own	240.0000	110.4334	0.4601	0.5719	552.1672	666.3144	-28.6284
+all	short	small lots beside a five lot within 60 s	49.0000	-45.2707	-0.9239	0.2857	-226.3534	-354.9039	-40.4045
+all	short	small lots on a blow of their own	158.0000	94.5048	0.5981	0.6155	472.5239	522.2847	-15.2407

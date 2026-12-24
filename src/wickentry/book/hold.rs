@@ -22,6 +22,8 @@ use crate::wickwalk::num::f64_from_i64;
 mod dd;
 #[path = "hold_news.rs"]
 mod news;
+#[path = "hold_quick.rs"]
+mod quick;
 
 const BASE: u32 = 1504;
 /// A mixed book's id is the cell's and this: the longs of `BASE` with the shorts of the cell, on one deposit (H-530).
@@ -116,6 +118,8 @@ pub struct Args {
     pub walk: PathBuf,
     /// `cell:against`: the tables of `hold_news.rs`
     pub pairs: Vec<(u32, u32)>,
+    /// `main:five`: the tables of `hold_quick.rs`
+    pub quick: Vec<(u32, u32)>,
     pub days: PathBuf,
     /// the run directories of the delay curve (PS-1518), for the gate of hold 16
     pub gate_runs: Vec<PathBuf>,
@@ -473,6 +477,36 @@ fn news_tables<'a>(args: &Args, of_cell: &impl Fn(u32, Set) -> Vec<&'a Lot>) -> 
     Ok(())
 }
 
+/// The tables of H-539: the two books of `--quick` and those they are laid beside (the pairs' cells).
+fn quick_tables<'a>(
+    args: &Args,
+    main: u32,
+    five: u32,
+    of_cell: &impl Fn(u32, Set) -> Vec<&'a Lot>,
+) -> Result<()> {
+    let mut ids: BTreeSet<u32> = args.pairs.iter().flat_map(|p| [p.0, p.1]).collect();
+    ids.extend([main, five]);
+    let orders = read_orders(&args.runs, |c| ids.contains(&c))?;
+    let days = read_days(&args.days)?;
+    let held = read_lots(&args.runs, &orders, &days, |c| ids.contains(&c))?;
+    let src = quick::Src {
+        held: &held,
+        orders: &orders,
+    };
+    let mut out = quick::Tables::new();
+    for (set, s) in SETS {
+        out.blind(set, &of_cell(main, s), &of_cell(five, s));
+        for &id in &ids {
+            out.book(set, id, &of_cell(id, s), &src);
+        }
+    }
+    std::fs::create_dir_all(&args.out)?;
+    out.write(&args.out)?;
+    let every = of_cell(main, Set::All);
+    quick::crowd(&args.tape, args.threads, &every, &orders).write(&args.out)?;
+    quick::hand(&args.tape, &every, &orders).write(&args.out)
+}
+
 /// The holds whose first long and short lot of grid 0 are laid beside the tape.
 const HAND: [i64; 3] = [16, 500, 5000];
 
@@ -733,6 +767,9 @@ pub fn run(args: &Args) -> Result<()> {
     );
     if !args.pairs.is_empty() {
         news_tables(args, &of_cell)?;
+    }
+    for &(main, five) in &args.quick {
+        quick_tables(args, main, five, &of_cell)?;
     }
     let mut falls = dd::Tables::new();
     for (set, s) in SETS {
