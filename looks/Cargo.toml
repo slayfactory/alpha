@@ -13,5 +13,10 @@ path = "src/main.rs"
 alpha = { path = ".." }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+# TK-1125 `mark-spot`: the venues' public files (already in the workspace's lock through `alpha`).
+bytes = "1"
+chrono = "0.4"
+flate2 = "1"
+parquet = { version = "60", default-features = false, features = ["zstd"] }
+serde_json = "1"
 zstd = "0.14"

@@ -39,6 +39,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 ## 3. How a false yes is kept out (the critic's section «How this study must be built», 24.12)
 - **The cut.** No price move around a row has been opened on any day. The 27 blocks of 3 days from 1 October are sorted by their runs of foretelling rows and dealt A B B A (blind). **Open half:** blocks 1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27. **Closed half:** 4, 7, 9, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25. Block n = days 3n - 2 to 3n counted from 1 October. 1 584 rows / 1 571, 1 149 runs / 1 197. The closed half is closed for moves and $ around the rows; the ms of the second, the cap, the ends of the sticks and the live lots were counted on all days.
 - One family of at most four rules; each is judged at 5 % / 4 whenever it is read (25.12, the critic of the protocol: rules 1 and 2 were judged at 5 % together, and a further rule at a new 5 % makes 9.8 %). **After 24.12, 21:12 UTC the closed half is open for every lot against the wave: no rule about it goes there again.** A rule changed after its closed read is a new hypothesis for new days. Both halves are one autumn: they say nothing about whether it lasts.
+- **A quiet second is any second of the half with a row under 0.05 %; none is picked by a row or a blow that came after it** (25.12: the first readings took theirs near later rows, and that alone made rule 2 a «yes»).
 - **Four controls of the anatomy, a yes must pass all:** (1) the drawn zero: inside every blow the labels «moved» and «foretold» dealt anew among seconds of the same age since its start, 1 000 times; (2) the same gap futures / index in a second with a quiet row; (3) the same move of the price in a second with a quiet row; (4) the clock moved by 500 ms.
 - Rows beside: the index alone or with the futures (did the futures go 1 % that way in the last 10 s); our futures' weight in the index 0 or above; the minute's first second left out; one vote a coin-day.
 - The stored hours are those near a blow or near the wall; 5 026 further coin-hours whose minute mark candle spans 2.9 % and more make the list of capped rows whole. For rows of 0.3 - 1 % a random draw of coin-hours is read beside.
@@ -60,7 +61,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 |---|---|---|---|---|
 | 1 | can our own 500 $ be had at + 250 ms | open half, rule 1's lots against the stored books, fine step and the rest apart | the cost a lot to a few hundredths of a % | over 0.35 % (fine step: 0.55): no trade, stop here |
 | 2 | do the row and the prints reach us by then | the vendor's own arrival stamps on the same rows, 50 / 90 / 99 of 100 | directly | the moment of the way in |
-| 3 | the traded form: stop, way out without a clock, one deposit | open half only, few cells, a page frozen for new days | 0.13 % on all lots, 0.17 on the fine step (model, no crash in it) | whether there is a lot at all: as it stands 500 $ are lost once (894 $) |
+| 3 | the traded form: stop, way out without a clock, one deposit | open half only, few cells, a page frozen for new days | 0.13 % on all lots, 0.17 on the fine step (model, no crash in it) | whether there is a lot at all: as it stands the furthest fall is 894 $, more than the deposit: begun on 4 December it loses the 500 $, begun earlier it gives back what it had made (+ 4 569 $ over the closed half, others' prints) |
 | 4 | does it hold | new days, one rule, the fine step, one word; the owner's word first (`В-358`) | 39 days 0.22 %, seven days 0.52 (model, no crash) | money or none |
 | 5 | M3: who is thrown out by the mark | bursts of one side at + 50 .. 250 ms with and without a liquidation row, $ of each, blind, all days | shares to about 2 points (model) | the size of the push before it comes |
 | 6 | the wall's own step (H-547), then T5 | 75 blows near the wall: ms of the first print past the old wall | 16 points (model) | when the order before the wall is moved |
@@ -70,6 +71,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a gate (H-546), the rest of M1, the third rule on the closed half.
 
 ## 5. The state
+Notes not yet on master: `mark-anatomy.md`, `mark-fade.md` and the fade verifier's record on `t3/tk1125-mark-fade-book`, `mark-mechanics.md` on `t3/tk1125-mark-mechanics`, `mark-spot.md` on `t3/tk1125-mark-spot`.
 
 | question | state | where |
 |---|---|---|
@@ -80,7 +82,7 @@ Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a g
 | rule 2, the push is given back | open half yes, + 0.120 [+ 0.089; + 0.156]; closed half **not decidable, sees 0.10 %**: + 0.033 [- 0.030; + 0.106] less every quiet second. The first reading, + 0.135 «given back», took its quiet seconds with hindsight (verifier, 25.12) | the same, `tk1125-verifier-2026-12-25-mark-fade.md` |
 | T5 | page written, waits | `own-mark-draft.md` |
 | M1, M2, M4, F2 | counted; M2 stands on three coins, no knee on jumps is «not decidable» | `mark-mechanics.md` |
-| F3 | a reading, no bands yet: the sum of the venues tells more than one venue | `mark-spot.md` |
+| F3 | 0.95 s before the row the more liquid spot is the best single one in 114 of 183 coins (chance 66), the sum of the spots beats the best single one in 162 of 185; at the row's own moment 124 of 183 and 157 of 185 (verified 25.12) | `mark-spot.md` |
 | M3, when the exchange reads the mark for a liquidation; stops set by the mark | **not counted** | - |
 | «почему там именно 5%» for our own entry | **not asked**: M2 speaks of the exchange's rule, our lots were not laid over it | - |
 | A1, A2 | the wave pushes + 0.270 [+ 0.209; + 0.344] and is given back by 5 s: open half; both numbers stand against the same quiet seconds and **are being recounted**; the raw path has the step (+ 0.25 in 200 ms after - 0.02 in the 250 before); not for a minute when everything falls | `mark-anatomy.md` |
@@ -90,8 +92,8 @@ Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a g
 ## 6. The ledger of looks at the open half
 | n | question | cut, horizon | result | date |
 |---|---|---|---|---|
-| 1 | the wave pushes (A) | rows of 1 % and more in a blow, + 250 ms | + 0.270 [+ 0.209; + 0.344] less the quiet twins; outside blows + 0.116 | 24.12 |
-| 2 | given back | the same, + 5 s | whole: + 0.010 [- 0.069; + 0.099] left; outside - 0.015 | 24.12 |
+| 1 | the wave pushes (A) | rows of 1 % and more in a blow, + 250 ms | + 0.270 [+ 0.209; + 0.344] less the quiet twins (picked with hindsight, being recounted); outside blows + 0.116 | 24.12 |
+| 2 | given back | the same, + 5 s | whole: + 0.010 [- 0.069; + 0.099] left (the same twins, being recounted); outside, raw, - 0.015 | 24.12 |
 | 3 | paths by size, cuts, slope, debt | 18 horizons | `mark-anatomy.md` | 24.12 |
 | 4 | with the wave after a printed row | in + 99, out + 250 ms | - 0.029 [- 0.048; - 0.011] after fees | 25.12 |
 | 5 | with the foretold wave (T1) | one run = one lot | + 0.159 [+ 0.015; + 0.304]; one vote a coin-day - 0.11 | 25.12 |
