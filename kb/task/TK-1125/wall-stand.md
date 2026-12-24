@@ -117,7 +117,7 @@ Code: `src/wickentry/beforewall/held.rs`, `heldread.rs` (`new-highs before-wall-
 
 The 150 lost make +1.04 R a lot, the 271 kept +0.41 (verifier).
 
-Of his 387 the same-millisecond share is 88.9 %. The lowest of the three is above 70 %. 96 of the 367 lots are not among the first page's fills.
+Of his 387 the same-millisecond share is 88.9 %. The lowest of the first three is above 70 %. 96 of the 367 lots are not among the first page's fills.
 
 ### The set (`h-main.tsv`)
 
