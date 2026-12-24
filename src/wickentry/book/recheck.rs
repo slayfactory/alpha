@@ -130,6 +130,8 @@ pub struct Lot {
     pub own_bps: f64,
     pub worst_bps: f64,
     pub model_bps: f64,
+    /// at the first book after the exit's moment
+    pub after_bps: f64,
     pub unknown: bool,
     pub mfe_r: f64,
     pub mae_r: f64,
@@ -551,7 +553,8 @@ fn price(raw: Vec<Raw>, days: &Days, base: u32) -> Vec<(Position, Lot)> {
                 _ => 0.0,
             };
             l.own_bps = last + shift(r.own_px);
-            l.worst_bps = l.own_bps.min(last).min(last + shift(r.after_px));
+            l.after_bps = last + shift(r.after_px);
+            l.worst_bps = l.own_bps.min(last).min(l.after_bps);
             (at, l)
         })
         .collect()
@@ -571,6 +574,7 @@ pub fn merged<K: Ord>(parts: impl IntoIterator<Item = (K, Lot)>) -> Vec<Lot> {
                 a.own_bps = (a.own_bps * a.size + l.own_bps * l.size) / size;
                 a.worst_bps = (a.worst_bps * a.size + l.worst_bps * l.size) / size;
                 a.model_bps = (a.model_bps * a.size + l.model_bps * l.size) / size;
+                a.after_bps = (a.after_bps * a.size + l.after_bps * l.size) / size;
                 a.size = size;
                 a.t_out = a.t_out.max(l.t_out);
                 a.unknown |= l.unknown;
