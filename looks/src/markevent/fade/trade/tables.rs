@@ -5,7 +5,7 @@ use super::super::stats::{self, quantile, Val};
 use super::books::Books;
 use super::entry::{book_side, ret, Out, DELAYS, KS, MAIN, TEN};
 use super::way::{How, LATENCY};
-use super::{by_book, partial, Args, Live, Printed, Result1, Row};
+use super::{by_book, by_first_print, partial, Args, Live, Printed, Result1, Row};
 use crate::markevent::{f, n, DAY_MS, FIRST_DAY, HOUR_MS, LAST_DAY};
 use alpha::wickentry::book::walk::price;
 use anyhow::Result;
@@ -825,6 +825,65 @@ fn rows_beside(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: us
     );
 }
 
+/// The book against the prints: the same six cells at step (g) with their market prices taken from the tape.
+fn against_prints(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
+    let index: HashMap<*const Row, usize> = i
+        .rows
+        .iter()
+        .enumerate()
+        .map(|(j, r)| (std::ptr::from_ref(r), j))
+        .collect();
+    let _ = writeln!(
+        out,
+        "\n# The book against the prints, step (g) (no word): $ a lot"
+    );
+    for k in 0..3 {
+        for (o, (exit, _)) in OUTS.iter().enumerate() {
+            let _ = writeln!(out, "\n## {}", name(k, o));
+            let book = bound(&sets.all, false, |r| cell(i, r, MAIN, k, *exit, None)).0;
+            line(out, "by the book", &book);
+            let past: Vec<f64> = book
+                .iter()
+                .filter(|x| x.1.how == How::Stop)
+                .filter_map(|x| {
+                    let t = x.0.at[MAIN].as_ref()?.book[1].get(k)?.as_ref()?;
+                    let side = x.0.side();
+                    let got = t.entry * (1.0 + side * (x.1.ret + 0.07) / 100.0);
+                    let stop = t.entry * (1.0 + x.0.w * t.risk / 100.0);
+                    Some(side * (got - stop) / t.entry * 100.0)
+                })
+                .collect();
+            let _ = writeln!(
+                out,
+                "stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 {}; better than the line {} of {}",
+                q3(past.iter().copied()),
+                past.iter().filter(|x| **x > 0.0).count(),
+                past.len()
+            );
+            let first = bound(&sets.all, false, |r| {
+                let t = r.at[MAIN].as_ref()?.book[1].get(k)?.as_ref()?;
+                by_first_print(r, t, *exit)
+            })
+            .0;
+            line(
+                out,
+                "in by the book, market ways out at the first print of our side",
+                &first,
+            );
+            let printed = bound(&sets.all, false, |r| {
+                let j = *index.get(&std::ptr::from_ref(r))?;
+                i.printed.get(j)?.cells.get(k)?.get(o).copied()?
+            })
+            .0;
+            line(
+                out,
+                "in and out by the prints (500 $ of the takers after the moment)",
+                &printed,
+            );
+        }
+    }
+}
+
 /// The chosen cell on the quiet seconds, both by the prints: is the mark needed.
 fn quiet(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: usize) {
     let index: HashMap<*const Row, usize> = i
@@ -1055,6 +1114,7 @@ pub fn all(i: &Input<'_>) -> Result<String> {
     }
     out.push_str(&table);
     rows_beside(&mut out, i, &sets, k, o);
+    against_prints(&mut out, i, &sets);
     quiet(&mut out, i, &sets, k, o);
     live_side(&mut out, i, &sets, k, o);
     let _ = writeln!(out, "\nstops of the page: {KS:?} pushes");

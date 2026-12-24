@@ -172,6 +172,26 @@ pub fn by_prints(day: &super::day::Day, row: &Row, t: &Trade, out: Out) -> Optio
     })
 }
 
+/// The same lot, its market way out priced at the first print of our side (as the live rule prices a stop) instead of by the book.
+pub fn by_first_print(row: &Row, t: &Trade, out: Out) -> Option<Result1> {
+    let (at, how) = t.plan(out).out();
+    let exit = if how == How::Limit {
+        t.maker_price(out, row.r)
+    } else {
+        t.first_print(at)
+    };
+    let (mfe, mae) = t.excursion(at);
+    let ret = entry::ret(row.side(), t.entry, exit, how);
+    ret.is_finite().then_some(Result1 {
+        usd: t.usd,
+        ret,
+        at,
+        how,
+        mfe,
+        mae,
+    })
+}
+
 /// The share of the lot the limit had filled by the time its market order arrives, the rest then at market: `$`.
 pub fn partial(books: &Books, row: &Row, t: &Trade) -> Option<f64> {
     let all = by_book(books, row, t, Out::O1, None)?;
