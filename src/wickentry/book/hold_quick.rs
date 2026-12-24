@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 
 use super::super::delay::{Held, Order};
 use super::super::short::over_tape;
-use super::super::walk::{MAKER_BPS, TAKER_BPS};
 use super::super::{float, num, quantile, Lot, Table, GRIDS, LAST_DAY, R_USD};
 use super::{a_grid, on_side, FAST_STOP_MS, SETS, SIDES};
+use crate::wickentry::book::walk::{MAKER_BPS, TAKER_BPS};
 use crate::wickentry::tape::CoinTape;
 use crate::wickwalk::num::f64_from_i64;
 
