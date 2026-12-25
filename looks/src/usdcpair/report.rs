@@ -2,9 +2,9 @@
 
 use super::engine::{f, median, Gap, DS};
 use super::rows::{day_of, month_of};
-use super::{attack, Coin, Contract};
+use super::{attack, Coin, Contract, DAY_LAST};
 use alpha::breakout::xgrid::xcols::date_of_day;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 /// A gap with its coin.
@@ -85,6 +85,24 @@ pub fn hour(t: i64) -> i64 {
     t.div_euclid(3_600_000)
 }
 
+/// The last two days of a contract whose tape ends before the last day of the count: it stopped trading in the window.
+pub fn stopped(coins: &[Coin]) -> BTreeSet<(&str, i64)> {
+    let mut out = BTreeSet::new();
+    for c in coins {
+        let last = c
+            .days
+            .iter()
+            .rev()
+            .find(|d| d.cause == "read")
+            .map(|d| d.day);
+        if let Some(last) = last.filter(|&l| l < DAY_LAST) {
+            out.insert((c.c.usdc.as_str(), last));
+            out.insert((c.c.usdc.as_str(), last - 1));
+        }
+    }
+    out
+}
+
 fn gate(s: &mut String, coins: &[Coin]) {
     let base = gate_set(coins, false);
     let (_, met) = gate_line(&base);
@@ -96,6 +114,13 @@ fn gate(s: &mut String, coins: &[Coin]) {
     let day = top(&counts(&base, |(_, g)| day_of(g.t))).map(|x| x.0);
     let coin = top(&counts(&base, |(c, _)| c.usdc.clone())).map(|x| x.0);
     let half = |keep: &dyn Fn(G) -> bool| pick(coins, false, |x| x.1.d == 1 && keep(x));
+    let gone = stopped(coins);
+    let kept = |x: &G| !gone.contains(&(x.0.usdc.as_str(), day_of(x.1.t)));
+    let names: Vec<String> = gone
+        .iter()
+        .map(|(c, d)| format!("{c} {}", date_of_day(*d)))
+        .collect();
+    let fine = |x: &G| x.0.tick / x.1.price < 1e-4;
     let variants: Vec<(String, Vec<G>)> = vec![
         ("as fixed".into(), base.clone()),
         (

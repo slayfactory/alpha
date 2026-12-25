@@ -35,6 +35,8 @@ pub struct Gap {
     pub down: bool,
     pub t: i64,
     pub price: f64,
+    /// ms from the last USDT print to the gap's first print
+    pub deep_age: i64,
     pub sd: f64,
     pub sd_n: usize,
     /// rows of `aggTrades` at D or farther
@@ -352,6 +354,7 @@ impl Engine {
             down,
             t: x.t,
             price: x.p,
+            deep_age: self.usdt.back().map_or(0, |&(t, _)| x.t - t),
             sd,
             sd_n: self.samples.len(),
             rows: 1,

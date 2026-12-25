@@ -29,7 +29,7 @@ fn way(g: &Gap) -> &'static str {
 }
 
 pub fn write(out: &Path, coins: &[Coin]) -> Result<()> {
-    let mut gaps = String::from("coin\td_pct\tway\tt_ms\tdate\tprice\tsd\tsd_samples\trows\tusd\tone_taker\tmove8\tmove100\tstood8\tstood100\trange_hit\tstick5\tmoved_at\tlate4\tlate8\tlate20\tback_ms\tusdt_came\tcut\ttick_pct\n");
+    let mut gaps = String::from("coin\td_pct\tway\tt_ms\tdate\tprice\tsd\tsd_samples\trows\tusd\tone_taker\tmove8\tmove100\tstood8\tstood100\trange_hit\tstick5\tmoved_at\tlate4\tlate8\tlate20\tback_ms\tusdt_came\tcut\ttick_pct\tdeep_age_ms\n");
     let mut days = String::from("coin\tdate\tcause\tprints\tusd\toff_tick\n");
     let mut by: BTreeMap<(usize, &str, String, &str), [usize; 3]> = BTreeMap::new();
     for coin in coins {
@@ -38,10 +38,10 @@ pub fn write(out: &Path, coins: &[Coin]) -> Result<()> {
             let d = DS.get(g.d).copied().unwrap_or(0.0) * 100.0;
             let _ = writeln!(
                 gaps,
-                "{}\t{d}\t{}\t{}\t{}\t{}\t{:.6}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.0}\t{:.0}\t{:.0}\t{}\t{}\t{}\t{:.5}",
+                "{}\t{d}\t{}\t{}\t{}\t{}\t{:.6}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.0}\t{:.0}\t{:.0}\t{}\t{}\t{}\t{:.5}\t{}",
                 c.usdc, way(g), g.t, date_of_day(day_of(g.t)), g.price, g.sd, g.sd_n, g.rows, g.usd, u8::from(g.one_taker),
                 opt(g.move8), opt(g.move100), u8::from(g.stood8()), u8::from(g.stood100()), u8::from(g.range_hit), u8::from(g.stick5),
-                opt(g.moved_at), g.late[0], g.late[1], g.late[2], opt(g.back_ms), u8::from(g.usdt_came), u8::from(g.cut), c.tick / g.price * 100.0
+                opt(g.moved_at), g.late[0], g.late[1], g.late[2], opt(g.back_ms), u8::from(g.usdt_came), u8::from(g.cut), c.tick / g.price * 100.0, g.deep_age
             );
             let n = by.entry((g.d, way(g), month_of(g.t), &c.usdc)).or_default();
             n[0] += 1;
