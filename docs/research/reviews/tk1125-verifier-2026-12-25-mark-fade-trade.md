@@ -2,6 +2,8 @@
 
 Branch `t3/tk1125-mark-fade-trade` @ 74cbabd61bd1f3078a9df533636ee3bbbd7ca0fd. Page PS-1565 (the file equals the registered text). 25.12.2026. $ are of a 500 $ deposit, named cell (stop 1 push, O1), open half, after fees.
 
+**The rerun by PS-1567 @ 3765a8b19780a1b9977b0794be6048796d1569b2: LAND, § 11.** What follows up to § 10 is the first check.
+
 **RETURN.** The lots are right to the last one; the price of the stops is not.
 1. **The honest number of the named cell is +0.42 $ a lot [+0.16; +0.75]**, not +1.14 and not +0.70: 1 620 lots, +673 $ in 40 days, furthest fall -208 $. All 1 620 lots walked by my own reader through the vendor's raw books, in and out at the first book after our order arrives.
 2. **The page's word stands:** above 0 with its band, p under 0.001. The size of it is about a third of what is told.
@@ -103,5 +105,97 @@ The engine's colour gate (1 235 of 1 235) is confirmed from the other side: my o
 - The other five cells on the first book after (only by the tape's cut); the paired choice and the stairs by an honest price.
 - Our own order's effect; others with the same stop in the same ms; an exchange slower than 100 ms.
 - The plain clock against the colour by an honest price; the rest of the coins (+0.49 told, the same flattery).
-- When the way out changes with the entry (66 lots), its price is the first print: a little kind. The list of lots was held as told.
+- When the way out changes with the entry (66 lots), its price is the first print: a little kind (counted in § 11: 42 $ at + 50 ms, 31 $ at + 100 ms; the + 50 / + 100 ms rows with a late entry are replaced there). The list of lots was held as told.
 - Deviations: vendor files of 593 coin-hours fetched into memory with the project's key through the unit's environment file, by a Python script that only fetched and unpacked; every count is Rust, built with `rustc` on srv. Scratch in `/dev/shm`, removed.
+
+## 11. The rerun
+
+Branch @ 3765a8b19780a1b9977b0794be6048796d1569b2, amendment PS-1567: every market order by the first book after its arrival. **LAND.** The number stands on my own second reading: all 1 949 rows, six cells, own size, own stop line and limit, own way out, the vendor's raw books level by level (601 coin-hours), prints from the tick store.
+
+**The one sentence for the owner:** on the 40 open days the wave made +133 % of the deposit (+667 $, +0.41 $ a lot [+0.15; +0.76]) with a furthest fall of -43 % (-214 $), at most 0.8 of that is to be expected on new days, and with our orders 100 ms slower it is +52 % with a fall of -48 %, no longer above zero.
+
+- Scope vs owner words: «500 одна лимитка» - one order of the whole size, walked level by level, one deposit. «высокий стоп это попытка взлома системы» - the wider stop (2 pushes) is told below as a direction, the choice is not moved. «поверхностные выводы ложно положителные ложноотрицательные не нужны» - every gap between the two readers is given its cause in $.
+- Speed first: no engine run. Own rows 137 s, prints of the rows 13 s, the raw books 20 min in 18 passes of about 70 s at three threads (after a first try of 3 min, thrown away, § 11.7), the counts in seconds.
+
+### 11.1 Six cells by one price
+First book after the arrival, in and out. Bands: the wider of coin-days and 3-day blocks.
+
+| cell | told, $ a lot | mine, $ a lot | mine, $ / fall | Holm, mine | mine at + 100 ms |
+|---|---|---|---|---|---|
+| 1/2 push O1 | +0.26 [-0.02; +0.62] | +0.23 [-0.04; +0.61] | +387 / -252 | no | -0.12 [-0.34; +0.21] |
+| 1/2 push O2 | +0.35 [-0.01; +0.78] | +0.31 [-0.04; +0.73] | +509 / -301 | no | +0.01 [-0.32; +0.40] |
+| **1 push O1** | +0.45 [+0.19; +0.78] | **+0.41 [+0.15; +0.76]** | **+667 / -214** | yes | +0.16 [-0.06; +0.46] |
+| 1 push O2 | +0.49 [+0.22; +0.80] | +0.46 [+0.17; +0.78] | +722 / -211 | yes | +0.24 [-0.04; +0.55] |
+| 2 pushes O1 | +0.44 [+0.24; +0.66] | +0.44 [+0.25; +0.66] | +668 / -114 | yes | **+0.31 [+0.12; +0.54]** |
+| 2 pushes O2 | +0.43 [+0.23; +0.65] | +0.41 [+0.22; +0.63] | +621 / -116 | yes | +0.31 [+0.11; +0.54] |
+
+- Every yes and every no is the same. The told sums are above mine by 11 to 65 $: the reader spreads the $ of a band evenly, I take the levels.
+- In the named cell, on the 1 619 lots both of us have, the 58 $ are: 9 lots with another way out -42 $, 181 lots with the same way in another ms +8, the other 1 429 lots -24. The limit moves by 0.03 % and a few lots miss it: this is how fine the trade is.
+- The note's «a level walk reads about +0.41 (a model)» is now measured: +0.41.
+- **The paired choice** (daily mean over SD, as the page asks): 1 push O2 -0.07 [-0.24; +0.13], 2 pushes O2 +0.05 [-0.26; +0.36], **2 pushes O1 +0.21 [-0.00; +0.42]**. The named cell stays by the rule, but by a hair: told [-0.03; +0.29].
+
+### 11.2 The 61 - 75 $ at + 50 / + 100 ms
+His reading is the right one; mine was kind in two ways. In $ of the named cell, the limit moved with the entry:
+
+| | + 50 ms | + 100 ms |
+|---|---|---|
+| my first count (rebuilt now) | +560 (+554) | +448 (+442) |
+| lots that left another way were paid by the first print; now by their book | -42 | -31 |
+| I took the last book known at that moment; an order that arrives then meets the next one | -62 | -84 |
+| mine by his reading | **+450** | **+326** |
+| told | +499 | +373 |
+
+- What is left, 47 - 49 $ the other way, is the bands against the levels, as at the word.
+- The exits alone agree in both readings because the price after a stop is flat from + 14 to + 100 ms; the entry's price still runs back, so 26 ms more of waiting cost there.
+- With the limit held: +440 / +262 (told +494 / +312).
+
+### 11.3 Beside the live strategy
+- **One ruler: yes.** The file is the `--beyond-after` walk: 948.87 $ over all days, +581.6 $ on the 40 open days, fall -75.9, 0.58: as told. The mean of four grids hides no fall: each grid alone falls -75.9 with a ratio of 0.58 - 0.59.
+- **The sum hides next to nothing.** 17 - 20 live lots a grid fill while a wave lot stands, 13 - 15 of them in the same coin and side. Together they are **-11 to -24 $**: they lose. Eight more rest through a wave lot and fill after it: +1 to -5 $.
+
+| $ on the 40 days, four grids / 4, my price of the wave | $ | fall | daily mean/SD |
+|---|---|---|---|
+| live alone | +582 (+116 %) | -76 (-15 %) | 0.58 |
+| both, every live lot counted | +1 193 (+239 %) | -156 (-31 %) | 0.83 |
+| both, a live fill inside a wave lot is lost | +1 213 (+243 %) | -137 (-27 %) | 0.85 |
+| both, the rested ones lost too | +1 217 (+243 %) | -131 (-26 %) | 0.86 |
+| told (a live fill takes the wave lot out) | +1 233 (+247 %) | -134 (-27 %) | 0.85 |
+
+- So «an upper edge» is fair as a word and small as a number: what it hides is about -20 $ of live lots; the other 16 to 40 $ between the told sum and mine are my price of the wave. Not hidden by it: whether the exchange lets both stand on 500 $, and an engine run.
+
+### 11.4 The stop's step
+Steps (c) to (d), rule 1's own 1 408 rows, 500 $ flat. 458 are stopped within 10 s. Mine -1 111 $ (told -1 171):
+
+| | $ |
+|---|---|
+| **the cut itself:** out at the line instead of at + 10 s | **-614** |
+| of it 271 lots that stood better than the line at + 10 s | -2 271 |
+| of it 187 lots that stood worse | +1 656 |
+| **the price of the stop:** the real one less the line | **-497** |
+
+It is both, 55 to 45. The price sits in few lots: the 20 worst swept are -292 $, the 100 worst -563, the rest of the stops together are a little better than the line. No rule is drawn from it.
+
+### 11.5 § 8, the note, the code, CI, the merge
+- § 8: 1 done, 2 done, 3 done (PS-1567, written before the rerun, says what was known), 4 done, 5 done, 6 done, 7 done. The note's numbers equal `trade.txt`; I found no sentence against its table.
+- The two new tests hold what was missing: a stop in a sweep is not better than the last print; no book in a second, then the prints.
+- GC and Quality are green on this head. The red GC of 3603d40d4 is not of this branch: `result_table_gives_the_value_of_its_key_or_nothing` in `src/breakout/xgrid/blk_tests.rs:571`, eight threads race for slots, 170 used where at most 150 are allowed. It will come again for others.
+- **The merge with origin/master eabc8696c conflicts in three files:** `kb/task/TK-1125.md`, `kb/task/TK-1125/mark-study.md`, `looks/src/main.rs`. All three are «keep both sides»: items 42, 46 and 43; rows 11 - 14 and 15; two commands. It needs a merge commit, CI on it and a short delta.
+
+Texts to put in with that merge (no rerun):
+1. Note, gate: the cause of the 61 - 75 $ is § 11.2; «His is the kinder reading» stays, «the cause is not established» goes.
+2. Note, Result: «It lives on speed» is true of the named cell. Beside it: 2 pushes O1 100 ms later +0.32 [+0.11; +0.54] by his own table, fall -134.
+3. Note, the choice: say what the band is of (daily mean over SD), and that 2 pushes O1 is at the edge.
+4. Note, the stairs: the two numbers of § 11.4. Beside the live strategy: the hidden part is about -20 $.
+5. Note, level by level: the scaled -60 $ is measured, -58 $; the per-lot file is `/data/tk1125/mark-fade/verify/perlot.tsv`.
+
+### 11.6 What to try next
+- **2 pushes O1 on the new days beside the named one.** The same $ (+668 against +667) with half the fall (-23 % against -43 %), and it holds 100 ms later: +0.31 [+0.12; +0.54], Holm yes, the paired ratio +0.34 [+0.13; +0.53]. This was seen on these lots, so it goes on the page before the new days, as a second row, not as a new choice.
+- The 100 ms are the trade's real risk: our own delay of a market order in a rush, measured with live orders, decides more than any further cell.
+- The 20 worst swept stops (-292 $): what was seen before their entry is a page of its own, together with the pause for a coin.
+
+### 11.7 Not checked, deviations
+- One lot of each cell (IRYSUSDT 1792786058000) is not in my list: my label of the price step puts that row on the other side of the border. Two lots run past the hours I read.
+- The plain clock, the coarse coins and the ways in at + 250 / + 300 / + 500 by my own books; the quiet seconds were checked in § 6 by prints.
+- My reader's code was not on my branch as the brief supposed; it now lies with the per-lot file in `/data/tk1125/mark-fade/verify/` (3.3 MB).
+- A trap for others: the vendor's list of trades holds prints far off the book that the tick store does not have (IRYSUSDT over 0.515 with our entry at 0.469, 17 ms after it); liquidations are my guess. My first pass let limits fill on them; it was stopped and the prints taken from the tick store.
+- The books were fetched and unpacked by a Python script with the project's key from the unit's environment file; every count is Rust, built on srv. No closed day was read. The scratch in `/dev/shm` is removed.

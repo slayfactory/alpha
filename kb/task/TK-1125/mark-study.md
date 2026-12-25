@@ -61,17 +61,17 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 |---|---|---|---|---|
 | 1 | can our own 500 $ be had at + 250 ms | open half, rule 1's lots against the stored books, fine step and the rest apart | the cost a lot to a few hundredths of a % | over 0.35 % (fine step: 0.55): no trade, stop here |
 | 2 | do the row and the prints reach us by then | the vendor's own arrival stamps on the same rows, 50 / 90 / 99 of 100 | directly | the moment of the way in |
-| 3 | the traded form: stop, way out without a clock, one deposit | open half only, few cells, a page frozen for new days | 0.13 % on all lots, 0.17 on the fine step (model, no crash in it) | whether there is a lot at all: as it stands the furthest fall is 894 $, more than the deposit: begun on 4 December it loses the 500 $, begun earlier it gives back what it had made (+ 4 569 $ over the closed half, others' prints) **Done 25.12 on the open half (PS-1567):** stop 1 push, limit or colour: +0.45 $ a lot [+0.19; +0.78], +721 $, fall -210 $; 100 ms late +0.19 [-0.01; +0.48] (`mark-fade-trade.md`) |
+| 3 | the traded form: stop, way out without a clock, one deposit | open half only, few cells, a page frozen for new days | 0.13 % on all lots, 0.17 on the fine step (model, no crash in it) | whether there is a lot at all: as it stands the furthest fall is 894 $, more than the deposit: begun on 4 December it loses the 500 $, begun earlier it gives back what it had made (+ 4 569 $ over the closed half, others' prints) **Done 25.12 on the open half (PS-1567):** stop 1 push, limit or colour: +0.45 $ a lot [+0.19; +0.78], +721 $, fall -210 $; 100 ms late +0.19 [-0.01; +0.48] (`mark-fade-trade.md`). **Verified 25.12** (own level walk: +0.41 [+0.15; +0.76], +667 $, fall -214 $). One critic reads the result now |
 | 4 | does it hold | new days, one rule, the fine step, one word; the owner's word first (`В-358`) | 39 days 0.22 %, seven days 0.52 (model, no crash) | money or none |
 | 5 | M3: who is thrown out by the mark | bursts of one side at + 50 .. 250 ms with and without a liquidation row, $ of each, blind, all days | shares to about 2 points (model) | the size of the push before it comes |
 | 6 | the wall's own step (H-547), then T5 | 75 blows near the wall: ms of the first print past the old wall | 16 points (model) | when the order before the wall is moved |
 | 7 | «почему 5» for our own entry | stored live lots by the gap futures / index at the fill, our weight 0 against 0.25 and more | lots a cell first | a step at 5 % only with weight: the exchange's rule; none: our grid's number |
-| 8 | F3 with bands; a live record of the venues | bands on the ready table; the record only if 2 says we are late, on his word | minutes of work | our own mark, H-543 |
+| 8 | the F3 bands still missing; a live record of the venues | bands on the ready table; the record only if 2 says we are late, on his word | minutes of work | our own mark, H-543 |
 
 Dropped: T1, T2, T4 in these forms, T3, more jump tests in M2, the weight as a gate (H-546), the rest of M1, the third rule on the closed half.
 
 ## 5. The state
-Notes not yet on master: `mark-anatomy.md`, `mark-fade.md` and the fade verifier's record on `t3/tk1125-mark-fade-book`, `mark-mechanics.md` on `t3/tk1125-mark-mechanics`, `mark-spot.md` on `t3/tk1125-mark-spot`.
+All notes of the study so far are on master (25.12): `mark-anatomy.md`, `mark-fade.md`, `mark-fade-book.md`, `mark-mechanics.md`, `mark-spot.md`. The traded form is on `t3/tk1125-mark-fade-trade` (PS-1565).
 
 | question | state | where |
 |---|---|---|
@@ -80,20 +80,20 @@ Notes not yet on master: `mark-anatomy.md`, `mark-fade.md` and the fade verifier
 | T3 | closed by its own gate: 23 lots a grid known in time on the open half; our lots are not hurt in the wave | critic's record, 6 |
 | rule 1, against the wave | closed half read once, 24.12: + 0.156 [- 0.107; + 0.387] after 0.07, 4 013 lots, **not decidable, sees 0.35 %**; the price step under 0.01 % beside it + 0.438 [+ 0.284; + 0.592], a candidate for new days: its border was found on these days, and 5 of the 344 lots of the crash hour are its own | `mark-fade-draft.md`, `mark-fade.md` |
 | rule 2, the push is given back | open half yes, + 0.120 [+ 0.089; + 0.156]; closed half **not decidable, sees 0.10 %**: + 0.033 [- 0.030; + 0.106] less every quiet second. The first reading, + 0.135 «given back», took its quiet seconds with hindsight (verifier, 25.12) | the same, `tk1125-verifier-2026-12-25-mark-fade.md` |
-| T5 | page written, waits | `own-mark-draft.md` |
+| T5 | counted blind, too rare | `next-wall.md` |
 | M1, M2, M4, F2 | counted; M2 stands on three coins, no knee on jumps is «not decidable» | `mark-mechanics.md` |
 | F3 | 0.95 s before the row the more liquid spot is the best single one in 114 of 183 coins (chance 66), the sum of the spots beats the best single one in 162 of 185; at the row's own moment 124 of 183 and 157 of 185 (verified 25.12) | `mark-spot.md` |
 | M3, when the exchange reads the mark for a liquidation; stops set by the mark | **not counted** | - |
 | «почему там именно 5%» for our own entry | **not asked**: M2 speaks of the exchange's rule, our lots were not laid over it | - |
-| A1, A2 | the wave pushes + 0.270 [+ 0.209; + 0.344] and is given back by 5 s: open half; both numbers stand against the same quiet seconds and **are being recounted**; the raw path has the step (+ 0.25 in 200 ms after - 0.02 in the 250 before); not for a minute when everything falls | `mark-anatomy.md` |
+| A1, A2 | the wave pushes + 0.270 [+ 0.209; + 0.344] and is given back by 5 s: open half. Recounted against every quiet second: + 250 ms + 0.265 [+ 0.207; + 0.336]; + 5 s + 0.087 [+ 0.016; + 0.166] left against any quiet second, + 0.010 against the blow's own; outside blows + 0.122 and - 0.013; the raw path has the step (+ 0.25 in 200 ms after - 0.02 in the 250 before); not for a minute when everything falls | `mark-anatomy.md` |
 | A3, is the last wave the end of the stick | **not answered**: first / second / later row + 0.20 / + 0.28 / + 0.46 is told, where the stick ends is not | `mark-anatomy.md` |
 | T4 | not sent in the form «1 % beyond, for a foretold row»: the same limit after a row that foretold nothing does as well | critic's record, 5 |
 
 ## 6. The ledger of looks at the open half
 | n | question | cut, horizon | result | date |
 |---|---|---|---|---|
-| 1 | the wave pushes (A) | rows of 1 % and more in a blow, + 250 ms | + 0.270 [+ 0.209; + 0.344] less the quiet twins (picked with hindsight, being recounted); outside blows + 0.116 | 24.12 |
-| 2 | given back | the same, + 5 s | whole: + 0.010 [- 0.069; + 0.099] left (the same twins, being recounted); outside, raw, - 0.015 | 24.12 |
+| 1 | the wave pushes (A) | rows of 1 % and more in a blow, + 250 ms | + 0.270 [+ 0.209; + 0.344] less the blow's own quiet twins, + 0.265 [+ 0.207; + 0.336] less every quiet second; outside blows + 0.122 | 24.12 |
+| 2 | given back | the same, + 5 s | whole: + 0.010 [- 0.069; + 0.099] left against the blow's own twins, + 0.087 [+ 0.016; + 0.166] against any quiet second; outside - 0.013 | 24.12 |
 | 3 | paths by size, cuts, slope, debt | 18 horizons | `mark-anatomy.md` | 24.12 |
 | 4 | with the wave after a printed row | in + 99, out + 250 ms | - 0.029 [- 0.048; - 0.011] after fees | 25.12 |
 | 5 | with the foretold wave (T1) | one run = one lot | + 0.159 [+ 0.015; + 0.304]; one vote a coin-day - 0.11 | 25.12 |
@@ -102,4 +102,9 @@ Notes not yet on master: `mark-anatomy.md`, `mark-fade.md` and the fade verifier
 | 8 | our live lots by the phase | R a lot | not hurt in the wave | 25.12 |
 | 9 | rule 1 by our futures' weight in the index | 0 / under 0.25 / 0.25 and more, after 0.07 (12 cells) | + 0.323 [+ 0.23; + 0.42] on 1 898 lots / + 0.352 / + 0.441 [+ 0.27; + 0.63]: the wave does not need our weight | 25.12 |
 | 10 | rule 1 by the crowd: other coins with a lot in the 60 s before | none / 1 - 4 / 5 - 9 / 10 and more, before fees (4 cells) | + 0.43 / + 0.28 / + 0.36 / + 1.00 (69 lots, 2 blocks): on this half crowds pay, so a ban on them would come from the closed half's loss | 25.12 |
+| 11 | our own 500 $ by the book (H-549 step 1) | 4 sizes, 5 ways in, 7 splits, two groups of coins | fine step + 0.472 [+ 0.344; + 0.598], the rest + 0.013 [- 0.117; + 0.174] | 25.12 |
+| 12 | the third critic's looks before the traded form | the gain cut at the last print before the stamp; four sizes of the room; early and late news (7 cells) | cut - 0.19 [- 0.39; + 0.02]; rooms over 0.6 % + 0.79 against + 0.36 | 25.12 |
+| 13 | the wall's own step (H-547) | 75 blows at the wall against two lines that are no wall, kinds at 0.5 % / 2 % / 10 s; the clock | the wall cuts the tip; that it ends the stick is not shown: race -47 / -42 by the page's line; from the same moment 47 against 57 / 59 of 100, -10 [-20; +2] / -12 [-22; +1], the price equal at 10 s: the wall cuts the tip, a turn is not shown | 25.12 |
+| 14 | why 5 for our own entry (H-552) | ends of 20 417 blows by the gap; R of 2 836 events, step at a gap of 5 and 16 other borders, live and fine as rows | ends not decidable 1.13 [0.91; 1.40]; R at 5 +0.03 [-0.43; +0.47], no step of 0.5 R, smaller not seen; the fall at 8: dealt 1 - 2 of 1 000, a lead | 25.12 |
 | 15 | rule 1 as a trade (H-549 step 2): 6 cells (stop 1/2, 1, 2 pushes x limit-or-colour, colour); beside: 20 rows on the named cell, 48 price columns, 4 quiet zeros; a second reading of the same lots after the verifier's RETURN | in + 350 ms, the first book after our order arrives | named, stop 1 push with limit: + 0.445 [+ 0.189; + 0.778] $ a lot of 500 $, 1 620 lots; stop 1/2 push and the coarse step do not hold | 25.12 |
+| 16 | the next wall at the first touch and at the rows after it (H-543 T5) | 6 signals x 4 sizes x moments first / 1 / 2 / 3 x 4 groups; the alive rule as written and 10 s without it | known step 0.5 %+: 0 coin-days at the touch; 17 after it (17 of 17 came; known wall come to in 1 s by 2), 108 without the 2 % turn (116 of 119; 7); too rare; 15 coin-days with the price at the wall; there the stick goes on | 25.12 |

@@ -1,0 +1,28 @@
+AGTUSDT sd 1 t0 1796629018719: row stamp 1796629019000, mark 0.02910312 -> 0.02910312, index 0.02902169
+  t_dec: reader 1796629019248, hand 1796629019248 ok
+  a_one: reader -, hand None ok
+  left_ms: reader 752, hand 752 ok
+  came_one: reader 2.999988, hand 2.9999876301922246 ok
+  came_two: reader 5.651284, hand 5.651284123489164 ok
+  wall: reader 0.0247376520, hand 0.024737652 ok
+  new_wall: reader -, hand None ok
+  past_half: reader 1, hand 1 ok
+HEIUSDT sd 1 t0 1796803575724: row stamp 1796803575000, mark 0.07477531 -> 0.07455811, index 0.0744336
+  t_dec: reader 1796803575731, hand 1796803575731 ok
+  a_one: reader -, hand None ok
+  left_ms: reader 269, hand 269 ok
+  came_one: reader -0.015022, hand -0.015021840011764098 ok
+  came_two: reader 2.985430, hand 2.9854297540535812 ok
+  wall: reader 0.0633743935, hand 0.0633743935 ok
+  new_wall: reader -, hand None ok
+  past_half: reader 1, hand 1 ok
+SQDUSDT sd -1 t0 1795491935413: row stamp 1795491935000, mark 0.01282 -> 0.01282, index 0.01278918
+  t_dec: reader 1795491935435, hand 1795491935435 ok
+  a_one: reader -, hand None ok
+  left_ms: reader 567, hand 567 ok
+  came_one: reader 2.131513, hand 2.1315132605304266 ok
+  came_two: reader 2.449610, hand 2.4496099843993813 ok
+  wall: reader 0.0147430000, hand 0.014743 ok
+  new_wall: reader -, hand None ok
+  past_half: reader 1, hand 1 ok
+events 3, differences 0

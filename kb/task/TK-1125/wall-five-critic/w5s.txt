@@ -1,0 +1,7 @@
+A blows 75 not found 0; coins 61 coin-days 72 days 41; falls 24 rises 51
+  touch, ms after the stamp in force: 0-50 5 50-250 11 250-500 21 500-1000 38 later 0
+  kinds 1/2/3: 41 / 33 / 1 ; kind 1 coin-days 39; the touching print itself already past 0 ; past before the next row 2 ; turned 2 % first and then past 18 ; row gap over 1.5 s inside 0 
+  next row moves the wall on by 0.1+ 39 ; 0.02-0.1 7 ; still 25 ; back by 0.02+ 4 ; no letting row in 10 s 0 ; the wall goes back first 5
+  wait touch -> letting row, ms 10/50/90: 269/880/1732
+  clean kind 1: 39 (coin-days 37); dealt waits: share 0-250 mean 27 95th 38; dealt passes that fall before the letting row (cannot be) 36 of 100
+  line 0.3 inwards: first past it on 75 blows; 0-50 4 50-250 13 of 100

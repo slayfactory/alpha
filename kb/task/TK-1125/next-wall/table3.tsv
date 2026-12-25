@@ -1,0 +1,41 @@
+signal	group	size	events	coins	coin_days	events_10ms	coin_days_10ms	row_way	row_size	row_med	row_p10	row_p90	row_least	two_way	two_size	two_med	two_p10	two_p90	ms_left_10_50_90	under_10ms	no_next_row
+a cap	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+c futures	all	0.3	8	7	8	8	8	100	75	1.71	0.18	3.00	50	100	100	4.66	0.74	5.65	523/583/752	0	0
+c futures	all	0.5	8	7	8	8	8	100	75	1.71	0.18	3.00	50	100	100	4.66	0.74	5.65	523/583/752	0	0
+c futures	all	1	5	4	5	5	5	100	20	0.72	0.06	3.00	20	100	60	1.00	0.72	5.65	523/552/898	0	0
+c futures	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	0.3	160	99	142	141	126	59	32	0.03	-0.04	2.61	0	96	79	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	0.5	160	99	142	141	126	59	26	0.03	-0.04	2.61	0	96	70	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	1	160	99	142	141	126	59	18	0.03	-0.04	2.61	0	96	52	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	2	160	99	142	141	126	59	12	0.03	-0.04	2.61	0	96	43	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+c futures	at the wall	0.3	3	3	3	3	3	100	67	0.72	0.18	1.71	33	100	100	3.17	0.72	4.66	552/583/898	0	0
+c futures	at the wall	0.5	3	3	3	3	3	100	67	0.72	0.18	1.71	33	100	100	3.17	0.72	4.66	552/583/898	0	0
+c futures	at the wall	1	2	2	2	2	2	100	0	0.72	0.18	0.72	0	100	50	3.17	0.72	3.17	552/898/898	0	0
+c futures	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	0.3	73	60	70	68	65	60	37	0.08	-0.02	2.13	0	99	84	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	0.5	73	60	70	68	65	60	27	0.08	-0.02	2.13	0	99	74	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	1	73	60	70	68	65	60	19	0.08	-0.02	2.13	0	99	51	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	2	73	60	70	68	65	60	11	0.08	-0.02	2.13	0	99	41	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0

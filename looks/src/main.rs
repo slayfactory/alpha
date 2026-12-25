@@ -4,11 +4,15 @@
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
+mod clock;
 mod fillcap_tables;
 mod markevent;
+mod markmech;
 mod markspot;
+mod nextwall;
 mod pulled;
 mod spent;
+mod wallfive;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -223,9 +227,137 @@ struct FadeTradeArgs {
 }
 
 #[derive(Subcommand)]
+enum ClockCmd {
+    /// the stored lots with the other ways out, as run directories
+    Make {
+        /// the run directories of the four grids (cell 3404)
+        #[arg(long, num_args = 1.., required = true)]
+        run: Vec<PathBuf>,
+        /// the run directories of the re-check map (cell 1714 = 2/39/15), in the same grid order
+        #[arg(long, num_args = 1.., required = true)]
+        alt: Vec<PathBuf>,
+        /// `lots.tsv` of every fine lot (no deposit cap)
+        #[arg(long)]
+        fine: PathBuf,
+        #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+        ticks: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 200)]
+        deals: u32,
+        /// ways out in one walk
+        #[arg(long, default_value_t = 52)]
+        per_walk: usize,
+        #[arg(long, default_value_t = 4)]
+        threads: usize,
+    },
+    /// the reader's lots of every way out against the live one
+    Read {
+        #[arg(long)]
+        live: PathBuf,
+        #[arg(long)]
+        ways: PathBuf,
+        #[arg(long, default_value_t = 200)]
+        deals: u32,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// both MACDs around ten lots drawn by a hash
+    Look {
+        #[arg(long)]
+        lots: PathBuf,
+        #[arg(long)]
+        clock: PathBuf,
+        #[arg(long)]
+        his: PathBuf,
+        #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+        ticks: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+fn exit_clock(cmd: ClockCmd) -> Result<()> {
+    match cmd {
+        ClockCmd::Make {
+            run,
+            alt,
+            fine,
+            ticks,
+            out,
+            deals,
+            per_walk,
+            threads,
+        } => {
+            let gate = clock::make::run(&clock::make::Args {
+                runs: run,
+                alt,
+                fine,
+                ticks,
+                out,
+                deals,
+                per_walk,
+                threads,
+            })?;
+            println!(
+                "lots {}; stops equal {} of {}; colour exits with their print {} of {}, a stop would fill earlier {}; excursions equal {}; a send with no later print {}; slippage {:.3} .. {:.3} bps",
+                gate.lots,
+                gate.stops_equal,
+                gate.stops,
+                gate.colour_print,
+                gate.colour,
+                gate.colour_late,
+                gate.excursion_equal,
+                gate.no_print_after,
+                gate.slip_bps.0,
+                gate.slip_bps.1
+            );
+        }
+        ClockCmd::Read {
+            live,
+            ways,
+            deals,
+            out,
+        } => print!(
+            "{}",
+            clock::read::run(&clock::read::Args {
+                live,
+                ways,
+                deals,
+                out,
+            })?
+        ),
+        ClockCmd::Look {
+            lots,
+            clock,
+            his,
+            ticks,
+            out,
+        } => print!(
+            "{}",
+            clock::look::run(&clock::look::Args {
+                lots,
+                clock,
+                his,
+                ticks,
+                out,
+            })?
+        ),
+    }
+    Ok(())
+}
+
+#[derive(Subcommand)]
 enum Cmd {
     /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
     MarkFadeTrade(Box<FadeTradeArgs>),
+    /// TK-1125 H-553: the exit by the MACD colour against a clock (`clock.rs`)
+    #[command(subcommand)]
+    ExitClock(ClockCmd),
+    /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
+    WallFive(wallfive::Args),
+    /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
+    NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
@@ -257,10 +389,13 @@ enum Cmd {
     },
     /// TK-1125 / H-542: is the money before our stop still there when the price comes back
     Pulled(Box<PulledArgs>),
+    /// TK-1125 study of the mark price, block M: how the mark and the index are made (`markmech/`)
+    MarkMech(Box<markmech::Args>),
 }
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
@@ -298,6 +433,15 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("spent: {line}");
+            Ok(())
+        }
+        Cmd::MarkMech(a) => markmech::run(&a),
+        Cmd::NextWall(a) => {
+            println!("{}", nextwall::run(&a)?);
+            Ok(())
+        }
+        Cmd::WallFive(a) => {
+            println!("{}", wallfive::run(&a)?);
             Ok(())
         }
         Cmd::Behind(a) => {
