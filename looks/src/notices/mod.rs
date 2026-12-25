@@ -2,6 +2,7 @@
 //! announcement behind it. A blind count: notices, blows of 5 % and more, the times of the live lots, first prints. No money, no
 //! split of lots by result. Note: `kb/task/TK-1127/notices.md`.
 
+pub mod delist;
 pub(crate) mod join;
 pub(crate) mod parse;
 pub mod past;
