@@ -164,8 +164,10 @@ impl Ctx<'_> {
 
     /// E1: at the colour's send `turn`, stay while the last known row went `by` % our way; `None` = leave at the colour.
     fn stay(&self, by: f64, turn: i64) -> Option<Send> {
+        // a row with no move (a gap) pushes nothing
+        let pushes = |j: usize| self.our(j) >= by - 1e-9;
         let j0 = self.last_known(turn)?;
-        if !(self.our(j0) >= by - 1e-9) {
+        if !pushes(j0) {
             return None;
         }
         let mut prev = self.stamp(j0);
@@ -175,7 +177,7 @@ impl Ctx<'_> {
             if j >= self.rows.len() || s - prev > GAP_MS {
                 break (prev + GAP_MS + KNOWN_MS, prev);
             }
-            if !(self.our(j) >= by - 1e-9) {
+            if !pushes(j) {
                 break (s + KNOWN_MS, s);
             }
             prev = s;
@@ -244,11 +246,11 @@ impl Ctx<'_> {
             }
         }
         let stop = match (soft, hard) {
-            (Some((s, row)), h) if h.map_or(true, |h| s < h) => Some((s, row)),
+            (Some((s, row)), h) if h.is_none_or(|h| s < h) => Some((s, row)),
             (_, h) => h.map(|h| (h, 0)),
         };
         match (stop, turn) {
-            (Some((s, row)), t) if t.map_or(true, |t| s <= t) => Some(Send {
+            (Some((s, row)), t) if t.is_none_or(|t| s <= t) => Some(Send {
                 at: s,
                 how: STOP,
                 row,

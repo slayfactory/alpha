@@ -234,7 +234,7 @@ fn blind(lots: &[Lot], fine: &[bool], done: &[Done], names: &[String]) -> String
             let n = |stop: Option<bool>| {
                 let c = pick
                     .iter()
-                    .filter(|(l, d)| stop.map_or(true, |x| (l.how == STOP) == x) && keep(l, d))
+                    .filter(|(l, d)| stop.is_none_or(|x| (l.how == STOP) == x) && keep(l, d))
                     .count();
                 f64::from(u32::try_from(c).unwrap_or(u32::MAX)) / 4.0
             };

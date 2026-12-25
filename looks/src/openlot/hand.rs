@@ -88,10 +88,11 @@ fn hash(l: &Lot) -> u64 {
         })
 }
 
-/// The ways of `exits.tsv`: (way, coin, sd, t_in) -> (send, row, t_out).
-fn sends(
-    path: &Path,
-) -> Result<HashMap<(String, String, String, String, String), (i64, i64, i64)>> {
+/// (way, grid, coin, sd, t_in) -> (send, row, t_out)
+type Sends = HashMap<(String, String, String, String, String), (i64, i64, i64)>;
+
+/// The ways of `exits.tsv`.
+fn sends(path: &Path) -> Result<Sends> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
