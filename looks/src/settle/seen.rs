@@ -62,14 +62,16 @@ fn events(a: &Args) -> Result<Vec<Event>> {
         let [coin, from, to] = row.as_slice() else {
             continue;
         };
+        // the first post that names the coin: a settlement is often told by a spot or a swap post
         let post = pairs
             .iter()
-            .find(|p| p.first() == Some(coin) && p.get(1).is_some_and(|k| k == "fut"))
-            .and_then(|p| p.get(2))
-            .with_context(|| format!("no futures post of {coin}"))?;
+            .filter(|p| p.first() == Some(coin))
+            .filter_map(|p| p.get(1)?.parse::<i64>().ok())
+            .min()
+            .with_context(|| format!("no post of {coin}"))?;
         out.push(Event {
             coin: coin.clone(),
-            post: post.parse()?,
+            post,
             ban: from.parse()?,
             end: to.parse()?,
         });
@@ -276,7 +278,7 @@ fn minute(x: Option<i64>) -> String {
 fn seen(a: &Args, events: &[Event]) -> Result<String> {
     let dir = need(a.files.as_ref(), "files")?;
     let all = variants();
-    let mut rows = String::from("variant\tcoin\tT_utc\tenterable\tpnl_usd\tfunding_usd\tup_filled\tdn_filled\tup_first_min\tdn_first_min\tup_beyond_usd\tdn_beyond_usd\tneed_usd\tagainst_pct\tlate_entry\n");
+    let mut rows = String::from("variant\tcoin\tT_utc\tenterable\tpnl_usd\tfunding_usd\tup_filled\tdn_filled\tup_first_min\tdn_first_min\tup_beyond_usd\tdn_beyond_usd\tneed_usd\tagainst_pct\tlate_entry\tentry_long\tentry_short\n");
     let mut lines: Vec<Vec<Line>> = all.iter().map(|_| Vec::new()).collect();
     let mut prices = String::from("coin\tT_utc\tpost_utc\tban_utc\tentry_utc\tenterable\tsettle_price\tindex_average\tdiff_pct\tnamed\tfunding_moments_held\n");
     let mut second = String::from("coin\tT_utc\tenterable\toff_F_pct\td_pct\tpnl_usd\n");
@@ -308,7 +310,7 @@ fn seen(a: &Args, events: &[Event]) -> Result<String> {
             let o = play(&d, e, v, &s)?;
             let _ = writeln!(
                 rows,
-                "{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.3}\t{:.3}\t{}\t{}\t{:.0}\t{:.0}\t{:.2}\t{:.2}\t{}",
+                "{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.3}\t{:.3}\t{}\t{}\t{:.0}\t{:.0}\t{:.2}\t{:.2}\t{}\t{}\t{}",
                 v.name,
                 e.coin,
                 utc(e.end),
@@ -324,6 +326,8 @@ fn seen(a: &Args, events: &[Event]) -> Result<String> {
                 o.need,
                 o.against,
                 o.late,
+                o.entry_long,
+                o.entry_short,
             );
             out.push(Line { e, pnl: o.pnl });
         }
