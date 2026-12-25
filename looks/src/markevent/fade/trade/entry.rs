@@ -140,8 +140,8 @@ pub struct Trade {
     /// less than our size printed beyond the limit in its ms, and the share filled by the time the market order arrives
     pub thin: bool,
     pub part: f64,
-    /// each moment a way out may be: the best and the worst print from the fill to it, and the first print of our side from it on
-    pub run: Vec<(i64, f64, f64, f64)>,
+    /// each moment a way out may be: the best and the worst print from the fill to it
+    pub run: Vec<(i64, f64, f64)>,
 }
 
 impl Ground<'_> {
@@ -216,13 +216,7 @@ impl Ground<'_> {
             .flatten()
             .map(|m| {
                 let (hi, lo) = prints.excursion(side, entry, self.fill, m);
-                let out = self.day.first(m, side < 0.0);
-                let out = if out.is_finite() {
-                    out
-                } else {
-                    self.day.last(m)
-                };
-                (m, hi, lo, out)
+                (m, hi, lo)
             })
             .collect();
         Some(Trade {
@@ -275,14 +269,6 @@ impl Trade {
             Out::ClockO1(at) => clocked(self.ex, at),
             Out::ClockO2(at) => clocked(bare(self.ex), at),
         }
-    }
-
-    /// The first print of our side from `at` on: a market way out as the live rule prices it.
-    pub fn first_print(&self, at: i64) -> f64 {
-        self.run
-            .iter()
-            .find(|x| x.0 == at)
-            .map_or(f64::NAN, |x| x.3)
     }
 
     /// The price a maker exit of this way out has.
