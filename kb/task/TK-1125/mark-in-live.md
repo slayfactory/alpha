@@ -39,3 +39,11 @@ $ and % of the 500 $ deposit, fixed and reinvested; drawdown $ and %; Sharpe; tr
 
 ## Power (model)
 79 new days are as many as these: a difference is seen at 80 of 100 only if it is about 2.8 standard errors of the paired difference measured here (two-sided 5 %).
+
+## Scoreboard, second definition (the coordinator's, added while the engine ran, before any money table was read)
+Owner: «Целиком слишком амбициозно, но хотяб верхнюю/нижнюю треть четверть пятую хз на сколько хватит идеи».
+Every cell, fine step and every contract, all / long / short, on the site reader's lots (own price, R = $ / 5):
+- start = `ref` of the last row of the coin and side in `/data/tk1125/who-blow/marks25.tsv` with `t0` <= fill (under 600 s back);
+- tip = the furthest price from the fill's print on until the price has come back by half of the way start - tip, 60 s at most;
+- share left = (tip - fill price) / (tip - start). Fills with share left <= 1/5, <= 1/4, <= 1/3: of 100 and a grid; R inside the last third and of the rest; stopped within 1 s (of 100, a grid). <= 0.1 and > 0.25 beside.
+- Gate on live, fine: 64.9 / 71.5 / 77.2 of 100; inside the last third +281.1 R, the rest 92.7 lots -91.3 R. Code `book stick-share`, after `/data/tk1125/stick-share/share.rs` (functions `tip`, part A; not verified).
