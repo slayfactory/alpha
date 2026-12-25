@@ -8,6 +8,7 @@ mod fillcap_tables;
 mod markevent;
 mod markmech;
 mod markspot;
+mod markwho;
 mod pulled;
 mod spent;
 
@@ -209,6 +210,8 @@ enum Cmd {
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
     MarkFade(Box<FadeArgs>),
+    /// TK-1125 H-550: who is thrown out by the mark - stops at round prices, who trades with the wave (`--mode walk|read`, `markwho/`)
+    MarkWho(Box<markwho::Args>),
     /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
     MarkSpot(markspot::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -243,6 +246,7 @@ enum Cmd {
 fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::MarkSpot(a) => markspot::run(&a),
+        Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
