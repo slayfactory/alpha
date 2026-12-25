@@ -1,0 +1,50 @@
+rows	kind	measure	n	coin_days	mean	lo	hi	seen	y	W_usd	before_usd	twins_W_usd
+all	none	excess	20958	2471	+0.2135	+0.1697	+0.2710	0.0723	+0.0200	4166	4373	3367
+all	none	excess less the other side's	20958	2471	+0.1079	+0.0808	+0.1432	0.0446	+0.0200	4166	4373	3367
+all	one	excess	13432	2151	+0.9236	+0.8719	+0.9723	0.0717	+0.7351	21469	9337	5755
+all	one	excess less the other side's	13432	2151	+0.5841	+0.5403	+0.6305	0.0644	+0.7351	21469	9337	5755
+all	one	excess of the rest (W less the known order)	13432	2151	+0.6898	+0.6424	+0.7505	0.0772	+0.7351	21469	9337	5755
+all	more	excess	6630	1302	+1.2482	+1.1547	+1.3286	0.1242	+1.0143	47671	14902	7797
+all	more	excess less the other side's	6630	1302	+0.7664	+0.6762	+0.8703	0.1386	+1.0143	47671	14902	7797
+futures under 0.3 % that way in 10 s	none	excess	5978	921	+0.1540	+0.1207	+0.2109	0.0644	+0.0514	4022	3992	2954
+futures under 0.3 % that way in 10 s	none	excess less the other side's	5978	921	-0.0281	-0.0547	+0.0230	0.0555	+0.0514	4022	3992	2954
+futures under 0.3 % that way in 10 s	one	excess	1044	370	+0.8607	+0.7173	+0.9675	0.1787	+0.7801	10360	4281	3151
+futures under 0.3 % that way in 10 s	one	excess less the other side's	1044	370	+0.5087	+0.3514	+0.6096	0.1844	+0.7801	10360	4281	3151
+futures under 0.3 % that way in 10 s	one	excess of the rest (W less the known order)	1044	370	+0.5540	+0.4924	+0.7153	0.1592	+0.7801	10360	4281	3151
+futures under 0.3 % that way in 10 s	more	excess	297	141	+1.2224	+0.9651	+1.4127	0.3197	+1.0991	23901	8386	5416
+futures under 0.3 % that way in 10 s	more	excess less the other side's	297	141	+0.8857	+0.5888	+1.0656	0.3406	+1.0991	23901	8386	5416
+without the coin with most rows, BULLAUSDT	none	excess	19562	2424	+0.2157	+0.1677	+0.2786	0.0792	+0.0151	4325	4558	3421
+without the coin with most rows, BULLAUSDT	none	excess less the other side's	19562	2424	+0.1109	+0.0833	+0.1478	0.0461	+0.0151	4325	4558	3421
+without the coin with most rows, BULLAUSDT	one	excess	12895	2113	+0.9230	+0.8690	+0.9754	0.0760	+0.7299	21710	9588	5814
+without the coin with most rows, BULLAUSDT	one	excess less the other side's	12895	2113	+0.5860	+0.5403	+0.6347	0.0675	+0.7299	21710	9588	5814
+without the coin with most rows, BULLAUSDT	one	excess of the rest (W less the known order)	12895	2113	+0.6892	+0.6406	+0.7504	0.0784	+0.7299	21710	9588	5814
+without the coin with most rows, BULLAUSDT	more	excess	6420	1277	+1.2434	+1.1481	+1.3278	0.1284	+1.0081	48165	15192	7875
+without the coin with most rows, BULLAUSDT	more	excess less the other side's	6420	1277	+0.7651	+0.6701	+0.8785	0.1489	+1.0081	48165	15192	7875
+without the day with most rows, 2026-12-04	none	excess	17830	2206	+0.2381	+0.2059	+0.2716	0.0469	+0.0178	4641	4917	3653
+without the day with most rows, 2026-12-04	none	excess less the other side's	17830	2206	+0.1178	+0.0926	+0.1435	0.0363	+0.0178	4641	4917	3653
+without the day with most rows, 2026-12-04	one	excess	12233	1890	+0.9088	+0.8632	+0.9617	0.0703	+0.7083	22929	10034	6055
+without the day with most rows, 2026-12-04	one	excess less the other side's	12233	1890	+0.5565	+0.5293	+0.5894	0.0430	+0.7083	22929	10034	6055
+without the day with most rows, 2026-12-04	one	excess of the rest (W less the known order)	12233	1890	+0.7059	+0.6673	+0.7536	0.0616	+0.7083	22929	10034	6055
+without the day with most rows, 2026-12-04	more	excess	5919	1095	+1.2281	+1.1387	+1.3214	0.1305	+0.9769	52200	16339	8298
+without the day with most rows, 2026-12-04	more	excess less the other side's	5919	1095	+0.7068	+0.6650	+0.7508	0.0613	+0.9769	52200	16339	8298
+October	none	excess	8150	915	+0.2387	+0.1947	+0.2824	0.0626	+0.0041	5170	5701	3854
+October	none	excess less the other side's	8150	915	+0.1166	+0.0885	+0.1485	0.0429	+0.0041	5170	5701	3854
+October	one	excess	5546	864	+0.9108	+0.8276	+1.0199	0.1374	+0.6784	25765	12505	6622
+October	one	excess less the other side's	5546	864	+0.5688	+0.5265	+0.6325	0.0757	+0.6784	25765	12505	6622
+October	one	excess of the rest (W less the known order)	5546	864	+0.7116	+0.6425	+0.8012	0.1133	+0.6784	25765	12505	6622
+October	more	excess	2842	526	+1.2003	+1.0582	+1.3872	0.2350	+0.9313	54645	17857	8927
+October	more	excess less the other side's	2842	526	+0.6965	+0.6383	+0.7636	0.0895	+0.9313	54645	17857	8927
+November	none	excess	6182	880	+0.2917	+0.2438	+0.3434	0.0712	+0.0315	4776	4917	3867
+November	none	excess less the other side's	6182	880	+0.1581	+0.1190	+0.1995	0.0575	+0.0315	4776	4917	3867
+November	one	excess	4491	724	+0.9392	+0.8939	+0.9880	0.0672	+0.7385	22632	8812	6077
+November	one	excess less the other side's	4491	724	+0.5521	+0.5140	+0.5955	0.0582	+0.7385	22632	8812	6077
+November	one	excess of the rest (W less the known order)	4491	724	+0.7410	+0.6870	+0.7863	0.0710	+0.7385	22632	8812	6077
+November	more	excess	2188	432	+1.2927	+1.2313	+1.3622	0.0935	+1.0347	54489	16529	8022
+November	more	excess less the other side's	2188	432	+0.7469	+0.6939	+0.8107	0.0835	+1.0347	54489	16529	8022
+1 - 10 December	none	excess	6626	676	+0.1188	+0.0980	+0.1731	0.0536	+0.0289	2362	2233	2303
+1 - 10 December	none	excess less the other side's	6626	676	+0.0545	+0.0235	+0.0847	0.0437	+0.0289	2362	2233	2303
+1 - 10 December	one	excess	3395	563	+0.9239	+0.8339	+0.9765	0.1018	+0.8231	12911	4858	3910
+1 - 10 December	one	excess less the other side's	3395	563	+0.6516	+0.5224	+0.7176	0.1394	+0.8231	12911	4858	3910
+1 - 10 December	one	excess of the rest (W less the known order)	3395	563	+0.5865	+0.5325	+0.6369	0.0746	+0.8231	12911	4858	3910
+1 - 10 December	more	excess	1600	344	+1.2717	+1.1169	+1.3332	0.1545	+1.1337	25962	7427	5479
+1 - 10 December	more	excess less the other side's	1600	344	+0.9139	+0.5883	+1.0773	0.3493	+1.1337	25962	7427	5479
