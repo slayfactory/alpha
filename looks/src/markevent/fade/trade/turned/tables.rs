@@ -390,6 +390,77 @@ fn whole(out: &mut String, obs: &[Obs]) {
     );
 }
 
+/// Rows cut into `parts` equal groups by the distance, for cells finer than the fifths.
+fn finer(rows: &[&Obs], parts: usize) -> Vec<Item> {
+    let mut all = items(rows, turned, ended, None);
+    let kept: Vec<f64> = rows
+        .iter()
+        .filter(|o| turned(o).is_some())
+        .map(|o| o.gap)
+        .collect();
+    let mut order: Vec<usize> = (0..kept.len()).collect();
+    order.sort_by(|&a, &b| kept[a].total_cmp(&kept[b]));
+    for (rank, &i) in order.iter().enumerate() {
+        all[i].cell = rank * parts / kept.len();
+    }
+    all
+}
+
+/// The same attack on the whole object, added after its share was seen: no word.
+fn whole_attack(out: &mut String, obs: &[Obs]) {
+    let fine: Vec<&Obs> = obs
+        .iter()
+        .filter(|o| o.fine && o.lags[1].is_some())
+        .collect();
+    out.push_str("\nATTACK ON THE WHOLE OBJECT (added after its share was seen)\n");
+    for parts in [20, 50] {
+        line(
+            out,
+            &format!("whole, {parts} cells of the distance"),
+            &finer(&fine, parts),
+        );
+    }
+    line(
+        out,
+        "rule-1 rows, 20 cells of the distance",
+        &finer(&object(obs), 20),
+    );
+    crossed(out, &fine);
+    let nights: Vec<&Obs> = fine
+        .iter()
+        .filter(|o| !NIGHTS.contains(&o.s.div_euclid(DAY_MS)))
+        .copied()
+        .collect();
+    line(
+        out,
+        "whole, without 23-24 October",
+        &items(&nights, turned, ended, Some(gap)),
+    );
+    if let Some((coin, k)) = busiest(&fine, |o| o.coin.clone()) {
+        let part: Vec<&Obs> = fine.iter().filter(|o| o.coin != coin).copied().collect();
+        line(
+            out,
+            &format!("whole, without {coin} ({k} turned)"),
+            &items(&part, turned, ended, Some(gap)),
+        );
+    }
+    for (name, m) in [("October", 0), ("November", 1), ("December", 2)] {
+        let part: Vec<&Obs> = fine.iter().filter(|o| month(o) == m).copied().collect();
+        line(
+            out,
+            &format!("whole, {name}"),
+            &items(&part, turned, ended, Some(gap)),
+        );
+    }
+    line(
+        out,
+        "whole, by one push",
+        &items(&fine, turned, |o| !o.after.by_push, Some(gap)),
+    );
+    without_one(out, "coin (whole)", &fine, |o| o.coin.clone());
+    without_one(out, "day (whole)", &fine, |o| o.s.div_euclid(DAY_MS));
+}
+
 /// The nearest row of the run's way within 5 s of a send.
 fn row_of<'a>(
     by: &HashMap<&str, Vec<&'a Obs>>,
@@ -591,5 +662,6 @@ pub fn word(obs: &[Obs], inputs: &Inputs) -> String {
     whole(&mut out, obs);
     live(&mut out, obs, inputs);
     attack(&mut out, &rows);
+    whole_attack(&mut out, obs);
     out
 }
