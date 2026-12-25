@@ -516,7 +516,6 @@ fn run_result_table_equals_the_blocks_own() {
 fn result_table_gives_the_value_of_its_key_or_nothing() {
     use super::kernel::LotOut;
     let (lots, rbits) = (6usize, 6u32);
-    let tab = ResTab::with_lots(lots, rbits);
     let of = |k1: u64, k2: u64| LotOut {
         exit_ms: (k1 as i64).wrapping_mul(31) ^ k2 as i64,
         kind: (k2 & 7) as u8,
