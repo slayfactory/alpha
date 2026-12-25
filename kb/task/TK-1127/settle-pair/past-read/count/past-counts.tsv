@@ -1,0 +1,10 @@
+year	set	contracts	posts	t_moments	winners_needed_model	share_seen_80_of_100_model
+2024	used	36	19	22	16	0.778
+2024	used, 30-min average	11	6	7	7	0.969
+2025	files missing	1	1	1	-	-
+2025	used	48	29	27	19	0.754
+2025	used, 30-min average	48	29	27	19	0.754
+both	files missing	1	1	1	-	-
+both	used	84	48	48	31	0.692
+both	used, 30-min average	59	35	33	22	0.717
+dollars in the last 30 min, used contracts: n 84, min 12144, quarter 87825, median 307956, three quarters 1016995, max 20314071, mean 1188212
