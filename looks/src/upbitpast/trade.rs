@@ -223,9 +223,8 @@ pub fn at_limit(tape: &Tape, start: i64, sign: i64) -> Option<bool> {
     Some(e.wait > 250 && sign * (e.p - seen) * 1000 >= seen * 25)
 }
 
-/// The start of the largest 1 s rise within `[from, from + span)`, when it is at least `min_pct` %: the first print 1 % over the
-/// price of one second before the furthest one. The placebo's stand-in for `h`.
-pub fn largest_rise(tape: &Tape, from: i64, span: i64, min_pct: f64) -> Option<i64> {
+/// The largest 1 s rise within `[from, from + span)`: (%, index of the first print after one second before it, the price then).
+pub fn best_rise(tape: &Tape, from: i64, span: i64) -> Option<(f64, usize, i64)> {
     let mut best: Option<(f64, usize, i64)> = None;
     let mut back = 0_usize;
     let mut k = tape.from(from);
@@ -238,13 +237,19 @@ pub fn largest_rise(tape: &Tape, from: i64, span: i64, min_pct: f64) -> Option<i
         }
         if let Some(&p0) = back.checked_sub(1).and_then(|i| tape.p.get(i)) {
             let rise = if p0 > 0 { pct(1, p, p0) } else { 0.0 };
-            if rise >= min_pct && best.is_none_or(|b| rise > b.0) {
+            if best.is_none_or(|b| rise > b.0) {
                 best = Some((rise, back, p0));
             }
         }
         k += 1;
     }
-    let (_, first, p0) = best?;
+    best
+}
+
+/// The start of the largest 1 s rise, when it is at least `min_pct` %: the first print 1 % over the price of one second before the
+/// furthest one. The placebo's stand-in for `h`.
+pub fn largest_rise(tape: &Tape, from: i64, span: i64, min_pct: f64) -> Option<i64> {
+    let (_, first, p0) = best_rise(tape, from, span).filter(|b| b.0 >= min_pct)?;
     let i = tape
         .p
         .get(first..)?

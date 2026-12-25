@@ -2,7 +2,7 @@
 
 use super::stat::{self, Band, Lot};
 use super::trade::{self, Bars, End, Entry, Trade, WORD};
-use super::{Read, SEC};
+use super::{Read, HOUR, SEC, WEEK};
 use crate::notices::utc;
 use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use chrono::Datelike;
@@ -431,6 +431,36 @@ fn placebo_row(out: &mut String, name: &str, set: &[&Read], after: i64, pin: boo
     );
 }
 
+/// The same pairs bought at the same clock time one week earlier, no rise asked: what the coin does by itself.
+fn clock_row(out: &mut String, name: &str, set: &[&Read], after: i64) {
+    let mut v = Vec::new();
+    let mut none = 0;
+    for &r in set {
+        let got = r.week.as_ref().zip(r.h).and_then(|((tape, _), h)| {
+            let e = trade::entry(tape, h - WEEK + after, 1, false)?;
+            Some((r.pair.day(), trade::trade(tape, e, 1, WORD)))
+        });
+        match got {
+            Some(x) => v.push(x),
+            None => none += 1,
+        }
+    }
+    let l: Vec<Lot> = v.iter().map(|(d, t)| (*d, t.net)).collect();
+    let b = stat::band(&l);
+    let paid = v.iter().filter(|(_, t)| t.net > 0.0).count();
+    let _ = writeln!(
+        out,
+        "{name}\t{}\t{paid}\t{:.1}\t{:.1}\t{:.1}\t{:+.2}\t{:+.2}\t{:+.2}\tno file or no print {none}",
+        v.len(),
+        b.paid,
+        b.paid_lo,
+        b.paid_hi,
+        b.mean,
+        b.mean_lo,
+        b.mean_hi
+    );
+}
+
 fn word_line(name: &str, b: Band, n: usize, bar: usize, read: bool, holm: bool) -> String {
     let yes = read && holm && b.paid >= f64_from_usize(bar) && b.paid_lo > 36.0;
     let what = if !read {
@@ -506,7 +536,7 @@ fn small(reads: &[Read], won: bool) -> Vec<&Read> {
 /// Every pair, in the words or not: both starts, the way at 60 min, the limit.
 fn every_pair(reads: &[Read]) -> String {
     let mut out = String::from(
-        "coin\tstamp_utc\tkind\tclass\tjump_pct\tat_limit_h5\twait5_ms\tnet5_pct\tway60_h5_pct\tat_limit_h30\twait30_ms\tnet30_pct\tway60_h30_pct\n",
+        "coin\tstamp_utc\tkind\tclass\tjump_pct\tat_limit_h5\twait5_ms\tnet5_pct\tway60_h5_pct\tat_limit_h30\twait30_ms\tnet30_pct\tway60_h30_pct\tweek_prints_2h\tweek_largest_1s_rise_pct\n",
     );
     for r in reads {
         let class = if r.heard().is_some() {
@@ -540,6 +570,13 @@ fn every_pair(reads: &[Read]) -> String {
                 }
                 None => out.push_str("\t-\t-\t-\t-"),
             }
+        }
+        match r.week.as_ref() {
+            Some((tape, _)) => {
+                let rise = trade::best_rise(tape, r.pair.stamp - WEEK, HOUR).map_or(0.0, |b| b.0);
+                let _ = write!(out, "\t{}\t{rise:.2}", tape.t.len());
+            }
+            None => out.push_str("\t-\t-"),
         }
         out.push('\n');
     }
@@ -799,6 +836,18 @@ pub fn words(reads: &[Read]) -> Files {
         &won,
         30 * SEC,
         false,
+    );
+    clock_row(
+        &mut placebo,
+        "same clock time as h + 30 s, no rise asked (added after the words)",
+        &won,
+        30 * SEC,
+    );
+    clock_row(
+        &mut placebo,
+        "same clock time as h + 5 s, no rise asked, the pinned pairs (added after the words)",
+        &pin,
+        5 * SEC,
     );
     placebo_row(
         &mut placebo,
