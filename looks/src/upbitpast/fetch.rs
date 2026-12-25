@@ -19,22 +19,28 @@ fn date(day: i64) -> Result<String> {
         .to_string())
 }
 
-/// A decimal of the archive as an integer of 1e-8.
+/// A decimal of the archive as an integer of 1e-8; small prices are written with an exponent (`2.878E-4`).
 pub fn e8(s: &str) -> Result<i64> {
-    let (whole, frac) = s.split_once('.').unwrap_or((s, ""));
-    let mut digits = frac.bytes().chain(std::iter::repeat(b'0'));
-    let mut tail = 0_i64;
-    for _ in 0..8 {
-        let d = digits.next().context("digit")?;
+    let (num, exp) = s.split_once(['E', 'e']).unwrap_or((s, "0"));
+    let (whole, frac) = num.split_once('.').unwrap_or((num, ""));
+    // the power of ten left to apply to the digits read as one integer
+    let mut shift = 8 + exp.parse::<i64>().context("exponent")? - i64::try_from(frac.len())?;
+    let mut v = 0_i64;
+    for d in whole.bytes().chain(frac.bytes()) {
         if !d.is_ascii_digit() {
             bail!("price {s}");
         }
-        tail = tail * 10 + i64::from(d - b'0');
+        v = v.saturating_mul(10).saturating_add(i64::from(d - b'0'));
     }
-    Ok(whole
-        .parse::<i64>()?
-        .saturating_mul(100_000_000)
-        .saturating_add(tail))
+    while shift > 0 {
+        v = v.saturating_mul(10);
+        shift -= 1;
+    }
+    while shift < 0 {
+        v /= 10;
+        shift += 1;
+    }
+    Ok(v)
 }
 
 fn curl(url: &str, to: &Path) -> Result<bool> {

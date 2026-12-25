@@ -103,6 +103,8 @@ fn the_archive_price_is_read_exactly() {
     assert_eq!(e8("0.0012345").unwrap(), 123_450);
     assert_eq!(e8("61234.5").unwrap(), 6_123_450_000_000);
     assert_eq!(e8("7").unwrap(), 700_000_000);
+    assert_eq!(e8("2.878E-4").unwrap(), 28_780);
+    assert_eq!(e8("1.2e1").unwrap(), 1_200_000_000);
 }
 
 #[test]
