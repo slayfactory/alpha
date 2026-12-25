@@ -71,7 +71,7 @@ Furthest for / against (medians) by rate, A: 0.3 - 0.5 % 0.28 / - 0.22; 0.5 - 1 
 - **The way back by 10 s:** + 0.24 without a stop on the open half, + 0.02 on A. Later exits on A read higher (30 s + 0.14, 60 s + 0.17), their bands by stamp include zero, and they were read after the fact.
 - **k 1:** + 0.018 on the open half (the note's first form: + 0.004), - 0.120 on A. Every k from 0.75 to 2 is below zero on A.
 - **December:** - 0.211 on 70 fills, 31 % won, 36 % stopped.
-- **Three of 18 exits keep a band by stamp above zero on both halves:** a take at 0.75 rate without a stop (+ 0.139 and + 0.126), a take at 1 rate without a stop (+ 0.073 and + 0.063), stall 2 s (+ 0.140 and + 0.078). Picked after the read, 18 exits looked at. Take 0.75: won 83 and 81 %, mean win + 0.32 against mean loss - 0.68, December + 0.016, furthest against - 5.04 and - 4.96 %; with a stop of its own size it is - 0.036 on A. Rows seen, not findings: they need days nobody has read.
+- **Three of 18 exits keep a band by stamp above zero on both halves:** a take at 0.75 rate without a stop (+ 0.139 and + 0.126), a take at 1 rate without a stop (+ 0.073 and + 0.063), stall 2 s (+ 0.140 and + 0.078). Picked after the read, 18 exits looked at. Take 0.75: won 83 and 81 %, on A mean win + 0.32 against mean loss - 0.68, December + 0.016, furthest against - 5.04 and - 4.96 %; with a stop of its own size it is - 0.036 on A. Rows seen, not findings: they need days nobody has read.
 
 ## The neighbours, and the attack (`a/trade.tsv`)
 | row, A | fills | mean % |
