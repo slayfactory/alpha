@@ -1,4 +1,4 @@
-use super::event::{price, word, SYNC, V3};
+use super::event::{amounts, price, word, SYNC, V3};
 use super::{Kind, Pool, USDT, WBNB};
 
 fn pool(kind: Kind, token: &'static str, quote: &'static str) -> Pool {
@@ -36,6 +36,8 @@ fn the_price_of_a_swap_event_is_the_amounts_ratio() {
         (got - 0.111_28).abs() < 0.000_5,
         "the level of 1 October: {got}"
     );
+    let (token, quote) = amounts(&p, SWAP).unwrap_or((f64::NAN, f64::NAN));
+    assert!((token - paid).abs() < 1e6 && (quote - out).abs() < 1e6);
     // the other order of the two tokens turns the price over
     let other = pool(Kind::V3, USDT, on);
     let back = price(&other, id, &[V3], SWAP).unwrap_or(f64::NAN);

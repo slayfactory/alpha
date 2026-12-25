@@ -15,6 +15,7 @@ pub fn attack(name: &str, c: &Coin, list: &[(&Row, f64)], l: i64, bl: i64) -> St
     let Some(&(_, main)) = c.pools.first() else {
         return s;
     };
+    let main = &main.0;
     let mut signed = Vec::new();
     let mut ages: BTreeMap<&str, Cell> = Default::default();
     let mut days: [Cell; 3] = Default::default();

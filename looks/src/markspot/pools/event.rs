@@ -49,3 +49,21 @@ pub fn price(pool: &Pool, address: &str, topics: &[&str], data: &str) -> Option<
     let p = if is_token0(pool) { p } else { 1.0 / p };
     (p.is_finite() && p > 0.0).then_some(p)
 }
+
+/// The `n`-th word as the size of a signed amount (its low 16 bytes: no amount of these tokens is over 2^127).
+pub fn size(data: &str, n: usize) -> Option<f64> {
+    let at = 2 + n * 64;
+    let negative = u8::from_str_radix(data.get(at..at + 1)?, 16).ok()? >= 8;
+    let low = u128::from_str_radix(data.get(at + 32..at + 64)?, 16).ok()?;
+    Some(if negative { low.wrapping_neg() } else { low } as f64)
+}
+
+/// What a swap of a concentrated-liquidity pool moved: (the token, the quote). A v2 `Sync` tells no amounts.
+pub fn amounts(pool: &Pool, data: &str) -> Option<(f64, f64)> {
+    if pool.kind == Kind::V2 {
+        return None;
+    }
+    let (a, b) = (size(data, 0)?, size(data, 1)?);
+    let (token, quote) = if is_token0(pool) { (a, b) } else { (b, a) };
+    (token > 0.0 && quote > 0.0).then_some((token, quote))
+}

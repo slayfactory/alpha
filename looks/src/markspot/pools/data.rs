@@ -1,6 +1,6 @@
 //! What the exact check reads: the pools' swap events (price after each, block time as the clock) and the vendor's ticker of a coin.
 
-use super::event::price;
+use super::event::{amounts, price};
 use super::Pool;
 use anyhow::{ensure, Context, Result};
 use std::io::Read;
@@ -8,6 +8,21 @@ use std::path::Path;
 
 /// (ms, price): a price as it stood from this moment.
 pub type Series = Vec<(i64, f64)>;
+
+/// (ms, amount of the token, amount of the quote) of every swap.
+pub type Deals = Vec<(i64, f64, f64)>;
+
+/// The swaps' own price over the `w` ms up to `t`, weighted by volume; `w` = 0 or a silent window: the last swap's.
+pub fn executed(d: &[(i64, f64, f64)], t: i64, w: i64) -> Option<f64> {
+    let k = d.partition_point(|x| x.0 <= t);
+    let j = d.partition_point(|x| x.0 <= t - w).min(k.checked_sub(1)?);
+    let j = if w == 0 { k - 1 } else { j };
+    let (token, quote) = d
+        .get(j..k)?
+        .iter()
+        .fold((0.0, 0.0), |a, x| (a.0 + x.1, a.1 + x.2));
+    (token > 0.0).then(|| quote / token)
+}
 
 /// The last value at or before `t`.
 pub fn last(s: &[(i64, f64)], t: i64) -> Option<(i64, f64)> {
@@ -80,14 +95,17 @@ fn events(dir: &Path) -> Result<Vec<Event>> {
     Ok(out)
 }
 
-/// The price series of every pool, in the pool's own quote.
-pub fn swaps(dir: &Path, pools: &[Pool]) -> Result<Vec<Series>> {
-    let mut out = vec![Series::new(); pools.len()];
+/// The price series and the swaps of every pool, in the pool's own quote.
+pub fn swaps(dir: &Path, pools: &[Pool]) -> Result<Vec<(Series, Deals)>> {
+    let mut out = vec![(Series::new(), Deals::new()); pools.len()];
     for e in events(dir)? {
         let topics: Vec<&str> = e.topics.iter().map(String::as_str).collect();
         for (pool, s) in pools.iter().zip(&mut out) {
             if let Some(p) = price(pool, &e.address, &topics, &e.data) {
-                s.push((e.ms, p));
+                s.0.push((e.ms, p));
+                if let Some((token, quote)) = amounts(pool, &e.data) {
+                    s.1.push((e.ms, token, quote));
+                }
             }
         }
     }

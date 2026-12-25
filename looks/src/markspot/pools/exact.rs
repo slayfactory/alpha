@@ -2,7 +2,7 @@
 //! read by the rule of `chain-pools.md`, written before any price.
 
 use super::attack::{attack, level, others, pool_part, shared};
-use super::data::{last, mean, swaps, ticker, Series};
+use super::data::{executed, last, mean, swaps, ticker, Deals, Series};
 use super::{rows, write, Cell, Kind, Pool, Row, EQUAL, HEAD, USDT, WBNB};
 use crate::markspot::alpha::net::FREE_DAYS;
 use crate::markspot::Args;
@@ -130,14 +130,20 @@ const TARGETS: [(&str, &str, bool, bool); 6] = [
     ("beside: SIREN Alpha part", "SIREN", false, false),
 ];
 
-const FORMS: [&str; 6] = [
+const FORMS: [&str; 10] = [
     "last swap",
     "time mean 10 s",
     "time mean 30 s",
     "time mean 60 s",
     "mean of the 2 largest pools",
     "mean of the 3 largest pools",
+    "post hoc: the last swap's own price (paid over got)",
+    "post hoc: the swaps' own price by volume, 10 s",
+    "post hoc: the swaps' own price by volume, 60 s",
+    "post hoc: the swaps' own price by volume, 300 s",
 ];
+/// The forms written before any price; the word reads these only.
+const WRITTEN: usize = 6;
 /// The BNB index at the stamp less this many seconds; `SAME` = at the pool's own L.
 const BNB_LAGS: [i64; 9] = [SAME, 0, 1, 2, 3, 5, 10, 15, 30];
 const SAME: i64 = -1;
@@ -150,7 +156,7 @@ fn lags() -> Vec<i64> {
 
 /// The pools of a coin with their series, and Binance's BNB index.
 pub struct Coin<'a> {
-    pub pools: Vec<(&'a Pool, &'a Series)>,
+    pub pools: Vec<(&'a Pool, &'a (Series, Deals))>,
     bnb: &'a Series,
 }
 
@@ -167,22 +173,27 @@ impl Coin<'_> {
             }
         };
         // a second and third pool may sleep for days: only the dominant one must have traded that day
-        if last(self.pools.first()?.1, at)?.0 < day - BEFORE_MS {
+        if last(&self.pools.first()?.1 .0, at)?.0 < day - BEFORE_MS {
             return None;
         }
         let one = |k: usize| -> Option<f64> {
             let (pool, s) = *self.pools.get(k)?;
-            usd(pool, last(s, at)?.1)
+            usd(pool, last(&s.0, at)?.1)
         };
         match form {
             0 => one(0),
             1..=3 => {
                 let (pool, s) = *self.pools.first()?;
                 let w = [10_000, 30_000, 60_000][form - 1];
-                usd(pool, mean(s, at, w)?)
+                usd(pool, mean(&s.0, at, w)?)
             }
             4 => Some((one(0)? + one(1)?) / 2.0),
-            _ => Some((one(0)? + one(1)? + one(2)?) / 3.0),
+            5 => Some((one(0)? + one(1)? + one(2)?) / 3.0),
+            _ => {
+                let (pool, s) = *self.pools.first()?;
+                let w = [0, 10_000, 60_000, 300_000][form - 6];
+                usd(pool, executed(&s.1, at, w)?)
+            }
         }
     }
 }
@@ -197,6 +208,9 @@ fn cells(c: &Coin, list: &[(&Row, f64)]) -> Cells {
     let mut out = Cells::new();
     for form in 0..FORMS.len() {
         if (form == 4 && c.pools.len() < 2) || (form == 5 && c.pools.len() < 3) {
+            continue;
+        }
+        if form >= WRITTEN && c.pools.first().is_none_or(|x| x.1 .1.is_empty()) {
             continue;
         }
         for &l in &lags() {
@@ -247,7 +261,7 @@ pub fn run(a: &Args) -> Result<()> {
             pool.coin,
             pool.name,
             pool.id,
-            x.len()
+            x.0.len()
         ));
     }
     s.push_str(&format!("\nwhat\tform, best L, BNB L\t{HEAD}\n"));
@@ -255,6 +269,8 @@ pub fn run(a: &Args) -> Result<()> {
     let mut other = format!("\nAlpha part against\twhat\t{HEAD}\n");
     let mut common = Common::new();
     let mut signed = Vec::new();
+    // the same table of the post hoc forms (USDT pools have one BNB lag only)
+    let mut after = Common::new();
     for (name, coin, dex, counted) in TARGETS {
         let c = Coin {
             pools: POOLS
@@ -307,8 +323,12 @@ pub fn run(a: &Args) -> Result<()> {
         }
         if counted {
             other.push_str(&others(a, coin, &list)?);
+            for (&(form, l, _), cell) in got.iter().filter(|x| x.0 .0 >= WRITTEN) {
+                let e = after.entry((form, l)).or_default();
+                e.push((coin, cell.under(EQUAL), cell.q(0.5)));
+            }
             let mut by: BTreeMap<(usize, i64), (f64, f64)> = Default::default();
-            for (&(form, l, _), cell) in &got {
+            for (&(form, l, _), cell) in got.iter().filter(|x| x.0 .0 < WRITTEN) {
                 let e = by.entry((form, l)).or_insert((0.0, f64::MAX));
                 e.0 = e.0.max(cell.under(EQUAL));
                 e.1 = e.1.min(cell.q(0.5));
@@ -358,6 +378,25 @@ pub fn run(a: &Args) -> Result<()> {
         by_median.0 .1,
         by_median.1.iter().map(|c| format!("{} {:.4}", c.0, c.2)).collect::<Vec<_>>().join(", ")
     ));
+    // a coin without swap amounts (a v2 pair) has no such form: the second best of those that have
+    let eq = after
+        .iter()
+        .filter_map(|(k, v)| Some((k, second(v, 0, true)?)));
+    if let Some((k, v)) = eq.max_by(|a, b| a.1.total_cmp(&b.1)) {
+        s.push_str(&format!(
+            "post hoc, at one lag common to all, the second best coin's share equal is at most {v:.1} of 100 ({}, L {})\n",
+            FORMS[k.0], k.1
+        ));
+    }
+    let med = after
+        .iter()
+        .filter_map(|(k, v)| Some((k, second(v, 1, false)?)));
+    if let Some((k, v)) = med.min_by(|a, b| a.1.total_cmp(&b.1)) {
+        s.push_str(&format!(
+            "post hoc, at one lag common to all, the second best coin's median is at least {v:.4} % ({}, L {})\n",
+            FORMS[k.0], k.1
+        ));
+    }
     s.push_str(&att);
     s.push_str(&shared(&signed));
     s.push_str(&other);
