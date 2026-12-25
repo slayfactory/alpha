@@ -1,0 +1,230 @@
+ROW	page 5/10 h+30	down	2024-03-19	2	0.6572
+ROW	exit 0.3 worse	down	2024-03-19	2	0.3572
+ROW	5/5	down	2024-03-19	2	0.6572
+ROW	5/7.5	down	2024-03-19	2	0.6572
+ROW	10/10	down	2024-03-19	2	0.6572
+ROW	5/none	down	2024-03-19	2	0.6572
+ROW	start 5 s	down	2024-03-19	2	0.4130
+ROW	start 60 s	down	2024-03-19	2	0.3871
+ROW	start 300 s	down	2024-03-19	2	-0.2240
+ROW	week before	down	2024-03-19	2	0.3394
+ROW	page 5/10 h+30	down	2024-03-25	3	0.0343
+ROW	exit 0.3 worse	down	2024-03-25	3	-0.2657
+ROW	5/5	down	2024-03-25	3	0.0343
+ROW	5/7.5	down	2024-03-25	3	0.0343
+ROW	10/10	down	2024-03-25	3	0.0343
+ROW	5/none	down	2024-03-25	3	0.0343
+ROW	start 5 s	down	2024-03-25	3	0.1006
+ROW	start 60 s	down	2024-03-25	3	-0.2580
+ROW	start 300 s	down	2024-03-25	3	-0.6669
+ROW	week before	down	2024-03-25	3	-0.8165
+ROW	page 5/10 h+30	down	2024-05-08	5	-0.5077
+ROW	exit 0.3 worse	down	2024-05-08	5	-0.8077
+ROW	5/5	down	2024-05-08	5	-0.5077
+ROW	5/7.5	down	2024-05-08	5	-0.5077
+ROW	10/10	down	2024-05-08	5	-0.5077
+ROW	5/none	down	2024-05-08	5	-0.5077
+ROW	start 5 s	down	2024-05-08	5	-0.2540
+ROW	start 60 s	down	2024-05-08	5	-0.9392
+ROW	start 300 s	down	2024-05-08	5	-1.6755
+ROW	week before	down	2024-05-08	5	0.6306
+ROW	page 5/10 h+30	down	2024-11-29	3	3.3591
+ROW	exit 0.3 worse	down	2024-11-29	3	3.0591
+ROW	5/5	down	2024-11-29	3	4.9000
+ROW	5/7.5	down	2024-11-29	3	5.8354
+ROW	10/10	down	2024-11-29	3	3.3591
+ROW	5/none	down	2024-11-29	3	3.3591
+ROW	start 5 s	down	2024-11-29	3	5.6423
+ROW	start 60 s	down	2024-11-29	3	1.9493
+ROW	start 300 s	down	2024-11-29	3	-0.1411
+ROW	week before	down	2024-11-29	3	-0.7535
+ROW	page 5/10 h+30	down	2024-12-06	3	-3.4365
+ROW	exit 0.3 worse	down	2024-12-06	3	-3.7365
+ROW	5/5	down	2024-12-06	3	-0.0066
+ROW	5/7.5	down	2024-12-06	3	-3.4365
+ROW	10/10	down	2024-12-06	3	-4.4598
+ROW	5/none	down	2024-12-06	3	-3.4365
+ROW	start 5 s	down	2024-12-06	3	-0.9275
+ROW	start 60 s	down	2024-12-06	3	-2.6397
+ROW	start 300 s	down	2024-12-06	3	-3.6651
+ROW	week before	down	2024-12-06	3	-0.4051
+ROW	page 5/10 h+30	down	2025-01-15	1	-4.7819
+ROW	exit 0.3 worse	down	2025-01-15	1	-5.0819
+ROW	5/5	down	2025-01-15	1	4.9000
+ROW	5/7.5	down	2025-01-15	1	-4.7819
+ROW	10/10	down	2025-01-15	1	1.2205
+ROW	5/none	down	2025-01-15	1	-4.7819
+ROW	start 5 s	down	2025-01-15	1	9.9000
+ROW	start 60 s	down	2025-01-15	1	-5.0813
+ROW	start 300 s	down	2025-01-15	1	4.7387
+ROW	week before	down	2025-01-15	1	-1.5778
+ROW	page 5/10 h+30	down	2025-08-06	2	-2.8667
+ROW	exit 0.3 worse	down	2025-08-06	2	-3.1667
+ROW	5/5	down	2025-08-06	2	-2.8667
+ROW	5/7.5	down	2025-08-06	2	-2.8667
+ROW	10/10	down	2025-08-06	2	-4.4614
+ROW	5/none	down	2025-08-06	2	-2.8667
+ROW	start 5 s	down	2025-08-06	2	-2.1493
+ROW	start 60 s	down	2025-08-06	2	5.1954
+ROW	start 300 s	down	2025-08-06	2	-2.1662
+ROW	week before	down	2025-08-06	2	0.6648
+ROW	page 5/10 h+30	up	2025-08-29	1	-4.2858
+ROW	exit 0.3 worse	up	2025-08-29	1	-4.5858
+ROW	5/5	up	2025-08-29	1	-4.2858
+ROW	5/7.5	up	2025-08-29	1	-4.2858
+ROW	10/10	up	2025-08-29	1	-7.6437
+ROW	5/none	up	2025-08-29	1	-4.2858
+ROW	start 5 s	up	2025-08-29	1	-9.5807
+ROW	start 60 s	up	2025-08-29	1	-4.7255
+ROW	start 300 s	up	2025-08-29	1	-4.5951
+ROW	week before	up	2025-08-29	1	0.5285
+ROW	page 5/10 h+30	up	2025-09-10	1	9.9000
+ROW	exit 0.3 worse	up	2025-09-10	1	9.6000
+ROW	5/5	up	2025-09-10	1	4.9000
+ROW	5/7.5	up	2025-09-10	1	7.4000
+ROW	10/10	up	2025-09-10	1	9.9000
+ROW	5/none	up	2025-09-10	1	-5.2079
+ROW	start 5 s	up	2025-09-10	1	-5.0342
+ROW	start 60 s	up	2025-09-10	1	-4.3027
+ROW	start 300 s	up	2025-09-10	1	-5.1297
+ROW	week before	up	2025-09-10	1	-0.4908
+ROW	page 5/10 h+30	up	2025-09-17	1	-3.9943
+ROW	exit 0.3 worse	up	2025-09-17	1	-4.2943
+ROW	5/5	up	2025-09-17	1	-3.9943
+ROW	5/7.5	up	2025-09-17	1	-3.9943
+ROW	10/10	up	2025-09-17	1	-9.0476
+ROW	5/none	up	2025-09-17	1	-3.9943
+ROW	start 5 s	up	2025-09-17	1	-5.5779
+ROW	start 60 s	up	2025-09-17	1	-5.2739
+ROW	start 300 s	up	2025-09-17	1	-5.0722
+ROW	week before	up	2025-09-17	1	-1.4550
+ROW	page 5/10 h+30	up	2025-09-22	1	-5.9619
+ROW	exit 0.3 worse	up	2025-09-22	1	-6.2619
+ROW	5/5	up	2025-09-22	1	-5.9619
+ROW	5/7.5	up	2025-09-22	1	-5.9619
+ROW	10/10	up	2025-09-22	1	-10.5598
+ROW	5/none	up	2025-09-22	1	-5.9619
+ROW	start 5 s	up	2025-09-22	1	-5.6154
+ROW	start 60 s	up	2025-09-22	1	-4.7589
+ROW	start 300 s	up	2025-09-22	1	9.9000
+ROW	week before	up	2025-09-22	1	2.3308
+ROW	page 5/10 h+30	up	2025-09-24	1	9.9000
+ROW	exit 0.3 worse	up	2025-09-24	1	9.6000
+ROW	5/5	up	2025-09-24	1	4.9000
+ROW	5/7.5	up	2025-09-24	1	7.4000
+ROW	10/10	up	2025-09-24	1	9.9000
+ROW	5/none	up	2025-09-24	1	19.5364
+ROW	start 5 s	up	2025-09-24	1	-4.1495
+ROW	start 60 s	up	2025-09-24	1	-4.9502
+ROW	start 300 s	up	2025-09-24	1	9.9000
+ROW	week before	up	2025-09-24	1	-0.1631
+ROW	page 5/10 h+30	up	2025-09-29	2	2.8419
+ROW	exit 0.3 worse	up	2025-09-29	2	2.5419
+ROW	5/5	up	2025-09-29	2	0.3419
+ROW	5/7.5	up	2025-09-29	2	1.5919
+ROW	10/10	up	2025-09-29	2	9.9209
+ROW	5/none	up	2025-09-29	2	5.2196
+ROW	start 5 s	up	2025-09-29	2	2.8843
+ROW	start 60 s	up	2025-09-29	2	9.9209
+ROW	start 300 s	up	2025-09-29	2	2.4434
+ROW	week before	up	2025-09-29	2	-2.7871
+ROW	page 5/10 h+30	up	2025-10-18	1	9.9000
+ROW	exit 0.3 worse	up	2025-10-18	1	9.6000
+ROW	5/5	up	2025-10-18	1	4.9000
+ROW	5/7.5	up	2025-10-18	1	7.4000
+ROW	10/10	up	2025-10-18	1	9.9000
+ROW	5/none	up	2025-10-18	1	-5.7732
+ROW	start 5 s	up	2025-10-18	1	9.9000
+ROW	start 60 s	up	2025-10-18	1	-5.1580
+ROW	start 300 s	up	2025-10-18	1	-5.3970
+ROW	week before	up	2025-10-18	1	-2.1588
+ROW	page 5/10 h+30	up	2025-11-03	1	-5.4407
+ROW	exit 0.3 worse	up	2025-11-03	1	-5.7407
+ROW	5/5	up	2025-11-03	1	-5.4407
+ROW	5/7.5	up	2025-11-03	1	-5.4407
+ROW	10/10	up	2025-11-03	1	-10.2512
+ROW	5/none	up	2025-11-03	1	-5.4407
+ROW	start 5 s	up	2025-11-03	1	-8.0902
+ROW	start 60 s	up	2025-11-03	1	-5.5440
+ROW	start 300 s	up	2025-11-03	1	-5.2889
+ROW	week before	up	2025-11-03	1	-1.7975
+ROW	page 5/10 h+30	up	2025-11-10	2	1.9702
+ROW	exit 0.3 worse	up	2025-11-10	2	1.6702
+ROW	5/5	up	2025-11-10	2	-0.5298
+ROW	5/7.5	up	2025-11-10	2	0.7202
+ROW	10/10	up	2025-11-10	2	-1.0972
+ROW	5/none	up	2025-11-10	2	-5.5787
+ROW	start 5 s	up	2025-11-10	2	2.7055
+ROW	start 60 s	up	2025-11-10	2	-4.7817
+ROW	start 300 s	up	2025-11-10	2	-4.6554
+ROW	week before	up	2025-11-10	2	0.9708
+ROW	page 5/10 h+30	down	2025-11-18	3	-0.5101
+ROW	exit 0.3 worse	down	2025-11-18	3	-0.8101
+ROW	5/5	down	2025-11-18	3	-2.1768
+ROW	5/7.5	down	2025-11-18	3	-1.3434
+ROW	10/10	down	2025-11-18	3	-4.0401
+ROW	5/none	down	2025-11-18	3	-1.6333
+ROW	start 5 s	down	2025-11-18	3	-0.2793
+ROW	start 60 s	down	2025-11-18	3	-1.2251
+ROW	start 300 s	down	2025-11-18	3	-4.5325
+ROW	week before	down	2025-11-18	3	1.6411
+ROW	page 5/10 h+30	up	2025-11-23	1	-4.4962
+ROW	exit 0.3 worse	up	2025-11-23	1	-4.7962
+ROW	5/5	up	2025-11-23	1	-4.4962
+ROW	5/7.5	up	2025-11-23	1	-4.4962
+ROW	10/10	up	2025-11-23	1	9.9000
+ROW	5/none	up	2025-11-23	1	-4.4962
+ROW	start 5 s	up	2025-11-23	1	9.9000
+ROW	start 60 s	up	2025-11-23	1	-0.5115
+ROW	start 300 s	up	2025-11-23	1	-1.7068
+ROW	week before	up	2025-11-23	1	-0.1000
+ROW	page 5/10 h+30	up	2025-11-24	3	4.9098
+ROW	exit 0.3 worse	up	2025-11-24	3	4.6098
+ROW	5/5	up	2025-11-24	3	1.5765
+ROW	5/7.5	up	2025-11-24	3	3.2431
+ROW	10/10	up	2025-11-24	3	3.2007
+ROW	5/none	up	2025-11-24	3	4.0119
+ROW	start 5 s	up	2025-11-24	3	4.3001
+ROW	start 60 s	up	2025-11-24	3	5.0408
+ROW	start 300 s	up	2025-11-24	3	2.8683
+ROW	week before	up	2025-11-24	3	-3.4132
+ROW	page 5/10 h+30	up	2025-12-01	4	-1.2657
+ROW	exit 0.3 worse	up	2025-12-01	4	-1.5657
+ROW	5/5	up	2025-12-01	4	0.0186
+ROW	5/7.5	up	2025-12-01	4	-1.8907
+ROW	10/10	up	2025-12-01	4	1.8923
+ROW	5/none	up	2025-12-01	4	-1.5830
+ROW	start 5 s	up	2025-12-01	4	-5.1598
+ROW	start 60 s	up	2025-12-01	4	-0.5803
+ROW	start 300 s	up	2025-12-01	4	-1.2655
+ROW	week before	up	2025-12-01	4	0.7500
+ROW	page 5/10 h+30	up	2025-12-05	4	6.2264
+ROW	exit 0.3 worse	up	2025-12-05	4	5.9264
+ROW	5/5	up	2025-12-05	4	4.7990
+ROW	5/7.5	up	2025-12-05	4	5.6014
+ROW	10/10	up	2025-12-05	4	6.2264
+ROW	5/none	up	2025-12-05	4	9.4617
+ROW	start 5 s	up	2025-12-05	4	5.5862
+ROW	start 60 s	up	2025-12-05	4	5.7721
+ROW	start 300 s	up	2025-12-05	4	4.8708
+ROW	week before	up	2025-12-05	4	0.3311
+ROW	page 5/10 h+30	up	2025-12-11	1	9.9000
+ROW	exit 0.3 worse	up	2025-12-11	1	9.6000
+ROW	5/5	up	2025-12-11	1	4.9000
+ROW	5/7.5	up	2025-12-11	1	7.4000
+ROW	10/10	up	2025-12-11	1	9.9000
+ROW	5/none	up	2025-12-11	1	33.7209
+ROW	start 5 s	up	2025-12-11	1	9.9000
+ROW	start 60 s	up	2025-12-11	1	9.9000
+ROW	start 300 s	up	2025-12-11	1	9.9000
+ROW	week before	up	2025-12-11	1	1.5177
+ROW	page 5/10 h+30	down	2026-10-01	3	-0.5932
+ROW	exit 0.3 worse	down	2026-10-01	3	-0.8932
+ROW	5/5	down	2026-10-01	3	-2.2599
+ROW	5/7.5	down	2026-10-01	3	-1.4265
+ROW	10/10	down	2026-10-01	3	9.9000
+ROW	5/none	down	2026-10-01	3	-3.0386
+ROW	start 5 s	down	2026-10-01	3	-0.0153
+ROW	start 60 s	down	2026-10-01	3	-0.1237
+ROW	start 300 s	down	2026-10-01	3	9.9000
+ROW	week before	down	2026-10-01	2	0.2200
