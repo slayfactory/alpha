@@ -117,7 +117,7 @@ fn trade(f: &Fill, exit: usize) -> Option<Trade> {
     })
 }
 
-pub const HEAD: &str = "k\tband\tside\texit\tfills\tstamps\tfills_before_T\tmean_before_T\twon_pct\tmean_pct\tworst_pct\tsum_pct\tplus_over_minus\tfor_med\tfor_max\tagainst_med\tagainst_worst\tlo95\thi95\tsum_no_best_stamp\tsum_no_best_coin\toct\tnov\tdec\tn_step_small\tmean_step_small\tn_step_big\tmean_step_big\tusd_sum\tusd_month\tdeposit_pct_month\tmax_fall_usd\tsharpe_day\tat_stamp_med\tat_stamp_max\tusd_1s_med\tbeyond_med\tshare_beyond_ge_size";
+pub const HEAD: &str = "k\tband\tside\texit\tfills\tstamps\tfills_before_T\tmean_before_T\twon_pct\tmean_pct\tworst_pct\tsum_pct\tplus_over_minus\tfor_med\tfor_max\tagainst_med\tagainst_worst\tlo95\thi95\tsum_no_best_stamp\tsum_no_best_coin\tsum_no_best_day\toct\tnov\tdec\tn_step_small\tmean_step_small\tn_step_big\tmean_step_big\tusd_sum\tusd_month\tdeposit_pct_month\tmax_fall_usd\tsharpe_day\tat_stamp_med\tat_stamp_max\tusd_1s_med\tbeyond_med\tshare_beyond_ge_size";
 
 /// One row; `None` for an empty cell.
 fn row(v: &[Trade]) -> Option<String> {
@@ -129,6 +129,7 @@ fn row(v: &[Trade]) -> Option<String> {
     let mut coins: BTreeMap<usize, f64> = BTreeMap::new();
     let mut months = [0.0; 3];
     let mut days: BTreeMap<i64, f64> = BTreeMap::new();
+    let mut day_net: BTreeMap<i64, f64> = BTreeMap::new();
     let (mut plus, mut minus, mut sum) = (0.0, 0.0, 0.0);
     for x in v {
         let s = stamps.entry(x.t).or_default();
@@ -147,6 +148,7 @@ fn row(v: &[Trade]) -> Option<String> {
             *slot += x.net;
         }
         *days.entry(day).or_default() += x.usd;
+        *day_net.entry(day).or_default() += x.net;
         sum += x.net;
         if x.net > 0.0 {
             plus += x.net;
@@ -159,6 +161,7 @@ fn row(v: &[Trade]) -> Option<String> {
     let best = |it: &mut dyn Iterator<Item = f64>| it.fold(0.0_f64, f64::max);
     let no_stamp = sum - best(&mut per_stamp.iter().map(|s| s.0));
     let no_coin = sum - best(&mut coins.values().copied());
+    let no_day = sum - best(&mut day_net.values().copied());
     let pre: Vec<f64> = v.iter().filter(|x| x.at < 0).map(|x| x.net).collect();
     let small: Vec<f64> = v
         .iter()
@@ -189,7 +192,7 @@ fn row(v: &[Trade]) -> Option<String> {
     let won = v.iter().filter(|x| x.net > 0.0).count();
     let fit = v.iter().filter(|x| x.filled_at_size).count();
     Some(format!(
-        "{n}\t{}\t{}\t{:.3}\t{:.1}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{lo:.3}\t{hi:.3}\t{no_stamp:.2}\t{no_coin:.2}\t{:.2}\t{:.2}\t{:.2}\t{}\t{:.3}\t{}\t{:.3}\t{usd:.2}\t{month:.2}\t{:.2}\t{fall:.2}\t{sharpe:.2}\t{:.0}\t{at_max:.0}\t{:.0}\t{:.0}\t{:.2}",
+        "{n}\t{}\t{}\t{:.3}\t{:.1}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{lo:.3}\t{hi:.3}\t{no_stamp:.2}\t{no_coin:.2}\t{no_day:.2}\t{:.2}\t{:.2}\t{:.2}\t{}\t{:.3}\t{}\t{:.3}\t{usd:.2}\t{month:.2}\t{:.2}\t{fall:.2}\t{sharpe:.2}\t{:.0}\t{at_max:.0}\t{:.0}\t{:.0}\t{:.2}",
         stamps.len(),
         pre.len(),
         mean(&pre),
@@ -314,15 +317,17 @@ fn hours(fills: &[Fill]) -> String {
 }
 
 fn list(fills: &[Fill], coins: &[&str]) -> String {
-    let mut out =
-        String::from("coin\tstamp_ms\tpredicted_pct\tside\tk\tfill_ms\tusd_1s\tusd_beyond");
+    let mut out = String::from(
+        "variant\tcoin\tstamp_ms\tpredicted_pct\tside\tk\tfill_ms\tusd_1s\tusd_beyond",
+    );
     for (name, _) in EXITS {
         out += &format!("\t{name}");
     }
     out.push('\n');
-    for f in fills.iter().filter(|f| f.variant == 0) {
+    for f in fills.iter().filter(|f| f.variant < 3) {
         out += &format!(
-            "{}\t{}\t{:.4}\t{}\t{}\t{}\t{:.0}\t{:.0}",
+            "{}\t{}\t{}\t{:.4}\t{}\t{}\t{}\t{:.0}\t{:.0}",
+            VARIANTS.get(f.variant).map_or("", |v| v.name),
             coins.get(f.coin).copied().unwrap_or(""),
             f.t,
             f.rate * 100.0,
@@ -340,7 +345,63 @@ fn list(fills: &[Fill], coins: &[&str]) -> String {
     out
 }
 
+fn quantiles(mut v: Vec<f64>) -> String {
+    v.sort_by(f64::total_cmp);
+    let at = |q: f64| {
+        v.get(usize_from_f64(
+            q * f64_from_usize(v.len().saturating_sub(1)),
+        ))
+        .copied()
+        .unwrap_or(f64::NAN)
+    };
+    format!("{:.3}\t{:.3}\t{:.3}", at(0.1), at(0.5), at(0.9))
+}
+
+/// The predicted rate beside the paid one, by period and by band of the predicted.
+fn rates(preds: &[(String, i64, i64, f64, f64)]) -> String {
+    let mut out = String::from(
+        "hours\tband_of_predicted\tn\tsame_sign_pct\tpredicted_over_paid_p10\tp50\tp90\tgap_pct_of_price_p10\tp50\tp90\tpaid_under_0.1\n",
+    );
+    for hours in [0, 1, 4, 8] {
+        for (name, lo, hi) in BANDS {
+            let of: Vec<(f64, f64)> = preds
+                .iter()
+                .filter(|p| {
+                    let a = p.3.abs() * 100.0;
+                    (hours == 0 || p.2 == hours) && a >= lo && a < hi
+                })
+                .map(|p| (p.3, p.4))
+                .collect();
+            if of.is_empty() {
+                continue;
+            }
+            let n = f64_from_usize(of.len());
+            let same = of.iter().filter(|p| p.0 * p.1 > 0.0).count();
+            out += &format!(
+                "{hours}\t{name}\t{}\t{:.1}\t{}\t{}\t{}\n",
+                of.len(),
+                100.0 * f64_from_usize(same) / n,
+                quantiles(
+                    of.iter()
+                        .filter(|p| p.1 != 0.0)
+                        .map(|p| p.0 / p.1)
+                        .collect()
+                ),
+                quantiles(of.iter().map(|p| (p.0 - p.1).abs() * 100.0).collect()),
+                of.iter().filter(|p| p.1.abs() < 0.001).count()
+            );
+        }
+    }
+    let missed = preds
+        .iter()
+        .filter(|p| p.3.abs() < 0.001 && p.4.abs() >= 0.001)
+        .count();
+    out += &format!("# paid 0.1 % or more, predicted under it (not traded): {missed}\n");
+    out
+}
+
 pub fn write(a: &Args, out: &Out, coins: &[&str]) -> Result<()> {
+    fs::write(a.out.join("predicted-vs-paid.tsv"), rates(&out.preds))?;
     let fills = &out.fills;
     for (vi, var) in VARIANTS.iter().enumerate() {
         if var.cancel != 5_000 {

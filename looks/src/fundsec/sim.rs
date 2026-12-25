@@ -131,9 +131,11 @@ pub enum Exit {
     Stall(i64),
     /// a resting order at `level` rates from the price before the stamp; `stop` is a share of its distance from the entry
     Take { level: f64, stop: Option<f64> },
+    /// by market so long after the fill, with a stop `rates` rates from the entry
+    Guarded { ms: i64, rates: f64 },
 }
 
-pub const EXITS: [(&str, Exit); 14] = [
+pub const EXITS: [(&str, Exit); 16] = [
     ("3s", Exit::After(3_000)),
     ("10s", Exit::After(10_000)),
     ("30s", Exit::After(30_000)),
@@ -194,6 +196,20 @@ pub const EXITS: [(&str, Exit); 14] = [
         Exit::Take {
             level: 0.75,
             stop: Some(0.5),
+        },
+    ),
+    (
+        "10s+stop1rate",
+        Exit::Guarded {
+            ms: 10_000,
+            rates: 1.0,
+        },
+    ),
+    (
+        "10s+stop2rate",
+        Exit::Guarded {
+            ms: 10_000,
+            rates: 2.0,
         },
     ),
 ];
@@ -323,11 +339,34 @@ fn take(tape: &Tape, x: &Position, level: f64, stop: Option<f64>) -> Option<Clos
     by_market(tape, x, cap, stop_pct)
 }
 
+fn guarded(tape: &Tape, x: &Position, ms: i64, rates: f64) -> Option<Closed> {
+    let stop_pct = rates * x.rate * 100.0;
+    let stop_at = round_to(
+        f64_from_i64(x.entry) * (1.0 - f64_from_i64(x.side) * stop_pct / 100.0),
+        x.step,
+        x.side > 0,
+    );
+    let armed = x.filled + x.flight;
+    let end = x.filled + ms;
+    if tape
+        .last_le(armed)
+        .is_some_and(|(_, last)| x.side * (last - stop_at) <= 0)
+    {
+        return by_market(tape, x, armed, stop_pct);
+    }
+    let hit = tape
+        .from(tape.at_or_after(armed))
+        .take_while(|p| p.0 < end)
+        .find(|p| x.side * (p.1 - stop_at) <= 0);
+    by_market(tape, x, hit.map_or(end, |p| p.0), stop_pct)
+}
+
 /// `None`: the exit does not exist for this order (a take beyond the entry) or the tape ends.
 pub fn exit(tape: &Tape, x: &Position, how: Exit) -> Option<Closed> {
     match how {
         Exit::After(ms) => by_market(tape, x, x.filled + ms, 0.0),
         Exit::Stall(ms) => stall(tape, x, ms),
         Exit::Take { level, stop } => take(tape, x, level, stop),
+        Exit::Guarded { ms, rates } => guarded(tape, x, ms, rates),
     }
 }

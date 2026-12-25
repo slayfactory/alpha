@@ -95,6 +95,13 @@ fn the_take_needs_a_print_beyond_it_and_the_stop_goes_by_market() {
     ]);
     let c = exit(&t, &position(), how).unwrap_or_default();
     assert!((c.net - ((98_000.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.035)).abs() < 1e-9);
+    // a guarded exit: the stop two rates away is not touched, out by market after the time
+    let guard = Exit::Guarded {
+        ms: 10_000,
+        rates: 2.0,
+    };
+    let c = exit(&t, &position(), guard).unwrap_or_default();
+    assert!((c.stop - 2.0).abs() < 1e-9);
     // a take beyond the entry does not exist
     let near = Position {
         k: 1.0,

@@ -49,7 +49,7 @@ pub struct Args {
     out: PathBuf,
     #[arg(long, default_value_t = 7)]
     threads: usize,
-    /// the coins' ordinary overshoot of the same size for one cell: `k,exit,min rate %` (e.g. `1.25,take1,0.3`)
+    /// the coins' ordinary overshoot of the same size for one cell: `k,exit,min rate %[,buys]` (e.g. `1.25,10s,0.3,buys`)
     #[arg(long)]
     ordinary: Option<String>,
 }

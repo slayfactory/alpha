@@ -71,7 +71,7 @@ pub struct Fill {
     /// dollars traded in the second after the stamp and at prices beyond ours while the order rested
     pub usd1s: f64,
     pub beyond: f64,
-    pub exits: [Option<Closed>; 14],
+    pub exits: [Option<Closed>; 16],
 }
 
 #[derive(Default)]
@@ -292,7 +292,7 @@ fn orders(tape: &Tape, s: &Stamp, out: &mut Out) {
                 k,
                 step,
             };
-            let mut exits = [None; 14];
+            let mut exits = [None; 16];
             for (slot, (_, how)) in exits.iter_mut().zip(EXITS) {
                 *slot = exit(tape, &x, how);
             }
@@ -484,7 +484,7 @@ pub fn run(a: &Args) -> Result<String> {
     out.fills.sort_by_key(|f| (f.variant, f.k, f.t, f.coin));
     let names: Vec<&str> = ctx.coins.iter().map(|c| c.0.as_str()).collect();
     cells::write(a, &out, &names)?;
-    side::write(a, &out)?;
+    side::write(a, &out, &names)?;
     let mut drops = String::from("coin\tstamp_ms\treason\n");
     for (c, t, why) in &out.drops {
         drops += &format!("{c}\t{t}\t{why}\n");

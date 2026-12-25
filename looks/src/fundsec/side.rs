@@ -15,6 +15,8 @@ const LATE_MS: i64 = 20;
 
 /// One coin at one stamp: the prints around it and when it jumped.
 pub struct Jump {
+    pub coin: usize,
+    pub rate: f64,
     pub t: i64,
     pub dir: i64,
     pub at: Option<i64>,
@@ -29,7 +31,7 @@ pub struct Sale {
     pub charge: f64,
 }
 
-pub fn jump(tape: &Tape, _coin: usize, t: i64, rate: f64, reference: i64, out: &mut Out) {
+pub fn jump(tape: &Tape, coin: usize, t: i64, rate: f64, reference: i64, out: &mut Out) {
     let dir = if rate < 0.0 { -1 } else { 1 };
     let mut small = Tape::default();
     let from = tape.at_or_after(t - 100).saturating_sub(1);
@@ -48,6 +50,8 @@ pub fn jump(tape: &Tape, _coin: usize, t: i64, rate: f64, reference: i64, out: &
         })
         .map(|x| x.0 - t);
     out.moments.push(Jump {
+        coin,
+        rate,
         t,
         dir,
         at,
@@ -98,6 +102,9 @@ struct Group {
     left: f64,
     net: f64,
     net_n: usize,
+    /// every coin of the stamp that had not jumped 4 ms after the first one (known at that moment)
+    waiting_n: usize,
+    waiting: f64,
 }
 
 impl Group {
@@ -106,7 +113,7 @@ impl Group {
         self.spread.sort_unstable();
         let n = f64_from_usize(self.net_n.max(1));
         format!(
-            "{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\n",
+            "{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{:.3}\n",
             self.s.len(),
             quantile(&self.s, 0.1),
             quantile(&self.s, 0.5),
@@ -117,7 +124,9 @@ impl Group {
             self.late,
             self.net_n,
             self.left / n,
-            self.net / n
+            self.net / n,
+            self.waiting_n,
+            self.waiting / f64_from_usize(self.waiting_n.max(1))
         )
     }
 }
@@ -167,6 +176,15 @@ fn moments(jumps: &[Jump]) -> String {
                 ))
             })
             .collect();
+        // the order a trader can send: every coin not seen to jump 4 ms after the first one, whatever it does later
+        let waiting: Vec<f64> = list
+            .iter()
+            .filter(|j| j.at.is_none_or(|x| x > first + 4))
+            .filter_map(|j| {
+                let (entry, out) = round_trip(&j.tape, send, j.dir)?;
+                Some(gain(j.dir, entry, out) - 2.0 * TAKER)
+            })
+            .collect();
         for key in keys(t) {
             let g = groups.entry(key).or_default();
             g.s.push(s);
@@ -177,10 +195,12 @@ fn moments(jumps: &[Jump]) -> String {
             g.net_n += done.len();
             g.left += done.iter().map(|x| x.0).sum::<f64>();
             g.net += done.iter().map(|x| x.1).sum::<f64>();
+            g.waiting_n += waiting.len();
+            g.waiting += waiting.iter().sum::<f64>();
         }
     }
     let mut out = String::from(
-        "group\tstamps\tS_p10_ms\tS_med_ms\tS_p90_ms\tfirst_to_last_med_ms\tstamps_with_late\tcoins_jumped\tlate_coins\tlate_traded\tlate_move_left_to_1s_pct\tlate_net_500ms_pct\n",
+        "group\tstamps\tS_p10_ms\tS_med_ms\tS_p90_ms\tfirst_to_last_med_ms\tstamps_with_late\tcoins_jumped\tlate_coins\tlate_traded\tlate_move_left_to_1s_pct\tlate_net_500ms_pct\tnot_jumped_at_first+4\ttheir_net_500ms_pct\n",
     );
     for (key, g) in &mut groups {
         out += &g.line(key);
@@ -221,7 +241,22 @@ fn sales(rows: &[Sale]) -> String {
     out
 }
 
-pub fn write(a: &Args, out: &Out) -> Result<()> {
+fn each(jumps: &[Jump], coins: &[&str]) -> String {
+    let mut out = String::from("coin\tstamp_ms\tpredicted_pct\tjump_ms\n");
+    for j in jumps {
+        out += &format!(
+            "{}\t{}\t{:.4}\t{}\n",
+            coins.get(j.coin).copied().unwrap_or(""),
+            j.t,
+            j.rate * 100.0,
+            j.at.map_or_else(String::new, |x| x.to_string())
+        );
+    }
+    out
+}
+
+pub fn write(a: &Args, out: &Out, coins: &[&str]) -> Result<()> {
+    fs::write(a.out.join("moment-coins.tsv"), each(&out.moments, coins))?;
     fs::write(a.out.join("moment.tsv"), moments(&out.moments))?;
     fs::write(a.out.join("sale.tsv"), sales(&out.sales))?;
     Ok(())

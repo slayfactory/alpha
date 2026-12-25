@@ -14,6 +14,8 @@ pub struct Ask {
     k: f64,
     exit: usize,
     min_rate: f64,
+    /// only the stamps whose order buys
+    buys: bool,
 }
 
 impl Ask {
@@ -29,6 +31,7 @@ impl Ask {
             k,
             exit,
             min_rate: min_rate / 100.0,
+            buys: c.next() == Some("buys"),
         })
     }
 }
@@ -49,7 +52,7 @@ pub fn day(
     out: &mut Vec<Row>,
 ) {
     let a = rate.abs();
-    if a < ask.min_rate {
+    if a < ask.min_rate || (ask.buys && rate > 0.0) {
         return;
     }
     let side = if rate < 0.0 { 1 } else { -1 };
