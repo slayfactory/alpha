@@ -138,7 +138,7 @@ pub fn sends(rows: &[Vec<String>]) -> Result<(Vec<Send>, usize)> {
 /// The venues of each coin's index that have a spot tape; a futures venue is none.
 fn venues(path: &Path) -> Result<BTreeMap<String, Vec<Venue>>> {
     let mut by: HashMap<(String, String), (String, f64)> = HashMap::new();
-    for f in table(path, &["coin", "venue", "venue_symbol", "weight"])? {
+    for f in table(path, &["coin", "venue", "vsym", "weight"])? {
         if f[1] == "-" || f[1].contains("fut") {
             continue;
         }
