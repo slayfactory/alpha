@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 const URL: &str = "https://data.binance.vision/data/futures/um/daily/aggTrades";
 pub const DAY_MS: i64 = 86_400_000;
 
-fn date(day: i64) -> Result<String> {
+pub(crate) fn date(day: i64) -> Result<String> {
     Ok(DateTime::from_timestamp_millis(day.saturating_mul(DAY_MS))
         .context("day")?
         .format("%Y-%m-%d")
@@ -82,6 +82,34 @@ fn sha256(path: &Path) -> Result<String> {
         .next()
         .context("sha256")?
         .to_string())
+}
+
+/// One zip of the public archive as text, checked against its `.CHECKSUM` and removed; `None`: no such file.
+pub(crate) fn archive(dir: &Path, url: &str, name: &str) -> Result<Option<String>> {
+    let zip = dir.join(name);
+    let sum = dir.join(format!("{name}.CHECKSUM"));
+    std::fs::create_dir_all(dir)?;
+    if !curl(&format!("{url}/{name}"), &zip)? {
+        return Ok(None);
+    }
+    if !curl(&format!("{url}/{name}.CHECKSUM"), &sum)? {
+        bail!("{name}: no checksum file");
+    }
+    let want = std::fs::read_to_string(&sum)?;
+    if want.split_whitespace().next() != Some(sha256(&zip)?.as_str()) {
+        bail!("{name}: checksum differs");
+    }
+    let out = Command::new("unzip")
+        .arg("-p")
+        .arg(&zip)
+        .output()
+        .context("unzip")?;
+    if !out.status.success() {
+        bail!("{name}: unzip failed");
+    }
+    std::fs::remove_file(&zip)?;
+    std::fs::remove_file(&sum)?;
+    Ok(Some(String::from_utf8(out.stdout)?))
 }
 
 /// Every print of one day's zip: (time ms, price 1e-8, price x quantity in dollars, the buyer was the maker).

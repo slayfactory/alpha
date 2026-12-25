@@ -2,8 +2,8 @@
 //! notices of 1 January 2024 - 11 December 2025 beside Binance's public futures aggTrades, two words. The stage `gate` runs the same
 //! rules over the seen pairs of H-567 (1 October - 18 December 2026); no other day is read.
 
-mod fetch;
-mod stat;
+pub(crate) mod fetch;
+pub(crate) mod stat;
 mod tables;
 mod trade;
 
