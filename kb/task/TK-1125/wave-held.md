@@ -12,7 +12,7 @@ Page: `wave-backed-draft.md`. Table: `mark-fade/held.txt`. Code: `alpha-look mar
 | the verifier's | 174, +0.581 | 1 773, +0.452 | +0.129 [-1.310; +1.096] |
 
 - The page asked for a difference below 0 with its band. It is above 0 by a hair.
-- Blind, before the $, 1.28 $ was told as seen at 80 of 100; that counted coin-days alone (standard error 0.46). By the 3-day blocks, which make the wider band here, it is 0.63, so **about 1.8 $**. The band still allows held lots worse by up to 1.37 $: this is no proof that a held row is as good.
+- Blind, before the $, 1.28 $ (by signs dealt at random; by the band that came out about 1.8) was told as seen at 80 of 100; that counted coin-days alone (standard error 0.46). By the 3-day blocks, which make the wider band here, it is 0.63, so **about 1.8 $**. The band still allows held lots worse by up to 1.37 $: this is no proof that a held row is as good.
 - **The thesis is neither shown nor refuted.** Without 23 - 24 October the difference is -0.50, the way the thesis says; the 56 held lots of that night (+1.39 against -0.17) bring it to zero.
 - The four conditions (ours; the verifier's): none holds.
 
@@ -55,7 +55,8 @@ Bands and the 36 cells by side x month: `mark-fade/held.txt` § 3.
 - Medians: entry to stop 2.37 %, limit 2.49 % from the entry, size 202 $. The window of 60 s: 76 rows, +1.06 [+0.05; +2.50] on 74.
 - 2 rows had no book within 1 s of the arrival and have no price of their own (with the older book they were +1.67 on 63; the older book is not a price).
 - 20 coins; AGTUSDT 15, IRYSUSDT 10; without 23 - 24 October 46 lots, +61 $; without the five best +1.45.
-- **Against the other rows of rule 1 it is not above zero:** +1.74 $ a lot [+0.07; +2.96] on the 61 by the verifier's price, over the other rows **+1.32 [-0.48; +2.58]** (by ours +1.32 [-0.43; +2.58]); 100 ms later +1.71 [+0.13; +2.92]; without IRYSUSDT +0.91 [-0.60; +2.33]; without 23 - 24 October +0.64 [-0.94; +2.21]. The next row after a row that was not held also pays more than the rest (+0.36 [-0.03; +1.17]). The best of ten such looks reaches this by luck in 22 of 100. **A lead, not told apart from luck.**
+- 29 of the 63 are the row right after, with the debt paid at it; 34 are 2 - 10 s later or owed nothing the run's way (the critic of H-560).
+- **Against the other rows of rule 1 it is not above zero:** +1.74 $ a lot [+0.07; +2.96] on the 61 by the verifier's price, over the other rows **+1.32 [-0.48; +2.58]** (by ours +1.32 [-0.43; +2.58]); 100 ms later +1.71 [+0.13; +2.92]; without IRYSUSDT +0.91 [-0.60; +2.33]; without 23 - 24 October +0.64 [-0.94; +2.21]. The next row after a row that was not held also pays more than the rest (+0.36 [-0.03; +1.17]). The best of ten such looks reaches this by luck in 22 of 100. **A lead, not told apart from luck.** No word.
 
 Other rows:
 
@@ -84,4 +85,4 @@ Other rows:
 
 ## What for
 
-By the page: a held row is not shown worse, so the size stays the only lever (half the risk, or 2 pushes); the skip does not go to new days. To try next, as a page of its own on days not seen: the order at the first row **after** a held one (the critic's «end of the wave», development 1).
+By the page: a held row is not shown worse, so the size stays the only lever (half the risk, or 2 pushes); the skip does not go to new days. The row after a held one was asked as a page (H-560) and stopped blind: too few rows. To try next: the run that had turned before the row.
