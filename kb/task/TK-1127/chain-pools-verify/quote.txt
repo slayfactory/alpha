@@ -1,0 +1,30 @@
+busiest coin-days: median % (of 100 within 0.0002 % / 0.002 %)
+coin day	L ms	last trade	middle of the last two sides	part between the lowest and highest trade of 3 s, of 100	our futures' part	futures less the day's level	any other part, best less level
+CT 2026-11-01	2500	0.0058 (3 / 28)	0.0062 (2 / 21)	83 of 720	-	-	kucoin 0.0482
+CT 2026-10-01	4250	0.0617 (0 / 2)	0.0658 (0 / 3)	48 of 486	-	-	gateio 0.1026
+RIVER 2026-12-01	2250	0.0372 (0 / 4)	0.0477 (0 / 4)	55 of 705	0.1551	0.1743	bitget 0.2108
+PIEVERSE 2026-12-01	4500	0.0634 (0 / 1)	0.0641 (0 / 1)	16 of 671	-	-	bybit 0.0536
+ON 2026-11-01	2500	0.0099 (0 / 6)	0.0125 (1 / 10)	55 of 600	0.2219	0.0908	gateio 0.1075
+ZEST 2026-11-01	3750	0.0377 (0 / 1)	0.0399 (0 / 1)	16 of 370	-	-	gateio 0.0923
+EVAA 2026-12-01	4750	0.0891 (0 / 1)	0.0874 (0 / 1)	29 of 628	0.1900	0.1358	kucoin 0.1284
+FIGHT 2026-12-01	4750	0.1612 (0 / 0)	0.1616 (0 / 1)	21 of 587	-	-	bybit 0.1730
+PIEVERSE 2026-10-01	4500	0.0183 (1 / 5)	0.0191 (0 / 7)	19 of 351	-	-	bybit 0.0579
+CT 2026-12-01	2000	0.0177 (1 / 6)	0.0171 (1 / 8)	14 of 323	-	-	okex 0.0557
+
+placebo in time: the part between the lowest and highest Alpha trade of 3 s, of 100 rows with a trade; the window moved by
+coin day	-300 s	-60 s	-20 s	0	+20 s	+60 s	+300 s
+CT 2026-11-01	4	11	16	83	15	10	4
+ON 2026-11-01	4	10	22	55	14	6	4
+RIVER 2026-12-01	4	9	23	55	14	7	2
+PIEVERSE 2026-10-01	3	7	14	19	11	8	5
+CT 2026-12-01	2	5	16	14	8	4	2
+
+all coins with an Alpha part, by the age of Alpha's last trade at stamp - 2 s
+age	rows	coins	median |part / last trade - 1| %	within .01 % of 100	the same rows: futures' part, less nothing %
+to 1 s	7169	70	0.0758	15.6	0.2543
+1 - 5 s	7770	74	0.1179	7.1	0.2765
+5 - 30 s	18350	75	0.1082	6.0	0.2781
+30 s - 2 min	26294	75	0.1156	5.2	0.2704
+2 - 10 min	42290	75	0.1534	4.1	0.2821
+10 - 60 min	37685	74	0.2618	2.7	0.3210
+over an hour	18787	49	0.5883	1.0	0.3645

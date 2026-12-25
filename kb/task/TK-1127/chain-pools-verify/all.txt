@@ -1,0 +1,173 @@
+== decode
+哈基米 0xc33bacff events 8315 (time goes back 0)
+哈基米 0x31d3f401 events 897 (time goes back 0)
+哈基米 0x3a97f913 events 728 (time goes back 0)
+CLO 0x8d23f123 events 17919 (time goes back 0)
+CLO 0xea4d99d5 events 181 (time goes back 0)
+CLO 0xc8f33096 events 14 (time goes back 0)
+ON 0x4620f5c1 events 65428 (time goes back 0)
+SIREN 0xb2af49db events 526 (time goes back 0)
+Q 0x8bafe0bd events 73112 (time goes back 0)
+events 167120, price outside its own tick 0, kinds {"0x04206ad2..": 17919, "0x19b47279..": 140144, "0x1c411e9a..": 8315, "0xc42079f9..": 742}
+
+== the parts: name, rows by day with it, mean weight by day
+哈基米	binance_alpha d0 719 0.700 | binance_alpha d1 720 0.700 | binance_alpha d2 722 0.737 | binance_future d0 719 0.100 | binance_future d1 720 0.100 | binance_future d2 722 0.158 | gateio d0 719 0.100 | gateio d1 720 0.100 | gateio d2 722 0.105 | mexc d0 719 0.100 | mexc d1 720 0.100
+CLO	binance_alpha d0 719 0.600 | binance_alpha d1 720 0.600 | binance_alpha d2 721 0.600 | binance_future d0 719 0.150 | binance_future d1 720 0.150 | binance_future d2 721 0.150 | kucoin d0 719 0.125 | kucoin d1 720 0.125 | kucoin d2 721 0.125 | mexc d0 719 0.125 | mexc d1 720 0.125 | mexc d2 720 0.125
+ON	binance_alpha d0 719 0.502 | binance_alpha d1 720 0.502 | binance_alpha d2 721 0.502 | binance_future d0 719 0.151 | binance_future d1 720 0.151 | binance_future d2 721 0.151 | gateio d0 719 0.251 | gateio d1 720 0.251 | gateio d2 721 0.251 | mexc d0 719 0.096 | mexc d1 720 0.096 | mexc d2 720 0.096
+SIREN	binance_alpha d0 719 0.375 | binance_alpha d1 720 0.375 | binance_alpha d2 721 0.375 | binance_future d0 719 0.375 | binance_future d1 720 0.375 | binance_future d2 721 0.375 | pancakeswapV3 d0 719 0.250 | pancakeswapV3 d1 720 0.250 | pancakeswapV3 d2 720 0.250
+Q	binance_alpha d1 720 0.133 | binance_alpha d2 721 0.381 | binance_future d1 720 0.067 | bitget d0 719 0.250 | bitget d1 720 0.333 | bitget d2 721 0.286 | gateio d0 719 0.100 | gateio d1 720 0.267 | gateio d2 721 0.190 | kucoin d0 719 0.050 | kucoin d1 720 0.067 | kucoin d2 721 0.095 | mexc d0 719 0.100 | mexc d1 720 0.133 | mexc d2 720 0.048 | pancakeswapV3 d0 719 0.500
+
+== 1. one price of the dominant pool, last swap at stamp - L, by day; L in 0 .. 600 s of the least median per coin and at 2 s
+coin part	form	L	rows	equal 1e-6	within .01 %	within .1 %	p50 %	p90 %	median by day
+哈基米 binance_alpha	after the swap, rate live	1	2160	0.0	2.7	27.2	0.1807	0.3774	0.1579 / 0.2165 / 0.1686	signed p50 -0.0897
+哈基米 binance_alpha	after the swap, rate live	2	2160	0.0	2.5	27.2	0.1821	0.3772	0.1573 / 0.2171 / 0.1647	signed p50 -0.0894
+哈基米 binance_alpha	after the swap, rate frozen at the swap	1	2159	0.0	2.5	25.4	0.1805	0.3733	0.1486 / 0.2227 / 0.1693	signed p50 -0.0911
+哈基米 binance_alpha	paid over got, rate live	11	2160	0.0	4.1	42.5	0.1238	0.3840	0.1137 / 0.1160 / 0.1383	signed p50 -0.0520
+哈基米 binance_alpha	paid over got, rate frozen	11	2159	0.0	4.3	44.3	0.1151	0.3807	0.1134 / 0.1087 / 0.1284	signed p50 -0.0521
+哈基米 binance_alpha	mean 2 min	0	2160	0.0	2.4	22.8	0.2078	0.4292	0.1803 / 0.2565 / 0.2044	signed p50 -0.0964
+哈基米 binance_alpha	mean 5 min	0	2160	0.0	1.9	20.1	0.2353	0.5235	0.1988 / 0.2844 / 0.2386	signed p50 -0.1027
+哈基米 binance_alpha	mean 15 min	1	2160	0.1	2.3	17.5	0.2880	0.7322	0.2360 / 0.3163 / 0.3174	signed p50 -0.1031
+哈基米 binance_alpha	mean 60 min	13	2138	0.0	1.1	10.3	0.4473	1.3307	0.3952 / 0.4070 / 0.6080	signed p50 -0.1725
+CLO binance_alpha	after the swap, rate live	6	2160	0.1	4.7	60.1	0.0849	0.1762	0.0521 / 0.1229 / 0.0778	signed p50 -0.0832
+CLO binance_alpha	after the swap, rate live	2	2160	0.1	4.5	59.2	0.0866	0.1820	0.0518 / 0.1229 / 0.0801	signed p50 -0.0839
+CLO binance_alpha	after the swap, rate frozen at the swap	6	2160	0.1	4.7	60.1	0.0849	0.1762	0.0521 / 0.1229 / 0.0778	signed p50 -0.0832
+CLO binance_alpha	paid over got, rate live	6	2160	0.0	4.4	59.6	0.0859	0.1689	0.0524 / 0.1228 / 0.0790	signed p50 -0.0842
+CLO binance_alpha	paid over got, rate frozen	6	2160	0.0	4.4	59.6	0.0859	0.1689	0.0524 / 0.1228 / 0.0790	signed p50 -0.0842
+CLO binance_alpha	mean 2 min	0	2160	0.0	4.8	52.1	0.0971	0.1938	0.0657 / 0.1266 / 0.0886	signed p50 -0.0898
+CLO binance_alpha	mean 5 min	0	2160	0.0	4.2	42.6	0.1153	0.2711	0.0877 / 0.1302 / 0.1221	signed p50 -0.0972
+CLO binance_alpha	mean 15 min	0	2159	0.0	3.1	32.5	0.1553	0.4279	0.1489 / 0.1451 / 0.1968	signed p50 -0.0962
+CLO binance_alpha	mean 60 min	3	2136	0.0	1.8	16.5	0.3165	0.8416	0.3361 / 0.2589 / 0.3858	signed p50 -0.1220
+ON binance_alpha	after the swap, rate live	8	2160	0.0	4.3	53.5	0.0912	0.2674	0.0516 / 0.1616 / 0.1061	signed p50 -0.0436
+ON binance_alpha	after the swap, rate live	2	2160	0.0	4.3	50.3	0.0988	0.2609	0.0554 / 0.1588 / 0.1138	signed p50 -0.0438
+ON binance_alpha	after the swap, rate frozen at the swap	8	2160	0.0	4.3	53.5	0.0912	0.2674	0.0516 / 0.1616 / 0.1061	signed p50 -0.0436
+ON binance_alpha	paid over got, rate live	12	2160	0.0	2.7	54.4	0.0896	0.2776	0.0499 / 0.1707 / 0.1014	signed p50 -0.0455
+ON binance_alpha	paid over got, rate frozen	12	2160	0.0	2.7	54.4	0.0896	0.2776	0.0499 / 0.1707 / 0.1014	signed p50 -0.0455
+ON binance_alpha	mean 2 min	1	2160	0.0	5.0	46.5	0.1090	0.3476	0.0632 / 0.1875 / 0.1204	signed p50 -0.0376
+ON binance_alpha	mean 5 min	1	2160	0.0	3.4	37.2	0.1484	0.4933	0.0944 / 0.2235 / 0.1622	signed p50 -0.0303
+ON binance_alpha	mean 15 min	0	2158	0.0	2.8	24.1	0.2343	0.8514	0.1693 / 0.3089 / 0.2942	signed p50 -0.0166
+ON binance_alpha	mean 60 min	0	2136	0.0	1.0	10.1	0.5322	2.1542	0.3231 / 0.6565 / 0.7530	signed p50 -0.0974
+SIREN binance_alpha	after the swap, rate live	16	2147	0.0	1.2	12.9	0.4445	1.7165	1.4366 / 0.2662 / 0.3077	signed p50 0.2561
+SIREN binance_alpha	after the swap, rate live	2	2148	0.0	1.2	13.1	0.4483	1.7178	1.4456 / 0.2703 / 0.3086	signed p50 0.2565
+SIREN binance_alpha	after the swap, rate frozen at the swap	0	2148	0.0	1.5	11.5	0.5334	1.7663	1.5190 / 0.2741 / 0.4110	signed p50 0.2662
+SIREN binance_alpha	paid over got, rate live	480	2144	0.0	0.5	4.2	0.7287	1.3447	0.7430 / 0.7640 / 0.6971	signed p50 0.5437
+SIREN binance_alpha	paid over got, rate frozen	0	2148	0.0	0.5	5.4	0.6965	1.2910	0.7139 / 0.8098 / 0.6097	signed p50 0.5658
+SIREN binance_alpha	mean 2 min	15	2146	0.0	1.4	12.6	0.4470	1.7215	1.4333 / 0.2683 / 0.3098	signed p50 0.2537
+SIREN binance_alpha	mean 5 min	14	2145	0.0	1.4	12.8	0.4506	1.7293	1.4311 / 0.2768 / 0.3113	signed p50 0.2511
+SIREN binance_alpha	mean 15 min	19	2140	0.0	1.2	12.9	0.4678	1.7711	1.4703 / 0.2951 / 0.3203	signed p50 0.2516
+SIREN binance_alpha	mean 60 min	5	2118	0.0	1.6	12.5	0.5283	1.9102	1.5502 / 0.3613 / 0.3240	signed p50 0.2427
+SIREN pancakeswapV3	after the swap, rate live	0	2147	75.0	98.1	99.8	0.0000	0.0017	0.0000 / 0.0000 / 0.0000	signed p50 -0.0000
+SIREN pancakeswapV3	after the swap, rate live	2	2147	27.5	93.4	99.9	0.0008	0.0073	0.0007 / 0.0008 / 0.0013	signed p50 -0.0000
+SIREN pancakeswapV3	after the swap, rate frozen at the swap	0	2147	0.2	8.7	48.4	0.1063	0.4053	0.0840 / 0.0805 / 0.1878	signed p50 -0.0013
+SIREN pancakeswapV3	paid over got, rate live	585	2142	0.0	0.0	0.3	0.9427	1.1554	0.9513 / 0.9545 / 0.9138	signed p50 -0.3781
+SIREN pancakeswapV3	paid over got, rate frozen	575	2142	0.0	0.0	0.8	0.9162	1.2689	0.9485 / 0.9748 / 0.7977	signed p50 0.0620
+SIREN pancakeswapV3	mean 2 min	0	2146	68.5	91.7	98.3	0.0000	0.0067	0.0000 / 0.0000 / 0.0000	signed p50 0.0000
+SIREN pancakeswapV3	mean 5 min	0	2144	61.7	84.5	95.0	0.0000	0.0360	0.0000 / 0.0000 / 0.0000	signed p50 0.0000
+SIREN pancakeswapV3	mean 15 min	0	2139	47.3	67.3	85.1	0.0007	0.1591	0.0012 / 0.0008 / 0.0000	signed p50 0.0000
+SIREN pancakeswapV3	mean 60 min	0	2117	17.9	31.1	56.1	0.0681	0.5900	0.1241 / 0.0719 / 0.0379	signed p50 0.0000
+Q pancakeswapV3	after the swap, rate live	2	719	95.3	95.4	99.7	0.0000	0.0000	0.0000 / NaN / NaN	signed p50 -0.0000
+Q pancakeswapV3	after the swap, rate live	2	719	95.3	95.4	99.7	0.0000	0.0000	0.0000 / NaN / NaN	signed p50 -0.0000
+Q pancakeswapV3	after the swap, rate frozen at the swap	2	719	95.3	95.4	99.7	0.0000	0.0000	0.0000 / NaN / NaN	signed p50 -0.0000
+Q pancakeswapV3	paid over got, rate live	2	719	1.8	86.4	99.7	0.0031	0.0135	0.0031 / NaN / NaN	signed p50 0.0004
+Q pancakeswapV3	paid over got, rate frozen	2	719	1.8	86.4	99.7	0.0031	0.0135	0.0031 / NaN / NaN	signed p50 0.0004
+Q pancakeswapV3	mean 2 min	0	719	0.3	9.6	70.8	0.0566	0.1787	0.0566 / NaN / NaN	signed p50 -0.0048
+Q pancakeswapV3	mean 5 min	0	719	0.0	6.4	48.3	0.1037	0.2784	0.1037 / NaN / NaN	signed p50 -0.0156
+Q pancakeswapV3	mean 15 min	0	718	0.0	2.6	33.0	0.1689	0.4774	0.1689 / NaN / NaN	signed p50 -0.0370
+Q pancakeswapV3	mean 60 min	0	696	0.0	1.6	19.0	0.2859	0.8711	0.2859 / NaN / NaN	signed p50 -0.1184
+
+== 2. does the part equal ANY price of the pool of the last W s (after or paid; rounding of the printed price to 1e-8 allowed)? beside it the same number of prices of one hour earlier
+coin part	W s	rows	hit of 100 (1e-6)	placebo	hit (1e-5)	placebo	mean prices in the window
+哈基米 binance_alpha	60	2161	0.1	0.0	1.0	0.7	4
+哈基米 binance_alpha	600	2161	0.2	0.4	5.1	4.5	38
+哈基米 binance_alpha	3600	2161	2.1	1.9	16.1	14.4	226
+CLO binance_alpha	60	2160	0.4	0.3	3.1	3.5	8
+CLO binance_alpha	600	2160	2.2	1.8	18.8	17.2	82
+CLO binance_alpha	3600	2160	6.6	6.4	42.7	37.9	488
+ON binance_alpha	60	2160	0.7	0.7	6.4	4.8	30
+ON binance_alpha	600	2160	4.1	4.0	29.0	27.4	301
+ON binance_alpha	3600	2160	10.3	9.7	56.1	50.0	1788
+SIREN binance_alpha	60	2160	0.0	0.0	0.0	0.0	0
+SIREN binance_alpha	600	2160	0.0	0.0	0.5	0.2	2
+SIREN binance_alpha	3600	2160	0.0	0.0	1.1	0.7	14
+SIREN pancakeswapV3	60	2159	0.0	0.0	0.9	0.1	0
+SIREN pancakeswapV3	600	2159	0.2	0.0	1.6	0.6	2
+SIREN pancakeswapV3	3600	2159	0.3	0.1	2.9	1.6	14
+Q pancakeswapV3	60	719	97.9	1.1	97.9	12.7	18
+Q pancakeswapV3	600	719	100.0	7.4	100.0	41.3	183
+Q pancakeswapV3	3600	719	100.0	12.8	100.0	70.2	1085
+
+== 3. a factor common to the minute: rest of a coin after the mean / nearer of the other two coins' part over pool of the same minute
+coin	rows	median alone %	less the mean of the two %	less the coin's own day level %	less the day level and the common rest %
+哈基米	2159	0.1807	0.1818	0.1579	0.1635
+CLO	2159	0.0849	0.0977	0.0341	0.0923
+ON	2159	0.0913	0.1369	0.0442	0.1059
+
+== 4. is it a quote with its own footprint: part over pool against 1 / depth of the pool, buys and sells
+coin	rows	correlation of the difference with 1/depth	slope: $ of size	depth $ p50 by day	signed median after a buy / after a sale %
+哈基米	2158	-0.05	-383	1092357 / 814043 / 615000	0.0775 / -0.1980
+CLO	2160	0.02	78	557215 / 525696 / 432663	-0.1066 / -0.0657
+ON	2160	-0.50	-3221	528006 / 565575 / 420570	-0.0665 / -0.0279
+
+== 5. the step of the part against the step of the pool, two minutes
+coin part	steps	correlation	slope	median |part step - pool step| %	median |part step| %	the futures' part: correlation	MEXC's
+哈基米 binance_alpha	2155	0.413	0.24	0.0743	0.0562	0.696	0.573
+CLO binance_alpha	2155	0.878	0.88	0.0276	0.0693	0.807	0.456
+ON binance_alpha	2152	0.956	0.93	0.0544	0.1446	0.940	0.825
+SIREN binance_alpha	2142	0.051	0.02	0.0794	0.0478	0.376	NaN
+SIREN pancakeswapV3	2142	0.231	0.05	0.0000	0.0386	0.477	NaN
+Q pancakeswapV3	717	0.997	0.99	0.0000	0.1164	NaN	0.678
+
+== 6. a blend: least absolute differences on one day, read on the two others; sources over the pool's price; free constant
+coin	fit day	rows fit	median on its own day %	on the others %	within .01 % on the others	equal 1e-6	the pool alone on the others %	pool x day-free level %	weights
+哈基米	2026-10-01	717	0.1002	0.1623	2.8	0.0	0.2165	0.2152	binance_future 0.14, gateio 0.14, mexc 0.04, alpha trades 0.58, pool 2 min mean -0.11, pool 2 min ago 0.06, constant -0.0361 %
+哈基米	2026-11-01	720	0.1134	0.1132	4.2	0.0	0.1582	0.1939	binance_future 0.51, gateio 0.03, mexc -0.01, alpha trades 0.27, pool 2 min mean -0.18, pool 2 min ago -0.01, constant -0.1235 %
+哈基米	2	0 rows only
+CLO	2026-10-01	719	0.0163	0.0562	7.4	0.1	0.1017	0.0596	binance_future -0.11, mexc 0.00, kucoin 0.01, alpha trades 0.06, pool 2 min mean 0.16, pool 2 min ago -0.05, constant -0.0302 %
+CLO	2026-11-01	720	0.0119	0.0595	7.6	0.1	0.0647	0.0688	binance_future 0.01, mexc 0.00, kucoin 0.01, alpha trades 0.13, pool 2 min mean 0.13, pool 2 min ago -0.02, constant -0.1194 %
+CLO	2026-12-01	720	0.0341	0.0391	9.0	0.1	0.0911	0.0432	binance_future 0.06, mexc -0.01, kucoin 0.00, alpha trades 0.09, pool 2 min mean 0.24, pool 2 min ago -0.06, constant -0.0944 %
+ON	2026-10-01	719	0.0210	0.1269	4.7	0.1	0.1324	0.1311	binance_future 0.01, gateio 0.01, mexc 0.01, alpha trades 0.02, pool 2 min mean 0.14, pool 2 min ago -0.03, constant -0.0514 %
+ON	2026-11-01	720	0.0155	0.2025	2.8	0.1	0.0706	0.2148	binance_future 0.03, gateio -0.01, mexc 0.01, alpha trades 0.87, pool 2 min mean 0.04, pool 2 min ago -0.01, constant 0.0022 %
+ON	2026-12-01	720	0.0431	0.1197	4.1	0.1	0.0806	0.1088	binance_future 0.02, gateio 0.00, mexc 0.01, alpha trades 0.08, pool 2 min mean 0.15, pool 2 min ago -0.03, constant -0.1111 %
+
+== 7. «against what else we hold» on ONE row set (all sources present)
+coin	rows	pool	alpha trades	futures	gate	mexc	mark	mark with the part taken out	index rebuilt without the part
+哈基米	1438	0.190	0.158	0.162	0.179	0.401	0.131	0.436	0.153
+CLO	2158	0.085	0.202	0.275	NaN	0.165	0.256	0.638	0.172
+ON	2158	0.091	0.118	0.349	0.163	0.191	0.323	0.648	0.146
+
+== 8. steps with a silent pool: no swap in the step and G s before it; the part moved / the futures' moved / Alpha's trades came; runs = separate silences
+coin part	G s	steps	part moved	of 100	95 of 100 (Clopper, runs as one draw each)	futures moved	steps with an Alpha trade	runs	runs with a move
+哈基米 binance_alpha	0	840	258	30.7	45 - 56	718	275	378	191
+哈基米 binance_alpha	60	607	171	28.2	40 - 53	513	183	253	117
+哈基米 binance_alpha	120	464	125	26.9	39 - 54	394	126	187	87
+哈基米 binance_alpha	120 all pools	447	114	25.5	38 - 53	378	120	183	83
+哈基米 binance_alpha	300	228	67	29.4	47 - 70	185	57	77	45
+CLO binance_alpha	0	150	10	6.7	4 - 16	129	14	110	10
+CLO binance_alpha	60	76	3	3.9	1 - 14	65	6	58	3
+CLO binance_alpha	120	40	1	2.5	0 - 16	32	2	32	1
+CLO binance_alpha	120 all pools	40	1	2.5	0 - 16	32	2	32	1
+CLO binance_alpha	300	4	0	0.0	0 - 71	2	0	3	0
+ON binance_alpha	0	33	1	3.0	0 - 17	19	1	30	1
+ON binance_alpha	60	12	0	0.0	0 - 28	9	0	11	0
+ON binance_alpha	120	3	0	0.0	0 - 71	2	0	3	0
+ON binance_alpha	120 all pools	3	0	0.0	0 - 71	2	0	3	0
+SIREN binance_alpha	0	1918	1330	69.3	86 - 96	1633	891	138	127
+SIREN binance_alpha	60	1838	1272	69.2	87 - 97	1562	848	123	114
+SIREN binance_alpha	120	1785	1234	69.1	89 - 98	1519	823	116	110
+SIREN binance_alpha	120 all pools	1785	1234	69.1	89 - 98	1519	823	116	110
+SIREN binance_alpha	300	1616	1114	68.9	90 - 99	1374	745	102	98
+SIREN pancakeswapV3	0	1947	1944	99.8	97 - 100	1657	905	144	144
+SIREN pancakeswapV3	60	1856	1853	99.8	97 - 100	1579	854	126	126
+SIREN pancakeswapV3	120	1808	1805	99.8	97 - 100	1538	831	118	118
+SIREN pancakeswapV3	120 all pools	1808	1805	99.8	97 - 100	1538	831	118	118
+SIREN pancakeswapV3	300	1631	1628	99.8	96 - 100	1385	750	102	102
+Q pancakeswapV3	0	1	0	0.0	0 - 98	0	0	1	0
+Q pancakeswapV3	60	1	0	0.0	0 - 98	0	0	1	0
+
+== 9. and the other way: steps in which the part stood still - had the pool swaps?
+coin part	steps still	with a swap in the pool	median |pool step| in them %	longest stand, steps
+哈基米 binance_alpha	720	138	0.0364	13
+CLO binance_alpha	237	94	0.0400	4
+ON binance_alpha	89	55	0.0693	3
+SIREN binance_alpha	611	16	0.0406	6
+SIREN pancakeswapV3	3	0	NaN	1
+Q pancakeswapV3	2	1	0.0000	1

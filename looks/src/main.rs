@@ -6,6 +6,7 @@
 mod behind;
 mod clock;
 mod fillcap_tables;
+mod forced;
 mod markevent;
 mod markmech;
 mod markspot;
@@ -14,6 +15,7 @@ mod nextwall;
 mod notices;
 mod pulled;
 mod spent;
+mod spotmarket;
 mod upbit;
 mod usdcpair;
 mod wallfive;
@@ -393,6 +395,8 @@ fn exit_clock(cmd: ClockCmd) -> Result<()> {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-566: forced closing on OKX / Bybit / Bitget beside the stick (`forced/`)
+    Forced(forced::Args),
     /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
     MarkFadeTrade(Box<FadeTradeArgs>),
     /// TK-1125 H-561: where the stick ends (`markevent/fade/trade/turned.rs`): `--stage blind`, then `--stage word`; rows, marks, prints
@@ -418,6 +422,8 @@ enum Cmd {
     MarkWho(Box<markwho::Args>),
     /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
     MarkSpot(markspot::Args),
+    /// TK-1125 H-563: the blind count of the sticks of Binance's spot (`spotmarket/`)
+    SpotMarket(spotmarket::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
     FillCapTables {
         /// the dump directory
@@ -449,8 +455,10 @@ enum Cmd {
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::Forced(a) => forced::run(&a),
         Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),
+        Cmd::SpotMarket(a) => spotmarket::run(&a),
         Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {

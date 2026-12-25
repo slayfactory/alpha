@@ -350,6 +350,8 @@ fn spot(a: &Args, name: &str, rows: &[Mark]) -> Option<second::Spot> {
         live: PathBuf::new(),
         wave: PathBuf::new(),
         only: Vec::new(),
+        dex: Default::default(),
+        dex_out: Default::default(),
     };
     let list: Vec<markspot::Source> = markspot::sources(&look)
         .ok()?
