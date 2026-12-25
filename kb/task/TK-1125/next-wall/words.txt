@@ -1,0 +1,64 @@
+blows of 5 % and more 3970; dropped: LYNUSDT 0, the last half hour before a delisting 13; no bound 0, no mark rows 0, never within 2 % of the wall 3797, the same moment as another blow 0; tapes not whole 0
+events 160; of the 75 at the wall in wall-beyond.tsv found among them 73
+
+ms from the blow to the decision 10/50/90 5/11/530
+coins 99, coin-days 142; a fresh received row at the decision 160; of them the mark held at 3 % the stick's way 0; all events, ms to the next stamp 10/50/90 and under 10 ms: -5/370/751	19
+
+signal	group	size	events	coins	coin_days	events_10ms	coin_days_10ms	row_way	row_size	row_med	row_p10	row_p90	row_least	two_way	two_size	two_med	two_p10	two_p90	ms_left_10_50_90	under_10ms	no_next_row
+a cap	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+c futures	all	0.3	8	7	8	8	8	100	75	1.71	0.18	3.00	50	100	100	4.66	0.74	5.65	523/583/752	0	0
+c futures	all	0.5	8	7	8	8	8	100	75	1.71	0.18	3.00	50	100	100	4.66	0.74	5.65	523/583/752	0	0
+c futures	all	1	5	4	5	5	5	100	20	0.72	0.06	3.00	20	100	60	1.00	0.72	5.65	523/552/898	0	0
+c futures	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	0.3	160	99	142	141	126	59	32	0.03	-0.04	2.61	0	96	79	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	0.5	160	99	142	141	126	59	26	0.03	-0.04	2.61	0	96	70	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	1	160	99	142	141	126	59	18	0.03	-0.04	2.61	0	96	52	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	all	2	160	99	142	141	126	59	12	0.03	-0.04	2.61	0	96	43	1.20	0.03	4.61	-5/370/751	19	0
+b index 5	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	all	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+a cap	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+c futures	at the wall	0.3	3	3	3	3	3	100	67	0.72	0.18	1.71	33	100	100	3.17	0.72	4.66	552/583/898	0	0
+c futures	at the wall	0.5	3	3	3	3	3	100	67	0.72	0.18	1.71	33	100	100	3.17	0.72	4.66	552/583/898	0	0
+c futures	at the wall	1	2	2	2	2	2	100	0	0.72	0.18	0.72	0	100	50	3.17	0.72	3.17	552/898/898	0	0
+c futures	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	0.3	73	60	70	68	65	60	37	0.08	-0.02	2.13	0	99	84	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	0.3	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	0.5	73	60	70	68	65	60	27	0.08	-0.02	2.13	0	99	74	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	0.5	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	1	73	60	70	68	65	60	19	0.08	-0.02	2.13	0	99	51	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	1	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+every event	at the wall	2	73	60	70	68	65	60	11	0.08	-0.02	2.13	0	99	41	1.04	0.10	4.59	39/433/719	5	0
+b index 5	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+b not told by a	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN/NaN/NaN	0	0
+
+4, all: known step 0.5 %+: reached the new wall in 10 s - (0 of 0); went 0.5 % past the present wall - (0 of 0); no known step: went 0.5 % past the present wall 29 [23; 37] (47 of 160, 142 coin-days)
+4, 10 ms and more left: known step 0.5 %+: reached the new wall in 10 s - (0 of 0); went 0.5 % past the present wall - (0 of 0); no known step: went 0.5 % past the present wall 29 [22; 37] (41 of 141, 126 coin-days)
+4, at the wall: known step 0.5 %+: reached the new wall in 10 s - (0 of 0); went 0.5 % past the present wall - (0 of 0); no known step: went 0.5 % past the present wall 47 [36; 58] (34 of 73, 70 coin-days)
+6. known step 0.5 %+ with 10 ms+ left: events 0, coin-days 0; the next row moved 0.5 %+ that way - (0 of 0)
+WORD: too rare: 0 coin-days; from none in 2.6 months no number of months gives 40
+
+5. H-551, all stored mark rows: coins 523, rows 82826219; LYNUSDT files 0; rows of 5.000 % in the last half hour before a delisting, dropped 46; chains of 2 and more (length, how many, delisting not cut out): [(2, 189), (3, 58), (4, 17), (5, 12), (6, 4), (7, 1), (8, 1), (9, 1)]
+after an index row of 5.000 %: rows 1689 (up 838), coins 111, coin-days 236
+  next index step the same way 75 [72; 77] (1261 of 1689, 236 coin-days); median 4.998, 10/90 -0.000/9.750; 0.5 %+ 71, 5.000 again 26 of 100
+  next mark step the same way 60 [54; 68] (1010 of 1689, 236 coin-days); median 0.021, 10/90 -0.042/3.000; 0.5 %+ 30, 5.000 again 0 of 100
+of them not told by the cap's rule: rows 1301 (up 619), coins 30, coin-days 72
+  next index step the same way 76 [74; 79] (994 of 1301, 72 coin-days); median 5.000, 10/90 -0.000/9.750; 0.5 %+ 75, 5.000 again 30 of 100
+  next mark step the same way 49 [45; 54] (638 of 1301, 72 coin-days); median 0.000, 10/90 -0.048/0.858; 0.5 %+ 11, 5.000 again 0 of 100
+without the two largest coins [(882, "PUMPBTCUSDT"), (365, "GUAUSDT")]: rows 442 (up 203), coins 109, coin-days 202
+  next index step the same way 69 [65; 74] (306 of 442, 202 coin-days); median 1.155, 10/90 -0.085/5.000; 0.5 %+ 61, 5.000 again 13 of 100
+  next mark step the same way 89 [85; 93] (393 of 442, 202 coin-days); median 3.000, 10/90 -0.000/3.000; 0.5 %+ 81, 5.000 again 0 of 100
