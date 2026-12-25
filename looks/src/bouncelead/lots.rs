@@ -186,15 +186,18 @@ fn tape_lines(tape: &mut CoinTape, sd: f64, t_blow: i64, lots: &[(&str, &Lot)]) 
     let mut marked = [false; 4];
     let mut events: Vec<(i64, String)> = Vec::new();
     for (&t, &price) in slice.t.iter().zip(&p) {
-        if extreme.is_nan() || super::beyond(extreme, price, sd) {
+        let new = extreme.is_nan() || super::beyond(extreme, price, sd);
+        if new {
             extreme = price;
             marked = [false; 4];
-            if t >= t_blow {
-                events.push((t, format!("extreme {price}")));
-            }
-            continue;
         }
         if t < t_blow {
+            continue;
+        }
+        if new || events.is_empty() {
+            // a later extreme of the same ms replaces what that ms showed
+            events.retain(|x| x.0 != t);
+            events.push((t, format!("extreme {extreme}")));
             continue;
         }
         for (mark, &bounce) in marked.iter_mut().zip(&BOUNCES) {
