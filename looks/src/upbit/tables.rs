@@ -1,7 +1,7 @@
 //! The tables of `alpha-look upbit`: every pair, the counted rows, what stands behind the notices, the word.
 
 use super::measure::{First, Left, BARRIERS};
-use super::{stat, Pair, Read, STARTS};
+use super::{stat, Pair, Read, STARTS, TAKER_STARTS};
 use crate::notices::{join, utc, Blow};
 use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use std::collections::BTreeMap;
@@ -121,7 +121,7 @@ fn row(
         .collect();
     let _ = writeln!(
         out,
-        "{name}\t{}\t{}\t{}\t{pairs}\t{}\t{up}\t{down}\t{neither}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        "{name}\t{}\t{}\t{}\t{pairs}\t{}\t{up}\t{down}\t{neither}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t-\t-\t-\t-",
         source.name(),
         STARTS.get(start).copied().unwrap_or_default(),
         barrier_name(barrier),
@@ -144,6 +144,47 @@ fn row(
 
 fn size(r: &Read) -> f64 {
     r.jump.map_or(0.0, |j| j.pct.abs())
+}
+
+/// Our own price: the ways from the first taker print of our side, over the pairs that have one.
+fn taker_row(out: &mut String, name: &str, set: &[(&Pair, &Read)], k: usize) {
+    let v: Vec<(i64, Left)> = set
+        .iter()
+        .filter_map(|(_, r)| r.taker.get(k).copied().flatten())
+        .collect();
+    let start = TAKER_STARTS
+        .get(k)
+        .and_then(|&i| STARTS.get(i))
+        .copied()
+        .unwrap_or_default();
+    let col = |f: &dyn Fn(&Left) -> Option<f64>| -> Vec<f64> {
+        v.iter().filter_map(|(_, l)| f(l)).collect()
+    };
+    let ways: Vec<String> = (0..4)
+        .map(|i| median(col(&|l| l.at.get(i).copied())))
+        .collect();
+    let at_60 = col(&|l| l.at.get(3).copied());
+    let lowest = |x: Vec<f64>| {
+        x.into_iter()
+            .min_by(f64::total_cmp)
+            .map_or_else(|| "-".into(), |x| format!("{x:+.2}"))
+    };
+    let mut late: Vec<i64> = v.iter().map(|&(ms, _)| ms).collect();
+    late.sort_unstable();
+    let _ = writeln!(
+        out,
+        "{name}\ttaker\t{start}\t-\t{}\t{}\t-\t-\t-\t-\t-\t-\t-\t{}\t{}\t{}\t{}\t{}/{}\t{}\t{}",
+        v.len(),
+        v.len(),
+        ways.join("\t"),
+        median(col(&|l| Some(l.for_pct))),
+        median(col(&|l| Some(l.against_pct))),
+        show(late.get(late.len() / 2).copied()),
+        at_60.iter().filter(|&&x| x > 0.0).count(),
+        at_60.len(),
+        lowest(at_60.clone()),
+        lowest(col(&|l| Some(l.against_pct))),
+    );
 }
 
 /// The subsets of a kind's pairs the page asks beside the word.
@@ -187,7 +228,7 @@ fn moved<'a>(pairs: &'a [Pair], reads: &'a [Read], kind: &str) -> Vec<(&'a Pair,
 }
 
 pub fn rows(pairs: &[Pair], reads: &[Read]) -> String {
-    let mut out = String::from("kind_set\tsource\tfrom_h_s\tbarrier\tpairs\tstarts\tup\tdown\tneither\tshare_up_pct\tp_pairs\tnotices_up/decided\tp_notices\tmed_way_1m\tmed_way_5m\tmed_way_30m\tmed_way_60m\tmed_for_60m\tmed_against_60m\n");
+    let mut out = String::from("kind_set\tsource\tfrom_h_s\tbarrier\tpairs\tstarts\tup\tdown\tneither\tshare_up_pct\tp_pairs\tnotices_up/decided\tp_notices\tmed_way_1m\tmed_way_5m\tmed_way_30m\tmed_way_60m\tmed_for_60m\tmed_against_60m\tmed_taker_late_ms\tover0_at_60m\tleast_at_60m\tfurthest_against\n");
     for kind in KINDS {
         let all = moved(pairs, reads, kind);
         if all.is_empty() {
@@ -205,6 +246,11 @@ pub fn rows(pairs: &[Pair], reads: &[Read]) -> String {
                         barrier,
                     );
                 }
+            }
+        }
+        if kind == "won" || kind == "other_new" {
+            for k in 0..TAKER_STARTS.len() {
+                taker_row(&mut out, &format!("{kind}:all"), &all, k);
             }
         }
         for (name, set) in sets(&all) {
@@ -238,7 +284,12 @@ pub fn per_pair(pairs: &[Pair], reads: &[Read]) -> String {
     for s in STARTS {
         let _ = write!(out, "\tw1m_{s}s\tw5m_{s}s\tw30m_{s}s\tw60m_{s}s\tfor_{s}s\tagainst_{s}s\tb3_{s}s\tb2_{s}s\tb5_{s}s");
     }
-    out.push_str("\tother_n\tother_up\tother_down\town_found\town_n\town_up\town_down\n");
+    out.push_str("\tother_n\tother_up\tother_down\town_found\town_n\town_up\town_down");
+    for i in TAKER_STARTS {
+        let s = STARTS.get(i).copied().unwrap_or_default();
+        let _ = write!(out, "\ttk_late_ms_{s}s\ttk_w1m_{s}s\ttk_w5m_{s}s\ttk_w30m_{s}s\ttk_w60m_{s}s\ttk_for_{s}s\ttk_against_{s}s");
+    }
+    out.push_str("\tmarket_text\n");
     for (p, r) in pairs.iter().zip(reads) {
         let h = r.h.map(|h| h - p.stamp);
         let sign = f64_from_i64(p.sign());
@@ -281,7 +332,18 @@ pub fn per_pair(pairs: &[Pair], reads: &[Read]) -> String {
             }
             let _ = write!(out, "\t{}\t{up}\t{down}", v.len());
         }
-        out.push('\n');
+        for got in &r.taker {
+            match got {
+                Some((late, l)) => {
+                    let _ = write!(out, "\t{late}");
+                    for x in l.at.iter().chain([&l.for_pct, &l.against_pct]) {
+                        let _ = write!(out, "\t{x:+.2}");
+                    }
+                }
+                None => out.push_str(&"\t-".repeat(7)),
+            }
+        }
+        let _ = writeln!(out, "\t{}", p.market);
     }
     out
 }

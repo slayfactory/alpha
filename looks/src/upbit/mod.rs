@@ -21,6 +21,10 @@ use std::path::{Path, PathBuf};
 /// the starts after the hearing: the word is the second
 pub const STARTS: [i64; 3] = [2, 5, 30];
 const OWN_A_PAIR: usize = 50;
+/// the starts our own taker price is read from (indices of `STARTS`: h + 5 s and h + 30 s)
+pub const TAKER_STARTS: [usize; 2] = [1, 2];
+/// how long after the moment a taker print of our side is waited for
+const TAKER_WAIT_MS: i64 = 10 * 60 * SEC;
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -50,6 +54,8 @@ pub struct Pair {
     /// `won`, `other_new`, `delist`, `caution`, `urge`, `caution_off`
     pub kind: &'static str,
     pub coin: String,
+    /// `won` / `btc_usdt` by Upbit's own text of the post, per coin; `-` for the other kinds
+    pub market: String,
 }
 
 impl Pair {
@@ -72,6 +78,8 @@ pub struct Read {
     pub h: Option<i64>,
     pub h2: Option<i64>,
     pub jump: Option<Jump>,
+    /// per `TAKER_STARTS`: ms from the moment to our side's first taker print, and the ways from its price
+    pub taker: [Option<(i64, Left)>; 2],
     /// per `STARTS`
     pub left: [Option<Left>; 3],
     /// other days: per `STARTS`, the counts from the same clock time
@@ -109,11 +117,12 @@ pub fn read_pairs(path: &Path) -> Result<Table> {
         "contract",
         "trading_24h",
         "same_coin",
+        "market_text",
     ];
     let mut pairs = Vec::new();
     let mut all = Vec::new();
     for row in columns(path, &names)? {
-        let [id, stamp, upbit_kind, kind, contract, trading, same] = row.as_slice() else {
+        let [id, stamp, upbit_kind, kind, contract, trading, same, market] = row.as_slice() else {
             continue;
         };
         let stamp: i64 = stamp.parse()?;
@@ -128,6 +137,7 @@ pub fn read_pairs(path: &Path) -> Result<Table> {
             stamp,
             kind: kind_of(upbit_kind, kind).with_context(|| format!("kind {upbit_kind}"))?,
             coin: contract.clone(),
+            market: market.clone(),
         });
     }
     Ok((pairs, all))
@@ -156,6 +166,33 @@ fn from_start(tape: &mut CoinTape, start: i64, sign: i64) -> Option<Left> {
     measure::left(&Tape { t: &s.t, p: &s.pe8 }, start, sign)
 }
 
+/// The pairs with the kind of a new market taken per coin from the text.
+pub fn by_text(pairs: &[Pair]) -> Vec<Pair> {
+    pairs
+        .iter()
+        .map(|p| Pair {
+            kind: match p.market.as_str() {
+                "won" => "won",
+                "btc_usdt" => "other_new",
+                _ => p.kind,
+            },
+            ..p.clone()
+        })
+        .collect()
+}
+
+/// Our side's first taker print at or after `from` and the ways from its price.
+fn taker(tape: &mut CoinTape, from: i64, sign: i64) -> Option<(i64, Left)> {
+    let to = (from + TAKER_WAIT_MS + PATH_MS + 1).min(end());
+    let (s, _, maker_buy) = tape.slice_usd_bm(from, to, from.max(floor()));
+    let prints = Tape { t: &s.t, p: &s.pe8 };
+    let (t0, p0) = measure::first_taker(&prints, &maker_buy, from, sign)?;
+    if t0 - from > TAKER_WAIT_MS || t0 + PATH_MS >= end() || p0 <= 0 {
+        return None;
+    }
+    Some((t0 - from, measure::left_at(&prints, t0, p0, sign)?))
+}
+
 /// Counts 1 - 3 around one stamp and the other days of the same clock time.
 fn around(tape: &mut CoinTape, p: &Pair, days: &BTreeSet<i64>, busy: &BTreeSet<i64>) -> Read {
     let mut r = Read::default();
@@ -176,6 +213,10 @@ fn around(tape: &mut CoinTape, p: &Pair, days: &BTreeSet<i64>, busy: &BTreeSet<i
     let Some(h) = r.h else { return r };
     r.jump = measure::jump(&prints, h);
     let day = p.stamp.div_euclid(DAY_MS);
+    r.taker = TAKER_STARTS.map(|i| {
+        let sec = STARTS.get(i).copied()?;
+        taker(tape, h + sec * SEC, p.sign())
+    });
     for (i, sec) in STARTS.iter().enumerate() {
         let start = h + sec * SEC;
         if let Some(slot) = r.left.get_mut(i) {
@@ -328,6 +369,13 @@ pub fn run(a: &Args) -> Result<String> {
     let save = |name: &str, text: &str| std::fs::write(a.out.join(name), text);
     save("per-pair.tsv", &tables::per_pair(&pairs, &reads))?;
     save("rows.tsv", &tables::rows(&pairs, &reads))?;
+    let (text, text_reads): (Vec<Pair>, Vec<Read>) = by_text(&pairs)
+        .into_iter()
+        .zip(reads.iter().cloned())
+        .filter(|(p, _)| p.kind == "won" || p.kind == "other_new")
+        .unzip();
+    save("rows-text.tsv", &tables::rows(&text, &text_reads))?;
+    save("word-text.txt", &tables::word(&text, &text_reads))?;
     save("behind.tsv", &tables::behind(&pairs, &blows, &lots))?;
     let word = tables::word(&pairs, &reads);
     save("word.txt", &word)?;

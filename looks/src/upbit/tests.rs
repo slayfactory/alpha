@@ -1,4 +1,6 @@
-use super::measure::{jump, left, own_jumps, spread, which_first, First, Tape, MIN, SEC};
+use super::measure::{
+    first_taker, jump, left, own_jumps, spread, which_first, First, Tape, MIN, SEC,
+};
 use super::stat::{by_notice, tail};
 use crate::notices::speed::first_away;
 
@@ -87,4 +89,21 @@ fn own_jumps_keep_out_of_the_notices_hour() {
     own_jumps(&tape, 0, 2.0, false, &[0], &mut fall);
     assert_eq!(fall, vec![6 * hour + 2 * SEC]);
     assert_eq!(spread(&[1, 2, 3, 4], 2), vec![1, 3]);
+}
+
+#[test]
+fn our_taker_print_is_the_side_of_the_news() {
+    let (t, p) = hand(&[(0, 1000), (10, 1001), (20, 1002), (30, 1003)]);
+    let tape = Tape { t: &t, p: &p };
+    // true: the buyer was the maker, a seller took
+    let maker_buy = [false, true, false, true];
+    assert_eq!(
+        first_taker(&tape, &maker_buy, 5, 1),
+        Some((20, P / 1000 * 1002))
+    );
+    assert_eq!(
+        first_taker(&tape, &maker_buy, 5, -1),
+        Some((10, P / 1000 * 1001))
+    );
+    assert_eq!(first_taker(&tape, &maker_buy, 31, 1), None);
 }

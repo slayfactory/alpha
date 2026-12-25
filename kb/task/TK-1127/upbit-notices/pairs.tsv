@@ -1,85 +1,85 @@
-id	stamp_kst	stamp_ms	notice_kind	kind	coin	contract	trading_24h	same_coin	why
-6635	2026-10-02T13:37:21+09:00	1790915841000	new_krw	won	POD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6636	2026-10-02T16:00:00+09:00	1790924400000	caution_off	caution	SAND	SANDUSDT	yes	yes	ticker and Korean name agree
-6637	2026-10-03T01:30:00+09:00	1790958600000	caution_on	caution	BLAST	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6642	2026-10-06T20:36:26+09:00	1791286586000	add_krw	won	NMR	NMRUSDT	yes	yes	ticker and Korean name agree
-6644	2026-10-08T11:37:41+09:00	1791427061000	new_krw	won	PONS	PONSUSDT	yes	yes	ticker and Korean name agree
-6645	2026-10-09T17:06:46+09:00	1791533206000	new_krw	won	KAIA	KAIAUSDT	yes	yes	ticker and Korean name agree
-6651	2026-10-12T13:54:09+09:00	1791780849000	add_krw	won	RSR	RSRUSDT	yes	yes	ticker and Korean name agree
-6653	2026-10-12T19:00:00+09:00	1791799200000	add_krw	won	GTC	GTCUSDT	yes	yes	ticker and Korean name agree
-6656	2026-10-13T15:00:03+09:00	1791871203000	caution_on	caution	BLUR	BLURUSDT	yes	yes	ticker and Korean name agree
-6658	2026-10-14T16:00:41+09:00	1791961241000	delist	delist	BLAST	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6659	2026-10-15T13:40:00+09:00	1792039200000	add_krw	won	PUFFER	PUFFERUSDT	no	-	PUFFERUSDT settled (exchangeInfo SETTLING), last day of tape 2026-04-08
-6662	2026-10-15T16:00:00+09:00	1792047600000	delist	delist	SOPH	SOPHUSDT	yes	yes	ticker and Korean name agree
-6666	2026-10-16T16:00:00+09:00	1792134000000	caution_on	caution	DNT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6667	2026-10-16T16:00:01+09:00	1792134001000	caution_on	caution	HBD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6668	2026-10-16T16:30:02+09:00	1792135802000	caution_on	caution	MANTRA	MANTRAUSDT	yes	yes	MANTRA; MANTRAUSDT is the renamed OM, onboard 2026-03-04
-6669	2026-10-16T16:30:04+09:00	1792135804000	delist	delist	ZIL	ZILUSDT	yes	yes	ticker and Korean name agree
-6675	2026-10-19T16:40:00+09:00	1792395600000	new_krw	won	CT	CTUSDT	yes	yes	Concrete (콘크리트); Binance futures notice of 1.10 names Concrete (CT)
-6680	2026-10-20T18:00:00+09:00	1792486800000	add_krw	won	MPLX	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6687	2026-10-21T20:00:00+09:00	1792580400000	new_krw	won	AXIS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6694	2026-10-22T23:25:04+09:00	1792679104000	urge	caution	WAXP	WAXPUSDT	yes	yes	ticker and Korean name agree
-6696	2026-10-23T15:00:01+09:00	1792735201000	caution_on	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree
-6699	2026-10-24T01:15:01+09:00	1792772101000	urge	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree
-6700	2026-10-24T11:35:00+09:00	1792809300000	add_krw	won	BMT	BMTUSDT	yes	yes	ticker and Korean name agree
-6708	2026-10-26T14:00:00+09:00	1792990800000	caution_on	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree
-6714	2026-10-27T16:30:00+09:00	1793086200000	add_krw	won	NIL	NILUSDT	yes	yes	ticker and Korean name agree
-6721	2026-10-30T16:00:00+09:00	1793343600000	delist	delist	BLUR	BLURUSDT	yes	yes	ticker and Korean name agree
-6739	2026-11-05T15:03:03+09:00	1793858583000	new_krw	won	CARDS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6743	2026-11-06T15:00:00+09:00	1793944800000	delist	delist	DNT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6744	2026-11-06T15:00:02+09:00	1793944802000	delist	delist	HBD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6758	2026-11-10T13:50:00+09:00	1794286200000	new_krw	won	HYPE	HYPEUSDT	yes	yes	ticker and Korean name agree
-6762	2026-11-10T20:00:02+09:00	1794308402000	caution_on	caution	WAVES	WAVESUSDT	no	-	WAVESUSDT settled (SETTLING), no tape
-6771	2026-11-13T11:25:00+09:00	1794536700000	new_krw	won	SANC	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6773	2026-11-13T16:00:02+09:00	1794553202000	delist	delist	MANTRA	MANTRAUSDT	yes	yes	MANTRA; MANTRAUSDT is the renamed OM, onboard 2026-03-04
-6777	2026-11-14T20:00:00+09:00	1794654000000	urge	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree
-6780	2026-11-16T14:00:00+09:00	1794805200000	caution_on	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree
-6783	2026-11-16T20:30:00+09:00	1794828600000	urge	caution	LIT	LITUSDT	yes	yes	Lighter (라이터); LITUSDT onboard 2025-12-23, after Litentry left the ticker
-6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	STRK	STRKUSDT	yes	yes	ticker and Korean name agree
-6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	EIGEN	EIGENUSDT	yes	yes	ticker and Korean name agree
-6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	US	USUSDT	yes	yes	Talus (탈루스); USUSDT onboard 2025-12-12 = Talus Network (secondary reports)
-6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	REQ	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6804	2026-11-20T16:00:00+09:00	1795158000000	caution_on	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree
-6808	2026-11-22T02:20:02+09:00	1795281602000	urge	caution	CYBER	CYBERUSDT	yes	yes	ticker and Korean name agree
-6815	2026-11-23T16:30:00+09:00	1795419000000	caution_on	caution	CYBER	CYBERUSDT	yes	yes	ticker and Korean name agree
-6818	2026-11-23T20:00:25+09:00	1795431625000	caution_on	caution	SKY	SKYUSDT	yes	yes	ticker and Korean name agree
-6818	2026-11-23T20:00:25+09:00	1795431625000	caution_on	caution	USDS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	RPL	RPLUSDT	yes	yes	ticker and Korean name agree
-6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	ACU	ACUUSDT	yes	yes	Acurast (아큐라스트); Binance Alpha notice names Acurast (ACU)
-6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	DBR	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	ON	ONUSDT	yes	yes	Orochi Network (오로치네트워크); Binance Alpha notice of 22.10 names Orochi Network (ON); ONUSDT onboard 2025-10-24
-6824	2026-11-24T15:00:00+09:00	1795500000000	caution_on	caution	0G	0GUSDT	yes	yes	ticker and Korean name agree
-6833	2026-11-27T12:00:54+09:00	1795748454000	add_krw	won	HAEDAL	HAEDALUSDT	yes	yes	ticker and Korean name agree
-6834	2026-11-27T12:01:06+09:00	1795748466000	new_other	other_new	KGEN	KGENUSDT	yes	yes	ticker and Korean name agree
-6834	2026-11-27T12:01:06+09:00	1795748466000	new_other	other_new	FLR	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6837	2026-11-27T15:30:03+09:00	1795761003000	caution_on	caution	CVC	CVCUSDT	yes	yes	ticker and Korean name agree
-6838	2026-11-27T15:30:04+09:00	1795761004000	caution_on	caution	REI	REIUSDT	no	-	REIUSDT settled (SETTLING), no tape
-6839	2026-11-27T16:02:33+09:00	1795762953000	caution_on	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree
-6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	RITUAL	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	SXT	SXTUSDT	yes	yes	ticker and Korean name agree
-6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	TRB	TRBUSDT	yes	yes	ticker and Korean name agree
-6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	SUSHI	SUSHIUSDT	yes	yes	ticker and Korean name agree
-6853	2026-12-02T19:12:07+09:00	1796206327000	new_krw	won	MEME2	MEMEUSDT	yes	yes	Korean name = Memecoin (밈코인); MEME2 is Memeland/9GAG (cryptobriefing.com), MEMEUSDT onboard 2023-11-03 = Memecoin
-6856	2026-12-03T04:35:01+09:00	1796240101000	urge	caution	APE	APEUSDT	yes	yes	ticker and Korean name agree
-6860	2026-12-03T16:00:00+09:00	1796281200000	caution_on	caution	APE	APEUSDT	yes	yes	ticker and Korean name agree
-6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	STABLE	STABLEUSDT	yes	yes	ticker and Korean name agree
-6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	OUSD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	FDUSD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6869	2026-12-07T16:10:14+09:00	1796627414000	add_krw	won	STRK	STRKUSDT	yes	yes	ticker and Korean name agree
-6870	2026-12-07T16:30:02+09:00	1796628602000	new_other	other_new	SAPIEN	SAPIENUSDT	yes	yes	ticker and Korean name agree
-6871	2026-12-08T16:00:02+09:00	1796713202000	caution_on	caution	AHT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6877	2026-12-09T16:55:12+09:00	1796802912000	new_other	other_new	VERONA	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6877	2026-12-09T16:55:12+09:00	1796802912000	new_other	other_new	JOE	JOEUSDT	yes	yes	ticker and Korean name agree
-6879	2026-12-09T20:40:00+09:00	1796816400000	add_krw	won	IOTX	IOTXUSDT	yes	yes	ticker and Korean name agree
-6887	2026-12-11T16:00:00+09:00	1796972400000	delist	delist	WAVES	WAVESUSDT	no	-	WAVESUSDT settled (SETTLING), no tape
-6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	BNB	BNBUSDT	yes	yes	ticker and Korean name agree
-6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	BANK	BANKUSDT	yes	yes	ticker and Korean name agree
-6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	ZEST	ZESTUSDT	yes	yes	Zest Protocol (제스트프로토콜); Binance Alpha notice names Zest Protocol (ZEST)
-6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	NOT	NOTUSDT	yes	yes	ticker and Korean name agree
-6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	AEON	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
-6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	COOKIE	COOKIEUSDT	yes	yes	ticker and Korean name agree
-6909	2026-12-17T18:30:01+09:00	1797499801000	caution_off	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree
-6910	2026-12-17T18:30:02+09:00	1797499802000	caution_on	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree
-6911	2026-12-17T18:40:00+09:00	1797500400000	delist	delist	REI	REIUSDT	no	-	REIUSDT settled (SETTLING), no tape
-6914	2026-12-18T16:00:05+09:00	1797577205000	delist	delist	CVC	CVCUSDT	yes	yes	ticker and Korean name agree
-6915	2026-12-18T16:00:22+09:00	1797577222000	delist	delist	AHT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12
+id	stamp_kst	stamp_ms	notice_kind	kind	coin	contract	trading_24h	same_coin	why	market_text
+6635	2026-10-02T13:37:21+09:00	1790915841000	new_krw	won	POD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6636	2026-10-02T16:00:00+09:00	1790924400000	caution_off	caution	SAND	SANDUSDT	yes	yes	ticker and Korean name agree	-
+6637	2026-10-03T01:30:00+09:00	1790958600000	caution_on	caution	BLAST	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6642	2026-10-06T20:36:26+09:00	1791286586000	add_krw	won	NMR	NMRUSDT	yes	yes	ticker and Korean name agree	won
+6644	2026-10-08T11:37:41+09:00	1791427061000	new_krw	won	PONS	PONSUSDT	yes	yes	ticker and Korean name agree	won
+6645	2026-10-09T17:06:46+09:00	1791533206000	new_krw	won	KAIA	KAIAUSDT	yes	yes	ticker and Korean name agree	won
+6651	2026-10-12T13:54:09+09:00	1791780849000	add_krw	won	RSR	RSRUSDT	yes	yes	ticker and Korean name agree	won
+6653	2026-10-12T19:00:00+09:00	1791799200000	add_krw	won	GTC	GTCUSDT	yes	yes	ticker and Korean name agree	won
+6656	2026-10-13T15:00:03+09:00	1791871203000	caution_on	caution	BLUR	BLURUSDT	yes	yes	ticker and Korean name agree	-
+6658	2026-10-14T16:00:41+09:00	1791961241000	delist	delist	BLAST	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6659	2026-10-15T13:40:00+09:00	1792039200000	add_krw	won	PUFFER	PUFFERUSDT	no	-	PUFFERUSDT settled (exchangeInfo SETTLING), last day of tape 2026-04-08	won
+6662	2026-10-15T16:00:00+09:00	1792047600000	delist	delist	SOPH	SOPHUSDT	yes	yes	ticker and Korean name agree	-
+6666	2026-10-16T16:00:00+09:00	1792134000000	caution_on	caution	DNT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6667	2026-10-16T16:00:01+09:00	1792134001000	caution_on	caution	HBD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6668	2026-10-16T16:30:02+09:00	1792135802000	caution_on	caution	MANTRA	MANTRAUSDT	yes	yes	MANTRA; MANTRAUSDT is the renamed OM, onboard 2026-03-04	-
+6669	2026-10-16T16:30:04+09:00	1792135804000	delist	delist	ZIL	ZILUSDT	yes	yes	ticker and Korean name agree	-
+6675	2026-10-19T16:40:00+09:00	1792395600000	new_krw	won	CT	CTUSDT	yes	yes	Concrete (콘크리트); Binance futures notice of 1.10 names Concrete (CT)	won
+6680	2026-10-20T18:00:00+09:00	1792486800000	add_krw	won	MPLX	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6687	2026-10-21T20:00:00+09:00	1792580400000	new_krw	won	AXIS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6694	2026-10-22T23:25:04+09:00	1792679104000	urge	caution	WAXP	WAXPUSDT	yes	yes	ticker and Korean name agree	-
+6696	2026-10-23T15:00:01+09:00	1792735201000	caution_on	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree	-
+6699	2026-10-24T01:15:01+09:00	1792772101000	urge	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree	-
+6700	2026-10-24T11:35:00+09:00	1792809300000	add_krw	won	BMT	BMTUSDT	yes	yes	ticker and Korean name agree	won
+6708	2026-10-26T14:00:00+09:00	1792990800000	caution_on	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree	-
+6714	2026-10-27T16:30:00+09:00	1793086200000	add_krw	won	NIL	NILUSDT	yes	yes	ticker and Korean name agree	won
+6721	2026-10-30T16:00:00+09:00	1793343600000	delist	delist	BLUR	BLURUSDT	yes	yes	ticker and Korean name agree	-
+6739	2026-11-05T15:03:03+09:00	1793858583000	new_krw	won	CARDS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6743	2026-11-06T15:00:00+09:00	1793944800000	delist	delist	DNT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6744	2026-11-06T15:00:02+09:00	1793944802000	delist	delist	HBD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6758	2026-11-10T13:50:00+09:00	1794286200000	new_krw	won	HYPE	HYPEUSDT	yes	yes	ticker and Korean name agree	won
+6762	2026-11-10T20:00:02+09:00	1794308402000	caution_on	caution	WAVES	WAVESUSDT	no	-	WAVESUSDT settled (SETTLING), no tape	-
+6771	2026-11-13T11:25:00+09:00	1794536700000	new_krw	won	SANC	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6773	2026-11-13T16:00:02+09:00	1794553202000	delist	delist	MANTRA	MANTRAUSDT	yes	yes	MANTRA; MANTRAUSDT is the renamed OM, onboard 2026-03-04	-
+6777	2026-11-14T20:00:00+09:00	1794654000000	urge	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree	-
+6780	2026-11-16T14:00:00+09:00	1794805200000	caution_on	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree	-
+6783	2026-11-16T20:30:00+09:00	1794828600000	urge	caution	LIT	LITUSDT	yes	yes	Lighter (라이터); LITUSDT onboard 2025-12-23, after Litentry left the ticker	-
+6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	STRK	STRKUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	EIGEN	EIGENUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	US	USUSDT	yes	yes	Talus (탈루스); USUSDT onboard 2025-12-12 = Talus Network (secondary reports)	btc_usdt
+6801	2026-11-19T15:43:51+09:00	1795070631000	new_other	other_new	REQ	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6804	2026-11-20T16:00:00+09:00	1795158000000	caution_on	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree	-
+6808	2026-11-22T02:20:02+09:00	1795281602000	urge	caution	CYBER	CYBERUSDT	yes	yes	ticker and Korean name agree	-
+6815	2026-11-23T16:30:00+09:00	1795419000000	caution_on	caution	CYBER	CYBERUSDT	yes	yes	ticker and Korean name agree	-
+6818	2026-11-23T20:00:25+09:00	1795431625000	caution_on	caution	SKY	SKYUSDT	yes	yes	ticker and Korean name agree	-
+6818	2026-11-23T20:00:25+09:00	1795431625000	caution_on	caution	USDS	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	RPL	RPLUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	ACU	ACUUSDT	yes	yes	Acurast (아큐라스트); Binance Alpha notice names Acurast (ACU)	btc_usdt
+6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	DBR	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6822	2026-11-24T11:39:17+09:00	1795487957000	new_other	other_new	ON	ONUSDT	yes	yes	Orochi Network (오로치네트워크); Binance Alpha notice of 22.10 names Orochi Network (ON); ONUSDT onboard 2025-10-24	won
+6824	2026-11-24T15:00:00+09:00	1795500000000	caution_on	caution	0G	0GUSDT	yes	yes	ticker and Korean name agree	-
+6833	2026-11-27T12:00:54+09:00	1795748454000	add_krw	won	HAEDAL	HAEDALUSDT	yes	yes	ticker and Korean name agree	won
+6834	2026-11-27T12:01:06+09:00	1795748466000	new_other	other_new	KGEN	KGENUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6834	2026-11-27T12:01:06+09:00	1795748466000	new_other	other_new	FLR	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6837	2026-11-27T15:30:03+09:00	1795761003000	caution_on	caution	CVC	CVCUSDT	yes	yes	ticker and Korean name agree	-
+6838	2026-11-27T15:30:04+09:00	1795761004000	caution_on	caution	REI	REIUSDT	no	-	REIUSDT settled (SETTLING), no tape	-
+6839	2026-11-27T16:02:33+09:00	1795762953000	caution_on	caution	INIT	INITUSDT	yes	yes	ticker and Korean name agree	-
+6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	RITUAL	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	won
+6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	SXT	SXTUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	TRB	TRBUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6850	2026-12-02T13:33:43+09:00	1796186023000	new_other	other_new	SUSHI	SUSHIUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6853	2026-12-02T19:12:07+09:00	1796206327000	new_krw	won	MEME2	MEMEUSDT	yes	yes	Korean name = Memecoin (밈코인); MEME2 is Memeland/9GAG (cryptobriefing.com), MEMEUSDT onboard 2023-11-03 = Memecoin	won
+6856	2026-12-03T04:35:01+09:00	1796240101000	urge	caution	APE	APEUSDT	yes	yes	ticker and Korean name agree	-
+6860	2026-12-03T16:00:00+09:00	1796281200000	caution_on	caution	APE	APEUSDT	yes	yes	ticker and Korean name agree	-
+6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	STABLE	STABLEUSDT	yes	yes	ticker and Korean name agree	won
+6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	OUSD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6863	2026-12-04T13:22:54+09:00	1796358174000	new_other	other_new	FDUSD	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6869	2026-12-07T16:10:14+09:00	1796627414000	add_krw	won	STRK	STRKUSDT	yes	yes	ticker and Korean name agree	won
+6870	2026-12-07T16:30:02+09:00	1796628602000	new_other	other_new	SAPIEN	SAPIENUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6871	2026-12-08T16:00:02+09:00	1796713202000	caution_on	caution	AHT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
+6877	2026-12-09T16:55:12+09:00	1796802912000	new_other	other_new	VERONA	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6877	2026-12-09T16:55:12+09:00	1796802912000	new_other	other_new	JOE	JOEUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6879	2026-12-09T20:40:00+09:00	1796816400000	add_krw	won	IOTX	IOTXUSDT	yes	yes	ticker and Korean name agree	won
+6887	2026-12-11T16:00:00+09:00	1796972400000	delist	delist	WAVES	WAVESUSDT	no	-	WAVESUSDT settled (SETTLING), no tape	-
+6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	BNB	BNBUSDT	yes	yes	ticker and Korean name agree	won
+6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	BANK	BANKUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6895	2026-12-15T11:23:22+09:00	1797301402000	new_other	other_new	ZEST	ZESTUSDT	yes	yes	Zest Protocol (제스트프로토콜); Binance Alpha notice names Zest Protocol (ZEST)	btc_usdt
+6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	NOT	NOTUSDT	yes	yes	ticker and Korean name agree	won
+6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	AEON	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	btc_usdt
+6908	2026-12-17T11:30:05+09:00	1797474605000	new_other	other_new	COOKIE	COOKIEUSDT	yes	yes	ticker and Korean name agree	btc_usdt
+6909	2026-12-17T18:30:01+09:00	1797499801000	caution_off	caution	EGLD	EGLDUSDT	yes	yes	ticker and Korean name agree	-
+6910	2026-12-17T18:30:02+09:00	1797499802000	caution_on	caution	KAVA	KAVAUSDT	yes	yes	ticker and Korean name agree	-
+6911	2026-12-17T18:40:00+09:00	1797500400000	delist	delist	REI	REIUSDT	no	-	REIUSDT settled (SETTLING), no tape	-
+6914	2026-12-18T16:00:05+09:00	1797577205000	delist	delist	CVC	CVCUSDT	yes	yes	ticker and Korean name agree	-
+6915	2026-12-18T16:00:22+09:00	1797577222000	delist	delist	AHT	-	no	-	no contract in the tick store (593 contracts) and none trading in exchangeInfo of 25.12	-
