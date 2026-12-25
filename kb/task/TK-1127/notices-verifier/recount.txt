@@ -1,0 +1,106 @@
+# notices 376  first 2026-10-01 02:45:13.435  last 2026-12-18 15:57:11.449  blows 3970  coins 327  lots 1625  contracts with a tape in the days 529  of them with any row in marks25 471
+# strict: touching 159, pairs 744, blows [0;60) s 31 behind 13, [-60;0) 0, lots 4
+# wide: touching 219, pairs 898, blows [0;60) s 31 behind 13, [-60;0) 0, lots 4
+# any coin: blows of any contract within 60 s of a stamp whatever it names; joined or not
+  before AGTUSDT +5.9 -37098 ms 2026-10-01 11:30:13.167 | Binance Alpha Trading Competition: Trade Concrete (CT) and Share $200K Worth of Rewards (2
+  after AGTUSDT +8.3 8297 ms 2026-10-19 03:00:14.387 | Word of the Day: Test Your Knowledge on “Building Agent Rails” to Unlock USDC Rewards!
+  after AGTUSDT -6.1 23637 ms 2026-11-11 09:45:18.328 | Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-11-12)
+  before AGTUSDT -8.8 -58778 ms 2026-12-02 04:00:02.627 | Binance Earn Yield Arena: Earn Up to 35% APR With This Week’s New Limited-Time Offers! (20
+  before AINUSDT -6.3 -49183 ms 2026-10-27 13:00:02.555 | Community Voice: Give Feedback on DYOR to Share 500 USDC in Rewards
+  after AINUSDT +5.7 23613 ms 2026-10-27 13:00:02.555 | Community Voice: Give Feedback on DYOR to Share 500 USDC in Rewards
+  before AKEUSDT -5.0 -20623 ms 2026-12-02 04:00:02.627 | Binance Earn Yield Arena: Earn Up to 35% APR With This Week’s New Limited-Time Offers! (20
+  after BREVUSDT -5.7 18616 ms 2026-11-18 02:00:07.585 | Binance P2P South Asia Exclusive: Enjoy Zero Maker & Taker Fees on All USDC Trades
+  before BULLAUSDT -5.2 -54175 ms 2026-10-27 13:00:02.555 | Community Voice: Give Feedback on DYOR to Share 500 USDC in Rewards
+  before BULLAUSDT +6.3 -45676 ms 2026-10-27 13:00:02.555 | Community Voice: Give Feedback on DYOR to Share 500 USDC in Rewards
+  after BULLAUSDT +6.1 39815 ms 2026-11-16 02:00:09.340 | Africa Mobile Money Buy Crypto: Unlock a 20% Bonus Tiered APR on USDC Simple Earn Flexible
+  after BULLAUSDT +5.5 9151 ms 2026-11-18 05:00:00.000 | Notice of Removal of Spot Trading Pairs - 2026-11-20
+  before CFGUSDT +14.7 -41115 ms 2026-12-15 00:00:42.383 | Updated Special Dividend Funding Amount of EWYUSDT, EWTUSDT and ARTYUSDT Perpetual Contrac
+  before CTUSDT +5.0 -57614 ms 2026-10-13 08:00:03.415 | Update on the Margin Tiers of USDⓈ-M Perpetual Contracts (2026-10-16)
+  before CVCUSDT -7.4 -9729 ms 2026-12-18 07:00:10.063 | Binance Will Cease Support for Deposits and Withdrawals of Tokens on Selected Networks - 2
+  after EPICUSDT -7.8 25043 ms 2026-10-20 08:30:00.000 | Notice of Removal of Spot Trading Pairs - 2026-10-23
+  after ESPORTSUSDT +5.5 54221 ms 2026-11-01 04:08:56.849 | Security Incident | Recovery Update #4: Withdrawals Resume in Phases (2026-11-01)
+  before EVAAUSDT +5.5 -28677 ms 2026-10-27 14:00:05.403 | South Asia Exclusive: Join the SpaceX Button Game and Win $10,000 Worth of SPCXB
+  after GUAUSDT -5.2 11782 ms 2026-12-16 08:45:08.862 | Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-12-17)
+  after GUAUSDT -7.3 30207 ms 2026-12-16 09:00:05.590 | Spot Trading Tournament Season 17: Trade to Share Up to 400 BNB Token Vouchers
+  after GUAUSDT -15.4 9182 ms 2026-12-17 09:00:03.449 | Spot Trading Tournament Season 18: Trade to Share Up to 2,000,000 KITE Token Vouchers
+  after HAEDALUSDT +25.2 45680 ms 2026-11-27 03:00:09.576 | Binance Margin System Maintenance: Certain Order Types Will Be Cancelled (2026-12-08)
+  after HANAUSDT +6.7 59061 ms 2026-12-15 09:30:02.742 | Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18
+  after HEIUSDT +5.8 22648 ms 2026-12-11 09:00:08.585 | Binance Will Support the Cash Dividend Distribution of Meta Platforms, Inc. (META), iShare
+  before INITUSDT +7.8 -57075 ms 2026-10-28 13:00:03.019 | Region-Exclusive Referral Rush 2026: Invite Friends to Share $550,000 in USDT Token Vouche
+  after IOSTUSDT -7.3 31320 ms 2026-10-21 03:31:11.286 | Binance Will Add 5 bStocks Tokenized Securities as Collateral Asset - 2026-10-21
+  after KGENUSDT +14.9 57849 ms 2026-11-27 03:00:09.576 | Binance Margin System Maintenance: Certain Order Types Will Be Cancelled (2026-12-08)
+  after MAGMAUSDT -8.6 16213 ms 2026-10-22 11:00:02.802 | Binance Alpha Trading Competition: Trade Orochi Network (ON) and Share $200K Worth of Rewa
+  after MAGMAUSDT +7.8 17241 ms 2026-10-22 11:00:02.802 | Binance Alpha Trading Competition: Trade Orochi Network (ON) and Share $200K Worth of Rewa
+  before MAGMAUSDT -5.3 -29585 ms 2026-11-12 12:00:14.811 | Introducing Binance Square Leaderboards: Discover Top Traders and Share Your Achievements
+  after MAGMAUSDT +6.4 59542 ms 2026-11-12 12:00:14.811 | Introducing Binance Square Leaderboards: Discover Top Traders and Share Your Achievements
+  before MAGMAUSDT +6.8 -46377 ms 2026-12-03 06:00:04.067 | Notice on New Stocks on Binance Stock Trading and Recurring Buy - 2026-12-03
+  before PORTALUSDT +5.6 -32196 ms 2026-11-27 10:00:04.224 | Sub-Affiliate Program: Grow Your Team, Qualify For Up to 5,000 USDC Reward Vouchers
+  after PORTALUSDT +8.6 40191 ms 2026-11-27 10:00:04.224 | Sub-Affiliate Program: Grow Your Team, Qualify For Up to 5,000 USDC Reward Vouchers
+  after PORTALUSDT +15.0 12717 ms 2026-12-16 04:00:04.155 | Binance Earn Yield Arena: Earn Up to 35% APR With This Week’s New Limited-Time Offers! (20
+  after POWERUSDT +5.1 56547 ms 2026-12-10 08:00:07.509 | Binance Earn: Enjoy Up to 13% APR with KGST Flexible Products – 100,000 KGST Limit Availab
+  after POWERUSDT +7.0 28770 ms 2026-12-11 09:45:05.299 | Binance Will Add Predict (PREDICT) on Earn, Buy Crypto, Convert, VIP Loan, Margin & Future
+  after POWERUSDT +6.0 22044 ms 2026-12-17 02:00:02.622 | Binance Will Discontinue Support of the Zilliqa (ZIL) EVM Network
+  after POWERUSDT -5.4 34987 ms 2026-12-17 02:00:02.622 | Binance Will Discontinue Support of the Zilliqa (ZIL) EVM Network
+  before QUSDT -5.3 -33438 ms 2026-10-09 09:00:06.814 | Spot Trading Tournament Season 4: Trade to Share Up to 400 BNB Token Vouchers
+  before QUSDT +7.1 -17037 ms 2026-10-19 03:00:14.387 | Word of the Day: Test Your Knowledge on “Building Agent Rails” to Unlock USDC Rewards!
+  before QUSDT -7.4 -4357 ms 2026-10-28 06:00:10.486 | Binance Futures Updates Trading Fee Discount for TradFi Perps (2026-11-05)
+  after RIVERUSDT -7.8 46235 ms 2026-12-01 02:30:09.007 | Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-01
+  before ROBOUSDT -9.9 -57298 ms 2026-11-28 06:00:02.545 | SAFU Update: Adjusting Fund Holdings
+  after SKYAIUSDT -5.9 47755 ms 2026-10-05 02:00:01.573 | Binance Lite Loan Promotion Extended: Enjoy Simple Borrowing with 50% Off Service Fee!
+  before USUSDT +5.0 -59286 ms 2026-10-09 08:00:05.136 | Binance Alpha Will Remove SUP, CUDIS, PYTHIA, BLUM, KIN, DN, GAIA, STRIKE, CDL, KO, VRA, E
+  before VTHOUSDT +7.3 -49762 ms 2026-12-16 01:00:02.661 | Binance Exchange Adds New BYD Company Limited, GigaDevice Semiconductor Inc, and Pop Mart 
+  after VTHOUSDT -7.3 1267 ms 2026-12-16 01:00:02.661 | Binance Exchange Adds New BYD Company Limited, GigaDevice Semiconductor Inc, and Pop Mart 
+  after VTHOUSDT +5.1 51877 ms 2026-12-16 01:00:02.661 | Binance Exchange Adds New BYD Company Limited, GigaDevice Semiconductor Inc, and Pop Mart 
+  before 哈基米USDT -7.3 -26144 ms 2026-10-08 11:00:05.541 | Binance Alpha Trading Competition: Trade Zest Protocol (ZEST) and Share $200K Worth of Rew
+  after 60 before 21
+  floor hit: QUSDT 2026-10-18 03:00:07.235 stamp 2026-10-27 03:00:07.235 (1)
+  floor hit: UAIUSDT 2026-11-09 03:00:03.190 stamp 2026-11-10 03:00:03.190 (1)
+  floor hit: BULLAUSDT 2026-12-05 06:00:06.177 stamp 2026-12-08 06:00:06.177 (1)
+# floor of a 60-s window, sum over 744 pairs: same minute other days 0.0385 (no other day 0); any minute of the other days 0.0393; any minute of the 3 days on each side 0.0641; the other minutes of the same day 0.0660
+# tape itself, 744 pairs, furthest print from the price at the start of the minute: 5 % after 27 before 0; 1 % after 51 before 10
+  0GUSDT 11-27 04:00 +14.1; 1000000BOBUSDT 10-01 02:45 -14.4; ACEUSDT 12-08 07:00 +9.0; BANKUSDT 11-20 06:00 -7.9; BICOUSDT 10-09 07:00 -13.1; BULLAUSDT 10-28 04:30 -5.7; BULLAUSDT 11-10 10:31 +7.3; CVCUSDT 10-09 07:00 -10.8; EPICUSDT 10-14 06:00 -15.1; GUAUSDT 12-15 11:14 -12.8; HEIUSDT 12-08 03:00 -14.6; INITUSDT 11-20 06:00 -15.0; LYNUSDT 12-15 11:14 -19.3; MITOUSDT 10-21 09:30 -10.8; MONUSDT 12-02 06:52 +14.6; MOVRUSDT 12-08 03:00 -20.8; ONEUSDT 11-20 06:00 -10.0; PNUTUSDT 12-15 11:14 -11.0; PNUTUSDT 12-15 11:45 -7.6; PNUTUSDT 12-15 17:13 -7.9; PREDICTUSDT 12-10 06:30 +7.9; PROMPTUSDT 10-01 02:45 -14.5; PTBUSDT 10-21 09:30 -14.0; PUMPBTCUSDT 10-01 02:45 -10.8; THEUSDT 11-20 06:00 -6.7; VELODROMEUSDT 10-16 07:00 +16.3; ZILUSDT 11-20 06:00 -11.2
+# first second: post, coin, h ms, furthest before h-20 ms %, share at h, +1, +5 ms, left at +5 %
+  MITOUSDT no tape
+  2026-10-01 02:45:13.435 1000000BOBUSDT 894 0.000 0.08 0.45 0.70 -1.39
+  2026-10-01 02:45:13.435 PROMPTUSDT 895 0.000 0.06 0.20 0.29 1.85
+  2026-10-01 02:45:13.435 PUMPBTCUSDT 895 0.000 0.08 0.84 0.21 7.39
+  2026-10-21 09:30:01.882 PTBUSDT 1127 0.015 -0.00 0.18 0.78 1.86
+  2026-10-21 09:30:01.882 MITOUSDT 1126 0.000 0.18 0.18 0.95 -3.69
+  2026-12-15 11:14:51.164 GUAUSDT 892 0.000 0.08 0.77 0.54 4.43
+  2026-12-15 11:14:51.164 PNUTUSDT 893 0.000 0.02 0.10 0.39 0.48
+  2026-10-09 07:00:14.078 BICOUSDT 2249 0.000 0.09 0.35 1.00 -6.96
+  2026-10-09 07:00:14.078 CVCUSDT 2250 0.000 0.06 0.25 0.60 -1.13
+  2026-11-20 06:00:12.166 BANKUSDT 2474 0.000 0.11 0.31 0.45 2.47
+  2026-11-20 06:00:12.166 INITUSDT 2473 0.040 0.08 0.20 0.58 -1.88
+  2026-11-20 06:00:12.166 ONEUSDT 2475 0.000 0.04 0.05 0.74 -2.59
+  2026-11-20 06:00:12.166 THEUSDT 2473 0.069 0.66 0.76 0.68 1.04
+  2026-11-20 06:00:12.166 ZILUSDT 2473 0.105 0.22 0.64 0.41 4.62
+  2026-10-14 06:00:08.049 EPICUSDT 3243 0.048 0.12 0.74 0.72 -0.72
+  2026-12-08 03:00:11.092 HEIUSDT 1772 0.066 0.13 0.69 0.67 -0.54
+  2026-12-08 03:00:11.092 MOVRUSDT 1772 0.015 0.33 0.93 0.86 0.02
+  2026-12-15 17:13:02.561 PNUTUSDT 2247 0.054 0.28 0.14 0.54 2.29
+  2026-12-15 11:45:14.987 PNUTUSDT 896 0.049 0.21 0.05 0.32 3.57
+  2026-10-16 07:00:07.611 VELODROMEUSDT 968 0.000 0.15 0.55 0.60 4.42
+  AEROUSDT 2026-10-16 07:00:07.611 late 1 % at 21829 ms, left out
+  2026-11-27 04:00:02.646 0GUSDT 1031 0.000 0.36 0.38 0.47 6.49
+  2026-12-08 07:00:02.327 ACEUSDT 1014 0.041 0.43 0.64 0.67 0.88
+  2026-10-29 11:48:52.329 PREDICTUSDT 2440 0.208 0.43 0.61 0.79 0.41
+  2026-12-02 06:52:55.665 MONUSDT 2320 0.000 0.10 0.21 0.70 -1.28
+# 24 pairs of 14 posts, spread of the coins of a post at most 2 ms; quiet within 0.1 % until 20 ms before: 22; ms to half of the furthest, middle 1, within 5 ms 21
+  h+0 ms: share done 0.12; left to h+1 s: middle 5.45 mean 6.04; further on 24 of 24
+  h+1 ms: share done 0.37; left to h+1 s: middle 2.97 mean 3.02; further on 21 of 24
+  h+2 ms: share done 0.47; left to h+1 s: middle 2.49 mean 1.99; further on 18 of 24
+  h+5 ms: share done 0.64; left to h+1 s: middle 0.68 mean 0.92; further on 15 of 24
+  h+20 ms: share done 0.57; left to h+1 s: middle 0.33 mean 1.02; further on 15 of 24
+  h+100 ms: share done 0.68; left to h+1 s: middle 0.04 mean 0.42; further on 12 of 24
+# contracts whose tape begins inside the days: 1; no notice naming them near: 0
+  
+# contracts whose tape ends inside the days: 10; no notice naming them near: 1
+  VELODROMEUSDT 10-28
+# the same, each coin from its own first print 1 % away
+  h+0 ms: share done 0.19; left to h+1 s: middle 4.75 mean 5.27; further on 24 of 24
+  h+1 ms: share done 0.50; left to h+1 s: middle 1.90 mean 2.38; further on 18 of 24
+  h+2 ms: share done 0.56; left to h+1 s: middle 2.39 mean 1.52; further on 16 of 24
+  h+5 ms: share done 0.67; left to h+1 s: middle 0.30 mean 0.68; further on 14 of 24
+  h+20 ms: share done 0.57; left to h+1 s: middle 0.33 mean 1.01; further on 15 of 24
+  h+100 ms: share done 0.68; left to h+1 s: middle 0.04 mean 0.42; further on 12 of 24
