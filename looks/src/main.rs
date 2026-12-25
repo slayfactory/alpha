@@ -16,6 +16,7 @@ mod notices;
 mod pulled;
 mod spent;
 mod spotmarket;
+mod upbit;
 mod usdcpair;
 mod wallfive;
 
@@ -409,6 +410,8 @@ enum Cmd {
     Usdcpair(usdcpair::Args),
     /// TK-1127 H-559: the exchange's announcements beside the blows and the live lots (`notices/`)
     Notices(notices::Args),
+    /// TK-1127 H-567: what is left after Upbit's notice on Binance's futures (`upbit/`)
+    Upbit(upbit::Args),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -498,6 +501,10 @@ fn main() -> Result<()> {
         Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Notices(a) => {
             println!("{}", notices::run(&a)?);
+            Ok(())
+        }
+        Cmd::Upbit(a) => {
+            println!("{}", upbit::run(&a)?);
             Ok(())
         }
         Cmd::NextWall(a) => {

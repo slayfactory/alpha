@@ -2,10 +2,10 @@
 //! announcement behind it. A blind count: notices, blows of 5 % and more, the times of the live lots, first prints. No money, no
 //! split of lots by result. Note: `kb/task/TK-1127/notices.md`.
 
-mod join;
-mod parse;
+pub(crate) mod join;
+pub(crate) mod parse;
 mod rises;
-mod speed;
+pub(crate) mod speed;
 
 #[cfg(test)]
 mod tests;
@@ -68,10 +68,10 @@ pub(crate) struct Notice {
     pub effects: BTreeMap<String, Vec<i64>>,
 }
 
-struct Blow {
-    t: i64,
+pub(crate) struct Blow {
+    pub t: i64,
     /// ext over ref in %, signed: plus is a rise
-    pct: f64,
+    pub pct: f64,
 }
 
 pub(crate) fn utc(ms: i64) -> String {
@@ -85,7 +85,7 @@ fn day_of(ms: i64) -> i64 {
 }
 
 /// The days of tape of every contract, 1 October - 18 December.
-fn tape_days(root: &Path) -> Result<BTreeMap<String, BTreeSet<i64>>> {
+pub(crate) fn tape_days(root: &Path) -> Result<BTreeMap<String, BTreeSet<i64>>> {
     let mut out = BTreeMap::new();
     for dir in std::fs::read_dir(root).with_context(|| root.display().to_string())? {
         let dir = dir?;
@@ -109,7 +109,7 @@ fn tape_days(root: &Path) -> Result<BTreeMap<String, BTreeSet<i64>>> {
     Ok(out)
 }
 
-fn read_notices(path: &Path, u: &parse::Universe) -> Result<Vec<Notice>> {
+pub(crate) fn read_notices(path: &Path, u: &parse::Universe) -> Result<Vec<Notice>> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
     let mut out = Vec::new();
     for line in text.lines() {
@@ -161,7 +161,7 @@ fn read_notices(path: &Path, u: &parse::Universe) -> Result<Vec<Notice>> {
 }
 
 /// A tsv: the header, then the asked columns of every line.
-fn columns(path: &Path, names: &[&str]) -> Result<Vec<Vec<String>>> {
+pub(crate) fn columns(path: &Path, names: &[&str]) -> Result<Vec<Vec<String>>> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
     let mut lines = text.lines();
     let head: Vec<&str> = lines.next().context("empty")?.split('\t').collect();
@@ -179,7 +179,7 @@ fn columns(path: &Path, names: &[&str]) -> Result<Vec<Vec<String>>> {
         .collect())
 }
 
-fn read_blows(path: &Path) -> Result<BTreeMap<String, Vec<Blow>>> {
+pub(crate) fn read_blows(path: &Path) -> Result<BTreeMap<String, Vec<Blow>>> {
     let mut out: BTreeMap<String, Vec<Blow>> = BTreeMap::new();
     for row in columns(path, &["coin", "t0", "ref", "ext", "status"])? {
         let [coin, t0, reference, ext, status] = row.as_slice() else {
@@ -198,7 +198,7 @@ fn read_blows(path: &Path) -> Result<BTreeMap<String, Vec<Blow>>> {
     Ok(out)
 }
 
-fn read_lots(path: &Path) -> Result<BTreeMap<String, Vec<i64>>> {
+pub(crate) fn read_lots(path: &Path) -> Result<BTreeMap<String, Vec<i64>>> {
     let mut out: BTreeMap<String, Vec<i64>> = BTreeMap::new();
     for row in columns(path, &["coin", "t_in_ms"])? {
         let [coin, t] = row.as_slice() else { continue };

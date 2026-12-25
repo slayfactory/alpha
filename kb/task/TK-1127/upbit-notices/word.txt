@@ -1,0 +1,9 @@
+after a won notice the way goes on
+won pairs 13, moved 1 % within 120 s 13, from h+5s: up first 8, down first 4, neither 1; p against 1/3 0.0188; by notice 8/12 (tied 0) p 0.0188
+kind	pairs	no_print	moved_before	h_1pct	h_2pct	median_h_ms	median_h2_ms	jump_with_news	median_jump_pct
+won	13	0	1	13	12	1175	1175	13/13	+14.28
+other_new	18	0	0	17	17	1382	1382	17/17	+14.66
+delist	5	0	3	5	5	271	499	5/5	+4.90
+caution	13	0	4	12	9	1282	1030	12/12	+2.15
+urge	6	0	3	6	3	13171	15000	4/6	+0.17
+caution_off	2	0	1	2	2	1547	1547	2/2	+5.34
