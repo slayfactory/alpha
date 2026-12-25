@@ -18,5 +18,8 @@ bytes = "1"
 chrono = "0.4"
 flate2 = "1"
 parquet = { version = "60", default-features = false, features = ["zstd"] }
+# TK-1127 `mark-spot --stage alpha-*`: the public endpoints (the same versions as the library's).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
 zstd = "0.14"

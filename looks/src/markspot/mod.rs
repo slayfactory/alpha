@@ -8,6 +8,7 @@
     reason = "a study reader over tables of fixed shape: the indices are bounded by the arrays' own sizes (a wrong one must stop the reading), and ms, counts and bin numbers are far inside what f64, i64 and usize hold"
 )]
 
+mod alpha;
 mod fetch;
 mod leaders;
 mod plan;
@@ -31,9 +32,9 @@ pub const VENDOR: [&str; 5] = [
     "kraken_spot",
 ];
 
-#[derive(clap::Args, Debug)]
+#[derive(clap::Args, Debug, Clone)]
 pub struct Args {
-    /// plan | fetch | read
+    /// plan | fetch | read | alpha-{fetch,tardis,came,index,see,open,turn,lots}
     #[arg(long)]
     pub stage: String,
     /// plan, lists, small outputs
@@ -55,6 +56,15 @@ pub struct Args {
     pub lag: Option<i64>,
     #[arg(long, default_value_t = 6)]
     pub threads: usize,
+    /// alpha stages: the work directory of `plan` (its `hours.tsv`, `sources.tsv`)
+    #[arg(long, default_value = "/data/tk1125/mark-spot")]
+    pub plan: PathBuf,
+    /// alpha stages: the live strategy's lots (only coin and send moment are read)
+    #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
+    pub live: PathBuf,
+    /// alpha stages: the lots against the wave (only coin and send moment are read)
+    #[arg(long, default_value = "/data/tk1125/mark-fade/trade/lots.tsv")]
+    pub wave: PathBuf,
 }
 
 pub fn run(a: &Args) -> Result<()> {
@@ -62,7 +72,12 @@ pub fn run(a: &Args) -> Result<()> {
         "plan" => plan::run(a),
         "fetch" => fetch::run(a),
         "read" => read::run(a),
-        s => bail!("unknown stage {s}"),
+        s => {
+            if !alpha::run(a)? {
+                bail!("unknown stage {s}");
+            }
+            Ok(())
+        }
     }
 }
 

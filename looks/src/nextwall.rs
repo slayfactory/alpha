@@ -346,6 +346,9 @@ fn spot(a: &Args, name: &str, rows: &[Mark]) -> Option<second::Spot> {
         tape: a.spot_tape.clone(),
         lag: None,
         threads: 1,
+        plan: PathBuf::new(),
+        live: PathBuf::new(),
+        wave: PathBuf::new(),
     };
     let list: Vec<markspot::Source> = markspot::sources(&look)
         .ok()?
