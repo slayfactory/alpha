@@ -111,6 +111,7 @@ fn in_time(e: &Event) -> bool {
 
 /// The size a signal says of the next row, %, and of the next two.
 type Says = fn(&Event) -> Option<(f64, f64)>;
+type Keep = fn(&Event) -> bool;
 
 fn a_says(e: &Event) -> Option<(f64, f64)> {
     e.known.and_then(|k| k.a)
@@ -149,8 +150,7 @@ fn table(events: &[Event]) -> String {
     let mut out = String::from(
         "signal\tgroup\tsize\tevents\tcoins\tcoin_days\tevents_10ms\tcoin_days_10ms\trow_way\trow_size\trow_med\trow_p10\trow_p90\trow_least\ttwo_way\ttwo_size\ttwo_med\ttwo_p10\ttwo_p90\tms_left_10_50_90\tunder_10ms\tno_next_row\n",
     );
-    let groups: [(&str, fn(&Event) -> bool); 2] =
-        [("all", |_| true), ("at the wall", |e| e.at_wall)];
+    let groups: [(&str, Keep); 2] = [("all", |_| true), ("at the wall", |e| e.at_wall)];
     for (group, keep) in groups {
         let kept: Vec<&Event> = events.iter().filter(|e| keep(e)).collect();
         for (name, says) in [("a cap", a_says as Says), ("c futures", c_says as Says)] {
@@ -195,7 +195,7 @@ fn came_there(events: &[Event]) -> String {
             })
             .collect()
     };
-    let groups: [(&str, fn(&Event) -> bool); 3] = [
+    let groups: [(&str, Keep); 3] = [
         ("all", |_| true),
         ("10 ms and more left", in_time),
         ("at the wall", |e| e.at_wall),

@@ -31,7 +31,7 @@ pub(crate) fn scan(coin: &str, rows: &[Mark]) -> (Vec<After>, Vec<usize>) {
             continue;
         };
         // a chain goes on when the row before this one was the last one of it, the same way
-        if run.0 + 1 == k && run.1 == way {
+        if run.0 + 1 == k && run.1 * way > 0.0 {
             run = (k, way, run.2 + 1);
         } else {
             if run.2 > 1 {
@@ -56,6 +56,8 @@ pub(crate) fn scan(coin: &str, rows: &[Mark]) -> (Vec<After>, Vec<usize>) {
     (out, chains)
 }
 
+type Of = fn(&After) -> Option<f64>;
+
 fn text(out: &mut String, name: &str, v: &[&After]) {
     let coins: BTreeSet<&str> = v.iter().map(|x| x.coin.as_str()).collect();
     let days: BTreeSet<String> = v.iter().map(|x| coin_day(&x.coin, x.t)).collect();
@@ -67,8 +69,7 @@ fn text(out: &mut String, name: &str, v: &[&After]) {
         coins.len(),
         days.len()
     );
-    let steps: [(&str, fn(&After) -> Option<f64>); 2] =
-        [("index", |x| x.index), ("mark", |x| x.mark)];
+    let steps: [(&str, Of); 2] = [("index", |x| x.index), ("mark", |x| x.mark)];
     for (what, of) in steps {
         let m: Vec<f64> = v.iter().filter_map(|x| of(x)).collect();
         let same: Vec<(String, bool)> = v

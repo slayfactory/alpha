@@ -392,8 +392,10 @@ fn coin(
     out
 }
 
+type ByCoin = BTreeMap<String, Vec<Blow>>;
+
 /// (blows by coin, all of 5 % and more, of them dropped by name, without a bound)
-fn blows(a: &Args) -> Result<(BTreeMap<String, Vec<Blow>>, [usize; 3])> {
+fn blows(a: &Args) -> Result<(ByCoin, [usize; 3])> {
     let text = std::fs::read_to_string(&a.exinfo).context("exinfo")?;
     let all: BTreeMap<String, Vec<String>> = serde_json::from_str(&text)?;
     let bounds: HashMap<String, f64> = all
