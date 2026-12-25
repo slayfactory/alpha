@@ -20,6 +20,8 @@ const SEEN: f64 = 2.8 * 1.4;
 
 type Sign = fn(&Obs) -> Option<bool>;
 type Outcome = fn(&Obs) -> bool;
+/// A part of the object by name.
+type Keep = fn(&Obs) -> bool;
 /// The number whose fifths the groups are compared inside; `None` = no cells.
 type By = Option<fn(&Obs) -> f64>;
 
@@ -292,7 +294,7 @@ fn signs(out: &mut String, rows: &[&Obs]) {
 }
 
 fn parts(out: &mut String, rows: &[&Obs]) {
-    let all: [(&str, fn(&Obs) -> bool); 5] = [
+    let all: [(&str, Keep); 5] = [
         ("rises", |o| o.w > 0.0),
         ("falls", |o| o.w < 0.0),
         ("October", |o| month(o) == 0),

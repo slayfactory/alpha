@@ -70,7 +70,7 @@ Grid p0 of the live pass. A «row» = the nearest mark row of 1 % and more, the 
 | diff inside distance | +8.6 [+2.9; +14.3] | +11.0 [-2.4; +23.3] |
 | row before the send only, raw | 55.0 (60) against 39.1 (133) | 3 against 19: nothing |
 
-**It is not a sign for the send:** for 85 of 100 blows and 90 of 100 sends the row prints after the order has gone, and S is then not known when we send. It says how the stick stands at the row. 2 263 blows and sends of closed days were not read.
+**It is not a sign for the send:** where there is a row at all, for 85 of 100 blows and 90 of 100 sends it prints after the order has gone, and S is then not known when we send. It says how the stick stands at the row. 2 263 blows and sends of closed days were not read.
 
 ## Attack
 
