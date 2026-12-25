@@ -12,12 +12,17 @@ rm -rf $C; mkdir -p $C/rows
 # $1 flight, $2 cut name, $3 awk condition of a walk row to keep (col c[...]), $4 space list of coins to drop
 one() {
   d=$1; n=$2; O=$C/$d-$n; mkdir -p $O
-  awk -F'\t' -v a=$EVE_A -v b=$EVE_B -v how="$3" -v drop="$4" '
-    BEGIN{m=split(drop, q, " "); for(i=1;i<=m;i++) no[q[i]]=1}
+  # a best-three cut reads its own row and the 2 % row alone (the reader takes about 6 GB with all five)
+  rows="b200:1504 b050:3001 b100:3002 b150:3003 b300:3004"
+  if [ $n != eve ]; then k=${n#*-}; rows="b200:1504"; case $k in b050) rows="$rows b050:3001";; b100) rows="$rows b100:3002";; b150) rows="$rows b150:3003";; b300) rows="$rows b300:3004";; esac; fi
+  cells=""; ids=""
+  for x in $rows; do cells="$cells --cell ${x%:*}:$d:${x#*:}"; ids="$ids ${x#*:}"; done
+  awk -F'\t' -v a=$EVE_A -v b=$EVE_B -v how="$3" -v drop="$4" -v ids="$ids" '
+    BEGIN{m=split(drop, q, " "); for(i=1;i<=m;i++) no[q[i]]=1; m=split(ids, q, " "); for(i=1;i<=m;i++) keep[q[i]]=1}
     NR==1{for(i=1;i<=NF;i++) c[$i]=i; print; next}
-    { t=$(c["t_in_ms"])+0; if(how=="eve" && t>=a && t<=b) next; if($(c["coin"]) in no) next; print }' $W/read/f$d/walk.tsv > $O/walk.tsv
+    { t=$(c["t_in_ms"])+0; if(how=="eve" && t>=a && t<=b) next; if($(c["coin"]) in no || !($(c["cell"]) in keep)) next; print }' $W/read/f$d/walk.tsv > $O/walk.tsv
   $BIN book hold --run $W/sn$d/p0 $W/sn$d/p500 $W/sn$d/p250 $W/sn$d/p750 --walk $O/walk.tsv --days /data/tk1125/blow-elsewhere/days.tsv --threads 1 --out $O/tables \
-    --cell b200:$d:1504 --cell b050:$d:3001 --cell b100:$d:3002 --cell b150:$d:3003 --cell b300:$d:3004 > $O/hold.log 2> $O/hold.err || { tail -3 $O/hold.err; return 1; }
+    $cells > $O/hold.log 2> $O/hold.err || { tail -3 $O/hold.err; return 1; }
   rm $O/walk.tsv
 }
 jobs=""
@@ -32,7 +37,7 @@ for d in 2 4 8 12 20; do
   done
 done
 export -f one; export P W C BIN EVE_A EVE_B
-xargs -P 8 -n 4 bash -c 'set -eu; drop=$(echo "$3" | tr "," " "); [ "$drop" = - ] && drop=""; one "$0" "$1" "$2" "$drop"' < $C/list
+xargs -P 5 -n 4 bash -c 'set -eu; drop=$(echo "$3" | tr "," " "); [ "$drop" = - ] && drop=""; one "$0" "$1" "$2" "$drop"' < $C/list
 while read -r d n how coins; do
   t=$C/$d-$n/tables/hold-rows.tsv
   if [ $n = eve ]; then
