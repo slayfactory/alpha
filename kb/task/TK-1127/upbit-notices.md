@@ -1,7 +1,9 @@
 # TK-1127 / H-567: Upbit's notices beside Binance's futures (blind count, run)
 25.12.2026, executor. Page: `upbit-notices-draft.md`. All numbers **measured**. No $, no lot, no exit; no verdict on money.
 ## Result
-**By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`).
+**By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15 by the buyer's print, 5 of 15 by the last print. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`).
+
+The 60 is an upper reading: on GTC, BMT, HAEDAL and IOTX the price at h + 5 s stood at the exchange's price limit, the first buyer's print came 370 - 785 ms later, 1.8 - 4.5 thousand $ were bought there in the next second and the rest 3 % higher: one step of the limit is the bar itself. Without the four 5 of 11; from the worst buyer's price of the next second 8 of 15 (verifier). From h + 30 s that price is 0.55 % worse at the middle and the hour still gives + 10.9 %, 12 of 16 over zero. At a true 65 fifteen pairs miss the bar in 44 cases of 100 (model).
 
 The same by the title alone, as the page was written:
 **«After a won notice the way goes on»**: by the page's word, met by one pair. From h + 5 s, + 3 % came before - 1.5 % in **8 of 12 decided pairs** (67 of 100; the bar is 65), p against 1/3 = 0.019; by notice the same 8 of 12 (no notice has two won pairs); 13 pairs, 1 neither.
@@ -68,14 +70,14 @@ Median adverse from our price, h + 5 s: won - 1.7 (page), - 1.9 (text); per pair
 No lot entered later than 60 s. Beside the count: 24 of the 28 lots have `sd` = -1 (short, against the rise; `lots.tsv`, read off the column).
 ## Count 5: other days and own jumps
 - Other days (same clock time, up to 78 per pair, no notice of either exchange that day): median way 0.0 at every horizon in every kind; up share of decided 8 - 19 of 100. The 1/3 of the walk is strict: within 60 min the nearer barrier is reached more often.
-- Own jumps (1 s way of half the notice's jump or more, no notice within an hour, 60 min apart, up to 50): only 3 won pairs have any. HYPE's jump was 0.10 %, so its bar is 0.05 % and it gives 50 of the 58 (2 up, 5 down). GTC and MEME2 (bar over 4 %): 1 up, 5 down. **Not the same as the notices**, on very few pairs.
+- Own jumps (1 s way of half the notice's jump or more, no notice within an hour, 60 min apart, up to 50): only 3 won pairs have any. HYPE went + 1.0 % between 1.2 and 1.9 s after the stamp; h is the 1 % print at the end of it, so the "jump" of 0.10 % is only the rest, and its 50 own jumps (bar 0.05 %) compare nothing. Left: 8 own jumps of GTC and MEME2, 1 up, 5 down. **Not the same as the notices**, on very few pairs.
 ## Names (`upbit-notices/pairs.tsv`, committed before any price)
 - 66 notices: won 19, other new 9, delisting 11, caution 19, urge 6, caution off 2. 84 rows of notice x coin, **57 pairs read**.
 - Out, 27 rows: contract settled (PUFFER, WAVES, REI) or none on Binance (POD BLAST DNT HBD MPLX AXIS CARDS SANC REQ USDS DBR FLR RITUAL OUSD FDUSD AHT VERONA AEON). Won notices lost: 6 of 19 (POD PUFFER MPLX AXIS CARDS SANC).
 - Ruled «same coin» with a reason in the table: MEME2 (Memecoin), US (Talus), ON (Orochi), LIT (Lighter), MANTRA (renamed OM). No doubt left.
 ## Attacked
 - **Three pairs by hand** from Binance's public aggTrades files (not the tick store): NMR, GTC, KAIA. h (1042, 1372, 1121 ms), jump (+ 14.28, + 9.44, + 14.99 %), first barrier (down, up, down), furthest for and against: all equal. Our taker price at h + 5 s: ms waited (1, 658, 3) and way at 60 m equal too.
-- By month (won, decided): October 5 up 3 down, November 1 up (1 neither), December 2 up 1 down. No coin appears twice.
+- By month (won, decided): October 5 up 3 down, November 1 up (1 neither), December 2 up 1 down. By the text: October 5 / 3, November 1 / 1 (1 neither), December 3 / 2. No coin is twice among the won (STRK stands in both kinds).
 - **After the fact, not on the page:** new KRW listings 2 up 2 down 1 neither, KRW added to a listed coin 6 up 2 down. At 60 min 10 of 13 are still past the h + 5 s price; 3 of the 4 «down» pairs later ran over + 3 %.
 ## Deviations from the page
 1. The page's «caution (19)» is `caution_on` alone; the 6 `urge` and 2 `caution_off` notices are in none of its kinds: rows of their own, urge read down, caution off read up.
