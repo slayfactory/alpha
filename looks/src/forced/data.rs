@@ -1,9 +1,8 @@
 //! What the fetched files hold of each blow of the open half: rows and prints of every venue.
 
 use super::fetch::{liqs_of, path, unpack, Liq, Trade};
-use super::{binance, blows, may_trade, names, Args, Blows, Name, Seen, DAY, HOUR, VENUES};
+use super::{binance, blows, may_trade, names, Args, Blows, Seen, HOUR, VENUES};
 use anyhow::{Context, Result};
-use std::collections::HashMap;
 
 /// The longest window a row's absence or presence is asked about before `t`.
 pub const BACK: i64 = 65_000;
@@ -37,7 +36,6 @@ pub struct Data {
     pub seen: Vec<Option<Seen>>,
     /// by blow, then venue; empty for the shut half
     pub venues: Vec<Vec<Venue>>,
-    pub names: HashMap<(usize, String), Name>,
     pub doubles: [usize; 4],
 }
 
@@ -129,7 +127,6 @@ pub fn load(a: &Args) -> Result<Data> {
             doubles[k] += d[k];
         }
     }
-    let _ = DAY;
     let mut blows = blows;
     let shut: Vec<_> = blows.list.iter().filter(|b| !b.open).cloned().collect();
     blows.list = list;
@@ -138,7 +135,6 @@ pub fn load(a: &Args) -> Result<Data> {
         blows,
         seen,
         venues,
-        names,
         doubles,
     })
 }

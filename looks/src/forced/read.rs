@@ -1,8 +1,8 @@
 //! The label, the word, the eight rows without a word, the attack and the row of the end. The difference seen at 80 of 100 is printed before the word.
 
-use super::data::{load, stick_rows, Data, BACK};
+use super::data::{load, stick_rows, Data};
 use super::stats::{band, dealt, part, Item};
-use super::{Args, Blow, Print, Seen, DAY, VENUES};
+use super::{Args, Blow, Print, Seen, DAY};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -638,7 +638,6 @@ pub fn run(a: &Args) -> Result<()> {
         let b = band(&forced_items);
         writeln!(s, "moments in all {moments_all}; forced silence minus Binance silence at an equal way travelled (5-6, 6-8, 8 %+): {:+.1} points, band {:+.1} {:+.1}", 100.0 * b.d, 100.0 * b.lo, 100.0 * b.hi)?;
     }
-    let _ = (BACK, VENUES);
     std::fs::write(a.out.join("read.txt"), &s)?;
     print!("{s}");
     Ok(())
