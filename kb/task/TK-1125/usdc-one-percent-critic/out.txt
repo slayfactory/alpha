@@ -1,0 +1,71 @@
+=== late.rs
+episodes 208; with a book in the 1 s before 193; hit by the standing state 5
+states stamped while the order stood: in all 11, episodes with one or more 11; hit by one of them 0; in 4 ms: 20 in 20
+the first state after the order was gone shows a quote at our old price or through it: 18, of them not hit before 18; the state comes within 5 / 10 / 20 / 40 / 100 ms: [(27, 0), (55, 1), (117, 4), (185, 12), (189, 12)]
+no book, or hit by the standing, a new or the first state after: 32
+ms the order still stands after the fair passed it: median 3 mean 2.7 most 4
+fills with a held hour 208 (no hour held 24); the first state stamped after the sweep, ms: 10th 3 median 18 90th 30 99th 61016; over 1 s 9; none 0
+
+=== power.rs (a model)
+lots 232, mean $ 357, mean edge 0.652 % of $
+days	slip past 0.33 %	late lots	sd %	common	plan $ a lot	plan $ in 40 days	sd $ a lot	word said, of 100: at the plan	at a true zero	seen at 80 of 100, $ a lot
+40	0.05	0	0.3	0.2	0.83	192	2.68	97	0.0	0.7
+40	0.05	0	0.5	0.2	0.83	192	3.15	77	0.0	0.9
+40	0.05	0	0.5	0	0.83	192	3.14	83	0.0	0.8
+40	0.05	0	0.8	0.2	0.83	192	4.01	61	0.3	1.1
+40	0.05	20	0.3	0.2	0.48	120	2.87	27	0.0	0.7
+40	0.05	20	0.5	0.2	0.48	120	3.31	21	0.0	0.9
+40	0.05	20	0.5	0	0.48	120	3.32	23	0.0	0.8
+40	0.05	20	0.8	0.2	0.48	120	4.18	14	0.0	1.1
+40	0.05	32	0.3	0.2	0.29	77	2.96	2	0.0	0.8
+40	0.05	32	0.5	0.2	0.29	77	3.39	6	0.0	0.8
+40	0.05	32	0.5	0	0.29	77	3.40	9	0.0	0.7
+40	0.05	32	0.8	0.2	0.29	77	4.27	8	0.7	1.1
+40	0.15	20	0.3	0.2	0.11	27	2.87	0	0.0	0.7
+40	0.15	20	0.5	0.2	0.11	27	3.31	1	0.0	0.8
+40	0.15	20	0.5	0	0.11	27	3.31	1	0.0	0.8
+40	0.15	20	0.8	0.2	0.11	27	4.21	1	0.3	1.2
+79	0.05	20	0.5	0.2	0.48	120	3.32	74	0.0	0.6
+79	0.15	20	0.5	0.2	0.11	27	3.32	1	0.3	0.6
+293 before October	0.05	20	0.5	0.2	0.48	120	3.32	100	0.0	0.3
+293 before October	0.15	20	0.5	0.2	0.11	27	3.32	6	0.0	0.3
+3 times 40 (756 lots)	0.05	20	0.5	0.2	0.48	120	3.32	89	0.0	0.5
+4 times 40 (1008 lots)	0.05	20	0.5	0.2	0.48	120	3.32	100	0.3	0.4
+
+=== agg7.awk
+fills	232	in crowded windows, 38 coins, step 0.2 %	117
+top 20:	103	crowded at 0.2 %	30	left	73	(at 0.1 % as I read it before:		crowded)	mean $	400.478	mean edge %	0.661973	500 $+: not gone	46	gone	6
+edge	under .37	53	mean	-0.209135	$	19554.7	not gone half of D	12
+edge	.37 - .5	7	mean	0.445334	$	2770.7	not gone half of D	5
+edge	.5 - .8	21	mean	0.675598	$	8961.2	not gone half of D	20
+edge	.8 and more	151	mean	0.98526	$	51595	not gone half of D	150
+
+=== orders sent (fills.rs)
+coin-days 1458 thin rows 72547175 deep rows 256943559 hours a coin silent past 1 s 16783 of 34992
+coins	rule	10 s: median 99th 99.9th busiest	share over 300	minute: median 99th 99.9th busiest	share over 1200	a day
+1	step 0.1 %	0 2 8 126	0.0000 % (0)	0 12 34 262	0.0000 % (0)	2076
+1	step 0.2 %	0 2 2 26	0.0000 % (0)	0 4 10 56	0.0000 % (0)	554
+1	0.1 % + silence	4 12 14 126	0.0000 % (0)	24 50 56 262	0.0000 % (0)	34207
+1	0.2 % + silence	4 10 12 26	0.0000 % (0)	24 50 56 64	0.0000 % (0)	32686
+1	0.1 %, 8 ms apart	0 2 8 98	0.0000 % (0)	0 12 32 232	0.0000 % (0)	2061
+5	step 0.1 %	2 18 50 960	0.0043 % (15)	8 84 238 1834	0.0052 % (3)	19326
+5	step 0.2 %	0 6 16 354	0.0003 % (1)	2 26 72 556	0.0000 % (0)	5245
+5	0.1 % + silence	24 42 54 960	0.0043 % (15)	146 220 262 1834	0.0052 % (3)	207277
+5	0.2 % + silence	22 40 46 354	0.0003 % (1)	138 216 232 556	0.0000 % (0)	193196
+5	0.1 %, 8 ms apart	2 16 44 598	0.0029 % (10)	8 78 222 1368	0.0052 % (3)	18789
+10	step 0.1 %	2 34 102 3110	0.0150 % (52)	18 176 576 8614	0.0260 % (15)	40660
+10	step 0.2 %	0 12 34 1392	0.0020 % (7)	4 52 166 3696	0.0052 % (3)	11168
+10	0.1 % + silence	52 76 110 3110	0.0153 % (53)	310 410 584 8614	0.0260 % (15)	433950
+10	0.2 % + silence	48 74 80 1392	0.0020 % (7)	296 396 422 3696	0.0052 % (3)	404458
+10	0.1 %, 8 ms apart	2 34 92 1876	0.0113 % (39)	18 170 524 5562	0.0208 % (12)	39443
+20	step 0.1 %	6 64 194 6398	0.0469 % (162)	38 332 1066 15332	0.0903 % (52)	82032
+20	step 0.2 %	0 22 64 3078	0.0075 % (26)	10 100 312 6568	0.0139 % (8)	22572
+20	0.1 % + silence	116 156 214 6398	0.0509 % (176)	704 838 1190 15332	0.0990 % (57)	1000283
+20	0.2 % + silence	112 146 160 3078	0.0078 % (27)	676 798 896 6568	0.0139 % (8)	940823
+20	0.1 %, 8 ms apart	6 62 182 4394	0.0408 % (141)	38 318 988 10642	0.0747 % (43)	79892
+38	step 0.1 %	12 124 380 10778	0.1539 % (532)	82 650 2208 24844	0.2917 % (168)	174215
+38	step 0.2 %	2 40 112 5708	0.0179 % (62)	18 182 572 11288	0.0312 % (18)	43652
+38	0.1 % + silence	204 294 488 10782	0.8232 % (2845)	1222 1624 2726 24890	57.4358 % (33083)	1779980
+38	0.2 % + silence	192 250 280 5712	0.0336 % (116)	1148 1384 1588 11334	28.5694 % (16456)	1649416
+38	0.1 %, 8 ms apart	12 118 348 7716	0.1337 % (462)	80 622 1948 19468	0.2448 % (141)	169273
+coin: orders a day (step 0.1 %), its busiest 10 s, posts after a silence a day
