@@ -41,6 +41,8 @@ Rows 1 - 13, where not marked, were read on the old clock (base 1 000 - 1 039 $)
 
 **When many coins move at once (25.12).** 15 hours with 20 and more coins blown one way: 39 lots, +39 $, +0.20 R [-0.76; +0.70]; 24 of them in one hour, 23 October 19 h, 22 of IRYSUSDT. The crash of 4 December: 6 lots, +18 $. No ban and no filter. The bound is the deposit: never more than 2 lots open, 437 $.
 
+**A coin under the exchange's ban (25.12, the exchange's own rule, not a filter of ours).** No order is sent on a contract whose new positions the exchange has forbidden: from the time its notice names, and in the last 30 minutes before a settlement at delisting. 176 of the 3 970 blows of 5 % stand there, 0 of the 1 625 lots of the four grids: no number above moves (`docs/research/reviews/tk1127-critic-2026-12-25-notice-trade.md` § 5). A new count on blows drops them first.
+
 **Against the stop (25.12).** Won lots stood 0.41 R against us at the middle, 0.94 at 90 of 100; no lot past its stop was kept. 13 lots a grid (+43 $) touched the stop and left in plus because the price came back in 8 ms: luck of the flight.
 
 ## How it is read (24.12, clean room)
