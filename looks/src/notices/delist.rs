@@ -7,6 +7,7 @@ use super::speed::first_away;
 use super::trade::{enter, path, trade_until, Outcome, Prints, HOUR, MIN, SEC};
 use super::{columns, utc};
 use crate::nextwall::DAY_MS;
+use crate::upbitpast::fetch::e8;
 use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -180,17 +181,6 @@ fn wanted(posts: &[Post]) -> BTreeSet<String> {
     out
 }
 
-/// A price of the file, x 1e8, without a float in between.
-pub fn e8(s: &str) -> Option<i64> {
-    let (whole, part) = s.split_once('.').unwrap_or((s, ""));
-    let mut frac = 0i64;
-    let mut digits = part.chars();
-    for _ in 0..8 {
-        frac = frac * 10 + i64::from(digits.next().and_then(|c| c.to_digit(10)).unwrap_or(0));
-    }
-    Some(whole.parse::<i64>().ok()? * 100_000_000 + frac)
-}
-
 struct Files<'a> {
     dir: &'a Path,
     /// symbol and day -> its prints
@@ -212,16 +202,17 @@ impl Files<'_> {
             let text =
                 std::fs::read_to_string(&file).with_context(|| file.display().to_string())?;
             let mut x = Prints::default();
-            for line in text.lines() {
+            // the header of a newer file starts with a letter
+            for line in text
+                .lines()
+                .filter(|l| l.starts_with(|c: char| c.is_ascii_digit()))
+            {
                 let f: Vec<&str> = line.split(',').collect();
                 let [_, price, _, _, _, t, bm, ..] = f.as_slice() else {
                     anyhow::bail!("{}: a short line", file.display());
                 };
-                let (Some(p), Ok(t)) = (e8(price), t.parse::<i64>()) else {
-                    continue; // the header
-                };
-                x.t.push(t);
-                x.p.push(p);
+                x.p.push(e8(price).with_context(|| file.display().to_string())?);
+                x.t.push(t.parse().with_context(|| file.display().to_string())?);
                 x.bm.push(bm.eq_ignore_ascii_case("true"));
             }
             anyhow::ensure!(!x.t.is_empty(), "{}: no print", file.display());

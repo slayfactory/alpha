@@ -325,14 +325,19 @@ fn a_ticker_is_not_a_product() {
 }
 
 mod delisting {
-    use crate::notices::delist::{e8, t_bar, word};
+    use crate::notices::delist::{t_bar, word};
     use crate::notices::trade::{enter, trade_until, Outcome, Prints};
+    use crate::upbitpast::fetch::e8;
 
     #[test]
     fn prices_and_the_word() {
-        assert_eq!(e8("0.0123"), Some(1_230_000));
-        assert_eq!(e8("12"), Some(1_200_000_000));
-        assert_eq!(e8("price"), None);
+        assert_eq!(e8("0.0123").unwrap(), 1_230_000);
+        assert_eq!(e8("12").unwrap(), 1_200_000_000);
+        // small prices of the archive carry an exponent
+        assert_eq!(e8("9.99E-4").unwrap(), 99_900);
+        assert!(e8("price").is_err());
+        assert!(e8("1.2.3").is_err());
+        assert!(e8("9.99E-4x").is_err());
         assert_eq!(t_bar(14), None);
         assert_eq!(t_bar(21), Some(1.725));
         assert!(word(&[1.0; 14]).starts_with("no word"));
