@@ -1,7 +1,9 @@
 use super::allowed;
 use super::fetch::e8;
 use super::stat::{band, holm, seen_at_80};
-use super::trade::{entry, first_second, largest_rise, pinned, trade, End, Tape, FEES_PCT, WORD};
+use super::trade::{
+    at_limit, entry, first_second, largest_rise, pinned, trade, End, Tape, FEES_PCT, WORD,
+};
 
 const P: i64 = 100_000_000;
 
@@ -116,4 +118,14 @@ fn holm_over_two_and_the_band() {
     let b = band(&[(1, 9.9), (2, 9.9), (3, -5.1), (4, 9.9)]);
     assert!((b.paid - 75.0).abs() < 1e-9 && b.paid_lo <= 75.0 && b.paid_hi >= 75.0);
     assert!(seen_at_80(75, 45).unwrap() > 45.0);
+}
+
+#[test]
+fn the_limit_is_a_late_buyer_and_a_higher_price() {
+    let wall = tape(&[(0, 1000, false), (700, 1020, false), (900, 1030, false)]);
+    assert_eq!(at_limit(&wall, 100, 1), Some(true));
+    // the buyer comes at once: not the wall
+    assert_eq!(at_limit(&wall, 650, 1), Some(false));
+    let low = tape(&[(0, 1000, false), (700, 1020, false)]);
+    assert_eq!(at_limit(&low, 100, 1), Some(false));
 }

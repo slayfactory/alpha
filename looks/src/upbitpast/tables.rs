@@ -155,7 +155,7 @@ pub fn gate(reads: &[Read]) -> Files {
         }
     }
     let head = format!(
-        "gate: seen pairs {} read, without h {}, no hearing {}, won heard {}, other heard {}\n",
+        "gate: seen pairs {} read, without h {}, first second under 3 % {}, won heard {}, other heard {}\n",
         reads.len(),
         reads.iter().filter(|r| r.h.is_none()).count(),
         reads
@@ -220,7 +220,7 @@ fn pair_rows(reads: &[Read]) -> String {
 /// The page's «Counted first».
 pub fn blind(reads: &[Read]) -> Files {
     let mut out = String::from(
-        "kind\tyear\tpairs\tdays\tposts\twithout_h\tno_hearing\theard\tpinned\tmoved_120s\tmoved_5pct_10min\tstep_under_1bp\n",
+        "kind\tyear\tpairs\tdays\tposts\twithout_h\tfirst_second_under_3pct\theard\tpinned\tmoved_120s\tmoved_5pct_10min\tstep_under_1bp\n",
     );
     let mut groups: BTreeMap<(&str, i32), Vec<&Read>> = BTreeMap::new();
     for r in reads {
@@ -456,7 +456,7 @@ fn trade_rows(set: &[&Read]) -> String {
                 d.e.t - p.stamp,
                 d.e.wait,
                 d.e.p,
-                trade::at_limit(&d.r.tape, d.e),
+                at_limit(d.r, s.after),
                 d.t.end,
                 d.t.ms,
                 d.t.net,
@@ -466,6 +466,61 @@ fn trade_rows(set: &[&Read]) -> String {
                 at[3],
             );
         }
+    }
+    out
+}
+
+fn at_limit(r: &Read, after: i64) -> bool {
+    r.h.and_then(|h| trade::at_limit(&r.tape, h + after, 1)) == Some(true)
+}
+
+/// A pair with `h` whose first second goes under 3 %: out of the words, a row of its own.
+fn small(reads: &[Read], won: bool) -> Vec<&Read> {
+    reads
+        .iter()
+        .filter(|r| r.pair.won == won && r.h.is_some() && r.first.is_some() && r.heard().is_none())
+        .collect()
+}
+
+/// Every pair, in the words or not: both starts, the way at 60 min, the limit.
+fn every_pair(reads: &[Read]) -> String {
+    let mut out = String::from(
+        "coin\tstamp_utc\tkind\tclass\tjump_pct\tat_limit_h5\twait5_ms\tnet5_pct\tway60_h5_pct\tat_limit_h30\twait30_ms\tnet30_pct\tway60_h30_pct\n",
+    );
+    for r in reads {
+        let class = if r.heard().is_some() {
+            "heard"
+        } else if r.h.is_some() {
+            "first second under 3 %"
+        } else {
+            "no h"
+        };
+        let _ = write!(
+            out,
+            "{}\t{}\t{}\t{class}\t{}",
+            r.pair.coin,
+            utc(r.pair.stamp),
+            if r.pair.won { "won" } else { "other" },
+            r.first
+                .map_or_else(|| "-".into(), |f| format!("{:+.2}", f.jump)),
+        );
+        for s in [WORD2, WORD1] {
+            match r.entry(s.after, 1, false) {
+                Some(e) => {
+                    let t = trade::trade(&r.tape, e, 1, WORD);
+                    let way = trade::ways(&r.tape, e, 1).unwrap_or_default().0[3];
+                    let _ = write!(
+                        out,
+                        "\t{}\t{}\t{:+.2}\t{way:+.2}",
+                        at_limit(r, s.after),
+                        e.wait,
+                        t.net
+                    );
+                }
+                None => out.push_str("\t-\t-\t-\t-"),
+            }
+        }
+        out.push('\n');
     }
     out
 }
@@ -638,9 +693,49 @@ pub fn words(reads: &[Read]) -> Files {
         WORD1,
     );
 
+    let under = small(reads, true);
+    let under_other = small(reads, false);
+    for sec in [30, 5] {
+        add(
+            &mut rows,
+            &format!("won, first second under 3 %, from h+{sec} 10/5"),
+            &under,
+            buy(sec, WORD),
+        );
+        add(
+            &mut rows,
+            &format!("without won, first second under 3 % (does not decide), from h+{sec} 10/5"),
+            &under_other,
+            buy(sec, WORD),
+        );
+    }
+    for (word, set, spec) in [("word 1", &won, WORD1), ("word 2", &pin, WORD2)] {
+        let at = pick(set, |r| at_limit(r, spec.after));
+        let off = pick(set, |r| !at_limit(r, spec.after));
+        add(
+            &mut rows,
+            &format!("{word}: price at our start at the limit"),
+            &at,
+            spec,
+        );
+        add(
+            &mut rows,
+            &format!("{word} without the pairs at the limit"),
+            &off,
+            spec,
+        );
+    }
+    let under30 = traded(&under, WORD1);
+    let under5 = traded(&under, WORD2);
+
     let mut ways =
         String::from("set\tpairs\tway_1m\tway_5m\tway_30m\tway_60m\tfor_middle\tagainst_middle\n");
-    for (name, set) in [("word 1", &one), ("word 2", &two)] {
+    for (name, set) in [
+        ("word 1", &one),
+        ("word 2", &two),
+        ("won, first second under 3 %, h+30", &under30),
+        ("won, first second under 3 %, h+5", &under5),
+    ] {
         let got: Vec<_> = set
             .iter()
             .filter_map(|d| trade::ways(&d.r.tape, d.e, 1))
@@ -665,14 +760,11 @@ pub fn words(reads: &[Read]) -> Files {
     );
     measures(&mut measured, "word 1", &one);
     measures(&mut measured, "word 2", &two);
-    for (name, set) in [("word 1", &one), ("word 2", &two)] {
-        let lim = set
-            .iter()
-            .filter(|d| trade::at_limit(&d.r.tape, d.e))
-            .count();
+    for (name, set, spec) in [("word 1", &one, WORD1), ("word 2", &two, WORD2)] {
+        let lim = set.iter().filter(|d| at_limit(d.r, spec.after)).count();
         let _ = writeln!(
             text,
-            "{name}: our price stands at the exchange's limit (proxy, ours) in {lim} of {} trades",
+            "{name}: the price at our start stands at the exchange's limit in {lim} of {} trades",
             set.len()
         );
     }
@@ -702,5 +794,6 @@ pub fn words(reads: &[Read]) -> Files {
         ("measures.tsv".into(), measured),
         ("placebo.tsv".into(), placebo),
         ("trades.tsv".into(), trade_rows(&won)),
+        ("every-pair.tsv".into(), every_pair(reads)),
     ]
 }

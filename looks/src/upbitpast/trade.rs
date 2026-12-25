@@ -215,21 +215,12 @@ pub fn pinned(f: First) -> bool {
     f.back <= 0.25 + 1e-9
 }
 
-/// Proxy (ours) of a price standing at the exchange's limit: our price is the highest print of 1 s on both sides of it and that price
-/// first appeared within 300 ms after a full second (the limit is moved once a second).
-pub fn at_limit(tape: &Tape, e: Entry) -> bool {
-    let a = tape.from(e.t - SEC);
-    let b = tape.t.partition_point(|&x| x <= e.t + SEC);
-    let Some(span) = tape.p.get(a..b) else {
-        return false;
-    };
-    if span.iter().any(|&p| p > e.p) {
-        return false;
-    }
-    span.iter()
-        .position(|&p| p == e.p)
-        .and_then(|i| tape.t.get(a + i))
-        .is_some_and(|&t| t.rem_euclid(SEC) <= 300)
+/// The price at `start` stands at the exchange's price limit: our side's first print waited over 250 ms and the worst price of the
+/// second after it is 2.5 % and more over the last print at `start`.
+pub fn at_limit(tape: &Tape, start: i64, sign: i64) -> Option<bool> {
+    let e = entry(tape, start, sign, false)?;
+    let (_, seen) = tape.view().last_at(start).filter(|&(_, p)| p > 0)?;
+    Some(e.wait > 250 && sign * (e.p - seen) * 1000 >= seen * 25)
 }
 
 /// The start of the largest 1 s rise within `[from, from + span)`, when it is at least `min_pct` %: the first print 1 % over the
