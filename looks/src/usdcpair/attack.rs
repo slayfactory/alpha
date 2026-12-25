@@ -29,6 +29,12 @@ pub fn attack(s: &mut String, coins: &[Coin]) {
         "- In the first 7 days after the USDC listing: {}.",
         count(&|(c, g)| g.t < c.onboard_ms + 7 * 86_400_000)
     );
+    let _ = writeln!(
+        s,
+        "- The USDT contract had not printed for over 100 ms: {}; over 1 s: {}.",
+        count(&|x| x.1.deep_age > 100),
+        count(&|x| x.1.deep_age > 1_000)
+    );
     let off = sorted(base.iter().map(|x| (x.1.sd - 1.0).abs() * 1e4).collect());
     let few = count(&|x| x.1.sd_n < 10);
     let _ = writeln!(s, "- Standing difference at these gaps, |sd - 1| bps: median {:.1}, worst tenth {:.1}, max {:.1}; under 10 samples in its 5 minutes: {few}.", at(&off, 50).unwrap_or(0.0), at(&off, 90).unwrap_or(0.0), at(&off, 100).unwrap_or(0.0));

@@ -160,6 +160,35 @@ fn gate(s: &mut String, coins: &[Coin]) {
         ),
         (
             format!(
+                "without the last two days of a contract that stopped trading ({})",
+                names.join(", ")
+            ),
+            base.iter().copied().filter(|x| kept(x)).collect(),
+        ),
+        (
+            "without those days, gaps of one aggTrades row too".into(),
+            base.iter()
+                .copied()
+                .filter(|x| kept(x) && x.1.rows > 1)
+                .collect(),
+        ),
+        (
+            "without gaps where the USDT contract had not printed for over 1 s".into(),
+            base.iter()
+                .copied()
+                .filter(|x| x.1.deep_age <= 1_000)
+                .collect(),
+        ),
+        (
+            "fine price step alone (< 0.01 %)".into(),
+            base.iter().copied().filter(|x| fine(x)).collect(),
+        ),
+        (
+            "coarse price step alone".into(),
+            base.iter().copied().filter(|x| !fine(x)).collect(),
+        ),
+        (
+            format!(
                 "without the top day {}",
                 day.map(date_of_day).unwrap_or_default()
             ),
@@ -249,6 +278,50 @@ fn by_d(s: &mut String, coins: &[Coin]) {
             count(&Gap::stood),
             count(&|g| g.stood() && money(g)),
             count(&|g| g.stood() && g.range_hit)
+        );
+    }
+}
+
+/// The D table again without the days a stopping contract was dying.
+fn without_stopped(s: &mut String, coins: &[Coin]) {
+    let gone = stopped(coins);
+    let _ = writeln!(s, "\n## The same without the stopped contract's last two days (BTC and ETH apart)\n\n| D % | gaps: all / without | stood: all / without | stood 500 $+: all / without | of the stood without them: $ median | back ms median | never % | USDT came of 100 |\n|---|---|---|---|---|---|---|---|");
+    for (i, d) in DS.iter().enumerate() {
+        let all = pick(coins, false, |(c, g)| !c.major() && g.d == i);
+        let rest: Vec<G> = all
+            .iter()
+            .copied()
+            .filter(|x| !gone.contains(&(x.0.usdc.as_str(), day_of(x.1.t))))
+            .collect();
+        let stood = |v: &[G]| v.iter().filter(|x| x.1.stood()).count();
+        let rich = |v: &[G]| v.iter().filter(|x| x.1.stood() && money(x.1)).count();
+        let of: Vec<G> = rest.iter().copied().filter(|x| x.1.stood()).collect();
+        let usd = sorted(of.iter().map(|x| x.1.usd).collect());
+        let back = sorted(
+            of.iter()
+                .filter(|x| !x.1.cut)
+                .map(|x| x.1.back_ms.map_or(f64::INFINITY, f))
+                .collect(),
+        );
+        let returned = of.iter().filter(|x| x.1.back_ms.is_some()).count();
+        let never = of
+            .iter()
+            .filter(|x| x.1.back_ms.is_none() && !x.1.cut)
+            .count();
+        let _ = writeln!(
+            s,
+            "| {} | {} / {} | {} / {} | {} / {} | {:.0} | {:.0} | {} | {} |",
+            d * 100.0,
+            all.len(),
+            rest.len(),
+            stood(&all),
+            stood(&rest),
+            rich(&all),
+            rich(&rest),
+            at(&usd, 50).unwrap_or(0.0),
+            at(&back, 50).unwrap_or(0.0),
+            pct(never, back.len()),
+            pct(of.iter().filter(|x| x.1.usdt_came).count(), returned),
         );
     }
 }
@@ -406,6 +479,7 @@ pub fn report(contracts: &[Contract], coins: &[Coin]) -> String {
     );
     gate(&mut s, coins);
     by_d(&mut s, coins);
+    without_stopped(&mut s, coins);
     months_and_ways(&mut s, coins);
     per_coin(&mut s, coins);
     step_hours_sticks(&mut s, coins);

@@ -3,6 +3,7 @@
 
 use super::engine::{f, median, Print};
 use super::feed::{deep_path, price, thin_day, thin_path, Deep};
+use alpha::breakout::xgrid::xcols::Day;
 use anyhow::{bail, Result};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -57,5 +58,53 @@ pub fn run(
             median(&mut v).unwrap_or(f64::NAN)
         );
     }
+    jumps(&mut s, d, &thin, usdc);
     Ok(s)
+}
+
+/// Where the USDC prints stand around the moment the USDT price jumps: a clock that ran ahead would put the answer before the jump.
+fn jumps(s: &mut String, d: &Day, thin: &[Print], usdc: &str) {
+    let mut starts: Vec<(i64, f64)> = Vec::new();
+    let mut old = 0usize;
+    for (&t, &p) in d.t.iter().zip(&d.p) {
+        while d.t.get(old + 1).is_some_and(|&x| x <= t - 10) {
+            old += 1;
+        }
+        let Some(&from) = d.p.get(old) else { continue };
+        let way = price(p) / price(from) - 1.0;
+        if way.abs() >= 3e-4 && starts.last().is_none_or(|&(l, _)| t - l >= 100) {
+            starts.push((t, way.signum()));
+        }
+    }
+    let bins: [(i64, i64); 8] = [
+        (-50, -11),
+        (-10, -1),
+        (0, 0),
+        (1, 4),
+        (5, 10),
+        (11, 20),
+        (21, 50),
+        (51, 200),
+    ];
+    let mut hit = [0usize; 8];
+    for &(t, way) in &starts {
+        let first = thin.partition_point(|x| x.t < t - 50);
+        let mut last = first.checked_sub(1).and_then(|i| thin.get(i)).map(|x| x.p);
+        for x in thin.iter().skip(first).take_while(|x| x.t <= t + 200) {
+            // a print that moved the thin price the jump's way
+            if last.is_some_and(|l| (x.p - l) * way > 0.0) {
+                for (n, &(a, b)) in hit.iter_mut().zip(&bins) {
+                    if (a..=b).contains(&(x.t - t)) {
+                        *n += 1;
+                    }
+                }
+            }
+            last = Some(x.p);
+        }
+    }
+    let _ = writeln!(s, "\nUSDT jumps of 3 bps and more inside 10 ms: {}. {usdc} prints that moved its price the same way, by their time from the jump:\n\n| ms from the jump | prints | prints per ms |\n|---|---|---|", starts.len());
+    for (n, (a, b)) in hit.iter().zip(bins) {
+        let k = f(i64::try_from(*n).unwrap_or(0));
+        let _ = writeln!(s, "| {a} … {b} | {n} | {:.2} |", k / f(b - a + 1));
+    }
 }
