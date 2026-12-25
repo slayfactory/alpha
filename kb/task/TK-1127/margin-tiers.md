@@ -40,11 +40,12 @@ closed half stays closed.**
 | 5 % within 1 s, T-60 to T+180 | 2.9 % | 3.5 % | -4.1 to +2.6 |
 
 - Tighter 8.5 % against 5.4 % in the hour; looser none of 44 (none of 99 on other days); mixed and same none in the hour.
-- Announced a day or more ahead: 3.3 % against 1.1 % (4 and 3 cases, a group picked after the look). Under 2 h: 5.3 against 6.7.
+- Announced a day or more ahead: 3.3 % against 1.1 % (4 and 3 cases, a group picked after the look). 2 - 24 h: 14.3
+  against 11.8; under 2 h: 5.3 against 6.7.
 - A coin calm the day before (24 h range up to 11.9 %): no stick in the hour on either side. A stormy one: 6.9 against 6.2.
 - When in the hour: the 8 cases are too few for a place. Sticky minutes after T+60 are more on the day of T (33 against 18 a
   100 looks), one contract (UXLINK, 23.09.2025) holds many of them.
-- Which way, how far: of the 8, 3 closed up and 5 down; median widest minute 6.0 % (other days: 8 up, 3 down, 7.2 %).
+- Which way, how far: the widest minute of the 8 closed up in 3, down in 5; median widest minute 6.0 % (other days: up 8, down 3, 7.2 %).
 - Way from T, mean (median), %, before fees; a short is the mirror:
 
 | | +5 | +15 | +60 | +180 |
