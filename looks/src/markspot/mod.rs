@@ -12,6 +12,7 @@ mod alpha;
 mod fetch;
 mod leaders;
 mod plan;
+mod pools;
 pub(crate) mod read;
 
 use anyhow::{bail, Result};
@@ -34,7 +35,7 @@ pub const VENDOR: [&str; 5] = [
 
 #[derive(clap::Args, Debug, Clone)]
 pub struct Args {
-    /// plan | fetch | read | alpha-{fetch,tardis,came,index,see,open,turn,lots}
+    /// plan | fetch | read | alpha-{fetch,tardis,came,index,see,open,turn,lots} | pool-{rough,exact}
     #[arg(long)]
     pub stage: String,
     /// plan, lists, small outputs
@@ -68,6 +69,12 @@ pub struct Args {
     /// alpha-fetch: these coins only; their lines replace those of the tables written before
     #[arg(long, value_delimiter = ',')]
     pub only: Vec<String>,
+    /// pool stages: the downloaded candles and events
+    #[arg(long, default_value = "/dev/shm/tk1127-pools")]
+    pub dex: PathBuf,
+    /// pool stages: the tables
+    #[arg(long, default_value = "/data/tk1127/pools")]
+    pub dex_out: PathBuf,
 }
 
 pub fn run(a: &Args) -> Result<()> {
@@ -76,7 +83,7 @@ pub fn run(a: &Args) -> Result<()> {
         "fetch" => fetch::run(a),
         "read" => read::run(a),
         s => {
-            if !alpha::run(a)? {
+            if !alpha::run(a)? && !pools::run(a)? {
                 bail!("unknown stage {s}");
             }
             Ok(())

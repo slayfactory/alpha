@@ -3,7 +3,7 @@
 //! Alpha's last trade), `alpha-see` / `alpha-open` (the next row foretold with and without Alpha, open half only), `alpha-turn` (who turns first in a
 //! blow, open half only), `alpha-lots` (counts over our lots, open half only). No $ of any lot is read, no lot is split by money.
 
-mod came;
+pub(super) mod came;
 mod index;
 mod mark;
 pub(crate) mod net;
