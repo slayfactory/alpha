@@ -161,10 +161,14 @@ fn a_moment_is_every_row_received_after_the_touch_while_alive() {
         sell(2_050, 86.0),
     ];
     let m = moments(&stick(&rows, &tape, 2_500));
-    // the row of 0 was received before the touch at 104, the row of 3 000 after the stick
+    // the row of 0 was received before the touch at 104; the row of 3 000 comes after the stick, marked so
     assert_eq!(
         m.iter().map(|x| (x.k, x.t)).collect::<Vec<_>>(),
-        vec![(1, 1_099), (2, 2_099)]
+        vec![(1, 1_099), (2, 2_099), (3, 3_099)]
+    );
+    assert_eq!(
+        m.iter().map(|x| x.alive).collect::<Vec<_>>(),
+        vec![true, true, false]
     );
     let first = &m[0];
     assert_eq!(first.known.left, Some(901));
@@ -224,8 +228,8 @@ fn an_event_votes_once_by_its_first_moment_that_speaks() {
         None
     );
     let mut two = vec![e.clone(), e.clone(), e];
-    two[1].t = 5_000;
-    two[2].t = 20_000;
+    two[1].t = 10_104;
+    two[2].t = 10_105;
     same_sticks(&mut two);
     assert_eq!(
         two.iter().map(|x| x.same_stick).collect::<Vec<_>>(),

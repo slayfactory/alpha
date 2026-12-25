@@ -475,14 +475,14 @@ fn coin(
     out
 }
 
-/// Marks the events whose decision falls inside the stick of an earlier one of the same side (one coin's events).
+/// Marks the events whose decision falls in the 10 s after an earlier one's of the same side (one coin's events).
 pub(crate) fn same_sticks(events: &mut [Event]) {
     events.sort_by_key(|e| (e.blow.sd, e.t));
     let mut last: Option<(i8, i64)> = None;
     for e in events {
-        e.same_stick = last.is_some_and(|(sd, end)| sd == e.blow.sd && e.t <= end);
+        e.same_stick = last.is_some_and(|(sd, t)| sd == e.blow.sd && e.t <= t + second::ALIVE_MS);
         if !e.same_stick {
-            last = Some((e.blow.sd, e.end));
+            last = Some((e.blow.sd, e.t));
         }
     }
 }

@@ -36,6 +36,8 @@ pub(crate) struct Moment {
     /// (c) and (d): the step of the next mark row expected, the stick's way, %
     pub c: Option<f64>,
     pub d: Option<f64>,
+    /// the stick had not turned yet
+    pub alive: bool,
     /// the stick was 5 % and more already
     pub five: bool,
     /// the last own print against the present wall and against the known next one, % (past is positive)
@@ -117,7 +119,7 @@ pub(crate) struct Stick<'a> {
     pub spot: Option<&'a Spot>,
 }
 
-/// The moments of one stick.
+/// The received rows of the 10 s after the touch, each marked by whether the stick was alive still.
 pub(crate) fn moments(s: &Stick) -> Vec<Moment> {
     let up = -f64::from(s.sd);
     let delay = LAG_MS + REACT_MS;
@@ -125,7 +127,7 @@ pub(crate) fn moments(s: &Stick) -> Vec<Moment> {
     let mut out: Vec<Moment> = Vec::new();
     for (i, row) in s.rows.iter().enumerate().skip(first) {
         let t = row.t + delay;
-        if t > s.end {
+        if t > s.touch - REACT_MS + ALIVE_MS {
             break;
         }
         if pair(s.rows, i).is_none() {
@@ -161,6 +163,7 @@ pub(crate) fn moments(s: &Stick) -> Vec<Moment> {
             t,
             known: k,
             came: came(s.rows, i, up),
+            alive: t <= s.end,
             c,
             d,
             five: furthest >= BIG - 1e-9,

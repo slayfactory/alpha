@@ -2,8 +2,8 @@
 //! is the moments whose row was not capped.
 
 use super::report::{band, coin_day, quantile, share, word};
-use super::second::Moment;
-use super::{Args, Event};
+use super::second::{Moment, ALIVE_MS};
+use super::{Args, Event, REACT_MS};
 use anyhow::{Context, Result};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -52,12 +52,15 @@ pub(crate) enum Group {
     All,
     Five,
     AtWall,
+    /// beside the brief's rule: every received row of the 10 s, turned or not
+    Ten,
 }
 
-const GROUPS: [(&str, Group); 3] = [
+const GROUPS: [(&str, Group); 4] = [
     ("all", Group::All),
     ("5 % already", Group::Five),
     ("at the wall", Group::AtWall),
+    ("10 s turn or not", Group::Ten),
 ];
 
 /// The one moment an event votes by: moment `k`, or (`k = 0`) the first that the signal says `x` and more at. The twin's first is the
@@ -70,9 +73,10 @@ pub(crate) fn vote<'a>(
     group: Group,
 ) -> Option<&'a Moment> {
     let fits = |m: &Moment| match group {
-        Group::All => true,
-        Group::Five => m.five,
-        Group::AtWall => e.at_wall,
+        Group::All => m.alive,
+        Group::Five => m.alive && m.five,
+        Group::AtWall => m.alive && e.at_wall,
+        Group::Ten => true,
     };
     let speaks = |m: &Moment| says(s, m).is_some_and(|v| !sized(s) || v >= x);
     if k > 0 {
@@ -267,14 +271,14 @@ fn verdict(events: &[Event], group: Group, name: &str) -> String {
 
 fn rows_of(events: &[Event]) -> String {
     let mut t = String::from(
-        "coin\tsd\tt0\ttouch_dec\tend\tsame_stick\tk\tt_mom\tcapped\ta_one\tb\tc\td\tleft_ms\tcame_one\tcame_two\tfive\tat_wall\tat_known\tpast_next\tpast_known\n",
+        "coin\tsd\tt0\ttouch_dec\tend\tsame_stick\tk\tt_mom\talive\tcapped\ta_one\tb\tc\td\tleft_ms\tcame_one\tcame_two\tfive\tat_wall\tat_known\tpast_next\tpast_known\n",
     );
     let opt = |x: Option<f64>| x.map_or_else(|| "-".into(), |x| format!("{x:.6}"));
     for e in events {
         for m in &e.moments {
             let _ = writeln!(
                 t,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{}\t{}\t{}",
                 e.blow.coin,
                 e.blow.sd,
                 e.blow.t0,
@@ -283,6 +287,7 @@ fn rows_of(events: &[Event]) -> String {
                 u8::from(e.same_stick),
                 m.k,
                 m.t,
+                u8::from(m.alive),
                 u8::from(m.known.capped),
                 opt(m.known.a.map(|a| a.0)),
                 u8::from(m.known.b),
@@ -308,16 +313,39 @@ pub(crate) fn tables(a: &Args, events: &[Event]) -> Result<String> {
     std::fs::write(a.out.join("second-reach.tsv"), reach_t).context("second-reach.tsv")?;
     std::fs::write(a.out.join("moments.tsv"), rows_of(events)).context("moments.tsv")?;
     let sticks: Vec<&Event> = events.iter().filter(|e| !e.same_stick).collect();
-    let moments: Vec<&Moment> = sticks.iter().flat_map(|e| &e.moments).collect();
+    let ten: usize = sticks.iter().map(|e| e.moments.len()).sum();
+    let moments: Vec<&Moment> = sticks
+        .iter()
+        .flat_map(|e| &e.moments)
+        .filter(|m| m.alive)
+        .collect();
+    // ms from the touch's print to the 2 % turn; no turn: none
+    let turns: Vec<i64> = sticks
+        .iter()
+        .map(|e| e.end + 1 - (e.t - REACT_MS))
+        .filter(|ms| *ms <= ALIVE_MS)
+        .collect();
+    let under = |x: i64| turns.iter().filter(|ms| **ms <= x).count();
     let alive: Vec<f64> = sticks.iter().map(|e| super::f(e.end - e.t)).collect();
-    let per: Vec<f64> = sticks.iter().map(|e| super::n(e.moments.len())).collect();
+    let per: Vec<f64> = sticks
+        .iter()
+        .map(|e| super::n(e.moments.iter().filter(|m| m.alive).count()))
+        .collect();
     let count = |s: Signal| moments.iter().filter(|m| says(s, m).is_some()).count();
     Ok(format!(
-        "\nSECOND MOMENT: events {}, of them inside an earlier stick {}; sticks with a received row while alive {}; moments {}; ms alive from the decision 10/50/90 {:.0}/{:.0}/{:.0}; moments a stick 10/50/90 {:.0}/{:.0}/{:.0}\nmoments: capped {}, (a) speaks {}, (b) {}, (c) above 0 {}, (d) above 0 {} (with spot tapes {}); 5 % already {}; 5 % already at the first touch: events {}\n{}{}",
+        "\nSECOND MOMENT: events {}, of them inside an earlier stick {}; sticks with a received row while alive {}; moments {} (in the 10 s, turned or not, {ten}); the 2 % turn after the touch print: within 1 ms {}, 100 ms {}, 1 s {}, 10 s {} of {}\nms alive from the decision 10/50/90 {:.0}/{:.0}/{:.0}; moments a stick 10/50/90 {:.0}/{:.0}/{:.0}\nmoments: capped {}, (a) speaks {}, (b) {}, (c) above 0 {}, (d) above 0 {} (with spot tapes {}); 5 % already {}; 5 % already at the first touch: events {}\n{}{}",
         events.len(),
         events.len() - sticks.len(),
-        sticks.iter().filter(|e| !e.moments.is_empty()).count(),
+        sticks
+            .iter()
+            .filter(|e| e.moments.iter().any(|m| m.alive))
+            .count(),
         moments.len(),
+        under(1),
+        under(100),
+        under(1_000),
+        turns.len(),
+        sticks.len(),
         quantile(&alive, 0.1),
         quantile(&alive, 0.5),
         quantile(&alive, 0.9),
@@ -334,5 +362,5 @@ pub(crate) fn tables(a: &Args, events: &[Event]) -> Result<String> {
         sticks.iter().filter(|e| e.five_at_touch).count(),
         verdict(events, Group::All, "all"),
         verdict(events, Group::Five, "5 % already"),
-    ))
+    ) + &verdict(events, Group::Ten, "10 s turn or not, NOT the brief's rule"))
 }
