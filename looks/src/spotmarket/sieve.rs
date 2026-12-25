@@ -236,7 +236,13 @@ pub fn fill_rates(
     closes: &BTreeMap<(String, i64), f64>,
     quotes: &[String],
 ) -> BTreeMap<(String, i64), f64> {
-    let euri = |q: &str| if q == "EURI" { "EUR".to_string() } else { q.to_string() };
+    let euri = |q: &str| {
+        if q == "EURI" {
+            "EUR".to_string()
+        } else {
+            q.to_string()
+        }
+    };
     for q in quotes {
         for day in FIRST_DAY..=LAST_DAY {
             let key = (q.clone(), day);
@@ -261,7 +267,12 @@ pub fn fill_rates(
 pub fn others(a: &Args) -> Result<()> {
     let quote_of: BTreeMap<String, String> = read::tsv(&a.out.join("pairs.tsv"))?
         .into_iter()
-        .map(|r| Ok((read::cell(&r, 0)?.to_string(), read::cell(&r, 2)?.to_string())))
+        .map(|r| {
+            Ok((
+                read::cell(&r, 0)?.to_string(),
+                read::cell(&r, 2)?.to_string(),
+            ))
+        })
         .collect::<Result<_>>()?;
     let one = |x: &(String, Vec<PathBuf>)| -> Result<(String, Pair)> {
         Ok((x.0.clone(), pair_days(&load(&x.1)?)))
@@ -269,7 +280,10 @@ pub fn others(a: &Args) -> Result<()> {
     let mut other = parallel(a.threads, &files(&a.work.join("other"))?, one)?;
     let mut closes: BTreeMap<(String, i64), f64> = BTreeMap::new();
     for r in read::tsv(&a.out.join("days.tsv"))? {
-        closes.insert((read::cell(&r, 0)?.into(), read::num(&r, 3)?), read::num(&r, 8)?);
+        closes.insert(
+            (read::cell(&r, 0)?.into(), read::num(&r, 3)?),
+            read::num(&r, 8)?,
+        );
     }
     for (sym, p) in &other {
         for d in &p.days {
@@ -286,7 +300,12 @@ pub fn others(a: &Args) -> Result<()> {
     }
     other.retain(|(_, p)| p.days.iter().any(|d| d.n > 0));
     let quote = |sym: &str| quote_of.get(sym).cloned().unwrap_or_default();
-    let quotes: Vec<String> = other.iter().map(|x| quote(&x.0)).collect::<BTreeSet<_>>().into_iter().collect();
+    let quotes: Vec<String> = other
+        .iter()
+        .map(|x| quote(&x.0))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     let rate = fill_rates(rate, &closes, &quotes);
     let mut by: BTreeMap<String, (usize, f64, usize)> = BTreeMap::new();
     for (sym, p) in &other {

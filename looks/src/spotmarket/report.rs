@@ -1,33 +1,15 @@
 //! The tables (`report.md`) and the gate. Counts only.
 
 use super::classes::{self, Blow, Fut};
+use super::gate::{self, events};
 use super::{read, Args, DAY_MS, SIEVE};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-/// The gate of the note: falls, coins, the largest coin's share.
-pub const GATE_FALLS: usize = 100;
-pub const GATE_COINS: usize = 20;
-pub const GATE_SHARE: f64 = 0.25;
 const OUR_USD: f64 = 500.0;
 
-/// Falls of one coin within 60 s of the first of them are one event.
-pub fn events(blows: &[&Blow]) -> usize {
-    let mut v: Vec<(&str, i8, i64)> = blows.iter().map(|b| (b.coin.as_str(), b.sd, b.t)).collect();
-    v.sort_unstable();
-    let mut n = 0;
-    let mut head: Option<(&str, i8, i64)> = None;
-    for x in v {
-        if head.is_none_or(|h| h.0 != x.0 || h.1 != x.1 || x.2 - h.2 > 60_000) {
-            head = Some(x);
-            n += 1;
-        }
-    }
-    n
-}
-
-fn by_key<K: Ord>(blows: &[&Blow], key: impl Fn(&Blow) -> K) -> BTreeMap<K, usize> {
+pub fn by_key<K: Ord>(blows: &[&Blow], key: impl Fn(&Blow) -> K) -> BTreeMap<K, usize> {
     let mut out = BTreeMap::new();
     for b in blows {
         *out.entry(key(b)).or_insert(0) += 1;
@@ -35,7 +17,7 @@ fn by_key<K: Ord>(blows: &[&Blow], key: impl Fn(&Blow) -> K) -> BTreeMap<K, usiz
     out
 }
 
-fn share(n: usize, of: usize) -> String {
+pub fn share(n: usize, of: usize) -> String {
     #[allow(clippy::cast_precision_loss)]
     let x = if of == 0 {
         0.0
@@ -54,25 +36,6 @@ fn top<K: Ord + std::fmt::Display>(blows: &[&Blow], n: usize, key: impl Fn(&Blow
         .map(|(k, c)| format!("{k} {c} ({})", share(*c, blows.len())))
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-fn gate_row(out: &mut String, name: &str, v: &[&Blow]) -> Result<()> {
-    let coins = by_key(v, |b| b.coin.clone());
-    let biggest = coins.values().max().copied().unwrap_or(0);
-    #[allow(clippy::cast_precision_loss)]
-    let pass = v.len() >= GATE_FALLS
-        && coins.len() >= GATE_COINS
-        && (biggest as f64) <= GATE_SHARE * v.len() as f64;
-    writeln!(
-        out,
-        "| {name} | {} | {} | {} | {} | {} |",
-        v.len(),
-        events(v),
-        coins.len(),
-        share(biggest, v.len()),
-        if pass { "pass" } else { "below" }
-    )?;
-    Ok(())
 }
 
 fn month(day: i64) -> String {
@@ -251,37 +214,9 @@ pub fn run(a: &Args) -> Result<()> {
         five.iter().copied().filter(|b| f(b)).collect()
     };
     let gate = pick(&|b| b.sd > 0 && b.fine() && b.own() && b.usual());
-    let mut o = String::from("# H-563: tables of the blind count (spot, 1 October - 18 December 2026)\n\n## The gate\n\n| own falls of 5 % | pair-falls | coin-events | coins | largest coin | 100 / 20 / 25 % |\n|---|---|---|---|---|---|\n");
-    gate_row(
-        &mut o,
-        "**fine step, without listing hours and stale reference (the gate)**",
-        &gate,
-    )?;
-    gate_row(
-        &mut o,
-        "fine step, with them",
-        &pick(&|b| b.sd > 0 && b.fine() && b.own()),
-    )?;
-    gate_row(
-        &mut o,
-        "fine step, contract read and silent (no coin without a contract)",
-        &pick(&|b| b.sd > 0 && b.fine() && b.fut == Fut::Own && b.usual()),
-    )?;
-    gate_row(
-        &mut o,
-        "fine step, no contract blow of 3 % either (not a shadow)",
-        &pick(&|b| b.sd > 0 && b.fine() && b.own() && b.usual() && !b.shadow3),
-    )?;
-    gate_row(
-        &mut o,
-        "coarse step",
-        &pick(&|b| b.sd > 0 && !b.fine() && b.own() && b.usual()),
-    )?;
-    gate_row(
-        &mut o,
-        "any step",
-        &pick(&|b| b.sd > 0 && b.own() && b.usual()),
-    )?;
+    let mut o =
+        String::from("# H-563: tables of the blind count (spot, 1 October - 18 December 2026)\n");
+    gate::table(&mut o, &five)?;
     writeln!(
         o,
         "\nAll 5 % blows: {} ({} coin-events); 3 % blows: {} ({} falls, {} coin-events of falls).",

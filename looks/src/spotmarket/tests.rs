@@ -151,5 +151,33 @@ fn one_event_a_coin_and_minute() {
         shadow3: false,
     };
     let v = [b("A", 0), b("A", 30_000), b("A", 90_000), b("B", 1)];
-    assert_eq!(super::report::events(&v.iter().collect::<Vec<_>>()), 3);
+    assert_eq!(super::gate::events(&v.iter().collect::<Vec<_>>()), 3);
+}
+
+/// A spot squeeze leaves its own contract far behind for part of the time; another coin of the ticker never trades at its price.
+#[test]
+fn a_dislocated_contract_is_the_same_coin() {
+    assert!(!super::classes::another_coin(&[
+        0.41, 0.55, 0.77, 0.99, 1.0
+    ]));
+    assert!(super::classes::another_coin(&[0.01, 0.012, 3.0]));
+}
+
+#[test]
+fn a_quote_without_a_dollar_pair_goes_through_btc() {
+    let closes = [
+        (("BTCUSDT".to_string(), FIRST_DAY), 100_000.0),
+        (("BTCJPY".to_string(), FIRST_DAY), 15_000_000.0),
+    ]
+    .into();
+    let r = super::sieve::fill_rates(
+        std::collections::BTreeMap::new(),
+        &closes,
+        &["JPY".to_string(), "USD1".to_string()],
+    );
+    assert!((r[&("JPY".to_string(), FIRST_DAY)] - 1.0 / 150.0).abs() < 1e-12);
+    assert_eq!(
+        r[&("USD1".to_string(), FIRST_DAY)].to_bits(),
+        1.0f64.to_bits()
+    );
 }
