@@ -1,0 +1,3 @@
+open: coin-stamps 701, PRED off the paid rate by over 10 % on 1, paid rate on the cap on 21
+open: trade: fills 208, mean +0.167 %, by day +0.055 .. +0.261, won 64, without the best day +28.83 % -> chosen on, no word; one 500 $ deposit: 181 fills, +135 $, +101 $ a month, largest fall 16 $
+open: trade, PRED within 10 % of paid: fills 208, mean +0.167 %, by day +0.055 .. +0.261, won 64, without the best day +28.83 % -> chosen on, no word; one 500 $ deposit: 181 fills, +135 $, +101 $ a month, largest fall 16 $

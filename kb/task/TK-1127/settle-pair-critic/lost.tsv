@@ -1,0 +1,17 @@
+symbol	T_utc	last_30_min_usd	regime	how_known
+STRAXUSDT	2024-03-15 09:00	824952	before_rule	exchangeInfo+files; its post is in past.jsonl
+AGIXUSDT	2024-06-25 09:00	844537	before_rule	exchangeInfo+files
+OCEANUSDT	2024-06-25 09:00	597003	before_rule	exchangeInfo+files
+GALUSDT	2024-07-11 09:00	1016995	before_rule	files only (trades stop at 09:00)
+KLAYUSDT	2024-10-22 09:00	162216	before_rule	exchangeInfo+files
+DARUSDT	2024-12-26 09:00	170616	before_rule	exchangeInfo+files
+FTMUSDT	2025-01-06 09:00	2680955	before_rule	exchangeInfo+files
+LITUSDT	2025-01-31 09:00	102050	before_rule	files only (trades stop at 08:59)
+BNXUSDT	2025-03-17 09:00	16213952	before_rule	exchangeInfo+files
+EOSUSDT	2025-05-21 09:00	1526063	before_rule	files only (trades stop at 08:59)
+LOKAUSDT	2025-07-21 09:00	236413	before_rule	exchangeInfo+files
+MEMEFIUSDT	2025-08-11 09:00	2402165	under_rule	exchangeInfo+files; its post is in past.jsonl, written MEMEFI
+MKRUSDT	2025-09-08 09:00	796210	under_rule	exchangeInfo+files
+OMNIUSDT	2025-09-22 09:00	1565249	under_rule	exchangeInfo+files
+ALPHAUSDT	2025-09-23 09:00	3969117	under_rule	exchangeInfo+files; title in titles.jsonl, body not fetched
+AI16ZUSDT	2025-11-06 09:00	384647	under_rule	exchangeInfo+files

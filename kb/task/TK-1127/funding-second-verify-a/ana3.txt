@@ -1,0 +1,92 @@
+14:03:54
+coins 848 ticks 983
+rows 2668 missing 328 counts [7, 2996, 328, 0, 0, 0]
+14:06:11
+total 216240
+drwxr-xr-x 2 root root       100 Dec 25 14:06 .
+drwxr-xr-x 4 root root       180 Dec 25 14:05 ..
+-rw-r--r-- 1 root root     16290 Dec 25 14:06 miss.tsv
+-rw-r--r-- 1 root root     13736 Dec 25 14:04 trade-fills.tsv
+-rw-r--r-- 1 root root 221395639 Dec 25 14:06 win.bin
+
+######## open: rows 2232, days 40 (first 01.10 00 last 18.12 00), |pred| >= 0.1 % with a price 2189, pred <= - 0.3 % 701
+  blocks {1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27}
+  of them paid 2 %: 21; predicted off the paid rate by over a tenth: 1
+== the trade: k 1.25, cancel T + 0.5 s, 10 s, stop 1 rate
+trade	fills 208 stamps 181	mean +0.167	won 64.4	sum +34.8	by stamp [+0.072; +0.262] (181)	day [+0.062; +0.261] (37)	3 days [+0.037; +0.259] (14)
+  mean win +0.549 loss -0.524, plus over minus 1.90, stopped 38 (18.3); without the best day +28.83 coin +27.73
+  October	fills 76 stamps 65	mean +0.134	won 65.8	sum +10.2	by stamp [-0.061; +0.316] (65)	day [-0.036; +0.306] (20)	3 days [-0.034; +0.268] (8)
+  November	fills 62 stamps 54	mean +0.162	won 64.5	sum +10.0	by stamp [+0.019; +0.314] (54)	day [+0.011; +0.311] (9)	3 days [-0.025; +0.325] (4)
+  December	fills 70 stamps 62	mean +0.208	won 62.9	sum +14.6	by stamp [+0.054; +0.367] (62)	day [-0.028; +0.360] (8)	3 days [-0.157; +0.414] (4)
+  October and November	fills 138 stamps 119	mean +0.146	won 65.2	sum +20.2	by stamp [+0.028; +0.267] (119)	day [+0.031; +0.267] (29)	3 days [+0.014; +0.257] (11)
+  by block: 01.10 17 +3.4 · 04.10 8 -0.0 · 07.10 5 -0.7 · 13.10 7 +2.0 · 16.10 4 -1.8 · 22.10 23 +3.7 · 28.10 7 +4.2 · 31.10 13 -1.1 · 03.11 13 +0.1 · 18.11 26 +9.8 · 30.11 40 +12.5 · 06.12 16 -0.6 · 15.12 25 +5.9 · 18.12 4 -2.6
+  one 500 $ deposit: 181 fills, +135.2 $, +101.4 a month, largest fall 16.2, Sharpe by day 7.2
+  fill by fill: his 208 mine 208 the same ms, net and stop 208
+== rows the result speaks of, the same fills (recount, no new cell)
+10 s no stop	fills 208 stamps 181	mean +0.237	won 69.2	sum +49.3	by stamp [+0.140; +0.333] (181)	day [+0.117; +0.342] (37)	3 days [+0.081; +0.350] (14)
+30 s no stop	fills 208 stamps 181	mean +0.238	won 63.0	sum +49.5	by stamp [+0.126; +0.355] (181)	day [+0.103; +0.363] (37)	3 days [+0.075; +0.351] (14)
+60 s no stop	fills 208 stamps 181	mean +0.224	won 65.9	sum +46.6	by stamp [+0.087; +0.358] (181)	day [+0.075; +0.378] (37)	3 days [+0.080; +0.336] (14)
+take 0.75 no stop	fills 208 stamps 181	mean +0.139	won 82.7	sum +28.9	by stamp [+0.063; +0.209] (181)	day [+0.057; +0.201] (37)	3 days [+0.038; +0.206] (14)
+  mean win +0.335 loss -0.796, worst net -3.32, furthest against -5.04; Oct 76 +0.129, Nov 62 +0.101, Dec 70 +0.183; without the best day +24.2, coin +21.0; the worst five nets sum -11.4
+take 1 no stop	fills 208 stamps 181	mean +0.073	won 89.9	sum +15.2	by stamp [+0.018; +0.120] (181)	day [+0.005; +0.121] (37)	3 days [-0.016; +0.122] (14)
+  mean win +0.159 loss -0.688, worst net -3.32, furthest against -5.04; Oct 76 +0.017, Nov 62 +0.073, Dec 70 +0.135; without the best day +12.4, coin +11.0; the worst five nets sum -9.2
+== the sale with the move, out 500 ms after it was sent
+  bulk starts, Oct: 144 stamps, p10/25/50/75/90 56/161/267/312/343
+  bulk starts, Nov: 97 stamps, p10/25/50/75/90 241/271/292/311/332
+  bulk starts, Dec: 115 stamps, p10/25/50/75/90 238/280/309/330/350
+  bulk starts, all: 356 stamps, p10/25/50/75/90 149/238/293/318/345
+  0.1 - 0.3 T + 4: n 1447 never -0.014 / 35 always -0.181 / 4; zero at -0.08; before the bulk 100 of 100, charged then -0.181 | no print in the 20 ms after the arrival: 722 (50 of 100), age of the print before p50 107 p90 1507 ms | at the last print of its own side: never -0.077 / 17 by day [-0.086; -0.067] (40), always -0.244 | at the first print of its own side after: -0.025, which comes after p50 46 ms
+  0.1 - 0.3 T + 100: n 1447 never -0.026 / 32 always -0.193 / 2; zero at -0.15; before the bulk 97 of 100, charged then -0.188 | no print in the 20 ms after the arrival: 691 (48 of 100), age of the print before p50 35 p90 432 ms | at the last print of its own side: never -0.083 / 16 by day [-0.090; -0.074] (40), always -0.250 | at the first print of its own side after: -0.036, which comes after p50 32 ms
+  0.3 - 0.5 T + 4: n 308 never +0.186 / 89 always -0.195 / 12; zero at 0.49; before the bulk 100 of 100, charged then -0.194 | no print in the 20 ms after the arrival: 82 (27 of 100), age of the print before p50 10 p90 88 ms | at the last print of its own side: never +0.118 / 75 by day [+0.087; +0.150] (40), always -0.263 | at the first print of its own side after: +0.196, which comes after p50 18 ms
+  0.3 - 0.5 T + 100: n 308 never +0.138 / 83 always -0.243 / 7; zero at 0.36; before the bulk 91 of 100, charged then -0.209 | no print in the 20 ms after the arrival: 25 (8 of 100), age of the print before p50 2 p90 24 ms | at the last print of its own side: never +0.087 / 71 by day [+0.058; +0.118] (40), always -0.294 | at the first print of its own side after: +0.146, which comes after p50 3 ms
+  0.5 - 1 T + 4: n 278 never +0.432 / 95 always -0.265 / 15; zero at 0.62; before the bulk 100 of 100, charged then -0.264 | no print in the 20 ms after the arrival: 37 (13 of 100), age of the print before p50 6 p90 44 ms | at the last print of its own side: never +0.370 / 93 by day [+0.328; +0.418] (40), always -0.327 | at the first print of its own side after: +0.492, which comes after p50 11 ms
+  0.5 - 1 T + 100: n 278 never +0.396 / 95 always -0.301 / 9; zero at 0.57; before the bulk 97 of 100, charged then -0.282 | no print in the 20 ms after the arrival: 7 (3 of 100), age of the print before p50 2 p90 8 ms | at the last print of its own side: never +0.357 / 93 by day [+0.320; +0.403] (40), always -0.341 | at the first print of its own side after: +0.438, which comes after p50 2 ms
+  over 1 T + 4: n 156 never +1.094 / 97 always -0.389 / 17; zero at 0.74; before the bulk 100 of 100, charged then -0.389 | no print in the 20 ms after the arrival: 18 (12 of 100), age of the print before p50 6 p90 61 ms | at the last print of its own side: never +0.923 / 94 by day [+0.771; +1.066] (34), always -0.560 | at the first print of its own side after: +1.240, which comes after p50 7 ms
+  over 1 T + 100: n 156 never +1.089 / 96 always -0.394 / 17; zero at 0.73; before the bulk 100 of 100, charged then -0.394 | no print in the 20 ms after the arrival: 12 (8 of 100), age of the print before p50 1 p90 9 ms | at the last print of its own side: never +0.956 / 92 by day [+0.789; +1.151] (34), always -0.527 | at the first print of its own side after: +1.168, which comes after p50 1 ms
+  0.3 and more T + 4: n 742 never +0.469 / 93 always -0.262 / 14; zero at 0.64; before the bulk 100 of 100, charged then -0.261 | no print in the 20 ms after the arrival: 137 (18 of 100), age of the print before p50 8 p90 62 ms | at the last print of its own side: never +0.382 / 85 by day [+0.328; +0.435] (40), always -0.349 | at the first print of its own side after: +0.526, which comes after p50 13 ms
+    by month never / always: 309 +0.492 / -0.192 · 189 +0.459 / -0.272 · 244 +0.448 / -0.342
+    sums never +348 without the best day +321 coin +314; always -194 / -196 / -200; never by day [+0.413; +0.524] (40)
+  0.3 and more T + 100: n 742 never +0.435 / 90 always -0.297 / 10; zero at 0.59; before the bulk 95 of 100, charged then -0.275 | no print in the 20 ms after the arrival: 44 (6 of 100), age of the print before p50 2 p90 12 ms | at the last print of its own side: never +0.371 / 84 by day [+0.315; +0.432] (40), always -0.361 | at the first print of its own side after: +0.470, which comes after p50 2 ms
+    by month never / always: 309 +0.460 / -0.224 · 189 +0.397 / -0.335 · 244 +0.432 / -0.359
+    sums never +322 without the best day +295 coin +295; always -220 / -225 / -229; never by day [+0.375; +0.495] (40)
+
+######## shut: rows 2668, days 39 (first 10.10 00 last 14.12 00), |pred| >= 0.1 % with a price 2628, pred <= - 0.3 % 744
+  blocks {4, 7, 9, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25}
+  of them paid 2 %: 27; predicted off the paid rate by over a tenth: 0
+== the trade: k 1.25, cancel T + 0.5 s, 10 s, stop 1 rate
+trade	fills 216 stamps 194	mean -0.032	won 51.9	sum -7.0	by stamp [-0.123; +0.057] (194)	day [-0.135; +0.075] (37)	3 days [-0.150; +0.102] (13)
+  mean win +0.441 loss -0.542, plus over minus 0.88, stopped 55 (25.5); without the best day -11.61 coin -12.01
+  October	fills 37 stamps 31	mean +0.015	won 62.2	sum +0.6	by stamp [-0.284; +0.272] (31)	day [-0.049; +0.141] (9)	3 days [-0.065; +0.156] (3)
+  November	fills 109 stamps 96	mean +0.066	won 61.5	sum +7.2	by stamp [-0.059; +0.186] (96)	day [-0.063; +0.187] (19)	3 days [-0.091; +0.226] (7)
+  December	fills 70 stamps 67	mean -0.211	won 31.4	sum -14.8	by stamp [-0.325; -0.089] (67)	day [-0.416; +0.029] (9)	3 days [-0.369; -0.045] (3)
+  October and November	fills 146 stamps 127	mean +0.053	won 61.6	sum +7.8	by stamp [-0.066; +0.168] (127)	day [-0.048; +0.152] (28)	3 days [-0.063; +0.177] (10)
+  by block: 10.10 10 +1.6 · 19.10 11 -0.7 · 25.10 16 -0.3 · 06.11 7 +1.1 · 09.11 9 -0.6 · 12.11 14 +1.7 · 15.11 21 +7.9 · 21.11 11 -1.0 · 24.11 23 +2.4 · 27.11 24 -4.2 · 03.12 27 -10.0 · 09.12 25 -1.1 · 12.12 18 -3.7
+  one 500 $ deposit: 194 fills, -30.1 $, -23.2 a month, largest fall 94.5, Sharpe by day -1.7
+  fill by fill: his 216 mine 216 the same ms, net and stop 216
+== rows the result speaks of, the same fills (recount, no new cell)
+10 s no stop	fills 216 stamps 194	mean +0.018	won 56.0	sum +3.8	by stamp [-0.104; +0.129] (194)	day [-0.125; +0.156] (37)	3 days [-0.150; +0.205] (13)
+30 s no stop	fills 216 stamps 194	mean +0.140	won 63.4	sum +30.3	by stamp [-0.020; +0.285] (194)	day [-0.007; +0.285] (37)	3 days [-0.026; +0.308] (13)
+60 s no stop	fills 216 stamps 194	mean +0.170	won 58.3	sum +36.8	by stamp [-0.012; +0.345] (194)	day [-0.028; +0.352] (37)	3 days [-0.072; +0.377] (13)
+take 0.75 no stop	fills 216 stamps 194	mean +0.126	won 80.6	sum +27.2	by stamp [+0.054; +0.196] (194)	day [+0.041; +0.202] (37)	3 days [+0.060; +0.205] (13)
+  mean win +0.320 loss -0.679, worst net -2.35, furthest against -4.96; Oct 37 +0.250, Nov 109 +0.154, Dec 70 +0.016; without the best day +23.2, coin +23.6; the worst five nets sum -9.1
+take 1 no stop	fills 216 stamps 194	mean +0.063	won 85.6	sum +13.7	by stamp [+0.017; +0.106] (194)	day [+0.017; +0.107] (37)	3 days [+0.025; +0.109] (13)
+  mean win +0.157 loss -0.497, worst net -2.35, furthest against -4.96; Oct 37 +0.094, Nov 109 +0.090, Dec 70 +0.006; without the best day +11.7, coin +12.2; the worst five nets sum -7.4
+== the sale with the move, out 500 ms after it was sent
+  bulk starts, Oct: 58 stamps, p10/25/50/75/90 74/159/228/330/367
+  bulk starts, Nov: 193 stamps, p10/25/50/75/90 233/263/283/309/327
+  bulk starts, Dec: 144 stamps, p10/25/50/75/90 282/303/325/344/372
+  bulk starts, all: 395 stamps, p10/25/50/75/90 180/266/301/328/356
+  0.1 - 0.3 T + 4: n 1856 never -0.012 / 38 always -0.179 / 5; zero at -0.07; before the bulk 100 of 100, charged then -0.178 | no print in the 20 ms after the arrival: 925 (50 of 100), age of the print before p50 141 p90 1290 ms | at the last print of its own side: never -0.077 / 19 by day [-0.086; -0.067] (39), always -0.244 | at the first print of its own side after: -0.022, which comes after p50 42 ms
+  0.1 - 0.3 T + 100: n 1856 never -0.027 / 33 always -0.193 / 3; zero at -0.16; before the bulk 97 of 100, charged then -0.189 | no print in the 20 ms after the arrival: 846 (46 of 100), age of the print before p50 19 p90 580 ms | at the last print of its own side: never -0.081 / 18 by day [-0.088; -0.073] (39), always -0.247 | at the first print of its own side after: -0.034, which comes after p50 25 ms
+  0.3 - 0.5 T + 4: n 348 never +0.154 / 84 always -0.229 / 8; zero at 0.40; before the bulk 100 of 100, charged then -0.227 | no print in the 20 ms after the arrival: 71 (20 of 100), age of the print before p50 10 p90 47 ms | at the last print of its own side: never +0.098 / 73 by day [+0.068; +0.130] (39), always -0.284 | at the first print of its own side after: +0.191, which comes after p50 14 ms
+  0.3 - 0.5 T + 100: n 348 never +0.129 / 82 always -0.254 / 5; zero at 0.34; before the bulk 93 of 100, charged then -0.229 | no print in the 20 ms after the arrival: 15 (4 of 100), age of the print before p50 2 p90 11 ms | at the last print of its own side: never +0.084 / 74 by day [+0.060; +0.111] (39), always -0.299 | at the first print of its own side after: +0.152, which comes after p50 2 ms
+  0.5 - 1 T + 4: n 285 never +0.419 / 95 always -0.292 / 13; zero at 0.59; before the bulk 100 of 100, charged then -0.292 | no print in the 20 ms after the arrival: 17 (6 of 100), age of the print before p50 6 p90 31 ms | at the last print of its own side: never +0.366 / 92 by day [+0.331; +0.407] (36), always -0.345 | at the first print of its own side after: +0.512, which comes after p50 11 ms
+  0.5 - 1 T + 100: n 285 never +0.402 / 96 always -0.309 / 10; zero at 0.56; before the bulk 98 of 100, charged then -0.292 | no print in the 20 ms after the arrival: 3 (1 of 100), age of the print before p50 2 p90 5 ms | at the last print of its own side: never +0.361 / 93 by day [+0.320; +0.407] (36), always -0.350 | at the first print of its own side after: +0.446, which comes after p50 1 ms
+  over 1 T + 4: n 139 never +1.023 / 98 always -0.475 / 12; zero at 0.68; before the bulk 100 of 100, charged then -0.475 | no print in the 20 ms after the arrival: 0 (0 of 100), age of the print before p50 3 p90 9 ms | at the last print of its own side: never +0.971 / 97 by day [+0.842; +1.084] (30), always -0.527 | at the first print of its own side after: +1.240, which comes after p50 5 ms
+  over 1 T + 100: n 139 never +1.122 / 99 always -0.376 / 13; zero at 0.75; before the bulk 99 of 100, charged then -0.351 | no print in the 20 ms after the arrival: 0 (0 of 100), age of the print before p50 1 p90 4 ms | at the last print of its own side: never +1.080 / 99 by day [+0.974; +1.174] (30), always -0.418 | at the first print of its own side after: +1.236, which comes after p50 0 ms
+  0.3 and more T + 4: n 772 never +0.408 / 90 always -0.296 / 11; zero at 0.58; before the bulk 100 of 100, charged then -0.296 | no print in the 20 ms after the arrival: 88 (11 of 100), age of the print before p50 8 p90 32 ms | at the last print of its own side: never +0.354 / 85 by day [+0.306; +0.406] (39), always -0.350 | at the first print of its own side after: +0.498, which comes after p50 12 ms
+    by month never / always: 126 +0.533 / -0.183 · 373 +0.389 / -0.315 · 273 +0.377 / -0.323
+    sums never +315 without the best day +292 coin +292; always -229 / -230 / -230; never by day [+0.360; +0.461] (39)
+  0.3 and more T + 100: n 772 never +0.408 / 90 always -0.296 / 8; zero at 0.58; before the bulk 96 of 100, charged then -0.274 | no print in the 20 ms after the arrival: 18 (2 of 100), age of the print before p50 2 p90 7 ms | at the last print of its own side: never +0.366 / 85 by day [+0.315; +0.419] (39), always -0.339 | at the first print of its own side after: +0.456, which comes after p50 1 ms
+    by month never / always: 126 +0.489 / -0.227 · 373 +0.393 / -0.311 · 273 +0.392 / -0.308
+    sums never +315 without the best day +291 coin +291; always -229 / -230 / -230; never by day [+0.358; +0.462] (39)
