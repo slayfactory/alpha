@@ -111,6 +111,57 @@ fn the_take_needs_a_print_beyond_it_and_the_stop_goes_by_market() {
 }
 
 #[test]
+fn a_cut_keeps_the_minutes_around_a_stamp_and_comes_back_as_written() {
+    let day = 20_727 * super::DAY_MS;
+    // a stamp at midnight needs the day before; its control half an hour back too
+    let stamps = std::collections::BTreeMap::from([("A".to_string(), vec![day])]);
+    let want = super::cut::wanted(&stamps);
+    let before = want
+        .get(&("A".to_string(), 20_726))
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        before.spans,
+        vec![
+            (day - 32 * 60_000, day - 25 * 60_000),
+            (day - 2 * 60_000, day)
+        ]
+    );
+    let own = want
+        .get(&("A".to_string(), 20_727))
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        own.spans,
+        vec![
+            (day, day + 5 * 60_000),
+            (day + 28 * 60_000, day + 35 * 60_000)
+        ]
+    );
+    assert_eq!(own.stamps, vec![day]);
+    let mut c = super::cut::Cut::default();
+    c.tape.push(day + 5, 123_456, 7.25);
+    c.tape.push(day + 9, 123_400, 0.1);
+    c.steps.insert(day, (3, 100));
+    let file = std::env::temp_dir().join(format!("fundsec-{}.cut", std::process::id()));
+    super::cut::save(&file, &c).unwrap_or_default();
+    let back = super::cut::load(&file).unwrap_or_default();
+    assert_eq!(
+        (back.tape.t, back.tape.p, back.steps),
+        (c.tape.t, c.tape.p, c.steps)
+    );
+    assert_eq!(back.tape.v, c.tape.v);
+    let _ = std::fs::remove_file(file);
+}
+
+#[test]
+fn a_paid_rate_on_the_cap_grid_caps_the_prediction() {
+    assert_eq!(super::shut::capped(-0.031, -0.02), (-0.02, true));
+    assert_eq!(super::shut::capped(-0.019, -0.02), (-0.019, false));
+    assert_eq!(super::shut::capped(-0.031, -0.0213), (-0.031, false));
+}
+
+#[test]
 fn the_formula_and_the_period() {
     // a premium of -1 %: the interest is clamped, one eighth for a one-hour period
     assert!((formula(-0.01, 1) - (-0.0095 / 8.0)).abs() < 1e-12);

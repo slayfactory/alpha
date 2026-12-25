@@ -3,9 +3,12 @@
 //! 2026 is read: 3-day blocks `OPEN` of 27. The note: `kb/task/TK-1127/funding-second.md`.
 
 mod cells;
+mod cut;
+mod files;
 mod ordinary;
 mod pred;
 mod run;
+mod shut;
 mod side;
 mod sim;
 
@@ -13,6 +16,7 @@ mod sim;
 mod tests;
 
 use anyhow::Result;
+pub use shut::FileArgs;
 use std::path::PathBuf;
 
 /// 1 October 2026 as a day since 1970; the first day of block 1.
@@ -32,7 +36,7 @@ pub fn open_day(day: i64) -> bool {
 #[derive(clap::Args)]
 pub struct Args {
     /// `coin \t ms \t rate` of every stamp since 1 October (two files may overlap)
-    #[arg(long, required = true)]
+    #[arg(long, required_unless_present = "list")]
     rates: Vec<PathBuf>,
     /// the premium index zips
     #[arg(long)]
@@ -52,8 +56,26 @@ pub struct Args {
     /// the coins' ordinary overshoot of the same size for one cell: `k,exit,min rate %[,buys]` (e.g. `1.25,10s,0.3,buys`)
     #[arg(long)]
     ordinary: Option<String>,
+    /// the coin-stamps of `fund-sec-files --stage list`, in place of the premium files and the open half
+    #[arg(long)]
+    list: Option<PathBuf>,
+    /// read the cuts of the public files in place of the tick store
+    #[arg(long)]
+    cuts: Option<PathBuf>,
+    /// the registration of the page, `PS-<number>`: without it no day outside the open half is read
+    #[arg(long)]
+    prereg: Option<String>,
+    /// the gate: so many coin-days with fills, cut into `--cuts` and run beside the store
+    #[arg(long)]
+    gate: Option<usize>,
+    #[arg(long, default_value_t = 1)]
+    seed: u64,
 }
 
 pub fn run(a: &Args) -> Result<String> {
     run::run(a)
+}
+
+pub fn files_run(a: &FileArgs) -> Result<String> {
+    shut::run(a)
 }

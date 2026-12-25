@@ -425,6 +425,8 @@ enum Cmd {
     UpbitPast(upbitpast::Args),
     /// TK-1127 H-577: the second after a funding stamp, the order past the size of the move (`fundsec/`)
     FundSec(fundsec::Args),
+    /// TK-1127 H-577: the shut sample made ready blind: its stamps, its files' weight, their cuts (`fundsec/shut.rs`)
+    FundSecFiles(fundsec::FileArgs),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -515,6 +517,10 @@ fn main() -> Result<()> {
         Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Notices(a) => {
             println!("{}", notices::run(&a)?);
+            Ok(())
+        }
+        Cmd::FundSecFiles(a) => {
+            println!("{}", fundsec::files_run(&a)?);
             Ok(())
         }
         Cmd::FundSec(a) => {

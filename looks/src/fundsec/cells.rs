@@ -2,7 +2,7 @@
 
 use super::run::{Fill, Out, KS, VARIANTS};
 use super::sim::EXITS;
-use super::{Args, D0, DAY_MS, OPEN_DAYS};
+use super::{Args, D0, DAY_MS};
 use alpha::wickwalk::num::{f64_from_u64, f64_from_usize, usize_from_f64};
 use anyhow::Result;
 use std::collections::BTreeMap;
@@ -24,10 +24,10 @@ const CAP: f64 = 500.0;
 const DEPOSIT: f64 = 500.0;
 const DRAWS: usize = 2_000;
 
-struct Rng(u64);
+pub struct Rng(pub u64);
 
 impl Rng {
-    fn below(&mut self, n: usize) -> usize {
+    pub fn below(&mut self, n: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -120,7 +120,7 @@ fn trade(f: &Fill, exit: usize) -> Option<Trade> {
 pub const HEAD: &str = "k\tband\tside\texit\tfills\tstamps\tfills_before_T\tmean_before_T\twon_pct\tmean_pct\tworst_pct\tsum_pct\tplus_over_minus\tfor_med\tfor_max\tagainst_med\tagainst_worst\tlo95\thi95\tsum_no_best_stamp\tsum_no_best_coin\tsum_no_best_day\toct\tnov\tdec\tn_step_small\tmean_step_small\tn_step_big\tmean_step_big\tusd_sum\tusd_month\tdeposit_pct_month\tmax_fall_usd\tsharpe_day\tat_stamp_med\tat_stamp_max\tusd_1s_med\tbeyond_med\tshare_beyond_ge_size";
 
 /// One row; `None` for an empty cell.
-fn row(v: &[Trade]) -> Option<String> {
+fn row(v: &[Trade], span: f64) -> Option<String> {
     if v.is_empty() {
         return None;
     }
@@ -181,12 +181,12 @@ fn row(v: &[Trade]) -> Option<String> {
         fall = fall.max(top - run);
     }
     let usd: f64 = v.iter().map(|x| x.usd).sum();
-    let day_mean = usd / OPEN_DAYS;
+    let day_mean = usd / span;
     let var = (days.values().map(|d| (d - day_mean).powi(2)).sum::<f64>()
-        + (OPEN_DAYS - f64_from_usize(days.len())) * day_mean.powi(2))
-        / (OPEN_DAYS - 1.0);
+        + (span - f64_from_usize(days.len())) * day_mean.powi(2))
+        / (span - 1.0);
     let sharpe = day_mean / var.sqrt() * 365.0_f64.sqrt();
-    let month = usd / OPEN_DAYS * 30.0;
+    let month = usd / span * 30.0;
     let at_stamp: Vec<f64> = per_stamp.iter().map(|s| f64_from_usize(s.1)).collect();
     let at_max = at_stamp.iter().copied().fold(0.0_f64, f64::max);
     let won = v.iter().filter(|x| x.net > 0.0).count();
@@ -221,7 +221,7 @@ fn row(v: &[Trade]) -> Option<String> {
 }
 
 /// Every cell of the chosen fills of one variant.
-fn table(fills: &[Fill], variant: usize, keep: &dyn Fn(&Fill) -> bool) -> String {
+fn table(fills: &[Fill], variant: usize, span: f64, keep: &dyn Fn(&Fill) -> bool) -> String {
     let mut out = format!("{HEAD}\n");
     for (ki, &k) in KS.iter().enumerate() {
         let of_k: Vec<&Fill> = fills
@@ -239,7 +239,7 @@ fn table(fills: &[Fill], variant: usize, keep: &dyn Fn(&Fill) -> bool) -> String
                     .collect();
                 for (e, (exit_name, _)) in EXITS.iter().enumerate() {
                     let v: Vec<Trade> = of.iter().filter_map(|f| trade(f, e)).collect();
-                    if let Some(r) = row(&v) {
+                    if let Some(r) = row(&v, span) {
                         out += &format!("{k}\t{band_name}\t{side_name}\t{exit_name}\t{r}\n");
                     }
                 }
@@ -408,7 +408,44 @@ fn rates(preds: &[(String, i64, i64, f64, f64)]) -> String {
     out
 }
 
-pub fn write(a: &Args, out: &Out, coins: &[&str]) -> Result<()> {
+/// The sum by calendar month, the order as it is.
+fn months(fills: &[Fill]) -> String {
+    let mut by: BTreeMap<(usize, usize, usize, usize, String), (usize, f64)> = BTreeMap::new();
+    for f in fills.iter().filter(|f| f.variant == 0) {
+        let month = chrono::DateTime::from_timestamp_millis(f.t)
+            .map_or_else(String::new, |d| d.format("%Y-%m").to_string());
+        let a = f.rate.abs() * 100.0;
+        for (b, (_, lo, hi)) in BANDS.iter().enumerate() {
+            for (s, (_, side)) in SIDES.iter().enumerate() {
+                if a < *lo || a >= *hi || (*side != 0 && f.side != *side) {
+                    continue;
+                }
+                for (e, c) in f.exits.iter().enumerate() {
+                    if let Some(c) = c {
+                        let slot = by.entry((f.k, b, s, e, month.clone())).or_default();
+                        slot.0 += 1;
+                        slot.1 += c.net;
+                    }
+                }
+            }
+        }
+    }
+    let mut out = String::from("k\tband\tside\texit\tmonth\tfills\tsum_pct\n");
+    for ((k, b, s, e, month), (n, sum)) in by {
+        out += &format!(
+            "{}\t{}\t{}\t{}\t{month}\t{n}\t{sum:.2}\n",
+            KS.get(k).copied().unwrap_or(0.0),
+            BANDS.get(b).map_or("", |x| x.0),
+            SIDES.get(s).map_or("", |x| x.0),
+            EXITS.get(e).map_or("", |x| x.0)
+        );
+    }
+    out
+}
+
+/// `span`: the days of the sample, for the account by month and the Sharpe.
+pub fn write(a: &Args, out: &Out, coins: &[&str], span: f64) -> Result<()> {
+    fs::write(a.out.join("months.tsv"), months(&out.fills))?;
     fs::write(a.out.join("predicted-vs-paid.tsv"), rates(&out.preds))?;
     let fills = &out.fills;
     for (vi, var) in VARIANTS.iter().enumerate() {
@@ -420,9 +457,12 @@ pub fn write(a: &Args, out: &Out, coins: &[&str]) -> Result<()> {
         } else {
             format!("cells-{}.tsv", var.name)
         };
-        fs::write(a.out.join(name), table(fills, vi, &|_| true))?;
+        fs::write(a.out.join(name), table(fills, vi, span, &|_| true))?;
     }
-    fs::write(a.out.join("before-T.tsv"), table(fills, 0, &|f| f.at < 0))?;
+    fs::write(
+        a.out.join("before-T.tsv"),
+        table(fills, 0, span, &|f| f.at < 0),
+    )?;
     fs::write(a.out.join("cancel.tsv"), cancels(fills))?;
     fs::write(a.out.join("hours.tsv"), hours(fills))?;
     fs::write(a.out.join("fills.tsv"), list(fills, coins))?;

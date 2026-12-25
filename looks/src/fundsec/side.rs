@@ -24,6 +24,8 @@ pub struct Jump {
 }
 
 pub struct Sale {
+    pub coin: usize,
+    pub t: i64,
     pub rate: f64,
     /// % after two taker fees, sent at T + 4 and T + 100 ms, out 500 ms later, never charged
     pub never: [f64; 2],
@@ -70,7 +72,7 @@ fn gain(dir: i64, from: i64, to: i64) -> f64 {
     f64_from_i64(dir) * (f64_from_i64(to - from) / f64_from_i64(from)) * 100.0
 }
 
-pub fn sale(tape: &Tape, t: i64, rate: f64, paid: f64, out: &mut Out) {
+pub fn sale(tape: &Tape, coin: usize, t: i64, rate: f64, paid: f64, out: &mut Out) {
     let dir = if rate < 0.0 { -1 } else { 1 };
     let mut never = [0.0; 2];
     for (slot, send) in never.iter_mut().zip([4, 100]) {
@@ -80,6 +82,8 @@ pub fn sale(tape: &Tape, t: i64, rate: f64, paid: f64, out: &mut Out) {
         *slot = gain(dir, entry, last) - 2.0 * TAKER;
     }
     out.sales.push(Sale {
+        coin,
+        t,
         rate: rate.abs(),
         never,
         charge: f64_from_i64(dir) * paid * 100.0,

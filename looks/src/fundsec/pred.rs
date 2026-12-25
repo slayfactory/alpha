@@ -30,11 +30,7 @@ impl Premium {
         let r = BufReader::with_capacity(1 << 16, child.stdout.take().context("stdout")?);
         for line in r.lines() {
             let line = line?;
-            let mut col = line.split(',');
-            let (Some(t), Some(close)) = (col.next(), col.nth(3)) else {
-                continue;
-            };
-            let (Ok(t), Ok(close)) = (t.parse::<i64>(), close.parse::<f64>()) else {
+            let Some((t, close)) = Premium::parse(&line) else {
                 continue;
             };
             if want.iter().any(|&(a, b)| t >= a && t < b) {
@@ -43,6 +39,17 @@ impl Premium {
         }
         anyhow::ensure!(child.wait()?.success(), "unzip {}", zip.display());
         Ok(())
+    }
+
+    /// (open time, close) of one row of a premium file; `None` for the head
+    pub fn parse(line: &str) -> Option<(i64, f64)> {
+        let mut col = line.split(',');
+        let (t, close) = (col.next()?, col.nth(3)?);
+        Some((t.parse().ok()?, close.parse().ok()?))
+    }
+
+    pub fn insert(&mut self, t: i64, close: f64) {
+        self.by_minute.insert(t, close);
     }
 
     /// The rate (a fraction) of the stamp `t` of a period of `hours`; `None` under 90 % of the period's minutes.
