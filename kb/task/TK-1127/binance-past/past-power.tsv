@@ -1,0 +1,7 @@
+kind	bets_posts	winners_needed	share_seen_80_of_100_model	seen_posts	seen_winners	seen_way60_mean	seen_way60_sd	sd_from	mean_way60_that_share_means_model
+all	73	45	0.657	10	2	-3.04	6.40	all	2.59
+fut	22	16	0.778	1	1	11.47	-	all	4.90
+list	17	13	0.813	2	1	-1.01	2.67	all	5.69
+spot	14	11	0.832	2	0	-11.03	2.43	all	6.16
+swap	6	6	0.964	3	0	-4.40	1.06	all	11.52
+tag	14	11	0.832	2	0	-2.28	0.47	all	6.16
