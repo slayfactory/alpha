@@ -114,3 +114,5 @@ Sticks that reached the same distance from the mark (10 / 15 / 20 / 25 %) on coi
 - Money, fills, queue at the wall. The fine-step row, buys and sells, the table of money by cells (the cell counts of the fit agree: 921 / 530 / 806 and 360 / 249 / 377).
 - The clock's 39 passes; the Chronicle entries; the executor's tests beyond CI.
 - «From the same moment» was looked at after the page: a reading that takes a word back, not a new word. A line that was passed and left again before its row counts as not past.
+
+**Delta 25.12, @ 4c2619df7: LAND.** The 11 texts stand in the note, the card (item 46) and rows 13 / 14; master a44158b12 is inside, `main.rs` holds both modules and arms, reader code and tables are unchanged since 27ad07153, GC and Quality success; his own line (2 % past from the same moment 35 against 37 / 46) equals my `a.txt`. Texts only, no recount. Two words to mend at the merge, they hold nothing up: «half a lot's R» is my own bad wording (note: Result and title of B; here: Scope and text 4) and means half an R (0.5 R); «no critic» in item 46 means none on the result, the page had one (13 texts).
