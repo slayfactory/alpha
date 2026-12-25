@@ -29,7 +29,7 @@ Lots that would decide a difference of this size: 0.7 times the ones read.
 | clock 12 s | 909 | 54.5 | 1.58 | 58 | 366 / -151 | 547 / 217 / 146 | 547 / 363 | +41 [-87; 157] |
 | his 2/39/15 | 573 | 55.7 | 1.33 | 52 | 306 / -133 | 323 / 229 / 21 | 297 / 276 | +377 [200; 571] |
 
-- Against the 10 s clock by side: long -6.5 $ [-99; 65], short +91.6 $ [22.5; 179]. All of the colour's margin is on shorts.
+- Against the 10 s clock by side: long -6.5 $ [-99; 65], short +91.6 $ [22.5; 179]. All of the margin over the 10 s clock is on shorts; against the dealt times both sides are ahead (verifier: long +51 [-3; 111], short +75 [9; 149]).
 - By month, live less 10 s: October +56, November +24, December +5 $.
 - Lots parted by more than 1 R (lot rows over four grids; $ of the grids / 4):
 
@@ -40,19 +40,19 @@ Lots that would decide a difference of this size: 0.7 times the ones read.
 | clock 12 s | 86, +8 | 15, +31 | 9, +7 |
 | 2/39/15 | 1, +1 | 326, +259 | 7, -14 |
 
-His 2/39/15 less the 10 s clock is -292 $ (no band computed); it is under every dealt clock.
+His 2/39/15 less the 10 s clock is -292 $ (verifier, all fine lots: -309 [-505; -128]); it is under every dealt clock.
 
 ## How it was made
 `alpha-look exit-clock make | read | look` (`looks/src/clock/`), glue `tools/p42/tk1125/exit_clock.sh`, srv `/data/tk1125/exit-clock/` (44 MB). No engine run. Prices: the stored walk and reader.
 - Stop: a quarter of the blow from the entry (`rr-lots.tsv` `r_pct`), any print from the fill's on, sent not before the fill + 4 ms, flies 4 ms, first own-side print. A stop sent by the clock's send keeps the lot.
 - Clock: a market order at fill + 8 / 10 / 12 s, 4 ms flight, first own-side print, the run's own slippage.
-- Dealt clock (PS-1563): the time of the colour's turn after the fill, worked out for every lot as if there were no stop (no lot lacked one; median 10.8 s), shuffled within grid and side, 200 deals.
+- Dealt clock (PS-1563): the time of the colour's turn after the fill, worked out for every lot as if there were no stop (no lot lacked one; median 10.8 s), shuffled within grid and side, 200 deals. Each grid is dealt by itself, so one fill gets four times; dealt once a fill the live way is above 1 985 of 2 000 (verifier).
 - 2/39/15: cell 1714 of the re-check map (same fills) with the same stop and news clock.
 - Histogram for drawing: `exit-clock-look.tsv`, ten lots by a hash, five won, five lost, closed 0.25 s bars of 12/104/42 and 2/39/15 from 60 s before the fill to 60 s after the way out. All five lost ones drawn left by the stop.
 - Tables: `exit-clock-rows.tsv`, `exit-clock-diffs.tsv`, `exit-clock-dealt.tsv`.
 
 ## Attack
-- **One clock carries the word.** The page reads 10 s. Against 12 s (909 $, above the dealt maximum 898) the same line would say «not decidable». What is shown: the colour's moment beats its own times dealt at random; not shown: that it beats the best plain clock.
+- **One clock carries the word.** The page reads 10 s. Against 12 s (909 $, above the dealt maximum 898) the same line would say «not decidable». What is shown: the colour's moment beats its own times dealt at random; not shown: that it beats the best plain clock. The 12 s clock is itself above all 200 deals, so that row alone does not show the tie; live less the mean deal does: +126 [47; 212] (verifier).
 - **The colour was chosen on these days, the clock was not.** 85 $ is 9 % of the sum.
 - Gates on the tape: 749 of 749 stopped lot rows re-made with the same print and price; 903 of 903 colour exits at their stored print, none with a stop filling earlier; the colour replayed from closed bars hits 903 of 903 exits (bar offsets 125 / 0 / 187 / 62 ms for grids 0 / 500 / 250 / 750).
 - Last bar not closed at the way out: the clocks read no bars; the replay and the drawn table hold closed bars only (test).
@@ -64,4 +64,4 @@ His 2/39/15 less the 10 s clock is -292 $ (no band computed); it is under every 
 - The 5 $ between `book hold` (954) and `book flight --lots` (948.87).
 - МПУ / МПП: the live column is the engine's, the clocks' come from this reader, which equals the engine's on 1 551 of 1 652 stored rows.
 - The share of fills and the 4 ms in the rush: unchanged, as for the live rule.
-- A band for 2/39/15 against the clock. Any day after 18 December. No verifier or critic record yet; no Chronicle verdict entry.
+- Any day after 18 December. The verifier (LAND, `docs/research/reviews/tk1125-verifier-2026-12-25-exit-clock.md`) has read it; no critic has.
