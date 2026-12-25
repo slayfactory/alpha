@@ -4,12 +4,22 @@ import json, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
-listing, markets, fapi, syms_path, out = sys.argv[1:6]
 BASE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 PREFIX = "data/futures/um/daily/aggTrades/"
 # the coins whose contract has another name, and the look-alikes that are another coin
 RENAMED = {"BEAM": "BEAMXUSDT", "MET2": "METUSDT", "BONK": "1000BONKUSDT", "PEPE": "1000PEPEUSDT"}
+# a second contract of the same coin, asked after the plain name: RAYUSDT was taken off, the coin trades as RAYSOLUSDT
+ALSO = {"RAY": "RAYSOLUSDT"}
+
+
+def candidates(coin, known):
+    """The contract names a coin of a post may trade as, in the order they are asked, among those `known`."""
+    plain = [RENAMED[coin]] if coin in RENAMED else [f"{coin}USDT", f"1000{coin}USDT", f"1000000{coin}USDT"]
+    return [s for s in plain + ([ALSO[coin]] if coin in ALSO else []) if s in known]
+
+
 WHY = {
+    "RAY": "RAYSOLUSDT is Raydium on Solana; RAYUSDT had no file then",
     "BEAM": "Beam of the gaming chain (ex Merit Circle) is BEAMXUSDT",
     "MET2": "Upbit writes Meteora as MET2; METUSDT is Meteora",
     "SONIC": "Sonic SVM is SONICUSDT; SUSDT is another coin (Sonic ex Fantom)",
@@ -37,19 +47,15 @@ def archive(sym, t):
     return first_of[sym], near
 
 
-onboard = {s["symbol"]: s["onboardDate"] for s in json.load(open(fapi))["symbols"]}
-syms = set(open(syms_path).read().split())
-posts = {l.split("\t")[0]: l.rstrip("\n").split("\t") for l in open(listing, encoding="utf-8")}
-rows = [l.split("\t") for l in open(markets, encoding="utf-8").read().splitlines()[1:]]
 day = lambda t: t.strftime("%Y-%m-%d")
-lines = ["id\tstamp_kst\tstamp_ms\tkind\tcoin\tcontract\ttrading_24h\tsame_coin\twhy\tfirst_file\tonboard\tnew_coin"]
+
+
 def one(row):
     pid, stamp, coin, mk, _ = row
     t = datetime.fromisoformat(stamp).astimezone(timezone.utc)
     ms = int(t.timestamp() * 1000)
     kind = "won" if "KRW" in mk.split(",") else "other_new"
-    names = [RENAMED[coin]] if coin in RENAMED else [f"{coin}USDT", f"1000{coin}USDT", f"1000000{coin}USDT"]
-    names = [s for s in names if s in syms or s in onboard]
+    names = candidates(coin, syms | set(onboard))
     contract, trading, same, why, first, on = "-", "no", "-", "no contract of this name in the public archive or in exchangeInfo", "-", "-"
     for sym in names:
         first, have = archive(sym, t)
@@ -79,6 +85,17 @@ def one(row):
     return f"{pid}\t{stamp}\t{ms}\t{kind}\t{coin}\t{contract}\t{trading}\t{same}\t{why}\t{first}\t{on}\t{new_coin}"
 
 
-with ThreadPoolExecutor(8) as pool:
-    lines += pool.map(one, [r for r in rows if "2024-01-01" <= r[1][:10] < "2025-12-12"])
-open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+def main(listing, markets, fapi, syms_path, out):
+    global onboard, syms, posts
+    onboard = {s["symbol"]: s["onboardDate"] for s in json.load(open(fapi))["symbols"]}
+    syms = set(open(syms_path).read().split())
+    posts = {l.split("\t")[0]: l.rstrip("\n").split("\t") for l in open(listing, encoding="utf-8")}
+    rows = [l.split("\t") for l in open(markets, encoding="utf-8").read().splitlines()[1:]]
+    lines = ["id\tstamp_kst\tstamp_ms\tkind\tcoin\tcontract\ttrading_24h\tsame_coin\twhy\tfirst_file\tonboard\tnew_coin"]
+    with ThreadPoolExecutor(8) as pool:
+        lines += pool.map(one, [r for r in rows if "2024-01-01" <= r[1][:10] < "2025-12-12"])
+    open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:6])

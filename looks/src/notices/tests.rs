@@ -291,3 +291,35 @@ mod hour {
         assert!((z_of(0.975) - 1.96).abs() < 1e-3);
     }
 }
+
+#[test]
+fn a_ticker_is_not_a_product() {
+    // the three posts H-570's past count missed (verifier's record, section 3)
+    for (title, catalog, want) in [
+        (
+            "Binance Will Delist ALPHA, BSW, KMD, LEVER, LTO on 2025-07-04",
+            161,
+            "spot",
+        ),
+        (
+            "Binance Futures Will Delist USDⓈ-M ALPHAUSDT Perpetual Contract (2025-09-23)",
+            161,
+            "fut",
+        ),
+        (
+            "Binance Will List Giggle Fund (GIGGLE) and SynFutures (F) with Seed Tag Applied",
+            48,
+            "list",
+        ),
+    ] {
+        assert_eq!(
+            crate::notices::past::past_kind(catalog, title),
+            Some(want),
+            "{title}"
+        );
+    }
+    assert_eq!(
+        crate::notices::past::past_kind(48, "Binance Futures Will List XYZ Options"),
+        None
+    );
+}

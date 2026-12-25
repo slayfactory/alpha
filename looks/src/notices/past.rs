@@ -81,6 +81,7 @@ fn read(path: &Path) -> Result<Vec<Raw>> {
 pub fn past_kind(catalog: i64, title: &str) -> Option<&'static str> {
     let t = title.to_lowercase();
     let has = |k: &str| t.contains(k);
+    let word = |k: &str| t.split(|c: char| !c.is_alphanumeric()).any(|w| w == k);
     if has("will support")
         && (has("swap") || has("token merge") || has("redenomination"))
         && !has("completed")
@@ -90,7 +91,8 @@ pub fn past_kind(catalog: i64, title: &str) -> Option<&'static str> {
     }
     match parse::kind(catalog, title) {
         // a futures or an options listing is another thing than the coin's spot market
-        "list_spot" if !has("futures") && !has("options") => Some("list"),
+        // whole words: «SynFutures» is a coin's name
+        "list_spot" if !word("futures") && !word("options") => Some("list"),
         "tag" if has("monitoring tag") => Some("tag"),
         // a COIN-M post names no USDT contract; a postponement is no new delisting
         "delist_futures"
