@@ -21,10 +21,10 @@ pub struct Item {
 pub fn diff<'a>(items: impl Iterator<Item = &'a Item>) -> f64 {
     let mut c: BTreeMap<u32, [f64; 4]> = BTreeMap::new();
     for i in items {
-        let e = c.entry(i.cell).or_default();
-        let k = if i.with { 0 } else { 2 };
-        e[k] += i.x;
-        e[k + 1] += i.n;
+        let [x1, n1, x0, n0] = c.entry(i.cell).or_default();
+        let (x, n) = if i.with { (x1, n1) } else { (x0, n0) };
+        *x += i.x;
+        *n += i.n;
     }
     let (mut s, mut w) = (0.0, 0.0);
     for [x1, n1, x0, n0] in c.into_values() {
@@ -47,7 +47,7 @@ impl Rng {
         z ^ (z >> 31)
     }
     pub fn below(&mut self, n: usize) -> usize {
-        (self.next() % n.max(1) as u64) as usize
+        usize::try_from(self.next() % u64::try_from(n.max(1)).unwrap_or(1)).unwrap_or(0)
     }
 }
 
@@ -81,16 +81,18 @@ pub fn band(items: &[Item]) -> Band {
         let g: Vec<Vec<Item>> = g.into_values().collect();
         let mut rng = Rng(1);
         let mut v: Vec<f64> = (0..DRAWS)
-            .map(|_| diff((0..g.len()).flat_map(|_| g[rng.below(g.len())].iter())))
+            .map(|_| {
+                diff((0..g.len()).flat_map(|_| g.get(rng.below(g.len())).into_iter().flatten()))
+            })
             .filter(|x| x.is_finite())
             .collect();
         if v.is_empty() {
             continue;
         }
         v.sort_by(f64::total_cmp);
-        let at = |q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
+        let at = |q: f64| super::blind::at(&v, q);
         let (a, z) = (at(0.025), at(0.975));
-        if !(hi - lo >= z - a) {
+        if lo.is_nan() || z - a > hi - lo {
             (lo, hi) = (a, z);
         }
     }
@@ -106,12 +108,17 @@ pub fn dealt(items: &[Item]) -> Vec<Item> {
     }
     let mut rng = Rng(1);
     for at in by.into_values() {
-        let mut flags: Vec<bool> = at.iter().map(|&i| out[i].with).collect();
+        let mut flags: Vec<bool> = at
+            .iter()
+            .filter_map(|&i| out.get(i).map(|x| x.with))
+            .collect();
         for k in (1..flags.len()).rev() {
             flags.swap(k, rng.below(k + 1));
         }
         for (&i, f) in at.iter().zip(flags) {
-            out[i].with = f;
+            if let Some(x) = out.get_mut(i) {
+                x.with = f;
+            }
         }
     }
     out
@@ -120,5 +127,5 @@ pub fn dealt(items: &[Item]) -> Vec<Item> {
 /// The `k`-th of `n` equal parts of the sorted values the value falls in.
 pub fn part(sorted: &[f64], x: f64, n: usize) -> u32 {
     let below = sorted.partition_point(|&v| v < x);
-    ((below * n) / sorted.len().max(1)).min(n - 1) as u32
+    u32::try_from(((below * n) / sorted.len().max(1)).min(n - 1)).unwrap_or(0)
 }

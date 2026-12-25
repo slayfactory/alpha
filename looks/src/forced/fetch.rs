@@ -1,7 +1,7 @@
 //! The files of the vendor, eight at once, around the blows only. A liquidation file is kept as it came; a trades file is cut to the windows of the blows of its coin-hour. 404 leaves an
 //! empty `.no` beside the name; a 403 / 429 stops the pass (`bybit::vendor`). A rerun asks only what is not there.
 
-use super::{blows, may_trade, names, Args, Blow, DAY, HOUR, OTHER, VENUES};
+use super::{blows, may_trade, names, venue_name, Args, Blow, DAY, HOUR, OTHER, VENUES};
 use alpha::wickentry::book::fetch::push_name;
 use alpha::wickentry::bybit::vendor::Vendor;
 use anyhow::{Context, Result};
@@ -39,7 +39,7 @@ pub struct Liq {
 }
 
 pub fn path(raw: &Path, venue: usize, coin: &str, hour: i64, trades: bool) -> PathBuf {
-    raw.join(VENUES[venue]).join(format!(
+    raw.join(venue_name(venue)).join(format!(
         "{coin}_{hour}.{}",
         if trades { "tr" } else { "liq" }
     ))
@@ -47,7 +47,7 @@ pub fn path(raw: &Path, venue: usize, coin: &str, hour: i64, trades: bool) -> Pa
 
 pub fn url(venue: usize, inst: &str, hour: i64, trades: bool) -> Result<String> {
     let at = chrono::DateTime::from_timestamp_millis(hour * HOUR).context("hour")?;
-    let mut s = format!("{HOST}{}/{}/", VENUES[venue], at.format("%Y-%m-%d/%H"));
+    let mut s = format!("{HOST}{}/{}/", venue_name(venue), at.format("%Y-%m-%d/%H"));
     push_name(&mut s, inst)?;
     s.push_str(if trades {
         "_trades.parquet"
@@ -145,12 +145,16 @@ pub fn pack(v: &[Trade]) -> Vec<u8> {
 pub fn unpack(b: &[u8]) -> Vec<Trade> {
     b.chunks_exact(REC)
         .map(|c| {
-            let eight = |i: usize| <[u8; 8]>::try_from(&c[i..i + 8]).unwrap_or([0; 8]);
+            let eight = |i: usize| {
+                c.get(i..i + 8)
+                    .and_then(|x| <[u8; 8]>::try_from(x).ok())
+                    .unwrap_or_default()
+            };
             Trade {
                 t: i64::from_le_bytes(eight(0)),
                 p: f64::from_le_bytes(eight(8)),
                 q: f64::from_le_bytes(eight(16)),
-                sell: c[24] != 0,
+                sell: c.get(24) == Some(&1),
             }
         })
         .collect()
@@ -164,6 +168,9 @@ struct Req {
     trades: bool,
 }
 
+/// (venue, coin, hour, trades) -> the exchange's name of the coin and the windows
+type Wanted = BTreeMap<(usize, String, i64, bool), (String, Vec<(i64, i64)>)>;
+
 fn hours(b: &Blow) -> std::ops::RangeInclusive<i64> {
     let (a, z) = b.window();
     a.div_euclid(HOUR)..=z.div_euclid(HOUR)
@@ -175,8 +182,7 @@ pub fn run(a: &Args) -> Result<()> {
     for v in VENUES {
         std::fs::create_dir_all(a.raw.join(v))?;
     }
-    // (venue, coin, hour, trades) -> the exchange's name and the windows
-    let mut want: BTreeMap<(usize, String, i64, bool), (String, Vec<(i64, i64)>)> = BTreeMap::new();
+    let mut want: Wanted = BTreeMap::new();
     let mut used = std::collections::BTreeSet::new();
     for b in &list {
         for h in hours(b) {
@@ -242,7 +248,7 @@ pub fn run(a: &Args) -> Result<()> {
             .collect();
         let got = vendor.files_at(&asked)?;
         let done = crate::markwho::parallel(chunk.len(), a.threads, |i| -> Result<()> {
-            let r = &chunk[i];
+            let r = chunk.get(i).context("request")?;
             let Some(Some(body)) = got.get(&(i as i64)) else {
                 std::fs::write(
                     r.path

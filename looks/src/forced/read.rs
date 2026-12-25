@@ -3,6 +3,7 @@
 use super::data::{load, stick_rows, Data};
 use super::stats::{band, dealt, part, Item};
 use super::{Args, Blow, Print, Seen, DAY};
+use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -16,7 +17,7 @@ pub fn goes_on(tape: &[Print], t0: i64, t: i64, dir: i64) -> bool {
         .skip_while(|x| x.t < t0)
         .take_while(|x| x.t <= t)
     {
-        if !(d * (x.p - at) <= 0.0) {
+        if at.is_nan() || d * (x.p - at) > 0.0 {
             at = x.p;
         }
     }
@@ -84,24 +85,29 @@ fn items(all: &[One], flag: &Flag, c: &Cells) -> (Vec<Item>, Vec<usize>) {
         .collect();
     let size = |o: &One| match c.by {
         Size::Stick => o.b.size,
-        Size::Speed => -((o.s.t - o.b.t0) as f64),
+        Size::Speed => -f64_from_i64(o.s.t - o.b.t0),
     };
-    let mut sizes: Vec<f64> = took.iter().map(|&(k, _)| size(&all[k])).collect();
-    let mut pushes: Vec<f64> = took.iter().map(|&(k, _)| all[k].s.push).collect();
+    let pick = |k: usize| all.get(k);
+    let mut sizes: Vec<f64> = took
+        .iter()
+        .filter_map(|&(k, _)| pick(k).map(size))
+        .collect();
+    let mut pushes: Vec<f64> = took
+        .iter()
+        .filter_map(|&(k, _)| pick(k).map(|o| o.s.push))
+        .collect();
     sizes.sort_by(f64::total_cmp);
     pushes.sort_by(f64::total_cmp);
     let out = took
         .iter()
-        .map(|&(k, with)| {
-            let o = &all[k];
-            Item {
-                x: f64::from(u8::from(o.on)),
-                n: 1.0,
-                with,
-                cell: part(&sizes, size(o), c.size) * 100 + part(&pushes, o.s.push, c.push),
-                coin_day: coin_day(&o.b.coin, o.b.t0),
-                block: super::block(o.b.day()),
-            }
+        .filter_map(|&(k, with)| pick(k).map(|o| (o, with)))
+        .map(|(o, with)| Item {
+            x: f64::from(u8::from(o.on)),
+            n: 1.0,
+            with,
+            cell: part(&sizes, size(o), c.size) * 100 + part(&pushes, o.s.push, c.push),
+            coin_day: coin_day(&o.b.coin, o.b.t0),
+            block: super::block(o.b.day()),
         })
         .collect();
     (out, took.iter().map(|x| x.0).collect())
@@ -117,8 +123,10 @@ fn top(
     let mut n = 0;
     for (&k, i) in at.iter().zip(items) {
         if i.with {
-            *m.entry(key(all[k].b)).or_default() += 1;
-            n += 1;
+            if let Some(o) = all.get(k) {
+                *m.entry(key(o.b)).or_default() += 1;
+                n += 1;
+            }
         }
     }
     let best = m
@@ -136,7 +144,7 @@ fn line(s: &mut String, name: &str, all: &[One], flag: &Flag, c: &Cells) -> Resu
         let v: Vec<&Item> = items.iter().filter(|i| i.with == w).collect();
         (
             v.len(),
-            100.0 * v.iter().map(|i| i.x).sum::<f64>() / v.len() as f64,
+            100.0 * v.iter().map(|i| i.x).sum::<f64>() / f64_from_usize(v.len()),
         )
     };
     let ((n1, p1), (n0, p0)) = (share(true), share(false));
@@ -159,7 +167,7 @@ impl Pick<'_> {
         venues
             .iter()
             .copied()
-            .filter(|&v| v == 0 || self.d.venues[o.i][v].has)
+            .filter(|&v| v == 0 || self.d.venue(o.i, v).has)
             .collect()
     }
     /// Times of the stick's rows of the covered venues whose exchange time is in `(t - 5 s, t - lag]`.
@@ -167,7 +175,7 @@ impl Pick<'_> {
         let t = o.s.t;
         let mut out = Vec::new();
         for v in self.covered(o, venues) {
-            let x = &self.d.venues[o.i][v];
+            let x = self.d.venue(o.i, v);
             out.extend(
                 stick_rows(x, v, self.flip, o.b.dir, t - 5000, t - lag)
                     .map(|r| (v, r.t, r.recv, x.usd(r))),
@@ -184,11 +192,11 @@ impl Pick<'_> {
         let (from, at) = if v == 0 {
             let p = |t: i64| {
                 let k = o.s.tape.partition_point(|x| x.t <= t);
-                (k > 0).then(|| o.s.tape[k - 1].p)
+                o.s.tape.get(..k).and_then(<[Print]>::last).map(|x| x.p)
             };
             (p(o.b.t0 - 1000)?, p(row)?)
         } else {
-            let x = &self.d.venues[o.i][v];
+            let x = self.d.venue(o.i, v);
             (x.price_at(o.b.t0 - 1000)?, x.price_at(row)?)
         };
         Some(d * (at - from) < 0.01 * from)
@@ -205,9 +213,8 @@ fn moments(o: &One, forced: &[i64], last: i64) -> Vec<(u32, bool, bool, bool)> {
     let (mut ext, mut last_own) = (f64::NAN, None::<i64>);
     let mut m = o.s.t;
     while m <= end {
-        while k < tape.len() && tape[k].t <= m {
-            let x = tape[k];
-            if !(d * (x.p - ext) <= 0.0) {
+        while let Some(&x) = tape.get(k).filter(|x| x.t <= m) {
+            if ext.is_nan() || d * (x.p - ext) > 0.0 {
                 ext = x.p;
             }
             if x.sell == (o.b.dir < 0) {
@@ -218,10 +225,14 @@ fn moments(o: &One, forced: &[i64], last: i64) -> Vec<(u32, bool, bool, bool)> {
         let way = d * (ext - o.b.ref_px) / o.b.ref_px;
         let cell = u32::from(way >= 0.06) + u32::from(way >= 0.08);
         let seen = forced.partition_point(|&t| t <= m - 60);
-        let silent_forced = seen > 0 && forced[seen - 1] <= m - 560;
+        let silent_forced = forced
+            .get(..seen)
+            .and_then(<[i64]>::last)
+            .is_some_and(|&t| t <= m - 560);
         let silent_own = last_own.is_some_and(|t| t <= m - 500);
-        let held = !tape[k..]
+        let held = !tape
             .iter()
+            .skip(k)
             .take_while(|x| x.t <= m + 10_000)
             .any(|x| d * (x.p - ext) > 0.005 * ext);
         out.push((cell, silent_forced, silent_own, held));
@@ -240,7 +251,7 @@ pub fn run(a: &Args) -> Result<()> {
         .filter(|b| b.open)
         .enumerate()
         .filter_map(|(i, b)| {
-            d.seen[i].as_ref().map(|s| One {
+            d.seen_of(i).map(|s| One {
                 i,
                 b,
                 s,
@@ -258,7 +269,7 @@ pub fn run(a: &Args) -> Result<()> {
         "open blows with a print 5 % away: {}; go on: {} ({:.1} %)",
         all.len(),
         all.iter().filter(|o| o.on).count(),
-        100.0 * all.iter().filter(|o| o.on).count() as f64 / all.len() as f64
+        100.0 * f64_from_usize(all.iter().filter(|o| o.on).count()) / f64_from_usize(all.len())
     )?;
 
     writeln!(s, "\n## known at t without any row: share that goes on by the time from t0 to the first print 5 % away (described, not pre-registered)")?;
@@ -279,7 +290,8 @@ pub fn run(a: &Args) -> Result<()> {
             "{name}\tblows {}\tcoin-days {}\tgo on {:.1} %",
             v.len(),
             days.len(),
-            100.0 * v.iter().filter(|o| o.on).count() as f64 / v.len().max(1) as f64
+            100.0 * f64_from_usize(v.iter().filter(|o| o.on).count())
+                / f64_from_usize(v.len().max(1))
         )?;
     }
     // the time to 5 % by itself, with its band at equal push, by month; and the rows before the stick among the fast ones only
@@ -311,7 +323,8 @@ pub fn run(a: &Args) -> Result<()> {
                 s,
                 "{month}, {name}\tblows {}\tgo on {:.1} %",
                 v.len(),
-                100.0 * v.iter().filter(|o| o.on).count() as f64 / v.len().max(1) as f64
+                100.0 * f64_from_usize(v.iter().filter(|o| o.on).count())
+                    / f64_from_usize(v.len().max(1))
             )?;
         }
     }
@@ -405,8 +418,11 @@ pub fn run(a: &Args) -> Result<()> {
         .map(usd)
         .collect();
     sums.sort_by(f64::total_cmp);
-    for k in 0..3 {
-        let lo = sums.get(sums.len() * k / 3).copied().unwrap_or(f64::NAN);
+    for k in 0..3u32 {
+        let lo = sums
+            .get(sums.len() * usize::try_from(k).unwrap_or(0) / 3)
+            .copied()
+            .unwrap_or(f64::NAN);
         line(
             &mut s,
             &format!(
@@ -416,7 +432,7 @@ pub fn run(a: &Args) -> Result<()> {
             &all,
             &|o| match p.flag(o, &trio, 60)? {
                 false => Some(false),
-                true => (part(&sums, usd(o), 3) == k as u32).then_some(true),
+                true => (part(&sums, usd(o), 3) == k).then_some(true),
             },
             &PAGE,
         )?;
@@ -622,10 +638,10 @@ pub fn run(a: &Args) -> Result<()> {
             let mut ms: Vec<f64> = all
                 .iter()
                 .filter(|o| split(o) == Some(group))
-                .map(|o| (o.s.t - o.b.t0) as f64)
+                .map(|o| f64_from_i64(o.s.t - o.b.t0))
                 .collect();
-            let under =
-                100.0 * ms.iter().filter(|&&x| x < 5000.0).count() as f64 / ms.len().max(1) as f64;
+            let under = 100.0 * f64_from_usize(ms.iter().filter(|&&x| x < 5000.0).count())
+                / f64_from_usize(ms.len().max(1));
             writeln!(
                 s,
                 "time from t0 to t, {name}: blows {}, median {:.0} ms, under 5 s {under:.0} %",
@@ -695,7 +711,7 @@ pub fn run(a: &Args) -> Result<()> {
             .iter()
             .flat_map(|o| {
                 (0..4)
-                    .filter(|&v| !d.venues[o.i][v].rows.is_empty())
+                    .filter(|&v| !d.venue(o.i, v).rows.is_empty())
                     .map(move |v| (v, o.b.coin.as_str()))
             })
             .collect();
@@ -720,7 +736,7 @@ pub fn run(a: &Args) -> Result<()> {
             &|o| {
                 venues
                     .iter()
-                    .any(|&v| !d.venues[o.i][v].rows.is_empty())
+                    .any(|&v| !d.venue(o.i, v).rows.is_empty())
                     .then(|| base(o))
                     .flatten()
             },
@@ -745,7 +761,7 @@ pub fn run(a: &Args) -> Result<()> {
             for v in p.covered(o, &trio) {
                 forced.extend(
                     stick_rows(
-                        &d.venues[o.i][v],
+                        d.venue(o.i, v),
                         v,
                         &a.flip,
                         o.b.dir,
@@ -762,14 +778,20 @@ pub fn run(a: &Args) -> Result<()> {
             let ms = moments(o, &forced, o.b.t_e.max(t) + past);
             moments_all += ms.len();
             let mut by: BTreeMap<(u32, bool), [f64; 2]> = BTreeMap::new();
-            from[0] += usize::from(ms.iter().any(|x| x.1));
-            from[1] += usize::from(ms.iter().any(|x| x.2));
-            from[2] += usize::from(!ms.is_empty());
+            for (sum, any) in from.iter_mut().zip([
+                usize::from(ms.iter().any(|x| x.1)),
+                usize::from(ms.iter().any(|x| x.2)),
+                usize::from(!ms.is_empty()),
+            ]) {
+                *sum += any;
+            }
             for (cell, f, own, held) in ms {
                 for (k, is) in [(0, f), (1, own), (2, true)] {
                     if is {
-                        totals[k][0] += usize::from(held);
-                        totals[k][1] += 1;
+                        if let Some([held_n, n]) = totals.get_mut(k) {
+                            *held_n += usize::from(held);
+                            *n += 1;
+                        }
                     }
                 }
                 for (with, is) in [(true, f), (false, own)] {
@@ -791,20 +813,19 @@ pub fn run(a: &Args) -> Result<()> {
                 });
             }
         }
-        for (k, name) in [
+        for ((name, [held, n]), blows) in [
             "no forced row for 0.5 s after there has been one",
             "no Binance print of the stick's way for 0.5 s",
             "every moment",
         ]
         .iter()
-        .enumerate()
+        .zip(totals)
+        .zip(from)
         {
             writeln!(
                 s,
-                "{name}\tmoments {}\textreme not passed {:.1} %\tblows with such a moment {}",
-                totals[k][1],
-                100.0 * totals[k][0] as f64 / totals[k][1].max(1) as f64,
-                from[k]
+                "{name}\tmoments {n}\textreme not passed {:.1} %\tblows with such a moment {blows}",
+                100.0 * f64_from_usize(held) / f64_from_usize(n.max(1))
             )?;
         }
         let b = band(&forced_items);

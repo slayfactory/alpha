@@ -3,25 +3,29 @@
 use super::data::{load, stick_rows, Data, BACK};
 use super::fetch::{liqs_of, path, Liq};
 use super::{Args, Blow, HOUR, VENUES};
+use alpha::wickwalk::num::{f64_from_i64, f64_from_usize, usize_from_f64};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+/// The value at share `q` of a sorted list.
+pub fn at(v: &[f64], q: f64) -> f64 {
+    let k = usize_from_f64((f64_from_usize(v.len().saturating_sub(1)) * q).round());
+    v.get(k).copied().unwrap_or(f64::NAN)
+}
+
 pub fn quant(v: &mut [f64], q: f64) -> f64 {
-    if v.is_empty() {
-        return f64::NAN;
-    }
     v.sort_by(f64::total_cmp);
-    v[((v.len() - 1) as f64 * q).round() as usize]
+    at(v, q)
 }
 
 /// Taker volume of the two sides within `[t - back, t + ahead]`: (buys, sells), in the row's unit (Binance: $).
 fn taken(d: &Data, i: usize, v: usize, t: i64, back: i64, ahead: i64) -> (f64, f64) {
     let mut s = (0.0, 0.0);
     if v == 0 {
-        let Some(seen) = &d.seen[i] else { return s };
+        let Some(seen) = d.seen_of(i) else { return s };
         let a = seen.tape.partition_point(|x| x.t < t - back);
-        for x in seen.tape[a..].iter().take_while(|x| x.t <= t + ahead) {
+        for x in seen.tape.iter().skip(a).take_while(|x| x.t <= t + ahead) {
             if x.sell {
                 s.1 += x.usd;
             } else {
@@ -29,9 +33,9 @@ fn taken(d: &Data, i: usize, v: usize, t: i64, back: i64, ahead: i64) -> (f64, f
             }
         }
     } else {
-        let p = &d.venues[i][v].prints;
+        let p = d.venue(i, v).prints;
         let a = p.partition_point(|x| x.t < t - back);
-        for x in p[a..].iter().take_while(|x| x.t <= t + ahead) {
+        for x in p.iter().skip(a).take_while(|x| x.t <= t + ahead) {
             if x.sell {
                 s.1 += x.q;
             } else {
@@ -46,15 +50,14 @@ fn taken(d: &Data, i: usize, v: usize, t: i64, back: i64, ahead: i64) -> (f64, f
 fn in_range(d: &Data, i: usize, v: usize, r: &Liq) -> Option<bool> {
     let near = |x: i64| (x - r.t).abs() <= 30_000;
     let prices: Vec<f64> = if v == 0 {
-        d.seen[i]
-            .as_ref()?
+        d.seen_of(i)?
             .tape
             .iter()
             .filter(|x| near(x.t))
             .map(|x| x.p)
             .collect()
     } else {
-        d.venues[i][v]
+        d.venue(i, v)
             .prints
             .iter()
             .filter(|x| near(x.t))
@@ -63,7 +66,7 @@ fn in_range(d: &Data, i: usize, v: usize, r: &Liq) -> Option<bool> {
     };
     let lo = prices.iter().copied().fold(f64::INFINITY, f64::min);
     let hi = prices.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    (!prices.is_empty()).then(|| r.p >= lo && r.p <= hi)
+    (!prices.is_empty()).then_some(r.p >= lo && r.p <= hi)
 }
 
 struct Example {
@@ -102,9 +105,9 @@ pub fn run(a: &Args) -> Result<()> {
         let (mut traded, mut has, mut any, mut with, mut before) = (0, 0, 0, 0, 0);
         let mut coins_rows: BTreeMap<&str, usize> = BTreeMap::new();
         for (i, b) in open.iter().enumerate() {
-            let x = &d.venues[i][v];
+            let x = d.venue(i, v);
             traded += usize::from(x.traded);
-            let Some(seen) = &d.seen[i] else { continue };
+            let Some(seen) = d.seen_of(i) else { continue };
             if !x.has {
                 continue;
             }
@@ -127,17 +130,9 @@ pub fn run(a: &Args) -> Result<()> {
         let per: usize = open
             .iter()
             .enumerate()
-            .filter(|(i, _)| d.venues[*i][v].has)
+            .filter(|(i, _)| d.venue(*i, v).has)
             .map(|(i, b)| {
-                stick_rows(
-                    &d.venues[i][v],
-                    v,
-                    &a.flip,
-                    b.dir,
-                    b.t0 - BACK,
-                    b.t_e + 5000,
-                )
-                .count()
+                stick_rows(d.venue(i, v), v, &a.flip, b.dir, b.t0 - BACK, b.t_e + 5000).count()
             })
             .sum();
         writeln!(
@@ -145,21 +140,21 @@ pub fn run(a: &Args) -> Result<()> {
             "{name}\t{traded}\t{has}\t{never} of {}\t{any}\t{with}\t{}\t{before}\t{:.2}",
             coins_rows.len(),
             has - with,
-            per as f64 / has.max(1) as f64
+            f64_from_usize(per) / f64_from_usize(has.max(1))
         )?;
     }
     let trio = |i: usize, b: &Blow, t: i64| {
         (1..4).any(|v| {
-            d.venues[i][v].has
-                && stick_rows(&d.venues[i][v], v, &a.flip, b.dir, t - 5000, t - 60)
+            d.venue(i, v).has
+                && stick_rows(d.venue(i, v), v, &a.flip, b.dir, t - 5000, t - 60)
                     .next()
                     .is_some()
         })
     };
     let (mut n, mut w) = (0, 0);
     for (i, b) in open.iter().enumerate() {
-        let Some(seen) = &d.seen[i] else { continue };
-        if (1..4).any(|v| d.venues[i][v].has) {
+        let Some(seen) = d.seen_of(i) else { continue };
+        if (1..4).any(|v| d.venue(i, v).has) {
             n += 1;
             w += usize::from(trio(i, b, seen.t));
         }
@@ -171,11 +166,11 @@ pub fn run(a: &Args) -> Result<()> {
     let mut rows = [0usize; 4];
     for b in &shut {
         let (from, to) = b.window();
-        for v in 0..4 {
+        for (v, sum) in rows.iter_mut().enumerate() {
             for h in from.div_euclid(HOUR)..=to.div_euclid(HOUR) {
                 let p = path(&a.raw, v, &b.coin, h, false);
                 if p.exists() {
-                    rows[v] += liqs_of(std::fs::read(p)?)?
+                    *sum += liqs_of(std::fs::read(p)?)?
                         .iter()
                         .filter(|r| r.t >= from && r.t < to)
                         .count();
@@ -216,7 +211,7 @@ pub fn run(a: &Args) -> Result<()> {
         let (mut asked, mut absent) = (BTreeSet::new(), BTreeSet::new());
         for (i, b) in open.iter().enumerate() {
             let (from, to) = b.window();
-            if v == 0 || !d.venues[i][v].traded {
+            if v == 0 || !d.venue(i, v).traded {
                 continue;
             }
             for h in from.div_euclid(HOUR)..=to.div_euclid(HOUR) {
@@ -236,7 +231,7 @@ pub fn run(a: &Args) -> Result<()> {
             silent.len(),
             absent.len(),
             asked.len(),
-            d.doubles[v]
+            d.doubles.get(v).copied().unwrap_or(0)
         )?;
     }
 
@@ -254,22 +249,26 @@ pub fn run(a: &Args) -> Result<()> {
         let mut ex: [Option<Example>; 2] = [None, None];
         let mut seen_row = BTreeSet::new();
         for (i, b) in open.iter().enumerate() {
-            let x = &d.venues[i][v];
+            let x = d.venue(i, v);
             for r in &x.rows {
                 if !seen_row.insert((&b.coin, r.t, r.buy, r.q.to_bits(), r.p.to_bits())) {
                     continue;
                 }
-                delay.push((r.recv - r.t) as f64);
+                delay.push(f64_from_i64(r.recv - r.t));
                 let usd = x.usd(r);
                 let way = usize::from(b.dir < 0);
                 if r.t >= b.t0 - 1000 && r.t <= b.t_e + 5000 {
-                    c[way][usize::from(!r.buy)] += 1;
-                    if usd > ex[way].as_ref().map_or(0.0, |e| e.usd) {
-                        ex[way] = Some(Example {
-                            usd,
-                            coin: b.coin.clone(),
-                            r: *r,
-                        });
+                    if let Some(x) = c.get_mut(way).and_then(|x| x.get_mut(usize::from(!r.buy))) {
+                        *x += 1;
+                    }
+                    if let Some(best) = ex.get_mut(way) {
+                        if usd > best.as_ref().map_or(0.0, |e| e.usd) {
+                            *best = Some(Example {
+                                usd,
+                                coin: b.coin.clone(),
+                                r: *r,
+                            });
+                        }
                     }
                 }
                 let (buys, sells) = taken(&d, i, v, r.t, 200, 300);
@@ -298,7 +297,8 @@ pub fn run(a: &Args) -> Result<()> {
             }
         }
         let share = |ms: f64| {
-            100.0 * delay.iter().filter(|&&x| x <= ms).count() as f64 / delay.len().max(1) as f64
+            100.0 * f64_from_usize(delay.iter().filter(|&&x| x <= ms).count())
+                / f64_from_usize(delay.len().max(1))
         };
         let (s2, s60) = (share(2000.0), share(60_000.0));
         writeln!(s, "{name}\t{}\t{}\t{}\t{}\t{near}\t{agree}\t{big}\t{q1}\t{q2}\t{inside} of {judged}\t{:.0}\t{:.0}\t{:.0}\t{s2:.1} %\t{s60:.1} %", c[0][0], c[0][1], c[1][0], c[1][1], quant(&mut delay, 0.5), quant(&mut delay, 0.9), quant(&mut delay, 0.99))?;
@@ -308,7 +308,9 @@ pub fn run(a: &Args) -> Result<()> {
     writeln!(s, "venue\tstick\tcoin\town time ms\traw side\tprice\tusd\tminute open\thigh\tlow\tclose (own prints of the window)")?;
     for (v, name) in VENUES.iter().enumerate() {
         for (way, label) in [(0, "rise"), (1, "fall")] {
-            let Some(e) = &examples[v][way] else { continue };
+            let Some(Some(e)) = examples.get(v).and_then(|x| x.get(way)) else {
+                continue;
+            };
             let minute = e.r.t.div_euclid(60_000);
             let px: Vec<f64> = open
                 .iter()
@@ -318,7 +320,7 @@ pub fn run(a: &Args) -> Result<()> {
                     let (from, to) = b.window();
                     (e.r.t >= from && e.r.t < to).then(|| {
                         if v == 0 {
-                            d.seen[i].as_ref().map_or_else(Vec::new, |x| {
+                            d.seen_of(i).map_or_else(Vec::new, |x| {
                                 x.tape
                                     .iter()
                                     .filter(|p| p.t.div_euclid(60_000) == minute)
@@ -326,7 +328,7 @@ pub fn run(a: &Args) -> Result<()> {
                                     .collect()
                             })
                         } else {
-                            d.venues[i][v]
+                            d.venue(i, v)
                                 .prints
                                 .iter()
                                 .filter(|p| p.t.div_euclid(60_000) == minute)

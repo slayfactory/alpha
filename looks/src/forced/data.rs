@@ -27,7 +27,24 @@ impl Venue {
     /// The venue's last own price at or before `t`.
     pub fn price_at(&self, t: i64) -> Option<f64> {
         let k = self.prints.partition_point(|x| x.t <= t);
-        (k > 0).then(|| self.prints[k - 1].p)
+        self.prints.get(..k).and_then(<[Trade]>::last).map(|x| x.p)
+    }
+}
+
+const NONE: Venue = Venue {
+    traded: false,
+    has: false,
+    rows: Vec::new(),
+    prints: Vec::new(),
+    unit: 1.0,
+};
+
+impl Data {
+    pub fn venue(&self, i: usize, v: usize) -> &Venue {
+        self.venues.get(i).and_then(|x| x.get(v)).unwrap_or(&NONE)
+    }
+    pub fn seen_of(&self, i: usize) -> Option<&Seen> {
+        self.seen.get(i).and_then(Option::as_ref)
     }
 }
 
@@ -57,8 +74,8 @@ pub fn load(a: &Args) -> Result<Data> {
         list.len(),
         a.threads,
         |i| -> Result<(Vec<Venue>, [usize; 4])> {
-            let b = &list[i];
-            let t = seen[i].as_ref().map_or(b.t0, |s| s.t);
+            let b = list.get(i).context("blow")?;
+            let t = seen.get(i).and_then(Option::as_ref).map_or(b.t0, |s| s.t);
             let (from, to) = b.window();
             let mut out = Vec::new();
             let mut doubles = [0; 4];
@@ -100,7 +117,10 @@ pub fn load(a: &Args) -> Result<Data> {
                     }
                 }
                 rows.retain(|r| r.t >= from && r.t < to);
-                doubles[v] = dedup(&mut rows);
+                let dropped = dedup(&mut rows);
+                if let Some(x) = doubles.get_mut(v) {
+                    *x = dropped;
+                }
                 prints.retain(|x| x.t >= from && x.t < to);
                 prints.sort_by_key(|x| x.t);
                 let unit = match (v, name) {
@@ -123,8 +143,8 @@ pub fn load(a: &Args) -> Result<Data> {
     for p in parts {
         let (v, d) = p?;
         venues.push(v);
-        for k in 0..4 {
-            doubles[k] += d[k];
+        for (sum, x) in doubles.iter_mut().zip(d) {
+            *sum += x;
         }
     }
     let mut blows = blows;
@@ -154,8 +174,9 @@ pub fn stick_rows<'a>(
     to: i64,
 ) -> impl Iterator<Item = &'a Liq> {
     let a = v.rows.partition_point(|r| r.t <= from);
-    v.rows[a..]
+    v.rows
         .iter()
+        .skip(a)
         .take_while(move |r| r.t <= to)
         .filter(move |r| forced_buys(r, venue, flip) == (dir > 0))
 }

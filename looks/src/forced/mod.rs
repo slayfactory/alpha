@@ -9,6 +9,7 @@ mod stats;
 #[cfg(test)]
 mod tests;
 
+use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::{extend_last_day_to_month, CoinTape};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -24,6 +25,10 @@ const OPEN_BLOCKS: [i64; 14] = [1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27
 /// The venues; 0 = Binance (the vendor's files; its tape is our tick store).
 pub const VENUES: [&str; 4] = ["binance_futures", "okx_futures", "bybit", "bitget_futures"];
 pub const OTHER: std::ops::Range<usize> = 1..4;
+
+pub fn venue_name(v: usize) -> &'static str {
+    VENUES.get(v).copied().unwrap_or("?")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Stage {
@@ -254,11 +259,13 @@ pub fn binance(tape: &Path, list: &[Blow], threads: usize) -> Result<Vec<Option<
     }
     let coins: Vec<_> = by.into_iter().collect();
     let parts = crate::markwho::parallel(coins.len(), threads, |k| {
-        let (coin, at) = &coins[k];
+        let Some((coin, at)) = coins.get(k) else {
+            return Vec::new();
+        };
         let mut t = CoinTape::new(tape, coin);
         at.iter()
-            .map(|&i| {
-                let b = &list[i];
+            .filter_map(|&i| list.get(i).map(|b| (i, b)))
+            .map(|(i, b)| {
                 let (from, to) = (b.t0 - HOUR - 2000, b.t_e.max(b.t0) + 200_000);
                 let (s, v, m) = t.slice_usd_bm(from, to, b.t0 - 2000);
                 let all: Vec<Print> =
@@ -267,7 +274,7 @@ pub fn binance(tape: &Path, list: &[Blow], threads: usize) -> Result<Vec<Option<
                         .zip(v.iter().zip(&m))
                         .map(|((&t, &p), (&usd, &sell))| Print {
                             t,
-                            p: p as f64 / 1e8,
+                            p: f64_from_i64(p) / 1e8,
                             usd,
                             sell,
                         })
@@ -287,7 +294,9 @@ pub fn binance(tape: &Path, list: &[Blow], threads: usize) -> Result<Vec<Option<
     })?;
     let mut out: Vec<Option<Seen>> = (0..list.len()).map(|_| None).collect();
     for (i, s) in parts.into_iter().flatten() {
-        out[i] = s;
+        if let Some(x) = out.get_mut(i) {
+            *x = s;
+        }
     }
     Ok(out)
 }
