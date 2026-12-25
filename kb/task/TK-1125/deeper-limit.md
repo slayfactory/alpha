@@ -44,7 +44,7 @@ Gate: the place of live gives 405 lots and 911 $ here, 406 and 949 $ in the stor
 | 216 blows that go 1 % beyond | -603 | 78 of 100 |
 | 188 blows that turn before it | +1 515 | 7 of 100 |
 
-1. A mark known at the send that tells the two apart: the largest split found in these looks. The marks already read (the forced flow, the contract's mark price, the wave) did not carry it past their own days; a new one must name what it sees that they did not.
+1. A mark known at the send that tells the two apart: the largest split found in these looks. None of the marks read so far has settled it: H-577 (against the wave) did not hold on the shut half, H-540 and H-549 wait for days not yet seen. A new one must name what it sees that they did not.
 2. 0.3 % beyond with an order's life of 1 s: 751 $ against 822, minuses -558 against -758, a row for days not yet seen.
 3. A deeper order beside the live one adds at most its own row (174 $ [-66 .. 419] at 1 %) and doubles the risk in the blows that go on.
 
