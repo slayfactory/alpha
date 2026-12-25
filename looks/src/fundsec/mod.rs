@@ -14,6 +14,7 @@ mod sim;
 
 #[cfg(test)]
 mod tests;
+mod trade;
 
 use anyhow::Result;
 pub use shut::FileArgs;
@@ -70,6 +71,9 @@ pub struct Args {
     gate: Option<usize>,
     #[arg(long, default_value_t = 1)]
     seed: u64,
+    /// the page's one trade, its word and the rows beside it (`trade.tsv`, `trade.txt`)
+    #[arg(long)]
+    trade: bool,
 }
 
 pub fn run(a: &Args) -> Result<String> {

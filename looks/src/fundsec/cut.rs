@@ -20,7 +20,7 @@ pub const AFTER: i64 = 5 * MIN_MS;
 pub const CONTROLS: [i64; 2] = [-30 * MIN_MS, 30 * MIN_MS];
 /// the engine's step is read from at most this many prints
 const STEP_PREFIX: usize = 200_000;
-const MAGIC: &[u8; 4] = b"FSC1";
+const MAGIC: &[u8; 4] = b"FSC2";
 
 /// What one coin-day has to keep.
 #[derive(Default, Clone)]
@@ -75,7 +75,7 @@ pub struct Cut {
 /// One day while it streams.
 #[derive(Default)]
 struct Taken {
-    prints: Vec<(i64, i64, f64)>,
+    prints: Vec<(i64, i64, f64, bool)>,
     /// the first prices of the day, for the step
     head: Vec<(i64, i64)>,
     before: Vec<u64>,
@@ -93,6 +93,7 @@ fn take(state: &mut Taken, want: &Want, line: &str) -> Result<()> {
     next()?;
     next()?;
     let t: i64 = next()?.parse().context("time")?;
+    let seller = next()?.trim().eq_ignore_ascii_case("true");
     let p = crate::upbitpast::fetch::e8(price)?;
     state.total += 1;
     if state.head.len() < STEP_PREFIX {
@@ -103,7 +104,9 @@ fn take(state: &mut Taken, want: &Want, line: &str) -> Result<()> {
     }
     if want.spans.iter().any(|&(a, b)| t >= a && t < b) {
         let qty: f64 = qty.parse().context("quantity")?;
-        state.prints.push((t, p, f64_from_i64(p) / 1e8 * qty));
+        state
+            .prints
+            .push((t, p, f64_from_i64(p) / 1e8 * qty, seller));
     }
     Ok(())
 }
@@ -141,8 +144,8 @@ pub fn stream(coin: &str, day: i64, want: &Want) -> Result<Option<(Cut, u64)>> {
         cut.steps
             .insert(stamp, (n, i64_from_f64((tick * 1e8).round()).max(1)));
     }
-    for (t, p, v) in state.prints {
-        cut.tape.push(t, p, v);
+    for (t, p, v, seller) in state.prints {
+        cut.tape.push(t, p, v, seller);
     }
     Ok(Some((cut, state.total)))
 }
@@ -175,6 +178,7 @@ pub fn save(to: &Path, cut: &Cut) -> Result<u64> {
     for &v in &cut.tape.v {
         raw.extend_from_slice(&v.to_le_bytes());
     }
+    raw.extend(cut.tape.seller.iter().map(|&s| u8::from(s)));
     let packed = zstd::bulk::compress(&raw, 6)?;
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
@@ -218,5 +222,7 @@ pub fn load(from: &Path) -> Result<Cut> {
     for _ in 0..n {
         cut.tape.v.push(f64::from_le_bytes(word(&mut r)?));
     }
+    anyhow::ensure!(r.len() == n, "a cut ends early");
+    cut.tape.seller = r.iter().map(|&b| b == 1).collect();
     Ok(cut)
 }

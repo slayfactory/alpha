@@ -2,7 +2,7 @@
 
 use super::pred::{period_hours, Premium, HOUR_MS};
 use super::sim::{exit, limit_price, place, Closed, Order, Placed, Position, Tape, EXITS};
-use super::{cells, cut, open_day, ordinary, shut, side, Args, DAY_MS, LAST, OPEN_DAYS};
+use super::{cells, cut, open_day, ordinary, shut, side, trade, Args, D0, DAY_MS, LAST, OPEN_DAYS};
 use alpha::breakout::xgrid::xcols::{date_of_day, read_day_file};
 use alpha::wickentry::tape::tick_of;
 use alpha::wickwalk::num::{f64_from_i64, i64_from_f64};
@@ -41,7 +41,7 @@ const fn v(name: &'static str, shift: i64, flight: i64, cancel: i64) -> Variant 
     }
 }
 
-pub const VARIANTS: [Variant; 11] = [
+pub const VARIANTS: [Variant; 15] = [
     v("main", 0, 4, 5_000),
     v("m30", -1_800_000, 4, 5_000),
     v("p30", 1_800_000, 4, 5_000),
@@ -53,6 +53,11 @@ pub const VARIANTS: [Variant; 11] = [
     v("c10", 0, 4, 10_000),
     v("c30", 0, 4, 30_000),
     v("c60", 0, 4, 60_000),
+    // beside the page's trade (cancel T + 0.5 s)
+    v("t-m30", -1_800_000, 4, 500),
+    v("t-p30", 1_800_000, 4, 500),
+    v("t-f20", 0, 20, 500),
+    v("t-f50", 0, 50, 500),
 ];
 
 /// One filled order.
@@ -63,6 +68,9 @@ pub struct Fill {
     pub t: i64,
     /// the predicted rate, a fraction, signed
     pub rate: f64,
+    /// the rate paid and the hours of the period
+    pub paid: f64,
+    pub hours: i64,
     pub side: i64,
     /// our price, 1e-8
     pub price: i64,
@@ -73,7 +81,7 @@ pub struct Fill {
     /// dollars traded in the second after the stamp and at prices beyond ours while the order rested
     pub usd1s: f64,
     pub beyond: f64,
-    pub exits: [Option<Closed>; 16],
+    pub exits: [Option<Closed>; 18],
 }
 
 #[derive(Default)]
@@ -87,7 +95,8 @@ pub struct Out {
     pub drops: Vec<(String, i64, &'static str)>,
     /// (coin, t, hours, predicted, paid)
     pub preds: Vec<(String, i64, i64, f64, f64)>,
-    pub stamps: Vec<(usize, i64, f64)>,
+    /// (coin, t, predicted, paid) of every stamp with a price before it
+    pub stamps: Vec<(usize, i64, f64, f64)>,
     pub ordinary: Vec<ordinary::Row>,
 }
 
@@ -202,18 +211,18 @@ fn day_tape(store: &Path, coin: &str, day: i64, from: i64, tape: &mut Tape) -> b
         return false;
     };
     let skip = d.t.partition_point(|&t| t < from);
-    for ((&t, &p), &v) in d.t.iter().zip(&d.p).zip(&d.v).skip(skip) {
-        tape.push(t, p, v);
+    for (((&t, &p), &v), &bm) in d.t.iter().zip(&d.p).zip(&d.v).zip(&d.bm).skip(skip) {
+        tape.push(t, p, v, bm);
     }
     true
 }
 
 /// The prints of `day`, and the end of the day before it when a stamp is near midnight: an hour of an open day, two minutes (only the
-/// price the order is measured from) of a shut one.
-pub fn tape_of(store: &Path, coin: &str, day: i64, early: bool) -> Option<Tape> {
+/// price the order is measured from) of a shut one until the registration is named (`shut`).
+pub fn tape_of(store: &Path, coin: &str, day: i64, early: bool, shut: bool) -> Option<Tape> {
     let mut tape = Tape::default();
     if early {
-        let tail = if open_day(day - 1) {
+        let tail = if shut || open_day(day - 1) {
             HOUR_MS
         } else {
             2 * MIN_MS
@@ -247,6 +256,7 @@ struct Stamp {
     t: i64,
     rate: f64,
     paid: f64,
+    hours: i64,
     step: i64,
 }
 
@@ -295,7 +305,7 @@ fn orders(tape: &Tape, s: &Stamp, all: bool, out: &mut Out) {
                 k,
                 step,
             };
-            let mut exits = [None; 16];
+            let mut exits = [None; 18];
             for (slot, (_, how)) in exits.iter_mut().zip(EXITS) {
                 *slot = exit(tape, &x, how);
             }
@@ -322,6 +332,8 @@ fn orders(tape: &Tape, s: &Stamp, all: bool, out: &mut Out) {
                 coin: s.coin,
                 t: s.t,
                 rate: s.rate,
+                paid: s.paid,
+                hours: s.hours,
                 side: buy_side,
                 at: at - t,
                 step_pct: f64_from_i64(step) / f64_from_i64(reference) * 100.0,
@@ -356,10 +368,10 @@ struct Ctx<'a> {
     ordinary: Option<ordinary::Ask>,
     source: Source,
     /// coin -> stamp -> (predicted, paid), in place of the premium files and the open half
-    list: Option<&'a BTreeMap<String, BTreeMap<i64, (f64, f64)>>>,
+    list: Option<&'a shut::List>,
     /// only these (coin, day)
     only: Option<BTreeSet<(usize, i64)>>,
-    /// the registration is named: days outside the open half may be read
+    /// the registration is named: days outside the open half may be read, and without a list the stamps are its shut half
     shut: bool,
 }
 
@@ -367,7 +379,7 @@ impl Ctx<'_> {
     fn load(&self, coin: &str, day: i64, early: bool) -> Option<Loaded> {
         let dir = match &self.source {
             Source::Store(store) => {
-                let tape = tape_of(store, coin, day, early)?;
+                let tape = tape_of(store, coin, day, early, self.shut)?;
                 return Some(Loaded {
                     tape,
                     steps: BTreeMap::new(),
@@ -389,13 +401,13 @@ impl Ctx<'_> {
             };
             if let Ok(before) = cut::load(&cut::path(dir, coin, day - 1)) {
                 let from = before.tape.at_or_after(day * DAY_MS - tail);
-                for (t, p, v) in before.tape.from(from) {
-                    tape.push(t, p, v);
+                for (j, (t, p, v)) in (from..).zip(before.tape.from(from)) {
+                    tape.push(t, p, v, before.tape.seller.get(j) == Some(&true));
                 }
             }
         }
-        for (t, p, v) in own.tape.from(0) {
-            tape.push(t, p, v);
+        for ((t, p, v), &seller) in own.tape.from(0).zip(&own.tape.seller) {
+            tape.push(t, p, v, seller);
         }
         Some(Loaded {
             tape,
@@ -422,26 +434,31 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
     };
     let times: Vec<i64> = stamps.keys().copied().collect();
     let mut days: BTreeMap<i64, Vec<Stamp>> = BTreeMap::new();
-    let mut add = |t: i64, rate: f64, paid: f64| {
+    let mut add = |t: i64, rate: f64, paid: f64, hours: i64| {
         days.entry(t.div_euclid(DAY_MS)).or_default().push(Stamp {
             coin: index,
             t,
             rate,
             paid,
+            hours,
             step: 0,
         });
     };
     if let Some(list) = ctx.list {
-        for (&t, &(rate, paid)) in list.get(name).into_iter().flatten() {
+        for (&t, &(rate, paid, hours)) in list.get(name).into_iter().flatten() {
             if !open_day(t.div_euclid(DAY_MS)) && !ctx.shut {
                 anyhow::bail!("the list holds stamps of the shut sample: name the page's registration, --prereg PS-<number>");
             }
-            add(t, rate, paid);
+            add(t, rate, paid, hours);
         }
     } else {
+        // the open half, or with the registration the shut half of the same weeks; never a day outside them
         let open: Vec<(i64, f64)> = stamps
             .iter()
-            .filter(|&(&t, _)| open_day(t.div_euclid(DAY_MS)))
+            .filter(|&(&t, _)| {
+                let day = t.div_euclid(DAY_MS);
+                (D0..=LAST).contains(&day) && open_day(day) != ctx.shut
+            })
             .map(|(&t, &r)| (t, r))
             .collect();
         if name == "LYNUSDT" {
@@ -473,7 +490,7 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
                 out.preds.push((name.clone(), t, hours, rate, paid));
             }
             if rate.abs() >= MIN_RATE {
-                add(t, rate, paid);
+                add(t, rate, paid, hours);
             }
         }
     }
@@ -503,7 +520,7 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
             };
             seen.insert(s.t);
             s.step = ctx.step(&loaded, name, s.t);
-            out.stamps.push((index, s.t, s.rate));
+            out.stamps.push((index, s.t, s.rate, s.paid));
             if ctx.ordinary.is_none() {
                 orders(tape, s, ctx.shut, out);
                 side::jump(tape, s.coin, s.t, s.rate, reference, out);
@@ -577,6 +594,7 @@ fn bits(f: &Fill) -> Vec<u64> {
                 c.up.to_bits(),
                 c.down.to_bits(),
                 c.stop.to_bits(),
+                u64::from(c.hit),
             ]),
             None => v.push(0),
         }
@@ -638,7 +656,7 @@ fn gate(mut ctx: Ctx, n: usize, seed: u64, dir: &Path) -> Result<String> {
     let chosen: BTreeSet<(usize, i64)> = drawn.into_iter().collect();
     let name = |i: usize| ctx.coins.get(i).map(|c| c.0.clone()).unwrap_or_default();
     let mut stamps: BTreeMap<String, Vec<i64>> = BTreeMap::new();
-    for &(c, t, _) in &store.stamps {
+    for &(c, t, ..) in &store.stamps {
         if chosen.contains(&(c, t.div_euclid(DAY_MS))) {
             stamps.entry(name(c)).or_default().push(t);
         }
@@ -709,7 +727,7 @@ fn gate(mut ctx: Ctx, n: usize, seed: u64, dir: &Path) -> Result<String> {
 }
 
 /// The days the sample spans, for the account by month.
-fn span(list: &BTreeMap<String, BTreeMap<i64, (f64, f64)>>) -> f64 {
+fn span(list: &shut::List) -> f64 {
     let days: Vec<i64> = list
         .values()
         .flat_map(|m| m.keys())
@@ -748,7 +766,7 @@ pub fn run(a: &Args) -> Result<String> {
             .map(|(c, m)| {
                 (
                     c.clone(),
-                    m.iter().map(|(&t, &(_, paid))| (t, paid)).collect(),
+                    m.iter().map(|(&t, &(_, paid, _))| (t, paid)).collect(),
                 )
             })
             .collect(),
@@ -789,7 +807,9 @@ pub fn run(a: &Args) -> Result<String> {
         return Ok(text);
     }
     let names: Vec<&str> = ctx.coins.iter().map(|c| c.0.as_str()).collect();
-    cells::write(a, &out, &names, list.as_ref().map_or(OPEN_DAYS, span))?;
+    // the days of the weeks of October - 18 December are 79: 40 open, 39 shut
+    let own = if ctx.shut { 39.0 } else { OPEN_DAYS };
+    cells::write(a, &out, &names, list.as_ref().map_or(own, span))?;
     side::write(a, &out, &names)?;
     let mut drops = String::from("coin\tstamp_ms\treason\n");
     for (c, t, why) in &out.drops {
@@ -801,6 +821,10 @@ pub fn run(a: &Args) -> Result<String> {
         preds += &format!("{c}\t{t}\t{h}\t{p:.6}\t{r:.6}\n");
     }
     write(&a.out.join("rates-predicted.tsv"), &preds)?;
+    if a.trade {
+        let text = trade::write(&a.out, &out, &names)?;
+        return Ok(format!("{text}drops {}\n", out.drops.len()));
+    }
     Ok(format!(
         "stamps {} fills (main) {} drops {}",
         out.stamps.len(),

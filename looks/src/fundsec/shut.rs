@@ -263,20 +263,23 @@ fn half(
     Ok(found)
 }
 
+/// coin -> stamp -> (predicted, paid, hours of the period)
+pub type List = BTreeMap<String, BTreeMap<i64, (f64, f64, i64)>>;
+
 /// coin -> the stamps of the list
-pub fn read_list(path: &Path) -> Result<BTreeMap<String, BTreeMap<i64, (f64, f64)>>> {
+pub fn read_list(path: &Path) -> Result<List> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
-    let mut out: BTreeMap<String, BTreeMap<i64, (f64, f64)>> = BTreeMap::new();
+    let mut out = List::new();
     for line in text.lines().skip(1) {
         let mut c = line.split('\t').skip(1);
-        let (Some(coin), Some(t), Some(pred), Some(paid)) =
-            (c.next(), c.next(), c.next(), c.next())
+        let (Some(coin), Some(t), Some(pred), Some(paid), Some(hours)) =
+            (c.next(), c.next(), c.next(), c.next(), c.next())
         else {
             anyhow::bail!("a short row in {}", path.display());
         };
         out.entry(coin.to_string())
             .or_default()
-            .insert(t.parse()?, (pred.parse()?, paid.parse()?));
+            .insert(t.parse()?, (pred.parse()?, paid.parse()?, hours.parse()?));
     }
     Ok(out)
 }

@@ -37,11 +37,11 @@ pub fn jump(tape: &Tape, coin: usize, t: i64, rate: f64, reference: i64, out: &m
     let dir = if rate < 0.0 { -1 } else { 1 };
     let mut small = Tape::default();
     let from = tape.at_or_after(t - 100).saturating_sub(1);
-    for (p_t, p, v) in tape.from(from) {
+    for (j, (p_t, p, v)) in (from..).zip(tape.from(from)) {
         if p_t > t + 3_000 {
             break;
         }
-        small.push(p_t, p, v);
+        small.push(p_t, p, v, tape.seller.get(j) == Some(&true));
     }
     let at = small
         .from(small.at_or_after(t))

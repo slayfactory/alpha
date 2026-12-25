@@ -9,7 +9,7 @@ use super::sim::{
 fn tape(rows: &[(i64, i64)]) -> Tape {
     let mut t = Tape::default();
     for &(ms, p) in rows {
-        t.push(ms, p, 100.0);
+        t.push(ms, p, 100.0, true);
     }
     t
 }
@@ -99,6 +99,7 @@ fn the_take_needs_a_print_beyond_it_and_the_stop_goes_by_market() {
     let guard = Exit::Guarded {
         ms: 10_000,
         rates: 2.0,
+        price: super::sim::Price::Worst,
     };
     let c = exit(&t, &position(), guard).unwrap_or_default();
     assert!((c.stop - 2.0).abs() < 1e-9);
@@ -140,8 +141,8 @@ fn a_cut_keeps_the_minutes_around_a_stamp_and_comes_back_as_written() {
     );
     assert_eq!(own.stamps, vec![day]);
     let mut c = super::cut::Cut::default();
-    c.tape.push(day + 5, 123_456, 7.25);
-    c.tape.push(day + 9, 123_400, 0.1);
+    c.tape.push(day + 5, 123_456, 7.25, true);
+    c.tape.push(day + 9, 123_400, 0.1, false);
     c.steps.insert(day, (3, 100));
     let file = std::env::temp_dir().join(format!("fundsec-{}.cut", std::process::id()));
     super::cut::save(&file, &c).unwrap_or_default();
@@ -151,6 +152,7 @@ fn a_cut_keeps_the_minutes_around_a_stamp_and_comes_back_as_written() {
         (c.tape.t, c.tape.p, c.steps)
     );
     assert_eq!(back.tape.v, c.tape.v);
+    assert_eq!(back.tape.seller, c.tape.seller);
     let _ = std::fs::remove_file(file);
 }
 
@@ -169,4 +171,46 @@ fn the_formula_and_the_period() {
     let s = [0, 4 * HOUR_MS, 8 * HOUR_MS, 9 * HOUR_MS];
     assert_eq!(period_hours(&s, 0), 4);
     assert_eq!(period_hours(&s, 9 * HOUR_MS), 1);
+}
+
+#[test]
+fn the_trades_cancel_and_stop() {
+    use super::run::VARIANTS;
+    use super::sim::{Price, EXITS};
+    use super::trade::{EXIT, K, VARIANT};
+    let var = VARIANTS[VARIANT];
+    assert_eq!((var.shift, var.flight, var.cancel), (0, 4, 500));
+    assert!((super::run::KS[K] - 1.25).abs() < 1e-12);
+    let stamp = 100_000;
+    let order = Order {
+        side: 1,
+        price: 98_700,
+        arrive: stamp - 6,
+        dead: stamp + var.cancel + var.flight,
+    };
+    // the cancel reaches the book at T + 0.504 s: a print then fills, one later does not
+    let t = tape(&[(stamp - 50, 100_000), (stamp + 504, 98_600)]);
+    assert_eq!(place(&t, &order), Placed::Filled(stamp + 504));
+    let t = tape(&[(stamp - 50, 100_000), (stamp + 505, 98_600)]);
+    assert_eq!(place(&t, &order), Placed::NotFilled);
+    let how = EXITS[EXIT].1;
+    assert!(matches!(
+        how,
+        Exit::Guarded { ms: 10_000, rates, price: Price::Worst } if (rates - 1.0).abs() < 1e-12
+    ));
+    // entry 98 700, one rate of 1 %: the stop is 97 700; hit, it is the only way out, the print 10 s after the fill is not used
+    let t = tape(&[
+        (1_000, 98_600),
+        (2_000, 97_700),
+        (2_010, 97_500),
+        (11_004, 99_900),
+    ]);
+    let c = exit(&t, &position(), how).unwrap_or_default();
+    assert!(c.hit);
+    assert!((c.net - ((97_500.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.035)).abs() < 1e-9);
+    // not hit: out by the clock, a fall after that changes nothing
+    let t = tape(&[(1_000, 98_600), (10_000, 99_000), (12_000, 90_000)]);
+    let c = exit(&t, &position(), how).unwrap_or_default();
+    assert!(!c.hit);
+    assert!((c.net - ((99_000.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.035)).abs() < 1e-9);
 }

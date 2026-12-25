@@ -16,13 +16,16 @@ pub struct Tape {
     pub t: Vec<i64>,
     pub p: Vec<i64>,
     pub v: Vec<f64>,
+    /// the taker of the print sold
+    pub seller: Vec<bool>,
 }
 
 impl Tape {
-    pub fn push(&mut self, t: i64, p: i64, v: f64) {
+    pub fn push(&mut self, t: i64, p: i64, v: f64, seller: bool) {
         self.t.push(t);
         self.p.push(p);
         self.v.push(v);
+        self.seller.push(seller);
     }
 
     /// The index of the first print at or after `t`.
@@ -80,6 +83,41 @@ pub fn market_exit(tape: &Tape, ta: i64, side: i64) -> Option<i64> {
     Some(worst)
 }
 
+/// Which print a market order getting out is given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Price {
+    /// the worst of the last print and the prints of the 20 ms after it arrives
+    Worst,
+    /// the same, and never better than the last print that hit the side it needs
+    Capped,
+    /// the first print that hits the side it needs, at or after it arrives (else as `Capped`)
+    First,
+}
+
+/// (price, the ms up to which the position is open)
+pub fn exit_price(tape: &Tape, ta: i64, side: i64, how: Price) -> Option<(i64, i64)> {
+    let mut price = market_exit(tape, ta, side)?;
+    if how == Price::Worst {
+        return Some((price, ta + WORST_MS));
+    }
+    let i = tape.at_or_after(ta);
+    // a holder of `side` > 0 sells: the prints where the taker sold
+    let sells = side > 0;
+    if how == Price::First {
+        let next = (i..tape.t.len()).find(|&j| tape.seller.get(j) == Some(&sells));
+        if let Some(j) = next {
+            return Some((*tape.p.get(j)?, *tape.t.get(j)?));
+        }
+    }
+    let last = (0..i).rev().find(|&j| tape.seller.get(j) == Some(&sells));
+    if let Some(&p) = last.and_then(|j| tape.p.get(j)) {
+        if side * (p - price) < 0 {
+            price = p;
+        }
+    }
+    Some((price, ta + WORST_MS))
+}
+
 /// What a market order that reaches the exchange at `ta` pays to open `side`.
 pub fn market_entry(tape: &Tape, ta: i64, side: i64) -> Option<i64> {
     market_exit(tape, ta, -side)
@@ -132,10 +170,10 @@ pub enum Exit {
     /// a resting order at `level` rates from the price before the stamp; `stop` is a share of its distance from the entry
     Take { level: f64, stop: Option<f64> },
     /// by market so long after the fill, with a stop `rates` rates from the entry
-    Guarded { ms: i64, rates: f64 },
+    Guarded { ms: i64, rates: f64, price: Price },
 }
 
-pub const EXITS: [(&str, Exit); 16] = [
+pub const EXITS: [(&str, Exit); 18] = [
     ("3s", Exit::After(3_000)),
     ("10s", Exit::After(10_000)),
     ("30s", Exit::After(30_000)),
@@ -203,6 +241,7 @@ pub const EXITS: [(&str, Exit); 16] = [
         Exit::Guarded {
             ms: 10_000,
             rates: 1.0,
+            price: Price::Worst,
         },
     ),
     (
@@ -210,6 +249,23 @@ pub const EXITS: [(&str, Exit); 16] = [
         Exit::Guarded {
             ms: 10_000,
             rates: 2.0,
+            price: Price::Worst,
+        },
+    ),
+    (
+        "10s+stop1rate,capped",
+        Exit::Guarded {
+            ms: 10_000,
+            rates: 1.0,
+            price: Price::Capped,
+        },
+    ),
+    (
+        "10s+stop1rate,first",
+        Exit::Guarded {
+            ms: 10_000,
+            rates: 1.0,
+            price: Price::First,
         },
     ),
 ];
@@ -238,6 +294,8 @@ pub struct Closed {
     pub down: f64,
     /// the stop's distance from the entry, % (0 without a stop)
     pub stop: f64,
+    /// the guarded exit went out by its stop
+    pub hit: bool,
 }
 
 fn pct(side: i64, from: i64, to: i64) -> f64 {
@@ -260,6 +318,7 @@ fn closed(tape: &Tape, x: &Position, out_ms: i64, price: i64, fee_out: f64, stop
         up,
         down,
         stop,
+        hit: false,
     }
 }
 
@@ -339,7 +398,7 @@ fn take(tape: &Tape, x: &Position, level: f64, stop: Option<f64>) -> Option<Clos
     by_market(tape, x, cap, stop_pct)
 }
 
-fn guarded(tape: &Tape, x: &Position, ms: i64, rates: f64) -> Option<Closed> {
+fn guarded(tape: &Tape, x: &Position, ms: i64, rates: f64, how: Price) -> Option<Closed> {
     let stop_pct = rates * x.rate * 100.0;
     let stop_at = round_to(
         f64_from_i64(x.entry) * (1.0 - f64_from_i64(x.side) * stop_pct / 100.0),
@@ -348,17 +407,24 @@ fn guarded(tape: &Tape, x: &Position, ms: i64, rates: f64) -> Option<Closed> {
     );
     let armed = x.filled + x.flight;
     let end = x.filled + ms;
-    if tape
+    let past = tape
         .last_le(armed)
-        .is_some_and(|(_, last)| x.side * (last - stop_at) <= 0)
-    {
-        return by_market(tape, x, armed, stop_pct);
-    }
-    let hit = tape
-        .from(tape.at_or_after(armed))
-        .take_while(|p| p.0 < end)
-        .find(|p| x.side * (p.1 - stop_at) <= 0);
-    by_market(tape, x, hit.map_or(end, |p| p.0), stop_pct)
+        .is_some_and(|(_, last)| x.side * (last - stop_at) <= 0);
+    let hit = if past {
+        Some(armed)
+    } else {
+        tape.from(tape.at_or_after(armed))
+            .take_while(|p| p.0 < end)
+            .find(|p| x.side * (p.1 - stop_at) <= 0)
+            .map(|p| p.0)
+    };
+    // one order out, sent by the stop or by the clock, never both
+    let ta = hit.unwrap_or(end) + x.flight;
+    let (price, until) = exit_price(tape, ta, x.side, how)?;
+    Some(Closed {
+        hit: hit.is_some(),
+        ..closed(tape, x, until, price, TAKER, stop_pct)
+    })
 }
 
 /// `None`: the exit does not exist for this order (a take beyond the entry) or the tape ends.
@@ -367,6 +433,6 @@ pub fn exit(tape: &Tape, x: &Position, how: Exit) -> Option<Closed> {
         Exit::After(ms) => by_market(tape, x, x.filled + ms, 0.0),
         Exit::Stall(ms) => stall(tape, x, ms),
         Exit::Take { level, stop } => take(tape, x, level, stop),
-        Exit::Guarded { ms, rates } => guarded(tape, x, ms, rates),
+        Exit::Guarded { ms, rates, price } => guarded(tape, x, ms, rates, price),
     }
 }

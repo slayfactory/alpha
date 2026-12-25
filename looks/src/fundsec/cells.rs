@@ -449,7 +449,7 @@ pub fn write(a: &Args, out: &Out, coins: &[&str], span: f64) -> Result<()> {
     fs::write(a.out.join("predicted-vs-paid.tsv"), rates(&out.preds))?;
     let fills = &out.fills;
     for (vi, var) in VARIANTS.iter().enumerate() {
-        if var.cancel != 5_000 {
+        if var.cancel != 5_000 && var.cancel != 500 {
             continue;
         }
         let name = if vi == 0 {
