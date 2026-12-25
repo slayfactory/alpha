@@ -521,7 +521,7 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
         kind: (k2 & 7) as u8,
         takes: (k1 ^ k2) as u32,
         unres: k2 & 1 == 1,
-        gross: f64::from_bits(k1.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 12) * 1e-300,
+        gross: f64::from_bits(k1.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 12),
         fees: -(k2 as f64),
         funding: (k1 as f64) / 7.0,
     };
@@ -531,12 +531,12 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
             && a.fees.to_bits() == b.fees.to_bits()
             && a.funding.to_bits() == b.funding.to_bits()
     };
-    // 150 entries, 120 distinct keys (the last 30 repeat the first), over 6 regions of 64 slots with 8 probes
+    // 150 entries, 120 distinct keys (the last 30 repeat the first), over 6 regions of 64 slots with 8 probes; four keys share each `k1` and differ by `k2` alone
     let keys: Vec<(u64, u64)> = (0..150u64)
         .map(|i| {
             (
-                ((i % lots as u64) << 32) | (i * 7 % 40),
-                (i % 5) << 8 | (i % 3),
+                ((i % lots as u64) << 32) | (i * 7 % 10),
+                (i % 5) << 8 | (i % 3) | ((i / 30) % 4) << 4,
             )
         })
         .collect();
@@ -597,7 +597,7 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
         assert_eq!(tab.used(), used, "run {run}");
     }
     assert!(found > 50_000, "only {found} reads found a value");
-    // One writer: exactly one slot for each key that was kept, also after the same keys are written again
+    // One writer: every key is kept, in exactly one slot (also after the same keys are written again), and reads its own value
     let tab = ResTab::with_lots(lots, rbits);
     let kept = keys
         .iter()
@@ -605,5 +605,12 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
         .count();
     assert!(keys.iter().all(|&(k1, k2)| !tab.put(k1, k2, &of(k1, k2))));
     assert_eq!(tab.used(), kept);
-    assert!(kept > 40 && kept <= distinct.len(), "slots used {kept}");
+    assert_eq!(kept, distinct.len(), "a key was not kept");
+    for &(k1, k2) in &distinct {
+        let o = tab.get(k1, k2);
+        assert!(
+            o.is_some_and(|o| same_out(&o, &of(k1, k2))),
+            "key {k1} {k2}: not its own value"
+        );
+    }
 }
