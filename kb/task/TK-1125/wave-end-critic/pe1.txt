@@ -1,0 +1,107 @@
+rows 1948 held mine 174 same flag as the run's 1948
+T | rows 51 coins 20 coin-days 36 blocks 13 months {10: 34, 11: 8, 12: 9} buy/sell {'sell': 26, 'buy': 25} top {'AGTUSDT': 12, 'MAGMAUSDT': 7, 'IRYSUSDT': 5} 23-24 Oct 11
+the lead's rows (10 s) | rows 63 coins 21 coin-days 36 blocks 12 months {10: 46, 11: 10, 12: 7} buy/sell {'sell': 34, 'buy': 29} top {'AGTUSDT': 16, 'IRYSUSDT': 10, 'EVAAUSDT': 5} 23-24 Oct 15
+N = T without the lead | rows 22 coins 10 coin-days 19 blocks 8 months {10: 13, 11: 3, 12: 6} buy/sell {'sell': 12, 'buy': 10} top {'MAGMAUSDT': 5, 'POWERUSDT': 5, 'IRYSUSDT': 3} 23-24 Oct 6
+the 60 s window only | rows 13 coins 10 coin-days 10 blocks 7 months {10: 10, 11: 2, 12: 1} buy/sell {'sell': 7, 'buy': 6} top {'IRYSUSDT': 4, 'AGTUSDT': 1, 'AVAAIUSDT': 1} 23-24 Oct 5
+of the lead in T 29 | not in T:         coin             s  since_held  prev_ok  prev_held  prev_owes  owes
+     AGTUSDT 1790995429001         6.0      1.0        0.0       0.00  -0.0
+     AGTUSDT 1792081406000         3.0      1.0        0.0       0.00   0.0
+     AGTUSDT 1792179295001         2.0      1.0        0.0       0.00   0.0
+     AGTUSDT 1792192606000         2.0      1.0        0.0       0.00   0.0
+     AGTUSDT 1792252045000         2.0      1.0        0.0      -0.00  -0.0
+     AGTUSDT 1792733527005         2.0      1.0        0.0      -0.00  -0.0
+     AINUSDT 1793340555000         1.0      1.0        1.0       0.14   0.0
+    BIRBUSDT 1792802688000         1.0      1.0        1.0      -0.46  -0.0
+     BTWUSDT 1791054841000         2.0      1.0        0.0       0.00   0.0
+     ENAUSDT 1791981027000         6.0      1.0        0.0      -0.00  -0.0
+ ESPORTSUSDT 1793550512000         2.0      1.0        0.0      -0.00   0.0
+ ESPORTSUSDT 1793567725000        10.0      1.0        0.0      -0.00  -0.0
+ ESPORTSUSDT 1793569853001         2.0      1.0        0.0      -0.00  -0.0
+    EVAAUSDT 1796029114001         1.0      1.0        1.0      -0.29   0.0
+   FIGHTUSDT 1796040160000         4.0      1.0        0.0       0.00   0.0
+GRIFFAINUSDT 1791376983002         2.0      1.0        0.0      -0.00  -0.0
+    IRYSUSDT 1792774842000         8.0      1.0        0.0       0.00  -0.0
+    IRYSUSDT 1792782839000         1.0      1.0        1.0      -0.61  -0.0
+    IRYSUSDT 1792782996006         2.0      1.0        0.0      -0.00   0.0
+    IRYSUSDT 1792782999001         2.0      1.0        0.0       0.00   0.0
+    IRYSUSDT 1792783033002         6.0      1.0        0.0      -0.00  -0.0
+    IRYSUSDT 1792784021000         8.0      1.0        0.0      -0.00  -0.0
+    IRYSUSDT 1792784139000         7.0      1.0        0.0      -0.00  -0.0
+    IRYSUSDT 1792785145000         2.0      1.0        0.0      -0.00  -0.0
+     NMRUSDT 1791286593000         2.0      1.0        0.0       0.00   0.0
+     NMRUSDT 1791286719000         4.0      1.0        0.0      -0.00  -0.0
+   POWERUSDT 1796590106000         3.0      1.0        0.0       0.00   0.0
+   POWERUSDT 1796640322000         3.0      1.0        0.0       0.00   0.0
+   POWERUSDT 1796717653002         3.0      1.0        0.0       0.00   0.0
+   POWERUSDT 1797467803000         2.0      1.0        0.0       0.00   0.0
+       QUSDT 1792192607000         2.0      1.0        0.0       0.00  -0.0
+       QUSDT 1792252985002         4.0      1.0        0.0       0.00   0.0
+       QUSDT 1792283249000         5.0      1.0        0.0       0.00   0.0
+       QUSDT 1792288890000         2.0      1.0        0.0       0.00   0.0
+N held themselves 1 the held row before N is itself no row of rule 1 22
+       coin             s  held  since_held  prev_owes  prev_step  step  push
+    AGTUSDT 1792651370000   1.0         0.0       3.00        3.0  3.00  0.42
+    AGTUSDT 1792733523002   0.0         1.0       2.71        3.0  2.71  0.66
+  AVAAIUSDT 1796583372000   0.0         1.0       0.50        3.0  1.88  0.96
+     BRUSDT 1791274204000   0.0         1.0       1.90        3.0  2.21  0.52
+    BTWUSDT 1791066907000   0.0         1.0       1.31        3.0  2.71  0.40
+ESPORTSUSDT 1793555298001   0.0         1.0       0.79        3.0  1.26  0.84
+ESPORTSUSDT 1793686238001   0.0         1.0       0.58        3.0  1.02  0.57
+   IDOLUSDT 1793226416001   0.0         1.0       0.77        3.0  1.10  0.57
+   IRYSUSDT 1792773518000   0.0         1.0       0.95        3.0  1.23  1.18
+   IRYSUSDT 1792782920000   0.0         1.0       1.36        3.0  1.15  0.79
+   IRYSUSDT 1792805448002   0.0         1.0       2.00        3.0  2.26  0.52
+  MAGMAUSDT 1792682746006   0.0         1.0       2.65        3.0  2.43  0.58
+  MAGMAUSDT 1792844237000   0.0         1.0       1.65        3.0  2.18  0.47
+  MAGMAUSDT 1792849423002   0.0         1.0       1.47        3.0  1.91  0.41
+  MAGMAUSDT 1793348872000   0.0         1.0       1.11        3.0  1.10  0.36
+  MAGMAUSDT 1793861444001   0.0         1.0       1.38        3.0  1.38  0.85
+  POWERUSDT 1796606590000   0.0         1.0       1.38        3.0  1.32  0.57
+  POWERUSDT 1796717612003   0.0         1.0       1.94        3.0  2.12  0.93
+  POWERUSDT 1797416864001   0.0         1.0       0.68        3.0  1.46  0.33
+  POWERUSDT 1797476443000   0.0         1.0       1.26        3.0  1.56  0.30
+  POWERUSDT 1797477377000   0.0         1.0       0.56        3.0  2.89  0.51
+      QUSDT 1793166919000   0.0         1.0       2.32        3.0  2.42  0.77
+## by the border: T at owes under 0.05 / 0.1 / 0.2 / anything not held [51, 53, 53] former owed 0.5 / 1 / 2 and more [50, 36, 12]
+rows not held that owe anything among rule 1 0
+## T by fifths of the 60 s way [0, 2, 6, 22, 21] by thirds of the seconds since the run began [16, 22, 13] borders [35.5, 54.8]
+seconds since the run began: T [18.93, 33.83, 42.14, 54.92, 59.24] others [15.76, 30.69, 48.17, 57.18, 59.4]
+  step   T [1.13, 1.32, 1.68, 2.27, 2.71] others [1.06, 1.16, 1.37, 1.77, 2.23]
+  push   T [0.42, 0.54, 0.79, 1.19, 1.59] others [0.35, 0.43, 0.64, 1.04, 1.73]
+  f1     T [-0.4, -0.07, 0.43, 0.96, 1.7] others [-0.03, 0.31, 0.73, 1.39, 2.23]
+  gap    T [0.54, 1.0, 1.66, 2.74, 3.8] others [0.27, 0.68, 1.23, 2.0, 3.04]
+  istep  T [-0.2, 0.0, 0.0, 0.44, 1.39] others [0.7, 1.08, 1.32, 1.71, 2.22]
+  back   T [0.2, 0.4, 1.36, 2.41, 4.68] others [0.03, 0.17, 0.46, 1.19, 2.47]
+  f60    T [6.21, 7.94, 10.19, 13.47, 17.73] others [2.17, 3.88, 5.78, 9.23, 13.56]
+  big    T [2.0, 2.0, 2.0, 3.0, 3.0] others [1.0, 1.0, 1.0, 1.0, 2.0]
+  some   T [2.0, 2.0, 3.0, 3.0, 4.0] others [1.0, 1.0, 1.0, 2.0, 3.0]
+  fu     T [-0.68, 0.15, 0.92, 1.74, 2.79] others [0.07, 0.48, 1.17, 2.14, 3.24]
+## the row after T still 0.3 % and more the run's way: T 55 of 100, others not held 36, held 78 | 1 % and more: 29 / 11 / 53
+## owed by sp rows 1180 coins 40 quant [-0.3, 0.23, 0.97, 1.94, 2.84]
+sp           (-99.0, 0.0]  (0.0, 0.3]  (0.3, 1.0]  (1.0, 2.0]  (2.0, 4.0]  (4.0, 99.0]
+n                   205.0       119.0      279.00      303.00      228.00        46.00
+next 0.3+            26.0        26.0       37.00       46.00       54.00        54.00
+next 1+               5.0         5.0       10.00       14.00       31.00        37.00
+next median          -0.0         0.1        0.13        0.23        0.45         0.53
+coin-days            65.0        51.0       68.00       63.00       54.00        32.00
+   rank corr with the next row 0.3 with push 0.27 with f1 0.6 run_s 0.01
+## owed by fu rows 1772 coins 69 quant [0.05, 0.47, 1.15, 2.14, 3.24]
+fu           (-99.0, 0.0]  (0.0, 0.3]  (0.3, 1.0]  (1.0, 2.0]  (2.0, 4.0]  (4.0, 99.0]
+n                   165.0      153.00      494.00      465.00      390.00       105.00
+next 0.3+            15.0       24.00       32.00       39.00       48.00        61.00
+next 1+               4.0        3.00        5.00        9.00       22.00        45.00
+next median           0.0        0.05        0.09        0.16        0.26         0.73
+coin-days            80.0       76.00      139.00      116.00       83.00        38.00
+   rank corr with the next row 0.29 with push 0.39 with f1 0.71 run_s 0.03
+E1 spot owes under 0.3 now | rows 381 coins 36 coin-days 90 blocks 14 months {10: 269, 11: 51, 12: 61} buy/sell {'sell': 212, 'buy': 169} top {'AGTUSDT': 67, 'IRYSUSDT': 49, 'QUSDT': 45} 23-24 Oct 76
+E1b spot under 0.3 now, 0.3+ at the row before | rows 256 coins 33 coin-days 73 blocks 14 months {10: 192, 11: 37, 12: 27} buy/sell {'sell': 141, 'buy': 115} top {'AGTUSDT': 44, 'IRYSUSDT': 42, 'QUSDT': 24} 23-24 Oct 59
+E1c spot under 1 now, 1+ before | rows 347 coins 35 coin-days 82 blocks 14 months {10: 263, 11: 54, 12: 30} buy/sell {'sell': 191, 'buy': 156} top {'IRYSUSDT': 74, 'AGTUSDT': 52, 'QUSDT': 31} 23-24 Oct 102
+E1 rows with a tape | rows 1345 coins 43 coin-days 124 blocks 14 months {10: 983, 11: 215, 12: 147} buy/sell {'sell': 781, 'buy': 564} top {'IRYSUSDT': 293, 'AGTUSDT': 202, 'QUSDT': 134} 23-24 Oct 388
+E2 futures' own since the index's age under 0.3 | rows 365 coins 50 coin-days 119 blocks 14 months {10: 258, 11: 52, 12: 55} buy/sell {'buy': 183, 'sell': 182} top {'AGTUSDT': 46, 'QUSDT': 42, 'IRYSUSDT': 35} 23-24 Oct 54
+E2b under 0.3, 0.3+ before | rows 242 coins 43 coin-days 94 blocks 14 months {10: 175, 11: 35, 12: 32} buy/sell {'buy': 122, 'sell': 120} top {'AGTUSDT': 31, 'IRYSUSDT': 28, 'QUSDT': 25} 23-24 Oct 41
+E2c under 1, 1+ before | rows 446 coins 48 coin-days 130 blocks 14 months {10: 334, 11: 67, 12: 45} buy/sell {'sell': 241, 'buy': 205} top {'IRYSUSDT': 56, 'AGTUSDT': 54, 'QUSDT': 34} 23-24 Oct 82
+E3 step at most half of the former 1 %+ row | rows 35 coins 13 coin-days 22 blocks 11 months {10: 25, 11: 7, 12: 3} buy/sell {'sell': 21, 'buy': 14} top {'AGTUSDT': 6, 'IRYSUSDT': 6, 'AINUSDT': 3} 23-24 Oct 12
+E3b step under the former 1 %+ row's | rows 169 coins 26 coin-days 62 blocks 14 months {10: 128, 11: 22, 12: 19} buy/sell {'sell': 89, 'buy': 80} top {'IRYSUSDT': 32, 'AGTUSDT': 31, 'BIRBUSDT': 12} 23-24 Oct 58
+E3c former row 1 %+ | rows 338 coins 37 coin-days 86 blocks 14 months {10: 270, 11: 40, 12: 28} buy/sell {'sell': 170, 'buy': 168} top {'IRYSUSDT': 89, 'AGTUSDT': 69, 'QUSDT': 20} 23-24 Oct 131
+E4 first row of 1 % (no such before) | rows 1617 coins 70 coin-days 218 blocks 14 months {10: 1143, 11: 290, 12: 184} buy/sell {'sell': 946, 'buy': 671} top {'IRYSUSDT': 211, 'AGTUSDT': 190, 'QUSDT': 153} 23-24 Oct 295
+E4b 3rd and later | rows 101 coins 20 coin-days 36 blocks 12 months {10: 93, 11: 6, 12: 2} buy/sell {'buy': 58, 'sell': 43} top {'IRYSUSDT': 31, 'AGTUSDT': 29, 'BIRBUSDT': 9} 23-24 Oct 49

@@ -1,0 +1,16 @@
+rows of the fine coin-days	7662651
+held	484
+held and owe 0.3+	394
+held and owe under 0.05	21
+not held	7656205
+NOT HELD AND OWE ANYTHING (over 1e-6)	0
+former row owes 0.3+ and is not held	0
+rows whose former row owed 0.3+	369
+of them held again	86
+not held	283
+step against or under 0.05	52
+step 0.05 - 1	82
+step 1+	149
+of them: futures' 10 s under 1	5
+push under 0.3	71
+ALL OF RULE 1	73
