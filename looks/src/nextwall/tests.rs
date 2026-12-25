@@ -113,6 +113,7 @@ fn chains_and_what_the_cap_tells() {
 #[test]
 fn the_bar() {
     assert!(word(39, 100.0).starts_with("too rare: 39"));
+    assert!(word(0, 100.0).contains("no number of months"));
     assert!(word(40, 90.0).starts_with("worth a page"));
     assert!(word(40, 89.0).starts_with("does not come"));
     assert_eq!(band(&[]), "- (0 of 0)");

@@ -220,8 +220,10 @@ fn came_there(events: &[Event]) -> String {
 /// Item 6, the bar set before the run.
 pub(crate) fn word(coin_days: usize, comes: f64) -> String {
     let months = super::f(LAST_DAY - FIRST_DAY + 1) / 30.44;
-    if coin_days < COIN_DAYS {
-        let need = months * n(COIN_DAYS) / n(coin_days.max(1));
+    if coin_days == 0 {
+        format!("too rare: 0 coin-days; from none in {months:.1} months no number of months gives {COIN_DAYS}")
+    } else if coin_days < COIN_DAYS {
+        let need = months * n(COIN_DAYS) / n(coin_days);
         format!("too rare: {coin_days} coin-days; {need:.1} months would give {COIN_DAYS}")
     } else if comes >= COMES {
         format!("worth a page: {coin_days} coin-days, comes in {comes:.0} of 100")
