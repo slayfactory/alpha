@@ -89,3 +89,30 @@ Open interest, the long / short signs and the storm groups were summed from `loo
 
 Files: `kb/task/TK-1127/margin-tiers/verifier/` - `tv.rs`, `st.rs` (bands, paired count, what the bar can see), `lost.tsv` (37
 contracts), `looks-lost.tsv` (the 27 open ones).
+
+# Re-check @ 3812f7c804bdea888ac1580145cd04556db6b792: **LAND**
+
+Scope vs owner words: «а ты пробовал ивент дривен приколы?» - the same first look, now on every contract the posts name; still no
+order, no money, no page.
+Speed first: the count took 7 min on srv; I ran nothing there, the tables were compared on the PC in seconds.
+
+1. **The 37 contracts are rows**: 27 open, 10 closed, T as in `verifier/lost.tsv`. My own search over the 110 whole bodies: no
+   name ending in USDT, USDC or BUSD that is neither a row nor a drop; ZECUSDT (252131) is the one named drop. A test holds a
+   heading of 21 names and a name without a table. The slips stand in the posts as said: 238834 `0.65.00%` and `1.25.00%`, 248246
+   «800,000 < Position ≤ 100,000», 258400 «2,500,000 < Position ≤ 5,00,000»; read as 0.65, 1.25 and in their place. The upper
+   bound of the last stays 500,000 in `tiers.tsv`; the class does not look there.
+2. **Bodies whole**: none of 20 000 characters among the 110, and the stage stops at one. Blank cells: ARPA and COS looser, AIOT
+   tighter; 18 rows of 234721 changed (3 looser, 15 mixed), five of their tables read beside the body: sides, tiers and class right.
+   The last 1x tier of the 2024 - early 2025 posts is on its own side again. No class is «unknown», the way to it is tested.
+3. **The open half**: 8 of 202 against 12 of 443, 1.46 times; wide 16 / 39; seconds 2 / 5 and 5 / 17, summed from `looks.tsv`.
+   The 739 earlier looks: no flag, no price, no way moved. The 108 looks I made of the lost rows: 95 equal in flags, widest minute
+   and way at +60, 13 closed in both. 19 of the 39 at 21.11.2025 07:34: right. The note's other numbers I summed again (ways, sticky minutes, storm
+   groups, classes, days left out) fit. Bands are within 0.3 points of mine. The label and the bar have not moved.
+   All 74 days (and the 4 set apart) keep their halves; no look touches a closed day.
+4. **The merge** cc9b19cb7 keeps both commands and both `pub(crate)` lines; nothing else was resolved by hand. The address change in
+   `fetch.rs` leaves an ASCII address as it was, so H-569 and H-575 stay. GC and Quality green on this SHA; `kb.py check` 0 errors;
+   master bd0f2846a is inside. A conflict waits with `t3/tk1127-funding-second` (H-577): the later of the two merges.
+
+My own slip above: COAI is not «twice in one day»; its two cases are 11.10.2025 06:30 and 16.10.2025 12:30. The count of 6 coins stands.
+
+Not checked: open interest and the signs of the long / short ratios (from the tables only); no price of the closed half.
