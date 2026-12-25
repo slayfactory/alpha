@@ -1,5 +1,7 @@
 # TK-1127 / H-567: Upbit's notices beside Binance's futures (blind count)
 
+**Read 25.12.** **By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`). Note: `upbit-notices.md`. The page below stands as it was written.
+
 Written and committed before any price is read. No $, no lot, no exit.
 
 Owner: «а ты пробовал ивент дривен приколы?» · «в общем мой адвайс такой - искать взлом рынка в другом месте» · «либо где огромный винрейт типа 90%+» · «только если пробуешь не упарывайся жестко. сначала мвп собирай».

@@ -1,6 +1,9 @@
 # TK-1127 / H-567: Upbit's notices beside Binance's futures (blind count, run)
 25.12.2026, executor. Page: `upbit-notices-draft.md`. All numbers **measured**. No $, no lot, no exit; no verdict on money.
 ## Result
+**By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`).
+
+The same by the title alone, as the page was written:
 **«After a won notice the way goes on»**: by the page's word, met by one pair. From h + 5 s, + 3 % came before - 1.5 % in **8 of 12 decided pairs** (67 of 100; the bar is 65), p against 1/3 = 0.019; by notice the same 8 of 12 (no notice has two won pairs); 13 pairs, 1 neither.
 - **Fragile:** take any one «up» pair out and it is 7 of 11 = 64: under the bar. That includes the largest pair (HAEDAL), the one that had moved before the stamp (NIL) and the name the page had listed as suspect (MEME2).
 - Depends on the start and the barrier: h + 2 s 8 of 12; **h + 30 s 5 of 12**; + 2 / - 1 from h + 5 s 7 of 12 (p 0.066); + 5 / - 2.5 9 of 12.
@@ -84,7 +87,7 @@ No lot entered later than 60 s. Beside the count: 24 of the 28 lots have `sd` = 
 Upbit's and Bithumb's own prices and lists (not requested); whether we can hear a notice within 5 s (no feed); spread, depth and slippage after a 14 % jump; delisted contracts' coins; any other period; size at our taker print (one print, not a fill).
 ## What to try next
 1. The same count, unchanged, on other days (won notices before October), with the kind per coin fixed beforehand: 8 of 12 and 9 of 15 cannot carry more than «candidate».
-2. «Other new» (BTC / USDT only) gives back: 3 up, 14 down, median - 4.2 % in 1 min (kinds from the text: 2 up, 12 down). A lead found after the prices; needs its own page and other days.
+2. «Other new» (BTC / USDT only) gives back: 3 up, 14 down (this is not a seller's count; - 3 before + 1.5 came in 8 of 14), median - 4.2 % in 1 min (kinds from the text: 2 up, 12 down). A lead found after the prices; needs its own page and other days.
 3. The feed: how many seconds after the stamp can a reader have the notice.
 4. The stick strategy enters against these jumps (count 4): a check of those lots with the notice as a label.
 Wall: build 1 m 29 s; the count 36 s (4 threads, peak 7.4 G). Run: `alpha-look upbit --pairs pairs.tsv --out tables`, srv `/data/tk1127/upbit`.
