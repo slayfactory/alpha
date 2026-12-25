@@ -40,6 +40,7 @@ fn orders(
         wave: &|k, _| wave(t[k]),
         bars: (0, 250),
         slip: 2.0 * TICK,
+        marks: &[],
     };
     blow_fills(
         &t,
@@ -166,6 +167,7 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
             wave: &|_, _| i64::MAX,
             bars: (0, 250),
             slip: 2.0 * TICK,
+            marks: &[],
         };
         second_fill(&t, &p, TICK, 0, 94.0, 1.0, &c, &ctx)
             .expect("an order")
@@ -656,6 +658,7 @@ fn both_under(
         wave: &|_, _| end,
         bars: (0, 250),
         slip: 2.0 * TICK,
+        marks: &[],
     };
     blow_fills(
         &t,
@@ -1781,6 +1784,7 @@ fn held_orders(prints: &[(i64, f64)], cfg: &BlowCfg) -> Vec<BlowOrder> {
         wave: &|k, _| t[k] + 1_000,
         bars: (0, 250),
         slip: 2.0 * TICK,
+        marks: &[],
     };
     let mut log = Vec::new();
     for sd in [1.0, -1.0] {
@@ -1993,6 +1997,7 @@ fn held_a_wave_that_does_not_end_ends_with_its_window_and_the_state_is_carried()
             wave,
             bars: (0, 250),
             slip: 2.0 * TICK,
+            marks: &[],
         };
         let (mut side, mut log) = (Side::NEW, Vec::new());
         // two windows: the prints 0..3 and 3..

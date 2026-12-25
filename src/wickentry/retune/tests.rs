@@ -1740,6 +1740,7 @@ fn floor_job(specs: &[&str], dfl: f64) -> (u64, u64, u64, u64, u64) {
         last_day: None,
         run_last: None,
         lot_drop: None,
+        mark_rows: None,
     };
     let win = Win {
         coin: 1,
@@ -1900,6 +1901,7 @@ fn dump_writes_every_lot_and_every_position_with_the_label_of_its_key() {
         coin_ban: None,
         dump_bars: false,
         lot_drop: None,
+        mark_rows: Vec::new(),
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
     let lot = |pos: u32, f: Fill| DumpLot {
@@ -2091,6 +2093,7 @@ fn overlay_centre_at_a_fill_is_the_engines_centre_and_every_fill_has_its_limit()
         coin_ban: None,
         dump_bars: false,
         lot_drop: None,
+        mark_rows: Vec::new(),
     };
     let mut cp = CpData::default();
     for (k, f) in out.iter().enumerate() {
@@ -2414,6 +2417,7 @@ fn tape_job_of(
         last_day: Some(day + ends.0),
         run_last: ends.1.map(|x| day + x),
         lot_drop: None,
+        mark_rows: None,
     };
     let win = Win {
         coin: 1,

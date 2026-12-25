@@ -418,7 +418,10 @@ enum Cmd {
     NoticesSeen(notices::seen::Args),
     /// TK-1127 H-570: the posts of 2024 - 2025, counted blind (`notices/past.rs`)
     NoticesPast(notices::past::Args),
+    /// TK-1127 H-576: the hour in which Binance changes margin tiers (`notices/tiers/`)
     NoticesTiers(notices::tiers::Args),
+    /// TK-1127 H-575: the short after a futures delisting notice, the posts of 2024 - 2025 (`notices/delist.rs`)
+    NoticesDelist(notices::delist::Args),
     /// TK-1127 H-567: what is left after Upbit's notice on Binance's futures (`upbit/`)
     Upbit(upbit::Args),
     /// TK-1127 H-569: the same notices on 2024 - 2025 from the public archive, two words (`upbitpast/`)
@@ -521,6 +524,10 @@ fn main() -> Result<()> {
         }
         Cmd::NoticesSeen(a) => {
             println!("{}", notices::seen::run(&a)?);
+            Ok(())
+        }
+        Cmd::NoticesDelist(a) => {
+            println!("{}", notices::delist::run(&a)?);
             Ok(())
         }
         Cmd::NoticesPast(a) => {

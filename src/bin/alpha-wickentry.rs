@@ -142,6 +142,9 @@ enum RetuneCmd {
         /// TK-1125 S-part (`retune/lotdrop.rs`): the lots that are out (`coin sd rung t_in_ms`, one line each), taken out of every cell's fills before the book, the marks and the dump are made; needs `--marks`; writes `lotdrop.tsv`
         #[arg(long)]
         lot_drop_file: Option<PathBuf>,
+        /// TK-1125 `ma=a` / `ma=b` (`markgate.rs`): the directories of the coins' mark rows
+        #[arg(long, num_args = 1..)]
+        mark_rows: Vec<PathBuf>,
     },
     /// TK-1125 NATR cut-off: the engine cells of the forms (`nlo` / `nhi`, `nsrc=3`) from the no-cut centre rows of a cell file
     NatrCells {
@@ -781,6 +784,7 @@ fn main() -> Result<ExitCode> {
                 coin_ban_file,
                 dump_bars,
                 lot_drop_file,
+                mark_rows,
             } => driver::run(&driver::RunArgs {
                 stage,
                 cells,
@@ -801,6 +805,7 @@ fn main() -> Result<ExitCode> {
                 coin_ban: coin_ban_file,
                 dump_bars,
                 lot_drop: lot_drop_file,
+                mark_rows,
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {

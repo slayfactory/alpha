@@ -1,0 +1,24 @@
+row	posts	pairs	pct_a_post	pct_a_pair	sum_of_posts	posts_above_zero	won_posts_of_100	won_pairs_of_100	plus_over_minus	best_post	worst_post	deepest_fall	pct_without_largest_post	pct_without_largest_coin	largest_coin
+the page: stop 5 / target 10, h + 30 s	8	22	-1.01	-0.61	-8.05	3	38	45	0.33	+3.36	-4.78	-11.60	-0.47	-1.66	XCN
+exit 0.3 % worse	8	22	-1.31	-0.91	-10.45	2	25	41	0.25	+3.06	-5.08	-12.80	-0.77	-1.96	XCN
+without funding	8	22	-1.01	-0.61	-8.08	3	38	45	0.33	+3.36	-4.78	-11.63	-0.47	-1.66	XCN
+stop 5, target 5	8	22	+0.62	+0.28	+4.93	4	50	55	1.89	+4.90	-2.87	-5.04	+0.00	+1.06	MEMEFI
+stop 5, target 7.5	8	22	-0.80	-0.39	-6.41	3	38	45	0.50	+5.84	-4.78	-12.43	-1.75	-1.35	XCN
+stop 10, target 10	8	22	-1.02	-1.10	-8.20	4	50	50	0.39	+3.36	-4.46	-11.74	-0.53	-0.59	FLM
+stop 5, no target	8	22	-1.15	-0.76	-9.18	3	38	45	0.31	+3.36	-4.78	-12.72	-0.63	-1.66	XCN
+start h + 5 s	8	22	+1.56	+0.85	+12.45	4	50	50	4.45	+9.90	-2.15	-2.43	+0.36	+0.92	XCN
+start h + 60 s	8	22	-0.33	-0.23	-2.61	3	38	45	0.74	+5.20	-5.08	-7.72	-1.12	-1.02	XCN
+start h + 300 s	8	22	-1.04	-1.61	-8.33	1	12	18	0.36	+4.74	-4.53	-8.33	-1.87	-0.99	FLM
+2024	5	16	+0.02	-0.08	+0.11	3	60	50	1.03	+3.36	-3.44	-3.44	+0.89	+0.23	OMG
+2025	3	6	-2.72	-2.01	-8.16	0	0	33	-0.00	-0.51	-4.78	-8.16	-1.69	-4.45	XCN
+2024 and January 2025 (clean part)	6	17	-0.78	-0.36	-4.68	3	50	47	0.46	+3.36	-4.78	-8.22	+0.02	-0.61	OMG
+February 2025 on (in our store)	2	5	-1.69	-1.45	-3.38	0	0	40	-0.00	-0.51	-2.87	-3.38	-0.51	-4.29	XCN
+posts with a spot delisting posted before	5	13	-1.07	-0.50	-5.34	2	40	46	0.39	+3.36	-4.78	-8.73	-0.14	-2.11	XCN
+posts without one	3	9	-0.91	-0.77	-2.72	1	33	44	0.19	+0.66	-2.87	-3.37	+0.07	+0.28	MEMEFI
+without the indices	7	19	-1.75	-0.81	-12.26	2	29	37	0.22	+3.36	-6.42	-15.14	-0.97	-2.49	XCN
+less BTCUSDT's hour	8	22	-1.17	-0.72	-9.34	3	38	45	0.26	+2.99	-4.75	-12.45	-0.66	-1.82	XCN
+the same coins a week earlier	8	22	-0.03	+0.12	-0.28	4	50	55	0.92	+1.64	-1.58	-2.92	-0.27	-0.06	FLM
+posts that jumped up (no trade of the page)	12	22	+2.06	+2.46	+24.70	7	58	55	2.18	+9.90	-5.96	-9.96	+1.35	+1.47	HIFI
+posts that jumped up, start h + 5 s	12	22	-1.49	-0.11	-17.83	5	42	41	0.59	+9.90	-9.58	-29.96	-2.52	-2.07	HIFI
+posts that jumped up, start h + 60 s	12	22	-1.61	+0.52	-19.34	3	25	45	0.52	+9.92	-5.54	-29.57	-2.66	-1.61	HIFI
+short hour (PORT3, AIA)	2	2	+2.70	+2.70	+5.40	1	50	50	2.20	+9.90	-4.50	-4.50	-4.50	-4.50	AIA

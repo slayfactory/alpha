@@ -62,6 +62,8 @@ pub struct Ledger {
     pub keep_buf: KeepBuf,
     /// the lots of the window just run that left in more than one part
     pub parts: Vec<LotPart>,
+    /// TK-1125 `ma`: the coin's mark rows, set by the cell's driver
+    pub marks: Option<std::sync::Arc<[super::markgate::Row]>>,
 }
 
 /// The blow entry's state over the windows of a (cell, phase): its lots are positions of their own, apart from the ladder's.
@@ -99,6 +101,7 @@ impl Ledger {
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
             parts: Vec::new(),
+            marks: None,
         }
     }
     /// A ledger that grows on demand (no 4096-slot reservation): the retune driver holds one per (cell, phase) of a coin, tens of thousands of them. The rules and the limit `LEDGER` are those of `new`.
@@ -111,6 +114,7 @@ impl Ledger {
             keep: Keep::OFF,
             keep_buf: KeepBuf::default(),
             parts: Vec::new(),
+            marks: None,
         }
     }
     pub fn len(&self) -> usize {
@@ -699,7 +703,9 @@ pub fn gen_blow(
         })
     };
     let wave = |k: usize, sd: f64| wave_end(sc, prm, cfg, k, sd);
+    let marks = led.marks.clone();
     let ctx = BlowCtx {
+        marks: marks.as_deref().unwrap_or(&[]),
         armed,
         accept: &accept,
         wave: &wave,

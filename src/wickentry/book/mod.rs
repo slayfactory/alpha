@@ -31,6 +31,8 @@ pub mod tsv;
 pub mod walk;
 
 #[cfg(test)]
+mod stickshare_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod walk_rr_tests;
@@ -630,6 +632,48 @@ pub enum BookCmd {
         seed: u64,
         #[arg(long, default_value_t = 6)]
         threads: usize,
+    },
+    /// TK-1125, H-571: the cells of the key `ma` beside the live rule (`markgate_read.rs`)
+    MarkGate {
+        /// the four grids' run directories of the `stop-news` pass
+        #[arg(long = "run", num_args = 1.., required = true)]
+        runs: Vec<PathBuf>,
+        #[arg(long)]
+        walk: PathBuf,
+        /// `coin sym day usd step_e8`
+        #[arg(long)]
+        days: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// the directories of the mark rows
+        #[arg(long = "mark-rows", num_args = 1.., required = true)]
+        marks: Vec<PathBuf>,
+        /// `name:id`, the live rule first
+        #[arg(long = "cell", required = true)]
+        cells: Vec<String>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long, default_value_t = 4000)]
+        draws: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125, H-571: the share of the stick left beyond the fill (`stickshare.rs`)
+    StickShare {
+        /// the list of blows with `coin sd t0 ref`
+        #[arg(long)]
+        sticks: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// `set:name:path` of a `lots.tsv` of `book flight --lots`
+        #[arg(long = "lots", required = true)]
+        lots: Vec<String>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// TK-1125, H-528: the tables of the hold of the order, the key `hd` (`hold.rs`)
     Hold {
@@ -1325,6 +1369,42 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             draws,
             seed,
             threads,
+        }),
+        BookCmd::MarkGate {
+            runs,
+            walk,
+            days,
+            tape,
+            marks,
+            cells,
+            threads,
+            draws,
+            seed,
+            out,
+        } => recheck::markgate_read::run(&recheck::markgate_read::Args {
+            runs,
+            walk,
+            days,
+            tape,
+            marks,
+            cells,
+            threads,
+            draws,
+            seed,
+            out,
+        }),
+        BookCmd::StickShare {
+            sticks,
+            tape,
+            lots,
+            threads,
+            out,
+        } => recheck::stickshare::run(&recheck::stickshare::Args {
+            sticks,
+            tape,
+            lots,
+            threads,
+            out,
         }),
         BookCmd::Hold {
             runs,

@@ -31,6 +31,7 @@
 
 use super::filter::tick_round;
 use super::macd::{bar_end, bar_of, BUCKET_MS};
+use super::markgate::{self, Gate, Verdict};
 
 /// The rung number of a blow lot in `Fill::rung` / `fills.tsv`: a ladder rung is below 100 (at most `LN_MAX_GEO`).
 pub const BLOW_RUNG: usize = 100;
@@ -99,6 +100,8 @@ pub struct BlowCfg {
     pub state: bool,
     /// `bh=2` (with `state`): after a stop the side also waits for the turn of the lot's exit MACD
     pub turn: bool,
+    /// `ma`: what stands at a send of `flight_fill` (`markgate.rs`); `Gate::Off` = the stored form
+    pub gate: Gate,
 }
 
 /// Which side of the blow the order takes.
@@ -138,6 +141,7 @@ impl BlowCfg {
         wx: 1,
         state: false,
         turn: false,
+        gate: Gate::Off,
     };
 
     /// `bs=f`: the order is on the side of the move.
@@ -308,6 +312,8 @@ pub struct BlowCtx<'a> {
     pub bars: (i64, i64),
     /// what a taker entry (`bs=f`) pays beyond its print: `mt` ticks, a price
     pub slip: f64,
+    /// the coin's mark rows (`ma=a` / `ma=b`), empty = none
+    pub marks: &'a [markgate::Row],
 }
 
 /// When an order is taken away (the flight of the cancel included).
@@ -1007,6 +1013,10 @@ pub(crate) fn flight_fill(
     let mut first_ke: Option<usize> = None;
     // `hd`: when the held order leaves; a print after that time finds it sent
     let mut pending: Option<i64> = None;
+    // `ma=b`: the send that waits for a calm row leaves then
+    let mut held: Option<i64> = None;
+    // `ma`: the send that was dropped
+    let mut dropped_at: Option<i64> = None;
     let mut f = Flight {
         life: Life {
             t,
@@ -1071,8 +1081,26 @@ pub(crate) fn flight_fill(
                     let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
                     f.send(at, last.unwrap_or(pk), k);
                 }
+                None if held.is_some_and(|at| tk > at) => {
+                    let at = held.take().unwrap_or(tk);
+                    if at > f.life.end() {
+                        break 'prints;
+                    }
+                    match markgate::verdict(cfg.gate, ctx.marks, t, p, at, sd) {
+                        Verdict::Send => {
+                            let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
+                            f.send(at, last.unwrap_or(pk), k);
+                        }
+                        Verdict::Until(x) => held = Some(x),
+                        Verdict::Drop => {
+                            dropped_at = Some(at);
+                            break 'prints;
+                        }
+                    }
+                }
                 None if cfg.wait_ms == 0
                     && pending.is_none()
+                    && held.is_none()
                     && f.bounced
                     && k >= hold
                     && f.known.is_some_and(|x| tk > x) =>
@@ -1081,8 +1109,17 @@ pub(crate) fn flight_fill(
                     if at > f.life.end() {
                         break 'prints;
                     }
-                    let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
-                    f.send(at, last.unwrap_or(pk), k);
+                    match markgate::verdict(cfg.gate, ctx.marks, t, p, at, sd) {
+                        Verdict::Send => {
+                            let last = k.checked_sub(1).and_then(|m| p.get(m)).copied();
+                            f.send(at, last.unwrap_or(pk), k);
+                        }
+                        Verdict::Until(x) => held = Some(x),
+                        Verdict::Drop => {
+                            dropped_at = Some(at);
+                            break 'prints;
+                        }
+                    }
                 }
                 _ => break,
             }
@@ -1144,11 +1181,23 @@ pub(crate) fn flight_fill(
             } else {
                 back
             };
-            if ready && k >= hold && f.sent.is_none() && f.known.is_none_or(|x| tk > x) {
+            if ready
+                && k >= hold
+                && f.sent.is_none()
+                && held.is_none()
+                && f.known.is_none_or(|x| tk > x)
+            {
                 if cfg.hold_ms > 0 {
                     pending.get_or_insert(tk.saturating_add(cfg.hold_ms));
                 } else {
-                    f.send(tk, pk, k.saturating_add(1));
+                    match markgate::verdict(cfg.gate, ctx.marks, t, p, tk, sd) {
+                        Verdict::Send => f.send(tk, pk, k.saturating_add(1)),
+                        Verdict::Until(x) => held = Some(x),
+                        Verdict::Drop => {
+                            dropped_at = Some(tk);
+                            break;
+                        }
+                    }
                 }
             }
         }
@@ -1161,8 +1210,16 @@ pub(crate) fn flight_fill(
             f.send(at, last.unwrap_or(f64::NAN), n);
         }
     }
+    // the tape ended inside the wait for a calm row: the order still leaves
+    if let Some(at) = held.filter(|_| f.sent.is_none()) {
+        if at <= f.life.end() {
+            let n = t.len().min(p.len());
+            let last = n.checked_sub(1).and_then(|m| p.get(m)).copied();
+            f.send(at, last.unwrap_or(f64::NAN), n);
+        }
+    }
     let end = f.life.end();
-    o.t_gone = end;
+    o.t_gone = dropped_at.unwrap_or(end);
     // the way of an order of a next extreme: from the bounce's low to the extreme it was sent at
     if let Some(from) = first_ke {
         let (to, ext) = f.sent.map_or((f.ke, f.ext), |s| (s.ke, s.ext));
