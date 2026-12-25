@@ -248,6 +248,7 @@ pub fn run(a: &Args) -> Result<()> {
     let text = format!("pair-days read\t{}\nprints\t{}\nrows whose time goes back\t{}\nrows whose id does not grow\t{}\nstamps not in microseconds\t{}\nstamps out of the file's day\t{}\npair-days without a prints file\t{}\n",
         days.lines().count() - 1, get(&checks.prints), get(&checks.back), get(&checks.id_back), get(&checks.not_us), get(&checks.out_of_day), get(&checks.missing));
     std::fs::write(a.out.join("checks.tsv"), &text)?;
-    print!("{text}blow rows {}\n", blows.lines().count() - 1);
+    print!("{text}");
+    println!("blow rows {}", blows.lines().count() - 1);
     Ok(())
 }
