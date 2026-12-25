@@ -1,7 +1,7 @@
 //! The contracts of the seen days: every variant of the pair, one row a contract, and the sums over them.
 
 use super::data::{date, load};
-use super::sim::{self, Cfg, Clock, Close, Data, Out, DAY, MIN};
+use super::sim::{self, Cfg, Clock, Close, Data, Filter, Out, DAY, MIN};
 use super::{need, Args, Stage};
 use crate::notices::{columns, utc};
 use alpha::wickwalk::num::f64_from_usize;
@@ -109,15 +109,6 @@ struct Variant {
 }
 
 fn variants() -> Vec<Variant> {
-    let base = |x: f64| Cfg {
-        x,
-        one_sided: false,
-        bound: Some(0.10),
-        start_min: 30,
-        leg_usd: 500.0,
-        long: true,
-        short: true,
-    };
     let mut out = Vec::new();
     for x in XS {
         let p = x * 100.0;
@@ -128,50 +119,73 @@ fn variants() -> Vec<Variant> {
                 placebo,
             });
         };
-        let b = base(x);
-        add("base", b, false);
+        let brief = Cfg {
+            x,
+            filter: Filter::Both,
+            bound: Some(0.10),
+            start_min: 30,
+            leg_usd: 500.0,
+            long: true,
+            short: true,
+        };
+        let cap = Cfg {
+            filter: Filter::Clamp,
+            ..brief
+        };
+        for (tag, b) in [("", brief), ("cap_", cap)] {
+            let mut row =
+                |name: &str, cfg: Cfg, placebo: bool| add(&format!("{tag}{name}"), cfg, placebo);
+            row("base", b, false);
+            row(
+                "bound15",
+                Cfg {
+                    bound: Some(0.15),
+                    ..b
+                },
+                false,
+            );
+            row("start60", Cfg { start_min: 60, ..b }, false);
+            row("long_only", Cfg { short: false, ..b }, false);
+            row("short_only", Cfg { long: false, ..b }, false);
+            row(
+                "leg1000",
+                Cfg {
+                    leg_usd: 1_000.0,
+                    ..b
+                },
+                false,
+            );
+            row(
+                "leg5000",
+                Cfg {
+                    leg_usd: 5_000.0,
+                    ..b
+                },
+                false,
+            );
+            row("placebo", b, true);
+        }
         add(
-            "bound15",
+            "nobound",
             Cfg {
-                bound: Some(0.15),
-                ..b
+                bound: None,
+                ..brief
             },
             false,
         );
-        add("nobound", Cfg { bound: None, ..b }, false);
         add(
             "oneside",
             Cfg {
-                one_sided: true,
-                ..b
+                filter: Filter::OneSided,
+                ..brief
             },
             false,
         );
-        add("start60", Cfg { start_min: 60, ..b }, false);
-        add("long_only", Cfg { short: false, ..b }, false);
-        add("short_only", Cfg { long: false, ..b }, false);
-        add(
-            "leg1000",
-            Cfg {
-                leg_usd: 1_000.0,
-                ..b
-            },
-            false,
-        );
-        add(
-            "leg5000",
-            Cfg {
-                leg_usd: 5_000.0,
-                ..b
-            },
-            false,
-        );
-        add("placebo", b, true);
     }
     out
 }
 
-/// The settlement price of one contract and how far it stands off the index's average, %.
+/// The settlement price of one contract
 struct Settle {
     price: f64,
     average: f64,

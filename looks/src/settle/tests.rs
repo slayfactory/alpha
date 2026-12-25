@@ -1,4 +1,6 @@
-use super::sim::{block_price, market, run, running, Bar, Cfg, Clock, Close, Data, Print, MIN};
+use super::sim::{
+    block_price, market, run, running, Bar, Cfg, Clock, Close, Data, Filter, Print, MIN,
+};
 
 fn print(t: i64, p: f64, q: f64, bm: bool) -> Print {
     Print { t, p, q, bm }
@@ -34,7 +36,7 @@ fn data(mut extra: Vec<Print>) -> Data {
 
 const CFG: Cfg = Cfg {
     x: 0.05,
-    one_sided: false,
+    filter: Filter::Both,
     bound: Some(0.10),
     start_min: 30,
     leg_usd: 1_000.0,
@@ -149,4 +151,22 @@ fn a_post_gives_each_contract_its_own_moment() {
             ("CCCUSDT".to_string(), end, ban),
         ]
     );
+}
+
+#[test]
+fn the_documented_filter_stops_one_side_only() {
+    // the mark at 100, the index at 130: a sell at 136.5 stands (only under 90 is stopped), a buy at 123.5 is past 110
+    let mut d = data(vec![
+        print(31 * MIN + 2_000, 140.0, 100.0, false),
+        print(31 * MIN + 3_000, 105.0, 100.0, true),
+    ]);
+    d.index = bars(61, 130.0);
+    let go = |filter| run(&d, &Cfg { filter, ..CFG }, &CLOCK, Close::At(130.0)).expect("run");
+    let (both, one, cap) = (go(Filter::Both), go(Filter::OneSided), go(Filter::Clamp));
+    close_to(both.up_frac + both.dn_frac, 0.0);
+    close_to(one.up_frac, 1.0);
+    close_to(one.dn_frac, 0.0);
+    // moved onto the bound, the buy fills at 110
+    close_to(cap.dn_frac, 1.0);
+    assert!(cap.pnl > one.pnl);
 }

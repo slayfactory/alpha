@@ -36,12 +36,23 @@ pub struct Data {
 }
 
 #[derive(Clone, Copy)]
+/// What the bound does to a limit. The exchange documents one side per order: a buy not above `mark x (1 + b)`, a sell not under
+/// `mark x (1 - b)`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Filter {
+    /// a limit further than the bound from the mark on either side is not placed (the protocol's first rule)
+    Both,
+    /// only the documented side; an order past it is rejected
+    OneSided,
+    /// only the documented side; an order past it is moved onto the bound
+    Clamp,
+}
+
 pub struct Cfg {
     pub x: f64,
     /// a limit further than this from the last closed minute of the mark cannot be placed
     pub bound: Option<f64>,
-    /// the filter as the exchange documents it: it stops a buy only from above and a sell only from below
-    pub one_sided: bool,
+    pub filter: Filter,
     /// minutes before the end the limits start
     pub start_min: i64,
     pub leg_usd: f64,
@@ -165,6 +176,24 @@ fn state(fills: &[Fill], t: i64, long: f64, short: f64, el: f64, es: f64) -> (f6
         })
 }
 
+/// The price the order stands at, or none: `sell` closes the long, else it buys the short back.
+fn placed(cfg: &Cfg, mark: Option<f64>, price: f64, sell: bool) -> Option<f64> {
+    let Some(b) = cfg.bound else {
+        return Some(price);
+    };
+    let (floor, cap) = mark.map(|m| (m * (1.0 - b), m * (1.0 + b)))?;
+    let kept = if sell { price >= floor } else { price <= cap };
+    match cfg.filter {
+        Filter::Both => (floor..=cap).contains(&price).then_some(price),
+        Filter::OneSided => kept.then_some(price),
+        Filter::Clamp => Some(if sell {
+            price.max(floor)
+        } else {
+            price.min(cap)
+        }),
+    }
+}
+
 /// The pair (or one leg) of `cfg` over `c`; none: no entry print or no market print to close on.
 pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
     let buy = market(&d.prints, c.entry, true)?;
@@ -189,18 +218,17 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
             continue;
         };
         let mark = closed(&d.mark, a);
-        let inside = |ok: &dyn Fn(f64, f64) -> bool| {
-            cfg.bound.is_none_or(|b| mark.is_some_and(|m| ok(m, b)))
-        };
-        let (up, dn) = (f * (1.0 + cfg.x), f * (1.0 - cfg.x));
-        // a sell limit is never too high for the documented filter, a buy limit never too low
-        let up_on = cfg.long
-            && inside(&|m, b| up >= m * (1.0 - b) && (cfg.one_sided || up <= m * (1.0 + b)));
-        let dn_on = cfg.short
-            && inside(&|m, b| dn <= m * (1.0 + b) && (cfg.one_sided || dn >= m * (1.0 - b)));
+        let up = cfg
+            .long
+            .then(|| placed(cfg, mark, f * (1.0 + cfg.x), true))
+            .flatten();
+        let dn = cfg
+            .short
+            .then(|| placed(cfg, mark, f * (1.0 - cfg.x), false))
+            .flatten();
         let from = d.prints.partition_point(|p| p.t < a + SEC);
         for p in d.prints.iter().skip(from).take_while(|p| p.t < a + MIN) {
-            if up_on && p.p > up {
+            if let Some(up) = up.filter(|up| p.p > *up) {
                 o.up_beyond += p.p * p.q;
                 if open_l > 0.0 {
                     let q = open_l.min(p.q);
@@ -214,7 +242,7 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
                     });
                 }
             }
-            if dn_on && p.p < dn {
+            if let Some(dn) = dn.filter(|dn| p.p < *dn) {
                 o.dn_beyond += p.p * p.q;
                 if open_s > 0.0 {
                     let q = open_s.min(p.q);
