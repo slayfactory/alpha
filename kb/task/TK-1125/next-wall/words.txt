@@ -52,6 +52,16 @@ b not told by a	at the wall	2	0	0	0	0	0	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	
 6. known step 0.5 %+ with 10 ms+ left: events 0, coin-days 0; the next row moved 0.5 %+ that way - (0 of 0)
 WORD: too rare: 0 coin-days; from none in 2.6 months no number of months gives 40
 
+
+SECOND MOMENT: events 160, of them inside an earlier stick 0; sticks with a received row while alive 30; moments 104 (in the 10 s, turned or not, 1599); the 2 % turn after the touch print: within 1 ms 91, 100 ms 125, 1 s 135, 10 s 156 of 160
+ms alive from the decision 10/50/90 -5/-4/2145; moments a stick 10/50/90 0/0/2
+moments: capped 42, (a) speaks 40, (b) 13, (c) above 0 21, (d) above 0 68 (with spot tapes 86); 5 % already 104; 5 % already at the first touch: events 158
+second moment, all: known step 0.5 %+ with 10 ms+ left: events 17, coin-days 17; the next row moved 0.5 %+ that way 100 [100; 100] (17 of 17, 17 coin-days); at least the known size 94 [82; 100] (16 of 17, 17 coin-days)
+WORD (all): too rare: 17 coin-days; 6.1 months would give 40
+second moment, 5 % already: known step 0.5 %+ with 10 ms+ left: events 17, coin-days 17; the next row moved 0.5 %+ that way 100 [100; 100] (17 of 17, 17 coin-days); at least the known size 94 [82; 100] (16 of 17, 17 coin-days)
+WORD (5 % already): too rare: 17 coin-days; 6.1 months would give 40
+second moment, 10 s turn or not, NOT the brief's rule: known step 0.5 %+ with 10 ms+ left: events 119, coin-days 108; the next row moved 0.5 %+ that way 97 [94; 100] (116 of 119, 108 coin-days); at least the known size 90 [84; 95] (107 of 119, 108 coin-days)
+WORD (10 s turn or not, NOT the brief's rule): worth a page: 108 coin-days, comes in 97 of 100
 5. H-551, all stored mark rows: coins 523, rows 82826219; LYNUSDT files 0; rows of 5.000 % in the last half hour before a delisting, dropped 46; chains of 2 and more (length, how many, delisting not cut out): [(2, 189), (3, 58), (4, 17), (5, 12), (6, 4), (7, 1), (8, 1), (9, 1)]
 after an index row of 5.000 %: rows 1689 (up 838), coins 111, coin-days 236
   next index step the same way 75 [72; 77] (1261 of 1689, 236 coin-days); median 4.998, 10/90 -0.000/9.750; 0.5 %+ 71, 5.000 again 26 of 100

@@ -9,7 +9,7 @@ ends = {(r["coin"], r["sd"], r["t0"]): r for r in csv.DictReader(open(ends_path,
 bounds = json.load(open(exinfo))
 first = {}
 for m in moments:
-    if m["same_stick"] == "0" and m["a_one"] != "-" and float(m["a_one"]) >= 0.5:
+    if m["same_stick"] == "0" and m["alive"] == "1" and m["a_one"] != "-" and float(m["a_one"]) >= 0.5:
         first.setdefault((m["coin"], m["sd"], m["t0"]), m)
 told = list(first.values())
 picked = [told[len(told) * k // 6] for k in (1, 3, 5)] if len(told) >= 3 else told
@@ -57,7 +57,7 @@ for e in picked:
                 end = t - 1
                 break
     stamps = [r[0] for r in rows]
-    after = [i for i, t in enumerate(stamps) if t + 99 > touch + 4 and t + 99 <= end and t - stamps[i - 1] <= 1500]
+    after = [i for i, t in enumerate(stamps) if t + 99 > touch + 4 and t + 99 <= touch + 10_000 and t - stamps[i - 1] <= 1500]
     i = after[int(e["k"]) - 1]
     (t_row, m1, i1), m0 = rows[i], rows[i - 1][1]
     now = t_row + 99
@@ -72,7 +72,7 @@ for e in picked:
         got = [up * (p / line - 1) * 100 for t, p in own if stamp2 <= t <= stamp2 + 1000]
         return max(got) if got else float("-inf")
 
-    mine = {"t_mom": now, "end": end, "a_one": size, "left_ms": stamp2 - now, "came_one": up * (m2 / m1 - 1) * 100,
+    mine = {"t_mom": now, "end": end, "alive": int(now <= end), "a_one": size, "left_ms": stamp2 - now, "came_one": up * (m2 / m1 - 1) * 100,
             "at_wall": up * (price / wall - 1) * 100,
             "at_known": None if size is None else up * (price / (wall * (1 + up * size / 100)) - 1) * 100,
             "past_next": past(m2 * (1 + up * bound)),
@@ -88,3 +88,23 @@ for e in picked:
         bad += not same
         print(f"  {name}: reader {theirs}, hand {value} {'ok' if same else 'DIFFERS'}")
 print(f"moments {len(picked)} of {len(told)} events with a known step of 0.5 %+, differences {bad}")
+
+
+# the turn inside 1 ms: the exchange's own prints of three events, around the touch, in the order of their ids
+early = {}
+for m in moments:
+    if int(m["end"]) - (int(m["touch_dec"]) - 4) <= 0:
+        early.setdefault((m["coin"], m["sd"], m["t0"]), m)
+early = list(early.values())
+for e in [early[len(early) * k // 6] for k in (1, 3, 5)] if len(early) >= 3 else early:
+    sym, sd, up = e["coin"], int(e["sd"]), -int(e["sd"])
+    touch, end = int(e["touch_dec"]) - 4, int(e["end"])
+    own = [(t, p) for t, p, bm in trades(sym, int(e["t0"])) if bm == (sd > 0) and touch <= t <= touch + 2]
+    far, turned = None, None
+    for t, p in own:
+        far = p if far is None or up * (p - far) > 0 else far
+        if -up * (p / far - 1) >= 0.02:
+            turned = (t, p, far)
+            break
+    print(f"early turn {sym} sd {sd}: reader end {end - touch} ms from the touch; hand turn {None if turned is None else (turned[0] - touch, turned[1], turned[2])}; own prints of the 3 ms {len(own)}, "
+          f"first {own[:3]}")
