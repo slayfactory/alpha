@@ -1,0 +1,200 @@
+orders 3307 lots 1325 matched 1325 refused 7 no-book 14; fine filled 409 fine never 462 coarse filled 909 coarse never 1527
+
+## base: live 943 / -1012 / 52
+aft2 2%                     1067 minus   -615 fall   34 n  409 won  74% sh  14.5 mon 569/258/239 long 370 eve 1075 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +123 [-112 .. +367]
+      losers -1012 -> -190 (to plus 71 lots, still minus -615) | winners 1955 -> 1257 | no lot, sold: 0 orders 0, minuses 0
+aft2 2.5%                   1223 minus   -692 fall   40 n  409 won  70% sh  14.0 mon 660/285/278 long 430 eve 1228 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +280 [+59 .. +509]
+      losers -1012 -> -267 (to plus 57 lots, still minus -692) | winners 1955 -> 1490 | no lot, sold: 0 orders 0, minuses 0
+aft2 3%                     1186 minus   -782 fall   39 n  409 won  65% sh  12.6 mon 655/304/228 long 434 eve 1187 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +243 [+13 .. +479]
+      losers -1012 -> -468 (to plus 36 lots, still minus -782) | winners 1955 -> 1655 | no lot, sold: 0 orders 0, minuses 0
+aft2 half1s                 1280 minus   -777 fall   43 n  409 won  65% sh  13.7 mon 731/303/247 long 504 eve 1293 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +337 [+107 .. +580]
+      losers -1012 -> -439 (to plus 37 lots, still minus -777) | winners 1955 -> 1719 | no lot, sold: 0 orders 0, minuses 0
+aft4 2%                      882 minus   -688 fall   39 n  409 won  70% sh  12.2 mon 470/244/167 long 342 eve 891 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -61 [-295 .. +175]
+      losers -1012 -> -353 (to plus 58 lots, still minus -688) | winners 1955 -> 1235 | no lot, sold: 0 orders 0, minuses 0
+aft4 2.5%                   1046 minus   -754 fall   40 n  409 won  67% sh  12.1 mon 556/273/217 long 405 eve 1051 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +102 [-117 .. +322]
+      losers -1012 -> -421 (to plus 46 lots, still minus -754) | winners 1955 -> 1466 | no lot, sold: 0 orders 0, minuses 0
+aft4 3%                     1028 minus   -836 fall   39 n  409 won  63% sh  11.1 mon 533/301/194 long 429 eve 1029 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +84 [-142 .. +313]
+      losers -1012 -> -596 (to plus 28 lots, still minus -836) | winners 1955 -> 1624 | no lot, sold: 0 orders 0, minuses 0
+aft4 half1s                 1028 minus   -862 fall   43 n  409 won  62% sh  11.2 mon 582/290/156 long 469 eve 1041 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +85 [-128 .. +283]
+      losers -1012 -> -649 (to plus 23 lots, still minus -862) | winners 1955 -> 1677 | no lot, sold: 0 orders 0, minuses 0
+aft8 2%                      713 minus   -761 fall   39 n  409 won  67% sh  10.6 mon 378/230/105 long 281 eve 721 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -231 [-452 .. -11]
+      losers -1012 -> -500 (to plus 46 lots, still minus -761) | winners 1955 -> 1212 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5%                    861 minus   -824 fall   40 n  409 won  65% sh  10.5 mon 454/262/145 long 353 eve 870 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -83 [-292 .. +123]
+      losers -1012 -> -592 (to plus 34 lots, still minus -824) | winners 1955 -> 1452 | no lot, sold: 0 orders 0, minuses 0
+aft8 3%                      878 minus   -890 fall   39 n  409 won  61% sh  10.2 mon 464/264/150 long 369 eve 891 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -65 [-267 .. +140]
+      losers -1012 -> -731 (to plus 20 lots, still minus -890) | winners 1955 -> 1610 | no lot, sold: 0 orders 0, minuses 0
+aft8 half1s                  877 minus   -908 fall   43 n  409 won  60% sh  10.1 mon 499/270/108 long 402 eve 890 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -66 [-262 .. +112]
+      losers -1012 -> -772 (to plus 15 lots, still minus -908) | winners 1955 -> 1649 | no lot, sold: 0 orders 0, minuses 0
+pre0.3 2%                    680 minus  -1245 fall   50 n  620 won  58% sh   8.7 mon 339/123/218 long 215 eve 677 | stood 347 nk filled 219.0 never 211.0 naked$ +308 stopped 147.0
+      to live -263 [-572 .. +62]
+      losers -1012 -> 252 (to plus 108 lots, still minus -392) | winners 1955 -> 1206 | no lot, sold: 211 orders -778, minuses -817
+pre0.3 2.5%                  991 minus  -1196 fall   41 n  608 won  58% sh  10.7 mon 537/213/242 long 342 eve 983 | stood 347 nk filled 169.0 never 199.0 naked$ +511 stopped 106.0
+      to live +48 [-261 .. +368]
+      losers -1012 -> 64 (to plus 83 lots, still minus -546) | winners 1955 -> 1486 | no lot, sold: 199 orders -559, minuses -628
+pre0.3 3%                   1066 minus  -1177 fall   47 n  582 won  56% sh  10.6 mon 606/248/212 long 384 eve 1064 | stood 347 nk filled 118.0 never 173.0 naked$ +459 stopped 79.0
+      to live +123 [-179 .. +428]
+      losers -1012 -> -221 (to plus 54 lots, still minus -680) | winners 1955 -> 1672 | no lot, sold: 173 orders -384, minuses -477
+pre0.3 half1s               1299 minus  -1090 fall   50 n  581 won  58% sh  12.7 mon 787/248/264 long 477 eve 1283 | stood 347 nk filled 114.0 never 172.0 naked$ +699 stopped 59.0
+      to live +356 [+46 .. +654]
+      losers -1012 -> -169 (to plus 55 lots, still minus -680) | winners 1955 -> 1758 | no lot, sold: 172 orders -289, minuses -398
+pre0.5 2%                    630 minus  -1304 fall   56 n  640 won  57% sh   7.9 mon 319/102/210 long 190 eve 636 | stood 356 nk filled 224.0 never 231.0 naked$ +273 stopped 157.0
+      to live -313 [-619 .. +15]
+      losers -1012 -> 263 (to plus 109 lots, still minus -387) | winners 1955 -> 1206 | no lot, sold: 231 orders -839, minuses -881
+pre0.5 2.5%                  968 minus  -1234 fall   41 n  626 won  57% sh  10.2 mon 536/198/235 long 331 eve 966 | stood 356 nk filled 171.0 never 217.0 naked$ +486 stopped 114.0
+      to live +25 [-287 .. +346]
+      losers -1012 -> 77 (to plus 84 lots, still minus -540) | winners 1955 -> 1486 | no lot, sold: 217 orders -594, minuses -672
+pre0.5 3%                   1044 minus  -1204 fall   46 n  595 won  56% sh  10.3 mon 590/246/209 long 373 eve 1045 | stood 356 nk filled 119.0 never 186.0 naked$ +442 stopped 84.0
+      to live +101 [-207 .. +406]
+      losers -1012 -> -221 (to plus 54 lots, still minus -680) | winners 1955 -> 1672 | no lot, sold: 186 orders -406, minuses -504
+pre0.5 half1s               1268 minus  -1130 fall   49 n  596 won  58% sh  12.1 mon 766/243/259 long 471 eve 1268 | stood 356 nk filled 114.0 never 187.0 naked$ +668 stopped 64.0
+      to live +325 [+16 .. +631]
+      losers -1012 -> -169 (to plus 55 lots, still minus -680) | winners 1955 -> 1758 | no lot, sold: 187 orders -321, minuses -438
+pre1.0 2%                    563 minus  -1423 fall   61 n  694 won  55% sh   7.0 mon 259/90/214 long 150 eve 575 | stood 371 nk filled 250.0 never 285.0 naked$ +218 stopped 189.0
+      to live -380 [-710 .. -37]
+      losers -1012 -> 367 (to plus 117 lots, still minus -328) | winners 1955 -> 1186 | no lot, sold: 285 orders -990, minuses -1051
+pre1.0 2.5%                  925 minus  -1335 fall   45 n  673 won  55% sh   9.8 mon 477/186/262 long 308 eve 928 | stood 371 nk filled 183.0 never 264.0 naked$ +452 stopped 131.0
+      to live -19 [-329 .. +306]
+      losers -1012 -> 142 (to plus 89 lots, still minus -513) | winners 1955 -> 1478 | no lot, sold: 264 orders -695, minuses -799
+pre1.0 3%                   1049 minus  -1267 fall   48 n  633 won  55% sh  10.5 mon 568/239/241 long 378 eve 1053 | stood 371 nk filled 129.0 never 224.0 naked$ +446 stopped 97.0
+      to live +105 [-188 .. +401]
+      losers -1012 -> -149 (to plus 59 lots, still minus -652) | winners 1955 -> 1677 | no lot, sold: 224 orders -480, minuses -594
+pre1.0 half1s               1249 minus  -1207 fall   51 n  636 won  56% sh  11.8 mon 737/234/278 long 447 eve 1255 | stood 371 nk filled 122.0 never 227.0 naked$ +665 stopped 77.0
+      to live +306 [-5 .. +609]
+      losers -1012 -> -129 (to plus 58 lots, still minus -667) | winners 1955 -> 1758 | no lot, sold: 227 orders -380, minuses -529
+presend 2%                   148 minus  -1950 fall  146 n  865 won  48% sh   1.9 mon -43/47/143 long -78 eve 154 | stood 409 nk filled 327.0 never 456.0 naked$ -70 stopped 290.0
+      to live -796 [-1176 .. -416]
+      losers -1012 -> 599 (to plus 137 lots, still minus -222) | winners 1955 -> 1094 | no lot, sold: 456 orders -1546, minuses -1637
+presend 2.5%                 734 minus  -1719 fall   90 n  827 won  52% sh   8.0 mon 350/200/184 long 134 eve 733 | stood 409 nk filled 244.0 never 418.0 naked$ +392 stopped 204.0
+      to live -210 [-541 .. +123]
+      losers -1012 -> 375 (to plus 107 lots, still minus -418) | winners 1955 -> 1444 | no lot, sold: 418 orders -1085, minuses -1247
+presend 3%                   941 minus  -1550 fall   58 n  763 won  52% sh   9.7 mon 523/229/189 long 273 eve 923 | stood 409 nk filled 170.0 never 354.0 naked$ +458 stopped 146.0
+      to live -2 [-288 .. +294]
+      losers -1012 -> 26 (to plus 71 lots, still minus -587) | winners 1955 -> 1656 | no lot, sold: 354 orders -741, minuses -922
+presend half1s              1229 minus  -1455 fall   54 n  764 won  54% sh  11.8 mon 713/271/245 long 381 eve 1226 | stood 409 nk filled 173.0 never 355.0 naked$ +779 stopped 128.0
+      to live +285 [-46 .. +619]
+      losers -1012 -> 119 (to plus 74 lots, still minus -572) | winners 1955 -> 1740 | no lot, sold: 355 orders -630, minuses -850
+pre1.0 half1s halflot       1093 minus   -941 fall   41 n  636 won  55% sh  11.5 mon 647/255/192 long 481 eve 1120 | stood 371 nk filled 122.0 never 227.0 naked$ +339 stopped 77.0
+      to live +150 [-7 .. +303]
+      losers -1012 -> -562 (to plus 50 lots, still minus -671) | winners 1955 -> 1844 | no lot, sold: 227 orders -189, minuses -264
+  rows above live: 17 of 29; best pre0.3 half1s 1299
+
+## arrival ms does not pay: live 943 / -1012 / 52
+aft2 2.5%                   1144 minus   -718 fall   40 n  409 won  69% sh  13.2 mon 613/285/246 long 412 eve 1149 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +200 [-12 .. +422]
+      losers -1012 -> -338 (to plus 52 lots, still minus -718) | winners 1955 -> 1482 | no lot, sold: 0 orders 0, minuses 0
+aft4 2.5%                    904 minus   -814 fall   40 n  409 won  65% sh  10.8 mon 482/262/160 long 373 eve 909 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -39 [-251 .. +170]
+      losers -1012 -> -554 (to plus 37 lots, still minus -814) | winners 1955 -> 1458 | no lot, sold: 0 orders 0, minuses 0
+aft4 half1s                  927 minus   -899 fall   43 n  409 won  60% sh  10.4 mon 544/275/108 long 434 eve 940 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -16 [-220 .. +174]
+      losers -1012 -> -744 (to plus 17 lots, still minus -899) | winners 1955 -> 1671 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5%                    833 minus   -837 fall   40 n  409 won  64% sh  10.2 mon 439/252/142 long 353 eve 843 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -110 [-312 .. +90]
+      losers -1012 -> -616 (to plus 32 lots, still minus -837) | winners 1955 -> 1449 | no lot, sold: 0 orders 0, minuses 0
+aft8 3%                      830 minus   -912 fall   39 n  409 won  60% sh   9.9 mon 442/253/135 long 369 eve 842 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -113 [-309 .. +74]
+      losers -1012 -> -779 (to plus 16 lots, still minus -912) | winners 1955 -> 1609 | no lot, sold: 0 orders 0, minuses 0
+pre0.3 half1s               1220 minus  -1110 fall   50 n  577 won  57% sh  12.2 mon 736/240/244 long 453 eve 1217 | stood 347 nk filled 79.0 never 168.0 naked$ +352 stopped 58.0
+      to live +276 [-19 .. +568]
+      losers -1012 -> -230 (to plus 51 lots, still minus -702) | winners 1955 -> 1740 | no lot, sold: 168 orders -291, minuses -396
+pre0.5 half1s               1189 minus  -1150 fall   50 n  593 won  57% sh  11.6 mon 716/234/238 long 447 eve 1204 | stood 356 nk filled 79.0 never 184.0 naked$ +322 stopped 63.0
+      to live +246 [-53 .. +539]
+      losers -1012 -> -230 (to plus 51 lots, still minus -702) | winners 1955 -> 1740 | no lot, sold: 184 orders -321, minuses -436
+pre1.0 half1s               1171 minus  -1227 fall   52 n  633 won  56% sh  11.3 mon 687/226/258 long 423 eve 1191 | stood 371 nk filled 87.0 never 224.0 naked$ +320 stopped 76.0
+      to live +227 [-69 .. +521]
+      losers -1012 -> -189 (to plus 54 lots, still minus -689) | winners 1955 -> 1740 | no lot, sold: 224 orders -380, minuses -527
+  rows above live: 12 of 29; best pre0.3 half1s 1220
+
+## stop's ms does not pay: live 943 / -1012 / 52
+aft2 2.5%                   1206 minus   -694 fall   40 n  409 won  70% sh  13.8 mon 643/285/278 long 430 eve 1210 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +262 [+42 .. +492]
+      losers -1012 -> -285 (to plus 55 lots, still minus -694) | winners 1955 -> 1490 | no lot, sold: 0 orders 0, minuses 0
+aft4 2.5%                    951 minus   -795 fall   40 n  409 won  66% sh  11.4 mon 515/262/174 long 373 eve 955 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +7 [-201 .. +219]
+      losers -1012 -> -508 (to plus 40 lots, still minus -795) | winners 1955 -> 1459 | no lot, sold: 0 orders 0, minuses 0
+aft4 half1s                  967 minus   -891 fall   43 n  409 won  61% sh  10.7 mon 561/275/131 long 438 eve 980 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +24 [-183 .. +216]
+      losers -1012 -> -707 (to plus 20 lots, still minus -891) | winners 1955 -> 1674 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5%                    845 minus   -832 fall   40 n  409 won  64% sh  10.3 mon 439/262/145 long 353 eve 855 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -98 [-301 .. +109]
+      losers -1012 -> -607 (to plus 33 lots, still minus -832) | winners 1955 -> 1452 | no lot, sold: 0 orders 0, minuses 0
+aft8 3%                      862 minus   -898 fall   39 n  409 won  61% sh  10.1 mon 447/264/150 long 369 eve 874 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -82 [-283 .. +119]
+      losers -1012 -> -748 (to plus 19 lots, still minus -898) | winners 1955 -> 1610 | no lot, sold: 0 orders 0, minuses 0
+pre0.3 half1s               1299 minus  -1090 fall   50 n  581 won  58% sh  12.7 mon 787/248/264 long 477 eve 1283 | stood 347 nk filled 114.0 never 172.0 naked$ +699 stopped 59.0
+      to live +356 [+46 .. +654]
+      losers -1012 -> -169 (to plus 55 lots, still minus -680) | winners 1955 -> 1758 | no lot, sold: 172 orders -289, minuses -398
+pre0.5 half1s               1268 minus  -1130 fall   49 n  596 won  58% sh  12.1 mon 766/243/259 long 471 eve 1268 | stood 356 nk filled 114.0 never 187.0 naked$ +668 stopped 64.0
+      to live +325 [+16 .. +631]
+      losers -1012 -> -169 (to plus 55 lots, still minus -680) | winners 1955 -> 1758 | no lot, sold: 187 orders -321, minuses -438
+pre1.0 half1s               1249 minus  -1207 fall   51 n  636 won  56% sh  11.8 mon 737/234/278 long 447 eve 1255 | stood 371 nk filled 122.0 never 227.0 naked$ +665 stopped 77.0
+      to live +306 [-5 .. +609]
+      losers -1012 -> -129 (to plus 58 lots, still minus -667) | winners 1955 -> 1758 | no lot, sold: 227 orders -380, minuses -529
+  rows above live: 17 of 29; best pre0.3 half1s 1299
+
+## both: live 943 / -1012 / 52
+aft2 2.5%                   1109 minus   -729 fall   40 n  409 won  68% sh  13.1 mon 592/285/233 long 408 eve 1114 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +166 [-43 .. +380]
+      losers -1012 -> -372 (to plus 49 lots, still minus -729) | winners 1955 -> 1482 | no lot, sold: 0 orders 0, minuses 0
+aft4 2.5%                    896 minus   -815 fall   40 n  409 won  65% sh  10.7 mon 474/262/160 long 373 eve 901 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -47 [-258 .. +162]
+      losers -1012 -> -562 (to plus 36 lots, still minus -815) | winners 1955 -> 1458 | no lot, sold: 0 orders 0, minuses 0
+aft4 half1s                  927 minus   -899 fall   43 n  409 won  60% sh  10.4 mon 544/275/108 long 434 eve 940 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -16 [-220 .. +174]
+      losers -1012 -> -744 (to plus 17 lots, still minus -899) | winners 1955 -> 1671 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5%                    818 minus   -846 fall   40 n  409 won  64% sh  10.0 mon 439/252/127 long 353 eve 828 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -125 [-323 .. +70]
+      losers -1012 -> -631 (to plus 31 lots, still minus -846) | winners 1955 -> 1449 | no lot, sold: 0 orders 0, minuses 0
+aft8 3%                      814 minus   -921 fall   39 n  409 won  60% sh   9.6 mon 442/253/119 long 369 eve 826 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -130 [-323 .. +52]
+      losers -1012 -> -795 (to plus 15 lots, still minus -921) | winners 1955 -> 1609 | no lot, sold: 0 orders 0, minuses 0
+pre0.3 half1s               1220 minus  -1110 fall   50 n  577 won  57% sh  12.2 mon 736/240/244 long 453 eve 1217 | stood 347 nk filled 79.0 never 168.0 naked$ +352 stopped 58.0
+      to live +276 [-19 .. +568]
+      losers -1012 -> -230 (to plus 51 lots, still minus -702) | winners 1955 -> 1740 | no lot, sold: 168 orders -291, minuses -396
+pre0.5 half1s               1189 minus  -1150 fall   50 n  593 won  57% sh  11.6 mon 716/234/238 long 447 eve 1204 | stood 356 nk filled 79.0 never 184.0 naked$ +322 stopped 63.0
+      to live +246 [-53 .. +539]
+      losers -1012 -> -230 (to plus 51 lots, still minus -702) | winners 1955 -> 1740 | no lot, sold: 184 orders -321, minuses -436
+pre1.0 half1s               1171 minus  -1227 fall   52 n  633 won  56% sh  11.3 mon 687/226/258 long 423 eve 1191 | stood 371 nk filled 87.0 never 224.0 naked$ +320 stopped 76.0
+      to live +227 [-69 .. +521]
+      losers -1012 -> -189 (to plus 54 lots, still minus -689) | winners 1955 -> 1740 | no lot, sold: 224 orders -380, minuses -527
+  rows above live: 12 of 29; best pre0.3 half1s 1220
+
+## naked by market: live 943 / -1012 / 52
+aft2 2.5%                   1223 minus   -692 fall   40 n  409 won  70% sh  14.0 mon 660/285/278 long 430 eve 1228 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +280 [+59 .. +509]
+      losers -1012 -> -267 (to plus 57 lots, still minus -692) | winners 1955 -> 1490 | no lot, sold: 0 orders 0, minuses 0
+aft4 2.5%                   1046 minus   -754 fall   40 n  409 won  67% sh  12.1 mon 556/273/217 long 405 eve 1051 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +102 [-117 .. +322]
+      losers -1012 -> -421 (to plus 46 lots, still minus -754) | winners 1955 -> 1466 | no lot, sold: 0 orders 0, minuses 0
+aft4 half1s                 1028 minus   -862 fall   43 n  409 won  62% sh  11.2 mon 582/290/156 long 469 eve 1041 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live +85 [-128 .. +283]
+      losers -1012 -> -649 (to plus 23 lots, still minus -862) | winners 1955 -> 1677 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5%                    861 minus   -824 fall   40 n  409 won  65% sh  10.5 mon 454/262/145 long 353 eve 870 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -83 [-292 .. +123]
+      losers -1012 -> -592 (to plus 34 lots, still minus -824) | winners 1955 -> 1452 | no lot, sold: 0 orders 0, minuses 0
+aft8 3%                      878 minus   -890 fall   39 n  409 won  61% sh  10.2 mon 464/264/150 long 369 eve 891 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -65 [-267 .. +140]
+      losers -1012 -> -731 (to plus 20 lots, still minus -890) | winners 1955 -> 1610 | no lot, sold: 0 orders 0, minuses 0
+pre0.3 half1s                981 minus  -1039 fall   45 n  581 won  54% sh  10.8 mon 540/256/185 long 328 eve 988 | stood 347 nk filled 114.0 never 172.0 naked$ +19 stopped 0.0
+      to live +38 [-167 .. +251]
+      losers -1012 -> -720 (to plus 24 lots, still minus -897) | winners 1955 -> 1748 | no lot, sold: 172 orders -47, minuses -138
+pre0.5 half1s                971 minus  -1049 fall   45 n  596 won  53% sh  10.6 mon 534/253/184 long 325 eve 981 | stood 356 nk filled 114.0 never 187.0 naked$ +9 stopped 0.0
+      to live +28 [-177 .. +241]
+      losers -1012 -> -720 (to plus 24 lots, still minus -897) | winners 1955 -> 1747 | no lot, sold: 187 orders -56, minuses -148
+pre1.0 half1s                955 minus  -1069 fall   46 n  636 won  51% sh  10.7 mon 522/251/183 long 321 eve 965 | stood 371 nk filled 122.0 never 227.0 naked$ -15 stopped 0.0
+      to live +12 [-202 .. +223]
+      losers -1012 -> -717 (to plus 24 lots, still minus -894) | winners 1955 -> 1749 | no lot, sold: 227 orders -76, minuses -171
+  rows above live: 11 of 29; best aft2 half1s 1280
+stop lots 186 of fine filled
