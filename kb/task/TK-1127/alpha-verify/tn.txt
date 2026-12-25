@@ -1,0 +1,13 @@
+BLOWS of 5 %+, open half, coins with an Alpha part. Per venue: blows; its last trade before the blow s old 10/50/90; nobody traded by the futures' 5 % when its stamp is moved EARLIER by 0/50/100/150/200/250/300/400 ms, of 100; ms from the futures' first print 2 % away to its own, at 1/5/10/25/50 of 100
+  binance_alpha: 1075 | 0.044/0.522/46.470 | 59/56/43/31/19/13/12/10 | 82/123/150/212/379
+      blows whose 5 % took a second and more: 342 | nobody traded 3 | 71/169/219/454/1897
+  bitget_spot: 666 | 0.001/0.044/7.314 | 15/2/2/2/1/1/1/1 | 2/7/14/34/201
+      blows whose 5 % took a second and more: 238 | nobody traded 1 | 6/50/179/682/1855
+  bybit_spot: 64 | 0.001/0.042/1.479 | 19/2/2/0/0/0/0/0 | 3/9/21/57/787
+      blows whose 5 % took a second and more: 30 | nobody traded 0 | 16/127/428/793/1786
+  gate: 526 | 0.001/0.057/4.901 | 19/3/2/1/1/1/1/1 | 2/3/4/7/37
+      blows whose 5 % took a second and more: 160 | nobody traded 1 | 4/6/68/344/1606
+  kucoin: 681 | 0.002/0.116/17.250 | 20/2/2/1/1/1/1/1 | 2/3/5/12/119
+      blows whose 5 % took a second and more: 247 | nobody traded 0 | 3/12/50/530/1424
+  okx_spot: 93 | 0.001/0.025/0.190 | 4/2/2/1/0/0/0/0 | 3/158/326/651/1095
+      blows whose 5 % took a second and more: 56 | nobody traded 0 | 158/246/571/947/1433
