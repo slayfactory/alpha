@@ -1,6 +1,6 @@
 # TK-1125 / H-564: against the thin twin, the page before any $
 
-Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте» · «либо где огромный винрейт типа 90%+» · «таймер мне совсем не нравится» · «если 5 стоп, тогда должна быть минимум 5 прибыль, а желатеьно соотношение 1к1» (В-368) · «500 одна лимитка» · «только если пробуешь не упарывайся жестко. сначала мвп собирай».
+Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте» · «либо где огромный винрейт типа 90%+» · «таймер мне совсем не нравится» · «если 5 стоп, тогда должна быть минимум 5 прибыль, а желатеьно соотношение 1к1.5 или 1к2 или даже 1к3» (В-368) · «500 одна лимитка» · «только если пробуешь не упарывайся жестко. сначала мвп собирай».
 
 **Row.** Vessel «wins», a trade of its own, beside the stick strategy. **Thesis.** See: a coin has two contracts on Binance futures, a deep one in USDT and a thin one in USDC; a market order sweeps the thin book while the deep price stands. Do: hold a post-only limit in the USDC contract at a distance D from the deep price on both sides, moved with it; leave when the thin price is back. Why: it is the same coin on the same exchange, others close the gap within milliseconds, and he who rests at the edge is paid for the hole in the book. **If it is false,** the order is filled mostly when the deep price has just gone the same way, and those fills cost what the others bring.
 
