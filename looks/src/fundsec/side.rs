@@ -105,6 +105,8 @@ struct Group {
     /// every coin of the stamp that had not jumped 4 ms after the first one (known at that moment)
     waiting_n: usize,
     waiting: f64,
+    /// coins inside the densest 10 ms
+    held: usize,
 }
 
 impl Group {
@@ -113,7 +115,7 @@ impl Group {
         self.spread.sort_unstable();
         let n = f64_from_usize(self.net_n.max(1));
         format!(
-            "{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{:.3}\n",
+            "{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{}\t{:.3}\t{:.3}\n",
             self.s.len(),
             quantile(&self.s, 0.1),
             quantile(&self.s, 0.5),
@@ -126,9 +128,27 @@ impl Group {
             self.left / n,
             self.net / n,
             self.waiting_n,
-            self.waiting / f64_from_usize(self.waiting_n.max(1))
+            self.waiting / f64_from_usize(self.waiting_n.max(1)),
+            f64_from_usize(self.held) / f64_from_usize(self.coins.max(1))
         )
     }
+}
+
+const WINDOW_MS: i64 = 10;
+
+/// The start of the densest window of a sorted list and how many it holds.
+fn densest(at: &[i64]) -> (i64, usize) {
+    at.iter()
+        .enumerate()
+        .map(|(i, &x)| {
+            let held = at
+                .iter()
+                .skip(i)
+                .take_while(|&&y| y <= x + WINDOW_MS)
+                .count();
+            (x, held)
+        })
+        .fold((0, 0), |best, c| if c.1 > best.1 { c } else { best })
 }
 
 fn keys(t: i64) -> [String; 3] {
@@ -157,7 +177,15 @@ fn moments(jumps: &[Jump]) -> String {
         }
         at.sort_unstable();
         let first = at.first().copied().unwrap_or(0);
-        let s = quantile(&at, 0.5);
+        // S: the middle of the 10 ms that hold the most coins' jumps
+        let (start, held) = densest(&at);
+        let s = quantile(
+            &at.iter()
+                .copied()
+                .filter(|&x| x >= start && x <= start + WINDOW_MS)
+                .collect::<Vec<_>>(),
+            0.5,
+        );
         let last = at.last().copied().unwrap_or(0);
         let late: Vec<&&Jump> = list
             .iter()
@@ -188,6 +216,7 @@ fn moments(jumps: &[Jump]) -> String {
         for key in keys(t) {
             let g = groups.entry(key).or_default();
             g.s.push(s);
+            g.held += held;
             g.spread.push(last - first);
             g.with_late += usize::from(!late.is_empty());
             g.coins += at.len();
@@ -200,7 +229,7 @@ fn moments(jumps: &[Jump]) -> String {
         }
     }
     let mut out = String::from(
-        "group\tstamps\tS_p10_ms\tS_med_ms\tS_p90_ms\tfirst_to_last_med_ms\tstamps_with_late\tcoins_jumped\tlate_coins\tlate_traded\tlate_move_left_to_1s_pct\tlate_net_500ms_pct\tnot_jumped_at_first+4\ttheir_net_500ms_pct\n",
+        "group\tstamps\tS_p10_ms\tS_med_ms\tS_p90_ms\tfirst_to_last_med_ms\tstamps_with_late\tcoins_jumped\tlate_coins\tlate_traded\tlate_move_left_to_1s_pct\tlate_net_500ms_pct\tnot_jumped_at_first+4\ttheir_net_500ms_pct\tshare_of_coins_in_the_densest_10ms\n",
     );
     for (key, g) in &mut groups {
         out += &g.line(key);

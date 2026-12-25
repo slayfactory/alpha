@@ -291,12 +291,19 @@ fn cancels(fills: &[Fill]) -> String {
 
 /// The sum by hour of the day, both wide bands.
 fn hours(fills: &[Fill]) -> String {
-    let mut out = String::from("k\tband\texit\thour\tfills\tsum_pct\n");
+    let mut out = String::from("k\tband\tside\texit\thour\tfills\tsum_pct\n");
     for (ki, &k) in KS.iter().enumerate() {
-        for (band_name, lo, hi) in BANDS.iter().skip(4) {
+        for ((band_name, lo, hi), (side_name, side)) in BANDS
+            .iter()
+            .skip(4)
+            .flat_map(|b| SIDES.iter().map(move |s| (b, s)))
+        {
             for (e, (exit_name, _)) in EXITS.iter().enumerate() {
                 let mut by: BTreeMap<i64, (usize, f64)> = BTreeMap::new();
-                for f in fills.iter().filter(|f| f.variant == 0 && f.k == ki) {
+                for f in fills
+                    .iter()
+                    .filter(|f| f.variant == 0 && f.k == ki && (*side == 0 || f.side == *side))
+                {
                     let a = f.rate.abs() * 100.0;
                     let Some(c) = f.exits.get(e).copied().flatten() else {
                         continue;
@@ -308,7 +315,8 @@ fn hours(fills: &[Fill]) -> String {
                     }
                 }
                 for (h, (n, s)) in by {
-                    out += &format!("{k}\t{band_name}\t{exit_name}\t{h}\t{n}\t{s:.2}\n");
+                    out +=
+                        &format!("{k}\t{band_name}\t{side_name}\t{exit_name}\t{h}\t{n}\t{s:.2}\n");
                 }
             }
         }
