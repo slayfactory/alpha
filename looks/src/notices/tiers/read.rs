@@ -126,6 +126,8 @@ fn range_of(s: &str) -> Option<(u64, u64)> {
 fn mmr_of(s: &str) -> Option<i64> {
     let s = s.strip_suffix('%')?.trim();
     let (whole, part) = s.split_once('.').unwrap_or((s, ""));
+    // `0.65.00%` stands in one post: the digits before the second point
+    let part = part.split('.').next().unwrap_or_default();
     let whole: i64 = whole.parse().ok()?;
     let part = format!("{part:0<8}");
     let part: i64 = part.get(..8)?.parse().ok()?;
@@ -256,7 +258,8 @@ impl Table {
         }
         let mut unsure = !self.loose.is_empty();
         let [old, new] = self.sides.map(|mut side| {
-            side.sort_by_key(|s| s.0);
+            // by the upper bound: one post writes `800,000 < Position ≤ 100,000`
+            side.sort_by_key(|s| s.1.cap);
             unsure |= side
                 .windows(2)
                 .any(|w| matches!(w, [a, b] if b.1.lev > a.1.lev));

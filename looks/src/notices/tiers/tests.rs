@@ -202,3 +202,14 @@ fn a_blank_cell_over_several_rows_gives_no_side_to_the_other_cell() {
     );
     assert!(b.unsure);
 }
+
+#[test]
+fn the_two_typing_slips_of_the_posts_are_read() {
+    let b = read_one(
+        "8x\n| 0 < Position ≤ 80,000\n| 0.65.00%\n| 8x\n| 0 < Position ≤ 80,000\n| 4.00%\n|\n\
+         4x\n| 80,000 < Position ≤ 100,000\n| 9.00%\n| 4x\n| 800,000 < Position ≤ 100,000\n| 9.00%\n|\n",
+    );
+    assert!(!b.unsure);
+    assert_eq!(b.old[0].mmr, 65_000_000);
+    assert_eq!(b.new.len(), 2);
+}
