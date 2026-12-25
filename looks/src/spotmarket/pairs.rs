@@ -93,7 +93,9 @@ fn universe(a: &Args) -> Result<()> {
         let c = class(sym, base, quote, &bases);
         *n.entry(c).or_default() += 1;
         writeln!(table, "{sym}\t{base}\t{quote}\t{c}\t{tick}")?;
-        writeln!(wanted, "{sym}")?;
+        if matches!(c, "in" | "other-quote") {
+            writeln!(wanted, "{sym}")?;
+        }
     }
     std::fs::write(a.out.join("pairs.tsv"), table)?;
     std::fs::write(a.work.join("wanted.txt"), wanted)?;
