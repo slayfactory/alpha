@@ -26,6 +26,8 @@ Some indices name a pool itself as a part (`pancakeswapV3`). One such coin's swa
 ## Result (25.12, after the text above)
 **The word: «no».** At one lag common to all, the second best coin's share equal is **0.1 of 100** (bar 50) and its median difference **0.0905 %** (bar of «near» 0.05 %). The ruler is good: the index's own pool parts come out equal.
 
+**Under the «no»:** for CLO and ON the part is made around the pool. Against the last price paid there, with the hour's own median taken off, 0.020 / 0.028 % is left; two-minute steps go together (0.88 / 0.96); with the pool silent in the step the part moved in 10 of 150 (CLO; futures 129) and 1 of 33 (ON; futures 19). Post hoc, verifier: `docs/research/reviews/tk1127-verifier-2026-12-25-chain-pools.md`.
+
 | exact check, 3 days, last swap at the coin's own best lag | rows | equal of 100 | within 0.1 % | median % |
 |---|---|---|---|---|
 | control: Q `pancakeswapV3` part (USDT pool, 1 Oct only), L 2 s | 719 | **95.3** | 99.7 | 0.0000 |
@@ -34,7 +36,7 @@ Some indices name a pool itself as a part (`pancakeswapV3`). One such coin's swa
 | CLO Alpha part | 2 166 | 0.1 | 60.2 | 0.085 |
 | ON Alpha part | 2 166 | 0.0 | 53.5 | 0.091 |
 
-L is chosen by the least median; no L of 0 .. 120 s, no time mean and no mean of 2 or 3 pools gets any of the three coins above 0.2 of 100 equal (`pools/exact.txt`).
+L is chosen by the least median; no L of 0 .. 120 s, no time mean and no mean of 2 or 3 pools gets any of the three coins above 0.2 of 100 equal (`pools/exact.txt`). SIREN: L 2 s for the swap, 0 s for BNB (with BNB at 2 s 27.5). No control for Infinity and v2; Infinity's price lies in the event's own tick in 17 919 of 17 919.
 
 ## The coins and pools (turnover and liquidity: public pool list on 25.12)
 | coin, Alpha weight | token (BSC) | dominant pool | fee | 24 h turnover / liquidity, $ | next pool |
@@ -43,36 +45,35 @@ L is chosen by the least median; no L of 0 .. 120 s, no time mean and no mean of
 | CLO, 0.60 | `0x81d3a238b02827f62b9f390f947d36d4a5bf89d2` | PancakeSwap Infinity / USDT `0x8d23f123…15263` | 0.007 % | 1 056 k / 841 k | v3 1 % USDT, 0.6 k / 22 k |
 | ON, 0.56 | `0x0e4f6209ed984b21edea43ace6e09559ed051d48` | PancakeSwap v3 / USDT `0x4620f5c1…c9060` | 0.01 % | 1 567 k / 465 k | none over 0.5 k |
 
-All three are the three largest weights of the 72 and all are on BSC; none passed over. ON has no second money pool (no mean of pools for it). Swaps of the dominant pools on 1 Oct / Nov / Dec: 哈基米 1 965 / 1 763 / 4 549, CLO 5 677 / 2 752 / 9 380, ON 7 110 / 44 124 / 13 990.
+All three are the three largest weights of the 72 and all are on BSC; none passed over. ON has no second money pool (no mean of pools for it). Swaps of the dominant pools on 1 Oct / Nov / Dec: 哈基米 1 965 / 1 763 / 4 549, CLO 5 677 / 2 752 / 9 380, ON 7 110 / 44 124 / 13 990. Weights of 25.12; on the rows 0.70 - 0.74 / 0.60 / 0.50.
 
 ## Rough check (minute candles, `pools/rough.txt`)
 Median %, USD, best of close / mean and lag: 哈基米 0.132, CLO 0.087, ON 0.103 (all lag 0): under 0.19 %, so the exact check was made for all three.
 
-## Against what else we hold (same rows, median %)
-| | 哈基米 | CLO | ON |
-|---|---|---|---|
-| the pool (exact, above) | 0.179 | **0.085** | **0.091** |
-| Alpha's own trades, stamp less 1 s | 0.159 | 0.202 | 0.119 |
-| our futures' part of the row | 0.191 | 0.275 | 0.350 |
-| Gate's part | 0.202 | none | 0.162 |
-| MEXC's part | 0.399 | 0.166 | 0.191 |
-| the mark | **0.152** | 0.257 | 0.325 |
+## Against what else we hold (one row set, all sources present; verifier, median %)
+| coin | rows | pool | Alpha's trades | futures | Gate | MEXC | the mark | the mark, this part taken out |
+|---|---|---|---|---|---|---|---|---|
+| 哈基米 (1 Oct, 1 Nov) | 1 438 | 0.190 | 0.158 | 0.162 | 0.179 | 0.401 | 0.131 | 0.436 |
+| CLO | 2 158 | **0.085** | 0.202 | 0.275 | - | 0.165 | 0.256 | 0.638 |
+| ON | 2 158 | **0.091** | 0.118 | 0.349 | 0.163 | 0.191 | 0.323 | 0.648 |
 
-The part follows best, among futures, Gate, MEXC and the mark: 哈基米 the mark 0.15, CLO MEXC 0.17, ON Gate 0.16. The pool is nearer than all of them for CLO and ON, not for 哈基米.
+The mark is a circle: 0.50 - 0.74 of it is this part; with the part taken out it is 0.44 - 0.65 % away. ON's 0.118 for Alpha's trades hides 0.010 on 1 November. The pool is nearer than everything else for CLO and ON, not for 哈基米. (The first table of this section had its own rows for each source: `pools/exact.txt`.)
 
 ## Beside the word (not pre-registered as a word)
-- **Day by day the median moves** (1 Oct / Nov / Dec): CLO 0.052 / 0.123 / 0.078, ON 0.052 / 0.161 / 0.107, 哈基米 0.157 / 0.219 / 0.165. One day alone (1 October) gave 0.050 at a common lag: it would have read «almost near».
+- **Day by day the median moves** (1 Oct / Nov / Dec): CLO 0.052 / 0.123 / 0.078, ON 0.052 / 0.161 / 0.107, 哈基米 0.157 / 0.219 / 0.165. One day alone (1 October) gave 0.050 at a common lag: it would have read «almost near». 1 November, ON: Alpha itself made $84 M against this pool's $8.3 M; the part stood 0.15 % above the pool and 0.010 % from Alpha's last trade. The pool is dominant by the list of 25.12, not by that day.
 - **Level:** the part is under the pool, median - 0.09 / - 0.08 / - 0.04 %. Not one factor common to the coins: the same minute's differences correlate - 0.15 .. + 0.17.
-- **A silent pool** (no swap in the 2-minute step nor 2 minutes before): the CLO part moved in **1 of 40** steps, our futures' part in 32 of them; 哈基米 27 of 100 (468 steps; futures 85), though the BNB price of its pool moves all the while; ON 0 of 4. Alpha's trades were silent with the part moving in 72 of 100. A lead (the part is fed from the pool), not proven: CLO has 40 steps, ON 4.
+- **A silent pool stops the part of CLO and ON** (no swap in the two-minute step itself; verifier): CLO moved in 10 of 150 steps (110 separate silences, 95 of 100: 4 - 16), our futures' part in 129; ON in 1 of 33 (30 silences, 0 - 17), futures 19. 哈基米 31 of 100 (840 steps), SIREN 69 (1 918). Strong for CLO, thin for ON, not so for the other two. Alpha's trades were silent with the part moving in 72 of 100.
 - **SIREN, a fourth coin, from the index's own rows:** Binance names the pool and Alpha as two parts of one index, and they differ by 0.45 % at the median (equal 0.0 of 100). With its pool silent the Alpha part moved in 69 of 100 steps (1 804): there Alpha is not that pool at all.
-- **Post hoc, the price each swap executed at** (paid over got; last swap, volume means 10 / 60 / 300 s; CLO and ON): 0.1 of 100 equal, median 0.090 % at best: nothing.
+- **Post hoc, the price each swap executed at** (paid over got; last swap, volume means 10 / 60 / 300 s; CLO and ON): 0.1 of 100 equal, median 0.090 % at best: nothing. 哈基米 (from the pair's reserves, fee 0.25 %): median 0.181 -> 0.124, with BNB as of the swap 0.115; the part is + 0.08 % after a buy, - 0.20 % after a sale.
+- **On Alpha's busiest days the part sits by its own trades:** CT 1 Nov 0.006 % (nearest other venue 0.048), ON 0.010, PIEVERSE 1 Oct 0.018, CT 1 Dec 0.018; not on all (CT 1 Oct 0.062). It moves without trades too: a quote of Alpha's own is the first candidate (guess).
 
 ## Attack
 - **Wrong pool, token, decimals:** the level is within 0.1 % on all three; the pools are those the public list shows as dominant. A wrapped CLO (`wCLO / CLO` pool) exists and is not a money pair.
-- **A thin day:** November is the worst day of CLO and ON while ON had its most swaps that day: thinness does not explain it.
+- **A thin day:** 1 November, ON: Alpha itself made $84 M against this pool's $8.3 M; the part stood 0.15 % above the pool and 0.010 % from Alpha's last trade. The pool is dominant by the list of 25.12, not by that day.
 - **A false no of the ruler:** ruled out for one pool by one code (controls 95 and 75 of 100). The controls' misses are small (SIREN within 0.01 % in 98.6; a guess: the BNB index at 1 s steps and the second a block is stamped to).
 - **What may be claimed:** for 哈基米, CLO and ON the Alpha part is not the price of the dominant pool, nor its time mean, nor the mean of its 2 - 3 largest pools. Not claimed for the other 69 coins, nor for Base, Solana and Sui tokens.
-- **Not tried:** a routed aggregator quote over many pools and quote tokens; BNB turned into USD at the swap's own moment (哈基米); order books off the chain; the formula behind `alpha/token/list`, recorded live.
+- **A blend** (pool, its 2-minute mean and its price 2 minutes ago, Alpha's trades, futures, the other parts; fitted on one day, read on the others; verifier): 哈基米 0.113 - 0.162, CLO 0.039 - 0.060, ON 0.120 - 0.203 %, equal at most 0.1 of 100. A factor free for every minute and the USDT rate: the rest does not fall.
+- **Not tried:** a routed aggregator quote over many pools and quote tokens; order books off the chain; the formula behind `alpha/token/list`, recorded live.
 
 ## What it gives beside the question
 - **The index's `pancakeswapV3` / `uniswap` parts can be rebuilt from public chain data** (95 of 100 equal on a USDT pool, L 2 s; 75 on a WBNB pool). Today 35 coins' indices name such a part.
