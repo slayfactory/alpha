@@ -110,8 +110,10 @@ fn lots(path: &Path) -> Result<HashMap<Key, LotRow>> {
     Ok(out)
 }
 
+type Model = HashMap<(String, i8, i64), (i64, f64)>;
+
 /// (coin, sd, t_in) -> (t_out, net) of the engine's own exit: the lots of the coarse steps have no walked exit.
-fn model(path: &Path) -> Result<HashMap<(String, i8, i64), (i64, f64)>> {
+fn model(path: &Path) -> Result<Model> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(&head, ["coin", "sd", "t_in_ms", "t_out_ms", "net_bps"])?;
     let mut out = HashMap::new();

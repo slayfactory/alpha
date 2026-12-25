@@ -11,9 +11,21 @@ use super::sim::{self, Kind, Mode, FLIGHT};
 use super::tables::{rows, BEST};
 use super::Args;
 
-/// records shown from the fill on
+/// runs shown after the fill's
 const AFTER: usize = 14;
 const BEFORE_MS: i64 = 3;
+
+struct Run {
+    t: i64,
+    bm: bool,
+    said: &'static str,
+    first: f64,
+    to: f64,
+    usd: f64,
+    n: usize,
+    /// the index of its first record
+    at: usize,
+}
 
 fn hash(o: &Order) -> u64 {
     o.coin
@@ -102,24 +114,55 @@ pub fn run(a: &Args) -> Result<String> {
             at(lim),
             stand - o.t_gone,
         );
+        // one line per run of records of one ms, side and mark
         let from = x.partition_point(|p| p.t < o.t_gone - BEFORE_MS);
-        for (j, p) in x.iter().enumerate().skip(from).take(i - from + AFTER) {
+        let mark = |j: usize, p: &Print| {
             let ours = p.bm == (o.sd < 0.0);
             let beyond = ours && o.sd * (p.p - lim) >= o.step * (1.0 - 1e-6) && p.t >= stand;
+            if j == i {
+                "<- our entry fills"
+            } else if j > i && beyond {
+                "<- fills our sell"
+            } else {
+                ""
+            }
+        };
+        let mut runs: Vec<Run> = Vec::new();
+        for (j, p) in x.iter().enumerate().skip(from) {
+            let said = mark(j, p);
+            match runs.last_mut() {
+                Some(r) if r.t == p.t && r.bm == p.bm && r.said == said => {
+                    r.to = p.p;
+                    r.usd += p.usd;
+                    r.n += 1;
+                }
+                _ => runs.push(Run {
+                    t: p.t,
+                    bm: p.bm,
+                    said,
+                    first: p.p,
+                    to: p.p,
+                    usd: p.usd,
+                    n: 1,
+                    at: j,
+                }),
+            }
+        }
+        for r in runs
+            .iter()
+            .take_while(|r| r.at <= i)
+            .chain(runs.iter().skip_while(|r| r.at <= i).take(AFTER))
+        {
             let _ = writeln!(
                 out,
-                "  {:+4} ms {:+6.2} % {:>4} {:>9.0} $ {}",
-                p.t - o.t_gone,
-                at(p.p),
-                if p.bm { "sell" } else { "buy" },
-                p.usd,
-                if j == i {
-                    "<- our entry fills"
-                } else if j > i && beyond {
-                    "<- fills our sell"
-                } else {
-                    ""
-                },
+                "  {:+4} ms {:>4} {:+6.2} .. {:+6.2} % {:>4} records {:>9.0} $ {}",
+                r.t - o.t_gone,
+                if r.bm { "sell" } else { "buy" },
+                at(r.first),
+                at(r.to),
+                r.n,
+                r.usd,
+                r.said,
             );
         }
     }

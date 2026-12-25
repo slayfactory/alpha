@@ -471,14 +471,17 @@ fn naked_tables(orders: &[Order], done: &[Done], rows: &[(String, Row)]) -> [Str
         if matches!(row.take, Take::HalfMove) && row.share >= 1.0 && !row.stop_to_entry {
             let stood = filled.iter().filter(|d| d.r.stood).count();
             let sent = never.iter().filter(|d| d.r.sent).count();
+            let trigger = a.map_or_else(
+                || "from send".to_string(),
+                |a| format!("back {:.1}%", a * 100.0),
+            );
             let _ = writeln!(
                 one,
-                "| {} | {:.0} | {:.0} | {:.0} | {} |",
-                a.map_or("from send".into(), |a| format!("back {:.1}%", a * 100.0)),
+                "| {trigger} | {:.0} | {:.0} | {:.0} | {:.0} |",
                 filled.len() as f64 / 4.0,
                 stood as f64 / filled.len().max(1) as f64 * 100.0,
                 never.len() as f64 / 4.0,
-                format!("{:.0}", sent as f64 / never.len().max(1) as f64 * 100.0),
+                sent as f64 / never.len().max(1) as f64 * 100.0,
             );
         }
         let naked = |v: &[&Deal<'_>]| v.iter().filter(|d| d.r.naked > 0.0).count() as f64 / 4.0;
