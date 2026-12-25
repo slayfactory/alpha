@@ -1,0 +1,60 @@
+== bought, 3 / 1.5 %: far first / near / neither, mean % a trade, pairs over 0
+won, pinned        |  5s   9/ 1/ 0 +2.36  9 |  5sL  7/ 3/ 0 +1.65  7 | 10s   2/ 8/ 0 -0.23  3 | 10sL  2/ 8/ 0 -1.13  2 | 30s   2/ 8/ 0 -0.59  3 | 30sL  0/10/ 0 -1.54  0 | 60s   5/ 5/ 0 +0.85  5 | 60sL  2/ 8/ 0 -0.45  2
+won, given back    |  5s   0/ 5/ 0 -1.96  0 |  5sL  0/ 5/ 0 -1.53  0 | 10s   2/ 3/ 0 +0.03  2 | 10sL  1/ 4/ 0 -0.44  2 | 30s   4/ 1/ 0 +2.04  4 | 30sL  2/ 3/ 0 +0.42  2 | 60s   2/ 3/ 0 +0.24  2 | 60sL  0/ 5/ 0 -1.52  0
+other, pinned      |  5s   2/ 0/ 0 +2.90  2 |  5sL  1/ 1/ 0 -0.08  1 | 10s   0/ 2/ 0 -0.82  0 | 10sL  0/ 2/ 0 -2.20  0 | 30s   0/ 2/ 0 -0.43  0 | 30sL  0/ 2/ 0 -0.86  0 | 60s   1/ 1/ 0 +0.79  1 | 60sL  1/ 1/ 0 +0.71  1
+other, given back  |  5s   0/10/ 0 -1.57  0 |  5sL  0/10/ 0 -1.80  0 | 10s   1/ 9/ 0 -1.38  1 | 10sL  0/10/ 0 -1.67  0 | 30s   1/ 9/ 0 -1.02  1 | 30sL  0/10/ 0 -1.57  0 | 60s   4/ 6/ 0 +0.39  4 | 60sL  4/ 6/ 0 +0.31  4
+won, all           |  5s   9/ 6/ 1 +0.89 10 |  5sL  7/ 8/ 1 +0.57  8 | 10s   4/11/ 1 -0.12  6 | 10sL  3/12/ 1 -0.83  5 | 30s   6/ 9/ 1 +0.30  8 | 30sL  2/13/ 1 -0.80  3 | 60s   7/ 8/ 1 +0.66  8 | 60sL  2/13/ 1 -0.70  3
+other, all         |  5s   2/12/ 0 -0.92  2 |  5sL  1/13/ 0 -1.51  1 | 10s   1/12/ 1 -1.16  2 | 10sL  0/14/ 0 -1.71  0 | 30s   2/11/ 1 -0.54  3 | 30sL  1/12/ 1 -1.00  2 | 60s   6/ 7/ 1 +0.71  7 | 60sL  6/ 7/ 1 +0.64  7
+== bought, 5 / 5 %: far first / near / neither, mean % a trade, pairs over 0
+won, pinned        |  5s   9/ 1/ 0 +4.06  9 |  5sL  9/ 1/ 0 +3.87  9 | 10s   6/ 4/ 0 +0.87  6 | 10sL  5/ 5/ 0 +0.40  5 | 30s   7/ 3/ 0 +2.11  7 | 30sL  6/ 4/ 0 +1.06  6 | 60s   7/ 3/ 0 +2.26  7 | 60sL  6/ 4/ 0 +1.27  6
+won, given back    |  5s   3/ 2/ 0 +1.03  3 |  5sL  3/ 2/ 0 +1.04  3 | 10s   2/ 2/ 1 +0.51  3 | 10sL  2/ 2/ 1 +0.20  3 | 30s   4/ 1/ 0 +2.91  4 | 30sL  4/ 1/ 0 +2.90  4 | 60s   3/ 1/ 1 +2.25  4 | 60sL  3/ 1/ 1 +2.27  4
+other, pinned      |  5s   2/ 0/ 0 +4.90  2 |  5sL  1/ 1/ 0 -0.29  1 | 10s   1/ 1/ 0 -0.03  1 | 10sL  0/ 2/ 0 -5.28  0 | 30s   1/ 1/ 0 -0.05  1 | 30sL  1/ 1/ 0 -0.00  1 | 60s   2/ 0/ 0 +4.90  2 | 60sL  2/ 0/ 0 +4.90  2
+other, given back  |  5s   0/10/ 0 -5.22  0 |  5sL  0/10/ 0 -5.02  0 | 10s   1/ 9/ 0 -3.96  1 | 10sL  1/ 9/ 0 -3.86  1 | 30s   4/ 4/ 2 -0.29  4 | 30sL  2/ 6/ 2 -2.22  2 | 60s   3/ 1/ 6 +1.25  6 | 60sL  3/ 2/ 5 +0.53  6
+won, all           |  5s  12/ 3/ 1 +2.88 13 |  5sL 12/ 3/ 1 +2.76 13 | 10s   8/ 6/ 2 +0.72 10 | 10sL  7/ 7/ 2 +0.33  9 | 30s  11/ 4/ 1 +2.26 12 | 30sL 10/ 5/ 1 +1.60 11 | 60s  10/ 4/ 2 +2.18 12 | 60sL  9/ 5/ 2 +1.56 11
+other, all         |  5s   2/10/ 2 -3.13  3 |  5sL  1/11/ 2 -3.75  2 | 10s   2/10/ 2 -2.90  3 | 10sL  1/11/ 2 -3.59  2 | 30s   5/ 5/ 4 -0.05  7 | 30sL  3/ 7/ 4 -1.43  5 | 60s   5/ 1/ 8 +1.82 10 | 60sL  5/ 2/ 7 +1.31 10
+== bought, 10 / 5 %: far first / near / neither, mean % a trade, pairs over 0
+won, pinned        |  5s   9/ 1/ 0 +8.56  9 |  5sL  8/ 2/ 0 +6.86  8 | 10s   6/ 4/ 0 +3.87  6 | 10sL  5/ 5/ 0 +2.90  5 | 30s   6/ 4/ 0 +4.20  6 | 30sL  6/ 4/ 0 +4.06  6 | 60s   6/ 4/ 0 +4.26  6 | 60sL  6/ 4/ 0 +4.27  6
+won, given back    |  5s   2/ 2/ 1 +3.14  3 |  5sL  2/ 2/ 1 +3.16  3 | 10s   2/ 2/ 1 +2.51  3 | 10sL  2/ 2/ 1 +2.20  3 | 30s   3/ 1/ 1 +5.59  4 | 30sL  3/ 1/ 1 +5.57  4 | 60s   2/ 2/ 1 +2.27  3 | 60sL  2/ 2/ 1 +2.27  3
+other, pinned      |  5s   0/ 1/ 1 -0.65  1 |  5sL  0/ 2/ 0 -5.34  0 | 10s   0/ 2/ 0 -5.02  0 | 10sL  0/ 2/ 0 -5.28  0 | 30s   1/ 1/ 0 +2.45  1 | 30sL  1/ 1/ 0 +2.50  1 | 60s   1/ 0/ 1 +6.51  2 | 60sL  1/ 0/ 1 +6.39  2
+other, given back  |  5s   0/10/ 0 -5.22  0 |  5sL  0/10/ 0 -5.02  0 | 10s   1/ 9/ 0 -3.46  1 | 10sL  1/ 9/ 0 -3.36  1 | 30s   1/ 4/ 5 -0.15  4 | 30sL  0/ 6/ 4 -2.28  2 | 60s   2/ 1/ 7 +2.49  6 | 60sL  2/ 2/ 6 +1.76  6
+won, all           |  5s  11/ 3/ 2 +6.35 13 |  5sL 10/ 4/ 2 +5.29 12 | 10s   8/ 6/ 2 +3.22 10 | 10sL  7/ 7/ 2 +2.52  9 | 30s   9/ 5/ 2 +4.41 11 | 30sL  9/ 5/ 2 +4.31 11 | 60s   8/ 6/ 2 +3.43 10 | 60sL  8/ 6/ 2 +3.44 10
+other, all         |  5s   0/11/ 3 -3.92  2 |  5sL  0/12/ 2 -4.47  1 | 10s   1/11/ 2 -3.26  2 | 10sL  1/11/ 2 -3.23  2 | 30s   2/ 5/ 7 +0.41  7 | 30sL  1/ 7/ 6 -1.12  5 | 60s   3/ 1/10 +2.94 10 | 60sL  3/ 2/ 9 +2.40 10
+== bought, hour / 5 %: far first / near / neither, mean % a trade, pairs over 0
+won, pinned        |  5s   0/ 4/ 6 +28.93  6 |  5sL  0/ 4/ 6 +26.23  6 | 10s   0/ 5/ 5 +13.06  5 | 10sL  0/ 6/ 4 +7.36  4 | 30s   0/ 4/ 6 +15.79  6 | 30sL  0/ 4/ 6 +14.71  6 | 60s   0/ 5/ 5 +4.70  5 | 60sL  0/ 5/ 5 +4.12  5
+won, given back    |  5s   0/ 2/ 3 +10.67  3 |  5sL  0/ 2/ 3 +10.00  3 | 10s   0/ 2/ 3 +9.85  3 | 10sL  0/ 2/ 3 +8.70  3 | 30s   0/ 1/ 4 +10.00  4 | 30sL  0/ 1/ 4 +9.57  4 | 60s   0/ 2/ 3 +1.07  2 | 60sL  0/ 2/ 3 +0.96  2
+other, pinned      |  5s   0/ 1/ 1 -0.65  1 |  5sL  0/ 2/ 0 -5.34  0 | 10s   0/ 2/ 0 -5.02  0 | 10sL  0/ 2/ 0 -5.28  0 | 30s   0/ 1/ 1 -0.34  1 | 30sL  0/ 1/ 1 -0.46  1 | 60s   0/ 0/ 2 +3.23  2 | 60sL  0/ 0/ 2 +2.99  2
+other, given back  |  5s   0/10/ 0 -5.22  0 |  5sL  0/10/ 0 -5.02  0 | 10s   0/ 9/ 1 -3.93  1 | 10sL  0/ 9/ 1 -3.84  1 | 30s   0/ 4/ 6 -0.39  4 | 30sL  0/ 6/ 4 -2.28  2 | 60s   0/ 1/ 9 +2.58  6 | 60sL  0/ 2/ 8 +1.83  6
+won, all           |  5s   0/ 6/10 +21.44 10 |  5sL  0/ 6/10 +19.54 10 | 10s   0/ 7/ 9 +11.26  9 | 10sL  0/ 8/ 8 +7.33  8 | 30s   0/ 5/11 +13.03 11 | 30sL  0/ 5/11 +12.21 11 | 60s   0/ 7/ 9 +3.33  8 | 60sL  0/ 7/ 9 +2.93  8
+other, all         |  5s   0/11/ 3 -3.92  2 |  5sL  0/12/ 2 -4.47  1 | 10s   0/11/ 3 -3.59  2 | 10sL  0/11/ 3 -3.57  2 | 30s   0/ 5/ 9 -0.16  7 | 30sL  0/ 7/ 7 -1.54  5 | 60s   0/ 1/13 +2.54 10 | 60sL  0/ 2/12 +1.96 10
+== 10 / 5 from h + 30 s, first buyer's print, each pair: coin, market, pinned, % after fees; the range of the 10 min before the stamp, %
+NMRUSDT won Some(true) U +9.90 0.23
+PONSUSDT won Some(false) N +3.32 0.55
+KAIAUSDT won Some(false) U +9.90 0.42
+RSRUSDT won Some(true) U +9.90 0.36
+GTCUSDT won Some(true) U +9.90 0.48
+CTUSDT won Some(true) D -5.55 0.87
+BMTUSDT won Some(true) D -3.13 4.19
+NILUSDT won Some(true) D -4.57 3.65
+HYPEUSDT won None N +0.52 0.26
+STRKUSDT other None N +1.66 0.52
+EIGENUSDT other None N +0.67 0.39
+USUSDT other Some(false) U +9.90 0.25
+RPLUSDT other Some(false) N +5.54 0.36
+ACUUSDT other Some(false) D -4.36 0.25
+ONUSDT won Some(false) U +9.90 0.44
+HAEDALUSDT won Some(true) D -4.10 0.98
+KGENUSDT other Some(false) D -5.14 0.33
+SXTUSDT other Some(false) D -6.46 0.29
+TRBUSDT other Some(false) N -1.72 0.36
+SUSHIUSDT other Some(false) D -4.74 0.34
+MEMEUSDT won Some(true) U +9.90 0.42
+STABLEUSDT won Some(false) U +9.90 0.79
+STRKUSDT won Some(false) D -5.06 2.01
+SAPIENUSDT other Some(true) U +9.90 0.83
+JOEUSDT other Some(false) N +0.60 0.31
+IOTXUSDT won Some(true) U +9.90 0.37
+BANKUSDT other Some(false) N +4.91 0.41
+ZESTUSDT other Some(false) N -0.05 0.45
+NOTUSDT won Some(true) U +9.90 0.27
+COOKIEUSDT other Some(true) D -5.00 0.40
+== jumps of 5 % up and more, one a coin in 10 min: 1670 in 79 days; a day at the middle 17, at most 119
