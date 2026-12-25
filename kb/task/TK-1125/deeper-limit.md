@@ -1,10 +1,10 @@
 # TK-1125 / H-584: the limit deeper than the stick's extreme (a look, 26.12.2026)
 
-Owner: «где купить в конце палки так чтобы ебало себе не сломать если что» · «хотяб верхнюю/нижнюю треть четверть пятую». Seen days (1 October - 18 December 2026), not verified, no word. Before this only 0.1 and 0.3 % beyond were asked (PS-1508).
+Owner: «где купить в конце палки так чтобы ебало себе не сломать если что» · «хотяб верхнюю/нижнюю треть четверть пятую». Seen days (1 October - 18 December 2026), every number redone by the verifier (`docs/research/reviews/tk1125-verifier-2026-12-26-deeper-limit.md`), no word. Before this only 0.1 and 0.3 % beyond were asked (PS-1508).
 
-**Deeper is worse, and not nearer to the end: at the extreme 911 $ and 45 of 100 lots stopped; 1 % beyond 174 $ and 57; 2 % beyond 65 $ and 63; half of the stick beyond 42 $ and 66. A price beyond the known extreme is itself the sign that the stick still flies.** Less the extreme: 0.3 % -156 $ [-393 .. 81], 0.5 % -306 [-604 .. -7], 1 % -737 [-1 145 .. -329].
+**A deeper order earns less, and is not nearer to the end: 911 $ at the extreme, 174 $ [-66 .. 419] at 1 % beyond, 65 $ [-141 .. 269] at 2 %. Not because of the price: on the same blows 1 % deeper is +777 $ [546 .. 1 045] and stopped 57 of 100 against 78. It misses the 188 blows a grid that turn before it (1 515 $ at the extreme, 7 of 100 stopped) and gets the 216 that go on (-603 $ at the extreme).** Less the extreme: 0.3 % -156 $ [-393 .. 81], not told apart from zero; 0.5 % -306 [-604 .. -7]; 1 % -737 [-1 145 .. -329]. The +777 $ is the size of the price's part, not money on offer: that a blow reaches the deeper price is known only after it went on.
 
-Thesis. See: 23 to 37 of 100 fills are not in the last third of the stick, 77 of 184.5 stops come within 0.1 s. Do: stand deeper, by 0.3 - 5 % or by a tenth to the whole of the largest 1-s move. Why: only what overshoots reaches us, so the fill is nearer to the end. If false: what reaches a deeper price is what goes on, and the share of stops grows with the depth. It grows.
+Thesis. See: 23 to 37 of 100 fills are not in the last third of the stick, 77 of 184.5 stops come within 0.1 s. Do: stand deeper, by 0.3 - 5 % or by a tenth to the whole of the largest 1-s move. Why: only what overshoots reaches us, so the fill is nearer to the end. If false: what reaches a deeper price is what goes on, and the share of stops grows with the depth. It grows, by which blows are left; on the same blows it falls: 78 -> 57 of 100 at 1 %, 93 -> 63 at 2 %.
 
 **How.** The orders of the live cell on the fine step (3 491 on four grids, filled or not; `/data/tk1125/exit-ahead/out/orders.tsv`), the same send, 4 ms of flight, refused if the last print before the arrival stands beyond the price. Fill: a print strictly beyond our price by the right aggressor. Stop as live: a quarter of the largest 1-s move from our own price, news 4 ms, flight 4 ms. Way out else: 10 s after the fill, a stand-in for the MACD colour (H-553: 865 against 950 $), not a proposal. Every market order gets the worst print of our side in its ms, the rule nearest the book (verifier of H-583). 5 $ at the stop, at most 500 $; the deposit's limit is not held. The order lives 5 s or 1 s from its send, not by the MACD wave. Sum of four grids / 4.
 Gate: the place of live gives 405 lots and 911 $ here, 406 and 949 $ in the stored book.
@@ -36,10 +36,20 @@ Gate: the place of live gives 405 lots and 911 $ here, 406 and 949 $ in the stor
 
 - «Went on by 2 % and more» = in the 10 s after the fill the price stood 2 % or more beyond our own price.
 - Order's life, at the extreme: 1 s against 5 s 822 $ against 911, minuses -758 against -1 051 (as H-574: the late fills are the poor ones).
-- Rows looked at: 22.
+- Rows looked at: 22 here, 6 depths x 11 variants by the verifier: stop, clock, order's life, price rule and re-send change no direction (the row falls, the same blows gain).
+
+## What the split points to (none run)
+| | the extreme, $ a grid | stopped |
+|---|---|---|
+| 216 blows that go 1 % beyond | -603 | 78 of 100 |
+| 188 blows that turn before it | +1 515 | 7 of 100 |
+
+1. A mark known at the send that tells the two apart: the largest split found in these looks. The marks already read (the forced flow, the contract's mark price, the wave) did not carry it past their own days; a new one must name what it sees that they did not.
+2. 0.3 % beyond with an order's life of 1 s: 751 $ against 822, minuses -558 against -758, a row for days not yet seen.
+3. A deeper order beside the live one adds at most its own row (174 $ [-66 .. 419] at 1 %) and doubles the risk in the blows that go on.
 
 ## Not checked
-- The colour exit and the MACD life at the deeper places (an engine turn); a deeper limit beside the live one, on one deposit; every contract; the last ms order of prints.
-- A new extreme after the send moves nothing here: live sends again after a refusal, this look does not.
+- The colour exit and the MACD life at the deeper places (an engine turn); the deposit's limit with two orders; every contract; the order of prints inside a ms.
+- A new extreme after the send moves nothing here: live sends again after a refusal, this look does not. The verifier's rows from the first send, refused ones used: 1 % 275 $ [21 .. 536], 2 % 157 $, the same order of rows.
 
 Source `/data/tk1125/deep/deep.rs` on srv, half a minute.
