@@ -1,0 +1,5 @@
+# Glue: times only: my rows.tsv against the live run of record (orders and lots, no result): how many fast sticks the live rule already answers, and when; and the spread of its R (known days, for the power)
+BEGIN{FS=OFS="\t"} FILENAME==ARGV[1]{if(FNR>1){k=$4 SUBSEP $5; no[k]++; tb[k,no[k]]=$8; to[k,no[k]]=$9; tw[k,no[k]]=$7; coins[$4]=1} next}
+FILENAME==ARGV[2]{if(FNR>1){k=$4 SUBSEP $7; nl[k]++; ti[k,nl[k]]=$8; r=$19/5; s+=r;q+=r*r;c++} next}
+{cl=($5<100)?1:2; n[cl]++; if($1 in coins)nc[cl]++; k=$1 SUBSEP (-$4); hit=0; for(i=1;i<=no[k];i++)if(tw[k,i]>=$3-61000&&tw[k,i]<=$3+1000&&tb[k,i]>=$3-1&&tb[k,i]<=$3+60000){hit=i;break} if(hit){a[cl]++; d=tb[k,hit]-$3; if(d<=4)b4[cl]++; if(d<=50)b50[cl]++; for(j=1;j<=nl[k];j++)if(ti[k,j]>=to[k,hit]-5&&ti[k,j]<=to[k,hit]+60000){l[cl]++; if(ti[k,j]-$3<=100)l1[cl]++; break}}}
+END{for(k=1;k<=2;k++)print (k==1?"fast":"slow"),"blows",n[k],"on coins the live run ordered on",nc[k],"live order after them",a[k],"its bounce within 4 ms",b4[k],"50 ms",b50[k],"live lot within 60 s",l[k]+0,"within 100 ms",l1[k]+0; print "live lots",c,"spread of R",sqrt(q/c-(s/c)^2)}
