@@ -122,7 +122,7 @@ struct Cache<'a> {
 
 impl Cache<'_> {
     fn readable(&self, from: i64, to: i64) -> bool {
-        days_of(from, to).all(|d| !self.closed.contains(&d) && !(self.past && d >= SHUT_DAY))
+        days_of(from, to).all(|d| !(self.closed.contains(&d) || self.past && d >= SHUT_DAY))
     }
 
     /// The candles of `[from, to)`; `None`: a day without a file.
@@ -186,7 +186,7 @@ impl Cache<'_> {
                     let rate: f64 = col.nth(1)?.parse().ok()?;
                     (at <= t).then_some(rate * 100.0)
                 })
-                .last();
+                .next_back();
             if last.is_some() {
                 return Ok(last);
             }
@@ -200,8 +200,9 @@ pub(super) fn second_stick(t: &[i64], p: &[i64]) -> Vec<i64> {
     use std::collections::VecDeque;
     let ratio = 1.0 + STICK_PCT / 100.0;
     let mut out: Vec<i64> = Vec::new();
-    let (mut max, mut min): (VecDeque<(i64, i64)>, VecDeque<(i64, i64)>) =
-        (VecDeque::new(), VecDeque::new());
+    // `(t, price)` of one second, in order of price
+    type Window = VecDeque<(i64, i64)>;
+    let (mut max, mut min) = (Window::new(), Window::new());
     for (&t, &p) in t.iter().zip(p) {
         while max.back().is_some_and(|x| x.1 <= p) {
             max.pop_back();
