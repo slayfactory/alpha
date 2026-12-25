@@ -2,7 +2,7 @@
 //! half against the stored books and against a draw of the coin-hours the store lacks, and the recorder's arrival stamps of the same lots.
 //! Nothing of the closed half is read (stage `open` of `mark-fade`), no rule is tried: a cost.
 
-mod arrive;
+pub(super) mod arrive;
 mod books;
 mod tables;
 
