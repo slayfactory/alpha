@@ -15,6 +15,7 @@ mod nextwall;
 mod notices;
 mod openlot;
 mod pulled;
+mod settle;
 mod spent;
 mod spotmarket;
 mod upbit;
@@ -418,6 +419,8 @@ enum Cmd {
     NoticesSeen(notices::seen::Args),
     /// TK-1127 H-570: the posts of 2024 - 2025, counted blind (`notices/past.rs`)
     NoticesPast(notices::past::Args),
+    /// TK-1127 H-578: the last half hour of a contract taken off (`settle/mod.rs`)
+    Settle(settle::Args),
     /// TK-1127 H-576: the hour in which Binance changes margin tiers (`notices/tiers/`)
     NoticesTiers(notices::tiers::Args),
     /// TK-1127 H-575: the short after a futures delisting notice, the posts of 2024 - 2025 (`notices/delist.rs`)
@@ -529,6 +532,9 @@ fn main() -> Result<()> {
         Cmd::NoticesDelist(a) => {
             println!("{}", notices::delist::run(&a)?);
             Ok(())
+        }
+        Cmd::Settle(a) => {
+            println!("{}", settle::run(&a)?);
         }
         Cmd::NoticesPast(a) => {
             println!("{}", notices::past::run(&a)?);
