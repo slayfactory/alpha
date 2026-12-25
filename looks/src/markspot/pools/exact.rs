@@ -187,6 +187,8 @@ impl Coin<'_> {
     }
 }
 
+/// (form, L) -> per counted coin: (name, share equal at its best BNB lag, least median at its best BNB lag).
+type Common = BTreeMap<(usize, i64), Vec<(&'static str, f64, f64)>>;
 /// (form, L, BNB lag) -> the differences.
 type Cells = BTreeMap<(usize, i64, i64), Cell>;
 
@@ -356,8 +358,7 @@ pub fn run(a: &Args) -> Result<()> {
     s.push_str(&format!("\nwhat\tform, best L, BNB L\t{HEAD}\n"));
     let mut att = String::from("\n");
     let mut other = format!("\nAlpha part against\twhat\t{HEAD}\n");
-    // (form, L) -> per counted coin (share equal at its best BNB lag, least median at its best BNB lag)
-    let mut common: BTreeMap<(usize, i64), Vec<(&str, f64, f64)>> = Default::default();
+    let mut common = Common::new();
     for (name, coin, dex, counted) in TARGETS {
         let c = Coin {
             pools: POOLS
