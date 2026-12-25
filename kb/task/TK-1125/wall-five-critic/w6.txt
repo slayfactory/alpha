@@ -1,0 +1,17 @@
+cell 1700: events 1344
+  weight 0      n 456 | blow<5 gap<5 (0, 0) | blow<5 gap>=5 (0, 0) | blow>=5 gap<5 (119, 79) | both>=5 (337, 234) | se step at gap 5: line 0.31, with the blow and its own step NaN
+  weight <0.25  n 332 | blow<5 gap<5 (0, 0) | blow<5 gap>=5 (0, 0) | blow>=5 gap<5 (66, 46) | both>=5 (266, 144) | se step at gap 5: line 0.41, with the blow and its own step NaN
+  weight 0.25+  n 453 | blow<5 gap<5 (0, 0) | blow<5 gap>=5 (0, 0) | blow>=5 gap<5 (110, 69) | both>=5 (343, 156) | se step at gap 5: line 0.30, with the blow and its own step NaN
+cell 1702: events 1982
+  weight 0      n 725 | blow<5 gap<5 (231, 169) | blow<5 gap>=5 (121, 101) | blow>=5 gap<5 (110, 84) | both>=5 (263, 189) | se step at gap 5: line 0.19, with the blow and its own step 0.20
+  weight <0.25  n 471 | blow<5 gap<5 (136, 98) | blow<5 gap>=5 (53, 47) | blow>=5 gap<5 (71, 52) | both>=5 (211, 125) | se step at gap 5: line 0.26, with the blow and its own step 0.28
+  weight 0.25+  n 657 | blow<5 gap<5 (193, 118) | blow<5 gap>=5 (82, 55) | blow>=5 gap<5 (96, 60) | both>=5 (286, 139) | se step at gap 5: line 0.20, with the blow and its own step 0.21
+cell 1701: events 2836
+  weight 0      n 1101 | blow<5 gap<5 (655, 393) | blow<5 gap>=5 (109, 88) | blow>=5 gap<5 (110, 93) | both>=5 (227, 169) | se step at gap 5: line 0.17, with the blow and its own step 0.19
+  weight <0.25  n 647 | blow<5 gap<5 (340, 194) | blow<5 gap>=5 (55, 47) | blow>=5 gap<5 (63, 43) | both>=5 (189, 110) | se step at gap 5: line 0.23, with the blow and its own step 0.25
+  weight 0.25+  n 919 | blow<5 gap<5 (494, 219) | blow<5 gap>=5 (69, 52) | blow>=5 gap<5 (90, 59) | both>=5 (266, 129) | se step at gap 5: line 0.18, with the blow and its own step 0.20
+ends of blows of 2.5 % and more by the gap at the end: <2 2-3 3-4 4-5 5-6 6-8 8+ ; no row 6
+  weight "0" [2059, 2050, 2269, 1104, 568, 423, 522] coin-days 2443
+  weight "<0.25" [837, 1061, 1190, 620, 293, 300, 282] coin-days 1059
+  weight "0.25+" [1361, 1441, 1652, 889, 478, 391, 278] coin-days 919
+  weight "unknown" [125, 39, 29, 20, 13, 28, 89] coin-days 24

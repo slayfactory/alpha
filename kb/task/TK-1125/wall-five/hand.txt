@@ -1,0 +1,22 @@
+A kind 1: AGTUSDT sd 1 blow 1792839977273 bound 0.15
+  touch 1792839977600 print 0.07589 against wall 0.075822627 (row 1792839977000, mark 0.08920309); reader 1792839977600 0.0758226265
+  first of the two at +1461 ms: print 0.07544, furthest 0.07544, past 0.50 %, back 0.00 %; wall then 0.073548621 -> kind 1; reader kind 1
+A kind 2: 1000000BOBUSDT sd -1 blow 1791183848965 bound 0.25
+  touch 1791183849014 print 0.03152 against wall 0.0315394 (row 1791183849004, mark 0.02523152); reader 1791183849014 0.0315394000
+  first of the two at +0 ms: print 0.03089, furthest 0.03167, past -2.06 %, back 2.46 %; wall then 0.0315394 -> kind 2; reader kind 2
+A kind 3: PORTALUSDT sd -1 blow 1797393616872 bound 0.15
+  touch 1797393616911 print 0.01502 against wall 0.0150305 (row 1797393616000, mark 0.01307); reader 1797393616911 0.0150305000
+  neither in 10 s, furthest 0.01505 -> kind 3; reader kind 3
+B AIAUSDT sd 1 blow 1794689683432 weight 0.25+ gap 4.8210
+  order 0.06115 at send 1794689683502; index 0.06424734 of row 1794689683000 (502 ms old); gap 4.8210, reader 4.8210
+  own side's prints in the 2 s before the send reach 0.06115
+  R 0.8423 over 4 grids, reader 0.8423
+B 1000CHEEMSUSDT sd 1 blow 1796821772998 weight 0 gap 6.1267
+  order 0.0003164 at send 1796821773066; index 0.00033705 of row 1796821773000 (66 ms old); gap 6.1267, reader 6.1267
+  own side's prints in the 2 s before the send reach 0.0003164
+  R -1.0041 over 4 grids, reader -1.0041
+B AGTUSDT sd -1 blow 1792192613068 weight <0.25 gap 0.1467
+  order 0.062995 at send 1792192613918; index 0.06290275 of row 1792192613006 (912 ms old); gap 0.1467, reader 0.1467
+  own side's prints in the 2 s before the send reach 0.062995
+  R -1.9095 over 4 grids, reader -1.9095
+

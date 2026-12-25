@@ -1,0 +1,71 @@
+ends with a row 20411
+ends at 5 +- 0.25: weight 0 [574.0, 362.0, 264.0] 0.86 [0.74; 0.98]; 0.25+ [438.0, 325.0, 230.0] 0.97 [0.81; 1.13]; over 1.13 [0.94; 1.35]
+ends at 5 +- 0.25: weight 0 [517.0, 317.0, 239.0] 0.84 [0.72; 0.96]; 0.25+ [418.0, 301.0, 216.0] 0.95 [0.81; 1.10]; over 1.13 [0.92; 1.38]
+ends at 5 +- 0.5: weight 0 [1580.0, 776.0, 400.0] 0.78 [0.73; 0.85]; 0.25+ [1241.0, 648.0, 331.0] 0.82 [0.75; 0.90]; over 1.05 [0.93; 1.18]
+ends at 3 +- 0.25: weight 0 [1025.0, 1469.0, 1114.0] 1.37 [1.27; 1.50]; 0.25+ [704.0, 1042.0, 825.0] 1.36 [1.26; 1.47]; over 0.99 [0.88; 1.11]
+ends at 4 +- 0.25: weight 0 [1114.0, 776.0, 574.0] 0.92 [0.84; 0.99]; 0.25+ [825.0, 603.0, 438.0] 0.95 [0.86; 1.05]; over 1.04 [0.92; 1.17]
+ends at 6 +- 0.25: weight 0 [264.0, 209.0, 145.0] 1.02 [0.86; 1.20]; 0.25+ [230.0, 166.0, 126.0] 0.93 [0.77; 1.11]; over 0.91 [0.70; 1.18]
+== cell 1700: 1344 events, no gap 0
+in the fit 360 249 377
+step at 5, 0.25+: +0.732 [+0.080; +1.415] se 0.339 ratio 2.16
+step at 5, weight 0: -0.207 [-0.839; +0.630] se 0.377 ratio -0.55
+step at 5, under 0.25: +0.048 [-1.052; +1.691] se 0.702 ratio 0.07
+step at 5, 0.25+ less weight 0: +0.938 [-0.337; +1.860] se 0.555 ratio 1.69
+step at 5, 0.25+, gap squared beside: +0.606 [-0.047; +1.271] se 0.348 ratio 1.74
+step at 5, 0.25+, gap before the blow beside: +0.723 [+0.075; +1.410] se 0.342 ratio 2.11
+step at 5, 0.25+, another slope past the border: +0.632 [-0.006; +1.294] se 0.343 ratio 1.84
+step at 5, 0.25+, a step at a blow of 8 beside: +0.737 [+0.079; +1.416] se 0.342 ratio 2.16
+step at 8, 0.25+: -0.964 [-1.474; -0.380] se 0.283 ratio -3.40
+step at 8, weight 0: -0.159 [-1.030; +0.989] se 0.513 ratio -0.31
+step at 8, under 0.25: +0.332 [-0.610; +1.249] se 0.474 ratio 0.70
+step at 8, 0.25+ less weight 0: -0.805 [-2.187; +0.272] se 0.625 ratio -1.29
+step at 8, 0.25+, gap squared beside: -0.884 [-1.465; -0.141] se 0.336 ratio -2.63
+step at 8, 0.25+, gap before the blow beside: -0.965 [-1.478; -0.388] se 0.280 ratio -3.44
+step at 8, 0.25+, another slope past the border: -0.963 [-1.521; -0.274] se 0.322 ratio -2.99
+step at 8, 0.25+, a step at a blow of 8 beside: -1.061 [-1.793; -0.586] se 0.313 ratio -3.39
+step at 5, 0.25+, without 4 December: +0.799 [+0.056; +1.491] se 0.362 ratio 2.21
+step at 8, 0.25+, without 4 December: -1.124 [-1.700; -0.471] se 0.320 ratio -3.51
+step at 8, 0.25+, without EVAAUSDT 05.12: -0.823 [-1.461; -0.288] se 0.305 ratio -2.70
+step at 8 without one coin, the weakest: [(-0.7359640016959917, "EVAAUSDT"), (-0.9098892607619274, "龙虾USDT"), (-0.9215999201835092, "COLLECTUSDT")]
+coins near their index before the blow (under 2 %): 325
+step at 5, 0.25+, those: +0.574 [-0.118; +1.302] se 0.359 ratio 1.60
+step at 8, 0.25+, those: -0.742 [-1.462; -0.039] se 0.362 ratio -2.05
+dealt, 0.25+, by coin-days: largest step 0.96 in 192 of 1000, largest ratio 3.44 in 8; at 8 alone -0.96 in 3; at 5 alone +0.73 in 24
+dealt, 0.25+, by 3-day blocks: largest step 0.96 in 279 of 1000, largest ratio 3.44 in 7; at 8 alone -0.96 in 3; at 5 alone +0.73 in 41
+dealt, weight 0, by coin-days: largest step 0.60 in 564 of 1000, largest ratio 1.54 in 511; at 8 alone -0.16 in 723; at 5 alone -0.21 in 564
+dealt, weight 0, by 3-day blocks: largest step 0.60 in 795 of 1000, largest ratio 1.54 in 658; at 8 alone -0.16 in 795; at 5 alone -0.21 in 590
+dealt, under 0.25, by coin-days: largest step 0.60 in 818 of 1000, largest ratio 1.02 in 943; at 8 alone +0.33 in 462; at 5 alone +0.05 in 936
+dealt, under 0.25, by 3-day blocks: largest step 0.60 in 799 of 1000, largest ratio 1.02 in 927; at 8 alone +0.33 in 322; at 5 alone +0.05 in 945
+gap 8 - 10 with weight: 49 events, 36 coin-days, mean -0.10, most [("EVAAUSDT 2026-12-05", (5, -5.564465610816043)), ("AINUSDT 2026-10-03", (2, -0.02123666033259941)), ("AINUSDT 2026-11-09", (2, 1.0557190635148501)), ("AKEUSDT 2026-11-06", (2, 0.7415082803422457))]
+== cell 1701: 2836 events, no gap 0
+in the fit 921 530 806
+step at 5, 0.25+: +0.026 [-0.367; +0.417] se 0.199 ratio 0.13
+step at 5, weight 0: +0.063 [-0.268; +0.523] se 0.199 ratio 0.32
+step at 5, under 0.25: -0.012 [-0.466; +0.737] se 0.304 ratio -0.04
+step at 5, 0.25+ less weight 0: -0.037 [-0.638; +0.481] se 0.276 ratio -0.13
+step at 5, 0.25+, gap squared beside: +0.062 [-0.322; +0.477] se 0.206 ratio 0.30
+step at 5, 0.25+, gap before the blow beside: -0.005 [-0.386; +0.399] se 0.201 ratio -0.02
+step at 5, 0.25+, another slope past the border: +0.046 [-0.330; +0.468] se 0.204 ratio 0.23
+step at 5, 0.25+, a step at a blow of 8 beside: +0.019 [-0.363; +0.420] se 0.202 ratio 0.09
+step at 8, 0.25+: -0.970 [-1.507; -0.391] se 0.286 ratio -3.39
+step at 8, weight 0: -0.422 [-1.054; +0.187] se 0.318 ratio -1.33
+step at 8, under 0.25: -0.124 [-1.181; +0.596] se 0.464 ratio -0.27
+step at 8, 0.25+ less weight 0: -0.548 [-1.399; +0.369] se 0.445 ratio -1.23
+step at 8, 0.25+, gap squared beside: -1.333 [-2.035; -0.628] se 0.353 ratio -3.78
+step at 8, 0.25+, gap before the blow beside: -0.986 [-1.525; -0.371] se 0.289 ratio -3.42
+step at 8, 0.25+, another slope past the border: -1.093 [-1.684; -0.358] se 0.347 ratio -3.15
+step at 8, 0.25+, a step at a blow of 8 beside: -1.044 [-1.591; -0.442] se 0.298 ratio -3.50
+step at 5, 0.25+, without 4 December: +0.081 [-0.349; +0.498] se 0.214 ratio 0.38
+step at 8, 0.25+, without 4 December: -1.183 [-1.766; -0.620] se 0.305 ratio -3.88
+step at 8, 0.25+, without EVAAUSDT 05.12: -0.793 [-1.515; -0.073] se 0.374 ratio -2.12
+step at 8 without one coin, the weakest: [(-0.6966290864896713, "EVAAUSDT"), (-0.929392737361415, "龙虾USDT"), (-0.9307272505782751, "AVAAIUSDT")]
+coins near their index before the blow (under 2 %): 732
+step at 5, 0.25+, those: +0.043 [-0.426; +0.530] se 0.244 ratio 0.18
+step at 8, 0.25+, those: -1.177 [-1.806; -0.464] se 0.341 ratio -3.45
+dealt, 0.25+, by coin-days: largest step 0.97 in 1 of 1000, largest ratio 3.49 in 5; at 8 alone -0.97 in 1; at 5 alone +0.03 in 884
+dealt, 0.25+, by 3-day blocks: largest step 0.97 in 2 of 1000, largest ratio 3.49 in 2; at 8 alone -0.97 in 2; at 5 alone +0.03 in 879
+dealt, weight 0, by coin-days: largest step 0.42 in 475 of 1000, largest ratio 1.83 in 439; at 8 alone -0.42 in 187; at 5 alone +0.06 in 746
+dealt, weight 0, by 3-day blocks: largest step 0.42 in 478 of 1000, largest ratio 1.83 in 405; at 8 alone -0.42 in 167; at 5 alone +0.06 in 708
+dealt, under 0.25, by coin-days: largest step 0.31 in 925 of 1000, largest ratio 1.09 in 918; at 8 alone -0.12 in 722; at 5 alone -0.01 in 953
+dealt, under 0.25, by 3-day blocks: largest step 0.31 in 945 of 1000, largest ratio 1.09 in 925; at 8 alone -0.12 in 780; at 5 alone -0.01 in 963
+gap 8 - 10 with weight: 37 events, 31 coin-days, mean -0.10, most [("EVAAUSDT 2026-12-05", (4, -6.283320629827212)), ("AINUSDT 2026-10-03", (2, -0.041200940469153124)), ("POWERUSDT 2026-12-10", (2, 0.023269180142058254)), ("SIRENUSDT 2026-12-17", (2, -0.14042366664110628))]
