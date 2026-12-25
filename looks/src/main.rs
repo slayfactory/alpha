@@ -13,6 +13,7 @@ mod markwho;
 mod nextwall;
 mod pulled;
 mod spent;
+mod usdcpair;
 mod wallfive;
 
 use anyhow::Result;
@@ -367,6 +368,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-564: the gaps of a coin's thin USDC contract from its deep USDT one, a blind count (`usdcpair/`)
+    Usdcpair(usdcpair::Args),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -454,6 +457,7 @@ fn main() -> Result<()> {
             println!("{}", nextwall::run(&a)?);
             Ok(())
         }
+        Cmd::Usdcpair(a) => usdcpair::run(&a),
         Cmd::WallFive(a) => {
             println!("{}", wallfive::run(&a)?);
             Ok(())
