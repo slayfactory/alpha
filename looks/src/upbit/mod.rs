@@ -96,8 +96,11 @@ fn kind_of(upbit_kind: &str, kind: &str) -> Option<&'static str> {
     })
 }
 
+/// The pairs read, and (contract, stamp) of every row of the table that has a contract.
+pub type Table = (Vec<Pair>, Vec<(String, i64)>);
+
 /// The pairs read (contract trading and the same coin) and every row's coin with its stamp (the busy days).
-pub fn read_pairs(path: &Path) -> Result<(Vec<Pair>, Vec<(String, i64)>)> {
+pub fn read_pairs(path: &Path) -> Result<Table> {
     let names = [
         "id",
         "stamp_ms",
