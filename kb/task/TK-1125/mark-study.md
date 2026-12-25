@@ -31,7 +31,7 @@ Row at the whole second; liquidations 50 - 250 ms after it (82 % in a blow, 87 %
 - **F1.** The cap's catch-up: 95 of 100 the right way on the 2 368 rows that go on (21 of 100 on the 525 that point back: silent there), and those are 0.4 % of the 610 734 rows of 0.3 % and more.
 - **F2.** Our own futures' part of the index (M2) as a forecast 950 ms before the stamp.
 - **F3.** The spot of the venues we can hold (OKX, Bybit, Bitget, Kraken, Binance, Gate, KuCoin where its archive has the coin): how much of the next index row each foretells from its trades up to the send, alone, by weights, by the plain median; by the share of the index the tapes cover. **Leads** = foretells the next row best, not «prints first».
-- **F4.** What stays unseen: Binance Alpha (0.22 - 0.26 of the weight, the heaviest). Only a record from now on tells; the owner's word is needed.
+- **F4.** What stays unseen: Binance Alpha (0.22 - 0.26 of the weight, the heaviest). Alpha's trades are served for the past (TK-1127).
 
 ### T. Money (a page each, registered before its first number)
 - **T1** in before the wave, out after it, by market (H-544). **T2** against the row after the last wave (H-545). **T3** the live rule by the phase of the second, a label (H-545). **T4** a limit laid out before the stamp where the wave should end, out when it is given back. **T5** the wall by the foretold row (H-543).
