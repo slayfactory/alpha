@@ -2,7 +2,7 @@
 
 **Verdict: FIX, 10 texts; with them taken PASS, no second reading needed. The lead is alive and better than the page says, but three things under it are wrong: the bound (10 % belongs to none of the 11), the list (16 contracts and 12 half hours are lost), and the word (it would say yes in 4 of 10 cases even if the past equals the seen).**
 
-Read: `settle-pair-draft.md`, `settle-pair/`, `looks/src/settle/` @ 683983792a (full: 683983792429a938c6e095a9e744188e41c9c34e; GC and Quality are green on it). Code and output: `kb/task/TK-1127/settle-pair-critic/` (`sp.rs` the pair by own code, `pw.py` the power from the stored sums, `lost.tsv`, `bounds.tsv`).
+Read: `settle-pair-draft.md`, `settle-pair/`, `looks/src/settle/` @ 683983792429a938c6e095a9e744188e41c9c34e (GC and Quality are green on it). Code and output: `kb/task/TK-1127/settle-pair-critic/` (`sp.rs` the pair by own code, `pw.py` the power from the stored sums, `lost.tsv`, `bounds.tsv`).
 
 Scope vs owner words: «сначала мвп собирай» - one trade, one read, no new source beyond one public address; «огромный винрейт типа 90%+» - the seen share is 8 to 9 of 11 contracts, 5 of 7 half hours, so 90 is printed as a line and not claimed; «реально охуевше приносят» - 40 $ a contract on 500 $ a leg (x 8 %), 26 $ without BOB.
 Speed first: every pass over the 11 contracts took under 5 s on srv in RAM; the list was checked by file names, the scan that counts took 52 s (a first one by minute files was slow and useless: they go on after the closing).
