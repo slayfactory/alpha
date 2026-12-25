@@ -1,4 +1,4 @@
-# TK-1125 / H-555 = PS-1569: not at a row held at 3 % — not decidable, a held row paid as the others
+# TK-1125 / H-555 = PS-1569: not at a row held at 3 % — not decidable: a held row may pay as the others or 1.4 $ less
 
 Page: `wave-backed-draft.md`. Table: `mark-fade/held.txt`. Code: `alpha-look mark-fade-trade --what held`; glue `tools/p42/tk1125/mark-fade-held.sh`. Every row's values: srv `/data/tk1125/mark-fade/held/rows.tsv`. Open half only, $ of a 500 $ deposit, fine step, stop 1 push, O1, after fees. All numbers measured.
 
@@ -12,8 +12,8 @@ Page: `wave-backed-draft.md`. Table: `mark-fade/held.txt`. Code: `alpha-look mar
 | the verifier's | 174, +0.581 | 1 773, +0.452 | +0.129 [-1.310; +1.096] |
 
 - The page asked for a difference below 0 with its band. It is above 0 by a hair.
-- Blind, before the $: the difference would be seen at 80 of 100 if it were **1.28 $**. The band still allows held lots worse by up to 1.37 $: this is no proof that a held row is as good.
-- **The thesis is not borne out:** «false if a lot at a held row pays as the others», and it does in the middle.
+- Blind, before the $, 1.28 $ was told as seen at 80 of 100; that counted coin-days alone (standard error 0.46). By the 3-day blocks, which make the wider band here, it is 0.63, so **about 1.8 $**. The band still allows held lots worse by up to 1.37 $: this is no proof that a held row is as good.
+- **The thesis is neither shown nor refuted.** Without 23 - 24 October the difference is -0.50, the way the thesis says; the 56 held lots of that night (+1.39 against -0.17) bring it to zero.
 - The four conditions (ours; the verifier's): none holds.
 
 | condition | ours | verifier's |
@@ -23,7 +23,7 @@ Page: `wave-backed-draft.md`. Table: `mark-fade/held.txt`. Code: `alpha-look mar
 | (c) inside fifths of the futures' 60 s way | -0.084 | +0.032 |
 | (d) without the 13 sticks' coin-days | +0.193 [-1.130; +1.005] | +0.262 [-1.054; +1.114] |
 
-- **The rule was not run** (the page: only if yes). Its code and the draw by coin-hours are in, with a test of the draw.
+- **The rule was not run** (the page: only if yes). Its code and the draw by coin-hours are in, with a test of the draw. The walk of the rule itself has never run on a lot and has no test.
 
 ## 1. Counts before the $
 
@@ -55,6 +55,7 @@ Bands and the 36 cells by side x month: `mark-fade/held.txt` § 3.
 - Medians: entry to stop 2.37 %, limit 2.49 % from the entry, size 202 $. The window of 60 s: 76 rows, +1.06 [+0.05; +2.50] on 74.
 - 2 rows had no book within 1 s of the arrival and have no price of their own (with the older book they were +1.67 on 63; the older book is not a price).
 - 20 coins; AGTUSDT 15, IRYSUSDT 10; without 23 - 24 October 46 lots, +61 $; without the five best +1.45.
+- **Against the other rows of rule 1 it is not above zero:** +1.74 $ a lot [+0.07; +2.96] on the 61 by the verifier's price, over the other rows **+1.32 [-0.48; +2.58]** (by ours +1.32 [-0.43; +2.58]); 100 ms later +1.71 [+0.13; +2.92]; without IRYSUSDT +0.91 [-0.60; +2.33]; without 23 - 24 October +0.64 [-0.94; +2.21]. The next row after a row that was not held also pays more than the rest (+0.36 [-0.03; +1.17]). The best of ten such looks reaches this by luck in 22 of 100. **A lead, not told apart from luck.**
 
 Other rows:
 
@@ -77,14 +78,10 @@ Other rows:
 - **One coin, one night.** Without one coin the difference is -0.09 … +0.42; without one coin-day -0.14 … +0.21; without one 3-day block -0.49 … +0.40. **Inside 23 - 24 October alone held rows did better: +1.39 against -0.17** (56 / 364 lots, [+0.65; +5.43], two days): the night that made the fall is not one the sign would have skipped.
 - **A false yes here** would have been (a) and (b) without (c): held rows sit in larger runs and in October. No yes was given.
 - **A false no:** a true gap of about 1 $ is inside the band; 174 held rows in 74 coin-half-days. The closed half is no blind check (the lead was read on it).
-- **The row after a held one is the look to distrust:** one of about ten rows without a word, chosen among rows that still pushed 0.3 % at + 200 ms, 61 lots; its difference against all other rows has no band of its own.
+- **The row after a held one is the look to distrust:** one of about ten rows without a word, chosen among rows that still pushed 0.3 % at + 200 ms, 61 lots; its difference against all other rows is +1.32 [-0.48; +2.58].
 - **Checked by hand (srv glue):** our $ of the 1 620 named lots equals the stored `lots.tsv` to the last digit; the verifier's $ equals his `perlot.tsv` on 1 619; the held flag re-read from the mark store on all 1 948 rows: 0 mismatches; the held / others means recounted: +0.060.
-- **Not checked:** our server's lag; the rows of the closed half; index weights of each day (24 December's); the verifier's levels (his file); no second reading by a verifier yet.
+- **Not checked:** our server's lag; the rows of the closed half; index weights of each day (24 December's); the verifier's levels (his file); the verifier's reading is `docs/research/reviews/tk1125-verifier-2026-12-25-wave-held.md` (every number right; the texts here are his).
 
 ## What for
 
 By the page: a held row is not shown worse, so the size stays the only lever (half the risk, or 2 pushes); the skip does not go to new days. To try next, as a page of its own on days not seen: the order at the first row **after** a held one (the critic's «end of the wave», development 1).
-
-## Ledger row (`mark-study.md` § 6, the coordinator places it)
-
-| 17 | not at a row held at 3 % (H-555 = PS-1569) | 1 sign with a word; beside: about 10 rows (first row after a held one in 2 windows, spot's own part, index thirds, 2 pushes, every contract, live rows, side x month) | not decidable: held less others +0.060 [-1.369; +0.986] $ a lot (174 / 1 774), no condition holds; the first row after a held one +1.80 [+0.18; +3.03] on 61, no word | 25.12 |
