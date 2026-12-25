@@ -1,4 +1,4 @@
-//! H-561 (`kb/task/TK-1125/stick-end-draft.md`): where the stick ends. A row of the mark whose futures made under 0.3 % the run's way in
+//! H-561 (`kb/task/TK-1125/stick-end-turned-draft.md`): where the stick ends. A row of the mark whose futures made under 0.3 % the run's way in
 //! the 1.25 s before the send — is the furthest print of the next 60 s already made? Rows, marks and prints only; open half only; no $.
 
 pub mod inputs;

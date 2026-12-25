@@ -164,7 +164,7 @@ impl ResTab {
         None
     }
 
-    /// Keeps the outcome under the key (once: a key already there, or a full neighbourhood, leaves the table as it is).
+    /// Keeps the outcome under the key: a key already there, or a full neighbourhood, leaves the table as it is. (Two writers of one key at the same moment may each keep a copy: the values are equal.)
     #[inline]
     pub fn put(&self, k1: u64, k2: u64, o: &LotOut) -> bool {
         let tag = k1 + 2;

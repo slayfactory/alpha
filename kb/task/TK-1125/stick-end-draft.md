@@ -1,36 +1,43 @@
-# TK-1125 / H-561: where the stick ends — the run had turned before the row (the page before the count)
+# TK-1125 / H-532: where the stick ends - what is known, inside the stick, about its last extreme (a look)
 
-Owner: «как взять палку ближе к ее концу, иссяканию ее инерции» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» · «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны. нужно прям исследование».
+Owner, 23.12.2026: «как взять палку ближе к ее концу, иссяканию ее инерции». Before that: «надо как то придумать чтобы не втыкаться посередине палки если она еще летит».
 
-**Row.** Vessels «wins» and «stops». **Thesis.** See: a row of rule 1, not held at 3 %, whose futures made under 0.3 % the run's way from the stamp - 1 250 ms to + 200 ms. Do: stand against the run at that row, not at the others. (Rule 1 asks a push of 0.3 % after the stamp, so in all of them the futures had gone **back** in the 1.25 s before it.) Why: the row's push is the forced orders alone, on a run that had already turned; a row prints what the spot did 1 - 2 s ago, and when our futures have not gone on since, the next rows have nothing to print and fewer are thrown out. **If it is false,** the furthest print is made as often at the other rows.
+**Why now.** 42 pauses by the clock lost to the live rule (H-528), a life of the order changes the drawdown and not the money (H-530, not verified). A clock does not know the stick. The live rule calls the end by one mark only: a bounce of 2 %. Lots stopped within 1 s of the fill: 110 lots, -92.8 R: the stick went on.
 
-**Where it comes from.** The critic's record `docs/research/reviews/tk1125-critic-2026-12-25-wave-end.md` § 4 and text 8: H-560 (the mark has caught up) was stopped blind, this is the form the stored rows can answer. **Seen, blind of money and of the stick's end:** 318 turned rows, 48 coins, 115 coin-days, October / November / December 220 / 47 / 51; 1 454 others; the next row of the mark goes on 0.3 % and more in 19 of 100 against 41. The sign is the price's, not the mark's (rank tie with the next row 0.12 once the last second, the push and the distance are held). **Not seen:** where the furthest print falls, any $.
+**Row.** Vessels «small-minuses» and «wins». **Thesis.** See: the push dies (slower, dearer per 1 % of the way, no new money) while the price still stands near the extreme. Do: put the limit there and only then; or stand ahead at the place where sticks of this coin end. Why: the reversal is paid by those who were swept at the end; an entry in the middle is paid by nobody.
 
-## Object
-The 1 774 rows of rule 1 that are not held, fine step, open half (`mark-fade-trade.md`, step (f)). S = the way of our futures from the row's stamp - 1 250 ms to + 200 ms, along the run, in %. **Turned** = S under 0.3 %. All of it is known at the send of + 346 ms (the vendor hears the last print up to + 200 ms by + 332 in 90 of 100).
+**Known, not asked again.** The next extreme after ours (`wx`, PS-1495); a limit short of the extreme: 0.1 % +61 $ [-45; 165], 1 % -707 $ (H-508); half of the way to the extreme as a scale: dropped (H-510); entering with the new high at the market: -0.55 R (PS-1494); prints dying as one of eleven features: no word (H-495). New here: the object is the stick itself and not our fills, and the question is asked of the sticks where an entry can be had: the price has passed the extreme - does it run a stop further or come back.
 
-## The word
-**Ended** = no print of (+ 346 ms; + 60 s] passes the furthest print known at + 200 ms. The share of ended rows, turned less others, **inside fifths of the distance from the furthest print at + 200 ms** (a row that stands far from it has seen the turn), weighted by the turned rows; the wider band of coin-days and 3-day blocks.
-**«A run that had turned is over»:** above 0 with its band, **and** keeps its sign and half its size without 23 - 24 October, without the coin with the most turned rows, inside fifths of the 60 s way. Else not decidable, with the number it saw. Seen at 80 of 100: about 10 points of 100 (model, the critic); it is counted again by dealt signs x 1.4 before the word is opened.
+## Object and answer
+- One stick = one blow, coin and side; LYNUSDT out. Main row: the 3 620 blows of 5 % in 1 s (the engine's own rule, the event table of `new-highs`); beside: the 20 417 blows of 2.5 % in 1 s (`who-blow/wide-list.tsv`), levels from 2.5 % on. Start = the reference print of the blow. Marks may read prints up to T only.
+- **Moments T.** `ext`: the first new extreme at a way of 5, 6, 8, 10, 15 and 20 %, one moment a stick at each level, no cap. `bounce`: the first return of 1 % and of 2 % from the running extreme.
+- **Answer**, counted from T + 4 ms, T = the end of its millisecond. (0) `pass`: does the price print beyond the extreme of T before it is back by half of the way (measured to the running extreme) or 60 s are over; no pass = no fill, no money, counted apart. (1) **Main, among the passed: `stop first`** = the price goes a quarter of the way beyond the extreme before it comes back a quarter of the way inside it; neither in 60 s = its own group, counted. (2) Label, among the passed: `left`, as a share of the way. How much of `left` was over before T + 4 ms is said.
 
-## Rows without a word
-- The same for 10 s; not passed by more than one push (our stop); not passed by 0.5 %.
-- How far the price still goes beyond the furthest print: median, the worst tenth; seconds to it.
-- The slope over S in place of the border; the border 0 and 0.5 %; the same by the spot's own tapes (1 180 rows).
-- **The whole object:** every row of the mark of 1 % and more on the fine step, pushing or not (rule 1's push takes out the rows where the inertia has gone: 205 of 283 after a debt), the same share, turned less others.
-- **The live strategy's own sticks,** counts first: how many of its blows of 5 % have a row within 5 s of the send; is the furthest print of 60 s made when the futures have stood (S under 0.3 %) at that row. No $ of a live lot.
-- Rises and falls apart; October / November / December.
+## Step 0: the ceiling (first, alone; push and send me the line)
+- `left` at the live rule's moment (bounce 2 %): median, 75 %, 90 %, share of `last`, rises / falls.
+- The way back from the true end within 10 s, 60 s, 10 min, in % and in units of a stop of a quarter of the way: what an entry exactly at the end is worth beside an entry at the live rule's extreme.
+- Our own lots of cell 1504 (fine step): the way from the fill to the farthest price before the exit (МПУ), in shares of the way; R of the lots by whether the extreme was the last one.
+Beside every share stands what a walk without inertia gives: at a new extreme `left` under a tenth of the way in 17 %, over a quarter in 64 %, median 0.41 of the way; no pass after a return b out of a way w in 2b/w. No stop rule here: the ceiling is known from the stored lots, 180 R for a perfect call of the stops, 91 R for an entry at the farthest price of the lots that lived.
+- **The inertia itself, first table:** `left` over the way at each level (2.5 to 20 %) beside the walk's 0.41, all sticks, rises / falls: longer than the walk at short ways and shorter at long ones = a stick has an inertia that dies, and the level where it turns is an end without any mark. A row, no word.
 
-## Money
-**$ only after a yes,** as one row for new days, no word: turned against others would be seen at about 1.15 $, more than the days hold.
+## Step 1: eight marks, blind to money
+Each in its own unit, larger = nearer to the end by the thesis (the sign is fixed here):
+1. `pause`: ms since the last extreme over the stick's own median gap between extremes (a clock in the stick's own pace);
+2. `slow`: speed of the whole stick (% per ms) over the speed of its last third;
+3. `dear`: $ of the stick's side per 1 % of the way in the last third over the same in the whole stick (somebody takes it all);
+4. `dry`: 1 - the $ rate of the stick's side in the last D ms over the stick's rate (D = a tenth of its length, 10 ms at least);
+5. `answer`: $ of the other side since the last extreme over $ of the stick's side in the same time;
+6. `climax`: the largest print (prints of one ms and side together) lies in the last tenth of the way: its $ over the stick's $;
+7. `own size`: the way over the coin's median blow of the days before (5 blows at least, else no value);
+8. `bound`: 1 - the distance from the extreme to the exchange's bound over the bound's width (table of H-503; no value where it has none).
+Baselines beside every mark: the way in %, ms since the start, and at `bounce` the return at T over the way. All comparisons are made inside a level of the way, then averaged by the number of sticks.
 
-## Traps named beforehand
-- A row far from the furthest print has more to climb: hence the fifths of distance are inside the word, not beside it.
-- «Ended» by a stick that died for want of trades: seconds without a print in the window are counted.
-- 1 250 ms is the age of the index row by `mark-spot.md`, not fitted here; 750 and 1 750 ms stand beside.
-- It is about price: a yes does not say that the mark ends sticks.
+**Test.** Four tests, Holm, rises and falls together, the sides printed apart: `dear` and `dry` at `ext`; `dear` and `answer` at `bounce` 1 %. The rest are labels: `pause`, `slow`, `climax`, `own size`, `bound`. `dry`, `slow` and `pause` have no value for a stick under 10 ms; `own size` takes only sticks that ended before T; `bound` has no value where the bound of that day is not known. Rank correlation with `stop first`, bands by 3-day blocks, the wider one with coin-days (4 000 draws, seed 1); 1 Oct - 8 Nov choose, 9 Nov - 18 Dec confirm with the same sign and the band off zero, printed also without the block of 3 December. Seen at 80 %: about 0.08 in the first half on every contract, 0.14 on the fine step (model, before clustering and before the sticks that do not pass are taken out). **Carried to step 2 only if the worst fifth has 1.4 times the share of `stop first` of all the passed;** a mark that is seen but does not reach it is a row, and the study ends there.
+**Said beside:** share of `stop first` in each fifth of each mark against all the passed, share of `pass`, by month, coins with the most sticks left out once, coverage of each mark.
 
-## What for
-Yes: the trade against the wave gets its place in the run («do not stand in the middle of a stick that still flies») as a second row for new days, and the same sign is asked of the live strategy's sticks in a page of its own. No: the end of a stick is not told by its last 1.5 s at a mark row, and the lever stays the size.
+## Step 2: only marks that passed step 1 (at most two, else the best one as a row)
+Paper entry, no engine: limit at the extreme of T, 4 ms flight, post-only, refused and sent again as in the live rule. The order's life and the exit are the live ones (6/52/21; stop a quarter of the way, 12/104/42 on closed bars of 0.25 s, 4 ms), one lot a side at a time, the last print of our own side in the ms of the exit. Gate: the reader gives the stored exits of cell 1504 back, lot for lot. Beside the same entry at the live bounce of 2 %: sum of R, drawdown, R a lot, МПП / МПУ. It goes to the engine if over all days the sum of R at an equal drawdown is higher with the band of the paired difference off zero, and both halves have the same sign. Beside, no word: a target of 1 stop, in the book not before 8 ms after the fill (4 to learn of it, 4 to send).
 
-Drop basis: as `mark-fade-trade-draft.md`; a row without prints in (- 1 250; + 200] is counted and left out. Tries: 1 word, about 10 rows beside. Critic: 25.12, his own text, no second reading asked.
+**Reading.** Seen days: every word is «on these days». Refuted for this use if no mark reaches 1.4 times in the worst fifth; a mark that keeps sign and band under that is «seen, too weak to act».
+Drop basis: LYNUSDT and the fine step, the owner's words.
+Critic: `docs/research/reviews/tk1125-critic-2026-12-23-stick-end.md` (FIX, 8 texts, all in).

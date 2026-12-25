@@ -1,10 +1,12 @@
 # TK-1125 / H-560: stand against the row where the mark has caught up (the page before the count)
 
+**Stopped blind, 25.12 (critic): no $ opened.** By the registered rule only a held row can owe (0 of 7 656 205 other rows), so T is the row right after a held one: 51 rows, 22 of them not seen before, the bar was 60. After T the next row of the mark goes on in 54 of 100, after other rows in 36. Record: `docs/research/reviews/tk1125-critic-2026-12-25-wave-end.md`.
+
 Owner: «как взять палку ближе к ее концу, иссяканию ее инерции» · «возможно ускорение марк прайса это и есть наш взлом?» · «высокий стоп это попытка взлома системы» · «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны. нужно прям исследование».
 
 **Row.** Vessels «wins» and «stops». **Thesis.** See: the mark owed a move the run's way (at the row before, the next row was foretold 0.3 % and more), and at this row it owes nothing (foretold under 0.05 %). Do: stand against the run at this row, as rule 1 does. Why: the exchange closes positions by the mark, second after second, while the mark catches the futures up; when it has caught up nobody else is thrown out, and the price stands where the forced orders have left it. **If it is false,** a lot at such a row pays as the other rows of rule 1.
 
-**Where it comes from.** `wave-held.md`, a row without a word: the first row after a row held at 3 % paid + 1.80 $ a lot [+ 0.18; + 3.03] on 61 lots against + 0.52 on the others. One of about ten rows, seen; the critic had named the thought before the count (`docs/research/reviews/tk1125-critic-2026-12-25-wave-trade.md`, development 1). A held row always owes; so does any row whose next is foretold. This page asks the thought in its full width, and the lots already seen must not carry it.
+**Where it comes from.** `wave-held.md`, a row without a word: the first row after a row held at 3 % paid + 1.80 $ a lot [+ 0.18; + 3.03] on 61 lots against + 0.52 on the others. One of about ten rows, seen; the critic had named the thought before the count (`docs/research/reviews/tk1125-critic-2026-12-25-wave-trade.md`, development 1). A held row always owes; no other row can owe by this rule: a row off the cap sets the ratio anew. This page asks the thought in its full width, and the lots already seen must not carry it.
 
 **Known against it.** Test 2 of `mark-event-draft.md` (H-545): over all rows inside blows «owes nothing» came back **later** than «owes» (not decidable, saw 0.57 %). There the row stood alone; here it is the change from owing to not owing.
 

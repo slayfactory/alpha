@@ -1,6 +1,6 @@
 # TK-1125 / H-561: where the stick ends — the run had turned before the row
 
-Page: `stick-end-draft.md`. (`stick-end.md` is H-532's note, hence this name.) Owner: «как взять палку ближе к ее концу, иссяканию ее инерции» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит».
+Page: `stick-end-turned-draft.md`. (`stick-end.md` is H-532's note, hence this name.) Owner: «как взять палку ближе к ее концу, иссяканию ее инерции» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит».
 
 ## Result (measured, open half; no $ read)
 
@@ -18,6 +18,8 @@ Without the distance held the gap is +12.3 [+5.9; +18.1] (43.7 against 31.4): tu
 
 Condition 4 as read lets the distance back in; with both held it is +1.4.
 
+This is about one sign, S at a mark row, in price; it says nothing of money, of the trade against the wave, or of the other questions to the mark. Next: the whole object on new days, all price steps, distance in the coin's own wobble, one word (the furthest print not passed by more than 0.5 %).
+
 ## Blind, written before the word was opened (commit `b2c1723eb`)
 
 Turned 318 rows, 48 coins, 115 coin-days, October / November / December 220 / 47 / 51, 42 on 23 - 24 October, as the page. Others **1 456**, not 1 454: the critic's own `end.tsv` gives 318 / 1 456 too. All 1 774 rows have prints in (- 1 250; + 200]. Turned by fifths of distance, near to far: 22 / 35 / 66 / 93 / 102 of 355. Seen at 80 of 100 by signs dealt inside the fifths, x 1.4: **11.6 points**.
@@ -27,7 +29,7 @@ Turned 318 rows, 48 coins, 115 coin-days, October / November / December 220 / 47
 | row | turned / others | diff [95 %] |
 |---|---|---|
 | not passed for 10 s | 62.6 / 57.0 | +5.5 [-2.6; +11.1] |
-| not passed for 30 s | 51.6 / 46.4 | +5.1 [-1.7; +10.0] |
+| not passed for 30 s (not on the page) | 51.6 / 46.4 | +5.1 [-1.7; +10.0] |
 | not passed by more than one push (our stop) | 56.0 / 59.0 | -3.0 [-9.8; +2.9] |
 | not passed by more than 0.5 % | 54.1 / 49.8 | +4.3 [-2.1; +9.9] |
 | border 0 % (164 turned) / 0.5 % (468) | | +1.6 [-7.0; +9.2] / +4.5 [-1.2; +9.6] |
@@ -53,7 +55,7 @@ This is a look, not the word: the object was beside the word on the page, and th
 | October / November / December | +7.2 [-1.0; +10.1] / +1.6 [-3.8; +9.9] / +4.6 [-0.6; +9.1] |
 | not passed by more than one push | +2.5 [-2.3; +6.2] |
 
-So: about half of it is two days of October, and at our stop's size it is not told.
+Rows not on the fine step, the same sign: 50.1 (8 639) against 44.2 (8 255), +5.8 [+4.2; +7.4]. The verifier's recount: more than half of the +6.3 is the unit of the distance. Held against the coin's own wobble of 60 s, +2.7 [-0.1; +5.1] on the fine step and +3.4 [+1.7; +5.0] on the others. What stays is small and steady: on all 24 071 rows the furthest print is not passed by more than 0.5 % in 62.5 against 57.2 of 100, +5.3 [+3.9; +6.6], and without 23 - 24 October +5.2. A look on seen days, for a page of new days. The row «by more than one push» does not test our stop here: a turned row's push is a third of the others' (0.14 % against 0.39).
 
 ## The live strategy's own sticks (open half; counts and shares, no $)
 
@@ -70,7 +72,7 @@ Grid p0 of the live pass. A «row» = the nearest mark row of 1 % and more, the 
 | diff inside distance | +8.6 [+2.9; +14.3] | +11.0 [-2.4; +23.3] |
 | row before the send only, raw | 55.0 (60) against 39.1 (133) | 3 against 19: nothing |
 
-**It is not a sign for the send:** where there is a row at all, for 85 of 100 blows and 90 of 100 sends it prints after the order has gone, and S is then not known when we send. It says how the stick stands at the row. 2 263 blows and sends of closed days were not read.
+**It is not a sign for the send:** S is known when we send (a row's stamp + 346 ms in the 5 s before) at 249 of 1 544 blows and 29 of 241 sends, and only 65 and 5 of them are turned. The table takes the nearest row, either side; it stands 1.3 s after the send (median), so most of its S is what the price did after the send, and +8.6 says that a bounce that goes on is a bounce. 2 263 blows and sends of closed days were not read.
 
 ## Attack
 
@@ -91,4 +93,4 @@ Grid p0 of the live pass. A «row» = the nearest mark row of 1 % and more, the 
 
 ## Ledger row for `mark-study.md` § 6 (20)
 
-| 20 | where the stick ends: the run had turned before the row (H-561) | 1 word (4 conditions), about 25 rows beside, the whole object with 12 rows of attack, the live sticks; blind counts first | not decidable: 43.7 against 41.6, +2.1 [-4.3; +7.4] inside distance; whole object +6.3 [+1.9; +9.7], a look (+3.3 without 23 - 24 October); no $ | 25.12 |
+| 20 | where the stick ends: the run had turned before the row (H-561) | 1 word (4 conditions), about 25 rows beside, the whole object with 12 rows of attack + the verifier's about 60 lines, the live sticks; blind counts first | not decidable: 43.7 against 41.6, +2.1 [-4.3; +7.4] inside distance; whole object +6.3 [+1.9; +9.7], a look; +2.7 [-0.1; +5.1] with the coin's wobble held; all steps, by 0.5 %: +5.3 [+3.9; +6.6]; no $ | 25.12 |
