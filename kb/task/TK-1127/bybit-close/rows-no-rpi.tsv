@@ -1,0 +1,5 @@
+gap_pct	last_min	entries_per	entries	contracts	contracts_above	hours	hours_above	sum_usd	worst_contract_usd	usd_per_hour	win_pct_of_entries	printed_30s_med_usd	printed_30s_min_usd	sum_usd_without_best_hour
+1	5	contract	7	7	5	4	4	+42.9	-1.8	+10.7	71	132	-0	+24.8
+1.5	5	contract	7	7	7	4	4	+55.7	+0.0	+13.9	100	1001	103	+33.0
+2	5	contract	7	7	7	4	4	+56.8	+0.0	+14.2	100	1001	103	+32.2
+3	5	contract	4	4	4	3	3	+45.3	+0.0	+15.1	100	1141	159	+25.8
