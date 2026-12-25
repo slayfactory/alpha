@@ -410,9 +410,14 @@ fn balance(data: &Data, all: &[Treated]) -> String {
     out
 }
 
+/// A twin asked for: the treated row, the twin's stamp, its side and its share of the five.
+type Asked = (usize, i64, usize, f64);
+/// A cut of the rows: its name and which it keeps.
+type Cut = (String, Box<dyn Fn(&Treated) -> bool>);
+
 /// $ of the forced side by 10 ms of the twins of every treated row, one mean of five a row: one more walk, over the twins' coin-days.
 fn twin_bins(a: &Args, data: &Data, all: &[Treated]) -> Result<Vec<[f64; BINS]>> {
-    let mut days: BTreeMap<(u32, i64), Vec<(usize, i64, usize, f64)>> = BTreeMap::new();
+    let mut days: BTreeMap<(u32, i64), Vec<Asked>> = BTreeMap::new();
     for (j, t) in all.iter().enumerate() {
         for &(i, way) in &t.twins {
             let q = &data.pool[usize::try_from(i).unwrap_or(0)];
@@ -556,7 +561,7 @@ pub fn run(a: &Args, data: &Data) -> Result<()> {
     };
     let (coin, day) = (top(|t| i64::from(t.r.coin)), top(|t| t.r.day));
     let name = data.name(u32::try_from(coin).unwrap_or(0));
-    let cut: [(String, Box<dyn Fn(&Treated) -> bool>); 5] = [
+    let cut: [Cut; 5] = [
         (
             format!("without the coin with most rows, {name}"),
             Box::new(move |t| i64::from(t.r.coin) != coin),

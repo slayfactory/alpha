@@ -5,7 +5,7 @@ use super::list::{Kind, KINDS};
 use super::rows::{self, Data, Row};
 use super::Args;
 use crate::markevent::{date, f};
-use alpha::wickwalk::num::{f64_from_usize, usize_from_f64};
+use alpha::wickwalk::num::{f64_from_usize, i64_from_f64, usize_from_f64};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
@@ -510,7 +510,7 @@ fn gate(data: &Data) -> String {
         r.end().is_some_and(|e| {
             let price = |x: i64| f(x) / 1e8;
             let step = 10f64.powf(price(r.p1).log10().floor() - 1.0);
-            (price(e) / step).floor() != (price(r.p0) / step).floor()
+            i64_from_f64((price(e) / step).floor()) != i64_from_f64((price(r.p0) / step).floor())
         })
     };
     let (all, open, his) = cut(&floats);

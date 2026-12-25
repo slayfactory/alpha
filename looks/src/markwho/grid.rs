@@ -142,7 +142,7 @@ pub const NOT: f64 = 0.05;
 pub fn word(main: &Read, late: &Read, alone: f64) -> &'static str {
     let above = main.under * 1000 > 975 * DEALS;
     match () {
-        () if above && !(late.size < main.size / 2.0) => "flow at round prices, not the mark's",
+        () if above && late.size >= main.size / 2.0 => "flow at round prices, not the mark's",
         () if above && alone > 0.0 => "stops by the mark stand at round prices",
         () if above => "flow at round prices",
         () if main.hi < NOT => "not at round prices",

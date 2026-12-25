@@ -352,8 +352,8 @@ fn coin_pass(a: &Args, list: &List, index: u32, name: &str) -> Part {
             && state.is_ok()
             && x.t < LIST_END
             && x.t < coin.closing_from
-            && super::hash(&[1, u64::from(index), x.t.unsigned_abs()]) % POOL_SECONDS == 0
-            && super::hash(&[2, u64::from(index), d.unsigned_abs()]) % POOL_DAYS == 0
+            && super::hash(&[1, u64::from(index), x.t.unsigned_abs()]).is_multiple_of(POOL_SECONDS)
+            && super::hash(&[2, u64::from(index), d.unsigned_abs()]).is_multiple_of(POOL_DAYS)
         {
             days.entry(d).or_default().quiet.push(j);
         }
