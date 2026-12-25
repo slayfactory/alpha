@@ -80,6 +80,11 @@ pub struct Left {
 
 pub fn left(tape: &Tape, start: i64, sign: i64) -> Option<Left> {
     let (_, p0) = tape.last_at(start).filter(|&(_, p)| p > 0)?;
+    left_at(tape, start, p0, sign)
+}
+
+/// Count 3 from a given price at `start`.
+pub fn left_at(tape: &Tape, start: i64, p0: i64, sign: i64) -> Option<Left> {
     let at = AT_MIN.map(|m| {
         tape.last_at(start + m * MIN)
             .map_or(0.0, |(_, p)| pct(sign, p, p0))
@@ -97,6 +102,19 @@ pub fn left(tape: &Tape, start: i64, sign: i64) -> Option<Left> {
         against_pct,
         first: [a?, b?, c?],
     })
+}
+
+/// Our side's first taker print at or after `from`: a buyer's for the way up, a seller's for down (`maker_buy`: the buyer was the
+/// maker). Its time and price.
+pub fn first_taker(tape: &Tape, maker_buy: &[bool], from: i64, sign: i64) -> Option<(i64, i64)> {
+    let k = tape.t.partition_point(|&x| x < from);
+    tape.t
+        .iter()
+        .zip(tape.p)
+        .zip(maker_buy)
+        .skip(k)
+        .find(|(_, &m)| m == (sign < 0))
+        .map(|((&t, &p), _)| (t, p))
 }
 
 /// The first jump: from the last print before `h` to the furthest print within 1 s of `h`.

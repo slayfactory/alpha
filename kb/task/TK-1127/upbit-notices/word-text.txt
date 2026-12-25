@@ -1,0 +1,9 @@
+the word is not met
+won pairs 17, moved 1 % within 120 s 16, from h+5s: up first 9, down first 6, neither 1; p against 1/3 0.0308; by notice 9/15 (tied 0) p 0.0308
+kind	pairs	no_print	moved_before	h_1pct	h_2pct	median_h_ms	median_h2_ms	jump_with_news	median_jump_pct
+won	17	0	1	16	15	1256	1175	16/16	+14.35
+other_new	14	0	0	14	14	1382	1382	14/14	+14.73
+delist	0	0	0	0	0	-	-	0/0	-
+caution	0	0	0	0	0	-	-	0/0	-
+urge	0	0	0	0	0	-	-	0/0	-
+caution_off	0	0	0	0	0	-	-	0/0	-
