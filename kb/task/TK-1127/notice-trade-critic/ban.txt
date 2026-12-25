@@ -1,0 +1,21 @@
+live lots 1625 of 53 coins, first day 0; blows of 5 % 3970
+coin	hours of the ban	blows 5 % in it	of them in the last 30 min	live lots in it	of them in the last 30 min	blows 5 % / lots in the 48 h before the ban
+1000000BOB	0.5	8	8	0	0	14 / 0
+PROMPT	0.5	2	2	0	0	0 / 0
+PUMPBTC	0.5	11	11	0	0	7 / 0
+EPIC	0.5	1	1	0	0	3 / 0
+PTB	47.5	37	16	0	0	0 / 0
+MITO	47.5	28	23	0	0	0 / 0
+VELODROME	0.5	3	3	0	0	0 / 0
+HEI	0.5	0	0	0	0	7 / 0
+MOVR	0.5	2	2	0	0	5 / 0
+PNUT	24.2	7	2	0	0	2 / 0
+GUA	45.8	77	8	0	0	2 / 0
+sum: blows 176 (last 30 min 76), live lots 0 (last 30 min 0)
+
+model, 95 % bands over n events: miss of a resampled band / of Student's, plain and lopsided (six of ten lose 1.2, the rest gain exp) spread; mean seen in 80 of 100, in units of the spread
+5	0.171 / 0.053	0.204 / 0.135	1.63
+11	0.103 / 0.056	0.125 / 0.095	0.93
+14	0.089 / 0.051	0.107 / 0.086	0.81
+25	0.066 / 0.049	0.095 / 0.079	0.58
+60	0.066 / 0.054	0.070 / 0.057	0.37

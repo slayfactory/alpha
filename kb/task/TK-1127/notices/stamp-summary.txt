@@ -1,0 +1,3 @@
+clearest pairs compared (spot listing / delisting / tag, coin in the title): 17; first print away from the price of stamp - 120 s, within +-120 s
+1 %: moved 15, before the stamp 1, at or after 14; ms p10 1126 median 2250 p90 2474
+3 %: moved 15, before the stamp 0, at or after 15; ms p10 1130 median 2321 p90 2476

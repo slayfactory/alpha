@@ -70,7 +70,9 @@ dependencies = [
  "clap",
  "flate2",
  "parquet",
+ "reqwest",
  "serde_json",
+ "tokio",
  "zstd",
 ]
 
