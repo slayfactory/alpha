@@ -76,10 +76,12 @@ def main():
         days = days_of(sym)
         stored = sum(1 for d, _, _ in days if os.path.exists(f"{STORE}/{twin}/{twin}-{d}.tk"))
         cause = "ok"
-        if kind != "COIN":
+        if kind not in ("COIN", "?"):
             cause = f"not a coin ({kind}), B-175"
         elif not days:
             cause = "no file in the days"
+        elif kind == "?":
+            cause = "files in the days but unknown to the exchange info"
         elif stored == 0:
             cause = "no USDT tape in the tick store"
         rows.append([sym, twin, kind, tick, s["onboardDate"] if s else 0, t["onboardDate"] if t else 0, s["status"] if s else "gone", len(days), stored, cause])

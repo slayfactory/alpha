@@ -204,8 +204,7 @@ $ at D or farther printed later than the lag after the USDT move began.
 
 ### Contracts
 
-- no file in the days: 1 (IPUSDC).
-- not a coin (?), B-175: 1 (MATICUSDC).
+- no file in the days: 2 (IPUSDC, MATICUSDC).
 - not a coin (COMMODITY), B-175: 2 (XAGUSDC, XAUUSDC).
 - not a coin (EQUITY), B-175: 8 (INTCUSDC, KORUUSDC, MUUSDC, NVDAUSDC, SKHYUSDC, SNDKUSDC, SOXLUSDC, SPCXUSDC).
 - not a coin (FX), B-175: 3 (EURUSDUSDC, GBPUSDUSDC, USDJPYUSDC).
