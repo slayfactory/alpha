@@ -84,7 +84,7 @@ fn row(v: &[&Sale], send: usize, sent: i64, bulk: &BTreeMap<i64, i64>) -> String
     let never = |s: &Sale| s.never.get(send).copied().unwrap_or(0.0);
     let always = |s: &Sale| never(s) - s.charge;
     // a stamp without a dated bulk is counted as entered before it
-    let early = |s: &Sale| bulk.get(&s.t).map_or(true, |&b| sent + FLIGHT < b);
+    let early = |s: &Sale| bulk.get(&s.t).is_none_or(|&b| sent + FLIGHT < b);
     let part = |f: &dyn Fn(&Sale) -> f64| {
         let sum: f64 = v.iter().map(|s| f(s)).sum();
         let won = v.iter().filter(|s| f(s) > 0.0).count();
