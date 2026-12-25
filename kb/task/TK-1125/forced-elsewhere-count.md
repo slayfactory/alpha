@@ -6,9 +6,9 @@ Law: `forced-elsewhere.md` (not edited). Reader: `looks/src/forced/` (`alpha-loo
 
 **The word «forced closing on OKX feeds the stick» is not shown: +2.7 points of 8 asked, band −7.4 … +14.7 (measured).** With an OKX row 124 blows, 41.1 % go on; without 305, 38.7 %. The difference seen at 80 of 100 is 11.4 points, above the 8 asked: **this is not a «no»**, the data could not show 8 reliably, and a gain up to +14 is not excluded. 33 of the 124 with-blows are one coin (IRYSUSDT), 35 one day (23 October); without that day +4.7 (−9.4 … +19.7), without that coin +3.2 (−11.2 … +17.9).
 
-**The end of the stick:** "no forced row anywhere for 0.5 s" says nothing about the end. Moments up to the extreme: extreme not passed 34.6 %, the same as at any moment (34.6 %).
+**The end of the stick:** "no forced row anywhere for 0.5 s" showed nothing, and could hardly show it. Moments up to the extreme: extreme not passed 34.6 %, at any moment 34.6 %; at an equal way travelled + 1.8 points (- 11.5 ... + 19.6) on 232 blows, seen at 80 of 100 only from about 22 (verifier). Not a «no».
 
-A verdict on the study is the critic's; no critic has read this.
+The critic read lead 1 only (`tk1125-critic-2026-12-25-fast-stick.md`); the verifier recounted the word from the raw files (`tk1125-verifier-2026-12-25-forced-elsewhere.md`).
 
 ## Rows without a word
 
@@ -30,6 +30,8 @@ Difference of the share that goes on, with a row against without, at equal size 
 | falls, OKX | 69 / 157 | 47.8 / 35.0 | +11.0 (−0.8 … +24.5) | 16.4 |
 | rises, any | 146 / 549 | 39.0 / 35.7 | −1.3 (−9.1 … +7.7) | 9.6 |
 | falls, any | 191 / 516 | 40.8 / 33.5 | +1.9 (−4.8 … +9.1) | 11.6 |
+
+One blow more has a Binance row (422 / 1 388, + 1.8): its t lies over 90 s after the end of the blow, where rows were not kept (verifier).
 
 ## Attack
 
@@ -62,16 +64,16 @@ Difference of the share that goes on, with a row against without, at equal size 
 
 1. Lead 2 as its own page on the shut half: forced rows of Binance before `t0`, counted by receipt time, within speed cells.
 2. Lead 1: see `kb/task/TK-1125/fast-stick-draft.md`.
-3. More OKX contracts than the vendor carries (only a collector of ours would give them; collectors are stopped on the owner's word). Without them the OKX word cannot reach the 8 points it asks.
+3. More OKX blows: the shut half has never been read for this word. If the vendor carries as many there, both halves together see about 8 points (model: 11.4 / √2), the shut half alone about 11. Beyond that only a collector of ours; collectors are stopped on the owner's word.
 
 ## Not checked
 
 - The shut half (rows counted only). Days outside 1 October – 18 December.
 - The 176 blows under the ban were not fetched, so the result with them is not run.
-- That the vendor's stream was complete inside an hour: an absent file is read as "no liquidation" wherever the venue's trades file of the coin exists.
+- That the vendor's stream was complete inside an hour: an absent file is read as "no liquidation" wherever the venue's trades file of the coin exists. On OKX rows received in a later hour were missed: 3 of the 305 blows «without» had one. With them 127 / 302, + 2.5 (- 8.7 ... + 14.6), the word is the same (verifier). The $ thirds and the age of the last row were not run again.
 - OKX's "one row a second" rule; the vendor's collector's place (its receipt time is not ours).
 - $ of OKX contracts no longer in the public list (their rows count, their $ do not).
-- No critic, no verifier. No money anywhere.
+- No critic on the word itself. No money anywhere.
 
 ## Drop basis
 
@@ -117,6 +119,6 @@ Full table: `forced-elsewhere-count/blind.txt` (measured).
 | Bybit | 0.35 s | 0.55 s | 0.61 s | 100 % |
 | Bitget | 1.32 s | 6.8 s | 61 s | 76 % |
 
-So a count by the exchange's own time (the page's rule) reads rows that a machine could not have known, on OKX often by minutes. The row "received 60 ms before t" is in the attack.
+So a count by the exchange's own time (the page's rule) reads rows that a machine could not have known, on OKX often by minutes and hours. OKX's row is too good: the vendor files a row under the hour it received it, and only the hours of the blow were read. With the 33 hours after (verifier), rows of the stick's side in (t - 5 s, t - 60 ms]: 693 in place of 427; receipt - own time 78 s at the middle, 5 hours at p90, 25 hours at p99, 24 % within 2 s. The row "received 60 ms before t" is in the attack.
 
 - Rows of 100 000 $ and more with their price inside the venue's own prints of ±30 s: Binance 37 of 46, OKX 2 of 2, Bybit 16 of 17, Bitget none that large.
