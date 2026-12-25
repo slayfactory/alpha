@@ -65,3 +65,14 @@ Stopping:
 
 ## Not checked
 The rows by spot delisting (REEF belongs to "posted before", 12.08.2024), without the indices and less BTCUSDT for 8 posts; the ways at 5 and 15 min and the furthest for and against; the depth; whether a post was edited after its stamp.
+
+## Re-check @ 6664f71537090edfe0555f09e64f155e1cd2b9af: LAND
+- **The reader:** `delist.rs` takes `upbitpast::fetch::e8`; `9.99E-4` = 99 900, and `price`, `1.2.3`, `9.99E-4x` are errors that stop the run with the file's name. The old function, run on the new test's inputs, gives 999 004 000 for `9.99E-4` and takes the last two as prices: the test fails on it. No other price in `looks/src/notices/` is read by hand; the four left use Rust's own parse, which knows the exponent.
+- **The tables:** all 13 rows I had rebuilt are equal in posts, pairs, %, sum, posts above zero, best, worst, deepest fall and the mean without the largest, the two added rows among them (up posts from h + 5 s - 1.49, from h + 60 s - 1.61). 12 up, 8 down, 1 none; the page's row - 1.01 % on 8 posts, 22 pairs. `trades.tsv` gained REEF alone (- 4.782), `blind-2.tsv` differs from `blind.tsv` in REEF's line and the count above it.
+- The ways, the furthest and BTC (- 2.38 / - 3.09 / - 1.15, + 3.36 / - 8.41, - 0.16) are the old seven posts plus REEF, by arithmetic.
+- **The texts:** 2 - 8 are in. The check of h read 17 pairs, now named; GLMR's post was not among them, so PERP is the only breach. "No word" follows from the page: 8 posts, 15 asked. No sentence asks more of 8 posts.
+- **Gates:** GC and Quality success on this head; no conflict with master 5ccea63d1; cards: 0 errors.
+- For the next touch, not stopping: `e8` takes an empty field for 0 (none in these files).
+
+Scope vs owner words: «искать взлом рынка в другом месте, либо в этом со стопом, но если сджелки реально охуевше приносят» - this place with this stop does not bring it.
+Speed first: tables against tables, no price fetched, no run.
