@@ -1,0 +1,30 @@
+rows with an Alpha part 169565, without a trade before them 0; vendor's receive time less the row's own stamp, ms: p10 7937 / p50 30469 / p90 53539
+form	best L ms (most equal, then least error)	minutes	equal (1e-7) of 100	within 0.01 %	within 0.1 %	error % p50	p90
+last trade	15000	169565	0.0	3.7	31.2	0.1884	1.0593
+the trade before the last	25000	167062	0.0	2.8	25.2	0.2371	1.3335
+time mean of the last 1 s	15000	169565	0.0	3.7	31.2	0.1884	1.0593
+time mean 5 s	15000	169565	0.0	3.7	31.1	0.1884	1.0593
+time mean 10 s	1750	169565	0.0	4.0	32.3	0.1884	1.0593
+time mean 30 s	-5000	169565	0.0	3.9	32.1	0.1884	1.0593
+time mean 60 s	-2000	169565	0.0	3.6	30.7	0.1884	1.0593
+volume mean of the trades of the last 1 s (none: last)	25000	169565	0.0	3.5	30.2	0.1884	1.0593
+volume mean 5 s	25000	169565	0.0	3.5	30.2	0.1884	1.0593
+volume mean 10 s	20000	169565	0.0	3.6	30.6	0.1884	1.0593
+volume mean 60 s	7000	169565	0.0	3.6	30.7	0.1884	1.0593
+best: the trade before the last at L = 25000 ms
+cut	minutes	equal (1e-7) of 100	within 0.01 %	within 0.1 %	error % p50	p90	mean weight of the part
+day 1 December	57917	0.0	2.8	26.4	0.2371	1.1885	0.318
+day 1 November	56658	0.0	2.2	19.9	0.3350	2.1135	0.326
+day 1 October	52487	0.0	3.4	29.6	0.2113	0.9441	0.352
+last trade 0 - 1 s old	7198	0.0	5.6	40.5	0.1334	0.7499	0.253
+last trade 1 - 10 min old	57806	0.0	2.9	28.2	0.1884	0.7499	0.342
+last trade 1 - 10 s old	13629	0.0	4.3	36.7	0.1496	0.7499	0.318
+last trade 10 - 60 s old	24897	0.0	3.9	35.6	0.1496	0.5957	0.338
+last trade over 10 min old	63532	0.0	1.6	14.2	0.4732	2.6607	0.331
+quote USDC	7931	0.0	0.4	7.2	0.9441	5.9566	0.317
+quote USDT	159131	0.0	2.9	26.1	0.2371	1.1885	0.332
+the part moved 0.3 % and more since the row 2 minutes before	23148	0.0	2.1	18.4	0.3350	1.4962	0.314
+day	coins with rows	with an Alpha part that day	weight that day, mean	today's, same coins	|difference| p50	p90
+1 October	81	77	0.335	0.326	0.022	0.133
+1 November	81	79	0.325	0.323	0.025	0.208
+1 December	81	80	0.318	0.326	0.000	0.068

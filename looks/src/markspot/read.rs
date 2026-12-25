@@ -63,12 +63,12 @@ const WHOLE: f64 = 0.95;
 pub(crate) type Series = Vec<(i64, f64)>;
 
 pub(crate) struct Src {
-    venue: String,
+    pub(crate) venue: String,
     pub(crate) weight: f64,
     pub(crate) px: Series,
     pub(crate) had: BTreeSet<i64>,
     /// a cross pair: a second tape of its venue
-    cross: bool,
+    pub(crate) cross: bool,
 }
 
 /// (coin, coin-hours, with 0.95 on tape, sum of spot shares, sum of shares with our futures).
@@ -391,7 +391,7 @@ fn key(m: usize, a: usize, d: usize, c: usize) -> usize {
     ((m * AS.len() + a) * DS.len() + d) * COHORTS.len() + c
 }
 
-fn tape(a: &Args, venue: &str, vsym: &str) -> (Series, BTreeSet<i64>) {
+pub(crate) fn tape(a: &Args, venue: &str, vsym: &str) -> (Series, BTreeSet<i64>) {
     let dir = a.tape.join(venue);
     let had = std::fs::read_to_string(dir.join(format!("{vsym}.hours")))
         .unwrap_or_default()
@@ -514,20 +514,20 @@ pub(crate) fn load(
 }
 
 /// A scored row: the printed row and the one before (its stamp, mark, index) and the index before that.
-struct Row {
-    t: i64,
-    mark: f64,
-    idx: f64,
-    pt: i64,
-    pmark: f64,
-    pidx: f64,
+pub(crate) struct Row {
+    pub(crate) t: i64,
+    pub(crate) mark: f64,
+    pub(crate) idx: f64,
+    pub(crate) pt: i64,
+    pub(crate) pmark: f64,
+    pub(crate) pidx: f64,
     ppidx: f64,
     /// the cap's catch-up foretells this mark row by 0.3 % and more the way of the capped row
     cap: f64,
 }
 
 /// The rows of one hour from its 60th second, each with its neighbour before; the catch-up as `told.rs` of the critic has it.
-fn rows_of(all: &[(i64, f64, f64)], h: i64) -> Vec<Row> {
+pub(crate) fn rows_of(all: &[(i64, f64, f64)], h: i64) -> Vec<Row> {
     let from = all.partition_point(|x| x.0 < h * HOUR_MS);
     let to = all.partition_point(|x| x.0 < (h + 1) * HOUR_MS);
     let mut out = Vec::new();
