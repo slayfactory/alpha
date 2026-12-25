@@ -1,0 +1,177 @@
+# H-549 step 2, open half only (page PS-1565)
+fine step: rows of rule 1 1948 (with every book 1948); rule 1's own lots 1408 (with every book 1408, 100.0 of 100: a choice may be made)
+book hours fetched into memory 379 | lacking at the vendor 0 | vendor MB 18642
+arrival files: coin-hours 1837; without trades 0, without marks 0, without a quiet print 0; 5481 MB; 120 s
+colour: s from the fill to its exit 10/50/90 4.90/8.15/13.65 | lots filled already in the colour, waiting for a new cross: 31 of 1408 | warm-up cut at a closed day: 14
+books at the fill: older than 10 s 3, crossed 0
+
+## Stairs, stop 1 push, O1 (500 $ of a deposit; one change a step)
+step	lots	$ a lot	$ in all	furthest fall $
+(a) + 250, prints, out at + 10 s	1407	+2.755	+3876.1	-340.7
+(b) the book	1408	+2.192	+3086.3	-392.0
+(c) + 350	1408	+1.786	+2515.0	-368.8
+(d) the stop, out at + 10 s	1408	+2.135	+3006.5	-288.5
+(e) the way out	1408	+1.843	+2594.7	-137.7
+(f) 5 $ at the stop	1408	+1.087	+1530.5	-71.1
+(g) one deposit (every row of rule 1)	1620	+1.136	+1840.2	-47.8
+(h) live first (four grids / 4)	1520	+1.110	+1688.1	-33.6
+rows skipped at (g) while a lot stood: 328
+
+# THE WORD: step (g), + 350 ms by the book, fine step, one deposit, without live; $ of a 500 $ deposit
+
+## stop 1/2 push, O1
+p 0.0000, Holm over six: yes | passes: yes
+lots 1696 (42.4 a day over 40 days), rows skipped while a lot stood 252
+$ a lot +1.097 [+0.879; +1.355] | $ a day +46.502 [+27.560; +66.583] | $ in all +1860.1 = +372.0 % of the deposit
+won 59 of 100 | plus over minus 1.93 | furthest fall -42.3 $ (-8.5 %) | daily mean over SD 0.930 | $ at the named cell's fall +2101.9
+by month: Oct +1432.4, Nov +262.2, Dec +165.4
+best print on the way (MPU), % 10/50/90: 0.08/0.81/1.96 | worst (MPP): -1.87/-0.55/-0.09
+worst lot -10.86 $ (FIGHTUSDT at 1795997125000) | worst day -13.28 $ (day 20733)
+buy: lots 727 $ +663.0 (36 of 100 of the $) | sell: lots 969 $ +1197.0 (64 of 100 of the $) | without the largest coin (IRYSUSDT, +288.6) +1571.4 | without the largest day (day 20749, +244.4) +1615.7
+left by: stop 619 | limit 823 | limit passed at arrival 0 | colour 254 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 0.49/0.94/2.27 | size $ 10/50/90: 219.76/500.00/500.00
+
+## stop 1/2 push, O2
+p 0.0000, Holm over six: yes | passes: yes
+lots 1637 (40.9 a day over 40 days), rows skipped while a lot stood 311
+$ a lot +1.484 [+1.221; +1.789] | $ a day +60.721 [+34.358; +90.413] | $ in all +2428.8 = +485.8 % of the deposit
+won 51 of 100 | plus over minus 2.06 | furthest fall -71.3 $ (-14.3 %) | daily mean over SD 0.936 | $ at the named cell's fall +1627.4
+by month: Oct +1784.7, Nov +415.5, Dec +228.6
+best print on the way (MPU), % 10/50/90: 0.08/1.14/3.37 | worst (MPP): -2.02/-0.65/-0.11
+worst lot -12.42 $ (FIGHTUSDT at 1795997055001) | worst day -17.27 $ (day 20734)
+buy: lots 701 $ +1008.8 (42 of 100 of the $) | sell: lots 936 $ +1420.0 (58 of 100 of the $) | without the largest coin (IRYSUSDT, +329.8) +2099.0 | without the largest day (day 20749, +242.9) +2185.9
+left by: stop 724 | limit 0 | limit passed at arrival 0 | colour 913 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 0.49/0.92/2.20 | size $ 10/50/90: 223.15/500.00/500.00
+
+## stop 1 push, O1 (named)
+p 0.0000, Holm over six: yes | passes: yes
+lots 1620 (40.5 a day over 40 days), rows skipped while a lot stood 328
+$ a lot +1.136 [+0.949; +1.355] | $ a day +46.005 [+28.241; +64.476] | $ in all +1840.2 = +368.0 % of the deposit
+won 62 of 100 | plus over minus 1.99 | furthest fall -47.8 $ (-9.6 %) | daily mean over SD 1.025 | $ at the named cell's fall +1840.2
+by month: Oct +1373.1, Nov +278.7, Dec +188.5
+best print on the way (MPU), % 10/50/90: 0.17/1.09/2.44 | worst (MPP): -2.34/-0.68/-0.09
+worst lot -10.48 $ (AINUSDT at 1793692608004) | worst day -8.41 $ (day 20733)
+buy: lots 695 $ +798.9 (43 of 100 of the $) | sell: lots 925 $ +1041.3 (57 of 100 of the $) | without the largest coin (IRYSUSDT, +241.2) +1599.0 | without the largest day (day 20749, +205.1) +1635.1
+left by: stop 474 | limit 633 | limit passed at arrival 0 | colour 513 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 0.76/1.38/3.25 | size $ 10/50/90: 152.34/355.66/500.00
+
+## stop 1 push, O2
+p 0.0000, Holm over six: yes | passes: yes
+lots 1584 (39.6 a day over 40 days), rows skipped while a lot stood 364
+$ a lot +1.317 [+1.099; +1.557] | $ a day +52.172 [+29.119; +77.902] | $ in all +2086.9 = +417.4 % of the deposit
+won 58 of 100 | plus over minus 2.04 | furthest fall -64.2 $ (-12.8 %) | daily mean over SD 0.924 | $ at the named cell's fall +1553.1
+by month: Oct +1517.0, Nov +324.8, Dec +245.1
+best print on the way (MPU), % 10/50/90: 0.17/1.28/3.57 | worst (MPP): -2.41/-0.77/-0.10
+worst lot -12.42 $ (FIGHTUSDT at 1795997055001) | worst day -13.48 $ (day 20733)
+buy: lots 686 $ +1020.3 (49 of 100 of the $) | sell: lots 898 $ +1066.6 (51 of 100 of the $) | without the largest coin (IRYSUSDT, +319.4) +1767.5 | without the largest day (day 20749, +230.4) +1856.5
+left by: stop 520 | limit 0 | limit passed at arrival 0 | colour 1064 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 0.75/1.37/3.21 | size $ 10/50/90: 154.44/358.34/500.00
+
+## stop 2 pushes, O1
+p 0.0000, Holm over six: yes | passes: yes
+lots 1534 (38.4 a day over 40 days), rows skipped while a lot stood 414
+$ a lot +0.886 [+0.733; +1.074] | $ a day +33.962 [+21.533; +46.579] | $ in all +1358.5 = +271.7 % of the deposit
+won 64 of 100 | plus over minus 1.99 | furthest fall -34.9 $ (-7.0 %) | daily mean over SD 1.083 | $ at the named cell's fall +1858.6
+by month: Oct +929.9, Nov +225.4, Dec +203.2
+best print on the way (MPU), % 10/50/90: 0.27/1.35/3.02 | worst (MPP): -2.96/-0.77/-0.09
+worst lot -7.96 $ (MOVRUSDT at 1790838315001) | worst day -3.50 $ (day 20777)
+buy: lots 651 $ +611.3 (45 of 100 of the $) | sell: lots 883 $ +747.2 (55 of 100 of the $) | without the largest coin (AGTUSDT, +144.7) +1213.8 | without the largest day (day 20787, +125.4) +1233.1
+left by: stop 288 | limit 319 | limit passed at arrival 0 | colour 927 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 1.26/2.24/5.40 | size $ 10/50/90: 91.68/218.58/386.60
+
+## stop 2 pushes, O2
+p 0.0000, Holm over six: yes | passes: yes
+lots 1513 (37.8 a day over 40 days), rows skipped while a lot stood 435
+$ a lot +0.906 [+0.746; +1.076] | $ a day +34.261 [+20.710; +48.393] | $ in all +1370.4 = +274.1 % of the deposit
+won 63 of 100 | plus over minus 1.98 | furthest fall -49.1 $ (-9.8 %) | daily mean over SD 0.978 | $ at the named cell's fall +1334.4
+by month: Oct +933.9, Nov +232.5, Dec +204.0
+best print on the way (MPU), % 10/50/90: 0.27/1.38/3.70 | worst (MPP): -2.96/-0.79/-0.10
+worst lot -7.96 $ (MOVRUSDT at 1790838315001) | worst day -3.50 $ (day 20777)
+buy: lots 646 $ +642.3 (47 of 100 of the $) | sell: lots 867 $ +728.2 (53 of 100 of the $) | without the largest coin (IRYSUSDT, +168.2) +1202.2 | without the largest day (day 20787, +144.5) +1225.9
+left by: stop 295 | limit 0 | limit passed at arrival 0 | colour 1218 | end of block or delisting 0 | tape stopped 0 | stood over 60 s 0, 10 min 0, 1 h 0
+from the entry to the stop line, % 10/50/90: 1.25/2.23/5.36 | size $ 10/50/90: 92.65/219.97/389.42
+
+## Chosen
+stop 1/2 push, O1 against the named one, mean over SD of the daily $: difference band [-0.202; +0.039]
+stop 1/2 push, O2 against the named one, mean over SD of the daily $: difference band [-0.212; +0.034]
+stop 1 push, O2 against the named one, mean over SD of the daily $: difference band [-0.223; +0.002]
+stop 2 pushes, O1 against the named one, mean over SD of the daily $: difference band [-0.140; +0.217]
+stop 2 pushes, O2 against the named one, mean over SD of the daily $: difference band [-0.273; +0.101]
+goes to new days: stop 1 push, O1
+
+# Rows beside, stop 1 push, O1 (no word)
+step (g), + 350	lots 1620	$ a lot +1.136 [+0.949; +1.355]	$ in all +1840.2	furthest fall -47.8
+way in at + 250	lots 1660	$ a lot +1.427 [+1.158; +1.741]	$ in all +2368.5	furthest fall -47.8
+way in at + 300	lots 1641	$ a lot +1.299 [+1.080; +1.564]	$ in all +2131.1	furthest fall -68.5
+way in at + 500	lots 1602	$ a lot +0.826 [+0.667; +0.989]	$ in all +1323.5	furthest fall -42.6
+rows whose two news were not in by + 346 ms on the raw stamps: 99 of 1948
+the word without them	lots 1569	$ a lot +1.166 [+0.974; +1.392]	$ in all +1829.0	furthest fall -47.8
+a plain clock at 8.15 s for the colour	lots 1620	$ a lot +1.085 [+0.913; +1.304]	$ in all +1757.9	furthest fall -50.7
+limit at the price before the stamp, stop 1/2 push	lots 1766	$ a lot +0.556 [+0.328; +0.830]	$ in all +981.2	furthest fall -96.0
+limit at the price before the stamp, stop 1 push	lots 1734	$ a lot +0.409 [+0.222; +0.637]	$ in all +709.6	furthest fall -132.4
+limit at the price before the stamp, stop 2 pushes	lots 1683	$ a lot +0.274 [+0.153; +0.424]	$ in all +461.3	furthest fall -88.5
+limit exits with less than our size printed beyond in that ms: 219; $ in all when only that part fills and the rest waits +1818.8 (full fill +1840.2)
+every row at 500 $, no bound at all	lots 1948	$ a lot +2.387 [+1.887; +2.809]	$ in all +4650.1	furthest fall -132.5
+every row, sized, no bound	lots 1948	$ a lot +1.187 [+1.015; +1.410]	$ in all +2313.0	furthest fall -57.4
+8 and more other coins the same way in the 60 s before	lots 6	$ a lot +2.713 [NaN; NaN]	$ in all +16.3	furthest fall -1.1
+1 - 7 others	lots 94	$ a lot +0.535 [-0.152; +1.078]	$ in all +50.3	furthest fall -17.2
+alone	lots 1520	$ a lot +1.167 [+0.953; +1.408]	$ in all +1773.6	furthest fall -52.3
+a live lot of the coin and side open at our send	lots 95	$ a lot +1.402 [+0.614; +2.187]	$ in all +133.2	furthest fall -23.4
+no live lot open then	lots 1486	$ a lot +1.196 [+1.035; +1.379]	$ in all +1777.6	furthest fall -35.7
+one comes only later (hindsight)	lots 39	$ a lot -1.811 [-3.213; -0.171]	$ in all -70.6	furthest fall -70.6
+room to the price before the stamp over 0.6 %	lots 638	$ a lot +1.140 [+0.753; +1.628]	$ in all +727.4	furthest fall -55.3
+room 0.6 % and under	lots 982	$ a lot +1.133 [+0.920; +1.323]	$ in all +1112.9	furthest fall -27.0
+the rest of the coins: 1015 of their 3133 rows have every book in the store (none fetched)
+the rest of the coins, one deposit	lots 825	$ a lot +0.485 [+0.152; +0.855]	$ in all +400.0	furthest fall -73.2
+
+# The book against the prints, step (g) (no word): $ a lot
+
+## stop 1/2 push, O1
+by the book	lots 1696	$ a lot +1.097 [+0.879; +1.355]	$ in all +1860.1	furthest fall -42.3
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.04/0.20/0.95; better than the line 519 of 619
+in by the book, market ways out at the first print of our side	lots 1696	$ a lot +0.564 [+0.309; +0.913]	$ in all +956.5	furthest fall -164.9
+in and out by the prints (500 $ of the takers after the moment)	lots 1700	$ a lot +0.728 [+0.488; +1.049]	$ in all +1237.1	furthest fall -111.1
+
+## stop 1/2 push, O2
+by the book	lots 1637	$ a lot +1.484 [+1.221; +1.789]	$ in all +2428.8	furthest fall -71.3
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.04/0.20/1.04; better than the line 609 of 724
+in by the book, market ways out at the first print of our side	lots 1637	$ a lot +0.872 [+0.521; +1.280]	$ in all +1426.9	furthest fall -206.8
+in and out by the prints (500 $ of the takers after the moment)	lots 1637	$ a lot +0.997 [+0.644; +1.411]	$ in all +1632.3	furthest fall -181.1
+
+## stop 1 push, O1
+by the book	lots 1620	$ a lot +1.136 [+0.949; +1.355]	$ in all +1840.2	furthest fall -47.8
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.02/0.26/1.28; better than the line 415 of 474
+in by the book, market ways out at the first print of our side	lots 1620	$ a lot +0.696 [+0.450; +1.014]	$ in all +1127.5	furthest fall -158.7
+in and out by the prints (500 $ of the takers after the moment)	lots 1619	$ a lot +0.784 [+0.556; +1.098]	$ in all +1270.0	furthest fall -144.4
+
+## stop 1 push, O2
+by the book	lots 1584	$ a lot +1.317 [+1.099; +1.557]	$ in all +2086.9	furthest fall -64.2
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.02/0.24/1.29; better than the line 454 of 520
+in by the book, market ways out at the first print of our side	lots 1584	$ a lot +0.885 [+0.631; +1.191]	$ in all +1402.2	furthest fall -167.3
+in and out by the prints (500 $ of the takers after the moment)	lots 1581	$ a lot +1.014 [+0.769; +1.310]	$ in all +1603.4	furthest fall -146.2
+
+## stop 2 pushes, O1
+by the book	lots 1534	$ a lot +0.886 [+0.733; +1.074]	$ in all +1358.5	furthest fall -34.9
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.04/0.36/1.98; better than the line 248 of 288
+in by the book, market ways out at the first print of our side	lots 1534	$ a lot +0.628 [+0.434; +0.846]	$ in all +963.4	furthest fall -83.6
+in and out by the prints (500 $ of the takers after the moment)	lots 1534	$ a lot +0.697 [+0.504; +0.912]	$ in all +1069.1	furthest fall -88.0
+
+## stop 2 pushes, O2
+by the book	lots 1513	$ a lot +0.906 [+0.746; +1.076]	$ in all +1370.4	furthest fall -49.1
+stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 -0.04/0.36/2.01; better than the line 254 of 295
+in by the book, market ways out at the first print of our side	lots 1513	$ a lot +0.669 [+0.479; +0.881]	$ in all +1012.3	furthest fall -84.5
+in and out by the prints (500 $ of the takers after the moment)	lots 1513	$ a lot +0.730 [+0.542; +0.940]	$ in all +1105.2	furthest fall -77.8
+
+## Quiet seconds, stop 1 push, O1, by the prints (rule 1's own lots, each alone)
+lots 1408
+the wave's $ a lot +0.724 [+0.490; +1.019]
+its five quiet seconds' -0.327 [-0.472; -0.174]
+the difference +1.051 [+0.796; +1.365]
+
+## Both on one deposit of 500 $, live first (stop 1 push, O1; four grids, sums / 4; no engine: an upper edge)
+the live strategy alone	$ +1304.2	furthest fall -61.8	daily mean over SD 0.826
+the wave beside it	$ +1688.1	furthest fall -33.6	daily mean over SD 0.960
+both	$ +2992.3	furthest fall -68.6	daily mean over SD 1.023
+correlation of the days +0.53 | a grid on average: wave lots 1520, rows kept out by a live lot 150, lots cut by a live fill 15, live lots filled while a wave lot stood 20
+
+stops of the page: [0.5, 1.0, 2.0] pushes

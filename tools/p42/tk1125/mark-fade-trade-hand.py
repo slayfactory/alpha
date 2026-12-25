@@ -109,6 +109,8 @@ def prints(coin, a, b):
         for n, (time, maker, price, qty) in enumerate(rows(coin, hour, "trades", columns)):
             if a <= time <= b:
                 p = float(text(price))
+                if p <= 0:  # the vendor's file has rows of price 0
+                    continue
                 out.append((time, hour, n, p, str(text(maker)).lower() in ("true", "1"), p * float(text(qty))))
     out.sort()
     return [(x[0], x[3], x[4], x[5]) for x in out]
