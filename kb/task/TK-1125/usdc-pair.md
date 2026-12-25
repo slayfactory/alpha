@@ -35,3 +35,56 @@ Read on: D = 0.5 %, both ways together, «stood» in both columns (8 ms and 100 
 ## Attack, after the count
 
 One odd print (one row, or under 500 $); a stale standing difference after a USDC rate move (the USDCUSDT rate on the day of the largest cluster); liquidation prints of the USDC contract; first days after a listing; one night (the top day and hour); one coin. Fees of the USDC contracts for an ordinary account stand beside the gate as a share of D.
+
+## The count (measured, 25 December; code `looks/src/usdcpair/`)
+
+Tables: `kb/task/TK-1125/usdc-pair/` (`report.md`, `by_coin.tsv`, `clock.md`, `contracts.tsv`); every gap and coin-day: srv `/data/tk1125/usdc-pair/` (`gaps.tsv`, `coin_days.tsv`). 40 contracts, 3 066 coin-days, 241 million USDC rows, 486 billion $; tapes 3.3 GB in `/dev/shm/tk1125-usdc`; the count 138 s on 5 threads.
+
+**The gate as fixed: not met.** 978 gaps (>= 200) on 38 coins (>= 10), but PNUTUSDC holds 252 = 25.8 %, over a quarter. The gate is read as written; it is not moved here.
+
+| reading | gaps | coins | top coin | gate |
+|---|---|---|---|---|
+| as fixed | 978 | 38 | PNUTUSDC 25.8 % | not met |
+| without PNUTUSDC on 15 and 16 December (delisted) | 734 | 38 | WLFIUSDC 20.3 % | would be met |
+| also without WLFIUSDC on 28 November and the 2 minutes of the rate spike (arithmetic on `gaps.tsv`) | 604 | 38 | DATAIPUSDC 10.6 % | would be met |
+| fine price step alone (< 0.01 %) | 257 | 17 | WLFIUSDC 52.5 % | not met |
+| coarse price step alone | 721 | 32 | PNUTUSDC 35.0 % | not met |
+
+**PNUT.** Binance announced the delisting on 15 December, the perpetuals stopped on 16 December 11:30 UTC. 244 of its 252 gate gaps are on those two days, and 1 136 of all 2 278 «stood» gaps of 0.5 %. Without them the «stood» gap of 0.5 % is back within D/3 in a median 5 ms and never (60 s) in 0.7 of 100, against 863 ms and 7.0 with them.
+
+## The attack
+
+- **One odd print:** 122 of the 978 gaps are one aggTrades row; without them 856, still not met (PNUT 27.3 %).
+- **One night:** WLFIUSDC, 28 November, 100 gate gaps: WLFI fell from 0.035 to 0.016 between 04:00 and 06:00 UTC. A real crash, one night, one coin.
+- **The rate:** the top hour (4 December 23:00, 46 gaps on 23 coins) holds a USDCUSDT spike: spot 1.00135 -> 1.02125 inside the minute 23:09; 30 gate gaps in 23:09-23:10. That is the rate, not the thin book. The top day (16 December) is PNUT; USDCUSDT moved 9 bps that day.
+- **Stale deep price:** at 162 of the 978 the USDT contract had not printed for over 1 s; without them 816, PNUT 19.1 %, would be met.
+- **Liquidation prints:** not checked. The archive has no `liquidationSnapshot` for BTCUSDC and `aggTrades` carries no mark.
+- **First days of a listing:** 9 of 978. **A 5 % USDT stick in the same second:** 0 of the «stood» gaps.
+- **Standing difference** at the gate's gaps: |sd - 1| median 16 bps, worst tenth 136, max 2 475 (PNUT).
+- **No standing difference:** 2 833 prints of 241 million; carried, the gate has 979.
+- **After a gap's end, before 10 s of quiet** (in no gap, the brief's rule): 25 246 rows and 43.9 million $ at 0.5 %.
+- **The clocks:** SOLUSDT 10 October, 185 043 rows of the tick store equal the public `aggTrades` in transaction ms and price, all of them. SOLUSDC's answers to 76 USDT jumps peak at 0-4 ms after (31 prints a ms) against 0.23 a ms at 11-50 ms before (the 12 a ms at 1-10 ms before: a jump is stamped when its 10 ms reach 3 bps). No offset over about 10 ms is seen; the plain distance-by-lag table is flat and tells nothing.
+- **Hand check:** two gaps (BIOUSDC 29 October, TRUMPUSDC 1 December) recounted from the raw public rows with awk: the same standing difference, U, rows and $.
+
+## Fees (beside the gate)
+
+USDC-margined perpetuals, ordinary account: maker 0.0000 %, taker 0.0400 % (0.036 % paid in BNB). Secondary sources only ([Coinperps](https://www.coinperps.com/learn/best-usdc-margined-perpetual-exchanges), [KK Investing](https://kkinvesting.io/en/posts/binance-futures-trading-tutorial/), [Cipher](https://cipher-intelligence.io/blog/dex-vs-cex-trading-fees-comparison/), the last calls it a promotion); Binance's own fee page was not read. A post-only entry and a taker exit cost 0.04 % = 13 / 8 / 4 / 2 % of D = 0.3 / 0.5 / 1 / 2 %.
+
+## Drop basis
+
+| condition | whose | what it removes, with and without |
+|---|---|---|
+| «stood» (under D/4 in 8 ms and in 100 ms) | the brief | gate table, «without the stood condition» 2 606 |
+| 500 $ at D or farther | the brief | «without the 500 $» 2 278 |
+| 10 s of quiet | the brief | rows and $ in no gap, above |
+| a sample in the 5 minutes | the brief | «carried» 979 |
+| BTC, ETH apart | the brief | «with BTC and ETH» 996 |
+| stocks, metals, currencies | В-175 | 13 contracts, not downloaded |
+| every «without ...» row of the report | ours | labels only; nothing is dropped from the answer |
+
+## What to try next
+
+- **What shows:** a thin USDC print 0.5 % and more away while the USDT price stands happens on most coins and on 74 of 79 days, and usually the USDC price is the one that comes back (USDT came in about 15 of 100 without PNUT). Why: a taker walks a thin book; arbitrage refills it in milliseconds.
+- **The question a $ page must answer first:** of the gaps, those where a resting order moved with the USDT price would be filled and then closes (the back-within-100 ms kind, 495 of the 604) against those where the fill is the start of the move.
+- Delisting days, rate spikes (watch USDCUSDT) and crash nights are to be counted apart from the ordinary day.
+- Coarse-step coins hold most of the gaps but small $ (median of «stood» 202 $ against 2 148 $ on fine step): the step is to be a column of any $ page.
