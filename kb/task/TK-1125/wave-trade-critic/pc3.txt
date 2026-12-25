@@ -1,0 +1,21 @@
+rows 1745 named 1620
+## same age: index 60 s / futures 60 s ending 1.75 s before the stamp [0.19, 0.56, 0.8, 0.96, 1.16, 1.61, 2.44] 0.8 - 1.2: 52, under 0.5: 8, over 1.2: 22 of 100
+B itself 0.8 - 1.2: 37, under 0.5: 14 | part of the futures' 60 s made after the index's price [-0.27, -0.11, 0.07, 0.2, 0.42, 0.74, 0.97]
+rank corr of B with that part -0.53 with B at the same age 0.23 same half 58 | low half by B in the high half by the late part, of 100 70
+room at the same age [-2.5, -1.76, -0.87, 0.03, 0.94, 2.09, 3.19] against the page's gap [-0.35, 0.14, 0.74, 1.52, 2.57, 4.12, 5.34] corr 0.28
+## spot tapes: venue rows 3958 age of the last spot price at the send, ms [71.0, 298.60000000000036]
+rows by venue {'binance_spot': 84, 'bitget_spot': 1188, 'bybit_spot': 222, 'gate': 651, 'kucoin': 1328, 'okx_spot': 485}
+- weight on tape at least 0.01 rows 1156 named 1054 coins 42 | spot at the send / futures at the send [0.55, 0.72, 0.88, 0.97, 1.01, 1.06, 1.14] under 0.5: 4, 0.8 - 1.2: 81 | B with it: corr 0.34 same half 62 | B same age with it 0.21 | index 60 s with spot lagged 0.94 with spot at the send 0.95
+    room at the send by the spot itself [-0.69, -0.37, -0.08, 0.21, 0.75, 2.17, 3.88] | corr with the page's gap 0.51 same half 67 | spot's own way in the last 2.3 s [-0.34, 0.1, 0.91, 1.99, 3.18, 4.66, 5.65] futures' [-0.25, 0.15, 0.98, 2.11, 3.45, 5.23, 6.38] | rows where the page says low (futures alone) and the spot by the send made 0.8 of the futures' way: 74 of 100 of the low half
+- weight on tape at least 0.3 rows 804 named 737 coins 32 | spot at the send / futures at the send [0.48, 0.67, 0.85, 0.96, 1.01, 1.06, 1.15] under 0.5: 6, 0.8 - 1.2: 77 | B with it: corr 0.4 same half 64 | B same age with it 0.27 | index 60 s with spot lagged 0.95 with spot at the send 0.96
+    room at the send by the spot itself [-0.84, -0.39, -0.07, 0.23, 0.9, 2.66, 4.57] | corr with the page's gap 0.59 same half 70 | spot's own way in the last 2.3 s [-0.19, 0.25, 1.09, 2.04, 3.16, 4.44, 5.52] futures' [-0.12, 0.26, 1.21, 2.24, 3.52, 5.24, 6.51] | rows where the page says low (futures alone) and the spot by the send made 0.8 of the futures' way: 68 of 100 of the low half
+- weight on tape at least 0.5 rows 295 named 276 coins 22 | spot at the send / futures at the send [0.81, 0.89, 0.95, 0.98, 1.01, 1.06, 1.13] under 0.5: 1, 0.8 - 1.2: 92 | B with it: corr 0.24 same half 58 | B same age with it 0.12 | index 60 s with spot lagged 0.93 with spot at the send 0.94
+    room at the send by the spot itself [-0.44, -0.24, -0.06, 0.13, 0.34, 0.64, 0.84] | corr with the page's gap 0.28 same half 59 | spot's own way in the last 2.3 s [-0.25, 0.06, 0.77, 1.77, 2.71, 3.93, 5.04] futures' [-0.09, 0.18, 0.77, 1.75, 2.78, 4.02, 5.18] | rows where the page says low (futures alone) and the spot by the send made 0.8 of the futures' way: 94 of 100 of the low half
+## the held row
+held rows 156 named 142 coins 32 coin-days 65 by month {10: 121, 11: 20, 12: 15} of them by coin {'IRYSUSDT': 42, 'AGTUSDT': 23, 'QUSDT': 12, 'MAGMAUSDT': 9, 'POWERUSDT': 8} in the stretch 29
+the index in its own row: held [-0.0, 0.22, 2.91, 3.52, 4.2, 5.0, 6.15] not [0.12, 0.66, 1.07, 1.31, 1.69, 2.2, 2.54]
+held rows in the HIGH half by B (the index went too): 49 of 100, by the room 62, by B same age 38
+rank corr: size of the row with B -0.01 index in the row with B 0.09 index in the row with room -0.0 with the push 0.12
+## H 1213 of 1745 named 1119 | unit from under 6 hours of the day before 328 | H and |hour| raw [-72.48, -39.63, -11.35, 3.62, 16.37, 39.07, 65.17] | H along the run over 0: 58 of 100
+coin-days with 5+ lots where H changes sign within the day 41 of 42
+corr H with B -0.02 with room 0.05 with the way of 600 s 0.48

@@ -1,0 +1,17 @@
+open days 40 {10: 22, 11: 9, 12: 9}
+['stop 1/2 push, O1' 'stop 1/2 push, O2' 'stop 1 push, O1'
+ 'stop 1 push, O2' 'stop 2 pushes, O1' 'stop 2 pushes, O2'] 1620 720.9 210.3
+redrawn: named $ 724 fall 159 p95 222 | 2 pushes $ 680 fall 89 p95 119 | 2 pushes falls less in 100 of 100, mean/SD larger in 94, $ at an equal fall larger in 99
+deposit lost once (fall >= 500): named 0.0, 2 pushes 0.0 of 100
+same rows in both: 1513
+on them named 0.429 2 pushes 0.440, differ -0.011
+without 23-24 Oct: named n 1281 $ 765 a lot +0.597 cd [+0.37;+0.83] blk [+0.37;+0.85] blocks 14 won 62 fall 65 | 2 pushes n 1233 $ 673 a lot +0.546 cd [+0.35;+0.73] blk [+0.40;+0.70] blocks 14 won 65 fall 36
+level walk / delay: money n 1620 $ 721 a lot +0.445 cd [+0.22;+0.71] blk [+0.19;+0.78] blocks 14 won 60 | -0.04 0.40502149025926615
+money_cut n 1620 $ 804 a lot +0.496 cd [+0.28;+0.76] blk [+0.25;+0.83] blocks 14 won 60 | paired loss a lot n 1620 $ -83 a lot -0.051 cd [-0.10;+0.00] blk [-0.08;-0.00] blocks 14 won 50 | 2 pushes n 1534 $ 717 a lot +0.468 cd [+0.28;+0.68] blk [+0.29;+0.69] blocks 14 won 63
+money_50 n 1620 $ 494 a lot +0.305 cd [+0.08;+0.57] blk [+0.09;+0.60] blocks 14 won 60 | paired loss a lot n 1620 $ 227 a lot +0.140 cd [+0.08;+0.21] blk [+0.08;+0.22] blocks 14 won 58 | 2 pushes n 1534 $ 553 a lot +0.361 cd [+0.17;+0.58] blk [+0.21;+0.55] blocks 14 won 62
+money_100 n 1620 $ 312 a lot +0.193 cd [-0.02;+0.46] blk [-0.02;+0.49] blocks 14 won 60 | paired loss a lot n 1620 $ 409 a lot +0.252 cd [+0.18;+0.33] blk [+0.17;+0.35] blocks 14 won 61 | 2 pushes n 1534 $ 484 a lot +0.316 cd [+0.12;+0.54] blk [+0.16;+0.53] blocks 14 won 62
+money_print n 1620 $ 1425 a lot +0.880 cd [+0.67;+1.13] blk [+0.65;+1.18] blocks 14 won 63 | paired loss a lot n 1620 $ -704 a lot -0.435 cd [-0.49;-0.38] blk [-0.47;-0.38] blocks 14 won 11 | 2 pushes n 1534 $ 1130 a lot +0.737 cd [+0.55;+0.94] blk [+0.56;+0.95] blocks 14 won 66
+straight line: $ a lot per 10 ms -0.0252 zero at + ms 175
+blocks above 0:  11 11 8 of 14
+coins above 0 51 of 69 top 5 coins' $ {'IDOLUSDT': 97.0, 'ESPORTSUSDT': 79.0, 'QUSDT': 71.0, 'FIGHTUSDT': 65.0, 'AINUSDT': 54.0}
+top 10 lots 65.0 last quarter of the days (from 30 Nov) 105.0 best month 71
