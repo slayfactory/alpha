@@ -1,0 +1,143 @@
+pool	events
+哈基米 PancakeSwap v2 / WBNB 0xc33bacff9141da689875e6381c1932348ab4c5cb	8315
+哈基米 PancakeSwap v3 1% / USDT 0x31d3f4016ff42be89468868ba3ee3f6d70ac6f49	897
+哈基米 Uniswap v3 1% / USDT 0x3a97f913c1b534612374d3bcb7b71c7735e43d3f	728
+CLO PancakeSwap Infinity 0.007% / USDT 0x8d23f1230c18b8a6e2c7fd5f74fb5b11e3c023018438328022278fd8cd015263	17919
+CLO PancakeSwap v3 1% / USDT 0xea4d99d5fbbb904ee980c86ee2d376c36cfa0434	181
+CLO Uniswap v3 1% / USDT 0xc8f33096e3f27f7841cbf28ed87670a56c01b31f	14
+ON PancakeSwap v3 0.01% / USDT 0x4620f5c127a6055fbebb1f71327d60ff079c9060	65428
+SIREN PancakeSwap v3 1% / WBNB 0xb2af49dbf526054faf19602860a5e298a79f3d05	526
+Q PancakeSwap v3 0.01% / USDT 0x8bafe0bdd3eb9ae0539f5b32e771c1a72a189b7f	73112
+
+what	form, best L, BNB L	rows	equal (1e-6) of 100	within 0.01 %	within 0.1 %	difference % p50	p90
+哈基米	last swap, L 95, BNB as L	2164	0.1	1.6	20.4	0.2225	0.4855
+哈基米	time mean 10 s, L 95, BNB as L	2164	0.1	1.7	20.3	0.2231	0.4892
+哈基米	time mean 30 s, L 28, BNB as L	2165	0.1	2.4	23.1	0.2039	0.4187
+哈基米	time mean 60 s, L 95, BNB as L	2164	0.1	1.7	20.3	0.2281	0.5167
+哈基米	mean of the 2 largest pools, L 115, BNB as L	2160	0.1	2.2	18.1	0.3205	0.7006
+哈基米	mean of the 3 largest pools, L 29, BNB 10	2160	0.1	1.6	15.9	0.3493	0.7774
+哈基米	least median: last swap, L 1, BNB 30	2165	0.0	2.9	27.2	0.1790	0.3778
+CLO	last swap, L 6, BNB as L	2166	0.1	4.8	60.2	0.0847	0.1764
+CLO	time mean 10 s, L 6, BNB as L	2166	0.2	4.6	58.9	0.0858	0.1707
+CLO	time mean 30 s, L 11, BNB as L	2166	0.1	4.9	58.3	0.0861	0.1772
+CLO	time mean 60 s, L 2, BNB as L	2166	0.2	5.6	57.6	0.0873	0.1784
+CLO	mean of the 2 largest pools, L 11, BNB as L	2155	0.0	1.9	20.8	0.2356	0.5703
+CLO	mean of the 3 largest pools, L 27, BNB as L	2095	0.0	0.6	8.1	0.7143	15.7383
+CLO	post hoc: the last swap's own price (paid over got), L 60, BNB as L	2166	0.1	4.1	50.6	0.0993	0.2179
+CLO	post hoc: the swaps' own price by volume, 10 s, L 60, BNB as L	2166	0.1	4.0	50.0	0.0999	0.2197
+CLO	post hoc: the swaps' own price by volume, 60 s, L 0, BNB as L	2166	0.1	4.8	55.7	0.0902	0.1781
+CLO	post hoc: the swaps' own price by volume, 300 s, L 24, BNB as L	2166	0.1	4.5	39.8	0.1219	0.2798
+CLO	least median: last swap, L 6, BNB as L	2166	0.1	4.8	60.2	0.0847	0.1764
+ON	last swap, L 7, BNB as L	2166	0.0	4.2	52.6	0.0940	0.2647
+ON	time mean 10 s, L 65, BNB as L	2166	0.1	3.9	42.1	0.1247	0.4269
+ON	time mean 30 s, L 0, BNB as L	2166	0.1	5.2	53.2	0.0921	0.2735
+ON	time mean 60 s, L 1, BNB as L	2166	0.1	4.7	51.7	0.0961	0.2969
+ON	post hoc: the last swap's own price (paid over got), L 55, BNB as L	2166	0.1	3.3	42.8	0.1182	0.3776
+ON	post hoc: the swaps' own price by volume, 10 s, L 85, BNB as L	2166	0.1	3.9	39.8	0.1325	0.4743
+ON	post hoc: the swaps' own price by volume, 60 s, L 35, BNB as L	2166	0.1	3.5	43.8	0.1181	0.3686
+ON	post hoc: the swaps' own price by volume, 300 s, L 4, BNB as L	2166	0.1	4.4	37.0	0.1430	0.4546
+ON	least median: last swap, L 8, BNB as L	2166	0.0	4.3	53.5	0.0914	0.2678
+control: SIREN pancakeswapV3 part	last swap, L 2, BNB 0	2153	75.2	98.6	99.9	0.0000	0.0015
+control: SIREN pancakeswapV3 part	time mean 10 s, L 2, BNB 0	2153	73.9	97.4	99.8	0.0000	0.0020
+control: SIREN pancakeswapV3 part	time mean 30 s, L 3, BNB 0	2152	72.8	95.9	99.6	0.0000	0.0023
+control: SIREN pancakeswapV3 part	time mean 60 s, L 2, BNB 0	2152	71.0	94.2	99.3	0.0000	0.0033
+control: SIREN pancakeswapV3 part	post hoc: the last swap's own price (paid over got), L 120, BNB as L	2152	0.0	0.0	0.0	0.9655	1.0578
+control: SIREN pancakeswapV3 part	post hoc: the swaps' own price by volume, 10 s, L 120, BNB as L	2152	0.0	0.0	0.0	0.9655	1.0578
+control: SIREN pancakeswapV3 part	post hoc: the swaps' own price by volume, 60 s, L 85, BNB as L	2152	0.0	0.0	0.1	0.9681	1.0423
+control: SIREN pancakeswapV3 part	post hoc: the swaps' own price by volume, 300 s, L 85, BNB as L	2152	0.0	0.0	0.1	0.9621	1.0399
+control: SIREN pancakeswapV3 part	least median: last swap, L 2, BNB 0	2153	75.2	98.6	99.9	0.0000	0.0015
+control: Q pancakeswapV3 part	last swap, L 2, BNB as L	719	95.3	95.4	99.7	0.0000	0.0000
+control: Q pancakeswapV3 part	time mean 10 s, L 0, BNB as L	719	42.6	70.5	99.4	0.0023	0.0298
+control: Q pancakeswapV3 part	time mean 30 s, L 2, BNB as L	719	9.0	31.8	92.4	0.0197	0.0872
+control: Q pancakeswapV3 part	time mean 60 s, L 0, BNB as L	719	2.5	19.2	83.9	0.0376	0.1246
+control: Q pancakeswapV3 part	post hoc: the last swap's own price (paid over got), L 2, BNB as L	719	1.8	86.4	99.7	0.0031	0.0135
+control: Q pancakeswapV3 part	post hoc: the swaps' own price by volume, 10 s, L 1, BNB as L	719	1.9	67.3	99.2	0.0048	0.0312
+control: Q pancakeswapV3 part	post hoc: the swaps' own price by volume, 60 s, L 0, BNB as L	719	0.3	20.0	89.0	0.0345	0.1037
+control: Q pancakeswapV3 part	post hoc: the swaps' own price by volume, 300 s, L 35, BNB as L	719	0.3	4.9	43.4	0.1153	0.3356
+control: Q pancakeswapV3 part	least median: last swap, L 2, BNB as L	719	95.3	95.4	99.7	0.0000	0.0000
+beside: SIREN Alpha part	last swap, L 17, BNB as L	2153	0.0	1.3	13.0	0.4436	1.6873
+beside: SIREN Alpha part	time mean 10 s, L 17, BNB as L	2153	0.0	1.3	12.9	0.4425	1.6873
+beside: SIREN Alpha part	time mean 30 s, L 110, BNB 3	2152	0.0	1.1	13.1	0.4534	1.6931
+beside: SIREN Alpha part	time mean 60 s, L 80, BNB as L	2152	0.0	1.1	13.0	0.4515	1.6999
+beside: SIREN Alpha part	post hoc: the last swap's own price (paid over got), L 21, BNB as L	2153	0.0	0.5	4.1	0.7359	1.2614
+beside: SIREN Alpha part	post hoc: the swaps' own price by volume, 10 s, L 21, BNB as L	2153	0.0	0.5	4.1	0.7359	1.2614
+beside: SIREN Alpha part	post hoc: the swaps' own price by volume, 60 s, L 40, BNB 15	2153	0.0	0.5	4.2	0.7358	1.2583
+beside: SIREN Alpha part	post hoc: the swaps' own price by volume, 300 s, L 21, BNB as L	2153	0.0	0.5	4.0	0.7346	1.2586
+beside: SIREN Alpha part	least median: last swap, L 0, BNB 15	2154	0.0	1.3	12.9	0.4411	1.6881
+
+at one lag common to all, the second best coin's share equal is at most 0.1 of 100 (time mean 30 s, L 28): 哈基米 0.1, CLO 0.1, ON 0.0
+at one lag common to all, the second best coin's median is at least 0.0905 % (time mean 10 s, L 9): 哈基米 0.1848, CLO 0.0860, ON 0.0905
+WORD: no
+post hoc, at one lag common to all, the second best coin's share equal is at most 0.1 of 100 (post hoc: the swaps' own price by volume, 60 s, L 55)
+post hoc, at one lag common to all, the second best coin's median is at least 0.0900 % (post hoc: the last swap's own price (paid over got), L 12)
+
+哈基米	part over pool less 1, % p10 / p50 / p90	-0.3555 / -0.0881 / 0.2155
+哈基米	last swap 0 - 3 s old	100	0.0	3.0	30.0	0.1759	0.4566
+哈基米	last swap 3 - 60 s old	852	0.1	2.7	27.0	0.1734	0.3832
+哈基米	last swap over 60 s old	1213	0.0	3.1	27.0	0.1836	0.3644
+哈基米	day 1 October, swaps in the dominant pool 1965	718	0.0	4.0	32.9	0.1570	0.3058
+哈基米	day 1 November, swaps in the dominant pool 1763	720	0.1	1.8	17.5	0.2187	0.4317
+哈基米	day 1 December, swaps in the dominant pool 4549	727	0.0	2.9	31.1	0.1650	0.3597
+哈基米	steps of 2 minutes with no swap in them nor 2 minutes before: 468, the part moved in 26.9 of 100, our futures' part in 84.6 (all steps: 2161, 66.5)
+CLO	part over pool less 1, % p10 / p50 / p90	-0.1748 / -0.0830 / -0.0038
+CLO	last swap 0 - 3 s old	299	0.0	3.7	59.9	0.0858	0.1988
+CLO	last swap 3 - 60 s old	1484	0.2	5.7	64.2	0.0784	0.1667
+CLO	last swap over 60 s old	383	0.0	2.1	44.9	0.1075	0.1817
+CLO	day 1 October, swaps in the dominant pool 5677	719	0.3	7.6	81.5	0.0521	0.1285
+CLO	day 1 November, swaps in the dominant pool 2752	720	0.0	1.0	31.0	0.1231	0.1971
+CLO	day 1 December, swaps in the dominant pool 9380	727	0.1	5.6	68.0	0.0776	0.1601
+CLO	steps of 2 minutes with no swap in them nor 2 minutes before: 40, the part moved in 2.5 of 100, our futures' part in 80.0 (all steps: 2161, 88.8)
+ON	part over pool less 1, % p10 / p50 / p90	-0.1867 / -0.0440 / 0.2071
+ON	last swap 0 - 3 s old	627	0.0	3.3	39.9	0.1288	0.3389
+ON	last swap 3 - 60 s old	1368	0.0	4.1	56.8	0.0863	0.2457
+ON	last swap over 60 s old	171	0.0	9.4	76.6	0.0656	0.1645
+ON	day 1 October, swaps in the dominant pool 7110	719	0.0	8.3	88.0	0.0516	0.1080
+ON	day 1 November, swaps in the dominant pool 44124	720	0.0	2.1	26.0	0.1614	0.3261
+ON	day 1 December, swaps in the dominant pool 13990	727	0.0	2.5	46.5	0.1066	0.2842
+ON	steps of 2 minutes with no swap in them nor 2 minutes before: 4, the part moved in 0.0 of 100, our futures' part in 50.0 (all steps: 2161, 95.6)
+control: SIREN pancakeswapV3 part	part over pool less 1, % p10 / p50 / p90	-0.0007 / -0.0000 / 0.0006
+control: SIREN pancakeswapV3 part	last swap 0 - 3 s old	15	60.0	73.3	93.3	0.0000	0.0213
+control: SIREN pancakeswapV3 part	last swap 3 - 60 s old	121	71.1	99.2	100.0	0.0000	0.0014
+control: SIREN pancakeswapV3 part	last swap over 60 s old	2017	75.6	98.8	99.9	0.0000	0.0015
+control: SIREN pancakeswapV3 part	day 1 October, swaps in the dominant pool 149	707	74.8	98.3	99.9	0.0000	0.0021
+control: SIREN pancakeswapV3 part	day 1 November, swaps in the dominant pool 221	720	76.7	98.9	99.9	0.0000	0.0008
+control: SIREN pancakeswapV3 part	day 1 December, swaps in the dominant pool 118	726	74.2	98.6	99.9	0.0000	0.0020
+control: SIREN pancakeswapV3 part	steps of 2 minutes with no swap in them nor 2 minutes before: 1804, the part moved in 99.5 of 100, our futures' part in 84.9 (all steps: 2149, 99.6)
+control: Q pancakeswapV3 part	part over pool less 1, % p10 / p50 / p90	-0.0000 / -0.0000 / 0.0000
+control: Q pancakeswapV3 part	last swap 0 - 3 s old	203	85.2	85.7	99.0	0.0000	0.0184
+control: Q pancakeswapV3 part	last swap 3 - 60 s old	501	99.2	99.2	100.0	0.0000	0.0000
+control: Q pancakeswapV3 part	last swap over 60 s old	15	100.0	100.0	100.0	0.0000	0.0000
+control: Q pancakeswapV3 part	day 1 October, swaps in the dominant pool 13188	719	95.3	95.4	99.7	0.0000	0.0000
+control: Q pancakeswapV3 part	day 1 November, swaps in the dominant pool 51999	0	0.0	0.0	0.0	NaN	NaN
+control: Q pancakeswapV3 part	day 1 December, swaps in the dominant pool 7384	0	0.0	0.0	0.0	NaN	NaN
+control: Q pancakeswapV3 part	steps of 2 minutes with no swap in them nor 2 minutes before: 0, the part moved in 0.0 of 100, our futures' part in 0.0 (all steps: 717, 99.7)
+beside: SIREN Alpha part	part over pool less 1, % p10 / p50 / p90	-0.4489 / 0.2565 / 1.7162
+beside: SIREN Alpha part	last swap 0 - 3 s old	17	0.0	0.0	0.0	1.1508	2.0666
+beside: SIREN Alpha part	last swap 3 - 60 s old	126	0.0	0.0	4.8	0.7632	1.8499
+beside: SIREN Alpha part	last swap over 60 s old	2011	0.0	1.4	13.5	0.4175	1.6554
+beside: SIREN Alpha part	day 1 October, swaps in the dominant pool 149	707	0.0	0.0	0.6	1.4199	1.8916
+beside: SIREN Alpha part	day 1 November, swaps in the dominant pool 221	720	0.0	2.4	19.4	0.2671	0.6670
+beside: SIREN Alpha part	day 1 December, swaps in the dominant pool 118	727	0.0	1.7	18.3	0.3074	0.7576
+beside: SIREN Alpha part	steps of 2 minutes with no swap in them nor 2 minutes before: 1804, the part moved in 68.8 of 100, our futures' part in 84.8 (all steps: 2150, 71.6)
+
+coins (same minute)	rows	correlation of part over pool	median difference of the two, %	median of each alone, %
+哈基米 and CLO	2149	0.17	0.1678	0.1788 / 0.0846
+哈基米 and ON	2148	-0.14	0.1986	0.1787 / 0.0912
+哈基米 and SIREN	1571	0.21	0.3191	0.1854 / 0.3014
+CLO and ON	2155	-0.15	0.0940	0.0846 / 0.0910
+CLO and SIREN	1574	0.13	0.3293	0.0961 / 0.3012
+ON and SIREN	1573	-0.16	0.3530	0.1187 / 0.3014
+
+Alpha part against	what	rows	equal (1e-6) of 100	within 0.01 %	within 0.1 %	difference % p50	p90
+哈基米	our futures' part of the row	2166	0.0	2.9	28.6	0.1912	0.4730
+哈基米	Gate's part of the row	2166	0.0	2.4	26.2	0.2023	0.6073
+哈基米	MEXC's part of the row	1439	0.0	0.9	8.9	0.3990	0.8619
+哈基米	the mark at the stamp	2165	0.0	4.0	36.4	0.1516	0.4096
+CLO	our futures' part of the row	2166	0.0	0.0	3.6	0.2750	0.4207
+CLO	MEXC's part of the row	2165	0.0	3.2	31.5	0.1657	0.4424
+CLO	the mark at the stamp	2165	0.0	0.1	3.8	0.2565	0.3897
+ON	our futures' part of the row	2166	0.0	0.4	6.6	0.3501	0.5375
+ON	Gate's part of the row	2166	0.1	3.0	32.9	0.1623	0.3819
+ON	MEXC's part of the row	2165	0.0	3.3	28.5	0.1907	0.5798
+ON	the mark at the stamp	2165	0.0	0.6	7.7	0.3245	0.4804
+beside: SIREN Alpha part	the row's own pancakeswapV3 part	2165	0.0	1.2	13.0	0.4538	1.6838
