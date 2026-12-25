@@ -9,6 +9,7 @@ pub mod gate;
 pub mod held;
 pub mod tables;
 pub mod tape;
+pub mod turned;
 pub mod way;
 
 #[cfg(test)]
