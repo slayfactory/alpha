@@ -53,14 +53,15 @@ Looks: 493200.
 
 ## The good fills of D 1 %, 4 ms: the book after the sweep
 
-Book states only. Quotes are told from the fair at the fill, our way positive (bps); the side we leave to: the bids for a buy.
+Book states only. Quotes are told from the fair at the fill, our way positive (bps); the side we leave to: the bids for a buy. A state older than 1 s is no book; «stamped after the sweep» counts the states stamped after the ms of the print that filled, the rest are the book from before it or inside it.
 
-| ms after | fills with a book | quote we leave to: median / worst tenth | other quote: median / worst tenth | $ at it: median / 10th | $ within 0.1 %: median / 10th | $ within 0.3 %: median / 10th |
-|---|---|---|---|---|---|---|
-| 4 | 114 of 114 | -11.7 / -125.6 | 5.3 / 49.6 | 358 / 19 | 2437 / 162 | 12970 / 716 |
-| 8 | 114 of 114 | -12.1 / -121.0 | 5.3 / 49.6 | 358 / 18 | 2256 / 229 | 10682 / 716 |
-| 20 | 114 of 114 | -31.8 / -150.3 | 0.0 / 39.6 | 395 / 30 | 2091 / 229 | 8373 / 846 |
-| 100 | 114 of 114 | -41.2 / -145.4 | -17.4 / 30.8 | 286 / 19 | 1291 / 43 | 5044 / 463 |
+| ms after | fills with a book | stamped after the sweep | quote we leave to: median / worst tenth | other quote: median / worst tenth | $ at it: median / 10th | $ within 0.1 %: median / 10th | $ within 0.3 %: median / 10th |
+|---|---|---|---|---|---|---|---|
+| 4 | 111 of 114 | 16 | -11.7 / -120.3 | 5.3 / 40.7 | 367 / 19 | 2437 / 162 | 12970 / 716 |
+| 8 | 111 of 114 | 24 | -12.1 / -120.3 | 5.3 / 40.7 | 367 / 18 | 2256 / 229 | 9961 / 716 |
+| 20 | 111 of 114 | 69 | -31.8 / -150.1 | 0.0 / 34.1 | 436 / 30 | 2091 / 229 | 7942 / 846 |
+| 100 | 111 of 114 | 110 | -41.2 / -138.6 | -17.4 / 26.3 | 300 / 19 | 1226 / 43 | 4841 / 463 |
+| the first state after | 111 of 114 | 111 | -49.7 / -156.7 | -12.0 / 33.2 | 390 / 30 | 1190 / 159 | 5004 / 515 |
 
 ## The book against the prints (hours of the D 1 % episodes)
 

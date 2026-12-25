@@ -1,4 +1,5 @@
 use super::engine::{median, Engine, Gap, Print};
+use super::word::{first_after, BOOK_MS};
 
 const T0: i64 = 1_700_000_000_000;
 
@@ -118,4 +119,15 @@ fn the_median_of_an_even_count_is_between_the_two() {
     assert_eq!(median(&mut [4.0, 1.0, 3.0, 2.0]), Some(2.5));
     assert_eq!(median(&mut [3.0, 1.0, 2.0]), Some(2.0));
     assert_eq!(median(&mut []), None);
+}
+
+#[test]
+fn a_state_stamped_before_the_sweep_is_not_the_first_after_it() {
+    // before the sweep and inside its ms, though it still holds 20 ms later
+    assert!(!first_after(T0 - 5, T0 + 20, T0));
+    assert!(!first_after(T0, T0 + 20, T0));
+    assert!(first_after(T0 + 3, T0 + 20, T0));
+    // a later message of the same ms follows; more than 1 s later is no book
+    assert!(!first_after(T0 + 3, T0 + 3, T0));
+    assert!(!first_after(T0 + BOOK_MS + 1, i64::MAX, T0));
 }

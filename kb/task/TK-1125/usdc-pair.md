@@ -1,5 +1,7 @@
 # TK-1125, H-564: two contracts of one coin, USDC against USDT (blind count)
 
+**The end (25.12): put away, as real and too small; nothing runs after this. The page: `usdc-one-percent-draft.md`.**
+
 Written and committed before anything was counted. No $ result, no lot, no exit.
 
 Owner: «в общем мой адвайс такой - искать взлом рынка в другом месте» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты» · «поверхностные выводы ложно положителные ложноотрицательные не нужны» · «не забывай проверять себя в спеке на хуйню».
@@ -16,6 +18,7 @@ Read on: D = 0.5 %, both ways together, «stood» in both columns (8 ms and 100 
 
 - Days 1 October - 18 December 2026 (UTC), 79 days; nothing before or after is read.
 - Every USDT-M perpetual quoted in USDC with `underlyingType` COIN that has a public `aggTrades` file in those days, whose coin has a USDT perpetual in the tick store. Stocks, metals, currencies, indices are out (owner's decision В-175). BTC and ETH are counted and shown apart. Every contract and day left out is listed with its cause.
+- The public archive lacks 27 October 00:02:46 - 00:30:06 UTC in all 38 contracts of that day; no gap lies there. The other coin-days equal the exchange's daily candles but for the prints of midnight and PNUTUSDC's settlement (verifier).
 - Prints: `data.binance.vision`, `data/futures/um/daily/aggTrades`; the USDT side from `/data/p42-tk599/tick-store` (built from the same archive; the equality of the two clocks is proved on one coin-day before the count is read). $ = price x quantity, 1 USDC taken as 1 $.
 
 ## Definitions
@@ -112,16 +115,18 @@ Fixed before any quote is compared with our price:
 | 1 | 208 | 15 | 2.4 % | 2.4 % | 4.3 % | 14.9 % |
 | 0.5 (300 of 1 021, seed 1) | 300 | 14 | 7.0 % (3.6 … 10.4) | 8.3 % | 12.7 % | 30.3 % |
 
-- All 5 hits at D 1 % were in the book standing at the pass, none came with a later state; 2 were gone again by 4 ms. $ at our price or better on a hit: median 92 thousand.
+- All 5 were in the book standing at the pass, and in all 5 our order was set (0 - 5 ms before) after that book (14 - 129 ms old): a post-only order would have been refused. The 4 ms are mostly a blank: 20 of 208 have a state inside them, 173 have none, 15 have no book. By the first state after the pass (17 ms at the middle) the quote stood at our price in 17 of 208 (8.2 %, band 3.9 … 13.2; verifier). $ at our price or better on a hit: median 92 thousand.
 - **The book of the same hours** (a look a second): spread median 4.3 bps, worst tenth 13.5; $ within 0.1 % of the best a side 5 213 (worst tenth 920), within 0.3 % 28 135 (6 589); the best quote has stood 776 ms at the middle.
-- **After the 114 good fills** (bps from the fair at the fill, our way positive; the side we leave to): median -11.7 / -12.1 / -31.8 / -41.2 at 4 / 8 / 20 / 100 ms, worst tenth -126 / -121 / -150 / -145; $ within 0.3 % of that side's best 12 970 / 10 682 / 8 373 / 5 044. Book states, no result of a lot.
+- **After the 114 good fills** (bps from the fair at the fill, our way positive; the side we leave to). The state used is stamped after the sweep in 16 / 24 / 69 / 110 of 114 at 4 / 8 / 20 / 100 ms: the first two columns are the book before it. The first state after the sweep (111 fills, 17 ms at the middle): - 49.7 (band - 69 … - 39), worst tenth - 157, at our own price or beyond it in 41 of 111; at 100 ms - 41.2, in 30 of 110. $ within 0.3 % at 100 ms: 5 044. In the table made again (states older than 1 s out, 111 of 114) that $ is 4 841, and 5 004 at the first state after. Book states, no result of a lot.
 
 ### Attack
 
-- **What the quote test cannot see:** a faster taker who would sell into our bid because it is there. Our price would have been first on its side in 26 of 193 (a taker of that side printed within 4 ms in 3, within 100 ms in 9); no print at our very price. Even all 26 and all 15 no-book added to the 5 hits are 46 of 208, under half. At D 0.5 %: 41 of 286, 11 and 20.
-- **The vendor's book is coarser than the tape:** messages 38 ms apart at the middle, so a quote that comes and goes between two of them is not in it. This is the weakest point of a 4 ms claim; the standing book, which decided all 5 hits, is 26 ms old at the middle.
+- **What the quote test cannot see:** a faster taker who would sell into our bid because it is there. Our price would have been first on its side in 26 of 193 (a taker of that side printed within 4 ms in 3, within 100 ms in 9); no print at our very price. At D 0.5 %: 41 of 286, 11 and 20. The ceiling, up to the first state after the pass: 70 of 208 (33.7 %, band 26 … 41) with the quote at our price, our price first on its side, takers who could have eaten every better quote, and no book; 87 (41.8 %, band 33 … 49) if better quotes of under 500 $ are taken as none. Under half in every reading. On the 25 bad fills that did happen the same test finds 2 within 4 ms and 10 by the first state, so about 42 of 208 is the estimate (model; verifier).
+- **The vendor's book is coarser than the tape:** messages 38 ms apart at the middle, so a quote that comes and goes between two of them is not in it. This is the weakest point of a 4 ms claim; the standing book, which decided all 5 hits, is 26 ms old at the middle. The next message comes within 4 ms of a print in 27 of 100, within 38 in 96: bundles, so silence is a blank. 35 of 360 files hold a second snapshot (80 restarts).
 - **Its clock:** the first print of a taker's millisecond meets the best quote of the book at T - 1 most often at lag 0 (64 %; 62 % at -4 ms, 57 % at +4 ms, 30 % at +20 ms): no lag over a few ms. At lag 0, 14 % print inside the spread and 22 % past the best: what happened between two messages.
 - **Crossed book:** 0 of 6.5 million states. No chain break, no hour absent.
 - **Not checked:** the queue our order would have had at a price the quote only reached; books of the other 721 episodes at D 0.5 %; the shut half.
 
-**What to try next:** the $ page for D 1 % with the pierced orders counted as not hit, and the 26 «first on our side» named in it as the exposed kind; the good fills' exit side drifting from -12 to -41 bps within 100 ms says the way out is to be read at our delay, not at the fill's ms.
+The page is put away (critic: real and too small, `usdc-one-percent-draft.md`); the line below holds for the day it is opened again.
+
+**What to try next:** The $ page for D 1 % with: an order refused when the last known book stands through its price (5 of the 208, 24 of the 232 fills, 8 of the 114 good ones); the pierced orders in two rows, 42 and 87 of 208 hit (by the critic's 350 $ for all 208 about 71 $ and 146 $ of the plan's 317 $, model); the way out from the first book stamped after the fill and our delay, so from - 50 and not from - 12.

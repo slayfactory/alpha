@@ -3,7 +3,9 @@
 use super::books::Key;
 use super::engine::f;
 use super::pierce::{Episode, Fill, D, DAY_MS};
-use super::word::{reaches, After, Answer, Question, Sampled, Seen, State, LAGS, WINDOWS};
+use super::word::{
+    reaches, After, Answer, Question, Sampled, Seen, State, BOOK_MS, LAGS, WINDOWS,
+};
 use crate::behind::below;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -29,7 +31,7 @@ fn q(mut v: Vec<f64>, at: usize) -> f64 {
 
 /// The kind of an episode by the book standing when the fair passed our price.
 fn booked(s: &Seen) -> Option<State> {
-    s.standing.filter(|x| x.age <= 1_000)
+    s.standing.filter(|x| x.age <= BOOK_MS)
 }
 
 /// Hit within `h` ms: the opposite quote stands at our price or through it at `pass` or in a state stamped in the window.
@@ -80,7 +82,7 @@ pub(super) fn blind_books(s: &mut String, q_: &Question, answers: &[(Key, Answer
         for a in answers {
             for (_, _, seen) in a.1.seen.iter().filter(|x| x.0 == d) {
                 match seen.standing {
-                    Some(st) if st.age <= 1_000 => ages.push(f(st.age)),
+                    Some(st) if st.age <= BOOK_MS => ages.push(f(st.age)),
                     _ => {
                         none += 1;
                         missing += usize::from(!a.1.hour.present);
@@ -236,8 +238,12 @@ pub(super) fn shape_tables(s: &mut String, q_: &Question, answers: &[(Key, Answe
         q(age, 90),
         spread.len()
     );
-    let _ = writeln!(s, "\n## The good fills of D 1 %, 4 ms: the book after the sweep\n\nBook states only. Quotes are told from the fair at the fill, our way positive (bps); the side we leave to: the bids for a buy.\n\n| ms after | fills with a book | quote we leave to: median / worst tenth | other quote: median / worst tenth | $ at it: median / 10th | $ within 0.1 %: median / 10th | $ within 0.3 %: median / 10th |\n|---|---|---|---|---|---|---|");
-    for (w, h) in WINDOWS.iter().enumerate() {
+    let _ = writeln!(s, "\n## The good fills of D 1 %, 4 ms: the book after the sweep\n\nBook states only. Quotes are told from the fair at the fill, our way positive (bps); the side we leave to: the bids for a buy. A state older than 1 s is no book; «stamped after the sweep» counts the states stamped after the ms of the print that filled, the rest are the book from before it or inside it.\n\n| ms after | fills with a book | stamped after the sweep | quote we leave to: median / worst tenth | other quote: median / worst tenth | $ at it: median / 10th | $ within 0.1 %: median / 10th | $ within 0.3 %: median / 10th |\n|---|---|---|---|---|---|---|---|");
+    let marks = WINDOWS
+        .iter()
+        .map(|h| h.to_string())
+        .chain(std::iter::once("the first state after".to_string()));
+    for (w, mark) in marks.enumerate() {
         let rows: Vec<(Fill, After)> = answers
             .iter()
             .flat_map(|a| a.1.after.iter().filter(|x| x.1 == w))
@@ -259,9 +265,10 @@ pub(super) fn shape_tables(s: &mut String, q_: &Question, answers: &[(Key, Answe
         };
         let _ = writeln!(
             s,
-            "| {h} | {} of {} | {:.1} / {:.1} | {:.1} / {:.1} | {:.0} / {:.0} | {:.0} / {:.0} | {:.0} / {:.0} |",
+            "| {mark} | {} of {} | {} | {:.1} / {:.1} | {:.1} / {:.1} | {:.0} / {:.0} | {:.0} / {:.0} | {:.0} / {:.0} |",
             rows.len(),
             q_.asked.good.len(),
+            rows.iter().filter(|x| x.1.stamped_after).count(),
             q(quote(true), 50),
             q(quote(true), 10),
             q(quote(false), 50),

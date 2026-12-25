@@ -16,6 +16,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 pub(super) const WINDOWS: [i64; 4] = [4, 8, 20, 100];
+/// A book state older than this is no book.
+pub(super) const BOOK_MS: i64 = 1_000;
 /// The book's stamp is tried this far from the print's, ms (the book of T - 1 + lag).
 pub(super) const LAGS: [i64; 9] = [-200, -100, -20, -4, 0, 4, 20, 100, 200];
 
@@ -62,9 +64,16 @@ fn state(book: &Book, at: i64, buy: bool, px: f64) -> State {
     }
 }
 
-/// The quotes and $ of the side we leave to, `h` ms after a good fill's sweep.
+/// Whether a state may be told as the first after a sweep: stamped after its ms (not before it, not inside it), no later state of the same ms to come, within `BOOK_MS`.
+pub(super) fn first_after(stamp: i64, next: i64, sweep: i64) -> bool {
+    stamp > sweep && next > stamp && stamp - sweep <= BOOK_MS
+}
+
+/// The quotes and $ of the side we leave to, beside a good fill's sweep.
 #[derive(Clone, Copy)]
 pub(super) struct After {
+    /// the state is stamped after the sweep's ms; else it is the book from before the sweep, or inside its ms
+    pub(super) stamped_after: bool,
     pub(super) bid: f64,
     pub(super) ask: f64,
     pub(super) usd: [f64; 3],
@@ -96,6 +105,19 @@ pub(super) struct Question<'a> {
     pub(super) asked: &'a Asked,
     pub(super) dir: &'a Path,
     pub(super) tape: &'a Path,
+}
+
+/// The state as a good fill sees it: a lot bought is left by selling into the bids.
+fn after(book: &Book, fill: &Fill) -> Option<After> {
+    let side = fill.buy;
+    let (bid, ask, best) = (book.best(true)?, book.best(false)?, book.best(side)?);
+    let at_best = book.usd(side, |p| (p - best).abs() < best * 1e-9);
+    Some(After {
+        stamped_after: book.t > fill.t,
+        bid,
+        ask,
+        usd: [at_best, book.within(side, 0.001), book.within(side, 0.003)],
+    })
 }
 
 enum Point {
@@ -177,6 +199,7 @@ impl Question<'_> {
         points.sort_by_key(|p| p.0);
         let mut seen: Vec<Seen> = vec![Seen::default(); mine.len()];
         let mut next_point = 0usize;
+        let mut firsts = vec![false; good.len()];
         let mut see = |book: &Book, next: i64, out: &mut Answer| {
             let sample = &mut out.sampled;
             if shape && book.t >= start {
@@ -197,6 +220,14 @@ impl Question<'_> {
                             state(book, book.t, e.first.buy, e.first.px),
                         ));
                     }
+                }
+            }
+            // row `WINDOWS.len()` of the good fills: the first state after the sweep
+            for ((i, g), done) in good.iter().zip(firsts.iter_mut()) {
+                if !*done && first_after(book.t, next, g.t) {
+                    *done = true;
+                    out.after
+                        .extend(after(book, g).map(|a| (*i, WINDOWS.len(), a)));
                 }
             }
             while points.get(next_point).is_some_and(|p| p.0 < next) {
@@ -220,23 +251,10 @@ impl Question<'_> {
                         let Some((_, g)) = good.iter().find(|x| x.0 == *i) else {
                             continue;
                         };
-                        // a lot bought is left by selling into the bids
-                        let bid = g.buy;
-                        let (Some(b), Some(a), Some(best)) =
-                            (book.best(true), book.best(false), book.best(bid))
-                        else {
+                        if at - book.t > BOOK_MS {
                             continue;
-                        };
-                        let at_best = book.usd(bid, |p| (p - best).abs() < best * 1e-9);
-                        out.after.push((
-                            *i,
-                            *w,
-                            After {
-                                bid: b,
-                                ask: a,
-                                usd: [at_best, book.within(bid, 0.001), book.within(bid, 0.003)],
-                            },
-                        ));
+                        }
+                        out.after.extend(after(book, g).map(|a| (*i, *w, a)));
                     }
                     Point::Second => {
                         let (Some(b), Some(a)) = (book.best(true), book.best(false)) else {
