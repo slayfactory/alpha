@@ -11,7 +11,7 @@
 mod fetch;
 mod leaders;
 mod plan;
-mod read;
+pub(crate) mod read;
 
 use anyhow::{bail, Result};
 use std::path::PathBuf;

@@ -3,9 +3,9 @@
 Page: `mark-who-draft.md` (= PS-1568). Critic of the page: `docs/research/reviews/tk1125-critic-2026-12-25-mark-who.md`. 1 October - 18 December 2026 (question 1: to 10 December 20:00 UTC, the end of the vendor's list). Money: none. No price after a stamp, no lot: $ of prints only. No critic of this result yet.
 
 ## Result first
-- **Question 2, the page's word: «stops by the mark stand at round prices».** Size + 0.032 [+ 0.024; + 0.040] in y, all 1 000 deals under, the later window + 0.002. About 3 % more flow: **not of use for the size** (the line is 0.22).
-- **What changes the reading:** the other side's $ rise there too (+ 0.019), so only + 0.014 [+ 0.006; + 0.021] is one-sided, and in the rows with no liquidation the one-sided part is not seen (+ 0.005 [- 0.005; + 0.015]).
-- **Question 1, the page's word: «others act with the wave».** Where exactly one liquidation order is known, it is 13 % of the forced side's mean $ in the first 300 ms (2 761 of 21 469 $).
+- **Question 2.** When a row of the mark crosses a round price, the flow of its first 300 ms is 3 % larger (+ 0.032 [+ 0.024; + 0.040], all 1 000 deals under), on both sides (the other + 0.019) and only in the wave's window. By the letter of the page the word is «stops by the mark stand at round prices»; what is shown is «orders called by the row stand there, on both sides». With no liquidation the one-sided part is not seen (+ 0.005 [- 0.005; + 0.015]). **Not of use for the size** (the line is 0.22).
+- **Where the level is untouched (the mark at its hour's new extreme) it is + 0.153 [+ 0.119; + 0.187], where the mark was there within the hour + 0.017 (verifier, seen days, a lead without a word).** His cut: the mark stands at its own hour's new extreme, so the round price was not reached within that hour; one of about 35 cuts he printed.
+- **Question 1.** By the letter «others act with the wave». True where a liquidation stands: the rest without the known order + 0.53 [+ 0.47; + 0.60] over the window half a second later. Where none stands the rows do not rise (+ 0.02), the twins fall (- 0.18); the wave's own part is + 0.08 [+ 0.05; + 0.11], and none where the futures went under 0.3 % (- 0.00 [- 0.03; + 0.03]) (verifier). Where exactly one liquidation order is known, it is 13 % of the forced side's mean $ in the first 300 ms (2 761 of 21 469 $). A row's share: median 16 %, half and more in 16 of 100 rows (verifier). Rows with a liquidation hold 87 % of the forced side's $.
 - **Beside, without a word:** the mark crossing the last hour's / the day's high or low looks large (+ 0.24 / + 0.23), and it is **not the crossing**: among rows whose last price already stands beyond that level it is + 0.04 [- 0.00; + 0.08] / + 0.01 [- 0.04; + 0.06].
 
 y = log of ($ of the forced side in [0; + 300) ms of the stamp + u) over (the same in [- 400; - 100) + u), u = 0.2 % of the $ of the last minute + 10 $.
@@ -54,8 +54,8 @@ Rows of 1 % and more; excess = y less the mean y of five nearest quiet seconds w
 - By 10 ms (`q1-ms.tsv`), $ of the rows per 10 ms: «one» goes from about 270 to 900 - 970 at + 50 ... + 150 ms, «more» from about 450 to 1 700 - 1 900, «none» from about 125 to 160 - 175.
 
 ## What it changes
-- By the page's «What for»: yes but small, so **the size of the row is what foretells the push; H-550 rests** until another place for stops has its own reason.
-- A lead, not a finding: rows whose last price stands beyond the hour's extreme carry large $ whether the mark crosses it or not (mean 15 450 $ in the window where it does not, 5 393 $ in all rows not crossed). The state is known before the row. It needs its own page and new days.
+- The size of the row foretells the push, the round price adds 3 %. H-550 rests, but for one place with its own reason: a round price the mark has not touched for an hour, on new days.
+- A lead, not a finding: rows whose last price stands beyond the hour's extreme carry large $ whether the mark crosses it or not (mean 15 450 $ in the window where it does not, 5 393 $ in all rows not crossed). The state is known before the row. It needs its own page and new days. The state is where liquidations are: 51 of 100 rows against 17; with size, $ and the 10 s move held 1.8 times the $; with no liquidation it adds nothing (verifier).
 
 ## What it cannot say
 - Whether anyone is called by the mark or reads it: a stamp of our tape is early by up to 100 ms, and the row can be counted from the spot before its stamp.
@@ -91,7 +91,7 @@ The page's cut (the half hour before a delisting) takes 156 rows of 1 % and more
 5. Rows added after the first tables were seen, as attacks, no word: the other side, forced less other, the end not counted, «last price beyond the level», «none» alone for the levels, the twins' balance. The page's words and lines were not moved.
 
 ## Not checked
-- A critic of this result and a verifier.
+- A critic of this result. Verifier: `docs/research/reviews/tk1125-verifier-2026-12-25-mark-who.md` (every number reproduced; the words above are his).
 - Twins from all quiet seconds; twins of the same coin.
 - Days after 18 December (question 2) or after 10 December (question 1).
 - Levels with other windows (only the two named).
@@ -103,6 +103,3 @@ Hand check, 3 rows a question from raw prints, a script that shares no code with
 
 ## Tries
 Two words. Beside them without a word: question 2 - 13 lines of `q2.tsv`, 22 of `q2-attack.tsv`, 3 zeros of false grids; question 1 - 4 tables, 5 cuts.
-
-## Ledger row
-«H-550, who is thrown out by the mark (25.12, `mark-who.md`, PS-1568): round prices in the way of a foretold row add + 0.032 [+ 0.024; + 0.040] to the log of the forced flow (about 3 %, not of use; one-sided + 0.014, unseen with no liquidation); others act with the wave (one known liquidation = 13 % of the side's $); the hour's / day's extreme: the state of the new extreme, not the mark's crossing. No money read; question 2 to 18.12, question 1 to 10.12.»

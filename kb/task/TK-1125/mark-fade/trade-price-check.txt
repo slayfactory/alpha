@@ -1,0 +1,15 @@
+level-by-level check of 41 lots of the named cell: hand minus reader, % of entry: mean -0.0090, 10/50/90 -0.0280 / -0.0064 / +0.0127, largest -0.0811; $ in all -1.53
+  Stop: 17 lots, mean -0.0105 %
+  Limit: 12 lots, mean -0.0047 %
+  Colour: 12 lots, mean -0.0111 %
+off by over 0.02 %: 10
+  AGTUSDT 1792231631000 Limit: hand +1.2396 % reader +1.2638 % | entry off 0.0245 %, exit off 0.0000 % | book in +12 ms
+  BIRBUSDT 1792819515000 Limit: hand +1.3132 % reader +1.3412 % | entry off 0.0276 %, exit off 0.0000 % | book in +6 ms
+  QUSDT 1792276778000 Colour: hand -0.7183 % reader -0.6655 % | entry off 0.0291 %, exit off 0.0234 % | book in +17 ms, out +3 ms
+  QUSDT 1792686916000 Colour: hand +0.3492 % reader +0.3704 % | entry off 0.0150 %, exit off 0.0062 % | book in +14 ms, out +12 ms
+  IRYSUSDT 1792805452000 Colour: hand +0.2170 % reader +0.2605 % | entry off 0.0481 %, exit off 0.0048 % | book in +20 ms, out +24 ms
+  EULUSDT 1796039884000 Colour: hand +0.6433 % reader +0.6681 % | entry off 0.0036 %, exit off 0.0211 % | book in +0 ms, out +19 ms
+  AGTUSDT 1792104357000 Stop: hand -6.1917 % reader -6.1106 % | entry off 0.0031 %, exit off 0.0734 % | book in +13 ms, out +16 ms
+  POWERUSDT 1796657588000 Stop: hand -4.7354 % reader -4.6724 % | entry off 0.0107 %, exit off 0.0495 % | book in +20 ms, out +23 ms
+  IRYSUSDT 1792784231006 Stop: hand -6.0306 % reader -6.0622 % | entry off 0.0090 %, exit off 0.0208 % | book in +10 ms, out +18 ms
+  BIRBUSDT 1792802681000 Stop: hand -4.2135 % reader -4.2397 % | entry off 0.0206 %, exit off 0.0068 % | book in +22 ms, out +6 ms

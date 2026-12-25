@@ -10,6 +10,7 @@ mod report;
 mod stats;
 #[cfg(test)]
 mod tests;
+pub mod trade;
 
 use self::day::Day;
 use self::rec::{block, in_days, is_open, Blow, Rec, CLOSING_MS};
