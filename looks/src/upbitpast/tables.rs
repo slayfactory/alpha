@@ -154,6 +154,27 @@ pub fn gate(reads: &[Read]) -> Files {
             );
         }
     }
+    // the critic counted before its text 4: the pair whose first second goes under 3 % is one of its 16
+    let all: Vec<&Read> = reads
+        .iter()
+        .filter(|r| r.pair.won && r.h.is_some())
+        .collect();
+    for (at, spec) in [("first", first(buy(5, OLD))), ("worst", buy(5, OLD))] {
+        add(
+            &mut out,
+            &format!("won with h (the critic's 16) h+5 3/1.5 {at}"),
+            &all,
+            spec,
+        );
+    }
+    for (at, spec) in [("first", first(WORD1)), ("worst", WORD1)] {
+        add(
+            &mut out,
+            &format!("won with h (the critic's 16) h+30 10/5 {at}"),
+            &all,
+            spec,
+        );
+    }
     let head = format!(
         "gate: seen pairs {} read, without h {}, first second under 3 % {}, won heard {}, other heard {}\n",
         reads.len(),
