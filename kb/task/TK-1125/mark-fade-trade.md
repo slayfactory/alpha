@@ -5,8 +5,9 @@ Pages: `mark-fade-trade-draft.md`, amendment `mark-fade-trade-price-draft.md`. T
 ## Result
 
 - **Named and chosen: stop 1 push, O1. +0.45 $ a lot [+0.19; +0.78]**, 1 620 lots, +721 $ in 40 days, furthest fall -210 $ (42 % of the deposit). Seen + 0.445, expected at most + 0.36 (0.8 of it). p < 0.0005, Holm over six: yes.
-- By the raw levels it is about 0.04 lower (+0.41, see the gate).
+- **The verifier's own level walk of all the rows: +0.41 $ a lot [+0.15; +0.76], +667 $, furthest fall -214 $** (LAND; `docs/research/reviews/tk1125-verifier-2026-12-25-mark-fade-trade.md` § 11).
 - **It lives on speed.** The book 50 ms later: +0.31 [+0.09; +0.61]. 100 ms later: +0.19 [-0.01; +0.48], not above zero.
+- **That is the named cell. A second row for new days, not a choice: stop 2 pushes, O1** - the same $ (+679; his +668) with half the fall (-119; his -114), and 100 ms later +0.32 [+0.11; +0.54] (his +0.31 [+0.12; +0.54]), fall -134 $. Seen on these lots.
 - **The narrow stop fails now.** Stop 1/2 push, O1 and O2: +0.26 [-0.02; +0.62] and +0.35 [-0.01; +0.78], Holm no.
 - **The coarse-step coins lose:** -0.36 [-0.77; -0.02], 875 lots, -317 $ (stored books only).
 - **The mark is needed.** Against quiet seconds +1.05 [+0.80; +1.37] (both by the prints); the three harder zeros give +1.14 to +1.26.
@@ -24,6 +25,8 @@ Pages: `mark-fade-trade-draft.md`, amendment `mark-fade-trade-price-draft.md`. T
 | 2 pushes | O2 | 1 513 | +0.43 [+0.23; +0.65] | +650 | -111 | 0.67 | yes | 389 / 118 / 143 | 115, -824 |
 
 The choice does not change: no passing cell beats the named one by the paired band (1 push O2 [-0.26; +0.08], 2 pushes O1 [-0.03; +0.29], 2 pushes O2 [-0.27; +0.29]). By $ the best is 1 push O2; by fall and mean/SD 2 pushes (-111 to -119 $).
+
+The paired band is of the **difference in daily mean over SD** against the named cell. **2 pushes O1 is at the edge:** [-0.03; +0.29] here, +0.21 [-0.00; +0.42] in the verifier's count. The named cell stays by the rule, by a hair.
 
 ## The price columns (named cell)
 
@@ -52,9 +55,9 @@ Stops against their own line, by the word: mean -0.19 %, 10 / 50 / 90 -0.70 / -0
 
 - His per-lot files are gone (his scratch was removed), so **no lot-by-lot match with his reader**. In their place: a sample walked level by level through the vendor's raw books (below).
 - Word, 48 $ apart: he let the limit move with the new entry (this explains 20 $: +701). The rest is of the size of the bands' spread against a level walk: on the old book he had +1.11 against +1.14 $ a lot.
-- The + 50 / + 100 ms rows with a late entry differ by 61 - 75 $ with the limit moved too. Exits alone agree, so it sits on the entry side; **the cause is not established**. His is the kinder reading.
+- The + 50 / + 100 ms rows with a late entry differed by 61 - 75 $ with the limit moved too. His is the kinder reading. **The cause (his § 11.2), two parts in $ at + 50 / + 100 ms:** lots that left another way were paid by the first print (-42 / -31 by their book); the last book known at that moment was taken where an order that arrives then meets the next one (-62 / -84). By his rebuilt count: +450 / +326 against +499 / +373 here, the rest being the bands against the levels.
 
-**Level by level** (`mark-fade/trade-price-check.txt`): 41 lots of the named cell (12 of each way out, the 5 worst), own Python walk of the vendor's raw books. Hand minus reader, % of the entry: mean -0.009, 10 / 90 of 100 -0.028 / +0.013, largest -0.081; -1.5 $ on the 41. 10 lots are off by over 0.02 %: the reader spreads the $ of a band evenly, the walk takes the levels (cause of every one of the ten: entry or exit price inside a band). Scaled to 1 620 lots it is about -0.04 $ a lot, -60 $: **a level walk reads about +0.41 $ a lot, near his +0.42** (scaled from the sample: a model).
+**Level by level** (`mark-fade/trade-price-check.txt`): 41 lots of the named cell (12 of each way out, the 5 worst), own Python walk of the vendor's raw books. Hand minus reader, % of the entry: mean -0.009, 10 / 90 of 100 -0.028 / +0.013, largest -0.081; -1.5 $ on the 41. 10 lots are off by over 0.02 %: the reader spreads the $ of a band evenly, the walk takes the levels (cause of every one of the ten: entry or exit price inside a band). Scaled to 1 620 lots the sample says about -60 $. **The verifier measured it on all the lots: -58 $, +0.41 $ a lot.** His per-lot file: srv `/data/tk1125/mark-fade/verify/perlot.tsv`.
 
 ## Where the money and the fall are (named cell)
 
@@ -87,7 +90,7 @@ Stops against their own line, by the word: mean -0.19 %, 10 / 50 / 90 -0.70 / -0
 | (g) one deposit, every row | 1 620 | +0.45 | +721 | -210 |
 | (h) live first (four grids / 4) | 1 525 | +0.43 | +651 | -141 |
 
-The stop is the large step down: it takes half of what was left.
+The stop is the large step down: it takes half of what was left. It is two things (the verifier, 1 408 rows, 458 stopped within 10 s, -1 111 $ in his count against -1 171 here): **the cut itself -614 $** (out at the line instead of at + 10 s) and **the price of the stop -497 $** (the real one less the line; the 20 worst swept are -292 $ of it).
 
 ## Rows beside (named cell, step (g); no word)
 
@@ -103,7 +106,7 @@ The stop is the large step down: it takes half of what was left.
 
 Partial fills: filling only what printed beyond the limit by the time the market order comes gives +700 $ instead of +721.
 
-**Both on one deposit, live first** (the live deposit book priced `--beyond-after`, four grids / 4; no engine, an upper edge): live alone +582 $ (fall -76), the wave beside it +651 (-141), both +1 233 (-134); daily mean/SD 0.59 / 0.73 / 0.85; correlation of days +0.17. The wave's fall is larger than the live one's.
+**Both on one deposit, live first** (the live deposit book priced `--beyond-after`, four grids / 4; no engine, an upper edge): live alone +582 $ (fall -76), the wave beside it +651 (-141), both +1 233 (-134); daily mean/SD 0.59 / 0.73 / 0.85; correlation of days +0.17. The wave's fall is larger than the live one's. What «an upper edge» hides is small: about **-20 $** of live lots that fill while a wave lot stands (the verifier).
 
 ## Other checks
 

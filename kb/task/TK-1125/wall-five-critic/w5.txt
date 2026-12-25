@@ -1,0 +1,49 @@
+A blows 75 not found 0; coins 61 coin-days 72 days 41; falls 24 rises 51
+  touch, ms after the stamp in force: 0-50 4 50-250 11 250-500 22 500-1000 38 later 0
+  kinds 1/2/3: 41 / 34 / 0 ; kind 1 coin-days 39; the touching print itself already past 0 ; past before the next row 3 ; turned 2 % first and then past 22 ; row gap over 1.5 s inside 0 
+  next row moves the wall on by 0.1+ 39 ; 0.02-0.1 7 ; still 25 ; back by 0.02+ 4 ; no letting row in 10 s 0 ; the wall goes back first 5
+  wait touch -> letting row, ms 10/50/90: 274/874/1732
+  clean kind 1: 38 (coin-days 36); dealt waits: share 0-250 mean 27 95th 39; dealt passes that fall before the letting row (cannot be) 36 of 100
+  line 0.3 inwards: first past it on 75 blows; 0-50 4 50-250 13 of 100
+
+B cell 1700: events 1344 (no order found for 0 fills), no index row under 2 s 0
+  gap by the order's price, every contract: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [96, 15, 29, 106, 140, 122] coins 142 coin-days 277 | 0.31
+    <0.25    [48, 7, 14, 61, 104, 108] coins 47 coin-days 158 | 0.40
+    0.25+    [70, 8, 38, 111, 146, 93] coins 33 coin-days 177 | 0.30
+    unknown  [8, 0, 0, 0, 5, 15] coins 3 coin-days 8 | 5.01
+  gap by the order's price, fine step: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [22, 5, 3, 31, 47, 34] coins 27 coin-days 63 | 0.65
+    <0.25    [6, 1, 6, 21, 32, 27] coins 10 coin-days 44 | 0.69
+    0.25+    [12, 2, 7, 50, 75, 30] coins 16 coin-days 74 | 0.57
+    unknown  [0, 0, 0, 0, 0, 0] coins 0 coin-days 0 | NaN
+  gap by the last print before the send, every contract: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [262, 80, 43, 43, 33, 47] coins 142 coin-days 277 | 0.32
+    <0.25    [171, 53, 40, 23, 23, 32] coins 47 coin-days 158 | 0.38
+    0.25+    [226, 98, 57, 35, 31, 19] coins 33 coin-days 177 | 0.32
+    unknown  [12, 0, 2, 2, 3, 9] coins 3 coin-days 8 | 1.52
+  gap by the last print before the send, fine step: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [62, 31, 12, 12, 5, 20] coins 27 coin-days 63 | 0.61
+    <0.25    [48, 18, 12, 5, 6, 4] coins 10 coin-days 44 | 0.73
+    0.25+    [70, 54, 23, 15, 9, 5] coins 16 coin-days 74 | 0.51
+    unknown  [0, 0, 0, 0, 0, 0] coins 0 coin-days 0 | NaN
+  the gap before the blow (reference price over the index), the stick's way, 10/50/90: all -6.34/0.09/1.57; of the 333 events with the order's gap under 5: -16.00/-4.72/-0.23; index moved more than 1 % the stick's way by the send in 47 of them; blow size there 50: 5.9
+  age of the index row at the send, ms 10/50/90: 87/445/887
+
+B cell 1702: events 1982 (no order found for 0 fills), no index row under 2 s 0
+  gap by the order's price, every contract: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [149, 43, 172, 151, 148, 120] coins 182 coin-days 395 | 0.19
+    <0.25    [86, 24, 99, 76, 96, 99] coins 57 coin-days 210 | 0.26
+    0.25+    [102, 26, 168, 142, 147, 90] coins 34 coin-days 229 | 0.20
+    unknown  [15, 4, 3, 1, 7, 14] coins 3 coin-days 10 | 1.56
+  the gap before the blow (reference price over the index), the stick's way, 10/50/90: all -5.51/0.11/1.50; of the 891 events with the order's gap under 5: -10.09/-0.43/0.39; index moved more than 1 % the stick's way by the send in 91 of them; blow size there 50: 4.6
+  age of the index row at the send, ms 10/50/90: 87/448/891
+
+B cell 1701: events 2836 (no order found for 0 fills), no index row under 2 s 0
+  gap by the order's price, every contract: weight | <3 3-4 4-5 5-6 6-8 8+ | se of a step at 5 beside a line, R (sd 1.6 an event, model)
+    0        [316, 218, 263, 138, 120, 116] coins 229 coin-days 561 | 0.17
+    <0.25    [164, 116, 128, 72, 87, 92] coins 60 coin-days 267 | 0.23
+    0.25+    [206, 181, 210, 129, 131, 91] coins 34 coin-days 292 | 0.18
+    unknown  [22, 2, 2, 2, 7, 22] coins 3 coin-days 9 | 1.43
+  the gap before the blow (reference price over the index), the stick's way, 10/50/90: all -5.54/0.10/1.36; of the 1829 events with the order's gap under 5: -8.10/-0.10/0.73; index moved more than 1 % the stick's way by the send in 172 of them; blow size there 50: 3.8
+  age of the index row at the send, ms 10/50/90: 90/442/883

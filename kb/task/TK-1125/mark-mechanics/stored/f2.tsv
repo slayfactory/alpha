@@ -1,0 +1,220 @@
+target	weights	rows	forecast	ms_before_stamp	n	coin_days	foretold	lo	hi	right_way_of_100	n_both_move	mean_move_pct
+index	own 0.25+	all	held at 5	0	11520572	970	-0.315	-0.341	-0.292	54.8	5113022	0.0347
+index	own 0.25+	all	held at 5	100	11520572	970	-0.292	-0.318	-0.271	56.5	5135542	0.0347
+index	own 0.25+	all	held at 5	500	11520572	970	-0.192	-0.219	-0.174	64.1	5251886	0.0347
+index	own 0.25+	all	held at 5	950	11520572	970	-0.139	-0.160	-0.122	67.2	5267332	0.0347
+index	own 0.25+	all	held at 5	1950	11520572	970	-0.174	-0.191	-0.159	63.7	5202146	0.0347
+index	own 0.25+	all	not held	0	11520572	970	-0.334	-0.366	-0.309	54.7	5199589	0.0347
+index	own 0.25+	all	not held	100	11520572	970	-0.312	-0.343	-0.287	56.5	5222043	0.0347
+index	own 0.25+	all	not held	500	11520572	970	-0.210	-0.243	-0.185	64.0	5338345	0.0347
+index	own 0.25+	all	not held	950	11520572	970	-0.156	-0.185	-0.133	67.0	5353515	0.0347
+index	own 0.25+	all	not held	1950	11520572	970	-0.190	-0.214	-0.169	63.6	5288097	0.0347
+index	own 0.25+	foretold 0.3+	held at 5	0	51687	911	-1.011	-1.159	-0.853	63.8	37803	0.2441
+index	own 0.25+	foretold 0.3+	held at 5	100	51273	916	-0.859	-0.990	-0.705	66.1	37606	0.2609
+index	own 0.25+	foretold 0.3+	held at 5	500	51022	913	-0.407	-0.519	-0.284	75.0	37613	0.3275
+index	own 0.25+	foretold 0.3+	held at 5	950	51771	914	-0.178	-0.264	-0.105	81.7	38533	0.3690
+index	own 0.25+	foretold 0.3+	held at 5	1950	51976	914	-0.258	-0.318	-0.206	79.6	38745	0.3370
+index	own 0.25+	foretold 0.3+	not held	0	58076	911	-1.029	-1.202	-0.848	63.0	41806	0.2527
+index	own 0.25+	foretold 0.3+	not held	100	57646	916	-0.897	-1.051	-0.738	65.1	41591	0.2671
+index	own 0.25+	foretold 0.3+	not held	500	57274	913	-0.476	-0.629	-0.319	73.5	41524	0.3268
+index	own 0.25+	foretold 0.3+	not held	950	57994	914	-0.254	-0.377	-0.136	79.9	42394	0.3629
+index	own 0.25+	foretold 0.3+	not held	1950	58057	914	-0.323	-0.433	-0.242	78.5	42530	0.3316
+index	own 0.25+	futures 5+ off the last index	held at 5	0	153728	242	-0.025	-0.049	-0.016	66.1	1874	0.1180
+index	own 0.25+	futures 5+ off the last index	held at 5	100	153616	234	-0.023	-0.048	-0.014	65.6	1877	0.1175
+index	own 0.25+	futures 5+ off the last index	held at 5	500	153401	220	-0.014	-0.029	-0.008	69.3	1815	0.1170
+index	own 0.25+	futures 5+ off the last index	held at 5	950	153032	205	-0.004	-0.008	0.002	70.3	1766	0.1153
+index	own 0.25+	futures 5+ off the last index	held at 5	1950	152430	157	0.000	-0.003	0.011	69.4	1518	0.1102
+index	own 0.25+	futures 5+ off the last index	not held	0	153728	242	-0.450	-0.602	-0.340	52.0	88441	0.1180
+index	own 0.25+	futures 5+ off the last index	not held	100	153616	234	-0.446	-0.609	-0.335	52.2	88378	0.1175
+index	own 0.25+	futures 5+ off the last index	not held	500	153401	220	-0.408	-0.539	-0.305	54.7	88274	0.1170
+index	own 0.25+	futures 5+ off the last index	not held	950	153032	205	-0.384	-0.544	-0.251	56.0	87949	0.1153
+index	own 0.25+	futures 5+ off the last index	not held	1950	152430	157	-0.371	-0.492	-0.229	57.3	87469	0.1102
+index	own 0.25+	the row moves 0.3+	held at 5	0	189501	960	0.042	0.034	0.051	56.6	168586	0.5598
+index	own 0.25+	the row moves 0.3+	held at 5	100	189501	960	0.055	0.045	0.065	58.9	168755	0.5598
+index	own 0.25+	the row moves 0.3+	held at 5	500	189501	960	0.108	0.092	0.123	67.1	169777	0.5598
+index	own 0.25+	the row moves 0.3+	held at 5	950	189501	960	0.146	0.128	0.167	73.3	170106	0.5598
+index	own 0.25+	the row moves 0.3+	held at 5	1950	189501	960	0.129	0.114	0.145	71.6	168600	0.5598
+index	own 0.25+	the row moves 0.3+	not held	0	189501	960	0.042	0.033	0.051	56.2	181198	0.5598
+index	own 0.25+	the row moves 0.3+	not held	100	189501	960	0.055	0.045	0.065	58.3	181318	0.5598
+index	own 0.25+	the row moves 0.3+	not held	500	189501	960	0.109	0.094	0.125	66.1	182235	0.5598
+index	own 0.25+	the row moves 0.3+	not held	950	189501	960	0.149	0.131	0.169	72.1	182395	0.5598
+index	own 0.25+	the row moves 0.3+	not held	1950	189501	960	0.133	0.119	0.149	70.8	180681	0.5598
+index	own any	all	held at 5	0	21607771	2087	-0.245	-0.262	-0.227	54.7	8525424	0.0302
+index	own any	all	held at 5	100	21607771	2087	-0.227	-0.244	-0.209	56.4	8569873	0.0302
+index	own any	all	held at 5	500	21607771	2087	-0.145	-0.163	-0.130	63.8	8792114	0.0302
+index	own any	all	held at 5	950	21607771	2087	-0.101	-0.115	-0.089	66.9	8837248	0.0302
+index	own any	all	held at 5	1950	21607771	2087	-0.128	-0.140	-0.116	64.1	8708571	0.0302
+index	own any	all	not held	0	21607771	2087	-0.258	-0.279	-0.239	54.7	8647519	0.0302
+index	own any	all	not held	100	21607771	2087	-0.240	-0.261	-0.221	56.3	8691844	0.0302
+index	own any	all	not held	500	21607771	2087	-0.157	-0.180	-0.140	63.6	8913953	0.0302
+index	own any	all	not held	950	21607771	2087	-0.112	-0.131	-0.096	66.7	8958674	0.0302
+index	own any	all	not held	1950	21607771	2087	-0.139	-0.154	-0.125	64.0	8829520	0.0302
+index	own any	foretold 0.3+	held at 5	0	56701	1612	-0.927	-1.045	-0.796	64.1	41433	0.2580
+index	own any	foretold 0.3+	held at 5	100	56271	1610	-0.782	-0.910	-0.653	66.6	41200	0.2761
+index	own any	foretold 0.3+	held at 5	500	56045	1605	-0.352	-0.458	-0.260	75.3	41315	0.3517
+index	own any	foretold 0.3+	held at 5	950	56865	1620	-0.135	-0.233	-0.057	82.2	42365	0.4017
+index	own any	foretold 0.3+	held at 5	1950	57147	1621	-0.211	-0.263	-0.161	79.8	42634	0.3688
+index	own any	foretold 0.3+	not held	0	63535	1614	-0.938	-1.082	-0.813	63.3	45744	0.2703
+index	own any	foretold 0.3+	not held	100	63075	1613	-0.813	-0.967	-0.665	65.5	45484	0.2859
+index	own any	foretold 0.3+	not held	500	62694	1608	-0.416	-0.534	-0.305	73.8	45488	0.3532
+index	own any	foretold 0.3+	not held	950	63455	1622	-0.203	-0.312	-0.113	80.3	46480	0.3971
+index	own any	foretold 0.3+	not held	1950	63524	1622	-0.268	-0.362	-0.200	78.7	46604	0.3635
+index	own any	futures 5+ off the last index	held at 5	0	210533	471	-0.021	-0.032	-0.014	67.9	3159	0.1291
+index	own any	futures 5+ off the last index	held at 5	100	210399	459	-0.019	-0.029	-0.012	68.1	3173	0.1287
+index	own any	futures 5+ off the last index	held at 5	500	210028	442	-0.008	-0.016	-0.004	71.6	3145	0.1281
+index	own any	futures 5+ off the last index	held at 5	950	209261	407	0.000	-0.003	0.005	73.3	2965	0.1257
+index	own any	futures 5+ off the last index	held at 5	1950	208123	324	0.004	0.000	0.012	72.1	2525	0.1186
+index	own any	futures 5+ off the last index	not held	0	210533	471	-0.333	-0.440	-0.221	52.0	125254	0.1291
+index	own any	futures 5+ off the last index	not held	100	210399	459	-0.328	-0.428	-0.216	52.3	125144	0.1287
+index	own any	futures 5+ off the last index	not held	500	210028	442	-0.296	-0.402	-0.196	54.4	124984	0.1281
+index	own any	futures 5+ off the last index	not held	950	209261	407	-0.275	-0.382	-0.166	55.9	124390	0.1257
+index	own any	futures 5+ off the last index	not held	1950	208123	324	-0.270	-0.375	-0.156	56.8	123474	0.1186
+index	own any	the row moves 0.3+	held at 5	0	315651	2073	0.034	0.028	0.040	56.0	275549	0.5587
+index	own any	the row moves 0.3+	held at 5	100	315651	2073	0.044	0.037	0.050	58.0	276065	0.5587
+index	own any	the row moves 0.3+	held at 5	500	315651	2073	0.084	0.072	0.093	65.4	277770	0.5587
+index	own any	the row moves 0.3+	held at 5	950	315651	2073	0.115	0.103	0.127	72.2	278798	0.5587
+index	own any	the row moves 0.3+	held at 5	1950	315651	2073	0.102	0.094	0.113	71.7	275683	0.5587
+index	own any	the row moves 0.3+	not held	0	315651	2073	0.034	0.028	0.040	55.6	294771	0.5587
+index	own any	the row moves 0.3+	not held	100	315651	2073	0.044	0.037	0.051	57.6	295208	0.5587
+index	own any	the row moves 0.3+	not held	500	315651	2073	0.085	0.073	0.095	64.7	296742	0.5587
+index	own any	the row moves 0.3+	not held	950	315651	2073	0.117	0.105	0.130	71.2	297442	0.5587
+index	own any	the row moves 0.3+	not held	1950	315651	2073	0.105	0.097	0.116	70.9	293909	0.5587
+index	own under 0.25	all	held at 5	0	10087199	1117	-0.135	-0.143	-0.126	54.7	3412402	0.0250
+index	own under 0.25	all	held at 5	100	10087199	1117	-0.123	-0.131	-0.115	56.2	3434331	0.0250
+index	own under 0.25	all	held at 5	500	10087199	1117	-0.070	-0.077	-0.064	63.2	3540228	0.0250
+index	own under 0.25	all	held at 5	950	10087199	1117	-0.040	-0.046	-0.035	66.4	3569916	0.0250
+index	own under 0.25	all	held at 5	1950	10087199	1117	-0.056	-0.063	-0.047	64.7	3506425	0.0250
+index	own under 0.25	all	not held	0	10087199	1117	-0.138	-0.147	-0.131	54.6	3447930	0.0250
+index	own under 0.25	all	not held	100	10087199	1117	-0.126	-0.134	-0.120	56.2	3469801	0.0250
+index	own under 0.25	all	not held	500	10087199	1117	-0.073	-0.080	-0.067	63.1	3575608	0.0250
+index	own under 0.25	all	not held	950	10087199	1117	-0.043	-0.047	-0.038	66.3	3605159	0.0250
+index	own under 0.25	all	not held	1950	10087199	1117	-0.058	-0.065	-0.050	64.6	3541423	0.0250
+index	own under 0.25	foretold 0.3+	held at 5	0	5014	701	-0.399	-0.487	-0.323	67.9	3630	0.4009
+index	own under 0.25	foretold 0.3+	held at 5	100	4998	694	-0.303	-0.368	-0.245	71.0	3594	0.4315
+index	own under 0.25	foretold 0.3+	held at 5	500	5023	692	-0.045	-0.094	-0.009	78.4	3702	0.5969
+index	own under 0.25	foretold 0.3+	held at 5	950	5094	706	0.082	0.048	0.110	86.5	3832	0.7335
+index	own under 0.25	foretold 0.3+	held at 5	1950	5171	707	0.024	-0.006	0.052	81.0	3889	0.6880
+index	own under 0.25	foretold 0.3+	not held	0	5459	703	-0.407	-0.495	-0.341	67.2	3938	0.4579
+index	own under 0.25	foretold 0.3+	not held	100	5429	697	-0.321	-0.384	-0.256	70.2	3893	0.4860
+index	own under 0.25	foretold 0.3+	not held	500	5420	695	-0.086	-0.140	-0.027	77.1	3964	0.6312
+index	own under 0.25	foretold 0.3+	not held	950	5461	708	0.053	0.010	0.090	84.8	4086	0.7604
+index	own under 0.25	foretold 0.3+	not held	1950	5467	708	0.010	-0.024	0.046	80.4	4074	0.7018
+index	own under 0.25	futures 5+ off the last index	held at 5	0	56805	229	-0.013	-0.025	-0.007	70.6	1285	0.1591
+index	own under 0.25	futures 5+ off the last index	held at 5	100	56783	225	-0.009	-0.021	-0.004	71.7	1296	0.1589
+index	own under 0.25	futures 5+ off the last index	held at 5	500	56627	222	0.003	-0.002	0.009	74.8	1330	0.1584
+index	own under 0.25	futures 5+ off the last index	held at 5	950	56229	202	0.008	0.003	0.019	77.6	1199	0.1540
+index	own under 0.25	futures 5+ off the last index	held at 5	1950	55693	167	0.013	0.006	0.034	76.2	1007	0.1417
+index	own under 0.25	futures 5+ off the last index	not held	0	56805	229	-0.098	-0.125	-0.067	51.9	36813	0.1591
+index	own under 0.25	futures 5+ off the last index	not held	100	56783	225	-0.091	-0.116	-0.061	52.4	36766	0.1589
+index	own under 0.25	futures 5+ off the last index	not held	500	56627	222	-0.072	-0.098	-0.042	53.6	36710	0.1584
+index	own under 0.25	futures 5+ off the last index	not held	950	56229	202	-0.053	-0.078	-0.015	55.5	36441	0.1540
+index	own under 0.25	futures 5+ off the last index	not held	1950	55693	167	-0.053	-0.079	0.000	55.7	36005	0.1417
+index	own under 0.25	the row moves 0.3+	held at 5	0	126150	1113	0.022	0.018	0.026	55.0	106963	0.5570
+index	own under 0.25	the row moves 0.3+	held at 5	100	126150	1113	0.027	0.022	0.033	56.6	107310	0.5570
+index	own under 0.25	the row moves 0.3+	held at 5	500	126150	1113	0.047	0.040	0.055	62.9	107993	0.5570
+index	own under 0.25	the row moves 0.3+	held at 5	950	126150	1113	0.067	0.059	0.075	70.5	108692	0.5570
+index	own under 0.25	the row moves 0.3+	held at 5	1950	126150	1113	0.061	0.054	0.068	71.9	107083	0.5570
+index	own under 0.25	the row moves 0.3+	not held	0	126150	1113	0.023	0.018	0.027	54.7	113573	0.5570
+index	own under 0.25	the row moves 0.3+	not held	100	126150	1113	0.028	0.023	0.033	56.3	113890	0.5570
+index	own under 0.25	the row moves 0.3+	not held	500	126150	1113	0.048	0.041	0.056	62.4	114507	0.5570
+index	own under 0.25	the row moves 0.3+	not held	950	126150	1113	0.069	0.061	0.077	69.9	115047	0.5570
+index	own under 0.25	the row moves 0.3+	not held	1950	126150	1113	0.063	0.056	0.069	71.1	113228	0.5570
+mark	own 0.25+	all	catch-up alone	-1	11520572	970	0.001	0.001	0.001	79.3	1008	0.0457
+mark	own 0.25+	all	held at 5	0	11520572	970	-0.134	-0.148	-0.118	58.2	6084319	0.0457
+mark	own 0.25+	all	held at 5	100	11520572	970	-0.100	-0.115	-0.085	61.1	6135721	0.0457
+mark	own 0.25+	all	held at 5	500	11520572	970	0.047	0.034	0.061	73.7	6409410	0.0457
+mark	own 0.25+	all	held at 5	950	11520572	970	0.059	0.047	0.069	72.7	6324140	0.0457
+mark	own 0.25+	all	held at 5	1950	11520572	970	-0.132	-0.141	-0.121	56.2	5991143	0.0457
+mark	own 0.25+	all	not held	0	11520572	970	-0.141	-0.156	-0.125	58.2	6203247	0.0457
+mark	own 0.25+	all	not held	100	11520572	970	-0.106	-0.121	-0.091	61.1	6254513	0.0457
+mark	own 0.25+	all	not held	500	11520572	970	0.048	0.035	0.062	73.6	6528657	0.0457
+mark	own 0.25+	all	not held	950	11520572	970	0.057	0.044	0.069	72.6	6443031	0.0457
+mark	own 0.25+	all	not held	1950	11520572	970	-0.141	-0.153	-0.130	56.1	6109487	0.0457
+mark	own 0.25+	foretold 0.3+	catch-up alone	-1	807	162	0.396	0.280	0.550	81.7	807	1.7026
+mark	own 0.25+	foretold 0.3+	held at 5	0	52276	911	-0.543	-0.638	-0.455	68.6	45988	0.3113
+mark	own 0.25+	foretold 0.3+	held at 5	100	51879	916	-0.402	-0.480	-0.308	72.3	45786	0.3350
+mark	own 0.25+	foretold 0.3+	held at 5	500	51605	913	0.002	-0.046	0.049	84.1	46517	0.4311
+mark	own 0.25+	foretold 0.3+	held at 5	950	52274	914	0.124	0.068	0.173	88.0	46745	0.4702
+mark	own 0.25+	foretold 0.3+	held at 5	1950	52394	914	-0.228	-0.286	-0.176	72.5	44771	0.3632
+mark	own 0.25+	foretold 0.3+	not held	0	58535	911	-0.545	-0.632	-0.452	68.5	51096	0.3176
+mark	own 0.25+	foretold 0.3+	not held	100	58127	916	-0.409	-0.492	-0.325	72.1	50936	0.3401
+mark	own 0.25+	foretold 0.3+	not held	500	57736	913	-0.011	-0.058	0.037	83.6	51629	0.4332
+mark	own 0.25+	foretold 0.3+	not held	950	58390	914	0.092	0.027	0.141	86.9	51762	0.4654
+mark	own 0.25+	foretold 0.3+	not held	1950	58370	914	-0.276	-0.362	-0.203	70.9	49623	0.3579
+mark	own 0.25+	the row moves 0.3+	catch-up alone	-1	233188	963	0.005	0.004	0.006	81.3	870	0.5347
+mark	own 0.25+	the row moves 0.3+	held at 5	0	233188	963	0.066	0.057	0.076	60.8	204799	0.5347
+mark	own 0.25+	the row moves 0.3+	held at 5	100	233188	963	0.086	0.077	0.096	64.3	205207	0.5347
+mark	own 0.25+	the row moves 0.3+	held at 5	500	233188	963	0.167	0.155	0.181	76.7	207189	0.5347
+mark	own 0.25+	the row moves 0.3+	held at 5	950	233188	963	0.199	0.182	0.215	81.0	207513	0.5347
+mark	own 0.25+	the row moves 0.3+	held at 5	1950	233188	963	0.094	0.085	0.105	64.4	202926	0.5347
+mark	own 0.25+	the row moves 0.3+	not held	0	233188	963	0.071	0.061	0.080	60.7	223832	0.5347
+mark	own 0.25+	the row moves 0.3+	not held	100	233188	963	0.092	0.082	0.102	64.1	224221	0.5347
+mark	own 0.25+	the row moves 0.3+	not held	500	233188	963	0.181	0.169	0.193	76.3	226080	0.5347
+mark	own 0.25+	the row moves 0.3+	not held	950	233188	963	0.213	0.197	0.228	80.4	226236	0.5347
+mark	own 0.25+	the row moves 0.3+	not held	1950	233188	963	0.096	0.087	0.107	63.6	221514	0.5347
+mark	own any	all	catch-up alone	-1	21607771	2087	0.001	0.001	0.002	80.0	1769	0.0405
+mark	own any	all	held at 5	0	21607771	2087	-0.095	-0.105	-0.084	58.6	10099528	0.0405
+mark	own any	all	held at 5	100	21607771	2087	-0.068	-0.077	-0.058	61.6	10206460	0.0405
+mark	own any	all	held at 5	500	21607771	2087	0.051	0.045	0.060	74.4	10770965	0.0405
+mark	own any	all	held at 5	950	21607771	2087	0.056	0.047	0.063	72.7	10596651	0.0405
+mark	own any	all	held at 5	1950	21607771	2087	-0.096	-0.104	-0.089	56.5	9900835	0.0405
+mark	own any	all	not held	0	21607771	2087	-0.100	-0.111	-0.088	58.6	10262187	0.0405
+mark	own any	all	not held	100	21607771	2087	-0.072	-0.082	-0.060	61.5	10368962	0.0405
+mark	own any	all	not held	500	21607771	2087	0.052	0.044	0.061	74.4	10933867	0.0405
+mark	own any	all	not held	950	21607771	2087	0.055	0.045	0.063	72.6	10759095	0.0405
+mark	own any	all	not held	1950	21607771	2087	-0.101	-0.113	-0.094	56.4	10062458	0.0405
+mark	own any	foretold 0.3+	catch-up alone	-1	1458	330	0.424	0.320	0.515	82.1	1458	1.7458
+mark	own any	foretold 0.3+	held at 5	0	57886	1622	-0.450	-0.528	-0.365	69.2	50821	0.3395
+mark	own any	foretold 0.3+	held at 5	100	57481	1620	-0.323	-0.388	-0.244	72.8	50643	0.3650
+mark	own any	foretold 0.3+	held at 5	500	57224	1616	0.034	-0.008	0.080	84.2	51604	0.4681
+mark	own any	foretold 0.3+	held at 5	950	57923	1630	0.143	0.101	0.186	88.0	51835	0.5128
+mark	own any	foretold 0.3+	held at 5	1950	58016	1629	-0.154	-0.213	-0.102	73.1	49538	0.4054
+mark	own any	foretold 0.3+	not held	0	64549	1623	-0.461	-0.543	-0.381	68.9	56257	0.3467
+mark	own any	foretold 0.3+	not held	100	64113	1622	-0.339	-0.422	-0.264	72.5	56104	0.3706
+mark	own any	foretold 0.3+	not held	500	63703	1617	0.016	-0.034	0.054	83.6	56999	0.4694
+mark	own any	foretold 0.3+	not held	950	64376	1631	0.112	0.063	0.160	86.9	57123	0.5074
+mark	own any	foretold 0.3+	not held	1950	64259	1630	-0.197	-0.273	-0.124	71.6	54596	0.3990
+mark	own any	the row moves 0.3+	catch-up alone	-1	368339	2072	0.006	0.005	0.007	82.6	1536	0.5360
+mark	own any	the row moves 0.3+	held at 5	0	368339	2072	0.057	0.050	0.063	60.8	322313	0.5360
+mark	own any	the row moves 0.3+	held at 5	100	368339	2072	0.073	0.066	0.080	64.1	323236	0.5360
+mark	own any	the row moves 0.3+	held at 5	500	368339	2072	0.137	0.126	0.146	75.8	326766	0.5360
+mark	own any	the row moves 0.3+	held at 5	950	368339	2072	0.161	0.147	0.174	79.9	327065	0.5360
+mark	own any	the row moves 0.3+	held at 5	1950	368339	2072	0.081	0.073	0.086	65.1	318386	0.5360
+mark	own any	the row moves 0.3+	not held	0	368339	2072	0.061	0.054	0.067	60.6	348570	0.5360
+mark	own any	the row moves 0.3+	not held	100	368339	2072	0.078	0.072	0.084	63.9	349437	0.5360
+mark	own any	the row moves 0.3+	not held	500	368339	2072	0.147	0.138	0.155	75.4	352739	0.5360
+mark	own any	the row moves 0.3+	not held	950	368339	2072	0.171	0.158	0.184	79.4	352766	0.5360
+mark	own any	the row moves 0.3+	not held	1950	368339	2072	0.083	0.076	0.088	64.3	343761	0.5360
+mark	own under 0.25	all	catch-up alone	-1	10087199	1117	0.002	0.001	0.002	81.1	761	0.0346
+mark	own under 0.25	all	held at 5	0	10087199	1117	-0.037	-0.041	-0.032	59.2	4015209	0.0346
+mark	own under 0.25	all	held at 5	100	10087199	1117	-0.019	-0.024	-0.015	62.3	4070739	0.0346
+mark	own under 0.25	all	held at 5	500	10087199	1117	0.058	0.052	0.063	75.5	4361555	0.0346
+mark	own under 0.25	all	held at 5	950	10087199	1117	0.050	0.046	0.054	72.7	4272511	0.0346
+mark	own under 0.25	all	held at 5	1950	10087199	1117	-0.041	-0.045	-0.036	56.8	3909692	0.0346
+mark	own under 0.25	all	not held	0	10087199	1117	-0.038	-0.043	-0.033	59.2	4058940	0.0346
+mark	own under 0.25	all	not held	100	10087199	1117	-0.020	-0.024	-0.016	62.2	4114449	0.0346
+mark	own under 0.25	all	not held	500	10087199	1117	0.058	0.051	0.063	75.5	4405210	0.0346
+mark	own under 0.25	all	not held	950	10087199	1117	0.051	0.047	0.054	72.6	4316064	0.0346
+mark	own under 0.25	all	not held	1950	10087199	1117	-0.042	-0.046	-0.038	56.8	3952971	0.0346
+mark	own under 0.25	foretold 0.3+	catch-up alone	-1	651	168	0.456	0.286	0.598	82.6	651	1.7995
+mark	own under 0.25	foretold 0.3+	held at 5	0	5610	711	0.000	-0.065	0.076	74.7	4833	0.6031
+mark	own under 0.25	foretold 0.3+	held at 5	100	5602	704	0.055	-0.006	0.112	77.8	4857	0.6434
+mark	own under 0.25	foretold 0.3+	held at 5	500	5619	703	0.188	0.133	0.232	85.2	5087	0.8083
+mark	own under 0.25	foretold 0.3+	held at 5	950	5649	716	0.237	0.187	0.283	88.5	5090	0.9066
+mark	own under 0.25	foretold 0.3+	held at 5	1950	5622	715	0.158	0.104	0.205	79.0	4767	0.7982
+mark	own under 0.25	foretold 0.3+	not held	0	6014	712	-0.045	-0.108	0.025	73.7	5161	0.6295
+mark	own under 0.25	foretold 0.3+	not held	100	5986	706	0.010	-0.063	0.062	76.7	5168	0.6667
+mark	own under 0.25	foretold 0.3+	not held	500	5967	704	0.153	0.086	0.213	83.8	5370	0.8199
+mark	own under 0.25	foretold 0.3+	not held	950	5986	717	0.213	0.161	0.272	87.1	5361	0.9170
+mark	own under 0.25	foretold 0.3+	not held	1950	5889	716	0.149	0.090	0.211	78.3	4973	0.8066
+mark	own under 0.25	the row moves 0.3+	catch-up alone	-1	135151	1109	0.008	0.006	0.011	84.4	666	0.5382
+mark	own under 0.25	the row moves 0.3+	held at 5	0	135151	1109	0.042	0.037	0.048	60.7	117514	0.5382
+mark	own under 0.25	the row moves 0.3+	held at 5	100	135151	1109	0.051	0.046	0.057	63.7	118029	0.5382
+mark	own under 0.25	the row moves 0.3+	held at 5	500	135151	1109	0.085	0.077	0.094	74.3	119577	0.5382
+mark	own under 0.25	the row moves 0.3+	held at 5	950	135151	1109	0.096	0.086	0.104	78.1	119552	0.5382
+mark	own under 0.25	the row moves 0.3+	held at 5	1950	135151	1109	0.058	0.052	0.064	66.4	115460	0.5382
+mark	own under 0.25	the row moves 0.3+	not held	0	135151	1109	0.043	0.039	0.049	60.5	124738	0.5382
+mark	own under 0.25	the row moves 0.3+	not held	100	135151	1109	0.053	0.047	0.059	63.5	125216	0.5382
+mark	own under 0.25	the row moves 0.3+	not held	500	135151	1109	0.088	0.080	0.096	73.9	126659	0.5382
+mark	own under 0.25	the row moves 0.3+	not held	950	135151	1109	0.099	0.090	0.106	77.7	126530	0.5382
+mark	own under 0.25	the row moves 0.3+	not held	1950	135151	1109	0.060	0.054	0.065	65.7	122247	0.5382

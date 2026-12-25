@@ -1,0 +1,8 @@
+month	rows	level	below	at	above
+2026-10	1988608	1	0	0	0
+2026-10	1988608	3	0	0	0
+2026-11	2101436	1	0	0	0
+2026-11	2101436	3	0	1	0
+2026-12	1305580	1	0	1	0
+2026-12	1305580	3	0	7	0
+# coin-hours 1500; with a 3.000 step 3 (3 coins); with a 1.000 step 1 (1 coins); with two and more 1.000 steps 0 (0 coins)

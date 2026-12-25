@@ -60,13 +60,13 @@ const SILENT_MS: i64 = 10_000;
 /// Today's weight on tape from which a row is rebuilt.
 const WHOLE: f64 = 0.95;
 /// The series of one source: (venue's trade ms, price in the index's unit).
-type Series = Vec<(i64, f64)>;
+pub(crate) type Series = Vec<(i64, f64)>;
 
-struct Src {
+pub(crate) struct Src {
     venue: String,
-    weight: f64,
-    px: Series,
-    had: BTreeSet<i64>,
+    pub(crate) weight: f64,
+    pub(crate) px: Series,
+    pub(crate) had: BTreeSet<i64>,
     /// a cross pair: a second tape of its venue
     cross: bool,
 }
@@ -82,7 +82,7 @@ fn at(px: &Series, t: i64) -> Option<(f64, i64)> {
 }
 
 /// The last price at `t` of a source heard in the last 10 s.
-fn live(px: &Series, t: i64) -> Option<f64> {
+pub(crate) fn live(px: &Series, t: i64) -> Option<f64> {
     at(px, t).filter(|x| x.1 <= SILENT_MS).map(|x| x.0)
 }
 
@@ -430,7 +430,7 @@ fn cross(main: &Series, leg: &Series, op: char) -> Series {
 }
 
 /// The sources of a coin with their tapes in the index's unit. A source whose price is not the index's is dropped and named.
-fn load(
+pub(crate) fn load(
     a: &Args,
     coin: &str,
     list: &[Source],
