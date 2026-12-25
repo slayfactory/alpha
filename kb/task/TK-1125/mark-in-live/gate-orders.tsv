@@ -1,0 +1,13 @@
+cell	what	orders	lots_filled
+live	orders sent	3312.0000	1320.7500
+live	in the book when a big row became known	1497.0000	240.7500
+live	without stored mark rows	0.0000	0.0000
+a	sent as live	2251.7500	892.2500
+a	sent later	0.0000	0.0000
+a	never sent	1060.2500	428.5000
+b	sent as live	2960.7500	1197.7500
+b	sent later	299.5000	101.5000
+b	never sent	51.7500	21.5000
+c	sent as live	1676.0000	650.5000
+c	sent later	0.0000	0.0000
+c	never sent	1636.0000	670.2500

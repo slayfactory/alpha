@@ -31,11 +31,11 @@ $ and % of the 500 $ deposit, fixed and reinvested; drawdown $ and %; Sharpe; tr
 ## Drop basis
 | condition | whose notion | formula | checked by | removed, lots or orders a grid |
 |---|---|---|---|---|
-| A: order not sent | H-571 (chosen as best of about 150 cuts on these days) | big row stands at the send | unit tests; orders re-derived from the rows | after the run |
-| B: order held | H-571 | A's moment, released by a calm row inside the blow's life | unit tests | after the run |
-| C: order not sent | control, not a rule | the same on the futures' 1-s rows | unit tests | after the run |
-| LYNUSDT out | owner, В-356 | coin name | reader constant | after the run |
-| coin-hours without stored rows | ours, data hole | treated as «no row»: nothing removed | `.hours` files; shown as a row | 0 by construction |
+| A: order not sent | H-571 (chosen as best of about 150 cuts on these days) | big row stands at the send | unit tests; orders re-derived from the rows | orders 1060.25 (every contract); lots 110.25 fine, 361 every contract |
+| B: order held | H-571 | A's moment, released by a calm row inside the blow's life | unit tests | never sent 51.75 orders (every contract); lots gone 18.75 fine, 60.5 every contract |
+| C: order not sent | control, not a rule | the same on the futures' 1-s rows | unit tests | orders 1636; lots gone 172.75 fine, 542.5 every contract |
+| LYNUSDT out | owner, В-356 | coin name | reader constant | 0 lots in the engine fills |
+| coin-hours without stored rows | ours, data hole | treated as «no row»: nothing removed | `.hours` files; shown as a row | 0 orders without stored rows |
 
 ## Power (model)
 79 new days are as many as these: a difference is seen at 80 of 100 only if it is about 2.8 standard errors of the paired difference measured here (two-sided 5 %).
@@ -47,3 +47,5 @@ Every cell, fine step and every contract, all / long / short, on the site reader
 - tip = the furthest price from the fill's print on until the price has come back by half of the way start - tip, 60 s at most;
 - share left = (tip - fill price) / (tip - start). Fills with share left <= 1/5, <= 1/4, <= 1/3: of 100 and a grid; R inside the last third and of the rest; stopped within 1 s (of 100, a grid). <= 0.1 and > 0.25 beside.
 - Gate on live, fine: 64.9 / 71.5 / 77.2 of 100; inside the last third +281.1 R, the rest 92.7 lots -91.3 R. Code `book stick-share`, after `/data/tk1125/stick-share/share.rs` (functions `tip`, part A; not verified).
+
+Results: `mark-in-live/results.md`.
