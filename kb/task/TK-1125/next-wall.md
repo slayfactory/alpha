@@ -2,7 +2,7 @@
 
 25.12.2026, measured. No money, no fill. Owner: «возможно ускорение марк прайса это и есть наш взлом?» · «как взять палку ближе к ее концу, иссяканию ее инерции» · «доделываем марк и прогоняем все необходимые гипотезы».
 
-## Word: too rare — 0 coin-days at the first touch, 17 at the second moment (bar 40)
+## Word: too rare — 0 coin-days at the first touch, 17 at the second moment, 15 in the whole store with the price at the wall (bar 40)
 **At the first print within 2 % of the wall the exchange's own rows foretell no next step: 0 of 160 events.** Bar set before the run: 40 coin-days with a known step of 0.5 %+, 10 ms+ left, coming in 90 of 100. From 0 in 2.6 months no number of months gives 40.
 Why: the decision falls a median 11 ms after the blow starts (90th: 530 ms); the last received row was stamped before the stick. Its mark stood within ±0.3 % in 144 of 160, 1 - 3 % the stick's way in 4, at 3 % in none (independent count).
 
@@ -35,6 +35,7 @@ No event had a known step, so «reached the new wall» is empty. Without one: **
 | not told by the cap's rule, 1 301 | 30 / 72 | 76 [74; 79] | 5.00 (-0.00 / 9.75) | 49 [45; 54] |
 | without PUMPBTC (882) and GUA (365), 442 | 109 / 202 | 69 [65; 74] | 1.16 (-0.09 / 5.00) | 89 [85; 93] |
 
+Not told by the cap and near a blow: 53 rows, 18 coins; the next mark row moves 0.5 %+ in 64 of 100, the price is 16 % short of the wall (verifier).
 Chains of 2+ rows: 2: 189, 3: 58, 4: 17, 5: 12, 6 - 9: 7. 46 rows cut before a delisting. The study's 633 rows are the first store alone (recounted: 633); the second adds 1 102 rows on 4 coins, 1 093 of them PUMPBTC and GUA.
 
 ## Attack
@@ -43,7 +44,7 @@ Chains of 2+ rows: 2: 189, 3: 58, 4: 17, 5: 12, 6 - 9: 7. 46 rows cut before a d
 - The index's 5 % at the decision is zero of 160 too: H-551 lives in rows, not in the first touch of a blow.
 
 ## Not checked
-The second decision moment; the 1 % cap of the protected mode; rows outside the stored hours (near blows and walls); (c) is silent without a known weight above 0 and was tried at one lead (950 ms), not checked by hand.
+The spot sum at the first touch: it tells nothing of the next row (22 - 24 of 100 against 26), and the row after it in 89 of 100, with the price 5.7 % short of that wall (verifier). The 1 % cap of the protected mode; rows outside the stored hours (near blows and walls); (c) is silent without a known weight above 0 and was tried at one lead (950 ms), not checked by hand.
 
 ## The second moment (written before the count)
 - **The second moment** = every received row (stamp + 95 ms, + 4 ms of ours) after the first touch, while the stick is alive: from the touch on, the price has not come back 2 % from its furthest print, 10 s at most. One event may have several such moments; the event votes once, by its first moment with a known step, and a table shows moments 1, 2, 3.
@@ -53,7 +54,7 @@ The second decision moment; the 1 % cap of the protected mode; rows outside the 
 - **The bar is not moved:** 40 and more coin-days with a known step of 0.5 % and more, 10 ms and more left, coming in 90 of 100 → «worth a page»; else «too rare: N coin-days» with the months that would give 40.
 
 ### Word: too rare — 17 coin-days; 6.1 months would give 40
-**The step, once known, comes (17 of 17 moved 0.5 %+, 16 of 17 at least the known size, ~900 ms ahead). The price is not there:** median 3.6 % short of the present wall, 6.4 % short of the known one; the known wall was come to within 1 s by 2 of 17.
+**The step, once known, comes (17 of 17 moved 0.5 %+, 16 of 17 at least the known size, ~900 ms ahead).** At that row the price is a median 3.6 % short of the present wall, 6.4 % short of the known one; the known wall was come to within 1 s by 2 of 17.
 
 **The alive rule does the cutting:** the 2 % turn comes within 1 ms of the touch print in 91 of 160, 100 ms in 125, 10 s in 156 (3 early turns seen in the exchange's own trades). Sticks with a row while alive: 30 of 160, 104 moments.
 
@@ -62,7 +63,7 @@ The second decision moment; the 1 % cap of the protected mode; rows outside the 
 | the rule as written | 17 / 17 (17, 17, 17, 15) | 100 | -4.9 / -3.6 / -0.0 | -7.0 / -6.4 / -2.3 | 12 [0; 29] (2) / 6 (1) / 0 | 0 of 17 |
 | beside it, 10 s turn or not | 119 / 108 (121, 119, 109, 75) | 97 [94; 100] | -11.0 / -6.2 / -2.6 | -12.0 / -8.0 / -4.5 | 6 [2; 10] (7) / 4 (5) / 0 | 0 of 119 |
 
-The second row is **not the brief's rule** (added after the turn's timing was seen): by the bar alone it would read «worth a page» (108 coin-days, 97 of 100), and the price is farther still.
+The second row is **not the brief's rule** (added after the turn's timing was seen): by the bar alone it would read «worth a page» (108 coin-days, 97 of 100); its median price is farther from the wall.
 Moments 1 / 2 / 3 as written: (a) known on 7 / 8 / 5 events; the known wall come to by 0 / 2 / 0.
 
 | fair twin (row not capped), the next row's wall in 1 s / +0.5 / +2 % | events | price vs present wall |
@@ -70,17 +71,20 @@ Moments 1 / 2 / 3 as written: (a) known on 7 / 8 / 5 events; the known wall come
 | moment 1 / 2 / 3, as written | 21 / 10 / 8 | reached 19 [5; 35] / 10 / 0; +0.5: 10 / 10 / 0; +2: 5 / 10 / 0; median -0.9 / -0.4 / -0.9 |
 | moment 1, turn or not | 144 | 3 [1; 7] / 2 / 1; median -4.0 |
 
-So a capped row is the sign that the price is **behind** the wall, not waiting at it: the twin comes to the next wall oftener.
+Mostly the price has left the wall by the time a capped row comes. **Where it still stands within 2 % of it, the capped row is the sign that the stick goes on** (verifier, `docs/research/reviews/tk1125-verifier-2026-12-25-next-wall.md`): 13 sticks, 10 go 3 % past the wall within 10 s against 38 of 100 [24; 52] at rows that are not capped; 10 s later they stand 4.4 % past the known wall, the others 4.5 % short of the 3 % line. A lead, seen after the look.
+
+**«Reached» in the tables above is strict** (a print at or past the computed wall), and a price held at the exchange's wall stands a tick inside it. Within 0.1 % of it (counted from `moments.tsv`): first moment as written, the known wall 4 of 17 and the next row's own wall 4 of 17 (turn or not: 10 and 9 of 119); moments 1 / 2 / 3, twin 11 of 21, 4 of 10, 2 of 8, known wall 0 of 7, 3 of 8, 1 of 5.
 
 Other signals, first moment, as written (events: next row 0.5 %+ of 100): (b) index 5.000: 8: 100 · (c) futures 0.5 %+: 10: 90 · (d) spot sum 0.5 %+: 22 (20 coin-days): 91 · every event with a moment: 30: 73 · never capped: 4: 50.
 **The later extreme** does nothing to these shares: all 104 moments as written were 5 %+ already (group «5 % already» = all, the same numbers).
 Not checked: a turn measured otherwise than 2 %; fills, queue, money; (d) has tapes on 86 of the 104 moments; (c), (d) not checked by hand; no band for the 10 / 50 / 90.
 
 ## Next
-What works: a capped row foretells its successor ~900 ms ahead. Why no order comes of it here: by then the price has left the wall. Try: the sticks still at the wall when the row arrives (price within 1 % of it: a count; the nearest tenth stands at the wall); the order for the way back instead of the way on.
+What works: a capped row foretells its successor about 900 ms ahead: 97 of 100 after a touch (without the 2 % turn; 17 of 17 as written), 86 [82; 91] over every capped row stored (verifier).
+The sticks still at the wall when the row arrives are counted (verifier): 15 coin-days within 2 %, 9 within 1 %, in every stored row; too rare. 14 of 15 come to the known wall in 10 s and run 7.9 % past it: an order there is run over. Try: a capped row at the wall as the sign not to stand against the stick; the same sign (the index goes too, or our futures alone) on all blows, where it is not rare.
 
 ## Reproduce
 `BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/nextwall/alpha-look build`; on srv `sh /data/tk1125/nextwall/next_wall.sh` (40 s, 2.4 GB; inputs in the script, mark rows in `/dev/shm/tk1125-mark`, `-mev-mark`). Reader `looks/src/nextwall*`. Tables `next-wall/`: `words.txt`, `table3.tsv`, `events.tsv`, `hand.txt` (3 events by `tools/p42/tk1125/next_wall_hand.py`, the exchange's aggTrades: 0 differences), `second-came.tsv`, `second-reach.tsv`, `moments.tsv`, `hand2.txt` (3 second moments by `next_wall_hand2.py`: 0 differences).
 
 ## Ledger row
-| — | the next wall at the first touch and at the rows after it (H-543 T5) | 6 signals x 4 sizes x moments first / 1 / 2 / 3 x 4 groups; the alive rule as written and 10 s without it | known step 0.5 %+: 0 coin-days at the touch; 17 after it (17 of 17 came; known wall come to in 1 s by 2), 108 without the 2 % turn (116 of 119; 7); too rare | 25.12 |
+| 16 | the next wall at the first touch and at the rows after it (H-543 T5) | 6 signals x 4 sizes x moments first / 1 / 2 / 3 x 4 groups; the alive rule as written and 10 s without it | known step 0.5 %+: 0 coin-days at the touch; 17 after it (17 of 17 came; known wall come to in 1 s by 2), 108 without the 2 % turn (116 of 119; 7); too rare; 15 coin-days with the price at the wall; there the stick goes on | 25.12 |
