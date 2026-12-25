@@ -232,6 +232,9 @@ pub fn run(a: &Args) -> Result<()> {
     super::write(a, "turn.txt", &s)
 }
 
+/// One book's counts and the coin-days of its lots with a fresh Alpha under a third.
+type Counted = ([usize; 9], BTreeSet<(String, i64)>);
+
 /// Counts over our lots, the open half: how many with Alpha heard in the 5 s before the send, how many of those with Alpha under a third of the
 /// futures' way of the last minute.
 pub fn lots(a: &Args) -> Result<()> {
@@ -240,7 +243,7 @@ pub fn lots(a: &Args) -> Result<()> {
     all.sort_by(|a, b| a.coin.cmp(&b.coin).then(a.send.cmp(&b.send)));
     let mut s = String::from("book\tlots (open half)\ton coins with an Alpha part\twith an Alpha hour\tAlpha traded in the last 5 s\tfutures' way of 60 s under 1 %\tfresh, way 1 % +\tof them Alpha under 1/3 of the futures' way\tof them Alpha 2/3 and more\tnot fresh, way 1 % +\n");
     let mut cache: Option<(String, Option<Series>, BTreeSet<i64>)> = None;
-    let mut counts: BTreeMap<&str, ([usize; 9], BTreeSet<(String, i64)>)> = Default::default();
+    let mut counts: BTreeMap<&str, Counted> = Default::default();
     for l in &all {
         if !is_open(l.send) || l.send >= super::LAST_MS {
             continue;

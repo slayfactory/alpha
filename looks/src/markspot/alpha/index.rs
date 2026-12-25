@@ -235,13 +235,14 @@ pub fn run(a: &Args) -> Result<()> {
     ));
     let mut best = (0usize, 0usize, 0.0f64);
     for (m, name) in NAMES.iter().enumerate() {
-        let mut top = (0usize, 0.0f64, f64::MAX);
+        // (lag, share of minutes equal, median error)
+        let mut top = (0usize, -1.0f64, f64::MAX);
         for (l, lag) in LAGS.iter().enumerate() {
             let c = &eq[m * LAGS.len() + l];
             table.push_str(&format!("{name}\t{lag}\t{}\n", c.line()));
             let share = c.exact as f64 / c.n.max(1) as f64;
             let err = c.q(0.5);
-            if share > top.1 || (share == top.1 && err < top.2) {
+            if share.total_cmp(&top.1).then(top.2.total_cmp(&err)).is_gt() {
                 top = (l, share, err);
             }
         }
@@ -271,7 +272,7 @@ pub fn run(a: &Args) -> Result<()> {
             cur = (r.coin.clone(), raw(a, &part.vsym));
         }
         let moved =
-            prev.0 == r.coin && r.t - prev.1 < 90_000 && (r.price / prev.2 - 1.0).abs() >= 0.003;
+            prev.0 == r.coin && r.t - prev.1 < 150_000 && (r.price / prev.2 - 1.0).abs() >= 0.003;
         prev = (r.coin.clone(), r.t, r.price);
         let Some((v, age)) = candidates(&cur.1, r.t - LAGS[l]) else {
             continue;
@@ -289,7 +290,7 @@ pub fn run(a: &Args) -> Result<()> {
             format!("quote {}", part.quote),
         ];
         if moved {
-            names.push("the part moved 0.3 % and more since the minute before".into());
+            names.push("the part moved 0.3 % and more since the row 2 minutes before".into());
         }
         for n in names {
             let c = cuts.entry(n).or_default();

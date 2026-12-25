@@ -17,8 +17,12 @@ const PAIRS: &str = "https://www.binance.com/bapi/defi/v1/public/alpha-trade/get
 const TARDIS: &str = "https://api.tardis.dev/v1/data-feeds/binance-futures";
 const AGENT: &str = "research-client";
 pub const PAGE: usize = 1000;
+/// The first bytes of a zstd frame.
+const ZSTD: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
 const SPACING: Duration = Duration::from_millis(222);
 /// A window of an hour reaches this far before the hour and after it.
+/// Every this many minutes of a free day is read.
+const EVERY_MIN: usize = 2;
 const BEFORE_MS: i64 = 120_000;
 const AFTER_MS: i64 = 15_000;
 /// The days whose index-part rows are free.
@@ -127,7 +131,12 @@ impl Net {
             self.asked.fetch_add(1, Ordering::Relaxed);
             let answer: Result<(u16, Option<u64>, Vec<u8>), reqwest::Error> =
                 self.rt.block_on(async {
-                    let r = self.http.get(url).send().await?;
+                    // the vendor answers 406 to a request that names no encoding; the exchange's answers are asked plain
+                    let mut ask = self.http.get(url);
+                    if url.starts_with(TARDIS) {
+                        ask = ask.header("accept-encoding", "zstd");
+                    }
+                    let r = ask.send().await?;
                     let code = r.status().as_u16();
                     let retry = r
                         .headers()
@@ -136,6 +145,9 @@ impl Net {
                     Ok((code, retry, r.bytes().await?.to_vec()))
                 });
             let why = match answer {
+                Ok((200, _, body)) if body.starts_with(&ZSTD) => {
+                    return zstd::stream::decode_all(body.as_slice()).context("zstd");
+                }
                 Ok((200, _, body)) => return Ok(body),
                 Ok((code @ (403 | 418), _, _)) => {
                     self.refused.store(true, Ordering::Relaxed);
@@ -146,6 +158,10 @@ impl Net {
                     std::thread::sleep(Duration::from_secs(retry.unwrap_or(30 << tries.min(3))));
                     "HTTP 429".to_string()
                 }
+                Ok((code @ (400 | 404 | 406), _, body)) => bail!(
+                    "HTTP {code}: {url}: {}",
+                    String::from_utf8_lossy(&body[..body.len().min(200)])
+                ),
                 Ok((code, _, _)) => format!("HTTP {code}"),
                 Err(e) => format!("{e}"),
             };
@@ -448,7 +464,12 @@ pub fn tardis(a: &Args) -> Result<()> {
     std::fs::create_dir_all(&a.work)?;
     let net = Net::new()?;
     let symbols: Vec<String> = parts(a)?.keys().map(|c| c.to_lowercase()).collect();
-    let filter = serde_json::json!([{"channel": "indexConstituents", "symbols": symbols}]);
+    // the vendor takes under 50 symbols a request
+    let filters: Vec<String> = symbols
+        .chunks(45)
+        .map(|c| serde_json::json!([{"channel": "indexConstituents", "symbols": c}]).to_string())
+        .collect();
+    let asks = 1440 / EVERY_MIN * filters.len();
     let mut told = String::new();
     for day in FREE_DAYS {
         let date = chrono::DateTime::from_timestamp_millis(day)
@@ -464,15 +485,15 @@ pub fn tardis(a: &Args) -> Result<()> {
                     sc.spawn(|| -> Result<()> {
                         loop {
                             let k = next.fetch_add(1, Ordering::Relaxed);
-                            if k >= 1440 {
+                            if k >= asks {
                                 return Ok(());
                             }
                             let url = reqwest::Url::parse_with_params(
                                 TARDIS,
                                 [
                                     ("from", date.clone()),
-                                    ("offset", k.to_string()),
-                                    ("filters", filter.to_string()),
+                                    ("offset", (k / filters.len() * EVERY_MIN).to_string()),
+                                    ("filters", filters[k % filters.len()].clone()),
                                 ],
                             )?;
                             match net.get(url.as_str()) {
@@ -484,7 +505,7 @@ pub fn tardis(a: &Args) -> Result<()> {
                                     failed
                                         .lock()
                                         .map_err(|_| anyhow!("lock"))?
-                                        .push(format!("{date} minute {k}: {e:#}"));
+                                        .push(format!("{date} request {k}: {e:#}"));
                                 }
                             }
                         }
@@ -509,8 +530,9 @@ pub fn tardis(a: &Args) -> Result<()> {
         std::fs::write(a.work.join(format!("tardis-{date}.zst")), &packed)?;
         let failed = failed.into_inner().map_err(|_| anyhow!("lock"))?;
         told.push_str(&format!(
-            "{date}: minutes answered {} of 1440, failed {} (first: {:?}), {} KB packed\n",
+            "{date}: requests answered {} of {asks} (every {EVERY_MIN}nd minute, {} symbol sets), failed {} (first: {:?}), {} KB packed\n",
             got.len(),
+            filters.len(),
             failed.len(),
             failed.first(),
             packed.len() / 1024
