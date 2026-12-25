@@ -175,6 +175,8 @@ fn table(events: &[Event]) -> String {
             .filter(|e| e.known.is_some_and(|k| k.a.is_none()))
             .collect();
         for x in SIZES {
+            // the base rate: every event, whatever was known
+            line(&mut out, "every event", group, x, &kept, |_| None);
             line(&mut out, "b index 5", group, x, &b, |_| None);
             line(&mut out, "b not told by a", group, x, &alone, |_| None);
         }
@@ -290,10 +292,14 @@ pub(crate) fn tables(a: &Args, events: &[Event]) -> Result<String> {
         .filter(|e| e.known.is_some_and(|k| k.capped))
         .count();
     let three = table(events);
+    let age: Vec<f64> = events.iter().map(|e| super::f(e.t - e.blow.t0)).collect();
     std::fs::write(a.out.join("events.tsv"), rows_of(events)).context("events.tsv")?;
     std::fs::write(a.out.join("table3.tsv"), &three).context("table3.tsv")?;
     Ok(format!(
-        "coins {}, coin-days {}; a fresh received row at the decision {known}; of them the mark held at 3 % the stick's way {cap}; all events, ms to the next stamp 10/50/90 and under {FLIGHT} ms: {}\n\n{three}\n{}{}\n",
+        "ms from the blow to the decision 10/50/90 {:.0}/{:.0}/{:.0}\ncoins {}, coin-days {}; a fresh received row at the decision {known}; of them the mark held at 3 % the stick's way {cap}; all events, ms to the next stamp 10/50/90 and under {FLIGHT} ms: {}\n\n{three}\n{}{}\n",
+        quantile(&age, 0.1),
+        quantile(&age, 0.5),
+        quantile(&age, 0.9),
         all.iter()
             .map(|e| e.blow.coin.as_str())
             .collect::<BTreeSet<_>>()

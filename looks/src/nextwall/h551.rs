@@ -150,5 +150,22 @@ pub(crate) fn run(a: &Args) -> Result<String> {
     text(&mut out, "after an index row of 5.000 %", &all);
     let new: Vec<&After> = found.iter().filter(|x| !x.told).collect();
     text(&mut out, "of them not told by the cap's rule", &new);
+    // the sum opened: without the two coins that hold the most rows
+    let mut count: HashMap<&str, usize> = HashMap::new();
+    for x in &found {
+        *count.entry(&x.coin).or_default() += 1;
+    }
+    let mut count: Vec<(usize, &str)> = count.into_iter().map(|(c, k)| (k, c)).collect();
+    count.sort_unstable_by(|a, b| b.cmp(a));
+    count.truncate(2);
+    let rest: Vec<&After> = found
+        .iter()
+        .filter(|x| !count.iter().any(|c| c.1 == x.coin))
+        .collect();
+    text(
+        &mut out,
+        &format!("without the two largest coins {count:?}"),
+        &rest,
+    );
     Ok(out)
 }
