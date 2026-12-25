@@ -1,0 +1,40 @@
+AGTUSDT sd 1 t0 1796629018719 moment 1: row stamp 1796629020000, mark 0.02910312 -> 0.02823003 -> 0.02745842, index 0.027457, price 0.02518
+  t_mom: reader 1796629020099, hand 1796629020099 ok
+  end: reader 1796629020195, hand 1796629020195 ok
+  alive: reader 1, hand 1 ok
+  a_one: reader 2.738325, hand 2.7383251098209938 ok
+  left_ms: reader 901, hand 901 ok
+  came_one: reader 2.733295, hand 2.7332950053542193 ok
+  at_wall: reader -4.936231, hand -4.936230715180634 ok
+  at_known: reader -7.890627, hand -7.890626841114123 ok
+  past_next: reader -4.414559, hand -4.4145593056487575 ok
+  past_known: reader -4.419959, hand -4.419959337488133 ok
+  five: reader 1, hand 1 ok
+LABUSDT sd -1 t0 1796424489510 moment 1: row stamp 1796424492001, mark 0.01661668 -> 0.01711518 -> 0.01762864, index 0.01769333, price 0.01897
+  t_mom: reader 1796424492100, hand 1796424492100 ok
+  end: reader 1796424492708, hand 1796424492708 ok
+  alive: reader 1, hand 1 ok
+  a_one: reader 3.000000, hand 3.0 ok
+  left_ms: reader 905, hand 905 ok
+  came_one: reader 3.000027, hand 3.000026876725803 ok
+  at_wall: reader -3.619756, hand -3.6197564155735162 ok
+  at_known: reader -6.426948, hand -6.42694797628498 ok
+  past_next: reader -8.696007, hand -8.696007327207067 ok
+  past_known: reader -8.695984, hand -8.69598350242673 ok
+  five: reader 1, hand 1 ok
+SWARMSUSDT sd 1 t0 1796024184226 moment 2: row stamp 1796024187000, mark 0.0071524 -> 0.00693783 -> 0.00672969, index 0.00667372, price 0.006086
+  t_mom: reader 1796024187099, hand 1796024187099 ok
+  end: reader 1796024195444, hand 1796024195444 ok
+  alive: reader 1, hand 1 ok
+  a_one: reader 3.000000, hand 3.0 ok
+  left_ms: reader 901, hand 901 ok
+  came_one: reader 3.000074, hand 3.0000735100168208 ok
+  at_wall: reader -3.202298, hand -3.202298124918035 ok
+  at_known: reader -6.394122, hand -6.394121778265993 ok
+  past_next: reader -5.642485, hand -5.64248523640587 ok
+  past_known: reader -5.642405, hand -5.642405176809295 ok
+  five: reader 1, hand 1 ok
+moments 3 of 17 events with a known step of 0.5 %+, differences 0
+early turn AIAUSDT sd -1: reader end 0 ms from the touch; hand turn (1, 0.07924, 0.08735); own prints of the 3 ms 66, first [(1791904817726, 0.08623), (1791904817726, 0.08625), (1791904817726, 0.08633)]
+early turn GUAUSDT sd -1: reader end 0 ms from the touch; hand turn (1, 0.03487, 0.03861); own prints of the 3 ms 98, first [(1791904817461, 0.036), (1791904817461, 0.03609), (1791904817461, 0.0361)]
+early turn PTBUSDT sd -1: reader end 0 ms from the touch; hand turn (1, 0.0004065, 0.0004624); own prints of the 3 ms 155, first [(1792730911485, 0.0004032), (1792730911485, 0.0004033), (1792730911485, 0.0004034)]

@@ -9,6 +9,7 @@ mod fillcap_tables;
 mod markevent;
 mod markmech;
 mod markspot;
+mod nextwall;
 mod pulled;
 mod spent;
 mod wallfive;
@@ -333,6 +334,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
+    NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
@@ -411,6 +414,10 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::MarkMech(a) => markmech::run(&a),
+        Cmd::NextWall(a) => {
+            println!("{}", nextwall::run(&a)?);
+            Ok(())
+        }
         Cmd::WallFive(a) => {
             println!("{}", wallfive::run(&a)?);
             Ok(())
