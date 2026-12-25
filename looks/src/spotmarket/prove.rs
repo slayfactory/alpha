@@ -32,6 +32,7 @@ pub fn engine(t: &[i64], p: &[f64]) -> Vec<(i8, i64)> {
     let accept = |_: usize, _: f64, _: f64| true;
     let wave = |_: usize, _: f64| i64::MAX;
     let ctx = BlowCtx {
+        marks: &[],
         armed: &armed,
         accept: &accept,
         wave: &wave,

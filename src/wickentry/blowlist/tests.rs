@@ -47,6 +47,7 @@ fn the_list_has_the_blows_of_the_engine() {
         wave: &|_, _| i64::MAX,
         bars: (0, 1_000),
         slip: 0.0,
+        marks: &[],
     };
     let mut log: Vec<BlowOrder> = Vec::new();
     let mut out = [Vec::new(), Vec::new()];

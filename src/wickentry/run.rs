@@ -21,6 +21,7 @@ use super::macd::{
     ExitKind, MacdCfg, MacdMode, SecondSet, BAR_MS_ALLOWED, BUCKET_MS, RULE_G, RULE_P, RULE_R,
     RULE_T,
 };
+use super::markgate::Gate as MarkGate;
 use super::msgs::{merge_events, window_msgs, MsgEv, TraceStats};
 use super::riskexit::RrForm;
 use super::scan::{next_armed, Scan};
@@ -559,6 +560,14 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             "bn" => ex.blow.wait_ms = ms(k, v.parse()?, 0)?,
             "hd" => ex.blow.hold_ms = ms(k, v.parse()?, 0)?,
             "nr" => ex.blow.news_ms = Some(ms(k, v.parse()?, 0)?),
+            "ma" => {
+                ex.blow.gate = match v {
+                    "a" => MarkGate::Skip,
+                    "b" => MarkGate::Wait,
+                    "c" => MarkGate::Tape,
+                    _ => bail!("extras ma: a no order after a big mark row, b the order waits for a calm row, c as a on the futures' own rows"),
+                }
+            }
             "wx" => {
                 ex.blow.wx = match v {
                     "1" => 1,
@@ -604,7 +613,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, hd, nr, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, hd, nr, ma, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -612,6 +621,10 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
     ensure!(
         b.hold_ms == 0 || (b.bx > 0 && b.bounce > 0.0 && b.wait_ms == 0),
         "extras hd: the hold of the order of `bx` on a bounce, without `bn`"
+    );
+    ensure!(
+        b.gate == MarkGate::Off || (b.bx > 0 && b.bounce > 0.0 && b.wait_ms == 0 && b.hold_ms == 0),
+        "extras ma: the order of `bx` on a bounce, without `bn` and `hd`"
     );
     ensure!(
         b.news_ms.is_none() || b.bx >= 2,
