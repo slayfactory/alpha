@@ -413,6 +413,7 @@ fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),
+        Cmd::SpotMarket(a) => spotmarket::run(&a),
         Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
