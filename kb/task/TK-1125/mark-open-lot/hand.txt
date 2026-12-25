@@ -1,0 +1,2639 @@
+L1 gains +1.08 $: EVAAUSDT grid 750 sd 1 t_in 1796390184210 p_in 2.1445 stop 2.11741496 live how 30 $0.83 send +10102 out +10114; rule send +5885 row +5790 out +5895
+  -1210 row move +0.000 fore +0.000, last print 2.2577, known +95
+  -207 row move -1.491 fore +0.000, last print 2.2583, known +95
+  -2 print 2.1681 sell
+  -2 print 2.1677 sell
+  -2 print 2.1653 sell
+  -1 print 2.1682 sell
+  -1 print 2.1683 sell
+  -1 print 2.1682 sell
+  -1 print 2.1669 sell
+  -1 print 2.1668 sell
+  +794 row move +0.740 fore +0.000, last print 2.1757, known +95
+  +1790 row move +0.000 fore +0.000, last print 2.1767, known +95
+  +2791 row move +0.395 fore +0.000, last print 2.154, known +95
+  +3790 row move +0.000 fore +0.000, last print 2.1317, known +95
+  +4791 row move +0.000 fore +0.000, last print 2.1543, known +95
+  +5790 row move -1.196 fore +0.000, last print 2.1518, known +95
+  +5883 print 2.1577 buy
+  +5883 print 2.1581 buy
+  +5895 print 2.1565 sell
+  +5895 print 2.1564 sell
+  +5895 print 2.1563 sell
+  +5899 print 2.1564 sell
+  +5914 print 2.1576 buy
+  +5914 print 2.1581 buy
+  +5915 print 2.1582 buy
+  +5915 print 2.1583 buy
+  +6790 row move +0.000 fore +0.000, last print 2.1517, known +95
+  +7792 row move +0.000 fore +0.000, last print 2.1454, known +95
+  +8790 row move +0.000 fore +0.000, last print 2.1612, known +95
+  +9790 row move +0.000 fore +0.000, last print 2.1641, known +95
+  +10100 print 2.1494 sell
+  +10100 print 2.1507 buy
+  +10100 print 2.1516 buy
+  +10102 print 2.1502 buy
+  +10102 print 2.1511 buy
+  +10104 print 2.1501 buy
+  +10104 print 2.1504 buy
+  +10112 print 2.1511 buy
+  +10112 print 2.1525 buy
+  +10114 print 2.1504 sell
+  +10114 print 2.1503 sell
+  +10114 print 2.1502 sell
+  +10117 print 2.1511 buy
+  +10123 print 2.1505 sell
+  +10136 print 2.1502 sell
+  +10795 row move -0.004 fore +0.000, last print 2.1501, known +95
+L1 gains +4.30 $: AGTUSDT grid 500 sd 1 t_in 1792399826751 p_in 0.077646 stop 0.07659871 live how 4 $-4.98 send +4377 out +4381; rule send +1344 row +1249 out +1350
+  -1751 row move -0.283 fore +0.000, last print 0.082202, known +95
+  -751 row move -0.346 fore +0.000, last print 0.081962, known +95
+  -1 print 0.077653 buy
+  +0 print 0.077642 sell
+  +0 print 0.077628 sell
+  +0 print 0.077625 sell
+  +0 print 0.07762 sell
+  +0 print 0.077616 sell
+  +0 print 0.077615 sell
+  +0 print 0.077609 sell
+  +250 row move -0.189 fore +0.000, last print 0.078038, known +95
+  +1249 row move -2.528 fore -0.000, last print 0.078737, known +95
+  +1342 print 0.077579 sell
+  +1342 print 0.077597 buy
+  +1342 print 0.077579 sell
+  +1343 print 0.077568 sell
+  +1343 print 0.077551 sell
+  +1343 print 0.077572 buy
+  +1343 print 0.077551 sell
+  +1345 print 0.077552 sell
+  +1350 print 0.077539 buy
+  +1350 print 0.077574 buy
+  +1350 print 0.077538 sell
+  +1351 print 0.077504 sell
+  +1351 print 0.07748 sell
+  +1351 print 0.077461 sell
+  +1351 print 0.077445 sell
+  +1351 print 0.077425 sell
+  +2249 row move +0.484 fore -0.000, last print 0.07755, known +95
+  +3253 row move -3.000 fore +0.000, last print 0.077994, known +95
+  +4255 row move -1.275 fore +0.091, last print 0.077272, known +95
+  +4377 print 0.076674 sell
+  +4377 print 0.076673 sell
+  +4377 print 0.076665 sell
+  +4377 print 0.076633 sell
+  +4377 print 0.076619 sell
+  +4377 print 0.076613 sell
+  +4377 print 0.076606 sell
+  +4377 print 0.076605 sell
+  +4379 print 0.076588 sell
+  +4379 print 0.076557 sell
+  +4379 print 0.076516 sell
+  +4381 print 0.076604 sell
+  +4381 print 0.076573 sell
+  +4381 print 0.076542 sell
+  +4381 print 0.076517 sell
+  +4381 print 0.076516 sell
+  +5250 row move -0.088 fore +0.000, last print 0.07683, known +95
+L1 gains +6.74 $: IRYSUSDT grid 250 sd -1 t_in 1792783667712 p_in 0.29919 stop 0.30407996 live how 4 $-7.00 send +2319 out +2324; rule send +388 row +293 out +393
+  -1712 row move -0.761 fore +0.000, last print 0.28082, known +95
+  -711 row move +3.000 fore -0.000, last print 0.2942, known +95
+  +0 print 0.29786 buy
+  +0 print 0.29799 buy
+  +0 print 0.298 buy
+  +0 print 0.29808 buy
+  +0 print 0.29811 buy
+  +0 print 0.29812 buy
+  +0 print 0.29813 buy
+  +0 print 0.2982 buy
+  +293 row move +3.000 fore -1.967, last print 0.30179, known +95
+  +387 print 0.2987 sell
+  +391 print 0.29955 buy
+  +392 print 0.2987 sell
+  +393 print 0.29928 buy
+  +394 print 0.29871 sell
+  +395 print 0.29955 buy
+  +395 print 0.29973 buy
+  +397 print 0.29974 buy
+  +398 print 0.29975 buy
+  +1288 row move +0.923 fore -2.950, last print 0.29928, known +95
+  +2288 row move +1.209 fore +0.000, last print 0.30316, known +95
+  +2317 print 0.30365 sell
+  +2318 print 0.30391 buy
+  +2318 print 0.30392 buy
+  +2318 print 0.304 buy
+  +2319 print 0.30402 buy
+  +2319 print 0.30403 buy
+  +2319 print 0.30407 buy
+  +2319 print 0.30409 buy
+  +2322 print 0.30572 sell
+  +2322 print 0.30567 sell
+  +2322 print 0.30563 sell
+  +2324 print 0.30607 buy
+  +2324 print 0.30591 sell
+  +2324 print 0.30569 sell
+  +2324 print 0.3056 sell
+  +2324 print 0.30544 sell
+  +3288 row move +1.237 fore +0.000, last print 0.30594, known +95
+L1 gains +4.35 $: QUSDT grid 500 sd 1 t_in 1793041003620 p_in 0.096532 stop 0.09513837 live how 4 $-6.12 send +639 out +643; rule send +475 row +380 out +481
+  -1620 row move -2.355 fore +0.000, last print 0.102124, known +95
+  -620 row move +0.000 fore +0.000, last print 0.100014, known +95
+  -2 print 0.096722 buy
+  -2 print 0.096763 buy
+  -1 print 0.096762 buy
+  -1 print 0.096763 buy
+  -1 print 0.096764 buy
+  -1 print 0.096765 buy
+  -1 print 0.096776 buy
+  -1 print 0.096777 buy
+  +380 row move -3.000 fore +0.000, last print 0.096823, known +95
+  +473 print 0.096024 sell
+  +473 print 0.096151 buy
+  +473 print 0.096111 buy
+  +473 print 0.096151 buy
+  +475 print 0.096152 buy
+  +475 print 0.096112 buy
+  +475 print 0.096151 buy
+  +475 print 0.096152 buy
+  +479 print 0.096152 buy
+  +479 print 0.096198 buy
+  +479 print 0.096113 buy
+  +480 print 0.096093 buy
+  +480 print 0.096136 buy
+  +480 print 0.096177 buy
+  +480 print 0.096181 buy
+  +480 print 0.096198 buy
+  +638 print 0.09588 sell
+  +638 print 0.095844 sell
+  +638 print 0.095836 sell
+  +638 print 0.095835 sell
+  +638 print 0.095828 sell
+  +638 print 0.095816 sell
+  +638 print 0.0958 sell
+  +638 print 0.095794 sell
+  +641 print 0.095142 buy
+  +641 print 0.095001 sell
+  +641 print 0.094788 sell
+  +641 print 0.094658 sell
+  +641 print 0.09412 sell
+  +641 print 0.094114 sell
+  +641 print 0.09409 sell
+  +641 print 0.094088 sell
+  +1380 row move -1.942 fore -1.838, last print 0.094137, known +95
+L1 gains +0.97 $: ESPORTSUSDT grid 500 sd 1 t_in 1793558024678 p_in 0.019425 stop 0.01915581 live how 30 $12.05 send +10322 out +10418; rule send +2417 row +2322 out +2429
+  -1678 row move -0.077 fore +0.000, last print 0.020608, known +95
+  -678 row move +0.000 fore -0.000, last print 0.020553, known +95
+  -2 print 0.019853 buy
+  -2 print 0.019836 sell
+  -2 print 0.019853 buy
+  -2 print 0.019852 buy
+  -2 print 0.01984 buy
+  -1 print 0.019846 buy
+  -1 print 0.019852 buy
+  -1 print 0.019853 buy
+  +324 row move -0.598 fore -0.000, last print 0.019882, known +95
+  +1322 row move -0.015 fore +0.000, last print 0.019962, known +95
+  +2322 row move -1.100 fore +0.000, last print 0.020178, known +95
+  +2415 print 0.020177 buy
+  +2415 print 0.020178 buy
+  +2416 print 0.020179 buy
+  +2416 print 0.020178 sell
+  +2416 print 0.020179 buy
+  +2420 print 0.02017 sell
+  +2420 print 0.020169 sell
+  +2420 print 0.020167 sell
+  +2429 print 0.020162 sell
+  +2432 print 0.020168 sell
+  +2447 print 0.020175 buy
+  +2447 print 0.020177 buy
+  +2447 print 0.020187 buy
+  +2447 print 0.020188 buy
+  +2447 print 0.020189 buy
+  +2447 print 0.02019 buy
+  +3322 row move +0.000 fore +0.000, last print 0.019978, known +95
+  +4322 row move -0.684 fore +0.000, last print 0.019995, known +95
+  +5324 row move -0.349 fore +0.000, last print 0.019917, known +95
+  +6323 row move -0.245 fore +0.000, last print 0.019955, known +95
+  +7322 row move +0.334 fore +0.000, last print 0.020099, known +95
+  +8322 row move -0.100 fore +0.000, last print 0.020138, known +95
+  +9322 row move +0.275 fore -0.000, last print 0.020123, known +95
+  +10322 row move +0.025 fore +0.000, last print 0.020106, known +95
+  +10350 print 0.020108 buy
+  +10351 print 0.02011 buy
+  +10351 print 0.020112 buy
+  +10351 print 0.020114 buy
+  +10351 print 0.020115 buy
+  +10352 print 0.020109 buy
+  +10352 print 0.020115 buy
+  +10373 print 0.020118 buy
+  +10418 print 0.020117 buy
+  +10418 print 0.020108 sell
+  +10421 print 0.020123 buy
+  +10433 print 0.020112 sell
+  +10433 print 0.020111 sell
+  +10433 print 0.020109 sell
+  +10433 print 0.020108 sell
+  +10433 print 0.020107 sell
+  +11322 row move +0.000 fore -0.000, last print 0.020183, known +95
+L1 spoils -1.91 $: MAGMAUSDT grid 250 sd 1 t_in 1792666819045 p_in 0.48888 stop 0.47867267 live how 30 $12.49 send +10642 out +10652; rule send +2052 row +1957 out +2060
+  -1045 row move +0.003 fore +0.000, last print 0.53421, known +95
+  -45 row move -0.138 fore +0.000, last print 0.52931, known +95
+  -2 print 0.49572 sell
+  -2 print 0.51173 buy
+  -2 print 0.51459 buy
+  -2 print 0.51264 sell
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  +955 row move -0.356 fore +0.000, last print 0.50916, known +95
+  +1957 row move -3.000 fore +0.000, last print 0.51284, known +95
+  +2052 print 0.51124 sell
+  +2054 print 0.51123 sell
+  +2055 print 0.51148 buy
+  +2060 print 0.51123 sell
+  +2060 print 0.51122 sell
+  +2060 print 0.51112 sell
+  +2062 print 0.51124 sell
+  +2063 print 0.51113 sell
+  +2063 print 0.51112 sell
+  +2065 print 0.51125 sell
+  +2067 print 0.51148 buy
+  +2955 row move -0.517 fore -0.517, last print 0.51156, known +95
+  +3956 row move -0.198 fore +0.000, last print 0.51008, known +95
+  +4958 row move +0.114 fore +0.000, last print 0.51197, known +95
+  +5955 row move +0.129 fore +0.000, last print 0.51403, known +95
+  +6955 row move +0.311 fore +0.000, last print 0.51496, known +95
+  +7957 row move +0.684 fore +0.000, last print 0.51343, known +95
+  +8957 row move -0.000 fore +0.000, last print 0.51502, known +95
+  +9956 row move -0.007 fore +0.000, last print 0.51617, known +95
+  +10648 print 0.51547 buy
+  +10652 print 0.51523 sell
+  +10652 print 0.51522 sell
+  +10652 print 0.51521 sell
+  +10652 print 0.51519 sell
+  +10652 print 0.51518 sell
+  +10652 print 0.51517 sell
+  +10652 print 0.51516 sell
+  +10652 print 0.51515 sell
+  +10955 row move -0.000 fore +0.000, last print 0.51564, known +95
+L1 spoils -5.22 $: AINUSDT grid 750 sd -1 t_in 1793363345175 p_in 0.18598 stop 0.19080637 live how 30 $8.27 send +9637 out +9643; rule send +920 row +825 out +925
+  -1175 row move +2.799 fore +0.000, last print 0.17733, known +95
+  -175 row move +1.545 fore +0.000, last print 0.17789, known +95
+  -2 print 0.18233 sell
+  -2 print 0.18427 buy
+  -2 print 0.18233 sell
+  -2 print 0.18206 sell
+  -2 print 0.1817 sell
+  -2 print 0.18166 sell
+  -2 print 0.18427 buy
+  -2 print 0.1854 buy
+  +825 row move +1.976 fore +0.000, last print 0.18166, known +95
+  +918 print 0.18211 sell
+  +919 print 0.18231 buy
+  +919 print 0.18232 buy
+  +919 print 0.18233 buy
+  +919 print 0.18236 buy
+  +919 print 0.18237 buy
+  +919 print 0.18239 buy
+  +919 print 0.1824 buy
+  +925 print 0.18274 sell
+  +925 print 0.18272 sell
+  +925 print 0.18287 buy
+  +925 print 0.18288 buy
+  +926 print 0.18275 sell
+  +926 print 0.18272 sell
+  +926 print 0.18271 sell
+  +933 print 0.18287 buy
+  +1825 row move +0.175 fore +0.000, last print 0.18191, known +95
+  +2825 row move +0.059 fore +0.000, last print 0.18286, known +95
+  +3825 row move +1.026 fore +0.000, last print 0.18275, known +95
+  +4825 row move +0.632 fore +0.000, last print 0.18336, known +95
+  +5829 row move -0.477 fore +0.000, last print 0.1841, known +95
+  +6825 row move -0.133 fore +0.000, last print 0.18083, known +95
+  +7825 row move -1.696 fore +0.000, last print 0.17945, known +95
+  +8825 row move -0.658 fore +0.000, last print 0.1757, known +95
+  +9643 print 0.17774 buy
+  +9643 print 0.17775 buy
+  +9649 print 0.17751 sell
+  +9649 print 0.17748 sell
+  +9649 print 0.17747 sell
+  +9655 print 0.17745 sell
+  +9655 print 0.17744 sell
+  +9657 print 0.17775 buy
+  +9826 row move -0.309 fore +0.000, last print 0.17815, known +95
+L1 spoils -2.72 $: POWERUSDT grid 0 sd -1 t_in 1796980476988 p_in 0.1371 stop 0.14189946 live how 30 $1.60 send +11387 out +11394; rule send +2107 row +2012 out +2111
+  -1986 row move -0.110 fore +0.000, last print 0.12036, known +95
+  -986 row move +0.009 fore +0.000, last print 0.12033, known +95
+  -2 print 0.13688 buy
+  -2 print 0.13689 buy
+  -2 print 0.1369 buy
+  -2 print 0.13692 buy
+  -2 print 0.13693 buy
+  -2 print 0.13696 buy
+  -2 print 0.13699 buy
+  -2 print 0.137 buy
+  +14 row move -0.000 fore +0.000, last print 0.1371, known +95
+  +1012 row move +0.006 fore +0.000, last print 0.13819, known +95
+  +2012 row move +3.000 fore +0.000, last print 0.13796, known +95
+  +2108 print 0.13807 sell
+  +2109 print 0.1381 buy
+  +2111 print 0.13811 buy
+  +2111 print 0.13812 buy
+  +2111 print 0.13813 buy
+  +2111 print 0.13818 buy
+  +2111 print 0.13819 buy
+  +2115 print 0.13811 sell
+  +2115 print 0.13807 sell
+  +3012 row move +3.000 fore +3.000, last print 0.13904, known +95
+  +4014 row move +3.000 fore +1.934, last print 0.13901, known +95
+  +5012 row move +3.000 fore +3.000, last print 0.13863, known +95
+  +6013 row move +1.963 fore +1.549, last print 0.13687, known +95
+  +7013 row move +0.138 fore +0.000, last print 0.13681, known +95
+  +8012 row move -0.381 fore -0.000, last print 0.13639, known +95
+  +9012 row move -0.052 fore +0.000, last print 0.13591, known +95
+  +10012 row move -0.000 fore +0.000, last print 0.13534, known +95
+  +11017 row move -0.929 fore +0.000, last print 0.13465, known +95
+  +11385 print 0.13545 buy
+  +11389 print 0.13545 sell
+  +11389 print 0.13537 sell
+  +11389 print 0.13533 sell
+  +11389 print 0.13545 sell
+  +11394 print 0.13546 buy
+  +11394 print 0.13548 buy
+  +11408 print 0.13547 buy
+  +11408 print 0.13549 buy
+  +11412 print 0.13541 sell
+  +11413 print 0.13543 sell
+  +11413 print 0.1354 sell
+  +11414 print 0.13539 sell
+  +12014 row move -0.170 fore -0.000, last print 0.13562, known +95
+L1 spoils -0.54 $: CTUSDT grid 500 sd -1 t_in 1796424465400 p_in 0.12009 stop 0.12197938 live how 30 $9.09 send +6600 out +6642; rule send +5695 row +5600 out +5725
+  -1397 row move -0.147 fore +0.000, last print 0.11297, known +95
+  -400 row move +0.062 fore +0.000, last print 0.12008, known +95
+  -2 print 0.12008 buy
+  -2 print 0.12009 buy
+  +0 print 0.12012 buy
+  +7 print 0.12013 buy
+  +8 print 0.12014 buy
+  +24 print 0.12015 buy
+  +63 print 0.11879 buy
+  +108 print 0.11764 sell
+  +600 row move +0.180 fore +0.000, last print 0.12013, known +95
+  +1603 row move +0.078 fore +0.000, last print 0.11749, known +95
+  +2602 row move +0.361 fore +0.000, last print 0.11844, known +95
+  +3600 row move +0.000 fore +0.000, last print 0.11854, known +95
+  +4600 row move -0.253 fore +0.000, last print 0.11706, known +95
+  +5600 row move +1.409 fore +0.000, last print 0.11666, known +95
+  +5713 print 0.11667 sell
+  +5713 print 0.11666 sell
+  +5723 print 0.11667 sell
+  +5725 print 0.11668 buy
+  +5727 print 0.11886 buy
+  +5793 print 0.11667 sell
+  +5793 print 0.11666 sell
+  +5793 print 0.11652 sell
+  +5793 print 0.1165 sell
+  +5793 print 0.11643 sell
+  +6600 row move -1.059 fore +0.000, last print 0.11828, known +95
+  +6642 print 0.11647 buy
+  +6655 print 0.11828 buy
+  +6655 print 0.11881 buy
+  +6729 print 0.1134 sell
+  +6731 print 0.11341 buy
+  +6780 print 0.11438 sell
+  +6780 print 0.1134 sell
+  +6781 print 0.11606 buy
+  +7601 row move +0.365 fore +0.000, last print 0.11644, known +95
+L1 spoils -2.19 $: AGTUSDT grid 250 sd 1 t_in 1791624978347 p_in 0.01884 stop 0.01824865 live how 30 $4.51 send +11840 out +11904; rule send +1748 row +1653 out +1803
+  -1347 row move +0.037 fore +0.000, last print 0.021545, known +95
+  -347 row move +0.000 fore +0.000, last print 0.019008, known +95
+  +0 print 0.018913 sell
+  +0 print 0.018907 sell
+  +0 print 0.018895 sell
+  +0 print 0.018894 sell
+  +0 print 0.018893 sell
+  +0 print 0.018891 sell
+  +0 print 0.018888 sell
+  +0 print 0.018877 sell
+  +653 row move -0.756 fore +0.000, last print 0.019112, known +95
+  +1653 row move -3.000 fore +0.000, last print 0.019151, known +95
+  +1751 print 0.019144 sell
+  +1751 print 0.019128 sell
+  +1780 print 0.01915 buy
+  +1803 print 0.01913 sell
+  +1809 print 0.01915 buy
+  +1821 print 0.01913 sell
+  +1821 print 0.019128 sell
+  +1821 print 0.01912 sell
+  +1844 print 0.01915 buy
+  +1877 print 0.019122 sell
+  +1877 print 0.01912 sell
+  +2653 row move -3.000 fore -1.986, last print 0.019062, known +95
+  +3657 row move -3.000 fore -3.000, last print 0.019152, known +95
+  +4655 row move -2.592 fore -1.116, last print 0.019262, known +95
+  +5653 row move +0.000 fore +0.000, last print 0.019326, known +95
+  +6653 row move +0.281 fore +0.000, last print 0.01917, known +95
+  +7653 row move +0.157 fore +0.000, last print 0.019331, known +95
+  +8654 row move +0.668 fore +0.000, last print 0.01944, known +95
+  +9653 row move +0.000 fore +0.000, last print 0.019354, known +95
+  +10653 row move +0.280 fore +0.000, last print 0.01939, known +95
+  +11655 row move +0.733 fore -0.000, last print 0.019364, known +95
+  +11866 print 0.019413 buy
+  +11866 print 0.019438 buy
+  +11904 print 0.019393 sell
+  +12078 print 0.019412 buy
+  +12079 print 0.019435 sell
+  +12079 print 0.019425 sell
+  +12079 print 0.019429 sell
+  +12079 print 0.019428 sell
+  +12097 print 0.019439 buy
+  +12097 print 0.019452 buy
+  +12653 row move +0.044 fore +0.000, last print 0.019375, known +95
+L2 gains +1.08 $: EVAAUSDT grid 750 sd 1 t_in 1796390184210 p_in 2.1445 stop 2.11741496 live how 30 $0.83 send +10102 out +10114; rule send +5885 row +5790 out +5895
+  -1210 row move +0.000 fore +0.000, last print 2.2577, known +95
+  -207 row move -1.491 fore +0.000, last print 2.2583, known +95
+  -2 print 2.1681 sell
+  -2 print 2.1677 sell
+  -2 print 2.1653 sell
+  -1 print 2.1682 sell
+  -1 print 2.1683 sell
+  -1 print 2.1682 sell
+  -1 print 2.1669 sell
+  -1 print 2.1668 sell
+  +794 row move +0.740 fore +0.000, last print 2.1757, known +95
+  +1790 row move +0.000 fore +0.000, last print 2.1767, known +95
+  +2791 row move +0.395 fore +0.000, last print 2.154, known +95
+  +3790 row move +0.000 fore +0.000, last print 2.1317, known +95
+  +4791 row move +0.000 fore +0.000, last print 2.1543, known +95
+  +5790 row move -1.196 fore +0.000, last print 2.1518, known +95
+  +5883 print 2.1577 buy
+  +5883 print 2.1581 buy
+  +5895 print 2.1565 sell
+  +5895 print 2.1564 sell
+  +5895 print 2.1563 sell
+  +5899 print 2.1564 sell
+  +5914 print 2.1576 buy
+  +5914 print 2.1581 buy
+  +5915 print 2.1582 buy
+  +5915 print 2.1583 buy
+  +6790 row move +0.000 fore +0.000, last print 2.1517, known +95
+  +7792 row move +0.000 fore +0.000, last print 2.1454, known +95
+  +8790 row move +0.000 fore +0.000, last print 2.1612, known +95
+  +9790 row move +0.000 fore +0.000, last print 2.1641, known +95
+  +10100 print 2.1494 sell
+  +10100 print 2.1507 buy
+  +10100 print 2.1516 buy
+  +10102 print 2.1502 buy
+  +10102 print 2.1511 buy
+  +10104 print 2.1501 buy
+  +10104 print 2.1504 buy
+  +10112 print 2.1511 buy
+  +10112 print 2.1525 buy
+  +10114 print 2.1504 sell
+  +10114 print 2.1503 sell
+  +10114 print 2.1502 sell
+  +10117 print 2.1511 buy
+  +10123 print 2.1505 sell
+  +10136 print 2.1502 sell
+  +10795 row move -0.004 fore +0.000, last print 2.1501, known +95
+L2 gains +4.30 $: AGTUSDT grid 500 sd 1 t_in 1792399826751 p_in 0.077646 stop 0.07659871 live how 4 $-4.98 send +4377 out +4381; rule send +1344 row +1249 out +1350
+  -1751 row move -0.283 fore +0.000, last print 0.082202, known +95
+  -751 row move -0.346 fore +0.000, last print 0.081962, known +95
+  -1 print 0.077653 buy
+  +0 print 0.077642 sell
+  +0 print 0.077628 sell
+  +0 print 0.077625 sell
+  +0 print 0.07762 sell
+  +0 print 0.077616 sell
+  +0 print 0.077615 sell
+  +0 print 0.077609 sell
+  +250 row move -0.189 fore +0.000, last print 0.078038, known +95
+  +1249 row move -2.528 fore -0.000, last print 0.078737, known +95
+  +1342 print 0.077579 sell
+  +1342 print 0.077597 buy
+  +1342 print 0.077579 sell
+  +1343 print 0.077568 sell
+  +1343 print 0.077551 sell
+  +1343 print 0.077572 buy
+  +1343 print 0.077551 sell
+  +1345 print 0.077552 sell
+  +1350 print 0.077539 buy
+  +1350 print 0.077574 buy
+  +1350 print 0.077538 sell
+  +1351 print 0.077504 sell
+  +1351 print 0.07748 sell
+  +1351 print 0.077461 sell
+  +1351 print 0.077445 sell
+  +1351 print 0.077425 sell
+  +2249 row move +0.484 fore -0.000, last print 0.07755, known +95
+  +3253 row move -3.000 fore +0.000, last print 0.077994, known +95
+  +4255 row move -1.275 fore +0.091, last print 0.077272, known +95
+  +4377 print 0.076674 sell
+  +4377 print 0.076673 sell
+  +4377 print 0.076665 sell
+  +4377 print 0.076633 sell
+  +4377 print 0.076619 sell
+  +4377 print 0.076613 sell
+  +4377 print 0.076606 sell
+  +4377 print 0.076605 sell
+  +4379 print 0.076588 sell
+  +4379 print 0.076557 sell
+  +4379 print 0.076516 sell
+  +4381 print 0.076604 sell
+  +4381 print 0.076573 sell
+  +4381 print 0.076542 sell
+  +4381 print 0.076517 sell
+  +4381 print 0.076516 sell
+  +5250 row move -0.088 fore +0.000, last print 0.07683, known +95
+L2 gains +9.69 $: AKEUSDT grid 750 sd 1 t_in 1794648161095 p_in 0.015254 stop 0.01502821 live how 4 $-8.09 send +2998 out +3002; rule send +2000 row +1905 out +2035
+  -1095 row move -0.179 fore +0.000, last print 0.015529, known +95
+  -95 row move +0.124 fore +0.000, last print 0.01529, known +95
+  +0 print 0.015312 sell
+  +0 print 0.015311 sell
+  +0 print 0.01531 sell
+  +0 print 0.015309 sell
+  +0 print 0.015306 sell
+  +0 print 0.015304 sell
+  +0 print 0.015303 sell
+  +0 print 0.015301 sell
+  +905 row move +0.491 fore +0.000, last print 0.015271, known +95
+  +1905 row move -0.504 fore +0.000, last print 0.015298, known +95
+  +1998 print 0.015321 buy
+  +2009 print 0.015322 buy
+  +2009 print 0.015323 buy
+  +2009 print 0.015324 buy
+  +2009 print 0.015325 buy
+  +2009 print 0.015326 buy
+  +2009 print 0.015327 buy
+  +2012 print 0.015328 buy
+  +2035 print 0.015338 sell
+  +2042 print 0.01535 buy
+  +2044 print 0.015351 buy
+  +2046 print 0.015353 buy
+  +2046 print 0.015354 buy
+  +2046 print 0.015355 buy
+  +2046 print 0.015356 buy
+  +2046 print 0.015357 buy
+  +2911 row move +0.205 fore +0.000, last print 0.015325, known +95
+  +2997 print 0.015301 sell
+  +2997 print 0.0153 sell
+  +2997 print 0.015299 sell
+  +2997 print 0.015297 sell
+  +2997 print 0.015295 sell
+  +2997 print 0.015294 sell
+  +2997 print 0.015293 sell
+  +2997 print 0.015291 sell
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3905 row move +0.000 fore +0.000, last print 0.014834, known +95
+L2 gains +6.74 $: IRYSUSDT grid 250 sd -1 t_in 1792783667712 p_in 0.29919 stop 0.30407996 live how 4 $-7.00 send +2319 out +2324; rule send +388 row +293 out +393
+  -1712 row move -0.761 fore +0.000, last print 0.28082, known +95
+  -711 row move +3.000 fore -0.000, last print 0.2942, known +95
+  +0 print 0.29786 buy
+  +0 print 0.29799 buy
+  +0 print 0.298 buy
+  +0 print 0.29808 buy
+  +0 print 0.29811 buy
+  +0 print 0.29812 buy
+  +0 print 0.29813 buy
+  +0 print 0.2982 buy
+  +293 row move +3.000 fore -1.967, last print 0.30179, known +95
+  +387 print 0.2987 sell
+  +391 print 0.29955 buy
+  +392 print 0.2987 sell
+  +393 print 0.29928 buy
+  +394 print 0.29871 sell
+  +395 print 0.29955 buy
+  +395 print 0.29973 buy
+  +397 print 0.29974 buy
+  +398 print 0.29975 buy
+  +1288 row move +0.923 fore -2.950, last print 0.29928, known +95
+  +2288 row move +1.209 fore +0.000, last print 0.30316, known +95
+  +2317 print 0.30365 sell
+  +2318 print 0.30391 buy
+  +2318 print 0.30392 buy
+  +2318 print 0.304 buy
+  +2319 print 0.30402 buy
+  +2319 print 0.30403 buy
+  +2319 print 0.30407 buy
+  +2319 print 0.30409 buy
+  +2322 print 0.30572 sell
+  +2322 print 0.30567 sell
+  +2322 print 0.30563 sell
+  +2324 print 0.30607 buy
+  +2324 print 0.30591 sell
+  +2324 print 0.30569 sell
+  +2324 print 0.3056 sell
+  +2324 print 0.30544 sell
+  +3288 row move +1.237 fore +0.000, last print 0.30594, known +95
+L2 gains +4.35 $: QUSDT grid 500 sd 1 t_in 1793041003620 p_in 0.096532 stop 0.09513837 live how 4 $-6.12 send +639 out +643; rule send +475 row +380 out +481
+  -1620 row move -2.355 fore +0.000, last print 0.102124, known +95
+  -620 row move +0.000 fore +0.000, last print 0.100014, known +95
+  -2 print 0.096722 buy
+  -2 print 0.096763 buy
+  -1 print 0.096762 buy
+  -1 print 0.096763 buy
+  -1 print 0.096764 buy
+  -1 print 0.096765 buy
+  -1 print 0.096776 buy
+  -1 print 0.096777 buy
+  +380 row move -3.000 fore +0.000, last print 0.096823, known +95
+  +473 print 0.096024 sell
+  +473 print 0.096151 buy
+  +473 print 0.096111 buy
+  +473 print 0.096151 buy
+  +475 print 0.096152 buy
+  +475 print 0.096112 buy
+  +475 print 0.096151 buy
+  +475 print 0.096152 buy
+  +479 print 0.096152 buy
+  +479 print 0.096198 buy
+  +479 print 0.096113 buy
+  +480 print 0.096093 buy
+  +480 print 0.096136 buy
+  +480 print 0.096177 buy
+  +480 print 0.096181 buy
+  +480 print 0.096198 buy
+  +638 print 0.09588 sell
+  +638 print 0.095844 sell
+  +638 print 0.095836 sell
+  +638 print 0.095835 sell
+  +638 print 0.095828 sell
+  +638 print 0.095816 sell
+  +638 print 0.0958 sell
+  +638 print 0.095794 sell
+  +641 print 0.095142 buy
+  +641 print 0.095001 sell
+  +641 print 0.094788 sell
+  +641 print 0.094658 sell
+  +641 print 0.09412 sell
+  +641 print 0.094114 sell
+  +641 print 0.09409 sell
+  +641 print 0.094088 sell
+  +1380 row move -1.942 fore -1.838, last print 0.094137, known +95
+L2 spoils -2.60 $: MAGMAUSDT grid 250 sd 1 t_in 1792666819045 p_in 0.48888 stop 0.47867267 live how 30 $12.49 send +10642 out +10652; rule send +1050 row +955 out +1054
+  -1045 row move +0.003 fore +0.000, last print 0.53421, known +95
+  -45 row move -0.138 fore +0.000, last print 0.52931, known +95
+  -2 print 0.49572 sell
+  -2 print 0.51173 buy
+  -2 print 0.51459 buy
+  -2 print 0.51264 sell
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  +955 row move -0.356 fore +0.000, last print 0.50916, known +95
+  +1048 print 0.50998 buy
+  +1054 print 0.5098 sell
+  +1054 print 0.50998 buy
+  +1054 print 0.50999 buy
+  +1054 print 0.51002 buy
+  +1054 print 0.51003 buy
+  +1054 print 0.51004 buy
+  +1054 print 0.51005 buy
+  +1054 print 0.51006 buy
+  +1957 row move -3.000 fore +0.000, last print 0.51284, known +95
+  +2955 row move -0.517 fore -0.517, last print 0.51156, known +95
+  +3956 row move -0.198 fore +0.000, last print 0.51008, known +95
+  +4958 row move +0.114 fore +0.000, last print 0.51197, known +95
+  +5955 row move +0.129 fore +0.000, last print 0.51403, known +95
+  +6955 row move +0.311 fore +0.000, last print 0.51496, known +95
+  +7957 row move +0.684 fore +0.000, last print 0.51343, known +95
+  +8957 row move -0.000 fore +0.000, last print 0.51502, known +95
+  +9956 row move -0.007 fore +0.000, last print 0.51617, known +95
+  +10648 print 0.51547 buy
+  +10652 print 0.51523 sell
+  +10652 print 0.51522 sell
+  +10652 print 0.51521 sell
+  +10652 print 0.51519 sell
+  +10652 print 0.51518 sell
+  +10652 print 0.51517 sell
+  +10652 print 0.51516 sell
+  +10652 print 0.51515 sell
+  +10955 row move -0.000 fore +0.000, last print 0.51564, known +95
+L2 spoils -5.22 $: AINUSDT grid 750 sd -1 t_in 1793363345175 p_in 0.18598 stop 0.19080637 live how 30 $8.27 send +9637 out +9643; rule send +920 row +825 out +925
+  -1175 row move +2.799 fore +0.000, last print 0.17733, known +95
+  -175 row move +1.545 fore +0.000, last print 0.17789, known +95
+  -2 print 0.18233 sell
+  -2 print 0.18427 buy
+  -2 print 0.18233 sell
+  -2 print 0.18206 sell
+  -2 print 0.1817 sell
+  -2 print 0.18166 sell
+  -2 print 0.18427 buy
+  -2 print 0.1854 buy
+  +825 row move +1.976 fore +0.000, last print 0.18166, known +95
+  +918 print 0.18211 sell
+  +919 print 0.18231 buy
+  +919 print 0.18232 buy
+  +919 print 0.18233 buy
+  +919 print 0.18236 buy
+  +919 print 0.18237 buy
+  +919 print 0.18239 buy
+  +919 print 0.1824 buy
+  +925 print 0.18274 sell
+  +925 print 0.18272 sell
+  +925 print 0.18287 buy
+  +925 print 0.18288 buy
+  +926 print 0.18275 sell
+  +926 print 0.18272 sell
+  +926 print 0.18271 sell
+  +933 print 0.18287 buy
+  +1825 row move +0.175 fore +0.000, last print 0.18191, known +95
+  +2825 row move +0.059 fore +0.000, last print 0.18286, known +95
+  +3825 row move +1.026 fore +0.000, last print 0.18275, known +95
+  +4825 row move +0.632 fore +0.000, last print 0.18336, known +95
+  +5829 row move -0.477 fore +0.000, last print 0.1841, known +95
+  +6825 row move -0.133 fore +0.000, last print 0.18083, known +95
+  +7825 row move -1.696 fore +0.000, last print 0.17945, known +95
+  +8825 row move -0.658 fore +0.000, last print 0.1757, known +95
+  +9643 print 0.17774 buy
+  +9643 print 0.17775 buy
+  +9649 print 0.17751 sell
+  +9649 print 0.17748 sell
+  +9649 print 0.17747 sell
+  +9655 print 0.17745 sell
+  +9655 print 0.17744 sell
+  +9657 print 0.17775 buy
+  +9826 row move -0.309 fore +0.000, last print 0.17815, known +95
+L2 spoils -2.72 $: POWERUSDT grid 0 sd -1 t_in 1796980476988 p_in 0.1371 stop 0.14189946 live how 30 $1.60 send +11387 out +11394; rule send +2107 row +2012 out +2111
+  -1986 row move -0.110 fore +0.000, last print 0.12036, known +95
+  -986 row move +0.009 fore +0.000, last print 0.12033, known +95
+  -2 print 0.13688 buy
+  -2 print 0.13689 buy
+  -2 print 0.1369 buy
+  -2 print 0.13692 buy
+  -2 print 0.13693 buy
+  -2 print 0.13696 buy
+  -2 print 0.13699 buy
+  -2 print 0.137 buy
+  +14 row move -0.000 fore +0.000, last print 0.1371, known +95
+  +1012 row move +0.006 fore +0.000, last print 0.13819, known +95
+  +2012 row move +3.000 fore +0.000, last print 0.13796, known +95
+  +2108 print 0.13807 sell
+  +2109 print 0.1381 buy
+  +2111 print 0.13811 buy
+  +2111 print 0.13812 buy
+  +2111 print 0.13813 buy
+  +2111 print 0.13818 buy
+  +2111 print 0.13819 buy
+  +2115 print 0.13811 sell
+  +2115 print 0.13807 sell
+  +3012 row move +3.000 fore +3.000, last print 0.13904, known +95
+  +4014 row move +3.000 fore +1.934, last print 0.13901, known +95
+  +5012 row move +3.000 fore +3.000, last print 0.13863, known +95
+  +6013 row move +1.963 fore +1.549, last print 0.13687, known +95
+  +7013 row move +0.138 fore +0.000, last print 0.13681, known +95
+  +8012 row move -0.381 fore -0.000, last print 0.13639, known +95
+  +9012 row move -0.052 fore +0.000, last print 0.13591, known +95
+  +10012 row move -0.000 fore +0.000, last print 0.13534, known +95
+  +11017 row move -0.929 fore +0.000, last print 0.13465, known +95
+  +11385 print 0.13545 buy
+  +11389 print 0.13545 sell
+  +11389 print 0.13537 sell
+  +11389 print 0.13533 sell
+  +11389 print 0.13545 sell
+  +11394 print 0.13546 buy
+  +11394 print 0.13548 buy
+  +11408 print 0.13547 buy
+  +11408 print 0.13549 buy
+  +11412 print 0.13541 sell
+  +11413 print 0.13543 sell
+  +11413 print 0.1354 sell
+  +11414 print 0.13539 sell
+  +12014 row move -0.170 fore -0.000, last print 0.13562, known +95
+L2 spoils -5.06 $: CTUSDT grid 500 sd -1 t_in 1796424465400 p_in 0.12009 stop 0.12197938 live how 30 $9.09 send +6600 out +6642; rule send +2697 row +2602 out +2732
+  -1397 row move -0.147 fore +0.000, last print 0.11297, known +95
+  -400 row move +0.062 fore +0.000, last print 0.12008, known +95
+  -2 print 0.12008 buy
+  -2 print 0.12009 buy
+  +0 print 0.12012 buy
+  +7 print 0.12013 buy
+  +8 print 0.12014 buy
+  +24 print 0.12015 buy
+  +63 print 0.11879 buy
+  +108 print 0.11764 sell
+  +600 row move +0.180 fore +0.000, last print 0.12013, known +95
+  +1603 row move +0.078 fore +0.000, last print 0.11749, known +95
+  +2602 row move +0.361 fore +0.000, last print 0.11844, known +95
+  +2732 print 0.11844 buy
+  +2762 print 0.11874 buy
+  +2884 print 0.11874 buy
+  +2919 print 0.11766 sell
+  +2919 print 0.11729 sell
+  +2919 print 0.1172 sell
+  +2919 print 0.11692 sell
+  +2919 print 0.11691 sell
+  +3600 row move +0.000 fore +0.000, last print 0.11854, known +95
+  +4600 row move -0.253 fore +0.000, last print 0.11706, known +95
+  +5600 row move +1.409 fore +0.000, last print 0.11666, known +95
+  +6600 row move -1.059 fore +0.000, last print 0.11828, known +95
+  +6642 print 0.11647 buy
+  +6655 print 0.11828 buy
+  +6655 print 0.11881 buy
+  +6729 print 0.1134 sell
+  +6731 print 0.11341 buy
+  +6780 print 0.11438 sell
+  +6780 print 0.1134 sell
+  +6781 print 0.11606 buy
+  +7601 row move +0.365 fore +0.000, last print 0.11644, known +95
+L2 spoils -2.42 $: AGTUSDT grid 250 sd 1 t_in 1791624978347 p_in 0.01884 stop 0.01824865 live how 30 $4.51 send +11840 out +11904; rule send +748 row +653 out +808
+  -1347 row move +0.037 fore +0.000, last print 0.021545, known +95
+  -347 row move +0.000 fore +0.000, last print 0.019008, known +95
+  +0 print 0.018913 sell
+  +0 print 0.018907 sell
+  +0 print 0.018895 sell
+  +0 print 0.018894 sell
+  +0 print 0.018893 sell
+  +0 print 0.018891 sell
+  +0 print 0.018888 sell
+  +0 print 0.018877 sell
+  +653 row move -0.756 fore +0.000, last print 0.019112, known +95
+  +754 print 0.019025 buy
+  +777 print 0.019049 buy
+  +777 print 0.01905 buy
+  +787 print 0.019088 buy
+  +787 print 0.019102 buy
+  +787 print 0.019113 buy
+  +787 print 0.019114 buy
+  +787 print 0.01913 buy
+  +808 print 0.019102 sell
+  +808 print 0.019098 sell
+  +808 print 0.019097 sell
+  +808 print 0.019079 sell
+  +808 print 0.019078 sell
+  +815 print 0.019102 buy
+  +844 print 0.019088 buy
+  +844 print 0.019102 buy
+  +1653 row move -3.000 fore +0.000, last print 0.019151, known +95
+  +2653 row move -3.000 fore -1.986, last print 0.019062, known +95
+  +3657 row move -3.000 fore -3.000, last print 0.019152, known +95
+  +4655 row move -2.592 fore -1.116, last print 0.019262, known +95
+  +5653 row move +0.000 fore +0.000, last print 0.019326, known +95
+  +6653 row move +0.281 fore +0.000, last print 0.01917, known +95
+  +7653 row move +0.157 fore +0.000, last print 0.019331, known +95
+  +8654 row move +0.668 fore +0.000, last print 0.01944, known +95
+  +9653 row move +0.000 fore +0.000, last print 0.019354, known +95
+  +10653 row move +0.280 fore +0.000, last print 0.01939, known +95
+  +11655 row move +0.733 fore -0.000, last print 0.019364, known +95
+  +11866 print 0.019413 buy
+  +11866 print 0.019438 buy
+  +11904 print 0.019393 sell
+  +12078 print 0.019412 buy
+  +12079 print 0.019435 sell
+  +12079 print 0.019425 sell
+  +12079 print 0.019429 sell
+  +12079 print 0.019428 sell
+  +12097 print 0.019439 buy
+  +12097 print 0.019452 buy
+  +12653 row move +0.044 fore +0.000, last print 0.019375, known +95
+L3 gains +4.35 $: QUSDT grid 500 sd 1 t_in 1793041003620 p_in 0.096532 stop 0.09513837 live how 4 $-6.12 send +639 out +643; rule send +475 row +380 out +481
+  -1620 row move -2.355 fore +0.000, last print 0.102124, known +95
+  -620 row move +0.000 fore +0.000, last print 0.100014, known +95
+  -2 print 0.096722 buy
+  -2 print 0.096763 buy
+  -1 print 0.096762 buy
+  -1 print 0.096763 buy
+  -1 print 0.096764 buy
+  -1 print 0.096765 buy
+  -1 print 0.096776 buy
+  -1 print 0.096777 buy
+  +380 row move -3.000 fore +0.000, last print 0.096823, known +95
+  +473 print 0.096024 sell
+  +473 print 0.096151 buy
+  +473 print 0.096111 buy
+  +473 print 0.096151 buy
+  +475 print 0.096152 buy
+  +475 print 0.096112 buy
+  +475 print 0.096151 buy
+  +475 print 0.096152 buy
+  +479 print 0.096152 buy
+  +479 print 0.096198 buy
+  +479 print 0.096113 buy
+  +480 print 0.096093 buy
+  +480 print 0.096136 buy
+  +480 print 0.096177 buy
+  +480 print 0.096181 buy
+  +480 print 0.096198 buy
+  +638 print 0.09588 sell
+  +638 print 0.095844 sell
+  +638 print 0.095836 sell
+  +638 print 0.095835 sell
+  +638 print 0.095828 sell
+  +638 print 0.095816 sell
+  +638 print 0.0958 sell
+  +638 print 0.095794 sell
+  +641 print 0.095142 buy
+  +641 print 0.095001 sell
+  +641 print 0.094788 sell
+  +641 print 0.094658 sell
+  +641 print 0.09412 sell
+  +641 print 0.094114 sell
+  +641 print 0.09409 sell
+  +641 print 0.094088 sell
+  +1380 row move -1.942 fore -1.838, last print 0.094137, known +95
+L3 gains +1.14 $: EDENUSDT grid 0 sd -1 t_in 1797258671961 p_in 0.16779 stop 0.17025702 live how 30 $1.88 send +9914 out +9918; rule send +2137 row +2042 out +2141
+  -1958 row move +0.104 fore -0.000, last print 0.15706, known +95
+  -957 row move +0.201 fore +0.000, last print 0.1584, known +95
+  -2 print 0.16511 buy
+  -2 print 0.16477 sell
+  -2 print 0.16468 sell
+  -2 print 0.16466 sell
+  -2 print 0.16454 sell
+  -2 print 0.16433 sell
+  -2 print 0.16428 sell
+  -2 print 0.16387 sell
+  +40 row move +0.422 fore +0.000, last print 0.16562, known +95
+  +1039 row move +0.467 fore +0.000, last print 0.16743, known +95
+  +2042 row move +3.000 fore -0.000, last print 0.16522, known +95
+  +2135 print 0.16614 sell
+  +2135 print 0.16607 sell
+  +2135 print 0.16602 sell
+  +2135 print 0.166 sell
+  +2136 print 0.1661 buy
+  +2136 print 0.16617 buy
+  +2136 print 0.16619 buy
+  +2136 print 0.16623 buy
+  +2139 print 0.16625 buy
+  +2139 print 0.16626 buy
+  +2139 print 0.16629 buy
+  +2139 print 0.1663 buy
+  +2139 print 0.16631 buy
+  +2139 print 0.16633 buy
+  +2139 print 0.16636 buy
+  +2139 print 0.16605 buy
+  +3039 row move +1.275 fore +1.409, last print 0.16535, known +95
+  +4039 row move +0.000 fore +0.000, last print 0.16902, known +95
+  +5043 row move +1.034 fore +0.000, last print 0.16572, known +95
+  +6041 row move +0.565 fore +0.000, last print 0.16653, known +95
+  +7040 row move -0.227 fore +0.000, last print 0.16654, known +95
+  +8042 row move +0.082 fore -0.000, last print 0.16601, known +95
+  +9040 row move -1.127 fore +0.000, last print 0.16535, known +95
+  +9914 print 0.16667 sell
+  +9916 print 0.16669 sell
+  +9916 print 0.1667 buy
+  +9918 print 0.16673 buy
+  +9918 print 0.16674 buy
+  +9918 print 0.16681 buy
+  +9918 print 0.16683 buy
+  +9918 print 0.16684 buy
+  +9918 print 0.16669 sell
+  +10039 row move -0.506 fore -0.000, last print 0.16636, known +95
+L3 gains +4.86 $: AGTUSDT grid 500 sd -1 t_in 1792179293074 p_in 0.050969 stop 0.05179108 live how 4 $-4.74 send +1056 out +1062; rule send +21 row +-74 out +26
+  -1074 row move +0.000 fore +0.000, last print 0.050431, known +95
+  -74 row move +3.000 fore +0.000, last print 0.050362, known +95
+  -2 print 0.050747 buy
+  -2 print 0.05082 buy
+  -2 print 0.050841 buy
+  -2 print 0.050848 buy
+  -2 print 0.050849 buy
+  -2 print 0.050768 buy
+  -2 print 0.050789 buy
+  -2 print 0.050841 buy
+  +19 print 0.050866 buy
+  +19 print 0.050999 buy
+  +19 print 0.050827 buy
+  +19 print 0.050887 buy
+  +19 print 0.050999 buy
+  +19 print 0.050792 sell
+  +19 print 0.050827 buy
+  +20 print 0.0508 sell
+  +24 print 0.050931 buy
+  +24 print 0.051037 buy
+  +24 print 0.050781 buy
+  +24 print 0.050845 buy
+  +24 print 0.050912 buy
+  +24 print 0.050973 buy
+  +24 print 0.050994 buy
+  +24 print 0.051037 buy
+  +926 row move +0.959 fore +1.211, last print 0.050974, known +95
+  +1056 print 0.051758 buy
+  +1056 print 0.05176 buy
+  +1056 print 0.051765 buy
+  +1056 print 0.051773 buy
+  +1056 print 0.051774 buy
+  +1056 print 0.051782 buy
+  +1056 print 0.051786 buy
+  +1056 print 0.05179 buy
+  +1062 print 0.051771 sell
+  +1062 print 0.051739 sell
+  +1062 print 0.051745 buy
+  +1062 print 0.051799 buy
+  +1063 print 0.05177 sell
+  +1063 print 0.051739 sell
+  +1066 print 0.051745 buy
+  +1066 print 0.051766 buy
+  +1927 row move +1.829 fore +0.000, last print 0.051817, known +95
+L3 gains +3.50 $: AGTUSDT grid 250 sd 1 t_in 1792564137606 p_in 0.047792 stop 0.04602733 live how 36 $-0.27 send +12831 out +12864; rule send +2489 row +2394 out +2500
+  -1606 row move -0.081 fore -0.000, last print 0.056101, known +95
+  -606 row move -0.187 fore +0.000, last print 0.05629, known +95
+  -2 print 0.053551 sell
+  -2 print 0.053529 sell
+  -2 print 0.053507 sell
+  -2 print 0.053485 sell
+  -2 print 0.053463 sell
+  -2 print 0.053441 sell
+  -2 print 0.053419 sell
+  -2 print 0.053397 sell
+  +396 row move -0.579 fore -0.000, last print 0.048324, known +95
+  +1394 row move -0.108 fore +0.000, last print 0.048581, known +95
+  +2394 row move -3.000 fore +0.000, last print 0.049175, known +95
+  +2492 print 0.049142 sell
+  +2492 print 0.04914 sell
+  +2492 print 0.049135 sell
+  +2492 print 0.049104 sell
+  +2492 print 0.04909 sell
+  +2492 print 0.049083 sell
+  +2492 print 0.049078 sell
+  +2492 print 0.049076 sell
+  +2498 print 0.049034 buy
+  +2498 print 0.049069 buy
+  +2498 print 0.04909 buy
+  +2498 print 0.049091 buy
+  +2500 print 0.04909 buy
+  +2500 print 0.048972 sell
+  +2500 print 0.049091 buy
+  +2500 print 0.049104 buy
+  +3394 row move -3.000 fore -2.062, last print 0.04859, known +95
+  +4394 row move -3.000 fore -3.000, last print 0.047983, known +95
+  +5394 row move -3.000 fore -3.000, last print 0.048008, known +95
+  +6394 row move -3.000 fore -1.547, last print 0.048064, known +95
+  +7394 row move -1.423 fore +0.665, last print 0.047794, known +95
+  +8394 row move +0.758 fore +0.000, last print 0.048154, known +95
+  +9394 row move -0.311 fore +0.000, last print 0.04817, known +95
+  +10394 row move +0.428 fore +0.000, last print 0.047823, known +95
+  +11397 row move +0.347 fore +0.000, last print 0.048398, known +95
+  +12394 row move +0.000 fore +0.000, last print 0.048024, known +95
+  +12829 print 0.047632 sell
+  +12829 print 0.047631 sell
+  +12829 print 0.047627 sell
+  +12829 print 0.047622 sell
+  +12864 print 0.04772 sell
+  +12864 print 0.047623 sell
+  +12864 print 0.047622 sell
+  +12881 print 0.047686 sell
+  +12888 print 0.047721 buy
+  +12888 print 0.047747 buy
+  +12888 print 0.047748 buy
+  +12906 print 0.047703 buy
+  +13394 row move -0.249 fore +0.000, last print 0.047679, known +95
+L3 gains +4.25 $: CTUSDT grid 500 sd -1 t_in 1792395604033 p_in 0.3651 stop 0.38335500 live how 4 $-5.35 send +2061 out +2065; rule send +62 row +-33 out +1003
+  -1033 row move +3.000 fore +0.000, last print 0.34771, known +95
+  -33 row move +3.000 fore +1.942, last print 0.3651, known +95
+  +0 print 0.36511 buy
+  +0 print 0.36514 buy
+  +0 print 0.36515 buy
+  +0 print 0.36517 buy
+  +0 print 0.36518 buy
+  +0 print 0.36519 buy
+  +0 print 0.3652 buy
+  +0 print 0.36521 buy
+  +241 print 0.36888 sell
+  +355 print 0.36888 sell
+  +574 print 0.36888 sell
+  +963 print 0.36888 sell
+  +967 row move +3.000 fore +3.000, last print 0.36888, known +95
+  +1003 print 0.36894 buy
+  +1003 print 0.36895 buy
+  +1003 print 0.36897 buy
+  +1003 print 0.36898 buy
+  +1003 print 0.369 buy
+  +1003 print 0.36902 buy
+  +1003 print 0.36904 buy
+  +1004 print 0.36936 buy
+  +1967 row move +3.000 fore +3.000, last print 0.37995, known +95
+  +2059 print 0.38188 sell
+  +2059 print 0.38156 sell
+  +2059 print 0.3829 buy
+  +2059 print 0.383 buy
+  +2059 print 0.38315 buy
+  +2059 print 0.38323 buy
+  +2061 print 0.38333 buy
+  +2061 print 0.38375 buy
+  +2064 print 0.38429 buy
+  +2064 print 0.3844 buy
+  +2064 print 0.38445 buy
+  +2064 print 0.38449 buy
+  +2064 print 0.38453 buy
+  +2064 print 0.38455 buy
+  +2065 print 0.38462 buy
+  +2066 print 0.38502 buy
+  +2967 row move +3.000 fore +3.000, last print 0.39134, known +95
+L3 spoils -2.72 $: POWERUSDT grid 0 sd -1 t_in 1796980476988 p_in 0.1371 stop 0.14189946 live how 30 $1.60 send +11387 out +11394; rule send +2107 row +2012 out +2111
+  -1986 row move -0.110 fore +0.000, last print 0.12036, known +95
+  -986 row move +0.009 fore +0.000, last print 0.12033, known +95
+  -2 print 0.13688 buy
+  -2 print 0.13689 buy
+  -2 print 0.1369 buy
+  -2 print 0.13692 buy
+  -2 print 0.13693 buy
+  -2 print 0.13696 buy
+  -2 print 0.13699 buy
+  -2 print 0.137 buy
+  +14 row move -0.000 fore +0.000, last print 0.1371, known +95
+  +1012 row move +0.006 fore +0.000, last print 0.13819, known +95
+  +2012 row move +3.000 fore +0.000, last print 0.13796, known +95
+  +2108 print 0.13807 sell
+  +2109 print 0.1381 buy
+  +2111 print 0.13811 buy
+  +2111 print 0.13812 buy
+  +2111 print 0.13813 buy
+  +2111 print 0.13818 buy
+  +2111 print 0.13819 buy
+  +2115 print 0.13811 sell
+  +2115 print 0.13807 sell
+  +3012 row move +3.000 fore +3.000, last print 0.13904, known +95
+  +4014 row move +3.000 fore +1.934, last print 0.13901, known +95
+  +5012 row move +3.000 fore +3.000, last print 0.13863, known +95
+  +6013 row move +1.963 fore +1.549, last print 0.13687, known +95
+  +7013 row move +0.138 fore +0.000, last print 0.13681, known +95
+  +8012 row move -0.381 fore -0.000, last print 0.13639, known +95
+  +9012 row move -0.052 fore +0.000, last print 0.13591, known +95
+  +10012 row move -0.000 fore +0.000, last print 0.13534, known +95
+  +11017 row move -0.929 fore +0.000, last print 0.13465, known +95
+  +11385 print 0.13545 buy
+  +11389 print 0.13545 sell
+  +11389 print 0.13537 sell
+  +11389 print 0.13533 sell
+  +11389 print 0.13545 sell
+  +11394 print 0.13546 buy
+  +11394 print 0.13548 buy
+  +11408 print 0.13547 buy
+  +11408 print 0.13549 buy
+  +11412 print 0.13541 sell
+  +11413 print 0.13543 sell
+  +11413 print 0.1354 sell
+  +11414 print 0.13539 sell
+  +12014 row move -0.170 fore -0.000, last print 0.13562, known +95
+L3 spoils -2.19 $: AGTUSDT grid 250 sd 1 t_in 1791624978347 p_in 0.01884 stop 0.01824865 live how 30 $4.51 send +11840 out +11904; rule send +1748 row +1653 out +1803
+  -1347 row move +0.037 fore +0.000, last print 0.021545, known +95
+  -347 row move +0.000 fore +0.000, last print 0.019008, known +95
+  +0 print 0.018913 sell
+  +0 print 0.018907 sell
+  +0 print 0.018895 sell
+  +0 print 0.018894 sell
+  +0 print 0.018893 sell
+  +0 print 0.018891 sell
+  +0 print 0.018888 sell
+  +0 print 0.018877 sell
+  +653 row move -0.756 fore +0.000, last print 0.019112, known +95
+  +1653 row move -3.000 fore +0.000, last print 0.019151, known +95
+  +1751 print 0.019144 sell
+  +1751 print 0.019128 sell
+  +1780 print 0.01915 buy
+  +1803 print 0.01913 sell
+  +1809 print 0.01915 buy
+  +1821 print 0.01913 sell
+  +1821 print 0.019128 sell
+  +1821 print 0.01912 sell
+  +1844 print 0.01915 buy
+  +1877 print 0.019122 sell
+  +1877 print 0.01912 sell
+  +2653 row move -3.000 fore -1.986, last print 0.019062, known +95
+  +3657 row move -3.000 fore -3.000, last print 0.019152, known +95
+  +4655 row move -2.592 fore -1.116, last print 0.019262, known +95
+  +5653 row move +0.000 fore +0.000, last print 0.019326, known +95
+  +6653 row move +0.281 fore +0.000, last print 0.01917, known +95
+  +7653 row move +0.157 fore +0.000, last print 0.019331, known +95
+  +8654 row move +0.668 fore +0.000, last print 0.01944, known +95
+  +9653 row move +0.000 fore +0.000, last print 0.019354, known +95
+  +10653 row move +0.280 fore +0.000, last print 0.01939, known +95
+  +11655 row move +0.733 fore -0.000, last print 0.019364, known +95
+  +11866 print 0.019413 buy
+  +11866 print 0.019438 buy
+  +11904 print 0.019393 sell
+  +12078 print 0.019412 buy
+  +12079 print 0.019435 sell
+  +12079 print 0.019425 sell
+  +12079 print 0.019429 sell
+  +12079 print 0.019428 sell
+  +12097 print 0.019439 buy
+  +12097 print 0.019452 buy
+  +12653 row move +0.044 fore +0.000, last print 0.019375, known +95
+L3 spoils -5.44 $: ESPORTSUSDT grid 500 sd 1 t_in 1793555282067 p_in 0.01951 stop 0.01901593 live how 30 $2.74 send +10683 out +10688; rule send +1029 row +934 out +1033
+  -1067 row move +0.022 fore +0.000, last print 0.021692, known +95
+  -67 row move -0.696 fore +0.000, last print 0.019595, known +95
+  -1 print 0.01953 buy
+  -1 print 0.019538 buy
+  -1 print 0.01954 buy
+  +0 print 0.019526 sell
+  +0 print 0.019524 sell
+  +0 print 0.019518 sell
+  +0 print 0.019511 sell
+  +0 print 0.01951 sell
+  +934 row move -3.000 fore +0.000, last print 0.019347, known +95
+  +1028 print 0.019278 sell
+  +1028 print 0.01927 sell
+  +1028 print 0.019261 sell
+  +1028 print 0.019259 sell
+  +1028 print 0.019258 sell
+  +1028 print 0.019256 sell
+  +1028 print 0.019255 sell
+  +1028 print 0.019253 sell
+  +1033 print 0.01925 sell
+  +1033 print 0.019245 sell
+  +1033 print 0.019242 sell
+  +1033 print 0.019235 sell
+  +1033 print 0.019234 sell
+  +1033 print 0.019233 sell
+  +1033 print 0.01923 sell
+  +1033 print 0.019226 sell
+  +1933 row move -3.000 fore -3.000, last print 0.019177, known +95
+  +2933 row move -3.000 fore -1.214, last print 0.019664, known +95
+  +3933 row move -0.303 fore -1.599, last print 0.019475, known +95
+  +4933 row move -0.416 fore +0.000, last print 0.01946, known +95
+  +5933 row move +0.000 fore -0.000, last print 0.019577, known +95
+  +6934 row move +0.137 fore -0.000, last print 0.019584, known +95
+  +7934 row move +0.236 fore +0.000, last print 0.019744, known +95
+  +8933 row move -0.032 fore +0.000, last print 0.019875, known +95
+  +9933 row move +0.576 fore +0.000, last print 0.019838, known +95
+  +10681 print 0.01982 sell
+  +10681 print 0.019814 sell
+  +10681 print 0.019813 sell
+  +10681 print 0.019812 sell
+  +10681 print 0.019811 sell
+  +10681 print 0.019808 sell
+  +10681 print 0.019806 sell
+  +10684 print 0.019803 sell
+  +10686 print 0.019802 buy
+  +10686 print 0.019811 buy
+  +10686 print 0.019819 buy
+  +10686 print 0.019825 buy
+  +10688 print 0.019798 sell
+  +10688 print 0.019792 sell
+  +10688 print 0.01979 sell
+  +10688 print 0.019784 sell
+  +10933 row move +0.565 fore -0.000, last print 0.019873, known +95
+L3 spoils -3.12 $: POWERUSDT grid 500 sd -1 t_in 1796984653417 p_in 0.16811 stop 0.17357677 live how 30 $2.61 send +14833 out +14840; rule send +1678 row +1583 out +1683
+  -1417 row move +0.002 fore +0.000, last print 0.14898, known +95
+  -417 row move -0.002 fore +0.000, last print 0.14845, known +95
+  -2 print 0.16619 buy
+  -2 print 0.16529 sell
+  -2 print 0.1648 sell
+  -2 print 0.16477 sell
+  -2 print 0.16432 sell
+  -2 print 0.16387 sell
+  -2 print 0.16371 buy
+  -2 print 0.16289 buy
+  +583 row move -0.124 fore +0.000, last print 0.17063, known +95
+  +1583 row move +3.000 fore +0.000, last print 0.1685, known +95
+  +1678 print 0.1687 buy
+  +1678 print 0.16871 buy
+  +1678 print 0.16873 buy
+  +1678 print 0.1687 buy
+  +1679 print 0.16866 buy
+  +1679 print 0.16869 buy
+  +1680 print 0.16862 sell
+  +1680 print 0.16861 sell
+  +1681 print 0.16865 buy
+  +1681 print 0.16866 buy
+  +1681 print 0.16861 sell
+  +1682 print 0.1685 sell
+  +1683 print 0.16857 buy
+  +1696 print 0.16861 buy
+  +1698 print 0.16854 sell
+  +1698 print 0.16853 sell
+  +2583 row move +3.000 fore +2.467, last print 0.16841, known +95
+  +3583 row move +3.000 fore +3.000, last print 0.16814, known +95
+  +4583 row move +2.233 fore +1.414, last print 0.16716, known +95
+  +5583 row move -0.568 fore -0.000, last print 0.16763, known +95
+  +6583 row move +1.707 fore +0.000, last print 0.16764, known +95
+  +7584 row move -0.101 fore +0.000, last print 0.16712, known +95
+  +8590 row move -0.489 fore +0.000, last print 0.16668, known +95
+  +9583 row move -0.300 fore +0.000, last print 0.1661, known +95
+  +10583 row move -0.150 fore +0.000, last print 0.16635, known +95
+  +11584 row move -0.102 fore +0.000, last print 0.16597, known +95
+  +12586 row move -0.078 fore +0.000, last print 0.16536, known +95
+  +13583 row move -0.663 fore +0.000, last print 0.16494, known +95
+  +14583 row move +0.212 fore -0.000, last print 0.16495, known +95
+  +14832 print 0.16507 buy
+  +14832 print 0.16514 buy
+  +14840 print 0.16511 buy
+  +14841 print 0.16513 buy
+  +14841 print 0.16516 buy
+  +14842 print 0.16507 sell
+  +14842 print 0.165 sell
+  +14842 print 0.16516 buy
+  +14842 print 0.16518 buy
+  +14842 print 0.16519 buy
+  +15583 row move -0.024 fore +0.000, last print 0.16548, known +95
+L3 spoils -2.74 $: AKEUSDT grid 0 sd -1 t_in 1794721623903 p_in 0.0125 stop 0.01265784 live how 30 $1.28 send +13972 out +13983; rule send +2197 row +2102 out +2201
+  -1903 row move +0.000 fore +0.000, last print 0.011863, known +95
+  -903 row move +0.298 fore +0.000, last print 0.011885, known +95
+  -2 print 0.012246 buy
+  -2 print 0.012247 buy
+  -2 print 0.012255 buy
+  -2 print 0.012239 buy
+  -2 print 0.012255 buy
+  -2 print 0.012263 buy
+  -2 print 0.012271 buy
+  -2 print 0.012273 buy
+  +97 row move -0.078 fore +0.000, last print 0.012483, known +95
+  +1097 row move +0.103 fore +0.000, last print 0.012636, known +95
+  +2102 row move +3.000 fore +0.000, last print 0.012555, known +95
+  +2196 print 0.01256 buy
+  +2197 print 0.012556 sell
+  +2197 print 0.01255 sell
+  +2197 print 0.012546 sell
+  +2198 print 0.012545 sell
+  +2198 print 0.012544 sell
+  +2198 print 0.012542 sell
+  +2198 print 0.01254 sell
+  +2199 print 0.012551 sell
+  +2199 print 0.012541 buy
+  +2201 print 0.01254 buy
+  +2201 print 0.012541 buy
+  +2202 print 0.012533 sell
+  +2202 print 0.012532 sell
+  +2202 print 0.012531 sell
+  +2202 print 0.01253 sell
+  +3097 row move +1.622 fore +1.627, last print 0.012414, known +95
+  +4097 row move -0.324 fore +0.000, last print 0.01249, known +95
+  +5097 row move +0.552 fore +0.000, last print 0.012484, known +95
+  +6097 row move +0.000 fore +0.000, last print 0.012438, known +95
+  +7097 row move -0.143 fore +0.000, last print 0.012556, known +95
+  +8100 row move +0.934 fore +0.000, last print 0.012508, known +95
+  +9097 row move -0.222 fore +0.000, last print 0.012461, known +95
+  +10097 row move -0.383 fore +0.000, last print 0.012453, known +95
+  +11097 row move +0.000 fore +0.000, last print 0.012457, known +95
+  +12098 row move -0.032 fore +0.000, last print 0.012451, known +95
+  +13097 row move +0.009 fore +0.000, last print 0.012431, known +95
+  +13983 print 0.01245 buy
+  +13983 print 0.012451 buy
+  +14010 print 0.012452 buy
+  +14010 print 0.012453 buy
+  +14010 print 0.012454 buy
+  +14011 print 0.012455 buy
+  +14011 print 0.012456 buy
+  +14012 print 0.012451 sell
+  +14097 row move -0.108 fore +0.000, last print 0.012455, known +95
+L4 gains +2.79 $: QUSDT grid 0 sd -1 t_in 1793034892074 p_in 0.071004 stop 0.07211919 live how 4 $-2.77 send +4 out +9; rule send +6551 row +0 out +6719
+  -1074 row move +0.000 fore +0.000, last print 0.070353, known +95
+  -73 row move +0.564 fore +0.000, last print 0.07025, known +95
+  -1 print 0.070273 buy
+  -1 print 0.070281 buy
+  -1 print 0.070282 buy
+  -1 print 0.070283 buy
+  -1 print 0.070285 buy
+  -1 print 0.070287 buy
+  -1 print 0.070291 buy
+  -1 print 0.070292 buy
+  +2 print 0.070634 sell
+  +2 print 0.070591 sell
+  +2 print 0.071991 buy
+  +2 print 0.07202 buy
+  +2 print 0.07216 buy
+  +2 print 0.071 buy
+  +2 print 0.071028 buy
+  +2 print 0.071272 buy
+  +7 print 0.071777 sell
+  +7 print 0.071673 sell
+  +7 print 0.071644 sell
+  +8 print 0.071615 sell
+  +8 print 0.071582 sell
+  +9 print 0.071604 buy
+  +9 print 0.071633 buy
+  +9 print 0.071662 buy
+  +926 row move +0.000 fore +0.000, last print 0.070676, known +95
+  +1926 row move +0.950 fore +0.000, last print 0.070516, known +95
+  +2926 row move -0.395 fore -0.000, last print 0.070502, known +95
+  +3926 row move -0.000 fore +0.000, last print 0.070621, known +95
+  +4926 row move -0.256 fore -0.000, last print 0.070878, known +95
+  +5927 row move +0.259 fore +0.000, last print 0.070382, known +95
+  +6588 print 0.07095 sell
+  +6606 print 0.070949 sell
+  +6634 print 0.070938 sell
+  +6634 print 0.070935 sell
+  +6634 print 0.070918 sell
+  +6668 print 0.070962 sell
+  +6668 print 0.070937 sell
+  +6668 print 0.070934 sell
+  +6719 print 0.070956 buy
+  +6719 print 0.070958 buy
+  +6719 print 0.070968 buy
+  +6719 print 0.070971 buy
+  +6719 print 0.070972 buy
+  +6743 print 0.070951 buy
+  +6743 print 0.070955 buy
+  +6755 print 0.070954 buy
+  +6931 row move +0.022 fore +0.000, last print 0.070948, known +95
+L4 gains +7.36 $: FIGHTUSDT grid 750 sd -1 t_in 1797409207174 p_in 0.044 stop 0.04479939 live how 4 $-1.23 send +9 out +13; rule send +8638 row +0 out +8654
+  -1170 row move +0.058 fore +0.000, last print 0.041088, known +95
+  -173 row move +0.132 fore +0.000, last print 0.041014, known +95
+  -2 print 0.042753 buy
+  -2 print 0.043027 buy
+  -2 print 0.042719 sell
+  -2 print 0.043027 buy
+  -2 print 0.043299 buy
+  -2 print 0.043507 buy
+  -2 print 0.043525 buy
+  -2 print 0.043543 buy
+  +7 print 0.043511 sell
+  +7 print 0.043633 buy
+  +7 print 0.043648 buy
+  +7 print 0.043511 sell
+  +7 print 0.043508 sell
+  +7 print 0.043648 buy
+  +7 print 0.043651 buy
+  +7 print 0.043669 buy
+  +11 print 0.044232 buy
+  +11 print 0.044226 sell
+  +11 print 0.044223 sell
+  +11 print 0.044232 buy
+  +11 print 0.044239 buy
+  +11 print 0.044246 buy
+  +11 print 0.044309 buy
+  +11 print 0.04433 buy
+  +828 row move +0.000 fore +0.000, last print 0.042909, known +95
+  +1826 row move +0.995 fore +0.000, last print 0.04284, known +95
+  +2831 row move +2.186 fore -0.000, last print 0.042759, known +95
+  +3827 row move +0.308 fore +0.000, last print 0.042391, known +95
+  +4829 row move -0.376 fore +0.000, last print 0.04215, known +95
+  +5826 row move -0.219 fore +0.000, last print 0.041963, known +95
+  +6827 row move -0.076 fore +0.000, last print 0.041893, known +95
+  +7826 row move -0.168 fore +0.000, last print 0.041944, known +95
+  +8654 print 0.041966 buy
+  +8655 print 0.041952 sell
+  +8655 print 0.04195 sell
+  +8658 print 0.041949 sell
+  +8658 print 0.041946 sell
+  +8658 print 0.041944 sell
+  +8658 print 0.04194 sell
+  +8658 print 0.041939 sell
+  +8827 row move +0.373 fore +0.000, last print 0.041976, known +95
+L4 gains +2.49 $: AGTUSDT grid 500 sd 1 t_in 1792399826751 p_in 0.077646 stop 0.07659871 live how 4 $-4.98 send +4377 out +4381; rule send +4377 row +0 out +4381
+  -1751 row move -0.283 fore +0.000, last print 0.082202, known +95
+  -751 row move -0.346 fore +0.000, last print 0.081962, known +95
+  -1 print 0.077653 buy
+  +0 print 0.077642 sell
+  +0 print 0.077628 sell
+  +0 print 0.077625 sell
+  +0 print 0.07762 sell
+  +0 print 0.077616 sell
+  +0 print 0.077615 sell
+  +0 print 0.077609 sell
+  +250 row move -0.189 fore +0.000, last print 0.078038, known +95
+  +1249 row move -2.528 fore -0.000, last print 0.078737, known +95
+  +2249 row move +0.484 fore -0.000, last print 0.07755, known +95
+  +3253 row move -3.000 fore +0.000, last print 0.077994, known +95
+  +4255 row move -1.275 fore +0.091, last print 0.077272, known +95
+  +4377 print 0.076674 sell
+  +4377 print 0.076673 sell
+  +4377 print 0.076665 sell
+  +4377 print 0.076633 sell
+  +4377 print 0.076619 sell
+  +4377 print 0.076613 sell
+  +4377 print 0.076606 sell
+  +4377 print 0.076605 sell
+  +4379 print 0.076588 sell
+  +4379 print 0.076557 sell
+  +4379 print 0.076516 sell
+  +4381 print 0.076604 sell
+  +4381 print 0.076573 sell
+  +4381 print 0.076542 sell
+  +4381 print 0.076517 sell
+  +4381 print 0.076516 sell
+  +5250 row move -0.088 fore +0.000, last print 0.07683, known +95
+L4 gains +4.05 $: AKEUSDT grid 750 sd 1 t_in 1794648161095 p_in 0.015254 stop 0.01502821 live how 4 $-8.09 send +2998 out +3002; rule send +2998 row +0 out +3002
+  -1095 row move -0.179 fore +0.000, last print 0.015529, known +95
+  -95 row move +0.124 fore +0.000, last print 0.01529, known +95
+  +0 print 0.015312 sell
+  +0 print 0.015311 sell
+  +0 print 0.01531 sell
+  +0 print 0.015309 sell
+  +0 print 0.015306 sell
+  +0 print 0.015304 sell
+  +0 print 0.015303 sell
+  +0 print 0.015301 sell
+  +905 row move +0.491 fore +0.000, last print 0.015271, known +95
+  +1905 row move -0.504 fore +0.000, last print 0.015298, known +95
+  +2911 row move +0.205 fore +0.000, last print 0.015325, known +95
+  +2997 print 0.015301 sell
+  +2997 print 0.0153 sell
+  +2997 print 0.015299 sell
+  +2997 print 0.015297 sell
+  +2997 print 0.015295 sell
+  +2997 print 0.015294 sell
+  +2997 print 0.015293 sell
+  +2997 print 0.015291 sell
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3905 row move +0.000 fore +0.000, last print 0.014834, known +95
+L4 gains +3.50 $: IRYSUSDT grid 250 sd -1 t_in 1792783667712 p_in 0.29919 stop 0.30407996 live how 4 $-7.00 send +2319 out +2324; rule send +2319 row +0 out +2324
+  -1712 row move -0.761 fore +0.000, last print 0.28082, known +95
+  -711 row move +3.000 fore -0.000, last print 0.2942, known +95
+  +0 print 0.29786 buy
+  +0 print 0.29799 buy
+  +0 print 0.298 buy
+  +0 print 0.29808 buy
+  +0 print 0.29811 buy
+  +0 print 0.29812 buy
+  +0 print 0.29813 buy
+  +0 print 0.2982 buy
+  +293 row move +3.000 fore -1.967, last print 0.30179, known +95
+  +1288 row move +0.923 fore -2.950, last print 0.29928, known +95
+  +2288 row move +1.209 fore +0.000, last print 0.30316, known +95
+  +2317 print 0.30365 sell
+  +2318 print 0.30391 buy
+  +2318 print 0.30392 buy
+  +2318 print 0.304 buy
+  +2319 print 0.30402 buy
+  +2319 print 0.30403 buy
+  +2319 print 0.30407 buy
+  +2319 print 0.30409 buy
+  +2322 print 0.30572 sell
+  +2322 print 0.30567 sell
+  +2322 print 0.30563 sell
+  +2324 print 0.30607 buy
+  +2324 print 0.30591 sell
+  +2324 print 0.30569 sell
+  +2324 print 0.3056 sell
+  +2324 print 0.30544 sell
+  +3288 row move +1.237 fore +0.000, last print 0.30594, known +95
+L4 spoils -6.24 $: MAGMAUSDT grid 250 sd 1 t_in 1792666819045 p_in 0.48888 stop 0.47867267 live how 30 $12.49 send +10642 out +10652; rule send +10642 row +0 out +10652
+  -1045 row move +0.003 fore +0.000, last print 0.53421, known +95
+  -45 row move -0.138 fore +0.000, last print 0.52931, known +95
+  -2 print 0.49572 sell
+  -2 print 0.51173 buy
+  -2 print 0.51459 buy
+  -2 print 0.51264 sell
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  +955 row move -0.356 fore +0.000, last print 0.50916, known +95
+  +1957 row move -3.000 fore +0.000, last print 0.51284, known +95
+  +2955 row move -0.517 fore -0.517, last print 0.51156, known +95
+  +3956 row move -0.198 fore +0.000, last print 0.51008, known +95
+  +4958 row move +0.114 fore +0.000, last print 0.51197, known +95
+  +5955 row move +0.129 fore +0.000, last print 0.51403, known +95
+  +6955 row move +0.311 fore +0.000, last print 0.51496, known +95
+  +7957 row move +0.684 fore +0.000, last print 0.51343, known +95
+  +8957 row move -0.000 fore +0.000, last print 0.51502, known +95
+  +9956 row move -0.007 fore +0.000, last print 0.51617, known +95
+  +10648 print 0.51547 buy
+  +10652 print 0.51523 sell
+  +10652 print 0.51522 sell
+  +10652 print 0.51521 sell
+  +10652 print 0.51519 sell
+  +10652 print 0.51518 sell
+  +10652 print 0.51517 sell
+  +10652 print 0.51516 sell
+  +10652 print 0.51515 sell
+  +10955 row move -0.000 fore +0.000, last print 0.51564, known +95
+L4 spoils -4.13 $: AINUSDT grid 750 sd -1 t_in 1793363345175 p_in 0.18598 stop 0.19080637 live how 30 $8.27 send +9637 out +9643; rule send +9637 row +0 out +9643
+  -1175 row move +2.799 fore +0.000, last print 0.17733, known +95
+  -175 row move +1.545 fore +0.000, last print 0.17789, known +95
+  -2 print 0.18233 sell
+  -2 print 0.18427 buy
+  -2 print 0.18233 sell
+  -2 print 0.18206 sell
+  -2 print 0.1817 sell
+  -2 print 0.18166 sell
+  -2 print 0.18427 buy
+  -2 print 0.1854 buy
+  +825 row move +1.976 fore +0.000, last print 0.18166, known +95
+  +1825 row move +0.175 fore +0.000, last print 0.18191, known +95
+  +2825 row move +0.059 fore +0.000, last print 0.18286, known +95
+  +3825 row move +1.026 fore +0.000, last print 0.18275, known +95
+  +4825 row move +0.632 fore +0.000, last print 0.18336, known +95
+  +5829 row move -0.477 fore +0.000, last print 0.1841, known +95
+  +6825 row move -0.133 fore +0.000, last print 0.18083, known +95
+  +7825 row move -1.696 fore +0.000, last print 0.17945, known +95
+  +8825 row move -0.658 fore +0.000, last print 0.1757, known +95
+  +9643 print 0.17774 buy
+  +9643 print 0.17775 buy
+  +9649 print 0.17751 sell
+  +9649 print 0.17748 sell
+  +9649 print 0.17747 sell
+  +9655 print 0.17745 sell
+  +9655 print 0.17744 sell
+  +9657 print 0.17775 buy
+  +9826 row move -0.309 fore +0.000, last print 0.17815, known +95
+L4 spoils -0.80 $: POWERUSDT grid 0 sd -1 t_in 1796980476988 p_in 0.1371 stop 0.14189946 live how 30 $1.60 send +11387 out +11394; rule send +11387 row +0 out +11394
+  -1986 row move -0.110 fore +0.000, last print 0.12036, known +95
+  -986 row move +0.009 fore +0.000, last print 0.12033, known +95
+  -2 print 0.13688 buy
+  -2 print 0.13689 buy
+  -2 print 0.1369 buy
+  -2 print 0.13692 buy
+  -2 print 0.13693 buy
+  -2 print 0.13696 buy
+  -2 print 0.13699 buy
+  -2 print 0.137 buy
+  +14 row move -0.000 fore +0.000, last print 0.1371, known +95
+  +1012 row move +0.006 fore +0.000, last print 0.13819, known +95
+  +2012 row move +3.000 fore +0.000, last print 0.13796, known +95
+  +3012 row move +3.000 fore +3.000, last print 0.13904, known +95
+  +4014 row move +3.000 fore +1.934, last print 0.13901, known +95
+  +5012 row move +3.000 fore +3.000, last print 0.13863, known +95
+  +6013 row move +1.963 fore +1.549, last print 0.13687, known +95
+  +7013 row move +0.138 fore +0.000, last print 0.13681, known +95
+  +8012 row move -0.381 fore -0.000, last print 0.13639, known +95
+  +9012 row move -0.052 fore +0.000, last print 0.13591, known +95
+  +10012 row move -0.000 fore +0.000, last print 0.13534, known +95
+  +11017 row move -0.929 fore +0.000, last print 0.13465, known +95
+  +11385 print 0.13545 buy
+  +11389 print 0.13545 sell
+  +11389 print 0.13537 sell
+  +11389 print 0.13533 sell
+  +11389 print 0.13545 sell
+  +11394 print 0.13546 buy
+  +11394 print 0.13548 buy
+  +11408 print 0.13547 buy
+  +11408 print 0.13549 buy
+  +11412 print 0.13541 sell
+  +11413 print 0.13543 sell
+  +11413 print 0.1354 sell
+  +11414 print 0.13539 sell
+  +12014 row move -0.170 fore -0.000, last print 0.13562, known +95
+L4 spoils -4.54 $: CTUSDT grid 500 sd -1 t_in 1796424465400 p_in 0.12009 stop 0.12197938 live how 30 $9.09 send +6600 out +6642; rule send +6600 row +0 out +6642
+  -1397 row move -0.147 fore +0.000, last print 0.11297, known +95
+  -400 row move +0.062 fore +0.000, last print 0.12008, known +95
+  -2 print 0.12008 buy
+  -2 print 0.12009 buy
+  +0 print 0.12012 buy
+  +7 print 0.12013 buy
+  +8 print 0.12014 buy
+  +24 print 0.12015 buy
+  +63 print 0.11879 buy
+  +108 print 0.11764 sell
+  +600 row move +0.180 fore +0.000, last print 0.12013, known +95
+  +1603 row move +0.078 fore +0.000, last print 0.11749, known +95
+  +2602 row move +0.361 fore +0.000, last print 0.11844, known +95
+  +3600 row move +0.000 fore +0.000, last print 0.11854, known +95
+  +4600 row move -0.253 fore +0.000, last print 0.11706, known +95
+  +5600 row move +1.409 fore +0.000, last print 0.11666, known +95
+  +6600 row move -1.059 fore +0.000, last print 0.11828, known +95
+  +6642 print 0.11647 buy
+  +6655 print 0.11828 buy
+  +6655 print 0.11881 buy
+  +6729 print 0.1134 sell
+  +6731 print 0.11341 buy
+  +6780 print 0.11438 sell
+  +6780 print 0.1134 sell
+  +6781 print 0.11606 buy
+  +7601 row move +0.365 fore +0.000, last print 0.11644, known +95
+L4 spoils -2.26 $: AGTUSDT grid 250 sd 1 t_in 1791624978347 p_in 0.01884 stop 0.01824865 live how 30 $4.51 send +11840 out +11904; rule send +11840 row +0 out +11904
+  -1347 row move +0.037 fore +0.000, last print 0.021545, known +95
+  -347 row move +0.000 fore +0.000, last print 0.019008, known +95
+  +0 print 0.018913 sell
+  +0 print 0.018907 sell
+  +0 print 0.018895 sell
+  +0 print 0.018894 sell
+  +0 print 0.018893 sell
+  +0 print 0.018891 sell
+  +0 print 0.018888 sell
+  +0 print 0.018877 sell
+  +653 row move -0.756 fore +0.000, last print 0.019112, known +95
+  +1653 row move -3.000 fore +0.000, last print 0.019151, known +95
+  +2653 row move -3.000 fore -1.986, last print 0.019062, known +95
+  +3657 row move -3.000 fore -3.000, last print 0.019152, known +95
+  +4655 row move -2.592 fore -1.116, last print 0.019262, known +95
+  +5653 row move +0.000 fore +0.000, last print 0.019326, known +95
+  +6653 row move +0.281 fore +0.000, last print 0.01917, known +95
+  +7653 row move +0.157 fore +0.000, last print 0.019331, known +95
+  +8654 row move +0.668 fore +0.000, last print 0.01944, known +95
+  +9653 row move +0.000 fore +0.000, last print 0.019354, known +95
+  +10653 row move +0.280 fore +0.000, last print 0.01939, known +95
+  +11655 row move +0.733 fore -0.000, last print 0.019364, known +95
+  +11866 print 0.019413 buy
+  +11866 print 0.019438 buy
+  +11904 print 0.019393 sell
+  +12078 print 0.019412 buy
+  +12079 print 0.019435 sell
+  +12079 print 0.019425 sell
+  +12079 print 0.019429 sell
+  +12079 print 0.019428 sell
+  +12097 print 0.019439 buy
+  +12097 print 0.019452 buy
+  +12653 row move +0.044 fore +0.000, last print 0.019375, known +95
+E1 gains +0.97 $: AINUSDT grid 750 sd -1 t_in 1793363345175 p_in 0.18598 stop 0.19080637 live how 30 $8.27 send +9637 out +9643; rule send +10920 row +10825 out +10942
+  -1175 row move +2.799 fore +0.000, last print 0.17733, known +95
+  -175 row move +1.545 fore +0.000, last print 0.17789, known +95
+  -2 print 0.18233 sell
+  -2 print 0.18427 buy
+  -2 print 0.18233 sell
+  -2 print 0.18206 sell
+  -2 print 0.1817 sell
+  -2 print 0.18166 sell
+  -2 print 0.18427 buy
+  -2 print 0.1854 buy
+  +825 row move +1.976 fore +0.000, last print 0.18166, known +95
+  +1825 row move +0.175 fore +0.000, last print 0.18191, known +95
+  +2825 row move +0.059 fore +0.000, last print 0.18286, known +95
+  +3825 row move +1.026 fore +0.000, last print 0.18275, known +95
+  +4825 row move +0.632 fore +0.000, last print 0.18336, known +95
+  +5829 row move -0.477 fore +0.000, last print 0.1841, known +95
+  +6825 row move -0.133 fore +0.000, last print 0.18083, known +95
+  +7825 row move -1.696 fore +0.000, last print 0.17945, known +95
+  +8825 row move -0.658 fore +0.000, last print 0.1757, known +95
+  +9643 print 0.17774 buy
+  +9643 print 0.17775 buy
+  +9649 print 0.17751 sell
+  +9649 print 0.17748 sell
+  +9649 print 0.17747 sell
+  +9655 print 0.17745 sell
+  +9655 print 0.17744 sell
+  +9657 print 0.17775 buy
+  +9826 row move -0.309 fore +0.000, last print 0.17815, known +95
+  +10825 row move +0.066 fore +0.000, last print 0.17688, known +95
+  +10938 print 0.17664 sell
+  +10942 print 0.17679 buy
+  +11006 print 0.17677 buy
+  +11030 print 0.17655 sell
+  +11032 print 0.17653 sell
+  +11032 print 0.1765 sell
+  +11054 print 0.17659 sell
+  +11084 print 0.17647 sell
+  +11084 print 0.17644 sell
+  +11826 row move -0.466 fore +0.000, last print 0.17618, known +95
+E1 gains +0.54 $: AKEUSDT grid 750 sd -1 t_in 1794585051643 p_in 0.010349 stop 0.01049143 live how 30 $15.76 send +19169 out +19176; rule send +20452 row +20357 out +20460
+  -1643 row move -0.204 fore +0.000, last print 0.009815, known +95
+  -637 row move +0.278 fore +0.000, last print 0.00988, known +95
+  -2 print 0.010236 buy
+  -2 print 0.010237 buy
+  -2 print 0.010239 buy
+  -2 print 0.010242 buy
+  -2 print 0.010247 buy
+  -2 print 0.010252 buy
+  -2 print 0.010257 buy
+  -2 print 0.010268 buy
+  +357 row move +0.165 fore +0.000, last print 0.009988, known +95
+  +1357 row move +0.963 fore +0.000, last print 0.009894, known +95
+  +2362 row move -0.152 fore -0.000, last print 0.009914, known +95
+  +3357 row move +0.112 fore +0.000, last print 0.009914, known +95
+  +4357 row move -0.262 fore +0.000, last print 0.009882, known +95
+  +5357 row move +0.023 fore +0.000, last print 0.01005, known +95
+  +6357 row move +0.165 fore +0.000, last print 0.010009, known +95
+  +7357 row move +0.600 fore +0.000, last print 0.009979, known +95
+  +8358 row move +0.014 fore -0.000, last print 0.010027, known +95
+  +9358 row move +0.749 fore +0.000, last print 0.010219, known +95
+  +10357 row move +0.000 fore +0.000, last print 0.010261, known +95
+  +11357 row move +0.713 fore +0.000, last print 0.010172, known +95
+  +12357 row move +0.030 fore +0.000, last print 0.010166, known +95
+  +13358 row move +0.309 fore +0.000, last print 0.010105, known +95
+  +14357 row move -0.107 fore +0.000, last print 0.010124, known +95
+  +15362 row move -0.285 fore +0.000, last print 0.01006, known +95
+  +16357 row move -0.852 fore +0.000, last print 0.009985, known +95
+  +17357 row move -0.593 fore +0.000, last print 0.009935, known +95
+  +18360 row move -0.319 fore -0.000, last print 0.009862, known +95
+  +19176 print 0.009877 buy
+  +19179 print 0.009873 sell
+  +19179 print 0.009872 sell
+  +19187 print 0.009874 sell
+  +19189 print 0.009878 buy
+  +19198 print 0.009876 sell
+  +19205 print 0.009875 sell
+  +19205 print 0.009874 sell
+  +19358 row move -0.366 fore +0.000, last print 0.009919, known +95
+  +20357 row move +0.167 fore +0.000, last print 0.009886, known +95
+  +20450 print 0.009865 buy
+  +20451 print 0.00986 buy
+  +20451 print 0.009864 buy
+  +20451 print 0.009865 buy
+  +20458 print 0.009859 sell
+  +20458 print 0.009858 sell
+  +20460 print 0.009861 buy
+  +20461 print 0.009865 buy
+  +20463 print 0.009864 buy
+  +20463 print 0.009865 buy
+  +20463 print 0.009866 buy
+  +20464 print 0.009862 buy
+  +21362 row move -0.435 fore +0.000, last print 0.009952, known +95
+E1 gains +2.60 $: EVAAUSDT grid 250 sd -1 t_in 1796029393494 p_in 9.3884 stop 9.51089984 live how 30 $7.38 send +12443 out +12451; rule send +13601 row +13506 out +13617
+  -1493 row move -0.289 fore +0.000, last print 8.9205, known +95
+  -492 row move +0.100 fore +0.000, last print 8.9552, known +95
+  -2 print 9.249 buy
+  -2 print 9.2497 buy
+  -2 print 9.1354 sell
+  -2 print 9.2497 buy
+  -2 print 9.1354 sell
+  -2 print 9.1125 sell
+  -2 print 9.11 sell
+  -2 print 9.1014 sell
+  +506 row move +0.365 fore -0.000, last print 9.2839, known +95
+  +1507 row move +2.433 fore -0.000, last print 9.2575, known +95
+  +2506 row move -0.164 fore +0.000, last print 9.3899, known +95
+  +3506 row move +1.096 fore +0.000, last print 9.3344, known +95
+  +4506 row move -0.117 fore -0.000, last print 9.3064, known +95
+  +5506 row move +0.664 fore -0.000, last print 9.2749, known +95
+  +6507 row move +0.093 fore +0.000, last print 9.3489, known +95
+  +7506 row move +0.327 fore +0.000, last print 9.2802, known +95
+  +8506 row move -0.471 fore +0.000, last print 9.3033, known +95
+  +9510 row move +0.333 fore -0.000, last print 9.3028, known +95
+  +10506 row move -0.512 fore +0.000, last print 9.2689, known +95
+  +11508 row move -0.665 fore +0.000, last print 9.1497, known +95
+  +12445 print 9.1927 sell
+  +12445 print 9.196 buy
+  +12445 print 9.1963 buy
+  +12446 print 9.1927 sell
+  +12446 print 9.1895 sell
+  +12451 print 9.1961 buy
+  +12453 print 9.196 buy
+  +12453 print 9.1961 buy
+  +12453 print 9.1963 buy
+  +12453 print 9.1968 buy
+  +12455 print 9.1977 buy
+  +12455 print 9.199 buy
+  +12455 print 9.1991 buy
+  +12506 row move -0.662 fore +0.000, last print 9.1828, known +95
+  +13506 row move +0.071 fore +0.000, last print 9.1358, known +95
+  +13606 print 9.1268 sell
+  +13606 print 9.1254 sell
+  +13606 print 9.125 sell
+  +13606 print 9.1239 sell
+  +13606 print 9.1238 sell
+  +13606 print 9.1235 sell
+  +13606 print 9.123 sell
+  +13608 print 9.1229 sell
+  +13617 print 9.1299 buy
+  +13619 print 9.1227 sell
+  +13640 print 9.1279 buy
+  +13640 print 9.1299 buy
+  +13652 print 9.1294 buy
+  +13652 print 9.1298 buy
+  +13652 print 9.1254 sell
+  +13660 print 9.1259 sell
+  +14507 row move -0.555 fore +0.000, last print 9.1249, known +95
+E1 gains +0.97 $: ESPORTSUSDT grid 0 sd 1 t_in 1793569850164 p_in 0.015978 stop 0.01566764 live how 30 $8.68 send +9461 out +9465; rule send +9932 row +9837 out +9943
+  -1164 row move -0.580 fore +0.000, last print 0.017345, known +95
+  -161 row move -0.290 fore +0.000, last print 0.017293, known +95
+  -2 print 0.016283 buy
+  -2 print 0.016284 buy
+  -2 print 0.016287 buy
+  -2 print 0.016291 buy
+  -2 print 0.016298 buy
+  -2 print 0.016319 buy
+  -2 print 0.016326 buy
+  -2 print 0.016327 buy
+  +837 row move -3.000 fore +0.000, last print 0.016254, known +95
+  +1836 row move -0.510 fore -0.327, last print 0.016169, known +95
+  +2837 row move -2.628 fore +0.000, last print 0.016125, known +95
+  +3836 row move +0.000 fore +0.000, last print 0.016037, known +95
+  +4836 row move -0.940 fore +0.000, last print 0.016045, known +95
+  +5837 row move -0.343 fore +0.000, last print 0.016105, known +95
+  +6836 row move +0.369 fore +0.000, last print 0.01627, known +95
+  +7836 row move +1.453 fore +0.000, last print 0.016516, known +95
+  +8836 row move +1.269 fore +0.000, last print 0.016665, known +95
+  +9465 print 0.01654 sell
+  +9469 print 0.016538 sell
+  +9473 print 0.016562 buy
+  +9473 print 0.016565 buy
+  +9474 print 0.016561 buy
+  +9476 print 0.016537 sell
+  +9476 print 0.016562 buy
+  +9476 print 0.016564 buy
+  +9837 row move -0.295 fore +0.000, last print 0.016586, known +95
+  +9937 print 0.01661 buy
+  +9943 print 0.016602 sell
+  +9943 print 0.016629 buy
+  +9962 print 0.016635 buy
+  +9962 print 0.016636 buy
+  +9962 print 0.016638 buy
+  +9962 print 0.016639 buy
+  +9962 print 0.01664 buy
+  +9962 print 0.016641 buy
+  +10836 row move +0.000 fore +0.000, last print 0.016428, known +95
+E1 gains +5.36 $: QUSDT grid 250 sd 1 t_in 1793041125914 p_in 0.098022 stop 0.09603039 live how 30 $11.71 send +5523 out +5527; rule send +7181 row +7086 out +7206
+  -1914 row move -1.393 fore +0.000, last print 0.099732, known +95
+  -913 row move -0.681 fore +0.000, last print 0.100939, known +95
+  -2 print 0.098083 sell
+  -2 print 0.09807 sell
+  -2 print 0.098069 sell
+  -2 print 0.098068 sell
+  -2 print 0.098053 sell
+  -1 print 0.09807 sell
+  -1 print 0.098064 sell
+  -1 print 0.098044 sell
+  +86 row move -0.272 fore -0.000, last print 0.097923, known +95
+  +1086 row move -1.058 fore +0.000, last print 0.099326, known +95
+  +2087 row move +0.210 fore +0.000, last print 0.100546, known +95
+  +3088 row move +1.969 fore +0.000, last print 0.102629, known +95
+  +4086 row move +0.268 fore +0.000, last print 0.103584, known +95
+  +5087 row move +1.065 fore +0.000, last print 0.103359, known +95
+  +5521 print 0.103042 sell
+  +5521 print 0.103015 sell
+  +5521 print 0.102999 sell
+  +5522 print 0.103043 sell
+  +5522 print 0.103042 sell
+  +5522 print 0.103011 sell
+  +5522 print 0.102969 sell
+  +5524 print 0.102931 buy
+  +5525 print 0.102927 sell
+  +5527 print 0.102849 sell
+  +5527 print 0.102797 sell
+  +5527 print 0.102779 sell
+  +5527 print 0.102774 sell
+  +5527 print 0.102759 sell
+  +5531 print 0.102817 buy
+  +5531 print 0.102882 buy
+  +6088 row move +0.937 fore +0.000, last print 0.103399, known +95
+  +7086 row move +0.249 fore -0.000, last print 0.104902, known +95
+  +7206 print 0.105036 sell
+  +7227 print 0.105035 sell
+  +7227 print 0.105018 sell
+  +7227 print 0.105013 sell
+  +7249 print 0.105035 sell
+  +7269 print 0.105073 buy
+  +7269 print 0.105074 buy
+  +7281 print 0.105028 sell
+  +8086 row move -0.078 fore -0.000, last print 0.107058, known +95
+E1 spoils -0.54 $: BRUSDT grid 250 sd 1 t_in 1792414828358 p_in 0.508 stop 0.49841912 live how 30 $8.77 send +9329 out +9350; rule send +9737 row +9642 out +9744
+  -1358 row move +0.292 fore -0.000, last print 0.5494, known +95
+  -358 row move -0.056 fore +0.000, last print 0.54936, known +95
+  -2 print 0.524 buy
+  -2 print 0.525 buy
+  -2 print 0.5304 buy
+  -2 print 0.53045 buy
+  -2 print 0.5305 buy
+  -2 print 0.53052 buy
+  -2 print 0.5307 buy
+  -2 print 0.53087 buy
+  +642 row move -2.565 fore +0.000, last print 0.5237, known +95
+  +1643 row move -0.710 fore +0.000, last print 0.52322, known +95
+  +2642 row move -0.033 fore +0.000, last print 0.52342, known +95
+  +3642 row move +0.012 fore +0.000, last print 0.52346, known +95
+  +4645 row move -1.104 fore +0.000, last print 0.52749, known +95
+  +5642 row move -0.057 fore +0.000, last print 0.52495, known +95
+  +6642 row move +0.241 fore +0.000, last print 0.52679, known +95
+  +7642 row move -0.067 fore +0.000, last print 0.52764, known +95
+  +8646 row move +0.353 fore +0.000, last print 0.527, known +95
+  +9338 print 0.52563 buy
+  +9350 print 0.52552 sell
+  +9353 print 0.52571 buy
+  +9354 print 0.52579 buy
+  +9356 print 0.52581 buy
+  +9356 print 0.52583 buy
+  +9356 print 0.52584 buy
+  +9362 print 0.52559 sell
+  +9375 print 0.52584 buy
+  +9642 row move -0.034 fore +0.000, last print 0.52472, known +95
+  +9740 print 0.52472 buy
+  +9741 print 0.52479 buy
+  +9741 print 0.52473 buy
+  +9741 print 0.52479 buy
+  +9744 print 0.52446 sell
+  +9744 print 0.52445 sell
+  +9744 print 0.52444 sell
+  +9744 print 0.52441 sell
+  +9744 print 0.5244 sell
+  +9744 print 0.52439 sell
+  +9744 print 0.52438 sell
+  +9774 print 0.52475 buy
+  +10642 row move -0.466 fore +0.000, last print 0.52592, known +95
+E1 spoils -1.96 $: QUSDT grid 250 sd -1 t_in 1793052189744 p_in 0.1524 stop 0.15434965 live how 30 $12.54 send +10193 out +10198; rule send +10351 row +10256 out +10371
+  -1744 row move +0.008 fore +0.000, last print 0.144975, known +95
+  -744 row move +0.017 fore +0.000, last print 0.144981, known +95
+  -2 print 0.15057 buy
+  -2 print 0.153204 buy
+  -2 print 0.153207 buy
+  -2 print 0.1505 sell
+  -2 print 0.153207 buy
+  -2 print 0.150835 buy
+  -2 print 0.153207 buy
+  -2 print 0.1505 sell
+  +262 row move -0.025 fore +0.000, last print 0.150169, known +95
+  +1256 row move +0.392 fore +0.000, last print 0.149067, known +95
+  +2256 row move +2.004 fore +0.000, last print 0.148304, known +95
+  +3256 row move +0.241 fore +0.000, last print 0.148932, known +95
+  +4256 row move -0.437 fore +0.000, last print 0.149007, known +95
+  +5258 row move +0.038 fore +0.000, last print 0.14998, known +95
+  +6256 row move -0.000 fore +0.000, last print 0.150217, known +95
+  +7257 row move +1.115 fore +0.000, last print 0.148717, known +95
+  +8260 row move -0.449 fore +0.000, last print 0.147061, known +95
+  +9256 row move -1.087 fore +0.000, last print 0.146813, known +95
+  +10191 print 0.147216 buy
+  +10191 print 0.147247 buy
+  +10193 print 0.14725 buy
+  +10195 print 0.147113 sell
+  +10198 print 0.147248 buy
+  +10201 print 0.147207 sell
+  +10201 print 0.147193 sell
+  +10201 print 0.147266 buy
+  +10201 print 0.147267 buy
+  +10201 print 0.147271 buy
+  +10211 print 0.14727 buy
+  +10214 print 0.147271 buy
+  +10256 row move +0.000 fore +0.000, last print 0.1478, known +95
+  +10352 print 0.148207 sell
+  +10352 print 0.148206 sell
+  +10352 print 0.148195 sell
+  +10352 print 0.148186 sell
+  +10353 print 0.148232 sell
+  +10354 print 0.14816 sell
+  +10354 print 0.148154 sell
+  +10354 print 0.148151 sell
+  +10370 print 0.148009 sell
+  +10370 print 0.147963 sell
+  +10371 print 0.14804 buy
+  +10371 print 0.148002 sell
+  +10372 print 0.14804 buy
+  +10373 print 0.147997 sell
+  +10374 print 0.147955 sell
+  +10374 print 0.147952 sell
+  +11261 row move -0.302 fore +0.000, last print 0.1474, known +95
+E1 spoils -1.22 $: EDENUSDT grid 0 sd -1 t_in 1797258671961 p_in 0.16779 stop 0.17025702 live how 30 $1.88 send +9914 out +9918; rule send +11134 row +11039 out +11146
+  -1958 row move +0.104 fore -0.000, last print 0.15706, known +95
+  -957 row move +0.201 fore +0.000, last print 0.1584, known +95
+  -2 print 0.16511 buy
+  -2 print 0.16477 sell
+  -2 print 0.16468 sell
+  -2 print 0.16466 sell
+  -2 print 0.16454 sell
+  -2 print 0.16433 sell
+  -2 print 0.16428 sell
+  -2 print 0.16387 sell
+  +40 row move +0.422 fore +0.000, last print 0.16562, known +95
+  +1039 row move +0.467 fore +0.000, last print 0.16743, known +95
+  +2042 row move +3.000 fore -0.000, last print 0.16522, known +95
+  +3039 row move +1.275 fore +1.409, last print 0.16535, known +95
+  +4039 row move +0.000 fore +0.000, last print 0.16902, known +95
+  +5043 row move +1.034 fore +0.000, last print 0.16572, known +95
+  +6041 row move +0.565 fore +0.000, last print 0.16653, known +95
+  +7040 row move -0.227 fore +0.000, last print 0.16654, known +95
+  +8042 row move +0.082 fore -0.000, last print 0.16601, known +95
+  +9040 row move -1.127 fore +0.000, last print 0.16535, known +95
+  +9914 print 0.16667 sell
+  +9916 print 0.16669 sell
+  +9916 print 0.1667 buy
+  +9918 print 0.16673 buy
+  +9918 print 0.16674 buy
+  +9918 print 0.16681 buy
+  +9918 print 0.16683 buy
+  +9918 print 0.16684 buy
+  +9918 print 0.16669 sell
+  +10039 row move -0.506 fore -0.000, last print 0.16636, known +95
+  +11039 row move +0.308 fore +0.000, last print 0.1673, known +95
+  +11134 print 0.16728 sell
+  +11137 print 0.16736 buy
+  +11146 print 0.16735 buy
+  +11146 print 0.16736 buy
+  +11154 print 0.16732 sell
+  +11154 print 0.1673 sell
+  +11154 print 0.16729 sell
+  +11154 print 0.16728 sell
+  +11154 print 0.16726 sell
+  +11155 print 0.16725 sell
+  +12040 row move +0.855 fore +0.000, last print 0.16725, known +95
+E1 spoils -0.62 $: BTWUSDT grid 750 sd 1 t_in 1790855711648 p_in 1.3315 stop 1.30218170 live how 30 $11.84 send +12164 out +12169; rule send +12447 row +12352 out +12460
+  -1648 row move +0.093 fore +0.000, last print 1.4609, known +95
+  -648 row move -0.038 fore +0.000, last print 1.4604, known +95
+  -2 print 1.3803 buy
+  -2 print 1.3821 buy
+  -2 print 1.3827 buy
+  -2 print 1.3833 buy
+  -2 print 1.3845 buy
+  -2 print 1.3851 buy
+  -2 print 1.3857 buy
+  -2 print 1.3869 buy
+  +352 row move +0.021 fore +0.000, last print 1.372, known +95
+  +1352 row move -2.582 fore +0.000, last print 1.3771, known +95
+  +2353 row move -1.934 fore +0.000, last print 1.3902, known +95
+  +3356 row move +0.601 fore +0.000, last print 1.4059, known +95
+  +4356 row move +0.518 fore +0.000, last print 1.4039, known +95
+  +5352 row move -0.000 fore +0.000, last print 1.3938, known +95
+  +6352 row move -1.449 fore +0.000, last print 1.3858, known +95
+  +7353 row move -0.131 fore +0.000, last print 1.3839, known +95
+  +8352 row move -0.000 fore +0.000, last print 1.3983, known +95
+  +9352 row move +0.075 fore +0.000, last print 1.4007, known +95
+  +10352 row move +0.310 fore +0.000, last print 1.4096, known +95
+  +11352 row move +0.640 fore +0.000, last print 1.4088, known +95
+  +12166 print 1.4037 sell
+  +12166 print 1.4036 sell
+  +12166 print 1.4035 sell
+  +12169 print 1.4033 sell
+  +12169 print 1.4032 sell
+  +12169 print 1.4031 sell
+  +12169 print 1.403 sell
+  +12169 print 1.4029 sell
+  +12169 print 1.4028 sell
+  +12169 print 1.4026 sell
+  +12169 print 1.4025 sell
+  +12352 row move -0.000 fore +0.000, last print 1.4007, known +95
+  +12457 print 1.3996 buy
+  +12457 print 1.3997 buy
+  +12460 print 1.3996 sell
+  +12473 print 1.3995 buy
+  +12473 print 1.3997 buy
+  +12473 print 1.3999 buy
+  +12473 print 1.4 buy
+  +12473 print 1.4001 buy
+  +12474 print 1.3995 buy
+  +12474 print 1.4001 buy
+  +13352 row move +0.029 fore +0.000, last print 1.4037, known +95
+E1 spoils -0.56 $: ESPORTSUSDT grid 0 sd 1 t_in 1793555282067 p_in 0.01951 stop 0.01901593 live how 30 $2.95 send +10058 out +10064; rule send +13028 row +12933 out +13034
+  -1067 row move +0.022 fore +0.000, last print 0.021692, known +95
+  -67 row move -0.696 fore +0.000, last print 0.019595, known +95
+  -1 print 0.01953 buy
+  -1 print 0.019538 buy
+  -1 print 0.01954 buy
+  +0 print 0.019526 sell
+  +0 print 0.019524 sell
+  +0 print 0.019518 sell
+  +0 print 0.019511 sell
+  +0 print 0.01951 sell
+  +934 row move -3.000 fore +0.000, last print 0.019347, known +95
+  +1933 row move -3.000 fore -3.000, last print 0.019177, known +95
+  +2933 row move -3.000 fore -1.214, last print 0.019664, known +95
+  +3933 row move -0.303 fore -1.599, last print 0.019475, known +95
+  +4933 row move -0.416 fore +0.000, last print 0.01946, known +95
+  +5933 row move +0.000 fore -0.000, last print 0.019577, known +95
+  +6934 row move +0.137 fore -0.000, last print 0.019584, known +95
+  +7934 row move +0.236 fore +0.000, last print 0.019744, known +95
+  +8933 row move -0.032 fore +0.000, last print 0.019875, known +95
+  +9933 row move +0.576 fore +0.000, last print 0.019838, known +95
+  +10057 print 0.019803 buy
+  +10057 print 0.019811 buy
+  +10059 print 0.019819 buy
+  +10060 print 0.019827 buy
+  +10060 print 0.019835 buy
+  +10061 print 0.019824 buy
+  +10061 print 0.019832 buy
+  +10061 print 0.019842 buy
+  +10062 print 0.019828 buy
+  +10062 print 0.019836 buy
+  +10062 print 0.019841 buy
+  +10062 print 0.019842 buy
+  +10062 print 0.019844 buy
+  +10062 print 0.019845 buy
+  +10062 print 0.019847 buy
+  +10064 print 0.019819 sell
+  +10933 row move +0.565 fore -0.000, last print 0.019873, known +95
+  +11937 row move +0.357 fore +0.000, last print 0.019932, known +95
+  +12933 row move +0.196 fore -0.000, last print 0.019859, known +95
+  +13031 print 0.019773 buy
+  +13031 print 0.01978 buy
+  +13034 print 0.019763 sell
+  +13034 print 0.01976 sell
+  +13034 print 0.019756 sell
+  +13034 print 0.019755 sell
+  +13034 print 0.019754 sell
+  +13034 print 0.019751 sell
+  +13036 print 0.019764 buy
+  +13036 print 0.019772 buy
+  +13933 row move -0.627 fore +0.000, last print 0.018359, known +95
+E2 gains +1.08 $: EVAAUSDT grid 750 sd 1 t_in 1796390184210 p_in 2.1445 stop 2.11741496 live how 30 $0.83 send +10102 out +10114; rule send +5885 row +5790 out +5895
+  -1210 row move +0.000 fore +0.000, last print 2.2577, known +95
+  -207 row move -1.491 fore +0.000, last print 2.2583, known +95
+  -2 print 2.1681 sell
+  -2 print 2.1677 sell
+  -2 print 2.1653 sell
+  -1 print 2.1682 sell
+  -1 print 2.1683 sell
+  -1 print 2.1682 sell
+  -1 print 2.1669 sell
+  -1 print 2.1668 sell
+  +794 row move +0.740 fore +0.000, last print 2.1757, known +95
+  +1790 row move +0.000 fore +0.000, last print 2.1767, known +95
+  +2791 row move +0.395 fore +0.000, last print 2.154, known +95
+  +3790 row move +0.000 fore +0.000, last print 2.1317, known +95
+  +4791 row move +0.000 fore +0.000, last print 2.1543, known +95
+  +5790 row move -1.196 fore +0.000, last print 2.1518, known +95
+  +5883 print 2.1577 buy
+  +5883 print 2.1581 buy
+  +5895 print 2.1565 sell
+  +5895 print 2.1564 sell
+  +5895 print 2.1563 sell
+  +5899 print 2.1564 sell
+  +5914 print 2.1576 buy
+  +5914 print 2.1581 buy
+  +5915 print 2.1582 buy
+  +5915 print 2.1583 buy
+  +6790 row move +0.000 fore +0.000, last print 2.1517, known +95
+  +7792 row move +0.000 fore +0.000, last print 2.1454, known +95
+  +8790 row move +0.000 fore +0.000, last print 2.1612, known +95
+  +9790 row move +0.000 fore +0.000, last print 2.1641, known +95
+  +10100 print 2.1494 sell
+  +10100 print 2.1507 buy
+  +10100 print 2.1516 buy
+  +10102 print 2.1502 buy
+  +10102 print 2.1511 buy
+  +10104 print 2.1501 buy
+  +10104 print 2.1504 buy
+  +10112 print 2.1511 buy
+  +10112 print 2.1525 buy
+  +10114 print 2.1504 sell
+  +10114 print 2.1503 sell
+  +10114 print 2.1502 sell
+  +10117 print 2.1511 buy
+  +10123 print 2.1505 sell
+  +10136 print 2.1502 sell
+  +10795 row move -0.004 fore +0.000, last print 2.1501, known +95
+E2 gains +9.69 $: AKEUSDT grid 750 sd 1 t_in 1794648161095 p_in 0.015254 stop 0.01502821 live how 4 $-8.09 send +2998 out +3002; rule send +2000 row +1905 out +2035
+  -1095 row move -0.179 fore +0.000, last print 0.015529, known +95
+  -95 row move +0.124 fore +0.000, last print 0.01529, known +95
+  +0 print 0.015312 sell
+  +0 print 0.015311 sell
+  +0 print 0.01531 sell
+  +0 print 0.015309 sell
+  +0 print 0.015306 sell
+  +0 print 0.015304 sell
+  +0 print 0.015303 sell
+  +0 print 0.015301 sell
+  +905 row move +0.491 fore +0.000, last print 0.015271, known +95
+  +1905 row move -0.504 fore +0.000, last print 0.015298, known +95
+  +1998 print 0.015321 buy
+  +2009 print 0.015322 buy
+  +2009 print 0.015323 buy
+  +2009 print 0.015324 buy
+  +2009 print 0.015325 buy
+  +2009 print 0.015326 buy
+  +2009 print 0.015327 buy
+  +2012 print 0.015328 buy
+  +2035 print 0.015338 sell
+  +2042 print 0.01535 buy
+  +2044 print 0.015351 buy
+  +2046 print 0.015353 buy
+  +2046 print 0.015354 buy
+  +2046 print 0.015355 buy
+  +2046 print 0.015356 buy
+  +2046 print 0.015357 buy
+  +2911 row move +0.205 fore +0.000, last print 0.015325, known +95
+  +2997 print 0.015301 sell
+  +2997 print 0.0153 sell
+  +2997 print 0.015299 sell
+  +2997 print 0.015297 sell
+  +2997 print 0.015295 sell
+  +2997 print 0.015294 sell
+  +2997 print 0.015293 sell
+  +2997 print 0.015291 sell
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3001 print 0.014898 sell
+  +3001 print 0.0149 buy
+  +3905 row move +0.000 fore +0.000, last print 0.014834, known +95
+E2 gains +6.74 $: IRYSUSDT grid 250 sd -1 t_in 1792783667712 p_in 0.29919 stop 0.30407996 live how 4 $-7.00 send +2319 out +2324; rule send +388 row +293 out +393
+  -1712 row move -0.761 fore +0.000, last print 0.28082, known +95
+  -711 row move +3.000 fore -0.000, last print 0.2942, known +95
+  +0 print 0.29786 buy
+  +0 print 0.29799 buy
+  +0 print 0.298 buy
+  +0 print 0.29808 buy
+  +0 print 0.29811 buy
+  +0 print 0.29812 buy
+  +0 print 0.29813 buy
+  +0 print 0.2982 buy
+  +293 row move +3.000 fore -1.967, last print 0.30179, known +95
+  +387 print 0.2987 sell
+  +391 print 0.29955 buy
+  +392 print 0.2987 sell
+  +393 print 0.29928 buy
+  +394 print 0.29871 sell
+  +395 print 0.29955 buy
+  +395 print 0.29973 buy
+  +397 print 0.29974 buy
+  +398 print 0.29975 buy
+  +1288 row move +0.923 fore -2.950, last print 0.29928, known +95
+  +2288 row move +1.209 fore +0.000, last print 0.30316, known +95
+  +2317 print 0.30365 sell
+  +2318 print 0.30391 buy
+  +2318 print 0.30392 buy
+  +2318 print 0.304 buy
+  +2319 print 0.30402 buy
+  +2319 print 0.30403 buy
+  +2319 print 0.30407 buy
+  +2319 print 0.30409 buy
+  +2322 print 0.30572 sell
+  +2322 print 0.30567 sell
+  +2322 print 0.30563 sell
+  +2324 print 0.30607 buy
+  +2324 print 0.30591 sell
+  +2324 print 0.30569 sell
+  +2324 print 0.3056 sell
+  +2324 print 0.30544 sell
+  +3288 row move +1.237 fore +0.000, last print 0.30594, known +95
+E2 gains +10.47 $: IRYSUSDT grid 250 sd -1 t_in 1792785330123 p_in 0.15627 stop 0.15834745 live how 4 $2.63 send +8800 out +8804; rule send +1977 row +1882 out +1989
+  -1123 row move +0.412 fore -0.000, last print 0.14844, known +95
+  -123 row move +0.137 fore +0.000, last print 0.14874, known +95
+  -1 print 0.15514 buy
+  -1 print 0.15521 buy
+  -1 print 0.15528 buy
+  -1 print 0.15534 buy
+  -1 print 0.15511 sell
+  -1 print 0.15508 sell
+  -1 print 0.15515 buy
+  +0 print 0.15527 buy
+  +877 row move -0.004 fore +0.000, last print 0.15026, known +95
+  +1882 row move +0.552 fore +0.000, last print 0.15058, known +95
+  +1981 print 0.15061 sell
+  +1981 print 0.1506 sell
+  +1981 print 0.15059 sell
+  +1981 print 0.15053 sell
+  +1981 print 0.15046 sell
+  +1981 print 0.15044 sell
+  +1981 print 0.1504 sell
+  +1981 print 0.15039 sell
+  +1989 print 0.15053 buy
+  +1989 print 0.15055 buy
+  +1989 print 0.15056 buy
+  +1994 print 0.15057 buy
+  +1994 print 0.15059 buy
+  +1997 print 0.15047 sell
+  +1997 print 0.15045 sell
+  +1997 print 0.15044 sell
+  +2877 row move +0.000 fore -0.000, last print 0.15111, known +95
+  +3878 row move -0.191 fore -0.000, last print 0.1509, known +95
+  +4877 row move +0.000 fore +0.000, last print 0.15109, known +95
+  +5877 row move +0.433 fore +0.000, last print 0.15115, known +95
+  +6877 row move -0.125 fore +0.000, last print 0.15305, known +95
+  +7877 row move +0.699 fore +0.000, last print 0.15253, known +95
+  +8799 print 0.15213 buy
+  +8799 print 0.1522 buy
+  +8799 print 0.1523 buy
+  +8799 print 0.15232 buy
+  +8799 print 0.15233 buy
+  +8799 print 0.15234 buy
+  +8799 print 0.15235 buy
+  +8799 print 0.15236 buy
+  +8804 print 0.15504 buy
+  +8804 print 0.15203 sell
+  +8804 print 0.15232 buy
+  +8804 print 0.15259 buy
+  +8804 print 0.15266 buy
+  +8804 print 0.15434 buy
+  +8804 print 0.15504 buy
+  +8804 print 0.15278 buy
+  +8877 row move +0.221 fore +0.000, last print 0.15964, known +95
+E2 gains +6.42 $: IRYSUSDT grid 750 sd -1 t_in 1792783029902 p_in 0.24993 stop 0.25439250 live how 4 $-4.77 send +1014 out +1020; rule send +195 row +100 out +199
+  -1900 row move +0.851 fore +3.000, last print 0.23012, known +95
+  -902 row move +1.679 fore +0.000, last print 0.23374, known +95
+  -2 print 0.2447 buy
+  -2 print 0.24475 buy
+  -2 print 0.2448 buy
+  -2 print 0.24481 buy
+  -2 print 0.24482 buy
+  -2 print 0.24485 buy
+  -2 print 0.24496 buy
+  -2 print 0.245 buy
+  +100 row move +3.000 fore +0.000, last print 0.24911, known +95
+  +194 print 0.24824 sell
+  +194 print 0.24823 sell
+  +196 print 0.24822 sell
+  +196 print 0.24821 sell
+  +196 print 0.24816 sell
+  +196 print 0.24812 sell
+  +196 print 0.2481 sell
+  +198 print 0.24816 sell
+  +198 print 0.24807 sell
+  +198 print 0.24806 sell
+  +199 print 0.24827 buy
+  +199 print 0.24838 buy
+  +205 print 0.24806 sell
+  +205 print 0.24803 sell
+  +205 print 0.248 sell
+  +1012 print 0.25343 sell
+  +1012 print 0.25333 sell
+  +1012 print 0.25332 sell
+  +1012 print 0.25331 sell
+  +1012 print 0.25329 sell
+  +1012 print 0.25318 sell
+  +1012 print 0.25316 sell
+  +1012 print 0.25315 sell
+  +1019 print 0.25421 sell
+  +1019 print 0.25401 sell
+  +1019 print 0.2538 sell
+  +1019 print 0.2537 sell
+  +1020 print 0.25416 buy
+  +1020 print 0.25422 buy
+  +1020 print 0.25428 buy
+  +1021 print 0.25396 sell
+  +1098 row move +2.814 fore +0.345, last print 0.25234, known +95
+E2 spoils -2.60 $: MAGMAUSDT grid 250 sd 1 t_in 1792666819045 p_in 0.48888 stop 0.47867267 live how 30 $12.49 send +10642 out +10652; rule send +1050 row +955 out +1054
+  -1045 row move +0.003 fore +0.000, last print 0.53421, known +95
+  -45 row move -0.138 fore +0.000, last print 0.52931, known +95
+  -2 print 0.49572 sell
+  -2 print 0.51173 buy
+  -2 print 0.51459 buy
+  -2 print 0.51264 sell
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  -2 print 0.49572 sell
+  -2 print 0.51459 buy
+  +955 row move -0.356 fore +0.000, last print 0.50916, known +95
+  +1048 print 0.50998 buy
+  +1054 print 0.5098 sell
+  +1054 print 0.50998 buy
+  +1054 print 0.50999 buy
+  +1054 print 0.51002 buy
+  +1054 print 0.51003 buy
+  +1054 print 0.51004 buy
+  +1054 print 0.51005 buy
+  +1054 print 0.51006 buy
+  +1957 row move -3.000 fore +0.000, last print 0.51284, known +95
+  +2955 row move -0.517 fore -0.517, last print 0.51156, known +95
+  +3956 row move -0.198 fore +0.000, last print 0.51008, known +95
+  +4958 row move +0.114 fore +0.000, last print 0.51197, known +95
+  +5955 row move +0.129 fore +0.000, last print 0.51403, known +95
+  +6955 row move +0.311 fore +0.000, last print 0.51496, known +95
+  +7957 row move +0.684 fore +0.000, last print 0.51343, known +95
+  +8957 row move -0.000 fore +0.000, last print 0.51502, known +95
+  +9956 row move -0.007 fore +0.000, last print 0.51617, known +95
+  +10648 print 0.51547 buy
+  +10652 print 0.51523 sell
+  +10652 print 0.51522 sell
+  +10652 print 0.51521 sell
+  +10652 print 0.51519 sell
+  +10652 print 0.51518 sell
+  +10652 print 0.51517 sell
+  +10652 print 0.51516 sell
+  +10652 print 0.51515 sell
+  +10955 row move -0.000 fore +0.000, last print 0.51564, known +95
+E2 spoils -5.22 $: AINUSDT grid 750 sd -1 t_in 1793363345175 p_in 0.18598 stop 0.19080637 live how 30 $8.27 send +9637 out +9643; rule send +920 row +825 out +925
+  -1175 row move +2.799 fore +0.000, last print 0.17733, known +95
+  -175 row move +1.545 fore +0.000, last print 0.17789, known +95
+  -2 print 0.18233 sell
+  -2 print 0.18427 buy
+  -2 print 0.18233 sell
+  -2 print 0.18206 sell
+  -2 print 0.1817 sell
+  -2 print 0.18166 sell
+  -2 print 0.18427 buy
+  -2 print 0.1854 buy
+  +825 row move +1.976 fore +0.000, last print 0.18166, known +95
+  +918 print 0.18211 sell
+  +919 print 0.18231 buy
+  +919 print 0.18232 buy
+  +919 print 0.18233 buy
+  +919 print 0.18236 buy
+  +919 print 0.18237 buy
+  +919 print 0.18239 buy
+  +919 print 0.1824 buy
+  +925 print 0.18274 sell
+  +925 print 0.18272 sell
+  +925 print 0.18287 buy
+  +925 print 0.18288 buy
+  +926 print 0.18275 sell
+  +926 print 0.18272 sell
+  +926 print 0.18271 sell
+  +933 print 0.18287 buy
+  +1825 row move +0.175 fore +0.000, last print 0.18191, known +95
+  +2825 row move +0.059 fore +0.000, last print 0.18286, known +95
+  +3825 row move +1.026 fore +0.000, last print 0.18275, known +95
+  +4825 row move +0.632 fore +0.000, last print 0.18336, known +95
+  +5829 row move -0.477 fore +0.000, last print 0.1841, known +95
+  +6825 row move -0.133 fore +0.000, last print 0.18083, known +95
+  +7825 row move -1.696 fore +0.000, last print 0.17945, known +95
+  +8825 row move -0.658 fore +0.000, last print 0.1757, known +95
+  +9643 print 0.17774 buy
+  +9643 print 0.17775 buy
+  +9649 print 0.17751 sell
+  +9649 print 0.17748 sell
+  +9649 print 0.17747 sell
+  +9655 print 0.17745 sell
+  +9655 print 0.17744 sell
+  +9657 print 0.17775 buy
+  +9826 row move -0.309 fore +0.000, last print 0.17815, known +95
+E2 spoils -1.73 $: POWERUSDT grid 0 sd -1 t_in 1796980476988 p_in 0.1371 stop 0.14189946 live how 30 $1.60 send +11387 out +11394; rule send +6108 row +6013 out +6113
+  -1986 row move -0.110 fore +0.000, last print 0.12036, known +95
+  -986 row move +0.009 fore +0.000, last print 0.12033, known +95
+  -2 print 0.13688 buy
+  -2 print 0.13689 buy
+  -2 print 0.1369 buy
+  -2 print 0.13692 buy
+  -2 print 0.13693 buy
+  -2 print 0.13696 buy
+  -2 print 0.13699 buy
+  -2 print 0.137 buy
+  +14 row move -0.000 fore +0.000, last print 0.1371, known +95
+  +1012 row move +0.006 fore +0.000, last print 0.13819, known +95
+  +2012 row move +3.000 fore +0.000, last print 0.13796, known +95
+  +3012 row move +3.000 fore +3.000, last print 0.13904, known +95
+  +4014 row move +3.000 fore +1.934, last print 0.13901, known +95
+  +5012 row move +3.000 fore +3.000, last print 0.13863, known +95
+  +6013 row move +1.963 fore +1.549, last print 0.13687, known +95
+  +6107 print 0.13695 buy
+  +6107 print 0.13706 buy
+  +6107 print 0.13716 buy
+  +6108 print 0.13697 buy
+  +6109 print 0.13703 buy
+  +6109 print 0.13709 buy
+  +6109 print 0.13715 buy
+  +6111 print 0.13708 buy
+  +6111 print 0.13715 buy
+  +6113 print 0.13714 buy
+  +6113 print 0.13717 buy
+  +6113 print 0.13718 buy
+  +6113 print 0.13719 buy
+  +6113 print 0.13721 buy
+  +6113 print 0.13723 buy
+  +7013 row move +0.138 fore +0.000, last print 0.13681, known +95
+  +8012 row move -0.381 fore -0.000, last print 0.13639, known +95
+  +9012 row move -0.052 fore +0.000, last print 0.13591, known +95
+  +10012 row move -0.000 fore +0.000, last print 0.13534, known +95
+  +11017 row move -0.929 fore +0.000, last print 0.13465, known +95
+  +11385 print 0.13545 buy
+  +11389 print 0.13545 sell
+  +11389 print 0.13537 sell
+  +11389 print 0.13533 sell
+  +11389 print 0.13545 sell
+  +11394 print 0.13546 buy
+  +11394 print 0.13548 buy
+  +11408 print 0.13547 buy
+  +11408 print 0.13549 buy
+  +11412 print 0.13541 sell
+  +11413 print 0.13543 sell
+  +11413 print 0.1354 sell
+  +11414 print 0.13539 sell
+  +12014 row move -0.170 fore -0.000, last print 0.13562, known +95
+E2 spoils -5.06 $: CTUSDT grid 500 sd -1 t_in 1796424465400 p_in 0.12009 stop 0.12197938 live how 30 $9.09 send +6600 out +6642; rule send +2697 row +2602 out +2732
+  -1397 row move -0.147 fore +0.000, last print 0.11297, known +95
+  -400 row move +0.062 fore +0.000, last print 0.12008, known +95
+  -2 print 0.12008 buy
+  -2 print 0.12009 buy
+  +0 print 0.12012 buy
+  +7 print 0.12013 buy
+  +8 print 0.12014 buy
+  +24 print 0.12015 buy
+  +63 print 0.11879 buy
+  +108 print 0.11764 sell
+  +600 row move +0.180 fore +0.000, last print 0.12013, known +95
+  +1603 row move +0.078 fore +0.000, last print 0.11749, known +95
+  +2602 row move +0.361 fore +0.000, last print 0.11844, known +95
+  +2732 print 0.11844 buy
+  +2762 print 0.11874 buy
+  +2884 print 0.11874 buy
+  +2919 print 0.11766 sell
+  +2919 print 0.11729 sell
+  +2919 print 0.1172 sell
+  +2919 print 0.11692 sell
+  +2919 print 0.11691 sell
+  +3600 row move +0.000 fore +0.000, last print 0.11854, known +95
+  +4600 row move -0.253 fore +0.000, last print 0.11706, known +95
+  +5600 row move +1.409 fore +0.000, last print 0.11666, known +95
+  +6600 row move -1.059 fore +0.000, last print 0.11828, known +95
+  +6642 print 0.11647 buy
+  +6655 print 0.11828 buy
+  +6655 print 0.11881 buy
+  +6729 print 0.1134 sell
+  +6731 print 0.11341 buy
+  +6780 print 0.11438 sell
+  +6780 print 0.1134 sell
+  +6781 print 0.11606 buy
+  +7601 row move +0.365 fore +0.000, last print 0.11644, known +95
+E2 spoils -2.42 $: AGTUSDT grid 250 sd 1 t_in 1791624978347 p_in 0.01884 stop 0.01824865 live how 30 $4.51 send +11840 out +11904; rule send +748 row +653 out +808
+  -1347 row move +0.037 fore +0.000, last print 0.021545, known +95
+  -347 row move +0.000 fore +0.000, last print 0.019008, known +95
+  +0 print 0.018913 sell
+  +0 print 0.018907 sell
+  +0 print 0.018895 sell
+  +0 print 0.018894 sell
+  +0 print 0.018893 sell
+  +0 print 0.018891 sell
+  +0 print 0.018888 sell
+  +0 print 0.018877 sell
+  +653 row move -0.756 fore +0.000, last print 0.019112, known +95
+  +754 print 0.019025 buy
+  +777 print 0.019049 buy
+  +777 print 0.01905 buy
+  +787 print 0.019088 buy
+  +787 print 0.019102 buy
+  +787 print 0.019113 buy
+  +787 print 0.019114 buy
+  +787 print 0.01913 buy
+  +808 print 0.019102 sell
+  +808 print 0.019098 sell
+  +808 print 0.019097 sell
+  +808 print 0.019079 sell
+  +808 print 0.019078 sell
+  +815 print 0.019102 buy
+  +844 print 0.019088 buy
+  +844 print 0.019102 buy
+  +1653 row move -3.000 fore +0.000, last print 0.019151, known +95
+  +2653 row move -3.000 fore -1.986, last print 0.019062, known +95
+  +3657 row move -3.000 fore -3.000, last print 0.019152, known +95
+  +4655 row move -2.592 fore -1.116, last print 0.019262, known +95
+  +5653 row move +0.000 fore +0.000, last print 0.019326, known +95
+  +6653 row move +0.281 fore +0.000, last print 0.01917, known +95
+  +7653 row move +0.157 fore +0.000, last print 0.019331, known +95
+  +8654 row move +0.668 fore +0.000, last print 0.01944, known +95
+  +9653 row move +0.000 fore +0.000, last print 0.019354, known +95
+  +10653 row move +0.280 fore +0.000, last print 0.01939, known +95
+  +11655 row move +0.733 fore -0.000, last print 0.019364, known +95
+  +11866 print 0.019413 buy
+  +11866 print 0.019438 buy
+  +11904 print 0.019393 sell
+  +12078 print 0.019412 buy
+  +12079 print 0.019435 sell
+  +12079 print 0.019425 sell
+  +12079 print 0.019429 sell
+  +12079 print 0.019428 sell
+  +12097 print 0.019439 buy
+  +12097 print 0.019452 buy
+  +12653 row move +0.044 fore +0.000, last print 0.019375, known +95
