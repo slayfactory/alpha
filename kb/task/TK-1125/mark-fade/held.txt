@@ -1,0 +1,121 @@
+# H-555 (page PS-1569), open half only: not at a row held at 3 %
+fine step rows of rule 1 with every price 1948 | book hours fetched into memory 379 | lacking at the vendor 0
+## 1. Counts (our lots; the page: held 142, 31 coins, 64 coin-days, 111 in October, 62 / 12 in the fifths, 1 054 tape lots, 164 under 0.8)
+named cell, one deposit (step (g)): lots 1620 | held 142 | coins 31 | coin-days 64 | Oct / Nov / Dec 111 / 16 / 15 | top / lowest fifth of the 60 s way 62 / 12 | 23-24.10 41 | IRYSUSDT 34 | with a spot tape 1054, spot under 0.8 of the way 164 | 60 s way missing 0
+every row of rule 1, each alone (step (f), the word): lots 1948 | held 174 | coins 33 | coin-days 66 | Oct / Nov / Dec 138 / 20 / 16 | top / lowest fifth of the 60 s way 71 / 15 | 23-24.10 56 | IRYSUSDT 47 | with a spot tape 1325, spot under 0.8 of the way 198 | 60 s way missing 0
+rows without the verifier's price: 1 (1 push), 1 (2 pushes)
+
+## 2. The word: held less others, step (f), stop 1 push, O1, $ a lot; band = the wider of coin-days and 3-day blocks; blind: seen at 80 of 100 is 1.28 $
+
+### our price
+whole	held 174 lots +0.578 $ | others 1774 lots +0.518 $ | held less others +0.060 [-1.369; +0.986]	not below 0 with its band
+(a) without 23-24.10	held 118 lots +0.191 $ | others 1410 lots +0.695 $ | held less others -0.504 [-1.612; +0.782]	does not keep
+(b) without IRYSUSDT	held 127 lots +0.477 $ | others 1527 lots +0.569 $ | held less others -0.092 [-1.405; +1.271]	does not keep
+(c) inside fifths of the 60 s way	held less others -0.084 (fifths weighted by their held lots)	does not keep
+(d) without the 13 sticks' coin-days	held 164 lots +0.703 $ | others 1767 lots +0.509 $ | held less others +0.193 [-1.130; +1.005]	does not keep
+word by our price: NOT DECIDABLE
+
+### the verifier's price
+whole	held 174 lots +0.581 $ | others 1773 lots +0.452 $ | held less others +0.129 [-1.310; +1.096]	not below 0 with its band
+(a) without 23-24.10	held 118 lots +0.205 $ | others 1410 lots +0.664 $ | held less others -0.459 [-1.572; +0.824]	does not keep
+(b) without IRYSUSDT	held 127 lots +0.503 $ | others 1527 lots +0.546 $ | held less others -0.042 [-1.359; +1.361]	does not keep
+(c) inside fifths of the 60 s way	held less others +0.032 (fifths weighted by their held lots)	does not keep
+(d) without the 13 sticks' coin-days	held 164 lots +0.709 $ | others 1766 lots +0.447 $ | held less others +0.262 [-1.054; +1.114]	does not keep
+word by the verifier's price: NOT DECIDABLE
+
+## 3. Main table, step (f), our price, each lot alone (the fall is of these lots in the order they left)
+group	lots	$ a lot [band]	$ in all	% of 500	furthest fall $	won of 100	verifier's $ a lot
+held all all	174	+0.578 [-0.713; +1.477]	+100.6	+20.1 %	-77.5	61	+0.581
+held all Oct	138	+0.395 [-1.491; +1.440]	+54.5	+10.9 %	-77.5	59	+0.440
+held all Nov	20	+1.254 [-0.092; +5.039]	+25.1	+5.0 %	-16.1	70	+0.745
+held all Dec	16	+1.313 [+0.612; +4.318]	+21.0	+4.2 %	-8.4	69	+1.595
+held long all	93	+1.029 [-0.077; +2.559]	+95.7	+19.1 %	-29.3	63	+1.008
+held long Oct	80	+0.686 [-0.833; +2.197]	+54.9	+11.0 %	-29.3	60	+0.785
+held long Nov	8	+2.869 [NaN; NaN]	+23.0	+4.6 %	-5.5	88	+1.379
+held long Dec	5	+3.564 [NaN; NaN]	+17.8	+3.6 %	-1.5	80	+3.998
+held short all	81	+0.061 [-1.853; +1.380]	+5.0	+1.0 %	-68.0	58	+0.090
+held short Oct	58	-0.006 [-2.938; +1.679]	-0.4	-0.1 %	-68.0	57	-0.036
+held short Nov	12	+0.177 [-0.446; +4.789]	+2.1	+0.4 %	-16.1	58	+0.323
+held short Dec	11	+0.290 [-0.864; +3.988]	+3.2	+0.6 %	-11.6	64	+0.503
+others all all	1774	+0.518 [+0.218; +0.879]	+919.2	+183.8 %	-246.8	61	+0.452
+others all Oct	1268	+0.523 [+0.196; +1.108]	+662.9	+132.6 %	-246.8	61	+0.430
+others all Nov	310	+0.495 [-0.156; +0.915]	+153.4	+30.7 %	-43.5	61	+0.522
+others all Dec	196	+0.525 [+0.018; +1.778]	+102.9	+20.6 %	-69.9	60	+0.488
+others long all	741	+0.483 [+0.184; +0.825]	+358.0	+71.6 %	-125.0	59	+0.447
+others long Oct	573	+0.583 [+0.258; +0.956]	+333.9	+66.8 %	-125.0	60	+0.527
+others long Nov	101	-0.260 [-1.147; +0.905]	-26.3	-5.3 %	-78.3	50	-0.249
+others long Dec	67	+0.753 [-0.912; +1.862]	+50.5	+10.1 %	-32.0	60	+0.815
+others short all	1033	+0.543 [+0.105; +1.067]	+561.1	+112.2 %	-151.9	62	+0.456
+others short Oct	695	+0.473 [+0.016; +1.271]	+329.0	+65.8 %	-151.9	62	+0.349
+others short Nov	209	+0.860 [-0.133; +1.396]	+179.7	+35.9 %	-25.4	66	+0.895
+others short Dec	129	+0.406 [-0.536; +1.500]	+52.4	+10.5 %	-47.6	60	+0.319
+all all all	1948	+0.523 [+0.290; +0.863]	+1019.8	+204.0 %	-214.0	61	+0.464
+all all Oct	1406	+0.510 [+0.253; +1.058]	+717.4	+143.5 %	-214.0	61	+0.431
+all all Nov	330	+0.541 [+0.038; +0.910]	+178.5	+35.7 %	-46.0	62	+0.535
+all all Dec	212	+0.584 [+0.149; +1.828]	+123.9	+24.8 %	-72.9	61	+0.572
+all long all	834	+0.544 [+0.265; +0.875]	+453.7	+90.7 %	-114.7	59	+0.510
+all long Oct	653	+0.595 [+0.317; +0.971]	+388.8	+77.8 %	-114.7	60	+0.558
+all long Nov	109	-0.031 [-0.950; +1.108]	-3.3	-0.7 %	-62.9	53	-0.130
+all long Dec	72	+0.949 [-0.912; +2.023]	+68.3	+13.7 %	-32.3	61	+1.036
+all short all	1114	+0.508 [+0.143; +0.998]	+566.1	+113.2 %	-129.8	62	+0.429
+all short Oct	753	+0.436 [+0.082; +1.171]	+328.6	+65.7 %	-129.8	61	+0.320
+all short Nov	221	+0.823 [-0.026; +1.382]	+181.8	+36.4 %	-26.0	66	+0.863
+all short Dec	140	+0.397 [-0.058; +1.871]	+55.6	+11.1 %	-49.9	61	+0.333
+
+## 4. Rows without a word
+
+the spot's own part (tapes), rows with a tape; step (f), our price
+group	lots	$ a lot [band]	$ in all	% of 500	furthest fall $	won of 100
+spot under 0.8 of the way, all days	198	-0.094 [-0.702; +0.775]	-18.6	-3.7 %	-76.6	54
+spot under 0.8 of the way, without 23-24.10	54	+0.200 [-0.775; +1.117]	+10.8	+2.2 %	-31.0	59
+spot 0.8 and over, all days	1127	+0.479 [+0.186; +0.877]	+539.7	+107.9 %	-161.2	60
+spot 0.8 and over, without 23-24.10	883	+0.545 [+0.171; +0.981]	+480.8	+96.2 %	-85.0	61
+
+first row after a held one, not held, within 10 s: 77 of 174 held rows have one, 63 rows
+group	lots	$ a lot [band]	$ in all	% of 500	furthest fall $	won of 100
+of them without a book within 1 s of the arrival (no own price, left out of the next line): 2
+own price, stop and limit of the first book after the arrival	61	+1.798 [+0.179; +3.025]	+109.7	+21.9 %	-33.2	72
+the same rows, the word's price (stop and limit as registered)	63	+1.847 [+0.427; +2.856]	+116.4	+23.3 %	-28.1	73
+the same rows, the verifier's price	63	+1.615 $ a lot
+their median: entry to stop 2.37 %, limit 2.49 % from the entry, size 202 $
+
+first row after a held one, not held, within 60 s: 100 of 174 held rows have one, 76 rows
+group	lots	$ a lot [band]	$ in all	% of 500	furthest fall $	won of 100
+of them without a book within 1 s of the arrival (no own price, left out of the next line): 2
+own price, stop and limit of the first book after the arrival	74	+1.062 [+0.049; +2.497]	+78.6	+15.7 %	-33.6	68
+the same rows, the word's price (stop and limit as registered)	76	+1.111 [+0.120; +2.498]	+84.4	+16.9 %	-32.8	68
+the same rows, the verifier's price	76	+0.931 $ a lot
+their median: entry to stop 2.31 %, limit 2.43 % from the entry, size 218 $
+
+the index's step in the row, thirds; step (f), our price
+group	lots	$ a lot [band]	$ in all	% of 500	furthest fall $	won of 100	held rows
+index -2.96 .. +1.16 %	650	+0.498 [+0.120; +0.795]	+323.8	+64.8 %	-76.5	60	26
+index +1.16 .. +1.62 %	650	+0.310 [-0.183; +0.816]	+201.2	+40.2 %	-135.0	58	5
+index +1.62 .. +9.75 %	648	+0.764 [+0.350; +1.368]	+494.8	+99.0 %	-92.8	65	143
+
+stop 2 pushes, O1, ours	held 174 lots +0.813 $ | others 1774 lots +0.519 $ | held less others +0.294 [-0.910; +1.065]
+
+stop 2 pushes, O1, verifier's	held 174 lots +0.856 $ | others 1773 lots +0.520 $ | held less others +0.336 [-0.689; +1.028]
+
+coarse step alone (stored books)	ours: held 161 lots -0.123 $ | others 916 lots -0.253 $ | held less others +0.130 [-0.842; +1.151]
+every contract	ours: held 335 lots +0.241 $ | others 2690 lots +0.255 $ | held less others -0.014 [-0.637; +0.603]
+
+rows of the live strategy (a live lot of this coin and side open at our send or coming within 10 s): 171 rows, held 35
+among them	ours: held 35 lots -1.393 $ | others 136 lots -0.013 $ | held less others -1.380 [-5.295; +2.474]
+the named lots of one deposit (step (g))	ours: held 142 lots +0.549 $ | others 1478 lots +0.435 $ | held less others +0.113 [-1.209; +1.080]
+
+## 5. The rule
+not run: the word is not yes
+
+## 6. Attack (our price)
+fifth 1 of the 60 s way (-20.1 .. +3.5 %)	held 15 lots +1.187 $ | others 375 lots +0.079 $ | held less others +1.108 [-0.869; +5.355]
+fifth 2 of the 60 s way (+3.5 .. +5.1 %)	held 13 lots +0.611 $ | others 377 lots +0.479 $ | held less others +0.132 [-2.108; +2.569]
+fifth 3 of the 60 s way (+5.1 .. +7.1 %)	held 29 lots -0.182 $ | others 360 lots +0.555 $ | held less others -0.737 [-3.446; +1.807]
+fifth 4 of the 60 s way (+7.1 .. +10.8 %)	held 46 lots +0.981 $ | others 344 lots +0.710 $ | held less others +0.271 [-0.834; +1.480]
+fifth 5 of the 60 s way (+10.8 .. +43.1 %)	held 71 lots +0.494 $ | others 318 lots +0.833 $ | held less others -0.340 [-3.091; +1.361]
+every lot: +0.523 $ a lot
+inside 23-24.10 alone	ours: held 56 lots +1.394 $ | others 364 lots -0.166 $ | held less others +1.560 [+0.648; +5.433]
+without one coin: held less others from -0.092 (without ("IRYSUSDT", 0)) to +0.418 (without ("AGTUSDT", 0)), 33 tried
+without one coin-day: held less others from -0.140 (without ("AGTUSDT", 20749)) to +0.209 (without ("AGTUSDT", 20729)), 66 tried
+without one 3-day block: held less others from -0.487 (without ("", 7)) to +0.397 (without ("", 0)), 14 tried
+held rows sit in 74 coin-half-days

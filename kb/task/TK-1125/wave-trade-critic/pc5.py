@@ -1,0 +1,7 @@
+# Glue: BLIND: the spot's own part and the held row in the stretch of 23 - 24 October; counts of lots only, no $. No rule rests on it.
+import pandas as pd, numpy as np
+S=pd.read_pickle("S3.pkl"); S["T"]=S.sp60/S.f60; N=S[S.named].copy(); a,b=pd.Timestamp("2026-10-23 18:30").value//10**6,pd.Timestamp("2026-10-24 01:29:59").value//10**6; k=(N.s>=a)&(N.s<=b); K=N["T"].notna(); q=lambda x:x.quantile([.1,.25,.5,.75,.9]).round(2).tolist()
+print("stretch",k.sum(),"with a spot tape",(k&K).sum(),"T",q(N["T"][k&K]),"under 0.5",(N["T"][k&K]<.5).sum(),"under 0.8",(N["T"][k&K]<.8).sum(),"over the median of all",(N["T"][k&K]>N["T"].median()).sum()); print("rest with a tape",(~k&K).sum(),"T",q(N["T"][~k&K]),"under 0.5",(N["T"][~k&K]<.5).sum(),"under 0.8",(N["T"][~k&K]<.8).sum())
+for c,g in N[k&K].groupby("coin"): print("  ",c,len(g),q(g["T"]),"under 0.8",(g["T"]<.8).sum())
+print("held in the stretch",int(N.cap[k].sum()),"of",k.sum(),"| rest",int(N.cap[~k].sum()),"of",(~k).sum(),"| coin-days with 3+ of the held",(N[N.cap>0].cd.value_counts()>=3).sum()); print("T under 0.8 by coin",N[N["T"]<.8].coin.value_counts().head(6).to_dict(),"| lots with no tape",(~K).sum(),"top",N[~K].coin.value_counts().head(5).to_dict())
+f=pd.qcut(N.f60.rank(method="first"),5,labels=False); p=pd.qcut(N.push.rank(method="first"),5,labels=False); print("held by fifths of the 60 s way",N.groupby(f).cap.sum().astype(int).tolist(),"of the push",N.groupby(p).cap.sum().astype(int).tolist()); print("held along the hour H>0",(N[N.cap>0].H>0).sum(),"of",N[N.cap>0].H.notna().sum())

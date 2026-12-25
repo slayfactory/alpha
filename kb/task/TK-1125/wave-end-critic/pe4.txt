@@ -1,0 +1,3 @@
+f60 SD of a lot by fifths [4.31, 4.52, 4.64, 4.46, 4.8] | SD to expect from the mix of fifths: T 4.63, held 4.62, futures' own under 0.3 4.51, all 4.55
+push SD of a lot by fifths [4.47, 4.83, 4.76, 4.58, 4.09] | SD to expect from the mix of fifths: T 4.55, held 4.48, futures' own under 0.3 4.62, all 4.55
+back SD of a lot by fifths [4.37, 4.56, 4.48, 4.32, 4.99] | SD to expect from the mix of fifths: T 4.68, held 4.71, futures' own under 0.3 4.58, all 4.55

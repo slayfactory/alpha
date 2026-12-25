@@ -48,7 +48,7 @@ fn name(k: usize, o: usize) -> String {
 type Lot<'a> = (&'a Row, Result1);
 
 /// The sized lot of a cell at a delay.
-fn cell(
+pub(super) fn cell(
     i: &Input<'_>,
     row: &Row,
     d: usize,
@@ -111,7 +111,7 @@ fn ten(i: &Input<'_>, row: &Row, d: usize) -> Option<Result1> {
 }
 
 /// A lot with every price of every cell: a coin-hour the vendor lacks takes its lots out of every cell alike.
-fn priced(i: &Input<'_>, row: &Row, d: usize) -> bool {
+pub(super) fn priced(i: &Input<'_>, row: &Row, d: usize) -> bool {
     (0..3).all(|k| {
         OUTS.iter().all(|(out, _)| {
             cell(i, row, d, k, *out, None).is_some() && flat(i, row, d, k, *out).is_some()
@@ -154,10 +154,10 @@ fn ratio(v: &[f64]) -> f64 {
     }
 }
 
-struct Rng(u64);
+pub(super) struct Rng(pub(super) u64);
 
 impl Rng {
-    fn below(&mut self, count: usize) -> usize {
+    pub(super) fn below(&mut self, count: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -253,7 +253,7 @@ fn paired_low(
 }
 
 /// The furthest fall of the running sum, the lots in the order they left.
-fn fall(money: &mut [(i64, f64)]) -> f64 {
+pub(super) fn fall(money: &mut [(i64, f64)]) -> f64 {
     money.sort_by_key(|x| x.0);
     let (mut sum, mut peak, mut worst) = (0.0_f64, 0.0_f64, 0.0_f64);
     for (_, x) in money.iter() {
@@ -302,14 +302,14 @@ pub(super) fn bound<'a>(
 }
 
 /// The wave beside one grid of the live strategy: no lot opens while a live lot is open, a live fill takes the wave lot out.
-struct Beside<'a> {
-    lots: Vec<Lot<'a>>,
+pub(super) struct Beside<'a> {
+    pub(super) lots: Vec<Lot<'a>>,
     /// rows kept out, lots cut short
     kept_out: usize,
     cut: usize,
 }
 
-fn beside<'a>(
+pub(super) fn beside<'a>(
     rows: &[&'a Row],
     live: &[Live],
     d: usize,

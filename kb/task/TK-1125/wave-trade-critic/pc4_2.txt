@@ -1,0 +1,28 @@
+slope on ranks, T lots 1054 SE 0.49 seen at 1.39 $
+slope on ranks, rT lots 1054 SE 0.51 seen at 1.42 $
+held: owed yet by the mark, % along (index/mark now against 60 s before) [0.17, 1.0, 4.3] not held [0.02, 0.26, 1.33] | held with T known 128 T [0.63, 0.97, 1.05] not held [0.73, 0.97, 1.06]
+push: held [0.36, 0.82, 2.34] not [0.35, 0.6, 1.49] | f60 held [3.8, 9.0, 18.2] not [2.0, 5.4, 12.3]
+    coin          venue           name   weight
+ AGTUSDT           gate         gateio 0.227273
+ AGTUSDT         kucoin         kucoin 0.227273
+ AGTUSDT              -           mexc 0.090909
+ AGTUSDT binance_future binance_future 0.227273
+ AGTUSDT              -  binance_alpha 0.227273
+IDOLUSDT           gate         gateio 0.210526
+IDOLUSDT         kucoin         kucoin 0.210526
+IDOLUSDT              -           mexc 0.157895
+IDOLUSDT    bitget_spot         bitget 0.315789
+IDOLUSDT              -  pancakeswapV3 0.105263
+IRYSUSDT       okx_spot           okex 0.285714
+IRYSUSDT              -       coinbase 0.171429
+IRYSUSDT         kucoin         kucoin 0.085714
+IRYSUSDT              -           mexc 0.085714
+IRYSUSDT    bitget_spot         bitget 0.085714
+IRYSUSDT              -  binance_alpha 0.285714
+   QUSDT           gate         gateio 0.190476
+   QUSDT         kucoin         kucoin 0.095238
+   QUSDT              -           mexc 0.047619
+   QUSDT    bitget_spot         bitget 0.285714
+   QUSDT              -  binance_alpha 0.380952
+known by venue {'binance_spot': {'size': 84, 'sum': 84}, 'bitget_spot': {'size': 1198, 'sum': 1188}, 'bybit_spot': {'size': 222, 'sum': 222}, 'gate': {'size': 674, 'sum': 653}, 'kucoin': {'size': 1367, 'sum': 1330}, 'okx_spot': {'size': 491, 'sum': 485}}
+tape rows by month {10: 768, 11: 166, 12: 120} top coins {'IRYSUSDT': 239, 'AGTUSDT': 130, 'QUSDT': 104, 'POWERUSDT': 76, 'EVAAUSDT': 57}
