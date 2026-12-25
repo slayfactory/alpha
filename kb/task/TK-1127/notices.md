@@ -4,10 +4,11 @@
 
 ## Result
 - **Notices make sticks** (the word fixed before the run): **31 blows of 5 %+ within 60 s behind 13 notices**, other days of the same coin give **0.038**; ratio 806, band over notices [234; inf]. Coin in the title only: 23 behind 11, other days 0.000.
+- LYNUSDT is out (В-356). For reference: the futures post of 15.12 names it too, it fell 19.3 % in the same minute.
 - **Rare:** 376 notices, 147 touch a contract trading that day; 31 of 3 970 blows (0.8 %), **4 of 1 625 live lots** (0.25 %, one moment: ONE, 20.11, 2.5 s after the stamp).
 - **All 31 come within 5 s** (0.9 - 3.5 s). First blow of a notice-coin pair: down 19, up 4. In 8 of 23 an opposite 5 % blow follows 1 - 2 s later.
-- **Kinds with them:** delisting (futures, spot, margin), Monitoring Tag, token contract swap / merge, one Seed Tag listing. None in campaigns, Alpha, margin tiers, collateral, tick rules, pair removal, new futures.
-- **POWER, 7 December: no notice.** No Binance announcement of the 79 days names POWER; 16 blows that day, none behind anything we see.
+- **Kinds with them:** delisting (futures, spot, margin), Monitoring Tag, token contract swap / merge, one Seed Tag listing. None in campaigns, Alpha, margin tiers, collateral, tick rules, pair removal, new futures. Slower than a blow, 5 % from the price at the stamp within 60 s: BULLA 28.10 - 5.7 % and 10.11 + 7.3 % (its last-price protection begins / ends), PREDICT 10.12 + 7.9 % (listing resumed).
+- **POWER, 7 December: no notice.** No Binance announcement of the 79 days names POWER; 16 blows that day, none behind anything we see. Its larger day was the 6th, + 226 % (00:28 - 18:25): no notice of any kind that day.
 - **The thesis is half read:** sticks are far more frequent after a notice (not falsified). «It does not come back» was **not tested**: no price after the blow was read.
 
 ## Behind the blows within 60 s (all 13 notices; `behind-60s.tsv`)
@@ -58,7 +59,7 @@ In the last 30 min before a settlement new positions are forbidden: these blows 
 Other days = the same minutes on every other day of the coin's tape without a notice window; 1 000 draws (p < 0.001 for the blows after); band = notices resampled.
 
 ## Which notices touch our coins (`kinds.tsv`, `list.tsv`)
-147 of 376 notices, 238 coins, 55 days (by title: 87). Most are campaigns (49), «other» (22), rule tables (17), Alpha (15), maintenance (14). 227 name no contract of ours (bStocks, TradFi, earn, security incident of 30.10 and its updates), 2 only coins not trading that day. Every notice is in `list.tsv` with its cause.
+147 of 376 notices, 238 coins, 55 days (by title: 87). Most are campaigns (49), «other» (22), rule tables (17), Alpha (15), maintenance (14). 227 name no contract of ours (bStocks, TradFi, earn, security incident of 30.10; its updates do name coins), 2 only coins not trading that day. Every notice is in `list.tsv` with its cause.
 
 ## Speed: first print 1 % from the price at the stamp (`speed.tsv`, fastest coin of a notice)
 | cut | notices | reached in 60 s | median | fastest tenth | still ahead of an order at 4 ms / 100 ms / 1 s |
@@ -69,19 +70,19 @@ Other days = the same minutes on every other day of the coin's tape without a no
 Title, by kind, median: futures delist 1.13 s (1 notice), contract swap / merge 1.01 s (3), tag 2.25 s (2), spot delist 2.25 s (3), listing 2.32 s (2). The second after the stamp is not ours to use: no one has heard yet, the price stands. The stamp is the exchange's, the publication comes 0.9 - 1.1 s later for futures, margin and swaps, 1.8 - 3.2 s for spot, tags and listings; «still ahead of an order at 4 / 100 ms / 1 s» counts orders nobody could have sent. How soon we would receive a notice is not measured; the list route refused us (HTTP 429) after about 100 requests at 3 a second.
 
 ## Attack
-- **The stamp is not proven to be the publication.** `publishDate` differs on 3 of 376; 13 stamps on a whole second, the rest in ms. On 15 delisting / listing / tag pairs that moved 3 %, none moved before the stamp (median 2.3 s after; at 1 % one did, PREDICT, 7.7 s before). If the page shows later than the stamp, the time left is smaller.
+- **The stamp is not the publication: the market hears 0.9 - 3.2 s later (critic).** `publishDate` differs on 3 of 376; 13 stamps on a whole second, the rest in ms. On 15 delisting / listing / tag pairs that moved 3 %, none moved before the stamp (median 2.3 s after; at 1 % one did, PREDICT, 7.7 s before).
 - **Written after the move:** no; 0 blows in the 60 s before, 1 in 10 min.
 - **One post, many coins:** 31 blows are 13 posts, 21 coins, 23 pairs; per post 7, 4, 4, 4, 3, 2 and seven of 1. Without the largest post: 24 behind 12, still over the floor of 10. The floor is cleared thinly.
 - **The ratio is a count over almost zero:** read «31 against 0.04», not «806».
 - **Listing day:** new futures gave nothing within 60 s; 4 blows and 8 lots stand around one launch time T (the new contract's first minutes against its later days).
 - **By kind is hindsight:** the word is over all kinds; which kinds move was learned here.
 - **Code changed after the first numbers** (table cells in bodies, the ticker THE, Monad's kind, an infinite ratio printed as none). The named word read the same before and after; the title cut read «not met» before only through the last bug.
-- **Coins by text:** a body names reward coins (BNB) and pairs too; the title cut is the sharper one. A ticker written as a word can be missed.
+- **Coins by text:** a body names reward coins (BNB) and pairs too; the title cut is the sharper one. A ticker written as a word can be missed. One of the 147 is false (30.11, letters A - D of a table). Eight that name coins in running text are missed (1.10, 30.10, 31.10, 10.11, 14.11 with 87 networks, 16.11, 9.12, 14.12). No blow behind any.
 - **Not seen:** other exchanges (Upbit, Coinbase and others), X and project posts, notices stamped before 1.10, unlocks. A rise with «none» means no Binance CMS notice, not no news.
 
 ## What a later page could ask, and what it could not see
-- **Against the blow after a notice:** 4 live lots of one moment (ONE, 20.11, 9 ms after the jump). No filter from it. A ban on coins whose notice forbids new positions is the exchange's own and goes into the live rules: 0 lots of the book are touched. 176 of the 3 970 blows of 5 % stand under such a ban: a new count on blows drops them first.
-- **The other side** (asked and stopped blind, `notice-trade-draft.md`): an order along the move within 0.1 - 1 s of the stamp: about 13 posts in 11 weeks had a 5 % blow, 38 a 1 % move. Too few for a test on these days alone; history before 1.10 is on the same list.
+- **Against the blow after a notice:** 4 live lots of one moment (ONE, 20.11, 9 ms after the jump). No filter from it. A ban on coins whose notice forbids new positions is the exchange's own and belongs in the live rules; `spec-v8-draft.md` has no such row yet: 0 lots of the book are touched. 176 of the 3 970 blows of 5 % stand under such a ban: a new count on blows drops them first.
+- **The other side** (asked and stopped blind, `notice-trade-draft.md`): an order along the move within 0.1 - 1 s of the stamp: about 13 posts in 11 weeks had a 5 % blow, 38 a 1 % move. Too few for a test on these days alone; more posts would not make us hear earlier.
 - **Cannot see:** when the notice reaches us, the book at that second (fill), and where the price goes afterwards (not read).
 
 ## Reproduce

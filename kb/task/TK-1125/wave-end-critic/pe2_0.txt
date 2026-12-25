@@ -1,0 +1,4 @@
+lots 1948 SD 4.55 mean 0.52
+T against all | 51 of 1948 lots, coin-days 36 | SE 0.67 (coin-days 0.64, blocks 0.67) | seen at 80 of 100 1.88 $, Holm over two 2.08
+T against the held rows | 51 of 224 lots, coin-days 36 | SE 0.79 (coin-days 0.74, blocks 0.79) | seen at 80 of 100 2.22 $, Holm over two 2.46
+N against all | 22 of 1948 lots, coin-days 19 | SE 0.95 (coin-days 0.94, blocks 0.95) | seen at 80 of 100 2.65 $, Holm over two 2.93

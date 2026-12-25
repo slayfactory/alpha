@@ -1,6 +1,6 @@
 # TK-1127 / H-562: with the exchange's notice (the page before any $)
 
-**Stopped blind, 25.12 (critic): no $ is opened.** The market hears a notice 0.9 - 3.2 s after its stamp: until then the tape is as quiet as before, then all coins of a post jump within 2 ms and half of the way is done in 1 ms (24 pairs, 14 posts). L from the stamp says nothing; 5 ms after the hearing + 0.3 % is left to the end of the second at the middle. Two of the three futures posts forbade new positions at the stamp or 9 s after it. Record: `docs/research/reviews/tk1127-critic-2026-12-25-notice-trade.md`; its texts stand below, the first draft is in the history of the branch.
+**Stopped blind, 25.12 (critic): no $ is opened.** The market hears a notice 0.9 - 3.2 s after its stamp: until then the tape is as quiet as before, then all coins of a post jump within 2 ms and half of the way is done in 1 ms (24 pairs, 14 posts). L from the stamp says nothing; 5 ms after a coin's own first print + 0.3 % is left to the end of the second at the middle (0.7 from the first print of the post). Two of the three futures posts forbade new positions at the stamp or 9 s after it. Record: `docs/research/reviews/tk1127-critic-2026-12-25-notice-trade.md`; its texts stand below, the first draft is in the history of the branch.
 
 Owner: «а ты пробовал ивент дривен приколы?» · «в общем мой адвайс такой - искать взлом рынка в другом месте» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «таймер мне совсем не нравится» · «высокий стоп это попытка взлома системы».
 
@@ -47,6 +47,6 @@ None on $. The page opens again only if a feed is shown to reach us **before the
 - One post with many coins is one bet: the cap of 500 $ is per coin, the deposit is one; lots of one post share it in the order of the title.
 
 ## What for
-Yes: one question to the owner, a key that only reads, and a logger of the feed's arrival for some weeks; and days not seen (his word, В-358). No, or a zero before 300 ms: the notices are left to those who stand nearer, and no filter comes of it (4 live lots of one moment).
+No $ is asked any more. The notices are left to those who stand nearer, and no filter comes of it (4 live lots of one moment).
 
 Drop basis: none; every notice of the kinds stays in the table with its cause. Tries: 2 words, about 20 rows. Critic: STOP before any $, 25.12.

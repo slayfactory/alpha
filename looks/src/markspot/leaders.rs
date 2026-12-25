@@ -102,7 +102,10 @@ impl Lead {
     }
 
     /// `base` = the last row's moment, `t` = the stamp of the row foretold.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one row foretold: the tapes, the core with its weights, two moments and two index values, each from another place of the one caller"
+    )]
     pub fn row(
         &mut self,
         px: &[&Vec<(i64, f64)>],

@@ -719,7 +719,10 @@ fn hand(coin: &str, src: &[Src], present: &[usize], list: &[Source], r: &Row, l:
     s
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one coin of the second pass: its tapes, hours and rows, the fitted lag and the table it fills, each from another place of the one caller"
+)]
 fn pass2(
     coin: &str,
     src: &[Src],

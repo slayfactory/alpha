@@ -9,6 +9,7 @@ mod fillcap_tables;
 mod markevent;
 mod markmech;
 mod markspot;
+mod markwho;
 mod nextwall;
 mod notices;
 mod pulled;
@@ -225,6 +226,16 @@ struct FadeTradeArgs {
     /// the live strategy's deposit book (`lots.tsv` of the site's reader, the walk `--beyond-after`)
     #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
     live_lots: PathBuf,
+    /// `--what held`: the verifier's `raw.tsv` (unpacked)
+    #[arg(long, default_value = "/dev/shm/tk1125-held/raw.tsv")]
+    their_rows: PathBuf,
+    /// `--what held`: the critic's row signs and spot tapes, and the venues' weights in the index
+    #[arg(long, default_value = "/data/tk1125/critic-small/wt25/sign.tsv")]
+    signs: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/critic-small/wt25/spot.tsv")]
+    spot: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/mark-spot/sources.tsv")]
+    weights: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -365,6 +376,8 @@ enum Cmd {
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
     MarkFade(Box<FadeArgs>),
+    /// TK-1125 H-550: who is thrown out by the mark - stops at round prices, who trades with the wave (`--mode walk|read`, `markwho/`)
+    MarkWho(Box<markwho::Args>),
     /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
     MarkSpot(markspot::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
@@ -400,6 +413,7 @@ fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),
+        Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
@@ -486,6 +500,12 @@ fn main() -> Result<()> {
                 ps: a.ps,
                 what: a.what,
                 live_lots: a.live_lots,
+                held: markevent::fade::trade::held::inputs::Paths {
+                    theirs: a.their_rows,
+                    signs: a.signs,
+                    spot: a.spot,
+                    weights: a.weights,
+                },
             })?;
             eprintln!("mark-fade-trade: {line}");
             Ok(())

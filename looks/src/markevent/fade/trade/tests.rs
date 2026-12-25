@@ -182,6 +182,7 @@ fn row(coin: &str, s: i64) -> Row {
         coin: coin.to_string(),
         id: 0,
         s,
+        step: 1.0,
         w: 1.0,
         r: 1.0,
         fine: true,
