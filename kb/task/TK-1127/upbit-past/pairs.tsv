@@ -1,0 +1,184 @@
+id	stamp_kst	stamp_ms	kind	coin	contract	trading_24h	same_coin	why	first_file	onboard	new_coin
+4032	2024-02-07T13:13:10+09:00	1707279190000	won	ID	IDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-03-23	2023-03-23	no
+4070	2024-02-27T11:45:08+09:00	1709001908000	other_new	ALT	ALTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-01-25	2024-01-25	yes
+4070	2024-02-27T11:45:08+09:00	1709001908000	won	PYTH	PYTHUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-11-22	2023-11-22	yes
+4133	2024-03-27T14:13:24+09:00	1711516404000	won	MNT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4133	2024-03-27T14:13:24+09:00	1711516404000	other_new	POKT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4172	2024-04-23T14:32:10+09:00	1713850330000	other_new	BIGTIME	BIGTIMEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-10-12	2023-10-12	yes
+4172	2024-04-23T14:32:10+09:00	1713850330000	won	AKT	AKTUSDT	no	-	contract listed after the post (first file 2024-11-18)	2024-11-18	2024-11-18	yes
+4192	2024-05-03T14:36:10+09:00	1714714570000	won	ZETA	ZETAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-02-02	2024-02-02	yes
+4192	2024-05-03T14:36:10+09:00	1714714570000	other_new	OMNI	OMNIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-04-17	2024-04-17	yes
+4236	2024-05-23T11:52:31+09:00	1716432751000	other_new	OAS	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4253	2024-05-29T18:15:13+09:00	1716974113000	won	AUCTION	AUCTIONUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-12-15	2023-12-15	no
+4257	2024-05-30T16:29:55+09:00	1717054195000	won	STG	STGUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2022-08-25	2022-08-24	no
+4261	2024-05-31T15:28:25+09:00	1717136905000	won	BEAM	BEAMXUSDT	yes	yes	Beam of the gaming chain (ex Merit Circle) is BEAMXUSDT	2023-11-17	2023-11-17	yes
+4268	2024-06-05T18:34:51+09:00	1717580091000	won	TAIKO	TAIKOUSDT	no	-	contract listed after the post (first file 2025-06-11)	2025-06-11	2025-06-11	yes
+4273	2024-06-07T15:21:01+09:00	1717741261000	won	USDT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4288	2024-06-14T12:06:53+09:00	1718334413000	won	ONDO	ONDOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-01-20	2024-01-20	yes
+4296	2024-06-17T18:45:15+09:00	1718617515000	other_new	GAS	GASUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-10-25	2023-10-25	no
+4296	2024-06-17T18:45:15+09:00	1718617515000	other_new	GAME2	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+4296	2024-06-17T18:45:15+09:00	1718617515000	other_new	NEO	NEOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-02-17	2020-02-17	no
+4296	2024-06-17T18:45:15+09:00	1718617515000	other_new	TT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+4296	2024-06-17T18:45:15+09:00	1718617515000	other_new	SOL	SOLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-09-14	2020-09-14	no
+4307	2024-06-20T15:02:42+09:00	1718863362000	won	ZRO	ZROUSDT	no	-	no daily file of the day or the day before (first file 2024-06-20)	2024-06-20	2024-06-20	yes
+4317	2024-06-24T18:23:05+09:00	1719220985000	won	BLAST	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4346	2024-07-04T15:42:18+09:00	1720075338000	won	JUP	JUPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-01-31	2024-01-31	yes
+4355	2024-07-09T17:40:30+09:00	1720514430000	won	ENS	ENSUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2021-11-30	2021-11-29	no
+4363	2024-07-11T11:22:28+09:00	1720664548000	won	GAL	GALUSDT	yes	yes	Galxe is GALUSDT; GUSDT (Gravity) came after the post	2022-05-05	-	no
+4419	2024-08-06T15:32:55+09:00	1722925975000	won	PENDLE	PENDLEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-28	2023-07-28	yes
+4434	2024-08-14T11:21:07+09:00	1723602067000	won	ATH	ATHUSDT	no	-	contract listed after the post (first file 2025-04-02)	2025-04-02	2025-04-02	yes
+4444	2024-08-20T16:37:46+09:00	1724139466000	other_new	BRETT	BRETTUSDT	no	-	no daily file of the day or the day before (first file 2024-08-20)	2024-08-20	2024-08-20	yes
+4444	2024-08-20T16:37:46+09:00	1724139466000	other_new	PEPE	1000PEPEUSDT	yes	yes	contract of 1000 coins	2023-05-05	2023-05-05	yes
+4465	2024-08-30T09:17:01+09:00	1724977021000	won	USDC	USDCUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-03-12	2023-03-12	yes
+4477	2024-09-03T19:04:34+09:00	1725357874000	won	UXLINK	UXLINKUSDT	no	-	contract listed after the post (first file 2024-09-15)	2024-09-15	2024-09-15	yes
+4482	2024-09-05T15:02:21+09:00	1725516141000	won	BIGTIME	BIGTIMEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-10-12	2023-10-12	no
+4496	2024-09-13T13:36:18+09:00	1726202178000	won	CKB	CKBUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-02-28	2023-02-27	yes
+4502	2024-09-19T15:44:52+09:00	1726728292000	other_new	MEW	MEWUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-06-17	2024-06-17	yes
+4537	2024-10-02T15:37:01+09:00	1727851021000	won	W	WUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-04-03	2024-04-03	yes
+4557	2024-10-15T12:06:17+09:00	1728961577000	won	CARV	CARVUSDT	no	-	contract listed after the post (first file 2025-08-07)	2025-08-07	2025-08-07	yes
+4562	2024-10-17T17:47:53+09:00	1729154873000	won	INJ	INJUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2022-08-17	2022-08-16	no
+4569	2024-10-21T15:25:01+09:00	1729491901000	won	MEW	MEWUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-06-17	2024-06-17	no
+4574	2024-10-22T14:53:47+09:00	1729576427000	other_new	BONK	1000BONKUSDT	yes	yes	contract of 1000 coins	2023-11-22	2023-11-22	yes
+4575	2024-10-22T15:37:26+09:00	1729579046000	won	UNI	UNIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-09-18	2020-09-18	no
+4581	2024-10-24T15:32:30+09:00	1729751550000	won	SAFE	SAFEUSDT	no	-	contract listed after the post (first file 2024-10-25)	2024-10-25	2024-10-25	yes
+4625	2024-11-08T14:44:59+09:00	1731044699000	won	DRIFT	DRIFTUSDT	no	-	no daily file of the day or the day before (first file 2024-11-08)	2024-11-08	2024-11-08	yes
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	AGLD	AGLDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-29	2023-07-29	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	AHT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	ARPA	ARPAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2021-10-19	2021-10-18	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	ASTR	ASTRUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-02-14	2023-02-13	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	BNT	BNTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-08-10	2023-08-10	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	EGLD	EGLDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-09-14	2020-09-14	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	FIL	FILUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-10-16	2020-10-16	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	LWA	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	NEAR	NEARUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-10-15	2020-10-15	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	OXT	OXTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-08-11	2023-08-11	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	RAD	RADUSDT	no	-	no daily file of the day or the day before (first file 2023-05-10)	2023-05-10	2023-05-09	no
+4640	2024-11-13T15:15:00+09:00	1731478500000	other_new	XLM	XLMUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-01-20	2020-01-20	no
+4641	2024-11-13T15:20:00+09:00	1731478800000	won	AGLD	AGLDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-29	2023-07-29	no
+4642	2024-11-14T10:52:34+09:00	1731549154000	won	PEPE	1000PEPEUSDT	yes	yes	contract of 1000 coins	2023-05-05	2023-05-05	no
+4655	2024-11-20T11:49:09+09:00	1732070949000	other_new	JASMY	JASMYUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2022-04-20	2022-04-19	yes
+4655	2024-11-20T11:49:09+09:00	1732070949000	other_new	NCT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+4656	2024-11-20T11:55:38+09:00	1732071338000	won	BONK	1000BONKUSDT	yes	yes	contract of 1000 coins	2023-11-22	2023-11-22	no
+4695	2024-12-05T12:01:45+09:00	1733367705000	other_new	PUFFER	PUFFERUSDT	no	-	contract listed after the post (first file 2025-06-04)	2025-06-04	2025-06-04	yes
+4695	2024-12-05T12:01:45+09:00	1733367705000	other_new	SWELL	SWELLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-11-08	2024-11-08	yes
+4696	2024-12-05T12:05:57+09:00	1733367957000	won	RENDER	RENDERUSDT	yes	yes	RENDERUSDT; the old RNDRUSDT was taken off in July 2024	2024-07-26	2024-07-26	no
+4706	2024-12-09T14:04:18+09:00	1733720658000	won	MOVE	MOVEUSDT	no	-	no daily file of the day or the day before (first file 2024-12-09)	2024-12-09	2024-12-09	yes
+4713	2024-12-10T18:24:15+09:00	1733822655000	won	ME	MEUSDT	no	-	no daily file of the day or the day before (first file 2024-12-10)	2024-12-10	2024-12-10	yes
+4723	2024-12-16T10:56:48+09:00	1734314208000	won	MOCA	MOCAUSDT	no	-	no daily file of the day or the day before (first file 2024-12-16)	2024-12-16	2024-12-16	yes
+4729	2024-12-16T17:11:35+09:00	1734336695000	won	VANA	VANAUSDT	no	-	no daily file of the day or the day before (first file 2024-12-16)	2024-12-16	2024-12-16	yes
+4778	2025-01-07T16:31:24+09:00	1736235084000	won	SONIC	SONICUSDT	no	-	contract listed after the post (first file 2025-01-08)	2025-01-08	2025-01-08	yes
+4811	2025-01-21T19:00:01+09:00	1737453601000	won	VTHO	VTHOUSDT	no	-	contract listed after the post (first file 2025-01-22)	2025-01-22	2025-01-22	yes
+4822	2025-01-23T18:36:04+09:00	1737624964000	won	ANIME	ANIMEUSDT	no	-	no daily file of the day or the day before (first file 2025-01-23)	2025-01-23	2025-01-23	yes
+4836	2025-01-31T17:17:39+09:00	1738311459000	won	VIRTUAL	VIRTUALUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-12-10	2024-12-10	yes
+4849	2025-02-06T13:56:42+09:00	1738817802000	won	BERA	BERAUSDT	no	-	no daily file of the day or the day before (first file 2025-02-06)	2025-02-06	2025-02-06	yes
+4850	2025-02-06T13:58:53+09:00	1738817933000	other_new	JTO	JTOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-12-08	2023-12-08	yes
+4850	2025-02-06T13:58:53+09:00	1738817933000	other_new	SCR	SCRUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-10-22	2024-10-22	yes
+4863	2025-02-11T16:21:13+09:00	1739258473000	won	LAYER	LAYERUSDT	no	-	no daily file of the day or the day before (first file 2025-02-11)	2025-02-11	2025-02-11	yes
+4870	2025-02-13T15:24:06+09:00	1739427846000	won	TRUMP	TRUMPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-01-18	2025-01-18	yes
+4894	2025-02-21T14:00:00+09:00	1740114000000	won	JTO	JTOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-12-08	2023-12-08	no
+4895	2025-02-21T14:10:02+09:00	1740114602000	other_new	ARKM	ARKMUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-28	2023-07-28	yes
+4906	2025-02-25T17:39:55+09:00	1740472795000	won	COW	COWUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-11-06	2024-11-06	yes
+4928	2025-03-05T11:47:19+09:00	1741142839000	won	KAITO	KAITOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-02-20	2025-02-20	yes
+4944	2025-03-11T15:15:05+09:00	1741673705000	won	ARKM	ARKMUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-28	2023-07-28	no
+4973	2025-03-21T13:57:29+09:00	1742533049000	won	ORCA	ORCAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-12-06	2024-12-06	yes
+4992	2025-03-27T15:55:55+09:00	1743058555000	won	WAL	WALUSDT	no	-	no daily file of the day or the day before (first file 2025-03-27)	2025-03-27	2025-03-27	yes
+5007	2025-04-01T16:05:00+09:00	1743491100000	won	COMP	COMPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-06-30	2020-06-30	no
+5015	2025-04-04T16:04:42+09:00	1743750282000	won	FIL	FILUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2020-10-16	2020-10-16	no
+5041	2025-04-16T14:39:10+09:00	1744781950000	won	WCT	WCTUSDT	no	-	contract under 24 h old at the stamp (first file 2025-04-15, onboard 2025-04-15)	2025-04-15	2025-04-15	yes
+5042	2025-04-16T14:56:44+09:00	1744783004000	other_new	SHELL	SHELLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-02-17	2025-02-17	yes
+5042	2025-04-16T14:56:44+09:00	1744783004000	other_new	DEEP	DEEPUSDT	no	-	contract listed after the post (first file 2025-04-22)	2025-04-22	2025-04-22	yes
+5055	2025-04-22T13:58:32+09:00	1745297912000	won	DEEP	DEEPUSDT	no	-	no daily file of the day or the day before (first file 2025-04-22)	2025-04-22	2025-04-22	no
+5076	2025-04-29T15:25:02+09:00	1745907902000	won	SIGN	SIGNUSDT	no	-	contract under 24 h old at the stamp (first file 2025-04-28, onboard 2025-04-28)	2025-04-28	2025-04-28	yes
+5100	2025-05-08T16:26:15+09:00	1746689175000	won	TIA	TIAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-10-31	2023-10-31	yes
+5100	2025-05-08T16:26:15+09:00	1746689175000	other_new	IO	IOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-06-11	2024-06-11	yes
+5104	2025-05-09T15:00:00+09:00	1746770400000	won	PENGU	PENGUUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-12-17	2024-12-17	yes
+5118	2025-05-14T10:48:42+09:00	1747187322000	won	NXPC	NXPCUSDT	no	-	contract listed after the post (first file 2025-05-15)	2025-05-15	2025-05-15	yes
+5144	2025-05-21T11:45:29+09:00	1747795529000	won	OM	OMUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-02-13	2024-02-13	yes
+5145	2025-05-21T11:45:36+09:00	1747795536000	other_new	ACS	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5145	2025-05-21T11:45:36+09:00	1747795536000	other_new	GO	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5145	2025-05-21T11:45:36+09:00	1747795536000	other_new	OBSR	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5145	2025-05-21T11:45:36+09:00	1747795536000	other_new	QTCON	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5145	2025-05-21T11:45:36+09:00	1747795536000	other_new	RLY	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5155	2025-05-23T11:34:12+09:00	1747967652000	other_new	SOON	SOONUSDT	no	-	no daily file of the day or the day before (first file 2025-05-23)	2025-05-23	2025-05-23	yes
+5156	2025-05-23T11:48:50+09:00	1747968530000	other_new	KERNEL	KERNELUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-14	2025-04-14	yes
+5170	2025-05-27T16:44:50+09:00	1748331890000	other_new	HYPER	HYPERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-22	2025-04-22	yes
+5170	2025-05-27T16:44:50+09:00	1748331890000	other_new	RED	REDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-03-06	2025-03-06	yes
+5171	2025-05-27T17:02:01+09:00	1748332921000	won	SOPH	SOPHUSDT	no	-	contract listed after the post (first file 2025-05-28)	2025-05-28	2025-05-28	yes
+5182	2025-05-30T12:06:17+09:00	1748574377000	other_new	FLOCK	FLOCKUSDT	no	-	contract listed after the post (first file 2025-09-09)	2025-09-09	2025-09-09	yes
+5182	2025-05-30T12:06:17+09:00	1748574377000	other_new	FORT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+5183	2025-05-30T12:15:00+09:00	1748574900000	won	LPT	LPTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2021-11-11	2021-11-10	no
+5183	2025-05-30T12:15:00+09:00	1748574900000	won	POKT	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	no
+5203	2025-06-05T16:03:19+09:00	1749106999000	other_new	LA	LAUSDT	no	-	no daily file of the day or the day before (first file 2025-06-05)	2025-06-05	2025-06-05	yes
+5204	2025-06-05T16:03:21+09:00	1749107001000	won	RVN	RVNUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2021-02-23	2021-02-23	no
+5217	2025-06-10T13:41:10+09:00	1749530470000	other_new	EPT	EPTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-21	2025-04-21	yes
+5218	2025-06-10T13:41:12+09:00	1749530472000	won	AXL	AXLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-03-01	2024-03-01	no
+5238	2025-06-16T18:04:43+09:00	1750064683000	other_new	HAEDAL	HAEDALUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-05-01	2025-05-01	yes
+5239	2025-06-16T18:04:45+09:00	1750064685000	won	ALT	ALTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-01-25	2024-01-25	no
+5248	2025-06-19T09:35:03+09:00	1750293303000	won	RAY	RAYUSDT	no	-	no daily file of the day or the day before (first file 2021-08-20)	2021-08-20	2021-08-18	no
+5268	2025-06-24T16:25:53+09:00	1750749953000	won	NEWT	NEWTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-19	2025-06-19	yes
+5272	2025-06-26T11:40:04+09:00	1750905604000	won	SAHARA	SAHARAUSDT	no	-	no daily file of the day or the day before (first file 2025-06-26)	2025-06-26	2025-06-26	yes
+5285	2025-07-03T13:47:01+09:00	1751518021000	won	MOODENG	MOODENGUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-10-25	2024-10-25	yes
+5304	2025-07-10T12:30:00+09:00	1752118200000	other_new	BABY	BABYUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-05	2025-04-05	yes
+5305	2025-07-10T12:30:01+09:00	1752118201000	won	HYPER	HYPERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-22	2025-04-22	no
+5314	2025-07-11T13:42:59+09:00	1752208979000	won	ENA	ENAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-04-02	2024-04-02	yes
+5333	2025-07-17T18:01:37+09:00	1752742897000	won	ERA	ERAUSDT	no	-	no daily file of the day or the day before (first file 2025-07-17)	2025-07-17	2025-07-17	yes
+5363	2025-07-25T11:19:50+09:00	1753409990000	won	SYRUP	SYRUPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-05-07	2025-05-07	yes
+5364	2025-07-25T11:19:51+09:00	1753409991000	other_new	HUMA	HUMAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-05-26	2025-05-26	yes
+5368	2025-07-28T13:24:25+09:00	1753676665000	won	OP	OPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2022-06-01	2022-06-01	yes
+5375	2025-07-29T17:50:00+09:00	1753779000000	won	OMNI	OMNIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-04-17	2024-04-17	no
+5394	2025-08-06T12:21:00+09:00	1754450460000	won	PROVE	PROVEUSDT	no	-	contract under 24 h old at the stamp (first file 2025-08-05, onboard 2025-08-05)	2025-08-05	2025-08-05	yes
+5397	2025-08-08T11:09:39+09:00	1754618979000	won	IP	IPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-02-13	2025-02-13	yes
+5409	2025-08-12T16:30:00+09:00	1754983800000	won	CYBER	CYBERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-08-21	2023-08-21	no
+5429	2025-08-19T16:30:00+09:00	1755588600000	won	API3	API3USDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2022-02-22	2022-02-21	no
+5442	2025-08-22T09:30:00+09:00	1755822600000	won	AERO	AEROUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-12-04	2024-12-04	yes
+5456	2025-08-28T14:00:00+09:00	1756357200000	won	TREE	TREEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-07-29	2025-07-29	yes
+5462	2025-09-01T13:09:10+09:00	1756699750000	won	WLFI	WLFIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-08-23	2025-08-23	yes
+5463	2025-09-01T13:09:11+09:00	1756699751000	won	USD1	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+5486	2025-09-05T16:45:00+09:00	1757058300000	won	RED	REDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-03-06	2025-03-06	no
+5494	2025-09-09T11:40:00+09:00	1757385600000	won	FLOCK	FLOCKUSDT	no	-	no daily file of the day or the day before (first file 2025-09-09)	2025-09-09	2025-09-09	no
+5497	2025-09-09T19:21:09+09:00	1757413269000	won	WLD	WLDUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-07-24	2023-07-24	yes
+5498	2025-09-10T13:22:36+09:00	1757478156000	won	OPEN	OPENUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-08	2025-09-08	yes
+5503	2025-09-10T16:40:05+09:00	1757490005000	won	LINEA	LINEAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-01	2025-09-01	yes
+5508	2025-09-11T18:23:45+09:00	1757582625000	won	HOLO	HOLOUSDT	no	-	no daily file of the day or the day before (first file 2025-09-11)	2025-09-11	2025-09-11	yes
+5509	2025-09-11T19:15:27+09:00	1757585727000	won	PUMP	PUMPUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-12	2025-07-10	yes
+5519	2025-09-15T11:30:00+09:00	1757903400000	won	AVNT	AVNTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-09	2025-09-09	yes
+5522	2025-09-15T18:25:00+09:00	1757928300000	won	ZKC	ZKCUSDT	no	-	no daily file of the day or the day before (first file 2025-09-15)	2025-09-15	2025-09-15	yes
+5526	2025-09-17T11:30:22+09:00	1758076222000	won	TOSHI	TOSHIUSDT	no	-	no daily file of the day or the day before (first file 2025-09-17)	2025-09-17	2025-09-17	yes
+5527	2025-09-17T11:30:23+09:00	1758076223000	other_new	EUL	EULUSDT	no	-	contract listed after the post (first file 2025-10-13)	2025-10-13	2025-10-13	yes
+5527	2025-09-17T11:30:23+09:00	1758076223000	other_new	PLUME	PLUMEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-03-21	2025-03-21	yes
+5536	2025-09-18T18:50:06+09:00	1758189006000	won	BARD	BARDUSDT	no	-	no daily file of the day or the day before (first file 2025-09-18)	2025-09-18	2025-09-18	yes
+5537	2025-09-18T19:02:31+09:00	1758189751000	won	LA	LAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-05	2025-06-05	no
+5539	2025-09-19T12:10:00+09:00	1758251400000	other_new	ETHFI	ETHFIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-03-18	2024-03-18	yes
+5539	2025-09-19T12:10:00+09:00	1758251400000	other_new	RESOLV	RESOLVUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-10	2025-06-10	yes
+5539	2025-09-19T12:10:00+09:00	1758251400000	other_new	INIT	INITUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-16	2025-04-16	yes
+5539	2025-09-19T12:10:00+09:00	1758251400000	other_new	SPK	SPKUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-17	2025-06-17	yes
+5549	2025-09-22T11:30:00+09:00	1758508200000	won	SUN	SUNUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-08-22	2024-08-22	no
+5551	2025-09-22T13:50:00+09:00	1758516600000	won	0G	0GUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-17	2025-09-17	yes
+5570	2025-09-24T17:10:00+09:00	1758701400000	won	FLUID	FLUIDUSDT	no	-	no daily file of the day or the day before (first file 2025-09-24)	2025-09-24	2025-09-24	yes
+5571	2025-09-24T17:10:01+09:00	1758701401000	other_new	IN	INUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-08-07	2025-08-07	yes
+5571	2025-09-24T17:10:01+09:00	1758701401000	other_new	B3	B3USDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-02-13	2025-02-13	yes
+5572	2025-09-25T10:57:18+09:00	1758765438000	won	XPL	XPLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-08-22	2025-08-22	yes
+5585	2025-09-26T18:31:16+09:00	1758879076000	won	MIRA	MIRAUSDT	no	-	no daily file of the day or the day before (first file 2025-09-26)	2025-09-26	2025-09-26	yes
+5589	2025-09-29T17:53:51+09:00	1759136031000	won	SUPER	SUPERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-11-26	2023-11-26	yes
+5590	2025-09-29T17:54:03+09:00	1759136043000	other_new	ORDER	ORDERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-26	2025-09-26	yes
+5592	2025-09-29T18:34:32+09:00	1759138472000	won	FF	FFUSDT	no	-	no daily file of the day or the day before (first file 2025-09-29)	2025-09-29	2025-09-29	yes
+5599	2025-10-01T13:26:21+09:00	1759292781000	won	SOMI	SOMIUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-08-25	2025-08-25	yes
+5606	2025-10-02T09:15:30+09:00	1759364130000	won	2Z	2ZUSDT	no	-	no daily file of the day or the day before (first file 2025-10-02)	2025-10-02	2025-10-02	yes
+5624	2025-10-07T13:35:00+09:00	1759811700000	won	DOOD	DOODUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-05-09	2025-05-09	yes
+5628	2025-10-10T15:00:00+09:00	1760076000000	won	IN	INUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-08-07	2025-08-07	no
+5644	2025-10-15T14:00:00+09:00	1760504400000	won	YGG	YGGUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2023-08-05	2023-08-05	no
+5648	2025-10-17T11:30:00+09:00	1760668200000	won	ZORA	ZORAUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-07-25	2025-07-25	yes
+5654	2025-10-17T18:00:06+09:00	1760691606000	won	ZBT	ZBTUSDT	no	-	no daily file of the day or the day before (first file 2025-10-17)	2025-10-17	2025-10-17	yes
+5662	2025-10-20T15:35:00+09:00	1760942100000	won	BIO	BIOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-01-03	2025-01-03	yes
+5666	2025-10-21T14:10:00+09:00	1761023400000	won	F	FUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-18	2025-06-18	yes
+5671	2025-10-22T14:20:00+09:00	1761110400000	won	CPOOL	-	no	-	no contract of this name in the public archive or in exchangeInfo	-	-	yes
+5681	2025-10-24T15:15:00+09:00	1761286500000	won	ORDER	ORDERUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-09-26	2025-09-26	no
+5693	2025-10-28T16:00:00+09:00	1761634800000	won	KERNEL	KERNELUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-04-14	2025-04-14	no
+5697	2025-10-29T15:30:56+09:00	1761719456000	won	ENSO	ENSOUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-10-14	2025-10-14	yes
+5716	2025-11-03T17:11:21+09:00	1762157481000	won	KITE	KITEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-10-29	2025-10-29	yes
+5722	2025-11-04T18:35:00+09:00	1762248900000	other_new	MMT	MMTUSDT	no	-	no daily file of the day or the day before (first file 2025-11-04)	2025-11-04	2025-11-04	yes
+5724	2025-11-05T14:47:59+09:00	1762321679000	won	MMT	MMTUSDT	no	-	contract under 24 h old at the stamp (first file 2025-11-04, onboard 2025-11-04)	2025-11-04	2025-11-04	no
+5727	2025-11-05T17:44:16+09:00	1762332256000	won	TRUST	TRUSTUSDT	no	-	no daily file of the day or the day before (first file 2025-11-05)	2025-11-05	2025-11-05	yes
+5769	2025-11-18T15:20:00+09:00	1763446800000	won	MET2	METUSDT	yes	yes	Upbit writes Meteora as MET2; METUSDT is Meteora	2025-10-11	2025-10-11	yes
+5790	2025-11-24T18:01:33+09:00	1763974893000	won	MON	MONUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-10-10	2025-10-10	yes
+5796	2025-11-26T14:30:02+09:00	1764135002000	won	PLUME	PLUMEUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-03-21	2025-03-21	no
