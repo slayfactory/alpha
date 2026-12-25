@@ -244,7 +244,7 @@ pub fn run(a: &Args) -> Result<()> {
         s,
         "\n## side (raw `side` of the file, rows of [t0 - 1 s, end + 5 s]) and clock"
     )?;
-    writeln!(s, "venue\trise BUY\trise SELL\tfall BUY\tfall SELL\trows with prints around\traw side = the larger taker side of [-200,+300] ms\trows of 100k $+\tsame-side volume >= row within 0.5 s\twithin 2 s\tprice inside own prints of +-30 s\treceipt - own time, ms: median\tp90\tp99")?;
+    writeln!(s, "venue\trise BUY\trise SELL\tfall BUY\tfall SELL\trows with prints around\traw side = the larger taker side of [-200,+300] ms\trows of 100k $+\tsame-side volume >= row within 0.5 s\twithin 2 s\tprice inside own prints of +-30 s\treceipt - own time, ms: median\tp90\tp99\treceived within 2 s\twithin 60 s")?;
     let mut examples: Vec<[Option<Example>; 2]> = Vec::new();
     for (v, name) in VENUES.iter().enumerate() {
         let mut c = [[0usize; 2]; 2];
@@ -297,7 +297,11 @@ pub fn run(a: &Args) -> Result<()> {
                 }
             }
         }
-        writeln!(s, "{name}\t{}\t{}\t{}\t{}\t{near}\t{agree}\t{big}\t{q1}\t{q2}\t{inside} of {judged}\t{:.0}\t{:.0}\t{:.0}", c[0][0], c[0][1], c[1][0], c[1][1], quant(&mut delay, 0.5), quant(&mut delay, 0.9), quant(&mut delay, 0.99))?;
+        let share = |ms: f64| {
+            100.0 * delay.iter().filter(|&&x| x <= ms).count() as f64 / delay.len().max(1) as f64
+        };
+        let (s2, s60) = (share(2000.0), share(60_000.0));
+        writeln!(s, "{name}\t{}\t{}\t{}\t{}\t{near}\t{agree}\t{big}\t{q1}\t{q2}\t{inside} of {judged}\t{:.0}\t{:.0}\t{:.0}\t{s2:.1} %\t{s60:.1} %", c[0][0], c[0][1], c[1][0], c[1][1], quant(&mut delay, 0.5), quant(&mut delay, 0.9), quant(&mut delay, 0.99))?;
         examples.push(ex);
     }
     writeln!(s, "\n## by hand: the largest row of a rise and of a fall on each venue, beside the venue's own minute")?;
