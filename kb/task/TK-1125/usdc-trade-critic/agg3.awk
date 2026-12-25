@@ -1,0 +1,7 @@
+# Glue: sums the rows of my own fills.tsv by kind of fill (counts and prices known at the fill); the reading itself is in fills3.rs
+# 1 cfg 2 coin 3 t 4 side 5 kind 6 id 7 age 8 edge 9 a8 10 a100 11 deepage 12 r1 13 $ 14 rows 15 taker 16 ban 17 far 18 thin print's distance from F at the fill 19 range of the second before the last 8 ms
+BEGIN{FS=OFS="\t"; split("0.5 0.5 0.5 0.5 1 0.5 0.3 1",dd," "); split("8 4 20 100 4 8 8 8",ll," "); dn=split("stood;with us;gone less;gone .25-.5;gone .5+",o,";")}
+$16==1||$5!="F"||$11>1000{next}
+{c=$1; D=dd[c+1]; m=($13<500?$13:500); st=($9>-D/4&&$9<D/4&&$10>-D/4&&$10<D/4); k=st?1:($9<=-0.5)?5:($9<=-0.25)?4:($9<=-D/4||$10<=-D/4)?3:2; x=c SUBSEP k; y=c SUBSEP 9; ex=($18<D/3?$18:D/3); pr=$8-ex-0.04; pf=$8-0.04;
+ for(q=1;q<=2;q++){u=(q==1)?x:y; N[u]++; M[u]+=m; E[u]+=m*$8/100; P[u]+=m*pr/100; Z[u]+=m*pf/100; if($13>=500)F[u]++; if(pr>0)G[u]++; if($18<D/3)A[u]++; if($8<=0)B[u]++; if($19<0.1)R[u]++; if($19<0.1){RP[u]+=m*pr/100; RM[u]+=m}}}
+END{print "D","ms","kind","fills","500$+","$ filled","edge at fill, % of $","plan (out at D/3, F still) $","out at F itself $","lots in plus by the plan","way out already true","edge<=0","deep quiet the second before (<.1 %)","their plan $"; for(c=0;c<8;c++)for(k=1;k<=6;k++){u=c SUBSEP (k==6?9:k); if(!N[u])continue; print dd[c+1],ll[c+1] (c==5?" step .2":""),(k==6?"ALL":o[k]),N[u],F[u]+0,int(M[u]),sprintf("%.3f",100*E[u]/M[u]),sprintf("%.0f",P[u]),sprintf("%.0f",Z[u]),G[u]+0,A[u]+0,B[u]+0,R[u]+0,sprintf("%.0f",RP[u])}}
