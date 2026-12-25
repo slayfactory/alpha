@@ -73,7 +73,12 @@ struct Contract {
     of: BTreeMap<String, Vec<String>>,
 }
 
-/// A contract whose price is not the spot's (the median ratio outside 0.8 - 1.25) is another coin with the same ticker.
+/// Another coin with the same ticker never trades at the spot's price: fewer than one in ten of the ratios within 0.9 - 1.1. (A median is not the test: ARK's spot left its own contract by half in a squeeze.)
+pub fn another_coin(ratios: &[f64]) -> bool {
+    let near = ratios.iter().filter(|r| (0.9..=1.1).contains(*r)).count();
+    !ratios.is_empty() && near * 10 < ratios.len()
+}
+
 fn contracts(a: &Args) -> Result<(Contract, Vec<String>)> {
     let mut ratios: BTreeMap<(String, String), Vec<f64>> = BTreeMap::new();
     for r in read::tsv(&a.out.join("fut_at.tsv"))? {
@@ -89,11 +94,9 @@ fn contracts(a: &Args) -> Result<(Contract, Vec<String>)> {
             read::cell(&r, 0)?.to_string(),
             read::cell(&r, 1)?.to_string(),
         );
-        if let Some(v) = ratios.get_mut(&(coin.clone(), sym.clone())) {
-            v.sort_by(f64::total_cmp);
-            let m = v.get(v.len() / 2).copied().unwrap_or(1.0);
-            if !(0.8..=1.25).contains(&m) {
-                other.push(format!("{coin}/{sym} (median price ratio {m})"));
+        if let Some(v) = ratios.get(&(coin.clone(), sym.clone())) {
+            if another_coin(v) {
+                other.push(format!("{coin}/{sym} ({} ratios)", v.len()));
                 continue;
             }
         }

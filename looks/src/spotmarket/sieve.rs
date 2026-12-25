@@ -1,10 +1,10 @@
 //! Minute candles -> one row a pair-day (`days.tsv`): the joined range, turnover, price step, the last traded price (the reference the next day can inherit); `trades.list` = the prints of the days read.
-//! Other quotes: the number of pairs and their turnover in dollars (`other.tsv`).
+//! `others`: the other quotes, pairs and turnover only (`other.tsv`).
 
 use super::{parallel, read, Args, DAY_MS, FIRST_DAY, LAST_DAY, SIEVE, SIEVE_LOW};
 use alpha::wickentry::blowlist::grid_step;
 use anyhow::{Context, Result};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -162,23 +162,6 @@ fn load(paths: &[PathBuf]) -> Result<Vec<Candle>> {
     Ok(rows)
 }
 
-/// The dollar price of one unit of a quote, a day: from the pair `<quote>USDT` (or its inverse `USDT<quote>`).
-fn rates(pairs: &[(String, Pair)]) -> BTreeMap<(String, i64), f64> {
-    let mut out = BTreeMap::new();
-    for (sym, p) in pairs {
-        let (q, inverse) = match (sym.strip_suffix("USDT"), sym.strip_prefix("USDT")) {
-            (Some(q), _) => (q, false),
-            (None, Some(q)) => (q, true),
-            _ => continue,
-        };
-        for d in p.days.iter().filter(|d| d.close > 0.0) {
-            let r = if inverse { 1.0 / d.close } else { d.close };
-            out.insert((q.to_string(), d.day), r);
-        }
-    }
-    out
-}
-
 pub fn run(a: &Args) -> Result<()> {
     let info: BTreeMap<String, Vec<String>> = read::tsv(&a.out.join("pairs.tsv"))?
         .into_iter()
@@ -241,18 +224,77 @@ pub fn run(a: &Args) -> Result<()> {
     std::fs::write(a.work.join("trades.list"), list)?;
     println!("our pairs with candles {}, traded {traded}; pair-days {all}; candidates (>= {SIEVE}) {cand}; also read ({SIEVE_LOW} - {SIEVE}) {band}; candles out of the window {bad}", mine.len());
 
+    Ok(())
+}
+
+/// The quotes a dollar buys one of.
+const DOLLARS: [&str; 7] = ["U", "USD", "USD1", "USDS", "RLUSD", "TUSD", "BUSD"];
+
+/// The dollar rate of every quote and day: `<quote>USDT` / `USDT<quote>`, else through BTC (`BTCUSDT` over `BTC<quote>`), 1 for a dollar token.
+pub fn fill_rates(
+    mut rate: BTreeMap<(String, i64), f64>,
+    closes: &BTreeMap<(String, i64), f64>,
+    quotes: &[String],
+) -> BTreeMap<(String, i64), f64> {
+    let euri = |q: &str| if q == "EURI" { "EUR".to_string() } else { q.to_string() };
+    for q in quotes {
+        for day in FIRST_DAY..=LAST_DAY {
+            let key = (q.clone(), day);
+            if DOLLARS.contains(&q.as_str()) {
+                rate.entry(key).or_insert(1.0);
+                continue;
+            }
+            let cross = closes
+                .get(&("BTCUSDT".to_string(), day))
+                .zip(closes.get(&(format!("BTC{}", euri(q)), day)))
+                .filter(|(_, &b)| b > 0.0)
+                .map(|(&usd, &b)| usd / b);
+            if let Some(x) = cross {
+                rate.entry(key).or_insert(x);
+            }
+        }
+    }
+    rate
+}
+
+/// Other quotes: the number of pairs and their turnover in dollars (`other.tsv`), from their candles and the closes of `days.tsv`.
+pub fn others(a: &Args) -> Result<()> {
+    let quote_of: BTreeMap<String, String> = read::tsv(&a.out.join("pairs.tsv"))?
+        .into_iter()
+        .map(|r| Ok((read::cell(&r, 0)?.to_string(), read::cell(&r, 2)?.to_string())))
+        .collect::<Result<_>>()?;
+    let one = |x: &(String, Vec<PathBuf>)| -> Result<(String, Pair)> {
+        Ok((x.0.clone(), pair_days(&load(&x.1)?)))
+    };
     let mut other = parallel(a.threads, &files(&a.work.join("other"))?, one)?;
-    let ours_rates = rates(&mine);
-    let mut rate = rates(&other);
-    rate.extend(ours_rates);
+    let mut closes: BTreeMap<(String, i64), f64> = BTreeMap::new();
+    for r in read::tsv(&a.out.join("days.tsv"))? {
+        closes.insert((read::cell(&r, 0)?.into(), read::num(&r, 3)?), read::num(&r, 8)?);
+    }
+    for (sym, p) in &other {
+        for d in &p.days {
+            closes.insert((sym.clone(), d.day), d.close);
+        }
+    }
+    let mut rate = BTreeMap::new();
+    for ((sym, day), &c) in closes.iter().filter(|x| *x.1 > 0.0) {
+        if let Some(q) = sym.strip_suffix("USDT") {
+            rate.insert((q.to_string(), *day), c);
+        } else if let Some(q) = sym.strip_prefix("USDT") {
+            rate.insert((q.to_string(), *day), 1.0 / c);
+        }
+    }
     other.retain(|(_, p)| p.days.iter().any(|d| d.n > 0));
+    let quote = |sym: &str| quote_of.get(sym).cloned().unwrap_or_default();
+    let quotes: Vec<String> = other.iter().map(|x| quote(&x.0)).collect::<BTreeSet<_>>().into_iter().collect();
+    let rate = fill_rates(rate, &closes, &quotes);
     let mut by: BTreeMap<String, (usize, f64, usize)> = BTreeMap::new();
     for (sym, p) in &other {
-        let quote = cell(sym, 2);
-        let e = by.entry(quote.clone()).or_default();
+        let q = quote(sym);
+        let e = by.entry(q.clone()).or_default();
         e.0 += 1;
         for d in &p.days {
-            match rate.get(&(quote.clone(), d.day)) {
+            match rate.get(&(q.clone(), d.day)) {
                 Some(r) => e.1 += d.usd * r,
                 None if d.usd > 0.0 => e.2 += 1,
                 None => {}
@@ -264,5 +306,6 @@ pub fn run(a: &Args) -> Result<()> {
         writeln!(t, "{q}\t{n}\t{usd:.0}\t{miss}")?;
     }
     std::fs::write(a.out.join("other.tsv"), t)?;
+    print!("{}", std::fs::read_to_string(a.out.join("other.tsv"))?);
     Ok(())
 }

@@ -7,6 +7,7 @@
 mod blows;
 mod classes;
 mod futures;
+mod gate;
 mod pairs;
 mod prove;
 mod read;
@@ -36,6 +37,7 @@ pub const SIEVE_LOW: f64 = 0.029;
 pub enum Step {
     Pairs,
     Sieve,
+    Others,
     Blows,
     Futures,
     Report,
@@ -67,6 +69,7 @@ pub fn run(a: &Args) -> Result<()> {
     match a.step {
         Step::Pairs => pairs::run(a),
         Step::Sieve => sieve::run(a),
+        Step::Others => sieve::others(a),
         Step::Blows => blows::run(a),
         Step::Futures => futures::run(a),
         Step::Report => report::run(a),

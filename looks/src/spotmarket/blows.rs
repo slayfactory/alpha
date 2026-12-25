@@ -222,6 +222,10 @@ fn pair(a: &Args, sym: &str, days: &Days, checks: &Checks) -> Result<Out> {
 pub fn run(a: &Args) -> Result<()> {
     let mut pairs: BTreeMap<String, Days> = BTreeMap::new();
     for r in read::tsv(&a.out.join("days.tsv"))? {
+        // a day without a trade has no prints file
+        if read::num::<u64>(&r, 5)? == 0 {
+            continue;
+        }
         pairs
             .entry(read::cell(&r, 0)?.to_string())
             .or_default()
