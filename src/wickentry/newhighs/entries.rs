@@ -245,6 +245,7 @@ pub fn bounce_order(tape: &Tape, d: i64, tick: f64, lat: i64, j: usize) -> Optio
         wave: &wave,
         bars: cfg.wave_bars(BARS),
         slip: 0.0,
+        marks: &[],
     };
     let order = BlowOrder {
         sd: if d > 0 { -1.0 } else { 1.0 },

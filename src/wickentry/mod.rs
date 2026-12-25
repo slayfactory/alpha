@@ -41,6 +41,7 @@ pub mod lagtake;
 pub mod liquidity;
 pub mod macd;
 pub mod macd_events;
+pub mod markgate;
 pub mod marks;
 pub mod msgs;
 pub mod newhighs;
@@ -87,6 +88,8 @@ mod macd_state_tests;
 mod macd_tests;
 #[cfg(test)]
 mod macd_two_tests;
+#[cfg(test)]
+mod markgate_tests;
 #[cfg(test)]
 mod marks_tests;
 #[cfg(test)]

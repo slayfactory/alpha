@@ -40,6 +40,7 @@ fn args(
         coin_ban: None,
         dump_bars: false,
         lot_drop: None,
+        mark_rows: Vec::new(),
     }
 }
 

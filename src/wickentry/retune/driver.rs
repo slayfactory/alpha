@@ -46,7 +46,7 @@ use crate::wickentry::scan::{next_armed, sec_of, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use crate::wickwalk::tape::{last_day_for, CoinTape};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, bail, ensure, Context, Result};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
@@ -116,7 +116,12 @@ pub struct RunArgs {
     pub dump_bars: bool,
     /// `--lot-drop-file` (TK-1125 S-part, `lotdrop.rs`): the lots that are out (coin, side, rung, entry time), taken out of every cell's fills before the book, the marks and the dump are made; needs `--marks`; `lotdrop.tsv` counts them per (cell, phase)
     pub lot_drop: Option<PathBuf>,
+    /// `--mark-rows` (TK-1125 `ma=a` / `ma=b`): the directories of the coins' mark rows (`<SYM>.mk`)
+    pub mark_rows: Vec<PathBuf>,
 }
+
+/// The mark rows by coin name.
+pub(super) type MarkRows = HashMap<String, Arc<[crate::wickentry::markgate::Row]>>;
 
 /// One closed position with the coin's volatility at its FIRST fill's decision second (TK-1125): NATR in % of the price over 180 and over 1 440 one-minute candles before that minute (NaN = unknown) and the coin's hour rank (0 = unranked).
 #[derive(Clone, Copy, Debug)]
@@ -1412,6 +1417,8 @@ pub(super) struct JobCtx<'a> {
     pub(super) run_last: Option<i64>,
     /// `--lot-drop-file`: the lots that are out of every cell (S-part); `None` = no filter
     pub(super) lot_drop: Option<&'a LotDrop>,
+    /// `ma=a` / `ma=b`: the mark rows; `None` = no cell reads them
+    pub(super) mark_rows: Option<&'a MarkRows>,
 }
 
 /// A blow cell with `ba=1`: the blow entry alone, nothing of the ladder.
@@ -1452,6 +1459,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
         })
         .collect();
     let mut leds: Vec<Ledger> = (0..ncp).map(|_| Ledger::lazy()).collect();
+    if let Some(rows) = jc.mark_rows.and_then(|m| m.get(&ctx.sym)) {
+        for led in &mut leds {
+            led.marks = Some(Arc::clone(rows));
+        }
+    }
     let mut tape = match jc.last_day {
         Some(d) => CoinTape::with_last_day(jc.root, &ctx.sym, d),
         None => CoinTape::new(jc.root, &ctx.sym),
@@ -3040,6 +3052,7 @@ fn run_pool(
     ids: &HashMap<String, u16>,
     global: &Mutex<Vec<CpData>>,
     prep: &[Prepared],
+    mark_rows: Option<&MarkRows>,
 ) -> Result<Vec<BlockOut>> {
     // the job's merge rank = its place in the sequential run
     let mut base = Vec::with_capacity(prep.len());
@@ -3076,6 +3089,7 @@ fn run_pool(
             last_day: Some(p.last_day),
             run_last: prep.iter().map(|p| p.last_day).max(),
             lot_drop: lot_drop.as_ref(),
+            mark_rows,
         })
         .collect();
     // (block, rank in the block, merge rank, work), the heaviest first; equal work keeps the sequential order
@@ -3228,6 +3242,30 @@ fn run_pool(
 }
 
 /// `alpha-wickentry retune run`.
+/// `ma=a` / `ma=b`: every coin's mark rows (an empty list for a coin with no file); a cell that needs them and no directory is a fault.
+fn load_mark_rows(plan: &Plan, dirs: &[PathBuf], syms: &[String]) -> Result<Option<MarkRows>> {
+    if !plan.cells.iter().any(|c| c.ex.blow.gate.needs_rows()) {
+        return Ok(None);
+    }
+    ensure!(
+        !dirs.is_empty() && dirs.iter().all(|d| d.is_dir()),
+        "a cell with `ma=a` / `ma=b` needs `--mark-rows`, the directories of the mark rows: {dirs:?}"
+    );
+    let mut out = MarkRows::new();
+    let (mut coins, mut n) = (0usize, 0usize);
+    for sym in syms {
+        let rows = crate::wickentry::markgate::load(dirs, sym)?;
+        coins += usize::from(!rows.is_empty());
+        n += rows.len();
+        out.insert(sym.clone(), rows.into());
+    }
+    eprintln!(
+        "retune: mark rows: {n} rows of {coins} coins of {}",
+        syms.len()
+    );
+    Ok(Some(out))
+}
+
 pub fn run(args: &RunArgs) -> Result<()> {
     let t_all = Instant::now();
     stageclock::start();
@@ -3266,6 +3304,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
         names.extend(coin_names(&args.ctx_root.join(&b.key))?);
     }
     let syms: Vec<String> = names.into_iter().collect();
+    let mark_rows = load_mark_rows(&plan, &args.mark_rows, &syms)?;
     let ids: HashMap<String, u16> = syms
         .iter()
         .enumerate()
@@ -3317,7 +3356,7 @@ pub fn run(args: &RunArgs) -> Result<()> {
             p.load_s
         );
     }
-    let outs = run_pool(&plan, args, &root, &ids, &global, &prep)?;
+    let outs = run_pool(&plan, args, &root, &ids, &global, &prep, mark_rows.as_ref())?;
     let mut ctx_json: Vec<serde_json::Value> = Vec::new();
     let mut total = JobStats::default();
     let mut n_windows = 0usize;
