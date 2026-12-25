@@ -112,18 +112,20 @@ fn sends(path: &Path) -> Result<Sends> {
     Ok(out)
 }
 
-struct Coin {
-    rows: Rows,
-    tape: CoinTape,
-}
-
 /// The prints at the fill and at each order (the eight from 2 ms before it) and the rows between, with the last print at each row's
 /// stamp.
-fn draw(coin: &mut Coin, l: &Lot, live: (i64, i64, i64), rule: (i64, i64, i64), out: &mut String) {
+fn draw(
+    ticks: &Path,
+    rows: &Rows,
+    l: &Lot,
+    live: (i64, i64, i64),
+    rule: (i64, i64, i64),
+    out: &mut String,
+) {
     let end = live.2.max(rule.2).max(live.0).max(rule.0);
-    let (slice, _, bm) = coin
-        .tape
-        .slice_usd_bm(l.t_in - 60_000, end + 60_000, l.t_in);
+    // a tape of its own: the loader only walks forward, and the lots are picked in no order of time
+    let mut tape = CoinTape::new(ticks, &l.coin);
+    let (slice, _, bm) = tape.slice_usd_bm(l.t_in - 60_000, end + 60_000, l.t_in);
     let price = |k: usize| {
         slice
             .pe8
@@ -142,9 +144,9 @@ fn draw(coin: &mut Coin, l: &Lot, live: (i64, i64, i64), rule: (i64, i64, i64), 
             Some((*slice.t.get(k)?, 1, format!("print {} {side}", price(k))))
         })
         .collect();
-    let from = coin.rows.t.partition_point(|&s| s < l.t_in - 2_000);
-    for j in from..coin.rows.len() {
-        let Some(&s) = coin.rows.t.get(j) else { break };
+    let from = rows.t.partition_point(|&s| s < l.t_in - 2_000);
+    for j in from..rows.len() {
+        let Some(&s) = rows.t.get(j) else { break };
         if s > end + 1_000 {
             break;
         }
@@ -154,8 +156,8 @@ fn draw(coin: &mut Coin, l: &Lot, live: (i64, i64, i64), rule: (i64, i64, i64), 
             0,
             format!(
                 "row move {:+.3} fore {:+.3}, last print {}, known +{KNOWN_MS}",
-                coin.rows.moved(j),
-                coin.rows.fore(j),
+                rows.moved(j),
+                rows.fore(j),
                 last.map_or(f64::NAN, price)
             ),
         ));
@@ -170,7 +172,7 @@ pub fn run(a: &Args, ways: &Path, out: &Path) -> Result<String> {
     let live = lots(&ways.join("live").join("fine").join("lots.tsv"))?;
     let sends = sends(&a.out.join("exits.tsv"))?;
     let mut said = String::new();
-    let mut coins: HashMap<String, Coin> = HashMap::new();
+    let mut coins: HashMap<String, Rows> = HashMap::new();
     for cell in CELLS {
         let name = cell.name();
         let rule = lots(&ways.join(name).join("fine").join("lots.tsv"))?;
@@ -212,21 +214,13 @@ pub fn run(a: &Args, ways: &Path, out: &Path) -> Result<String> {
                     if rl.1 > 0 { rl.1 - l.t_in } else { 0 },
                     rl.2 - l.t_in,
                 );
-                if !coins.contains_key(&l.coin) {
-                    let marks = merged(
+                let rows = coins.entry(l.coin.clone()).or_insert_with(|| {
+                    Rows::new(&merged(
                         rows::load(&a.marks, &l.coin).unwrap_or_default(),
                         rows::load(&a.more, &l.coin).unwrap_or_default(),
-                    );
-                    coins.insert(
-                        l.coin.clone(),
-                        Coin {
-                            rows: Rows::new(&marks),
-                            tape: CoinTape::new(&a.ticks, &l.coin),
-                        },
-                    );
-                }
-                let coin = coins.get_mut(&l.coin).context("no coin")?;
-                draw(coin, l, lv, rl, &mut said);
+                    ))
+                });
+                draw(&a.ticks, rows, l, lv, rl, &mut said);
             }
         }
     }
