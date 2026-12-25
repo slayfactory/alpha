@@ -323,3 +323,51 @@ fn a_ticker_is_not_a_product() {
         None
     );
 }
+
+mod delisting {
+    use crate::notices::delist::{t_bar, word};
+    use crate::notices::trade::{enter, trade_until, Outcome, Prints};
+    use crate::upbitpast::fetch::e8;
+
+    #[test]
+    fn prices_and_the_word() {
+        assert_eq!(e8("0.0123").unwrap(), 1_230_000);
+        assert_eq!(e8("12").unwrap(), 1_200_000_000);
+        // small prices of the archive carry an exponent
+        assert_eq!(e8("9.99E-4").unwrap(), 99_900);
+        assert!(e8("price").is_err());
+        assert!(e8("1.2.3").is_err());
+        assert!(e8("9.99E-4x").is_err());
+        assert_eq!(t_bar(14), None);
+        assert_eq!(t_bar(21), Some(1.725));
+        assert!(word(&[1.0; 14]).starts_with("no word"));
+        let mut v = vec![2.0; 15];
+        v.extend([1.0; 3]);
+        assert!(word(&v).starts_with("goes on"));
+        // one post carries the whole sum: not shown
+        let mut one = vec![-0.1; 17];
+        one.push(30.0);
+        assert!(word(&one).starts_with("not shown"));
+    }
+
+    /// A short ends at the given time at the last print before it, and takes a print 100 ms after its stop from the buyers.
+    #[test]
+    fn a_short_that_ends_early() {
+        let x = Prints {
+            t: vec![0, 1_000, 2_000, 2_050, 2_100, 9_000],
+            p: [100, 97, 106, 107, 108, 80]
+                .iter()
+                .map(|p| p * 100_000_000)
+                .collect(),
+            bm: vec![true, false, false, true, false, true],
+        };
+        let e = enter(&x, 0, false, true).unwrap();
+        assert_eq!(e.p, 100 * 100_000_000);
+        let (o, pct, t) = trade_until(&x, e, false, (100, 50), 60_000);
+        assert_eq!((o, t), (Outcome::Against, 2_100));
+        assert!((pct - (-8.0 - 0.1)).abs() < 1e-9);
+        let (o, pct, t) = trade_until(&x, e, false, (100, 50), 1_500);
+        assert_eq!((o, t), (Outcome::Neither, 1_000));
+        assert!((pct - (3.0 - 0.1)).abs() < 1e-9);
+    }
+}

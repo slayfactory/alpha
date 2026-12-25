@@ -1,0 +1,160 @@
+159 ba.txt
+== 1. gate: the page's table again (its own start of the stick)
+live fine: lots 411 fifth 65 quarter 72 third 77 R 218
+live every: lots 1321 fifth 59 quarter 67 third 76 R 327
+5 % 20 fine: lots 192 fifth 79 quarter 84 third 87 R 154
+5 % 20 every: lots 422 fifth 69 quarter 77 third 84 R 182
+3 % 20 fine: lots 341 fifth 76 quarter 85 third 91 R 248
+3 % 20 every: lots 757 fifth 65 quarter 75 third 83 R 265
+3 % 20 net 8 fine: lots 240 fifth 53 quarter 65 third 78 R 47
+3 % 20 net 8 every: lots 528 fifth 50 quarter 62 third 75 R -18
+live net 8 fine: lots 366 fifth 54 quarter 64 third 72 R 134
+live net 8 every: lots 1244 fifth 54 quarter 63 third 73 R 228
+== 2. gate: the stored long lots cut at 20 (24) ms from the first print of the start against the run with that life
+cell 1700 cut 20: 1592 lots, run 3310: 1688, the same 1588
+cell 1700 cut 24: 1684 lots, run 3310: 1688, the same 1680
+cell 1701 cut 20: 2856 lots, run 3610: 3028, the same 2848
+cell 1701 cut 24: 3024 lots, run 3610: 3028, the same 3016
+ages of the run's own fills, 95 / 100 of 100: (21.0, 24.0)
+== 3. fine: start x life from the stored lots; lots, fifth / quarter / third, third less live [95 %], R, a lot in the third / outside, dead within 1 s, $ at live's drawdown better than live in x of the draws (3-day blocks), drawdown R
+3 %    20: 341 | 76 / 85 / 91 | +15.5 [+10.4; +20.1] | R 246 of live's 222 | 0.92 / -1.38 | dead 40 | 0.88 | dd 7.5
+3 %    50: 384 | 75 / 84 / 89 | +13.6 [+8.6; +18.3] | R 265 of live's 222 | 0.93 / -1.32 | dead 38 | 0.87 | dd 7.5
+3 %   100: 409 | 73 / 82 / 88 | +12.3 [+7.2; +17.0] | R 267 of live's 222 | 0.91 / -1.25 | dead 39 | 0.81 | dd 8.3
+3 %  1000: 526 | 69 / 76 / 83 | +7.7 [+4.2; +11.5] | R 290 of live's 222 | 0.88 / -1.09 | dead 37 | 0.75 | dd 10.9
+3 %  live: 854 | 60 / 68 / 77 | +1.3 [-2.1; +4.7] | R 290 of live's 222 | 0.75 / -1.05 | dead 34 | 0.09 | dd 22.8
+4 %    20: 272 | 79 / 87 / 91 | +15.1 [+10.2; +19.3] | R 188 of live's 222 | 0.91 / -1.43 | dead 36 | 0.58 | dd 10.9
+4 %    50: 307 | 78 / 86 / 89 | +13.5 [+9.4; +17.2] | R 200 of live's 222 | 0.89 / -1.36 | dead 34 | 0.47 | dd 10.9
+4 %   100: 320 | 76 / 84 / 88 | +12.4 [+8.0; +16.4] | R 195 of live's 222 | 0.87 / -1.31 | dead 35 | 0.23 | dd 11.6
+4 %  1000: 403 | 72 / 79 / 85 | +8.9 [+5.3; +12.5] | R 212 of live's 222 | 0.83 / -1.14 | dead 33 | 0.16 | dd 18.7
+4 %  live: 603 | 62 / 70 / 78 | +2.2 [-0.7; +5.2] | R 245 of live's 222 | 0.82 / -1.06 | dead 31 | 0.10 | dd 18.5
+5 %    20: 192 | 78 / 84 / 88 | +11.8 [+6.9; +16.6] | R 156 of live's 222 | 1.07 / -1.02 | dead 28 | 0.68 | dd 6.4
+5 %    50: 216 | 76 / 84 / 87 | +11.3 [+7.3; +15.3] | R 173 of live's 222 | 1.08 / -1.03 | dead 26 | 0.72 | dd 6.7
+5 %   100: 223 | 75 / 83 / 85 | +9.5 [+4.4; +13.5] | R 171 of live's 222 | 1.08 / -1.02 | dead 27 | 0.66 | dd 6.8
+5 %  1000: 288 | 69 / 78 / 81 | +5.2 [+1.4; +8.6] | R 198 of live's 222 | 1.06 / -0.90 | dead 28 | 0.94 | dd 6.3
+5 %  live: 411 | 62 / 71 / 76 | +0.0 [+0.0; +0.0] | R 222 of live's 222 | 1.02 / -0.95 | dead 27 | 0.00 | dd 10.5
+6 %    20: 141 | 79 / 86 / 90 | +14.3 [+9.1; +19.3] | R 107 of live's 222 | 0.98 / -1.22 | dead 29 | 0.32 | dd 7.3
+6 %    50: 157 | 76 / 83 / 87 | +11.5 [+6.8; +16.3] | R 108 of live's 222 | 0.95 / -1.16 | dead 29 | 0.09 | dd 9.3
+6 %   100: 162 | 74 / 81 / 86 | +10.1 [+5.0; +15.1] | R 103 of live's 222 | 0.93 / -1.11 | dead 31 | 0.05 | dd 9.6
+6 %  1000: 204 | 70 / 78 / 84 | +8.6 [+3.8; +13.4] | R 124 of live's 222 | 0.90 / -0.96 | dead 28 | 0.11 | dd 13.7
+6 %  live: 266 | 63 / 70 / 78 | +2.0 [-2.4; +6.0] | R 132 of live's 222 | 0.88 / -0.85 | dead 25 | 0.07 | dd 15.1
+8 %    20: 57 | 81 / 88 / 91 | +15.5 [+7.3; +22.9] | R 62 of live's 222 | 1.27 / -0.88 | dead 21 | 0.59 | dd 3.2
+8 %    50: 63 | 79 / 87 / 90 | +14.7 [+6.9; +21.7] | R 59 of live's 222 | 1.13 / -0.90 | dead 22 | 0.33 | dd 5.3
+8 %   100: 65 | 77 / 85 / 89 | +13.5 [+5.6; +20.7] | R 57 of live's 222 | 1.10 / -0.88 | dead 25 | 0.23 | dd 5.3
+8 %  1000: 94 | 68 / 77 / 83 | +7.2 [-1.8; +15.2] | R 63 of live's 222 | 0.98 / -0.84 | dead 24 | 0.04 | dd 5.7
+8 %  live: 117 | 62 / 71 / 79 | +3.8 [-3.9; +10.4] | R 60 of live's 222 | 0.86 / -0.85 | dead 22 | 0.01 | dd 10.2
+== 4. fine: on the same sticks (one coin, side, grid; fills within 60 s, one to one)
+5 % 20: both 192 (the same fill 192) third 88 against live's 88, R 156 against 156 | only here 0: third 0, R -0 | only live 219: third 65, R 67
+3 % 20: both 170 (the same fill 91) third 88 against live's 89, R 59 against 156 | only here 170: third 94, R 187 | only live 240: third 66, R 66
+3 % 50: both 202 (the same fill 118) third 86 against live's 87, R 66 against 165 | only here 182: third 93, R 198 | only live 210: third 65, R 57
+4 % 50: both 215 (the same fill 136) third 87 against live's 86, R 79 against 161 | only here 92: third 96, R 121 | only live 196: third 64, R 61
+== 5. fine: a quick fill (to 24 ms) less a later one, the last third, points, within the same ...; weights n1 n2 / (n1 + n2)
+5 %: plain +22.1 | way +22.2 | coin +19.0 | month +22.3 | hour +22.2 | side +22.7 | turnover +22.3 | coin and way +20.2
+4 %: plain +23.4 | way +22.7 | coin +24.2 | month +23.7 | hour +23.1 | side +23.8 | turnover +23.8 | coin and way +24.5
+3 %: plain +23.5 | way +23.4 | coin +21.5 | month +23.6 | hour +23.0 | side +23.7 | turnover +23.3 | coin and way +22.9
+== 6. fine: the last third by the age of the fill from the first print of the start: lots, third, R a lot, R
+5 % | 0..10: 126 90 +0.84 +106 | 11..24: 66 82 +0.75 +50 | 25..54: 24 83 +0.73 +18 | 55..104: 7 29 -0.29 -2 | 105..504: 32 78 +0.58 +19 | 505..1004: 33 55 +0.24 +8 | 1005..5004: 108 62 +0.21 +23 | 5005..: 14 78 +0.13 +2 
+4 % | 0..10: 168 92 +0.50 +84 | 11..24: 104 88 +1.00 +104 | 25..54: 35 77 +0.33 +12 | 55..104: 13 62 -0.41 -5 | 105..504: 41 80 +0.19 +8 | 505..1004: 42 62 +0.24 +10 | 1005..5004: 174 62 +0.16 +28 | 5005..: 26 81 +0.17 +4 
+3 % | 0..10: 198 92 +0.49 +97 | 11..24: 143 90 +1.04 +148 | 25..54: 43 74 +0.44 +19 | 55..104: 25 68 +0.10 +3 | 105..504: 57 70 +0.05 +3 | 505..1004: 60 65 +0.33 +20 | 1005..5004: 254 65 -0.05 -13 | 5005..: 74 72 +0.18 +14 
+== 7. fine: the last third under six tips: back by half (page) | by a third | by the whole way | 60 s, no return | half in two ms | by 2.5 % of the price
+live: 76 | 88 | 60 | 57 | 73 | 89
+5 % 20: 88 | 96 | 67 | 64 | 84 | 95
+5 % later: 65 | 82 | 54 | 50 | 63 | 84
+4 % 50: 89 | 95 | 65 | 62 | 84 | 93
+3 % 20: 91 | 96 | 64 | 62 | 86 | 91
+3 % 50: 89 | 95 | 64 | 61 | 85 | 90
+3 % live: 77 | 87 | 55 | 51 | 74 | 80
+== 8. fine: from the order's arrival to the fill: lots, third, R; and the ms left of 20 when it arrives
+live | 0..1: 123 89 +108 | 2..4: 61 89 +49 | 5..20: 27 85 +18 | 21..100: 18 50 -5 | 101..: 182 64 +53 | first print to arrival, ms 25 / 50 / 75: 5 8 32
+5 % 20 | 0..1: 122 89 +106 | 2..4: 53 89 +44 | 5..20: 17 76 +6 | 21..100: 0 0 -0 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 6 10
+3 % 20 | 0..1: 221 92 +142 | 2..4: 90 94 +78 | 5..20: 30 77 +26 | 21..100: 0 0 -0 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 6 8 11
+3 % 50 | 0..1: 229 92 +147 | 2..4: 102 92 +81 | 5..20: 39 77 +30 | 21..100: 14 64 +6 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 6 8 14
+3 % 100 | 0..1: 229 92 +147 | 2..4: 105 92 +86 | 5..20: 41 76 +30 | 21..100: 34 65 +4 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 6 8 14
+4 % 50 | 0..1: 180 91 +110 | 2..4: 81 93 +63 | 5..20: 33 85 +28 | 21..100: 13 62 -1 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 7 13
+== 9. fine: marks known before the fill, area under the curve for «in the last third» (long life) and for R over 0
+5 % (398 lots): age from the first print 0.32 0.40 | ms from the extreme 0.34 0.41 | ms of the way up 0.42 0.46 | deepest return / way 0.61 0.53 | $ since the extreme / $ of the way 0.34 0.41 | longest silence, ms 0.33 0.40 | ms with prints 0.35 0.40 | way 0.48 0.51 | 24 h turnover 0.43 0.42
+  as many lots as 20 ms keep (192): third / R: age from the first print 88 / +156; ms from the extreme 89 / +164; ms of the way up 82 / +146; deepest return / way 67 / +88; $ since the extreme / $ of the way 85 / +166; longest silence, ms 90 / +166; ms with prints 88 / +165;
+  as many lots as 50 ms keep (216): third / R: age from the first print 87 / +173; ms from the extreme 87 / +172; ms of the way up 81 / +151; deepest return / way 69 / +98; $ since the extreme / $ of the way 85 / +173; longest silence, ms 86 / +169; ms with prints 87 / +175;
+4 % (589 lots): age from the first print 0.31 0.43 | ms from the extreme 0.32 0.43 | ms of the way up 0.38 0.49 | deepest return / way 0.62 0.54 | $ since the extreme / $ of the way 0.35 0.44 | longest silence, ms 0.33 0.40 | ms with prints 0.32 0.44 | way 0.43 0.53 | 24 h turnover 0.42 0.46
+  as many lots as 20 ms keep (272): third / R: age from the first print 91 / +188; ms from the extreme 91 / +184; ms of the way up 85 / +121; deepest return / way 70 / +102; $ since the extreme / $ of the way 87 / +188; longest silence, ms 89 / +182; ms with prints 91 / +177;
+  as many lots as 50 ms keep (307): third / R: age from the first print 89 / +200; ms from the extreme 89 / +204; ms of the way up 85 / +125; deepest return / way 72 / +119; $ since the extreme / $ of the way 87 / +194; longest silence, ms 88 / +204; ms with prints 90 / +207;
+3 % (817 lots): age from the first print 0.33 0.39 | ms from the extreme 0.32 0.39 | ms of the way up 0.45 0.49 | deepest return / way 0.54 0.49 | $ since the extreme / $ of the way 0.35 0.40 | longest silence, ms 0.33 0.37 | ms with prints 0.32 0.40 | way 0.49 0.56 | 24 h turnover 0.47 0.49
+  as many lots as 20 ms keep (341): third / R: age from the first print 91 / +246; ms from the extreme 92 / +238; ms of the way up 80 / +126; deepest return / way 73 / +120; $ since the extreme / $ of the way 87 / +224; longest silence, ms 90 / +224; ms with prints 92 / +233;
+  as many lots as 50 ms keep (384): third / R: age from the first print 89 / +265; ms from the extreme 90 / +272; ms of the way up 81 / +137; deepest return / way 75 / +128; $ since the extreme / $ of the way 87 / +253; longest silence, ms 89 / +259; ms with prints 90 / +265;
+== 3. every: start x life from the stored lots; lots, fifth / quarter / third, third less live [95 %], R, a lot in the third / outside, dead within 1 s, $ at live's drawdown better than live in x of the draws (3-day blocks), drawdown R
+3 %    20: 756 | 66 / 76 / 84 | +9.6 [+5.8; +13.6] | R 254 of live's 343 | 0.66 / -1.43 | dead 45 | 0.30 | dd 57.6
+3 %    50: 895 | 65 / 74 / 83 | +8.3 [+5.3; +11.5] | R 285 of live's 343 | 0.67 / -1.41 | dead 43 | 0.30 | dd 59.5
+3 %   100: 1003 | 64 / 73 / 82 | +7.4 [+4.4; +10.3] | R 300 of live's 343 | 0.66 / -1.38 | dead 42 | 0.26 | dd 60.8
+3 %  1000: 1562 | 61 / 69 / 79 | +4.0 [+1.7; +6.3] | R 321 of live's 343 | 0.60 / -1.26 | dead 39 | 0.05 | dd 67.7
+3 %  live: 2745 | 54 / 62 / 73 | -2.2 [-4.4; +0.1] | R 153 of live's 343 | 0.52 / -1.16 | dead 35 | 0.00 | dd 172.2
+4 %    20: 593 | 69 / 78 / 86 | +11.0 [+7.4; +14.5] | R 234 of live's 343 | 0.72 / -1.56 | dead 39 | 0.33 | dd 49.5
+4 %    50: 699 | 68 / 76 / 85 | +10.0 [+7.0; +12.8] | R 273 of live's 343 | 0.73 / -1.49 | dead 37 | 0.33 | dd 48.8
+4 %   100: 776 | 67 / 75 / 84 | +9.1 [+6.1; +11.8] | R 311 of live's 343 | 0.75 / -1.43 | dead 37 | 0.32 | dd 48.8
+4 %  1000: 1195 | 63 / 71 / 81 | +5.7 [+3.6; +8.0] | R 323 of live's 343 | 0.64 / -1.24 | dead 36 | 0.05 | dd 50.5
+4 %  live: 1941 | 56 / 65 / 75 | +0.3 [-1.7; +2.0] | R 333 of live's 343 | 0.62 / -1.18 | dead 32 | 0.01 | dd 69.6
+5 %    20: 421 | 69 / 77 / 85 | +10.0 [+5.6; +14.6] | R 201 of live's 343 | 0.74 / -0.99 | dead 36 | 0.38 | dd 19.8
+5 %    50: 497 | 67 / 75 / 83 | +8.5 [+5.5; +12.0] | R 226 of live's 343 | 0.75 / -1.05 | dead 35 | 0.46 | dd 19.8
+5 %   100: 540 | 66 / 74 / 82 | +6.9 [+3.9; +9.7] | R 230 of live's 343 | 0.76 / -1.07 | dead 35 | 0.42 | dd 19.8
+5 %  1000: 850 | 63 / 71 / 79 | +4.2 [+2.3; +6.0] | R 334 of live's 343 | 0.76 / -1.00 | dead 34 | 0.81 | dd 21.6
+5 %  live: 1318 | 57 / 65 / 75 | +0.0 [+0.0; +0.0] | R 343 of live's 343 | 0.69 / -1.02 | dead 30 | 0.00 | dd 30.0
+6 %    20: 320 | 72 / 79 / 86 | +11.5 [+6.7; +16.7] | R 172 of live's 343 | 0.75 / -0.82 | dead 34 | 0.84 | dd 14.2
+6 %    50: 367 | 68 / 75 / 84 | +8.9 [+5.0; +13.2] | R 164 of live's 343 | 0.70 / -0.88 | dead 33 | 0.51 | dd 14.8
+6 %   100: 408 | 67 / 75 / 83 | +7.8 [+4.4; +11.8] | R 163 of live's 343 | 0.67 / -0.90 | dead 33 | 0.44 | dd 16.5
+6 %  1000: 642 | 64 / 72 / 81 | +6.5 [+3.6; +9.4] | R 248 of live's 343 | 0.68 / -0.89 | dead 32 | 0.71 | dd 18.5
+6 %  live: 921 | 58 / 66 / 76 | +1.1 [-0.9; +3.3] | R 254 of live's 343 | 0.64 / -0.87 | dead 28 | 0.15 | dd 29.1
+8 %    20: 140 | 73 / 81 / 86 | +11.6 [+3.9; +18.4] | R 86 of live's 343 | 0.86 / -0.93 | dead 26 | 0.57 | dd 8.0
+8 %    50: 162 | 70 / 79 / 85 | +10.4 [+3.3; +17.2] | R 88 of live's 343 | 0.78 / -0.82 | dead 27 | 0.47 | dd 9.1
+8 %   100: 187 | 66 / 76 / 83 | +8.6 [+0.7; +16.8] | R 82 of live's 343 | 0.69 / -0.84 | dead 28 | 0.11 | dd 16.6
+8 %  1000: 309 | 61 / 71 / 80 | +5.1 [-0.8; +11.3] | R 94 of live's 343 | 0.59 / -0.83 | dead 30 | 0.04 | dd 27.7
+8 %  live: 454 | 56 / 65 / 76 | +1.2 [-2.8; +6.3] | R 89 of live's 343 | 0.52 / -0.85 | dead 26 | 0.01 | dd 30.0
+== 4. every: on the same sticks (one coin, side, grid; fills within 60 s, one to one)
+5 % 20: both 421 (the same fill 421) third 85 against live's 85, R 201 against 201 | only here 0: third 0, R -0 | only live 897: third 70, R 142
+3 % 20: both 385 (the same fill 226) third 81 against live's 84, R -13 against 184 | only here 371: third 88, R 268 | only live 933: third 71, R 159
+3 % 50: both 460 (the same fill 282) third 79 against live's 82, R -16 against 201 | only here 435: third 87, R 301 | only live 858: third 71, R 141
+4 % 50: both 487 (the same fill 330) third 82 against live's 82, R 54 against 199 | only here 212: third 92, R 219 | only live 831: third 71, R 143
+== 5. every: a quick fill (to 24 ms) less a later one, the last third, points, within the same ...; weights n1 n2 / (n1 + n2)
+5 %: plain +14.7 | way +14.8 | coin +14.7 | month +15.2 | hour +17.4 | side +14.8 | turnover +16.0 | coin and way +16.3
+4 %: plain +15.5 | way +15.4 | coin +15.6 | month +15.6 | hour +17.5 | side +15.5 | turnover +16.3 | coin and way +16.8
+3 %: plain +16.3 | way +16.4 | coin +14.7 | month +16.0 | hour +17.4 | side +16.3 | turnover +16.2 | coin and way +16.9
+== 6. every: the last third by the age of the fill from the first print of the start: lots, third, R a lot, R
+5 % | 0..10: 275 86 +0.49 +134 | 11..24: 146 83 +0.46 +67 | 25..54: 76 75 +0.33 +25 | 55..104: 43 63 +0.10 +4 | 105..504: 187 78 +0.40 +75 | 505..1004: 124 69 +0.24 +30 | 1005..5004: 398 67 +0.01 +3 | 5005..: 69 69 +0.08 +5 
+4 % | 0..10: 363 86 +0.31 +111 | 11..24: 230 85 +0.53 +123 | 25..54: 106 79 +0.37 +39 | 55..104: 77 75 +0.49 +38 | 105..504: 248 77 -0.04 -10 | 505..1004: 171 71 +0.12 +21 | 1005..5004: 609 66 +0.00 +1 | 5005..: 137 67 +0.06 +9 
+3 % | 0..10: 445 83 +0.19 +83 | 11..24: 311 86 +0.55 +171 | 25..54: 139 76 +0.22 +30 | 55..104: 108 74 +0.14 +15 | 105..504: 329 74 +0.02 +8 | 505..1004: 230 72 +0.06 +14 | 1005..5004: 906 64 -0.17 -152 | 5005..: 276 64 -0.06 -17 
+== 7. every: the last third under six tips: back by half (page) | by a third | by the whole way | 60 s, no return | half in two ms | by 2.5 % of the price
+live: 75 | 85 | 60 | 56 | 72 | 87
+5 % 20: 85 | 92 | 65 | 62 | 80 | 92
+5 % later: 70 | 82 | 58 | 53 | 68 | 85
+4 % 50: 85 | 91 | 64 | 61 | 80 | 89
+3 % 20: 84 | 90 | 60 | 57 | 79 | 85
+3 % 50: 83 | 89 | 60 | 57 | 78 | 84
+3 % live: 73 | 82 | 55 | 50 | 69 | 76
+== 8. every: from the order's arrival to the fill: lots, third, R; and the ms left of 20 when it arrives
+live | 0..1: 254 89 +132 | 2..4: 132 79 +44 | 5..20: 84 85 +44 | 21..100: 120 70 +41 | 101..: 728 69 +82 | first print to arrival, ms 25 / 50 / 75: 5 10 72
+5 % 20 | 0..1: 250 88 +126 | 2..4: 112 79 +40 | 5..20: 59 81 +35 | 21..100: 0 0 -0 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 6 9
+3 % 20 | 0..1: 431 88 +141 | 2..4: 219 80 +88 | 5..20: 106 79 +26 | 21..100: 0 0 -0 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 7 10
+3 % 50 | 0..1: 444 88 +155 | 2..4: 239 80 +89 | 5..20: 146 82 +39 | 21..100: 66 64 +2 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 7 12
+3 % 100 | 0..1: 444 88 +155 | 2..4: 245 80 +99 | 5..20: 159 81 +39 | 21..100: 155 69 +8 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 7 13
+4 % 50 | 0..1: 350 89 +150 | 2..4: 186 82 +76 | 5..20: 105 85 +53 | 21..100: 58 69 -6 | 101..: 0 0 -0 | first print to arrival, ms 25 / 50 / 75: 5 6 11
+== 9. every: marks known before the fill, area under the curve for «in the last third» (long life) and for R over 0
+5 % (1264 lots): age from the first print 0.39 0.44 | ms from the extreme 0.38 0.45 | ms of the way up 0.48 0.49 | deepest return / way 0.58 0.52 | $ since the extreme / $ of the way 0.38 0.46 | longest silence, ms 0.42 0.43 | ms with prints 0.37 0.47 | way 0.50 0.48 | 24 h turnover 0.50 0.55
+  as many lots as 20 ms keep (421): third / R: age from the first print 85 / +201; ms from the extreme 85 / +208; ms of the way up 77 / +168; deepest return / way 69 / +79; $ since the extreme / $ of the way 85 / +219; longest silence, ms 85 / +199; ms with prints 87 / +179;
+  as many lots as 50 ms keep (497): third / R: age from the first print 83 / +226; ms from the extreme 84 / +221; ms of the way up 75 / +153; deepest return / way 69 / +107; $ since the extreme / $ of the way 83 / +244; longest silence, ms 82 / +199; ms with prints 86 / +228;
+4 % (1866 lots): age from the first print 0.38 0.44 | ms from the extreme 0.37 0.44 | ms of the way up 0.47 0.49 | deepest return / way 0.55 0.52 | $ since the extreme / $ of the way 0.38 0.47 | longest silence, ms 0.41 0.42 | ms with prints 0.37 0.46 | way 0.47 0.50 | 24 h turnover 0.51 0.54
+  as many lots as 20 ms keep (593): third / R: age from the first print 86 / +234; ms from the extreme 86 / +270; ms of the way up 76 / +73; deepest return / way 71 / +108; $ since the extreme / $ of the way 86 / +257; longest silence, ms 85 / +248; ms with prints 87 / +210;
+  as many lots as 50 ms keep (698): third / R: age from the first print 85 / +276; ms from the extreme 85 / +263; ms of the way up 76 / +86; deepest return / way 72 / +135; $ since the extreme / $ of the way 85 / +300; longest silence, ms 83 / +262; ms with prints 87 / +262;
+3 % (2596 lots): age from the first print 0.38 0.42 | ms from the extreme 0.37 0.41 | ms of the way up 0.49 0.50 | deepest return / way 0.52 0.49 | $ since the extreme / $ of the way 0.39 0.44 | longest silence, ms 0.40 0.41 | ms with prints 0.38 0.44 | way 0.50 0.55 | 24 h turnover 0.54 0.55
+  as many lots as 20 ms keep (755): third / R: age from the first print 84 / +255; ms from the extreme 85 / +301; ms of the way up 71 / -14; deepest return / way 70 / +127; $ since the extreme / $ of the way 84 / +253; longest silence, ms 84 / +271; ms with prints 86 / +200;
+  as many lots as 50 ms keep (894): third / R: age from the first print 83 / +286; ms from the extreme 84 / +308; ms of the way up 71 / +8; deepest return / way 70 / +133; $ since the extreme / $ of the way 83 / +313; longest silence, ms 82 / +308; ms with prints 86 / +261;
+== 10. orders inside the life: refused on arrival, a grid
+cell 1700: orders that arrive within 24 ms 2331, refused 168; ends {"filled": 871.25, "not sent": 323.0, "wave": 1136.75}
+cell 1701: orders that arrive within 24 ms 8050, refused 312; ends {"filled": 1637.25, "not sent": 3388.0, "wave": 3024.75}
+cell 1702: orders that arrive within 24 ms 4046, refused 233; ends {"filled": 1246.75, "not sent": 901.75, "wave": 1897.25}
+cell 3300: orders that arrive within 24 ms 3639, refused 226; ends {"clock": 1588.0, "filled": 422.0, "not sent": 1629.0}
+cell 3600: orders that arrive within 24 ms 13118, refused 487; ends {"clock": 3910.0, "filled": 757.0, "not sent": 8451.0}
+cell 3601: orders that arrive within 24 ms 12911, refused 263; ends {"clock": 3906.0, "filled": 522.0, "not sent": 8483.0}
+lots of 3 % whose own order is marked refused 818
+== 11. a random walk from the fill, the page's tip, no time limit: fifth / quarter / third of 100
+steps of 0.5 of 100 of the way: 37 / 44 / 55
+steps of 5: 37 / 44 / 55
+steps of 15: 38 / 44 / 54
+steps of 5, the fill print beyond the price: 32 / 39 / 51
+steps of 15, the same: 25 / 32 / 44

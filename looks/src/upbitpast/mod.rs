@@ -3,7 +3,7 @@
 //! rules over the seen pairs of H-567 (1 October - 18 December 2026); no other day is read.
 
 pub(crate) mod fetch;
-mod stat;
+pub(crate) mod stat;
 mod tables;
 mod trade;
 

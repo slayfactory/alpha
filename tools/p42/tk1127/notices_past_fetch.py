@@ -49,7 +49,8 @@ def bodies(titles_path, ids_path, out_path):
             if row["id"] not in wanted or row["id"] in done:
                 continue
             d = get(f"{BASE}/detail/query?articleCode={row['code']}")
-            row.update(text=plain(d.get("body")), publish_ms=d.get("publishDate"))
+            # whole: a cut table loses contracts
+            row.update(text=plain(d.get("body"), None), publish_ms=d.get("publishDate"))
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             out.flush()
     print("done", flush=True)
