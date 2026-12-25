@@ -2,46 +2,42 @@
 
 Owner, 24.12.2026: «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны. нужно прям исследование» · «ивент дривен марк даже гипотеза похож на взлом?». Earlier: «может быть посмотреть круглые уровни».
 
-**Row.** Gauge for «wins» and «size». **Thesis.** See: a printed row of the mark of 1 % and more, a burst of one side + 50 .. 250 ms after it. Do: nothing yet. Why: a liquidation is called by the mark, and so is a stop order whose owner chose the mark. The liquidations of the next row cannot be foretold from public data (nobody shows the prices of others' positions); stops can, if they stand at round prices. If the burst is liquidations only, the size of the next push is foretold by the size of the row and nothing else.
+Written after the critic (`docs/research/reviews/tk1125-critic-2026-12-25-mark-who.md`, FIX, 11 texts, all in). No $ and no print after a stamp has been opened by group.
 
-**What is known.** 79 of 100 vendor liquidations stand + 50 .. 250 ms after the whole second (`mark-mechanics.md` M4). A liquidation of the row's side is there in 46 % of the rows of 1 - 2.9 % and in 66 % of the capped ones (`mark-event-draft.md`): **in 34 - 54 of 100 seconds a big row has no liquidation row at all**. Nobody has looked at whether these seconds have a burst.
+**Row.** Gauge for «wins» and «size». **Thesis.** See: a printed row of the mark that moved, a burst of one side behind it. Do: nothing yet. Why: a liquidation is called by the mark, and so is a stop order whose owner chose the mark. The prices of others' positions are shown nowhere; stops can be guessed if they stand at round prices. Then the size of the next push is foretold by the foretold row **and** the round prices in its way; if not, by the size of the row alone.
 
 ## Blind
-Counts and dollars of prints only. No price after + 300 ms of a row is opened, no profit, no lot. The closed half of the study stays spent for every lot against the wave: whatever this page finds may choose lots on new days only.
+Counts and dollars of prints. No price after a stamp is opened, no lot, no profit. The closed half of the study stays spent for every lot against the wave: what is found here may choose lots on new days only.
 
-## Object
-- **Big row:** the mark moved 1 % and more from the row before, 1 October - 10 December 20:00 UTC (the end of the vendor's liquidations), LYNUSDT and the last half hour before a delisting out. Beside: rows 0.3 - 1 %.
-- **Forced side:** buyers when the row went up, sellers when it went down. `W` = $ of the forced side's prints in [+ 40; + 300) ms.
-- **Quiet twin:** the quiet second of PS-1564 (row under 0.05 %, every quiet second of the days, no hindsight), matched on its five things: speed 1 s / 250 / 100 ms, the gap, $ of the last second. **Excess** = `W` less the twins' `W`, the same side.
-- **Second with a liquidation (L1):** a vendor row of the coin and the forced side, trade time in [0; 1 000) ms of that second. **Without (L0):** no such row while some row of any coin stands within 60 s before; else «feed silent», counted apart.
+## Common to both questions
+- **Forced side:** buyers when the row went up, sellers when it went down.
+- **W** = $ of the forced side stamped in [0; + 300) ms (our tape stamps a row up to 100 ms before its last fill); beside it `W before` = [- 400; - 100). **y = log((W + u) / (W before + u))**, u = 0.2 % of the $ of the last minute + 10 $. $ stand beside every y, without a word.
+- Out, counted: LYNUSDT, the last half hour before a delisting, a row after a silence of the mark.
 
-## Step 0. Is the vendor's list whole enough for L0 to mean anything (before any other number)
-Binance says it publishes at most one liquidation of a coin a second, so the $ of a liquidation row are a lower bound; the question is asked by seconds, not by $.
-- a: the most vendor rows of one coin, one side in one second; the share of seconds with 2 and more.
-- b: every vendor row looked for in the exchange's own prints (coin, side, price, trade time ± 5 ms): the share found, the shift in ms.
-- c: hours in which the vendor has no row of any coin while over 20 coins have a big row: listed, out of L0.
-If b is under 90 of 100 found, or the shift is not one number: stop, report, no words below.
+## Question 2 first: do stops by the mark stand at round prices
+**Rows:** 0.3 % and more, 1 October - 18 December, all seconds. Neither the vendor's list nor twins are needed.
+- **Round price:** a multiple of 10^k / 10 for a price in [10^k; 10^(k+1)): two figures, a step of 1 - 10 % of the price; beside, half of it.
+- **The way** = from the row before to the nearer of this row and the last price's nearest point in the second before the stamp. **Crossed** = a round price lies inside the way: only an order that looks at the mark is set off there anew. Rows without a way, or with a step finer than the way, are out, counted.
+- **Statistic:** the mean of y in crossed rows less the same in rows not crossed, inside bins of the row's size (0.3 - 1, 1 - 1.5, 1.5 - 2, 2 - 2.9, cap) x fifths of way / step.
+- **Zero:** every coin-day gets its own shift of the grid, even over the whole step; 1 000 deals in one pass. Beside: one shift a coin; the wider of the two is used. Not one shift for all: it says yes 3 times too often (critic).
+- **One word, no Holm. «Stops by the mark stand at round prices»:** above 975 of 1 000 deals, and the same statistic with W taken in [+ 500; + 800) is under half of it (else «flow at round prices, not the mark's»). «Stops» only if the kind «none» of question 1 alone has the same sign; else «flow».
+- **«Of use for the size»** only if its lower edge is above 0.22 (a quarter more flow). **«Not at round prices»:** the upper edge under 0.05. It sees about 0.9 % of the side's flow (critic, blind), so the danger is a yes too small to use.
+- Rows without a word: rows of 1 % and more, «none» alone, up / down, by month, the half step.
+- Beside, no word, the same reader: the high and the low of the last hour and of the UTC day in place of the grid; the zero is the level moved by a dealt part of the hour's range.
 
-## Question 1. Somebody else besides the liquidated
-`S0` = the excess $ in L0 seconds / the excess $ in all big rows. 95 % bands by the 3-day blocks, resampled 2 000 times.
-- **Others are thrown out by the mark too:** the excess in L0 is above 0 (band) **and** the part of it in [+ 40; + 90) ms is above 0 (band). Nobody outside has the row before + 90 ms (it reaches us at + 95), so what comes earlier is called inside the exchange.
-- **People who read the row:** the excess in L0 is above 0, the part before + 90 ms is not.
-- **Liquidations only:** the upper end of the excess in L0 is under 10 % of the excess in L1.
-- Else not decidable, with the size it could see.
-Shown without a word: the excess by 10 ms from - 200 to + 1 000 for L1 and L0, by the size of the row, by up / down, by the month, by the price step (under 0.01 % and the rest), one vote a coin-day; the count and median size of the forced side's prints.
+## Question 1: a table with one word
+Rows of 1 % and more, 1 October - 10 December 20:00 UTC (the end of the vendor's list).
 
-**The rival story, and what tells it apart.** A missed liquidation looks like L0. Then the L0 burst has the L1 burst's shape in every way, only smaller, and its share does not depend on round prices. Hence question 2.
+**The list** shows the last order of a window of about 1 007 ms, one row a coin for both sides (`docs/findings/event-data-fitness-2026-12-11.md` 1.3). E - T of 900 - 1 100 ms: one order, its $ are all. Under 900: two and more, the first at E - 1 007 ms. Over 1 100: not known. Check: 95 of 100 shown orders have a print of their side in [- 100; + 5] ms of T (critic: 99). No check by price.
 
-## Question 2. Stops at round prices
-A mark row that goes through a price which the last price had passed 1 s ago or earlier can set off only orders that look at the mark.
-- **Round price:** a multiple of 1 % .. 10 % of the price with one figure in front: for a price in [10^k; 10^(k+1)) the multiples of 10^k / 10; beside, the multiples of 10^k / 2.
-- **Crossed:** the round price lies between the row before and this row, and the last price stood beyond it for all of the second before the stamp.
-- **Statistic:** the mean of log(1 + excess $ / $ of the last minute) in big rows that crossed one, less the same in big rows that crossed none, inside bins of the row's size (1 - 1.5, 1.5 - 2, 2 - 2.9, cap).
-- **Zero:** the whole grid of round prices moved by a dealt part of its step (0.1 .. 0.9), 500 deals, all in one pass.
-- **Word «stops by the mark stand at round prices»:** above 488 of 500 deals (one-sided 2.5 %), in L0 and in L1 + L0 both, Holm over the two. The other way: not seen, with the smallest difference the zero would have shown.
+- **None:** no order of the coin, either side, shown or hidden: no T and no E - 1 007 of a window of two and more in [0; 1 000), no such window open over it, no late row about it (critic: 20 891 rows). **One:** the only order of the second is shown, of the forced side (13 430). **More:** (6 633). Out, counted: a hidden order without a shown one (1 157), the other side alone (337), a late row (23 and 100), an hour without a file (4 207), a silence (41).
+- **Twins:** the five nearest of every quiet second (row under 0.05 %) as in PS-1564; a twin obeys the same rule: none. **Excess** = y less the mean y of the five twins. In «one» also **the rest**: W less that order's $, not under 0.
+- **The word**, inside the bins of the row's size, each bin weighted by its rows of the kind «one». **«Others act with the wave»:** the excess in «none» is off zero, and it is off zero too less the other side's, and in the rows where the futures went under 0.3 % that way in 10 s. **«Nobody else»:** the upper end of the excess in «none» and of the rest in «one» lie under a tenth of the excess in «one». If only the first: «nobody where nobody is liquidated». Else not decidable, sees 0.034 in y. Every band is the wider of 3-day blocks and coin-days.
+- **What it cannot say.** Whether the others are called by the mark or read it is not told by the ms: a stamp of our tape is early by up to 100 ms, and the row can be counted from the spot before its stamp. The words «thrown out» and «people who read» are not used. The excess by 10 ms from - 400 to + 1 000 is shown without a word.
+- Beside, no word: in «one» the $ of the known order against the $ of the rest by the size of the row.
 
 ## What for
-If question 2 says yes: the next push is foretold by the foretold row **and** the round prices in its way; a page for new days, one rule: the lot against the wave only after rows that crossed one. If question 1 says «others» and question 2 «not seen»: stops stand elsewhere (the last hour's high and low are the next guess, not counted here). If «liquidations only»: the size of the row is all there is, H-550 is answered.
+Question 2 yes and of use: a page for new days on foretold rows with a round price in the way (813 of 1 778 so far); it sees about 0.36 % a lot in 39 days (model). Yes but small, or no: the size of the row is what foretells the push, H-550 rests until another place for stops has its own reason. Question 1 opens no page by itself.
 
-## Drops
-Rows outside the vendor's days; feed silent; LYNUSDT (not tradable, his word); the last half hour before a delisting; a big row without a twin. Each counted, each with its $ beside.
+## Tries
+Two words (one a question). Beside them without a word: 5 rows of question 2, 2 levels, 4 tables of question 1.
