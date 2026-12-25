@@ -1,5 +1,5 @@
 # Glue: three lots of the named cell, one of each way out, from the vendor's raw prints and book rows; nothing rests on it.
-"""TK-1125 / H-549 step 2 (srv): python3 -I mark-fade-trade-hand.py LOTS_TSV. An own reading, no code of `alpha-look`.
+"""TK-1125 / H-549 step 2 (srv): python3 -I mark-fade-trade-hand.py LOTS_TSV [price]. An own reading, no code of `alpha-look`.
 
 The key is read from the unit's environment (`-p EnvironmentFile=`), sent only to the vendor's host and never printed."""
 
@@ -170,11 +170,94 @@ def hand(lot):
     print(f"  by hand, level by level: ret {ret:+.4f} % (reader {float(lot['ret']):+.4f} %)")
 
 
+def books_after(coin, queries):
+    """The first book at or after each moment: both sides after every message of that transaction time."""
+    out, want = {}, sorted(set(queries))
+    bids, asks = {}, {}
+    open_snapshot, seen, last, i = None, False, None, 0
+    columns = ("transaction_time", "event_time", "event_type", "final_update_id", "last_update_id", "side", "price", "quantity")
+    for tx, ev, kind, fin, lst, side, price, qty in rows(coin, want[0] // HOUR, "orderbook", columns):
+        time = tx if tx is not None else ev
+        if time != last:
+            while seen and last is not None and i < len(want) and last >= want[i]:
+                out[want[i]] = (sorted(bids.items(), reverse=True), sorted(asks.items()), last - want[i])
+                i += 1
+            if i == len(want):
+                break
+        if text(kind) == "snapshot":
+            key = (fin if fin is not None else lst, time)
+            if key != open_snapshot:
+                bids.clear()
+                asks.clear()
+                open_snapshot, seen = key, True
+        else:
+            open_snapshot = None
+        book = bids if text(side) == "bid" else asks
+        p, q = float(text(price)), float(text(qty))
+        if q == 0:
+            book.pop(p, None)
+        else:
+            book[p] = q
+        last = time
+    return out
+
+
+def price_check(mine):
+    """A fixed sample: every n-th lot of each way out and the five worst, in and out level by level."""
+    sample = []
+    for how in ("Stop", "Limit", "Colour"):
+        some = [x for x in mine if x["how"] == how]
+        sample += some[:: max(1, len(some) // 12)][:12]
+    sample += sorted(mine, key=lambda x: float(x["money"]))[:5]
+    want = {}
+    for x in sample:
+        for q in [int(x["fill"])] + ([] if x["how"] == "Limit" else [int(x["at"])]):
+            want.setdefault((x["coin"], q // HOUR), []).append(q)
+    books = {}
+    for (coin, hour), queries in sorted(want.items()):
+        for q, book in books_after(coin, queries).items():
+            books[(coin, q)] = book
+        CACHE.clear()
+    diffs, off = [], []
+    for x in sample:
+        coin, buy = x["coin"], x["side"] == "buy"
+        side = 1 if buy else -1
+        usd, fill, at = float(x["usd"]), int(x["fill"]), int(x["at"])
+        into = books.get((coin, fill))
+        outof = None if x["how"] == "Limit" else books.get((coin, at))
+        if into is None or (x["how"] != "Limit" and outof is None):
+            print(f"  no book in the hour after: {coin} {fill}")
+            continue
+        entry, _, _ = walk(into[1] if buy else into[0], usd=usd)
+        if x["how"] == "Limit":
+            exit_ = float(x["limit"])
+        else:
+            exit_, _, _ = walk(outof[0] if buy else outof[1], coins=usd / entry)
+        fee = 0.035 + (0.014 if x["how"] == "Limit" else 0.035)
+        ret = side * (exit_ / entry - 1) * 100 - fee
+        d = ret - float(x["ret"])
+        diffs.append((d, d * usd / 100, x["how"]))
+        if abs(d) > 0.02:
+            worst_leg = abs(entry / float(x["entry"]) - 1) * 100, abs(exit_ / float(x["exit"]) - 1) * 100
+            off.append(f"  {coin} {x['s']} {x['how']}: hand {ret:+.4f} % reader {float(x['ret']):+.4f} % | entry off {worst_leg[0]:.4f} %, exit off {worst_leg[1]:.4f} % | book in +{into[2]} ms" + ("" if outof is None else f", out +{outof[2]} ms"))
+    n = len(diffs)
+    ds = sorted(d for d, _, _ in diffs)
+    print(f"level-by-level check of {n} lots of the named cell: hand minus reader, % of entry: mean {sum(ds) / n:+.4f}, 10/50/90 {ds[n // 10]:+.4f} / {ds[n // 2]:+.4f} / {ds[9 * n // 10]:+.4f}, largest {max(ds, key=abs):+.4f}; $ in all {sum(m for _, m, _ in diffs):+.2f}")
+    for how in ("Stop", "Limit", "Colour"):
+        some = [d for d, _, h in diffs if h == how]
+        print(f"  {how}: {len(some)} lots, mean {sum(some) / len(some):+.4f} %")
+    print(f"off by over 0.02 %: {len(off)}")
+    print("\n".join(off))
+
+
 def main(path):
     with open(path, encoding="utf-8") as f:
         head = f.readline().rstrip("\n").split("\t")
         lots = [dict(zip(head, line.rstrip("\n").split("\t"))) for line in f]
     mine = [x for x in lots if x["cell"] == CELL]
+    if sys.argv[2:] == ["price"]:
+        price_check(mine)
+        return
     for how in ("Stop", "Limit", "Colour"):
         some = [x for x in mine if x["how"] == how]
         if some:
