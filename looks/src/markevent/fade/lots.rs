@@ -101,7 +101,9 @@ pub fn one(recs: &[Rec], which: usize, pass: fn(&Rec) -> bool, hold: i64) -> Vec
     rows
 }
 
-const NF: usize = 5;
+/// The numbers matched by default, and the push as the sixth of a harder control.
+const NF: usize = 6;
+const PLAIN: usize = 5;
 
 fn features(r: &Rec, w: f64) -> [f64; NF] {
     [
@@ -110,6 +112,7 @@ fn features(r: &Rec, w: f64) -> [f64; NF] {
         w * r.mv10,
         w * r.idx,
         (r.usd1 + 100.0).ln(),
+        w * r.push,
     ]
 }
 
@@ -119,6 +122,20 @@ pub type Twins = Vec<Vec<(usize, f64)>>;
 /// The zero of a set of lots: rows under 0.05 % of the same half with the same conditions on the price (`push` = rule 1's), the five
 /// nearest by speed 1 s and 250 ms, 10 s, gap, $ of the last second.
 pub fn twins(recs: &[Rec], rows: &[usize], which: usize, push: bool, threads: usize) -> Twins {
+    twins_by(recs, rows, which, push, threads, &|_| true, false)
+}
+
+/// `twins` from a narrower pool (`keep` of a record), with the push matched when `match_push`.
+pub fn twins_by(
+    recs: &[Rec],
+    rows: &[usize],
+    which: usize,
+    push: bool,
+    threads: usize,
+    keep: &(dyn Fn(&Rec) -> bool + Sync),
+    match_push: bool,
+) -> Twins {
+    let dims = if match_push { NF } else { PLAIN };
     let treated: Vec<[f64; NF]> = rows
         .iter()
         .filter_map(|&i| recs.get(i))
@@ -134,11 +151,13 @@ pub fn twins(recs: &[Rec], rows: &[usize], which: usize, push: bool, threads: us
     let pool: Vec<([f64; NF], usize, f64)> = recs
         .iter()
         .enumerate()
-        .filter(|(_, r)| half(day_of(r)) == which && r.moved.abs() < 0.05)
+        .filter(|(_, r)| half(day_of(r)) == which && r.moved.abs() < 0.05 && keep(r))
         .flat_map(|(i, r)| [(i, r, 1.0), (i, r, -1.0)])
         .map(|(i, r, w)| (features(r, w), i, w, r))
         .filter(|(f, _, w, r)| {
-            f.iter().all(|y| y.is_finite()) && f[2] >= 1.0 && (!push || w * r.push >= 0.3)
+            f.iter().take(dims).all(|y| y.is_finite())
+                && f[2] >= 1.0
+                && (!push || w * r.push >= 0.3)
         })
         .map(|(f, i, w, _)| (f, i, w))
         .collect();
@@ -162,6 +181,7 @@ pub fn twins(recs: &[Rec], rows: &[usize], which: usize, push: bool, threads: us
                                         .iter()
                                         .zip(&y.0)
                                         .zip(sd)
+                                        .take(dims)
                                         .map(|((x, y), s)| ((x - y) / s).powi(2))
                                         .sum::<f64>();
                                     (far, i)

@@ -1,0 +1,32 @@
+== AGTUSDT stamp 1792783870000 sell size 338.99 $; reader: entry 0.1094956774 stop 0.11115 limit 0.1077110549 out +3211 ms by Stop ret -1.1928 %
+  last print before the stamp 0.10885 (reader 0.10885); furthest to the send 0.11
+  send: best 0.10961 stop from it 0.11115 cost 1.4750 % size 338.99 $
+  fill: bid 0.10961 ask 0.10971 age 4 ms, levels [(0.10961, 53.0), (0.10958, 105.0), (0.10956, 108.0), (0.10954, 53.0), (0.10953, 79.0)] -> entry 0.1094672215; stop 0.11115; limit 0.1076541771
+  at fill + 8: the other side 0.10971: limit passed at arrival: False
+  stop touch (3207, 0.11116) -> arrives 3211; limit print None; colour's bar end + 13900 -> 13904
+  out by the book at +3211: levels [(0.1107, 903.0), (0.11071, 50.0), (0.11072, 903.0), (0.11074, 633.0), (0.11075, 607.701865)] -> 0.110723982
+  the book's messages around the exit: median gap 26 ms, last one 4 ms before it, next 23 ms after
+  the first prints of our side from the exit on: [(1, 0.11186), (1, 0.11191), (1, 0.11191), (1, 0.11196), (1, 0.11201), (1, 0.11201)]; stop line 0.11115
+  the same order 100 ms later: 0.1115673607
+  the same order 250 ms later: 0.1116676314
+  by hand, level by level: ret -1.2181 % (reader -1.1928 %)
+== IRYSUSDT stamp 1792784139000 buy size 211.60 $; reader: entry 0.1898081694 stop 0.18494 limit 0.1949022106 out +901 ms by Limit ret +2.6348 %
+  last print before the stamp 0.19012 (reader 0.19012); furthest to the send 0.18753
+  send: best 0.18928 stop from it 0.18494 cost 2.3629 % size 211.60 $
+  fill: bid 0.18893 ask 0.18928 age 24 ms, levels [(0.18928, 27.0), (0.18929, 27.0), (0.18984, 323.0), (0.18987, 47.0), (0.18989, 690.614763)] -> entry 0.1898453568; stop 0.18494; limit 0.1949766295
+  at fill + 8: the other side 0.18962: limit passed at arrival: False
+  stop touch None -> arrives None; limit print (901, 0.19498, 41.5); colour's bar end + 2900 -> 2904
+  the book's messages around the exit: median gap 26 ms, last one 15 ms before it, next 11 ms after
+  by hand, level by level: ret +2.6539 % (reader +2.6348 %)
+== BIRBUSDT stamp 1792813458000 sell size 180.49 $; reader: entry 0.183683407 stop 0.18865 limit 0.1784982306 out +10654 ms by Colour ret -0.4476 %
+  last print before the stamp 0.18103 (reader 0.18103); furthest to the send 0.18484
+  send: best 0.18369 stop from it 0.18865 cost 2.7702 % size 180.49 $
+  fill: bid 0.18369 ask 0.18382 age 10 ms, levels [(0.18369, 982.591814)] -> entry 0.18369; stop 0.18865; limit 0.1785114089
+  at fill + 8: the other side 0.18382: limit passed at arrival: False
+  stop touch None -> arrives None; limit print None; colour's bar end + 10650 -> 10654
+  out by the book at +10654: levels [(0.18437, 982.591814)] -> 0.18437
+  the book's messages around the exit: median gap 26 ms, last one 2 ms before it, next 24 ms after
+  the first prints of our side from the exit on: [(7, 0.18437), (9, 0.18437), (10, 0.18437), (10, 0.1844), (10, 0.18441), (10, 0.18442)]; stop line 0.18865
+  the same order 100 ms later: 0.1843799302
+  the same order 250 ms later: 0.18472
+  by hand, level by level: ret -0.4402 % (reader -0.4476 %)

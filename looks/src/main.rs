@@ -206,6 +206,26 @@ struct FadeBookArgs {
     plan: bool,
 }
 
+#[derive(clap::Args)]
+struct FadeTradeArgs {
+    /// `--stage open` only: the closed half is not read
+    #[command(flatten)]
+    fade: FadeArgs,
+    #[arg(long, default_value = alpha::wickentry::book::STORE)]
+    store: PathBuf,
+    /// in memory: the coin-hours the store lacks are fetched here
+    #[arg(long, default_value = "/dev/shm/tk1125-trbk")]
+    scratch: PathBuf,
+    /// the page's registration: no cell runs without it
+    #[arg(long)]
+    ps: Option<String>,
+    #[arg(long, value_enum)]
+    what: markevent::fade::trade::What,
+    /// the live strategy's deposit book (`lots.tsv` of the site's reader, the walk `--beyond-after`)
+    #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
+    live_lots: PathBuf,
+}
+
 #[derive(Subcommand)]
 enum ClockCmd {
     /// the stored lots with the other ways out, as run directories
@@ -329,6 +349,8 @@ fn exit_clock(cmd: ClockCmd) -> Result<()> {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
+    MarkFadeTrade(Box<FadeTradeArgs>),
     /// TK-1125 H-553: the exit by the MACD colour against a clock (`clock.rs`)
     #[command(subcommand)]
     ExitClock(ClockCmd),
@@ -436,6 +458,29 @@ fn main() -> Result<()> {
                 threads: a.threads,
             })?;
             eprintln!("behind: {line}");
+            Ok(())
+        }
+        Cmd::MarkFadeTrade(a) => {
+            let f = a.fade;
+            let line = markevent::fade::trade::run(&markevent::fade::trade::Args {
+                fade: markevent::fade::Args {
+                    marks: f.marks,
+                    more: f.more,
+                    tape: f.tape,
+                    blows: f.blows,
+                    lots: f.lots,
+                    reference: f.reference,
+                    out: f.out,
+                    stage: f.stage,
+                    threads: f.threads,
+                },
+                store: a.store,
+                scratch: a.scratch,
+                ps: a.ps,
+                what: a.what,
+                live_lots: a.live_lots,
+            })?;
+            eprintln!("mark-fade-trade: {line}");
             Ok(())
         }
         Cmd::MarkFadeBook(a) => {
