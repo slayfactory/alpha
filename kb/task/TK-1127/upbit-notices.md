@@ -1,0 +1,77 @@
+# TK-1127 / H-567: Upbit's notices beside Binance's futures (blind count, run)
+
+25.12.2026, executor. Page: `upbit-notices-draft.md`. All numbers **measured**. No $, no lot, no exit; no verdict on money.
+
+## Result
+**«After a won notice the way goes on»**: by the page's word, met by one pair. From h + 5 s, + 3 % came before - 1.5 % in **8 of 12 decided pairs** (67 of 100; the bar is 65), p against 1/3 = 0.019; by notice the same 8 of 12 (no notice has two won pairs); 13 pairs, 1 neither.
+- **Fragile:** take any one «up» pair out and it is 7 of 11 = 64: under the bar. That includes the largest pair (HAEDAL), the one that had moved before the stamp (NIL) and the doubtful name (MEME2).
+- Depends on the start and the barrier: h + 2 s 8 of 12; **h + 30 s 5 of 12**; + 2 / - 1 from h + 5 s 7 of 12 (p 0.066); + 5 / - 2.5 9 of 12.
+- The same minutes on other days: 45 up, 198 down, 751 neither (19 of 100). Own jumps of the same coins: 3 up, 10 down (23).
+
+## Counts 1 - 2 (`word.txt`, `per-pair.tsv`)
+| kind | pairs | moved 1 % in 120 s | moved 2 % | median h, ms | jump with the news | median jump, % | moved in 120 s before |
+|---|---|---|---|---|---|---|---|
+| won | 13 | 13 | 12 | 1175 | 13 of 13 | + 14.3 | 1 (NIL) |
+| other new | 18 | 17 | 17 | 1382 | 17 of 17 | + 14.7 | 0 |
+| delisting | 5 | 5 | 5 | 271 | 5 of 5 | + 4.9 | 3 |
+| caution | 13 | 12 | 9 | 1282 | 12 of 12 | + 2.2 | 4 |
+| urge | 6 | 6 | 3 | 13171 | 4 of 6 | + 0.2 | 3 |
+| caution off | 2 | 2 | 2 | 1547 | 2 of 2 | + 5.3 | 1 |
+
+The first jump of the won pairs is many prints, not one: 91 - 6 978 prints in the second, at least 42 of them past half of the way.
+
+## Count 3: from h + 5 s, + 3 / - 1.5 within 60 min, medians in the news' way, % (`rows.tsv`)
+| row | pairs | up / down / neither | way 1 m | 5 m | 30 m | 60 m | furthest for | against |
+|---|---|---|---|---|---|---|---|---|
+| **won** | 13 | 8 / 4 / 1 | + 7.2 | + 8.8 | + 14.0 | + 13.0 | + 22.4 | - 1.7 |
+| won, price step < 0.01 % | 4 | 2 / 1 / 1 | + 3.0 | + 4.8 | + 7.0 | + 7.7 | + 15.2 | - 3.5 |
+| won, step >= 0.01 % | 9 | 6 / 3 / 0 | + 7.4 | + 8.8 | + 14.4 | + 22.0 | + 26.7 | - 1.7 |
+| won, jump < 14.28 % (the median) | 6 | 3 / 2 / 1 | + 10.5 | + 12.2 | + 16.3 | + 13.8 | + 19.8 | - 0.9 |
+| won, jump >= 14.28 % | 7 | 5 / 2 / 0 | + 7.2 | + 8.8 | + 14.0 | + 13.0 | + 22.4 | - 6.3 |
+| won, largest jump out | 12 | 7 / 4 / 1 | + 5.8 | + 8.4 | + 14.2 | + 17.5 | + 22.8 | - 1.4 |
+| other new | 17 | **3 / 14** / 0 | - 4.2 | - 2.8 | - 2.3 | - 1.4 | + 2.3 | - 6.6 |
+| delisting | 5 | 1 / 4 / 0 | - 0.8 | - 1.1 | - 4.3 | - 3.7 | + 5.8 | - 5.3 |
+| caution | 12 | 2 / 8 / 2 | - 0.2 | - 0.6 | - 1.6 | - 0.1 | + 2.0 | - 3.4 |
+| urge | 6 | 3 / 2 / 1 | - 0.1 | + 0.4 | + 1.0 | + 1.7 | + 3.2 | - 1.7 |
+| caution off | 2 | 1 / 1 / 0 | + 10.1 | + 6.0 | + 11.7 | + 13.8 | + 23.7 | - 1.8 |
+
+## Count 4: behind the notices (`behind.tsv`)
+| kind (pairs) | blows of 5 % in 5 s / 60 s / 10 min / 60 min (pairs with one) | live lots within 60 s (pairs) |
+|---|---|---|
+| won (13) | 12 / 13 / 22 / 33 (12) | 20 (4) |
+| other new (18) | 18 / 20 / 24 / 29 (15) | 8 (2) |
+| delisting (5) | 0 | 0 |
+| caution, urge, off (21) | 1 / 1 / 2 / 4 (1 / 1 / 2 / 4) | 0 |
+
+No lot entered later than 60 s. Beside the count: 24 of the 28 lots have `sd` = -1 (short, against the rise; `lots.tsv`, read off the column).
+
+## Count 5: other days and own jumps
+- Other days (same clock time, up to 78 per pair, no notice of either exchange that day): median way 0.0 at every horizon in every kind; up share of decided 8 - 19 of 100. The 1/3 of the walk is strict: within 60 min the nearer barrier is reached more often.
+- Own jumps (1 s way of half the notice's jump or more, no notice within an hour, 60 min apart, up to 50): only 3 won pairs have any. HYPE's jump was 0.10 %, so its bar is 0.05 % and it gives 50 of the 58 (2 up, 5 down). GTC and MEME2 (bar over 4 %): 1 up, 5 down. **Not the same as the notices**, on very few pairs.
+
+## Names (`upbit-notices/pairs.tsv`, committed before any price)
+- 66 notices: won 19, other new 9, delisting 11, caution 19, urge 6, caution off 2. 84 rows of notice x coin, **57 pairs read**.
+- Out, 27 rows: contract settled (PUFFER, WAVES, REI) or none on Binance (POD BLAST DNT HBD MPLX AXIS CARDS SANC REQ USDS DBR FLR RITUAL OUSD FDUSD AHT VERONA AEON). Won notices lost: 6 of 19 (POD PUFFER MPLX AXIS CARDS SANC).
+- Ruled «same coin» with a reason in the table: MEME2 (Memecoin), US (Talus), ON (Orochi), LIT (Lighter), MANTRA (renamed OM). No doubt left.
+
+## Attacked
+- **Three pairs by hand** from Binance's public aggTrades files (not the tick store): NMR, GTC, KAIA. h (1042, 1372, 1121 ms), jump (+ 14.28, + 9.44, + 14.99 %), first barrier (down, up, down), furthest for and against: all equal.
+- By month (won, decided): October 5 up 3 down, November 1 up (1 neither), December 2 up 1 down. No coin appears twice.
+- **After the fact, not on the page:** new KRW listings 2 up 2 down 1 neither, KRW added to a listed coin 6 up 2 down. At 60 min 10 of 13 are still past the h + 5 s price; 3 of the 4 «down» pairs later ran over + 3 %.
+
+## Deviations from the page
+1. The page's «caution (19)» is `caution_on` alone; the 6 `urge` and 2 `caution_off` notices are in none of its kinds: rows of their own, urge read down, caution off read up.
+2. The way of «other new» is read as up (the page does not say).
+3. «Largest pair» = the largest first jump. The jump is from the last print of an earlier millisecond than h.
+4. Own jumps are 60 min apart and spread evenly when over 50; a notice's «day» is the UTC day of its stamp.
+
+## Not checked
+Upbit's and Bithumb's own prices and lists (not requested); whether we can hear a notice within 5 s (no feed); spread, depth and slippage after a 14 % jump; delisted contracts' coins; any other period.
+
+## What to try next
+1. The same count, unchanged, on other days (won notices before October): 12 decided pairs cannot carry more than «candidate».
+2. «Other new» (BTC / USDT only) gives back: 3 up, 14 down, median - 4.2 % in 1 min. A lead found after the prices; needs its own page and other days.
+3. The feed: how many seconds after the stamp can a reader have the notice.
+4. The stick strategy enters against these jumps (count 4): a check of those lots with the notice as a label.
+
+Wall: build 2 m 14 s; the count 36 s (4 threads, peak 5 G). Run: `alpha-look upbit --pairs pairs.tsv --out tables`, srv `/data/tk1127/upbit`.
