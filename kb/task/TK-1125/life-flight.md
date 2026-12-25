@@ -1,10 +1,10 @@
 # TK-1125 / H-574: the order's life of 50 ms and 1 s against the network (rows, no word; seen days 1 Oct - 18 Dec 2026)
 
-**The flight costs every life about alike: 4 -> 8 ms takes live 191 -> 105 % of the deposit, 1 s 178 -> 102, 50 ms 156 -> 78 (fine step). The 1 s life keeps its smaller drawdown at all four flights, on both sets. The 50 ms life keeps it except at 6 ms on the fine step (13.3 against 10.7 %). No life makes more $ than live at any flight.**
+**The flight costs every life about alike: 4 -> 8 ms takes live 191 -> 105 % of the deposit, 1 s 178 -> 102, 50 ms 156 -> 78 (fine step). The 1 s life has the smaller drawdown in all eight rows, but they are two episodes: on the fine step live's largest fall is one evening (23.10 19:55 - 24.10 01:30, nine lots) at every flight, on every contract 5 - 11/12 December. Without that evening the 1 s life has no lead on the fine step: 941 $ at live's drawdown against 994 (grid 0). What stands: the fills later than 1 s are the poor ones, +0.13 R a lot against +0.64. The 50 ms life keeps it except at 6 ms on the fine step (13.3 against 10.7 %). No life makes more $ than live at any flight.**
 
 Thesis (page `burst-order-draft.md`): false if the shorter lives lose their smaller drawdown as the flight grows. 1 s: not seen. 50 ms: once, at 6 ms, fine step only.
 
-Account as H-539: cell 1504 with `bl`, `bf` = `ml` = d, `book stop-news` d / d at every flight (one clock: rows are like for like), mended exits, one 500 $ deposit a grid, mean of four grids, LYNUSDT out. Live 8 ms reads 105 %, H-539's 115 % was without `stop-news`. Binaries: engine `alpha-wickentry-nr` (2f06fdbd), reading 5630afcf, place f1a0f103 (both H-571's builds, branch not landed; their `stop-news`, `walk`, `hold` code equals this branch).
+Account as H-539: cell 1504 with `bl`, `bf` = `ml` = d, `book stop-news` d / d at every flight (one clock: rows are like for like), mended exits, one 500 $ deposit a grid, mean of four grids, LYNUSDT out. The life runs from the first print of the 5 % move, not from the order's arrival; the taking back flies d ms, and a print in the ms it arrives still fills. Live 8 ms reads 105 %, H-539's 115 % was without `stop-news`. Binaries: engine `alpha-wickentry-nr` (2f06fdbd), reading 5630afcf, place f1a0f103 (both H-571's builds, branch not landed; their `stop-news`, `walk`, `hold` code equals this branch).
 Gates (`life-flight/gate.log`, `run.log`): 1504 equal to the stored run on all four grids. 4 ms without `stop-news`: live, 50 ms, 1 s equal to H-530's stored table, 450 of 450 values (H-530 kept no lot list; lots a grid 498 and 853 as its log). Live at 4 ms after `stop-news`: 954.8 $, 52 $ drawdown, 406 lots, as H-539.
 Columns: % of the deposit. MFE/MAE in R. A / B = share of fills with 1/5, 1/4, 1/3 of the stick or less left beyond them, of 100; tip A = furthest price until it has come back by half of the way, B by the whole way, 60 s at most; start = `ref`. Place is over walked lots, before the 500 $ limit (live 4 ms: 411). Further = lots live filled further out on the same stick within 60 s.
 
@@ -43,15 +43,18 @@ Every contract:
 ## What the flight does to each life
 - live: 191 / 163 / 130 / 105 % at 4 / 5 / 6 / 8 ms; drawdown stays 9.7 - 10.7 %.
 - 1 s: behind live by 13, 18, 4, 3 points, no band away from zero; drawdown 7.3 - 9.0. At live's drawdown ahead at every flight: 227 / 184 / 150 / 143 against 191 / 163 / 130 / 105.
-- 50 ms: behind by 34, 38, 30, 27 points; on every contract the 3-day band is below zero at 4, 5, 8 ms (coin-days is not). At live's drawdown 230 / 217 / 81 / 157: the 6 ms row holds a trade of -32 $ that live's deposit does not keep.
+- At 4 ms the lead of 1 s at live's drawdown is x1.26 with the evening, x0.95 without it, x0.95 without 22 - 24 October (grid 0; `order-life.md`, without `stop-news`, x1.08). At 5, 6, 8 ms without the evening: -127, -25, +52 $ (the verifier's charge).
+- **What stands on the lots:** fine step, 126 lots filled later than 1 s pay +0.13 R, the 290 kept +0.64 R, difference +0.51 [+0.21; +0.84]; without the evening +0.49. Off the fine step +0.21 [-0.03; +0.44] for 1 s, -0.04 [-0.30; +0.20] for 50 ms.
+- The choice: 1 s is one of ten lives of H-530. As many lots taken out at random give as much at live's drawdown in 0.011 of draws, the best of ten in 0.11 (without the evening 0.35; every contract 0.35).
+- 50 ms: behind by 34, 38, 30, 27 points; on every contract the 3-day band is below zero at 4, 5, 8 ms (coin-days is not). At live's drawdown 230 / 217 / 81 / 157: The -32.2 $ lot is a 349 $ short of 我踏马来了USDT, 13.10 15:20. Live is refused it because a BTWUSDT short of 180 $, filled at 62 ms, holds the deposit; the 50 ms life has no such lot. Without it the row is 542 $ at 37.8 $.
 - Place, tip B: the short lives stand nearer to the end than live by 4 - 7 points of the last third on the fine step (3 - 4 on every contract), at 4 ms as at 8 ms. Tip A shows 10 - 11 at 50 ms: most of it is the measure. A fifth of the stick by B: 3 - 5 points.
+- Last third less live, fine step, 4 ms: 1 s +5.3 [+1.9; +8.4] by tip A, +4.1 [+0.5; +7.9] by tip B; 50 ms +9.9 [+5.8; +14.0] and +5.5 [+1.4; +10.0]. On every contract tip B touches zero.
 - The longer flight moves every row away from the end by tip A (live 77 -> 72, 50 ms 87 -> 83, 1 s 82 -> 78), by tip B by 1 - 2 points only.
 
 ## Not checked
 - The smaller drawdown as one path's luck: no draws of the drawdown at these flights (H-530 did it for 1 s at 4 ms).
-- No band on the differences of place.
-- Why live does not keep the -32 $ lot (6 ms, fine step), and how much of the 13.3 % it is.
 - Our real delay and our place in the exchange's queue: the model sends the order, the stop, the taking back and the refusal's news all after the same d.
 - Days are seen; 12 rows, 8 of them new; no row is chosen.
 
 Scripts: `tools/p42/tk1125/life-flight/` (`run.sh`, `read.sh`, `place.sh`, `gate.sh`); outputs: `kb/task/TK-1125/life-flight/`.
+The walked lots were left in /dev/shm and are gone; grid 0 is kept in `/data/tk1125/life-flight-verify/`. Verifier 25.12, eight texts, in: `docs/research/reviews/tk1125-verifier-2026-12-25-life-flight.md`.
