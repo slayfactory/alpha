@@ -49,6 +49,8 @@ struct Done {
     same_ms: bool,
     /// the replayed colour of a stopped lot stands before its stop
     turn_first: bool,
+    /// the replayed stop (stopped lots only) does not give the stored print
+    stop_off: bool,
 }
 
 /// The colour's send of every lot under each offset of the bars, and the offset of each grid: the one that gives back the most colour
@@ -129,10 +131,12 @@ fn lot_ways(
     let px = |k: usize| tape.p.get(k).copied().unwrap_or(f64::NAN);
     let slip = l.sd * (px(own) - l.p_out);
     let stopped = l.how == STOP;
-    let replayed = turn
-        .and_then(|t| tape.own_from(l.sd, t + FLIGHT_MS))
-        .map(|k| tape.t.get(k))
-        == Some(Some(&l.t_out));
+    // the print an order sent at `send` takes
+    let own_time = |send: i64| {
+        tape.own_from(l.sd, send + FLIGHT_MS)
+            .and_then(|k| tape.t.get(k).copied())
+    };
+    let replayed = turn.and_then(own_time) == Some(l.t_out);
     let live = if stopped {
         stop_send(tape, tape.stop_trigger(l.sd, l.stop, ie), l.armed)
             .with_context(|| format!("{}: a stopped lot with no print at its stop", who()))?
@@ -205,7 +209,9 @@ fn lot_ways(
     }
     let known = |j: usize| rows.t.get(j).map(|&t| t + KNOWN_MS);
     let first = rows.t.partition_point(|&t| t + KNOWN_MS <= l.t_in);
+    let stop_off = stopped && own_time(live) != Some(l.t_out);
     Ok(Done {
+        stop_off,
         ways,
         live_send: live,
         replayed,
@@ -255,6 +261,7 @@ fn blind(lots: &[Lot], fine: &[bool], done: &[Done], names: &[String]) -> String
             l.how != STOP && !d.replayed
         });
         line("stop_lot_colour_turn_before_stop", &|_, d| d.turn_first);
+        line("stop_print_not_replayed", &|_, d| d.stop_off);
         for (i, name) in names.iter().enumerate().skip(1) {
             let way = |d: &Done| d.ways.get(i).copied().unwrap_or_default();
             line(&format!("{name}_touched"), &|_, d| way(d).changed);
