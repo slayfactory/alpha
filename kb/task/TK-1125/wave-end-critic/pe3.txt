@@ -1,0 +1,28 @@
+rows 1180
+next row told: spot owes given futures' last second, push, back: 0.14 | given futures' own too: 0.08 | futures' own given the spot: -0.0 | futures' own given last second, push, back: 0.12
+rank corr sp with fu 0.89 sp with back -0.17 fu with back -0.21
+## A spot owes under 0.3 rows 324 of 1180 coins 33 coin-days 83 months {10: 221, 11: 46, 12: 57} 23-24 Oct 60 | next row 0.3+ 26 against 46 of 100, apart [-28; -10]
+     back [0.13, 0.92, 3.97] others [0.02, 0.43, 2.77]
+     run_s [13.86, 43.86, 59.41] others [15.35, 48.0, 59.35]
+     f60 [1.64, 5.77, 13.5] others [2.06, 7.56, 16.25]
+     push [0.33, 0.57, 1.33] others [0.37, 0.76, 2.09]
+     f1 [-0.57, 0.31, 1.04] others [0.15, 1.08, 2.84]
+     gap [-0.06, 0.78, 2.1] others [0.53, 1.62, 3.78]
+     thirds of the distance from the furthest print [64, 114, 146] of the run's seconds [120, 105, 99] fifths of the 60 s way [77, 94, 61, 48, 44]
+## B futures' own under 0.3 rows 318 of 1772 coins 48 coin-days 115 months {10: 220, 11: 47, 12: 51} 23-24 Oct 42 | next row 0.3+ 19 against 41 of 100, apart [-28; -14]
+     back [0.18, 0.93, 3.43] others [0.02, 0.39, 2.31]
+     run_s [16.12, 45.58, 59.14] others [15.81, 48.27, 59.43]
+     f60 [1.99, 5.0, 11.59] others [2.31, 6.19, 14.28]
+     push [0.33, 0.48, 0.96] others [0.36, 0.7, 1.87]
+     f1 [-0.63, 0.14, 0.63] others [0.18, 0.92, 2.47]
+     gap [-0.29, 0.63, 1.71] others [0.45, 1.39, 3.29]
+     thirds of the distance from the furthest print [40, 105, 173] of the run's seconds [117, 100, 101] fifths of the 60 s way [85, 83, 57, 47, 46]
+## T rows 50 of 1772 coins 20 coin-days 36 months {10: 33, 11: 8, 12: 9} 23-24 Oct 11 | next row 0.3+ 54 against 36 of 100, apart [1; 33]
+     back [0.2, 1.2, 3.91] others [0.03, 0.45, 2.46]
+     run_s [18.62, 42.05, 58.82] others [15.82, 48.24, 59.4]
+     f60 [6.2, 10.16, 17.94] others [2.19, 5.78, 13.56]
+     push [0.44, 0.8, 1.69] others [0.35, 0.64, 1.73]
+     f1 [-0.4, 0.43, 1.74] others [-0.03, 0.73, 2.23]
+     gap [0.52, 1.63, 3.74] others [0.28, 1.24, 3.04]
+     thirds of the distance from the furthest print [11, 9, 30] of the run's seconds [16, 22, 12] fifths of the 60 s way [0, 2, 4, 22, 22]
+A and B both 181 A only 143 B only 23 T in A 20 of 49

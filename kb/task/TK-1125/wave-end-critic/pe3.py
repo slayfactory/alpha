@@ -1,0 +1,14 @@
+# Glue: BLIND: what the two wider forms of «owes» tell of the NEXT ROW OF THE MARK beyond the futures' last second, where they sit, how they overlap. No $ and no later price is read. No rule rests on it.
+import pandas as pd, numpy as np
+S=pd.read_csv("end.tsv",sep="\t"); S["day"]=S.s//86400000; S["cd"]=S.coin+"_"+S.day.astype(str); S["mo"]=pd.to_datetime(S.s,unit="ms").dt.month; S["T"]=(S.prev_ok>0)&(S.prev_owes>=.3)&(S.owes.abs()<.05); F=S[(S.held==0)&S.next.notna()].copy(); rk=lambda x:x.rank(pct=True)
+def part(d,x,y,c):
+    A=np.column_stack([np.ones(len(d))]+[rk(d[k]) for k in c]); e=lambda v:v-A@np.linalg.lstsq(A,v,rcond=None)[0]; return round(np.corrcoef(e(rk(d[x]).values),e(rk(d[y]).values))[0,1],2)
+Z=F[F.sp.notna()&F.fu.notna()&F.f1.notna()]; print("rows",len(Z)); print("next row told: spot owes given futures' last second, push, back:",part(Z,"sp","next",["f1","push","back"]),"| given futures' own too:",part(Z,"sp","next",["f1","push","back","fu"]),"| futures' own given the spot:",part(Z,"fu","next",["f1","push","back","sp"]),"| futures' own given last second, push, back:",part(Z,"fu","next",["f1","push","back"])); print("rank corr sp with fu",round(Z.sp.corr(Z.fu,method="spearman"),2),"sp with back",round(Z.sp.corr(Z.back,method="spearman"),2),"fu with back",round(Z.fu.corr(Z.back,method="spearman"),2))
+q=lambda x:x.quantile([.1,.5,.9]).round(2).tolist()
+def band(d,mk):
+    g=d.assign(k=mk,y=(d.next>=.3)).groupby("cd").apply(lambda z:pd.Series([z.y[z.k].sum(),z.k.sum(),z.y[~z.k].sum(),(~z.k).sum()])).values; r=np.random.default_rng(1); i=r.integers(0,len(g),(3000,len(g))); x=g[i].sum(1); return "%.0f against %.0f of 100, apart [%.0f; %.0f]"%(100*g[:,0].sum()/g[:,1].sum(),100*g[:,2].sum()/g[:,3].sum(),*(100*np.percentile(x[:,0]/x[:,1]-x[:,2]/x[:,3],[2.5,97.5])))
+for nm,d,k in (("A spot owes under 0.3",Z,Z.sp<.3),("B futures' own under 0.3",F,F.fu<.3),("T",F,F["T"])):
+    print("##",nm,"rows",int(k.sum()),"of",len(d),"coins",d.coin[k].nunique(),"coin-days",d.cd[k].nunique(),"months",d[k].groupby("mo").size().to_dict(),"23-24 Oct",int(d.day[k].isin([20749,20750]).sum()),"| next row 0.3+",band(d,k)); 
+    for c in ("back","run_s","f60","push","f1","gap"): print("    ",c,q(d[c][k]),"others",q(d[c][~k]))
+    b=pd.qcut(d.back.rank(method="first"),3,labels=False); a=pd.qcut(d.run_s.rank(method="first"),3,labels=False); f=pd.qcut(d.f60.rank(method="first"),5,labels=False); print("     thirds of the distance from the furthest print",k.groupby(b).sum().tolist(),"of the run's seconds",k.groupby(a).sum().tolist(),"fifths of the 60 s way",k.groupby(f).sum().tolist())
+print("A and B both",int(((Z.sp<.3)&(Z.fu<.3)).sum()),"A only",int(((Z.sp<.3)&(Z.fu>=.3)).sum()),"B only",int(((Z.sp>=.3)&(Z.fu<.3)).sum()),"T in A",int((Z["T"]&(Z.sp<.3)).sum()),"of",int(Z["T"].sum()))

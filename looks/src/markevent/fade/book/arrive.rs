@@ -97,8 +97,30 @@ fn of_lot(f: &HourFiles, s: i64) -> Arrival {
 
 /// The arrivals of every lot.
 pub fn arrivals(lots: &mut [Lot], threads: usize, notes: &mut String) -> Result<()> {
+    let keys: Vec<(String, i64)> = lots.iter().map(|l| (l.coin.clone(), l.s)).collect();
+    for (l, x) in lots.iter_mut().zip(of_keys(&keys, threads, notes)?) {
+        l.arr = x;
+    }
+    Ok(())
+}
+
+/// The arrivals of the rows `(coin, stamp)`, in their order.
+pub fn of_keys(keys: &[(String, i64)], threads: usize, notes: &mut String) -> Result<Vec<Arrival>> {
     let started = std::time::Instant::now();
-    let want: Vec<(String, i64)> = hours(lots.iter()).into_iter().collect();
+    let mut out = vec![
+        Arrival {
+            row: f64::NAN,
+            print: f64::NAN,
+            dist: f64::NAN,
+        };
+        keys.len()
+    ];
+    let want: Vec<(String, i64)> = keys
+        .iter()
+        .map(|(c, s)| (c.clone(), s.div_euclid(HOUR_MS)))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     let vendor = Vendor::from_env()?;
     let (mut no_trades, mut no_marks, mut no_quiet) = (0usize, 0usize, 0usize);
     for chunk in want.chunks(CHUNK) {
@@ -129,11 +151,12 @@ pub fn arrivals(lots: &mut [Lot], threads: usize, notes: &mut String) -> Result<
         }
         for (key, f) in &done {
             no_quiet += usize::from(f.all_prints);
-            for l in lots
+            for (x, (_, s)) in out
                 .iter_mut()
-                .filter(|l| l.coin == key.0 && l.s.div_euclid(HOUR_MS) == key.1)
+                .zip(keys)
+                .filter(|(_, (c, s))| *c == key.0 && s.div_euclid(HOUR_MS) == key.1)
             {
-                l.arr = of_lot(f, l.s);
+                *x = of_lot(f, *s);
             }
         }
     }
@@ -144,7 +167,7 @@ pub fn arrivals(lots: &mut [Lot], threads: usize, notes: &mut String) -> Result<
         vendor.binance.bytes.load(Ordering::Relaxed) / 1_000_000,
         started.elapsed().as_secs()
     );
-    Ok(())
+    Ok(out)
 }
 
 /// What the arrival files weigh and take, by 10 coin-hours.

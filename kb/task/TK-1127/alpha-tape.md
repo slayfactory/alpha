@@ -3,10 +3,10 @@
 25.12.2026, executor. Blind: no $ of any lot, no lot split by money. Owner: «а спот? давай развивать тему в сторону спотов» · «оч сильно изучи марк. поверхностные выводы ложно положителные ложноотрицательные не нужны».
 
 ## Result
-- **Adding Alpha to our forecast: not decidable.** Spot sum, next index row, rows 0.3 % +, 950 ms: skill 0.2591 without, 0.2606 with, difference **+ 0.0015 [- 0.027; + 0.039]**; could have seen 0.033 (written before the answer). Open half: 66 coins, 659 coin-hours, 64 457 rows, 329 coin-days, 14 blocks.
+- **Adding Alpha to our forecast: not decidable.** Spot sum, next index row, rows 0.3 % +, 950 ms: skill 0.2591 without, 0.2606 with, difference **+ 0.0015 [- 0.027; + 0.039]**; could have seen 0.033 (written before the answer). Open half: 66 coins, 659 coin-hours, 64 457 rows, 329 coin-days, 14 blocks. **Against a true part it is decided:** a venue that is a part adds + 0.08 ... + 0.16 at weights 0.15 - 0.28 on the same rows; Alpha's trades at 0.30 add at most 0.04 (verifier, `docs/research/reviews/tk1127-verifier-2026-12-25-alpha-tape.md`): they do not stand in for the part.
 - **With each answer at its best size, at 950 ms, Alpha adds nothing: + 0.0006 [- 0.012; + 0.016]** (sees 0.014); at age 0 a small gain appears (section 4). Beside futures at full size it looks like + 0.056, at best size - 0.012: the gain was the answer's size, not information. (Best size added after the first opening.)
-- **The index's Alpha part is not Alpha's last trade.** 169 565 coin-minutes of three free days: equal in **0.0 of 100** under every form and lag tried; median 0.19 % apart.
-- **Alpha does not turn first.** At the first print 5 % away nobody had traded it since the blow began in 59 of 100 (Bybit, Gate: 19); a second later it has gone 0.73 of the futures' way, more than the other spots' 0.57 - 0.68.
+- **The index's Alpha part is not Alpha's trades.** 169 565 coin-minutes of three free days: equal in **0.0 of 100** under every form and lag tried; the same ruler gives our futures 90, Bybit 93, KuCoin 76, Gate 74, Bitget 52. The part moves in 72 of 100 two-minute steps in which Alpha did not trade at all (verifier): it is a live price of another market.
+- **Alpha does not turn first, by its stamps.** At the first print 5 % away nobody had traded it in 59 of 100 (Bybit, Gate: 19). That is a delay: its first answer never comes under about 80 ms (others: 2 - 9), and with 200 ms taken off it is 19 as well (verifier). A late stamp or a slow way in is not told apart.
 - Coverage is good: 81 of 81 coins with a part, 6.58 M trades, no refusal, no hole in the trade ids.
 
 ## 1 - 2. What came (`alpha/came.txt`)
@@ -38,6 +38,8 @@ Tardis `indexConstituents`, free days, every 2nd minute (it takes under 50 symbo
 - A hand probe on live answers (25.12, a few coins, not a reading): the part is not the order book's mid either, not the 1-minute candle's close, not the token list's on-chain price; ARC's part sat 4.9 % from its last USDT candle. **What the part is: not found.**
 - Weights of those days against today's (mean Alpha part): 0.335 / 0.325 / 0.318 then, ~ 0.325 today; |difference| p50 0.022 / 0.025 / 0.000, p90 0.13 / 0.21 / 0.07. The part existed for 77 / 79 / 80 of 81 coins.
 
+Control (verifier): last trade at the stamp less 1 s, our futures 94 593 rows, equal 90 of 100. Tried beside: a multiplier (0.995 - 1.018 by coin), a factor common to the minute (-0.05 %), BNB, means of 2 - 60 minutes, the other parts of the row: none nearer than 0.09 % at the median.
+
 ## 4. Our own forecast with it (`alpha/mark-see.txt`, `mark-open.txt`; open half only)
 As `mark-spot`: the next row = the row before times (1 + sum of weight x move of each heard source since that row's moment), the rest standing still; skill = 1 - errors / moves; heard = a trade in the last 10 s. Bands by coin-days and 3-day blocks, the wider.
 
@@ -55,6 +57,8 @@ As `mark-spot`: the next row = the row before times (1 + sum of weight x move of
 - The mark's row instead of the index's (beside): spot sum - 0.0035 [- 0.034; + 0.042], best size - 0.001; futures at best size **- 0.026 [- 0.044; - 0.006]** and spot and futures - 0.010 [- 0.017; - 0.003]: worse with Alpha there.
 - **For a later look, post hoc, not a word:** of 24 spot-sum cells at best size 6 are above 0 on both bands, all at age 0 (our clock with no delay): + 0.013 .. + 0.023. None at 500 or 950.
 - Right way of 100 (index, spot sum): 73.0 -> 76.5: more rows get an answer, the errors do not fall.
+
+Alpha was read by the other venues' moment (stamp - 1 750); with a moment of its own, 0 ... 2 500 ms, best size -0.006 ... + 0.006, every band over zero (verifier).
 
 ## 5. Who turns first (`alpha/turn.txt`; open half, the 1 088 blows with Alpha on tape)
 Way of a source from its last price before the blow's first print, in shares of the futures' way at the first print 5 % away (T). Cells: nobody traded since the blow began, of 100 / median share of those that traded / traded and under 1/3, of 100.
@@ -76,6 +80,8 @@ The venues' clocks are their own: differences under ~ 100 ms say nothing about w
 |---|---|---|---|---|---|---|---|
 | live strategy (cell 3404, grid 0) | 241 | 214 | 186 | 180 | **55** | 86 | 34 |
 | against the wave (stop 1 push, O1) | 1 620 | 1 188 | 1 154 | 1 125 | **66** | 928 | 13 |
+
+«Alpha under 1/3» holds the 0.2 s delay: a lot sent within it of the turn reads «not printed yet» as «stood still». Not counted how many of the 55 and 66; count them with the way read at the send and Alpha's stamps moved 200 ms before any page is built on this cell.
 
 ## 7. Attack
 - **A false yes:** the full-size measure rewards a larger answer (+ 0.056 beside futures vanishes at best size); «right way of 100» rises by answering more rows.

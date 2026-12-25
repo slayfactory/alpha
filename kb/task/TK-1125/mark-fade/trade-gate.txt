@@ -1,0 +1,7 @@
+# The colour's gate: the engine's reader on cell 3404's stored lots (open days alone)
+grid	offset	lots	closed-half day	warm-up cut	colour exits	same print's time	same price	stops	colour before the stop's exit
+p0	125	1325	688	3	312	312	309	322	0
+p500	0	1317	687	3	307	307	304	320	0
+p250	187	1323	687	3	309	309	306	324	0
+p750	62	1318	684	3	307	307	304	324	0
+gate: 1235 of 1235 colour exits given back to the ms

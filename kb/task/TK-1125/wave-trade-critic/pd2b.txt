@@ -1,0 +1,17 @@
+open days 40 {10: 22, 11: 9, 12: 9}
+['stop 1/2 push, O1' 'stop 1/2 push, O2' 'stop 1 push, O1'
+ 'stop 1 push, O2' 'stop 2 pushes, O1' 'stop 2 pushes, O2'] 1620 720.9 210.3
+matched 1619 658.0 1533 668.0
+## the live side on the open days
+live $ 581.1061971629592 dd 75.9 lots 237.75
+## 2 pushes O1, the verifier's price wave lots beside 1435.0 $ 583
+  live x 1.00 wave x 0.00: $ 581 fall 76 | redrawn: fall mean 55 p95 85 | mean/SD 0.58 | $ at the live's seen fall 581, at its redrawn fall 581, at its SD 581
+  live x 0.00 wave x 1.00: $ 583 fall 79 | redrawn: fall mean 63 p95 79 | mean/SD 0.83 | $ at the live's seen fall 561, at its redrawn fall 515, at its SD 834
+  live x 1.00 wave x 0.25: $ 727 fall 75 | redrawn: fall mean 57 p95 85 | mean/SD 0.68 | $ at the live's seen fall 734, at its redrawn fall 710, at its SD 687
+  live x 1.00 wave x 0.36: $ 791 fall 75 | redrawn: fall mean 59 p95 85 | mean/SD 0.72 | $ at the live's seen fall 803, at its redrawn fall 749, at its SD 724
+  live x 1.00 wave x 0.50: $ 873 fall 74 | redrawn: fall mean 61 p95 85 | mean/SD 0.76 | $ at the live's seen fall 890, at its redrawn fall 788, at its SD 764
+  live x 1.00 wave x 0.75: $ 1019 fall 83 | redrawn: fall mean 68 p95 86 | mean/SD 0.81 | $ at the live's seen fall 927, at its redrawn fall 831, at its SD 819
+  live x 1.00 wave x 1.00: $ 1164 fall 95 | redrawn: fall mean 77 p95 95 | mean/SD 0.85 | $ at the live's seen fall 928, at its redrawn fall 843, at its SD 856
+   wave x 0.36: gain at an equal SD of the day, % of the live's $: middle +24 [+10; +46], above 0 in 100 of 100
+   wave x 0.50: gain at an equal SD of the day, % of the live's $: middle +31 [+13; +58], above 0 in 100 of 100
+   wave x 1.00: gain at an equal SD of the day, % of the live's $: middle +47 [+17; +91], above 0 in 100 of 100

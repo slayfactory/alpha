@@ -1,0 +1,10 @@
+stretch 199 with a spot tape 195 T [0.41, 0.64, 0.83, 0.96, 1.08] under 0.5 31 under 0.8 88 over the median of all 48
+rest with a tape 859 T [0.81, 0.92, 0.98, 1.01, 1.06] under 0.5 15 under 0.8 76
+   AGTUSDT 22 [0.83, 0.92, 0.95, 0.99, 1.02] under 0.8 2
+   BIRBUSDT 29 [0.27, 0.66, 0.9, 1.0, 1.25] under 0.8 12
+   IRYSUSDT 141 [0.4, 0.59, 0.78, 0.93, 1.03] under 0.8 74
+   QUSDT 3 [0.97, 1.03, 1.13, 1.14, 1.15] under 0.8 0
+held in the stretch 29 of 199 | rest 113 of 1421 | coin-days with 3+ of the held 12
+T under 0.8 by coin {'IRYSUSDT': 104, 'AGTUSDT': 21, 'BIRBUSDT': 12, 'AINUSDT': 7, 'QUSDT': 4, 'IDOLUSDT': 3} | lots with no tape 566 top {'IDOLUSDT': 71, 'AGTUSDT': 55, 'QUSDT': 36, 'MOVRUSDT': 31, 'FIGHTUSDT': 30}
+held by fifths of the 60 s way [12, 11, 21, 36, 62] of the push [23, 19, 19, 31, 50]
+held along the hour H>0 43 of 99

@@ -1,0 +1,9 @@
+SD of a lot 4.56 n 1620
+B known 1620 | SE of the slope by coin-days 0.42, blocks 0.41 | seen at 80 of 100 (2.8 SE, Holm over two 3.1): slope 1.17 / 1.29 $ | halves apart 0.69 / 0.77 $
+H known 1119 | SE of the slope by coin-days 0.41, blocks 0.38 | seen at 80 of 100 (2.8 SE, Holm over two 3.1): slope 1.38 / 1.53 $ | halves apart 0.82 / 0.91 $
+Bs known 1620 | SE of the slope by coin-days 0.42, blocks 0.40 | seen at 80 of 100 (2.8 SE, Holm over two 3.1): slope 1.17 / 1.30 $ | halves apart 0.68 / 0.75 $
+age known 1620 | SE of the slope by coin-days 0.42, blocks 0.41 | seen at 80 of 100 (2.8 SE, Holm over two 3.1): slope 1.17 / 1.29 $ | halves apart 0.68 / 0.75 $
+gap known 1620 | SE of the slope by coin-days 0.42, blocks 0.40 | seen at 80 of 100 (2.8 SE, Holm over two 3.1): slope 1.18 / 1.31 $ | halves apart 0.68 / 0.75 $
+half out at random, lot by lot $ 358 fall middle 122, 5 - 95 of 100 [ 68. 179.] | $ over fall 5 - 95 [1.3 3.  6.7] (whole: 3.4)
+half out at random, whole coin-hours $ 366 fall middle 117, 5 - 95 of 100 [ 51. 195.] | $ over fall 5 - 95 [1.2 3.3 9.3] (whole: 3.4)
+half out at random, whole coin-days $ 359 fall middle 123, 5 - 95 of 100 [ 51. 214.] | $ over fall 5 - 95 [1.3 3.  8.5] (whole: 3.4)

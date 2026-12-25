@@ -1,0 +1,20 @@
+rows 777782
+
+noise of the mean a row, 1 % and more: [n, coin-days, blocks]; $: a - b, error by blocks / coin-days; log ratio a / b and the same less the other side's
+clean L0       n 21272 coin-days 2488 blocks 24 | $ 234 / 149 | log 0.0116 / 0.0068, two windows apart 0.0302 / 0.0103 | log less the other side 0.0072 / 0.0077
+clean L0      , futures under 0.3 % that way in 10 s n 6102 coin-days 932 blocks 24 | $ 270 / 212 | log 0.0083 / 0.0091, two windows apart 0.0148 / 0.0110 | log less the other side 0.0139 / 0.0119
+L1, one order  n 13423 coin-days 2150 blocks 24 | $ 414 / 316 | log 0.0113 / 0.0084, two windows apart 0.0221 / 0.0112 | log less the other side 0.0101 / 0.0087
+L1, one order , futures under 0.3 % that way in 10 s n 1036 coin-days 368 blocks 24 | $ 295 / 234 | log 0.0252 / 0.0186, two windows apart 0.0335 / 0.0243 | log less the other side 0.0267 / 0.0261
+L1, more       n 6631 coin-days 1300 blocks 24 | $ 601 / 603 | log 0.0106 / 0.0120, two windows apart 0.0245 / 0.0157 | log less the other side 0.0105 / 0.0124
+L1, more      , futures under 0.3 % that way in 10 s n 299 coin-days 141 blocks 23 | $ 1079 / 810 | log 0.0371 / 0.0349, two windows apart 0.0435 / 0.0448 | log less the other side 0.0441 / 0.0459
+
+the zero of question 2, one shift for all in 0.1 .. 0.9, 100 deals, yes = above 97.5 of 100; the grid called true is itself dealt, 400 times: how often yes
+1 % and more, clean L0, page's y: rows 21272, coin-days 2488: yes 0.075, the other way 0.083 (0.025 is right)
+1 % and more, clean L0, log of two windows: rows 21272, coin-days 2488: yes 0.065, the other way 0.072 (0.025 is right)
+1 % and more, L0 and L1, page's y: rows 41326, coin-days 3261: yes 0.083, the other way 0.065 (0.025 is right)
+1 % and more, L0 and L1, log of two windows: rows 41326, coin-days 3261: yes 0.095, the other way 0.075 (0.025 is right)
+1 % and more, clean L0, only steps wider than the way, page's y: rows 15781, coin-days 2326: yes 0.072, the other way 0.100 (0.025 is right)
+1 % and more, clean L0, only steps wider than the way, log of two windows: rows 15781, coin-days 2326: yes 0.077, the other way 0.085 (0.025 is right)
+
+of 7543 crossed rows still crossed after a shift of 0.1 / 0.25 / 0.5 of the step: [5986, 4409, 3575]
+foretold rows of 0.3 % and more that came that way: 1778, coin-days 532; crossed 813 on 325 coin-days

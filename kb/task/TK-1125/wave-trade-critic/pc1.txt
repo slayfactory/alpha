@@ -1,0 +1,40 @@
+## the row itself: does the index move in the row of the mark? n 1745
+mark row [1.03, 1.07, 1.18, 1.43, 2.0, 2.87, 3.0] index of that row, along [0.0, 0.65, 1.08, 1.34, 1.85, 2.63, 3.48]
+  index moved over 0 % in the same second: 94.9 of 100
+  index moved over 0.25 % in the same second: 93.8 of 100
+  index moved over 0.5 % in the same second: 91.5 of 100
+  index moved over 1 % in the same second: 82.9 of 100
+  index way over the last 10 s, along [0.72, 1.21, 1.91, 2.87, 4.29, 6.27, 8.46] over 1 %: 92.7, over 0.5: 95.9, at or under 0.25: 3.0 | 60 s [-2.55, 0.7, 2.35, 4.11, 6.94, 10.87, 14.28] at or under 0.25: 9.0, at or under 0: 8.4
+## B [0.26, 0.43, 0.61, 0.76, 0.88, 1.02, 1.18] undefined / futures' 60 s way under 0.5 %: 115, under 0: 107, over 1 196 | B under 0.25: 4.8, 0.25 - 0.5: 9.3, 0.5 - 0.8: 44.7, over 0.8: 41.2
+nan 60 s 0 nan f60 0
+## the age: the futures at the age of the row (stamp - 1.75 s) in place of the send: Bs [-11.03, -4.56, 0.65, 2.08, 5.22, 11.61, 19.88] under 0.5: 22.6, 0.8 - 1.2: 7.9
+share of the 60 s way made in the last 2 s before the send [-0.27, -0.06, 0.1, 0.28, 0.52, 0.83, 1.03]
+rank corr B with: age -0.55 Bs 0.19 push -0.12 the way of 60 s 0.01 f2 -0.37 | Bs with age -0.21 push 0.07
+low half by B: same half by Bs 65 of 100; low half by B that is the old half by age 71
+rank of B told by age, 60 s way and push: R2 0.31
+room (gap in %, futures over the index since 60 s) [-0.35, 0.14, 0.74, 1.52, 2.57, 4.12, 5.34] same-age gap [-12.23, -9.17, -5.3, -2.68, -0.38, 2.09, 5.12] | premium now less premium 60 s before [-0.34, 0.14, 0.75, 1.51, 2.56, 4.11, 5.46] | corr gap with push 0.31 f2 0.53 B -0.65 Bs with same-age gap -0.52
+## H: rows an hour before 1317 of 1745 | hours of the day before with rows: 0: 204, 1-5: 458, 6-11: 465, 12-23: 618, 24: 0 | both an hour and 12+ hours 504 all 24 and an hour 0
+H [-11.33, -8.79, -2.73, 0.63, 3.45, 9.21, 12.38] by month n / median {10: {'size': 855, 'median': 0.76}, 11: {'size': 211, 'median': 0.35}, 12: {'size': 147, 'median': 1.25}} | coins 39 coin-days 97
+share of the rank's variance between: coins 0.1 coin-days 0.19 days 0.04 blocks 0.03 months 0.01 B
+share of the rank's variance between: coins 0.06 coin-days 0.15 days 0.05 blocks 0.02 months 0.01 Bs
+share of the rank's variance between: coins 0.1 coin-days 0.21 days 0.07 blocks 0.04 months 0.02 age
+share of the rank's variance between: coins 0.15 coin-days 0.23 days 0.09 blocks 0.06 months 0.0 gap
+share of the rank's variance between: coins 0.03 coin-days 0.07 days 0.04 blocks 0.02 months 0.0 H
+lots by coin {'IRYSUSDT': 271, 'AGTUSDT': 212, 'QUSDT': 154, 'IDOLUSDT': 120, 'FIGHTUSDT': 95, 'POWERUSDT': 93} coin-days 224 coin-days of one or two lots 119
+high half by B by month, of 100 {10: 50.0, 11: 43.0, 12: 60.0}
+high half by H by month, of 100 {10: 51.0, 11: 40.0, 12: 57.0}
+high half by Bs by month, of 100 {10: 50.0, 11: 45.0, 12: 59.0}
+high half by gap by month, of 100 {10: 50.0, 11: 55.0, 12: 43.0}
+## the stretch 23.10 18:30 - 24.10 01:29: lots 199 {'IRYSUSDT': 141, 'BIRBUSDT': 32, 'AGTUSDT': 23, 'QUSDT': 3}
+  B median of all 0.76 of the stretch 0.66 | over the median, of 100: all of it 40 known 199 {'AGTUSDT': (16, 23), 'BIRBUSDT': (9, 32), 'IRYSUSDT': (53, 141)}
+  H median of all 0.63 of the stretch -0.15 | over the median, of 100: all of it 48 known 170 {'AGTUSDT': (9, 23), 'BIRBUSDT': (3, 3), 'IRYSUSDT': (68, 141)}
+  Bs median of all 2.08 of the stretch 1.52 | over the median, of 100: all of it 42 known 199 {'AGTUSDT': (13, 23), 'BIRBUSDT': (9, 32), 'IRYSUSDT': (60, 141)}
+  age median of all 0.28 of the stretch 0.23 | over the median, of 100: all of it 46 known 199 {'AGTUSDT': (5, 23), 'BIRBUSDT': (21, 32), 'IRYSUSDT': (64, 141)}
+  gap median of all 1.52 of the stretch 2.77 | over the median, of 100: all of it 74 known 199 {'AGTUSDT': (16, 23), 'BIRBUSDT': (22, 32), 'IRYSUSDT': (109, 141)}
+  push median of all 0.64 of the stretch 0.81 | over the median, of 100: all of it 65 known 199 {'AGTUSDT': (14, 23), 'BIRBUSDT': (18, 32), 'IRYSUSDT': (97, 141)}
+  f60 median of all 5.68 of the stretch 8.35 | over the median, of 100: all of it 63 known 199 {'AGTUSDT': (13, 23), 'BIRBUSDT': (17, 32), 'IRYSUSDT': (96, 141)}
+IRYSUSDT all days: lots 271 H known 271 high by H 131 high by B 105
+## venues in the index {'gateio': 410, 'mexc': 386, 'binance': 362, 'bitget': 296, 'kucoin': 259, 'bybit': 256, 'okex': 217, 'binance_future': 108, 'binance_cross2': 104, 'coinbase': 87, 'binance_alpha': 81, 'pancakeswapV3': 28, 'binance_cross3': 8, 'binance_cross': 5, 'aster': 3, 'pancakeswapV2': 3, 'uniswapV2': 3, 'kraken': 2, 'hitbtc': 1, 'uniswapV3': 1}
+rows without a composition 0 own futures 0: 966, under 0.25: 329, 0.25 and more: 450 {'POWERUSDT': 93, 'EVAAUSDT': 85, 'AINUSDT': 61, 'ESPORTSUSDT': 57, 'AVAAIUSDT': 35, 'BTWUSDT': 24, 'AKEUSDT': 19, 'GRIFFAINUSDT': 15}
+B by own weight, median: 0: 0.75 0.25+ 0.76
+## spot tapes on disk for the lot's hour 1194 of 1745 ; of them half the weight and more on tape 335 0.3 and more 1016 | by month {10: 69.0, 11: 64.0, 12: 69.0} | venues {'-': 387, 'binance_spot': 248, 'gate': 247, 'bitget_spot': 177, 'kucoin': 152, 'bybit_spot': 136, 'okx_spot': 93, 'binance_future': 90}
