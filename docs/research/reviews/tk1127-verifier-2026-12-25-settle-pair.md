@@ -82,3 +82,38 @@ Right as written: «not reached», 22 of 48, 26 of 84, 55 without a fill, the ha
 What the exchange booked per contract (NEIROETH above all); ADL, queue and own size; the bound of the day; the texts of the posts beyond time and list; 8 of the 19 contracts at 15 % are in today's list under a later closing (two at 3 %), covered by the bound rows above. The critic's monthly files for H-575 on srv hold some closing days; its record names only the hour after the post.
 
 Opened: the 84 contracts' files of T and T - 1, nothing else of the past, no closed day.
+
+# Second reading @ 0e33d0e4802c1e8eea53f252a6a9ebb898e7294b
+
+**Verdict: RETURN for one label. The row I asked for came in under a wrong name: «entry T - 60» is «start T - 60», another trade. Everything else is in and right, every sensitivity number is confirmed.** Read: the diff cdae71f7a..0e33d0e48 of the result page, the card, `docs/COMMANDS.md`, `tests.rs`. Code and output: `settle-pair-verify/v2.rs`, `second.txt` (12 s on srv).
+
+Scope vs owner words: «если сджелки реально охуевше приносят» - 26 of 29 filled, a miss 1 $, no stop, the honest leg and «never moved: + 124» now stand at the top. No extra work.
+Speed first: one build, one pass of 12 s, files read in place.
+
+## Must change
+1. **`settle-pair-result.md:49` and `:56`: «entry T - 60» → «start T - 60 (limits over the whole last hour, entry T - 61)».** The table's «entry T - 240» moves the entry only, with limits in the last 30 minutes; this row also lets the limits stand in the half hour before the ban. The registered page calls it «start T - 60». Mine, x 3 / 8 %: start T - 60 as in the raw table + 567 / + 1 158; a real entry at T - 60 with limits from T - 30 + 894 / + 1 118. The 60 % against a lone leg (AMB) belongs to the start row too.
+   - The same row enters PORT3 and AIA at T - 61, before their posts (32 and 31 min before T): it could not be done. Without the two + 1 211 on 46 half hours, so it flatters nothing. One clause.
+
+## Numbers against their source
+| what | source | mine |
+|---|---|---|
+| never moved | + 124, word lost | + 123.8, - 8.78, 22 contracts above zero |
+| every 10 / 5 / 2 min | + 404 / 770 / 959 | + 403.7 / 770.3 / 959.0; the word is lost at 10 (- 5.80), holds at 5 (+ 3.98) and 2 |
+| 5 000 $ at a tenth of each print | + 7 381 | + 7 380.8 |
+| worst own-side print of 5 / 15 / 55 s | + 1 009 / 851 / 474 | + 1 009.5 / 850.8 / 474.2, the last - 0.95 |
+| spread of late / on-time entries | 0.04 / 0.39 % | 0.039 (43) / 0.388 (41) |
+| one side under 5 000 $ in the entry minute | 38 of 84 | 38 |
+| entry T - 240 | + 930 / + 1 138 | + 930 / + 1 138, rebuilt |
+| 14 of 22 sells with F down 4.5 - 23.5 % | `sens.txt` | 14 with AMB at its mean fill (- 7.0; its first tenth filled at - 1.4) |
+| ADL + 862 to + 1 021 | `sens.txt` | read: + 861.8 / 906.0 / 969.1 / 1 021.4, all above + 10 |
+| cover + 1 272, 29 of 29, worst half hour - 3 | `tables.txt`, `word.txt` | read: 1 272.4, 29, - 2.9 |
+| 82 $ a month, 12 of 24 months, + 52 $ a plus | `tables.txt` | 1 060 / 13; 12; 51.6 |
+
+- The first record's six texts and the critic's seven: all in, but for the label above. «4.7 %», the SNT line, «one side carries it» and «stayed 9 %» are gone.
+- Test line and `COMMANDS.md`: as asked.
+
+## Optional, in the same edit
+2. **`:13` «seconds do not matter (verifier)» is my own loose phrase.** 3 - 5 s do not; 10 s gives + 1 008 to + 1 072, 20 s + 808 to + 923, 40 s + 673 (the critic's counts with no order in between, mine with the old one standing). Ready: «up to 5 s late nothing changes, 20 s costs 190 - 300 $».
+3. **`:93` «entry hours ahead avoids it (T - 240: + 1 138)».** It softens it: at T - 240 55 of 84 prints are late too. At the worst print of 55 s it gives + 845 (+ 3.6): the word holds there, at T - 31 it does not. Ready: «Entry hours ahead softens it: T - 240 at the worst print of 55 s + 845, the word holds (verifier)».
+4. **The card, the line on H-579:** «1 - 4 % beside the nearly known average» (Bybit) and OKX's «1 % in the last half hour», «few contracts are closed in 2026» stand in no record or table I can open; the branch `t3/tk1127-bybit-close` holds code only. Give the source or mark them as a guess. They concern another hypothesis.
+5. `:91`: at the mark NEIROETH shrinks only from - 78 to - 74; the sentence is true of BNX.

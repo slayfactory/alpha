@@ -1,0 +1,38 @@
+page	sum 1111.36 noBest 867.91 mean 23.15 m-te 11.45 T+ 22/48 c+ 26 => PAYS	entry late 43
+moved every 2 min	sum 958.99 noBest 685.19 mean 19.98 m-te 7.78 T+ 22/48 c+ 25 => PAYS	entry late 43
+moved every 5 min	sum 770.25 noBest 496.45 mean 16.05 m-te 3.98 T+ 19/48 c+ 23 => PAYS	entry late 43
+moved every 10 min	sum 403.68 noBest 129.88 mean 8.41 m-te -5.80 T+ 17/48 c+ 21 => not shown	entry late 43
+moved every 30 min	sum 123.84 noBest 6.80 mean 2.58 m-te -8.78 T+ 16/48 c+ 22 => not shown	entry late 43
+x0.03 never moved	sum -196.61 noBest -247.47 mean -4.10 m-te -15.26 T+ 23/48 c+ 42 => not shown	entry late 43
+x0.05 never moved	sum -152.81 noBest -224.48 mean -3.18 m-te -14.55 T+ 19/48 c+ 31 => not shown	entry late 43
+never moved, settled at the mark	sum 258.49 noBest 137.43 mean 5.39 m-te -6.40 T+ 18/48 c+ 24 => not shown	entry late 43
+every 10, mark	sum 527.93 noBest 254.99 mean 11.00 m-te -3.15 T+ 17/48 c+ 21 => not shown	entry late 43
+entry worst own-side print of 5 s	sum 1009.50 noBest 768.87 mean 21.03 m-te 9.32 T+ 21/48 c+ 25 => PAYS	entry late 43
+entry worst own-side print of 15 s	sum 850.81 noBest 617.47 mean 17.73 m-te 6.44 T+ 20/48 c+ 24 => PAYS	entry late 43
+entry worst own-side print of 55 s	sum 474.22 noBest 254.40 mean 9.88 m-te -0.95 T+ 19/48 c+ 23 => not shown	entry late 43
+x0.03 limits from T-60, entry T-61 (the row start60)	sum 527.28 noBest 426.69 mean 10.99 m-te 0.14 T+ 30/48 c+ 48 => PAYS	entry late 50
+x0.08 limits from T-60, entry T-61 (the row start60)	sum 1120.35 noBest 921.41 mean 23.34 m-te 11.14 T+ 21/48 c+ 26 => PAYS	entry late 50
+x0.08 limits from T-60, entry T-61 (the row start60), worst print of 15 s	sum 964.30 noBest 766.95 mean 20.09 m-te 7.96 T+ 21/48 c+ 26 => PAYS	entry late 50
+x0.08 limits from T-60, entry T-61 (the row start60), worst print of 55 s	sum 731.87 noBest 535.88 mean 15.25 m-te 2.92 T+ 21/48 c+ 25 => PAYS	entry late 50
+x0.03 entry T-61, limits from T-30	sum 903.20 noBest 560.51 mean 18.82 m-te 5.58 T+ 29/48 c+ 49 => PAYS	entry late 50
+x0.08 entry T-61, limits from T-30	sum 1127.65 noBest 811.27 mean 23.49 m-te 10.10 T+ 21/48 c+ 25 => PAYS	entry late 50
+x0.08 entry T-61, limits from T-30, worst print of 15 s	sum 973.10 noBest 658.25 mean 20.27 m-te 7.05 T+ 20/48 c+ 24 => PAYS	entry late 50
+x0.08 entry T-61, limits from T-30, worst print of 55 s	sum 742.09 noBest 428.40 mean 15.46 m-te 2.24 T+ 20/48 c+ 23 => PAYS	entry late 50
+x0.03 entry T-60, limits from T-30	sum 894.12 noBest 551.80 mean 18.63 m-te 5.38 T+ 28/48 c+ 47 => PAYS	entry late 55
+x0.08 entry T-60, limits from T-30	sum 1117.98 noBest 802.01 mean 23.29 m-te 9.82 T+ 21/48 c+ 25 => PAYS	entry late 55
+x0.08 entry T-60, limits from T-30, worst print of 15 s	sum 800.79 noBest 495.92 mean 16.68 m-te 3.70 T+ 18/48 c+ 22 => PAYS	entry late 55
+x0.08 entry T-60, limits from T-30, worst print of 55 s	sum 529.75 noBest 229.27 mean 11.04 m-te -2.20 T+ 17/48 c+ 22 => not shown	entry late 55
+x0.03 entry T-240, limits from T-30	sum 929.83 noBest 569.26 mean 19.37 m-te 5.61 T+ 29/48 c+ 49 => PAYS	entry late 55
+x0.08 entry T-240, limits from T-30	sum 1137.91 noBest 804.76 mean 23.71 m-te 9.96 T+ 22/48 c+ 25 => PAYS	entry late 55
+x0.08 entry T-240, limits from T-30, worst print of 15 s	sum 987.55 noBest 656.79 mean 20.57 m-te 6.76 T+ 20/48 c+ 24 => PAYS	entry late 55
+x0.08 entry T-240, limits from T-30, worst print of 55 s	sum 844.52 noBest 515.34 mean 17.59 m-te 3.59 T+ 20/48 c+ 24 => PAYS	entry late 55
+leg 1000 share 1	sum 2223.21 noBest 1739.48 mean 46.32 m-te 22.81 T+ 22/48 c+ 26 => PAYS	entry late 43
+leg 5000 share 1	sum 11487.46 noBest 9081.43 mean 239.32 m-te 124.28 T+ 23/48 c+ 27 => PAYS	entry late 43
+leg 5000 share 0.1	sum 7380.81 noBest 4977.62 mean 153.77 m-te 48.27 T+ 22/48 c+ 26 => PAYS	entry late 43
+leg 2000 share 0.1	sum 4061.38 noBest 3099.92 mean 84.61 m-te 39.13 T+ 23/48 c+ 27 => PAYS	entry late 43
+leg 1000 share 0.1	sum 2249.74 noBest 1768.85 mean 46.87 m-te 23.68 T+ 23/48 c+ 27 => PAYS	entry late 43
+limits from T-60 without the contracts posted later, worst print 0 s	sum 1211.29 noBest 1012.35 mean 26.33 m-te 14.19 T+ 21/46 c+ 26 => PAYS
+limits from T-60 without the contracts posted later, worst print 55 s	sum 921.52 noBest 725.53 mean 20.03 m-te 8.57 T+ 21/46 c+ 25 => PAYS
+one side of the entry minute under 5000 $: 38, under 500 $: 12
+mean spread % on time 0.388 (41), late 0.039 (43)
+sells: F at first fill against entry %: MDT +0.2, KEY -1.2, BOND -2.5, REEF -7.4, AMB -1.4, BNX -12.9, LINA -7.9, ALPACA -4.5, MEMEFI -9.4, LEVER -23.5, BSW -7.4, ALPHA +12.2, NEIROETH -5.6, UXLINK -8.9, BAKE +4.7, HIFI +0.0, SLERF +1.2, FLM -14.6, PORT3 -20.6, SKATE -15.3, VOXEL +0.9, AIA -19.8
