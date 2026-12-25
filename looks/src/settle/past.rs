@@ -92,7 +92,8 @@ pub fn found(u: &Universe, release: i64, title: &str, text: &str) -> Vec<Found> 
     let mut ban: BTreeMap<String, i64> = BTreeMap::new();
     let (mut all_settle, mut all_ban) = (None, None);
     let mut section = None;
-    for line in text.lines() {
+    // a paragraph says the settlement and the ban in two sentences
+    for line in text.lines().flat_map(|l| l.split(". ")) {
         let low = line.to_lowercase();
         let at = stamps(line, release);
         let futures =
@@ -306,7 +307,8 @@ fn table(a: &Args, events: &[PastEvent]) -> Result<String> {
             }
         }
         let (usd, last) = volume(dir, e)?;
-        let at_t = last.is_some_and(|t| (e.settle - 30 * MIN..e.settle).contains(&t));
+        // the minute that opens at T holds the settlement's own block
+        let at_t = last.is_some_and(|t| (e.settle - 30 * MIN..=e.settle + 2 * MIN).contains(&t));
         let _ = writeln!(
             rows,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{usd:.0}\t{}",
