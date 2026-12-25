@@ -25,6 +25,8 @@ pub struct Args {
     /// `rows.tsv` of H-555 (only `coin`, `s`, `held` are read)
     pub rows: PathBuf,
     pub marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    pub more: PathBuf,
     pub tape: PathBuf,
     /// `blow-orders.tsv` of one grid of the live strategy
     pub orders: PathBuf,

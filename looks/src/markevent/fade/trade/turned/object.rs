@@ -1,6 +1,7 @@
 //! The rows read: every row of the mark of 1 % and more of the open half, each with what the prints say of it. A stored row of rule 1
 //! that is not held is flagged. No row of a closed day is read, and no print of one.
 
+use super::super::super::merged;
 use super::super::super::rec::{self, way};
 use super::super::tape::{load, open_run};
 use super::inputs::{open_stamp, Inputs, Stored, Venue};
@@ -9,7 +10,7 @@ use super::Args;
 use crate::markevent::{rows, DAY_MS, DROPPED, HOUR_MS, LAST_DAY};
 use alpha::wickentry::blowlist::grid_step;
 use alpha::wickentry::tape::CoinTape;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -186,7 +187,11 @@ fn one(tape: &mut CoinTape, coin: &str, x: Want, step: f64, spot: &[Spot]) -> Re
 
 /// One coin's rows.
 fn of_coin(a: &Args, inputs: &Inputs, coin: &str, stored: &[&Stored]) -> Result<Vec<Obs>> {
-    let want = wanted(&rows::load(&a.marks, coin)?, stored)?;
+    let marks = merged(
+        rows::load(&a.marks, coin).unwrap_or_default(),
+        rows::load(&a.more, coin).unwrap_or_default(),
+    );
+    let want = wanted(&marks, stored)?;
     if want.is_empty() {
         return Ok(Vec::new());
     }
@@ -204,24 +209,25 @@ fn of_coin(a: &Args, inputs: &Inputs, coin: &str, stored: &[&Stored]) -> Result<
     Ok(out)
 }
 
-/// The coins of the mark's store, the dropped one out.
-fn coins(dir: &Path) -> Result<Vec<String>> {
-    let mut out = Vec::new();
-    for e in std::fs::read_dir(dir)? {
-        let name = e?.file_name().to_string_lossy().into_owned();
-        if let Some(coin) = name.strip_suffix(".mk") {
-            if coin != DROPPED {
-                out.push(coin.to_string());
+/// The coins of the two mark stores, the dropped one out.
+fn coins(dirs: [&Path; 2]) -> Result<Vec<String>> {
+    let mut out = BTreeSet::new();
+    for dir in dirs {
+        for e in std::fs::read_dir(dir).with_context(|| dir.display().to_string())? {
+            let name = e?.file_name().to_string_lossy().into_owned();
+            if let Some(coin) = name.strip_suffix(".mk") {
+                if coin != DROPPED {
+                    out.insert(coin.to_string());
+                }
             }
         }
     }
-    out.sort();
-    Ok(out)
+    Ok(out.into_iter().collect())
 }
 
 /// Every row, coin by coin on `a.threads` threads, in the order of coin and stamp.
 pub fn observe(a: &Args, inputs: &Inputs) -> Result<Vec<Obs>> {
-    let coins = coins(&a.marks)?;
+    let coins = coins([&a.marks, &a.more])?;
     let mut stored: BTreeMap<&str, Vec<&Stored>> = BTreeMap::new();
     for r in &inputs.stored {
         stored.entry(r.coin.as_str()).or_default().push(r);

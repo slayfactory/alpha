@@ -34,6 +34,9 @@ struct StickTurnArgs {
     rows: PathBuf,
     #[arg(long, default_value = "/dev/shm/tk1125-mark")]
     marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long, default_value = "/dev/shm/tk1125-mev-mark")]
+    more: PathBuf,
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
     tape: PathBuf,
     /// `blow-orders.tsv` of one grid of the live strategy
