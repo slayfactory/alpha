@@ -1,0 +1,247 @@
+== 1. rows (grid 0): set flight life | lots before the deposit | lots $ fall | at live's fall | mean fall below the top, all losing days, five worst days, worst day | fall from - to | fills later than the life
+fine 4 live	416	409	956	52.4	956	6.3	-213	-121	-28.7	23.10 19:49 - 24.10 01:30	0 (at the last ms 0)
+fine 4 50 ms	216	215	792	33.4	1244	2.5	-101	-67	-29.3	23.10 19:24 - 23.10 23:32	0 (at the last ms 0)
+fine 4 1 s	290	286	903	37.4	1267	3.5	-140	-78	-29.3	12.10 16:28 - 17.10 00:35	0 (at the last ms 0)
+fine 5 live	403	396	807	48.7	807	5.2	-219	-90	-20.7	23.10 19:49 - 24.10 01:30	0 (at the last ms 0)
+fine 5 50 ms	188	187	627	27.7	1102	2.7	-148	-78	-25.4	11.10 06:16 - 13.10 15:20	0 (at the last ms 0)
+fine 5 1 s	272	268	729	38.2	929	3.8	-165	-72	-22.0	11.10 06:16 - 13.10 15:20	0 (at the last ms 0)
+fine 6 live	395	387	658	52.6	658	8.9	-233	-92	-21.4	23.10 19:49 - 24.10 01:30	0 (at the last ms 0)
+fine 6 50 ms	183	183	510	66.4	404	7.2	-183	-100	-46.7	11.10 10:57 - 13.10 15:20	0 (at the last ms 2)
+fine 6 1 s	261	257	640	45.0	748	5.9	-170	-81	-21.4	11.10 10:57 - 13.10 15:20	0 (at the last ms 0)
+fine 8 live	372	366	522	47.2	522	9.1	-268	-108	-26.9	23.10 19:49 - 25.10 06:48	0 (at the last ms 0)
+fine 8 50 ms	146	146	394	25.7	723	4.4	-144	-62	-18.9	20.10 02:03 - 22.10 07:59	0 (at the last ms 0)
+fine 8 1 s	229	226	505	38.6	617	5.6	-182	-72	-18.9	11.12 10:24 - 13.12 03:02	0 (at the last ms 0)
+every 4 live	1325	1143	1257	144.1	1257	22.7	-540	-251	-90.8	05.12 00:15 - 11.12 06:36	0 (at the last ms 0)
+every 4 50 ms	498	471	885	80.8	1579	9.0	-273	-144	-63.9	12.10 21:45 - 13.10 15:20	0 (at the last ms 2)
+every 4 1 s	853	744	1220	94.5	1860	13.3	-319	-154	-59.5	11.10 06:16 - 13.10 15:20	0 (at the last ms 0)
+every 5 live	1295	1118	1030	172.5	1030	33.7	-579	-261	-93.7	05.12 00:15 - 10.12 17:37	0 (at the last ms 0)
+every 5 50 ms	442	420	642	91.4	1212	11.7	-292	-133	-46.8	11.10 06:16 - 13.10 15:20	0 (at the last ms 3)
+every 5 1 s	813	710	947	118.1	1383	21.1	-404	-187	-50.2	11.10 06:16 - 13.10 15:20	0 (at the last ms 1)
+every 6 live	1289	1111	861	188.3	861	40.1	-640	-268	-97.9	05.12 00:15 - 11.12 15:23	0 (at the last ms 0)
+every 6 50 ms	433	413	564	86.1	1235	21.3	-438	-202	-74.0	05.10 04:29 - 05.10 17:46	0 (at the last ms 3)
+every 6 1 s	804	700	878	115.0	1438	27.8	-538	-225	-61.7	12.10 01:24 - 13.10 15:20	0 (at the last ms 1)
+every 8 live	1249	1074	783	160.7	783	32.1	-558	-250	-86.4	05.12 00:15 - 12.12 09:55	0 (at the last ms 0)
+every 8 50 ms	357	340	382	81.8	751	14.1	-330	-131	-41.3	03.10 19:14 - 05.10 08:40	0 (at the last ms 1)
+every 8 1 s	744	643	763	91.2	1344	17.9	-423	-157	-40.4	03.10 19:14 - 05.10 08:31	0 (at the last ms 0)
+rest 4 live	909	748	306	148.5	306	53.8	-621	-240	-83.4	05.12 00:15 - 12.12 05:29	0 (at the last ms 0)
+rest 4 50 ms	282	261	91	85.1	158	34.9	-349	-145	-57.0	04.10 12:00 - 03.11 05:51	0 (at the last ms 2)
+rest 4 1 s	563	469	314	107.6	434	37.3	-448	-153	-49.3	12.11 15:08 - 25.11 08:39	0 (at the last ms 0)
+rest 5 live	892	735	246	208.5	246	59.7	-644	-274	-88.2	05.12 00:15 - 17.12 00:00	0 (at the last ms 0)
+rest 5 50 ms	254	238	32	111.2	60	37.7	-354	-137	-34.3	03.10 14:53 - 03.11 05:51	0 (at the last ms 3)
+rest 5 1 s	541	452	233	158.5	306	41.5	-504	-183	-41.9	05.12 00:15 - 18.12 08:37	0 (at the last ms 1)
+rest 6 live	894	732	235	175.1	235	52.0	-695	-288	-86.4	05.12 00:15 - 12.12 05:29	0 (at the last ms 0)
+rest 6 50 ms	250	234	42	115.3	64	51.9	-423	-172	-75.5	04.10 12:00 - 29.10 21:57	0 (at the last ms 1)
+rest 6 1 s	543	449	259	126.8	358	36.0	-567	-219	-63.1	14.11 12:38 - 28.11 22:39	0 (at the last ms 1)
+rest 8 live	877	719	264	170.2	264	49.9	-650	-296	-81.3	05.12 00:15 - 12.12 05:29	0 (at the last ms 0)
+rest 8 50 ms	211	197	-18	137.6	-22	82.0	-389	-178	-88.9	04.10 12:00 - 03.12 06:03	0 (at the last ms 1)
+rest 8 1 s	515	424	247	127.2	330	33.2	-517	-237	-76.2	05.12 00:15 - 12.12 09:51	0 (at the last ms 0)
+
+== 2. live's nine lots of the evening, 4 ms, fine
+23.10 19:55 IRYSUSDT -1	-12.8 $	ms from the start 9	in 1 s: true	in 50 ms: true
+23.10 19:59 IRYSUSDT 1	-4.3 $	ms from the start 2160	in 1 s: false	in 50 ms: false
+23.10 21:36 AGTUSDT 1	-4.8 $	ms from the start 2089	in 1 s: false	in 50 ms: false
+23.10 23:31 AGTUSDT 1	-5.5 $	ms from the start 10	in 1 s: true	in 50 ms: true
+24.10 00:25 BIRBUSDT -1	-5.6 $	ms from the start 3201	in 1 s: false	in 50 ms: false
+24.10 00:35 BIRBUSDT -1	-6.8 $	ms from the start 2527	in 1 s: false	in 50 ms: false
+24.10 00:43 BIRBUSDT 1	-2.1 $	ms from the start 500	in 1 s: true	in 50 ms: false
+24.10 00:44 BIRBUSDT 1	-5.9 $	ms from the start 1758	in 1 s: false	in 50 ms: false
+24.10 01:30 IRYSUSDT 1	-4.7 $	ms from the start 776	in 1 s: true	in 50 ms: false
+
+== 3. without: set flight case | live $ / fall | 1 s $ / fall / at live's fall (lead) | 50 ms the same
+fine 4 all	956 / 52.4	903 / 37.4 / 1267 (+311)	[live 956 / 52.4] 792 / 33.4 / 1244 (+287)
+fine 4 without the evening	1009 / 38.6	928 / 37.4 / 960 (-49)	[live 1009 / 38.6] 810 / 32.6 / 961 (-48)
+fine 4 without 24.10	981 / 38.6	910 / 37.4 / 941 (-41)	[live 981 / 38.6] 792 / 33.4 / 916 (-65)
+fine 4 without the three days 1 s saves most on (07.12 24.10 08.11 | 24.10 07.11 07.12)	974 / 55.0	864 / 37.4 / 1273 (+299)	[live 1022 / 35.2] 787 / 33.4 / 831 (-192)
+fine 4 without the three coins it saves most on (POWERUSDT BIRBUSDT JCTUSDT | BIRBUSDT JCTUSDT QUSDT)	947 / 38.6	833 / 37.4 / 861 (-86)	[live 949 / 38.6] 737 / 33.4 / 853 (-96)
+fine 4 without IRYSUSDT, BIRBUSDT, AGTUSDT	854 / 38.6	788 / 33.5 / 907 (+53)	[live 854 / 38.6] 738 / 32.5 / 878 (+23)
+fine 5 all	807 / 48.7	729 / 38.2 / 929 (+122)	[live 807 / 48.7] 627 / 27.7 / 1102 (+295)
+fine 5 without the evening	855 / 37.2	748 / 38.2 / 728 (-127)	[live 855 / 37.2] 640 / 27.7 / 858 (+3)
+fine 5 without 24.10	823 / 37.2	725 / 38.2 / 706 (-117)	[live 823 / 37.2] 617 / 27.7 / 827 (+4)
+fine 6 all	658 / 52.6	640 / 45.0 / 748 (+90)	[live 658 / 52.6] 510 / 66.4 / 404 (-254)
+fine 6 without the evening	711 / 46.5	663 / 45.0 / 686 (-25)	[live 711 / 46.5] 526 / 66.4 / 369 (-342)
+fine 6 without 24.10	676 / 46.5	636 / 45.0 / 658 (-17)	[live 676 / 46.5] 499 / 66.4 / 350 (-326)
+fine 8 all	522 / 47.2	505 / 38.6 / 617 (+95)	[live 522 / 47.2] 394 / 25.7 / 723 (+201)
+fine 8 without the evening	568 / 46.8	512 / 38.6 / 620 (+52)	[live 568 / 46.8] 394 / 25.7 / 717 (+148)
+fine 8 without 24.10	548 / 46.8	512 / 38.6 / 620 (+72)	[live 548 / 46.8] 394 / 25.7 / 717 (+169)
+every 4 all	1257 / 144.1	1220 / 94.5 / 1860 (+603)	[live 1257 / 144.1] 885 / 80.8 / 1579 (+322)
+every 4 without the evening	1268 / 144.1	1230 / 94.5 / 1876 (+607)	[live 1268 / 144.1] 889 / 80.8 / 1585 (+317)
+every 4 without 24.10	1262 / 144.1	1218 / 94.5 / 1857 (+595)	[live 1262 / 144.1] 872 / 80.8 / 1556 (+294)
+every 4 without the three days 1 s saves most on (05.12 08.10 07.12 | 05.12 07.12 28.11)	1379 / 95.5	1216 / 94.5 / 1229 (-150)	[live 1403 / 95.5] 843 / 80.8 / 997 (-405)
+every 4 without the three coins it saves most on (POWERUSDT BULLAUSDT NAORISUSDT | BULLAUSDT QUSDT GUAUSDT)	1294 / 95.5	1222 / 94.5 / 1235 (-59)	[live 1343 / 111.1] 836 / 86.5 / 1074 (-269)
+every 4 without IRYSUSDT, BIRBUSDT, AGTUSDT	1034 / 132.4	1070 / 97.7 / 1450 (+416)	[live 1034 / 132.4] 814 / 80.8 / 1334 (+301)
+every 5 all	1030 / 172.5	947 / 118.1 / 1383 (+354)	[live 1030 / 172.5] 642 / 91.4 / 1212 (+183)
+every 5 without the evening	1050 / 172.5	964 / 118.1 / 1408 (+358)	[live 1050 / 172.5] 653 / 91.4 / 1233 (+183)
+every 5 without 24.10	1036 / 172.5	947 / 118.1 / 1383 (+347)	[live 1036 / 172.5] 632 / 91.4 / 1193 (+157)
+every 6 all	861 / 188.3	878 / 115.0 / 1438 (+577)	[live 861 / 188.3] 564 / 86.1 / 1235 (+374)
+every 6 without the evening	885 / 188.3	899 / 115.0 / 1472 (+588)	[live 885 / 188.3] 578 / 86.1 / 1265 (+381)
+every 6 without 24.10	868 / 188.3	878 / 115.0 / 1438 (+570)	[live 868 / 188.3] 554 / 86.1 / 1212 (+344)
+every 8 all	783 / 160.7	763 / 91.2 / 1344 (+561)	[live 783 / 160.7] 382 / 81.8 / 751 (-32)
+every 8 without the evening	801 / 160.7	768 / 91.2 / 1353 (+552)	[live 801 / 160.7] 380 / 81.8 / 747 (-54)
+every 8 without 24.10	802 / 160.7	773 / 91.2 / 1362 (+560)	[live 802 / 160.7] 382 / 81.8 / 751 (-51)
+rest 4 all	306 / 148.5	314 / 107.6 / 434 (+128)	[live 306 / 148.5] 91 / 85.1 / 158 (-148)
+rest 4 without the evening	265 / 148.5	300 / 107.6 / 414 (+149)	[live 265 / 148.5] 76 / 99.6 / 114 (-152)
+rest 4 without 24.10	287 / 148.5	306 / 107.6 / 422 (+136)	[live 287 / 148.5] 78 / 97.5 / 119 (-168)
+rest 4 without the three days 1 s saves most on (05.12 03.12 16.12 | 05.12 12.10 28.11)	412 / 115.4	316 / 107.6 / 338 (-73)	[live 463 / 115.4] 80 / 83.4 / 110 (-353)
+rest 4 without the three coins it saves most on (BULLAUSDT NAORISUSDT STBLUSDT | BULLAUSDT GUAUSDT TAKEUSDT)	372 / 116.9	344 / 91.2 / 441 (+68)	[live 433 / 149.0] 109 / 120.7 / 135 (-298)
+rest 4 without IRYSUSDT, BIRBUSDT, AGTUSDT	168 / 145.2	274 / 106.9 / 373 (+204)	[live 168 / 145.2] 73 / 96.6 / 110 (-58)
+rest 5 all	246 / 208.5	233 / 158.5 / 306 (+61)	[live 246 / 208.5] 32 / 111.2 / 60 (-185)
+rest 5 without the evening	217 / 208.5	231 / 158.5 / 304 (+87)	[live 217 / 208.5] 30 / 113.2 / 56 (-162)
+rest 5 without 24.10	236 / 208.5	237 / 158.5 / 312 (+76)	[live 236 / 208.5] 32 / 111.2 / 60 (-176)
+rest 6 all	235 / 175.1	259 / 126.8 / 358 (+123)	[live 235 / 175.1] 42 / 115.3 / 64 (-171)
+rest 6 without the evening	206 / 175.1	257 / 126.8 / 355 (+149)	[live 206 / 175.1] 40 / 117.3 / 60 (-146)
+rest 6 without 24.10	225 / 175.1	263 / 126.8 / 362 (+138)	[live 225 / 175.1] 42 / 115.3 / 64 (-160)
+rest 8 all	264 / 170.2	247 / 127.2 / 330 (+67)	[live 264 / 170.2] -18 / 137.6 / -22 (-286)
+rest 8 without the evening	235 / 170.2	245 / 127.2 / 327 (+93)	[live 235 / 170.2] -20 / 139.7 / -24 (-259)
+rest 8 without 24.10	256 / 170.2	250 / 127.2 / 334 (+78)	[live 256 / 170.2] -18 / 137.6 / -22 (-278)
+
+== 4. as many lots taken out of live at random, whole blows (10 000 draws): share of draws as good as the life; one cut, best of 10
+fine 1 s: out 123 of 409 lots, 407 blows
+  $ 903 (random 669): 0.002 / 0.02
+  fall 37.4 (random 48.4): 0.078 / 0.55
+  $ at live's fall 1267 (random 714, best of 10 1051; live 956): 0.011 / 0.11
+  mean fall 3.5 (live 6.3, random 5.9): 0.027 / 0.24
+  losing days -140 (live -213, random -189): 0.040 / 0.33
+  five worst days -78 (live -121, random -100): 0.046 / 0.37
+fine 50 ms: out 194 of 409 lots, 407 blows
+  $ 792 (random 502): 0.000 / 0.00
+  fall 33.4 (random 47.6): 0.065 / 0.49
+  $ at live's fall 1244 (random 545, best of 10 917; live 956): 0.005 / 0.05
+  mean fall 2.5 (live 6.3, random 6.0): 0.007 / 0.07
+  losing days -101 (live -213, random -171): 0.008 / 0.08
+  five worst days -67 (live -121, random -87): 0.062 / 0.47
+fine 1 s, without the evening: out 118 of 400 lots, 398 blows
+  $ 928 (random 710): 0.003 / 0.02
+  fall 37.4 (random 43.3): 0.215 / 0.91
+  $ at live's fall 960 (random 629, best of 10 908; live 1009): 0.042 / 0.35
+  mean fall 3.3 (live 5.6, random 5.4): 0.051 / 0.41
+  losing days -133 (live -188, random -170): 0.083 / 0.58
+  five worst days -78 (live -112, random -95): 0.104 / 0.67
+fine 50 ms, without the evening: out 187 of 400 lots, 398 blows
+  $ 810 (random 536): 0.001 / 0.00
+  fall 32.6 (random 42.6): 0.118 / 0.72
+  $ at live's fall 961 (random 482, best of 10 777; live 1009): 0.011 / 0.11
+  mean fall 2.5 (live 5.6, random 5.5): 0.019 / 0.17
+  losing days -101 (live -188, random -156): 0.026 / 0.23
+  five worst days -67 (live -112, random -84): 0.110 / 0.69
+every 1 s: out 399 of 1143 lots, 1138 blows
+  $ 1220 (random 820): 0.001 / 0.01
+  fall 94.5 (random 107.9): 0.292 / 0.97
+  $ at live's fall 1860 (random 1082, best of 10 1746; live 1257): 0.043 / 0.35
+  mean fall 13.3 (live 22.7, random 19.0): 0.162 / 0.83
+  losing days -319 (live -540, random -434): 0.022 / 0.20
+  five worst days -154 (live -251, random -199): 0.057 / 0.44
+every 50 ms: out 672 of 1143 lots, 1138 blows
+  $ 885 (random 519): 0.003 / 0.03
+  fall 80.8 (random 89.6): 0.354 / 0.99
+  $ at live's fall 1579 (random 819, best of 10 1567; live 1257): 0.062 / 0.47
+  mean fall 9.0 (live 22.7, random 16.8): 0.074 / 0.54
+  losing days -273 (live -540, random -356): 0.076 / 0.55
+  five worst days -144 (live -251, random -155): 0.346 / 0.99
+every 1 s, without the evening: out 391 of 1129 lots, 1124 blows
+  $ 1230 (random 829): 0.001 / 0.01
+  fall 94.5 (random 108.0): 0.299 / 0.97
+  $ at live's fall 1876 (random 1100, best of 10 1762; live 1268): 0.043 / 0.36
+  mean fall 13.4 (live 22.6, random 18.9): 0.164 / 0.83
+  losing days -323 (live -535, random -429): 0.025 / 0.23
+  five worst days -154 (live -251, random -199): 0.051 / 0.41
+every 50 ms, without the evening: out 662 of 1129 lots, 1124 blows
+  $ 889 (random 525): 0.003 / 0.02
+  fall 80.8 (random 89.5): 0.358 / 0.99
+  $ at live's fall 1585 (random 832, best of 10 1552; live 1268): 0.061 / 0.46
+  mean fall 9.0 (live 22.6, random 16.7): 0.073 / 0.53
+  losing days -273 (live -535, random -353): 0.077 / 0.55
+  five worst days -144 (live -251, random -154): 0.343 / 0.99
+rest 1 s: out 279 of 748 lots, 745 blows
+  $ 314 (random 191): 0.111 / 0.69
+  fall 107.6 (random 119.6): 0.312 / 0.98
+  $ at live's fall 434 (random 236, best of 10 542; live 306): 0.143 / 0.79
+  mean fall 37.3 (live 53.8, random 38.1): 0.473 / 1.00
+  losing days -448 (live -621, random -476): 0.299 / 0.97
+  five worst days -153 (live -240, random -181): 0.114 / 0.70
+rest 50 ms: out 487 of 748 lots, 745 blows
+  $ 91 (random 105): 0.552 / 1.00
+  fall 85.1 (random 94.9): 0.366 / 0.99
+  $ at live's fall 158 (random 165, best of 10 561; live 306): 0.512 / 1.00
+  mean fall 34.9 (live 53.8, random 28.4): 0.676 / 1.00
+  losing days -349 (live -621, random -335): 0.605 / 1.00
+  five worst days -145 (live -240, random -128): 0.756 / 1.00
+rest 1 s, without the evening: out 276 of 743 lots, 740 blows
+  $ 300 (random 164): 0.091 / 0.62
+  fall 107.6 (random 124.6): 0.262 / 0.95
+  $ at live's fall 414 (random 195, best of 10 479; live 265): 0.114 / 0.70
+  mean fall 38.9 (live 61.2, random 42.6): 0.389 / 0.99
+  losing days -452 (live -622, random -482): 0.284 / 0.96
+  five worst days -153 (live -240, random -182): 0.114 / 0.70
+rest 50 ms, without the evening: out 484 of 743 lots, 740 blows
+  $ 76 (random 92): 0.562 / 1.00
+  fall 99.6 (random 98.6): 0.511 / 1.00
+  $ at live's fall 114 (random 137, best of 10 525; live 265): 0.556 / 1.00
+  mean fall 38.4 (live 61.2, random 30.8): 0.667 / 1.00
+  losing days -349 (live -622, random -339): 0.575 / 1.00
+  five worst days -145 (live -240, random -128): 0.764 / 1.00
+
+== 5. the lots the life leaves out of live and the kept ones (before the deposit): lots, R, R a lot, won of 100; kept less left out, R a lot [coin-days 95 of 100]
+4 ms 1 s fine	kept 290 186 +0.64 61	out 126 16 +0.13 46	new 0 -0 -0.00 0	+0.51 [+0.21; +0.84]
+5 ms 1 s fine	kept 272 152 +0.56 60	out 131 21 +0.16 46	new 0 -0 -0.00 0	+0.39 [+0.10; +0.69]
+6 ms 1 s fine	kept 261 124 +0.48 56	out 134 10 +0.07 44	new 0 -0 -0.00 0	+0.40 [+0.10; +0.71]
+8 ms 1 s fine	kept 229 104 +0.45 55	out 143 9 +0.06 45	new 0 -0 -0.00 0	+0.39 [+0.10; +0.68]
+4 ms 1 s fine without the evening	kept 286 191 +0.67 62	out 121 22 +0.18 48	new 0 -0 -0.00 0	+0.49 [+0.18; +0.80]
+4 ms 1 s fine longs	kept 107 93 +0.87 65	out 55 21 +0.38 47	new 0 -0 -0.00 0	+0.49 [-0.10; +0.99]
+4 ms 1 s fine shorts	kept 183 94 +0.51 58	out 71 -5 -0.06 45	new 0 -0 -0.00 0	+0.57 [+0.15; +1.02]
+4 ms 1 s fine Oct	kept 148 102 +0.69 59	out 78 21 +0.27 46	new 0 -0 -0.00 0	+0.42 [+0.01; +0.83]
+4 ms 1 s fine Nov	kept 58 54 +0.92 69	out 27 0 +0.01 44	new 0 -0 -0.00 0	+0.91 [+0.16; +1.57]
+4 ms 1 s fine Dec	kept 84 31 +0.36 58	out 21 -5 -0.24 48	new 0 -0 -0.00 0	+0.61 [-0.04; +1.18]
+4 ms 1 s rest	kept 562 93 +0.17 44	out 347 -16 -0.05 44	new 1 5 +4.87 100	+0.21 [-0.03; +0.44]
+5 ms 1 s rest	kept 540 80 +0.15 44	out 352 -10 -0.03 45	new 1 5 +4.87 100	+0.18 [-0.06; +0.42]
+6 ms 1 s rest	kept 542 85 +0.16 45	out 352 -20 -0.06 44	new 1 5 +4.87 100	+0.21 [-0.04; +0.46]
+8 ms 1 s rest	kept 514 89 +0.17 45	out 363 -11 -0.03 44	new 1 5 +4.88 100	+0.20 [-0.05; +0.46]
+4 ms 1 s rest without the evening	kept 560 90 +0.16 44	out 344 -21 -0.06 43	new 1 5 +4.87 100	+0.22 [-0.02; +0.45]
+4 ms 1 s rest longs	kept 323 67 +0.21 46	out 179 10 +0.06 47	new 0 -0 -0.00 0	+0.15 [-0.18; +0.47]
+4 ms 1 s rest shorts	kept 239 26 +0.11 42	out 168 -26 -0.15 40	new 1 5 +4.87 100	+0.26 [-0.09; +0.65]
+4 ms 1 s rest Oct	kept 178 16 +0.09 44	out 101 -0 -0.00 46	new 1 5 +4.87 100	+0.09 [-0.30; +0.50]
+4 ms 1 s rest Nov	kept 144 24 +0.16 44	out 75 3 +0.05 48	new 0 -0 -0.00 0	+0.12 [-0.23; +0.47]
+4 ms 1 s rest Dec	kept 240 54 +0.23 44	out 171 -19 -0.11 40	new 0 -0 -0.00 0	+0.34 [-0.04; +0.73]
+4 ms 50 ms fine	kept 216 161 +0.75 65	out 200 42 +0.21 48	new 0 -0 -0.00 0	+0.54 [+0.20; +0.90]
+5 ms 50 ms fine	kept 188 128 +0.68 63	out 215 45 +0.21 48	new 0 -0 -0.00 0	+0.47 [+0.12; +0.82]
+6 ms 50 ms fine	kept 183 102 +0.56 59	out 212 32 +0.15 46	new 0 -0 -0.00 0	+0.41 [-0.00; +0.81]
+8 ms 50 ms fine	kept 146 79 +0.54 58	out 226 35 +0.15 47	new 0 -0 -0.00 0	+0.39 [-0.03; +0.80]
+4 ms 50 ms fine without the evening	kept 214 165 +0.77 65	out 193 49 +0.25 49	new 0 -0 -0.00 0	+0.52 [+0.21; +0.85]
+4 ms 50 ms fine longs	kept 72 72 +1.01 74	out 90 42 +0.46 48	new 0 -0 -0.00 0	+0.54 [+0.03; +1.10]
+4 ms 50 ms fine shorts	kept 144 89 +0.62 60	out 110 0 +0.00 47	new 0 -0 -0.00 0	+0.61 [+0.24; +1.00]
+4 ms 50 ms fine Oct	kept 112 84 +0.75 62	out 114 40 +0.35 47	new 0 -0 -0.00 0	+0.40 [-0.07; +0.92]
+4 ms 50 ms fine Nov	kept 51 57 +1.11 75	out 34 -3 -0.08 41	new 0 -0 -0.00 0	+1.19 [+0.51; +1.83]
+4 ms 50 ms fine Dec	kept 53 21 +0.39 60	out 52 5 +0.09 52	new 0 -0 -0.00 0	+0.29 [-0.24; +0.90]
+4 ms 50 ms rest	kept 282 16 +0.06 44	out 627 62 +0.10 44	new 0 -0 -0.00 0	-0.04 [-0.30; +0.20]
+5 ms 50 ms rest	kept 254 6 +0.02 43	out 638 64 +0.10 45	new 0 -0 -0.00 0	-0.08 [-0.33; +0.18]
+6 ms 50 ms rest	kept 250 8 +0.03 45	out 644 56 +0.09 44	new 0 -0 -0.00 0	-0.05 [-0.34; +0.22]
+8 ms 50 ms rest	kept 211 -2 -0.01 43	out 666 79 +0.12 45	new 0 -0 -0.00 0	-0.13 [-0.43; +0.19]
+4 ms 50 ms rest without the evening	kept 280 13 +0.05 43	out 624 56 +0.09 44	new 0 -0 -0.00 0	-0.04 [-0.29; +0.20]
+4 ms 50 ms rest longs	kept 172 30 +0.17 44	out 330 48 +0.15 48	new 0 -0 -0.00 0	+0.03 [-0.28; +0.35]
+4 ms 50 ms rest shorts	kept 110 -14 -0.12 44	out 297 14 +0.05 40	new 0 -0 -0.00 0	-0.17 [-0.58; +0.23]
+4 ms 50 ms rest Oct	kept 105 -11 -0.10 46	out 174 26 +0.15 44	new 0 -0 -0.00 0	-0.25 [-0.65; +0.12]
+4 ms 50 ms rest Nov	kept 88 18 +0.20 43	out 131 9 +0.07 47	new 0 -0 -0.00 0	+0.13 [-0.25; +0.53]
+4 ms 50 ms rest Dec	kept 89 9 +0.10 42	out 322 26 +0.08 43	new 0 -0 -0.00 0	+0.02 [-0.44; +0.49]
+
+== 6. are the flights separate tries: live's lots left out by 1 s at 4 ms that are left out (or filled within 1 s) at the other flight; correlation of the day differences 1 s - live
+fine 3305	5 ms: 119 of 126 left out again, corr of days 0.90	6 ms: 119 of 126 left out again, corr of days 0.91	8 ms: 119 of 126 left out again, corr of days 0.87
+fine 3301	5 ms: 191 of 200 left out again, corr of days 0.94	6 ms: 190 of 200 left out again, corr of days 0.93	8 ms: 192 of 200 left out again, corr of days 0.93
+every 3305	5 ms: 458 of 473 left out again, corr of days 0.95	6 ms: 456 of 473 left out again, corr of days 0.94	8 ms: 455 of 473 left out again, corr of days 0.90
+every 3301	5 ms: 802 of 827 left out again, corr of days 0.95	6 ms: 801 of 827 left out again, corr of days 0.95	8 ms: 802 of 827 left out again, corr of days 0.95
+
+== 7. the worst lot of 50 ms at 6 ms, fine
+13.10 15:20 我踏马来了USDT -1 fill 0.012027 -> 0.012422 (13.10 15:20) size 349 $ -32.22 model -11.63 how 4 ms from the start 9 known true
+live has it before the deposit: true; the deposit keeps it: false
+turned away 8: 06.10 11:36 NMRUSDT 4.2 $ | 13.10 15:20 我踏马来了USDT -32.2 $ | 13.10 15:20 BTWUSDT 1.3 $ | 23.10 19:24 IRYSUSDT -4.4 $ | 23.10 19:30 IRYSUSDT 25.9 $ | 05.11 06:50 MAGMAUSDT -5.4 $ | 04.12 22:47 BTWUSDT 9.1 $ | 04.12 22:47 CTUSDT 13.0 $
+live holds then: 13.10 15:20 BTWUSDT -1 size 180, till 13.10 15:20, -6.96 $, ms from the start 62
+1 s keeps it: false
+50 ms without it: $ 542 fall 37.8, at live's fall 755; with it S { n: 183, usd: 509.62036327159774, fall: 66.3733967849895, mean_fall: 7.215756645775118, lose: -183.00221477546597, five: -100.310592989373, worst: -46.68155493710327 }
+live with it (no deposit asked): $ 626 fall 78.8
+  4 ms live: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  4 ms 50 ms: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  4 ms 1 s: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  5 ms live: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  5 ms 50 ms: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  5 ms 1 s: 13.10 15:20 sd -1 size 155 3.23 $ from the start 18 ms, held 10231 ms
+  6 ms live: 13.10 15:20 sd -1 size 349 -32.22 $ from the start 9 ms, held 19 ms
+  6 ms 50 ms: 13.10 15:20 sd -1 size 349 -32.22 $ from the start 9 ms, held 19 ms
+  6 ms 1 s: 13.10 15:20 sd -1 size 349 -32.22 $ from the start 9 ms, held 19 ms
