@@ -7,7 +7,8 @@
 //! * Tip = the furthest price from the fill's print on until the price has come back by half (`half`) or the whole (`whole`) of the
 //!   way from the start to the tip so far, `TIP_MS` at most. Both tips are printed (the critic on H-574).
 //! * Share left = (tip - fill) / (tip - start).
-//! * Further out = the live cell has a lot of the same grid and stick, filled at or after this one at a price further out.
+//! * Further out = after this lot's fill the live cell filled the same grid, coin and side again within `TIP_MS`, more than 0.1 %
+//!   further out (the critic's match on H-574: 60 s, over 0.1 %).
 
 use anyhow::{ensure, Context, Result};
 use std::collections::HashMap;
@@ -28,6 +29,8 @@ const LEFT_OUT: &str = "LYNUSDT";
 const CUTS: [f64; 3] = [1.0 / 5.0, 1.0 / 4.0, 1.0 / 3.0];
 /// A share exactly on a cut (1 tick of 3) counts inside it, whatever the float error.
 const TIE: f64 = 1e-9;
+/// A later fill counts as further out by more than this part of the price.
+const FURTHER: f64 = 0.001;
 /// The two tips: the part of the way that must come back to end the stick.
 const TIPS: [(&str, f64); 2] = [("half", 0.5), ("whole", 1.0)];
 
@@ -69,9 +72,7 @@ struct One {
     usd: f64,
     /// the stick's start; NaN = no stick
     start: f64,
-    /// the grid and the stick's `t0`, for `further`
     grid: String,
-    t0: i64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -144,14 +145,14 @@ fn read_lots(path: &Path, sticks: &Sticks) -> Result<Vec<One>> {
             continue;
         }
         let (sd, t_in): (i8, i64) = (tsv::parse(sd)?, tsv::parse(t_in)?);
-        let (t0, start) = sticks
+        let start = sticks
             .get(&(coin.to_string(), sd))
             .and_then(|v| {
                 v.iter()
                     .rev()
                     .find(|x| x.0 <= t_in && t_in - x.0 < STICK_MS)
             })
-            .map_or((0, f64::NAN), |x| *x);
+            .map_or(f64::NAN, |x| x.1);
         out.push(One {
             coin: coin.to_string(),
             sd,
@@ -162,24 +163,22 @@ fn read_lots(path: &Path, sticks: &Sticks) -> Result<Vec<One>> {
             usd: tsv::parse(usd)?,
             start,
             grid: grid.to_string(),
-            t0,
         });
     }
     Ok(out)
 }
 
-/// Live has a lot of the same grid and stick filled at or after `l` at a price further out.
+/// Live filled further out on the same stick after `l`: the same grid, coin and side, within `TIP_MS`, by over `FURTHER`.
 fn further(l: &One, live: &[One]) -> bool {
     let dir = -f64::from(l.sd);
-    l.start.is_finite()
-        && live.iter().any(|x| {
-            x.t0 == l.t0
-                && x.sd == l.sd
-                && x.grid == l.grid
-                && x.coin == l.coin
-                && x.t_in >= l.t_in
-                && dir * (x.price - l.price) > 0.0
-        })
+    live.iter().any(|x| {
+        x.grid == l.grid
+            && x.coin == l.coin
+            && x.sd == l.sd
+            && x.t_in > l.t_in
+            && x.t_in - l.t_in <= TIP_MS
+            && dir * (x.price - l.price) > l.price * FURTHER
+    })
 }
 
 fn row(v: &[(&One, Left)], tip: usize, live: &[One]) -> Vec<String> {
