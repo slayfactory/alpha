@@ -1,0 +1,28 @@
+set life tip | lots | a fifth / a quarter / a third or less left, of 100 | the third less live, points [the wider band] | R of the lots in the last third / of the rest
+fine live back by half	416	65 / 72 / 77		294 / -92
+fine 50 ms back by half	216	78 / 85 / 87	+9.9 [+5.8; +14.0]	190 / -29
+fine 1 s back by half	290	73 / 79 / 82	+5.3 [+1.9; +8.4]	235 / -48
+fine live back by the whole way	416	48 / 56 / 63		303 / -101
+fine 50 ms back by the whole way	216	52 / 62 / 69	+5.5 [+1.4; +10.0]	205 / -44
+fine 1 s back by the whole way	290	51 / 61 / 68	+4.1 [+0.5; +7.9]	250 / -63
+fine live 60 s, no return asked	416	45 / 54 / 61		289 / -86
+fine 50 ms 60 s, no return asked	216	50 / 60 / 67	+6.3 [+2.1; +10.4]	202 / -41
+fine 1 s 60 s, no return asked	290	49 / 59 / 66	+4.7 [+1.1; +8.0]	244 / -58
+every live back by half	1325	60 / 67 / 76		612 / -332
+every 50 ms back by half	498	67 / 75 / 83	+6.8 [+3.9; +10.3]	285 / -108
+every 1 s back by half	853	64 / 72 / 80	+3.8 [+1.8; +5.7]	473 / -189
+every live back by the whole way	1325	44 / 52 / 63		694 / -414
+every 50 ms back by the whole way	498	44 / 55 / 66	+2.3 [-1.1; +5.6]	330 / -153
+every 1 s back by the whole way	853	45 / 55 / 66	+2.4 [-0.1; +4.7]	534 / -250
+every live 60 s, no return asked	1325	41 / 50 / 61		688 / -407
+every 50 ms 60 s, no return asked	498	42 / 53 / 64	+3.9 [+0.3; +7.0]	326 / -149
+every 1 s 60 s, no return asked	853	43 / 52 / 64	+3.1 [+0.3; +5.2]	532 / -247
+rest live back by half	909	57 / 65 / 75		318 / -240
+rest 50 ms back by half	282	59 / 68 / 79	+4.1 [-0.3; +8.9]	95 / -79
+rest 1 s back by half	563	60 / 67 / 78	+3.0 [+0.4; +5.0]	239 / -140
+rest live back by the whole way	909	42 / 50 / 63		391 / -313
+rest 50 ms back by the whole way	282	38 / 49 / 63	-0.1 [-4.6; +4.4]	126 / -109
+rest 1 s back by the whole way	563	42 / 52 / 65	+1.6 [-2.1; +4.1]	285 / -187
+rest live 60 s, no return asked	909	39 / 48 / 61		399 / -321
+rest 50 ms 60 s, no return asked	282	36 / 48 / 62	+1.9 [-3.4; +6.4]	123 / -107
+rest 1 s 60 s, no return asked	563	39 / 49 / 63	+2.2 [-1.7; +4.8]	288 / -189
