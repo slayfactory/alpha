@@ -1,7 +1,7 @@
 //! `mark-open --stage hand`: five lots each cell gains on and five it spoils (tape price, fine step), picked by a hash of the lot, with
 //! the prints and the rows around the fill, the live order and the rule's.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -17,8 +17,8 @@ use crate::markevent::fade::merged;
 use crate::markevent::rows;
 
 const PICK: usize = 5;
-/// ms around the fill and each order drawn
-const PAD: i64 = 250;
+/// prints drawn at the fill and at each order
+const NEAR: usize = 8;
 
 #[derive(Clone)]
 struct Lot {
@@ -117,55 +117,46 @@ struct Coin {
     tape: CoinTape,
 }
 
-/// The rows and prints from the fill to past both ways out.
+/// The prints at the fill and at each order (the eight from 2 ms before it) and the rows between, with the last print at each row's
+/// stamp.
 fn draw(coin: &mut Coin, l: &Lot, live: (i64, i64, i64), rule: (i64, i64, i64), out: &mut String) {
     let end = live.2.max(rule.2).max(live.0).max(rule.0);
     let (slice, _, bm) = coin
         .tape
         .slice_usd_bm(l.t_in - 60_000, end + 60_000, l.t_in);
-    let marks = [l.t_in, live.0, live.2, rule.0, rule.2, rule.1];
-    let near = |t: i64| marks.iter().any(|&m| m > 0 && (t - m).abs() <= PAD);
-    let mut lines: Vec<(i64, u8, String)> = Vec::new();
-    let mut last = (0.0, 0);
-    for (k, &t) in slice.t.iter().enumerate() {
-        if t < l.t_in - PAD || t > end + PAD {
-            continue;
-        }
-        let p = slice
+    let price = |k: usize| {
+        slice
             .pe8
             .get(k)
-            .map_or(f64::NAN, |&x| f64_from_i64(x) / 1e8);
-        let side = if bm.get(k).copied().unwrap_or(false) {
-            "sell"
-        } else {
-            "buy"
-        };
-        // near an order every change of price or side, else one print a second
-        if (near(t) && (p, u8::from(side == "buy")) != last)
-            || t.div_euclid(1000)
-                != slice
-                    .t
-                    .get(k.wrapping_sub(1))
-                    .map_or(-1, |x| x.div_euclid(1000))
-        {
-            lines.push((t, 1, format!("print {p} {side}")));
-            last = (p, u8::from(side == "buy"));
-        }
+            .map_or(f64::NAN, |&x| f64_from_i64(x) / 1e8)
+    };
+    let mut shown: BTreeSet<usize> = BTreeSet::new();
+    for m in [l.t_in, live.0, live.2, rule.0, rule.2] {
+        let from = slice.t.partition_point(|&t| t < m - 2);
+        shown.extend(from..(from + NEAR).min(slice.t.len()));
     }
+    let mut lines: Vec<(i64, u8, String)> = shown
+        .into_iter()
+        .filter_map(|k| {
+            let side = if *bm.get(k)? { "sell" } else { "buy" };
+            Some((*slice.t.get(k)?, 1, format!("print {} {side}", price(k))))
+        })
+        .collect();
     let from = coin.rows.t.partition_point(|&s| s < l.t_in - 2_000);
     for j in from..coin.rows.len() {
         let Some(&s) = coin.rows.t.get(j) else { break };
-        if s > end + PAD {
+        if s > end + 1_000 {
             break;
         }
+        let last = slice.t.partition_point(|&t| t <= s).checked_sub(1);
         lines.push((
             s,
             0,
             format!(
-                "row move {:+.3} fore {:+.3} (against us {:+.3}), known +{KNOWN_MS}",
+                "row move {:+.3} fore {:+.3}, last print {}, known +{KNOWN_MS}",
                 coin.rows.moved(j),
                 coin.rows.fore(j),
-                -l.sd * coin.rows.moved(j)
+                last.map_or(f64::NAN, price)
             ),
         ));
     }
