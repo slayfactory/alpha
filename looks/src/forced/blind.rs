@@ -33,7 +33,7 @@ fn taken(d: &Data, i: usize, v: usize, t: i64, back: i64, ahead: i64) -> (f64, f
             }
         }
     } else {
-        let p = d.venue(i, v).prints;
+        let p = &d.venue(i, v).prints;
         let a = p.partition_point(|x| x.t < t - back);
         for x in p.iter().skip(a).take_while(|x| x.t <= t + ahead) {
             if x.sell {

@@ -31,7 +31,7 @@ impl Venue {
     }
 }
 
-const NONE: Venue = Venue {
+static NONE: Venue = Venue {
     traded: false,
     has: false,
     rows: Vec::new(),
