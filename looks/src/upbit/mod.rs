@@ -2,8 +2,8 @@
 //! Binance's futures. A blind count: no money, no lot, no exit. The pairs of notice and contract are read from a table written before
 //! any price (`upbit-notices/pairs.tsv`); days 1 October - 18 December 2026 only.
 
-mod measure;
-mod stat;
+pub(crate) mod measure;
+pub(crate) mod stat;
 mod tables;
 
 #[cfg(test)]
