@@ -117,3 +117,5 @@ Speed first: one build, one pass of 12 s, files read in place.
 3. **`:93` «entry hours ahead avoids it (T - 240: + 1 138)».** It softens it: at T - 240 55 of 84 prints are late too. At the worst print of 55 s it gives + 845 (+ 3.6): the word holds there, at T - 31 it does not. Ready: «Entry hours ahead softens it: T - 240 at the worst print of 55 s + 845, the word holds (verifier)».
 4. **The card, the line on H-579:** «1 - 4 % beside the nearly known average» (Bybit) and OKX's «1 % in the last half hour», «few contracts are closed in 2026» stand in no record or table I can open; the branch `t3/tk1127-bybit-close` holds code only. Give the source or mark them as a guess. They concern another hypothesis.
 5. `:91`: at the mark NEIROETH shrinks only from - 78 to - 74; the sentence is true of BNX.
+
+CI on 0e33d0e48: GC and Quality completed with success (read by me after the run). Nothing but the label stands before LAND.
