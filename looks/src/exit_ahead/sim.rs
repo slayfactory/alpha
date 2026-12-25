@@ -65,7 +65,7 @@ pub struct Out {
     /// the result of that part
     pub naked_pnl: f64,
     pub naked_stopped: bool,
-    /// the entry order was not in the book yet at its fill (longer flight)
+    /// a filled order that no longer fills with the longer flight
     pub dropped: bool,
     /// no print to close at inside the window: closed at the last one
     pub no_print: bool,
@@ -152,14 +152,57 @@ fn stop_at_entry(o: &Order, x: &[Print], i_fill: usize, f: i64) -> Option<(i64, 
     None
 }
 
-#[allow(clippy::too_many_lines)]
+/// A filled order that now arrives after its fill print (`flight` over 4 ms). Price already through at the arrival: the post-only
+/// order is rejected, it never rests (dead at the arrival). Else it rests, and the first print through its price after the arrival,
+/// before the lot's exit, fills it: the lot keeps its stored result (an approximation, the exit is not walked again).
+fn arrive(o: &Order, x: &[Print], i_fill: usize, f: i64) -> Option<(Order, usize)> {
+    let there = o.t_send + f;
+    if !o.filled || f <= FLIGHT || o.t_gone >= there {
+        return None;
+    }
+    let from = x.partition_point(|p| p.t < there);
+    let through = |p: &Print| o.sd * (p.p - o.price) < 0.0;
+    let rejected = from
+        .checked_sub(1)
+        .and_then(|i| x.get(i))
+        .is_some_and(through);
+    let later = (!rejected)
+        .then(|| {
+            x.iter()
+                .enumerate()
+                .skip(from.max(i_fill))
+                .take_while(|(_, p)| p.t < o.t_out)
+                .find(|(_, p)| p.bm == (o.sd > 0.0) && through(p))
+        })
+        .flatten();
+    let mut new = o.clone();
+    Some(match later {
+        Some((j, p)) => {
+            new.t_gone = p.t;
+            (new, j)
+        }
+        None => {
+            new.filled = false;
+            new.t_gone = if rejected { there + FLIGHT } else { o.t_out };
+            (new, x.len())
+        }
+    })
+}
+
 pub fn run(o: &Order, x: &[Print], i_fill: usize, row: &Row, m: &Mode) -> Out {
+    match arrive(o, x, i_fill, m.flight) {
+        Some((new, j)) => Out {
+            dropped: !new.filled,
+            ..play(&new, x, j, row, m)
+        },
+        None => play(o, x, i_fill, row, m),
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn play(o: &Order, x: &[Print], i_fill: usize, row: &Row, m: &Mode) -> Out {
     let mut out = Out::default();
     let f = m.flight;
-    if o.filled && f > FLIGHT && o.t_gone < o.t_send + f {
-        out.dropped = true;
-        return out;
-    }
     let size = o.usd;
     if row.kind == Kind::Live {
         if o.filled {
@@ -172,7 +215,9 @@ pub fn run(o: &Order, x: &[Print], i_fill: usize, row: &Row, m: &Mode) -> Out {
     // the sell's time in the book
     let stand = match row.kind {
         Kind::Live => return out,
-        Kind::After(d) => o.filled.then_some(o.t_gone + d),
+        Kind::After(d) => o
+            .filled
+            .then_some(o.t_gone + if f > FLIGHT { d.max(f) } else { d }),
         Kind::Pre(None) => Some(o.t_send + f),
         Kind::Pre(Some(a)) => {
             let until = if o.filled {

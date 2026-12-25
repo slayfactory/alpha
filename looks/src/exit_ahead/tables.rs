@@ -613,7 +613,7 @@ pub fn run(a: &Args) -> Result<String> {
             .count()
     };
     let head = format!(
-        "prints: {tag}; orders {}; fill print not found on {missed} ({fine_missed} fine); closes with no print in the window {no_print}; lots the longer flight loses (all grids): 8 ms {}, 20 ms {}; rows {}; wall {:.0} s\n",
+        "prints: {tag}; orders {}; fill print not found on {missed} ({fine_missed} fine); closes with no print in the window {no_print}; lots whose fill print is before the arrival and that do not fill later (all grids): 8 ms {}, 20 ms {}; rows {}; wall {:.0} s\n",
         orders.len(),
         dropped(5),
         dropped(6),
