@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1125 H-582 (`kb/task/TK-1125/bounce-flight.md`), the read step of run.sh's four grids, the account of H-574: for each flight d
 # `book stop-news` d / d writes the 2 % bounce as cell 1504 and the bounces 0.5 / 1 / 1.5 / 3 % as 3001 - 3004, then hold/read.sh (the walk
-# with the mended exits, `book hold`, against 1504 = the 2 % bounce at the same flight). All flights at once. The walked lots stay in
+# with the mended exits, `book hold`, against 1504 = the 2 % bounce at the same flight). Two flights at a time. The walked lots stay in
 # /dev/shm for cuts.sh and place.sh. Computes nothing.
 # systemd-run --unit=tk1125-bounce-flight-read --collect -p MemoryMax=40G -p EnvironmentFile=/root/.chft.env bash /data/tk1125/bounce-flight/read.sh
 set -eu
@@ -43,12 +43,11 @@ one() {
   WALKBIN=$OLD BIN=$BIN sh /data/tk1125/hold/read.sh $W/sn$d $W/read/f$d --granted --cell b200:$d:1504 --cell b050:$d:3001 --cell b100:$d:3002 --cell b150:$d:3003 --cell b300:$d:3004
   mkdir -p $P/read/f$d; cp -r $W/read/f$d/tables $W/read/f$d/walk.summary $P/read/f$d/
 }
-i=0
-for d in 2 4 8 12 20; do
-  i=$((i + 1))
-  one $d $i > $P/read-$d.log 2>&1 &
-  eval pid$i=$!
+# two flights at a time: a walk's book store takes about 1 GB of /dev/shm
+for pair in "2:1 4:2" "8:3 12:4" "20:5"; do
+  pids=""
+  for x in $pair; do one ${x%:*} ${x#*:} > $P/read-${x%:*}.log 2>&1 & pids="$pids $!"; done
+  for q in $pids; do wait $q; done
 done
-for i in 1 2 3 4 5; do eval wait \$pid$i; done
 tail -n 3 $P/read-*.log
 echo DONE
