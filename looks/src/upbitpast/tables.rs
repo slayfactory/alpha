@@ -798,8 +798,7 @@ pub fn words(reads: &[Read]) -> Files {
             .iter()
             .filter_map(|d| trade::ways(&d.r.tape, d.e, 1))
             .collect();
-        let m =
-            |f: &dyn Fn(&([f64; 4], f64, f64)) -> f64| stat::median(got.iter().map(f).collect());
+        let m = |f: &dyn Fn(&trade::Ways) -> f64| stat::median(got.iter().map(f).collect());
         let _ = writeln!(
             ways,
             "{name}\t{}\t{:+.2}\t{:+.2}\t{:+.2}\t{:+.2}\t{:+.2}\t{:+.2}",

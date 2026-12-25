@@ -170,8 +170,11 @@ pub fn trade(tape: &Tape, e: Entry, sign: i64, bars: Bars) -> Trade {
     }
 }
 
+/// (the way at 1, 5, 30, 60 min, the furthest for, the furthest against), %.
+pub type Ways = ([f64; 4], f64, f64);
+
 /// The way at 1, 5, 30, 60 min and the furthest for and against within 60 min from our entry, %.
-pub fn ways(tape: &Tape, e: Entry, sign: i64) -> Option<([f64; 4], f64, f64)> {
+pub fn ways(tape: &Tape, e: Entry, sign: i64) -> Option<Ways> {
     let l = left_at(&tape.view(), e.t, e.p, sign)?;
     Some((l.at, l.for_pct, l.against_pct))
 }
