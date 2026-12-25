@@ -1,0 +1,17 @@
+[package]
+name = "wt"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "sign"
+path = "sign.rs"
+
+[[bin]]
+name = "spot"
+path = "spot.rs"
+
+[dependencies]
+zstd = "0.13"
+
+[workspace]

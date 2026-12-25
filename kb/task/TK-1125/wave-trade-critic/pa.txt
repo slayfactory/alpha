@@ -1,0 +1,62 @@
+open days 40 {10: 22, 11: 9, 12: 9}
+['stop 1/2 push, O1' 'stop 1/2 push, O2' 'stop 1 push, O1'
+ 'stop 1 push, O2' 'stop 2 pushes, O1' 'stop 2 pushes, O2'] 1620 720.9 210.3
+## months
+stop 1 push, O1 Oct n 1165 $ 510 a lot +0.438 cd [+0.17;+0.80] blk [+0.16;+0.91] blocks 8 won 60 $ a day 23.2
+stop 1 push, O1 Nov n 271 $ 128 a lot +0.473 cd [+0.02;+0.86] blk [-0.02;+1.03] blocks 4 won 61 $ a day 14.2
+stop 1 push, O1 Dec n 184 $ 83 a lot +0.450 cd [-0.20;+1.36] blk [-0.00;+1.55] blocks 4 won 60 $ a day 9.2
+stop 1 push, O1 Nov+Dec n 455 $ 211 a lot +0.464 cd [+0.09;+0.86] blk [+0.03;+0.82] blocks 7 won 60 $ a day 11.7
+stop 1 push, O1 Oct without 23-24 n 826 $ 554 a lot +0.671 cd [+0.40;+0.97] blk [+0.44;+1.02] blocks 8 won 63 $ a day 25.2
+  Nov+Dec money_50 n 455 $ 133 a lot +0.293 cd [-0.10;+0.72] blk [-0.08;+0.60] blocks 7 won 60 | Oct n 1165 $ 360 a lot +0.309 cd [+0.05;+0.66] blk [+0.08;+0.76] blocks 8 won 60
+  Nov+Dec money_100 n 455 $ 86 a lot +0.189 cd [-0.18;+0.63] blk [-0.13;+0.45] blocks 7 won 60 | Oct n 1165 $ 226 a lot +0.194 cd [-0.07;+0.55] blk [-0.03;+0.65] blocks 8 won 60
+2 pushes O1 Oct n 1095 $ 426 a lot +0.389 cd [+0.16;+0.67] blk [+0.22;+0.68] blocks 8 won 63 $ a day 19.4
+2 pushes O1 Nov n 259 $ 110 a lot +0.426 cd [+0.06;+0.69] blk [+0.19;+0.51] blocks 4 won 61 $ a day 12.3
+2 pushes O1 Dec n 180 $ 142 a lot +0.790 cd [+0.23;+1.47] blk [+0.43;+1.73] blocks 4 won 64 $ a day 15.8
+2 pushes O1 Nov+Dec n 439 $ 253 a lot +0.575 cd [+0.26;+0.87] blk [+0.32;+0.77] blocks 7 won 62 $ a day 14.0
+2 pushes O1 Oct without 23-24 n 794 $ 420 a lot +0.529 cd [+0.27;+0.77] blk [+0.37;+0.78] blocks 8 won 66 $ a day 19.1
+  Nov+Dec money_50 n 439 $ 208 a lot +0.474 cd [+0.15;+0.80] blk [+0.23;+0.66] blocks 7 won 63 | Oct n 1095 $ 345 a lot +0.316 cd [+0.09;+0.60] blk [+0.17;+0.59] blocks 8 won 62
+  Nov+Dec money_100 n 439 $ 205 a lot +0.466 cd [+0.16;+0.77] blk [+0.21;+0.67] blocks 7 won 62 | Oct n 1095 $ 280 a lot +0.255 cd [+0.02;+0.55] blk [+0.10;+0.53] blocks 8 won 62
+## block by block $ {0: 53.0, 1: 103.0, 2: 5.0, 4: 85.0, 5: 73.0, 7: -12.0, 9: 152.0, 10: 157.0, 11: 7.0, 16: -8.0, 20: 91.0, 22: 13.0, 25: 6.0, 26: -4.0}
+   2 pushes {0: 23.0, 1: 71.0, 2: 20.0, 4: 73.0, 5: 67.0, 7: 38.0, 9: 104.0, 10: 68.0, 11: 17.0, 16: -2.0, 20: 134.0, 22: 54.0, 25: 12.0, 26: 1.0}
+## true risk a lot
+stop 1 push, O1 ways {'Limit': 633, 'Colour': 513, 'Stop': 474} planned $ 10/50/90 [4.14, 5.04, 5.29] stops: planned 4.88 paid 5.55 paid/plan 50/75/90/95/99 [1.06, 1.22, 1.53, 1.89, 3.09] $ paid 50/90/95/99/max [5.16, 7.49, 9.64, 16.73, 24.95]
+  over 5.5 $ 195 -7.34 {'Stop': 194, 'Colour': 1} mean of all lost -4.47 mean won 3.66 stops at full 5 $ plan (>=4.9) 355 paid 5.83
+  distance to stop % 10/50/90 [0.76, 1.38, 3.25] lots at 500 $ 24 of 100
+2 pushes O1 ways {'Colour': 927, 'Limit': 319, 'Stop': 288} planned $ 10/50/90 [5.0, 5.04, 5.21] stops: planned 5.09 paid 5.62 paid/plan 50/75/90/95/99 [1.05, 1.17, 1.43, 1.77, 2.45] $ paid 50/90/95/99/max [5.34, 7.21, 8.98, 12.69, 14.82]
+  over 5.5 $ 114 -7.05 {'Stop': 114} mean of all lost -3.49 mean won 2.74 stops at full 5 $ plan (>=4.9) 281 paid 5.62
+  distance to stop % 10/50/90 [1.26, 2.24, 5.4] lots at 500 $ 2 of 100
+## the live side on the open days
+live $ 581.1061971629592 dd 75.9 lots 237.75
+## named, as read wave lots beside 1514.0 $ 673
+  live x 1.00 wave x 0.00: $ 581 fall 76 | redrawn: fall mean 55 p95 85 | mean/SD 0.58 | $ at the live's seen fall 581, at its redrawn fall 581, at its SD 581
+  live x 0.00 wave x 1.00: $ 673 fall 153 | redrawn: fall mean 119 p95 153 | mean/SD 0.73 | $ at the live's seen fall 334, at its redrawn fall 315, at its SD 740
+  live x 1.00 wave x 0.25: $ 749 fall 82 | redrawn: fall mean 61 p95 88 | mean/SD 0.70 | $ at the live's seen fall 691, at its redrawn fall 683, at its SD 708
+  live x 1.00 wave x 0.36: $ 823 fall 85 | redrawn: fall mean 65 p95 89 | mean/SD 0.74 | $ at the live's seen fall 734, at its redrawn fall 706, at its SD 749
+  live x 1.00 wave x 0.50: $ 918 fall 92 | redrawn: fall mean 73 p95 94 | mean/SD 0.79 | $ at the live's seen fall 759, at its redrawn fall 699, at its SD 791
+  live x 1.00 wave x 0.75: $ 1086 fall 116 | redrawn: fall mean 94 p95 117 | mean/SD 0.83 | $ at the live's seen fall 709, at its redrawn fall 639, at its SD 839
+  live x 1.00 wave x 1.00: $ 1254 fall 146 | redrawn: fall mean 117 p95 146 | mean/SD 0.86 | $ at the live's seen fall 653, at its redrawn fall 592, at its SD 864
+   wave x 0.36: gain at an equal SD of the day, % of the live's $: middle +29 [+10; +55], above 0 in 100 of 100
+   wave x 0.50: gain at an equal SD of the day, % of the live's $: middle +36 [+12; +70], above 0 in 100 of 100
+   wave x 1.00: gain at an equal SD of the day, % of the live's $: middle +47 [+13; +103], above 0 in 100 of 100
+## named, expected (0.8 of 0.41 = 0.33 a lot; live 500/948 of its $) wave lots beside 1514.0 $ 499
+  live x 1.00 wave x 0.00: $ 306 fall 90 | redrawn: fall mean 80 p95 120 | mean/SD 0.36 | $ at the live's seen fall 306, at its redrawn fall 306, at its SD 306
+  live x 0.00 wave x 1.00: $ 499 fall 175 | redrawn: fall mean 136 p95 194 | mean/SD 0.54 | $ at the live's seen fall 256, at its redrawn fall 294, at its SD 462
+  live x 1.00 wave x 0.25: $ 431 fall 104 | redrawn: fall mean 84 p95 117 | mean/SD 0.47 | $ at the live's seen fall 371, at its redrawn fall 412, at its SD 404
+  live x 1.00 wave x 0.36: $ 486 fall 115 | redrawn: fall mean 91 p95 125 | mean/SD 0.51 | $ at the live's seen fall 379, at its redrawn fall 430, at its SD 435
+  live x 1.00 wave x 0.50: $ 556 fall 129 | redrawn: fall mean 101 p95 137 | mean/SD 0.54 | $ at the live's seen fall 388, at its redrawn fall 444, at its SD 466
+  live x 1.00 wave x 0.75: $ 681 fall 153 | redrawn: fall mean 121 p95 158 | mean/SD 0.58 | $ at the live's seen fall 400, at its redrawn fall 451, at its SD 500
+  live x 1.00 wave x 1.00: $ 805 fall 184 | redrawn: fall mean 148 p95 187 | mean/SD 0.60 | $ at the live's seen fall 393, at its redrawn fall 439, at its SD 517
+   wave x 0.36: gain at an equal SD of the day, % of the live's $: middle +41 [+8; +173], above 0 in 99 of 100
+   wave x 0.50: gain at an equal SD of the day, % of the live's $: middle +51 [+9; +221], above 0 in 99 of 100
+   wave x 1.00: gain at an equal SD of the day, % of the live's $: middle +66 [+5; +319], above 0 in 98 of 100
+## 2 pushes O1, as read wave lots beside 1436.0 $ 594
+  live x 1.00 wave x 0.00: $ 581 fall 76 | redrawn: fall mean 55 p95 85 | mean/SD 0.58 | $ at the live's seen fall 581, at its redrawn fall 581, at its SD 581
+  live x 0.00 wave x 1.00: $ 594 fall 84 | redrawn: fall mean 66 p95 84 | mean/SD 0.82 | $ at the live's seen fall 539, at its redrawn fall 502, at its SD 828
+  live x 1.00 wave x 0.25: $ 730 fall 74 | redrawn: fall mean 56 p95 84 | mean/SD 0.69 | $ at the live's seen fall 752, at its redrawn fall 725, at its SD 691
+  live x 1.00 wave x 0.36: $ 795 fall 73 | redrawn: fall mean 57 p95 83 | mean/SD 0.72 | $ at the live's seen fall 831, at its redrawn fall 771, at its SD 731
+  live x 1.00 wave x 0.50: $ 878 fall 71 | redrawn: fall mean 60 p95 82 | mean/SD 0.77 | $ at the live's seen fall 934, at its redrawn fall 817, at its SD 773
+  live x 1.00 wave x 0.75: $ 1026 fall 79 | redrawn: fall mean 65 p95 81 | mean/SD 0.82 | $ at the live's seen fall 984, at its redrawn fall 872, at its SD 829
+  live x 1.00 wave x 1.00: $ 1175 fall 91 | redrawn: fall mean 74 p95 92 | mean/SD 0.86 | $ at the live's seen fall 979, at its redrawn fall 882, at its SD 866
+   wave x 0.36: gain at an equal SD of the day, % of the live's $: middle +25 [+11; +47], above 0 in 100 of 100
+   wave x 0.50: gain at an equal SD of the day, % of the live's $: middle +33 [+14; +60], above 0 in 100 of 100
+   wave x 1.00: gain at an equal SD of the day, % of the live's $: middle +49 [+18; +95], above 0 in 100 of 100
