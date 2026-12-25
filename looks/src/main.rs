@@ -224,6 +224,16 @@ struct FadeTradeArgs {
     /// the live strategy's deposit book (`lots.tsv` of the site's reader, the walk `--beyond-after`)
     #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
     live_lots: PathBuf,
+    /// `--what held`: the verifier's `raw.tsv` (unpacked)
+    #[arg(long, default_value = "/dev/shm/tk1125-held/raw.tsv")]
+    their_rows: PathBuf,
+    /// `--what held`: the critic's row signs and spot tapes, and the venues' weights in the index
+    #[arg(long, default_value = "/data/tk1125/critic-small/wt25/sign.tsv")]
+    signs: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/critic-small/wt25/spot.tsv")]
+    spot: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/mark-spot/sources.tsv")]
+    weights: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -479,6 +489,12 @@ fn main() -> Result<()> {
                 ps: a.ps,
                 what: a.what,
                 live_lots: a.live_lots,
+                held: markevent::fade::trade::held::inputs::Paths {
+                    theirs: a.their_rows,
+                    signs: a.signs,
+                    spot: a.spot,
+                    weights: a.weights,
+                },
             })?;
             eprintln!("mark-fade-trade: {line}");
             Ok(())

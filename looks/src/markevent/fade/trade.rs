@@ -6,6 +6,7 @@ pub mod books;
 pub mod colour;
 pub mod entry;
 pub mod gate;
+pub mod held;
 pub mod tables;
 pub mod tape;
 pub mod way;
@@ -39,6 +40,8 @@ pub enum What {
     Gate,
     /// the six cells and the rows: only with the page's registration number
     Run,
+    /// H-555: against the wave, not at a row held at 3 %; only with its page's registration number
+    Held,
 }
 
 pub struct Args {
@@ -50,6 +53,8 @@ pub struct Args {
     pub what: What,
     /// the live strategy's deposit book, priced by `book walk --beyond-after` (`lots.tsv` of the site's reader)
     pub live_lots: PathBuf,
+    /// the stored tables `What::Held` reads beside the run
+    pub held: held::inputs::Paths,
 }
 
 /// One row of the study: a wave's, or a quiet second of its zero.
@@ -57,6 +62,8 @@ pub struct Row {
     pub coin: String,
     pub id: i64,
     pub s: i64,
+    /// the row's printed step from the mark's row before, %
+    pub step: f64,
     /// the row's way, and the last price before the stamp
     pub w: f64,
     pub r: f64,
@@ -430,6 +437,7 @@ fn rows(data: &Read, live: &[Vec<Live>], threads: usize) -> Result<Vec<Row>> {
         Ok(Row {
             id: i64::from(r.coin),
             s: r.s,
+            step: r.moved,
             w,
             r: r.r,
             fine: table::fine(r),
@@ -779,6 +787,10 @@ fn all(a: &Args, books: &mut Books, rows: &mut Vec<Row>) -> Result<String> {
     let data = read(&a.fade)?;
     let live = live_grids(&a.live_lots)?;
     *rows = self::rows(&data, &live, a.fade.threads)?;
+    if a.what == What::Held {
+        // the zero's quiet seconds are no part of this page
+        rows.retain(|r| !r.quiet);
+    }
     eprintln!(
         "trade: {} rows ({} quiet), {} s",
         rows.len(),
@@ -822,7 +834,7 @@ fn all(a: &Args, books: &mut Books, rows: &mut Vec<Row>) -> Result<String> {
         "trade: books of the ways out, {} s",
         started.elapsed().as_secs()
     );
-    let text = tables::all(&tables::Input {
+    let input = tables::Input {
         a,
         books,
         rows,
@@ -830,7 +842,12 @@ fn all(a: &Args, books: &mut Books, rows: &mut Vec<Row>) -> Result<String> {
         live: &live,
         clock,
         notes: &notes,
-    })?;
+    };
+    let text = if a.what == What::Held {
+        held::tables::all(&input, &a.held)?
+    } else {
+        tables::all(&input)?
+    };
     eprintln!("trade: tables, {} s", started.elapsed().as_secs());
     Ok(text)
 }
@@ -854,10 +871,15 @@ pub fn run(a: &Args) -> Result<String> {
     let mut books = Books::new(a.store.clone(), a.scratch.clone(), a.fade.threads);
     let mut rows = Vec::new();
     let text = all(a, &mut books, &mut rows)?;
-    std::fs::write(a.fade.out.join("trade.txt"), &text)?;
+    let name = if a.what == What::Held {
+        "held.txt"
+    } else {
+        "trade.txt"
+    };
+    std::fs::write(a.fade.out.join(name), &text)?;
     Ok(format!(
         "{} rows -> {}",
         rows.len(),
-        a.fade.out.join("trade.txt").display()
+        a.fade.out.join(name).display()
     ))
 }
