@@ -240,8 +240,19 @@ fn pairs(net: &Net, a: &Args, coins: &BTreeMap<String, Part>) -> Result<Vec<Pair
             .filter(|x| x.1 > 0.0)
             .min_by(|x, y| x.1.ln().abs().total_cmp(&y.1.ln().abs()));
         let (id, ratio) = best.map_or(("", f64::NAN), |x| (x.0, x.1));
+        // the pair the part names, while it trades; else the token's other pair that does (a part named `XUSDT` whose token trades in USDC only)
+        let trades = |q: &str| {
+            listed["data"]["symbols"].as_array().is_some_and(|l| {
+                l.iter()
+                    .any(|s| s["symbol"] == format!("{id}{q}") && s["status"] == "TRADING")
+            })
+        };
+        let quote = [part.quote, "USDC", "USDT"]
+            .into_iter()
+            .find(|q| trades(q))
+            .unwrap_or(part.quote);
         out.push(Pair {
-            pair: format!("{id}{}", part.quote),
+            pair: format!("{id}{quote}"),
             id: id.to_string(),
             tickers: mine.len(),
             ratio,
@@ -299,7 +310,10 @@ pub fn fetch(a: &Args) -> Result<()> {
     std::fs::create_dir_all(&a.work)?;
     let net = Net::new()?;
     let coins = parts(a)?;
-    let pairs = pairs(&net, a, &coins)?;
+    let mut pairs = pairs(&net, a, &coins)?;
+    if !a.only.is_empty() {
+        pairs.retain(|p| a.only.contains(&p.part.coin));
+    }
     let plan = plan(a)?;
     let lot = lot_hours(&lots(a)?, &coins);
     let mut windows = Vec::new();
@@ -416,7 +430,7 @@ pub fn fetch(a: &Args) -> Result<()> {
             }
         }
     }
-    std::fs::write(a.work.join("windows.tsv"), table)?;
+    keep_table(a, "windows.tsv", &table)?;
     let mut table = String::from("coin\tvsym\talphaId\tpair\ttickers\tprice over part\tweight today\tmult\tfirst trade ms\ttrades kept\n");
     for (p, (rows, hours)) in pairs.iter().zip(&per) {
         let first = if p.id.is_empty() {
@@ -443,7 +457,7 @@ pub fn fetch(a: &Args) -> Result<()> {
             rows.len()
         ));
     }
-    std::fs::write(a.work.join("pairs.tsv"), table)?;
+    keep_table(a, "pairs.tsv", &table)?;
     super::write(
         a,
         "fetch.txt",
@@ -456,6 +470,24 @@ pub fn fetch(a: &Args) -> Result<()> {
             pairs.len()
         ),
     )
+}
+
+/// A table by coin (first column); a run of `--only` coins replaces their lines and keeps the others'.
+fn keep_table(a: &Args, name: &str, table: &str) -> Result<()> {
+    let path = a.work.join(name);
+    let mut out = table.to_string();
+    if !a.only.is_empty() {
+        let old = std::fs::read_to_string(&path).with_context(|| path.display().to_string())?;
+        for line in old.lines().skip(1) {
+            let coin = line.split('\t').next().unwrap_or_default();
+            if !a.only.iter().any(|c| c == coin) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    std::fs::write(path, out)?;
+    Ok(())
 }
 
 /// The free index-part rows of the three days: one request a minute, the coins of `parts` only; the data lines as they came, one file a day (zstd).

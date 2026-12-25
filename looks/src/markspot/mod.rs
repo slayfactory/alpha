@@ -65,6 +65,9 @@ pub struct Args {
     /// alpha stages: the lots against the wave (only coin and send moment are read)
     #[arg(long, default_value = "/data/tk1125/mark-fade/trade/lots.tsv")]
     pub wave: PathBuf,
+    /// alpha-fetch: these coins only; their lines replace those of the tables written before
+    #[arg(long, value_delimiter = ',')]
+    pub only: Vec<String>,
 }
 
 pub fn run(a: &Args) -> Result<()> {
