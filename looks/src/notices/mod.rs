@@ -4,8 +4,11 @@
 
 pub(crate) mod join;
 pub(crate) mod parse;
+pub mod past;
 mod rises;
+pub mod seen;
 pub(crate) mod speed;
+pub(crate) mod trade;
 
 #[cfg(test)]
 mod tests;

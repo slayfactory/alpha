@@ -1,0 +1,116 @@
+BIGTIME 2024-04-23 other_new nomarket
+ALT 2024-02-27 other_new nomarket
+OMNI 2024-05-03 other_new nomarket
+ID 2024-02-07 won first 2024-02-07 n 4 ratio krw/contract 1355 1374 1354 1355 
+PYTH 2024-02-27 won first 2024-02-27 n 4 ratio krw/contract 1379 1401 1407 1401 
+ZETA 2024-05-03 won first 2024-05-03 n 4 ratio krw/contract 1422 1418 1406 1406 
+STG 2024-05-30 won nomarket
+AUCTION 2024-05-29 won first 2024-05-29 n 4 ratio krw/contract 1393 1393 1399 1401 
+BEAM 2024-05-31 won first 2024-05-31 n 4 ratio krw/contract 1413 1399 1404 1393 
+ONDO 2024-06-14 won first 2024-06-14 n 4 ratio 1.0023 1.0006 1.0012 1.0033 
+GAS 2024-06-17 other_new first 2024-06-14 n 7 ratio 0.9975 1.0007 1.0000 0.9993 0.9994 1.0006 
+NEO 2024-06-17 other_new first 2024-06-14 n 7 ratio 1.0021 1.0001 1.0018 0.9992 0.9991 0.9999 
+GAL 2024-07-11 won nomarket
+JUP 2024-07-04 won first 2024-07-04 n 4 ratio 0.9997 0.9990 1.0019 0.9999 
+SOL 2024-06-17 other_new first 2024-06-14 n 7 ratio 1.0005 0.9997 0.9996 1.0000 0.9999 1.0009 
+ENS 2024-07-09 won first 2024-07-09 n 4 ratio 1.0000 1.0002 0.9995 1.0011 
+PEPE 2024-08-20 other_new nomarket
+PENDLE 2024-08-06 won first 2024-08-06 n 4 ratio 1.0015 0.9992 0.9994 1.0008 
+USDC 2024-08-30 won first 2024-08-30 n 4 ratio 1.0012 1.0005 0.9990 0.9990 
+BIGTIME 2024-09-05 won first 2024-09-05 n 4 ratio 1.0002 1.0010 1.0018 1.0006 
+MEW 2024-09-19 other_new nomarket
+CKB 2024-09-13 won first 2024-09-13 n 4 ratio 1.0184 1.0047 1.0065 1.0075 
+BONK 2024-10-22 other_new nomarket
+W 2024-10-02 won first 2024-10-02 n 4 ratio 1.0018 1.0010 1.0004 1.0021 
+INJ 2024-10-17 won first 2024-10-17 n 4 ratio 1.0018 0.9979 0.9982 1.0013 
+MEW 2024-10-21 won first 2024-10-21 n 4 ratio 1.0017 0.9989 0.9998 0.9967 
+ARPA 2024-11-13 other_new nomarket
+UNI 2024-10-22 won first 2024-10-22 n 4 ratio 1.0012 1.0002 0.9969 1.0017 
+BNT 2024-11-13 other_new nomarket
+AGLD 2024-11-13 other_new first 2024-11-13 n 4 ratio 1.0028 1.0010 1.0013 0.9994 
+FIL 2024-11-13 other_new nomarket
+ASTR 2024-11-13 other_new first 2024-11-10 n 7 ratio 0.9993 1.0003 1.0007 1.0002 0.9979 0.9993 
+OXT 2024-11-13 other_new nomarket
+EGLD 2024-11-13 other_new first 2024-11-10 n 7 ratio 0.9983 1.0012 0.9998 0.9992 1.0000 0.9992 
+NEAR 2024-11-13 other_new first 2024-11-10 n 7 ratio 0.9991 1.0007 0.9993 0.9963 0.9982 1.0001 
+XLM 2024-11-13 other_new first 2024-11-10 n 7 ratio 0.9974 0.9977 1.0010 0.9977 0.9969 0.9992 
+JASMY 2024-11-20 other_new nomarket
+SWELL 2024-12-05 other_new nomarket
+BONK 2024-11-20 won nomarket
+AGLD 2024-11-13 won first 2024-11-13 n 4 ratio 1.0028 1.0010 1.0013 0.9994 
+PEPE 2024-11-14 won first 2024-11-14 n 4 ratio 0.0010 0.0010 0.0010 0.0010 
+JTO 2025-02-06 other_new nomarket
+SCR 2025-02-06 other_new nomarket
+VIRTUAL 2025-01-31 won first 2025-01-31 n 4 ratio 1.0013 1.0004 0.9956 1.0014 
+RENDER 2024-12-05 won first 2024-12-05 n 4 ratio 0.9992 0.9959 0.9976 0.9987 
+TRUMP 2025-02-13 won first 2025-02-13 n 4 ratio 1.0000 1.0014 1.0006 1.0006 
+ARKM 2025-02-21 other_new nomarket
+JTO 2025-02-21 won first 2025-02-21 n 4 ratio 1.0018 0.9999 1.0009 0.9981 
+COW 2025-02-25 won first 2025-02-25 n 4 ratio 1.0034 1.0003 1.0026 0.9993 
+ARKM 2025-03-11 won first 2025-03-11 n 4 ratio 1.0033 0.9996 1.0028 0.9998 
+ORCA 2025-03-21 won first 2025-03-21 n 4 ratio 1.0848 0.9994 1.0003 1.0022 
+KAITO 2025-03-05 won first 2025-03-05 n 4 ratio 1.0042 1.0006 0.9986 1.0018 
+SHELL 2025-04-16 other_new nomarket
+COMP 2025-04-01 won first 2025-04-01 n 4 ratio 1.0059 1.0001 0.9987 0.9996 
+IO 2025-05-08 other_new nomarket
+OM 2025-05-21 won nomarket
+FIL 2025-04-04 won first 2025-04-04 n 4 ratio 1.0006 1.0014 1.0002 1.0007 
+TIA 2025-05-08 won first 2025-05-08 n 4 ratio 0.9976 0.9971 0.9968 0.9975 
+HYPER 2025-05-27 other_new nomarket
+KERNEL 2025-05-23 other_new nomarket
+RED 2025-05-27 other_new nomarket
+PENGU 2025-05-09 won first 2025-05-09 n 4 ratio 1.0001 0.9980 1.0005 1.0025 
+RVN 2025-06-05 won nomarket
+HAEDAL 2025-06-16 other_new nomarket
+EPT 2025-06-10 other_new nomarket
+LPT 2025-05-30 won first 2025-05-30 n 4 ratio 1.0089 1.0026 1.0011 1.0009 
+AXL 2025-06-10 won first 2025-06-10 n 4 ratio 1.0387 1.0039 1.0030 1.0015 
+ALT 2025-06-16 won first 2025-06-16 n 4 ratio 1.0988 1.0022 1.0034 1.0024 
+BABY 2025-07-10 other_new nomarket
+NEWT 2025-06-24 won first 2025-06-24 n 4 ratio 1.0054 1.0156 1.0069 1.0032 
+MOODENG 2025-07-03 won first 2025-07-03 n 4 ratio 1.0026 1.0013 1.0030 0.9997 
+HUMA 2025-07-25 other_new nomarket
+HYPER 2025-07-10 won first 2025-07-10 n 4 ratio 1.0145 1.0032 1.0038 1.0025 
+ENA 2025-07-11 won first 2025-07-11 n 4 ratio 0.9990 0.9985 1.0001 0.9990 
+OMNI 2025-07-29 won nomarket
+IP 2025-08-08 won nomarket
+SYRUP 2025-07-25 won first 2025-07-25 n 4 ratio 1.0004 0.9990 0.9998 1.0029 
+OP 2025-07-28 won first 2025-07-28 n 4 ratio 1.0011 1.0006 0.9981 1.0015 
+CYBER 2025-08-12 won first 2025-08-12 n 4 ratio 1.0036 1.0016 1.0026 1.0032 
+API3 2025-08-19 won first 2025-08-19 n 4 ratio 1.0020 1.0012 1.0032 1.0015 
+AERO 2025-08-22 won first 2025-08-22 n 4 ratio 1.0002 0.9984 0.9992 0.9991 
+TREE 2025-08-28 won first 2025-08-28 n 4 ratio 0.9977 1.0020 1.0018 1.0010 
+WLFI 2025-09-01 won first 2025-09-01 n 4 ratio 1.0010 0.9989 1.0029 1.0048 
+WLD 2025-09-09 won first 2025-09-09 n 4 ratio 1.0018 1.0014 1.0019 1.0006 
+RED 2025-09-05 won first 2025-09-05 n 4 ratio 1.0043 1.0019 1.0031 1.0014 
+OPEN 2025-09-10 won first 2025-09-10 n 4 ratio 1.0000 1.0011 0.9985 1.0005 
+PLUME 2025-09-17 other_new nomarket
+LINEA 2025-09-10 won first 2025-09-10 n 4 ratio 1.0711 0.9991 0.9954 1.0026 
+PUMP 2025-09-11 won first 2025-09-11 n 4 ratio 0.9993 0.9964 1.0035 0.9954 
+AVNT 2025-09-15 won first 2025-09-15 n 4 ratio 1.0023 1.0014 0.9990 1.0012 
+ETHFI 2025-09-19 other_new nomarket
+RESOLV 2025-09-19 other_new nomarket
+INIT 2025-09-19 other_new nomarket
+SPK 2025-09-19 other_new nomarket
+LA 2025-09-18 won first 2025-09-18 n 4 ratio 0.9983 1.0018 0.9995 1.0023 
+IN 2025-09-24 other_new nomarket
+B3 2025-09-24 other_new nomarket
+SUN 2025-09-22 won first 2025-09-22 n 4 ratio 1.0030 1.0039 1.0017 1.0018 
+0G 2025-09-22 won first 2025-09-22 n 4 ratio 1.0783 1.0185 1.0059 1.0129 
+ORDER 2025-09-29 other_new nomarket
+XPL 2025-09-25 won first 2025-09-25 n 4 ratio 1.0004 0.9988 0.9986 1.0013 
+SUPER 2025-09-29 won first 2025-09-29 n 4 ratio 1.0030 1.0060 1.0010 1.0030 
+SOMI 2025-10-01 won first 2025-10-01 n 4 ratio 1.0019 1.0047 1.0001 1.0028 
+DOOD 2025-10-07 won first 2025-10-07 n 4 ratio 0.9991 0.9972 1.0024 1.0129 
+IN 2025-10-10 won first 2025-10-10 n 4 ratio 0.9857 1.0058 0.9959 0.9974 
+YGG 2025-10-15 won first 2025-10-15 n 4 ratio 1.0027 1.0062 1.0055 1.0022 
+ZORA 2025-10-17 won first 2025-10-17 n 4 ratio 1.0075 1.0057 1.0049 0.9946 
+BIO 2025-10-20 won first 2025-10-20 n 4 ratio 1.0124 1.0142 1.0092 1.0091 
+F 2025-10-21 won first 2025-10-21 n 4 ratio 1.0099 1.0074 1.0098 1.0260 
+KERNEL 2025-10-28 won first 2025-10-28 n 4 ratio 1.0025 1.0084 1.0021 1.0097 
+ORDER 2025-10-24 won first 2025-10-24 n 4 ratio 1.0054 0.9979 1.0026 1.0009 
+KITE 2025-11-03 won first 2025-11-03 n 4 ratio 1.0380 0.9960 1.0088 0.9942 
+ENSO 2025-10-29 won first 2025-10-29 n 4 ratio 1.0003 1.0079 1.0098 1.0038 
+MET2 2025-11-18 won first 2025-11-18 n 4 ratio 1.0004 1.0019 1.0001 1.0027 
+MON 2025-11-24 won first 2025-11-24 n 4 ratio 1.0016 1.0005 0.9984 0.9969 
+PLUME 2025-11-26 won first 2025-11-26 n 4 ratio 1.1440 1.1418 1.0494 1.1217 

@@ -1,0 +1,13 @@
+2020b-2022 won: coins 21, pairs with a contract 10, posts 8, days 8; not read 28
+2020b-2022 other: coins 18, pairs with a contract 11, posts 8, days 8; not read 28
+2023 won: coins 14, pairs with a contract 9, posts 9, days 9; not read 0
+2023 other: coins 17, pairs with a contract 4, posts 4, days 4; not read 0
+page won: coins 123, pairs with a contract 75, posts 74, days 72; not read 0
+page other: coins 60, pairs with a contract 40, posts 23, days 23; not read 0
+from the title: other | won opened in the month of the post 1
+from the title: won | won opened in the month of the post 104
+from the title: other | won opened later 13
+from the title: won | no won market today 12
+from the title: other | no won market today 12
+from the title: won | won opened later 2
+to read:  4070:ALT(won,2025-06) 4133:POKT(won,2025-05) 4257:STG(won,none) 4317:BLAST(won,none) 4363:GAL(won,none) 4477:UXLINK(won,none) 4625:DRIFT(won,none) 4656:BONK(won,none) 5144:OM(won,none) 5171:SOPH(won,none) 5204:RVN(won,none) 5375:OMNI(won,none) 5397:IP(won,none) 5671:CPOOL(won,none) 5722:MMT(other,2025-11)
