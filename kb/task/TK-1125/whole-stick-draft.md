@@ -1,4 +1,6 @@
-# TK-1125 / H-573: the whole stick or none, and no fixed 5 % (page, nothing of it has been run)
+# TK-1125 / H-573: the whole stick or none, and no fixed 5 % (page, put away without a run)
+
+**Looked at on the open half before any run (critic, 25.12). The coin's own measure in place of 5 %, at an equal number of fills: dead within 1 s 27.9 of 100 against 18.9, + 9.0 [+ 3.8; + 14.2]; the marks together no better than 5 %. The closed half was not read and stays for another rule. No run.** Record: `docs/research/reviews/tk1125-critic-2026-12-25-whole-stick.md`. The way that does move the fill to the end: `burst-order-draft.md` (H-574).
 
 Owner, 25.12.2026: «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит». Before: «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» · «как взять палку ближе к ее концу, иссяканию ее инерции» · «почему там именно 5%» · «поискать выходы, входы или места, где можно срезать убыток с помощью Марка» · «не упарывайся жестко. сначала мвп собирай».
 
@@ -15,7 +17,7 @@ Owner, 25.12.2026: «ключевая задача — это убрать фи�
 **So new here:** (1) the size in the coin's own units, as the rule of entry; (2) learning the flight itself on every stick from 2.5 %, 20 417 of them, not $ on some hundred lots; (3) the mark among the marks.
 
 ## Object
-Every stick of 2.5 % and more in 1 s (`who-blow/marks25.tsv`, every contract; the hours of a trading ban and LYNUSDT out), and in it every moment at which the machine of the live rule would send: a print back from the running extreme by **a third of the way**, but no less than 0.5 %. (Not 2 %: of a 5 % stick that is two fifths, of a 20 % stick a tenth.) A new extreme asks for a new moment. Order: post-only at the extreme, 4 ms, life by the live MACD, one try a stick after a fill. Stop a quarter of the way (0.3 - 5 %), exit the live colour: nothing else changes.
+Every stick of 2.5 % and more in 1 s (`who-blow/marks25.tsv`, every contract; the hours of a trading ban and LYNUSDT out), and in it every moment at which the machine of the live rule would send: a print back from the running extreme by **a third of the way**, but no less than 0.5 %. (Not 2 %: of a 5 % stick that is two fifths, of a 20 % stick a tenth.) A new extreme asks for a new moment. Order: post-only at the extreme, 4 ms, life by the live MACD, one try a stick after a fill. Stop a quarter of the largest 1-s move at the send (0.3 - 5 %), exit the live colour: nothing else changes.
 - **Own measure** `own` = the median over the 24 hours before the stick of the largest 1-s move of each hour (hours with under 60 prints left out; under 12 hours left: no value, counted). **`k` = way / own.**
 - **Flight** (what is learned; prices only): after the fill the price goes on by a quarter of the way before it returns a quarter, within 60 s. «Whole» = the fill stands within a tenth of the way from the furthest price of the 60 s.
 
@@ -28,10 +30,8 @@ Every stick of 2.5 % and more in 1 s (`who-blow/marks25.tsv`, every contract; th
 2. **The marks together:** ridge on ranks (the code of H-492), learns «flight» on the open half (blocks 1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27) from every stick of 2.5 %; an order is sent only if the score is in the calmest part, the border again by live's number of fills. Read once on the closed half.
 3. The same border on R: both rules in the engine's own account (one 500 $ deposit), the owner's full set.
 
-## The words (two, Holm), closed half, fine step, at live's number of fills
-- **«The coin's own measure is the better 5»:** share of fills in flight under live's by 8 points and more, band under 0 (3-day blocks and coin-days, the wider), and the sum of R not under live's.
-- **«Together the marks see the flight»:** the same for step 2.
-Neither: 5 % stays for want of a better rule, and the table says what the marks see one by one. A smaller gain is «not told apart», with the size that could be seen printed before the word (first guess: about 12 points on 200 lots, so every contract is read beside, some 550 lots).
+## The words
+A rule that leaves out live's orders is worth a page only if over 53 of 100 of the orders left out die within 1 s (- 0.83 against + 0.95 R a lot, seen days). The best of 18 cuts holds 35 in its third and 44 in its tenth. No word is asked.
 
 ## Beside, no word
 Every contract; K a fifth lower and higher; a bounce of 2 % as live in place of a third; rises / falls; months; without the largest coin and day; the model without the mark's marks, and without `k`: what each adds; sticks live takes whole and the new rule leaves; sticks of 2.5 - 5 % the new rule takes: do they pay after fees.
