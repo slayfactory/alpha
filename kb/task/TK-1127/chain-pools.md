@@ -34,7 +34,7 @@ Some indices name a pool itself as a part (`pancakeswapV3`). One such coin's swa
 | CLO Alpha part | 2 166 | 0.1 | 60.2 | 0.085 |
 | ON Alpha part | 2 166 | 0.0 | 53.5 | 0.091 |
 
-L is chosen by the least median; no L of 0 .. 120 s, no time mean and no mean of 2 or 3 pools gets any coin above 0.4 of 100 equal (`pools/exact.txt`).
+L is chosen by the least median; no L of 0 .. 120 s, no time mean and no mean of 2 or 3 pools gets any of the three coins above 0.2 of 100 equal (`pools/exact.txt`).
 
 ## The coins and pools (turnover and liquidity: public pool list on 25.12)
 | coin, Alpha weight | token (BSC) | dominant pool | fee | 24 h turnover / liquidity, $ | next pool |
@@ -70,7 +70,7 @@ The part follows best, among futures, Gate, MEXC and the mark: 哈基米 the mar
 ## Attack
 - **Wrong pool, token, decimals:** the level is within 0.1 % on all three; the pools are those the public list shows as dominant. A wrapped CLO (`wCLO / CLO` pool) exists and is not a money pair.
 - **A thin day:** November is the worst day of CLO and ON while ON had its most swaps that day: thinness does not explain it.
-- **A false no of the ruler:** ruled out for one pool by one code (controls 95 and 75 of 100). The controls' misses on SIREN are the BNB index at 1 s steps (within 0.01 % in 98.6).
+- **A false no of the ruler:** ruled out for one pool by one code (controls 95 and 75 of 100). The controls' misses are small (SIREN within 0.01 % in 98.6; a guess: the BNB index at 1 s steps and the second a block is stamped to).
 - **What may be claimed:** for 哈基米, CLO and ON the Alpha part is not the price of the dominant pool, nor its time mean, nor the mean of its 2 - 3 largest pools. Not claimed for the other 69 coins, nor for Base, Solana and Sui tokens.
 - **Not tried:** a routed aggregator quote over many pools and quote tokens; BNB turned into USD at the swap's own moment (哈基米); order books off the chain; the formula behind `alpha/token/list`, recorded live.
 
@@ -80,7 +80,8 @@ The part follows best, among futures, Gate, MEXC and the mark: 哈基米 the mar
 
 ## Sources, requests, deviations
 - Pool list and minute candles: GeckoTerminal, no key, 1 request in 3 s. Swap events: SQD's public portal (`portal.sqd.dev`, BNB Smart Chain), no key, 315 requests, many answers «overloaded» (529) waited out. BNB index: Binance's 1-minute index candles (rough) and the vendor's free 1 s ticker (exact).
-- Nodes dropped: `bsc-rpc.publicnode.com` refused old logs (403, a token needed); `bsc-mainnet.gateway.tatum.io` throttled a keyless caller after a few requests a minute and was stopped; `bsc.drpc.org` holds no old logs; `1rpc.io`, `blockrazor`, `meowrpc`, `fastnode`, `onfinality` refused a 5 000-block ask and were left.
+- Nodes dropped: `bsc-rpc.publicnode.com` refused old logs (403, a token needed); `bsc-mainnet.gateway.tatum.io` answered about 6 requests a minute, the first script slept on each 429 for about 5 minutes before it was stopped (one 429 more than the rule allows, more than once); `bsc.drpc.org` served no old logs. Left after one probe: `1rpc.io` (50 blocks a request), `blockrazor` (25), `meowrpc` (no `eth_getLogs`), `fastnode` (history pruned), `onfinality` (429), two names that do not resolve.
+- SQD's 529 («overloaded, try again later») was waited out 30 - 120 s, at most 10 times a request: a busy service, not a block of us.
 - Added to the plan: the two controls (written above before any price), the post-hoc executed price, the steps with a silent pool. «Our futures' distance» is the futures part of the same row, not our trade tape.
 - Code: `looks/src/markspot/pools/`, `tools/p42/tk1127/pools_{get,swaps}.py`. Raw files `/dev/shm/tk1127-pools` (138 MB, lost on a restart), tables `/data/tk1127/pools`.
 - Reproduce: `pools_get.py candles /dev/shm/tk1127-pools`; `pools_swaps.py /dev/shm/tk1127-pools <the 9 pool ids of pools/exact.txt, comma-separated>`; `alpha-look mark-spot --work /data/tk1127/alpha/work --stage pool-rough | pool-exact`.
