@@ -79,10 +79,24 @@ pub fn thin_day(path: &Path) -> Result<Vec<Print>> {
         .with_context(|| path.display().to_string())
 }
 
-#[derive(Default)]
 pub struct Deep {
     buf: DayBuf,
     pub day: Day,
+}
+
+impl Default for Deep {
+    fn default() -> Deep {
+        let day = Day {
+            t: Vec::new(),
+            p: Vec::new(),
+            v: Vec::new(),
+            bm: Vec::new(),
+        };
+        Deep {
+            buf: DayBuf::default(),
+            day,
+        }
+    }
 }
 
 impl Deep {
