@@ -5,8 +5,8 @@
 ## Result (all **measured** unless labelled)
 - **From h + 30 s the way of the jump does not go on, over the kinds of the thesis**: 19 pairs of 10 posts, way at 60 min by post **- 3.04 %** (by pair - 1.75, median - 2.89), 2 posts of 10 above zero; bars 10/10 3 for / 4 against / 12 neither, **- 2.16 %** a trade.
 - **Futures delisting goes on** (1 enterable post, 3 pairs): way at 60 min + 11.5 %, 10/10 3 / 0 / 0, + 9.90 %; 3/1.5 0 / 3 / 0 (- 2.06 %). **Spot delisting, swap, tag come back.** Every kind has 1 - 3 posts: **too few to tell on these days.**
-- **The past has the posts to count:** 90 posts, 192 pairs; 73 posts / 153 pairs could be entered at h + 30 s (contract 24 h before, no ban). Futures delisting: 22 posts, 50 pairs, all enterable.
-- **Model:** with 73 posts a true share of winners of 0.66 is seen 80 times of 100; with the 22 futures posts 0.78. Only a large effect is seen by kind.
+- **The past has the posts to count:** 93 posts, 198 pairs; 76 posts / 159 pairs could be entered at h + 30 s (contract 24 h before, no ban). Futures delisting: 23 posts, 51 pairs, all enterable, but PORT3 (23.11.2025) and AIA (11.12.2025) settle 31 - 32 min after the post: a 60-min way exists for 21 posts.
+- **Model:** with 76 posts a true share of winners of 0.65 is seen 80 times of 100; with the 23 futures posts 0.75. Only a large effect is seen by kind.
 
 ## Seen days, 1.10 - 18.12.2026, from h + 30 s
 h = first print 1 % from the last print before the stamp, any coin of the post, within 60 s. Way = the coin's own first second. Price = worst own-side print of the second after the start. Stop: real print 100 ms after the bar. Fees 0.10 % a trade.
@@ -23,7 +23,7 @@ h = first print 1 % from the last print before the stamp, any coin of the post, 
 | cannot be entered | 6 / 4 | + 5.87 | + 5.82 / + 9.78 / + 18.75 / + 25.01 | 4 / 0 / 2, + 7.00 | marked, not counted |
 
 - «Already paid» = our price over the last price before h, in the way.
-- **The six banned pairs all sit in delisting posts and went on** (PTB, MITO 21.10; GUA, PNUT 15.12; PNUT margin and spot). With them the pooled sign would turn; they could not be entered.
+- **The six banned pairs all sit in delisting posts; five went on, PNUT after the margin post did not (- 0.51 % at 60 min)** (PTB, MITO 21.10; GUA, PNUT 15.12; PNUT margin and spot). With them the pooled sign would turn; they could not be entered.
 - Rise 6 pairs / 5 posts, by post - 3.04; fall 13 / 5, - 3.03: both come back.
 - Step under 0.01 %: 2 pairs only (way 60 min - 2.02 by pair): nothing can be said about the price step.
 - Other starts, way at 60 min by pair, thesis: h + 5 s + 1.02 (by post - 0.41; GUA, PNUT still enterable), h + 60 s - 1.87, h + 300 s + 0.39. Futures at h + 5 s: 5 pairs, 2 posts, + 17.48.
@@ -44,20 +44,20 @@ h = first print 1 % from the last print before the stamp, any coin of the post, 
 - **First print as the price** (from h + 30 s): way 60 min - 1.52 (worst price: - 1.75), 10/10 - 2.02 (- 2.16). The price rule changes little.
 
 ## Past: 1.01.2024 - 11.12.2025, blind (no price read)
-Titles of catalogs 48, 49, 161 (1 812), bodies of the picked 99; contract 24 h before = the daily file exists on data.binance.vision. Days 12.12.2025 - 30.09.2026 dropped on arrival: not kept, not counted.
+Titles of catalogs 48, 49, 161 (1 812), bodies of the picked 102; contract 24 h before = the daily file exists on data.binance.vision. Days 12.12.2025 - 30.09.2026 dropped on arrival: not kept, not counted.
 
 | kind | 2024: posts / pairs / days | 2025 | enterable, both years: posts / pairs | winners needed; share seen at 80 of 100 (model) |
 |---|---|---|---|---|
-| futures delisting | 6 / 21 / 6 | 16 / 29 / 16 | 22 / 50 | 16 of 22; 0.78 |
-| spot listing | 23 / 29 / 23 | 11 / 21 / 11 | 17 / 25 | 13 of 17; 0.81 |
-| spot delisting | 7 / 13 / 7 | 7 / 20 / 7 | 14 / 31 | 11 of 14; 0.83 |
+| futures delisting | 6 / 21 / 6 | 17 / 30 / 17 | 23 / 51 | 16 of 23; 0.75 |
+| spot listing | 23 / 29 / 23 | 12 / 23 / 12 | 18 / 27 | 13 of 18; 0.78 |
+| spot delisting | 7 / 13 / 7 | 8 / 23 / 8 | 15 / 34 | 12 of 15; 0.84 |
 | Monitoring Tag | 4 / 16 / 4 | 10 / 35 / 10 | 14 / 41 | 11 of 14; 0.83 |
 | swap | 6 / 8 / 6 | 0 | 6 / 6 | 6 of 6; 0.96 |
 | margin | 0 | 0 | 0 | none |
-| all | 46 / 87 / 44 | 44 / 105 / 43 | 73 / 153 | 45 of 73; 0.66 |
+| all | 46 / 87 / 44 | 47 / 111 / 46 | 76 / 159 | 46 of 76; 0.65 |
 
 - First two columns: all named pairs; «enterable»: with a contract and no ban at stamp + 32 s.
-- **Model:** one-sided 5 % against a half, post as one bet. The same share as a mean way at 60 min with the seen spread between posts (6.4 %, 10 seen posts): all 2.6 %, futures 4.9 %, spot delisting 6.2 %. A spread from 10 posts: rough.
+- **Model:** one-sided 5 % against a half, post as one bet. The same share as a mean way at 60 min with the seen spread between posts (6.4 %, 10 seen posts): all 2.4 %, futures 4.3 %, spot delisting 6.5 %. A spread from 10 posts: rough.
 - 9 posts name no USDT contract (`past-no-contract-named.tsv`); among them the only margin post (TUSD).
 - Ban and settlement moment read from the text for every futures pair (`past-past.tsv`). Written way: delisting and tag down, listing up, tag taken off up, swap none.
 
@@ -66,11 +66,13 @@ Titles of catalogs 48, 49, 161 (1 812), bodies of the picked 99; contract 24 h b
 - A fade (against the way) was not priced: the other side's worst print, its stop and its funding.
 - Book depth, slippage beyond the worst print of one second, funding.
 - Past: title rules hand-made; «same ticker, same coin» not checked; edited or withdrawn posts; whether the ban took hold as written; h of the past unknown (entry taken at stamp + 32 s).
+- Launchpool, HODLer airdrop and Megadrop posts are not counted as listings.
+- Four settlement moments in `past-past.tsv` are a day early (by the texts CVX, RAD 2024-05-14; AUDIO, MDT 2024-05-16): to be mended before a page reads them; the count does not use them.
 - Margin posts name coins mostly without a futures contract; margin pair removals («Notice on Removal of Trading Pairs») are not counted as delisting.
 
 ## What to try next
-1. A page for **futures delisting alone**, from h + 30 s and h + 5 s, on the 22 past posts (all enterable); it sees only a large effect (16 of 22).
-2. A page for the **come-back** of spot delisting + tag + swap (34 enterable past posts), with our price on the other side and a control of jumps of the same size on seen days first.
+1. A page for **futures delisting alone**, from h + 30 s and h + 5 s, on the 23 past posts (all enterable, 21 with a full hour); it sees only a large effect (winners needed 16 of 23, for the hour 15 of 21).
+2. A page for the **come-back** of spot delisting + tag + swap (35 enterable past posts), with our price on the other side and a control of jumps of the same size on seen days first.
 3. Listing: seen days say nothing (2 posts); keep it out of both pages until a reason is found.
 
 Reproduce (srv `/data/tk1127/binance-past`, 73 MB): `python3 -I notices_past_fetch.py titles|bodies`, `vision_exists.py symbols|exists`, `alpha-look notices-seen --events events.tsv --bans bans.tsv --out seen`, `alpha-look notices-past --stage pick|want|table` (`--seen seen/pairs.tsv`). Public endpoints, no key; no request refused. `events.tsv`: `notice-trade-critic/`.

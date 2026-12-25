@@ -114,7 +114,7 @@ id	stamp_kst	stamp_ms	kind	coin	contract	trading_24h	same_coin	why	first_file	on
 5218	2025-06-10T13:41:12+09:00	1749530472000	won	AXL	AXLUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-03-01	2024-03-01	no
 5238	2025-06-16T18:04:43+09:00	1750064683000	other_new	HAEDAL	HAEDALUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-05-01	2025-05-01	yes
 5239	2025-06-16T18:04:45+09:00	1750064685000	won	ALT	ALTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-01-25	2024-01-25	no
-5248	2025-06-19T09:35:03+09:00	1750293303000	won	RAY	RAYUSDT	no	-	no daily file of the day or the day before (first file 2021-08-20)	2021-08-20	2021-08-18	no
+5248	2025-06-19T09:35:03+09:00	1750293303000	won	RAY	RAYSOLUSDT	yes	yes	RAYSOLUSDT is Raydium on Solana; RAYUSDT had no file then	2024-12-10	2024-12-10	no
 5268	2025-06-24T16:25:53+09:00	1750749953000	won	NEWT	NEWTUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2025-06-19	2025-06-19	yes
 5272	2025-06-26T11:40:04+09:00	1750905604000	won	SAHARA	SAHARAUSDT	no	-	no daily file of the day or the day before (first file 2025-06-26)	2025-06-26	2025-06-26	yes
 5285	2025-07-03T13:47:01+09:00	1751518021000	won	MOODENG	MOODENGUSDT	yes	yes	ticker and Korean name of the title agree with the contract's asset	2024-10-25	2024-10-25	yes

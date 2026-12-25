@@ -69,6 +69,7 @@ id	kind	release_utc	title
 235664	tag	2025-05-07 08:00:33.736	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
 237117	list	2025-05-22 03:30:01.965	Binance Will List World Liberty Financial USD (USD1)
 238293	tag	2025-06-05 05:00:18.433	Binance Will Extend the Monitoring Tag to Include BIFI, FIS, KMD & MDT on 2025-06-05
+239906	spot	2025-06-26 07:00:09.887	Binance Will Delist ALPHA, BSW, KMD, LEVER, LTO on 2025-07-04
 240548	tag	2025-07-07 03:29:57.414	Binance Will Extend the Monitoring Tag to Include BAKE, IDEX & SLF on 2025-07-07
 240714	tag	2025-07-09 01:59:56.407	Binance Will Remove the Monitoring Tag for ZEC and the Seed Tag for ENA, PYTH, TAO & W on 2025-07-09
 244031	fut	2025-08-06 07:30:06.291	Binance Futures Will Delist USDⓈ-M DEFIUSDT and MEMEFI Perpetual Contracts (2025-08-11)
@@ -80,12 +81,14 @@ id	kind	release_utc	title
 247902	fut	2025-09-10 10:14:43.992	Binance Futures Will Delist USDⓈ-M BSWUSDT Perpetual Contract (2025-09-15)
 247982	list	2025-09-11 11:37:53.797	Binance Will List Pump.fun (PUMP) with Seed Tag Applied
 248335	list	2025-09-15 03:47:01.934	Binance Will List Avantis (AVNT) with Seed Tag Applied
+248842	fut	2025-09-17 08:45:27.976	Binance Futures Will Delist USDⓈ-M ALPHAUSDT Perpetual Contract (2025-09-23)
 249475	fut	2025-09-22 07:30:02.610	Binance Futures Will Delist USDⓈ-M NEIROETHUSDT Perpetual Contract (2025-09-26)
 250184	fut	2025-09-24 12:00:05.980	Binance Futures Will Delist USDⓈ-M UXLINKUSDT Perpetual Contract (2025-09-26)
 250722	fut	2025-09-29 11:45:19.511	Binance Futures Will Delist USDⓈ-M HIFIUSDT and BAKEUSDT Perpetual Contracts (2025-10-03)
 251602	list	2025-10-06 07:48:49.954	Binance Will List Aster (ASTER) with Seed Tag Applied
 251838	tag	2025-10-09 02:29:52.334	Binance Will Extend the Monitoring Tag to Include WAN, Remove the Monitoring Tag for GPS & MBL, and Remove the Seed Tag for BERA, BIO, ZK & ZRO on 2025-10-09
 253187	fut	2025-10-18 03:58:50.952	Binance Futures Will Delist USDⓈ-M SLERFUSDT and COIN-M CHZUSD Perpetual Contracts (2025-10-20 & 2025-10-21)
+253898	list	2025-10-25 03:02:18.417	Binance Will List Giggle Fund (GIGGLE) and SynFutures (F) with Seed Tag Applied
 254267	spot	2025-10-29 03:00:04.123	Binance Will Delist FLM, KDA, PERP on 2025-11-12
 254756	fut	2025-11-03 02:30:28.085	Binance Futures Will Delist Multiple Perpetual Contracts
 255893	fut	2025-11-10 13:45:00.002	Binance Futures Will Delist USDⓈ-M MYROUSDT and 1000XUSDT Perpetual Contracts (2025-11-14)
