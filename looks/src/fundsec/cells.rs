@@ -441,9 +441,12 @@ fn rates(preds: &[(String, i64, i64, f64, f64)]) -> String {
     out
 }
 
+/// (k, band, side, exit, month)
+type Month = (usize, usize, usize, usize, String);
+
 /// The sum by calendar month, the order as it is.
 fn months(fills: &[Fill]) -> String {
-    let mut by: BTreeMap<(usize, usize, usize, usize, String), (usize, f64)> = BTreeMap::new();
+    let mut by: BTreeMap<Month, (usize, f64)> = BTreeMap::new();
     for f in fills.iter().filter(|f| f.variant == 0) {
         let month = chrono::DateTime::from_timestamp_millis(f.t)
             .map_or_else(String::new, |d| d.format("%Y-%m").to_string());
