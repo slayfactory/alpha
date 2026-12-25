@@ -99,14 +99,23 @@ pub fn past_kind(catalog: i64, title: &str) -> Option<&'static str> {
 }
 
 /// The way the post itself writes for the coin: a market taken away or a warning is down, a market given is up, a swap none.
-pub fn written_way(kind: &str, title: &str) -> i64 {
-    let t = title.to_lowercase();
+pub fn written_way(kind: &str) -> i64 {
     match kind {
         "list" => 1,
         "swap" => 0,
-        "tag" if t.contains("remov") && !t.contains("extend") && !t.contains("add") => 1,
         _ => -1,
     }
+}
+
+/// A Monitoring Tag title in two: the part that puts the tag on, and the part that takes it off (the Seed Tag's removals are neither).
+pub fn tag_parts(title: &str) -> (&str, &str) {
+    let Some(i) = title.find("Remove") else {
+        return (title, "");
+    };
+    let (on, off) = title.split_at(i);
+    let off = off.find("Monitoring Tag").and_then(|k| off.get(k..));
+    let off = off.unwrap_or_default();
+    (on, off.split("Seed Tag").next().unwrap_or_default())
 }
 
 /// The USDT contracts a post is about: the title's; none there - the body's.
@@ -162,7 +171,24 @@ fn rows(u: &parse::Universe, posts: &[Raw]) -> (Vec<Row>, Vec<String>) {
         let Some(kind) = past_kind(p.catalog, &p.title) else {
             continue;
         };
-        let (named, named_in) = coins(u, &p.title, &p.text);
+        let (mut named, named_in) = if kind == "tag" {
+            let (on, off) = tag_parts(&p.title);
+            let mut on = coins(u, on, "").0;
+            on.extend(coins(u, off, "").0);
+            if on.is_empty() {
+                coins(u, "", &p.text)
+            } else {
+                (on, "title")
+            }
+        } else {
+            coins(u, &p.title, &p.text)
+        };
+        let taken_off = if kind == "tag" {
+            coins(u, tag_parts(&p.title).1, "").0
+        } else {
+            BTreeSet::new()
+        };
+        named.retain(|c| c != DROPPED);
         if named.is_empty() {
             none.push(format!("{}\t{kind}\t{}", utc(p.release), p.title));
         }
@@ -171,7 +197,11 @@ fn rows(u: &parse::Universe, posts: &[Raw]) -> (Vec<Row>, Vec<String>) {
             out.push(Row {
                 release: p.release,
                 kind,
-                way: written_way(kind, &p.title),
+                way: if taken_off.contains(&coin) {
+                    1
+                } else {
+                    written_way(kind)
+                },
                 ban: fut
                     .then(|| time_of(u, &p.text, p.release, &coin, "new position"))
                     .flatten(),

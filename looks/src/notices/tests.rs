@@ -163,7 +163,7 @@ fn a_rise_is_from_a_low_to_a_later_high() {
 }
 
 mod hour {
-    use crate::notices::past::{past_kind, seen_share, written_way, z_of};
+    use crate::notices::past::{past_kind, seen_share, tag_parts, written_way, z_of};
     use crate::notices::trade::{enter, trade, Outcome, Prints};
 
     /// (ms, price in per mille of 1.0, buyer was the maker)
@@ -235,11 +235,16 @@ mod hour {
             Some("swap")
         );
         assert_eq!(k(49, "Binance Has Completed the ABC Token Swap"), None);
-        assert_eq!(
-            written_way("tag", "Binance Will Remove the Monitoring Tag from ABC"),
-            1
+        assert_eq!(written_way("spot"), -1);
+        let (on, off) = tag_parts(
+            "Include ABC & DEF, Remove the Monitoring Tag for GHI, and Remove the Seed Tag for JKL",
         );
-        assert_eq!(written_way("spot", "Binance Will Delist ABC"), -1);
+        assert_eq!(on, "Include ABC & DEF, ");
+        assert_eq!(off, "Monitoring Tag for GHI, and Remove the ");
+        assert_eq!(
+            tag_parts("Include ABC and Remove the Seed Tag for JKL").1,
+            ""
+        );
     }
 
     #[test]
