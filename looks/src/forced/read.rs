@@ -196,11 +196,11 @@ impl Pick<'_> {
 }
 
 /// One blow's moments for the row of the end: (silent after forced rows, silent on Binance) by way travelled.
-fn moments(o: &One, forced: &[i64]) -> Vec<(u32, bool, bool, bool)> {
+fn moments(o: &One, forced: &[i64], last: i64) -> Vec<(u32, bool, bool, bool)> {
     let d = if o.b.dir > 0 { 1.0 } else { -1.0 };
     let tape = &o.s.tape;
     let mut out = Vec::new();
-    let end = o.b.t_e.max(o.s.t) + 5_000;
+    let end = last;
     let mut k = tape.partition_point(|x| x.t < o.b.t0);
     let (mut ext, mut last_own) = (f64::NAN, None::<i64>);
     let mut m = o.s.t;
@@ -512,6 +512,52 @@ pub fn run(a: &Args) -> Result<()> {
                 &PAGE,
             )?;
         }
+        let split = |o: &One| -> Option<Option<bool>> {
+            Some(p.flag(o, &venues, 60)?.then(|| {
+                p.times(o, &venues, 60)
+                    .iter()
+                    .any(|&(v, t, _, _)| p.early(o, v, t) == Some(true))
+            }))
+        };
+        let fast = Cells {
+            size: 3,
+            push: 3,
+            by: Size::Speed,
+        };
+        for (name, want) in [
+            ("early rows against no row, cells speed x push", true),
+            ("late rows against no row, cells speed x push", false),
+        ] {
+            line(
+                &mut s,
+                name,
+                &all,
+                &|o| match split(o)? {
+                    None => Some(false),
+                    Some(early) => (early == want).then_some(true),
+                },
+                &fast,
+            )?;
+        }
+        for (name, group) in [
+            ("early rows", Some(true)),
+            ("late rows", Some(false)),
+            ("no row", None),
+        ] {
+            let mut ms: Vec<f64> = all
+                .iter()
+                .filter(|o| split(o) == Some(group))
+                .map(|o| (o.s.t - o.b.t0) as f64)
+                .collect();
+            let under =
+                100.0 * ms.iter().filter(|&&x| x < 5000.0).count() as f64 / ms.len().max(1) as f64;
+            writeln!(
+                s,
+                "time from t0 to t, {name}: blows {}, median {:.0} ms, under 5 s {under:.0} %",
+                ms.len(),
+                super::blind::quant(&mut ms, 0.5)
+            )?;
+        }
         let (w, at) = items(&all, base, &PAGE);
         let day = top(&at, &w, &all, |b| b.day().to_string()).0;
         let coin = top(&at, &w, &all, |b| b.coin.clone()).0;
@@ -567,7 +613,13 @@ pub fn run(a: &Args) -> Result<()> {
         )?;
     }
 
-    if gate {
+    for (cut, past) in [(false, 5_000), (true, 0)] {
+        if !gate {
+            break;
+        }
+        if cut {
+            writeln!(s, "\nattack: the same, moments up to the stick's extreme only (not the 5 s after it, where nothing is passed by construction)")?;
+        }
         writeln!(s, "\n## the row of the end: moments every 100 ms from t to the stick's extreme + 5 s; share after which the extreme is not passed by over 0.5 % within 10 s")?;
         let mut forced_items = Vec::new();
         let (mut totals, mut moments_all) = ([[0usize; 2]; 3], 0usize);
@@ -591,7 +643,7 @@ pub fn run(a: &Args) -> Result<()> {
             if p.covered(o, &trio).is_empty() {
                 continue;
             }
-            let ms = moments(o, &forced);
+            let ms = moments(o, &forced, o.b.t_e.max(t) + past);
             moments_all += ms.len();
             let mut by: BTreeMap<(u32, bool), [f64; 2]> = BTreeMap::new();
             for (cell, f, own, held) in ms {
