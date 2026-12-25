@@ -282,6 +282,60 @@ pub fn run(a: &Args) -> Result<()> {
             100.0 * v.iter().filter(|o| o.on).count() as f64 / v.len().max(1) as f64
         )?;
     }
+    // the time to 5 % by itself, with its band at equal push, by month; and the rows before the stick among the fast ones only
+    writeln!(s, "{HEAD}")?;
+    line(
+        &mut s,
+        "100 ms and more to 5 % against under 100 ms, cells push",
+        &all,
+        &|o| Some(o.s.t - o.b.t0 >= 100),
+        &Cells {
+            size: 1,
+            push: 3,
+            by: Size::Stick,
+        },
+    )?;
+    for (month, lo, hi) in [
+        ("October", 0, 31),
+        ("November", 31, 61),
+        ("1 - 18 December", 61, 79),
+    ] {
+        for (name, slow) in [("under 100 ms", false), ("100 ms and more", true)] {
+            let v: Vec<&One> = all
+                .iter()
+                .filter(|o| {
+                    (lo..hi).contains(&(o.b.day() - super::D0)) && (o.s.t - o.b.t0 >= 100) == slow
+                })
+                .collect();
+            writeln!(
+                s,
+                "{month}, {name}\tblows {}\tgo on {:.1} %",
+                v.len(),
+                100.0 * v.iter().filter(|o| o.on).count() as f64 / v.len().max(1) as f64
+            )?;
+        }
+    }
+    for (name, venues) in [
+        ("any of the three", vec![1usize, 2, 3]),
+        ("Binance own", vec![0]),
+    ] {
+        line(
+            &mut s,
+            &format!("under 100 ms to 5 %: rows all before t0 against no row, {name}"),
+            &all,
+            &|o| {
+                if o.s.t - o.b.t0 >= 100 || p.flag(o, &venues, 60).is_none() {
+                    return None;
+                }
+                let rows = p.times(o, &venues, 60);
+                if rows.is_empty() {
+                    return Some(false);
+                }
+                rows.iter().all(|x| x.1 < o.b.t0).then_some(true)
+            },
+            &PAGE,
+        )?;
+    }
     let okx: &Flag = &|o| p.flag(o, &[1], 60);
     let (w, _) = items(&all, okx, &PAGE);
     let (n1, n0) = (
@@ -747,9 +801,10 @@ pub fn run(a: &Args) -> Result<()> {
         {
             writeln!(
                 s,
-                "{name}\tmoments {}\textreme not passed {:.1} %",
+                "{name}\tmoments {}\textreme not passed {:.1} %\tblows with such a moment {}",
                 totals[k][1],
-                100.0 * totals[k][0] as f64 / totals[k][1].max(1) as f64
+                100.0 * totals[k][0] as f64 / totals[k][1].max(1) as f64,
+                from[k]
             )?;
         }
         let b = band(&forced_items);
