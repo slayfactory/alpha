@@ -302,6 +302,13 @@ fn first_after(out: &mut String, i: &Input<'_>, v: &[Val<'_>]) {
         );
         let _ = writeln!(
             out,
+            "of them without a book within 1 s of the arrival (no own price, left out of the next line): {}",
+            next.iter()
+                .filter(|x| own_after(i, x.row, ONE).is_none())
+                .count()
+        );
+        let _ = writeln!(
+            out,
             "own price, stop and limit of the first book after the arrival\t{}",
             row_of(&next, &|x| own_after(i, x.row, ONE))
         );
@@ -492,19 +499,24 @@ fn attack(out: &mut String, v: &[Val<'_>]) {
         "every lot: {:+.3} $ a lot",
         all.iter().sum::<f64>() / n(all.len())
     );
+    let night: Vec<&Val<'_>> = v
+        .iter()
+        .filter(|x| (22..=23).contains(&(x.row.day() - FIRST_DAY)))
+        .collect();
+    held_less(out, "inside 23-24.10 alone", &night);
     range(out, "coin", v, &|x| (x.row.coin.clone(), 0));
     range(out, "coin-day", v, &|x| (x.row.coin.clone(), x.row.day()));
     range(out, "3-day block", v, &|x| {
         (String::new(), (x.row.day() - FIRST_DAY) / 3)
     });
-    let night = v
+    let halves = v
         .iter()
         .filter(|x| x.held)
         .map(|x| (x.row.coin.clone(), x.row.s.div_euclid(12 * HOUR_MS)));
     let _ = writeln!(
         out,
         "held rows sit in {} coin-half-days",
-        night.collect::<HashSet<_>>().len()
+        halves.collect::<HashSet<_>>().len()
     );
 }
 
