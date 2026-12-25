@@ -10,7 +10,7 @@ mod tests;
 
 use crate::notices::{utc, DROPPED};
 use crate::upbitpast::fetch::DAY_MS;
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use read::{cap_at, class, mmr_at, Tier};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -23,6 +23,8 @@ const APRIL_DAY: i64 = 20_179;
 const SHUT_DAY: i64 = 20_434;
 /// the days of the three posts already looked at: 16.10, 30.10 and 4.12.2026
 const SEEN_DAYS: [i64; 3] = [20_742, 20_756, 20_791];
+/// the fetch glue once kept this many characters of a body and no more
+const CUT_CHARS: usize = 20_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Stage {
@@ -133,6 +135,7 @@ struct Row {
     affected: Option<bool>,
     old: Vec<Tier>,
     new: Vec<Tier>,
+    unsure: bool,
 }
 
 #[derive(Default)]
@@ -148,9 +151,33 @@ impl Drops {
     }
 }
 
-fn take(raw: &Raw, seen: bool, symbols: &BTreeSet<String>, rows: &mut Vec<Row>, drops: &mut Drops) {
-    let post = read::post(&raw.text, raw.release);
+/// The contracts a post names anywhere that got no table of their own.
+fn unread(text: &str, blocks: &[read::Block]) -> BTreeSet<String> {
+    let mut named: BTreeSet<String> = text.lines().flat_map(read::symbols).collect();
+    for b in blocks {
+        named.remove(&b.symbol);
+    }
+    named
+}
+
+fn take(
+    raw: &Raw,
+    seen: bool,
+    symbols: &BTreeSet<String>,
+    rows: &mut Vec<Row>,
+    drops: &mut Drops,
+) -> Result<()> {
     let id = raw.id;
+    if raw.text.chars().count() == CUT_CHARS {
+        bail!("post {id}: the body stops at {CUT_CHARS} characters, fetch it whole");
+    }
+    let post = read::post(&raw.text, raw.release);
+    for s in unread(&raw.text, &post.blocks) {
+        drops.add(
+            "named in the post, no table of its own",
+            &format!("{id}\t{s}"),
+        );
+    }
     for _ in 0..post.coin_m {
         drops.add("COIN-M table", &id.to_string());
     }
@@ -184,9 +211,11 @@ fn take(raw: &Raw, seen: bool, symbols: &BTreeSet<String>, rows: &mut Vec<Row>, 
                 affected: b.affected,
                 old: b.old,
                 new: b.new,
+                unsure: b.unsure,
             });
         }
     }
+    Ok(())
 }
 
 /// Days of T in order: the 1st, 3rd, 5th are open, the others closed. 1 April 2025 and the seen days stand apart.
@@ -207,7 +236,7 @@ fn parse(a: &Args) -> Result<String> {
     let (mut rows, mut drops) = (Vec::new(), Drops::default());
     let past = bodies(a.posts.as_ref().context("--posts")?)?;
     for raw in &past {
-        take(raw, false, &symbols, &mut rows, &mut drops);
+        take(raw, false, &symbols, &mut rows, &mut drops)?;
     }
     let mut seen_posts = 0;
     if let Some(path) = &a.seen {
@@ -218,7 +247,7 @@ fn parse(a: &Args) -> Result<String> {
             });
             if looked_at {
                 seen_posts += 1;
-                take(raw, true, &symbols, &mut rows, &mut drops);
+                take(raw, true, &symbols, &mut rows, &mut drops)?;
             }
         }
     }
@@ -245,7 +274,11 @@ fn parse(a: &Args) -> Result<String> {
         };
         let top = |t: &[Tier]| t.iter().map(|t| t.lev).max().unwrap_or(0);
         let lev = top(&r.old);
-        let kind = class(&r.old, &r.new).word();
+        let kind = if r.unsure {
+            "unknown"
+        } else {
+            class(&r.old, &r.new).word()
+        };
         let affected = match r.affected {
             Some(true) => "yes",
             Some(false) => "no",

@@ -43,7 +43,21 @@ pub fn e8(s: &str) -> Result<i64> {
     Ok(v)
 }
 
+/// Bytes outside ASCII as `%XX`: some contracts are named in Chinese.
+pub(crate) fn encoded(url: &str) -> String {
+    let mut out = String::with_capacity(url.len());
+    for b in url.bytes() {
+        if b.is_ascii() {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 fn curl(url: &str, to: &Path) -> Result<bool> {
+    let url = &encoded(url);
     let st = Command::new("curl")
         .args([
             "-sf",

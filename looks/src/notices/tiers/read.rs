@@ -36,6 +36,8 @@ pub struct Block {
     pub affected: Option<bool>,
     pub old: Vec<Tier>,
     pub new: Vec<Tier>,
+    /// a row could not be given a side, or a side's leverage runs out of order
+    pub unsure: bool,
 }
 
 #[derive(Default)]
@@ -52,7 +54,14 @@ struct Section {
 
 /// Full contract names a line says: `TIAUSDT`, `BTCUSDC`.
 pub fn symbols(line: &str) -> Vec<String> {
-    line.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'))
+    // some contracts are named in Chinese
+    let part = |c: char| {
+        c.is_ascii_uppercase()
+            || c.is_ascii_digit()
+            || c == '_'
+            || ('\u{4e00}'..='\u{9fff}').contains(&c)
+    };
+    line.split(|c: char| !part(c))
         .filter(|w| {
             ["USDT", "USDC", "BUSD"]
                 .iter()
@@ -93,23 +102,25 @@ fn about_change(lower: &str) -> bool {
 #[derive(Clone, Copy)]
 enum Cell {
     Lev(u32),
-    Cap(u64),
+    /// the notional a tier starts after and the largest it holds
+    Cap(u64, u64),
     Mmr(i64),
     Gone,
 }
 
 fn digits(s: &str) -> Option<u64> {
-    let d: String = s.chars().filter(char::is_ascii_digit).collect();
+    let whole = s.split('.').next()?;
+    let d: String = whole.chars().filter(char::is_ascii_digit).collect();
     d.parse().ok()
 }
 
-/// The largest notional of `0 < Position ≤ 5,000`.
-fn cap_of(s: &str) -> Option<u64> {
-    let upper = s.rsplit(['≤', '=']).next()?;
-    if upper == s && s.contains('>') {
-        return Some(u64::MAX);
+/// `0 < Position ≤ 5,000` -> (0, 5 000).
+fn range_of(s: &str) -> Option<(u64, u64)> {
+    if !s.contains('≤') && !s.contains('=') && s.contains('>') {
+        return Some((digits(s.rsplit('>').next()?)?, u64::MAX));
     }
-    digits(upper.split('.').next()?)
+    let lower = s.split_once('<').and_then(|p| digits(p.0)).unwrap_or(0);
+    Some((lower, digits(s.rsplit(['≤', '=']).next()?)?))
 }
 
 fn mmr_of(s: &str) -> Option<i64> {
@@ -123,7 +134,10 @@ fn mmr_of(s: &str) -> Option<i64> {
 
 fn cell(line: &str) -> Option<Cell> {
     let s = line.trim_start_matches('|').trim();
-    if matches!(s, "N/A" | "NA" | "-") {
+    if ["n/a", "na", "nil", "-"]
+        .iter()
+        .any(|w| s.eq_ignore_ascii_case(w))
+    {
         return Some(Cell::Gone);
     }
     if s.ends_with('%') {
@@ -131,7 +145,7 @@ fn cell(line: &str) -> Option<Cell> {
     }
     if s.to_lowercase().contains("position") {
         return if s.contains('<') || s.contains('>') || s.contains('≤') {
-            cap_of(s).map(Cell::Cap)
+            range_of(s).map(|r| Cell::Cap(r.0, r.1))
         } else {
             None
         };
@@ -141,30 +155,120 @@ fn cell(line: &str) -> Option<Cell> {
     top.parse().ok().map(Cell::Lev)
 }
 
-/// The cells of one row, old side then new side.
-fn row(cells: &[Cell]) -> [Option<Tier>; 2] {
-    let mut out = [None, None];
+/// A tier with the notional it starts after.
+type Step = (u64, Tier);
+
+/// A tier of a row, or a blank standing where one side's tier would be.
+#[derive(Clone, Copy)]
+enum Item {
+    Tier(Step),
+    Blank,
+}
+
+fn items(cells: &[Cell]) -> Vec<Item> {
+    let mut out = Vec::new();
     let mut i = 0;
-    for side in &mut out {
-        match (cells.get(i), cells.get(i + 1), cells.get(i + 2)) {
-            (Some(&Cell::Lev(lev)), Some(&Cell::Cap(cap)), Some(&Cell::Mmr(mmr))) => {
-                *side = Some(Tier { lev, cap, mmr });
+    while let Some(&c) = cells.get(i) {
+        match (c, cells.get(i + 1), cells.get(i + 2)) {
+            (Cell::Lev(lev), Some(&Cell::Cap(from, cap)), Some(&Cell::Mmr(mmr))) => {
+                out.push(Item::Tier((from, Tier { lev, cap, mmr })));
                 i += 3;
             }
-            _ => {
-                while matches!(cells.get(i), Some(Cell::Gone)) {
-                    i += 1;
+            (Cell::Gone, ..) => {
+                if !matches!(out.last(), Some(Item::Blank)) {
+                    out.push(Item::Blank);
                 }
+                i += 1;
             }
+            _ => i += 1,
         }
     }
     out
 }
 
+/// Whether `step` can stand in `side`: it touches a tier there, overlaps none and keeps the leverage falling.
+fn fits(side: &[Step], step: Step) -> bool {
+    let (from, t) = step;
+    let in_order = side.iter().all(|&(f, s)| {
+        if f < from {
+            s.cap <= from && s.lev >= t.lev
+        } else {
+            t.cap <= f && s.lev <= t.lev
+        }
+    });
+    in_order && side.iter().any(|&(f, s)| s.cap == from || f == t.cap)
+}
+
+#[derive(Default)]
+struct Table {
+    /// old and new
+    sides: [Vec<Step>; 2],
+    /// a tier alone in its row: the other cell is spanned from above, its side is not written
+    loose: Vec<Step>,
+    /// the side that was written blank
+    blank: [bool; 2],
+}
+
+impl Table {
+    fn row(&mut self, cells: &[Cell]) {
+        let [old, new] = &mut self.sides;
+        match *items(cells).as_slice() {
+            [Item::Tier(a), Item::Tier(b), ..] => {
+                old.push(a);
+                new.push(b);
+            }
+            [Item::Blank, Item::Tier(b), ..] => {
+                new.push(b);
+                self.blank[0] = true;
+            }
+            [Item::Tier(a), Item::Blank, ..] => {
+                old.push(a);
+                self.blank[1] = true;
+            }
+            [Item::Tier(a)] => self.loose.push(a),
+            _ => {}
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.loose.is_empty() && self.sides.iter().all(Vec::is_empty)
+    }
+
+    /// Gives every loose tier the only side it fits; `(old, new, unsure)`.
+    fn settle(mut self) -> (Vec<Tier>, Vec<Tier>, bool) {
+        loop {
+            let [old, new] = &self.sides;
+            let found = self.loose.iter().enumerate().find_map(|(i, &step)| {
+                let side = match (fits(old, step), fits(new, step), self.blank) {
+                    (true, false, _) | (true, true, [false, true]) => 0,
+                    (false, true, _) | (true, true, [true, false]) => 1,
+                    _ => return None,
+                };
+                Some((i, side))
+            });
+            let Some((i, side)) = found else {
+                break;
+            };
+            let step = self.loose.remove(i);
+            if let Some(s) = self.sides.get_mut(side) {
+                s.push(step);
+            }
+        }
+        let mut unsure = !self.loose.is_empty();
+        let [old, new] = self.sides.map(|mut side| {
+            side.sort_by_key(|s| s.0);
+            unsure |= side
+                .windows(2)
+                .any(|w| matches!(w, [a, b] if b.1.lev > a.1.lev));
+            side.into_iter().map(|s| s.1).collect()
+        });
+        (old, new, unsure)
+    }
+}
+
 struct Open {
     symbols: Vec<String>,
-    old: Vec<Tier>,
-    new: Vec<Tier>,
+    table: Table,
     cells: Vec<Cell>,
     /// opened by a `<time>: <contracts>` line, which may be a list with no table of its own
     listed: bool,
@@ -174,17 +278,14 @@ impl Open {
     fn new(symbols: Vec<String>, listed: bool) -> Open {
         Open {
             symbols,
-            old: Vec::new(),
-            new: Vec::new(),
+            table: Table::default(),
             cells: Vec::new(),
             listed,
         }
     }
 
     fn end_row(&mut self) {
-        let [a, b] = row(&self.cells);
-        self.old.extend(a);
-        self.new.extend(b);
+        self.table.row(&self.cells);
         self.cells.clear();
     }
 }
@@ -209,9 +310,10 @@ impl Reader {
             return;
         };
         o.end_row();
-        if o.listed && o.old.is_empty() && o.new.is_empty() {
+        if o.listed && o.table.is_empty() {
             return;
         }
+        let (old, new, unsure) = o.table.settle();
         let latest = self.sections.len().checked_sub(1);
         for symbol in o.symbols {
             let own = self.named.iter().rev().find(|n| n.0 == symbol).map(|n| n.1);
@@ -219,8 +321,9 @@ impl Reader {
                 symbol,
                 t: None,
                 affected: None,
-                old: o.old.clone(),
-                new: o.new.clone(),
+                old: old.clone(),
+                new: new.clone(),
+                unsure,
             };
             self.blocks.push((block, own.or(latest)));
         }
@@ -296,7 +399,8 @@ impl Reader {
             }
             return;
         }
-        let header = line.len() < 160
+        // a heading that lists a dozen contracts is long, and ends with its bracket
+        let header = (line.len() < 160 || line.ends_with(')'))
             && line.contains("Perpetual Contract")
             && !lower.contains("will")
             && !symbols(line).is_empty()
@@ -391,7 +495,7 @@ impl Class {
             Class::Looser => "looser",
             Class::Mixed => "mixed",
             Class::Same => "same",
-            Class::Unread => "unread",
+            Class::Unread => "unknown",
         }
     }
 }

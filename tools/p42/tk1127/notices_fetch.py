@@ -55,7 +55,7 @@ def walk(node, out):
         out.append("\n")
 
 
-def plain(body):
+def plain(body, limit=20000):
     if not body:
         return None
     out = []
@@ -65,7 +65,7 @@ def plain(body):
         out = [re.sub(r"<[^>]+>", " ", body)]
     s = html.unescape("".join(out)).replace("\xa0", " ")
     s = re.sub(r"[ \t]+", " ", s)
-    return re.sub(r"\s*\n\s*", "\n", s).strip()[:20000]
+    return re.sub(r"\s*\n\s*", "\n", s).strip()[:limit]
 
 
 def main(path):

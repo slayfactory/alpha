@@ -1,6 +1,7 @@
 use super::count::second_stick;
-use super::read::{class, post, symbols, Class, Tier};
-use super::{halves, APRIL_DAY};
+use super::read::{class, post, symbols, Block, Class, Tier};
+use super::{halves, unread, APRIL_DAY};
+use crate::upbitpast::fetch::encoded;
 use std::collections::BTreeSet;
 
 /// 2024-07-01 00:00 UTC
@@ -137,4 +138,67 @@ fn a_second_of_five_percent_up_or_down() {
         symbols("TIAUSDT and 1000SHIBUSDC (USDⓈ-M)"),
         ["TIAUSDT", "1000SHIBUSDC"]
     );
+}
+
+#[test]
+fn a_long_heading_keeps_its_table_and_a_name_without_one_is_said() {
+    let names: Vec<String> = (0..20).map(|i| format!("COIN{i}USDT")).collect();
+    let long = format!(
+        "{}, and 币安人生USDT (USDⓈ-M Perpetual Contract)",
+        names.join(", ")
+    );
+    assert!(long.len() > 160);
+    let body = table("COSUSDT", "25,000", "10,000");
+    let body = body.split_once('\n').unwrap().1;
+    let text = format!(
+        "Binance Futures will update the leverage and margin tiers of the following contracts at 2024-07-04 06:30 (UTC).\n\
+         {}{long}\n{body}Funding of GONEUSDT stays.\n",
+        table("GALUSDT", "50,000", "5,000"),
+    );
+    let p = post(&text, RELEASE);
+    assert_eq!(p.blocks.len(), 22);
+    assert_eq!(p.blocks[0].symbol, "GALUSDT");
+    assert_eq!(p.blocks[0].new.len(), 3);
+    assert_eq!(p.blocks[21].symbol, "币安人生USDT");
+    assert_eq!(
+        unread(&text, &p.blocks),
+        BTreeSet::from(["GONEUSDT".to_string()])
+    );
+    assert_eq!(encoded("a/币USDT"), "a/%E5%B8%81USDT");
+}
+
+fn read_one(rows: &str) -> Block {
+    let head = table("ARPAUSDT", "50,000", "5,000");
+    let head = head.split("21 - 50x").next().unwrap();
+    let text = format!(
+        "Binance Futures will update the leverage and margin tiers of ARPAUSDT at 2024-07-04 06:30 (UTC).\n{head}{rows}"
+    );
+    post(&text, RELEASE).blocks.remove(0)
+}
+
+#[test]
+fn a_blank_cell_over_several_rows_gives_no_side_to_the_other_cell() {
+    // the old side starts lower: its blank stands over the three upper tiers of the new one
+    let b = read_one(
+        "NIL\n| 51 - 75x\n| 0 < Position ≤ 5,000\n| 1.00%\n|\n26 - 50x\n| 5,000 < Position ≤ 10,000\n| 1.50%\n|\n\
+         21 - 25x\n| 10,000 < Position ≤ 25,000\n| 2.00%\n|\n11 - 20x\n| 0 < Position ≤ 5,000\n| 2.00%\n| 11 - 20x\n\
+         | 25,000 < Position ≤ 50,000\n| 2.50%\n|\n6 - 10x\n| 5,000 < Position ≤ 25,000\n| 2.50%\n| 6 - 10x\n\
+         | 50,000 < Position ≤ 125,000\n| 5.00%\n|\n",
+    );
+    assert!(!b.unsure);
+    assert_eq!((b.old.len(), b.new.len()), (2, 5));
+    assert_eq!(class(&b.old, &b.new), Class::Looser);
+    // the new side is blank and not written at all: the chain of the old side takes the two upper rows
+    let b = read_one(
+        "10x\n| 0 < Position ≤ 1,000\n| 2.50%\n|\n|\n9x\n| 1,000 < Position ≤ 10,000\n| 3.50%\n|\n\
+         8x\n| 10,000 < Position ≤ 20,000\n| 4.00%\n| 8x\n| 0 < Position ≤ 20,000\n| 4.00%\n|\n",
+    );
+    assert!(!b.unsure);
+    assert_eq!((b.old.len(), b.new.len()), (3, 1));
+    // a tier alone that touches neither side is not given one
+    let b = read_one(
+        "8x\n| 0 < Position ≤ 20,000\n| 4.00%\n| 8x\n| 0 < Position ≤ 20,000\n| 4.00%\n|\n\
+         2x\n| 90,000 < Position ≤ 95,000\n| 9.00%\n|\n",
+    );
+    assert!(b.unsure);
 }

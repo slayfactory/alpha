@@ -604,7 +604,7 @@ fn tables(seen: &[Seen]) -> Result<String> {
         "group\trows\tposts\tmeasure\tday hits\tday looks\tday %\tother hits\tother looks\tother %\tdiff lo\tdiff hi\n",
     );
     group_lines(&mut out, "open", &open)?;
-    for class in ["tighter", "looser", "mixed", "same", "unread"] {
+    for class in ["tighter", "looser", "mixed", "same", "unknown"] {
         group_lines(&mut out, class, &pick(&|s| s.event.class == class))?;
     }
     for word in ["yes", "no", "unsaid"] {
