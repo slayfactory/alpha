@@ -87,3 +87,9 @@ blocks: fast less slow, stick own takers, -12.6 [-19.6; -3.8]; fast alone [32.7;
 fast	blows	987	on coins the live run ordered on	987	live order after them	921	its bounce within 4 ms	545	50 ms	790	live lot within 60 s	142	within 100 ms	92
 slow	blows	823	on coins the live run ordered on	800	live order after them	146	its bounce within 4 ms	11	50 ms	25	live lot within 60 s	19	within 100 ms	4
 live lots	1625	spread of R	1.73094
+
+=== closed half, step 1 (closed.awk): counts and power, no label read; fast.rs as committed, only the list of blocks changed: 4, 7, 9, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25; rows.tsv sha256 23888e181a43fc0b190afe0b09f12254b29539e19d4aed58dff08a366b5f1fd8
+blows 1946 on 39 days
+fast: blows 1069, price under 1 % back at + 4 ms 339 (October 65, November 160, December 114); still so at + 8 ms 89.1 of 100; worth in coin-days 101, largest 16, blocks 9, largest 72, coins 27, largest 30; a walk without drift goes on in 52.3 of 100 (arithmetic)
+slow: blows 877, price under 1 % back at + 4 ms 714 (October 155, November 379, December 180); still so at + 8 ms 98.7 of 100; worth in coin-days 141, largest 16, blocks 11, largest 104, coins 32, largest 69; a walk without drift goes on in 53.6 of 100 (arithmetic)
+error of the difference: open half 4.03 points by blocks, 3.52 by coin-days (its bands over 3.92), scaled by the counts x 0.982; seen at 80 of 100: 11.1 points by blocks, 9.7 by coin-days

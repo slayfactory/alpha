@@ -78,3 +78,21 @@ What works: a stick that jumps from 2.5 to 5 % in one sweep comes back more ofte
 - No price of the closed half was read, its fast sticks were not counted.
 - The live orders are those of one grid of cell 1504, matched by coin, side and time (bounce from 1 ms before t to 60 s after).
 - The overlap with the lots of H-549 was not counted: the page stops before it matters.
+
+## The bounded order on the closed half (the one read of `fast-stick-draft.md`, «The bounded order»)
+
+**Step 1, committed before any label was read.** `fast.rs` as committed, only the list of blocks changed; `closed.awk` reads the columns before the label.
+
+| | blows | price still there at + 4 ms | October / November / December | at + 8 ms, of 100 | a walk without drift goes on, of 100 (arithmetic) |
+|---|---|---|---|---|---|
+| fast | 1 069 | 339 | 65 / 160 / 114 | 89 | 52 |
+| slow | 877 | 714 | 155 / 379 / 180 | 99 | 54 |
+
+**Seen at 80 of 100: 11.1 points by blocks, 9.7 by coin-days** (the open half's bands scaled by these counts). The bar is 10. So a true difference of just 10 would be missed about 3 times in 10, and "put away" will not mean "there is nothing".
+
+Taken where the section leaves it open, before step 2:
+
+- "Filled": the first print of the side we hit at or after + 4 ms comes within 50 ms and is under 1 % back from the extreme known at t; a price beyond the extreme fills too. The same rule for the slow ones. This is `left.awk`, not changed.
+- The label starts at + 4 ms from the furthest price up to then; neither end within 60 s counts as "does not go on", as on the open half.
+- Months by the day of t (UTC). "Fewer in each month" = the difference is under 0 in all three, whatever the count.
+- "At least 10 points" is the plain difference, not rounded. "The band under 0" = the upper edge of both bands, 2.5 - 97.5 of 100 over 4 000 draws, seed 1.
