@@ -84,7 +84,7 @@ Position = 5 $ / stop distance, at most 500 $; deposit 500 $.
 
 | | 10 s, stop 2 rates | 10 s, no stop (500 $ flat) |
 |---|---|---|
-| $ a month / % of the deposit (40 days x 30 / 40) | 84 $ / 16.8 % | 168 $ / 33.7 % |
+| $ a month / % of the deposit, every position paid for (on one deposit: below) | 84 $ / 16.8 % | 168 $ / 33.7 % |
 | largest fall of the running sum | 33 $ | 38 $ |
 | Sharpe by day x sqrt(365), 40 days | 6.5 | 9.1 |
 
