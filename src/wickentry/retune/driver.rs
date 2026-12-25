@@ -46,7 +46,7 @@ use crate::wickentry::scan::{next_armed, sec_of, Scan};
 use crate::wickentry::tape::{extend_last_day_to_month, last_readable_day, tick_of};
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};
 use crate::wickwalk::tape::{last_day_for, CoinTape};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, bail, ensure, Context, Result};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
