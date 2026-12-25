@@ -108,6 +108,7 @@ def main():
                 with open(path + ".at", "w", encoding="utf-8") as g:
                     g.write(str(at))
         os.replace(path + ".part", path)
+        os.remove(path + ".at")
         with open(f"{out}/swaps-{day}.meta", "w", encoding="utf-8") as g:
             g.write(f"first block {first}\nlast block {end}\nevents of the last run {n}\n")
         print(day, f"blocks {first} .. {end}, {n} events, {asked[0]} requests", flush=True)

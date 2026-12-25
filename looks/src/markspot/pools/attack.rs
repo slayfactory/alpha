@@ -20,6 +20,9 @@ pub fn attack(name: &str, c: &Coin, list: &[(&Row, f64)], l: i64, bl: i64) -> St
     let mut days: [Cell; 3] = Default::default();
     // (steps with no swap, of them the part moved), (all steps, moved)
     let (mut quiet, mut all) = ((0usize, 0usize), (0usize, 0usize));
+    // our futures' part in the same quiet steps: a calm market or a silent pool
+    let mut fut = 0usize;
+    let mut fut_was: Option<f64> = None;
     let mut prev: Option<(i64, usize, f64)> = None;
     for (r, want) in list {
         let at = r.t - l * 1000;
@@ -43,9 +46,15 @@ pub fn attack(name: &str, c: &Coin, list: &[(&Row, f64)], l: i64, bl: i64) -> St
             // no swap in the step nor in the two minutes before it
             if last(main, at).is_none_or(|x| x.0 <= t - l * 1000 - 120_000) {
                 quiet = (quiet.0 + 1, quiet.1 + moved);
+                fut += usize::from(
+                    r.fut
+                        .zip(fut_was)
+                        .is_some_and(|(x, y)| (x / y - 1.0).abs() > EQUAL),
+                );
             }
         }
         prev = Some((r.t, r.day, *want));
+        fut_was = r.fut;
     }
     signed.sort_by(f64::total_cmp);
     let q = |p: f64| {
@@ -75,9 +84,10 @@ pub fn attack(name: &str, c: &Coin, list: &[(&Row, f64)], l: i64, bl: i64) -> St
         ));
     }
     s.push_str(&format!(
-        "{name}\tsteps of 2 minutes with no swap in them nor 2 minutes before: {}, the part moved in {:.1} of 100 (all steps: {}, {:.1})\n",
+        "{name}\tsteps of 2 minutes with no swap in them nor 2 minutes before: {}, the part moved in {:.1} of 100, our futures' part in {:.1} (all steps: {}, {:.1})\n",
         quiet.0,
         100.0 * quiet.1 as f64 / quiet.0.max(1) as f64,
+        100.0 * fut as f64 / quiet.0.max(1) as f64,
         all.0,
         100.0 * all.1 as f64 / all.0.max(1) as f64
     ));
