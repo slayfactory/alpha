@@ -4,6 +4,8 @@
 
 **RETURN: texts and a conflict in the card, no run.** Every number checked reproduces and both «no» stand. But the note leaves out why they stand (no control), calls «not decidable» what is decided against a true part, and reads a delay of 0.2 s as «nobody traded».
 
+**Correction, 25.12 (H-565, `tk1127-verifier-2026-12-25-chain-pools.md` § 3):** «a live price of another market» (text 2) goes too far. The part moves without Alpha's trades and equals them in 0.0 of 100, but on Alpha's busiest days it sits by them (CT 1 November 0.006 %, ON 0.010 %): a quote of Alpha's own fits both (guess).
+
 **CI** of d56f300d5: GC and Quality success. **`kb.py check`** on the branch: 0 errors. **Merge** with master a827d0844: one conflict, «Next» of `kb/task/TK-1127.md` (text 7).
 
 **How.** Own Rust reader (`kb/task/TK-1127/alpha-verify/alv.rs`, no crate of the project; outputs `ix.txt`, `fc.txt`, `tn.txt`): stored rows and tapes, no fetch. Bands: the wider of coin-days and 3-day blocks, 2 000 draws. Open half only for the forecast and the blows. Measured unless marked.
