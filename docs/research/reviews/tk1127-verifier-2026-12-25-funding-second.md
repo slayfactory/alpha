@@ -1,5 +1,7 @@
 # TK-1127 / H-577, verifier: the second after a funding stamp, open half
 
+**Correction, 25.12.2026 (mine, found by the executor):** the 49 fills of the last days are of **15 - 18 December**, not 16 - 18, and the rough look's rates end on 14 December, not 15. The counts and means below stand; read the dates so.
+
 Branch `t3/tk1127-funding-second` @ dbdfc221f9881737f911fe78cface6f93b510a84, note `kb/task/TK-1127/funding-second.md`. 25.12.2026. % of a position after fees, open half of 1 October - 18 December 2026 (seen days). The page for the shut sample is with a critic; here only what of it rests on the code.
 
 **RETURN: every number of the trade is right; one rule and five texts must change before a shut sample is spent.**
