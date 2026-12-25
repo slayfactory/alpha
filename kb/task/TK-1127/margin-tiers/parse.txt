@@ -1,0 +1,30 @@
+past posts 110, seen posts 3, rows 511
+days of T: open 37, closed 37
+april: affected yes	7
+april: rows	7
+april: same	2
+april: tighter	5
+closed: affected no	2
+closed: affected yes	285
+closed: looser	73
+closed: mixed	16
+closed: rows	287
+closed: same	57
+closed: tighter	141
+open: affected no	4
+open: affected yes	171
+open: looser	44
+open: mixed	17
+open: rows	175
+open: same	20
+open: tighter	94
+seen: affected yes	42
+seen: mixed	1
+seen: rows	42
+seen: tighter	41
+dropped, COIN-M table	10
+dropped, LYNUSDT (owner's word)	2
+dropped, no daily files for the contract	1
+dropped, post released after the time of effect	398
+dropped, post without a table read	1
+dropped, time of effect outside 2024-01-01 - 2025-12-11	36
