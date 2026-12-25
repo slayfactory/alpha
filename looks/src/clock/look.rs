@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::macd::bar_end;
@@ -38,7 +38,7 @@ struct Lot {
     usd: f64,
 }
 
-fn read(path: &PathBuf) -> Result<Vec<Lot>> {
+fn read(path: &Path) -> Result<Vec<Lot>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
@@ -72,7 +72,7 @@ fn hash(l: &Lot) -> u64 {
         })
 }
 
-fn tape_of(ticks: &PathBuf, l: &Lot) -> Result<(Vec<i64>, Vec<f64>, Vec<bool>)> {
+fn tape_of(ticks: &Path, l: &Lot) -> Result<(Vec<i64>, Vec<f64>, Vec<bool>)> {
     let until = l.t_out.max(l.t_in) + PAD_MS + 60_000;
     let mut tape = CoinTape::with_last_day(ticks, &l.coin, until.div_euclid(86_400_000));
     let (s, _, bm) = tape.slice_usd_bm(l.t_in - 1_100_000, until, l.t_in);
@@ -83,7 +83,7 @@ fn tape_of(ticks: &PathBuf, l: &Lot) -> Result<(Vec<i64>, Vec<f64>, Vec<bool>)> 
 
 pub fn run(a: &Args) -> Result<String> {
     let lots = read(&a.lots)?;
-    let by = |p: &PathBuf| -> Result<HashMap<(u32, String, i64), Lot>> {
+    let by = |p: &Path| -> Result<HashMap<(u32, String, i64), Lot>> {
         Ok(read(p)?
             .into_iter()
             .map(|l| ((l.phase, l.coin.clone(), l.t_in), l))
