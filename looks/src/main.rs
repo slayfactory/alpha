@@ -4,6 +4,7 @@
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
+mod bybit_close;
 mod clock;
 mod fillcap_tables;
 mod forced;
@@ -422,6 +423,8 @@ enum Cmd {
     NoticesPast(notices::past::Args),
     /// TK-1127 H-578: the last half hour of a contract taken off (`settle/mod.rs`)
     Settle(settle::Args),
+    /// TK-1127 H-579: the last minutes of a contract Bybit takes off (`bybit_close/mod.rs`)
+    BybitClose(bybit_close::Args),
     /// TK-1127 H-576: the hour in which Binance changes margin tiers (`notices/tiers/`)
     NoticesTiers(notices::tiers::Args),
     /// TK-1127 H-575: the short after a futures delisting notice, the posts of 2024 - 2025 (`notices/delist.rs`)
@@ -548,6 +551,10 @@ fn main() -> Result<()> {
         }
         Cmd::Settle(a) => {
             println!("{}", settle::run(&a)?);
+            Ok(())
+        }
+        Cmd::BybitClose(a) => {
+            println!("{}", bybit_close::run(&a)?);
             Ok(())
         }
         Cmd::NoticesPast(a) => {
