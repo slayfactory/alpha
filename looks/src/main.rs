@@ -217,6 +217,9 @@ struct FadeTradeArgs {
     ps: Option<String>,
     #[arg(long, value_enum)]
     what: markevent::fade::trade::What,
+    /// the live strategy's deposit book (`lots.tsv` of the site's reader, the walk `--beyond-after`)
+    #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
+    live_lots: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -331,6 +334,7 @@ fn main() -> Result<()> {
                 scratch: a.scratch,
                 ps: a.ps,
                 what: a.what,
+                live_lots: a.live_lots,
             })?;
             eprintln!("mark-fade-trade: {line}");
             Ok(())

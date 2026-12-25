@@ -3,11 +3,13 @@
 use super::super::rec::{in_days, is_open};
 use super::super::stats::{self, quantile, Val};
 use super::books::Books;
-use super::entry::{book_side, ret, Out, DELAYS, KS, MAIN, TEN};
+use super::entry::{ret, Out, DELAYS, KS, MAIN, TEN};
 use super::way::{How, LATENCY};
-use super::{by_book, by_first_print, partial, Args, Live, Printed, Result1, Row};
+use super::{
+    by_price, market, partial, Args, Legs, Live, Printed, Result1, Row, CUT, LATE_100, LATE_50,
+    PRINT, TOO_GOOD, WORD,
+};
 use crate::markevent::{f, n, DAY_MS, FIRST_DAY, HOUR_MS, LAST_DAY};
-use alpha::wickentry::book::walk::price;
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
@@ -30,6 +32,9 @@ const NAMED: (usize, usize) = (1, 0);
 const LATE_BY: f64 = 346.0;
 const DEPOSIT: f64 = 500.0;
 const DRAWS: usize = 4_000;
+/// The live cell's «5 $ at the stop» with fees: a loss past this is counted on its own.
+const HEAVY: f64 = 5.5;
+const HEAVIER: f64 = 10.0;
 
 fn name(k: usize, o: usize) -> String {
     format!(
@@ -52,23 +57,46 @@ fn cell(
     cut: Option<i64>,
 ) -> Option<Result1> {
     let t = row.at.get(d)?.as_ref()?.book.get(1)?.get(k)?.as_ref()?;
-    by_book(i.books, row, t, out, cut)
+    by_price(i.books, row, t, out, cut, WORD)
+}
+
+/// `cell` priced by another column.
+fn column(i: &Input<'_>, row: &Row, k: usize, out: Out, legs: Legs) -> Option<Result1> {
+    let t = row.at.get(MAIN)?.as_ref()?.book.get(1)?.get(k)?.as_ref()?;
+    by_price(i.books, row, t, out, None, legs)
 }
 
 fn flat(i: &Input<'_>, row: &Row, d: usize, k: usize, out: Out) -> Option<Result1> {
     let t = row.at.get(d)?.as_ref()?.book.first()?.get(k)?.as_ref()?;
-    by_book(i.books, row, t, out, None)
+    by_price(i.books, row, t, out, None, WORD)
 }
 
 /// Steps (b) and (c): the book's way in and a market order out at + 10 s, no stop.
 fn ten(i: &Input<'_>, row: &Row, d: usize) -> Option<Result1> {
     let way = row.at.get(d)?.as_ref()?;
     let t = way.book.first()?.first()?.as_ref()?;
-    let at = row.s + TEN;
-    let close_buy = row.side() < 0.0;
-    let b = i.books.at(&row.coin, at)?;
-    let exit = price(b, book_side(close_buy), t.usd / t.entry);
-    let r = ret(row.side(), t.entry, exit, How::Clock);
+    let (day, at) = (row.tape.as_ref()?, row.s + TEN);
+    let (entry, a) = market(
+        i.books,
+        &row.coin,
+        day,
+        way.fill,
+        row.buy(),
+        t.usd,
+        None,
+        WORD.entry,
+    )?;
+    let (exit, b) = market(
+        i.books,
+        &row.coin,
+        day,
+        at,
+        row.side() < 0.0,
+        t.usd,
+        Some(entry),
+        WORD.exit,
+    )?;
+    let r = ret(row.side(), entry, exit, How::Clock);
     r.is_finite().then_some(Result1 {
         usd: t.usd,
         ret: r,
@@ -76,6 +104,9 @@ fn ten(i: &Input<'_>, row: &Row, d: usize) -> Option<Result1> {
         how: How::Clock,
         mfe: f64::NAN,
         mae: f64::NAN,
+        entry,
+        exit,
+        printed: a || b,
     })
 }
 
@@ -358,6 +389,9 @@ fn stairs(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: usize) 
             how: How::Clock,
             mfe: f64::NAN,
             mae: f64::NAN,
+            entry: f64::NAN,
+            exit: f64::NAN,
+            printed: true,
         })
     });
     step(out, "(a) + 250, prints, out at + 10 s", &prints, 1.0);
@@ -540,6 +574,7 @@ fn describe(out: &mut String, k: usize, v: &[Lot<'_>], skipped: usize, named_fal
         held(600_000),
         held(HOUR_MS)
     );
+    falls_and_losses(out, v);
     let trade = |x: &Lot<'_>| {
         x.0.at[MAIN]
             .as_ref()
@@ -551,6 +586,93 @@ fn describe(out: &mut String, k: usize, v: &[Lot<'_>], skipped: usize, named_fal
         "from the entry to the stop line, % 10/50/90: {} | size $ 10/50/90: {}",
         q3(v.iter().map(|x| trade(x).0)),
         q3(v.iter().map(|x| trade(x).1))
+    );
+}
+
+fn utc(ms: i64) -> String {
+    let day = ms.div_euclid(DAY_MS) - FIRST_DAY;
+    let (month, date) = match day {
+        x if x < 31 => ("10", x + 1),
+        x if x < 61 => ("11", x - 30),
+        x => ("12", x - 60),
+    };
+    let minute = ms.rem_euclid(DAY_MS) / 60_000;
+    format!("{date:02}.{month} {:02}:{:02}", minute / 60, minute % 60)
+}
+
+/// The $ by coin of these lots, the worst first.
+fn by_coin<'a>(v: &[&Lot<'a>]) -> Vec<(&'a str, usize, f64)> {
+    let mut by: BTreeMap<&str, (usize, f64)> = BTreeMap::new();
+    for x in v {
+        let e = by.entry(x.0.coin.as_str()).or_default();
+        e.0 += 1;
+        e.1 += x.1.money();
+    }
+    let mut out: Vec<(&str, usize, f64)> = by.into_iter().map(|(c, x)| (c, x.0, x.1)).collect();
+    out.sort_by(|a, b| a.2.total_cmp(&b.2));
+    out
+}
+
+fn falls_and_losses(out: &mut String, v: &[Lot<'_>]) {
+    let mut sorted: Vec<&Lot<'_>> = v.iter().collect();
+    sorted.sort_by_key(|x| x.1.at);
+    let (mut sum, mut peak, mut peak_at) = (0.0_f64, 0.0_f64, i64::MIN);
+    let (mut worst, mut from, mut to) = (0.0_f64, i64::MIN, i64::MIN);
+    for x in &sorted {
+        sum += x.1.money();
+        if sum > peak {
+            (peak, peak_at) = (sum, x.1.at);
+        }
+        if sum - peak < worst {
+            (worst, from, to) = (sum - peak, peak_at, x.1.at);
+        }
+    }
+    let inside: Vec<&Lot<'_>> = sorted
+        .iter()
+        .copied()
+        .filter(|x| x.1.at > from && x.1.at <= to)
+        .collect();
+    let _ = writeln!(
+        out,
+        "the furthest fall {worst:+.1} $: {} - {} UTC, {} lots, {} of them losing; by coin: {}",
+        utc(inside.first().map_or(to, |x| x.1.at)),
+        utc(to),
+        inside.len(),
+        inside.iter().filter(|x| x.1.money() < 0.0).count(),
+        by_coin(&inside)
+            .iter()
+            .take(3)
+            .map(|(c, n, s)| format!("{c} {n} lots {s:+.1}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let _ = writeln!(
+        out,
+        "the five worst coins (lots, $, its own furthest fall):"
+    );
+    for (coin, lots, money) in by_coin(&sorted).into_iter().take(5) {
+        let own: Vec<Lot<'_>> = v.iter().filter(|x| x.0.coin == coin).copied().collect();
+        let _ = writeln!(out, "  {coin}\t{lots}\t{money:+.1}\t{:+.1}", fall_of(&own));
+    }
+    let lost = |limit: f64| {
+        let part: Vec<f64> = v
+            .iter()
+            .map(|x| x.1.money())
+            .filter(|&m| m < -limit)
+            .collect();
+        (part.len(), part.iter().sum::<f64>())
+    };
+    let ((a, sa), (b, sb)) = (lost(HEAVY), lost(HEAVIER));
+    let _ = writeln!(
+        out,
+        "lots losing over {HEAVY} $: {a}, {sa:+.1} $ | over {HEAVIER} $: {b}, {sb:+.1} $"
+    );
+    let printed: Vec<&Lot<'_>> = v.iter().filter(|x| x.1.printed).collect();
+    let _ = writeln!(
+        out,
+        "lots with a leg without a book within 1 s, priced by the prints: {}, {:+.1} $",
+        printed.len(),
+        printed.iter().map(|x| x.1.money()).sum::<f64>()
     );
 }
 
@@ -600,7 +722,7 @@ fn word(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) -> (usize, usize, bool
     }
     let _ = writeln!(
         out,
-        "\n# THE WORD: step (g), + 350 ms by the book, fine step, one deposit, without live; $ of a 500 $ deposit"
+        "\n# THE WORD: step (g), + 350 ms, in and out by the first book after our order arrives, fine step, one deposit, without live; $ of a 500 $ deposit"
     );
     let mut passes = Vec::new();
     for (j, c) in cells.iter().enumerate() {
@@ -825,62 +947,118 @@ fn rows_beside(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: us
     );
 }
 
-/// The book against the prints: the same six cells at step (g) with their market prices taken from the tape.
-fn against_prints(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
-    let index: HashMap<*const Row, usize> = i
-        .rows
+/// One row of a column's table: the mean with its band, the sum, the fall, the months and the daily mean over SD.
+fn full_line(out: &mut String, label: &str, v: &[Lot<'_>]) {
+    let per: Vec<Val> = v.iter().map(|x| val(x.0, x.1.money())).collect();
+    let month = |a: i64, b: i64| {
+        v.iter()
+            .filter(|x| (a..b).contains(&(x.0.day() - FIRST_DAY)))
+            .map(|x| x.1.money())
+            .sum::<f64>()
+    };
+    let series: Vec<f64> = days_of(v).iter().map(|x| x.1).collect();
+    let _ = writeln!(
+        out,
+        "{label}\tlots {}\t$ a lot {}\t$ in all {:+.1}\tfurthest fall {:+.1}\tOct / Nov / Dec {:+.0} / {:+.0} / {:+.0}\tdaily mean over SD {:.3}",
+        v.len(),
+        text(&per),
+        total(v),
+        fall_of(v),
+        month(0, 31),
+        month(31, 61),
+        month(61, 400),
+        ratio(&series)
+    );
+}
+
+/// The market price of the stops against their own line, % of the entry, over 0 = better than the line.
+fn stops_line(out: &mut String, k: usize, v: &[Lot<'_>]) {
+    let past: Vec<f64> = v
         .iter()
-        .enumerate()
-        .map(|(j, r)| (std::ptr::from_ref(r), j))
+        .filter(|x| x.1.how == How::Stop)
+        .filter_map(|x| {
+            let t = x.0.at[MAIN].as_ref()?.book[1].get(k)?.as_ref()?;
+            let line = t.entry * (1.0 + x.0.w * t.risk / 100.0);
+            Some(x.0.side() * (x.1.exit - line) / t.entry * 100.0)
+        })
         .collect();
     let _ = writeln!(
         out,
-        "\n# The book against the prints, step (g) (no word): $ a lot"
+        "  its stops against their line, %: mean {:+.2}, 10/50/90 {}; better than the line {} of {}",
+        past.iter().sum::<f64>() / n(past.len()),
+        q3(past.iter().copied()),
+        past.iter().filter(|x| **x > 0.0).count(),
+        past.len()
     );
+}
+
+/// The same lots of step (g), cell by cell, priced by every column of the page.
+fn columns(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
+    let _ = writeln!(
+        out,
+        "\n# The columns of the price, step (g): the word first, the rows beside without a word"
+    );
+    let moved = |r: &Row, k: usize, exit: Out| {
+        let t = r.at[MAIN].as_ref()?.moved.get(k)?.as_ref()?;
+        by_price(i.books, r, t, exit, None, WORD)
+    };
     for k in 0..3 {
         for (o, (exit, _)) in OUTS.iter().enumerate() {
             let _ = writeln!(out, "\n## {}", name(k, o));
-            let book = bound(&sets.all, false, |r| cell(i, r, MAIN, k, *exit, None)).0;
-            line(out, "by the book", &book);
-            let past: Vec<f64> = book
-                .iter()
-                .filter(|x| x.1.how == How::Stop)
-                .filter_map(|x| {
-                    let t = x.0.at[MAIN].as_ref()?.book[1].get(k)?.as_ref()?;
-                    let side = x.0.side();
-                    let got = t.entry * (1.0 + side * (x.1.ret + 0.07) / 100.0);
-                    let stop = t.entry * (1.0 + x.0.w * t.risk / 100.0);
-                    Some(side * (got - stop) / t.entry * 100.0)
-                })
-                .collect();
-            let _ = writeln!(
+            for (label, legs) in [
+                ("THE WORD: first book after the arrival", WORD),
+                ("book before, the levels the tape passed taken away", CUT),
+                ("first book after + 50 ms", LATE_50),
+                ("first book after + 100 ms", LATE_100),
+                ("first print of our side", PRINT),
+                ("the book before, too good", TOO_GOOD),
+            ] {
+                let v = bound(&sets.all, false, |r| column(i, r, k, *exit, legs)).0;
+                full_line(out, label, &v);
+                stops_line(out, k, &v);
+            }
+            let v = bound(&sets.all, false, |r| moved(r, k, *exit)).0;
+            full_line(
                 out,
-                "stop fills against the stop line by the book, % (over 0 = better than the line) 10/50/90 {}; better than the line {} of {}",
-                q3(past.iter().copied()),
-                past.iter().filter(|x| **x > 0.0).count(),
-                past.len()
-            );
-            let first = bound(&sets.all, false, |r| {
-                let t = r.at[MAIN].as_ref()?.book[1].get(k)?.as_ref()?;
-                by_first_print(r, t, *exit)
-            })
-            .0;
-            line(
-                out,
-                "in by the book, market ways out at the first print of our side",
-                &first,
-            );
-            let printed = bound(&sets.all, false, |r| {
-                let j = *index.get(&std::ptr::from_ref(r))?;
-                i.printed.get(j)?.cells.get(k)?.get(o).copied()?
-            })
-            .0;
-            line(
-                out,
-                "in and out by the prints (500 $ of the takers after the moment)",
-                &printed,
+                "the word, the stop line and limit moved with the real entry",
+                &v,
             );
         }
+    }
+}
+
+/// The gate against the verifier's counts: the named cell, the exits alone and both legs.
+fn gate(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
+    let (k, o) = NAMED;
+    let exit = OUTS.get(o).map_or(Out::O1, |x| x.0);
+    let _ = writeln!(
+        out,
+        "\n# Gate, {}: the lots of the registered run, priced again",
+        name(k, o)
+    );
+    for (label, legs) in [
+        ("the book before, both legs (told before)", TOO_GOOD),
+        (
+            "out: levels passed gone, in: the book before",
+            Legs {
+                entry: TOO_GOOD.entry,
+                exit: CUT.exit,
+            },
+        ),
+        (
+            "out: first book after, in: the book before",
+            Legs {
+                entry: TOO_GOOD.entry,
+                exit: WORD.exit,
+            },
+        ),
+        ("in and out: first book after", WORD),
+        ("in and out: + 50 ms", LATE_50),
+        ("in and out: + 100 ms", LATE_100),
+    ] {
+        let v = bound(&sets.all, false, |r| column(i, r, k, exit, legs)).0;
+        full_line(out, label, &v);
+        stops_line(out, k, &v);
     }
 }
 
@@ -897,32 +1075,64 @@ fn quiet(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: usize) {
             .get(j)
             .and_then(|p| p.cells.get(k)?.get(o).copied()?)
     };
-    let (mut wave, mut zero, mut diff) = (Vec::new(), Vec::new(), Vec::new());
-    for &row in &sets.stairs {
-        let Some(mine) = index.get(&std::ptr::from_ref(row)).and_then(|&j| by(j)) else {
-            continue;
-        };
-        let twins: Vec<f64> = row
-            .twins
-            .iter()
-            .filter_map(|&j| by(j).map(|v| v.money()))
-            .collect();
-        if twins.is_empty() {
-            continue;
-        }
-        let z = twins.iter().sum::<f64>() / n(twins.len());
-        wave.push(val(row, mine.money()));
-        zero.push(val(row, z));
-        diff.push(val(row, mine.money() - z));
-    }
     let _ = writeln!(
         out,
-        "\n## Quiet seconds, {}, by the prints (rule 1's own lots, each alone)\nlots {}\nthe wave's $ a lot {}\nits five quiet seconds' {}\nthe difference {}",
-        name(k, o),
-        wave.len(),
-        text(&wave),
-        text(&zero),
-        text(&diff)
+        "\n## Quiet seconds, {}, by the prints (rule 1's own lots, each alone)",
+        name(k, o)
+    );
+    for (label, which) in [
+        ("the page's zero", 0),
+        ("quiet seconds of the fine step alone", 1),
+        ("fine step, the push matched", 2),
+        (
+            "fine step, the push matched, a coin with a 1 % row in the 10 min before",
+            3,
+        ),
+    ] {
+        let (mut wave, mut zero, mut diff) = (Vec::new(), Vec::new(), Vec::new());
+        let mut pushes = Vec::new();
+        for &row in &sets.stairs {
+            let Some(mine) = index.get(&std::ptr::from_ref(row)).and_then(|&j| by(j)) else {
+                continue;
+            };
+            let of = match which {
+                0 => Some(&row.twins),
+                h => row.harder.get(h - 1),
+            };
+            let twins: Vec<f64> = of
+                .into_iter()
+                .flatten()
+                .filter_map(|&j| by(j).map(|v| v.money()))
+                .collect();
+            if twins.is_empty() {
+                continue;
+            }
+            pushes.extend(
+                of.into_iter()
+                    .flatten()
+                    .filter_map(|&j| i.rows.get(j))
+                    .map(|r| r.push),
+            );
+            let z = twins.iter().sum::<f64>() / n(twins.len());
+            wave.push(val(row, mine.money()));
+            zero.push(val(row, z));
+            diff.push(val(row, mine.money() - z));
+        }
+        let _ = writeln!(
+            out,
+            "{label}: lots {} | the wave's $ a lot {} | its quiet seconds' {} | the difference {} | mean push of the quiet seconds {:.2} %",
+            wave.len(),
+            text(&wave),
+            text(&zero),
+            text(&diff),
+            pushes.iter().sum::<f64>() / n(pushes.len())
+        );
+    }
+    let own: Vec<f64> = sets.stairs.iter().map(|r| r.push).collect();
+    let _ = writeln!(
+        out,
+        "mean push of the wave's lots {:.2} %",
+        own.iter().sum::<f64>() / n(own.len())
     );
 }
 
@@ -1026,10 +1236,10 @@ fn live_side(out: &mut String, i: &Input<'_>, sets: &Sets<'_>, k: usize, o: usiz
     );
 }
 
-/// Every lot of step (g), cell by cell: what the hand check and the note's attacks read.
+/// Every lot of step (g), cell by cell: what the hand check and a verifier read.
 fn dump(i: &Input<'_>, sets: &Sets<'_>) -> String {
     let mut out = String::from(
-        "cell\tcoin\ts\tside\tbefore\tusd\tentry\tstop\tlimit\tfill\tcolour\tat\thow\tret\tmoney\n",
+        "cell\tcoin\ts\tside\tbefore\tusd\tstop\tlimit\tfill\tcolour\tat\thow\tentry\texit\tret\tmoney\tprinted\tentry_before\tmoney_before\tmoney_cut\tmoney_50\tmoney_100\tmoney_print\n",
     );
     for k in 0..3 {
         for (o, (exit, _)) in OUTS.iter().enumerate() {
@@ -1041,25 +1251,36 @@ fn dump(i: &Input<'_>, sets: &Sets<'_>) -> String {
                 let Some(t) = way.book[1].get(k).and_then(Option::as_ref) else {
                     continue;
                 };
-                let _ = writeln!(
+                let _ = write!(
                     out,
-                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}\t{}",
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}\t{}\t{}\t{}\t{}\t{}",
                     name(k, o),
                     row.coin,
                     row.s,
                     if row.buy() { "buy" } else { "sell" },
                     row.r,
                     t.usd,
-                    t.entry,
                     t.entry * (1.0 + row.w * t.risk / 100.0),
                     t.limit,
                     way.fill,
                     way.colour.unwrap_or(0),
                     x.at,
                     x.how,
+                    x.entry,
+                    x.exit,
                     x.ret,
-                    x.money()
+                    x.money(),
+                    u8::from(x.printed),
+                    t.entry
                 );
+                for legs in [TOO_GOOD, CUT, LATE_50, LATE_100, PRINT] {
+                    let _ = write!(
+                        out,
+                        "\t{}",
+                        column(i, row, k, *exit, legs).map_or(f64::NAN, |y| y.money())
+                    );
+                }
+                out.push('\n');
             }
         }
     }
@@ -1099,6 +1320,7 @@ pub fn all(i: &Input<'_>) -> Result<String> {
     );
     out.push_str(i.notes);
     colour_times(&mut out, &sets);
+    gate(&mut out, i, &sets);
     let enough = 100 * sets.stairs.len() >= 90 * own;
     stairs(&mut out, i, &sets, NAMED.0, NAMED.1);
     let mut table = String::new();
@@ -1114,7 +1336,7 @@ pub fn all(i: &Input<'_>) -> Result<String> {
     }
     out.push_str(&table);
     rows_beside(&mut out, i, &sets, k, o);
-    against_prints(&mut out, i, &sets);
+    columns(&mut out, i, &sets);
     quiet(&mut out, i, &sets, k, o);
     live_side(&mut out, i, &sets, k, o);
     let _ = writeln!(out, "\nstops of the page: {KS:?} pushes");

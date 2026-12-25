@@ -15,16 +15,18 @@ mod tests;
 
 use self::books::Books;
 use self::colour::break_at;
-use self::entry::{furthest, Ground, Out, Pricer, Trade, DELAYS, KS, MAIN, TEN};
+use self::entry::{book_side, furthest, top, Ground, Out, Pricer, Trade, DELAYS, KS, MAIN, TEN};
 use self::way::{Exits, How, LATENCY, LIMIT_FROM};
 use super::book::arrive;
 use super::book::Arrival;
-use super::lots::{lot, one, rule1, twins, Fill, FEE};
+use super::day::Day;
+use super::lots::{lot, one, rule1, twins, twins_by, Fill, FEE};
 use super::rec::{way as way_of, Rec, CLOSING_MS};
 use super::report::{table, HOLD1};
 use super::{read, Read, Stage};
 use crate::markevent::{gone, DAY_MS, LAST_DAY};
-use alpha::wickentry::book::walk::price;
+use alpha::wickentry::book::walk::{price, through_tape};
+use alpha::wickentry::book::Book;
 use alpha::wickentry::tape::CoinTape;
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -46,6 +48,8 @@ pub struct Args {
     pub scratch: PathBuf,
     pub ps: Option<String>,
     pub what: What,
+    /// the live strategy's deposit book, priced by `book walk --beyond-after` (`lots.tsv` of the site's reader)
+    pub live_lots: PathBuf,
 }
 
 /// One row of the study: a wave's, or a quiet second of its zero.
@@ -57,6 +61,8 @@ pub struct Row {
     pub w: f64,
     pub r: f64,
     pub fine: bool,
+    /// how much further the price had gone at + 200 ms, the row's way, %
+    pub push: f64,
     /// one of rule 1's own lots (a coin taken for 10 s): what the stairs (a) - (f) read
     pub thin: bool,
     pub quiet: bool,
@@ -69,6 +75,10 @@ pub struct Row {
     pub print10: f64,
     /// the quiet rows that are this lot's zero
     pub twins: Vec<usize>,
+    /// the harder zeros: the fine step alone; and the push matched; and coins with a 1 % row in the 10 min before
+    pub harder: [Vec<usize>; 3],
+    /// the prints the market orders of a wave row are priced on
+    pub tape: Option<Day>,
     pub arr: Arrival,
     pub at: [Option<Way>; 4],
 }
@@ -85,6 +95,8 @@ pub struct Way {
     pub crossed: bool,
     /// `[flat 500 $, sized by the stop][stop]` by the books
     pub book: [[Option<Trade>; 3]; 2],
+    /// sized, with the entry at the first book after the order's arrival: the stop line and the limit move with it (no word)
+    pub moved: [Option<Trade>; 3],
     /// sized, by the prints (the quiet seconds' comparison, the way in at + 350 alone)
     pub printed: [Option<Trade>; 3],
 }
@@ -113,6 +125,10 @@ pub struct Result1 {
     pub how: How,
     pub mfe: f64,
     pub mae: f64,
+    pub entry: f64,
+    pub exit: f64,
+    /// a market leg had no book and took the prints
+    pub printed: bool,
 }
 
 impl Result1 {
@@ -128,18 +144,120 @@ fn exits(t: &Trade, out: Out, cut: Option<i64>) -> Exits {
     e
 }
 
-/// A lot by the books.
-pub fn by_book(books: &Books, row: &Row, t: &Trade, out: Out, cut: Option<i64>) -> Option<Result1> {
+/// How one market order is priced.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Col {
+    /// our whole size through the first book this long after the order's arrival
+    After(i64),
+    /// the last book before the arrival, as it stands: no price of an order, the old column
+    Before,
+    /// the book before, the levels the tape has already passed taken away
+    Cut,
+    /// the first print of our side
+    Print,
+}
+
+/// The columns of a lot: how the way in and the way out are priced.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Legs {
+    pub entry: Col,
+    pub exit: Col,
+}
+
+impl Legs {
+    const fn both(c: Col) -> Legs {
+        Legs { entry: c, exit: c }
+    }
+}
+
+/// The price that carries every word of the page.
+pub const WORD: Legs = Legs::both(Col::After(0));
+pub const CUT: Legs = Legs::both(Col::Cut);
+pub const LATE_50: Legs = Legs::both(Col::After(50));
+pub const LATE_100: Legs = Legs::both(Col::After(100));
+pub const PRINT: Legs = Legs::both(Col::Print);
+pub const TOO_GOOD: Legs = Legs::both(Col::Before);
+
+/// One market order of ours that arrives at `at`: its price, and whether the prints stood in for a book. `usd` is its size; an exit gives
+/// the `entry` its coins were bought at, an entry takes them from the book it walks.
+#[allow(clippy::too_many_arguments)]
+pub fn market(
+    books: &Books,
+    coin: &str,
+    day: &Day,
+    at: i64,
+    buy: bool,
+    usd: f64,
+    entry: Option<f64>,
+    col: Col,
+) -> Option<(f64, bool)> {
+    let side = book_side(buy);
+    let coins = |b: &Book| usd / entry.unwrap_or_else(|| top(b, buy));
+    let tape = |x: f64| x.is_finite().then_some((x, true));
+    match col {
+        Col::Before => books
+            .at(coin, at)
+            .map(|b| (price(b, side, coins(b)), false)),
+        Col::Cut => books.at(coin, at).map(|b| {
+            let last = Some(day.last(at)).filter(|x| x.is_finite());
+            (through_tape(b, side, coins(b), last, 0.0), false)
+        }),
+        // the mean of our size in prints of our side from the arrival on, when no book comes in time
+        Col::After(d) => books
+            .after(coin, at + d)
+            .map(|b| (price(b, side, coins(b)), false))
+            .or_else(|| {
+                day.vwap(at + d, buy, usd)
+                    .map_or_else(|| tape(day.last(at + d)), |x| tape(x.0))
+            }),
+        Col::Print => {
+            let first = day.first(at, buy);
+            tape(if first.is_finite() {
+                first
+            } else {
+                day.last(at)
+            })
+        }
+    }
+}
+
+/// A lot by one column: its stop line, limit and the moments of its way out as they are, its market prices by `legs`.
+pub fn by_price(
+    books: &Books,
+    row: &Row,
+    t: &Trade,
+    out: Out,
+    cut: Option<i64>,
+    legs: Legs,
+) -> Option<Result1> {
+    let day = row.tape.as_ref()?;
     let (at, how) = exits(t, out, cut).out();
-    let close_buy = row.side() < 0.0;
-    let exit = if how == How::Limit {
-        t.maker_price(out, row.r)
+    let (entry, in_prints) = market(
+        books,
+        &row.coin,
+        day,
+        t.ex.fill,
+        row.buy(),
+        t.usd,
+        None,
+        legs.entry,
+    )?;
+    let (exit, out_prints) = if how == How::Limit {
+        (t.maker_price(out, row.r), false)
     } else {
-        let b = books.at(&row.coin, at)?;
-        price(b, entry::book_side(close_buy), t.usd / t.entry)
+        market(
+            books,
+            &row.coin,
+            day,
+            at,
+            row.side() < 0.0,
+            t.usd,
+            Some(entry),
+            legs.exit,
+        )?
     };
     let (mfe, mae) = t.excursion(at);
-    let ret = entry::ret(row.side(), t.entry, exit, how);
+    let ret = entry::ret(row.side(), entry, exit, how);
     ret.is_finite().then_some(Result1 {
         usd: t.usd,
         ret,
@@ -147,11 +265,14 @@ pub fn by_book(books: &Books, row: &Row, t: &Trade, out: Out, cut: Option<i64>) 
         how,
         mfe,
         mae,
+        entry,
+        exit,
+        printed: in_prints || out_prints,
     })
 }
 
 /// A lot by the prints (the comparison with the quiet seconds).
-pub fn by_prints(day: &super::day::Day, row: &Row, t: &Trade, out: Out) -> Option<Result1> {
+pub fn by_prints(day: &Day, row: &Row, t: &Trade, out: Out) -> Option<Result1> {
     let (at, how) = t.plan(out).out();
     let close_buy = row.side() < 0.0;
     let exit = if how == How::Limit {
@@ -169,39 +290,30 @@ pub fn by_prints(day: &super::day::Day, row: &Row, t: &Trade, out: Out) -> Optio
         how,
         mfe,
         mae,
-    })
-}
-
-/// The same lot, its market way out priced at the first print of our side (as the live rule prices a stop) instead of by the book.
-pub fn by_first_print(row: &Row, t: &Trade, out: Out) -> Option<Result1> {
-    let (at, how) = t.plan(out).out();
-    let exit = if how == How::Limit {
-        t.maker_price(out, row.r)
-    } else {
-        t.first_print(at)
-    };
-    let (mfe, mae) = t.excursion(at);
-    let ret = entry::ret(row.side(), t.entry, exit, how);
-    ret.is_finite().then_some(Result1 {
-        usd: t.usd,
-        ret,
-        at,
-        how,
-        mfe,
-        mae,
+        entry: t.entry,
+        exit,
+        printed: true,
     })
 }
 
 /// The share of the lot the limit had filled by the time its market order arrives, the rest then at market: `$`.
 pub fn partial(books: &Books, row: &Row, t: &Trade) -> Option<f64> {
-    let all = by_book(books, row, t, Out::O1, None)?;
+    let all = by_price(books, row, t, Out::O1, None, WORD)?;
     if !(all.how == How::Limit && t.thin) {
         return Some(all.money());
     }
     let (at, _) = t.ex.market();
-    let b = books.at(&row.coin, at)?;
-    let rest = price(b, entry::book_side(row.side() < 0.0), t.usd / t.entry);
-    let taken = entry::ret(row.side(), t.entry, rest, How::Stop);
+    let (rest, _) = market(
+        books,
+        &row.coin,
+        row.tape.as_ref()?,
+        at,
+        row.side() < 0.0,
+        t.usd,
+        Some(all.entry),
+        WORD.exit,
+    )?;
+    let taken = entry::ret(row.side(), all.entry, rest, How::Stop);
     Some(t.usd / 100.0 * (t.part * all.ret + (1.0 - t.part) * taken))
 }
 
@@ -216,52 +328,63 @@ pub struct Live {
 }
 
 const GRIDS: [u32; 4] = [0, 500, 250, 750];
+/// A coin is busy this long after a 1 % row of its mark.
+const COMPANY_MS: i64 = 600_000;
+/// The prints of a row are kept this long past its stamp at least.
+const HELD_MS: i64 = 120_000;
 
-fn live_grids(dir: &Path) -> Result<Vec<Vec<Live>>> {
-    GRIDS
-        .iter()
-        .map(|g| {
-            let path = dir.join(format!("p{g}")).join("fills.tsv");
-            let text =
-                std::fs::read_to_string(&path).with_context(|| path.display().to_string())?;
-            let mut lines = text.lines();
-            let head: Vec<&str> = lines.next().context("empty")?.split('\t').collect();
-            let col = |n: &str| {
-                head.iter()
-                    .position(|h| *h == n)
-                    .with_context(|| format!("{n} in {}", path.display()))
-            };
-            let at = [
-                col("cell")?,
-                col("coin")?,
-                col("sd")?,
-                col("t_in_ms")?,
-                col("t_out_ms")?,
-                col("net_usd")?,
-            ];
-            let mut out = Vec::new();
-            for line in lines {
-                let f: Vec<&str> = line.split('\t').collect();
-                let get = |i: usize| {
-                    f.get(at.get(i).copied().unwrap_or(usize::MAX))
-                        .copied()
-                        .context("a short line of the live lots")
-                };
-                if get(0)? != "3404" {
-                    continue;
-                }
-                out.push(Live {
-                    coin: get(1)?.to_string(),
-                    side: get(2)?.parse()?,
-                    t_in: get(3)?.parse()?,
-                    t_out: get(4)?.parse()?,
-                    usd: get(5)?.parse()?,
-                });
-            }
-            out.sort_by_key(|l| l.t_in);
-            Ok(out)
-        })
-        .collect()
+fn live_grids(path: &Path) -> Result<Vec<Vec<Live>>> {
+    let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().context("empty")?.split('\t').collect();
+    let col = |n: &str| {
+        head.iter()
+            .position(|h| *h == n)
+            .with_context(|| format!("{n} in {}", path.display()))
+    };
+    let at = [
+        col("cell")?,
+        col("phase")?,
+        col("coin")?,
+        col("sd")?,
+        col("t_in_ms")?,
+        col("t_out_ms")?,
+        col("usd_real")?,
+    ];
+    let mut out: Vec<Vec<Live>> = GRIDS.iter().map(|_| Vec::new()).collect();
+    for line in lines {
+        let f: Vec<&str> = line.split('\t').collect();
+        let get = |i: usize| {
+            f.get(at.get(i).copied().unwrap_or(usize::MAX))
+                .copied()
+                .context("a short line of the live lots")
+        };
+        if get(0)? != "3404" {
+            continue;
+        }
+        let phase: u32 = get(1)?.parse()?;
+        let grid = GRIDS
+            .iter()
+            .position(|&g| g == phase)
+            .and_then(|i| out.get_mut(i))
+            .with_context(|| format!("no grid {phase}"))?;
+        grid.push(Live {
+            coin: get(2)?.to_string(),
+            side: get(3)?.parse()?,
+            t_in: get(4)?.parse()?,
+            t_out: get(5)?.parse()?,
+            usd: get(6)?.parse()?,
+        });
+    }
+    for grid in &mut out {
+        ensure!(
+            !grid.is_empty(),
+            "a grid without a live lot in {}",
+            path.display()
+        );
+        grid.sort_by_key(|l| l.t_in);
+    }
+    Ok(out)
 }
 
 /// The wave's rows of rule 1 on the open half, and the quiet seconds of the thin rows' zero.
@@ -307,6 +430,7 @@ fn rows(data: &Read, live: &[Vec<Live>], threads: usize) -> Result<Vec<Row>> {
             w,
             r: r.r,
             fine: table::fine(r),
+            push: w * r.push,
             thin: thin.contains(&i) && !quiet,
             quiet,
             others: others.len(),
@@ -314,6 +438,8 @@ fn rows(data: &Read, live: &[Vec<Live>], threads: usize) -> Result<Vec<Row>> {
             later,
             print10: lot(r, Fill::Big(250, TEN), w) - FEE,
             twins: Vec::new(),
+            harder: Default::default(),
+            tape: None,
             coin,
             arr: Arrival {
                 row: f64::NAN,
@@ -335,22 +461,65 @@ fn rows(data: &Read, live: &[Vec<Live>], threads: usize) -> Result<Vec<Row>> {
         .filter(|(_, &i)| thin.contains(&i) && recs.get(i).is_some_and(table::fine))
         .map(|(at, &i)| (at, i))
         .unzip();
+    // the harder zeros: the stamps of every coin's 1 % rows, for the last of them
+    let mut one_pct: HashMap<u32, Vec<i64>> = HashMap::new();
+    for r in recs {
+        if super::half(r.s.div_euclid(DAY_MS)) == 0 && r.moved.abs() >= 1.0 {
+            one_pct.entry(r.coin).or_default().push(r.s);
+        }
+    }
+    for x in one_pct.values_mut() {
+        x.sort_unstable();
+    }
+    let lately = |r: &Rec| {
+        one_pct.get(&r.coin).is_some_and(|x| {
+            let before = x.partition_point(|&t| t < r.s);
+            before
+                .checked_sub(1)
+                .and_then(|i| x.get(i))
+                .is_some_and(|&t| r.s - t <= COMPANY_MS)
+        })
+    };
+    let zeros = [
+        twins(recs, &mine, 0, true, threads),
+        twins_by(recs, &mine, 0, true, threads, &|r| table::fine(r), false),
+        twins_by(recs, &mine, 0, true, threads, &|r| table::fine(r), true),
+        twins_by(
+            recs,
+            &mine,
+            0,
+            true,
+            threads,
+            &|r| table::fine(r) && lately(r),
+            true,
+        ),
+    ];
     let mut seen: HashMap<(usize, bool), usize> = HashMap::new();
-    for (near, at) in twins(recs, &mine, 0, true, threads).into_iter().zip(at) {
-        for (i, w) in near {
-            let k = match seen.entry((i, w > 0.0)) {
-                std::collections::hash_map::Entry::Occupied(e) => *e.get(),
-                std::collections::hash_map::Entry::Vacant(e) => {
-                    out.push(make(i, w, true)?);
-                    *e.insert(out.len() - 1)
+    for (j, zero) in zeros.into_iter().enumerate() {
+        for (near, &at) in zero.into_iter().zip(&at) {
+            for (i, w) in near {
+                let k = match seen.entry((i, w > 0.0)) {
+                    std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        out.push(make(i, w, true)?);
+                        *e.insert(out.len() - 1)
+                    }
+                };
+                if let Some(row) = out.get_mut(at) {
+                    match j.checked_sub(1).and_then(|h| row.harder.get_mut(h)) {
+                        Some(x) => x.push(k),
+                        None => row.twins.push(k),
+                    }
                 }
-            };
-            if let Some(row) = out.get_mut(at) {
-                row.twins.push(k);
             }
         }
     }
     Ok(out)
+}
+
+/// The moments a market order that arrives at `t` may be priced at.
+fn arrivals(t: i64) -> [i64; 3] {
+    [t, t + 50, t + 100]
 }
 
 /// The books of a row's moments at every way in.
@@ -359,9 +528,11 @@ fn moments_in(row: &Row) -> impl Iterator<Item = (String, i64)> + '_ {
         .iter()
         .flat_map(move |d| {
             let fill = row.s + d;
-            [fill - LATENCY, fill, fill + LIMIT_FROM]
+            [fill - LATENCY, fill + LIMIT_FROM]
+                .into_iter()
+                .chain(arrivals(fill))
         })
-        .chain([row.s + TEN])
+        .chain(arrivals(row.s + TEN))
         .map(move |t| (row.coin.clone(), t))
 }
 
@@ -380,13 +551,15 @@ fn of_row(tape: &mut CoinTape, books: &Books, closing_from: i64, row: &mut Row) 
         win.longer(tape, row.s)?;
     };
     let stopped = win.stopped();
+    let quiet = row.quiet;
     let ways: Vec<Option<Way>> = DELAYS
         .iter()
         .zip(colours)
         .enumerate()
         .map(|(i, (d, (colour, waited)))| {
             let (fill, send) = (row.s + d, row.s + d - LATENCY);
-            if fill >= win.end {
+            // a quiet second is read at the word's way in alone
+            if fill >= win.end || (quiet && i != MAIN) {
                 return None;
             }
             let ground = Ground {
@@ -409,6 +582,7 @@ fn of_row(tape: &mut CoinTape, books: &Books, closing_from: i64, row: &mut Row) 
                 age: 0,
                 crossed: false,
                 book: Default::default(),
+                moved: Default::default(),
                 printed: Default::default(),
             };
             if !row.quiet {
@@ -425,6 +599,16 @@ fn of_row(tape: &mut CoinTape, books: &Books, closing_from: i64, row: &mut Row) 
                     for (sized, cells) in way.book.iter_mut().enumerate() {
                         for (cell, k) in cells.iter_mut().zip(KS) {
                             *cell = ground.trade(pricer, k, sized == 1);
+                        }
+                    }
+                    if i == MAIN {
+                        let pricer = Pricer::Book {
+                            send: a,
+                            fill: books.after(&row.coin, fill).unwrap_or(b),
+                            stands: c,
+                        };
+                        for (cell, k) in way.moved.iter_mut().zip(KS) {
+                            *cell = ground.trade(pricer, k, true);
                         }
                     }
                 }
@@ -488,26 +672,19 @@ fn walk_rows(a: &Args, books: &Books, rows: &mut [Row]) -> Result<Vec<Printed>> 
                             let (row, printed) = &mut *slot;
                             of_row(&mut tape, books, closing, row)
                                 .with_context(|| format!("{coin} at {}", row.s))?;
-                            if let Some(way) = row.at[MAIN].as_ref() {
-                                // a second window for the prices of the exits by the prints
-                                let longest = way
-                                    .printed
-                                    .iter()
-                                    .flatten()
-                                    .flat_map(|t| {
-                                        [t.plan(Out::O1).out().0, t.plan(Out::O2).out().0]
-                                    })
-                                    .max();
-                                if let Some(last) = longest {
-                                    let from = row.s - 1_000;
-                                    let to =
-                                        (last + 20_000).min(tape::last_moment(row.s, closing) + 1);
-                                    let day = tape::load(&mut tape, from, to.max(from + 1))?;
+                            if row.at[MAIN].is_some() {
+                                // a second window, for every market order of the row's lots
+                                let day =
+                                    tape::load(&mut tape, row.s - 1_000, held_to(row, closing))?;
+                                if let Some(way) = row.at[MAIN].as_ref() {
                                     for (out, t) in printed.cells.iter_mut().zip(&way.printed) {
                                         let Some(t) = t else { continue };
                                         *out =
                                             [Out::O1, Out::O2].map(|o| by_prints(&day, row, t, o));
                                     }
+                                }
+                                if !row.quiet {
+                                    row.tape = Some(day);
                                 }
                             }
                         }
@@ -531,6 +708,26 @@ fn walk_rows(a: &Args, books: &Books, rows: &mut [Row]) -> Result<Vec<Printed>> 
         .collect()
 }
 
+/// The prints a row's market orders may need: past the last way out of any of its lots, and two minutes at least.
+fn held_to(row: &Row, closing: i64) -> i64 {
+    let last = row
+        .at
+        .iter()
+        .flatten()
+        .flat_map(|w| {
+            w.book
+                .iter()
+                .flatten()
+                .chain(&w.moved)
+                .chain(&w.printed)
+                .flatten()
+        })
+        .flat_map(|t| [Out::O1, Out::O2, Out::Back].map(|o| t.plan(o).out().0))
+        .max()
+        .unwrap_or(row.s);
+    (last.max(row.s + HELD_MS) + 20_000).min(tape::last_moment(row.s, closing) + 1)
+}
+
 /// Every market moment a way out may take, for the books.
 fn moments_out(row: &Row, live: &[Vec<Live>], clock: Option<i64>) -> Vec<(String, i64)> {
     let mut out = Vec::new();
@@ -541,7 +738,7 @@ fn moments_out(row: &Row, live: &[Vec<Live>], clock: Option<i64>) -> Vec<(String
                     .map(|l| l.t_in)
             }))
             .collect();
-        for t in way.book.iter().flatten().flatten() {
+        for t in way.book.iter().flatten().chain(&way.moved).flatten() {
             let mut outs = vec![Out::O1, Out::O2, Out::Back, Out::Ten(row.s + TEN)];
             if let Some(c) = clock {
                 outs.extend([Out::ClockO1(way.fill + c), Out::ClockO2(way.fill + c)]);
@@ -550,11 +747,11 @@ fn moments_out(row: &Row, live: &[Vec<Live>], clock: Option<i64>) -> Vec<(String
                 for &cut in &cuts {
                     let (at, how) = exits(t, o, cut).out();
                     if how != How::Limit {
-                        out.push((row.coin.clone(), at));
+                        out.extend(arrivals(at).map(|t| (row.coin.clone(), t)));
                     }
                 }
             }
-            out.push((row.coin.clone(), t.ex.market().0));
+            out.extend(arrivals(t.ex.market().0).map(|x| (row.coin.clone(), x)));
         }
     }
     out
@@ -575,7 +772,7 @@ fn middle(rows: &[Row]) -> Option<i64> {
 fn all(a: &Args, books: &mut Books, rows: &mut Vec<Row>) -> Result<String> {
     let started = std::time::Instant::now();
     let data = read(&a.fade)?;
-    let live = live_grids(&a.fade.lots)?;
+    let live = live_grids(&a.live_lots)?;
     *rows = self::rows(&data, &live, a.fade.threads)?;
     eprintln!(
         "trade: {} rows ({} quiet), {} s",

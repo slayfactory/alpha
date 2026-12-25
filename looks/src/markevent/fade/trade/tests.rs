@@ -3,13 +3,15 @@
 use super::super::book::Arrival;
 use super::super::day::Day;
 use super::super::rec::is_open;
+use super::books::Books;
 use super::colour::break_at;
 use super::entry::{one_risk, ret, size, stop_line, Ground, Out, Pricer};
 use super::tables::bound;
 use super::tape::{last_moment, load, open_run};
 use super::way::{stop_arrives, Exits, How, Prints};
-use super::{Result1, Row};
+use super::{market, Col, Result1, Row};
 use crate::markevent::{DAY_MS, FIRST_DAY};
+use alpha::wickentry::book::Book;
 use alpha::wickentry::tape::CoinTape;
 
 fn base() -> Exits {
@@ -183,6 +185,7 @@ fn row(coin: &str, s: i64) -> Row {
         w: 1.0,
         r: 1.0,
         fine: true,
+        push: 0.5,
         thin: true,
         quiet: false,
         others: 0,
@@ -190,6 +193,8 @@ fn row(coin: &str, s: i64) -> Row {
         later: false,
         print10: 0.0,
         twins: Vec::new(),
+        harder: Default::default(),
+        tape: None,
         arr: Arrival {
             row: 0.0,
             print: 0.0,
@@ -216,6 +221,9 @@ fn two_rows_in_one_second_go_by_name_and_a_taken_coin_is_skipped() {
             how: How::Colour,
             mfe: 0.0,
             mae: 0.0,
+            entry: 1.0,
+            exit: 1.0,
+            printed: false,
         })
     };
     let (one, skipped) = bound(&refs, false, value);
@@ -252,4 +260,74 @@ fn fees_size_and_risk() {
     assert!((size(100.0, 99.0) - 5.0 / 0.0107).abs() < 1e-6);
     assert!((size(100.0, 99.9) - 500.0).abs() < 1e-9);
     assert!((one_risk(1.0) - 1.119).abs() < 1e-9);
+}
+
+/// A book 0.1 wide at `bid` with 10 000 $ within its first band on both sides.
+fn book_at(bid: f64) -> Book {
+    Book {
+        bid,
+        ask: bid + 0.1,
+        age: 0,
+        sgap: -1,
+        b: [10_000.0; 14],
+        a: [10_000.0; 14],
+    }
+}
+
+/// A sweep passes our stop line at 96 while the last book is from before it: the stop's price must not be better than the tape's last
+/// print, and the old book is.
+#[test]
+fn a_stop_in_a_sweep_is_not_paid_by_a_stale_book() {
+    let day = Day {
+        t: vec![1_000, 1_990, 1_995, 1_996],
+        p: vec![98.0, 96.0, 95.5, 95.0],
+        usd: vec![1_000.0; 4],
+        sell: vec![true; 4],
+    };
+    let mut books = Books::new("no-store".into(), "no-scratch".into(), 1);
+    books.put("X", 2_000, Some(book_at(98.0)), Some((book_at(94.9), 14)));
+    let sell = |col| market(&books, "X", &day, 2_000, false, 500.0, Some(98.0), col).unwrap();
+    assert!(
+        sell(Col::Before).0 > 96.0,
+        "the old column: better than the line"
+    );
+    let (word, printed) = sell(Col::After(0));
+    assert!(!printed && word <= day.last(2_000), "{word}");
+    let (cut, _) = sell(Col::Cut);
+    assert!(cut <= day.last(2_000), "{cut}");
+}
+
+/// No book within a second of the arrival: our size in prints of our side from the arrival on, and said so.
+#[test]
+fn without_a_book_after_the_arrival_the_prints_price_the_order() {
+    let day = Day {
+        t: vec![1_990, 2_005, 2_010],
+        p: vec![96.0, 95.0, 94.0],
+        usd: vec![1_000.0, 250.0, 1_000.0],
+        sell: vec![true; 3],
+    };
+    let mut books = Books::new("no-store".into(), "no-scratch".into(), 1);
+    books.put(
+        "X",
+        2_000,
+        Some(book_at(98.0)),
+        Some((book_at(97.0), 1_001)),
+    );
+    assert!(books.after("X", 2_000).is_none());
+    let (px, printed) = market(
+        &books,
+        "X",
+        &day,
+        2_000,
+        false,
+        500.0,
+        Some(98.0),
+        Col::After(0),
+    )
+    .unwrap();
+    assert!(printed);
+    assert!(
+        (px - 500.0 / (250.0 / 95.0 + 250.0 / 94.0)).abs() < 1e-9,
+        "{px}"
+    );
 }
