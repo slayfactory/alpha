@@ -31,6 +31,8 @@ pub mod tsv;
 pub mod walk;
 
 #[cfg(test)]
+mod stickshare_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod walk_rr_tests;
@@ -655,6 +657,21 @@ pub enum BookCmd {
         draws: usize,
         #[arg(long, default_value_t = 1)]
         seed: u64,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// TK-1125, H-571: the share of the stick left beyond the fill (`stickshare.rs`)
+    StickShare {
+        /// the list of blows with `coin sd t0 ref`
+        #[arg(long)]
+        sticks: PathBuf,
+        #[arg(long, default_value = crate::wickentry::tape::ROOT)]
+        tape: PathBuf,
+        /// `set:name:path` of a `lots.tsv` of `book flight --lots`
+        #[arg(long = "lots", required = true)]
+        lots: Vec<String>,
+        #[arg(long, default_value_t = 6)]
+        threads: usize,
         #[arg(long)]
         out: PathBuf,
     },
@@ -1374,6 +1391,19 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             draws,
             seed,
+            out,
+        }),
+        BookCmd::StickShare {
+            sticks,
+            tape,
+            lots,
+            threads,
+            out,
+        } => recheck::stickshare::run(&recheck::stickshare::Args {
+            sticks,
+            tape,
+            lots,
+            threads,
             out,
         }),
         BookCmd::Hold {
