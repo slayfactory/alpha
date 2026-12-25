@@ -1,0 +1,117 @@
+coin	stamp_utc	kind	class	jump_pct	at_limit_h5	wait5_ms	net5_pct	way60_h5_pct	at_limit_h30	wait30_ms	net30_pct	way60_h30_pct	week_prints_2h	week_largest_1s_rise_pct
+IDUSDT	2024-02-07 04:13:10.000	won	heard	+14.68	false	2	+9.90	+16.86	false	11	+5.80	+5.90	1202	0.10
+ALTUSDT	2024-02-27 02:45:08.000	other	heard	+13.99	false	5	-4.59	+1.00	false	22	-5.16	-1.53	67629	0.28
+PYTHUSDT	2024-02-27 02:45:08.000	won	heard	+13.91	false	9	-5.08	+7.85	false	60	+9.90	+9.06	8432	0.12
+BIGTIMEUSDT	2024-04-23 05:32:10.000	other	first second under 3 %	+0.15	false	90	+9.90	+22.27	false	45	+9.90	+8.03	5243	0.22
+OMNIUSDT	2024-05-03 05:36:10.000	other	heard	+17.33	false	1	-5.04	-13.03	false	33	-4.76	-16.01	6593	0.53
+ZETAUSDT	2024-05-03 05:36:10.000	won	heard	+16.57	false	6	-5.94	-0.46	false	2	+9.90	+2.46	4612	0.12
+AUCTIONUSDT	2024-05-29 09:15:13.000	won	heard	+22.56	false	12	-5.20	+1.63	false	2	+9.90	+0.10	10880	0.45
+STGUSDT	2024-05-30 07:29:55.000	won	heard	+13.23	true	429	+9.90	+14.58	false	29	-4.94	+4.58	6209	0.26
+BEAMXUSDT	2024-05-31 06:28:25.000	won	heard	+13.91	false	4	-2.44	-5.26	false	14	-5.57	-11.92	9883	0.43
+ONDOUSDT	2024-06-14 03:06:53.000	won	heard	+14.86	false	0	-5.07	-8.46	false	1	-5.04	-5.48	9777	0.33
+GASUSDT	2024-06-17 09:45:15.000	other	heard	+19.44	false	0	-5.53	-17.13	false	39	-5.11	-10.56	1238	0.09
+NEOUSDT	2024-06-17 09:45:15.000	other	heard	+4.80	false	3	-5.10	-10.92	false	1	-5.20	-6.87	3730	0.10
+SOLUSDT	2024-06-17 09:45:15.000	other	no h	-	-	-	-	-	-	-	-	-	19377	0.07
+JUPUSDT	2024-07-04 06:42:18.000	won	heard	+14.22	false	0	-4.94	-13.81	false	3	-5.90	-7.47	3355	0.14
+ENSUSDT	2024-07-09 08:40:30.000	won	heard	+8.69	false	5	-5.21	-8.75	false	8	-2.51	-2.41	33857	0.22
+GALUSDT	2024-07-11 02:22:28.000	won	heard	+10.01	false	11	-4.36	+1.98	false	33	+5.43	+5.53	6233	0.23
+PENDLEUSDT	2024-08-06 06:32:55.000	won	heard	+13.89	false	2	+0.26	+0.36	false	0	-0.24	-0.14	8080	0.16
+1000PEPEUSDT	2024-08-20 07:37:46.000	other	first second under 3 %	+1.24	false	29	-0.13	-0.03	false	216	-1.19	-1.09	50441	0.10
+USDCUSDT	2024-08-30 00:17:01.000	won	no h	-	-	-	-	-	-	-	-	-	262	0.00
+BIGTIMEUSDT	2024-09-05 06:02:21.000	won	heard	+5.35	false	5	+9.90	-0.25	false	6	-4.97	-9.06	905	0.14
+CKBUSDT	2024-09-13 04:36:18.000	won	heard	+12.98	false	5	-2.26	-2.16	false	21	-5.10	-4.80	1798	0.10
+MEWUSDT	2024-09-19 06:44:52.000	other	heard	+8.99	false	9	-4.25	-5.53	false	6	-5.75	-4.30	3043	0.14
+WUSDT	2024-10-02 06:37:01.000	won	heard	+8.02	false	5	-5.08	-5.79	false	87	-1.94	-1.84	2235	0.20
+INJUSDT	2024-10-17 08:47:53.000	won	heard	+8.53	false	41	-5.06	-7.91	false	12	-5.11	-6.04	13030	0.22
+MEWUSDT	2024-10-21 06:25:01.000	won	heard	+3.27	false	4	+3.04	+3.14	false	11	-0.03	+0.07	17452	0.42
+1000BONKUSDT	2024-10-22 05:53:47.000	other	heard	+5.07	false	2	-2.61	-2.51	false	35	+0.53	+0.63	18026	0.22
+UNIUSDT	2024-10-22 06:37:26.000	won	first second under 3 %	+2.04	false	8	-5.00	-5.74	false	54	-2.96	-2.86	7714	0.10
+AGLDUSDT	2024-11-13 06:15:00.000	other	heard	+5.37	false	39	-5.19	+116.70	false	12	-5.07	+111.59	20251	0.37
+ARPAUSDT	2024-11-13 06:15:00.000	other	heard	+3.85	false	56	-5.51	-2.74	false	33	-5.24	-2.41	5806	0.25
+ASTRUSDT	2024-11-13 06:15:00.000	other	first second under 3 %	+1.41	false	267	-0.70	-0.60	false	376	-0.94	-0.84	27365	0.79
+BNTUSDT	2024-11-13 06:15:00.000	other	heard	+5.06	false	69	-5.58	-2.92	false	12	-0.47	-0.37	5805	0.14
+EGLDUSDT	2024-11-13 06:15:00.000	other	no h	-	-	-	-	-	-	-	-	-	10568	0.13
+FILUSDT	2024-11-13 06:15:00.000	other	first second under 3 %	+0.68	false	5	-1.00	-0.90	false	150	-1.20	-1.10	13947	0.11
+NEARUSDT	2024-11-13 06:15:00.000	other	no h	-	-	-	-	-	-	-	-	-	17756	0.21
+OXTUSDT	2024-11-13 06:15:00.000	other	heard	+6.10	false	1	-4.99	-3.36	false	50	-5.11	-1.59	3712	0.23
+XLMUSDT	2024-11-13 06:15:00.000	other	no h	-	-	-	-	-	-	-	-	-	8014	0.25
+AGLDUSDT	2024-11-13 06:20:00.000	won	heard	+15.98	false	42	-2.61	+73.33	false	3	-5.19	+32.37	20359	0.37
+1000PEPEUSDT	2024-11-14 01:52:34.000	won	heard	+5.41	false	2	-4.43	-4.33	false	4	-5.14	-6.28	196950	0.35
+JASMYUSDT	2024-11-20 02:49:09.000	other	heard	+9.33	false	18	-5.65	-8.80	false	7	-5.13	-9.55	27713	0.21
+1000BONKUSDT	2024-11-20 02:55:38.000	won	heard	+13.86	false	7	-4.87	-1.95	false	3	-5.17	+0.15	208983	0.87
+SWELLUSDT	2024-12-05 03:01:45.000	other	heard	+8.63	false	52	+9.90	-2.41	false	22	-5.37	-7.50	15880	1.07
+RENDERUSDT	2024-12-05 03:05:57.000	won	heard	+14.22	false	33	+9.90	+15.24	false	17	-4.72	+2.65	25696	0.38
+VIRTUALUSDT	2025-01-31 08:17:39.000	won	heard	+14.65	false	13	+0.18	-10.32	false	14	-4.84	-5.82	30195	0.23
+JTOUSDT	2025-02-06 04:58:53.000	other	heard	+14.53	false	1	-4.60	-5.68	false	30	-5.30	-6.65	25258	0.18
+SCRUSDT	2025-02-06 04:58:53.000	other	heard	+13.89	false	34	+9.90	-12.11	false	15	-5.57	-17.05	2511	0.12
+TRUMPUSDT	2025-02-13 06:24:06.000	won	heard	+14.10	false	9	-4.87	-5.40	false	4	-5.05	-5.15	114446	0.96
+JTOUSDT	2025-02-21 05:00:00.000	won	heard	+14.52	false	0	-2.48	-11.83	false	4	-4.79	-6.67	16921	0.14
+ARKMUSDT	2025-02-21 05:10:02.000	other	heard	+14.14	true	273	-2.12	-17.62	false	15	-5.22	-3.79	7167	0.13
+COWUSDT	2025-02-25 08:39:55.000	won	heard	+15.18	true	466	-6.46	+4.22	false	22	-4.72	-6.07	4265	0.23
+KAITOUSDT	2025-03-05 02:47:19.000	won	heard	+14.20	false	9	-5.25	-8.88	false	0	-5.64	-0.78	65232	0.29
+ARKMUSDT	2025-03-11 06:15:05.000	won	heard	+15.10	true	409	-5.04	-9.10	false	7	-5.77	-8.40	7031	0.21
+ORCAUSDT	2025-03-21 04:57:29.000	won	heard	+18.27	false	170	+9.90	+18.73	false	7	-5.54	+13.46	719	0.14
+COMPUSDT	2025-04-01 07:05:00.000	won	heard	+10.40	false	9	+9.90	-3.27	false	0	-7.46	-24.53	1132	0.09
+FILUSDT	2025-04-04 07:04:42.000	won	heard	+9.74	false	51	-5.86	-14.04	false	21	-4.80	-4.30	11747	0.10
+SHELLUSDT	2025-04-16 05:56:44.000	other	heard	+15.27	false	2	-4.93	-3.00	false	30	-1.66	-1.56	1969	0.44
+IOUSDT	2025-05-08 07:26:15.000	other	heard	+14.59	false	74	+9.90	-11.01	false	28	-4.67	-5.33	4424	0.22
+TIAUSDT	2025-05-08 07:26:15.000	won	heard	+13.74	false	0	-5.16	-4.92	false	1	-2.23	-2.13	11884	0.11
+PENGUUSDT	2025-05-09 06:00:00.000	won	heard	+14.24	false	4	-5.10	-9.01	false	10	-5.01	-4.06	16402	0.22
+OMUSDT	2025-05-21 02:45:29.000	won	heard	+14.22	false	132	-3.43	-9.38	false	8	-7.35	-8.64	40806	0.35
+KERNELUSDT	2025-05-23 02:48:50.000	other	heard	+14.66	false	7	-4.95	+4.29	false	3	-4.31	+6.97	2681	0.31
+HYPERUSDT	2025-05-27 07:44:50.000	other	heard	+14.96	false	9	-4.82	-16.30	false	9	-5.14	-11.46	1147	0.14
+REDUSDT	2025-05-27 07:44:50.000	other	heard	+15.00	false	39	-4.83	-10.14	false	3	-5.12	-8.65	1687	0.12
+LPTUSDT	2025-05-30 03:15:00.000	won	heard	+14.69	false	12	-4.45	-0.85	false	2	+3.16	+3.26	4624	0.15
+RVNUSDT	2025-06-05 07:03:21.000	won	heard	+10.46	true	785	-1.40	+34.39	false	23	-6.13	+15.51	1542	0.16
+EPTUSDT	2025-06-10 04:41:10.000	other	heard	+13.91	false	2	-5.47	-3.71	false	15	-5.43	-4.33	3689	0.31
+AXLUSDT	2025-06-10 04:41:12.000	won	heard	+14.95	true	861	-5.22	+5.63	false	90	-3.97	-11.62	881	0.15
+HAEDALUSDT	2025-06-16 09:04:43.000	other	heard	+14.50	false	3	-4.91	-1.95	false	4	+1.08	+1.18	19979	0.23
+ALTUSDT	2025-06-16 09:04:45.000	won	heard	+17.88	true	540	+9.90	+18.32	false	3	+9.90	-5.39	1790	0.30
+NEWTUSDT	2025-06-24 07:25:53.000	won	heard	+29.54	false	0	-5.92	+12.68	false	10	-4.05	+3.26	0	0.00
+MOODENGUSDT	2025-07-03 04:47:01.000	won	heard	+14.30	true	404	+9.90	+0.94	false	32	-5.31	-0.28	11168	0.12
+BABYUSDT	2025-07-10 03:30:00.000	other	heard	+15.44	false	0	-5.86	-8.66	false	4	-3.90	-4.39	2757	0.12
+HYPERUSDT	2025-07-10 03:30:01.000	won	heard	+14.98	true	919	+9.90	+46.55	false	2	-4.11	+18.31	1036	0.19
+ENAUSDT	2025-07-11 04:42:59.000	won	heard	+13.93	false	18	-4.93	-3.93	false	54	-5.27	-4.22	7841	0.15
+SYRUPUSDT	2025-07-25 02:19:50.000	won	heard	+14.87	false	9	-5.88	-0.37	false	21	-5.09	-3.89	29173	0.33
+HUMAUSDT	2025-07-25 02:19:51.000	other	heard	+14.10	false	47	-4.92	-19.36	false	1	-4.82	-16.95	12367	0.17
+OPUSDT	2025-07-28 04:24:25.000	won	heard	+9.05	false	24	-5.15	+1.21	false	37	+2.31	+2.41	12234	0.13
+OMNIUSDT	2025-07-29 08:50:00.000	won	heard	+14.57	true	784	+9.90	+74.85	false	2	+9.90	+31.02	4377	0.19
+IPUSDT	2025-08-08 02:09:39.000	won	heard	+13.75	false	0	-3.81	-4.33	false	0	-1.64	-1.54	35511	0.51
+CYBERUSDT	2025-08-12 07:30:00.000	won	heard	+15.05	true	320	+9.90	+29.45	false	3	-5.09	-34.43	1570	0.32
+API3USDT	2025-08-19 07:30:00.000	won	heard	+19.17	false	209	+9.90	+33.20	false	8	-6.23	-14.43	2518	0.17
+AEROUSDT	2025-08-22 00:30:00.000	won	heard	+14.45	false	3	-0.06	+0.04	false	74	+0.15	+0.25	25070	0.32
+TREEUSDT	2025-08-28 05:00:00.000	won	heard	+14.56	true	309	+9.90	+31.74	false	2	-4.72	-4.43	4372	0.09
+WLFIUSDT	2025-09-01 04:09:10.000	won	heard	+4.32	false	10	-5.97	-8.26	false	17	-5.75	-7.07	46216	0.55
+REDUSDT	2025-09-05 07:45:00.000	won	heard	+15.61	false	1	+9.90	+3.47	false	14	-5.49	-17.30	4585	0.34
+WLDUSDT	2025-09-09 10:21:09.000	won	heard	+7.45	false	7	-5.95	-5.71	false	1	+0.26	+0.36	7913	0.11
+OPENUSDT	2025-09-10 04:22:36.000	won	heard	+15.25	false	0	-4.52	-14.48	false	8	-4.44	-10.40	0	0.00
+LINEAUSDT	2025-09-10 07:40:05.000	won	heard	+13.90	false	2	-5.32	-13.03	false	10	-5.08	-1.91	62953	0.74
+PUMPUSDT	2025-09-11 10:15:27.000	won	heard	+6.63	false	1	-4.69	-9.60	false	10	-4.96	-6.72	20536	0.57
+AVNTUSDT	2025-09-15 02:30:00.000	won	heard	+13.94	false	8	-3.03	-11.10	false	1	-1.67	-1.57	0	0.00
+PLUMEUSDT	2025-09-17 02:30:23.000	other	heard	+9.02	false	33	-4.84	-2.19	false	90	+0.93	+1.03	14611	0.25
+LAUSDT	2025-09-18 10:02:31.000	won	heard	+17.73	true	858	+9.90	-6.06	false	29	+9.90	-3.99	2892	0.16
+ETHFIUSDT	2025-09-19 03:10:00.000	other	heard	+3.96	false	20	-1.94	-1.84	false	43	-2.01	-1.91	19397	0.54
+INITUSDT	2025-09-19 03:10:00.000	other	heard	+5.95	false	16	-5.13	-6.86	false	0	-4.82	-4.72	1235	0.13
+RESOLVUSDT	2025-09-19 03:10:00.000	other	heard	+13.17	false	0	-4.84	-4.33	false	67	-5.12	-3.91	2312	0.08
+SPKUSDT	2025-09-19 03:10:00.000	other	heard	+6.97	false	3	-2.79	-2.69	false	61	-1.29	-1.19	6960	0.18
+SUNUSDT	2025-09-22 02:30:00.000	won	heard	+16.93	false	16	-4.92	+1.35	false	3	-4.97	-0.15	1178	0.08
+0GUSDT	2025-09-22 04:50:00.000	won	heard	+4.51	false	18	-5.15	-10.40	false	8	-5.35	-10.24	0	0.00
+B3USDT	2025-09-24 08:10:01.000	other	heard	+14.07	false	9	-0.75	-0.65	false	22	-4.16	-3.16	1500	0.16
+INUSDT	2025-09-24 08:10:01.000	other	heard	+14.98	false	0	-3.31	+20.44	false	301	+9.90	+22.27	3872	0.27
+XPLUSDT	2025-09-25 01:57:18.000	won	first second under 3 %	+2.11	false	97	-5.10	-4.25	false	38	-5.10	-3.68	5195	0.18
+SUPERUSDT	2025-09-29 08:53:51.000	won	heard	+19.90	false	14	-4.08	+7.78	false	1	+9.90	+9.57	7852	0.13
+ORDERUSDT	2025-09-29 08:54:03.000	other	heard	+8.81	false	7	-5.16	-0.69	false	3	-5.07	-0.43	0	0.00
+SOMIUSDT	2025-10-01 04:26:21.000	won	heard	+15.38	true	740	+9.90	+5.52	false	24	-3.85	-3.74	16589	0.38
+DOODUSDT	2025-10-07 04:35:00.000	won	heard	+15.72	false	181	+9.90	+48.66	false	0	-1.85	+28.32	27919	0.70
+INUSDT	2025-10-10 06:00:00.000	won	heard	+23.40	false	408	+9.90	+36.35	false	26	-4.31	-21.74	7192	0.32
+YGGUSDT	2025-10-15 05:00:00.000	won	heard	+98.80	true	940	+9.90	-4.22	false	3	-2.72	-21.21	1394	0.43
+ZORAUSDT	2025-10-17 02:30:00.000	won	heard	+15.04	false	8	-5.14	-1.13	false	37	+4.82	+4.92	107112	0.78
+BIOUSDT	2025-10-20 06:35:00.000	won	heard	+18.96	true	636	+9.90	-5.25	false	20	-4.98	-3.71	13628	0.20
+FUSDT	2025-10-21 05:10:00.000	won	heard	+22.06	true	439	+9.90	+33.01	false	4	-5.69	-2.25	10615	0.41
+ORDERUSDT	2025-10-24 06:15:00.000	won	heard	+23.66	true	308	+9.90	-10.03	false	0	-4.85	-9.72	14248	0.98
+KERNELUSDT	2025-10-28 07:00:00.000	won	heard	+35.56	false	7	+9.90	-0.28	false	32	-5.04	-10.78	2211	0.24
+ENSOUSDT	2025-10-29 06:30:56.000	won	heard	+15.67	false	207	-2.05	-11.67	false	5	-5.62	-0.09	6074	0.38
+KITEUSDT	2025-11-03 08:11:21.000	won	heard	+13.60	false	30	-6.12	-11.05	false	28	-5.56	-9.03	0	0.00
+METUSDT	2025-11-18 06:20:00.000	won	first second under 3 %	+2.69	false	3	-4.73	-13.14	false	4	-5.03	-12.86	14202	0.33
+MONUSDT	2025-11-24 09:01:33.000	won	heard	+14.45	false	4	-5.15	-4.62	false	37	-5.16	-5.83	1989	0.38
+PLUMEUSDT	2025-11-26 05:30:02.000	won	heard	+14.45	true	959	-6.48	+1.99	false	33	+9.90	+14.74	3754	0.22

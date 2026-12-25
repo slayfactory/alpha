@@ -1,0 +1,6 @@
+ZETAUSDT	2024-05-03	h_ms=476	from_h+5	entry_ms=5508	price=1.7305	Near	net=-5.94
+ZETAUSDT	2024-05-03	h_ms=476	from_h+30	entry_ms=30849	price=1.684	Far	net=+9.90
+COMPUSDT	2025-04-01	h_ms=1053	from_h+5	entry_ms=7043	price=51.61	Far	net=+9.90
+COMPUSDT	2025-04-01	h_ms=1053	from_h+30	entry_ms=31114	price=66.13	Near	net=-7.46
+ORDERUSDT	2025-10-24	h_ms=730	from_h+5	entry_ms=7000	price=0.32	Far	net=+9.90
+ORDERUSDT	2025-10-24	h_ms=730	from_h+30	entry_ms=31324	price=0.31815	Near	net=-4.85

@@ -1,0 +1,4 @@
+word 1 (won, from h + 30 s, + 10 / - 5): no; pairs 72, paid 20.8 of 100 (bar 45), 95 % band 11.4 to 30.6 (over 36 asked), p against 36 by days 0.9980, Holm fails; -2.26 % a trade after fees (-3.42 to -1.02); 500 $ lot -11.3 $ a trade (model)
+word 2 (won pinned, from h + 5 s, + 10 / - 5): no; pairs 38, paid 31.6 of 100 (bar 60), 95 % band 17.1 to 48.6 (over 36 asked), p against 36 by days 0.7115, Holm fails; -0.20 % a trade after fees (-2.28 to +2.20); 500 $ lot -1.0 $ a trade (model)
+word 1: the price at our start stands at the exchange's limit in 0 of 72 trades
+word 2: the price at our start stands at the exchange's limit in 12 of 38 trades
