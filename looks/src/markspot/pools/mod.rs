@@ -1,6 +1,7 @@
 //! TK-1127 / H-565: is the index's «Binance Alpha» part the price of the token's pool on the chain. Stages: `pool-rough` (minute candles of the pool),
 //! `pool-exact` (the pool's own swap events). The vendor's index rows of three free days; no lot, no $, no forecast.
 
+mod attack;
 mod data;
 mod event;
 mod exact;

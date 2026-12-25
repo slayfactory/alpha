@@ -1,6 +1,7 @@
 //! The exact check: the price after the last swap at the row's stamp less L, and its time means and means of pools, against the part. The word is
 //! read by the rule of `chain-pools.md`, written before any price.
 
+use super::attack::{attack, level, others, pool_part, shared};
 use super::data::{last, mean, swaps, ticker, Series};
 use super::{rows, write, Cell, Kind, Pool, Row, EQUAL, HEAD, USDT, WBNB};
 use crate::markspot::alpha::net::FREE_DAYS;
@@ -141,21 +142,21 @@ const FORMS: [&str; 6] = [
 const BNB_LAGS: [i64; 9] = [SAME, 0, 1, 2, 3, 5, 10, 15, 30];
 const SAME: i64 = -1;
 /// A swap this long before the day still counts (the download starts there).
-const BEFORE_MS: i64 = 900_000;
+pub const BEFORE_MS: i64 = 900_000;
 
 fn lags() -> Vec<i64> {
     (0..=30).chain((35..=120).step_by(5)).collect()
 }
 
 /// The pools of a coin with their series, and Binance's BNB index.
-struct Coin<'a> {
-    pools: Vec<(&'a Pool, &'a Series)>,
+pub struct Coin<'a> {
+    pub pools: Vec<(&'a Pool, &'a Series)>,
     bnb: &'a Series,
 }
 
 impl Coin<'_> {
     /// A form's price in USD at `t - l` seconds.
-    fn price(&self, form: usize, t: i64, l: i64, bl: i64, day: i64) -> Option<f64> {
+    pub fn price(&self, form: usize, t: i64, l: i64, bl: i64, day: i64) -> Option<f64> {
         let at = t - l * 1000;
         let usd = |pool: &Pool, q: f64| -> Option<f64> {
             if pool.bnb {
@@ -165,14 +166,13 @@ impl Coin<'_> {
                 Some(q)
             }
         };
+        // a second and third pool may sleep for days: only the dominant one must have traded that day
+        if last(self.pools.first()?.1, at)?.0 < day - BEFORE_MS {
+            return None;
+        }
         let one = |k: usize| -> Option<f64> {
             let (pool, s) = *self.pools.get(k)?;
-            let (ms, q) = last(s, at)?;
-            // a second and third pool may sleep for days: only the dominant one must have traded that day
-            if k == 0 && ms < day - BEFORE_MS {
-                return None;
-            }
-            usd(pool, q)
+            usd(pool, last(s, at)?.1)
         };
         match form {
             0 => one(0),
@@ -234,111 +234,6 @@ fn lag_name(bl: i64) -> String {
     }
 }
 
-/// The level, the age of the last swap, the days and the steps without a swap, at the lag of the least median of the last swap.
-fn attack(name: &str, c: &Coin, list: &[(&Row, f64)], l: i64, bl: i64) -> String {
-    let mut s = String::new();
-    let Some(&(_, main)) = c.pools.first() else {
-        return s;
-    };
-    let mut signed = Vec::new();
-    let mut ages: BTreeMap<&str, Cell> = Default::default();
-    let mut days: [Cell; 3] = Default::default();
-    // (steps with no swap, of them the part moved), (all steps, moved)
-    let (mut quiet, mut all) = ((0usize, 0usize), (0usize, 0usize));
-    let mut prev: Option<(i64, usize, f64)> = None;
-    for (r, want) in list {
-        let at = r.t - l * 1000;
-        if let (Some(x), Some((ms, _))) = (c.price(0, r.t, l, bl, FREE_DAYS[r.day]), last(main, at))
-        {
-            signed.push(want / x - 1.0);
-            let age = match at - ms {
-                ..=3_000 => "last swap 0 - 3 s old",
-                3_001..=60_000 => "last swap 3 - 60 s old",
-                _ => "last swap over 60 s old",
-            };
-            ages.entry(age).or_default().add(x, *want);
-            if let Some(d) = days.get_mut(r.day) {
-                d.add(x, *want);
-            }
-        }
-        if let Some((t, _, was)) = prev.filter(|p| p.1 == r.day && r.t - p.0 < 150_000) {
-            let moved = usize::from((want / was - 1.0).abs() > EQUAL);
-            all = (all.0 + 1, all.1 + moved);
-            // no swap in the step nor in the two minutes before it
-            if last(main, at).is_none_or(|x| x.0 <= t - l * 1000 - 120_000) {
-                quiet = (quiet.0 + 1, quiet.1 + moved);
-            }
-        }
-        prev = Some((r.t, r.day, *want));
-    }
-    signed.sort_by(f64::total_cmp);
-    let q = |p: f64| {
-        signed
-            .get((signed.len().saturating_sub(1) as f64 * p) as usize)
-            .map_or(f64::NAN, |x| x * 100.0)
-    };
-    s.push_str(&format!(
-        "{name}\tpart over pool less 1, % p10 / p50 / p90\t{:.4} / {:.4} / {:.4}\n",
-        q(0.1),
-        q(0.5),
-        q(0.9)
-    ));
-    for (age, cell) in &ages {
-        s.push_str(&format!("{name}\t{age}\t{}\n", cell.line()));
-    }
-    for (d, cell) in days.iter().enumerate() {
-        let day = FREE_DAYS[d];
-        let n = main
-            .iter()
-            .filter(|x| x.0 >= day && x.0 < day + crate::markspot::DAY_MS)
-            .count();
-        s.push_str(&format!(
-            "{name}\tday {}, swaps in the dominant pool {n}\t{}\n",
-            ["1 October", "1 November", "1 December"][d],
-            cell.line()
-        ));
-    }
-    s.push_str(&format!(
-        "{name}\tsteps of 2 minutes with no swap in them nor 2 minutes before: {}, the part moved in {:.1} of 100 (all steps: {}, {:.1})\n",
-        quiet.0,
-        100.0 * quiet.1 as f64 / quiet.0.max(1) as f64,
-        all.0,
-        100.0 * all.1 as f64 / all.0.max(1) as f64
-    ));
-    s
-}
-
-/// The Alpha part against what else we hold, by the same rule: the other parts of its own row and the mark.
-fn others(a: &Args, coin: &str, list: &[(&Row, f64)]) -> Result<String> {
-    let mark = ticker(&a.dex, &format!("marktick-{coin}-"), "mark_price")?;
-    let mut s = String::new();
-    type Get = fn(&Row) -> Option<f64>;
-    let parts: [(&str, Get); 3] = [
-        ("our futures' part of the row", |r| r.fut),
-        ("Gate's part of the row", |r| r.gate),
-        ("MEXC's part of the row", |r| r.mexc),
-    ];
-    for (name, get) in parts {
-        let mut c = Cell::default();
-        for (r, want) in list {
-            if let Some(x) = get(r) {
-                c.add(x, *want);
-            }
-        }
-        if c.n() > 0 {
-            s.push_str(&format!("{coin}\t{name}\t{}\n", c.line()));
-        }
-    }
-    let mut c = Cell::default();
-    for (r, want) in list {
-        if let Some((_, x)) = last(&mark, r.t) {
-            c.add(x, *want);
-        }
-    }
-    s.push_str(&format!("{coin}\tthe mark at the stamp\t{}\n", c.line()));
-    Ok(s)
-}
-
 pub fn run(a: &Args) -> Result<()> {
     let coins: Vec<&str> = TARGETS.iter().map(|x| x.1).collect();
     let all = rows(a, &coins)?;
@@ -359,6 +254,7 @@ pub fn run(a: &Args) -> Result<()> {
     let mut att = String::from("\n");
     let mut other = format!("\nAlpha part against\twhat\t{HEAD}\n");
     let mut common = Common::new();
+    let mut signed = Vec::new();
     for (name, coin, dex, counted) in TARGETS {
         let c = Coin {
             pools: POOLS
@@ -405,6 +301,10 @@ pub fn run(a: &Args) -> Result<()> {
             cell.line()
         ));
         att.push_str(&attack(name, &c, &list, l, bl));
+        if !dex {
+            signed.push((coin, level(&c, &list, l, bl)));
+            other.push_str(&pool_part(name, &list));
+        }
         if counted {
             other.push_str(&others(a, coin, &list)?);
             let mut by: BTreeMap<(usize, i64), (f64, f64)> = Default::default();
@@ -459,6 +359,7 @@ pub fn run(a: &Args) -> Result<()> {
         by_median.1.iter().map(|c| format!("{} {:.4}", c.0, c.2)).collect::<Vec<_>>().join(", ")
     ));
     s.push_str(&att);
+    s.push_str(&shared(&signed));
     s.push_str(&other);
     write(a, "exact.tsv", &table)?;
     write(a, "exact.txt", &s)?;
