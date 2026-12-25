@@ -114,6 +114,14 @@ impl Set {
         self
     }
 
+    /// The forced side's y less the other side's (no later window: 0).
+    fn less_other(mut self) -> Set {
+        for (i, r) in self.items.iter_mut().zip(&self.rows) {
+            i.y = [i.y[0] - rows::y(r.wo, r.wob, r.u()), 0.0];
+        }
+        self
+    }
+
     /// A price exactly at the end of the way is not counted: the end stands one unit nearer to the row before.
     fn strict(mut self) -> Set {
         for i in &mut self.items {
@@ -331,6 +339,24 @@ fn attack(data: &Data, t: usize) -> Result<String> {
             "round: the kind none alone, the other side's $",
             step(&alone).other(),
         ),
+        ("round: forced less other side", step(&all).less_other()),
+        (
+            "round: forced less other side, rows of 1 % and more",
+            step(&big).less_other(),
+        ),
+        (
+            "round: forced less other side, none alone",
+            step(&alone).less_other(),
+        ),
+        (
+            "hour level: forced less other side",
+            hour(&all).less_other(),
+        ),
+        ("UTC level: forced less other side", utc(&all).less_other()),
+        (
+            "hour level: forced less other side, last price beyond it",
+            hour(&all).beyond().less_other(),
+        ),
         (
             "round: a price exactly at the end of the way not counted",
             step(&all).strict(),
@@ -480,6 +506,21 @@ fn gate(data: &Data) -> String {
         let (all, open, his) = cut(f);
         line(name, all, open, critic, his);
     }
+    let floats = |r: &Row| {
+        r.end().is_some_and(|e| {
+            let price = |x: i64| f(x) / 1e8;
+            let step = 10f64.powf(price(r.p1).log10().floor() - 1.0);
+            (price(e) / step).floor() != (price(r.p0) / step).floor()
+        })
+    };
+    let (all, open, his) = cut(&floats);
+    line(
+        "the same crossed, by the critic's floating-point arithmetic",
+        all,
+        open,
+        "88683",
+        his,
+    );
     let sum = |v: &[&&Row], g: fn(&Row) -> u32| {
         v.iter()
             .map(|r| usize_from_f64(f64::from(g(r))))
