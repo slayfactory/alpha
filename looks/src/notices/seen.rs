@@ -332,9 +332,12 @@ fn f2(x: Option<f64>) -> String {
     x.map_or_else(|| "-".into(), |x| format!("{x:+.2}"))
 }
 
-/// The mean without the largest one.
-fn without_largest(v: &[f64]) -> Option<f64> {
-    let top = v.iter().copied().fold(f64::MIN, f64::max);
+/// The mean without the one furthest from zero, the one a result leans on most.
+pub fn without_largest(v: &[f64]) -> Option<f64> {
+    let top = v
+        .iter()
+        .copied()
+        .max_by(|a, b| a.abs().total_cmp(&b.abs()))?;
     (v.len() > 1).then(|| (v.iter().sum::<f64>() - top) / f64_from_usize(v.len() - 1))
 }
 
@@ -402,7 +405,7 @@ const RULES: [&str; 2] = ["worst", "first"];
 
 fn tables(pairs: &[Pair], bans: &[(String, i64, i64)]) -> (String, String, String, usize) {
     let mut bars = String::from("price\tgroup\tstart_s\tbar\tpairs\tfor\tagainst\tneither\tmean_pct\tposts\tmean_by_post\tposts_plus\tmean_without_largest_pair\tmean_without_largest_post\n");
-    let mut ways = String::from("price\tgroup\tstart_s\tpairs\tposts\tpaid_median\tway1\tway5\tway15\tway30\tway60\tway240\tway60_median\tfor60_median\tagainst60_median\tpairs_for_beyond_against\n");
+    let mut ways = String::from("price\tgroup\tstart_s\tpairs\tposts\tpaid_median\tway1\tway5\tway15\tway30\tway60\tway240\tway60_median\tfor60_median\tagainst60_median\tpairs_for_beyond_against\tpairs_way60_plus\tway60_by_post\tposts_way60_plus\tway60_without_largest_pair\tway60_without_largest_post\n");
     let mut control = String::from("price\tgroup\tstart_s\tbar\tpairs_with_control\tmoments\tfor\tagainst\tneither\tmean_pct\tmean_by_pair\tway60_by_pair\n");
     let mut cells = 0;
     for (rule, price) in RULES.iter().enumerate() {
@@ -484,10 +487,15 @@ fn tables(pairs: &[Pair], bans: &[(String, i64, i64)]) -> (String, String, Strin
                         .collect()
                 };
                 let means: Vec<String> = (0..AT_MIN.len()).map(|k| f2(mean(&at(k)))).collect();
+                let hour: Vec<(i64, f64)> = v
+                    .iter()
+                    .filter_map(|x| Some((x.0, x.2.path.at.get(4).copied().flatten()?)))
+                    .collect();
+                let per = by_post(&hour);
                 cells += 1;
                 let _ = writeln!(
                     ways,
-                    "{price}\t{group}\t{start}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    "{price}\t{group}\t{start}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                     v.len(),
                     posts.len(),
                     f2(median(v.iter().map(|x| x.2.paid).collect())),
@@ -496,6 +504,11 @@ fn tables(pairs: &[Pair], bans: &[(String, i64, i64)]) -> (String, String, Strin
                     f2(median(v.iter().map(|x| x.2.path.far).collect())),
                     f2(median(v.iter().map(|x| x.2.path.back).collect())),
                     v.iter().filter(|x| x.2.path.far > -x.2.path.back).count(),
+                    hour.iter().filter(|x| x.1 > 0.0).count(),
+                    f2(mean(&per)),
+                    per.iter().filter(|x| **x > 0.0).count(),
+                    f2(without_largest(&at(4))),
+                    f2(without_largest(&per)),
                 );
             }
         }
