@@ -1,6 +1,7 @@
 # H-571: results (page: `../mark-in-live.md`)
 
 Seen days, 1 October - 18 December 2026, four grids (sum / 4), 500 $ deposit, LYNUSDT out. No verdict: a label at most.
+**A earns less than live: 888 $ against 954 (-67 [-257; +99]), 296 lots against 406. Its drawdown is 34 $ against 52, but live's 52 is one evening (23.10 19:55 - 24.10 01:30, nine lots, eight out in A). Without it: 34 against 41, and at an equal drawdown 1 064 against 997 $. A label, not a filter.** Records of 25.12: critic (`docs/research/reviews/tk1125-critic-2026-12-25-mark-in-live.md`, nine texts, in), verifier (`docs/research/reviews/tk1125-verifier-2026-12-25-mark-in-live.md`, LAND, four texts, in).
 Cells: **live** 3404; **A** skip after a big mark row; **B** wait for a calm row; **C** A on the futures' own prints (control).
 
 ## Headline, fine step (`hold-rows.tsv`; reader `book hold`)
@@ -10,6 +11,9 @@ Cells: **live** 3404; **A** skip after a big mark row; **B** wait for a calm row
 | A | 887.6 | 177.5 | 34.0 / 6.8 | 10.91 | 296 | 63.2 | 1.42 | -16.8 | 2.14 / -0.81 | 1368 |
 | B | 896.0 | 179.2 | 46.3 / 9.3 | 9.82 | 387.5 | 56.2 | 1.51 | -17.4 | 2.07 / -0.87 | 1015 |
 | C | 730.4 | 146.1 | 32.5 / 6.5 | 10.19 | 234.5 | 64.9 | 1.34 | -16.8 | 2.22 / -0.80 | 1178 |
+
+- «$ at live's drawdown»: live's largest fall is the same nine lots in all four grids: one observation. Read it with the row without that evening.
+- Fine = the price step of the day before. By the step of the day itself (AGTUSDT's was five times coarser from 23 October) live is 993 $ at a fall of 42.5, A 894 $ at 34.0: 1 119 $ at live's fall against 993, + 13 % and not + 43 % (verifier).
 
 | cell | Oct / Nov / Dec $ | long / short $ |
 |---|---|---|
@@ -43,7 +47,7 @@ Its fixed-deposit $ differ a little from the headline: fine 949 / 882 / 890 / 72
 | B | -58 [-126 .. -3] | -39 [-88 .. +5] | -39 [-87 .. +6] | -76 [-212 .. +49] |
 | C | -224 [-478 .. +10] | -151 [-348 .. +51] | -145 [-394 .. +68] | -518 [-964 .. -80] |
 
-Share of resamples where the cell beats live at an equal drawdown (`news-equal.tsv`), A / B / C: fine 0.94 / 0.39 / 0.82; every contract 0.39 / 0.51 / 0.06.
+Share of resamples where the cell beats live at an equal drawdown (`news-equal.tsv`), A / B / C: fine 0.94 / 0.39 / 0.82; every contract 0.39 / 0.51 / 0.06. 0.94 is before the choice: the best of 150 random cuts of the same size shows 0.84 - 0.86 typically and 0.94 or more in 18 of 100 tries.
 
 ## Lots that stay, move, go, are new (`gate-moves.tsv`, a grid)
 | cell | fine: stay / moved / gone (R, $) / new | every contract: gone (R, $) / moved / new |
@@ -61,15 +65,18 @@ R a lot, fine: all live 0.47; A keeps 0.60 and takes out 0.12; C keeps 0.62 and 
 | B | 894 (899, 861-935) / 0.61 | 46.5 / 0.47 | 0.96 / 0.46 |
 | C | 723 (638, 574-700) / 0.004 | 32.5 / 0.014 | 0.34 / 0.001 |
 
+Drawn in each grid by itself; A takes out the same lots in all four. With whole blows drawn once for all grids the drawdown share is 0.01 for one cut, 0.10 for as many blows in each day and side, 0.80 for the best of 150.
+
 ## Scoreboard 1: fills in a flying stick (`gate-board.tsv`, a grid)
 | cell | stopped within 1 s: lots / R | within 0.1 s: lots / $ | of live's 0.1-s dead taken out (their $) | share <= 0.1 / > 0.25 | sticks live took whole and the cell lost ($) |
 |---|---|---|---|---|---|
-| live | 109.75 / -102.1 | 77 / -337 | - | 80.75 / 202 | - |
+| live | 109.75 / -102.1 | 77 / -337 | - | 80.75 / 204.25 | - |
 | A | 70.25 / -64.8 | 53.25 / -234 | 23.75 (-103) | 68.25 / 129.25 | 12.5 (104) |
 | B | 106.75 / -99.7 | 75 / -330 | 1.5 (-4) | 75.75 / 192.25 | 5 (41) |
 | C | 52.25 / -48.5 | 39.25 / -172 | 37.75 (-165) | 58.25 / 96.25 | 22.5 (195) |
 
 Every contract: stopped within 1 s live 331 / A 228.5 / B 313.75 / C 176.25; within 0.1 s 198.25 / 149.75 / 191.25 / 119.75; taken out of live's: - / 51.25 / 6.5 / 81.
+A is not «not in where the stick still flies»: 31 of 100 of the lots stopped within 0.1 s go, and 27 of 100 of all lots.
 (The R of live's 109.75 is -102.1 here; `still-flying.md` has -91.1 on its own basis.)
 
 ## Scoreboard 2: share of the stick left beyond the fill (`gate-third.tsv`, all / long / short)
@@ -127,7 +134,7 @@ No order without stored mark rows.
 
 ## Orders (`gate-orders.tsv`, every contract, a grid)
 Live sends 3312 orders (1320.75 fills); 1497 of them (240.75 fills) were in the book when a big row became known and stay.
-A never sends 1060.25 (428.5 of them filled in live). B sends 299.5 later (101.5 filled) and never 51.75. C never sends 1636 (670.25).
+A never sends 1060.25 (428.5 of them filled in live). B sends 299.5 later: 101.5 of them were filled in live, 54.25 in B, and never 51.75. C never sends 1636 (670.25).
 
 ## The ten largest lots A takes out, fine step, by hand (`gate-largest.tsv`)
 6 are IRYSUSDT, then FIGHTUSDT, AGTUSDT twice, EVAAUSDT. Nine won (+13.9 .. +50.1 $), one lost (IRYSUSDT -17.4 $, stopped after 4.1 s).
@@ -137,19 +144,20 @@ By result, nine of the ten were not right to go.
 ## Attack
 - A was picked on these very days as the best of about 150 cuts. Nothing here is new evidence for it; the engine run only shows what the queue and the re-sends leave of it.
 - Dollars: A, B and C all earn less than live. What A gains is the drawdown, and no band was computed for the drawdown itself.
-- C also beats random removal (fine), so part of A is what the prints already say. C does less than A at live's drawdown (1178 against 1368 fine, 1125 against 1541 on every contract) and on $.
-- Every contract: A's lead at equal drawdown is a point value; only 0.39 of resamples show it.
+- The mark never speaks alone on the fine step: A's lots are all among C's. The prints at 2.13 % in a second (as many lots as A, a look after the fact) give 932 $ at a fall of 37.4, 1 305 at live's: the mark adds nothing seen here to our own tape.
+- Every contract: not told from removal at random. Off the fine step, where A was not picked, it takes out the better lots: +0.17 R against +0.04 kept, 99 $ against 310, better in 0.09 of resamples.
 - 250 ms from the row's stamp to our knowing it is assumed, not measured; no other delay was run.
 - Power (model): the paired $ difference of A has a standard error of about 91 $ (fine); 79 new days would show a difference at 80 of 100 only from about 255 $. A's -67 $ cannot be seen that way; nor could B's -58 $ (error about 31 $, needs 88 $).
 
 ## Not checked
-The mark's delay; the thresholds 1 %, 0.3 %, 60 s (fixed by design); other readings of B (here: the first calm row later than the last big one, no fresh bounce); a band for drawdowns; the older `share.rs` beyond its figures being reproduced (it reads one day file, so it cuts a tip at midnight; the gate figures are the same with the next day read).
+At a flight of 5 - 8 ms A was not run (the row's delay, from stored rows: known after 95 / 500 / 1 000 ms the decision turns on 3 / 1 / 5 lots a grid of 406, 875 - 886 $); the thresholds 1 %, 0.3 %, 60 s (fixed by design); other readings of B (here: the first calm row later than the last big one, no fresh bounce); a band for drawdowns; the older `share.rs` beyond its figures being reproduced (it reads one day file, so it cuts a tip at midnight; the gate figures are the same with the next day read).
 
 ## What to try next
 - A as a forward row on new days, registered before them, judged by drawdown and by $ at live's drawdown, with C beside it.
-- The delay from the mark's stamp to our receipt, measured on the live stream, then A at that delay.
+- No engine run of A with the order's life of 1 s: 776 $ at a fall of 40.4, worse than either one.
+- In the next edit of `markgate_read.rs::run` the key of `blows` / `share` needs the price beside the blow (it printed 202 for live's «> 0.25» in place of 204.25; no other figure moves).
 - Losses of lots already open: H-572 (another executor).
 
 ## Deviations
-- Gate 3404: `fills.tsv` rows equal to the stored ones in every column but `mfe_bps` / `mae_bps` (51-53 rows a grid): the stored rows predate the fix `34c1f32f3`.
+- Gate 3404: `fills.tsv` rows equal to the stored ones in every column but `mfe_bps` / `mae_bps` (51-53 rows a grid): the stored rows predate the fix `34c1f32f3`; all 208 rows are lots whose exit `stop-news` moved.
 - Scoreboard 2 and its second tip were added while the run and the read went on; the cells were not changed.
