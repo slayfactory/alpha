@@ -336,21 +336,11 @@ fn measures(out: &mut String, name: &str, v: &[Done]) {
         c.best,
         c.worst,
         c.losses_in_row,
-        v.iter().filter(|d| d.t.net > 0.0).count() as_f64() / n * 100.0,
+        f64_from_usize(v.iter().filter(|d| d.t.net > 0.0).count()) / n * 100.0,
         stat::median(mfe),
         stat::median(mae),
         c.sum * 5.0,
     );
-}
-
-trait AsF64 {
-    fn as_f64(self) -> f64;
-}
-
-impl AsF64 for usize {
-    fn as_f64(self) -> f64 {
-        f64_from_usize(self)
-    }
 }
 
 /// The word without its largest coin, day and pair (by the sum of % after fees).
