@@ -52,5 +52,6 @@ read)
   rm -rf $R/tables; mkdir -p $R/tables
   $LOOK mark-open --stage read --ways $R/ways --out $R/tables
   $LOOK mark-open --stage hand --ways $R/ways --out $R/x --tables $R/tables
+  $LOOK mark-open --stage third --ways $R/ways --out $R/tables
   du -sh $R; df -h / | tail -1 ;;
 esac

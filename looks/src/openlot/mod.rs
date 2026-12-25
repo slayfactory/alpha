@@ -7,6 +7,7 @@ pub mod make;
 pub mod read;
 pub mod rules;
 pub mod signal;
+mod third;
 
 #[cfg(test)]
 mod tests;
@@ -23,6 +24,7 @@ pub enum Stage {
     Make,
     Read,
     Hand,
+    Third,
 }
 
 #[derive(clap::Args)]
@@ -39,6 +41,9 @@ pub struct Args {
     pub marks: PathBuf,
     #[arg(long, default_value = "/dev/shm/tk1125-mev-mark")]
     pub more: PathBuf,
+    /// the sticks' starts (`third`)
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    sticks: PathBuf,
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
     pub ticks: PathBuf,
     /// the priced ways out, `ways/<name>/<fine|every>/` (`read`, `hand`)
@@ -77,6 +82,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Make => make::run(a)?,
         Stage::Read => read::run(&ways, &tables)?,
         Stage::Hand => hand::run(a, &ways, &tables)?,
+        Stage::Third => third::run(&ways, &a.sticks, &a.ticks, &tables)?,
     };
     println!("{said}");
     Ok(())

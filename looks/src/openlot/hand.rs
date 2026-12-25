@@ -124,7 +124,8 @@ fn draw(
 ) {
     let end = live.2.max(rule.2).max(live.0).max(rule.0);
     // a tape of its own: the loader only walks forward, and the lots are picked in no order of time
-    let mut tape = CoinTape::new(ticks, &l.coin);
+    let last = (end + 60_000).div_euclid(86_400_000);
+    let mut tape = CoinTape::with_last_day(ticks, &l.coin, last);
     let (slice, _, bm) = tape.slice_usd_bm(l.t_in - 60_000, end + 60_000, l.t_in);
     let price = |k: usize| {
         slice
