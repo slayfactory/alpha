@@ -1,0 +1,87 @@
+## recount.rs, every stored pair-day
+  other reference: COOKIEUSDT	20804	1	1797474670368	-5.0000	1797474669073	1000	600000 | theirs -5.1667 1797474669073
+  other reference: GMTUSDC	20769	1	1794500998048	-5.0000	1794500993099	1000	600000 | theirs -5.3333 1794500993099
+  other reference: GNSUSDT	20793	1	1796589870626	-5.0000	1796589868706	100000	24000000 | theirs -5.4167 1796589868706
+  other reference: LAZIOUSDT	20799	-1	1797077336754	5.0000	1797077320130	100000	28000000 | theirs 5.3571 1797077320130
+  other reference: NILUSDT	20753	-1	1793086305365	5.0000	1793086304355	1000	12800000 | theirs 5.0938 1793086304355
+pair-days 12700 prints 284133656 | mine 5213 (falls 1952) | by whole microseconds 5213 | same 5205 | another reference or size 7 | only mine 8 | only theirs 5
+  only mine DCRUSDT	20805	-1	1797588704502	5.0000	1797588703401	1000000	740000000
+  only mine EDENUSDC	20801	-1	1797258672193	5.0000	1797258670944	1000	15840000
+  only mine HEIUSDC	20801	1	1797238818896	-5.0000	1797238817784	10000	3000000
+  only mine MITOUSDC	20791	-1	1796405299439	5.0000	1796405298105	1000	400000
+  only mine MITOUSDT	20747	1	1792575003055	-5.0000	1792575000905	1000	1300000
+  only mine PNUTUSDC	20803	-1	1797414906852	5.0000	1797414898719	10000	800000
+  only mine PNUTUSDT	20803	-1	1797414911072	5.0000	1797414910050	10000	800000
+  only mine PNUTUSDT	20803	-1	1797414975644	6.0976	1797414974525	10000	820000
+  only theirs (("PNUTUSDT", "-1", 1797414940412), ("6.1728", "1797414938468"))
+  only theirs (("MITOUSDT", "1", 1792575003060), ("-5.0769", "1792575000905"))
+  only theirs (("MITOUSDC", "-1", 1796405304104), ("6.4103", "1796405302770"))
+  only theirs (("EDENUSDC", "-1", 1797258672233), ("5.3157", "1797258670944"))
+  only theirs (("PNUTUSDT", "-1", 1797415031673), ("6.0241", "1797415029433"))
+
+## grid.rs, USDT USDC FDUSD
+falls 1952 | with a contract blow 389 | stale 315 listing 16 | no contract coin 143
+own, usual, step < 0.01 %                       64 falls    61 events   12 coins  largest  59 % (INIT 38, EDEN 8, SPK 4, GTC 3)  days 20  half    3  500$   15  below
+own, usual, step < 0.0105 %                     66 falls    63 events   13 coins  largest  59 % (INIT 39, EDEN 8, SPK 4, GTC 3)  days 21  half    3  500$   15  below
+own, usual, step < 0.012 %                      75 falls    72 events   17 coins  largest  52 % (INIT 39, EDEN 8, SPK 4, FF 4)  days 24  half   11  500$   19  below
+own, usual, step < 0.015 %                      85 falls    82 events   24 coins  largest  45 % (INIT 39, EDEN 8, SPK 4, FF 4)  days 30  half   14  500$   22  below
+own, usual, step < 0.02 %                      105 falls    99 events   37 coins  largest  37 % (INIT 39, EDEN 8, SPK 4, FF 4)  days 38  half   20  500$   27  below
+own, usual, step < 0.03 %                      168 falls   160 events   58 coins  largest  23 % (INIT 39, WIN 9, TIA 9, EDEN 8)  days 49  half   43  500$   42  PASS
+own, usual, step < 0.05 %                      269 falls   254 events   91 coins  largest  14 % (INIT 39, MIRA 14, WCT 12, TIA 11)  days 63  half   69  500$   64  PASS
+own, usual, step < 0.1 %                       507 falls   480 events  155 coins  largest   7 % (INIT 39, ARK 19, MIRA 14, WCT 12)  days 75  half  181  500$  145  PASS
+own, usual, step < 1 %                        1254 falls  1168 events  240 coins  largest   4 % (HEI 51, ACE 45, INIT 39, MEME 35)  days 76  half  605  500$  321  PASS
+own, usual, step < 99 %                       1266 falls  1180 events  241 coins  largest   4 % (HEI 51, ACE 45, INIT 39, MEME 35)  days 76  half  608  500$  322  PASS
+
+  the same, 500 $ at the extreme, < 0.01 %      15 falls    14 events    6 coins  largest  40 % (INIT 6, GTC 3, EDEN 3, SPK 1)  days  9  half    0  500$   15  below
+  the same, 1 M$ the day before, < 0.01 %       33 falls    33 events    6 coins  largest  60 % (INIT 20, EDEN 8, GTC 2, SPK 1)  days 10  half    0  500$    9  below
+  both, < 0.01 %                                 9 falls     9 events    4 coins  largest  33 % (INIT 3, EDEN 3, GTC 2, ETH 1)  days  6  half    0  500$    9  below
+  the same, 500 $ at the extreme, < 0.02 %      27 falls    25 events   15 coins  largest  22 % (INIT 6, GTC 3, EDEN 3, STRK 2)  days 18  half    6  500$   27  below
+  the same, 1 M$ the day before, < 0.02 %       48 falls    46 events   15 coins  largest  41 % (INIT 20, EDEN 8, TIA 3, STRK 2)  days 19  half    5  500$   16  below
+  both, < 0.02 %                                16 falls    15 events    9 coins  largest  18 % (INIT 3, EDEN 3, STRK 2, MOVE 2)  days 11  half    3  500$   16  below
+  the same, 500 $ at the extreme, < 0.03 %      42 falls    39 events   21 coins  largest  14 % (INIT 6, WIN 5, ME 4, GTC 3)  days 24  half   11  500$   42  below
+  the same, 1 M$ the day before, < 0.03 %       68 falls    66 events   26 coins  largest  29 % (INIT 20, TIA 8, EDEN 8, 牛来 2)  days 27  half   13  500$   20  below
+  both, < 0.03 %                                20 falls    19 events   13 coins  largest  15 % (INIT 3, EDEN 3, STRK 2, MOVE 2)  days 15  half    4  500$   20  below
+  the same, 500 $ at the extreme, < 0.05 %      64 falls    58 events   34 coins  largest   9 % (INIT 6, WIN 5, ME 4, BMT 4)  days 33  half   18  500$   64  below
+  the same, 1 M$ the day before, < 0.05 %       85 falls    83 events   35 coins  largest  23 % (INIT 20, TIA 9, EDEN 8, KAVA 5)  days 34  half   22  500$   26  below
+  both, < 0.05 %                                26 falls    25 events   17 coins  largest  11 % (INIT 3, EDEN 3, STRK 2, MOVE 2)  days 17  half    8  500$   26  below
+  the same, 500 $ at the extreme, < 0.1 %      145 falls   135 events   72 coins  largest   8 % (ARK 13, INIT 6, CTK 6, WIN 5)  days 50  half   47  500$  145  PASS
+  the same, 1 M$ the day before, < 0.1 %       118 falls   116 events   47 coins  largest  16 % (INIT 20, ARK 19, TIA 9, EDEN 8)  days 41  half   29  500$   46  PASS
+  both, < 0.1 %                                 46 falls    45 events   23 coins  largest  28 % (ARK 13, INIT 3, EDEN 3, STRK 2)  days 22  half   11  500$   46  below
+
+every fall of a fine step, nothing left out     83 falls    77 events   14 coins  largest  61 % (INIT 51, EDEN 10, SPK 5, GTC 4)  days 26  half    4  500$   20  below
+step < 0.03, nothing left out                  277 falls   248 events   76 coins  largest  19 % (INIT 53, SYN 13, EDEN 12, PORTAL 10)  days 63  half   72  500$   82  PASS
+fine by the prints of the fall's own day        61 falls    58 events   13 coins  largest  63 % (INIT 39, SPK 4, NIL 3, GTC 3)  days 22  half    6  500$   13  below
+< 0.03 by the prints of the fall's own day     216 falls   203 events   66 coins  largest  18 % (INIT 39, MIRA 12, WIN 9, WCT 9)  days 53  half   45  500$   59  PASS
+own usual falls where the two steps differ by 3 times and more: 5
+
+  quote USDT, < 0.01 %                          18 falls    18 events    9 coins  largest  22 % (INIT 4, GTC 3, FRHCB 3, SPK 2)  days 13  half    0  500$   10  below
+  quote USDT, < 0.03 %                          72 falls    72 events   36 coins  largest  12 % (WIN 9, TIA 7, ME 4, INIT 4)  days 33  half   20  500$   31  below
+  quote USDC, < 0.01 %                          43 falls    43 events    4 coins  largest  79 % (INIT 34, EDEN 6, SPK 2, PAXG 1)  days  8  half    0  500$    5  below
+  quote USDC, < 0.03 %                          87 falls    87 events   30 coins  largest  40 % (INIT 35, EDEN 6, NIL 4, CATI 4)  days 31  half   17  500$   10  below
+  quote FDUSD, < 0.01 %                          3 falls     3 events    2 coins  largest  66 % (FF 2, FIL 1)  days  3  half    3  500$    0  below
+  quote FDUSD, < 0.03 %                          9 falls     9 events    5 coins  largest  44 % (FF 4, DOGE 2, POL 1, FIL 1)  days  9  half    6  500$    1  below
+no contract on the coin, any step              122 falls   122 events   38 coins  largest  15 % (GNS 19, PORTO 11, OSMO 10, WIN 9)  days 41  half   31  500$   39  PASS
+no contract on the coin, < 0.03                 24 falls    24 events   11 coins  largest  37 % (WIN 9, FRHCB 3, INTCB 2, GNO 2)  days  9  half    2  500$    9  below
+0.01 - 0.03 by coin: {"APT": 1, "ARTYB": 2, "BANANAS31": 2, "BEAMX": 1, "BOME": 2, "CATI": 4, "DOGE": 2, "EGLD": 1, "EWTB": 1, "FF": 2, "GLMR": 2, "GNO": 2, "HBAR": 1, "INIT": 1, "INTCB": 2, "IOTX": 1, "KAVA": 1, "MANTA": 2, "ME": 4, "MOVE": 3, "NEAR": 1, "NEIRO": 3, "NEWT": 1, "NIGHT": 1, "NIL": 5, "PENGB": 1, "PENGU": 2, "POL": 1, "REZ": 1, "RLC": 2, "S": 4, "SAND": 2, "SAPIEN": 1, "SHELL": 2, "SKY": 2, "SOXSB": 1, "STRK": 2, "SYN": 1, "TIA": 9, "VELODROME": 1, "VET": 3, "WAL": 3, "WCT": 2, "WIN": 9, "XPL": 1, "ZAMA": 1, "币安人生": 1, "牛来": 4}
+$ inside, middle 12771
+
+## the same on U and USD1 (candles and prints fetched by the verifier; the 500 $ column was not measured there)
+pair-days 896 prints 4959047 | mine 732 (falls 398) 
+falls 398 | with a contract blow 13 | stale 358 listing 0 | no contract coin 46
+own, usual, step < 0.01 %                        5 falls     4 events    3 coins  largest  60 % (ETH 3, ZEC 1, KGST 1)  days  4  half    1    below
+own, usual, step < 0.02 %                       21 falls    20 events    8 coins  largest  33 % (ASTER 7, XPL 5, ETH 3, SUI 2)  days 13  half    7    below
+own, usual, step < 0.03 %                       29 falls    27 events   12 coins  largest  34 % (ASTER 10, XPL 5, ETH 3, SUI 2)  days 16  half   10    below
+own, usual, step < 0.05 %                       29 falls    27 events   12 coins  largest  34 % (ASTER 10, XPL 5, ETH 3, SUI 2)  days 16  half   10    below
+every fall of a fine step, nothing left out      9 falls     8 events    4 coins  largest  33 % (ZEC 3, ETH 3, KGST 2, AVAX 1)  days  5  half    3    below
+
+## contract.rs
+group: falls, no contract, no tape, read; worst 1 s of the contract <= -5, <= -3, <= -1 %; furthest <= -3 %
+0.01-0.03 [104, 18, 2, 84, 0, 7, 53, 21]
+fine [64, 6, 0, 58, 0, 5, 33, 14]
+
+## near the sieve: pair, day, joined range %, furthest one second %, prints
+near	SPELLUSDT	2026-10-06	4.7992	1.6237	13210
+near	LUNCUSDT	2026-10-25	4.7982	1.2329	11278
+near	BMTUSDT	2026-10-27	4.7976	2.5119	89091
+near	HEIUSDC	2026-10-31	4.7974	-4.1879	220
+near	APEUSDC	2026-10-07	4.7973	1.4865	2254
