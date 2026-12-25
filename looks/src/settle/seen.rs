@@ -53,10 +53,7 @@ fn events(a: &Args) -> Result<Vec<Event>> {
         need(a.bans.as_ref(), "bans")?,
         &["coin", "from_ms", "to_ms"],
     )?;
-    let pairs = columns(
-        need(a.pairs.as_ref(), "pairs")?,
-        &["coin", "post_ms"],
-    )?;
+    let pairs = columns(need(a.pairs.as_ref(), "pairs")?, &["coin", "post_ms"])?;
     let mut out = Vec::new();
     for row in bans {
         let [coin, from, to] = row.as_slice() else {
@@ -114,6 +111,7 @@ struct Variant {
 fn variants() -> Vec<Variant> {
     let base = |x: f64| Cfg {
         x,
+        one_sided: false,
         bound: Some(0.10),
         start_min: 30,
         leg_usd: 500.0,
@@ -141,6 +139,14 @@ fn variants() -> Vec<Variant> {
             false,
         );
         add("nobound", Cfg { bound: None, ..b }, false);
+        add(
+            "oneside",
+            Cfg {
+                one_sided: true,
+                ..b
+            },
+            false,
+        );
         add("start60", Cfg { start_min: 60, ..b }, false);
         add("long_only", Cfg { short: false, ..b }, false);
         add("short_only", Cfg { long: false, ..b }, false);

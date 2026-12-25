@@ -34,6 +34,7 @@ fn data(mut extra: Vec<Print>) -> Data {
 
 const CFG: Cfg = Cfg {
     x: 0.05,
+    one_sided: false,
     bound: Some(0.10),
     start_min: 30,
     leg_usd: 1_000.0,

@@ -40,6 +40,8 @@ pub struct Cfg {
     pub x: f64,
     /// a limit further than this from the last closed minute of the mark cannot be placed
     pub bound: Option<f64>,
+    /// the filter as the exchange documents it: it stops a buy only from above and a sell only from below
+    pub one_sided: bool,
     /// minutes before the end the limits start
     pub start_min: i64,
     pub leg_usd: f64,
@@ -187,13 +189,15 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
             continue;
         };
         let mark = closed(&d.mark, a);
-        let placed = |price: f64| {
-            cfg.bound.is_none_or(|b| {
-                mark.is_some_and(|m| price <= m * (1.0 + b) && price >= m * (1.0 - b))
-            })
+        let inside = |ok: &dyn Fn(f64, f64) -> bool| {
+            cfg.bound.is_none_or(|b| mark.is_some_and(|m| ok(m, b)))
         };
         let (up, dn) = (f * (1.0 + cfg.x), f * (1.0 - cfg.x));
-        let (up_on, dn_on) = (cfg.long && placed(up), cfg.short && placed(dn));
+        // a sell limit is never too high for the documented filter, a buy limit never too low
+        let up_on = cfg.long
+            && inside(&|m, b| up >= m * (1.0 - b) && (cfg.one_sided || up <= m * (1.0 + b)));
+        let dn_on = cfg.short
+            && inside(&|m, b| dn <= m * (1.0 + b) && (cfg.one_sided || dn >= m * (1.0 - b)));
         let from = d.prints.partition_point(|p| p.t < a + SEC);
         for p in d.prints.iter().skip(from).take_while(|p| p.t < a + MIN) {
             if up_on && p.p > up {
