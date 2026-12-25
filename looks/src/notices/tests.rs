@@ -163,7 +163,10 @@ fn a_rise_is_from_a_low_to_a_later_high() {
 }
 
 mod hour {
-    use crate::notices::past::{past_kind, seen_share, tag_parts, written_way, z_of};
+    use crate::notices::parse::Universe;
+    use crate::notices::past::{
+        coins, past_kind, seen_share, tag_parts, time_of, written_way, z_of,
+    };
     use crate::notices::trade::{enter, trade, Outcome, Prints};
 
     /// (ms, price in per mille of 1.0, buyer was the maker)
@@ -244,6 +247,37 @@ mod hour {
         assert_eq!(
             tag_parts("Include ABC and Remove the Seed Tag for JKL").1,
             ""
+        );
+    }
+
+    #[test]
+    fn contracts_and_dated_lines_under_a_header() {
+        let u = Universe::new(["ABCUSDT", "DEFUSDT", "COINUSDT", "BTCUSDT"]);
+        assert!(
+            coins(&u, "Delist COIN-M ABCUSD and USDⓈ-M DEFUSDT", "BTCUSDT")
+                .0
+                .contains("DEFUSDT")
+        );
+        assert_eq!(
+            coins(&u, "Delist COIN-M ABCUSD and USDⓈ-M DEFUSDT", "")
+                .0
+                .len(),
+            1
+        );
+        // a title that names no coin of ours and does not say «Multiple» takes nothing from the body
+        assert!(coins(&u, "Binance Margin Will Delist TUSD", "BTC/TUSD")
+            .0
+            .is_empty());
+        let body = "Users are not allowed to open new positions as below:\n\
+                    2024-01-02 08:30 (UTC): ABCUSDT\n2024-01-03 08:30 (UTC): DEFUSDT\nThe end";
+        let release = 1_704_067_200_000;
+        assert_eq!(
+            time_of(&u, body, release, "DEFUSDT", "new position"),
+            Some(release + 203_400_000)
+        );
+        assert_eq!(
+            time_of(&u, body, release, "ABCUSDT", "new position"),
+            Some(release + 117_000_000)
         );
     }
 

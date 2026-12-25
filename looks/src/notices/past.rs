@@ -124,21 +124,23 @@ pub fn tag_parts(title: &str) -> (&str, &str) {
     (on, off.split("Seed Tag").next().unwrap_or_default())
 }
 
-/// The USDT contracts a post is about: the title's; none there - the body's.
+/// The USDT contracts a post is about: the title's; a title that says «Multiple» names them in the body.
 pub fn coins(u: &parse::Universe, title: &str, body: &str) -> (BTreeSet<String>, &'static str) {
     let usdt = |s: BTreeSet<String>| -> BTreeSet<String> {
         s.into_iter()
             .filter(|c| c.ends_with("USDT") && c != DROPPED)
             .collect()
     };
-    let t = parse::title_coins(u, title);
-    if !t.is_empty() {
-        return (usdt(t), "title");
+    // «COIN-M» is a margin kind, not the coin COIN
+    let t = usdt(parse::title_coins(u, &title.replace("COIN-M", "")));
+    if !t.is_empty() || !title.to_lowercase().contains("multiple") {
+        return (t, "title");
     }
-    (usdt(parse::body_coins(u, body)), "body")
+    let body = body.replace("COIN-M", "");
+    (usdt(parse::body_coins(u, &body)), "body")
 }
 
-/// The first time of the lines that hold `words` and name the coin; none names it - of any line that holds them.
+/// The time of the line that holds `words`, or of the dated lines right under it, that names the coin; none names it - the first.
 pub fn time_of(
     u: &parse::Universe,
     body: &str,
@@ -147,7 +149,14 @@ pub fn time_of(
     words: &str,
 ) -> Option<i64> {
     let mut any = None;
-    for line in body.lines().filter(|l| l.to_lowercase().contains(words)) {
+    let mut under = false;
+    for line in body.lines() {
+        let holds = line.to_lowercase().contains(words);
+        let dated = under && line.starts_with("20");
+        under = holds || dated;
+        if !holds && !dated {
+            continue;
+        }
         let Some(t) = parse::line_times(line, release).first().copied() else {
             continue;
         };
@@ -181,11 +190,7 @@ fn rows(u: &parse::Universe, posts: &[Raw]) -> (Vec<Row>, Vec<String>) {
             let (on, off) = tag_parts(&p.title);
             let mut on = coins(u, on, "").0;
             on.extend(coins(u, off, "").0);
-            if on.is_empty() {
-                coins(u, "", &p.text)
-            } else {
-                (on, "title")
-            }
+            (on, "title")
         } else {
             coins(u, &p.title, &p.text)
         };
