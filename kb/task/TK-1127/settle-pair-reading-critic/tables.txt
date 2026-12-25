@@ -1,0 +1,145 @@
+x2 base                            n 84/48 sum    953.6 noBest    685.8 mean  19.87 m-t*e    8.94 T>0 38 c>0 61 worstT   -70.8 worstC  -101.1 dd   70.8
+x2 rejected                        n 84/48 sum    916.6 noBest    648.8 mean  19.10 m-t*e    8.16 T>0 37 c>0 60 worstT   -70.8 worstC  -101.1 dd   72.2
+x3 base                            n 84/48 sum    858.8 noBest    594.0 mean  17.89 m-t*e    7.04 T>0 28 c>0 48 worstT   -61.5 worstC   -96.3 dd   61.5
+x3 rejected                        n 84/48 sum    827.6 noBest    562.8 mean  17.24 m-t*e    6.42 T>0 28 c>0 48 worstT   -61.5 worstC   -96.3 dd   61.5
+x3 lone_1pct                       n 84/48 sum    858.7 noBest    599.0 mean  17.89 m-t*e    7.24 T>0 32 c>0 53 worstT   -50.3 worstC   -96.3 dd   50.3
+x3 start60                         n 84/48 sum    566.7 noBest    466.1 mean  11.81 m-t*e    1.04 T>0 31 c>0 49 worstT  -224.3 worstC  -230.8 dd  258.4
+x3 long_only                       n 84/48 sum    -26.9 noBest   -102.0 mean  -0.56 m-t*e   -6.93 T>0 24 c>0 46 worstT   -94.6 worstC   -94.6 dd  167.7
+x3 short_only                      n 84/48 sum    885.7 noBest    642.7 mean  18.45 m-t*e    8.10 T>0 35 c>0 51 worstT   -33.9 worstC   -84.5 dd   52.1
+x3 leg1000                         n 84/48 sum   1715.7 noBest   1186.1 mean  35.74 m-t*e   14.08 T>0 28 c>0 48 worstT  -122.9 worstC  -192.6 dd  122.9
+x3 leg5000                         n 84/48 sum   8632.0 noBest   6019.5 mean 179.83 m-t*e   72.65 T>0 28 c>0 48 worstT  -614.7 worstC  -963.1 dd  614.7
+x3 entry_T-240                     n 84/48 sum    929.8 noBest    569.2 mean  19.37 m-t*e    5.61 T>0 29 c>0 49 worstT   -65.0 worstC   -84.8 dd   65.0
+x3 limits_before_ban_no_pair       n 84/48 sum    233.7 noBest    174.7 mean   4.87 m-t*e   -4.37 T>0 27 c>0 46 worstT  -173.1 worstC  -173.1 dd  320.6
+x3 placebo                         n 84/48 sum   -141.2 noBest   -147.7 mean  -2.94 m-t*e   -4.53 T>0 2 c>0 7 worstT   -40.0 worstC   -40.0 dd  141.2
+x5 base                            n 84/48 sum   1044.0 noBest    785.0 mean  21.75 m-t*e   10.16 T>0 27 c>0 40 worstT   -83.8 worstC   -86.8 dd   83.8
+x5 rejected                        n 84/48 sum   1024.4 noBest    765.4 mean  21.34 m-t*e    9.79 T>0 27 c>0 40 worstT   -83.8 worstC   -86.8 dd   83.8
+x8 base                            n 84/48 sum   1111.3 noBest    867.9 mean  23.15 m-t*e   11.45 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+x8 rejected                        n 84/48 sum    954.0 noBest    710.6 mean  19.88 m-t*e    6.27 T>0 22 c>0 26 worstT  -179.5 worstC  -179.5 dd  180.2
+x8 lone_1pct                       n 84/48 sum    958.7 noBest    713.0 mean  19.97 m-t*e    8.78 T>0 21 c>0 25 worstT   -70.7 worstC   -77.8 dd   70.7
+x8 start60                         n 84/48 sum   1158.4 noBest    959.5 mean  24.13 m-t*e   12.22 T>0 21 c>0 26 worstT   -71.5 worstC   -71.5 dd   71.5
+x8 long_only                       n 84/48 sum     12.4 noBest    -90.7 mean   0.26 m-t*e   -7.68 T>0 17 c>0 38 worstT   -74.8 worstC   -74.8 dd  298.5
+x8 short_only                      n 84/48 sum   1098.9 noBest    863.2 mean  22.89 m-t*e   11.41 T>0 33 c>0 45 worstT   -40.6 worstC   -84.5 dd   50.8
+x8 leg1000                         n 84/48 sum   2223.3 noBest   1739.5 mean  46.32 m-t*e   22.81 T>0 22 c>0 26 worstT  -141.4 worstC  -155.6 dd  141.4
+x8 leg5000                         n 84/48 sum  11487.5 noBest   9081.5 mean 239.32 m-t*e  124.29 T>0 23 c>0 27 worstT  -706.9 worstC  -778.1 dd  706.9
+x8 entry_T-240                     n 84/48 sum   1137.9 noBest    804.7 mean  23.71 m-t*e    9.96 T>0 22 c>0 25 worstT   -74.7 worstC   -74.7 dd   74.7
+x8 limits_before_ban_no_pair       n 84/48 sum    219.9 noBest    107.6 mean   4.58 m-t*e   -7.47 T>0 19 c>0 24 worstT  -183.0 worstC  -183.0 dd  279.1
+x8 placebo                         n 84/48 sum   -125.2 noBest   -124.8 mean  -2.61 m-t*e   -3.34 T>0 0 c>0 3 worstT   -15.2 worstC   -12.3 dd  125.2
+x12 base                           n 84/48 sum    987.0 noBest    728.2 mean  20.56 m-t*e    7.52 T>0 13 c>0 15 worstT   -53.3 worstC   -53.3 dd   68.7
+x12 rejected                       n 84/48 sum    841.0 noBest    582.3 mean  17.52 m-t*e    5.61 T>0 13 c>0 15 worstT   -53.3 worstC   -53.3 dd   68.7
+--- decomposition by side
+x3 sell                            n 84/48 sum   1171.3 noBest    910.9 mean  24.40 m-t*e    9.63 T>0 33 c>0 58 worstT   -91.0 worstC   -91.0 dd   92.2
+x3 buy                             n 84/48 sum   -166.3 noBest   -250.7 mean  -3.47 m-t*e  -14.68 T>0 26 c>0 52 worstT  -216.9 worstC  -216.9 dd  379.1
+x3 hold                            n 84/48 sum   -146.1 noBest   -145.4 mean  -3.04 m-t*e   -3.75 T>0 0 c>0 0 worstT   -12.0 worstC   -11.6 dd  146.1
+x3 hl                              n 84/48 sum  -1198.2 noBest  -1310.2 mean -24.96 m-t*e  -40.69 T>0 14 c>0 34 worstT  -238.7 worstC  -244.9 dd 1225.0
+x3 hs                              n 84/48 sum   1052.1 noBest    816.4 mean  21.92 m-t*e    6.36 T>0 32 c>0 43 worstT  -118.3 worstC  -118.3 dd  136.4
+x3 drift                           n 84/48 sum   1125.1 noBest    887.9 mean  23.44 m-t*e    7.80 T>0 32 c>0 46 worstT  -115.2 worstC  -115.2 dd  129.0
+x3 base                            n 84/48 sum    858.8 noBest    594.0 mean  17.89 m-t*e    7.04 T>0 28 c>0 48 worstT   -61.5 worstC   -96.3 dd   61.5
+check 0.010000000000005116
+sell fills 43 plus 58 buy fills 36 plus 52
+x8 sell                            n 84/48 sum   1210.6 noBest    964.2 mean  25.22 m-t*e   11.59 T>0 30 c>0 49 worstT   -69.2 worstC   -71.0 dd   69.2
+x8 buy                             n 84/48 sum     46.9 noBest    -52.1 mean   0.98 m-t*e   -8.30 T>0 25 c>0 46 worstT  -191.1 worstC  -191.1 dd  191.1
+x8 hold                            n 84/48 sum   -146.1 noBest   -145.4 mean  -3.04 m-t*e   -3.75 T>0 0 c>0 0 worstT   -12.0 worstC   -11.6 dd  146.1
+x8 hl                              n 84/48 sum  -1198.2 noBest  -1310.2 mean -24.96 m-t*e  -40.69 T>0 14 c>0 34 worstT  -238.7 worstC  -244.9 dd 1225.0
+x8 hs                              n 84/48 sum   1052.1 noBest    816.4 mean  21.92 m-t*e    6.36 T>0 32 c>0 43 worstT  -118.3 worstC  -118.3 dd  136.4
+x8 drift                           n 84/48 sum   1125.1 noBest    887.9 mean  23.44 m-t*e    7.80 T>0 32 c>0 46 worstT  -115.2 worstC  -115.2 dd  129.0
+x8 base                            n 84/48 sum   1111.3 noBest    867.9 mean  23.15 m-t*e   11.45 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+check 0.010000000000005116
+sell fills 22 plus 49 buy fills 14 plus 46
+drift down contracts 46 top drift [(244, 'AMB'), (216, 'LEVER'), (191, 'AIA'), (168, 'SKATE'), (107, 'PORT3'), (81, 'MEMEFI'), (79, 'LINA'), (67, 'UXLINK'), (58, 'FLM'), (43, 'REEF')]
+no fill 55 -58.650000000000006 mean -1.0663636363636364 worst -3.8
+fill 29 wins 26 1340.6799999999998 51.56461538461538 loss 3 [-70.69, -22.21, -77.81]
+all losses 58 -229.35999999999996 win/loss per contract 51.56461538461538 -3.954482758620689
+T with fill 25 above zero 22 sum 1143.84
+T losses [('2025-03-17', -70.7), ('2025-09-03', -22.2), ('2025-09-26', -20.2)]
+x2 base fills 68 above zero 61
+x3 base fills 59 above zero 48
+x5 base fills 44 above zero 40
+x12 base fills 17 above zero 15
+distance+costs (cover ideal)       n 84/48 sum   1272.4 noBest   1160.7 mean  26.51 m-t*e   18.86 T>0 25 c>0 29 worstT    -2.9 worstC    -3.8 dd   10.4
+running plus cut to 0 (ADL at F)   n 84/48 sum    701.2 noBest    608.5 mean  14.61 m-t*e    7.40 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+running plus 410.08 minus -571.21
+index move>20% contracts zero      n 84/48 sum    615.3 noBest    487.4 mean  12.82 m-t*e    5.40 T>0 17 c>0 20 worstT   -70.7 worstC   -77.8 dd   77.5
+[('AMB', '-49.08', 245.46), ('LINA', '-27.70', 75.23), ('MEMEFI', '-26.49', 67.43), ('LEVER', '-72.46', -22.21), ('PORT3', '-22.27', 12.17), ('SKATE', '-43.48', 89.72), ('AIA', '-40.02', 28.25)]
+--- settle at average
+all at average                     n 84/48 sum   1282.1 noBest   1038.6 mean  26.71 m-t*e   15.41 T>0 23 c>0 26 worstT   -23.0 worstC   -24.0 dd   23.0
+[('MDT', 31, 39), ('XEM', 14, 36), ('REEF', 42, 34), ('BNX', -71, -23), ('ALPACA', 22, 34), ('OMNI', 20, 51), ('NEIROETH', -78, -24)]
+losses at avg [('BNX', -23.0), ('LEVER', -22.2), ('NEIROETH', -24.0)]
+contracts above zero at avg 26
+--- entry cost
+late>0 43
+on time n 41 mean spread % 0.3903808771465583 q 0.04823151125401548 0.1814882032667775 0.5372217958557135 2.230106436898116 zero 2
+late mean 0.03947836900555069 zero 16
+late entries +0.00% spread         n 84/48 sum   1111.3 noBest    867.9 mean  23.15 m-t*e   11.45 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+late entries +0.39% spread         n 84/48 sum   1027.4 noBest    785.9 mean  21.40 m-t*e    9.66 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+late entries +0.50% spread         n 84/48 sum   1003.8 noBest    762.9 mean  20.91 m-t*e    9.16 T>0 22 c>0 26 worstT   -70.7 worstC   -77.8 dd   70.7
+late entries +1.00% spread         n 84/48 sum    896.3 noBest    657.9 mean  18.67 m-t*e    6.85 T>0 21 c>0 26 worstT   -70.7 worstC   -77.8 dd   73.0
+late entries +1.50% spread         n 84/48 sum    788.8 noBest    552.9 mean  16.43 m-t*e    4.53 T>0 21 c>0 26 worstT   -70.7 worstC   -77.8 dd  115.5
+late entries +2.00% spread         n 84/48 sum    681.3 noBest    447.9 mean  14.19 m-t*e    2.18 T>0 21 c>0 26 worstT   -70.7 worstC   -77.8 dd  168.7
+late entries +3.00% spread         n 84/48 sum    466.3 noBest    237.9 mean   9.72 m-t*e   -2.58 T>0 20 c>0 25 worstT   -70.7 worstC   -77.8 dd  298.7
+all entries +0.50% spread          n 84/48 sum    901.3 noBest    662.9 mean  18.78 m-t*e    7.20 T>0 22 c>0 26 worstT   -73.2 worstC   -80.3 dd   73.2
+all entries +1.00% spread          n 84/48 sum    691.3 noBest    457.9 mean  14.40 m-t*e    2.93 T>0 21 c>0 26 worstT   -75.7 worstC   -82.8 dd  108.0
+all entries +1.30% spread          n 84/48 sum    565.3 noBest    334.9 mean  11.78 m-t*e    0.36 T>0 21 c>0 26 worstT   -77.2 worstC   -84.3 dd  144.0
+all entries +2.00% spread          n 84/48 sum    271.3 noBest     47.9 mean   5.65 m-t*e   -5.69 T>0 21 c>0 26 worstT   -80.7 worstC   -87.8 dd  248.7
+all entries +2.60% spread          n 84/48 sum     19.3 noBest   -198.1 mean   0.40 m-t*e  -10.91 T>0 17 c>0 25 worstT   -83.7 worstC   -90.8 dd  350.7
+--- time
+half 2024a c 19 T 9 filled 2 $ 56.3 per c 3.0 per filled 35.0
+half 2024b c 15 T 11 filled 3 $ 75.1 per c 5.0 per filled 28.3
+half 2025a c 17 T 9 filled 7 $ 366.0 per c 21.5 per filled 54.8
+half 2025b c 33 T 19 filled 17 $ 613.9 per c 18.6 per filled 37.2
+window 60 c 25 T 15 filled 2 $ 51.4 per c 2.1 per filled 35.0
+window 30 c 59 T 33 filled 27 $ 1059.9 per c 18.0 per filled 40.7
+month 2024-03 c 3 T 2 filled 1 $ 37.7 per c 12.6 per filled 39.4
+month 2024-04 c 3 T 1 filled 0 $ -2.9 per c -1.0 per filled 0.0
+month 2024-05 c 10 T 4 filled 1 $ 24.0 per c 2.4 per filled 30.6
+month 2024-06 c 3 T 2 filled 0 $ -2.5 per c -0.8 per filled 0.0
+month 2024-07 c 2 T 2 filled 0 $ -1.7 per c -0.9 per filled 0.0
+month 2024-08 c 1 T 1 filled 0 $ -0.7 per c -0.7 per filled 0.0
+month 2024-09 c 1 T 1 filled 0 $ -0.8 per c -0.8 per filled 0.0
+month 2024-10 c 2 T 2 filled 0 $ -1.7 per c -0.9 per filled 0.0
+month 2024-12 c 9 T 5 filled 3 $ 80.0 per c 8.9 per filled 28.3
+month 2025-01 c 4 T 3 filled 1 $ 39.0 per c 9.8 per filled 42.4
+month 2025-02 c 2 T 1 filled 1 $ 243.5 per c 121.7 per filled 245.5
+month 2025-03 c 4 T 2 filled 2 $ 2.4 per c 0.6 per filled 2.3
+month 2025-04 c 6 T 2 filled 3 $ 82.5 per c 13.7 per filled 30.4
+month 2025-05 c 1 T 1 filled 0 $ -1.4 per c -1.4 per filled 0.0
+month 2025-07 c 1 T 1 filled 0 $ -0.7 per c -0.7 per filled 0.0
+month 2025-08 c 2 T 1 filled 1 $ 66.7 per c 33.4 per filled 67.4
+month 2025-09 c 7 T 6 filled 6 $ 143.3 per c 20.5 per filled 24.0
+month 2025-10 c 3 T 2 filled 3 $ 165.6 per c 55.2 per filled 55.2
+month 2025-11 c 11 T 5 filled 3 $ 72.6 per c 6.6 per filled 26.8
+month 2025-12 c 9 T 4 filled 4 $ 166.4 per c 18.5 per filled 43.6
+months with 20 above 12 best ('2025-02', 243.45000000000002) share 0.21906381600259153
+T to remove until zero 15
+top10 contracts 0.7849224345822985 top 1/2/3 0.2208724759745168 0.30160529820393767 0.37704711514235323
+last quarter 2025-10..12 0.36408955116438113 last quarter of span(>=2025-06-18) 0.5524421408775152
+30-min avg                         n 59/33 sum   1059.9 noBest    816.5 mean  32.12 m-t*e   15.72 T>0 20 c>0 24 worstT   -70.7 worstC   -77.8 dd   70.7
+60                                 n 25/15 sum     51.4 noBest     12.0 mean   3.43 m-t*e   -2.40 T>0 2 c>0 2 worstT    -2.9 worstC    -1.1 dd   10.4
+three parts 5/8/12                 n 84/48 sum   1047.4 noBest    793.7 mean  21.82 m-t*e   10.86 T>0 29 c>0 42 worstT   -69.2 worstC   -69.2 dd   69.2
+three parts 3/5/8                  n 84/48 sum   1004.7 noBest    749.0 mean  20.93 m-t*e   10.04 T>0 33 c>0 55 worstT   -62.8 worstC   -87.0 dd   62.8
+--- short alone
+short only filled 14 losses<-20 4 pair losses<-20 3
+x8 base against max 28.12 need max 94.69 n against>10 3
+x8 short_only against max 20.46 need max 101.68 n against>10 3
+x8 long_only against max 28.12 need max 141.5 n against>10 4
+x3 base against max 28.12 need max 113.2 n against>10 2
+filled contracts short 1125 pair 1170
+unfilled short -26 pair -59
+ban lead min Counter({30: 84})
+hours post to ban min/med/max 0.020393888888888892 146.66101333333336 1349.4988375
+corr T pair vs short 0.7659065839374755
+60 median |index move hour| 0.69 median largest step 0.64
+30 median |index move hour| 4.98 median largest step 2.41
+index hour move 0 3 c 47 filled 6 $ 138.5 short alone -10.4 in 30min era 24
+index hour move 3 8 c 21 filled 9 $ 146.0 short alone 46.8 in 30min era 19
+index hour move 8 15 c 7 filled 5 $ 207.1 short alone 158.0 in 30min era 7
+index hour move 15 100 c 9 filled 9 $ 619.7 short alone 904.6 in 30min era 9
+fell 51 pair $ in fell 1053.6000000000001 rose 57.71999999999999
+first fills by minute before T [30, 30, 30, 30, 30, 30, 30, 29, 29, 29, 29, 28, 28, 28, 26, 26, 26, 26, 25, 25, 25, 25, 24, 24, 22, 21, 19, 17, 17, 15, 13, 13, 12, 8, 2, 1] in first 6 22 36
+avg plus 51.56461538461538 median 39.43
+periods: pair/short {'60': (51, -7), '30': (1060, 1106), '<6.8.25': (497, 360), '>=': (615, 739)}
+no AMB                             n 83/48 sum    865.9 noBest    738.0 mean  18.04 m-t*e    9.34 T>0 21 c>0 25 worstT   -70.7 worstC   -77.8 dd   75.3
+short no AMB                       n 83/48 sum    855.0 noBest    730.2 mean  17.81 m-t*e    9.16 T>0 32 c>0 44 worstT   -40.6 worstC   -84.5 dd   54.0
+short top10 share 0.9286669760585294 top1 243.9
+contracts per T [5, 4, 3, 3, 3, 3, 3, 3]
+30-min average before 6.08.2025    n 27/15 sum    445.2 noBest    201.8 mean  29.68 m-t*e   -1.28 T>0 8 c>0 9 worstT   -70.7 worstC   -70.7 dd   70.7
+from 6.08.2025                     n 32/18 sum    614.7 noBest    486.9 mean  34.15 m-t*e   15.83 T>0 12 c>0 15 worstT   -22.2 worstC   -77.8 dd   22.9
