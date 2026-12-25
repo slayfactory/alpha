@@ -535,6 +535,7 @@ fn main() -> Result<()> {
         }
         Cmd::Settle(a) => {
             println!("{}", settle::run(&a)?);
+            Ok(())
         }
         Cmd::NoticesPast(a) => {
             println!("{}", notices::past::run(&a)?);
