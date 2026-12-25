@@ -285,7 +285,7 @@ fn fill_row(head: &[String], l: &Lot, cell: u32, w: Out, half: bool) -> Result<S
 
 fn exits(lots: &[Lot], fine: &[bool], done: &[Done], names: &[String]) -> String {
     let mut s = String::from("grid\tfine\tcoin\tsd\tt_in_ms\tpos\tp_in\tstop\thow\tway\tsend_ms\trow_ms\tt_out_ms\tp_out\n");
-    let pos_at = 5;
+    let (phase_at, pos_at) = (1, 5);
     for ((l, f), d) in lots.iter().zip(fine).zip(done) {
         for (name, w) in names.iter().zip(&d.ways) {
             if name != "live" && !w.changed {
@@ -294,7 +294,7 @@ fn exits(lots: &[Lot], fine: &[bool], done: &[Done], names: &[String]) -> String
             let _ = writeln!(
                 s,
                 "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{name}\t{}\t{}\t{}\t{}",
-                l.grid,
+                l.fields.get(phase_at).map_or("", String::as_str),
                 u8::from(*f),
                 l.coin,
                 l.sd,
