@@ -1,0 +1,37 @@
+blow_utc	coin	pct	ms_after_stamp	kind	notice
+2026-10-01 02:45:14.330	1000000BOBUSDT	-14.4	895	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2026-10-05)
+2026-10-01 02:45:14.330	PROMPTUSDT	-14.5	895	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2026-10-05)
+2026-10-01 02:45:14.330	PUMPBTCUSDT	-10.8	895	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2026-10-05)
+2026-10-01 02:45:15.345	PROMPTUSDT	+6.7	1910	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2026-10-05)
+2026-10-09 07:00:16.328	BICOUSDT	-13.1	2250	tag	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-10-09 07:00:16.328	CVCUSDT	-10.8	2250	tag	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-10-09 07:00:17.330	CVCUSDT	+5.6	3252	tag	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-10-09 07:00:17.500	BICOUSDT	+6.0	3422	tag	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-10-14 06:00:11.293	EPICUSDT	-15.1	3244	delist_spot	Binance Will Delist EPIC, QUICK on 2026-10-28
+2026-10-16 07:00:08.580	VELODROMEUSDT	+16.3	969	maintenance	Binance Will Support the Velodrome Finance (VELODROME) Token Merge to Aerodrome (AERO) and the AERO Contract Swap
+2026-10-21 09:30:03.010	MITOUSDT	-10.8	1128	delist_futures	Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)
+2026-10-21 09:30:03.011	PTBUSDT	-12.0	1129	delist_futures	Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)
+2026-10-21 09:30:04.016	MITOUSDT	+6.4	2134	delist_futures	Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)
+2026-11-20 06:00:14.639	THEUSDT	-6.6	2473	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.640	INITUSDT	-15.0	2474	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.640	ZILUSDT	-7.2	2474	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.641	BANKUSDT	-7.9	2475	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.642	ONEUSDT	-10.0	2476	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:15.644	ONEUSDT	+5.8	3478	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:15.645	INITUSDT	+9.7	3479	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-27 04:00:03.677	0GUSDT	+14.1	1031	maintenance	Binance Will Support the 0G (0G) BEP20 Contract Swap
+2026-12-02 06:52:57.986	MONUSDT	+14.6	2321	list_spot	Binance Will List Monad (MON) with Seed Tag Applied
+2026-12-08 03:00:12.864	MOVRUSDT	-11.6	1772	delist_spot	Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22
+2026-12-08 03:00:12.865	HEIUSDT	-14.7	1773	delist_spot	Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22
+2026-12-08 07:00:03.341	ACEUSDT	+8.6	1014	maintenance	Binance Will Support the Fusionist (ACE) BEP20 Contract Swap
+2026-12-15 11:14:52.057	GUAUSDT	-9.6	893	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts
+2026-12-15 11:14:52.058	PNUTUSDT	-11.0	894	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts
+2026-12-15 11:14:53.059	PNUTUSDT	+6.5	1895	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts
+2026-12-15 11:14:53.738	GUAUSDT	+6.4	2574	delist_futures	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts
+2026-12-15 11:45:15.892	PNUTUSDT	-7.7	905	delist_margin	Binance Margin Will Delist PNUT on 2026-12-16
+2026-12-15 17:13:04.809	PNUTUSDT	-5.4	2248	delist_spot	Binance Will Delist PNUT on 2026-12-16
+# live lots entered within 60 s of a notice: time, coin, -, ms after the stamp
+2026-11-20 06:00:14.650	ONEUSDT	-	2484	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.650	ONEUSDT	-	2484	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.650	ONEUSDT	-	2484	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:14.650	ONEUSDT	-	2484	tag	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20

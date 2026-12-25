@@ -1,0 +1,4 @@
+notices 376 (body refused 0), stamps on a whole second 13, publishDate differs 3
+blows 3970 of 327 coins, live lots 1625 of 53 coins
+named: notices make sticks; blows within 60 s 31 behind 13 notices (of 147 with a window), other days 0.038, ratio 806.00 band [234.00; inf]
+title: notices make sticks; blows within 60 s 23 behind 11 notices (of 87 with a window), other days 0.000, ratio inf band [inf; inf]

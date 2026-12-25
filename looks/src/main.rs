@@ -11,6 +11,7 @@ mod markmech;
 mod markspot;
 mod markwho;
 mod nextwall;
+mod notices;
 mod pulled;
 mod spent;
 mod wallfive;
@@ -399,6 +400,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1127 H-559: the exchange's announcements beside the blows and the live lots (`notices/`)
+    Notices(notices::Args),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -482,6 +485,10 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::MarkMech(a) => markmech::run(&a),
+        Cmd::Notices(a) => {
+            println!("{}", notices::run(&a)?);
+            Ok(())
+        }
         Cmd::NextWall(a) => {
             println!("{}", nextwall::run(&a)?);
             Ok(())
