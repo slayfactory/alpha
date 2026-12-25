@@ -1,0 +1,49 @@
+lots 540 stops 333 of them trigger in the fill's ms 60 within 100 ms 209; robot's exit ms = the stored one on 333, off on 0
+book price: live -23, stops -381
+way | price rule | $ | minuses | stops $ | worst | 10 and more | stops within 100 ms $ | later stops $
+robot 4/4 | first after | 204 | -275 | -155 | -13.6 | 5.0 | -24 | -131
+robot 4/4 | worst of that ms | -61 | -451 | -419 | -17.0 | 15.0 | -235 | -184
+robot 4/4 | last before | 50 | -373 | -309 | -14.0 | 11.2 | -141 | -167
+robot 4/4 | worse of last and first | 41 | -382 | -318 | -14.0 | 11.2 | -149 | -169
+robot 4/4 | first after, 5 ms wide worst | -200 | -583 | -559 | -18.6 | 22.0 | -360 | -199
+held 0 | first after | -52 | -422 | -410 | -11.1 | 1.0 | -254 | -156
+held 0 | worst of that ms | -179 | -539 | -537 | -18.3 | 6.0 | -351 | -186
+held 0 | last before | -172 | -532 | -531 | -18.3 | 5.0 | -344 | -186
+held 0 | worse of last and first | -172 | -532 | -531 | -18.3 | 5.0 | -344 | -186
+held 0 | first after, 5 ms wide worst | -331 | -690 | -689 | -19.7 | 25.2 | -465 | -223
+held 1 | first after | 246 | -277 | -113 | -11.0 | 2.0 | -35 | -78
+held 1 | worst of that ms | -115 | -517 | -473 | -18.5 | 7.2 | -290 | -183
+held 1 | last before | -82 | -478 | -441 | -18.3 | 4.0 | -268 | -173
+held 1 | worse of last and first | -86 | -481 | -444 | -18.3 | 4.0 | -268 | -176
+held 1 | first after, 5 ms wide worst | -308 | -672 | -667 | -19.7 | 25.2 | -451 | -215
+held 2 | first after | 294 | -232 | -64 | -12.5 | 3.0 | 3 | -67
+held 2 | worst of that ms | -115 | -503 | -474 | -19.7 | 14.2 | -291 | -182
+held 2 | last before | -31 | -446 | -390 | -18.5 | 4.2 | -221 | -169
+held 2 | worse of last and first | -36 | -449 | -395 | -18.5 | 4.2 | -224 | -170
+held 2 | first after, 5 ms wide worst | -290 | -657 | -649 | -19.7 | 26.2 | -442 | -207
+held 3 | first after | 301 | -215 | -58 | -11.6 | 3.2 | 18 | -76
+held 3 | worst of that ms | -32 | -449 | -390 | -15.2 | 13.2 | -214 | -176
+held 3 | last before | -7 | -423 | -365 | -19.7 | 8.2 | -202 | -163
+held 3 | worse of last and first | -26 | -433 | -384 | -19.7 | 9.2 | -217 | -168
+held 3 | first after, 5 ms wide worst | -241 | -622 | -599 | -18.5 | 25.2 | -399 | -200
+held 4 | first after | 197 | -289 | -161 | -11.8 | 3.2 | -30 | -131
+held 4 | worst of that ms | -91 | -483 | -449 | -18.5 | 15.2 | -266 | -184
+held 4 | last before | 19 | -412 | -339 | -14.0 | 12.2 | -172 | -167
+held 4 | worse of last and first | 4 | -425 | -355 | -14.0 | 12.2 | -185 | -169
+held 4 | first after, 5 ms wide worst | -244 | -626 | -602 | -18.5 | 25.2 | -404 | -199
+held 6 | first after | 140 | -292 | -219 | -14.4 | 4.0 | -78 | -141
+held 6 | worst of that ms | -64 | -459 | -422 | -16.4 | 15.2 | -256 | -166
+held 6 | last before | 13 | -394 | -345 | -14.4 | 10.0 | -193 | -152
+held 6 | worse of last and first | -1 | -404 | -360 | -14.4 | 10.0 | -205 | -155
+held 6 | first after, 5 ms wide worst | -213 | -591 | -571 | -18.6 | 21.2 | -382 | -189
+held 8 | first after | 127 | -319 | -231 | -14.9 | 9.0 | -100 | -132
+held 8 | worst of that ms | -24 | -418 | -382 | -17.0 | 13.0 | -222 | -160
+held 8 | last before | 46 | -379 | -312 | -15.6 | 11.0 | -159 | -154
+held 8 | worse of last and first | 41 | -384 | -318 | -15.6 | 12.0 | -162 | -156
+held 8 | first after, 5 ms wide worst | -179 | -558 | -538 | -19.9 | 16.0 | -357 | -181
+held 20 | first after | 16 | -388 | -343 | -15.6 | 12.0 | -185 | -158
+held 20 | worst of that ms | -65 | -461 | -424 | -28.9 | 15.0 | -254 | -169
+held 20 | last before | -16 | -419 | -375 | -16.6 | 15.0 | -207 | -168
+held 20 | worse of last and first | -27 | -428 | -386 | -16.6 | 15.0 | -217 | -169
+held 20 | first after, 5 ms wide worst | -122 | -513 | -480 | -32.1 | 18.0 | -306 | -174
+wait for the print, ms, p50 / p75 / p90 / p99: robot 4/4: 0 / 0 / 1 / 6; held 0: 0 / 0 / 0 / 7; held 1: 0 / 0 / 1 / 6; held 2: 0 / 0 / 1 / 5; held 3: 0 / 0 / 1 / 4; held 4: 0 / 0 / 1 / 6; held 6: 0 / 0 / 1 / 18; held 8: 0 / 0 / 1 / 17; held 20: 0 / 1 / 5 / 44;

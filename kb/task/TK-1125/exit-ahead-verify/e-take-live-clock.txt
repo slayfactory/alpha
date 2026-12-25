@@ -1,0 +1,46 @@
+orders 13221 lots 1625 matched 1625 refused 27 no-book 0; fine filled 1625 fine never 1866 coarse filled 3631 coarse never 6099
+
+## base: live 949 / -1002 / 52
+aft8 2.5%                    862 minus   -812 fall   42 n  406 won  65% sh  10.4 mon 448/263/151 long 347 eve 872 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -87 [-307 .. +120]
+      losers -1002 -> -574 (to plus 35 lots, still minus -812) | winners 1950 -> 1436 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5% half               908 minus   -821 fall   41 n  406 won  62% sh  10.5 mon 508/267/133 long 437 eve 934 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -41 [-150 .. +63]
+      losers -1002 -> -785 (to plus 23 lots, still minus -821) | winners 1950 -> 1693 | no lot, sold: 0 orders 0, minuses 0
+  rows above live: 0 of 2; best aft8 2.5% half 908
+
+## arrival ms does not pay: live 949 / -1002 / 52
+aft8 2.5%                    835 minus   -826 fall   42 n  406 won  64% sh  10.2 mon 432/254/149 long 347 eve 845 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -114 [-326 .. +88]
+      losers -1002 -> -599 (to plus 33 lots, still minus -826) | winners 1950 -> 1434 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5% half               895 minus   -833 fall   41 n  406 won  62% sh  10.4 mon 500/263/132 long 437 eve 921 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -54 [-162 .. +46]
+      losers -1002 -> -798 (to plus 23 lots, still minus -833) | winners 1950 -> 1692 | no lot, sold: 0 orders 0, minuses 0
+  rows above live: 0 of 2; best aft8 2.5% half 895
+
+## stop's ms does not pay: live 949 / -1002 / 52
+aft8 2.5%                    847 minus   -821 fall   42 n  406 won  64% sh  10.3 mon 432/263/151 long 347 eve 857 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -102 [-318 .. +102]
+      losers -1002 -> -589 (to plus 34 lots, still minus -821) | winners 1950 -> 1436 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5% half               900 minus   -828 fall   41 n  406 won  62% sh  10.5 mon 500/267/133 long 437 eve 927 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -49 [-157 .. +54]
+      losers -1002 -> -793 (to plus 23 lots, still minus -828) | winners 1950 -> 1693 | no lot, sold: 0 orders 0, minuses 0
+  rows above live: 0 of 2; best aft8 2.5% half 900
+
+## both: live 949 / -1002 / 52
+aft8 2.5%                    820 minus   -835 fall   42 n  406 won  64% sh  10.0 mon 432/254/134 long 347 eve 830 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -129 [-340 .. +73]
+      losers -1002 -> -614 (to plus 32 lots, still minus -835) | winners 1950 -> 1434 | no lot, sold: 0 orders 0, minuses 0
+aft8 2.5% half               887 minus   -840 fall   41 n  406 won  62% sh  10.3 mon 500/263/124 long 437 eve 913 | stood 0 nk filled 0.0 never 0.0 naked$ +0 stopped 0.0
+      to live -62 [-168 .. +39]
+      losers -1002 -> -805 (to plus 23 lots, still minus -840) | winners 1950 -> 1692 | no lot, sold: 0 orders 0, minuses 0
+  rows above live: 0 of 2; best aft8 2.5% half 887
+base | aft8 2.5%: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+base | aft8 2.5% half: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+arrival ms does not pay | aft8 2.5%: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+arrival ms does not pay | aft8 2.5% half: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+stop's ms does not pay | aft8 2.5%: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+stop's ms does not pay | aft8 2.5% half: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+both | aft8 2.5%: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+both | aft8 2.5% half: sold then filled -0.0 orders, $ of the sells -0, of the whole order -0, fill under 8 ms -0.0; both would trade -0.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never -0.0
+stop lots 738 of fine filled

@@ -1,0 +1,7 @@
+reconcile: 1625 lots of 1625 matched to a filled order, one to one; 27 fine filled orders are refused by the 500 $ deposit (out of live and of every row)
+grid | rows | not sent (no order) | fine filled | fine never filled | coarse filled | coarse never filled
+0 | 3639 | 325 | 409 | 462 | 909 | 1527
+250 | 3639 | 326 | 407 | 468 | 909 | 1522
+500 | 3639 | 333 | 405 | 468 | 906 | 1521
+750 | 3639 | 324 | 404 | 468 | 907 | 1529
+all | 14556 | 1308 | 1625 | 1866 | 3631 | 6099

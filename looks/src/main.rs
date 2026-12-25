@@ -5,6 +5,7 @@
 
 mod behind;
 mod clock;
+mod exit_ahead;
 mod fillcap_tables;
 mod forced;
 mod fundsec;
@@ -399,6 +400,8 @@ fn exit_clock(cmd: ClockCmd) -> Result<()> {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-581: an exit that already stands when the entry fills (`exit_ahead/`)
+    ExitAhead(exit_ahead::Args),
     /// TK-1125 H-566: forced closing on OKX / Bybit / Bitget beside the stick (`forced/`)
     Forced(forced::Args),
     /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
@@ -477,6 +480,7 @@ enum Cmd {
 
 fn main() -> Result<()> {
     match Cli::parse().cmd {
+        Cmd::ExitAhead(a) => exit_ahead::run(&a),
         Cmd::Forced(a) => forced::run(&a),
         Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),

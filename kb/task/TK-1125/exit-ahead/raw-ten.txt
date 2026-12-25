@@ -1,0 +1,383 @@
+largest: KOMAUSDT sold 10-13 15:20:17.271 price 0.021503 (grid 0): live -16.8 $, row +9.7 $ (+26.5); lot 261 $; sell 0.020701 (+3.73 %), out at -1 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms  buy  +5.39 ..  -4.32 %  106 records     33189 $ 
+    -2 ms  buy  +5.45 ..  +5.45 %    1 records         9 $ 
+    -2 ms sell  +5.53 ..  +5.61 %   11 records       228 $ 
+    -2 ms  buy  +5.45 ..  +5.19 %    4 records        48 $ 
+    -2 ms sell  +5.61 ..  +5.71 %   16 records       512 $ 
+    -2 ms  buy  +5.19 ..  +5.19 %    1 records         5 $ 
+    -2 ms sell  +5.71 ..  +6.99 %   76 records      8162 $ 
+    -2 ms  buy  +5.19 ..  +3.97 %    9 records       322 $ 
+    -2 ms sell  +5.96 ..  +6.99 %    2 records       205 $ 
+    -2 ms  buy  +3.97 ..  -5.10 %   48 records     21152 $ 
+    -1 ms  buy  -5.24 ..  -5.79 %   27 records     13887 $ 
+    -1 ms sell  +4.00 ..  +5.79 %    6 records       109 $ 
+    +0 ms  buy  +3.97 ..  +0.00 %    2 records       103 $ 
+    +0 ms sell  +3.85 ..  +3.33 %    6 records       261 $ 
+    +0 ms  buy  -2.18 ..  -2.18 %    1 records       195 $ <- our entry fills
+    +0 ms  buy  -2.24 ..  -6.96 %   81 records     30592 $ 
+    +0 ms sell  +4.07 ..  +6.44 %   57 records      2176 $ <- fills our sell
+    +1 ms sell  +6.44 ..  +6.93 %   14 records      2318 $ <- fills our sell
+    +1 ms  buy  +5.39 ..  +5.23 %    9 records       214 $ 
+    +1 ms sell  +5.43 ..  +5.49 %    6 records       142 $ <- fills our sell
+    +2 ms sell  +5.71 ..  +5.71 %    1 records        10 $ <- fills our sell
+    +2 ms  buy  +5.58 ..  -6.17 %   63 records     10694 $ 
+    +3 ms  buy  +1.09 ..  +0.97 %    5 records       101 $ 
+    +4 ms  buy  +1.29 ..  -5.09 %   29 records      3364 $ 
+    +6 ms sell  +0.26 ..  +0.26 %    1 records        24 $ 
+    +6 ms  buy  +0.06 ..  -5.51 %   29 records      3522 $ 
+    +6 ms sell  +0.26 ..  +0.27 %    2 records         6 $ 
+    +6 ms  buy  -5.59 ..  -5.59 %    1 records       352 $ 
+    +7 ms sell  +1.05 ..  +1.10 %    7 records       300 $ 
+largest: FIGHTUSDT sold 12-11 06:36:49.696 price 0.036613 (grid 0): live -14.9 $, row +9.7 $ (+24.6); lot 283 $; sell 0.035349 (+3.45 %), out at -1 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms  buy  -1.02 ..  -1.91 %  256 records     65421 $ 
+    -2 ms  buy  -1.91 ..  -2.04 %   37 records     19591 $ 
+    -2 ms sell  +4.41 ..  +4.41 %    1 records       499 $ 
+    -2 ms  buy  -2.04 ..  -2.04 %    2 records       144 $ 
+    -2 ms sell  +4.41 ..  +6.55 %   60 records     34202 $ 
+    -2 ms  buy  -2.04 ..  -2.42 %  118 records     29595 $ 
+    -2 ms sell  +5.96 ..  +5.96 %    1 records         6 $ 
+    -2 ms  buy  -2.42 ..  -2.43 %   24 records      5847 $ 
+    -2 ms sell  +4.80 ..  +4.80 %    1 records       222 $ 
+    -2 ms  buy  -2.43 ..  -2.49 %   15 records      3861 $ 
+    -2 ms sell  +4.80 ..  +4.80 %    1 records        54 $ 
+    -2 ms  buy  -2.49 ..  -2.49 %    1 records         9 $ 
+    -1 ms  buy  -2.49 ..  -2.49 %    1 records        58 $ 
+    -1 ms sell  +4.80 ..  +4.80 %   20 records       234 $ 
+    -1 ms  buy  +4.77 ..  +4.77 %    1 records         6 $ 
+    +0 ms  buy  +4.77 ..  +4.77 %    6 records       604 $ 
+    +0 ms sell  +4.80 ..  +4.80 %    3 records       567 $ 
+    +0 ms  buy  +4.77 ..  +4.77 %    1 records       114 $ 
+    +0 ms sell  +4.80 ..  +4.80 %    7 records      1560 $ 
+    +0 ms  buy  +4.77 ..  +4.77 %    1 records       419 $ 
+    +0 ms sell  +4.80 ..  +4.82 %    4 records       305 $ 
+    +0 ms  buy  +4.77 ..  +4.71 %    7 records      1678 $ 
+    +0 ms sell  +4.82 ..  +4.82 %    1 records         6 $ 
+    +0 ms  buy  +4.71 ..  +4.49 %   13 records      8634 $ 
+    +0 ms sell  +4.82 ..  +4.86 %    2 records       535 $ 
+    +0 ms  buy  +4.49 ..  +0.31 %   54 records      9303 $ 
+    +0 ms  buy  -0.37 ..  -0.37 %    1 records       206 $ <- our entry fills
+    +0 ms  buy  -0.37 ..  -0.37 %    1 records        22 $ 
+    +1 ms sell  +4.11 ..  +4.11 %    2 records        20 $ <- fills our sell
+    +1 ms  buy  +3.56 ..  +3.41 %    2 records         6 $ 
+    +1 ms sell  +4.11 ..  +4.86 %    3 records       191 $ <- fills our sell
+    +1 ms  buy  +3.41 ..  -2.49 %   21 records      1548 $ 
+    +1 ms sell  +4.92 ..  +5.00 %    3 records        87 $ <- fills our sell
+    +1 ms  buy  +3.06 ..  -2.55 %   20 records      3068 $ 
+    +1 ms sell  +5.00 ..  +5.00 %    1 records       165 $ <- fills our sell
+    +1 ms  buy  +4.32 ..  -2.83 %   86 records     10017 $ 
+    +1 ms sell  +3.31 ..  +3.31 %    1 records       750 $ 
+    +1 ms  buy  +2.95 ..  -3.04 %   48 records      5872 $ 
+    +2 ms  buy  -3.04 ..  -3.10 %   23 records      5762 $ 
+    +2 ms sell  +3.04 ..  +3.31 %    2 records       549 $ 
+    +2 ms  buy  -3.10 ..  +2.98 %    3 records       493 $ 
+largest: IRYSUSDT sold 10-23 19:55:30.123 price 0.15627 (grid 0): live -12.8 $, row +9.6 $ (+22.3); lot 363 $; sell 0.15211000000000002 (+2.66 %), out at -4 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms  buy  +1.87 ..  +0.77 %   28 records      2757 $ 
+    -1 ms  buy  +0.72 ..  +0.60 %    4 records        54 $ 
+    -1 ms sell  +0.74 ..  +0.76 %    5 records      1994 $ 
+    -1 ms  buy  +0.72 ..  +0.72 %    2 records       148 $ 
+    +0 ms  buy  +0.72 ..  -0.00 %   18 records      1266 $ 
+    +0 ms  buy  -0.04 ..  -0.04 %    1 records         6 $ <- our entry fills
+    +0 ms  buy  -0.04 ..  +0.26 %    7 records       742 $ 
+    +1 ms sell  +0.72 ..  +0.76 %    9 records      1621 $ 
+    +2 ms  buy  +0.72 ..  +0.39 %    8 records        45 $ 
+    +2 ms sell  +0.65 ..  +0.65 %    1 records        91 $ 
+    +2 ms  buy  +0.51 ..  +0.29 %   12 records       821 $ 
+    +2 ms sell  +0.76 ..  +0.76 %    1 records        41 $ 
+    +3 ms  buy  +0.29 ..  +0.29 %    2 records        17 $ 
+    +3 ms sell  +0.31 ..  +0.68 %    9 records        53 $ 
+    +3 ms  buy  +0.28 ..  +0.28 %    1 records        24 $ 
+    +4 ms  buy  +0.30 ..  +0.26 %   11 records       386 $ 
+    +5 ms  buy  +0.29 ..  +0.29 %    2 records        21 $ 
+    +5 ms sell  +0.35 ..  +0.49 %   12 records       988 $ 
+    +6 ms sell  +0.38 ..  +0.54 %    6 records       202 $ 
+    +7 ms sell  +0.56 ..  +0.70 %   12 records       809 $ 
+largest: IDOLUSDT bought 10-29 01:46:36.209 price 0.014485 (grid 0): live -12.7 $, row +9.6 $ (+22.2); lot 367 $; sell 0.014865999999999999 (+2.63 %), out at -1 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms sell  -0.09 ..  -0.13 %   12 records       791 $ 
+    -3 ms  buy  +2.62 ..  +3.23 %    5 records        81 $ 
+    -3 ms sell  +2.18 ..  -0.13 %    4 records      1378 $ 
+    -3 ms  buy  +2.49 ..  +3.48 %    3 records       163 $ 
+    -3 ms sell  +2.00 ..  -0.13 %   10 records      7438 $ 
+    -3 ms  buy  +3.48 ..  +3.56 %   29 records      1521 $ 
+    -3 ms sell  -0.13 ..  -0.13 %    1 records       379 $ 
+    -3 ms  buy  +2.63 ..  +3.33 %    5 records        55 $ 
+    -3 ms sell  +2.46 ..  -0.13 %    8 records       733 $ 
+    -3 ms  buy  +3.33 ..  +3.33 %    1 records       285 $ 
+    -3 ms sell  +1.75 ..  -0.14 %   22 records      1711 $ 
+    -3 ms  buy  +2.23 ..  +2.55 %    4 records        33 $ 
+    -3 ms sell  +2.37 ..  +2.41 %    7 records       592 $ 
+    -3 ms  buy  +2.55 ..  +2.57 %    2 records        40 $ 
+    -3 ms sell  +2.43 ..  +2.43 %    3 records        75 $ 
+    -3 ms  buy  +2.57 ..  +3.29 %   21 records      1344 $ 
+    -3 ms sell  +2.43 ..  -0.23 %   18 records      1613 $ 
+    -2 ms sell  +1.42 ..  +1.39 %    7 records       372 $ 
+    -2 ms  buy  +2.38 ..  +2.38 %    1 records        22 $ 
+    -2 ms sell  +1.39 ..  -0.23 %   14 records      3876 $ 
+    -2 ms  buy  +1.91 ..  +2.52 %    4 records       646 $ 
+    -2 ms sell  -0.23 ..  -0.23 %    6 records       470 $ 
+    -2 ms  buy  +2.52 ..  +3.13 %   31 records      1498 $ 
+    -2 ms sell  +1.56 ..  +1.28 %    4 records        81 $ 
+    -2 ms  buy  +2.35 ..  +2.70 %    4 records       194 $ 
+    -1 ms sell  +2.32 ..  +2.28 %   13 records       543 $ 
+    -1 ms  buy  +2.62 ..  +2.62 %    1 records        10 $ 
+    -1 ms sell  +2.28 ..  +0.79 %   19 records      1497 $ 
+    -1 ms  buy  +2.26 ..  +2.26 %    1 records        44 $ 
+    -1 ms sell  +1.17 ..  +1.16 %    2 records        85 $ 
+    -1 ms  buy  +2.26 ..  +3.25 %   37 records      2826 $ 
+    -1 ms sell  +1.16 ..  -0.36 %   47 records      3463 $ 
+    -1 ms  buy  +0.79 ..  +0.79 %    1 records        18 $ 
+    -1 ms sell  -0.36 ..  -0.44 %   18 records      1051 $ 
+    -1 ms  buy  +0.79 ..  +3.25 %   11 records       403 $ 
+    -1 ms sell  -0.44 ..  -0.59 %   42 records      3861 $ 
+    -1 ms  buy  +3.25 ..  +3.25 %    1 records        34 $ 
+    -1 ms sell  -0.59 ..  -0.61 %   12 records      1322 $ 
+    -1 ms  buy  +2.29 ..  +3.32 %   15 records       571 $ 
+    -1 ms sell  -0.61 ..  -0.61 %   10 records      3749 $ 
+    -1 ms  buy  +2.59 ..  +3.09 %    5 records       329 $ 
+    +0 ms sell  +2.58 ..  +0.27 %    7 records       131 $ 
+    +0 ms sell  -0.61 ..  -0.61 %    1 records       113 $ <- our entry fills
+    +0 ms sell  -0.61 ..  -0.91 %   64 records     14232 $ 
+    +0 ms  buy  +2.06 ..  +2.56 %    3 records        30 $ 
+    +0 ms sell  -0.91 ..  -0.91 %    4 records      1006 $ 
+    +0 ms  buy  +2.56 ..  +2.56 %    4 records       285 $ 
+    +0 ms  buy  +2.64 ..  +3.32 %   10 records      1131 $ <- fills our sell
+    +0 ms sell  -0.91 ..  -0.91 %    1 records         2 $ 
+    +0 ms  buy  +2.02 ..  +2.02 %    1 records        57 $ 
+    +0 ms sell  -0.91 ..  -1.14 %   64 records     11120 $ 
+    +0 ms  buy  +1.88 ..  +2.36 %   11 records       681 $ 
+    +0 ms  buy  +2.70 ..  +2.81 %    2 records        61 $ <- fills our sell
+    +1 ms sell  +0.03 ..  -1.28 %   41 records     15145 $ 
+    +1 ms  buy  +2.11 ..  +2.37 %    4 records       123 $ 
+    +1 ms sell  +2.37 ..  -1.28 %   12 records      1230 $ 
+    +1 ms  buy  +2.06 ..  +2.06 %    1 records        25 $ 
+largest: BTWUSDT sold 10-03 19:13:54.580 price 1.6017 (grid 0): live -11.4 $, row +9.7 $ (+21.1); lot 245 $; sell 1.538 (+3.98 %), out at -3 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms  buy  -1.37 ..  -1.37 %    2 records       567 $ 
+    -3 ms sell  +4.48 ..  +4.48 %    1 records        61 $ 
+    -3 ms  buy  -1.37 ..  -1.41 %   12 records      6820 $ 
+    -3 ms sell  +4.48 ..  +4.98 %    3 records      1806 $ 
+    -3 ms  buy  -1.41 ..  -1.41 %    2 records       109 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records         9 $ 
+    -3 ms  buy  -1.41 ..  -1.44 %   13 records      5032 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records       126 $ 
+    -3 ms  buy  -1.44 ..  -1.44 %    1 records       676 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    3 records        49 $ 
+    -3 ms  buy  -1.44 ..  -1.44 %    1 records        10 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    2 records        37 $ 
+    -3 ms  buy  -1.44 ..  -1.44 %    1 records       549 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records         6 $ 
+    -3 ms  buy  +3.06 ..  +3.06 %    1 records       186 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records       425 $ 
+    -3 ms  buy  +4.63 ..  -1.44 %    5 records      1740 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records         9 $ 
+    -3 ms  buy  -1.44 ..  +2.97 %    6 records      1052 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records        52 $ 
+    -3 ms  buy  +2.97 ..  +2.97 %    1 records       432 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records        96 $ 
+    -3 ms  buy  +2.97 ..  -1.44 %    8 records       641 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records         6 $ 
+    -3 ms  buy  -1.44 ..  -1.44 %    1 records         6 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    2 records        67 $ 
+    -3 ms  buy  -1.44 ..  -1.55 %   46 records     16845 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records       158 $ 
+    -3 ms  buy  +3.07 ..  -1.55 %    2 records         9 $ 
+    -3 ms sell  +4.98 ..  +4.98 %    1 records        62 $ 
+    -2 ms sell  +4.61 ..  +4.61 %    9 records       315 $ 
+    -2 ms  buy  +3.98 ..  +3.86 %    2 records       157 $ 
+    -2 ms sell  +4.61 ..  +4.61 %    3 records        92 $ 
+    -1 ms sell  +4.61 ..  +4.98 %    5 records      3526 $ 
+    -1 ms  buy  +4.60 ..  +4.32 %    3 records       149 $ 
+    -1 ms sell  +4.98 ..  +4.98 %    1 records         9 $ 
+    -1 ms  buy  +4.42 ..  +4.24 %    6 records      1304 $ 
+    +0 ms sell  +4.98 ..  +4.98 %    1 records         9 $ 
+    +0 ms  buy  +4.24 ..  +0.09 %   32 records     24159 $ 
+    +0 ms  buy  -0.28 ..  -0.28 %    1 records       101 $ <- our entry fills
+    +0 ms  buy  -0.31 ..  -1.80 %  112 records     38187 $ 
+    +0 ms sell  +4.98 ..  +4.98 %    1 records       256 $ <- fills our sell
+    +0 ms  buy  -1.80 ..  -1.81 %    3 records      3393 $ 
+    +0 ms sell  +4.98 ..  +4.98 %    1 records        30 $ <- fills our sell
+    +0 ms  buy  -1.81 ..  -1.85 %   19 records      3694 $ 
+    +1 ms  buy  -1.85 ..  -1.97 %   39 records     13360 $ 
+    +1 ms sell  +4.98 ..  +4.98 %    1 records         6 $ <- fills our sell
+    +1 ms  buy  -1.97 ..  -2.00 %   24 records     22747 $ 
+    +1 ms sell  +4.98 ..  +4.98 %    3 records       875 $ <- fills our sell
+    +1 ms  buy  +4.60 ..  +3.77 %    7 records       742 $ 
+    +2 ms sell  +4.98 ..  +4.98 %    1 records         6 $ <- fills our sell
+    +2 ms  buy  +3.77 ..  -2.00 %    3 records       803 $ 
+    +2 ms sell  +4.98 ..  +4.98 %    1 records        30 $ <- fills our sell
+    +2 ms  buy  +3.81 ..  -2.04 %   25 records      7483 $ 
+by hash: AGTUSDT bought 10-23 21:36:23.151 price 0.0957 (grid 0): live -4.8 $, row +9.6 $ (+14.4); lot 336 $; sell 0.09845799999999999 (+2.88 %), out at -2084 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms sell  +0.33 ..  +0.11 %   30 records       845 $ 
+    -2 ms  buy  +0.38 ..  +0.40 %    2 records         9 $ 
+    -1 ms sell  +0.19 ..  +0.11 %    3 records        19 $ 
+    +0 ms sell  +0.22 ..  +0.00 %   17 records       952 $ 
+    +0 ms sell  -0.01 ..  -0.01 %    1 records         5 $ <- our entry fills
+    +0 ms sell  -0.01 ..  -0.18 %   21 records      1157 $ 
+    +4 ms sell  +0.02 ..  -0.44 %   63 records      5002 $ 
+    +5 ms  buy  -0.11 ..  -0.01 %    5 records       318 $ 
+   +12 ms sell  -0.15 ..  -0.16 %    2 records       196 $ 
+   +19 ms  buy  -0.14 ..  -0.02 %   11 records       971 $ 
+   +19 ms sell  -0.15 ..  -0.15 %    1 records        10 $ 
+   +22 ms sell  -0.08 ..  -0.22 %    6 records       177 $ 
+   +23 ms sell  -0.23 ..  -0.33 %    4 records        56 $ 
+   +23 ms  buy  -0.19 ..  -0.07 %    2 records        11 $ 
+   +24 ms sell  -0.07 ..  -0.44 %   10 records       904 $ 
+   +25 ms sell  -0.26 ..  -0.40 %    4 records        48 $ 
+   +27 ms sell  -0.33 ..  -0.41 %    3 records       223 $ 
+   +35 ms sell  -0.41 ..  -0.43 %    3 records       100 $ 
+   +42 ms sell  -0.40 ..  -0.40 %    1 records         7 $ 
+by hash: BTWUSDT sold 10-02 14:06:19.862 price 1.4549 (grid 750): live +8.0 $, row +9.7 $ (+1.7); lot 273 $; sell 1.4027 (+3.59 %), out at -1 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms sell  +4.33 ..  +4.33 %    1 records        10 $ 
+    -3 ms  buy  +3.46 ..  +3.46 %    1 records        24 $ 
+    -3 ms sell  +4.33 ..  +4.87 %    2 records       451 $ 
+    -3 ms  buy  +4.60 ..  +3.46 %    4 records       918 $ 
+    -3 ms sell  +4.87 ..  +5.15 %    9 records      3498 $ 
+    -3 ms  buy  +4.60 ..  +4.12 %    2 records       660 $ 
+    -3 ms sell  +5.15 ..  +5.15 %    2 records        62 $ 
+    -3 ms  buy  +4.28 ..  -0.23 %  119 records     45889 $ 
+    -2 ms  buy  +3.46 ..  -0.23 %    2 records      1162 $ 
+    -2 ms sell  +4.58 ..  +4.76 %    5 records      1363 $ 
+    -2 ms  buy  +3.47 ..  +3.02 %   18 records      5149 $ 
+    -2 ms sell  +4.75 ..  +4.75 %    1 records        30 $ 
+    -2 ms  buy  +3.02 ..  -0.35 %   77 records     22941 $ 
+    -1 ms  buy  -0.35 ..  -0.38 %   34 records      2526 $ 
+    -1 ms sell  +4.64 ..  +4.64 %    2 records        61 $ 
+    -1 ms  buy  +2.85 ..  -0.45 %   30 records      7268 $ 
+    -1 ms sell  +4.64 ..  +4.75 %    3 records       507 $ 
+    -1 ms  buy  -0.45 ..  -0.45 %   11 records      2035 $ 
+    -1 ms sell  +4.75 ..  +4.76 %    5 records       743 $ 
+    -1 ms  buy  +3.18 ..  +1.87 %    7 records      1593 $ 
+    +0 ms  buy  +1.87 ..  +1.86 %    3 records       815 $ 
+    +0 ms  buy  -0.12 ..  -0.12 %    1 records       919 $ <- our entry fills
+    +0 ms  buy  -0.12 ..  -0.12 %    3 records       189 $ 
+    +0 ms sell  +2.45 ..  +2.45 %    1 records        31 $ 
+    +0 ms  buy  +2.41 ..  +2.41 %    2 records       909 $ 
+    +0 ms sell  +2.45 ..  +2.45 %    2 records        62 $ 
+    +0 ms  buy  +2.41 ..  +2.41 %    1 records       189 $ 
+    +0 ms sell  +2.45 ..  +2.45 %    5 records       284 $ 
+    +1 ms sell  +2.45 ..  +2.45 %    3 records        94 $ 
+    +1 ms  buy  +2.41 ..  +2.41 %    1 records        28 $ 
+    +1 ms sell  +2.45 ..  +2.45 %    2 records        92 $ 
+    +1 ms  buy  +2.41 ..  +2.41 %   10 records       848 $ 
+    +1 ms sell  +3.13 ..  +3.13 %    1 records      1236 $ 
+    +1 ms sell  +3.71 ..  +3.71 %    1 records       165 $ <- fills our sell
+    +2 ms sell  +3.71 ..  +3.71 %    1 records         6 $ <- fills our sell
+    +2 ms  buy  +3.40 ..  +2.58 %    2 records       141 $ 
+by hash: BRUSDT bought 10-20 03:17:58.170 price 0.57909 (grid 500): live +7.0 $, row +9.5 $ (+2.5); lot 384 $; sell 0.59362 (+2.51 %), out at -1 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms  buy  +1.07 ..  +1.07 %    6 records        39 $ 
+    -3 ms sell  +1.00 ..  +0.69 %   11 records       383 $ 
+    -2 ms sell  +0.69 ..  +0.68 %    6 records       669 $ 
+    -2 ms  buy  +1.07 ..  +1.07 %    3 records       425 $ 
+    -2 ms sell  +0.68 ..  +0.68 %    1 records        75 $ 
+    -2 ms  buy  +1.07 ..  +1.07 %    2 records      1475 $ 
+    -1 ms sell  +0.68 ..  +0.68 %    2 records        52 $ 
+    -1 ms  buy  +1.07 ..  +1.07 %    2 records       172 $ 
+    -1 ms sell  +0.68 ..  +0.68 %    2 records        17 $ 
+    -1 ms  buy  +1.07 ..  +2.69 %   15 records      2420 $ 
+    -1 ms sell  +0.68 ..  +0.21 %   27 records      2238 $ 
+    -1 ms  buy  +2.69 ..  +2.69 %    1 records        91 $ 
+    -1 ms sell  +0.21 ..  -0.03 %   12 records      1399 $ 
+    -1 ms  buy  +1.27 ..  +2.69 %    4 records       363 $ 
+    -1 ms sell  +0.21 ..  +0.21 %    2 records        82 $ 
+    -1 ms  buy  +2.69 ..  +2.69 %    3 records       660 $ 
+    -1 ms sell  +0.21 ..  -0.03 %    2 records       281 $ 
+    -1 ms  buy  +2.69 ..  +2.69 %    1 records        30 $ 
+    -1 ms sell  +2.43 ..  -0.03 %    2 records       136 $ 
+    -1 ms  buy  +2.69 ..  +2.81 %    6 records       429 $ 
+    -1 ms sell  -0.03 ..  -0.03 %    1 records       534 $ 
+    -1 ms  buy  +2.81 ..  +2.91 %    9 records      1707 $ 
+    -1 ms sell  +0.16 ..  -0.03 %    2 records       579 $ 
+    -1 ms  buy  +2.91 ..  +2.91 %    1 records       152 $ 
+    -1 ms sell  -0.03 ..  -0.09 %   20 records      4843 $ 
+    -1 ms  buy  +2.91 ..  +2.91 %    1 records       113 $ 
+    -1 ms sell  -0.09 ..  -0.12 %   17 records      1970 $ 
+    -1 ms  buy  +2.91 ..  +3.43 %   35 records     23175 $ 
+    -1 ms sell  -0.12 ..  -0.12 %    1 records       454 $ 
+    -1 ms  buy  +3.43 ..  +3.43 %    1 records        42 $ 
+    -1 ms sell  +2.44 ..  -0.12 %    4 records       961 $ 
+    -1 ms  buy  +3.43 ..  +3.45 %   12 records      1321 $ 
+    -1 ms sell  +2.43 ..  -0.12 %    3 records       393 $ 
+    -1 ms  buy  +3.45 ..  +3.45 %    5 records       464 $ 
+    +0 ms  buy  +3.45 ..  +3.47 %   19 records      1254 $ 
+    +0 ms sell  -0.12 ..  -0.12 %    1 records       283 $ <- our entry fills
+    +0 ms  buy  +3.47 ..  +3.47 %    1 records         5 $ <- fills our sell
+    +0 ms sell  -0.12 ..  -0.12 %    1 records      1437 $ 
+    +0 ms  buy  +3.47 ..  +3.47 %    1 records        25 $ <- fills our sell
+    +0 ms sell  -0.12 ..  -0.15 %    6 records      1163 $ 
+    +0 ms  buy  +3.47 ..  +3.53 %    8 records      2356 $ <- fills our sell
+    +0 ms sell  -0.15 ..  -0.18 %    7 records       416 $ 
+    +0 ms  buy  +3.53 ..  +3.53 %    1 records        71 $ <- fills our sell
+    +0 ms sell  -0.18 ..  -0.19 %    6 records      3333 $ 
+    +0 ms  buy  +2.66 ..  +3.53 %    3 records       807 $ <- fills our sell
+    +0 ms sell  -0.19 ..  -0.19 %    2 records      1473 $ 
+    +0 ms  buy  +3.53 ..  +3.53 %    2 records       105 $ <- fills our sell
+    +0 ms sell  -0.19 ..  +2.45 %   18 records      2044 $ 
+    +0 ms  buy  +2.68 ..  +2.68 %    1 records        45 $ <- fills our sell
+    +0 ms sell  +2.45 ..  +2.45 %    1 records        37 $ 
+by hash: POWERUSDT sold 12-17 01:45:51.213 price 0.16099 (grid 500): live +4.2 $, row +9.6 $ (+5.5); lot 295 $; sell 0.15568 (+3.30 %), out at -3 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms sell  +4.30 ..  +4.30 %    1 records        67 $ 
+    -3 ms  buy  +2.69 ..  -0.43 %    2 records        70 $ 
+    -3 ms sell  +0.61 ..  +5.11 %   15 records      1659 $ 
+    -3 ms  buy  +3.19 ..  -0.43 %    8 records      1422 $ 
+    -3 ms sell  +4.36 ..  +5.22 %    5 records      2009 $ 
+    -3 ms  buy  +3.10 ..  +3.10 %    1 records        47 $ 
+    -3 ms sell  +4.45 ..  +4.45 %    2 records        28 $ 
+    -3 ms  buy  +3.10 ..  +2.82 %    2 records       217 $ 
+    -3 ms sell  +4.45 ..  +4.45 %    1 records        69 $ 
+    -3 ms  buy  +3.83 ..  +2.54 %    5 records       509 $ 
+    -3 ms sell  +4.24 ..  +4.24 %    1 records       103 $ 
+    -3 ms  buy  +4.22 ..  +2.54 %    7 records       399 $ 
+    -3 ms sell  +4.24 ..  +5.27 %   24 records      2780 $ 
+    -3 ms  buy  +2.54 ..  +2.51 %    5 records       157 $ 
+    -3 ms sell  +4.52 ..  +4.52 %    2 records        41 $ 
+    -3 ms  buy  +3.39 ..  +2.45 %    4 records       236 $ 
+    -3 ms sell  +4.27 ..  +4.27 %    1 records        56 $ 
+    -3 ms  buy  +3.98 ..  +3.98 %    1 records       459 $ 
+    -3 ms sell  +3.68 ..  +3.68 %    2 records       382 $ 
+    -3 ms  buy  +3.62 ..  +3.64 %    5 records       351 $ 
+    -2 ms  buy  +3.64 ..  +2.32 %   25 records      2351 $ 
+    -2 ms sell  +3.10 ..  +3.68 %    4 records       488 $ 
+    -2 ms  buy  +2.32 ..  +1.55 %   24 records      1405 $ 
+    -1 ms sell  +1.54 ..  +1.54 %    1 records       590 $ 
+    -1 ms  buy  +1.52 ..  +0.09 %   13 records       494 $ 
+    -1 ms sell  +1.54 ..  +1.54 %    2 records      1665 $ 
+    +0 ms  buy  +0.09 ..  +0.09 %    1 records         2 $ 
+    +0 ms  buy  -0.12 ..  -0.12 %    1 records        69 $ <- our entry fills
+    +0 ms  buy  -0.14 ..  -0.14 %    1 records        50 $ 
+    +0 ms sell  +1.54 ..  +1.54 %    1 records      1114 $ 
+    +0 ms  buy  +1.34 ..  +0.16 %   11 records       840 $ 
+    +0 ms sell  +1.54 ..  +1.54 %    1 records         7 $ 
+    +0 ms  buy  +1.21 ..  +0.15 %   42 records      3357 $ 
+    +0 ms sell  +1.54 ..  +1.54 %    1 records        17 $ 
+    +0 ms  buy  +1.08 ..  +1.08 %    1 records         6 $ 
+    +1 ms  buy  +1.08 ..  +1.08 %    2 records         6 $ 
+    +1 ms sell  +1.54 ..  +3.30 %   26 records      1924 $ 
+    +1 ms sell  +3.30 ..  +3.56 %   14 records      3193 $ <- fills our sell
+    +2 ms sell  +2.47 ..  +3.09 %    4 records        69 $ 
+    +2 ms sell  +3.31 ..  +3.68 %   11 records      4138 $ <- fills our sell
+    +2 ms sell  +2.73 ..  +3.04 %   11 records       401 $ 
+    +2 ms  buy  +2.86 ..  +2.38 %    3 records       409 $ 
+by hash: POWERUSDT sold 12-17 01:24:37.924 price 0.1539 (grid 500): live +5.7 $, row +9.5 $ (+3.8); lot 380 $; sell 0.15000000000000002 (+2.53 %), out at -4 ms from the fill; times from the fill, moves from our price, our way +
+    -3 ms sell  +2.24 ..  +2.64 %    6 records      1939 $ 
+    -3 ms  buy  +2.46 ..  +1.21 %   17 records       573 $ 
+    -2 ms  buy  +1.21 ..  -0.00 %   29 records       778 $ 
+    -1 ms  buy  +0.18 ..  +0.18 %    1 records        11 $ 
+    -1 ms sell  +0.24 ..  +0.24 %    1 records         7 $ 
+    -1 ms  buy  +0.18 ..  -0.00 %    4 records      1346 $ 
+    -1 ms sell  +0.24 ..  +0.24 %    7 records       209 $ 
+    -1 ms  buy  +0.20 ..  +0.20 %    1 records         6 $ 
+    +0 ms sell  +0.01 ..  +0.01 %    2 records        22 $ 
+    +0 ms  buy  -0.00 ..  -0.00 %    2 records      2817 $ 
+    +0 ms  buy  -0.01 ..  -0.01 %    1 records       277 $ <- our entry fills
+    +0 ms  buy  -0.01 ..  -0.60 %   57 records      6054 $ 
+    +0 ms sell  +0.01 ..  +0.01 %    1 records         7 $ 
+    +0 ms  buy  -0.29 ..  -0.29 %    1 records        21 $ 
+    +1 ms sell  +0.01 ..  +1.06 %   21 records      1589 $ 
+    +1 ms  buy  +0.33 ..  +1.04 %    3 records        33 $ 
+    +1 ms sell  +1.06 ..  +0.97 %    2 records       103 $ 
+    +1 ms  buy  +0.75 ..  +0.75 %    1 records        11 $ 
+    +1 ms sell  +0.97 ..  +0.97 %    1 records        69 $ 
+    +2 ms sell  +1.06 ..  +1.12 %   20 records       867 $ 
+    +2 ms  buy  +1.10 ..  +1.10 %    1 records         9 $ 
+    +2 ms sell  +1.12 ..  +1.12 %    1 records        55 $ 
+    +2 ms  buy  +1.10 ..  +1.10 %    3 records        29 $ 
+    +2 ms sell  +1.12 ..  +1.23 %   16 records      3191 $ 
+    +2 ms  buy  +1.10 ..  +1.10 %    1 records       102 $ 
