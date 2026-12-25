@@ -537,6 +537,7 @@ fn main() -> Result<()> {
                     stage: a.stage,
                     rows: a.rows,
                     marks: a.marks,
+                    more: a.more,
                     tape: a.tape,
                     orders: a.orders,
                     lots: a.lots,
