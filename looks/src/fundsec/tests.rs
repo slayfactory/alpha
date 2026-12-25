@@ -157,10 +157,37 @@ fn a_cut_keeps_the_minutes_around_a_stamp_and_comes_back_as_written() {
 }
 
 #[test]
-fn a_paid_rate_on_the_cap_grid_caps_the_prediction() {
-    assert_eq!(super::shut::capped(-0.031, -0.02), (-0.02, true));
-    assert_eq!(super::shut::capped(-0.019, -0.02), (-0.019, false));
-    assert_eq!(super::shut::capped(-0.031, -0.0213), (-0.031, false));
+fn a_rate_over_the_cap_is_cut_and_the_cap_of_a_month_comes_from_paid_rates() {
+    use super::pred::{at_cap, month_caps, under, CAP_2026};
+    assert!((under(-0.104, Some(CAP_2026)) + 0.02).abs() < 1e-12);
+    assert!((under(0.025, Some(CAP_2026)) - 0.02).abs() < 1e-12);
+    assert!((under(-0.011, Some(CAP_2026)) + 0.011).abs() < 1e-12);
+    assert!(at_cap(-0.02, Some(CAP_2026)) && !at_cap(-0.019, Some(CAP_2026)));
+    // 1 January 2025: three stamps on 0.75 % make it the month's cap; February's largest stands once and is none
+    let jan = 20_089 * super::DAY_MS;
+    let feb = jan + 31 * super::DAY_MS;
+    let paid = std::collections::BTreeMap::from([
+        (jan, -0.0075),
+        (jan + HOUR_MS, -0.0075),
+        (jan + 2 * HOUR_MS, 0.0075),
+        (jan + 3 * HOUR_MS, -0.001),
+        (feb, -0.012),
+        (feb + HOUR_MS, -0.004),
+    ]);
+    let caps = month_caps(&paid);
+    assert_eq!(caps.len(), 1);
+    assert_eq!(caps.get("2025-01"), Some(&0.0075));
+}
+
+#[test]
+fn one_deposit_takes_the_first_and_leaves_what_does_not_fit() {
+    let taken = super::cells::first_come(&[
+        (0, 100, 300.0),
+        (1, 100, 300.0),
+        (2, 100, 200.0),
+        (100, 200, 500.0),
+    ]);
+    assert_eq!(taken, vec![true, false, true, true]);
 }
 
 #[test]

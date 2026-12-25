@@ -85,6 +85,23 @@ pub fn size(stop: f64) -> f64 {
     }
 }
 
+/// One deposit for all positions open together, first come first served: `(in, out, dollars asked)` in the order of `in`; which
+/// are taken. A position that does not fit whole is not taken.
+pub fn first_come(v: &[(i64, i64, f64)]) -> Vec<bool> {
+    let mut held: Vec<(i64, f64)> = Vec::new();
+    v.iter()
+        .map(|&(from, until, ask)| {
+            held.retain(|h| h.0 > from);
+            let free = DEPOSIT - held.iter().map(|h| h.1).sum::<f64>();
+            let fits = ask <= free + 1e-9;
+            if fits {
+                held.push((until, ask));
+            }
+            fits
+        })
+        .collect()
+}
+
 struct Trade {
     t: i64,
     coin: usize,
@@ -93,6 +110,8 @@ struct Trade {
     down: f64,
     usd: f64,
     at: i64,
+    until: i64,
+    pos: f64,
     step_pct: f64,
     usd1s: f64,
     beyond: f64,
@@ -110,6 +129,8 @@ fn trade(f: &Fill, exit: usize) -> Option<Trade> {
         down: c.down,
         usd: c.net / 100.0 * pos,
         at: f.at,
+        until: c.until,
+        pos,
         step_pct: f.step_pct,
         usd1s: f.usd1s,
         beyond: f.beyond,
@@ -117,7 +138,7 @@ fn trade(f: &Fill, exit: usize) -> Option<Trade> {
     })
 }
 
-pub const HEAD: &str = "k\tband\tside\texit\tfills\tstamps\tfills_before_T\tmean_before_T\twon_pct\tmean_pct\tworst_pct\tsum_pct\tplus_over_minus\tfor_med\tfor_max\tagainst_med\tagainst_worst\tlo95\thi95\tsum_no_best_stamp\tsum_no_best_coin\tsum_no_best_day\toct\tnov\tdec\tn_step_small\tmean_step_small\tn_step_big\tmean_step_big\tusd_sum\tusd_month\tdeposit_pct_month\tmax_fall_usd\tsharpe_day\tat_stamp_med\tat_stamp_max\tusd_1s_med\tbeyond_med\tshare_beyond_ge_size";
+pub const HEAD: &str = "k\tband\tside\texit\tfills\tstamps\tfills_before_T\tmean_before_T\twon_pct\tmean_pct\tworst_pct\tsum_pct\tplus_over_minus\tfor_med\tfor_max\tagainst_med\tagainst_worst\tlo95\thi95\tsum_no_best_stamp\tsum_no_best_coin\tsum_no_best_day\toct\tnov\tdec\tn_step_small\tmean_step_small\tn_step_big\tmean_step_big\tusd_sum\tusd_month\tdeposit_pct_month\tmax_fall_usd\tsharpe_day\tat_stamp_med\tat_stamp_max\tusd_1s_med\tbeyond_med\tshare_beyond_ge_size\tusd_fills";
 
 /// One row; `None` for an empty cell.
 fn row(v: &[Trade], span: f64) -> Option<String> {
@@ -128,7 +149,19 @@ fn row(v: &[Trade], span: f64) -> Option<String> {
     let mut stamps: BTreeMap<i64, (f64, usize)> = BTreeMap::new();
     let mut coins: BTreeMap<usize, f64> = BTreeMap::new();
     let mut months = [0.0; 3];
+    // the dollars: only what the one deposit can pay for, in the order of the fills
+    let mut order: Vec<&Trade> = v.iter().collect();
+    order.sort_by_key(|x| (x.t + x.at, x.coin));
+    let asked: Vec<(i64, i64, f64)> = order.iter().map(|x| (x.t + x.at, x.until, x.pos)).collect();
+    let paid: Vec<&Trade> = order
+        .into_iter()
+        .zip(first_come(&asked))
+        .filter_map(|(x, fits)| fits.then_some(x))
+        .collect();
     let mut days: BTreeMap<i64, f64> = BTreeMap::new();
+    for x in &paid {
+        *days.entry(x.t.div_euclid(DAY_MS) - D0).or_default() += x.usd;
+    }
     let mut day_net: BTreeMap<i64, f64> = BTreeMap::new();
     let (mut plus, mut minus, mut sum) = (0.0, 0.0, 0.0);
     for x in v {
@@ -147,7 +180,6 @@ fn row(v: &[Trade], span: f64) -> Option<String> {
         if let Some(slot) = months.get_mut(m) {
             *slot += x.net;
         }
-        *days.entry(day).or_default() += x.usd;
         *day_net.entry(day).or_default() += x.net;
         sum += x.net;
         if x.net > 0.0 {
@@ -175,12 +207,12 @@ fn row(v: &[Trade], span: f64) -> Option<String> {
         .collect();
     // dollars in time order: the largest fall of the running sum
     let (mut run, mut top, mut fall) = (0.0, 0.0_f64, 0.0_f64);
-    for x in v {
+    for x in &paid {
         run += x.usd;
         top = top.max(run);
         fall = fall.max(top - run);
     }
-    let usd: f64 = v.iter().map(|x| x.usd).sum();
+    let usd: f64 = paid.iter().map(|x| x.usd).sum();
     let day_mean = usd / span;
     let var = (days.values().map(|d| (d - day_mean).powi(2)).sum::<f64>()
         + (span - f64_from_usize(days.len())) * day_mean.powi(2))
@@ -192,7 +224,7 @@ fn row(v: &[Trade], span: f64) -> Option<String> {
     let won = v.iter().filter(|x| x.net > 0.0).count();
     let fit = v.iter().filter(|x| x.filled_at_size).count();
     Some(format!(
-        "{n}\t{}\t{}\t{:.3}\t{:.1}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{lo:.3}\t{hi:.3}\t{no_stamp:.2}\t{no_coin:.2}\t{no_day:.2}\t{:.2}\t{:.2}\t{:.2}\t{}\t{:.3}\t{}\t{:.3}\t{usd:.2}\t{month:.2}\t{:.2}\t{fall:.2}\t{sharpe:.2}\t{:.0}\t{at_max:.0}\t{:.0}\t{:.0}\t{:.2}",
+        "{n}\t{}\t{}\t{:.3}\t{:.1}\t{:.3}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{lo:.3}\t{hi:.3}\t{no_stamp:.2}\t{no_coin:.2}\t{no_day:.2}\t{:.2}\t{:.2}\t{:.2}\t{}\t{:.3}\t{}\t{:.3}\t{usd:.2}\t{month:.2}\t{:.2}\t{fall:.2}\t{sharpe:.2}\t{:.0}\t{at_max:.0}\t{:.0}\t{:.0}\t{:.2}\t{}",
         stamps.len(),
         pre.len(),
         mean(&pre),
@@ -217,6 +249,7 @@ fn row(v: &[Trade], span: f64) -> Option<String> {
         median(v.iter().map(|x| x.usd1s).collect()),
         median(v.iter().map(|x| x.beyond).collect()),
         f64_from_usize(fit) / f64_from_usize(n),
+        paid.len(),
     ))
 }
 

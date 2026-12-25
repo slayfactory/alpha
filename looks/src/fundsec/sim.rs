@@ -296,6 +296,8 @@ pub struct Closed {
     pub stop: f64,
     /// the guarded exit went out by its stop
     pub hit: bool,
+    /// the ms up to which the position is open
+    pub until: i64,
 }
 
 fn pct(side: i64, from: i64, to: i64) -> f64 {
@@ -319,6 +321,7 @@ fn closed(tape: &Tape, x: &Position, out_ms: i64, price: i64, fee_out: f64, stop
         down,
         stop,
         hit: false,
+        until: out_ms,
     }
 }
 

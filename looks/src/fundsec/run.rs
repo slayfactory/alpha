@@ -1,6 +1,6 @@
 //! Loading the rates, working out the predicted rate, reading each coin-day that holds a stamp once and running every variant on it.
 
-use super::pred::{period_hours, Premium, HOUR_MS};
+use super::pred::{at_cap, period_hours, under, Premium, CAP_2026, HOUR_MS};
 use super::sim::{exit, limit_price, place, Closed, Order, Placed, Position, Tape, EXITS};
 use super::{cells, cut, open_day, ordinary, shut, side, trade, Args, D0, DAY_MS, LAST, OPEN_DAYS};
 use alpha::breakout::xgrid::xcols::{date_of_day, read_day_file};
@@ -71,6 +71,7 @@ pub struct Fill {
     /// the rate paid and the hours of the period
     pub paid: f64,
     pub hours: i64,
+    pub capped: bool,
     pub side: i64,
     /// our price, 1e-8
     pub price: i64,
@@ -95,8 +96,8 @@ pub struct Out {
     pub drops: Vec<(String, i64, &'static str)>,
     /// (coin, t, hours, predicted, paid)
     pub preds: Vec<(String, i64, i64, f64, f64)>,
-    /// (coin, t, predicted, paid) of every stamp with a price before it
-    pub stamps: Vec<(usize, i64, f64, f64)>,
+    /// (coin, t, predicted, paid, on the cap) of every stamp with a price before it
+    pub stamps: Vec<(usize, i64, f64, f64, bool)>,
     pub ordinary: Vec<ordinary::Row>,
 }
 
@@ -137,25 +138,6 @@ pub(super) fn rates(paths: &[std::path::PathBuf]) -> Result<Rates> {
         }
     }
     Ok(all)
-}
-
-/// coin -> (floor, cap) of its funding rate
-pub(super) fn caps(path: &Path) -> Result<BTreeMap<String, (f64, f64)>> {
-    let j: serde_json::Value = serde_json::from_slice(&fs::read(path)?)?;
-    let num = |v: &serde_json::Value| v.as_str().and_then(|s| s.parse::<f64>().ok());
-    Ok(j.as_array()
-        .context("fundingInfo is a list")?
-        .iter()
-        .filter_map(|x| {
-            Some((
-                x.get("symbol")?.as_str()?.to_string(),
-                (
-                    num(x.get("adjustedFundingRateFloor")?)?,
-                    num(x.get("adjustedFundingRateCap")?)?,
-                ),
-            ))
-        })
-        .collect())
 }
 
 /// coin -> price step, 1e-8
@@ -257,6 +239,8 @@ struct Stamp {
     rate: f64,
     paid: f64,
     hours: i64,
+    /// the paid rate stands on the cap
+    capped: bool,
     step: i64,
 }
 
@@ -334,6 +318,7 @@ fn orders(tape: &Tape, s: &Stamp, all: bool, out: &mut Out) {
                 rate: s.rate,
                 paid: s.paid,
                 hours: s.hours,
+                capped: s.capped,
                 side: buy_side,
                 at: at - t,
                 step_pct: f64_from_i64(step) / f64_from_i64(reference) * 100.0,
@@ -363,7 +348,6 @@ struct Loaded {
 struct Ctx<'a> {
     a: &'a Args,
     coins: Vec<(&'a String, &'a BTreeMap<i64, f64>)>,
-    caps: BTreeMap<String, (f64, f64)>,
     steps: BTreeMap<String, i64>,
     ordinary: Option<ordinary::Ask>,
     source: Source,
@@ -434,22 +418,23 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
     };
     let times: Vec<i64> = stamps.keys().copied().collect();
     let mut days: BTreeMap<i64, Vec<Stamp>> = BTreeMap::new();
-    let mut add = |t: i64, rate: f64, paid: f64, hours: i64| {
+    let mut add = |t: i64, rate: f64, paid: f64, hours: i64, capped: bool| {
         days.entry(t.div_euclid(DAY_MS)).or_default().push(Stamp {
             coin: index,
             t,
             rate,
             paid,
             hours,
+            capped,
             step: 0,
         });
     };
     if let Some(list) = ctx.list {
-        for (&t, &(rate, paid, hours)) in list.get(name).into_iter().flatten() {
+        for (&t, &(rate, paid, hours, capped)) in list.get(name).into_iter().flatten() {
             if !open_day(t.div_euclid(DAY_MS)) && !ctx.shut {
                 anyhow::bail!("the list holds stamps of the shut sample: name the page's registration, --prereg PS-<number>");
             }
-            add(t, rate, paid, hours);
+            add(t, rate, paid, hours, capped);
         }
     } else {
         // the open half, or with the registration the shut half of the same weeks; never a day outside them
@@ -474,23 +459,20 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
             .map(|&(t, _)| (t - period_hours(&times, t) * HOUR_MS, t - MIN_MS))
             .collect();
         let prem = premium(&ctx.a.premium, name, &want)?;
-        let cap = ctx.caps.get(name);
         for &(t, paid) in &open {
             let hours = period_hours(&times, t);
-            let Some(mut rate) = prem.rate(t, hours) else {
+            // no cap of today: 2 % held for every coin of these weeks
+            let Some(rate) = prem.rate(t, hours).map(|p| under(p, Some(CAP_2026))) else {
                 if paid.abs() >= MIN_RATE {
                     out.drops.push((name.clone(), t, "no premium index"));
                 }
                 continue;
             };
-            if let Some(&(floor, top)) = cap {
-                rate = rate.clamp(floor, top);
-            }
             if rate.abs() >= MIN_RATE || paid.abs() >= MIN_RATE {
                 out.preds.push((name.clone(), t, hours, rate, paid));
             }
             if rate.abs() >= MIN_RATE {
-                add(t, rate, paid, hours);
+                add(t, rate, paid, hours, at_cap(paid, Some(CAP_2026)));
             }
         }
     }
@@ -520,7 +502,7 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
             };
             seen.insert(s.t);
             s.step = ctx.step(&loaded, name, s.t);
-            out.stamps.push((index, s.t, s.rate, s.paid));
+            out.stamps.push((index, s.t, s.rate, s.paid, s.capped));
             if ctx.ordinary.is_none() {
                 orders(tape, s, ctx.shut, out);
                 side::jump(tape, s.coin, s.t, s.rate, reference, out);
@@ -766,7 +748,7 @@ pub fn run(a: &Args) -> Result<String> {
             .map(|(c, m)| {
                 (
                     c.clone(),
-                    m.iter().map(|(&t, &(_, paid, _))| (t, paid)).collect(),
+                    m.iter().map(|(&t, &(_, paid, ..))| (t, paid)).collect(),
                 )
             })
             .collect(),
@@ -783,7 +765,6 @@ pub fn run(a: &Args) -> Result<String> {
     let ctx = Ctx {
         a,
         coins: all.iter().collect(),
-        caps: caps(&a.caps)?,
         steps: steps(&a.info)?,
         ordinary: a
             .ordinary

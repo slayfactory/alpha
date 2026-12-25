@@ -1,7 +1,7 @@
 //! The page's one trade as one switch: buys of a predicted rate of -0.3 % and lower, 1.25 rates under, cancel at T + 0.5 s, out by
 //! one reduce-only market order 10 s after the fill or at a stop of one rate. A word for each half that is read, and the rows beside it.
 
-use super::cells::Rng;
+use super::cells::{first_come, size, Rng};
 use super::run::{Fill, Out, KS, VARIANTS};
 use super::sim::{Closed, EXITS};
 use super::{open_day, D0, DAY_MS};
@@ -36,6 +36,30 @@ pub struct Stats {
     pub sum: f64,
     pub no_best_day: f64,
     pub no_best_coin: f64,
+    /// on one deposit, first come: positions paid for, dollars, the largest fall
+    pub usd_fills: usize,
+    pub usd: f64,
+    pub fall: f64,
+}
+
+/// The account of one deposit: (positions taken, dollars, largest fall).
+fn account(v: &[(&Fill, Closed)]) -> (usize, f64, f64) {
+    let mut order: Vec<&(&Fill, Closed)> = v.iter().collect();
+    order.sort_by_key(|(f, _)| (f.t + f.at, f.coin));
+    let asked: Vec<(i64, i64, f64)> = order
+        .iter()
+        .map(|(f, c)| (f.t + f.at, c.until, size(c.stop)))
+        .collect();
+    let (mut n, mut usd, mut top, mut fall) = (0, 0.0, 0.0_f64, 0.0_f64);
+    for ((_, c), fits) in order.into_iter().zip(first_come(&asked)) {
+        if fits {
+            n += 1;
+            usd += c.net / 100.0 * size(c.stop);
+            top = top.max(usd);
+            fall = fall.max(top - usd);
+        }
+    }
+    (n, usd, fall)
 }
 
 /// The 95 % band of the mean, days drawn whole.
@@ -89,7 +113,11 @@ fn stats(v: &[(&Fill, Closed)]) -> Stats {
     let per_day: Vec<(f64, usize)> = days.values().copied().collect();
     let (lo, hi) = band(&per_day);
     let n = f64_from_usize(v.len());
+    let (usd_fills, usd, fall) = account(v);
     Stats {
+        usd_fills,
+        usd,
+        fall,
         fills: v.len(),
         stamps: stamps.len(),
         mean: sum / n,
@@ -135,6 +163,12 @@ fn month(t: i64, quarter: bool) -> String {
             format!("month {}", d.format("%Y-%m"))
         }
     })
+}
+
+/// 16 - 18 December 2026.
+fn last_days(t: i64) -> bool {
+    let day = t.div_euclid(DAY_MS);
+    (D0 + 76..=super::LAST).contains(&day)
 }
 
 /// A row beside the trade: its name, variant, k, exit and which fills of them.
@@ -185,6 +219,9 @@ fn rows(periods: &[String]) -> Vec<Beside> {
             exit: exit("10s+stop2rate"),
             ..row("first form: cancel 5 s, stop 2 rates", buys)
         },
+        row("stamps on the cap", |f| buys(f) && f.capped),
+        row("to 15 December", |f| buys(f) && !last_days(f.t)),
+        row("16-18 December", |f| buys(f) && last_days(f.t)),
         Beside {
             exit: exit("10s"),
             ..row("no stop", buys)
@@ -202,6 +239,22 @@ fn rows(periods: &[String]) -> Vec<Beside> {
             ..row("take at 1 rate, stop of its size", buys)
         },
     ];
+    for (name, keep) in [
+        ("to 15 December", (|f| !last_days(f.t)) as fn(&Fill) -> bool),
+        ("16-18 December", |f| last_days(f.t)),
+        ("16-18 December, filled by T + 0.5 s", |f| {
+            last_days(f.t) && f.at <= 504
+        }),
+        ("16-18 December, filled after T + 0.5 s", |f| {
+            last_days(f.t) && f.at > 504
+        }),
+    ] {
+        out.push(Beside {
+            variant: 0,
+            exit: exit("10s+stop2rate"),
+            ..row(&format!("first form, {name}"), move |f| buys(f) && keep(f))
+        });
+    }
     for name in ["c60", "t-m30", "t-p30", "t-f20", "t-f50"] {
         out.push(Beside {
             variant: variant(name),
@@ -264,14 +317,14 @@ fn rows(periods: &[String]) -> Vec<Beside> {
     out
 }
 
-pub const HEAD: &str = "half\trow\tfills\tstamps\tmean_pct\tlo95_by_day\thi95_by_day\twon_pct\tmean_win\tmean_loss\tstopped_pct\tsum_pct\tsum_no_best_day\tsum_no_best_coin";
+pub const HEAD: &str = "half\trow\tfills\tstamps\tmean_pct\tlo95_by_day\thi95_by_day\twon_pct\tmean_win\tmean_loss\tstopped_pct\tsum_pct\tsum_no_best_day\tsum_no_best_coin\tusd_fills\tusd\tmax_fall_usd";
 
 /// `trade.tsv` (every row of every half read) and `trade.txt` (the words), which is returned.
 pub fn write(dir: &Path, out: &Out, coins: &[&str]) -> Result<String> {
     let mut table = format!("{HEAD}\n");
     let mut words = String::new();
     let mut halves: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
-    for &(_, t, rate, _) in &out.stamps {
+    for &(_, t, rate, ..) in &out.stamps {
         if -rate >= BORDER {
             halves.entry(half(t)).or_default().push(t);
         }
@@ -286,10 +339,23 @@ pub fn write(dir: &Path, out: &Out, coins: &[&str]) -> Result<String> {
         let off_count = out
             .stamps
             .iter()
-            .filter(|&&(_, t, rate, paid)| half(t) == *name && -rate >= BORDER && off(rate, paid))
+            .filter(|&&(_, t, rate, paid, _)| {
+                half(t) == *name && -rate >= BORDER && off(rate, paid)
+            })
             .count();
+        let capped = out
+            .stamps
+            .iter()
+            .filter(|&&(_, t, rate, _, at)| half(t) == *name && -rate >= BORDER && at)
+            .count();
+        // for the dollars by month
+        let days = match *name {
+            "open" => super::OPEN_DAYS,
+            "A-shut2026" => 39.0,
+            _ => 365.0,
+        };
         words += &format!(
-            "{name}: coin-stamps {}, PRED off the paid rate by over 10 % on {off_count}\n",
+            "{name}: coin-stamps {}, PRED off the paid rate by over 10 % on {off_count}, paid rate on the cap on {capped}\n",
             stamps.len()
         );
         for b in rows(&periods) {
@@ -307,9 +373,9 @@ pub fn write(dir: &Path, out: &Out, coins: &[&str]) -> Result<String> {
             }
             let s = stats(&v);
             table += &format!(
-                "{name}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.1}\t{:.3}\t{:.3}\t{:.1}\t{:.2}\t{:.2}\t{:.2}\n",
+                "{name}\t{}\t{}\t{}\t{:.3}\t{:.3}\t{:.3}\t{:.1}\t{:.3}\t{:.3}\t{:.1}\t{:.2}\t{:.2}\t{:.2}\t{}\t{:.2}\t{:.2}\n",
                 b.name, s.fills, s.stamps, s.mean, s.lo, s.hi, s.won, s.mean_win, s.mean_loss, s.stopped, s.sum,
-                s.no_best_day, s.no_best_coin
+                s.no_best_day, s.no_best_coin, s.usd_fills, s.usd, s.fall
             );
             if b.name.starts_with("trade") && !b.name.contains("over 10 %") {
                 let word = match *name {
@@ -318,8 +384,8 @@ pub fn write(dir: &Path, out: &Out, coins: &[&str]) -> Result<String> {
                     _ => "DOES NOT PAY".to_string(),
                 };
                 words += &format!(
-                    "{name}: {}: fills {}, mean {:+.3} %, by day {:+.3} .. {:+.3}, won {:.0}, without the best day {:+.2} % -> {word}\n",
-                    b.name, s.fills, s.mean, s.lo, s.hi, s.won, s.no_best_day
+                    "{name}: {}: fills {}, mean {:+.3} %, by day {:+.3} .. {:+.3}, won {:.0}, without the best day {:+.2} % -> {word}; one 500 $ deposit: {} fills, {:+.0} $, {:+.0} $ a month, largest fall {:.0} $\n",
+                    b.name, s.fills, s.mean, s.lo, s.hi, s.won, s.no_best_day, s.usd_fills, s.usd, s.usd / days * 30.0, s.fall
                 );
             }
         }

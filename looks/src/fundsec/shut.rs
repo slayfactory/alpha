@@ -2,7 +2,9 @@
 //! trade price), how many files and bytes, and the cuts of those files. Only sizes and counts are printed here.
 
 use super::files;
-use super::pred::{period_hours, Premium, HOUR_MS, MIN_MS};
+use super::pred::{
+    at_cap, month_caps, month_of, period_hours, under, Premium, CAP_2026, HOUR_MS, MIN_MS,
+};
 use super::{cut, open_day, D0, DAY_MS, LAST};
 use alpha::breakout::xgrid::xcols::date_of_day;
 use alpha::wickwalk::num::{f64_from_u64, f64_from_usize};
@@ -20,8 +22,6 @@ const THREADS: usize = 16;
 /// 1 January 2025 and 1 January 2026, days since 1970
 const Y25: i64 = 20_089;
 const Y26: i64 = 20_454;
-/// a paid rate that is a whole number of these is read as the cap in force
-const CAP_GRID: f64 = 0.0025;
 
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Stage {
@@ -44,8 +44,6 @@ pub struct FileArgs {
     /// the premium zips of October - 18 December 2026
     #[arg(long)]
     premium: Option<PathBuf>,
-    #[arg(long)]
-    caps: Option<PathBuf>,
     #[arg(long)]
     cuts: Option<PathBuf>,
     /// stop when the cuts weigh more than this
@@ -101,16 +99,6 @@ struct Found {
     stamps: usize,
     unread: Vec<(String, i64)>,
     missed: usize,
-}
-
-/// The cap is public before T and shows in the paid rate: a paid rate on the cap grid with a prediction beyond it is the cap.
-pub fn capped(pred: f64, paid: f64) -> (f64, bool) {
-    let steps = paid.abs() / CAP_GRID;
-    let on_grid = steps >= 0.5 && (steps - steps.round()).abs() < 1e-6;
-    if on_grid && pred * paid > 0.0 && pred.abs() > paid.abs() * 1.02 {
-        return (paid, true);
-    }
-    (pred, false)
 }
 
 fn judge(found: &mut Found, coin: &str, t: i64, paid: f64, pred: Option<(f64, bool)>, hours: i64) {
@@ -169,6 +157,7 @@ fn year(coin: &str) -> Result<Found> {
     }
     let paid = paid_2025(coin)?;
     let times: Vec<i64> = paid.keys().copied().collect();
+    let caps = month_caps(&paid);
     let of_year: Vec<(i64, f64)> = paid
         .iter()
         .filter(|(&t, _)| (Y25 * DAY_MS..Y26 * DAY_MS).contains(&t))
@@ -217,19 +206,17 @@ fn year(coin: &str) -> Result<Found> {
     }
     for (t, paid) in of_year {
         let hours = period_hours(&times, t);
-        let pred = prem.rate(t, hours).map(|p| capped(p, paid));
+        let cap = caps.get(&month_of(t)).copied();
+        let pred = prem
+            .rate(t, hours)
+            .map(|p| (under(p, cap), at_cap(paid, cap)));
         judge(&mut found, coin, t, paid, pred, hours);
     }
     Ok(found)
 }
 
-/// The stamps of the shut half of 2026, by the open half's own rule (the caps of `fundingInfo`).
-fn half(
-    coin: &str,
-    paid: &BTreeMap<i64, f64>,
-    premium: &Path,
-    cap: Option<(f64, f64)>,
-) -> Result<Found> {
+/// The stamps of the shut half of 2026, by the open half's own rule (the cap of 2 % for every coin).
+fn half(coin: &str, paid: &BTreeMap<i64, f64>, premium: &Path) -> Result<Found> {
     let mut found = Found::default();
     if coin == "LYNUSDT" {
         return Ok(found);
@@ -254,17 +241,17 @@ fn half(
     let prem = super::run::premium(premium, coin, &want)?;
     for (t, paid) in shut {
         let hours = period_hours(&times, t);
-        let pred = prem.rate(t, hours).map(|p| match cap {
-            Some((floor, top)) => (p.clamp(floor, top), p < floor || p > top),
-            None => (p, false),
-        });
+        let cap = Some(CAP_2026);
+        let pred = prem
+            .rate(t, hours)
+            .map(|p| (under(p, cap), at_cap(paid, cap)));
         judge(&mut found, coin, t, paid, pred, hours);
     }
     Ok(found)
 }
 
-/// coin -> stamp -> (predicted, paid, hours of the period)
-pub type List = BTreeMap<String, BTreeMap<i64, (f64, f64, i64)>>;
+/// coin -> stamp -> (predicted, paid, hours of the period, the paid rate stands on the cap)
+pub type List = BTreeMap<String, BTreeMap<i64, (f64, f64, i64, bool)>>;
 
 /// coin -> the stamps of the list
 pub fn read_list(path: &Path) -> Result<List> {
@@ -272,14 +259,15 @@ pub fn read_list(path: &Path) -> Result<List> {
     let mut out = List::new();
     for line in text.lines().skip(1) {
         let mut c = line.split('\t').skip(1);
-        let (Some(coin), Some(t), Some(pred), Some(paid), Some(hours)) =
-            (c.next(), c.next(), c.next(), c.next(), c.next())
+        let (Some(coin), Some(t), Some(pred), Some(paid), Some(hours), Some(cap)) =
+            (c.next(), c.next(), c.next(), c.next(), c.next(), c.next())
         else {
             anyhow::bail!("a short row in {}", path.display());
         };
-        out.entry(coin.to_string())
-            .or_default()
-            .insert(t.parse()?, (pred.parse()?, paid.parse()?, hours.parse()?));
+        out.entry(coin.to_string()).or_default().insert(
+            t.parse()?,
+            (pred.parse()?, paid.parse()?, hours.parse()?, cap == "1"),
+        );
     }
     Ok(out)
 }
@@ -298,16 +286,13 @@ fn gigabytes(bytes: u64) -> f64 {
 
 fn list(a: &FileArgs) -> Result<String> {
     let premium = a.premium.as_deref().context("--premium")?;
-    let caps = super::run::caps(a.caps.as_deref().context("--caps")?)?;
     let paid = super::run::rates(&a.rates)?;
     let coins = files::coins("daily/aggTrades")?;
     let of_2025 = pool(&coins, |c| year(c))?;
     let shut: Vec<(&String, &BTreeMap<i64, f64>)> = paid.iter().collect();
-    let of_2026 = pool(&shut, |&(c, stamps)| {
-        half(c, stamps, premium, caps.get(c).copied())
-    })?;
+    let of_2026 = pool(&shut, |&(c, stamps)| half(c, stamps, premium))?;
     std::fs::create_dir_all(&a.out)?;
-    let mut text = String::from("sample\tcoin\tstamp_ms\tpredicted\tpaid\thours\tcapped\n");
+    let mut text = String::from("sample\tcoin\tstamp_ms\tpredicted\tpaid\thours\tat_cap\n");
     let mut report = format!("coins with a public aggTrades folder: {}\n", coins.len());
     let mut stamps_of: BTreeMap<String, Vec<i64>> = BTreeMap::new();
     for (name, found) in [("2025", &of_2025), ("shut2026", &of_2026)] {
@@ -330,7 +315,7 @@ fn list(a: &FileArgs) -> Result<String> {
             let days: BTreeSet<i64> = of.iter().map(|r| r.t.div_euclid(DAY_MS)).collect();
             let times: BTreeSet<i64> = of.iter().map(|r| r.t).collect();
             report += &format!(
-                "{name} {side}: coin-stamps {} coins {} days {} stamps {} capped {}\n",
+                "{name} {side}: coin-stamps {} coins {} days {} stamps {} at a cap {}\n",
                 of.len(),
                 coins.len(),
                 days.len(),

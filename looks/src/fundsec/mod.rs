@@ -42,9 +42,6 @@ pub struct Args {
     /// the premium index zips
     #[arg(long)]
     premium: PathBuf,
-    /// `/fapi/v1/fundingInfo` saved to a file (caps)
-    #[arg(long)]
-    caps: PathBuf,
     /// `/fapi/v1/exchangeInfo` saved to a file (price steps, used when a day has too few prints)
     #[arg(long)]
     info: PathBuf,

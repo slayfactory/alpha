@@ -92,3 +92,41 @@ pub fn period_hours(stamps: &[i64], t: i64) -> i64 {
         _ => 8,
     }
 }
+
+/// the cap of every coin from 1 October to 18 December 2026
+pub const CAP_2026: f64 = 0.02;
+/// so many stamps of a coin's month on its largest paid rate, and it is read as that month's cap
+const ON_CAP: usize = 3;
+/// no cap under this is read
+const CAP_FLOOR: f64 = 0.003;
+
+/// `rate` cut by a symmetric cap.
+pub fn under(rate: f64, cap: Option<f64>) -> f64 {
+    cap.map_or(rate, |c| rate.clamp(-c, c))
+}
+
+/// Does a paid rate stand on the cap.
+pub fn at_cap(paid: f64, cap: Option<f64>) -> bool {
+    cap.is_some_and(|c| paid.abs() >= c - 1e-9)
+}
+
+pub fn month_of(t: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(t)
+        .map_or_else(String::new, |d| d.format("%Y-%m").to_string())
+}
+
+/// The caps of 2025 by month, from the paid rates of one coin and nothing else: the largest paid size of the month when `ON_CAP`
+/// stamps or more stand exactly on it.
+pub fn month_caps(paid: &BTreeMap<i64, f64>) -> BTreeMap<String, f64> {
+    let mut by: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for (&t, &r) in paid {
+        by.entry(month_of(t)).or_default().push(r.abs());
+    }
+    by.into_iter()
+        .filter_map(|(month, rates)| {
+            let top = rates.iter().copied().fold(0.0, f64::max);
+            let on = rates.iter().filter(|&&r| top - r < 1e-9).count();
+            (top >= CAP_FLOOR && on >= ON_CAP).then_some((month, top))
+        })
+        .collect()
+}
