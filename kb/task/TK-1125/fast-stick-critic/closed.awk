@@ -1,0 +1,6 @@
+# Glue: step 1 of the closed half (H-568, the bounded order): counts and the price at the arrival only; reads columns 1 - 32 of rows.tsv, the label begins at 33. The group = left.awk's
+BEGIN{FS="\t"; split("October November December",MN," ")} NF>32{print "STOP: a label column is here"; exit 1}
+{f=$5<100?1:2; all[f]++; g=$18; if(g=="NaN"||$19>50||g>=1)next; n[f]++; mo=($2<20758)?1:($2<20788)?2:3; m[f,mo]++; s8[f]+=($21<1); q=g>0?g:0; w[f]+=(2-q)/2*exp(-0.5); cd[f,$1 "|" $2]++; bl[f,int(($2-20727)/3)+1]++; co[f,$1]++}
+function worth(a,f, k,p,s,q,b){for(k in a){split(k,p,SUBSEP); if(p[1]==f){s+=a[k];q+=a[k]^2;if(a[k]>b)b=a[k]}}return sprintf("%.0f, largest %d",s*s/q,b)}
+END{for(f=1;f<=2;f++)printf "%s: blows %d, price under 1 %% back at + 4 ms %d (%s %d, %s %d, %s %d); still so at + 8 ms %.1f of 100; worth in coin-days %s, blocks %s, coins %s; a walk without drift goes on in %.1f of 100 (arithmetic)\n",f==1?"fast":"slow",all[f],n[f],MN[1],m[f,1],MN[2],m[f,2],MN[3],m[f,3],100*s8[f]/n[f],worth(cd,f),worth(bl,f),worth(co,f),100*w[f]/n[f];
+ r=sqrt((1/n[1]+1/n[2])/(1/321+1/716)); printf "error of the difference: open half 4.03 points by blocks, 3.52 by coin-days (its bands over 3.92), scaled by the counts x %.3f; seen at 80 of 100: %.1f points by blocks, %.1f by coin-days\n",r,2.8*4.03*r,2.8*3.52*r}
