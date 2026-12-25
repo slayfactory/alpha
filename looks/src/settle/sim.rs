@@ -35,7 +35,6 @@ pub struct Data {
     pub funding: Vec<(i64, f64, f64)>,
 }
 
-#[derive(Clone, Copy)]
 /// What the bound does to a limit. The exchange documents one side per order: a buy not above `mark x (1 + b)`, a sell not under
 /// `mark x (1 - b)`.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -48,6 +47,7 @@ pub enum Filter {
     Clamp,
 }
 
+#[derive(Clone, Copy)]
 pub struct Cfg {
     pub x: f64,
     /// a limit further than this from the last closed minute of the mark cannot be placed
