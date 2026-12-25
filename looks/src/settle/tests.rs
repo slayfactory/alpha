@@ -184,6 +184,8 @@ fn the_word_asks_for_the_sum_without_the_best_and_the_mean_over_its_error() {
     assert_eq!(word(&[-10.0, -12.0, -9.0, -11.0]), Word::DoesNotPay);
     // one bet carries the sum
     assert_eq!(word(&[100.0, -1.0, -2.0, -1.0]), Word::NotShown);
+    // the sum without the best is above zero, the mean over its error is not: both are asked for
+    assert_eq!(word(&[10.0, 10.0, 10.0, -15.0]), Word::NotShown);
     assert!(read(&[1.0]).is_none());
 }
 
