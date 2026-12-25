@@ -1,0 +1,198 @@
+=== kinds of fill (agg3.awk)
+D	ms	kind	fills	500$+	$ filled	edge at fill, % of $	plan (out at D/3, F still) $	out at F itself $	lots in plus by the plan	way out already true	edge<=0	deep quiet the second before (<.1 %)	their plan $
+0.5	8	stood	505	371	205186	0.469	539	881	505	0	0	229	266
+0.5	8	with us	188	79	50009	0.596	195	278	188	0	0	0	0
+0.5	8	gone less	378	258	147290	0.362	229	474	355	0	0	100	28
+0.5	8	gone .25-.5	853	536	326715	0.110	-145	230	104	579	57	423	-71
+0.5	8	gone .5+	714	503	290812	-0.281	-218	-934	0	705	670	336	-86
+0.5	8	ALL	2638	1747	1020013	0.131	600	930	1152	1284	727	1088	138
+0.5	4	stood	496	362	201950	0.465	529	858	487	8	5	220	260
+0.5	4	with us	314	133	88163	0.421	210	336	248	39	26	35	2
+0.5	4	gone less	327	234	132438	0.352	214	413	280	28	17	65	22
+0.5	4	gone .25-.5	420	287	171288	0.148	-30	184	107	232	27	217	-25
+0.5	4	gone .5+	413	287	169790	-0.264	-112	-517	15	383	330	196	-51
+0.5	4	ALL	1970	1303	763631	0.207	811	1274	1137	690	405	733	208
+0.5	20	stood	520	376	209866	0.463	540	887	507	8	6	230	266
+0.5	20	with us	188	75	51062	0.477	143	223	154	24	11	0	0
+0.5	20	gone less	894	523	320201	0.164	76	397	365	431	171	99	28
+0.5	20	gone .25-.5	881	557	337619	0.071	-152	106	90	677	179	426	-72
+0.5	20	gone .5+	653	464	267004	-0.318	-179	-955	6	644	602	337	-86
+0.5	20	ALL	3136	1995	1185754	0.096	427	659	1122	1784	969	1092	136
+0.5	100	stood	492	364	203742	0.465	527	867	492	0	0	233	269
+0.5	100	with us	66	27	16836	0.639	73	101	66	0	0	0	0
+0.5	100	gone less	1897	944	620456	0.074	-191	213	358	1347	616	100	27
+0.5	100	gone .25-.5	923	572	347174	0.053	-170	47	81	745	264	428	-73
+0.5	100	gone .5+	631	454	258324	-0.329	-170	-954	3	626	581	336	-85
+0.5	100	ALL	4009	2361	1446534	0.059	70	274	1000	2718	1461	1097	137
+1	4	stood	91	68	36653	0.958	214	336	91	0	0	32	87
+1	4	with us	53	17	12904	0.801	61	98	47	4	2	1	0
+1	4	gone less	26	15	9226	0.765	43	67	23	3	3	0	0
+1	4	gone .25-.5	17	14	7790	0.468	19	33	14	3	3	5	9
+1	4	gone .5+	45	25	16307	-0.129	-10	-28	4	33	19	14	-3
+1	4	ALL	232	139	82881	0.652	327	507	179	43	27	52	93
+0.5	8 step .2	stood	644	492	270507	0.425	592	1043	642	0	0	315	298
+0.5	8 step .2	with us	183	75	47823	0.614	195	274	183	0	0	1	2
+0.5	8 step .2	gone less	548	376	217569	0.290	191	543	379	72	0	181	15
+0.5	8 step .2	gone .25-.5	1036	640	389885	0.074	-191	132	86	815	226	541	-101
+0.5	8 step .2	gone .5+	705	513	294659	-0.288	-217	-966	0	697	642	334	-85
+0.5	8 step .2	ALL	3116	2096	1220446	0.124	569	1026	1290	1584	868	1372	130
+0.3	8	stood	1860	1308	735034	0.287	1081	1816	1860	0	0	1020	642
+0.3	8	with us	628	260	173162	0.364	387	560	628	0	0	17	18
+0.3	8	gone less	4050	2371	1471315	0.136	84	1415	1626	1250	9	2074	-129
+0.3	8	gone .25-.5	4258	2327	1492629	-0.039	-970	-1179	1	4049	2802	2587	-546
+0.3	8	gone .5+	900	705	389000	-0.442	-274	-1876	0	898	900	477	-131
+0.3	8	ALL	11696	6971	4261141	0.057	308	737	4115	6197	3711	6175	-146
+1	8	stood	90	67	36360	0.958	213	334	90	0	0	31	86
+1	8	with us	40	15	10717	1.071	75	110	40	0	0	1	5
+1	8	gone less	26	14	8946	0.909	48	78	26	0	0	0	0
+1	8	gone .25-.5	26	20	11059	0.572	22	59	25	0	0	7	11
+1	8	gone .5+	124	79	48487	-0.082	-31	-59	17	91	52	44	-10
+1	8	ALL	306	195	115570	0.492	326	522	198	91	52	83	91
+
+=== cfg 0: D 0.5 %, 8 ms (agg4.awk)
+fills	2638	seconds	1943	first of its second: stood	372	gone .25+	1278	come within 8 ms after another coin's	48
+most in one 8 ms	3	in one second	22
+worth of blocks	9.6 (largest 462 of 2638)	days	22.1 (largest 240 of 2638)	coin-days	120.2 (largest 96 of 2638)	coins	17.1 (largest 325 of 2638)
+stood: blocks	6.7 (largest 133 of 505)	days	14.9 (largest 66 of 505)	coins	21.7 (largest 53 of 505)
+pierced by over .1 %, episodes a coin and side 1 s apart	1763	with a print fill within 1 s	945	without	818	their first/worst depth mean %	-0.162628	over .25	83	over .5	29
+set	x all .1	fills	2638	stood	505	gone	1567	| in 10 s over 300: fills	815	stood	228	gone	294
+set	all .2	fills	2638	stood	505	gone	1567	| in 10 s over 300: fills	575	stood	183	gone	146
+set	all .1 spaced 8 ms	fills	2638	stood	505	gone	1567	| in 10 s over 300: fills	786	stood	224	gone	273
+set	top 20 spaced	fills	1174	stood	224	gone	658	| in 10 s over 300: fills	330	stood	93	gone	104
+set	top 10 spaced	fills	472	stood	90	gone	255	| in 10 s over 300: fills	93	stood	18	gone	36
+set	top 5 spaced	fills	191	stood	38	gone	108	| in 10 s over 300: fills	8	stood	3	gone	1
+set	top 3 spaced	fills	59	stood	7	gone	34	| in 10 s over 300: fills	1	stood	0	gone	0
+
+=== cfg 1: D 0.5 %, 4 ms (agg4.awk)
+fills	1970	seconds	1358	first of its second: stood	365	gone .25+	666	come within 8 ms after another coin's	39
+most in one 8 ms	4	in one second	22
+worth of blocks	8.7 (largest 394 of 1970)	days	19.6 (largest 192 of 1970)	coin-days	123.1 (largest 75 of 1970)	coins	18.4 (largest 209 of 1970)
+stood: blocks	6.6 (largest 132 of 496)	days	14.8 (largest 66 of 496)	coins	21.4 (largest 53 of 496)
+pierced by over .1 %, episodes a coin and side 1 s apart	1604	with a print fill within 1 s	583	without	1021	their first/worst depth mean %	-0.171808	over .25	124	over .5	40
+set	x all .1	fills	1970	stood	496	gone	833	| in 10 s over 300: fills	748	stood	227	gone	176
+set	all .2	fills	1970	stood	496	gone	833	| in 10 s over 300: fills	556	stood	183	gone	93
+set	all .1 spaced 8 ms	fills	1970	stood	496	gone	833	| in 10 s over 300: fills	723	stood	224	gone	166
+set	top 20 spaced	fills	822	stood	222	gone	253	| in 10 s over 300: fills	313	stood	95	gone	58
+set	top 10 spaced	fills	345	stood	90	gone	109	| in 10 s over 300: fills	80	stood	18	gone	12
+set	top 5 spaced	fills	135	stood	37	gone	46	| in 10 s over 300: fills	7	stood	3	gone	0
+set	top 3 spaced	fills	42	stood	6	gone	10	| in 10 s over 300: fills	1	stood	0	gone	0
+
+=== D 1 %, cfg 4 = 4 ms, cfg 7 = 8 ms (agg4.awk)
+cfg 4: fills	232	seconds	164	first of its second: stood	58	gone .25+	53	come within 8 ms after another coin's	1
+cfg 4: most in one 8 ms	3	in one second	6
+cfg 4: worth of blocks	6.9 (largest 60 of 232)	days	13.9 (largest 37 of 232)	coin-days	62.3 (largest 10 of 232)	coins	15.3 (largest 28 of 232)
+cfg 4: pierced by over .1 %, episodes a coin and side 1 s apart	269	with a print fill within 1 s	61	without	208	their first/worst depth mean %	-0.296468	over .25	57	over .5	25
+cfg 7: fills	306	seconds	227	first of its second: stood	57	gone .25+	121	come within 8 ms after another coin's	1
+cfg 7: most in one 8 ms	2	in one second	6
+cfg 7: worth of blocks	7.3 (largest 68 of 306)	days	14.8 (largest 43 of 306)	coin-days	63.9 (largest 14 of 306)	coins	13.6 (largest 42 of 306)
+cfg 7: pierced by over .1 %, episodes a coin and side 1 s apart	307	with a print fill within 1 s	96	without	211	their first/worst depth mean %	-0.202419	over .25	34	over .5	19
+
+=== ticks, sticks, months, sides (agg5.awk)
+cfg	0	fills	2638	mean price step by $ %	0.0194413
+ in the 1 s after a 5 % stick starts: fills/stood/gone	25	2	6	| range of the second 5 %	25	1	10	| 2.5 %	111	9	45
+ stood	505	with <=500 $ beyond	134	>=1500	297	>=5500	207	one row	157
+ fine step fills/stood/gone	747	94	500	coarse	1891	411	1067
+ month	10	1673	380	871
+ month	11	333	40	237
+ month	12	632	85	459
+ buy	1510	304	890	sell	1128	201	677
+cfg	1	fills	1970	mean price step by $ %	0.0207521
+ in the 1 s after a 5 % stick starts: fills/stood/gone	19	1	5	| range of the second 5 %	21	1	10	| 2.5 %	93	10	29
+ stood	496	with <=500 $ beyond	134	>=1500	297	>=5500	205	one row	153
+ fine step fills/stood/gone	538	93	268	coarse	1432	403	565
+ month	10	1267	373	394
+ month	11	243	40	147
+ month	12	460	83	292
+ buy	1122	294	487	sell	848	202	346
+
+=== plan, F held still: a model (agg6.awk)
+D	ms	set	fills	plan less fee and half a step $	% of $	in plus by the plan %	gone half of D and more	500 $+: not gone / gone	their plan $
+0.5	8	38 coins	2638	501	0.049	43	1567	708 / 1039	-417
+0.5	8	top 20	1174	319	0.065	47	658	371 / 509	-167
+0.5	8	top 20, windows over 300 out	844	127	0.034	38	554	244 / 449	-142
+0.5	4	38 coins	1970	731	0.096	57	833	729 / 574	-175
+0.5	4	top 20	822	445	0.134	67	253	384 / 202	-24
+0.5	4	top 20, windows over 300 out	509	225	0.099	58	195	247 / 172	-21
+0.5	20	38 coins	3136	316	0.027	35	1534	974 / 1021	-385
+0.5	20	top 20	1437	214	0.037	37	625	541 / 497	-138
+0.5	20	top 20, windows over 300 out	1060	66	0.015	29	526	389 / 437	-124
+0.5	100	38 coins	4009	-57	-0.004	24	1554	1335 / 1026	-394
+0.5	100	top 20	1900	23	0.003	25	619	796 / 492	-137
+0.5	100	top 20, windows over 300 out	1447	-43	-0.007	19	529	593 / 440	-121
+1	4	38 coins	232	317	0.382	76	45	114 / 25	-12
+1	4	top 20	103	142	0.389	78	14	55 / 6	-4
+1	4	top 20, windows over 300 out	51	80	0.362	76	6	35 / 4	-2
+0.3	8	38 coins	11696	-94	-0.002	34	7655	2580 / 4391	-1842
+0.3	8	top 20	5282	243	0.012	37	3296	1418 / 2145	-718
+0.3	8	top 20, windows over 300 out	4281	-36	-0.002	30	2966	1067 / 1966	-644
+1	8	38 coins	306	313	0.271	64	124	116 / 79	-36
+1	8	top 20	131	150	0.297	70	48	56 / 31	-12
+1	8	top 20, windows over 300 out	74	79	0.241	66	32	35 / 23	-7
+
+=== orders sent (fills.rs)
+coin-days 1458 thin rows 72547175 deep rows 256943559 hours a coin silent past 1 s 16783 of 34992
+coins	rule	10 s: median 99th 99.9th busiest	share over 300	minute: median 99th 99.9th busiest	share over 1200	a day
+1	step 0.1 %	0 2 8 126	0.0000 % (0)	0 12 34 262	0.0000 % (0)	2076
+1	step 0.2 %	0 2 2 26	0.0000 % (0)	0 4 10 56	0.0000 % (0)	554
+1	0.1 % + silence	4 12 14 126	0.0000 % (0)	24 50 56 262	0.0000 % (0)	34207
+1	0.2 % + silence	4 10 12 26	0.0000 % (0)	24 50 56 64	0.0000 % (0)	32686
+1	0.1 %, 8 ms apart	0 2 8 98	0.0000 % (0)	0 12 32 232	0.0000 % (0)	2061
+5	step 0.1 %	2 18 50 960	0.0043 % (15)	8 84 238 1834	0.0052 % (3)	19326
+5	step 0.2 %	0 6 16 354	0.0003 % (1)	2 26 72 556	0.0000 % (0)	5245
+5	0.1 % + silence	24 42 54 960	0.0043 % (15)	146 220 262 1834	0.0052 % (3)	207277
+5	0.2 % + silence	22 40 46 354	0.0003 % (1)	138 216 232 556	0.0000 % (0)	193196
+5	0.1 %, 8 ms apart	2 16 44 598	0.0029 % (10)	8 78 222 1368	0.0052 % (3)	18789
+10	step 0.1 %	2 34 102 3110	0.0150 % (52)	18 176 576 8614	0.0260 % (15)	40660
+10	step 0.2 %	0 12 34 1392	0.0020 % (7)	4 52 166 3696	0.0052 % (3)	11168
+10	0.1 % + silence	52 76 110 3110	0.0153 % (53)	310 410 584 8614	0.0260 % (15)	433950
+10	0.2 % + silence	48 74 80 1392	0.0020 % (7)	296 396 422 3696	0.0052 % (3)	404458
+10	0.1 %, 8 ms apart	2 34 92 1876	0.0113 % (39)	18 170 524 5562	0.0208 % (12)	39443
+20	step 0.1 %	6 64 194 6398	0.0469 % (162)	38 332 1066 15332	0.0903 % (52)	82032
+20	step 0.2 %	0 22 64 3078	0.0075 % (26)	10 100 312 6568	0.0139 % (8)	22572
+20	0.1 % + silence	116 156 214 6398	0.0509 % (176)	704 838 1190 15332	0.0990 % (57)	1000283
+20	0.2 % + silence	112 146 160 3078	0.0078 % (27)	676 798 896 6568	0.0139 % (8)	940823
+20	0.1 %, 8 ms apart	6 62 182 4394	0.0408 % (141)	38 318 988 10642	0.0747 % (43)	79892
+38	step 0.1 %	12 124 380 10778	0.1539 % (532)	82 650 2208 24844	0.2917 % (168)	174215
+38	step 0.2 %	2 40 112 5708	0.0179 % (62)	18 182 572 11288	0.0312 % (18)	43652
+38	0.1 % + silence	204 294 488 10782	0.8232 % (2845)	1222 1624 2726 24890	57.4358 % (33083)	1779980
+38	0.2 % + silence	192 250 280 5712	0.0336 % (116)	1148 1384 1588 11334	28.5694 % (16456)	1649416
+38	0.1 %, 8 ms apart	12 118 348 7716	0.1337 % (462)	80 622 1948 19468	0.2448 % (141)	169273
+coin: orders a day (step 0.1 %), its busiest 10 s, posts after a silence a day
+SOLUSDC	2076	126	32131
+ZECUSDC	7068	404	17343
+XRPUSDC	1855	234	42336
+BNBUSDC	1142	216	48446
+NEARUSDC	7184	500	47693
+DOGEUSDC	2309	678	52915
+1000PEPEUSDC	6437	458	42847
+UNIUSDC	4280	408	53535
+ENAUSDC	7191	2202	47185
+HYPEUSDC	1113	62	8855
+SUIUSDC	3585	1238	53065
+WLDUSDC	6630	530	51967
+FILUSDC	4616	452	53639
+LINKUSDC	2418	578	52716
+ADAUSDC	4316	484	53841
+AAVEUSDC	3444	158	53212
+ARBUSDC	4699	1066	53486
+AVAXUSDC	2738	236	54013
+LTCUSDC	2159	250	49296
+TIAUSDC	6763	1078	49721
+BCHUSDC	2488	242	50276
+TRUMPUSDC	25381	2196	51532
+WLFIUSDC	9883	476	49418
+PENGUUSDC	3992	236	51986
+HBARUSDC	2768	496	50514
+CRVUSDC	4775	642	45343
+1000SHIBUSDC	1960	260	48057
+ETHFIUSDC	5103	318	52452
+WIFUSDC	4114	256	34335
+BOMEUSDC	4746	272	42250
+1000BONKUSDC	3884	202	40019
+KAITOUSDC	3346	396	28118
+ORDIUSDC	3052	356	32694
+BIOUSDC	3568	796	27574
+DATAIPUSDC	5992	178	19394
+TRXUSDC	70	16	13434
+NEOUSDC	2338	146	22325
+PNUTUSDC	4715	1094	27786
