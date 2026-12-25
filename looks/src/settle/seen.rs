@@ -55,7 +55,7 @@ fn events(a: &Args) -> Result<Vec<Event>> {
     )?;
     let pairs = columns(
         need(a.pairs.as_ref(), "pairs")?,
-        &["coin", "kind", "post_ms"],
+        &["coin", "post_ms"],
     )?;
     let mut out = Vec::new();
     for row in bans {
