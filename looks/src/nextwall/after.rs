@@ -65,13 +65,7 @@ const GROUPS: [(&str, Group); 4] = [
 
 /// The one moment an event votes by: moment `k`, or (`k = 0`) the first that the signal says `x` and more at. The twin's first is the
 /// first moment of an event where the cap never said 0.5 %.
-pub(crate) fn vote<'a>(
-    e: &'a Event,
-    s: Signal,
-    x: f64,
-    k: usize,
-    group: Group,
-) -> Option<&'a Moment> {
+pub(crate) fn vote(e: &Event, s: Signal, x: f64, k: usize, group: Group) -> Option<&Moment> {
     let fits = |m: &Moment| match group {
         Group::All => m.alive,
         Group::Five => m.alive && m.five,
