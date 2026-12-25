@@ -1,0 +1,37 @@
+blows of 5 % (LYNUSDT out, 0): 3970; under the ban 176; left 3794: open half 1826, shut half 1968
+open blows without a print 5 % away on the tick store: 16
+
+## coverage, open half (side of the stick = after --flip [])
+venue	traded that day	vendor has the hours	of them coins never with a liquidation file	row any side (t-5s,t-60ms]	row of the stick's side	none of the stick's side	stick's side 60 s earlier	rows of stick's side in the window, per blow
+binance_futures	1826	1810	17 of 258	618	421	1389	179	4.33
+okx_futures	1746	429	8 of 95	169	124	305	35	5.55
+bybit	1801	1285	28 of 211	376	266	1019	93	16.67
+bitget_futures	1819	1194	47 of 196	229	156	1038	45	1.50
+any of OKX / Bybit / Bitget: blows 1402, with a row 337
+
+shut half: blows 1968, liquidation rows in their windows: binance 30467 okx 7196 bybit 48478 bitget 4703
+
+## holes (hours of the open blows' windows)
+venue	hours	hours with no BTC or ETH liquidation file	of them with no coin's file either	coin-hours: trades asked, absent at the vendor	doubled rows dropped
+binance_futures	657	0	0	0 of 0	0
+okx_futures	657	22	20	939 of 1252	0
+bybit	657	14	6	330 of 1266	3
+bitget_futures	657	25	9	420 of 1280	0
+
+## side (raw `side` of the file, rows of [t0 - 1 s, end + 5 s]) and clock
+venue	rise BUY	rise SELL	fall BUY	fall SELL	rows with prints around	raw side = the larger taker side of [-200,+300] ms	rows of 100k $+	same-side volume >= row within 0.5 s	within 2 s	price inside own prints of +-30 s	receipt - own time, ms: median	p90	p99	received within 2 s	within 60 s
+binance_futures	1685	161	98	2076	19987	12826	46	41	44	37 of 46	1121	1137	2550	98.2 %	100.0 %
+okx_futures	579	26	18	725	4997	2919	2	0	2	2 of 2	1649	400044	3246561	53.8 %	78.4 %
+bybit	8400	213	531	6196	36392	23906	17	6	8	16 of 17	349	549	608	100.0 %	100.0 %
+bitget_futures	449	26	20	612	3442	1894	0	0	0	0 of 0	1318	6824	60540	75.8 %	99.0 %
+
+## by hand: the largest row of a rise and of a fall on each venue, beside the venue's own minute
+venue	stick	coin	own time ms	raw side	price	usd	minute open	high	low	close (own prints of the window)
+binance_futures	rise	BTWUSDT	1796048204783	BUY	1.6425576	286593	1.594	1.6986	1.5887	1.664
+binance_futures	fall	ARCUSDT	1791884599532	SELL	0.0257067	304366	0.02605	0.02766	0.02195	0.022
+okx_futures	rise	IRYSUSDT	1792783192091	BUY	0.29723	29337	0.2617	0.29739	0.24732	0.29126
+okx_futures	fall	FILUSDT	1792674530160	SELL	0.9615	46152	1.0038	1.0043	0.9424	0.9618
+bybit	rise	IRYSUSDT	1792783192807	BUY	0.318467	210637	0.270451	0.361708	0.25685	0.3185
+bybit	fall	XPLUSDT	1793507564869	SELL	0.07806	453460	0.08571	0.08575	0.07111	0.07673
+bitget_futures	rise	IRYSUSDT	1792769470073	BUY	0.07025	52901	0.06297	0.07628	0.06206	0.07131
+bitget_futures	fall	ENAUSDT	1791981019372	SELL	0.20415471272	92669	0.21158	0.21191	0.1883	0.19968
