@@ -1,0 +1,30 @@
+// TK-1125 verifier (H-563): own recount of the spot blows from the archive's prints. Whole numbers (price x 1e8), own reader, own reference and quiet time.
+use std::{collections::{BTreeMap,HashMap},fs,io::{BufRead,BufReader,Write},process::{Command,Stdio},sync::{Mutex,atomic::{AtomicUsize,Ordering}}};
+const DAY:i64=86_400_000;
+fn civil(d:i64)->String{let z=d+719468;let e=z.div_euclid(146097);let o=z.rem_euclid(146097);let y=(o-o/1460+o/36524-o/146096)/365;let dy=o-(365*y+y/4-y/100);let m=(5*dy+2)/153;let dd=dy-(153*m+2)/5+1;let mm=if m<10{m+3}else{m-9};format!("{:04}-{mm:02}-{dd:02}",y+e*400+i64::from(mm<=2))}
+fn px(b:&[u8])->i64{let mut v=0i64;let mut dec=-1i32;for &c in b{if c==b'.'{dec=0}else{v=v*10+i64::from(c-b'0');if dec>=0{dec+=1}}}let mut k=if dec<0{0}else{dec};while k<8{v*=10;k+=1}v}
+fn int(b:&[u8])->i64{b.iter().fold(0,|a,c|a*10+i64::from(c-b'0'))}
+struct Tape{us:Vec<i64>,p:Vec<i64>}
+fn load(path:&str)->Option<Tape>{if fs::metadata(path).is_err(){return None}let mut c=Command::new("unzip").arg("-p").arg(path).stdout(Stdio::piped()).spawn().unwrap();let mut r=BufReader::with_capacity(1<<18,c.stdout.take().unwrap());let mut l=Vec::with_capacity(200);let mut t=Tape{us:vec![],p:vec![]};loop{l.clear();if r.read_until(b'\n',&mut l).unwrap()==0{break}if !l[0].is_ascii_digit(){continue}let mut f=l.split(|&c|c==b',');f.next();let p=px(f.next().unwrap());f.next();f.next();f.next();let mut u=int(f.next().unwrap());if u<100_000_000_000_000{u*=1000}t.us.push(u);t.p.push(p)}assert!(c.wait().unwrap().success());Some(t)}
+// the coarsest of 1/2/5 x 10^k that at least 80 % of the values stand on
+fn step(v:&[i64])->i64{let mut best=0;let mut d=1i64;let Some(&f)=v.first()else{return 0};while d<=f/10{for m in[1,2,5]{let c=d*m;if c<=f/10{let off=v.iter().filter(|x|*x%c!=0).count();if off*5<=v.len(){best=best.max(c)}}}d*=10}best}
+fn main(){let a:Vec<String>=std::env::args().collect();let w="/dev/shm/tk1125-spot-market/trades";let thr:usize=a[1].parse().unwrap();
+ let mut pairs:BTreeMap<String,Vec<(i64,f64,i64,i64)>>=BTreeMap::new();for l in fs::read_to_string("/data/tk1125/spot-market/days.tsv").unwrap().lines().skip(1){let f:Vec<&str>=l.split('\t').collect();if f[5]=="0"{continue}pairs.entry(f[0].into()).or_default().push((f[3].parse().unwrap(),f[4].parse().unwrap(),f[9].parse().unwrap(),px(f[10].as_bytes())))}
+ let mut list:Vec<_>=pairs.into_iter().filter(|(_,d)|d.iter().any(|x|x.1>=0.029)).collect();if a.len()>2{list.retain(|x|a[2].split(',').any(|q|q==x.0))}
+ let next=AtomicUsize::new(0);let out=Mutex::new(Vec::<String>::new());let near=Mutex::new(Vec::<String>::new());let tot=Mutex::new((0usize,0usize,0usize));
+ std::thread::scope(|s|{for _ in 0..thr{s.spawn(||{loop{let k=next.fetch_add(1,Ordering::Relaxed);let Some((sym,days))=list.get(k)else{break};let mut quiet=[i64::MIN/2;2];let mut qus=[i64::MIN/2;2];let mut prev:Option<(i64,Tape)>=None;let mut ev=vec![];let mut nr=vec![];let(mut np,mut nd,mut du)=(0,0,0usize);
+  for(i,&(d,range,_,_))in days.iter().enumerate(){if range<0.029{continue}let Some(t)=load(&format!("{w}/{sym}-aggTrades-{}.zip",civil(d)))else{continue};nd+=1;np+=t.us.len();
+   // what stands before the day: yesterday's prints if read, else the last traded price of the candles
+   let(mut us,mut p)=(vec![],vec![]);match prev.take(){Some((pd,pt))if pd==d-1=>{let c=pt.us.len().saturating_sub(1);let from=pt.us.partition_point(|&x|x<=d*DAY*1000-1_500_000).saturating_sub(1).min(c);us.extend_from_slice(&pt.us[from..]);p.extend_from_slice(&pt.p[from..])}_=>{if i>0{us.push(days[i-1].2*1000);p.push(days[i-1].3)}}}
+   let s0=us.len();us.extend_from_slice(&t.us);p.extend_from_slice(&t.p);let st=step(&t.p);let mut j=0usize;let mut ju=0usize;let mut worst=0.0f64;
+   for i in s0..us.len(){let ms=us[i].div_euclid(1000);while j+1<us.len()&&us[j+1].div_euclid(1000)<=ms-1000{j+=1}while ju+1<us.len()&&us[ju+1]<=us[i]-1_000_000{ju+=1}
+    if us[j].div_euclid(1000)<=ms-1000{let r=p[j];let mv=p[i]as f64/r as f64-1.0;if mv.abs()>worst.abs(){worst=mv}for(q,hit)in[(0,p[i]*100<=r*95),(1,p[i]*100>=r*105)]{if hit&&ms-quiet[q]>60_000{quiet[q]=ms;ev.push(format!("{sym}\t{d}\t{}\t{ms}\t{:.4}\t{}\t{st}\t{}",if q==0{1}else{-1},mv*100.0,us[j].div_euclid(1000),r))}}}
+    if us[ju]<=us[i]-1_000_000{let r=p[ju];for(q,hit)in[(0,p[i]*100<=r*95),(1,p[i]*100>=r*105)]{if hit&&us[i]-qus[q]>60_000_000{qus[q]=us[i];du+=1}}}}
+   if range<0.048&&range>=0.0465{nr.push(format!("near\t{sym}\t{}\t{:.4}\t{:.4}\t{}",civil(d),range*100.0,worst*100.0,t.us.len()))}
+   prev=Some((d,t))}
+  out.lock().unwrap().extend(ev);near.lock().unwrap().extend(nr);let mut z=tot.lock().unwrap();z.0+=nd;z.1+=np;z.2+=du}});}});
+ let mut o=out.into_inner().unwrap();o.sort();let mut f=fs::File::create("mine.tsv").unwrap();for l in &o{writeln!(f,"{l}").unwrap()}let mut n=near.into_inner().unwrap();n.sort();fs::write("near.tsv",n.join("\n")).unwrap();let z=tot.into_inner().unwrap();
+ // against theirs
+ let mut th:HashMap<(String,String,i64),(String,String)>=HashMap::new();for l in fs::read_to_string("/data/tk1125/spot-market/blows.tsv").unwrap().lines().skip(1){let f:Vec<&str>=l.split('\t').collect();if f[0]=="5"&&(a.len()<3||a[2].split(',').any(|q|q==f[1])){th.insert((f[1].into(),f[3].into(),f[4].parse().unwrap()),(f[5].into(),f[8].into()));}}
+ let(mut same,mut refd,mut extra)=(0,0,vec![]);for l in &o{let f:Vec<&str>=l.split('\t').collect();match th.remove(&(f[0].into(),f[2].into(),f[3].parse().unwrap())){Some((m,r))=>{same+=1;if r!=f[5]||(m.parse::<f64>().unwrap()-f[4].parse::<f64>().unwrap()).abs()>0.0002{refd+=1;if refd<6{println!("  other reference: {l} | theirs {m} {r}")}}}None=>extra.push(l.clone())}}
+ println!("pair-days {} prints {} | mine {} (falls {}) | by whole microseconds {} | same {} | another reference or size {} | only mine {} | only theirs {}",z.0,z.1,o.len(),o.iter().filter(|l|l.split('\t').nth(2)==Some("1")).count(),z.2,same,refd,extra.len(),th.len());for e in extra.iter().take(12){println!("  only mine {e}")}for e in th.iter().take(12){println!("  only theirs {e:?}")}}
