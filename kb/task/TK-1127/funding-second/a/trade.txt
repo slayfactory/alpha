@@ -1,0 +1,3 @@
+A-shut2026: coin-stamps 744, PRED off the paid rate by over 10 % on 0, paid rate on the cap on 27
+A-shut2026: trade: fills 216, mean -0.032 %, by day -0.138 .. +0.074, won 52, without the best day -11.61 % -> DOES NOT PAY; one 500 $ deposit: 194 fills, -30 $, -23 $ a month, largest fall 95 $
+A-shut2026: trade, PRED within 10 % of paid: fills 216, mean -0.032 %, by day -0.138 .. +0.074, won 52, without the best day -11.61 % -> DOES NOT PAY; one 500 $ deposit: 194 fills, -30 $, -23 $ a month, largest fall 95 $
