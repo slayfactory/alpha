@@ -10,6 +10,7 @@ mod markmech;
 mod markspot;
 mod pulled;
 mod spent;
+mod wallfive;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -205,6 +206,8 @@ struct FadeBookArgs {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
+    WallFive(wallfive::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
@@ -282,6 +285,10 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::MarkMech(a) => markmech::run(&a),
+        Cmd::WallFive(a) => {
+            println!("{}", wallfive::run(&a)?);
+            Ok(())
+        }
         Cmd::Behind(a) => {
             let line = behind::run(&behind::Args {
                 runs: a.run,
