@@ -43,12 +43,18 @@ pub fn run(a: &Args) -> Result<String> {
     let orders = orders::read(&a.out.join("orders.tsv"))?;
     let mut x: Vec<Print> = Vec::new();
     let mut gains: Vec<(f64, &Order)> = Vec::new();
-    for o in orders.iter().filter(|o| o.fine && o.filled) {
-        let mut source = Source::new(a, &o.coin)?;
-        source.around(o, &mut x);
-        let r = sim::run(o, &x, sim::fill_at(o, &x), row, &mode);
-        if r.pnl - o.live > 0.5 {
-            gains.push((r.pnl - o.live, o));
+    // one tape a coin, its orders in the order of their send (the store's tape only walks forward)
+    let mut lots: Vec<&Order> = orders.iter().filter(|o| o.fine && o.filled).collect();
+    lots.sort_by(|a, b| (&a.coin, a.t_send).cmp(&(&b.coin, b.t_send)));
+    for coin in lots.chunk_by(|a, b| a.coin == b.coin) {
+        let Some(first) = coin.first() else { continue };
+        let mut source = Source::new(a, &first.coin)?;
+        for o in coin {
+            source.around(o, &mut x);
+            let r = sim::run(o, &x, sim::fill_at(o, &x), row, &mode);
+            if r.pnl - o.live > 0.5 {
+                gains.push((r.pnl - o.live, o));
+            }
         }
     }
     gains.sort_by(|a, b| b.0.total_cmp(&a.0));
