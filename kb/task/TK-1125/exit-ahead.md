@@ -6,7 +6,7 @@ Owner: «так давай заново. мы щас ищем взлом для 
 
 ## Answer
 
-**Partly: a sell sent before the fill cuts the losing lots (-1 002 -> -101 $ a grid, 60 of 179 turn to plus), but the same sell is hit on 228 orders a grid that never fill and loses 381 $ there (-534 $ of minuses). The account's minuses grow to -1 198 $, and at 8 ms of flight no row beats live. A take of 2.5 % sent on the news of the fill, on live's own clock, cuts the minuses by a fifth (-1 002 -> -812 $) and costs 87 $ of 949 [-314 .. +121].**
+**Partly: a sell sent before the fill cuts the losing lots (-1 002 -> -101 $ a grid, 60 of 179 turn to plus), net; those still in minus -665 $, but the same sell is hit on 228 orders a grid that never fill and loses 381 $ there (-534 $ of minuses). The account's minuses grow to -1 198 $, and at 8 ms of flight no row beats live. A take of 2.5 % sent on the news of the fill, on live's own clock, cuts the minuses by a fifth (-1 002 -> -812 $; net of the same losing lots -574 $) and costs 87 $ of 949 [-314 .. +121].**
 
 Cell 3404, four grids, $ of a 500 $ deposit (sum / 4), measured on the tape. The pre-sent row was named by its reason before the first run: sell goes out when the price is back within 1 % of the order's price, k = half of the stick's largest 1-s move.
 
@@ -45,7 +45,7 @@ Cell 3404, four grids, $ of a 500 $ deposit (sum / 4), measured on the tape. The
 | with the entry, half 1-s move | 173 / 357 | 61 | 131 | +760 | -104 |
 
 - "Filled while the entry is not" (never-filled orders only): 228 of 466 a grid (49 %) in the best-founded row.
-- With market closes that row is 954 $ (live 949 $). 122 sells covered by the entry make +1 062 $, 228 not covered -381. 81 of the 122 covers fill within 8 ms of the send. A second trade on the same milliseconds, not an exit.
+- With market closes that row is 954 $ (live 949 $). 122 orders whose sell the entry covered make +1 062 $, of it +1 035 the sells; 228 not covered -381. 81 of the 122 covers fill within 8 ms of the send. A second trade on the same milliseconds, not an exit.
 - Size: the sell is never larger than the entry (the lot's $; never filled: 5 $ / (stop + 4.9 bps of fees), at most 500 $). A stop of the sold part takes the entry back.
 
 **Rows (item 3).** Half of the lot: 1 100 $, minuses -929, fall 41. Stop to entry after +2 %: 1 170 $, minuses -1 089, fall 48. At live's fall the pre-sent best is 1 274 $, take 2 ms +2.5 % is 1 519 $.

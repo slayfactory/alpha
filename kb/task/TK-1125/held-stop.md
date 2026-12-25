@@ -1,12 +1,24 @@
 # TK-1125 / H-583: a stop (and a take) that the exchange holds from the start (a look, 26.12.2026)
 
-Owner: «где купить в конце палки так чтобы ебало себе не сломать если что». A look on seen days (1 October - 18 December 2026), not verified, no word.
+Owner: «где купить в конце палки так чтобы ебало себе не сломать если что». A look on seen days (1 October - 18 December 2026), two rows and the moments redone by the verifier, the take rows not; no word.
 
-**A stop held by the exchange does not make a wrong stick cheaper in sum: 1 263 $ at 4 ms from the trigger against 1 277 $ of the robot's own stop at the same price; the worst lot -11.8 against -13.6 $, stops of 10 $ and more 4.5 against 6.2 a grid. A held take that sells at the market takes 34 - 160 $ away.**
+**A stop held by the exchange does not make a wrong stick cheaper in sum: 1 263 $ at 4 ms from the trigger against 1 277 $ of the robot's own stop at the same price; the tail is not better either: by the worst print of that ms, the rule that lands on the book, 883 against 919 $, worst -18.5 against -17.4 $, stops of 10 $ and more 21.5 against 21.2. A held take that sells at the market takes 57 - 193 $ away against the same held stop without it (86 / 134 / 158 $ at 4 ms).**
 
 Thesis. See: the robot's stop leaves 8 ms after the fill at the earliest (4 ms of news, 4 ms of way), 77 of 184.5 stops a grid come within 0.1 s. Do: a reduce-only stop sent together with the entry, held by the exchange (the price cannot reach it without passing our limit). Why: the way of the news is saved. If false: the price comes back inside those milliseconds and the early stop only sells the bottom.
 
-It is false that way: with 0 ms from the trigger the stops cost -910 $, with 1 ms -565, with 2 ms -503, with 4 ms -635, with 8 ms -727, with 20 ms -873. The first print after the trigger is the hole; the best moment is 1 - 2 ms later, and nobody chooses it: how fast an exchange's own trigger acts was not measured and is not promised.
+It is false that way: with 0 ms from the trigger the stops cost -910 $, with 1 ms -565, with 2 ms -503, with 4 ms -635, with 8 ms -727, with 20 ms -873. 0 ms is the worst under three price rules; the best at 1 - 2 ms is only the rule «first print after», the bounce's own print; by the last print before or the worst of the ms the best is 8 ms (verifier). How fast an exchange's own trigger acts was not measured and is not promised.
+
+| stops, $ a grid | first print after (this page) | last print before | worst print of that ms |
+|---|---|---|---|
+| held 0 ms | -910 | -1 095 | -1 088 |
+| held 1 ms | -565 | -981 | -1 044 |
+| held 2 ms | -503 | -919 | -1 022 |
+| held 4 ms | -635 | -878 | -1 015 |
+| held 8 ms | -727 | -857 | -926 |
+| held 20 ms | -873 | -969 | -992 |
+| robot 4 / 4 | -621 | -839 | -979 |
+
+The book says -949 for the robot's stops, worst -17.4: the third rule lands there, this page's does not. On the venue's raw trades (41 coin-days) the order of the moments is the same.
 
 Lots of cell 3404 (one clock), four grids, sum / 4, $ of a 500 $ deposit. Every row but the first is priced by the first print of our side at or after the moment (tape); the first by the book, so it is not comparable with the others. Lots that were not stopped keep their stored result. Take: triggers at + k %, then the market; not there if the price stood beyond it between the order's arrival and the fill.
 

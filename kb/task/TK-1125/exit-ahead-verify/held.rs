@@ -1,0 +1,42 @@
+// TK-1125 H-583, the verifier's own reader: a stop held by the exchange against the robot's. hs [raw dir]: with it the prints of the raw files replace the store's
+use std::{collections::{BTreeMap, HashMap}, sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex}};
+extern "C" { fn ZSTD_decompress(d: *mut u8, dc: usize, s: *const u8, sc: usize) -> usize; }
+const DAY: i64 = 86_400_000; const FEE: f64 = 4.9e-4;
+#[derive(Clone, Copy)] struct P { t: i64, p: f64, bm: bool }
+fn unz(s: &[u8], n: usize) -> Vec<u8> { let mut o = vec![0u8; n]; assert_eq!(unsafe { ZSTD_decompress(o.as_mut_ptr(), n, s.as_ptr(), s.len()) }, n); o }
+fn vi(b: &[u8], i: &mut usize) -> u64 { let (mut r, mut s) = (0u64, 0); loop { let c = b[*i]; *i += 1; r |= u64::from(c & 0x7f) << s; if c < 0x80 { return r } s += 7 } }
+fn date(d: i64) -> String { let z = d + 719_468; let e = z.div_euclid(146_097); let o = z.rem_euclid(146_097); let y = (o - o / 1460 + o / 36_524 - o / 146_096) / 365; let doy = o - (365 * y + y / 4 - y / 100); let mp = (5 * doy + 2) / 153; let m = if mp < 10 { mp + 3 } else { mp - 9 }; format!("{:04}-{m:02}-{:02}", y + e * 400 + i64::from(m <= 2), doy - (153 * mp + 2) / 5 + 1) }
+fn store(coin: &str, d: i64) -> Vec<P> { assert!((20_727..=20_805).contains(&d)); let b = std::fs::read(format!("/data/p42-tk599/tick-store/{coin}/{coin}-{}.tk", date(d))).unwrap(); let u = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap()) as usize; let a = unz(&b[96..96 + u(68)], u(64)); let (mut px, g) = (i64::from_le_bytes(a[0..8].try_into().unwrap()), i64::from_le_bytes(a[8..16].try_into().unwrap())); let (mut i, mut off) = (16, 0u64);
+    (0..u(28)).map(|_| { let z = vi(&a, &mut i); px += ((z >> 1) as i64 ^ -((z & 1) as i64)) * g; let w = vi(&a, &mut i); off += w >> 1; P { t: d * DAY + off as i64, p: px as f64 / 1e8, bm: w & 1 == 1 } }).collect() }
+struct L { ph: usize, coin: String, t: i64, out: i64, sd: f64, p: f64, stop: f64, usd: f64, real: f64, st: bool }
+const MODES: [&str; 5] = ["first after", "worst of that ms", "last before", "worse of last and first", "first after, 5 ms wide worst"];
+fn main() {
+    let raw = std::env::args().nth(1); let same = std::env::args().nth(2).is_some(); // a second word: the store's prints, only the coin-days the raw dir has
+    let s = std::fs::read_to_string("/data/tk1125/one-clock/out/f1/lots.tsv").unwrap(); let h: HashMap<&str, usize> = s.lines().next().unwrap().split('\t').enumerate().map(|(i, x)| (x, i)).collect();
+    let mut by: BTreeMap<(String, i64), Vec<L>> = BTreeMap::new();
+    for l in s.lines().skip(1) { let f: Vec<&str> = l.split('\t').collect(); let n = |c: &str| f[h[c]].parse::<f64>().unwrap(); let t = n("t_in_ms") as i64; by.entry((f[h["coin"]].into(), t.div_euclid(DAY))).or_default().push(L { ph: n("phase") as usize / 250, coin: f[h["coin"]].into(), t, out: n("t_out_ms") as i64, sd: n("sd").signum(), p: n("p_in"), stop: n("stop_px"), usd: n("size_usd"), real: n("usd_real"), st: f[h["how"]] == "4" }) }
+    // the moments: (from the trigger d) or the robot (news, flight)
+    let ways: Vec<(String, i64, i64)> = [(4, 4), (0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 6), (0, 8), (0, 20)].iter().map(|&(n, d)| (if n > 0 { "robot 4/4".to_string() } else { format!("held {d}") }, n, d)).collect();
+    let ks: Vec<_> = by.iter().collect(); let nx = AtomicUsize::new(0); #[allow(clippy::type_complexity)] let res: Mutex<Vec<(usize, i64, String, bool, f64, Vec<f64>, Vec<i64>, i64, i64, bool)>> = Mutex::new(vec![]);
+    std::thread::scope(|sc| { for _ in 0..4 { sc.spawn(|| loop { let j = nx.fetch_add(1, Relaxed); if j >= ks.len() { break } let ((coin, d), ls) = ks[j];
+        let x: Vec<P> = match &raw { None => store(coin, *d), Some(dir) if same => { if !std::path::Path::new(&format!("{dir}/{coin}-{d}.tsv")).exists() { continue } store(coin, *d) } Some(dir) => { let Ok(t) = std::fs::read_to_string(format!("{dir}/{coin}-{d}.tsv")) else { continue }; let mut v: Vec<P> = t.lines().map(|l| { let f: Vec<&str> = l.split('\t').collect(); P { t: f[0].parse().unwrap(), p: f[1].parse().unwrap(), bm: f[2] == "1" } }).collect(); v.sort_by_key(|p| p.t); v } };
+        for l in ls { let side = l.sd > 0.0; let i0 = (x.partition_point(|p| p.t < l.t)..x.len()).find(|&i| x[i].bm == side && l.sd * (x[i].p - l.p) < 0.0).unwrap(); assert_eq!(x[i0].t, l.t, "{coin}");
+            let mut v = vec![]; let mut lag = vec![]; let mut tr = -1; let mut exit = -1; let mut early = false;
+            if l.st { let i = (i0..x.len()).find(|&i| l.sd * (x[i].p - l.stop) <= 1e-12).unwrap(); tr = x[i].t - l.t; assert!(x[i].t <= l.out); let usd = |p: f64| l.usd * (l.sd * (p / l.p - 1.0) - FEE); let worse = |a: f64, b: f64| if l.sd * (a - b) < 0.0 { a } else { b };
+                for (_, n, fl) in &ways { let ts = x[i].t.max(l.t + n) + fl; let z = (i + 1..x.len()).find(|&k| x[k].t >= ts && x[k].bm == side).unwrap(); let last = (i0..=x.partition_point(|p| p.t < ts).saturating_sub(1).max(i)).rev().find(|&k| x[k].bm == side).unwrap();
+                    let w = |a: i64| x[z..].iter().take_while(|p| p.t <= x[z].t + a).filter(|p| p.bm == side).fold(x[z].p, |m, p| worse(m, p.p)); lag.push(x[z].t - ts); if *n == 4 { exit = x[z].t - l.out }
+                    let lp = if *n == 0 && *fl == 0 { x[z.min(i + 1)..].iter().take_while(|p| p.t == x[i].t).filter(|p| p.bm == side).fold(x[i].p, |m, p| worse(m, p.p)) } else { x[last].p };
+                    for p in [x[z].p, w(0), lp, worse(lp, x[z].p), w(5)] { v.push(usd(p)) } } early = tr < 100 }
+            else { v = vec![l.real; ways.len() * MODES.len()] }
+            res.lock().unwrap().push((l.ph, l.t, l.coin.clone(), l.st, l.real, v, lag, tr, exit, early)); } }); } });
+    let mut r = res.into_inner().unwrap(); r.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1))); let st: Vec<_> = r.iter().filter(|a| a.3).collect();
+    println!("lots {} stops {} of them trigger in the fill's ms {} within 100 ms {}; robot's exit ms = the stored one on {}, off on {}", r.len(), st.len(), st.iter().filter(|a| a.7 == 0).count(), st.iter().filter(|a| a.7 < 100).count(), st.iter().filter(|a| a.8 == 0).count(), st.iter().filter(|a| a.8 != 0).count());
+    let live: f64 = r.iter().map(|a| a.4).sum::<f64>() / 4.0; println!("book price: live {live:.0}, stops {:.0}", st.iter().map(|a| a.4).sum::<f64>() / 4.0);
+    println!("way | price rule | $ | minuses | stops $ | worst | 10 and more | stops within 100 ms $ | later stops $");
+    for (w, (n, _, _)) in ways.iter().enumerate() { for (m, mn) in MODES.iter().enumerate() { let g = |a: &(usize, i64, String, bool, f64, Vec<f64>, Vec<i64>, i64, i64, bool)| a.5[w * MODES.len() + m]; let all: Vec<f64> = r.iter().map(g).collect();
+        println!("{n} | {mn} | {:.0} | {:.0} | {:.0} | {:.1} | {:.1} | {:.0} | {:.0}", all.iter().sum::<f64>() / 4.0, all.iter().filter(|u| **u < 0.0).sum::<f64>() / 4.0, st.iter().map(|a| g(a)).sum::<f64>() / 4.0, all.iter().copied().fold(0.0, f64::min), all.iter().filter(|u| **u <= -10.0).count() as f64 / 4.0, st.iter().filter(|a| a.9).map(|a| g(a)).sum::<f64>() / 4.0, st.iter().filter(|a| !a.9).map(|a| g(a)).sum::<f64>() / 4.0) } }
+    print!("wait for the print, ms, p50 / p75 / p90 / p99:"); for (w, (n, _, _)) in ways.iter().enumerate() { let mut q: Vec<i64> = st.iter().map(|a| a.6[w]).collect(); q.sort(); print!(" {n}: {} / {} / {} / {};", q[q.len() / 2], q[q.len() * 3 / 4], q[q.len() * 9 / 10], q[q.len() * 99 / 100]) } println!();
+    if raw.is_none() { // coin-days by how much the rows held 0 / 1 / 2 / 4 and the robot differ on them
+        let mut c: BTreeMap<(String, i64), f64> = BTreeMap::new(); for a in &st { let k = MODES.len(); let q = [a.5[0], a.5[k], a.5[2 * k], a.5[3 * k], a.5[5 * k]]; *c.entry((a.2.clone(), a.1.div_euclid(DAY))).or_default() += q.iter().copied().fold(f64::MIN, f64::max) - q.iter().copied().fold(f64::MAX, f64::min) }
+        let mut v: Vec<_> = c.into_iter().collect(); v.sort_by(|a, b| b.1.total_cmp(&a.1)); let tot: f64 = v.iter().map(|a| a.1).sum(); let mut s = 0.0; let mut o = String::new(); for ((k, d), u) in &v { s += u; let w: Vec<String> = by[&(k.clone(), *d)].iter().map(|l| format!("{}:{}", l.t - 50, l.out + 3000)).collect(); o += &format!("{k}\t{d}\t{}\t{:.3}\t{}\n", date(*d), s / tot, w.join(",")) } std::fs::write("days.tsv", o).unwrap(); println!("coin-days with a stop {}, for 0.8 of the spread {}", v.len(), { let mut s = 0.0; v.iter().take_while(|a| { s += a.1; s < 0.8 * tot }).count() + 1 }) }
+}

@@ -1,0 +1,91 @@
+diff --git a/eav3.rs b/eav4.rs
+index ce43eb1..5e54e36 100644
+--- a/eav3.rs
++++ b/eav4.rs
+@@ -28,11 +28,11 @@ impl T { fn rd(f: &str) -> T { let s = std::fs::read_to_string(f).unwrap_or_else
+ #[derive(Clone)] struct O { grid: i64, coin: String, sd: f64, send: i64, gone: i64, px: f64, step: f64, m1: f64, fine: bool, filled: bool, usd: f64, stop: f64, net: f64, out: i64, how: i64 }
+ #[derive(Clone, Copy, PartialEq)] enum K { Live, Aft(i64), Pre(f64) } // Pre(9.0) = with the entry
+ #[derive(Clone, Copy)] struct R { k: K, take: f64, share: f64 } // take 0 = half of the 1-s move
+-#[derive(Clone, Copy)] struct V { f: i64, strict: bool, stopms: bool, rej: u8, refill: u8, die: bool, market: bool, moved: bool }
++#[derive(Clone, Copy)] struct V { f: i64, strict: bool, stopms: bool, rej: u8, refill: u8, die: bool, market: bool, moved: bool, both: bool, after: bool }
+ // stopms: a lot that ends by its stop: nothing from the whole ms on in which the stop's price prints (first such print from the news of the fill on)
+ // rej: 0 = last print through (any side), 1 = never, 2 = last print of the other side through (a taker buy at or under a bought price)
+ // refill: 0 = the stored result, 1 = none (lot gone), strict: the ms of arrival does not pay; stopms: the take is dead from the ms the stop's price prints
+-#[derive(Clone, Copy, Default)] struct X { pnl: f64, pos: bool, naked: f64, npnl: f64, nst: bool, stood: bool, sent: bool, fate: u8 } // fate 0 kept, 1 refilled, 2 rejected, 3 rests unfilled
++#[derive(Clone, Copy, Default)] struct X { pnl: f64, pos: bool, naked: f64, npnl: f64, nst: bool, two: bool, own: bool, n8: bool, stood: bool, sent: bool, fate: u8 } // fate 0 kept, 1 refilled, 2 rejected, 3 rests unfilled
+ 
+ fn thr(o: &O, p: &P) -> bool { o.sd * (p.p - o.px) < 0.0 }
+ fn worst(o: &O, x: &[P], t: i64, sell: bool) -> Option<(usize, f64)> { // close by market: first print of that taker side, worst of its ms
+@@ -57,7 +57,7 @@ fn sim(o0: &O, x: &[P], r: &R, v: &V, base: i64) -> X {
+     let bey = |p: &P| p.bm == (o.sd < 0.0) && o.sd * (p.p - lim) >= o.step * (1.0 - 1e-6);
+     let cancel = o.gone + f - base;
+     let stand = match r.k { K::Aft(d) => { if !o.filled { return z } o.gone + if f > base { d.max(f) } else { d } } K::Pre(a) if a > 1.0 => o.send + f,
+-        K::Pre(a) => { let s = x.partition_point(|p| p.t < o.send); match (s..x.len()).take_while(|&i| if o.filled { i <= fi } else { x[i].t < cancel }).find(|&i| o.sd * (x[i].p / o.px - 1.0) <= a + 1e-12) { Some(i) => x[i].t + f, None => { if o.filled { z.pnl = live; z.pos = true } return z } } } K::Live => unreachable!() };
++        K::Pre(a) => { let s = x.partition_point(|p| if v.after { p.t <= o.send } else { p.t < o.send }); match (s..x.len()).take_while(|&i| if o.filled { i <= fi } else { x[i].t < cancel }).find(|&i| o.sd * (x[i].p / o.px - 1.0) <= a + 1e-12) { Some(i) => { z.own = x[i].t == o.send; x[i].t + f } None => { if o.filled { z.pnl = live; z.pos = true } return z } } } K::Live => unreachable!() };
+     z.sent = true; z.stood = o.filled && stand < o.gone;
+     let on = |t: i64| if v.strict { t > stand } else { t >= stand };
+     let mut left = o.usd * r.share / o.px; let mut sold = 0.0; let mut t1 = None; let mut cov = None;
+@@ -65,14 +65,14 @@ fn sim(o0: &O, x: &[P], r: &R, v: &V, base: i64) -> X {
+         let sp = lim * (1.0 + o.sd * o.stop);
+         for i in x.partition_point(|p| p.t < stand)..x.len() { let p = &x[i];
+             if (o.filled && i >= fi) || (!o.filled && p.t >= cancel) { break }
+-            if let Some(t) = t1 { if p.t >= t + f { if v.market { break } if o.sd * (p.p - sp) >= 0.0 { if let Some((j, w)) = worst(&o, x, p.t + f, false) { if !o.filled || j < fi { cov = Some(w); z.nst = true } } break } } }
++            if let Some(t) = t1 { if p.t >= t + f { if v.market { break } if o.sd * (p.p - sp) >= 0.0 { if let Some((j, w)) = worst(&o, x, p.t + f, false) { if !o.filled || j < fi { cov = Some(w); z.nst = true } else { z.two = true; if v.both { cov = Some(w) } } } break } } }
+             if on(p.t) && bey(p) && left > 0.0 { let c = p.q.min(left); left -= c; sold += c; t1.get_or_insert(p.t); } }
+         if let Some(t) = t1 {
+             if v.market { cov = Some(worst(&o, x, t + f, false).map_or(x[x.len() - 1].p, |a| a.1)) } else if cov.is_none() && !o.filled { cov = Some(worst(&o, x, cancel, false).map_or(x[x.len() - 1].p, |a| a.1)) }
+             let (c, fee) = cov.map_or((o.px, MK), |c| (c, TK)); z.naked = sold * o.px; z.npnl = sold * (o.sd * (lim - c) - lim * MK - c * fee); z.pnl = z.npnl; z.pos = true }
+     }
+     if !o.filled || z.nst { return z }
+-    z.pos = true; let mut long = o.usd; if sold > 0.0 { if v.market { left = 0.0 } else { long = (o.usd - sold * o.px).max(0.0) } } left = left.min(long / o.px);
++    z.n8 = o.gone - o.send < 8; z.pos = true; let mut long = o.usd; if sold > 0.0 { if v.market { left = 0.0 } else if v.both && z.two { } else { long = (o.usd - sold * o.px).max(0.0) } } left = left.min(long / o.px);
+     let sp = o.px * (1.0 - o.sd * o.stop); let mut got = 0.0;
+     let ts = if v.stopms && o.how == 4 { x[fi + 1..].iter().find(|p| p.t >= o.gone + base && o.sd * (p.p - sp) <= 0.0).map_or(o.out - f, |p| p.t) } else { i64::MAX };
+     for p in &x[fi + 1..] { if p.t > o.out - f || p.t >= ts || left <= 0.0 { break }
+@@ -124,10 +124,10 @@ fn main() {
+     for d in [2, 4, 8] { for k in [2.0, 2.5, 3.0, 0.0] { rows.push((format!("aft{d} {}", tn(k)), R { k: K::Aft(d), take: k, share: 1.0 })) } }
+     for a in [0.003, 0.005, 0.01, 9.0] { for k in [2.0, 2.5, 3.0, 0.0] { rows.push((format!("pre{} {}", if a > 1.0 { "send".into() } else { format!("{:.1}", a * 100.0) }, tn(k)), R { k: K::Pre(a), take: k, share: 1.0 })) } }
+     rows.push(("pre1.0 half1s halflot".into(), R { k: K::Pre(0.01), take: 0.0, share: 0.5 }));
+-    let b0 = V { f: base, strict: false, stopms: false, rej: 0, refill: 0, die: false, market: false, moved: false };
++    let b0 = V { f: base, strict: false, stopms: false, rej: 0, refill: 0, die: false, market: false, moved: false, both: false, after: false };
+     let mut vs: Vec<(&str, V)> = vec![("base", b0), ("arrival ms does not pay", V { strict: true, ..b0 }), ("stop's ms does not pay", V { stopms: true, ..b0 }), ("both", V { strict: true, stopms: true, ..b0 }), ("naked by market", V { market: true, ..b0 })];
+-    if which == "a" { for f in [8, 20] { let e = V { f, ..b0 }; let n = |s: &'static str, t: &'static str| if f == 8 { s } else { t };
+-        vs.push((n("8 report", "20 report"), e)); vs.push((n("8 engine: arrival ms dead", "20 engine: arrival ms dead"), V { moved: true, strict: true, ..e })); vs.push((n("8 no reject", "20 no reject"), V { rej: 1, ..e })); vs.push((n("8 reject by the ask", "20 reject by the ask"), V { rej: 2, ..e })); vs.push((n("8 late lots gone", "20 late lots gone"), V { refill: 1, ..e })); vs.push((n("8 unfilled die at arrival", "20 unfilled die at arrival"), V { die: true, ..e })); } }
++    vs.truncate(1); vs.push(("both trade", V { both: true, ..b0 })); vs.push(("trigger after the send's ms", V { after: true, ..b0 })); vs.push(("both and after", V { both: true, after: true, ..b0 }));
++    rows.retain(|r| r.0 == "live" || r.0 == "pre1.0 half1s" || r.0 == "pre0.3 half1s");
+     // walk
+     let mut by: BTreeMap<String, Vec<usize>> = BTreeMap::new(); for (i, o) in os.iter().enumerate() { if o.fine || which == "a" { by.entry(o.coin.clone()).or_default().push(i) } }
+     let cs: Vec<Vec<usize>> = by.into_values().collect(); let nx = AtomicUsize::new(0); let res: Mutex<Vec<(usize, Vec<X>, f64)>> = Mutex::new(vec![]); let nr = rows.len();
+@@ -142,14 +142,11 @@ fn main() {
+         let lv = col(vi, 0); let ls = sums(&keep, &lv, &grids, true); let mut above = 0; let mut best = (f64::MIN, 0);
+         println!("\n## {vn}: live {:.0} / {:.0} / {:.0}", ls.usd, ls.minus, ls.fall); if vi >= 5 { let c = |k: u8| res.iter().enumerate().filter(|(i, a)| keep[*i].fine && keep[*i].filled && a.1[vi * nr].fate == k).map(|(i, _)| i).collect::<Vec<_>>(); for k in 0..4 { let l = c(k); println!("  fate {k} (0 kept 1 refilled 2 rejected 3 rests unfilled): {} lots, stored $ a grid {:.0}", l.len(), l.iter().map(|&i| keep[i].net * keep[i].usd).sum::<f64>() / gf) } }
+         for r in 1..nr { let c = col(vi, r); let s = sums(&keep, &c, &grids, true); if s.usd > ls.usd && !(which == "b" && (rows[r].0.starts_with("aft2") || rows[r].0.starts_with("aft4"))) { above += 1 } if s.usd > best.0 && !(which == "b" && (rows[r].0.starts_with("aft2") || rows[r].0.starts_with("aft4"))) { best = (s.usd, r) }
+-            if vi == 0 || ["aft2 2.5%", "aft4 2.5%", "aft4 half1s", "aft8 2.5%", "aft8 3%", "pre1.0 half1s", "pre0.3 half1s", "pre0.5 half1s"].contains(&rows[r].0.as_str()) { pr(&rows[r].0, &s); { let (d, a, b) = band(&keep, &c, &lv, gf); println!("      to live {d:+.0} [{a:+.0} .. {b:+.0}]"); let mut q = [0.0f64; 9]; for i in 0..keep.len() { if !keep[i].fine { continue } let (l, p) = (&lv[i], &c[i]); let u = 1.0 / gf; if l.pos && l.pnl <= 0.0 { q[0] += l.pnl * u; q[1] += p.pnl * u; if p.pnl > 0.0 { q[2] += u } else { q[3] += p.pnl * u } } else if l.pos { q[4] += l.pnl * u; q[5] += p.pnl * u } else if p.pos { q[6] += u; q[7] += p.pnl * u; if p.pnl < 0.0 { q[8] += p.pnl * u } } }
++            if vi == 0 || true { pr(&rows[r].0, &s); { let (d, a, b) = band(&keep, &c, &lv, gf); println!("      to live {d:+.0} [{a:+.0} .. {b:+.0}]"); let mut q = [0.0f64; 9]; for i in 0..keep.len() { if !keep[i].fine { continue } let (l, p) = (&lv[i], &c[i]); let u = 1.0 / gf; if l.pos && l.pnl <= 0.0 { q[0] += l.pnl * u; q[1] += p.pnl * u; if p.pnl > 0.0 { q[2] += u } else { q[3] += p.pnl * u } } else if l.pos { q[4] += l.pnl * u; q[5] += p.pnl * u } else if p.pos { q[6] += u; q[7] += p.pnl * u; if p.pnl < 0.0 { q[8] += p.pnl * u } } }
+                 println!("      losers {:.0} -> {:.0} (to plus {:.0} lots, still minus {:.0}) | winners {:.0} -> {:.0} | no lot, sold: {:.0} orders {:.0}, minuses {:.0}", q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]) } } }
+         println!("  rows above live: {above} of {}; best {} {:.0}", nr - 1, rows[best.1].0, best.0);
+     }
+-    if which == "a" { for r in [0, 2, 12 + 12] { println!("coarse {} {:.0}", rows[r].0, sums(&keep, &col(0, r), &grids, false).usd) }
+-        let mut fl: Vec<f64> = res.iter().filter(|r| os[r.0].fine && r.2 > 0.0).map(|r| r.2).collect(); fl.sort_by(f64::total_cmp); println!("flash lots {} of 1625, p10 {:.0} p25 {:.0} med {:.0}", fl.len(), fl[fl.len() / 10], fl[fl.len() / 4], fl[fl.len() / 2]);
+-        let near = |k: i64| keep.iter().filter(|o| o.fine && o.filled && o.gone - o.send < k).count(); println!("fills under 8 ms from the send {} ; under 9 {} ; under 20 {}", near(8), near(9), near(20)); }
+-    if which == "a" { let e = vs.iter().position(|v| v.0 == "8 engine: arrival ms dead").unwrap(); let mut s = String::from("coin\tsd\tprice\tsend\tgone4\tfate\tusd\tnet\n"); for (i, o) in keep.iter().enumerate() { if o.grid == 0 && o.fine && o.filled { s += &format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", o.coin, o.sd, o.px, o.send, o.gone, res[i].1[e * nr].fate, o.usd, o.net * o.usd) } } std::fs::write("lots8.tsv", s).unwrap();
+-        println!("\n## grid 0 alone"); for n in ["base", "8 report", "8 engine: arrival ms dead"] { let vi = vs.iter().position(|v| v.0 == n).unwrap(); for r in [0usize, 10, 11, 12, 16, 24] { let s = sums(&keep, &col(vi, r), &[0], true); println!("{n:28} {:16} {:.0} / {:.0} / {:.0} n {:.0}", rows[r].0, s.usd, s.minus, s.fall, s.n) } } }
++    for (vi, (vn, _)) in vs.iter().enumerate() { for r in 1..nr { let c = col(vi, r); let q = |f: &dyn Fn(usize) -> bool, g: &dyn Fn(&X) -> f64| (0..keep.len()).filter(|&i| keep[i].fine && f(i)).map(|i| g(&c[i])).sum::<f64>() / 4.0;
++        println!("{vn} | {}: sold then filled {:.1} orders, $ of the sells {:.0}, of the whole order {:.0}, fill under 8 ms {:.1}; both would trade {:.2} orders; sent at the send's ms: filled {:.1} never {:.1} of sent never {:.1}", rows[r].0, q(&|i| keep[i].filled && c[i].naked > 0.0, &|_| 1.0), q(&|i| keep[i].filled && c[i].naked > 0.0, &|x| x.npnl), q(&|i| keep[i].filled && c[i].naked > 0.0, &|x| x.pnl), q(&|i| keep[i].filled && c[i].naked > 0.0 && (c[i].n8 || keep[i].gone - keep[i].send < 8), &|_| 1.0), q(&|i| c[i].two, &|_| 1.0), q(&|i| keep[i].filled && c[i].own, &|_| 1.0), q(&|i| !keep[i].filled && c[i].own, &|_| 1.0), q(&|i| !keep[i].filled && c[i].sent, &|_| 1.0)); } }
+     let d: Vec<i64> = vec![]; let _ = d; println!("stop lots {} of fine filled", keep.iter().filter(|o| o.fine && o.filled && o.how == 4).count());
+ }
+diff --git a/eav4.rs b/eav5.rs
+index 5e54e36..9d2bad0 100644
+--- a/eav4.rs
++++ b/eav5.rs
+@@ -126,8 +126,8 @@ fn main() {
+     rows.push(("pre1.0 half1s halflot".into(), R { k: K::Pre(0.01), take: 0.0, share: 0.5 }));
+     let b0 = V { f: base, strict: false, stopms: false, rej: 0, refill: 0, die: false, market: false, moved: false, both: false, after: false };
+     let mut vs: Vec<(&str, V)> = vec![("base", b0), ("arrival ms does not pay", V { strict: true, ..b0 }), ("stop's ms does not pay", V { stopms: true, ..b0 }), ("both", V { strict: true, stopms: true, ..b0 }), ("naked by market", V { market: true, ..b0 })];
+-    vs.truncate(1); vs.push(("both trade", V { both: true, ..b0 })); vs.push(("trigger after the send's ms", V { after: true, ..b0 })); vs.push(("both and after", V { both: true, after: true, ..b0 }));
+-    rows.retain(|r| r.0 == "live" || r.0 == "pre1.0 half1s" || r.0 == "pre0.3 half1s");
++    vs.truncate(4);
++    rows.retain(|r| r.0 == "live" || r.0 == "aft8 2.5%"); rows.push(("aft8 2.5% half".into(), R { k: K::Aft(8), take: 2.5, share: 0.5 }));
+     // walk
+     let mut by: BTreeMap<String, Vec<usize>> = BTreeMap::new(); for (i, o) in os.iter().enumerate() { if o.fine || which == "a" { by.entry(o.coin.clone()).or_default().push(i) } }
+     let cs: Vec<Vec<usize>> = by.into_values().collect(); let nx = AtomicUsize::new(0); let res: Mutex<Vec<(usize, Vec<X>, f64)>> = Mutex::new(vec![]); let nr = rows.len();
