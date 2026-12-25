@@ -102,3 +102,26 @@ Fixed before any quote is compared with our price:
 - **Hit:** the best opposite quote at our price or through it. **No book:** no book message in the 1 s before; such an episode is not a hit and stays in the 208.
 - **The word:** «the stale order is hit» = hit in more than half of the 208; share with its band over coin-days (4 000 draws, seed 1). D 0.5 %: 300 of the 1 021 drawn with seed 1.
 - **Books:** the vendor's hour files (`CRYPTOHFTDATA_API_KEY`), 360 coin-hour files of 35 contracts, none absent, 1.1 GB in `/dev/shm/tk1125-usdc-books`. Between two messages: median 38 ms, 10th percentile 15, 1st 3 (not a 100 ms batch); no chain break. Age of the book at the pass: median 26 ms, 90th 129. No book in the 1 s before: 15 of 208 and 14 of 300.
+
+## The pierced order: the word (measured; `usdc-pair/pierce_word.md`)
+
+**The stale order is not hit.** D 1 %, 4 ms: the best opposite quote stood at our price or through it in **5 of 208** episodes, 2.4 % (band 0.5 … 4.5 over coin-days); 2.6 % of the 193 with a book; with all 15 no-book episodes counted as hits 9.6 %. By the critic's rule a $ page for D 1 % may be written.
+
+| D % | episodes | no book | hit in 4 ms | 8 ms | 20 ms | 100 ms |
+|---|---|---|---|---|---|---|
+| 1 | 208 | 15 | 2.4 % | 2.4 % | 4.3 % | 14.9 % |
+| 0.5 (300 of 1 021, seed 1) | 300 | 14 | 7.0 % (3.6 … 10.4) | 8.3 % | 12.7 % | 30.3 % |
+
+- All 5 hits at D 1 % were in the book standing at the pass, none came with a later state; 2 were gone again by 4 ms. $ at our price or better on a hit: median 92 thousand.
+- **The book of the same hours** (a look a second): spread median 4.3 bps, worst tenth 13.5; $ within 0.1 % of the best a side 5 213 (worst tenth 920), within 0.3 % 28 135 (6 589); the best quote has stood 776 ms at the middle.
+- **After the 114 good fills** (bps from the fair at the fill, our way positive; the side we leave to): median -11.7 / -12.1 / -31.8 / -41.2 at 4 / 8 / 20 / 100 ms, worst tenth -126 / -121 / -150 / -145; $ within 0.3 % of that side's best 12 970 / 10 682 / 8 373 / 5 044. Book states, no result of a lot.
+
+### Attack
+
+- **What the quote test cannot see:** a faster taker who would sell into our bid because it is there. Our price would have been first on its side in 26 of 193 (a taker of that side printed within 4 ms in 3, within 100 ms in 9); no print at our very price. Even all 26 and all 15 no-book added to the 5 hits are 46 of 208, under half. At D 0.5 %: 41 of 286, 11 and 20.
+- **The vendor's book is coarser than the tape:** messages 38 ms apart at the middle, so a quote that comes and goes between two of them is not in it. This is the weakest point of a 4 ms claim; the standing book, which decided all 5 hits, is 26 ms old at the middle.
+- **Its clock:** the first print of a taker's millisecond meets the best quote of the book at T - 1 most often at lag 0 (64 %; 62 % at -4 ms, 57 % at +4 ms, 30 % at +20 ms): no lag over a few ms. At lag 0, 14 % print inside the spread and 22 % past the best: what happened between two messages.
+- **Crossed book:** 0 of 6.5 million states. No chain break, no hour absent.
+- **Not checked:** the queue our order would have had at a price the quote only reached; books of the other 721 episodes at D 0.5 %; the shut half.
+
+**What to try next:** the $ page for D 1 % with the pierced orders counted as not hit, and the 26 «first on our side» named in it as the exposed kind; the good fills' exit side drifting from -12 to -41 bps within 100 ms says the way out is to be read at our delay, not at the fill's ms.
