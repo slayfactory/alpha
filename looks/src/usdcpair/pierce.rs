@@ -37,7 +37,6 @@ pub struct Fill {
     /// the millisecond of the print that filled
     pub t: i64,
     pub buy: bool,
-    pub px: f64,
     /// ms since the last USDT print
     pub deep_age: i64,
     /// $ printed beyond the price in that millisecond by that taker
@@ -214,7 +213,6 @@ impl Orders {
             self.found.fills.push(Fill {
                 t: x.t,
                 buy: w == 0,
-                px: side.px,
                 deep_age,
                 usd,
                 a8: sign(w) * a8,

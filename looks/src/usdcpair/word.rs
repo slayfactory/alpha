@@ -1,7 +1,7 @@
 //! The two stages of the pierced-order count: `blind` (episodes, books fetched, what the books are like; no quote is compared with our price) and `word` (the hit).
 
 use super::books::{self, Book, Key, HOUR_MS};
-use super::engine::{f, median, Print};
+use super::engine::{f, Print};
 use super::episodes::{self, Asked};
 use super::feed::{thin_day, thin_path};
 use super::pierce::{Episode, Fill, D, DAY_MS};
