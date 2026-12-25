@@ -1,0 +1,16 @@
+window	asked	with trades	answered, no trade	error	met the 1000 limit (read in pages)
+blow	1309	1303	6	0	703
+day	243	243	0	0	86
+lot	179	179	0	0	107
+errors by cause: {}
+coins with an Alpha part today 81, of them in the chosen coin-hours 72; coins with a trade 81; coin-days with a trade 904
+no token of the ticker: []; several tokens, the nearest price taken: ["PLAYUSDT", "AIAUSDT", "ORDERUSDT", "SLXUSDT", "TACUSDT"]; price today far from the part's: ["GUAUSDT 0.70", "TACUSDT 0.23"]
+first trade of a pair: earliest 2025-04-17, median 2025-11-14, latest 2026-09-30; pairs trading before 1 October 2026: 81 of 81
+trades in an hour, blow hours of the chosen coins: n 1309, p10 73 / p50 1145 / p90 7718; hours with none 0.5 of 100
+trades in an hour, other hours (1 Oct / Nov / Dec, all coins with a part): n 5772, p10 0 / p50 15 / p90 296; none 15.4 of 100
+the same, coins of the chosen coin-hours only: n 5124, p10 0 / p50 15 / p90 350; none 15.7 of 100
+clock: trades 6584331; stamp at a whole second 5838 (ms stamps expected: 1 in 1000); same ms as the trade before 0; id gaps inside an asked hour 0; ids out of time order 0; in the answers: one id twice 0, time goes back 0
+blows of 5 % and more on coins with a part, to 18 December: 2144 read, 327 without an Alpha hour, 30 without a print 5 % away
+before	Alpha trade in the last 1 s	5 s	60 s (of 100)
+the blow's first moving print	57.8	73.8	91.8
+the first print 5 % away	60.5	76.0	92.4

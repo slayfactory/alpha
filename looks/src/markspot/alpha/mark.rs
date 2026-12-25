@@ -37,6 +37,8 @@ const PAIRS: [(&str, usize, usize); 4] = [
     ("futures: with less without Alpha", 4, 3),
     ("spot and futures: with less without Alpha", 6, 5),
 ];
+/// The sizes an answer is tried at, for «each at its own best size» (the verifier's form in `mark-spot`): 0.05 ..= 4.00.
+const SIZES: usize = 80;
 const CELLS: usize = TARGETS.len() * AGES.len() * SUBSETS.len() * SETS.len();
 
 fn cell(target: usize, age: usize, subset: usize, set: usize) -> usize {
@@ -50,6 +52,8 @@ struct Day {
     moves: Vec<f64>,
     n: Vec<u64>,
     right: Vec<u64>,
+    /// errors of the answer at each size, `[cell * SIZES + size]`
+    sized: Vec<f64>,
 }
 
 impl Default for Day {
@@ -59,8 +63,14 @@ impl Default for Day {
             moves: vec![0.0; CELLS],
             n: vec![0; CELLS],
             right: vec![0; CELLS],
+            sized: vec![0.0; CELLS * SIZES],
         }
     }
+}
+
+/// The `k`-th size.
+fn size(k: usize) -> f64 {
+    (k + 1) as f64 * 0.05
 }
 
 /// The counts that name what the rows are.
@@ -211,6 +221,11 @@ fn coin(
                             day.moves[c] += a_move.abs();
                             day.n[c] += 1;
                             day.right[c] += u64::from(g.abs() > 1e-9 && g * a_move > 0.0);
+                            for (k, e) in
+                                day.sized[c * SIZES..(c + 1) * SIZES].iter_mut().enumerate()
+                            {
+                                *e += (size(k) * g - a_move).abs();
+                            }
                         }
                     }
                 }
@@ -265,6 +280,46 @@ fn band(clusters: &[(f64, f64)]) -> (f64, f64) {
         .collect();
     v.sort_by(f64::total_cmp);
     (v[DRAWS / 40], v[DRAWS - 1 - DRAWS / 40])
+}
+
+/// A difference of skill on the same rows and its two bands.
+struct Difference {
+    d: f64,
+    days: (f64, f64),
+    blocks: (f64, f64),
+}
+
+impl Difference {
+    fn wider(&self) -> f64 {
+        (self.days.1 - self.days.0).max(self.blocks.1 - self.blocks.0) / 2.0
+    }
+}
+
+/// `part` of a coin-day = (errors without less errors with, moves); drawn by coin-days and by blocks of 3 days.
+fn differences(
+    days: &BTreeMap<(String, i64), Day>,
+    part: impl Fn(&Day) -> (f64, f64),
+    on: impl Fn(&Day) -> bool,
+) -> Difference {
+    let mut by_day = Vec::new();
+    let mut by_block: BTreeMap<i64, (f64, f64)> = Default::default();
+    for (key, d) in days.iter().filter(|d| on(d.1)) {
+        let x = part(d);
+        by_day.push(x);
+        let e = by_block
+            .entry(block_of(super::OCT1_MS + key.1 * DAY_MS))
+            .or_default();
+        e.0 += x.0;
+        e.1 += x.1;
+    }
+    let (d, m) = by_day
+        .iter()
+        .fold((0.0, 0.0), |a, x| (a.0 + x.0, a.1 + x.1));
+    Difference {
+        d: d / m,
+        days: band(&by_day),
+        blocks: band(&by_block.values().copied().collect::<Vec<_>>()),
+    }
 }
 
 pub fn run(a: &Args, open: bool) -> Result<()> {
@@ -390,31 +445,18 @@ pub fn run(a: &Args, open: bool) -> Result<()> {
             for (u, subset) in SUBSETS.iter().enumerate() {
                 for (name, with, without) in PAIRS {
                     let (cw, co) = (cell(t, k, u, with), cell(t, k, u, without));
-                    let by_day: Vec<((String, i64), (f64, f64))> = days
-                        .iter()
-                        .filter(|d| d.1.n[cw] > 0)
-                        .map(|(key, d)| (key.clone(), (d.err[co] - d.err[cw], d.moves[cw])))
-                        .collect();
-                    let mut by_block: BTreeMap<i64, (f64, f64)> = Default::default();
-                    for (key, x) in &by_day {
-                        let e = by_block
-                            .entry(block_of(super::OCT1_MS + key.1 * DAY_MS))
-                            .or_default();
-                        e.0 += x.0;
-                        e.1 += x.1;
-                    }
-                    let cd = band(&by_day.iter().map(|x| x.1).collect::<Vec<_>>());
-                    let bl = band(&by_block.values().copied().collect::<Vec<_>>());
+                    let x = differences(
+                        &days,
+                        |d| (d.err[co] - d.err[cw], d.moves[cw]),
+                        |d| d.n[cw] > 0,
+                    );
+                    let (cd, bl, wider) = (x.days, x.blocks, x.wider());
                     let half = |b: (f64, f64)| (b.1 - b.0) / 2.0;
-                    let wider = half(cd).max(half(bl));
                     let rows = sum(cw).2;
                     if open {
-                        let (d, m) = by_day
-                            .iter()
-                            .fold((0.0, 0.0), |a, x| (a.0 + x.1 .0, a.1 + x.1 .1));
                         s.push_str(&format!(
                             "{target}\t{age}\t{subset}\t{name}\t{rows}\t{:+.4}\t[{:+.4}; {:+.4}]\t[{:+.4}; {:+.4}]\t{wider:.4}\n",
-                            d / m,
+                            x.d,
                             cd.0,
                             cd.1,
                             bl.0,
@@ -432,6 +474,49 @@ pub fn run(a: &Args, open: bool) -> Result<()> {
         }
     }
     if open {
+        s.push_str("each answer at its own best size (chosen on the same rows, both sides alike):\ntarget\tA ms\trows\tpair\tsize without\tskill without\tsize with\tskill with\tdifference\tband, coin-days\tband, 3-day blocks\thalf-width, wider\n");
+        for (t, target) in TARGETS.iter().enumerate() {
+            for (k, age) in AGES.iter().enumerate() {
+                for (u, subset) in SUBSETS.iter().enumerate() {
+                    for (name, with, without) in PAIRS {
+                        let (cw, co) = (cell(t, k, u, with), cell(t, k, u, without));
+                        let total = |c: usize, z: usize| {
+                            days.values().map(|d| d.sized[c * SIZES + z]).sum::<f64>()
+                        };
+                        let best = |c: usize| {
+                            (0..SIZES)
+                                .min_by(|&x, &y| total(c, x).total_cmp(&total(c, y)))
+                                .unwrap_or(SIZES - 1)
+                        };
+                        let (zw, zo) = (best(cw), best(co));
+                        let x = differences(
+                            &days,
+                            |d| {
+                                (
+                                    d.sized[co * SIZES + zo] - d.sized[cw * SIZES + zw],
+                                    d.moves[cw],
+                                )
+                            },
+                            |d| d.n[cw] > 0,
+                        );
+                        let moves = sum(cw).1;
+                        s.push_str(&format!(
+                            "{target}\t{age}\t{subset}\t{name}\t{:.2}\t{:.4}\t{:.2}\t{:.4}\t{:+.4}\t[{:+.4}; {:+.4}]\t[{:+.4}; {:+.4}]\t{:.4}\n",
+                            size(zo),
+                            1.0 - total(co, zo) / moves,
+                            size(zw),
+                            1.0 - total(cw, zw) / moves,
+                            x.d,
+                            x.days.0,
+                            x.days.1,
+                            x.blocks.0,
+                            x.blocks.1,
+                            x.wider()
+                        ));
+                    }
+                }
+            }
+        }
         hand.sort();
         s.push_str("rows by hand:\n");
         for h in hand.iter().take(3) {
