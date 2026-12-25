@@ -53,6 +53,8 @@ No rise of the ten had a notice naming its coin during the rise. By **single blo
 | 60 min after | 43 / 2.8 | 15 | 4 / 0.36 |
 | ±10 min around the effect T | 38 / 0.63 | 8 (29 blows: futures-delist settlement) | 12 / 0.52 (2 notices) |
 
+In the last 30 min before a settlement new positions are forbidden: these blows cannot be traded. T of 15.12 and of EPIC is not the settlement.
+
 Other days = the same minutes on every other day of the coin's tape without a notice window; 1 000 draws (p < 0.001 for the blows after); band = notices resampled.
 
 ## Which notices touch our coins (`kinds.tsv`, `list.tsv`)
@@ -64,7 +66,7 @@ Other days = the same minutes on every other day of the coin's tape without a no
 | all named | 147 | 38 (other days: 17 of 284) | 2.32 s | 0.92 s | 38 / 38 / 32 |
 | coin in title | 87 | 27 (other days: 5 of 166) | 2.11 s | 0.92 s | 27 / 27 / 23 |
 
-Title, by kind, median: futures delist 1.13 s (1 notice), contract swap / merge 1.01 s (3), tag 2.25 s (2), spot delist 2.25 s (3), listing 2.32 s (2). So after the stamp the price gives about 1 s; **how soon we would receive a notice is not measured**, and the list route refused us (HTTP 429) after about 100 requests at 3 a second.
+Title, by kind, median: futures delist 1.13 s (1 notice), contract swap / merge 1.01 s (3), tag 2.25 s (2), spot delist 2.25 s (3), listing 2.32 s (2). The second after the stamp is not ours to use: no one has heard yet, the price stands. The stamp is the exchange's, the publication comes 0.9 - 1.1 s later for futures, margin and swaps, 1.8 - 3.2 s for spot, tags and listings; «still ahead of an order at 4 / 100 ms / 1 s» counts orders nobody could have sent. How soon we would receive a notice is not measured; the list route refused us (HTTP 429) after about 100 requests at 3 a second.
 
 ## Attack
 - **The stamp is not proven to be the publication.** `publishDate` differs on 3 of 376; 13 stamps on a whole second, the rest in ms. On 15 delisting / listing / tag pairs that moved 3 %, none moved before the stamp (median 2.3 s after; at 1 % one did, PREDICT, 7.7 s before). If the page shows later than the stamp, the time left is smaller.
@@ -78,8 +80,8 @@ Title, by kind, median: futures delist 1.13 s (1 notice), contract swap / merge 
 - **Not seen:** other exchanges (Upbit, Coinbase and others), X and project posts, notices stamped before 1.10, unlocks. A rise with «none» means no Binance CMS notice, not no news.
 
 ## What a later page could ask, and what it could not see
-- **A filter:** do not stand against a coin for N minutes after a delisting / Monitoring Tag / contract swap notice. Live lots at stake: 4 in 79 days, so money will not show it here.
-- **The other side:** an order along the move within 0.1 - 1 s of the stamp: about 13 posts in 11 weeks had a 5 % blow, 38 a 1 % move. Too few for a test on these days alone; history before 1.10 is on the same list.
+- **Against the blow after a notice:** 4 live lots of one moment (ONE, 20.11, 9 ms after the jump). No filter from it. A ban on coins whose notice forbids new positions is the exchange's own and goes into the live rules: 0 lots of the book are touched. 176 of the 3 970 blows of 5 % stand under such a ban: a new count on blows drops them first.
+- **The other side** (asked and stopped blind, `notice-trade-draft.md`): an order along the move within 0.1 - 1 s of the stamp: about 13 posts in 11 weeks had a 5 % blow, 38 a 1 % move. Too few for a test on these days alone; history before 1.10 is on the same list.
 - **Cannot see:** when the notice reaches us, the book at that second (fill), and where the price goes afterwards (not read).
 
 ## Reproduce
