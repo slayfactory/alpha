@@ -998,9 +998,9 @@ fn columns(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
         out,
         "\n# The columns of the price, step (g): the word first, the rows beside without a word"
     );
-    let moved = |r: &Row, k: usize, exit: Out| {
-        let t = r.at[MAIN].as_ref()?.moved.get(k)?.as_ref()?;
-        by_price(i.books, r, t, exit, None, WORD)
+    let moved = |r: &Row, k: usize, j: usize, exit: Out, legs: Legs| {
+        let t = r.at[MAIN].as_ref()?.moved.get(j)?.get(k)?.as_ref()?;
+        by_price(i.books, r, t, exit, None, legs)
     };
     for k in 0..3 {
         for (o, (exit, _)) in OUTS.iter().enumerate() {
@@ -1017,12 +1017,26 @@ fn columns(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
                 full_line(out, label, &v);
                 stops_line(out, k, &v);
             }
-            let v = bound(&sets.all, false, |r| moved(r, k, *exit)).0;
-            full_line(
-                out,
-                "the word, the stop line and limit moved with the real entry",
-                &v,
-            );
+            for (j, (label, legs)) in [
+                (
+                    "the word, the stop line and limit moved with the real entry",
+                    WORD,
+                ),
+                (
+                    "+ 50 ms, the stop line and limit moved with the real entry",
+                    LATE_50,
+                ),
+                (
+                    "+ 100 ms, the stop line and limit moved with the real entry",
+                    LATE_100,
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let v = bound(&sets.all, false, |r| moved(r, k, j, *exit, legs)).0;
+                full_line(out, label, &v);
+            }
         }
     }
 }
@@ -1050,6 +1064,20 @@ fn gate(out: &mut String, i: &Input<'_>, sets: &Sets<'_>) {
             Legs {
                 entry: TOO_GOOD.entry,
                 exit: WORD.exit,
+            },
+        ),
+        (
+            "out: first book after + 50 ms, in: the book before",
+            Legs {
+                entry: TOO_GOOD.entry,
+                exit: LATE_50.exit,
+            },
+        ),
+        (
+            "out: first book after + 100 ms, in: the book before",
+            Legs {
+                entry: TOO_GOOD.entry,
+                exit: LATE_100.exit,
             },
         ),
         ("in and out: first book after", WORD),

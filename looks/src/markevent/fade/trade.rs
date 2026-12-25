@@ -95,8 +95,9 @@ pub struct Way {
     pub crossed: bool,
     /// `[flat 500 $, sized by the stop][stop]` by the books
     pub book: [[Option<Trade>; 3]; 2],
-    /// sized, with the entry at the first book after the order's arrival: the stop line and the limit move with it (no word)
-    pub moved: [Option<Trade>; 3],
+    /// sized, with the entry at the first book `LATE[j]` ms after the order's arrival: the stop line and the limit move with it (no
+    /// word), `[j][stop]`
+    pub moved: [[Option<Trade>; 3]; 3],
     /// sized, by the prints (the quiet seconds' comparison, the way in at + 350 alone)
     pub printed: [Option<Trade>; 3],
 }
@@ -332,6 +333,8 @@ const GRIDS: [u32; 4] = [0, 500, 250, 750];
 const COMPANY_MS: i64 = 600_000;
 /// The prints of a row are kept this long past its stamp at least.
 const HELD_MS: i64 = 120_000;
+/// How long after its arrival a market order's book is taken: the word's 0, and a slow exchange beside it.
+pub const LATE: [i64; 3] = [0, 50, 100];
 
 fn live_grids(path: &Path) -> Result<Vec<Vec<Live>>> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
@@ -519,7 +522,7 @@ fn rows(data: &Read, live: &[Vec<Live>], threads: usize) -> Result<Vec<Row>> {
 
 /// The moments a market order that arrives at `t` may be priced at.
 fn arrivals(t: i64) -> [i64; 3] {
-    [t, t + 50, t + 100]
+    LATE.map(|d| t + d)
 }
 
 /// The books of a row's moments at every way in.
@@ -602,13 +605,15 @@ fn of_row(tape: &mut CoinTape, books: &Books, closing_from: i64, row: &mut Row) 
                         }
                     }
                     if i == MAIN {
-                        let pricer = Pricer::Book {
-                            send: a,
-                            fill: books.after(&row.coin, fill).unwrap_or(b),
-                            stands: c,
-                        };
-                        for (cell, k) in way.moved.iter_mut().zip(KS) {
-                            *cell = ground.trade(pricer, k, true);
+                        for (cells, late) in way.moved.iter_mut().zip(LATE) {
+                            let pricer = Pricer::Book {
+                                send: a,
+                                fill: books.after(&row.coin, fill + late).unwrap_or(b),
+                                stands: c,
+                            };
+                            for (cell, k) in cells.iter_mut().zip(KS) {
+                                *cell = ground.trade(pricer, k, true);
+                            }
                         }
                     }
                 }
@@ -717,9 +722,9 @@ fn held_to(row: &Row, closing: i64) -> i64 {
         .flat_map(|w| {
             w.book
                 .iter()
-                .flatten()
                 .chain(&w.moved)
-                .chain(&w.printed)
+                .chain(std::iter::once(&w.printed))
+                .flatten()
                 .flatten()
         })
         .flat_map(|t| [Out::O1, Out::O2, Out::Back].map(|o| t.plan(o).out().0))
@@ -738,7 +743,7 @@ fn moments_out(row: &Row, live: &[Vec<Live>], clock: Option<i64>) -> Vec<(String
                     .map(|l| l.t_in)
             }))
             .collect();
-        for t in way.book.iter().flatten().chain(&way.moved).flatten() {
+        for t in way.book.iter().chain(&way.moved).flatten().flatten() {
             let mut outs = vec![Out::O1, Out::O2, Out::Back, Out::Ten(row.s + TEN)];
             if let Some(c) = clock {
                 outs.extend([Out::ClockO1(way.fill + c), Out::ClockO2(way.fill + c)]);
