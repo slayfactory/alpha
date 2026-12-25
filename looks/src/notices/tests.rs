@@ -161,3 +161,94 @@ fn a_rise_is_from_a_low_to_a_later_high() {
     assert!((r.pct - 30.0).abs() < 1e-9);
     assert_eq!(run_up(&[1, 2], &[200, 100]), Rise::default());
 }
+
+mod hour {
+    use crate::notices::past::{past_kind, seen_share, written_way, z_of};
+    use crate::notices::trade::{enter, trade, Outcome, Prints};
+
+    /// (ms, price in per mille of 1.0, buyer was the maker)
+    fn hand(v: &[(i64, i64, bool)]) -> Prints {
+        Prints {
+            t: v.iter().map(|x| x.0).collect(),
+            p: v.iter().map(|x| 100_000 * x.1).collect(),
+            bm: v.iter().map(|x| x.2).collect(),
+        }
+    }
+
+    #[test]
+    fn our_price_is_the_worst_of_our_side_and_the_stop_leaves_later() {
+        let x = hand(&[
+            (100, 990, true),
+            (200, 1000, false),
+            (700, 1010, false),
+            (900, 1030, true),
+            (2_000, 1005, false),
+            (5_000, 990, true),
+            (5_050, 989, true),
+            (5_100, 980, true),
+        ]);
+        // long: the first buyer's print is at 1000, the worst of the next second at 1010 (1030 is a seller's)
+        let e = enter(&x, 0, true, true).unwrap();
+        assert_eq!((e.t, e.p), (700, 101_000_000));
+        assert_eq!(enter(&x, 0, true, false).unwrap().t, 200);
+        // - 1.5 % of 1.01 is crossed at 5 000 ms; the order hits the first seller's print from 5 100 ms on, at 0.98
+        let (o, pct) = trade(&x, e, true, (30, 15));
+        assert_eq!(o, Outcome::Against);
+        assert!((pct - ((0.98 / 1.01 - 1.0) * 100.0 - 0.1)).abs() < 1e-9);
+        // short: the worst seller's price of the second is the lowest, and 1030 is against by less than 5 %
+        let s = enter(&x, 0, false, true).unwrap();
+        assert_eq!((s.t, s.p), (100, 99_000_000));
+        assert_eq!(trade(&x, s, false, (50, 50)).0, Outcome::Neither);
+    }
+
+    #[test]
+    fn kinds_and_ways_of_titles() {
+        let k = |c, t| past_kind(c, t);
+        assert_eq!(
+            k(161, "Binance Will Delist ABC, DEF on 2024-05-01"),
+            Some("spot")
+        );
+        assert_eq!(
+            k(
+                161,
+                "Binance Futures Will Delist USDⓈ-M ABCUSDT Perpetual Contract"
+            ),
+            Some("fut")
+        );
+        assert_eq!(
+            k(161, "Notice of Removal of Spot Trading Pairs - 2024-05-01"),
+            None
+        );
+        assert_eq!(
+            k(48, "Binance Will List Peanut (PNUT) with Seed Tag Applied"),
+            Some("list")
+        );
+        assert_eq!(
+            k(
+                49,
+                "Binance Will Extend the Monitoring Tag to Include ABC on 2024-05-01"
+            ),
+            Some("tag")
+        );
+        assert_eq!(
+            k(49, "Binance Will Support the ABC (ABC) Token Swap"),
+            Some("swap")
+        );
+        assert_eq!(k(49, "Binance Has Completed the ABC Token Swap"), None);
+        assert_eq!(
+            written_way("tag", "Binance Will Remove the Monitoring Tag from ABC"),
+            1
+        );
+        assert_eq!(written_way("spot", "Binance Will Delist ABC"), -1);
+    }
+
+    #[test]
+    fn what_a_count_of_posts_sees() {
+        assert_eq!(seen_share(4), None);
+        // 20 bets: 15 winners needed (P = 0.021), a true share of 0.8 gets them 80 times of 100
+        let (k, p) = seen_share(20).unwrap();
+        assert_eq!(k, 15);
+        assert!((0.79..0.82).contains(&p));
+        assert!((z_of(0.975) - 1.96).abs() < 1e-3);
+    }
+}
