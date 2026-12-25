@@ -1,6 +1,7 @@
 //! TK-1125 H-564, `alpha-look usdcpair`: two contracts of one coin, a blind count of the gaps of the thin USDC contract from the deep USDT one. No $ result, no lot, no exit.
 //! Definitions and the gate, written before the count: `kb/task/TK-1125/usdc-pair.md`.
 
+mod attack;
 mod clock;
 mod engine;
 mod feed;
