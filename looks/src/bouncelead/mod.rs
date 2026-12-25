@@ -8,6 +8,7 @@
 //! * `lead` = the first print 2 % back less the first print Z back of the same extreme. `hit` = the first print beyond that extreme after it (the engine's fill of a resting order).
 //! * `early` = the first print Z back of the blow stood at another extreme than the 2 % one: a smaller bounce sends there first, and the price then goes beyond it.
 
+pub mod lots;
 #[cfg(test)]
 mod tests;
 
