@@ -141,7 +141,7 @@ fn stamp_at(s: &str) -> Option<i64> {
 }
 
 /// The times of effect a line says in UTC, from the release to 30 days after it.
-fn line_times(line: &str, release: i64) -> Vec<i64> {
+pub(crate) fn line_times(line: &str, release: i64) -> Vec<i64> {
     if !line.contains("UTC") {
         return Vec::new();
     }

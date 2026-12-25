@@ -1,0 +1,545 @@
+price	group	start_s	bar	pairs_with_control	moments	for	against	neither	mean_pct	mean_by_pair	way60_by_pair
+worst	cannot be entered	5	3/1.5	4	7	0	2	5	-0.52	-0.49	-1.61
+worst	cannot be entered	5	5/5	4	7	0	1	6	-1.65	-1.15	-1.61
+worst	cannot be entered	5	10/5	4	7	0	1	6	-1.65	-1.15	-1.61
+worst	cannot be entered	5	10/10	4	7	0	1	6	-1.71	-1.19	-1.61
+worst	fut	5	3/1.5	4	16	4	6	6	+0.06	+0.45	-1.44
+worst	fut	5	5/5	4	16	2	2	12	+0.10	+0.89	-1.44
+worst	fut	5	10/5	4	16	0	3	13	-0.62	-1.84	-1.44
+worst	fut	5	10/10	4	16	0	1	15	-0.89	-1.57	-1.44
+worst	list	5	3/1.5	2	15	4	6	5	+0.18	-0.10	+0.69
+worst	list	5	5/5	2	15	2	1	12	+0.50	+0.68	+0.69
+worst	list	5	10/5	2	15	0	1	14	+0.32	+0.56	+0.69
+worst	list	5	10/10	2	15	0	0	15	+0.37	+0.59	+0.69
+worst	not of the thesis	5	3/1.5	5	105	19	60	26	-0.41	-0.58	+0.09
+worst	not of the thesis	5	5/5	5	105	20	19	66	-0.22	-0.42	+0.09
+worst	not of the thesis	5	10/5	5	105	9	20	76	-0.02	-0.28	+0.09
+worst	not of the thesis	5	10/10	5	105	10	6	89	-0.03	-0.21	+0.09
+worst	spot	5	3/1.5	3	15	4	10	1	-0.30	-0.42	+2.13
+worst	spot	5	5/5	3	15	2	2	11	-0.51	-0.64	+2.13
+worst	spot	5	10/5	3	15	2	2	11	+0.15	-0.03	+2.13
+worst	spot	5	10/10	3	15	2	0	13	+0.83	+0.81	+2.13
+worst	swap	5	3/1.5	3	5	0	2	3	-0.79	-0.91	-0.29
+worst	swap	5	5/5	3	5	1	0	4	+0.50	-0.18	-0.29
+worst	swap	5	10/5	3	5	0	0	5	+0.13	-0.39	-0.29
+worst	swap	5	10/10	3	5	0	0	5	+0.13	-0.39	-0.29
+worst	tag	5	3/1.5	7	36	11	15	10	+0.49	+0.50	+0.48
+worst	tag	5	5/5	7	36	9	5	22	+0.62	+0.67	+0.48
+worst	tag	5	10/5	7	36	3	6	27	+0.57	+0.55	+0.48
+worst	tag	5	10/10	7	36	3	1	32	+0.65	+0.56	+0.48
+worst	thesis	5	3/1.5	19	87	23	39	25	+0.15	+0.06	+0.24
+worst	thesis	5	5/5	19	87	16	10	61	+0.30	+0.37	+0.24
+worst	thesis	5	10/5	19	87	5	12	70	+0.21	-0.19	+0.24
+worst	thesis	5	10/10	19	87	5	2	80	+0.32	+0.01	+0.24
+worst	thesis fall	5	3/1.5	14	67	19	31	17	+0.21	+0.29	+0.28
+worst	thesis fall	5	5/5	14	67	13	9	45	+0.24	+0.45	+0.28
+worst	thesis fall	5	10/5	14	67	5	11	51	+0.19	-0.26	+0.28
+worst	thesis fall	5	10/10	14	67	5	2	60	+0.32	+0.01	+0.28
+worst	thesis rise	5	3/1.5	5	20	4	8	8	-0.06	-0.59	+0.10
+worst	thesis rise	5	5/5	5	20	3	1	16	+0.50	+0.16	+0.10
+worst	thesis rise	5	10/5	5	20	0	1	19	+0.27	-0.01	+0.10
+worst	thesis rise	5	10/10	5	20	0	0	20	+0.31	+0.00	+0.10
+worst	thesis step 0.01 % and more	5	3/1.5	17	71	18	33	20	+0.09	+0.02	+0.22
+worst	thesis step 0.01 % and more	5	5/5	17	71	13	8	50	+0.36	+0.43	+0.22
+worst	thesis step 0.01 % and more	5	10/5	17	71	5	10	56	+0.28	-0.19	+0.22
+worst	thesis step 0.01 % and more	5	10/10	17	71	5	2	64	+0.34	-0.03	+0.22
+worst	thesis step under 0.01 %	5	3/1.5	2	16	5	6	5	+0.41	+0.36	+0.35
+worst	thesis step under 0.01 %	5	5/5	2	16	3	2	11	+0.07	-0.07	+0.35
+worst	thesis step under 0.01 %	5	10/5	2	16	0	2	14	-0.09	-0.18	+0.35
+worst	thesis step under 0.01 %	5	10/10	2	16	0	0	16	+0.21	+0.27	+0.35
+worst	x-add	5	3/1.5	1	11	0	5	6	-0.80	-0.80	-0.47
+worst	x-add	5	5/5	1	11	0	1	10	-1.13	-1.13	-0.47
+worst	x-add	5	10/5	1	11	0	1	10	-1.13	-1.13	-0.47
+worst	x-add	5	10/10	1	11	0	0	11	-0.61	-0.61	-0.47
+worst	x-lpp	5	3/1.5	1	37	11	20	6	-0.02	-0.02	+0.63
+worst	x-lpp	5	5/5	1	37	12	7	18	+0.34	+0.34	+0.63
+worst	x-lpp	5	10/5	1	37	4	8	25	+0.28	+0.28	+0.63
+worst	x-lpp	5	10/10	1	37	5	0	32	+0.88	+0.88	+0.63
+worst	x-lpp-end	5	3/1.5	1	37	7	24	6	-0.46	-0.46	+0.96
+worst	x-lpp-end	5	5/5	1	37	7	11	19	-0.31	-0.31	+0.96
+worst	x-lpp-end	5	10/5	1	37	5	11	21	+0.30	+0.30	+0.96
+worst	x-lpp-end	5	10/10	1	37	5	6	26	-0.49	-0.49	+0.96
+worst	x-postponed	5	3/1.5	1	12	0	7	5	-0.94	-0.94	-0.98
+worst	x-postponed	5	5/5	1	12	0	0	12	-1.07	-1.07	-0.98
+worst	x-postponed	5	10/5	1	12	0	0	12	-1.07	-1.07	-0.98
+worst	x-postponed	5	10/10	1	12	0	0	12	-1.07	-1.07	-0.98
+worst	x-resume	5	3/1.5	1	8	1	4	3	-0.69	-0.69	+0.31
+worst	x-resume	5	5/5	1	8	1	0	7	+0.07	+0.07	+0.31
+worst	x-resume	5	10/5	1	8	0	0	8	+0.24	+0.24	+0.31
+worst	x-resume	5	10/10	1	8	0	0	8	+0.24	+0.24	+0.31
+worst	cannot be entered	30	3/1.5	6	20	3	5	12	-0.06	+0.30	-1.61
+worst	cannot be entered	30	5/5	6	20	1	2	17	-0.50	+0.15	-1.61
+worst	cannot be entered	30	10/5	6	20	0	3	17	-1.01	-1.55	-1.61
+worst	cannot be entered	30	10/10	6	20	0	2	18	-1.54	-1.87	-1.61
+worst	fut	30	3/1.5	2	3	1	2	0	-0.14	-0.56	+0.34
+worst	fut	30	5/5	2	3	1	1	1	+1.24	-0.31	+0.34
+worst	fut	30	10/5	2	3	0	1	2	+0.72	-0.70	+0.34
+worst	fut	30	10/10	2	3	0	0	3	+1.27	+0.12	+0.34
+worst	list	30	3/1.5	2	15	2	7	6	-0.15	-0.03	+0.64
+worst	list	30	5/5	2	15	1	1	13	+0.01	+0.40	+0.64
+worst	list	30	10/5	2	15	0	1	14	+0.09	+0.46	+0.64
+worst	list	30	10/10	2	15	0	0	15	+0.17	+0.52	+0.64
+worst	not of the thesis	30	3/1.5	5	105	18	62	25	-0.45	-0.46	+0.19
+worst	not of the thesis	30	5/5	5	105	19	18	68	-0.27	-0.39	+0.19
+worst	not of the thesis	30	10/5	5	105	8	21	76	-0.12	-0.29	+0.19
+worst	not of the thesis	30	10/10	5	105	9	6	90	+0.01	-0.13	+0.19
+worst	spot	30	3/1.5	3	15	3	10	2	-0.51	-0.59	+2.20
+worst	spot	30	5/5	3	15	2	3	10	-0.40	-0.49	+2.20
+worst	spot	30	10/5	3	15	2	3	10	+0.27	+0.12	+2.20
+worst	spot	30	10/10	3	15	2	0	13	+1.03	+1.02	+2.20
+worst	swap	30	3/1.5	3	5	0	1	4	-0.41	-0.28	+0.36
+worst	swap	30	5/5	3	5	1	0	4	+0.92	+0.46	+0.36
+worst	swap	30	10/5	3	5	0	0	5	+0.54	+0.25	+0.36
+worst	swap	30	10/10	3	5	0	0	5	+0.54	+0.25	+0.36
+worst	tag	30	3/1.5	7	36	11	16	9	+0.30	+0.09	-0.04
+worst	tag	30	5/5	7	36	8	6	22	+0.28	+0.03	-0.04
+worst	tag	30	10/5	7	36	1	6	29	-0.17	-0.37	-0.04
+worst	tag	30	10/10	7	36	1	2	33	-0.24	-0.55	-0.04
+worst	thesis	30	3/1.5	17	74	17	36	21	-0.02	-0.18	+0.55
+worst	thesis	30	5/5	17	74	13	11	50	+0.17	+0.02	+0.55
+worst	thesis	30	10/5	17	74	3	11	60	+0.06	-0.11	+0.55
+worst	thesis	30	10/10	17	74	3	2	69	+0.22	+0.08	+0.55
+worst	thesis fall	30	3/1.5	12	54	15	28	11	+0.05	-0.19	+0.58
+worst	thesis fall	30	5/5	12	54	11	10	33	+0.15	-0.16	+0.58
+worst	thesis fall	30	10/5	12	54	3	10	41	+0.00	-0.30	+0.58
+worst	thesis fall	30	10/10	12	54	3	2	49	+0.20	-0.04	+0.58
+worst	thesis rise	30	3/1.5	5	20	2	8	10	-0.21	-0.18	+0.47
+worst	thesis rise	30	5/5	5	20	2	1	17	+0.24	+0.44	+0.47
+worst	thesis rise	30	10/5	5	20	0	1	19	+0.20	+0.33	+0.47
+worst	thesis rise	30	10/10	5	20	0	0	20	+0.27	+0.36	+0.47
+worst	thesis step 0.01 % and more	30	3/1.5	15	58	15	26	17	+0.14	-0.10	+0.60
+worst	thesis step 0.01 % and more	30	5/5	15	58	11	9	38	+0.34	+0.08	+0.60
+worst	thesis step 0.01 % and more	30	10/5	15	58	3	9	46	+0.18	-0.07	+0.60
+worst	thesis step 0.01 % and more	30	10/10	15	58	3	2	53	+0.29	+0.07	+0.60
+worst	thesis step under 0.01 %	30	3/1.5	2	16	2	10	4	-0.60	-0.79	+0.19
+worst	thesis step under 0.01 %	30	5/5	2	16	2	2	12	-0.43	-0.43	+0.19
+worst	thesis step under 0.01 %	30	10/5	2	16	0	2	14	-0.39	-0.43	+0.19
+worst	thesis step under 0.01 %	30	10/10	2	16	0	0	16	-0.03	+0.08	+0.19
+worst	x-add	30	3/1.5	1	11	0	5	6	-0.74	-0.74	-0.27
+worst	x-add	30	5/5	1	11	0	1	10	-0.95	-0.95	-0.27
+worst	x-add	30	10/5	1	11	0	1	10	-0.95	-0.95	-0.27
+worst	x-add	30	10/10	1	11	0	0	11	-0.38	-0.38	-0.27
+worst	x-lpp	30	3/1.5	1	37	9	22	6	-0.29	-0.29	+0.50
+worst	x-lpp	30	5/5	1	37	11	7	19	+0.24	+0.24	+0.50
+worst	x-lpp	30	10/5	1	37	4	10	23	-0.01	-0.01	+0.50
+worst	x-lpp	30	10/10	1	37	5	0	32	+0.72	+0.72	+0.50
+worst	x-lpp-end	30	3/1.5	1	37	6	26	5	-0.62	-0.62	+1.18
+worst	x-lpp-end	30	5/5	1	37	7	10	20	-0.45	-0.45	+1.18
+worst	x-lpp-end	30	10/5	1	37	4	10	23	+0.20	+0.20	+1.18
+worst	x-lpp-end	30	10/10	1	37	4	6	27	-0.35	-0.35	+1.18
+worst	x-postponed	30	3/1.5	1	12	2	5	5	-0.06	-0.06	-0.81
+worst	x-postponed	30	5/5	1	12	0	0	12	-0.89	-0.89	-0.81
+worst	x-postponed	30	10/5	1	12	0	0	12	-0.89	-0.89	-0.81
+worst	x-postponed	30	10/10	1	12	0	0	12	-0.89	-0.89	-0.81
+worst	x-resume	30	3/1.5	1	8	1	4	3	-0.60	-0.60	+0.33
+worst	x-resume	30	5/5	1	8	1	0	7	+0.08	+0.08	+0.33
+worst	x-resume	30	10/5	1	8	0	0	8	+0.22	+0.22	+0.33
+worst	x-resume	30	10/10	1	8	0	0	8	+0.22	+0.22	+0.33
+worst	cannot be entered	60	3/1.5	6	20	2	5	13	-0.23	+0.05	-1.78
+worst	cannot be entered	60	5/5	6	20	1	2	17	-0.56	+0.12	-1.78
+worst	cannot be entered	60	10/5	6	20	0	3	17	-0.91	-1.04	-1.78
+worst	cannot be entered	60	10/10	6	20	0	2	18	-1.57	-1.84	-1.78
+worst	fut	60	3/1.5	2	3	1	2	0	-0.03	-0.41	+1.35
+worst	fut	60	5/5	2	3	2	0	1	+4.45	+4.57	+1.35
+worst	fut	60	10/5	2	3	0	0	3	+2.43	+1.17	+1.35
+worst	fut	60	10/10	2	3	0	0	3	+2.43	+1.17	+1.35
+worst	list	60	3/1.5	2	15	4	6	5	+0.36	+0.65	+0.72
+worst	list	60	5/5	2	15	1	0	14	+0.11	+0.47	+0.72
+worst	list	60	10/5	2	15	0	0	15	+0.34	+0.62	+0.72
+worst	list	60	10/10	2	15	0	0	15	+0.34	+0.62	+0.72
+worst	not of the thesis	60	3/1.5	5	105	22	58	25	-0.24	-0.34	+0.20
+worst	not of the thesis	60	5/5	5	105	21	16	68	-0.11	-0.16	+0.20
+worst	not of the thesis	60	10/5	5	105	9	17	79	+0.18	-0.05	+0.20
+worst	not of the thesis	60	10/10	5	105	9	6	90	-0.00	-0.15	+0.20
+worst	spot	60	3/1.5	3	15	5	8	2	+0.08	+0.03	+2.31
+worst	spot	60	5/5	3	15	3	1	11	+0.55	+0.61	+2.31
+worst	spot	60	10/5	3	15	3	1	11	+1.55	+1.64	+2.31
+worst	spot	60	10/10	3	15	3	0	12	+1.49	+1.58	+2.31
+worst	swap	60	3/1.5	3	5	0	1	4	-0.37	-0.22	+0.34
+worst	swap	60	5/5	3	5	1	0	4	+0.94	+0.50	+0.34
+worst	swap	60	10/5	3	5	0	0	5	+0.42	+0.22	+0.34
+worst	swap	60	10/10	3	5	0	0	5	+0.42	+0.22	+0.34
+worst	tag	60	3/1.5	7	36	9	19	8	-0.05	-0.05	+0.11
+worst	tag	60	5/5	7	36	8	6	22	+0.41	+0.24	+0.11
+worst	tag	60	10/5	7	36	1	8	27	-0.20	-0.20	+0.11
+worst	tag	60	10/10	7	36	1	1	34	-0.17	-0.28	+0.11
+worst	thesis	60	3/1.5	17	74	19	36	19	+0.04	-0.03	+0.76
+worst	thesis	60	5/5	17	74	15	7	52	+0.58	+0.89	+0.76
+worst	thesis	60	10/5	17	74	4	9	61	+0.41	+0.45	+0.76
+worst	thesis	60	10/10	17	74	4	1	69	+0.42	+0.41	+0.76
+worst	thesis fall	60	3/1.5	12	54	15	29	10	-0.02	-0.09	+0.87
+worst	thesis fall	60	5/5	12	54	13	7	34	+0.68	+1.05	+0.87
+worst	thesis fall	60	10/5	12	54	4	9	41	+0.43	+0.48	+0.87
+worst	thesis fall	60	10/10	12	54	4	1	49	+0.44	+0.42	+0.87
+worst	thesis rise	60	3/1.5	5	20	4	7	9	+0.18	+0.13	+0.49
+worst	thesis rise	60	5/5	5	20	2	0	18	+0.32	+0.49	+0.49
+worst	thesis rise	60	10/5	5	20	0	0	20	+0.36	+0.38	+0.49
+worst	thesis rise	60	10/10	5	20	0	0	20	+0.36	+0.38	+0.49
+worst	thesis step 0.01 % and more	60	3/1.5	15	58	15	27	16	+0.07	-0.01	+0.81
+worst	thesis step 0.01 % and more	60	5/5	15	58	13	7	38	+0.74	+0.98	+0.81
+worst	thesis step 0.01 % and more	60	10/5	15	58	4	9	45	+0.48	+0.48	+0.81
+worst	thesis step 0.01 % and more	60	10/10	15	58	4	1	53	+0.49	+0.43	+0.81
+worst	thesis step under 0.01 %	60	3/1.5	2	16	4	9	3	-0.10	-0.18	+0.35
+worst	thesis step under 0.01 %	60	5/5	2	16	2	0	14	-0.01	+0.17	+0.35
+worst	thesis step under 0.01 %	60	10/5	2	16	0	0	16	+0.17	+0.26	+0.35
+worst	thesis step under 0.01 %	60	10/10	2	16	0	0	16	+0.17	+0.26	+0.35
+worst	x-add	60	3/1.5	1	11	0	5	6	-0.81	-0.81	-0.41
+worst	x-add	60	5/5	1	11	1	0	10	-0.19	-0.19	-0.41
+worst	x-add	60	10/5	1	11	0	0	11	-0.53	-0.53	-0.41
+worst	x-add	60	10/10	1	11	0	0	11	-0.53	-0.53	-0.41
+worst	x-lpp	60	3/1.5	1	37	10	24	3	-0.22	-0.22	+0.56
+worst	x-lpp	60	5/5	1	37	11	7	19	+0.10	+0.10	+0.56
+worst	x-lpp	60	10/5	1	37	5	8	24	+0.41	+0.41	+0.56
+worst	x-lpp	60	10/10	1	37	5	0	32	+0.73	+0.73	+0.56
+worst	x-lpp-end	60	3/1.5	1	37	10	20	7	-0.04	-0.04	+1.24
+worst	x-lpp-end	60	5/5	1	37	8	9	20	-0.14	-0.14	+1.24
+worst	x-lpp-end	60	10/5	1	37	4	9	24	+0.46	+0.46	+1.24
+worst	x-lpp-end	60	10/10	1	37	4	6	27	-0.37	-0.37	+1.24
+worst	x-postponed	60	3/1.5	1	12	1	6	5	-0.32	-0.32	-0.69
+worst	x-postponed	60	5/5	1	12	0	0	12	-0.77	-0.77	-0.69
+worst	x-postponed	60	10/5	1	12	0	0	12	-0.77	-0.77	-0.69
+worst	x-postponed	60	10/10	1	12	0	0	12	-0.77	-0.77	-0.69
+worst	x-resume	60	3/1.5	1	8	1	3	4	-0.31	-0.31	+0.28
+worst	x-resume	60	5/5	1	8	1	0	7	+0.19	+0.19	+0.28
+worst	x-resume	60	10/5	1	8	0	0	8	+0.20	+0.20	+0.28
+worst	x-resume	60	10/10	1	8	0	0	8	+0.20	+0.20	+0.28
+worst	cannot be entered	300	3/1.5	6	20	1	8	11	-0.45	-0.54	-2.34
+worst	cannot be entered	300	5/5	6	20	1	2	17	-0.24	+0.41	-2.34
+worst	cannot be entered	300	10/5	6	20	0	3	17	-0.86	-1.66	-2.34
+worst	cannot be entered	300	10/10	6	20	0	2	18	-1.16	-1.78	-2.34
+worst	fut	300	3/1.5	2	3	2	1	0	+1.38	+0.62	+1.21
+worst	fut	300	5/5	2	3	1	0	2	+1.97	+0.84	+1.21
+worst	fut	300	10/5	2	3	1	0	2	+3.63	+2.09	+1.21
+worst	fut	300	10/10	2	3	1	0	2	+3.63	+2.09	+1.21
+worst	list	300	3/1.5	2	15	3	6	6	+0.02	+0.02	+0.44
+worst	list	300	5/5	2	15	2	1	12	-0.03	+0.29	+0.44
+worst	list	300	10/5	2	15	0	1	14	+0.10	+0.38	+0.44
+worst	list	300	10/10	2	15	0	0	15	+0.09	+0.37	+0.44
+worst	not of the thesis	300	3/1.5	5	105	19	57	29	-0.25	-0.45	+0.22
+worst	not of the thesis	300	5/5	5	105	17	17	71	-0.26	-0.34	+0.22
+worst	not of the thesis	300	10/5	5	105	6	17	82	-0.03	-0.15	+0.22
+worst	not of the thesis	300	10/10	5	105	7	5	93	-0.02	-0.14	+0.22
+worst	spot	300	3/1.5	3	15	3	10	2	-0.40	-0.54	+2.02
+worst	spot	300	5/5	3	15	3	0	12	+0.75	+0.77	+2.02
+worst	spot	300	10/5	3	15	3	0	12	+1.75	+1.79	+2.02
+worst	spot	300	10/10	3	15	3	0	12	+1.75	+1.79	+2.02
+worst	swap	300	3/1.5	3	5	1	1	3	+0.21	+0.14	+0.38
+worst	swap	300	5/5	3	5	1	0	4	+0.71	+0.42	+0.38
+worst	swap	300	10/5	3	5	0	0	5	+0.47	+0.29	+0.38
+worst	swap	300	10/10	3	5	0	0	5	+0.47	+0.29	+0.38
+worst	tag	300	3/1.5	7	36	7	23	6	-0.37	-0.44	+0.24
+worst	tag	300	5/5	7	36	6	6	24	-0.03	+0.12	+0.24
+worst	tag	300	10/5	7	36	1	6	29	-0.10	-0.05	+0.24
+worst	tag	300	10/10	7	36	1	0	35	-0.01	+0.07	+0.24
+worst	thesis	300	3/1.5	17	74	16	41	17	-0.19	-0.18	+0.71
+worst	thesis	300	5/5	17	74	13	7	54	+0.26	+0.39	+0.71
+worst	thesis	300	10/5	17	74	5	7	62	+0.51	+0.64	+0.71
+worst	thesis	300	10/10	17	74	5	0	69	+0.55	+0.68	+0.71
+worst	thesis fall	300	3/1.5	12	54	12	34	8	-0.28	-0.29	+0.84
+worst	thesis fall	300	5/5	12	54	10	6	38	+0.30	+0.40	+0.84
+worst	thesis fall	300	10/5	12	54	5	6	43	+0.62	+0.77	+0.84
+worst	thesis fall	300	10/10	12	54	5	0	49	+0.68	+0.84	+0.84
+worst	thesis rise	300	3/1.5	5	20	4	7	9	+0.06	+0.09	+0.40
+worst	thesis rise	300	5/5	5	20	3	1	16	+0.16	+0.37	+0.40
+worst	thesis rise	300	10/5	5	20	0	1	19	+0.20	+0.32	+0.40
+worst	thesis rise	300	10/10	5	20	0	0	20	+0.19	+0.32	+0.40
+worst	thesis step 0.01 % and more	300	3/1.5	15	58	12	32	14	-0.18	-0.15	+0.78
+worst	thesis step 0.01 % and more	300	5/5	15	58	10	6	42	+0.35	+0.43	+0.78
+worst	thesis step 0.01 % and more	300	10/5	15	58	5	6	47	+0.64	+0.70	+0.78
+worst	thesis step 0.01 % and more	300	10/10	15	58	5	0	53	+0.69	+0.75	+0.78
+worst	thesis step under 0.01 %	300	3/1.5	2	16	4	9	3	-0.21	-0.35	+0.25
+worst	thesis step under 0.01 %	300	5/5	2	16	3	1	12	-0.07	+0.13	+0.25
+worst	thesis step under 0.01 %	300	10/5	2	16	0	1	15	+0.03	+0.17	+0.25
+worst	thesis step under 0.01 %	300	10/10	2	16	0	0	16	+0.01	+0.16	+0.25
+worst	x-add	300	3/1.5	1	11	1	3	7	-0.02	-0.02	+0.23
+worst	x-add	300	5/5	1	11	1	0	10	+0.17	+0.17	+0.23
+worst	x-add	300	10/5	1	11	1	0	10	+0.63	+0.63	+0.23
+worst	x-add	300	10/10	1	11	1	0	10	+0.63	+0.63	+0.23
+worst	x-lpp	300	3/1.5	1	37	10	20	7	-0.03	-0.03	+0.44
+worst	x-lpp	300	5/5	1	37	7	8	22	-0.30	-0.30	+0.44
+worst	x-lpp	300	10/5	1	37	3	8	26	+0.14	+0.14	+0.44
+worst	x-lpp	300	10/10	1	37	3	0	34	+0.40	+0.40	+0.44
+worst	x-lpp-end	300	3/1.5	1	37	8	20	9	-0.13	-0.13	+1.82
+worst	x-lpp-end	300	5/5	1	37	9	9	19	+0.02	+0.02	+1.82
+worst	x-lpp-end	300	10/5	1	37	2	9	26	+0.11	+0.11	+1.82
+worst	x-lpp-end	300	10/10	1	37	3	5	29	-0.13	-0.13	+1.82
+worst	x-postponed	300	3/1.5	1	12	0	8	4	-1.02	-1.02	-1.43
+worst	x-postponed	300	5/5	1	12	0	0	12	-1.53	-1.53	-1.43
+worst	x-postponed	300	10/5	1	12	0	0	12	-1.53	-1.53	-1.43
+worst	x-postponed	300	10/10	1	12	0	0	12	-1.53	-1.53	-1.43
+worst	x-resume	300	3/1.5	1	8	0	6	2	-1.06	-1.06	+0.05
+worst	x-resume	300	5/5	1	8	0	0	8	-0.07	-0.07	+0.05
+worst	x-resume	300	10/5	1	8	0	0	8	-0.07	-0.07	+0.05
+worst	x-resume	300	10/10	1	8	0	0	8	-0.07	-0.07	+0.05
+first	cannot be entered	5	3/1.5	4	7	0	2	5	-0.49	-0.47	-1.59
+first	cannot be entered	5	5/5	4	7	0	1	6	-1.64	-1.14	-1.59
+first	cannot be entered	5	10/5	4	7	0	1	6	-1.64	-1.14	-1.59
+first	cannot be entered	5	10/10	4	7	0	1	6	-1.68	-1.17	-1.59
+first	fut	5	3/1.5	4	16	4	6	6	+0.07	+0.44	-1.37
+first	fut	5	5/5	4	16	2	2	12	+0.12	+0.91	-1.37
+first	fut	5	10/5	4	16	0	3	13	-0.59	-1.77	-1.37
+first	fut	5	10/10	4	16	0	1	15	-0.86	-1.50	-1.37
+first	list	5	3/1.5	2	15	4	5	6	+0.42	+0.32	+0.76
+first	list	5	5/5	2	15	2	1	12	+0.55	+0.75	+0.76
+first	list	5	10/5	2	15	0	1	14	+0.37	+0.63	+0.76
+first	list	5	10/10	2	15	0	0	15	+0.42	+0.66	+0.76
+first	not of the thesis	5	3/1.5	5	105	22	56	27	-0.25	-0.41	+0.22
+first	not of the thesis	5	5/5	5	105	22	18	65	-0.08	-0.23	+0.22
+first	not of the thesis	5	10/5	5	105	9	19	77	+0.10	-0.15	+0.22
+first	not of the thesis	5	10/10	5	105	10	6	89	+0.08	-0.09	+0.22
+first	spot	5	3/1.5	3	15	4	10	1	-0.29	-0.40	+2.33
+first	spot	5	5/5	3	15	2	2	11	-0.41	-0.53	+2.33
+first	spot	5	10/5	3	15	2	2	11	+0.26	+0.08	+2.33
+first	spot	5	10/10	3	15	2	0	13	+0.94	+0.93	+2.33
+first	swap	5	3/1.5	3	5	0	2	3	-0.77	-0.89	-0.22
+first	swap	5	5/5	3	5	1	0	4	+0.59	-0.12	-0.22
+first	swap	5	10/5	3	5	0	0	5	+0.24	-0.31	-0.22
+first	swap	5	10/10	3	5	0	0	5	+0.24	-0.31	-0.22
+first	tag	5	3/1.5	7	36	14	14	8	+0.65	+0.57	+0.56
+first	tag	5	5/5	7	36	9	5	22	+0.69	+0.73	+0.56
+first	tag	5	10/5	7	36	3	6	27	+0.65	+0.62	+0.56
+first	tag	5	10/10	7	36	3	1	32	+0.72	+0.63	+0.56
+first	thesis	5	3/1.5	19	87	26	37	24	+0.26	+0.13	+0.33
+first	thesis	5	5/5	19	87	16	10	61	+0.36	+0.44	+0.33
+first	thesis	5	10/5	19	87	5	12	70	+0.28	-0.12	+0.33
+first	thesis	5	10/10	19	87	5	2	80	+0.39	+0.08	+0.33
+first	thesis fall	5	3/1.5	14	67	22	30	15	+0.30	+0.32	+0.39
+first	thesis fall	5	5/5	14	67	13	9	45	+0.31	+0.51	+0.39
+first	thesis fall	5	10/5	14	67	5	11	51	+0.27	-0.18	+0.39
+first	thesis fall	5	10/10	14	67	5	2	60	+0.39	+0.08	+0.39
+first	thesis rise	5	3/1.5	5	20	4	7	9	+0.12	-0.41	+0.18
+first	thesis rise	5	5/5	5	20	3	1	16	+0.56	+0.23	+0.18
+first	thesis rise	5	10/5	5	20	0	1	19	+0.34	+0.06	+0.18
+first	thesis rise	5	10/10	5	20	0	0	20	+0.38	+0.08	+0.18
+first	thesis step 0.01 % and more	5	3/1.5	17	71	20	31	20	+0.20	+0.09	+0.32
+first	thesis step 0.01 % and more	5	5/5	17	71	13	8	50	+0.42	+0.49	+0.32
+first	thesis step 0.01 % and more	5	10/5	17	71	5	10	56	+0.35	-0.12	+0.32
+first	thesis step 0.01 % and more	5	10/10	17	71	5	2	64	+0.41	+0.05	+0.32
+first	thesis step under 0.01 %	5	3/1.5	2	16	6	6	4	+0.51	+0.50	+0.45
+first	thesis step under 0.01 %	5	5/5	2	16	3	2	11	+0.12	-0.01	+0.45
+first	thesis step under 0.01 %	5	10/5	2	16	0	2	14	-0.03	-0.10	+0.45
+first	thesis step under 0.01 %	5	10/10	2	16	0	0	16	+0.29	+0.37	+0.45
+first	x-add	5	3/1.5	1	11	0	4	7	-0.69	-0.69	-0.34
+first	x-add	5	5/5	1	11	0	1	10	-0.99	-0.99	-0.34
+first	x-add	5	10/5	1	11	0	1	10	-0.99	-0.99	-0.34
+first	x-add	5	10/10	1	11	0	0	11	-0.47	-0.47	-0.34
+first	x-lpp	5	3/1.5	1	37	11	20	6	+0.01	+0.01	+0.74
+first	x-lpp	5	5/5	1	37	12	7	18	+0.38	+0.38	+0.74
+first	x-lpp	5	10/5	1	37	4	8	25	+0.35	+0.35	+0.74
+first	x-lpp	5	10/10	1	37	5	0	32	+0.96	+0.96	+0.74
+first	x-lpp-end	5	3/1.5	1	37	9	22	6	-0.19	-0.19	+1.07
+first	x-lpp-end	5	5/5	1	37	8	10	19	-0.17	-0.17	+1.07
+first	x-lpp-end	5	10/5	1	37	5	10	22	+0.43	+0.43	+1.07
+first	x-lpp-end	5	10/10	1	37	5	6	26	-0.38	-0.38	+1.07
+first	x-postponed	5	3/1.5	1	12	1	6	5	-0.57	-0.57	-0.81
+first	x-postponed	5	5/5	1	12	1	0	11	-0.50	-0.50	-0.81
+first	x-postponed	5	10/5	1	12	0	0	12	-0.90	-0.90	-0.81
+first	x-postponed	5	10/10	1	12	0	0	12	-0.90	-0.90	-0.81
+first	x-resume	5	3/1.5	1	8	1	4	3	-0.62	-0.62	+0.44
+first	x-resume	5	5/5	1	8	1	0	7	+0.11	+0.11	+0.44
+first	x-resume	5	10/5	1	8	0	0	8	+0.37	+0.37	+0.44
+first	x-resume	5	10/10	1	8	0	0	8	+0.37	+0.37	+0.44
+first	cannot be entered	30	3/1.5	6	20	3	5	12	-0.03	+0.31	-1.59
+first	cannot be entered	30	5/5	6	20	1	2	17	-0.46	+0.16	-1.59
+first	cannot be entered	30	10/5	6	20	0	3	17	-0.97	-1.53	-1.59
+first	cannot be entered	30	10/10	6	20	0	2	18	-1.51	-1.85	-1.59
+first	fut	30	3/1.5	2	3	1	2	0	-0.06	-0.44	+0.50
+first	fut	30	5/5	2	3	1	0	2	+1.92	+0.67	+0.50
+first	fut	30	10/5	2	3	0	0	3	+1.39	+0.28	+0.50
+first	fut	30	10/10	2	3	0	0	3	+1.39	+0.28	+0.50
+first	list	30	3/1.5	2	15	4	5	6	+0.43	+0.71	+0.73
+first	list	30	5/5	2	15	1	0	14	+0.21	+0.55	+0.73
+first	list	30	10/5	2	15	0	0	15	+0.30	+0.61	+0.73
+first	list	30	10/10	2	15	0	0	15	+0.30	+0.61	+0.73
+first	not of the thesis	30	3/1.5	5	105	19	59	27	-0.37	-0.40	+0.28
+first	not of the thesis	30	5/5	5	105	22	17	66	-0.06	-0.25	+0.28
+first	not of the thesis	30	10/5	5	105	9	19	77	+0.10	-0.14	+0.28
+first	not of the thesis	30	10/10	5	105	9	6	90	+0.09	-0.06	+0.28
+first	spot	30	3/1.5	3	15	5	8	2	+0.08	-0.10	+2.26
+first	spot	30	5/5	3	15	2	3	10	-0.35	-0.44	+2.26
+first	spot	30	10/5	3	15	2	3	10	+0.32	+0.17	+2.26
+first	spot	30	10/10	3	15	2	0	13	+1.08	+1.06	+2.26
+first	swap	30	3/1.5	3	5	0	1	4	-0.38	-0.25	+0.39
+first	swap	30	5/5	3	5	1	0	4	+0.94	+0.48	+0.39
+first	swap	30	10/5	3	5	0	0	5	+0.58	+0.28	+0.39
+first	swap	30	10/10	3	5	0	0	5	+0.58	+0.28	+0.39
+first	tag	30	3/1.5	7	36	13	15	8	+0.49	+0.36	+0.04
+first	tag	30	5/5	7	36	8	6	22	+0.35	+0.08	+0.04
+first	tag	30	10/5	7	36	1	6	29	-0.09	-0.30	+0.04
+first	tag	30	10/10	7	36	1	2	33	-0.16	-0.48	+0.04
+first	thesis	30	3/1.5	17	74	23	31	20	+0.31	+0.12	+0.63
+first	thesis	30	5/5	17	74	13	9	52	+0.28	+0.19	+0.63
+first	thesis	30	10/5	17	74	3	9	62	+0.18	+0.06	+0.63
+first	thesis	30	10/10	17	74	3	2	69	+0.30	+0.15	+0.63
+first	thesis fall	30	3/1.5	12	54	19	25	10	+0.35	+0.11	+0.67
+first	thesis fall	30	5/5	12	54	11	9	34	+0.24	+0.05	+0.67
+first	thesis fall	30	10/5	12	54	3	9	42	+0.11	-0.09	+0.67
+first	thesis fall	30	10/10	12	54	3	2	49	+0.27	+0.03	+0.67
+first	thesis rise	30	3/1.5	5	20	4	6	10	+0.23	+0.13	+0.53
+first	thesis rise	30	5/5	5	20	2	0	18	+0.39	+0.51	+0.53
+first	thesis rise	30	10/5	5	20	0	0	20	+0.37	+0.42	+0.53
+first	thesis rise	30	10/10	5	20	0	0	20	+0.37	+0.42	+0.53
+first	thesis step 0.01 % and more	30	3/1.5	15	58	20	22	16	+0.49	+0.22	+0.67
+first	thesis step 0.01 % and more	30	5/5	15	58	11	8	39	+0.43	+0.25	+0.67
+first	thesis step 0.01 % and more	30	10/5	15	58	3	8	47	+0.28	+0.10	+0.67
+first	thesis step 0.01 % and more	30	10/10	15	58	3	2	53	+0.35	+0.14	+0.67
+first	thesis step under 0.01 %	30	3/1.5	2	16	3	9	4	-0.34	-0.61	+0.30
+first	thesis step under 0.01 %	30	5/5	2	16	2	1	13	-0.24	-0.27	+0.30
+first	thesis step under 0.01 %	30	10/5	2	16	0	1	15	-0.19	-0.26	+0.30
+first	thesis step under 0.01 %	30	10/10	2	16	0	0	16	+0.10	+0.20	+0.30
+first	x-add	30	3/1.5	1	11	0	4	7	-0.64	-0.64	-0.14
+first	x-add	30	5/5	1	11	0	1	10	-0.85	-0.85	-0.14
+first	x-add	30	10/5	1	11	0	1	10	-0.85	-0.85	-0.14
+first	x-add	30	10/10	1	11	0	0	11	-0.24	-0.24	-0.14
+first	x-lpp	30	3/1.5	1	37	10	21	6	-0.16	-0.16	+0.61
+first	x-lpp	30	5/5	1	37	13	6	18	+0.68	+0.68	+0.61
+first	x-lpp	30	10/5	1	37	5	8	24	+0.49	+0.49	+0.61
+first	x-lpp	30	10/10	1	37	5	0	32	+0.79	+0.79	+0.61
+first	x-lpp-end	30	3/1.5	1	37	6	25	6	-0.57	-0.57	+1.28
+first	x-lpp-end	30	5/5	1	37	8	10	19	-0.34	-0.34	+1.28
+first	x-lpp-end	30	10/5	1	37	4	10	23	+0.27	+0.27	+1.28
+first	x-lpp-end	30	10/10	1	37	4	6	27	-0.25	-0.25	+1.28
+first	x-postponed	30	3/1.5	1	12	2	5	5	-0.07	-0.07	-0.75
+first	x-postponed	30	5/5	1	12	0	0	12	-0.85	-0.85	-0.75
+first	x-postponed	30	10/5	1	12	0	0	12	-0.85	-0.85	-0.75
+first	x-postponed	30	10/10	1	12	0	0	12	-0.85	-0.85	-0.75
+first	x-resume	30	3/1.5	1	8	1	4	3	-0.59	-0.59	+0.38
+first	x-resume	30	5/5	1	8	1	0	7	+0.12	+0.12	+0.38
+first	x-resume	30	10/5	1	8	0	0	8	+0.26	+0.26	+0.38
+first	x-resume	30	10/10	1	8	0	0	8	+0.26	+0.26	+0.38
+first	cannot be entered	60	3/1.5	6	20	2	5	13	-0.18	+0.10	-1.67
+first	cannot be entered	60	5/5	6	20	1	2	17	-0.52	+0.15	-1.67
+first	cannot be entered	60	10/5	6	20	0	3	17	-0.85	-0.97	-1.67
+first	cannot be entered	60	10/10	6	20	0	2	18	-1.50	-1.75	-1.67
+first	fut	60	3/1.5	2	3	2	1	0	+1.41	+0.66	+1.44
+first	fut	60	5/5	2	3	2	0	1	+4.49	+4.59	+1.44
+first	fut	60	10/5	2	3	0	0	3	+2.67	+1.34	+1.44
+first	fut	60	10/10	2	3	0	0	3	+2.67	+1.34	+1.44
+first	list	60	3/1.5	2	15	4	5	6	+0.37	+0.66	+0.77
+first	list	60	5/5	2	15	1	0	14	+0.16	+0.51	+0.77
+first	list	60	10/5	2	15	0	0	15	+0.39	+0.67	+0.77
+first	list	60	10/10	2	15	0	0	15	+0.39	+0.67	+0.77
+first	not of the thesis	60	3/1.5	5	105	23	57	25	-0.18	-0.29	+0.29
+first	not of the thesis	60	5/5	5	105	22	16	67	-0.03	-0.08	+0.29
+first	not of the thesis	60	10/5	5	105	9	17	79	+0.25	+0.04	+0.29
+first	not of the thesis	60	10/10	5	105	9	6	90	+0.09	-0.06	+0.29
+first	spot	60	3/1.5	3	15	5	8	2	+0.07	+0.02	+2.49
+first	spot	60	5/5	3	15	3	1	11	+0.58	+0.64	+2.49
+first	spot	60	10/5	3	15	3	1	11	+1.58	+1.67	+2.49
+first	spot	60	10/10	3	15	3	0	12	+1.52	+1.61	+2.49
+first	swap	60	3/1.5	3	5	0	1	4	-0.40	-0.24	+0.38
+first	swap	60	5/5	3	5	1	0	4	+0.94	+0.51	+0.38
+first	swap	60	10/5	3	5	0	0	5	+0.50	+0.26	+0.38
+first	swap	60	10/10	3	5	0	0	5	+0.50	+0.26	+0.38
+first	tag	60	3/1.5	7	36	9	19	8	-0.03	-0.03	+0.16
+first	tag	60	5/5	7	36	8	5	23	+0.44	+0.26	+0.16
+first	tag	60	10/5	7	36	1	7	28	-0.16	-0.17	+0.16
+first	tag	60	10/10	7	36	1	1	34	-0.10	-0.24	+0.16
+first	thesis	60	3/1.5	17	74	20	34	20	+0.10	+0.10	+0.83
+first	thesis	60	5/5	17	74	15	6	53	+0.61	+0.91	+0.83
+first	thesis	60	10/5	17	74	4	8	62	+0.47	+0.51	+0.83
+first	thesis	60	10/10	17	74	4	1	69	+0.48	+0.47	+0.83
+first	thesis fall	60	3/1.5	12	54	16	28	10	+0.08	+0.10	+0.95
+first	thesis fall	60	5/5	12	54	13	6	35	+0.71	+1.08	+0.95
+first	thesis fall	60	10/5	12	54	4	8	42	+0.48	+0.54	+0.95
+first	thesis fall	60	10/10	12	54	4	1	49	+0.50	+0.49	+0.95
+first	thesis rise	60	3/1.5	5	20	4	6	10	+0.18	+0.12	+0.54
+first	thesis rise	60	5/5	5	20	2	0	18	+0.36	+0.51	+0.54
+first	thesis rise	60	10/5	5	20	0	0	20	+0.42	+0.42	+0.54
+first	thesis rise	60	10/10	5	20	0	0	20	+0.42	+0.42	+0.54
+first	thesis step 0.01 % and more	60	3/1.5	15	58	16	26	16	+0.15	+0.14	+0.89
+first	thesis step 0.01 % and more	60	5/5	15	58	13	6	39	+0.77	+1.00	+0.89
+first	thesis step 0.01 % and more	60	10/5	15	58	4	8	46	+0.53	+0.54	+0.89
+first	thesis step 0.01 % and more	60	10/10	15	58	4	1	53	+0.55	+0.49	+0.89
+first	thesis step under 0.01 %	60	3/1.5	2	16	4	8	4	-0.08	-0.15	+0.41
+first	thesis step under 0.01 %	60	5/5	2	16	2	0	14	+0.04	+0.21	+0.41
+first	thesis step under 0.01 %	60	10/5	2	16	0	0	16	+0.22	+0.31	+0.41
+first	thesis step under 0.01 %	60	10/10	2	16	0	0	16	+0.22	+0.31	+0.41
+first	x-add	60	3/1.5	1	11	0	5	6	-0.73	-0.73	-0.29
+first	x-add	60	5/5	1	11	1	0	10	-0.08	-0.08	-0.29
+first	x-add	60	10/5	1	11	0	0	11	-0.37	-0.37	-0.29
+first	x-add	60	10/10	1	11	0	0	11	-0.37	-0.37	-0.29
+first	x-lpp	60	3/1.5	1	37	11	23	3	-0.12	-0.12	+0.66
+first	x-lpp	60	5/5	1	37	11	7	19	+0.14	+0.14	+0.66
+first	x-lpp	60	10/5	1	37	5	8	24	+0.47	+0.47	+0.66
+first	x-lpp	60	10/10	1	37	5	0	32	+0.80	+0.80	+0.66
+first	x-lpp-end	60	3/1.5	1	37	10	20	7	-0.02	-0.02	+1.35
+first	x-lpp-end	60	5/5	1	37	9	9	19	-0.03	-0.03	+1.35
+first	x-lpp-end	60	10/5	1	37	4	9	24	+0.54	+0.54	+1.35
+first	x-lpp-end	60	10/10	1	37	4	6	27	-0.26	-0.26	+1.35
+first	x-postponed	60	3/1.5	1	12	1	6	5	-0.32	-0.32	-0.67
+first	x-postponed	60	5/5	1	12	0	0	12	-0.76	-0.76	-0.67
+first	x-postponed	60	10/5	1	12	0	0	12	-0.76	-0.76	-0.67
+first	x-postponed	60	10/10	1	12	0	0	12	-0.76	-0.76	-0.67
+first	x-resume	60	3/1.5	1	8	1	3	4	-0.25	-0.25	+0.38
+first	x-resume	60	5/5	1	8	1	0	7	+0.30	+0.30	+0.38
+first	x-resume	60	10/5	1	8	0	0	8	+0.31	+0.31	+0.38
+first	x-resume	60	10/10	1	8	0	0	8	+0.31	+0.31	+0.38
+first	cannot be entered	300	3/1.5	6	20	1	8	11	-0.45	-0.53	-2.33
+first	cannot be entered	300	5/5	6	20	1	2	17	-0.21	+0.42	-2.33
+first	cannot be entered	300	10/5	6	20	0	3	17	-0.84	-1.65	-2.33
+first	cannot be entered	300	10/10	6	20	0	2	18	-1.14	-1.76	-2.33
+first	fut	300	3/1.5	2	3	2	1	0	+1.38	+0.62	+1.30
+first	fut	300	5/5	2	3	1	0	2	+1.97	+0.84	+1.30
+first	fut	300	10/5	2	3	1	0	2	+3.63	+2.09	+1.30
+first	fut	300	10/10	2	3	1	0	2	+3.63	+2.09	+1.30
+first	list	300	3/1.5	2	15	3	6	6	+0.01	+0.00	+0.48
+first	list	300	5/5	2	15	2	1	12	-0.01	+0.31	+0.48
+first	list	300	10/5	2	15	0	1	14	+0.13	+0.41	+0.48
+first	list	300	10/10	2	15	0	0	15	+0.13	+0.41	+0.48
+first	not of the thesis	300	3/1.5	5	105	20	54	31	-0.12	-0.32	+0.34
+first	not of the thesis	300	5/5	5	105	17	16	72	-0.19	-0.25	+0.34
+first	not of the thesis	300	10/5	5	105	6	16	83	+0.05	-0.05	+0.34
+first	not of the thesis	300	10/10	5	105	7	5	93	+0.07	-0.04	+0.34
+first	spot	300	3/1.5	3	15	3	10	2	-0.41	-0.55	+2.06
+first	spot	300	5/5	3	15	3	0	12	+0.78	+0.79	+2.06
+first	spot	300	10/5	3	15	3	0	12	+1.78	+1.82	+2.06
+first	spot	300	10/10	3	15	3	0	12	+1.78	+1.82	+2.06
+first	swap	300	3/1.5	3	5	1	1	3	+0.24	+0.16	+0.41
+first	swap	300	5/5	3	5	1	0	4	+0.75	+0.45	+0.41
+first	swap	300	10/5	3	5	0	0	5	+0.50	+0.31	+0.41
+first	swap	300	10/10	3	5	0	0	5	+0.50	+0.31	+0.41
+first	tag	300	3/1.5	7	36	7	23	6	-0.38	-0.43	+0.30
+first	tag	300	5/5	7	36	6	6	24	+0.00	+0.16	+0.30
+first	tag	300	10/5	7	36	1	6	29	-0.06	+0.00	+0.30
+first	tag	300	10/10	7	36	1	0	35	+0.05	+0.12	+0.30
+first	thesis	300	3/1.5	17	74	16	41	17	-0.19	-0.17	+0.77
+first	thesis	300	5/5	17	74	13	7	54	+0.29	+0.42	+0.77
+first	thesis	300	10/5	17	74	5	7	62	+0.54	+0.67	+0.77
+first	thesis	300	10/10	17	74	5	0	69	+0.59	+0.72	+0.77
+first	thesis fall	300	3/1.5	12	54	12	34	8	-0.29	-0.28	+0.90
+first	thesis fall	300	5/5	12	54	10	6	38	+0.33	+0.43	+0.90
+first	thesis fall	300	10/5	12	54	5	6	43	+0.66	+0.80	+0.90
+first	thesis fall	300	10/10	12	54	5	0	49	+0.73	+0.87	+0.90
+first	thesis rise	300	3/1.5	5	20	4	7	9	+0.07	+0.10	+0.44
+first	thesis rise	300	5/5	5	20	3	1	16	+0.18	+0.39	+0.44
+first	thesis rise	300	10/5	5	20	0	1	19	+0.22	+0.35	+0.44
+first	thesis rise	300	10/10	5	20	0	0	20	+0.23	+0.35	+0.44
+first	thesis step 0.01 % and more	300	3/1.5	15	58	12	32	14	-0.19	-0.15	+0.83
+first	thesis step 0.01 % and more	300	5/5	15	58	10	6	42	+0.38	+0.45	+0.83
+first	thesis step 0.01 % and more	300	10/5	15	58	5	6	47	+0.67	+0.73	+0.83
+first	thesis step 0.01 % and more	300	10/10	15	58	5	0	53	+0.74	+0.79	+0.83
+first	thesis step under 0.01 %	300	3/1.5	2	16	4	9	3	-0.22	-0.36	+0.31
+first	thesis step under 0.01 %	300	5/5	2	16	3	1	12	-0.04	+0.16	+0.31
+first	thesis step under 0.01 %	300	10/5	2	16	0	1	15	+0.06	+0.21	+0.31
+first	thesis step under 0.01 %	300	10/10	2	16	0	0	16	+0.07	+0.22	+0.31
+first	x-add	300	3/1.5	1	11	1	3	7	+0.02	+0.02	+0.27
+first	x-add	300	5/5	1	11	1	0	10	+0.20	+0.20	+0.27
+first	x-add	300	10/5	1	11	1	0	10	+0.66	+0.66	+0.27
+first	x-add	300	10/10	1	11	1	0	10	+0.66	+0.66	+0.27
+first	x-lpp	300	3/1.5	1	37	10	19	8	+0.10	+0.10	+0.53
+first	x-lpp	300	5/5	1	37	7	7	23	-0.25	-0.25	+0.53
+first	x-lpp	300	10/5	1	37	3	7	27	+0.19	+0.19	+0.53
+first	x-lpp	300	10/10	1	37	3	0	34	+0.48	+0.48	+0.53
+first	x-lpp-end	300	3/1.5	1	37	9	19	9	+0.00	+0.00	+1.93
+first	x-lpp-end	300	5/5	1	37	9	9	19	+0.06	+0.06	+1.93
+first	x-lpp-end	300	10/5	1	37	2	9	26	+0.18	+0.18	+1.93
+first	x-lpp-end	300	10/10	1	37	3	5	29	-0.06	-0.06	+1.93
+first	x-postponed	300	3/1.5	1	12	0	7	5	-0.74	-0.74	-1.19
+first	x-postponed	300	5/5	1	12	0	0	12	-1.30	-1.30	-1.19
+first	x-postponed	300	10/5	1	12	0	0	12	-1.30	-1.30	-1.19
+first	x-postponed	300	10/10	1	12	0	0	12	-1.30	-1.30	-1.19
+first	x-resume	300	3/1.5	1	8	0	6	2	-0.99	-0.99	+0.16
+first	x-resume	300	5/5	1	8	0	0	8	+0.04	+0.04	+0.16
+first	x-resume	300	10/5	1	8	0	0	8	+0.04	+0.04	+0.16
+first	x-resume	300	10/10	1	8	0	0	8	+0.04	+0.04	+0.16

@@ -1,0 +1,193 @@
+release_utc	release_ms	kind	coin	named_in	way_written	ban_utc	settle_utc	contract_24h	open_at_entry	title
+2024-01-04 07:00:09.013	1704351609013	tag	ANT	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ANT, FIRO, KP3R, MDX, MOB, REEF, VAI, XMR, ZEC & ZEN, and Remove the Seed Tag for GMX & SUSHI on 2024-01-04
+2024-01-04 07:00:09.013	1704351609013	tag	REEF	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ANT, FIRO, KP3R, MDX, MOB, REEF, VAI, XMR, ZEC & ZEN, and Remove the Seed Tag for GMX & SUSHI on 2024-01-04
+2024-01-04 07:00:09.013	1704351609013	tag	XMR	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ANT, FIRO, KP3R, MDX, MOB, REEF, VAI, XMR, ZEC & ZEN, and Remove the Seed Tag for GMX & SUSHI on 2024-01-04
+2024-01-04 07:00:09.013	1704351609013	tag	ZEC	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ANT, FIRO, KP3R, MDX, MOB, REEF, VAI, XMR, ZEC & ZEN, and Remove the Seed Tag for GMX & SUSHI on 2024-01-04
+2024-01-04 07:00:09.013	1704351609013	tag	ZEN	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ANT, FIRO, KP3R, MDX, MOB, REEF, VAI, XMR, ZEC & ZEN, and Remove the Seed Tag for GMX & SUSHI on 2024-01-04
+2024-01-31 07:06:53.622	1706684813622	list	JUP	title	1	-	-	no	no	Binance Will List Jupiter (JUP) with Seed Tag Applied
+2024-02-02 07:50:07.072	1706860207072	list	PYTH	title	1	-	-	yes	yes	Binance Will List Pyth Network (PYTH) with Seed Tag Applied
+2024-02-05 09:11:36.210	1707124296210	list	RONIN	title	1	-	-	no	no	Binance Will List Ronin (RONIN) with Seed Tag Applied
+2024-02-06 07:00:12.575	1707202812575	spot	ANT	title	-1	-	-	yes	yes	Binance Will Delist ANT, MULTI, VAI, XMR on 2024-02-20
+2024-02-06 07:00:12.575	1707202812575	spot	XMR	title	-1	-	-	yes	yes	Binance Will Delist ANT, MULTI, VAI, XMR on 2024-02-20
+2024-02-06 09:26:57.933	1707211617933	list	DYM	title	1	-	-	no	no	Binance Will List Dymension (DYM) with Seed Tag Applied
+2024-02-20 02:25:22.135	1708395922135	list	STRK	title	1	-	-	no	no	Binance Will List Starknet (STRK) with Seed Tag Applied
+2024-03-01 07:18:57.028	1709277537028	list	AXL	title	1	-	-	no	no	Binance Will List Axelar (AXL) with Seed Tag Applied
+2024-03-05 10:01:37.364	1709632897364	list	WIF	title	1	-	-	yes	yes	Binance Will List Dogwifhat (WIF) with Seed Tag Applied
+2024-03-08 08:30:31.005	1709886631005	swap	STRAX	title	0	-	-	yes	yes	Binance Will Support the Stratis (STRAX) Token Swap and Redenomination Plan
+2024-03-11 07:59:30.976	1710143970976	list	METIS	title	1	-	-	no	no	Binance Will List Metis (METIS) with Seed Tag Applied
+2024-03-16 09:30:06.588	1710581406588	list	BOME	title	1	-	-	no	no	Binance Will List BOOK OF MEME (BOME) with Seed Tag Applied
+2024-03-16 09:30:06.588	1710581406588	list	MEME	title	1	-	-	yes	yes	Binance Will List BOOK OF MEME (BOME) with Seed Tag Applied
+2024-03-19 05:05:02.006	1710824702006	fut	BLUEBIRD	title	-1	2024-03-26 08:30:00.000	2024-03-26 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M FOOTBALLUSDT and BLUEBIRDUSDT Perpetual Contracts
+2024-03-19 05:05:02.006	1710824702006	fut	FOOTBALL	title	-1	2024-03-26 08:30:00.000	2024-03-26 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M FOOTBALLUSDT and BLUEBIRDUSDT Perpetual Contracts
+2024-03-25 04:40:12.437	1711341612437	fut	ANT	title	-1	2024-04-01 08:30:00.000	2024-04-01 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M ANTUSDT, DGBUSDT and CTKUSDT Perpetual Contracts
+2024-03-25 04:40:12.437	1711341612437	fut	CTK	title	-1	2024-04-01 08:30:00.000	2024-04-01 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M ANTUSDT, DGBUSDT and CTKUSDT Perpetual Contracts
+2024-03-25 04:40:12.437	1711341612437	fut	DGB	title	-1	2024-04-01 08:30:00.000	2024-04-01 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M ANTUSDT, DGBUSDT and CTKUSDT Perpetual Contracts
+2024-03-28 02:48:57.752	1711594137752	swap	NFP	title	0	-	-	yes	yes	Binance Will Support the NFPrompt (NFP) Contract Swap
+2024-04-02 10:39:26.812	1712054366812	list	W	title	1	-	-	no	no	Binance Will List Wormhole (W) with Seed Tag Applied
+2024-04-03 06:00:16.944	1712124016944	tag	UNFI	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include EPX, FOR, UNFI, WAVES & WNXM on 2024-04-03
+2024-04-03 06:00:16.944	1712124016944	tag	WAVES	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include EPX, FOR, UNFI, WAVES & WNXM on 2024-04-03
+2024-04-08 11:44:17.942	1712576657942	list	TNSR	title	1	-	-	no	no	Binance Will List Tensor (TNSR) with Seed Tag Applied
+2024-04-11 06:43:58.489	1712817838489	list	TAO	title	1	-	-	no	no	Binance Will List Bittensor (TAO) with Seed Tag Applied
+2024-05-06 05:00:17.942	1714971617942	fut	CVX	title	-1	2024-05-14 08:30:00.000	2024-05-13 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M STPTUSDT, SNTUSDT, MBLUSDT, RADUSDT and CVXUSDT Perpetual Contracts
+2024-05-06 05:00:17.942	1714971617942	fut	MBL	title	-1	2024-05-13 08:30:00.000	2024-05-13 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M STPTUSDT, SNTUSDT, MBLUSDT, RADUSDT and CVXUSDT Perpetual Contracts
+2024-05-06 05:00:17.942	1714971617942	fut	RAD	title	-1	2024-05-14 08:30:00.000	2024-05-13 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M STPTUSDT, SNTUSDT, MBLUSDT, RADUSDT and CVXUSDT Perpetual Contracts
+2024-05-06 05:00:17.942	1714971617942	fut	SNT	title	-1	2024-05-13 08:30:00.000	2024-05-13 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M STPTUSDT, SNTUSDT, MBLUSDT, RADUSDT and CVXUSDT Perpetual Contracts
+2024-05-06 05:00:17.942	1714971617942	fut	STPT	title	-1	2024-05-13 08:30:00.000	2024-05-13 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M STPTUSDT, SNTUSDT, MBLUSDT, RADUSDT and CVXUSDT Perpetual Contracts
+2024-05-08 05:00:26.574	1715144426574	fut	AUDIO	title	-1	2024-05-16 08:30:00.000	2024-05-15 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M IDEXUSDT, SLPUSDT, GLMRUSDT, MDTUSDT and AUDIOUSDT Perpetual Contracts
+2024-05-08 05:00:26.574	1715144426574	fut	GLMR	title	-1	2024-05-15 08:30:00.000	2024-05-15 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M IDEXUSDT, SLPUSDT, GLMRUSDT, MDTUSDT and AUDIOUSDT Perpetual Contracts
+2024-05-08 05:00:26.574	1715144426574	fut	IDEX	title	-1	2024-05-15 08:30:00.000	2024-05-15 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M IDEXUSDT, SLPUSDT, GLMRUSDT, MDTUSDT and AUDIOUSDT Perpetual Contracts
+2024-05-08 05:00:26.574	1715144426574	fut	MDT	title	-1	2024-05-16 08:30:00.000	2024-05-15 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M IDEXUSDT, SLPUSDT, GLMRUSDT, MDTUSDT and AUDIOUSDT Perpetual Contracts
+2024-05-08 05:00:26.574	1715144426574	fut	SLP	title	-1	2024-05-15 08:30:00.000	2024-05-15 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M IDEXUSDT, SLPUSDT, GLMRUSDT, MDTUSDT and AUDIOUSDT Perpetual Contracts
+2024-05-15 03:00:14.052	1715742014052	swap	LSK	title	0	-	-	yes	yes	Binance Will Support the Lisk (LSK) Contract Swap
+2024-06-03 03:00:20.294	1717383620294	spot	OMG	title	-1	-	-	yes	yes	Binance Will Delist OMG, WAVES, WNXM, XEM on 2024-06-17
+2024-06-03 03:00:20.294	1717383620294	spot	WAVES	title	-1	-	-	yes	yes	Binance Will Delist OMG, WAVES, WNXM, XEM on 2024-06-17
+2024-06-03 03:00:20.294	1717383620294	spot	XEM	title	-1	-	-	yes	yes	Binance Will Delist OMG, WAVES, WNXM, XEM on 2024-06-17
+2024-06-17 02:00:10.865	1718589610865	list	ZK	title	1	-	-	no	no	Binance Will List ZKsync (ZK) with ZK Token Distribution Program
+2024-06-20 06:19:30.953	1718864370953	list	ZRO	title	1	-	-	no	no	Binance Will List LayerZero (ZRO) with Seed Tag Applied
+2024-07-01 07:00:03.584	1719817203584	tag	BAL	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	CVX	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	MBL	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	MLN	title	1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	SNT	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	SUN	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-01 07:00:03.584	1719817203584	tag	ZEN	title	1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BAL, CTXC, CVP, CVX, DOCK, HARD, IRIS, MBL, POLS, SNT & SUN and Remove the Monitoring Tag for MLN & ZEN on 2024-07-01
+2024-07-08 07:01:09.631	1720422069631	spot	BOND	title	-1	-	-	yes	yes	Binance Will Delist BOND, DOCK, MDX, POLS on 2024-07-22
+2024-07-10 06:30:03.071	1720593003071	swap	RENDER	title	0	-	-	no	no	Binance Will Support the Render (RNDR) Token Swap and Rebranding to Render (RENDER)
+2024-07-10 06:30:03.071	1720593003071	swap	RNDR	title	0	-	-	yes	yes	Binance Will Support the Render (RNDR) Token Swap and Rebranding to Render (RENDER)
+2024-08-08 05:39:28.744	1723095568744	list	TON	title	1	-	-	yes	yes	Binance Will List Toncoin (TON) with Seed Tag Applied
+2024-08-12 07:00:11.329	1723446011329	spot	LOOM	title	-1	-	-	yes	yes	Binance Will Delist CVP, EPX, FOR, LOOM, REEF, VGX on 2024-08-26
+2024-08-12 07:00:11.329	1723446011329	spot	REEF	title	-1	-	-	yes	yes	Binance Will Delist CVP, EPX, FOR, LOOM, REEF, VGX on 2024-08-26
+2024-08-19 11:00:20.299	1724065220299	swap	FRONT	title	0	-	-	yes	yes	Binance Will Support the Frontier (FRONT) Token Swap and Rebranding to Self Chain (SLF)
+2024-08-28 09:00:07.402	1724835607402	swap	MATIC	title	0	-	-	yes	yes	Binance Will Support the Polygon (MATIC) Token Swap to Polygon (POL)
+2024-08-28 09:00:07.402	1724835607402	swap	POL	title	0	-	-	no	no	Binance Will Support the Polygon (MATIC) Token Swap to Polygon (POL)
+2024-09-16 05:45:02.167	1726465502167	list	1MBABYDOGE	title	1	-	-	no	no	Binance Will List First Neiro on Ethereum (NEIRO), Turbo (TURBO), and Baby Doge Coin (1MBABYDOGE) with Seed Tag Applied
+2024-09-16 05:45:02.167	1726465502167	list	NEIRO	title	1	-	-	no	no	Binance Will List First Neiro on Ethereum (NEIRO), Turbo (TURBO), and Baby Doge Coin (1MBABYDOGE) with Seed Tag Applied
+2024-09-16 05:45:02.167	1726465502167	list	TURBO	title	1	-	-	yes	yes	Binance Will List First Neiro on Ethereum (NEIRO), Turbo (TURBO), and Baby Doge Coin (1MBABYDOGE) with Seed Tag Applied
+2024-09-30 08:19:57.115	1727684397115	list	EIGEN	title	1	-	-	no	no	Binance Will List EigenLayer (EIGEN) with Seed Tag Applied
+2024-10-03 07:00:05.269	1727938805269	tag	BLZ	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BLZ, CLV, KEY, PROS & VITE and Remove the Seed Tag for PENDLE & SEI on 2024-10-03
+2024-10-03 07:00:05.269	1727938805269	tag	KEY	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BLZ, CLV, KEY, PROS & VITE and Remove the Seed Tag for PENDLE & SEI on 2024-10-03
+2024-10-09 07:00:13.876	1728457213876	list	SOL	title	1	-	-	yes	yes	Binance Will List Binance Staked SOL (BNSOL) and Introduce BNSOL Boosted APR Promotion
+2024-10-23 07:00:37.062	1729666837062	spot	UNFI	title	-1	-	-	yes	yes	Binance Will Delist IDRT, KP3R, OOKI, UNFI on 2024-11-06
+2024-11-06 05:10:07.602	1730869807602	list	CETUS	title	1	-	-	no	no	Binance Will List Cow Protocol (COW) and Cetus Protocol (CETUS) with Seed Tag Applied
+2024-11-06 05:10:07.602	1730869807602	list	COW	title	1	-	-	no	no	Binance Will List Cow Protocol (COW) and Cetus Protocol (CETUS) with Seed Tag Applied
+2024-11-11 05:39:29.462	1731303569462	list	ACT	title	1	-	-	no	no	Binance Will List Act I : The AI Prophecy (ACT) and Peanut the Squirrel (PNUT) with Seed Tag Applied
+2024-11-11 05:39:29.462	1731303569462	list	PNUT	title	1	-	-	no	no	Binance Will List Act I : The AI Prophecy (ACT) and Peanut the Squirrel (PNUT) with Seed Tag Applied
+2024-11-26 08:30:14.278	1732609814278	spot	KEY	title	-1	-	-	yes	yes	Binance Will Delist GFT, IRIS, KEY, OAX, REN on 2024-12-10
+2024-11-26 08:30:14.278	1732609814278	spot	REN	title	-1	-	-	yes	yes	Binance Will Delist GFT, IRIS, KEY, OAX, REN on 2024-12-10
+2024-11-29 04:00:01.809	1732852801809	fut	LOOM	title	-1	2024-12-09 08:30:00.000	2024-12-09 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M XEMUSDT, ORBSUSDT and LOOMUSDT Perpetual Contracts (2024-12-09)
+2024-11-29 04:00:01.809	1732852801809	fut	ORBS	title	-1	2024-12-09 08:30:00.000	2024-12-09 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M XEMUSDT, ORBSUSDT and LOOMUSDT Perpetual Contracts (2024-12-09)
+2024-11-29 04:00:01.809	1732852801809	fut	XEM	title	-1	2024-12-09 08:30:00.000	2024-12-09 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M XEMUSDT, ORBSUSDT and LOOMUSDT Perpetual Contracts (2024-12-09)
+2024-12-06 03:00:04.185	1733454004185	fut	BOND	title	-1	2024-12-16 08:30:00.000	2024-12-16 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M MAVIAUSDT, OMGUSDT, and BONDUSDT Perpetual Contracts (2024-12-16)
+2024-12-06 03:00:04.185	1733454004185	fut	MAVIA	title	-1	2024-12-16 08:30:00.000	2024-12-16 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M MAVIAUSDT, OMGUSDT, and BONDUSDT Perpetual Contracts (2024-12-16)
+2024-12-06 03:00:04.185	1733454004185	fut	OMG	title	-1	2024-12-16 08:30:00.000	2024-12-16 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M MAVIAUSDT, OMGUSDT, and BONDUSDT Perpetual Contracts (2024-12-16)
+2024-12-06 08:34:18.953	1733474058953	list	ACX	title	1	-	-	no	no	Binance Will List Across Protocol (ACX) and Orca (ORCA) with Seed Tag Applied
+2024-12-06 08:34:18.953	1733474058953	list	ORCA	title	1	-	-	no	no	Binance Will List Across Protocol (ACX) and Orca (ORCA) with Seed Tag Applied
+2024-12-10 07:22:20.546	1733815340546	list	ME	title	1	-	-	no	no	Binance Will List Magic Eden (ME) with Seed Tag Applied
+2024-12-13 08:07:57.826	1734077277826	list	VELODROME	title	1	-	-	no	no	Binance Will List Velodrome Finance (VELODROME) with Seed Tag Applied
+2024-12-18 08:01:12.939	1734508872939	spot	AKRO	title	-1	-	-	no	no	Binance Will Delist AKRO, BLZ, WRX on 2024-12-25
+2024-12-18 08:01:12.939	1734508872939	spot	BLZ	title	-1	-	-	yes	yes	Binance Will Delist AKRO, BLZ, WRX on 2024-12-25
+2025-01-02 09:00:19.305	1735808419305	tag	CVX	title	1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include STMX & TROY, Remove the Monitoring Tag for CVX & SUN, and Remove the Seed Tag for ARKM, BLUR, JTO & TIA on 2025-01-02
+2025-01-02 09:00:19.305	1735808419305	tag	STMX	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include STMX & TROY, Remove the Monitoring Tag for CVX & SUN, and Remove the Seed Tag for ARKM, BLUR, JTO & TIA on 2025-01-02
+2025-01-02 09:00:19.305	1735808419305	tag	SUN	title	1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include STMX & TROY, Remove the Monitoring Tag for CVX & SUN, and Remove the Seed Tag for ARKM, BLUR, JTO & TIA on 2025-01-02
+2025-01-02 09:00:19.305	1735808419305	tag	TROY	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include STMX & TROY, Remove the Monitoring Tag for CVX & SUN, and Remove the Seed Tag for ARKM, BLUR, JTO & TIA on 2025-01-02
+2025-01-10 08:55:27.639	1736499327639	list	AIXBT	title	1	-	-	yes	yes	Binance Will List aixbt by Virtuals (AIXBT), ChainGPT(CGPT), Cookie DAO(COOKIE) with Seed Tag Applied
+2025-01-10 08:55:27.639	1736499327639	list	CGPT	title	1	-	-	yes	yes	Binance Will List aixbt by Virtuals (AIXBT), ChainGPT(CGPT), Cookie DAO(COOKIE) with Seed Tag Applied
+2025-01-10 08:55:27.639	1736499327639	list	COOKIE	title	1	-	-	yes	yes	Binance Will List aixbt by Virtuals (AIXBT), ChainGPT(CGPT), Cookie DAO(COOKIE) with Seed Tag Applied
+2025-01-15 08:00:06.723	1736928006723	fut	REEF	title	-1	2025-01-22 08:30:00.000	2025-01-22 09:00:00.000	yes	yes	Binance Futures Will Delist and Update the Leverage & Margin Tiers of USDⓈ-M REEFUSDT Perpetual Contract (2025-01-22)
+2025-01-19 04:05:42.151	1737259542151	list	TRUMP	title	1	-	-	yes	yes	Binance Will List OFFICIAL TRUMP (TRUMP) with Seed Tag Applied
+2025-02-09 07:10:31.264	1739085031264	list	1000CHEEMS	title	1	-	-	yes	yes	Binance Will List Cheems (1000CHEEMS) and Test (TST) with Seed Tag Applied
+2025-02-09 07:10:31.264	1739085031264	list	TST	title	1	-	-	no	no	Binance Will List Cheems (1000CHEEMS) and Test (TST) with Seed Tag Applied
+2025-02-17 07:00:24.287	1739775624287	spot	AMB	title	-1	-	-	yes	yes	Binance Will Delist AMB, CLV, STMX, VITE on 2025-02-24
+2025-02-17 07:00:24.287	1739775624287	spot	STMX	title	-1	-	-	yes	yes	Binance Will Delist AMB, CLV, STMX, VITE on 2025-02-24
+2025-03-04 08:01:22.062	1741075282062	tag	AERGO	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	ALPACA	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	BADGER	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	COMBO	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	NULS	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	STPT	title	-1	-	-	no	no	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-04 08:01:22.062	1741075282062	tag	VIDT	title	-1	-	-	yes	yes	Binance Will Change the Monitoring Tag Inclusion Frequency to Monthly and Extend the Monitoring Tag to Include AERGO, ALPACA, AST, BADGER, BURGER, COMBO, NULS, STPT, UFT & VIDT on 2025-03-04
+2025-03-07 09:00:45.829	1741338045829	tag	GPS	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to GPS on 2025-03-07
+2025-03-21 05:50:20.352	1742536220352	spot	AERGO	title	-1	-	-	yes	yes	Binance Will Delist AERGO, AST, BURGER, COMBO, LINA on 2025-03-28
+2025-03-21 05:50:20.352	1742536220352	spot	COMBO	title	-1	-	-	yes	yes	Binance Will Delist AERGO, AST, BURGER, COMBO, LINA on 2025-03-28
+2025-03-21 05:50:20.352	1742536220352	spot	LINA	title	-1	-	-	yes	yes	Binance Will Delist AERGO, AST, BURGER, COMBO, LINA on 2025-03-28
+2025-03-27 17:27:12.114	1743096432114	list	BANANAS31	title	1	-	-	yes	yes	Binance Announced the First Batch of Vote to List Results and Will List Mubarak (MUBARAK), CZ'S Dog (BROCCOLI714), Tutorial (TUT), and Banana For Scale (BANANAS31) With Seed Tags Applied
+2025-03-27 17:27:12.114	1743096432114	list	BROCCOLI714	title	1	-	-	yes	yes	Binance Announced the First Batch of Vote to List Results and Will List Mubarak (MUBARAK), CZ'S Dog (BROCCOLI714), Tutorial (TUT), and Banana For Scale (BANANAS31) With Seed Tags Applied
+2025-03-27 17:27:12.114	1743096432114	list	MUBARAK	title	1	-	-	yes	yes	Binance Announced the First Batch of Vote to List Results and Will List Mubarak (MUBARAK), CZ'S Dog (BROCCOLI714), Tutorial (TUT), and Banana For Scale (BANANAS31) With Seed Tags Applied
+2025-03-27 17:27:12.114	1743096432114	list	TUT	title	1	-	-	yes	yes	Binance Announced the First Batch of Vote to List Results and Will List Mubarak (MUBARAK), CZ'S Dog (BROCCOLI714), Tutorial (TUT), and Banana For Scale (BANANAS31) With Seed Tags Applied
+2025-04-03 07:00:36.245	1743663636245	tag	BSW	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ARDR, BSW, FLM, LTO, NKN, PDA, PERP, VIB, VOXEL & WING, and Remove the Seed Tag for JUP, STRK & TON on 2025-04-03
+2025-04-03 07:00:36.245	1743663636245	tag	FLM	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ARDR, BSW, FLM, LTO, NKN, PDA, PERP, VIB, VOXEL & WING, and Remove the Seed Tag for JUP, STRK & TON on 2025-04-03
+2025-04-03 07:00:36.245	1743663636245	tag	NKN	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ARDR, BSW, FLM, LTO, NKN, PDA, PERP, VIB, VOXEL & WING, and Remove the Seed Tag for JUP, STRK & TON on 2025-04-03
+2025-04-03 07:00:36.245	1743663636245	tag	PERP	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ARDR, BSW, FLM, LTO, NKN, PDA, PERP, VIB, VOXEL & WING, and Remove the Seed Tag for JUP, STRK & TON on 2025-04-03
+2025-04-03 07:00:36.245	1743663636245	tag	VOXEL	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ARDR, BSW, FLM, LTO, NKN, PDA, PERP, VIB, VOXEL & WING, and Remove the Seed Tag for JUP, STRK & TON on 2025-04-03
+2025-04-08 06:00:07.355	1744092007355	spot	BADGER	title	-1	-	-	yes	yes	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-08 06:00:07.355	1744092007355	spot	BAL	title	-1	-	-	yes	yes	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-08 06:00:07.355	1744092007355	spot	NULS	title	-1	-	-	yes	yes	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-08 06:00:07.355	1744092007355	spot	SNT	title	-1	-	-	no	no	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-08 06:00:07.355	1744092007355	spot	TROY	title	-1	-	-	yes	yes	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-08 06:00:07.355	1744092007355	spot	VIDT	title	-1	-	-	yes	yes	Binance Announced the First Batch of Vote to Delist Results and Will Delist BADGER, BAL, BETA, CREAM, CTXC, ELF, FIRO, HARD, NULS, PROS, SNT, TROY, UFT, VIDT on 2025-04-16
+2025-04-11 10:08:34.456	1744366114456	list	BIGTIME	title	1	-	-	yes	yes	Binance Announced the Second Batch of Vote to List Results and Will List Ondo (ONDO), Big Time (BIGTIME), and Virtuals Protocol (VIRTUAL) With Seed Tags Applied
+2025-04-11 10:08:34.456	1744366114456	list	ONDO	title	1	-	-	yes	yes	Binance Announced the Second Batch of Vote to List Results and Will List Ondo (ONDO), Big Time (BIGTIME), and Virtuals Protocol (VIRTUAL) With Seed Tags Applied
+2025-04-11 10:08:34.456	1744366114456	list	VIRTUAL	title	1	-	-	yes	yes	Binance Announced the Second Batch of Vote to List Results and Will List Ondo (ONDO), Big Time (BIGTIME), and Virtuals Protocol (VIRTUAL) With Seed Tags Applied
+2025-04-24 04:00:05.257	1745467205257	spot	ALPACA	title	-1	-	-	yes	yes	Binance Will Delist ALPACA, PDA, VIB, WING on 2025-05-02
+2025-05-06 11:25:20.814	1746530720814	list	KMNO	title	1	-	-	yes	yes	Binance Will List Maple Finance (SYRUP) and Kamino Finance (KMNO) with Seed Tag Applied
+2025-05-06 11:25:20.814	1746530720814	list	SYRUP	title	1	-	-	no	no	Binance Will List Maple Finance (SYRUP) and Kamino Finance (KMNO) with Seed Tag Applied
+2025-05-07 08:00:33.736	1746604833736	tag	ALPHA	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-05-07 08:00:33.736	1746604833736	tag	HIFI	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-05-07 08:00:33.736	1746604833736	tag	LEVER	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-05-07 08:00:33.736	1746604833736	tag	MOVE	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-05-07 08:00:33.736	1746604833736	tag	PORTAL	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-05-07 08:00:33.736	1746604833736	tag	REI	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include ALPHA, HIFI, LEVER, MOVE, PORTAL & REI on 2025-05-07
+2025-06-05 05:00:18.433	1749099618433	tag	FIS	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BIFI, FIS, KMD & MDT on 2025-06-05
+2025-06-05 05:00:18.433	1749099618433	tag	MDT	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BIFI, FIS, KMD & MDT on 2025-06-05
+2025-07-07 03:29:57.414	1751858997414	tag	BAKE	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include BAKE, IDEX & SLF on 2025-07-07
+2025-07-07 03:29:57.414	1751858997414	tag	IDEX	title	-1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include BAKE, IDEX & SLF on 2025-07-07
+2025-07-09 01:59:56.407	1752026396407	tag	ZEC	title	1	-	-	yes	yes	Binance Will Remove the Monitoring Tag for ZEC and the Seed Tag for ENA, PYTH, TAO & W on 2025-07-09
+2025-08-06 07:30:06.291	1754465406291	fut	DEFI	title	-1	2025-08-11 08:30:00.000	2025-08-11 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M DEFIUSDT and MEMEFI Perpetual Contracts (2025-08-11)
+2025-08-06 07:30:06.291	1754465406291	fut	MEMEFI	title	-1	2025-08-11 08:30:00.000	2025-08-11 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M DEFIUSDT and MEMEFI Perpetual Contracts (2025-08-11)
+2025-08-29 11:00:12.480	1756465212480	fut	LEVER	title	-1	2025-09-03 08:30:00.000	2025-09-03 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M LEVERUSDT Perpetual Contract (2025-09-03)
+2025-09-01 01:49:05.082	1756691345082	list	WLFI	title	1	-	-	yes	yes	Binance Will List  World Liberty Financial (WLFI) with Seed Tag Applied
+2025-09-03 02:59:54.550	1756868394550	spot	BAKE	title	-1	-	-	yes	yes	Binance Will Delist BAKE, HIFI, SLF on 2025-09-17
+2025-09-03 02:59:54.550	1756868394550	spot	HIFI	title	-1	-	-	yes	yes	Binance Will Delist BAKE, HIFI, SLF on 2025-09-17
+2025-09-10 10:14:43.992	1757499283992	fut	BSW	title	-1	2025-09-15 08:30:00.000	2025-09-15 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M BSWUSDT Perpetual Contract (2025-09-15)
+2025-09-11 11:37:53.797	1757590673797	list	PUMP	title	1	-	-	yes	yes	Binance Will List Pump.fun (PUMP) with Seed Tag Applied
+2025-09-15 03:47:01.934	1757908021934	list	AVNT	title	1	-	-	yes	yes	Binance Will List Avantis (AVNT) with Seed Tag Applied
+2025-09-22 07:30:02.610	1758526202610	fut	NEIROETH	title	-1	2025-09-26 08:30:00.000	2025-09-26 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M NEIROETHUSDT Perpetual Contract (2025-09-26)
+2025-09-24 12:00:05.980	1758715205980	fut	UXLINK	title	-1	2025-09-26 08:30:00.000	2025-09-26 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M UXLINKUSDT Perpetual Contract (2025-09-26)
+2025-09-29 11:45:19.511	1759146319511	fut	BAKE	title	-1	2025-10-03 08:30:00.000	2025-10-03 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M HIFIUSDT and BAKEUSDT Perpetual Contracts (2025-10-03)
+2025-09-29 11:45:19.511	1759146319511	fut	HIFI	title	-1	2025-10-03 08:30:00.000	2025-10-03 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M HIFIUSDT and BAKEUSDT Perpetual Contracts (2025-10-03)
+2025-10-06 07:48:49.954	1759736929954	list	ASTER	title	1	-	-	yes	yes	Binance Will List Aster (ASTER) with Seed Tag Applied
+2025-10-09 02:29:52.334	1759976992334	tag	GPS	title	1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include WAN, Remove the Monitoring Tag for GPS & MBL, and Remove the Seed Tag for BERA, BIO, ZK & ZRO on 2025-10-09
+2025-10-09 02:29:52.334	1759976992334	tag	MBL	title	1	-	-	no	no	Binance Will Extend the Monitoring Tag to Include WAN, Remove the Monitoring Tag for GPS & MBL, and Remove the Seed Tag for BERA, BIO, ZK & ZRO on 2025-10-09
+2025-10-18 03:58:50.952	1760759930952	fut	SLERF	title	-1	2025-10-20 08:30:00.000	2025-10-20 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M SLERFUSDT and COIN-M CHZUSD Perpetual Contracts (2025-10-20 & 2025-10-21)
+2025-10-29 03:00:04.123	1761706804123	spot	FLM	title	-1	-	-	yes	yes	Binance Will Delist FLM, KDA, PERP on 2025-11-12
+2025-10-29 03:00:04.123	1761706804123	spot	KDA	title	-1	-	-	yes	yes	Binance Will Delist FLM, KDA, PERP on 2025-11-12
+2025-10-29 03:00:04.123	1761706804123	spot	PERP	title	-1	-	-	yes	yes	Binance Will Delist FLM, KDA, PERP on 2025-11-12
+2025-11-03 02:30:28.085	1762137028085	fut	KDA	body	-1	2025-11-06 08:30:00.000	2025-11-06 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple Perpetual Contracts
+2025-11-10 13:45:00.002	1762782300002	fut	1000X	title	-1	2025-11-14 08:30:00.000	2025-11-14 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M MYROUSDT and 1000XUSDT Perpetual Contracts (2025-11-14)
+2025-11-10 13:45:00.002	1762782300002	fut	MYRO	title	-1	2025-11-14 08:30:00.000	2025-11-14 09:00:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M MYROUSDT and 1000XUSDT Perpetual Contracts (2025-11-14)
+2025-11-13 10:00:26.501	1763028026501	list	BANK	title	1	-	-	yes	yes	Binance Will List Lorenzo Protocol (BANK) and Meteora (MET) with Seed Tag Applied
+2025-11-13 10:00:26.501	1763028026501	list	MET	title	1	-	-	yes	yes	Binance Will List Lorenzo Protocol (BANK) and Meteora (MET) with Seed Tag Applied
+2025-11-18 04:01:13.736	1763438473736	fut	FLM	body	-1	2025-11-21 08:30:00.000	2025-11-21 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-21)
+2025-11-18 04:01:13.736	1763438473736	fut	PERP	body	-1	2025-11-21 08:30:00.000	2025-11-21 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-21)
+2025-11-18 04:01:13.736	1763438473736	fut	XCN	body	-1	2025-11-21 08:30:00.000	2025-11-21 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-21)
+2025-11-23 05:57:34.108	1763877454108	fut	PORT3	title	-1	2025-11-23 06:00:00.000	2025-11-23 06:30:00.000	yes	yes	Binance Futures Will Delist USDⓈ-M PORT3USDT Perpetual Contract (2025-11-23)
+2025-11-24 13:45:11.669	1763991911669	fut	PONKE	body	-1	2025-11-28 08:30:00.000	2025-11-28 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-28)
+2025-11-24 13:45:11.669	1763991911669	fut	QUICK	body	-1	2025-11-28 08:30:00.000	2025-11-28 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-28)
+2025-11-24 13:45:11.669	1763991911669	fut	SWELL	body	-1	2025-11-28 08:30:00.000	2025-11-28 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-11-28)
+2025-12-01 04:30:24.832	1764563424832	tag	CHESS	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include CHESS, DENT, DF, GHST & SXP on 2025-12-01
+2025-12-01 04:30:24.832	1764563424832	tag	DENT	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include CHESS, DENT, DF, GHST & SXP on 2025-12-01
+2025-12-01 04:30:24.832	1764563424832	tag	DF	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include CHESS, DENT, DF, GHST & SXP on 2025-12-01
+2025-12-01 04:30:24.832	1764563424832	tag	GHST	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include CHESS, DENT, DF, GHST & SXP on 2025-12-01
+2025-12-01 04:30:24.832	1764563424832	tag	SXP	title	-1	-	-	yes	yes	Binance Will Extend the Monitoring Tag to Include CHESS, DENT, DF, GHST & SXP on 2025-12-01
+2025-12-01 08:14:23.757	1764576863757	fut	MILK	body	-1	2025-12-05 08:30:00.000	2025-12-05 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple Perpetual Contracts (2025-12-05)
+2025-12-01 08:14:23.757	1764576863757	fut	OBOL	body	-1	2025-12-05 09:00:00.000	2025-12-05 09:30:00.000	yes	yes	Binance Futures Will Delist Multiple Perpetual Contracts (2025-12-05)
+2025-12-01 08:14:23.757	1764576863757	fut	SXP	body	-1	2025-12-05 08:30:00.000	2025-12-05 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple Perpetual Contracts (2025-12-05)
+2025-12-01 08:14:23.757	1764576863757	fut	TOKEN	body	-1	2025-12-05 09:00:00.000	2025-12-05 09:30:00.000	yes	yes	Binance Futures Will Delist Multiple Perpetual Contracts (2025-12-05)
+2025-12-03 06:29:56.380	1764743396380	spot	FIS	title	-1	-	-	yes	yes	Binance Will Delist FIS, REI, VOXEL on 2025-12-17
+2025-12-03 06:29:56.380	1764743396380	spot	REI	title	-1	-	-	yes	yes	Binance Will Delist FIS, REI, VOXEL on 2025-12-17
+2025-12-03 06:29:56.380	1764743396380	spot	VOXEL	title	-1	-	-	yes	yes	Binance Will Delist FIS, REI, VOXEL on 2025-12-17
+2025-12-05 10:32:50.574	1764930770574	fut	FIS	body	-1	2025-12-10 08:30:00.000	2025-12-10 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-12-10)
+2025-12-05 10:32:50.574	1764930770574	fut	REI	body	-1	2025-12-10 08:30:00.000	2025-12-10 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-12-10)
+2025-12-05 10:32:50.574	1764930770574	fut	SKATE	body	-1	2025-12-10 08:30:00.000	2025-12-10 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-12-10)
+2025-12-05 10:32:50.574	1764930770574	fut	VOXEL	body	-1	2025-12-10 08:30:00.000	2025-12-10 09:00:00.000	yes	yes	Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2025-12-10)
+2025-12-11 11:43:46.582	1765453426582	fut	AIA	title	-1	2025-12-11 11:45:00.000	2025-12-11 12:15:00.000	yes	yes	Binance Futures Will Delist AIAUSDT USDⓈ-M Perpetual Contract (2025-12-11)

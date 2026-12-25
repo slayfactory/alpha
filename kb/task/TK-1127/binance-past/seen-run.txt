@@ -1,0 +1,5 @@
+posts 24, pairs 41, read 30, fell out {"contract not trading at the stamp": 6, "no 1 % in 60 s on any coin of the post": 5}; cells read 680; posts of the CMS list with no contract: 4
+2026-10-13 03:30:01.158	list	Binance Will List RWUSD and Introduce RWUSD Zero Trading Fee Promotion
+2026-12-07 11:00:04.192	margin	Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11
+2026-12-08 08:00:01.997	margin	Binance Margin and Loans Delisting of GLMR and PORTO Postponed to 2026-12-14
+2026-12-15 09:30:02.742	margin	Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18
