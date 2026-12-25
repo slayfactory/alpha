@@ -692,10 +692,11 @@ class Land(Isolated):
         self.assertEqual(rc, 0, out)
 
     def test_fix_rust_tests_file_counts_as_test(self):
-        """foo_tests.rs and a <module>_tests/ directory are test files (the pattern knew only foo_test.rs); a look-alike (foo_testsuite.rs) is not."""
-        sha = branch(self.d, "fix-z", {"src/foo_testsuite.rs": "x\n"}, "fix the look-alike")
-        verdict("LAND fix-z %s" % sha[:9])
-        self.refuses("fix-z", why="Repro:")
+        """foo_tests.rs and a <module>_tests/ directory are test files (the pattern knew only foo_test.rs); a look-alike (foo_testsuite.rs, contests.rs, tests.rs.md) is not."""
+        for name, rel in (("fix-z", "src/foo_testsuite.rs"), ("fix-z2", "src/contests.rs"), ("fix-z3", "src/tests.rs.md")):
+            sha = branch(self.d, name, {rel: "x\n"}, "fix the look-alike")
+            verdict("LAND %s %s" % (name, sha[:9]))
+            self.refuses(name, why="Repro:")
         for name, rel in (("fix-t1", "src/foo_tests.rs"), ("fix-t2", "src/foo_tests/mod.rs"), ("fix-t3", "src/foo_test.rs"), ("fix-t4", "src/foo/tests.rs")):
             sha = branch(self.d, name, {"src/foo.rs": "y\n", rel: "t\n"}, "fix the rust thing")
             verdict("LAND %s %s" % (name, sha[:9]))
