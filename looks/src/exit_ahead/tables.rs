@@ -545,7 +545,7 @@ fn attack(orders: &[Order], done: &[Done], rows: &[(String, Row)]) -> String {
         num(records) / 4.0,
         total / 4.0,
     );
-    t.push_str("| row | gain to live $ | IRYS | POWER | ten best days | without IRYS and POWER | without the ten days | on live's losers $ | winners cut short $ | winners improved $ | live winners' plus $ |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
+    t.push_str("| row | gain to live $ | IRYS | POWER | ten best days | without IRYS and POWER | without the ten days | on live's losers and orders never filled $ | winners cut short $ | winners improved $ | live winners' plus $ |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
     for (i, (name, _)) in rows.iter().enumerate().skip(1) {
         let deals = pick(orders, done, 0, i, true);
         let gain: f64 = deals.iter().map(|d| d.r.pnl - d.live).sum::<f64>() / 4.0;

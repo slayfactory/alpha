@@ -6,20 +6,22 @@ Owner: «так давай заново. мы щас ищем взлом для 
 
 ## Answer
 
-**No: an exit standing before the fill does not cut the losing lots.** It earns more on a 4 ms flight, through sells with no buy (a short of the bounce), and at 8 ms it is below live.
+**Partly: a sell sent before the fill cuts the losing lots (-1 002 -> -101 $ a grid, 60 of 179 turn to plus), but the same sell is hit on 228 orders a grid that never fill and loses 381 $ there (-534 $ of minuses). The account's minuses grow to -1 198 $, and at 8 ms of flight no row beats live. A take of 2.5 % sent on the news of the fill, on live's own clock, cuts the minuses by a fifth (-1 002 -> -812 $) and costs 87 $ of 949 [-314 .. +121].**
 
 Cell 3404, four grids, $ of a 500 $ deposit (sum / 4), measured on the tape. The pre-sent row was named by its reason before the first run: sell goes out when the price is back within 1 % of the order's price, k = half of the stick's largest 1-s move.
 
 | | $ | % of 500 | minuses $ | fall $ | Sharpe | Oct / Nov / Dec | without the evening 23.10 | flight 8 ms |
 |---|---|---|---|---|---|---|---|---|
 | live | 949 | 190 | -1002 | 52 | 9.9 | 564 / 271 / 114 | 997 | 567 |
+| take on live's clock (stands 8 ms after the fill), +2.5 % | 862 | 172 | -812 | 42 | 10.4 | 448 / 263 / 151 | 872 | 459 |
 | pre-sent, back 1.0 %, half 1-s move | 1254 | 251 | -1198 | 52 | 11.8 | 717 / 242 / 295 | 1260 | 297 |
-| take after the fill, 2 ms, +2.5 % | 1224 | 245 | -681 | 42 | 13.9 | 654 / 286 / 284 | 1229 | 459 |
-| take after the fill, 4 ms, +half 1-s move | 1027 | 205 | -851 | 43 | 11.1 | 574 / 289 / 164 | 1040 | 477 |
+| take after the fill, 2 ms, +2.5 % (a faster clock than live's) | 1224 | 245 | -681 | 42 | 13.9 | 654 / 286 / 284 | 1229 | 459 |
+| take after the fill, 4 ms, +half 1-s move (a faster clock than live's) | 1027 | 205 | -851 | 43 | 11.1 | 574 / 289 / 164 | 1040 | 477 |
 
-- Of the pre-sent row's 1 254 $, **654 $ is sells with no buy**. Difference to live +305 $, 95 % band by coin-days -3 .. +620 $.
-- The minuses grow (-1 002 → -1 198 $) and the fall stays 52 $: the thing asked for does not happen.
-- A take sent after the fill does cut minuses (-681 $ at 2 ms, -743 $ at 4 ms), only while the flight is 2 - 4 ms.
+- Of the pre-sent row's 1 254 $, **654 $ is sells with no buy**: +1 035 $ on 122 orders filled later, -381 $ on 228 never filled. Difference to live +305 $, 95 % band by coin-days -3 .. +620 $.
+- The lots' own minuses fall (-1 002 -> -653 $); sells with no lot add -534 $, cut winners -12 $: -1 198 $ in all, the fall stays 52 $.
+- A take after the fill cuts minuses on every clock: -681 / -743 / -812 $ when it stands 2 / 4 / 8 ms after the fill, all at +2.5 %. It adds $ only when it stands within about 6 ms (model), and at 4 ms its $ are not above live if the arrival ms does not pay (906 against 949). The smaller fall (42 against 52 $) is the evening of 23.10: without it 42 against 41.
+- Live learns of a fill 4 ms late and sends for 4 ms: its own take would stand 8 ms after the fill. The rows at 2 and 4 ms are a faster robot's.
 - All 31 rows: `exit-ahead/store-rows.md`, `store-rows-parts.md` (worst, long / short, band, coarse step), `store-rows-without.md` (evening, best three coins).
 
 ## The parts
@@ -43,7 +45,7 @@ Cell 3404, four grids, $ of a 500 $ deposit (sum / 4), measured on the tape. The
 | with the entry, half 1-s move | 173 / 357 | 61 | 131 | +760 | -104 |
 
 - "Filled while the entry is not" (never-filled orders only): 228 of 466 a grid (49 %) in the best-founded row.
-- With market closes that row is 954 $ (live 949 $). The plus of the sell without a buy is the entry order covering it: a second trade, not an exit.
+- With market closes that row is 954 $ (live 949 $). 122 sells covered by the entry make +1 062 $, 228 not covered -381. 81 of the 122 covers fill within 8 ms of the send. A second trade on the same milliseconds, not an exit.
 - Size: the sell is never larger than the entry (the lot's $; never filled: 5 $ / (stop + 4.9 bps of fees), at most 500 $). A stop of the sold part takes the entry back.
 
 **Rows (item 3).** Half of the lot: 1 100 $, minuses -929, fall 41. Stop to entry after +2 %: 1 170 $, minuses -1 089, fall 48. At live's fall the pre-sent best is 1 274 $, take 2 ms +2.5 % is 1 519 $.
@@ -52,7 +54,16 @@ Cell 3404, four grids, $ of a 500 $ deposit (sum / 4), measured on the tape. The
 
 ## Attack (item 4)
 
-**(a) Order inside one ms, and the tape itself.** The tick store holds the venue's aggregate trades: one record joins fills of one price and side over up to 100 ms under the first fill's time (seen: CTUSDT 1.10, 58 raw trades from ...909 ms on in one record). So every row was run again on the venue's raw trades (318 coin-days): live 949 $, pre-sent best 1 246 $, take 2 ms +2.5 % 1 224 $, stands 91 % (`raw-rows.md`, `raw-modes.md`). **The aggregation does not carry the result.** Ten lots print by print: `raw-ten.txt`. Our fill print comes first, the flash after it in venue trade order; the five largest gains are live stops of -11 .. -17 $ turned into +10 $, the sell standing 1 - 4 ms before the fill.
+**(a) Order inside one ms, and the tape itself.** The tick store holds the venue's aggregate trades: one record joins fills of one price and side over up to 100 ms under the first fill's time (seen: CTUSDT 1.10, 58 raw trades from ...909 ms on in one record). So every row was run again on the venue's raw trades (318 coin-days): live 949 $, pre-sent best 1 246 $, take 2 ms +2.5 % 1 224 $, stands 91 % (`raw-rows.md`, `raw-modes.md`, `raw-stands.md`). **The aggregation does not carry the result.** Ten lots print by print: `raw-ten.txt`. Our fill print comes first, the flash after it in venue trade order; the five largest gains are live stops of -11 .. -17 $ turned into +10 $, the sell standing 1 - 4 ms before the fill.
+
+Two rules of the reader lean to the take (verifier): the ms in which our sell arrives pays it, and so does the ms in which the stop's price prints. The engine's own orders never fill in their arrival ms. The truth lies between the columns, the tape has whole ms.
+
+| $ at 4 ms of flight | page | arrival ms dead | stop's ms dead | both |
+|---|---|---|---|---|
+| take 2 ms, +2.5 % | 1 224 | 1 145 | 1 207 | 1 111 |
+| take 4 ms, +2.5 % | 1 047 | 906 | 952 | 897 |
+| take 4 ms, half move | 1 027 | 926 | 966 | 926 |
+| pre-sent best | 1 254 | 1 175 | 1 254 | 1 175 |
 
 **(b) Queue and size.** Base already asks a print one full step beyond.
 
@@ -64,7 +75,7 @@ Take 2 ms +2.5 % with a tenth of the print: 1 092 $.
 
 **(c) Bid-ask in an empty book.** 42 % of lots (169 of 406 a grid) show a taker's print 2 % our way within 4 ms of the fill. $ traded there per such lot: median 8 254, p25 2 340, p10 505. Real volume, but the ten lots show both sides up to 13 % apart inside one ms.
 
-**(d) Flight, the strongest attack.** 696 of the 1 625 lots fill within 8 ms of the send. An order then arriving late is rejected if the price is already through, else filled by the next print through (348 lots never fill at 8 ms, 528 at 20 ms; the lot keeps its stored result, an approximation).
+**(d) Flight, the strongest attack.** 696 of the 1 625 lots fill within 8 ms of the send. An order then arriving late is rejected if the price is already through, else filled by the next print through (348 lots never fill at 8 ms, 528 at 20 ms, and have no result; the 348 and 304 that fill later keep their stored one).
 
 | flight, both orders | live | take 2 ms row | pre-sent best $ / fall |
 |---|---|---|---|
@@ -72,13 +83,15 @@ Take 2 ms +2.5 % with a tenth of the print: 1 092 $.
 | 8 ms | 567 | 459 | 297 / 82 |
 | 20 ms | 278 | 179 | -131 / 234 |
 
-At 8 ms **every one of the 30 rows is below live** (best 481 $). Live itself loses 40 % of its $ from 4 to 8 ms.
+At 8 ms **every one of the 30 rows is below live** (best 481 $); 22 different rows there: the 2, 4 and 8 ms takes are one row at 8 ms. On the engine's own 8 ms orders (grid 0, verifier) live is 504 $, this row 445 [-335 .. +213 to live], back 0.3 % 503: not worse beyond noise; the 297 above is the same row by the page's way. Live itself loses 40 % of its $ from 4 to 8 ms.
+
+In this table the takes stand 8 ms after the fill, one clock would give 16: they are flattered and still lose. Live by the engine on one clock is 524 $ at 8 ms.
 
 **(e) Concentration.** Pre-sent best, gain to live +305 $: IRYS -68, POWER +82, ten best days +373 (without them -67). Without the row's three best coins (AGT, BTW, MAGMA): 761 $, +179 to live.
 
-**(f) Winners cut short.** Pre-sent best: live's losers +520 $, winners cut -461 $, winners improved +246 $ (live winners' plus 1 950 $). Take 2 ms +2.5 %: +752, -618, +142.
+**(f) Winners cut short.** Pre-sent best: live's losers +901 $, orders never filled -381 $, winners cut -461 $, winners improved +246 $ (live winners' plus 1 950 $). Take 2 ms +2.5 %: +752, -618, +142. Live's 79 lots over 10 $ hold 1 174 of its 1 950 $ of plus; the take leaves none. Mean plus over mean minus 1.53 -> 1.13 on live's clock, 1.31 with half the lot.
 
-**Rows looked at:** mine 31 named, each in 7 conditions on 2 tapes; the coordinator's rough look before, 60. 91 row looks, 7 of them the same rows.
+**Rows looked at:** 30 and live, each in 7 conditions on 2 tapes; the coordinator's rough look before, about 60 (srv `/data/tk1125/take-look/tp.rs`, `tp2.rs`, 33 of them in `tp2.txt`); 3 half-lot takes of the critic.
 
 ## Not checked
 
@@ -87,7 +100,7 @@ At 8 ms **every one of the 30 rows is below live** (best 481 $). Live itself los
 - Delay in learning of a print (the trigger is the print's time + 4 ms flight).
 - Never-filled orders are not held to the 500 $ deposit (all are counted).
 - Stops and closes of the sold part and the stop-to-entry row are priced by prints (worst of the ms), not by the book.
-- No closed day was read. No critic or verifier reading yet.
+- No closed day was read. Critic and verifier of 26.12: `docs/research/reviews/tk1125-critic-2026-12-26-exit-ahead.md`, `tk1125-verifier-2026-12-26-exit-ahead.md`.
 
 ## Engine keys that would be needed (words only)
 
@@ -102,5 +115,8 @@ At 8 ms **every one of the 30 rows is below live** (best 481 $). Live itself los
 ## Development paths
 
 - What works: the flash after the fill is real volume and a sell standing in the book gets it, at 4 ms.
-- Why it does not cut losers: the same sell is hit with no buy in 40 % of orders, with stops of its own (77 a grid).
-- Next: measure our true flight (send to resting) on the live robot before any exit work; the sold bounce alone as its own rule; a take after the fill if the flight is proven 2 - 4 ms.
+- Why the account's minuses do not fall though the losers' do: the same sell is hit with no buy in 40 % of orders, with stops of its own (77 a grid).
+- Next: (1) the floor of our flight, without an order: a small server in Tokyo, the feed's lateness in the rush and the way to the exchange's door. Refused as a 4 ms strategy if the floor is over 8 ms; the takes are out if news plus send is over 6 ms.
+- (2) A take the exchange itself holds until the fill (`held-stop.md`: the look on conditional orders gives nothing; a limit placed on the fill was not found for Binance futures).
+- (3) The 2.5 % take on live's clock, whole and half, as rows of the frozen page.
+- (4) What tells, when the sell goes out, that the order will not fill (228 orders, -381 $).

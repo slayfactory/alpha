@@ -1,6 +1,6 @@
 (c) lots with a taker's print 2 % our way under 4 ms after the fill: 169 of 406 (42 %); $ per such lot p10 / p25 / median / p75 / p90: 505 / 2340 / 8254 / 17932 / 36604; records 8131; $ in all (a grid) 2475979
 
-| row | gain to live $ | IRYS | POWER | ten best days | without IRYS and POWER | without the ten days | on live's losers $ | winners cut short $ | winners improved $ | live winners' plus $ |
+| row | gain to live $ | IRYS | POWER | ten best days | without IRYS and POWER | without the ten days | on live's losers and orders never filled $ | winners cut short $ | winners improved $ | live winners' plus $ |
 |---|---|---|---|---|---|---|---|---|---|---|
 | after fill 2 ms, +2% | +125 | -44 | +80 | +250 | +89 | -125 | +831 | -815 | +110 | 1950 |
 | after fill 2 ms, +2.5% | +276 | -43 | +86 | +283 | +233 | -8 | +752 | -618 | +142 | 1950 |
