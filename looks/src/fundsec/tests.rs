@@ -1,0 +1,114 @@
+//! The fill rule and the rounding.
+
+use super::pred::{formula, period_hours, HOUR_MS};
+use super::sim::{
+    exit, limit_price, market_entry, market_exit, place, round_to, Exit, Order, Placed, Position,
+    Tape,
+};
+
+fn tape(rows: &[(i64, i64)]) -> Tape {
+    let mut t = Tape::default();
+    for &(ms, p) in rows {
+        t.push(ms, p, 100.0);
+    }
+    t
+}
+
+#[test]
+fn a_buy_rounds_down_a_sale_rounds_up() {
+    assert_eq!(round_to(1234.7, 10, true), 1230);
+    assert_eq!(round_to(1234.7, 10, false), 1240);
+    assert_eq!(round_to(1230.0, 10, true), 1230);
+    assert_eq!(round_to(1230.0, 10, false), 1230);
+    // 1.25 rates of 1 % under 100 000: the price falls, the order buys
+    assert_eq!(limit_price(100_000, 0.01, 1.25, 1, 100), 98_700);
+    assert_eq!(limit_price(100_000, 0.01, 1.25, -1, 100), 101_300);
+}
+
+const BUY: Order = Order {
+    side: 1,
+    price: 990,
+    arrive: 100,
+    dead: 200,
+};
+
+#[test]
+fn filled_only_by_a_print_beyond_the_price() {
+    let t = tape(&[(90, 1_000), (110, 990), (150, 989)]);
+    assert_eq!(place(&t, &BUY), Placed::Filled(150));
+    // a touch is not a fill, and nothing after the cancel is
+    let t = tape(&[(90, 1_000), (110, 990), (201, 900)]);
+    assert_eq!(place(&t, &BUY), Placed::NotFilled);
+    // nor a print at the moment the order arrives
+    let t = tape(&[(100, 1_000), (201, 900)]);
+    assert_eq!(place(&t, &BUY), Placed::NotFilled);
+}
+
+#[test]
+fn post_only_refuses_a_price_already_passed() {
+    let t = tape(&[(90, 989), (150, 980)]);
+    assert_eq!(place(&t, &BUY), Placed::Refused);
+}
+
+#[test]
+fn a_market_order_gets_the_worst_print_of_20_ms() {
+    let t = tape(&[(0, 1_000), (105, 995), (120, 1_010), (126, 900)]);
+    assert_eq!(market_exit(&t, 104, 1), Some(995));
+    assert_eq!(market_entry(&t, 104, 1), Some(1_010));
+    assert_eq!(market_exit(&t, 130, 1), Some(900));
+}
+
+fn position() -> Position {
+    Position {
+        side: 1,
+        entry: 98_700,
+        filled: 1_000,
+        flight: 4,
+        reference: 100_000,
+        rate: 0.01,
+        k: 1.25,
+        step: 100,
+    }
+}
+
+#[test]
+fn the_take_needs_a_print_beyond_it_and_the_stop_goes_by_market() {
+    let how = Exit::Take {
+        level: 1.0,
+        stop: Some(1.0),
+    };
+    // the take is 99 000: a touch does not fill it, the next print beyond does
+    let t = tape(&[
+        (999, 98_700),
+        (1_000, 98_600),
+        (2_000, 99_000),
+        (3_000, 99_100),
+    ]);
+    let c = exit(&t, &position(), how).unwrap_or_default();
+    assert!((c.net - ((99_000.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.014)).abs() < 1e-9);
+    // the stop is 98 400 (the take's distance): it sends a market order, filled at the worst print after it arrives
+    let t = tape(&[
+        (1_000, 98_600),
+        (2_000, 98_400),
+        (2_010, 98_000),
+        (3_000, 99_100),
+    ]);
+    let c = exit(&t, &position(), how).unwrap_or_default();
+    assert!((c.net - ((98_000.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.035)).abs() < 1e-9);
+    // a take beyond the entry does not exist
+    let near = Position {
+        k: 1.0,
+        ..position()
+    };
+    assert!(exit(&t, &near, how).is_none());
+}
+
+#[test]
+fn the_formula_and_the_period() {
+    // a premium of -1 %: the interest is clamped, one eighth for a one-hour period
+    assert!((formula(-0.01, 1) - (-0.0095 / 8.0)).abs() < 1e-12);
+    assert!((formula(0.0001, 8) - 0.0001).abs() < 1e-12);
+    let s = [0, 4 * HOUR_MS, 8 * HOUR_MS, 9 * HOUR_MS];
+    assert_eq!(period_hours(&s, 0), 4);
+    assert_eq!(period_hours(&s, 9 * HOUR_MS), 1);
+}

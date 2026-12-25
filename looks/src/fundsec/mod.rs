@@ -1,0 +1,59 @@
+//! TK-1127 / H-577 (`alpha-look fund-sec`): at a funding stamp with a big rate the price moves by about that rate; does a post-only
+//! order laid at k rates before the stamp, on the side that takes the overshoot, pay? Only the open half of 1 October - 18 December
+//! 2026 is read: 3-day blocks `OPEN` of 27. The note: `kb/task/TK-1127/funding-second.md`.
+
+mod cells;
+mod ordinary;
+mod pred;
+mod run;
+mod side;
+mod sim;
+
+#[cfg(test)]
+mod tests;
+
+use anyhow::Result;
+use std::path::PathBuf;
+
+/// 1 October 2026 as a day since 1970; the first day of block 1.
+pub const D0: i64 = 20_727;
+/// the last day of the tick store that may be read (18 December 2026)
+pub const LAST: i64 = 20_805;
+pub const DAY_MS: i64 = 86_400_000;
+const OPEN: [i64; 14] = [1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27];
+/// the days of the open half that have data: 13 blocks of 3 and 18 December
+pub const OPEN_DAYS: f64 = 40.0;
+
+/// Is this day in the open half.
+pub fn open_day(day: i64) -> bool {
+    (D0..=LAST).contains(&day) && OPEN.contains(&((day - D0) / 3 + 1))
+}
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// `coin \t ms \t rate` of every stamp since 1 October (two files may overlap)
+    #[arg(long, required = true)]
+    rates: Vec<PathBuf>,
+    /// the premium index zips
+    #[arg(long)]
+    premium: PathBuf,
+    /// `/fapi/v1/fundingInfo` saved to a file (caps)
+    #[arg(long)]
+    caps: PathBuf,
+    /// `/fapi/v1/exchangeInfo` saved to a file (price steps, used when a day has too few prints)
+    #[arg(long)]
+    info: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    store: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 7)]
+    threads: usize,
+    /// the coins' ordinary overshoot of the same size for one cell: `k,exit,min rate %` (e.g. `1.25,take1,0.3`)
+    #[arg(long)]
+    ordinary: Option<String>,
+}
+
+pub fn run(a: &Args) -> Result<String> {
+    run::run(a)
+}
