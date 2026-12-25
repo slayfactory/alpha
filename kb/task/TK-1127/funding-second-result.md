@@ -71,7 +71,7 @@ Furthest for / against (medians) by rate, A: 0.3 - 0.5 % 0.28 / - 0.22; 0.5 - 1 
 - **The way back by 10 s:** + 0.24 without a stop on the open half, + 0.02 on A. Later exits on A read higher (30 s + 0.14, 60 s + 0.17), their bands by stamp include zero, and they were read after the fact.
 - **k 1:** + 0.018 on the open half (the note's first form: + 0.004), - 0.120 on A. Every k from 0.75 to 2 is below zero on A.
 - **December:** - 0.211 on 70 fills, 31 % won, 36 % stopped.
-- **One row holds its size on both halves:** a take at 0.75 rate with **no stop** (+ 0.139 and + 0.126, won 83 and 81 %, band by stamp above zero). One of 18 exits, picked after the read, no stop, furthest against - 4.96 %; with a stop of its own size it is - 0.036 on A. A row seen, not a finding: it needs days nobody has read.
+- **Three of 18 exits keep a band by stamp above zero on both halves:** a take at 0.75 rate without a stop (+ 0.139 and + 0.126), a take at 1 rate without a stop (+ 0.073 and + 0.063), stall 2 s (+ 0.140 and + 0.078). Picked after the read, 18 exits looked at. Take 0.75: won 83 and 81 %, mean win + 0.32 against mean loss - 0.68, December + 0.016, furthest against - 5.04 and - 4.96 %; with a stop of its own size it is - 0.036 on A. Rows seen, not findings: they need days nobody has read.
 
 ## The neighbours, and the attack (`a/trade.tsv`)
 | row, A | fills | mean % |
@@ -91,7 +91,7 @@ None of the neighbours reaches the bar on a sample that could carry it. Orders r
 
 ## Deviations
 - **A ran with a50322321, not 311474249:** the page's commit fails CI on one clippy lint; a50322321 adds a type alias only (the coordinator read the diff); on the open half 25 of 25 output files are the same byte for byte.
-- **Read B (2025) is not run** (the coordinator, after A): by the page, A not and B paying would read «paid, not seen now», no order, so no answer of B changes what is done; 2025 stays unread for the sale of section 2. No file of 2025 was fetched for it. The gate of the public-file reader was stopped with it.
+- **Read B (2025) is not run** (the coordinator, after A): by the page, A not and B paying would read «paid, not seen now», no order, so no answer of B changes what is done; the sale's own fills on 2025 are unread, but 2025 is not unseen for it: TK-976 read the mean way after these stamps there (4 ms - 16 s; for rates of 1 % and more - 0.34 % by + 100 ms, - 0.54 % by + 250 ms). No file of 2025 was fetched for it. The gate of the public-file reader was stopped with it.
 - The sale account below needed a mode of the reader that places no order (`fund-sec --sale`, fb1f3d275), run after A. Its `sale.tsv` and `moment.tsv` on the shut half equal A's raw output byte for byte.
 - A was read from the tick store: `drops-a.tsv` names what it lacks (311 coin-stamps of coins or days not in it, 4 LYNUSDT, 2 without a print before T; both signs, rates of 0.1 % and more).
 - The verifier's 49 fills of the open half's last days are 15 - 18 December, not 16 - 18.
@@ -121,6 +121,8 @@ At the stamp a market order goes with the fall (sells at a negative rate, buys a
 | | T + 100 | open | 742 | + 0.435 / 90 | - 0.297 / 10 |
 | | | shut | 772 | + 0.408 / 90 | - 0.296 / 8 |
 
+The entry is the worst print from the last one before the arrival to 20 ms after it; at T + 4 in 18 (open) and 11 (shut) of 100 nothing prints in those 20 ms and the price is from before the order. Priced never better than the last print of the side it hits (verifier), T + 4: never + 0.382 / + 0.354, always - 0.349 / - 0.350.
+
 0.3 % and more, by month (never / always, mean %):
 
 | month | T + 4 open | T + 4 shut | T + 100 open | T + 100 shut |
@@ -149,7 +151,7 @@ At the stamp a market order goes with the fall (sells at a negative rate, buys a
 
 - Entries of 0.3 % and more in the book before the bulk: all of them at T + 4 ms, 95 - 96 % at T + 100. If exactly those are charged, the account is - 0.261 / - 0.296 (T + 4, open / shut) and - 0.275 / - 0.274 (T + 100).
 - The share of all entries that may be charged before the sum is zero, if the charge falls evenly: 0.64 open, 0.58 shut (T + 4). It need not fall evenly: it may fall by time, and then by the line above nothing is left.
-- The verifier read (through a search, the page not opened) that the exchange's page on funding allows a charge on a position opened within 15 s after the stamp.
+- TK-976 («Weak points» 2) quotes the exchange's page: «There is a 15-second deviation in the actual funding fee transaction time. For example, when you open a position at 08:00:05 (UTC), the funding fee could still apply».
 
 **What one live test must show,** on one stamp with a position of the smallest size, opened between T + 4 and T + 100 ms and closed within seconds:
 1. the ms at which the exchange filled the entry (its own trade time);
