@@ -128,6 +128,8 @@ pub struct Args {
     pub cells: Vec<(String, i64, u32)>,
     /// a `mix-` row beside every cell: see `MIX`
     pub mix: bool,
+    /// `hold-granted.tsv`: the lots that found room on the deposit, one row a lot, of every cell and both sets (TK-1125 H-582)
+    pub granted: bool,
     /// the books laid beside the live rule in the drawdown tables (`hold_dd.rs`), by cell id
     pub dd: Vec<u32>,
     pub threads: usize,
@@ -629,6 +631,37 @@ pub fn run(args: &Args) -> Result<()> {
                 .filter(|c| c.2 != BASE)
                 .map(|c| (format!("mix-{}", c.0), c.1, c.2 + MIX)),
         );
+    }
+    if args.granted {
+        let mut list = Table::new(
+            "hold-granted.tsv",
+            "set kind d_ms cell phase coin sd t_in t_out t_blow p_in size usd mfe_r mae_r",
+        );
+        for (set, s) in SETS {
+            for (kind, d_ms, cell) in &books {
+                for l in of_cell(*cell, s) {
+                    list.push(&[
+                        set.into(),
+                        kind.clone(),
+                        d_ms.to_string(),
+                        cell.to_string(),
+                        l.phase.to_string(),
+                        l.coin.clone(),
+                        l.sd.to_string(),
+                        l.t_in.to_string(),
+                        l.t_out.to_string(),
+                        l.t_blow.to_string(),
+                        l.p_in.to_string(),
+                        num(l.size),
+                        num(l.usd()),
+                        num(l.mfe_r),
+                        num(l.mae_r),
+                    ]);
+                }
+            }
+        }
+        std::fs::create_dir_all(&args.out)?;
+        list.write(&args.out)?;
     }
     for (set, s) in SETS {
         let base = of_cell(BASE, s);
