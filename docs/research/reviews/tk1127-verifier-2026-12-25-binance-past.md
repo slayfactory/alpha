@@ -64,3 +64,13 @@ Useful, not stopping:
 
 ## Not checked
 The control of the other kinds, the power column (a model), "same ticker, same coin" in the past, funding, the book.
+
+## Re-check @ 2598919a470b8195e9c93782285f07f5d30b5c2c (branch `t3/tk1127-upbit-past`, H-569 and H-570 together): LAND
+- **The two title rules move three titles of 1 812, the three named in § 3, and no other.** On the 376 notices of H-559, already landed, they move none: the 3 "alpha" removals there say "Binance Alpha".
+- The past again: 93 posts / 198 pairs, enterable 76 / 159 on 75 days; futures 23 / 51, 21 with a full hour; spot 15 / 34, listing 18 / 27. Winners needed 46 of 76, 16 of 23, 12 of 15, 13 of 18: right.
+- **No price of the past was opened:** the change adds only names of files (six rows of `past-exists.tsv`), and no tape of these days lies in either folder on srv.
+- The texts of § 6 stand as given, 1 - 5; item 6 is named in the note as to be mended before a page.
+- Merge, tests and CI: see the re-check in `tk1127-verifier-2026-12-25-upbit-past.md`.
+
+Scope vs owner words: «искать взлом рынка в другом месте, либо в этом со стопом» - unchanged: a count, no page and no yes.
+Speed first: titles and tables only, no run.

@@ -53,3 +53,13 @@ Useful, not stopping:
 
 ## Not checked
 The band and the Holm numbers, the other starts besides h + 5 s and h + 30 s, the other distances, the week's largest rise per pair, the book, funding.
+
+## Re-check @ 2598919a470b8195e9c93782285f07f5d30b5c2c (H-569 and H-570 in one branch): LAND
+- **RAY is in by the alias rule** (`pairs.py`, asked after the plain name, with a test): only its row of `pairs.tsv` changed. Its two trades equal mine: - 5.08 and - 5.95 %. My sums of the new `trades.tsv`: 15 of 73, - 2.30 %; 12 of 39, - 0.35 %; the years - 1.03, - 2.77, + 1.09, - 0.66. Both words stay no.
+- The rows made again agree with the old value plus RAY in the ones I recomputed: first print - 1.71, h + 5 s + 0.19, pinned - 2.07, 2025H1 - 3.85, the 27 off the limit - 2.76. The clock placebo from h + 5 s: RAY + 0.37 %, 16 of 35, - 0.04 %, by my own reader.
+- `counted.txt`, `blind-pairs.tsv`, the page and the gate are untouched; that RAY came in after the words is told (deviation 6).
+- **Merge:** master 5c97fceb2 and both records are inside, no conflict left; `upbitpast`, `notices/seen`, `notices/past` and master's modules all stand. Outside the fix no line of code moved but one type name in `looks/src/upbit/mod.rs`. GC and Quality: success on this head. The python test passes, cards: 0 errors.
+- Text for the next touch, not stopping: the mirror line says 30 of 72; with RAY 30 of 73, - 0.70 % a trade.
+
+Scope vs owner words: «искать взлом рынка в другом месте, либо в этом со стопом» - unchanged: the bought side is a no.
+Speed first: only the difference was read; one coin-day fetched.
