@@ -241,3 +241,29 @@ fn the_trades_cancel_and_stop() {
     assert!(!c.hit);
     assert!((c.net - ((99_000.0 / 98_700.0 - 1.0) * 100.0 - 0.014 - 0.035)).abs() < 1e-9);
 }
+
+#[test]
+fn the_bulk_is_the_steepest_10_ms_of_the_stamps_mean_move() {
+    let stamp = 100_000;
+    // a negative rate of 1 %: the price falls; a first tick at 40 ms, the fall between 300 and 305 ms
+    let coin = |rows: &[(i64, i64)]| super::side::Jump {
+        coin: 0,
+        rate: -0.01,
+        t: stamp,
+        dir: -1,
+        at: None,
+        tape: tape(rows),
+    };
+    let a = coin(&[
+        (stamp - 50, 100_000),
+        (stamp + 40, 99_900),
+        (stamp + 300, 99_600),
+        (stamp + 305, 99_100),
+    ]);
+    let start = super::saleacct::bulk_start(&[&a]);
+    // the first 10 ms that hold both prints of the fall
+    assert_eq!(start, Some(295));
+    // nothing to date when 1 s after T the price has not moved by 0.3 of the rate
+    let flat = coin(&[(stamp - 50, 100_000), (stamp + 40, 99_900)]);
+    assert_eq!(super::saleacct::bulk_start(&[&flat]), None);
+}

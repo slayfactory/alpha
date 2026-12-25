@@ -20,7 +20,7 @@ pub struct Jump {
     pub t: i64,
     pub dir: i64,
     pub at: Option<i64>,
-    tape: Tape,
+    pub tape: Tape,
 }
 
 pub struct Sale {

@@ -8,6 +8,7 @@ mod files;
 mod ordinary;
 mod pred;
 mod run;
+mod saleacct;
 mod shut;
 mod side;
 mod sim;
@@ -71,6 +72,9 @@ pub struct Args {
     /// the page's one trade, its word and the rows beside it (`trade.tsv`, `trade.txt`)
     #[arg(long)]
     trade: bool,
+    /// only the sale with the move as an account (`sale-account.tsv`, `sale-bulk.tsv`), no order placed
+    #[arg(long)]
+    sale: bool,
 }
 
 pub fn run(a: &Args) -> Result<String> {

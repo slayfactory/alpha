@@ -2,7 +2,9 @@
 
 use super::pred::{at_cap, period_hours, under, Premium, CAP_2026, HOUR_MS};
 use super::sim::{exit, limit_price, place, Closed, Order, Placed, Position, Tape, EXITS};
-use super::{cells, cut, open_day, ordinary, shut, side, trade, Args, D0, DAY_MS, LAST, OPEN_DAYS};
+use super::{
+    cells, cut, open_day, ordinary, saleacct, shut, side, trade, Args, D0, DAY_MS, LAST, OPEN_DAYS,
+};
 use alpha::breakout::xgrid::xcols::{date_of_day, read_day_file};
 use alpha::wickentry::tape::tick_of;
 use alpha::wickwalk::num::{f64_from_i64, i64_from_f64};
@@ -504,7 +506,9 @@ fn coin(ctx: &Ctx, index: usize, out: &mut Out) -> Result<()> {
             s.step = ctx.step(&loaded, name, s.t);
             out.stamps.push((index, s.t, s.rate, s.paid, s.capped));
             if ctx.ordinary.is_none() {
-                orders(tape, s, ctx.shut, out);
+                if !ctx.a.sale {
+                    orders(tape, s, ctx.shut, out);
+                }
                 side::jump(tape, s.coin, s.t, s.rate, reference, out);
                 side::sale(tape, s.coin, s.t, s.rate, s.paid, out);
             }
@@ -788,6 +792,22 @@ pub fn run(a: &Args) -> Result<String> {
         return Ok(text);
     }
     let names: Vec<&str> = ctx.coins.iter().map(|c| c.0.as_str()).collect();
+    if a.sale {
+        side::write(a, &out, &names)?;
+        write(
+            &a.out.join("sale-account.tsv"),
+            &saleacct::account(&out.sales, &out.moments),
+        )?;
+        write(
+            &a.out.join("sale-bulk.tsv"),
+            &saleacct::starts(&out.moments),
+        )?;
+        return Ok(format!(
+            "sales {} stamps {}",
+            out.sales.len(),
+            out.stamps.len()
+        ));
+    }
     // the days of the weeks of October - 18 December are 79: 40 open, 39 shut
     let own = if ctx.shut { 39.0 } else { OPEN_DAYS };
     cells::write(a, &out, &names, list.as_ref().map_or(own, span))?;
