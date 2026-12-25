@@ -215,6 +215,15 @@ fn zip(kind: &str, sym: &str, day: &str) -> String {
     }
 }
 
+/// The day of T and the next: whether the trading went on. The closed days (from 12.12.2025) are never asked.
+fn days_after(e: &PastEvent) -> Vec<String> {
+    [e.settle, e.settle + DAY]
+        .into_iter()
+        .filter(|t| *t - t.rem_euclid(DAY) < past::TO_MS)
+        .map(date)
+        .collect()
+}
+
 fn want(events: &[PastEvent], out: &Path) -> Result<String> {
     let mut head = BTreeSet::new();
     let mut vol = BTreeSet::new();
@@ -222,7 +231,7 @@ fn want(events: &[PastEvent], out: &Path) -> Result<String> {
         for d in [date(e.settle - DAY), date(e.settle)] {
             head.extend(KINDS.iter().map(|k| zip(k, &e.sym, &d)));
         }
-        for d in [date(e.settle), date(e.settle + DAY)] {
+        for d in days_after(e) {
             vol.insert(format!(
                 "{}\t{}-vol-{d}.csv",
                 zip("klines", &e.sym, &d),
@@ -246,7 +255,7 @@ fn want(events: &[PastEvent], out: &Path) -> Result<String> {
 fn volume(dir: &Path, e: &PastEvent) -> Result<(f64, Option<i64>)> {
     let mut usd = 0.0;
     let mut last = None;
-    for d in [date(e.settle), date(e.settle + DAY)] {
+    for d in days_after(e) {
         // no file of the day after: the contract was gone
         let Ok(text) = std::fs::read_to_string(dir.join(format!("{}-vol-{d}.csv", e.sym))) else {
             continue;
