@@ -1,0 +1,50 @@
+lots 1625 stops 738 of them trigger in the fill's ms 72 within 100 ms 312; robot's exit ms = the stored one on 738, off on 0
+book price: live 949, stops -949
+way | price rule | $ | minuses | stops $ | worst | 10 and more | stops within 100 ms $ | later stops $
+robot 4/4 | first after | 1277 | -765 | -621 | -13.6 | 6.2 | -122 | -499
+robot 4/4 | worst of that ms | 919 | -1030 | -979 | -17.4 | 21.2 | -361 | -618
+robot 4/4 | last before | 1059 | -912 | -839 | -14.0 | 14.5 | -271 | -568
+robot 4/4 | worse of last and first | 1036 | -935 | -862 | -14.0 | 14.5 | -283 | -578
+robot 4/4 | first after, 5 ms wide worst | 721 | -1219 | -1177 | -18.6 | 29.8 | -518 | -658
+held 0 | first after | 988 | -940 | -910 | -11.6 | 2.0 | -374 | -535
+held 0 | worst of that ms | 810 | -1108 | -1088 | -18.3 | 7.0 | -488 | -600
+held 0 | last before | 803 | -1104 | -1095 | -18.3 | 6.0 | -497 | -598
+held 0 | worse of last and first | 803 | -1104 | -1095 | -18.3 | 6.0 | -497 | -598
+held 0 | first after, 5 ms wide worst | 556 | -1361 | -1341 | -19.7 | 34.0 | -637 | -704
+held 1 | first after | 1332 | -751 | -565 | -11.0 | 3.0 | -137 | -428
+held 1 | worst of that ms | 854 | -1106 | -1044 | -18.5 | 10.2 | -434 | -609
+held 1 | last before | 917 | -1028 | -981 | -18.3 | 5.0 | -419 | -561
+held 1 | worse of last and first | 909 | -1034 | -989 | -18.3 | 5.0 | -420 | -569
+held 1 | first after, 5 ms wide worst | 589 | -1333 | -1309 | -19.7 | 34.0 | -619 | -691
+held 2 | first after | 1395 | -694 | -503 | -12.5 | 4.0 | -87 | -416
+held 2 | worst of that ms | 876 | -1070 | -1022 | -19.7 | 17.2 | -414 | -609
+held 2 | last before | 979 | -983 | -919 | -18.5 | 5.2 | -351 | -568
+held 2 | worse of last and first | 957 | -1003 | -941 | -18.5 | 6.2 | -360 | -581
+held 2 | first after, 5 ms wide worst | 618 | -1306 | -1280 | -19.7 | 35.0 | -605 | -675
+held 3 | first after | 1362 | -715 | -536 | -13.4 | 5.2 | -82 | -454
+held 3 | worst of that ms | 948 | -1029 | -950 | -16.8 | 17.5 | -336 | -614
+held 3 | last before | 984 | -980 | -914 | -19.7 | 11.2 | -339 | -575
+held 3 | worse of last and first | 953 | -1002 | -945 | -19.7 | 12.2 | -356 | -588
+held 3 | first after, 5 ms wide worst | 670 | -1269 | -1227 | -18.5 | 34.0 | -561 | -666
+held 4 | first after | 1263 | -785 | -635 | -11.8 | 4.5 | -136 | -499
+held 4 | worst of that ms | 883 | -1067 | -1015 | -18.5 | 21.5 | -397 | -618
+held 4 | last before | 1020 | -959 | -878 | -14.0 | 15.5 | -310 | -568
+held 4 | worse of last and first | 992 | -985 | -905 | -14.0 | 15.5 | -327 | -578
+held 4 | first after, 5 ms wide worst | 673 | -1267 | -1225 | -18.5 | 34.0 | -567 | -658
+held 6 | first after | 1197 | -808 | -700 | -14.4 | 7.2 | -154 | -546
+held 6 | worst of that ms | 941 | -1025 | -957 | -16.4 | 20.5 | -359 | -598
+held 6 | last before | 997 | -966 | -901 | -18.5 | 15.5 | -316 | -584
+held 6 | worse of last and first | 976 | -983 | -922 | -18.5 | 15.8 | -332 | -590
+held 6 | first after, 5 ms wide worst | 709 | -1227 | -1188 | -21.0 | 28.5 | -539 | -650
+held 8 | first after | 1170 | -845 | -727 | -14.9 | 12.2 | -189 | -538
+held 8 | worst of that ms | 972 | -988 | -926 | -17.0 | 18.2 | -335 | -591
+held 8 | last before | 1041 | -942 | -857 | -15.6 | 16.2 | -276 | -581
+held 8 | worse of last and first | 1029 | -953 | -869 | -15.6 | 17.2 | -282 | -586
+held 8 | first after, 5 ms wide worst | 748 | -1190 | -1150 | -24.6 | 23.2 | -508 | -642
+held 20 | first after | 1025 | -938 | -873 | -19.7 | 17.0 | -281 | -591
+held 20 | worst of that ms | 906 | -1049 | -992 | -28.9 | 22.2 | -370 | -622
+held 20 | last before | 928 | -1022 | -969 | -25.8 | 22.2 | -339 | -630
+held 20 | worse of last and first | 916 | -1032 | -982 | -25.8 | 22.2 | -350 | -632
+held 20 | first after, 5 ms wide worst | 815 | -1135 | -1083 | -32.1 | 26.2 | -439 | -644
+wait for the print, ms, p50 / p75 / p90 / p99: robot 4/4: 0 / 1 / 3 / 68; held 0: 0 / 0 / 0 / 65; held 1: 0 / 0 / 2 / 64; held 2: 0 / 1 / 2 / 70; held 3: 0 / 1 / 3 / 69; held 4: 0 / 1 / 3 / 68; held 6: 0 / 1 / 4 / 150; held 8: 0 / 1 / 6 / 148; held 20: 0 / 3 / 9 / 136;
+coin-days with a stop 96, for 0.8 of the spread 39

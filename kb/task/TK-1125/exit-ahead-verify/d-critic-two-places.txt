@@ -1,0 +1,46 @@
+orders 13221 lots 1625 matched 1625 refused 27 no-book 0; fine filled 1625 fine never 1866 coarse filled 3631 coarse never 6099
+
+## base: live 949 / -1002 / 52
+pre0.3 half1s               1295 minus  -1082 fall   50 n  579 won  58% sh  12.6 mon 769/250/277 long 467 eve 1278 | stood 345 nk filled 113.5 never 173.0 naked$ +682 stopped 59.2
+      to live +346 [+26 .. +670]
+      losers -1002 -> -147 (to plus 56 lots, still minus -669) | winners 1950 -> 1736 | no lot, sold: 173 orders -294, minuses -402
+pre1.0 half1s               1254 minus  -1198 fall   52 n  634 won  56% sh  11.8 mon 717/242/295 long 437 eve 1260 | stood 368 nk filled 121.8 never 227.8 naked$ +654 stopped 77.2
+      to live +305 [-8 .. +635]
+      losers -1002 -> -101 (to plus 60 lots, still minus -653) | winners 1950 -> 1736 | no lot, sold: 228 orders -381, minuses -534
+  rows above live: 2 of 2; best pre0.3 half1s 1295
+
+## both trade: live 949 / -1002 / 52
+pre0.3 half1s               1294 minus  -1082 fall   50 n  579 won  58% sh  12.6 mon 768/250/277 long 467 eve 1277 | stood 345 nk filled 113.5 never 173.0 naked$ +672 stopped 59.2
+      to live +345 [+26 .. +668]
+      losers -1002 -> -147 (to plus 56 lots, still minus -669) | winners 1950 -> 1735 | no lot, sold: 173 orders -294, minuses -402
+pre1.0 half1s               1233 minus  -1208 fall   52 n  634 won  56% sh  11.8 mon 696/242/295 long 436 eve 1240 | stood 368 nk filled 121.8 never 227.8 naked$ +632 stopped 77.2
+      to live +285 [-56 .. +630]
+      losers -1002 -> -120 (to plus 58 lots, still minus -663) | winners 1950 -> 1735 | no lot, sold: 228 orders -381, minuses -534
+  rows above live: 2 of 2; best pre0.3 half1s 1294
+
+## trigger after the send's ms: live 949 / -1002 / 52
+pre0.3 half1s               1275 minus   -989 fall   47 n  525 won  59% sh  12.8 mon 714/283/278 long 508 eve 1273 | stood 223 nk filled 62.8 never 118.5 naked$ +318 stopped 40.2
+      to live +326 [+38 .. +623]
+      losers -1002 -> -257 (to plus 48 lots, still minus -706) | winners 1950 -> 1716 | no lot, sold: 118 orders -184, minuses -271
+pre1.0 half1s               1242 minus  -1125 fall   67 n  594 won  58% sh  12.1 mon 691/261/290 long 462 eve 1262 | stood 246 nk filled 72.8 never 187.8 naked$ +288 stopped 60.2
+      to live +293 [-2 .. +590]
+      losers -1002 -> -187 (to plus 54 lots, still minus -682) | winners 1950 -> 1719 | no lot, sold: 188 orders -290, minuses -432
+  rows above live: 2 of 2; best pre0.3 half1s 1275
+
+## both and after: live 949 / -1002 / 52
+pre0.3 half1s               1275 minus   -989 fall   47 n  525 won  59% sh  12.8 mon 714/283/278 long 508 eve 1273 | stood 223 nk filled 62.8 never 118.5 naked$ +315 stopped 40.2
+      to live +326 [+38 .. +623]
+      losers -1002 -> -257 (to plus 48 lots, still minus -706) | winners 1950 -> 1716 | no lot, sold: 118 orders -184, minuses -271
+pre1.0 half1s               1222 minus  -1135 fall   74 n  594 won  57% sh  11.9 mon 671/261/290 long 462 eve 1243 | stood 246 nk filled 72.8 never 187.8 naked$ +272 stopped 60.2
+      to live +273 [-44 .. +583]
+      losers -1002 -> -207 (to plus 52 lots, still minus -692) | winners 1950 -> 1719 | no lot, sold: 188 orders -290, minuses -432
+  rows above live: 2 of 2; best pre0.3 half1s 1275
+base | pre0.3 half1s: sold then filled 113.5 orders, $ of the sells 976, of the whole order 991, fill under 8 ms 80.0; both would trade 2.00 orders; sent at the send's ms: filled 245.0 never 162.2 of sent never 222.5
+base | pre1.0 half1s: sold then filled 121.8 orders, $ of the sells 1036, of the whole order 1062, fill under 8 ms 81.0; both would trade 4.00 orders; sent at the send's ms: filled 265.0 never 179.2 of sent never 301.5
+both trade | pre0.3 half1s: sold then filled 113.5 orders, $ of the sells 966, of the whole order 990, fill under 8 ms 80.0; both would trade 2.00 orders; sent at the send's ms: filled 245.0 never 162.2 of sent never 222.5
+both trade | pre1.0 half1s: sold then filled 121.8 orders, $ of the sells 1013, of the whole order 1041, fill under 8 ms 81.0; both would trade 4.00 orders; sent at the send's ms: filled 265.0 never 179.2 of sent never 301.5
+trigger after the send's ms | pre0.3 half1s: sold then filled 62.8 orders, $ of the sells 502, of the whole order 525, fill under 8 ms 39.0; both would trade 1.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never 160.0
+trigger after the send's ms | pre1.0 half1s: sold then filled 72.8 orders, $ of the sells 577, of the whole order 613, fill under 8 ms 40.0; both would trade 3.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never 262.5
+both and after | pre0.3 half1s: sold then filled 62.8 orders, $ of the sells 499, of the whole order 526, fill under 8 ms 39.0; both would trade 1.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never 160.0
+both and after | pre1.0 half1s: sold then filled 72.8 orders, $ of the sells 562, of the whole order 593, fill under 8 ms 40.0; both would trade 3.00 orders; sent at the send's ms: filled -0.0 never -0.0 of sent never 262.5
+stop lots 738 of fine filled

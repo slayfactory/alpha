@@ -86,3 +86,66 @@ The minuses of the 4 ms take stay cut (-803 against -1 002). The truth lies betw
 ## Not checked
 - The raw-trade tables: the cut files are gone from srv, not fetched again. The row «stop to entry», the parts of the print's size (b), concentration (e).
 - The engine's 8 ms on the other three grids (their walked lots are not kept). 15 of its lots have no book: charged 90 bps past the tape.
+
+# Second reading @ 109ce4c5a57e70b8e41490777134127d19971d31
+
+**RETURN, eight texts, no rerun. Every $ row I redid holds; one sentence of the new look rests on a price rule, one number in it is not in its table.**
+
+- Scope vs owner words: the take of 2.5 % and the held stop answer «чтобы ебало себе не сломать если что»; no page, no extra run.
+- Speed first: own readers on stored lots, 2 - 4 threads beside the H-582 run; the raw trades of 41 coin-days instead of all 96, chosen by where the rows differ most.
+
+## The twelve and the eight texts
+In, all twenty. The two headlines do not contradict each other, but one sentence joins two measures:
+
+| $ a grid | net of live's 179 losing lots | lots still in minus | the account's minuses |
+|---|---|---|---|
+| live | -1 002 | -1 002 | -1 002 |
+| sell sent before the fill | **-101** | -665 | -1 198 |
+| take +2.5 %, live's clock | -574 | -812 | **-812** |
+
+The two places the critic left to me (`d-critic-two-places.txt`), pre-sent best row:
+- Short's stop sent and the entry filled before it arrives, both trade: 4 orders a grid, 1 254 -> 1 233 $.
+- Sells sent in the send's own ms: 179 of 301.5 on never-filled orders, 265 of 406 on filled ones. Without them 1 242 $, minuses -1 125, losers -1 002 -> -187, never filled 188 for -290 $. The reading stays.
+
+## The amendment of the spec
+The critic's six texts are in. Redone from the lots: 184.5 stops, 949 $; 171.5 lost at 5.8 $; 13 in plus; 72 over 5.5 $, 234 $ beyond; 33 over 7.5 $, 20.5 of them within 0.1 s; 110 for -514 $; 77 for -341 $; a quarter over 6.7 $, a tenth over 10 $; 43 of 100 within 8 ms. Equal to their pages: 65 / 72 / 77, 48 / 56 / 63, 191 / 163 / 130 / 105 %, 178 at 8.2 against 191 at 10.5 %. Not redone: the expectation of 79 days, 0.61, 27.9 / 18.9.
+
+## The take on the frozen page
+Whole 862 / -812 equal; half 908 / -821 by me, 906 / -823 on the page. With the arrival ms and the stop's ms dead: whole 820 / -835, half 887 / -840. The bar of 10 % is passed either way (17 and 16 %), but a frozen row must say which rule it is read by.
+
+## H-583, the held stop (`held.rs`)
+Equal: robot 4 / 4 1 277 / -765 / stops -621 / worst -13.6 / 6.2; held 4 ms 1 263 / -785 / -635 / -11.8 / 4.5; also 0, 1, 2, 8, 20 ms. The robot's exit ms is the stored one on 738 of 738 stops.
+
+**0 ms the worst is the tape. 1 - 2 ms the best is the reader.** The look prices a stop by the first print of our side at or after the moment. After a sweep that print is the bounce.
+
+| stops, $ a grid | first print after (page) | last print before | worst print of that ms |
+|---|---|---|---|
+| held 0 ms | -910 | -1 095 | -1 088 |
+| held 1 ms | -565 | -981 | -1 044 |
+| held 2 ms | **-503** | -919 | -1 022 |
+| held 4 ms | -635 | -878 | -1 015 |
+| held 8 ms | -727 | **-857** | **-926** |
+| held 20 ms | -873 | -969 | -992 |
+| robot 4 / 4 | -621 | -839 | -979 |
+
+- The book says -949 for the robot's stops, worst -17.4. The third rule lands there (-979, -17.4), the page's rule does not (-621, -13.6).
+- By that rule the held stop at 4 ms is 36 $ worse than the robot's (883 against 919 $), worst lot -18.5 against -17.4, stops of 10 $ and more 21.5 against 21.2. By the last print before: 39 $ worse, 15.5 against 14.5. So «not cheaper in sum» gets stronger, and the better tail goes.
+- 0 ms stays the worst of the six moments under all three rules.
+- Not the store's joining of trades: on the venue's raw trades (41 coin-days, 333 of 738 stops) stops at 0 / 1 / 2 / 4 / 8 ms are -425 / -150 / -63 / -154 / -251, by the store on the same days -410 / -113 / -64 / -161 / -231.
+
+## Texts to fix
+1. `held-stop.md`, bold: «the worst lot -11.8 against -13.6 $, stops of 10 $ and more 4.5 against 6.2 a grid» -> «**the tail is not better either: by the worst print of that ms, the rule that lands on the book, 883 against 919 $, worst -18.5 against -17.4 $, stops of 10 $ and more 21.5 against 21.2.**»
+2. `held-stop.md`: «A held take that sells at the market takes 34 - 160 $ away» -> «57 - 193 $ against the same held stop without it (86 / 134 / 158 $ at 4 ms)»: its own table.
+3. `held-stop.md`: «the best moment is 1 - 2 ms later, and nobody chooses it» -> «0 ms is the worst under three price rules; the best at 1 - 2 ms is only the rule «first print after», the bounce's own print; by the last print before or the worst of the ms the best is 8 ms». Add the table above.
+4. `held-stop.md`: «not verified» -> «two rows and the moments redone by the verifier, the take rows not».
+5. `exit-ahead.md`, headline: «cuts the losing lots (-1 002 -> -101 $ a grid, 60 of 179 turn to plus)» -> add «, net; those still in minus -665 $»; «cuts the minuses by a fifth (-1 002 -> -812 $)» -> add «(net of the same losing lots -574 $)». The card's line: the same two words «net» and «minuses».
+6. `exit-ahead.md`, item 2: «122 sells covered by the entry make +1 062 $» -> «122 orders whose sell the entry covered make +1 062 $, of it +1 035 the sells»: the page has both numbers and does not say why.
+7. `new-days-freeze.md`, the new row: after «up to the printed size» add «; a print of the ms in which the sell arrives, and of the ms in which the stop's price prints, pays it (as in the seen numbers; with both dead 820 / -835, half 887 / -840)».
+8. `TK-1125.md`, the paragraph «25.12 evening»: «H-581 (…, under check)» -> «H-581 (…, read)»; `В-377.md`, Summary: «First two answers under check: … (H-581), … (H-582)» -> «First two answers: … (H-581, read 26.12), … (H-582, in run)».
+
+## Not checked
+- The twelve rows of the held take; Binance's and Bybit's documents; how fast an exchange's trigger acts.
+- The book at the held stop's moments: the third rule is only near it on the robot's stops in sum.
+
+## CI
+GC success, Quality success, both on 109ce4c5a57e70b8e41490777134127d19971d31.
