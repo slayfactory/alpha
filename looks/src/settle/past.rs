@@ -111,7 +111,11 @@ pub fn found(u: &Universe, release: i64, title: &str, text: &str) -> Vec<Found> 
         let named = timed(u, line, &at);
         if named.is_empty() {
             match kind {
-                Section::Settle => all_settle = all_settle.or(Some(first)),
+                // only a line that points back at the post's tokens, and not at its coin-margined ones
+                Section::Settle if low.contains("aforementioned") && !low.contains("coin-m") => {
+                    all_settle = all_settle.or(Some(first));
+                }
+                Section::Settle => {}
                 Section::Ban => all_ban = all_ban.or(Some(first)),
             }
         }
