@@ -2,13 +2,18 @@
 //! Definitions and the gate, written before the count: `kb/task/TK-1125/usdc-pair.md`.
 
 mod attack;
+mod books;
 mod clock;
 mod engine;
+mod episodes;
 mod feed;
+mod pierce;
 mod report;
 mod rows;
 #[cfg(test)]
 mod tests;
+mod word;
+mod wordtables;
 
 use anyhow::{bail, Context, Result};
 use engine::{Engine, Gap, Left};
@@ -37,6 +42,12 @@ pub struct Args {
     /// the public USDT zip of the coin-day of the clock proof: `<USDCSYM>:<epoch day>:<path>`
     #[arg(long)]
     clock: Option<String>,
+    /// the pierced-order count: `blind` (episodes and books, no quote compared) or `word`
+    #[arg(long)]
+    pierce: Option<String>,
+    /// the vendor's hour files of the pierced-order count
+    #[arg(long, default_value = "/dev/shm/tk1125-usdc-books")]
+    books: PathBuf,
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +170,13 @@ pub fn run(args: &Args) -> Result<()> {
         )?;
         std::fs::write(args.out.join("clock.md"), &text)?;
         print!("{text}");
+        return Ok(());
+    }
+    if let Some(stage) = &args.pierce {
+        print!(
+            "{}",
+            word::run(stage, &args.tape, &args.store, &all, &args.books, &args.out)?
+        );
         return Ok(());
     }
     let kept: Vec<&Contract> = all.iter().filter(|c| c.cause == "ok").collect();
