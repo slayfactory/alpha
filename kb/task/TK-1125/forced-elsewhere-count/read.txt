@@ -1,0 +1,150 @@
+open blows with a print 5 % away: 1810; go on: 637 (35.2 %)
+
+## known at t without any row: share that goes on by the time from t0 to the first print 5 % away (described, not pre-registered)
+under 10 ms	blows 839	coin-days 456	go on 25.0 %
+10 - 100 ms	blows 148	coin-days 96	go on 20.9 %
+100 ms - 1 s	blows 240	coin-days 157	go on 47.5 %
+1 - 5 s	blows 415	coin-days 244	go on 49.6 %
+5 s and more	blows 168	coin-days 121	go on 45.2 %
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+100 ms and more to 5 % against under 100 ms, cells push	823	48.1	987	24.4	+23.5	+17.1	+29.2	12.4	day 23 of Oct+: 98 of 823	IRYSUSDT: 66 of 823
+October, under 100 ms	blows 544	go on 21.7 %
+October, 100 ms and more	blows 517	go on 48.4 %
+November, under 100 ms	blows 170	go on 27.1 %
+November, 100 ms and more	blows 121	go on 47.9 %
+1 - 18 December, under 100 ms	blows 273	go on 28.2 %
+1 - 18 December, 100 ms and more	blows 185	go on 47.6 %
+under 100 ms to 5 %: rows all before t0 against no row, any of the three	60	8.3	644	25.3	-13.3	-19.8	-6.8	12.6	day 23 of Oct+: 8 of 60	IRYSUSDT: 6 of 60
+under 100 ms to 5 %: rows all before t0 against no row, Binance own	125	12.0	861	26.2	-9.7	-15.2	-3.4	9.8	day 30 of Oct+: 9 of 125	AGTUSDT: 9 of 125
+
+## gate and power (told before the word)
+blows on coins of OKX: with a row 124, without 305; gate 100 and 100: holds
+difference seen at 80 of 100 (rows dealt at random inside the cells): 11.4 points; the word asks 8
+
+## the word: «forced closing on OKX feeds the stick»
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+OKX row in (t-5s, t-60ms], cells size x push	124	41.1	305	38.7	+2.7	-7.4	+14.7	11.4	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+word: not shown (difference +2.7 points of 8 asked, band from -7.4)
+
+## the rows without a word
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+Bybit row	266	41.4	1019	35.1	+1.2	-5.0	+7.0	7.3	day 23 of Oct+: 49 of 266	IRYSUSDT: 44 of 266
+Bitget row	156	39.7	1038	35.4	-3.5	-11.0	+5.2	13.2	day 23 of Oct+: 30 of 156	IRYSUSDT: 31 of 156
+any of OKX / Bybit / Bitget	337	40.1	1065	34.6	+1.5	-3.9	+7.3	7.5	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+Binance's own row	421	36.8	1389	34.7	+1.6	-3.1	+6.4	7.4	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+$ of the three, third 1 (from 0 $) against no row	113	35.4	1065	34.6	+0.3	-9.3	+7.3	12.4	day 23 of Oct+: 15 of 113	IRYSUSDT: 8 of 113
+$ of the three, third 2 (from 458 $) against no row	112	39.3	1065	34.6	-1.8	-10.4	+7.4	11.8	day 23 of Oct+: 15 of 112	IRYSUSDT: 11 of 112
+$ of the three, third 3 (from 3800 $) against no row	112	45.5	1065	34.6	+4.8	-2.9	+13.2	10.5	day 23 of Oct+: 27 of 112	IRYSUSDT: 30 of 112
+last row under 0.5 s old against no row	168	41.1	1065	34.6	+1.9	-5.8	+12.4	11.5	day 23 of Oct+: 29 of 168	IRYSUSDT: 29 of 168
+last row 0.5 - 5 s old against no row	169	39.1	1065	34.6	-0.2	-7.2	+6.7	9.5	day 23 of Oct+: 28 of 169	IRYSUSDT: 20 of 169
+last row under 0.5 s against 0.5 - 5 s	168	41.1	169	39.1	+0.8	-7.4	+15.3	13.9	day 23 of Oct+: 29 of 168	IRYSUSDT: 29 of 168
+live list (price step < 0.01 %), OKX row	43	34.9	85	36.5	+7.6	-9.1	+28.2	23.1	day 23 of Oct+: 21 of 43	IRYSUSDT: 20 of 43
+live list, any of the three	168	37.5	425	30.1	-2.3	-8.9	+6.2	15.0	day 23 of Oct+: 34 of 168	IRYSUSDT: 33 of 168
+rises, OKX row	55	32.7	148	42.6	-6.3	-19.1	+6.3	19.1	day 23 of Oct+: 20 of 55	IRYSUSDT: 20 of 55
+rises, any of the three	146	39.0	549	35.7	-1.3	-9.1	+7.7	9.6	day 23 of Oct+: 26 of 146	IRYSUSDT: 25 of 146
+falls, OKX row	69	47.8	157	35.0	+11.0	-0.8	+24.5	16.4	day 23 of Oct+: 15 of 69	IRYSUSDT: 13 of 69
+falls, any of the three	191	40.8	516	33.5	+1.9	-4.8	+9.1	11.6	day 23 of Oct+: 31 of 191	IRYSUSDT: 24 of 191
+
+## attack: OKX
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+no cells (raw shares)	124	41.1	305	38.7	+2.4	-8.0	+14.4	17.4	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+cells 2 x 2	124	41.1	305	38.7	+1.3	-7.5	+16.1	12.3	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+cells 3 x 3 (the page)	124	41.1	305	38.7	+2.7	-7.4	+14.7	11.4	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+cells 5 x 5	124	41.1	305	38.7	+1.4	-8.4	+12.4	11.9	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+size 10 x push 3	124	41.1	305	38.7	+1.6	-5.1	+15.6	12.7	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+push only	124	41.1	305	38.7	-0.6	-10.6	+12.1	17.0	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+speed to 5 % x push (all known at t)	124	41.1	305	38.7	-3.3	-14.6	+8.8	18.0	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+rows older than 0 ms	128	40.6	301	38.9	+3.0	-7.1	+14.2	11.5	day 23 of Oct+: 35 of 128	IRYSUSDT: 33 of 128
+rows older than 200 ms	117	42.7	312	38.1	+3.6	-6.3	+15.7	12.1	day 23 of Oct+: 33 of 117	IRYSUSDT: 32 of 117
+rows the vendor had received 60 ms before t	70	44.3	359	38.4	+0.3	-9.0	+11.4	13.5	day 23 of Oct+: 24 of 70	IRYSUSDT: 26 of 70
+only rows before the venue itself had moved 1 %, against no row	42	35.7	305	38.7	-4.4	-17.8	+5.6	17.5	day 23 of Oct+: 16 of 42	IRYSUSDT: 16 of 42
+only rows after it had moved 1 %, against no row	82	43.9	305	38.7	+6.3	-3.7	+19.4	13.7	day 23 of Oct+: 19 of 82	IRYSUSDT: 17 of 82
+early rows against no row, cells speed x push	42	35.7	305	38.7	-5.9	-21.5	+7.7	26.6	day 23 of Oct+: 16 of 42	IRYSUSDT: 16 of 42
+late rows against no row, cells speed x push	82	43.9	305	38.7	-2.9	-16.4	+13.4	20.3	day 23 of Oct+: 19 of 82	IRYSUSDT: 17 of 82
+time from t0 to t, early rows: blows 42, median 247 ms, under 5 s 100 %
+time from t0 to t, late rows: blows 82, median 2340 ms, under 5 s 84 %
+time from t0 to t, no row: blows 305, median 204 ms, under 5 s 91 %
+all the rows came before t0 (before the stick), against no row, cells size x push	31	19.4	305	38.7	-16.2	-33.1	-3.7	13.7	day 23 of Oct+: 13 of 31	IRYSUSDT: 13 of 31
+all the rows came before t0 (before the stick), against no row, cells speed x push	31	19.4	305	38.7	-20.0	-42.8	-11.2	31.1	day 23 of Oct+: 13 of 31	IRYSUSDT: 13 of 31
+a row came from t0 on, against no row, cells size x push	93	48.4	305	38.7	+9.6	-1.3	+21.4	17.9	day 23 of Oct+: 22 of 93	IRYSUSDT: 20 of 93
+a row came from t0 on, against no row, cells speed x push	93	48.4	305	38.7	+0.9	-13.0	+15.2	29.7	day 23 of Oct+: 22 of 93	IRYSUSDT: 20 of 93
+sticks that took 1 s and more to 5 %	80	46.2	103	43.7	+2.1	-8.5	+23.8	24.7	day 23 of Oct+: 22 of 80	IRYSUSDT: 22 of 80
+sticks that took 1 s and more to 5 %, cells speed x push	80	46.2	103	43.7	+1.7	-13.5	+23.4	24.5	day 23 of Oct+: 22 of 80	IRYSUSDT: 22 of 80
+without the largest day	89	41.6	253	36.4	+4.7	-9.4	+19.7	16.9	day 24 of Oct+: 11 of 89	AKEUSDT: 7 of 89
+without the largest coin	91	40.7	260	36.2	+3.2	-11.2	+17.9	14.2	day 24 of Oct+: 8 of 91	AKEUSDT: 7 of 91
+venues whose liquidations of the coin were seen at least once	124	41.1	289	39.1	+3.3	-7.7	+15.7	12.7	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+blows with a row of the coin (either side) in the window at all	124	41.1	251	42.6	+1.5	-11.6	+13.4	15.6	day 23 of Oct+: 35 of 124	IRYSUSDT: 33 of 124
+
+## attack: any of the three
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+no cells (raw shares)	337	40.1	1065	34.6	+5.4	-2.4	+10.3	7.6	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+cells 2 x 2	337	40.1	1065	34.6	+2.3	-2.9	+7.9	7.2	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+cells 3 x 3 (the page)	337	40.1	1065	34.6	+1.5	-3.9	+7.3	7.5	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+cells 5 x 5	337	40.1	1065	34.6	-0.6	-5.7	+5.4	7.0	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+size 10 x push 3	337	40.1	1065	34.6	+1.9	-3.8	+8.2	7.2	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+push only	337	40.1	1065	34.6	+0.4	-5.4	+6.3	8.4	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+speed to 5 % x push (all known at t)	337	40.1	1065	34.6	-3.8	-11.9	+2.4	9.3	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+rows older than 0 ms	352	40.1	1050	34.6	+2.0	-3.4	+7.7	7.8	day 23 of Oct+: 57 of 352	IRYSUSDT: 49 of 352
+rows older than 200 ms	316	40.2	1086	34.7	+1.2	-4.4	+7.0	8.0	day 23 of Oct+: 55 of 316	IRYSUSDT: 48 of 316
+rows the vendor had received 60 ms before t	272	40.1	1130	35.0	-0.7	-6.5	+5.3	9.7	day 23 of Oct+: 52 of 272	IRYSUSDT: 47 of 272
+only rows before the venue itself had moved 1 %, against no row	123	26.8	1065	34.6	-10.4	-19.4	-4.3	11.8	day 23 of Oct+: 29 of 123	IRYSUSDT: 25 of 123
+only rows after it had moved 1 %, against no row	214	47.7	1065	34.6	+8.1	+1.5	+15.2	12.0	day 23 of Oct+: 28 of 214	IRYSUSDT: 24 of 214
+early rows against no row, cells speed x push	123	26.8	1065	34.6	-10.9	-22.9	-4.0	12.6	day 23 of Oct+: 29 of 123	IRYSUSDT: 25 of 123
+late rows against no row, cells speed x push	214	47.7	1065	34.6	+0.8	-7.5	+8.7	11.9	day 23 of Oct+: 28 of 214	IRYSUSDT: 24 of 214
+time from t0 to t, early rows: blows 123, median 183 ms, under 5 s 98 %
+time from t0 to t, late rows: blows 214, median 2991 ms, under 5 s 79 %
+time from t0 to t, no row: blows 1065, median 9 ms, under 5 s 91 %
+all the rows came before t0 (before the stick), against no row, cells size x push	72	18.1	1065	34.6	-17.5	-27.3	-8.8	13.1	day 23 of Oct+: 16 of 72	IRYSUSDT: 11 of 72
+all the rows came before t0 (before the stick), against no row, cells speed x push	72	18.1	1065	34.6	-10.7	-24.3	-0.7	16.2	day 23 of Oct+: 16 of 72	IRYSUSDT: 11 of 72
+a row came from t0 on, against no row, cells size x push	265	46.0	1065	34.6	+6.3	+0.1	+12.9	9.1	day 23 of Oct+: 41 of 265	IRYSUSDT: 38 of 265
+a row came from t0 on, against no row, cells speed x push	265	46.0	1065	34.6	-0.7	-9.7	+7.2	13.6	day 23 of Oct+: 41 of 265	IRYSUSDT: 38 of 265
+sticks that took 1 s and more to 5 %	236	45.8	252	49.2	-5.3	-12.4	+2.1	11.7	day 23 of Oct+: 39 of 236	IRYSUSDT: 36 of 236
+sticks that took 1 s and more to 5 %, cells speed x push	236	45.8	252	49.2	-5.8	-14.0	+3.0	16.6	day 23 of Oct+: 39 of 236	IRYSUSDT: 36 of 236
+without the largest day	280	38.6	1004	34.3	+2.4	-3.8	+8.2	8.1	day 24 of Oct+: 32 of 280	POWERUSDT: 18 of 280
+without the largest coin	288	38.5	1036	34.3	+2.1	-3.8	+7.7	9.2	day 24 of Oct+: 28 of 288	POWERUSDT: 18 of 288
+venues whose liquidations of the coin were seen at least once	337	40.1	1028	35.1	+1.3	-3.7	+7.1	11.0	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+blows with a row of the coin (either side) in the window at all	337	40.1	893	37.5	+0.5	-4.9	+6.3	9.0	day 23 of Oct+: 57 of 337	IRYSUSDT: 49 of 337
+
+## attack: Binance own
+comparison	blows with	go on %	blows without	go on %	difference at equal cells, points	band lo	band hi	seen at 80 of 100	largest day of the with-blows	largest coin
+no cells (raw shares)	421	36.8	1389	34.7	+2.1	-2.8	+7.2	7.8	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+cells 2 x 2	421	36.8	1389	34.7	+1.8	-2.9	+6.8	7.1	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+cells 3 x 3 (the page)	421	36.8	1389	34.7	+1.6	-3.1	+6.4	7.4	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+cells 5 x 5	421	36.8	1389	34.7	+0.2	-4.8	+5.6	7.2	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+size 10 x push 3	421	36.8	1389	34.7	+2.0	-2.8	+7.1	6.4	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+push only	421	36.8	1389	34.7	-1.1	-6.2	+4.2	6.9	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+speed to 5 % x push (all known at t)	421	36.8	1389	34.7	-5.6	-11.3	+0.0	8.1	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+rows older than 0 ms	442	36.0	1368	34.9	+0.8	-3.9	+5.6	7.2	day 23 of Oct+: 63 of 442	IRYSUSDT: 43 of 442
+rows older than 200 ms	406	36.7	1404	34.8	+1.5	-3.2	+6.3	7.2	day 23 of Oct+: 57 of 406	IRYSUSDT: 41 of 406
+rows the vendor had received 60 ms before t	348	36.2	1462	35.0	+0.8	-4.1	+5.8	7.1	day 23 of Oct+: 55 of 348	IRYSUSDT: 37 of 348
+only rows before the venue itself had moved 1 %, against no row	207	25.6	1389	34.7	-7.7	-15.1	-2.0	8.4	day 23 of Oct+: 32 of 207	IRYSUSDT: 20 of 207
+only rows after it had moved 1 %, against no row	214	47.7	1389	34.7	+10.1	+3.0	+17.8	9.5	day 23 of Oct+: 27 of 214	IRYSUSDT: 23 of 214
+early rows against no row, cells speed x push	207	25.6	1389	34.7	-8.4	-14.1	-2.6	9.8	day 23 of Oct+: 32 of 207	IRYSUSDT: 20 of 207
+late rows against no row, cells speed x push	214	47.7	1389	34.7	-1.6	-11.2	+6.7	12.2	day 23 of Oct+: 27 of 214	IRYSUSDT: 23 of 214
+time from t0 to t, early rows: blows 207, median 14 ms, under 5 s 100 %
+time from t0 to t, late rows: blows 214, median 3801 ms, under 5 s 70 %
+time from t0 to t, no row: blows 1389, median 6 ms, under 5 s 93 %
+all the rows came before t0 (before the stick), against no row, cells size x push	173	24.3	1389	34.7	-10.1	-16.9	-3.5	8.8	day 23 of Oct+: 20 of 173	IRYSUSDT: 18 of 173
+all the rows came before t0 (before the stick), against no row, cells speed x push	173	24.3	1389	34.7	-6.1	-12.0	-0.3	10.0	day 23 of Oct+: 20 of 173	IRYSUSDT: 18 of 173
+a row came from t0 on, against no row, cells size x push	248	45.6	1389	34.7	+9.0	+3.0	+15.9	9.6	day 23 of Oct+: 39 of 248	IRYSUSDT: 25 of 248
+a row came from t0 on, against no row, cells speed x push	248	45.6	1389	34.7	-2.9	-13.3	+4.4	11.2	day 23 of Oct+: 39 of 248	IRYSUSDT: 25 of 248
+sticks that took 1 s and more to 5 %	253	46.6	330	49.7	-3.5	-11.0	+3.8	11.3	day 23 of Oct+: 36 of 253	IRYSUSDT: 27 of 253
+sticks that took 1 s and more to 5 %, cells speed x push	253	46.6	330	49.7	-1.2	-9.3	+7.2	13.5	day 23 of Oct+: 36 of 253	IRYSUSDT: 27 of 253
+without the largest day	362	34.8	1316	34.3	+0.7	-4.5	+5.7	7.4	day 24 of Oct+: 37 of 362	QUSDT: 17 of 362
+without the largest coin	378	35.7	1354	34.3	+1.4	-3.6	+6.6	8.9	day 24 of Oct+: 34 of 378	JCTUSDT: 19 of 378
+venues whose liquidations of the coin were seen at least once	421	36.8	1370	35.1	+1.4	-3.4	+6.3	6.6	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+blows with a row of the coin (either side) in the window at all	421	36.8	1255	36.9	+0.6	-4.3	+5.6	8.7	day 23 of Oct+: 59 of 421	IRYSUSDT: 43 of 421
+
+## the row of the end: moments every 100 ms from t to the stick's extreme + 5 s; share after which the extreme is not passed by over 0.5 % within 10 s
+no forced row for 0.5 s after there has been one	moments 32207	extreme not passed 74.2 %	blows with such a moment 986
+no Binance print of the stick's way for 0.5 s	moments 941	extreme not passed 90.0 %	blows with such a moment 151
+every moment	moments 83173	extreme not passed 71.6 %	blows with such a moment 1402
+moments in all 83173; forced silence minus Binance silence at an equal way travelled (5-6, 6-8, 8 %+): -10.6 points, band -22.3 -2.7
+
+attack: the same, moments up to the stick's extreme only (not the 5 s after it, where nothing is passed by construction)
+
+## the row of the end: moments every 100 ms from t to the stick's extreme + 5 s; share after which the extreme is not passed by over 0.5 % within 10 s
+no forced row for 0.5 s after there has been one	moments 3285	extreme not passed 34.6 %	blows with such a moment 235
+no Binance print of the stick's way for 0.5 s	moments 147	extreme not passed 79.6 %	blows with such a moment 14
+every moment	moments 13073	extreme not passed 34.6 %	blows with such a moment 1402
+moments in all 13073; forced silence minus Binance silence at an equal way travelled (5-6, 6-8, 8 %+): -37.2 points, band -61.1 -3.0

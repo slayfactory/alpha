@@ -1,6 +1,6 @@
 # TK-1127 / H-567: Upbit's notices beside Binance's futures (blind count)
 
-**Read 25.12.** **By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`). Note: `upbit-notices.md`. The page below stands as it was written.
+**Read 25.12.** **By the markets Upbit gave** (four pairs of the title's "other new" were won): 9 up, 6 down, 1 neither of 16 = 60 of 100, p 0.031. **The bar of 65 is not met.** From h + 10 s 4 of 15 by the buyer's print, 5 of 15 by the last print. The bar was not moved (critic, `tk1127-critic-2026-12-25-upbit.md`). By the title, as written below, 8 of 12 = 67 of 100: met by one pair. The markets of the text were read after that table. Note: `upbit-notices.md`. The page below stands as it was written.
 
 Written and committed before any price is read. No $, no lot, no exit.
 

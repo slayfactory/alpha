@@ -1,0 +1,152 @@
+# 1. recount.rs: h, jump, labels (l = last print, t = first buyer's print, w = worst buyer's price of the next second), ways, 10 before 5
+id	coin	title	text	month	h_ms	moved_before	jump	prints	half	l5	l5_ms	l10	l30	t5	t5_wait	t10	t30	w5	w30	full5	full30	w60_5	w60_30	for5	ag5	w1_5	w5_5	w30_5	tt_l10x5_30	tt_pay	w_l10x5_30	w_pay	slip1s_5	slip1s_30
+6642	NMR	won	won	10	1042	false	+14.28	1298	1020	down	21	up	up	down	1	up	up	down	down	-0.22	+0.65	+13.0	+10.9	+18.8	-6.3	+4.3	+9.9	+14.0	up	+10.06	up	+9.74	+1.93	+1.68
+6644	PONS	won	won	10	773	false	+12.42	2912	2542	down	176	down	up	down	0	down	up	up	up	-0.39	-0.03	+5.6	+3.4	+7.4	-1.7	+3.6	+3.6	+4.5	none	+3.34	none	+3.24	+0.00	+0.05
+6645	KAIA	won	won	10	1121	false	+14.99	5129	4933	down	117	up	up	down	3	up	up	down	down	+0.91	+0.36	+24.9	+19.3	+26.7	-3.0	+7.2	+9.7	+14.4	up	+9.77	up	+9.93	+1.29	+0.64
+6651	RSR	won	won	10	1376	false	+10.10	112	51	up	10360	up	up	up	10	up	up	down	down	+0.32	-0.11	+22.0	+15.5	+32.3	-1.0	+17.5	+20.8	+28.2	up	+9.50	up	+10.78	+0.66	+1.11
+6653	GTC	won	won	10	1372	false	+9.44	563	218	up	1658	down	down	up	658	down	down	up	down	+0.06	+0.12	+38.0	+6.9	+59.0	+0.0	+34.7	+36.4	+48.5	up	+9.52	up	+10.36	+3.02	+2.26
+6675	CT	won	won	10	1175	false	+14.69	517	175	up	1792	down	down	up	16	down	down	down	down	+0.00	-0.60	+2.4	-7.1	+11.7	-8.4	+1.6	-2.2	-3.6	down	-5.55	down	-5.67	+2.69	+0.05
+6700	BMT	won	won	10	1665	false	+15.38	366	180	up	411	down	down	up	370	down	down	up	down	+0.09	-0.24	+29.1	+18.9	+47.7	-0.7	+7.4	+7.1	+14.6	down	-3.13	down	-3.48	+3.08	+0.36
+6714	NIL	won	won	10	1053	true	+14.62	744	288	up	1005	down	down	up	15	down	down	up	down	+0.20	+0.06	-15.6	-24.7	+14.8	-16.2	+3.7	-4.4	-12.0	down	-4.57	down	-4.85	+3.00	+0.24
+6758	HYPE	won	won	11	1880	false	+0.10	697	314	none	3600000	none	none	none	41	none	none	none	none	-0.02	+0.01	+0.4	+0.6	+0.5	-0.8	-0.7	-0.4	-0.0	none	+0.52	none	+0.51	-0.00	+0.02
+6801	STRK	other_new	btc_usdt	11	1723	false	+3.09	1237	1053	down	17461	none	up	down	30	none	up	down	up	-0.04	-0.14	+0.3	+1.7	+2.0	-1.9	-1.4	-0.1	-0.4	none	+1.63	none	+1.60	+0.00	+0.00
+6801	EIGEN	other_new	btc_usdt	11	1722	false	+3.74	542	282	down	15642	down	none	down	19	down	none	down	none	+0.10	-0.04	-1.4	+0.7	+0.5	-3.2	-2.6	-1.8	-1.9	none	+0.67	none	+0.59	+0.30	+0.00
+6801	US	other_new	btc_usdt	11	1722	false	+13.90	1286	1153	down	5114	down	down	down	33	down	down	down	down	+0.09	+0.09	+3.1	+7.6	+5.2	-8.7	-7.4	-3.2	-2.3	up	+9.78	down	-5.33	+0.81	+1.00
+6822	RPL	other_new	btc_usdt	11	1528	false	+14.99	671	608	down	5112	down	down	down	68	down	down	down	down	-0.20	-0.41	-2.9	+5.5	+1.8	-12.7	-11.5	-11.3	-9.2	none	+5.54	none	+5.36	+0.48	+0.00
+6822	ACU	other_new	btc_usdt	11	1528	false	+14.79	1565	1340	down	1307	up	down	down	49	up	down	down	down	-0.05	-0.29	-7.2	-1.9	+0.2	-10.3	-8.5	-7.5	-9.1	down	-4.36	down	-4.51	+0.22	+0.29
+6822	ON	other_new	won	11	1528	false	+14.42	931	755	down	5014	down	up	down	24	down	up	down	up	+0.05	+0.42	+12.5	+13.8	+27.6	-5.5	+15.4	+20.5	+15.6	up	+9.59	up	+10.71	+1.33	+0.97
+6833	HAEDAL	won	won	11	1256	false	+15.52	185	88	up	1780	down	down	up	785	down	down	up	down	+0.05	+0.52	-2.8	-9.1	+22.4	-7.3	+10.6	+8.8	+1.3	down	-4.10	down	-4.77	+5.01	+2.74
+6834	KGEN	other_new	btc_usdt	11	1424	false	+14.99	2264	1967	down	5030	down	down	down	57	down	down	down	down	-0.48	+0.22	-9.8	-6.0	+0.5	-11.2	-7.9	-10.0	-9.7	down	-5.14	down	-5.21	+0.34	+1.03
+6850	SXT	other_new	btc_usdt	12	772	false	+14.66	2192	1822	down	1564	down	down	down	17	down	down	down	down	-0.58	+0.56	-4.5	+0.7	+0.0	-13.0	-6.0	-7.9	-4.8	down	-6.46	down	-4.68	-0.01	+1.07
+6850	TRB	other_new	btc_usdt	12	773	false	+6.36	1552	1409	down	10655	down	down	down	114	down	down	down	down	+0.09	+0.16	-3.3	-1.6	+1.0	-5.4	-2.9	-5.0	-3.6	none	-1.72	none	-2.01	+0.76	+0.30
+6850	SUSHI	other_new	btc_usdt	12	772	false	+9.92	1277	1124	down	11769	down	down	down	74	down	down	down	down	-0.25	-0.96	-3.9	-1.8	+2.1	-7.7	-5.9	-6.7	-5.3	down	-4.74	down	-4.87	+0.06	-0.07
+6853	MEME2	won	won	12	813	false	+14.68	840	757	up	878	down	up	up	22	down	down	up	down	+0.55	-0.31	+87.8	+58.0	+97.7	-0.5	+36.1	+31.2	+39.4	up	+8.70	up	+9.18	+3.33	+1.83
+6863	STABLE	other_new	won	12	1392	false	+12.31	1860	1597	down	5105	up	up	down	3	up	up	down	down	+0.43	-0.34	+33.9	+19.6	+35.7	-1.9	+9.9	+8.3	+16.0	up	+9.38	up	+9.90	+1.63	+0.46
+6869	STRK	won	won	12	1071	false	+12.09	6978	6217	down	409	down	down	down	0	down	down	down	down	+0.37	+0.06	-7.9	-9.5	+2.9	-9.5	-1.9	+0.9	-1.2	down	-5.06	down	-5.11	+0.39	+0.12
+6870	SAPIEN	other_new	btc_usdt	12	1258	false	+15.02	1102	963	up	2447	down	down	up	92	down	down	up	down	+0.84	-0.16	+3.4	+4.2	+12.6	-4.9	+2.8	+3.5	+1.2	up	+9.92	up	+10.52	+1.37	+0.16
+6877	JOE	other_new	btc_usdt	12	1382	false	+14.99	855	744	down	242	down	up	down	81	down	up	down	down	-0.21	+0.91	-4.6	+0.7	+2.4	-8.8	-4.2	-6.8	-5.2	none	+0.71	down	-4.97	+0.83	+1.45
+6879	IOTX	won	won	12	1475	false	+9.29	91	42	up	601	up	down	up	598	down	down	up	down	+0.97	+1.29	+73.4	+47.5	+104.9	+0.0	+33.6	+49.5	+63.3	up	+9.86	up	+9.86	+6.11	+2.18
+6895	BNB	other_new	won	12	-	false
+6895	BANK	other_new	btc_usdt	12	1064	false	+14.97	609	437	down	2405	down	down	down	7	down	down	down	down	-0.07	+0.36	+0.7	+5.1	+4.9	-6.6	-6.4	-2.7	+0.9	none	+4.82	none	+3.66	+0.18	+1.21
+6895	ZEST	other_new	btc_usdt	12	1063	false	+14.24	1246	1025	down	4770	down	down	down	17	down	down	down	down	+0.23	-0.97	-1.5	-0.4	+2.3	-6.7	-4.4	-2.7	-3.9	none	-0.20	none	-0.63	+1.67	-0.02
+6908	NOT	other_new	won	12	955	false	+14.98	269	106	up	148	down	down	up	97	down	down	up	down	+1.16	-0.14	+59.2	+40.5	+63.1	+0.0	+22.2	+34.9	+47.9	up	+10.13	up	+9.99	+3.05	+0.09
+6908	COOKIE	other_new	btc_usdt	12	955	false	+15.09	1788	1569	up	579	down	down	up	52	down	down	down	down	+1.98	-0.09	+4.0	-0.5	+8.5	-3.8	-1.4	+3.2	+1.6	down	-5.00	down	-4.91	+3.93	+0.93
+
+# 2. extra.rs
+coin	title	text	s2_3x15	s5_2x1	s5_5x25	s10_10x5	s60_10x5	w60_worst5	w60_worst30	buy_1s_usd	sell_1s_usd	buyers_1s_before	steps
+NMR	won	won	down	down	down	up	up	+10.8	+9.0	238223	227298	308	29.060 30.805 
+PONS	won	won	down	down	up	none	none	+5.6	+3.3	115798	329308	465	
+KAIA	won	won	down	down	down	up	up	+23.3	+18.5	99600	224592	241	
+RSR	won	won	up	down	up	up	up	+21.2	+14.2	29444	50379	159	13.030 14.030 17.265 
+GTC	won	won	up	up	up	up	up	+34.0	+4.5	42692	64748	211	4.034 5.039 6.034 7.030 8.030 9.055 
+CT	won	won	up	up	up	down	down	-0.3	-7.1	102639	37932	147	4.033 5.036 6.051 7.035 7.901 
+BMT	won	won	up	up	up	down	up	+25.3	+18.5	133512	12177	87	4.033 5.044 6.042 7.035 8.063 9.040 
+NIL	won	won	up	up	up	down	down	-18.1	-24.9	47902	28066	73	3.054 6.069 7.058 8.061 
+HYPE	won	won	none	none	none	none	none	+0.4	+0.6	59035	122359	425	6.090 
+STRK	other_new	btc_usdt	down	down	none	none	none	+0.3	+1.7	7454	6117	21	
+EIGEN	other_new	btc_usdt	down	down	down	none	none	-1.7	+0.7	11539	2082	15	
+US	other_new	btc_usdt	down	down	down	down	up	+2.2	+6.5	9174	3610	79	
+RPL	other_new	btc_usdt	down	down	down	down	none	-3.4	+5.5	12846	11290	41	
+ACU	other_new	btc_usdt	down	down	down	down	none	-7.4	-2.2	4169	5496	71	
+ON	other_new	won	down	down	down	up	up	+11.0	+12.7	40498	8142	13	
+HAEDAL	won	won	up	up	up	up	down	-7.4	-11.5	16118	12998	46	58.040 59.040 0.049 1.041 2.036 3.055 
+KGEN	other_new	btc_usdt	down	down	down	down	none	-10.1	-7.0	9698	8019	105	
+SXT	other_new	btc_usdt	down	down	down	down	down	-4.5	-0.4	4467	11032	94	
+TRB	other_new	btc_usdt	down	down	down	down	none	-4.1	-1.9	14456	12253	99	
+SUSHI	other_new	btc_usdt	down	up	down	down	none	-4.0	-1.8	8231	8435	53	
+MEME2	won	won	up	up	up	down	up	+81.8	+55.2	28054	32433	216	10.093 11.179 11.960 13.691 15.394 
+STABLE	other_new	won	down	up	up	up	down	+31.8	+19.0	34019	30277	144	57.812 58.641 2.309 
+STRK	won	won	down	down	down	down	down	-8.3	-9.6	199344	289526	438	17.295 18.235 19.062 
+SAPIEN	other_new	btc_usdt	down	up	up	down	up	+2.0	+4.1	5110	3736	57	10.705 11.080 
+JOE	other_new	btc_usdt	down	down	down	down	none	-5.4	-0.7	5860	8299	33	15.528 16.075 16.517 
+IOTX	won	won	up	up	up	up	down	+63.4	+44.4	24500	6966	36	4.050 5.071 6.058 7.073 8.056 9.054 
+BANK	other_new	btc_usdt	down	down	down	up	up	+0.5	+3.9	10151	7646	37	26.204 28.055 
+ZEST	other_new	btc_usdt	down	up	down	down	none	-3.1	-0.4	23234	3255	19	25.502 29.201 
+NOT	other_new	won	up	up	up	up	up	+54.5	+40.4	25733	11536	53	8.048 9.047 10.052 10.753 12.059 13.077 
+COOKIE	other_new	btc_usdt	down	up	up	down	none	+0.1	-1.4	13817	7838	147	
+
+# 3. the start of the move: first print 0.3 % and 1 % from the last one before the stamp (ms), best way in 3 s (%)
+PONS 0.3%:773 1%:773 best3s:12.68
+RSR 0.3%:1376 1%:1376 best3s:10.10
+KAIA 0.3%:1121 1%:1121 best3s:14.99
+NMR 0.3%:1041 1%:1042 best3s:17.35
+CT 0.3%:1175 1%:1175 best3s:14.96
+BMT 0.3%:1665 1%:1665 best3s:15.46
+GTC 0.3%:1371 1%:1372 best3s:10.01
+EIGEN 0.3%:1721 1%:1722 best3s:4.38
+STRK 0.3%:1721 1%:1723 best3s:3.91
+US 0.3%:1721 1%:1722 best3s:15.01
+RPL 0.3%:1528 1%:1528 best3s:14.99
+ACU 0.3%:1528 1%:1528 best3s:15.00
+NIL 0.3%:1052 1%:1053 best3s:15.40
+ON 0.3%:1527 1%:1528 best3s:14.93
+HYPE 0.3%:1215 1%:1880 best3s:1.10
+HAEDAL 0.3%:1256 1%:1256 best3s:15.52
+KGEN 0.3%:1424 1%:1424 best3s:15.00
+TRB 0.3%:772 1%:773 best3s:6.97
+SUSHI 0.3%:772 1%:772 best3s:9.92
+SXT 0.3%:772 1%:772 best3s:14.66
+STABLE 0.3%:1392 1%:1392 best3s:12.31
+JOE 0.3%:1382 1%:1382 best3s:15.12
+MEME2 0.3%:812 1%:813 best3s:15.94
+SAPIEN 0.3%:1258 1%:1258 best3s:15.02
+IOTX 0.3%:1474 1%:1475 best3s:10.21
+BANK 0.3%:1064 1%:1064 best3s:15.28
+BNB 0.3%:1109 1%: best3s:0.40
+ZEST 0.3%:1063 1%:1063 best3s:14.24
+COOKIE 0.3%:955 1%:955 best3s:15.79
+NOT 0.3%:955 1%:955 best3s:15.55
+STRK 0.3%:1068 1%:1071 best3s:13.02
+
+# 4. names: Upbit's daily close (KRW market over KRW-USDT, or USDT market) over the contract's, 1.10 - 18.12.2026; first = Upbit's first day in the answer (80 days at most)
+0G 0GUSDT: USDT first 2026-06-23 n 80 ratio 0.9590..3.4131 mid 1.4962; KRW first 2026-09-30 n 80 ratio 0.9945..2.0488 mid 1.0035;
+ACU ACUUSDT: USDT first 2026-11-24 n 10 ratio 0.7239..1.0205 mid 0.8884;
+APE APEUSDT:
+BANK BANKUSDT: USDT first 2026-12-15 n 3 ratio 0.2070..33.2201 mid 2.1503;
+BLUR BLURUSDT:
+BMT BMTUSDT: USDT first 2026-08-21 n 53 ratio 0.2069..1.1715 mid 1.0067; KRW first 2026-10-24 n 56 ratio 0.9952..1.0330 mid 1.0048;
+BNB BNBUSDT: USDT first 2026-12-15 n 4 ratio 0.9645..1.0400 mid 0.9728; KRW first 2026-12-15 n 4 ratio 0.9986..1.0005 mid 0.9990;
+COOKIE COOKIEUSDT: USDT first 2026-12-17 n 2 ratio 0.4327..3.2092 mid 0.4327;
+CT CTUSDT: USDT first 2026-10-19 n 6 ratio 0.8007..1.9517 mid 1.0527; KRW first 2026-10-19 n 61 ratio 0.9944..1.0155 mid 1.0005;
+CVC CVCUSDT: KRW first 2026-09-30 n 80 ratio 0.9927..1.2535 mid 1.0021;
+CYBER CYBERUSDT: USDT first 2025-10-10 n 80 ratio 0.7557..1.0616 mid 0.9824; KRW first 2026-09-30 n 80 ratio 0.9718..1.2226 mid 1.0041;
+EGLD EGLDUSDT: USDT first 2026-08-04 n 80 ratio 0.9022..5.3482 mid 3.3132; KRW first 2026-09-30 n 80 ratio 1.0087..2.7848 mid 1.1677;
+EIGEN EIGENUSDT: USDT first 2026-11-19 n 4 ratio 0.9657..1.1594 mid 0.9730;
+GTC GTCUSDT: USDT first 2026-10-12 n 14 ratio 0.4899..1.2384 mid 1.0004; KRW first 2026-10-12 n 68 ratio 0.9938..1.1249 mid 1.0045;
+HAEDAL HAEDALUSDT: USDT first 2026-05-16 n 80 ratio 0.7308..1.3174 mid 1.0091; KRW first 2026-11-27 n 22 ratio 0.9959..1.0278 mid 0.9995;
+HYPE HYPEUSDT: USDT first 2026-11-10 n 22 ratio 0.9105..4.4045 mid 0.9753; KRW first 2026-11-10 n 39 ratio 0.9987..1.0031 mid 1.0011;
+INIT INITUSDT: USDT first 2025-11-10 n 80 ratio 0.1005..3.2042 mid 1.3324;
+IOTX IOTXUSDT: USDT first 2026-12-09 n 9 ratio 0.9006..71.9515 mid 0.9914; KRW first 2026-12-09 n 10 ratio 0.9989..1.0639 mid 1.0116;
+JOE JOEUSDT: USDT first 2026-12-09 n 7 ratio 0.1209..3.5871 mid 1.0615;
+KAIA KAIAUSDT: USDT first 2026-10-09 n 55 ratio 0.9596..1.7708 mid 1.0841; KRW first 2026-10-09 n 71 ratio 0.9969..1.0252 mid 1.0026;
+KAVA KAVAUSDT: KRW first 2026-09-30 n 80 ratio 0.9972..1.7104 mid 1.0026;
+KGEN KGENUSDT: USDT first 2026-11-27 n 5 ratio 0.9762..1.1982 mid 0.9934;
+LIT LITUSDT: USDT first 2026-06-19 n 33 ratio 0.8111..1.2549 mid 0.9645; KRW first 2026-09-30 n 80 ratio 0.9948..1.0102 mid 1.0004;
+MANTRA MANTRAUSDT:
+MEME2 MEMEUSDT: USDT first 2026-12-02 n 10 ratio 0.9787..1.1468 mid 1.0159; KRW first 2026-12-02 n 17 ratio 0.9975..1.0916 mid 1.0046;
+NIL NILUSDT: USDT first 2026-08-23 n 80 ratio 0.8537..1.2809 mid 0.9997; KRW first 2026-10-27 n 53 ratio 0.9948..1.0087 mid 1.0028;
+NMR NMRUSDT: USDT first 2026-10-06 n 23 ratio 0.8270..1.3184 mid 1.0047; KRW first 2026-10-06 n 74 ratio 0.9877..1.0221 mid 1.0003;
+NOT NOTUSDT: USDT first 2026-12-17 n 2 ratio 0.9782..1.0355 mid 0.9782; KRW first 2026-12-17 n 2 ratio 1.0041..1.0158 mid 1.0041;
+ON ONUSDT: USDT first 2026-11-25 n 3 ratio 0.0090..1.0368 mid 0.0966; KRW first 2026-11-24 n 25 ratio 0.9838..1.0035 mid 0.9946;
+PONS PONSUSDT: USDT first 2026-10-08 n 17 ratio 0.6992..1.4099 mid 1.0012; KRW first 2026-10-08 n 72 ratio 0.9932..1.0072 mid 1.0002;
+RPL RPLUSDT: USDT first 2026-11-24 n 3 ratio 0.7823..1.0092 mid 0.8973;
+RSR RSRUSDT: USDT first 2026-10-12 n 38 ratio 0.9311..4.2947 mid 1.0063; KRW first 2026-10-12 n 68 ratio 0.9896..1.0255 mid 1.0012;
+SAND SANDUSDT: KRW first 2026-09-30 n 80 ratio 0.9972..1.0113 mid 1.0016;
+SAPIEN SAPIENUSDT: USDT first 2026-12-07 n 7 ratio 0.8585..9.8817 mid 0.9895;
+SKY SKYUSDT: USDT first 2026-03-31 n 50 ratio 0.9100..3.3501 mid 1.0689; KRW first 2026-09-30 n 80 ratio 0.9893..2.1834 mid 1.0025;
+SOPH SOPHUSDT:
+STABLE STABLEUSDT: USDT first 2026-12-04 n 11 ratio 0.6253..1.0401 mid 0.9994; KRW first 2026-12-04 n 15 ratio 0.9985..1.0159 mid 1.0050;
+STRK STRKUSDT: USDT first 2026-11-19 n 17 ratio 0.6093..2.0088 mid 0.9719; KRW first 2026-12-07 n 12 ratio 0.9986..1.0061 mid 1.0004;
+SUSHI SUSHIUSDT: USDT first 2026-12-02 n 3 ratio 1.0142..2.0200 mid 1.7262;
+SXT SXTUSDT: USDT first 2026-12-03 n 2 ratio 1.3990..1.8915 mid 1.3990;
+TRB TRBUSDT: USDT first 2026-12-02 n 4 ratio 1.0307..3.0115 mid 1.0520;
+US USUSDT: USDT first 2026-11-20 n 7 ratio 0.8642..2.2447 mid 1.0358;
+WAXP WAXPUSDT: KRW first 2026-09-30 n 80 ratio 0.9933..1.0239 mid 1.0010;
+ZEST ZESTUSDT: USDT first 2026-12-15 n 1 ratio 0.4691..0.4691 mid 0.4691;
+ZIL ZILUSDT:
+
+# 5. the coins without a won market: Upbit's BTC market x BTC over the contract's daily close (first day, days, middle)
+EIGEN 11-19 29 0.999; US 11-20 17 1.010; RPL 11-24 13 0.981; ACU 11-24 10 0.971; KGEN 11-27 10 0.986; SXT 12-02 17 1.001; TRB 12-02 14 0.945; SUSHI 12-02 13 0.999; SAPIEN 12-07 12 1.011; JOE 12-09 10 0.994; BANK 12-15 4 0.979; ZEST 12-15 4 0.982; COOKIE 12-17 2 0.954; STRK 11-19 25 0.995
+
+# 6. the highest price of each 250 ms from h + 3.5 s (the price limit's steps of 3 %)
+GTC 0.19824 (4 x) 0.20419 (4 x) 0.21031; BMT 0.03247 (3 x) 0.03345 (4 x) 0.03448 0.03445 (3 x) 0.03548; HAEDAL 0.02239 0.02307 (4 x) 0.02376 (4 x) 0.02447; IOTX 0.002227 (4 x) 0.002293 (4 x) 0.002362
