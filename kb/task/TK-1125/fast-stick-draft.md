@@ -1,8 +1,10 @@
-# TK-1125 / H-568: against a fast stick at once (page, nothing of it has been run)
+# TK-1125 / H-568: against a fast stick at once (page, stopped before any $)
+
+**STOPPED 25.12 before any $ (critic), by its own gate: 4 ms after t the side we hit is 1 % and more back in 67 of 100 fast sticks (1.8 % at the middle), in 64 the 2 % of the lead are already gone. No lot was opened. The live rule already answers 921 of the 987.** Record: `docs/research/reviews/tk1125-critic-2026-12-25-fast-stick.md`. What is still asked: the section «The bounded order» at the end, one count, prices only.
 
 Owner: «как взять палку ближе к ее концу, иссяканию ее инерции» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» · «если 5 стоп, тогда должна быть минимум 5 прибыль, а желатеьно соотношение 1к1.5 или 1к2 или даже 1к3» · «таймер мне совсем не нравится» · «только если пробуешь не упарывайся жестко. сначала мвп собирай».
 
-**Row.** Vessel «wins», the way in. **Thesis.** See: a price that makes 5 % within 100 ms of its start. Do: stand against it at once, without waiting for a bounce of 2 %. Why: one sweep has emptied the book, and nobody has changed his mind about the price; a stick that needs longer has its buyers or sellers still coming. **If it is false,** a lot against a fast stick at once earns no more than one against a slow stick, or the price is already back when our order arrives.
+**Row.** Vessel «wins», the way in. **Thesis.** See: a price that goes from 2.5 to 5 % in under 100 ms (t0 is the ms at 2.5 %, not the start of the stick; critic). Do: stand against it at once, without waiting for a bounce of 2 %. Why: one sweep has emptied the book, and nobody has changed his mind about the price; a stick that needs longer has its buyers or sellers still coming. **If it is false,** a lot against a fast stick at once earns no more than one against a slow stick, or the price is already back when our order arrives.
 
 ## Where it comes from (seen, so no blind check on these blows)
 H-566's count, a side row found after looking, open half, 1 810 blows: from the first print 5 % away, 1 % further comes before 2 % back in 24.4 of 100 fast sticks (987) and in 48.1 of slow ones (823); by month 21.7 / 48.4, 27.1 / 47.9, 28.2 / 47.6. No money, no delay, no price at which one could stand.
@@ -42,3 +44,8 @@ Slow ones; the cut at 10 / 30 / 300 ms; delay 2 / 8 / 16 / 60 ms; the fine step 
 - The first print after the arrival may be our own competitor's: every ms counts, hence the row of delays.
 
 Drop basis: the ban, LYNUSDT, blows without a print 5 % away on the tape (16 of the open half); counted with their cause. Tries: 1 word, about 25 rows; the lead itself came after about 40 comparisons of H-566.
+
+## The bounded order (critic's text 3, fixed here before the closed half is read)
+At the end of the ms t an order at the extreme known at t less 1 % (against a rise; mirrored in a fall), filled at once or not at all, arrives + 4 ms. **Open half, seen:** filled after 321 of 987 fast sticks, 0.03 % from the extreme at the middle, the price still there at 8 ms in 91 of 100; of them 38.0 of 100 go on, of the slow ones by the same rule 50.6: - 12.6 points [- 19.6; - 3.8], by month - 19.5 / - 6.0 / - 3.3.
+
+**On the closed half, once, prices only** (blocks 4, 7, 9, 13 - 16, 18 - 20, 22, 24, 25; the ban and LYNUSDT out): of the fast sticks so filled, how many make 1 % on before 2 % back, by the stick's own takers, against the slow ones by the same rule. **«The fast stick that still stands turns»** = at least 10 points fewer, the band (blocks and coin-days, the wider) under 0, and fewer in each month. Yes: a page with money for new days. Anything else: put away. Printed with it: the number of blows on each side, by month; the difference the data see at 80 of 100, said before the word; the share for a walk without drift (the same label on the same tapes from quiet seconds is not asked). Reader: `fast-stick-critic/fast.rs` as committed, no line of the label changed. No lot, no $, no exit is opened on that half. Tries: 1 word, no rows.
