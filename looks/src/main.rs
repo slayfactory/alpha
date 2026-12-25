@@ -13,6 +13,7 @@ mod markwho;
 mod nextwall;
 mod pulled;
 mod spent;
+mod spotmarket;
 mod wallfive;
 
 use anyhow::Result;
@@ -377,6 +378,8 @@ enum Cmd {
     MarkWho(Box<markwho::Args>),
     /// TK-1125 F3: the index of the mark from the venues' own trades (`--stage plan|fetch|read`)
     MarkSpot(markspot::Args),
+    /// TK-1125 H-563: the blind count of the sticks of Binance's spot (`spotmarket/`)
+    SpotMarket(spotmarket::Args),
     /// TK-1125 per-lot fill cap: the tables of the four MACD books from one `retune run --dump-fills --marks` dump over the five rows (cell id = k * 100000 + book cell: 0 none, 1 `fs=1`, 2 `fc=100`, 3 `fc=25`, 4 `fc=100;cb=1`; `fills.tsv`, `fills-cap.tsv`, `book.tsv`, `marks.tsv`)
     FillCapTables {
         /// the dump directory
