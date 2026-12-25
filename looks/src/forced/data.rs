@@ -61,7 +61,9 @@ pub fn dedup(rows: &mut Vec<Liq>) -> usize {
         (a.t, a.buy, a.q.to_bits(), a.p.to_bits()).cmp(&(b.t, b.buy, b.q.to_bits(), b.p.to_bits()))
     });
     let before = rows.len();
-    rows.dedup_by(|a, b| a.t == b.t && a.buy == b.buy && a.q == b.q && a.p == b.p);
+    rows.dedup_by(|a, b| {
+        (a.t, a.buy, a.q.to_bits(), a.p.to_bits()) == (b.t, b.buy, b.q.to_bits(), b.p.to_bits())
+    });
     before - rows.len()
 }
 
