@@ -212,4 +212,10 @@ fn the_two_typing_slips_of_the_posts_are_read() {
     assert!(!b.unsure);
     assert_eq!(b.old[0].mmr, 65_000_000);
     assert_eq!(b.new.len(), 2);
+    // the other bound mistyped: 1x up to 500,000 after 2x up to 2,500,000
+    let b = read_one(
+        "2x\n| 0 < Position ≤ 2,500,000\n| 25.00%\n| 2x\n| 0 < Position ≤ 2,500,000\n| 25.00%\n|\n\
+         1x\n| 2,500,000 < Position ≤ 500,000\n| 50.00%\n| 1x\n| 2,500,000 < Position ≤ 5,000,000\n| 50.00%\n|\n",
+    );
+    assert!(!b.unsure);
 }

@@ -201,6 +201,12 @@ fn fits(side: &[Step], step: Step) -> bool {
     in_order && side.iter().any(|&(f, s)| s.cap == from || f == t.cap)
 }
 
+/// Whether the leverage never rises along the side.
+fn falling(side: &[Step]) -> bool {
+    side.windows(2)
+        .all(|w| !matches!(w, [a, b] if b.1.lev > a.1.lev))
+}
+
 #[derive(Default)]
 struct Table {
     /// old and new
@@ -258,11 +264,11 @@ impl Table {
         }
         let mut unsure = !self.loose.is_empty();
         let [old, new] = self.sides.map(|mut side| {
-            // by the upper bound: one post writes `800,000 < Position ≤ 100,000`
+            // a post may mistype one bound of a tier: the order has to hold by the other
             side.sort_by_key(|s| s.1.cap);
-            unsure |= side
-                .windows(2)
-                .any(|w| matches!(w, [a, b] if b.1.lev > a.1.lev));
+            let by_cap = falling(&side);
+            side.sort_by_key(|s| s.0);
+            unsure |= !by_cap && !falling(&side);
             side.into_iter().map(|s| s.1).collect()
         });
         (old, new, unsure)
