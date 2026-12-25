@@ -261,6 +261,27 @@ pub fn run(a: &Args) -> Result<()> {
         100.0 * all.iter().filter(|o| o.on).count() as f64 / all.len() as f64
     )?;
 
+    writeln!(s, "\n## known at t without any row: share that goes on by the time from t0 to the first print 5 % away (described, not pre-registered)")?;
+    for (name, lo, hi) in [
+        ("under 10 ms", 0, 10),
+        ("10 - 100 ms", 10, 100),
+        ("100 ms - 1 s", 100, 1000),
+        ("1 - 5 s", 1000, 5000),
+        ("5 s and more", 5000, i64::MAX),
+    ] {
+        let v: Vec<&One> = all
+            .iter()
+            .filter(|o| (lo..hi).contains(&(o.s.t - o.b.t0)))
+            .collect();
+        let days: BTreeSet<u64> = v.iter().map(|o| coin_day(&o.b.coin, o.b.t0)).collect();
+        writeln!(
+            s,
+            "{name}\tblows {}\tcoin-days {}\tgo on {:.1} %",
+            v.len(),
+            days.len(),
+            100.0 * v.iter().filter(|o| o.on).count() as f64 / v.len().max(1) as f64
+        )?;
+    }
     let okx: &Flag = &|o| p.flag(o, &[1], 60);
     let (w, _) = items(&all, okx, &PAGE);
     let (n1, n0) = (
@@ -558,6 +579,46 @@ pub fn run(a: &Args) -> Result<()> {
                 super::blind::quant(&mut ms, 0.5)
             )?;
         }
+        let before = |o: &One| -> Option<Option<bool>> {
+            Some(
+                p.flag(o, &venues, 60)?
+                    .then(|| p.times(o, &venues, 60).iter().all(|x| x.1 < o.b.t0)),
+            )
+        };
+        for (name, want) in [
+            (
+                "all the rows came before t0 (before the stick), against no row",
+                true,
+            ),
+            ("a row came from t0 on, against no row", false),
+        ] {
+            for (cells, c) in [("size x push", &PAGE), ("speed x push", &fast)] {
+                line(
+                    &mut s,
+                    &format!("{name}, cells {cells}"),
+                    &all,
+                    &|o| match before(o)? {
+                        None => Some(false),
+                        Some(b) => (b == want).then_some(true),
+                    },
+                    c,
+                )?;
+            }
+        }
+        line(
+            &mut s,
+            "sticks that took 1 s and more to 5 %",
+            &all,
+            &|o| (o.s.t - o.b.t0 >= 1000).then(|| base(o)).flatten(),
+            &PAGE,
+        )?;
+        line(
+            &mut s,
+            "sticks that took 1 s and more to 5 %, cells speed x push",
+            &all,
+            &|o| (o.s.t - o.b.t0 >= 1000).then(|| base(o)).flatten(),
+            &fast,
+        )?;
         let (w, at) = items(&all, base, &PAGE);
         let day = top(&at, &w, &all, |b| b.day().to_string()).0;
         let coin = top(&at, &w, &all, |b| b.coin.clone()).0;
@@ -623,6 +684,7 @@ pub fn run(a: &Args) -> Result<()> {
         writeln!(s, "\n## the row of the end: moments every 100 ms from t to the stick's extreme + 5 s; share after which the extreme is not passed by over 0.5 % within 10 s")?;
         let mut forced_items = Vec::new();
         let (mut totals, mut moments_all) = ([[0usize; 2]; 3], 0usize);
+        let mut from = [0usize; 3];
         for o in &all {
             let t = o.s.t;
             let mut forced: Vec<i64> = Vec::new();
@@ -646,6 +708,9 @@ pub fn run(a: &Args) -> Result<()> {
             let ms = moments(o, &forced, o.b.t_e.max(t) + past);
             moments_all += ms.len();
             let mut by: BTreeMap<(u32, bool), [f64; 2]> = BTreeMap::new();
+            from[0] += usize::from(ms.iter().any(|x| x.1));
+            from[1] += usize::from(ms.iter().any(|x| x.2));
+            from[2] += usize::from(!ms.is_empty());
             for (cell, f, own, held) in ms {
                 for (k, is) in [(0, f), (1, own), (2, true)] {
                     if is {
