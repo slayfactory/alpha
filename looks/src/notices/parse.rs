@@ -81,7 +81,7 @@ fn bracketed(line: &str) -> impl Iterator<Item = &str> {
 }
 
 /// Contracts a line names: symbols, pairs, bracketed tickers, and the first cell of a table row.
-fn line_coins(u: &Universe, line: &str, out: &mut BTreeSet<String>) {
+pub(crate) fn line_coins(u: &Universe, line: &str, out: &mut BTreeSet<String>) {
     for w in words(line) {
         if let Some((left, right)) = w.split_once('/') {
             if ticker_like(left) && ticker_like(right) {
@@ -133,7 +133,7 @@ pub fn body_coins(u: &Universe, body: &str) -> BTreeSet<String> {
 }
 
 /// `YYYY-MM-DD HH:MM` at the start of `s`, as UTC ms.
-fn stamp_at(s: &str) -> Option<i64> {
+pub(crate) fn stamp_at(s: &str) -> Option<i64> {
     let head = s.get(..16)?;
     chrono::NaiveDateTime::parse_from_str(head, "%Y-%m-%d %H:%M")
         .ok()

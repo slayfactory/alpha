@@ -1,0 +1,73 @@
+x0.02	sum 953.57 noBest 685.85 mean 19.87 m-te 8.94 T+ 38/48 c+ 61 => PAYS	filled legs base 36 here 105 both 36
+x0.03	sum 858.86 noBest 594.10 mean 17.89 m-te 7.04 T+ 28/48 c+ 48 => PAYS	filled legs base 36 here 79 both 36
+x0.05	sum 1044.01 noBest 784.99 mean 21.75 m-te 10.15 T+ 27/48 c+ 40 => PAYS	filled legs base 36 here 53 both 36
+x0.08	sum 1111.36 noBest 867.91 mean 23.15 m-te 11.45 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+x0.12	sum 987.00 noBest 728.24 mean 20.56 m-te 7.52 T+ 13/48 c+ 15 => PAYS	filled legs base 36 here 19 both 19
+live 1000ms after minute	sum 1111.36 noBest 867.91 mean 23.15 m-te 11.45 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+live 2000ms after minute	sum 1107.44 noBest 863.99 mean 23.07 m-te 11.42 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+live 3000ms after minute	sum 1110.60 noBest 863.99 mean 23.14 m-te 11.41 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+live 5000ms after minute	sum 1124.33 noBest 866.41 mean 23.42 m-te 11.42 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+live 10000ms after minute	sum 1072.13 noBest 805.13 mean 22.34 m-te 10.52 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+live 20000ms after minute	sum 923.43 noBest 649.63 mean 19.24 m-te 5.52 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+F one more minute old	sum 701.50 noBest 460.31 mean 14.61 m-te 1.31 T+ 19/48 c+ 24 => PAYS	filled legs base 36 here 37 both 35
+F 2 s old (last closed minute as of a-2s)	sum 701.50 noBest 460.31 mean 14.61 m-te 1.31 T+ 19/48 c+ 24 => PAYS	filled legs base 36 here 37 both 35
+settle avg	sum 1282.14 noBest 1038.69 mean 26.71 m-te 15.41 T+ 23/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle first print	sum 1116.17 noBest 872.72 mean 23.25 m-te 11.63 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle vwap 5s	sum 1133.63 noBest 890.18 mean 23.62 m-te 11.96 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle last before T	sum 1082.08 noBest 842.07 mean 22.54 m-te 10.93 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle block of the first second	sum 1179.73 noBest 936.28 mean 24.58 m-te 12.88 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+rejected	sum 954.08 noBest 710.64 mean 19.88 m-te 6.27 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry gap charged	sum 1102.99 noBest 859.54 mean 22.98 m-te 11.27 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.0005 a leg	sum 1069.36 noBest 826.91 mean 22.28 m-te 10.60 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.0005 a leg, avg	sum 1240.14 noBest 997.69 mean 25.84 m-te 14.56 T+ 23/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.001 a leg	sum 1027.35 noBest 785.91 mean 21.40 m-te 9.75 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.001 a leg, avg	sum 1198.14 noBest 956.69 mean 24.96 m-te 13.71 T+ 23/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.002 a leg	sum 943.35 noBest 703.91 mean 19.65 m-te 8.05 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.002 a leg, avg	sum 1114.14 noBest 874.69 mean 23.21 m-te 12.01 T+ 23/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.005 a leg	sum 691.35 noBest 457.90 mean 14.40 m-te 2.93 T+ 21/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+entry slip 0.005 a leg, avg	sum 862.14 noBest 628.69 mean 17.96 m-te 6.89 T+ 23/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+print 0.001 beyond the limit	sum 1108.20 noBest 867.91 mean 23.09 m-te 11.45 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+print 0.0025 beyond the limit	sum 1269.20 noBest 1028.91 mean 26.44 m-te 14.24 T+ 23/48 c+ 27 => PAYS	filled legs base 36 here 36 both 36
+print 0.005 beyond the limit	sum 1285.84 noBest 1045.55 mean 26.79 m-te 14.13 T+ 23/48 c+ 27 => PAYS	filled legs base 36 here 35 both 35
+print 0.01 beyond the limit	sum 1040.01 noBest 799.72 mean 21.67 m-te 9.55 T+ 20/48 c+ 23 => PAYS	filled legs base 36 here 30 both 30
+settle mark at T	sum 1235.56 noBest 992.98 mean 25.74 m-te 14.40 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle mark at T, F a minute older	sum 825.79 noBest 585.46 mean 17.20 m-te 4.13 T+ 19/48 c+ 24 => PAYS	filled legs base 36 here 37 both 35
+settle mark, live 3 s	sum 1234.80 noBest 989.07 mean 25.73 m-te 14.36 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle mark, rejected	sum 1078.29 noBest 835.71 mean 22.46 m-te 9.13 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle mark, slip 0.2 %	sum 1067.56 noBest 828.98 mean 22.24 m-te 11.00 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+settle mark, slip 0.5 %	sum 815.55 noBest 582.98 mean 16.99 m-te 5.87 T+ 22/48 c+ 26 => PAYS	filled legs base 36 here 36 both 36
+block sell fills only	sum 1208.68 noBest 962.28 mean 25.18 m-te 11.55 T+ 16/48 c+ 19 => PAYS
+block buy fills only	sum 45.55 noBest -53.26 mean 0.95 m-te -8.32 T+ 9/48 c+ 10 => not shown
+block long	sum 12.41 noBest -90.74 mean 0.26 m-te -7.68 T+ 17/48 c+ 38 => not shown
+block short	sum 1098.95 noBest 863.24 mean 22.89 m-te 11.41 T+ 33/48 c+ 45 => PAYS
+mark sell fills only	sum 1301.84 noBest 1056.31 mean 27.12 m-te 13.81 T+ 16/48 c+ 19 => PAYS
+mark buy fills only	sum 76.58 noBest -15.84 mean 1.60 m-te -7.82 T+ 9/48 c+ 10 => not shown
+mark long	sum 50.48 noBest -52.67 mean 1.05 m-te -6.72 T+ 21/48 c+ 41 => not shown
+mark short	sum 1185.08 noBest 944.12 mean 24.69 m-te 13.45 T+ 34/48 c+ 46 => PAYS
+  MDTUSDT 2024-05-16 09:00 page 30.7 avg 39.4 mark 39.4 F-minute-older 30.6
+  XEMUSDT 2024-12-09 09:00 page 14.0 avg 36.0 mark 35.9 F-minute-older 16.7
+  REEFUSDT 2025-01-22 09:00 page 42.4 avg 33.6 mark 34.0 F-minute-older 41.6
+  BNXUSDT 2025-03-17 09:00 page -70.7 avg -22.9 mark -19.5 F-minute-older -70.7
+  LINAUSDT 2025-03-27 09:00 page 75.2 avg 78.5 mark 78.0 F-minute-older 86.7
+  VIDTUSDT 2025-04-14 09:00 page 27.8 avg 28.8 mark 28.0 F-minute-older -2.6
+  ALPACAUSDT 2025-04-30 09:00 page 22.0 avg 34.5 mark 34.5 F-minute-older 26.0
+  MEMEFIUSDT 2025-08-11 09:00 page 67.4 avg 64.4 mark 63.8 F-minute-older 113.0
+  LEVERUSDT 2025-09-03 09:00 page -22.2 avg -22.2 mark -22.2 F-minute-older -179.1
+  BSWUSDT 2025-09-15 09:00 page 82.8 avg 82.8 mark 82.8 F-minute-older 33.3
+  OMNIUSDT 2025-09-22 09:00 page 19.8 avg 51.4 mark 51.8 F-minute-older 20.7
+  NEIROETHUSDT 2025-09-26 09:00 page -77.8 avg -23.9 mark -74.4 F-minute-older -91.2
+  UXLINKUSDT 2025-09-26 09:00 page 57.6 avg 61.4 mark 62.7 F-minute-older 57.6
+  BAKEUSDT 2025-10-03 09:00 page 72.8 avg 72.8 mark 73.3 F-minute-older 62.6
+  HIFIUSDT 2025-10-03 09:00 page 55.0 avg 58.6 mark 59.0 F-minute-older 43.5
+  PORT3USDT 2025-11-23 06:30 page 12.2 avg 12.2 mark 12.2 F-minute-older -36.8
+  SXPUSDT 2025-12-05 09:00 page -2.3 avg -2.3 mark -2.3 F-minute-older 20.5
+  REIUSDT 2025-12-10 09:00 page -1.6 avg -1.6 mark -1.6 F-minute-older 4.9
+  SKATEUSDT 2025-12-10 09:00 page 89.7 avg 89.7 mark 89.7 F-minute-older -49.9
+  VOXELUSDT 2025-12-10 09:00 page 31.6 avg 31.7 mark 31.6 F-minute-older 36.8
+  AIAUSDT 2025-12-11 12:15 page 28.3 avg 28.3 mark 28.3 F-minute-older -19.0
+sell fills only	sum 1208.68 noBest 962.28 mean 25.18 m-te 11.55 T+ 16/48 c+ 19 => PAYS
+buy fills only	sum 45.55 noBest -53.26 mean 0.95 m-te -8.32 T+ 9/48 c+ 10 => not shown
+costs	sum -142.88 noBest -142.30 mean -2.98 m-te -3.67 T+ 0/48 c+ 0 => DOES NOT
+long only	sum 12.41 noBest -90.74 mean 0.26 m-te -7.68 T+ 17/48 c+ 38 => not shown
+short only	sum 1098.95 noBest 863.24 mean 22.89 m-te 11.41 T+ 33/48 c+ 45 => PAYS
+drift of the contract entry to settlement, per long leg	sum -1125.11 noBest -1240.26 mean -23.44 m-te -39.08 T+ 16/48 c+ 38 => DOES NOT
