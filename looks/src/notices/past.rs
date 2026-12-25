@@ -89,10 +89,16 @@ pub fn past_kind(catalog: i64, title: &str) -> Option<&'static str> {
         return Some("swap");
     }
     match parse::kind(catalog, title) {
-        "list_spot" => Some("list"),
+        // a futures or an options listing is another thing than the coin's spot market
+        "list_spot" if !has("futures") && !has("options") => Some("list"),
         "tag" if has("monitoring tag") => Some("tag"),
-        "delist_futures" if has("delist") => Some("fut"),
-        "delist_spot" if has("binance will delist") => Some("spot"),
+        // a COIN-M post names no USDT contract; a postponement is no new delisting
+        "delist_futures"
+            if has("delist") && !has("postponed") && (has("usdt") || !has("coin-m")) =>
+        {
+            Some("fut")
+        }
+        "delist_spot" if has("will delist") && !has("loan") && !has("earn") => Some("spot"),
         "delist_margin" if has("delist") => Some("margin"),
         _ => None,
     }
