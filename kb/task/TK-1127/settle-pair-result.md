@@ -10,7 +10,7 @@
 - Sum + 1 111.36 $ on 84 contracts, 13 $ a contract (the seen 11: 41 $).
 - T above zero **22 of 48**, contracts 26 of 84. **His 90 % (44 of 48): not reached.**
 - **Where an order filled: 29 contracts, 26 above zero**, a plus is + 52 $ on average, the minuses - 78 (NEIROETH), - 71 (BNX), - 22 (LEVER). A miss costs 1 $ (55 contracts, - 59 together).
-- **It leans on limits moved every minute.** Set once at the ban and never moved: + 124, the word is lost; every 10 / 5 / 2 min: + 404 / 770 / 959 (critic). F a whole minute older: + 702; seconds do not matter (verifier).
+- **It leans on limits moved every minute.** Set once at the ban and never moved: + 124, the word is lost; every 10 / 5 / 2 min: + 404 / 770 / 959 (critic). F a whole minute older: + 702; up to 5 s late nothing changes, 20 s costs 190 - 300 $ (verifier).
 - 55 of 84 contracts had no fill at all: they paid entry and fees. The money is in 29.
 - Best T + 243 (21.02.2025, AMB), worst T - 71 (17.03.2025, BNX). Without the best two contracts + 776.
 - Largest fall by T in order: 71 $ (from 21.02 to 17.03.2025).
@@ -46,14 +46,14 @@ Same sign before and from the fund's rule. The 60-minute days gave almost nothin
 |---|---|---|
 | lone leg's limit 1 % off F | + 859 (53) | + 959 (25) |
 | entry T - 240 | + 930 (49) | + 1 138 (25) |
-| entry T - 60 | + 567 (49) | + 1 158 (26) |
+| start T - 60 (limits over the whole last hour, entry T - 61) | + 567 (49) | + 1 158 (26) |
 | leg 1 000 $ | + 1 716 | + 2 223 |
 | leg 5 000 $ | + 8 632 | + 11 487 |
 | placebo, a day before | - 141 (7) | - 125 (3) |
 | **limits laid before the ban, no pair** | + 234 (46) | + 220 (24) |
 
 - **Size:** these legs take the whole of each print. At a tenth of each print 5 000 $ gives + 7 381, not + 11 487; one side printed under 5 000 $ in the last minute before the ban on 38 of 84 (critic). An honest leg is 500 - 1 000 $, 2 000 $ at the most.
-- Entry T - 60: the furthest against a lone leg is 60 % (AMB). Long / short only at x 3 %: - 27 (46) / + 886 (51).
+- Start T - 60: the furthest against a lone leg is 60 % (AMB); PORT3 and AIA are entered before their posts there, which could not be done. A real entry at T - 60 with limits from T - 30: + 894 / + 1 118 (verifier). Long / short only at x 3 %: - 27 (46) / + 886 (51).
 - **Limits laid before the ban, no pair**, x 8 %: + 380 before 6.08.2025, - 161 from it. Worse than the pair.
 - **Second form** (last minute before the ban, price off F, take the side to F): off 2 %: 7 contracts, 6 above zero, + 543; off 3 %: 5 of 5, + 454; off 5 or 8 %: 3 of 3, + 379. AMB is 244 of each. Too few to read.
 - **Seen 11 beside** (x 8 %): + 446, 8 of 11 contracts, 5 of 7 T.
@@ -88,9 +88,9 @@ Same sign before and from the fund's rule. The 60-minute days gave almost nothin
 | UXLINK 26.09.25 | + 58 | sell at -30, price 6 - 12 % over F. 36 + 23 |
 | HIFI 03.10.25 | + 55 | sell at -29 (107 k $ beyond). 40 + 16 |
 
-- **Settlement print against the average:** 36 of 84 have no print at or after T (settled at the average). Of the 48 with one, 32 differ by more than 0.3 %, 17 by more than 1 %, at most 10.2 % (NEIROETH; BNX 9.7 %). On the seen it was 2 of 11. **Only 5 of the 48 prints are the exchange's settlement** (from 10.12.2025: one price finer than the tick, equal to the mark's last); the other 43 are ordinary trades after T (verifier). At the mark at T: + 1 236, without the best T + 993, mean - t × error + 14.40, and NEIROETH's and BNX's minuses shrink (BNX to - 20). All 84 settled at the average instead: sum + 1 282, without the best T + 1 039, mean - t × error + 15.40: the word is the same.
+- **Settlement print against the average:** 36 of 84 have no print at or after T (settled at the average). Of the 48 with one, 32 differ by more than 0.3 %, 17 by more than 1 %, at most 10.2 % (NEIROETH; BNX 9.7 %). On the seen it was 2 of 11. **Only 5 of the 48 prints are the exchange's settlement** (from 10.12.2025: one price finer than the tick, equal to the mark's last); the other 43 are ordinary trades after T (verifier). At the mark at T: + 1 236, without the best T + 993, mean - t × error + 14.40, and BNX's minus shrinks to - 20 (NEIROETH - 74). All 84 settled at the average instead: sum + 1 282, without the best T + 1 039, mean - t × error + 15.40: the word is the same.
 - **Index frozen:** none (`index.tsv`; longest run of one close 4 minutes, REEF, 8 flat minutes). Large one-minute steps: LEVER 48 %, AIA 26 %, AMB 15 %. Whether the index's composition was changed is not in the data.
-- **Entry prints more than 1 s late:** 43 of 84. On time: 41 contracts, + 945 (30 T, mean - t × error + 13.62). 1 - 9 s: 24, + 83; 10 - 59 s: 18, + 85. Only STMX is past 60 s (64 s, after its ban, so it could not be entered): no fill, - 2 $. Late ones are booked almost without a spread (0.04 % against 0.39 %): at the worst own-side print of 5 / 15 / 55 s the sum is + 1 009 / 851 / 474, the last without the word (critic). Entry hours ahead avoids it (T - 240: + 1 138).
+- **Entry prints more than 1 s late:** 43 of 84. On time: 41 contracts, + 945 (30 T, mean - t × error + 13.62). 1 - 9 s: 24, + 83; 10 - 59 s: 18, + 85. Only STMX is past 60 s (64 s, after its ban, so it could not be entered): no fill, - 2 $. Late ones are booked almost without a spread (0.04 % against 0.39 %): at the worst own-side print of 5 / 15 / 55 s the sum is + 1 009 / 851 / 474, the last without the word (critic). Entry hours ahead softens it: T - 240 at the worst print of 55 s + 845, the word holds (verifier).
 - **Thin books:** contracts with under 5 000 $ printed beyond both limits together: 57 (mostly no fill), sum + 15. A filled leg with under 5 000 $ beyond it: 5 contracts, + 182; without them + 929, mean - t × error + 8.58.
 - **The bound:** one order on it (LEVER). Rejected instead of moved, that contract costs 157 $; the word holds (+ 954, about + 6 mean - t × error).
 - Funding: nothing paid.
