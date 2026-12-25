@@ -41,7 +41,7 @@ Change of R against live, a grid, fine step, R = 5 $; "rest" / "last third" as `
 | cE1 | -0, -1 | -0, -2 | -1, +0 | -1, -0 |
 | cE2 | +35, -116 | +39, -111 | +45, -125 | +52, -124 |
 
-Every loss cut saves on the rest (L2 +34 R, tip A, tape) and costs three to five times that on the last third (-137 R). The futures' control saves as much or more on the rest. Every contract: `mark-open-lot/third.tsv`.
+With tip A every loss cut saves on the rest (L2 +34 R, tape) and costs four to six times that on the last third (-137 R). The futures' control saves about as much or more on the rest. Every contract: `mark-open-lot/third.tsv`.
 
 ## The book (where stored), fine step
 Live 949 $, fall 52.4. L1 541, L2 472, L3 838, L4 557 (fall 27.3, $ at live's fall 1 071), E1 937, E2 509. Controls: 551, 518, 512, 596, 941, 630. Cell less control: L1 -10, L2 -46, L3 +326, L4 -39, E1 -4, E2 -121.
