@@ -27,3 +27,26 @@ A coin-day is a candidate when the range of one minute, joined with the minute b
 
 ## Reuse proof
 On three coin-days of the futures tick store the list here equals the engine's `blow_fills` one for one.
+
+## Result (counted after the definitions above; tables: `spot-market/report.md`)
+
+**The gate is not met: 64 own falls of 5 % on fine-step pairs (100 needed), on 12 coins (20), INIT 38 of them = 59 % (25 % at most).** 61 coin-events; with listing hours and stale references 74 on 14 coins. The count is the answer.
+
+- Why so few: the step under 0.01 % of the price is rare on spot. Of 1 265 own falls (no listing hour, no stale reference): 64 under 0.01 %, 104 at 0.01 - 0.03 %, 339 at 0.03 - 0.1 %, 746 at 0.1 - 1 %, 12 at 1 % and more. By the exchange's tick of today: 70 falls on 15 coins, the largest 54 %, below too.
+- Beside, not the gate: any step 1 265 pair-falls on 241 coins; 1 M$ or more of turnover the day before 184 on 69; 10 M$ or more 30 on 19; with 500 $ printed at the extreme 322 on 122.
+- Not a shadow of the futures: of 64, 58 had a silent contract, and 59 have no contract blow of 3 % either. Among all falls with a contract blow the contract is first more often (coarse: 289 against 91).
+- Attack, all 1 951 falls: 966 are on pairs that lost half their price or more in the window; 315 have a reference older than 60 s; two hours of one night (4 December, 22h and 23h) give 178 = 9 %. The gate's 64: 3 on such pairs, no stale reference by definition, 35 of them on 9 - 11 November.
+- Fees against the stop of 1.25 %: spot 0.2 % in and out = 16 % of it (0.15 % with BNB = 12 %), futures 0.049 % = 3.9 %. The spot figures are third-party guides ([example](https://www.binance.com/square/post/25992597333673)); the official fee page was not checked.
+
+## How it was counted
+- `alpha-look spot-market` (`looks/src/spotmarket/`), files by `tools/p42/tk1125/spot_market_fetch.sh`; tables on srv `/data/tk1125/spot-market`, prints in `/dev/shm/tk1125-spot-market` (peak 5.3 GB; 4.5 GB left there: `rm -rf` when not wanted). Data wall on srv 04:34 - 06:23 UTC; no refusal from the archive.
+- Universe: 3 789 archive symbols; 820 counted pairs traded (USDT, USDC, FDUSD), 62 256 pair-days, 5 122 candidates, 7 578 more read (2.9 - 4.8 %); 284 M prints.
+- Archive: stamps are microseconds, 0 rows with time going back, 0 with an id not growing. `checks.tsv` says one pair-day without a prints file: its range 0.02899999.. is under the sieve and was rounded to 0.029000 in `days.tsv`.
+- Sieve: 0 blows of 5 % on all pair-days under it (6 780 of them at 3 - 4.8 %; 20 drawn are in the report).
+- Reuse: `prove.tsv`, three contract days of the tick store, 26 / 18 / 13 blows, equal one for one.
+- Contracts: the store, else the archive's prints of the day (133 files; 252 days the contract did not trade).
+
+## Limits
+- The candle sieve is wider than first written only by the close before the two minutes (it can only add days); the step is read from the day-before minute candles, not its prints.
+- Tokenized shares are pairs like any other: DELLB, FRHCB, MDBB, GEVB (by their tickers, not checked) give 6 of the 64.
+- A reference before a day that was not read is the last price of the last traded minute; the extreme and the 60 s after the bounce do not cross midnight.
