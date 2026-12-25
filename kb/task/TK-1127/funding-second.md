@@ -1,4 +1,4 @@
-# TK-1127 / H-577: the second after a funding stamp, an order past the size of the move - a lead at predicted rates of 0.3 % and more (label: lead on the open half; a stop at the take's distance kills it; no verdict, no critic, no verifier)
+# TK-1127 / H-577: the second after a funding stamp, an order past the size of the move - a lead at predicted rates of 0.3 % and more (label: lead on the open half; a stop at the take's distance kills it; no verdict; read by a verifier and a critic, records in `docs/research/reviews/tk1127-*-2026-12-25-funding-second.md`)
 
 Reader: `looks/src/fundsec/` (`alpha-look fund-sec`), tests beside it. Glue: `tools/p42/tk1127/funding_premium_fetch.py`. Tables: `funding-second/`. Page for the shut sample: `funding-second-draft.md`. Numbers are **measured** on the tick store's prints (the fills are a **model** on them: no book was read). Fees 0.014 % maker, 0.035 % taker.
 
@@ -8,7 +8,7 @@ Owner: «искать взлом рынка в другом месте, либо
 
 ## What was run
 - Open half only: blocks 1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27 of 27 three-day blocks from 1 October 2026, days to 18 December (40 days). No price of the shut half after a stamp; no price of 2025.
-- Rate: the exchange's formula on the 1-minute premium index, minutes closed by T - 60 s (TK-976 PRED), caps of today's `fundingInfo`. Stamps with |predicted| >= 0.1 %: **2 180** coin-stamps.
+- Rate: the exchange's formula on the 1-minute premium index, minutes closed by T - 60 s (TK-976 PRED), caps of today's `fundingInfo` (not the caps of the day: the later run holds 2 % for every coin, its figures are on the page). Stamps with |predicted| >= 0.1 %: **2 180** coin-stamps.
 - Order: side and distance from the predicted rate; measured from the last print by T - 10 ms; in the book at T - 6 ms; price rounded away from the market on the day's own step; post-only; filled only by a print beyond it; cancelled at T + 5 s (+ 4 ms).
 - Exit by market: the worst print of the 20 ms after it arrives (sent + 4 ms). A take needs a print beyond it. A stop is our own process: the trigger print, then a market order.
 - Funding is not counted: the position is always the receiver, so charging it could only add.
@@ -77,6 +77,8 @@ The page's candidate, k 1.25, 10 s, stop 2 rates, buys, 0.3 % and more:
 | price step under / over 0.01 % of price | 80 fills + 0.076 / 219 fills + 0.107 |
 | hour of the stamp, UTC (`hours.tsv`) | 04: + 11.4 (40 fills), 02: + 5.5 (8), 14: + 4.3 (4), 00: + 2.9 (30), 08 and 12: + 0.3 and + 0.3 (36, 40); 15: - 3.3, 16: - 2.3 (33), 20: - 2.0 (22) |
 
+To 14 December 250 fills, + 0.144 %; 15 - 18 December 49 fills, - 0.135 % (no stop + 0.197 and - 0.088). Without the best three coins the sum is + 12.5, without the best three blocks + 5.7.
+
 ## 3. Size (model: no book; a print beyond our price means our level was taken whole)
 Position = 5 $ / stop distance, at most 500 $; deposit 500 $.
 
@@ -86,6 +88,7 @@ Position = 5 $ / stop distance, at most 500 $; deposit 500 $.
 | largest fall of the running sum | 33 $ | 38 $ |
 | Sharpe by day x sqrt(365), 40 days | 6.5 | 9.1 |
 
+- The $ count every position in full, up to four at once. On one deposit of 500 $, first come: 68 $ a month with the stop, 138 $ without.
 - Positions at one stamp: median 1, most 4; the stamp is the bet (four stops at once = 20 $).
 - Traded in the first second after T: median 131 000 $; beyond our limit while it rested: median 20 600 $; 96 - 97 % of fills had at least our size beyond.
 - A later cancel adds worse fills (k 1.25, 0.3 %+, both sides, 10 s): cancel at T + 0.5 / 1 / 2 / 5 / 10 / 30 / 60 s = 223 / 256 / 282 / 321 / 363 / 414 / 453 fills, + 0.192 / + 0.175 / + 0.145 / + 0.149 / + 0.094 / + 0.082 / + 0.076 % (`cancel.tsv`).
@@ -93,19 +96,22 @@ Position = 5 $ / stop distance, at most 500 $; deposit 500 $.
 ## 4. The settlement moment S (a count; `funding-second/moment.tsv`)
 Jump of a coin = its first print 0.25 of its rate away. Stamps with 3 or more such coins: 277, 1 532 coin-stamps.
 
-- **No common millisecond was measured**: the densest 10 ms of a stamp hold 32 % of its coins (median); S (middle of those 10 ms) p10 / p50 / p90 = 12 / 52 / 312 ms; first to last coin, median 331 ms. The same-millisecond rows of the rough look were examples.
+- The first twitch has no common ms (a quarter of the rate: 0.31 of the coins in the densest 10 ms, 0.27 by chance). **The main fall has one:** half a rate down, rates of 0.5 % and more, 0.60 against 0.38 by chance, 160 - 400 ms after T, another ms at each stamp.
+- 0.25 of a small rate is one tick: the ms below are the first ticks. The bulk (steepest 10 ms, rates of 0.3 % and more) starts at 263 / 291 / 309 ms in October / November / December, median; on 8 - 24 October at 140 - 210 by the day. Two coins of a stamp fall within 10 ms of each other in 0.36 of the pairs against 0.16 by chance.
+- First ticks: the densest 10 ms of a stamp hold 32 % of its coins (median); S (middle of those 10 ms) p10 / p50 / p90 = 12 / 52 / 312 ms; first to last coin, median 331 ms. The same-millisecond rows of the rough look were examples.
 - S by month, median: October 67, November 41, December 41 ms. By hour: 34 ms (12) to 58 ms (00); no hour stands out.
 - Coins that jump 20 ms or more after the first: 1 102 of 1 532; an order sent 4 ms after the first coin's jump still had 0.28 % of move to T + 1 s, + 0.197 % after two takers with a 500 ms exit. That set is picked by hindsight. The set a trader has (every coin not yet jumped 4 ms after the first, whatever it does later): **1 419 entries, + 0.144 %** (October + 0.20, November + 0.12, December + 0.10). A count; nothing was chosen from it and no band, coin or month rule was tried.
+- The 1 419 come from stamps where three coins jump within 2 s; every stamp gives 1 590 entries, + 0.134 %. All of it is rates of 0.3 % and more (506, + 0.481; the rest - 0.027). 1 381 of the 1 419 are opened before the bulk of the fall: charged, they pay - 0.220 %.
 
 ## 5. The sale after the stamp as an account (`funding-second/sale.tsv`; sold with the move, out 500 ms later, two takers)
-| \|predicted\| | sent | n | never charged | always charged | share of charged entries at which it is zero |
+| \|predicted\| | sent | n | never charged | always charged | share of all entries that may be charged before the sum is zero, if the charge falls evenly |
 |---|---|---|---|---|---|
 | 0.1 - 0.3 % | T + 4 ms | 1 439 | - 0.014 | - 0.181 | below zero even uncharged |
 | 0.3 % and more | T + 4 ms | 741 | + 0.470 | - 0.262 | 0.64 |
 | 0.3 % and more | T + 100 ms | 741 | + 0.435 | - 0.296 | 0.59 |
 | over 1 % | T + 4 ms | 156 | + 1.094 | - 0.389 | 0.74 |
 
-Not a trade while the charge of a position opened a few ms after T is not known.
+739 of 741 entries at T + 4 ms stand before the bulk, and the exchange's own page says a position opened within 15 seconds after T can be charged: expect - 0.26 %. Between T and that moment the price has given 0.1 - 0.2 of the rate.
 
 ## 6. Attack on the candidate
 - **Chance, the coins' ordinary overshoot**: the same order at the same distance every 10 s of the same coin-days, away from stamps, same exit: 27 745 fills, won 48 %, **- 0.097 %** (10 s without stop: - 0.062) against + 0.099 at the stamp (`ordinary-k1.25-stop2.tsv`).

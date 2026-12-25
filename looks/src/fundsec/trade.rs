@@ -165,10 +165,10 @@ fn month(t: i64, quarter: bool) -> String {
     })
 }
 
-/// 16 - 18 December 2026.
+/// 15 - 18 December 2026, the last four days: 49 fills of the page's first form.
 fn last_days(t: i64) -> bool {
     let day = t.div_euclid(DAY_MS);
-    (D0 + 76..=super::LAST).contains(&day)
+    (D0 + 75..=super::LAST).contains(&day)
 }
 
 /// A row beside the trade: its name, variant, k, exit and which fills of them.
@@ -220,8 +220,8 @@ fn rows(periods: &[String]) -> Vec<Beside> {
             ..row("first form: cancel 5 s, stop 2 rates", buys)
         },
         row("stamps on the cap", |f| buys(f) && f.capped),
-        row("to 15 December", |f| buys(f) && !last_days(f.t)),
-        row("16-18 December", |f| buys(f) && last_days(f.t)),
+        row("to 14 December", |f| buys(f) && !last_days(f.t)),
+        row("15-18 December", |f| buys(f) && last_days(f.t)),
         Beside {
             exit: exit("10s"),
             ..row("no stop", buys)
@@ -240,12 +240,12 @@ fn rows(periods: &[String]) -> Vec<Beside> {
         },
     ];
     for (name, keep) in [
-        ("to 15 December", (|f| !last_days(f.t)) as fn(&Fill) -> bool),
-        ("16-18 December", |f| last_days(f.t)),
-        ("16-18 December, filled by T + 0.5 s", |f| {
+        ("to 14 December", (|f| !last_days(f.t)) as fn(&Fill) -> bool),
+        ("15-18 December", |f| last_days(f.t)),
+        ("15-18 December, filled by T + 0.5 s", |f| {
             last_days(f.t) && f.at <= 504
         }),
-        ("16-18 December, filled after T + 0.5 s", |f| {
+        ("15-18 December, filled after T + 0.5 s", |f| {
             last_days(f.t) && f.at > 504
         }),
     ] {
