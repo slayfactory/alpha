@@ -70,3 +70,7 @@ Not stopping:
 
 ## Not checked
 The other days (45 / 198) and own jumps (3 / 10); count 4 (blows and live lots); the rows of delisting, caution, urge; the texts of Upbit's posts themselves (only its markets and candles); the book at the price limit; whether anyone hears the notice in time.
+
+## Re-check @ 4b4a85bbc, 25.12.2026: LAND
+- Texts 1, 2 and 4 - 7 stand word for word in the note and at the head of the page; master bf34cd327 is inside, `looks/src/main.rs` has the 16 modules of both sides, no line and no file of either is lost.
+- GC and Quality: success on 4b4a85bbc; `kb.py check` 0 errors. Nothing was counted again.
