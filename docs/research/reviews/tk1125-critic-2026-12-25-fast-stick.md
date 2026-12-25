@@ -96,3 +96,23 @@ Taken where the section leaves it open, before step 2:
 - The label starts at + 4 ms from the furthest price up to then; neither end within 60 s counts as "does not go on", as on the open half.
 - Months by the day of t (UTC). "Fewer in each month" = the difference is under 0 in all three, whatever the count.
 - "At least 10 points" is the plain difference, not rounded. "The band under 0" = the upper edge of both bands, 2.5 - 97.5 of 100 over 4 000 draws, seed 1.
+
+**Step 2, the label, read once** (`left.awk` as committed, the same rows, sha256 in `out.txt`). Goes on = 1 % on before 2 % back, by the stick's own takers, from + 4 ms.
+
+| | fast | slow | difference, points |
+|---|---|---|---|
+| **closed half** | **38.6** (339) | **48.2** (714) | **- 9.5**, by blocks [- 15.9; - 1.3], by coin-days [- 16.3; - 3.3] |
+| October | 33.8 (65) | 47.1 (155) | - 13.3 |
+| November | 43.8 (160) | 47.5 (379) | - 3.7 |
+| December | 34.2 (114) | 50.6 (180) | - 16.4 |
+| open half, where it was found | 38.0 (321) | 50.6 (716) | - 12.6 [- 19.6; - 3.8] |
+
+**The word: NO. «The fast stick that still stands turns» is not said.** Two of the three conditions hold (both bands under 0, fewer in each month), the first does not: 9.5 points where 10 were asked. The bar stays where it was fixed.
+
+- **What the no means:** not "there is nothing". The sign came again on blows on which it was never read, and is off zero. What is not shown is the size we asked for before a page with money.
+- **What it does not allow:** joining the two halves to pass the bar (one of them is where the thing was found), or taking the share by any print (34.8 against 45.2). The script prints that one too; it was not the word and is not used.
+- **Two corrections of mine.** (1) Step 1 said a true difference of 10 would be missed 3 times in 10. Wrong: with a bar at 10 on the plain difference it is missed at least 5 times in 10, and a true 12.6 at least 1 time in 4 (error 4.0 points, model). The bar was a hard one for these counts; it was mine. (2) "A walk without drift gives 55 - 61" above holds for a start at the extreme; from the prices really met it is 52 - 54.
+- **H-568, text for the bank:** "status: postponed; the trade at once stopped by its gate (67 of 100 gone at 4 ms); the bounded order on the closed half: 38.6 against 48.2 of 100, - 9.5 points [- 15.9; - 1.3] of 10 asked, the word is no; no page with money. Next step: on new days this one label as a row beside other counts (`fast.rs`, `left.awk`, not changed), no search for another bar or cut."
+- **For the owner's question** «как взять палку ближе к ее концу»: speed tells the turn a little (about 1 stick in 10), not enough to stand against it blind. The live rule already stands against the fast ones after their bounce.
+
+Read on the closed half: this label and the counts of step 1, nothing else. No lot, no $, no way out. The closed half is now used up for the speed of a stick.
