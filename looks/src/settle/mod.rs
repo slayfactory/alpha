@@ -8,6 +8,7 @@ pub mod past;
 pub mod play;
 pub mod seen;
 pub mod sim;
+pub mod tape;
 #[cfg(test)]
 mod tests;
 pub mod word;

@@ -3,6 +3,7 @@
 
 use super::data::{date, load};
 use super::sim::{self, Cfg, Clock, Close, Data, Out, DAY, MIN};
+use super::tape;
 use super::word::{self, Reading, Word};
 use crate::notices::{columns, utc};
 use alpha::wickwalk::num::f64_from_usize;
@@ -252,18 +253,35 @@ fn clock(e: &Event, v: &Variant) -> Clock {
     }
 }
 
-fn play(d: &Data, e: &Event, v: &Variant, s: &Settle) -> Option<Out> {
-    let cfg = Cfg {
+fn cfg_of(e: &Event, v: &Variant) -> Cfg {
+    Cfg {
         down: e.bound.0,
         up: e.bound.1,
         ..v.cfg
-    };
+    }
+}
+
+fn play(d: &Data, e: &Event, v: &Variant, s: &Settle) -> Option<Out> {
+    let cfg = cfg_of(e, v);
     let c = clock(e, v);
     match v.form {
         Form::Pair => sim::run(d, &cfg, &c, Close::At(s.price)),
         Form::Placebo => sim::run(d, &cfg, &c, Close::Market),
         Form::Laid => sim::laid(d, &cfg, &c, s.price),
     }
+}
+
+/// The named trade on one contract again, minute by minute.
+fn opened(out: &mut String, d: &Data, e: &Event, v: &Variant, s: &Settle) {
+    let mut seen = Vec::new();
+    let _ = sim::run_taped(
+        d,
+        &cfg_of(e, v),
+        &clock(e, v),
+        Close::At(s.price),
+        &mut seen,
+    );
+    tape::minutes(out, e, &seen);
 }
 
 struct Line<'a> {
@@ -602,10 +620,14 @@ pub fn all(events: &[Event], dir: &Path, out: &Path) -> Result<String> {
     let mut lines: Vec<Vec<Line>> = all.iter().map(|_| Vec::new()).collect();
     let mut second_lines: Vec<Vec<Line>> = DS.iter().map(|_| Vec::new()).collect();
     let mut dropped = String::from("variant\tcoin\tT_utc\tcause\n");
+    let mut minutes = String::from(tape::MINUTES_HEAD);
+    let mut hours = String::from(tape::INDEX_HEAD);
+    let named = name(NAMED, "base");
     for e in events {
         let d = load(dir, &e.sym(), &e.days())?;
         let s = settle(&d, e)?;
         contract(&mut t.contracts, &d, e, &s);
+        tape::index(&mut hours, e, &d);
         for (v, out) in all.iter().zip(&mut lines) {
             let Some(o) = play(&d, e, v, &s) else {
                 let _ = writeln!(
@@ -618,6 +640,9 @@ pub fn all(events: &[Event], dir: &Path, out: &Path) -> Result<String> {
                 continue;
             };
             row(&mut t.rows, &v.name, e, &o);
+            if v.name == named && o.pnl.abs() > tape::BIG {
+                opened(&mut minutes, &d, e, v, &s);
+            }
             out.push(Line { e, o });
         }
         second_form(&mut t, &mut second_lines, &d, e, &s);
@@ -651,6 +676,8 @@ pub fn all(events: &[Event], dir: &Path, out: &Path) -> Result<String> {
         ("settle.tsv", &t.contracts),
         ("second.tsv", &t.second),
         ("dropped.tsv", &dropped),
+        ("minutes.tsv", &minutes),
+        ("index.tsv", &hours),
         ("word.txt", &word),
     ] {
         std::fs::write(out.join(file), text)?;

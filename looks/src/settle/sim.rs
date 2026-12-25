@@ -232,8 +232,59 @@ fn entry(d: &Data, at: i64) -> Option<((f64, f64), (i64, i64))> {
     Some((prices, (buy.1, sell.1)))
 }
 
+/// One minute of the limits as the run saw it: prints of the whole minute, the orders, the open shares after it.
+pub struct Tape {
+    pub k: i64,
+    pub f: f64,
+    pub index: f64,
+    pub up: Option<f64>,
+    pub dn: Option<f64>,
+    pub low: Option<f64>,
+    pub high: Option<f64>,
+    pub last: Option<f64>,
+    pub beyond_up: f64,
+    pub beyond_dn: f64,
+    pub open_long: f64,
+    pub open_short: f64,
+}
+
+fn tape_of(d: &Data, a: i64, k: i64, m: &Minute) -> Tape {
+    let from = d.prints.partition_point(|p| p.t < a);
+    let seen = || {
+        d.prints
+            .iter()
+            .skip(from)
+            .take_while(move |p| p.t < a + MIN)
+    };
+    Tape {
+        k,
+        f: m.f,
+        index: closed(&d.index, a).unwrap_or(m.f),
+        up: m.up,
+        dn: m.dn,
+        low: seen().map(|p| p.p).reduce(f64::min),
+        high: seen().map(|p| p.p).reduce(f64::max),
+        last: seen().last().map(|p| p.p),
+        beyond_up: 0.0,
+        beyond_dn: 0.0,
+        open_long: 0.0,
+        open_short: 0.0,
+    }
+}
+
 /// The pair (or one leg) of `cfg` over `c`; none: no entry print or no market print to close on.
 pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
+    run_taped(d, cfg, c, close, &mut Vec::new())
+}
+
+/// `run`, with each minute of the limits written to `tape`.
+pub fn run_taped(
+    d: &Data,
+    cfg: &Cfg,
+    c: &Clock,
+    close: Close,
+    tape: &mut Vec<Tape>,
+) -> Option<Out> {
     let ((el, es), (late_buy, late_sell)) = entry(d, c.entry)?;
     let qty = cfg.leg_usd / f64::midpoint(el, es);
     let (ql, qs) = (
@@ -254,6 +305,7 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
         let Some(m) = minute(d, cfg, c, a, (open_l, open_s), &mut o) else {
             continue;
         };
+        let before = (o.up_beyond, o.dn_beyond);
         let from = d.prints.partition_point(|p| p.t < a + SEC);
         for p in d.prints.iter().skip(from).take_while(|p| p.t < a + MIN) {
             if let Some(up) = m.up.filter(|up| p.p > *up) {
@@ -295,6 +347,13 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
                 }
             }
         }
+        tape.push(Tape {
+            beyond_up: o.up_beyond - before.0,
+            beyond_dn: o.dn_beyond - before.1,
+            open_long: if ql > 0.0 { open_l / ql } else { 0.0 },
+            open_short: if qs > 0.0 { open_s / qs } else { 0.0 },
+            ..tape_of(d, a, k, &m)
+        });
     }
     let (rest_long, rest_short) = match close {
         Close::At(s) => (s, s),
