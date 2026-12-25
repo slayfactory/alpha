@@ -86,26 +86,38 @@ impl Outcome {
 }
 
 /// One trade by one pair of bars: which came first and % after fees.
-pub fn trade(x: &Prints, e: Entry, long: bool, (up, down): (i64, i64)) -> (Outcome, f64) {
+pub fn trade(x: &Prints, e: Entry, long: bool, bars: (i64, i64)) -> (Outcome, f64) {
+    let (o, pct, _) = trade_until(x, e, long, bars, e.t + HOUR);
+    (o, pct)
+}
+
+/// `trade` that ends at `end` at the latest, and the time of the print it left by.
+pub fn trade_until(
+    x: &Prints,
+    e: Entry,
+    long: bool,
+    (up, down): (i64, i64),
+    end: i64,
+) -> (Outcome, f64, i64) {
     let sg = if long { 1 } else { -1 };
     let pct = |p: i64| f64_from_i64(sg * (p - e.p)) / f64_from_i64(e.p) * 100.0;
-    let mut last = e.p;
-    for (_, t, p, _) in x.from(e.i + 1).take_while(|&(_, t, _, _)| t <= e.t + HOUR) {
+    let (mut last, mut last_t) = (e.p, e.t);
+    for (_, t, p, _) in x.from(e.i + 1).take_while(|&(_, t, _, _)| t <= end) {
         let way = sg * (p - e.p) * 1000;
         if way >= e.p * up {
-            return (Outcome::For, f64_from_i64(up) / 10.0 - FEES_PCT);
+            return (Outcome::For, f64_from_i64(up) / 10.0 - FEES_PCT, t);
         }
         if way <= -e.p * down {
             // we close with the other side: a long sells (the buyer of that print was the maker)
-            let out = x
+            let (out_t, out) = x
                 .from(x.lower(t + STOP_MS))
                 .find(|&(_, _, _, bm)| bm == long)
-                .map_or(p, |(_, _, q, _)| q);
-            return (Outcome::Against, pct(out) - FEES_PCT);
+                .map_or((t, p), |(_, u, q, _)| (u, q));
+            return (Outcome::Against, pct(out) - FEES_PCT, out_t);
         }
-        last = p;
+        (last, last_t) = (p, t);
     }
-    (Outcome::Neither, pct(last) - FEES_PCT)
+    (Outcome::Neither, pct(last) - FEES_PCT, last_t)
 }
 
 /// What the path gave from our price, with no fees.
