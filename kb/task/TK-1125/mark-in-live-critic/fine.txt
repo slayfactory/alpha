@@ -1,0 +1,112 @@
+======== fine
+== 0. 406.2 lots a grid, 409 blows; the state from the stored rows against the lots A lacks: both 441, only the rows 0, only A 0; the seconds of the tape against the lots C lacks: both 691, only the tape 0, only C 0
+live: 406.2 lots, 949 $, drawdown 52.4, $ at live's drawdown 949; beats live at an equal drawdown in 0.00; drawdown less by 0 [0; 0]
+A: 296.0 lots, 882 $, drawdown 34.0, $ at live's drawdown 1360; beats live at an equal drawdown in 0.94; drawdown less by 20 [0; 51]
+C: 233.5 lots, 717 $, drawdown 32.5, $ at live's drawdown 1156; beats live at an equal drawdown in 0.78; drawdown less by 24 [0; 59]
+A takes out: 110.2 lots, 67 $, +0.12 R a lot, won 37 of 100, stopped within 0.1 s 23.8 (22 of 100), 1 s 39.5 (36)
+A keeps: 296.0 lots, 882 $, +0.60 R a lot, won 63 of 100, stopped within 0.1 s 53.2 (18 of 100), 1 s 70.2 (24)
+== 1. A takes out 112 blows of 409 on 54 coin-days of 181; their R a lot +0.122; drawdown 34.0, $ at live's drawdown 1360
+random lots, each grid by itself: drawdown 52.3 [42.2; 67.0], as low as A's 0.0000; $ at live's drawdown 692 [504; 913], as many as A's 0.0000; R a lot taken out as low as A's 0.0000
+random blows, the same in all four grids: drawdown 49.7 [35.4; 84.5], as low as A's 0.0103; $ at live's drawdown 722 [369; 1142], as many as A's 0.0022; R a lot taken out as low as A's 0.0044
+random whole coin-days: drawdown 48.3 [35.3; 60.8], as low as A's 0.0103; $ at live's drawdown 750 [514; 1158], as many as A's 0.0016; R a lot taken out as low as A's 0.0037
+best of 10, blows, the same in all four grids: drawdown 38.3 (as low as A's in 0.10), $ at live's drawdown 1037 (as many in 0.02), R a lot taken out +0.26 (as low in 0.04)
+best of 30, blows, the same in all four grids: drawdown 35.3 (as low as A's in 0.26), $ at live's drawdown 1155 (as many in 0.07), R a lot taken out +0.19 (as low in 0.12)
+best of 150, blows, the same in all four grids: drawdown 32.5 (as low as A's in 0.80), $ at live's drawdown 1294 (as many in 0.28), R a lot taken out +0.12 (as low in 0.49)
+best of 10, whole coin-days: drawdown 37.1 (as low as A's in 0.10), $ at live's drawdown 1056 (as many in 0.02), R a lot taken out +0.27 (as low in 0.04)
+best of 30, whole coin-days: drawdown 35.3 (as low as A's in 0.26), $ at live's drawdown 1164 (as many in 0.05), R a lot taken out +0.20 (as low in 0.11)
+best of 150, whole coin-days: drawdown 32.9 (as low as A's in 0.79), $ at live's drawdown 1305 (as many in 0.22), R a lot taken out +0.13 (as low in 0.43)
+the best of 150 random cuts by R a lot taken out: beats live at an equal drawdown in 0.84 [0.54; 0.99] of the resamples; in 0.94 and more in 0.18 of the tries
+the best of 150 random cuts by $ at live's drawdown: beats live at an equal drawdown in 0.86 [0.62; 0.98] of the resamples; in 0.94 and more in 0.18 of the tries
+== 2. live's largest fall by grid
+grid 0 live: 52.4 $, 2026-10-23 19:55 .. 2026-10-24 01:30, 9 lots, of them out by A 8 with -46.9 $; ["IRYSUSDT -22", "BIRBUSDT -20", "AGTUSDT -10"]
+grid 0 A: 34.3 $, 2026-10-13 00:01 .. 2026-10-17 01:01, 25 lots, of them out by A 0 with -0.0 $; ["KOMAUSDT -17", "ENAUSDT -8", "QUSDT -7", "GTCUSDT -5"]
+grid 1 live: 52.4 $, 2026-10-23 19:55 .. 2026-10-24 01:30, 9 lots, of them out by A 8 with -46.9 $; ["IRYSUSDT -22", "BIRBUSDT -20", "AGTUSDT -10"]
+grid 1 A: 32.5 $, 2026-10-13 00:01 .. 2026-10-13 15:20, 4 lots, of them out by A 0 with -0.0 $; ["KOMAUSDT -17", "BTWUSDT -9", "GTCUSDT -5", "MAGMAUSDT -1"]
+grid 2 live: 52.4 $, 2026-10-23 19:55 .. 2026-10-24 01:30, 9 lots, of them out by A 8 with -46.9 $; ["IRYSUSDT -22", "BIRBUSDT -20", "AGTUSDT -10"]
+grid 2 A: 36.7 $, 2026-10-13 00:01 .. 2026-10-17 01:01, 25 lots, of them out by A 0 with -0.0 $; ["KOMAUSDT -17", "ENAUSDT -8", "QUSDT -7", "GTCUSDT -5"]
+grid 3 live: 52.4 $, 2026-10-23 19:55 .. 2026-10-24 01:30, 9 lots, of them out by A 8 with -46.9 $; ["IRYSUSDT -22", "BIRBUSDT -20", "AGTUSDT -10"]
+grid 3 A: 32.5 $, 2026-10-13 00:01 .. 2026-10-13 15:20, 4 lots, of them out by A 0 with -0.0 $; ["KOMAUSDT -17", "BTWUSDT -9", "GTCUSDT -5", "MAGMAUSDT -1"]
+October: live 564 $ / fall 52.4; A 501 / 34.0, at live's fall 772; taken out 74.0 lots of +0.17 R, kept +0.69
+November: live 271 $ / fall 39.1; A 249 / 29.6, at live's fall 328; taken out 18.0 lots of +0.25 R, kept +0.75
+December: live 114 $ / fall 33.8; A 132 / 24.4, at live's fall 183; taken out 18.2 lots of -0.19 R, kept +0.31
+longs: live 522 $ / fall 32.5; A 412 / 19.3, at live's fall 691; taken out 47.5 lots of +0.46 R, kept +0.77
+shorts: live 427 $ / fall 67.4; A 470 / 42.3, at live's fall 749; taken out 62.8 lots of -0.14 R, kept +0.50
+the $ of the lots taken out, lowest days ["2026-10-24 -25", "2026-10-28 -18", "2026-11-14 -16", "2026-12-07 -11"] coins ["AINUSDT -27", "BIRBUSDT -20", "AKEUSDT -17", "QUSDT -17"]; highest days ["2026-10-27 +23", "2026-10-23 +54", "2026-11-30 +55"] coins ["BTWUSDT +19", "FIGHTUSDT +25", "IRYSUSDT +54"]
+without the day A saves most on (2026-10-24): live 974 $ / fall 40.8; A 882 / 34.0, at live's fall 1057; taken out 105.2 lots of +0.18 R, kept +0.60
+without the three days it saves most on: live 991 $ / fall 40.8; A 864 / 34.0, at live's fall 1036; taken out 101.2 lots of +0.25 R, kept +0.60
+without the coin A saves most on (AINUSDT): live 872 $ / fall 52.4; A 778 / 34.0, at live's fall 1200; taken out 102.8 lots of +0.18 R, kept +0.55
+without the three coins: live 863 $ / fall 39.9; A 731 / 34.0, at live's fall 859; taken out 95.0 lots of +0.28 R, kept +0.53
+without IRYSUSDT: live 876 $ / fall 40.8; A 863 / 34.0, at live's fall 1035; taken out 81.2 lots of +0.03 R, kept +0.59
+live's worst days ["2026-11-07 -29", "2026-10-13 -29", "2026-10-24 -25", "2026-11-14 -21", "2026-10-03 -18"]
+without live's worst day: live 978 $ / fall 52.4; A 910 / 34.0, at live's fall 1404; taken out 110.2 lots of +0.12 R, kept +0.63
+losing days, sum $: live -213.9, A -151.5, C -139.7; random blows of A's number -192.6, as good as A 0.0678
+five worst days, sum $: live -120.8, A -102.0, C -91.0; random blows of A's number -101.7, as good as A 0.5078
+downside deviation of a day, $: live 7.1, A 5.8, C 5.2; random blows of A's number 6.2, as good as A 0.2900
+mean fall below the top, $: live 6.6, A 3.3, C 2.9; random blows of A's number 6.2, as good as A 0.0077
+worst day, $: live -28.8, A -28.8, C -28.6; random blows of A's number -28.6, as good as A 0.7290
+$ for one $ of losing days: live 4.44, A 5.82, C 5.13, random 3.60, as good as A 0.0198
+$ for one $ of downside deviation: live 133.92, A 152.94, C 137.38, random 112.01, as good as A 0.0638
+kept less taken out, R a lot, 3-day blocks: +0.49 [+0.16; +0.84]
+== 3. the mark against the prints
+both take out: 110.2 lots, 67 $, +0.12 R a lot, won 37 of 100, stopped within 0.1 s 23.8 (22 of 100), 1 s 39.5 (36)
+only A: 0.0 lots, -0 $, -0.00 R a lot, won 0 of 100, stopped within 0.1 s 0.0 (0 of 100), 1 s 0.0 (0)
+only C: 62.5 lots, 165 $, +0.53 R a lot, won 57 of 100, stopped within 0.1 s 14.0 (22 of 100), 1 s 18.0 (29)
+neither: 233.5 lots, 717 $, +0.61 R a lot, won 65 of 100, stopped within 0.1 s 39.2 (17 of 100), 1 s 52.2 (22)
+the prints at a border of 2.13 % (as many lots as A): 296.0 lots, 932 $, drawdown 37.4, $ at live's drawdown 1305; beats live at an equal drawdown in 0.91; drawdown less by 20 [-3; 53]
+  taken out: 110.2 lots, 17 $, +0.03 R a lot, won 38 of 100, stopped within 0.1 s 22.8 (21 of 100), 1 s 38.5 (35)
+  only A: 23.0 lots, 97 $, +0.84 R a lot, won 52 of 100, stopped within 0.1 s 5.0 (22 of 100), 1 s 8.0 (35)
+  only the border: 23.0 lots, 47 $, +0.41 R a lot, won 57 of 100, stopped within 0.1 s 4.0 (17 of 100), 1 s 7.0 (30)
+the prints, 1 % within the last 5 s: 294.5 lots, 787 $, drawdown 33.7, $ at live's drawdown 1223; beats live at an equal drawdown in 0.76; drawdown less by 18 [-4; 49]
+  taken out: 111.8 lots, 162 $, +0.29 R a lot, won 43 of 100, stopped within 0.1 s 23.8 (21 of 100), 1 s 35.5 (32)
+== 4. how late the row is known
+95 ms: taken out 113.2, 880 $, drawdown 33.2, at live's 1390; other than at 250 ms 3.0 lots, +2.1 $
+250 ms: taken out 110.2, 882 $, drawdown 34.0, at live's 1360; other than at 250 ms 0.0 lots, -0.0 $
+500 ms: taken out 109.2, 875 $, drawdown 34.0, at live's 1349; other than at 250 ms 1.0 lots, -7.1 $
+1000 ms: taken out 105.2, 886 $, drawdown 32.5, at live's 1430; other than at 250 ms 5.0 lots, +4.6 $
+2000 ms: taken out 96.8, 896 $, drawdown 32.5, at live's 1445; other than at 250 ms 13.5 lots, +14.2 $
+== 6. in the flying stick
+live: 406.2 lots, 949 $, +0.47 R a lot, won 56 of 100, stopped within 0.1 s 77.0 (19 of 100), 1 s 109.8 (27)
+last known row itself big (the wave runs): 25.0 lots, -13 $, -0.10 R a lot, won 32 of 100, stopped within 0.1 s 4.0 (16 of 100), 1 s 9.0 (36)
+a big row, then a smaller one: 85.2 lots, 80 $, +0.19 R a lot, won 38 of 100, stopped within 0.1 s 19.8 (23 of 100), 1 s 30.5 (36)
+one big row: 40.5 lots, -31 $, -0.15 R a lot, won 35 of 100, stopped within 0.1 s 12.5 (31 of 100), 1 s 15.5 (38)
+two and more: 69.8 lots, 99 $, +0.28 R a lot, won 38 of 100, stopped within 0.1 s 11.2 (16 of 100), 1 s 24.0 (34)
+the big row up to 2 s old: 32.5 lots, -16 $, -0.10 R a lot, won 34 of 100, stopped within 0.1 s 6.5 (20 of 100), 1 s 11.5 (35)
+2 - 10 s: 29.8 lots, 56 $, +0.38 R a lot, won 34 of 100, stopped within 0.1 s 8.2 (28 of 100), 1 s 12.2 (41)
+10 - 60 s: 48.0 lots, 27 $, +0.11 R a lot, won 41 of 100, stopped within 0.1 s 9.0 (19 of 100), 1 s 15.8 (33)
+only the running wave out: 381.2 lots, 962 $, drawdown 45.0, $ at live's drawdown 1120; beats live at an equal drawdown in 0.81; drawdown less by 5 [-8; 17]
+== 7. beside the order's life of 1 s: its lots 288.0, found among live's 284.0
+out by both: 57.2 lots, -34 $, -0.12 R a lot, won 34 of 100, stopped within 0.1 s 8.8 (15 of 100), 1 s 19.5 (34)
+only by A: 53.0 lots, 101 $, +0.38 R a lot, won 40 of 100, stopped within 0.1 s 15.0 (28 of 100), 1 s 20.0 (38)
+only by the life: 65.0 lots, 106 $, +0.33 R a lot, won 56 of 100, stopped within 0.1 s 5.2 (8 of 100), 1 s 10.2 (16)
+in both: 231.0 lots, 776 $, +0.67 R a lot, won 65 of 100, stopped within 0.1 s 48.0 (21 of 100), 1 s 60.0 (26)
+the life of 1 s: 284.0 lots, 876 $, drawdown 41.1, $ at live's drawdown 1117; beats live at an equal drawdown in 0.87; drawdown less by 20 [-4; 41]
+the life and A: 231.0 lots, 776 $, drawdown 40.4, $ at live's drawdown 1006; beats live at an equal drawdown in 0.84; drawdown less by 25 [-4; 60]
+both against the life of 1 s alone at an equal drawdown: better in 0.52; drawdown less by 4.5 [-4.8; 23.2]
+======== fine, second pass
+lots also on the fine step 406.2
+all of the set: live 406.2 lots, 949 $, fall 52.4; A 882 $, fall 34.0, at live's fall 1360, better in 0.95 of resamples, fall less by 20 [0; 51]; out 110.2 lots of +0.12 R, kept +0.60
+   kept less taken out, R a lot, 3-day blocks: +0.49 [+0.16; +0.83]
+   losing days, $: live -213.9, A -151.5, random blows -192.8, as good as A 0.0667
+   mean fall below the top, $: live 6.6, A 3.3, random blows 6.2, as good as A 0.0110
+   random blows: fall 49.6 [35.4; 84.2], as low 0.0110; $ 692, as many 0.0047; $ at live's fall as many 0.0042; best of 10 / 30: fall as low 0.11 / 0.28, $ at live's fall as many 0.04 / 0.11
+   random blows, as many in each day and side as A takes: fall 42.5 [32.5; 60.1], as low 0.1020; $ 766, as many 0.0277; $ at live's fall as many 0.0233; best of 10 / 30: fall as low 0.66 / 0.95, $ at live's fall as many 0.21 / 0.52
+without 23.10 19:55 - 24.10 01:30: live 398.2 lots, 997 $, fall 40.8; A 887 $, fall 34.0, at live's fall 1064, better in 0.73 of resamples, fall less by 10 [-1; 27]; out 103.2 lots of +0.21 R, kept +0.60
+   kept less taken out, R a lot, 3-day blocks: +0.41 [+0.07; +0.83]
+   losing days, $: live -193.5, A -151.5, random blows -176.7, as good as A 0.1623
+   mean fall below the top, $: live 6.0, A 3.3, random blows 5.6, as good as A 0.0267
+   random blows: fall 45.1 [32.7; 68.5], as low 0.0478; $ 737, as many 0.0213; $ at live's fall as many 0.0170; best of 10 / 30: fall as low 0.39 / 0.78, $ at live's fall as many 0.16 / 0.40
+   random blows, as many in each day and side as A takes: fall 42.0 [32.5; 60.0], as low 0.1043; $ 768, as many 0.0222; $ at live's fall as many 0.0190; best of 10 / 30: fall as low 0.66 / 0.96, $ at live's fall as many 0.16 / 0.44
+without 24.10: live 401.2 lots, 974 $, fall 40.8; A 882 $, fall 34.0, at live's fall 1057, better in 0.82 of resamples, fall less by 12 [0; 30]; out 105.2 lots of +0.18 R, kept +0.60
+   kept less taken out, R a lot, 3-day blocks: +0.44 [+0.11; +0.84]
+   losing days, $: live -188.8, A -151.5, random blows -173.6, as good as A 0.1993
+   mean fall below the top, $: live 5.9, A 3.3, random blows 5.7, as good as A 0.0277
+   random blows: fall 46.7 [32.9; 71.8], as low 0.0448; $ 716, as many 0.0142; $ at live's fall as many 0.0128; best of 10 / 30: fall as low 0.37 / 0.75, $ at live's fall as many 0.12 / 0.33
+   random blows, as many in each day and side as A takes: fall 42.0 [32.5; 60.1], as low 0.1053; $ 769, as many 0.0293; $ at live's fall as many 0.0215; best of 10 / 30: fall as low 0.66 / 0.97, $ at live's fall as many 0.19 / 0.48
+without 23.10 and 24.10: live 367.2 lots, 895 $, fall 40.8; A 857 $, fall 34.0, at live's fall 1027, better in 0.84 of resamples, fall less by 10 [-1; 28]; out 76.2 lots of +0.10 R, kept +0.59
+   kept less taken out, R a lot, 3-day blocks: +0.49 [+0.07; +0.88]
+   losing days, $: live -188.8, A -151.5, random blows -176.4, as good as A 0.1510
+   mean fall below the top, $: live 5.9, A 3.3, random blows 5.6, as good as A 0.0133
+   random blows: fall 43.1 [31.7; 65.6], as low 0.0875; $ 708, as many 0.0093; $ at live's fall as many 0.0198; best of 10 / 30: fall as low 0.58 / 0.94, $ at live's fall as many 0.19 / 0.46
+   random blows, as many in each day and side as A takes: fall 42.2 [32.5; 60.1], as low 0.1073; $ 750, as many 0.0185; $ at live's fall as many 0.0198; best of 10 / 30: fall as low 0.67 / 0.97, $ at live's fall as many 0.18 / 0.46
+the index's own way in 60 s, all of the set, thirds: -56.61..-0.00 %: +0.20 R, won 51, dead in 0.1 s 18 of 100; -0.00..+1.45 %: +0.60 R, won 63, dead in 0.1 s 19 of 100; +1.45..+19.79 %: +0.60 R, won 54, dead in 0.1 s 20 of 100;
+the mark's way less the index's in 60 s, all of the set, thirds: -12.99..-0.01 %: +0.33 R, won 55, dead in 0.1 s 19 of 100; -0.01..+0.13 %: +0.57 R, won 61, dead in 0.1 s 21 of 100; +0.13..+9.79 %: +0.50 R, won 52, dead in 0.1 s 16 of 100;
