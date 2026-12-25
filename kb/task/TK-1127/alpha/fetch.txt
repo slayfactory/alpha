@@ -1,0 +1,1 @@
+fetch: 32 s, requests 120, 429 waits 0, windows 56, coins 6

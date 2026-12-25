@@ -70,7 +70,7 @@ fn vendor_rows(raw: &[u8], lags: &mut Vec<f32>) -> Result<Vec<(i64, f64)>> {
 }
 
 /// The price at every change, and at least every 100 ms of trading; rows sorted by ms (the file's order inside one ms).
-fn compact(mut rows: Vec<(i64, f64)>, out: &mut Vec<u8>) {
+pub(crate) fn compact(mut rows: Vec<(i64, f64)>, out: &mut Vec<u8>) {
     rows.sort_by_key(|r| r.0);
     let mut last: Option<(i64, f64)> = None;
     let mut k = 0;

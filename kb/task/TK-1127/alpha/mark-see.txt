@@ -1,0 +1,51 @@
+open half: coins 66, coin-hours 659 (without an Alpha answer 0), rows 2328152, index rows of 0.3 % + 64457, of them with no other spot heard 1818, coin-days 329, blocks 14; dropped by the unit check: []
+what it can see, the answer not printed:
+target	A ms	rows	pair	rows	half-width, coin-days	3-day blocks	wider
+the next index row	950	all rows of 0.3 % +	spot sum: with less without Alpha	64457	0.0225	0.0332	0.0332
+the next index row	950	all rows of 0.3 % +	the same, Alpha at any age	64457	0.0235	0.0344	0.0344
+the next index row	950	all rows of 0.3 % +	futures: with less without Alpha	40776	0.0192	0.0243	0.0243
+the next index row	950	all rows of 0.3 % +	spot and futures: with less without Alpha	40776	0.0171	0.0139	0.0171
+the next index row	950	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	57832	0.0253	0.0362	0.0362
+the next index row	950	of them, Alpha traded in the last 5 s	the same, Alpha at any age	57832	0.0261	0.0376	0.0376
+the next index row	950	of them, Alpha traded in the last 5 s	futures: with less without Alpha	36857	0.0213	0.0272	0.0272
+the next index row	950	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	36857	0.0189	0.0139	0.0189
+the next index row	500	all rows of 0.3 % +	spot sum: with less without Alpha	64457	0.0271	0.0388	0.0388
+the next index row	500	all rows of 0.3 % +	the same, Alpha at any age	64457	0.0279	0.0403	0.0403
+the next index row	500	all rows of 0.3 % +	futures: with less without Alpha	40776	0.0247	0.0321	0.0321
+the next index row	500	all rows of 0.3 % +	spot and futures: with less without Alpha	40776	0.0215	0.0201	0.0215
+the next index row	500	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	58251	0.0297	0.0420	0.0420
+the next index row	500	of them, Alpha traded in the last 5 s	the same, Alpha at any age	58251	0.0305	0.0437	0.0437
+the next index row	500	of them, Alpha traded in the last 5 s	futures: with less without Alpha	37149	0.0276	0.0352	0.0352
+the next index row	500	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	37149	0.0230	0.0204	0.0230
+the next index row	0	all rows of 0.3 % +	spot sum: with less without Alpha	64457	0.0307	0.0434	0.0434
+the next index row	0	all rows of 0.3 % +	the same, Alpha at any age	64457	0.0319	0.0457	0.0457
+the next index row	0	all rows of 0.3 % +	futures: with less without Alpha	40776	0.0282	0.0377	0.0377
+the next index row	0	all rows of 0.3 % +	spot and futures: with less without Alpha	40776	0.0230	0.0221	0.0230
+the next index row	0	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	58491	0.0325	0.0467	0.0467
+the next index row	0	of them, Alpha traded in the last 5 s	the same, Alpha at any age	58491	0.0335	0.0489	0.0489
+the next index row	0	of them, Alpha traded in the last 5 s	futures: with less without Alpha	37327	0.0307	0.0411	0.0411
+the next index row	0	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	37327	0.0255	0.0224	0.0255
+the next mark row	950	all rows of 0.3 % +	spot sum: with less without Alpha	78163	0.0237	0.0382	0.0382
+the next mark row	950	all rows of 0.3 % +	the same, Alpha at any age	78163	0.0245	0.0393	0.0393
+the next mark row	950	all rows of 0.3 % +	futures: with less without Alpha	48876	0.0155	0.0142	0.0155
+the next mark row	950	all rows of 0.3 % +	spot and futures: with less without Alpha	48876	0.0150	0.0107	0.0150
+the next mark row	950	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	69793	0.0264	0.0416	0.0416
+the next mark row	950	of them, Alpha traded in the last 5 s	the same, Alpha at any age	69793	0.0272	0.0430	0.0430
+the next mark row	950	of them, Alpha traded in the last 5 s	futures: with less without Alpha	44193	0.0170	0.0164	0.0170
+the next mark row	950	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	44193	0.0168	0.0105	0.0168
+the next mark row	500	all rows of 0.3 % +	spot sum: with less without Alpha	78163	0.0275	0.0441	0.0441
+the next mark row	500	all rows of 0.3 % +	the same, Alpha at any age	78163	0.0279	0.0453	0.0453
+the next mark row	500	all rows of 0.3 % +	futures: with less without Alpha	48876	0.0206	0.0220	0.0220
+the next mark row	500	all rows of 0.3 % +	spot and futures: with less without Alpha	48876	0.0197	0.0164	0.0197
+the next mark row	500	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	70489	0.0298	0.0478	0.0478
+the next mark row	500	of them, Alpha traded in the last 5 s	the same, Alpha at any age	70489	0.0309	0.0491	0.0491
+the next mark row	500	of them, Alpha traded in the last 5 s	futures: with less without Alpha	44710	0.0223	0.0242	0.0242
+the next mark row	500	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	44710	0.0216	0.0168	0.0216
+the next mark row	0	all rows of 0.3 % +	spot sum: with less without Alpha	78163	0.0305	0.0455	0.0455
+the next mark row	0	all rows of 0.3 % +	the same, Alpha at any age	78163	0.0313	0.0474	0.0474
+the next mark row	0	all rows of 0.3 % +	futures: with less without Alpha	48876	0.0248	0.0302	0.0302
+the next mark row	0	all rows of 0.3 % +	spot and futures: with less without Alpha	48876	0.0216	0.0189	0.0216
+the next mark row	0	of them, Alpha traded in the last 5 s	spot sum: with less without Alpha	70859	0.0323	0.0491	0.0491
+the next mark row	0	of them, Alpha traded in the last 5 s	the same, Alpha at any age	70859	0.0344	0.0509	0.0509
+the next mark row	0	of them, Alpha traded in the last 5 s	futures: with less without Alpha	44970	0.0270	0.0328	0.0328
+the next mark row	0	of them, Alpha traded in the last 5 s	spot and futures: with less without Alpha	44970	0.0245	0.0190	0.0245

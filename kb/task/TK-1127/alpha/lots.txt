@@ -1,0 +1,5 @@
+book	lots (open half)	on coins with an Alpha part	with an Alpha hour	Alpha traded in the last 5 s	futures' way of 60 s under 1 %	fresh, way 1 % +	of them Alpha under 1/3 of the futures' way	of them Alpha 2/3 and more	not fresh, way 1 % +
+live	241	214	214	186	10	180	55	86	24
+wave	1620	1188	1188	1154	29	1125	66	928	34
+live: fresh and under 1/3 in 34 coin-days
+wave: fresh and under 1/3 in 13 coin-days

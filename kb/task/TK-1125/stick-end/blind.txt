@@ -1,0 +1,8 @@
+H-561, BLIND: counts, where the turned rows stand, the power. No share of a group.
+
+stored rows not held 1774 ; without prints in (-1250;+200] left out 0 ; fine by this reader 1774
+turned: rows 318 coins 48 coin-days 115 Oct/Nov/Dec 220/47/51 on 23-24 Oct 42 window cut at a closed day 0
+others: rows 1456 coins 63 coin-days 188 Oct/Nov/Dec 1048/263/145 on 23-24 Oct 322 window cut at a closed day 0
+fifths of distance: turned / all = 22/355 35/355 66/355 93/355 102/354
+fifths of the 60 s way: turned / all = 86/355 80/355 59/355 47/355 46/354
+signs dealt inside the fifths of distance: spread 2.96 points; seen at 80 of 100 x 1.4 = 11.6 points of 100

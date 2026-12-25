@@ -11,6 +11,7 @@ mod markmech;
 mod markspot;
 mod markwho;
 mod nextwall;
+mod notices;
 mod pulled;
 mod spent;
 mod usdcpair;
@@ -25,6 +26,36 @@ use std::path::PathBuf;
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+#[derive(clap::Args)]
+struct StickTurnArgs {
+    #[arg(long)]
+    stage: markevent::fade::trade::turned::Stage,
+    /// `rows.tsv` of the H-555 run
+    #[arg(long, default_value = "/data/tk1125/mark-fade/held/rows.tsv")]
+    rows: PathBuf,
+    #[arg(long, default_value = "/dev/shm/tk1125-mark")]
+    marks: PathBuf,
+    /// the coin-hours fetched beside the store (`.mk`)
+    #[arg(long, default_value = "/dev/shm/tk1125-mev-mark")]
+    more: PathBuf,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    tape: PathBuf,
+    /// `blow-orders.tsv` of one grid of the live strategy
+    #[arg(long)]
+    orders: PathBuf,
+    /// `lots.tsv` of the live strategy
+    #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
+    lots: PathBuf,
+    #[arg(long, default_value = "/dev/shm/tk1125-spot-tape")]
+    spot: PathBuf,
+    #[arg(long, default_value = "/data/tk1125/mark-spot/sources.tsv")]
+    weights: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 4)]
+    threads: usize,
 }
 
 #[derive(clap::Args)]
@@ -363,6 +394,8 @@ fn exit_clock(cmd: ClockCmd) -> Result<()> {
 enum Cmd {
     /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
     MarkFadeTrade(Box<FadeTradeArgs>),
+    /// TK-1125 H-561: where the stick ends (`markevent/fade/trade/turned.rs`): `--stage blind`, then `--stage word`; rows, marks, prints
+    StickTurn(StickTurnArgs),
     /// TK-1125 H-553: the exit by the MACD colour against a clock (`clock.rs`)
     #[command(subcommand)]
     ExitClock(ClockCmd),
@@ -370,6 +403,8 @@ enum Cmd {
     WallFive(wallfive::Args),
     /// TK-1125 H-564: the gaps of a coin's thin USDC contract from its deep USDT one, a blind count (`usdcpair/`)
     Usdcpair(usdcpair::Args),
+    /// TK-1127 H-559: the exchange's announcements beside the blows and the live lots (`notices/`)
+    Notices(notices::Args),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -453,6 +488,10 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::MarkMech(a) => markmech::run(&a),
+        Cmd::Notices(a) => {
+            println!("{}", notices::run(&a)?);
+            Ok(())
+        }
         Cmd::NextWall(a) => {
             println!("{}", nextwall::run(&a)?);
             Ok(())
@@ -505,6 +544,24 @@ fn main() -> Result<()> {
                 },
             })?;
             eprintln!("mark-fade-trade: {line}");
+            Ok(())
+        }
+        Cmd::StickTurn(a) => {
+            let line =
+                markevent::fade::trade::turned::run(&markevent::fade::trade::turned::Args {
+                    stage: a.stage,
+                    rows: a.rows,
+                    marks: a.marks,
+                    more: a.more,
+                    tape: a.tape,
+                    orders: a.orders,
+                    lots: a.lots,
+                    spot: a.spot,
+                    weights: a.weights,
+                    out: a.out,
+                    threads: a.threads,
+                })?;
+            println!("{line}");
             Ok(())
         }
         Cmd::MarkFadeBook(a) => {
