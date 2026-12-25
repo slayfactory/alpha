@@ -177,7 +177,7 @@ pub fn coin_hour(coin: &str, s: i64) -> (String, i64) {
 }
 
 /// As many lots as `target` taken out by whole groups in a random order; a group that would overshoot is passed by.
-pub fn deal(sizes: &[usize], target: usize, r: &mut Rng) -> Vec<bool> {
+pub(super) fn deal(sizes: &[usize], target: usize, r: &mut Rng) -> Vec<bool> {
     let mut order: Vec<usize> = (0..sizes.len()).collect();
     for i in (1..order.len()).rev() {
         order.swap(i, r.below(i + 1));

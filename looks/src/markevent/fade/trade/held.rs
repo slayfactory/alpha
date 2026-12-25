@@ -9,7 +9,7 @@ pub mod tables;
 mod tests;
 
 use super::super::rec::{in_days, is_open};
-use super::entry::Out;
+use super::entry::{Out, DELAYS};
 use super::tables::{bound, cell, priced, Input};
 use super::{by_price, Result1, Row, MAIN, WORD};
 use crate::markevent::DAY_MS;
@@ -97,6 +97,7 @@ pub fn values<'a>(i: &Input<'a>, x: &inputs::Inputs) -> Result<Vec<Val<'a>>> {
 }
 
 /// A row's lot with the stop and the limit of its own first book after the arrival (the verifier's «moved»), priced by the word's way.
+/// No book in time = no such lot: an older book is never the price (PS-1567).
 pub fn own_after(i: &Input<'_>, row: &Row, k: usize) -> Option<Result1> {
     let t = row
         .at
@@ -106,5 +107,6 @@ pub fn own_after(i: &Input<'_>, row: &Row, k: usize) -> Option<Result1> {
         .first()?
         .get(k)?
         .as_ref()?;
+    i.books.after(&row.coin, row.s + DELAYS[MAIN])?;
     by_price(i.books, row, t, Out::O1, None, WORD)
 }
