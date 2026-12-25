@@ -669,7 +669,7 @@ fn run_word(files: &mut Files, heard: &[Heard], out_dir: &Path) -> Result<String
         "posts that jumped up (no trade of the page)",
         &money(&v, |s| s.pct),
     );
-    let short = |x: &Heard| matches!(x.h, Some((_, true))) && x.post.short_hour();
+    let short = |x: &Heard| x.h.is_some() && x.post.short_hour();
     let v = set(files, heard, START, MAIN, &short, &all_coins, false)?;
     rows += &summary("short hour (PORT3, AIA)", &money(&v, |s| s.pct));
 
