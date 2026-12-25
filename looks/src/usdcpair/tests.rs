@@ -47,6 +47,18 @@ fn a_print_below_while_the_deep_one_stands_is_one_gap_and_it_comes_back() {
 }
 
 #[test]
+fn the_deep_one_holding_the_last_print_for_a_second_ends_the_gap() {
+    let mut e = warm();
+    let t = T0 + 30_000;
+    e.usdc(thin(t, 99.4, 300.0));
+    e.usdt(t + 100, 99.4);
+    // more than a second later the deep one goes back up: the gap is over, the old price is a new one
+    e.usdt(t + 11_200, 100.0);
+    e.usdc(thin(t + 11_200, 99.4, 70.0));
+    assert_eq!(half(&e).len(), 2);
+}
+
+#[test]
 fn a_new_gap_needs_ten_seconds_of_quiet() {
     let mut e = warm();
     let t = T0 + 30_000;

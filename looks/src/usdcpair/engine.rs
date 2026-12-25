@@ -273,6 +273,9 @@ impl Engine {
         if !beyond {
             if back(down, dev, d / 3.0) {
                 slot.open = None;
+            } else if let Some(o) = slot.open.as_mut() {
+                // the last thin print is not within D/3 any more: the 1 s of the hold starts again
+                o.back_since = None;
             }
             return;
         }

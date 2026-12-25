@@ -28,7 +28,11 @@ def get(url):
                 raise SystemExit(f"STOP: empty answer {url}")
             return body
         except urllib.error.HTTPError as e:
-            raise SystemExit(f"STOP: HTTP {e.code} {url}")
+            # a server fault (5xx) is tried again; 403, 429 and the rest are a refusal
+            if e.code < 500 or attempt == 3:
+                raise SystemExit(f"STOP: HTTP {e.code} {url}")
+            print(f"HTTP {e.code}, again: {url}", flush=True)
+            time.sleep(10 * attempt)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if attempt == 3:
                 raise SystemExit(f"STOP: {e} {url}")
