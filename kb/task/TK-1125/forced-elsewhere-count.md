@@ -36,30 +36,32 @@ Difference of the share that goes on, with a row against without, at equal size 
 | attack | OKX | any of the three | Binance's own |
 |---|---|---|---|
 | cells none / 2×2 / 5×5 / size 10×push 3 | +2.4 / +1.3 / +1.4 / +1.6 | +5.4 / +2.3 / −0.6 / +1.9 | +2.1 / +1.8 / +0.2 / +2.0 |
-| time to 5 % (known at t) in place of the final size | −3.3 (−14.6 … +8.8) | −3.8 (−11.9 … +2.4) | −5.6 (−11.3 … 0.0) |
+| time from 2.5 to 5 % (known at t) in place of the final size | −3.3 (−14.6 … +8.8) | −3.8 (−11.9 … +2.4) | −5.6 (−11.3 … 0.0) |
 | rows older than 0 ms / 200 ms (page: 60) | +3.0 / +3.6 | +2.0 / +1.2 | +0.8 / +1.5 |
 | rows the vendor had received 60 ms before t | +0.3 (70 with) | −0.7 (272) | +0.8 (348) |
 | without the largest day / coin | +4.7 / +3.2 | +2.4 / +2.1 | +0.7 / +1.4 |
 | no-row only where the venue's rows of the coin were ever seen | +3.3 | +1.3 | +1.4 |
 | only blows with a row of the coin of either side in the window | +1.5 | +0.5 | +0.6 |
-| sticks that took 1 s and more to 5 % | +2.1 (80 / 103) | −5.3 (236 / 252) | −3.5 (253 / 330) |
+| from 2.5 to 5 % in 1 s and more | +2.1 (80 / 103) | −5.3 (236 / 252) | −3.5 (253 / 330) |
 
 **The stick's shadow** (rows before and after their own venue had moved 1 %): at size × push the "after" rows look like a gain (any +8.1, band +1.5 … +15.2; Binance +10.1, +3.0 … +17.8). **It is the speed of the stick, not the row:** such rows exist mostly in slow sticks, and at equal speed × push it is +0.8 (any) and −1.6 (Binance).
 
-**A trap of the page's own cells:** «the size of the blow» is known only when the stick has ended, so it takes part of the label inside the cell. The word was read as written; with the time to 5 % (known at t) it is −3.3.
+**A trap of the page's own cells:** «the size of the blow» is known only when the stick has ended, so it takes part of the label inside the cell. The word was read as written; with the time from 2.5 to 5 % (known at t) it is −3.3.
 
-**The page's object at t:** 987 of 1 810 blows reach 5 % within 100 ms of `t0`. For them a row "before t − 60 ms" is older than the stick: it cannot be the stick's own forced closing.
+**The page's object at t:** 987 of 1 810 blows go from 2.5 to 5 % in under 100 ms. `t0` in `marks25.tsv` is the ms at which the price first stands 2.5 % from a print 1 s old, not the start of the stick. For them a row "before t − 60 ms" is older than the 2.5 % point; it may still belong to the stick's own first 2.5 %. Where `read.txt` says "before the stick", read "before `t0`".
 
 ## What works in part (found after looking, not pre-registered: a lead, not a result)
 
-1. **The time to 5 % says more than any row.** Under 100 ms from `t0`: 987 blows, 24.4 % go on; 100 ms and more: 823 blows, 48.1 %. At equal push +23.5 points (+17.1 … +29.2). By month: October 21.7 / 48.4, November 27.1 / 47.9, 1 – 18 December 28.2 / 47.6. **Why (guess):** a sweep through an empty book overshoots and comes back; a travelled 5 % has sellers or buyers still arriving. **Not checked:** against the speed labels already in the project; whether the live detector marks the same `t0`; no money.
-2. **Forced rows only before the stick: it goes on less.** All rows of the stick's side in the 5 s older than `t0`, none after: any of the three 72 blows, 18.1 % against 34.6 %; at speed × push −10.7 (−24.3 … −0.7). Binance's own, 173 blows: −6.1 (−12.0 … −0.3). Among sweeps under 100 ms only: any 8.3 % against 25.3 % (60 blows), Binance 12.0 % against 26.2 % (125). **Why (guess):** the second push after a wave of closings finds the holders already closed. **Not checked:** by receipt time (Binance shows its row 1.1 s late), against the wave index of `marks25.tsv`, the shut half.
+1. **The time from 2.5 to 5 % says more than any row.** Under 100 ms: 987 blows, 24.4 % go on; 100 ms and more: 823 blows, 48.1 %. At equal push +23.5 points (+17.1 … +29.2). By month: October 21.7 / 48.4, November 27.1 / 47.9, 1 – 18 December 28.2 / 47.6. **Why (guess):** a sweep through an empty book overshoots and comes back; a travelled move has sellers or buyers still arriving. **Not checked:** against the speed labels already in the project; whether the live detector marks the same `t0`; no money.
+
+   Critic, 25.12 (`docs/research/reviews/tk1125-critic-2026-12-25-fast-stick.md`): 64 of 100 fast sticks are 2 % back within 4 ms, on the hollow side of a swept book. From + 4 ms, for prices still under 1 % back, by the stick's own takers: 38.0 against 50.6 of 100, - 12.6 [- 19.6; - 3.8], by month - 19.5 / - 6.0 / - 3.3. 921 of the 987 already have a live order. As a trade at once: stopped by its own gate.
+2. **Forced rows only before `t0`: it goes on less.** All rows of the stick's side in (t − 5 s, t − 60 ms] older than `t0`, none from `t0` on: any of the three 72 blows, 18.1 % against 34.6 %; at speed × push −10.7 (−24.3 … −0.7). Binance's own, 173 blows: −6.1 (−12.0 … −0.3). Among blows from 2.5 to 5 % in under 100 ms only: any 8.3 % against 25.3 % (60 blows), Binance 12.0 % against 26.2 % (125). **Why (guess):** the push after a wave of closings finds the holders already closed. **Not checked:** how much of this wave is the stick's own first 2.5 %; by receipt time (Binance shows its row 1.1 s late); against the wave index of `marks25.tsv`; the shut half.
 3. **Silence of Binance's own prints for 0.5 s** (the row's control): extreme not passed 90.0 % against 71.6 % at any moment; up to the extreme only 79.6 % against 34.6 %, **but that is 14 blows**. The forced-row silence is worse than it at an equal way travelled: −10.6 points (−22.3 … −2.7).
 
 ## What to try next
 
 1. Lead 2 as its own page on the shut half: forced rows of Binance before `t0`, counted by receipt time, within speed cells.
-2. Lead 1 against what the project already has on speed, then the live lots split by the time to 5 % (money, not the share that goes on).
+2. Lead 1: see `kb/task/TK-1125/fast-stick-draft.md`.
 3. More OKX contracts than the vendor carries (only a collector of ours would give them; collectors are stopped on the owner's word). Without them the OKX word cannot reach the 8 points it asks.
 
 ## Not checked
