@@ -133,7 +133,7 @@ pub fn make(a: &Args) -> Result<String> {
     let steps = steps(a)?;
     let lots = lots(&a.lots)?;
     let mut text = format!("{HEAD}\n");
-    let mut used = 0usize;
+    let (mut used, mut refused) = (0usize, 0usize);
     // grid -> [all rows, not sent, sent fine filled, sent fine unfilled, sent coarse filled, sent coarse unfilled]
     let mut count: BTreeMap<u32, [usize; 6]> = BTreeMap::new();
     for grid in GRIDS {
@@ -184,9 +184,21 @@ pub fn make(a: &Args) -> Result<String> {
                 stop: planned_stop(blow),
             };
             if filled && fine {
-                row = *lots
-                    .get(&(grid, coin.to_string(), sd, t_gone))
-                    .with_context(|| format!("{coin} {t_gone}: a fine filled order with no lot"))?;
+                // the live rule's own 500 $ deposit: a fill on top of open lots is not taken, in live and in every row
+                let Some(lot) = lots.get(&(grid, coin.to_string(), sd, t_gone)) else {
+                    let open: f64 = lots
+                        .iter()
+                        .filter(|(k, l)| k.0 == grid && k.3 <= t_gone && t_gone < l.t_out)
+                        .map(|(_, l)| l.usd)
+                        .sum();
+                    ensure!(
+                        open + row.usd > DEPOSIT,
+                        "{coin} {t_gone}: a fine filled order with no lot and room in the deposit"
+                    );
+                    refused += 1;
+                    continue;
+                };
+                row = *lot;
                 used += 1;
             } else if filled {
                 let m = model
@@ -216,7 +228,7 @@ pub fn make(a: &Args) -> Result<String> {
         lots.len()
     );
     std::fs::write(a.out.join("orders.tsv"), text)?;
-    let mut said = format!("reconcile: {used} lots of {} matched to a filled order, one to one; every fine filled order has a lot\n", lots.len());
+    let mut said = format!("reconcile: {used} lots of {} matched to a filled order, one to one; {refused} fine filled orders are refused by the 500 $ deposit (out of live and of every row)\n", lots.len());
     said.push_str("grid | rows | not sent (no order) | fine filled | fine never filled | coarse filled | coarse never filled\n");
     let mut all = [0usize; 6];
     for (g, c) in &count {
