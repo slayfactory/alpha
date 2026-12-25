@@ -1,6 +1,8 @@
+use super::after::{says, vote, Group, Signal};
 use super::h551::scan;
 use super::report::{band, word};
-use super::{came, decision, expected, known, reached, Mark, Print};
+use super::second::{alive_end, moments, spot_index, Stick};
+use super::{came, decision, expected, known, reached, same_sticks, Blow, Event, Mark, Print};
 
 fn row(t: i64, mark: f64, index: f64) -> Mark {
     Mark { t, mark, index }
@@ -117,4 +119,123 @@ fn the_bar() {
     assert!(word(40, 90.0).starts_with("worth a page"));
     assert!(word(40, 89.0).starts_with("does not come"));
     assert_eq!(band(&[]), "- (0 of 0)");
+}
+
+/// A fall of the second moment: the rows of `falling`, the touch at 100 ms.
+fn stick<'a>(rows: &'a [Mark], tape: &'a [Print], end: i64) -> Stick<'a> {
+    Stick {
+        rows,
+        tape,
+        sd: 1,
+        bound: 0.10,
+        from: 100.0,
+        t0: 0,
+        touch: 104,
+        end,
+        weight: None,
+        spot: None,
+    }
+}
+
+#[test]
+fn the_stick_is_alive_until_two_per_cent_back_from_its_furthest() {
+    // 89 then 90.8: 2.02 % back; the buy does not count
+    let tape = [
+        sell(100, 90.0),
+        sell(500, 89.0),
+        buy(600, 95.0),
+        sell(700, 90.79),
+    ];
+    assert_eq!(alive_end(&tape, 1, 100), 699);
+    assert_eq!(alive_end(&tape[..3], 1, 100), 10_100);
+}
+
+#[test]
+fn a_moment_is_every_row_received_after_the_touch_while_alive() {
+    let rows = falling();
+    // the walls: row 1 000 -> 87.3, row 2 000 -> 84.68, row 3 000 -> 83.8
+    let tape = [
+        sell(100, 91.5),
+        sell(1_050, 87.3),
+        sell(2_010, 84.0),
+        sell(2_050, 86.0),
+    ];
+    let m = moments(&stick(&rows, &tape, 2_500));
+    // the row of 0 was received before the touch at 104, the row of 3 000 after the stick
+    assert_eq!(
+        m.iter().map(|x| (x.k, x.t)).collect::<Vec<_>>(),
+        vec![(1, 1_099), (2, 2_099)]
+    );
+    let first = &m[0];
+    assert_eq!(first.known.left, Some(901));
+    assert!((says(Signal::Cap, first).unwrap() - 3.0).abs() < 1e-9);
+    assert_eq!(says(Signal::Twin, first), None);
+    assert!((first.came.0.unwrap() - 3.0).abs() < 1e-9);
+    // the price 87.3 stands at the wall, 3.09 % short of the known next one (87.3 x 0.97)
+    assert!(first.at_wall.abs() < 1e-9, "{}", first.at_wall);
+    assert!((first.at_known.unwrap() + 3.0928).abs() < 1e-3);
+    // within 1 s of the next row's stamp the stick came to 84.0: past 94.09 x 0.9 = 84.681 by 0.8 %
+    assert!((first.past_next.unwrap() - 0.804).abs() < 1e-2);
+    // five per cent from 100 it was at both moments
+    assert!(m.iter().all(|x| x.five));
+}
+
+#[test]
+fn an_event_votes_once_by_its_first_moment_that_speaks() {
+    let rows = falling();
+    let tape = [sell(100, 91.5)];
+    let blow = Blow {
+        coin: "X".into(),
+        sd: 1,
+        t0: 0,
+        until: 1_000,
+        bound: 0.10,
+        from: 100.0,
+    };
+    let mut e = Event {
+        blow,
+        t: 104,
+        known: None,
+        came: (None, None),
+        expect: None,
+        new_wall: None,
+        past_half: None,
+        at_wall: false,
+        wall: 0.0,
+        moments: moments(&stick(&rows, &tape, 10_100)),
+        end: 10_100,
+        same_stick: false,
+        five_at_touch: false,
+    };
+    assert_eq!(e.moments.len(), 3);
+    let by = |e: &Event, s, x, k| vote(e, s, x, k, Group::All).map(|m| m.k);
+    // the rows of 1 000 and 2 000 stepped 3 % (the second with 1.03 % left), the row of 3 000 did not
+    assert_eq!(by(&e, Signal::Cap, 0.5, 0), Some(1));
+    assert_eq!(by(&e, Signal::Cap, 0.5, 2), Some(2));
+    assert_eq!(by(&e, Signal::Cap, 2.0, 2), None);
+    // the twin's first is only of an event the cap never spoke of
+    assert_eq!(by(&e, Signal::Twin, 0.5, 0), None);
+    assert_eq!(by(&e, Signal::Twin, 0.5, 2), None);
+    assert_eq!(by(&e, Signal::Twin, 0.5, 3), Some(3));
+    e.moments.drain(..2);
+    assert_eq!(by(&e, Signal::Twin, 0.5, 0), Some(3));
+    assert_eq!(
+        vote(&e, Signal::Every, 0.5, 0, Group::AtWall).map(|m| m.k),
+        None
+    );
+    let mut two = vec![e.clone(), e.clone(), e];
+    two[1].t = 5_000;
+    two[2].t = 20_000;
+    same_sticks(&mut two);
+    assert_eq!(
+        two.iter().map(|x| x.same_stick).collect::<Vec<_>>(),
+        vec![false, true, false]
+    );
+}
+
+#[test]
+fn the_spot_sum_moves_the_index_by_the_weighted_moves() {
+    assert_eq!(spot_index(100.0, &[]), None);
+    let x = spot_index(100.0, &[(0.5, 10.0, 9.8), (0.25, 2.0, 2.0)]).unwrap();
+    assert!((x - 99.0).abs() < 1e-9, "{x}");
 }

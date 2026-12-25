@@ -3,12 +3,15 @@
 //! present one. A blind count: marks and tape of the blows of 5 % and more, what was known at the decision (the first print within 2 %
 //! of the wall + 4 ms), and the rows that came after. No money, no fill. Note: `kb/task/TK-1125/next-wall.md`.
 
+mod after;
 mod h551;
 mod report;
+mod second;
 
 #[cfg(test)]
 mod tests;
 
+use crate::markspot::{self, read::load};
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::CoinTape;
 use anyhow::{Context, Result};
@@ -61,6 +64,12 @@ pub struct Args {
     pub weights: PathBuf,
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
     pub tape: PathBuf,
+    /// the spot study's work directory (`sources.tsv`, `hours.tsv`)
+    #[arg(long)]
+    pub spot_work: PathBuf,
+    /// the spot venues' tapes it fetched
+    #[arg(long)]
+    pub spot_tape: PathBuf,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 2)]
@@ -221,14 +230,21 @@ pub(crate) fn expected(
     (now, was): (f64, f64),
     up: f64,
 ) -> Option<f64> {
+    let (_, last) = pair(rows, r)?;
+    let gap = |p: f64| (p / last.index - 1.0).clamp(-0.05, 0.05);
+    let index = last.index * (1.0 + weight * (gap(now) - gap(was)));
+    expected_mark(rows, r, index, up)
+}
+
+/// The step an expected index makes of the next mark row, the stick's way, %: the last ratio mark / index of a row not at the cap,
+/// then the cap.
+pub(crate) fn expected_mark(rows: &[Mark], r: usize, index: f64, up: f64) -> Option<f64> {
     let (prev, last) = pair(rows, r)?;
     let free = if held(prev.mark, last.mark, CAP).is_some() {
         prev
     } else {
         last
     };
-    let gap = |p: f64| (p / last.index - 1.0).clamp(-0.05, 0.05);
-    let index = last.index * (1.0 + weight * (gap(now) - gap(was)));
     let mark =
         (index * free.mark / free.index).clamp(last.mark * (1.0 - CAP / 100.0), last.mark * 1.03);
     Some(up * step(last.mark, mark))
@@ -249,6 +265,8 @@ pub(crate) struct Blow {
     pub t0: i64,
     until: i64,
     bound: f64,
+    /// the price the blow is measured from
+    from: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -267,6 +285,14 @@ pub(crate) struct Event {
     pub at_wall: bool,
     /// the wall of the last received row
     pub wall: f64,
+    /// the rows received after the decision while the stick was alive
+    pub moments: Vec<second::Moment>,
+    /// the last ms of the stick
+    pub end: i64,
+    /// the decision falls inside an earlier event's stick of the same coin and side
+    pub same_stick: bool,
+    /// 5 % and more already at the decision
+    pub five_at_touch: bool,
 }
 
 /// The counts of blows lost on the way to an event, in the order of the tests.
@@ -309,6 +335,37 @@ fn prints(tape: &mut CoinTape, from: i64, to: i64, need: i64) -> (Vec<Print>, bo
     (v, s.ok)
 }
 
+/// The coin's spot tapes of its index, `None` for a coin the spot study did not choose.
+fn spot(a: &Args, name: &str, rows: &[Mark]) -> Option<second::Spot> {
+    let look = markspot::Args {
+        stage: "read".into(),
+        work: a.spot_work.clone(),
+        constituents: PathBuf::new(),
+        blows: PathBuf::new(),
+        mark: PathBuf::new(),
+        tape: a.spot_tape.clone(),
+        lag: None,
+        threads: 1,
+    };
+    let list: Vec<markspot::Source> = markspot::sources(&look)
+        .ok()?
+        .remove(name)?
+        .into_iter()
+        .filter(|s| s.venue != markspot::FUT)
+        .collect();
+    let hours = markspot::hours(&look).ok()?.remove(name)?;
+    let scaled: Vec<(i64, f64, f64)> = rows
+        .iter()
+        .map(|r| (r.t, r.mark * 1e8, r.index * 1e8))
+        .collect();
+    let notes = std::sync::Mutex::new(Vec::new());
+    let srcs = load(&look, name, &list, &hours, &scaled, &notes);
+    Some(second::Spot {
+        srcs,
+        hours: hours.into_iter().collect(),
+    })
+}
+
 /// The last price at or before `t`.
 fn price_at(tape: &[Print], t: i64) -> Option<f64> {
     let k = tape.partition_point(|q| q.t <= t).checked_sub(1)?;
@@ -335,6 +392,10 @@ fn event(
         past_half: None,
         at_wall,
         wall: f64::NAN,
+        moments: Vec::new(),
+        end: t,
+        same_stick: false,
+        five_at_touch: false,
     };
     let Some(k) = k else { return e };
     let Some(last) = rows.get(k.r) else { return e };
@@ -370,9 +431,10 @@ fn coin(
     }
     let gone = settled(&mut tape);
     let mut seen: BTreeSet<(i8, i64)> = BTreeSet::new();
+    let spot = spot(a, name, &rows);
     for b in list {
-        // a minute before for the futures' price, 11 s after for the reach
-        let (v, ok) = prints(&mut tape, b.t0 - 60_000, b.until + REACH_MS + 1_000, b.t0);
+        // a minute before for the futures' price, 14 s after for the last moment's next wall
+        let (v, ok) = prints(&mut tape, b.t0 - 60_000, b.until + REACH_MS + 4_000, b.t0);
         out.funnel.tape_not_whole += usize::from(!ok);
         let Some(t) = decision(&v, &rows, b.sd, (b.t0, b.until), b.bound) else {
             out.funnel.not_near += 1;
@@ -386,10 +448,43 @@ fn coin(
             out.funnel.same_moment += 1;
             continue;
         }
-        out.events
-            .push(event(b, t, &rows, &v, weight, five.contains(&(b.sd, b.t0))));
+        let mut e = event(b, t, &rows, &v, weight, five.contains(&(b.sd, b.t0)));
+        let touch = t - REACT_MS;
+        e.end = second::alive_end(&v, b.sd, touch);
+        e.moments = second::moments(&second::Stick {
+            rows: &rows,
+            tape: &v,
+            sd: b.sd,
+            bound: b.bound,
+            from: b.from,
+            t0: b.t0,
+            touch: t,
+            end: e.end,
+            weight,
+            spot: spot.as_ref(),
+        });
+        e.five_at_touch = v.iter().any(|q| {
+            q.bm == (b.sd > 0)
+                && q.t >= b.t0
+                && q.t <= touch
+                && -f64::from(b.sd) * step(b.from, q.p) >= 5.0
+        });
+        out.events.push(e);
     }
+    same_sticks(&mut out.events);
     out
+}
+
+/// Marks the events whose decision falls inside the stick of an earlier one of the same side (one coin's events).
+pub(crate) fn same_sticks(events: &mut [Event]) {
+    events.sort_by_key(|e| (e.blow.sd, e.t));
+    let mut last: Option<(i8, i64)> = None;
+    for e in events {
+        e.same_stick = last.is_some_and(|(sd, end)| sd == e.blow.sd && e.t <= end);
+        if !e.same_stick {
+            last = Some((e.blow.sd, e.end));
+        }
+    }
 }
 
 type ByCoin = BTreeMap<String, Vec<Blow>>;
@@ -432,6 +527,7 @@ fn blows(a: &Args) -> Result<(ByCoin, [usize; 3])> {
         let end: i64 = t_e.parse().unwrap_or(t0);
         out.entry(sym.to_string()).or_default().push(Blow {
             coin: sym.to_string(),
+            from,
             sd: tsv::parse(sd)?,
             t0,
             until: end.max(t0 + 1_000),
@@ -502,6 +598,10 @@ pub(crate) fn each<T: Sync, R: Send>(
 
 pub fn run(a: &Args) -> Result<String> {
     std::fs::create_dir_all(&a.out)?;
+    // a missing spot directory is loud: (d) would be silently empty
+    std::fs::metadata(a.spot_work.join("sources.tsv")).context("spot sources.tsv")?;
+    std::fs::metadata(a.spot_work.join("hours.tsv")).context("spot hours.tsv")?;
+    std::fs::metadata(&a.spot_tape).context("spot tapes")?;
     let (blows, [every, named, unbounded]) = blows(a)?;
     let five = at_wall(&a.beyond)?;
     let weight = weights(&a.weights)?;
@@ -538,6 +638,7 @@ pub fn run(a: &Args) -> Result<String> {
         events.iter().filter(|e| e.at_wall).count(),
     );
     out.push_str(&report::tables(a, &events)?);
+    out.push_str(&after::tables(a, &events)?);
     out.push_str(&h551::run(a)?);
     std::fs::write(a.out.join("words.txt"), &out).context("words.txt")?;
     Ok(out)
