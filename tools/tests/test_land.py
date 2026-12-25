@@ -696,7 +696,7 @@ class Land(Isolated):
         sha = branch(self.d, "fix-z", {"src/foo_testsuite.rs": "x\n"}, "fix the look-alike")
         verdict("LAND fix-z %s" % sha[:9])
         self.refuses("fix-z", why="Repro:")
-        for name, rel in (("fix-t1", "src/foo_tests.rs"), ("fix-t2", "src/foo_tests/mod.rs"), ("fix-t3", "src/foo_test.rs")):
+        for name, rel in (("fix-t1", "src/foo_tests.rs"), ("fix-t2", "src/foo_tests/mod.rs"), ("fix-t3", "src/foo_test.rs"), ("fix-t4", "src/foo/tests.rs")):
             sha = branch(self.d, name, {"src/foo.rs": "y\n", rel: "t\n"}, "fix the rust thing")
             verdict("LAND %s %s" % (name, sha[:9]))
             rc, out = land(self.d, "--check", name)
