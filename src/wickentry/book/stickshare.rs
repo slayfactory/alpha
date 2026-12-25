@@ -25,6 +25,8 @@ const FILL_MS: i64 = 1_000;
 const STOP: u32 = 4;
 const LEFT_OUT: &str = "LYNUSDT";
 const CUTS: [f64; 3] = [1.0 / 5.0, 1.0 / 4.0, 1.0 / 3.0];
+/// A share exactly on a cut (1 tick of 3) counts inside it, whatever the float error.
+const TIE: f64 = 1e-9;
 
 pub struct Args {
     pub sticks: PathBuf,
@@ -172,11 +174,11 @@ fn row(v: &[(&One, Left)]) -> Vec<String> {
         grid(known.len()),
     ];
     for cut in CUTS {
-        let n = known.iter().filter(|x| x.1 <= cut).count();
+        let n = known.iter().filter(|x| x.1 <= cut + TIE).count();
         out.push(of100(n, known.len()));
         out.push(grid(n));
     }
-    let third = CUTS[2];
+    let third = CUTS[2] + TIE;
     out.push(r(&mut known
         .iter()
         .filter(|x| x.1 <= third)
@@ -187,8 +189,8 @@ fn row(v: &[(&One, Left)]) -> Vec<String> {
         .map(|x| x.0.usd)));
     out.push(grid(known.iter().filter(|x| x.1 > third).count()));
     for n in [
-        known.iter().filter(|x| x.1 <= 0.1).count(),
-        known.iter().filter(|x| x.1 > 0.25).count(),
+        known.iter().filter(|x| x.1 <= 0.1 + TIE).count(),
+        known.iter().filter(|x| x.1 > 0.25 + TIE).count(),
     ] {
         out.push(of100(n, known.len()));
         out.push(grid(n));
