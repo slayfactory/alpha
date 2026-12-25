@@ -532,7 +532,7 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
             && a.fees.to_bits() == b.fees.to_bits()
             && a.funding.to_bits() == b.funding.to_bits()
     };
-    // 150 keys over 6 regions of 64 slots with 8 probes: some neighbourhoods fill, and then a write is dropped
+    // 150 entries, 120 distinct keys (the last 30 repeat the first), over 6 regions of 64 slots with 8 probes
     let keys: Vec<(u64, u64)> = (0..150u64)
         .map(|i| {
             (
@@ -541,36 +541,70 @@ fn result_table_gives_the_value_of_its_key_or_nothing() {
             )
         })
         .collect();
-    let (wrong, found) = std::thread::scope(|sc| {
-        let hs: Vec<_> = (0..8usize)
-            .map(|t| {
-                let (tab, keys, of, same_out) = (&tab, &keys, &of, &same_out);
-                sc.spawn(move || {
-                    let (mut wrong, mut found) = (0usize, 0usize);
-                    for round in 0..200 {
-                        for (j, &(k1, k2)) in keys.iter().enumerate() {
-                            if (j + t + round) % 3 == 0 {
-                                tab.put(k1, k2, &of(k1, k2));
-                            }
-                            if let Some(o) = tab.get(k1, k2) {
-                                found += 1;
-                                wrong += usize::from(!same_out(&o, &of(k1, k2)));
+    let mut distinct = keys.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    // 200 fresh tables: the writers meet on empty slots every time, and that is where the race is
+    let mut found = 0usize;
+    for run in 0..200 {
+        let tab = ResTab::with_lots(lots, rbits);
+        let start = std::sync::Barrier::new(8);
+        let (wrong, hit) = std::thread::scope(|sc| {
+            let hs: Vec<_> = (0..8usize)
+                .map(|t| {
+                    let (tab, start, keys, of, same_out) = (&tab, &start, &keys, &of, &same_out);
+                    sc.spawn(move || {
+                        let (mut wrong, mut hit) = (0usize, 0usize);
+                        start.wait();
+                        for round in 0..4 {
+                            for (j, &(k1, k2)) in keys.iter().enumerate() {
+                                if (j + t + round) % 3 == 0 {
+                                    tab.put(k1, k2, &of(k1, k2));
+                                }
+                                if let Some(o) = tab.get(k1, k2) {
+                                    hit += 1;
+                                    wrong += usize::from(!same_out(&o, &of(k1, k2)));
+                                }
                             }
                         }
-                    }
-                    (wrong, found)
+                        (wrong, hit)
+                    })
                 })
-            })
-            .collect();
-        hs.into_iter()
-            .map(|h| h.join().unwrap())
-            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
-    });
-    assert_eq!(wrong, 0, "{wrong} reads gave another key's value");
+                .collect();
+            hs.into_iter()
+                .map(|h| h.join().unwrap())
+                .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+        });
+        assert_eq!(
+            wrong, 0,
+            "run {run}: {wrong} reads gave another key's value"
+        );
+        found += hit;
+        // The writers are done: a key that is read takes no further slot. How many slots they took is not fixed: a writer that
+        // meets a slot another one is filling with the same key goes on and keeps a second, equal copy.
+        let used = tab.used();
+        let mut kept = 0usize;
+        for &(k1, k2) in &distinct {
+            if let Some(o) = tab.get(k1, k2) {
+                assert!(same_out(&o, &of(k1, k2)), "run {run}: key {k1} {k2}");
+                assert!(!tab.put(k1, k2, &of(k1, k2)), "run {run}: kept again");
+                kept += 1;
+            }
+        }
+        assert!(
+            kept > 40 && kept <= used,
+            "run {run}: kept {kept} of {used}"
+        );
+        assert_eq!(tab.used(), used, "run {run}");
+    }
     assert!(found > 50_000, "only {found} reads found a value");
-    assert!(
-        tab.used() > 40 && tab.used() <= 150,
-        "slots used {}",
-        tab.used()
-    );
+    // One writer: exactly one slot for each key that was kept, also after the same keys are written again
+    let tab = ResTab::with_lots(lots, rbits);
+    let kept = keys
+        .iter()
+        .filter(|&&(k1, k2)| tab.put(k1, k2, &of(k1, k2)))
+        .count();
+    assert!(keys.iter().all(|&(k1, k2)| !tab.put(k1, k2, &of(k1, k2))));
+    assert_eq!(tab.used(), kept);
+    assert!(kept > 40 && kept <= distinct.len(), "slots used {kept}");
 }

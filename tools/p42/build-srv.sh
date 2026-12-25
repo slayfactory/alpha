@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Сборка бинаря alpha на srv через раннер /opt/rbuild (очередь с приоритетом, тёплый target-srv, nice 19, 2 ядра) → $BIN_OUT.
-# TK-1057, В-374: a `build` goes to Sofia first (on_sofia below), the srv queue is the fallback; BUILD_ON=srv = srv only. cancel.sh does not reach a build on Sofia.
+# TK-1057, В-374: a `build` goes to Sofia first (on_sofia below), the srv queue is the fallback; BUILD_ON=srv = srv only (the default for alpha-look; BUILD_ON=auto sends it to Sofia). cancel.sh does not reach a build on Sofia.
 # Использование: [RBUILD_PRIO=0|1|2] [BIN_NAME=alpha-feat] bash tools/p42/build-srv.sh <BIN_OUT на srv> [test <фильтр>]   (BIN_NAME — бинарь из src/bin или alpha-look из looks/, по умолчанию alpha)
 # TK-614: бинарь ставится по содержимому — $BIN_OUT.<md5, 8 символов> + атомарная ссылка $BIN_OUT (tools/rbuild-install.sh; старый запрос
 # из очереди не затирает ссылку, поставленную новым); приоритет по умолчанию: build — 0, test — 1, all — 2; отмена — `bash /opt/rbuild/cancel.sh <id>`
