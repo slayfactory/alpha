@@ -1,0 +1,1 @@
+prints: raw; orders 3491; fill print not found on 0 (0 fine); closes with no print in the window 0; lots whose fill print is before the arrival and that do not fill later (all grids): 8 ms 348, 20 ms 528; rows 31; wall 6 s
