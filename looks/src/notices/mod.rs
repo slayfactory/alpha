@@ -114,9 +114,16 @@ fn read_notices(path: &Path, u: &parse::Universe) -> Result<Vec<Notice>> {
     let mut out = Vec::new();
     for line in text.lines() {
         let v: serde_json::Value = serde_json::from_str(line)?;
-        let release = v["release_ms"].as_i64().context("release_ms")?;
-        let title = v["title"].as_str().context("title")?.to_string();
-        let body = v["text"].as_str();
+        let release = v
+            .get("release_ms")
+            .and_then(serde_json::Value::as_i64)
+            .context("release_ms")?;
+        let title = v
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .context("title")?
+            .to_string();
+        let body = v.get("text").and_then(serde_json::Value::as_str);
         let in_title = parse::title_coins(u, &title);
         let mut named = in_title.clone();
         named.extend(parse::body_coins(u, body.unwrap_or_default()));
@@ -130,9 +137,18 @@ fn read_notices(path: &Path, u: &parse::Universe) -> Result<Vec<Notice>> {
         }
         out.push(Notice {
             release,
-            publish: v["publish_ms"].as_i64(),
-            catalog: v["catalog"].as_str().unwrap_or_default().into(),
-            kind: parse::kind(v["catalog_id"].as_i64().unwrap_or(0), &title),
+            publish: v.get("publish_ms").and_then(serde_json::Value::as_i64),
+            catalog: v
+                .get("catalog")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .into(),
+            kind: parse::kind(
+                v.get("catalog_id")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0),
+                &title,
+            ),
             title,
             body_read: body.is_some(),
             in_title,
