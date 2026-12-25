@@ -36,3 +36,12 @@ Owner: «поискать выходы, входы или места, где м�
 | no print after a rule's send: live exit kept | ours | none of own side in the tape read | counter | blind |
 
 ## Blind counts (no $)
+Measured before any $ (`blind.tsv`; fine / every, lots a grid). Lots 406.25 / 1 320.75 (stopped 184.5 / 681, colour 221.75 / 639.75); LYNUSDT 0; no row at the fill 0 / 0; colour not replayed 0 / 0; stops in the ms of a row 0.
+Ceiling by the stored rows: stopped lots that see a row before their stop leaves **88.75** / 346.25 (the coordinator's 90.75: two lots apart, not traced); out within 0.1 s 77 / 234.5.
+
+| lots touched (fine) | L1 | L2 | L3 | L4 | E1 | E2 |
+|---|---|---|---|---|---|---|
+| mark, stopped + colour | 62.25 + 183.5 | 77.75 + 217 | 14 + 41 | 76.5 + 0 | 0 + 73.5 | 48.25 + 212 |
+| futures control | 72.25 + 187.5 | 82.75 + 215.5 | 93 + 199.5 | 78 + 0 | 0 + 60.25 | 53.25 + 198.75 |
+
+L4 also halves every lot. L3's mark fires rarely by construction (only after a capped row); its control does not.

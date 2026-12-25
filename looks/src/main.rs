@@ -13,6 +13,7 @@ mod markspot;
 mod markwho;
 mod nextwall;
 mod notices;
+mod openlot;
 mod pulled;
 mod spent;
 mod spotmarket;
@@ -406,6 +407,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-572: the open lot and the mark - loss cuts and later exits (`openlot/`)
+    MarkOpen(Box<openlot::Args>),
     /// TK-1125 H-564: the gaps of a coin's thin USDC contract from its deep USDT one, a blind count (`usdcpair/`)
     Usdcpair(usdcpair::Args),
     /// TK-1127 H-559: the exchange's announcements beside the blows and the live lots (`notices/`)
@@ -460,6 +463,7 @@ fn main() -> Result<()> {
         Cmd::MarkSpot(a) => markspot::run(&a),
         Cmd::SpotMarket(a) => spotmarket::run(&a),
         Cmd::MarkWho(a) => markwho::run(&a),
+        Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
