@@ -22,6 +22,24 @@ for p in 0 500 250 750; do
   echo "grid $p gate1808 $([ $a = $b ] && echo equal || echo DIFFER)"
 done
 rm -rf $W/old
+two() {
+  d=$1; O=$W/read/f$d; mkdir -p $O
+  awk -F'\t' -v d=$d 'BEGIN{OFS="\t"} FNR==1{if(!done){for(i=1;i<=NF;i++) if($i=="cell") c=i; print; done=1} next} int($c/10000)==d{$c=$c%10000; print}' $W/walk/part-*.tsv > $O/walk.tsv
+  WALKBIN=$OLD BIN=$BIN sh /data/tk1125/hold/read.sh $W/sn$d $O --granted --cell b200:$d:1504 --cell b050:$d:3001 --cell b100:$d:3002 --cell b150:$d:3003 --cell b300:$d:3004
+  mkdir -p $P/read/f$d; cp -r $O/tables $P/read/f$d/
+}
+# `book hold` takes about 7 GB a flight: two at a time
+tables() {
+  for pair in "2 4" "8 12" "20"; do
+    pids=""
+    for d in $pair; do two $d >> $P/read-$d.log 2>&1 & pids="$pids $!"; done
+    for q in $pids; do wait $q; done
+  done
+  tail -n 3 $P/read-*.log
+  echo DONE
+}
+# `read.sh tables`: the walked lots are there already
+if [ "${1:-}" = tables ]; then tables; exit 0; fi
 # $1 flight, $2 flight index: the five books of one flight with the flight's `book stop-news`
 one() {
   d=$1; di=$2
@@ -70,14 +88,4 @@ for k in $(seq 0 $((K - 1))); do
   echo "part $k walk wall $(( $(date +%s) - s )) s lots $(( $(wc -l < $W/walk/part-$k.tsv) - 1 )) store $(du -sm $S | cut -f1) MB free $(df --output=avail -BG /dev/shm | tail -1 | tr -dc 0-9) GB"
   rm -rf $S
 done
-two() {
-  d=$1; O=$W/read/f$d; mkdir -p $O
-  awk -F'\t' -v d=$d 'BEGIN{OFS="\t"} FNR==1{if(!done){for(i=1;i<=NF;i++) if($i=="cell") c=i; print; done=1} next} int($c/10000)==d{$c=$c%10000; print}' $W/walk/part-*.tsv > $O/walk.tsv
-  WALKBIN=$OLD BIN=$BIN sh /data/tk1125/hold/read.sh $W/sn$d $O --granted --cell b200:$d:1504 --cell b050:$d:3001 --cell b100:$d:3002 --cell b150:$d:3003 --cell b300:$d:3004
-  mkdir -p $P/read/f$d; cp -r $O/tables $P/read/f$d/
-}
-pids=""
-for d in 2 4 8 12 20; do two $d >> $P/read-$d.log 2>&1 & pids="$pids $!"; done
-for q in $pids; do wait $q; done
-tail -n 3 $P/read-*.log
-echo DONE
+tables
