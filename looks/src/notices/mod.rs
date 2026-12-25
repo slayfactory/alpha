@@ -9,6 +9,7 @@ pub mod past;
 mod rises;
 pub mod seen;
 pub(crate) mod speed;
+pub mod tiers;
 pub(crate) mod trade;
 
 #[cfg(test)]

@@ -1,0 +1,128 @@
+group	rows	posts	measure	day hits	day looks	day %	other hits	other looks	other %	diff lo	diff hi
+open	202	35	minute, hour	8	202	4.0	12	443	2.7	-1.6	4.7
+open	202	35	minute, T-60..T+180	16	202	7.9	39	443	8.8	-9.3	8.2
+open	202	35	second, hour	2	202	1.0	5	443	1.1	-1.8	1.5
+open	202	35	second, T-60..T+180	5	202	2.5	17	443	3.8	-5.1	2.5
+tighter	109	26	minute, hour	8	109	7.3	12	248	4.8	-2.7	9.0
+tighter	109	26	minute, T-60..T+180	15	109	13.8	38	248	15.3	-13.0	14.8
+tighter	109	26	second, hour	2	109	1.8	5	248	2.0	-3.3	2.8
+tighter	109	26	second, T-60..T+180	5	109	4.6	17	248	6.9	-7.1	4.8
+looser	46	11	minute, hour	0	46	0.0	0	103	0.0	0.0	0.0
+looser	46	11	minute, T-60..T+180	1	46	2.2	0	103	0.0	0.0	8.3
+looser	46	11	second, hour	0	46	0.0	0	103	0.0	0.0	0.0
+looser	46	11	second, T-60..T+180	0	46	0.0	0	103	0.0	0.0	0.0
+mixed	15	1	minute, hour	0	15	0.0	0	30	0.0	0.0	0.0
+mixed	15	1	minute, T-60..T+180	0	15	0.0	1	30	3.3	-3.3	-3.3
+mixed	15	1	second, hour	0	15	0.0	0	30	0.0	0.0	0.0
+mixed	15	1	second, T-60..T+180	0	15	0.0	0	30	0.0	0.0	0.0
+same	32	8	minute, hour	0	32	0.0	0	62	0.0	0.0	0.0
+same	32	8	minute, T-60..T+180	0	32	0.0	0	62	0.0	0.0	0.0
+same	32	8	second, hour	0	32	0.0	0	62	0.0	0.0	0.0
+same	32	8	second, T-60..T+180	0	32	0.0	0	62	0.0	0.0	0.0
+unknown	0	0	minute, hour	0	0	0.0	0	0	0.0	0.0	0.0
+unknown	0	0	minute, T-60..T+180	0	0	0.0	0	0	0.0	0.0	0.0
+unknown	0	0	second, hour	0	0	0.0	0	0	0.0	0.0	0.0
+unknown	0	0	second, T-60..T+180	0	0	0.0	0	0	0.0	0.0	0.0
+open positions affected: yes	198	32	minute, hour	7	198	3.5	12	435	2.8	-1.9	4.1
+open positions affected: yes	198	32	minute, T-60..T+180	15	198	7.6	39	435	9.0	-9.4	7.8
+open positions affected: yes	198	32	second, hour	2	198	1.0	5	435	1.1	-1.7	1.6
+open positions affected: yes	198	32	second, T-60..T+180	5	198	2.5	17	435	3.9	-5.0	2.6
+open positions affected: no	4	3	minute, hour	1	4	25.0	0	8	0.0	0.0	100.0
+open positions affected: no	4	3	minute, T-60..T+180	1	4	25.0	0	8	0.0	0.0	100.0
+open positions affected: no	4	3	second, hour	0	4	0.0	0	8	0.0	0.0	0.0
+open positions affected: no	4	3	second, T-60..T+180	0	4	0.0	0	8	0.0	0.0	0.0
+open positions affected: unsaid	0	0	minute, hour	0	0	0.0	0	0	0.0	0.0	0.0
+open positions affected: unsaid	0	0	minute, T-60..T+180	0	0	0.0	0	0	0.0	0.0	0.0
+open positions affected: unsaid	0	0	second, hour	0	0	0.0	0	0	0.0	0.0	0.0
+open positions affected: unsaid	0	0	second, T-60..T+180	0	0	0.0	0	0	0.0	0.0	0.0
+lead under 2 h	38	12	minute, hour	2	38	5.3	4	60	6.7	-10.2	7.9
+lead under 2 h	38	12	minute, T-60..T+180	5	38	13.2	4	60	6.7	-5.8	17.5
+lead under 2 h	38	12	second, hour	1	38	2.6	2	60	3.3	-4.9	3.4
+lead under 2 h	38	12	second, T-60..T+180	1	38	2.6	2	60	3.3	-4.9	3.4
+lead 2 - 24 h	14	7	minute, hour	2	14	14.3	4	34	11.8	-31.6	26.2
+lead 2 - 24 h	14	7	minute, T-60..T+180	4	14	28.6	7	34	20.6	-20.7	32.4
+lead 2 - 24 h	14	7	second, hour	1	14	7.1	1	34	2.9	-12.5	15.9
+lead 2 - 24 h	14	7	second, T-60..T+180	3	14	21.4	2	34	5.9	-3.0	40.0
+lead a day or more	150	18	minute, hour	4	150	2.7	4	349	1.1	-1.0	6.3
+lead a day or more	150	18	minute, T-60..T+180	7	150	4.7	28	349	8.0	-13.0	7.6
+lead a day or more	150	18	second, hour	0	150	0.0	2	349	0.6	-1.8	0.0
+lead a day or more	150	18	second, T-60..T+180	1	150	0.7	13	349	3.7	-7.4	0.8
+24 h range <= 11.2 %	86	16	minute, hour	0	86	0.0	0	215	0.0	0.0	0.0
+24 h range <= 11.2 %	86	16	minute, T-60..T+180	1	86	1.2	13	215	6.0	-15.0	4.1
+24 h range <= 11.2 %	86	16	second, hour	0	86	0.0	0	215	0.0	0.0	0.0
+24 h range <= 11.2 %	86	16	second, T-60..T+180	0	86	0.0	5	215	2.3	-6.0	0.0
+24 h range > 11.2 %	86	18	minute, hour	5	86	5.8	11	196	5.6	-5.0	7.0
+24 h range > 11.2 %	86	18	minute, T-60..T+180	7	86	8.1	23	196	11.7	-10.9	5.5
+24 h range > 11.2 %	86	18	second, hour	2	86	2.3	4	196	2.0	-2.7	4.2
+24 h range > 11.2 %	86	18	second, T-60..T+180	3	86	3.5	10	196	5.1	-6.1	3.9
+own rows: seen	42	3	minute, hour	2	42	4.8	3	126	2.4	0.0	4.4
+own rows: seen	42	3	minute, T-60..T+180	3	42	7.1	6	126	4.8	0.0	4.4
+own rows: seen	42	3	second, hour	1	42	2.4	2	126	1.6	0.0	2.6
+own rows: seen	42	3	second, T-60..T+180	2	42	4.8	3	126	2.4	0.0	4.4
+own rows: april	7	1	minute, hour	1	7	14.3	0	14	0.0	14.3	14.3
+own rows: april	7	1	minute, T-60..T+180	2	7	28.6	1	14	7.1	21.4	21.4
+own rows: april	7	1	second, hour	1	7	14.3	0	14	0.0	14.3	14.3
+own rows: april	7	1	second, T-60..T+180	1	7	14.3	0	14	0.0	14.3	14.3
+
+when: sticky minutes a 100 looks	day of T	other days
+T-60..T	9.41	9.03
+T..T+5	0.50	1.13
+T+5..15	1.98	0.90
+T+15..60	2.97	4.74
+T+60..180	28.71	18.74
+
+widest minute of a sticky hour	n	up	down	median %
+day of T	8	3	5	6.0
+other days	12	8	4	6.9
+
+way from T, %	days	n	mean	median	share up %
++5 min	day of T	202	0.11	0.04	53
++5 min	other	443	-0.02	0.03	54
++15 min	day of T	202	0.05	0.02	52
++15 min	other	443	0.01	0.06	55
++60 min	day of T	202	0.37	0.28	63
++60 min	other	443	0.25	0.19	61
++180 min	day of T	202	0.40	0.20	57
++180 min	other	443	-0.36	-0.04	49
+
+open interest from T-5, %	days	n	mean	median	share up %
++60 min	day of T	202	-0.23	-0.10	42
++60 min	other	443	0.17	0.04	53
++180 min	day of T	202	-0.38	-0.23	41
++180 min	other	443	-0.06	-0.07	48
+
+sign	rows	side	n	mean way 60 %	median	share up %
+funding	all	at or below 0.0050	151	0.44	0.28	64
+funding	all	above 0.0050	51	0.13	0.26	61
+funding	sticky hour	at or below 0.0050	6	4.26	3.23	50
+funding	sticky hour	above 0.0050	2	-1.42	-1.42	50
+top traders positions l/s	all	at or below 1.4981	101	0.55	0.28	60
+top traders positions l/s	all	above 1.4981	101	0.18	0.28	65
+top traders positions l/s	sticky hour	at or below 1.4981	6	3.72	1.61	50
+top traders positions l/s	sticky hour	above 1.4981	2	0.20	0.20	50
+top traders accounts l/s	all	at or below 1.9563	101	0.23	0.22	55
+top traders accounts l/s	all	above 1.9563	101	0.50	0.33	70
+top traders accounts l/s	sticky hour	at or below 1.9563	5	2.51	3.85	60
+top traders accounts l/s	sticky hour	above 1.9563	3	3.39	-0.63	33
+all accounts l/s	all	at or below 1.8796	101	0.32	0.22	56
+all accounts l/s	all	above 1.8796	101	0.41	0.33	69
+all accounts l/s	sticky hour	at or below 1.8796	4	2.18	0.81	50
+all accounts l/s	sticky hour	above 1.8796	4	3.51	1.61	50
+way of 24 h before	all	at or below -0.7923	86	0.22	0.24	70
+way of 24 h before	all	above -0.7923	86	0.52	0.56	64
+way of 24 h before	sticky hour	at or below -0.7923	3	2.55	-0.63	33
+way of 24 h before	sticky hour	above -0.7923	2	3.54	3.54	50
+open interest $ over new tier	all	at or below 475.0619	70	0.64	0.50	76
+open interest $ over new tier	all	above 475.0619	69	-0.06	0.20	61
+open interest $ over new tier	sticky hour	at or below 475.0619	0	-0.00	0.00	0
+open interest $ over new tier	sticky hour	above 475.0619	2	-4.81	-4.81	0
+
+left out	n
+april: 24 h before: closed or shut	7
+april: day -1: closed or shut	7
+open: 24 h before: closed or shut	30
+open: day -1: closed or shut	30
+open: day -1: no candles	1
+open: day -7: closed or shut	93
+open: day -7: no candles	1
+open: day 1: closed or shut	38
