@@ -19,6 +19,8 @@ pub mod backinside;
 pub mod delay;
 #[path = "hold.rs"]
 pub mod hold;
+#[path = "markgate_read.rs"]
+pub mod markgate_read;
 #[path = "noliq.rs"]
 pub mod noliq;
 #[path = "passport.rs"]

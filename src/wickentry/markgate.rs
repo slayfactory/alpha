@@ -84,9 +84,10 @@ pub fn rows_of(mut stored: Vec<(i64, i64, i64)>) -> Vec<Row> {
     out
 }
 
-/// The coin's rows of every directory (`<dir>/<coin>.mk`, 24 bytes a record); no file = no rows.
-pub fn load(dirs: &[PathBuf], coin: &str) -> Result<Vec<Row>> {
-    let mut stored = Vec::new();
+/// The coin's stored `(t, mark, index)` records of every directory (`<dir>/<coin>.mk`, 24 bytes a record), sorted, one a stamp; no
+/// file = none.
+pub fn stored(dirs: &[PathBuf], coin: &str) -> Result<Vec<(i64, i64, i64)>> {
+    let mut out = Vec::new();
     for dir in dirs {
         let path: PathBuf = Path::new(dir).join(format!("{coin}.mk"));
         let bytes = match std::fs::read(&path) {
@@ -101,11 +102,18 @@ pub fn load(dirs: &[PathBuf], coin: &str) -> Result<Vec<Row>> {
                     .map(i64::from_le_bytes)
             };
             if let (Some(t), Some(mark), Some(index)) = (at(0), at(8), at(16)) {
-                stored.push((t, mark, index));
+                out.push((t, mark, index));
             }
         }
     }
-    Ok(rows_of(stored))
+    out.sort_by_key(|x| x.0);
+    out.dedup_by_key(|x| x.0);
+    Ok(out)
+}
+
+/// The coin's rows of every directory.
+pub fn load(dirs: &[PathBuf], coin: &str) -> Result<Vec<Row>> {
+    Ok(rows_of(stored(dirs, coin)?))
 }
 
 /// The place of the last big row that is known at `at` and still stands, for a blow of side `sd` (+1 = we buy a fall).
