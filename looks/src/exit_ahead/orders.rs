@@ -162,9 +162,13 @@ pub fn make(a: &Args) -> Result<String> {
             let [month, coin, sd, t_blow, t_send, t_gone, gone, price, blow, max1s] =
                 tsv::fields(&line, &at)?;
             let c = count.entry(grid).or_default();
-            c[0] += 1;
+            if let Some(x) = c.get_mut(0) {
+                *x += 1;
+            }
             if gone == "not sent" {
-                c[1] += 1;
+                if let Some(x) = c.get_mut(1) {
+                    *x += 1;
+                }
                 continue;
             }
             let (sd, price): (i8, f64) = (side(sd)?, tsv::parse(price)?);
@@ -209,7 +213,9 @@ pub fn make(a: &Args) -> Result<String> {
                 (row.t_out, row.net) = *m;
                 row.live = row.net * row.usd;
             }
-            c[2 + usize::from(!filled) + 2 * usize::from(!fine)] += 1;
+            if let Some(x) = c.get_mut(2 + usize::from(!filled) + 2 * usize::from(!fine)) {
+                *x += 1;
+            }
             let _ = writeln!(
                 text,
                 "{grid}\t{month}\t{coin}\t{sd}\t{}\t{t_gone}\t{price}\t{step}\t{max1s}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",

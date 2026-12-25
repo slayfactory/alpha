@@ -22,6 +22,11 @@ const EVENING: (i64, i64) = (
 );
 const RESAMPLES: usize = 4_000;
 
+/// A count of this pass as a number (every one is far under `u32::MAX`).
+fn num(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 const AFTER: [i64; 3] = [2, 4, 8];
 const BACK: [Option<f64>; 4] = [Some(0.003), Some(0.005), Some(0.01), None];
 const TAKES: [Take; 4] = [
@@ -282,7 +287,7 @@ fn sums(deals: &[Deal<'_>]) -> Sums {
         }
         s.fall += fall / 4.0;
     }
-    let n = daily.len() as f64;
+    let n = num(daily.len());
     let mean = daily.iter().sum::<f64>() / n;
     let sd = (daily.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0)).sqrt();
     s.sharpe = if sd > 0.0 {
@@ -310,21 +315,24 @@ fn band(deals: &[Deal<'_>]) -> (f64, f64, f64) {
                     state ^= state << 13;
                     state ^= state >> 7;
                     state ^= state << 17;
-                    v.get((state % v.len().max(1) as u64) as usize)
-                        .copied()
-                        .unwrap_or(0.0)
+                    v.get(
+                        usize::try_from(state % u64::try_from(v.len().max(1)).unwrap_or(1))
+                            .unwrap_or(0),
+                    )
+                    .copied()
+                    .unwrap_or(0.0)
                 })
                 .sum()
         })
         .collect();
     draws.sort_by(f64::total_cmp);
-    let at = |q: f64| {
+    let at = |per_mille: usize| {
         draws
-            .get(((draws.len() - 1) as f64 * q) as usize)
+            .get((draws.len() - 1) * per_mille / 1_000)
             .copied()
             .unwrap_or(0.0)
     };
-    (sum, at(0.025), at(0.975))
+    (sum, at(25), at(975))
 }
 
 /// The three coins the row earns most on.
@@ -394,8 +402,8 @@ fn main_tables(
             s.fall,
             s.fall / DEPOSIT * 100.0,
             s.sharpe,
-            s.n as f64 / 4.0,
-            s.won as f64 / s.n.max(1) as f64 * 100.0,
+            num(s.n) / 4.0,
+            num(s.won) / num(s.n.max(1)) * 100.0,
             s.plus,
             s.minus,
             s.plus / -s.minus,
@@ -406,7 +414,7 @@ fn main_tables(
             "| {name} | {:.1} | {:.1} | {:.1} | {} | {} | {:.0} | {:.0} | {diff:+.0} | {lo:+.0} .. {hi:+.0} | {:.0} |",
             s.worst,
             s.best,
-            s.big as f64 / 4.0,
+            num(s.big) / 4.0,
             s.run,
             months(&s),
             s.long,
@@ -478,21 +486,21 @@ fn naked_tables(orders: &[Order], done: &[Done], rows: &[(String, Row)]) -> [Str
             let _ = writeln!(
                 one,
                 "| {trigger} | {:.0} | {:.0} | {:.0} | {:.0} |",
-                filled.len() as f64 / 4.0,
-                stood as f64 / filled.len().max(1) as f64 * 100.0,
-                never.len() as f64 / 4.0,
-                sent as f64 / never.len().max(1) as f64 * 100.0,
+                num(filled.len()) / 4.0,
+                num(stood) / num(filled.len().max(1)) * 100.0,
+                num(never.len()) / 4.0,
+                num(sent) / num(never.len().max(1)) * 100.0,
             );
         }
-        let naked = |v: &[&Deal<'_>]| v.iter().filter(|d| d.r.naked > 0.0).count() as f64 / 4.0;
+        let naked = |v: &[&Deal<'_>]| num(v.iter().filter(|d| d.r.naked > 0.0).count()) / 4.0;
         let (f, n) = (naked(&filled), naked(&never));
         let pnl: f64 = deals.iter().map(|d| d.r.naked_pnl).sum::<f64>() / 4.0;
-        let stopped = deals.iter().filter(|d| d.r.naked_stopped).count() as f64 / 4.0;
+        let stopped = num(deals.iter().filter(|d| d.r.naked_stopped).count()) / 4.0;
         let market = pick(orders, done, 1, i, true);
         let _ = writeln!(
             two,
             "| {name} | {f:.1} | {n:.1} | {:.1} | {pnl:+.1} | {stopped:.1} | {:+.1} | {:.0} |",
-            (f + n) * 4.0 / deals.len().max(1) as f64 * 100.0,
+            (f + n) * 4.0 / num(deals.len().max(1)) * 100.0,
             market.iter().map(|d| d.r.naked_pnl).sum::<f64>() / 4.0,
             sums(&market).usd,
         );
@@ -500,9 +508,9 @@ fn naked_tables(orders: &[Order], done: &[Done], rows: &[(String, Row)]) -> [Str
     [one, two]
 }
 
-fn quantile(v: &mut [f64], q: f64) -> f64 {
+fn quantile(v: &mut [f64], percent: usize) -> f64 {
     v.sort_by(f64::total_cmp);
-    v.get(((v.len().saturating_sub(1)) as f64 * q) as usize)
+    v.get(v.len().saturating_sub(1) * percent / 100)
         .copied()
         .unwrap_or(0.0)
 }
@@ -526,15 +534,15 @@ fn attack(orders: &[Order], done: &[Done], rows: &[(String, Row)]) -> String {
     let _ = writeln!(
         t,
         "(c) lots with a taker's print 2 % our way under 4 ms after the fill: {:.0} of {:.0} ({:.0} %); $ per such lot p10 / p25 / median / p75 / p90: {:.0} / {:.0} / {:.0} / {:.0} / {:.0}; records {:.0}; $ in all (a grid) {:.0}\n",
-        with as f64 / 4.0,
-        lots.len() as f64 / 4.0,
-        with as f64 / lots.len().max(1) as f64 * 100.0,
-        quantile(&mut usd, 0.1),
-        quantile(&mut usd, 0.25),
-        quantile(&mut usd, 0.5),
-        quantile(&mut usd, 0.75),
-        quantile(&mut usd, 0.9),
-        records as f64 / 4.0,
+        num(with) / 4.0,
+        num(lots.len()) / 4.0,
+        num(with) / num(lots.len().max(1)) * 100.0,
+        quantile(&mut usd, 10),
+        quantile(&mut usd, 25),
+        quantile(&mut usd, 50),
+        quantile(&mut usd, 75),
+        quantile(&mut usd, 90),
+        num(records) / 4.0,
         total / 4.0,
     );
     t.push_str("| row | gain to live $ | IRYS | POWER | ten best days | without IRYS and POWER | without the ten days | on live's losers $ | winners cut short $ | winners improved $ | live winners' plus $ |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
