@@ -1,0 +1,5 @@
+gate: the post of 2026-10-01 02:45:13.435 heard 894 ms after the stamp, down
+1000000BOB	-5.118 (asked -5.12), funding -0.0000
+PROMPT	+9.900 (asked +9.90), funding -0.0000
+PUMPBTC	-6.561 (asked -6.56), funding -0.0000
+together -0.593 (asked -0.59): PASS
