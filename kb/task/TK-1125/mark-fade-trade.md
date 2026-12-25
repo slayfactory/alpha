@@ -107,6 +107,7 @@ The stop is the large step down: it takes half of what was left. It is two thing
 Partial fills: filling only what printed beyond the limit by the time the market order comes gives +700 $ instead of +721.
 
 **Both on one deposit, live first** (the live deposit book priced `--beyond-after`, four grids / 4; no engine, an upper edge): live alone +582 $ (fall -76), the wave beside it +651 (-141), both +1 233 (-134); daily mean/SD 0.59 / 0.73 / 0.85; correlation of days +0.17. The wave's fall is larger than the live one's. What «an upper edge» hides is small: about **-20 $** of live lots that fill while a wave lot stands (the verifier).
+At the live strategy's own fall the whole wave adds + 1 % to its $, a half of it + 10 %, 2 pushes O1 at a half + 53 % (the critic, 25.12, the verifier's price). 5 $ planned at the stop are 5.5 paid in the mean, 7.5 in one stop of ten, 17 in one of a hundred.
 
 ## Other checks
 
@@ -125,7 +126,7 @@ Partial fills: filling only what printed beyond the limit by the time the market
 ## Not checked
 
 - Our own order's effect on the book; others with the same stop in the same ms; our place in the book's queue.
-- The real delay of our market order in a rush. Arrival stamps from our own server.
+- The real delay of our market order in a rush. All arrival stamps are the data vendor's recorder's; our own server's lag to the row and to the last print is not measured. Each 10 ms later costs about 0.02 $ a lot.
 - A pause for a coin after stops in a row (seen on these lots; a page of its own).
 - Whether the exchange lets the live order and ours stand on 500 $.
 - The closed half (spent) and new days.
