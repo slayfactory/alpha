@@ -32,34 +32,34 @@ pub struct Args {
     pub threads: usize,
 }
 
-struct Lot {
-    grid: usize,
-    fields: Vec<String>,
-    coin: String,
-    sd: f64,
-    t_in: i64,
-    p_in: f64,
-    t_out: i64,
-    p_out: f64,
-    how: u8,
-    net_bps: f64,
-    net_usd: f64,
-    mfe: f64,
-    mae: f64,
-    stop: f64,
-    armed: i64,
+pub(crate) struct Lot {
+    pub grid: usize,
+    pub fields: Vec<String>,
+    pub coin: String,
+    pub sd: f64,
+    pub t_in: i64,
+    pub p_in: f64,
+    pub t_out: i64,
+    pub p_out: f64,
+    pub how: u8,
+    pub net_bps: f64,
+    pub net_usd: f64,
+    pub mfe: f64,
+    pub mae: f64,
+    pub stop: f64,
+    pub armed: i64,
     /// the same fill's way out under 2/39/15: (time, price, how)
     alt: Option<(i64, f64, u8)>,
 }
 
 /// A way out: print time, price after the run's slippage, how, excursions.
-#[derive(Clone, Copy)]
-struct Out {
-    t: i64,
-    p: f64,
-    how: u8,
-    mfe: f64,
-    mae: f64,
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Out {
+    pub t: i64,
+    pub p: f64,
+    pub how: u8,
+    pub mfe: f64,
+    pub mae: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,7 +92,7 @@ impl Variant {
     }
 }
 
-fn key(phase: &str, coin: &str, sd: &str, t_in: &str, pos: &str, lot: &str) -> String {
+pub(crate) fn key(phase: &str, coin: &str, sd: &str, t_in: &str, pos: &str, lot: &str) -> String {
     format!("{phase} {coin} {sd} {t_in} {pos} {lot}")
 }
 
@@ -101,7 +101,7 @@ fn table(path: &Path) -> Result<(Vec<String>, Vec<String>)> {
     Ok((head, lines.collect::<std::io::Result<_>>()?))
 }
 
-fn fine_set(path: &Path) -> Result<HashSet<String>> {
+pub(crate) fn fine_set(path: &Path) -> Result<HashSet<String>> {
     let (head, lines) = table(path)?;
     let at = tsv::places(&head, ["phase", "coin", "sd", "t_in_ms", "pos", "lot"])?;
     lines
@@ -119,10 +119,18 @@ const COLS: [&str; 15] = [
 ];
 
 fn read_lots(a: &Args) -> Result<(Vec<String>, Vec<Lot>)> {
-    let fine = fine_set(&a.fine)?;
+    read_lots_of(&a.runs, &a.alt, Some(&fine_set(&a.fine)?))
+}
+
+/// The lots of the live cell in the run directories, one a grid; `fine` = only those of that set.
+pub(crate) fn read_lots_of(
+    runs: &[PathBuf],
+    alt_runs: &[PathBuf],
+    fine: Option<&HashSet<String>>,
+) -> Result<(Vec<String>, Vec<Lot>)> {
     let mut lots = Vec::new();
     let mut head_out = Vec::new();
-    for (grid, dir) in a.runs.iter().enumerate() {
+    for (grid, dir) in runs.iter().enumerate() {
         let (rhead, rr) = table(&dir.join("rr-lots.tsv"))?;
         let rat = tsv::places(
             &rhead,
@@ -136,7 +144,7 @@ fn read_lots(a: &Args) -> Result<(Vec<String>, Vec<Lot>)> {
             }
         }
         let mut alt = HashMap::new();
-        if let Some(d) = a.alt.get(grid) {
+        if let Some(d) = alt_runs.get(grid) {
             let (ahead, rows) = table(&d.join("fills.tsv"))?;
             let at = tsv::places(
                 &ahead,
@@ -161,7 +169,7 @@ fn read_lots(a: &Args) -> Result<(Vec<String>, Vec<Lot>)> {
             let [cell, phase, job, coin, pos, lot, sd, t_in, p_in, t_out, p_out, how, net_bps, net_usd, mfe] =
                 tsv::fields(l, &at)?;
             if tsv::parse::<u32>(cell)? != LIVE
-                || !fine.contains(&key(phase, coin, sd, t_in, pos, lot))
+                || fine.is_some_and(|f| !f.contains(&key(phase, coin, sd, t_in, pos, lot)))
             {
                 continue;
             }
@@ -393,7 +401,7 @@ fn ways(
 }
 
 /// The row of `fills.tsv` with the new way out.
-fn row(head: &[String], l: &Lot, cell: u32, w: Out) -> Result<String> {
+pub(crate) fn row(head: &[String], l: &Lot, cell: u32, w: Out) -> Result<String> {
     let mut f = l.fields.clone();
     let mut set = |name: &str, v: String| -> Result<()> {
         let i = head
@@ -421,7 +429,7 @@ fn row(head: &[String], l: &Lot, cell: u32, w: Out) -> Result<String> {
     Ok(f.join("\t"))
 }
 
-fn grid_dir(run: &Path) -> Result<String> {
+pub(crate) fn grid_dir(run: &Path) -> Result<String> {
     Ok(run
         .file_name()
         .and_then(|n| n.to_str())
@@ -430,7 +438,13 @@ fn grid_dir(run: &Path) -> Result<String> {
 }
 
 /// `fills.tsv` of one grid under `dir`, the other files of the stored run linked beside it.
-fn write_run(dir: &Path, stored: &Path, head: &[String], rows: &str, all: bool) -> Result<()> {
+pub(crate) fn write_run(
+    dir: &Path,
+    stored: &Path,
+    head: &[String],
+    rows: &str,
+    all: bool,
+) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(
         dir.join("fills.tsv"),
@@ -455,8 +469,9 @@ fn write_run(dir: &Path, stored: &Path, head: &[String], rows: &str, all: bool) 
 
 /// `f` over every lot with its coin's prints (from the warm-up of the averages on), the coins shared out over the threads: the
 /// results in the order of the lots, and each thread's state.
-fn per_lot<R: Send + Default + Clone, S: Send + Default>(
-    a: &Args,
+pub(crate) fn per_lot<R: Send + Default + Clone, S: Send + Default>(
+    ticks: &Path,
+    threads: usize,
     lots: &[Lot],
     longest: i64,
     f: impl Fn(&Prints<'_>, usize, &Lot, &mut S) -> Result<R> + Sync,
@@ -466,7 +481,7 @@ fn per_lot<R: Send + Default + Clone, S: Send + Default>(
         coins.entry(&l.coin).or_default().push(i);
     }
     let coins: Vec<(&str, Vec<usize>)> = coins.into_iter().collect();
-    let threads = a.threads.max(1);
+    let threads = threads.max(1);
     type Done<R, S> = Result<(Vec<(usize, R)>, S)>;
     let done: Vec<Done<R, S>> = std::thread::scope(|s| {
         let hs: Vec<_> = (0..threads)
@@ -484,7 +499,7 @@ fn per_lot<R: Send + Default + Clone, S: Send + Default>(
                             .map(|l| (l.t_in + longest + AFTER_MS).div_euclid(86_400_000))
                             .max()
                             .unwrap_or(0);
-                        let mut tape = CoinTape::with_last_day(&a.ticks, coin, last_day);
+                        let mut tape = CoinTape::with_last_day(ticks, coin, last_day);
                         for i in of {
                             let l = lots.get(i).context("no lot")?;
                             let (slice, _, bm) = tape.slice_usd_bm(
@@ -541,25 +556,31 @@ pub fn run(a: &Args) -> Result<Gate> {
     let longest = lots.iter().map(|l| l.t_out - l.t_in).max().unwrap_or(0);
 
     // first pass: the colour's turn of every lot, as if there were no stop, under each offset of the bars
-    let (turns, _) = per_lot(a, &lots, longest, |prints, _, l, (): &mut ()| {
-        Ok(OFFSETS.map(|off| {
-            let b = bars(
-                prints.t,
-                prints.p,
-                off,
-                LIVE_SET,
-                l.t_in,
-                l.t_in + longest + AFTER_MS - 2 * BAR_MS,
-            );
-            break_at(&b, off, l.sd, l.t_in).map(|s| {
-                let send = s.max(l.t_in + NEWS_MS);
-                let out = prints
-                    .own_from(l.sd, send + FLIGHT_MS)
-                    .and_then(|k| prints.t.get(k).copied());
-                (send - l.t_in, out)
-            })
-        }))
-    })?;
+    let (turns, _) = per_lot(
+        &a.ticks,
+        a.threads,
+        &lots,
+        longest,
+        |prints, _, l, (): &mut ()| {
+            Ok(OFFSETS.map(|off| {
+                let b = bars(
+                    prints.t,
+                    prints.p,
+                    off,
+                    LIVE_SET,
+                    l.t_in,
+                    l.t_in + longest + AFTER_MS - 2 * BAR_MS,
+                );
+                break_at(&b, off, l.sd, l.t_in).map(|s| {
+                    let send = s.max(l.t_in + NEWS_MS);
+                    let out = prints
+                        .own_from(l.sd, send + FLIGHT_MS)
+                        .and_then(|k| prints.t.get(k).copied());
+                    (send - l.t_in, out)
+                })
+            }))
+        },
+    )?;
     // the offset of a grid is the one that replays its stored colour exits
     let mut offsets = Vec::new();
     let mut replay = String::from("grid\toffset\texits replayed\tof\tlots without a turn\n");
@@ -608,14 +629,20 @@ pub fn run(a: &Args) -> Result<Gate> {
         );
     }
 
-    let (ws, gates) = per_lot(a, &lots, longest, |prints, i, l, gate: &mut Gate| {
-        let w = ways(prints, l, &variants, &dealt, i, gate)?;
-        // three lots by hand: the raw prints of a fixed pick
-        if i % (lots.len() / 3).max(1) == 7 {
-            gate.hand.push(hand(prints, l, &w));
-        }
-        Ok(w)
-    })?;
+    let (ws, gates) = per_lot(
+        &a.ticks,
+        a.threads,
+        &lots,
+        longest,
+        |prints, i, l, gate: &mut Gate| {
+            let w = ways(prints, l, &variants, &dealt, i, gate)?;
+            // three lots by hand: the raw prints of a fixed pick
+            if i % (lots.len() / 3).max(1) == 7 {
+                gate.hand.push(hand(prints, l, &w));
+            }
+            Ok(w)
+        },
+    )?;
     let all = ws;
     let mut gate = Gate::default();
     for g in gates {

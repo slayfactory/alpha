@@ -12,7 +12,7 @@ pub mod fade;
 mod lots;
 mod record;
 mod results;
-mod rows;
+pub mod rows;
 mod stats;
 
 use alpha::wickentry::book::store::{self, LevelAsk, Stored};
