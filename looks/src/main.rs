@@ -17,6 +17,7 @@ mod pulled;
 mod spent;
 mod spotmarket;
 mod upbit;
+mod upbitpast;
 mod usdcpair;
 mod wallfive;
 
@@ -410,8 +411,14 @@ enum Cmd {
     Usdcpair(usdcpair::Args),
     /// TK-1127 H-559: the exchange's announcements beside the blows and the live lots (`notices/`)
     Notices(notices::Args),
+    /// TK-1127 H-570: the hour after the first jump of a notice, the seen days (`notices/seen.rs`)
+    NoticesSeen(notices::seen::Args),
+    /// TK-1127 H-570: the posts of 2024 - 2025, counted blind (`notices/past.rs`)
+    NoticesPast(notices::past::Args),
     /// TK-1127 H-567: what is left after Upbit's notice on Binance's futures (`upbit/`)
     Upbit(upbit::Args),
+    /// TK-1127 H-569: the same notices on 2024 - 2025 from the public archive, two words (`upbitpast/`)
+    UpbitPast(upbitpast::Args),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -501,6 +508,18 @@ fn main() -> Result<()> {
         Cmd::MarkMech(a) => markmech::run(&a),
         Cmd::Notices(a) => {
             println!("{}", notices::run(&a)?);
+            Ok(())
+        }
+        Cmd::UpbitPast(a) => {
+            println!("{}", upbitpast::run(&a)?);
+            Ok(())
+        }
+        Cmd::NoticesSeen(a) => {
+            println!("{}", notices::seen::run(&a)?);
+            Ok(())
+        }
+        Cmd::NoticesPast(a) => {
+            println!("{}", notices::past::run(&a)?);
             Ok(())
         }
         Cmd::Upbit(a) => {

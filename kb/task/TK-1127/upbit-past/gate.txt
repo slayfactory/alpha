@@ -1,0 +1,22 @@
+gate: seen pairs 31 read, without h 1, first second under 3 % 1, won heard 15, other heard 14
+row	pairs	days	no_entry	far	near	neither	paid	paid_pct	paid_lo	paid_hi	mean_pct	mean_lo	mean_hi	usd_500_model
+won h+5 3/1.5 first	15	14	0	9	6	0	9	60.0	33.3	85.7	+0.92	-0.47	+2.18	+4.6
+won h+5 3/1.5 worst	15	14	0	7	8	0	7	46.7	21.4	71.4	+0.59	-0.49	+1.66	+2.9
+won h+30 10/5 first	15	14	0	9	5	1	10	66.7	40.0	87.5	+4.67	+0.92	+7.91	+23.3
+won h+30 10/5 worst	15	14	0	9	5	1	10	66.7	40.0	87.5	+4.57	+0.76	+7.88	+22.8
+won pinned h+5 10/5 first	10	9	0	9	1	0	9	90.0	66.7	100.0	+8.56	+5.42	+9.90	+42.8
+won pinned-and-5pct h+5 10/5 first	10	9	0	9	1	0	9	90.0	66.7	100.0	+8.56	+5.42	+9.90	+42.8
+won pinned h+5 10/5 worst	10	9	0	8	2	0	8	80.0	50.0	100.0	+6.86	+2.28	+9.90	+34.3
+won pinned-and-5pct h+5 10/5 worst	10	9	0	8	2	0	8	80.0	50.0	100.0	+6.86	+2.28	+9.90	+34.3
+other h+5 3/1.5 first	14	8	0	2	12	0	2	14.3	0.0	41.7	-0.92	-1.64	+0.39	-4.6
+other h+5 3/1.5 worst	14	8	0	1	13	0	1	7.1	0.0	27.3	-1.51	-2.07	-0.59	-7.6
+other h+30 10/5 first	14	8	0	2	5	7	7	50.0	17.6	81.8	+0.41	-2.72	+3.52	+2.0
+other h+30 10/5 worst	14	8	0	1	7	6	5	35.7	11.1	58.8	-1.12	-3.44	+1.59	-5.6
+other pinned h+5 10/5 first	2	2	0	0	1	1	1	50.0	0.0	100.0	-0.65	-4.39	+3.09	-3.2
+other pinned-and-5pct h+5 10/5 first	2	2	0	0	1	1	1	50.0	0.0	100.0	-0.65	-4.39	+3.09	-3.2
+other pinned h+5 10/5 worst	2	2	0	0	2	0	0	0.0	0.0	0.0	-5.34	-5.48	-5.19	-26.7
+other pinned-and-5pct h+5 10/5 worst	2	2	0	0	2	0	0	0.0	0.0	0.0	-5.34	-5.48	-5.19	-26.7
+won with h (the critic's 16) h+5 3/1.5 first	16	15	0	9	6	1	10	62.5	37.5	86.7	+0.89	-0.38	+2.04	+4.4
+won with h (the critic's 16) h+5 3/1.5 worst	16	15	0	7	8	1	8	50.0	26.7	73.3	+0.57	-0.43	+1.54	+2.9
+won with h (the critic's 16) h+30 10/5 first	16	15	0	9	5	2	11	68.8	41.2	88.9	+4.41	+0.73	+7.54	+22.0
+won with h (the critic's 16) h+30 10/5 worst	16	15	0	9	5	2	11	68.8	41.2	88.9	+4.31	+0.57	+7.52	+21.6

@@ -141,7 +141,7 @@ fn stamp_at(s: &str) -> Option<i64> {
 }
 
 /// The times of effect a line says in UTC, from the release to 30 days after it.
-fn line_times(line: &str, release: i64) -> Vec<i64> {
+pub(crate) fn line_times(line: &str, release: i64) -> Vec<i64> {
     if !line.contains("UTC") {
         return Vec::new();
     }
@@ -182,7 +182,8 @@ pub fn kind(catalog: i64, title: &str) -> &'static str {
     } else if has("monitoring tag") || has("seed tag") {
         "tag"
     } else if catalog == 161 || has("delist") {
-        if has("alpha") {
+        // «ALPHA» is also a ticker: only the product's own name makes a removal from Binance Alpha
+        if has("binance alpha") {
             "alpha_remove"
         } else if has("futures") || has("perpetual") {
             "delist_futures"

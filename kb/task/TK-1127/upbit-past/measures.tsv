@@ -1,0 +1,3 @@
+word	trades	net_sum_pct	gross_profit_pct	gross_loss_pct	max_drawdown_pct	sharpe_per_trade	best_pct	worst_pct	losses_in_row	win_pct	for_middle	for_worst	against_middle	against_worst	sum_usd_500_model
+word 1	73	-167.7	+101.1	-268.8	213.1	-0.45	+9.90	-7.46	22	21	3.16	65.2	-7.47	-37.0	-839
+word 2	39	-13.6	+111.9	-125.5	36.6	-0.05	+9.90	-6.48	6	31	7.89	116.0	-7.31	-18.6	-68

@@ -2,8 +2,8 @@
 //! Binance's futures. A blind count: no money, no lot, no exit. The pairs of notice and contract are read from a table written before
 //! any price (`upbit-notices/pairs.tsv`); days 1 October - 18 December 2026 only.
 
-mod measure;
-mod stat;
+pub(crate) mod measure;
+pub(crate) mod stat;
 mod tables;
 
 #[cfg(test)]
@@ -104,11 +104,11 @@ fn kind_of(upbit_kind: &str, kind: &str) -> Option<&'static str> {
     })
 }
 
-/// The pairs read, and (contract, stamp) of every row of the table that has a contract.
-pub type Table = (Vec<Pair>, Vec<(String, i64)>);
+/// The pairs read, and every row's coin with its stamp.
+type PairsAndRows = (Vec<Pair>, Vec<(String, i64)>);
 
 /// The pairs read (contract trading and the same coin) and every row's coin with its stamp (the busy days).
-pub fn read_pairs(path: &Path) -> Result<Table> {
+pub fn read_pairs(path: &Path) -> Result<PairsAndRows> {
     let names = [
         "id",
         "stamp_ms",
