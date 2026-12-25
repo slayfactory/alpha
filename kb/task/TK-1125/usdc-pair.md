@@ -88,3 +88,17 @@ USDC-margined perpetuals, ordinary account: maker 0.0000 %, taker 0.0400 % (0.03
 - **The question a $ page must answer first:** of the gaps, those where a resting order moved with the USDT price would be filled and then closes (the back-within-100 ms kind, 495 of the 604) against those where the fill is the start of the move.
 - Delisting days, rate spikes (watch USDCUSDT) and crash nights are to be counted apart from the ordinary day.
 - Coarse-step coins hold most of the gaps but small $ (median of «stood» 202 $ against 2 148 $ on fine step): the step is to be a column of any $ page.
+
+## The pierced order (link 2): blind, before the word
+
+The critic's next step (`usdc-pair-trade-draft.md`, first lines). Code: `looks/src/usdcpair/{pierce,episodes,books,word,wordtables}.rs`, `alpha-look usdcpair --pierce blind|word`. Blind counts: `usdc-pair/pierce_blind.md`; every episode: `usdc-pair/pierce_episodes.tsv`.
+
+Owner: «поверхностные выводы ложно положителные ложноотрицательные не нужны» · «только если пробуешь не упарывайся жестко. сначала мвп собирай».
+
+Fixed before any quote is compared with our price:
+
+- The critic's order machine as it is: D 1 % (and 0.5 %), moved at D / 5, 4 ms, one lot a coin, the open half (blocks 1, 2, 3, 5, 6, 8, 10, 11, 12, 17, 21, 23, 26, 27), no listing week, PNUTUSDC out from 15 December 11:15 UTC. His counts come back exactly: D 1 %: 269 / 61 / **208**, 232 fills, 114 good and 25 gone; D 0.5 %: 1 604 / 583 / **1 021**, 1 970 fills.
+- **Window:** from the first USDT ms at which the fair stands beyond our price, 4 ms. The state of the book standing then, and every state stamped inside the window.
+- **Hit:** the best opposite quote at our price or through it. **No book:** no book message in the 1 s before; such an episode is not a hit and stays in the 208.
+- **The word:** «the stale order is hit» = hit in more than half of the 208; share with its band over coin-days (4 000 draws, seed 1). D 0.5 %: 300 of the 1 021 drawn with seed 1.
+- **Books:** the vendor's hour files (`CRYPTOHFTDATA_API_KEY`), 360 coin-hour files of 35 contracts, none absent, 1.1 GB in `/dev/shm/tk1125-usdc-books`. Between two messages: median 38 ms, 10th percentile 15, 1st 3 (not a 100 ms batch); no chain break. Age of the book at the pass: median 26 ms, 90th 129. No book in the 1 s before: 15 of 208 and 14 of 300.
