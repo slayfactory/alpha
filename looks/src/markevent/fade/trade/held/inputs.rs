@@ -116,7 +116,7 @@ pub fn their_line(line: &str) -> Result<Option<(usize, Key, f64)>> {
     Ok(Some((stop, key, money)))
 }
 
-fn theirs(path: &Path) -> Result<HashMap<(usize, Key), f64>> {
+pub(super) fn theirs(path: &Path) -> Result<HashMap<(usize, Key), f64>> {
     let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
     let mut out = HashMap::new();
     for line in text.lines() {

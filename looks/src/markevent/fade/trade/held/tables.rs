@@ -461,13 +461,12 @@ fn range(out: &mut String, label: &str, v: &[Val<'_>], key: &dyn Fn(&Val<'_>) ->
 
 /// Held less others of our price without a band: `(difference, held lots)`.
 fn plain<'a, 'b: 'a>(v: impl Iterator<Item = &'a Val<'b>>) -> (f64, usize) {
-    let mut s = [(0.0, 0usize); 2];
+    let (mut h, mut o) = ((0.0, 0usize), (0.0, 0usize));
     for x in v {
-        let e = &mut s[usize::from(!x.held)];
+        let e = if x.held { &mut h } else { &mut o };
         e.0 += x.ours.money();
         e.1 += 1;
     }
-    let [h, o] = s;
     (h.0 / n(h.1) - o.0 / n(o.1), h.1)
 }
 

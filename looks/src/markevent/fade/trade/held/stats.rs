@@ -106,6 +106,7 @@ fn band(lots: &[Lot], block: bool) -> (f64, f64) {
 pub fn diff(lots: &[Lot]) -> Diff {
     let s = sums(lots);
     let [a, b, c, d] = s;
+    let held = lots.iter().filter(|l| l.held).count();
     let (cd, blocks) = (band(lots, false), band(lots, true));
     let (lo, hi) = if blocks.1 - blocks.0 > cd.1 - cd.0 {
         blocks
@@ -116,20 +117,11 @@ pub fn diff(lots: &[Lot]) -> Diff {
         d: diff_of(&s),
         lo,
         hi,
-        held: usize::try_from(int(b)).unwrap_or(0),
-        other: usize::try_from(int(d)).unwrap_or(0),
+        held,
+        other: lots.len() - held,
         held_usd: a / b,
         other_usd: c / d,
     }
-}
-
-fn int(x: f64) -> i64 {
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "a count of lots held in a float"
-    )]
-    let y = x.round() as i64;
-    y
 }
 
 /// The fifth (0..5) of each value by its rank; ties keep their order.

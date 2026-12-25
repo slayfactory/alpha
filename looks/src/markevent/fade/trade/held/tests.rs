@@ -127,9 +127,13 @@ fn a_closed_day_is_refused() {
     assert!(open_only([open].into_iter()).is_ok());
     assert!(open_only([open, closed].into_iter()).is_err());
     let line = format!("R\tAAA\t{closed}\t1\t1\tO1\t1\t500\t1\t1\t1\t1\t1\tx\t0\t0\t0\t0\t2.0\t0");
-    // the line reads; the file's reader puts it through the same door
     let got = inputs::their_line(&line).ok().flatten();
     assert_eq!(got.map(|x| (x.0, x.2)), Some((super::ONE, 10.0)));
+    // and the file's reader refuses it
+    let path = std::env::temp_dir().join(format!("tk1125-held-{}.tsv", std::process::id()));
+    assert!(std::fs::write(&path, &line).is_ok());
+    assert!(inputs::theirs(&path).is_err());
+    assert!(std::fs::remove_file(&path).is_ok());
 }
 
 #[test]
