@@ -8,6 +8,8 @@
 - Depends on the start and the barrier: h + 2 s 8 of 12; **h + 30 s 5 of 12**; + 2 / - 1 from h + 5 s 7 of 12 (p 0.066); + 5 / - 2.5 9 of 12.
 - The same minutes on other days: 45 up, 198 down, 751 neither (19 of 100). Own jumps of the same coins: 3 up, 10 down (23).
 
+- **With the kind per coin from Upbit's text the word is not met:** 9 of 15 decided (60 of 100, p 0.031; 17 pairs, 16 moved, 1 neither). Section below.
+
 ## Counts 1 - 2 (`word.txt`, `per-pair.tsv`)
 | kind | pairs | moved 1 % in 120 s | moved 2 % | median h, ms | jump with the news | median jump, % | moved in 120 s before |
 |---|---|---|---|---|---|---|---|
@@ -35,6 +37,35 @@ The first jump of the won pairs is many prints, not one: 91 - 6 978 prints in th
 | urge | 6 | 3 / 2 / 1 | - 0.1 | + 0.4 | + 1.0 | + 1.7 | + 3.2 | - 1.7 |
 | caution off | 2 | 1 / 1 / 0 | + 10.1 | + 6.0 | + 11.7 | + 13.8 | + 23.7 | - 1.8 |
 
+## Second table: kind per coin from the text (read after the first table; the texts were read without prices, but the split is after the fact)
+The texts were read by the coordinator (not checked here: Upbit is not requested). Column `market_text` in `pairs.tsv`; `rows-text.tsv`, `word-text.txt`. Won gains ON, STABLE, NOT, BNB (RITUAL has no contract): ON down, STABLE down, NOT up, BNB moved no 1 %.
+
+| won, from h + 5 s, + 3 / - 1.5 | pairs moved | up / down / neither | way 60 m, median | own page's table |
+|---|---|---|---|---|
+| all | 16 | **9 / 6 / 1** | + 17.5 | 8 / 4 / 1 |
+| from h + 2 s; h + 30 s | 16 | 9 / 6 / 1; 7 / 8 / 1 | + 16.3; + 12.3 | 8 / 4; 5 / 7 |
+| + 2 / - 1; + 5 / - 2.5 (h + 5 s) | 16 | 9 / 6 / 1; 11 / 4 / 1 | + 17.5 | 7 / 5; 9 / 3 |
+| step < 0.01 %; >= 0.01 % | 5; 11 | 2 / 2 / 1; 7 / 4 / 0 | + 13.0; + 22.0 | 2 / 1; 6 / 3 |
+| jump < 14.42 %; >= | 8; 8 | 3 / 4 / 1; 6 / 2 / 0 | + 17.5; + 18.7 | 3 / 2; 5 / 2 |
+| largest jump out | 15 | 8 / 6 / 1 | + 22.0 | 7 / 4 |
+| other days; own jumps (4 pairs) | 16 | 51 / 232 / 942; 3 / 12 / 45 | 0.0; 0.0 | 45 / 198; 3 / 10 |
+
+Other new without them: 14 pairs.
+
+## Our price: first taker print of our side at or after the moment (buyer's for up), way from it, no costs
+| kinds by | kind | from h + | pairs | ms waited, median | way 1 / 5 / 30 / 60 m, median | over 0 at 60 m | least at 60 m | furthest against in 60 m |
+|---|---|---|---|---|---|---|---|---|
+| page | won | 5 s | 13 | 16 | + 6.4 / + 8.7 / + 13.5 / + 13.0 | 10 of 13 | - 15.6 | - 16.2 |
+| page | won | 30 s | 13 | 14 | + 3.6 / + 2.0 / + 10.1 / + 6.9 | 9 of 13 | - 24.6 | - 25.6 |
+| page | other new | 5 s | 17 | 49 | - 4.0 / - 2.9 / - 2.4 / - 1.5 | 8 of 17 | - 10.1 | - 13.0 |
+| page | other new | 30 s | 17 | 59 | - 1.1 / - 1.4 / + 0.2 / + 0.8 | 12 of 17 | - 6.1 | - 7.9 |
+| text | won | 5 s | 16 | 22 | + 8.5 / + 8.8 / + 14.6 / + 17.4 | 13 of 16 | - 15.6 | - 16.2 |
+| text | won | 30 s | 16 | 15 | + 4.1 / + 3.6 / + 11.8 / + 12.3 | 12 of 16 | - 24.6 | - 25.6 |
+| text | other new | 5 s | 14 | 52 | - 5.2 / - 4.2 / - 3.9 / - 2.3 | 5 of 14 | - 10.1 | - 13.0 |
+| text | other new | 30 s | 14 | 85 | - 1.2 / - 2.1 / - 0.7 / + 0.7 | 9 of 14 | - 6.1 | - 7.9 |
+
+Median adverse from our price, h + 5 s: won - 1.7 (page), - 1.9 (text); per pair in `per-pair.tsv` (`tk_*`).
+
 ## Count 4: behind the notices (`behind.tsv`)
 | kind (pairs) | blows of 5 % in 5 s / 60 s / 10 min / 60 min (pairs with one) | live lots within 60 s (pairs) |
 |---|---|---|
@@ -55,7 +86,7 @@ No lot entered later than 60 s. Beside the count: 24 of the 28 lots have `sd` = 
 - Ruled «same coin» with a reason in the table: MEME2 (Memecoin), US (Talus), ON (Orochi), LIT (Lighter), MANTRA (renamed OM). No doubt left.
 
 ## Attacked
-- **Three pairs by hand** from Binance's public aggTrades files (not the tick store): NMR, GTC, KAIA. h (1042, 1372, 1121 ms), jump (+ 14.28, + 9.44, + 14.99 %), first barrier (down, up, down), furthest for and against: all equal.
+- **Three pairs by hand** from Binance's public aggTrades files (not the tick store): NMR, GTC, KAIA. h (1042, 1372, 1121 ms), jump (+ 14.28, + 9.44, + 14.99 %), first barrier (down, up, down), furthest for and against: all equal. Our taker price at h + 5 s: ms waited (1, 658, 3) and way at 60 m equal too.
 - By month (won, decided): October 5 up 3 down, November 1 up (1 neither), December 2 up 1 down. No coin appears twice.
 - **After the fact, not on the page:** new KRW listings 2 up 2 down 1 neither, KRW added to a listed coin 6 up 2 down. At 60 min 10 of 13 are still past the h + 5 s price; 3 of the 4 «down» pairs later ran over + 3 %.
 
@@ -64,14 +95,15 @@ No lot entered later than 60 s. Beside the count: 24 of the 28 lots have `sd` = 
 2. The way of «other new» is read as up (the page does not say).
 3. «Largest pair» = the largest first jump. The jump is from the last print of an earlier millisecond than h.
 4. Own jumps are 60 min apart and spread evenly when over 50; a notice's «day» is the UTC day of its stamp.
+5. The second table is in its own files; `rows.tsv` has 4 more columns for the taker rows; a taker print is waited for 10 min at most.
 
 ## Not checked
-Upbit's and Bithumb's own prices and lists (not requested); whether we can hear a notice within 5 s (no feed); spread, depth and slippage after a 14 % jump; delisted contracts' coins; any other period.
+Upbit's and Bithumb's own prices and lists (not requested); whether we can hear a notice within 5 s (no feed); spread, depth and slippage after a 14 % jump; delisted contracts' coins; any other period; size at our taker print (one print, not a fill).
 
 ## What to try next
-1. The same count, unchanged, on other days (won notices before October): 12 decided pairs cannot carry more than «candidate».
+1. The same count, unchanged, on other days (won notices before October), with the kind per coin fixed beforehand: 8 of 12 and 9 of 15 cannot carry more than «candidate».
 2. «Other new» (BTC / USDT only) gives back: 3 up, 14 down, median - 4.2 % in 1 min. A lead found after the prices; needs its own page and other days.
 3. The feed: how many seconds after the stamp can a reader have the notice.
 4. The stick strategy enters against these jumps (count 4): a check of those lots with the notice as a label.
 
-Wall: build 2 m 14 s; the count 36 s (4 threads, peak 5 G). Run: `alpha-look upbit --pairs pairs.tsv --out tables`, srv `/data/tk1127/upbit`.
+Wall: build 1 m 29 s; the count 36 s (4 threads, peak 7.4 G). Run: `alpha-look upbit --pairs pairs.tsv --out tables`, srv `/data/tk1127/upbit`.
