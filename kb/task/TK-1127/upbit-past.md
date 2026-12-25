@@ -68,6 +68,6 @@ Book, size and queue after the jump; funding; whether a stamp was reset by a lat
 
 ## What to try next
 - What works: the first second is huge (+ 14 % middle) and 2024H1 alone was positive (7 pairs, a look). Why it stops: after h + 30 s the middle pair falls (- 3.7 % at 60 min).
-- The mirror, sold from h + 30 s with + 10 / - 5: 30 of 72 paid, - 0.65 % a trade (verifier, a look after the words). No reason for a page by itself.
+- The mirror, sold from h + 30 s with + 10 / - 5: 30 of 73 paid, - 0.70 % a trade (verifier, a look after the words). No reason for a page by itself.
 - Without won, sold from h + 30 s (+ 1.51 %, band over zero not met, does not decide): a row for new days.
 - The seen 2026 pairs (+ 4.57 %) against 2024 - 2025 (- 2.30 %): whether the market changed is answered only by new pairs, a post every 3 days.
