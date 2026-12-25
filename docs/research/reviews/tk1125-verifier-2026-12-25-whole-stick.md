@@ -63,3 +63,13 @@ Items 51 and 52 agree with L-1150, L-1151 and their pages.
 The look at Alpha's live prices in `chain-pools.md` (13 rows; its files are on srv) and row 21 of `mark-study.md` beyond its page and the bank; the coordinator's own table in `burst-order-draft.md` beyond the critic's gate (ten rows the same to a point); the critics' codes were not rerun.
 
 Development: what stands of the day is the late fill, + 0.13 R a lot against + 0.64, a difference of + 0.51 and + 0.49 without the evening; the new-days row now asks it first.
+
+## Re-check @ 83efc90ffdcb92ed523887a54e8c153352fc72e0: LAND
+- **Texts:** all eight are in. 1, 2, 3, 5, 6, 7 as written, tip B as the page's 67 in both places (text 4), L-1153 on H-567's line. Nothing else in the card, В-376 or the new-days page was touched (word diff ca78db322 .. head).
+- **H-575 line** agrees with `futures-delist.md` and L-1159: no word, 8 posts with a trade of 15 asked, - 1.01 % a post, 3 of 8 above zero, 12 of 21 up. Its page is on the branch now.
+- **Rust:** `looks/src/notices/` is tree 12e4e894 in the head, in 6664f7153 and in 616501388. Merged into master 5ccea63d1, the head and 6664f7153 give the same `looks`, `src` and `tools/p42/tk1127` trees: outside docs and cards this branch adds only the four `life-flight` scripts. 616501388 is 6664f7153 plus eleven lines of the colleague's record.
+- **Checks:** `kb.py check` 0 errors; merges clean with master 5ccea63d1 and with 6664f7153; GC and Quality success on the head.
+- Not checked again: the numbers behind H-575 (the colleague's LAND), the rows that did not change.
+
+Scope vs owner words: «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались» - the records now say in every place what was tried, what is not reached and what stands.
+Speed first: word diff and tree hashes, no run.
