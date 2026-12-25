@@ -93,6 +93,7 @@ pub(super) fn blind_books(s: &mut String, q_: &Question, answers: &[(Key, Answer
 }
 
 pub(super) fn hit_tables(s: &mut String, q_: &Question, answers: &[(Key, Answer)]) {
+    let mut blind_side = String::from("\n### What the quote test cannot see\n\nA taker who would sell into our bid because it is there leaves no trace in a tape without it. It bears on the episodes where our price would have been first on its side.\n\n| D % | with a book | our price first on its side at the pass | of them a taker of that side printed within 4 ms | within 100 ms | a print at our very price within 1 s |\n|---|---|---|---|---|---|\n");
     let _ = writeln!(s, "\n## The pierced order\n\nHit = the best opposite quote stands at our price or through it between the ms the fair passed our price and our move's arrival.\n\n| D % | episodes | no book in 1 s | hit in 4 ms | share of all % (band over coin-days) | share of those with a book % | 8 ms | 20 ms | 100 ms | $ at our price or better when hit: median / 10th / 90th | gone again by 4 ms | hit only by a state after the pass | hit before the move already on its way |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|");
     let mut word = None;
     for (d, list) in q_.asked.books.iter().enumerate() {
@@ -138,6 +139,33 @@ pub(super) fn hit_tables(s: &mut String, q_: &Question, answers: &[(Key, Answer)
             early +=
                 usize::from(hit(e, got, (e.first.arrives - e.first.pass - 1).max(0)).is_some());
         }
+        let booked_ones: Vec<(&Episode, &Seen)> = list
+            .iter()
+            .zip(&seen)
+            .filter(|x| booked(x.1).is_some())
+            .collect();
+        let first_on_side = |e: &Episode, s: &State| {
+            if e.first.buy {
+                s.bid.is_none_or(|b| b <= e.first.px * (1.0 + 1e-9))
+            } else {
+                s.ask.is_none_or(|a| a >= e.first.px * (1.0 - 1e-9))
+            }
+        };
+        let top: Vec<&Seen> = booked_ones
+            .iter()
+            .filter(|x| booked(x.1).is_some_and(|st| first_on_side(x.0, &st)))
+            .map(|x| x.1)
+            .collect();
+        let _ = writeln!(
+            blind_side,
+            "| {} | {} | {} | {} | {} | {} |",
+            D.get(d).copied().unwrap_or(0.0) * 100.0,
+            booked_ones.len(),
+            top.len(),
+            top.iter().filter(|x| x.takers[0]).count(),
+            top.iter().filter(|x| x.takers[1]).count(),
+            booked_ones.iter().filter(|x| x.1.at_price).count(),
+        );
         let [h4, h8, h20, h100] = hits;
         let (low, high) = band(&days.values().copied().collect::<Vec<_>>());
         let _ = writeln!(
@@ -164,6 +192,7 @@ pub(super) fn hit_tables(s: &mut String, q_: &Question, answers: &[(Key, Answer)
         } else {
             "The stale order is not hit (not more than half)"
         };
+        s.push_str(&blind_side);
         let _ = writeln!(s, "\n**The word: {verdict}.** D 1 %, 4 ms: {hit} of {all} = {} % (band {low:.1} … {high:.1}); with every no-book episode counted as a hit it would be {} %.", pct(hit, all), pct(hit + none, all));
     }
 }

@@ -34,6 +34,9 @@ pub(super) struct Seen {
     pub(super) standing: Option<State>,
     /// (ms after `pass`, the state) for every state stamped in (pass, pass + 100]
     pub(super) later: Vec<(i64, State)>,
+    /// a print of the taker that hits our side inside (pass - 1, pass + 4] and (pass - 1, pass + 100], and one at our very price inside 1 s
+    pub(super) takers: [bool; 2],
+    pub(super) at_price: bool,
 }
 
 /// Our price against the opposite side: a buy of ours is hit by an ask at it or under.
@@ -285,6 +288,26 @@ impl Question<'_> {
         })?;
         out.hour = got;
         out.gaps = gaps;
+        if word {
+            let zip = thin_path(self.tape, &key.0, start.div_euclid(DAY_MS));
+            let prints = if zip.exists() {
+                thin_day(&zip)?
+            } else {
+                Vec::new()
+            };
+            for ((_, _, e), s) in mine.iter().zip(seen.iter_mut()) {
+                let x = e.first;
+                // a taker who sold hits a buy of ours
+                let hitting = |p: &&Print| p.maker == x.buy && p.t >= x.pass;
+                for (got, h) in s.takers.iter_mut().zip([4, 100]) {
+                    *got = prints.iter().filter(hitting).any(|p| p.t <= x.pass + h);
+                }
+                s.at_price = prints
+                    .iter()
+                    .filter(hitting)
+                    .any(|p| p.t <= x.pass + 1_000 && (p.p / x.px - 1.0).abs() <= 1e-9);
+            }
+        }
         out.seen = mine.iter().zip(seen).map(|(m, s)| (m.0, m.1, s)).collect();
         Ok(out)
     }
