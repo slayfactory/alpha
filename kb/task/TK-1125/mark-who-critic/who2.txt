@@ -1,0 +1,30 @@
+coin-days read 3685, without a tape 8; rows of 0.3 % and more on them 777782, of 1 % and more 46735
+b. shown orders of our side in seconds of big rows [all, a print of the side within 5 ms, the same at its price, a print of the side in the 100 ms before, its price inside those prints and their $ enough; of T in + 90 .. 190 with a print that can hold it, that print stamped before + 90]: the only order [13430, 12009, 4480, 13328, 11710, 1404, 142]; two and more [8696, 7644, 2345, 8634, 6862, 233, 32]
+
+the noise of $: the side's $ in [- 260; 0) before the stamp, 1 % and more
+clean L0           n 21278 mean 3599 median 671 error blocks 630 coin-days 490; the largest 1 % of rows hold 0.23 of it, the largest coin-day 0.15; shown liquidations: mean -0 median -0
+   log ratio of two neighbouring windows: spread 0.89, error blocks 0.012 coin-days 0.007
+L1, one order      n 13430 mean 7415 median 1994 error blocks 1042 coin-days 894; the largest 1 % of rows hold 0.24 of it, the largest coin-day 0.15; shown liquidations: mean 2762 median 1211
+   log ratio of two neighbouring windows: spread 0.90, error blocks 0.012 coin-days 0.009
+L1, two and more   n 6633 mean 11618 median 4170 error blocks 1592 coin-days 1329; the largest 1 % of rows hold 0.18 of it, the largest coin-day 0.16; shown liquidations: mean 6512 median 4105
+   log ratio of two neighbouring windows: spread 0.89, error blocks 0.010 coin-days 0.012
+
+round prices (step 10^k / 10; crossed = between the two rows AND the last price beyond it for the whole second before)
+1 % and more, clean L0: rows 21272, crossed 7543 on 1569 coin-days, of them the step is finer than the way (crosses by any grid) 1709; no way at all (the last price not beyond the row) 3782; crossed a half step grid 11315
+   page  rows 21272: spread of y 0.0153; spread of the statistic over 200 deals: one shift for all 0.0001, a shift a coin-day 0.0001; seen in 80 of 100 0.0003
+   phase rows 21272: spread of y 0.8888; spread of the statistic over 200 deals: one shift for all 0.0055, a shift a coin-day 0.0092; seen in 80 of 100 0.0256
+   phase, only steps wider than the way, by way / step rows 15781: spread of y 0.8796; spread of the statistic over 200 deals: one shift for all 0.0104, a shift a coin-day 0.0166; seen in 80 of 100 0.0464
+1 % and more, L0 and L1: rows 41326, crossed 15863 on 2296 coin-days, of them the step is finer than the way (crosses by any grid) 4170; no way at all (the last price not beyond the row) 6215; crossed a half step grid 23398
+   page  rows 41326: spread of y 0.0155; spread of the statistic over 200 deals: one shift for all 0.0002, a shift a coin-day 0.0001; seen in 80 of 100 0.0003
+   phase rows 41326: spread of y 0.8937; spread of the statistic over 200 deals: one shift for all 0.0039, a shift a coin-day 0.0065; seen in 80 of 100 0.0183
+   phase, only steps wider than the way, by way / step rows 30941: spread of y 0.8863; spread of the statistic over 200 deals: one shift for all 0.0072, a shift a coin-day 0.0123; seen in 80 of 100 0.0344
+0.3 % and more, clean L0: rows 546629, crossed 63521 on 2848 coin-days, of them the step is finer than the way (crosses by any grid) 1709; no way at all (the last price not beyond the row) 108145; crossed a half step grid 119762
+   page  rows 546629: spread of y 0.0134; spread of the statistic over 200 deals: one shift for all 0.0001, a shift a coin-day 0.0000; seen in 80 of 100 0.0001
+   phase rows 546629: spread of y 0.8931; spread of the statistic over 200 deals: one shift for all 0.0036, a shift a coin-day 0.0037; seen in 80 of 100 0.0105
+   phase, only steps wider than the way, by way / step rows 436775: spread of y 0.8811; spread of the statistic over 200 deals: one shift for all 0.0046, a shift a coin-day 0.0040; seen in 80 of 100 0.0113
+0.3 % and more, L0 and L1: rows 694679, crossed 88683 on 3057 coin-days, of them the step is finer than the way (crosses by any grid) 4171; no way at all (the last price not beyond the row) 131616; crossed a half step grid 163655
+   page  rows 694679: spread of y 0.0137; spread of the statistic over 200 deals: one shift for all 0.0001, a shift a coin-day 0.0000; seen in 80 of 100 0.0001
+   phase rows 694679: spread of y 0.9053; spread of the statistic over 200 deals: one shift for all 0.0035, a shift a coin-day 0.0031; seen in 80 of 100 0.0088
+   phase, only steps wider than the way, by way / step rows 558892: spread of y 0.8972; spread of the statistic over 200 deals: one shift for all 0.0043, a shift a coin-day 0.0034; seen in 80 of 100 0.0095
+
+foretold rows of 0.3 % and more (printed that way): 1778, coin-days 532; crossed a round price 813, by coin-days 325; by kind [clean, one, more, hidden, no file, late] [338, 654, 497, 122, 167, 0]
