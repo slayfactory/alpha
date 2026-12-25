@@ -1,0 +1,131 @@
+
+rows 2232 with a reference 2224; |pred| >= 0.1 %: 2180; hours 1/2/4/8: [758, 0, 1300, 122]
+caps moved the prediction in 29 rows; paid equals a round cap |0.5 0.75 1 1.5 2 3| in 31
+  cap: RLCUSDT 05.10 16 raw -3.7552 pred -2.0000 paid -2.0000 %
+  cap: KAIAUSDT 09.10 12 raw -3.5911 pred -2.0000 paid -2.0000 %
+  cap: ERAUSDT 17.10 12 raw -2.6268 pred -2.0000 paid -2.0000 %
+  cap: IRYSUSDT 23.10 20 raw +3.3756 pred +2.0000 paid +2.0000 %
+  cap: ARKUSDT 24.10 08 raw -2.1489 pred -2.0000 paid -2.0000 %
+  cap: BMTUSDT 24.10 16 raw -2.3673 pred -2.0000 paid -2.0000 %
+  cap: ORDERUSDT 24.10 16 raw -3.2064 pred -2.0000 paid -2.0000 %
+  cap: QUSDT 31.10 04 raw -2.2198 pred -2.0000 paid -2.0000 %
+  cap: HOTUSDT 03.11 00 raw -2.1680 pred -2.0000 paid -2.0000 %
+  cap: HUMAUSDT 05.11 16 raw -3.1799 pred -2.0000 paid -2.0000 %
+  cap: ZKCUSDT 18.11 12 raw -5.1094 pred -2.0000 paid -2.0000 %
+  cap: INITUSDT 19.11 08 raw -0.1743 pred -0.0050 paid -0.1706 %
+|pred - paid| % at |pred| >= 0.3: p50 0.0029 p90 0.0097 max 8.3765; paid under 0.3 of them 3
+
+== 1. from the rough look to the page, buys, k 1.25, rate <= - 0.3 %, out after 10 s
+rough: paid, last print before T, no step, exit at the last print	fills 338 stamps 248	mean +0.147	won 63.6	sum +49.8	by stamp [+0.075; +0.220] (248)	day [+0.058; +0.237] (39)	3 days [+0.038; +0.260] (14)
+    by the rate: 137 at +0.109 · 134 at +0.163 · 67 at +0.195
++ predicted rate	fills 339 stamps 248	mean +0.135	won 64.0	sum +45.8	by stamp [+0.063; +0.209] (248)	day [+0.044; +0.224] (39)	3 days [+0.024; +0.247] (14)
+    by the rate: 138 at +0.092 · 136 at +0.183 · 65 at +0.126
++ reference T - 10 ms	fills 330 stamps 242	mean +0.149	won 64.8	sum +49.3	by stamp [+0.077; +0.220] (242)	day [+0.067; +0.232] (39)	3 days [+0.051; +0.250] (14)
+    by the rate: 134 at +0.109 · 134 at +0.189 · 62 at +0.151
++ step	fills 299 stamps 227	mean +0.161	won 63.2	sum +48.0	by stamp [+0.083; +0.238] (227)	day [+0.070; +0.252] (39)	3 days [+0.052; +0.269] (14)
+    by the rate: 117 at +0.110 · 124 at +0.196 · 58 at +0.188
++ exit 4 ms later, worst of 20 ms	fills 299 stamps 227	mean +0.150	won 62.5	sum +44.9	by stamp [+0.072; +0.228] (227)	day [+0.058; +0.241] (39)	3 days [+0.040; +0.260] (14)
+    by the rate: 117 at +0.101 · 124 at +0.187 · 58 at +0.170
+
+the page's order, own code
+10 s	fills 299 stamps 227	mean +0.150	won 62.5	sum +44.9	by stamp [+0.072; +0.228] (227)	day [+0.058; +0.241] (39)	3 days [+0.040; +0.260] (14)
+    by the rate: 117 at +0.101 · 124 at +0.187 · 58 at +0.170
+    without the best stamp (24.10 08) +41.3, the best three +36.5;    without the best coin (ARKUSDT) +34.8, the best three +24.2;    without the best day (21) +38.2, the best three +26.2;    without the best 3-day block (8) +29.5, the best three +12.3;
+    months 112 +31.5 (+0.281) · 76 +4.4 (+0.058) · 111 +9.0 (+0.081)
+    stopped 0
+10 s stop 1 rate	fills 299 stamps 227	mean +0.091	won 58.5	sum +27.1	by stamp [+0.011; +0.172] (227)	day [+0.009; +0.181] (39)	3 days [+0.010; +0.166] (14)
+    by the rate: 117 at +0.038 · 124 at +0.137 · 58 at +0.098
+    without the best stamp (24.10 08) +23.5, the best three +19.0;    without the best coin (ARKUSDT) +20.5, the best three +10.0;    without the best day (21) +20.8, the best three +10.6;    without the best 3-day block (21) +18.5, the best three +4.5;
+    months 112 +14.4 (+0.129) · 76 +5.3 (+0.070) · 111 +7.4 (+0.067)
+    stopped 59
+10 s stop 2 rates	fills 299 stamps 227	mean +0.099	won 61.5	sum +29.5	by stamp [+0.017; +0.182] (227)	day [+0.013; +0.189] (39)	3 days [+0.008; +0.185] (14)
+    by the rate: 117 at +0.064 · 124 at +0.149 · 58 at +0.060
+    without the best stamp (24.10 08) +25.9, the best three +21.3;    without the best coin (ARKUSDT) +23.1, the best three +12.5;    without the best day (21) +22.8, the best three +13.6;    without the best 3-day block (8) +20.6, the best three +5.7;
+    months 112 +20.5 (+0.183) · 76 +5.2 (+0.069) · 111 +3.8 (+0.034)
+    stopped 18
+
+== 2. time: refused 1, before T 0; fill ms after T p10/50/90 [241.0, 342.0, 2112.0]; step from the table (under 2 000 prints) 30 of 299
+without today's caps, stop 2	fills 297 stamps 227	mean +0.099	won 61.6	sum +29.3	by stamp [+0.017; +0.184] (227)	day [+0.009; +0.192] (39)	3 days [+0.000; +0.191] (14)
+without today's caps, no stop	fills 297 stamps 227	mean +0.151	won 62.6	sum +44.7	by stamp [+0.074; +0.229] (227)	day [+0.056; +0.244] (39)	3 days [+0.034; +0.263] (14)
+exit at 10 s: no print inside the 20 ms in 191 of 299; next print after ms p50 36 p90 304; next print of a seller p50 87 p90 490
+exit page: last print before, worst of 20 ms, no stop	fills 299 stamps 227	mean +0.150	won 62.5	sum +44.9	by stamp [+0.072; +0.228] (227)	day [+0.058; +0.241] (39)	3 days [+0.040; +0.260] (14)
+exit page: last print before, worst of 20 ms, stop 2	fills 299 stamps 227	mean +0.099	won 61.5	sum +29.5	by stamp [+0.017; +0.182] (227)	day [+0.013; +0.189] (39)	3 days [+0.008; +0.185] (14)
+exit the next seller's print (hits the bid), no stop	fills 299 stamps 227	mean +0.161	won 62.9	sum +48.2	by stamp [+0.083; +0.239] (227)	day [+0.072; +0.250] (39)	3 days [+0.053; +0.267] (14)
+exit the next seller's print (hits the bid), stop 2	fills 299 stamps 227	mean +0.124	won 61.9	sum +37.1	by stamp [+0.046; +0.201] (227)	day [+0.046; +0.205] (39)	3 days [+0.040; +0.197] (14)
+exit the worse of the two, no stop	fills 299 stamps 227	mean +0.135	won 61.5	sum +40.5	by stamp [+0.058; +0.213] (227)	day [+0.044; +0.227] (39)	3 days [+0.026; +0.245] (14)
+exit the worse of the two, stop 2	fills 299 stamps 227	mean +0.084	won 60.5	sum +25.2	by stamp [+0.002; +0.169] (227)	day [-0.002; +0.175] (39)	3 days [-0.006; +0.170] (14)
+exit worst of 100 ms, no stop	fills 299 stamps 227	mean +0.134	won 61.9	sum +40.2	by stamp [+0.057; +0.212] (227)	day [+0.043; +0.225] (39)	3 days [+0.028; +0.243] (14)
+exit worst of 100 ms, stop 2	fills 299 stamps 227	mean +0.084	won 60.9	sum +25.0	by stamp [+0.001; +0.167] (227)	day [-0.001; +0.172] (39)	3 days [-0.004; +0.168] (14)
+exit worst of 1 s, no stop	fills 299 stamps 227	mean +0.047	won 55.5	sum +14.2	by stamp [-0.031; +0.127] (227)	day [-0.043; +0.138] (39)	3 days [-0.053; +0.149] (14)
+exit worst of 1 s, stop 2	fills 299 stamps 227	mean +0.002	won 54.5	sum +0.7	by stamp [-0.079; +0.085] (227)	day [-0.083; +0.090] (39)	3 days [-0.080; +0.083] (14)
+500 $ traded beyond, stop 2	fills 287 stamps 218	mean +0.092	won 60.3	sum +26.3	by stamp [+0.005; +0.179] (218)	day [+0.004; +0.185] (39)	3 days [+0.001; +0.178] (14)
+stop 2: every position paid for, $ 112 (84 a month); one 500 $ deposit, first come 91 (68 a month) on 233 fills; the rest of the deposit given 105
+no stop: every position paid for, $ 224 (168 a month); one 500 $ deposit, first come 184 (138 a month) on 227 fills; the rest of the deposit given 184
+other k (stop 2 | no stop):
+  0.75: 607 fills -0.101 | -0.074; by the next seller's print -0.081 | -0.065
+  1: 469 fills +0.004 | +0.042; by the next seller's print +0.023 | +0.050
+  1.25: 299 fills +0.099 | +0.150; by the next seller's print +0.124 | +0.161
+  1.5: 174 fills +0.121 | +0.167; by the next seller's print +0.151 | +0.179
+  2: 57 fills +0.159 | +0.172; by the next seller's print +0.193 | +0.197
+
+== 3. the moment inside a stamp: first print at a share of the rate, 2 s after T; densest 10 ms, share of the coins; the same with coins dealt out again among the stamps of the month
+at 0.25 of the rate, rates >= 0.1 %, 3+ coins: stamps 277 coins 1532; densest 10 ms hold 0.32 (dealt again 0.28); half of the coins together in 54 stamps; S p10/50/90 17/56/317; median coin 53/206/336; middle half of a stamp's coins apart, median 247 ms
+at 0.4 of the rate, rates >= 0.1 %, 3+ coins: stamps 264 coins 1370; densest 10 ms hold 0.34 (dealt again 0.27); half of the coins together in 59 stamps; S p10/50/90 23/160/340; median coin 108/289/367; middle half of a stamp's coins apart, median 241 ms
+at 0.25 of the rate, rates >= 0.3 %, 3+ coins: stamps 96 coins 368; densest 10 ms hold 0.44 (dealt again 0.36); half of the coins together in 41 stamps; S p10/50/90 22/65/317; median coin 43/168/320; middle half of a stamp's coins apart, median 206 ms
+at 0.4 of the rate, rates >= 0.3 %, 3+ coins: stamps 95 coins 361; densest 10 ms hold 0.48 (dealt again 0.35); half of the coins together in 50 stamps; S p10/50/90 39/205/336; median coin 148/291/339; middle half of a stamp's coins apart, median 135 ms
+at 0.25 of the rate, rates >= 0.5 %, 3+ coins: stamps 44 coins 160; densest 10 ms hold 0.47 (dealt again 0.39); half of the coins together in 19 stamps; S p10/50/90 20/84/325; median coin 43/177/319; middle half of a stamp's coins apart, median 139 ms
+at 0.4 of the rate, rates >= 0.5 %, 3+ coins: stamps 44 coins 160; densest 10 ms hold 0.54 (dealt again 0.39); half of the coins together in 27 stamps; S p10/50/90 42/215/331; median coin 170/279/338; middle half of a stamp's coins apart, median 78 ms
+at 0.4 of the rate, rates >= 0.5 %, 4+ coins: stamps 18 coins 82; densest 10 ms hold 0.56 (dealt again 0.40); half of the coins together in 14 stamps; S p10/50/90 160/203/355; median coin 164/232/354; middle half of a stamp's coins apart, median 22 ms
+at 0.6 of the rate, rates >= 0.5 %, 4+ coins: stamps 16 coins 72; densest 10 ms hold 0.54 (dealt again 0.42); half of the coins together in 12 stamps; S p10/50/90 167/221/350; median coin 182/236/364; middle half of a stamp's coins apart, median 32 ms
+
+the bulk of the fall, stamps with a rate of 0.3 % and more, by month: steepest 10 ms starts p10/25/50/75/90 ms | half of the 1 s move is there at p10/50/90 | done before the steepest 10 ms, inside them (median share of the 1 s move)
+Oct: 145 stamps | 58/160/263/311/339 | 56/198/325 | 0.18, 0.62
+Nov: 97 stamps | 239/267/291/311/332 | 32/278/332 | 0.25, 0.72
+Dec: 115 stamps | 245/281/309/330/356 | 44/284/344 | 0.37, 0.71
+Oct, 3+ coins: 40 stamps | 157/180/279/305/317 | 156/281/330 | 0.20, 0.45
+Nov, 3+ coins: 22 stamps | 285/296/304/317/336 | 43/299/334 | 0.40, 0.61
+Dec, 3+ coins: 35 stamps | 264/280/323/340/366 | 130/294/344 | 0.41, 0.55
+mean move / rate by ms after T, coins of 0.3 % and more, by month: 0 20 50 100 150 200 300 400 500 700 1000 2000
+  Oct: 0.01 0.03 0.04 0.14 0.15 0.28 0.54 0.82 0.86 0.85 0.80 0.69
+  Nov: 0.00 0.04 0.18 0.17 0.20 0.14 0.51 0.88 0.85 0.85 0.82 0.73
+  Dec: 0.01 0.05 0.17 0.16 0.18 0.18 0.43 0.78 0.74 0.78 0.78 0.79
+stamps with 4 and more coins of 0.5 %, first print at 0.4 of the paid rate, ms:
+  13.10 00 | 159 159 160 164 | 4 of 4 in 10 ms
+  23.10 08 | 200 205 266 487 | 2 of 4 in 10 ms
+  23.10 12 | 155 162 209 313 | 2 of 4 in 10 ms
+  23.10 16 | 94 164 178 180 | 2 of 4 in 10 ms
+  23.10 20 | 192 198 203 204 1679 | 3 of 5 in 10 ms
+  24.10 04 | 159 159 164 216 225 | 3 of 5 in 10 ms
+  24.10 08 | 9 210 216 216 | 3 of 4 in 10 ms
+  24.10 12 | 83 102 180 183 193 193 201 | 3 of 7 in 10 ms
+  24.10 16 | 58 189 190 232 232 255 | 2 of 6 in 10 ms
+  24.10 20 | 77 177 187 192 | 2 of 4 in 10 ms
+  20.11 04 | 17 21 291 298 | 2 of 4 in 10 ms
+  20.11 12 | 40 323 400 401 534 | 2 of 5 in 10 ms
+  20.11 16 | 189 279 279 281 | 3 of 4 in 10 ms
+  30.11 16 | 168 350 354 377 | 2 of 4 in 10 ms
+  15.12 12 | 326 328 328 329 330 | 5 of 5 in 10 ms
+  15.12 16 | 231 326 338 340 | 2 of 4 in 10 ms
+  16.12 12 | 14 355 369 377 383 | 2 of 5 in 10 ms
+  16.12 16 | 298 338 338 369 | 2 of 4 in 10 ms
+
+== 4. every coin that has not jumped 4 ms after the first one
+page: 3+ jumps in the 2 s	fills 1419 stamps 275	mean +0.144	won 51.0	sum +204.2	by stamp [+0.121; +0.168] (275)	day [+0.112; +0.178] (40)	3 days [+0.107; +0.187] (14)
+    charged if in the book before the stamp's steepest 10 ms (1381 of 1419): -0.220; before the coin's own 0.4 of the rate (1411): -0.225; always: -0.225
+page's stamps, coins seen at the first's ms only	fills 1461 stamps 277	mean +0.140	won 50.2	sum +204.0	by stamp [+0.118; +0.164] (277)	day [+0.108; +0.174] (40)	3 days [+0.105; +0.183] (14)
+    charged if in the book before the stamp's steepest 10 ms (1417 of 1461): -0.222; before the coin's own 0.4 of the rate (1437): -0.223; always: -0.231
+every stamp with 2+ coins and a first jump	fills 1590 stamps 380	mean +0.134	won 49.6	sum +213.8	by stamp [+0.114; +0.156] (380)	day [+0.104; +0.168] (40)	3 days [+0.102; +0.176] (14)
+    charged if in the book before the stamp's steepest 10 ms (1535 of 1590): -0.223; before the coin's own 0.4 of the rate (1565): -0.225; always: -0.232
+the same, coins of 0.3 % and more	fills 506 stamps 254	mean +0.481	won 89.1	sum +243.3	by stamp [+0.432; +0.533] (254)	day [+0.415; +0.544] (40)	3 days [+0.402; +0.563] (14)
+    charged if in the book before the stamp's steepest 10 ms (497 of 506): -0.301; before the coin's own 0.4 of the rate (499): -0.300; always: -0.316
+the same, coins under 0.3 %	fills 1084 stamps 342	mean -0.027	won 31.2	sum -29.5	by stamp [-0.033; -0.021] (342)	day [-0.034; -0.019] (40)	3 days [-0.035; -0.016] (14)
+    charged if in the book before the stamp's steepest 10 ms (1038 of 1084): -0.186; before the coin's own 0.4 of the rate (1066): -0.189; always: -0.192
+
+== 5. the sale with the move sent at T + ms, out 500 ms later, two takers, |pred| >= 0.3 %
+T + 4: n 741 never +0.470, charge 0.732, always -0.262, zero at 0.64; before the stamp's bulk 739 -> -0.261; before the coin's own fall 731 -> -0.256; after the bulk alone: 2 at +0.259
+T + 50: n 741 never +0.403, charge 0.732, always -0.328, zero at 0.55; before the stamp's bulk 716 -> -0.315; before the coin's own fall 625 -> -0.241; after the bulk alone: 25 at +0.072
+T + 100: n 741 never +0.435, charge 0.732, always -0.296, zero at 0.59; before the stamp's bulk 706 -> -0.276; before the coin's own fall 541 -> -0.147; after the bulk alone: 35 at +0.179
+T + 200: n 741 never +0.347, charge 0.732, always -0.385, zero at 0.47; before the stamp's bulk 600 -> -0.247; before the coin's own fall 443 -> -0.130; after the bulk alone: 141 at -0.044
+T + 300: n 741 never -0.034, charge 0.732, always -0.766, zero at -0.05; before the stamp's bulk 305 -> -0.352; before the coin's own fall 247 -> -0.302; after the bulk alone: 436 at -0.160
+T + 400: n 741 never -0.154, charge 0.732, always -0.886, zero at -0.21; before the stamp's bulk 11 -> -0.165; before the coin's own fall 49 -> -0.188; after the bulk alone: 730 at -0.157
+T + 500: n 741 never -0.164, charge 0.732, always -0.896, zero at -0.22; before the stamp's bulk 4 -> -0.166; before the coin's own fall 42 -> -0.192; after the bulk alone: 737 at -0.165

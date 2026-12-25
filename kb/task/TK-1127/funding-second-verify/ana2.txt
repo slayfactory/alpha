@@ -1,0 +1,51 @@
+== 1b. the rough look's own days: its rate file ends before 16 December
+in the rough look's list	fills 280 stamps 210	mean +0.198	won 68.6	sum +55.5	by stamp [+0.121; +0.275] (210)	day [+0.106; +0.287] (35)	3 days [+0.094; +0.309] (12)
+    118 at +0.170 · 117 at +0.166 · 45 at +0.358
+not in it	fills 58 stamps 38	mean -0.099	won 39.7	sum -5.7	by stamp [-0.273; +0.079] (38)	day [-0.582; +0.002] (4)	3 days -
+    19 at -0.269 · 17 at +0.143 · 22 at -0.138
+of these 16 - 18 December	fills 58 stamps 38	mean -0.099	won 39.7	sum -5.7	by stamp [-0.273; +0.079] (38)	day [-0.582; +0.002] (4)	3 days -
+    19 at -0.269 · 17 at +0.143 · 22 at -0.138
+rates of the largest gap between predicted and paid:
+  1000000BOBUSDT 05.10 08 pred +10.377 paid +2.000 % hours 4
+  GUAUSDT 16.12 18 pred +2.612 paid +2.000 % hours 1
+  PTBUSDT 22.10 20 pred -2.568 paid -2.000 % hours 4
+  GUAUSDT 16.12 20 pred +2.567 paid +2.000 % hours 1
+  GUAUSDT 17.12 02 pred +2.542 paid +2.000 % hours 1
+  GUAUSDT 16.12 21 pred +2.470 paid +2.000 % hours 1
+  GUAUSDT 16.12 23 pred +2.457 paid +2.000 % hours 1
+  GUAUSDT 16.12 12 pred -2.445 paid -2.000 % hours 4
+
+== 2b. the stop: the page sends the sale in the ms of the trigger print (at the exchange 4 ms after it); with the news of the print flying 4 ms too, and later
+stop 2, news 0 ms	fills 299 stamps 227	mean +0.099	won 61.5	sum +29.5	by stamp [+0.017; +0.182] (227)	day [+0.013; +0.189] (39)	3 days [+0.008; +0.185] (14)
+stop 1, news 0 ms	fills 299 stamps 227	mean +0.091	won 58.5	sum +27.1	by stamp [+0.011; +0.172] (227)	day [+0.009; +0.181] (39)	3 days [+0.010; +0.166] (14)
+stop 2, news 4 ms	fills 299 stamps 227	mean +0.102	won 61.5	sum +30.5	by stamp [+0.021; +0.185] (227)	day [+0.015; +0.194] (39)	3 days [+0.011; +0.188] (14)
+stop 1, news 4 ms	fills 299 stamps 227	mean +0.095	won 58.5	sum +28.3	by stamp [+0.017; +0.175] (227)	day [+0.012; +0.183] (39)	3 days [+0.014; +0.170] (14)
+stop 2, news 10 ms	fills 299 stamps 227	mean +0.104	won 61.5	sum +31.1	by stamp [+0.023; +0.187] (227)	day [+0.017; +0.195] (39)	3 days [+0.012; +0.189] (14)
+stop 1, news 10 ms	fills 299 stamps 227	mean +0.098	won 58.5	sum +29.4	by stamp [+0.021; +0.178] (227)	day [+0.017; +0.187] (39)	3 days [+0.014; +0.175] (14)
+stop 2, news 50 ms	fills 299 stamps 227	mean +0.117	won 61.5	sum +35.0	by stamp [+0.039; +0.197] (227)	day [+0.028; +0.208] (39)	3 days [+0.019; +0.209] (14)
+stop 1, news 50 ms	fills 299 stamps 227	mean +0.108	won 58.5	sum +32.1	by stamp [+0.030; +0.186] (227)	day [+0.025; +0.197] (39)	3 days [+0.018; +0.188] (14)
+the 18 stopped: with the stop -26.2, left to 10 s -10.8; loss over the stop's distance (rates) p50 2.23 max 4.29
+reference T - 14 ms, no stop	fills 300 stamps 228	mean +0.152	won 63.0	sum +45.7	by stamp [+0.074; +0.230] (228)	day [+0.060; +0.246] (39)	3 days [+0.039; +0.267] (14)
+stop 2: $ 112, largest fall 33, Sharpe by day 6.5; days up 26 of 40
+no stop: $ 224, largest fall 39, Sharpe by day 9.1; days up 28 of 40
+furthest for / against, median 0.50 / -0.27, most 2.85 / -3.60
+the stamp's payment, had the fill been in time for it: mean 0.715 % a fill
+fill by fill: his 299 mine 299 the same ms and both nets 299
+
+== 3b. the steepest 10 ms of a coin alone (rates of 0.3 % and more), by day: n, p25 / median / p75 ms from T; then by hour
+01.10: 23 130/285/298 · 02.10: 16 67/295/326 · 03.10: 20 195/286/327 · 04.10: 14 290/296/337 · 05.10: 16 308/315/321 · 06.10: 13 273/290/307 · 07.10: 9 48/274/329 · 08.10: 9 152/186/199 · 09.10: 7 157/209/338 · 13.10: 17 150/153/186 · 14.10: 9 157/199/273 · 15.10: 6 158/159/161 · 16.10: 2 49/49/49 · 17.10: 10 87/139/150 · 18.10: 10 111/144/168 · 22.10: 19 103/151/164 · 23.10: 26 159/192/200 · 24.10: 36 153/181/206 · 28.10: 8 291/321/340 · 29.10: 9 312/325/337 · 30.10: 8 52/299/311 · 31.10: 17 302/307/312 · 01.11: 10 95/302/311 · 02.11: 13 304/313/333 · 03.11: 18 290/318/331 · 04.11: 14 310/318/336 · 05.11: 11 305/319/320 · 18.11: 29 267/279/296 · 19.11: 27 263/293/303 · 20.11: 32 211/283/296 · 30.11: 35 240/265/292 · 01.12: 44 233/265/317 · 02.12: 34 278/320/343 · 06.12: 21 54/311/340 · 07.12: 19 62/330/364 · 08.12: 11 241/333/347 · 15.12: 38 300/308/326 · 16.12: 49 256/298/339 · 17.12: 14 281/293/309 · 18.12: 9 285/309/330
+hours 00: 85 293 · 01: 15 270 · 02: 10 253 · 03: 8 261 · 04: 85 290 · 05: 9 271 · 06: 11 284 · 07: 10 267 · 08: 103 286 · 09: 11 298 · 10: 10 254 · 11: 10 261 · 12: 98 304 · 13: 15 289 · 14: 14 264 · 15: 9 273 · 16: 101 287 · 17: 10 262 · 18: 10 288 · 19: 11 310 · 20: 70 290 · 21: 10 259 · 22: 7 290 · 23: 10 274
+pairs of coins of one stamp whose steepest 10 ms are within 10 ms: 233 of 640 (0.36); coins dealt again among the stamps of the same day 0.16
+
+== 2c. the page's order by three-day block: n, sum % with stop 2 / without a stop; then the days the rough look did not have
+01.10: 24 +5.5 / +5.4 · 04.10: 17 -1.4 / +0.0 · 07.10: 9 +1.7 / +5.3 · 13.10: 9 +1.9 / +1.9 · 16.10: 6 -1.5 / -1.8 · 22.10: 32 +8.8 / +15.4 · 28.10: 7 +4.2 / +4.2 · 31.10: 18 +0.8 / +1.0 · 03.11: 17 -0.8 / -1.8 · 18.11: 29 +8.5 / +8.5 · 30.11: 51 +6.4 / +8.8 · 06.12: 31 +1.9 / +2.5 · 15.12: 44 -3.2 / -0.2 · 18.12: 5 -3.4 / -4.1
+days to 15 December, stop 2	fills 250 stamps 193	mean +0.144	won 66.4	sum +36.1	by stamp [+0.058; +0.232] (193)	day [+0.058; +0.230] (35)	3 days [+0.064; +0.222] (12)
+days to 15 December, no stop	fills 250 stamps 193	mean +0.197	won 67.6	sum +49.2	by stamp [+0.113; +0.283] (193)	day [+0.099; +0.290] (35)	3 days [+0.089; +0.310] (12)
+16 - 18 December, stop 2	fills 49 stamps 34	mean -0.135	won 36.7	sum -6.6	by stamp [-0.407; +0.114] (34)	day [-0.657; +0.021] (4)	3 days -
+16 - 18 December, no stop	fills 49 stamps 34	mean -0.088	won 36.7	sum -4.3	by stamp [-0.296; +0.125] (34)	day [-0.742; +0.045] (4)	3 days -
+
+== 2d. today's caps: |paid| over 2 %: 0; exactly 2 %: 31
+predicted off the paid rate by more than a tenth: 26, of them at |pred| >= 0.3 %: 11; paid 2 % and predicted over it: 11
+rows where today's cap moved the prediction away from the paid rate: ["INITUSDT 19.11 08 raw -0.174 pred -0.005 paid -0.171", "INITUSDT 19.11 09 raw -0.338 pred -0.005 paid -0.335", "INITUSDT 19.11 10 raw -0.219 pred -0.005 paid -0.219", "INITUSDT 19.11 11 raw -0.192 pred -0.005 paid -0.191", "INITUSDT 19.11 17 raw -0.131 pred -0.005 paid -0.132", "INITUSDT 20.11 00 raw -0.120 pred -0.005 paid -0.118", "INITUSDT 20.11 01 raw -0.114 pred -0.005 paid -0.113", "INITUSDT 20.11 03 raw -0.117 pred -0.005 paid -0.114", "INITUSDT 20.11 04 raw -0.113 pred -0.005 paid -0.113"]
+cap 2 % for every coin, stop 2	fills 301 stamps 228	mean +0.106	won 61.8	sum +32.0	by stamp [+0.019; +0.188] (228)	day [+0.016; +0.204] (39)	3 days [+0.010; +0.197] (14)
+cap 2 % for every coin, no stop	fills 301 stamps 228	mean +0.157	won 62.8	sum +47.4	by stamp [+0.076; +0.237] (228)	day [+0.062; +0.252] (39)	3 days [+0.042; +0.273] (14)
