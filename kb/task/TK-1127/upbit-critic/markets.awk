@@ -1,0 +1,7 @@
+# Glue: checks the market per coin of markets-past.tsv against the first month in which Upbit's own won candle exists, and counts the pairs with a Binance contract of 24 h; dates only, no price
+BEGIN{FS="\t"} FILENAME~/fapi/{split($0,f,",");s=f[1];if(s!~/USDT$/)next;sub(/USDT$/,"",s);v=f[5]/1000;if(!(s in on)||v<on[s])on[s]=v;q=s;if(sub(/^1000+/,"",q)&&!(q in on))on[q]=v;next}
+FILENAME~/first-won/{split($1,a,"-");k[a[2]]=$2;next} FNR==1{next}
+{d=substr($2,1,10);y=d<"2023-01-01"?"2020b-2022":d<"2024-01-01"?"2023":d<"2025-12-12"?"page":"";if(y==""||$3=="?"){if($3=="?")u[y]++;next}
+ w=($4~/KRW/)?"won":"other";n[y,w]++;c=$3;m=substr($2,1,7);if($5=="title"){g=(!(c in k))?"no won market today":k[c]==m?"won opened in the month of the post":k[c]>m?"won opened later":"won was there before";T[y,w,g]++;if(y=="page"&&((w=="won")!=(g=="won opened in the month of the post")))bad=bad" "$1":"c"("w","(c in k?k[c]:"none")")"}
+ z=mktime(substr($2,1,4)" "substr($2,6,2)" "substr($2,9,2)" "substr($2,12,2)" "substr($2,15,2)" "substr($2,18,2),1)-9*3600;if((c in on)&&on[c]<=z-86400){p[y,w]++;if(!((y,w,d) in D)){D[y,w,d]=1;dd[y,w]++};if(!((y,w,$1) in Q)){Q[y,w,$1]=1;qq[y,w]++}}}
+END{split("2020b-2022 2023 page",P," ");for(i=1;i<=3;i++)for(j=1;j<=2;j++){w=j==1?"won":"other";y=P[i];printf "%s %s: coins %d, pairs with a contract %d, posts %d, days %d; not read %d\n",y,w,n[y,w],p[y,w],qq[y,w],dd[y,w],u[y]};for(x in T){split(x,a,SUBSEP);if(a[1]=="page")print "from the title:",a[2],"|",a[3],T[x]}print "to read:",bad}
