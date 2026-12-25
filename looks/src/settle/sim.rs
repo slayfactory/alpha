@@ -7,6 +7,8 @@ pub const DAY: i64 = 24 * 60 * MIN;
 /// shares of a notional: taker (entry, market close, the settled rest) and maker (a filled limit)
 pub const TAKER: f64 = 0.000_35;
 pub const MAKER: f64 = 0.000_14;
+/// a rest under this share of a leg is a closed leg
+const DUST: f64 = 1e-9;
 
 #[derive(Clone, Copy)]
 pub struct Print {
@@ -35,29 +37,22 @@ pub struct Data {
     pub funding: Vec<(i64, f64, f64)>,
 }
 
-/// What the bound does to a limit. The exchange documents one side per order: a buy not above `mark x (1 + b)`, a sell not under
-/// `mark x (1 - b)`.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Filter {
-    /// a limit further than the bound from the mark on either side is not placed (the protocol's first rule)
-    Both,
-    /// only the documented side; an order past it is rejected
-    OneSided,
-    /// only the documented side; an order past it is moved onto the bound
-    Clamp,
-}
-
+/// The order of one variant. The exchange documents one side per order: a buy not above `mark x up`, a sell not under
+/// `mark x down` (the contract's own `PERCENT_PRICE`).
 #[derive(Clone, Copy)]
 pub struct Cfg {
     pub x: f64,
-    /// a limit further than this from the last closed minute of the mark cannot be placed
-    pub bound: Option<f64>,
-    pub filter: Filter,
+    pub down: f64,
+    pub up: f64,
+    /// an order past the bound is rejected; else it is moved onto the bound
+    pub reject: bool,
     /// minutes before the end the limits start
     pub start_min: i64,
     pub leg_usd: f64,
     pub long: bool,
     pub short: bool,
+    /// once one leg is filled in full, the other's limit stands this far off F
+    pub lone: Option<f64>,
 }
 
 #[derive(Clone, Copy)]
@@ -95,17 +90,25 @@ pub struct Out {
     pub need: f64,
     /// the furthest the mark went against the side left open alone, %
     pub against: f64,
-    /// an entry print later than the second asked
-    pub late: bool,
+    /// seconds the entry's buy and sell prints came after the moment asked (0: within its second)
+    pub late_buy: i64,
+    pub late_sell: i64,
+    /// of the pnl: what the limits stood off F at their fills, $
+    pub dist: f64,
+    /// of the pnl: the entry's two prices, the fees and the funding, $; the rest is F running while one leg is alone
+    pub costs: f64,
+    /// orders of an open leg that the bound moved or rejected
+    pub on_bound: u32,
 }
 
-/// The worst print of one side in the second from `at`; none there - the first later print of that side (flagged).
-pub fn market(prints: &[Print], at: i64, buy: bool) -> Option<(f64, bool)> {
+/// The worst print of one side in the second from `at`; none there - the first later print of that side, with its delay in
+/// whole seconds.
+pub fn market(prints: &[Print], at: i64, buy: bool) -> Option<(f64, i64)> {
     let from = prints.partition_point(|p| p.t < at);
     let mut side = prints.get(from..)?.iter().filter(|p| p.bm != buy);
     let first = side.next()?;
     if first.t >= at + SEC {
-        return Some((first.p, true));
+        return Some((first.p, (first.t - at) / SEC));
     }
     let worst = side.take_while(|p| p.t < at + SEC).fold(first.p, |w, p| {
         if buy {
@@ -114,10 +117,10 @@ pub fn market(prints: &[Print], at: i64, buy: bool) -> Option<(f64, bool)> {
             w.min(p.p)
         }
     });
-    Some((worst, false))
+    Some((worst, 0))
 }
 
-fn closed(bars: &[Bar], at: i64) -> Option<f64> {
+pub fn closed(bars: &[Bar], at: i64) -> Option<f64> {
     let k = bars.partition_point(|b| b.t + MIN <= at);
     bars.get(k.checked_sub(1)?).map(|b| b.c)
 }
@@ -176,29 +179,62 @@ fn state(fills: &[Fill], t: i64, long: f64, short: f64, el: f64, es: f64) -> (f6
         })
 }
 
-/// The price the order stands at, or none: `sell` closes the long, else it buys the short back.
-fn placed(cfg: &Cfg, mark: Option<f64>, price: f64, sell: bool) -> Option<f64> {
-    let Some(b) = cfg.bound else {
-        return Some(price);
+/// The price the order stands at (none: no mark yet, or rejected) and whether the bound touched it. `sell` closes the long,
+/// else it buys the short back.
+fn placed(cfg: &Cfg, mark: Option<f64>, price: f64, sell: bool) -> (Option<f64>, bool) {
+    let Some(mark) = mark else {
+        return (None, false);
     };
-    let (floor, cap) = mark.map(|m| (m * (1.0 - b), m * (1.0 + b)))?;
-    let kept = if sell { price >= floor } else { price <= cap };
-    match cfg.filter {
-        Filter::Both => (floor..=cap).contains(&price).then_some(price),
-        Filter::OneSided => kept.then_some(price),
-        Filter::Clamp => Some(if sell {
-            price.max(floor)
-        } else {
-            price.min(cap)
-        }),
+    let edge = mark * if sell { cfg.down } else { cfg.up };
+    let past = if sell { price < edge } else { price > edge };
+    match (past, cfg.reject) {
+        (false, _) => (Some(price), false),
+        (true, true) => (None, true),
+        (true, false) => (Some(edge), true),
     }
+}
+
+/// The two closing orders of the minute that starts at `a`, against F, for the legs still open.
+struct Minute {
+    f: f64,
+    up: Option<f64>,
+    dn: Option<f64>,
+}
+
+fn minute(d: &Data, cfg: &Cfg, c: &Clock, a: i64, open: (f64, f64), o: &mut Out) -> Option<Minute> {
+    let f = running(&d.index, a, c)?;
+    let mark = closed(&d.mark, a);
+    let both = cfg.long && cfg.short;
+    let lone = |other_closed: bool| cfg.lone.filter(|_| both && other_closed).unwrap_or(cfg.x);
+    let mut order = |on: bool, open: f64, x: f64, sell: bool| {
+        let sign = if sell { 1.0 } else { -1.0 };
+        let (price, touched) = placed(cfg, mark, f * (1.0 + sign * x), sell);
+        if on && open > 0.0 && touched {
+            o.on_bound += 1;
+        }
+        price.filter(|_| on)
+    };
+    let up = order(cfg.long, open.0, lone(open.1 <= 0.0), true);
+    let dn = order(cfg.short, open.1, lone(open.0 <= 0.0), false);
+    Some(Minute { f, up, dn })
+}
+
+/// The entry: both legs' prices and delays. A sell print above the buy print is no gift: both are booked at the middle.
+fn entry(d: &Data, at: i64) -> Option<((f64, f64), (i64, i64))> {
+    let buy = market(&d.prints, at, true)?;
+    let sell = market(&d.prints, at, false)?;
+    let prices = if sell.0 > buy.0 {
+        let m = f64::midpoint(buy.0, sell.0);
+        (m, m)
+    } else {
+        (buy.0, sell.0)
+    };
+    Some((prices, (buy.1, sell.1)))
 }
 
 /// The pair (or one leg) of `cfg` over `c`; none: no entry print or no market print to close on.
 pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
-    let buy = market(&d.prints, c.entry, true)?;
-    let sell = market(&d.prints, c.entry, false)?;
-    let (el, es) = (buy.0, sell.0);
+    let ((el, es), (late_buy, late_sell)) = entry(d, c.entry)?;
     let qty = cfg.leg_usd / f64::midpoint(el, es);
     let (ql, qs) = (
         if cfg.long { qty } else { 0.0 },
@@ -207,32 +243,29 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
     let mut o = Out {
         entry_long: el,
         entry_short: es,
-        late: (cfg.long && buy.1) || (cfg.short && sell.1),
+        late_buy,
+        late_sell,
         ..Out::default()
     };
     let (mut open_l, mut open_s) = (ql, qs);
     let mut fills: Vec<Fill> = Vec::new();
     for k in (1..=cfg.start_min).rev() {
         let a = c.end - k * MIN;
-        let Some(f) = running(&d.index, a, c) else {
+        let Some(m) = minute(d, cfg, c, a, (open_l, open_s), &mut o) else {
             continue;
         };
-        let mark = closed(&d.mark, a);
-        let up = cfg
-            .long
-            .then(|| placed(cfg, mark, f * (1.0 + cfg.x), true))
-            .flatten();
-        let dn = cfg
-            .short
-            .then(|| placed(cfg, mark, f * (1.0 - cfg.x), false))
-            .flatten();
         let from = d.prints.partition_point(|p| p.t < a + SEC);
         for p in d.prints.iter().skip(from).take_while(|p| p.t < a + MIN) {
-            if let Some(up) = up.filter(|up| p.p > *up) {
+            if let Some(up) = m.up.filter(|up| p.p > *up) {
                 o.up_beyond += p.p * p.q;
                 if open_l > 0.0 {
                     let q = open_l.min(p.q);
-                    open_l -= q;
+                    open_l = if open_l - q < qty * DUST {
+                        0.0
+                    } else {
+                        open_l - q
+                    };
+                    o.dist += q * (up - m.f);
                     o.up_min.get_or_insert(k);
                     fills.push(Fill {
                         t: p.t,
@@ -242,11 +275,16 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
                     });
                 }
             }
-            if let Some(dn) = dn.filter(|dn| p.p < *dn) {
+            if let Some(dn) = m.dn.filter(|dn| p.p < *dn) {
                 o.dn_beyond += p.p * p.q;
                 if open_s > 0.0 {
                     let q = open_s.min(p.q);
-                    open_s -= q;
+                    open_s = if open_s - q < qty * DUST {
+                        0.0
+                    } else {
+                        open_s - q
+                    };
+                    o.dist += q * (m.f - dn);
                     o.dn_min.get_or_insert(k);
                     fills.push(Fill {
                         t: p.t,
@@ -279,11 +317,19 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
         }
     }
     o.pnl = gross - fees + o.funding;
+    o.costs = ql.min(qs) * (es - el) - fees + o.funding;
     o.up_frac = if ql > 0.0 { (ql - open_l) / ql } else { 0.0 };
     o.dn_frac = if qs > 0.0 { (qs - open_s) / qs } else { 0.0 };
+    risk(d, c, &fills, (ql, qs), (el, es), &mut o);
+    Some(o)
+}
+
+/// The loss to cover and the run against a lone leg, by the mark's minutes.
+fn risk(d: &Data, c: &Clock, fills: &[Fill], q: (f64, f64), e: (f64, f64), o: &mut Out) {
+    let (qty, el, es) = (q.0.max(q.1), e.0, e.1);
     let from = d.mark.partition_point(|b| b.t + MIN <= c.entry);
     for b in d.mark.iter().skip(from).take_while(|b| b.t < c.end) {
-        let (l, s, r) = state(&fills, b.t + MIN, ql, qs, el, es);
+        let (l, s, r) = state(fills, b.t + MIN, q.0, q.1, el, es);
         for price in [b.l, b.h] {
             o.need = o.need.max(-(r + l * (price - el) + s * (es - price)));
         }
@@ -293,6 +339,47 @@ pub fn run(d: &Data, cfg: &Cfg, c: &Clock, close: Close) -> Option<Out> {
             o.against = o.against.max((b.h - es) / es * 100.0);
         }
     }
+}
+
+/// No pair: the same two limits as opening orders laid at the entry moment (before the ban), where they stay - after the ban
+/// nothing new may be placed; each fill is held to the settlement.
+pub fn laid(d: &Data, cfg: &Cfg, c: &Clock, settle: f64) -> Option<Out> {
+    let f = running(&d.index, c.entry, c)?;
+    let mark = closed(&d.mark, c.entry);
+    let qty = cfg.leg_usd / f;
+    let mut o = Out::default();
+    let (up, up_touched) = placed(cfg, mark, f * (1.0 + cfg.x), true);
+    let (dn, dn_touched) = placed(cfg, mark, f * (1.0 - cfg.x), false);
+    o.on_bound = u32::from(up_touched) + u32::from(dn_touched);
+    let (mut open_up, mut open_dn) = (qty, qty);
+    let from = d.prints.partition_point(|p| p.t < c.entry + SEC);
+    for p in d.prints.iter().skip(from).take_while(|p| p.t < c.end) {
+        // `side`: -1 the sell filled (a short is held), +1 the buy filled (a long)
+        let mut hold = |open: &mut f64, limit: f64, side: f64| {
+            let q = open.min(p.q);
+            *open = if *open - q < qty * DUST {
+                0.0
+            } else {
+                *open - q
+            };
+            let held: f64 = d
+                .funding
+                .iter()
+                .filter(|x| x.0 > p.t && x.0 < c.end)
+                .map(|&(_, rate, m)| -side * q * m * rate)
+                .sum();
+            o.funding += held;
+            o.pnl += side * q * (settle - limit) - q * limit * MAKER - q * settle * TAKER + held;
+        };
+        if let Some(up) = up.filter(|up| p.p > *up && open_up > 0.0) {
+            hold(&mut open_up, up, -1.0);
+        }
+        if let Some(dn) = dn.filter(|dn| p.p < *dn && open_dn > 0.0) {
+            hold(&mut open_dn, dn, 1.0);
+        }
+    }
+    o.up_frac = (qty - open_up) / qty;
+    o.dn_frac = (qty - open_dn) / qty;
     Some(o)
 }
 

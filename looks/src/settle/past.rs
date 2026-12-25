@@ -1,7 +1,9 @@
 //! 2024 - 11.12.2025, blind: which contracts the exchange took off, when, and whether their files are there. Text, the existence of
 //! files and the klines cut to (open time, quote volume) before they reach the disk: not one price of these days is read.
+//! Stage `past-read` alone reads the prices.
 
 use super::data::date;
+use super::play::{self, Event};
 use super::sim::{DAY, MIN};
 use super::{need, Args, Stage};
 use crate::notices::parse::{self, line_coins, stamp_at, title_coins, Universe};
@@ -169,6 +171,31 @@ impl PastEvent {
     }
 }
 
+/// The contracts the picked bodies did not give, each with its own post's moment and ban (none in the post: T - 30, marked).
+fn lost(a: &Args, by: &mut BTreeMap<(String, i64), PastEvent>) -> Result<()> {
+    let path = need(a.lost.as_ref(), "lost")?;
+    let names = ["symbol", "T_utc", "post_id", "release_utc", "ban_utc"];
+    for row in columns(path, &names)? {
+        let [sym, end, post, release, ban] = row.as_slice() else {
+            anyhow::bail!("{}: a short line", path.display());
+        };
+        let at = |s: &str| stamp_at(s).with_context(|| format!("{sym}: {s}"));
+        let settle = at(end)?;
+        let ban = stamp_at(ban);
+        by.entry((sym.clone(), settle))
+            .or_insert_with(|| PastEvent {
+                sym: sym.clone(),
+                release: at(release).unwrap_or(settle),
+                ban: ban.unwrap_or(settle - 30 * MIN),
+                ban_assumed: ban.is_none(),
+                settle,
+                title: format!("own post {post}"),
+                mended: false,
+            });
+    }
+    Ok(())
+}
+
 /// One row a (contract, settlement): the earliest post that says it; a postponement replaces the moment.
 fn events(a: &Args) -> Result<Vec<PastEvent>> {
     let symbols = std::fs::read_to_string(need(a.symbols.as_ref(), "symbols")?)?;
@@ -188,6 +215,7 @@ fn events(a: &Args) -> Result<Vec<PastEvent>> {
                 });
         }
     }
+    lost(a, &mut by)?;
     let mut out: Vec<PastEvent> = by.into_values().collect();
     if let Some(mend) = &a.mend {
         for row in columns(mend, &["coin", "settle_utc"])? {
@@ -295,33 +323,88 @@ impl Count {
     }
 }
 
+/// `path -> HTTP code` of the files asked.
+fn codes(a: &Args) -> Result<BTreeMap<String, String>> {
+    Ok(std::fs::read_to_string(need(a.exists.as_ref(), "exists")?)?
+        .lines()
+        .filter_map(|l| {
+            let mut f = l.split('\t');
+            Some((f.next()?.to_string(), f.next()?.to_string()))
+        })
+        .collect())
+}
+
+/// What the file names and the volume say of one contract.
+struct Check {
+    missing: Vec<String>,
+    usd: f64,
+    last: Option<i64>,
+    /// the minute that opens at T holds the settlement's own block
+    at_t: bool,
+}
+
+fn check(exists: &BTreeMap<String, String>, dir: &Path, e: &PastEvent) -> Result<Check> {
+    let mut missing = Vec::new();
+    for d in [date(e.settle - DAY), date(e.settle)] {
+        for k in KINDS {
+            let path = zip(k, &e.sym, &d);
+            let code = exists
+                .get(&path)
+                .with_context(|| format!("not asked: {path}"))?;
+            if code != "200" {
+                missing.push(format!("{k} {d} {code}"));
+            }
+        }
+    }
+    let (usd, last) = volume(dir, e)?;
+    let at_t = last.is_some_and(|t| (e.settle - 30 * MIN..=e.settle + 2 * MIN).contains(&t));
+    Ok(Check {
+        missing,
+        usd,
+        last,
+        at_t,
+    })
+}
+
+/// The contracts the pair is played on: all their files are there and they traded to T (who could not be entered too).
+fn playable(a: &Args, events: &[PastEvent]) -> Result<Vec<Event>> {
+    let exists = codes(a)?;
+    let dir = need(a.files.as_ref(), "files")?;
+    let bounds = match &a.bounds {
+        Some(path) => play::bounds(path)?,
+        None => BTreeMap::new(),
+    };
+    let mut out = Vec::new();
+    for e in events {
+        let c = check(&exists, dir, e)?;
+        if c.missing.is_empty() && c.at_t {
+            let coin = e.sym.strip_suffix("USDT").context("a USDT contract")?;
+            out.push(Event::new(
+                &bounds,
+                coin,
+                e.release,
+                e.ban,
+                e.settle,
+                e.window(),
+            ));
+        }
+    }
+    Ok(out)
+}
+
 fn table(a: &Args, events: &[PastEvent]) -> Result<String> {
-    let exists: BTreeMap<String, String> =
-        std::fs::read_to_string(need(a.exists.as_ref(), "exists")?)?
-            .lines()
-            .filter_map(|l| l.split_once('\t'))
-            .map(|(p, c)| (p.to_string(), c.to_string()))
-            .collect();
+    let exists = codes(a)?;
     let dir = need(a.files.as_ref(), "files")?;
     let mut rows = String::from("coin\trelease_utc\tban_utc\tban_assumed\tT_utc\tmended\twindow_min\tenterable\tfiles\ttrades_end\tusd_last_30min\ttitle\n");
     let mut counts: BTreeMap<(String, &str), Count> = BTreeMap::new();
     let mut usd_used = Vec::new();
     for e in events {
-        let mut missing = Vec::new();
-        for d in [date(e.settle - DAY), date(e.settle)] {
-            for k in KINDS {
-                let path = zip(k, &e.sym, &d);
-                let code = exists
-                    .get(&path)
-                    .with_context(|| format!("not asked: {path}"))?;
-                if code != "200" {
-                    missing.push(format!("{k} {d} {code}"));
-                }
-            }
-        }
-        let (usd, last) = volume(dir, e)?;
-        // the minute that opens at T holds the settlement's own block
-        let at_t = last.is_some_and(|t| (e.settle - 30 * MIN..=e.settle + 2 * MIN).contains(&t));
+        let Check {
+            missing,
+            usd,
+            last,
+            at_t,
+        } = check(&exists, dir, e)?;
         let _ = writeln!(
             rows,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{usd:.0}\t{}",
@@ -398,6 +481,7 @@ fn table(a: &Args, events: &[PastEvent]) -> Result<String> {
     );
     std::fs::write(a.out.join("past.tsv"), rows)?;
     std::fs::write(a.out.join("past-counts.tsv"), &out)?;
+    play::want(&playable(a, events)?, &a.out)?;
     Ok(out)
 }
 
@@ -405,6 +489,11 @@ pub fn run(a: &Args) -> Result<String> {
     let events = events(a)?;
     match a.stage {
         Stage::PastWant => want(&events, &a.out),
+        Stage::PastRead => {
+            need(a.bounds.as_ref(), "bounds")?;
+            let dir = need(a.files.as_ref(), "files")?;
+            play::all(&playable(a, &events)?, dir, &a.out)
+        }
         _ => table(a, &events),
     }
 }

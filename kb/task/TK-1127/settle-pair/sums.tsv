@@ -1,659 +1,381 @@
 variant	set	contracts	above_zero	sum_usd	worst_usd	t_moments	t_above_zero	sum_without_best_t	mean_per_t	sd_per_t
-x2 base	all	11	8	179.98	-75.75	7	5	12.11	25.71	73.35
-x2 base	all, without BOB	10	7	-10.77	-75.75	7	4	-44.15	-1.54	39.24
-x2 base	all, without the best two	9	6	-42.23	-75.75	6	3	-75.61	-7.04	39.92
-x2 base	enterable	7	5	190.89	-28.09	4	3	23.02	47.72	81.57
-x2 base	enterable, without BOB	6	4	0.14	-28.09	4	2	-24.37	0.04	21.70
-x2 base	enterable, without the best two	5	3	-18.91	-28.09	4	2	-30.16	-4.73	15.84
+x2 base	all	11	9	214.61	-75.75	7	5	8.72	30.66	86.10
+x2 base	all, without the best	10	8	55.46	-75.75	7	5	8.72	7.92	41.66
+x2 base	all, without the best two	9	7	13.93	-75.75	7	5	-19.45	1.99	38.00
+x2 base	all, without BOB	10	8	55.46	-75.75	7	5	8.72	7.92	41.66
+x2 base	enterable	7	6	225.52	-12.74	4	3	19.63	56.38	100.83
+x2 base	enterable, without the best	6	5	66.37	-12.74	4	3	19.63	16.59	25.22
+x2 base	enterable, without the best two	5	4	24.84	-12.74	4	3	0.33	6.21	15.25
+x2 base	enterable, without BOB	6	5	66.37	-12.74	4	3	19.63	16.59	25.22
 x2 base	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x2 bound15	all	11	8	157.10	-75.75	7	5	12.11	22.44	66.11
-x2 bound15	all, without BOB	10	7	-2.06	-75.75	7	4	-35.44	-0.29	38.58
-x2 bound15	all, without the best two	9	6	-33.52	-75.75	6	3	-66.90	-5.59	39.38
-x2 bound15	enterable	7	5	168.00	-19.38	4	3	23.02	42.00	70.36
-x2 bound15	enterable, without BOB	6	4	8.85	-19.38	4	2	-15.66	2.21	18.89
-x2 bound15	enterable, without the best two	5	3	-10.20	-19.38	4	2	-21.46	-2.55	12.83
-x2 bound15	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x2 start60	all	11	7	180.82	-37.10	7	5	35.58	25.83	57.66
-x2 start60	all, without BOB	10	6	4.90	-37.10	7	4	-39.73	0.70	27.27
-x2 start60	all, without the best two	9	5	-30.00	-37.10	7	4	-46.89	-4.29	20.17
-x2 start60	enterable	7	3	107.48	-37.10	4	2	-37.76	26.87	80.24
-x2 start60	enterable, without BOB	6	2	-68.43	-37.10	4	1	-76.23	-17.11	17.12
-x2 start60	enterable, without the best two	5	1	-76.23	-37.10	3	0	-55.73	-25.41	5.10
-x2 start60	could not be entered	4	4	73.34	9.73	3	3	28.70	24.45	17.67
-x2 long_only	all	11	7	811.01	-43.07	7	5	30.30	115.86	293.63
-x2 long_only	all, without BOB	10	7	854.08	-24.29	7	5	30.30	122.01	309.89
-x2 long_only	all, without the best two	9	5	-29.26	-43.07	7	4	-40.76	-4.18	20.10
-x2 long_only	enterable	7	5	794.66	-43.07	4	3	13.95	198.67	388.63
-x2 long_only	enterable, without BOB	6	5	837.74	-24.29	4	3	13.95	209.43	410.13
-x2 long_only	enterable, without the best two	5	3	-45.61	-43.07	4	2	-56.46	-11.40	23.93
-x2 long_only	could not be entered	4	2	16.34	-5.92	3	2	4.85	5.45	10.45
-x2 short_only	all	11	8	-631.03	-847.38	7	4	-671.03	-90.15	233.96
-x2 short_only	all, without BOB	10	7	-864.85	-847.38	7	4	-904.85	-123.55	321.39
-x2 short_only	all, without the best two	9	6	-897.04	-847.38	7	4	-917.01	-128.15	318.88
-x2 short_only	enterable	7	5	-603.78	-847.38	4	2	-615.33	-150.94	307.99
-x2 short_only	enterable, without BOB	6	4	-837.60	-847.38	4	2	-849.15	-209.40	424.89
-x2 short_only	enterable, without the best two	5	3	-850.23	-847.38	4	2	-861.78	-212.56	422.88
-x2 short_only	could not be entered	4	3	-27.25	-87.22	3	2	-67.25	-9.08	68.40
-x2 leg1000	all	11	8	427.84	-86.29	7	5	92.10	61.12	133.12
-x2 leg1000	all, without BOB	10	7	46.34	-86.29	7	4	-20.42	6.62	59.93
-x2 leg1000	all, without the best two	9	6	-19.25	-86.29	6	3	-86.01	-3.21	59.15
-x2 leg1000	enterable	7	5	381.78	-56.17	4	3	46.04	95.44	163.13
-x2 leg1000	enterable, without BOB	6	4	0.28	-56.17	4	2	-48.74	0.07	43.41
-x2 leg1000	enterable, without the best two	5	3	-37.82	-56.17	4	2	-60.32	-9.46	31.68
-x2 leg1000	could not be entered	4	3	46.06	-86.29	3	2	-20.70	15.35	88.03
-x2 leg5000	all	11	7	2129.29	-343.62	7	5	450.61	304.18	664.14
-x2 leg5000	all, without BOB	10	6	221.81	-343.62	7	4	-223.19	31.69	294.83
-x2 leg5000	all, without the best two	9	5	-142.01	-343.62	7	4	-504.29	-20.29	236.04
-x2 leg5000	enterable	7	4	1665.63	-280.87	4	3	-13.04	416.41	847.21
-x2 leg5000	enterable, without BOB	6	3	-241.84	-280.87	4	2	-354.36	-60.46	149.02
-x2 leg5000	enterable, without the best two	5	2	-354.36	-280.87	3	1	-356.21	-118.12	115.60
-x2 leg5000	could not be entered	4	3	463.65	-343.62	3	2	18.65	154.55	433.41
-x2 placebo	all	11	2	-190.10	-140.51	7	1	-196.43	-27.16	52.67
-x2 placebo	all, without BOB	10	1	-195.20	-140.51	7	1	-201.53	-27.89	52.39
-x2 placebo	all, without the best two	9	0	-202.73	-140.51	7	0	-201.73	-28.96	51.64
-x2 placebo	enterable	7	1	-11.77	-12.52	4	0	-10.76	-2.94	3.46
-x2 placebo	enterable, without BOB	6	0	-16.87	-12.52	4	0	-15.86	-4.22	6.01
-x2 placebo	enterable, without the best two	5	0	-16.40	-12.52	4	0	-15.86	-4.10	6.09
-x2 placebo	could not be entered	4	1	-178.33	-140.51	3	1	-184.66	-59.44	74.61
-x2 cap_base	all	11	9	241.97	-75.75	7	5	12.11	34.57	94.16
-x2 cap_base	all, without BOB	10	8	82.81	-75.75	7	5	12.11	11.83	46.10
-x2 cap_base	all, without the best two	9	7	17.32	-75.75	7	5	-16.06	2.47	38.11
-x2 cap_base	enterable	7	6	252.87	-12.74	4	3	23.02	63.22	112.15
-x2 cap_base	enterable, without BOB	6	5	93.72	-12.74	4	3	23.02	23.43	35.08
-x2 cap_base	enterable, without the best two	5	4	28.23	-12.74	4	3	3.72	7.06	15.47
-x2 cap_base	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x2 cap_bound15	all	11	9	218.01	-75.75	7	5	12.11	31.14	85.96
-x2 cap_bound15	all, without BOB	10	8	58.85	-75.75	7	5	12.11	8.41	41.67
-x2 cap_bound15	all, without the best two	9	7	17.32	-75.75	7	5	-16.06	2.47	38.11
-x2 cap_bound15	enterable	7	6	228.91	-12.74	4	3	23.02	57.23	100.30
-x2 cap_bound15	enterable, without BOB	6	5	69.76	-12.74	4	3	23.02	17.44	24.88
-x2 cap_bound15	enterable, without the best two	5	4	28.23	-12.74	4	3	3.72	7.06	15.47
-x2 cap_bound15	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x2 cap_start60	all	11	7	74.98	-37.10	7	5	30.34	10.71	26.69
-x2 cap_start60	all, without BOB	10	6	4.90	-37.10	7	4	-39.73	0.70	27.27
-x2 cap_start60	all, without the best two	9	5	-30.00	-37.10	7	4	-46.89	-4.29	20.17
-x2 cap_start60	enterable	7	3	1.64	-37.10	4	2	-37.76	0.41	29.78
-x2 cap_start60	enterable, without BOB	6	2	-68.43	-37.10	4	1	-76.23	-17.11	17.12
-x2 cap_start60	enterable, without the best two	5	1	-76.23	-37.10	3	0	-55.73	-25.41	5.10
-x2 cap_start60	could not be entered	4	4	73.34	9.73	3	3	28.70	24.45	17.67
-x2 cap_long_only	all	11	7	86.47	-43.07	7	5	30.30	12.35	25.34
-x2 cap_long_only	all, without BOB	10	7	129.55	-24.29	7	5	30.30	18.51	39.20
-x2 cap_long_only	all, without the best two	9	5	-29.26	-43.07	7	4	-40.76	-4.18	20.10
-x2 cap_long_only	enterable	7	5	70.13	-43.07	4	3	13.95	17.53	33.59
-x2 cap_long_only	enterable, without BOB	6	5	113.20	-24.29	4	3	13.95	28.30	51.98
-x2 cap_long_only	enterable, without the best two	5	3	-45.61	-43.07	4	2	-56.46	-11.40	23.93
-x2 cap_long_only	could not be entered	4	2	16.34	-5.92	3	2	4.85	5.45	10.45
-x2 cap_short_only	all	11	8	155.49	-87.22	7	5	-18.19	22.21	77.95
-x2 cap_short_only	all, without BOB	10	7	-46.74	-87.22	7	4	-86.74	-6.68	41.33
-x2 cap_short_only	all, without the best two	9	6	-78.93	-87.22	7	4	-98.89	-11.28	36.82
-x2 cap_short_only	enterable	7	5	182.75	-29.27	4	3	9.07	45.69	85.55
-x2 cap_short_only	enterable, without BOB	6	4	-19.49	-29.27	4	2	-31.04	-4.87	16.95
-x2 cap_short_only	enterable, without the best two	5	3	-32.12	-29.27	4	2	-43.67	-8.03	17.62
-x2 cap_short_only	could not be entered	4	3	-27.25	-87.22	3	2	-67.25	-9.08	68.40
-x2 cap_leg1000	all	11	9	551.81	-86.29	7	5	92.10	78.83	176.82
-x2 cap_leg1000	all, without BOB	10	8	233.49	-86.29	7	5	92.10	33.36	72.99
-x2 cap_leg1000	all, without the best two	9	7	102.52	-86.29	7	5	35.76	14.65	55.33
-x2 cap_leg1000	enterable	7	6	505.75	-25.48	4	3	46.04	126.44	224.31
-x2 cap_leg1000	enterable, without BOB	6	5	187.43	-25.48	4	3	46.04	46.86	70.16
-x2 cap_leg1000	enterable, without the best two	5	4	56.45	-25.48	4	3	7.44	14.11	30.93
-x2 cap_leg1000	could not be entered	4	3	46.06	-86.29	3	2	-20.70	15.35	88.03
-x2 cap_leg5000	all	11	8	2749.14	-343.62	7	5	450.61	392.73	883.16
-x2 cap_leg5000	all, without BOB	10	7	1157.57	-343.62	7	5	450.61	165.37	361.62
-x2 cap_leg5000	all, without the best two	9	6	502.68	-343.62	7	5	57.68	71.81	271.68
-x2 cap_leg5000	enterable	7	5	2285.49	-127.41	4	3	-13.04	571.37	1155.61
-x2 cap_leg5000	enterable, without BOB	6	4	693.92	-127.41	4	3	-13.04	173.48	368.92
-x2 cap_leg5000	enterable, without the best two	5	3	39.03	-127.41	4	3	-73.49	9.76	102.03
-x2 cap_leg5000	could not be entered	4	3	463.65	-343.62	3	2	18.65	154.55	433.41
-x2 cap_placebo	all	11	2	-225.03	-175.45	7	1	-231.37	-32.15	65.33
-x2 cap_placebo	all, without BOB	10	1	-230.14	-175.45	7	1	-236.47	-32.88	65.05
-x2 cap_placebo	all, without the best two	9	0	-237.67	-175.45	7	0	-236.67	-33.95	64.35
-x2 cap_placebo	enterable	7	1	-11.77	-12.52	4	0	-10.76	-2.94	3.46
-x2 cap_placebo	enterable, without BOB	6	0	-16.87	-12.52	4	0	-15.86	-4.22	6.01
-x2 cap_placebo	enterable, without the best two	5	0	-16.40	-12.52	4	0	-15.86	-4.10	6.09
-x2 cap_placebo	could not be entered	4	1	-213.27	-175.45	3	1	-219.60	-71.09	93.84
-x2 nobound	all	11	9	195.38	-75.75	7	5	12.11	27.91	78.39
-x2 nobound	all, without BOB	10	8	36.23	-75.75	7	5	2.85	5.18	39.00
-x2 nobound	all, without the best two	9	7	4.77	-75.75	6	4	-28.61	0.79	40.79
-x2 nobound	enterable	7	6	206.29	-12.74	4	3	23.02	51.57	89.14
-x2 nobound	enterable, without BOB	6	5	47.14	-12.74	4	3	22.63	11.78	17.47
-x2 nobound	enterable, without the best two	5	4	28.08	-12.74	4	3	3.97	7.02	15.31
-x2 nobound	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x2 oneside	all	11	8	-576.15	-752.62	7	4	-609.53	-82.31	226.33
-x2 oneside	all, without BOB	10	7	-735.30	-752.62	7	4	-768.68	-105.04	285.81
-x2 oneside	all, without the best two	9	6	-766.76	-752.62	6	3	-800.14	-127.79	306.07
-x2 oneside	enterable	7	5	-565.24	-752.62	4	2	-589.75	-141.31	298.36
-x2 oneside	enterable, without BOB	6	4	-724.40	-752.62	4	2	-748.90	-181.10	377.86
-x2 oneside	enterable, without the best two	5	3	-743.45	-752.62	4	2	-754.70	-185.86	374.51
-x2 oneside	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
-x3 base	all	11	8	267.57	-65.15	7	5	63.58	38.22	82.79
-x3 base	all, without BOB	10	7	72.33	-65.15	7	5	23.61	10.33	38.88
-x3 base	all, without the best two	9	6	31.69	-65.15	6	4	-17.04	5.28	39.99
-x3 base	enterable	7	5	243.35	-10.09	4	3	39.36	60.84	97.08
-x3 base	enterable, without BOB	6	4	48.11	-10.09	4	3	14.91	12.03	17.95
-x3 base	enterable, without the best two	5	3	31.08	-10.09	4	3	14.83	7.77	12.42
+x2 base	from 6.08.2025	7	6	225.52	-12.74	4	3	19.63	56.38	100.83
+x2 base	30-min average	7	6	225.52	-12.74	4	3	19.63	56.38	100.83
+x2 base	2026	7	6	225.52	-12.74	4	3	19.63	56.38	100.83
+x2 rejected	all	11	8	-570.83	-743.92	7	4	-604.21	-81.55	222.86
+x2 rejected	all, without the best	10	7	-729.99	-743.92	7	4	-763.37	-104.28	282.32
+x2 rejected	all, without the best two	9	6	-761.45	-743.92	6	3	-794.83	-126.91	302.24
+x2 rejected	all, without BOB	10	7	-729.99	-743.92	7	4	-763.37	-104.28	282.32
+x2 rejected	enterable	7	5	-559.92	-743.92	4	2	-584.43	-139.98	293.44
+x2 rejected	enterable, without the best	6	4	-719.08	-743.92	4	2	-743.59	-179.77	372.94
+x2 rejected	enterable, without the best two	5	3	-738.13	-743.92	4	2	-745.99	-184.53	369.57
+x2 rejected	enterable, without BOB	6	4	-719.08	-743.92	4	2	-743.59	-179.77	372.94
+x2 rejected	could not be entered	4	3	-10.91	-75.75	3	2	-44.29	-3.64	62.46
+x2 rejected	from 6.08.2025	7	5	-559.92	-743.92	4	2	-584.43	-139.98	293.44
+x2 rejected	30-min average	7	5	-559.92	-743.92	4	2	-584.43	-139.98	293.44
+x2 rejected	2026	7	5	-559.92	-743.92	4	2	-584.43	-139.98	293.44
+x3 base	all	11	9	284.40	-65.15	7	5	60.19	40.63	89.78
+x3 base	all, without the best	10	8	117.73	-65.15	7	5	60.19	16.82	42.76
+x3 base	all, without the best two	9	7	70.35	-65.15	7	5	21.62	10.05	38.81
+x3 base	all, without BOB	10	8	117.73	-65.15	7	5	60.19	16.82	42.76
+x3 base	enterable	7	6	260.18	-10.09	4	3	35.97	65.05	107.58
+x3 base	enterable, without the best	6	5	93.51	-10.09	4	3	35.97	23.38	28.84
+x3 base	enterable, without the best two	5	4	46.13	-10.09	4	3	12.92	11.53	17.71
+x3 base	enterable, without BOB	6	5	93.51	-10.09	4	3	35.97	23.38	28.84
 x3 base	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x3 bound15	all	11	9	686.02	-65.15	7	5	63.58	98.00	234.50
-x3 bound15	all, without BOB	10	8	519.34	-65.15	7	5	63.58	74.19	172.69
-x3 bound15	all, without the best two	9	7	73.74	-65.15	7	5	25.02	10.53	38.87
-x3 bound15	enterable	7	6	661.80	-10.09	4	3	39.36	165.45	305.18
-x3 bound15	enterable, without BOB	6	5	495.12	-10.09	4	3	39.36	123.78	222.04
-x3 bound15	enterable, without the best two	5	4	49.52	-10.09	4	3	16.31	12.38	17.88
-x3 bound15	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x3 start60	all	11	7	233.34	-44.14	7	5	69.18	33.33	66.25
-x3 start60	all, without BOB	10	6	53.68	-44.14	7	4	-5.09	7.67	34.13
-x3 start60	all, without the best two	9	5	14.34	-44.14	7	4	-12.54	2.05	26.75
-x3 start60	enterable	7	3	121.25	-44.14	4	2	-42.92	30.31	92.30
-x3 start60	enterable, without BOB	6	2	-58.42	-44.14	4	1	-71.26	-14.60	23.60
-x3 start60	enterable, without the best two	5	1	-71.26	-44.14	3	0	-60.18	-23.75	18.25
-x3 start60	could not be entered	4	4	112.10	19.43	3	3	53.32	37.37	18.54
-x3 long_only	all	11	7	828.30	-38.59	7	5	25.20	118.33	302.33
-x3 long_only	all, without BOB	10	7	866.89	-26.63	7	5	25.20	123.84	316.90
-x3 long_only	all, without the best two	9	5	-30.04	-38.59	7	3	-45.88	-4.29	20.37
-x3 long_only	enterable	7	4	799.48	-38.59	4	3	-3.63	199.87	402.57
-x3 long_only	enterable, without BOB	6	4	838.06	-26.63	4	3	-3.63	209.52	421.85
-x3 long_only	enterable, without the best two	5	2	-58.86	-38.59	4	1	-74.71	-14.71	20.83
+x3 base	from 6.08.2025	7	6	260.18	-10.09	4	3	35.97	65.05	107.58
+x3 base	30-min average	7	6	260.18	-10.09	4	3	35.97	65.05	107.58
+x3 base	2026	7	6	260.18	-10.09	4	3	35.97	65.05	107.58
+x3 rejected	all	11	8	-49.01	-286.03	7	4	-97.73	-7.00	59.47
+x3 rejected	all, without the best	10	7	-215.69	-286.03	7	4	-264.41	-30.81	114.82
+x3 rejected	all, without the best two	9	6	-256.33	-286.03	6	3	-305.06	-42.72	120.95
+x3 rejected	all, without BOB	10	7	-215.69	-286.03	7	4	-264.41	-30.81	114.82
+x3 rejected	enterable	7	5	-73.23	-286.03	4	2	-106.44	-18.31	63.12
+x3 rejected	enterable, without the best	6	4	-239.91	-286.03	4	2	-273.11	-59.98	145.02
+x3 rejected	enterable, without the best two	5	3	-256.94	-286.03	4	2	-273.11	-64.24	141.58
+x3 rejected	enterable, without BOB	6	4	-239.91	-286.03	4	2	-273.11	-59.98	145.02
+x3 rejected	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
+x3 rejected	from 6.08.2025	7	5	-73.23	-286.03	4	2	-106.44	-18.31	63.12
+x3 rejected	30-min average	7	5	-73.23	-286.03	4	2	-106.44	-18.31	63.12
+x3 rejected	2026	7	5	-73.23	-286.03	4	2	-106.44	-18.31	63.12
+x3 lone_1pct	all	11	9	259.41	-65.15	7	5	39.09	37.06	87.83
+x3 lone_1pct	all, without the best	10	8	98.79	-65.15	7	5	39.09	14.11	39.85
+x3 lone_1pct	all, without the best two	9	7	51.41	-65.15	7	5	12.72	7.34	34.48
+x3 lone_1pct	all, without BOB	10	8	98.79	-65.15	7	5	39.09	14.11	39.85
+x3 lone_1pct	enterable	7	6	255.01	-0.51	4	3	34.70	63.75	104.79
+x3 lone_1pct	enterable, without the best	6	5	94.39	-0.51	4	3	34.70	23.60	25.83
+x3 lone_1pct	enterable, without the best two	5	4	47.01	-0.51	4	3	24.66	11.75	9.39
+x3 lone_1pct	enterable, without BOB	6	5	94.39	-0.51	4	3	34.70	23.60	25.83
+x3 lone_1pct	could not be entered	4	3	4.40	-65.15	3	2	-34.29	1.47	57.82
+x3 lone_1pct	from 6.08.2025	7	6	255.01	-0.51	4	3	34.70	63.75	104.79
+x3 lone_1pct	30-min average	7	6	255.01	-0.51	4	3	34.70	63.75	104.79
+x3 lone_1pct	2026	7	6	255.01	-0.51	4	3	34.70	63.75	104.79
+x3 start60	all	11	7	88.38	-44.14	7	5	33.11	12.63	32.04
+x3 start60	all, without the best	10	6	49.69	-44.14	7	4	-5.58	7.10	33.33
+x3 start60	all, without the best two	9	5	11.62	-44.14	7	4	-15.25	1.66	26.58
+x3 start60	all, without BOB	10	6	49.69	-44.14	7	4	-5.58	7.10	33.33
+x3 start60	enterable	7	3	-20.22	-44.14	4	2	-42.92	-5.05	29.98
+x3 start60	enterable, without the best	6	2	-58.91	-44.14	4	1	-71.75	-14.73	23.61
+x3 start60	enterable, without the best two	5	1	-71.75	-44.14	3	0	-60.67	-23.92	18.14
+x3 start60	enterable, without BOB	6	2	-58.91	-44.14	4	1	-71.75	-14.73	23.61
+x3 start60	could not be entered	4	4	108.60	17.20	3	3	53.32	36.20	16.52
+x3 start60	from 6.08.2025	7	3	-20.22	-44.14	4	2	-42.92	-5.05	29.98
+x3 start60	30-min average	7	3	-20.22	-44.14	4	2	-42.92	-5.05	29.98
+x3 start60	2026	7	3	-20.22	-44.14	4	2	-42.92	-5.05	29.98
+x3 long_only	all	11	7	94.97	-38.59	7	5	23.50	13.57	29.52
+x3 long_only	all, without the best	10	6	-5.65	-38.59	7	4	-21.43	-0.81	19.38
+x3 long_only	all, without the best two	9	5	-31.73	-38.59	7	3	-47.52	-4.53	20.09
+x3 long_only	all, without BOB	10	7	133.55	-26.63	7	5	23.50	19.08	42.76
+x3 long_only	enterable	7	4	66.14	-38.59	4	3	-5.32	16.54	40.72
+x3 long_only	enterable, without the best	6	3	-34.47	-38.59	4	2	-48.62	-8.62	22.46
+x3 long_only	enterable, without the best two	5	2	-60.56	-38.59	4	1	-74.71	-15.14	20.00
+x3 long_only	enterable, without BOB	6	4	104.73	-26.63	4	3	-5.32	26.18	58.68
 x3 long_only	could not be entered	4	3	28.82	-5.26	3	2	13.04	9.61	9.28
-x3 short_only	all	11	8	-560.73	-833.66	7	5	-610.52	-80.10	232.50
-x3 short_only	all, without BOB	10	7	-794.55	-833.66	7	5	-844.34	-113.51	319.88
-x3 short_only	all, without the best two	9	6	-831.52	-833.66	7	5	-857.57	-118.79	317.02
-x3 short_only	enterable	7	5	-556.13	-833.66	4	3	-582.18	-139.03	306.90
-x3 short_only	enterable, without BOB	6	4	-789.95	-833.66	4	3	-816.00	-197.49	423.76
-x3 short_only	enterable, without the best two	5	3	-825.92	-833.66	4	2	-842.45	-206.48	417.78
+x3 long_only	from 6.08.2025	7	4	66.14	-38.59	4	3	-5.32	16.54	40.72
+x3 long_only	30-min average	7	4	66.14	-38.59	4	3	-5.32	16.54	40.72
+x3 long_only	2026	7	4	66.14	-38.59	4	3	-5.32	16.54	40.72
+x3 short_only	all	11	7	189.44	-79.25	7	5	36.69	27.06	68.96
+x3 short_only	all, without the best	10	6	-15.82	-79.25	7	4	-65.61	-2.26	46.64
+x3 short_only	all, without the best two	9	5	-52.78	-79.25	7	4	-78.84	-7.54	41.59
+x3 short_only	all, without BOB	10	6	-15.82	-79.25	7	4	-65.61	-2.26	46.64
+x3 short_only	enterable	7	4	194.04	-53.23	4	3	41.29	48.51	70.41
+x3 short_only	enterable, without the best	6	3	-11.22	-53.23	4	2	-37.27	-2.81	35.02
+x3 short_only	enterable, without the best two	5	2	-47.19	-53.23	4	1	-63.72	-11.80	29.29
+x3 short_only	enterable, without BOB	6	3	-11.22	-53.23	4	2	-37.27	-2.81	35.02
 x3 short_only	could not be entered	4	3	-4.60	-79.25	3	2	-54.39	-1.53	68.45
-x3 leg1000	all	11	8	526.09	-75.15	7	5	118.11	75.16	155.48
-x3 leg1000	all, without BOB	10	7	135.62	-75.15	7	5	69.21	19.37	51.34
-x3 leg1000	all, without the best two	9	6	83.68	-75.15	6	4	17.26	13.95	54.00
-x3 leg1000	enterable	7	5	486.70	-20.19	4	3	78.72	121.67	194.17
-x3 leg1000	enterable, without BOB	6	4	96.23	-20.19	4	3	29.81	24.06	35.90
-x3 leg1000	enterable, without the best two	5	3	62.15	-20.19	4	3	29.66	15.54	24.83
+x3 short_only	from 6.08.2025	7	4	194.04	-53.23	4	3	41.29	48.51	70.41
+x3 short_only	30-min average	7	4	194.04	-53.23	4	3	41.29	48.51	70.41
+x3 short_only	2026	7	4	194.04	-53.23	4	3	41.29	48.51	70.41
+x3 leg1000	all	11	9	559.76	-75.15	7	5	111.33	79.97	170.33
+x3 leg1000	all, without the best	10	8	226.41	-75.15	7	5	111.33	32.34	62.80
+x3 leg1000	all, without the best two	9	7	131.65	-75.15	7	5	65.24	18.81	51.12
+x3 leg1000	all, without BOB	10	8	226.41	-75.15	7	5	111.33	32.34	62.80
+x3 leg1000	enterable	7	6	520.37	-20.19	4	3	71.94	130.09	215.15
+x3 leg1000	enterable, without the best	6	5	187.02	-20.19	4	3	71.94	46.75	57.67
+x3 leg1000	enterable, without the best two	5	4	92.25	-20.19	4	3	25.84	23.06	35.42
+x3 leg1000	enterable, without BOB	6	5	187.02	-20.19	4	3	71.94	46.75	57.67
 x3 leg1000	could not be entered	4	3	39.40	-75.15	3	2	-23.21	13.13	76.64
-x3 leg5000	all	11	8	2456.66	-332.49	7	5	416.76	350.95	777.02
-x3 leg5000	all, without BOB	10	7	504.30	-332.49	7	5	170.58	72.04	221.71
-x3 leg5000	all, without the best two	9	6	304.74	-332.49	7	5	-28.98	43.53	213.40
-x3 leg5000	enterable	7	5	2435.14	-100.93	4	3	395.25	608.79	970.68
-x3 leg5000	enterable, without BOB	6	4	482.79	-100.93	4	3	149.07	120.70	180.13
-x3 leg5000	enterable, without the best two	5	3	310.77	-100.93	4	3	148.32	77.69	124.16
+x3 leg1000	from 6.08.2025	7	6	520.37	-20.19	4	3	71.94	130.09	215.15
+x3 leg1000	30-min average	7	6	520.37	-20.19	4	3	71.94	130.09	215.15
+x3 leg1000	2026	7	6	520.37	-20.19	4	3	71.94	130.09	215.15
+x3 leg5000	all	11	9	2625.01	-332.49	7	5	382.85	375.00	852.11
+x3 leg5000	all, without the best	10	8	958.26	-332.49	7	5	382.85	136.89	292.58
+x3 leg5000	all, without the best two	9	7	484.44	-332.49	7	5	150.72	69.21	220.04
+x3 leg5000	all, without BOB	10	8	958.26	-332.49	7	5	382.85	136.89	292.58
+x3 leg5000	enterable	7	6	2603.49	-100.93	4	3	361.34	650.87	1075.61
+x3 leg5000	enterable, without the best	6	5	936.74	-100.93	4	3	361.34	234.19	288.56
+x3 leg5000	enterable, without the best two	5	4	462.92	-100.93	4	3	129.20	115.73	177.79
+x3 leg5000	enterable, without BOB	6	5	936.74	-100.93	4	3	361.34	234.19	288.56
 x3 leg5000	could not be entered	4	3	21.52	-332.49	3	2	-190.41	7.17	296.22
-x3 placebo	all	11	0	-201.36	-135.21	7	0	-200.36	-28.77	48.95
-x3 placebo	all, without BOB	10	0	-200.25	-135.21	7	0	-199.25	-28.61	49.04
-x3 placebo	all, without the best two	9	0	-200.36	-135.21	6	0	-199.14	-33.39	51.91
-x3 placebo	enterable	7	0	-9.21	-3.76	4	0	-8.20	-2.30	2.18
-x3 placebo	enterable, without BOB	6	0	-8.10	-3.76	4	0	-7.10	-2.03	1.63
-x3 placebo	enterable, without the best two	5	0	-8.20	-3.76	3	0	-6.99	-2.73	2.45
-x3 placebo	could not be entered	4	0	-192.15	-135.21	3	0	-174.37	-64.05	62.55
-x3 cap_base	all	11	9	311.75	-65.15	7	5	63.58	44.54	97.85
-x3 cap_base	all, without BOB	10	8	145.08	-65.15	7	5	63.58	20.73	47.21
-x3 cap_base	all, without the best two	9	7	73.74	-65.15	7	5	25.02	10.53	38.87
-x3 cap_base	enterable	7	6	287.53	-10.09	4	3	39.36	71.88	118.87
-x3 cap_base	enterable, without BOB	6	5	120.86	-10.09	4	3	39.36	30.21	38.55
-x3 cap_base	enterable, without the best two	5	4	49.52	-10.09	4	3	16.31	12.38	17.88
-x3 cap_base	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x3 cap_bound15	all	11	9	287.80	-65.15	7	5	63.58	41.11	89.61
-x3 cap_bound15	all, without BOB	10	8	121.12	-65.15	7	5	63.58	17.30	42.73
-x3 cap_bound15	all, without the best two	9	7	73.74	-65.15	7	5	25.02	10.53	38.87
-x3 cap_bound15	enterable	7	6	263.57	-10.09	4	3	39.36	65.89	107.04
-x3 cap_bound15	enterable, without BOB	6	5	96.90	-10.09	4	3	39.36	24.22	28.47
-x3 cap_bound15	enterable, without the best two	5	4	49.52	-10.09	4	3	16.31	12.38	17.88
-x3 cap_bound15	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x3 cap_start60	all	11	7	127.59	-44.14	7	5	68.82	18.23	37.07
-x3 cap_start60	all, without BOB	10	6	53.68	-44.14	7	4	-5.09	7.67	34.13
-x3 cap_start60	all, without the best two	9	5	14.34	-44.14	7	4	-12.54	2.05	26.75
-x3 cap_start60	enterable	7	3	15.49	-44.14	4	2	-42.92	3.87	43.34
-x3 cap_start60	enterable, without BOB	6	2	-58.42	-44.14	4	1	-71.26	-14.60	23.60
-x3 cap_start60	enterable, without the best two	5	1	-71.26	-44.14	3	0	-60.18	-23.75	18.25
-x3 cap_start60	could not be entered	4	4	112.10	19.43	3	3	53.32	37.37	18.54
-x3 cap_long_only	all	11	7	96.66	-38.59	7	5	25.20	13.81	29.53
-x3 cap_long_only	all, without BOB	10	7	135.25	-26.63	7	5	25.20	19.32	42.74
-x3 cap_long_only	all, without the best two	9	5	-30.04	-38.59	7	3	-45.88	-4.29	20.37
-x3 cap_long_only	enterable	7	4	67.84	-38.59	4	3	-3.63	16.96	40.69
-x3 cap_long_only	enterable, without BOB	6	4	106.43	-26.63	4	3	-3.63	26.61	58.57
-x3 cap_long_only	enterable, without the best two	5	2	-58.86	-38.59	4	1	-74.71	-14.71	20.83
-x3 cap_long_only	could not be entered	4	3	28.82	-5.26	3	2	13.04	9.61	9.28
-x3 cap_short_only	all	11	8	215.09	-79.25	7	6	38.38	30.73	76.32
-x3 cap_short_only	all, without BOB	10	7	9.83	-79.25	7	5	-39.96	1.40	43.07
-x3 cap_short_only	all, without the best two	9	6	-27.13	-79.25	7	5	-53.18	-3.88	38.13
-x3 cap_short_only	enterable	7	5	219.69	-29.27	4	4	42.98	54.92	81.88
-x3 cap_short_only	enterable, without BOB	6	4	14.43	-29.27	4	3	-11.62	3.61	23.91
-x3 cap_short_only	enterable, without the best two	5	3	-21.53	-29.27	4	2	-38.07	-5.38	18.90
-x3 cap_short_only	could not be entered	4	3	-4.60	-79.25	3	2	-54.39	-1.53	68.45
-x3 cap_leg1000	all	11	9	614.46	-75.15	7	5	118.11	87.78	187.33
-x3 cap_leg1000	all, without BOB	10	8	281.11	-75.15	7	5	118.11	40.16	74.63
-x3 cap_leg1000	all, without the best two	9	7	138.43	-75.15	7	5	72.02	19.78	51.34
-x3 cap_leg1000	enterable	7	6	575.07	-20.19	4	3	78.72	143.77	237.74
-x3 cap_leg1000	enterable, without BOB	6	5	241.72	-20.19	4	3	78.72	60.43	77.11
-x3 cap_leg1000	enterable, without the best two	5	4	99.04	-20.19	4	3	32.62	24.76	35.75
-x3 cap_leg1000	could not be entered	4	3	39.40	-75.15	3	2	-23.21	13.13	76.64
-x3 cap_leg5000	all	11	9	2898.51	-332.49	7	5	416.76	414.07	938.30
-x3 cap_leg5000	all, without BOB	10	8	1231.76	-332.49	7	5	416.76	175.97	358.48
-x3 cap_leg5000	all, without the best two	9	7	518.35	-332.49	7	5	184.63	74.05	221.93
-x3 cap_leg5000	enterable	7	6	2876.99	-100.93	4	3	395.25	719.25	1188.52
-x3 cap_leg5000	enterable, without BOB	6	5	1210.24	-100.93	4	3	395.25	302.56	385.57
-x3 cap_leg5000	enterable, without the best two	5	4	496.83	-100.93	4	3	163.11	124.21	179.40
-x3 cap_leg5000	could not be entered	4	3	21.52	-332.49	3	2	-190.41	7.17	296.22
-x3 cap_placebo	all	11	0	-241.60	-175.45	7	0	-240.60	-34.51	63.68
-x3 cap_placebo	all, without BOB	10	0	-240.50	-175.45	7	0	-239.49	-34.36	63.76
-x3 cap_placebo	all, without the best two	9	0	-240.60	-175.45	6	0	-239.38	-40.10	67.85
-x3 cap_placebo	enterable	7	0	-9.21	-3.76	4	0	-8.20	-2.30	2.18
-x3 cap_placebo	enterable, without BOB	6	0	-8.10	-3.76	4	0	-7.10	-2.03	1.63
-x3 cap_placebo	enterable, without the best two	5	0	-8.20	-3.76	3	0	-6.99	-2.73	2.45
-x3 cap_placebo	could not be entered	4	0	-232.40	-175.45	3	0	-214.61	-77.47	85.53
-x3 nobound	all	11	9	271.03	-65.15	7	5	63.58	38.72	83.94
-x3 nobound	all, without BOB	10	8	104.35	-65.15	7	5	55.63	14.91	40.51
-x3 nobound	all, without the best two	9	7	63.71	-65.15	6	4	14.98	10.62	42.60
-x3 nobound	enterable	7	6	246.81	-10.09	4	3	39.36	61.70	98.78
-x3 nobound	enterable, without BOB	6	5	80.13	-10.09	4	3	39.36	20.03	22.55
-x3 nobound	enterable, without the best two	5	4	49.52	-10.09	4	3	16.31	12.38	17.88
-x3 nobound	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x3 oneside	all	11	8	-492.63	-733.04	7	4	-541.35	-70.38	217.73
-x3 oneside	all, without BOB	10	7	-659.30	-733.04	7	4	-708.03	-94.19	279.94
-x3 oneside	all, without the best two	9	6	-699.95	-733.04	6	3	-748.67	-116.66	299.66
-x3 oneside	enterable	7	5	-516.85	-733.04	4	2	-550.06	-129.21	285.22
-x3 oneside	enterable, without BOB	6	4	-683.53	-733.04	4	2	-716.73	-170.88	368.43
-x3 oneside	enterable, without the best two	5	3	-700.56	-733.04	4	2	-716.81	-175.14	365.37
-x3 oneside	could not be entered	4	3	24.22	-65.15	3	2	-24.50	8.07	63.54
-x5 base	all	11	5	177.59	-86.79	7	4	40.10	25.37	56.59
-x5 base	all, without BOB	10	4	-26.62	-86.79	7	3	-68.57	-3.80	39.09
-x5 base	all, without the best two	9	3	-71.19	-86.79	7	2	-97.70	-10.17	33.65
-x5 base	enterable	7	3	145.97	-86.79	4	2	8.48	36.49	69.70
-x5 base	enterable, without BOB	6	2	-58.24	-86.79	4	1	-84.47	-14.56	39.17
-x5 base	enterable, without the best two	5	1	-84.47	-86.79	3	0	-84.34	-28.16	34.53
-x5 base	could not be entered	4	2	31.62	-36.84	3	2	-10.33	10.54	41.75
-x5 bound15	all	11	6	861.56	-36.67	7	4	40.27	123.08	309.10
-x5 bound15	all, without BOB	10	5	650.75	-36.67	7	4	40.27	92.96	229.85
-x5 bound15	all, without the best two	9	4	60.33	-36.67	7	4	18.39	8.62	27.95
-x5 bound15	enterable	7	4	829.77	-16.59	4	2	8.48	207.44	409.62
-x5 bound15	enterable, without BOB	6	3	618.96	-16.59	4	2	8.48	154.74	304.36
-x5 bound15	enterable, without the best two	5	2	28.54	-16.59	4	2	2.31	7.14	19.98
-x5 bound15	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
-x5 start60	all	11	8	413.50	-1.96	7	6	207.02	59.07	71.12
-x5 start60	all, without BOB	10	7	226.34	-1.96	7	6	137.03	32.33	29.43
-x5 start60	all, without the best two	9	6	175.57	-1.96	6	5	86.25	29.26	30.98
-x5 start60	enterable	7	4	246.92	-1.96	4	3	40.44	61.73	97.08
-x5 start60	enterable, without BOB	6	3	59.76	-1.96	4	3	36.81	14.94	11.04
-x5 start60	enterable, without the best two	5	2	36.81	-1.96	3	2	17.49	12.27	11.83
-x5 start60	could not be entered	4	4	166.58	26.49	3	3	77.27	55.53	31.68
-x5 long_only	all	11	6	668.84	-49.12	7	4	-40.31	95.55	271.65
-x5 long_only	all, without BOB	10	6	698.45	-49.12	7	4	-40.31	99.78	282.80
-x5 long_only	all, without the best two	9	4	-76.41	-49.12	6	2	-96.73	-12.74	21.13
-x5 long_only	enterable	7	3	672.24	-29.61	4	2	-36.91	168.06	361.75
-x5 long_only	enterable, without BOB	6	3	701.85	-26.63	4	2	-36.91	175.46	376.52
-x5 long_only	enterable, without the best two	5	1	-73.01	-29.61	3	0	-62.74	-24.34	13.07
-x5 long_only	could not be entered	4	3	-3.40	-49.12	3	2	-23.73	-1.13	23.28
-x5 short_only	all	11	9	-491.25	-806.20	7	5	-559.08	-70.18	224.29
-x5 short_only	all, without BOB	10	8	-725.07	-806.20	7	5	-792.91	-103.58	311.77
-x5 short_only	all, without the best two	9	7	-771.57	-806.20	7	5	-798.07	-110.22	307.98
-x5 short_only	enterable	7	6	-526.27	-806.20	4	3	-552.77	-131.57	293.60
-x5 short_only	enterable, without BOB	6	5	-760.09	-806.20	4	3	-786.59	-190.02	410.45
-x5 short_only	enterable, without the best two	5	4	-786.59	-806.20	3	2	-805.09	-262.20	470.59
-x5 short_only	could not be entered	4	3	35.03	-57.16	3	2	-32.81	11.68	63.45
-x5 leg1000	all	11	5	336.67	-173.57	7	4	61.70	48.10	109.60
-x5 leg1000	all, without BOB	10	4	-71.75	-173.57	7	3	-144.02	-10.25	70.39
-x5 leg1000	all, without the best two	9	3	-160.88	-173.57	7	2	-213.34	-22.98	60.31
-x5 leg1000	enterable	7	3	291.94	-173.57	4	2	16.97	72.99	139.40
-x5 leg1000	enterable, without BOB	6	2	-116.48	-173.57	4	1	-168.95	-29.12	78.34
-x5 leg1000	enterable, without the best two	5	1	-168.95	-173.57	3	0	-168.69	-56.32	69.05
-x5 leg1000	could not be entered	4	2	44.73	-52.86	3	2	-27.54	14.91	63.21
-x5 leg5000	all	11	6	1650.48	-867.87	7	4	275.62	235.78	567.57
-x5 leg5000	all, without BOB	10	5	-391.64	-867.87	7	3	-876.81	-55.95	377.50
-x5 leg5000	all, without the best two	9	4	-859.58	-867.87	7	3	-1121.90	-122.80	298.97
-x5 leg5000	enterable	7	3	1459.70	-867.87	4	2	84.84	364.93	697.00
-x5 leg5000	enterable, without BOB	6	2	-582.42	-867.87	4	1	-844.74	-145.60	391.70
-x5 leg5000	enterable, without the best two	5	1	-844.74	-867.87	3	0	-843.43	-281.58	345.26
-x5 leg5000	could not be entered	4	3	190.78	-310.20	3	2	-294.39	63.59	399.83
-x5 placebo	all	11	1	-147.17	-124.60	7	1	-162.71	-21.02	47.53
-x5 placebo	all, without BOB	10	1	-146.07	-124.60	7	1	-161.60	-20.87	47.60
-x5 placebo	all, without the best two	9	0	-163.45	-124.60	7	0	-162.91	-23.35	45.81
-x5 placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x5 placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x5 placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x5 placebo	could not be entered	4	1	-138.24	-124.60	3	1	-153.77	-46.08	71.58
-x5 cap_base	all	11	6	325.09	-36.67	7	4	40.27	46.44	108.65
-x5 cap_base	all, without BOB	10	5	143.38	-36.67	7	4	40.27	20.48	45.64
-x5 cap_base	all, without the best two	9	4	60.33	-36.67	7	4	18.39	8.62	27.95
-x5 cap_base	enterable	7	4	293.30	-16.59	4	2	8.48	73.33	142.14
-x5 cap_base	enterable, without BOB	6	3	111.59	-16.59	4	2	8.48	27.90	53.28
-x5 cap_base	enterable, without the best two	5	2	28.54	-16.59	4	2	2.31	7.14	19.98
-x5 cap_base	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
-x5 cap_bound15	all	11	6	301.13	-36.67	7	4	40.27	43.02	99.92
-x5 cap_bound15	all, without BOB	10	5	119.42	-36.67	7	4	40.27	17.06	38.80
-x5 cap_bound15	all, without the best two	9	4	60.33	-36.67	7	4	18.39	8.62	27.95
-x5 cap_bound15	enterable	7	4	269.34	-16.59	4	2	8.48	67.34	130.27
-x5 cap_bound15	enterable, without BOB	6	3	87.63	-16.59	4	2	8.48	21.91	42.20
-x5 cap_bound15	enterable, without the best two	5	2	28.54	-16.59	4	2	2.31	7.14	19.98
-x5 cap_bound15	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
-x5 cap_start60	all	11	8	307.92	-1.96	7	6	207.02	43.99	38.25
-x5 cap_start60	all, without BOB	10	7	226.34	-1.96	7	6	137.03	32.33	29.43
-x5 cap_start60	all, without the best two	9	6	175.57	-1.96	6	5	86.25	29.26	30.98
-x5 cap_start60	enterable	7	4	141.33	-1.96	4	3	40.44	35.33	44.98
-x5 cap_start60	enterable, without BOB	6	3	59.76	-1.96	4	3	36.81	14.94	11.04
-x5 cap_start60	enterable, without the best two	5	2	36.81	-1.96	3	2	17.49	12.27	11.83
-x5 cap_start60	could not be entered	4	4	166.58	26.49	3	3	77.27	55.53	31.68
-x5 cap_long_only	all	11	6	61.74	-49.12	7	4	-40.31	8.82	47.68
-x5 cap_long_only	all, without BOB	10	6	91.35	-49.12	7	4	-40.31	13.05	57.61
-x5 cap_long_only	all, without the best two	9	4	-76.41	-49.12	6	2	-96.73	-12.74	21.13
-x5 cap_long_only	enterable	7	3	65.14	-29.61	4	2	-36.91	16.29	63.33
-x5 cap_long_only	enterable, without BOB	6	3	94.75	-26.63	4	2	-36.91	23.69	76.96
-x5 cap_long_only	enterable, without the best two	5	1	-73.01	-29.61	3	0	-62.74	-24.34	13.07
-x5 cap_long_only	could not be entered	4	3	-3.40	-49.12	3	2	-23.73	-1.13	23.28
-x5 cap_short_only	all	11	9	263.35	-56.99	7	6	80.58	37.62	74.14
-x5 cap_short_only	all, without BOB	10	8	52.03	-56.99	7	5	-15.81	7.43	40.65
-x5 cap_short_only	all, without the best two	9	7	5.53	-56.99	7	5	-20.97	0.79	32.02
-x5 cap_short_only	enterable	7	6	228.16	-29.27	4	4	45.39	57.04	84.53
-x5 cap_short_only	enterable, without BOB	6	5	16.84	-29.27	4	3	-9.66	4.21	24.42
-x5 cap_short_only	enterable, without the best two	5	4	-9.66	-29.27	3	2	-28.15	-3.22	23.73
-x5 cap_short_only	could not be entered	4	3	35.19	-56.99	3	2	-32.64	11.73	63.36
-x5 cap_leg1000	all	11	6	636.32	-47.88	7	4	66.68	90.90	215.56
-x5 cap_leg1000	all, without BOB	10	5	272.90	-47.88	7	4	66.68	38.99	85.67
-x5 cap_leg1000	all, without the best two	9	4	106.81	-47.88	7	4	34.53	15.26	44.96
-x5 cap_leg1000	enterable	7	4	586.60	-33.19	4	2	16.97	146.65	284.28
-x5 cap_leg1000	enterable, without BOB	6	3	223.18	-33.19	4	2	16.97	55.80	106.56
-x5 cap_leg1000	enterable, without the best two	5	2	57.09	-33.19	4	2	4.63	14.27	39.95
-x5 cap_leg1000	could not be entered	4	2	49.72	-47.88	3	2	-22.56	16.57	60.55
-x5 cap_leg5000	all	11	7	3128.77	-305.21	7	4	280.60	446.97	1091.04
-x5 cap_leg5000	all, without BOB	10	6	1311.67	-305.21	7	4	280.60	187.38	455.70
-x5 cap_leg5000	all, without the best two	9	5	481.21	-305.21	7	4	-3.96	68.74	269.51
-x5 cap_leg5000	enterable	7	4	2933.01	-165.95	4	2	84.84	733.25	1421.42
-x5 cap_leg5000	enterable, without BOB	6	3	1115.90	-165.95	4	2	84.84	278.98	532.80
-x5 cap_leg5000	enterable, without the best two	5	2	285.45	-165.95	4	2	23.13	71.36	199.77
-x5 cap_leg5000	could not be entered	4	3	195.76	-305.21	3	2	-289.41	65.25	397.51
-x5 cap_placebo	all	11	1	-198.02	-175.45	7	1	-213.56	-28.29	66.21
-x5 cap_placebo	all, without BOB	10	1	-196.91	-175.45	7	1	-212.45	-28.13	66.28
-x5 cap_placebo	all, without the best two	9	0	-214.29	-175.45	7	0	-213.75	-30.61	64.69
-x5 cap_placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x5 cap_placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x5 cap_placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x5 cap_placebo	could not be entered	4	1	-189.08	-175.45	3	1	-204.62	-63.03	99.90
-x5 nobound	all	11	6	296.07	-36.67	7	4	40.27	42.30	98.08
-x5 nobound	all, without BOB	10	5	114.36	-36.67	7	4	40.27	16.34	37.48
-x5 nobound	all, without the best two	9	4	60.33	-36.67	7	4	18.39	8.62	27.95
-x5 nobound	enterable	7	4	264.28	-16.59	4	2	8.48	66.07	127.76
-x5 nobound	enterable, without BOB	6	3	82.57	-16.59	4	2	8.48	20.64	39.93
-x5 nobound	enterable, without the best two	5	2	28.54	-16.59	4	2	2.31	7.14	19.98
-x5 nobound	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
-x5 oneside	all	11	5	-451.84	-693.89	7	3	-493.79	-64.55	190.53
-x5 oneside	all, without BOB	10	4	-633.55	-693.89	7	3	-675.50	-90.51	258.68
-x5 oneside	all, without the best two	9	3	-678.12	-693.89	7	2	-704.63	-96.87	255.41
-x5 oneside	enterable	7	3	-483.63	-693.89	4	1	-509.86	-120.91	248.13
-x5 oneside	enterable, without BOB	6	2	-665.34	-693.89	4	1	-691.57	-166.34	338.81
-x5 oneside	enterable, without the best two	5	1	-691.57	-693.89	3	0	-691.44	-230.52	384.01
-x5 oneside	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
-x8 base	all	11	8	836.03	-35.86	7	5	110.48	119.43	269.83
-x8 base	all, without BOB	10	7	633.32	-35.86	7	5	110.48	90.47	194.22
-x8 base	all, without the best two	9	6	145.40	-35.86	7	5	61.73	20.77	37.59
-x8 base	enterable	7	5	779.71	-1.02	4	3	54.16	194.93	354.19
-x8 base	enterable, without BOB	6	4	577.00	-1.02	4	3	54.16	144.25	253.01
-x8 base	enterable, without the best two	5	3	89.07	-1.02	4	3	47.86	22.27	19.64
-x8 base	could not be entered	4	3	56.32	-35.86	3	2	-27.34	18.77	60.42
-x8 bound15	all	11	8	1230.39	-9.88	7	5	136.46	175.77	406.10
-x8 bound15	all, without BOB	10	7	1027.68	-9.88	7	5	136.46	146.81	329.77
-x8 bound15	all, without the best two	9	6	171.38	-9.88	7	5	87.72	24.48	31.92
-x8 bound15	enterable	7	5	1148.09	-1.02	4	3	54.16	287.02	538.23
-x8 bound15	enterable, without BOB	6	4	945.38	-1.02	4	3	54.16	236.34	436.94
-x8 bound15	enterable, without the best two	5	3	89.07	-1.02	4	3	47.86	22.27	19.64
-x8 bound15	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
-x8 start60	all	11	9	1428.05	-1.48	7	6	228.85	204.01	440.27
-x8 start60	all, without BOB	10	8	1201.59	-1.48	7	6	228.85	171.66	355.02
-x8 start60	all, without the best two	9	7	264.97	-1.48	7	6	178.79	37.85	35.42
-x8 start60	enterable	7	5	1248.95	-1.48	4	3	49.75	312.24	591.53
-x8 start60	enterable, without BOB	6	4	1022.50	-1.48	4	3	49.75	255.62	478.36
-x8 start60	enterable, without the best two	5	3	85.88	-1.48	4	3	47.77	21.47	19.05
-x8 start60	could not be entered	4	4	179.10	5.45	3	3	92.91	59.70	44.35
-x8 long_only	all	11	5	712.88	-56.76	7	3	-21.69	101.84	280.47
-x8 long_only	all, without BOB	10	5	743.99	-56.76	7	3	-21.69	106.28	292.17
-x8 long_only	all, without the best two	9	3	-61.77	-56.76	7	3	-102.59	-8.82	35.34
-x8 long_only	enterable	7	3	712.65	-31.11	4	2	-21.93	178.16	372.52
-x8 long_only	enterable, without BOB	6	3	743.76	-26.63	4	2	-21.93	185.94	388.01
+x3 leg5000	from 6.08.2025	7	6	2603.49	-100.93	4	3	361.34	650.87	1075.61
+x3 leg5000	30-min average	7	6	2603.49	-100.93	4	3	361.34	650.87	1075.61
+x3 leg5000	2026	7	6	2603.49	-100.93	4	3	361.34	650.87	1075.61
+x3 entry_T-240	all	11	9	315.38	-38.06	7	5	77.63	45.05	89.86
+x3 entry_T-240	all, without the best	10	8	143.96	-38.06	7	5	77.63	20.57	35.54
+x3 entry_T-240	all, without the best two	9	7	87.32	-38.06	7	5	41.24	12.47	29.28
+x3 entry_T-240	all, without BOB	10	8	143.96	-38.06	7	5	77.63	20.57	35.54
+x3 entry_T-240	enterable	7	6	270.52	-10.54	4	3	32.78	67.63	114.65
+x3 entry_T-240	enterable, without the best	6	5	99.10	-10.54	4	3	32.78	24.77	32.42
+x3 entry_T-240	enterable, without the best two	5	4	42.46	-10.54	4	3	11.85	10.62	16.86
+x3 entry_T-240	enterable, without BOB	6	5	99.10	-10.54	4	3	32.78	24.77	32.42
+x3 entry_T-240	could not be entered	4	3	44.86	-38.06	3	2	-1.23	14.95	46.15
+x3 entry_T-240	from 6.08.2025	7	6	270.52	-10.54	4	3	32.78	67.63	114.65
+x3 entry_T-240	30-min average	7	6	270.52	-10.54	4	3	32.78	67.63	114.65
+x3 entry_T-240	2026	7	6	270.52	-10.54	4	3	32.78	67.63	114.65
+x3 limits_before_ban_no_pair	all	11	8	149.65	-33.24	7	5	77.99	21.38	27.20
+x3 limits_before_ban_no_pair	all, without the best	10	7	120.00	-33.24	7	5	77.99	17.14	19.19
+x3 limits_before_ban_no_pair	all, without the best two	9	6	90.47	-33.24	6	4	48.46	15.08	20.15
+x3 limits_before_ban_no_pair	all, without BOB	10	7	120.00	-33.24	7	5	77.99	17.14	19.19
+x3 limits_before_ban_no_pair	enterable	7	5	94.35	-11.73	4	3	22.69	23.59	34.90
+x3 limits_before_ban_no_pair	enterable, without the best	6	4	64.70	-11.73	4	3	22.69	16.17	22.08
+x3 limits_before_ban_no_pair	enterable, without the best two	5	3	35.18	-11.73	4	2	-6.83	8.79	25.14
+x3 limits_before_ban_no_pair	enterable, without BOB	6	4	64.70	-11.73	4	3	22.69	16.17	22.08
+x3 limits_before_ban_no_pair	could not be entered	4	3	55.30	-33.24	3	2	25.77	18.43	19.20
+x3 limits_before_ban_no_pair	from 6.08.2025	7	5	94.35	-11.73	4	3	22.69	23.59	34.90
+x3 limits_before_ban_no_pair	30-min average	7	5	94.35	-11.73	4	3	22.69	23.59	34.90
+x3 limits_before_ban_no_pair	2026	7	5	94.35	-11.73	4	3	22.69	23.59	34.90
+x3 placebo	all	11	0	-305.34	-238.32	7	0	-304.13	-43.62	86.96
+x3 placebo	all, without the best	10	0	-304.64	-238.32	7	0	-303.71	-43.52	87.01
+x3 placebo	all, without the best two	9	0	-303.71	-238.32	6	0	-302.50	-50.62	93.07
+x3 placebo	all, without BOB	10	0	-304.24	-238.32	7	0	-303.02	-43.46	87.04
+x3 placebo	enterable	7	0	-10.08	-3.76	4	0	-8.86	-2.52	2.20
+x3 placebo	enterable, without the best	6	0	-9.38	-3.76	4	0	-8.45	-2.34	2.32
+x3 placebo	enterable, without the best two	5	0	-8.45	-3.76	3	0	-7.23	-2.82	2.59
+x3 placebo	enterable, without BOB	6	0	-8.97	-3.76	4	0	-7.76	-2.24	1.65
+x3 placebo	could not be entered	4	0	-295.27	-238.32	3	0	-277.48	-98.42	121.63
+x3 placebo	from 6.08.2025	7	0	-10.08	-3.76	4	0	-8.86	-2.52	2.20
+x3 placebo	30-min average	7	0	-10.08	-3.76	4	0	-8.86	-2.52	2.20
+x3 placebo	2026	7	0	-10.08	-3.76	4	0	-8.86	-2.52	2.20
+x5 base	all	11	6	297.74	-36.67	7	4	36.88	42.53	100.02
+x5 base	all, without the best	10	5	116.03	-36.67	7	4	36.88	16.58	38.69
+x5 base	all, without the best two	9	4	56.94	-36.67	7	4	15.00	8.13	27.62
+x5 base	all, without BOB	10	5	116.03	-36.67	7	4	36.88	16.58	38.69
+x5 base	enterable	7	4	265.95	-16.59	4	2	5.09	66.49	130.63
+x5 base	enterable, without the best	6	3	84.24	-16.59	4	2	5.09	21.06	42.12
+x5 base	enterable, without the best two	5	2	25.15	-16.59	4	2	2.31	6.29	18.94
+x5 base	enterable, without BOB	6	3	84.24	-16.59	4	2	5.09	21.06	42.12
+x5 base	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
+x5 base	from 6.08.2025	7	4	265.95	-16.59	4	2	5.09	66.49	130.63
+x5 base	30-min average	7	4	265.95	-16.59	4	2	5.09	66.49	130.63
+x5 base	2026	7	4	265.95	-16.59	4	2	5.09	66.49	130.63
+x5 rejected	all	11	5	83.23	-155.43	7	4	36.88	11.89	31.08
+x5 rejected	all, without the best	10	4	-98.48	-155.43	7	3	-140.43	-14.07	59.97
+x5 rejected	all, without the best two	9	3	-143.05	-155.43	7	2	-169.56	-20.44	55.21
+x5 rejected	all, without BOB	10	4	-98.48	-155.43	7	3	-140.43	-14.07	59.97
+x5 rejected	enterable	7	3	51.44	-155.43	4	2	5.09	12.86	27.80
+x5 rejected	enterable, without the best	6	2	-130.27	-155.43	4	1	-153.11	-32.57	70.51
+x5 rejected	enterable, without the best two	5	1	-153.11	-155.43	3	0	-152.98	-51.04	73.55
+x5 rejected	enterable, without BOB	6	2	-130.27	-155.43	4	1	-153.11	-32.57	70.51
+x5 rejected	could not be entered	4	2	31.79	-36.67	3	2	-10.16	10.60	41.65
+x5 rejected	from 6.08.2025	7	3	51.44	-155.43	4	2	5.09	12.86	27.80
+x5 rejected	30-min average	7	3	51.44	-155.43	4	2	5.09	12.86	27.80
+x5 rejected	2026	7	3	51.44	-155.43	4	2	5.09	12.86	27.80
+x8 base	all	11	8	446.43	-9.88	7	5	133.07	63.78	114.41
+x8 base	all, without the best	10	7	257.13	-9.88	7	5	133.07	36.73	49.61
+x8 base	all, without the best two	9	6	167.99	-9.88	7	5	84.33	24.00	31.65
+x8 base	all, without BOB	10	7	257.13	-9.88	7	5	133.07	36.73	49.61
+x8 base	enterable	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 base	enterable, without the best	6	4	174.83	-1.02	4	3	50.77	43.71	55.98
+x8 base	enterable, without the best two	5	3	85.68	-1.02	4	3	47.86	21.42	18.59
+x8 base	enterable, without BOB	6	4	174.83	-1.02	4	3	50.77	43.71	55.98
+x8 base	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
+x8 base	from 6.08.2025	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 base	30-min average	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 base	2026	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 rejected	all	11	8	446.43	-9.88	7	5	133.07	63.78	114.41
+x8 rejected	all, without the best	10	7	257.13	-9.88	7	5	133.07	36.73	49.61
+x8 rejected	all, without the best two	9	6	167.99	-9.88	7	5	84.33	24.00	31.65
+x8 rejected	all, without BOB	10	7	257.13	-9.88	7	5	133.07	36.73	49.61
+x8 rejected	enterable	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 rejected	enterable, without the best	6	4	174.83	-1.02	4	3	50.77	43.71	55.98
+x8 rejected	enterable, without the best two	5	3	85.68	-1.02	4	3	47.86	21.42	18.59
+x8 rejected	enterable, without BOB	6	4	174.83	-1.02	4	3	50.77	43.71	55.98
+x8 rejected	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
+x8 rejected	from 6.08.2025	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 rejected	30-min average	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 rejected	2026	7	5	364.13	-1.02	4	3	50.77	91.03	149.11
+x8 lone_1pct	all	11	8	405.61	-9.88	7	6	111.30	57.94	105.96
+x8 lone_1pct	all, without the best	10	7	237.52	-9.88	7	6	111.30	33.93	44.94
+x8 lone_1pct	all, without the best two	9	6	148.37	-9.88	7	6	103.45	21.20	20.30
+x8 lone_1pct	all, without BOB	10	7	237.52	-9.88	7	6	111.30	33.93	44.94
+x8 lone_1pct	enterable	7	6	362.04	-1.02	4	4	67.74	90.51	136.51
+x8 lone_1pct	enterable, without the best	6	5	193.95	-1.02	4	4	67.74	48.49	53.49
+x8 lone_1pct	enterable, without the best two	5	4	104.81	-1.02	4	4	66.99	26.20	15.10
+x8 lone_1pct	enterable, without BOB	6	5	193.95	-1.02	4	4	67.74	48.49	53.49
+x8 lone_1pct	could not be entered	4	2	43.56	-9.88	3	2	-1.36	14.52	27.89
+x8 lone_1pct	from 6.08.2025	7	6	362.04	-1.02	4	4	67.74	90.51	136.51
+x8 lone_1pct	30-min average	7	6	362.04	-1.02	4	4	67.74	90.51	136.51
+x8 lone_1pct	2026	7	6	362.04	-1.02	4	4	67.74	90.51	136.51
+x8 start60	all	11	9	718.57	-1.48	7	6	228.72	102.65	174.37
+x8 start60	all, without the best	10	8	479.50	-1.48	7	6	228.72	68.50	87.83
+x8 start60	all, without the best two	9	7	264.36	-1.48	7	6	176.58	37.77	35.42
+x8 start60	all, without BOB	10	8	503.42	-1.48	7	6	228.72	71.92	96.18
+x8 start60	enterable	7	5	539.60	-1.48	4	3	49.75	134.90	237.20
+x8 start60	enterable, without the best	6	4	300.53	-1.48	4	3	49.75	75.13	118.24
+x8 start60	enterable, without the best two	5	3	85.39	-1.48	4	3	47.28	21.35	18.93
+x8 start60	enterable, without BOB	6	4	324.46	-1.48	4	3	49.75	81.11	130.09
+x8 start60	could not be entered	4	4	178.97	4.18	3	3	91.19	59.66	44.37
+x8 start60	from 6.08.2025	7	5	539.60	-1.48	4	3	49.75	134.90	237.20
+x8 start60	30-min average	7	5	539.60	-1.48	4	3	49.75	134.90	237.20
+x8 start60	2026	7	5	539.60	-1.48	4	3	49.75	134.90	237.20
+x8 long_only	all	11	5	109.57	-56.76	7	3	-23.39	15.65	58.91
+x8 long_only	all, without the best	10	4	-20.30	-56.76	7	3	-59.42	-2.90	28.31
+x8 long_only	all, without the best two	9	3	-63.47	-56.76	7	3	-102.59	-9.07	34.95
+x8 long_only	all, without BOB	10	5	140.68	-56.76	7	3	-23.39	20.10	69.46
+x8 long_only	enterable	7	3	109.34	-31.11	4	2	-23.62	27.33	77.96
+x8 long_only	enterable, without the best	6	2	-20.54	-31.11	4	2	-59.66	-5.13	33.90
 x8 long_only	enterable, without the best two	5	1	-59.66	-31.11	3	1	-62.74	-19.89	20.45
+x8 long_only	enterable, without BOB	6	3	140.45	-26.63	4	2	-23.62	35.11	92.25
 x8 long_only	could not be entered	4	2	0.23	-56.76	3	1	-29.42	0.08	25.64
-x8 short_only	all	11	9	123.15	-243.57	7	5	25.89	17.59	50.25
-x8 short_only	all, without BOB	10	8	-110.67	-243.57	7	5	-207.93	-15.81	111.40
-x8 short_only	all, without the best two	9	7	-171.49	-243.57	7	5	-212.93	-24.50	103.18
-x8 short_only	enterable	7	6	67.06	-243.57	4	3	25.62	16.76	24.82
-x8 short_only	enterable, without BOB	6	5	-166.76	-243.57	4	3	-208.20	-41.69	135.29
-x8 short_only	enterable, without the best two	5	4	-208.20	-243.57	3	2	-242.45	-69.40	151.16
-x8 short_only	could not be entered	4	3	56.09	-65.51	3	2	-41.17	18.70	81.53
-x8 leg1000	all	11	8	1660.68	-68.03	7	5	209.59	237.24	540.11
-x8 leg1000	all, without BOB	10	7	1255.26	-68.03	7	5	209.59	179.32	388.79
-x8 leg1000	all, without the best two	9	6	279.42	-68.03	7	5	117.45	39.92	73.40
-x8 leg1000	enterable	7	5	1559.41	-2.05	4	3	108.32	389.85	708.38
-x8 leg1000	enterable, without BOB	6	4	1153.99	-2.05	4	3	108.32	288.50	506.03
-x8 leg1000	enterable, without the best two	5	3	178.15	-2.05	4	3	95.72	44.54	39.27
-x8 leg1000	could not be entered	4	3	101.27	-68.03	3	2	-60.70	33.76	117.25
-x8 leg5000	all	11	7	8231.15	-325.36	7	4	975.69	1175.88	2703.12
-x8 leg5000	all, without BOB	10	6	6204.04	-325.36	7	4	975.69	886.29	1945.73
-x8 leg5000	all, without the best two	9	5	1324.84	-325.36	7	4	563.20	189.26	353.38
-x8 leg5000	enterable	7	5	7797.06	-10.23	4	3	541.60	1949.27	3541.91
-x8 leg5000	enterable, without BOB	6	4	5769.95	-10.23	4	3	541.60	1442.49	2530.13
-x8 leg5000	enterable, without the best two	5	3	890.75	-10.23	4	3	478.62	222.69	196.37
-x8 leg5000	could not be entered	4	2	434.09	-325.36	3	1	-327.55	144.70	558.19
-x8 placebo	all	11	0	-165.09	-113.44	7	0	-164.08	-23.58	40.87
-x8 placebo	all, without BOB	10	0	-163.98	-113.44	7	0	-162.98	-23.43	40.96
-x8 placebo	all, without the best two	9	0	-164.08	-113.44	6	0	-162.87	-27.35	43.42
-x8 placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x8 placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x8 placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x8 placebo	could not be entered	4	0	-156.15	-113.44	3	0	-141.97	-52.05	53.65
-x8 cap_base	all	11	8	461.28	-9.88	7	5	136.46	65.90	118.46
-x8 cap_base	all, without BOB	10	7	271.98	-9.88	7	5	136.46	38.85	53.05
-x8 cap_base	all, without the best two	9	6	171.38	-9.88	7	5	87.72	24.48	31.92
-x8 cap_base	enterable	7	5	378.98	-1.02	4	3	54.16	94.74	154.40
-x8 cap_base	enterable, without BOB	6	4	189.68	-1.02	4	3	54.16	47.42	61.35
-x8 cap_base	enterable, without the best two	5	3	89.07	-1.02	4	3	47.86	22.27	19.64
-x8 cap_base	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
-x8 cap_bound15	all	11	8	449.82	-9.88	7	5	136.46	64.26	114.29
-x8 cap_bound15	all, without BOB	10	7	260.52	-9.88	7	5	136.46	37.22	49.64
-x8 cap_bound15	all, without the best two	9	6	171.38	-9.88	7	5	87.72	24.48	31.92
-x8 cap_bound15	enterable	7	5	367.52	-1.02	4	3	54.16	91.88	148.71
-x8 cap_bound15	enterable, without BOB	6	4	178.22	-1.02	4	3	54.16	44.56	55.89
-x8 cap_bound15	enterable, without the best two	5	3	89.07	-1.02	4	3	47.86	22.27	19.64
-x8 cap_bound15	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
-x8 cap_start60	all	11	9	737.78	-1.48	7	6	232.22	105.40	180.12
-x8 cap_start60	all, without BOB	10	8	507.41	-1.48	7	6	232.22	72.49	96.42
-x8 cap_start60	all, without the best two	9	7	268.34	-1.48	7	6	180.56	38.33	36.17
-x8 cap_start60	enterable	7	5	555.32	-1.48	4	3	49.75	138.83	245.04
-x8 cap_start60	enterable, without BOB	6	4	324.95	-1.48	4	3	49.75	81.24	130.34
-x8 cap_start60	enterable, without the best two	5	3	85.88	-1.48	4	3	47.77	21.47	19.05
-x8 cap_start60	could not be entered	4	4	182.46	5.45	3	3	94.69	60.82	45.32
-x8 cap_long_only	all	11	5	111.27	-56.76	7	3	-21.69	15.90	59.02
-x8 cap_long_only	all, without BOB	10	5	142.38	-56.76	7	3	-21.69	20.34	69.54
-x8 cap_long_only	all, without the best two	9	3	-61.77	-56.76	7	3	-102.59	-8.82	35.34
-x8 cap_long_only	enterable	7	3	111.03	-31.11	4	2	-21.93	27.76	78.05
-x8 cap_long_only	enterable, without BOB	6	3	142.14	-26.63	4	2	-21.93	35.54	92.28
-x8 cap_long_only	enterable, without the best two	5	1	-59.66	-31.11	3	1	-62.74	-19.89	20.45
-x8 cap_long_only	could not be entered	4	2	0.23	-56.76	3	1	-29.42	0.08	25.64
-x8 cap_short_only	all	11	9	350.01	-39.53	7	6	158.16	50.00	75.07
-x8 cap_short_only	all, without BOB	10	8	129.60	-39.53	7	5	32.35	18.51	46.40
-x8 cap_short_only	all, without the best two	9	7	68.79	-39.53	7	5	27.35	9.83	32.95
-x8 cap_short_only	enterable	7	6	267.94	-29.27	4	4	76.09	66.99	85.15
-x8 cap_short_only	enterable, without BOB	6	5	47.53	-29.27	4	3	6.09	11.88	32.36
-x8 cap_short_only	enterable, without the best two	5	4	6.09	-29.27	3	2	-28.15	2.03	31.43
-x8 cap_short_only	could not be entered	4	3	82.07	-39.53	3	2	-15.18	27.36	68.44
-x8 cap_leg1000	all	11	8	902.08	-25.22	7	5	252.44	128.87	238.19
-x8 cap_leg1000	all, without BOB	10	7	523.48	-25.22	7	5	252.44	74.78	107.19
-x8 cap_leg1000	all, without the best two	9	6	322.27	-25.22	7	5	160.26	46.04	64.11
-x8 cap_leg1000	enterable	7	5	757.95	-2.05	4	3	108.32	189.49	308.81
-x8 cap_leg1000	enterable, without BOB	6	4	379.35	-2.05	4	3	108.32	94.84	122.70
-x8 cap_leg1000	enterable, without the best two	5	3	178.15	-2.05	4	3	95.72	44.54	39.27
-x8 cap_leg1000	could not be entered	4	3	144.12	-25.22	3	2	-17.89	48.04	100.03
-x8 cap_leg5000	all	11	7	4267.19	-282.55	7	4	1019.03	609.60	1211.21
-x8 cap_leg5000	all, without BOB	10	6	2374.21	-282.55	7	4	1019.03	339.17	560.37
-x8 cap_leg5000	all, without the best two	9	5	1368.18	-282.55	7	4	606.01	195.45	343.36
-x8 cap_leg5000	enterable	7	5	3789.76	-10.23	4	3	541.60	947.44	1544.03
-x8 cap_leg5000	enterable, without BOB	6	4	1896.77	-10.23	4	3	541.60	474.19	613.51
-x8 cap_leg5000	enterable, without the best two	5	3	890.75	-10.23	4	3	478.62	222.69	196.37
-x8 cap_leg5000	could not be entered	4	2	477.43	-282.55	3	1	-284.74	159.14	540.72
-x8 cap_placebo	all	11	0	-227.10	-175.45	7	0	-226.09	-32.44	63.85
-x8 cap_placebo	all, without BOB	10	0	-225.99	-175.45	7	0	-224.99	-32.28	63.93
-x8 cap_placebo	all, without the best two	9	0	-226.09	-175.45	6	0	-224.88	-37.68	68.28
-x8 cap_placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x8 cap_placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x8 cap_placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x8 cap_placebo	could not be entered	4	0	-218.16	-175.45	3	0	-203.98	-72.72	89.26
-x8 nobound	all	11	8	449.82	-9.88	7	5	136.46	64.26	114.29
-x8 nobound	all, without BOB	10	7	260.52	-9.88	7	5	136.46	37.22	49.64
-x8 nobound	all, without the best two	9	6	171.38	-9.88	7	5	87.72	24.48	31.92
-x8 nobound	enterable	7	5	367.52	-1.02	4	3	54.16	91.88	148.71
-x8 nobound	enterable, without BOB	6	4	178.22	-1.02	4	3	54.16	44.56	55.89
-x8 nobound	enterable, without the best two	5	3	89.07	-1.02	4	3	47.86	22.27	19.64
-x8 nobound	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
-x8 oneside	all	11	7	246.98	-113.69	7	5	136.46	35.28	45.81
-x8 oneside	all, without BOB	10	6	57.68	-113.69	7	4	-25.98	8.24	49.70
-x8 oneside	all, without the best two	9	5	-21.92	-113.69	7	4	-63.13	-3.13	37.07
-x8 oneside	enterable	7	4	164.68	-113.69	4	3	54.16	41.17	49.52
-x8 oneside	enterable, without BOB	6	3	-24.62	-113.69	4	2	-65.83	-6.15	51.56
-x8 oneside	enterable, without the best two	5	2	-65.83	-113.69	3	1	-80.64	-21.94	49.92
-x8 oneside	could not be entered	4	3	82.30	-9.88	3	2	-1.36	27.43	49.55
-x12 base	all	11	3	972.82	-3.14	7	2	-7.15	138.97	370.85
-x12 base	all, without BOB	10	2	783.45	-3.14	7	2	-7.15	111.92	299.27
-x12 base	all, without the best two	9	1	-8.58	-3.14	7	1	-11.27	-1.23	1.89
-x12 base	enterable	7	3	979.21	-1.49	4	2	-0.76	244.80	490.12
-x12 base	enterable, without BOB	6	2	789.84	-1.49	4	2	-0.76	197.46	395.43
-x12 base	enterable, without the best two	5	1	-2.19	-1.49	4	1	-4.88	-0.55	2.26
-x12 base	could not be entered	4	0	-6.39	-3.14	3	0	-5.20	-2.13	0.98
-x12 bound15	all	11	7	1227.30	-1.49	7	4	160.44	175.33	396.23
-x12 bound15	all, without BOB	10	6	1007.19	-1.49	7	4	160.44	143.88	313.86
-x12 bound15	all, without the best two	9	5	215.16	-1.49	7	4	80.21	30.74	50.60
-x12 bound15	enterable	7	4	1066.10	-1.49	4	2	-0.76	266.52	533.56
-x12 bound15	enterable, without BOB	6	3	845.99	-1.49	4	2	-0.76	211.50	423.51
-x12 bound15	enterable, without the best two	5	2	53.96	-1.49	4	2	-0.76	13.49	27.57
-x12 bound15	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
-x12 start60	all	11	5	1207.09	-2.18	7	3	21.48	172.44	446.88
-x12 start60	all, without BOB	10	4	965.59	-2.18	7	3	21.48	137.94	355.63
-x12 start60	all, without the best two	9	3	21.27	-2.18	7	2	-4.49	3.04	10.13
-x12 start60	enterable	7	2	1180.39	-2.18	4	1	-5.22	295.10	593.68
-x12 start60	enterable, without BOB	6	1	938.89	-2.18	4	1	-5.22	234.72	472.92
-x12 start60	enterable, without the best two	5	0	-5.43	-2.18	4	0	-5.22	-1.36	0.98
-x12 start60	could not be entered	4	3	26.70	-1.21	3	2	0.94	8.90	14.70
-x12 long_only	all	11	4	663.79	-60.74	7	3	-98.96	94.83	296.17
-x12 long_only	all, without BOB	10	4	708.24	-60.74	7	3	-98.96	101.18	312.88
-x12 long_only	all, without the best two	9	2	-187.65	-60.74	6	1	-189.94	-31.27	20.03
-x12 long_only	enterable	7	2	702.30	-44.45	4	2	-60.45	175.57	391.79
-x12 long_only	enterable, without BOB	6	2	746.74	-26.63	4	2	-60.45	186.69	413.99
-x12 long_only	enterable, without the best two	5	0	-109.34	-44.45	3	0	-82.71	-36.45	9.99
-x12 long_only	could not be entered	4	2	-38.51	-60.74	3	1	-80.60	-12.84	49.81
-x12 short_only	all	11	8	309.03	-45.23	7	6	91.81	44.15	82.44
-x12 short_only	all, without BOB	10	7	75.21	-45.23	7	5	22.21	10.74	33.43
-x12 short_only	all, without the best two	9	6	15.25	-45.23	7	4	-18.34	2.18	28.04
-x12 short_only	enterable	7	6	276.91	-17.31	4	4	59.68	69.23	99.68
-x12 short_only	enterable, without BOB	6	5	43.09	-17.31	4	3	9.49	10.77	23.09
-x12 short_only	enterable, without the best two	5	4	17.40	-17.31	3	2	-16.20	5.80	25.53
-x12 short_only	could not be entered	4	2	32.12	-45.23	3	2	-20.88	10.71	50.52
-x12 leg1000	all	11	3	1916.61	-35.30	7	2	-43.33	273.80	743.63
-x12 leg1000	all, without BOB	10	2	1537.87	-35.30	7	2	-43.33	219.70	600.51
-x12 leg1000	all, without the best two	9	1	-46.19	-35.30	7	1	-51.57	-6.60	13.10
-x12 leg1000	enterable	7	3	1958.42	-2.98	4	2	-1.53	489.60	980.24
-x12 leg1000	enterable, without BOB	6	2	1579.67	-2.98	4	2	-1.53	394.92	790.87
-x12 leg1000	enterable, without the best two	5	1	-4.39	-2.98	4	1	-9.77	-1.10	4.51
-x12 leg1000	could not be entered	4	0	-41.80	-35.30	3	0	-39.42	-13.93	18.53
-x12 leg5000	all	11	3	9466.95	-292.64	7	2	-332.77	1352.42	3726.46
-x12 leg5000	all, without BOB	10	2	7573.22	-292.64	7	2	-332.77	1081.89	3011.06
-x12 leg5000	all, without the best two	9	1	-347.09	-292.64	7	1	-373.99	-49.58	108.51
-x12 leg5000	enterable	7	3	9792.09	-14.91	4	2	-7.63	2448.02	4901.18
-x12 leg5000	enterable, without BOB	6	2	7898.36	-14.91	4	2	-7.63	1974.59	3954.33
-x12 leg5000	enterable, without the best two	5	1	-21.95	-14.91	4	1	-48.85	-5.49	22.57
-x12 leg5000	could not be entered	4	0	-325.14	-292.64	3	0	-313.24	-108.38	159.63
-x12 placebo	all	11	0	-232.99	-215.38	7	0	-231.99	-33.28	80.32
-x12 placebo	all, without BOB	10	0	-231.88	-215.38	7	0	-230.88	-33.13	80.39
-x12 placebo	all, without the best two	9	0	-231.99	-215.38	6	0	-230.77	-38.66	86.60
-x12 placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x12 placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x12 placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x12 placebo	could not be entered	4	0	-224.05	-215.38	3	0	-221.72	-74.68	121.86
-x12 cap_base	all	11	7	571.24	-1.49	7	4	160.44	81.61	153.36
-x12 cap_base	all, without BOB	10	6	351.13	-1.49	7	4	160.44	50.16	79.30
-x12 cap_base	all, without the best two	9	5	215.16	-1.49	7	4	80.21	30.74	50.60
-x12 cap_base	enterable	7	4	410.04	-1.49	4	2	-0.76	102.51	205.54
-x12 cap_base	enterable, without BOB	6	3	189.93	-1.49	4	2	-0.76	47.48	95.50
-x12 cap_base	enterable, without the best two	5	2	53.96	-1.49	4	2	-0.76	13.49	27.57
-x12 cap_base	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
-x12 cap_bound15	all	11	7	571.24	-1.49	7	4	160.44	81.61	153.36
-x12 cap_bound15	all, without BOB	10	6	351.13	-1.49	7	4	160.44	50.16	79.30
-x12 cap_bound15	all, without the best two	9	5	215.16	-1.49	7	4	80.21	30.74	50.60
-x12 cap_bound15	enterable	7	4	410.04	-1.49	4	2	-0.76	102.51	205.54
-x12 cap_bound15	enterable, without BOB	6	3	189.93	-1.49	4	2	-0.76	47.48	95.50
-x12 cap_bound15	enterable, without the best two	5	2	53.96	-1.49	4	2	-0.76	13.49	27.57
-x12 cap_bound15	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
-x12 cap_start60	all	11	6	813.13	-2.18	7	3	228.11	116.16	214.49
-x12 cap_start60	all, without BOB	10	5	571.62	-2.18	7	3	228.11	81.66	128.82
-x12 cap_start60	all, without the best two	9	4	284.04	-2.18	7	3	147.69	40.58	57.51
-x12 cap_start60	enterable	7	3	579.79	-2.18	4	1	-5.22	144.95	293.38
-x12 cap_start60	enterable, without BOB	6	2	338.29	-2.18	4	1	-5.22	84.57	172.63
-x12 cap_start60	enterable, without the best two	5	1	50.71	-2.18	4	1	-5.22	12.68	28.84
-x12 cap_start60	could not be entered	4	3	233.33	-1.21	3	2	96.98	77.78	71.02
-x12 cap_long_only	all	11	5	148.15	-60.74	7	3	-45.42	21.16	80.39
-x12 cap_long_only	all, without BOB	10	5	161.87	-60.74	7	3	-45.42	23.12	85.31
-x12 cap_long_only	all, without the best two	9	3	-64.35	-60.74	7	3	-106.44	-9.19	39.08
-x12 cap_long_only	enterable	7	3	133.12	-26.63	4	2	-60.45	33.28	108.10
-x12 cap_long_only	enterable, without BOB	6	3	146.84	-26.63	4	2	-60.45	36.71	114.88
-x12 cap_long_only	enterable, without the best two	5	1	-74.16	-26.63	4	1	-76.45	-18.54	16.65
-x12 cap_long_only	could not be entered	4	2	15.03	-60.74	3	1	-27.06	5.01	34.28
-x12 cap_short_only	all	11	9	423.08	-17.31	7	6	205.85	60.44	84.50
-x12 cap_short_only	all, without BOB	10	8	189.26	-17.31	7	5	52.79	27.04	52.25
-x12 cap_short_only	all, without the best two	9	7	109.36	-17.31	7	5	52.79	15.62	26.97
-x12 cap_short_only	enterable	7	6	276.91	-17.31	4	4	59.68	69.23	99.68
-x12 cap_short_only	enterable, without BOB	6	5	43.09	-17.31	4	3	9.49	10.77	23.09
-x12 cap_short_only	enterable, without the best two	5	4	17.40	-17.31	3	2	-16.20	5.80	25.53
-x12 cap_short_only	could not be entered	4	3	146.17	-14.65	3	2	9.70	48.72	78.45
-x12 cap_leg1000	all	11	6	1068.71	-4.73	7	3	247.11	152.67	310.20
-x12 cap_leg1000	all, without BOB	10	5	628.49	-4.73	7	3	247.11	89.78	160.47
-x12 cap_leg1000	all, without the best two	9	4	356.55	-4.73	7	3	100.81	50.94	99.42
-x12 cap_leg1000	enterable	7	4	820.07	-2.98	4	2	-1.53	205.02	411.08
-x12 cap_leg1000	enterable, without BOB	6	3	379.85	-2.98	4	2	-1.53	94.96	190.99
-x12 cap_leg1000	enterable, without the best two	5	2	107.91	-2.98	4	2	-1.53	26.98	55.15
-x12 cap_leg1000	could not be entered	4	2	248.64	-4.73	3	1	-7.11	82.88	149.71
-x12 cap_leg5000	all	11	6	5029.59	-262.06	7	3	921.60	718.51	1569.49
-x12 cap_leg5000	all, without BOB	10	5	2828.50	-262.06	7	3	921.60	404.07	817.65
-x12 cap_leg5000	all, without the best two	9	4	1468.80	-262.06	7	3	265.61	209.83	501.52
-x12 cap_leg5000	enterable	7	4	4100.36	-14.91	4	2	-7.63	1025.09	2055.38
-x12 cap_leg5000	enterable, without BOB	6	3	1899.26	-14.91	4	2	-7.63	474.82	954.97
-x12 cap_leg5000	enterable, without the best two	5	2	539.57	-14.91	4	2	-7.63	134.89	275.73
-x12 cap_leg5000	could not be entered	4	2	929.23	-262.06	3	1	-273.96	309.74	783.79
-x12 cap_placebo	all	11	0	-192.37	-175.45	7	0	-191.37	-27.48	65.28
-x12 cap_placebo	all, without BOB	10	0	-191.27	-175.45	7	0	-190.26	-27.32	65.34
-x12 cap_placebo	all, without the best two	9	0	-191.37	-175.45	6	0	-190.15	-31.89	70.35
-x12 cap_placebo	enterable	7	0	-8.94	-3.49	4	0	-7.93	-2.23	2.05
-x12 cap_placebo	enterable, without BOB	6	0	-7.83	-3.49	4	0	-6.83	-1.96	1.50
-x12 cap_placebo	enterable, without the best two	5	0	-7.93	-3.49	3	0	-6.72	-2.64	2.30
-x12 cap_placebo	could not be entered	4	0	-183.44	-175.45	3	0	-181.11	-61.15	99.01
-x12 nobound	all	11	7	571.24	-1.49	7	4	160.44	81.61	153.36
-x12 nobound	all, without BOB	10	6	351.13	-1.49	7	4	160.44	50.16	79.30
-x12 nobound	all, without the best two	9	5	215.16	-1.49	7	4	80.21	30.74	50.60
-x12 nobound	enterable	7	4	410.04	-1.49	4	2	-0.76	102.51	205.54
-x12 nobound	enterable, without BOB	6	3	189.93	-1.49	4	2	-0.76	47.48	95.50
-x12 nobound	enterable, without the best two	5	2	53.96	-1.49	4	2	-0.76	13.49	27.57
-x12 nobound	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
-x12 oneside	all	11	7	571.24	-1.49	7	4	160.44	81.61	153.36
-x12 oneside	all, without BOB	10	6	351.13	-1.49	7	4	160.44	50.16	79.30
-x12 oneside	all, without the best two	9	5	215.16	-1.49	7	4	80.21	30.74	50.60
-x12 oneside	enterable	7	4	410.04	-1.49	4	2	-0.76	102.51	205.54
-x12 oneside	enterable, without BOB	6	3	189.93	-1.49	4	2	-0.76	47.48	95.50
-x12 oneside	enterable, without the best two	5	2	53.96	-1.49	4	2	-0.76	13.49	27.57
-x12 oneside	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
+x8 long_only	from 6.08.2025	7	3	109.34	-31.11	4	2	-23.62	27.33	77.96
+x8 long_only	30-min average	7	3	109.34	-31.11	4	2	-23.62	27.33	77.96
+x8 long_only	2026	7	3	109.34	-31.11	4	2	-23.62	27.33	77.96
+x8 short_only	all	11	8	336.86	-40.73	7	5	156.46	48.12	71.69
+x8 short_only	all, without the best	10	7	116.45	-40.73	7	4	19.20	16.64	48.59
+x8 short_only	all, without the best two	9	6	55.63	-40.73	7	4	14.20	7.95	35.43
+x8 short_only	all, without BOB	10	7	116.45	-40.73	7	4	19.20	16.64	48.59
+x8 short_only	enterable	7	5	254.79	-40.73	4	3	74.39	63.70	80.01
+x8 short_only	enterable, without the best	6	4	34.38	-40.73	4	2	-7.06	8.60	37.40
+x8 short_only	enterable, without the best two	5	3	-7.06	-40.73	3	1	-41.31	-2.35	37.14
+x8 short_only	enterable, without BOB	6	4	34.38	-40.73	4	2	-7.06	8.60	37.40
+x8 short_only	could not be entered	4	3	82.07	-39.53	3	2	-15.18	27.36	68.44
+x8 short_only	from 6.08.2025	7	5	254.79	-40.73	4	3	74.39	63.70	80.01
+x8 short_only	30-min average	7	5	254.79	-40.73	4	3	74.39	63.70	80.01
+x8 short_only	2026	7	5	254.79	-40.73	4	3	74.39	63.70	80.01
+x8 leg1000	all	11	8	872.38	-25.22	7	5	245.66	124.63	230.07
+x8 leg1000	all, without the best	10	7	493.78	-25.22	7	5	245.66	70.54	100.23
+x8 leg1000	all, without the best two	9	6	315.49	-25.22	7	5	153.48	45.07	63.52
+x8 leg1000	all, without BOB	10	7	493.78	-25.22	7	5	245.66	70.54	100.23
+x8 leg1000	enterable	7	5	728.26	-2.05	4	3	101.54	182.06	298.22
+x8 leg1000	enterable, without the best	6	4	349.66	-2.05	4	3	101.54	87.41	111.97
+x8 leg1000	enterable, without the best two	5	3	171.37	-2.05	4	3	95.72	42.84	37.18
+x8 leg1000	enterable, without BOB	6	4	349.66	-2.05	4	3	101.54	87.41	111.97
+x8 leg1000	could not be entered	4	3	144.12	-25.22	3	2	-17.89	48.04	100.03
+x8 leg1000	from 6.08.2025	7	5	728.26	-2.05	4	3	101.54	182.06	298.22
+x8 leg1000	30-min average	7	5	728.26	-2.05	4	3	101.54	182.06	298.22
+x8 leg1000	2026	7	5	728.26	-2.05	4	3	101.54	182.06	298.22
+x8 leg5000	all	11	7	4118.71	-282.55	7	4	985.12	588.39	1170.62
+x8 leg5000	all, without the best	10	6	2225.72	-282.55	7	4	985.12	317.96	525.59
+x8 leg5000	all, without the best two	9	5	1334.27	-282.55	7	4	572.10	190.61	340.02
+x8 leg5000	all, without BOB	10	6	2225.72	-282.55	7	4	985.12	317.96	525.59
+x8 leg5000	enterable	7	5	3641.28	-10.23	4	3	507.69	910.32	1491.08
+x8 leg5000	enterable, without the best	6	4	1748.29	-10.23	4	3	507.69	437.07	559.85
+x8 leg5000	enterable, without the best two	5	3	856.84	-10.23	4	3	478.62	214.21	185.92
+x8 leg5000	enterable, without BOB	6	4	1748.29	-10.23	4	3	507.69	437.07	559.85
+x8 leg5000	could not be entered	4	2	477.43	-282.55	3	1	-284.74	159.14	540.72
+x8 leg5000	from 6.08.2025	7	5	3641.28	-10.23	4	3	507.69	910.32	1491.08
+x8 leg5000	30-min average	7	5	3641.28	-10.23	4	3	507.69	910.32	1491.08
+x8 leg5000	2026	7	5	3641.28	-10.23	4	3	507.69	910.32	1491.08
+x8 entry_T-240	all	11	8	466.03	-4.03	7	5	132.69	66.58	121.23
+x8 entry_T-240	all, without the best	10	7	270.95	-4.03	7	5	132.69	38.71	52.80
+x8 entry_T-240	all, without the best two	9	6	166.58	-4.03	7	5	86.52	23.80	29.67
+x8 entry_T-240	all, without BOB	10	7	270.95	-4.03	7	5	132.69	38.71	52.80
+x8 entry_T-240	enterable	7	5	381.88	-1.50	4	3	48.53	95.47	159.44
+x8 entry_T-240	enterable, without the best	6	4	186.79	-1.50	4	3	48.53	46.70	63.24
+x8 entry_T-240	enterable, without the best two	5	3	82.43	-1.50	4	3	44.41	20.61	18.75
+x8 entry_T-240	enterable, without BOB	6	4	186.79	-1.50	4	3	48.53	46.70	63.24
+x8 entry_T-240	could not be entered	4	3	84.16	-4.03	3	2	4.10	28.05	45.45
+x8 entry_T-240	from 6.08.2025	7	5	381.88	-1.50	4	3	48.53	95.47	159.44
+x8 entry_T-240	30-min average	7	5	381.88	-1.50	4	3	48.53	95.47	159.44
+x8 entry_T-240	2026	7	5	381.88	-1.50	4	3	48.53	95.47	159.44
+x8 limits_before_ban_no_pair	all	11	10	475.74	-8.24	7	7	279.08	67.96	62.93
+x8 limits_before_ban_no_pair	all, without the best	10	9	396.09	-8.24	7	7	279.08	56.58	38.08
+x8 limits_before_ban_no_pair	all, without the best two	9	8	316.57	-8.24	6	6	199.57	52.76	40.22
+x8 limits_before_ban_no_pair	all, without BOB	10	9	396.09	-8.24	7	7	279.08	56.58	38.08
+x8 limits_before_ban_no_pair	enterable	7	7	313.97	13.27	4	4	117.31	78.49	81.51
+x8 limits_before_ban_no_pair	enterable, without the best	6	6	234.32	13.27	4	4	117.31	58.58	44.22
+x8 limits_before_ban_no_pair	enterable, without the best two	5	5	155.05	13.27	4	4	90.52	38.76	20.94
+x8 limits_before_ban_no_pair	enterable, without BOB	6	6	234.32	13.27	4	4	117.31	58.58	44.22
+x8 limits_before_ban_no_pair	could not be entered	4	3	161.77	-8.24	3	3	82.26	53.92	37.40
+x8 limits_before_ban_no_pair	from 6.08.2025	7	7	313.97	13.27	4	4	117.31	78.49	81.51
+x8 limits_before_ban_no_pair	30-min average	7	7	313.97	13.27	4	4	117.31	78.49	81.51
+x8 limits_before_ban_no_pair	2026	7	7	313.97	13.27	4	4	117.31	78.49	81.51
+x8 placebo	all	11	0	-290.84	-238.32	7	0	-289.63	-41.55	87.34
+x8 placebo	all, without the best	10	0	-290.14	-238.32	7	0	-289.21	-41.45	87.39
+x8 placebo	all, without the best two	9	0	-289.21	-238.32	6	0	-288.00	-48.20	93.71
+x8 placebo	all, without BOB	10	0	-289.73	-238.32	7	0	-288.52	-41.39	87.41
+x8 placebo	enterable	7	0	-9.81	-3.49	4	0	-8.59	-2.45	2.06
+x8 placebo	enterable, without the best	6	0	-9.11	-3.49	4	0	-8.18	-2.28	2.18
+x8 placebo	enterable, without the best two	5	0	-8.18	-3.49	3	0	-6.96	-2.73	2.44
+x8 placebo	enterable, without BOB	6	0	-8.70	-3.49	4	0	-7.49	-2.18	1.51
+x8 placebo	could not be entered	4	0	-281.03	-238.32	3	0	-266.85	-93.68	125.47
+x8 placebo	from 6.08.2025	7	0	-9.81	-3.49	4	0	-8.59	-2.45	2.06
+x8 placebo	30-min average	7	0	-9.81	-3.49	4	0	-8.59	-2.45	2.06
+x8 placebo	2026	7	0	-9.81	-3.49	4	0	-8.59	-2.45	2.06
+x12 base	all	11	6	567.84	-1.49	7	3	157.05	81.12	153.66
+x12 base	all, without the best	10	5	347.73	-1.49	7	3	157.05	49.68	79.65
+x12 base	all, without the best two	9	4	211.77	-1.49	7	3	76.82	30.25	50.93
+x12 base	all, without BOB	10	5	347.73	-1.49	7	3	157.05	49.68	79.65
+x12 base	enterable	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 base	enterable, without the best	6	2	186.54	-1.49	4	1	-4.15	46.63	96.04
+x12 base	enterable, without the best two	5	1	50.57	-1.49	4	1	-4.15	12.64	28.06
+x12 base	enterable, without BOB	6	2	186.54	-1.49	4	1	-4.15	46.63	96.04
+x12 base	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
+x12 base	from 6.08.2025	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 base	30-min average	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 base	2026	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 rejected	all	11	6	567.84	-1.49	7	3	157.05	81.12	153.66
+x12 rejected	all, without the best	10	5	347.73	-1.49	7	3	157.05	49.68	79.65
+x12 rejected	all, without the best two	9	4	211.77	-1.49	7	3	76.82	30.25	50.93
+x12 rejected	all, without BOB	10	5	347.73	-1.49	7	3	157.05	49.68	79.65
+x12 rejected	enterable	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 rejected	enterable, without the best	6	2	186.54	-1.49	4	1	-4.15	46.63	96.04
+x12 rejected	enterable, without the best two	5	1	50.57	-1.49	4	1	-4.15	12.64	28.06
+x12 rejected	enterable, without BOB	6	2	186.54	-1.49	4	1	-4.15	46.63	96.04
+x12 rejected	could not be entered	4	3	161.20	-1.19	3	2	26.25	53.73	71.78
+x12 rejected	from 6.08.2025	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 rejected	30-min average	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
+x12 rejected	2026	7	3	406.65	-1.49	4	1	-4.15	101.66	206.09
 toward F, off 2 %	all	4	4	788.01	12.66	3	3	72.63	262.67	392.77
-toward F, off 2 %	all, without BOB	3	3	553.86	12.66	3	3	72.63	184.62	257.96
+toward F, off 2 %	all, without the best	3	3	306.78	12.66	3	3	72.63	102.26	116.64
 toward F, off 2 %	all, without the best two	2	2	72.63	12.66	2	2	12.66	36.31	33.45
+toward F, off 2 %	all, without BOB	3	3	553.86	12.66	3	3	72.63	184.62	257.96
 toward F, off 2 %	enterable	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 2 %	enterable, without the best	1	1	234.15	234.15	1	1	0.00	234.15	-
 toward F, off 2 %	enterable, without BOB	1	1	481.23	481.23	1	1	0.00	481.23	-
-toward F, off 2 %	enterable, without the best two	0	0	-0.00	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	0	0	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	-0.00	-
 toward F, off 2 %	could not be entered	2	2	72.63	12.66	2	2	12.66	36.31	33.45
+toward F, off 2 %	from 6.08.2025	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 2 %	30-min average	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 2 %	2026	2	2	715.38	234.15	1	1	0.00	715.38	-
 toward F, off 3 %	all	3	3	728.04	12.66	2	2	12.66	364.02	496.90
-toward F, off 3 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
+toward F, off 3 %	all, without the best	2	2	246.81	12.66	2	2	12.66	123.41	156.61
 toward F, off 3 %	all, without the best two	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 3 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
 toward F, off 3 %	enterable	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 3 %	enterable, without the best	1	1	234.15	234.15	1	1	0.00	234.15	-
 toward F, off 3 %	enterable, without BOB	1	1	481.23	481.23	1	1	0.00	481.23	-
-toward F, off 3 %	enterable, without the best two	0	0	-0.00	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	0	0	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	-0.00	-
 toward F, off 3 %	could not be entered	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 3 %	from 6.08.2025	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 3 %	30-min average	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 3 %	2026	2	2	715.38	234.15	1	1	0.00	715.38	-
 toward F, off 5 %	all	3	3	728.04	12.66	2	2	12.66	364.02	496.90
-toward F, off 5 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
+toward F, off 5 %	all, without the best	2	2	246.81	12.66	2	2	12.66	123.41	156.61
 toward F, off 5 %	all, without the best two	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 5 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
 toward F, off 5 %	enterable	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 5 %	enterable, without the best	1	1	234.15	234.15	1	1	0.00	234.15	-
 toward F, off 5 %	enterable, without BOB	1	1	481.23	481.23	1	1	0.00	481.23	-
-toward F, off 5 %	enterable, without the best two	0	0	-0.00	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	0	0	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	-0.00	-
 toward F, off 5 %	could not be entered	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 5 %	from 6.08.2025	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 5 %	30-min average	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 5 %	2026	2	2	715.38	234.15	1	1	0.00	715.38	-
 toward F, off 8 %	all	3	3	728.04	12.66	2	2	12.66	364.02	496.90
-toward F, off 8 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
+toward F, off 8 %	all, without the best	2	2	246.81	12.66	2	2	12.66	123.41	156.61
 toward F, off 8 %	all, without the best two	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 8 %	all, without BOB	2	2	493.90	12.66	2	2	12.66	246.95	331.33
 toward F, off 8 %	enterable	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 8 %	enterable, without the best	1	1	234.15	234.15	1	1	0.00	234.15	-
 toward F, off 8 %	enterable, without BOB	1	1	481.23	481.23	1	1	0.00	481.23	-
-toward F, off 8 %	enterable, without the best two	0	0	-0.00	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	0	0	179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.00	-0.00	-
 toward F, off 8 %	could not be entered	1	1	12.66	12.66	1	1	0.00	12.66	-
+toward F, off 8 %	from 6.08.2025	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 8 %	30-min average	2	2	715.38	234.15	1	1	0.00	715.38	-
+toward F, off 8 %	2026	2	2	715.38	234.15	1	1	0.00	715.38	-
