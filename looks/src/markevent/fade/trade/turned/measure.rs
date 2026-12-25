@@ -2,6 +2,7 @@
 //! Pure functions over prints.
 
 use super::super::super::day::Day;
+use crate::markevent::f;
 
 /// The ages of the index row tried: the middle one is the page's (`mark-spot.md`).
 pub const LAGS: [i64; 3] = [750, 1_250, 1_750];
@@ -45,7 +46,7 @@ pub fn top(day: &Day, a: i64, b: i64, w: f64) -> Option<(i64, f64)> {
 pub fn known(day: &Day, s: i64, w: f64) -> Option<(f64, f64)> {
     let far = top(day, s - BACK, s + KNOWN, w)?.1;
     let start = top(day, s - BACK, s + KNOWN, -w)?.0;
-    Some((far, (s + KNOWN - start) as f64 / 1_000.0))
+    Some((far, f(s + KNOWN - start) / 1_000.0))
 }
 
 /// The push of the row from the price before the stamp to the furthest print of `[s, s + 200]`, never against the run.
@@ -87,7 +88,7 @@ pub fn after(day: &Day, s: i64, w: f64, far: f64, push: f64) -> After {
             out.by_push = over > push;
             out.by_half = over / far > HALF;
             out.beyond = over / far * 100.0;
-            out.secs = (t - s) as f64 / 1_000.0;
+            out.secs = f(t - s) / 1_000.0;
         }
     }
     out
@@ -101,5 +102,6 @@ pub fn empty_seconds(day: &Day, s: i64) -> u32 {
             let b = (a + 1_000).min(s + BACK + 1);
             a < b && day.at(a) == day.at(b)
         })
-        .count() as u32
+        .map(|_| 1)
+        .sum()
 }
