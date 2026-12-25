@@ -1,0 +1,72 @@
+question 2
+  QUSDT 1793256310000 2026-10-29 row 5015810 -> 4989000 last 4998000 end 4998000 step 0.001 round prices in the way ['0.050']
+    p0: hand 5015810 reader 5015810 ok
+    p1: hand 4989000 reader 4989000 ok
+    last: hand 4998000 reader 4998000 ok
+    end: hand 4998000 reader 4998000 ok
+    crossed: hand 1 reader 1 ok
+    W: hand 1866.72 reader 1866.72 ok
+    W before: hand 151.64 reader 151.64 ok
+    W later: hand 16.04 reader 16.04 ok
+    $ of the minute: hand 277892.8 reader 277892.8 ok
+    y: hand 1.221013 reader 1.221013 ok
+  EVAAUSDT 1796336066000 2026-12-03 row 1431430000 -> 1425110000 last 1426480000 end 1426480000 step 1 round prices in the way []
+    p0: hand 1431430000 reader 1431430000 ok
+    p1: hand 1425110000 reader 1425110000 ok
+    last: hand 1426480000 reader 1426480000 ok
+    end: hand 1426480000 reader 1426480000 ok
+    crossed: hand 0 reader 0 ok
+    W: hand 4048.75 reader 4048.75 ok
+    W before: hand 7499.49 reader 7499.49 ok
+    W later: hand 2065.69 reader 2065.69 ok
+    $ of the minute: hand 1727180.73 reader 1727180.73 ok
+    y: hand -0.377953 reader -0.377953 ok
+  EVAAUSDT 1795998711001 2026-11-30 row 848099788 -> 857727780 last 864810000 end 857727780 step 0.1 round prices in the way ['8.5']
+    p0: hand 848099788 reader 848099788 ok
+    p1: hand 857727780 reader 857727780 ok
+    last: hand 864810000 reader 864810000 ok
+    end: hand 857727780 reader 857727780 ok
+    crossed: hand 1 reader 1 ok
+    W: hand 7918.8 reader 7918.8 ok
+    W before: hand 13239.18 reader 13239.18 ok
+    W later: hand 14520.08 reader 14520.08 ok
+    $ of the minute: hand 2071631.91 reader 2071631.91 ok
+    y: hand -0.365142 reader -0.365142 ok
+question 1
+  EVAAUSDT 1794668648006 2026-11-14 kind none: orders of the 25 s from the second (E - T, T - s, side, $) []
+    twin KAVAUSDT 1794670396000 way 1: row moved 0.0000 %, orders traded in its second 0
+    twin QUSDT 1793089922000 way -1: row moved 0.0000 %, orders traded in its second 0
+    twin BLESSUSDT 1796670826000 way -1: row moved 0.0000 %, orders traded in its second 0
+    twin QUSDT 1792198431000 way 1: row moved 0.0195 %, orders traded in its second 0
+    twin EVAAUSDT 1795015437000 way -1: row moved 0.0000 %, orders traded in its second 0
+    known order $: hand 0 reader 0.0 ok
+    W: hand 3179.72 reader 3179.72 ok
+    W before: hand 4437.21 reader 4437.21 ok
+    $ of the minute: hand 2939753.53 reader 2939753.53 ok
+    y: hand -0.129848 reader -0.129848 ok
+    excess: hand -0.237665 reader -0.237665 ok
+  POWERUSDT 1796883230000 2026-12-10 kind one: orders of the 25 s from the second (E - T, T - s, side, $) [(1004, 124, 'SELL', 2150)]
+    twin PARTIUSDT 1791293532002 way 1: row moved 0.0082 %, orders traded in its second 0
+    twin IDOLUSDT 1793341629001 way -1: row moved 0.0187 %, orders traded in its second 0
+    twin EDUUSDT 1792783516000 way 1: row moved 0.0215 %, orders traded in its second 0
+    twin PORTALUSDT 1796087804000 way 1: row moved 0.0000 %, orders traded in its second 0
+    twin ACTUSDT 1793939333000 way -1: row moved 0.0000 %, orders traded in its second 0
+    known order $: hand 2150.08 reader 2150.08 ok
+    W: hand 2815.02 reader 2815.02 ok
+    W before: hand 25.77 reader 25.77 ok
+    $ of the minute: hand 274213.62 reader 274213.62 ok
+    y: hand 1.753444 reader 1.753444 ok
+    excess: hand 1.742954 reader 1.742954 ok
+  POWERUSDT 1796606586000 2026-12-07 kind more: orders of the 25 s from the second (E - T, T - s, side, $) [(896, -791, 'BUY', 2806), (763, 342, 'BUY', 5175), (1004, 1511, 'BUY', 3151), (352, 3235, 'BUY', 5642), (968, 4525, 'BUY', 4821), (914, 6164, 'BUY', 4730)]
+    twin MOVRUSDT 1790917661000 way -1: row moved 0.0000 %, orders traded in its second 0
+    twin AINUSDT 1794069901000 way -1: row moved 0.0047 %, orders traded in its second 0
+    twin BTWUSDT 1791063869000 way -1: row moved 0.0000 %, orders traded in its second 0
+    twin POWERUSDT 1796657592000 way 1: row moved 0.0000 %, orders traded in its second 0
+    twin RLCUSDT 1791284689000 way 1: row moved 0.0000 %, orders traded in its second 0
+    known order $: hand 5174.79 reader 5174.79 ok
+    W: hand 32845.01 reader 32845.01 ok
+    W before: hand 30463.42 reader 30463.42 ok
+    $ of the minute: hand 2775776.85 reader 2775776.85 ok
+    y: hand 0.064016 reader 0.064016 ok
+    excess: hand 0.65965 reader 0.65965 ok
+all equal
