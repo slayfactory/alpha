@@ -1,0 +1,13 @@
+# 41311 coin-days; a rise = a day's low to a later high of the same day, prints
+rank	coin	pct	low_utc	high_utc	ms_from_stamp_to_low	last_notice_before_the_low	ms_from_stamp_to_low_of_one_during	notice_during_the_rise
+1	IRYSUSDT	+2384.3	2026-10-23 00:29:08.068	2026-10-23 19:23:56.149	-	-	-	-
+2	JCTUSDT	+749.7	2026-11-08 04:15:14.674	2026-11-08 20:09:59.289	-	-	-	-
+3	EVAAUSDT	+526.6	2026-11-29 05:30:13.546	2026-11-29 20:45:00.208	-	-	-	-
+4	PUMPBTCUSDT	+436.7	2026-10-05 00:51:00.386	2026-10-05 08:42:01.262	338746951	delist_futures: Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts (2026-10-05)	-	-
+5	AKEUSDT	+425.9	2026-11-13 03:22:13.640	2026-11-13 21:11:20.321	-	-	-	-
+6	FIGHTUSDT	+412.5	2026-11-29 00:39:07.055	2026-11-29 22:00:24.183	-	-	-	-
+7	ATUSDT	+327.2	2026-12-11 03:03:29.904	2026-12-11 13:23:17.999	674298586	rules: Updates on Tick Size for Multiple USDⓈ-M Perpetual Futures Contracts (2026-12-04)	-	-
+8	QUSDT	+311.5	2026-10-26 04:48:50.143	2026-10-26 23:08:06.186	501522412	tiers_leverage: Update on the Margin Tiers of USDⓈ-M Perpetual Contracts (2026-10-30)	-	-
+9	PORTALUSDT	+261.3	2026-11-27 04:59:20.184	2026-11-27 18:08:21.186	4476558818	rules: Update on the Collateral Ratio Under Cross Margin and Portfolio Margin (2026-10-09)	-	-
+10	龙虾USDT	+254.4	2026-10-01 00:36:10.700	2026-10-01 23:01:38.307	-	-	-	-
+242	POWERUSDT	+59.4	2026-12-07 10:44:48.151	2026-12-07 15:39:50.573	-	-	-	-

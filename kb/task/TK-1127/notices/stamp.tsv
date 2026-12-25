@@ -1,0 +1,18 @@
+release_utc	ms	coin	kind	first_1pct_ms	first_3pct_ms	title
+2026-10-09 07:00:14.078	78	CVCUSDT	tag	2250	2251	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-10-14 06:00:08.049	49	EPICUSDT	delist_spot	3243	3244	Binance Will Delist EPIC, QUICK on 2026-10-28
+2026-12-08 03:00:11.092	92	HEIUSDT	delist_spot	1772	1773	Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22
+2026-11-20 06:00:12.166	166	INITUSDT	tag	2473	2474	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-10-21 09:30:01.882	882	MITOUSDT	delist_futures	1126	1129	Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)
+2026-11-20 06:00:12.166	166	MORPHOUSDT	tag	-	-	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-12-15 17:13:02.561	561	PNUTUSDT	delist_spot	2247	2248	Binance Will Delist PNUT on 2026-12-16
+2026-12-08 03:00:11.092	92	MOVRUSDT	delist_spot	1772	1772	Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22
+2026-10-29 11:48:52.329	329	PREDICTUSDT	list_spot	-7716	2443	Binance Will List Predict (PREDICT) with Seed Tag Applied
+2026-11-20 06:00:12.166	166	THEUSDT	tag	2473	2473	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-11-20 06:00:12.166	166	BANKUSDT	tag	2474	2477	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-10-09 07:00:14.078	78	BICOUSDT	tag	2249	2250	Binance Will Extend the Monitoring Tag to Include BICO & CVC on 2026-10-09
+2026-11-20 06:00:12.166	166	HYPEUSDT	tag	-	-	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-12-02 06:52:55.665	665	MONUSDT	list_spot	2320	2321	Binance Will List Monad (MON) with Seed Tag Applied
+2026-11-20 06:00:12.166	166	ONEUSDT	tag	2475	2476	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
+2026-10-21 09:30:01.882	882	PTBUSDT	delist_futures	1127	1130	Binance Futures Will Delist PTBUSDT and MITOUSDT USDⓈ-M Perpetual Contracts (2026-10-23)
+2026-11-20 06:00:12.166	166	ZILUSDT	tag	2473	2474	Binance Will Extend the Monitoring Tag to Include BANK, INIT, MITO, ONE, THE & ZIL, Remove the Seed Tag for MORPHO & HYPE on 2026-11-20
