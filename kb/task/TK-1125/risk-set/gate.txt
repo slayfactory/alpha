@@ -1,0 +1,3 @@
+base	lots 5283	coin_hours 915	fetched 594	absent 0
+life	lots 3412	coin_hours 678	fetched 435	absent 0
+gate_off	stored 1625	equal 1625	differ 0	only_stored 0	only_new 0	largest_gap_usd 0.000000	stored_usd 948.868	new_usd 948.868
