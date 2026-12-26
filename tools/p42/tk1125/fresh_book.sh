@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # TK-1125 H-591, srv: cut the whole book of each coin-day 1 - 10 Nov. usage: fresh_book.sh <alpha-look> <work dir> [threads]
+# H-593: AFTER=65000 (the book past the last moment, ms), KEEPQ=1 (keep the best quotes, no trades cut: H-591 kept them).
 # The day files are only read from the Storage Box; each is copied to memory, cut and dropped.
 set -euo pipefail
 B=$(readlink -f "$1"); W=$2; P=${3:-8}
@@ -18,21 +19,24 @@ one() {
   mkdir -p "$got"
   # the day files stay in memory while cut: wait for room
   while [ "$(df --output=avail -B1M /dev/shm | tail -1)" -lt 3000 ]; do sleep 5; done
-  for kind in book_ticker trades incremental_book_L2; do
+  for kind in $KINDS; do
     if ! rsync -q -e "ssh -p 23 -i /root/.ssh/id_box -o BatchMode=yes" "$BOX/$kind-$coin-$day.csv.gz" "$got/" 2>>"$W/log/copy.err"; then
       echo -e "$coin\t$day\t$kind\tcopy" >> "$W/failed.tsv"; rm -rf "$got"; return 0
     fi
   done
   gunzip -c "$got/book_ticker-$coin-$day.csv.gz" | "$B" tip-quotes --stage cut-quotes --coin "$coin" --day "$day" --out "$W/q" 2>>"$W/log/cut.err" \
     || echo -e "$coin\t$day\tquotes\tcut" >> "$W/failed.tsv"
-  gunzip -c "$got/trades-$coin-$day.csv.gz" | "$B" tip-quotes --stage cut-trades --coin "$coin" --day "$day" --out "$W/q" 2>>"$W/log/cut.err" \
+  [ -n "$KEEPQ" ] || gunzip -c "$got/trades-$coin-$day.csv.gz" | "$B" tip-quotes --stage cut-trades --coin "$coin" --day "$day" --out "$W/q" 2>>"$W/log/cut.err" \
     || echo -e "$coin\t$day\ttrades\tcut" >> "$W/failed.tsv"
   # the reader stops after the last window: gunzip's broken pipe is not a failure
-  ( set +o pipefail; gunzip -c "$got/incremental_book_L2-$coin-$day.csv.gz" 2>/dev/null | "$B" tip-quotes --stage book-cut --coin "$coin" --day "$day" --quotes "$W/q" --out "$W/bk" 2>>"$W/log/cut.err" ) \
+  ( set +o pipefail; gunzip -c "$got/incremental_book_L2-$coin-$day.csv.gz" 2>/dev/null | "$B" tip-quotes --stage book-cut --coin "$coin" --day "$day" --quotes "$W/q" --out "$W/bk" --after "$AFTER" 2>>"$W/log/cut.err" ) \
     || echo -e "$coin\t$day\tbook\tcut" >> "$W/failed.tsv"
-  rm -rf "$got" "$W/q/$coin-$date.q"
+  rm -rf "$got"
+  [ -n "$KEEPQ" ] || rm -f "$W/q/$coin-$date.q"
 }
-export -f one; export B W BOX
+AFTER=${AFTER:-10000}; KEEPQ=${KEEPQ:-}
+KINDS="book_ticker trades incremental_book_L2"; [ -z "$KEEPQ" ] || KINDS="book_ticker incremental_book_L2"
+export -f one; export B W BOX AFTER KEEPQ KINDS
 : > "$W/failed.tsv"
 xargs -r -P "${BIGP:-2}" -n 2 bash -c 'set -o pipefail; one "$@"' _ < "$W/big.tsv" &
 xargs -r -P "$P" -n 2 bash -c 'set -o pipefail; one "$@"' _ < "$W/small.tsv"

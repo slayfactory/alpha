@@ -104,6 +104,9 @@ pub struct Args {
     /// H-591: the directory of the cut books (`book-cut` writes, `fresh-marks` reads)
     #[arg(long)]
     book: Option<PathBuf>,
+    /// `book-cut`: the book is kept this long past the last moment of a stick, ms (H-593: 65000)
+    #[arg(long, default_value_t = fresh::AFTER)]
+    after: i64,
     /// H-592: the other markets' minutes (Binance spot, OKX swaps)
     #[arg(long, default_value = "/dev/shm/tk1125-tardis-x")]
     spot: PathBuf,
@@ -141,6 +144,7 @@ pub fn run(a: &Args) -> Result<()> {
             a.ticks.as_deref(),
             &a.quotes,
             &a.out,
+            a.after,
             stdin(),
         ),
         Stage::FreshMarks => fresh::run_marks(
