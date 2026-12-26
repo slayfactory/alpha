@@ -3,14 +3,18 @@
 
 use std::collections::BTreeMap;
 
-use super::super::{num, Lot, Table, GRIDS};
-use super::a_grid;
+use super::super::{drawdown_of, grant, mean, num, Lot, Table, DAY_MS, DEPOSIT, GRIDS};
+use super::{a_grid, band, coin_days, Args};
 
 /// A step book's id is the cell's and this.
 pub const STEP: u32 = 200_000;
 /// How many coins and coin-hours are named for a book, at each end.
 const TOP: usize = 5;
 const HOUR_MS: i64 = 3_600_000;
+/// The evening left out: 23 October 19:55 to 24 October 01:30 UTC, ms.
+const EVENING: (i64, i64) = (20_749 * DAY_MS + 71_700_000, 20_750 * DAY_MS + 5_400_000);
+/// How many of a book's coins the cut `best3` takes away.
+const BEST: usize = 3;
 
 /// Does lot `l` belong to the step book of `cell`: live on the fine step, the cell on the coarse one.
 pub fn in_step(l: &Lot, cell: u32, base: u32) -> bool {
@@ -85,5 +89,80 @@ pub fn attack(t: &mut Table, set: &str, kind: &str, cell: u32, v: &[&Lot], was: 
                 ]);
             }
         }
+    }
+}
+
+pub fn cuts_table() -> Table {
+    Table::new(
+        "hold-cuts.tsv",
+        "set kind cell cut usd pct dd_usd live_usd live_dd diff cd_lo cd_hi coins",
+    )
+}
+
+fn drawdown(v: &[&Lot]) -> f64 {
+    let mut by: BTreeMap<u32, Vec<(i64, f64)>> = BTreeMap::new();
+    for l in v {
+        by.entry(l.phase).or_default().push((l.t_out, l.usd()));
+    }
+    mean(
+        &by.values_mut()
+            .map(|x| drawdown_of(x).0)
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// The `BEST` coins of the lots `taken` by $.
+fn best_coins(taken: &[&Lot]) -> Vec<String> {
+    let mut by: BTreeMap<&str, f64> = BTreeMap::new();
+    for l in taken {
+        *by.entry(&l.coin).or_insert(0.0) += l.usd();
+    }
+    let mut all: Vec<(&str, f64)> = by.into_iter().collect();
+    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    all.into_iter()
+        .take(BEST)
+        .map(|x| x.0.to_string())
+        .collect()
+}
+
+/// A book without the evening and without its own three best coins, beside live cut the same way; the deposit is given out anew.
+pub fn cuts(
+    t: &mut Table,
+    set: &str,
+    kind: &str,
+    cell: u32,
+    all: &[&Lot],
+    live: &[&Lot],
+    args: &Args,
+) {
+    let coins = best_coins(&grant(all));
+    let evening = |l: &Lot| l.t_in >= EVENING.0 && l.t_in < EVENING.1;
+    for cut in ["evening", "best3"] {
+        let stays = |l: &&&Lot| match cut {
+            "evening" => !evening(l),
+            _ => !coins.contains(&l.coin),
+        };
+        let v = grant(&all.iter().filter(stays).copied().collect::<Vec<_>>());
+        let was = grant(&live.iter().filter(stays).copied().collect::<Vec<_>>());
+        let (lo, hi) = band(&coin_days(&v, &was), args.draws, args.seed);
+        t.push(&[
+            set.into(),
+            kind.into(),
+            cell.to_string(),
+            cut.into(),
+            num(usd(&v)),
+            num(usd(&v) / DEPOSIT * 100.0),
+            num(drawdown(&v)),
+            num(usd(&was)),
+            num(drawdown(&was)),
+            num(usd(&v) - usd(&was)),
+            num(lo),
+            num(hi),
+            if cut == "best3" {
+                coins.join(",")
+            } else {
+                "-".into()
+            },
+        ]);
     }
 }
