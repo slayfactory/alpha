@@ -673,6 +673,8 @@ struct After {
     a_in: bool,
     a: bool,
     b: bool,
+    /// as `a`, the quarter of the way held at 1 % for every stick
+    fixed: bool,
 }
 
 fn outcomes(
@@ -700,12 +702,15 @@ fn outcomes(
                 let r = rows.get(i)?;
                 let p = data::tape(&mut tape, r.ts - data::WING, r.ts + data::WING + 1);
                 let o = flight::outcome(&p, r.d, r.ref_p, r.ext, r.ts);
+                // a reference 4 % back from the extreme: the quarter of the way is 1 %
+                let ref_1 = r.ext - r.d * (r.ext / 25);
                 Some((
                     i,
                     After {
                         a_in: o.filled && !flight::refused(&p, r.d, r.ext, r.ts),
                         a: o.fly,
                         b: flight::beyond(&p, r.d, r.ref_p, r.ext, r.ts, 1_000),
+                        fixed: flight::outcome(&p, r.d, ref_1, r.ext, r.ts).fly,
                     },
                 ))
             })
@@ -724,17 +729,21 @@ fn outcomes(
 fn line(
     rows: &[Row],
     outs: &[Option<After>],
-    b_side: bool,
+    outcome: u8,
     pick: impl Fn(usize, &Row) -> Option<bool>,
 ) -> Option<String> {
     let mut clusters: BTreeMap<String, Cell> = BTreeMap::new();
     for (i, (r, o)) in rows.iter().zip(outs).enumerate() {
         let Some(o) = o else { continue };
-        if !b_side && !o.a_in {
+        if outcome != 1 && !o.a_in {
             continue;
         }
         let Some(low) = pick(i, r) else { continue };
-        let went = if b_side { o.b } else { o.a };
+        let went = match outcome {
+            1 => o.b,
+            2 => o.fixed,
+            _ => o.a,
+        };
         let c = clusters.entry(format!("{}|{}", r.coin, r.day)).or_default();
         if let Some(c) = c.get_mut(usize::from(!low)) {
             c.0 += 1.0;
@@ -903,7 +912,7 @@ pub fn run_same(
         let b = borders(rs, &x);
         for (split, third) in [("low third", true), ("under 1.0", false)] {
             for (outcome, bb) in [("A", false), ("B", true)] {
-                if let Some(l) = line(rs, os, bb, |i, r| {
+                if let Some(l) = line(rs, os, u8::from(bb), |i, r| {
                     (r.kind == 3).then(|| low_of(&x, &b, third, i, r)).flatten()
                 }) {
                     writeln!(t, "| {name} | {split} | {outcome} | {l} |")?;
@@ -993,6 +1002,153 @@ pub fn run_borders(rows_tsv: &Path, out: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The attack on the moments: the way, the day's volume and the book's density against the coin's usual; the clusters.
+fn attack(rows: &[Row], outs: &[Option<After>], x: &[f64], b: &Borders) -> String {
+    // each value over the coin's own median of its moments of the same kind in the 24 h before
+    let usual = |v: &[f64]| -> Vec<f64> {
+        let h = History::new(
+            rows.iter()
+                .zip(v)
+                .map(|(r, v)| (r.coin.as_str(), r.kind, r.ts, *v)),
+        );
+        rows.iter()
+            .zip(v)
+            .map(|(r, v)| {
+                let (n, m) = h.before(&r.coin, r.kind, r.ts, DAY_MS);
+                if n >= 3 && m > 0.0 {
+                    v / m
+                } else {
+                    f64::NAN
+                }
+            })
+            .collect()
+    };
+    let stop: Vec<f64> = rows
+        .iter()
+        .map(|r| fresh::stop_frac(r.ref_p, r.ext))
+        .collect();
+    let wide = usual(&stop);
+    let dense = usual(
+        &rows
+            .iter()
+            .zip(&stop)
+            .map(|(r, s)| r.usd[0] / s)
+            .collect::<Vec<_>>(),
+    );
+    let volume = usual(&rows.iter().map(|r| r.dayvol).collect::<Vec<_>>());
+    let ours = |i: usize| x.get(i).copied().filter(|v| v.is_finite());
+    let mut t = String::from("# H-594 attack (third of the way, days read)\n\n## Rank correlation of the mark with what else is the coin's unusual\n\n| the way against its usual | $ per 1 % of the span | the 24 h $ against its usual |\n|---|---|---|\n");
+    let col = |v: &[f64]| -> Vec<f64> {
+        rows.iter()
+            .enumerate()
+            .filter(|(_, r)| read_day(r.day) && r.kind == 3)
+            .map(|(i, _)| v.get(i).copied().unwrap_or(f64::NAN))
+            .collect()
+    };
+    let mine = col(x);
+    let _ = writeln!(
+        t,
+        "| {:.2} | {:.2} | {:.2} |",
+        stats::spearman(&mine, &col(&wide)),
+        stats::spearman(&mine, &col(&dense)),
+        stats::spearman(&mine, &col(&volume))
+    );
+    t.push_str("\n## Other things in the mark's place (low third cut on these days; same rows as have a mark)\n\n");
+    t.push_str(TABLE);
+    for (name, v) in [
+        ("the mark (borders of these days)", x),
+        ("the way alone against its usual, no book", wide.as_slice()),
+        ("$ per 1 % of the span against its usual", dense.as_slice()),
+        ("the 24 h $ against its usual, no book", volume.as_slice()),
+    ] {
+        let sorted = stats::finite_sorted(
+            rows.iter()
+                .enumerate()
+                .filter(|(i, r)| read_day(r.day) && r.kind == 3 && ours(*i).is_some())
+                .map(|(i, _)| v.get(i).copied().unwrap_or(f64::NAN)),
+        );
+        let lo = stats::quantile(&sorted, 1.0 / 3.0);
+        for (outcome, o) in [("A", 0), ("A, 1 % threshold", 2)] {
+            if let Some(l) = line(rows, outs, o, |i, r| {
+                (r.kind == 3 && ours(i).is_some())
+                    .then(|| v.get(i).filter(|v| v.is_finite()).map(|v| *v <= lo))
+                    .flatten()
+            }) {
+                let _ = writeln!(t, "| {name} | low third | {outcome} | {l} |");
+            }
+        }
+    }
+    t.push_str("\n## The named split (frozen borders), the threshold at 1 % for every stick\n\n");
+    t.push_str(TABLE);
+    for (name, third) in [("low third", true), ("under 1.0", false)] {
+        if let Some(l) = line(rows, outs, 2, |i, r| {
+            (r.kind == 3).then(|| low_of(x, b, third, i, r)).flatten()
+        }) {
+            let _ = writeln!(t, "| the mark | {name} | A, 1 % threshold | {l} |");
+        }
+    }
+    t.push_str(
+        "\n## The named split inside thirds of the way against its usual, and of $ density\n\n",
+    );
+    t.push_str(TABLE);
+    for (by, v) in [("way", &wide), ("density", &dense)] {
+        let sorted = stats::finite_sorted(
+            rows.iter()
+                .enumerate()
+                .filter(|(i, r)| read_day(r.day) && r.kind == 3 && ours(*i).is_some())
+                .map(|(i, _)| v.get(i).copied().unwrap_or(f64::NAN)),
+        );
+        let cuts = (
+            stats::quantile(&sorted, 1.0 / 3.0),
+            stats::quantile(&sorted, 2.0 / 3.0),
+        );
+        for i_third in 1..=3 {
+            for (name, third) in [("low third", true), ("under 1.0", false)] {
+                if let Some(l) = line(rows, outs, 0, |i, r| {
+                    let v = v.get(i).copied().filter(|v| v.is_finite())?;
+                    (r.kind == 3 && third_of(v, cuts) == i_third)
+                        .then(|| low_of(x, b, third, i, r))
+                        .flatten()
+                }) {
+                    let _ = writeln!(t, "| {by} third {i_third} | {name} | A | {l} |");
+                }
+            }
+        }
+    }
+    t.push_str("\n## The bar with other clusters (low / rest on A)\n\n| clusters | ratio [95 %] |\n|---|---|\n");
+    for (name, days) in [("coin-days (the bar)", 0), ("days", 1), ("3-day blocks", 3)] {
+        let mut cl: BTreeMap<String, Cell> = BTreeMap::new();
+        for (i, (r, o)) in rows.iter().zip(outs).enumerate() {
+            let Some(o) = o else { continue };
+            if r.kind != 3 || !o.a_in {
+                continue;
+            }
+            let Some(low) = low_of(x, b, true, i, r) else {
+                continue;
+            };
+            let key = if days == 0 {
+                format!("{}|{}", r.coin, r.day)
+            } else {
+                format!("{}", (r.day - FIRST).div_euclid(days))
+            };
+            if let Some(c) = cl.entry(key).or_default().get_mut(usize::from(!low)) {
+                c.0 += 1.0;
+                c.1 += f64::from(u8::from(o.a));
+            }
+        }
+        let th = stats::thirds(&cl, Some(0));
+        let _ = writeln!(
+            t,
+            "| {name} ({}) | {:.2} [{:.2} .. {:.2}] |",
+            cl.len(),
+            th.ratio,
+            th.ratio_band.0,
+            th.ratio_band.1
+        );
+    }
+    t
+}
+
 /// A mark and its borders.
 struct Split<'a> {
     x: &'a [f64],
@@ -1010,7 +1166,7 @@ fn put(
     keep: &dyn Fn(usize, &Row) -> bool,
 ) -> Result<()> {
     for (split, third) in [("low third", true), ("under 1.0", false)] {
-        if let Some(l) = line(rows, outs, outcome == "B", |i, r| {
+        if let Some(l) = line(rows, outs, u8::from(outcome == "B"), |i, r| {
             (r.kind == kind && keep(i, r))
                 .then(|| low_of(s.x, s.b, third, i, r))
                 .flatten()
@@ -1200,7 +1356,7 @@ pub fn run_read(
                 .map(|(_, v)| *v),
         );
         let lo = stats::quantile(&s, 1.0 / 3.0);
-        if let Some(l) = line(&rows, &outs, false, |i, r| {
+        if let Some(l) = line(&rows, &outs, 0, |i, r| {
             (r.kind == 3)
                 .then(|| v.get(i).filter(|v| v.is_finite()).map(|v| *v <= lo))
                 .flatten()
@@ -1257,6 +1413,7 @@ pub fn run_read(
         .count();
     writeln!(t, "Third-of-way moments {total}: {none} without a mark ({under3} with fewer than 3 earlier, {nohist} with none).")?;
     t.push_str(&on_lots(lots_tsv, &rows, ticks, &b, threads)?);
+    std::fs::write(out.join("thin-attack.md"), attack(&rows, &outs, &x, &b))?;
     std::fs::write(out.join("thin-read.md"), t)?;
     Ok(())
 }
@@ -1264,7 +1421,11 @@ pub fn run_read(
 #[derive(Clone)]
 struct Lot {
     grid: String,
+    coin: String,
+    month: String,
     fine: bool,
+    /// the stop over the median of the coin's own live moments' stops
+    wide: f64,
     t_fill: i64,
     t_out: i64,
     usd: f64,
@@ -1369,6 +1530,14 @@ fn on_lots(
     })?;
     let dead: HashMap<usize, (bool, bool)> = dead.into_iter().flatten().collect();
     let live_h = [History::of_rows(rows, 0), History::of_rows(rows, 1)];
+    let stops = History::new(rows.iter().map(|r| {
+        (
+            r.coin.as_str(),
+            r.kind,
+            r.ts,
+            fresh::stop_frac(r.ref_p, r.ext),
+        )
+    }));
     let lots: Vec<Lot> = raw
         .iter()
         .enumerate()
@@ -1387,7 +1556,17 @@ fn on_lots(
             let (dead100, dead1s) = dead.get(&i).copied().unwrap_or((false, false));
             Lot {
                 grid: o.grid.clone(),
+                coin: o.coin.clone(),
+                month: month_of(o.t_gone),
                 fine: o.fine,
+                wide: {
+                    let (n, m) = stops.before(&o.coin, 2, o.t_send, DAY_MS);
+                    if n >= 3 && m > 0.0 {
+                        o.stop / m
+                    } else {
+                        f64::NAN
+                    }
+                },
                 t_fill: o.t_gone,
                 t_out: *t_out,
                 usd: o.usd,
@@ -1497,7 +1676,140 @@ fn on_lots(
             }
         }
     }
+    t.push_str(&lots_attack(&lots, &thin));
     Ok(t)
+}
+
+fn month_of(t: i64) -> String {
+    let d = t.div_euclid(DAY_MS);
+    if d < 20_758 {
+        "October"
+    } else if d < 20_788 {
+        "November"
+    } else {
+        "December"
+    }
+    .to_string()
+}
+
+/// R a lot of the thin side less the rest's, with its 95 % band by coin-days.
+fn r_difference(v: &[(&Lot, bool)]) -> (f64, f64, f64) {
+    let mut by: BTreeMap<(&str, i64), [f64; 4]> = BTreeMap::new();
+    for (l, thin) in v {
+        let c = by
+            .entry((l.coin.as_str(), l.t_fill.div_euclid(DAY_MS)))
+            .or_default();
+        let i = usize::from(!thin);
+        c[i] += 1.0;
+        c[2 + i] += l.usd * l.net / RISK;
+    }
+    let cells: Vec<[f64; 4]> = by.into_values().collect();
+    let diff = |s: [f64; 4]| s[2] / s[0] - s[3] / s[1];
+    let sum = |it: &mut dyn Iterator<Item = [f64; 4]>| {
+        it.fold([0.0; 4], |mut a, c| {
+            for (a, c) in a.iter_mut().zip(c) {
+                *a += c;
+            }
+            a
+        })
+    };
+    let point = diff(sum(&mut cells.iter().copied()));
+    let mut draws = stats::Draws::new();
+    let got = stats::finite_sorted((0..2_000).map(|_| {
+        diff(sum(&mut (0..cells.len()).filter_map(|_| {
+            cells.get(draws.below(cells.len())).copied()
+        })))
+    }));
+    (
+        point,
+        stats::quantile(&got, 0.025),
+        stats::quantile(&got, 0.975),
+    )
+}
+
+fn lots_attack(lots: &[Lot], thin: &dyn Fn(&Lot, bool, usize) -> Option<bool>) -> String {
+    let mut t = String::from("\n## The lots' split attacked (R a lot, thin less rest, with a mark only; bands by coin-days)\n\n| lots | split | set | thin: lots a grid, R a lot | rest: lots a grid, R a lot | difference [95 %] |\n|---|---|---|---|---|---|\n");
+    let top = |v: &[(&Lot, bool)]| {
+        let mut n: BTreeMap<&str, f64> = BTreeMap::new();
+        for (l, _) in v {
+            *n.entry(l.coin.as_str()).or_default() += 1.0;
+        }
+        n.into_iter()
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|x| x.0.to_string())
+            .unwrap_or_default()
+    };
+    for (sn, only_fine) in [("fine step", true), ("every contract", false)] {
+        for (pn, third) in [("low third", true), ("under 1.0", false)] {
+            let all: Vec<(&Lot, bool)> = lots
+                .iter()
+                .filter(|l| !only_fine || l.fine)
+                .filter_map(|l| thin(l, third, 0).map(|x| (l, x)))
+                .collect();
+            let coin = top(&all);
+            type Keep<'a> = (String, Box<dyn Fn(&Lot) -> bool + 'a>);
+            let sets: Vec<Keep<'_>> = vec![
+                ("all".into(), Box::new(|_: &Lot| true)),
+                (
+                    format!("without the top coin {coin}"),
+                    Box::new(|l: &Lot| l.coin != coin),
+                ),
+                (
+                    "without the 23.10 evening".into(),
+                    Box::new(|l: &Lot| l.t_fill < EVENING.0 || l.t_fill > EVENING.1),
+                ),
+                ("October".into(), Box::new(|l: &Lot| l.month == "October")),
+                ("November".into(), Box::new(|l: &Lot| l.month == "November")),
+                ("December".into(), Box::new(|l: &Lot| l.month == "December")),
+                (
+                    "way under the coin's usual".into(),
+                    Box::new(|l: &Lot| l.wide < 1.0),
+                ),
+                (
+                    "way at or over the coin's usual".into(),
+                    Box::new(|l: &Lot| l.wide >= 1.0),
+                ),
+            ];
+            for (name, keep) in &sets {
+                let v: Vec<(&Lot, bool)> = all.iter().filter(|x| keep(x.0)).copied().collect();
+                let side = |want: bool| {
+                    let s: Vec<&Lot> = v.iter().filter(|x| x.1 == want).map(|x| x.0).collect();
+                    let n = f64_from_usize(s.len());
+                    format!(
+                        "{:.1}, {:+.3}",
+                        n / 4.0,
+                        s.iter().map(|l| l.usd * l.net / RISK).sum::<f64>() / n
+                    )
+                };
+                let (d, lo, hi) = r_difference(&v);
+                let _ = writeln!(
+                    t,
+                    "| {sn} | {pn} | {name} | {} | {} | {d:+.3} [{lo:+.3} .. {hi:+.3}] |",
+                    side(true),
+                    side(false)
+                );
+            }
+        }
+    }
+    // the way alone, no book: smaller than the coin's usual against the rest
+    t.push_str("\n## The lots by the way alone (no book: the stop under the coin's usual)\n\n| lots | side | lots a grid | R a lot | stopped within 1 s, of 100 |\n|---|---|---|---|---|\n");
+    for (sn, only_fine) in [("fine step", true), ("every contract", false)] {
+        for (side, want) in [("under usual", true), ("at or over", false)] {
+            let v: Vec<&Lot> = lots
+                .iter()
+                .filter(|l| (!only_fine || l.fine) && l.wide.is_finite() && (l.wide < 1.0) == want)
+                .collect();
+            let n = f64_from_usize(v.len());
+            let _ = writeln!(
+                t,
+                "| {sn} | {side} | {:.1} | {:+.3} | {:.0} |",
+                n / 4.0,
+                v.iter().map(|l| l.usd * l.net / RISK).sum::<f64>() / n,
+                100.0 * f64_from_usize(v.iter().filter(|l| l.dead1s).count()) / n
+            );
+        }
+    }
+    t
 }
 
 /// The exit ms of the live orders (the orders file's own column).
