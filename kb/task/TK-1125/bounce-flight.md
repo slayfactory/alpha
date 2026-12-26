@@ -52,3 +52,5 @@ Gates: cell 1504 equal to the stored run on all four grids; 2 % x 8 ms equal to 
 
 ## Code and outputs
 Engine `alpha-wickentry-nr` 2f06fdbd (H-574's), `stop-news` and `walk` 5630afcf (H-574's), `book hold --granted` c2c17b17 (this branch), `stick-share` f1a0f103; readers `alpha-look bounce-lead` / `bounce-lots` (`looks/src/bouncelead/`). Launchers `tools/p42/tk1125/bounce-flight/` (`run.sh`, `read.sh`, `cuts.sh`, `place.sh`, `table.py`). The walk ran once for all flights in eight parts of the coins (`/dev/shm` floor).
+
+Kept on srv: `/data/tk1125/bounce-flight/runs.tgz` (the four grids' run files), `read/f*/tables/` (with `hold-granted.tsv`), `lead/`, `lots/`. The walked lots stood in /dev/shm and are deleted.
