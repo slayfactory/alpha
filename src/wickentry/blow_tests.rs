@@ -2458,3 +2458,39 @@ fn a_send_at_the_news_reads_no_later_print_and_may_be_refused_again() {
     assert_eq!(refused(&twice, Some(0)), (92.0, 2_109, 2_113, 2));
     assert_eq!(refused(&twice, Some(4)), (92.0, 2_109, 2_113, 1));
 }
+
+/// `bm=0.244` on the live form (`bx=2;br=w`, bounce 1 %, flight 4 ms): (sent, price, held by `bn`).
+fn marked_send(bn: i64, rest: &[(i64, f64)]) -> (i64, f64) {
+    let mut prints = vec![(0, 100.0), (1_995, 97.0), (2_000, 94.0)];
+    prints.extend_from_slice(rest);
+    let c = BlowCfg {
+        bounce: 0.01,
+        flight_ms: 4,
+        bx: 2,
+        whole: true,
+        mark: 0.244,
+        wait_ms: bn,
+        ..cfg()
+    };
+    let (_, log) = orders(&prints, &c, &|_| true, &|_| i64::MAX);
+    (log[0].t_bounce, log[0].price)
+}
+
+#[test]
+fn bm_a_send_with_a_low_mark_is_held_until_the_way_back_has_stood() {
+    // at 2 002 the price of 4 ms earlier is the far one: held; 2 003 alike; at 2 006 the way back of 2 002 stands
+    let rest = [(2_002, 95.0), (2_003, 95.0), (2_006, 95.0)];
+    assert_eq!(marked_send(0, &rest), (2_006, 94.0));
+    // a held order follows the extreme
+    let rest = [(2_002, 95.0), (2_004, 93.0), (2_005, 94.0), (2_009, 94.0)];
+    assert_eq!(marked_send(0, &rest), (2_009, 93.0));
+    // a mark at or above the border is not held: the way back of 2 001 is half of that of the send
+    let rest = [(2_001, 94.5), (2_100, 95.0), (2_200, 95.0)];
+    assert_eq!(marked_send(0, &rest), (2_100, 94.0));
+}
+
+#[test]
+fn bm_with_bn_releases_the_held_order_by_the_age_of_the_extreme() {
+    let rest = [(2_002, 95.0), (2_003, 95.0), (2_004, 95.0), (2_006, 95.0)];
+    assert_eq!(marked_send(4, &rest), (2_004, 94.0));
+}

@@ -699,6 +699,9 @@ pub enum BookCmd {
         /// also write `hold-granted.tsv`, the lots that found room on the deposit
         #[arg(long)]
         granted: bool,
+        /// beside every cell a row of live's lots on the fine step with the cell's on the coarse one, the coarse set too (H-590)
+        #[arg(long)]
+        by_step: bool,
         /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
         #[arg(long, value_delimiter = ',')]
         dd: Vec<u32>,
@@ -1418,6 +1421,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             cells,
             mix,
             granted,
+            by_step,
             dd,
             pairs,
             quick,
@@ -1435,6 +1439,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             cells: recheck::hold::parse_cells(&cells)?,
             mix,
+            by_step,
             granted,
             dd,
             threads,

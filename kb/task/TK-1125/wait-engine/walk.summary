@@ -1,0 +1,252 @@
+book walk: 268 coin-hours asked, 0 without a file at the vendor
+book walk: 16110 lots, 1439 exit moments
+cell 41504: lots 1536 | walked 1533: model 2820.04 $, real 2074.01 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -15.72 $, not in the real sum | maker 0: model 0.00 $
+cell 46001: lots 1314 | walked 1311: model 2751.54 $, real 1907.22 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -15.72 $, not in the real sum | maker 0: model 0.00 $
+cell 46002: lots 1350 | walked 1347: model 2831.22 $, real 2008.84 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -15.72 $, not in the real sum | maker 0: model 0.00 $
+cell 46003: lots 1295 | walked 1292: model 2686.34 $, real 1919.05 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -15.72 $, not in the real sum | maker 0: model 0.00 $
+cell 46004: lots 1266 | walked 1263: model 2750.49 $, real 1980.00 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -15.72 $, not in the real sum | maker 0: model 0.00 $
+cell 46005: lots 1249 | walked 1242: model 2398.98 $, real 1765.27 $ | unknown 7 (no answer 0, no book 0, frozen 7): model -30.90 $, not in the real sum | maker 0: model 0.00 $
+cell 46007: lots 1261 | walked 1254: model 2477.38 $, real 1883.80 $ | unknown 7 (no answer 0, no book 0, frozen 7): model -30.90 $, not in the real sum | maker 0: model 0.00 $
+cell 46008: lots 1358 | walked 1351: model 2302.85 $, real 1758.67 $ | unknown 7 (no answer 0, no book 0, frozen 7): model -30.90 $, not in the real sum | maker 0: model 0.00 $
+cell 51504: lots 1477 | walked 1474: model 2592.27 $, real 1891.63 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -17.36 $, not in the real sum | maker 0: model 0.00 $
+cell 56106: lots 1269 | walked 1266: model 1974.03 $, real 1379.80 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -17.36 $, not in the real sum | maker 0: model 0.00 $
+cell 61504: lots 1493 | walked 1490: model 2481.10 $, real 1622.17 $ | unknown 3 (no answer 0, no book 0, frozen 3): model -17.36 $, not in the real sum | maker 0: model 0.00 $
+cell 66206: lots 1242 | walked 1235: model 2039.86 $, real 1426.11 $ | unknown 7 (no answer 0, no book 0, frozen 7): model -34.72 $, not in the real sum | maker 0: model 0.00 $
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 384, no known book 1 (0.26 %): 1 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 328, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 337, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 324, no known book 1 (0.31 %): 1 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 317, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 312, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 316, no known book 2 (0.63 %): 2 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 340, no known book 2 (0.59 %): 2 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 369, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 317, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 374, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 311, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 385, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 329, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 338, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 324, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 317, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 313, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 316, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 340, no known book 1 (0.29 %): 1 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 370, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 318, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 374, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 311, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 384, no known book 1 (0.26 %): 1 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 329, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 338, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 324, no known book 1 (0.31 %): 1 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 316, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 312, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 315, no known book 2 (0.63 %): 2 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 339, no known book 2 (0.59 %): 2 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 369, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 318, no known book 1 (0.31 %): 1 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 373, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 311, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 383, no known book 1 (0.26 %): 1 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 328, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 337, no known book 1 (0.30 %): 1 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 323, no known book 1 (0.31 %): 1 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 316, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 312, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 314, no known book 2 (0.64 %): 2 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 339, no known book 2 (0.59 %): 2 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 369, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 316, no known book 1 (0.32 %): 1 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 372, no known book 1 (0.27 %): 1 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 309, no known book 2 (0.65 %): 2 no book, 0 left in parts
+walked lots priced by a book after a chain break of its hour: 0
+book walk: 243 coin-hours asked, 0 without a file at the vendor
+book walk: 13495 lots, 1197 exit moments
+cell 41504: lots 1297 | walked 1297: model 3056.43 $, real 2158.98 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46001: lots 1082 | walked 1082: model 2459.24 $, real 1769.36 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46002: lots 1106 | walked 1106: model 2577.28 $, real 1935.48 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46003: lots 1074 | walked 1074: model 2516.98 $, real 1898.21 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46004: lots 1046 | walked 1046: model 2455.46 $, real 1883.46 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46005: lots 1031 | walked 1031: model 2365.92 $, real 1745.72 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46007: lots 1057 | walked 1057: model 2074.48 $, real 1425.69 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 46008: lots 1154 | walked 1154: model 2138.14 $, real 1444.56 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 51504: lots 1281 | walked 1281: model 2638.25 $, real 1849.79 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 56106: lots 1058 | walked 1058: model 2205.04 $, real 1665.11 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 61504: lots 1270 | walked 1270: model 2486.69 $, real 1817.64 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 66206: lots 1039 | walked 1039: model 1979.94 $, real 1495.58 $ | unknown 0 (no answer 0, no book 0, frozen 0): model 0.00 $, not in the real sum | maker 0: model 0.00 $
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 326, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 278, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 270, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 259, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 290, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 322, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 319, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 261, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 322, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 269, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 275, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 267, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 260, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 256, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 262, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 286, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 318, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 315, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 258, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 326, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 278, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 270, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 259, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 290, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 322, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 319, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 261, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 323, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 269, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 275, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 267, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 260, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 257, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 288, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 319, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 317, no known book 0 (0.00 %): 0 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 259, no known book 0 (0.00 %): 0 no book, 0 left in parts
+walked lots priced by a book after a chain break of its hour: 0
+book walk: 252 coin-hours asked, 0 without a file at the vendor
+book walk: 13007 lots, 1264 exit moments
+cell 41504: lots 1261 | walked 1234: model 2393.98 $, real 1622.70 $ | unknown 27 (no answer 0, no book 7, frozen 20): model 60.10 $, not in the real sum | maker 0: model 0.00 $
+cell 46001: lots 1072 | walked 1046: model 2074.80 $, real 1499.20 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 46002: lots 1084 | walked 1058: model 1971.44 $, real 1403.63 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 46003: lots 1060 | walked 1034: model 2013.73 $, real 1455.66 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 46004: lots 1028 | walked 1002: model 2123.46 $, real 1577.75 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 46005: lots 940 | walked 914: model 1863.50 $, real 1382.94 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 46007: lots 960 | walked 933: model 1150.12 $, real 647.78 $ | unknown 27 (no answer 0, no book 7, frozen 20): model 60.10 $, not in the real sum | maker 0: model 0.00 $
+cell 46008: lots 1066 | walked 1039: model 1374.37 $, real 768.83 $ | unknown 27 (no answer 0, no book 7, frozen 20): model 60.10 $, not in the real sum | maker 0: model 0.00 $
+cell 51504: lots 1246 | walked 1218: model 1952.19 $, real 1449.08 $ | unknown 28 (no answer 0, no book 7, frozen 21): model 66.59 $, not in the real sum | maker 0: model 0.00 $
+cell 56106: lots 1028 | walked 1002: model 1387.44 $, real 1086.44 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 53.60 $, not in the real sum | maker 0: model 0.00 $
+cell 61504: lots 1238 | walked 1210: model 1468.16 $, real 778.38 $ | unknown 28 (no answer 0, no book 7, frozen 21): model 74.45 $, not in the real sum | maker 0: model 0.00 $
+cell 66206: lots 1024 | walked 998: model 1428.96 $, real 1137.97 $ | unknown 26 (no answer 0, no book 7, frozen 19): model 61.46 $, not in the real sum | maker 0: model 0.00 $
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 318, no known book 7 (2.20 %): 7 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 269, no known book 6 (2.23 %): 6 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 6 (2.21 %): 6 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 6 (2.26 %): 6 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 258, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 236, no known book 6 (2.54 %): 6 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 242, no known book 7 (2.89 %): 7 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 268, no known book 7 (2.61 %): 7 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 314, no known book 7 (2.23 %): 7 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 258, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 312, no known book 7 (2.24 %): 7 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 257, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 313, no known book 7 (2.24 %): 7 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 7 (2.63 %): 7 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 269, no known book 7 (2.60 %): 7 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 263, no known book 7 (2.66 %): 7 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 255, no known book 7 (2.75 %): 7 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 233, no known book 7 (3.00 %): 7 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 238, no known book 7 (2.94 %): 7 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 265, no known book 7 (2.64 %): 7 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 309, no known book 7 (2.27 %): 7 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 255, no known book 7 (2.75 %): 7 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 307, no known book 7 (2.28 %): 7 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 254, no known book 7 (2.76 %): 7 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 315, no known book 6 (1.90 %): 6 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 269, no known book 6 (2.23 %): 6 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 6 (2.21 %): 6 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 6 (2.26 %): 6 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 258, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 236, no known book 6 (2.54 %): 6 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 240, no known book 6 (2.50 %): 6 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 266, no known book 6 (2.26 %): 6 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 311, no known book 6 (1.93 %): 6 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 258, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 309, no known book 6 (1.94 %): 6 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 257, no known book 6 (2.33 %): 6 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 315, no known book 7 (2.22 %): 7 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 268, no known book 7 (2.61 %): 7 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 271, no known book 7 (2.58 %): 7 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 265, no known book 7 (2.64 %): 7 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 257, no known book 7 (2.72 %): 7 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 235, no known book 7 (2.98 %): 7 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 240, no known book 7 (2.92 %): 7 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 267, no known book 7 (2.62 %): 7 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 312, no known book 8 (2.56 %): 8 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 257, no known book 7 (2.72 %): 7 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 310, no known book 8 (2.58 %): 8 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 256, no known book 7 (2.73 %): 7 no book, 0 left in parts
+walked lots priced by a book after a chain break of its hour: 0
+book walk: 237 coin-hours asked, 0 without a file at the vendor
+book walk: 12256 lots, 1077 exit moments
+cell 41504: lots 1189 | walked 1166: model 1546.11 $, real 575.49 $ | unknown 23 (no answer 0, no book 0, frozen 23): model 58.04 $, not in the real sum | maker 0: model 0.00 $
+cell 46001: lots 966 | walked 949: model 1436.11 $, real 842.00 $ | unknown 17 (no answer 0, no book 0, frozen 17): model 118.07 $, not in the real sum | maker 0: model 0.00 $
+cell 46002: lots 982 | walked 965: model 1604.49 $, real 960.88 $ | unknown 17 (no answer 0, no book 0, frozen 17): model 118.07 $, not in the real sum | maker 0: model 0.00 $
+cell 46003: lots 954 | walked 937: model 1221.68 $, real 630.34 $ | unknown 17 (no answer 0, no book 0, frozen 17): model 118.07 $, not in the real sum | maker 0: model 0.00 $
+cell 46004: lots 939 | walked 922: model 1253.85 $, real 655.34 $ | unknown 17 (no answer 0, no book 0, frozen 17): model 118.07 $, not in the real sum | maker 0: model 0.00 $
+cell 46005: lots 929 | walked 911: model 1254.41 $, real 571.05 $ | unknown 18 (no answer 0, no book 0, frozen 18): model 71.82 $, not in the real sum | maker 0: model 0.00 $
+cell 46007: lots 968 | walked 945: model 940.52 $, real 207.11 $ | unknown 23 (no answer 0, no book 0, frozen 23): model 78.37 $, not in the real sum | maker 0: model 0.00 $
+cell 46008: lots 1086 | walked 1063: model 620.43 $, real -66.33 $ | unknown 23 (no answer 0, no book 0, frozen 23): model 72.25 $, not in the real sum | maker 0: model 0.00 $
+cell 51504: lots 1162 | walked 1139: model 1329.93 $, real 350.30 $ | unknown 23 (no answer 0, no book 0, frozen 23): model 58.04 $, not in the real sum | maker 0: model 0.00 $
+cell 56106: lots 980 | walked 963: model 1454.67 $, real 746.10 $ | unknown 17 (no answer 0, no book 0, frozen 17): model 111.84 $, not in the real sum | maker 0: model 0.00 $
+cell 61504: lots 1140 | walked 1117: model 1271.93 $, real 294.37 $ | unknown 23 (no answer 0, no book 0, frozen 23): model 78.37 $, not in the real sum | maker 0: model 0.00 $
+cell 66206: lots 961 | walked 947: model 1238.89 $, real 498.60 $ | unknown 14 (no answer 0, no book 0, frozen 14): model 79.21 $, not in the real sum | maker 0: model 0.00 $
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 297, no known book 6 (2.02 %): 6 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 242, no known book 5 (2.07 %): 5 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 246, no known book 5 (2.03 %): 5 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 239, no known book 5 (2.09 %): 5 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 235, no known book 5 (2.13 %): 5 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 232, no known book 5 (2.16 %): 5 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 241, no known book 6 (2.49 %): 6 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 271, no known book 6 (2.21 %): 6 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 290, no known book 6 (2.07 %): 6 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 245, no known book 5 (2.04 %): 5 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 284, no known book 6 (2.11 %): 6 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 240, no known book 4 (1.67 %): 4 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 297, no known book 5 (1.68 %): 5 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 243, no known book 4 (1.65 %): 4 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 247, no known book 4 (1.62 %): 4 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 240, no known book 4 (1.67 %): 4 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 236, no known book 4 (1.69 %): 4 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 234, no known book 5 (2.14 %): 5 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 242, no known book 5 (2.07 %): 5 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 5 (1.84 %): 5 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 290, no known book 5 (1.72 %): 5 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 247, no known book 4 (1.62 %): 4 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 285, no known book 5 (1.75 %): 5 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 242, no known book 4 (1.65 %): 4 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 298, no known book 6 (2.01 %): 6 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 241, no known book 4 (1.66 %): 4 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 245, no known book 4 (1.63 %): 4 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 238, no known book 4 (1.68 %): 4 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 236, no known book 4 (1.69 %): 4 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 233, no known book 4 (1.72 %): 4 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 244, no known book 6 (2.46 %): 6 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 272, no known book 6 (2.21 %): 6 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 292, no known book 6 (2.05 %): 6 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 245, no known book 4 (1.63 %): 4 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 287, no known book 6 (2.09 %): 6 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 241, no known book 3 (1.24 %): 3 no book, 0 left in parts
+cell 41504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 297, no known book 6 (2.02 %): 6 no book, 0 left in parts
+cell 46001: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 240, no known book 4 (1.67 %): 4 no book, 0 left in parts
+cell 46002: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 244, no known book 4 (1.64 %): 4 no book, 0 left in parts
+cell 46003: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 237, no known book 4 (1.69 %): 4 no book, 0 left in parts
+cell 46004: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 232, no known book 4 (1.72 %): 4 no book, 0 left in parts
+cell 46005: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 230, no known book 4 (1.74 %): 4 no book, 0 left in parts
+cell 46007: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 241, no known book 6 (2.49 %): 6 no book, 0 left in parts
+cell 46008: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 271, no known book 6 (2.21 %): 6 no book, 0 left in parts
+cell 51504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 290, no known book 6 (2.07 %): 6 no book, 0 left in parts
+cell 56106: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 243, no known book 4 (1.65 %): 4 no book, 0 left in parts
+cell 61504: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 284, no known book 6 (2.11 %): 6 no book, 0 left in parts
+cell 66206: resting targets 0 (book known 0): the book at the fill does not reach the price 0, the taking side short of it 0 | exits through the book 238, no known book 3 (1.26 %): 3 no book, 0 left in parts
+walked lots priced by a book after a chain break of its hour: 0
