@@ -18,16 +18,18 @@ PAGE=${PAGE:-/data/pages/ml}; W=${W:-/data/tk1125/line-wait}
 case ${2:-} in
   "") R=${R4:-/data/tk1125/site-whole}; BIN=/data/tk1125/site-line/bin/alpha-wickentry; CELL=504; LAYER=w4; BOOK=wk-line4; PRICE=real;;
   step) LEV=${LEV:-/data/tk1125/one-clock}; R=$LEV/site; BIN=${BIN:-/data/tk1125/lev2/bin/alpha-wickentry-site}; OUT=${OUT:-out}; CELL=3404; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
+  # the sixth book «Меньше риска» (H-601): cell 3405 and the three levers, the lots of `alpha-look risk-set --stage site` (../risk-set/); PAGE = a staging page dir, ../risk-set/site.sh moves the run into the page
+  risk) LEV=/data/tk1125/risk-set/week; R=/data/tk1125/risk-set/site; PAGE=$R/page; OUT=out; CELL=3405; LAYER=w6; BOOK=wk-risk; DUMP=y2;;
   *) exit 2;;
 esac
 CODE=$R/code
 ROOT=$(cd ../../../.. && pwd)
 lots_step() {
   put_code
-  ssh "${KEY[@]}" "$HOST" "set -e; mkdir -p $R; ln -sfn $LEV/x2/p0 $R/dump; /data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py union $LEV/$OUT $R"
+  ssh "${KEY[@]}" "$HOST" "set -e; mkdir -p $R; ln -sfn $LEV/${DUMP:-x2}/p0 $R/dump; /data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py union $LEV/$OUT $R"
 }
 lots() {
-  if [ $LAYER = w5 ]; then lots_step; return; fi
+  if [ $LAYER != w4 ]; then lots_step; return; fi
   ssh "${KEY[@]}" "$HOST" "set -e; cd $W; mkdir -p $R/read; ln -sfn $W/run/p0 $R/dump
     $BIN book flight --run $W/run/p0 $W/run/p250 $W/run/p500 $W/run/p750 --names names.tsv --walk walk.tsv --out $R/read --store ${STORE:-/data/tk1125/book-store} --threads 4 --lots-cell $CELL --lots $R
     awk -F'\t' 'NR==1 || (\$1==$CELL && \$3==\"real\")' $R/read/table.tsv | cut -f4,6,7,10,11,16"
@@ -44,12 +46,12 @@ export_() {
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
         \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage ${STAGE:-$R/stage} --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
-        if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json ${LEV:-}/${OUT:-}; fi
+        if [ $LAYER != w4 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json ${LEV:-}/${OUT:-}; fi
         \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json ${PROCS:-6}'
     df -BG /data | tail -1"
 }
 check() {
-  if [ $LAYER = w5 ]; then ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py check $PAGE/data/runs/$BOOK/trades/index.json $LEV/$OUT"; return; fi
+  if [ $LAYER != w4 ]; then ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py check $PAGE/data/runs/$BOOK/trades/index.json $LEV/$OUT"; return; fi
   ssh "${KEY[@]}" "$HOST" "/data/tk592/venv/bin/python - $PAGE/data/runs/$BOOK/trades/index.json $R/grid0.tsv $R/lots.tsv $PRICE" <<'PY'
 import sys, json
 import pandas as pd

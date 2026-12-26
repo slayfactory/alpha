@@ -208,3 +208,21 @@ No book / stop far off = the size rule keeps the size. Zero size = nothing behin
 | every | LT | 762 | 2 | 115 | 0 | 0 | 1 | 395.25 |
 | every | ST | 1280 | 2 | 149 | 449 | 2.75 | 30.25 | 617 |
 | every | LST | 827.5 | 2 | 115 | 246.5 | 2 | 13 | 439.25 |
+
+## 19 - 25 December (read after the rows above were pushed, `3` = ef58efe3e; nothing chosen on them)
+
+Books with December to the 25th (`tools/p42/tk1125/risk-set/week.sh`): the base is the stored week book, the 1 s life is one engine
+turn over the same ctx-db (gate: its lots entered before 19.12 equal the stored new-days run, 853 of 853 on each of four grids).
+Read with these books, the seen days repeat the rows above within 0.6 %: 18 of 1 625 base lots have no book and their pooled charge
+takes the new week in (the same 18 as in `week-dec25.md`).
+
+| 19 - 25.12 | set | $ (% of 500) | fall $ | trades | won % | minuses $ | worst lot $ |
+|---|---|---|---|---|---|---|---|
+| fine step | base | +12.7 (2.5) | 0 | 2 | 100 | 0 | - |
+| fine step | LST | +10.5 (2.1) | 0 | 2 | 100 | 0 | - |
+| every contract | base | +23.1 (4.6) | 32 | 35.5 | 40 | -70 | -7.1 |
+| every contract | LST | -9.4 (-1.9) | 28 | 18 | 44 | -39 | -7.1 |
+
+The fine step has two trades in the week, both short, both on 19.12: it says nothing about the levers. On every contract LST
+takes half as many trades, loses 9 $ where the base made 23 $, and its fall is 28 against 32 $. One week. Long and short:
+`risk-set/rows-19-25.tsv`.
