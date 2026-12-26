@@ -1,0 +1,22 @@
+kind 3: moments 2123, the last book's own time T before the send, ms, half / 90 / 99 18 / 47 / 614; stamp E after T 1 / 24 / 28; from inside the stick by E 803, by T 717
+kind 2: moments 733, the last book's own time T before the send, ms, half / 90 / 99 16 / 29 / 211; stamp E after T 1 / 12 / 27; from inside the stick by E 573, by T 554
+raw minutes: missing 1, read 2525; depth messages 4890623, breaks of the id chain 14; found in the store by arrival 1446985, exchange time other 1446985; store's levels all in the raw message 1445044 / not 16; raw levels within 20 % all in the store 1444782 / not 278; state records 1925
+best of the store after a message against the quote of the last update id at or under the message's: 1446977 of 1446980 = 100.000 %
+the same messages by the ms, as the page does: 1395949 of 1442943 = 96.74 %
+calling print's arrival, raw against the cut: moments 2856, other 0
+coin-days 409, worst by id: [(0.9981751824817519, "TRADOORUSDT 20762 548, by the ms 0.985"), (0.9998775110240078, "AKEUSDT 20760 8164, by the ms 0.971"), (0.9998937977909941, "BTWUSDT 20767 9416, by the ms 0.975"), (1.0, "1000RATSUSDT 20762 262, by the ms 1.000"), (1.0, "1000CATUSDT 20760 450, by the ms 0.984"), (1.0, "1000RATSUSDT 20765 408, by the ms 0.998"), (1.0, "1000CATUSDT 20759 1336, by the ms 0.995"), (1.0, "1000FLOKIUSDT 20762 527, by the ms 0.985"), (1.0, "2ZUSDT 20760 383, by the ms 0.979"), (1.0, "1000RATSUSDT 20764 650, by the ms 0.991"), (1.0, "4USDT 20762 419, by the ms 0.988"), (1.0, "ACTUSDT 20762 627, by the ms 0.987")]
+1000RATSUSDT time 1793894022537000 1793894022511
+1000RATSUSDT time 1793894022825000 1793894022798
+1000RATSUSDT time 1793894022873000 1793894022846
+1000CATUSDT time 1793667118288000 1793667118284
+1000CATUSDT time 1793667118320000 1793667118304
+1000CATUSDT time 1793667118394000 1793667118369
+1000RATSUSDT time 1794174942597000 1794174942571
+1000RATSUSDT time 1794174942623000 1794174942597
+1000RATSUSDT time 1794174942713000 1794174942686
+1000CATUSDT time 1793594282373000 1793594282350
+1000CATUSDT time 1793594282423000 1793594282397
+1000CATUSDT time 1793594282731000 1793594282715
+1000FLOKIUSDT time 1793896386123000 1793896386114
+1000FLOKIUSDT time 1793896386193000 1793896386166
+1000FLOKIUSDT time 1793896386223000 1793896386204
