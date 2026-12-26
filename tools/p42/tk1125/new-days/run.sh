@@ -1,6 +1,7 @@
 #!/bin/bash
 # The honest look as one command (TK-1125; rule `kb/task/TK-1125/new-days-freeze.md`, page `new-days-ready.md`).
 # usage: tools/p42/tk1125/new-days/run.sh <from> <to>        (UTC days, both inclusive)
+# SCRATCH=<dir on srv> moves the scratch and the fetched books off /dev/shm (a long stretch does not fit there).
 # 0. the lock on dates (lock.sh); 1. for a range outside the seen days, the gate of § 2 first: the same chain on the seen days gives
 # 1 000.70 $, 406 trades, fall 52.4 $ on the fine step; 2. the chain and the counts of § 5 ($ not joined; each may stop), the counts
 # committed and pushed; 3. the words of § 3, the full set, the rows of § 4. Tables -> kb/task/TK-1125/new-days-run/<from>_<to>/.
@@ -21,7 +22,7 @@ remote "test -x $P/alpha-wickentry" || { echo "no reader binary: BIN_NAME=alpha-
 
 stage() { # <from> <to> <build|read>
   local unit=tk1125-newdays-$1-$2-$3 log=$P/$1_$2-$3.log
-  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} bash $P/srv.sh $1 $2 $3"
+  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${SCRATCH:+-E SCRATCH=$SCRATCH} bash $P/srv.sh $1 $2 $3"
   until bash "$ROOT/tools/srv-wait.sh" "unit:$unit" 180 | grep -q '^DONE '; do :; done
   remote "tail -n 40 $log"
   remote "tail -n 1 $log" | grep -qx DONE || remote "grep -q '^STOP' $log" || { echo "stage $3 of $1 .. $2 failed: $log on srv"; exit 1; }

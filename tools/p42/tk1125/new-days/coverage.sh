@@ -13,14 +13,14 @@ mkdir -p "$OUT"
 : > "$OUT/symbols.txt"
 marker=
 while :; do
-  page=$(curl -sSf --retry 5 "$S3?delimiter=/&prefix=$PRE&marker=$marker")
+  page=$(curl -sSf --retry 8 --retry-all-errors "$S3?delimiter=/&prefix=$PRE&marker=$marker")
   grep -o "<Prefix>$PRE[^<]*/</Prefix>" <<<"$page" | sed "s|<Prefix>$PRE||; s|/</Prefix>||" >> "$OUT/symbols.txt" || true
   grep -q '<IsTruncated>true</IsTruncated>' <<<"$page" || break
   marker=$(grep -o '<NextMarker>[^<]*' <<<"$page" | sed 's/<NextMarker>//')
 done
 [ "$(wc -l < "$OUT/symbols.txt")" -ge 300 ] || { echo "coverage: only $(wc -l < "$OUT/symbols.txt") symbols listed" >&2; exit 1; }
 # names and their kind only (no price): stocks, funds, metals and indices listed after symbols-tradfi.txt was made
-curl -sSf --retry 5 https://fapi.binance.com/fapi/v1/exchangeInfo |
+curl -sSf --retry 8 --retry-all-errors https://fapi.binance.com/fapi/v1/exchangeInfo |
   python3 -c 'import json,sys; print("\n".join(s["symbol"] for s in json.load(sys.stdin)["symbols"] if s.get("underlyingType") != "COIN"))' > "$OUT/not-coin.txt"
 [ "$(wc -l < "$OUT/not-coin.txt")" -ge 50 ] || { echo "coverage: exchangeInfo names no non-crypto contract" >&2; exit 1; }
 { tr ', ' '\n\n' < "$U/symbols-tradfi.txt"; cat "$OUT/not-coin.txt"; } | grep . | sort -u > "$OUT/tradfi.txt"
@@ -28,7 +28,7 @@ grep 'USDT$' "$OUT/symbols.txt" | grep -vx LYNUSDT | sort -u | comm -23 - "$OUT/
 months=$(d=${FROM:0:7}-01; while [[ $d < $TO || $d = "$TO" ]]; do echo "${d:0:7}"; d=$(date -u -d "$d +1 month" +%F); done)
 one() { # <sym> <month>: "sym day" of every daily zip of the month
   local body
-  body=$(curl -sSf --retry 5 "$S3?prefix=$PRE$1/$1-aggTrades-$2") || { echo "FAILED $1 $2"; return; }
+  body=$(curl -sSf --retry 8 --retry-all-errors "$S3?prefix=$PRE$1/$1-aggTrades-$2") || { echo "FAILED $1 $2"; return; }
   grep -o "$1-aggTrades-[0-9-]*\.zip<" <<<"$body" | sed "s/^$1-aggTrades-//; s/\.zip<$//; s/^/$1 /" || true
 }
 export -f one; export S3 PRE
