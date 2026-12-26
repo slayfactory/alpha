@@ -5,10 +5,15 @@
 //! `--stage read`: the eight on / off rows from the stored lots of the two books (`data.sh`: every contract, no deposit limit), the
 //! books before the sends and the prints between each fill and its exit; the 500 $ rule is applied here. `--stage size-gate`: the size
 //! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page.
+//! `--stage row`: the row of § 4 of the frozen page (`new-days-freeze.md`, «Three risk levers in one book») on any stretch the lock
+//! passes - live, LS and LST from the stored lots, or straight from the runs and walks of the launcher (`--runs ...`).
 
 mod books;
 mod lots;
 mod money;
+mod row;
+#[cfg(test)]
+mod row_tests;
 mod site;
 mod walk;
 
@@ -22,6 +27,7 @@ pub enum Stage {
     Read,
     SizeGate,
     Site,
+    Row,
 }
 
 #[derive(clap::Args)]
@@ -61,13 +67,30 @@ pub struct Args {
     pub from: NaiveDate,
     #[arg(long, default_value = "2026-12-18")]
     pub to: NaiveDate,
-    /// `size-gate`: the four run dirs of the re-check map, its mended walk and the day file
+    /// `size-gate`: the four run dirs of the re-check map, its mended walk and the day file; `row`: the runs of the base cell
+    /// (with `--walk`, `--days`), in place of `--base`
     #[arg(long, num_args = 1..)]
     pub runs: Vec<PathBuf>,
     #[arg(long)]
     pub walk: Option<PathBuf>,
     #[arg(long)]
     pub days: Option<PathBuf>,
+    /// `row`: the runs of the 1 s life and their walk, beside `--runs`
+    #[arg(long, num_args = 1.., requires = "life_walk")]
+    pub life_runs: Vec<PathBuf>,
+    #[arg(long)]
+    pub life_walk: Option<PathBuf>,
+    /// `row`: the two cells on one clock
+    #[arg(long, default_value_t = 3404)]
+    pub base_cell: u32,
+    #[arg(long, default_value_t = 3405)]
+    pub life_cell: u32,
+    /// `row`: the books of `--store` alone (the warm ones); nothing is fetched, a moment not covered stops the reading
+    #[arg(long)]
+    pub stored_only: bool,
+    /// `row`: the file `run.sh` writes after the owner's page passed; needed outside the seen days
+    #[arg(long)]
+    pub opened: Option<PathBuf>,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -80,6 +103,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Read => money::read(a)?,
         Stage::SizeGate => money::size_gate(a)?,
         Stage::Site => site::run(a)?,
+        Stage::Row => row::read(a)?,
     };
     print!("{said}");
     Ok(())

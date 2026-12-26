@@ -1705,7 +1705,7 @@ pub fn load(
 }
 
 /// `load` with the base cell named: its walked lots say what a lot without a book is charged.
-fn load_based(
+pub fn load_based(
     runs: &[PathBuf],
     walk: &Path,
     days: &Path,

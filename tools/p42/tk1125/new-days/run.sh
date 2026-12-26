@@ -3,7 +3,9 @@
 # usage: tools/p42/tk1125/new-days/run.sh <from> <to>        (UTC days, both inclusive)
 # 0. the lock on dates (lock.sh); 1. for a range outside the seen days, the gate of § 2 first: the same chain on the seen days gives
 # 1 000.70 $, 406 trades, fall 52.4 $ on the fine step; 2. the chain and the counts of § 5 ($ not joined; each may stop), the counts and
-# the coin list committed and pushed; 3. the words of § 3, pushed at once, the full set, the rows of § 4. Read once.
+# the coin list committed and pushed; 3. the words of § 3, pushed at once, the full set, the rows of § 4; 4. the row of § 4 «Three
+# risk levers in one book» (warm books; its own stage after the words are pushed, so its death takes nothing with it). Read once.
+# ONLY=risk (seen days, BOOK=warm): step 4 alone over the chain already on srv, a rehearsal; RISK_OUT / RISK_BIN = srv paths.
 # Tables -> kb/task/TK-1125/new-days-run/<from>_<to>[-warm]/. Seen days only: BOOK=warm reads them by the warm books (WARM_MIN, 90);
 # outside them the books are warm and nothing else is taken.
 set -euo pipefail
@@ -27,7 +29,7 @@ tag() { # <from> <to>
 }
 stage() { # <from> <to> <build|read>
   local unit=tk1125-newdays-$(tag "$1" "$2")-$3 log=$P/$(tag "$1" "$2")-$3.log
-  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${BOOK:+-E BOOK=$BOOK} ${WARM_MIN:+-E WARM_MIN=$WARM_MIN} ${SCRATCH:+-E SCRATCH=$SCRATCH} bash $P/srv.sh $1 $2 $3"
+  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${BOOK:+-E BOOK=$BOOK} ${WARM_MIN:+-E WARM_MIN=$WARM_MIN} ${SCRATCH:+-E SCRATCH=$SCRATCH} ${RISK_OUT:+-E RISK_OUT=$RISK_OUT} ${RISK_BIN:+-E RISK_BIN=$RISK_BIN} bash $P/srv.sh $1 $2 $3"
   local said=
   until grep -q '^DONE ' <<< "$said"; do said=$(bash "$ROOT/tools/srv-wait.sh" "unit:$unit" 180 || true); done
   remote "tail -n 40 $log"
@@ -60,8 +62,23 @@ join_money() { # <from> <to>
   stage "$1" "$2" read
   fetch "$1" "$2" read/words.tsv read/full.tsv read/pairs.tsv read/rows.tsv read/lots.tsv one-clock-live/full.tsv one-clock-live/pairs.tsv one-clock/words.tsv one-clock/rows.tsv mended/full.tsv mended/pairs.tsv wall.tsv
 }
+# the risk row of § 4: 1 = it died (the stage says why); warm books only, so usual books on the seen days have no such row
+risk_row() { # <from> <to>
+  if [[ ! $1 < $SEEN_FROM && ! $2 > $SEEN_TO ]] && [ "${BOOK:-usual}" != warm ]; then
+    echo "the risk row of § 4 is read by warm books alone: not on this run (BOOK=warm)"; return 0
+  fi
+  if ! (stage "$1" "$2" risk); then echo "THE RISK ROW DIED; the words are not touched"; return 1; fi
+  local t; t=$(tag "$1" "$2")
+  local dir=kb/task/TK-1125/new-days-run/$t/risk src=${RISK_OUT:-$P/$t/risk} f
+  mkdir -p "$dir"
+  for f in row.tsv row-gate.txt warm.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
+}
+risk_died=
 
-if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then
+if [ "${ONLY:-}" = risk ]; then
+  [[ ! $FROM < $SEEN_FROM && ! $TO > $SEEN_TO ]] || { echo "REFUSED: ONLY=risk is a rehearsal on the seen days"; exit 1; }
+  risk_row "$FROM" "$TO" || risk_died=1
+elif [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then
   [ -n "$OUTSIDE_SEEN" ] || { echo "STOPPED: no seen-outside.txt, the bound of § 5 (5) is not known"; exit 1; }
   dir=kb/task/TK-1125/new-days-run/$(tag "$FROM" "$TO")
   [ ! -s "$dir/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once ($dir)"; exit 1; }
@@ -82,12 +99,19 @@ if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then
   git diff --cached --quiet || git commit -qm "TK-1125: new days $FROM .. $TO - the words, read once"
   git push -q origin HEAD
   [ -z "$died" ] || { echo "the read stage failed; the words, if they were read, are pushed; the rows of § 4 left need hand work"; exit 1; }
+  risk_row "$FROM" "$TO" || risk_died=1
+  git add "$dir"
+  git diff --cached --quiet || git commit -qm "TK-1125: new days $FROM .. $TO - the risk row of § 4"
+  git push -q origin HEAD
 else
   look "$FROM" "$TO"
   join_money "$FROM" "$TO"
+  risk_row "$FROM" "$TO" || risk_died=1
 fi
 dir=kb/task/TK-1125/new-days-run/$(tag "$FROM" "$TO")
 [ "$FROM $TO" != "$SEEN_FROM $SEEN_TO" ] || echo "gate of § 2 (1000.70 406 52.4): $(gate_row "$dir/read/full.tsv")"
 echo "--- words ($dir/read/words.tsv)"; cat "$dir/read/words.tsv"
 echo "--- full set, live cell ($dir/read/full.tsv)"; awk -F'\t' 'NR==1||$1==1504' "$dir/read/full.tsv"
+if [ -z "$risk_died" ] && [ -s "$dir/risk/row.tsv" ]; then echo "--- risk row, all sides ($dir/risk/row.tsv; LS is read before LST)"; awk -F'\t' 'NR==1||$3=="all"' "$dir/risk/row.tsv"; fi
+[ -z "$risk_died" ] || { echo "DONE, but the risk row of § 4 died: it needs hand work"; exit 1; }
 echo DONE
