@@ -142,7 +142,7 @@ pub fn read_quotes(path: &Path) -> Result<Vec<Quote>> {
     ensure!(raw.len() % 48 == 0, "torn quote file {}", path.display());
     let mut out = Vec::with_capacity(raw.len() / 48);
     for row in raw.chunks_exact(48) {
-        let mut cell = row.chunks_exact(8).map(|c| <[u8; 8]>::try_from(c));
+        let mut cell = row.chunks_exact(8).map(<[u8; 8]>::try_from);
         let mut next = || -> Result<[u8; 8]> { Ok(cell.next().context("short row")??) };
         out.push(Quote {
             t: i64::from_le_bytes(next()?),
