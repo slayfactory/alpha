@@ -1498,11 +1498,16 @@ fn strata<'a>(named: &[&Row], slot: usize) -> Vec<(String, Pick<'a>)> {
     v
 }
 
-fn of<'r>(rows: &'r [Row], kind: u8, entry: u8) -> Vec<&'r Row> {
+fn of(rows: &[Row], kind: u8, entry: u8) -> Vec<&Row> {
     rows.iter()
         .filter(|r| r.kind == kind && r.entry == entry)
         .collect()
 }
+
+/// A row of the step's size: its name and which price steps it takes.
+type Step = (&'static str, fn(f64) -> bool);
+/// A deposit: its name, whether live is in it, and our lots beside by (entry, slot).
+type Mix = (&'static str, bool, Option<(u8, usize)>);
 
 /// The way of the moments that filled (`want`) or did not, bps [95 % by coin-days] (count).
 fn way_of(moms: &[&MomentRow], entry: usize, want: bool, f: fn(&MomentRow) -> f64) -> String {
@@ -1525,7 +1530,7 @@ fn entry_table(t: &mut String, k: &Kept, read: &mut usize) -> Result<()> {
         "## Entries: who fills, and where the price goes after\n\nThe way: the mid from 8 ms to 10 s after the moment, bps for our side [95 % by coin-days], by the book (first message after) and by the tape.\n\n| entry | set | row | moments | filled, of 100 | way of the filled, book | way of the not filled, book | way of the filled, tape | way of the not filled, tape | entry price over the quote's mid, R | money, live's way out: {MONEY_HEAD} |\n|{}|",
         "---|".repeat(20)
     )?;
-    let steps: [(&str, fn(f64) -> bool); 3] = [
+    let steps: [Step; 3] = [
         ("all", |_| true),
         ("fine step", |s| s < 0.01),
         ("coarse step", |s| s >= 0.01),
@@ -1640,7 +1645,7 @@ fn deposit(t: &mut String, rows: &[Row]) -> Result<()> {
             .collect()
     };
     let half = EXITS.len();
-    let mixes: [(&str, bool, Option<(u8, usize)>); 11] = [
+    let mixes: [Mix; 11] = [
         ("live alone", true, None),
         ("live with the named falls", true, Some((0, 0))),
         (
