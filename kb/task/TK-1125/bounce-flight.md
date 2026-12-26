@@ -32,7 +32,8 @@ All rows: `bounce-flight/tables.md` (25 cells x fine step / every contract: the 
 Gates: cell 1504 equal to the stored run on all four grids; 2 % x 8 ms equal to H-536's cell 1808 lot for lot on all four; the live rows read 191 / 253 % at 4 ms and 105 / 157 % at 8 ms, as stored.
 
 ## Attack on the result
-CUTS_PLACEHOLDER
+- **Without the evening** 23.10 19:55 - 24.10 01:30: the order of the rows stands. 8 ms, 2 % against 1 %: fine step 113 against 98 (-15 [-64; +31]), every contract 159 against 80 (-79). 2 ms, 1.5 %: +22 fine, +34 every contract.
+- **Without each row's three best coins** (the 2 % row loses the same ones): 2 ms, 1.5 % falls to +11 [-15; +37] fine and +12 [-31; +59] every contract; 8 ms, 1 % is -19 [-69; +24] fine and -101 [-203; -13] every contract.
 - **Concentration** (`bounce-flight/concentration.tsv`, $ on the deposit). 1 % at 8 ms, every contract: -436, of it IRYSUSDT -132, without that coin -304; the worst day (23 Oct) -119, without it -317. Months -168 / -55 / -213. Not one coin, day or month.
 - **The one gain is narrow.** 1.5 % at 2 ms, fine step: +107 $, of it AINUSDT 51; the three best coins give 115, more than the whole. Every contract: +168, the three best 168. Months every contract -35 / +75 / +128.
 - **Ten blows that moved most, print by print** (1 % at 8 ms, every contract; `bounce-flight/moved.md`): six gains where the earlier order is filled by a hit the 2 % order never got (DOSUSDT twice, WLFIUSDT, IRYSUSDT, TREEUSDT, AIAUSDT), three losses where it is filled inside a stick that still flies and is stopped (BTWUSDT: filled at 1.2862 at 11 ms, out at 27 ms, the 2 % order filled at 1.3411; IRYSUSDT; STARUSDT), one where only the 2 % row holds a lot (JCTUSDT). The big gains are few; the sum is carried by the shared episodes.
