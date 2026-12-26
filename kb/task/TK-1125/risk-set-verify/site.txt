@@ -1,0 +1,9 @@
+book moments 1455, age at the send - 1 ms: least 0 middle 16 95 % 91 most 1025643
+base: lots 5429, net not from the prices 5428, longest wait send->fill 17902 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [2806, 210, 1220, 36, 1340, 0], 30: [2409, 2409, 0, 0, 0, 0], 36: [214, 214, 0, 0, 0, 0]}; not filled orders in 0
+life: lots 3484, net not from the prices 3484, longest wait send->fill 947 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [1836, 132, 863, 16, 825, 0], 30: [1567, 1567, 0, 0, 0, 0], 36: [81, 81, 0, 0, 0, 0]}; not filled orders in 0
+fine true: life lots 1168, the same lot in the base 1153, other 15; base lots filled within 1 s of the send 1258 of 1660
+fine false: life lots 3484, the same lot in the base 3452, other 32; base lots filled within 1 s of the send 3850 of 5429
+site f1: lots 290, $ 918.69, half taken 181, fall by exits 32.0, without a cap 0
+site f2: lots 290, $ 1760.31, half taken 181, fall by exits 64.2, without a cap 0
+site r1: lots 290, $ 2364.49, half taken 181, fall by exits 102.3, without a cap 0
+site r2: lots 290, $ 9058.17, half taken 181, fall by exits 764.7, without a cap 0
