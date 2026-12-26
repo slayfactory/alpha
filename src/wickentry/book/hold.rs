@@ -683,6 +683,16 @@ pub fn run(args: &Args) -> Result<()> {
     let mut refused = step::refused_table();
     let mut attack = step::attack_table();
     let mut cuts = step::cuts_table();
+    let mut against = step::against_fine_table();
+    let mut parts = step::parts_table();
+    if args.by_step {
+        let live_fine = of_cell(BASE, Set::Fine);
+        for (kind, _, cell) in &books {
+            let v = of_cell(*cell, Set::All);
+            step::against_fine(&mut against, kind, *cell, &v, &live_fine, args);
+            step::parts(&mut parts, kind, *cell, &v);
+        }
+    }
     for &(set, s) in &sets {
         let base = of_cell(BASE, s);
         if args.by_step {
@@ -890,6 +900,8 @@ pub fn run(args: &Args) -> Result<()> {
         refused.write(&args.out)?;
         attack.write(&args.out)?;
         cuts.write(&args.out)?;
+        against.write(&args.out)?;
+        parts.write(&args.out)?;
     }
     for t in [sent, rows, kept, fast, wait, blow, back, hand(args)?] {
         t.write(&args.out)?;

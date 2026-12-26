@@ -3,7 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use super::super::{drawdown_of, grant, mean, num, Lot, Table, DAY_MS, DEPOSIT, GRIDS};
+use super::super::{
+    blocks_of, drawdown_of, float, grant, mean, minus, num, Lot, Table, DAY_MS, DEPOSIT, GRIDS,
+    R_USD,
+};
 use super::{a_grid, band, coin_days, Args};
 
 /// A step book's id is the cell's and this.
@@ -164,5 +167,90 @@ pub fn cuts(
                 "-".into()
             },
         ]);
+    }
+}
+
+pub fn against_fine_table() -> Table {
+    Table::new(
+        "hold-against-fine.tsv",
+        "kind cell usd pct dd_usd live_fine_usd live_fine_pct live_fine_dd diff cd_lo cd_hi d_lo d_hi",
+    )
+}
+
+/// A book on every contract against live on the fine step alone, each on its own deposit: what a robot that trades live's step today
+/// would get by taking the book.
+pub fn against_fine(
+    t: &mut Table,
+    kind: &str,
+    cell: u32,
+    v: &[&Lot],
+    live_fine: &[&Lot],
+    args: &Args,
+) {
+    let (lo, hi) = band(&coin_days(v, live_fine), args.draws, args.seed);
+    let blocks = minus(
+        &blocks_of(v.iter().copied(), Lot::usd),
+        &blocks_of(live_fine.iter().copied(), Lot::usd),
+    );
+    let (d_lo, d_hi) = band(&blocks, args.draws, args.seed);
+    t.push(&[
+        kind.into(),
+        cell.to_string(),
+        num(usd(v)),
+        num(usd(v) / DEPOSIT * 100.0),
+        num(drawdown(v)),
+        num(usd(live_fine)),
+        num(usd(live_fine) / DEPOSIT * 100.0),
+        num(drawdown(live_fine)),
+        num(usd(v) - usd(live_fine)),
+        num(lo),
+        num(hi),
+        num(d_lo),
+        num(d_hi),
+    ]);
+}
+
+pub fn parts_table() -> Table {
+    Table::new(
+        "hold-parts.tsv",
+        "kind cell step when lots usd r model_usd usd_a_lot model_usd_a_lot",
+    )
+}
+
+/// Which lots a part takes.
+type Part = (&'static str, fn(&Lot) -> bool);
+
+/// The two price steps of one book's granted lots (one deposit for both), by month and side: the money of the walk and of the tape.
+pub fn parts(t: &mut Table, kind: &str, cell: u32, v: &[&Lot]) {
+    let whens: [Part; 6] = [
+        ("all", |_| true),
+        ("Oct", |l| l.month() == 0),
+        ("Nov", |l| l.month() == 1),
+        ("Dec", |l| l.month() == 2),
+        ("long", |l| l.sd > 0),
+        ("short", |l| l.sd < 0),
+    ];
+    for (step, fine) in [("fine", true), ("coarse", false)] {
+        for (when, of) in whens {
+            let x: Vec<&Lot> = v
+                .iter()
+                .copied()
+                .filter(|l| l.fine() == fine && of(l))
+                .collect();
+            let model = x.iter().map(|l| l.model_bps * l.size * 1e-4).sum::<f64>() / GRIDS;
+            let lots = float(x.len()) / GRIDS;
+            t.push(&[
+                kind.into(),
+                cell.to_string(),
+                step.into(),
+                when.into(),
+                num(lots),
+                num(usd(&x)),
+                num(usd(&x) / R_USD),
+                num(model),
+                num(usd(&x) / lots),
+                num(model / lots),
+            ]);
+        }
     }
 }

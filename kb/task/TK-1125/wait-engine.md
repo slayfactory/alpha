@@ -45,3 +45,18 @@ The named row beats live on every contract by coin-days (the 95 % band of the pa
 
 ## Trials
 Ten cells x three sets plus the named row: every row looked at is printed; no band is corrected for that.
+
+## Amendment 1 (26.12, 03:30 UTC; before any engine run, no outcome read)
+From the verifier of 7f74103a6 (`docs/research/reviews/tk1125-verifier-2026-12-26-split-wait.md`). Known to me from that record before the run (its replay, one 500 $ deposit): coarse step live 66 $, W 368 $; the hold without the mark gives +192 of W's +307 $ (+120 of 302 with the deposit); the engine's coarse lots lose about 0.5 $ a lot in the book walk. The prediction above stays as written.
+
+**a. Two more cells: the hold without the mark.** `bn=4` with `bx=2` is not the verifier's row and does not go with `br=w`, so both are run:
+| id | cell |
+|---|---|
+| 6007 | `hd=4`: every send waits until its bounce has stood 4 ms with no new extreme, then goes at the extreme (the verifier's row) |
+| 6008 | `bn=4` with `br=w` removed: every send waits until its extreme is 4 ms old (the bounce seen since it, no look at the price then) |
+
+W has to beat them to be about the mark. Twelve cells in all.
+
+**b. Second comparison, the choice for real money:** the named row against live on the fine step alone (190 %), each on its own deposit, with its band; and the level of the coarse part inside the named row (its $ and R by the walked book beside the tape's), not only the difference.
+
+**c. The coarse part by months** (December the weakest in the replay).
