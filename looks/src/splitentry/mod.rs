@@ -3,6 +3,7 @@
 //! every row from one pass over live's stored orders, then the counts of resting levels in the raw minutes of 2 - 10 November.
 
 mod book;
+mod engine;
 mod sim;
 mod tables;
 #[cfg(test)]
@@ -45,6 +46,9 @@ pub struct Args {
     minutes: PathBuf,
     #[arg(long)]
     out: PathBuf,
+    /// H-590: the engine run's `p0` .. `p750` (cells 1504 and 6001); the gate of its held sends is written beside the rest
+    #[arg(long)]
+    engine: Option<PathBuf>,
     #[arg(long, default_value_t = 8)]
     threads: usize,
 }
@@ -370,5 +374,11 @@ pub fn run(a: &Args) -> Result<()> {
     tables::write(&lots, &a.out)?;
     book::write(&lots, &a.minutes, &a.out, a.threads)?;
     wait::write(&lots, &a.out)?;
+    if let Some(runs) = &a.engine {
+        std::fs::write(
+            a.out.join("wait-engine-gate.md"),
+            engine::gate(&lots, runs)?,
+        )?;
+    }
     Ok(())
 }
