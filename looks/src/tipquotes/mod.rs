@@ -12,10 +12,12 @@ mod fresh;
 mod late;
 mod live;
 mod marks;
+mod quiet;
+mod quietbook;
 mod raw;
 mod speed;
 mod spot;
-mod stats;
+pub(crate) mod stats;
 mod thin;
 
 #[cfg(test)]
@@ -83,6 +85,18 @@ pub enum Stage {
     EnterBlind,
     /// H-593: the reading
     EnterRead,
+    /// H-597: the counts of the other days, nothing after a send read
+    QuietBlind,
+    /// H-597: the tape against the quotes on 1 .. 10 November
+    QuietSame,
+    /// H-597: the reading of the other days
+    QuietRead,
+    /// H-598: the lots and the vendor hours they need, nothing fetched
+    BookPlan,
+    /// H-598: the books fetched, every lot priced, the check on live's orders
+    BookFetch,
+    /// H-598: the tables from the priced lots
+    BookRead,
     /// H-596: the borders, the power and the mechanism; no outcome
     HoldBlind,
     /// H-596: the reading
@@ -270,6 +284,33 @@ pub fn run(a: &Args) -> Result<()> {
             a.threads,
             a.stage == Stage::EnterRead,
         ),
+        Stage::QuietBlind | Stage::QuietRead => quiet::run(
+            &data::sticks_in(&a.sticks, quiet::other_day)?,
+            a.ticks.as_deref(),
+            &a.orders,
+            &a.out,
+            a.threads,
+            if a.stage == Stage::QuietRead {
+                quiet::Pass::Read
+            } else {
+                quiet::Pass::Blind
+            },
+        ),
+        Stage::QuietSame => quiet::same(
+            &data::sticks_in(&a.sticks, fresh::day_in)?,
+            a.ticks.as_deref(),
+            (&a.quotes, a.best.as_deref().context("--best")?),
+            &a.out,
+        ),
+        Stage::BookPlan | Stage::BookFetch => quietbook::run(
+            &data::sticks_in(&a.sticks, quiet::other_day)?,
+            a.ticks.as_deref(),
+            &a.orders,
+            &a.out,
+            a.threads,
+            a.stage == Stage::BookPlan,
+        ),
+        Stage::BookRead => quietbook::read(&a.out),
         Stage::CutRecording => cut::rec(
             &sticks,
             day()?,
