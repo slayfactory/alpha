@@ -1,0 +1,8 @@
+refused (want refused) 2026-02-01 2026-07-31 | a draft page with his NO and the dates
+PASS (want PASS) 2026-02-01 2026-07-31 | a true page
+refused (want refused) 2026-02-01 2026-12-18 | the same page
+refused (want refused) 2026-07-31 2026-12-18 | the same page
+refused (want refused) 2026-02-01 2026-07-30 | a part of the stretch
+refused (want refused) 2026-12-19 2027-04-05 | the other stretch, not opened
+PASS (want PASS) 2026-10-01 2026-12-18 | the seen days
+PASS (want PASS) 2026-11-03 2026-11-20 | inside the seen days
