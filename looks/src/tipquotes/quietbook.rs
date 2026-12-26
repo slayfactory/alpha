@@ -32,6 +32,8 @@ const STALE: i64 = 2_000;
 const BUDGET: usize = 45_000_000_000;
 /// Levels kept of a snapshot of the book: enough for twice the largest lot, $.
 const KEEP_USD: f64 = 1_000.0;
+/// Levels this far from the best are kept too: the prints of a run take the near ones away.
+const KEEP_FAR: f64 = 0.05;
 /// Prints kept after a fill for the limits' through-prints, ms.
 const KEPT: i64 = 75_000;
 const TAKE_END: i64 = 60_000;
@@ -49,7 +51,9 @@ const EXITS: [&str; 6] = [
 const ENTRIES: [&str; 2] = ["limit at the extreme", "limit at the touch"];
 const SIZES: [(&str, f64); 2] = [("whole", 1.0), ("half", 0.5)];
 /// Results of a lot: exits x sizes at 4 ms, then live's way out at 5 and 6 ms.
-const SLOTS: usize = EXITS.len() * SIZES.len() + 2;
+/// Then the named way out by the rule frozen first, the book not cut by the prints.
+const SLOTS: usize = EXITS.len() * SIZES.len() + 3;
+const UNCUT: usize = SLOTS - 1;
 const CELLS: usize = 8;
 
 /// An object lot, all of it from the tape.
@@ -73,14 +77,25 @@ struct Plan {
     tape: Tape,
 }
 
-/// The book at a moment: levels best first and the $ within 1 % of each best.
+/// The book at a moment: its stamp (the last message's transaction time) and the levels, best first.
 #[derive(Clone, Default)]
 struct Snap {
+    tx: i64,
     bids: Vec<(f64, f64)>,
     asks: Vec<(f64, f64)>,
-    near_bid: f64,
-    near_ask: f64,
 }
+
+/// How a market order meets the book: ms to the exchange, and whether the prints since the book take levels away.
+#[derive(Clone, Copy)]
+struct Way {
+    flight: i64,
+    cut: bool,
+}
+
+const LIVE: Way = Way {
+    flight: FLIGHT_MS,
+    cut: true,
+};
 
 impl Snap {
     fn best(&self) -> Option<(f64, f64)> {
@@ -109,21 +124,46 @@ struct Res {
 /// What the rules ask of the book: the state at a moment (ms).
 type BookAt<'a> = dyn FnMut(i64) -> Option<Snap> + 'a;
 
+/// The last print of the market order's own side newer than the book and at or before the arrival.
+fn passed(p: &Plan, stamp: i64, arrival: i64) -> Option<f64> {
+    let long = p.e.sd > 0.0;
+    let from = p.tape.t.partition_point(|&t| t <= stamp);
+    let to = p.tape.t.partition_point(|&t| t <= arrival);
+    (from..to)
+        .rev()
+        .find(|&k| p.tape.bm.get(k) == Some(&long))
+        .and_then(|k| p.tape.p.get(k).copied())
+}
+
 /// The market order sent at `send`, decided as a stop or not.
-fn market(
-    p: &Plan,
-    size: f64,
-    send: i64,
-    stopped: bool,
-    flight: i64,
-    at: &mut BookAt,
-) -> Option<Res> {
-    let (now, there) = (at(send), at(send + flight));
+fn market(p: &Plan, size: f64, send: i64, stopped: bool, w: Way, at: &mut BookAt) -> Option<Res> {
+    let (now, there) = (at(send), at(send + w.flight));
     let (now, there) = (now?, there?);
     let long = p.e.sd > 0.0;
     let side = if long { &there.bids } else { &there.asks };
-    let px = walk_size(side.iter().copied(), size)?;
-    let near = if long { there.near_bid } else { there.near_ask };
+    let last = if w.cut {
+        passed(p, there.tx, send + w.flight)
+    } else {
+        None
+    };
+    let mut left: Vec<(f64, f64)> = match last {
+        Some(c) => side
+            .iter()
+            .copied()
+            .filter(|l| p.e.sd * (l.0 - c) <= c * 1e-12)
+            .collect(),
+        None => side.clone(),
+    };
+    if left.is_empty() {
+        left.push((last?, 0.0));
+    }
+    let (best, best_qty) = left.first().copied()?;
+    let px = walk_size(left.iter().copied(), size)?;
+    let near: f64 = left
+        .iter()
+        .take_while(|l| (l.0 - best).abs() <= best * 0.01 * (1.0 + 1e-9))
+        .map(|l| l.0 * l.1)
+        .sum();
     let (way, cost, slip) = if stopped {
         let way = p.e.sd * (p.e.stop - p.e.price) * size;
         (way, 0.0, p.e.sd * (p.e.stop - px) * size)
@@ -139,16 +179,16 @@ fn market(
         cost,
         slip,
         fee,
-        t_out: send + flight,
-        over_best: f64::from(u8::from(size > side.first()?.1)),
+        t_out: send + w.flight,
+        over_best: f64::from(u8::from(size > best_qty)),
         over_near: f64::from(u8::from(size * px > near)),
     })
 }
 
 /// Out by the clock at `clock`, or by the stop if it leaves first.
-fn by_clock(p: &Plan, size: f64, clock: i64, flight: i64, at: &mut BookAt) -> Option<Res> {
+fn by_clock(p: &Plan, size: f64, clock: i64, w: Way, at: &mut BookAt) -> Option<Res> {
     let (send, stopped) = first_send(p.stop, clock);
-    market(p, size, send, stopped, flight, at)
+    market(p, size, send, stopped, w, at)
 }
 
 /// A maker way out at `px`, decided at a mid of `mid`.
@@ -197,11 +237,11 @@ fn crosses(p: &Plan, snap: &Snap, px: f64) -> Option<bool> {
 fn by_limit(p: &Plan, size: f64, hold: i64, at: &mut BookAt) -> Option<Res> {
     let placed = p.tf + hold;
     if let Some(s) = p.stop.filter(|&s| s <= placed) {
-        return market(p, size, s, true, FLIGHT_MS, at);
+        return market(p, size, s, true, LIVE, at);
     }
     // all three moments are asked before any is judged: `plan` sees them all
     let (now, there) = (at(placed), at(placed + FLIGHT_MS));
-    let fallback = by_clock(p, size, placed + quiet::LIMIT_WAIT, FLIGHT_MS, at);
+    let fallback = by_clock(p, size, placed + quiet::LIMIT_WAIT, LIVE, at);
     let (now, there) = (now?, there?);
     let (bid, ask) = now.best()?;
     let far = if p.e.sd > 0.0 { ask } else { bid };
@@ -218,7 +258,7 @@ fn by_take(p: &Plan, size: f64, part: f64, at: &mut BookAt) -> Option<Res> {
     let level = p.extreme + part * (p.reference - p.extreme);
     let stands = p.tf + NEWS_MS + FLIGHT_MS;
     let there = at(stands);
-    let fallback = by_clock(p, size, p.tf + TAKE_END, FLIGHT_MS, at);
+    let fallback = by_clock(p, size, p.tf + TAKE_END, LIVE, at);
     if !crosses(p, &there?, level)? {
         if let Some(t) = through(p, level, stands, p.tf + TAKE_END) {
             return Some(maker(p, size, level, level, t));
@@ -228,11 +268,11 @@ fn by_take(p: &Plan, size: f64, part: f64, at: &mut BookAt) -> Option<Res> {
 }
 
 /// Live's way out over the lot's grids, the mean of them.
-fn by_colour(p: &Plan, size: f64, flight: i64, at: &mut BookAt) -> Option<Res> {
+fn by_colour(p: &Plan, size: f64, w: Way, at: &mut BookAt) -> Option<Res> {
     let got: Vec<Option<Res>> = p
         .colour
         .iter()
-        .map(|&c| by_clock(p, size, c, flight, at))
+        .map(|&c| by_clock(p, size, c, w, at))
         .collect();
     let got: Vec<Res> = got.into_iter().collect::<Option<_>>()?;
     let n = f64_from_usize(got.len());
@@ -253,9 +293,13 @@ fn by_colour(p: &Plan, size: f64, flight: i64, at: &mut BookAt) -> Option<Res> {
 fn play(p: &Plan, at: &mut BookAt) -> [Option<Res>; SLOTS] {
     let mut out = [None; SLOTS];
     let base = p.e.usd / p.e.price;
+    let uncut = Way { cut: false, ..LIVE };
     if p.live.is_some() {
         let [first, ..] = &mut out;
-        *first = by_colour(p, base, FLIGHT_MS, at);
+        *first = by_colour(p, base, LIVE, at);
+        if let Some(slot) = out.get_mut(UNCUT) {
+            *slot = by_colour(p, base, uncut, at);
+        }
         return out;
     }
     let mut slots = out.iter_mut();
@@ -263,7 +307,7 @@ fn play(p: &Plan, at: &mut BookAt) -> [Option<Res>; SLOTS] {
         let size = base * share;
         for exit in 0..EXITS.len() {
             let got = match exit {
-                0 => by_colour(p, size, FLIGHT_MS, at),
+                0 => by_colour(p, size, LIVE, at),
                 1 => by_limit(p, size, 10_000, at),
                 2 => by_limit(p, size, 60_000, at),
                 3 => by_take(p, size, 0.25, at),
@@ -275,8 +319,8 @@ fn play(p: &Plan, at: &mut BookAt) -> [Option<Res>; SLOTS] {
             }
         }
     }
-    for flight in [5, 6] {
-        let got = by_colour(p, base, flight, at);
+    for w in [Way { flight: 5, ..LIVE }, Way { flight: 6, ..LIVE }, uncut] {
+        let got = by_colour(p, base, w, at);
         if let Some(slot) = slots.next() {
             *slot = got;
         }
@@ -391,37 +435,24 @@ struct Sides {
 }
 
 impl Sides {
-    fn snap(&self) -> Snap {
-        fn side<'a>(
-            it: impl Iterator<Item = (&'a u64, &'a f64)>,
-            sign: f64,
-        ) -> (Vec<(f64, f64)>, f64) {
-            let (mut levels, mut near, mut kept) = (Vec::new(), 0.0, 0.0);
-            let mut best = None;
+    fn snap(&self, tx: i64) -> Snap {
+        fn side<'a>(it: impl Iterator<Item = (&'a u64, &'a f64)>) -> Vec<(f64, f64)> {
+            let (mut levels, mut kept, mut best) = (Vec::new(), 0.0, None);
             for (&p, &q) in it {
                 let price = f64_from_i64(i64::try_from(p).unwrap_or(i64::MAX)) * 1e-8;
-                let first = *best.get_or_insert(price);
-                let inside = sign * (price - first) <= first * 0.01 * (1.0 + 1e-9);
-                if !inside && kept >= KEEP_USD {
+                let first: f64 = *best.get_or_insert(price);
+                if (price - first).abs() > first * KEEP_FAR && kept >= KEEP_USD {
                     break;
                 }
-                if inside {
-                    near += price * q;
-                }
-                if kept < KEEP_USD {
-                    levels.push((price, q));
-                    kept += price * q;
-                }
+                levels.push((price, q));
+                kept += price * q;
             }
-            (levels, near)
+            levels
         }
-        let (bids, near_bid) = side(self.bids.iter().rev(), -1.0);
-        let (asks, near_ask) = side(self.asks.iter(), 1.0);
         Snap {
-            bids,
-            asks,
-            near_bid,
-            near_ask,
+            tx,
+            bids: side(self.bids.iter().rev()),
+            asks: side(self.asks.iter()),
         }
     }
 }
@@ -433,7 +464,8 @@ fn replay(table: &Table, msgs: &[(i64, i64)], asks: &[i64]) -> Vec<Option<Snap>>
         msgs.get(i).map_or(tx, |m| m.1)
     };
     let mut book = Sides::default();
-    let (mut next, mut from, mut whole, mut last) = (0_usize, 0_usize, false, i64::MIN);
+    let (mut next, mut from, mut whole, mut last, mut stamp) =
+        (0_usize, 0_usize, false, i64::MIN, i64::MIN);
     let mut out = Vec::with_capacity(asks.len());
     for &t in asks {
         while let Some(m) = table.messages.get(next) {
@@ -460,9 +492,10 @@ fn replay(table: &Table, msgs: &[(i64, i64)], asks: &[i64]) -> Vec<Option<Snap>>
             }
             from = m.end;
             last = e;
+            stamp = m.tx;
             next += 1;
         }
-        out.push((whole && t - last <= STALE).then(|| book.snap()));
+        out.push((whole && t - last <= STALE).then(|| book.snap(stamp)));
     }
     out
 }
@@ -629,6 +662,65 @@ fn asked(plans: &[Plan]) -> BTreeSet<i64> {
         });
     }
     all
+}
+
+/// A coin's books as kept on disk, so that a rule can be run again without a second fetch: per moment asked, `t`, the
+/// stamp (`i64::MIN` = no book), the counts of levels and the levels.
+fn keep_books(path: &Path, books: &HashMap<i64, Snap>, asks: &BTreeSet<i64>) -> Result<()> {
+    let mut raw = Vec::new();
+    for &t in asks {
+        raw.extend_from_slice(&t.to_le_bytes());
+        let Some(s) = books.get(&t) else {
+            raw.extend_from_slice(&i64::MIN.to_le_bytes());
+            continue;
+        };
+        raw.extend_from_slice(&s.tx.to_le_bytes());
+        for side in [&s.bids, &s.asks] {
+            raw.extend_from_slice(&u32::try_from(side.len())?.to_le_bytes());
+            for l in side {
+                raw.extend_from_slice(&l.0.to_le_bytes());
+                raw.extend_from_slice(&l.1.to_le_bytes());
+            }
+        }
+    }
+    let part = path.with_extension("part");
+    std::fs::write(&part, zstd::stream::encode_all(raw.as_slice(), 3)?)?;
+    std::fs::rename(part, path)?;
+    Ok(())
+}
+
+fn take<const N: usize>(raw: &mut &[u8]) -> Result<[u8; N]> {
+    let (head, rest) = raw.split_first_chunk::<N>().context("a short book file")?;
+    *raw = rest;
+    Ok(*head)
+}
+
+/// The books kept, and the moments already asked.
+fn kept_books(path: &Path) -> Result<(HashMap<i64, Snap>, BTreeSet<i64>)> {
+    let (mut books, mut seen) = (HashMap::new(), BTreeSet::new());
+    if !path.exists() {
+        return Ok((books, seen));
+    }
+    let plain = zstd::stream::decode_all(std::fs::File::open(path)?)?;
+    let mut raw = plain.as_slice();
+    while !raw.is_empty() {
+        let t = i64::from_le_bytes(take(&mut raw)?);
+        seen.insert(t);
+        let tx = i64::from_le_bytes(take(&mut raw)?);
+        if tx == i64::MIN {
+            continue;
+        }
+        let mut sides = [Vec::new(), Vec::new()];
+        for side in &mut sides {
+            for _ in 0..u32::from_le_bytes(take(&mut raw)?) {
+                let price = f64::from_le_bytes(take(&mut raw)?);
+                side.push((price, f64::from_le_bytes(take(&mut raw)?)));
+            }
+        }
+        let [bids, asks] = sides;
+        books.insert(t, Snap { tx, bids, asks });
+    }
+    Ok((books, seen))
 }
 
 /// The books at `asks`, hour by hour; the bytes fetched are counted against the budget.
@@ -852,6 +944,7 @@ pub fn run(
         AtomicUsize::new(0),
     );
     let file = std::sync::Mutex::new(file);
+    std::fs::create_dir_all(out.join("books"))?;
     quiet::on_threads(&jobs, threads, |(coin, (sticks, orders))| {
         let (plans, count) =
             coin_plans(&ticks, coin, sticks, orders).with_context(|| coin.clone())?;
@@ -862,7 +955,13 @@ pub fn run(
         let Some(vendor) = vendor.as_ref() else {
             return Ok(());
         };
-        let snaps = books(vendor, coin, &asks, &bytes_all, &missing)?;
+        let file_of = out.join("books").join(format!("{coin}.zst"));
+        let (mut snaps, seen) = kept_books(&file_of)?;
+        let new: BTreeSet<i64> = asks.difference(&seen).copied().collect();
+        if !new.is_empty() {
+            snaps.extend(books(vendor, coin, &new, &bytes_all, &missing)?);
+            keep_books(&file_of, &snaps, &asks.union(&seen).copied().collect())?;
+        }
         let mut block = String::new();
         for p in &plans {
             let got = play(p, &mut |t| snaps.get(&t).cloned());
@@ -899,20 +998,24 @@ pub fn run(
 
 /// Live's stored orders by this price against the stored one.
 fn gate(rows: &[Row]) -> Result<String> {
-    let mut t = String::from("# H-598: the reader on live's own filled orders (fine step), four grids / 4\n\n| orders | lots | without a book | stored $ on those with a book | this book price $ | the gap, R a lot [95 %] | within 0.1 R, of 100 |\n|---|---|---|---|---|---|---|\n");
+    let mut t = String::from("# H-598: the reader on live's own filled orders (fine step), four grids / 4\n\n| rule | orders | lots | without a book | stored $ on those with a book | this book price $ | the gap, R a lot [95 %] | within 0.1 R, of 100 |\n|---|---|---|---|---|---|---|---|\n");
     let live: Vec<&Row> = rows.iter().filter(|r| r.kind == 2).collect();
-    for (name, pick) in [
-        ("all", None),
-        ("out by the stop", Some(true)),
-        ("out by the colour", Some(false)),
-    ] {
+    let rules = [("cut by the prints", 0), ("as frozen first", UNCUT)];
+    for ((rule, slot), (name, pick)) in rules.into_iter().flat_map(|r| {
+        [
+            ("all", None),
+            ("out by the stop", Some(true)),
+            ("out by the colour", Some(false)),
+        ]
+        .map(|g| (r, g))
+    }) {
         let of: Vec<&&Row> = live
             .iter()
             .filter(|r| pick.is_none_or(|s| r.stopped == s))
             .collect();
         let with: Vec<(&&Row, Res)> = of
             .iter()
-            .filter_map(|r| r.res(0).map(|x| (*r, x)))
+            .filter_map(|r| r.res(slot).map(|x| (*r, x)))
             .collect();
         let gap: Vec<(String, f64)> = with
             .iter()
@@ -922,7 +1025,7 @@ fn gate(rows: &[Row]) -> Result<String> {
         let b = quiet::band(&gap);
         writeln!(
             t,
-            "| {name} | {} | {} | {:+.1} | {:+.1} | {:+.3} [{:+.3} .. {:+.3}] | {:.0} |",
+            "| {rule} | {name} | {} | {} | {:+.1} | {:+.1} | {:+.3} [{:+.3} .. {:+.3}] | {:.0} |",
             of.len(),
             of.len() - with.len(),
             with.iter().map(|(r, _)| r.stored).sum::<f64>() / 4.0,
@@ -1197,6 +1300,13 @@ pub fn read(out: &Path) -> Result<()> {
         stats::quantile(&sd, 0.9),
         100.0 * f64_from_usize(top) / f64_from_usize(named.len()),
     )?;
+    for (kind, name) in [(0_u8, "falls"), (1, "rises")] {
+        writeln!(
+            t,
+            "The named lot by the rule frozen first (no cut), {name}: lots with a book | R a lot [95 %] | way | exit cost | stop slip | fees | won | $ | over best | over 1 %: {}\n",
+            cells(&of(&rows, kind, 0), UNCUT)
+        )?;
+    }
     let mut rows_read = 0;
     money_table(&mut t, &rows, &mut rows_read)?;
     deposit(&mut t, &rows)?;
@@ -1286,19 +1396,25 @@ mod tests {
             extreme: 100.0,
             reference: 104.0,
             tape: Tape {
-                t: vec![10],
-                p: vec![99.9],
-                bm: vec![true],
+                t: vec![10, 22],
+                p: vec![99.9, 98.0],
+                bm: vec![true, true],
                 prints: Vec::new(),
             },
         };
         let snap = Snap {
+            tx: 22,
             bids: vec![(99.0, 0.5), (98.0, 10.0)],
             asks: vec![(99.2, 1.0)],
-            near_bid: 49.5,
-            near_ask: 99.2,
         };
-        let got = by_colour(&p, 1.0, FLIGHT_MS, &mut |_| Some(snap.clone())).unwrap_or_default();
+        let got = by_colour(&p, 1.0, LIVE, &mut |_| Some(snap.clone())).unwrap_or_default();
+        // a print of our side at 98 since an older book: the level above it is gone
+        let older = Snap {
+            tx: 10,
+            ..snap.clone()
+        };
+        let cut = by_colour(&p, 1.0, LIVE, &mut |_| Some(older.clone())).unwrap_or_default();
+        assert!((cut.slip - 1.0).abs() < 1e-9);
         // half at 99, half at 98: the price got is 98.5
         assert!((got.slip - 0.5).abs() < 1e-9 && (got.way + 1.0).abs() < 1e-9);
         assert!((got.pnl - (got.way - got.cost - got.slip - got.fee)).abs() < 1e-12);

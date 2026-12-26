@@ -21,6 +21,8 @@ The fills of H-597, unchanged: on the quiet falls the named limit at the extreme
 ## The check of the reader, before the named row is read
 Live's own 1 461 stored filled orders of these days (fine step), live's way out by this book price, against their stored book price (857 $, four grids / 4), lot by lot. H-597's tape price was +0.193 R a lot over it. **It must close to about zero** (within 0.05 R a lot); if not, the cause is named on this page before the named row is read.
 
+**Amendment 1, after the check below and before the named row is read.** The check failed on the stops by the rule above: live's 666 stop exits came out +286.9 $ against the stored -844.9 $ (+1.38 R a lot), its 795 colour exits matched (+0.006 R). Cause: the vendor's book is a 100 ms file, older than the move; at a stop it still shows bids the prints have already passed. **Rule:** a market way out walks that book with the levels beyond the last print of its own side, newer than the book and at or before the arrival, gone (the stored figures' own cut, `docs/research/reviews/tk1125-verifier-2026-12-22-stale-book.md`); size past the last level takes its price, and with no level left the whole takes that print. Every table uses it; the named row by the frozen rule stands beside it. The whole check is rerun.
+
 ## Named row
 The limit at the extreme on the quiet falls, live's way out (mean of the four grids), whole size through the book: **R a lot above zero with its 95 % band by coin-days.**
 
