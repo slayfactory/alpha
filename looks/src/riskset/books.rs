@@ -34,7 +34,7 @@ impl Ask {
             stop: l.stop_px,
         }
     }
-    fn key(&self, coin: &str) -> (String, bool, i64, u64, u64) {
+    fn key(&self, coin: &str) -> AskKey {
         (
             coin.to_string(),
             self.bid,
@@ -47,6 +47,9 @@ impl Ask {
 
 /// (a book was there, the $ unless the stop is past 10 %)
 type Answer = (bool, Option<f64>);
+type AskKey = (String, bool, i64, u64, u64);
+/// One thread's answers, hours fetched and hours the vendor lacks.
+type Part = (Vec<(AskKey, Answer)>, usize, usize);
 
 fn answer(stored: &Stored, q: &Ask) -> Result<Answer> {
     let Some(book) = stored.answer(&[q.at])?.first().and_then(|a| a.book) else {
@@ -72,7 +75,7 @@ fn answer(stored: &Stored, q: &Ask) -> Result<Answer> {
 /// Fills `behind` and `book` of every lot; returns (coin-hours asked, fetched, absent at the vendor).
 pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usize, usize)> {
     let mut by: BTreeMap<(String, i64), Vec<(String, Ask)>> = BTreeMap::new();
-    let mut seen: HashMap<(String, bool, i64, u64, u64), ()> = HashMap::new();
+    let mut seen: HashMap<AskKey, ()> = HashMap::new();
     for l in lots.iter() {
         let q = Ask::of(l);
         if seen.insert(q.key(&l.coin), ()).is_none() {
@@ -84,7 +87,6 @@ pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usi
     let hours: Vec<((String, i64), Vec<(String, Ask)>)> = by.into_iter().collect();
     let vendor = Client::from_env()?;
     let threads = threads.max(1);
-    type Part = (Vec<((String, bool, i64, u64, u64), Answer)>, usize, usize);
     let parts = std::thread::scope(|scope| {
         let running: Vec<_> = (0..threads)
             .map(|w| {

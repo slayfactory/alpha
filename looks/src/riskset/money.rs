@@ -41,7 +41,7 @@ fn n(x: usize) -> f64 {
     f64::from(u32::try_from(x).unwrap_or(u32::MAX))
 }
 
-fn day_of(d: NaiveDate) -> i64 {
+pub(super) fn day_of(d: NaiveDate) -> i64 {
     d.signed_duration_since(NaiveDate::default()).num_days()
 }
 
@@ -50,7 +50,7 @@ fn study_day(t: i64) -> i64 {
     (t + GMT4).div_euclid(DAY_MS)
 }
 
-fn scale(l: &Lot) -> f64 {
+pub(super) fn scale(l: &Lot) -> f64 {
     let border = BORDER.get(usize::from(l.sd > 0)).copied().unwrap_or(1.0);
     l.behind.map_or(1.0, |usd| (usd / border).min(1.0))
 }
@@ -616,7 +616,6 @@ pub fn size_gate(a: &Args) -> Result<String> {
                 stop_px: l.p_in * (1.0 - f64::from(l.sd) * r / 100.0),
                 size: l.size,
                 net: l.own_bps * 1e-4,
-                usd: l.own_bps * 1e-4 * l.size,
                 extreme: l.extreme,
                 step: l.step.unwrap_or(f64::NAN),
                 fine: l.step.is_some_and(|s| s < 0.0001),

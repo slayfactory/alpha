@@ -4,11 +4,12 @@
 //!
 //! `--stage read`: the eight on / off rows from the stored lots of the two books (`data.sh`: every contract, no deposit limit), the
 //! books before the sends and the prints between each fill and its exit; the 500 $ rule is applied here. `--stage size-gate`: the size
-//! rule alone on the lots its own page read (`behind.md`).
+//! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page.
 
 mod books;
 mod lots;
 mod money;
+mod site;
 mod walk;
 
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ use chrono::NaiveDate;
 pub enum Stage {
     Read,
     SizeGate,
+    Site,
 }
 
 #[derive(clap::Args)]
@@ -32,6 +34,9 @@ pub struct Args {
     /// the same of the 1 s life
     #[arg(long, default_value = "/data/tk1125/risk-set/c3405")]
     pub life: PathBuf,
+    /// `site`: the 1 s life at leverage 2 (the run at `rd=1000`)
+    #[arg(long)]
+    pub life2: Option<PathBuf>,
     /// the stored base lots the gate compares with
     #[arg(long, default_value = "/data/tk1125/one-clock/out/f1/lots.tsv")]
     pub stored: PathBuf,
@@ -74,6 +79,7 @@ pub fn run(a: &Args) -> Result<()> {
     let said = match a.stage {
         Stage::Read => money::read(a)?,
         Stage::SizeGate => money::size_gate(a)?,
+        Stage::Site => site::run(a)?,
     };
     print!("{said}");
     Ok(())

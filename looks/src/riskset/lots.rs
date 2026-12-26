@@ -30,7 +30,6 @@ pub struct Lot {
     pub size: f64,
     /// the stored result, a share of the size, fees in
     pub net: f64,
-    pub usd: f64,
     pub extreme: f64,
     pub step: f64,
     pub fine: bool,
@@ -136,7 +135,6 @@ pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64) -> Result<Vec<Lot>
             "stop_px",
             "size_usd",
             "net_real",
-            "usd_real",
             "p_out",
             "how",
         ],
@@ -144,7 +142,7 @@ pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64) -> Result<Vec<Lot>
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let [grid, coin, sd, t_in, t_out, t_arrive, p_in, stop, size, net, usd, p_out, how] =
+        let [grid, coin, sd, t_in, t_out, t_arrive, p_in, stop, size, net, p_out, how] =
             tsv::fields(&line, &at)?;
         let t_in: i64 = tsv::parse(t_in)?;
         let day = t_in.div_euclid(DAY_MS);
@@ -177,7 +175,6 @@ pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64) -> Result<Vec<Lot>
             stop_px,
             size: tsv::parse(size)?,
             net: tsv::parse(net)?,
-            usd: tsv::parse(usd)?,
             extreme,
             step,
             fine: step / p_in < FINE,
