@@ -34,7 +34,7 @@ one() {
 }
 export -f one; export B W BOX
 : > "$W/failed.tsv"
-xargs -r -P 2 -n 2 bash -c 'set -o pipefail; one "$@"' _ < "$W/big.tsv" &
+xargs -r -P "${BIGP:-2}" -n 2 bash -c 'set -o pipefail; one "$@"' _ < "$W/big.tsv" &
 xargs -r -P "$P" -n 2 bash -c 'set -o pipefail; one "$@"' _ < "$W/small.tsv"
 wait
 cat "$W"/bk/*.gate > "$W/gate.tsv"

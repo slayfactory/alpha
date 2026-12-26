@@ -181,7 +181,6 @@ fn arrival(arrivals: &[Arrival], d: i64, ts: i64, p: Option<i64>) -> Option<i64>
 struct Send {
     d: i64,
     t0: i64,
-    ref_p: i64,
     ext: i64,
     ts: i64,
     /// the print that called it (a moment); a live order has its ms alone
@@ -425,7 +424,6 @@ fn coin_day(
             sends.push(Send {
                 d: s.d,
                 t0: s.t0,
-                ref_p: s.ref_p,
                 ext: m.ext,
                 ts: m.ts,
                 p: Some(m.p),
@@ -456,7 +454,6 @@ fn coin_day(
         .map(|(o, b)| Send {
             d: o.d,
             t0: b.t0,
-            ref_p: b.ref_p,
             ext: o.price,
             ts: o.t_send,
             p: None,
