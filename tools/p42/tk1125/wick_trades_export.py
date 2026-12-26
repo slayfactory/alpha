@@ -93,6 +93,13 @@ RETUNE["w4"] = dict(MACD_SPEC, lots=True, series=False, cell=504, bar_ms=250, bo
 # the fifth book (owner «я вижу что фильтр монет с говенным шагом чето дал да?»): the same entry on every contract, the deposit only over the price steps under 0.01 % (`--lots-step-under`), exit at our own side's price (`--lots-own`)
 RETUNE["w5"] = dict(RETUNE["w4"], cell=3404, book="Мелкий шаг", head="Мелкий шаг",
                     what=RETUNE["w4"]["what"].replace("реальная цена", "стоп уходит не раньше вести об исполнении (4 мс), все контракты, шаг цены вчерашнего дня меньше 0,01 % цены, выход по цене нашей стороны"))
+# the sixth book (owner «я про новое. что снизит рисковую нагрузку», H-601): three risk levers together - cell 3405 (order life 1 s on the same clock), size by the $ behind the extreme, half taken at +2.5 %.
+# Its lots come from `alpha-look risk-set --stage site`; `<root>/take.tsv` gives the take's moment and price and the rest's exit price (the row's exit price is the two, weighted by coins).
+RETUNE["w6"] = dict(RETUNE["w5"], cell=3405, book="Меньше риска", head="Меньше риска",
+                    what=RETUNE["w5"]["what"].replace("снимается в конце волны (bl=w)", "снимается через 1 с после выноса (bl=1000)") + "; размер меньше, если между экстремумом и стопом мало $ в стакане; половина снимается лимиткой на +2,5 %; цена выхода в строке — средняя двух частей")
+# the same without the take (LS), the page's setting «тейк на половину: нет»: the lots of `--stage site --no-take`
+RETUNE["w7"] = dict(RETUNE["w6"], book="Меньше риска, без тейка", head="Меньше риска, без тейка",
+                    what=RETUNE["w6"]["what"].replace("; половина снимается лимиткой на +2,5 %; цена выхода в строке — средняя двух частей", "; без тейка"))
 MARGIN_COLS = ["liq_A1", "liq_A2.5", "liq_B2", "liq_B3", "liq_B5", "liq_B10"]
 MARGIN_TXT = {"liq_A1": "кросс 1 %", "liq_A2.5": "кросс 2,5 %", "liq_B2": "изол. 2×", "liq_B3": "изол. 3×", "liq_B5": "изол. 5×", "liq_B10": "изол. 10×"}
 FLOOR_MODE = {"v3rung": "pool", "h6": "coin", "h6c": "coin", "h8": "coin", "h9": "coin", "k1": "coin", "k23": "coin", "k8": "coin", "a9": "coin", "n1": "coin", "n2": "coin", "e1": "coin", "e2": "coin", "r1": "coin", "r2": "coin"}   # the floor of the rung: pooled 15 sigma, the coin's own p15 of its earlier-wick depth
@@ -147,6 +154,8 @@ LAYERS = {
     "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
     "mn": ("wk-macd-n", "Фитили · MACD · новый импульс · 01.10 – 18.12.2026", "Выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе, фаза 0, без LYNUSDT"),
     "w4": ("wk-line4", f"Фитили · линия 4 мс · 01.10 – {END_RU}", "Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42, реальная цена, сетка 1 из 4"),
+    "w6": ("wk-risk", f"Фитили · меньше риска · 01.10 – {END_RU}", "Три рычага риска вместе: заявка 1 с, размер по стакану за экстремумом, половина по +2,5 %; сетка 1 из 4"),
+    "w7": ("wk-risk-ls", f"Фитили · меньше риска, без тейка · 01.10 – {END_RU}", "Заявка 1 с и размер по стакану за экстремумом, без тейка; сетка 1 из 4"),
     "w5": ("wk-step", f"Фитили · мелкий шаг · 01.10 – {END_RU}", "Тот же вход, что «4 мс», на всех монетах с шагом цены меньше 0,01 % цены, сетка 1 из 4"),
     "mh": ("wk-macd-s", "Фитили · MACD · плюс ведём · 01.10 – 18.12.2026", "Новый импульс; на сломе минус закрывается, плюс ведётся до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль, фаза 0, без LYNUSDT"),
 }
@@ -832,6 +841,12 @@ def load_line(layer, root):
         info.setdefault(int(x.ep), {})[int(x.t_in_ms)] = dict(blow_ms=int(x.t_blow_ms), ref=float(x.ref_price), blow=float(x.blow_pct), ext=float(x.extreme), sent=int(x.t_bounce_ms), arrive=int(x.t_order_ms), px=float(x.price),
                                                            stop=None if pd.isna(x.stop_px) else float(x.stop_px), brk=int(x.mx_t_sig_ms) if int(x.how) != 4 and not pd.isna(x.mx_t_sig_ms) else None,
                                                            n_drops=int(parts[0]), drops=drops, rejected=int(x.rejected), model_px=float(x.p_out_model), model_usd=float(x.usd_model), known=int(x.exit_known))
+    if os.path.exists(os.path.join(root, "take.tsv")):                                       # a lot closed in two parts: the line carries the take [ms, price, $] and the rest's own exit price
+        ep_of = {(x.coin, int(x.sd), int(x.t_in_ms)): int(x.ep) for x in M.itertuples()}
+        for k in pd.read_csv(os.path.join(root, "take.tsv"), sep="\t", float_precision="round_trip").itertuples():
+            at = (k.coin, int(k.sd), int(k.t_in_ms))
+            if at in ep_of:
+                info[ep_of[at]][at[2]]["tk"] = [int(k.take_ms), float(k.take_px), round(float(k.take_usd), 4), float(k.rest_px)]
     bad = sorted({int(h) for h in M["how"]} - set(RETUNE_KIND))
     if bad:
         raise SystemExit(f"{layer}: exit codes without a kind: {bad}")

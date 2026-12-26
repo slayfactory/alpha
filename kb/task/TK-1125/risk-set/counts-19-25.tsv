@@ -1,0 +1,5 @@
+set	row	lots	no_book	far_stop	size_cut	zero_size_dropped	under_5_usd	take_hit
+fine	base	2.00	0.00	0.00	0.00	0.00	0.00	0.00
+fine	LST	2.00	0.00	0.00	1.00	0.00	0.00	1.00
+every	base	35.50	1.00	8.00	0.00	0.00	0.00	0.00
+every	LST	18.00	0.00	6.00	6.00	0.00	0.00	5.00
