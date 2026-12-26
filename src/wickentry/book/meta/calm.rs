@@ -106,7 +106,7 @@ fn ticks(ctx: &Path) -> Result<Ticks> {
 }
 
 /// Whether a print of `[from, to)` stands `pct` % or more from the last print 1 s before it.
-pub(super) fn blew(t: &[i64], p: &[i64], from: i64, to: i64, pct: f64) -> bool {
+pub(crate) fn blew(t: &[i64], p: &[i64], from: i64, to: i64, pct: f64) -> bool {
     let (a, b) = (
         t.partition_point(|&x| x < from),
         t.partition_point(|&x| x < to),

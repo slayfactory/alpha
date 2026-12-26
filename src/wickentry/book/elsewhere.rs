@@ -67,7 +67,7 @@ const GAP_A_TRADE: f64 = 0.17;
 #[path = "later.rs"]
 mod later;
 #[path = "newlist.rs"]
-pub(super) mod newlist;
+pub(crate) mod newlist;
 #[path = "outside.rs"]
 mod outside;
 

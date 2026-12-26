@@ -309,7 +309,7 @@ fn read_lots(runs: &[PathBuf], drop: &str) -> Result<Vec<Lot>> {
 /// (coin, day) -> ($ of the day, price step x 1e8)
 type Days = HashMap<(String, i64), (f64, i64)>;
 /// (coin, moment) -> the stored book
-type Books = HashMap<(String, i64), Stored>;
+pub(crate) type Books = HashMap<(String, i64), Stored>;
 
 fn read_days(path: &Path) -> Result<Days> {
     let (head, lines) = tsv::open(path)?;
@@ -324,7 +324,7 @@ fn read_days(path: &Path) -> Result<Days> {
     Ok(out)
 }
 
-fn read_books(path: &Path) -> Result<Books> {
+pub(crate) fn read_books(path: &Path) -> Result<Books> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(&head, ["T", "age", "bid", "ask", "coin"])?;
     let side = |letter: char| -> Result<[usize; 14]> {

@@ -21,6 +21,8 @@ pub mod delay;
 pub mod hold;
 #[path = "markgate_read.rs"]
 pub mod markgate_read;
+#[path = "newdays.rs"]
+pub mod newdays;
 #[path = "noliq.rs"]
 pub mod noliq;
 #[path = "passport.rs"]

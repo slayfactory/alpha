@@ -414,6 +414,8 @@ pub enum BookCmd {
         #[arg(long, default_value_t = 8)]
         threads: usize,
     },
+    /// TK-1125: the look at a stretch of days given as arguments: the counts before $, the three words, the full set (`newdays.rs`)
+    NewDays(Box<recheck::newdays::Args>),
     /// TK-1125, PS-1508: the tables of the re-check map (`recheck.rs`)
     Recheck {
         /// the four grids' run directories
@@ -1189,6 +1191,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             seed,
             threads,
         }),
+        BookCmd::NewDays(a) => recheck::newdays::run(&a),
         BookCmd::Recheck {
             runs,
             walk,

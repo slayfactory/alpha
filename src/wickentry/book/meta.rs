@@ -5,7 +5,7 @@
 //! `model` joins the real prices of `book walk`, prints the planted check and then reads the model.
 
 mod ahead;
-mod calm;
+pub(crate) mod calm;
 #[cfg(test)]
 mod calm_tests;
 mod features;
