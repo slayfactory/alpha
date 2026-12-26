@@ -1,6 +1,6 @@
 # TK-1125 / H-593: going in at once where the stick has stopped with money ahead
 
-**Result: not read yet. This commit freezes the rows, the bar and the guess before any money.**
+**Result: not read yet. The rows, the bar and the guess are frozen; the blind counts and power are below, no money read.**
 
 Owner: «ищем взлом для вот этой стратегии где купить в конце палки так чтобы ебало себе не сломать если что» · «хотяб верхнюю/нижнюю треть четверть пятую» · «либо где огромный винрейт типа 90%+» · «если 5 стоп, тогда должна быть минимум 5 прибыль, а желатеьно соотношение 1к1.5 или 1к2 или даже 1к3» · «запрещено пользоваться пересидкой как взломом системы» · «проверь еще с ебаным шагом цены монеты».
 
@@ -30,3 +30,11 @@ The high third of `reach` goes on in 3.4 of 100 within 1 s but in 41.7 within 60
 2. **The takers' $ counted by their arrival** (prints of the 100 ms that had arrived at the send): `reach` with it, and **the push alone** (those $, no book; its B is 3.17 against 2.67) in place of `reach`, the high third = the least push. Third borders by kind and step class over all moments, blind.
 
 Code `looks/src/tipquotes/enter.rs` (`alpha-look tip-quotes --stage enter-blind | enter-read`); the books recut with 65 s past the last moment (`fresh_book.sh`, `AFTER=65000`). Speed base: H-591's marks 19 s and reading 16 s on 8 threads; lever: the cut, no engine run.
+
+## Blind (no money read)
+
+- The books recut with 65 s past the last moment: 419 of 419 coin-days, 1.2 GB, crossed 0. All 2 856 moments have a market order, the price at arrival from the book in every one (no best quotes, no prints).
+- **Named set** (one a stick): 762 / 694 / 683 lots by the thirds of `reach`; the high third's lot is 455 $ at the middle (37 of 100 at the 500 $ cap: the stop is near the entry), the low third's 176 $.
+- **Power** (model, clustering x 1.5): a mean R above zero shows at 80 % from 0.13 a lot (R sd 1) or 0.26 (sd 2) in the named high third; live's moments 0.22 / 0.44.
+
+Files: `enter-at-once/enter-blind.md`.
