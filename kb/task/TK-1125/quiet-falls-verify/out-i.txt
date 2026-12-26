@@ -1,0 +1,7 @@
+moments 17545, the way the same 17545, my own check of the moment 17461; lots 6379: 10 s the same 6379, 60 s the same 6379, only one has it 0
+
+## The stop's order 4 ms later, change of a lot by the tape, R x 1000
+| row | falls | bps [95 %] | rises | bps [95 %] | gap |
+|---|---|---|---|---|---|
+| out after 10 s | 4800 | -2.7 [-16.9 .. +11.7] | 4129 | +2.7 [-12.6 .. +21.1] | -5.4 [-29.6 .. +15.2] |
+| out after 60 s | 4800 | -1.2 [-17.1 .. +13.7] | 4129 | +2.4 [-13.8 .. +21.7] | -3.6 [-29.1 .. +18.0] |
