@@ -89,7 +89,7 @@ W has to beat them to be about the mark. Twelve cells in all.
 
 ## Gates, as run
 1. Cell 1504 of this binary (`alpha-wickentry` 3e01198f) equals the stored run: `fills` and `blow-orders`, all four grids. The reader repeats live's 253 % (every contract) and 191 % (fine step).
-2. The replay against the engine: see `wait-engine/engine-gate.md`.
+2. The replay's held sends (fine step, low marks, sent only at a print; 1 720, four grids added) against the engine's `bm=0.244`: 1 561 at the same ms and price (91 of 100). The rest: 132 where live itself was refused before the stored send, so the engine holds from an earlier send (96 at another price, 36 at another ms); 23 where the wave closed the engine's order first (the replay gives 60 s); 4 not explained (`wait-engine/engine-gate.md`). The first pass of this gate counted 104 sends with no mark as held (`alpha-look` cf35ca01); the pass shown is 6263bf9b.
 
 ## How
 Engine key `bm` (`src/wickentry/blow.rs`), reader `book hold --by-step` (`hold_step.rs`). Launchers `tools/p42/tk1125/wait-engine/` (`run.sh`, `read.sh`, `table.py`). All rows and the cuts: `wait-engine/tables.md`, `wait-engine/f4|f5|f6/`. The engine pass took 81 - 85 s a grid for the 12 cells.
