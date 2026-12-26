@@ -1,0 +1,3 @@
+# Own code and output of the verifier, February - July (record: `docs/research/reviews/tk1125-verifier-2026-12-27-feb-jul.md`)
+
+`fj.rs` + `cmp.sh` -> `cmp.txt` (the rebuild against the stored lots; the first run, before the repair of the two slips named in the record) · `sum.rs` -> `one-live.txt`, `one-own.txt`, `usual.txt` · `wd.rs` -> `words.txt` · `ex.rs` -> `arrive.txt`, `shift-new.txt`, `shift-seen.txt` · `baby-prints.txt` = every print of BABYUSDT from the fill to the end of the squeeze (ms, price, coins, aggressor). `com.rs` and `bookpart.rs` are the shared parts. On srv: `/data/tk1125/newdays-lookverify/`.
