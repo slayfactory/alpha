@@ -1,0 +1,18 @@
+3e01198fdb5047283aec7b33e279a78a  /data/tk1125/wait-engine/alpha-wickentry
+grid 0 wall 98 s lots 1504:1325 6007:1065 6001:1111 
+grid 0 gate1504 fills equal
+grid 0 gate1504 blow-orders equal
+3e01198fdb5047283aec7b33e279a78a  /data/tk1125/wait-engine/alpha-wickentry
+grid 250 wall 101 s lots 1504:1323 6007:1065 6001:1111 
+grid 250 gate1504 fills equal
+grid 250 gate1504 blow-orders equal
+grid 500 wall 98 s lots 1504:1317 6007:1058 6001:1107 
+grid 500 gate1504 fills equal
+grid 500 gate1504 blow-orders equal
+grid 750 wall 100 s lots 1504:1318 6007:1058 6001:1105 
+grid 750 gate1504 fills equal
+grid 750 gate1504 blow-orders equal
+grid 0 wall 101 s lots 1504:1325 6007:1065 6001:1111 
+grid 0 gate1504 fills equal
+grid 0 gate1504 blow-orders equal
+DONE
