@@ -75,7 +75,7 @@ pub(super) struct Trade<'a> {
 }
 
 /// `lead` = how long before the exit's fill the take stops: 0 = walked with the rest (the page), 4 = `exit-ahead`'s reading.
-fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
+pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
     let size = l.size * if ruled { scale(l) } else { 1.0 };
     if size <= 0.0 {
         return None;
@@ -121,7 +121,7 @@ fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
 }
 
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
-fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
+pub(super) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
     let mut out = Vec::new();
     let mut held: Vec<(i64, f64)> = Vec::new();

@@ -22,6 +22,9 @@ after the fill), so together they should cut the fall more than any one of them,
 | S, size | on size | size × min(1, $ behind the extreme / border). $ behind = the book's $ between the extreme and our stop, in the last book stamped before the send. Border 50 067 $ short, 35 425 $ long. A lot with no book, or with the stop past 10 % of the best price, keeps its size; counted |
 | T, take | after the fill | a reduce-only limit for half of the lot at 2.5 % our way (rounded away from the entry to a whole price step), sent at the news of the fill (fill + 4 ms), 4 ms of flight (stands at fill + 8 ms). Filled only by a taker's print a full price step beyond it, no more than the printed $. The rest leaves by the stop or the MACD colour as stored. Walked together: the take can fill on any print before the rest's exit fill (`t < t_out`), the exit's flight included |
 
+L, added 27.12 (the verifier): the second is counted from the blow's print, not from the send: an expired order stood 894 ms on the
+book on average (21 - 1 000).
+
 **Money.** 5 $ of risk a lot (the engine's size), at most 500 $ standing, granted in the order of the fills inside a grid; a taken
 half frees its $ at the take. Fees 0.014 % maker (entry, take), 0.035 % taker (exit). Exit price = our own side's, as stored.
 No minimum order size; lots under 5 $ after S are counted.
@@ -60,10 +63,12 @@ Live made smaller to the same fall has minuses of -611 $: LS (-603) is level wit
 minuses 1.95 (live) / 2.52 (LS) / 3.05 (LST). Every contract: 1 262 against 1 259 $, fall 80 against 143 $, minuses -1 401
 against -3 081 $, live at that fall 699 $. The income is not told apart from live's (-169 .. +85, -218 .. +221): that it is kept
 is not shown.
+«905 $ as planned; 888 / 878 $ when the take's arrival ms or the time from the stop's order on pays nothing; the fall stays 32 $».
 
 **The thesis against the pairs.** On the fall LST is below every single lever in both steps (fine 32 against 42 / 50 / 42,
 every contract 80 against 98 / 99 / 128). It is not below every pair: LS has the same 32 $ on the fine step and 68 $ against
-LST's 80 on every contract. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots,
+LST's 80 on every contract. The 80 against 68 on every contract is the money rule: with the half's $ held to the last exit all
+three have 1 239 $ at a fall of 66 $. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots,
 at the cost of the mean win: 1.77 -> 1.40 R, win over loss 1.63 -> 1.41, lots over 10 $ 66 -> 41, the best lot 50 -> 30 $; the
 mean R of a lot stays. It takes nothing off the largest fall, but the five deepest go 26 -> 21 $.
 
@@ -85,6 +90,8 @@ fall there (42 against the base's 41).
 | T, fine step | 906 $, minuses -823 (live on its lots 949 / -1 002) | 950 $, minuses -814 as joined | explained below |
 | S, all (on its page's lots) | every 1 361 $ / 151; fine 1 048 $ / 42 | 1 361 / 151; 1 048 / 42 | equal |
 | S, the rule | fall 151 -> 102 and 42 -> 40; 1 401 and 1 083 $ | fall 102.2 and 39.7; 1 384 and 1 077 $ | falls equal; $ explained below |
+
+`data.sh` prints DIFFER for cell 3404: only the best and worst move columns, no fill, exit or $.
 
 - **T.** Two differences. (1) The frozen money rule frees a taken half's $ at the take, so under the 500 $ limit 3.75 lots a
   grid more are granted than in live's own set, worth +22.7 $. (2) The take and the stop / colour exit are walked together
@@ -252,8 +259,8 @@ The switch of `index.html` to `next.html` is not done: it waits for the verifier
   35 $ against 49 / 53 / 47 (the critic).
 
 - No verifier and no critic has read this page; nothing here is a verdict.
-- The joined walk (take and stop / colour exit on one path) is this code alone: its early-stop variant matches the take's page, the
-  common walk has no second count.
+- The joined walk has a second count (the verifier's), equal. It leans to the take: without the take's own arrival ms all three have
+  888 $, without the time from the stop's order on 878 $ (fine step); the fall stays 32 $.
 - The take fills on a print a full step beyond it, no queue ahead of it, no more than the printed $; a live queue is not modelled.
 - The life of 1 s is one engine turn a cell; its fall on the fine step is one evening (22 - 24 October): without it L does not cut
   the fall there.

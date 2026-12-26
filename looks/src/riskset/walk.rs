@@ -25,7 +25,7 @@ fn limit(l: &Lot) -> f64 {
 /// One print: (ms, price, $, the buyer was the maker).
 type Print = (i64, f64, f64, bool);
 
-fn read_one(l: &mut Lot, prints: &[Print]) {
+pub(super) fn read_one(l: &mut Lot, prints: &[Print]) {
     l.lim = limit(l);
     // the take is sent at the news of the fill (fill + d) and flies d: it stands from fill + 2 d
     let stop = l.stop_share();

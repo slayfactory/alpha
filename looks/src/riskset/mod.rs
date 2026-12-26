@@ -12,6 +12,8 @@ mod late;
 mod lots;
 mod money;
 mod site;
+#[cfg(test)]
+mod tests;
 mod walk;
 
 use std::path::PathBuf;
