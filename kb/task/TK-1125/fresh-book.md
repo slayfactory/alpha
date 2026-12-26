@@ -1,6 +1,6 @@
 # TK-1125 / H-591: the whole book from inside the stick
 
-**Result: not read yet. This commit freezes the two marks, the bar and the prediction before any outcome.**
+**Result: not read yet. The marks, the bar and the prediction are frozen (dc1e05c54); the blind counts are below, no outcome read.**
 
 Owner: «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «возможно это работает алгос и нужно что то поискать в стакане» · «проверь еще с ебаным шагом цены монеты» · «ты заюзал только 5 гб данных. возьми езе».
 
@@ -22,3 +22,16 @@ Owner: «ключевая задача — это убрать фиксиров�
 - **Prediction (guess):** `reach` low / rest on A about 1.1, `pulled` about 1.0: neither passes; on B both show more (1.2 - 1.5).
 
 Code `looks/src/tipquotes/` (`alpha-look tip-quotes --stage book-cut | fresh-marks | fresh-read`), driver `tools/p42/tk1125/fresh_book.sh`.
+
+## Blind (no outcome read)
+
+- **Cut**: 419 of 419 coin-days, 488 MB (the takers' trades 1.3 GB beside); 333.5 m messages read, 1 446 983 kept. A first pass failed on 8 coin-days whose prices are written `2e-7`; the reader was fixed and they were cut again.
+- **Gate** (rebuilt best against the last best quote of the message's ms, within 1 s; 1 439 565 compared): bid the same 91.62 %, ask 91.66 %, both 86.49 %; crossed books 0; breaks (a fresh snapshot mid-day) 492. By coin-day with over 500 compared (260): both 81.2 % at the 10th, 92.5 % median, 97.1 % at the 90th, worst 61.7 %. The quotes are a separate, faster stream, so some difference is expected; it was not split from a rebuild fault.
+- **Moments**: third of the way 2 123 (fine 937, coarse 1 186), live's 733 (327, 406); 2 - 10 November match `tip-quotes.md` day by day and kind by kind (2 619).
+- **Age of the last whole book at the send** (third of the way): half 15.3 ms, 90 of 100 31.1 ms by arrival in Tokyo; 14 / 29 ms by the exchange's clock.
+- **A book from inside the stick**: 803 of 2 123 third-of-way moments (38 %), 573 of 733 live's (78 %). The other 62 % of the early moments still have the book from before the stick.
+- **Marks against the way, step, day $, each other** (rank correlation, third of the way): reach 0.30 / 0.02 / 0.16 / -0.02; pulled -0.04 / -0.02 / -0.01.
+- **Borders** (third of the way, fine | coarse): reach 0.308 / 1.104 | 0.333 / 1.191; pulled 0.988 / 1.047 | 0.979 / 1.031 (the middle third of `pulled` is a few % wide: most books barely change).
+- **Power** (model): on A the third-of-way set shows 1.21 - 1.25 at 80 %, so the 1.3 bar is within reach of the data; live's moments need 1.34 - 1.42.
+
+Files: `fresh-book/fresh-blind.md`, `fresh-book/gate.tsv`.
