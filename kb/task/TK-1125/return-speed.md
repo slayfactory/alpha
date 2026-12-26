@@ -21,6 +21,12 @@ Owner: «тардис … го» · «ключевая задача — это �
 - **Item 3b, wait instead of skip** («не входили с лимитками там, где палка ещё летит»). A send with a low mark (under 0.244, not refused) is held. At every later ms the held order goes if the price stands 2 % or more back from the running extreme (live's own rule; a new extreme asks for a new 2 %) **and** the mark there (the return as of 4 ms earlier over the return now) is 0.244 or more; it is sent at that extreme and stands 4 ms later. Given up 60 s after the last new extreme. Counted from prints: held sends sent later at the same extreme, at a further one and by how many %, never; the wait; stored fills that fall before the held order stands (lost fills), their money and stops. **No new fill or exit is computed** (no replay of one order exists): a further key in the blow engine would be needed (hold the bounce send until the print-only return 4 ms older reaches 0.244).
 - These days are not unseen: live's lots on them have been read many times for other marks. They are unseen for this one.
 
+## Blind counts (no print after a send's arrival read; `return-speed/speed-blind.md`)
+
+Test days, a grid: **775 lots left out, 454 kept** (787 / 467 different sends), 22 with no mark. No stored order is refused (0 of 3 124 a grid). Under the second border 613 left out, 616 kept. At a kept share of 0.2 (model) 80 % power shows a ratio of **1.35 (1.43 with clustering x 1.5)**: the 1.5 bar is within reach on all rows, long and short about 1.5 - 1.6, fine step 1.6 - 1.8, one month 1.6 - 1.9.
+
+The code gives the five seen days back: by the own blow prints leave out 133 lots / 33 stopped and keep 116 / 8, +56.7 and +93.6 R, the verifier's figures.
+
 Money in $ = `usd` x `net` of the stored fill (a grid, the 500 $ deposit: 1 R = 5 $ = 1 %). A filter over stored fills is not the engine: a send not made changes which sends follow (one try a stick after a fill).
 
 Code `looks/src/tipquotes/speed.rs` (`alpha-look tip-quotes --stage speed-blind|speed-read`), tables `return-speed/`.
