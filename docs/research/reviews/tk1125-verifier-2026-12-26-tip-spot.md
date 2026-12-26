@@ -40,11 +40,11 @@ Live's moments, `both` out: 0.53 [0.22 .. 1.14], 51 fills.
 - 222 moments have a market and no base quote. Filled with the first quote after it, or «stayed»: 1.09 [0.82 .. 1.35], 335 fills. No bias from there.
 
 ## Item 3. B by age: the attack is right, and goes further than the page
-| age at the send, fifths | takers' $ of 100 ms | went along, of 100 | B, of 100 |
+| age at the send, fifths (mean) | takers' $ of 100 ms | went along, of 100 | B, of 100 |
 |---|---|---|---|
 | 0 ms | 111 000 | 6 | 34.1 |
 | 1 ms | 97 000 | 6 | 26.3 |
-| 2 - 60 ms, half | 94 000 | 7 | 29.0 |
+| 4 ms | 94 000 | 7 | 29.0 |
 | 0.4 s | 1 600 | 65 | 5.0 |
 | 9 s | 130 | 82 | 0.0 |
 
@@ -56,7 +56,7 @@ Live's moments, `both` out: 0.53 [0.22 .. 1.14], 51 fills.
 
 ## Item 4. Without the top coin
 - **The split is one coin against the source.** AKEUSDT has no spot. Without it the high third is 18 fills from spot and 4 from OKX.
-- Foreign pairs out: AKE alone 59.5 / 52.2 / 36.7, 1.37 [1.07 .. 1.89]; all the others 27.3 / 40.9 / 53.6, 0.60 [0.20 .. 1.11], p 0.12, 17 coins, none with more than 3 fills in the third.
+- Foreign pairs out: AKE alone 59.5 / 52.2 / 36.7, 1.37 [1.07 .. 1.89]; all the others 27.3 / 40.9 / 53.6, 0.60 [0.20 .. 1.11], p 0.12, 16 coins, none with more than 3 fills in the third.
 - Leaving out any other coin moves `both` only between 1.04 and 1.14.
 - So neither: one coin does not hide a reversal (it is not shown), it makes the rise. Inside the coin 1.20 [0.86 .. 1.59].
 - **Is AKE a lead?** OKX row 1.42 [1.15 .. 1.92], inside the day 1.27 [1.01 .. 1.80], but without borders 53 of 100 pairs, p 0.55; at OKX's arrival 1.28 [0.83 .. 2.02]; 36 fills in 8 days. Weak: the more exact the clock, the less is left.
