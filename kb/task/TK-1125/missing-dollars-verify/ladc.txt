@@ -1,0 +1,18 @@
+
+fine: 144 moments
+depth of the branch less mine, % of price (not at the cap, 138): 1 % 0.0000 half 0.0026 99 % 0.0049; further apart than 0.02 %: 0
+mark of the branch over mine: 1 % 1.0000 half 1.0000 99 % 1.0000
+ladder's last known price beyond ours, %: 5 % 98.57 half 100.00 95 % 123029.25; it ends nearer than 5 %: 0.0 of 100, nearer than live's stop 0.0
+the last snapshot's far end beyond our price, %: 5 % 95.84 half 100.00 95 % 114611.79; nearer than live's stop 1.4 of 100, nearer than the depth 1.4, nearer than 5 % 1.4; its age half 1691 s
+at the cap 6: the ladder ends nearer than 5 % in 0; the snapshot's end nearer than 5 % in 0; $ shown to 5 % over the usual, half 0.93; levels to 5 %, half 410; the usual $ met further on in 6
+levels to 5 %: 5 % 245 half 471
+filled in the engine a grid: 54.2, of them with the snapshot's end nearer than live's stop 1.0, nearer than the depth 1.0
+
+coarse: 363 moments
+depth of the branch less mine, % of price (not at the cap, 297): 1 % 0.0001 half 0.0024 99 % 0.0049; further apart than 0.02 %: 0
+mark of the branch over mine: 1 % 1.0000 half 1.0000 99 % 1.0000
+ladder's last known price beyond ours, %: 5 % 98.93 half 212.89 95 % 181591.13; it ends nearer than 5 %: 0.0 of 100, nearer than live's stop 0.0
+the last snapshot's far end beyond our price, %: 5 % 95.69 half 99.99 95 % 129071.15; nearer than live's stop 0.0 of 100, nearer than the depth 0.0, nearer than 5 % 0.0; its age half 1771 s
+at the cap 66: the ladder ends nearer than 5 % in 0; the snapshot's end nearer than 5 % in 0; $ shown to 5 % over the usual, half 0.58; levels to 5 %, half 33; the usual $ met further on in 62
+levels to 5 %: 5 % 7 half 94
+filled in the engine a grid: 123.2, of them with the snapshot's end nearer than live's stop -0.0, nearer than the depth -0.0

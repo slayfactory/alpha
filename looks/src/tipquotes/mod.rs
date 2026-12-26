@@ -5,6 +5,7 @@
 mod book;
 mod cut;
 mod data;
+mod depth;
 mod enter;
 mod flight;
 mod fresh;
@@ -15,6 +16,7 @@ mod raw;
 mod speed;
 mod spot;
 mod stats;
+mod thin;
 
 #[cfg(test)]
 mod tests;
@@ -59,6 +61,20 @@ pub enum Stage {
     FreshMarks,
     /// H-591: the reading
     FreshRead,
+    /// H-594: the vendor's span $ of every moment and live order, no outcome
+    ThinMarks,
+    /// H-594: the same-thing check on 1 - 10 November (`--marks` = the Tardis `fresh.tsv`)
+    ThinSame,
+    /// H-594: borders and blind counts
+    ThinBorders,
+    /// H-594: the reading
+    ThinRead,
+    /// H-595: the mark and the depth of every live order (`--marks` = `thin-rows.tsv`)
+    DepthMarks,
+    /// H-595: the spread of the depth and the count of fills, no $
+    DepthBlind,
+    /// H-595: the reading
+    DepthRead,
     /// H-592: did spot or the OKX swap go along, at the send; no outcome
     SpotMarks,
     /// H-592: the reading
@@ -67,6 +83,10 @@ pub enum Stage {
     EnterBlind,
     /// H-593: the reading
     EnterRead,
+    /// H-596: the borders, the power and the mechanism; no outcome
+    HoldBlind,
+    /// H-596: the reading
+    HoldRead,
 }
 
 #[derive(clap::Args)]
@@ -106,6 +126,9 @@ pub struct Args {
     /// `speed-*`: the run directories whose `blow-orders.tsv` name each order's own blow
     #[arg(long, default_value = "/data/tk1125/exit-ahead/in/x1")]
     runs: PathBuf,
+    /// H-594: the vendor book store (only counted: it keeps no received time)
+    #[arg(long, default_value = "/data/tk1125/book-store")]
+    store: PathBuf,
     /// H-591: the directory of the cut books (`book-cut` writes, `fresh-marks` reads)
     #[arg(long)]
     book: Option<PathBuf>,
@@ -172,6 +195,49 @@ pub fn run(a: &Args) -> Result<()> {
             a.ticks.as_deref(),
             &a.out,
         ),
+        Stage::ThinMarks => thin::run_marks(
+            &data::sticks_in(&a.sticks, thin::days_of_history)?,
+            &a.orders,
+            a.ticks.as_deref(),
+            &a.store,
+            &a.out,
+            a.threads,
+        ),
+        Stage::ThinSame => thin::run_same(
+            &a.out.join("thin-rows.tsv"),
+            a.marks.as_deref().context("--marks")?,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+        ),
+        Stage::ThinBorders => thin::run_borders(&a.out.join("thin-rows.tsv"), &a.out),
+        Stage::HoldBlind => thin::hold::run_blind(&a.out.join("thin-rows.tsv"), &a.out),
+        Stage::HoldRead => thin::hold::run_read(
+            &a.out.join("thin-rows.tsv"),
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+        ),
+        Stage::ThinRead => thin::run_read(
+            &a.out.join("thin-rows.tsv"),
+            &a.out.join("thin-lots.tsv"),
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+        ),
+        Stage::DepthMarks => depth::run_marks(
+            &a.orders,
+            &a.runs,
+            a.marks.as_deref().context("--marks")?,
+            &a.out,
+            a.threads,
+        ),
+        Stage::DepthBlind => {
+            depth::run_blind(&a.out, &a.runs, &a.orders, a.ticks.as_deref(), a.threads)
+        }
+        Stage::DepthRead => {
+            depth::run_read(&a.out, &a.runs, &a.orders, a.ticks.as_deref(), a.threads)
+        }
         Stage::SpotMarks => spot::run_marks(
             &data::sticks_in(&a.sticks, fresh::day_in)?,
             &spot::Inputs {

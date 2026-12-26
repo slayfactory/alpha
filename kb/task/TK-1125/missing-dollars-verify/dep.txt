@@ -1,0 +1,252 @@
+orders 13221 | moments 3325 | moments without prints 0
+gate, fine step, no deposit: 404.8 lots 911.1 $
+
+== 1 rows: lots, $, fall, less live [95 % by days], its spread by days (one sigma) and the gain seen in 80 of 100 (2.8 sigma); without the deposit
+fine                           live    402.5    +886 fall   64 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +911
+fine                           a       368.5    +878 fall   64 |    -9 [ -277 ..  +181] sigma  122 need  340 | free   +902
+fine                           b       402.5    +918 fall   41 |   +32 [ -151 ..  +165] sigma   83 need  231 | free   +943
+fine                           c       402.5    +914 fall   41 |   +28 [ -161 ..  +165] sigma   85 need  239 | free   +939
+fine                           d       346.5    +902 fall   40 |   +15 [ -167 ..  +153] sigma   83 need  232 | free   +926
+fine                           e       402.5    +923 fall   42 |   +36 [ -131 ..  +161] sigma   76 need  211 | free   +948
+fine                           f       402.5    +921 fall   54 |   +35 [  -42 ..  +103] sigma   38 need  105 | free   +946
+every                          live   1138.0    +877 fall  132 |    +0 [   +0 ..    +0] sigma    0 need    0 | free  +1529
+every                          a      1017.0    +863 fall  133 |   -15 [ -334 ..  +242] sigma  148 need  415 | free  +1454
+every                          b      1152.0    +895 fall  117 |   +18 [ -218 ..  +223] sigma  114 need  318 | free  +1512
+every                          c      1150.0    +919 fall  119 |   +42 [ -199 ..  +253] sigma  116 need  324 | free  +1507
+every                          d       971.0    +895 fall  108 |   +18 [ -241 ..  +258] sigma  129 need  361 | free  +1491
+every                          e      1149.0    +939 fall  114 |   +61 [ -158 ..  +254] sigma  105 need  294 | free  +1522
+every                          f      1147.0    +986 fall  119 |  +108 [  -41 ..  +262] sigma   77 need  216 | free  +1565
+coarse                         live    747.5      -2 fall  194 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +618
+coarse                         a       660.5      -8 fall  196 |    -6 [ -166 ..  +149] sigma   81 need  226 | free   +552
+coarse                         b       762.5     -31 fall  203 |   -29 [ -185 ..  +116] sigma   77 need  215 | free   +569
+coarse                         c       760.5      -4 fall  204 |    -2 [ -144 ..  +138] sigma   71 need  200 | free   +568
+coarse                         d       636.5      +0 fall  199 |    +3 [ -194 ..  +189] sigma   97 need  272 | free   +565
+coarse                         e       759.5      -7 fall  203 |    -5 [ -135 ..  +124] sigma   66 need  185 | free   +574
+coarse                         f       756.5     +71 fall  197 |   +74 [  -47 ..  +209] sigma   66 need  185 | free   +619
+fine long                      live    153.2    +570 fall   42 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +570
+fine long                      a       136.2    +447 fall   30 |  -123 [ -471 ..   +96] sigma  155 need  434 | free   +447
+fine long                      b       153.2    +493 fall   22 |   -76 [ -359 ..   +98] sigma  126 need  353 | free   +493
+fine long                      c       153.2    +487 fall   22 |   -82 [ -376 ..   +98] sigma  131 need  366 | free   +487
+fine long                      d       126.2    +462 fall   21 |  -107 [ -404 ..   +81] sigma  131 need  367 | free   +462
+fine long                      e       153.2    +501 fall   23 |   -68 [ -333 ..   +96] sigma  118 need  329 | free   +501
+fine long                      f       153.2    +543 fall   38 |   -27 [ -188 ..   +78] sigma   72 need  201 | free   +543
+fine short                     live    251.5    +342 fall   94 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +342
+fine short                     a       234.5    +455 fall   49 |  +114 [  +28 ..  +223] sigma   51 need  144 | free   +455
+fine short                     b       251.5    +449 fall   48 |  +108 [  +24 ..  +231] sigma   55 need  154 | free   +449
+fine short                     c       251.5    +452 fall   48 |  +110 [  +23 ..  +238] sigma   57 need  160 | free   +452
+fine short                     d       222.5    +464 fall   48 |  +122 [  +30 ..  +257] sigma   61 need  170 | free   +464
+fine short                     e       251.5    +446 fall   48 |  +105 [  +24 ..  +225] sigma   54 need  151 | free   +446
+fine short                     f       251.5    +403 fall   52 |   +61 [   -3 ..  +162] sigma   45 need  126 | free   +403
+fine short, no 23.10 evening   live    247.5    +371 fall   64 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +371
+fine short, no 23.10 evening   a       232.5    +467 fall   48 |   +96 [  +22 ..  +183] sigma   42 need  119 | free   +467
+fine short, no 23.10 evening   b       247.5    +461 fall   48 |   +91 [  +18 ..  +193] sigma   46 need  128 | free   +461
+fine short, no 23.10 evening   c       247.5    +464 fall   48 |   +93 [  +18 ..  +198] sigma   47 need  132 | free   +464
+fine short, no 23.10 evening   d       220.5    +476 fall   48 |  +105 [  +25 ..  +214] sigma   49 need  138 | free   +476
+fine short, no 23.10 evening   e       247.5    +459 fall   48 |   +88 [  +17 ..  +189] sigma   45 need  126 | free   +459
+fine short, no 23.10 evening   f       247.5    +429 fall   52 |   +58 [   -3 ..  +151] sigma   42 need  117 | free   +429
+fine long, no 23.10 evening    live    148.2    +600 fall   42 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +600
+fine long, no 23.10 evening    a       131.2    +463 fall   30 |  -137 [ -481 ..   +77] sigma  154 need  431 | free   +463
+fine long, no 23.10 evening    b       148.2    +512 fall   21 |   -88 [ -369 ..   +83] sigma  125 need  351 | free   +512
+fine long, no 23.10 evening    c       148.2    +505 fall   21 |   -94 [ -387 ..   +82] sigma  130 need  364 | free   +505
+fine long, no 23.10 evening    d       122.2    +479 fall   20 |  -121 [ -416 ..   +64] sigma  130 need  364 | free   +479
+fine long, no 23.10 evening    e       148.2    +520 fall   21 |   -80 [ -343 ..   +81] sigma  117 need  327 | free   +520
+fine long, no 23.10 evening    f       148.2    +567 fall   38 |   -33 [ -194 ..   +71] sigma   71 need  200 | free   +567
+fine, no 23.10 evening         live    393.5    +946 fall   53 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +971
+fine, no 23.10 evening         a       361.5    +905 fall   64 |   -41 [ -337 ..  +156] sigma  132 need  368 | free   +930
+fine, no 23.10 evening         b       393.5    +948 fall   41 |    +3 [ -201 ..  +138] sigma   90 need  251 | free   +973
+fine, no 23.10 evening         c       393.5    +944 fall   41 |    -1 [ -214 ..  +139] sigma   94 need  262 | free   +969
+fine, no 23.10 evening         d       340.5    +930 fall   40 |   -16 [ -223 ..  +128] sigma   92 need  257 | free   +955
+fine, no 23.10 evening         e       393.5    +954 fall   42 |    +8 [ -176 ..  +133] sigma   81 need  228 | free   +979
+fine, no 23.10 evening         f       393.5    +971 fall   44 |   +25 [  -59 ..   +95] sigma   40 need  111 | free   +996
+every long                     live    572.2    +791 fall   90 |    +0 [   +0 ..    +0] sigma    0 need    0 | free  +1045
+every long                     a       502.2    +605 fall   79 |  -186 [ -565 ..  +106] sigma  178 need  499 | free   +850
+every long                     b       575.2    +663 fall   79 |  -128 [ -455 ..  +125] sigma  153 need  427 | free   +910
+every long                     c       576.2    +649 fall   79 |  -142 [ -483 ..  +124] sigma  160 need  447 | free   +904
+every long                     d       482.2    +610 fall   74 |  -181 [ -515 ..   +90] sigma  158 need  441 | free   +833
+every long                     e       575.2    +686 fall   79 |  -105 [ -407 ..  +131] sigma  142 need  399 | free   +923
+every long                     f       574.2    +736 fall   87 |   -55 [ -262 ..  +120] sigma  100 need  279 | free  +1008
+every short                    live    586.0    +181 fall  217 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +484
+every short                    a       533.0    +300 fall  182 |  +119 [   +9 ..  +236] sigma   59 need  164 | free   +604
+every short                    b       596.0    +288 fall  187 |  +106 [   +4 ..  +229] sigma   59 need  166 | free   +602
+every short                    c       596.0    +289 fall  185 |  +107 [   -0 ..  +235] sigma   62 need  173 | free   +603
+every short                    d       506.0    +355 fall  172 |  +173 [  +48 ..  +315] sigma   69 need  193 | free   +658
+every short                    e       596.0    +285 fall  188 |  +103 [   +5 ..  +224] sigma   57 need  161 | free   +599
+every short                    f       592.0    +248 fall  197 |   +67 [  -16 ..  +175] sigma   50 need  140 | free   +557
+every short, no 23.10 evening  live    579.0    +192 fall  206 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +495
+every short, no 23.10 evening  a       529.0    +301 fall  182 |  +109 [   +3 ..  +217] sigma   55 need  155 | free   +605
+every short, no 23.10 evening  b       589.0    +285 fall  187 |   +93 [   -4 ..  +204] sigma   54 need  151 | free   +600
+every short, no 23.10 evening  c       589.0    +286 fall  185 |   +94 [   -8 ..  +209] sigma   56 need  157 | free   +601
+every short, no 23.10 evening  d       502.0    +355 fall  172 |  +163 [  +44 ..  +296] sigma   65 need  182 | free   +659
+every short, no 23.10 evening  e       589.0    +283 fall  188 |   +90 [   -3 ..  +199] sigma   53 need  148 | free   +597
+every short, no 23.10 evening  f       585.0    +258 fall  197 |   +66 [  -16 ..  +172] sigma   49 need  137 | free   +567
+coarse short                   live    343.5    -152 fall  291 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +142
+coarse short                   a       307.5    -146 fall  286 |    +5 [  -81 ..   +86] sigma   43 need  120 | free   +149
+coarse short                   b       353.5    -153 fall  276 |    -1 [  -70 ..   +61] sigma   33 need   93 | free   +153
+coarse short                   c       353.5    -155 fall  277 |    -3 [  -75 ..   +61] sigma   35 need   98 | free   +152
+coarse short                   d       292.5    -101 fall  254 |   +51 [  -42 ..  +136] sigma   45 need  127 | free   +194
+coarse short                   e       353.5    -153 fall  276 |    -1 [  -67 ..   +58] sigma   32 need   89 | free   +153
+coarse short                   f       349.5    -146 fall  283 |    +6 [  -48 ..   +66] sigma   29 need   82 | free   +154
+fine 10                        live    215.5    +560 fall   64 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +560
+fine 10                        a       188.5    +440 fall   64 |  -119 [ -373 ..   +46] sigma  114 need  318 | free   +440
+fine 10                        b       215.5    +514 fall   37 |   -46 [ -220 ..   +72] sigma   77 need  217 | free   +514
+fine 10                        c       215.5    +508 fall   37 |   -52 [ -232 ..   +69] sigma   80 need  224 | free   +508
+fine 10                        d       179.5    +497 fall   40 |   -62 [ -234 ..   +58] sigma   77 need  215 | free   +497
+fine 10                        e       215.5    +523 fall   36 |   -37 [ -194 ..   +74] sigma   70 need  197 | free   +523
+fine 10                        f       215.5    +573 fall   54 |   +13 [  -61 ..   +72] sigma   34 need   94 | free   +573
+fine 11                        live     86.0    +238 fall   30 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +240
+fine 11                        a        83.0    +301 fall   29 |   +62 [   +6 ..  +134] sigma   34 need   95 | free   +302
+fine 11                        b        86.0    +279 fall   28 |   +40 [   +3 ..   +89] sigma   22 need   62 | free   +280
+fine 11                        c        86.0    +279 fall   28 |   +40 [   +3 ..   +89] sigma   22 need   62 | free   +280
+fine 11                        d        77.0    +272 fall   23 |   +34 [   +2 ..   +74] sigma   19 need   52 | free   +274
+fine 11                        e        86.0    +276 fall   28 |   +37 [   +3 ..   +82] sigma   20 need   57 | free   +277
+fine 11                        f        86.0    +239 fall   31 |    +0 [  -18 ..   +19] sigma    9 need   26 | free   +240
+fine 12                        live    101.0     +88 fall   53 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +111
+fine 12                        a        97.0    +137 fall   41 |   +48 [  +12 ..   +95] sigma   22 need   61 | free   +160
+fine 12                        b       101.0    +125 fall   41 |   +37 [   +8 ..   +75] sigma   17 need   49 | free   +148
+fine 12                        c       101.0    +128 fall   41 |   +39 [   +9 ..   +79] sigma   18 need   51 | free   +151
+fine 12                        d        90.0    +132 fall   39 |   +44 [   +6 ..   +94] sigma   23 need   64 | free   +155
+fine 12                        e       101.0    +124 fall   42 |   +36 [   +8 ..   +73] sigma   17 need   48 | free   +147
+fine 12                        f       101.0    +110 fall   44 |   +21 [   -1 ..   +52] sigma   14 need   39 | free   +133
+every 11                       live    309.2    +243 fall  110 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +282
+every 11                       a       281.2    +320 fall   95 |   +77 [   +4 ..  +165] sigma   42 need  119 | free   +359
+every 11                       b       309.2    +323 fall   97 |   +80 [  +11 ..  +162] sigma   40 need  111 | free   +362
+every 11                       c       309.2    +327 fall   98 |   +84 [  +12 ..  +170] sigma   42 need  116 | free   +365
+every 11                       d       271.2    +307 fall   77 |   +63 [   -5 ..  +137] sigma   38 need  105 | free   +345
+every 11                       e       309.2    +320 fall   97 |   +76 [  +11 ..  +155] sigma   38 need  106 | free   +358
+every 11                       f       309.2    +294 fall  103 |   +51 [   +1 ..  +109] sigma   28 need   79 | free   +333
+fine short 10                  live    121.5    +132 fall   94 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +132
+fine short 10                  a       108.5    +193 fall   49 |   +61 [   +2 ..  +155] sigma   42 need  118 | free   +193
+fine short 10                  b       121.5    +206 fall   48 |   +75 [   +6 ..  +189] sigma   51 need  144 | free   +206
+fine short 10                  c       121.5    +209 fall   48 |   +77 [   +5 ..  +195] sigma   53 need  149 | free   +209
+fine short 10                  d       104.5    +215 fall   48 |   +84 [  +10 ..  +207] sigma   56 need  157 | free   +215
+fine short 10                  e       121.5    +206 fall   48 |   +74 [   +6 ..  +186] sigma   50 need  141 | free   +206
+fine short 10                  f       121.5    +187 fall   52 |   +55 [   +2 ..  +148] sigma   42 need  119 | free   +187
+fine short 11                  live     58.0    +179 fall   24 |    +0 [   +0 ..    +0] sigma    0 need    0 | free   +179
+fine short 11                  a        56.0    +195 fall   24 |   +16 [  -20 ..   +63] sigma   22 need   62 | free   +195
+fine short 11                  b        58.0    +187 fall   24 |    +8 [  -17 ..   +33] sigma   14 need   39 | free   +187
+fine short 11                  c        58.0    +186 fall   24 |    +7 [  -18 ..   +33] sigma   14 need   40 | free   +186
+fine short 11                  d        53.0    +189 fall   24 |   +10 [  -19 ..   +41] sigma   15 need   43 | free   +189
+fine short 11                  e        58.0    +186 fall   24 |    +7 [  -15 ..   +31] sigma   13 need   36 | free   +186
+fine short 11                  f        58.0    +178 fall   24 |    -1 [  -14 ..   +12] sigma    7 need   19 | free   +178
+fine short 12                  live     72.0     +31 fall   62 |    +0 [   +0 ..    +0] sigma    0 need    0 | free    +31
+fine short 12                  a        70.0     +68 fall   47 |   +37 [   +1 ..   +85] sigma   22 need   62 | free    +68
+fine short 12                  b        72.0     +56 fall   47 |   +25 [   +1 ..   +62] sigma   16 need   46 | free    +56
+fine short 12                  c        72.0     +57 fall   47 |   +26 [   +1 ..   +65] sigma   17 need   48 | free    +57
+fine short 12                  d        65.0     +60 fall   47 |   +29 [   +0 ..   +75] sigma   19 need   53 | free    +60
+fine short 12                  e        72.0     +54 fall   47 |   +23 [   +1 ..   +60] sigma   16 need   44 | free    +54
+fine short 12                  f        72.0     +38 fall   52 |    +7 [  -15 ..   +39] sigma   14 need   40 | free    +38
+
+== 6 what part of a difference is the lots themselves and what part the room in the deposit
+fine     b | the same lots +32 | let in: thin 0.0 lots -0 $, not thin 0.0 lots -0 $ | left out 0.0 lots -0 $
+fine     d | the same lots +0 | let in: thin 0.0 lots -0 $, not thin 0.0 lots -0 $ | left out 56.0 lots -15 $
+fine     e | the same lots +36 | let in: thin 0.0 lots -0 $, not thin 0.0 lots -0 $ | left out 0.0 lots -0 $
+fine     f | the same lots +35 | let in: thin 0.0 lots -0 $, not thin 0.0 lots -0 $ | left out 0.0 lots -0 $
+every    b | the same lots +50 | let in: thin 15.0 lots +17 $, not thin 4.0 lots -12 $ | left out 5.0 lots +37 $
+every    d | the same lots +0 | let in: thin 0.0 lots -0 $, not thin 3.0 lots -17 $ | left out 170.0 lots -34 $
+every    e | the same lots +55 | let in: thin 9.0 lots +27 $, not thin 3.0 lots +1 $ | left out 1.0 lots +21 $
+every    f | the same lots +67 | let in: thin 9.0 lots +21 $, not thin 1.0 lots +41 $ | left out 1.0 lots +21 $
+coarse   b | the same lots +19 | let in: thin 16.0 lots +17 $, not thin 5.0 lots -23 $ | left out 6.0 lots +42 $
+coarse   d | the same lots +0 | let in: thin 0.0 lots -0 $, not thin 3.0 lots -17 $ | left out 114.0 lots -19 $
+coarse   e | the same lots +18 | let in: thin 10.0 lots +28 $, not thin 3.0 lots -30 $ | left out 1.0 lots +21 $
+coarse   f | the same lots +33 | let in: thin 9.0 lots +21 $, not thin 1.0 lots +41 $ | left out 1.0 lots +21 $
+
+== 6 the short side, fine: b less live and d less live by day, the largest
+b: days that differ 16, up 12 | 2026-10-23 +50, 2026-12-11 +15, 2026-11-07 +8, 2026-11-09 +8, 2026-10-24 +7, 2026-11-13 -8, 2026-10-26 -2, 2026-10-18 -2
+d: days that differ 16, up 14 | 2026-10-23 +55, 2026-12-11 +18, 2026-11-09 +11, 2026-10-03 +6, 2026-12-17 +6, 2026-11-13 -9, 2026-10-18 -3, 2026-12-15 +0
+f: days that differ 16, up 9 | 2026-10-23 +42, 2026-12-11 +13, 2026-10-27 +6, 2026-10-03 +5, 2026-10-07 +5, 2026-12-05 -5, 2026-11-13 -4, 2026-11-06 -2
+thin and filled: fine false long false | 62.0 lots a grid, 62 different moments, 33 coins
+thin and filled: fine false long true | 69.0 lots a grid, 69 different moments, 35 coins
+thin and filled: fine true long false | 29.0 lots a grid, 29 different moments, 13 coins
+thin and filled: fine true long true | 27.0 lots a grid, 27 different moments, 12 coins
+
+== 6 less live for a thin lot alone (skip = d): b, e, f less d, fine and every, short
+fine         a less the skip -24 [-129 .. +68]
+fine         b less the skip +17 [-25 .. +61]
+fine         e less the skip +21 [-19 .. +65]
+fine         f less the skip +20 [-73 .. +137]
+every        a less the skip -32 [-205 .. +166]
+every        b less the skip +1 [-108 .. +110]
+every        e less the skip +44 [-101 .. +226]
+every        f less the skip +91 [-101 .. +329]
+fine short   a less the skip -9 [-60 .. +45]
+fine short   b less the skip -15 [-42 .. +11]
+fine short   e less the skip -18 [-46 .. +8]
+fine short   f less the skip -61 [-107 .. -22]
+every short  a less the skip -54 [-130 .. +24]
+every short  b less the skip -67 [-121 .. -19]
+every short  e less the skip -70 [-125 .. -21]
+every short  f less the skip -106 [-176 .. -35]
+fine 11      a less the skip +29 [-16 .. +86]
+fine 11      b less the skip +7 [-20 .. +39]
+fine 11      e less the skip +3 [-22 .. +33]
+fine 11      f less the skip -33 [-63 .. -9]
+every 11     a less the skip +13 [-38 .. +75]
+every 11     b less the skip +16 [-22 .. +60]
+every 11     e less the skip +13 [-24 .. +54]
+every 11     f less the skip -12 [-54 .. +32]
+
+== 3 the stop: thin lots that end at it; plan 5 $ (fees in); slip = the way out beyond the stop, % of price
+fine    live  stopped 41.0 a grid | loss mean 6.21 half 5.21 90 % 12.63 most 17.3 | slip mean 0.36 half 0.06 90 % 2.08 most 3.4 | size half 354 $
+fine    b     stopped 19.0 a grid | loss mean 4.56 half 4.39 90 % 8.09 most 9.1 | slip mean -0.12 half -0.11 90 % 1.90 most 2.9 | size half 184 $
+fine    f     stopped 27.0 a grid | loss mean 5.61 half 5.11 90 % 9.20 most 12.7 | slip mean 0.19 half 0.08 90 % 1.58 most 3.1 | size half 207 $
+coarse  live  stopped 80.0 a grid | loss mean 5.65 half 5.35 90 % 9.09 most 42.8 | slip mean 0.18 half 0.11 90 % 1.06 most 10.1 | size half 326 $
+coarse  b     stopped 39.0 a grid | loss mean 3.87 half 4.34 90 % 5.33 most 6.2 | slip mean -0.17 half -0.05 90 % 0.95 most 5.6 | size half 120 $
+coarse  f     stopped 49.0 a grid | loss mean 5.64 half 5.33 90 % 7.11 most 14.8 | slip mean 0.38 half 0.25 90 % 1.39 most 6.6 | size half 142 $
+the same lots, stopped both in live and in f:
+fine true: 27.0 a grid | live loss 7.22 slip 0.66 % | f loss 5.61 slip 0.19 %
+fine false: 49.0 a grid | live loss 6.13 slip 0.31 % | f loss 5.64 slip 0.38 %
+(f) with the size for the plan and the slip (its class's mean slip added to the stop's distance), live left as it is, and live given its own slip too:
+fine     f with slip less live +35 [-46 .. +104] | both with slip +30 [-24 .. +81]
+every    f with slip less live +104 [-44 .. +257] | both with slip +12 [-110 .. +133]
+coarse   f with slip less live +70 [-49 .. +202] | both with slip -18 [-125 .. +92]
+
+== 5 dealt depths, 300 deals
+fine, day, classes mixed           b own   +32 | dealt half   +39 [+6 .. +67] |  64 of 100 reach it
+fine, day, inside the class        b own   +32 | dealt half   +36 [+3 .. +66] |  61 of 100 reach it
+fine, all days, inside the class   b own   +32 | dealt half   +35 [-6 .. +73] |  56 of 100 reach it
+every, day, classes mixed          b own   +18 | dealt half   +23 [-33 .. +80] |  55 of 100 reach it
+every, day, inside the class       b own   +18 | dealt half   +19 [-41 .. +76] |  51 of 100 reach it
+every, all days, inside the class  b own   +18 | dealt half   +12 [-44 .. +77] |  43 of 100 reach it
+every, day, class, no deposit      b own   -17 | dealt half   -37 [-87 .. +16] |  23 of 100 reach it
+coarse, day                        b own   -29 | dealt half   -25 [-71 .. +17] |  57 of 100 reach it
+fine, day, classes mixed           e own   +36 | dealt half   +46 [+15 .. +68] |  69 of 100 reach it
+fine, day, inside the class        e own   +36 | dealt half   +43 [+13 .. +69] |  65 of 100 reach it
+fine, all days, inside the class   e own   +36 | dealt half   +41 [+7 .. +77] |  60 of 100 reach it
+every, day, classes mixed          e own   +61 | dealt half   +34 [-15 .. +88] |  17 of 100 reach it
+every, day, inside the class       e own   +61 | dealt half   +33 [-19 .. +86] |  15 of 100 reach it
+every, all days, inside the class  e own   +61 | dealt half   +27 [-27 .. +86] |  15 of 100 reach it
+every, day, class, no deposit      e own    -7 | dealt half   -27 [-70 .. +20] |  21 of 100 reach it
+coarse, day                        e own    -5 | dealt half   -23 [-72 .. +14] |  18 of 100 reach it
+fine, day, classes mixed           f own   +35 | dealt half   +60 [+24 .. +100] |  88 of 100 reach it
+fine, day, inside the class        f own   +35 | dealt half   +50 [+11 .. +89] |  75 of 100 reach it
+fine, all days, inside the class   f own   +35 | dealt half   +52 [+12 .. +97] |  80 of 100 reach it
+every, day, classes mixed          f own  +108 | dealt half   +74 [-6 .. +181] |  27 of 100 reach it
+every, day, inside the class       f own  +108 | dealt half   +85 [+2 .. +181] |  33 of 100 reach it
+every, all days, inside the class  f own  +108 | dealt half   +84 [+0 .. +184] |  37 of 100 reach it
+every, day, class, no deposit      f own   +36 | dealt half   +25 [-31 .. +79] |  36 of 100 reach it
+coarse, day                        f own   +74 | dealt half   +28 [-31 .. +110] |  27 of 100 reach it
+fine true: 144 different thin moments on 45 days, 63 of them on days with one coin of the class (a deal inside the day changes little)
+fine false: 363 different thin moments on 66 days, 63 of them on days with one coin of the class (a deal inside the day changes little)
+
+== 5 the thesis itself: does the stick end near its own depth; m = the furthest beyond our price in 60 s, thin moments reached by the price, one line a moment
+fine true: n 91 | rank corr of m with the depth 0.27 (dealt 95 % under 0.17), with live's stop distance 0.14, of m/stop with depth/stop 0.29 | m within 0.67 - 1.5 of the depth 26 of 100, dealt 24 [.. 31] | m beyond the depth 67, beyond live's stop 86 of 100
+fine false: n 226 | rank corr of m with the depth 0.30 (dealt 95 % under 0.11), with live's stop distance 0.15, of m/stop with depth/stop 0.27 | m within 0.67 - 1.5 of the depth 23 of 100, dealt 23 [.. 27] | m beyond the depth 53, beyond live's stop 74 of 100
+
+== 6 the far stop without any book: live's stop times k, on whom (after the reading, no bar), less live, one deposit
+thin      x 1.5: fine +61 [-1 .. +126] fall 55 | every +156 [+9 .. +334] fall 117 | coarse +96 [-35 .. +264] fall 193 |
+thin      x 1.8: fine +60 [-10 .. +131] fall 53 | every +55 [-79 .. +189] fall 117 | coarse -5 [-113 .. +108] fall 195 |
+thin      x 2.2: fine +60 [-33 .. +147] fall 43 | every +71 [-81 .. +223] fall 121 | coarse +12 [-99 .. +126] fall 198 |
+not thin  x 1.5: fine -163 [-287 .. -42] fall 54 | every +11 [-202 .. +235] fall 128 | coarse +177 [+13 .. +364] fall 168 |
+not thin  x 1.8: fine -224 [-374 .. -84] fall 58 | every -70 [-335 .. +197] fall 123 | coarse +158 [-39 .. +371] fall 189 |
+not thin  x 2.2: fine -296 [-479 .. -129] fall 58 | every -155 [-444 .. +131] fall 131 | coarse +144 [-53 .. +355] fall 176 |
+no mark   x 1.5: fine -107 [-183 .. -30] fall 64 | every -108 [-256 .. +30] fall 121 | coarse +44 [-97 .. +176] fall 156 |
+no mark   x 1.8: fine -128 [-216 .. -41] fall 64 | every -89 [-260 .. +81] fall 116 | coarse +66 [-101 .. +234] fall 154 |
+no mark   x 2.2: fine -163 [-266 .. -63] fall 64 | every -92 [-280 .. +91] fall 123 | coarse +80 [-99 .. +253] fall 174 |
+all       x 1.5: fine -209 [-353 .. -61] fall 45 | every -12 [-281 .. +278] fall 108 | coarse +242 [+13 .. +500] fall 121 |
+all       x 1.8: fine -292 [-465 .. -121] fall 47 | every -103 [-377 .. +172] fall 98 | coarse +224 [+1 .. +443] fall 110 |
+all       x 2.2: fine -399 [-622 .. -184] fall 54 | every -218 [-546 .. +102] fall 95 | coarse +199 [-57 .. +448] fall 109 |
+
+== the cap of 5 % and the check of filled
+fine true: thin at the cap 6.0 a grid, filled by live 4.0, f less live on them +5 $
+fine false: thin at the cap 66.0 a grid, filled by live 26.0, f less live on them +89 $
+filled by the engine and by the replay: both 1273.0, engine only 41.0, replay only 58.2 a grid; thin with fewer than 3 earlier 0; x of the thin at most 0.851

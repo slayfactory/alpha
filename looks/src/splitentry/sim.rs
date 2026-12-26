@@ -5,8 +5,7 @@ pub const FEE: f64 = 0.000_49;
 /// $ a fully filled and stopped entry costs, and the most all parts together may be.
 pub const RISK: f64 = 5.0;
 pub const CAP: f64 = 500.0;
-/// Flight of an order or of the stop's news, the life of an entry order from its arrival, the stand-in way out.
-const FLIGHT: i64 = 4;
+/// The life of an entry order from its arrival, the stand-in way out.
 const LIFE: i64 = 5_000;
 const CLOCK: i64 = 10_000;
 
@@ -36,6 +35,8 @@ pub struct Send {
     pub e: f64,
     pub d: f64,
     pub step: f64,
+    /// ms of an order to the exchange, and of the stop's news and order
+    pub flight: i64,
 }
 
 impl Send {
@@ -136,6 +137,10 @@ pub struct Res {
     pub stop_ms: Option<i64>,
     /// the planned loss of what filled
     pub risk: f64,
+    /// $ of what filled, the first fill and the last way out
+    pub usd: f64,
+    pub t_fill: i64,
+    pub t_out: i64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -157,7 +162,7 @@ impl Got {
 
 /// The index of the print that fills a limit at `price`: none if the last print at the arrival is already beyond it (post-only).
 pub fn fill(x: &[Print], s: &Send, price: f64) -> Option<usize> {
-    let there = s.ts + FLIGHT;
+    let there = s.ts + s.flight;
     let ia = x.partition_point(|p| p.t <= there);
     let beyond = |p: &Print| s.sd * (p.p - price) < -1e-12;
     if ia.checked_sub(1).and_then(|i| x.get(i)).is_some_and(beyond) {
@@ -208,13 +213,14 @@ pub fn play(x: &[Print], s: &Send, stops: Stops, parts: &[Part]) -> Got {
         return Got::NoFill;
     };
     let until = tf + CLOCK;
-    let timed = tf + CLOCK + FLIGHT;
+    let timed = tf + CLOCK + s.flight;
     let go_of = |hit: Option<i64>, filled_at: i64| {
-        hit.map_or(timed, |t| t.max(filled_at + FLIGHT) + FLIGHT)
+        hit.map_or(timed, |t| t.max(filled_at + s.flight) + s.flight)
     };
     let common_hit = hit(x, s, i0, until, s.stop());
     let (mut pnl, mut risk, mut n, mut stop_ms) = (0.0, 0.0, 0, None::<i64>);
     let mut held = 0;
+    let (mut usd, mut t_out) = (0.0, tf);
     for &(i, part) in &filled {
         let Some(at) = x.get(i).map(|p| p.t) else {
             continue;
@@ -238,6 +244,8 @@ pub fn play(x: &[Print], s: &Send, stops: Stops, parts: &[Part]) -> Got {
         };
         pnl += part.usd * (s.sd * (px / part.price - 1.0) - FEE);
         risk += part.usd * loss_share(s, stops, part.price);
+        usd += part.usd;
+        t_out = t_out.max(go);
         n += part.n;
         held += 1;
         stop_ms = match (stop_ms, stopped) {
@@ -251,5 +259,8 @@ pub fn play(x: &[Print], s: &Send, stops: Stops, parts: &[Part]) -> Got {
         all: held == parts.len(),
         stop_ms,
         risk,
+        usd,
+        t_fill: tf,
+        t_out,
     })
 }

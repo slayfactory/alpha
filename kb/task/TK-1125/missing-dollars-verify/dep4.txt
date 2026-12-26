@@ -1,0 +1,15 @@
+orders 13221 | moments 3325 | moments without prints 0
+== the deal itself: a depth dealt by moment (the four grids' copies of one order together) or by row (each copy apart, as the branch does); classes mixed; 200 deals
+every  c by moment       own   +42 | dealt half   +23 [-41 .. +73] | 26 of 100 reach it
+every  c each copy apart own   +42 | dealt half   +19 [-9 .. +50] | 8 of 100 reach it
+every  e by moment       own   +61 | dealt half   +37 [-17 .. +88] | 18 of 100 reach it
+every  e each copy apart own   +61 | dealt half   +33 [+2 .. +62] | 4 of 100 reach it
+every  f by moment       own  +108 | dealt half   +67 [-8 .. +161] | 26 of 100 reach it
+every  f each copy apart own  +108 | dealt half   +72 [+34 .. +118] | 6 of 100 reach it
+fine   f by moment       own   +35 | dealt half   +58 [+21 .. +98] | 90 of 100 reach it
+fine   f each copy apart own   +35 | dealt half   +56 [+38 .. +76] | 98 of 100 reach it
+fine   c by moment       own   +28 | dealt half   +39 [+1 .. +70] | 72 of 100 reach it
+fine   c each copy apart own   +28 | dealt half   +38 [+22 .. +52] | 92 of 100 reach it
+fine   b by moment       own   +32 | dealt half   +40 [-0 .. +68] | 68 of 100 reach it
+fine   b each copy apart own   +32 | dealt half   +38 [+22 .. +52] | 82 of 100 reach it
+thin moments by the number of grids that hold the order: {1: 7, 3: 4, 4: 496}

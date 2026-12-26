@@ -1,5 +1,7 @@
 use super::data::{self, Print, Quote, Stick};
+use super::depth;
 use super::marks::{self, Moment};
+use super::stats;
 
 fn stick(d: i64) -> Stick {
     Stick {
@@ -334,6 +336,40 @@ fn the_span_runs_from_the_extreme_to_the_stop() {
 fn a_price_in_scientific_notation_is_read() {
     assert_eq!(super::data::e8("2e-7"), Some(20));
     assert_eq!(super::data::e8("0.00146"), Some(146_000));
+}
+
+#[test]
+fn the_copies_of_one_stick_are_dealt_one_depth_inside_their_pool() {
+    // two pools of three sticks, each stick in four copies, and one order outside the deal
+    let mut keys = Vec::new();
+    let mut values = Vec::new();
+    for pool in 0..2_u32 {
+        for unit in 0..3_u32 {
+            for _ in 0..4 {
+                keys.push(Some((pool, unit)));
+                values.push(f64::from(10 * pool + unit));
+            }
+        }
+    }
+    keys.push(None);
+    values.push(99.0);
+    let mut draws = stats::Draws::new();
+    let mut moved = false;
+    for _ in 0..50 {
+        let got = depth::deal_units(&keys, &values, &mut draws);
+        for pool in 0..2_u32 {
+            let from = usize::try_from(12 * pool).unwrap();
+            let sticks: Vec<&[f64]> = got[from..from + 12].chunks(4).collect();
+            let mut taken: Vec<f64> = sticks.iter().map(|c| c[0]).collect();
+            assert!(sticks.iter().all(|c| c.iter().all(|v| *v == c[0])));
+            taken.sort_by(f64::total_cmp);
+            let base = f64::from(10 * pool);
+            assert_eq!(taken, vec![base, base + 1.0, base + 2.0]);
+        }
+        assert_eq!(got[24], 99.0);
+        moved |= got != values;
+    }
+    assert!(moved);
 }
 
 #[test]
