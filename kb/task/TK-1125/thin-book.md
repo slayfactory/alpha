@@ -167,3 +167,37 @@ Third of the way, 11 799 marked moments, by the time since the coin's previous m
 - It does not show **who** left the book: an eaten level and a maker stepping back look alike here.
 
 Code: `looks/src/tipquotes/thin/hold.rs` (`alpha-look tip-quotes --stage hold-blind | hold-read`).
+
+## H-596 result (read once, after the freeze 84e60ed62; tables `thin-book/hold-read.md`)
+
+**Bar 1 met, bar 2 not: after a fill a thin book goes through within 1 s 37 times in 100 against 29 (1.31 [1.19 .. 1.43]), but the plain dollars of the span do the same (1.31). The coin's usual is not shown to be a mark of its own on the first second.**
+
+| 4 621 marked fills, thin / rest [95 % by coin-days] | through in 1 s | a quarter beyond in 60 s |
+|---|---|---|
+| **ratio** (span $ against the coin's usual) | **37.2 / 28.5: 1.31 [1.19 .. 1.43]** | 48.5 / 39.4: 1.23 [1.15 .. 1.32] |
+| plain $ of the span | 36.4 / 27.7: 1.31 [1.20 .. 1.43] | 48.6 / 37.7: 1.29 [1.21 .. 1.38] |
+| coin's usual $ | 33.5 / 29.8: 1.12 [1.02 .. 1.24] | 45.1 / 40.2: 1.12 [1.04 .. 1.21] |
+| ratio, equal thirds of the fills | 37.0 / 28.8: 1.28 [1.17 .. 1.41] | 48.2 / 39.6: 1.22 |
+| plain $, equal thirds of the fills | 37.4 / 28.6: 1.31 [1.20 .. 1.42] | 49.2 / 39.1: 1.26 |
+| live's 1 173 fills, ratio | 23.8 / 18.1: 1.31 [1.05 .. 1.61] | 45.2 / 35.3: 1.28 [1.10 .. 1.47] |
+| live's 1 173 fills, plain $ | 24.1 / 16.7: 1.44 [1.18 .. 1.78] | 43.9 / 34.2: 1.28 [1.12 .. 1.50] |
+
+- **Bar 2.** One fit on the 4 613 fills with dollars in the span (8 with none left out: no logarithm; the fix came after the first pass, which printed no fit), outcome (i): span $ -0.35 [-0.45 .. -0.25], usual $ **+0.11 [-0.01 .. +0.22]**: the band touches zero. The ratio's thin / rest less the plain $'s: **-0.01 [-0.13 .. +0.10]**. On 60 s (beside) the usual's weight is +0.11 [+0.01 .. +0.20], the ratio less the plain -0.06 [-0.15 .. +0.03].
+- **«Neither»** is under 1 of 100 on each side (0.1 / 0.4): the 60 s answer is beyond or back, and the ratio is not activity in that sense.
+- **Guess:** bar 1 about 1.35 (read 1.31); the usual's weight touching zero (as read).
+- **Rows** (ratio, through in 1 s): fine 1.23 [1.01 .. 1.46], coarse 1.32 [1.19 .. 1.48]; long / short 1.31 / 1.30; October / 11 - 30 November / December 1.26 / 1.41 / 1.27; without the 23.10 evening 1.30; without the top coin 1.34; way thirds 1.25 / 1.34 / 1.31; 3 - 4 earlier moments 1.13 [0.88 .. 1.44], 5 - 9 1.17 [0.96 .. 1.41], 10+ 1.39 [1.25 .. 1.55].
+
+### Attack
+
+- **It is carried by coins that had a stick just before.** Previous moment under 1 min: 1.50 [1.25 .. 1.80]; 1 - 10 min: 1.30 [1.15 .. 1.49]; 10 - 60 min: 1.20 [0.94 .. 1.53]; over an hour: **1.08 [0.83 .. 1.37]**. So what is shown is «eaten by the last stick and not put back»; «the maker has stepped back» in a quiet coin is not shown.
+- **Refusals:** the thin side is refused less (7.7 against 12.6 of all marked moments). With the refused limits counted in: 1.20 [1.12 .. 1.29] (ratio), 1.26 (plain $). Of all marked moments, filled and through in 1 s: 15.6 against 10.8 of 100 (1.45); filled and not through: 26.3 against 27.0 (0.97).
+- **Activity:** the neighbouring rows of earlier moments rise with activity (1.13 → 1.17 → 1.39).
+- **Size:** 37 against 29 of 100: on the thin side 63 of 100 are still alive after a second. It shifts odds, it does not sort sticks into whole take / no take.
+- Not checked: the queue, our own impact, a fresh Tokyo book (the named book is about 140 ms old), days after 18 December (not opened). All days are seen: a candidate at best.
+
+### For the thesis and what next
+
+- **Thesis not refuted:** the second after the fill differs, and the thin share falls with the time since the last stick with the way held. **It is not the coin's individuality:** plain dollars read the same, as H-540 had.
+- **Next** (one row for new days, not read here): the plain span $ and the time since the coin's last stick together: thin and under 10 min since. A second lever to price in the engine, not by dropping lots: the stop or a second part where the span is thin (the critic's ranking).
+
+Outcomes per moment: `/data/tk1125/thin-book/thin-outcomes.tsv` (srv), columns day, coin, d, kind, ts, step, way, ratio, plain, usual, filled, refused, a_in, fast, beyond, back, b1s. Cost: the reading 31 s on 8 threads (H-594's 29 s). **Drops: none**; 8 fills with no dollars in the span are out of the fit only.
