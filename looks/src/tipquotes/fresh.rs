@@ -724,7 +724,7 @@ fn after(prints: &[Print], r: &Row) -> After {
 }
 
 /// The strata of one row. `top` = the coin and the hour with the most moments.
-fn strata(r: &Row, vol: (f64, f64), top: &(String, i64)) -> Vec<String> {
+fn strata(r: &Row, vol: (f64, f64), way: (f64, f64), top: &(String, i64)) -> Vec<String> {
     let mut v = vec![
         "all".to_string(),
         if fine(r) { "fine step" } else { "coarse step" }.to_string(),
@@ -744,6 +744,10 @@ fn strata(r: &Row, vol: (f64, f64), top: &(String, i64)) -> Vec<String> {
         format!(
             "day $ third {}",
             1 + usize::from(r.dayvol > vol.0) + usize::from(r.dayvol > vol.1)
+        ),
+        format!(
+            "way third {}",
+            1 + usize::from(r.way > way.0) + usize::from(r.way > way.1)
         ),
         if r.m.inside {
             "book from inside the stick"
@@ -808,6 +812,7 @@ struct Read<'a> {
     outs: &'a [After],
     b: &'a HashMap<(u8, bool, &'static str), (f64, f64)>,
     vol: (f64, f64),
+    way: (f64, f64),
     top: &'a (String, i64),
 }
 
@@ -828,7 +833,7 @@ impl Read<'_> {
                 continue;
             };
             let went = if outcome == "A" { o.a } else { o.b };
-            for s in strata(r, self.vol, self.top) {
+            for s in strata(r, self.vol, self.way, self.top) {
                 let c = out
                     .entry(s)
                     .or_default()
@@ -868,6 +873,11 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
         stats::quantile(&vols, 1.0 / 3.0),
         stats::quantile(&vols, 2.0 / 3.0),
     );
+    let ways = stats::finite_sorted(rows.iter().map(|r| r.way));
+    let way = (
+        stats::quantile(&ways, 1.0 / 3.0),
+        stats::quantile(&ways, 2.0 / 3.0),
+    );
     let top = (
         most(rows.iter().map(|r| r.coin.clone())).context("no rows")?,
         most(rows.iter().map(|r| r.ts.div_euclid(3_600_000))).context("no rows")?,
@@ -878,6 +888,7 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
         outs: &outs,
         b: &b,
         vol,
+        way,
         top: &top,
     };
     let mut named = Vec::new();
@@ -924,6 +935,12 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
                 }
             }
         }
+    }
+    t.push_str("\n## Attack: `book alone` on A at the third-of-way moments, by stratum\n\n| stratum | low: n, of 100 | middle | high | low / rest [95 %] | p |\n|---|---|---|---|---|---|\n");
+    let [_, book_alone, _] = PARTS;
+    for (stratum, clusters) in &read.clusters(3, "A", book_alone) {
+        let th = stats::thirds(clusters, Some(0));
+        writeln!(t, "| {stratum} | {}", cells(&th))?;
     }
     t.push_str(&on_lots(lots_tsv, &rows)?);
     std::fs::write(out.join("fresh-read.md"), t)?;
