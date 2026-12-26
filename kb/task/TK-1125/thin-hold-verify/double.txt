@@ -1,0 +1,18 @@
+
+## third of the way: through in 1 s, of 100 (n), thirds of the fills by step class: rows plain $, columns ratio low / middle / high; then the low ratio over the rest
+| plain 1 | 40.6 (1019) | 31.3 (380) | 30.3 (142) | 1019, 40.6 / 522, 31.0: 1.31 [1.14 .. 1.52] |
+| plain 2 | 30.9 (437) | 31.2 (705) | 34.4 (398) | 437, 30.9 / 1103, 32.4: 0.95 [0.79 .. 1.12] |
+| plain 3 | 24.7 (85) | 29.5 (455) | 23.3 (1000) | 85, 24.7 / 1455, 25.2: 0.98 [0.62 .. 1.42] |
+1 s: low ratio over the rest inside thirds of plain $: 1541, 37.0 / 3080, 28.8: 1.12 [1.01 .. 1.24] | low plain $ over the rest inside thirds of the ratio: 1541, 37.4 / 3080, 28.6: 1.20 [1.08 .. 1.33]
+1 s: the page's thin ratio inside tenths of plain $: 1593, 37.1 / 3028, 28.6: 1.12 [1.00 .. 1.23] | the page's thin plain $ inside tenths of the ratio: 2045, 36.3 / 2576, 27.7: 1.11 [0.99 .. 1.24]
+60 s: low ratio over the rest inside thirds of plain $: 1541, 48.3 / 3080, 39.6: 1.07 [0.98 .. 1.16] | low plain $ over the rest inside thirds of the ratio: 1541, 49.3 / 3080, 39.1: 1.16 [1.07 .. 1.26]
+60 s: the page's thin ratio inside tenths of plain $: 1593, 48.4 / 3028, 39.4: 1.06 [0.97 .. 1.15] | the page's thin plain $ inside tenths of the ratio: 2045, 48.6 / 2576, 37.7: 1.13 [1.04 .. 1.23]
+
+## live's: through in 1 s, of 100 (n), thirds of the fills by step class: rows plain $, columns ratio low / middle / high; then the low ratio over the rest
+| plain 1 | 26.4 (250) | 30.6 (98) | 18.2 (44) | 250, 26.4 / 142, 26.8: 0.99 [0.70 .. 1.42] |
+| plain 2 | 21.5 (121) | 18.8 (160) | 20.2 (109) | 121, 21.5 / 269, 19.3: 1.11 [0.66 .. 1.61] |
+| plain 3 | 14.3 (21) | 15.9 (132) | 11.8 (238) | 21, 14.3 / 370, 13.2: 1.08 [0.00 .. 2.45] |
+1 s: low ratio over the rest inside thirds of plain $: 392, 24.2 / 781, 17.8: 1.05 [0.81 .. 1.38] | low plain $ over the rest inside thirds of the ratio: 392, 26.5 / 781, 16.6: 1.45 [1.12 .. 1.96]
+1 s: the page's thin ratio inside tenths of plain $: 374, 23.8 / 799, 18.1: 1.03 [0.78 .. 1.34] | the page's thin plain $ inside tenths of the ratio: 510, 24.1 / 663, 16.7: 1.18 [0.89 .. 1.59]
+60 s: low ratio over the rest inside thirds of plain $: 392, 45.2 / 781, 35.1: 1.14 [0.96 .. 1.34] | low plain $ over the rest inside thirds of the ratio: 392, 45.2 / 781, 35.1: 1.17 [1.01 .. 1.39]
+60 s: the page's thin ratio inside tenths of plain $: 374, 45.2 / 799, 35.3: 1.16 [0.97 .. 1.37] | the page's thin plain $ inside tenths of the ratio: 510, 43.9 / 663, 34.2: 1.09 [0.91 .. 1.32]
