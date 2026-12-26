@@ -1,0 +1,19 @@
+new R fine 0.38 off 0.29 | fine less off +0.09 [-0.03..+0.21] 1128/1982 (BABYUSDT's lot out)
+  long less short -0.04 [-0.21..+0.15] 517/611 | bounce within 10 ms less later +0.50 [+0.35..+0.67] 736/392
+  filled in the first ms less the rest +0.01 [-0.25..+0.27] 171/957 | within 10 ms less later +0.48 [+0.32..+0.65] 578/550
+  filled 1 - 4 ms after the order: 37 of 100 lots, 56 of 100 $
+  filled 1 - 8 ms after the order: 50 of 100 lots, 77 of 100 $
+  losses past 1.5 R: 60.5 lots -640 $; past 1.1 R: 189.0
+  grid 0: longest row of losers 10 R sd 1.7
+seen R fine 0.49 off 0.08 | fine less off +0.41 [+0.26..+0.58] 413/908 (BABYUSDT's lot out)
+  long less short +0.37 [+0.03..+0.63] 160/253 | bounce within 10 ms less later +0.27 [+0.00..+0.59] 262/151
+  filled in the first ms less the rest +0.42 [+0.08..+0.78] 123/290 | within 10 ms less later +0.58 [+0.33..+0.90] 203/210
+  filled 1 - 4 ms after the order: 45 of 100 lots, 74 of 100 $
+  filled 1 - 8 ms after the order: 49 of 100 lots, 81 of 100 $
+  losses past 1.5 R: 33.25 lots -350 $; past 1.1 R: 72.25
+  grid 0: longest row of losers 9 R sd 1.73
+test of 50 trades | keep 1: below 0 in 4 of 100, lowest point at the middle / 95: -1 / -9 R | keep 0.55: below 0 in 16 of 100, lowest point at the middle / 95: -2 / -14 R | keep 0: below 0 in 50 of 100, lowest point at the middle / 95: -6 / -22 R
+test of 80 trades | keep 1: below 0 in 2 of 100, lowest point at the middle / 95: -1 / -9 R | keep 0.55: below 0 in 11 of 100, lowest point at the middle / 95: -3 / -15 R | keep 0: below 0 in 51 of 100, lowest point at the middle / 95: -9 / -28 R
+test of 110 trades | keep 1: below 0 in 1 of 100, lowest point at the middle / 95: -1 / -10 R | keep 0.55: below 0 in 7 of 100, lowest point at the middle / 95: -3 / -15 R | keep 0: below 0 in 50 of 100, lowest point at the middle / 95: -10 / -32 R
+test of 150 trades | keep 1: below 0 in 0 of 100, lowest point at the middle / 95: -1 / -9 R | keep 0.55: below 0 in 5 of 100, lowest point at the middle / 95: -3 / -16 R | keep 0: below 0 in 48 of 100, lowest point at the middle / 95: -12 / -38 R
+test of 200 trades | keep 1: below 0 in 0 of 100, lowest point at the middle / 95: -1 / -9 R | keep 0.55: below 0 in 3 of 100, lowest point at the middle / 95: -3 / -17 R | keep 0: below 0 in 50 of 100, lowest point at the middle / 95: -15 / -45 R
