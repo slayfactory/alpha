@@ -31,3 +31,14 @@ From the critic of H-594 (`docs/research/reviews/tk1125-critic-2026-12-26-thin-b
 - **(f)** thin → live's one limit at the extreme, the stop at d plus one price step (never nearer than live's stop, never over 5 %), the size lowered so that the risk stays 5 $.
 - Both get the same controls, rows and deposit.
 - **For (f)** also printed: of the thin lots stopped in live whose (f) stop is further, how many come back to our price after touching live's stop and before (f)'s stop, within the position's 10 s.
+
+## Blind (26.12.2026, no outcome read; per grid)
+
+| set | orders | with a mark | thin | filled by live | depth, % of price, q25 / 50 / 75 / 90 | depth over the way, q25 / 50 / 75 / 90 | at the 5 % cap |
+|---|---|---|---|---|---|---|---|
+| fine step | 873 | 606 | 141 | 54 | 2.15 / 2.63 / 3.35 / 4.06 | 0.34 / 0.41 / 0.51 / 0.62 | 6 |
+| every contract | 3305 | 1872 | 501 | 178 | 2.27 / 2.90 / 3.98 / 5.00 | 0.35 / 0.44 / 0.58 / 0.74 | 72 |
+
+- The depth is 1.8 of live's stop distance in the middle (fine; q25..q90 1.4..2.9). No depth of 0: every thin lot gets a limit beyond the extreme.
+- Thin orders whose price is passed within the order's life (4 ms), fine step: at the extreme 56, at half the depth 36, at the depth 22 of 141; every contract: 187, 102, 48 of 501.
+- Cost of the read: 2 084 coin-hours of vendor book, 27.8 GB, 425 s on srv.
