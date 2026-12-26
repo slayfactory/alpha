@@ -1,6 +1,10 @@
 # TK-1125 / H-582: a smaller bounce so that the order already stands at the second hit (seen days 1 Oct - 18 Dec 2026)
 
-**At 8, 12 and 20 ms of flight no smaller bounce beats live's 2 % (at 8 ms, fine step, % of the 500 $ deposit: 2 % = 105, 1 % = 87, 1.5 % = 85, 0.5 % = 64; every contract 157 / 70 / 108 / -23). At 2 ms 1.5 % is ahead by 21 points (319 against 297, band [-8; +50], every contract +34 [-14; +87]) and at 4 ms by 11 [-15; +37] on the fine step only. The thesis is not seen: a smaller bounce does not get the order in time for a hit the 2 % order misses.** Rows on seen days: a candidate at most, never a proof; no row is chosen.
+**At 8, 12 and 20 ms of flight no smaller bounce beats live's 2 % (at 8 ms, fine step, % of the 500 $ deposit: 2 % = 105, 1 % = 87, 1.5 % = 85, 0.5 % = 64; every contract 157 / 70 / 108 / -23). At 2 ms 1.5 % is ahead by 21 points (319 against 297, band [-8; +50], every contract +34 [-14; +87]) and at 4 ms by 11 [-15; +37] on the fine step only. The thesis is not seen. For the hit at the extreme where the 2 % order is sent the smaller bounce wins no time. At 8 ms the 1 % order does fill 498 blows a grid that the 2 % order never fills (every contract). Fine step: 132 new lots bring +43 %, and 62 shared lots filled at an earlier extreme cost 52 (-42 against +10).**
+
+**The 2 ms rows are the engine's, for an order that stands 2 ms after the print every time.** 173 of the 457 lots are hit in the first ms after that (155 of 297 %). With the 301 crowded blows (1 000 prints and more in the 24 ms before the send) at 8 ms and the rest at 2 the 2 % row is 199 against 191 % at 4 ms (+8 [-74; +96]; verifier, `docs/research/reviews/tk1125-verifier-2026-12-26-bounce-flight.md`), as in `delay-curve.md`; with the crowded ones at 8 and the rest at 4 it is 120.
+
+Rows on seen days: a candidate at most, never a proof; no row is chosen.
 
 Owner: «так давай заново. мы щас ищем взлом для вот этой стратегии где купить в конце палки так чтобы ебало себе не сломать если что» · «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» · «почему 50мс. у нас же задержка 4мс расширенная и можно подумать над снижением до 2 мс если это чето даст» · «сначала мвп собирай».
 
@@ -34,7 +38,7 @@ Gates: cell 1504 equal to the stored run on all four grids; 2 % x 8 ms equal to 
 ## Attack on the result
 - **Without the evening** 23.10 19:55 - 24.10 01:30: the order of the rows stands. 8 ms, 2 % against 1 %: fine step 113 against 98 (-15 [-64; +31]), every contract 159 against 80 (-79). 2 ms, 1.5 %: +22 fine, +34 every contract.
 - **Without each row's three best coins** (the 2 % row loses the same ones): 2 ms, 1.5 % falls to +11 [-15; +37] fine and +12 [-31; +59] every contract; 8 ms, 1 % is -19 [-69; +24] fine and -101 [-203; -13] every contract.
-- **Concentration** (`bounce-flight/concentration.tsv`, $ on the deposit). 1 % at 8 ms, every contract: -436, of it IRYSUSDT -132, without that coin -304; the worst day (23 Oct) -119, without it -317. Months -168 / -55 / -213. Not one coin, day or month.
+- **Concentration** (`bounce-flight/concentration.tsv`, $ on the deposit). 1 % at 8 ms, every contract: -436, of it IRYSUSDT -132, without that coin -304; the worst day (23 Oct) -119, without it -317. Months -168 / -55 / -213. Not one coin, day or month. On the fine step it is: IRYSUSDT -64 of -88 $, without it -24; and on blows refused in neither row 1 % is +15 [-34; +63] (verifier). There the 18 points are no measured lead of the 2 % bounce.
 - **The one gain is narrow.** 1.5 % at 2 ms, fine step: +107 $, of it AINUSDT 51; the three best coins give 115, more than the whole. Every contract: +168, the three best 168. Months every contract -35 / +75 / +128.
 - **Ten blows that moved most, print by print** (1 % at 8 ms, every contract; `bounce-flight/moved.md`): six gains where the earlier order is filled by a hit the 2 % order never got (DOSUSDT twice, WLFIUSDT, IRYSUSDT, TREEUSDT, AIAUSDT), three losses where it is filled inside a stick that still flies and is stopped (BTWUSDT: filled at 1.2862 at 11 ms, out at 27 ms, the 2 % order filled at 1.3411; IRYSUSDT; STARUSDT), one where only the 2 % row holds a lot (JCTUSDT). The big gains are few; the sum is carried by the shared episodes.
 - **Trials:** 25 cells x 2 universes = 50 rows looked at; no band above is corrected for that.
@@ -42,13 +46,13 @@ Gates: cell 1504 equal to the stored run on all four grids; 2 % x 8 ms equal to 
 ## Not checked
 - Our place in the exchange's queue and our real delay: order, stop, cancel and the refusal's news all take the same d in the model.
 - The drawdown as one path's luck: no draws of the drawdown.
-- A smaller bounce whose order follows the extreme (cancel and resend) instead of resting at the first one.
+- A second order in the same blow after the early lot is out. With the 2 % order as that second one: 104 against 105 % fine, 95 against 157 every contract (verifier, 1 % at 8 ms, no new deposit account).
 - Days are seen. No new day was read.
 
 ## Development paths
 - **What works:** the new lots of a smaller bounce pay (8 ms: +0.33 R a lot on the fine step, +0.19 on every contract); 1.5 % at 2 ms is not behind.
 - **Why the rest fails:** the price of the shared episodes. The order goes to an earlier extreme.
-- **Next:** (a) keep the 2 % order and measure only the blows where no 2 % fill comes, as a second order with its own cap, chosen by nothing known later; (b) the hits that come within 1 - 3 ms of the print cannot be caught by any order sent at a bounce: only an order already resting beyond the price can, which is the whole-stick branch (В-376); (c) 1.5 % x 2 ms on new days, as a row beside live.
+- **Next:** (a) keep the 2 % order and measure only the blows where no 2 % fill comes, as a second order with its own cap, chosen by nothing known later; (b) the hits that come within the flight cannot be caught by an order sent at a bounce: only an order already resting beyond the price can, which is the whole-stick branch (В-376); (c) 1.5 % x 2 ms on new days, as a row beside live, only if a line of 2 ms is real in the crowd (`feed-lateness.md`: the news alone takes 3.3 ms at the middle); (d) what tells the early fill (-52 on the fine step) from the new one (+43) at the send: how many extremes the blow has made, prints in the last ms; a blind count first.
 
 ## Code and outputs
 Engine `alpha-wickentry-nr` 2f06fdbd (H-574's), `stop-news` and `walk` 5630afcf (H-574's), `book hold --granted` c2c17b17 (this branch), `stick-share` f1a0f103; readers `alpha-look bounce-lead` / `bounce-lots` (`looks/src/bouncelead/`). Launchers `tools/p42/tk1125/bounce-flight/` (`run.sh`, `read.sh`, `cuts.sh`, `place.sh`, `table.py`). The walk ran once for all flights in eight parts of the coins (`/dev/shm` floor).
