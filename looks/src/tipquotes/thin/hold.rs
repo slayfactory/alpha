@@ -115,20 +115,23 @@ fn median_of(v: Vec<f64>) -> f64 {
     stats::quantile(&v, 0.5)
 }
 
+/// One moment by the time since the previous one: thin, way third, the span $ over the usual, the same side.
+type Since = (bool, usize, f64, bool);
+
 /// Item 3 of the brief, no outcome: the thin share and the span's $ against the usual by the time since the coin's last stick.
 fn mechanism(rows: &[Row], m: &Marks) -> String {
     let prev = previous(rows);
     let ways = way_cut(rows, 3);
     let mut t = String::from("## The time since the coin's previous moment (third of the way, marked, days read)\n\n| since | n | thin, of 100 | way third 1 | way third 2 | way third 3 | span $ over usual, median | previous on the same side: n, thin | on the other side: n, thin |\n|---|---|---|---|---|---|---|---|---|\n");
     for (k, (name, _)) in SINCE.iter().enumerate() {
-        let got: Vec<(bool, usize, f64, bool)> = marked(rows, m, 3)
+        let got: Vec<Since> = marked(rows, m, 3)
             .filter_map(|(i, r)| {
                 let (dt, same) = prev.get(i).copied().flatten()?;
                 (bin(dt) == k)
                     .then(|| Some((m.low(0, i, r)?, third_of(r.way, ways), m.value(0, i)?, same)))?
             })
             .collect();
-        let share = |keep: &dyn Fn(&(bool, usize, f64, bool)) -> bool| {
+        let share = |keep: &dyn Fn(&Since) -> bool| {
             let n = got.iter().filter(|x| keep(x)).count();
             let low = got.iter().filter(|x| keep(x) && x.0).count();
             (n, percent(low, n))
