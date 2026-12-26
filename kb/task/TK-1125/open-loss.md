@@ -26,3 +26,36 @@ Owner words: «мы щас ищем взлом для вот этой страт
 - **So the named cap of 3 takes away no lot, fine step or all contracts under one 500 $ deposit: live's 500 $ rule already is the tighter cap. Its word will be «not told» with a difference of exactly 0, and that is known now.** The named cap is kept as the brief has it. Caps that do bind there: 1 a side (1 lot a grid fine, 28 all).
 - All contracts with no 500 $ rule: up to 14 lots a side and 20 together, $ standing up to 12.7 deposits (99 of 100 of the busy time: 3.5); 3+ lots a side in 15 - 22 windows each way on 4 days; cap 3 takes 84 lots a grid from 4 chains.
 - Power (model): step 3 on fine has 4 lots with a lot already open (1 chain) and 34 with orders resting (6 chains): nothing under 1.7 R a lot is seen; all contracts under 1.2 R. Step 4: the ratio's band cannot be sized from counts; the $ a cap changes are seen only above the sizes in `blind.md`, cap 3 no rule 887 $ a grid. Expected unclear.
+
+## Result (26.12.2026, one pass after the plan; seen days; a reading, not a closure)
+
+**No: on live's coins the open lots do not take the deposit deeper than the closed trades show: 52.9 $ (10.6 % of 500) under the highest closed balance, against 52.4 $ (10.5 %) by closed trades** (measured; mean and worst of the four grids are the same). The lowest the deposit ever stood is 494 $. The fall of 67.5 $ (13.5 %) from the marked high counts open paper profit that the way out did not keep. Full tables: `open-loss/read.md`.
+
+**Why.** At most 1 long and 2 short lots are open at once and at most 0.9 of the deposit stands: a lot is about 5 $ over its stop, and live's rule refuses a fill on top of 500 $. A lot lives 58 s at most.
+
+| one 500 $ deposit, mean of the four grids | income $ | under the closed high, 1x | the same, 2x | from the marked high, 1x / 2x | least left over a 5 % margin at 2x, started at the worst moment |
+|---|---|---|---|---|---|
+| live's coins | 949 | 52.9 $ (10.6 %) | 105.8 $ (21.2 %) | 13.5 % / 27.0 % | 363 $ |
+| all contracts, 500 $ rule | 1 634 | 104.3 $ (20.9 %) | 208.5 $ (41.7 %) | 21.5 % / 42.9 % | 241 $ |
+| all contracts, no 500 $ rule | 2 241 | 126.4 $ (25.3 %) | 252.8 $ (50.6 %) | 26.4 % / 52.8 % | 47 $ |
+
+- **Liquidation at 2x: none in any row** (model: cross margin at 2.5 % and 5 % of the notional, last prints for the venue's mark). The owner's «64%» is not met on these days.
+- **A lot's stop slips.** Risk 5 $, the worst closed lot on live's coins is -17.4 $ (IRYS), worst open -19.7 $ (AIN, -3.9 R); all contracts -36.2 $ and -37.0 $ (-7.4 R).
+- Worst inside live's coins: minute -30.8 $ (13.10 15:20), day -29 $ (07.11 or 13.10), the fall's trough 24.10 01:30:47 with one long (IRYS).
+- Reinvested (% of the peak, marked): live's coins 12.7 % at 1x, 23.8 % at 2x; all contracts with the rule 20 - 37 %. The reinvested $ are arithmetic (lots up to millions on small coins), not money the book gives.
+
+**Cap of 3 lots a side: not told, the difference is exactly 0** (known from the blind counts): on live's coins it takes no lot, and with one 500 $ deposit none on all contracts either. Caps 1 and 2 there move 1 lot (ratio 14.07 → 14.09).
+
+**Where a cap can act (all contracts, no 500 $ rule; beside, no word).** Cap 3 takes 84 lots a grid from 4 chains: income 2 241 → 1 979 $, fall 132.0 → 124.9 $, ratio less live's -1.13 [-6.34 .. +1.26]. Live cut to the same income would fall 116.6 $: the cap is no better than a smaller size. Its 262 $ of lots earned on 4 December (without that day 1 439 against 1 444); its 7 $ of fall is one window of 8 s on 13.10 15:20 (without it 107.4 against 108.3). The 5 $ split over resting orders: fall 107.4 $ for 1 877 $, ratio +0.50 [-9.7 .. +10.2], not told. **The 500 $ rule is the cap that acts:** without it +607 $, all of it 4 December (without the day 1 444 against 1 426), at a fall of 126 against 104 $ and up to 6 189 $ standing (12x; 25x at 2x, above what many small coins allow).
+
+**The crowd's lot (step 3): not seen that it earns less; mostly not told.** Live's coins: 1 lot of 1 625 was filled with a lot of its side open, 34 with orders resting. All contracts, no 500 $ rule: with 3 - 5 and 6+ lots open +0.62 and +0.68 R against +0.29 alone, on 4 and 2 chains; with 6+ orders resting at the send -0.03 R on 3 chains. With the 500 $ rule the crowded groups are not lower either. The thesis (late lots add more fall than they earn) has no support here, and two to four chains cannot reject it.
+
+## Attacks and limits
+
+- Without each grid's worst window: live's coins fall 65.6 against 67.5 $ (the next place is as deep). Without 4 December: 921 $, the same fall. Prints of one ms in the worst order: the same figures to 0.1 $. The four grids are one market four times, not four proofs.
+- Rows read: 13 221 orders, 5 256 lots, 11.4 M prints; every fill has a print through its price in its ms; the stored total returns (857.3 $).
+- One path of 79 seen days: a fall is one realization; a crowd worse than 13.10 is not in the data.
+- Not checked: the venue's mark price and tier table, each coin's leverage limit, funding, a deposit refusing the 27 fills of live's coins (not in the file), a withdrawn order sent again. All-contract $ of the coarse steps are the engine's model exits, not a walked book.
+
+**Next (leads).** A crowd rule is worth a test only where the 500 $ rule is lifted or the deposit grows; on live's coins at one 500 $ deposit there is nothing for it to cut. What moves the fall here is one lot's slipped stop (up to 3.5 times its risk): the next look is the stop, not the count of lots.
+

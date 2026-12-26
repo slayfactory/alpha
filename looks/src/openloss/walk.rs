@@ -306,3 +306,52 @@ pub fn when(t: i64) -> String {
         .map(|d| d.format("%d.%m %H:%M:%S").to_string())
         .unwrap_or_else(|| format!("{} s", f64_from_i64(t) / 1000.0))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::rules::Lot;
+    use super::*;
+
+    #[test]
+    fn the_marked_fall_and_the_booked_one() {
+        let t = OCT1 * DAY_MS;
+        let g = Grid {
+            lots: vec![Lot {
+                coin: "A".into(),
+                sd: 1.0,
+                t_send: t - 10,
+                t_in: t,
+                t_out: t + 30,
+                price: 1.0,
+                usd: 100.0,
+                live: -1.0,
+                stop: 0.01,
+                fine: true,
+            }],
+            rests: Vec::new(),
+        };
+        let ev = |dt, kind, r| Ev {
+            t: t + dt,
+            lot: 0,
+            kind,
+            r,
+        };
+        let w = walk(
+            &g,
+            &[
+                ev(0, 0, 1.0),
+                ev(10, 1, 1.02),
+                ev(20, 1, 0.97),
+                ev(30, 2, 1.0),
+            ],
+            &[1.0],
+            PLAIN,
+        );
+        let open = |r: f64| 100.0 * (r - 1.0 - MAKER - TAKER * r);
+        assert!((w.income + 1.0).abs() < 1e-9);
+        assert!((w.fall.v - (open(1.02) - open(0.97))).abs() < 1e-9);
+        assert!((w.fall_booked.v + open(0.97)).abs() < 1e-9);
+        assert!((w.cfall.v - 1.0).abs() < 1e-9);
+        assert!((w.mae - open(0.97)).abs() < 1e-9);
+    }
+}

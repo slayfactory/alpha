@@ -284,3 +284,43 @@ impl Chains {
         self.0.len()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lot(t_send: i64, t_in: i64, sd: f64) -> Lot {
+        Lot {
+            coin: "A".into(),
+            sd,
+            t_send,
+            t_in,
+            t_out: t_in + 10_000,
+            price: 1.0,
+            usd: 200.0,
+            live: 0.0,
+            stop: 0.01,
+            fine: true,
+        }
+    }
+
+    #[test]
+    fn a_cap_takes_back_only_after_news_and_flight() {
+        // a fill at 1000: an order already out fills still at 1008 and no later; one sent at 1005 is never sent; the other side is free
+        let g = Grid {
+            lots: vec![
+                lot(900, 1000, 1.0),
+                lot(900, 1008, 1.0),
+                lot(900, 1009, 1.0),
+                lot(1005, 1100, 1.0),
+                lot(900, 1100, -1.0),
+            ],
+            rests: Vec::new(),
+        };
+        let got = take(&g, Set::Fine, Rule::Side(1), false);
+        assert_eq!(got, vec![1.0, 1.0, 0.0, 0.0, 1.0]);
+        // the 500 $ rule alone: the third 200 $ on top is refused
+        let got = take(&g, Set::Fine, Rule::Live, true);
+        assert_eq!(got, vec![1.0, 1.0, 0.0, 0.0, 0.0]);
+    }
+}
