@@ -130,7 +130,7 @@ The verifier's mend of this table:
 - **Money** (R, four grids, by own blow): the lots quotes leave out earn **+38.2 R** and the kept +102.9; prints **+56.7** and +93.6. The skip cuts stops and gives up a quarter to a third of the gain.
 - **Different sends:** 253 lots are 64 sends; quotes leave out 35 (11 stopped) and keep 28 (none); prints 34 (9) and 29 (2).
 - **Neighbours** (quotes, stopped sends left out / kept): 2, 3, 4, 6, 8, 12 ms older 9/2, 7/4, 10/1, 8/3, 9/2, 9/2; border 0.01, 0.1, 0.366, 0.5: 6/5, 7/4, 10/1, 10/1. Zero among the kept is a point, not a plateau. Prints reach the same at 6 - 8 ms. Only under 0.01 do the left-out lots lose money (-13.1 R, 16 sends).
-- On all stored days outside these five the print-only mark did not hold (`return-speed.md`: 1.24, the left-out lots earn).
+- On all stored days outside these five the print-only mark did not hold (`return-speed.md`: 1.22, the left-out lots earn).
 
 - All 41 stops within 1 s of the four grids (the 4 with no mark included) are 11 coin-moments. Quotes beat prints by 2 of them.
 - On the independent-er set (all sticks' would-fill moments, in flight within 1 s of the fill) quotes do not beat prints: live's moments four days 20 vs 6 (quotes) and 17 vs 10 (prints), 9 Dec 23 vs 29 (quotes, reversed) and 38 vs 20 (prints); third-of-way 38 vs 31 and 40 vs 29. `flight-fast.md`, `check-fast.md`.
