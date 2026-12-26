@@ -59,7 +59,7 @@ Not in the launcher:
 ## Holes and contradictions found (the frozen page is not changed)
 
 1. § 2 «a contract without a day before is out that day» against the gate's own run: the step of 1 October (and of a coin's first day) is that day's own (`thin-window.md`, `ctx_db.py`). The launcher does what the gate did; on a new range the first day's step is its own.
-2. § 3 does not say which lots words 2 and 3 are read on. The launcher reads them on the lots the deposit took (the critic's own chances were drawn so); `rows.tsv` has both splits on the same lots.
+2. § 3 does not say which lots words 2 and 3 are read on. The seen numbers (0.55 and 0.41 R, the critic's `critic-recheck/n1.py`) are of every fine-step lot, before the deposit; the launcher reads them so. Word 1 is the deposit's.
 3. § 5 (5) names no sample and no seen share. The launcher's: at 1 s before every blow that filled, the last print of the second before against the book's best bid and ask; the seen share is the rehearsal's (`seen-outside.txt`).
 4. § 5 (3) «the blows of the engine»: every order row of cell 1504, filled or not, one a coin, side and print.
 5. § 5 (2) is counted against the archive; the engine's coin list `symbols-crypto.txt` is of November 2026. A contract listed later stands in `missing.tsv` only if the store lacks its files; if the store has them and the list does not, it is silently out. Refresh the list before stretch (b).

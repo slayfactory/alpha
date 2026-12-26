@@ -498,8 +498,9 @@ fn answer(lo: f64, hi: f64) -> &'static str {
     }
 }
 
-/// § 3 on the fine step's lots the deposit took, in order: a later word is a word only while every one before it is above zero.
-fn words(span: &Span, book: &[&Item], no_book_share: f64) -> String {
+/// § 3 on the fine step, in order: word 1 is the $ of the lots the deposit took (`book`), words 2 and 3 are R a lot of every lot (`all`),
+/// as the seen 0.55 and 0.41 R were counted; a later word is a word only while every one before it is above zero.
+fn words(span: &Span, book: &[&Item], all: &[&Item], no_book_share: f64) -> String {
     let mut out = String::from("word\tvalue\tlo\thi\tlots_a_grid_in\tlots_a_grid_rest\tstatus\n");
     let blocks = span.blocks(book.iter().copied(), 3, |x| x.lot.usd() / GRIDS);
     let (lo, hi) = span.band(&blocks);
@@ -514,7 +515,7 @@ fn words(span: &Span, book: &[&Item], no_book_share: f64) -> String {
     );
     let mut open = lo > 0.0;
     let by_taken = no_book_share > NO_BOOK_SWITCH;
-    let deep: Vec<&Item> = book
+    let deep: Vec<&Item> = all
         .iter()
         .filter(|x| {
             if by_taken {
@@ -525,7 +526,7 @@ fn words(span: &Span, book: &[&Item], no_book_share: f64) -> String {
         })
         .copied()
         .collect();
-    let thin: Vec<&Item> = book
+    let thin: Vec<&Item> = all
         .iter()
         .filter(|x| {
             if by_taken {
@@ -536,8 +537,8 @@ fn words(span: &Span, book: &[&Item], no_book_share: f64) -> String {
         })
         .copied()
         .collect();
-    let first: Vec<&Item> = book.iter().filter(|x| !x.mark.repeated).copied().collect();
-    let again: Vec<&Item> = book.iter().filter(|x| x.mark.repeated).copied().collect();
+    let first: Vec<&Item> = all.iter().filter(|x| !x.mark.repeated).copied().collect();
+    let again: Vec<&Item> = all.iter().filter(|x| x.mark.repeated).copied().collect();
     let second = if by_taken {
         "2 the blow that took 413 000 $ pays more, R"
     } else {
@@ -619,7 +620,7 @@ fn rows(span: &Span, every: &[&Item], fine: &[&Item]) -> String {
             });
         }
         let mut split = |name: &str, keep: &dyn Fn(&Item) -> bool, of: &dyn Fn(&Item) -> bool| {
-            let v: Vec<&Item> = book.iter().filter(|x| of(x)).copied().collect();
+            let v: Vec<&Item> = lots.iter().filter(|x| of(x)).copied().collect();
             let a: Vec<&Item> = v.iter().filter(|x| keep(x)).copied().collect();
             let b: Vec<&Item> = v.iter().filter(|x| !keep(x)).copied().collect();
             let (d, lo, hi) = span.diff(&a, &b);
@@ -887,7 +888,7 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     let fine = of(a.cell, true);
-    let text = words(&span, &deposit(&fine), no_book);
+    let text = words(&span, &deposit(&fine), &fine, no_book);
     write("words.tsv", &text)?;
     print!("{text}");
     let mut full = format!("{FULL}\n");
