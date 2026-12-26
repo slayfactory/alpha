@@ -11,6 +11,7 @@ mod fresh;
 mod late;
 mod live;
 mod marks;
+mod quiet;
 mod raw;
 mod speed;
 mod spot;
@@ -67,6 +68,12 @@ pub enum Stage {
     EnterBlind,
     /// H-593: the reading
     EnterRead,
+    /// H-597: the counts of the other days, nothing after a send read
+    QuietBlind,
+    /// H-597: the tape against the quotes on 1 .. 10 November
+    QuietSame,
+    /// H-597: the reading of the other days
+    QuietRead,
 }
 
 #[derive(clap::Args)]
@@ -203,6 +210,24 @@ pub fn run(a: &Args) -> Result<()> {
             &a.out,
             a.threads,
             a.stage == Stage::EnterRead,
+        ),
+        Stage::QuietBlind | Stage::QuietRead => quiet::run(
+            &data::sticks_in(&a.sticks, quiet::other_day)?,
+            a.ticks.as_deref(),
+            &a.orders,
+            &a.out,
+            a.threads,
+            if a.stage == Stage::QuietRead {
+                quiet::Pass::Read
+            } else {
+                quiet::Pass::Blind
+            },
+        ),
+        Stage::QuietSame => quiet::same(
+            &data::sticks_in(&a.sticks, fresh::day_in)?,
+            a.ticks.as_deref(),
+            (&a.quotes, a.best.as_deref().context("--best")?),
+            &a.out,
         ),
         Stage::CutRecording => cut::rec(
             &sticks,
