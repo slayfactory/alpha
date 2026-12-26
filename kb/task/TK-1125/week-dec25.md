@@ -12,7 +12,7 @@ Owner words (26.12.2026): «по вчера догрузи сделки глян
 
 ## Run (26.12.2026, измерено; full tables `week-dec25/stats.txt`)
 
-- **Data:** 515 contracts x 19 - 25.12, every aggTrades file of the archive (the 25th whole: 515 of 515), all in the tick store; minute bars to 25.12. No crypto contract listed since 18.12.
+- **Data:** 515 contracts x 19 - 25.12, every aggTrades file of the archive (the 25th whole: 515 of 515), all in the tick store; minute bars to 25.12. No crypto contract listed since 18.12. A first blow in the last 11 minutes of 25.12 is not read: its window needs the tape of 26.12 (one case, RONINUSDT 23:54:48 UTC, coarse step).
 - **Gate (before the new days were read):** «Мелкий шаг» engine lots of 1.10 - 18.12 equal the stored ones (1x four grids, 2x grid 0); the wait run's 66 cells equal on four grids. The reader's lots (key, entry, stop, exit, size): all equal but the lots with no book (18 of 1 625 and 4 of 1 460 over four grids), because their charge is pooled over the whole period and the week adds to the pool: grid 0 942.30 -> 941.23 $ and 651.72 -> 651.74 $ on 1.10 - 18.12. In the reinvested counts those lots move the later sizes by at most 0.2 % (2 200 -> 2 196 $, 5 736 -> 5 731 $). One page lot taken by a reinvested count only has its exit price moved by 2e-6 with its size. December windows: 4 of 1 032 that were cut at the end of the old data now end later.
 - **Site :8090:** «Мелкий шаг» (four countings) and «4 мс» run to 25.12, `check` equal on every row; old books kept as `data/runs/wk-step.pre-week`, `wk-line4.pre-week`; the older books stay to 18.12. `index.html` unchanged.
 
@@ -46,7 +46,7 @@ Long / short, $ % and MPP / MPU: `stats.txt`. The week's «Мелкий шаг»
 
 Days, grid 0: «Мелкий шаг» 19.12 +12.8 $ (2 trades), 20 - 25.12 none. «4 мс» 19: +12.8 (2); 20: 0; 21: -0.3 (5); 22: 0; 23: -4.7 (1); 24: 0; 25: -1.7 (1).
 
-Why two trades: the engine filled 37 lots of the entry in the week (grid 0), 2 pass «price step under 0.01 %» (409 of 1 325 before). The steps are the exchange's and unchanged over the month (checked on 9 of the coins); the coins that blew on 20 - 25.12 had a step of 0.012 % and more.
+Why two trades: the engine filled 37 lots of the entry in the week (grid 0), 2 pass «price step under 0.01 %» (409 of 1 325 before). Blows of 5 % and more on coins with a step under 0.01 %: 18 in the week (26 - 224 in the 73 windows before), 2 filled; on 20 - 25.12 15 orders on 7 coins, none filled: 12 taken back at the end of the wave, 3 not sent. 41 coins got a finer step in December, none a coarser one. The verifier's own count from the ticks finds 176 blows by the engine's definition and an order for 175 (`docs/research/reviews/tk1125-verifier-2026-12-26-week-dec25.md`).
 
 ### Trades of the week (GMT+4, grid 0, $ at 1x)
 
