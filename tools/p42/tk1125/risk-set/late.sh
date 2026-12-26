@@ -1,8 +1,9 @@
 #!/bin/bash
 # Glue: TK-1125 H-601, the take on a late clock: the engine turn of `life-flight/run.sh` (same binary and context) with live (1504, `bl=w`)
 # and the 1 s life at flights 5, 6, 8 ms (`bf` = `ml` = d), cell 1504 at 4 ms as the gate; then per flight `book stop-news` d / d (one
-# clock) and the walk and `book flight --lots` of `data.sh`, the flights side by side. Computes nothing.
+# clock), one walk and `book flight --lots` of `data.sh`, the flights side by side. Computes nothing.
 # systemd-run --unit=tk1125-risk-set-late --collect -p MemoryMax=40G -p EnvironmentFile=/root/.chft.env bash late.sh
+# Then the reader, a flight d at a time: `alpha-look risk-set --stage late|read --flight-ms d --base c42<d> --life c43<d>` (read: `--stored` none).
 set -eu
 P=/data/tk1125/risk-set-late; S=/dev/shm/tk1125-risk-set-late
 T=/data/tk1125/thin-window; A=/data/tk1125/all-coins; CTX=$T/ctx-db; BIN=/data/tk1125/reject/alpha-wickentry-nr
@@ -69,20 +70,28 @@ for d in 5 6 8; do
 done
 awk -F'\t' 'BEGIN{OFS="\t"} {print} $1==1504{split("4205 4206 4208 4305 4306 4308", c, " "); for(i=1;i<=6;i++){$1=c[i]; print}}' $T/names.tsv > names.tsv
 base=""; for p in $GRIDS; do base="$base $L/run/p$p"; done
-printf 'AKEUSDT\t1793897997398\n' > $S/arrival.tsv
+# one walk over the three flights: the store is the week book's (the hours of these lots are there), so it takes on almost nothing;
+# three walks over their own copies of the bare store filled /dev/shm on 27.12
+store=$S/store; rm -rf $store; cp -as /data/tk1125/week1225/bstore $store
+fills=""; for d in 5 6 8; do for cell in $((4200 + d)) $((4300 + d)); do for r in $(runs $S/x$cell); do fills="$fills $r/fills.tsv"; done; done; done
+$SITE book walk --beyond-after --fills $fills --store $store --threads 6 --out $S/walk.tsv > walk.summary 2> walk.err &
+w=$!
+while kill -0 $w 2>/dev/null; do
+  have=$(du -sm $S | cut -f1); [ $have -lt 1200 ] || { kill $w; echo "stopped: my scratch $have MB"; exit 1; }
+  sleep 3
+done
+wait $w || { tail -20 walk.err; exit 1; }
+echo "walk rows $(( $(wc -l < $S/walk.tsv) - 1 )), scratch $(du -sm $S | cut -f1) MB"
+wall walk
 flight() { # <d>
-  d=$1; store=$S/store$d; rm -rf $store; cp -as /data/tk1125/book-store $store
-  $SITE book store --list $S/arrival.tsv --store $store --threads 2 --streams 1
-  fills=""; for cell in $((4200 + d)) $((4300 + d)); do for r in $(runs $S/x$cell); do fills="$fills $r/fills.tsv"; done; done
-  $SITE book walk --beyond-after --fills $fills --store $store --threads 3 --out $S/walk-$d.tsv > walk-$d.summary 2> walk-$d.err || { tail -20 walk-$d.err; return 1; }
+  d=$1
   for cell in $((4200 + d)) $((4300 + d)); do
     D=$P/c$cell; mkdir -p $D
-    $SITE book flight --run $(runs $S/x$cell) --walk $S/walk-$d.tsv --base-run $base --base-walk $L/walk.tsv --names $P/names.tsv --store $store --threads 3 --out $D/flight \
+    $SITE book flight --run $(runs $S/x$cell) --walk $S/walk.tsv --base-run $base --base-walk $L/walk.tsv --names $P/names.tsv --store $store --threads 2 --out $D/flight \
       --lots-cell $cell --lots $D --beyond-after --lots-own --lots-ticks $ticks --lots-step-under 1 --buying-power 1000000000 > $D/flight.log 2> $D/flight.err || { tail -5 $D/flight.err; return 1; }
     echo "c$cell lots $(( $(wc -l < $D/lots.tsv) - 1 ))"
     i=0; for r in $(runs $S/x$cell); do mkdir -p $D/runs/p$i; cp $r/blow-orders.tsv $r/rr-lots.tsv $D/runs/p$i/; i=$((i + 1)); done
   done
-  rm -rf $store
   echo "flight $d done"
 }
 pids=""
