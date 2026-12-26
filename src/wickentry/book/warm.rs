@@ -135,20 +135,18 @@ impl State {
     /// the best ask, the one of the two changed longer ago is dropped (both when changed at one time). Only a warm book is mended so: a
     /// book from a snapshot (`since` = `i64::MIN`) is left as it is.
     fn book(&self, since: i64) -> (Vec<Level>, usize) {
-        let mut side: [Vec<(Dec, Dec, i64)>; 2] = Default::default();
+        let (mut bids, mut asks): (Vec<(Dec, Dec, i64)>, Vec<(Dec, Dec, i64)>) =
+            (Vec::new(), Vec::new());
         for (&(bid, p), &(q, t)) in &self.levels {
             if t >= since {
-                side[usize::from(bid)].push((p, q, t));
+                if bid { &mut bids } else { &mut asks }.push((p, q, t));
             }
         }
-        let [mut asks, mut bids] = side;
         asks.sort_by(|a, b| price_cmp(a.0, b.0));
         bids.sort_by(|a, b| price_cmp(b.0, a.0));
         let (mut i, mut k) = (0, 0);
-        while since > i64::MIN {
-            let (Some(b), Some(a)) = (bids.get(i), asks.get(k)) else {
-                break;
-            };
+        let warm = since > i64::MIN;
+        while let (true, Some(b), Some(a)) = (warm, bids.get(i), asks.get(k)) {
             if price_cmp(b.0, a.0).is_lt() {
                 break;
             }
