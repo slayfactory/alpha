@@ -4,7 +4,7 @@ Branch `t3/tk1125-tip-quotes` @ 77c5d38d807e3131afcc3ef33db63194cf83f1fd, page `
 
 **RETURN, texts only. Every row and number of the result table is right, and no error was found that would stop the follow-up. Two sentences over the numbers are wrong.**
 1. **«The named mark does not tell a flying stick» is a false negative made by the definition of flight.** With the frozen border the price goes a quarter of the way beyond our price within 5 s of the send in 39.0 of 100 below the border and 25.1 above it: 1.55 [1.20 .. 1.93]; 9 Dec 2.22 [1.25 .. 4.71]. What the mark does not do is part the bad fills from the good ones: 0.71 [0.47 .. 0.94]. The money conclusion (do not skip by it) stands.
-2. **Section 5 leaves out the money.** The 129 lots skipped by quotes 4 ms older hold 37 stops, and they still earn +47.5 R of the +150.4 R (four grids). The skip cuts stops within 1 s and costs about a third of the gain.
+2. **Section 5 leaves out the money.** The 129 lots skipped by quotes 4 ms older hold 37 stops, and they still earn +47.5 R of the +146.3 R of all 253 lots (four grids). The skip cuts stops within 1 s and costs a quarter to a third of the gain.
 
 - Scope vs owner words: «убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались» - the page answers for one mark and one border, blind; the «no» as worded is wider than what was measured. «проверь еще с ебаным шагом цены монеты» - done by the page and again here, both steps give the same. «поверхностные выводы ложно положительные ложноотрицательные не нужны» - point 1 is such a false negative.
 - Speed first: no engine turn; own reader 7 - 10 s on 3 threads, the crowd recount 51 s and 22 s, at most 3 downloads at once.
@@ -52,8 +52,9 @@ Own Rust, plain `rustc`: `kb/task/TK-1125/tip-quotes-verify/tq_v.rs` (output `tq
 - **Nothing of the future is inside:** quotes end at `ts - 4`; `t0` and the return are known at the send.
 - **8 lots (2 sends) are dropped by a wrong match:** the stick of `marks25.tsv` found for them is not the order's own blow (e.g. PUMPBTCUSDT 1790823117316, a stopped one). With the order's own `t_blow_ms`: **quotes 137 / 41 vs 112 / 0, prints 133 / 33 vs 116 / 8.** The finding holds, a little stronger. The follow-up should take the own blow start.
 - **Four grids repeat the same sends:** 253 lots are 64 different sends. By own blow quotes leave out 35 sends with 11 stopped and keep 28 with none; prints 34 / 9 and 29 / 2.
-- **Money, four grids:** quotes leave out +47.5 R and keep +102.9; by own blow +38.2 and +102.9; prints +66.0 and +93.6. At 6 - 20 ms older the left-out lots earn +111 .. +133 R and the kept ones +8 .. +30.
-- **Zero stops among the kept is a point, not a plateau.** Stopped sends left out / kept, quotes 2, 3, 4, 6, 8, 12 ms older: 9/2, 7/4, 10/1, 8/3, 9/2, 9/2. Border 0.01, 0.1, 0.366, 0.5: 6/5, 7/4, 10/1, 10/1. Three stopped sends sit at 0.21 - 0.23, just under 0.244. The direction holds everywhere.
+- **Money, four grids:** the page's 129 / 112 lots by quotes make +47.5 and +102.9, the 125 / 116 by prints +66.0 and +93.6, the 8 dropped ones -9.3. By own blow: quotes +38.2 and +102.9, prints +56.7 and +93.6. At 6 - 20 ms older the left-out lots earn +111 .. +133 R and the kept ones +8 .. +30.
+- **Zero stops among the kept is a point, not a plateau.** Stopped sends left out / kept, quotes 2, 3, 4, 6, 8, 12 ms older: 9/2, 7/4, 10/1, 8/3, 9/2, 9/2. Border 0.01, 0.1, 0.366, 0.5: 6/5, 7/4, 10/1, 10/1. Three stopped sends sit at 0.21 - 0.23, just under 0.244. The direction holds everywhere (the one kept at 4 ms is the wrongly matched send).
+- **The one border where the skip pays is the lowest:** under 0.01 (the middle of the quotes has not come back at all) 64 lots, 24 stopped, -13.1 R; 16 different sends. Under 0.1 it is +28.2 R already. Seen after the reading, one cell of many: a question for the follow-up, not a rule.
 - **Prints reach the same at 6 - 8 ms older:** 9/1 and 8/1.
 - **It is not only the age of the extreme.** Last print at our price 4 ms old or less: 48 sends / 9 stopped, older 16 / 2; first print at our price: 47 / 8 and 17 / 3. A flying one is younger with chance 54 - 57 of 100, against 71 [50 .. 87] for the mark. It is the speed of the return inside the burst.
 - **Outside the order list it is not decided:** live's moments, refused ones out, within 1 s: 16.7 vs 7.0, 2.39 [0.74 .. 8.96]; 9 Dec the other way (0.39).
@@ -83,6 +84,6 @@ Own Rust, plain `rustc`: `kb/task/TK-1125/tip-quotes-verify/tq_v.rs` (output `tq
 6. `feed-lateness.md` on master: «few seconds», the unit, the coin's own crowd.
 
 ## Development paths
-1. **The follow-up, prints only:** own blow start; border 0.244 and 4 ms named beforehand with their neighbours shown beside; the measure is R beside stops, counted by different sends and coin-days; refused orders apart.
+1. **The follow-up, prints only:** own blow start; border 0.244 and 4 ms named beforehand with their neighbours shown beside; the measure is R beside stops, counted by different sends and coin-days; refused orders apart. A second border named beforehand: the mark at 0 (under 0.01), where the left-out lots lose money here.
 2. **Wait instead of skip:** the mark tells that the price is not done yet. A send held back until the return is no longer a part of the burst may keep the +47.5 R and lose the stops. Not counted.
 3. The mark as a forecast of a refusal: what a refused send does next (send again, deeper, or not at all). Not counted.
