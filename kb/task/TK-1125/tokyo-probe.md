@@ -42,3 +42,10 @@ Holds: our stack, the road, whatever stands before the exchange's gate, the gate
 ## How to run
 - `tools/p42/build-srv.sh /data/tk1125/tokyo-probe/alpha` (the binary), then from the PC `bash tools/p42/tk1125/tokyo-probe/setup.sh <address>`.
 - `bash tools/p42/tk1125/tokyo-probe/read.sh <address>` once, before the machine deletes itself: tables to `tokyo-probe/out.txt`, the probe's rows, events and clock log beside. **The recorder's files are not copied off and go with the machine.**
+
+## Dry run on srv, 26.12 (3 minutes; srv stands in Europe: **its numbers mean nothing for Tokyo**)
+- Both lines answered, no row without a 200 and two stamps; the fed test print fired a burst; the reader printed its four tables (there and back / 2: rest 117, ws 125 ms at the middle; prints 115 ms).
+- The way of the two lines differs: `fapi.binance.com` goes through CloudFront (a near edge, `x-cache: Miss`, so each request goes on to the origin), `ws-fapi.binance.com` resolves to an AWS Tokyo address. What it is from Tokyo the events file will say (`rest_headers`, `connect`).
+- Load of 174 coins (a Saturday night, quiet): recorder 12 % of one core, probe 3 %; disk 1.6 GB a day recorder, 0.13 GB prints' stamps. A rush was not measured; 3 days are 5 GB at this rate of the 55 free.
+- The coins (`pool.json`, made by `make_pool.py`): the 64 live ones whose median price step is under 0.01 %, the 150 with the most sticks of 2.5 %, BTCUSDT: 174, 89 % of the sticks of the live coins in `marks25.tsv`.
+- The binary asks for glibc 2.39, Debian 12 has 2.36: `setup.sh` ships the build side's loader, `libc`, `libm`, `libgcc_s` and the units run the binary through them (checked on srv: no library of the host is loaded). Not run on a Debian 12 machine; `setup.sh` and `read.sh` as a whole wait for the machine's address.
