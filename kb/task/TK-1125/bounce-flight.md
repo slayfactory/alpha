@@ -12,3 +12,7 @@ Owner: «надо как то придумать чтобы не втыкать�
 ## The row named before the engine turn (committed before the run)
 
 **Bounce 1 % at 8 ms** (the brief's row, kept). Prediction from item 1, written before any money: it does not beat the 2 % bounce at 8 ms, because it wins no time at the second hit and adds earlier orders. The turn runs 25 cells: bounce 0.5 / 1 / 1.5 / 2 / 3 % x flight 2 / 4 / 8 / 12 / 20 ms; two universes; 50 rows looked at.
+
+## State for a resume (removed when the report is done)
+Done: items 1, 2 (all gates equal), item 3 rows / stops / lots in `bounce-flight/f{2,4,8,12,20}/`. Running on srv: `tk1125-bounce-flight-cuts` (-> `/data/tk1125/bounce-flight/cuts.tsv`), `tk1125-bounce-flight-place` (-> `place/place.tsv` or `place/gate-third.tsv`).
+Next: copy `cuts.tsv`, `place.tsv`; `python -I tools/p42/tk1125/bounce-flight/table.py kb/task/TK-1125/bounce-flight > .../tables.md`; `alpha-look bounce-lots` (engine-like marks build) -> `concentration.tsv`, `moved.md`; write the report; delete `/dev/shm/tk1125-bounce-flight`.
