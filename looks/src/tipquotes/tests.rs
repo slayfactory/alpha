@@ -402,3 +402,24 @@ fn the_fall_and_the_deposit_go_by_time() {
     assert_eq!(n, 2);
     assert!((sum - 5.0).abs() < 1e-9);
 }
+
+#[test]
+fn only_the_takers_that_had_arrived_are_counted() {
+    use super::data::Arrival;
+    use super::enter::arrived_takers;
+    let arrival = |t, loc| Arrival {
+        t,
+        loc,
+        p: 100,
+        bm: true,
+    };
+    // a fall's takers are sales: two prints of ms 1000, one arrived by the send, one after; a buy does not count
+    let arrivals = [arrival(1_000, 1_003_000), arrival(1_000, 1_009_000)];
+    let tape = [
+        (1_000, 100, true, 50.0),
+        (1_000, 100, false, 70.0),
+        (880, 100, true, 9.0),
+    ];
+    let usd = arrived_takers(&tape, &arrivals, -1, 1_000, 1_005_000);
+    assert!((usd - 25.0).abs() < 1e-9, "{usd}");
+}

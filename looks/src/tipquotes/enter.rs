@@ -38,7 +38,10 @@ const DEPOSIT: f64 = 500.0;
 
 const ENTRIES: [&str; 2] = ["market", "post-only"];
 const STOPS: [&str; 2] = ["extreme", "quarter beyond"];
-const EXITS: [&str; 3] = ["10 s", "half back", "whole back"];
+/// The last two were added before any money was read (the verifier of H-591: the mark speaks of the next second only).
+const EXITS: [&str; 5] = ["10 s", "half back", "whole back", "1 s", "3 s"];
+/// The frozen mark first; the two added count the takers' $ of the 100 ms by their arrival: the same ratio, and the push with no book.
+const MARKS: [&str; 3] = ["reach", "reach, arrived", "push alone, arrived"];
 const SETS: [&str; 3] = ["one a stick, first", "live's moments", "third of the way"];
 
 fn price(p: i64) -> f64 {
@@ -275,8 +278,14 @@ fn enter(
 fn leave(day: &Day, prints: &[Print], s: &Send, i: &In, stop: f64, exit: usize) -> Option<Trade> {
     let buy = s.d < 0;
     let d = f64_from_i64(s.d);
-    let end = i.t + if exit == 0 { HOLD } else { WAIT };
-    let target = (exit > 0).then(|| {
+    let hold = match exit {
+        0 => HOLD,
+        3 => 1_000,
+        4 => 3_000,
+        _ => WAIT,
+    };
+    let end = i.t + hold;
+    let target = (exit == 1 || exit == 2).then(|| {
         let f = if exit == 1 { 0.5 } else { 1.0 };
         1e-8 * (f64_from_i64(s.ext) + f * f64_from_i64(s.ref_p - s.ext))
     });
@@ -321,6 +330,42 @@ fn leave(day: &Day, prints: &[Print], s: &Send, i: &In, stop: f64, exit: usize) 
     })
 }
 
+/// The takers' $ in the stick's direction of the prints of `(ts - 100, ts]` that had arrived by `at`. A print of the tape takes
+/// the arrived share of the prints of its ms, price and side (of its ms and side if none has that price; with none at all it
+/// counts when its ms is at least 10 ms before the send's).
+pub fn arrived_takers(
+    tape: &[(i64, i64, bool, f64)],
+    arrivals: &[Arrival],
+    d: i64,
+    ts: i64,
+    at: i64,
+) -> f64 {
+    let from = arrivals.partition_point(|a| a.t <= ts - 100);
+    let window: Vec<&Arrival> = arrivals
+        .iter()
+        .skip(from)
+        .take_while(|a| a.t <= ts)
+        .collect();
+    let share = |t: i64, p: Option<i64>, bm: bool| {
+        let of = window
+            .iter()
+            .filter(|a| a.t == t && a.bm == bm && p.is_none_or(|p| a.p == p));
+        let (all, here) = of.fold((0.0, 0.0), |(n, k), a| {
+            (n + 1.0, k + f64::from(u8::from(a.loc <= at)))
+        });
+        (all > 0.0).then(|| here / all)
+    };
+    tape.iter()
+        .filter(|x| x.0 > ts - 100 && x.0 <= ts && x.2 == (d < 0))
+        .map(|&(t, p, bm, usd)| {
+            let part = share(t, Some(p), bm)
+                .or_else(|| share(t, None, bm))
+                .unwrap_or_else(|| f64::from(u8::from(t <= ts - 10)));
+            usd * part
+        })
+        .sum()
+}
+
 /// Live's limit at the extreme on the same moment: sent at the send, life 5 s, live's stop, out after 10 s.
 fn live_limit(day: &Day, prints: &[Print], s: &Send) -> Option<Trade> {
     if flight::refused(prints, s.d, s.ext, s.ts) {
@@ -353,7 +398,9 @@ fn live_limit(day: &Day, prints: &[Print], s: &Send) -> Option<Trade> {
 /// One moment with everything done on it.
 struct Done {
     row: Row,
-    third: Option<usize>,
+    /// by `MARKS`: the value, and its third (0 low .. 2 high = predicted over)
+    value: [f64; 3],
+    third: [Option<usize>; 3],
     first_of_stick: bool,
     /// by entry: the $ of the lot by the extreme stop and the source of the price at arrival; `None` = no book at the send
     plan: [Option<(f64, Source)>; 2],
@@ -378,16 +425,49 @@ pub struct Inputs<'a> {
     pub ticks: Option<&'a Path>,
 }
 
-/// The third of `reach` by the frozen borders of the moment's kind and step class: 0 low, 2 high.
-fn third_of(b: &HashMap<(u8, bool, &'static str), (f64, f64)>, r: &Row) -> Option<usize> {
-    let &(lo, hi) = b.get(&(r.kind, r.step < 0.01, "reach"))?;
-    let v = r.m.reach;
+/// The third of a value between two borders: 0 low, 2 high.
+fn third_of(v: f64, borders: Option<&(f64, f64)>) -> Option<usize> {
+    let &(lo, hi) = borders?;
     (!v.is_nan()).then(|| usize::from(v > lo) + usize::from(v > hi))
+}
+
+/// The thirds of every moment: of `reach` by H-591's frozen borders, of the added marks by borders over all the moments here, by
+/// kind and step class.
+fn set_thirds(done: &mut [Done], frozen: &HashMap<(u8, bool, &'static str), (f64, f64)>) {
+    let mut own: HashMap<(u8, bool, usize), (f64, f64)> = HashMap::new();
+    for mark in 1..MARKS.len() {
+        for kind in [2, 3] {
+            for fine in [true, false] {
+                let mut v: Vec<f64> = done
+                    .iter()
+                    .filter(|x| x.row.kind == kind && (x.row.step < 0.01) == fine)
+                    .filter_map(|x| x.value.get(mark).copied())
+                    .filter(|v| !v.is_nan())
+                    .collect();
+                v.sort_by(f64::total_cmp);
+                own.insert(
+                    (kind, fine, mark),
+                    (
+                        stats::quantile(&v, 1.0 / 3.0),
+                        stats::quantile(&v, 2.0 / 3.0),
+                    ),
+                );
+            }
+        }
+    }
+    for x in done {
+        let (kind, fine) = (x.row.kind, x.row.step < 0.01);
+        let [reach, arrived, push] = x.value;
+        x.third = [
+            third_of(reach, frozen.get(&(kind, fine, "reach"))),
+            third_of(arrived, own.get(&(kind, fine, 1))),
+            third_of(push, own.get(&(kind, fine, 2))),
+        ];
+    }
 }
 
 /// What every coin-day is marked by.
 struct Shared {
-    borders: HashMap<(u8, bool, &'static str), (f64, f64)>,
     /// (coin, t0) -> the ms and kind of the stick's first moment
     firsts: HashMap<(String, i64), (i64, u8)>,
     outcomes: bool,
@@ -435,6 +515,16 @@ fn coin_day(
         let end = row.ts + if outcomes { WAIT + 5_000 } else { OURS_LIFE };
         let prints = data::tape(&mut tape, row.ts - 1_000, end + 2_000);
         let seen = known(&files, &s);
+        let (slice, usd, bm) = tape.slice_usd_bm(row.ts - 100, row.ts + 1, row.ts - 100);
+        let window: Vec<(i64, i64, bool, f64)> = slice
+            .t
+            .iter()
+            .zip(&slice.pe8)
+            .zip(&bm)
+            .zip(&usd)
+            .map(|(((&t, &p), &bm), &usd)| (t, p, bm, usd))
+            .collect();
+        let taker = arrived_takers(&window, &arrivals, row.d, row.ts, at);
         let mut plan = [None, None];
         let mut trades = vec![None; ENTRIES.len() * STOPS.len() * EXITS.len()];
         if let Some(seen) = &seen {
@@ -461,7 +551,12 @@ fn coin_day(
         }
         out.push(Done {
             row: row.clone(),
-            third: third_of(&shared.borders, row),
+            value: [
+                row.m.reach,
+                fresh::over(row.m.money, taker),
+                fresh::over(1.0, taker),
+            ],
+            third: [None; 3],
             first_of_stick: shared.firsts.get(&(row.coin.clone(), row.t0))
                 == Some(&(row.ts, row.kind)),
             plan,
@@ -673,9 +768,13 @@ fn strata<'a>(lots: &[Lot<'a>], cuts: &Cuts) -> Vec<(String, Vec<Lot<'a>>)> {
 
 const THIRDS: [&str; 3] = ["low", "middle", "high"];
 
-fn lots_of<'a>(done: &'a [Done], set: usize, third: usize, v: usize) -> Vec<Lot<'a>> {
+fn of_third(x: &Done, mark: usize, third: usize) -> bool {
+    x.third.get(mark).copied().flatten() == Some(third)
+}
+
+fn lots_of<'a>(done: &'a [Done], set: usize, mark: usize, third: usize, v: usize) -> Vec<Lot<'a>> {
     done.iter()
-        .filter(|x| in_set(x, set) && x.third == Some(third))
+        .filter(|x| in_set(x, set) && of_third(x, mark, third))
         .filter_map(|x| {
             x.trades
                 .get(v)
@@ -709,9 +808,9 @@ fn tables(done: &[Done]) -> Result<String> {
     };
     let mut t = String::from("# H-593 reading\n\n## The bar (one a stick, market, stop at the extreme, 10 s, high third of `reach`)\n\n");
     let v = variant(0, 0, 0);
-    let high = lots_of(done, 0, 2, v);
-    let mut rest = lots_of(done, 0, 0, v);
-    rest.extend(lots_of(done, 0, 1, v));
+    let high = lots_of(done, 0, 0, 2, v);
+    let mut rest = lots_of(done, 0, 0, 0, v);
+    rest.extend(lots_of(done, 0, 0, 1, v));
     let (r, lo, hi) = r_band(&high);
     let (d, dlo, dhi) = r_over(&high, &rest);
     writeln!(
@@ -731,10 +830,10 @@ fn tables(done: &[Done]) -> Result<String> {
             for (stop, sn) in STOPS.iter().enumerate() {
                 for (exit, xn) in EXITS.iter().enumerate() {
                     for (third, tn) in THIRDS.iter().enumerate() {
-                        let lots = lots_of(done, set, third, variant(entry, stop, exit));
+                        let lots = lots_of(done, set, 0, third, variant(entry, stop, exit));
                         let all: Vec<&Done> = done
                             .iter()
-                            .filter(|x| in_set(x, set) && x.third == Some(third))
+                            .filter(|x| in_set(x, set) && of_third(x, 0, third))
                             .collect();
                         for (stratum, part) in strata(&lots, &cuts) {
                             // every stratum for the plain stop and way out only
@@ -758,6 +857,7 @@ fn tables(done: &[Done]) -> Result<String> {
             }
         }
     }
+    added_rows(&mut t, done)?;
     t.push_str("\n## On one 500 $ deposit (one a stick; high third; stop at the extreme, 10 s)\n\n| what | lots offered | lots taken | $ |\n|---|---|---|---|\n");
     let tuple = |t: &Trade| (t.t_in, t.t_out, t.usd, t.pnl);
     let live: Vec<_> = done
@@ -773,7 +873,7 @@ fn tables(done: &[Done]) -> Result<String> {
     };
     show("live's limit on live's moments", live.clone())?;
     for (entry, en) in ENTRIES.iter().enumerate() {
-        let ours: Vec<_> = lots_of(done, 0, 2, variant(entry, 0, 0))
+        let ours: Vec<_> = lots_of(done, 0, 0, 2, variant(entry, 0, 0))
             .iter()
             .map(|l| tuple(&l.t))
             .collect();
@@ -785,13 +885,47 @@ fn tables(done: &[Done]) -> Result<String> {
     Ok(t)
 }
 
+/// The rows by the two added marks: stop at the extreme, the three way outs by the clock.
+fn added_rows(t: &mut String, done: &[Done]) -> Result<()> {
+    writeln!(
+        t,
+        "\n## Added before the reading: the takers' $ counted by arrival (stop at the extreme)\n\n| mark | moments | entry | way out | third {HEAD}\n|{}|",
+        "---|".repeat(19)
+    )?;
+    for (mark, mn) in MARKS.iter().enumerate().skip(1) {
+        for (set, name) in SETS.iter().enumerate() {
+            for (entry, en) in ENTRIES.iter().enumerate() {
+                for exit in [0, 3, 4] {
+                    let xn = EXITS.get(exit).copied().unwrap_or("?");
+                    for (third, tn) in THIRDS.iter().enumerate() {
+                        let lots = lots_of(done, set, mark, third, variant(entry, 0, exit));
+                        let all: Vec<&Done> = done
+                            .iter()
+                            .filter(|x| in_set(x, set) && of_third(x, mark, third))
+                            .collect();
+                        writeln!(
+                            t,
+                            "| {mn} | {name} | {en} | {xn} | {tn} {}",
+                            line(&lots, &all)
+                        )?;
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn blind(done: &[Done]) -> Result<String> {
-    let mut t = String::from("# H-593 blind: what is known before any money\n\nMarket orders, the lot by the stop at the extreme.\n\n| moments | third of `reach` | moments | with a market order | lot $: 10 % / half / 90 % | at the cap, of 100 | price at arrival from the book / best quotes / prints | R a lot detectable above zero, 80 % power, sd 1 / 2 (model, clustering x 1.5) |\n|---|---|---|---|---|---|---|---|\n");
-    for (set, name) in SETS.iter().enumerate() {
+    let mut t = String::from("# H-593 blind: what is known before any money\n\nMarket orders, the lot by the stop at the extreme.\n\n| mark | moments | third | moments | with a market order | lot $: 10 % / half / 90 % | at the cap, of 100 | price at arrival from the book / best quotes / prints | R a lot detectable above zero, 80 % power, sd 1 / 2 (model, clustering x 1.5) |\n|---|---|---|---|---|---|---|---|---|\n");
+    for (mark, (set, name)) in
+        (0..MARKS.len()).flat_map(|m| SETS.iter().enumerate().map(move |s| (m, s)))
+    {
+        let mn = MARKS.get(mark).copied().unwrap_or("?");
         for (third, tn) in THIRDS.iter().enumerate() {
             let of: Vec<&Done> = done
                 .iter()
-                .filter(|x| in_set(x, set) && x.third == Some(third))
+                .filter(|x| in_set(x, set) && of_third(x, mark, third))
                 .collect();
             let plans: Vec<(f64, Source)> = of
                 .iter()
@@ -803,7 +937,7 @@ fn blind(done: &[Done]) -> Result<String> {
             let detect = |sd: f64| 2.8 * sd * (1.5_f64 / n).sqrt();
             writeln!(
                 t,
-                "| {name} | {tn} | {} | {} | {:.0} / {:.0} / {:.0} | {:.0} | {} / {} / {} | {:.2} / {:.2} |",
+                "| {mn} | {name} | {tn} | {} | {} | {:.0} / {:.0} / {:.0} | {:.0} | {} / {} / {} | {:.2} / {:.2} |",
                 of.len(),
                 plans.len(),
                 stats::quantile(&lots, 0.1),
@@ -822,20 +956,23 @@ fn blind(done: &[Done]) -> Result<String> {
 }
 
 fn dump(done: &[Done]) -> Result<String> {
-    let mut t = String::from("day\tcoin\td\tkind\tfirst\tt0\tts\treach\tthird\tentry\tstop\texit\tusd\tpnl\tt_in\tt_out\tagainst\tstopped_ms\n");
+    let mut t = String::from("day\tcoin\td\tkind\tfirst\tt0\tts\treach\treach_arrived\tpush_arrived\tthirds\tentry\tstop\texit\tusd\tpnl\tt_in\tt_out\tagainst\tstopped_ms\n");
     for x in done {
         let r = &x.row;
+        let [reach, arrived, push] = x.value;
+        let thirds = x
+            .third
+            .map(|t| t.map_or("-".to_string(), |t| t.to_string()))
+            .join("");
         let head = format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{reach}\t{arrived}\t{push}\t{thirds}",
             r.day,
             r.coin,
             r.d,
             r.kind,
             u8::from(x.first_of_stick),
             r.t0,
-            r.ts,
-            r.m.reach,
-            x.third.map_or(-1, |t| i64::try_from(t).unwrap_or(-1))
+            r.ts
         );
         let mut put = |entry: &str, stop: &str, exit: &str, l: &Trade| {
             writeln!(
@@ -893,11 +1030,7 @@ pub fn run(
             *at = (r.ts, r.kind);
         }
     }
-    let shared = Shared {
-        borders,
-        firsts,
-        outcomes,
-    };
+    let shared = Shared { firsts, outcomes };
     let mut by_day: BTreeMap<(i64, String), Vec<&Row>> = BTreeMap::new();
     for r in &rows {
         by_day.entry((r.day, r.coin.clone())).or_default().push(r);
@@ -927,6 +1060,7 @@ pub fn run(
     });
     let (mut done, failed): (Vec<Done>, Vec<String>) =
         got.into_inner().ok().context("a thread died")?;
+    set_thirds(&mut done, &borders);
     done.sort_by(|a, b| {
         (a.row.ts, &a.row.coin, a.row.kind).cmp(&(b.row.ts, &b.row.coin, b.row.kind))
     });

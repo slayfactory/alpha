@@ -22,4 +22,11 @@ Owner: «ищем взлом для вот этой стратегии где к
 - **The bar:** one a stick, market, stop at the extreme, 10 s, the high third of `reach`: R a lot above zero with its 95 % band by coin-days, and above the other two thirds together (the difference's band above zero).
 - **Guess:** not met. R a lot of the high third between -0.10 and +0.05: the entry is already well off the extreme (a third of the way, or 2 %), so the stop is far and the fees and the spread eat the small return. Post-only fills mostly when the price goes back to the extreme, so it reads like live's limit, not better.
 
+## Added 26.12, before any money was read (the verifier of H-591)
+
+The high third of `reach` goes on in 3.4 of 100 within 1 s but in 41.7 within 60 s (live's moments 0.0 and 27.3): the mark says nobody is pushing this second, not that the stick is over. The frozen rows and bar stand. Beside them:
+
+1. **Way out 1 s and 3 s** after the fill, as well as 10 s.
+2. **The takers' $ counted by their arrival** (prints of the 100 ms that had arrived at the send): `reach` with it, and **the push alone** (those $, no book; its B is 3.17 against 2.67) in place of `reach`, the high third = the least push. Third borders by kind and step class over all moments, blind.
+
 Code `looks/src/tipquotes/enter.rs` (`alpha-look tip-quotes --stage enter-blind | enter-read`); the books recut with 65 s past the last moment (`fresh_book.sh`, `AFTER=65000`). Speed base: H-591's marks 19 s and reading 16 s on 8 threads; lever: the cut, no engine run.
