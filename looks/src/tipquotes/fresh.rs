@@ -76,8 +76,7 @@ pub fn windows(of: &[(Stick, Vec<Moment>)], after: i64) -> Vec<Window> {
 /// Rebuild one coin-day's book from the CSV on stdin; `quotes` = the cut of the same day's best quotes, for the gate.
 pub fn cut(
     sticks: &[Stick],
-    coin: &str,
-    day: i64,
+    (coin, day): (&str, i64),
     ticks: Option<&Path>,
     quotes: &Path,
     out: &Path,

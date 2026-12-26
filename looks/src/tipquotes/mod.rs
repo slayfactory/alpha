@@ -147,8 +147,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::CutTrades => cut::trades(&ten(a)?, coin()?, day()?, &a.out, stdin()),
         Stage::BookCut => fresh::cut(
             &ten(a)?,
-            coin()?,
-            a.day.context("--day")?,
+            (coin()?, a.day.context("--day")?),
             a.ticks.as_deref(),
             &a.quotes,
             &a.out,
