@@ -8,15 +8,16 @@
 # The site on one clock: P=/dev/shm/tk1125-one-clock CELL=3404 (`../one-clock/run.sh`).
 # Item 10: the same with OUT=out-beyond BIN=$P/bin/alpha-wickentry-beyond WALK=--beyond-after (exits past the 10 % band at the book after).
 set -eu
-P=${P:-/data/tk1125/lev2}; CELL=${CELL:-1504}; T=/data/tk1125/thin-window; L=/data/tk1125/line-wait; BIN=${BIN:-$P/bin/alpha-wickentry}; S=${S:-/dev/shm/tk1125-lev2-store}; NAMES=${NAMES:-$T/names.tsv}
+P=${P:-/data/tk1125/lev2}; CELL=${CELL:-1504}; T=/data/tk1125/thin-window; L=${L:-/data/tk1125/line-wait}; BIN=${BIN:-$P/bin/alpha-wickentry}; S=${S:-/dev/shm/tk1125-lev2-store}; NAMES=${NAMES:-$T/names.tsv}
 cd $P
 O=${OUT:-out}
-rm -rf $S $O
-cp -as /data/tk1125/book-store $S
+rm -rf $O
+[ -n "${KEEP_S:-}" ] || rm -rf $S
+[ -d $S ] || cp -as /data/tk1125/book-store $S
 printf 'AKEUSDT\t1793897997398\n' > arrival.tsv
 $BIN book store --list arrival.tsv --store $S --threads 2 --streams 1
 # the step filter reads the day before itself, so it takes the own-day tick files (ctx-db holds them already shifted)
-C=/data/tk1125/blow-elsewhere/ctx
+C=${C:-/data/tk1125/blow-elsewhere/ctx}
 ticks="$C/2026-10/ticks.tsv $C/2026-11/ticks.tsv $C/2026-12/ticks.tsv"
 base=""
 for p in 0 500 250 750; do base="$base $L/run/p$p"; done
@@ -71,6 +72,6 @@ wait $p1 || { cat $O-r1.log; exit 1; }
 wait $p2 || { cat $O-r2.log; exit 1; }
 cat $O-r1.log $O-r2.log
 echo "r1 + r2 wall $(( $(date +%s) - s )) s"
-rm -rf $S
+[ -n "${KEEP_S:-}" ] || rm -rf $S
 du -sh $P; df -h / | tail -1
 echo DONE

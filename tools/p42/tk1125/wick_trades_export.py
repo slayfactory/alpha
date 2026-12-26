@@ -45,6 +45,8 @@ MIN_MS = 60_000
 PRE_MIN, POST_MIN, WARM_MIN = 1440, 60, 45      # the file holds a day of minute bars before the entry minute and an hour after the exit minute; 45 more minutes before it warm up NATR30 (cut off)
 BK_PRE_MS, BK_POST_MS = 5 * MIN_MS, 2 * MIN_MS   # the tick file of a fill: 5 min before the entry .. 2 min after the exit (the wick comes seconds before the fill; the smoke's 15 + 5 min gave 1.9 MB a file)
 STAKE_E6 = int(POS * 1e6)
+END = os.environ.get("WICK_END", "2026-12-18")  # the last day of the retune books («Мелкий шаг», «4 мс»): their period lines
+END_RU = ".".join(END.split("-")[::-1])
 LAST_DAY = 20_818                  # 2026-12-31 as an epoch day: the tick store of month C (14.11 - 18.12.2026) is read past coin_fit.DAY1 (13.11.2026); a day with no file stays missing
 CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window's filter this long before the window start D
 CTR_STEP_MS = 1000               # coin_fit.STEP
@@ -74,7 +76,7 @@ RETUNE_KIND = {0: "maker at the target", 1: "taker at arming", 3: "end of tape",
 # the 0.25-s MACD series the engine dumped (`--dump-bars`: close, macd, signal, hist) from 60 s before the entry to 60 s after the exit. The cell ids are the combos' (`kb/task/TK-1125/macd-exit/combos/combos-cells-H-J.tsv`; the stop cell 1001 = grid 2, id 1).
 MACD_BARS_MS = 250                    # the default bar of the series, ms (macd.rs BUCKET_MS); a layer with `mw` names its own in `bar_ms`
 MACD_PRE_MS, MACD_POST_MS = 60_000, 60_000   # a lot's slice of the stretch: 60 s before its entry .. 60 s after its exit (barsdump.rs PRE_MS / POST_MS)
-MACD_SPEC = dict(macd=True, phase=0, period="закрытия позиций 01.10.2026 00:00 – 18.12.2026 23:59 UTC (месяцы настройки)", months=())
+MACD_SPEC = dict(macd=True, phase=0, period=f"закрытия позиций 01.10.2026 00:00 – {END_RU} 23:59 UTC (месяцы настройки)", months=())
 RETUNE.update({
     "mo": dict(MACD_SPEC, cell=0, book="OFF", what="OFF: книга run J (edge:0) без выхода по MACD, выход лимитом на центре"),
     "ms": dict(MACD_SPEC, cell=1001, book="OFF + stop 0,1 % / 10 с", what="OFF + стоп (лучший из стопов по доходности / просадке): стоп на 0,1 % за экстремумом окна позиции, окно без стопа 10 с после каждой лимитки стороны"),
@@ -144,8 +146,8 @@ LAYERS = {
     "mc4": ("wk-macd-c4", "Фитили · MACD · H-J C4 best · 01.10 – 18.12.2026", "MACD-комбо, хост H-J: C4 best (трейл MACD 6/39/21 или тейк), фаза 0, месяцы настройки 01.10 – 18.12.2026"),
     "mp": ("wk-macd-p", "Фитили · MACD · слом тренда · 01.10 – 18.12.2026", "Выход по слому тренда гистограммы (правило P), 0,25 с, 6 / 52 / 21, фаза 0, без LYNUSDT"),
     "mn": ("wk-macd-n", "Фитили · MACD · новый импульс · 01.10 – 18.12.2026", "Выход 6 / 52 / 21 для всех, повторный вход только на новом импульсе, фаза 0, без LYNUSDT"),
-    "w4": ("wk-line4", "Фитили · линия 4 мс · 01.10 – 18.12.2026", "Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42, реальная цена, сетка 1 из 4"),
-    "w5": ("wk-step", "Фитили · мелкий шаг · 01.10 – 18.12.2026", "Тот же вход, что «4 мс», на всех монетах с шагом цены меньше 0,01 % цены, сетка 1 из 4"),
+    "w4": ("wk-line4", f"Фитили · линия 4 мс · 01.10 – {END_RU}", "Линия 4 мс: лимитка на экстремуме выноса, выход по слому MACD 12 / 104 / 42, реальная цена, сетка 1 из 4"),
+    "w5": ("wk-step", f"Фитили · мелкий шаг · 01.10 – {END_RU}", "Тот же вход, что «4 мс», на всех монетах с шагом цены меньше 0,01 % цены, сетка 1 из 4"),
     "mh": ("wk-macd-s", "Фитили · MACD · плюс ведём · 01.10 – 18.12.2026", "Новый импульс; на сломе минус закрывается, плюс ведётся до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль, фаза 0, без LYNUSDT"),
 }
 # the exit kinds of the layers -> (kind code, the label of the «Тип выхода» column, the role / label of the exit order, its type)
@@ -1020,7 +1022,7 @@ def macd_note(layer):
     """The header line of a MACD layer (`sub`): what the book is, what a row is, what the histogram is."""
     r = RETUNE[layer]
     if r.get("lots"):
-        return f"{r.get('head', 'Линия 4 мс')}, ячейка {r['cell']}, сетка 1 из 4, {r['what']}; один депозит 500 $, без LYNUSDT; входы 01.10 – 18.12.2026"
+        return f"{r.get('head', 'Линия 4 мс')}, ячейка {r['cell']}, сетка 1 из 4, {r['what']}; один депозит 500 $, без LYNUSDT; входы 01.10 – {END_RU}"
     return (f"MACD-комбо (kb/task/TK-1125/macd-exit.md § 8), хост H-J = книга run J (edge:0), ячейка {r['cell']}, фаза 0, {r['period']}; {r['what']}; без LYNUSDT (весь период){'' if 'fc=' in r['what'] else ', лимит на объём исполнения не применён'}; строка = позиция движка (все лоты монеты и стороны до нуля), раскрывается в лоты · "
             f"под ценой лота — гистограмма MACD на свечах {str(r.get('bar_ms', MACD_BARS_MS) / 1000).replace('.', ',')} с (закрытие свечи = последняя сделка, пустая свеча повторяет закрытие; зелёная > 0, красная < 0) от 60 с до входа до 60 с после выхода; числа — движка (`--dump-bars`), страница ничего не считает · "
             "метки: вход, выход, конец окна без стопа (только у ячейки со стопом) · метки маржи и «принудительно» — как в wk-rh · "
@@ -1047,7 +1049,7 @@ def retune_book_check(spec, F):
 def retune_block_ms(spec):
     """(block key, (lo ms, hi ms)) of the three tune blocks, GMT+4 days as the engine's `--blocks` (2026-10-01 .. 2026-12-18)."""
     out = []
-    for k, a, b in (("2026-10", "2026-10-01", "2026-10-31"), ("2026-11", "2026-11-01", "2026-11-30"), ("2026-12", "2026-12-01", "2026-12-18")):
+    for k, a, b in (("2026-10", "2026-10-01", "2026-10-31"), ("2026-11", "2026-11-01", "2026-11-30"), ("2026-12", "2026-12-01", END)):
         lo = int(dt.datetime.strptime(a, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
         hi = int(dt.datetime.strptime(b, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() * 1000) + DAY_MS
         out.append((k, (lo, hi)))
@@ -1368,7 +1370,7 @@ def main():
                                    centre_at_placement_equals_stored_page=sum(x["cen_page"] for x in evs), level_equals_stored_exact=sum(x["lvl_exact"] for x in evs), level_equals_stored_page=sum(x["lvl_page"] for x in evs),
                                    level_within_1_tick_page=sum(x["lvl_near"] for x in evs), entry_print_in_tape=sum(x["ent_print"] for x in evs), knots_total=sum(x["n_knots"] for x in evs), knots_max=max([x["n_knots"] for x in evs] or [0]),
                                    placements_total=sum(x["n_pl"] for x in evs))
-        mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-10-01", hi="2026-12-18", period=RETUNE[L]["period"]) if L in RETUNE else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
+        mo = WALK_MONTH[WALK[L]["month"]] if L in WALK else dict(lo="2026-10-01", hi=END, period=RETUNE[L]["period"]) if L in RETUNE else dict(lo="2026-09-14", hi="2026-11-13", period="входы 14.09.2026 00:00 UTC – 13.11.2026 23:59 UTC")
         idx = dict(v=ver, feats=[], kinds=kinds_used, periods={PER: tab}, k=0, silhouette=None, clusters=[], lo=mo["lo"], hi=mo["hi"], live_hi=None, live_ms=None, note=note,
                    sub=f"фитили · {note} · лонг и шорт · время GMT+4", cols=COLS + (["ep"] if L in WALK or L in RETUNE else []), trades=rows, margin=500, lev=1,
                    layer=dict(id=L, title=tab, source=os.path.basename(spec_of[L]["dir"]) if L != "base" else os.path.basename(a.base_fills), period=mo["period"]), checks=checks)
