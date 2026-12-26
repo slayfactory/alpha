@@ -163,34 +163,54 @@ gate: live, fine step, no deposit: 404.8 lots and 911.1 $ a grid (split-entry: 4
 
 | set | control | row | less live, $ [95 % by days] | the true row less live |
 |---|---|---|---|---|
-| fine | depths dealt within the day (100) | a: one limit at the depth | middle +12 [-22 .. +42], 88 of 100 reach it | -9 |
+| fine | depths dealt within the day, copies apart (100) | a: one limit at the depth | middle +13 [-27 .. +40], 89 of 100 reach it | -9 |
+| fine | depths dealt by stick within the day (100) | a: one limit at the depth | middle +9 [-44 .. +71], 68 of 100 reach it | -9 |
+| fine | depths dealt by stick within the day and the step class (100) | a: one limit at the depth | middle +19 [-50 .. +70], 76 of 100 reach it | -9 |
 | fine | the same on the not-thin | a: one limit at the depth | -434 [-714 .. -173] | -9 |
 | fine | a fixed depth, 2.625 % | a: one limit at the depth | +28 [-104 .. +144] | -9 |
-| fine | depths dealt within the day (100) | b: three parts (named) | middle +37 [+20 .. +48], 73 of 100 reach it | +32 |
+| fine | depths dealt within the day, copies apart (100) | b: three parts (named) | middle +36 [+18 .. +52], 76 of 100 reach it | +32 |
+| fine | depths dealt by stick within the day (100) | b: three parts (named) | middle +35 [+5 .. +70], 55 of 100 reach it | +32 |
+| fine | depths dealt by stick within the day and the step class (100) | b: three parts (named) | middle +38 [+3 .. +65], 67 of 100 reach it | +32 |
 | fine | the same on the not-thin | b: three parts (named) | -245 [-434 .. -73] | +32 |
 | fine | a fixed depth, 2.625 % | b: three parts (named) | +47 [-56 .. +139] | +32 |
-| fine | depths dealt within the day (100) | c: five parts | middle +38 [+19 .. +48], 88 of 100 reach it | +28 |
+| fine | depths dealt within the day, copies apart (100) | c: five parts | middle +36 [+20 .. +51], 85 of 100 reach it | +28 |
+| fine | depths dealt by stick within the day (100) | c: five parts | middle +36 [+4 .. +68], 67 of 100 reach it | +28 |
+| fine | depths dealt by stick within the day and the step class (100) | c: five parts | middle +37 [+2 .. +67], 68 of 100 reach it | +28 |
 | fine | the same on the not-thin | c: five parts | -231 [-416 .. -59] | +28 |
 | fine | a fixed depth, 2.625 % | c: five parts | +43 [-64 .. +136] | +28 |
-| fine | depths dealt within the day (100) | e: half first, two quarters | middle +44 [+28 .. +53], 83 of 100 reach it | +36 |
+| fine | depths dealt within the day, copies apart (100) | e: half first, two quarters | middle +43 [+27 .. +56], 83 of 100 reach it | +36 |
+| fine | depths dealt by stick within the day (100) | e: half first, two quarters | middle +42 [+15 .. +72], 60 of 100 reach it | +36 |
+| fine | depths dealt by stick within the day and the step class (100) | e: half first, two quarters | middle +45 [+14 .. +68], 70 of 100 reach it | +36 |
 | fine | the same on the not-thin | e: half first, two quarters | -222 [-397 .. -65] | +36 |
 | fine | a fixed depth, 2.625 % | e: half first, two quarters | +53 [-40 .. +140] | +36 |
-| fine | depths dealt within the day (100) | f: limit at the extreme, stop at the depth | middle +56 [+38 .. +75], 98 of 100 reach it | +35 |
+| fine | depths dealt within the day, copies apart (100) | f: limit at the extreme, stop at the depth | middle +58 [+36 .. +79], 98 of 100 reach it | +35 |
+| fine | depths dealt by stick within the day (100) | f: limit at the extreme, stop at the depth | middle +56 [+21 .. +93], 90 of 100 reach it | +35 |
+| fine | depths dealt by stick within the day and the step class (100) | f: limit at the extreme, stop at the depth | middle +46 [+9 .. +90], 69 of 100 reach it | +35 |
 | fine | the same on the not-thin | f: limit at the extreme, stop at the depth | +14 [-4 .. +38] | +35 |
 | fine | a fixed depth, 2.625 % | f: limit at the extreme, stop at the depth | +60 [-8 .. +131] | +35 |
-| every | depths dealt within the day (100) | a: one limit at the depth | middle +7 [-64 .. +59], 71 of 100 reach it | -15 |
+| every | depths dealt within the day, copies apart (100) | a: one limit at the depth | middle -1 [-46 .. +73], 65 of 100 reach it | -15 |
+| every | depths dealt by stick within the day (100) | a: one limit at the depth | middle +6 [-98 .. +156], 66 of 100 reach it | -15 |
+| every | depths dealt by stick within the day and the step class (100) | a: one limit at the depth | middle +6 [-114 .. +111], 63 of 100 reach it | -15 |
 | every | the same on the not-thin | a: one limit at the depth | -373 [-822 .. +55] | -15 |
 | every | a fixed depth, 2.625 % | a: one limit at the depth | -54 [-287 .. +165] | -15 |
-| every | depths dealt within the day (100) | b: three parts (named) | middle +23 [-12 .. +53], 56 of 100 reach it | +18 |
+| every | depths dealt within the day, copies apart (100) | b: three parts (named) | middle +21 [-5 .. +52], 63 of 100 reach it | +18 |
+| every | depths dealt by stick within the day (100) | b: three parts (named) | middle +21 [-37 .. +89], 53 of 100 reach it | +18 |
+| every | depths dealt by stick within the day and the step class (100) | b: three parts (named) | middle +27 [-41 .. +71], 60 of 100 reach it | +18 |
 | every | the same on the not-thin | b: three parts (named) | -170 [-471 .. +119] | +18 |
 | every | a fixed depth, 2.625 % | b: three parts (named) | +10 [-170 .. +186] | +18 |
-| every | depths dealt within the day (100) | c: five parts | middle +19 [-15 .. +45], 4 of 100 reach it | +42 |
+| every | depths dealt within the day, copies apart (100) | c: five parts | middle +17 [-9 .. +53], 7 of 100 reach it | +42 |
+| every | depths dealt by stick within the day (100) | c: five parts | middle +18 [-39 .. +82], 22 of 100 reach it | +42 |
+| every | depths dealt by stick within the day and the step class (100) | c: five parts | middle +23 [-38 .. +72], 21 of 100 reach it | +42 |
 | every | the same on the not-thin | c: five parts | -162 [-471 .. +136] | +42 |
 | every | a fixed depth, 2.625 % | c: five parts | +3 [-182 .. +188] | +42 |
-| every | depths dealt within the day (100) | e: half first, two quarters | middle +32 [+4 .. +58], 1 of 100 reach it | +61 |
+| every | depths dealt within the day, copies apart (100) | e: half first, two quarters | middle +33 [+3 .. +58], 1 of 100 reach it | +61 |
+| every | depths dealt by stick within the day (100) | e: half first, two quarters | middle +34 [-26 .. +92], 19 of 100 reach it | +61 |
+| every | depths dealt by stick within the day and the step class (100) | e: half first, two quarters | middle +34 [-20 .. +79], 16 of 100 reach it | +61 |
 | every | the same on the not-thin | e: half first, two quarters | -129 [-403 .. +133] | +61 |
 | every | a fixed depth, 2.625 % | e: half first, two quarters | -5 [-199 .. +174] | +61 |
-| every | depths dealt within the day (100) | f: limit at the extreme, stop at the depth | middle +73 [+33 .. +130], 8 of 100 reach it | +108 |
+| every | depths dealt within the day, copies apart (100) | f: limit at the extreme, stop at the depth | middle +77 [+36 .. +123], 18 of 100 reach it | +108 |
+| every | depths dealt by stick within the day (100) | f: limit at the extreme, stop at the depth | middle +69 [+4 .. +151], 23 of 100 reach it | +108 |
+| every | depths dealt by stick within the day and the step class (100) | f: limit at the extreme, stop at the depth | middle +78 [-9 .. +181], 34 of 100 reach it | +108 |
 | every | the same on the not-thin | f: limit at the extreme, stop at the depth | -33 [-155 .. +47] | +108 |
 | every | a fixed depth, 2.625 % | f: limit at the extreme, stop at the depth | +129 [-19 .. +306] | +108 |
 
