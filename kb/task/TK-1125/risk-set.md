@@ -54,16 +54,23 @@ Code: `alpha-look risk-set` (`looks/src/riskset/`), data and lots on srv `/data/
 `risk-set/counts.tsv`. Glue: `tools/p42/tk1125/risk-set/data.sh`. No engine turn: stored lots, walks and books.
 
 **LST (all three) against the base, fine step:** $ 905 against 949; largest fall 32 against 52 $; sum of the minuses -441
-against -1 002 $; worst lot -17.4 both; live made smaller to a 32 $ fall gives 579 $. Every contract: 1 262 against 1 259 $,
-fall 80 against 143 $, minuses -1 401 against -3 081 $, live at that fall 699 $. The paired difference to the base spans zero
-in both (-169 / +85 and -218 / +221).
+against -1 002 $; worst lot -17.4 both; live made smaller to a 32 $ fall gives 579 $ [+245 .. +643] over it in 3-day blocks;
+the fall is 0.50 of live's [0.35 .. 0.63], smaller in every draw; every contract 0.59 [0.35 .. 0.79] (the critic's draws).
+Live made smaller to the same fall has minuses of -611 $: LS (-603) is level with it, LST (-441) is 28 % under. Pluses over
+minuses 1.95 (live) / 2.52 (LS) / 3.05 (LST). Every contract: 1 262 against 1 259 $, fall 80 against 143 $, minuses -1 401
+against -3 081 $, live at that fall 699 $. The income is not told apart from live's (-169 .. +85, -218 .. +221): that it is kept
+is not shown.
 
 **The thesis against the pairs.** On the fall LST is below every single lever in both steps (fine 32 against 42 / 50 / 42,
 every contract 80 against 98 / 99 / 128). It is not below every pair: LS has the same 32 $ on the fine step and 68 $ against
-LST's 80 on every contract. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots.
+LST's 80 on every contract. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots,
+at the cost of the mean win: 1.77 -> 1.40 R, win over loss 1.63 -> 1.41, lots over 10 $ 66 -> 41, the best lot 50 -> 30 $; the
+mean R of a lot stays. It takes nothing off the largest fall, but the five deepest go 26 -> 21 $.
 
 **Long and short move apart.** Fine step, LST against base: long 392 against 522 $ (-130 [-232 / -33]), short 514 against
-427 $ (+87 [-10 / +187]). Every contract: long -202 [-371 / -36], short +204 [+57 / +358].
+427 $ (+87 [-10 / +187]). Every contract: long -202 [-371 / -36], short +204 [+57 / +358]. The long loss is October alone
+(-129 / -1 / 0 by month); at an equal fall the longs earn more than live's (392 against 288 $). A set on shorts alone would be
+a choice after the look.
 
 **Without 22 - 24 October:** fine step LST 813 $ at a fall of 21 (live at that fall 435); L alone no longer cuts the fine-step
 fall there (42 against the base's 41).
@@ -175,6 +182,8 @@ same days, 3-day blocks, 5 / 50 / 95 %. «Worst 7 days» 0 = no 7 days in a row 
 
 ### (d) 2x size, no reinvesting (the same lots, sizes doubled, 1 000 $ may stand)
 
+The stored result is doubled, the exit is not walked again for twice the size; the worst lot is then -35 $, 7 % of the deposit.
+
 | row | fine: fall of 500 $ by closed trades | fine: deepest open mark under the closed high | every: closed | every: open mark |
 |---|---|---|---|---|
 | base | 21.0 % | 106 $ (21.1 %) | 57.3 % | 286 $ (57.3 %) |
@@ -238,6 +247,10 @@ The switch of `index.html` to `next.html` is not done: it waits for the verifier
 
 ## What is not checked
 
+- 47 of the 179 takes a grid fill in the ms the sell arrives; with that ms dead LST is 865 $, minuses -513 (the critic).
+  Past 4 ms of flight the take is not counted here; LS from stored lots (grid 0) keeps its smaller fall at 5, 6 and 8 ms: 33 / 36 /
+  35 $ against 49 / 53 / 47 (the critic).
+
 - No verifier and no critic has read this page; nothing here is a verdict.
 - The joined walk (take and stop / colour exit on one path) is this code alone: its early-stop variant matches the take's page, the
   common walk has no second count.
@@ -245,6 +258,8 @@ The switch of `index.html` to `next.html` is not done: it waits for the verifier
 - The life of 1 s is one engine turn a cell; its fall on the fine step is one evening (22 - 24 October): without it L does not cut
   the fall there.
 - The size borders were picked on these seen days (one of five rules tried, `behind.md`); the set of three was picked after each
-  lever was read alone on the same days. The rows on the seen days are not an estimate for new days.
+  lever was read alone on the same days. The rows on the seen days are not an estimate for new days. Picked on one half of the
+  blocks and read on the other, L + S gives 1.37 [0.88 .. 2.16] times live's income over fall, not 1.57. Expected on new days
+  (model): a fall of about 0.7 of live's, $ about 0.9.
 - 2x on the page's reinvested countings uses the base's matching $ (`fills-cap.tsv`) for the life's lots, by coin, side and ms.
 - 19 - 25 December: two fine-step trades. No new day after 25 December and none before 1 October was touched.
