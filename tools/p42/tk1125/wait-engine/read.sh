@@ -7,7 +7,7 @@ set -eu
 P=/data/tk1125/wait-engine; W=/dev/shm/tk1125-wait-engine; R=$W/run
 # stop-news and walk: H-574's reader, as the last runs; hold: this branch's build
 OLD=/data/tk1125/mark-in-live/alpha-wickentry-third.5630afcf
-BIN=$P/alpha-reader
+BIN=$P/alpha-wickentry
 TICKS=/data/p42-tk599/tick-store
 TABLES="fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv fills-parts.tsv macd-shape.tsv"
 cd $P
