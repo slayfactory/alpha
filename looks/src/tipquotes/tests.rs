@@ -279,3 +279,53 @@ fn beyond_is_after_the_send_and_refused_is_at_the_arrival() {
     assert!(refused(&tape, -1, 96_000_000, 10_000));
     assert!(!refused(&tape, -1, 93_000_000, 10_000));
 }
+
+const BOOK_CSV: &str = "exchange,symbol,timestamp,local_timestamp,is_snapshot,side,price,amount\n\
+binance-futures,X,1000000,1000500,true,bid,9.9,10\n\
+binance-futures,X,1000000,1000500,true,bid,9.5,20\n\
+binance-futures,X,1000000,1000500,true,ask,10.1,5\n\
+binance-futures,X,2000000,2000500,false,bid,9.9,0\n\
+binance-futures,X,2000000,2000500,false,bid,9.7,3\n\
+binance-futures,X,2100000,2100500,false,ask,10.1,7\n\
+binance-futures,X,9000000,9000500,false,bid,9.7,9\n";
+
+#[test]
+fn the_rebuilt_book_keeps_the_window_and_answers_by_clock() {
+    use super::book::{parse_store, rebuild, Window};
+    use super::fresh::{sweep, Query};
+    let window = Window {
+        a: 1_500,
+        b: 3_000,
+        lo_ref: 1_000_000_000,
+        hi_ref: 1_000_000_000,
+    };
+    let mut out = Vec::new();
+    let gate = rebuild(&[window], &[], BOOK_CSV.as_bytes(), &mut out).expect("rebuild");
+    assert_eq!((gate.messages, gate.kept, gate.breaks), (3, 2, 0));
+    let recs = parse_store(&out).expect("store");
+    // the state first: the level taken away is gone, the far ones stay
+    assert!(recs.first().is_some_and(|r| r.state));
+    let q = |at| Query {
+        at,
+        bids: true,
+        lo: 900_000_000,
+        hi: 970_000_000,
+    };
+    let seen = sweep(&recs, &[q(2_000_400), q(2_000_600), q(9_000_000)], true);
+    // before the state arrived there is no book; after it 9.5 x 20 + 9.7 x 3; a book 6.9 s old is none
+    assert!(seen.first().copied().flatten().is_none());
+    let money = seen.get(1).copied().flatten().map(|s| s.money);
+    assert!(money.is_some_and(|m| (m - 219.1).abs() < 1e-9), "{money:?}");
+    assert!(seen.get(2).copied().flatten().is_none());
+}
+
+#[test]
+fn the_span_runs_from_the_extreme_to_the_stop() {
+    use super::fresh::{over, span, stop_frac};
+    // a fall of 8 %: a quarter is 2 %, the stop under the extreme
+    assert!((stop_frac(100_000_000, 92_000_000) - 0.02).abs() < 1e-12);
+    assert_eq!(span(-1, 92_000_000, 0.02), (90_160_000, 92_000_000));
+    assert_eq!(span(1, 100_000_000, 0.02), (100_000_000, 102_000_000));
+    assert!(over(1.0, 0.0).is_infinite());
+    assert!(over(0.0, 0.0).is_nan());
+}
