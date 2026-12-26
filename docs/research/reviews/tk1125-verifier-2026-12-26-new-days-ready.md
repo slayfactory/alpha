@@ -1,6 +1,6 @@
 # TK-1125 verifier: the honest look as one command (`t3/tk1125-new-days-ready` @ d1752e83fe8ecffd1a519bade757b4ca9ee72984) - RETURN
 
-(Second reading, @ e60e18031: at the end, RETURN.)
+(Second reading, @ e60e18031: RETURN. Third reading, @ 9b3fe7741: at the end, LAND.)
 
 **The seen days are right to the cent. On February - July the same command would stop without an answer, would leave out 44 contracts that died, and its lock can be passed by mistake.** No day of February - July and none after 18 December was read: file names, answer codes and sizes only.
 
@@ -206,3 +206,55 @@ GC and Quality are green on the head, merge with master fa1b7aa31 is clean, `kb.
 ## Not checked
 
 The frozen engine on the 44 names (it would read closed prices); by its code a new name takes the next free number. The seen run with the fix of point 2 inside the launcher: my number replaces only the mark of those 8 lots. Three coins with Chinese names are not among my 25 moments.
+
+# Third reading @ 9b3fe7741580a17b8bf2e713df3847d7fd6b7fbf - LAND
+
+**All I returned is repaired, and nothing in § 2 or § 3 moved.** I ran the launcher's way for new days from its first step to its last on 19 - 25 December, days that В-380 opened: 208 s, exit 0, the counts pushed before the words, 12.71 $ on 2 trades, the number of `week-dec25.md`.
+
+Scope vs owner words: February - July stay closed («пока не надо делать форвард на другие месяцы»); nothing of them was read here, not even names. 19 - 25 December are open by «по вчера догрузи сделки глянем статку».
+Speed first: 208 s for 7 days, of it the list of names 64 s; for 181 days about 1 h with the gate (model). No lever missing.
+
+## If he says yes today, does one command run to its end?
+
+**Yes, by all I can test without opening the days: one command, about 1 h (model). It surely gives word 1. Words 2 and 3 are words only while the one before is above zero and each kind has 100 lots a grid; else they come as rows.**
+
+Two things must be there first:
+1. `new-days-open.md` on origin/master with the line `OPEN 2026-02-01 2026-07-31`. Write the reader's hash into it: `alpha-wickentry.b48be59a`, sha256 `493146eca16e467727087a172b4774bb0de5c97a7d08efcad558866fe0b8fb5d`. The launcher checks the frozen engine and walk by hash, the reader only for being there.
+2. 3 GB free in `/dev/shm` for the gate's usual books and 3 GB on `/`. Now 4.2 and 4.4.
+
+What can still stop it, each with its reason on the screen and before any $:
+
+| | how likely |
+|---|---|
+| one of the 44 dead names is not read by the engine, or under 99 % of the days are | cannot be known without opening the days; the engine takes a new name on seen days (the executor's copy of AGTUSDT) |
+| over 15 % of the lots without a book for the exit | seen days 1 %, the week 2.7 %; the vendor had 166 of 166 hours asked by structure, 14 of 15 by name |
+| raw blows against the engine's over 1 % apart | seen 0.06 %, the week 0.56 % (one blow of 177) |
+| the gate, the outside share | not expected |
+| the vendor refuses an hour three times, the link drops, memory | start again, built books are kept; the engine needs 11 GB of the 20 allowed (model: 3.85 GB for 18 days, 6.57 for 79) |
+
+After the words are read only the rows of § 4 can die: the words are then pushed all the same.
+
+## The points
+
+| | answer |
+|---|---|
+| B, the names | `sed -n` in place of `head`; the executor's run on February - July: 573 names, 44 added. No script of the launcher pipes into `head` or `grep -q` any more. `engine-lock.sh`, sourced by it, has `sort \| head -1` on a handful of file names: too short to break |
+| the stop on a made-up name | forced through the whole launcher: `ZZZFAKEUSDT` with one day of 3 606, share 0.99972: STOP before the engine pass, exit 1, no lot made (`third/run-made-up-name.txt`). The share alone: 0.9 % of days lost passes, 1.1 % stops, an empty list stops (`share.txt`) |
+| A, the mended book | page, code and test say the same: the older of the two crossing levels goes, both at a tie. Counted again from `lots.tsv` and `broken.tsv`: 33 of 413 fine lots on a break, 4.62 % of all; no fine lot changes side; word 2 +0.5453 |
+| is the rule for those lots fair | yes: it is on the frozen page before any new day, it was read on the seen days beside the usual book, it keeps every lot, their number is pushed before $ and a row sets them apart. It leans nowhere: their R less the rest -0.19 [-0.65 .. 0.38] |
+| the month line | in the code: the last ms of the last day less 4 hours |
+| `WARM_MIN`, a dying row, the snapshot rows, 31 January | repaired. A row made to die after the words: the words were committed and pushed, exit 1; a second start is refused on the PC and on srv (`run-row-dies.txt`). A start beside a running one is refused by the unit's name |
+| an hour the vendor lacks | tried: one built hour taken away, its lots are counted as lots without a book (2.7 -> 5.5 % in the week), the run goes on |
+| § 2, § 3, § 5, § 6, § 7 | the same byte for byte; § 1 and § 4 too since the second reading |
+| the merge of master | touched no file of the new days; the card alone was changed on both sides and keeps both lines. В-380 is there |
+| CI, merge | GC and Quality green on the head; clean with master 601ded2bb; `kb.py check` 0 errors |
+| room | the week wrote 8.8 MB, 79 days 194 MB; about 0.45 GB for 181 (model) |
+
+## May be added, blocks nothing
+
+- § 2a says «lots on a warm-up with a break 4.6 %»: that is every step; on the fine step, which carries the words, 8.0 % (33 of 413). By the sampled files about twice that on February - July (a guess).
+- § 2a, the same place: without the lots on a break word 2 is +0.57 R on the seen days (mine), so they do not carry it.
+
+## Not checked
+
+The gate on the seen days was not run again by me through the final scripts: in my run its stored tables stood in its place. The 44 names in the engine, and the memory for 181 days, are not known before the look.

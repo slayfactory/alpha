@@ -1,0 +1,8 @@
+Running as unit: vq-fake-2026-12-19_2026-12-25-build.service; invocation ID: 80bce7263f1e4ce3afa9c88007bdd8ec
+wall coverage 1 s
+blocks 2026-12:2026-12-19:2026-12-25
+lock taken 15:52:46
+wall list 10 s
+STOP § 5 (2): under 99 % of the archive's contract-days read, or a listed contract with no day read, named in /dev/shm/vq-nd4/2026-12-19_2026-12-25/coverage/engine-missing.tsv
+STOPPED by a count of § 5: the days stay unread (kb/task/TK-1125/new-days-run/2026-12-19_2026-12-25)
+exit 1
