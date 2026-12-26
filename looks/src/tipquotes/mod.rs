@@ -1,8 +1,11 @@
 //! TK-1125 / H-586 (`kb/task/TK-1125/tip-quotes.md`): best bid and ask by the millisecond at the tip of a stick. The sticks of five days,
-//! quotes kept 60 s each side (`cut-*`), the marks at the send blind to what follows (`marks`).
+//! quotes kept 60 s each side (`cut-*`), the marks at the send blind to what follows (`marks`), then flight by prices (`flight`, `check`)
+//! and live's own orders (`live`).
 
 mod cut;
 mod data;
+mod flight;
+mod live;
 mod marks;
 mod stats;
 
@@ -25,6 +28,11 @@ pub enum Stage {
     /// the coin-days that hold a stick
     List,
     Marks,
+    /// flight on the four days
+    Flight,
+    /// flight on 9 Dec, after the rule is committed
+    Check,
+    Live,
 }
 
 #[derive(clap::Args)]
@@ -47,6 +55,11 @@ pub struct Args {
     /// the day's directory of our recording
     #[arg(long)]
     recording: Option<PathBuf>,
+    /// `marks.tsv` (`flight`, `check`, `live`)
+    #[arg(long)]
+    marks: Option<PathBuf>,
+    #[arg(long, default_value = "/data/tk1125/exit-ahead/out/orders.tsv")]
+    orders: PathBuf,
     #[arg(long)]
     out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -84,5 +97,19 @@ pub fn run(a: &Args) -> Result<()> {
             Ok(())
         }
         Stage::Marks => marks::run(&sticks, &a.quotes, a.ticks.as_deref(), &a.out, a.threads),
+        Stage::Flight | Stage::Check => flight::run(
+            a.marks.as_deref().context("--marks")?,
+            a.ticks.as_deref(),
+            &a.out,
+            a.stage == Stage::Check,
+        ),
+        Stage::Live => live::run(
+            &sticks,
+            &a.orders,
+            a.marks.as_deref().context("--marks")?,
+            &a.quotes,
+            a.ticks.as_deref(),
+            &a.out,
+        ),
     }
 }

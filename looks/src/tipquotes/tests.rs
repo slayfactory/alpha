@@ -134,3 +134,25 @@ fn quotes_come_back_from_their_file() {
     assert_eq!(data::read_quotes(&path).expect("read"), vec![q[1], q[0]]);
     std::fs::remove_dir_all(dir).expect("clean");
 }
+
+#[test]
+fn flight_is_the_quarter_that_comes_first() {
+    // a fall from 100 to our price 96: the way 4, a quarter 1
+    let (d, ref_p, ext) = (-1, 100_000_000, 96_000_000);
+    let on = [print(10_010, 95_900_000), print(10_020, 94_900_000)];
+    let o = super::flight::outcome(&on, d, ref_p, ext, 10_000);
+    assert!(o.filled && o.fly && o.t_fill == Some(10_010), "{o:?}");
+    let back = [
+        print(10_010, 95_900_000),
+        print(10_020, 97_000_000),
+        print(10_030, 94_000_000),
+    ];
+    assert!(!super::flight::outcome(&back, d, ref_p, ext, 10_000).fly);
+    // before the order is in the book nothing fills it; after 5 s it is gone
+    assert_eq!(
+        super::flight::outcome(&[print(10_002, 94_000_000)], d, ref_p, ext, 10_000),
+        super::flight::Outcome::default()
+    );
+    let late = super::flight::outcome(&[print(16_000, 94_000_000)], d, ref_p, ext, 10_000);
+    assert!(!late.filled && late.fly);
+}
