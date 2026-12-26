@@ -1,0 +1,54 @@
+new  as read                                                 1119.8 lots   2141 $ [1483..2840] 428 % R 0.38 fall 68 months [127, 38, 653, 461, 520, 343]
+new  the worst of three prices                               1119.8 lots   1517 $ [902..2143] 303 % R 0.27 fall 90 months [77, 4, 440, 403, 367, 226]
+new  floor 5 ms, worst of three prices                        952.0 lots   1370 $ [768..1971] 274 % R 0.29 fall 110 months [39, -59, 427, 392, 346, 225]
+new  floor 6 ms, worst of three prices                        868.0 lots   1197 $ [621..1785] 239 % R 0.28 fall 133 months [45, -102, 355, 334, 334, 230]
+new  floor 8 ms, worst of three prices                        703.2 lots    643 $ [176..1110] 129 % R 0.18 fall 170 months [41, -145, 217, 239, 211, 79]
+new  price went 5 bps beyond us at least, worst of three     1087.8 lots   1268 $ [685..1850] 254 % R 0.23 fall 110 months [52, -43, 367, 394, 297, 202]
+new  floor 6 ms + 5 bps beyond + worst of three               842.0 lots   1000 $ [463..1558] 200 % R 0.24 fall 154 months [20, -119, 304, 324, 264, 206]
+new  floor 8 ms + 5 bps beyond + worst of three               680.2 lots    475 $ [53..903] 95 % R 0.14 fall 179 months [16, -151, 170, 230, 155, 55]
+new  long alone                                               514.5 lots    945 $ [520..1402] 189 % R 0.37 fall 76 months [38, -48, 275, 264, 312, 103]
+new  short alone                                              605.2 lots   1196 $ [818..1587] 239 % R 0.40 fall 57 months [89, 86, 378, 197, 207, 240]
+seen as read                                                  406.2 lots    954 $ [577..1338] 191 % R 0.47 fall 52 months [569, 271, 114]
+seen the worst of three prices                                406.2 lots    789 $ [416..1164] 158 % R 0.39 fall 60 months [514, 239, 36]
+seen floor 5 ms, worst of three prices                        283.2 lots    366 $ [111..642] 73 % R 0.26 fall 51 months [276, 97, -7]
+seen floor 6 ms, worst of three prices                        247.2 lots    277 $ [82..480] 55 % R 0.22 fall 57 months [241, 42, -6]
+seen floor 8 ms, worst of three prices                        223.2 lots    181 $ [-19..384] 36 % R 0.16 fall 65 months [181, 12, -12]
+seen price went 5 bps beyond us at least, worst of three      392.2 lots    639 $ [280..994] 128 % R 0.33 fall 81 months [440, 192, 7]
+seen floor 6 ms + 5 bps beyond + worst of three               237.2 lots    175 $ [-25..375] 35 % R 0.15 fall 64 months [216, -5, -35]
+seen floor 8 ms + 5 bps beyond + worst of three               216.2 lots    116 $ [-90..329] 23 % R 0.11 fall 70 months [167, -10, -41]
+seen long alone                                               154.2 lots    525 $ [265..804] 105 % R 0.68 fall 32 months [393, 48, 84]
+seen short alone                                              252.0 lots    429 $ [196..681] 86 % R 0.34 fall 68 months [176, 223, 30]
+
+== what carried: R of parts, live fine lots before the deposit, new | seen (error by days; lots a grid)
+long                               +0.36+-0.07 (517) | +0.71+-0.15 (160)
+short                              +0.40+-0.06 (611) | +0.35+-0.11 (253)
+blow 5-5.5 %                       +0.36+-0.09 (331) | +0.62+-0.17 (127)
+blow 5.5-6.5 %                     +0.40+-0.09 (362) | +0.40+-0.13 (127)
+blow 6.5-8 %                       +0.25+-0.10 (242) | +0.44+-0.16 (86)
+blow 8-99 %                        +0.53+-0.10 (193) | +0.49+-0.17 (74)
+coin's day before 0-20 M$          +0.35+-0.09 (363) | +0.61+-0.18 (67)
+coin's day before 20-70 M$         +0.59+-0.10 (164) | +0.67+-0.33 (39)
+coin's day before 70-200 M$        +0.38+-0.09 (220) | +0.52+-0.15 (116)
+coin's day before 200-850 M$       +0.37+-0.14 (233) | +0.51+-0.11 (162)
+coin's day before 850-1000000000.0 M$ +0.22+-0.13 (128) | -0.34+-0.33 (27)
+fill 1-3 ms after the order        +0.45+-0.09 (255) | +0.74+-0.13 (159)
+fill 3-10 ms after the order       +0.75+-0.08 (322) | +0.94+-0.23 (44)
+fill 10-1000 ms after the order    +0.18+-0.10 (322) | +0.20+-0.16 (110)
+fill 1000-1000000000000.0 ms after the order +0.07+-0.08 (228) | +0.21+-0.14 (100)
+bounce 0-2 ms after the blow       +0.57+-0.09 (364) | +0.76+-0.14 (106)
+bounce 2-10 ms after the blow      +0.54+-0.07 (372) | +0.47+-0.13 (156)
+bounce 10-100 ms after the blow    +0.07+-0.10 (149) | +0.30+-0.20 (70)
+bounce 100-1000000000000.0 ms after the blow +0.04+-0.08 (243) | +0.33+-0.21 (81)
+hour UTC 0-5                       +0.39+-0.08 (259) | +0.33+-0.16 (97)
+hour UTC 6-11                      +0.44+-0.10 (279) | +0.61+-0.14 (102)
+hour UTC 12-17                     +0.44+-0.09 (296) | +0.44+-0.13 (123)
+hour UTC 18-23                     +0.25+-0.11 (294) | +0.60+-0.12 (91)
+step 0 - 0.001 %                   +0.15+-0.23 (114) | +0.38+-0.18 (24)
+step 0.001 - 0.003 %               +0.39+-0.09 (229) | +0.47+-0.15 (98)
+step 0.003 - 0.01 %                +0.41+-0.06 (784) | +0.51+-0.10 (290)
+
+6-day stretches, grid 0, fine step: fewest orders [4, 8, 20, 21, 26, 26, 31, 32, 36, 42] fewest fills [4, 5, 7, 7, 8, 8, 11, 13, 14, 14] of 45
+leverage at which 500 $ at the closed high dies (maintenance 2.5 / 5 % of 491 $ standing):
+   the worst path of Feb - Jul 5.7 5.0 x
+   with a 30 % jump on a 376 $ short on top 2.5 2.4 x
+   with a doubled price against a 376 $ short on top 1.1 1.1 x
