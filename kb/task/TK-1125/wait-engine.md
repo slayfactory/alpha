@@ -4,6 +4,32 @@ Owner: «либо не входили с лимитками там, где па�
 
 **Frozen before any outcome of these cells** (this page's first commit). Seen days 1 October - 18 December 2026: a candidate, never a proof. Known before the freeze: `wait-return.md` (H-589, a replay: fine step 720 $ against 911 $, coarse step 925 against 618), `long-wait.md` (`hd`), `line-wait.md` (`bn`).
 
+## Result (read once, 26.12; seen days, engine run, one 500 $ deposit, walked book)
+**The named row (live's plain rule on the fine step, the wait on the coarse one) makes 1 306 $ a grid, 261 % of the deposit, against live on every contract 1 264 $ (253 %): +43 $ [-220 .. +315], fall 177 against 143. Bar not met.** Against live on the fine step alone (955 $, 191 %) it is +352 $ [-48 .. +767], fall 177 against 52: the band crosses zero, and most of that is trading the coarse step at all (with the plain rule there the same sum is +309 $).
+
+| flight 4 ms, $ a grid (% of 500) | every contract | fine step | coarse step (its own deposit) |
+|---|---|---|---|
+| live, plain | 1 264 (253) | 955 (191) | 306 (61) |
+| wait 0.244 | 1 143 (229) | 795 (159) | 355 (71) |
+| no mark: `hd=4` | 715 (143) | 434 (87) | 288 (58) |
+| no mark: `bn=4` | 701 (140) | 459 (92) | 243 (49) |
+| **named row** | **1 306 (261)** | - | - |
+
+- **Coarse step:** the wait is +49 $ [-220 .. +318] over plain, and not told apart from the holds without the mark (+67 over `hd=4`, +112 over `bn=4`). Without the 3 best coins 56 against 65 $: the level sits on three coins.
+- **The coarse part inside the named row:** 343 $ (69 R) on 628 lots walked through the book, 680 $ by the tape; live's coarse part inside live 305 $ on 744 lots. By months 228 / 172 / -58 $ against plain 123 / 108 / 74: **December is negative with the wait.** The book takes 0.54 $ a coarse lot.
+- **Fine step:** the wait loses: -160 $ [-387 .. +62], as in the replay. Here the mark does matter: holding every send makes 434 - 459 $ against W's 795.
+- **Flights 5 and 6 ms:** the gain is gone. Named row 1 031 against live 1 057 and 837 against 865; coarse step 238 against 258 and 205 against 236.
+- **Borders 0.1 / 0.366 / 0.5,** named row: 1 308 / 1 320 / 1 410 $, all above 1 264, none with the band above zero against live on every contract. 0.5 is the best and was picked by nobody beforehand.
+- **What works:** fewer stops in the first 0.1 s (named row 159 against 198 a grid; fine step 55 against 77), and on the fine step a smaller fall (41 against 52 $).
+
+**Why (mine):** on the coarse step the later extreme pays about what the lost quick fills earned, so the sum moves by less than the days move it; a slower order (5, 6 ms) is already late, and the wait adds to the lateness.
+
+**To try next:** nothing here is a rule to switch on. (a) The wait with a border of 0.5 on the coarse step as a row beside live on new days; (b) on the fine step, keep the quick first part and add a second at the further extreme (the verifier's path), its own frozen page.
+
+**Attack.** Coins behind the named row's +43 $: BULLA +57, VELVET +37, AGT +34, against JCT -46, 牛来 -35, ICNT -26; the largest coin-hours BULLA (day 20772, 01h) +37 and JCT (day 20791, 22h) -46. Without the evening of 23.10 the difference is +64 [-205 .. +324]; without each book's 3 best coins +34 [-217 .. +267]. No room on the deposit: 154 of 1 182 lots of the named row (they would have made +277 $), 179 of 1 321 of live (+120 $). **Trials:** 12 cells, 45 rows looked at; no band is corrected for that.
+
+**Against the prediction.** Wait on the fine step 159 % (guessed 155): right. Coarse alone 71 % (guessed 165): wrong. Every contract 229 (guessed 290): wrong. Named row 261 (guessed 310), band across zero: right in sign; fall no larger: wrong. The `bn=4` rows under half of the wait's gain: right. Borders of one sign: right. Above plain at 5 and 6 ms: wrong.
+
 ## Thesis
 On coins with a coarse price step a first return is one sale into a hollow book more often than on the fine step, so the held order gets the later extreme; on the fine step the quick fills it gives up are worth more. **False if on one deposit the coarse coins with the wait are no better than with the plain rule or with a plain 4 ms.**
 
@@ -60,3 +86,10 @@ W has to beat them to be about the mark. Twelve cells in all.
 **b. Second comparison, the choice for real money:** the named row against live on the fine step alone (190 %), each on its own deposit, with its band; and the level of the coarse part inside the named row (its $ and R by the walked book beside the tape's), not only the difference.
 
 **c. The coarse part by months** (December the weakest in the replay).
+
+## Gates, as run
+1. Cell 1504 of this binary (`alpha-wickentry` 3e01198f) equals the stored run: `fills` and `blow-orders`, all four grids. The reader repeats live's 253 % (every contract) and 191 % (fine step).
+2. The replay against the engine: see `wait-engine/engine-gate.md`.
+
+## How
+Engine key `bm` (`src/wickentry/blow.rs`), reader `book hold --by-step` (`hold_step.rs`). Launchers `tools/p42/tk1125/wait-engine/` (`run.sh`, `read.sh`, `table.py`). All rows and the cuts: `wait-engine/tables.md`, `wait-engine/f4|f5|f6/`. The engine pass took 81 - 85 s a grid for the 12 cells.

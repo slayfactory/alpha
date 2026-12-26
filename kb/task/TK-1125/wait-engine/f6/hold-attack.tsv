@@ -1,0 +1,181 @@
+set	kind	cell	by	rank	what	usd_diff
+fine	live	1504	coin	0	BTWUSDT	0.0000
+fine	live	1504	coin	1	MAGMAUSDT	0.0000
+fine	live	1504	coin	2	POWERUSDT	0.0000
+fine	live	1504	coin	3	AGTUSDT	0.0000
+fine	live	1504	coin	4	QUSDT	0.0000
+fine	live	1504	coin	39	FIGHTUSDT	-0.0000
+fine	live	1504	coin	40	IRYSUSDT	-0.0000
+fine	live	1504	coin	41	AINUSDT	-0.0000
+fine	live	1504	coin	42	IDOLUSDT	-0.0000
+fine	live	1504	coin	43	EVAAUSDT	-0.0000
+fine	live	1504	coin-hour	0	ESPORTSUSDT day 20758 18h	0.0000
+fine	live	1504	coin-hour	1	IRYSUSDT day 20749 19h	0.0000
+fine	live	1504	coin-hour	2	IRYSUSDT day 20749 17h	0.0000
+fine	live	1504	coin-hour	3	AGTUSDT day 20727 11h	0.0000
+fine	live	1504	coin-hour	4	AGTUSDT day 20743 01h	0.0000
+fine	live	1504	coin-hour	199	USUSDT day 20731 07h	-0.0000
+fine	live	1504	coin-hour	200	ZESTUSDT day 20749 19h	-0.0000
+fine	live	1504	coin-hour	201	EVAAUSDT day 20780 05h	-0.0000
+fine	live	1504	coin-hour	202	IOSTUSDT day 20747 03h	-0.0000
+fine	live	1504	coin-hour	203	MAGMAUSDT day 20748 13h	-0.0000
+fine	w244	6206	coin	0	FIGHTUSDT	46.5539
+fine	w244	6206	coin	1	EVAAUSDT	34.0963
+fine	w244	6206	coin	2	AVAAIUSDT	13.6037
+fine	w244	6206	coin	3	KOMAUSDT	13.0099
+fine	w244	6206	coin	4	LSKUSDT	11.9555
+fine	w244	6206	coin	40	AGTUSDT	-22.4716
+fine	w244	6206	coin	41	MAGMAUSDT	-24.6585
+fine	w244	6206	coin	42	QUSDT	-26.7091
+fine	w244	6206	coin	43	BLESSUSDT	-27.1094
+fine	w244	6206	coin	44	BTWUSDT	-31.5330
+fine	w244	6206	coin-hour	0	AINUSDT day 20763 00h	25.9939
+fine	w244	6206	coin-hour	1	BTWUSDT day 20738 16h	19.5879
+fine	w244	6206	coin-hour	2	KOMAUSDT day 20739 15h	18.7359
+fine	w244	6206	coin-hour	3	EVAAUSDT day 20788 05h	18.0849
+fine	w244	6206	coin-hour	4	FIGHTUSDT day 20801 14h	15.8878
+fine	w244	6206	coin-hour	249	ESPORTSUSDT day 20759 07h	-14.4550
+fine	w244	6206	coin-hour	250	AKEUSDT day 20770 15h	-15.0726
+fine	w244	6206	coin-hour	251	BLESSUSDT day 20754 12h	-16.0598
+fine	w244	6206	coin-hour	252	QUSDT day 20753 08h	-16.1065
+fine	w244	6206	coin-hour	253	AINUSDT day 20753 14h	-20.7460
+fine	step-w244	206206	coin	0	BTWUSDT	0.0000
+fine	step-w244	206206	coin	1	MAGMAUSDT	0.0000
+fine	step-w244	206206	coin	2	POWERUSDT	0.0000
+fine	step-w244	206206	coin	3	AGTUSDT	0.0000
+fine	step-w244	206206	coin	4	QUSDT	0.0000
+fine	step-w244	206206	coin	39	FIGHTUSDT	-0.0000
+fine	step-w244	206206	coin	40	IRYSUSDT	-0.0000
+fine	step-w244	206206	coin	41	AINUSDT	-0.0000
+fine	step-w244	206206	coin	42	IDOLUSDT	-0.0000
+fine	step-w244	206206	coin	43	EVAAUSDT	-0.0000
+fine	step-w244	206206	coin-hour	0	ESPORTSUSDT day 20758 18h	0.0000
+fine	step-w244	206206	coin-hour	1	IRYSUSDT day 20749 19h	0.0000
+fine	step-w244	206206	coin-hour	2	IRYSUSDT day 20749 17h	0.0000
+fine	step-w244	206206	coin-hour	3	AGTUSDT day 20727 11h	0.0000
+fine	step-w244	206206	coin-hour	4	AGTUSDT day 20743 01h	0.0000
+fine	step-w244	206206	coin-hour	199	USUSDT day 20731 07h	-0.0000
+fine	step-w244	206206	coin-hour	200	ZESTUSDT day 20749 19h	-0.0000
+fine	step-w244	206206	coin-hour	201	EVAAUSDT day 20780 05h	-0.0000
+fine	step-w244	206206	coin-hour	202	IOSTUSDT day 20747 03h	-0.0000
+fine	step-w244	206206	coin-hour	203	MAGMAUSDT day 20748 13h	-0.0000
+all	live	1504	coin	0	BTWUSDT	0.0000
+all	live	1504	coin	1	AKEUSDT	0.0000
+all	live	1504	coin	2	DOSUSDT	0.0000
+all	live	1504	coin	3	1000000BOBUSDT	0.0000
+all	live	1504	coin	4	JCTUSDT	0.0000
+all	live	1504	coin	146	TAKEUSDT	-0.0000
+all	live	1504	coin	147	GUAUSDT	-0.0000
+all	live	1504	coin	148	IRYSUSDT	-0.0000
+all	live	1504	coin	149	BULLAUSDT	-0.0000
+all	live	1504	coin	150	AINUSDT	-0.0000
+all	live	1504	coin-hour	0	ESPORTSUSDT day 20758 18h	0.0000
+all	live	1504	coin-hour	1	AGTUSDT day 20789 15h	0.0000
+all	live	1504	coin-hour	2	IRYSUSDT day 20749 19h	0.0000
+all	live	1504	coin-hour	3	PUMPBTCUSDT day 20731 08h	0.0000
+all	live	1504	coin-hour	4	龙虾USDT day 20799 13h	0.0000
+all	live	1504	coin-hour	566	MEMEUSDT day 20789 10h	-0.0000
+all	live	1504	coin-hour	567	DOSUSDT day 20738 21h	-0.0000
+all	live	1504	coin-hour	568	BULLAUSDT day 20792 06h	-0.0000
+all	live	1504	coin-hour	569	STBLUSDT day 20742 00h	-0.0000
+all	live	1504	coin-hour	570	1000000BOBUSDT day 20731 07h	-0.0000
+all	w244	6206	coin	0	1000000BOBUSDT	77.3700
+all	w244	6206	coin	1	EVAAUSDT	51.7821
+all	w244	6206	coin	2	VELVETUSDT	27.1742
+all	w244	6206	coin	3	FIGHTUSDT	26.1834
+all	w244	6206	coin	4	NOTUSDT	23.0148
+all	w244	6206	coin	171	BTWUSDT	-37.9941
+all	w244	6206	coin	172	AKEUSDT	-43.7029
+all	w244	6206	coin	173	AINUSDT	-45.6795
+all	w244	6206	coin	174	AGTUSDT	-61.7273
+all	w244	6206	coin	175	JCTUSDT	-78.2230
+all	w244	6206	coin-hour	0	1000000BOBUSDT day 20731 07h	73.4324
+all	w244	6206	coin-hour	1	AINUSDT day 20763 00h	25.9939
+all	w244	6206	coin-hour	2	NOTUSDT day 20804 02h	23.0148
+all	w244	6206	coin-hour	3	RAREUSDT day 20772 19h	22.2811
+all	w244	6206	coin-hour	4	CAPUSDT day 20754 08h	21.9703
+all	w244	6206	coin-hour	702	AINUSDT day 20753 14h	-20.7460
+all	w244	6206	coin-hour	703	AKEUSDT day 20770 15h	-22.0139
+all	w244	6206	coin-hour	704	JCTUSDT day 20771 12h	-22.6857
+all	w244	6206	coin-hour	705	AINUSDT day 20790 16h	-29.6518
+all	w244	6206	coin-hour	706	JCTUSDT day 20791 22h	-46.1013
+all	step-w244	206206	coin	0	1000000BOBUSDT	77.3700
+all	step-w244	206206	coin	1	VELVETUSDT	27.1742
+all	step-w244	206206	coin	2	NOTUSDT	23.0148
+all	step-w244	206206	coin	3	CAPUSDT	22.0554
+all	step-w244	206206	coin	4	RAREUSDT	20.1702
+all	step-w244	206206	coin	169	AINUSDT	-24.6337
+all	step-w244	206206	coin	170	牛来USDT	-30.5769
+all	step-w244	206206	coin	171	AKEUSDT	-31.5751
+all	step-w244	206206	coin	172	AGTUSDT	-39.1906
+all	step-w244	206206	coin	173	JCTUSDT	-75.8704
+all	step-w244	206206	coin-hour	0	1000000BOBUSDT day 20731 07h	73.4324
+all	step-w244	206206	coin-hour	1	NOTUSDT day 20804 02h	23.0148
+all	step-w244	206206	coin-hour	2	RAREUSDT day 20772 19h	22.2811
+all	step-w244	206206	coin-hour	3	CAPUSDT day 20754 08h	21.9703
+all	step-w244	206206	coin-hour	4	BLUAIUSDT day 20739 15h	17.2737
+all	step-w244	206206	coin-hour	655	STARUSDT day 20791 23h	-18.9842
+all	step-w244	206206	coin-hour	656	AGTUSDT day 20768 08h	-19.9981
+all	step-w244	206206	coin-hour	657	JCTUSDT day 20771 12h	-22.6857
+all	step-w244	206206	coin-hour	658	AINUSDT day 20790 16h	-29.6518
+all	step-w244	206206	coin-hour	659	JCTUSDT day 20791 22h	-46.1013
+coarse	live	1504	coin	0	BULLAUSDT	0.0000
+coarse	live	1504	coin	1	DOSUSDT	0.0000
+coarse	live	1504	coin	2	1000000BOBUSDT	0.0000
+coarse	live	1504	coin	3	EVAAUSDT	0.0000
+coarse	live	1504	coin	4	JCTUSDT	0.0000
+coarse	live	1504	coin	129	MEMEUSDT	-0.0000
+coarse	live	1504	coin	130	STBLUSDT	-0.0000
+coarse	live	1504	coin	131	TAKEUSDT	-0.0000
+coarse	live	1504	coin	132	GUAUSDT	-0.0000
+coarse	live	1504	coin	133	AGTUSDT	-0.0000
+coarse	live	1504	coin-hour	0	AGTUSDT day 20789 15h	0.0000
+coarse	live	1504	coin-hour	1	PUMPBTCUSDT day 20731 08h	0.0000
+coarse	live	1504	coin-hour	2	龙虾USDT day 20799 13h	0.0000
+coarse	live	1504	coin-hour	3	AINUSDT day 20731 03h	0.0000
+coarse	live	1504	coin-hour	4	1000000BOBUSDT day 20731 08h	0.0000
+coarse	live	1504	coin-hour	377	MEMEUSDT day 20789 10h	-0.0000
+coarse	live	1504	coin-hour	378	DOSUSDT day 20738 21h	-0.0000
+coarse	live	1504	coin-hour	379	BULLAUSDT day 20792 06h	-0.0000
+coarse	live	1504	coin-hour	380	STBLUSDT day 20742 00h	-0.0000
+coarse	live	1504	coin-hour	381	1000000BOBUSDT day 20731 07h	-0.0000
+coarse	w244	6206	coin	0	1000000BOBUSDT	77.3700
+coarse	w244	6206	coin	1	VELVETUSDT	27.1742
+coarse	w244	6206	coin	2	NOTUSDT	23.0148
+coarse	w244	6206	coin	3	CAPUSDT	22.0554
+coarse	w244	6206	coin	4	BLUAIUSDT	19.6667
+coarse	w244	6206	coin	154	AINUSDT	-24.6337
+coarse	w244	6206	coin	155	牛来USDT	-30.5769
+coarse	w244	6206	coin	156	AKEUSDT	-31.5751
+coarse	w244	6206	coin	157	AGTUSDT	-39.1906
+coarse	w244	6206	coin	158	JCTUSDT	-75.8704
+coarse	w244	6206	coin-hour	0	1000000BOBUSDT day 20731 07h	73.4324
+coarse	w244	6206	coin-hour	1	NOTUSDT day 20804 02h	23.0148
+coarse	w244	6206	coin-hour	2	RAREUSDT day 20772 19h	22.2811
+coarse	w244	6206	coin-hour	3	CAPUSDT day 20754 08h	21.9703
+coarse	w244	6206	coin-hour	4	BLUAIUSDT day 20739 15h	17.2737
+coarse	w244	6206	coin-hour	463	STARUSDT day 20791 23h	-18.9842
+coarse	w244	6206	coin-hour	464	AGTUSDT day 20768 08h	-19.9981
+coarse	w244	6206	coin-hour	465	JCTUSDT day 20771 12h	-22.6857
+coarse	w244	6206	coin-hour	466	AINUSDT day 20790 16h	-29.6518
+coarse	w244	6206	coin-hour	467	JCTUSDT day 20791 22h	-46.1013
+coarse	step-w244	206206	coin	0	1000000BOBUSDT	77.3700
+coarse	step-w244	206206	coin	1	VELVETUSDT	27.1742
+coarse	step-w244	206206	coin	2	NOTUSDT	23.0148
+coarse	step-w244	206206	coin	3	CAPUSDT	22.0554
+coarse	step-w244	206206	coin	4	BLUAIUSDT	19.6667
+coarse	step-w244	206206	coin	154	AINUSDT	-24.6337
+coarse	step-w244	206206	coin	155	牛来USDT	-30.5769
+coarse	step-w244	206206	coin	156	AKEUSDT	-31.5751
+coarse	step-w244	206206	coin	157	AGTUSDT	-39.1906
+coarse	step-w244	206206	coin	158	JCTUSDT	-75.8704
+coarse	step-w244	206206	coin-hour	0	1000000BOBUSDT day 20731 07h	73.4324
+coarse	step-w244	206206	coin-hour	1	NOTUSDT day 20804 02h	23.0148
+coarse	step-w244	206206	coin-hour	2	RAREUSDT day 20772 19h	22.2811
+coarse	step-w244	206206	coin-hour	3	CAPUSDT day 20754 08h	21.9703
+coarse	step-w244	206206	coin-hour	4	BLUAIUSDT day 20739 15h	17.2737
+coarse	step-w244	206206	coin-hour	463	STARUSDT day 20791 23h	-18.9842
+coarse	step-w244	206206	coin-hour	464	AGTUSDT day 20768 08h	-19.9981
+coarse	step-w244	206206	coin-hour	465	JCTUSDT day 20771 12h	-22.6857
+coarse	step-w244	206206	coin-hour	466	AINUSDT day 20790 16h	-29.6518
+coarse	step-w244	206206	coin-hour	467	JCTUSDT day 20791 22h	-46.1013

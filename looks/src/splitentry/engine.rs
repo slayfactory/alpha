@@ -20,6 +20,8 @@ struct Order {
     sent: i64,
     price: i64,
     refused: u32,
+    /// when the order was gone
+    gone: i64,
 }
 
 type Orders = HashMap<(u8, String, i8, i64), Order>;
@@ -41,11 +43,12 @@ fn orders(runs: &Path, cell: &str) -> Result<Orders> {
                 "t_bounce_ms",
                 "price",
                 "rejected",
+                "t_gone_ms",
             ],
         )?;
         for line in lines {
             let line = line?;
-            let [id, coin, sd, t_blow, sent, price, refused] = tsv::fields(&line, &at)?;
+            let [id, coin, sd, t_blow, sent, price, refused, gone] = tsv::fields(&line, &at)?;
             if id != cell {
                 continue;
             }
@@ -61,6 +64,7 @@ fn orders(runs: &Path, cell: &str) -> Result<Orders> {
                     sent: tsv::parse(sent)?,
                     price: e8(price).context("price")?,
                     refused: tsv::parse(refused)?,
+                    gone: tsv::parse(gone)?,
                 },
             );
         }
@@ -69,11 +73,19 @@ fn orders(runs: &Path, cell: &str) -> Result<Orders> {
 }
 
 /// Why a send may differ, the first that holds.
-fn cause(live: Option<&Order>, engine: &Order, replay_refusals: u32, stored: i64) -> &'static str {
+fn cause(
+    live: Option<&Order>,
+    engine: &Order,
+    replay: (Option<(i64, i64)>, u32),
+    stored: i64,
+) -> &'static str {
+    let (replay_sent, replay_refusals) = replay;
     if live.is_some_and(|o| o.refused > 0) {
         "live itself was refused before the stored send: the engine holds from an earlier one"
     } else if engine.refused > 0 || replay_refusals > 0 {
         "a refusal on the way"
+    } else if engine.sent == 0 && replay_sent.is_some_and(|(ms, _)| ms >= engine.gone) {
+        "the engine's order was gone by then (the wave's close; the replay gives 60 s)"
     } else if engine.sent == stored {
         "the engine did not hold it"
     } else {
@@ -91,7 +103,8 @@ pub fn gate(lots: &[Lot], runs: &Path) -> Result<String> {
         let sd = if l.sd > 0.0 { 1 } else { -1 };
         let key = (l.grid, l.coin.clone(), sd, t0);
         let engine = wait.get(&key);
-        let Some(replay) = &l.wait.held_print else {
+        // the replay's row W holds the low marks; its `held_print` also carries the sends with no mark (row W-all)
+        let Some(replay) = l.wait.held_print.as_ref().filter(|_| l.low()) else {
             unheld += 1;
             unheld_moved += u32::from(engine.is_some_and(|o| o.sent != l.ts));
             continue;
@@ -116,7 +129,7 @@ pub fn gate(lots: &[Lot], runs: &Path) -> Result<String> {
         let why = if what == "the same ms and price" || what == "neither sends" {
             "-"
         } else {
-            cause(live.get(&key), o, replay.refusals, l.ts)
+            cause(live.get(&key), o, (replay.sent, replay.refusals), l.ts)
         };
         *by.entry((what, why)).or_insert(0) += 1;
     }
