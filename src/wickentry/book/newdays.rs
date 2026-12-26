@@ -13,8 +13,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use super::{
-    drawdown_of, float, grant, load_priced, mean, num, quantile, read_days, resample, tsv, Lot,
-    DAY_MS, DEPOSIT, GRIDS, R_USD,
+    drawdown_of, float, grant, load_pooled, load_priced, mean, num, quantile, read_days, resample,
+    tsv, Lot, Pool, DAY_MS, DEPOSIT, GRIDS, R_USD,
 };
 use crate::wickentry::blowlist::Detector;
 use crate::wickentry::blowmoney::{eaten, money, read_books, Books};
@@ -83,6 +83,14 @@ pub struct Args {
     /// the share of blows with the last print outside the vendor's best bid / ask on the seen days (`outside_share` of their counts)
     #[arg(long)]
     pub outside_seen: Option<f64>,
+    /// run directories of a stored cell whose walked lots join the live cell's in the charge of an exit without a book (the stored
+    /// reading of the seen days pooled the list's cell 504 there); left out on any other days
+    #[arg(long, num_args = 1.., requires = "charge_walk")]
+    pub charge_run: Vec<PathBuf>,
+    #[arg(long, requires = "charge_cell")]
+    pub charge_walk: Option<PathBuf>,
+    #[arg(long, requires = "charge_run")]
+    pub charge_cell: Option<u32>,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 4000)]
@@ -746,17 +754,18 @@ pub fn run(a: &Args) -> Result<()> {
         draws: a.draws,
         seed: a.seed,
     };
-    // the first day has no day before in the range: its own day's volume and step stand for it, so no earlier day is read
-    let mut day_file = read_days(&a.days)?;
-    let own: Vec<_> = day_file
-        .iter()
-        .filter(|(k, _)| k.1 == first)
-        .map(|(k, &v)| ((k.0.clone(), first - 1), v))
-        .collect();
-    for (k, v) in own {
-        day_file.entry(k).or_insert(v);
-    }
-    let (names, _, mut lots) = load_priced(&a.runs, &a.walk, day_file, a.cell)?;
+    let day_file = read_days(&a.days)?;
+    let (names, _, mut lots) = match (&a.charge_walk, a.charge_cell) {
+        (Some(walk), Some(cell)) => {
+            let pool = Pool {
+                runs: a.charge_run.clone(),
+                walk: walk.clone(),
+                cell,
+            };
+            load_pooled(&a.runs, &a.walk, day_file, a.cell, &pool)?
+        }
+        _ => load_priced(&a.runs, &a.walk, day_file, a.cell)?,
+    };
     lots.retain(|l| {
         let d = l.t_in.div_euclid(DAY_MS);
         d >= first && d <= last

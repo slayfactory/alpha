@@ -514,7 +514,7 @@ fn worst_quarter(mut v: Vec<f64>) -> f64 {
 }
 
 /// The step, the volume and the three prices of every lot.
-fn price(raw: Vec<Raw>, days: &Days, base: u32) -> Vec<(Position, Lot)> {
+fn price(raw: Vec<Raw>, days: &Days, base: u32, extra: Vec<Raw>) -> Vec<(Position, Lot)> {
     let day_of = |l: &Lot| l.t_blow.div_euclid(DAY_MS);
     let with: Vec<Raw> = raw
         .into_iter()
@@ -533,7 +533,16 @@ fn price(raw: Vec<Raw>, days: &Days, base: u32) -> Vec<(Position, Lot)> {
         .collect();
     let mut gaps: HashMap<usize, Vec<f64>> = HashMap::new();
     let mut every = Vec::new();
-    for r in with.iter().filter(|r| r.lot.cell == base) {
+    let extra: Vec<Raw> = extra
+        .into_iter()
+        .map(|mut r| {
+            r.lot.vol = days
+                .get(&(r.lot.coin.clone(), day_of(&r.lot) - 1))
+                .map(|x| x.0);
+            r
+        })
+        .collect();
+    for r in with.iter().filter(|r| r.lot.cell == base).chain(&extra) {
         if let Some(w) = r.walked {
             gaps.entry(band_of(r.lot.vol))
                 .or_default()
@@ -1718,7 +1727,37 @@ fn load_priced(
     ensure!(names.contains_key(&base), "no cell {base}");
     let mut raw = read_walk(walk, &names)?;
     read_runs(runs, &mut raw)?;
-    let lots = merged(price(raw, &days, base));
+    let lots = merged(price(raw, &days, base, Vec::new()));
+    Ok((names, days, lots))
+}
+
+/// Another run's cell whose walked lots join the base cell's in the charge of a lot without a book, as a stored reading pooled them.
+pub struct Pool {
+    pub runs: Vec<PathBuf>,
+    pub walk: PathBuf,
+    pub cell: u32,
+}
+
+/// `load_priced` with the pooled cell's walked lots in the charge; its lots are not returned.
+fn load_pooled(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: Days,
+    base: u32,
+    pool: &Pool,
+) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+    let first = runs.first().context("no run directory")?;
+    let names = read_names(&first.join("cells.tsv"))?;
+    ensure!(names.contains_key(&base), "no cell {base}");
+    let theirs = pool.runs.first().context("no pooled run directory")?;
+    let theirs = read_names(&theirs.join("cells.tsv"))?;
+    let mut extra = read_walk(&pool.walk, &theirs)?;
+    extra.retain(|r| r.lot.cell == pool.cell);
+    ensure!(!extra.is_empty(), "no walked lot of cell {}", pool.cell);
+    read_runs(&pool.runs, &mut extra)?;
+    let mut raw = read_walk(walk, &names)?;
+    read_runs(runs, &mut raw)?;
+    let lots = merged(price(raw, &days, base, extra));
     Ok((names, days, lots))
 }
 

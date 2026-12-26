@@ -22,10 +22,17 @@ mkdir -p "$O" "$S"
 overlay() { [ -d "$STORE" ] || cp -as /data/tk1125/book-store "$STORE"; }
 runs() { for p in $GRIDS; do printf '%s ' "$1/p$p"; done; }
 keep() { find "$1" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete; }
+# the seen days only: the stored reading (1 000.70 $) charged an exit without a book over the list's cell 504 too, so its walked lots are
+# pooled there; any other days are charged from the live cell's own walked lots (1 000.45 $ on the seen days)
+charge=()
+if [ "$FROM $TO" = "2026-10-01 2026-12-18" ]; then
+  L=/data/tk1125/line-wait
+  charge=(--charge-run "$L/run/p0" "$L/run/p500" "$L/run/p250" "$L/run/p750" --charge-walk "$L/walk.tsv" --charge-cell 504)
+fi
 newdays() { # <runs dir> <walk> <cell> <stage> <out> [more]
   local dir=$1 walk=$2 cell=$3 stage=$4 out=$5; shift 5
   "$NEW" book new-days --run $(runs "$dir") --walk "$walk" --days "$O/list/days.tsv" --ticks "$O"/ctx-db/*/ticks.tsv --books "$O/books.tsv" \
-    --from "$FROM" --to "$TO" --cell "$cell" --stage "$stage" --out "$out" "$@"
+    --from "$FROM" --to "$TO" --cell "$cell" --stage "$stage" --out "$out" "${charge[@]}" "$@"
 }
 
 if [ "$STAGE" = build ]; then
@@ -84,7 +91,7 @@ elif [ "$STAGE" = read ]; then
   s=$(date +%s)
   for p in $GRIDS; do
     mkdir -p "$S/in/p$p"
-    for f in fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv fills-parts.tsv; do
+    for f in fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv fills-parts.tsv macd-shape.tsv; do
       [ ! -f "$O/run/p$p/$f" ] || awk -F'\t' 'NR==1||$1==1504' "$O/run/p$p/$f" > "$S/in/p$p/$f"
     done
   done
