@@ -536,7 +536,8 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
     for line in lines {
         let line = line?;
         let f: [&str; 17] = tsv::fields(&line, &at)?;
-        let [day, coin, d, kind, _t0, ts, ref_p, ext, way, step, dayvol, ur, ue, ar, ae, ir, ie] = f;
+        let [day, coin, d, kind, _t0, ts, ref_p, ext, way, step, dayvol, ur, ue, ar, ae, ir, ie] =
+            f;
         out.push(Row {
             day: day.parse()?,
             coin: coin.to_string(),
