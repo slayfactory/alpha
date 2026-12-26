@@ -1,0 +1,30 @@
+# ./cv (all: raw trades as the crowd, the market's crowded ms by the store)
+our sends, class 0: n        6 | mean 2.79 | min 2.44 | 0.1% 2.44 | 1% 2.44 | 5% 2.44 | 25% 2.56 | half 2.77 | 75% 2.79 | 90% 2.86 | 99% 2.86 | at 5 ms and later 0, at 8 0 of 100 | different seconds 6, coin-days 4, seconds with 5 ms and more 0
+our sends, class 1: n       12 | mean 2.95 | min 2.21 | 0.1% 2.21 | 1% 2.21 | 5% 2.21 | 25% 2.33 | half 2.59 | 75% 3.63 | 90% 3.67 | 99% 3.81 | at 5 ms and later 0, at 8 0 of 100 | different seconds 12, coin-days 9, seconds with 5 ms and more 0
+our sends, class 2: n       14 | mean 3.27 | min 2.43 | 0.1% 2.43 | 1% 2.43 | 5% 2.43 | 25% 2.95 | half 3.18 | 75% 3.29 | 90% 3.49 | 99% 3.52 | at 5 ms and later 7, at 8 0 of 100 | different seconds 14, coin-days 11, seconds with 5 ms and more 1
+our sends, class 3: n       33 | mean 5.23 | min 2.40 | 0.1% 2.40 | 1% 2.40 | 5% 2.48 | 25% 3.09 | half 3.49 | 75% 7.16 | 90% 9.55 | 99% 13.20 | at 5 ms and later 30, at 8 21 of 100 | different seconds 30, coin-days 20, seconds with 5 ms and more 8
+our sends, class 4: n       27 | mean 4.23 | min 2.59 | 0.1% 2.59 | 1% 2.59 | 5% 2.61 | 25% 3.14 | half 3.49 | 75% 4.89 | 90% 6.41 | 99% 8.13 | at 5 ms and later 22, at 8 7 of 100 | different seconds 27, coin-days 12, seconds with 5 ms and more 6
+our sends, class 5: n       14 | mean 3.84 | min 3.03 | 0.1% 3.03 | 1% 3.03 | 5% 3.03 | 25% 3.16 | half 3.35 | 75% 3.98 | 90% 4.04 | 99% 4.47 | at 5 ms and later 7, at 8 0 of 100 | different seconds 14, coin-days 6, seconds with 5 ms and more 1
+
+the mark, sends whose minute holds the whole blow 99: cut file = raw by E: 99 (4 ms older), 99 (0); raw by T = raw by E: 67 (4 ms older), 22 (0)
+
+market's crowded ms: 155 in 139 minutes of 14 coin-days
+last print of the ms: n      155 | mean 3.44 | min 1.94 | 0.1% 1.94 | 1% 2.04 | 5% 2.57 | 25% 2.94 | half 3.19 | 75% 3.71 | 90% 4.28 | 99% 6.74 | at 5 ms and later 5, at 8 0 of 100
+
+# ./cv sends (the crowd by the store beside it)
+our sends, class 0: n        6 | mean 2.79 | min 2.44 | 0.1% 2.44 | 1% 2.44 | 5% 2.44 | 25% 2.56 | half 2.77 | 75% 2.79 | 90% 2.86 | 99% 2.86 | at 5 ms and later 0, at 8 0 of 100 | different seconds 6, coin-days 4, seconds with 5 ms and more 0
+our sends, class 1: n       12 | mean 2.95 | min 2.21 | 0.1% 2.21 | 1% 2.21 | 5% 2.21 | 25% 2.33 | half 2.59 | 75% 3.63 | 90% 3.67 | 99% 3.81 | at 5 ms and later 0, at 8 0 of 100 | different seconds 12, coin-days 9, seconds with 5 ms and more 0
+our sends, class 2: n       14 | mean 3.27 | min 2.43 | 0.1% 2.43 | 1% 2.43 | 5% 2.43 | 25% 2.95 | half 3.18 | 75% 3.29 | 90% 3.49 | 99% 3.52 | at 5 ms and later 7, at 8 0 of 100 | different seconds 14, coin-days 11, seconds with 5 ms and more 1
+our sends, class 3: n       33 | mean 5.23 | min 2.40 | 0.1% 2.40 | 1% 2.40 | 5% 2.48 | 25% 3.09 | half 3.49 | 75% 7.16 | 90% 9.55 | 99% 13.20 | at 5 ms and later 30, at 8 21 of 100 | different seconds 30, coin-days 20, seconds with 5 ms and more 8
+our sends, class 4: n       27 | mean 4.23 | min 2.59 | 0.1% 2.59 | 1% 2.59 | 5% 2.61 | 25% 3.14 | half 3.49 | 75% 4.89 | 90% 6.41 | 99% 8.13 | at 5 ms and later 22, at 8 7 of 100 | different seconds 27, coin-days 12, seconds with 5 ms and more 6
+our sends, class 5: n       14 | mean 3.84 | min 3.03 | 0.1% 3.03 | 1% 3.03 | 5% 3.03 | 25% 3.16 | half 3.35 | 75% 3.98 | 90% 4.04 | 99% 4.47 | at 5 ms and later 7, at 8 0 of 100 | different seconds 14, coin-days 6, seconds with 5 ms and more 1
+
+our sends by the store, class 0: n        8 | mean 2.71 | min 2.44 | 0.1% 2.44 | 1% 2.44 | 5% 2.44 | 25% 2.47 | half 2.56 | 75% 2.79 | 90% 2.86 | 99% 2.86 | at 5 ms and later 0, at 8 0 of 100 | seconds 8, with 5 ms and more 0 | raw trades / store prints: n        8 | mean 2.71 | min 1.00 | 0.1% 1.00 | 1% 1.00 | 5% 1.00 | 25% 1.00 | half 2.00 | 75% 3.00 | 90% 4.00 | 99% 4.00 ; equal 2
+our sends by the store, class 1: n       28 | mean 3.17 | min 2.21 | 0.1% 2.21 | 1% 2.21 | 5% 2.31 | 25% 2.56 | half 3.14 | 75% 3.52 | 90% 3.76 | 99% 3.83 | at 5 ms and later 4, at 8 0 of 100 | seconds 28, with 5 ms and more 1 | raw trades / store prints: n       28 | mean 3.55 | min 1.28 | 0.1% 1.28 | 1% 1.28 | 5% 1.53 | 25% 2.08 | half 3.20 | 75% 4.24 | 90% 5.47 | 99% 8.46 ; equal 0
+our sends by the store, class 2: n       23 | mean 5.13 | min 2.40 | 0.1% 2.40 | 1% 2.40 | 5% 2.61 | 25% 3.09 | half 3.38 | 75% 6.41 | 90% 8.19 | 99% 10.98 | at 5 ms and later 30, at 8 17 of 100 | seconds 21, with 5 ms and more 5 | raw trades / store prints: n       23 | mean 3.86 | min 1.23 | 0.1% 1.23 | 1% 1.23 | 5% 1.83 | 25% 2.94 | half 3.87 | 75% 4.56 | 90% 5.18 | 99% 5.53 ; equal 0
+our sends by the store, class 3: n       24 | mean 5.12 | min 2.61 | 0.1% 2.61 | 1% 2.61 | 5% 2.74 | 25% 3.16 | half 3.87 | 75% 5.79 | 90% 9.12 | 99% 9.55 | at 5 ms and later 33, at 8 21 of 100 | seconds 24, with 5 ms and more 8 | raw trades / store prints: n       24 | mean 2.84 | min 1.39 | 0.1% 1.39 | 1% 1.39 | 5% 1.48 | 25% 1.69 | half 2.48 | 75% 3.41 | 90% 4.68 | 99% 4.95 ; equal 0
+our sends by the store, class 4: n       23 | mean 3.79 | min 2.59 | 0.1% 2.59 | 1% 2.59 | 5% 3.03 | 25% 3.16 | half 3.41 | 75% 3.98 | 90% 4.12 | 99% 6.70 | at 5 ms and later 9, at 8 0 of 100 | seconds 23, with 5 ms and more 2 | raw trades / store prints: n       23 | mean 2.30 | min 1.52 | 0.1% 1.52 | 1% 1.52 | 5% 1.58 | 25% 1.97 | half 2.22 | 75% 2.60 | 90% 2.76 | 99% 2.97 ; equal 0
+
+the mark, sends whose minute holds the whole blow 99: cut file = raw by E: 99 (4 ms older), 99 (0); raw by T = raw by E: 67 (4 ms older), 22 (0)
+T against E, clock 4 ms older: both marks there 99, low by T 85, low by E 86, other side of 0.244 1 | difference T - E: n       99 | mean -0.04 | min -4.38 | 0.1% -4.38 | 1% -4.38 | 5% -0.03 | 25% 0.00 | half 0.00 | 75% 0.00 | 90% 0.01 | 99% 0.19
+T against E, clock 0: both marks there 99, low by T 70, low by E 78, other side of 0.244 10 | difference T - E: n       99 | mean 0.02 | min -5.13 | 0.1% -5.13 | 1% -5.13 | 5% -0.03 | 25% -0.00 | half 0.00 | 75% 0.03 | 90% 0.25 | 99% 1.26
