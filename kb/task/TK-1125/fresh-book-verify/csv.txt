@@ -1,0 +1,60 @@
+XPLUSDT 20758 snapshot at 1793491200033156: bids 1000 down to -22.1 %, asks 1000 up to +30.8 %; levels of the day before outside it 0
+XPLUSDT 20758: messages 1781219, snapshots 1, crossed 0; at their messages best same 1225, other 0, $ within 10 % other 0 
+XPLUSDT 20758: moments 4, the $ of both books as theirs 4, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+MAGMAUSDT 20762 snapshot at 1793836800169014: bids 1000 down to -14.4 %, asks 1000 up to +20.6 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793883740591935: bids 1018 down to -10.7 %, asks 978 up to +14.0 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793891136357262: bids 995 down to -17.4 %, asks 1013 up to +19.5 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793891388763928: bids 1001 down to -16.4 %, asks 999 up to +16.2 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793891441143867: bids 1000 down to -17.2 %, asks 1000 up to +18.8 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793891442302222: bids 998 down to -17.1 %, asks 1000 up to +18.9 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793893813478823: bids 1002 down to -21.4 %, asks 1001 up to +19.2 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793893824455631: bids 1004 down to -22.9 %, asks 1004 up to +19.6 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793893884565793: bids 989 down to -22.8 %, asks 1014 up to +19.8 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793893931248375: bids 1000 down to -24.7 %, asks 1000 up to +20.1 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793893933610501: bids 994 down to -25.9 %, asks 1002 up to +20.5 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793913942265506: bids 1001 down to -29.5 %, asks 1000 up to +22.5 %; levels of the day before outside it 0
+MAGMAUSDT 20762 snapshot at 1793913956685691: bids 1008 down to -30.7 %, asks 994 up to +22.4 %; levels of the day before outside it 0
+MAGMAUSDT 20762: messages 1556896, snapshots 13, crossed 0; at their messages best same 1989, other 0, $ within 10 % other 0 
+MAGMAUSDT 20762: moments 8, the $ of both books as theirs 8, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+1000CATUSDT 20759 snapshot at 1793577600352783: bids 263 down to -99.4 %, asks 366 up to +43704.8 %; levels of the day before outside it 0
+1000CATUSDT 20759: messages 974121, snapshots 1, crossed 0; at their messages best same 1336, other 0, $ within 10 % other 0 
+1000CATUSDT 20759: moments 3, the $ of both books as theirs 3, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+MAGMAUSDT 20758 snapshot at 1793491200148166: bids 998 down to -10.8 %, asks 997 up to +13.1 %; levels of the day before outside it 0
+MAGMAUSDT 20758: messages 2035885, snapshots 1, crossed 0; at their messages best same 1670, other 0, $ within 10 % other 0 
+MAGMAUSDT 20758: moments 6, the $ of both books as theirs 6, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+MAGMAUSDT 20759 snapshot at 1793577600117122: bids 1000 down to -10.1 %, asks 1000 up to +9.6 %; levels of the day before outside it 2929
+MAGMAUSDT 20759: messages 1618404, snapshots 1, crossed 0; at their messages best same 534, other 0, $ within 10 % other 0 
+MAGMAUSDT 20759: moments 1, the $ of both books as theirs 1, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+BTWUSDT 20759 snapshot at 1793577600125961: bids 1000 down to -13.6 %, asks 1000 up to +13.9 %; levels of the day before outside it 0
+BTWUSDT 20759: messages 2242101, snapshots 1, crossed 0; at their messages best same 2755, other 0, $ within 10 % other 0 
+BTWUSDT 20759: moments 9, the $ of both books as theirs 9, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+BTWUSDT 20760 snapshot at 1793664000116333: bids 999 down to -15.1 %, asks 1005 up to +14.4 %; levels of the day before outside it 4262
+BTWUSDT 20760: messages 2167603, snapshots 1, crossed 0; at their messages best same 2105, other 0, $ within 10 % other 0 
+BTWUSDT 20760: moments 5, the $ of both books as theirs 5, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+JCTUSDT 20758 snapshot at 1793491200039766: bids 1000 down to -31.2 %, asks 1000 up to +27.0 %; levels of the day before outside it 0
+JCTUSDT 20758: messages 2327528, snapshots 1, crossed 0; at their messages best same 1400, other 0, $ within 10 % other 0 
+JCTUSDT 20758: moments 2, the $ of both books as theirs 2, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+JCTUSDT 20759 snapshot at 1793577600027721: bids 1000 down to -27.0 %, asks 1000 up to +32.9 %; levels of the day before outside it 1906
+JCTUSDT 20759: messages 2064372, snapshots 1, crossed 0; at their messages best same 2596, other 0, $ within 10 % other 0 
+JCTUSDT 20759: moments 2, the $ of both books as theirs 2, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+ARIAUSDT 20762 snapshot at 1793836800278700: bids 1001 down to -19.1 %, asks 1002 up to +14.6 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793883740539933: bids 1001 down to -12.5 %, asks 1000 up to +14.0 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793891136192784: bids 1000 down to -11.3 %, asks 1000 up to +12.3 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793891388943277: bids 1002 down to -16.0 %, asks 999 up to +12.6 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793891441046138: bids 1002 down to -11.4 %, asks 997 up to +12.3 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793891443485884: bids 1023 down to -12.2 %, asks 994 up to +12.3 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793893812216633: bids 999 down to -11.5 %, asks 1001 up to +11.5 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793893824883426: bids 1006 down to -12.9 %, asks 1003 up to +19.0 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793893883679103: bids 992 down to -12.0 %, asks 1005 up to +11.7 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793893930134154: bids 1003 down to -11.9 %, asks 1003 up to +11.8 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793893933624420: bids 980 down to -14.0 %, asks 1002 up to +15.1 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793913941641824: bids 1000 down to -11.3 %, asks 1000 up to +12.1 %; levels of the day before outside it 0
+ARIAUSDT 20762 snapshot at 1793913958772511: bids 1005 down to -14.0 %, asks 999 up to +12.1 %; levels of the day before outside it 0
+ARIAUSDT 20762: messages 2160215, snapshots 13, crossed 0; at their messages best same 506, other 0, $ within 10 % other 0 
+ARIAUSDT 20762: moments 2, the $ of both books as theirs 2, other 0; span past the snapshot's last level 0; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
+ARIAUSDT 20763 snapshot at 1793923200136964: bids 995 down to -11.1 %, asks 1010 up to +13.0 %; levels of the day before outside it 1491
+ARIAUSDT 20763 snapshot at 1793977522273154: bids 1001 down to -13.3 %, asks 1000 up to +14.4 %; levels of the day before outside it 72
+ARIAUSDT 20763 snapshot at 1793977538265218: bids 999 down to -13.3 %, asks 1000 up to +14.5 %; levels of the day before outside it 72
+ARIAUSDT 20763 snapshot at 1793980048141703: bids 1000 down to -13.0 %, asks 1000 up to +13.7 %; levels of the day before outside it 71
+ARIAUSDT 20763: messages 2284955, snapshots 4, crossed 0; at their messages best same 5743, other 0, $ within 10 % other 0 
+ARIAUSDT 20763: moments 9, the $ of both books as theirs 9, other 0; span past the snapshot's last level 3; the day before's levels never named again, share of the span's $: half -0.000, 90 % -0.000, most -0.000, over 0.05 in 0
