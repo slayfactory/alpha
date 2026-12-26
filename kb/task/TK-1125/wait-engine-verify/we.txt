@@ -1,0 +1,249 @@
+walked lots 13963, unknown books 156, charge there 108 bps
+engine lots 13963 (no replay exit 0), stored sends 13221, engine orders 43668
+
+## the key's own sends (bm=0.244), four grids: 13114 sends, 12694 without a refusal, all conditions from the tape hold in 12938; broken: {"an earlier ms would do": 128, "not 2 % back at the send": 8, "price is not the running extreme": 48}
+of the broken ones live (1504) makes the very same send in 152; others:
+sends / all conditions hold: {"held": [6789, 6765], "sent with live": [6325, 6173]}
+  p0 BTWUSDT sd -1 blow 1792702294126 sent 1792702294383 first 1792702294256 px 1.45 ref 1.3698 ["an earlier ms would do"]
+  p0 AGTUSDT sd -1 blow 1793696266278 sent 1793696271053 first 1793696271050 px 0.038 ref 0.03267 ["an earlier ms would do"]
+  p0 BULLAUSDT sd 1 blow 1794614345321 sent 1794614345337 first 1794614345337 px 0.032103 ref 0.03422 ["price is not the running extreme"]
+  p0 TOWNSUSDT sd 1 blow 1796424433589 sent 1796424433614 first 1796424433589 px 0.000593 ref 0.000638 ["an earlier ms would do"]
+  p0 DOSUSDT sd -1 blow 1796424435238 sent 1796424435334 first 1796424435334 px 0.04795 ref 0.04515 ["price is not the running extreme"]
+  p0 HUSDT sd -1 blow 1796426233832 sent 1796426233836 first 1796426233836 px 0.003584 ref 0.00337 ["price is not the running extreme"]
+  p250 BTWUSDT sd -1 blow 1792702294126 sent 1792702294383 first 1792702294256 px 1.45 ref 1.3698 ["an earlier ms would do"]
+  p250 AGTUSDT sd -1 blow 1793696266278 sent 1793696271053 first 1793696271050 px 0.038 ref 0.03267 ["an earlier ms would do"]
+  p250 BULLAUSDT sd 1 blow 1794614345321 sent 1794614345337 first 1794614345337 px 0.032103 ref 0.03422 ["price is not the running extreme"]
+  p250 TOWNSUSDT sd 1 blow 1796424433589 sent 1796424433614 first 1796424433589 px 0.000593 ref 0.000638 ["an earlier ms would do"]
+  p250 DOSUSDT sd -1 blow 1796424435238 sent 1796424435334 first 1796424435334 px 0.04795 ref 0.04515 ["price is not the running extreme"]
+  p250 HUSDT sd -1 blow 1796426233832 sent 1796426233836 first 1796426233836 px 0.003584 ref 0.00337 ["price is not the running extreme"]
+  p500 BTWUSDT sd -1 blow 1792702294126 sent 1792702294383 first 1792702294256 px 1.45 ref 1.3698 ["an earlier ms would do"]
+  p500 AGTUSDT sd -1 blow 1793696266278 sent 1793696271053 first 1793696271050 px 0.038 ref 0.03267 ["an earlier ms would do"]
+  p500 BULLAUSDT sd 1 blow 1794614345321 sent 1794614345337 first 1794614345337 px 0.032103 ref 0.03422 ["price is not the running extreme"]
+  p500 TOWNSUSDT sd 1 blow 1796424433589 sent 1796424433614 first 1796424433589 px 0.000593 ref 0.000638 ["an earlier ms would do"]
+  p500 DOSUSDT sd -1 blow 1796424435238 sent 1796424435334 first 1796424435334 px 0.04795 ref 0.04515 ["price is not the running extreme"]
+  p500 HUSDT sd -1 blow 1796426233832 sent 1796426233836 first 1796426233836 px 0.003584 ref 0.00337 ["price is not the running extreme"]
+  p750 BTWUSDT sd -1 blow 1792702294126 sent 1792702294383 first 1792702294256 px 1.45 ref 1.3698 ["an earlier ms would do"]
+  p750 AGTUSDT sd -1 blow 1793696266278 sent 1793696271053 first 1793696271050 px 0.038 ref 0.03267 ["an earlier ms would do"]
+  p750 BULLAUSDT sd 1 blow 1794614345321 sent 1794614345337 first 1794614345337 px 0.032103 ref 0.03422 ["price is not the running extreme"]
+  p750 TOWNSUSDT sd 1 blow 1796424433589 sent 1796424433614 first 1796424433589 px 0.000593 ref 0.000638 ["an earlier ms would do"]
+  p750 DOSUSDT sd -1 blow 1796424435238 sent 1796424435334 first 1796424435334 px 0.04795 ref 0.04515 ["price is not the running extreme"]
+  p750 HUSDT sd -1 blow 1796426233832 sent 1796426233836 first 1796426233836 px 0.003584 ref 0.00337 ["price is not the running extreme"]
+
+## coarse step: lots / exit | deposit | live lots | live $ | row lots | row $ | row less live [95 % coin-days]
+W: replay's lots, 10 s | no limit | 926.5 | 618 | 788.5 | 866 | +248 [-36 .. +533]
+W: replay's lots, 10 s | one deposit | 744.5 | 66 | 624.5 | 309 | +243 [-79 .. +564]
+W: engine's lots, 10 s | no limit | 908.8 | 548 | 769.5 | 830 | +282 [+7 .. +558]
+W: engine's lots, 10 s | one deposit | 749.8 | 164 | 634.5 | 417 | +253 [-2 .. +507]
+W: engine's lots, engine's exit by the tape | no limit | 908.8 | 1217 | 769.5 | 1171 | -46 [-319 .. +227]
+W: engine's lots, engine's exit by the tape | one deposit | 749.2 | 753 | 633.2 | 710 | -43 [-304 .. +217]
+W: engine's lots, 10 s money, engine's room | no limit | 908.8 | 548 | 769.5 | 830 | +282 [+7 .. +558]
+W: engine's lots, 10 s money, engine's room | one deposit | 749.2 | 264 | 633.2 | 432 | +168 [-100 .. +436]
+hd=4: replay's lots (all sends held), 10 s | no limit | 926.5 | 618 | 788.5 | 797 | +179 [-83 .. +441]
+hd=4: replay's lots (all sends held), 10 s | one deposit | 744.5 | 66 | 612.5 | 191 | +125 [-134 .. +383]
+hd=4: engine's lots, 10 s | no limit | 908.8 | 548 | 773.2 | 687 | +139 [-129 .. +406]
+hd=4: engine's lots, 10 s | one deposit | 749.8 | 164 | 621.8 | 210 | +46 [-218 .. +310]
+hd=4: engine's lots, engine's exit by the tape | no limit | 908.8 | 1217 | 773.2 | 1054 | -163 [-408 .. +82]
+hd=4: engine's lots, engine's exit by the tape | one deposit | 749.2 | 753 | 618.0 | 561 | -192 [-435 .. +52]
+walked, no limit: 1504 908.8 lots, walked 384 $, by the run's tape 1217 $, 10 s 548 $
+walked, no limit: 6001 769.5 lots, walked 568 $, by the run's tape 1171 $, 10 s 830 $
+walked, no limit: 6007 773.2 lots, walked 455 $, by the run's tape 1054 $, 10 s 687 $
+
+## fine step: lots / exit | deposit | live lots | live $ | row lots | row $ | row less live [95 % coin-days]
+W: replay's lots, 10 s | no limit | 404.8 | 911 | 325.8 | 719 | -192 [-438 .. +54]
+W: replay's lots, 10 s | one deposit | 402.5 | 886 | 323.5 | 701 | -185 [-432 .. +61]
+W: engine's lots, 10 s | no limit | 412.0 | 893 | 339.0 | 676 | -217 [-445 .. +11]
+W: engine's lots, 10 s | one deposit | 407.0 | 867 | 334.0 | 659 | -207 [-435 .. +21]
+W: engine's lots, engine's exit by the tape | no limit | 412.0 | 1348 | 339.0 | 1042 | -306 [-540 .. -72]
+W: engine's lots, engine's exit by the tape | one deposit | 406.2 | 1297 | 333.2 | 999 | -297 [-532 .. -63]
+W: engine's lots, 10 s money, engine's room | no limit | 412.0 | 893 | 339.0 | 676 | -217 [-445 .. +11]
+W: engine's lots, 10 s money, engine's room | one deposit | 406.2 | 850 | 333.2 | 643 | -207 [-435 .. +21]
+hd=4: replay's lots (all sends held), 10 s | no limit | 404.8 | 911 | 268.8 | 404 | -507 [-797 .. -217]
+hd=4: replay's lots (all sends held), 10 s | one deposit | 402.5 | 886 | 266.8 | 380 | -506 [-796 .. -216]
+hd=4: engine's lots, 10 s | no limit | 412.0 | 893 | 288.2 | 433 | -460 [-758 .. -163]
+hd=4: engine's lots, 10 s | one deposit | 407.0 | 867 | 284.0 | 411 | -455 [-753 .. -158]
+hd=4: engine's lots, engine's exit by the tape | no limit | 412.0 | 1348 | 288.2 | 649 | -698 [-1007 .. -390]
+hd=4: engine's lots, engine's exit by the tape | one deposit | 406.2 | 1297 | 283.2 | 594 | -703 [-1012 .. -393]
+walked, no limit: 1504 412.0 lots, walked 994 $, by the run's tape 1348 $, 10 s 893 $
+walked, no limit: 6001 339.0 lots, walked 821 $, by the run's tape 1042 $, 10 s 676 $
+walked, no limit: 6007 288.2 lots, walked 479 $, by the run's tape 649 $, 10 s 433 $
+
+## coarse step, blow by blow, no limit, $ a grid: class | live lots | W lots | live: 10 s, engine's exit, walked | W: 10 s, engine's exit, walked
+W further | 173.5 | 173.5 | -477, -255, -524 | 234, 302, 129
+W lost | 146.2 | 0.0 | 460, 632, 483 | 0, 0, 0
+W nearer | 11.0 | 11.0 | 13, 11, 13 | 8, 13, 10
+W new | 0.0 | 8.0 | 0, 0, 0 | 46, 29, 26
+W same price, later fill | 8.0 | 8.0 | 28, 30, 25 | 13, 25, 11
+W same price, same fill | 570.0 | 570.0 | 525, 798, 388 | 525, 798, 388
+hd=4 further | 149.8 | 149.8 | -396, -287, -414 | 94, 111, 28
+hd=4 lost | 135.5 | 0.0 | 336, 554, 358 | 0, 0, 0
+hd=4 nearer | 2.0 | 2.0 | -0, -1, -1 | -2, -2, -2
+hd=4 same price, later fill | 14.0 | 14.0 | -6, -3, -11 | -19, -10, -24
+hd=4 same price, same fill | 607.5 | 607.5 | 614, 955, 452 | 614, 955, 452
+
+## fine step, blow by blow, no limit, $ a grid: class | live lots | W lots | live: 10 s, engine's exit, walked | W: 10 s, engine's exit, walked
+W further | 101.2 | 101.2 | -191, 58, -157 | 112, 282, 175
+W lost | 81.0 | 0.0 | 483, 508, 486 | 0, 0, 0
+W nearer | 15.0 | 15.0 | 79, 78, 72 | 5, 12, 13
+W new | 0.0 | 7.0 | 0, 0, 0 | 45, 49, 45
+W same price, later fill | 6.0 | 6.0 | 15, 31, 23 | 14, 31, 23
+W same price, same fill | 209.8 | 209.8 | 500, 669, 566 | 500, 669, 566
+hd=4 further | 101.5 | 101.5 | -222, -22, -213 | 162, 258, 178
+hd=4 lost | 124.8 | 0.0 | 863, 982, 918 | 0, 0, 0
+hd=4 new | 0.0 | 1.0 | 0, 0, 0 | 12, 12, 12
+hd=4 same price, later fill | 12.0 | 12.0 | 25, 61, 42 | 32, 52, 42
+hd=4 same price, same fill | 173.8 | 173.8 | 227, 327, 247 | 227, 327, 247
+
+## coarse step through the book, W against live | live lots | live $ | row lots | row $ | difference [95 % by coin-days]
+room 500 $ | 749.2 | 307 | 633.2 | 354 | +47 [-222 .. +316] | by days [-332 .. +427]
+room 750 $ | 784.0 | 334 | 665.5 | 392 | +58 [-248 .. +363] | by days [-264 .. +380]
+room 1000 $ | 808.8 | 355 | 690.0 | 352 | -3 [-333 .. +327] | by days [-449 .. +444]
+room 1500 $ | 850.5 | 366 | 719.5 | 405 | +38 [-297 .. +374] | by days [-305 .. +382]
+room 2000 $ | 870.5 | 328 | 733.5 | 450 | +122 [-204 .. +448] | by days [-175 .. +419]
+room 3000 $ | 892.2 | 379 | 759.2 | 443 | +63 [-267 .. +394] | by days [-307 .. +433]
+room 1000000000000 $ | 908.8 | 384 | 769.5 | 568 | +184 [-97 .. +464] | by days [-74 .. +441]
+500 $, 4 December | 74.8 | 132 | 70.5 | -13 | -145 [-284 .. -5] | by days [-429 .. +139]
+500 $, without 4 December | 674.5 | 175 | 562.8 | 367 | +192 [-38 .. +422] | by days [-60 .. +444]
+500 $, month 10 | 247.5 | 118 | 208.0 | 229 | +111 [-33 .. +256] | by days [-23 .. +246]
+500 $, month 11 | 218.5 | 108 | 174.2 | 172 | +65 [-85 .. +214] | by days [-113 .. +242]
+500 $, month 12 | 283.2 | 81 | 251.0 | -47 | -129 [-300 .. +42] | by days [-436 .. +179]
+no limit, 4 December | 199.0 | 238 | 176.0 | 222 | -16 [-169 .. +136] | by days [-48 .. +16]
+no limit, without 4 December | 709.8 | 147 | 593.5 | 347 | +200 [-36 .. +435] | by days [-56 .. +456]
+no limit, month 10 | 279.8 | 71 | 236.5 | 197 | +126 [-26 .. +278] | by days [-18 .. +270]
+no limit, month 11 | 220.5 | 131 | 175.5 | 189 | +58 [-92 .. +208] | by days [-118 .. +233]
+no limit, month 12 | 408.5 | 182 | 357.5 | 182 | -0 [-182 .. +182] | by days [-122 .. +122]
+500 $, long | 416.2 | 337 | 342.0 | 366 | +29 [-181 .. +240] | by days [-266 .. +324]
+no limit, long | 503.0 | 331 | 422.5 | 390 | +59 [-161 .. +278] | by days [-185 .. +302]
+500 $, short | 333.0 | -30 | 291.2 | -12 | +18 [-166 .. +202] | by days [-144 .. +180]
+no limit, short | 405.8 | 53 | 347.0 | 178 | +125 [-56 .. +306] | by days [-74 .. +324]
+a fifth of the coins out, 400 draws, room 500: difference mean +75, middle +74, 5 - 95 of 100 -34 .. +187, above 0 in 348 of 400
+a fifth of the coins out, 400 draws, room 1000000000000: difference mean +151, middle +150, 5 - 95 of 100 +63 .. +243, above 0 in 399 of 400
+who comes first inside a minute drawn at random, 200 draws, room 500: difference mean +194, 5 - 95 of 100 +117 .. +276, above 0 in 200 of 200
+
+## coarse step through the book, hd=4 against live | live lots | live $ | row lots | row $ | difference [95 % by coin-days]
+room 500 $ | 749.2 | 307 | 618.0 | 288 | -18 [-265 .. +228] | by days [-279 .. +242]
+room 750 $ | 784.0 | 334 | 652.8 | 343 | +9 [-241 .. +259] | by days [-234 .. +252]
+room 1000 $ | 808.8 | 355 | 672.2 | 380 | +25 [-243 .. +293] | by days [-278 .. +328]
+room 1500 $ | 850.5 | 366 | 714.0 | 400 | +34 [-231 .. +300] | by days [-265 .. +333]
+room 2000 $ | 870.5 | 328 | 734.0 | 391 | +62 [-200 .. +324] | by days [-237 .. +361]
+room 3000 $ | 892.2 | 379 | 753.2 | 457 | +78 [-182 .. +338] | by days [-225 .. +381]
+room 1000000000000 $ | 908.8 | 384 | 773.2 | 455 | +70 [-190 .. +331] | by days [-230 .. +371]
+500 $, 4 December | 74.8 | 132 | 73.0 | 88 | -44 [-102 .. +13] | by days [-132 .. +43]
+500 $, without 4 December | 674.5 | 175 | 545.0 | 201 | +26 [-214 .. +266] | by days [-220 .. +271]
+500 $, month 10 | 247.5 | 118 | 195.2 | 213 | +95 [-69 .. +259] | by days [-91 .. +281]
+500 $, month 11 | 218.5 | 108 | 163.5 | 57 | -51 [-199 .. +97] | by days [-191 .. +90]
+500 $, month 12 | 283.2 | 81 | 259.2 | 19 | -63 [-171 .. +46] | by days [-179 .. +53]
+no limit, 4 December | 199.0 | 238 | 197.0 | 256 | +18 [-34 .. +71] | by days [-18 .. +54]
+no limit, without 4 December | 709.8 | 147 | 576.2 | 199 | +52 [-203 .. +307] | by days [-246 .. +350]
+no limit, month 10 | 279.8 | 71 | 224.5 | 208 | +136 [-47 .. +320] | by days [-114 .. +387]
+no limit, month 11 | 220.5 | 131 | 164.5 | 65 | -66 [-217 .. +85] | by days [-210 .. +78]
+no limit, month 12 | 408.5 | 182 | 384.2 | 182 | -0 [-106 .. +106] | by days [-85 .. +84]
+500 $, long | 416.2 | 337 | 331.0 | 251 | -86 [-279 .. +107] | by days [-284 .. +111]
+no limit, long | 503.0 | 331 | 420.8 | 300 | -32 [-225 .. +161] | by days [-213 .. +149]
+500 $, short | 333.0 | -30 | 287.0 | 38 | +68 [-83 .. +218] | by days [-127 .. +263]
+no limit, short | 405.8 | 53 | 352.5 | 155 | +102 [-70 .. +274] | by days [-157 .. +361]
+a fifth of the coins out, 400 draws, room 500: difference mean +12, middle +8, 5 - 95 of 100 -77 .. +113, above 0 in 223 of 400
+a fifth of the coins out, 400 draws, room 1000000000000: difference mean +58, middle +54, 5 - 95 of 100 -26 .. +153, above 0 in 344 of 400
+who comes first inside a minute drawn at random, 200 draws, room 500: difference mean +46, 5 - 95 of 100 -29 .. +138, above 0 in 156 of 200
+
+## live fine + W coarse, through the book
+room 500, against live on every contract | 1142.0 | 1258 | 1028.2 | 1299 | +41 [-224 .. +307] | by days [-336 .. +419]
+room 500, against live on the fine step | 406.2 | 948 | 1028.2 | 1299 | +352 [-57 .. +761] | by days [-98 .. +801]
+room 1000, against live on every contract | 1211.0 | 1333 | 1094.5 | 1278 | -56 [-392 .. +281] | by days [-536 .. +424]
+room 1000, against live on the fine step | 412.0 | 994 | 1094.5 | 1278 | +283 [-143 .. +709] | by days [-167 .. +734]
+room 2000, against live on every contract | 1281.2 | 1317 | 1144.8 | 1437 | +120 [-205 .. +446] | by days [-178 .. +419]
+room 2000, against live on the fine step | 412.0 | 994 | 1144.8 | 1437 | +443 [-8 .. +893] | by days [-59 .. +944]
+room 1000000000000, against live on every contract | 1320.8 | 1379 | 1181.5 | 1562 | +184 [-97 .. +464] | by days [-74 .. +441]
+room 1000000000000, against live on the fine step | 412.0 | 994 | 1181.5 | 1562 | +568 [+82 .. +1054] | by days [-65 .. +1201]
+room 500, without 4 December, against live on every contract | 1063.2 | 1112 | 953.5 | 1297 | +185 [-44 .. +415] | by days [-66 .. +437]
+room 500, without 4 December, against live on the fine step | 398.2 | 920 | 953.5 | 1297 | +377 [-14 .. +767] | by days [-70 .. +824]
+room 500, month 10, against live on every contract | 458.5 | 700 | 421.0 | 805 | +105 [-38 .. +247] | by days [-30 .. +239]
+room 500, month 11, against live on every contract | 302.5 | 379 | 258.2 | 444 | +65 [-85 .. +214] | by days [-113 .. +242]
+room 500, month 12, against live on every contract | 381.0 | 179 | 349.0 | 51 | -128 [-295 .. +39] | by days [-433 .. +178]
+
+## live fine + hd=4 coarse, through the book
+room 500, against live on every contract | 1142.0 | 1258 | 1012.2 | 1240 | -18 [-263 .. +227] | by days [-273 .. +237]
+room 500, against live on the fine step | 406.2 | 948 | 1012.2 | 1240 | +292 [-112 .. +696] | by days [-151 .. +735]
+room 1000, against live on every contract | 1211.0 | 1333 | 1078.8 | 1291 | -42 [-301 .. +218] | by days [-302 .. +219]
+room 1000, against live on the fine step | 412.0 | 994 | 1078.8 | 1291 | +297 [-143 .. +737] | by days [-189 .. +783]
+room 2000, against live on every contract | 1281.2 | 1317 | 1144.8 | 1372 | +55 [-207 .. +317] | by days [-243 .. +354]
+room 2000, against live on the fine step | 412.0 | 994 | 1144.8 | 1372 | +378 [-81 .. +836] | by days [-175 .. +930]
+room 1000000000000, against live on every contract | 1320.8 | 1379 | 1185.2 | 1449 | +70 [-190 .. +331] | by days [-230 .. +371]
+room 1000000000000, against live on the fine step | 412.0 | 994 | 1185.2 | 1449 | +455 [-19 .. +928] | by days [-196 .. +1105]
+room 500, without 4 December, against live on every contract | 1063.2 | 1112 | 935.8 | 1135 | +23 [-215 .. +261] | by days [-219 .. +265]
+room 500, without 4 December, against live on the fine step | 398.2 | 920 | 935.8 | 1135 | +214 [-160 .. +589] | by days [-202 .. +630]
+room 500, month 10, against live on every contract | 458.5 | 700 | 408.2 | 792 | +92 [-70 .. +254] | by days [-90 .. +274]
+room 500, month 11, against live on every contract | 302.5 | 379 | 247.5 | 328 | -51 [-199 .. +97] | by days [-191 .. +90]
+room 500, month 12, against live on every contract | 381.0 | 179 | 356.5 | 119 | -59 [-167 .. +49] | by days [-170 .. +51]
+
+## coarse, one deposit: whose lots, whose room, whose money | live $ | W $ | difference
+10 s room, 10 s money | 749.8 | 164 | 634.5 | 417 | +253 [-2 .. +507] | by days [-13 .. +518]
+10 s room, 10 s money, without 4 December | 672.8 | 57 | 561.8 | 362 | +305 [+70 .. +540] | by days [+61 .. +549]
+10 s room, walked money | 749.8 | 193 | 634.5 | 345 | +151 [-97 .. +399] | by days [-123 .. +425]
+10 s room, walked money, without 4 December | 672.8 | 160 | 561.8 | 368 | +208 [-24 .. +441] | by days [-42 .. +458]
+engine's room, 10 s money | 749.2 | 264 | 633.2 | 432 | +168 [-100 .. +436] | by days [-169 .. +505]
+engine's room, 10 s money, without 4 December | 674.5 | 83 | 562.8 | 369 | +286 [+54 .. +519] | by days [+41 .. +532]
+engine's room, walked money | 749.2 | 307 | 633.2 | 354 | +47 [-222 .. +316] | by days [-332 .. +427]
+engine's room, walked money, without 4 December | 674.5 | 175 | 562.8 | 367 | +192 [-38 .. +422] | by days [-60 .. +444]
+coarse step, live: lots in both 877.8: replay 666 $, the same with the engine's stop and size 515 $, engine's exit 1191 $ | replay only 48.8 lots, -48 $ | engine only 31.0 lots, 26 $ by the tape
+coarse step, W: lots in both 716.5: replay 937 $, the same with the engine's stop and size 772 $, engine's exit 1132 $ | replay only 72.0 lots, -70 $ | engine only 53.0 lots, 39 $ by the tape
+fine step, live: lots in both 395.2: replay 942 $, the same with the engine's stop and size 864 $, engine's exit 1294 $ | replay only 9.5 lots, -31 $ | engine only 16.8 lots, 54 $ by the tape
+fine step, W: lots in both 296.5: replay 692 $, the same with the engine's stop and size 626 $, engine's exit 944 $ | replay only 29.2 lots, 27 $ | engine only 42.5 lots, 98 $ by the tape
+
+## coarse step: engine's end | live lots, 10 s $, the run's tape $, walked $ | W the same
+macd_after b <= 1 s | 1.8, 5, 11, 2 | 1.8, 5, 11, 2
+macd_after c <= 10 s | 188.5, 1585, 1640, 1578 | 173.5, 1565, 1551, 1494
+macd_after d > 10 s | 181.0, 1277, 1487, 1473 | 161.8, 1127, 1313, 1303
+macd_minus c <= 10 s | 21.5, -32, -31, -34 | 17.2, -34, -28, -28
+macd_minus d > 10 s | 22.2, -14, -39, -44 | 21.0, -14, -41, -41
+stop a <= 0.1 s | 161.2, -681, -345, -775 | 111.2, -463, -325, -598
+stop b <= 1 s | 128.8, -671, -579, -728 | 106.8, -590, -513, -618
+stop c <= 10 s | 188.2, -935, -854, -1013 | 161.2, -787, -720, -867
+stop d > 10 s | 15.5, 14, -73, -77 | 15.0, 21, -76, -79
+
+## fine step: engine's end | live lots, 10 s $, the run's tape $, walked $ | W the same
+macd_after c <= 10 s | 99.2, 1028, 1094, 1066 | 98.0, 965, 1051, 1024
+macd_after d > 10 s | 119.5, 812, 901, 888 | 84.0, 501, 579, 568
+macd_minus c <= 10 s | 2.0, -3, -2, -2 | 2.5, -7, -2, -3
+macd_minus d > 10 s | 4.0, 2, -6, -6 | 2.8, 1, -3, -3
+stop a <= 0.1 s | 78.0, -356, -131, -337 | 56.0, -232, -94, -201
+stop b <= 1 s | 32.8, -178, -140, -172 | 25.8, -152, -125, -145
+stop c <= 10 s | 71.0, -427, -351, -420 | 64.8, -396, -338, -390
+stop d > 10 s | 5.5, 15, -19, -22 | 5.2, -4, -25, -29
+
+## gate 2 by own code, fine step
+  p0 BTWUSDT side -1 blow 1792702294126 stored 1792702294126 at 1.4423 | replay 1792702294256 at 1.45 | engine 1792702294383 at 1.45 gone 1792702300379 rej 0 low true
+  p250 BTWUSDT side -1 blow 1792702294126 stored 1792702294126 at 1.4423 | replay 1792702294256 at 1.45 | engine 1792702294383 at 1.45 gone 1792702300191 rej 0 low true
+  p500 BTWUSDT side -1 blow 1792702294126 stored 1792702294126 at 1.4423 | replay 1792702294256 at 1.45 | engine 1792702294383 at 1.45 gone 1792702299754 rej 0 low true
+  p750 BTWUSDT side -1 blow 1792702294126 stored 1792702294126 at 1.4423 | replay 1792702294256 at 1.45 | engine 1792702294383 at 1.45 gone 1792702301066 rej 0 low true
+engine none | wave over | 23 | engine filled 0, replay filled 7
+other price | live refused before | 96 | engine filled 68, replay filled 44
+same price, other ms | ? | 4 | engine filled 0, replay filled 0
+same price, other ms | live refused before | 36 | engine filled 8, replay filled 8
+same |  | 1561 | engine filled 598, replay filled 589
+at another price: 96, of them the engine's order left before live's stored send in 92, all conditions hold from the tape in 96; money four grids: replay 163 $
+
+## gate 2 by own code, coarse step
+  p0 AGTUSDT side -1 blow 1793696266278 stored 1793696266289 at 0.03741 | replay 1793696271050 at 0.038 | engine 1793696271053 at 0.038 gone 1793696274879 rej 0 low true
+  p250 AGTUSDT side -1 blow 1793696266278 stored 1793696266289 at 0.03741 | replay 1793696271050 at 0.038 | engine 1793696271053 at 0.038 gone 1793696274441 rej 0 low true
+  p500 AGTUSDT side -1 blow 1793696266278 stored 1793696266289 at 0.03741 | replay 1793696271050 at 0.038 | engine 1793696271053 at 0.038 gone 1793696273754 rej 0 low true
+  p750 AGTUSDT side -1 blow 1793696266278 stored 1793696266289 at 0.03741 | replay 1793696271050 at 0.038 | engine 1793696271053 at 0.038 gone 1793696273816 rej 0 low true
+  p0 BULLAUSDT side 1 blow 1794614345321 stored 1794614345322 at 0.032103 | replay 1794614345337 at 0.0321 | engine 1794614345337 at 0.032103 gone 1794614352629 rej 0 low true
+  p250 BULLAUSDT side 1 blow 1794614345321 stored 1794614345322 at 0.032103 | replay 1794614345337 at 0.0321 | engine 1794614345337 at 0.032103 gone 1794614352691 rej 0 low true
+  p500 BULLAUSDT side 1 blow 1794614345321 stored 1794614345322 at 0.032103 | replay 1794614345337 at 0.0321 | engine 1794614345337 at 0.032103 gone 1794614350754 rej 0 low true
+  p750 BULLAUSDT side 1 blow 1794614345321 stored 1794614345322 at 0.032103 | replay 1794614345337 at 0.0321 | engine 1794614345337 at 0.032103 gone 1794614352566 rej 0 low true
+  p0 DOSUSDT side -1 blow 1796424435238 stored 1796424435325 at 0.04795 | replay 1796424435334 at 0.04799 | engine 1796424435334 at 0.04795 gone 1796424435792 rej 0 low true
+  p250 DOSUSDT side -1 blow 1796424435238 stored 1796424435325 at 0.04795 | replay 1796424435334 at 0.04799 | engine 1796424435334 at 0.04795 gone 1796424435792 rej 0 low true
+  p500 DOSUSDT side -1 blow 1796424435238 stored 1796424435325 at 0.04795 | replay 1796424435334 at 0.04799 | engine 1796424435334 at 0.04795 gone 1796424435792 rej 0 low true
+  p750 DOSUSDT side -1 blow 1796424435238 stored 1796424435325 at 0.04795 | replay 1796424435334 at 0.04799 | engine 1796424435334 at 0.04795 gone 1796424435792 rej 0 low true
+  p0 HUSDT side -1 blow 1796426233832 stored 1796426233832 at 0.003584 | replay 1796426233836 at 0.003586 | engine 1796426233836 at 0.003584 gone 1796426238129 rej 0 low true
+  p250 HUSDT side -1 blow 1796426233832 stored 1796426233832 at 0.003584 | replay 1796426233836 at 0.003586 | engine 1796426233836 at 0.003584 gone 1796426240191 rej 0 low true
+  p500 HUSDT side -1 blow 1796426233832 stored 1796426233832 at 0.003584 | replay 1796426233836 at 0.003586 | engine 1796426233836 at 0.003584 gone 1796426240004 rej 0 low true
+  p750 HUSDT side -1 blow 1796426233832 stored 1796426233832 at 0.003584 | replay 1796426233836 at 0.003586 | engine 1796426233836 at 0.003584 gone 1796426240066 rej 0 low true
+engine none | wave over | 107 | engine filled 0, replay filled 8
+neither | ? | 4 | engine filled 0, replay filled 0
+other price | ? | 12 | engine filled 4, replay filled 4
+other price | live refused before | 52 | engine filled 40, replay filled 28
+same price, other ms | ? | 4 | engine filled 0, replay filled 0
+same price, other ms | live refused before | 88 | engine filled 21, replay filled 16
+same |  | 4812 | engine filled 1628, replay filled 1632
+at another price: 64, of them the engine's order left before live's stored send in 52, all conditions hold from the tape in 52; money four grids: replay 46 $
