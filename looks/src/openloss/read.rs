@@ -256,12 +256,17 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     s.push('\n');
 }
 
+/// (by, side, bucket) -> chain -> (R summed, $ summed, lots)
+type Groups = BTreeMap<(usize, usize, usize), BTreeMap<usize, (f64, f64, f64)>>;
+
+/// Whether a lot is struck out: (grid, fill time, day).
+type Cut<'a> = &'a dyn Fn(usize, i64, i64) -> bool;
+
 /// Step 3: R a lot by the crowd at its fill and at its send, bands over chains.
 fn crowd_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let chains = Chains::new(run.book, set);
     let shares = run.shares(set, Rule::Live, deposit);
-    // (by, side, bucket) -> chain -> (R summed, $ summed, lots)
-    let mut t: BTreeMap<(usize, usize, usize), BTreeMap<usize, (f64, f64, f64)>> = BTreeMap::new();
+    let mut t = Groups::new();
     for (g, sh) in run.book.grids.iter().zip(&shares) {
         for (i, l) in g.lots.iter().enumerate() {
             if sh.get(i).is_none_or(|x| *x <= 0.0) {
@@ -490,7 +495,7 @@ fn attacks(s: &mut String, run: &Run, set: Set, deposit: bool) {
         "| cut | income live / cap $ | marked fall live / cap $ | income over fall live / cap |"
     );
     let _ = writeln!(s, "|---|---|---|---|");
-    let cuts: [(&str, &dyn Fn(usize, i64, i64) -> bool); 3] = [
+    let cuts: [(&str, Cut); 3] = [
         ("nothing", &nothing),
         ("without each grid's worst window", &in_worst),
         ("without 4 December", &fourth),
