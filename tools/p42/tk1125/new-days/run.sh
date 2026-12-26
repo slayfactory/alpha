@@ -5,7 +5,9 @@
 # 1 000.70 $, 406 trades, fall 52.4 $ on the fine step; 2. the chain and the counts of § 5 ($ not joined; each may stop), the counts and
 # the coin list committed and pushed; 3. the words of § 3, pushed at once, the full set, the rows of § 4; 4. the row of § 4 «Three
 # risk levers in one book» (warm books; its own stage after the words are pushed, so its death takes nothing with it). Read once.
-# ONLY=risk (seen days, BOOK=warm): step 4 alone over the chain already on srv, a rehearsal; RISK_OUT / RISK_BIN = srv paths.
+# ONLY=risk: step 4 alone, on a range whose steps 1 - 3 have run (by this launcher or by master's without step 4): it touches
+# neither the words' files on srv nor the look's scripts (its own copy of srv.sh, risk-srv.sh). The lock on dates holds as above.
+# RISK_OUT / RISK_BIN = srv paths.
 # Tables -> kb/task/TK-1125/new-days-run/<from>_<to>[-warm]/. Seen days only: BOOK=warm reads them by the warm books (WARM_MIN, 90);
 # outside them the books are warm and nothing else is taken.
 set -euo pipefail
@@ -20,7 +22,12 @@ remote() { ssh "${SSH_ID[@]}" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAli
 # the share of prints outside the vendor's best bid and ask on the seen days (counts.tsv of the rehearsal): § 5 (5) stops over twice it
 OUTSIDE_SEEN=$(cat "$HERE/seen-outside.txt" 2>/dev/null || true)
 remote "mkdir -p $P"
-for f in srv.sh coverage.sh ctx_db.py read_share.py; do remote "cat > $P/$f" < "$HERE/$f"; done
+SRV=srv.sh
+if [ "${ONLY:-}" = risk ]; then
+  SRV=risk-srv.sh; remote "cat > $P/$SRV" < "$HERE/srv.sh"
+else
+  for f in srv.sh coverage.sh ctx_db.py read_share.py; do remote "cat > $P/$f" < "$HERE/$f"; done
+fi
 remote "test -x $P/alpha-wickentry" || { echo "no reader binary: BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh $P/alpha-wickentry"; exit 1; }
 
 # where a range lands on srv and in the repository
@@ -29,7 +36,7 @@ tag() { # <from> <to>
 }
 stage() { # <from> <to> <build|read>
   local unit=tk1125-newdays-$(tag "$1" "$2")-$3 log=$P/$(tag "$1" "$2")-$3.log
-  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${BOOK:+-E BOOK=$BOOK} ${WARM_MIN:+-E WARM_MIN=$WARM_MIN} ${SCRATCH:+-E SCRATCH=$SCRATCH} ${RISK_OUT:+-E RISK_OUT=$RISK_OUT} ${RISK_BIN:+-E RISK_BIN=$RISK_BIN} bash $P/srv.sh $1 $2 $3"
+  remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${BOOK:+-E BOOK=$BOOK} ${WARM_MIN:+-E WARM_MIN=$WARM_MIN} ${SCRATCH:+-E SCRATCH=$SCRATCH} ${RISK_OUT:+-E RISK_OUT=$RISK_OUT} ${RISK_BIN:+-E RISK_BIN=$RISK_BIN} bash $P/$SRV $1 $2 $3"
   local said=
   until grep -q '^DONE ' <<< "$said"; do said=$(bash "$ROOT/tools/srv-wait.sh" "unit:$unit" 180 || true); done
   remote "tail -n 40 $log"
@@ -69,15 +76,20 @@ risk_row() { # <from> <to>
   fi
   if ! (stage "$1" "$2" risk); then echo "THE RISK ROW DIED; the words are not touched"; return 1; fi
   local t; t=$(tag "$1" "$2")
-  local dir=kb/task/TK-1125/new-days-run/$t/risk src=${RISK_OUT:-$P/$t/risk} f
+  local dir=kb/task/TK-1125/new-days-run/$t/risk src=${RISK_OUT:-/data/tk1125/risk-row/$t} f
   mkdir -p "$dir"
   for f in row.tsv row-gate.txt warm.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
 }
 risk_died=
 
 if [ "${ONLY:-}" = risk ]; then
-  [[ ! $FROM < $SEEN_FROM && ! $TO > $SEEN_TO ]] || { echo "REFUSED: ONLY=risk is a rehearsal on the seen days"; exit 1; }
   risk_row "$FROM" "$TO" || risk_died=1
+  if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]] && [ -z "$risk_died" ]; then
+    dir=kb/task/TK-1125/new-days-run/$(tag "$FROM" "$TO")
+    git add "$dir/risk"
+    git diff --cached --quiet || git commit -qm "TK-1125: new days $FROM .. $TO - the risk row of § 4"
+    git push -q origin HEAD
+  fi
 elif [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then
   [ -n "$OUTSIDE_SEEN" ] || { echo "STOPPED: no seen-outside.txt, the bound of § 5 (5) is not known"; exit 1; }
   dir=kb/task/TK-1125/new-days-run/$(tag "$FROM" "$TO")
@@ -110,8 +122,11 @@ else
 fi
 dir=kb/task/TK-1125/new-days-run/$(tag "$FROM" "$TO")
 [ "$FROM $TO" != "$SEEN_FROM $SEEN_TO" ] || echo "gate of § 2 (1000.70 406 52.4): $(gate_row "$dir/read/full.tsv")"
-echo "--- words ($dir/read/words.tsv)"; cat "$dir/read/words.tsv"
-echo "--- full set, live cell ($dir/read/full.tsv)"; awk -F'\t' 'NR==1||$1==1504' "$dir/read/full.tsv"
+# a row started alone may stand on a branch without the look's tables
+if [ -s "$dir/read/words.tsv" ]; then
+  echo "--- words ($dir/read/words.tsv)"; cat "$dir/read/words.tsv"
+  echo "--- full set, live cell ($dir/read/full.tsv)"; awk -F'\t' 'NR==1||$1==1504' "$dir/read/full.tsv"
+fi
 if [ -z "$risk_died" ] && [ -s "$dir/risk/row.tsv" ]; then echo "--- risk row, all sides ($dir/risk/row.tsv; LS is read before LST)"; awk -F'\t' 'NR==1||$3=="all"' "$dir/risk/row.tsv"; fi
 [ -z "$risk_died" ] || { echo "DONE, but the risk row of § 4 died: it needs hand work"; exit 1; }
 echo DONE

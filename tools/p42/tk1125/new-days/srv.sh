@@ -6,8 +6,9 @@
 #          runs, the books, the walk, the books before the blows, the counts of § 5 (no $)
 #   read   the three words, the full set, the rows of § 4 (mended price, one clock)
 #   risk   after the words: the row of § 4 «Three risk levers in one book» (live, LS, LST; alpha-look, warm books), no engine turn.
-#          Its own directory (RISK_OUT, $O/risk): the life of 1 s on one clock, a copy of the warm books with the windows before the
-#          sends added. RISK_BIN = another reader binary.
+#          Its own directory (RISK_OUT, /data/tk1125/risk-row/<the range's dir>): the life of 1 s on one clock, a copy of the warm
+#          books with the windows before the sends added. RISK_BIN = the reader (/data/tk1125/risk-row/alpha-look). Starts alone on
+#          a range whose read stage has run.
 # BOOK=warm: the books are built from the vendor's changes alone (`book warm`, warm-up WARM_MIN, 90); BOOK=usual: the book store and the
 # vendor's hours with their snapshots. Outside the seen days the book is warm and nothing else is taken.
 set -euo pipefail
@@ -27,7 +28,7 @@ if [ "$SEEN" = 0 ]; then
   opened=(--opened "$P/open.ok")
   if [ "$STAGE" = risk ]; then
     [ -s "$O/read/words.tsv" ] || { echo "REFUSED: the risk row is read after the words"; exit 1; }
-    [ ! -s "${RISK_OUT:-$O/risk}/row.tsv" ] || { echo "REFUSED: the risk row of $FROM .. $TO was read once"; exit 1; }
+    [ ! -s "${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}/row.tsv" ] || { echo "REFUSED: the risk row of $FROM .. $TO was read once"; exit 1; }
   else
     [ ! -s "$O/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once"; exit 1; }
   fi
@@ -170,8 +171,8 @@ elif [ "$STAGE" = risk ]; then
   # life of 1 s (cell 9430 of the engine pass) on the same clock (3405), its size and take applied by the reader. The raw prints of
   # the take and of the path are the tick store's, the ones the engine pass read ($TICKS): nothing of them is fetched here.
   [ "$BOOK" = warm ] || { echo "the risk row reads warm books only (BOOK=warm)"; exit 1; }
-  R=${RISK_OUT:-$O/risk}; LOOK=${RISK_BIN:-$P/alpha-look}
-  [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh $P/alpha-look"; exit 1; }
+  R=${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}; LOOK=${RISK_BIN:-/data/tk1125/risk-row/alpha-look}
+  [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/risk-row/alpha-look"; exit 1; }
   [ -s "$O/walk-news.tsv" ] && [ -d "$STORE" ] || { echo "the read stage of $FROM .. $TO has not run"; exit 1; }
   need / 500
   s=$(date +%s); mkdir -p "$R/money"
