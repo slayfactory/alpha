@@ -106,3 +106,16 @@ Read: the difference above b4e7f9365 (the page and the card's line; no code). No
 Right, with their objects: every number of the split and both bands, the gap by parts, the mid without a stop, the low and middle thirds, the post-only fills, the falls by days and without three coins, the rises, the looks and the caveats. Nothing else is said more strongly than here.
 
 Not blocking: «It is not the way» in «Attack» means the size of the blow, and the next paragraph gives a quarter to «the price's own way» (better «the size of the blow»); -0.036 R is at 10 s; the +48 bps are over all thirds of `reach`, by thirds +60 / +53 / +14 [-20 .. +46]; the result line does not carry the split.
+
+# Third reading: c0a1b3a413f300c3de637ddee0c6fbcf4f50e8c5
+
+Read: the difference above 82e0725fe (page, card, my record merged as it was). No file of `looks/`, `src/` or `tools/` changed since b4e7f9365, whose GC and Quality are a success; on this head both were queued at the reading, `tools/land.sh` holds the landing until they are green. No conflict with master.
+
+**LAND: the three lines are in, with their numbers and objects; nothing is said more strongly than above.**
+- Scope vs owner words: «поверхностные выводы ложно положительные ложноотрицательные не нужны» - the false line about the maker and the false count are gone; the lead stands as a lead with its looks and its seen days.
+- Speed first: texts only, nothing run.
+1. The path: way +0.31 R, less 0.20 for the market way out and 0.05 of fees, R +0.08 [-0.17 .. +0.35] (113): as in `maker.md`; a limit way out beside the clock's in H-597.
+2. The card: 26 points of 522 rows above zero, 5 on 60 lots and more, the band of none.
+3. The fee sentence is out, the 0.17 R is marked as before the entry. Also in: «the size of the blow», the +48 bps by thirds of `reach`.
+
+Not blocking: -0.036 R in the path is the way out after 10 s, the page does not say so.
