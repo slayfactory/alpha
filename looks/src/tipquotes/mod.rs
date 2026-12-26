@@ -158,17 +158,16 @@ pub fn run(a: &Args) -> Result<()> {
             &a.quotes,
             a.ticks.as_deref(),
             &a.out,
-            &flight::FOUR,
-            false,
+            (&flight::FOUR, false),
         ),
         Stage::CutRaw => raw::run(
-            &nine(&a)?,
+            &nine(a)?,
             a.raw.as_deref().context("--raw")?,
             &a.out,
             a.threads,
         ),
         Stage::NineMarks => marks::run(
-            &nine(&a)?,
+            &nine(a)?,
             &a.quotes,
             a.ticks.as_deref(),
             &a.out,
@@ -186,14 +185,13 @@ pub fn run(a: &Args) -> Result<()> {
                 flight::run(marks, base, a.ticks.as_deref(), &a.out, &flight::NINE)?;
             }
             live::run(
-                &nine(&a)?,
+                &nine(a)?,
                 &a.orders,
                 base,
                 &a.quotes,
                 a.ticks.as_deref(),
                 &a.out,
-                &flight::NINE,
-                blind,
+                (&flight::NINE, blind),
             )
         }
         Stage::Late => late::run(

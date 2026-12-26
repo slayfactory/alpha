@@ -208,8 +208,7 @@ pub fn run(
     quotes: &Path,
     ticks: Option<&Path>,
     out: &Path,
-    set: &flight::Set,
-    blind: bool,
+    (set, blind): (&flight::Set, bool),
 ) -> Result<()> {
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
