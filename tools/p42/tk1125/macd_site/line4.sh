@@ -24,7 +24,7 @@ case ${2:-} in
   riskls) LEV=/data/tk1125/risk-set-ls; R=$LEV/site; PAGE=$R/page; OUT=out; CELL=3405; LAYER=w7; BOOK=wk-risk-ls; DUMPDIR=/data/tk1125/risk-set/week/y2/p0;;
   # the same three books on 1 February - 31 July, fixed 500 $ at leverage 1 alone (`febjul.sh`; no 2x run and no fills-cap in the stored passes), beside the October - December ones as `<book>-fj`
   step-fj|risk-fj|riskls-fj) F=/data/tk1125/site-fj; OUT=out; LEV=$F/${2%-fj}; R=$LEV/site; PAGE=$F/page; SUF=-fj; export PAIRS=f1; WICK_START=2026-02-01; WICK_END=2026-07-31; DUMPDIR=$LEV/dump
-    case $2 in step-fj) CELL=3404; LAYER=w5; BOOK=wk-step-fj;; risk-fj) CELL=3405; LAYER=w6; BOOK=wk-risk-fj;; *) CELL=3405; LAYER=w7; BOOK=wk-risk-ls-fj; DUMPDIR=$F/risk/dump;; esac;;
+    case $2 in step-fj) CELL=3404; LAYER=w5; BOOK=wk-step-fj;; risk-fj) CELL=3405; LAYER=w6; BOOK=wk-risk-fj;; *) CELL=3405; LAYER=w7; BOOK=wk-risk-ls-fj; DUMPDIR=$F/risk/dump; LEV=$F/risk-ls; R=$LEV/site;; esac;;
   *) exit 2;;
 esac
 CODE=$R/code
@@ -47,10 +47,11 @@ export_() {
   put_code
   ssh "${KEY[@]}" "$HOST" "set -e; [ \$(df --output=avail -BG /data | tail -1 | tr -dc 0-9) -ge ${FLOOR:-15} ] || { echo 'refused: disk under ${FLOOR:-15} GB'; exit 4; }
     systemctl reset-failed tk1125-site-$LAYER-export 2>/dev/null || true
-    systemd-run --quiet --unit=tk1125-site-$LAYER-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 -E OMP_NUM_THREADS=1 -E WICK_END=${WICK_END:-2026-12-18} -E WICK_START=${WICK_START:-2026-10-01} -E WICK_SUFFIX=${SUF:-} -E PAIRS=${PAIRS:-f1,f2,r1,r2} \
+    systemd-run --quiet --unit=tk1125-site-$LAYER-export --collect --wait --pipe --property=Nice=19 --property=MemoryMax=30G --working-directory=$CODE/tk1125 -E PYTHONPATH=$CODE/tk1125 -E PYTHONDONTWRITEBYTECODE=1 -E OMP_NUM_THREADS=1 -E WICK_END=${WICK_END:-2026-12-18} -E WICK_START=${WICK_START:-2026-10-01} -E WICK_SUFFIX=${SUF:-} -E WICK_GZ=${WICK_GZ:-0} -E PAIRS=${PAIRS:-f1,f2,r1,r2} \
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
         \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage ${STAGE:-$R/stage} --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
+        if [ $CELL = 3404 ]; then \$py macd_site/late.py $PAGE/data/runs/$BOOK/trades/index.json $R/dump/blow-orders.tsv; fi
         if [ $LAYER != w4 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json ${LEV:-}/${OUT:-}; fi
         \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json ${PROCS:-6}'
     df -BG /data | tail -1"

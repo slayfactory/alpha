@@ -37,6 +37,12 @@ Rebuild: `bash tools/p42/tk1125/macd_site/line4.sh lots` (the reader over the st
 
 Rebuild «Мелкий шаг»: on srv `../one-clock/run.sh` then `../lev2/read.sh` (the command in `run.sh`'s head), keep `out/` and `x2/p0` in `/data/tk1125/one-clock/`, then `bash tools/p42/tk1125/macd_site/line4.sh lots step`, `export step` (adds `index.pairs` by `../lev2/pairs.py`), `check step` (each of the four against its reader's grid-0 row). Page before the switches: `index.html.pre-lev2`. Book before the one clock: `data/runs/wk-step.pre-one-clock` (cell 1504).
 
+## February - July and the late trades
+
+`kb/task/TK-1125/site-feb-jul.md`; live since 27.12.2026, the page before it: `index.html.pre-febjul`. «Мелкий шаг» and «Меньше риска» have a setting «месяцы: окт – дек / фев – июл»: `data/runs/<book>-fj` beside the first books, its own 500 $, never one curve over the closed August and September. February - July holds the fixed deposit at leverage 1 alone (the other buttons are off). A link to a trade opens its period. «Мелкий шаг» has the filter «поздние: все / без них / только они» for both sheets: late = the 2 % bounce more than 10 ms after the move's first print and the fill more than 14 ms after the order (`lag_b`, `lag_f` of the index, `late.py`, run by `line4.sh export step*`); the head line names both. A tick file is `data/book/<COIN>-<entry ms>.json` or `.json.gz` (the new ones; the page reads either).
+
+Rebuild: `febjul.sh lots`, `line4.sh lots|export|check step-fj|risk-fj|riskls-fj` (`WICK_GZ=1 FLOOR=2 PROCS=3` for `export`), `febjul.sh install`; binaries `alpha-wickentry` and `alpha-look` into `/data/tk1125/site-fj/bin/` (`build-srv.sh`). One headless look: `febjul-shot.js` on Sofia.
+
 ## Data
 
 The served book «Текущая»: the layer `data/runs/wk-macd-p/trades/` (rule P, 6 / 52 / 21, 0.25-s bars, stop 0.1 % after 10 s, taker exits +100 ms and 2 ticks, `fc=100`, phase 0, no LYNUSDT) and the tick files `data/book/`; the page computes no trade result, only sums, the excursions' sums and the first colour change after the entry. Layer: `R=/data/tk1125/retune-site-macd-p-ov LAYERS=mp bash tools/p42/tk1125/wick_trades_macd.sh export` (its dump was made with `OVERLAYS=`, empty); its cell row and `ref/book.tsv` (a separate pass of the same binary, `cmp/`) are in that directory.

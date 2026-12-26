@@ -24,6 +24,7 @@ One pass over the tape for all layers of a coin (a coin-day is decoded once). Us
 `--limit N` = a smoke on the first N fills of each layer (written to <page>/data/runs/wk-<layer>-smoke, the book into <stage>, never to the page's data/book)."""
 import argparse
 import datetime as dt
+import gzip
 import json
 import multiprocessing as mp
 import os
@@ -50,6 +51,7 @@ END_RU = ".".join(END.split("-")[::-1])
 START = os.environ.get("WICK_START", "2026-10-01")   # their first day; another stretch of days goes beside them as `<book><WICK_SUFFIX>`
 START_RU = ".".join(START.split("-")[:0:-1])
 SUFFIX = os.environ.get("WICK_SUFFIX", "")
+TICK_GZ = ".gz" if os.environ.get("WICK_GZ") == "1" else ""   # tick files written as `<name>.json.gz` (gzip -6), the page reads either: the disk is small
 LAST_DAY = 20_818                  # 2026-12-31 as an epoch day: the tick store of month C (14.11 - 18.12.2026) is read past coin_fit.DAY1 (13.11.2026); a day with no file stays missing
 CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window's filter this long before the window start D
 CTR_STEP_MS = 1000               # coin_fit.STEP
@@ -734,14 +736,15 @@ def coin_job(job):
     kept = 0
     have = job[9] if len(job) > 9 else None                                  # the page's data/book (None in a smoke)
     for (s, em), (lo, hi, last, fid) in books.items():
-        old = os.path.join(have or "", f"{s}-{em}.json")
+        old = os.path.join(have or "", f"{s}-{em}.json{TICK_GZ}")
         w = head_win(old) if have and os.path.exists(old) else None
         if w and w[0] <= lo and w[1] >= hi:
             kept += 1
             continue
         doc = book_doc(cd, s, em, fid, lo, hi, last)
-        with open(os.path.join(stage, "book", f"{s}-{em}.json"), "w") as fh:
-            json.dump(doc, fh, separators=(",", ":"), ensure_ascii=False)
+        body = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        with open(os.path.join(stage, "book", f"{s}-{em}.json{TICK_GZ}"), "wb") as fh:
+            fh.write(gzip.compress(body, 6, mtime=0) if TICK_GZ else body)
         nb += doc["tr"]["n"]
     return sym, out, len(books) - kept, nb, time.time() - t_job
 
@@ -1468,7 +1471,8 @@ def main():
 def head_win(path):
     """(lo, hi) of a tick file from its first bytes (tk753_book.file_win)."""
     import re
-    head = open(path, "rb").read(400).decode("utf-8", "replace")
+    with (gzip.open if path.endswith(".gz") else open)(path, "rb") as fh:
+        head = fh.read(400).decode("utf-8", "replace")
     m_lo, m_hi = re.search(r'"lo":(\d+)', head), re.search(r'"hi":(\d+)', head)
     return (int(m_lo.group(1)), int(m_hi.group(1))) if m_lo and m_hi else None
 

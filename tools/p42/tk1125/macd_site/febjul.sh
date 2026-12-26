@@ -16,10 +16,11 @@ lots)
   ssh "${KEY[@]}" "$HOST" "cat > $F/lots.sh" <<'SH'
 set -eu
 F=/data/tk1125/site-fj; D=/data/tk1125/newdays/2026-02-01_2026-07-31; Q=/data/tk1125/risk-row/2026-02-01_2026-07-31
+exec > $F/lots.log 2>&1
 B=$F/bin/alpha-wickentry; LOOK=$F/bin/alpha-look; G="0 500 250 750"
 ticks=$(ls $D/list/ctx/*/ticks.tsv)
 runs() { for p in $G; do printf '%s ' "$1/p$p"; done; }
-{ printf 'cell\tname\tlabel\tbase\n'; for c in 1504 3404 3405; do printf '%s\tc%s\tc%s\t0\n' $c $c $c; done; } > $F/names.tsv
+{ printf 'cell\tname\tlabel\tbase\n'; for c in 1504 3404 3405; do printf '%s\tq-be5-w1000-bb2\tall-be5-4ms-bx2\t0\n' $c; done; } > $F/names.tsv
 flight() { # <out> <cell> <buying power> <step under> <runs> <walk> <books> [more]
   out=$1; cell=$2; power=$3; under=$4; dirs=$5; walk=$6; store=$7; shift 7
   mkdir -p $out
@@ -43,18 +44,17 @@ mkdir -p $F/step/dump $F/risk/dump
 cp $D/sn/p0/fills.tsv $D/sn/p0/blow-orders.tsv $F/step/dump/
 awk -F'\t' 'BEGIN{OFS="\t"} NR==1{print; next} $1==1504{$1=3404; print}' $D/run/p0/macd-shape.tsv > $F/step/dump/macd-shape.tsv
 cp $Q/x/p0/fills.tsv $Q/x/p0/blow-orders.tsv $Q/x/p0/macd-shape.tsv $F/risk/dump/
-for f in step/out/f1 risk/out/f1 risk-ls/out/f1; do echo "== $f"; cut -f1-2,3-7 $F/$f/grid0.tsv | cut -f2,3,4,8 ; done
-awk -F'\t' 'NR==1 || $1==0' $F/step/out/f1/grid0.tsv | cut -f1-4 >/dev/null
+for f in step/out/f1 risk/out/f1 risk-ls/out/f1; do echo "== $f"; cut -f2,3,4,6,7,15,17 $F/$f/grid0.tsv; done
 # every grid: the step book's mean of four grids against the stored row of the look (one-clock-live, cell 3404, fine step)
 head -2 $F/step/out/f1/grids.tsv | cut -f1-10
 awk -F'\t' 'NR==1 || ($2=="fine" && $3=="all")' $D/one-clock-live/rows.tsv | cut -c1-200
 SH
-  ssh "${KEY[@]}" "$HOST" "systemd-run --quiet --unit=tk1125-site-fj-lots --collect --wait --pipe -p MemoryMax=30G -p EnvironmentFile=/root/.chft.env bash $F/lots.sh";;
+  ssh "${KEY[@]}" "$HOST" "systemd-run --quiet --unit=tk1125-site-fj-lots --collect --wait --pipe -p MemoryMax=30G -p EnvironmentFile=/root/.chft.env bash $F/lots.sh || { tail -15 $F/lots.log; exit 1; }; cat $F/lots.log";;
 install)
   # the books already there stay byte-equal: every file of data/runs and the served index.html, hashed before and after
   ssh "${KEY[@]}" "$HOST" "set -e; cd $PAGE; hash() { (md5sum index.html; find data/runs -type f ! -path 'data/runs/wk-step-fj/*' ! -path 'data/runs/wk-risk-fj/*' ! -path 'data/runs/wk-risk-ls-fj/*' -print0 | sort -z | xargs -0 md5sum); }
     hash > $F/before.md5
-    n=0; kept=0; for f in $F/page/data/book/*.json; do t=$PAGE/data/book/\${f##*/}; if [ -e \$t ]; then kept=\$((kept+1)); else mv \$f \$t; n=\$((n+1)); fi; done
+    n=0; kept=0; for f in $F/page/data/book/*.json.gz; do t=$PAGE/data/book/\${f##*/}; if [ -e \$t ]; then kept=\$((kept+1)); else mv \$f \$t; n=\$((n+1)); fi; done
     echo \"tick files: \$n new, \$kept already there (left as they are)\"
     for b in wk-step-fj wk-risk-fj wk-risk-ls-fj; do test ! -e data/runs/\$b; cp -r $F/page/data/runs/\$b data/runs/\$b; done
     hash > $F/after.md5
