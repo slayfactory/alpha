@@ -558,7 +558,8 @@ fn waiting(out: &mut String, lots: &[Lot]) -> Result<()> {
                     None
                 }
             };
-            if l.fill.is_some_and(|f| stands.is_none_or(|s| f < s)) {
+            // a fill in the ms the held order arrives is before it
+            if l.fill.is_some_and(|f| stands.is_none_or(|s| f <= s)) {
                 lost.add(l);
             }
         }

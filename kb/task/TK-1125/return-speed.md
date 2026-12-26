@@ -56,6 +56,14 @@ Test days, a grid (sum of four grids / 4). 1 R = 5 $.
 - **Lost fills:** 368 stored filled lots a grid fill before the held order stands; they earned **+384 $ (+77 R)**, 143 of them stopped within 1 s (of 403 stops in all).
 - The median wait is 4 ms: with no new print the return is 4 ms old 4 ms later, so most held orders are only late, not filtered.
 - **What waiting earns is not counted:** the 620 orders at a better price and the later fills need their own exits. No replay of one order exists; the blow engine needs a key that holds the bounce send until the print-only return 4 ms older reaches 0.244.
+- **A robot cannot do all of these counts** (the verifier, a grid): 333 of the 1 615 held sends leave in silence (no print in that ms), 49 would be refused (counted here as sent), and half wait just 4 ms, which is only a slower robot.
+
+**What the replay fixes beforehand** (the verifier's five points; the definition for the next run):
+1. **Refusal.** The held order also flies 4 ms; beyond the price at the arrival, post-only refuses it, the robot learns it 4 ms later and goes on (the engine's `bx=2`; 49 cases, 22 on the fine step).
+2. **Silence.** A robot cannot tell silence from a late line (37 of 100 prints of our sends come later than 4 ms). Send only in a ms that has a print (the engine's `bn`), or pay the lateness. The verifier's counts for print-only sends: 919 same / 677 further / 19 never, wait 4 / 441 ms (half / 90 %), lost fills 399, +559 $.
+3. **A control.** The same low sends held a plain 4 ms without the mark, beside the wait: the stored delay curve has 200 % at 4 ms and 115 % at 8 (`delay-curve.md`), so the wait must not be blamed or praised for the delay.
+4. **The life.** The order ends by the wave's close, not 60 s after the last extreme (2 sends differ).
+5. **The fill** by the engine's rule (the run's `t_gone`), not a print of the arrival's own ms.
 - A filter over stored fills is not the engine: a send not made or made later changes which sends follow.
 
 Money in $ = `usd` x `net` of the stored fill (a grid, the 500 $ deposit: 1 R = 5 $ = 1 %). A filter over stored fills is not the engine: a send not made changes which sends follow (one try a stick after a fill).

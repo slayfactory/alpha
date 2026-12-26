@@ -26,7 +26,7 @@ Owner: «а почему у нас такие данные?» · «ключев�
 
 **Thesis** (it joins the two questions above into one; they parted). At the tip a print 2 % back is often one sale at a hollow book, not a return: if both best quotes came back the stick is over, if only the print did it still flies. False if the share in flight is the same in all thirds of the mark.
 
-Code `looks/src/tipquotes/` (`alpha-look tip-quotes`), driver `tools/p42/tk1125/tip_quotes.sh`, tables `tip-quotes/`, srv `/dev/shm/tk1125-quotes/` (in memory: gone on a reboot). No engine run, no money rule.
+Code `looks/src/tipquotes/` (`alpha-look tip-quotes`), driver `tools/p42/tk1125/tip_quotes.sh`, tables `tip-quotes/`. The cut quotes of these days are removed from srv (rebuilt by the driver from the free files); only the raw minutes of 2 - 10 Nov are kept. No engine run, no money rule.
 
 ## 1. Quotes (measured)
 
@@ -157,5 +157,5 @@ Depth beyond the best; the size at the best as a ratio to the coin's own flow; p
 ## Development paths
 
 1. **What works:** the book near the fill (section 4, second use) holds something the send's book does not. Next: a cancel rule read at every ms of the order's life, blind, on stored sends; the cost is a reader over the kept quotes.
-2. **The speed of the return** (section 5): «bounce within 4 ms of the send» as a mark from prints alone, on the whole tick store (no quotes needed, so all days are there). Cheap.
+2. **Done (H-587, `return-speed.md`):** the speed of the return from prints alone on all stored days; bar not met.
 3. Kept, not run: `back` and `mid_back` middle thirds; Tokyo's clock reading of `both` once more days carry quotes.
