@@ -71,6 +71,9 @@ pub fn windows(moments: &BTreeSet<i64>, before: i64, after: i64) -> BTreeMap<i64
     out
 }
 
+/// A level at rest: price, size, the time of its last change.
+type Resting = (Dec, Dec, i64);
+
 /// The book as the messages so far leave it: per side and price the size and the time of the last change.
 #[derive(Default)]
 pub struct State {
@@ -135,8 +138,8 @@ impl State {
     /// the best ask, the one of the two changed longer ago is dropped (both when changed at one time). Only a warm book is mended so: a
     /// book from a snapshot (`since` = `i64::MIN`) is left as it is.
     fn book(&self, since: i64) -> (Vec<Level>, usize) {
-        let (mut bids, mut asks): (Vec<(Dec, Dec, i64)>, Vec<(Dec, Dec, i64)>) =
-            (Vec::new(), Vec::new());
+        let mut bids: Vec<Resting> = Vec::new();
+        let mut asks: Vec<Resting> = Vec::new();
         for (&(bid, p), &(q, t)) in &self.levels {
             if t >= since {
                 if bid { &mut bids } else { &mut asks }.push((p, q, t));
@@ -154,7 +157,7 @@ impl State {
             k += usize::from(a.2 <= b.2);
         }
         let level = |bid: bool| {
-            move |&(p, q, _): &(Dec, Dec, i64)| Level {
+            move |&(p, q, _): &Resting| Level {
                 price: p.m,
                 price_dp: p.dp,
                 qty: q.m,
