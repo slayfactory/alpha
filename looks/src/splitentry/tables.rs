@@ -390,6 +390,10 @@ fn split(lots: &[Lot]) -> Result<String> {
                 ("A3", "total", Pick::All(2)),
                 ("A5", "5 $", Pick::All(3)),
                 ("A5", "total", Pick::All(4)),
+                ("C3", "5 $", Pick::Low(1)),
+                ("C3", "total", Pick::Low(2)),
+                ("C5", "5 $", Pick::Low(3)),
+                ("C5", "total", Pick::Low(4)),
             ] {
                 let f = figures(set, pick, any_day);
                 let (diff, lo, hi) = band(set.iter().copied(), pick);
@@ -478,6 +482,24 @@ fn attack(lots: &[Lot]) -> Result<String> {
         .map(|l| (l.coin.as_str(), l.ts / 10_000))
         .collect();
     writeln!(t, "\nMark (fine step, a grid): low {:.1}, not low {:.1}, none {:.1}; low-mark sends come from {} coin-moments 10 s apart. Positions left out for no print to close on (all rows, four grids): {no_exit}.", count(&|l| l.low(), true), count(&|l| l.mark.is_some_and(|m| m >= BORDER), true), count(&|l| l.mark.is_none(), true), marked.len())?;
+    writeln!(t, "\nThe same without the five days the mark was found on (H-587's days; its fine step: sends low 406.0, not low 388.2, none 26.0; lots 226.2 / 145.8 / 4.0):\n\n| side | sends | live lots | live stopped <= 1 s |\n|---|---|---|---|")?;
+    for (side, keep) in [
+        ("low", (|l: &Lot| l.low()) as fn(&Lot) -> bool),
+        ("not low", |l| l.mark.is_some_and(|m| m >= BORDER)),
+        ("no mark", |l| l.mark.is_none()),
+    ] {
+        let set: Vec<&Lot> = fine
+            .iter()
+            .copied()
+            .filter(|l| !FIVE.contains(&l.day()) && keep(l))
+            .collect();
+        let f = figures(&set, Pick::All(0), any_day);
+        writeln!(
+            t,
+            "| {side} | {:.1} | {:.1} | {:.1} |",
+            f.sends, f.lots, f.stop1s
+        )?;
+    }
     Ok(t)
 }
 

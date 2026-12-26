@@ -231,10 +231,15 @@ pub fn write(lots: &[Lot], dir: &Path, out: &Path, threads: usize) -> Result<()>
         return Err(e);
     }
     let q = |x: u32| f64::from(x) / 4.0;
+    let moments: std::collections::BTreeSet<(&str, i64)> = chosen
+        .iter()
+        .map(|l| (l.coin.as_str(), l.ts / 10_000))
+        .collect();
     let pct = |a: u32, b: u32| 100.0 * f64::from(a) / f64::from(b);
     let mut t = format!(
-        "# Low-mark sends of 2 - 10 November and the resting levels behind the ladder's places (counts, a grid = four grids / 4)\n\nLow-mark sends {:.1}; with no minute file {:.1}; with no level on our side within the stop's distance {:.1}.\n\n| N | sends read | places | no level reported within a step behind | backed (>= 3 usual) | reached, backed | turned before the next place, % | reached, not backed | turned, % | backed: turned within one step, % | not backed: within one step, % |\n|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "# Low-mark sends of 2 - 10 November and the resting levels behind the ladder's places (counts, a grid = four grids / 4)\n\nLow-mark sends {:.1}, from {} coin-moments 10 s apart; with no minute file {:.1}; with no level on our side within the stop's distance {:.1}.\n\n| N | sends read | places | no level reported within a step behind | backed (>= 3 usual) | reached, backed | turned before the next place, % | reached, not backed | turned, % | backed: turned within one step, % | not backed: within one step, % |\n|---|---|---|---|---|---|---|---|---|---|---|\n",
         f64_from_usize(chosen.len()) / 4.0,
+        moments.len(),
         q(c.no_file),
         q(c.no_book),
     );
