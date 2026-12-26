@@ -13,6 +13,7 @@ mod marks;
 mod raw;
 mod speed;
 mod stats;
+mod thin;
 
 #[cfg(test)]
 mod tests;
@@ -57,6 +58,14 @@ pub enum Stage {
     FreshMarks,
     /// H-591: the reading
     FreshRead,
+    /// H-594: the vendor's span $ of every moment and live order, no outcome
+    ThinMarks,
+    /// H-594: the same-thing check on 1 - 10 November (`--marks` = the Tardis `fresh.tsv`)
+    ThinSame,
+    /// H-594: borders and blind counts
+    ThinBorders,
+    /// H-594: the reading
+    ThinRead,
 }
 
 #[derive(clap::Args)]
@@ -96,6 +105,9 @@ pub struct Args {
     /// `speed-*`: the run directories whose `blow-orders.tsv` name each order's own blow
     #[arg(long, default_value = "/data/tk1125/exit-ahead/in/x1")]
     runs: PathBuf,
+    /// H-594: the vendor book store (only counted: it keeps no received time)
+    #[arg(long, default_value = "/data/tk1125/book-store")]
+    store: PathBuf,
     /// H-591: the directory of the cut books (`book-cut` writes, `fresh-marks` reads)
     #[arg(long)]
     book: Option<PathBuf>,
@@ -149,6 +161,29 @@ pub fn run(a: &Args) -> Result<()> {
             &a.out.join("fresh-lots.tsv"),
             a.ticks.as_deref(),
             &a.out,
+        ),
+        Stage::ThinMarks => thin::run_marks(
+            &data::sticks_in(&a.sticks, thin::days_of_history)?,
+            &a.orders,
+            a.ticks.as_deref(),
+            &a.store,
+            &a.out,
+            a.threads,
+        ),
+        Stage::ThinSame => thin::run_same(
+            &a.out.join("thin-rows.tsv"),
+            a.marks.as_deref().context("--marks")?,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+        ),
+        Stage::ThinBorders => thin::run_borders(&a.out.join("thin-rows.tsv"), &a.out),
+        Stage::ThinRead => thin::run_read(
+            &a.out.join("thin-rows.tsv"),
+            &a.out.join("thin-lots.tsv"),
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
         ),
         Stage::CutRecording => cut::rec(
             &sticks,
