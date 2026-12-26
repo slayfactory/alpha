@@ -491,17 +491,28 @@ fn dump(v: &[Trade]) -> String {
 }
 
 /// What the levers met on the way: lots by mark, sizes, the take.
-fn counts(books: &[Book]) -> String {
+fn counts(books: &[Book], base: &[Lot], life: &[Lot]) -> String {
     let mut out = String::from(
         "set\trow\tlots\tno_book\tfar_stop\tsize_cut\tzero_size_dropped\tunder_5_usd\ttake_hit\n",
     );
     for (set, name) in [(1usize, "fine"), (0, "every")] {
-        for ((row, _, ruled, _), b) in ROWS.iter().zip(books) {
+        for ((row, of_life, ruled, _), b) in ROWS.iter().zip(books) {
             let Some(v) = b.sets.get(set) else { continue };
             let count = |f: &dyn Fn(&Trade) -> bool| n(v.iter().filter(|t| f(t)).count()) / 4.0;
+            let zero = if *ruled {
+                let lots = if *of_life { life } else { base };
+                n(lots
+                    .iter()
+                    .filter(|l| set == 0 || l.fine)
+                    .filter(|l| scale(l) <= 0.0)
+                    .count())
+                    / 4.0
+            } else {
+                0.0
+            };
             let _ = writeln!(
                 out,
-                "{name}\t{row}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t-\t{:.2}\t{:.2}",
+                "{name}\t{row}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{zero:.2}\t{:.2}\t{:.2}",
                 n(v.len()) / 4.0,
                 count(&|t| !t.l.book),
                 count(&|t| t.l.book && t.l.behind.is_none()),
@@ -559,7 +570,7 @@ pub fn read(a: &Args) -> Result<String> {
         &books_of(4, false),
     );
     save("rows-take-early.tsv", &early)?;
-    save("counts.tsv", &counts(&all))?;
+    save("counts.tsv", &counts(&all, &base, &life))?;
     for ((row, ..), b) in ROWS.iter().zip(&all) {
         if let Some(v) = b.sets.first() {
             save(&format!("lots-{row}-every.tsv"), &dump(v))?;
@@ -580,7 +591,7 @@ pub fn size_gate(a: &Args) -> Result<String> {
     let mut stops: HashMap<(u32, String, i8, i64), f64> = HashMap::new();
     for run in &a.runs {
         let (head, lines) = tsv::open(&run.join("rr-lots.tsv"))?;
-        let at = tsv::places(&head, ["cell", "phase", "coin", "side", "t_in_ms", "r_pct"])?;
+        let at = tsv::places(&head, ["cell", "phase", "coin", "sd", "t_in_ms", "r_pct"])?;
         for line in lines {
             let line = line?;
             let [cell, phase, coin, sd, t_in, r] = tsv::fields(&line, &at)?;

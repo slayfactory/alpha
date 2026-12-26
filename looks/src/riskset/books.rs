@@ -48,6 +48,8 @@ impl Ask {
 /// (a book was there, the $ unless the stop is past 10 %)
 type Answer = (bool, Option<f64>);
 type AskKey = (String, bool, i64, u64, u64);
+/// A coin-hour and its questions.
+type Hour = ((String, i64), Vec<(String, Ask)>);
 /// One thread's answers, hours fetched and hours the vendor lacks.
 type Part = (Vec<(AskKey, Answer)>, usize, usize);
 
@@ -84,7 +86,7 @@ pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usi
                 .push((l.coin.clone(), q));
         }
     }
-    let hours: Vec<((String, i64), Vec<(String, Ask)>)> = by.into_iter().collect();
+    let hours: Vec<Hour> = by.into_iter().collect();
     let vendor = Client::from_env()?;
     let threads = threads.max(1);
     let parts = std::thread::scope(|scope| {
