@@ -815,17 +815,75 @@ pub fn run_read(
     Ok(())
 }
 
+/// The values dealt again inside each pool, a unit at a time: every order of one unit takes the same value, the value of
+/// one unit of its pool (read at that unit's first order). An order with no key keeps its own.
+pub(super) fn deal_units<P: Ord, U: Ord>(
+    keys: &[Option<(P, U)>],
+    values: &[f64],
+    draws: &mut stats::Draws,
+) -> Vec<f64> {
+    let mut pools: BTreeMap<&P, BTreeMap<&U, Vec<usize>>> = BTreeMap::new();
+    for (i, key) in keys.iter().enumerate() {
+        if let Some((pool, unit)) = key {
+            pools
+                .entry(pool)
+                .or_default()
+                .entry(unit)
+                .or_default()
+                .push(i);
+        }
+    }
+    let mut out = values.to_vec();
+    for units in pools.values() {
+        let mut dealt: Vec<f64> = units
+            .values()
+            .filter_map(|ix| values.get(*ix.first()?).copied())
+            .collect();
+        for i in (1..dealt.len()).rev() {
+            dealt.swap(i, draws.below(i + 1));
+        }
+        for (ix, v) in units.values().zip(dealt) {
+            for &i in ix {
+                if let Some(slot) = out.get_mut(i) {
+                    *slot = v;
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The same depth dealt among the day's thin orders, the treatment on the not-thin, a fixed middle depth.
 fn controls(all: &[Send], live: &[Got], got: &[Vec<Got>]) -> Result<String> {
     let mut t = String::from("\n## Controls\n\n| set | control | row | less live, $ [95 % by days] | the true row less live |\n|---|---|---|---|---|\n");
     let own = |i: usize| all.get(i).map_or(f64::NAN, |s| s.v.depth);
-    // thin orders of one day: their depths
-    let mut days: BTreeMap<i64, Vec<usize>> = BTreeMap::new();
-    for (i, s) in all.iter().enumerate() {
-        if s.thin {
-            days.entry(s.o.ts.div_euclid(DAY_MS)).or_default().push(i);
-        }
-    }
+    let values: Vec<f64> = (0..all.len()).map(own).collect();
+    // three ways to deal the thin orders' depths: (pool, unit) of an order
+    type Key = ((i64, bool), (String, bool, i64, usize));
+    let keys = |by_stick: bool, by_class: bool| -> Vec<Option<Key>> {
+        all.iter()
+            .enumerate()
+            .map(|(i, s)| {
+                s.thin.then(|| {
+                    let pool = (s.o.ts.div_euclid(DAY_MS), by_class && s.o.fine);
+                    // the grids' copies of one stick are one unit
+                    let copy = if by_stick { 0 } else { i + 1 };
+                    (pool, (s.o.coin.clone(), s.o.sd > 0.0, s.o.ts, copy))
+                })
+            })
+            .collect()
+    };
+    let ways = [
+        (
+            "depths dealt within the day, copies apart",
+            keys(false, false),
+        ),
+        ("depths dealt by stick within the day", keys(true, false)),
+        (
+            "depths dealt by stick within the day and the step class",
+            keys(true, true),
+        ),
+    ];
     let middle = {
         let v = stats::finite_sorted(all.iter().filter(|s| s.thin && s.o.fine).map(|s| s.v.depth));
         stats::quantile(&v, 0.5)
@@ -840,39 +898,30 @@ fn controls(all: &[Send], live: &[Got], got: &[Vec<Got>]) -> Result<String> {
         {
             let truth = paired(&row(all, &keep, got.get(k).context("variant")?), &base).0;
             // dealt: the mean over the deals and how many reach the truth
-            let mut draws = stats::Draws::new();
-            let mut deals = Vec::new();
-            for _ in 0..DEALS {
-                let mut dealt: Vec<f64> = (0..all.len()).map(own).collect();
-                for ix in days.values() {
-                    let mut ds: Vec<f64> = ix.iter().map(|&i| own(i)).collect();
-                    for i in (1..ds.len()).rev() {
-                        ds.swap(i, draws.below(i + 1));
-                    }
-                    for (&i, d) in ix.iter().zip(ds) {
-                        if let Some(slot) = dealt.get_mut(i) {
-                            *slot = d;
-                        }
-                    }
+            for (label, keys) in &ways {
+                let mut draws = stats::Draws::new();
+                let mut deals = Vec::new();
+                for _ in 0..DEALS {
+                    let dealt = deal_units(keys, &values, &mut draws);
+                    let g = outcomes(
+                        all,
+                        *way,
+                        Who::Thin,
+                        &|i| dealt.get(i).copied().unwrap_or(f64::NAN),
+                        4,
+                    )?;
+                    deals.push(paired(&row(all, &keep, &g), &base).0);
                 }
-                let g = outcomes(
-                    all,
-                    *way,
-                    Who::Thin,
-                    &|i| dealt.get(i).copied().unwrap_or(f64::NAN),
-                    4,
+                let sorted = stats::finite_sorted(deals.iter().copied());
+                let reach = deals.iter().filter(|d| **d >= truth).count();
+                writeln!(
+                    t,
+                    "| {set} | {label} ({DEALS}) | {name} | middle {:+.0} [{:+.0} .. {:+.0}], {reach} of {DEALS} reach it | {truth:+.0} |",
+                    stats::quantile(&sorted, 0.5),
+                    stats::quantile(&sorted, 0.025),
+                    stats::quantile(&sorted, 0.975)
                 )?;
-                deals.push(paired(&row(all, &keep, &g), &base).0);
             }
-            let sorted = stats::finite_sorted(deals.iter().copied());
-            let reach = deals.iter().filter(|d| **d >= truth).count();
-            writeln!(
-                t,
-                "| {set} | depths dealt within the day ({DEALS}) | {name} | middle {:+.0} [{:+.0} .. {:+.0}], {reach} of {DEALS} reach it | {truth:+.0} |",
-                stats::quantile(&sorted, 0.5),
-                stats::quantile(&sorted, 0.025),
-                stats::quantile(&sorted, 0.975)
-            )?;
             let other = outcomes(all, *way, Who::NotThin, &own, 4)?;
             let (d, lo, hi) = paired(&row(all, &keep, &other), &base);
             writeln!(t, "| {set} | the same on the not-thin | {name} | {d:+.0} [{lo:+.0} .. {hi:+.0}] | {truth:+.0} |")?;
