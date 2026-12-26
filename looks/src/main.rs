@@ -20,6 +20,7 @@ mod openlot;
 mod pulled;
 mod settle;
 mod spent;
+mod splitentry;
 mod spotmarket;
 mod tipquotes;
 mod upbit;
@@ -445,6 +446,8 @@ enum Cmd {
     FundSecFiles(fundsec::FileArgs),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
+    /// TK-1125 H-588: the entry at the tip as three to five limits, the mark saying when (`splitentry/`)
+    SplitEntry(splitentry::Args),
     /// TK-1125 H-586: best bid and ask by the millisecond at the tip of a stick (`--stage cut-*|list|marks`, `tipquotes/`)
     TipQuotes(tipquotes::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
@@ -581,6 +584,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Usdcpair(a) => usdcpair::run(&a),
+        Cmd::SplitEntry(a) => splitentry::run(&a),
         Cmd::TipQuotes(a) => tipquotes::run(&a),
         Cmd::WallFive(a) => {
             println!("{}", wallfive::run(&a)?);
