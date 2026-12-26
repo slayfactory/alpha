@@ -87,6 +87,12 @@ elif [ "$STAGE" = read ]; then
   ! grep -q 'STOP' "$O/counts/counts.tsv" || { echo "a count of § 5 stops the look: the days stay unread"; exit 1; }
   overlay
   s=$(date +%s); newdays "$O/run" "$O/walk.tsv" 1504 read "$O/read"; wall read
+  # the rows of § 4 added on 24.12 take exits at the mended book price: the same lots of the four cells walked again
+  s=$(date +%s)
+  "$NEW" book walk --beyond-after --fills "$O"/run/p0/fills.tsv "$O"/run/p500/fills.tsv "$O"/run/p250/fills.tsv "$O"/run/p750/fills.tsv --store "$STORE" --threads 3 --out "$O/walk-mended.tsv" > "$O/walk-mended.summary" 2> "$O/walk-mended.err" ||
+    { tail -20 "$O/walk-mended.err"; exit 1; }
+  newdays "$O/run" "$O/walk-mended.tsv" 1504 read "$O/mended"
+  wall mended
   # the one-clock row (§ 4): the runs again with no stop before the news of the fill, then live and the copy walked at the mended price
   s=$(date +%s)
   for p in $GRIDS; do

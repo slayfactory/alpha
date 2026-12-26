@@ -49,7 +49,7 @@ look() { # <from> <to>
 }
 join_money() { # <from> <to>
   stage "$1" "$2" read
-  fetch "$1" "$2" read/words.tsv read/full.tsv read/pairs.tsv read/rows.tsv one-clock-live/full.tsv one-clock-live/pairs.tsv one-clock/words.tsv one-clock/rows.tsv wall.tsv
+  fetch "$1" "$2" read/words.tsv read/full.tsv read/pairs.tsv read/rows.tsv one-clock-live/full.tsv one-clock-live/pairs.tsv one-clock/words.tsv one-clock/rows.tsv mended/full.tsv mended/pairs.tsv wall.tsv
 }
 
 if [[ ! ( ! $FROM < $SEEN_FROM && ! $TO > $SEEN_TO ) ]]; then
