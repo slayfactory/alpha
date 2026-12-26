@@ -81,3 +81,28 @@ Must before the start: 1, 3, 4, 5. (2) can be done after, from the copied rows.
 - Anything from Tokyo; whether `time` and `ticker.price` answer equally fast there.
 - The recorder under a real rush, its disk rate on a busy day.
 - The dry run's own files: not kept on srv, so its numbers are the page's word; my run gave the same for REST (117) and another road for `ws` (199 against 125).
+
+# Re-check @ d920d1e5b3161c3c31754c5ed3fdbb535c833e69 - LAND, nothing stands in the way of the start
+
+Only the diff from 3854079c9 (11 files, + 358 - 107). **Every must of the first reading is in.** Two one-line code notes below are better taken in before the start if there is half an hour; otherwise `setup.sh` run again puts a new binary on the running machine and nothing is lost for good.
+
+Scope vs owner words: unchanged, inside «ну ладно давай попробуй. че делать гугл клауд есть»; «Там же не колокация» is now answered in the rule itself ("the most an order from that machine could reach").
+
+Speed first: my passes 25 - 45 s each on srv, one core; no engine run.
+
+1. **S = news + (`serverTime` - send): holds.** The test moves our clock by - 50 / 0 / + 50 ms: S stays 5.0, the half-sum moves with the clock. On live rows from srv, 40 moments laid on real prints, my own count against the reader: `rest` 233.30 = 233.30, `ws` 399.69 = 399.69, 2 moments without `serverTime` counted as 2; news + half would have said 314.78. Under 30 moments no row is named.
+2. **The end after 72 h: holds.** `clock.sh` run with stand-in `systemctl`: at the set second it stops recorder and probe and disables all three units; a second start after the end stops them again; without `stop-at` it fails loudly. A rerun of `setup.sh` does not move the end. Google's pages (by search, not opened whole) confirm `--max-run-duration` with `--instance-termination-action=DELETE`, 30 s - 120 days, and that a user made from a key in the metadata has sudo, unless OS Login is on. The command itself nobody has run.
+3. **No refetch: holds, one word short.** The flag is off by default, so the ordinary collector is unchanged; with a pool file and no refetch no other REST call is left in the recorder. "A gap in its trades stays" is said. **It is not counted either:** without the refetch the search for missing trade numbers is not started at all (`shard.rs:609`, `writer.rs:571`), `health.json` says `backfill: enabled false`, only pauses of 3 s and more are counted. S does not use these trades; the numbers in the files show the gaps to whoever needs them.
+4. **`read.sh` keeps the earlier passes.** Five cases: address dead, tables cut, rows cut half-way → exit 255, "READ FAILED", the old file whole, a `.part` left; two good passes → two directories. `data/` is not in git. It lies in the worktree the script is run from: run it from the main checkout, or the passes go when the worktree is removed.
+5. **Texts:** all five are in and read right.
+6. GC and Quality are success on d920d1e5b; the binary on srv (03:02) is of the last code commit and has the flag; the merge with master is clean; `kb.py check` 0 errors.
+
+## Two code notes (not a condition)
+- **One answer other than 200 turns `ws` to `ticker.price` for good** (`lines.rs:298`). That was my own wording, and it is too wide: over about 500 000 requests one passing 5xx would leave the rest of the run without `serverTime`. An unknown method answers **404** (tried today). So: `&& matches!(a.status, 400 | 404)`. Until then: if a pass prints `ws_time_refused`, `sudo systemctl restart tk1125-tokyo-way` on the machine; make the first pass an hour after the start.
+- **The first `ws` answer after a connect can carry a foreign receive stamp** (1 of 3 runs: 0.9 ms for a 356 ms trip; the REST line leaves its first answer out for the same reason). S does not use the receive stamp. The printed clock bound does: in my rows it came out as "from 283.01 to 116.18 ms", crossed. `warm_up` for both lines mends it; the copied rows can also be read again without the first row after each `connect`.
+
+## For the person at the console (from my knowledge, not tried)
+- On a new project `gcloud services enable compute.googleapis.com` first: `-q` answers "no" to the question whether to turn it on.
+- After the start see that the end is set: `gcloud compute instances describe tokyo-probe --zone=asia-northeast1-b | grep -i terminationTimestamp`.
+
+Not checked: the scripts on a real Google machine, systemd and chrony there; a day of real rush.
