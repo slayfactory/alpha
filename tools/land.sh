@@ -343,9 +343,10 @@ if [ $NOCODE = 0 ]; then   # gates 3-5 read a diff that holds code; a card / doc
 # 3. a speedup needs the byte-for-byte record for this SHA (row #58)
 # a speedup = speed words AND engine code in the diff (Rust / Cargo / src): the byte-equal check means nothing for hooks or docs. The words are read from the branch name and from the subjects of the commits that
 # THEMSELVES touch Rust / Cargo / src (a critic or notes commit that says «speed» but touches only docs / kb never arms the gate: 45 min lost on 21.12 to «record lines (scope, speed, FP / FN …)»)
-SUBJ_ENG=$(git log --format=%s "$TRUNK..$B" -- '*.rs' 'Cargo.toml' 'Cargo.lock' '*/Cargo.toml' '*/Cargo.lock' 'src/' 'looks/')
+# Rust under kb/ or docs/ is no engine code (26.12: a verifier's counting script kb/task/…/*.rs and «speed» in its record's subject refused t3/tk1125-enter-at-once)
+SUBJ_ENG=$(git log --format=%s "$TRUNK..$B" -- '*.rs' 'Cargo.toml' 'Cargo.lock' '*/Cargo.toml' '*/Cargo.lock' 'src/' 'looks/' ':(exclude)kb/' ':(exclude)docs/')
 if echo "$B
-$SUBJ_ENG" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^looks/'; then
+$SUBJ_ENG" | grep -qiE 'perf|speed|быстр|pgo' && git diff --name-only "$TRUNK...$B" -- . ':(exclude)kb/' ':(exclude)docs/' | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^src/|^looks/'; then
   { rec_lines "Equiv:"; echo "$CARDTXT" | grep -E "Equiv:"; } | anchored_line >/dev/null \
     || die "a speedup (perf/speed/быстр/pgo in the branch name or in a commit that touches Rust / Cargo / src) needs a line «Equiv: <sha> <guard.py equiv digest>» in $REV/ or the card"
 fi
