@@ -1,0 +1,13 @@
+rows 144, t above 1.96: 5; the largest t by chance, median 1.52, 95 of 100 2.63
+- 2 quote, next message, half: take half, all: t 2.38, as large or larger by chance somewhere among the rows 0.10
+- 2 quote, next message, half: limit 10 s, fine: t 2.23, as large or larger by chance somewhere among the rows 0.15
+- 2 quote, next message, half: take half, coarse: t 2.04, as large or larger by chance somewhere among the rows 0.23
+- 2 quote, next message, limit 10 s, fine: t 2.03, as large or larger by chance somewhere among the rows 0.23
+- 1 touch, half: limit 10 s, fine: t 1.99, as large or larger by chance somewhere among the rows 0.25
+- 1 touch, limit 10 s, fine: t 1.84, as large or larger by chance somewhere among the rows 0.32
+- 1 touch, half: live's, fine: t 1.73, as large or larger by chance somewhere among the rows 0.38
+- 2 quote, next message, take half, all: t 1.63, as large or larger by chance somewhere among the rows 0.43
+- 2 quote, next message, half: live's, fine: t 1.62, as large or larger by chance somewhere among the rows 0.45
+- 1 touch, live's, fine: t 1.51, as large or larger by chance somewhere among the rows 0.51
+- 2 quote, next message, half: take whole, all: t 1.49, as large or larger by chance somewhere among the rows 0.52
+- 1 touch, half: limit 60 s, fine: t 1.48, as large or larger by chance somewhere among the rows 0.52

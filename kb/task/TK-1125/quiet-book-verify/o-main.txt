@@ -1,0 +1,24 @@
+Fallback, falls, bps of the lot (book less tape): live's stop +4.8 clock -3.3; limit 10 s stop +8.9 clock +3.4; take half stop +11.4 clock -6.3; half: take half stop +8.0 clock -2.6
+- its check on the entry 0, falls: live's book -0.083 tape -0.034; limit 10 s book -0.037 tape +0.023; take half book +0.019 tape +0.091; half: take half book +0.053 tape +0.117
+- its check on the entry 1, falls: live's book -0.077 tape -0.056; limit 10 s book -0.042 tape -0.006; take half book -0.007 tape +0.023; half: take half book +0.015 tape +0.040
+- its check on the entry 2, falls: live's book -0.002 tape +0.003; limit 10 s book +0.021 tape +0.038; take half book +0.025 tape +0.021; half: take half book +0.035 tape +0.031
+- falls priced by the fallback (filled, live's way out, take half): {"0 extreme": [1548, 4, 4], "1 touch": [1948, 5, 5], "2 quote, next message": [4049, 0, 0], "3 market": [4654, 1, 1], "4 quote, last print": [2895, 61, 1500]}
+
+| entry | side | moments | filled, of 100 | live's way out, by coin-days | by days | median | take half, half size | limit 10 s, whole | priced |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 extreme | falls | 4800 | 32 | -0.086 [-0.167 .. +0.002] (1548) | -0.086 [-0.256 .. +0.099] (1548) | -0.55 | +0.052 [-0.020 .. +0.127] (1548) | -0.039 [-0.126 .. +0.055] (1548) | 1548/1548 |
+| 0 extreme | rises | 4129 | 32 | -0.327 [-0.425 .. -0.231] (1320) | -0.327 [-0.477 .. -0.183] (1320) | -0.74 | -0.106 [-0.192 .. -0.015] (1320) | -0.257 [-0.359 .. -0.156] (1320) | 1320/1320 |
+| 1 touch | falls | 4800 | 41 | -0.079 [-0.142 .. -0.019] (1948) | -0.079 [-0.196 .. +0.045] (1948) | -0.12 | +0.015 [-0.038 .. +0.069] (1948) | -0.043 [-0.108 .. +0.022] (1948) | 1948/1948 |
+| 1 touch | rises | 4129 | 42 | -0.228 [-0.290 .. -0.162] (1750) | -0.228 [-0.308 .. -0.157] (1750) | -0.27 | -0.079 [-0.134 .. -0.022] (1750) | -0.188 [-0.254 .. -0.119] (1750) | 1750/1750 |
+| 2 quote, next message | falls | 4800 | 84 | -0.002 [-0.035 .. +0.033] (4049) | -0.002 [-0.065 .. +0.058] (4049) | +0.04 | +0.035 [+0.007 .. +0.061] (4049) | +0.021 [-0.015 .. +0.056] (4049) | 4049/4049 |
+| 2 quote, next message | rises | 4129 | 84 | -0.121 [-0.155 .. -0.088] (3455) | -0.121 [-0.163 .. -0.075] (3455) | -0.03 | -0.036 [-0.066 .. -0.008] (3455) | -0.087 [-0.122 .. -0.052] (3455) | 3455/3455 |
+| 3 market | falls | 4800 | 98 | -0.172 [-0.198 .. -0.144] (4654) | -0.172 [-0.258 .. -0.093] (4654) | -0.08 | -0.156 [-0.176 .. -0.134] (4654) | -0.150 [-0.176 .. -0.122] (4654) | 4654/4654 |
+| 3 market | rises | 4129 | 99 | -0.240 [-0.272 .. -0.209] (4031) | -0.240 [-0.291 .. -0.173] (4031) | -0.12 | -0.175 [-0.206 .. -0.146] (4031) | -0.224 [-0.266 .. -0.188] (4031) | 4031/4031 |
+| 4 quote, last print | falls | 4800 | 61 | -0.026 [-0.074 .. +0.026] (2895) | -0.026 [-0.110 .. +0.056] (2895) | +0.01 | +0.043 [+0.000 .. +0.085] (2895) | +0.011 [-0.040 .. +0.062] (2895) | 2895/2895 |
+| 4 quote, last print | rises | 4129 | 60 | -0.180 [-0.229 .. -0.131] (2465) | -0.180 [-0.236 .. -0.116] (2465) | -0.08 | -0.069 [-0.115 .. -0.026] (2465) | -0.129 [-0.182 .. -0.077] (2465) | 2465/2465 |
+
+## The same moments, R a moment (no fill = 0), falls, less the entry by the next message; by coin-days
+- 4 quote, last print, live's way out: -0.016 [-0.045 .. +0.014] (4763) a moment against -0.002 by the next message; difference -0.014 [-0.033 .. +0.005] (4763); a fill -0.026 [-0.074 .. +0.026] (2895) against -0.002 [-0.035 .. +0.033] (4049)
+- 4 quote, last print, half size, take half: +0.026 [+0.001 .. +0.052] (4763) a moment against +0.030 by the next message; difference -0.004 [-0.023 .. +0.017] (4763); a fill +0.043 [+0.000 .. +0.085] (2895) against +0.035 [+0.007 .. +0.061] (4049)
+- 4 quote, last print, limit after 10 s: +0.006 [-0.024 .. +0.037] (4763) a moment against +0.018 by the next message; difference -0.012 [-0.033 .. +0.010] (4763); a fill +0.011 [-0.040 .. +0.062] (2895) against +0.021 [-0.015 .. +0.056] (4049)
+- 4 quote, last print, take half, whole: +0.017 [-0.008 .. +0.044] (4763) a moment against +0.021 by the next message; difference -0.004 [-0.023 .. +0.017] (4763); a fill +0.029 [-0.014 .. +0.071] (2895) against +0.025 [-0.004 .. +0.052] (4049)

@@ -1,0 +1,48 @@
+
+### named row
+- falls: coin-days -0.086 [-0.167 .. +0.002] (1548); days -0.086 [-0.256 .. +0.099] (1548); coins -0.086 [-0.171 .. +0.002] (1548); without the best five days -0.180 [-0.316 .. -0.010] (1317); without 4 December +0.025 [-0.093 .. +0.121] (1233); days above zero 33 of 69; median -0.55
+  - by days: October +0.124 [-0.035 .. +0.247] (622); November -0.085 [-0.293 .. +0.138] (276); December -0.286 [-0.426 .. +0.022] (650); to 15 November +0.128 [-0.019 .. +0.257] (689); after -0.257 [-0.402 .. -0.015] (859)
+- rises: coin-days -0.327 [-0.425 .. -0.231] (1320); days -0.327 [-0.477 .. -0.183] (1320); coins -0.327 [-0.433 .. -0.221] (1320); without the best five days -0.388 [-0.554 .. -0.265] (1225); without 4 December -0.334 [-0.519 .. -0.168] (1047); days above zero 22 of 69; median -0.74
+  - by days: October -0.495 [-0.807 .. -0.228] (495); November -0.291 [-0.446 .. -0.139] (212); December -0.204 [-0.346 .. +0.076] (613); to 15 November -0.477 [-0.756 .. -0.247] (549); after -0.221 [-0.328 .. -0.043] (771)
+
+### quote entry, live's way out
+- falls: coin-days -0.002 [-0.035 .. +0.033] (4049); days -0.002 [-0.065 .. +0.058] (4049); coins -0.002 [-0.034 .. +0.032] (4049); without the best five days -0.031 [-0.085 .. +0.021] (3613); without 4 December +0.030 [-0.007 .. +0.065] (3555); days above zero 38 of 69; median +0.04
+  - by days: October +0.068 [+0.011 .. +0.125] (1696); November +0.013 [-0.064 .. +0.080] (829); December -0.089 [-0.162 .. +0.010] (1524); to 15 November +0.068 [+0.017 .. +0.120] (1910); after -0.065 [-0.138 .. +0.016] (2139)
+- rises: coin-days -0.121 [-0.155 .. -0.088] (3455); days -0.121 [-0.163 .. -0.075] (3455); coins -0.121 [-0.155 .. -0.084] (3455); without the best five days -0.139 [-0.182 .. -0.097] (3229); without 4 December -0.117 [-0.165 .. -0.069] (3059); days above zero 19 of 69; median -0.03
+  - by days: October -0.188 [-0.277 .. -0.102] (1302); November -0.053 [-0.106 .. +0.005] (732); December -0.095 [-0.135 .. -0.034] (1421); to 15 November -0.174 [-0.257 .. -0.096] (1486); after -0.081 [-0.116 .. -0.032] (1969)
+
+### quote entry by the last print, live's way out
+- falls: coin-days -0.026 [-0.074 .. +0.026] (2895); days -0.026 [-0.110 .. +0.056] (2895); coins -0.026 [-0.072 .. +0.024] (2895); without the best five days -0.061 [-0.136 .. +0.014] (2592); without 4 December +0.019 [-0.028 .. +0.063] (2517); days above zero 34 of 69; median +0.01
+  - by days: October +0.073 [-0.001 .. +0.146] (1202); November -0.013 [-0.115 .. +0.079] (592); December -0.140 [-0.236 .. -0.003] (1101); to 15 November +0.072 [+0.003 .. +0.134] (1359); after -0.112 [-0.208 .. -0.002] (1536)
+- rises: coin-days -0.180 [-0.229 .. -0.131] (2465); days -0.180 [-0.236 .. -0.116] (2465); coins -0.180 [-0.234 .. -0.126] (2465); without the best five days -0.208 [-0.260 .. -0.153] (2285); without 4 December -0.174 [-0.238 .. -0.111] (2161); days above zero 16 of 69; median -0.08
+  - by days: October -0.275 [-0.383 .. -0.157] (906); November -0.089 [-0.142 .. -0.031] (538); December -0.144 [-0.202 .. -0.042] (1021); to 15 November -0.256 [-0.358 .. -0.155] (1042); after -0.125 [-0.174 .. -0.052] (1423)
+
+### market entry
+- falls: coin-days -0.172 [-0.198 .. -0.144] (4654); days -0.172 [-0.258 .. -0.093] (4654); coins -0.172 [-0.202 .. -0.142] (4654); without the best five days -0.186 [-0.269 .. -0.107] (4423); without 4 December -0.118 [-0.151 .. -0.087] (3927); days above zero 14 of 69; median -0.08
+  - by days: October -0.095 [-0.150 .. -0.041] (1886); November -0.102 [-0.162 .. -0.050] (882); December -0.281 [-0.377 .. -0.133] (1886); to 15 November -0.090 [-0.141 .. -0.043] (2117); after -0.240 [-0.341 .. -0.122] (2537)
+- rises: coin-days -0.240 [-0.272 .. -0.209] (4031); days -0.240 [-0.291 .. -0.173] (4031); coins -0.240 [-0.276 .. -0.207] (4031); without the best five days -0.253 [-0.304 .. -0.188] (3842); without 4 December -0.214 [-0.264 .. -0.165] (3442); days above zero 6 of 69; median -0.12
+  - by days: October -0.259 [-0.348 .. -0.172] (1431); November -0.144 [-0.191 .. -0.096] (802); December -0.268 [-0.336 .. -0.151] (1798); to 15 November -0.248 [-0.333 .. -0.173] (1624); after -0.234 [-0.302 .. -0.141] (2407)
+
+### CANDIDATE 1: quote, half size, take half back
+- falls: coin-days +0.035 [+0.007 .. +0.061] (4049); days +0.035 [+0.007 .. +0.067] (4049); coins +0.035 [+0.006 .. +0.066] (4049); without the best five days +0.013 [-0.008 .. +0.038] (3575); without 4 December +0.042 [+0.012 .. +0.070] (3555); days above zero 40 of 69; median +0.14
+  - by days: October +0.066 [+0.018 .. +0.110] (1696); November +0.040 [-0.018 .. +0.098] (829); December -0.003 [-0.032 .. +0.032] (1524); to 15 November +0.062 [+0.016 .. +0.103] (1910); after +0.011 [-0.016 .. +0.048] (2139)
+- rises: coin-days -0.036 [-0.066 .. -0.008] (3455); days -0.036 [-0.063 .. -0.007] (3455); coins -0.036 [-0.062 .. -0.005] (3455); without the best five days -0.051 [-0.082 .. -0.026] (3193); without 4 December -0.038 [-0.069 .. -0.008] (3059); days above zero 27 of 69; median +0.13
+  - by days: October -0.049 [-0.097 .. -0.003] (1302); November -0.036 [-0.093 .. +0.017] (732); December -0.023 [-0.067 .. +0.018] (1421); to 15 November -0.051 [-0.096 .. -0.008] (1486); after -0.024 [-0.059 .. +0.007] (1969)
+
+### candidate 1 by the last print
+- falls: coin-days +0.043 [+0.000 .. +0.085] (2895); days +0.043 [+0.001 .. +0.080] (2895); coins +0.043 [+0.001 .. +0.091] (2895); without the best five days +0.013 [-0.025 .. +0.054] (2235); without 4 December +0.040 [-0.002 .. +0.081] (2517); days above zero 40 of 69; median +0.16
+  - by days: October +0.089 [+0.021 .. +0.150] (1202); November +0.047 [-0.029 .. +0.122] (592); December -0.010 [-0.080 .. +0.031] (1101); to 15 November +0.087 [+0.025 .. +0.145] (1359); after +0.003 [-0.050 .. +0.043] (1536)
+- rises: coin-days -0.069 [-0.115 .. -0.026] (2465); days -0.069 [-0.104 .. -0.029] (2465); coins -0.069 [-0.114 .. -0.027] (2465); without the best five days -0.093 [-0.121 .. -0.062] (2276); without 4 December -0.061 [-0.099 .. -0.021] (2161); days above zero 24 of 69; median +0.11
+  - by days: October -0.053 [-0.114 .. +0.007] (906); November -0.096 [-0.160 .. -0.032] (538); December -0.069 [-0.115 .. +0.015] (1021); to 15 November -0.066 [-0.121 .. -0.012] (1042); after -0.071 [-0.111 .. -0.016] (1423)
+
+### CANDIDATE 2: quote, fine step, limit after 10 s
+- falls: coin-days +0.082 [-0.004 .. +0.167] (482); days +0.082 [-0.001 .. +0.157] (482); coins +0.082 [-0.011 .. +0.175] (482); without the best five days +0.017 [-0.056 .. +0.086] (408); without 4 December +0.076 [-0.010 .. +0.149] (470); days above zero 38 of 68; median +0.06
+  - by days: October +0.082 [-0.019 .. +0.176] (307); November +0.093 [-0.116 .. +0.272] (104); December +0.066 [-0.094 .. +0.234] (71); to 15 November +0.093 [-0.008 .. +0.185] (339); after +0.055 [-0.083 .. +0.181] (143)
+- rises: coin-days -0.006 [-0.079 .. +0.065] (433); days -0.006 [-0.073 .. +0.062] (433); coins -0.006 [-0.083 .. +0.065] (433); without the best five days -0.054 [-0.115 .. +0.004] (384); without 4 December +0.002 [-0.067 .. +0.070] (421); days above zero 34 of 63; median +0.07
+  - by days: October -0.022 [-0.115 .. +0.061] (241); November -0.003 [-0.110 .. +0.117] (120); December +0.043 [-0.126 .. +0.274] (72); to 15 November -0.029 [-0.116 .. +0.050] (285); after +0.040 [-0.073 .. +0.175] (148)
+
+### candidate 2 by the last print (both ends)
+- falls: coin-days +0.097 [-0.032 .. +0.221] (344); days +0.097 [-0.033 .. +0.218] (344); coins +0.097 [-0.061 .. +0.268] (344); without the best five days +0.007 [-0.116 .. +0.118] (291); without 4 December +0.080 [-0.050 .. +0.205] (339); days above zero 36 of 64; median +0.08
+  - by days: October +0.108 [-0.066 .. +0.268] (211); November +0.069 [-0.192 .. +0.282] (84); December +0.094 [-0.146 .. +0.441] (49); to 15 November +0.111 [-0.056 .. +0.265] (236); after +0.067 [-0.147 .. +0.272] (108)
+- rises: coin-days -0.057 [-0.179 .. +0.056] (309); days -0.057 [-0.162 .. +0.038] (309); coins -0.057 [-0.181 .. +0.060] (309); without the best five days -0.121 [-0.228 .. -0.032] (266); without 4 December -0.053 [-0.158 .. +0.048] (302); days above zero 26 of 60; median +0.02
+  - by days: October -0.102 [-0.278 .. +0.049] (180); November -0.015 [-0.152 .. +0.128] (83); December +0.043 [-0.109 .. +0.206] (46); to 15 November -0.089 [-0.250 .. +0.030] (211); after +0.013 [-0.110 .. +0.147] (98)
