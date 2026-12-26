@@ -13,6 +13,10 @@ use super::data::{self, Print};
 use super::marks::{self, Row};
 use super::stats::{self, Cell, Thirds};
 
+/// The rule, frozen on the blind marks (`tip-quotes.md`): no order when `both` is under this. It is the lower third of `both` at the
+/// third-of-way moments of the four days.
+pub const RULE_BOTH: f64 = 0.244;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Outcome {
     /// the first print beyond our price, ms (`None`: none within 60 s)
@@ -65,8 +69,8 @@ fn strata(r: &Row) -> Result<[String; 5]> {
     ])
 }
 
-const TABLE_MARKS: [&str; 10] = [
-    "both", "bothT", "mid_back", "back", "spread", "usd", "last", "air", "way", "step",
+const TABLE_MARKS: [&str; 11] = [
+    "rule", "both", "bothT", "mid_back", "back", "spread", "usd", "last", "air", "way", "step",
 ];
 
 fn line(t: &Thirds) -> String {
@@ -140,11 +144,25 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
     let mut table = "set\tkind\tpop\tstratum\tmark\tn1\ts1\tlo1\thi1\tn2\ts2\tlo2\thi2\tn3\ts3\tlo3\thi3\tworst_third\tratio\tratio_lo\tratio_hi\tse_diff\trest\n".to_string();
     for kind in [3_u8, 2] {
         for mark in TABLE_MARKS {
-            let (lo, hi) = marks::borders(&all, kind, mark.strip_suffix('T').unwrap_or(mark));
+            // `rule` is two parts, not three: left out (first) and kept
+            let (lo, hi) = if mark == "rule" {
+                (0.5, f64::MAX)
+            } else {
+                marks::borders(&all, kind, mark.strip_suffix('T').unwrap_or(mark))
+            };
             // cells[(filled only, stratum)][coin-day]
             let mut cells: BTreeMap<(bool, String), BTreeMap<String, Cell>> = BTreeMap::new();
             for (r, o) in rows.iter().zip(&outs).filter(|(r, _)| r.kind == kind) {
-                let v = r.value(mark);
+                let v = if mark == "rule" {
+                    let both = r.value("both");
+                    if both.is_finite() {
+                        f64::from(u8::from(both >= RULE_BOTH))
+                    } else {
+                        f64::NAN
+                    }
+                } else {
+                    r.value(mark)
+                };
                 if !v.is_finite() {
                     continue;
                 }
@@ -166,7 +184,7 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
                     }
                 }
             }
-            let worst = matches!(mark, "both" | "bothT").then_some(0);
+            let worst = matches!(mark, "rule" | "both" | "bothT").then_some(0);
             for ((filled_only, stratum), clusters) in &cells {
                 let t = stats::thirds(clusters, worst);
                 writeln!(

@@ -267,14 +267,10 @@ pub fn run(
     let both: Vec<&Got> = got.iter().collect();
     for (days, set) in [("four days", &four), ("9 Dec", &check), ("all five", &both)] {
         for (rule, border, mark) in [
-            ("`both` < third-of-way border", borders(&rows, 3, "both"), 0),
+            ("the rule (`both`)", flight::RULE_BOTH, 0),
             ("`both` < 2 % border", borders(&rows, 2, "both"), 0),
-            ("same, 4 ms older", borders(&rows, 3, "both"), 1),
-            (
-                "same, Tokyo's clock (Tardis days)",
-                borders(&rows, 3, "both"),
-                2,
-            ),
+            ("same, 4 ms older", flight::RULE_BOTH, 1),
+            ("same, Tokyo's clock (Tardis days)", flight::RULE_BOTH, 2),
         ] {
             let mut parts: BTreeMap<&str, Sum> = BTreeMap::new();
             for g in set {
