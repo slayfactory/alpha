@@ -5,6 +5,7 @@
 mod book;
 mod cut;
 mod data;
+mod enter;
 mod flight;
 mod fresh;
 mod late;
@@ -62,6 +63,10 @@ pub enum Stage {
     SpotMarks,
     /// H-592: the reading
     SpotRead,
+    /// H-593: going in at once; what is known before any money
+    EnterBlind,
+    /// H-593: the reading
+    EnterRead,
 }
 
 #[derive(clap::Args)]
@@ -113,6 +118,9 @@ pub struct Args {
     /// H-592: coin, market, symbol
     #[arg(long, default_value = "/data/tk1125/tardis/pairs.tsv")]
     pairs: PathBuf,
+    /// H-593: the directory of the best quotes (`.q`) kept beside the longer books
+    #[arg(long)]
+    best: Option<PathBuf>,
     #[arg(long)]
     out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -183,6 +191,19 @@ pub fn run(a: &Args) -> Result<()> {
             &a.out.join("spot-lots.tsv"),
             a.ticks.as_deref(),
             &a.out,
+        ),
+        Stage::EnterBlind | Stage::EnterRead => enter::run(
+            &data::sticks_in(&a.sticks, fresh::day_in)?,
+            &enter::Inputs {
+                marks: a.marks.as_deref().context("--marks")?,
+                book: a.book.as_deref().context("--book")?,
+                trades: &a.quotes,
+                quotes: a.best.as_deref().context("--best")?,
+                ticks: a.ticks.as_deref(),
+            },
+            &a.out,
+            a.threads,
+            a.stage == Stage::EnterRead,
         ),
         Stage::CutRecording => cut::rec(
             &sticks,

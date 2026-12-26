@@ -368,3 +368,37 @@ fn along_is_the_other_way_over_ours_and_the_high_third_went_along() {
     assert_eq!(third(0.0, (0.2, 0.8)), Some(2));
     assert_eq!(third(f64::NAN, (0.2, 0.8)), None);
 }
+
+#[test]
+fn a_taker_is_walked_through_the_levels() {
+    use super::book::Book;
+    use super::enter::{levels, walk_size, walk_usd};
+    let mut book = Book::default();
+    // asks at 10 x 2 and 11 x 10, a bid at 9 x 1
+    book.set(-1_000_000_000, 2.0);
+    book.set(-1_100_000_000, 10.0);
+    book.set(900_000_000, 1.0);
+    // 20 $ at 10, 11 $ at 11: 3 coins for 31 $
+    let p = walk_usd(levels(&book, true), 31.0);
+    assert!(p.is_some_and(|p| (p - 31.0 / 3.0).abs() < 1e-9), "{p:?}");
+    // past the last level the rest takes its price
+    let p = walk_size(levels(&book, false), 3.0);
+    assert!(p.is_some_and(|p| (p - 9.0).abs() < 1e-9), "{p:?}");
+    assert!(walk_usd(levels(&Book::default(), true), 1.0).is_none());
+}
+
+#[test]
+fn the_fall_and_the_deposit_go_by_time() {
+    use super::enter::{fall, on_deposit};
+    // closed in the order 1, 2, 3: +5, -7, +1
+    assert!((fall(vec![(3, 1.0), (1, 5.0), (2, -7.0)]) - 7.0).abs() < 1e-9);
+    // the second lot finds no room while the first is open, the third does after it closed
+    let lots = vec![
+        (0, 10, 400.0, 1.0),
+        (5, 8, 200.0, 2.0),
+        (11, 12, 200.0, 4.0),
+    ];
+    let (n, sum) = on_deposit(lots, 500.0);
+    assert_eq!(n, 2);
+    assert!((sum - 5.0).abs() < 1e-9);
+}
