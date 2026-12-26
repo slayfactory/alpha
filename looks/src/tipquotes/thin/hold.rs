@@ -409,7 +409,19 @@ fn standard(v: &[f64]) -> Vec<f64> {
 }
 
 /// Bar 2: the span's $ and the coin's usual in one fit, with the coarse step as a constant of its own.
-fn fit(fills: &[Fill<'_>], m: &Marks, went: Pick) -> String {
+fn fit(all_fills: &[Fill<'_>], m: &Marks, went: Pick) -> String {
+    // a span with no dollars has no logarithm
+    let kept: Vec<Fill<'_>> = all_fills
+        .iter()
+        .copied()
+        .filter(|f| {
+            [1, 2]
+                .iter()
+                .all(|&k| m.value(k, f.i).is_some_and(|v| v > 0.0))
+        })
+        .collect();
+    let fills = kept.as_slice();
+    let left = all_fills.len() - kept.len();
     let logs = |k: usize| {
         standard(
             &fills
@@ -434,7 +446,10 @@ fn fit(fills: &[Fill<'_>], m: &Marks, went: Pick) -> String {
     let draws: Vec<Vec<f64>> = (0..DRAWS)
         .filter_map(|_| logit(&x, &y, &drawn(&by, &mut d)))
         .collect();
-    let mut t = String::new();
+    let mut t = format!(
+        "| fills in the fit (left out: no dollars in the span) | {} ({left}) | |\n",
+        kept.len()
+    );
     for (k, name) in [(1, "span $"), (2, "usual $"), (3, "coarse step")] {
         let (lo, hi) = band(draws.iter().filter_map(|v| v.get(k).copied()).collect());
         let _ = writeln!(
