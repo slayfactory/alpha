@@ -143,6 +143,7 @@ fn counting<'a>(
     follows: bool,
     caps: &HashMap<Key, f64>,
     levers: bool,
+    take: bool,
     uncapped: &mut usize,
 ) -> Vec<Sized<'a>> {
     let mut order: Vec<&Lot> = lots.iter().filter(|l| l.grid == 0 && l.fine).collect();
@@ -188,7 +189,7 @@ fn counting<'a>(
         if size <= 1e-9 || held + size > power + 1e-9 {
             continue;
         }
-        let s = fill(l, size, planned, d, levers);
+        let s = fill(l, size, planned, d, levers && take);
         open.extend_from_slice(&s.pieces);
         recent.push((l.t_in, l.coin.as_str(), l.sd, size));
         out.push(s);
@@ -270,7 +271,7 @@ pub fn run(a: &Args) -> Result<String> {
     let (first, last) = (money::day_of(a.from), money::day_of(a.to));
     let mut said = String::new();
     let mut read = |dir: &Path, marked: bool| -> Result<Vec<Lot>> {
-        let mut v = lots::read(dir, &steps, first, last)?;
+        let mut v = lots::read(dir, &steps, first, last, a.flight_ms)?;
         v.retain(|l| l.grid == 0);
         if marked {
             walk::prints(&mut v, &a.tape, last + 1, a.threads)?;
@@ -300,7 +301,7 @@ pub fn run(a: &Args) -> Result<String> {
             (&one, &raw_one)
         };
         let mut uncapped = 0;
-        let v = counting(lots, lev, follows, &caps, true, &mut uncapped);
+        let v = counting(lots, lev, follows, &caps, true, !a.no_take, &mut uncapped);
         let dir = a.out.join(sub);
         std::fs::create_dir_all(&dir)?;
         std::fs::write(dir.join("lots.tsv"), table(&v, raw)?)?;

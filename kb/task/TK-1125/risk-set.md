@@ -263,3 +263,22 @@ The switch of `index.html` to `next.html` is not done: it waits for the verifier
   (model): a fall of about 0.7 of live's, $ about 0.9.
 - 2x on the page's reinvested countings uses the base's matching $ (`fills-cap.tsv`) for the life's lots, by coin, side and ms.
 - 19 - 25 December: two fine-step trades. No new day after 25 December and none before 1 October was touched.
+
+## The take on a late clock (plan, written and pushed before its numbers, 27.12)
+
+Owner: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться стратегия». Seen days,
+1.10 - 18.12, four grids. Descriptive: no verdict word.
+
+- **Runs:** one engine turn as `life-flight/run.sh` (same binary `reject/alpha-wickentry-nr`, `thin-window/ctx-db`): live (cell 1504)
+  and the 1 s life (`bl=1000`) at flights d = 5, 6, 8 ms (`bf` = `ml` = d), then `book stop-news` d / d (one clock), walk and
+  `book flight --lots` as `data.sh`. Gate: cell 1504 at 4 ms in the same turn equals the stored run on every grid.
+- **Reader:** `alpha-look risk-set --stage late --flight-ms d`: the order's send = its arrival less d (the size rule reads the last
+  book before it), the take is sent at the news of the fill and stands 2 d after the fill. Rows: live, LS, LST, and LST with the ms
+  in which the sell arrives dead (prints of that ms fill nothing). Money rule as above.
+- **Gates:** at d = 4 the eight rows come out equal to `risk-set/rows.tsv`; live and the 1 s life at 5, 6, 8 ms come out as on the
+  `life-flight.md` page (lots, $, fall), within 1 % or the difference explained.
+- **Read**, fine step and every contract: $, largest fall, mean of the five deepest falls (from one high of the closed $ to the next,
+  a fall not there is zero), minuses, pluses over minuses, win / loss, trades, live made smaller to the same fall, paired 3-day bands
+  of $ and of the fall (row less live).
+- **The rule, written before the numbers:** if at 8 ms LST's minuses are under LS's with no fewer $, the take stays in the set; if
+  not, the set for a slower line is LS. At 4 ms both stay as they are.

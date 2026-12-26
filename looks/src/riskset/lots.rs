@@ -22,6 +22,8 @@ pub struct Lot {
     pub t_out: i64,
     /// when the entry order arrived (its send + the flight)
     pub t_arrive: i64,
+    /// ms of the network, each way: the run's clock
+    pub flight: i64,
     pub p_in: f64,
     /// the stored exit's price and way out
     pub p_out: f64,
@@ -50,7 +52,7 @@ impl Lot {
         f64::from(self.sd)
     }
     pub fn send(&self) -> i64 {
-        self.t_arrive - FLIGHT_MS
+        self.t_arrive - self.flight
     }
     /// The stop's distance, a share of the entry price.
     pub fn stop_share(&self) -> f64 {
@@ -118,7 +120,7 @@ fn orders(dir: &Path) -> Result<Orders> {
 }
 
 /// The lots of a book: `dir/lots.tsv` beside `dir/runs/`, those filled on the days `first ..= last` (days since 1970, UTC).
-pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64) -> Result<Vec<Lot>> {
+pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64, flight: i64) -> Result<Vec<Lot>> {
     let orders = orders(dir)?;
     let path = dir.join("lots.tsv");
     let (head, lines) = tsv::open(&path)?;
@@ -169,6 +171,7 @@ pub fn read(dir: &Path, steps: &Steps, first: i64, last: i64) -> Result<Vec<Lot>
             t_in,
             t_out: tsv::parse(t_out)?,
             t_arrive,
+            flight,
             p_in,
             p_out: tsv::parse(p_out)?,
             how: how.to_string(),

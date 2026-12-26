@@ -11,8 +11,6 @@ use super::lots::Lot;
 
 /// The take: this share of the price our way, on half of the lot.
 pub const TAKE: f64 = 0.025;
-/// The take is sent at the news of the fill (fill + 4 ms) and flies 4 ms.
-pub const STANDS_MS: i64 = 8;
 
 fn limit(l: &Lot) -> f64 {
     let steps = l.p_in * (1.0 + l.sign() * TAKE) / l.step;
@@ -29,6 +27,7 @@ type Print = (i64, f64, f64, bool);
 
 fn read_one(l: &mut Lot, prints: &[Print]) {
     l.lim = limit(l);
+    // the take is sent at the news of the fill (fill + d) and flies d: it stands from fill + 2 d
     let stop = l.stop_share();
     let (mut best, mut worst, mut last) = (0.0_f64, 0.0_f64, l.p_in);
     l.quals.clear();
@@ -47,7 +46,7 @@ fn read_one(l: &mut Lot, prints: &[Print]) {
             }
             // our sell (buy for a short lot) is filled by a taker of the other side, a whole price step past it
             let beyond = l.sign() * (p - l.lim) >= l.step * (1.0 - 1e-6);
-            if t >= l.t_in + STANDS_MS && bm == (l.sd < 0) && beyond {
+            if t >= l.t_in + 2 * l.flight && bm == (l.sd < 0) && beyond {
                 l.quals.push((t, usd / p));
             }
         }

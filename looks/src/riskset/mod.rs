@@ -4,9 +4,11 @@
 //!
 //! `--stage read`: the eight on / off rows from the stored lots of the two books (`data.sh`: every contract, no deposit limit), the
 //! books before the sends and the prints between each fill and its exit; the 500 $ rule is applied here. `--stage size-gate`: the size
-//! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page.
+//! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page
+//! (`--no-take`: of life and size alone). `--stage late`: live, LS and LST at another flight (`late.rs`).
 
 mod books;
+mod late;
 mod lots;
 mod money;
 mod site;
@@ -22,6 +24,7 @@ pub enum Stage {
     Read,
     SizeGate,
     Site,
+    Late,
 }
 
 #[derive(clap::Args)]
@@ -68,6 +71,12 @@ pub struct Args {
     pub walk: Option<PathBuf>,
     #[arg(long)]
     pub days: Option<PathBuf>,
+    /// ms of the network of the runs read: the send is the arrival less it, the take stands twice it after the fill
+    #[arg(long, default_value_t = lots::FLIGHT_MS)]
+    pub flight_ms: i64,
+    /// `site`: life and size alone (LS)
+    #[arg(long)]
+    pub no_take: bool,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -80,6 +89,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Read => money::read(a)?,
         Stage::SizeGate => money::size_gate(a)?,
         Stage::Site => site::run(a)?,
+        Stage::Late => late::run(a)?,
     };
     print!("{said}");
     Ok(())
