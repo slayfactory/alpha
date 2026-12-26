@@ -2,43 +2,72 @@
 # Glue: TK-1125, the server side of run.sh (`kb/task/TK-1125/new-days-ready.md`). Computes nothing: every number comes from
 # alpha-wickentry (the frozen engine and walk of new-days-freeze.md § 2, this branch's build for the readers).
 # usage (under systemd-run, MemoryMax=20G, EnvironmentFile=/root/.chft.env): srv.sh <from> <to> build|read
-#   build  coverage by file names, lists and contexts, the engine pass, the walk, the books before the blows, the counts of § 5 (no $)
-#   read   the three words, the full set, the rows of § 4; the one-clock row (stop-news, its own walk)
+#   build  coverage by file names, the coin list from the archive's names, lists and contexts, the engine pass, the one-clock copy of the
+#          runs, the books, the walk, the books before the blows, the counts of § 5 (no $)
+#   read   the three words, the full set, the rows of § 4 (mended price, one clock)
+# BOOK=warm: the books are built from the vendor's changes alone (`book warm`, warm-up WARM_MIN, 90); BOOK=usual: the book store and the
+# vendor's hours with their snapshots. Outside the seen days the book is warm and nothing else is taken.
 set -euo pipefail
 FROM=$1; TO=$2; STAGE=$3
-P=/data/tk1125/newdays; O=$P/${FROM}_$TO; A=/data/tk1125/all-coins; T=/data/tk1125/thin-window; U=/data/p42-tk621/universe
+P=/data/tk1125/newdays; A=/data/tk1125/all-coins; T=/data/tk1125/thin-window; U=/data/p42-tk621/universe
 OCTX=/data/tk1125/retune-v3/ctx/one; TICKS=/data/p42-tk599/tick-store
 ENGINE=$T/alpha-wickentry.1ac79503; WALK=$T/alpha-wickentry-loud.4716ddab; NEW=$P/alpha-wickentry
-S=${SCRATCH:-/dev/shm/tk1125-newdays}/${FROM}_$TO; STORE=$S/store
+SEEN_FROM=2026-10-01; SEEN_TO=2026-12-18
+if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then SEEN=0; BOOK=warm; else SEEN=1; BOOK=${BOOK:-usual}; fi
+case $BOOK in usual) O=$P/${FROM}_$TO ;; warm) O=$P/${FROM}_$TO-warm$([ "${WARM_MIN:-90}" = 90 ] || echo "${WARM_MIN}") ;; *) echo "BOOK: usual | warm"; exit 2 ;; esac
+[ "$SEEN" = 1 ] || O=$P/${FROM}_$TO
+# outside the seen days run.sh opens the range after the owner's page passed, the counts are pushed before $ is joined, and the words are
+# read once
+opened=()
+if [ "$SEEN" = 0 ]; then
+  [ "$(cat "$P/open.ok" 2>/dev/null)" = "$FROM $TO" ] || { echo "REFUSED: run.sh did not open $FROM .. $TO"; exit 1; }
+  opened=(--opened "$P/open.ok")
+  [ ! -s "$O/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once"; exit 1; }
+  if [ "$STAGE" = read ]; then [ -s "$O/counts.pushed" ] || { echo "REFUSED: the counts are not pushed"; exit 1; }; fi
+fi
+S=${SCRATCH:-/dev/shm/tk1125-newdays}/${FROM}_$TO
 GRIDS="0 500 250 750"
 wall() { echo "wall $1 $(( $(date +%s) - s )) s" | tee -a "$O/wall.tsv"; }
-free_on() { df --output=avail -BG "$1" | tail -1 | tr -dc 0-9; }
-need() { [ "$(free_on "$1")" -ge "$2" ] || { echo "under $2 GB free on $1"; exit 1; }; }
+free_on() { df --output=avail -BM "$1" | tail -1 | tr -dc 0-9; }
+need() { [ "$(free_on "$1")" -ge "$2" ] || { echo "under $2 MB free on $1"; exit 1; }; }
 echo "$(sha256sum "$ENGINE" | cut -c1-64) $(sha256sum "$WALK" | cut -c1-64)" |
   grep -qx 'ae7a1d0a047cc9955ebde5f325d5d675c99d656d62da9170e40ea3f9960c6b3c 08d24794e81d5167febfdf38ede5ffbf32da94a51b21c3cb74fbc48203485b83' ||
   { echo "the frozen engine or walk is not the file of new-days-freeze.md § 2"; exit 1; }
 mkdir -p "$O" "$S"
-# the book store as links; hours fetched by the walk and the quotes stay in $S
-overlay() { [ -d "$STORE" ] || cp -as /data/tk1125/book-store "$STORE"; }
+# usual: the book store as links, hours the walk and the quotes fetch stay in the scratch. warm: its own small files on disk (a book
+# in /dev/shm would count into the memory cap), nothing fetched by the walk or the quotes
+if [ "$BOOK" = usual ]; then
+  STORE=$S/store; only=()
+  books() { [ -d "$STORE" ] || cp -as /data/tk1125/book-store "$STORE"; }
+else
+  STORE=$O/warm-store; only=(--stored-only)
+  books() { mkdir -p "$STORE"; }
+fi
 runs() { for p in $GRIDS; do printf '%s ' "$1/p$p"; done; }
+fills() { for p in $GRIDS; do printf '%s ' "$1/p$p/fills.tsv"; done; }
 keep() { find "$1" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete; }
 # the seen days only: the stored reading (1 000.70 $) charged an exit without a book over the list's cell 504 too, so its walked lots are
 # pooled there; any other days are charged from the live cell's own walked lots (1 000.45 $ on the seen days)
 charge=()
-if [ "$FROM $TO" = "2026-10-01 2026-12-18" ]; then
+if [ "$FROM $TO" = "$SEEN_FROM $SEEN_TO" ]; then
   L=/data/tk1125/line-wait
   charge=(--charge-run "$L/run/p0" "$L/run/p500" "$L/run/p250" "$L/run/p750" --charge-walk "$L/walk.tsv" --charge-cell 504)
 fi
-newdays() { # <runs dir> <walk> <cell> <stage> <out> [more]
-  local dir=$1 walk=$2 cell=$3 stage=$4 out=$5; shift 5
-  "$NEW" book new-days --run $(runs "$dir") --walk "$walk" --days "$O/list/days.tsv" --ticks "$O"/ctx-db/*/ticks.tsv --books "$O/books.tsv" \
-    --from "$FROM" --to "$TO" --cell "$cell" --stage "$stage" --out "$out" "${charge[@]}" "$@"
+newdays() { # <runs dir> <walk> <books> <cell> <stage> <out> [more]
+  local dir=$1 walk=$2 bk=$3 cell=$4 stage=$5 out=$6; shift 6
+  "$NEW" book new-days --run $(runs "$dir") --walk "$walk" --days "$O/list/days.tsv" --ticks "$O"/ctx-db/*/ticks.tsv --books "$bk" \
+    --from "$FROM" --to "$TO" --cell "$cell" --stage "$stage" --out "$out" "${charge[@]}" "${opened[@]}" "$@"
+}
+walk() { # <out> <summary> <fills ...> [--beyond-after]
+  local out=$1 sum=$2; shift 2
+  "$WALK" book walk --fills "$@" --store "$STORE" "${only[@]}" --threads 3 --out "$out" > "$sum" 2> "$out.err" || { tail -20 "$out.err"; exit 1; }
 }
 
 if [ "$STAGE" = build ]; then
-  : > "$O/wall.tsv"; need / 3; need "$S" "$([ -d "$STORE" ] && echo 1 || echo 3)"
+  : > "$O/wall.tsv"; need / 3000
   s=$(date +%s); bash "$P/coverage.sh" "$FROM" "$TO" "$O/coverage"; wall coverage
-  grep -q '^verdict.pass$' "$O/coverage/coverage.tsv" || { echo "STOP § 5 (2): under 99 % of the archive's contract-days, named in $O/coverage/missing.tsv"; exit 0; }
+  # the coins: the archive's crypto names with a day in the range, those that died included
+  mkdir -p "$O/list"; cp "$O/coverage/symbols-list.txt" "$O/list/symbols.txt"
   # blocks = the calendar months of the range
   blocks=; ids="--ids-ctx $OCTX"; d=$FROM
   while [[ ! $d > $TO ]]; do
@@ -51,11 +80,14 @@ if [ "$STAGE" = build ]; then
   . "$A/engine-lock.sh"
   PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
   echo "lock taken $(date -u +%T)"
-  s=$(date +%s); mkdir -p "$O/list"
-  "$ENGINE" blow-list --root "$TICKS" --symbols "$U/symbols-crypto.txt" --blocks "$blocks" $ids --contracts "$U/contracts.csv" --out "$O/list" --threads 8 > "$O/list.log"
+  s=$(date +%s)
+  "$ENGINE" blow-list --root "$TICKS" --symbols "$O/list/symbols.txt" --blocks "$blocks" $ids --contracts "$O/coverage/contracts.csv" --out "$O/list" --threads 8 > "$O/list.log"
   python3 -I "$P/ctx_db.py" "$O/list/ctx" "$O/ctx-db" > "$O/ctx-db.log"; wall list
+  # § 5 (2): the archive's contract-days against the days the engine really read
+  python3 -I "$P/read_share.py" "$O/coverage/archive.tsv" "$O/list/days.tsv" "$O/coverage/engine-missing.tsv" >> "$O/coverage/coverage.tsv"
+  grep -q '^engine_read_verdict.pass$' "$O/coverage/coverage.tsv" || { p42_lock_release; echo "STOP § 5 (2): under 99 % of the archive's contract-days read, named in $O/coverage/engine-missing.tsv"; exit 0; }
   for p in $GRIDS; do
-    need / 3; G=$O/run/p$p; mkdir -p "$G"; s=$(date +%s)
+    need / 3000; G=$O/run/p$p; mkdir -p "$G"; s=$(date +%s)
     # 1504 = live; the rows of § 4 that are one key of the engine: 9402 = 2 ms in and out, 9413 = P13 (order life by 12/104/42),
     # 9430 = order life 1 s by the clock
     awk -F'\t' 'BEGIN{OFS="\t"} NR==1{print} $1==1504{print; row=$0
@@ -70,42 +102,55 @@ if [ "$STAGE" = build ]; then
     keep "$G"; wall "engine-p$p"
   done
   p42_lock_release
-  overlay
-  s=$(date +%s); need /dev/shm 2
-  "$WALK" book walk --fills "$O"/run/p0/fills.tsv "$O"/run/p500/fills.tsv "$O"/run/p250/fills.tsv "$O"/run/p750/fills.tsv --store "$STORE" --threads 3 --out "$O/walk.tsv" > "$O/walk.summary" 2> "$O/walk.err" ||
-    { tail -20 "$O/walk.err"; exit 1; }
-  wall walk
-  s=$(date +%s)
-  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $h["gone"]=="filled" && $h["coin"]!="LYNUSDT"{k=$h["coin"] OFS ($h["t_blow_ms"]-1000); if(!(k in seen)){seen[k]=1; print k}}' "$O"/run/p*/blow-orders.tsv > "$O/moments.tsv"
-  "$NEW" book quotes --list "$O/moments.tsv" --out "$O/books.tsv" --store "$STORE" --threads 3 > "$O/quotes.log" 2>&1 || { tail -5 "$O/quotes.log"; exit 1; }
-  wall books
-  s=$(date +%s)
-  newdays "$O/run" "$O/walk.tsv" 1504 counts "$O/counts" ${OUTSIDE_SEEN:+--outside-seen "$OUTSIDE_SEEN"}
-  wall counts
-  du -sh "$O" "$S"
-elif [ "$STAGE" = read ]; then
-  ! grep -q 'STOP' "$O/counts/counts.tsv" || { echo "a count of § 5 stops the look: the days stay unread"; exit 1; }
-  overlay
-  s=$(date +%s); newdays "$O/run" "$O/walk.tsv" 1504 read "$O/read"; wall read
-  # the rows of § 4 added on 24.12 take exits at the mended book price: the same lots of the four cells walked again
-  s=$(date +%s)
-  "$NEW" book walk --beyond-after --fills "$O"/run/p0/fills.tsv "$O"/run/p500/fills.tsv "$O"/run/p250/fills.tsv "$O"/run/p750/fills.tsv --store "$STORE" --threads 3 --out "$O/walk-mended.tsv" > "$O/walk-mended.summary" 2> "$O/walk-mended.err" ||
-    { tail -20 "$O/walk-mended.err"; exit 1; }
-  newdays "$O/run" "$O/walk-mended.tsv" 1504 read "$O/mended"
-  wall mended
-  # the one-clock row (§ 4): the runs again with no stop before the news of the fill, then live and the copy walked at the mended price
-  s=$(date +%s)
+  # the one-clock row (§ 4): the runs again with no stop before the news of the fill (no book is read here; its $ wait with the walk's)
+  s=$(date +%s); mkdir -p "$O/money"
   for p in $GRIDS; do
-    mkdir -p "$S/in/p$p"
+    mkdir -p "$O/in/p$p"
     for f in fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv fills-parts.tsv macd-shape.tsv; do
-      [ ! -f "$O/run/p$p/$f" ] || awk -F'\t' 'NR==1||$1==1504' "$O/run/p$p/$f" > "$S/in/p$p/$f"
+      [ ! -f "$O/run/p$p/$f" ] || awk -F'\t' 'NR==1||$1==1504' "$O/run/p$p/$f" > "$O/in/p$p/$f"
     done
   done
-  "$NEW" book stop-news --run $(runs "$S/in") --cell 3404:1504:4:4 --ticks "$TICKS" --out "$S/sn" --threads 8 > "$O/stop-news.tsv"
-  "$NEW" book walk --beyond-after --fills "$S"/sn/p0/fills.tsv "$S"/sn/p500/fills.tsv "$S"/sn/p250/fills.tsv "$S"/sn/p750/fills.tsv --store "$STORE" --threads 3 --out "$O/walk-news.tsv" > "$O/walk-news.summary" 2> "$O/walk-news.err" ||
-    { tail -20 "$O/walk-news.err"; exit 1; }
-  newdays "$S/sn" "$O/walk-news.tsv" 1504 read "$O/one-clock-live"
-  newdays "$S/sn" "$O/walk-news.tsv" 3404 read "$O/one-clock"
+  "$NEW" book stop-news --run $(runs "$O/in") --cell 3404:1504:4:4 --ticks "$TICKS" --out "$O/sn" --threads 8 > "$O/money/stop-news.tsv"
+  wall stop-news
+  # the moments the books are asked at: every exit of every run, and 1 s before every blow that filled
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $h["gone"]=="filled" && $h["coin"]!="LYNUSDT"{k=$h["coin"] OFS ($h["t_blow_ms"]-1000); if(!(k in seen)){seen[k]=1; print k}}' "$O"/run/p*/blow-orders.tsv > "$O/moments.tsv"
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' $(fills "$O/run") $(fills "$O/sn") > "$O/exits.tsv"
+  books
+  if [ "$BOOK" = warm ]; then
+    s=$(date +%s)
+    "$NEW" book warm --list "$O/moments.tsv" "$O/exits.tsv" --store "$STORE" --warm-min "${WARM_MIN:-90}" --threads 12 > "$O/warm.tsv" 2> "$O/warm.err" ||
+      { tail -20 "$O/warm.err"; exit 1; }
+    cat "$O/warm.tsv"; wall warm-books
+  else
+    need "$S" 3000
+  fi
+  s=$(date +%s)
+  # walk.summary holds $ by cell: it waits in money/ until read
+  walk "$O/walk.tsv" "$O/money/walk.summary" $(fills "$O/run")
+  wall walk
+  s=$(date +%s)
+  "$NEW" book quotes --list "$O/moments.tsv" --out "$O/books.tsv" --store "$STORE" "${only[@]}" --threads 3 > "$O/quotes.log" 2>&1 || { tail -5 "$O/quotes.log"; exit 1; }
+  wall books
+  s=$(date +%s)
+  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 counts "$O/counts" ${OUTSIDE_SEEN:+--outside-seen "$OUTSIDE_SEEN"}
+  wall counts
+  du -sh "$O" "$S" "$STORE"
+elif [ "$STAGE" = read ]; then
+  [ -s "$O/counts/counts.tsv" ] && ! grep -q STOP "$O/counts/counts.tsv" || { echo "a count of § 5 stops the look: the days stay unread"; exit 1; }
+  books
+  s=$(date +%s)
+  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 read "$O/read" --dump-lots "$O/read/lots.tsv"
+  wall read
+  # the rows of § 4 added on 24.12 take exits at the mended book price: the same lots of the four cells walked again
+  s=$(date +%s)
+  walk "$O/walk-mended.tsv" "$O/money/walk-mended.summary" $(fills "$O/run") --beyond-after
+  newdays "$O/run" "$O/walk-mended.tsv" "$O/books.tsv" 1504 read "$O/mended" --rows
+  wall mended
+  # the one-clock row: live and the copy walked at the mended price
+  s=$(date +%s)
+  walk "$O/walk-news.tsv" "$O/money/walk-news.summary" $(fills "$O/sn") --beyond-after
+  newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 1504 read "$O/one-clock-live" --rows
+  newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 3404 read "$O/one-clock" --rows
   wall one-clock
 else
   echo "stage: build | read"; exit 2
