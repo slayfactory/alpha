@@ -1,0 +1,40 @@
+charge	live	2	fine	1160	39.25	1153	38.5
+charge	live	2	every	3244	145.75	3187.25	145
+charge	live	4	fine	1128	37.25	1119.75	36.5
+charge	live	4	every	3111.25	133.75	3055.75	132
+charge	live	5	fine	1118	36.25	1111	35.5
+charge	live	5	every	3083.25	133.75	3025.5	132
+charge	live	6	fine	1101.5	35.25	1094.5	34.5
+charge	live	6	every	3008.25	130.75	2951.75	129
+charge	live	8	fine	1030	34.25	1024.25	33.5
+charge	live	8	every	2793	122.75	2738.75	121
+charge	1s	4	fine	825	28	820.5	28
+charge	1s	4	every	2222	90	2187	90
+charge	1s	5	fine	802	26	798	26
+charge	1s	5	every	2174	89	2137	89
+charge	1s	6	fine	789	25	785.5	25
+charge	1s	6	every	2097	84	2063.5	84
+charge	1s	8	fine	705	23	703	23
+charge	1s	8	every	1847	75	1816.25	75
+late	Feb-Jul	lots_a_grid	1119.75	usd	2142.2	min_ms	1
+late	Feb-Jul	1 ms	15.1	15.9
+late	Feb-Jul	2 ms	22.5	26.1
+late	Feb-Jul	4 ms	37.4	56.4
+late	Feb-Jul	under 10 ms	51.4	82.3
+column	Feb-Jul	stick: blow_pct, % (median)	6.020
+column	Feb-Jul	stick: its fastest 1 s, max1s_pct (median)	5.905
+column	Feb-Jul	ms from the 5 % print to the order's arrival (median)	7
+column	Feb-Jul	the coin's $ of the day before, M$ (median)	90.7
+column	Feb-Jul	coins / share of lots of the five busiest, %	100 / 28
+column	Feb-Jul	ms from the arrival to the fill (median)	9
+late	seen	lots_a_grid	406.25	usd	954.8	min_ms	1
+late	seen	1 ms	30.3	50.7
+late	seen	2 ms	39.1	61.8
+late	seen	4 ms	45.0	74.0
+late	seen	under 10 ms	49.7	82.1
+column	seen	stick: blow_pct, % (median)	6.081
+column	seen	stick: its fastest 1 s, max1s_pct (median)	5.901
+column	seen	ms from the 5 % print to the order's arrival (median)	8
+column	seen	the coin's $ of the day before, M$ (median)	141.4
+column	seen	coins / share of lots of the five busiest, %	53 / 49
+column	seen	ms from the arrival to the fill (median)	10

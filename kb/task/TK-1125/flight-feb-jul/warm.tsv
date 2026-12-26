@@ -1,0 +1,16 @@
+coin_hours_asked	2446
+built	1088
+already_there	1309
+without_a_vendor_file	49
+raw_hours_fetched	2600
+warm_up_hours_without_a_file	61
+windows	2752
+windows_with_a_chain_break_in_the_warm_up	813
+windows_uncrossed	195
+levels_dropped_as_crossed	14823
+down_mb	25566
+kept_mb	153
+wall_s	329
+exits	12902
+exits_on_a_broken_warm_up	1899
+exits_on_an_uncrossed_book	496
