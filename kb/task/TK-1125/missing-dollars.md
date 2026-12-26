@@ -42,3 +42,57 @@ From the critic of H-594 (`docs/research/reviews/tk1125-critic-2026-12-26-thin-b
 - The depth is 1.8 of live's stop distance in the middle (fine; q25..q90 1.4..2.9). No depth of 0: every thin lot gets a limit beyond the extreme.
 - Thin orders whose price is passed within the order's life (4 ms), fine step: at the extreme 56, at half the depth 36, at the depth 22 of 141; every contract: 187, 102, 48 of 501.
 - Cost of the read: 2 084 coin-hours of vendor book, 27.8 GB, 425 s on srv.
+
+## Result (26.12.2026, measured; $ a grid, one 500 $ deposit; all days seen)
+
+**The bar is not met: (b) less live = +32 $ [-154 .. +168] on the fine step** (live +886 $, (b) +918 $; fall 41 $ against 64 $). Gate: live without the deposit 404.8 lots, 911.1 $ (H-584 / H-588: 405, 911).
+
+| fine step | lots | $ | fall $ | less live [95 % by days] |
+|---|---|---|---|---|
+| live | 402.5 | +886 | 64 | |
+| a: one limit at the depth | 368.5 | +878 | 64 | -9 [-283 .. +190] |
+| b: three parts (named) | 402.5 | +918 | 41 | +32 [-154 .. +168] |
+| c: five parts | 402.5 | +914 | 41 | +28 [-164 .. +168] |
+| d: skip the thin | 346.5 | +902 | 40 | +15 [-169 .. +151] |
+| e: half first, two quarters | 402.5 | +923 | 42 | +36 [-133 .. +164] |
+| f: limit at the extreme, stop at the depth | 402.5 | +921 | 54 | +35 [-44 .. +104] |
+
+Every contract: live +877; a -15, b +18, c +42, d +18, e +61, **f +108 [-40 .. +265]** (the best by $, the band includes 0). Coarse step alone: b -29, f +74.
+
+**Own-lot depth (the thesis).** Fine step, the same depths dealt at random among the thin lots of the same day (100 deals; middle / how many reach the true row): a +12 / 88, b +37 / 73, c +38 / 88, e +44 / 83, f +56 / 98. A fixed 2.625 % for every thin lot: a +28, b +47, c +43, e +53, f +60. **On the named object the place where the usual $ are met is no better than a random place from the same day or one fixed percent.** On every contract the own depth is above most deals (c 4, e 1, f 8 of 100 reach it, b 56), by about +30 $; those deals mix fine and coarse coins, whose depths differ (not checked inside one class).
+
+**Thin mark.** The same treatment on the not-thin lots, fine step: a -434, b -245, c -231, e -222 (it hurts, as it must), f +14 [-4 .. +38] (no harm: on them the far stop is hardly further than live's, so (f) is weakly tested there).
+
+**Where the difference comes from** (thin lots, fine step, no deposit): (b) live -15 $ on 56 lots, variant +17 $; nothing missed, nothing new. (a) misses 34 of 56 lots that earned live +150 $ and saves 141 $ on the other 22: the two cancel.
+
+**(f), the come-back.** Of 41 thin fine lots a grid stopped in live (-255 $), 24 come back to our price before the far stop, 17 reach the far stop first. Every contract: 121 stopped, 74 back, 41 reach, 6 neither.
+
+**By rows, (b) less live, fine step:** long -76 [-365 .. +100], short +108 [+25 .. +235]; October -46, November +40 [+4 .. +90], December +37 [+8 .. +73]; without the 23.10 evening +3; 5 ms +17, 6 ms +36; 5+ earlier moments +44. (f): long -27, short +61, October +13, November 0, December +21, without 23.10 +25.
+
+## Own attack
+
+- The whole-period +32 of (b) falls to +3 without the 23.10 evening: the full-period figure is one evening's loss cut; the same evening makes the smaller fall (41 against 64).
+- October, the biggest month, is negative for a-e; the border of the mark was taken from 1-10 November.
+- A deeper stop or deeper parts also shrink the dollars at risk on the thin lots, which lose in live; skipping them gives +15, so most of the variants' +28..+36 does not need a depth at all.
+- Short side +108 and long -76 were not predicted: no rule is taken from the split.
+- Five variants with a depth and one skip were read on seen days, two of them added after the H-594 outcome was known.
+
+## Algorithm (f), the simplest form read
+
+1. At the send, take the coin's usual $ (median over its own live moments of the 24 h before) and the known book behind the extreme.
+2. Mark thin if span $ / usual ≤ 0.853 (fine) or 0.718 (coarse).
+3. Not thin: live's order unchanged.
+4. Thin: limit at the extreme, stop at the depth where the book reaches the usual $ plus one price step (not nearer than live's stop, not over 5 %), size for 5 $ at risk.
+
+## Weak points
+
+- The bar was out of reach beforehand (80 % power at about +140 $ a grid); a real +30 $ cannot be told from 0 on these days.
+- The book is the vendor's by received time, not our own; fills are a print strictly beyond the price.
+
+## Development
+
+- A new date (after 18 December) for (f) and for a fixed 2.625 % stop on thin lots: two rows, named beforehand.
+- The dealt control inside one price-step class, to settle whether the every-contract edge is the lot's or the coin class's.
+- The depth is 1.8 of live's stop in the middle: a plain "stop 1.8 times further on thin lots" is the cheaper rule to compare against.
+
+Outputs: `missing-dollars/`; code `looks/src/tipquotes/depth.rs`.
