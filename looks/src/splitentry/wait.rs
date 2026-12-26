@@ -385,7 +385,7 @@ fn split(lots: &[Lot]) -> Result<String> {
     let mut t = "# Where the difference to live comes from (a grid)\n".to_string();
     for (row, name) in [(W, "W"), (W_ALL, "W-all")] {
         for (step, fine) in [("fine", true), ("coarse", false)] {
-            writeln!(t, "\n## {name}, {step} step\n\n| what the send became | sends | live lots | live $ | {name} lots | {name} $ | {name} less live [95 % by coin-days] | live $ a lot | {name} $ a lot |\n|---|---|---|---|---|---|---|---|---|")?;
+            writeln!(t, "\n## {name}, {step} step\n\n| what the send became | sends | live lots | live $ | {name} lots | {name} $ | {name} less live [95 % by coin-days] | live $ a lot | {name} $ a lot | live $ per $ of planned loss | {name} $ per $ |\n|---|---|---|---|---|---|---|---|---|---|---|")?;
             let mut parts: BTreeMap<&str, Vec<&Lot>> = BTreeMap::new();
             for l in lots.iter().filter(|l| l.fine == fine) {
                 parts.entry(kind(l, row)).or_default().push(l);
@@ -394,7 +394,7 @@ fn split(lots: &[Lot]) -> Result<String> {
                 let a = tables::figures(set, Pick::All(0), tables::any_day);
                 let b = tables::figures(set, Pick::Wait(row), tables::any_day);
                 let (diff, lo, hi) = tables::band(set.iter().copied(), Pick::Wait(row));
-                writeln!(t, "| {} | {:.1} | {:.1} | {:.0} | {:.1} | {:.0} | {diff:+.0} [{lo:.0} .. {hi:.0}] | {:.2} | {:.2} |", part.get(2..).unwrap_or(part), a.sends, a.lots, a.usd, b.lots, b.usd, a.usd / a.lots, b.usd / b.lots)?;
+                writeln!(t, "| {} | {:.1} | {:.1} | {:.0} | {:.1} | {:.0} | {diff:+.0} [{lo:.0} .. {hi:.0}] | {:.2} | {:.2} | {:.3} | {:.3} |", part.get(2..).unwrap_or(part), a.sends, a.lots, a.usd, b.lots, b.usd, a.usd / a.lots, b.usd / b.lots, a.per_risk, b.per_risk)?;
             }
         }
     }
@@ -484,8 +484,32 @@ fn attack(lots: &[Lot]) -> Result<String> {
         }
         t.push('\n');
     }
+    t.push_str("## W against live by parts of the days (added after the reading, to attack the coarse step)\n\n| step | part | live lots | live $ | W lots | W $ | W less live [95 % by coin-days] |\n|---|---|---|---|---|---|---|\n");
+    for (step, fine) in [("fine", true), ("coarse", false)] {
+        for (name, keep) in PARTS {
+            let set: Vec<&Lot> = lots.iter().filter(|l| l.fine == fine && keep(l)).collect();
+            let a = tables::figures(&set, Pick::All(0), tables::any_day);
+            let b = tables::figures(&set, Pick::Wait(W), tables::any_day);
+            let (diff, lo, hi) = tables::band(set.iter().copied(), Pick::Wait(W));
+            writeln!(t, "| {step} | {name} | {:.1} | {:.0} | {:.1} | {:.0} | {diff:+.0} [{lo:.0} .. {hi:.0}] |", a.lots, a.usd, b.lots, b.usd)?;
+        }
+    }
     Ok(t)
 }
+
+type Keep = fn(&Lot) -> bool;
+
+const PARTS: [(&str, Keep); 9] = [
+    ("long", |l| l.sd > 0.0),
+    ("short", |l| l.sd < 0.0),
+    ("Oct", |l| l.month == "2026-10"),
+    ("Nov", |l| l.month == "2026-11"),
+    ("Dec", |l| l.month == "2026-12"),
+    ("five days of the mark", |l| FIVE.contains(&l.day())),
+    ("without them", |l| !FIVE.contains(&l.day())),
+    ("first half of the days", |l| l.day() < 20_766),
+    ("second half", |l| l.day() >= 20_766),
+];
 
 pub fn write(lots: &[Lot], out: &Path) -> Result<()> {
     std::fs::write(out.join("wait-rows.tsv"), tables::rows(lots, &LINES)?)?;

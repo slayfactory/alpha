@@ -173,7 +173,7 @@ pub struct Figures {
     sharpe: f64,
     stop100: f64,
     stop1s: f64,
-    per_risk: f64,
+    pub per_risk: f64,
     best3: f64,
     no_evening: f64,
 }
