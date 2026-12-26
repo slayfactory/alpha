@@ -1,0 +1,16 @@
+- extreme, falls, live's: lots 1544, R -0.083 = way +0.172, cost +0.080, slip +0.128, fee +0.047
+- extreme, falls, half: take half: lots 1544, R +0.053 = way +0.176, cost +0.003, slip +0.082, fee +0.039
+- extreme, rises, live's: lots 1314, R -0.325 = way +0.027, cost +0.078, slip +0.227, fee +0.046
+- extreme, rises, half: take half: lots 1314, R -0.110 = way +0.115, cost +0.004, slip +0.182, fee +0.040
+- touch, falls, live's: lots 1943, R -0.077 = way +0.112, cost +0.067, slip +0.086, fee +0.036
+- touch, falls, half: take half: lots 1943, R +0.015 = way +0.096, cost +0.003, slip +0.048, fee +0.029
+- touch, rises, live's: lots 1743, R -0.226 = way +0.008, cost +0.068, slip +0.130, fee +0.036
+- touch, rises, half: take half: lots 1743, R -0.081 = way +0.053, cost +0.005, slip +0.100, fee +0.029
+- quote, falls, live's: lots 4049, R -0.002 = way +0.099, cost +0.054, slip +0.018, fee +0.030
+- quote, falls, half: take half: lots 4049, R +0.035 = way +0.067, cost +0.006, slip +0.004, fee +0.023
+- quote, rises, live's: lots 3455, R -0.121 = way +0.006, cost +0.048, slip +0.052, fee +0.027
+- quote, rises, half: take half: lots 3455, R -0.036 = way +0.029, cost +0.006, slip +0.038, fee +0.021
+- market, falls, live's: lots 4653, R -0.172 = way -0.075, cost +0.044, slip +0.017, fee +0.036
+- market, falls, half: take half: lots 4653, R -0.156 = way -0.113, cost +0.005, slip +0.009, fee +0.030
+- market, rises, live's: lots 4031, R -0.242 = way -0.134, cost +0.041, slip +0.034, fee +0.033
+- market, rises, half: take half: lots 4031, R -0.175 = way -0.113, cost +0.008, slip +0.027, fee +0.028
