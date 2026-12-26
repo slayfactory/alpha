@@ -43,6 +43,10 @@ pub const BLOW_RUNG_NEXT: usize = 102;
 pub const FLIGHT_MS: i64 = 50;
 /// `bt` when the cell does not say: how long a taker order of `bs=f` looks for its print.
 pub const TAKE_MS: i64 = 1_000;
+/// `bm`: the mark reads the way back as it stood this long before the send.
+const MARK_LAG_MS: i64 = 4;
+/// `bm`: the mark reads the prints from this long before the print of the blow.
+const MARK_BEFORE_MS: i64 = 1_000;
 /// The second order is live this long after the first fill.
 pub const SECOND_DELAY_MS: i64 = 100;
 
@@ -91,6 +95,9 @@ pub struct BlowCfg {
     /// `bn`: the robot of `bx=2` sends at the first print at which the bounce has been seen since the last new extreme and that extreme
     /// is this many ms old, whatever its price; 0 = at the first bounce print (PS-1491)
     pub wait_ms: i64,
+    /// `bm`: a send of the bounce whose mark is under this is held (`Mark`); it leaves at the first later print at which the bounce is
+    /// there and the mark is this or more (with `bn`: the extreme is `bn` ms old, whatever the mark). 0 = off
+    pub mark: f64,
     /// `bi=1`: the prints of the ms of the arrival stand after the order (they may fill it; the print before that ms says whether it
     /// crosses); without it they stand before it
     pub arrival_first: bool,
@@ -137,6 +144,7 @@ impl BlowCfg {
         hold_ms: 0,
         news_ms: None,
         wait_ms: 0,
+        mark: 0.0,
         arrival_first: false,
         wx: 1,
         state: false,
@@ -985,12 +993,78 @@ fn next_blow(t: &[i64], p: &[f64], t_blow: i64, sd: f64, cfg: &BlowCfg) -> i64 {
         .unwrap_or(i64::MAX)
 }
 
+/// `bm`: the mark of a send at `at`: the way back `MARK_LAG_MS` before it, from the farthest print the stick had reached by then, over
+/// the way back of the print the send is made on. The cursor only moves forward: `at` never goes back within an order.
+struct Mark {
+    next: usize,
+    far: f64,
+    last: f64,
+}
+
+impl Mark {
+    fn start(t: &[i64], t_blow: i64) -> Mark {
+        Mark {
+            next: t.partition_point(|&x| x < t_blow.saturating_sub(MARK_BEFORE_MS)),
+            far: f64::NAN,
+            last: f64::NAN,
+        }
+    }
+
+    /// Is the mark under `border`? `called` = the last print by `at`, `ext` = the extreme the order would take. No mark (no print that old,
+    /// or `called` not back from `ext`) is not under it.
+    #[allow(clippy::too_many_arguments)]
+    fn low(
+        &mut self,
+        t: &[i64],
+        p: &[f64],
+        at: i64,
+        called: f64,
+        ext: f64,
+        sd: f64,
+        border: f64,
+    ) -> bool {
+        while let Some((&x, &v)) = t.get(self.next).zip(p.get(self.next)) {
+            if x > at.saturating_sub(MARK_LAG_MS) {
+                break;
+            }
+            if self.far.is_nan() || sd * (v - self.far) < 0.0 {
+                self.far = v;
+            }
+            self.last = v;
+            self.next += 1;
+        }
+        let (now, then) = (sd * (called - ext), sd * (self.last - self.far));
+        now > 0.0 && then < border * now
+    }
+}
+
+/// `bm`: may the send the robot could make at `at` leave? `held` = the time the order was first held; a held one leaves only later than
+/// that, by the mark (`low`), or with `bn` once the extreme (`t_ext`) is that old.
+fn marked(cfg: &BlowCfg, held: &mut Option<i64>, at: i64, t_ext: i64, low: bool) -> bool {
+    match *held {
+        Some(since) if cfg.wait_ms > 0 => at > since && at.saturating_sub(t_ext) >= cfg.wait_ms,
+        Some(since) => at > since && !low,
+        None => {
+            *held = low.then_some(at);
+            !low
+        }
+    }
+}
+
+/// The last print of the ms of print `k`.
+fn last_of_ms(t: &[i64], p: &[f64], k: usize) -> Option<f64> {
+    let tk = *t.get(k)?;
+    let n = t.get(k..)?.iter().take_while(|&&x| x == tk).count();
+    p.get(k.saturating_add(n.checked_sub(1)?)).copied()
+}
+
 /// The bounce entry as an order at an exchange (`bx`): it cannot be taken back in flight. Sent on a bounce print (`br=w`: after the whole ms of it) at the extreme known then, it arrives `bf` later; prints of the very ms of an
 /// arrival are before it. If the last print before the arrival is strictly beyond its price it crosses: `bx=1` fills it at the arrival at its own limit as a taker; `bx=2` (post-only) is rejected, the robot learns that `bf`
 /// later, and sends again at once if a print `bb` back from the running extreme is already there, else at the next one. Else it rests at the extreme it was sent at, never moved, its wave counted from that extreme, and is filled
 /// by the first print strictly beyond it. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
 /// rejection. `bn` above 0: a send is made at a print only, the first one with the bounce seen since the last new extreme and `bn` ms
-/// passed since it (after a rejection: not before the robot knows of it). `bi=1` moves the arrival before the prints of its ms.
+/// passed since it (after a rejection: not before the robot knows of it). `bm` above 0: a send with a low mark is held (`Mark`,
+/// `marked`), over rejections too. `bi=1` moves the arrival before the prints of its ms.
 /// `pass` = `Some(after)` (`wx`): the first print that would fill the order fills nothing and is written to `passed`; the order is gone and the second is sent at a print later than that one and than the print `after`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn flight_fill(
@@ -1040,6 +1114,9 @@ pub(crate) fn flight_fill(
         known: None,
         read_to: 0,
     };
+    // `bm`: the mark's cursor, and since when the order is held by it
+    let mut mark = Mark::start(t, o.t_blow);
+    let mut low_since: Option<i64> = None;
     let first = i64::from(cfg.arrival_first);
     'prints: for (k, (&tk, &pk)) in t.iter().zip(p).enumerate().skip(j) {
         // what happened between the prints: an arrival, a cancel, a send the robot could make
@@ -1098,7 +1175,8 @@ pub(crate) fn flight_fill(
                         }
                     }
                 }
-                None if cfg.wait_ms == 0
+                None if (cfg.wait_ms == 0 || cfg.mark > 0.0)
+                    && low_since.is_none()
                     && pending.is_none()
                     && held.is_none()
                     && f.bounced
@@ -1108,6 +1186,14 @@ pub(crate) fn flight_fill(
                     let at = f.known.unwrap_or(tk);
                     if at > f.life.end() {
                         break 'prints;
+                    }
+                    if cfg.mark > 0.0 {
+                        let called = k.checked_sub(1).and_then(|m| p.get(m)).copied();
+                        let low = mark.low(t, p, at, called.unwrap_or(pk), f.ext, sd, cfg.mark);
+                        let t_ext = t.get(f.ke).copied().unwrap_or(at);
+                        if !marked(cfg, &mut low_since, at, t_ext, low) {
+                            continue;
+                        }
                     }
                     match markgate::verdict(cfg.gate, ctx.marks, t, p, at, sd) {
                         Verdict::Send => {
@@ -1176,7 +1262,7 @@ pub(crate) fn flight_fill(
             let back = sd * (pk / f.ext - 1.0) >= cfg.bounce
                 && (!cfg.whole || whole_ms(t, p, k, f.ext, sd, tick, cfg.bounce));
             f.bounced |= back;
-            let ready = if cfg.wait_ms > 0 {
+            let ready = if cfg.wait_ms > 0 && cfg.mark <= 0.0 {
                 f.bounced && t.get(f.ke).is_some_and(|&x| tk - x >= cfg.wait_ms)
             } else {
                 back
@@ -1187,6 +1273,14 @@ pub(crate) fn flight_fill(
                 && held.is_none()
                 && f.known.is_none_or(|x| tk > x)
             {
+                if cfg.mark > 0.0 {
+                    let called = last_of_ms(t, p, k).unwrap_or(pk);
+                    let low = mark.low(t, p, tk, called, f.ext, sd, cfg.mark);
+                    let t_ext = t.get(f.ke).copied().unwrap_or(tk);
+                    if !marked(cfg, &mut low_since, tk, t_ext, low) {
+                        continue;
+                    }
+                }
                 if cfg.hold_ms > 0 {
                     pending.get_or_insert(tk.saturating_add(cfg.hold_ms));
                 } else {
