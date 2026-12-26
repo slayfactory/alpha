@@ -1,21 +1,30 @@
 # TK-1125 / H-586: best bid and ask by the millisecond at the tip of a stick
 
-**Result (measured, seen days): the named mark does not tell a flying stick. Below the bar, on the four days and on 9 Dec.**
+**Result (measured, seen days): two questions, two answers. The named mark does not part the bad fills from the good ones (below the bar on the four days and on 9 Dec). It does tell whether the price goes on through our price after the send, and whether a post-only order is refused.**
+
+The second question (the verifier's recount, `docs/research/reviews/tk1125-verifier-2026-12-26-tip-quotes.md`; chosen after this reading, so a reading and not a registered result), all moments, under 0.244 against the rest, of 100:
+
+| the price a quarter of the way beyond ours, third of the way | under 0.244 | rest | ratio [95 %] | 9 Dec |
+|---|---|---|---|---|
+| within 1 s of the send | 33.8 | 15.9 | 2.13 [1.64 .. 2.83] | 3.69 |
+| within 5 s | 39.0 | 25.1 | 1.55 [1.20 .. 1.93] | 2.22 |
+| the order refused (last print beyond ours at the arrival) | 18.5 | 6.3 | 2.93 [1.93 .. 4.45] | |
 
 | named mark `both` at the send, third-of-way moments whose limit would fill | low third (predicted to fly) | middle | high | low / rest |
 |---|---|---|---|---|
 | 1 Oct, 1 Nov, 1 Dec, 8 Dec: share in flight, of 100 (n 177 / 171 / 76) | 43.5 [35.2 .. 51.1] | 45.0 [37.2 .. 52.5] | 55.3 [44.6 .. 65.9] | **0.90 [0.70 .. 1.11]** |
 | 9 Dec, the frozen borders (n 26 / 23 / 16) | 50.0 [33.3 .. 70.0] | 60.9 [44.4 .. 75.0] | 68.8 [42.9 .. 87.5] | 0.78 [0.52 .. 1.17] |
 
+- **«Would fill» holds orders a post-only exchange refuses:** 95 of the 424 third-of-way fills and 22 of live's 122. Without them low / rest is **0.71 [0.47 .. 0.94]** (9 Dec 0.59 [0.24 .. 1.29], live's 1.03 [0.52 .. 1.90]): for filled limits the «no» is firmer.
 - All moments, would fill or not: 32.7 / 31.5 / 29.5, low / rest 1.07 [0.87 .. 1.30]; 9 Dec 39.2 / 33.3 / 37.8, 1.11 [0.72 .. 1.71].
 - Live's moments (2 % back, way 5 % +): would fill 27.4 / 31.2 / 8.3 (n 62 / 48 / 12), 1.03 [0.46 .. 2.18].
-- **What these days could show:** at the third-of-way moments a ratio of 1.30 or more (80 % power, by the spread of the draws), so 1.4 would very likely have been seen. Live's moments: only from about 2.0; live's own orders: nothing short of the bar itself (11 filled lots left out a grid).
+- **What these days could show:** at the third-of-way moments a ratio of about 1.4 or more (80 % power, model; 1.30 has about 60 %); put without a model, the upper end of the band is 1.11. Live's moments: only from about 2.0; live's own orders: nothing short of the bar itself (11 filled lots left out a grid).
 - **The price step** (the owner: «проверь еще с ебаным шагом цены монеты»): the mark is not the step (rank corr. -0.03); fine step 44.2 vs 49.2 for the rest (0.90 [0.63 .. 1.18]), coarse 0.91 [0.64 .. 1.21]; long 0.89, short 0.91; the step itself as a mark 45.7 / 47.4 / 45.6.
 - One thing that looked strong (the clock 4 ms older on live's lots) is mostly the speed of the return, which the prints alone show too: section 5.
 
 Owner: «а почему у нас такие данные?» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
-**Thesis.** At the tip a print 2 % back is often one sale at a hollow book, not a return: if both best quotes came back the stick is over, if only the print did it still flies. False if the share in flight is the same in all thirds of the mark.
+**Thesis** (it joins the two questions above into one; they parted). At the tip a print 2 % back is often one sale at a hollow book, not a return: if both best quotes came back the stick is over, if only the print did it still flies. False if the share in flight is the same in all thirds of the mark.
 
 Code `looks/src/tipquotes/` (`alpha-look tip-quotes`), driver `tools/p42/tk1125/tip_quotes.sh`, tables `tip-quotes/`, srv `/dev/shm/tk1125-quotes/` (in memory: gone on a reboot). No engine run, no money rule.
 
@@ -115,17 +124,26 @@ On live's lots it looks like a rule: left out 129 filled lots (four grids, five 
 | quotes (`both`, 4 ms older) | 129, 37 (10 coin-moments) | 112, 0 |
 | prints alone, the same return 4 ms older | 125, 29 (8 coin-moments) | 116, 8 (2) |
 
+The verifier's mend of this table:
+
+- **The stick was matched wrongly for 8 lots** (2 sends). By the order's own blow start: quotes leave out 137 lots / 41 stopped and keep 112 / 0; prints 133 / 33 and 116 / 8.
+- **Money** (R, four grids, by own blow): the lots quotes leave out earn **+38.2 R** and the kept +102.9; prints **+56.7** and +93.6. The skip cuts stops and gives up a quarter to a third of the gain.
+- **Different sends:** 253 lots are 64 sends; quotes leave out 35 (11 stopped) and keep 28 (none); prints 34 (9) and 29 (2).
+- **Neighbours** (quotes, stopped sends left out / kept): 2, 3, 4, 6, 8, 12 ms older 9/2, 7/4, 10/1, 8/3, 9/2, 9/2; border 0.01, 0.1, 0.366, 0.5: 6/5, 7/4, 10/1, 10/1. Zero among the kept is a point, not a plateau. Prints reach the same at 6 - 8 ms. Only under 0.01 do the left-out lots lose money (-13.1 R, 16 sends).
+- On all stored days outside these five the print-only mark did not hold (`return-speed.md`: 1.24, the left-out lots earn).
+
 - All 41 stops within 1 s of the four grids (the 4 with no mark included) are 11 coin-moments. Quotes beat prints by 2 of them.
 - On the independent-er set (all sticks' would-fill moments, in flight within 1 s of the fill) quotes do not beat prints: live's moments four days 20 vs 6 (quotes) and 17 vs 10 (prints), 9 Dec 23 vs 29 (quotes, reversed) and 38 vs 20 (prints); third-of-way 38 vs 31 and 40 vs 29. `flight-fast.md`, `check-fast.md`.
 - On flight as defined, the 4 ms older mark is flat at third-of-way moments (1.03 [0.79 .. 1.29]).
 - What it says: a send whose bounce came within the last 4 ms goes into the stop at once more often. That is the speed of the return (H-529's neighbour, the age of the extreme), and it wants its own blind test on days not yet read for it; extremes <= 4 ms old are most sends (184 of 241 filled lots), age alone does not split them.
 
-Also these rows were added by two later runs of `check` (beside columns only; the frozen rule's numbers did not change).
+9 Dec was read once **for the frozen rule**: `check` was run three times, the later two adding columns beside; the rule's numbers did not change.
 
 ## Attack on the result
 
 - **The brief's clock sees the book after the send's print** (gate, section 1). If anything, that helps the mark; it still tells nothing. The honest clocks (Tokyo, 4 ms older) are read beside.
 - "Never beyond our price" counts as not in flight, so all-moments shares mix "did not fill" with "stopped"; the would-fill row is the one that matters for money.
+- Tardis stamps quotes by the event time `E`, our recording (8, 9 Dec) by `T`, 0.2 ms earlier: at clock 0 this puts 10 of 99 sends on the other side of 0.244, at 4 ms older 1 of 99. `E` is the later stamp, so it reads an older book, never the future.
 - One moment of each kind per stick (the first). A new extreme's later moments are not read.
 - A share of flight is not money: no $ rule, no engine, stop and exit are not replayed here.
 - 8 Dec ends 21:52, 9 Dec is 00:11 - 13:37 only; 32 sticks had no quotes and 38 touch a shard's silence over 1 s (both left out as missing data, not as a filter; ours, no word of the owner).

@@ -208,8 +208,7 @@ pub fn run(
     quotes: &Path,
     ticks: Option<&Path>,
     out: &Path,
-    set: &flight::Set,
-    blind: bool,
+    (set, blind): (&flight::Set, bool),
 ) -> Result<()> {
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
@@ -376,7 +375,7 @@ pub fn run(
         }
     }
     // is the 4 ms older mark only the age of the extreme?
-    writeln!(md, "\n## Filled lots by `both` 4 ms older and the age of the extreme at the send (four grids, lots; 9 Dec included)\n\n| `both` 4 ms older | extreme | lots | stopped <= 1 s | in flight | R |\n|---|---|---|---|---|---|")?;
+    writeln!(md, "\n## Filled lots by `both` 4 ms older and the age of the extreme at the send (four grids, lots)\n\n| `both` 4 ms older | extreme | lots | stopped <= 1 s | in flight | R |\n|---|---|---|---|---|---|")?;
     for (low, low_name) in [(true, "under the border"), (false, "at or over")] {
         for (young, young_name) in [(true, "<= 4 ms old"), (false, "older")] {
             let lots: Vec<&Got> = got
@@ -398,7 +397,7 @@ pub fn run(
         }
     }
     // the control: the same split from prints alone, and the events behind it
-    writeln!(md, "\n## Filled lots: the same border on quotes and on prints, both 4 ms older (four grids, five days)\n\n| mark | side | lots | stopped <= 1 s | coin-moments among the stopped | in flight | R |\n|---|---|---|---|---|---|---|")?;
+    writeln!(md, "\n## Filled lots: the same border on quotes and on prints, both 4 ms older (four grids)\n\n| mark | side | lots | stopped <= 1 s | coin-moments among the stopped | in flight | R |\n|---|---|---|---|---|---|---|")?;
     for (name, pick) in [
         (
             "quotes (`both` 4 ms older)",

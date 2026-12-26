@@ -109,7 +109,7 @@ const CLOCKS: [(&str, &str); 2] = [
 
 fn low(r: &Row, mark: &str) -> Option<bool> {
     let v = r.value(mark);
-    v.is_finite().then(|| v < RULE_BOTH)
+    v.is_finite().then_some(v < RULE_BOTH)
 }
 
 /// Before any outcome: how many moments fall under 0.244 and how many above, and what ratio these counts can show.

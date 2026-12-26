@@ -15,12 +15,14 @@ use super::data::{self, Arrival, Quote};
 use super::live;
 use super::stats;
 
+/// (coin, day) -> (send ms, price): live's sends first, live's moments of every stick second.
+type Sends = BTreeMap<(String, i64), [Vec<(i64, i64)>; 2]>;
+
 /// The last print of `(ts - 24, ts]` in the file's order, ms from its exchange ms to its arrival.
 pub fn lateness(arrivals: &[Arrival], ts: i64) -> Option<f64> {
     arrivals
         .iter()
-        .filter(|a| a.t <= ts && a.t > ts - 24)
-        .last()
+        .rfind(|a| a.t <= ts && a.t > ts - 24)
         .map(|a| f64_from_i64(a.loc - a.t * 1_000) / 1_000.0)
 }
 
@@ -101,7 +103,7 @@ pub fn run(
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
     // (coin, send) -> who: live's orders once, then live's moments of every stick
-    let mut sends: BTreeMap<(String, i64), [Vec<(i64, i64)>; 2]> = BTreeMap::new();
+    let mut sends: Sends = BTreeMap::new();
     let mut seen = BTreeSet::new();
     for o in live::orders(orders_tsv, days)? {
         if seen.insert((o.coin.clone(), o.t_send)) {
