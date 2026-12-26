@@ -226,3 +226,25 @@ takes the new week in (the same 18 as in `week-dec25.md`).
 The fine step has two trades in the week, both short, both on 19.12: it says nothing about the levers. On every contract LST
 takes half as many trades, loses 9 $ where the base made 23 $, and its fall is 28 against 32 $. One week. Long and short:
 `risk-set/rows-19-25.tsv`.
+
+## Site, staged
+
+`http://5.231.25.224:8090/next.html`, book «Меньше риска» (`data/runs/wk-risk`, grid 0, fine step, 1.10 - 25.12): 290 lots, 181 of
+them closed in two parts. Both exits are drawn and the take's price is in the head line; the row's exit price is the two weighted by
+coins. Countings (each equal to its reader's row, lot for lot): fixed 1x 919 $, fixed 2x 1 760 $, reinvested 1x 2 364 $,
+reinvested 2x 9 058 $. `index.html` is byte-equal; 73 474 files of the other books are byte-equal; one tick file added to
+`data/book`. Scripts: `tools/p42/tk1125/risk-set/site.sh`, `tools/p42/tk1125/macd_site/next.html`.
+The switch of `index.html` to `next.html` is not done: it waits for the verifier.
+
+## What is not checked
+
+- No verifier and no critic has read this page; nothing here is a verdict.
+- The joined walk (take and stop / colour exit on one path) is this code alone: its early-stop variant matches the take's page, the
+  common walk has no second count.
+- The take fills on a print a full step beyond it, no queue ahead of it, no more than the printed $; a live queue is not modelled.
+- The life of 1 s is one engine turn a cell; its fall on the fine step is one evening (22 - 24 October): without it L does not cut
+  the fall there.
+- The size borders were picked on these seen days (one of five rules tried, `behind.md`); the set of three was picked after each
+  lever was read alone on the same days. The rows on the seen days are not an estimate for new days.
+- 2x on the page's reinvested countings uses the base's matching $ (`fills-cap.tsv`) for the life's lots, by coin, side and ms.
+- 19 - 25 December: two fine-step trades. No new day after 25 December and none before 1 October was touched.
