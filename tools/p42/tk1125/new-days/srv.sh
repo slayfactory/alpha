@@ -115,14 +115,14 @@ if [ "$STAGE" = build ]; then
   # the moments the books are asked at: every exit of every run, and 1 s before every blow that filled
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $h["gone"]=="filled" && $h["coin"]!="LYNUSDT"{k=$h["coin"] OFS ($h["t_blow_ms"]-1000); if(!(k in seen)){seen[k]=1; print k}}' "$O"/run/p*/blow-orders.tsv > "$O/moments.tsv"
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' $(fills "$O/run") $(fills "$O/sn") > "$O/exits.tsv"
+  # the usual overlay takes what the walk and the quotes fetch: 3 GB before the first run, little after
+  [ "$BOOK" = warm ] || need "$S" "$([ -d "$STORE" ] && echo 500 || echo 3000)"
   books
   if [ "$BOOK" = warm ]; then
     s=$(date +%s)
     "$NEW" book warm --list "$O/moments.tsv" "$O/exits.tsv" --store "$STORE" --warm-min "${WARM_MIN:-90}" --threads 12 > "$O/warm.tsv" 2> "$O/warm.err" ||
       { tail -20 "$O/warm.err"; exit 1; }
     cat "$O/warm.tsv"; wall warm-books
-  else
-    need "$S" 3000
   fi
   s=$(date +%s)
   # walk.summary holds $ by cell: it waits in money/ until read
