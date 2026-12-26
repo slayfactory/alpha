@@ -70,6 +70,8 @@ pub struct Walk {
     pub cfall_rel: Low,
     /// the fall with the prints of one ms taken in the worst order
     pub fall_worst_order: Low,
+    /// marked under the highest closed balance before it: the fall with no open profit in the high
+    pub fall_booked: Low,
     /// inside one clock minute, from the deposit at its start
     pub minute: Low,
     /// a day's end under its start
@@ -86,6 +88,8 @@ pub struct Walk {
     pub lowest: f64,
     /// per `MMR`: the least of deposit less margin and the fee to close
     pub cushion: [f64; 2],
+    /// the same left over the margin had the run started flat with 500 $ at the worst moment
+    pub cushion_start: [f64; 2],
     /// per day: change, highest and lowest over its start, largest fall inside it
     pub days: Vec<[f64; 4]>,
 }
@@ -137,6 +141,7 @@ impl Day {
 pub fn walk(g: &Grid, ev: &[Ev], share: &[f64], size: Size) -> Walk {
     let mut w = Walk {
         cushion: [f64::INFINITY; 2],
+        cushion_start: [f64::INFINITY; 2],
         lowest: DEPOSIT,
         days: vec![[0.0; 4]; DAYS],
         ..Walk::default()
@@ -252,11 +257,14 @@ pub fn walk(g: &Grid, ev: &[Ev], share: &[f64], size: Size) -> Walk {
         cpeak = cpeak.max(c);
         w.cfall.up(cpeak - c, t);
         w.cfall_rel.up((cpeak - c) / cpeak, t);
+        w.fall_booked.up(cpeak - e, t);
         w.open_low.up(-open, t);
         w.notional = w.notional.max(notional);
         w.lowest = w.lowest.min(low);
-        for (slot, rate) in w.cushion.iter_mut().zip(MMR) {
-            *slot = slot.min(low - (rate + TAKER) * notional);
+        for ((slot, start), rate) in w.cushion.iter_mut().zip(&mut w.cushion_start).zip(MMR) {
+            let kept = (rate + TAKER) * notional;
+            *slot = slot.min(low - kept);
+            *start = start.min(DEPOSIT - (cpeak - low) - kept);
         }
     }
     close_day(&mut w, day_at, &day, e);
