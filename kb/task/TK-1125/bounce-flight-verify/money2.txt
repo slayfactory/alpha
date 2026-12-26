@@ -1,0 +1,74 @@
+orders 363900 distinct keys
+granted lots without their own filled order (time and price): 0
+moments with more than 500 $ held: 0
+blows with a send 3314, with 1 000 prints and more in 24 ms 301
+
+######## fine
+b050 8 ms, refused in neither: 464 lots +80.4 | 2 %: 308 lots +83.5 | difference -3.1
+b050 8 ms, the smaller refused, the 2 % not: 22 lots -7.8 | 2 %: 20 lots +6.0 | difference -13.8
+b050 8 ms, both refused: 33 lots +5.6 | 2 %: 28 lots +14.5 | difference -8.8
+b050 8 ms, the 2 % alone refused: 11 lots -14.6 | 2 %: 6 lots +0.8 | difference -15.4
+b100 8 ms, refused in neither: 430 lots +94.0 | 2 %: 311 lots +79.1 | difference +14.8
+b100 8 ms, the smaller refused, the 2 % not: 12 lots +2.1 | 2 %: 17 lots +10.3 | difference -8.3
+b100 8 ms, both refused: 36 lots +3.7 | 2 %: 31 lots +11.9 | difference -8.2
+b100 8 ms, the 2 % alone refused: 8 lots -12.6 | 2 %: 3 lots +3.3 | difference -16.0
+b150 8 ms, refused in neither: 380 lots +82.1 | 2 %: 318 lots +81.3 | difference +0.8
+b150 8 ms, the smaller refused, the 2 % not: 4 lots +1.2 | 2 %: 10 lots +8.2 | difference -7.0
+b150 8 ms, both refused: 37 lots +7.4 | 2 %: 33 lots +12.4 | difference -5.0
+b150 8 ms, the 2 % alone refused: 5 lots -6.1 | 2 %: 1 lots +2.9 | difference -9.0
+b150 2 ms, refused in neither: 442 lots +247.0 | 2 %: 380 lots +229.7 | difference +17.2
+b150 2 ms, the smaller refused, the 2 % not: 13 lots +7.3 | 2 %: 12 lots +8.4 | difference -1.1
+b150 2 ms, both refused: 71 lots +67.3 | 2 %: 62 lots +59.3 | difference +8.0
+b150 2 ms, the 2 % alone refused: 7 lots -2.8 | 2 %: 3 lots -0.2 | difference -2.6
+b200: the rush at 2 ms (197 lots +154.6), the rest at 2: 297.3 %, less the 2 % at 4 ms +106 [+26; +197]; [+44; +176]
+b200: the rush at 4 ms (172 lots +127.9), the rest at 4: 191.0 %, less the 2 % at 4 ms +0 [-0; +0]; [-0; +0]
+b200: the rush at 4 ms (172 lots +127.9), the rest at 2: 270.6 %, less the 2 % at 4 ms +80 [+32; +137]; [+38; +130]
+b200: the rush at 8 ms (146 lots +56.5), the rest at 2: 199.2 %, less the 2 % at 4 ms +8 [-74; +96]; [-62; +82]
+b200: the rush at 8 ms (146 lots +56.5), the rest at 4: 119.6 %, less the 2 % at 4 ms -71 [-130; -20]; [-124; -21]
+b200: the rush at 8 ms (146 lots +56.5), the rest at 8: 104.7 %, less the 2 % at 4 ms -86 [-143; -34]; [-149; -26]
+b150: the rush at 2 ms (206 lots +162.7), the rest at 2: 318.8 %, less the 2 % at 4 ms +128 [+44; +222]; [+54; +209]
+b150: the rush at 4 ms (180 lots +131.2), the rest at 4: 202.3 %, less the 2 % at 4 ms +11 [-16; +36]; [-23; +46]
+b150: the rush at 4 ms (180 lots +131.2), the rest at 2: 287.3 %, less the 2 % at 4 ms +96 [+40; +160]; [+37; +159]
+b150: the rush at 8 ms (144 lots +47.0), the rest at 2: 203.0 %, less the 2 % at 4 ms +12 [-80; +105]; [-67; +101]
+b150: the rush at 8 ms (144 lots +47.0), the rest at 4: 118.1 %, less the 2 % at 4 ms -73 [-137; -17]; [-136; -12]
+b150: the rush at 8 ms (144 lots +47.0), the rest at 8: 84.6 %, less the 2 % at 4 ms -106 [-173; -48]; [-174; -41]
+b150 2 ms less 2 %, the best and the worst coins: [("AINUSDT", 10.265959999999982), ("FIGHTUSDT", 7.123439999999995), ("EVAAUSDT", 5.69615)] / [("QUSDT", 5.318245000000005), ("ESPORTSUSDT", 4.627330000000001), ("IRYSUSDT", 3.680860000000001)]; days [("34", 5.346050000000002), ("45", 4.423425), ("52", 3.754315000000001)] / [("29", 3.372364999999999), ("30", 3.2986049999999993), ("32", 2.9717899999999977)]
+b100 8 ms less 2 %, the best and the worst coins: [("USUSDT", 7.256135), ("IOSTUSDT", 5.7840799999999986), ("LUMIAUSDT", 5.721935)] / [("IRYSUSDT", 12.843185000000005), ("BTWUSDT", 12.679640000000013), ("AINUSDT", 5.84454)]; days [("61", 8.055684999999999), ("1", 7.217634999999992), ("21", 6.106800000000002)] / [("23", 11.320635000000008), ("26", 6.7941199999999995), ("5", 5.346000000000002)]
+2 % at 2 ms: filled in the first ms after the order is in the book lots 173 | 155.2 % = 776 $ | minus lots 57 for -293 $, worst -13.3 | fall 6.5 % , won 67 of 100; the other lots 142.1 %
+2 % at 4 ms: filled in the first ms after the order is in the book lots 123 | 96.8 % = 484 $ | minus lots 44 for -250 $, worst -16.8 | fall 7.7 % , won 64 of 100; the other lots 94.1 %
+2 % at 8 ms: filled in the first ms after the order is in the book lots 76 | 33.1 % = 165 $ | minus lots 36 for -207 $, worst -13.9 | fall 6.5 % , won 53 of 100; the other lots 71.6 %
+
+######## all
+b050 8 ms, refused in neither: 1513 lots +3.5 | 2 %: 935 lots +112.5 | difference -108.9
+b050 8 ms, the smaller refused, the 2 % not: 80 lots -25.8 | 2 %: 55 lots +7.6 | difference -33.4
+b050 8 ms, both refused: 84 lots +17.9 | 2 %: 72 lots +35.5 | difference -17.6
+b050 8 ms, the 2 % alone refused: 16 lots -18.6 | 2 %: 10 lots +1.9 | difference -20.5
+b100 8 ms, refused in neither: 1380 lots +59.9 | 2 %: 952 lots +102.4 | difference -42.5
+b100 8 ms, the smaller refused, the 2 % not: 39 lots +11.3 | 2 %: 38 lots +17.7 | difference -6.4
+b100 8 ms, both refused: 85 lots +17.6 | 2 %: 75 lots +33.0 | difference -15.3
+b100 8 ms, the 2 % alone refused: 14 lots -18.5 | 2 %: 7 lots +4.4 | difference -22.9
+b150 8 ms, refused in neither: 1182 lots +90.2 | 2 %: 969 lots +108.2 | difference -18.1
+b150 8 ms, the smaller refused, the 2 % not: 14 lots +4.4 | 2 %: 20 lots +11.8 | difference -7.4
+b150 8 ms, both refused: 82 lots +23.0 | 2 %: 77 lots +30.0 | difference -7.0
+b150 8 ms, the 2 % alone refused: 9 lots -9.2 | 2 %: 5 lots +7.5 | difference -16.6
+b150 2 ms, refused in neither: 1306 lots +429.3 | 2 %: 1079 lots +399.1 | difference +30.2
+b150 2 ms, the smaller refused, the 2 % not: 32 lots +13.9 | 2 %: 30 lots +16.3 | difference -2.4
+b150 2 ms, both refused: 136 lots +92.5 | 2 %: 123 lots +85.5 | difference +7.0
+b150 2 ms, the 2 % alone refused: 9 lots -2.9 | 2 %: 4 lots -1.7 | difference -1.2
+b200: the rush at 2 ms (233 lots +169.3), the rest at 2: 499.2 %, less the 2 % at 4 ms +246 [+159; +338]; [+167; +335]
+b200: the rush at 4 ms (199 lots +134.5), the rest at 4: 252.7 %, less the 2 % at 4 ms -0 [-0; +0]; [-0; +0]
+b200: the rush at 4 ms (199 lots +134.5), the rest at 2: 464.4 %, less the 2 % at 4 ms +212 [+149; +280]; [+146; +281]
+b200: the rush at 8 ms (177 lots +54.0), the rest at 2: 383.9 %, less the 2 % at 4 ms +131 [+42; +223]; [+43; +224]
+b200: the rush at 8 ms (177 lots +54.0), the rest at 4: 172.3 %, less the 2 % at 4 ms -80 [-144; -27]; [-137; -27]
+b200: the rush at 8 ms (177 lots +54.0), the rest at 8: 157.5 %, less the 2 % at 4 ms -95 [-164; -26]; [-173; -19]
+b150: the rush at 2 ms (242 lots +178.7), the rest at 2: 532.9 %, less the 2 % at 4 ms +280 [+174; +394]; [+183; +385]
+b150: the rush at 4 ms (208 lots +137.6), the rest at 4: 242.9 %, less the 2 % at 4 ms -10 [-54; +34]; [-62; +42]
+b150: the rush at 4 ms (208 lots +137.6), the rest at 2: 491.8 %, less the 2 % at 4 ms +239 [+153; +333]; [+151; +328]
+b150: the rush at 8 ms (176 lots +44.5), the rest at 2: 398.7 %, less the 2 % at 4 ms +146 [+29; +265]; [+39; +256]
+b150: the rush at 8 ms (176 lots +44.5), the rest at 4: 149.8 %, less the 2 % at 4 ms -103 [-186; -26]; [-178; -29]
+b150: the rush at 8 ms (176 lots +44.5), the rest at 8: 108.4 %, less the 2 % at 4 ms -144 [-238; -54]; [-238; -52]
+b150 2 ms less 2 %, the best and the worst coins: [("AGTUSDT", 13.966694999999964), ("UAIUSDT", 10.22804), ("EVAAUSDT", 9.466859999999999)] / [("ACEUSDT", 5.910185000000001), ("QUSDT", 4.91142000000001), ("HOMEUSDT", 4.32759)]; days [("65", 11.724655000000045), ("34", 6.479540000000014), ("59", 6.098560000000001)] / [("5", 6.52408500000002), ("53", 5.076204999999999), ("12", 5.053295000000001)]
+b100 8 ms less 2 %, the best and the worst coins: [("DOSUSDT", 27.992679999999993), ("USUSDT", 10.643754999999997), ("LUMIAUSDT", 7.960100000000001)] / [("IRYSUSDT", 26.367569999999954), ("AINUSDT", 19.395724999999967), ("JCTUSDT", 18.291585000000016)]; days [("12", 25.681399999999993), ("1", 12.695285), ("45", 8.785344999999998)] / [("23", 23.709624999999953), ("65", 18.463010000000047), ("5", 15.26209)]
+2 % at 2 ms: filled in the first ms after the order is in the book lots 344 | 246.1 % = 1230 $ | minus lots 127 for -614 $, worst -14.3 | fall 6.5 % , won 63 of 100; the other lots 253.1 %
+2 % at 4 ms: filled in the first ms after the order is in the book lots 248 | 110.7 % = 554 $ | minus lots 109 for -586 $, worst -19.8 | fall 14.5 % , won 56 of 100; the other lots 142.0 %
+2 % at 8 ms: filled in the first ms after the order is in the book lots 146 | 22.6 % = 113 $ | minus lots 74 for -496 $, worst -61.0 | fall 18.2 % , won 49 of 100; the other lots 134.8 %
