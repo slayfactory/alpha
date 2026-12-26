@@ -1080,8 +1080,11 @@ fn live_orders(path: &Path) -> Result<Vec<Live>> {
     Ok(out)
 }
 
+/// Whether the coin was quiet, and this file's replay of the lot: its way out's ms and $.
+type Beside = (bool, Option<(i64, f64)>);
+
 /// Whether the coin was quiet at one live order, and the $ this file's replay of live's exit gets on it.
-fn beside_one(tape: &mut CoinTape, o: &Live) -> Result<(bool, Option<f64>)> {
+fn beside_one(tape: &mut CoinTape, o: &Live) -> Result<Beside> {
     let (vol, _) = tape.usd(o.t_send - DAY_MS, o.t_send, o.t_send - DAY_MS);
     let t = Tape::load(tape, o.t_fill - LEAD, o.t_fill + TAIL);
     let (_, off) = GRIDS.get(o.grid).copied().context("grid")?;
@@ -1094,13 +1097,13 @@ fn beside_one(tape: &mut CoinTape, o: &Live) -> Result<(bool, Option<f64>)> {
             stop: o.price * (1.0 - o.sd * o.stop),
             usd: o.usd,
         };
-        by_colour(&t, &e, stop_of(&t, &e), off).map(|x| x.0.pnl)
+        by_colour(&t, &e, stop_of(&t, &e), off).map(|x| (x.0.t_out, x.0.pnl))
     });
     Ok((vol < BORDER, mine))
 }
 
 /// `beside_one` of every live order, in the orders' order. A coin's tape lives only while its orders are read.
-fn live_beside(ticks: &Path, orders: &[Live], threads: usize) -> Result<Vec<(bool, Option<f64>)>> {
+fn live_beside(ticks: &Path, orders: &[Live], threads: usize) -> Result<Vec<Beside>> {
     let mut jobs: BTreeMap<&str, Vec<(usize, &Live)>> = BTreeMap::new();
     for (i, o) in orders.iter().enumerate() {
         jobs.entry(&o.coin).or_default().push((i, o));
@@ -1132,53 +1135,69 @@ struct Mix {
     name: &'static str,
     live: Option<(bool, bool)>,
     ours: Option<bool>,
+    /// live's lots at this file's price by the tape, not at the stored one
+    tape: bool,
 }
 
-const MIXES: [Mix; 7] = [
+const MIXES: [Mix; 9] = [
     Mix {
         name: "live alone (fine step, as stored)",
         live: Some((true, true)),
         ours: None,
+        tape: false,
     },
     Mix {
         name: "live with the quiet falls added (both steps)",
         live: Some((true, true)),
         ours: Some(false),
+        tape: false,
     },
     Mix {
         name: "live with the quiet falls added (fine step)",
         live: Some((true, true)),
         ours: Some(true),
+        tape: false,
     },
     Mix {
         name: "live without the rises on quiet coins",
         live: Some((true, false)),
         ours: None,
+        tape: false,
     },
     Mix {
         name: "live without the quiet rises, with the quiet falls",
         live: Some((true, false)),
         ours: Some(false),
+        tape: false,
     },
     Mix {
         name: "the quiet falls alone (both steps)",
         live: None,
         ours: Some(false),
+        tape: false,
     },
     Mix {
         name: "live with the coarse steps' stored lots too",
         live: Some((false, true)),
         ours: None,
+        tape: false,
+    },
+    // added after the reading: live and ours at one price model
+    Mix {
+        name: "live replayed by the tape, alone",
+        live: Some((true, true)),
+        ours: None,
+        tape: true,
+    },
+    Mix {
+        name: "live replayed by the tape, with the quiet falls (both steps)",
+        live: Some((true, true)),
+        ours: Some(false),
+        tape: true,
     },
 ];
 
-fn lots_of(
-    mix: &Mix,
-    grid: usize,
-    rows: &[Row],
-    orders: &[Live],
-    beside: &[(bool, Option<f64>)],
-) -> Vec<Dep> {
+fn lots_of(mix: &Mix, grid: usize, rows: &[Row], orders: &[Live], beside: &[Beside]) -> Vec<Dep> {
     let mut out = Vec::new();
     if let Some((fine_only, quiet_rises)) = mix.live {
         out.extend(
@@ -1190,7 +1209,14 @@ fn lots_of(
                         && (o.fine || !fine_only)
                         && (quiet_rises || !(*quiet && o.sd < 0.0))
                 })
-                .map(|(o, _)| (o.t_fill, o.t_out, o.usd, o.usd * o.net, true)),
+                .filter_map(|(o, (_, mine))| {
+                    let (t_out, pnl) = if mix.tape {
+                        (*mine)?
+                    } else {
+                        (o.t_out, o.usd * o.net)
+                    };
+                    Some((o.t_fill, t_out, o.usd, pnl, true))
+                }),
         );
     }
     if let Some(fine_only) = mix.ours {
@@ -1204,12 +1230,7 @@ fn lots_of(
     out
 }
 
-fn deposit(
-    t: &mut String,
-    rows: &[Row],
-    orders: &[Live],
-    beside: &[(bool, Option<f64>)],
-) -> Result<()> {
+fn deposit(t: &mut String, rows: &[Row], orders: &[Live], beside: &[Beside]) -> Result<()> {
     writeln!(
         t,
         "\n## One 500 $ deposit, the other days (mean of the four grids)\n\n| what | lots offered | trades | won of 100 | $ | % of 500 | largest fall, $ |\n|---|---|---|---|---|---|---|"
@@ -1237,7 +1258,7 @@ fn deposit(
         .iter()
         .zip(beside)
         .filter(|(o, _)| o.fine)
-        .filter_map(|(o, (_, mine))| mine.map(|m| (o.usd * o.net, m)))
+        .filter_map(|(o, (_, mine))| mine.map(|m| (o.usd * o.net, m.1)))
         .collect();
     let n = f64_from_usize(pairs.len());
     let stored: f64 = pairs.iter().map(|p| p.0).sum();
