@@ -91,3 +91,11 @@ The turn does say something, fewer stops, but the way that is left is shorter; p
 - The colour exit for the second part; the deposit's limit; every contract; equal risk of the rows; the book itself (the price of the buy is by prints: the middle is a measure, not a price one gets).
 - The rows with a quarter at the tip, the months, «without 3 best coins», the pairs «to our price» other than the named one.
 - All of it is on blows whose limit at the tip was filled: a stick that turns without touching the tip again is in neither reader.
+
+## Second reading: 9266c814f96ecf84f9daecc07ac00126e89c883c (26.12.2026)
+Texts right: all eight of section 4 are in, the numbers agree with `av.txt`; my records, readers and outputs came over unchanged; the bank's H-585 (notes, next step) agrees. The branch adds ten files under `docs/research/reviews` and `kb/task/TK-1125`, no project code, and merges into master without a conflict. No new pass.
+
+- Scope vs owner words: «где купить в конце палки так чтобы ебало себе не сломать если что» - the page answers it: the whole at the tip stays best (911 $), a second part by the market does not pay for itself on these days.
+- Speed first: texts only, no pass; the wait is GitHub's.
+
+**LAND.** GC success, Quality success, both on 9266c814f.
