@@ -1,0 +1,234 @@
+
+## item 3, third of the way
+| mark | outcome | low: n, of 100 | rest | low / rest [95 %] | p |
+|---|---|---|---|---|---|
+| reach | refused at the arrival (send + 4 ms) | 709, 19.3 | 1414, 6.7 | 2.88 [2.18 .. 3.87] | 0.000 |
+| reach | a print beyond our price within the life (refused too) | 709, 55.4 | 1414, 47.6 | 1.16 [1.05 .. 1.30] | 0.007 |
+| reach | not refused and fills | 709, 36.1 | 1414, 41.1 | 0.88 [0.77 .. 1.00] | 0.044 |
+| reach | fills, given not refused | 572, 44.8 | 1319, 44.0 | 1.02 [0.89 .. 1.16] | 0.762 |
+| reach | A: in flight 60 s, given a fill | 256, 44.5 | 581, 42.3 | 1.05 [0.89 .. 1.23] | 0.511 |
+| reach | in flight 60 s, given refused | 137, 67.2 | 92, 54.3 | 1.24 [1.01 .. 1.56] | 0.047 |
+| reach | in flight within 1 s of the send, given a fill | 256, 50.4 | 581, 24.4 | 2.06 [1.71 .. 2.49] | 0.000 |
+| reach | in flight and gone within 1 s of the fill, given a fill | 256, 27.7 | 581, 25.6 | 1.08 [0.84 .. 1.36] | 0.510 |
+| reach | back a quarter within 1 s of the fill, given a fill | 256, 54.3 | 581, 41.5 | 1.31 [1.14 .. 1.51] | 0.000 |
+| reach | B: a quarter beyond in 1 s, all | 709, 39.1 | 1414, 14.6 | 2.67 [2.23 .. 3.22] | 0.000 |
+| reach | B, refused out | 572, 26.0 | 1319, 10.8 | 2.40 [1.91 .. 3.01] | 0.000 |
+| reach | B, given a print beyond our price in the life | 393, 65.4 | 673, 30.6 | 2.14 [1.88 .. 2.48] | 0.000 |
+| reach | in flight 60 s, given a print beyond our price | 393, 52.4 | 673, 44.0 | 1.19 [1.05 .. 1.35] | 0.005 |
+| reach | in flight 60 s, all moments | 709, 29.1 | 1414, 20.9 | 1.39 [1.19 .. 1.64] | 0.000 |
+| reach | a quarter beyond in 60 s, all | 709, 55.1 | 1414, 47.9 | 1.15 [1.03 .. 1.31] | 0.014 |
+| pulled | refused at the arrival (send + 4 ms) | 709, 10.3 | 1414, 11.2 | 0.92 [0.70 .. 1.23] | 0.569 |
+| pulled | a print beyond our price within the life (refused too) | 709, 49.2 | 1414, 50.7 | 0.97 [0.88 .. 1.06] | 0.514 |
+| pulled | not refused and fills | 709, 39.2 | 1414, 39.5 | 0.99 [0.88 .. 1.11] | 0.857 |
+| pulled | fills, given not refused | 636, 43.7 | 1255, 44.5 | 0.98 [0.88 .. 1.09] | 0.679 |
+| pulled | A: in flight 60 s, given a fill | 278, 42.1 | 559, 43.5 | 0.97 [0.82 .. 1.14] | 0.720 |
+| pulled | in flight 60 s, given refused | 71, 63.4 | 158, 61.4 | 1.03 [0.84 .. 1.27] | 0.756 |
+| pulled | in flight within 1 s of the send, given a fill | 278, 30.9 | 559, 33.1 | 0.93 [0.73 .. 1.16] | 0.534 |
+| pulled | in flight and gone within 1 s of the fill, given a fill | 278, 25.2 | 559, 26.8 | 0.94 [0.71 .. 1.19] | 0.609 |
+| pulled | back a quarter within 1 s of the fill, given a fill | 278, 50.7 | 559, 42.8 | 1.19 [1.04 .. 1.37] | 0.011 |
+| pulled | B: a quarter beyond in 1 s, all | 709, 20.7 | 1414, 23.8 | 0.87 [0.72 .. 1.04] | 0.135 |
+| pulled | B, refused out | 636, 14.5 | 1255, 15.9 | 0.91 [0.70 .. 1.14] | 0.391 |
+| pulled | B, given a print beyond our price in the life | 349, 40.4 | 717, 44.9 | 0.90 [0.76 .. 1.08] | 0.263 |
+| pulled | in flight 60 s, given a print beyond our price | 349, 46.4 | 717, 47.4 | 0.98 [0.85 .. 1.12] | 0.770 |
+| pulled | in flight 60 s, all moments | 709, 22.8 | 1414, 24.0 | 0.95 [0.81 .. 1.10] | 0.502 |
+| pulled | a quarter beyond in 60 s, all | 709, 53.0 | 1414, 48.9 | 1.08 [0.99 .. 1.17] | 0.067 |
+| book before the stick over takers | refused at the arrival (send + 4 ms) | 706, 18.0 | 1410, 7.4 | 2.42 [1.83 .. 3.32] | 0.000 |
+| book before the stick over takers | a print beyond our price within the life (refused too) | 706, 55.2 | 1410, 47.8 | 1.16 [1.03 .. 1.30] | 0.009 |
+| book before the stick over takers | not refused and fills | 706, 37.4 | 1410, 40.5 | 0.92 [0.80 .. 1.05] | 0.250 |
+| book before the stick over takers | fills, given not refused | 579, 45.6 | 1305, 43.8 | 1.04 [0.92 .. 1.19] | 0.538 |
+| book before the stick over takers | A: in flight 60 s, given a fill | 264, 47.0 | 571, 41.2 | 1.14 [0.97 .. 1.34] | 0.120 |
+| book before the stick over takers | in flight 60 s, given refused | 126, 68.3 | 103, 54.4 | 1.26 [1.04 .. 1.54] | 0.026 |
+| book before the stick over takers | in flight within 1 s of the send, given a fill | 264, 49.2 | 571, 24.7 | 1.99 [1.67 .. 2.39] | 0.000 |
+| book before the stick over takers | in flight and gone within 1 s of the fill, given a fill | 264, 28.4 | 571, 25.4 | 1.12 [0.87 .. 1.41] | 0.353 |
+| book before the stick over takers | back a quarter within 1 s of the fill, given a fill | 264, 50.4 | 571, 43.3 | 1.16 [1.01 .. 1.35] | 0.038 |
+| book before the stick over takers | B: a quarter beyond in 1 s, all | 706, 37.5 | 1410, 15.5 | 2.42 [2.08 .. 2.86] | 0.000 |
+| book before the stick over takers | B, refused out | 579, 25.4 | 1305, 11.1 | 2.28 [1.87 .. 2.76] | 0.000 |
+| book before the stick over takers | B, given a print beyond our price in the life | 390, 63.6 | 674, 31.9 | 1.99 [1.74 .. 2.28] | 0.000 |
+| book before the stick over takers | in flight 60 s, given a print beyond our price | 390, 53.8 | 674, 43.2 | 1.25 [1.08 .. 1.43] | 0.001 |
+| book before the stick over takers | in flight 60 s, all moments | 706, 29.7 | 1410, 20.6 | 1.44 [1.22 .. 1.69] | 0.000 |
+| book before the stick over takers | a quarter beyond in 60 s, all | 706, 54.7 | 1410, 48.3 | 1.13 [1.01 .. 1.29] | 0.038 |
+
+## item 3, live's moments
+| mark | outcome | low: n, of 100 | rest | low / rest [95 %] | p |
+|---|---|---|---|---|---|
+| reach | refused at the arrival (send + 4 ms) | 245, 21.2 | 488, 1.6 | 12.95 [7.01 .. 42.62] | 0.000 |
+| reach | a print beyond our price within the life (refused too) | 245, 67.3 | 488, 28.5 | 2.36 [1.96 .. 2.90] | 0.000 |
+| reach | not refused and fills | 245, 46.1 | 488, 26.8 | 1.72 [1.43 .. 2.12] | 0.000 |
+| reach | fills, given not refused | 193, 58.5 | 480, 27.3 | 2.15 [1.79 .. 2.66] | 0.000 |
+| reach | A: in flight 60 s, given a fill | 113, 33.6 | 131, 37.4 | 0.90 [0.62 .. 1.27] | 0.547 |
+| reach | in flight 60 s, given refused | 52, 46.2 | 8, 25.0 | 1.85 [0.70 .. inf] | 0.251 |
+| reach | in flight within 1 s of the send, given a fill | 113, 33.6 | 131, 8.4 | 4.00 [2.38 .. 8.54] | 0.000 |
+| reach | in flight and gone within 1 s of the fill, given a fill | 113, 17.7 | 131, 14.5 | 1.22 [0.67 .. 2.54] | 0.473 |
+| reach | back a quarter within 1 s of the fill, given a fill | 113, 53.1 | 131, 28.2 | 1.88 [1.41 .. 2.64] | 0.001 |
+| reach | B: a quarter beyond in 1 s, all | 245, 30.6 | 488, 2.7 | 11.49 [6.83 .. 24.56] | 0.000 |
+| reach | B, refused out | 193, 21.2 | 480, 2.3 | 9.27 [5.61 .. 19.56] | 0.000 |
+| reach | B, given a print beyond our price in the life | 165, 43.6 | 139, 9.4 | 4.67 [3.02 .. 9.37] | 0.000 |
+| reach | in flight 60 s, given a print beyond our price | 165, 37.6 | 139, 36.7 | 1.02 [0.75 .. 1.42] | 0.865 |
+| reach | in flight 60 s, all moments | 245, 25.3 | 488, 10.5 | 2.42 [1.79 .. 3.53] | 0.000 |
+| reach | a quarter beyond in 60 s, all | 245, 53.1 | 488, 33.2 | 1.60 [1.37 .. 1.90] | 0.000 |
+| pulled | refused at the arrival (send + 4 ms) | 245, 5.3 | 488, 9.6 | 0.55 [0.27 .. 0.98] | 0.040 |
+| pulled | a print beyond our price within the life (refused too) | 245, 34.7 | 488, 44.9 | 0.77 [0.57 .. 0.96] | 0.016 |
+| pulled | not refused and fills | 245, 29.4 | 488, 35.2 | 0.83 [0.57 .. 1.06] | 0.153 |
+| pulled | fills, given not refused | 232, 31.0 | 441, 39.0 | 0.80 [0.56 .. 1.01] | 0.068 |
+| pulled | A: in flight 60 s, given a fill | 72, 40.3 | 172, 33.7 | 1.19 [0.81 .. 1.80] | 0.354 |
+| pulled | in flight 60 s, given refused | 13, 38.5 | 47, 44.7 | 0.86 [0.28 .. 1.69] | 0.692 |
+| pulled | in flight within 1 s of the send, given a fill | 72, 9.7 | 172, 24.4 | 0.40 [0.12 .. 0.72] | 0.001 |
+| pulled | in flight and gone within 1 s of the fill, given a fill | 72, 15.3 | 172, 16.3 | 0.94 [0.39 .. 1.78] | 0.794 |
+| pulled | back a quarter within 1 s of the fill, given a fill | 72, 19.4 | 172, 48.3 | 0.40 [0.21 .. 0.61] | 0.000 |
+| pulled | B: a quarter beyond in 1 s, all | 245, 5.3 | 488, 15.4 | 0.35 [0.15 .. 0.60] | 0.000 |
+| pulled | B, refused out | 232, 3.0 | 441, 10.2 | 0.30 [0.08 .. 0.55] | 0.000 |
+| pulled | B, given a print beyond our price in the life | 85, 15.3 | 219, 32.9 | 0.47 [0.24 .. 0.75] | 0.000 |
+| pulled | in flight 60 s, given a print beyond our price | 85, 40.0 | 219, 36.1 | 1.11 [0.78 .. 1.53] | 0.537 |
+| pulled | in flight 60 s, all moments | 245, 13.9 | 488, 16.2 | 0.86 [0.56 .. 1.24] | 0.403 |
+| pulled | a quarter beyond in 60 s, all | 245, 37.6 | 488, 41.0 | 0.92 [0.70 .. 1.13] | 0.428 |
+| book before the stick over takers | refused at the arrival (send + 4 ms) | 244, 19.3 | 487, 2.7 | 7.22 [4.34 .. 15.12] | 0.000 |
+| book before the stick over takers | a print beyond our price within the life (refused too) | 244, 66.0 | 487, 29.4 | 2.25 [1.85 .. 2.78] | 0.000 |
+| book before the stick over takers | not refused and fills | 244, 46.7 | 487, 26.7 | 1.75 [1.40 .. 2.22] | 0.000 |
+| book before the stick over takers | fills, given not refused | 197, 57.9 | 474, 27.4 | 2.11 [1.69 .. 2.66] | 0.000 |
+| book before the stick over takers | A: in flight 60 s, given a fill | 114, 33.3 | 130, 37.7 | 0.88 [0.60 .. 1.27] | 0.493 |
+| book before the stick over takers | in flight 60 s, given refused | 47, 48.9 | 13, 23.1 | 2.12 [0.82 .. inf] | 0.142 |
+| book before the stick over takers | in flight within 1 s of the send, given a fill | 114, 34.2 | 130, 7.7 | 4.45 [2.70 .. 9.59] | 0.000 |
+| book before the stick over takers | in flight and gone within 1 s of the fill, given a fill | 114, 18.4 | 130, 13.8 | 1.33 [0.74 .. 2.64] | 0.334 |
+| book before the stick over takers | back a quarter within 1 s of the fill, given a fill | 114, 51.8 | 130, 29.2 | 1.77 [1.22 .. 2.69] | 0.006 |
+| book before the stick over takers | B: a quarter beyond in 1 s, all | 244, 31.1 | 487, 2.5 | 12.64 [7.49 .. 30.93] | 0.000 |
+| book before the stick over takers | B, refused out | 197, 21.3 | 474, 2.1 | 10.11 [5.94 .. 23.95] | 0.000 |
+| book before the stick over takers | B, given a print beyond our price in the life | 161, 45.3 | 143, 8.4 | 5.40 [3.34 .. 11.67] | 0.000 |
+| book before the stick over takers | in flight 60 s, given a print beyond our price | 161, 37.9 | 143, 36.4 | 1.04 [0.76 .. 1.42] | 0.789 |
+| book before the stick over takers | in flight 60 s, all moments | 244, 25.0 | 487, 10.7 | 2.34 [1.70 .. 3.44] | 0.000 |
+| book before the stick over takers | a quarter beyond in 60 s, all | 244, 50.0 | 487, 34.9 | 1.43 [1.21 .. 1.73] | 0.000 |
+
+## item 4, other spans and windows, A and B (third of the way, then live's)
+| moments | mark | A | p | B |
+|---|---|---|---|---|
+| 3 | to the stop, takers 50 | 1.01 [0.86 .. 1.17] | 0.849 | 2.65 [2.24 .. 3.18] | 0.000 |
+| 3 | to the stop, takers 100 | 1.05 [0.89 .. 1.23] | 0.511 | 2.67 [2.23 .. 3.22] | 0.000 |
+| 3 | to the stop, takers 300 | 1.17 [0.99 .. 1.35] | 0.068 | 2.71 [2.27 .. 3.26] | 0.000 |
+| 3 | to the stop, takers 1000 | 1.17 [1.01 .. 1.35] | 0.032 | 2.65 [2.26 .. 3.12] | 0.000 |
+| 3 | to the stop, takers whole stick | 1.03 [0.85 .. 1.24] | 0.765 | 0.73 [0.59 .. 0.91] | 0.005 |
+| 3 | to the stop, takers 100, arrived only | 1.11 [0.95 .. 1.30] | 0.187 | 2.45 [2.04 .. 2.99] | 0.000 |
+| 3 | half the stop, takers 100 | 1.05 [0.89 .. 1.21] | 0.533 | 2.65 [2.26 .. 3.12] | 0.000 |
+| 3 | half the stop, takers whole stick | 0.95 [0.77 .. 1.14] | 0.600 | 0.63 [0.51 .. 0.78] | 0.000 |
+| 3 | two stops, takers 100 | 1.02 [0.85 .. 1.21] | 0.776 | 2.52 [2.15 .. 2.97] | 0.000 |
+| 3 | two stops, takers whole stick | 1.01 [0.82 .. 1.24] | 0.935 | 0.72 [0.58 .. 0.87] | 0.000 |
+| 3 | 0.5 %, takers 100 | 1.06 [0.92 .. 1.22] | 0.413 | 2.60 [2.21 .. 3.12] | 0.000 |
+| 3 | 0.5 %, takers whole stick | 1.03 [0.83 .. 1.25] | 0.781 | 0.63 [0.51 .. 0.78] | 0.000 |
+| 3 | 1 %, takers 100 | 1.05 [0.91 .. 1.21] | 0.483 | 2.31 [2.00 .. 2.75] | 0.000 |
+| 3 | 1 %, takers whole stick | 0.98 [0.81 .. 1.19] | 0.888 | 0.64 [0.51 .. 0.79] | 0.000 |
+| 3 | a quarter of the way, takers 100 | 1.05 [0.89 .. 1.23] | 0.511 | 2.67 [2.23 .. 3.22] | 0.000 |
+| 3 | a quarter of the way, takers whole stick | 1.03 [0.85 .. 1.24] | 0.765 | 0.73 [0.59 .. 0.91] | 0.005 |
+| 3 | reach, no delay (exchange clock, the send's ms in) | 1.05 [0.89 .. 1.23] | 0.511 | 2.67 [2.23 .. 3.22] | 0.000 |
+| 3 | pulled, no delay (exchange clock, the send's ms in) | 0.96 [0.81 .. 1.13] | 0.660 | 0.86 [0.71 .. 1.04] | 0.119 |
+| 3 | reach, 30 ms after the send (not knowable) | 1.18 [1.01 .. 1.36] | 0.037 | 9.92 [7.81 .. 13.78] | 0.000 |
+| 3 | pulled, 30 ms after the send (not knowable) | 1.18 [1.03 .. 1.36] | 0.019 | 8.97 [6.90 .. 12.28] | 0.000 |
+| 2 | to the stop, takers 50 | 0.86 [0.60 .. 1.21] | 0.373 | 10.53 [6.34 .. 20.65] | 0.000 |
+| 2 | to the stop, takers 100 | 0.90 [0.62 .. 1.27] | 0.547 | 11.49 [6.83 .. 24.56] | 0.000 |
+| 2 | to the stop, takers 300 | 1.00 [0.68 .. 1.43] | 0.998 | 12.61 [6.91 .. 33.19] | 0.000 |
+| 2 | to the stop, takers 1000 | 1.08 [0.82 .. 1.48] | 0.562 | 11.49 [6.75 .. 23.96] | 0.000 |
+| 2 | to the stop, takers whole stick | 1.29 [0.94 .. 1.92] | 0.124 | 0.31 [0.15 .. 0.56] | 0.000 |
+| 2 | to the stop, takers 100, arrived only | 0.86 [0.59 .. 1.20] | 0.359 | 10.53 [6.20 .. 22.99] | 0.000 |
+| 2 | half the stop, takers 100 | 0.98 [0.67 .. 1.38] | 0.948 | 11.49 [7.42 .. 21.89] | 0.000 |
+| 2 | half the stop, takers whole stick | 1.29 [0.88 .. 1.88] | 0.176 | 0.48 [0.27 .. 0.72] | 0.000 |
+| 2 | two stops, takers 100 | 0.88 [0.60 .. 1.29] | 0.508 | 12.61 [7.46 .. 31.79] | 0.000 |
+| 2 | two stops, takers whole stick | 1.43 [1.01 .. 2.12] | 0.047 | 0.35 [0.18 .. 0.67] | 0.001 |
+| 2 | 0.5 %, takers 100 | 1.06 [0.70 .. 1.63] | 0.752 | 12.61 [7.86 .. 24.43] | 0.000 |
+| 2 | 0.5 %, takers whole stick | 1.12 [0.75 .. 1.64] | 0.585 | 0.38 [0.21 .. 0.60] | 0.000 |
+| 2 | 1 %, takers 100 | 0.98 [0.66 .. 1.39] | 0.944 | 10.53 [6.74 .. 20.14] | 0.000 |
+| 2 | 1 %, takers whole stick | 1.17 [0.83 .. 1.65] | 0.338 | 0.44 [0.25 .. 0.71] | 0.001 |
+| 2 | a quarter of the way, takers 100 | 0.90 [0.62 .. 1.27] | 0.547 | 11.49 [6.83 .. 24.56] | 0.000 |
+| 2 | a quarter of the way, takers whole stick | 1.29 [0.94 .. 1.92] | 0.124 | 0.31 [0.15 .. 0.56] | 0.000 |
+| 2 | reach, no delay (exchange clock, the send's ms in) | 0.90 [0.62 .. 1.27] | 0.547 | 11.49 [6.83 .. 24.56] | 0.000 |
+| 2 | pulled, no delay (exchange clock, the send's ms in) | 1.19 [0.81 .. 1.80] | 0.354 | 0.35 [0.15 .. 0.60] | 0.000 |
+| 2 | reach, 30 ms after the send (not knowable) | 0.95 [0.66 .. 1.34] | 0.765 | 27.22 [14.77 .. 116.19] | 0.000 |
+| 2 | pulled, 30 ms after the send (not knowable) | 1.31 [0.94 .. 1.91] | 0.100 | 11.49 [7.25 .. 21.73] | 0.000 |
+
+## classes, A (page's), strict arrival A, B
+3 | reach | all | A 256, 44.5 | 581, 42.3 | 1.05 [0.89 .. 1.23] | 0.511 | strict 1.07 [0.91 .. 1.24] | 0.388 | B 2.67 [2.23 .. 3.22] | 0.000
+3 | reach | fine | A 125, 41.6 | 267, 39.0 | 1.07 [0.82 .. 1.37] | 0.577 | strict 1.02 [0.78 .. 1.31] | 0.848 | B 2.80 [2.19 .. 3.60] | 0.000
+3 | reach | coarse | A 131, 47.3 | 314, 45.2 | 1.05 [0.83 .. 1.28] | 0.688 | strict 1.12 [0.91 .. 1.38] | 0.259 | B 2.55 [2.01 .. 3.24] | 0.000
+3 | reach | long | A 136, 42.6 | 306, 39.5 | 1.08 [0.83 .. 1.34] | 0.508 | strict 1.06 [0.84 .. 1.32] | 0.588 | B 2.58 [2.10 .. 3.23] | 0.000
+3 | reach | short | A 120, 46.7 | 275, 45.5 | 1.03 [0.79 .. 1.33] | 0.795 | strict 1.07 [0.83 .. 1.37] | 0.547 | B 2.77 [2.10 .. 3.79] | 0.000
+3 | reach | way 5 % + | A 9, 44.4 | 44, 31.8 | 1.40 [0.00 .. 3.03] | 0.593 | strict 1.20 [0.00 .. 2.33] | 0.688 | B 4.12 [0.55 .. 17.28] | 0.098
+3 | reach | inside the stick | A 31, 48.4 | 254, 43.3 | 1.12 [0.73 .. 1.52] | 0.524 | strict 1.05 [0.64 .. 1.45] | 0.789 | B 9.10 [5.72 .. 14.51] | 0.000
+3 | pulled | all | A 278, 42.1 | 559, 43.5 | 0.97 [0.82 .. 1.14] | 0.720 | strict 1.03 [0.89 .. 1.19] | 0.655 | B 0.87 [0.72 .. 1.04] | 0.135
+3 | pulled | fine | A 130, 34.6 | 262, 42.4 | 0.82 [0.60 .. 1.06] | 0.126 | strict 0.85 [0.64 .. 1.07] | 0.162 | B 0.81 [0.60 .. 1.09] | 0.166
+3 | pulled | coarse | A 148, 48.6 | 297, 44.4 | 1.09 [0.89 .. 1.33] | 0.388 | strict 1.19 [1.01 .. 1.42] | 0.034 | B 0.93 [0.70 .. 1.19] | 0.564
+3 | pulled | long | A 153, 37.9 | 289, 41.9 | 0.91 [0.68 .. 1.18] | 0.470 | strict 1.00 [0.77 .. 1.31] | 0.915 | B 0.76 [0.57 .. 0.97] | 0.026
+3 | pulled | short | A 125, 47.2 | 270, 45.2 | 1.04 [0.88 .. 1.26] | 0.626 | strict 1.07 [0.91 .. 1.28] | 0.349 | B 1.04 [0.81 .. 1.36] | 0.735
+3 | pulled | way 5 % + | A 14, 57.1 | 39, 25.6 | 2.23 [0.48 .. 4.86] | 0.157 | strict 2.22 [0.90 .. 4.75] | 0.074 | B 0.26 [0.00 .. 0.69] | 0.002
+3 | pulled | inside the stick | A 111, 48.6 | 174, 40.8 | 1.19 [0.87 .. 1.68] | 0.273 | strict 1.18 [0.88 .. 1.66] | 0.299 | B 0.79 [0.44 .. 1.51] | 0.458
+3 | book before the stick over takers | all | A 264, 47.0 | 571, 41.2 | 1.14 [0.97 .. 1.34] | 0.120 | strict 1.12 [0.96 .. 1.30] | 0.144 | B 2.42 [2.08 .. 2.86] | 0.000
+3 | book before the stick over takers | fine | A 129, 43.4 | 263, 38.0 | 1.14 [0.87 .. 1.47] | 0.330 | strict 1.09 [0.83 .. 1.41] | 0.522 | B 2.37 [1.88 .. 3.00] | 0.000
+3 | book before the stick over takers | coarse | A 135, 50.4 | 308, 43.8 | 1.15 [0.90 .. 1.44] | 0.243 | strict 1.16 [0.96 .. 1.41] | 0.142 | B 2.47 [1.94 .. 3.03] | 0.000
+3 | book before the stick over takers | long | A 137, 44.5 | 305, 38.7 | 1.15 [0.89 .. 1.43] | 0.248 | strict 1.10 [0.87 .. 1.38] | 0.435 | B 2.31 [1.89 .. 2.86] | 0.000
+3 | book before the stick over takers | short | A 127, 49.6 | 266, 44.0 | 1.13 [0.88 .. 1.41] | 0.321 | strict 1.14 [0.90 .. 1.41] | 0.261 | B 2.58 [1.96 .. 3.38] | 0.000
+3 | book before the stick over takers | way 5 % + | A 10, 40.0 | 43, 32.6 | 1.23 [0.00 .. 2.99] | 0.755 | strict 1.03 [0.00 .. 2.33] | 0.951 | B 5.57 [1.11 .. 28.64] | 0.039
+3 | book before the stick over takers | inside the stick | A 47, 51.1 | 236, 42.4 | 1.21 [0.75 .. 1.61] | 0.376 | strict 1.15 [0.71 .. 1.54] | 0.519 | B 6.03 [3.58 .. 9.80] | 0.000
+3 | takers alone (day $ over takers) | all | A 242, 42.1 | 595, 43.4 | 0.97 [0.82 .. 1.15] | 0.714 | strict 0.98 [0.83 .. 1.15] | 0.801 | B 1.55 [1.29 .. 1.95] | 0.000
+3 | takers alone (day $ over takers) | fine | A 115, 40.9 | 277, 39.4 | 1.04 [0.78 .. 1.40] | 0.742 | strict 1.02 [0.76 .. 1.33] | 0.878 | B 1.90 [1.45 .. 2.66] | 0.000
+3 | takers alone (day $ over takers) | coarse | A 127, 43.3 | 318, 46.9 | 0.92 [0.74 .. 1.15] | 0.491 | strict 0.96 [0.77 .. 1.17] | 0.711 | B 1.28 [0.97 .. 1.75] | 0.070
+3 | takers alone (day $ over takers) | long | A 157, 42.7 | 285, 39.3 | 1.09 [0.86 .. 1.39] | 0.504 | strict 1.06 [0.84 .. 1.35] | 0.639 | B 1.72 [1.38 .. 2.25] | 0.000
+3 | takers alone (day $ over takers) | short | A 85, 41.2 | 310, 47.1 | 0.87 [0.64 .. 1.13] | 0.349 | strict 0.94 [0.73 .. 1.21] | 0.650 | B 1.31 [0.97 .. 1.86] | 0.092
+3 | takers alone (day $ over takers) | way 5 % + | A 26, 26.9 | 27, 40.7 | 0.66 [0.26 .. 2.56] | 0.407 | strict 0.61 [0.26 .. 1.61] | 0.246 | B 3.05 [1.07 .. inf] | 0.039
+3 | takers alone (day $ over takers) | inside the stick | A 31, 32.3 | 254, 45.3 | 0.71 [0.32 .. 1.14] | 0.187 | strict 0.73 [0.33 .. 1.13] | 0.195 | B 3.16 [1.54 .. 5.69] | 0.006
+3 | book alone (span over day $) | all | A 339, 47.5 | 498, 40.0 | 1.19 [1.04 .. 1.38] | 0.019 | strict 1.12 [0.98 .. 1.30] | 0.108 | B 1.22 [1.03 .. 1.44] | 0.030
+3 | book alone (span over day $) | fine | A 154, 44.2 | 238, 37.0 | 1.19 [0.91 .. 1.49] | 0.166 | strict 1.14 [0.85 .. 1.46] | 0.371 | B 1.03 [0.76 .. 1.27] | 0.882
+3 | book alone (span over day $) | coarse | A 185, 50.3 | 260, 42.7 | 1.18 [1.00 .. 1.44] | 0.045 | strict 1.10 [0.94 .. 1.32] | 0.233 | B 1.44 [1.12 .. 1.81] | 0.009
+3 | book alone (span over day $) | long | A 168, 41.1 | 274, 40.1 | 1.02 [0.80 .. 1.27] | 0.852 | strict 0.96 [0.76 .. 1.21] | 0.747 | B 1.07 [0.83 .. 1.31] | 0.574
+3 | book alone (span over day $) | short | A 171, 53.8 | 224, 39.7 | 1.35 [1.15 .. 1.63] | 0.000 | strict 1.26 [1.06 .. 1.54] | 0.012 | B 1.47 [1.14 .. 1.93] | 0.002
+3 | book alone (span over day $) | way 5 % + | A 11, 54.5 | 42, 28.6 | 1.91 [0.60 .. 3.56] | 0.168 | strict 1.50 [0.52 .. 2.73] | 0.287 | B 1.44 [0.00 .. 5.21] | 0.710
+3 | book alone (span over day $) | inside the stick | A 138, 50.7 | 147, 37.4 | 1.36 [1.08 .. 1.78] | 0.010 | strict 1.29 [1.03 .. 1.68] | 0.025 | B 1.65 [1.01 .. 2.68] | 0.044
+2 | reach | all | A 113, 33.6 | 131, 37.4 | 0.90 [0.62 .. 1.27] | 0.547 | strict 0.88 [0.56 .. 1.26] | 0.496 | B 11.49 [6.83 .. 24.56] | 0.000
+2 | reach | fine | A 53, 28.3 | 65, 36.9 | 0.77 [0.46 .. 1.60] | 0.405 | strict 0.66 [0.38 .. 1.37] | 0.234 | B 13.00 [6.69 .. 69.42] | 0.000
+2 | reach | coarse | A 60, 38.3 | 66, 37.9 | 1.01 [0.60 .. 1.52] | 0.957 | strict 1.06 [0.59 .. 1.64] | 0.817 | B 10.21 [5.25 .. 33.16] | 0.000
+2 | reach | long | A 62, 30.6 | 68, 38.2 | 0.80 [0.52 .. 1.21] | 0.303 | strict 0.77 [0.47 .. 1.17] | 0.220 | B 22.57 [10.71 .. 95.96] | 0.000
+2 | reach | short | A 51, 37.3 | 63, 36.5 | 1.02 [0.57 .. 1.73] | 0.888 | strict 1.01 [0.52 .. 1.83] | 0.943 | B 6.27 [3.01 .. 19.90] | 0.001
+2 | reach | way 5 % + | A 113, 33.6 | 131, 37.4 | 0.90 [0.62 .. 1.27] | 0.547 | strict 0.88 [0.56 .. 1.26] | 0.496 | B 11.49 [6.83 .. 24.56] | 0.000
+2 | reach | inside the stick | A 56, 37.5 | 121, 37.2 | 1.01 [0.57 .. 1.58] | 0.975 | strict 0.94 [0.53 .. 1.42] | 0.735 | B 12.40 [7.28 .. 27.36] | 0.000
+2 | pulled | all | A 72, 40.3 | 172, 33.7 | 1.19 [0.81 .. 1.80] | 0.354 | strict 1.22 [0.82 .. 1.93] | 0.311 | B 0.35 [0.15 .. 0.60] | 0.000
+2 | pulled | fine | A 34, 38.2 | 84, 31.0 | 1.24 [0.47 .. 2.21] | 0.653 | strict 1.34 [0.51 .. 2.39] | 0.510 | B 0.37 [0.10 .. 0.69] | 0.001
+2 | pulled | coarse | A 38, 42.1 | 88, 36.4 | 1.16 [0.76 .. 1.78] | 0.498 | strict 1.13 [0.72 .. 1.89] | 0.607 | B 0.32 [0.10 .. 0.74] | 0.003
+2 | pulled | long | A 37, 40.5 | 93, 32.3 | 1.26 [0.81 .. 1.96] | 0.265 | strict 1.34 [0.88 .. 2.13] | 0.192 | B 0.30 [0.10 .. 0.53] | 0.000
+2 | pulled | short | A 35, 40.0 | 79, 35.4 | 1.13 [0.59 .. 2.00] | 0.730 | strict 1.10 [0.55 .. 2.06] | 0.783 | B 0.42 [0.07 .. 0.94] | 0.040
+2 | pulled | way 5 % + | A 72, 40.3 | 172, 33.7 | 1.19 [0.81 .. 1.80] | 0.354 | strict 1.22 [0.82 .. 1.93] | 0.311 | B 0.35 [0.15 .. 0.60] | 0.000
+2 | pulled | inside the stick | A 71, 40.8 | 106, 34.9 | 1.17 [0.81 .. 1.83] | 0.428 | strict 1.24 [0.85 .. 2.01] | 0.295 | B 0.43 [0.18 .. 0.78] | 0.002
+2 | book before the stick over takers | all | A 114, 33.3 | 130, 37.7 | 0.88 [0.60 .. 1.27] | 0.493 | strict 0.86 [0.54 .. 1.25] | 0.479 | B 12.64 [7.49 .. 30.93] | 0.000
+2 | book before the stick over takers | fine | A 54, 27.8 | 64, 37.5 | 0.74 [0.43 .. 1.45] | 0.383 | strict 0.64 [0.34 .. 1.29] | 0.214 | B 13.00 [6.42 .. inf] | 0.000
+2 | book before the stick over takers | coarse | A 60, 38.3 | 66, 37.9 | 1.01 [0.61 .. 1.51] | 0.994 | strict 1.06 [0.58 .. 1.66] | 0.858 | B 12.29 [6.23 .. 56.39] | 0.000
+2 | book before the stick over takers | long | A 63, 30.2 | 67, 38.8 | 0.78 [0.48 .. 1.19] | 0.239 | strict 0.74 [0.45 .. 1.12] | 0.172 | B 23.23 [9.47 .. inf] | 0.000
+2 | book before the stick over takers | short | A 51, 37.3 | 63, 36.5 | 1.02 [0.52 .. 1.83] | 0.881 | strict 1.01 [0.48 .. 1.92] | 0.934 | B 7.10 [3.43 .. 24.14] | 0.000
+2 | book before the stick over takers | way 5 % + | A 114, 33.3 | 130, 37.7 | 0.88 [0.60 .. 1.27] | 0.493 | strict 0.86 [0.54 .. 1.25] | 0.479 | B 12.64 [7.49 .. 30.93] | 0.000
+2 | book before the stick over takers | inside the stick | A 58, 36.2 | 119, 37.8 | 0.96 [0.51 .. 1.48] | 0.872 | strict 0.89 [0.46 .. 1.38] | 0.619 | B 13.76 [8.18 .. 33.77] | 0.000
+2 | takers alone (day $ over takers) | all | A 118, 31.4 | 126, 39.7 | 0.79 [0.52 .. 1.17] | 0.253 | strict 0.78 [0.53 .. 1.15] | 0.199 | B 6.77 [4.41 .. 16.05] | 0.000
+2 | takers alone (day $ over takers) | fine | A 54, 27.8 | 64, 37.5 | 0.74 [0.40 .. 1.36] | 0.398 | strict 0.64 [0.32 .. 1.24] | 0.213 | B 7.00 [4.16 .. 47.53] | 0.000
+2 | takers alone (day $ over takers) | coarse | A 64, 34.4 | 62, 41.9 | 0.82 [0.46 .. 1.38] | 0.428 | strict 0.88 [0.54 .. 1.44] | 0.570 | B 6.55 [3.57 .. 28.70] | 0.000
+2 | takers alone (day $ over takers) | long | A 64, 31.2 | 66, 37.9 | 0.82 [0.49 .. 1.45] | 0.423 | strict 0.84 [0.49 .. 1.43] | 0.465 | B 7.53 [3.59 .. inf] | 0.000
+2 | takers alone (day $ over takers) | short | A 54, 31.5 | 60, 41.7 | 0.76 [0.36 .. 1.43] | 0.423 | strict 0.73 [0.34 .. 1.32] | 0.332 | B 5.76 [3.15 .. 17.53] | 0.000
+2 | takers alone (day $ over takers) | way 5 % + | A 118, 31.4 | 126, 39.7 | 0.79 [0.52 .. 1.17] | 0.253 | strict 0.78 [0.53 .. 1.15] | 0.199 | B 6.77 [4.41 .. 16.05] | 0.000
+2 | takers alone (day $ over takers) | inside the stick | A 60, 31.7 | 117, 40.2 | 0.79 [0.45 .. 1.19] | 0.306 | strict 0.81 [0.49 .. 1.20] | 0.315 | B 9.05 [5.55 .. 22.76] | 0.000
+2 | book alone (span over day $) | all | A 76, 36.8 | 168, 35.1 | 1.05 [0.71 .. 1.31] | 0.817 | strict 1.09 [0.73 .. 1.40] | 0.622 | B 0.84 [0.50 .. 1.36] | 0.481
+2 | book alone (span over day $) | fine | A 38, 39.5 | 80, 30.0 | 1.32 [0.56 .. 2.00] | 0.333 | strict 1.44 [0.65 .. 2.26] | 0.230 | B 0.90 [0.52 .. 1.48] | 0.659
+2 | book alone (span over day $) | coarse | A 38, 34.2 | 88, 39.8 | 0.86 [0.00 .. 1.26] | 0.493 | strict 0.89 [0.00 .. 1.31] | 0.560 | B 0.77 [0.23 .. 1.62] | 0.502
+2 | book alone (span over day $) | long | A 39, 33.3 | 91, 35.2 | 0.95 [0.46 .. 1.57] | 0.856 | strict 0.95 [0.46 .. 1.61] | 0.882 | B 0.76 [0.28 .. 1.30] | 0.348
+2 | book alone (span over day $) | short | A 37, 40.5 | 77, 35.1 | 1.16 [0.50 .. 2.08] | 0.704 | strict 1.25 [0.54 .. 2.34] | 0.539 | B 0.97 [0.48 .. 1.99] | 0.953
+2 | book alone (span over day $) | way 5 % + | A 76, 36.8 | 168, 35.1 | 1.05 [0.71 .. 1.31] | 0.817 | strict 1.09 [0.73 .. 1.40] | 0.622 | B 0.84 [0.50 .. 1.36] | 0.481
+2 | book alone (span over day $) | inside the stick | A 65, 38.5 | 112, 36.6 | 1.05 [0.68 .. 1.33] | 0.837 | strict 1.05 [0.69 .. 1.37] | 0.786 | B 0.78 [0.45 .. 1.28] | 0.294
+
+## the book alone on A, third of the way: what in it
+| span $ over the whole day's $ (page) | 339, 47.5 | 498, 40.0 | 1.19 [1.04 .. 1.38] | 0.019 | B 1.22 [1.03 .. 1.44] | 0.030 |
+| span $ over the 24 h before the stick | 329, 45.0 | 508, 41.7 | 1.08 [0.94 .. 1.22] | 0.248 | B 1.22 [1.03 .. 1.46] | 0.022 |
+| one over the whole day's $ | 348, 41.1 | 489, 44.4 | 0.93 [0.79 .. 1.07] | 0.316 | B 1.35 [1.16 .. 1.59] | 0.000 |
+| one over the 24 h before | 333, 42.6 | 504, 43.3 | 0.99 [0.84 .. 1.15] | 0.858 | B 1.45 [1.25 .. 1.72] | 0.000 |
+| the day's $ that came after over before (not knowable) | 289, 42.6 | 548, 43.2 | 0.98 [0.82 .. 1.16] | 0.896 | B 0.98 [0.82 .. 1.17] | 0.842 |
+| span $ alone | 253, 46.6 | 584, 41.4 | 1.13 [0.99 .. 1.29] | 0.077 | B 0.80 [0.65 .. 0.95] | 0.013 |
+| book within 10 % before the stick over 24 h | 323, 43.3 | 513, 42.9 | 1.01 [0.85 .. 1.18] | 0.907 | B 0.97 [0.77 .. 1.17] | 0.713 |
+| span $ over the book within 10 % before the stick | 294, 49.0 | 543, 39.8 | 1.23 [1.07 .. 1.43] | 0.006 | B 1.76 [1.48 .. 2.04] | 0.000 |
+| span $ over way | 330, 46.4 | 507, 40.8 | 1.14 [0.98 .. 1.31] | 0.086 | B 1.12 [0.94 .. 1.33] | 0.197 |
+| book before the stick, span over 24 h | 346, 45.4 | 490, 41.4 | 1.10 [0.96 .. 1.24] | 0.154 | B 1.24 [1.05 .. 1.47] | 0.012 |
+span $ over the whole day's $ (page) | within fifths of 24 h $ 1.34 [1.14 .. 1.61] p 0.001, moments in strata with both sides 837 of 837 | within fifths of the day's $ 1.42 [1.20 .. 1.71] p 0.000, moments in strata with both sides 837 of 837 | within the coin 1.27 [1.09 .. 1.59] p 0.002, moments in strata with both sides 684 of 837 | within the coin-day 1.46 [1.20 .. 1.83] p 0.000, moments in strata with both sides 539 of 837 | within fifths of depth 1.21 [1.07 .. 1.39] p 0.003, moments in strata with both sides 837 of 837 | within fifths of way 1.19 [1.04 .. 1.39] p 0.010, moments in strata with both sides 837 of 837
+span $ over the 24 h before the stick | within fifths of 24 h $ 1.21 [1.03 .. 1.44] p 0.033, moments in strata with both sides 837 of 837 | within fifths of the day's $ 1.16 [0.97 .. 1.34] p 0.095, moments in strata with both sides 837 of 837 | within the coin 1.10 [0.91 .. 1.32] p 0.233, moments in strata with both sides 659 of 837 | within the coin-day 1.26 [1.03 .. 1.51] p 0.026, moments in strata with both sides 523 of 837 | within fifths of depth 1.10 [0.96 .. 1.24] p 0.148, moments in strata with both sides 837 of 837 | within fifths of way 1.07 [0.93 .. 1.21] p 0.344, moments in strata with both sides 837 of 837
+one over the whole day's $ | within fifths of 24 h $ 0.97 [0.77 .. 1.21] p 0.757, moments in strata with both sides 736 of 837 | within fifths of the day's $ 1.12 [0.57 .. 2.68] p 0.725, moments in strata with both sides 396 of 837 | within the coin 0.89 [0.68 .. 1.18] p 0.337, moments in strata with both sides 644 of 837 | within the coin-day no stratum with both sides | within fifths of depth 1.00 [0.83 .. 1.22] p 0.984, moments in strata with both sides 837 of 837 | within fifths of way 0.94 [0.79 .. 1.09] p 0.422, moments in strata with both sides 837 of 837
+one over the 24 h before | within fifths of 24 h $ 1.26 [0.95 .. 1.92] p 0.120, moments in strata with both sides 381 of 837 | within fifths of the day's $ 1.08 [0.85 .. 1.35] p 0.483, moments in strata with both sides 743 of 837 | within the coin 0.99 [0.78 .. 1.24] p 0.962, moments in strata with both sides 655 of 837 | within the coin-day 1.26 [0.98 .. 1.92] p 0.067, moments in strata with both sides 275 of 837 | within fifths of depth 1.09 [0.91 .. 1.30] p 0.344, moments in strata with both sides 837 of 837 | within fifths of way 0.99 [0.85 .. 1.13] p 0.867, moments in strata with both sides 837 of 837
+the day's $ that came after over before (not knowable) | within fifths of 24 h $ 0.97 [0.81 .. 1.17] p 0.764, moments in strata with both sides 837 of 837 | within fifths of the day's $ 1.00 [0.83 .. 1.22] p 0.932, moments in strata with both sides 837 of 837 | within the coin 0.97 [0.79 .. 1.21] p 0.809, moments in strata with both sides 777 of 837 | within the coin-day 0.96 [0.75 .. 1.22] p 0.785, moments in strata with both sides 429 of 837 | within fifths of depth 1.00 [0.83 .. 1.20] p 0.985, moments in strata with both sides 837 of 837 | within fifths of way 1.00 [0.83 .. 1.20] p 0.975, moments in strata with both sides 837 of 837
+span $ alone | within fifths of 24 h $ 1.11 [0.97 .. 1.30] p 0.128, moments in strata with both sides 837 of 837 | within fifths of the day's $ 1.10 [0.95 .. 1.30] p 0.189, moments in strata with both sides 837 of 837 | within the coin 1.22 [1.03 .. 1.48] p 0.032, moments in strata with both sides 721 of 837 | within the coin-day 1.16 [0.98 .. 1.40] p 0.087, moments in strata with both sides 532 of 837 | within fifths of depth 1.06 [0.91 .. 1.28] p 0.481, moments in strata with both sides 837 of 837 | within fifths of way 1.11 [0.98 .. 1.28] p 0.103, moments in strata with both sides 837 of 837
+the coin's own lower third of span over 24 h $, coins with 3 fills and more 33: 1.09 [0.95 .. 1.29] p 0.196, moments in strata with both sides 775 of 775
+moments 2856, takers not yet arrived: moments 1648, of the $ 6.788 %; dayv after the send, half of the moments over 0.49 of it
