@@ -2,7 +2,7 @@
 //! (the lots that found room, one row a lot), and ten blows of one row print by print.
 //!
 //! * A blow is (coin, side, blow print); its $ is the sum over the four grids / 4. Difference = the row's $ less the 2 % row's at the same flight.
-//! * Print by print: the prints that make a new extreme, the first print 0.5 / 1 / 2 % back from it, the fills and the exits of both rows.
+//! * Print by print: the prints that make a new extreme, the first bounce print (`br=w`: the engine's send) of 0.5 / 1 / 1.5 / 2 % from it, the fills and the exits of both rows.
 
 use super::{BOUNCES, LAST_DAY};
 use alpha::wickentry::tape::{CoinTape, ROOT};
@@ -185,7 +185,7 @@ fn tape_lines(tape: &mut CoinTape, sd: f64, t_blow: i64, lots: &[(&str, &Lot)]) 
     let mut extreme = f64::NAN;
     let mut marked = [false; 4];
     let mut events: Vec<(i64, String)> = Vec::new();
-    for (&t, &price) in slice.t.iter().zip(&p) {
+    for (k, (&t, &price)) in slice.t.iter().zip(&p).enumerate() {
         let new = extreme.is_nan() || super::beyond(extreme, price, sd);
         if new {
             extreme = price;
@@ -201,7 +201,11 @@ fn tape_lines(tape: &mut CoinTape, sd: f64, t_blow: i64, lots: &[(&str, &Lot)]) 
             continue;
         }
         for (mark, &bounce) in marked.iter_mut().zip(&BOUNCES) {
-            if !*mark && sd * (price / extreme - 1.0) >= bounce {
+            // the engine's bounce print: the whole ms makes no new extreme and ends that far back
+            if !*mark
+                && sd * (price / extreme - 1.0) >= bounce
+                && super::whole_ms(&slice.t, &p, k, extreme, sd, bounce)
+            {
                 *mark = true;
                 events.push((t, format!("{} % back: {price}", bounce * 100.0)));
             }
