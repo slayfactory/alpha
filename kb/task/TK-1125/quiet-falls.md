@@ -45,3 +45,6 @@ Blind counts (`quiet-falls/quiet-blind.md`, nothing after a send read): 18 225 s
 
 ## Same thing first (1 - 10 November, `quiet-falls/quiet-same.md`)
 The tape reads the same way as the quotes; no vendor file is needed. On the page's moments (a third of the way), falls on quiet coins, 414: quotes +47.0 [+30.4 .. +63.3]; tape on the quotes' clock +46.8 (less quotes -0.2 [-3.5 .. +3.0]); **tape on the frozen clock ts + 8: +42.3 [+27.6 .. +56.3]**, less quotes -4.7 [-14.0 .. +1.5], under the 10 bps. The verifier's 416 first moments come back to the unit (+47.8 by my quotes). Rises on quiet coins: quotes +1.3, tape +6.7. The tape leans 4 - 5 bps against the thesis on this cell and for the rises.
+
+## Deviations
+1. **The first reading died, nothing seen.** `tk1125-quiet-read` was killed for memory at 07:18:45 UTC (20 GB, its limit) after 2 min 41 s; `read.log` empty, no table written. Cause: the calibration on live's own orders kept a tape of every coin. Mend before the second start: one coin's tape at a time; each coin's rows go to `quiet.tsv` as it finishes and a restarted pass does not read it again. No rule, row or border changed.
