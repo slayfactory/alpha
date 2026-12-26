@@ -261,7 +261,7 @@ the other books and `index.html` are byte-equal; no new tick file. The served `n
 
 ## What is not checked
 
-- 47 of the 179 takes a grid fill in the ms the sell arrives; with that ms dead LST is 865 $, minuses -513 (the critic).
+- 47 of the 179 takes a grid fill in the ms the sell arrives; if such a lot gets no take at all, LST is 865 $, minuses -513 (the critic); if a later print may still fill it, 888 / -447.
   Past 4 ms of flight the take is counted in «The take on a late clock: results» below.
 
 - No verifier and no critic has read this page; nothing here is a verdict.
