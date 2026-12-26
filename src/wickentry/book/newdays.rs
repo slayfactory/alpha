@@ -109,6 +109,9 @@ pub struct Args {
     /// one row a lot of the live cell, for `book warm-diff`
     #[arg(long)]
     pub dump_lots: Option<PathBuf>,
+    /// `book warm --broken`: the blows whose book stands on a warm-up with a break of the update numbers
+    #[arg(long)]
+    pub broken: Option<PathBuf>,
 }
 
 /// The seen days: 1 October - 18 December 2026.
@@ -343,6 +346,8 @@ struct Item {
     mark: Mark,
     mfe: f64,
     mae: f64,
+    /// the book before its blow stands on a warm-up with a break
+    broke: bool,
 }
 
 struct Span {
@@ -353,6 +358,11 @@ struct Span {
 }
 
 impl Span {
+    /// The last ms of the range by the months' clock: the last day less the 4 hours of GMT+4.
+    fn end(&self) -> i64 {
+        (self.first + i64::try_from(self.days).unwrap_or(0)) * DAY_MS - GMT4 - 1
+    }
+
     /// The block of `len` days of a fill, counted from the first day.
     fn block(&self, t_in: i64, len: usize) -> usize {
         let d = usize::try_from(t_in.div_euclid(DAY_MS) - self.first).unwrap_or(0);
@@ -482,7 +492,10 @@ fn full_line(span: &Span, head: &str, t: &[&Item]) -> String {
     let (gained, lost) = (wins.iter().sum::<f64>(), losses.iter().sum::<f64>());
     let mut months: BTreeMap<u32, f64> = BTreeMap::new();
     for x in t {
-        *months.entry(month_of(x.lot.t_out)).or_default() += usd_of(x) / GRIDS;
+        // § 2a: the evening of the last day after 20:00 UTC is counted to the last month, not to one of its own
+        *months
+            .entry(month_of(x.lot.t_out.min(span.end())))
+            .or_default() += usd_of(x) / GRIDS;
     }
     let trades = float(t.len()) / GRIDS;
     let mut line = head.to_string();
@@ -546,6 +559,22 @@ fn dump(lots: &[&Item]) -> String {
         );
     }
     out
+}
+
+/// `list <tab> coin <tab> ms` of `book warm --broken`: the rows of the blows' list (`moments`).
+fn read_broken(path: &Path) -> Result<BTreeSet<(String, i64)>> {
+    let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let mut out = BTreeSet::new();
+    for l in text.lines().skip(1) {
+        let mut f = l.split('\t');
+        let (Some(list), Some(coin), Some(ms)) = (f.next(), f.next(), f.next()) else {
+            anyhow::bail!("{}: not three columns: {l}", path.display());
+        };
+        if list == "moments" {
+            out.insert((coin.to_string(), ms.parse()?));
+        }
+    }
+    Ok(out)
 }
 
 /// The answer of one word by its band.
@@ -644,7 +673,7 @@ fn words(span: &Span, book: &[&Item], all: &[&Item], no_book_share: f64, rows: b
 
 /// The rows of § 4 that need nothing but the stored lots of the live cell. `every` = every contract, `fine` = the fine step (before the
 /// deposit).
-fn rows(span: &Span, every: &[&Item], fine: &[&Item]) -> String {
+fn rows(span: &Span, every: &[&Item], fine: &[&Item], broken: bool) -> String {
     let mut out = String::from("row\tset\tvalue\tlo\thi\tlots_a_grid_in\tlots_a_grid_rest\n");
     for (set, lots) in [("fine", fine), ("every", every)] {
         let book = deposit(lots);
@@ -701,6 +730,13 @@ fn rows(span: &Span, every: &[&Item], fine: &[&Item]) -> String {
                 num(float(b.len()) / GRIDS)
             );
         };
+        if broken {
+            split(
+                "R, a book on a warm-up with a break less the rest",
+                &|x| x.broke,
+                &|_| true,
+            );
+        }
         split(
             "R, $ taken by the blow 413 000 and more less the rest",
             &|x| x.mark.taken >= TAKEN,
@@ -864,6 +900,7 @@ pub fn run(a: &Args) -> Result<()> {
     .into_iter()
     .flatten()
     .collect();
+    let broken = a.broken.as_deref().map(read_broken).transpose()?;
     let ticks = read_ticks(&a.ticks)?;
     let excursion = excursions(&a.runs)?;
     let items: Vec<Item> = lots
@@ -885,7 +922,11 @@ pub fn run(a: &Args) -> Result<()> {
                 .get(&(lot.cell, lot.phase, lot.coin.clone(), lot.sd, lot.t_in))
                 .copied()
                 .unwrap_or((f64::NAN, f64::NAN));
+            let broke = broken
+                .as_ref()
+                .is_some_and(|b| b.contains(&(lot.coin.clone(), lot.t_blow - BOOK_LAG_MS)));
             Item {
+                broke,
                 lot,
                 fine,
                 mark,
@@ -977,6 +1018,10 @@ pub fn run(a: &Args) -> Result<()> {
             float(live.len()) / GRIDS,
             float(of(a.cell, true).len()) / GRIDS
         );
+        if broken.is_some() {
+            let on = share(live.iter().filter(|x| x.broke).count(), live.len());
+            let _ = writeln!(out, "lots_on_a_broken_warm_up_share\t{on:.5}\t-\t-");
+        }
         write("counts.tsv", &out)?;
         print!("{out}");
         return Ok(());
@@ -1019,7 +1064,7 @@ pub fn run(a: &Args) -> Result<()> {
     }
     write("full.tsv", &full)?;
     write("pairs.tsv", &pairs)?;
-    write("rows.tsv", &rows(&span, &live, &fine))?;
+    write("rows.tsv", &rows(&span, &live, &fine, broken.is_some()))?;
     println!(
         "book new-days: {} .. {}, {} lots of {} cells -> {}",
         a.from,

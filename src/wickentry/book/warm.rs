@@ -44,6 +44,9 @@ pub struct Args {
     /// Tardis `incremental_book_L2-<COIN>-<day>.csv.gz` files in place of the vendor's hours
     #[arg(long, num_args = 1..)]
     pub tardis: Vec<PathBuf>,
+    /// write `list <tab> coin <tab> ms` of the asked moments whose window stands on a warm-up with a break
+    #[arg(long)]
+    pub broken: Option<PathBuf>,
 }
 
 /// The windows of one coin's moments, hour by hour.
@@ -127,23 +130,96 @@ impl State {
         self.levels.retain(|_, v| v.1 >= since);
     }
 
-    /// The levels changed at `since` or later, in price order.
-    fn book(&self, since: i64) -> Vec<Level> {
-        let mut out: Vec<Level> = self
-            .levels
-            .iter()
-            .filter(|(_, v)| v.1 >= since)
-            .map(|(&(bid, p), &(q, _))| Level {
+    /// The levels changed at `since` or later, in price order, and how many of them were dropped as crossed. A change the vendor did not
+    /// hear (a break of the update numbers) leaves a level that is gone: the book is then crossed. While the best bid stands at or over
+    /// the best ask, the one of the two changed longer ago is dropped (both when changed at one time). Only a warm book is mended so: a
+    /// book from a snapshot (`since` = `i64::MIN`) is left as it is.
+    fn book(&self, since: i64) -> (Vec<Level>, usize) {
+        let mut side: [Vec<(Dec, Dec, i64)>; 2] = Default::default();
+        for (&(bid, p), &(q, t)) in &self.levels {
+            if t >= since {
+                side[usize::from(bid)].push((p, q, t));
+            }
+        }
+        let [mut asks, mut bids] = side;
+        asks.sort_by(|a, b| price_cmp(a.0, b.0));
+        bids.sort_by(|a, b| price_cmp(b.0, a.0));
+        let (mut i, mut k) = (0, 0);
+        while since > i64::MIN {
+            let (Some(b), Some(a)) = (bids.get(i), asks.get(k)) else {
+                break;
+            };
+            if price_cmp(b.0, a.0).is_lt() {
+                break;
+            }
+            i += usize::from(b.2 <= a.2);
+            k += usize::from(a.2 <= b.2);
+        }
+        let level = |bid: bool| {
+            move |&(p, q, _): &(Dec, Dec, i64)| Level {
                 price: p.m,
                 price_dp: p.dp,
                 qty: q.m,
                 qty_dp: q.dp,
                 bid,
-            })
-            .collect();
+            }
+        };
+        let mut out: Vec<Level> = asks.iter().skip(k).map(level(false)).collect();
+        out.extend(bids.iter().skip(i).map(level(true)));
         out.sort_by_key(|l| (l.bid, l.price_dp, l.price));
-        out
+        (out, i + k)
     }
+}
+
+fn price_cmp(a: Dec, b: Dec) -> std::cmp::Ordering {
+    let dp = a.dp.max(b.dp);
+    let at = |x: Dec| u128::from(x.m) * 10u128.pow(u32::from(dp - x.dp));
+    at(a).cmp(&at(b))
+}
+
+/// What a window stands on: a break of the update numbers inside its warm-up, and the levels dropped as crossed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mark {
+    pub lo: i64,
+    pub hi: i64,
+    pub broke: bool,
+    pub dropped: usize,
+}
+
+/// The marks of a store file, beside it: `lo <tab> hi <tab> broke <tab> dropped`.
+fn marks_path(file: &Path) -> PathBuf {
+    file.with_extension("warm")
+}
+
+fn marks_text(marks: &[Mark]) -> String {
+    let mut out = String::new();
+    for m in marks {
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}",
+            m.lo,
+            m.hi,
+            u8::from(m.broke),
+            m.dropped
+        );
+    }
+    out
+}
+
+fn read_marks(path: &Path) -> Result<Vec<Mark>> {
+    let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    text.lines()
+        .map(|l| {
+            let mut f = l.split('\t');
+            let mut next = || f.next().context("a mark of four columns");
+            Ok(Mark {
+                lo: next()?.parse()?,
+                hi: next()?.parse()?,
+                broke: next()? == "1",
+                dropped: next()?.parse()?,
+            })
+        })
+        .collect()
 }
 
 /// One hour's file in the making: each window starts from a snapshot of the warm book, then holds the window's messages.
@@ -156,8 +232,8 @@ pub struct Hour {
     last: Option<(i64, i64)>,
     /// `None` = the whole book (Tardis)
     warm_ms: Option<i64>,
-    /// windows whose warm-up holds a break of the chain
-    broken: usize,
+    /// the windows started so far
+    marks: Vec<Mark>,
 }
 
 impl Hour {
@@ -169,7 +245,7 @@ impl Hour {
             table: Table::default(),
             last: None,
             warm_ms,
-            broken: 0,
+            marks: Vec::new(),
         }
     }
 
@@ -185,16 +261,20 @@ impl Hour {
     }
 
     /// The warm book at the start of the window in hand, as one snapshot message.
-    fn snapshot(&mut self, state: &State, lo: i64) {
+    fn snapshot(&mut self, state: &State, lo: i64, hi: i64) {
         // an empty update between two snapshots: the second one clears the book again
         if let Some((tx, u)) = self.last {
             self.message(tx, u, u, false);
         }
         let since = self.warm_ms.map_or(i64::MIN, |w| lo - w);
-        if state.broke.is_some_and(|b| b >= since) {
-            self.broken += 1;
-        }
-        self.table.levels.extend(state.book(since));
+        let (book, dropped) = state.book(since);
+        self.marks.push(Mark {
+            lo,
+            hi,
+            broke: self.warm_ms.is_some() && state.broke.is_some_and(|b| b >= since),
+            dropped,
+        });
+        self.table.levels.extend(book);
         let floor = self.last.map_or(i64::MIN, |l| l.0 + 1);
         let at = if state.any { state.t } else { lo };
         self.message(at.max(floor).min(lo), state.u, -1, true);
@@ -208,7 +288,7 @@ impl Hour {
                 break;
             }
             if !self.open {
-                self.snapshot(state, lo);
+                self.snapshot(state, lo, hi);
             }
             self.next += 1;
             self.open = false;
@@ -219,10 +299,10 @@ impl Hour {
     pub fn feed(&mut self, state: &mut State, m: &Msg<'_>) {
         let t = if state.any { state.t.max(m.tx) } else { m.tx };
         self.pass(state, t);
-        if let Some(&(lo, _)) = self.cover.get(self.next) {
+        if let Some(&(lo, hi)) = self.cover.get(self.next) {
             if t > lo {
                 if !self.open {
-                    self.snapshot(state, lo);
+                    self.snapshot(state, lo, hi);
                 }
                 self.table.levels.extend_from_slice(m.rows);
                 self.message(t, m.u, m.pu, false);
@@ -232,15 +312,15 @@ impl Hour {
     }
 
     /// The store file's bytes: the windows left start from the book as it stands.
-    pub fn finish(mut self, state: &State, vendor_bytes: usize) -> Result<(Vec<u8>, usize)> {
+    pub fn finish(mut self, state: &State, vendor_bytes: usize) -> Result<(Vec<u8>, Vec<Mark>)> {
         self.pass(state, i64::MAX);
-        if let Some(&(lo, _)) = self.cover.get(self.next) {
+        if let Some(&(lo, hi)) = self.cover.get(self.next) {
             if !self.open {
-                self.snapshot(state, lo);
+                self.snapshot(state, lo, hi);
             }
         }
         let bytes = store::encode(&self.table, vendor_bytes, &self.cover)?;
-        Ok((bytes, self.broken))
+        Ok((bytes, self.marks))
     }
 }
 
@@ -276,7 +356,6 @@ struct Totals {
     down: AtomicU64,
     stored: AtomicU64,
     windows: AtomicUsize,
-    broken: AtomicUsize,
     missing: AtomicUsize,
     warm_missing: AtomicUsize,
 }
@@ -336,7 +415,7 @@ fn coin_warm(
     for (&h, spans) in wanted {
         let path = store::path(&a.store, coin, h)?;
         let mut cover = spans.clone();
-        if path.exists() {
+        if path.exists() && marks_path(&path).exists() {
             let had = store::Stored::open(&path)?.cover;
             if cover
                 .iter()
@@ -370,10 +449,10 @@ fn coin_warm(
         add(&sum.windows, cover.len());
         let mut out = Hour::new(cover, Some(warm_ms));
         feed_raw(&table, &mut state, Some(&mut out))?;
-        let (file, broken) = out.finish(&state, vendor)?;
+        let (file, marks) = out.finish(&state, vendor)?;
         store::write(&path, &file)?;
+        store::write(&marks_path(&path), marks_text(&marks).as_bytes())?;
         add(&sum.built, 1);
-        add(&sum.broken, broken);
         bytes(&sum.stored, file.len());
     }
     Ok(())
@@ -499,8 +578,10 @@ fn write_tardis(
     sum: &Totals,
 ) -> Result<()> {
     add(&sum.windows, out.cover.len());
-    let (file, _) = out.finish(state, 0)?;
-    store::write(&store::path(&a.store, coin, h)?, &file)?;
+    let (file, marks) = out.finish(state, 0)?;
+    let path = store::path(&a.store, coin, h)?;
+    store::write(&path, &file)?;
+    store::write(&marks_path(&path), marks_text(&marks).as_bytes())?;
     add(&sum.built, 1);
     bytes(&sum.stored, file.len());
     Ok(())
@@ -571,19 +652,52 @@ pub fn run(a: &Args) -> Result<()> {
     let n = |v: &AtomicUsize| v.load(Ordering::Relaxed);
     let mb = |v: &AtomicU64| v.load(Ordering::Relaxed) / 1_000_000;
     let asked: usize = wanted.values().map(BTreeMap::len).sum();
+    let mut all: HashMap<(String, i64), Vec<Mark>> = HashMap::new();
+    for (coin, hours) in &wanted {
+        for &h in hours.keys() {
+            let path = marks_path(&store::path(&a.store, coin, h)?);
+            if path.exists() {
+                all.insert((coin.clone(), h), read_marks(&path)?);
+            }
+        }
+    }
+    let broken = all.values().flatten().filter(|m| m.broke).count();
+    let uncrossed = all.values().flatten().filter(|m| m.dropped > 0).count();
+    let dropped: usize = all.values().flatten().map(|m| m.dropped).sum();
     println!(
-        "coin_hours_asked\t{asked}\nbuilt\t{}\nalready_there\t{}\nwithout_a_vendor_file\t{}\nraw_hours_fetched\t{}\nwarm_up_hours_without_a_file\t{}\nwindows\t{}\nwindows_with_a_chain_break_in_the_warm_up\t{}\ndown_mb\t{}\nkept_mb\t{}\nwall_s\t{}",
+        "coin_hours_asked\t{asked}\nbuilt\t{}\nalready_there\t{}\nwithout_a_vendor_file\t{}\nraw_hours_fetched\t{}\nwarm_up_hours_without_a_file\t{}\nwindows\t{}\nwindows_with_a_chain_break_in_the_warm_up\t{broken}\nwindows_uncrossed\t{uncrossed}\nlevels_dropped_as_crossed\t{dropped}\ndown_mb\t{}\nkept_mb\t{}\nwall_s\t{}",
         n(&sum.built),
         n(&sum.kept),
         n(&sum.missing),
         n(&sum.fetched),
         n(&sum.warm_missing),
         n(&sum.windows),
-        n(&sum.broken),
         mb(&sum.down),
         mb(&sum.stored),
         start.elapsed().as_secs()
     );
+    let mut broke_at = String::from("list\tcoin\tms\n");
+    for list in &a.list {
+        let name = list.file_stem().and_then(|x| x.to_str()).unwrap_or("list");
+        let (mut moments, mut on_break, mut on_mended) = (0, 0, 0);
+        for job in quotes::read_list(list)? {
+            for ms in job.queries {
+                let mark = all
+                    .get(&(job.coin.clone(), ms.div_euclid(HOUR_MS)))
+                    .and_then(|v| v.iter().find(|m| m.lo <= ms && ms <= m.hi));
+                moments += 1;
+                if mark.is_some_and(|m| m.broke) {
+                    on_break += 1;
+                    let _ = writeln!(broke_at, "{name}\t{}\t{ms}", job.coin);
+                }
+                on_mended += usize::from(mark.is_some_and(|m| m.dropped > 0));
+            }
+        }
+        println!("{name}\t{moments}\n{name}_on_a_broken_warm_up\t{on_break}\n{name}_on_an_uncrossed_book\t{on_mended}");
+    }
+    if let Some(path) = &a.broken {
+        std::fs::write(path, broke_at).with_context(|| path.display().to_string())?;
+    }
     Ok(())
 }
 

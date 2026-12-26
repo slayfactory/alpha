@@ -26,7 +26,8 @@ newdays_lock() {
     *) echo "REFUSED: $from .. $to is not a stretch of § 1" >&2; return 1 ;;
   esac
   text=$(open_text || true)
-  if tr -d '\r' <<< "$text" | grep -qx "OPEN $from $to"; then return 0; fi
+  text=$(tr -d '\r' <<< "$text")
+  if grep -qx "OPEN $from $to" <<< "$text"; then return 0; fi
   echo "REFUSED: origin/master:$OPEN_PAGE has no line 'OPEN $from $to'" >&2
   return 1
 }

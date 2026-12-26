@@ -15,5 +15,10 @@ lost = sorted(asked - read)
 with open(missing, "w") as f:
     f.writelines(f"{s}\t{d}\n" for s, d in lost)
 share = 1 - len(lost) / len(asked) if asked else 0.0
+# a listed contract with not one day read is a name the engine cannot take, whatever the share says
+unread = sorted({s for s, _ in asked} - {s for s, _ in read})
 print(f"engine_read_share\t{share:.5f}")
-print(f"engine_read_verdict\t{'pass' if asked and share >= 0.99 else 'STOP'}")
+print(f"engine_names_not_read\t{len(unread)}")
+if unread:
+    print(f"engine_names_not_read_list\t{','.join(unread)}")
+print(f"engine_read_verdict\t{'pass' if asked and share >= 0.99 and not unread else 'STOP'}")

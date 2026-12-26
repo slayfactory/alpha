@@ -31,8 +31,11 @@ fn a_window_holds_the_warm_book_and_its_own_changes() -> Result<()> {
     hour.feed(&mut state, &msg(6_000, 2, &fresh));
     let inside = [level(100, 7, true)];
     hour.feed(&mut state, &msg(11_000, 3, &inside));
-    let (bytes, broken) = hour.finish(&state, 0)?;
-    assert_eq!(broken, 0);
+    let (bytes, marks) = hour.finish(&state, 0)?;
+    assert!(
+        marks.iter().all(|m| !m.broke && m.dropped == 0),
+        "{marks:?}"
+    );
     let s = store::Stored::from_bytes(bytes)?;
     let answers = s.answer(&[10_500, 11_500])?;
     let books: Vec<_> = answers.iter().map(|a| a.book).collect();
@@ -83,4 +86,46 @@ fn windows_join_and_split_at_the_hour() {
         Some(&vec![(900, 4_000), (HOUR_MS - 600, HOUR_MS - 1)])
     );
     assert_eq!(w.get(&1), Some(&vec![(HOUR_MS, HOUR_MS + 1_500)]));
+}
+
+/// A level deleted while the vendor was not listening stays in the state and crosses the book: the one changed longer ago is dropped,
+/// in a warm book only; the window is marked.
+#[test]
+fn a_crossed_warm_book_loses_the_older_of_the_two() -> Result<()> {
+    let mut state = State::default();
+    let mut hour = Hour::new(vec![(10_000, 11_000)], Some(60_000));
+    let first = [level(100, 1, true), level(101, 4, false)];
+    hour.feed(&mut state, &msg(1_000, 1, &first));
+    let gone = [level(99, 1, true), level(95, 9, false)];
+    hour.feed(&mut state, &msg(2_000, 2, &gone));
+    // a break: the update numbers 3 .. 8 were not heard, in which the ask of 95 left and the price rose
+    let after = [level(100, 2, true)];
+    hour.feed(&mut state, &msg(8_000, 9, &after));
+    let (bytes, marks) = hour.finish(&state, 0)?;
+    assert_eq!(
+        marks,
+        vec![Mark {
+            lo: 10_000,
+            hi: 11_000,
+            broke: true,
+            dropped: 1
+        }]
+    );
+    let s = store::Stored::from_bytes(bytes)?;
+    let answers = s.answer(&[10_500])?;
+    let Some(book) = answers.first().and_then(|a| a.book) else {
+        bail!("a book");
+    };
+    assert!((book.bid - 100.0).abs() < 1e-9 && (book.ask - 101.0).abs() < 1e-9);
+    assert_eq!(state.book(i64::MIN).1, 0);
+    assert_eq!(read_marks_of(&marks)?, marks);
+    Ok(())
+}
+
+fn read_marks_of(marks: &[Mark]) -> Result<Vec<Mark>> {
+    let path = std::env::temp_dir().join(format!("warm-marks-{}.warm", std::process::id()));
+    std::fs::write(&path, marks_text(marks))?;
+    let got = read_marks(&path);
+    std::fs::remove_file(&path)?;
+    got
 }

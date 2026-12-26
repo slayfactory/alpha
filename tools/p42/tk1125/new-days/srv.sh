@@ -25,13 +25,17 @@ if [ "$SEEN" = 0 ]; then
   [ ! -s "$O/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once"; exit 1; }
   if [ "$STAGE" = read ]; then [ -s "$O/counts.pushed" ] || { echo "REFUSED: the counts are not pushed"; exit 1; }; fi
 fi
+# a new range takes the frozen warm-up whatever the environment says; a warm book names the blows on a warm-up with a break
+[ "$SEEN" = 1 ] || WARM_MIN=90
+broke=(); [ "$BOOK" != warm ] || broke=(--broken "$O/broken.tsv")
 S=${SCRATCH:-/dev/shm/tk1125-newdays}/${FROM}_$TO
 GRIDS="0 500 250 750"
 wall() { echo "wall $1 $(( $(date +%s) - s )) s" | tee -a "$O/wall.tsv"; }
 free_on() { df --output=avail -BM "$1" | tail -1 | tr -dc 0-9; }
 need() { [ "$(free_on "$1")" -ge "$2" ] || { echo "under $2 MB free on $1"; exit 1; }; }
-echo "$(sha256sum "$ENGINE" | cut -c1-64) $(sha256sum "$WALK" | cut -c1-64)" |
-  grep -qx 'ae7a1d0a047cc9955ebde5f325d5d675c99d656d62da9170e40ea3f9960c6b3c 08d24794e81d5167febfdf38ede5ffbf32da94a51b21c3cb74fbc48203485b83' ||
+# (no pipe into grep -q or head in these scripts: under pipefail the writer dies of the closed pipe and the step with it)
+files="$(sha256sum "$ENGINE" | cut -c1-64) $(sha256sum "$WALK" | cut -c1-64)"
+[ "$files" = 'ae7a1d0a047cc9955ebde5f325d5d675c99d656d62da9170e40ea3f9960c6b3c 08d24794e81d5167febfdf38ede5ffbf32da94a51b21c3cb74fbc48203485b83' ] ||
   { echo "the frozen engine or walk is not the file of new-days-freeze.md § 2"; exit 1; }
 mkdir -p "$O" "$S"
 # usual: the book store as links, hours the walk and the quotes fetch stay in the scratch. warm: its own small files on disk (a book
@@ -86,7 +90,7 @@ if [ "$STAGE" = build ]; then
   python3 -I "$P/ctx_db.py" "$O/list/ctx" "$O/ctx-db" > "$O/ctx-db.log"; wall list
   # § 5 (2): the archive's contract-days against the days the engine really read
   python3 -I "$P/read_share.py" "$O/coverage/archive.tsv" "$O/list/days.tsv" "$O/coverage/engine-missing.tsv" >> "$O/coverage/coverage.tsv"
-  grep -q '^engine_read_verdict.pass$' "$O/coverage/coverage.tsv" || { p42_lock_release; echo "STOP § 5 (2): under 99 % of the archive's contract-days read, named in $O/coverage/engine-missing.tsv"; exit 0; }
+  grep -q '^engine_read_verdict.pass$' "$O/coverage/coverage.tsv" || { p42_lock_release; echo "STOP § 5 (2): under 99 % of the archive's contract-days read, or a listed contract with no day read, named in $O/coverage/engine-missing.tsv"; exit 0; }
   for p in $GRIDS; do
     need / 3000; G=$O/run/p$p; mkdir -p "$G"; s=$(date +%s)
     # 1504 = live; the rows of § 4 that are one key of the engine: 9402 = 2 ms in and out, 9413 = P13 (order life by 12/104/42),
@@ -121,7 +125,7 @@ if [ "$STAGE" = build ]; then
   books
   if [ "$BOOK" = warm ]; then
     s=$(date +%s)
-    "$NEW" book warm --list "$O/moments.tsv" "$O/exits.tsv" --store "$STORE" --warm-min "${WARM_MIN:-90}" --threads 12 > "$O/warm.tsv" 2> "$O/warm.err" ||
+    "$NEW" book warm --list "$O/moments.tsv" "$O/exits.tsv" --store "$STORE" --warm-min "${WARM_MIN:-90}" --threads 12 --broken "$O/broken.tsv" > "$O/warm.tsv" 2> "$O/warm.err" ||
       { tail -20 "$O/warm.err"; exit 1; }
     cat "$O/warm.tsv"; wall warm-books
   fi
@@ -133,19 +137,19 @@ if [ "$STAGE" = build ]; then
   "$NEW" book quotes --list "$O/moments.tsv" --out "$O/books.tsv" --store "$STORE" "${only[@]}" --threads 3 > "$O/quotes.log" 2>&1 || { tail -5 "$O/quotes.log"; exit 1; }
   wall books
   s=$(date +%s)
-  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 counts "$O/counts" ${OUTSIDE_SEEN:+--outside-seen "$OUTSIDE_SEEN"}
+  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 counts "$O/counts" ${OUTSIDE_SEEN:+--outside-seen "$OUTSIDE_SEEN"} "${broke[@]}"
   wall counts
   du -sh "$O" "$S" "$STORE"
 elif [ "$STAGE" = read ]; then
   [ -s "$O/counts/counts.tsv" ] && ! grep -q STOP "$O/counts/counts.tsv" || { echo "a count of § 5 stops the look: the days stay unread"; exit 1; }
   books
   s=$(date +%s)
-  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 read "$O/read" --dump-lots "$O/read/lots.tsv"
+  newdays "$O/run" "$O/walk.tsv" "$O/books.tsv" 1504 read "$O/read" --dump-lots "$O/read/lots.tsv" "${broke[@]}"
   wall read
   # the rows of § 4 added on 24.12 take exits at the mended book price: the same lots of the four cells walked again
   s=$(date +%s)
   walk "$NEW" "$O/walk-mended.tsv" "$O/money/walk-mended.summary" $(fills "$O/run")
-  newdays "$O/run" "$O/walk-mended.tsv" "$O/books.tsv" 1504 read "$O/mended" --rows
+  newdays "$O/run" "$O/walk-mended.tsv" "$O/books.tsv" 1504 read "$O/mended" --rows "${broke[@]}"
   wall mended
   # the one-clock row: live and the copy walked at the mended price
   s=$(date +%s)

@@ -53,7 +53,7 @@ tr -d '\r' < "$U/contracts.csv" > "$OUT/contracts.csv"
 awk -F, 'NR>1{print $1}' "$OUT/contracts.csv" | sort -u | comm -13 - "$OUT/names.txt" > "$OUT/new-names.txt"
 for s in $(cat "$OUT/new-names.txt"); do
   body=$(curl -sSf --retry 8 --retry-all-errors "$S3?prefix=$PRE$s/$s-aggTrades-")
-  first=$(grep -o "$s-aggTrades-[0-9-]*\.zip<" <<<"$body" | head -1 | sed "s/^$s-aggTrades-//; s/\.zip<$//")
+  first=$(grep -o "$s-aggTrades-[0-9-]*\.zip<" <<<"$body" | sed -n "1{s/^$s-aggTrades-//; s/\.zip<$//; p}")
   [ -n "$first" ] || { echo "coverage: no first file of $s" >&2; exit 1; }
   awk -v s="$s" -v d="$first" -v at="$day_at" -v n="$width" 'BEGIN{for(i=1;i<=n;i++){v=(i==1?s:(i==at?d:"")); printf "%s%s", v, (i<n?",":"\n")}}' >> "$OUT/contracts.csv"
 done

@@ -28,9 +28,11 @@ tag() { # <from> <to>
 stage() { # <from> <to> <build|read>
   local unit=tk1125-newdays-$(tag "$1" "$2")-$3 log=$P/$(tag "$1" "$2")-$3.log
   remote "systemd-run --unit=$unit --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env -p StandardOutput=truncate:$log -p StandardError=inherit ${OUTSIDE_SEEN:+-E OUTSIDE_SEEN=$OUTSIDE_SEEN} ${BOOK:+-E BOOK=$BOOK} ${WARM_MIN:+-E WARM_MIN=$WARM_MIN} ${SCRATCH:+-E SCRATCH=$SCRATCH} bash $P/srv.sh $1 $2 $3"
-  until bash "$ROOT/tools/srv-wait.sh" "unit:$unit" 180 | grep -q '^DONE '; do :; done
+  local said=
+  until grep -q '^DONE ' <<< "$said"; do said=$(bash "$ROOT/tools/srv-wait.sh" "unit:$unit" 180 || true); done
   remote "tail -n 40 $log"
-  remote "tail -n 1 $log" | grep -qx DONE || remote "grep -q '^STOP' $log" || { echo "stage $3 of $1 .. $2 failed: $log on srv"; exit 1; }
+  said=$(remote "tail -n 1 $log")
+  [ "$said" = DONE ] || remote "grep -q '^STOP' $log" || { echo "stage $3 of $1 .. $2 failed: $log on srv"; exit 1; }
 }
 fetch() { # <from> <to> <remote file under the range> ...
   local t; t=$(tag "$1" "$2"); shift 2
