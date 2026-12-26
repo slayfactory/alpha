@@ -158,10 +158,21 @@ fn a_held_send_goes_to_the_further_extreme_once_its_return_has_stood() {
     };
     // a rise: our sale at 110, sent at 100 ms with the return made inside the last 4 ms; the price goes on to 120 and stays 3 % back
     let x = [p(0, 100), p(50, 110), p(100, 107), p(102, 120), p(130, 116)];
-    let h = super::wait::hold(&x, 1, 0, 100, 110);
+    let h = super::wait::hold(&x, 1, 0, 100, 110, false);
     let (at, price) = h.sent.expect("sent");
     assert_eq!(price, 120);
     assert_eq!(at, 134, "the return of 4 ms earlier stands from 134");
     let (first, _) = h.first.expect("first");
     assert_eq!(first, 34);
+    // at a print only: the return stands from 134, the first print from then on is at 140
+    let x = [
+        p(0, 100),
+        p(50, 110),
+        p(100, 107),
+        p(102, 120),
+        p(130, 116),
+        p(140, 116),
+    ];
+    let h = super::wait::hold(&x, 1, 0, 100, 110, true);
+    assert_eq!(h.sent.map(|(at, _)| at), Some(140));
 }

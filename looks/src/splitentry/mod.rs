@@ -69,8 +69,8 @@ pub struct Lot {
     pub least_usd: f64,
     /// for the book counts: the extreme, the stop distance, the step
     pub send: sim::Send,
-    /// H-589: W, W-all, L4 and every send 4 ms later
-    pub rows: [Got; 4],
+    /// H-589: W, W-all, L4, every send 4 ms later, W at a print only
+    pub rows: [Got; wait::ROWS],
     pub wait: wait::Info,
 }
 

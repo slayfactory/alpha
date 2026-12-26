@@ -436,43 +436,80 @@ fn split(lots: &[Lot]) -> Result<String> {
     Ok(t)
 }
 
-/// Item 3b again (H-587's days, all steps), the recomputed move, the refusals and the dropped sends.
+/// Item 3b again (H-587's days, all steps) for both forms of the wait, the live fills that come before the held order stands, the
+/// recomputed move, the refusals and the dropped sends.
 fn check(lots: &[Lot]) -> Result<String> {
-    let mut t = "# Checks\n\n## Item 3b again (the low-mark sends of H-587's days, all price steps; wanted 1614.8 held, 994.8 at the same extreme, 620.0 further by 0.51 / 2.83 %, none never, wait 4 / 106 ms)\n\n| held, a grid | same extreme | further | further by, % (median / 90 %) | never | wait, ms (median / 90 %) |\n|---|---|---|---|---|---|\n".to_string();
-    let held: Vec<(&Lot, Held)> = lots
-        .iter()
-        .filter(|l| l.low() && !FIVE.contains(&l.day()))
-        .filter_map(|l| l.wait.held.map(|h| (l, h)))
-        .collect();
-    let (mut same, mut further, mut never) = (0.0, 0.0, 0.0);
-    let (mut by, mut wait) = (Vec::new(), Vec::new());
-    for (l, h) in &held {
-        match h.first {
-            None => never += 0.25,
-            Some((w, price)) => {
-                wait.push(f64_from_i64(w));
-                if price == l.wait.ext {
-                    same += 0.25;
-                } else {
-                    further += 0.25;
-                    by.push(100.0 * (f64_from_i64(price) / f64_from_i64(l.wait.ext) - 1.0).abs());
+    let mut t = "# Checks\n\n## Item 3b again (the low-mark sends of H-587's days, all price steps; wanted 1614.8 held, 994.8 at the same extreme, 620.0 further by 0.51 / 2.83 %, none never, wait 4 / 106 ms; at a print only the verifier counts, with the wave's close, 919 / 677 / 19, 4 / 441 ms)\n\n| the wait | held, a grid | same extreme | further | further by, % (median / 90 %) | never | wait, ms (median / 90 %) |\n|---|---|---|---|---|---|---|\n".to_string();
+    for (name, row) in [("by the rule", W), ("at a print only", W_PRINT)] {
+        let held: Vec<(&Lot, Held)> = lots
+            .iter()
+            .filter(|l| l.low() && !FIVE.contains(&l.day()))
+            .filter_map(|l| held_of(l, row).map(|h| (l, h)))
+            .collect();
+        let (mut same, mut further, mut never) = (0.0, 0.0, 0.0);
+        let (mut by, mut wait) = (Vec::new(), Vec::new());
+        for (l, h) in &held {
+            match h.first {
+                None => never += 0.25,
+                Some((w, price)) => {
+                    wait.push(f64_from_i64(w));
+                    if price == l.wait.ext {
+                        same += 0.25;
+                    } else {
+                        further += 0.25;
+                        let ratio = f64_from_i64(price) / f64_from_i64(l.wait.ext);
+                        by.push(100.0 * (ratio - 1.0).abs());
+                    }
                 }
             }
         }
+        let q = |v: &mut Vec<f64>, share: usize| {
+            v.sort_by(f64::total_cmp);
+            v.get(v.len() * share / 100).copied().unwrap_or(f64::NAN)
+        };
+        writeln!(
+            t,
+            "| {name} | {:.1} | {same:.1} | {further:.1} | {:.2} / {:.2} | {never:.1} | {:.0} / {:.0} |",
+            f64_from_usize(held.len()) / 4.0,
+            q(&mut by, 50),
+            q(&mut by, 90),
+            q(&mut wait, 50),
+            q(&mut wait, 90)
+        )?;
     }
-    let q = |v: &mut Vec<f64>, share: usize| {
-        v.sort_by(f64::total_cmp);
-        v.get(v.len() * share / 100).copied().unwrap_or(f64::NAN)
-    };
-    writeln!(
-        t,
-        "| {:.1} | {same:.1} | {further:.1} | {:.2} / {:.2} | {never:.1} | {:.0} / {:.0} |",
-        f64_from_usize(held.len()) / 4.0,
-        q(&mut by, 50),
-        q(&mut by, 90),
-        q(&mut wait, 50),
-        q(&mut wait, 90)
-    )?;
+    t.push_str("\n## Live's fills that come before the held order stands (its arrival, 4 ms after it goes), a grid\n\n| the wait | step | days | lots | live's $ on them | of them filled by the held order all the same |\n|---|---|---|---|---|---|\n");
+    for (name, row) in [("by the rule", W), ("at a print only", W_PRINT)] {
+        for (step, fine) in [("fine", true), ("coarse", false)] {
+            for (days, every) in [("all", true), ("H-587's", false)] {
+                let lost: Vec<&Lot> = lots
+                    .iter()
+                    .filter(|l| l.fine == fine && l.low() && (every || !FIVE.contains(&l.day())))
+                    .filter(|l| {
+                        let stands =
+                            held_of(l, row).map(|h| h.sent.map_or(i64::MAX, |(at, _)| at + FLIGHT));
+                        stands.zip(l.wait.live_fill).is_some_and(|(s, f)| f <= s)
+                    })
+                    .filter(|l| Pick::All(0).of(l).is_some())
+                    .collect();
+                let usd: f64 = lost
+                    .iter()
+                    .filter_map(|l| Pick::All(0).of(l))
+                    .map(|r| r.pnl)
+                    .sum();
+                let again = lost
+                    .iter()
+                    .filter(|l| Pick::Wait(row).of(l).is_some())
+                    .count();
+                writeln!(
+                    t,
+                    "| {name} | {step} | {days} | {:.1} | {:.0} | {:.1} |",
+                    f64_from_usize(lost.len()) / 4.0,
+                    usd / 4.0,
+                    f64_from_usize(again) / 4.0
+                )?;
+            }
+        }
+    }
     let count =
         |f: &dyn Fn(&Lot) -> bool| f64_from_usize(lots.iter().filter(|l| f(l)).count()) / 4.0;
     writeln!(t, "\n| step | stored sends: the recomputed move is the stored one | differs | no reference print | W: held sends refused at least once | W: later sends dropped as the same stick | W-all: dropped |\n|---|---|---|---|---|---|---|")?;
