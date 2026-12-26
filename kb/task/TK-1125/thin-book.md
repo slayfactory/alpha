@@ -8,7 +8,7 @@ Owner: «ключевая задача — это убрать фиксиров�
 
 ## Frozen (before any outcome of the other days)
 
-- **Days** 1 October - 18 December 2026 without 1 - 10 November; sticks `/data/tk1125/who-blow/cut2/marks25.tsv` (status ok, LYNUSDT out); sticks from 24 September feed the history only.
+- **Days** 1 October - 18 December 2026 without 1 - 10 November; sticks `/data/tk1125/who-blow/cut2/marks25.tsv` (status ok, LYNUSDT out); sticks from 24 September feed the history only (in fact the rows start on 1 October, so that day has a shorter history than named; verifier).
 - **Moments, outcomes, refusals, span, stop** as `fresh-book.md`: A = in flight after a fill (a limit that fills and is not refused), B = a quarter on within 1 s.
 - **Book** = the vendor's `orderbook` hour, read into memory, only the span's $ kept. **Clock (named): the vendor's own received time** (the file has `received_time`): a message is known when its received time is at or before the send = the print's ms + 3.3 ms (`feed-lateness.md`). The vendor's recorder stands about 135 ms from the exchange, so **the named book is about 140 ms old, not the 18 ms a server in Tokyo sees**. Beside it, the exchange's clock (event time + 3.3 ms at or before the send). A book over 2 s old is no book.
 - **Mark** = the span's $ over the median of the coin's own spans at its moments of the same kind in the 24 h before (3 and more).
@@ -32,7 +32,7 @@ Third of the way, 1 587 marks. On the split it was found on, the vendor's book k
 
 ## Blind (no outcome read; `thin-book/thin-borders.md`)
 
-- 26 542 moments of 24 September - 18 December; 9 418 coin-hours (1 862 are in the book store, which keeps no received time, so all were fetched), 103.0 GB, 1 absent, 1 459 s on 10 threads.
+- 26 542 moments of 1 October - 18 December; 9 418 coin-hours (1 862 are in the book store, which keeps no received time, so all were fetched), 103.0 GB, 1 absent, 1 459 s on 10 threads.
 - Days to be read: third of the way 17 545 moments, 17 258 with a book, 11 799 with a mark, 3 780 in the low third, 5 635 under 1.0; live's 6 141 / 6 015 / 3 499 / 1 236 / 1 747.
 
 Code: `looks/src/tipquotes/thin.rs` (`alpha-look tip-quotes --stage thin-marks | thin-same | thin-borders | thin-read`).
@@ -170,7 +170,7 @@ Code: `looks/src/tipquotes/thin/hold.rs` (`alpha-look tip-quotes --stage hold-bl
 
 ## H-596 result (read once, after the freeze 84e60ed62; tables `thin-book/hold-read.md`)
 
-**Bar 1 met, bar 2 not: after a fill a thin book goes through within 1 s 37 times in 100 against 29 (1.31 [1.19 .. 1.43]), but the plain dollars of the span do the same (1.31). The coin's usual is not shown to be a mark of its own on the first second.**
+**Bar 1 met, bar 2 not: after a fill a thin book goes through within 1 s 37 times in 100 against 29 (1.31 [1.19 .. 1.43]), but the plain dollars of the span do the same (1.31). Whether the coin's usual is a mark of its own on the first second is not told.**
 
 | 4 621 marked fills, thin / rest [95 % by coin-days] | through in 1 s | a quarter beyond in 60 s |
 |---|---|---|
@@ -189,15 +189,16 @@ Code: `looks/src/tipquotes/thin/hold.rs` (`alpha-look tip-quotes --stage hold-bl
 
 ### Attack
 
-- **It is carried by coins that had a stick just before.** Previous moment under 1 min: 1.50 [1.25 .. 1.80]; 1 - 10 min: 1.30 [1.15 .. 1.49]; 10 - 60 min: 1.20 [0.94 .. 1.53]; over an hour: **1.08 [0.83 .. 1.37]**. So what is shown is «eaten by the last stick and not put back»; «the maker has stepped back» in a quiet coin is not shown.
+- **The fall with the time since the last stick is the ratio's only** (first second, thin / rest of the 4 621 fills): by the ratio 1.50 / 1.30 / 1.20 / 1.08 (under 1 min, 1 - 10, 10 - 60, over an hour; under against over 10 min 1.21 [1.00 .. 1.48]); plain $ do not show it, 1.48 / 1.21 / 1.34 / 1.27 (1.00 [0.85 .. 1.21]; over an hour 1.27 [1.01 .. 1.57]; verifier). «Eaten and not put back» is shown for the **thinness** of the span. It is not the cause of the outcome: where no taker of the stick's side had traded in the span for an hour (1 523 fills), thin / rest is 1.29 [1.03 .. 1.56] by the ratio, 1.27 [1.06 .. 1.49] by plain $. A book that stands thin without having been eaten lets the price through too.
 - **Refusals:** the thin side is refused less (7.7 against 12.6 of all marked moments). With the refused limits counted in: 1.20 [1.12 .. 1.29] (ratio), 1.26 (plain $). Of all marked moments, filled and through in 1 s: 15.6 against 10.8 of 100 (1.45); filled and not through: 26.3 against 27.0 (0.97).
-- **Activity:** the neighbouring rows of earlier moments rise with activity (1.13 → 1.17 → 1.39).
+- **Activity:** the neighbouring rows of earlier moments rise with activity (1.13 → 1.17 → 1.39). Of the ratio's 1.50 under 1 min, the spans the same burst had just run through read 1.75 [1.37 .. 2.31], the others 1.27 [0.92 .. 1.74] (verifier).
 - **Size:** 37 against 29 of 100: on the thin side 63 of 100 are still alive after a second. It shifts odds, it does not sort sticks into whole take / no take.
 - Not checked: the queue, our own impact, a fresh Tokyo book (the named book is about 140 ms old), days after 18 December (not opened). All days are seen: a candidate at best.
 
 ### For the thesis and what next
 
-- **Thesis not refuted:** the second after the fill differs, and the thin share falls with the time since the last stick with the way held. **It is not the coin's individuality:** plain dollars read the same, as H-540 had.
-- **Next** (one row for new days, not read here): the plain span $ and the time since the coin's last stick together: thin and under 10 min since. A second lever to price in the engine, not by dropping lots: the stop or a second part where the span is thin (the critic's ranking).
+- **Thesis not refuted:** the second after the fill differs, and the thin share of the ratio falls with the time since the last stick with the way held. That explains the thinness, not the outcome.
+- **The coin's individuality: not told, not «no».** Plain $ carry most of it: inside tenths of plain $ the ratio keeps 1.12 [1.00 .. 1.23]. The usual's weight is +0.11 [+0.00 .. +0.22] (the verifier's draws; the page's [-0.01 .. +0.22]), at the edge of zero, and the frozen power sees no less than 0.14 - 0.21. Plain $ work inside one coin (1.24 [1.14 .. 1.37]) as between coins, so one dollar border does for all.
+- **Next** (one row for new days, not read here): the plain span $ alone; the time adds nothing among the thin (36.6 against 35.7 of 100 through in 1 s, 1.02 [0.90 .. 1.18]). Beside it, picked after the looks on seen days: **thick and quiet** (over 10 min since) as the good side for 60 s, live's fills 29.9 against 41.9 of 100, 0.71 [0.59 .. 0.84]; no money counted. A second lever to price in the engine, not by dropping lots: the stop or a second part where the span is thin (the critic's ranking).
 
 Outcomes per moment: `/data/tk1125/thin-book/thin-outcomes.tsv` (srv), columns day, coin, d, kind, ts, step, way, ratio, plain, usual, filled, refused, a_in, fast, beyond, back, b1s. Cost: the reading 31 s on 8 threads (H-594's 29 s). **Drops: none**; 8 fills with no dollars in the span are out of the fit only.
