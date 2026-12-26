@@ -13,7 +13,7 @@ use super::mark::{self, Marks};
 use super::rules::{self, Book, Chains, Grid, Rule, Set, DAYS, DEC4, NOV1};
 use super::walk::{self, replay, walk, when, Ev, Low, Size, Walk, MMR, PLAIN};
 use super::Args;
-use crate::exit_ahead::orders::DEPOSIT;
+use crate::exit_ahead::orders::{DEPOSIT, MAKER, TAKER};
 use crate::tipquotes::stats::{finite_sorted, quantile, Draws};
 
 /// The sum of live's lots on the fine step, a grid, without 1 - 10 November, as the pages before have it.
@@ -131,18 +131,21 @@ fn over(w: &[Walk], f: fn(&Walk) -> f64) -> (f64, f64) {
     (mean(&v), v.iter().copied().fold(f64::MIN, f64::max))
 }
 
+fn note(set: Set, deposit: bool) -> &'static str {
+    match (set, deposit) {
+        (Set::Fine, _) => "",
+        (Set::All, true) => ", one 500 $ deposit (a fill on top of 500 $ standing not taken)",
+        (Set::All, false) => ", no 500 $ rule",
+    }
+}
+
 /// Step 2: the deposit marked every moment, live's lots.
 fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let shares = run.shares(set, Rule::Live, deposit);
     let w = run.walks(&shares, PLAIN);
-    let note = match (set, deposit) {
-        (Set::Fine, _) => "",
-        (_, true) => ", one 500 $ deposit (a fill on top of 500 $ standing not taken)",
-        (_, false) => ", no 500 $ rule",
-    };
-    let _ = writeln!(s, "#### {}{note}\n", set.name());
-    let _ = writeln!(s, "| grid | lots | income $ | fall by closed trades | fall marked | the same, worst order inside a ms | from peak to trough marked, % of the peak | trough | open at the trough |");
-    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|");
+    let _ = writeln!(s, "#### {}{}\n", set.name(), note(set, deposit));
+    let _ = writeln!(s, "| grid | lots | income $ | fall by closed trades | fall marked, open profit in the high | marked under the highest closed balance | fall marked, worst order inside a ms | from peak to trough marked, % of the peak | trough | open at the trough |");
+    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|---|");
     for ((gr, g), (w, sh)) in rules::GRIDS
         .iter()
         .zip(&run.book.grids)
@@ -150,12 +153,14 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     {
         let _ = writeln!(
             s,
-            "| {gr} | {} | {:.1} | {} at {} | {} | {:.1} $ | {:.1} % | {} | {} |",
+            "| {gr} | {} | {:.1} | {} at {} | {} | {} at {} | {:.1} $ | {:.1} % | {} | {} |",
             w.lots,
             w.income,
             money(w.cfall),
             when(w.cfall.t),
             money(w.fall),
+            money(w.fall_booked),
+            when(w.fall_booked.t),
             w.fall_worst_order.v,
             100.0 * w.fall_rel.v,
             when(w.fall.t),
@@ -165,7 +170,8 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let (inc, _) = over(&w, |w| w.income);
     let (c, cx) = over(&w, |w| w.cfall.v);
     let (m, mx) = over(&w, |w| w.fall.v);
-    let _ = writeln!(s, "\nMean of the grids (worst): income {inc:.1} $ ({:.1} %); fall by closed trades {c:.1} $ = {:.1} % ({cx:.1}); marked {m:.1} $ = {:.1} % ({mx:.1}).\n", pct(inc), pct(c), pct(m));
+    let (booked, booked_worst) = over(&w, |w| w.fall_booked.v);
+    let _ = writeln!(s, "\nMean of the grids (worst): income {inc:.1} $ ({:.1} %); fall by closed trades {c:.1} $ = {:.1} % ({cx:.1}); marked {m:.1} $ = {:.1} % ({mx:.1}); marked under the closed high {booked:.1} $ = {:.1} % ({booked_worst:.1}).\n", pct(inc), pct(c), pct(m), pct(booked));
     let _ = writeln!(s, "| grid | worst minute | worst day, end under start | deepest inside a day | one lot's worst open loss | all open together at worst |");
     let _ = writeln!(s, "|---|---|---|---|---|---|");
     for ((gr, g), (w, sh)) in rules::GRIDS
@@ -175,9 +181,11 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     {
         let lot = g.lots.get(w.mae_lot);
         let one = lot.map_or(String::new(), |l| {
+            let risk = l.usd * (l.stop + MAKER + TAKER);
             format!(
-                "{:.1} $ {} {} {}",
+                "{:.1} $ ({:.1} R) {} {} {}",
                 w.mae,
+                w.mae / risk,
                 l.coin,
                 if l.long() { "long" } else { "short" },
                 when(l.t_in)
@@ -199,8 +207,8 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
         );
     }
     let _ = writeln!(s, "\nSize and margin (cross margin; liquidation when the deposit is at or under the maintenance margin and the closing fee; margin taken {} % and {} % of the notional at the mark, worst order inside a ms). At 2x each lot and the 500 $ standing rule are doubled.\n", 100.0 * MMR[0], 100.0 * MMR[1]);
-    let _ = writeln!(s, "| size | income $ (mean) | fall marked, % of the peak: mean (worst) | by closed trades | most notional $ | lowest deposit $ | least left over the margin, 2.5 % / 5 % | liquidation |");
-    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|");
+    let _ = writeln!(s, "| size | income $ (mean) | fall marked $ (% of 500), mean of grids | marked under the closed high $ (% of 500) | fall marked, % of the peak: mean (worst) | by closed trades, % of the peak | most notional $ | lowest deposit $ | least left over the margin, 2.5 % / 5 % | the same had the run started at its worst moment | liquidation |");
+    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|---|---|");
     for (name, lev, reinvest) in [
         ("1x", 1.0, false),
         ("2x", 2.0, false),
@@ -219,21 +227,39 @@ fn mark_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
                 .copied()
                 .fold(f64::MAX, f64::min)
         };
-        let dead = if cushion(1) <= 0.0 {
+        let start = |k: usize| {
+            w.iter()
+                .filter_map(|w| w.cushion_start.get(k))
+                .copied()
+                .fold(f64::MAX, f64::min)
+        };
+        let dollars = |f: f64| format!("{f:.1} ({:.1} %)", pct(f));
+        let (fall, booked, worst) = if reinvest {
+            ("-".to_string(), "-".to_string(), "-".to_string())
+        } else {
+            (
+                dollars(over(&w, |w| w.fall.v).0),
+                dollars(over(&w, |w| w.fall_booked.v).0),
+                format!("{:.0} / {:.0}", start(0), start(1)),
+            )
+        };
+        let gone = |k: usize| cushion(k) <= 0.0 || (!reinvest && start(k) <= 0.0);
+        let dead = if gone(0) {
+            "yes"
+        } else if gone(1) {
             "yes at 5 %"
         } else {
             "no"
         };
-        let dead = if cushion(0) <= 0.0 { "yes" } else { dead };
-        let _ = writeln!(s, "| {name} | {inc:.0} | {:.1} ({:.1}) | {:.1} ({:.1}) | {notional:.0} | {lowest:.0} | {:.0} / {:.0} | {dead} |", 100.0 * m, 100.0 * mx, 100.0 * c, 100.0 * cx, cushion(0), cushion(1));
+        let _ = writeln!(s, "| {name} | {inc:.0} | {fall} | {booked} | {:.1} ({:.1}) | {:.1} ({:.1}) | {notional:.0} | {lowest:.0} | {:.0} / {:.0} | {worst} | {dead} |", 100.0 * m, 100.0 * mx, 100.0 * c, 100.0 * cx, cushion(0), cushion(1));
     }
     s.push('\n');
 }
 
 /// Step 3: R a lot by the crowd at its fill and at its send, bands over chains.
-fn crowd_tables(s: &mut String, run: &Run, set: Set) {
+fn crowd_tables(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let chains = Chains::new(run.book, set);
-    let shares = run.shares(set, Rule::Live, set == Set::All);
+    let shares = run.shares(set, Rule::Live, deposit);
     // (by, side, bucket) -> chain -> (R summed, $ summed, lots)
     let mut t: BTreeMap<(usize, usize, usize), BTreeMap<usize, (f64, f64, f64)>> = BTreeMap::new();
     for (g, sh) in run.book.grids.iter().zip(&shares) {
@@ -288,7 +314,7 @@ fn crowd_tables(s: &mut String, run: &Run, set: Set) {
             quantile(&v, 0.975)
         )
     };
-    let _ = writeln!(s, "#### {}\n", set.name());
+    let _ = writeln!(s, "#### {}{}\n", set.name(), note(set, deposit));
     let _ = writeln!(s, "| by | side | group | lots a grid | chains | R a lot | 95 % | less the group 0 | $ a grid |");
     let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|");
     for (by, by_name) in [
@@ -371,12 +397,7 @@ fn cap_table(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let live = walked(Rule::Live);
     let base = ratios(&live, &picks);
     let (li, lf) = (over(&live, |w| w.income).0, over(&live, |w| w.fall.v).0);
-    let note = match (set, deposit) {
-        (Set::All, true) => ", one 500 $ deposit",
-        (Set::All, false) => ", no 500 $ rule",
-        _ => "",
-    };
-    let _ = writeln!(s, "#### {}{note}\n", set.name());
+    let _ = writeln!(s, "#### {}{}\n", set.name(), note(set, deposit));
     let _ = writeln!(s, "| rule | lots a grid | income $: mean (worst grid) | marked fall $: mean (worst) | fall %, mean | fall by closed trades $ | income over fall | less live's, 95 % (day blocks) | live cut to this income: fall $ | live cut to this fall: income $ |");
     let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|---|");
     for rule in RULES {
@@ -425,10 +446,10 @@ fn cap_table(s: &mut String, run: &Run, set: Set, deposit: bool) {
 }
 
 /// Step 5: live and the named cap with lots struck out after the taking.
-fn attacks(s: &mut String, run: &Run, set: Set) {
+fn attacks(s: &mut String, run: &Run, set: Set, deposit: bool) {
     let chains = Chains::new(run.book, set);
-    let live = run.shares(set, Rule::Live, set == Set::All);
-    let cap = run.shares(set, Rule::Side(3), set == Set::All);
+    let live = run.shares(set, Rule::Live, deposit);
+    let cap = run.shares(set, Rule::Side(3), deposit);
     let base = run.walks(&live, PLAIN);
     // per grid the chains of the lots open at live's trough
     let worst: Vec<BTreeSet<usize>> = run
@@ -463,7 +484,7 @@ fn attacks(s: &mut String, run: &Run, set: Set) {
         |k: usize, t: i64, _: i64| worst.get(k).is_some_and(|c| c.contains(&chains.of(t)));
     let fourth = |_: usize, _: i64, d: i64| d == DEC4;
     let nothing = |_: usize, _: i64, _: i64| false;
-    let _ = writeln!(s, "#### {}\n", set.name());
+    let _ = writeln!(s, "#### {}{}\n", set.name(), note(set, deposit));
     let _ = writeln!(
         s,
         "| cut | income live / cap $ | marked fall live / cap $ | income over fall live / cap |"
@@ -538,15 +559,17 @@ pub fn run(book: &Book, a: &Args) -> Result<()> {
     mark_tables(&mut s, &run, Set::All, true);
     mark_tables(&mut s, &run, Set::All, false);
     s.push_str("### Step 3: what a crowd's lot earns\n\n");
-    crowd_tables(&mut s, &run, Set::Fine);
-    crowd_tables(&mut s, &run, Set::All);
+    crowd_tables(&mut s, &run, Set::Fine, false);
+    crowd_tables(&mut s, &run, Set::All, true);
+    crowd_tables(&mut s, &run, Set::All, false);
     s.push_str("### Step 4: the cap\n\n");
     cap_table(&mut s, &run, Set::Fine, false);
     cap_table(&mut s, &run, Set::All, true);
     cap_table(&mut s, &run, Set::All, false);
     s.push_str("### Step 5: attacks\n\n");
-    attacks(&mut s, &run, Set::Fine);
-    attacks(&mut s, &run, Set::All);
+    attacks(&mut s, &run, Set::Fine, false);
+    attacks(&mut s, &run, Set::All, true);
+    attacks(&mut s, &run, Set::All, false);
     std::fs::write(a.out.join("read.md"), &s)?;
     print!("{s}");
     Ok(())
