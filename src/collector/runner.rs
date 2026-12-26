@@ -120,6 +120,9 @@ pub struct RunArgs {
     /// Период сброса блока на диск, мс.
     #[arg(long, default_value_t = 100)]
     pub flush_ms: u64,
+    /// TK-1125: do not refetch lost trades over REST (weight 20 a call, up to 800 a minute from the address); the gaps stay.
+    #[arg(long)]
+    pub no_backfill: bool,
     /// Пул из файла `pool-*.json` (поле `pool`) вместо REST — тот же набор символов для сравнения.
     #[arg(long)]
     pub pool_file: Option<PathBuf>,
@@ -555,12 +558,16 @@ pub fn run(args: &RunArgs) -> anyhow::Result<()> {
     let stop = Arc::new(AtomicBool::new(false));
     watch_signals(&stop);
     // дозапрос потерянных сделок: биржи со сплошным номером сделки (Binance, OKX, BingX, Gate); отдельный поток, отдельный файл `backfill-*.tsv.zst`
-    let backfill = backfill::spawn(
-        Arc::clone(&exch),
-        args.root.clone(),
-        run_id,
-        Arc::clone(&stop),
-    );
+    let backfill = (!args.no_backfill)
+        .then(|| {
+            backfill::spawn(
+                Arc::clone(&exch),
+                args.root.clone(),
+                run_id,
+                Arc::clone(&stop),
+            )
+        })
+        .flatten();
     opts.backfill = backfill.as_ref().map(|(b, _)| b.clone());
     // проверка пауз шардов сделок по REST: биржи без номера сделки (Bybit); отдельный поток
     let pause_check = pausecheck::spawn(Arc::clone(&exch), Arc::clone(&stop));
