@@ -3,7 +3,7 @@
 # tools/p42/build-srv.sh) выкладывают его версией /opt/rbuild/run-srv.<md5>.sh (TK-614: общий run-srv.sh не перезаписывается)
 # и зовут по ssh:
 #   [RBUILD_ID=<id>] [RBUILD_PRIO=0|1|2] run-srv.<md5>.sh <архив исходников> <файл команды>
-# One build per slot (lock build.lock / build-2.lock), shared warm target-srv. JOBS = SRV_CORES (6 of 8), 3 when the neighbour slot is busy (3 + 3);
+# One build per slot (lock build.lock / build-2.lock), shared warm target-srv. JOBS = SRV_CORES (of 8): 6 jobs; a build that starts beside another gets 3, the first keeps its 6 (6 + 3);
 # a run on the engine lock does not lower it: CPUWeight=10 on the build scope gives the run its cores (TK-1057, numbers below). nice 19, disk best-effort lowest, memory <= 12 GB.
 # Очередь (TK-614, аудит TK-612 §4):
 #  - порядок: приоритет (0 — бинарь критического пути, 1 — ворота/проверки, 2 — `all`), при равном — по приходу запроса
@@ -95,6 +95,7 @@ echo $$ > "$RUN/$ID"; rm -f "$Q/$ME"
 # Measured 26.12 on srv (8 cores), 8 busy loops of weight 100 in system.slice, 8 rounds of 20 s: alone 142.5 CPU-s; beside one build scope 132.4 with 6 jobs (-7.1 %),
 # 133.0 with 2 (-6.7 %), 135.8 with 4 (-4.7 %): the weight decides, not the job count. Two build scopes (2 rounds): -18 % at 3 + 3 and -18 % at 1 + 1.
 # A run started outside system.slice (in an ssh session, not by systemd-run) is not covered by the weight: it lost 43 % with 2 jobs and 47 % with 6 (2 rounds).
+# CPU time only: the loops do not load memory. A run that leaves cores idle now has up to 6 rustc beside it, not 2; what that costs it in memory speed is not measured.
 JOBS=$((ALONE ? ${SRV_CORES:-6} : 3))
 export JOBS RBUILD_T0=$T0
 FREE=$(df --output=avail -BG "$B" | tail -1 | tr -dc 0-9)
