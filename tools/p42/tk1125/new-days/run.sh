@@ -75,10 +75,13 @@ if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then
   git commit -qm "TK-1125: new days $FROM .. $TO - the counts of § 5 and the coin list, before \$ is joined"
   git push -q origin HEAD
   remote "git_head=$(git rev-parse HEAD); echo \$git_head > $P/$(tag "$FROM" "$TO")/counts.pushed"
-  join_money "$FROM" "$TO"
+  # the words are read once: they are fetched and pushed even when a row of § 4 after them dies
+  died=
+  if ! (join_money "$FROM" "$TO"); then fetch "$FROM" "$TO" read/words.tsv; died=1; fi
   git add "$dir"
-  git commit -qm "TK-1125: new days $FROM .. $TO - the words, read once"
+  git diff --cached --quiet || git commit -qm "TK-1125: new days $FROM .. $TO - the words, read once"
   git push -q origin HEAD
+  [ -z "$died" ] || { echo "the read stage failed; the words, if they were read, are pushed; the rows of § 4 left need hand work"; exit 1; }
 else
   look "$FROM" "$TO"
   join_money "$FROM" "$TO"

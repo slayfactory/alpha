@@ -8,10 +8,10 @@ The rule, the words and the borders are `new-days-freeze.md` (its § 2a, the two
 
 `bash tools/p42/tk1125/new-days/run.sh <from> <to>` (from the repository, any branch).
 
-1. The lock on dates (`lock.sh`, shown by `lock_test.sh`): inside 1 October - 18 December it passes. Outside, only the two whole stretches of § 1 (`2026-02-01 2026-07-31`, `2026-12-26 2027-04-05`), and only when `kb/task/TK-1125/new-days-open.md` on origin/master holds the exact line `OPEN <from> <to>`. `srv.sh` and the reader refuse other days by themselves (`open.ok`, `--opened`).
+1. The lock on dates (`lock.sh`, shown by `lock_test.sh`): inside 1 October - 18 December it passes. Outside, only the two whole stretches of § 1 (`2026-02-01 2026-07-31`, `2026-12-26 2027-04-05`), and only when `kb/task/TK-1125/new-days-open.md` on origin/master holds the exact line `OPEN <from> <to>`. `srv.sh` and the reader refuse other days by themselves (`open.ok`, `--opened`). Outside the seen days the warm-up is 90 minutes whatever `WARM_MIN` says.
 2. Outside the seen days the gate of § 2 runs first (the same chain on the seen days); not 1 000.70 $ / 406 / 52.4 $ = stop. Books there are the warm ones only.
 3. The chain and the counts of § 5, no $ joined; a count that stops, a NaN or a missing file leaves the days unread. The counts and the coin list are committed and pushed. Until then nobody opens `walk.summary`, `fills.tsv` or `walk.tsv` of a new range: they hold $.
-4. The words of § 3 in their order, once (a second run refuses), pushed at once; then the full set and the rows of § 4. Tables -> `kb/task/TK-1125/new-days-run/<from>_<to>/` (warm books on the seen days: `-warm`).
+4. The words of § 3 in their order, once (a second run refuses), pushed at once, also when a row after them dies; then the full set and the rows of § 4. Tables -> `kb/task/TK-1125/new-days-run/<from>_<to>/` (warm books on the seen days: `-warm`).
 
 `BOOK=warm` runs the seen days the new days' way. Server side: `srv.sh` under `systemd-run`, `MemoryMax=20G`, the engine lock for the context lists and the engine pass. Once before the first run: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/newdays/alpha-wickentry`. The frozen engine and walk make the lots; this binary makes the warm books, the counts, the words and the mended walks.
 
@@ -29,7 +29,7 @@ The rule, the words and the borders are `new-days-freeze.md` (its § 2a, the two
 | § 3 word 3 | `book meta calm` holds the mark (`blew`) | **missing**: days built in |
 | § 3 order and shut doors | none | **missing** |
 | § 5 (1) gate | `flight --all-days` on the seen days | exists |
-| § 5 (2) archive against the days the engine read | none | **missing** → `coverage.sh` + `read_share.py` |
+| § 5 (2) archive against the days the engine read | none | **missing** → `coverage.sh` + `read_share.py`; stops under 99 % or on a listed name with no day read |
 | § 5 (3) blows raw against engine | `blowlist::Detector`, no command for it | **missing** → `--stage counts` |
 | § 5 (4) lots without a walked exit | `walk.summary` | exists |
 | § 5 (5) prints outside the vendor's bid / ask | none, and no seen share was stored | **missing** → `--stage counts` |
@@ -63,33 +63,39 @@ Struck in § 4 for stretch (a): the lot held to 5 % of the $ (no depth and no se
 3. § 5 (5) names no sample and no seen share. The launcher's: at 1 s before every blow that filled, the last print of the second before against the book's best bid and ask; the seen share is the rehearsal's (`seen-outside.txt`). 36.66 % of prints outside the bid / ask on the seen days means the stop fires only above 73.3 %: the check is weak.
 4. § 5 (3) «the blows of the engine»: every order row of cell 1504, filled or not, one a coin, side and print.
 5. The engine's coin list `symbols-crypto.txt` is of November 2026: it lacks 44 contracts of February - July that died (TON, IP, DENT, COS, LRC among them), 3 190 contract-days; counted against it § 5 (2) reads 96.7 % and stops. Now the list is made from the archive's file names for the range, the dead ones included, with their rows in the listing table; § 5 (2) counts against the days the engine really read. On the seen days: 526 names, 41 075 contract-days, read share 1.00000, gate unmoved.
+   The coverage step alone was run on `2026-02-01 2026-07-31` (file names only, no price): 573 names, 96 277 contract-days, 0 missing in the store, 44 names not in the listing table, each given its row (its first archive file), no stop. Until 26.12 that step died at the first of them (`head -1` closing a pipe under `pipefail`); no script of the launcher pipes into `head` or `grep -q` now.
+   That the engine reads those 44 contracts' days on February - July was NOT counted: it cannot be without reading those days. It is left to the look, where § 5 (2) stops loudly under 99 % (all 44 are 3.3 %) and on any one listed name with no day read. Shown on seen days (1 - 3 November): a name new to the listing table and to the stored coin numbers (a copy of AGTUSDT's files) takes the next free number and gives the same days and blows.
 6. § 4 «size by the money behind» and others are «read once, as written» and have no command: a yes on a stretch does not give them without new code.
 7. § 2's gate of 1 000.70 $ charges a lot without a walked exit by the worst quarter of model-minus-walk over cell 1504 AND the list's cell 504 (`book flight` pooled every lot of its two runs). Cell 504 needs the list, which exists on the seen days only. So the launcher pools the stored 504 lots on the seen range, and on any other days charges from cell 1504 alone: on the seen days that reads 1 000.45 $ (-0.25 $; `short-of-extreme.md` met the same).
 8. «Filled up to 1 s from the first print»: the clock starts at the print the engine sees the 5 % move at (`t_blow`), as the order's life does; not at the blow's first moving print (that reading gives +0.25 instead of +0.48).
 
 ## Rehearsal on the 79 seen days (measured)
 
-`run.sh 2026-10-01 2026-12-18`, one command, commit d144809eb; tables in `new-days-run/2026-10-01_2026-12-18/` and `-warm/`. Counts of § 5: read share 1.00000; blows raw 3 641 against 3 639 (0.055 %); lots without a walked exit 1.003 %; lots without a book 0.871 %; prints outside bid / ask 0.36660 (warm 0.37508, stop at 0.7332). All pass, both ways.
+`run.sh 2026-10-01 2026-12-18`, one command, commit d144809eb; tables in `new-days-run/2026-10-01_2026-12-18/` and `-warm/`. The warm side below is of db09cc398 (books and readers run again over the same engine lots); the usual gate read again by it: 1 000.7038 $ / 406.25 / 52.4083. Counts of § 5: read share 1.00000; blows raw 3 641 against 3 639 (0.055 %); lots without a walked exit 1.003 %; lots without a book 0.871 %; prints outside bid / ask 0.36660 (warm 0.36725, stop at 0.7332). All pass, both ways.
 
 **Gate of § 2: 1 000.7038 $, 406.25 trades, drawdown 52.41 $ - to the cent.**
 
 ## The book without snapshots
 
-February - July has changes only. `book warm` fetches the hours from 90 minutes before each asked moment, builds the asked windows in one replay and keeps only them; raw hours stay in memory, none on a disk. Bars named before the run: word 1 within 20 $, words 2 / 3 within 0.05 R, under 5 of 100 lots change the side of 100 000 $, the shares of § 5 pass. All met, so no longer warm-up was tried.
+February - July has changes only. `book warm` fetches the hours from 90 minutes before each asked moment, builds the asked windows in one replay and keeps only them; raw hours stay in memory, none on a disk. Bars named before the run: word 1 within 20 $, words 2 / 3 within 0.05 R, under 5 of 100 lots change the side of 100 000 $, the shares of § 5 pass. All met.
+
+A change the vendor did not hear leaves a level that is gone, and the book is crossed. The first warm run (kept in git) had such books: word 2 +0.575 against +0.545, all of the move from 8 lots of two AGT blows (the verifier). Now, where the best bid of a warm book stands at or over the best ask, the one changed longer ago is dropped (§ 2a).
 
 | the seen days | usual books | warm books |
 |---|---|---|
-| word 1, $ (band) | 1 000.70 (615 .. 1 444) | 1 002.02 (617 .. 1 445) |
-| word 2, R (band); lots in / out | +0.545 (0.28 .. 0.79); 199 / 210 | +0.575 (0.33 .. 0.80); 197 / 212 |
-| word 3, R (band) | +0.407 (0.07 .. 0.78) | +0.405 (0.07 .. 0.78) |
-| live at the mended price, $ | 1 009.34 | 1 010.66 |
-| 2 ms / P13 / order's life 1 s, $ | 1 519.36 / 998.97 / 936.62 | 1 531.37 / 1 000.29 / 937.93 |
-| one clock (3404), $ | 954.39 | 955.71 |
+| word 1, $ (band) | 1 000.70 (615 .. 1 444) | 1 000.67 (615 .. 1 444) |
+| word 2, R (band); lots in / out | +0.545 (0.28 .. 0.79); 199 / 210 | +0.545 (0.28 .. 0.79); 199 / 210 |
+| word 3, R (band) | +0.407 (0.07 .. 0.78) | +0.406 (0.07 .. 0.78) |
+| live at the mended price, $ | 1 009.34 | 1 009.31 |
+| 2 ms / P13 / order's life 1 s, $ | 1 519.36 / 998.97 / 936.62 | 1 530.76 / 998.94 / 936.59 |
+| one clock (3404), $ | 954.39 | 954.36 |
 | lots without a walked exit | 1.003 % | 1.003 % |
 
-Lot by lot, usual against warm (`warm-diff`): exit price apart, half / 90 / 99 of 100 / worst: 0 / 0 / 0.49 / 152 bps (fine step 0 / 0 / 1.0 / 25.7). $ of a lot apart, within 2 %: half 0, 90 of 100 0, 99 of 100 0.45 %, worst 98 % (fine step: 99 of 100 84 %). Lots that change the side of 100 000 $: 0.15 of 100 (fine 0.49). No lot lost its book.
+Lot by lot, usual against warm (`warm-diff`, `-warm/diff.tsv`): exit price apart, half / 90 / 99 of 100 / worst: 0 / 0 / 0.06 / 3.4 bps (fine step 0 / 0 / 0.07 / 2.4). $ in the book apart, within 2 %: half 0, 90 of 100 0, 99 of 100 0.2 %, worst 9 % (fine step: 0.4 %, 8 %). Lots that change the side of 100 000 $: none. No lot lost its book.
 
-Against the vendor's full books (Tardis, from a snapshot), 1 - 10 November, 495 lots walked all three ways: exit price apart from the full book, half / 90 / 99 / worst: 0 / 0 / 2.2 / 4.4 bps for both ways; the side of 100 000 $ the same as the full book's on every lot for both; $ a grid 219.59 usual, 219.59 warm, 219.64 full. Neither is nearer: both equal the full book to that. Ten days of 54 coin-days: not a proof for every month.
+Breaks of the update numbers on the seen days (`-warm/warm.tsv`): 118 of 2 609 windows stand on a warm-up with one; 27 windows were crossed and mended (3 114 levels dropped). Of the lots, 4.6 % (every step; 33 of 413 a grid on the fine step) have the book before their blow on such a warm-up; their R less the rest -0.19 (-0.65 .. 0.38) on the fine step, +0.10 (-0.16 .. 0.36) on every: not told apart (`-warm/read/rows.tsv`). On February - July breaks are about twice as frequent (the verifier: 16 of 166 files against 8 of 168), so about twice that share is to be expected (a guess, not counted).
+
+Against the vendor's full books (Tardis, from a snapshot; run before the mending, and none of the crossed moments is in these days), 1 - 10 November, 495 lots walked all three ways: exit price apart from the full book, half / 90 / 99 / worst: 0 / 0 / 2.2 / 4.4 bps for both ways; the side of 100 000 $ the same as the full book's on every lot for both; $ a grid 219.59 usual, 219.59 warm, 219.64 full. Neither is nearer: both equal the full book to that. Ten days of 54 coin-days: not a proof for every month.
 
 ## Against the pages
 
@@ -117,7 +123,7 @@ No stored number was found on a page for: the blocks of 13 days, without the bes
 
 ## What a yes costs
 
-Measured on the 79 days, s. Usual books (scratch emptied first): coverage 151, lists 107, engine 220 (four grids, four cells), walk 201, books 3, counts 87, read 25, mended 77, one clock 97 (16 min). Warm books (first build): coverage 289, lists 103, engine 222, warm books 420 (1 106 coin-hours, 2 450 raw hours, 32 GB down, 133 MB kept), walk 51, counts 94, read 26, mended 72, one clock 90 (23 min). Peak memory of the warm build 7.4 GB.
+Measured on the 79 days, s. Usual books (scratch emptied first): coverage 151, lists 107, engine 220 (four grids, four cells), walk 201, books 3, counts 87, read 25, mended 77, one clock 97 (16 min). Warm books (first build): coverage 289, lists 103, engine 222, warm books 424 (1 106 coin-hours, 2 450 raw hours, 32 GB down, 133 MB kept), walk 51, books 1, counts 86, read 23, mended 72, one clock 91 (23 min). Peak memory of the warm build 7.4 GB.
 
 | | 181 days, Feb - Jul (model) | 101 days, 26 Dec - 5 Apr (model) |
 |---|---|---|
