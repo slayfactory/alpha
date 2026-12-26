@@ -13,8 +13,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use super::{
-    drawdown_of, float, grant, load_based, mean, num, quantile, resample, tsv, Lot, DAY_MS,
-    DEPOSIT, GRIDS, R_USD,
+    drawdown_of, float, grant, load_priced, mean, num, quantile, read_days, resample, tsv, Lot,
+    DAY_MS, DEPOSIT, GRIDS, R_USD,
 };
 use crate::wickentry::blowlist::Detector;
 use crate::wickentry::blowmoney::{eaten, money, read_books, Books};
@@ -745,7 +745,17 @@ pub fn run(a: &Args) -> Result<()> {
         draws: a.draws,
         seed: a.seed,
     };
-    let (names, _, mut lots) = load_based(&a.runs, &a.walk, &a.days, a.cell)?;
+    // the first day has no day before in the range: its own day's volume and step stand for it, so no earlier day is read
+    let mut day_file = read_days(&a.days)?;
+    let own: Vec<_> = day_file
+        .iter()
+        .filter(|(k, _)| k.1 == first)
+        .map(|(k, &v)| ((k.0.clone(), first - 1), v))
+        .collect();
+    for (k, v) in own {
+        day_file.entry(k).or_insert(v);
+    }
+    let (names, _, mut lots) = load_priced(&a.runs, &a.walk, day_file, a.cell)?;
     lots.retain(|l| {
         let d = l.t_in.div_euclid(DAY_MS);
         d >= first && d <= last

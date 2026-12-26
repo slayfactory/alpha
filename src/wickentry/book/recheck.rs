@@ -1702,12 +1702,22 @@ fn load_based(
     days: &Path,
     base: u32,
 ) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+    let days = read_days(days)?;
+    load_priced(runs, walk, days, base)
+}
+
+/// `load_based` with the day file already read.
+fn load_priced(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: Days,
+    base: u32,
+) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
     let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
     ensure!(names.contains_key(&base), "no cell {base}");
     let mut raw = read_walk(walk, &names)?;
     read_runs(runs, &mut raw)?;
-    let days = read_days(days)?;
     let lots = merged(price(raw, &days, base));
     Ok((names, days, lots))
 }

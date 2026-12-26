@@ -1,0 +1,9 @@
+count	value	bound	verdict
+blows_raw	3641	-	-
+blows_engine	3639	-	-
+blows_apart_share	0.00055	0.01	pass
+lots_without_walked_exit_share	0.01003	0.15	pass
+outside_share	0.36660	-	-
+lots_without_book_share	0.00871	0.15	word 2 by the book
+lots_a_grid_every	1320.75	-	-
+lots_a_grid_fine	413.00	-	-

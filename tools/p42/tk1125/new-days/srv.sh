@@ -21,7 +21,7 @@ mkdir -p "$O" "$S"
 # the book store as links; hours fetched by the walk and the quotes stay in $S
 overlay() { [ -d "$STORE" ] || cp -as /data/tk1125/book-store "$STORE"; }
 runs() { for p in $GRIDS; do printf '%s ' "$1/p$p"; done; }
-keep() { find "$1" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete; }
+keep() { find "$1" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete; }
 newdays() { # <runs dir> <walk> <cell> <stage> <out> [more]
   local dir=$1 walk=$2 cell=$3 stage=$4 out=$5; shift 5
   "$NEW" book new-days --run $(runs "$dir") --walk "$walk" --days "$O/list/days.tsv" --ticks "$O"/ctx-db/*/ticks.tsv --books "$O/books.tsv" \
